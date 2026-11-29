@@ -598,7 +598,7 @@ private theorem rows {P : Program}
       decide (StairPlaceFast.phasePlaceB (StairPlaceFast.phaseHostB (StairPlaceFast.fieldPlaceB r))
         ∉ StairPhysicalLayout.newHolesNat)) = true) x (h x hx))
 
-private theorem orient : PieceOK StairPhysicalInventory.physicalHoles PP (renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orient 425)) := checked firstOrient39.1 (by decide +kernel)
+private theorem orient : PieceOK StairPhysicalInventory.physicalHoles PP (renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orientFlip 425)) := checked firstOrient39.1 (by decide +kernel)
 private theorem packRow : PieceOK StairPhysicalInventory.physicalHoles PP (renameProgram (OB5.sig 425) (Rolling1588.Integer.packFirst base true 425)) := checked firstPacket39.1 (by decide +kernel)
 private theorem unpackRow : PieceOK StairPhysicalInventory.physicalHoles PP (renameProgram (OB5.sig 425) (Rolling1588.unpackAtTick true 425)) := checked firstUnpacket39.1 (by decide +kernel)
 private theorem move : PieceOK StairPhysicalInventory.physicalHoles PP StairPhysicalLayout.phaseBMove := checked phaseBMove39.1 (by decide +kernel)
