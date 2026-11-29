@@ -10375,8 +10375,8 @@ theorem programNC_cost (c : Cost) {cx cy : Fp} (hc : curve.toAffine.Nonsingular 
   omega
 
 /-- Toffoli, measurement and slot bounds of the NC caller: 518 Toffolis and 516 measurements below the old bounds. -/
-theorem metricsNC (C : Point) : toffoliCount (programNC C) ≤ 2007581 ∧
-    measurementCount (programNC C) ≤ 1445794 ∧ gateSlots (programNC C) ≤ 67189422 := by
+theorem metricsNC (C : Point) : toffoliCount (programNC C) ≤ 2007569 ∧
+    measurementCount (programNC C) ≤ 1445782 ∧ gateSlots (programNC C) ≤ 67188390 := by
   have m := metricsOld C
   cases C with
   | zero =>
@@ -10784,7 +10784,7 @@ set_option maxHeartbeats 1500000
 
 /-- The square's `CCX G0 G0 _` is the one repeated control of the NC caller: normalization
 turns it into a `CX`, so the entry has one Toffoli fewer than `programNC`. -/
-theorem toffoliNC_normalized (C : Point) : toffoliCount (normalizeProgram (programNC C)) ≤ 2007580 := by
+theorem toffoliNC_normalized (C : Point) : toffoliCount (normalizeProgram (programNC C)) ≤ 2007568 := by
   have m := (metricsNC C).1
   cases C with
   | zero => exact Nat.zero_le _ |>.trans' (by simp [programNC, normalizeProgram, toffoliCount])
@@ -10812,7 +10812,7 @@ open Arithmetic Secp256k1 Challenge Baselines
 
 /-- The NC entry: both field converters deleted, square reading the odd word. -/
 def entryNC : Challenge.Entry := fun C => normalizeProgram (WindowParityCaller.programNC C)
-def boundsNC : Challenge.Bounds := ⟨2007580,1445794,1542,67189422⟩
+def boundsNC : Challenge.Bounds := ⟨2007568,1445782,1542,67188390⟩
 
 theorem certificateOfSemanticsNC
     (sem : ∀ C b R, Triple (encodes b R) (WindowParityCaller.programNC C)
@@ -10821,7 +10821,7 @@ theorem certificateOfSemanticsNC
   physical C := Baselines.normalize_physical _ (WindowPhysical.physicalNC C)
   toffoli_le C := WindowParityCaller.toffoliNC_normalized C
   measurements_le C := by
-    change measurementCount (normalizeProgram _) ≤ 1445794
+    change measurementCount (normalizeProgram _) ≤ 1445782
     rw [normalize_measurements]
     exact (WindowParityCaller.metricsNC C).2.1
   qubits_le C := by
@@ -10829,7 +10829,7 @@ theorem certificateOfSemanticsNC
     rw [normalize_qubits]
     exact WindowSites.widthNC C
   gateSlots_le C := by
-    change gateSlots (normalizeProgram _) ≤ 67189422
+    change gateSlots (normalizeProgram _) ≤ 67188390
     rw [normalize_slots]
     exact (WindowParityCaller.metricsNC C).2.2
 
