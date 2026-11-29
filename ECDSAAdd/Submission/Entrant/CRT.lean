@@ -24427,15 +24427,15 @@ set_option maxRecDepth 25000
 
 /-! ### Section 1: 20-tick integer-packet blocks and routing -/
 
-/-- Start tick of the `j`-th 20-tick block (`165, 185, ..., 325`). -/
-def start20 (j : Fin 9) : Nat := 165 + 20 * j.val
+/-- Start tick of the `j`-th 20-tick block (`165, 185, ..., 345`). -/
+def start20 (j : Fin 10) : Nat := 165 + 20 * j.val
 
 /-- Narrowed shadow cutoff for a 20-tick block at start tick `s`. -/
 def sbP20 (s : Nat) : Nat := (492 - s) / 2
 
-def smallBits20 (j : Fin 9) : Nat := sbP20 (start20 j)
+def smallBits20 (j : Fin 10) : Nat := sbP20 (start20 j)
 
-def shape20 (j : Fin 9) : IntegerPacket.Shape where
+def shape20 (j : Fin 10) : IntegerPacket.Shape where
   start := start20 j
   length := 20
   mid := smallBits20 j + 20
@@ -24443,42 +24443,42 @@ def shape20 (j : Fin 9) : IntegerPacket.Shape where
   extent := by have h := j.isLt; simp [start20, smallBits20, sbP20]; omega
   midBound := by simp [smallBits20, sbP20, start20]; omega
 
-def net20 (j : Fin 9) (a : Nat) : Wire → Wire := OB5.sig (start20 j + a)
+def net20 (j : Fin 10) (a : Nat) : Wire → Wire := OB5.sig (start20 j + a)
 
-def windowNet20 (j : Fin 9) : Wire → Wire := OB5.sig (start20 j + 19)
+def windowNet20 (j : Fin 10) : Wire → Wire := OB5.sig (start20 j + 19)
 
-def mappedBasis20 (j : Fin 9) (s : BasisState) : BasisState := fun q => s (windowNet20 j q)
+def mappedBasis20 (j : Fin 10) (s : BasisState) : BasisState := fun q => s (windowNet20 j q)
 
-def routed20 (j : Fin 9) (a : Nat) : Nat → Program
+def routed20 (j : Fin 10) (a : Nat) : Nat → Program
   | 0 => []
   | n + 1 =>
     renameProgram (net20 j a) (skywalkIntegerTick (IntegerPacket.ports (shape20 j) a)) ++
       routed20 j (a + 1) n
 
-def unrouted20 (j : Fin 9) (a : Nat) : Nat → Program
+def unrouted20 (j : Fin 10) (a : Nat) : Nat → Program
   | 0 => []
   | n + 1 =>
     unrouted20 j (a + 1) n ++
       renameProgram (net20 j a) (ECDSAAdd.Entrant.W.ReverseCarry.receiverUntick
         (IntegerPacket.ports (shape20 j) a) (IntegerPacket.ports (shape20 j) a).half.length)
 
-def onRails20 (j : Fin 9) (i : Nat) (z : SkywalkRails.State) (b : BasisState) : Prop :=
+def onRails20 (j : Fin 10) (i : Nat) (z : SkywalkRails.State) (b : BasisState) : Prop :=
   ready (shape20 j) i z (mappedBasis20 j b)
 
-def physicalCells20 (j : Fin 9) (s : State) : List (Bool × Bool) :=
+def physicalCells20 (j : Fin 10) (s : State) : List (Bool × Bool) :=
   readCells (shape20 j) 0 20 (mappedBasis20 j s.basis)
 
-theorem net20_injective (j : Fin 9) : Function.Injective (windowNet20 j) := by
+theorem net20_injective (j : Fin 10) : Function.Injective (windowNet20 j) := by
   apply OB5.sig_injective
   have h := j.isLt
   simp only [start20]; omega
 
-theorem net20_invol (j : Fin 9) (q : Wire) : windowNet20 j (windowNet20 j q) = q := by
+theorem net20_invol (j : Fin 10) (q : Wire) : windowNet20 j (windowNet20 j q) = q := by
   apply OB5.sig_invol
   have h := j.isLt
   simp only [start20]; omega
 
-theorem stable20 {j : Fin 9} {a q : Nat} (ha : a < 20)
+theorem stable20 {j : Fin 10} {a q : Nat} (ha : a < 20)
     (hq : q ∈ (IntegerPacket.ports (shape20 j) a).wires) : net20 j a q = windowNet20 j q := by
   have hj := j.isLt
   simp only [IntegerPacket.ports, shape20, smallBits20, sbP20, start20, SkywalkIntegerLayout.wires,
@@ -24492,7 +24492,7 @@ theorem stable20 {j : Fin 9} {a q : Nat} (ha : a < 20)
     all_goals try simp only [Wire] at *
     all_goals omega
 
-theorem fixed_route20 (j : Fin 9) (a n : Nat) (bound : a + n ≤ 20) :
+theorem fixed_route20 (j : Fin 10) (a n : Nat) (bound : a + n ≤ 20) :
     routed20 j a n = renameProgram (windowNet20 j) (IntegerPacket.seq (shape20 j) a n) ∧
     unrouted20 j a n = renameProgram (windowNet20 j) (IntegerPacket.backR (shape20 j) a n) := by
   induction n generalizing a with
@@ -24513,7 +24513,7 @@ theorem fixed_route20 (j : Fin 9) (a n : Nat) (bound : a + n ≤ 20) :
     · exact congrArg (fun P => _ ++ P) (renameProgram_congr_support _ _ _ (fun q hq =>
         stable20 ha (List.mem_toFinset.mp (u hq))))
 
-theorem routed20_counts (j : Fin 9) (a n : Nat) (bound : a + n ≤ 20) :
+theorem routed20_counts (j : Fin 10) (a n : Nat) (bound : a + n ≤ 20) :
     toffoliCount (routed20 j a n) = n * (2 * (smallBits20 j + 21)) ∧
     measurementCount (routed20 j a n) = n * (smallBits20 j + 21) ∧
     toffoliCount (unrouted20 j a n) = n * (2 * (smallBits20 j + 21) - 1) ∧
@@ -24543,7 +24543,7 @@ private theorem integer_tick_phys (L : SkywalkIntegerLayout) (hv : L.Valid) :
   simp only [skywalkIntegerTick, signedRecord, gatePhysical_append]
   exact ⟨⟨⟨route, half⟩, ⟨⟨toggle, arithmetic.1⟩, toggle⟩⟩, prev⟩
 
-theorem routed20_phys (j : Fin 9) (a n : Nat) (bound : a + n ≤ 20) :
+theorem routed20_phys (j : Fin 10) (a n : Nat) (bound : a + n ≤ 20) :
     GatePhysical (routed20 j a n) ∧ GatePhysical (unrouted20 j a n) := by
   induction n generalizing a with
   | zero => simp [routed20, unrouted20, GatePhysical]
@@ -24560,7 +24560,7 @@ theorem routed20_phys (j : Fin 9) (a n : Nat) (bound : a + n ≤ 20) :
     exact ⟨(gatePhysical_append _ _).2 ⟨gatePhysical_rename _ inj _ tick, tail.1⟩,
       (gatePhysical_append _ _).2 ⟨tail.2, gatePhysical_rename _ inj _ untick⟩⟩
 
-theorem ports20_dom {j : Fin 9} {a q : Nat} (ha : a < 20)
+theorem ports20_dom {j : Fin 10} {a q : Nat} (ha : a < 20)
     (hq : q ∈ (IntegerPacket.ports (shape20 j) a).wires) : WindowCovered.domainW (net20 j a q) = true := by
   have hj := j.isLt
   simp only [IntegerPacket.ports, shape20, smallBits20, sbP20, start20, SkywalkIntegerLayout.wires,
@@ -24574,7 +24574,7 @@ theorem ports20_dom {j : Fin 9} {a q : Nat} (ha : a < 20)
     all_goals try simp only [Wire] at *
     all_goals omega
 
-theorem routed20_cov (j : Fin 9) (a n : Nat) (bound : a + n ≤ 20) :
+theorem routed20_cov (j : Fin 10) (a n : Nat) (bound : a + n ≤ 20) :
     WindowCovered.CoveredW (routed20 j a n) ∧ WindowCovered.CoveredW (unrouted20 j a n) := by
   induction n generalizing a with
   | zero => constructor <;> intro q h <;> simp [routed20, unrouted20, wires] at h
@@ -24593,12 +24593,12 @@ theorem routed20_cov (j : Fin 9) (a n : Nat) (bound : a + n ≤ 20) :
       exact ports20_dom ha (List.mem_toFinset.mp (hp hx))
     exact ⟨WindowCovered.appW (ok _ step.1) sub.1, WindowCovered.appW sub.2 (ok _ ustep)⟩
 
-theorem pull_routed20 (j : Fin 9) (i n : Nat) (bound : i + n ≤ 20) (m : List Bool) (s : State) :
+theorem pull_routed20 (j : Fin 10) (i n : Nat) (bound : i + n ≤ 20) (m : List Bool) (s : State) :
     pullState (windowNet20 j) (run (routed20 j i n) m s) =
       run (IntegerPacket.seq (shape20 j) i n) m (pullState (windowNet20 j) s) := by
   rw [(fixed_route20 j i n bound).1, run_rename _ (net20_injective j)]
 
-theorem route20_frame (j : Fin 9) (i n : Nat) (bound : i + n ≤ 20) (z : SkywalkRails.State)
+theorem route20_frame (j : Fin 10) (i n : Nat) (bound : i + n ≤ 20) (z : SkywalkRails.State)
     (odd : (z.a + z.b) % 2 = 1) :
     Triple (onRails20 j i z) (routed20 j i n) (onRails20 j (i + n) (SkywalkTrace.next^[n] z)) := by
   intro s m hready
@@ -24606,7 +24606,7 @@ theorem route20_frame (j : Fin 9) (i n : Nat) (bound : i + n ≤ 20) (z : Skywal
   rw [← pull_routed20 j i n bound m s] at h
   exact h
 
-theorem route20_records (j : Fin 9) (i n : Nat) (bound : i + n ≤ 20) (z : SkywalkRails.State)
+theorem route20_records (j : Fin 10) (i n : Nat) (bound : i + n ≤ 20) (z : SkywalkRails.State)
     (odd : (z.a + z.b) % 2 = 1) (s : State) (m : List Bool) (h : onRails20 j i z s.basis) :
     readCells (shape20 j) i n (mappedBasis20 j (run (routed20 j i n) m s).basis) = SkywalkTrace.trace n z ∧
     ∀ d < i, cell (shape20 j) d (mappedBasis20 j (run (routed20 j i n) m s).basis) =
@@ -24615,7 +24615,7 @@ theorem route20_records (j : Fin 9) (i n : Nat) (bound : i + n ≤ 20) (z : Skyw
   rw [← pull_routed20 j i n bound m s] at hh
   exact hh
 
-theorem route20_undo (j : Fin 9) (i n : Nat) (bound : i + n ≤ 20) (z : SkywalkRails.State)
+theorem route20_undo (j : Fin 10) (i n : Nat) (bound : i + n ≤ 20) (z : SkywalkRails.State)
     (odd : (z.a + z.b) % 2 = 1) :
     Restores (onRails20 j i z) (routed20 j i n) (unrouted20 j i n) := by
   intro s m t hready
@@ -25425,9 +25425,9 @@ def a0P20 (s : Nat) : Nat := s + sbP20 s + 37
 def b0P20 (s : Nat) : Nat := 787 + sbP20 s
 
 /-- Next block's cutoff: `sbP20 (s+20)` for `s < 325`, handing off to `Shadow7.sbP 345 = 76` at `s = 325`. -/
-def nextSb20 (s : Nat) : Nat := if s + 20 < 345 then sbP20 (s + 20) else Shadow7.sbP (s + 20)
+def nextSb20 (s : Nat) : Nat := if s + 20 < 365 then sbP20 (s + 20) else Shadow7.sbP (s + 20)
 
-def lowsP20 (s : Nat) : Nat := (if s + 20 < 345 then 22 else 17) + nextSb20 s - sbP20 s
+def lowsP20 (s : Nat) : Nat := (if s + 20 < 365 then 22 else 17) + nextSb20 s - sbP20 s
 
 def liveW20 (s : Nat) : Nat :=
   (if 224 ≤ s + 20 ∧ s + 20 ≤ 286 then min 256 (511 - (s + 20))
@@ -25458,21 +25458,21 @@ theorem tagsP20_nodup : tagsP20.Nodup := by decide
 
 theorem tagsP20_range : ∀ q ∈ tagsP20, 1560 ≤ q ∧ q ≤ 1581 := by decide
 
-theorem geom20_facts : ∀ j : Fin 9,
+theorem geom20_facts : ∀ j : Fin 10,
     let s := start20 j
-    165 ≤ s ∧ s ≤ 325 ∧
-    83 ≤ sbP20 s ∧ sbP20 s ≤ 163 ∧
-    1662 ≤ e0P20 s ∧ e0P20 s ≤ 1742 ∧
-    75 ≤ wpP20 s ∧ wpP20 s ≤ 115 ∧
+    165 ≤ s ∧ s ≤ 345 ∧
+    73 ≤ sbP20 s ∧ sbP20 s ≤ 163 ∧
+    1652 ≤ e0P20 s ∧ e0P20 s ≤ 1742 ∧
+    74 ≤ wpP20 s ∧ wpP20 s ≤ 115 ∧
     10 ≤ lowsP20 s ∧ lowsP20 s ≤ 12 ∧
-    CRTBarrel20.UsedWidth20 (liveW20 s) ∧
+    (liveW20 s = 74 ∨ CRTBarrel20.UsedWidth20 (liveW20 s)) ∧
     liveW20 s ≤ wpP20 s + 20 ∧
     lowsP20 s ≤ liveW20 s ∧
     1613 + wpP20 s + s < 2050 := by
   unfold CRTBarrel20.UsedWidth20
   decide +kernel
 
-theorem bank20_cases (j : Fin 9) {i : Nat} (hi : i < wpP20 (start20 j) + 20) :
+theorem bank20_cases (j : Fin 10) {i : Nat} (hi : i < wpP20 (start20 j) + 20) :
     let s := start20 j
     (i < 3 ∧ bankW20 s i = e0P20 s + i) ∨
     (3 ≤ i ∧ i < wpP20 s ∧ bankW20 s i = bTopP s + 1 + i - wpP20 s ∧
@@ -25492,7 +25492,7 @@ theorem bank20_cases (j : Fin 9) {i : Nat} (hi : i < wpP20 (start20 j) + 20) :
       refine ⟨by omega, by simp [bankW20, h1, h2], ?_, ?_⟩ <;>
         (simp only [bankW20, h1, h2, if_false]; unfold Wire; omega)
 
-theorem bank20_inj (j : Fin 9) {a b : Nat} (ha : a < wpP20 (start20 j) + 20)
+theorem bank20_inj (j : Fin 10) {a b : Nat} (ha : a < wpP20 (start20 j) + 20)
     (hb : b < wpP20 (start20 j) + 20) (e : bankW20 (start20 j) a = bankW20 (start20 j) b) : a = b := by
   have hg := geom20_facts j
   have hbt : bTopP (start20 j) ≤ 1043 := by unfold bTopP railP; split_ifs <;> omega
@@ -25502,7 +25502,7 @@ theorem bank20_inj (j : Fin 9) {a b : Nat} (ha : a < wpP20 (start20 j) + 20)
     rcases cb with ⟨_, eb⟩ | ⟨_, _, eb, _, _⟩ | ⟨_, eb, _, _⟩ <;>
     (rw [ea, eb] at e; unfold Wire at *; omega)
 
-theorem pool20_cases (j : Fin 9) (i : Nat) :
+theorem pool20_cases (j : Fin 10) (i : Nat) :
     let s := start20 j
     (1603 + i < e0P20 s ∧ poolW20 s i = 1603 + i) ∨
     (e0P20 s ≤ 1603 + i ∧ poolW20 s i = 1613 + i) := by
@@ -27540,7 +27540,7 @@ open ECDSAAdd.Arithmetic ECDSAAdd.Arithmetic.MappedCompressed ECDSAAdd.Entrant.I
 open ECDSAAdd.Entrant.StairPacket ECDSAAdd.Entrant.StairPacket.Partial ECDSAAdd.Entrant.StairPacket.GateMirror
 open ECDSAAdd.Baselines ECDSAAdd.Challenge
 
-theorem place20_inj (j : Fin 9) :
+theorem place20_inj (j : Fin 10) :
     ∀ a < liveW20 (start20 j) + 31, ∀ b < liveW20 (start20 j) + 31,
       place20 (start20 j) a = place20 (start20 j) b → a = b := by
   have hg := geom20_facts j
@@ -27548,8 +27548,8 @@ theorem place20_inj (j : Fin 9) :
   have hscr : ∀ k < 10, poolW20 (start20 j) (22 + k) = 1625 + k := by
     intro k hk; unfold poolW20; rw [if_pos (by omega)]; unfold Wire; omega
   have hbank_rng : ∀ i < liveW20 (start20 j),
-      (1662 ≤ bankW20 (start20 j) i ∧ bankW20 (start20 j) i ≤ 1744) ∨
-      (870 ≤ bankW20 (start20 j) i ∧ bankW20 (start20 j) i ≤ 1043) ∨
+      (1652 ≤ bankW20 (start20 j) i ∧ bankW20 (start20 j) i ≤ 1744) ∨
+      (860 ≤ bankW20 (start20 j) i ∧ bankW20 (start20 j) i ≤ 1043) ∨
       (1603 ≤ bankW20 (start20 j) i ∧ bankW20 (start20 j) i ≤ 1622) := by
     intro i hi
     rcases bank20_cases j (i := i) (by omega) with ⟨_, e⟩ | ⟨_, _, e, _, _⟩ | ⟨_, e, _, _⟩
