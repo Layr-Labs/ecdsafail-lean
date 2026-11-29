@@ -5359,13 +5359,24 @@ def eqOdd0Anc (L : Layout) : List Wire :=
 -- Forward (`paddedGD_odd`) and inverse (`paddedD_odd`) odd-word joint kernels
 -- ============================================================================
 
+/-- Retain only the low zero positions of the odd-field boundary. -/
+private def boundaryLows (ys : List Wire) : List Wire :=
+  (eqOdd0Indices.take 249).map (fun i => ys.getD i 0)
+
+/-- On the legal odd interval, equal opposite-polarity projections cannot occur.
+    Use the sign as a Clifford control and form a 249-input all-ones test. -/
+private def boundaryToggle (acc : Wire) (ys anc rs : List Wire) : Program :=
+  let lows := boundaryLows ys
+  let flip := signComplement (ys.getD 255 0) lows
+  flip ++ eqToggle acc lows (anc.take 249) rs (2^249-1) ++ flip
+
 def programGD_odd (L : Layout) (J B : Wire) : Program :=
   copyRegister (some J) L.r L.y ++
   [.CCX J B L.lower] ++
   signComplement L.lower L.r ++
   shiftHalfOdd L ++
   [.measureX L.lower [] [.CZ J B]] ++
-  eqToggle B (eqOdd0Wires L.y) (eqOdd0Anc L) L.r (2 ^ 249) ++
+  boundaryToggle B L.y (eqOdd0Anc L) L.r ++
   [.X J] ++ maskedConstant J L.y (oddWord 0) ++ [.X J]
 
 def jointGD_odd (L : Layout) (J G : Wire) : Program :=
@@ -5373,7 +5384,7 @@ def jointGD_odd (L : Layout) (J G : Wire) : Program :=
 
 def programD_odd (L : Layout) (J B : Wire) : Program :=
   [.X J] ++ maskedConstant J L.y (oddWord 0) ++ [.X J] ++
-  eqToggle B (eqOdd0Wires L.y) (eqOdd0Anc L) L.r (2 ^ 249) ++
+  boundaryToggle B L.y (eqOdd0Anc L) L.r ++
   unshiftHalfOdd L ++
   [.CCX J B L.lower] ++
   signComplement L.lower L.r ++
@@ -5555,14 +5566,95 @@ private theorem eqOdd0_nodup (L : Layout) (hw : L.Widths) (B : Wire)
     (B :: (eqOdd0Wires L.y ++ eqOdd0Anc L ++ L.r)).Nodup :=
   hnd.sublist (eqOdd0Ports_sublist L.y (eqAncillas L) L.r B (BalancedCleanup.widths L.toLayout hw).2.2.1)
 
+private theorem boundarySplit (ys : List Wire) :
+    eqOdd0Wires ys = boundaryLows ys ++ [ys.getD 255 0] := by
+  have e : eqOdd0Indices = eqOdd0Indices.take 249 ++ [255] := by decide +kernel
+  unfold eqOdd0Wires
+  conv_lhs => rw [e, List.map_append]
+  rfl
+
+private theorem boundaryLength (ys : List Wire) : (boundaryLows ys).length = 249 := by
+  simp [boundaryLows, eqOdd0Indices_length]
+
+private theorem boundarySub (acc : Wire) (ys anc rs : List Wire) :
+    (acc :: (boundaryLows ys ++ anc.take 249 ++ rs)).Sublist
+      (acc :: (eqOdd0Wires ys ++ anc ++ rs)) := by
+  rw [boundarySplit]
+  exact List.Sublist.cons₂ _ (((List.sublist_append_left _ _).append
+    (List.take_sublist 249 anc)).append (List.Sublist.refl rs))
+
+private theorem boundaryToggle_counts (acc : Wire) (ys anc rs : List Wire)
+    (ha : anc.length = 250) :
+    toffoliCount (boundaryToggle acc ys anc rs) = 249 ∧
+      measurementCount (boundaryToggle acc ys anc rs) = 249 := by
+  have hl : (boundaryLows ys).length = (anc.take 249).length := by simp [boundaryLength,ha]
+  have c := eqToggle_counts acc _ _ rs (2^249-1) hl
+  have f := signComplement_counts (ys.getD 255 0) (boundaryLows ys)
+  simp only [boundaryToggle,toffoliCount_append,measurementCount_append,c.1,c.2,f.1,f.2,boundaryLength]
+  decide
+
+private theorem positiveChainSlots (acc : Wire) (xs anc : List Wire) (h : xs.length = anc.length) :
+    gateSlots (andChain acc xs anc (2^xs.length-1)) = xs.length ∧
+    gateSlots (eraseAndChain acc xs anc (2^xs.length-1)) = 2*xs.length := by
+  induction xs generalizing acc anc with
+  | nil => cases anc <;> simp_all [andChain,eraseAndChain,gateSlots]
+  | cons x xs ih =>
+    cases anc with
+    | nil => simp at h
+    | cons a as =>
+      have ih' := ih a as (by simpa using h)
+      have hp : 0 < 2^xs.length := Nat.two_pow_pos _
+      have bit : (2^(xs.length+1)-1 : Nat)%2=1 := by rw [Nat.pow_succ]; omega
+      have tail : (2^(xs.length+1)-1 : Nat)/2=2^xs.length-1 := by rw [Nat.pow_succ]; omega
+      simp only [andChain, eraseAndChain,List.length_cons, bit, decide_true, tail,
+        andChainStep,eraseAndChainStep,if_true,gateSlots_append,ih'.1,ih'.2,
+        gateSlots_cons,gateSlots_nil,instructionSlots,List.length_nil,List.length_singleton]
+      omega
+
+private theorem boundaryToggle_slots (acc : Wire) (ys anc rs : List Wire) (ha : anc.length=250) :
+    gateSlots (boundaryToggle acc ys anc rs) = 1245 + rs.length := by
+  have c := positiveChainSlots acc (boundaryLows ys) (anc.take 249) (by simp [boundaryLength,ha])
+  rw [boundaryLength] at c
+  simp only [boundaryToggle,eqToggle,gateSlots_append,signComplement_gateSlots,c.1,c.2,boundaryLength]
+  omega
+
+private theorem boundaryToggle_wires (acc : Wire) (ys anc rs : List Wire) :
+    wires (boundaryToggle acc ys anc rs) ⊆ (acc :: (eqOdd0Wires ys ++ anc ++ rs)).toFinset := by
+  have f := signComplement_wires_subset (ys.getD 255 0) (boundaryLows ys)
+  have c := eqToggle_wires_sub acc (boundaryLows ys) (anc.take 249) rs (2^249-1)
+  intro w hw
+  simp only [boundaryToggle,wires_append,Finset.mem_union] at hw
+  have ff (hw' : w ∈ wires (signComplement (ys.getD 255 0) (boundaryLows ys))) :
+      w ∈ (acc :: (eqOdd0Wires ys ++ anc ++ rs)).toFinset := by
+    have h := f hw'
+    simp only [boundarySplit,List.mem_toFinset,List.mem_cons,List.mem_append,List.mem_singleton] at h ⊢
+    tauto
+  rcases hw with (h|h)|h
+  · exact ff h
+  · exact List.mem_toFinset.mpr ((boundarySub acc ys anc rs).subset (List.mem_toFinset.mp (c h)))
+  · exact ff h
+
+private theorem boundaryToggle_physical (acc : Wire) (ys anc rs : List Wire)
+    (hn : (acc :: (eqOdd0Wires ys ++ anc ++ rs)).Nodup) :
+    GatePhysical (boundaryToggle acc ys anc rs) := by
+  have old := ((List.nodup_append'.mp (List.nodup_append'.mp (List.nodup_cons.mp hn).2).1).1)
+  rw [boundarySplit] at old
+  have sep := (List.nodup_append'.mp old).2.2
+  have f := signComplement_physical (ys.getD 255 0) (boundaryLows ys)
+    (fun h => List.disjoint_left.mp sep h (by simp))
+  exact (gatePhysical_append _ _).mpr ⟨(gatePhysical_append _ _).mpr
+    ⟨f,eqToggle_physical _ _ _ _ _ (hn.sublist (boundarySub acc ys anc rs))⟩,f⟩
+
+attribute [local irreducible] boundaryToggle
+
 theorem programGD_odd_counts (L : Layout) (hw : L.Widths) (J B : Wire) :
-    toffoliCount (programGD_odd L J B) = 758 ∧ measurementCount (programGD_odd L J B) = 502 := by
+    toffoliCount (programGD_odd L J B) = 757 ∧ measurementCount (programGD_odd L J B) = 501 := by
   have len := BalancedCleanup.widths L.toLayout hw
   have h1 := copyRegister_counts (some J) L.r L.y (len.2.1.trans len.2.2.1.symm)
   have h2 := signComplement_counts L.lower L.r
   have h3 := shiftHalfOdd_counts L hw
-  have h4 := eqToggle_counts B (eqOdd0Wires L.y) (eqOdd0Anc L) L.r (2 ^ 249)
-    ((eqOdd0Wires_length L.y).trans (eqOdd0Anc_length L hw).symm)
+  have h4 := boundaryToggle_counts B L.y (eqOdd0Anc L) L.r
+    (eqOdd0Anc_length L hw)
   have h5 := maskedConstant_counts J L.y (oddWord 0)
   simp only [programGD_odd, toffoliCount_append, measurementCount_append,
     h1.1, h1.2, h2.1, h2.2, h3.1, h3.2, h4.1, h4.2, h5.1, h5.2,
@@ -5570,11 +5662,11 @@ theorem programGD_odd_counts (L : Layout) (hw : L.Widths) (J B : Wire) :
   exact ⟨trivial, trivial⟩
 
 theorem programD_odd_counts (L : Layout) (hw : L.Widths) (J B : Wire) :
-    toffoliCount (programD_odd L J B) = 502 ∧ measurementCount (programD_odd L J B) = 758 := by
+    toffoliCount (programD_odd L J B) = 501 ∧ measurementCount (programD_odd L J B) = 757 := by
   have len := BalancedCleanup.widths L.toLayout hw
   have h1 := maskedConstant_counts J L.y (oddWord 0)
-  have h2 := eqToggle_counts B (eqOdd0Wires L.y) (eqOdd0Anc L) L.r (2 ^ 249)
-    ((eqOdd0Wires_length L.y).trans (eqOdd0Anc_length L hw).symm)
+  have h2 := boundaryToggle_counts B L.y (eqOdd0Anc L) L.r
+    (eqOdd0Anc_length L hw)
   have h3 := unshiftHalfOdd_counts L hw
   have h4 := signComplement_counts L.lower L.r
   have h5 := eraseCopy_counts J L.r L.y (len.2.1.trans len.2.2.1.symm)
@@ -5584,40 +5676,40 @@ theorem programD_odd_counts (L : Layout) (hw : L.Widths) (J B : Wire) :
   exact ⟨trivial, trivial⟩
 
 theorem jointGD_odd_counts (L : Layout) (hw : L.Widths) (J G : Wire) :
-    toffoliCount (jointGD_odd L J G) = 758 ∧ measurementCount (jointGD_odd L J G) = 502 := by
+    toffoliCount (jointGD_odd L J G) = 757 ∧ measurementCount (jointGD_odd L J G) = 501 := by
   have h := programGD_odd_counts L hw J G
   simp only [jointGD_odd, toffoliCount_append, measurementCount_append, h.1, h.2,
     toffoliCount, measurementCount]
   exact ⟨trivial, trivial⟩
 
 theorem jointD_odd_counts (L : Layout) (hw : L.Widths) (J G : Wire) :
-    toffoliCount (jointD_odd L J G) = 502 ∧ measurementCount (jointD_odd L J G) = 758 := by
+    toffoliCount (jointD_odd L J G) = 501 ∧ measurementCount (jointD_odd L J G) = 757 := by
   have h := programD_odd_counts L hw J G
   simp only [jointD_odd, toffoliCount_append, measurementCount_append, h.1, h.2,
     toffoliCount, measurementCount]
   exact ⟨trivial, trivial⟩
 
 theorem paddedGD_odd_counts :
-    toffoliCount paddedGD_odd = 758 ∧ measurementCount paddedGD_odd = 502 := by
+    toffoliCount paddedGD_odd = 757 ∧ measurementCount paddedGD_odd = 501 := by
   have h := jointGD_odd_counts portsJ portsJ_widths (base 1028) (base 1)
   have r := renameProgram_counts (Equiv.swap (base 719) (base 1032))
     (jointGD_odd portsJ (base 1028) (base 1))
   exact ⟨r.1.trans h.1, r.2.trans h.2⟩
 
 theorem paddedD_odd_counts :
-    toffoliCount paddedD_odd = 502 ∧ measurementCount paddedD_odd = 758 := by
+    toffoliCount paddedD_odd = 501 ∧ measurementCount paddedD_odd = 757 := by
   have h := jointD_odd_counts portsJ portsJ_widths (base 1028) (base 1)
   have r := renameProgram_counts (Equiv.swap (base 719) (base 1032))
     (jointD_odd portsJ (base 1028) (base 1))
   exact ⟨r.1.trans h.1, r.2.trans h.2⟩
 
 theorem jointGD_odd_slots (L : Layout) (hw : L.Widths) (J G : Wire) :
-    gateSlots (jointGD_odd L J G) ≤ 7114 := by
+    gateSlots (jointGD_odd L J G) ≤ 7111 := by
   have len := BalancedCleanup.widths L.toLayout hw
   have h1 := copyRegister_gateSlots (some J) L.r L.y
   have h2 := signComplement_gateSlots L.lower L.r
   have h3 := shiftHalfOdd_slots_le L hw
-  have h4 := eqToggle_slots_le G (eqOdd0Wires L.y) (eqOdd0Anc L) L.r (2 ^ 249)
+  have h4 := boundaryToggle_slots G L.y (eqOdd0Anc L) L.r (eqOdd0Anc_length L hw)
   have h5 := maskedConstant_gateSlots_le J L.y (oddWord 0)
   simp only [jointGD_odd, programGD_odd, gateSlots_append,
     gateSlots_cons, gateSlots_nil, instructionSlots, h1, h2, eqOdd0Wires_length, len.2.1, len.2.2.1,
@@ -5625,10 +5717,10 @@ theorem jointGD_odd_slots (L : Layout) (hw : L.Widths) (J G : Wire) :
   omega
 
 theorem jointD_odd_slots (L : Layout) (hw : L.Widths) (J G : Wire) :
-    gateSlots (jointD_odd L J G) ≤ 7374 := by
+    gateSlots (jointD_odd L J G) ≤ 7371 := by
   have len := BalancedCleanup.widths L.toLayout hw
   have h1 := maskedConstant_gateSlots_le J L.y (oddWord 0)
-  have h2 := eqToggle_slots_le G (eqOdd0Wires L.y) (eqOdd0Anc L) L.r (2 ^ 249)
+  have h2 := boundaryToggle_slots G L.y (eqOdd0Anc L) L.r (eqOdd0Anc_length L hw)
   have h3 := unshiftHalfOdd_slots_le L hw
   have h4 := signComplement_gateSlots L.lower L.r
   have h5 := eraseCopy_slots J L.r L.y (len.2.1.trans len.2.2.1.symm)
@@ -5637,11 +5729,11 @@ theorem jointD_odd_slots (L : Layout) (hw : L.Widths) (J G : Wire) :
     List.length_nil, List.length_cons] at h1 h2 h3 ⊢
   omega
 
-theorem paddedGD_odd_slots : gateSlots paddedGD_odd ≤ 7114 := by
+theorem paddedGD_odd_slots : gateSlots paddedGD_odd ≤ 7111 := by
   rw [paddedGD_odd, rename_gateSlots]
   exact jointGD_odd_slots portsJ portsJ_widths (base 1028) (base 1)
 
-theorem paddedD_odd_slots : gateSlots paddedD_odd ≤ 7374 := by
+theorem paddedD_odd_slots : gateSlots paddedD_odd ≤ 7371 := by
   rw [paddedD_odd, rename_gateSlots]
   exact jointD_odd_slots portsJ portsJ_widths (base 1028) (base 1)
 
@@ -5661,7 +5753,7 @@ theorem jointGD_odd_physical (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup)
   have hx (q : Wire) : GatePhysical [.X q] := by simp [GatePhysical, PhysicalInstr, ProperGate]
   simp only [jointGD_odd, programGD_odd, gatePhysical_append]
   exact ⟨⟨hx G, ⟨⟨⟨⟨⟨⟨⟨⟨hcp, hccx⟩, signComplement_physical L.lower L.r d.lr⟩,
-    shiftHalfOdd_physical L hw hn⟩, hmx⟩, eqToggle_physical G (eqOdd0Wires L.y) (eqOdd0Anc L) L.r (2 ^ 249) (eqOdd0_nodup L hw G d.eqND)⟩,
+    shiftHalfOdd_physical L hw hn⟩, hmx⟩, boundaryToggle_physical G L.y (eqOdd0Anc L) L.r (eqOdd0_nodup L hw G d.eqND)⟩,
     hx J⟩, maskedConstant_physical J L.y (oddWord 0) d.jy⟩, hx J⟩⟩, hx G⟩
 
 theorem jointD_odd_physical (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup)
@@ -5677,7 +5769,7 @@ theorem jointD_odd_physical (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup)
   have hx (q : Wire) : GatePhysical [.X q] := by simp [GatePhysical, PhysicalInstr, ProperGate]
   simp only [jointD_odd, programD_odd, gatePhysical_append]
   exact ⟨⟨hx G, ⟨⟨⟨⟨⟨⟨⟨⟨hx J, maskedConstant_physical J L.y (oddWord 0) d.jy⟩, hx J⟩,
-    eqToggle_physical G (eqOdd0Wires L.y) (eqOdd0Anc L) L.r (2 ^ 249) (eqOdd0_nodup L hw G d.eqND)⟩,
+    boundaryToggle_physical G L.y (eqOdd0Anc L) L.r (eqOdd0_nodup L hw G d.eqND)⟩,
     unshiftHalfOdd_physical L hw hn⟩, hccx⟩, signComplement_physical L.lower L.r d.lr⟩,
     hmx⟩, eraseCopy_physical J L.r L.y d.copyND⟩⟩, hx G⟩
 
@@ -5700,7 +5792,7 @@ private theorem jointGD_odd_sites (L : Layout) (hw : L.Widths) (J G : Wire) :
   have h1 := copyRegister_wires_subset (some J) L.r L.y
   have h2 := signComplement_wires_subset L.lower L.r
   have h3 := shiftHalfOdd_wires_sub L hw
-  have h4 := eqToggle_wires_sub G (eqOdd0Wires L.y) (eqOdd0Anc L) L.r (2 ^ 249)
+  have h4 := boundaryToggle_wires G L.y (eqOdd0Anc L) L.r
   have h5 := maskedConstant_wires_subset J L.y (oddWord 0)
   intro q hq
   simp only [jointGD_odd, programGD_odd, wires_append, Finset.mem_union] at hq
@@ -5725,7 +5817,7 @@ private theorem jointD_odd_sites (L : Layout) (hw : L.Widths) (J G : Wire) :
     wires (jointD_odd L J G) ⊆ oddJointSites L J G := by
   have len := BalancedCleanup.widths L.toLayout hw
   have h1 := maskedConstant_wires_subset J L.y (oddWord 0)
-  have h2 := eqToggle_wires_sub G (eqOdd0Wires L.y) (eqOdd0Anc L) L.r (2 ^ 249)
+  have h2 := boundaryToggle_wires G L.y (eqOdd0Anc L) L.r
   have h3 := unshiftHalfOdd_wires_sub L hw
   have h4 := signComplement_wires_subset L.lower L.r
   have h5 := eraseCopy_wires_sub J L.r L.y
@@ -6033,6 +6125,120 @@ private theorem cond_eq_odd0_short (Jv Bv : Bool) (Z : Fp) (ys : List Wire) (b :
   rw [hdec, hY]
   exact cond_eq_odd0 Jv Bv Z
 
+/-- The complementary packed word can match only in the gap above the positive domain. -/
+private theorem boundaryNoAlias (J : Bool) (Z : Fp) (ys : List Wire) (b : BasisState)
+    (hl : ys.length=256) (word : regValue ys b = if J then oddWord Z else 0) :
+    regValue (eqOdd0Wires ys) b ≠ 2^249-1 := by
+  intro bad
+  have cover : (List.range 256).all (fun i =>
+      !(q.toNat.testBit i) || (eqOdd0Indices.take 249).contains i) = true := by decide +kernel
+  have ones : ∀ j : Fin 249, ((2^249-1 : Nat).testBit j.val) = true := by decide +kernel
+  have lower : q.toNat ≤ regValue ys b := by
+    apply le_of_testBit_imp 256 _ _ (by decide) (hl ▸ regValue_lt ys b)
+    intro i hi hiq
+    have hh := List.all_eq_true.mp cover i (List.mem_range.mpr hi)
+    simp only [hiq,Bool.not_true,Bool.false_or] at hh
+    obtain ⟨j,hj,e⟩ := List.mem_iff_getElem.mp (List.contains_iff_mem.mp hh)
+    have hj' : j<249 := by have := List.length_take_le 249 eqOdd0Indices; omega
+    have ei : eqOdd0Indices.getD j 0 = i := by
+      rw [List.getD_eq_getElem _ _ (by rw [eqOdd0Indices_length]; omega)]
+      simpa [List.getElem_take] using e
+    rw [← ei, ← regValue_eqOdd0_testBit ys b hl j (by omega),bad]
+    exact ones ⟨j,hj'⟩
+  have last : eqOdd0Indices.getD 249 0 = 255 := by decide +kernel
+  have high := regValue_eqOdd0_testBit ys b hl 249 (by decide)
+  rw [bad,last] at high
+  have nohigh : (regValue ys b).testBit 255 = false := high.symm.trans (by decide)
+  have bound := regValue_lt ys b
+  rw [hl] at bound
+  rw [Nat.testBit_eq_decide_div_mod_eq] at nohigh
+  have small : regValue ys b < 2^255 := by simp only [decide_eq_false_iff_not] at nohigh; omega
+  have bounds := oddRep_bounds Z
+  unfold OddDomain at bounds
+  have radius := constants
+  cases J <;> simp only [Bool.false_eq_true,if_false,if_true] at word
+  · omega
+  · unfold oddWord encodeWord at word
+    omega
+
+private theorem boundaryToggle_correct (acc : Wire) (ys anc rs : List Wire)
+    (ha : anc.length=250) (hn : (acc :: (eqOdd0Wires ys ++ anc ++ rs)).Nodup)
+    (s : State) (m : List Bool) (clean : ∀ w ∈ anc, s.basis w = false)
+    (noAlias : regValue (eqOdd0Wires ys) s.basis ≠ 2^249-1) :
+    let out := run (boundaryToggle acc ys anc rs) m s
+    out.phase = s.phase ∧ (∀ w, w ∉ rs → out.basis w = s.basis w) ∧
+    regValue rs out.basis =
+      if s.basis acc && decide (regValue (eqOdd0Wires ys) s.basis = 2^249 % 2^(eqOdd0Wires ys).length)
+      then 2^rs.length-1-regValue rs s.basis else regValue rs s.basis := by
+  let xs := boundaryLows ys
+  let p := ys.getD 255 0
+  let F := signComplement p xs
+  let E := eqToggle acc xs (anc.take 249) rs (2^249-1)
+  have hl : xs.length=249 := boundaryLength _
+  have nd := List.nodup_cons.mp hn
+  have pair := List.nodup_append'.mp nd.2
+  have pair' := List.nodup_append'.mp pair.1
+  have np : (xs ++ [p]).Nodup := boundarySplit ys ▸ pair'.1
+  have sn := List.nodup_append'.mp np
+  have px : p ∉ xs := fun h => List.disjoint_left.mp sn.2.2 h (by simp)
+  have inOld (w : Wire) (h : w ∈ xs) : w ∈ eqOdd0Wires ys :=
+    boundarySplit ys ▸ List.mem_append_left [p] h
+  have po : p ∈ eqOdd0Wires ys := boundarySplit ys ▸ List.mem_append_right _ List.mem_cons_self
+  have pr : p ∉ rs := fun h => List.disjoint_left.mp pair.2.2 (List.mem_append_left _ po) h
+  have xr (w : Wire) (hw : w ∈ xs) : w ∉ rs :=
+    fun h => List.disjoint_left.mp pair.2.2 (List.mem_append_left _ (inOld w hw)) h
+  have ax : acc ∉ xs := fun h => nd.1 (List.mem_append_left _ (List.mem_append_left _ (inOld _ h)))
+  let u := run F [] s
+  let v := run E m u
+  let t := run F (m.drop (measurementCount E)) v
+  have fm : measurementCount F = 0 := (signComplement_counts _ _).2
+  have ht : run (boundaryToggle acc ys anc rs) m s = t := by
+    unfold boundaryToggle
+    change run ((F ++ E) ++ F) m s = _
+    simp only [run_append,measurementCount_append,fm,Nat.zero_add,run_take,List.take_zero,List.drop_zero]
+    rfl
+  have ueq := BiasedInverse.complement_run p xs px sn.1 s []
+  have ub (w : Wire) : u.basis w = if w ∈ xs then s.basis w ^^ s.basis p else s.basis w := by
+    change (run (signComplement p xs) [] s).basis w = _
+    rw [ueq]
+  have uf := signComplement_correct p xs sn.1 px s []
+  have vr := eqToggle_correct acc xs (anc.take 249) rs (2^249-1) (by simp [hl,ha])
+    (hn.sublist (boundarySub acc ys anc rs)) u m (by
+      intro w hw
+      have mem := List.mem_of_mem_take hw
+      have ne : w ∉ xs := fun h => List.disjoint_left.mp pair'.2.2 (inOld _ h) mem
+      simpa [ub,ne] using clean w mem)
+  have vp : v.basis p = s.basis p := (vr.2.1 _ pr).trans (by simp [ub,px])
+  have teq := BiasedInverse.complement_run p xs px sn.1 v (m.drop (measurementCount E))
+  have tb (w : Wire) : t.basis w = if w ∈ xs then v.basis w ^^ v.basis p else v.basis w := by
+    change (run (signComplement p xs) _ v).basis w = _
+    rw [teq]
+  have regU : regValue rs u.basis = regValue rs s.basis :=
+    regValue_congr _ _ _ (fun w hw => by simp [ub,show w ∉ xs from fun h => xr _ h hw])
+  have regT : regValue rs t.basis = regValue rs v.basis :=
+    regValue_congr _ _ _ (fun w hw => by simp [tb,show w ∉ xs from fun h => xr _ h hw])
+  have packed : regValue (eqOdd0Wires ys) s.basis = regValue xs s.basis +
+      2^249 * (s.basis p).toNat := by
+    rw [boundarySplit,regValue_append, boundaryLength]
+    change regValue xs s.basis + 2^249 * regValue [p] s.basis = _
+    cases h : s.basis p <;> simp [regValue,h]
+  have lt := regValue_lt xs s.basis
+  rw [hl] at lt
+  have foldval : regValue xs u.basis = if s.basis p then 2^249-1-regValue xs s.basis else regValue xs s.basis := by
+    simpa only [hl] using uf.2.2
+  have test : (regValue xs u.basis = (2^249-1)%2^xs.length) ↔
+      (regValue (eqOdd0Wires ys) s.basis = 2^249%2^(eqOdd0Wires ys).length) := by
+    rw [foldval,hl,eqOdd0Wires_length]
+    cases h : s.basis p <;> simp only [h,Bool.false_eq_true,if_false,if_true,Bool.toNat_false,
+      Bool.toNat_true,Nat.mul_zero,Nat.mul_one,Nat.add_zero] at packed ⊢ <;> omega
+  dsimp only
+  rw [ht]
+  refine ⟨(congrArg State.phase teq).trans (vr.1.trans uf.1), ?_, ?_⟩
+  · intro w hw
+    have same : v.basis w = u.basis w := vr.2.1 w hw
+    by_cases hx : w ∈ xs <;> simp [tb,hx,vp,same,ub]
+  · rw [regT, vr.2.2, regU, show u.basis acc = s.basis acc by simp [ub,ax],decide_eq_decide.mpr test]
+
 theorem programGD_odd_frame (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup)
     (J B : Wire) (hJ : J ∉ L.wires) (hB : B ∉ L.wires) (hJB : [J, B].Nodup)
     (Jv Bv : Bool) (Z : Fp) (s : State) (m : List Bool)
@@ -6141,14 +6347,15 @@ theorem programGD_odd_frame (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup)
       exact (hs5_out q off.1 off.2).trans (hclean q hq)
     · have sf := flagAway L hn L.sign (by simp)
       exact (hs5_out L.sign (fun h => sf (by simp [h])) (fun h => sf (by simp [h]))).trans hsign
-  -- Step 6: eqToggle B (eqOdd0Wires L.y) (eqOdd0Anc L) L.r (2 ^ 249)
+  -- Step 6: boundaryToggle B L.y (eqOdd0Anc L) L.r
   let m6 := (m.drop (measurementCount (shiftHalfOdd L))).drop 1
-  let s6 := run (eqToggle B (eqOdd0Wires L.y) (eqOdd0Anc L) L.r (2 ^ 249)) m6 s5
+  let s6 := run (boundaryToggle B L.y (eqOdd0Anc L) L.r) m6 s5
   have hs5_anc_short : ∀ q ∈ eqOdd0Anc L, s5.basis q = false :=
     fun q hq => hs5_anc q ((List.take_sublist 250 (eqAncillas L)).subset hq)
-  have hc6 := eqToggle_correct B (eqOdd0Wires L.y) (eqOdd0Anc L) L.r (2 ^ 249)
-    ((eqOdd0Wires_length L.y).trans (eqOdd0Anc_length L hw).symm)
+  have hc6 := boundaryToggle_correct B L.y (eqOdd0Anc L) L.r
+    (eqOdd0Anc_length L hw)
     (eqOdd0_nodup L hw B d.eqND) s5 m6 hs5_anc_short
+    (boundaryNoAlias Jv Z L.y s5.basis len.2.2.1 hs5_Y)
   have hs6_R : regValue L.r s6.basis = oddWord ((if Jv && Bv then -Z else Z) / 2) := by
     have h6 := hc6.2.2
     rw [hs5_out B d.br d.by_, hb, eqOdd0Wires_length, len.2.1, hs5_R,
@@ -6174,7 +6381,7 @@ theorem programGD_odd_frame (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup)
     have hshape : programGD_odd L J B =
         (((copyRegister (some J) L.r L.y ++ [.CCX J B L.lower]) ++ signComplement L.lower L.r) ++
           shiftHalfOdd L) ++ ([.measureX L.lower [] [.CZ J B]] ++
-            (eqToggle B (eqOdd0Wires L.y) (eqOdd0Anc L) L.r (2 ^ 249) ++
+            (boundaryToggle B L.y (eqOdd0Anc L) L.r ++
               ([.X J] ++ maskedConstant J L.y (oddWord 0) ++ [.X J]))) := by
       simp only [programGD_odd, List.append_assoc]
     rw [hshape, run_append]
@@ -6234,14 +6441,15 @@ theorem programD_odd_frame (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup)
       exact (hs1_out q off.2).trans (hclean q hq)
     · have sf := flagAway L hn L.sign (by simp)
       exact (hs1_out L.sign (fun h => sf (by simp [h]))).trans hsign
-  -- Step 2: eqToggle B (eqOdd0Wires L.y) (eqOdd0Anc L) L.r (2 ^ 249)
-  let m2 := m.take (measurementCount (eqToggle B (eqOdd0Wires L.y) (eqOdd0Anc L) L.r (2 ^ 249)))
-  let s2 := run (eqToggle B (eqOdd0Wires L.y) (eqOdd0Anc L) L.r (2 ^ 249)) m2 st1
+  -- Step 2: boundaryToggle B L.y (eqOdd0Anc L) L.r
+  let m2 := m.take (measurementCount (boundaryToggle B L.y (eqOdd0Anc L) L.r))
+  let s2 := run (boundaryToggle B L.y (eqOdd0Anc L) L.r) m2 st1
   have hs1_anc_short : ∀ q ∈ eqOdd0Anc L, st1.basis q = false :=
     fun q hq => hs1_anc q ((List.take_sublist 250 (eqAncillas L)).subset hq)
-  have hc2 := eqToggle_correct B (eqOdd0Wires L.y) (eqOdd0Anc L) L.r (2 ^ 249)
-    ((eqOdd0Wires_length L.y).trans (eqOdd0Anc_length L hw).symm)
+  have hc2 := boundaryToggle_correct B L.y (eqOdd0Anc L) L.r
+    (eqOdd0Anc_length L hw)
     (eqOdd0_nodup L hw B d.eqND) st1 m2 hs1_anc_short
+    (boundaryNoAlias Jv Z L.y st1.basis len.2.2.1 hs1_Y)
   have hs2_R : regValue L.r s2.basis = encodeWord 256 (oddHalfSigned w) := by
     have h2 := hc2.2.2
     rw [hs1_out B d.by_, hb, eqOdd0Wires_length, len.2.1, hs1_R,
@@ -6267,7 +6475,7 @@ theorem programD_odd_frame (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup)
     have cm := (cleanCarries_sublist L hw).subset hc'
     exact (hc2.2.1 c (carry_not_r L hn c cm)).trans
       ((hs1_out c (fun h => y_not_carry L hn c h cm)).trans (hclean c (by simp [work, cm])))
-  let mRest := m.drop (measurementCount (eqToggle B (eqOdd0Wires L.y) (eqOdd0Anc L) L.r (2 ^ 249)))
+  let mRest := m.drop (measurementCount (boundaryToggle B L.y (eqOdd0Anc L) L.r))
   let m3 := mRest.take (measurementCount (unshiftHalfOdd L))
   let s3 := run (unshiftHalfOdd L) m3 s2
   have hc3 := unshiftHalfOdd_correct L hw hn w hspec.1 s2 m3 hs2_R hs2_par hs2_clean
@@ -6335,13 +6543,13 @@ theorem programD_odd_frame (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup)
   have hrun : run (programD_odd L J B) m s = run (eraseCopy J L.r L.y) m7 s6 := by
     have hshape : programD_odd L J B =
         (([.X J] ++ maskedConstant J L.y (oddWord 0) ++ [.X J]) ++
-          eqToggle B (eqOdd0Wires L.y) (eqOdd0Anc L) L.r (2 ^ 249)) ++
+          boundaryToggle B L.y (eqOdd0Anc L) L.r) ++
         ((unshiftHalfOdd L ++ [.CCX J B L.lower] ++ signComplement L.lower L.r) ++
           ([.measureX L.lower [] [.CZ J B]] ++ eraseCopy J L.r L.y)) := by
       simp only [programD_odd, List.append_assoc]
     rw [hshape, run_append, measurementCount_append, hm1, Nat.zero_add]
     have hpre1 : run (([.X J] ++ maskedConstant J L.y (oddWord 0) ++ [.X J]) ++
-        eqToggle B (eqOdd0Wires L.y) (eqOdd0Anc L) L.r (2 ^ 249)) m2 s = s2 := by
+        boundaryToggle B L.y (eqOdd0Anc L) L.r) m2 s = s2 := by
       rw [run_append, hm1, List.take_zero, List.drop_zero]
     rw [hpre1, run_append]
     simp only [measurementCount_append, hm4, hm5, Nat.add_zero]
@@ -7061,9 +7269,9 @@ theorem cellOdd_slots (divide : Bool) (P : Program) (active hole : Nat) :
 against `Rolling1588.placedFirstPacket divide`. -/
 theorem placedFirstPacketOdd_counts_rel (half : Bool → Program) (divide : Bool) :
     toffoliCount (placedFirstPacketOdd half divide) +
-      (if divide then 14 + 3 * 1020 else 15 + 3 * 1020) =
+      (if divide then 15 + 3 * 1020 else 16 + 3 * 1020) =
       toffoliCount (Rolling1588.placedFirstPacket divide) + 3 * toffoliCount (half divide) ∧
-    measurementCount (placedFirstPacketOdd half divide) + (521 + 3 * 1021) =
+    measurementCount (placedFirstPacketOdd half divide) + (522 + 3 * 1021) =
       measurementCount (Rolling1588.placedFirstPacket divide) + 3 * measurementCount (half divide) := by
   have c2 := cellOdd_counts divide (half divide) 2 4
   have c3 := cellOdd_counts divide (half divide) 3 2
@@ -7091,12 +7299,12 @@ theorem placedFirstPacketOdd_counts_rel (half : Bool → Program) (divide : Bool
     exact ⟨by omega, by omega⟩
 
 /-- Exact T/M savings of `placedFirstPacketOdd` when `half` has `1,017 T / 1,017 M`
-(`-23 T / -533 M` for `divide = true`, `-24 T / -533 M` for `divide = false`; `-47 T / -1,066 M` combined). -/
+(`-24 T / -534 M` for `divide = true`, `-25 T / -534 M` for `divide = false`; `-49 T / -1,068 M` combined). -/
 theorem placedFirstPacketOdd_counts_delta (half : Bool → Program) (divide : Bool)
     (hT : toffoliCount (half divide) = 1017) (hM : measurementCount (half divide) = 1017) :
-    toffoliCount (placedFirstPacketOdd half divide) + (if divide then 23 else 24) =
+    toffoliCount (placedFirstPacketOdd half divide) + (if divide then 24 else 25) =
       toffoliCount (Rolling1588.placedFirstPacket divide) ∧
-    measurementCount (placedFirstPacketOdd half divide) + 533 =
+    measurementCount (placedFirstPacketOdd half divide) + 534 =
       measurementCount (Rolling1588.placedFirstPacket divide) := by
   have rel := placedFirstPacketOdd_counts_rel half divide
   rw [hT, hM] at rel
@@ -7111,9 +7319,9 @@ theorem hostedFirstPacketOdd_counts (half : Bool → Program) (divide : Bool) :
 /-- Exact T/M savings of `hostedFirstPacketOdd` against `StairFirstPacketHosted.hostedFirstPacket`. -/
 theorem hostedFirstPacketOdd_counts_delta (half : Bool → Program) (divide : Bool)
     (hT : toffoliCount (half divide) = 1017) (hM : measurementCount (half divide) = 1017) :
-    toffoliCount (hostedFirstPacketOdd half divide) + (if divide then 23 else 24) =
+    toffoliCount (hostedFirstPacketOdd half divide) + (if divide then 24 else 25) =
       toffoliCount (StairFirstPacketHosted.hostedFirstPacket divide) ∧
-    measurementCount (hostedFirstPacketOdd half divide) + 533 =
+    measurementCount (hostedFirstPacketOdd half divide) + 534 =
       measurementCount (StairFirstPacketHosted.hostedFirstPacket divide) := by
   have h1 := hostedFirstPacketOdd_counts half divide
   have h2 := StairLoan.rebindMany_counts StairSchedule.exclusiveRoles
@@ -7123,12 +7331,12 @@ theorem hostedFirstPacketOdd_counts_delta (half : Bool → Program) (divide : Bo
   exact ⟨by omega, by omega⟩
 
 /-- `gateSlots` comparison of `placedFirstPacketOdd` against `Rolling1588.placedFirstPacket`:
-replaces `paddedGD`/`paddedD` with `paddedGD_odd`/`paddedD_odd` (`≤ 7114` / `≤ 7374` slots)
+replaces `paddedGD`/`paddedD` with `paddedGD_odd`/`paddedD_odd` (`≤ 7111` / `≤ 7371` slots)
 and the three half-cells with `half divide`. -/
 theorem placedFirstPacketOdd_slots_le (half : Bool → Program) (divide : Bool)
     (hS : gateSlots (half divide) ≤ gateSlots (R2Life760.half760 divide)) :
     gateSlots (placedFirstPacketOdd half divide) ≤
-      gateSlots (Rolling1588.placedFirstPacket divide) + (if divide then 7114 else 7374) := by
+      gateSlots (Rolling1588.placedFirstPacket divide) + (if divide then 7111 else 7371) := by
   have c2 := cellOdd_slots divide (half divide) 2 4
   have c3 := cellOdd_slots divide (half divide) 3 2
   have c4 := cellOdd_slots divide (half divide) 4 2
