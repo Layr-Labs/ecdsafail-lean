@@ -7475,15 +7475,15 @@ private theorem wrapper_facts (d : Nat) (L : ControlledPointLayout) (C : Point) 
   simp only [Edges.wrapper,Edges.finiteProgram,toffoliCount_append,measurementCount_append,
     gateSlots_append,(renameProgram_counts _ _).1,(renameProgram_counts _ _).2,rename_gateSlots]
   exact ⟨by omega,by omega,by omega⟩
-private theorem toffoli_of_saved (x y s : Nat) (h : x+3316+s=y) (hs : 359≤s) (hy : y≤2151182) :
-    x≤2147507 := by
+private theorem toffoli_of_saved (x y s : Nat) (h : x+3316+s=y) (hs : 359≤s) (hy : y≤2151184) :
+    x≤2147509 := by
   omega
 theorem wrapper_toffoli (cx cy : Fp) (hc : curve.toAffine.Nonsingular cx cy) :
-    toffoliCount (Edges.wrapper layout (.some hc) cy (gen layout cx cy))≤2147507 :=
+    toffoliCount (Edges.wrapper layout (.some hc) cy (gen layout cx cy))≤2147509 :=
   toffoli_of_saved _ _ _ (wrapper_facts _ layout (.some hc) cy _ _ (gen_facts layout layout_widths cx cy)).1
     KnownStageCounts.saved_actual (ReflectionE1TickGap.wrapper_toffoli cx cy hc)
 theorem wrapper_measurements (cx cy : Fp) (hc : curve.toAffine.Nonsingular cx cy) :
-    measurementCount (Edges.wrapper layout (.some hc) cy (gen layout cx cy))≤1498983 := by
+    measurementCount (Edges.wrapper layout (.some hc) cy (gen layout cx cy))≤1498981 := by
   have diff:=(wrapper_facts _ layout (.some hc) cy _ _ (gen_facts layout layout_widths cx cy)).2.1
   have old:=ReflectionE1TickGap.wrapper_measurements cx cy hc
   omega
@@ -8400,13 +8400,13 @@ theorem wrapper_counts (L : ControlledPointLayout) (hw : L.Widths) (C : Point) (
                                                                        
 
 theorem wrapper_toffoli (cx cy : Fp) (hc : curve.toAffine.Nonsingular cx cy) :
-    toffoliCount (Edges.wrapper layout (.some hc) cy (gen layout cx cy)) ≤ 2147490 := by
+    toffoliCount (Edges.wrapper layout (.some hc) cy (gen layout cx cy)) ≤ 2147492 := by
   have h := (wrapper_counts layout layout_widths (.some hc) cx cy).1
   have old := A161Generic.wrapper_toffoli cx cy hc
   omega
 
 theorem wrapper_measurements (cx cy : Fp) (hc : curve.toAffine.Nonsingular cx cy) :
-    measurementCount (Edges.wrapper layout (.some hc) cy (gen layout cx cy)) ≤ 1498967 := by
+    measurementCount (Edges.wrapper layout (.some hc) cy (gen layout cx cy)) ≤ 1498965 := by
   have h := (wrapper_counts layout layout_widths (.some hc) cx cy).2.1
   have old := A161Generic.wrapper_measurements cx cy hc
   omega
@@ -11036,24 +11036,24 @@ def program (C : Point) : Program :=
                                                                   
                                                                     
 
-theorem program_toffoli (C : Point) : toffoliCount (program C)≤2147478 := by
+theorem program_toffoli (C : Point) : toffoliCount (program C)≤2147480 := by
   cases C with
   | zero => simp [program,toffoliCount]
   | @some cx cy hc =>
     have f := (FusedFlags.wrapper_counts layout (gen layout cx cy) hc).1
     have delta := (wrapper_counts layout layout_widths (.some hc) cx cy).1
     have old := FiniteFlagInterval.wrapper_toffoli cx cy hc
-    change toffoliCount (FusedFlags.wrapper layout (.some hc) cy (gen layout cx cy))≤2147478
+    change toffoliCount (FusedFlags.wrapper layout (.some hc) cy (gen layout cx cy))≤2147480
     omega
 
-theorem program_measurements (C : Point) : measurementCount (program C)≤1498961 := by
+theorem program_measurements (C : Point) : measurementCount (program C)≤1498959 := by
   cases C with
   | zero => simp [program,measurementCount]
   | @some cx cy hc =>
     have f := (FusedFlags.wrapper_counts layout (gen layout cx cy) hc).2.1
     have delta := (wrapper_counts layout layout_widths (.some hc) cx cy).2.1
     have old := FiniteFlagInterval.wrapper_measurements cx cy hc
-    change measurementCount (FusedFlags.wrapper layout (.some hc) cy (gen layout cx cy))≤1498961
+    change measurementCount (FusedFlags.wrapper layout (.some hc) cy (gen layout cx cy))≤1498959
     omega
 
                                                                   
@@ -24525,7 +24525,7 @@ def program (C : Point) : Program :=
                      
                                                                                   
 
-theorem program_toffoli (C : Point) : toffoliCount (program C) ≤ 2147231 := by
+theorem program_toffoli (C : Point) : toffoliCount (program C) ≤ 2147233 := by
   cases C with
   | zero => simp [program, toffoliCount]
   | @some cx cy hc =>
@@ -24534,11 +24534,11 @@ theorem program_toffoli (C : Point) : toffoliCount (program C) ≤ 2147231 := by
     have st := (stage_counts hc).1
     have old := CodexYParityProbe.program_toffoli (.some hc)
     change toffoliCount (FusedFlags.wrapper layout (.some hc) cy (CodexYParityProbe.gen layout cx cy)) ≤
-      2147478 at old
-    change toffoliCount (wrapper' layout (.some hc) (tailGen layout cx cy)) ≤ 2147231
+      2147480 at old
+    change toffoliCount (wrapper' layout (.some hc) (tailGen layout cx cy)) ≤ 2147233
     omega
 
-theorem program_measurements (C : Point) : measurementCount (program C) ≤ 1498714 := by
+theorem program_measurements (C : Point) : measurementCount (program C) ≤ 1498712 := by
   cases C with
   | zero => simp [program, measurementCount]
   | @some cx cy hc =>
@@ -24547,8 +24547,8 @@ theorem program_measurements (C : Point) : measurementCount (program C) ≤ 1498
     have st := (stage_counts hc).2.1
     have old := CodexYParityProbe.program_measurements (.some hc)
     change measurementCount (FusedFlags.wrapper layout (.some hc) cy (CodexYParityProbe.gen layout cx cy)) ≤
-      1498961 at old
-    change measurementCount (wrapper' layout (.some hc) (tailGen layout cx cy)) ≤ 1498714
+      1498959 at old
+    change measurementCount (wrapper' layout (.some hc) (tailGen layout cx cy)) ≤ 1498712
     omega
 
                                                                     
@@ -27689,7 +27689,7 @@ def program2 (C : Point) : Program :=
                      
                                                                                   
 
-theorem program2_toffoli (C : Point) : toffoliCount (program2 C) ≤ 2146987 := by
+theorem program2_toffoli (C : Point) : toffoliCount (program2 C) ≤ 2146989 := by
   cases C with
   | zero => simp [program2, toffoliCount]
   | @some cx cy hc =>
@@ -27697,11 +27697,11 @@ theorem program2_toffoli (C : Point) : toffoliCount (program2 C) ≤ 2146987 := 
     have o : 504 ≤ toffoliCount (oldOut layout (.some hc)) := (old_out_counts hc).1
     have st := (outStage_counts hc).1
     have old := program_toffoli (.some hc)
-    change toffoliCount (wrapper' layout (.some hc) (tailGen layout cx cy)) ≤ 2147231 at old
-    change toffoliCount (wrapper2 layout (.some hc) cx cy) ≤ 2146987
+    change toffoliCount (wrapper' layout (.some hc) (tailGen layout cx cy)) ≤ 2147233 at old
+    change toffoliCount (wrapper2 layout (.some hc) cx cy) ≤ 2146989
     omega
 
-theorem program2_measurements (C : Point) : measurementCount (program2 C) ≤ 1498470 := by
+theorem program2_measurements (C : Point) : measurementCount (program2 C) ≤ 1498468 := by
   cases C with
   | zero => simp [program2, measurementCount]
   | @some cx cy hc =>
@@ -27709,8 +27709,8 @@ theorem program2_measurements (C : Point) : measurementCount (program2 C) ≤ 14
     have o : 505 ≤ measurementCount (oldOut layout (.some hc)) := (old_out_counts hc).2
     have st := (outStage_counts hc).2.1
     have old := program_measurements (.some hc)
-    change measurementCount (wrapper' layout (.some hc) (tailGen layout cx cy)) ≤ 1498714 at old
-    change measurementCount (wrapper2 layout (.some hc) cx cy) ≤ 1498470
+    change measurementCount (wrapper' layout (.some hc) (tailGen layout cx cy)) ≤ 1498712 at old
+    change measurementCount (wrapper2 layout (.some hc) cx cy) ≤ 1498468
     omega
 
                                                                       
@@ -28479,24 +28479,24 @@ def program530 (C : Point) : Program :=
                      
                                                                                       
 
-theorem program_toffoli530 (C : Point) : toffoliCount (program530 C) ≤ 2146985 := by
+theorem program_toffoli530 (C : Point) : toffoliCount (program530 C) ≤ 2146987 := by
   cases C with
   | zero => simp [program530, toffoliCount]
   | @some cx cy hc =>
     have old := InputSentinel.program2_toffoli (.some hc)
     have delta := (wrapper_metrics530 hc).1
-    change toffoliCount (wrapper2 layout (.some hc) cx cy) ≤ 2146987 at old
-    change toffoliCount (wrapper530 layout (.some hc) cx cy) ≤ 2146985
+    change toffoliCount (wrapper2 layout (.some hc) cx cy) ≤ 2146989 at old
+    change toffoliCount (wrapper530 layout (.some hc) cx cy) ≤ 2146987
     omega
 
-theorem program_measurements530 (C : Point) : measurementCount (program530 C) ≤ 1498470 := by
+theorem program_measurements530 (C : Point) : measurementCount (program530 C) ≤ 1498468 := by
   cases C with
   | zero => simp [program530, measurementCount]
   | @some cx cy hc =>
     have old := InputSentinel.program2_measurements (.some hc)
     have delta := (wrapper_metrics530 hc).2.1
-    change measurementCount (wrapper2 layout (.some hc) cx cy) ≤ 1498470 at old
-    change measurementCount (wrapper530 layout (.some hc) cx cy) ≤ 1498470
+    change measurementCount (wrapper2 layout (.some hc) cx cy) ≤ 1498468 at old
+    change measurementCount (wrapper530 layout (.some hc) cx cy) ≤ 1498468
     omega
 
                                                                           
@@ -34708,24 +34708,24 @@ def programOpt (C : Point) : Program :=
 
 
 
-theorem program_toffoli (C : Point) : toffoliCount (programOpt C)≤2146976 := by
+theorem program_toffoli (C : Point) : toffoliCount (programOpt C)≤2146978 := by
   cases C with
   | zero=>simp [programOpt,toffoliCount]
   | @some cx cy hc=>
     have old:=InputSentinel530.program_toffoli530 (.some hc)
     have delta:=(wrapper_metrics hc).1
-    change toffoliCount (InputSentinel530.wrapper530 layout (.some hc) cx cy)≤2146985 at old
-    change toffoliCount (wrapperOpt layout (.some hc) cx cy)≤2146976
+    change toffoliCount (InputSentinel530.wrapper530 layout (.some hc) cx cy)≤2146987 at old
+    change toffoliCount (wrapperOpt layout (.some hc) cx cy)≤2146978
     omega
 
-theorem program_measurements (C : Point) : measurementCount (programOpt C)≤1498470 := by
+theorem program_measurements (C : Point) : measurementCount (programOpt C)≤1498468 := by
   cases C with
   | zero=>simp [programOpt,measurementCount]
   | @some cx cy hc=>
     have old:=InputSentinel530.program_measurements530 (.some hc)
     have delta:=(wrapper_metrics hc).2.1
-    change measurementCount (InputSentinel530.wrapper530 layout (.some hc) cx cy)≤1498470 at old
-    change measurementCount (wrapperOpt layout (.some hc) cx cy)≤1498470
+    change measurementCount (InputSentinel530.wrapper530 layout (.some hc) cx cy)≤1498468 at old
+    change measurementCount (wrapperOpt layout (.some hc) cx cy)≤1498468
     omega
 
 
@@ -41959,24 +41959,24 @@ def programB (C : Point) : Program :=
 
 
 
-theorem program_toffoli_B (C : Point) : toffoliCount (programB C)≤2146472 := by
+theorem program_toffoli_B (C : Point) : toffoliCount (programB C)≤2146474 := by
   cases C with
   | zero=>simp [programB,toffoliCount]
   | @some cx cy hc=>
     have old:=ParityFinalBothInverse23Out.program_toffoli (.some hc)
     have delta:=(wrapperN_metrics hc).1
     change toffoliCount (wrapperOpt layout (.some hc) cx cy)≤_ at old
-    change toffoliCount (wrapperN layout (.some hc) cx cy)≤2146472
+    change toffoliCount (wrapperN layout (.some hc) cx cy)≤2146474
     omega
 
-theorem program_measurements_B (C : Point) : measurementCount (programB C)≤1498475 := by
+theorem program_measurements_B (C : Point) : measurementCount (programB C)≤1498473 := by
   cases C with
   | zero=>simp [programB,measurementCount]
   | @some cx cy hc=>
     have old:=ParityFinalBothInverse23Out.program_measurements (.some hc)
     have delta:=(wrapperN_metrics hc).2.1
-    change measurementCount (wrapperOpt layout (.some hc) cx cy)≤1498470 at old
-    change measurementCount (wrapperN layout (.some hc) cx cy)≤1498475
+    change measurementCount (wrapperOpt layout (.some hc) cx cy)≤1498468 at old
+    change measurementCount (wrapperN layout (.some hc) cx cy)≤1498473
     omega
 
 
@@ -49842,23 +49842,23 @@ theorem program_correct_Q (C : Point) (b : Bool) (R : Point) :
   intro s m hs
   simpa only [programQ,run,←WeierstrassCurve.Affine.Point.zero_def,add_zero,ite_self] using And.intro (Eq.refl s.phase) hs
  | @some cx cy hc=>exact fixed_correct _ b R _ (full_spec_borrow hc b R) (support_used_borrow hc)
- theorem program_toffoli_Q (C : Point) : toffoliCount (programQ C)≤2146967 := by
+ theorem program_toffoli_Q (C : Point) : toffoliCount (programQ C)≤2146969 := by
  cases C with
  | zero=>simp [programQ,toffoliCount]
  | @some cx cy hc=>
   have h:=program_toffoli_B (.some hc)
   have d:=(wrapperBorrow_metrics hc).1
-  change toffoliCount (wrapperN layout (.some hc) cx cy)≤2146472 at h
-  change toffoliCount (wrapperBorrow (.some hc) cx cy)≤2146967
+  change toffoliCount (wrapperN layout (.some hc) cx cy)≤2146474 at h
+  change toffoliCount (wrapperBorrow (.some hc) cx cy)≤2146969
   omega
- theorem program_measurements_Q (C : Point) : measurementCount (programQ C)≤1498974 := by
+ theorem program_measurements_Q (C : Point) : measurementCount (programQ C)≤1498972 := by
  cases C with
  | zero=>simp [programQ,measurementCount]
  | @some cx cy hc=>
   have h:=program_measurements_B (.some hc)
   have d:=(wrapperBorrow_metrics hc).2.1
-  change measurementCount (wrapperN layout (.some hc) cx cy)≤1498475 at h
-  change measurementCount (wrapperBorrow (.some hc) cx cy)≤1498974
+  change measurementCount (wrapperN layout (.some hc) cx cy)≤1498473 at h
+  change measurementCount (wrapperBorrow (.some hc) cx cy)≤1498972
   omega
  theorem program_slots_Q (C : Point) : gateSlots (programQ C)≤50516359 := by
  cases C with
@@ -55901,36 +55901,22 @@ kernel no longer runs 176 `find?` scans, nor builds the `Finset` of `phaseBMove`
 
 
 
-/-- Fredkin form of the forward orientation (reference program for `orientFullF`). -/
-def orientFullF0 (letter : Wire) (L : StairCodec.Layout) (B : Nat) (sumExt diffExt : Wire) : Program :=
-  swapRegisters letter (StairCodec.reg L.S B) (StairCodec.reg L.D B) ++
-    [.CX sumExt diffExt, .measureX sumExt [] [.CZ letter diffExt]]
-
-/-- Forward orientation: the controlled swap of the low `B` bits with the low pair's Toffoli as a
-CX (`FlipSwap.flipSwap`), then the extension pair is moved by a CX and its AND erased by a
-measurement. -/
+/-- Forward orientation: Fredkins on the low `B` bits, then the extension pair is moved by a CX
+and its AND erased by a measurement. -/
 def orientFullF (letter : Wire) (L : StairCodec.Layout) (B : Nat) (sumExt diffExt : Wire) : Program :=
-  FlipSwap.flipSwap letter (StairCodec.reg L.S B) (StairCodec.reg L.D B) ++
+  swapRegisters letter (StairCodec.reg L.S B) (StairCodec.reg L.D B) ++
     [.CX sumExt diffExt, .measureX sumExt [] [.CZ letter diffExt]]
 
 /-- Forward-only orientation at checkpoint letter `i` (budget `512 - i`). -/
 def orientF (i : Nat) : Program :=
   orientFullF (letterSite (i - 1)) (physicalLayout (512 - i)) (512 - i) (base 512) (bSite (512 - i))
 
-/-- Reverse orientation: the full-rail swap with the low pair's Toffoli as a CX. -/
-def orientFullFlip (letter : Wire) (L : StairCodec.Layout) (B : Nat) (sumExt diffExt : Wire) : Program :=
-  FlipSwap.flipSwap letter (StairCodec.reg L.S B ++ [sumExt]) (StairCodec.reg L.D B ++ [diffExt])
-
-/-- Reverse orientation at checkpoint letter `i` (budget `512 - i`). -/
-def orientFlip (i : Nat) : Program :=
-  orientFullFlip (letterSite (i - 1)) (physicalLayout (512 - i)) (512 - i) (base 512) (bSite (512 - i))
-
 /-- The one CANON v3 primitive provider. -/
 def primitives : StairSchedule.StairPrimitives where
   pack := StairPhysicalPrimitives.pack
   unpack := StairPhysicalPrimitives.unpack
   orient := orientF
-  orientR := orientFlip
+  orientR := orient
   tickForward := StairPhysicalPrimitives.tickForward
   tickReverse := StairPhysicalPrimitives.tickReverse
   middleForward := StairPhysicalPrimitives.middleForward
@@ -55950,7 +55936,7 @@ theorem primitives_unpack (B : Nat) :
 
 theorem primitives_orient (i : Nat) : primitives.orient i = orientF i := rfl
 
-theorem primitives_orientR (i : Nat) : primitives.orientR i = orientFlip i := rfl
+theorem primitives_orientR (i : Nat) : primitives.orientR i = orient i := rfl
 
 theorem primitives_firstPack : primitives.firstPack = firstPack := rfl
 
@@ -55980,14 +55966,24 @@ open StairPhysicalLayout
 
 theorem orientFullF_counts (letter : Wire) (L : StairCodec.Layout) (B : Nat)
     (sumExt diffExt : Wire) :
-    toffoliCount (StairV3Primitives.orientFullF letter L B sumExt diffExt) = B - 1 ∧
+    toffoliCount (StairV3Primitives.orientFullF letter L B sumExt diffExt) = B ∧
       measurementCount (StairV3Primitives.orientFullF letter L B sumExt diffExt) = 1 := by
-  rw [StairV3Primitives.orientFullF, toffoliCount_append, measurementCount_append,
-    FlipSwap.flipSwap_toffoli' _ _ _ (by simp [StairCodec.reg]), FlipSwap.flipSwap_meas]
-  simp [StairCodec.reg, toffoliCount, measurementCount]
+  have hlen : (StairCodec.reg L.S B).length = (StairCodec.reg L.D B).length := by
+    simp [StairCodec.reg]
+  have hback := copyRegister_counts none (StairCodec.reg L.D B) (StairCodec.reg L.S B) hlen.symm
+  have hmid := copyRegister_counts (some letter) (StairCodec.reg L.S B) (StairCodec.reg L.D B) hlen
+  have hbT : toffoliCount (copyRegister none (StairCodec.reg L.D B) (StairCodec.reg L.S B)) = 0 := by
+    simpa using hback.1
+  have hmT : toffoliCount (copyRegister (some letter) (StairCodec.reg L.S B)
+      (StairCodec.reg L.D B)) = B := by
+    simpa [StairCodec.reg] using hmid.1
+  rw [StairV3Primitives.orientFullF, swapRegisters]
+  refine ⟨?_, ?_⟩ <;>
+    simp only [toffoliCount_append, measurementCount_append, hbT, hmT, hback.2, hmid.2,
+      Nat.zero_add, Nat.add_zero, toffoliCount, measurementCount]
 
 theorem orientF_counts (i : Nat) :
-    toffoliCount (StairV3Primitives.orientF i) = 512 - i - 1 ∧
+    toffoliCount (StairV3Primitives.orientF i) = 512 - i ∧
       measurementCount (StairV3Primitives.orientF i) = 1 :=
   orientFullF_counts _ _ _ _ _
 
@@ -55998,7 +55994,6 @@ theorem orientFullF_slots (letter : Wire) (L : StairCodec.Layout) (B : Nat)
   have h1 : gateSlots ([.CX sumExt diffExt, .measureX sumExt [] [.CZ letter diffExt]] : Program) = 3 := by
     simp [gateSlots, instructionSlots]
   rw [StairV3Primitives.orientFullF, StairV3Primitives.orientFull, gateSlots_append, h1,
-    FlipSwap.flipSwap_slots_eq _ _ _ (by simp [StairCodec.reg]),
     Baselines.swapRegisters_gateSlots, Baselines.swapRegisters_gateSlots]
   simp [StairCodec.reg]
   omega
@@ -56013,8 +56008,7 @@ theorem orientFullF_wires (letter : Wire) (L : StairCodec.Layout) (B : Nat)
       (letter :: ((StairCodec.reg L.S B ++ [sumExt]) ++ (StairCodec.reg L.D B ++ [diffExt]))).toFinset := by
   have hlen : (StairCodec.reg L.S B).length = (StairCodec.reg L.D B).length := by
     simp [StairCodec.reg]
-  have hs := (FlipSwap.flipSwap_wires_sub letter _ _ hlen).trans
-    (swapRegisters_wires letter (StairCodec.reg L.S B) (StairCodec.reg L.D B) hlen)
+  have hs := swapRegisters_wires letter (StairCodec.reg L.S B) (StairCodec.reg L.D B) hlen
   intro q hq
   rw [StairV3Primitives.orientFullF, wires_append] at hq
   rcases Finset.mem_union.mp hq with h | h
@@ -56055,13 +56049,13 @@ theorem pair_eq (a b g : Wire) (hab : a ≠ b) (hag : a ≠ g) (hbg : b ≠ g)
             correct, writeBit]
 
 /-- Whole orientation: under the forward extension pattern the new program equals the old one. -/
-theorem orientFullF0_run_eq (letter : Wire) (L : StairCodec.Layout) (B : Nat)
+theorem orientFullF_run_eq (letter : Wire) (L : StairCodec.Layout) (B : Nat)
     (sumExt diffExt : Wire)
     (hnd : (letter :: ((StairCodec.reg L.S B ++ [sumExt]) ++ (StairCodec.reg L.D B ++ [diffExt]))).Nodup)
     (s : State) (m : List Bool) (neg : Bool)
     (ha : s.basis sumExt = (s.basis letter && neg))
     (hb : s.basis diffExt = (!s.basis letter && neg)) :
-    run (StairV3Primitives.orientFullF0 letter L B sumExt diffExt) m s =
+    run (StairV3Primitives.orientFullF letter L B sumExt diffExt) m s =
       run (StairV3Primitives.orientFull letter L B sumExt diffExt) [] s := by
   have hlen : (StairCodec.reg L.S B).length = (StairCodec.reg L.D B).length := by
     simp [StairCodec.reg]
@@ -56111,47 +56105,11 @@ theorem orientFullF0_run_eq (letter : Wire) (L : StairCodec.Layout) (B : Nat)
   have hswap0 : measurementCount (swapRegisters letter (StairCodec.reg L.S B)
       (StairCodec.reg L.D B)) = 0 :=
     (swapRegisters_resources letter _ _ hlen hlow).2.1
-  rw [StairV3Primitives.orientFullF0, StairV3Primitives.orientFull, run_append, hswap0,
+  rw [StairV3Primitives.orientFullF, StairV3Primitives.orientFull, run_append, hswap0,
     List.take_zero, List.drop_zero, hsw]
   rw [← ht]
   exact pair_eq sumExt diffExt letter hsd (Ne.symm hlS) (Ne.symm hlD) t m neg
     (by rw [tS, tL]; exact ha) (by rw [tD, tL]; exact hb)
-
-/-- Whole orientation with the low pair as a CX: on complementary low bits it equals the
-Fredkin orientation. -/
-theorem orientFullF_run_eq (letter : Wire) (L : StairCodec.Layout) (B : Nat)
-    (sumExt diffExt : Wire) (hB0 : 0 < B)
-    (hnd : (letter :: ((StairCodec.reg L.S B ++ [sumExt]) ++ (StairCodec.reg L.D B ++ [diffExt]))).Nodup)
-    (s : State) (m : List Bool) (neg : Bool)
-    (hbit : s.basis (L.S 0) ≠ s.basis (L.D 0))
-    (ha : s.basis sumExt = (s.basis letter && neg))
-    (hb : s.basis diffExt = (!s.basis letter && neg)) :
-    run (StairV3Primitives.orientFullF letter L B sumExt diffExt) m s =
-      run (StairV3Primitives.orientFull letter L B sumExt diffExt) [] s := by
-  have hflip : run (FlipSwap.flipSwap letter (StairCodec.reg L.S B) (StairCodec.reg L.D B)) [] s =
-      run (swapRegisters letter (StairCodec.reg L.S B) (StairCodec.reg L.D B)) [] s := by
-    have hx : L.S 0 ∉ StairCodec.reg (fun k => L.S (k + 1)) (B - 1) := by
-      have h := (List.nodup_cons.mp hnd).2
-      rw [FlipSwap.reg_cons' L.S B hB0] at h
-      have h2 := (List.nodup_append.mp h).1
-      exact (List.nodup_cons.mp (List.nodup_append.mp h2).1).1
-    rw [FlipSwap.reg_cons' L.S B hB0, FlipSwap.reg_cons' L.D B hB0]
-    exact FlipSwap.flipSwap_run _ _ _ _ _ hx s hbit
-  have hmF : measurementCount (FlipSwap.flipSwap letter (StairCodec.reg L.S B)
-      (StairCodec.reg L.D B)) = 0 := FlipSwap.flipSwap_meas _ _ _
-  have e : run (StairV3Primitives.orientFullF letter L B sumExt diffExt) m s =
-      run (StairV3Primitives.orientFullF0 letter L B sumExt diffExt) m s := by
-    rw [StairV3Primitives.orientFullF, StairV3Primitives.orientFullF0, run_append, run_append, hmF,
-      (swapRegisters_resources letter _ _ (by simp [StairCodec.reg])
-        (by
-          apply List.nodup_iff_count.mpr
-          intro q
-          have h := List.nodup_iff_count.mp hnd q
-          simp only [List.count_cons, List.count_append, List.count_nil] at h ⊢
-          split_ifs at h ⊢ <;> omega)).2.1,
-      List.take_zero, hflip]
-  rw [e]
-  exact orientFullF0_run_eq letter L B sumExt diffExt hnd s m neg ha hb
 
 end ECDSAAdd.Entrant.StairOrientF
 
@@ -56216,18 +56174,6 @@ theorem ext_pattern (B : Nat) (hB : B ∈ budgets) (x : Nat)
     have tD := StairField2V3Boundary.unsigned_top _ _ y.basis _ (hb.trans k1)
     exact ⟨by rw [tA.1]; simp, by rw [tD.1]; rfl⟩
 
-/-- At a forward row start the two low rail bits differ (the rail sum is odd). -/
-theorem rails_bits (B : Nat) (hB : B ∈ budgets) (x : Nat) (y : State)
-    (ha : signedRegValue (fullS B) y.basis =
-      (StairBridgeDomain.realRails x ECDSAAdd.p (startFor B)).a)
-    (hb : signedRegValue (fullD B) y.basis =
-      (StairBridgeDomain.realRails x ECDSAAdd.p (startFor B)).b) :
-    y.basis ((physicalLayout B).S 0) ≠ y.basis ((physicalLayout B).D 0) := by
-  obtain ⟨hp0, hodd, _⟩ := p_facts
-  obtain ⟨h3, -⟩ := endFacts B hB
-  simp only [fullS, fullD, FlipSwap.reg_cons' _ B (by omega), List.cons_append] at ha hb
-  exact FlipSwap.low_ne _ _ _ _ _ _ _ ha hb (FlipSwap.realRails_odd x _ _ hp0 hodd)
-
 /-- The forward orientation with a measured extension pair runs as the Fredkin orientation. -/
 theorem orientF_run_eq (B : Nat) (hB : B ∈ budgets) (x : Nat)
     (hx0 : 0 < x) (hx : x < ECDSAAdd.p) (y : State)
@@ -56241,12 +56187,11 @@ theorem orientF_run_eq (B : Nat) (hB : B ∈ budgets) (x : Nat)
       run (StairV3Primitives.orient (startFor B)) [] y := by
   obtain ⟨h3, h87, hnd, -⟩ := endFacts B hB
   have pat := ext_pattern B hB x hx0 hx y hl ha hb
-  have hbit := rails_bits B hB x y ha hb
   have e : 512 - startFor B = B := by unfold startFor; omega
   unfold StairV3Primitives.orientF StairV3Primitives.orient
   rw [e]
-  exact StairOrientF.orientFullF_run_eq _ _ _ _ _ (by omega) (by simpa [fullS, fullD] using hnd) y m _
-    hbit pat.1 pat.2
+  exact StairOrientF.orientFullF_run_eq _ _ _ _ _ (by simpa [fullS, fullD] using hnd) y m _
+    pat.1 pat.2
 
 /-- **`codecInput_after_orient` for the forward orientation with a measured extension pair.** -/
 theorem codecInput_after_orientF (B : Nat) (hB : B ∈ budgets) (x : Nat)
@@ -56273,25 +56218,7 @@ theorem codecInput_after_orientF (B : Nat) (hB : B ∈ budgets) (x : Nat)
   rw [orientF_run_eq B hB x hx0 hx y hl ha hb m]
   exact codecInput_after_orient B hB x hx0 hx y hl ha hb hwork []
 
-/-- On complementary low bits the flipped reverse orientation runs as the Fredkin one. -/
-theorem orientFlip_eq (B : Nat) (hB : B ∈ budgets) (t : State)
-    (hbit : t.basis ((physicalLayout B).S 0) ≠ t.basis ((physicalLayout B).D 0)) (a : List Bool) :
-    run (StairV3Primitives.orientFlip (startFor B)) a t =
-      run (StairV3Primitives.orient (startFor B)) [] t := by
-  obtain ⟨h3, h87, hnd, -⟩ := endFacts B hB
-  have e : 512 - startFor B = B := by unfold startFor; omega
-  unfold StairV3Primitives.orientFlip StairV3Primitives.orientFullFlip StairV3Primitives.orient
-    StairV3Primitives.orientFull
-  rw [e, FlipSwap.run_noMeas _ (FlipSwap.flipSwap_meas _ _ _) a, FlipSwap.reg_cons' _ B (by omega),
-    FlipSwap.reg_cons' _ B (by omega), List.cons_append, List.cons_append]
-  have hx : (physicalLayout B).S 0 ∉
-      StairCodec.reg (fun k => (physicalLayout B).S (k + 1)) (B - 1) ++ [base 512] := by
-    have h := (List.nodup_cons.mp hnd).2
-    simp only [fullS, fullD, FlipSwap.reg_cons' _ B (by omega), List.cons_append] at h
-    exact (List.nodup_cons.mp (List.nodup_append.mp h).1).1
-  exact FlipSwap.flipSwap_run _ _ _ _ _ hx t hbit
-
-/-- The flipped reverse orientation undoes the measured forward orientation on forward row starts. -/
+/-- The Fredkin orientation undoes the measured forward orientation on forward row starts. -/
 theorem orientF_trip (B : Nat) (hB : B ∈ budgets) (x : Nat)
     (hx0 : 0 < x) (hx : x < ECDSAAdd.p) (y : State)
     (hl : y.basis (letterSite (startFor B - 1)) =
@@ -56301,20 +56228,9 @@ theorem orientF_trip (B : Nat) (hB : B ∈ budgets) (x : Nat)
     (hb : signedRegValue (fullD B) y.basis =
       (StairBridgeDomain.realRails x ECDSAAdd.p (startFor B)).b) (a c : List Bool)
     (hrow : startFor B ∈ StairField2V3ExitRowTrips.rowLetters) :
-    run (StairV3Primitives.orientFlip (startFor B)) a
-      (run (StairV3Primitives.orientF (startFor B)) c y) = y := by
-  obtain ⟨h3, h87, hnd, -⟩ := endFacts B hB
-  have hbit := rails_bits B hB x y ha hb
-  have e : 512 - startFor B = B := by unfold startFor; omega
-  have hbit' : (run (StairV3Primitives.orient (startFor B)) [] y).basis ((physicalLayout B).S 0) ≠
-      (run (StairV3Primitives.orient (startFor B)) [] y).basis ((physicalLayout B).D 0) := by
-    unfold StairV3Primitives.orient StairV3Primitives.orientFull
-    rw [e, FlipSwap.reg_cons' _ B (by omega), FlipSwap.reg_cons' _ B (by omega), List.cons_append,
-      List.cons_append]
-    refine FlipSwap.swap_low_ne _ _ _ _ _ (by simp [StairCodec.reg]) ?_ y hbit
-    simpa [fullS, fullD, FlipSwap.reg_cons' _ B (by omega)] using hnd
-  rw [orientF_run_eq B hB x hx0 hx y hl ha hb c, orientFlip_eq B hB _ hbit' a]
-  exact StairField2V3ExitRowTrips.orient_trip (startFor B) hrow y [] []
+    run (StairV3Primitives.orient (startFor B)) a (run (StairV3Primitives.orientF (startFor B)) c y) = y := by
+  rw [orientF_run_eq B hB x hx0 hx y hl ha hb c]
+  exact StairField2V3ExitRowTrips.orient_trip (startFor B) hrow y a []
 
 
 /-- The orientation sites cover the measured orientation's labels. -/
@@ -56363,8 +56279,7 @@ theorem orientF_physical (B : Nat) (hB : B ∈ budgets) :
   unfold StairV3Primitives.orientF StairV3Primitives.orientFullF
   rw [e, gatePhysical_append]
   constructor
-  · apply FlipSwap.flipSwap_physical' _ _ _ (by simp [StairCodec.reg])
-    apply swapRegisters_physical
+  · apply swapRegisters_physical
     apply List.Nodup.sublist _ hnd
     simp only [fullS, fullD]
     exact List.Sublist.cons₂ _ (List.Sublist.append (List.sublist_append_left _ _)
@@ -56395,33 +56310,6 @@ theorem orientF_sound_f (f : Nat) (hf : f ∈ ([450, 465, 480, 490, 500] : List 
   have hp := orientF_physical (512 - f) hB
   rw [e] at hp
   exact ⟨hp, fun q hq => h.good q (orientF_wires_sub_f f hf hq)⟩
-
-theorem orientFlip_wires_sub (f : Nat) :
-    wires (StairV3Primitives.orientFlip f) ⊆ wires (StairV3Primitives.orient f) := by
-  unfold StairV3Primitives.orientFlip StairV3Primitives.orientFullFlip StairV3Primitives.orient
-    StairV3Primitives.orientFull
-  exact FlipSwap.flipSwap_wires_sub _ _ _ (by simp [StairCodec.reg])
-
-theorem orientFlip_sound_f (f : Nat) (h : StairPhysicalV3.Sound (StairV3Primitives.orient f)) :
-    StairPhysicalV3.Sound (StairV3Primitives.orientFlip f) := by
-  have hp := h.physical
-  unfold StairV3Primitives.orient StairV3Primitives.orientFull at hp
-  refine ⟨?_, fun q hq => h.good q (orientFlip_wires_sub f hq)⟩
-  unfold StairV3Primitives.orientFlip StairV3Primitives.orientFullFlip
-  exact FlipSwap.flipSwap_physical' _ _ _ (by simp [StairCodec.reg]) hp
-
-theorem orientFlip_slots (i : Nat) :
-    gateSlots (StairV3Primitives.orientFlip i) = gateSlots (StairV3Primitives.orient i) := by
-  unfold StairV3Primitives.orientFlip StairV3Primitives.orientFullFlip StairV3Primitives.orient
-    StairV3Primitives.orientFull
-  exact FlipSwap.flipSwap_slots_eq _ _ _ (by simp [StairCodec.reg])
-
-theorem orientFlip_counts (i : Nat) :
-    toffoliCount (StairV3Primitives.orientFlip i) = 512 - i ∧
-      measurementCount (StairV3Primitives.orientFlip i) = 0 := by
-  unfold StairV3Primitives.orientFlip StairV3Primitives.orientFullFlip
-  rw [FlipSwap.flipSwap_toffoli' _ _ _ (by simp [StairCodec.reg]), FlipSwap.flipSwap_meas]
-  simp [StairCodec.reg]
 
 end ECDSAAdd.Entrant.StairField2V3End
 
@@ -56718,20 +56606,17 @@ theorem v3_codec12 :
 
 
 theorem v3_orient_counts (i : Nat) :
-    toffoliCount (checkpointPrimitives.orient i) = 512 - i - 1 ∧
+    toffoliCount (checkpointPrimitives.orient i) = 512 - i ∧
       measurementCount (checkpointPrimitives.orient i) = 1 := by
   change toffoliCount (StairV3Primitives.orientF i) = _ ∧
     measurementCount (StairV3Primitives.orientF i) = 1
   exact StairOrientF.orientF_counts i
 
 theorem v3_orientR_counts (i : Nat) :
-    toffoliCount (checkpointPrimitives.orientR i) = 512 - i ∧
-      measurementCount (checkpointPrimitives.orientR i) = 0 :=
-  StairField2V3End.orientFlip_counts i
-
-theorem v3_orientV3_counts (i : Nat) :
-    toffoliCount (StairV3Primitives.orient i) = (512 - i) + 1 ∧
-      measurementCount (StairV3Primitives.orient i) = 0 := by
+    toffoliCount (checkpointPrimitives.orientR i) = (512 - i) + 1 ∧
+      measurementCount (checkpointPrimitives.orientR i) = 0 := by
+  change toffoliCount (StairV3Primitives.orient i) = _ ∧
+    measurementCount (StairV3Primitives.orient i) = 0
   rw [StairV3Primitives.orient]
   exact v3_orientFull_counts _ _ _ _ _
 
@@ -56863,18 +56748,18 @@ theorem v3_reverseSegment_counts (B B' s f n : Nat) (hf : f = s + n) (hn : 0 < n
 
 theorem v3_firstPack_counts :
     toffoliCount checkpointPrimitives.firstPack =
-        toffoliCount (StairV3Primitives.orient 425) +
+        toffoliCount (checkpointPrimitives.orientR 425) +
           toffoliCount (Rolling1588.Integer.packFirst base true 425) +
           toffoliCount (checkpointPrimitives.pack 87) ∧
       measurementCount checkpointPrimitives.firstPack =
-        measurementCount (StairV3Primitives.orient 425) +
+        measurementCount (checkpointPrimitives.orientR 425) +
           measurementCount (Rolling1588.Integer.packFirst base true 425) +
           measurementCount (checkpointPrimitives.pack 87) := by
   obtain ⟨b1, b2⟩ := StairPhysicalLayout.phaseBMove_counts
   -- LT50 (replay budget): syntactic rewrites instead of `change` (the definitional cast under `+`
   -- made the kernel evaluate both Toffoli/measurement counts of the concrete programs: 11 s)
   rw [show StairConcreteAssembly.checkpointPrimitives = StairV3Primitives.primitives from rfl,
-    StairV3Primitives.primitives_firstPack,
+    StairV3Primitives.primitives_firstPack, StairV3Primitives.primitives_orientR,
     StairV3Primitives.primitives_pack, StairV3Primitives.firstPack]
   simp only [toffoliCount_append, measurementCount_append, renameProgram_counts]
   constructor <;> omega
@@ -56883,15 +56768,15 @@ theorem v3_firstUnpack_counts :
     toffoliCount checkpointPrimitives.firstUnpack =
         toffoliCount (checkpointPrimitives.unpack 87) +
           toffoliCount (Rolling1588.unpackAtTick true 425) +
-          toffoliCount (StairV3Primitives.orient 425) ∧
+          toffoliCount (checkpointPrimitives.orientR 425) ∧
       measurementCount checkpointPrimitives.firstUnpack =
         measurementCount (checkpointPrimitives.unpack 87) +
           measurementCount (Rolling1588.unpackAtTick true 425) +
-          measurementCount (StairV3Primitives.orient 425) := by
+          measurementCount (checkpointPrimitives.orientR 425) := by
   obtain ⟨b1, b2⟩ := StairPhysicalPhase.phaseBReturn_counts
   -- LT50 (replay budget): syntactic rewrites instead of `change` (see `v3_firstPack_counts`)
   rw [show StairConcreteAssembly.checkpointPrimitives = StairV3Primitives.primitives from rfl,
-    StairV3Primitives.primitives_firstUnpack,
+    StairV3Primitives.primitives_firstUnpack, StairV3Primitives.primitives_orientR,
     StairV3Primitives.primitives_unpack, StairV3Primitives.firstUnpack]
   simp only [toffoliCount_append, measurementCount_append, renameProgram_counts]
   constructor <;> omega
@@ -57038,7 +56923,7 @@ theorem v3_entryWalk_counts :
         toffoliCount (StairSchedule.forwardSegment checkpointPrimitives 32 22 480 490) +
         toffoliCount (StairSchedule.forwardSegment checkpointPrimitives 22 12 490 500) +
         toffoliCount (StairSchedule.forwardLast checkpointPrimitives) =
-      toffoliCount (Six505.stackForward6 true) + 1487 ∧
+      toffoliCount (Six505.stackForward6 true) + 1492 ∧
     measurementCount (StairSchedule.stackForward6 checkpointPrimitives) +
         measurementCount (StairSchedule.forwardSegment checkpointPrimitives 87 62 425 450) +
         measurementCount (StairSchedule.forwardSegment checkpointPrimitives 62 47 450 465) +
@@ -57079,7 +56964,7 @@ theorem v3_entryWalk_counts :
   obtain ⟨f1, f2, f3, f4⟩ := v3_codec32
   obtain ⟨g1, g2, g3, g4⟩ := v3_codec22
   obtain ⟨h1, h2, h3, h4⟩ := v3_codec12
-  obtain ⟨o1, o1'⟩ := v3_orientV3_counts 425
+  obtain ⟨o1, o1'⟩ := v3_orientR_counts 425
   obtain ⟨o2, o2'⟩ := v3_orient_counts 450
   obtain ⟨o3, o3'⟩ := v3_orient_counts 465
   obtain ⟨o4, o4'⟩ := v3_orient_counts 480
@@ -57100,7 +56985,7 @@ theorem v3_exitWalk_counts :
         toffoliCount (StairSchedule.reverseSegment checkpointPrimitives 47 32 465 480) +
         toffoliCount (StairSchedule.reverseSegment checkpointPrimitives 62 47 450 465) +
         toffoliCount (StairSchedule.reverseSegment checkpointPrimitives 87 62 425 450) =
-      toffoliCount (InverseFive23.stackReverse15 true) + 1492 ∧
+      toffoliCount (InverseFive23.stackReverse15 true) + 1497 ∧
     measurementCount (StairSchedule.stackReverse15 checkpointPrimitives) +
         measurementCount (StairSchedule.reverseLast checkpointPrimitives) +
         measurementCount (StairSchedule.reverseSegment checkpointPrimitives 22 12 490 500) +
@@ -57141,7 +57026,7 @@ theorem v3_exitWalk_counts :
   obtain ⟨f1, f2, f3, f4⟩ := v3_codec32
   obtain ⟨g1, g2, g3, g4⟩ := v3_codec22
   obtain ⟨h1, h2, h3, h4⟩ := v3_codec12
-  obtain ⟨o1, o1'⟩ := v3_orientV3_counts 425
+  obtain ⟨o1, o1'⟩ := v3_orientR_counts 425
   obtain ⟨o2, o2'⟩ := v3_orientR_counts 450
   obtain ⟨o3, o3'⟩ := v3_orientR_counts 465
   obtain ⟨o4, o4'⟩ := v3_orientR_counts 480
@@ -57307,7 +57192,7 @@ theorem hostedEntryRest_counts_of (δT δM : Nat)
           measurementCount R2SqEp760.canon760 + δM)
     (L : ControlledPointLayout) :
     toffoliCount (hostedEntryRest L) =
-        toffoliCount (ParityStageBothInverse23.restEntry L) + 10720 + δT ∧
+        toffoliCount (ParityStageBothInverse23.restEntry L) + 10725 + δT ∧
       measurementCount (hostedEntryRest L) =
         measurementCount (ParityStageBothInverse23.restEntry L) + 10553 + δM := by
   obtain ⟨b1, b2⟩ := boundary
@@ -57339,7 +57224,7 @@ theorem hostedExitRest_counts_of (δT δM : Nat)
           measurementCount (R2SqEp760.endPacket760 false) + δM)
     (L : ControlledPointLayout) (k : Nat) :
     toffoliCount (hostedExitRest L k) =
-        toffoliCount (ParityXExitInverse23Kernel.restXXN L k) + 10725 + δT ∧
+        toffoliCount (ParityXExitInverse23Kernel.restXXN L k) + 10730 + δT ∧
       measurementCount (hostedExitRest L k) =
         measurementCount (ParityXExitInverse23Kernel.restXXN L k) + 10548 + δM := by
   obtain ⟨b1, b2⟩ := boundary
@@ -57361,7 +57246,7 @@ theorem hostedExitRest_counts_of (δT δM : Nat)
 
 theorem hostedEntryRest_counts (L : ControlledPointLayout) :
     toffoliCount (hostedEntryRest L) =
-        toffoliCount (ParityStageBothInverse23.restEntry L) + 10807 ∧
+        toffoliCount (ParityStageBothInverse23.restEntry L) + 10812 ∧
       measurementCount (hostedEntryRest L) =
         measurementCount (ParityStageBothInverse23.restEntry L) + 10640 := by
   obtain ⟨h1, h2⟩ := hostedEntryRest_counts_of 87 87 v3_boundary_counts.1 L
@@ -57369,7 +57254,7 @@ theorem hostedEntryRest_counts (L : ControlledPointLayout) :
 
 theorem hostedExitRest_counts (L : ControlledPointLayout) (k : Nat) :
     toffoliCount (hostedExitRest L k) =
-        toffoliCount (ParityXExitInverse23Kernel.restXXN L k) + 10900 ∧
+        toffoliCount (ParityXExitInverse23Kernel.restXXN L k) + 10905 ∧
       measurementCount (hostedExitRest L k) =
         measurementCount (ParityXExitInverse23Kernel.restXXN L k) + 10723 := by
   obtain ⟨h1, h2⟩ := hostedExitRest_counts_of 175 175 v3_boundary_counts.2 L k
@@ -57480,8 +57365,8 @@ theorem count_totals_of (δET δEM δXT δXM : Nat)
       measurementCount (hostedExitRest L k) =
         measurementCount (ParityXExitInverse23Kernel.restXXN L k) + 10548 + δXM)
     (C : Point) :
-    toffoliCount (concreteAssembly.program C) ≤ 2146967 + 21460 + 151 + δET + δXT ∧
-      measurementCount (concreteAssembly.program C) ≤ 1498974 + 21096 + δEM + δXM := by
+    toffoliCount (concreteAssembly.program C) ≤ 2146969 + 21460 + 151 + δET + δXT ∧
+      measurementCount (concreteAssembly.program C) ≤ 1498972 + 21096 + δEM + δXM := by
   obtain ⟨c1, c2⟩ := concreteProgram_counts_of δET δEM δXT δXM hE hX C
   have qT := AboveFieldPointDevelop.program_toffoli_Q C
   have qM := AboveFieldPointDevelop.program_measurements_Q C
@@ -57491,10 +57376,10 @@ theorem count_totals_of (δET δEM δXT δXM : Nat)
 /-- Exact v3 totals for the current boundary (frozen program + LT19 endpoint: δE = 88, δX = 176;
     + the PSQ hole-free square, +151 T): **T ≤ 2,169,074, M ≤ 1,520,242**. -/
 theorem count_totals : ∀ C,
-    toffoliCount (concreteAssembly.program C) ≤ 2168825 ∧
-      measurementCount (concreteAssembly.program C) ≤ 1520337 := by
+    toffoliCount (concreteAssembly.program C) ≤ 2168837 ∧
+      measurementCount (concreteAssembly.program C) ≤ 1520335 := by
   intro C
-  have h := count_totals_of 77 92 170 175
+  have h := count_totals_of 82 92 175 175
     (fun L => by
       obtain ⟨a, b⟩ := hostedEntryRest_counts L
       constructor <;> omega)
@@ -58357,14 +58242,13 @@ theorem chk_keep_rseg22 : ztAll 736 45 true (rolesL)
   intro w hw
   show zt w true (StairPhysicalPrimitives.unpack 12 ++
     renameProgram (OB5.sig 500) (Rolling1588.unpackAtTick true 500) ++
-    StairV3Primitives.orientFlip 500 ++
+    StairV3Primitives.orient 500 ++
     middleReverseFix (startFor 22 + 1) (reverseEnd 22 - startFor 22 - 1) ++
     StairPhysicalPrimitives.tickReverse (startFor 22) ++
     StairPhysicalPrimitives.pack 22) = true
   rw [zt_append, zt_append, zt_append, zt_append, zt_append,
     zt_rowR 12 (by decide : 12 ∈ budgets) _ (unpack_rows 12 (by decide : 12 ∈ budgets)) w hw,
-    zt_smallR _ chk_rsegPacket22 w hw, zt_rowR 12 (by decide : 12 ∈ budgets) _ (fun q hq => StairSiteAvoidance.orientV3_rows 12
-      (by decide : 12 ∈ budgets) q (StairField2V3End.orientFlip_wires_sub 500 hq)) w hw,
+    zt_smallR _ chk_rsegPacket22 w hw, zt_smallR _ chk_rsegOrient22 w hw,
     zt_rowR 22 (by decide : 22 ∈ budgets) _ (middleReverseFix_rows 22 (by decide : 22 ∈ budgets)) w hw,
     zt_rowR 22 (by decide : 22 ∈ budgets) _ (tickReverse_rows 22 (by decide : 22 ∈ budgets)) w hw]
   exact zt_rowR 22 (by decide : 22 ∈ budgets) _ (pack_rows 22 (by decide : 22 ∈ budgets)) w hw
@@ -58377,14 +58261,13 @@ theorem chk_keep_rseg32 : ztAll 736 45 true (rolesL)
   intro w hw
   show zt w true (StairPhysicalPrimitives.unpack 22 ++
     renameProgram (OB5.sig 490) (Rolling1588.unpackAtTick true 490) ++
-    StairV3Primitives.orientFlip 490 ++
+    StairV3Primitives.orient 490 ++
     middleReverseFix (startFor 32 + 1) (reverseEnd 32 - startFor 32 - 1) ++
     StairPhysicalPrimitives.tickReverse (startFor 32) ++
     StairPhysicalPrimitives.pack 32) = true
   rw [zt_append, zt_append, zt_append, zt_append, zt_append,
     zt_rowR 22 (by decide : 22 ∈ budgets) _ (unpack_rows 22 (by decide : 22 ∈ budgets)) w hw,
-    zt_smallR _ chk_rsegPacket32 w hw, zt_rowR 22 (by decide : 22 ∈ budgets) _ (fun q hq => StairSiteAvoidance.orientV3_rows 22
-      (by decide : 22 ∈ budgets) q (StairField2V3End.orientFlip_wires_sub 490 hq)) w hw,
+    zt_smallR _ chk_rsegPacket32 w hw, zt_smallR _ chk_rsegOrient32 w hw,
     zt_rowR 32 (by decide : 32 ∈ budgets) _ (middleReverseFix_rows 32 (by decide : 32 ∈ budgets)) w hw,
     zt_rowR 32 (by decide : 32 ∈ budgets) _ (tickReverse_rows 32 (by decide : 32 ∈ budgets)) w hw]
   exact zt_rowR 32 (by decide : 32 ∈ budgets) _ (pack_rows 32 (by decide : 32 ∈ budgets)) w hw
@@ -58397,14 +58280,13 @@ theorem chk_keep_rseg47 : ztAll 736 45 true (rolesL)
   intro w hw
   show zt w true (StairPhysicalPrimitives.unpack 32 ++
     renameProgram (OB5.sig 480) (Rolling1588.unpackAtTick true 480) ++
-    StairV3Primitives.orientFlip 480 ++
+    StairV3Primitives.orient 480 ++
     middleReverseFix (startFor 47 + 1) (reverseEnd 47 - startFor 47 - 1) ++
     StairPhysicalPrimitives.tickReverse (startFor 47) ++
     StairPhysicalPrimitives.pack 47) = true
   rw [zt_append, zt_append, zt_append, zt_append, zt_append,
     zt_rowR 32 (by decide : 32 ∈ budgets) _ (unpack_rows 32 (by decide : 32 ∈ budgets)) w hw,
-    zt_smallR _ chk_rsegPacket47 w hw, zt_rowR 32 (by decide : 32 ∈ budgets) _ (fun q hq => StairSiteAvoidance.orientV3_rows 32
-      (by decide : 32 ∈ budgets) q (StairField2V3End.orientFlip_wires_sub 480 hq)) w hw,
+    zt_smallR _ chk_rsegPacket47 w hw, zt_smallR _ chk_rsegOrient47 w hw,
     zt_rowR 47 (by decide : 47 ∈ budgets) _ (middleReverseFix_rows 47 (by decide : 47 ∈ budgets)) w hw,
     zt_rowR 47 (by decide : 47 ∈ budgets) _ (tickReverse_rows 47 (by decide : 47 ∈ budgets)) w hw]
   exact zt_rowR 47 (by decide : 47 ∈ budgets) _ (pack_rows 47 (by decide : 47 ∈ budgets)) w hw
@@ -58417,14 +58299,13 @@ theorem chk_keep_rseg62 : ztAll 736 45 true (rolesL)
   intro w hw
   show zt w true (StairPhysicalPrimitives.unpack 47 ++
     renameProgram (OB5.sig 465) (Rolling1588.unpackAtTick true 465) ++
-    StairV3Primitives.orientFlip 465 ++
+    StairV3Primitives.orient 465 ++
     middleReverseFix (startFor 62 + 1) (reverseEnd 62 - startFor 62 - 1) ++
     StairPhysicalPrimitives.tickReverse (startFor 62) ++
     StairPhysicalPrimitives.pack 62) = true
   rw [zt_append, zt_append, zt_append, zt_append, zt_append,
     zt_rowR 47 (by decide : 47 ∈ budgets) _ (unpack_rows 47 (by decide : 47 ∈ budgets)) w hw,
-    zt_smallR _ chk_rsegPacket62 w hw, zt_rowR 47 (by decide : 47 ∈ budgets) _ (fun q hq => StairSiteAvoidance.orientV3_rows 47
-      (by decide : 47 ∈ budgets) q (StairField2V3End.orientFlip_wires_sub 465 hq)) w hw,
+    zt_smallR _ chk_rsegPacket62 w hw, zt_smallR _ chk_rsegOrient62 w hw,
     zt_rowR 62 (by decide : 62 ∈ budgets) _ (middleReverseFix_rows 62 (by decide : 62 ∈ budgets)) w hw,
     zt_rowR 62 (by decide : 62 ∈ budgets) _ (tickReverse_rows 62 (by decide : 62 ∈ budgets)) w hw]
   exact zt_rowR 62 (by decide : 62 ∈ budgets) _ (pack_rows 62 (by decide : 62 ∈ budgets)) w hw
@@ -58437,14 +58318,13 @@ theorem chk_keep_rseg87 : ztAll 736 45 true (rolesL)
   intro w hw
   show zt w true (StairPhysicalPrimitives.unpack 62 ++
     renameProgram (OB5.sig 450) (Rolling1588.unpackAtTick true 450) ++
-    StairV3Primitives.orientFlip 450 ++
+    StairV3Primitives.orient 450 ++
     middleReverseFix (startFor 87 + 1) (reverseEnd 87 - startFor 87 - 1) ++
     StairPhysicalPrimitives.tickReverse (startFor 87) ++
     StairPhysicalPrimitives.pack 87) = true
   rw [zt_append, zt_append, zt_append, zt_append, zt_append,
     zt_rowR 62 (by decide : 62 ∈ budgets) _ (unpack_rows 62 (by decide : 62 ∈ budgets)) w hw,
-    zt_smallR _ chk_rsegPacket87 w hw, zt_rowR 62 (by decide : 62 ∈ budgets) _ (fun q hq => StairSiteAvoidance.orientV3_rows 62
-      (by decide : 62 ∈ budgets) q (StairField2V3End.orientFlip_wires_sub 450 hq)) w hw,
+    zt_smallR _ chk_rsegPacket87 w hw, zt_smallR _ chk_rsegOrient87 w hw,
     zt_rowR 87 (by decide : 87 ∈ budgets) _ (middleReverseFix_rows 87 (by decide : 87 ∈ budgets)) w hw,
     zt_rowR 87 (by decide : 87 ∈ budgets) _ (tickReverse_rows 87 (by decide : 87 ∈ budgets)) w hw]
   exact zt_rowR 87 (by decide : 87 ∈ budgets) _ (pack_rows 87 (by decide : 87 ∈ budgets)) w hw
@@ -62612,8 +62492,7 @@ theorem rev_low (B B' : Nat) (hpair : (B, B') ∈ rowPairs) :
       List.mem_map.mpr ⟨i, List.mem_finRange i, rfl⟩
     rw [hsig i]
     exact fLow _ (by simp only [List.mem_append, h, true_or, or_true])
-  · have hO' : q ∈ wires (StairV3Primitives.orient (startFor B')) :=
-      StairField2V3End.orientFlip_wires_sub _ hO
+  · have hO' : q ∈ wires (StairV3Primitives.orient (startFor B')) := hO
     rw [orient_eq B' h87'] at hO'
     unfold StairField2V3Boundary.orientFull at hO'
     have hs := swapRegisters_wires _ _ _ (by simp [StairCodec.reg]) hO'
@@ -62651,7 +62530,7 @@ theorem traj (B B' : Nat) (hpair : (B, B') ∈ rowPairs) (x : Nat) (origin : Bas
         (run (StairPhysicalPrimitives.middleForward (startFor B + 1) (startFor B' - startFor B - 1)) m3
           (run (StairPhysicalPrimitives.tickForward (startFor B)) m2
             (run (StairPhysicalPrimitives.unpack B) m1 u)))).basis ∧
-    (∀ c a, run (StairV3Primitives.orientFlip (startFor B')) a (run (StairV3Primitives.orientF (startFor B')) c
+    (∀ c a, run (StairV3Primitives.orient (startFor B')) a (run (StairV3Primitives.orientF (startFor B')) c
         (run (StairPhysicalPrimitives.middleForward (startFor B + 1) (startFor B' - startFor B - 1)) m3
           (run (StairPhysicalPrimitives.tickForward (startFor B)) m2
             (run (StairPhysicalPrimitives.unpack B) m1 u)))) =
@@ -65535,7 +65414,7 @@ theorem cp_orient (i : Nat) :
   rfl
 
 theorem cp_orientR (i : Nat) :
-    StairConcreteAssembly.checkpointPrimitives.orientR i = StairV3Primitives.orientFlip i :=
+    StairConcreteAssembly.checkpointPrimitives.orientR i = StairV3Primitives.orient i :=
   rfl
 
 theorem cp_tickForward (i : Nat) :
@@ -65599,7 +65478,7 @@ theorem primitiveSlots_v3 (K : PrimitiveChecks) :
     exact StairField2V3End.orientF_sound_f f hf (K.orient f hf)
   orientR f hf := by
     rw [cp_orientR]
-    exact StairField2V3End.orientFlip_sound_f f (K.orient f hf)
+    exact K.orient f hf
   tickForward s hs := by
     rw [cp_tickForward]
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
@@ -69171,8 +69050,7 @@ theorem cp_orient (f : Nat) (hf : f ∈ [450, 465, 480, 490, 500]) :
   (StairField2V3End.orientF_wires_sub_f f hf).trans (orientV3_own f hf)
 
 theorem cp_orientR (f : Nat) (hf : f ∈ [450, 465, 480, 490, 500]) :
-    wires (StairConcreteAssembly.checkpointPrimitives.orientR f) ⊆ callerDomain :=
-  (StairField2V3End.orientFlip_wires_sub f).trans (orientV3_own f hf)
+    wires (StairConcreteAssembly.checkpointPrimitives.orientR f) ⊆ callerDomain := orientV3_own f hf
 
 theorem cp_tickForward (B : Nat) (hB : B ∈ StairPhysicalLayout.budgets) :
     wires (StairConcreteAssembly.checkpointPrimitives.tickForward
@@ -69603,8 +69481,7 @@ theorem reverseSegment_ok (hsub : ∀ q ∈ holes, q ∈ StairPhysicalInventory.
   refine ((((PieceOK.append ?_ ?_).append ?_).append ?_).append ?_).append ?_
   · exact ok_rows hsub N hN _ (unpack_rows N hN)
   · exact ok_rows hsub B hB _ hup
-  · have h : ∀ q ∈ wires (StairV3Primitives.orientFlip (startFor N)), q ∈ rowSitesL N :=
-      fun q hq => orientV3_rows N hN q (StairField2V3End.orientFlip_wires_sub _ hq)
+  · have h := orientV3_rows N hN
     rw [← hend] at h
     exact ok_rows hsub N hN _ h
   · have h := middleReverseFix_rows B hB
@@ -71605,7 +71482,7 @@ theorem v3WalkFacts : WalkFacts StairConcreteAssembly.checkpointPrimitives v3Cos
     intro i B hr
     simp only [v3Plan, List.mem_cons, Prod.mk.injEq, List.not_mem_nil,
       or_false] at hr
-    rw [StairV3Primitives.primitives_orientR, StairField2V3End.orientFlip_slots]
+    rw [StairV3Primitives.primitives_orientR]
     rcases hr with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
         ⟨rfl, rfl⟩ <;>
       exact orient_slots _ _ (by norm_num)
@@ -83116,13 +82993,7 @@ theorem undo_on_domain (w:Nat→Wire) (hn:(skywalkPoolWires w).Nodup) (x p i:Nat
       (mem _ (Or.inl (by rw [split.1]; simp)))
     simp only [W.compactSkywalkTickLayout] at ra
     rw [ra,la]; exact st
-  have first : i = 1 → t.basis (w (i+W.compactSkywalkTickPreWidth i-1)) = false := by
-    intro e
-    subst i
-    have rd := read (W.compactSkywalkTickLayout w 1).aSign (by simp [SkywalkIntegerLayout.wires,SkywalkIntegerLayout.ah])
-    change t.basis (w (1+W.compactSkywalkTickPreWidth 1-1)) = _ at rd
-    exact rd.trans (W.compactSkywalkStage_atop_zero w hn x p hp0 hx0 hpo hp hgap hx hc raw hraw)
-  exact W.ReverseCarry.compactReceiverTick_roundtrip w i hi hn t a b hh clean tops atop first
+  exact W.ReverseCarry.compactReceiverTick_roundtrip w i hi hn t a b hh clean tops atop
 
 end ECDSAAdd.Entrant.StairPacket.EndTick4207
 
