@@ -25186,7 +25186,7 @@ theorem deltas (C : Point) (cx cy : Fp) :
       (OddOuterBridge.exitYAllOdd_mc_eq layout layout_widths cy)
       (pair_delta2 mc_div (mc_mul _) rfl)⟩
 
-theorem totals (C : Point) : toffoliCount (program C) ≤ 2007347 ∧
+theorem totals (C : Point) : toffoliCount (program C) ≤ 2007339 ∧
     measurementCount (program C) ≤ 1446097 := by
   have h := Stair44Resources.totals C
   cases C with
@@ -30121,7 +30121,7 @@ theorem programOld_eq (C : Point) : programOld C = WindowCallerCosts.program C :
       WindowCallerCosts.entryFieldHostedCut, exitFieldHosted,
       WindowCallerCosts.exitFieldHosted, setup_eq]
 
-theorem metricsOld (C : Point) : toffoliCount (programOld C) ≤ 2007347 ∧
+theorem metricsOld (C : Point) : toffoliCount (programOld C) ≤ 2007339 ∧
     measurementCount (programOld C) ≤ 1446097 ∧ gateSlots (programOld C) ≤ 67995838 := by
   rw [programOld_eq]
   exact ⟨(WindowCallerCosts.totals C).1, (WindowCallerCosts.totals C).2, WindowSlots.slotBound C⟩
