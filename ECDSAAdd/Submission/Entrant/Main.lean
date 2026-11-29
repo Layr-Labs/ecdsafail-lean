@@ -916,6 +916,37 @@ theorem checked_phase_and_basis (n : Nat) (hn : n ∈ used) (b ph : Bool) (m : L
     Nat.eq_of_testBit_eq fun q => (atOut q).trans (high q).symm
   rw [MeasuredCodec5.run_sim, MeasuredCodec5.sim_safe _ _ a.1, result]
 
+/-- On a prepared sign the measured last product restores the original prefix,
+    including the phase, for every measurement tape. -/
+theorem erase_checked (n : Nat) (hn : n ∈ used) (b ph : Bool) (m : List Bool)
+    (ready : b = parity n) :
+    run (StairPacket.WindowFieldCosts.prefixSignMode true) m ⟨ph, bitsOf (initial n b)⟩ =
+      ⟨ph, bitsOf (final n b)⟩ := by
+  subst b
+  let eraseProgram := StairPacket.WindowFieldCosts.prefixSignMode true
+  let cols := rawColumns.set 12 parityColumn
+  have check : CodecBitSliceVerify.eval mask eraseProgram cols = (true,rawColumns) := by decide +kernel
+  obtain ⟨r,hr⟩ := row_exists n hn false
+  have raw : Rel rawColumns (expand n) r.val := by simpa only [hr] using raw_rel r
+  have hp : parityColumn.testBit r.val = parity n := by
+    simpa only [hr] using fold_columns decoded invertedColumns _ _ (inverted_rel r)
+  have hb : expand n < 4096 := by simpa only [hr] using raw_bound r
+  have low : Rel cols (initial n (parity n)) r.val := by
+    intro q
+    rw [initial_bit _ hb, CodecBitSliceVerify.get_set rawColumns 12 _ (by decide +kernel) q]
+    by_cases eq : q = 12
+    · simp only [eq, if_true, hp]
+    · simp only [if_neg eq, raw q]
+  have a := CodecBitSliceVerify.eval_sound mask r.val (mask_row r) eraseProgram cols
+    (initial n (parity n)) (by decide +kernel) low (congrArg Prod.fst check)
+  have out : Rel rawColumns (bitRun eraseProgram (initial n (parity n))) r.val := by
+    simpa only [check] using a.2
+  have eq : bitRun eraseProgram (initial n (parity n)) = expand n :=
+    Nat.eq_of_testBit_eq fun q => (out q).trans (raw q).symm
+  change run eraseProgram m _ = _
+  rw [MeasuredCodec5.run_sim, MeasuredCodec5.sim_safe _ _ a.1, eq]
+  simp only [final, Bool.xor_self, initial, Bool.false_eq_true, if_false]
+
 theorem counts :
     toffoliCount bracket = 5 ∧ measurementCount bracket = 4 ∧ gateSlots bracket = 143 := by
   decide +kernel
@@ -1059,9 +1090,8 @@ private theorem checkpointPrefixPlace_inj :
     ∀ i j : Fin 13, checkpointPrefixPlace i = checkpointPrefixPlace j → i = j := by
   decide +kernel
 
-private theorem checkpointPrefix_support :
-    wires CheckpointPrefixFinite.bracket ⊆ Finset.range 13 := by
-  decide +kernel
+private theorem checkpointPrefix_support (erase : Bool) :
+    wires (prefixSignMode erase) ⊆ Finset.range 13 := by cases erase <;> decide +kernel
 
 theorem prefixLoanEncoded_eq : prefixEncodedPorts.map prefixLoanPort = p0Sites := by
   decide +kernel
@@ -1072,8 +1102,8 @@ theorem checkpointPrefix_used_eq : CheckpointPrefixFinite.used = TagPack1542.use
 private theorem checkpointPrefix_inv :
     CheckpointPrefixFinite.invV = FourScratchPrefix.invV := rfl
 
-private theorem checkpointPrefix_program :
-    renameProgram checkpointPrefixPlace CheckpointPrefixFinite.bracket = prefixParity := rfl
+private theorem checkpointPrefix_program (erase : Bool) :
+    renameProgram checkpointPrefixPlace (prefixSignMode erase) = placedPrefix erase := rfl
 
 private theorem parity_fold (xs : List Bool) :
     xs.foldr (· ^^ ·) false = TraceParity5.parity xs := by
@@ -1117,10 +1147,11 @@ private theorem checkpointPrefix_initial_end {n : Nat} (hn : n < 128) (b : Bool)
     rfl
 
 /-- The placed prefix restores every bit except the sign and preserves the phase. -/
-theorem prefixParity_run (s : State) (m : List Bool)
+private theorem placedPrefix_run (erase : Bool) (s : State) (m : List Bool)
     (clean : ∀ i ∈ [0, 5, 9, 10, 11], s.basis (prefixLoanPort i) = false)
-    (used : regValue p0Sites s.basis ∈ TagPack1542.used7) :
-    run prefixParity m s =
+    (used : regValue p0Sites s.basis ∈ TagPack1542.used7)
+    (ready : erase = true → s.basis signHost = prefixParityValue (regValue p0Sites s.basis)) :
+    run (placedPrefix erase) m s =
       CheckpointSignLoan.flip signHost (prefixParityValue (regValue p0Sites s.basis)) s := by
   let n := regValue p0Sites s.basis
   let b := s.basis signHost
@@ -1148,18 +1179,24 @@ theorem prefixParity_run (s : State) (m : List Bool)
   have h := run_rename_pool checkpointPrefixPlace (Finset.range 13)
     (fun i hi j hj eq => congrArg Fin.val
       (checkpointPrefixPlace_inj ⟨i, Finset.mem_range.mp hi⟩ ⟨j, Finset.mem_range.mp hj⟩ eq))
-    CheckpointPrefixFinite.bracket checkpointPrefix_support m
+    (prefixSignMode erase) (checkpointPrefix_support erase) m
     ⟨s.phase, CheckpointPrefixFinite.bitsOf (CheckpointPrefixFinite.initial n b)⟩ s rfl haveInput
-  rw [CheckpointPrefixFinite.checked_phase_and_basis n hUsed b s.phase m,
-    checkpointPrefix_program] at h
-  refine State.extensionality (run prefixParity m s)
+  have checked : run (prefixSignMode erase) m
+      ⟨s.phase, CheckpointPrefixFinite.bitsOf (CheckpointPrefixFinite.initial n b)⟩ =
+      ⟨s.phase, CheckpointPrefixFinite.bitsOf (CheckpointPrefixFinite.final n b)⟩ := by
+    cases erase with
+    | false => exact CheckpointPrefixFinite.checked_phase_and_basis n hUsed b s.phase m
+    | true =>
+      exact CheckpointPrefixFinite.erase_checked n hUsed b s.phase m ((ready rfl).trans (checkpointPrefix_parity n).symm)
+  rw [checked, checkpointPrefix_program] at h
+  refine State.extensionality (run (placedPrefix erase) m s)
     (CheckpointSignLoan.flip signHost parity s) h.1 ?_
   funext q
   by_cases inside : q ∈ (Finset.range 13).image checkpointPrefixPlace
   · obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp inside
     have hlt := Finset.mem_range.mp hi
     have result := h.2 i hi
-    change (run prefixParity m s).basis (checkpointPrefixPlace i) =
+    change (run (placedPrefix erase) m s).basis (checkpointPrefixPlace i) =
       CheckpointPrefixFinite.bitsOf
         (CheckpointPrefixFinite.initial n (b ^^ CheckpointPrefixFinite.parity n)) i at result
     rw [checkpointPrefix_parity] at result
@@ -1181,7 +1218,14 @@ theorem prefixParity_run (s : State) (m : List Bool)
       apply inside
       exact Finset.mem_image.mpr ⟨12, by decide, checkpointPrefixPlace_end.trans eq.symm⟩
     rw [CheckpointSignLoan.flip_off _ _ hOff, ← checkpointPrefix_program]
-    exact run_rename_pool_outside _ _ _ checkpointPrefix_support m s q inside
+    exact run_rename_pool_outside _ _ _ (checkpointPrefix_support erase) m s q inside
+
+theorem prefixParity_run (s : State) (m : List Bool)
+    (clean : ∀ i ∈ [0, 5, 9, 10, 11], s.basis (prefixLoanPort i) = false)
+    (used : regValue p0Sites s.basis ∈ TagPack1542.used7) :
+    run prefixParity m s =
+      CheckpointSignLoan.flip signHost (prefixParityValue (regValue p0Sites s.basis)) s :=
+  placedPrefix_run false s m clean used (by intro impossible; contradiction)
 
 /-- The prefix-sign circuit placed by any place injective on `0..12` whose packed ports are
     `p0Sites`: it flips local wire `12` by the decoded parity and restores everything else. -/
@@ -1220,7 +1264,7 @@ theorem placedParity_run (place : Nat → Wire)
       rw [checkpointPrefix_initial_lo hn hq']
       exact bitLo q hq'
   have h := run_rename_pool place (Finset.range 13) injS
-    CheckpointPrefixFinite.bracket checkpointPrefix_support m
+    CheckpointPrefixFinite.bracket (checkpointPrefix_support false) m
     ⟨s.phase, CheckpointPrefixFinite.bitsOf (CheckpointPrefixFinite.initial n b)⟩ s rfl haveInput
   rw [CheckpointPrefixFinite.checked_phase_and_basis n hUsed b s.phase m] at h
   change (run (renameProgram place prefixSignCircuit) m s).phase = s.phase ∧
@@ -1251,7 +1295,7 @@ theorem placedParity_run (place : Nat → Wire)
       apply inside
       exact Finset.mem_image.mpr ⟨12, by decide, eq.symm⟩
     rw [CheckpointSignLoan.flip_off _ _ hOff]
-    exact run_rename_pool_outside _ _ _ checkpointPrefix_support m s q inside
+    exact run_rename_pool_outside _ _ _ (checkpointPrefix_support false) m s q inside
 
 theorem signPayload_avoids_sign : signHost ∉ signPayload := by
   intro member
@@ -1266,6 +1310,40 @@ private theorem loan_parity (xs : List Bool) :
   induction xs with
   | nil => rfl
   | cons x xs ih => simp only [CheckpointSignLoan.xorBits, TraceParity5.parity, ih]
+
+theorem signErase_run (s : State) (m : List Bool)
+    (clean : ∀ i ∈ [0, 5, 9, 10, 11], s.basis (prefixLoanPort i) = false)
+    (used : regValue p0Sites s.basis ∈ TagPack1542.used7)
+    (ready : s.basis signHost = (TraceParity5.parity (signPayload.map s.basis) ^^
+      prefixParityValue (regValue p0Sites s.basis))) :
+    run signErase m s = CheckpointSignLoan.flip signHost
+      (TraceParity5.parity (signPayload.map s.basis) ^^
+        prefixParityValue (regValue p0Sites s.basis)) s := by
+  let payload := TraceParity5.parity (signPayload.map s.basis)
+  let prefixBit := prefixParityValue (regValue p0Sites s.basis)
+  let t := CheckpointSignLoan.flip signHost payload s
+  have notP0 : signHost ∉ p0Sites := by decide +kernel
+  have same : regValue p0Sites t.basis = regValue p0Sites s.basis := by
+    apply regValue_congr
+    intro q hq
+    exact CheckpointSignLoan.flip_off signHost q (fun eq => notP0 (eq ▸ hq)) payload s
+  have clean' : ∀ i ∈ [0, 5, 9, 10, 11], t.basis (prefixLoanPort i) = false := by
+    have off : ∀ i ∈ [0, 5, 9, 10, 11], prefixLoanPort i ≠ signHost := by
+      intro i hi
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
+      rcases hi with rfl | rfl | rfl | rfl | rfl <;> decide +kernel
+    intro i hi
+    exact (CheckpointSignLoan.flip_off _ _ (off i hi) _ _).trans (clean i hi)
+  have value : t.basis signHost = prefixBit := by
+    change (writeBit s.basis signHost (s.basis signHost ^^ payload)) signHost = prefixBit
+    rw [writeBit, Function.update_self, ready]
+    change (payload ^^ prefixBit ^^ payload) = prefixBit
+    cases payload <;> cases prefixBit <;> rfl
+  change run (CheckpointSignLoan.into signHost signPayload ++ placedPrefix true) m s = _
+  rw [run_append, run_take, CheckpointSignLoan.run_into _ _ signPayload_avoids_sign, loan_parity]
+  change run (placedPrefix true) _ t = _
+  rw [placedPrefix_run true t _ clean' (same.symm ▸ used) (fun _ => same.symm ▸ value), same]
+  exact CheckpointSignLoan.flip_flip _ _ _ _
 
 /-- The complete bracket changes only the sign bit. -/
 theorem signBracket_run (s : State) (m : List Bool)
@@ -1339,7 +1417,7 @@ def signOldBodyTape (d : Bool) : List Leg → List Bool → List Bool
       (signOldBodyTape d ls (m.drop (measurementCount (signEmitted d l))))
 
 def signOldGroupTape (d : Bool) (m : List Bool) : List Bool :=
-  let m0 := m.drop (measurementCount signBracket)
+  let m0 := m.drop (measurementCount signErase)
   let early := ogroup d 1 9
   let mPack := if d then m0.drop (measurementCount early) else m0
   let mBody := mPack.drop (measurementCount packTag)
@@ -1357,8 +1435,8 @@ def signEarlyTape (d : Bool) (t : List Bool) : List Bool :=
   else joinTapes (packTag ++ renameProgram tagSwap (group84SignBody false) ++ unpackTag) t []
 
 def signPadTape (d : Bool) (m : List Bool) : List Bool :=
-  List.replicate (measurementCount signBracket) false ++
-    signEarlyTape d (m.drop (measurementCount signBracket))
+  List.replicate (measurementCount signErase) false ++
+    signEarlyTape d (m.drop (measurementCount signErase))
 
 /-- The same three hook tapes on each bank. The reference arithmetic on the
     two packets may use a zero tape, because the raw-packet law is independent
@@ -2314,9 +2392,9 @@ private theorem signCore_matches_false (x : Nat) (rows : Nat → Nat)
     (m : List Bool) (a r : State) (initial : Fits rows (initialCode false) a r)
     (start : OCut (if false then 1 else 85) origin r) (htag : TagReady r)
     (hclear : a.basis signHost = false) :
-    run (signCore false) (m.drop (measurementCount signBracket)) a =
+    run (signCore false) (m.drop (measurementCount signErase)) a =
       run (group84 false) (signOldGroupTape false m) a := by
-  let t := m.drop (measurementCount signBracket)
+  let t := m.drop (measurementCount signErase)
   let P := signTagCore (group84SignBody false)
   let P' := signTagCore (group84Body false)
   let R := ogroup false 1 9
@@ -2333,7 +2411,7 @@ private theorem signCore_matches_false (x : Nat) (rows : Nat → Nat)
 
 
 private def forwardBodyEq (m : List Bool) (a : State) : Prop :=
-  let t := m.drop (measurementCount signBracket)
+  let t := m.drop (measurementCount signErase)
   let early := ogroup true 1 9
   let mt := t.drop (measurementCount early)
   let a1 := run early t a
@@ -2341,14 +2419,14 @@ private def forwardBodyEq (m : List Bool) (a : State) : Prop :=
     run (signTagCore (group84Body true)) (oldTagTape true mt) a1
 
 private def forwardJoinEq (m : List Bool) (a : State) : Prop :=
-  let t := m.drop (measurementCount signBracket)
+  let t := m.drop (measurementCount signErase)
   let early := ogroup true 1 9
   run (early ++ signTagCore (group84SignBody true)) t a =
     run (early ++ signTagCore (group84Body true))
       (joinTapes early t (oldTagTape true (t.drop (measurementCount early)))) a
 
 private def coreRunEq (d : Bool) (m : List Bool) (a : State) : Prop :=
-  run (signCore d) (m.drop (measurementCount signBracket)) a =
+  run (signCore d) (m.drop (measurementCount signErase)) a =
     run (group84 d) (signOldGroupTape d m) a
 
 
@@ -2361,7 +2439,7 @@ private theorem forwardBodyRun
     (m : List Bool) (a r : State) (initial : Fits rows (initialCode true) a r)
     (start : OCut (if true then 1 else 85) origin r) (htag : TagReady r)
     (hclear : a.basis signHost = false) : forwardBodyEq m a := by
-  let t := m.drop (measurementCount signBracket)
+  let t := m.drop (measurementCount signErase)
   let early := ogroup true 1 9
   let mt := t.drop (measurementCount early)
   let a1 := run early t a
@@ -2386,7 +2464,7 @@ private theorem forwardBodyRun
 
 private theorem forwardJoin (m : List Bool) (a : State) (body : forwardBodyEq m a) :
     forwardJoinEq m a := by
-  let t := m.drop (measurementCount signBracket)
+  let t := m.drop (measurementCount signErase)
   let early := ogroup true 1 9
   let mt := t.drop (measurementCount early)
   let a1 := run early t a
@@ -2410,8 +2488,8 @@ private theorem forwardReferenceProgram :
 
 
 private theorem forwardTape (m : List Bool) :
-    signOldGroupTape true m = joinTapes (ogroup true 1 9) (m.drop (measurementCount signBracket))
-      (oldTagTape true ((m.drop (measurementCount signBracket)).drop
+    signOldGroupTape true m = joinTapes (ogroup true 1 9) (m.drop (measurementCount signErase))
+      (oldTagTape true ((m.drop (measurementCount signErase)).drop
         (measurementCount (ogroup true 1 9)))) := by
   simp only [signOldGroupTape, oldTagTape, if_true]
 
@@ -2430,9 +2508,9 @@ private theorem forwardGoalEq (m : List Bool) (a : State) :
   unfold coreRunEq forwardJoinEq
   exact runGoalCongr (signCore true) (ogroup true 1 9 ++ signTagCore (group84SignBody true))
     (group84 true) (ogroup true 1 9 ++ signTagCore (group84Body true))
-    (m.drop (measurementCount signBracket)) (signOldGroupTape true m)
-    (joinTapes (ogroup true 1 9) (m.drop (measurementCount signBracket))
-      (oldTagTape true ((m.drop (measurementCount signBracket)).drop
+    (m.drop (measurementCount signErase)) (signOldGroupTape true m)
+    (joinTapes (ogroup true 1 9) (m.drop (measurementCount signErase))
+      (oldTagTape true ((m.drop (measurementCount signErase)).drop
         (measurementCount (ogroup true 1 9)))))
     a forwardActualProgram forwardReferenceProgram (forwardTape m)
 
@@ -2474,7 +2552,7 @@ private theorem signCore_matches (d : Bool) (x : Nat) (rows : Nat → Nat)
     (m : List Bool) (a r : State) (initial : Fits rows (initialCode d) a r)
     (start : OCut (if d then 1 else 85) origin r) (htag : TagReady r)
     (hclear : a.basis signHost = false) :
-    run (signCore d) (m.drop (measurementCount signBracket)) a =
+    run (signCore d) (m.drop (measurementCount signErase)) a =
       run (group84 d) (signOldGroupTape d m) a := by
   change coreRunEq d m a
   exact coreCases d rows origin m a r
@@ -2636,8 +2714,8 @@ private theorem signBracket_zero (s : State) (m : List Bool)
     (clean : ∀ i ∈ [0, 5, 9, 10, 11], s.basis (prefixLoanPort i) = false)
     (used : regValue p0Sites s.basis ∈ TagPack1542.used7)
     (ready : s.basis signHost = signDatum s) :
-    run signBracket m s = signZero s := by
-  rw [signBracket_run s m clean used]
+    run signErase m s = signZero s := by
+  rw [signErase_run s m clean used ready]
   change CheckpointSignLoan.flip signHost (signDatum s) s = signZero s
   apply State.extensionality
   · rfl
@@ -2763,10 +2841,10 @@ end
 
 private theorem signGroup_split (d : Bool) (m : List Bool) (a : State) :
     run (group84Sign d) m a =
-      let t := m.drop (measurementCount signBracket)
+      let t := m.drop (measurementCount signErase)
       run signBracket (t.drop (measurementCount (signCoreE d)))
-        (run (signCoreE d) t (run signBracket m a)) := by
-  change run ((signBracket ++ signCoreE d) ++ signBracket) m a = _
+        (run (signCoreE d) t (run signErase m a)) := by
+  change run ((signErase ++ signCoreE d) ++ signBracket) m a = _
   simp only [List.append_assoc, run_append, run_take]
 
 /-- The signed group has the same endpoint relation as the original runner,
@@ -2781,7 +2859,7 @@ theorem othree_run_sign (d : Bool) (x : Nat) (rows : Nat → Nat)
       (run (PacketSequence.program d (opk d) 1 84) (oreferenceTapeSign d m) r) := by
   let ref := PacketSequence.program d (opk d) 1 84
   let tape := oreferenceTapeSign d m
-  let a1 := run (signCoreE d) (m.drop (measurementCount signBracket)) (signZero a)
+  let a1 := run (signCoreE d) (m.drop (measurementCount signErase)) (signZero a)
   have startFrames := ocut_signFrames d x rows rb origin ctx tr history r start
   have startDatum := signDatum_of_fits initial
     (fits_signPayload_parity d rows (initialCode d) a r initial (fun j _ => initial_signCode d j) startFrames)
@@ -2793,14 +2871,14 @@ theorem othree_run_sign (d : Bool) (x : Nat) (rows : Nat → Nat)
   have zeroFit := signZero_fits initial
   have zeroCut := signZero_cut start
   have zeroTag := signZero_tag r htag
-  have hpad : (signPadTape d m).drop (measurementCount signBracket) =
-      signEarlyTape d (m.drop (measurementCount signBracket)) :=
+  have hpad : (signPadTape d m).drop (measurementCount signErase) =
+      signEarlyTape d (m.drop (measurementCount signErase)) :=
     List.drop_left' List.length_replicate
   have core0 := signCore_matches d x rows rb origin ctx en tr history (signPadTape d m) (signZero a) (signZero r)
     zeroFit zeroCut zeroTag (signZero_at a)
   rw [hpad] at core0
   have core : a1 = run (group84 d) (signOldGroupTape d (signPadTape d m)) (signZero a) :=
-    (signCoreE_matches d x rows rb origin ctx en tr history (m.drop (measurementCount signBracket))
+    (signCoreE_matches d x rows rb origin ctx en tr history (m.drop (measurementCount signErase))
       (signZero a) (signZero r) zeroFit zeroCut zeroTag (signZero_at a)).trans core0
   have mid := othree_run d x rows rb origin ctx en tr history (signOldGroupTape d (signPadTape d m))
     (signZero a) (signZero r) zeroFit zeroCut zeroTag
@@ -10296,9 +10374,9 @@ theorem programNC_cost (c : Cost) {cx cy : Fp} (hc : curve.toAffine.Nonsingular 
     c.append, c.rename]
   omega
 
-/-- Toffoli, measurement and slot bounds of the NC caller: 502 Toffolis and 502 measurements fewer. -/
-theorem metricsNC (C : Point) : toffoliCount (programNC C) ≤ 2007594 ∧
-    measurementCount (programNC C) ≤ 1445793 ∧ gateSlots (programNC C) ≤ 67191214 := by
+/-- Toffoli, measurement and slot bounds of the NC caller: 518 Toffolis and 516 measurements below the old bounds. -/
+theorem metricsNC (C : Point) : toffoliCount (programNC C) ≤ 2007588 ∧
+    measurementCount (programNC C) ≤ 1445793 ∧ gateSlots (programNC C) ≤ 67191200 := by
   have m := metricsOld C
   cases C with
   | zero =>
@@ -10664,7 +10742,8 @@ private theorem exitFieldNC : PieceOK reserved KP (WindowParityCaller.exitFieldH
 theorem divisionSitesNC (f : GoodWindow (Shadow20.MergeCut.forward true))
     (r : GoodWindow (Shadow20.MergeCut.reverse false)) :
     PieceOK reserved UG WindowParityCaller.divideNC :=
-  (((((phase (walkF true 4 (by decide) f)).append (weaken (ok_kernel (ok_phase Stair44FirstRow.pack)))).append
+  (((((phase (walkF true 4 (by decide) f)).append
+    (weaken (ok_kernel (ok_phase (pieceOK_sub (fun q hq => StairField2V3End.firstPackF_wires_sub hq) Stair44FirstRow.pack))))).append
     (ok_kernel entryFieldCutNC)).append (weaken (ok_kernel (ok_phase Stair44PhaseSites.reverseTail)))).append
     (phase (walkR false 85 (by decide) r))).append (weaken (ok_kernel (ok_phase Stair44PhaseSites.native)))
 
@@ -10672,7 +10751,8 @@ theorem multiplicationSitesNC (k : Nat) (f : GoodWindow (Shadow20.MergeCut.forwa
     (r : GoodWindow (Shadow20.MergeCut.reverse true)) :
     PieceOK reserved UG (WindowParityCaller.multiplyNC k) :=
   (((((phase (walkF false 84 (by decide) f)).append (weaken (ok_kernel (ok_phase Stair44PhaseSites.forwardTail)))).append
-    (ok_kernel exitFieldNC)).append (weaken (ok_kernel (ok_phase Stair44FirstRow.unpack)))).append
+    (ok_kernel exitFieldNC)).append
+    (weaken (ok_kernel (ok_phase (pieceOK_sub (fun q hq => StairField2V3End.firstUnpackFlip_wires_sub hq) Stair44FirstRow.unpack))))).append
     (phase (walkR true 4 (by decide) r))).append (weaken (Stair44PhaseSites.exitX k))
 
 theorem program_widthNC (C : Point) (f : ∀d, GoodWindow (Shadow20.MergeCut.forward d))
@@ -10706,7 +10786,7 @@ set_option maxHeartbeats 1500000
 
 /-- The square's `CCX G0 G0 _` is the one repeated control of the NC caller: normalization
 turns it into a `CX`, so the entry has one Toffoli fewer than `programNC`. -/
-theorem toffoliNC_normalized (C : Point) : toffoliCount (normalizeProgram (programNC C)) ≤ 2007593 := by
+theorem toffoliNC_normalized (C : Point) : toffoliCount (normalizeProgram (programNC C)) ≤ 2007587 := by
   have m := (metricsNC C).1
   cases C with
   | zero => exact Nat.zero_le _ |>.trans' (by simp [programNC, normalizeProgram, toffoliCount])
@@ -10734,7 +10814,7 @@ open Arithmetic Secp256k1 Challenge Baselines
 
 /-- The NC entry: both field converters deleted, square reading the odd word. -/
 def entryNC : Challenge.Entry := fun C => normalizeProgram (WindowParityCaller.programNC C)
-def boundsNC : Challenge.Bounds := ⟨2007593,1445793,1542,67191214⟩
+def boundsNC : Challenge.Bounds := ⟨2007587,1445793,1542,67191200⟩
 
 theorem certificateOfSemanticsNC
     (sem : ∀ C b R, Triple (encodes b R) (WindowParityCaller.programNC C)
@@ -10751,7 +10831,7 @@ theorem certificateOfSemanticsNC
     rw [normalize_qubits]
     exact WindowSites.widthNC C
   gateSlots_le C := by
-    change gateSlots (normalizeProgram _) ≤ 67191214
+    change gateSlots (normalizeProgram _) ≤ 67191200
     rw [normalize_slots]
     exact (WindowParityCaller.metricsNC C).2.2
 
@@ -17477,9 +17557,10 @@ theorem firstUnpack_notFieldR :
       have h : StairWireCheck.allSites notFieldR (renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orient 425)) = true := by decide +kernel
       exact fun q hq => (notFieldR_iff q).mp (StairWireCheck.allSites_sound notFieldR _ h q hq)
     intro q hq
-    simp only [cp, checkpointPrimitives, StairV3Primitives.primitives, StairV3Primitives.firstUnpack,
-      wires_append, Finset.mem_union] at hq
-    rcases hq with ((h | h) | h) | h
+    rw [show cp.firstUnpack = StairV3Primitives.firstUnpackFlip from rfl] at hq
+    have hq' := StairField2V3End.firstUnpackFlip_wires_sub hq
+    simp only [StairV3Primitives.firstUnpack, wires_append, Finset.mem_union] at hq'
+    rcases hq' with ((h | h) | h) | h
     · exact hrows q h
     · exact hrest q h
     · exact hunp q h
@@ -19685,9 +19766,10 @@ private theorem firstPack_notFieldR : ∀ q ∈ wires checkpointPrimitives.first
   have h3 : StairWireCheck.allSites notFieldR StairPhysicalLayout.phaseBMove = true := by decide +kernel
   have h4 : (StairPhysicalPrimitives.rowSitesL 87).all (fun q => notFieldR (phaseRelabel q)) = true := by decide +kernel
   intro q hq
-  simp only [checkpointPrimitives, StairV3Primitives.primitives, StairV3Primitives.firstPack,
-    wires_append, Finset.mem_union] at hq
-  rcases hq with ((ha | hb) | hc) | hd
+  rw [show checkpointPrimitives.firstPack = StairV3Primitives.firstPackF from rfl] at hq
+  have hq' := StairField2V3End.firstPackF_wires_sub hq
+  simp only [StairV3Primitives.firstPack, wires_append, Finset.mem_union] at hq'
+  rcases hq' with ((ha | hb) | hc) | hd
   · exact (notFieldR_iff q).mp (StairWireCheck.allSites_sound notFieldR _ h1 q ha)
   · exact (notFieldR_iff q).mp (StairWireCheck.allSites_sound notFieldR _ h2 q hb)
   · exact (notFieldR_iff q).mp (StairWireCheck.allSites_sound notFieldR _ h3 q hc)
@@ -23849,9 +23931,17 @@ private theorem unpacketOK:Clear (renameProgram (OB5.sig 425) (Rolling1588.unpac
 private theorem moveOK:Clear (phaseBMove):=checked (by decide +kernel)
 private theorem restoreOK:Clear (phaseBReturn):=checked (by decide +kernel)
 theorem firstPack_free:Clear checkpointPrimitives.firstPack:=by
-  exact both (both (both orientOK packetOK) moveOK) (rows87 (StairPhysicalPrimitives.pack_rows 87 (by decide)))
+  have h : Clear StairV3Primitives.firstPack :=
+    both (both (both orientOK packetOK) moveOK) (rows87 (StairPhysicalPrimitives.pack_rows 87 (by decide)))
+  intro q hq used
+  rw [show checkpointPrimitives.firstPack = StairV3Primitives.firstPackF from rfl] at used
+  exact h q hq (StairField2V3End.firstPackF_wires_sub used)
 theorem firstUnpack_free:Clear checkpointPrimitives.firstUnpack:=by
-  exact both (both (both (rows87 (StairPhysicalPrimitives.unpack_rows 87 (by decide))) restoreOK) unpacketOK) orientOK
+  have h : Clear StairV3Primitives.firstUnpack :=
+    both (both (both (rows87 (StairPhysicalPrimitives.unpack_rows 87 (by decide))) restoreOK) unpacketOK) orientOK
+  intro q hq used
+  rw [show checkpointPrimitives.firstUnpack = StairV3Primitives.firstUnpackFlip from rfl] at used
+  exact h q hq (StairField2V3End.firstUnpackFlip_wires_sub used)
 end ECDSAAdd.Entrant.StairPacket.ExteriorPorts
 
 end

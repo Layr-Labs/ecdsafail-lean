@@ -55925,6 +55925,18 @@ def orientFullFlip (letter : Wire) (L : StairCodec.Layout) (B : Nat) (sumExt dif
 def orientFlip (i : Nat) : Program :=
   orientFullFlip (letterSite (i - 1)) (physicalLayout (512 - i)) (512 - i) (base 512) (bSite (512 - i))
 
+/-- First-row pack in the phase context with the measured/CX forward orientation `orientF 425`. -/
+def firstPackF : Program :=
+  renameProgram xRelabel (orientF 425) ++
+    renameProgram (OB5.sig 425) (Rolling1588.Integer.packFirst base true 425) ++
+    phaseBMove ++ renameProgram phaseRelabel (StairPhysicalPrimitives.pack 87)
+
+/-- First-row unpack in the phase context with the flipped reverse orientation `orientFlip 425`. -/
+def firstUnpackFlip : Program :=
+  renameProgram phaseRelabel (StairPhysicalPrimitives.unpack 87) ++ phaseBReturn ++
+    renameProgram (OB5.sig 425) (Rolling1588.unpackAtTick true 425) ++
+    renameProgram xRelabel (orientFlip 425)
+
 /-- The one CANON v3 primitive provider. -/
 def primitives : StairSchedule.StairPrimitives where
   pack := StairPhysicalPrimitives.pack
@@ -55935,8 +55947,8 @@ def primitives : StairSchedule.StairPrimitives where
   tickReverse := StairPhysicalPrimitives.tickReverse
   middleForward := StairPhysicalPrimitives.middleForward
   middleReverse := StairPhysicalPrimitivesFix505.middleReverseFix
-  firstPack := firstPack
-  firstUnpack := firstUnpack
+  firstPack := firstPackF
+  firstUnpack := firstUnpackFlip
   forwardTerminal := StairTerminalV3.forwardTerminalV3
   reverseTerminal := StairTerminalV3.reverseTerminalV3
 
@@ -55952,9 +55964,9 @@ theorem primitives_orient (i : Nat) : primitives.orient i = orientF i := rfl
 
 theorem primitives_orientR (i : Nat) : primitives.orientR i = orientFlip i := rfl
 
-theorem primitives_firstPack : primitives.firstPack = firstPack := rfl
+theorem primitives_firstPack : primitives.firstPack = firstPackF := rfl
 
-theorem primitives_firstUnpack : primitives.firstUnpack = firstUnpack := rfl
+theorem primitives_firstUnpack : primitives.firstUnpack = firstUnpackFlip := rfl
 
 end ECDSAAdd.Entrant.StairV3Primitives
 
@@ -56423,6 +56435,57 @@ theorem orientFlip_counts (i : Nat) :
   rw [FlipSwap.flipSwap_toffoli' _ _ _ (by simp [StairCodec.reg]), FlipSwap.flipSwap_meas]
   simp [StairCodec.reg]
 
+theorem orientF_425_wires_sub :
+    wires (StairV3Primitives.orientF 425) ⊆ wires (StairV3Primitives.orient 425) :=
+  orientF_wires_sub 87 (le_refl 87)
+
+theorem orientF_425_xRelabel_wires_sub :
+    wires (renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orientF 425)) ⊆
+      wires (renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orient 425)) := by
+  intro q hq
+  rw [renameProgram_support, Finset.mem_image] at hq ⊢
+  obtain ⟨r, hr, rfl⟩ := hq
+  exact ⟨r, orientF_425_wires_sub hr, rfl⟩
+
+theorem orientFlip_425_xRelabel_wires_sub :
+    wires (renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orientFlip 425)) ⊆
+      wires (renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orient 425)) := by
+  intro q hq
+  rw [renameProgram_support, Finset.mem_image] at hq ⊢
+  obtain ⟨r, hr, rfl⟩ := hq
+  exact ⟨r, orientFlip_wires_sub 425 hr, rfl⟩
+
+theorem firstPackF_wires_sub :
+    wires StairV3Primitives.firstPackF ⊆ wires StairV3Primitives.firstPack := by
+  intro q hq
+  simp only [StairV3Primitives.firstPackF, StairV3Primitives.firstPack,
+    wires_append, Finset.mem_union] at hq ⊢
+  rcases hq with ((h | h) | h) | h
+  · exact Or.inl (Or.inl (Or.inl (orientF_425_xRelabel_wires_sub h)))
+  · exact Or.inl (Or.inl (Or.inr h))
+  · exact Or.inl (Or.inr h)
+  · exact Or.inr h
+
+theorem firstUnpackFlip_wires_sub :
+    wires StairV3Primitives.firstUnpackFlip ⊆ wires StairV3Primitives.firstUnpack := by
+  intro q hq
+  simp only [StairV3Primitives.firstUnpackFlip, StairV3Primitives.firstUnpack,
+    wires_append, Finset.mem_union] at hq ⊢
+  rcases hq with ((h | h) | h) | h
+  · exact Or.inl (Or.inl (Or.inl h))
+  · exact Or.inl (Or.inl (Or.inr h))
+  · exact Or.inl (Or.inr h)
+  · exact Or.inr (orientFlip_425_xRelabel_wires_sub h)
+
+theorem orientFlip_physical (B : Nat) (hB : B ∈ budgets) :
+    GatePhysical (StairV3Primitives.orientFlip (startFor B)) := by
+  obtain ⟨-, -, hnd, -⟩ := endFacts B hB
+  have e : 512 - startFor B = B := by unfold startFor; omega
+  unfold StairV3Primitives.orientFlip StairV3Primitives.orientFullFlip
+  rw [e]
+  exact FlipSwap.flipSwap_physical' _ _ _ (by simp [StairCodec.reg])
+    (swapRegisters_physical _ _ _ (by simpa [fullS, fullD] using hnd))
+
 end ECDSAAdd.Entrant.StairField2V3End
 
 end
@@ -56863,11 +56926,11 @@ theorem v3_reverseSegment_counts (B B' s f n : Nat) (hf : f = s + n) (hn : 0 < n
 
 theorem v3_firstPack_counts :
     toffoliCount checkpointPrimitives.firstPack =
-        toffoliCount (StairV3Primitives.orient 425) +
+        toffoliCount (StairV3Primitives.orientF 425) +
           toffoliCount (Rolling1588.Integer.packFirst base true 425) +
           toffoliCount (checkpointPrimitives.pack 87) ∧
       measurementCount checkpointPrimitives.firstPack =
-        measurementCount (StairV3Primitives.orient 425) +
+        measurementCount (StairV3Primitives.orientF 425) +
           measurementCount (Rolling1588.Integer.packFirst base true 425) +
           measurementCount (checkpointPrimitives.pack 87) := by
   obtain ⟨b1, b2⟩ := StairPhysicalLayout.phaseBMove_counts
@@ -56875,7 +56938,7 @@ theorem v3_firstPack_counts :
   -- made the kernel evaluate both Toffoli/measurement counts of the concrete programs: 11 s)
   rw [show StairConcreteAssembly.checkpointPrimitives = StairV3Primitives.primitives from rfl,
     StairV3Primitives.primitives_firstPack,
-    StairV3Primitives.primitives_pack, StairV3Primitives.firstPack]
+    StairV3Primitives.primitives_pack, StairV3Primitives.firstPackF]
   simp only [toffoliCount_append, measurementCount_append, renameProgram_counts]
   constructor <;> omega
 
@@ -56883,16 +56946,16 @@ theorem v3_firstUnpack_counts :
     toffoliCount checkpointPrimitives.firstUnpack =
         toffoliCount (checkpointPrimitives.unpack 87) +
           toffoliCount (Rolling1588.unpackAtTick true 425) +
-          toffoliCount (StairV3Primitives.orient 425) ∧
+          toffoliCount (StairV3Primitives.orientFlip 425) ∧
       measurementCount checkpointPrimitives.firstUnpack =
         measurementCount (checkpointPrimitives.unpack 87) +
           measurementCount (Rolling1588.unpackAtTick true 425) +
-          measurementCount (StairV3Primitives.orient 425) := by
+          measurementCount (StairV3Primitives.orientFlip 425) := by
   obtain ⟨b1, b2⟩ := StairPhysicalPhase.phaseBReturn_counts
   -- LT50 (replay budget): syntactic rewrites instead of `change` (see `v3_firstPack_counts`)
   rw [show StairConcreteAssembly.checkpointPrimitives = StairV3Primitives.primitives from rfl,
     StairV3Primitives.primitives_firstUnpack,
-    StairV3Primitives.primitives_unpack, StairV3Primitives.firstUnpack]
+    StairV3Primitives.primitives_unpack, StairV3Primitives.firstUnpackFlip]
   simp only [toffoliCount_append, measurementCount_append, renameProgram_counts]
   constructor <;> omega
 
@@ -57038,7 +57101,7 @@ theorem v3_entryWalk_counts :
         toffoliCount (StairSchedule.forwardSegment checkpointPrimitives 32 22 480 490) +
         toffoliCount (StairSchedule.forwardSegment checkpointPrimitives 22 12 490 500) +
         toffoliCount (StairSchedule.forwardLast checkpointPrimitives) =
-      toffoliCount (Six505.stackForward6 true) + 1487 ∧
+      toffoliCount (Six505.stackForward6 true) + 1485 ∧
     measurementCount (StairSchedule.stackForward6 checkpointPrimitives) +
         measurementCount (StairSchedule.forwardSegment checkpointPrimitives 87 62 425 450) +
         measurementCount (StairSchedule.forwardSegment checkpointPrimitives 62 47 450 465) +
@@ -57046,7 +57109,7 @@ theorem v3_entryWalk_counts :
         measurementCount (StairSchedule.forwardSegment checkpointPrimitives 32 22 480 490) +
         measurementCount (StairSchedule.forwardSegment checkpointPrimitives 22 12 490 500) +
         measurementCount (StairSchedule.forwardLast checkpointPrimitives) =
-      measurementCount (Six505.stackForward6 true) + 1322 := by
+      measurementCount (Six505.stackForward6 true) + 1323 := by
   obtain ⟨s1, s1'⟩ := v3_forwardSegment_counts 87 62 425 450 25 (by norm_num)
     (by norm_num) (by decide) (by norm_num)
   obtain ⟨s2, s2'⟩ := v3_forwardSegment_counts 62 47 450 465 15 (by norm_num)
@@ -57079,7 +57142,7 @@ theorem v3_entryWalk_counts :
   obtain ⟨f1, f2, f3, f4⟩ := v3_codec32
   obtain ⟨g1, g2, g3, g4⟩ := v3_codec22
   obtain ⟨h1, h2, h3, h4⟩ := v3_codec12
-  obtain ⟨o1, o1'⟩ := v3_orientV3_counts 425
+  obtain ⟨o1, o1'⟩ := StairOrientF.orientF_counts 425
   obtain ⟨o2, o2'⟩ := v3_orient_counts 450
   obtain ⟨o3, o3'⟩ := v3_orient_counts 465
   obtain ⟨o4, o4'⟩ := v3_orient_counts 480
@@ -57100,7 +57163,7 @@ theorem v3_exitWalk_counts :
         toffoliCount (StairSchedule.reverseSegment checkpointPrimitives 47 32 465 480) +
         toffoliCount (StairSchedule.reverseSegment checkpointPrimitives 62 47 450 465) +
         toffoliCount (StairSchedule.reverseSegment checkpointPrimitives 87 62 425 450) =
-      toffoliCount (InverseFive23.stackReverse15 true) + 1492 ∧
+      toffoliCount (InverseFive23.stackReverse15 true) + 1491 ∧
     measurementCount (StairSchedule.stackReverse15 checkpointPrimitives) +
         measurementCount (StairSchedule.reverseLast checkpointPrimitives) +
         measurementCount (StairSchedule.reverseSegment checkpointPrimitives 22 12 490 500) +
@@ -57141,7 +57204,7 @@ theorem v3_exitWalk_counts :
   obtain ⟨f1, f2, f3, f4⟩ := v3_codec32
   obtain ⟨g1, g2, g3, g4⟩ := v3_codec22
   obtain ⟨h1, h2, h3, h4⟩ := v3_codec12
-  obtain ⟨o1, o1'⟩ := v3_orientV3_counts 425
+  obtain ⟨o1, o1'⟩ := StairField2V3End.orientFlip_counts 425
   obtain ⟨o2, o2'⟩ := v3_orientR_counts 450
   obtain ⟨o3, o3'⟩ := v3_orientR_counts 465
   obtain ⟨o4, o4'⟩ := v3_orientR_counts 480
@@ -57307,9 +57370,9 @@ theorem hostedEntryRest_counts_of (δT δM : Nat)
           measurementCount R2SqEp760.canon760 + δM)
     (L : ControlledPointLayout) :
     toffoliCount (hostedEntryRest L) =
-        toffoliCount (ParityStageBothInverse23.restEntry L) + 10720 + δT ∧
+        toffoliCount (ParityStageBothInverse23.restEntry L) + 10718 + δT ∧
       measurementCount (hostedEntryRest L) =
-        measurementCount (ParityStageBothInverse23.restEntry L) + 10553 + δM := by
+        measurementCount (ParityStageBothInverse23.restEntry L) + 10554 + δM := by
   obtain ⟨b1, b2⟩ := boundary
   obtain ⟨w1, w2⟩ := v3_entryWalk_counts
   obtain ⟨p1, p2⟩ := v3_entryTailPrefix_counts
@@ -57339,7 +57402,7 @@ theorem hostedExitRest_counts_of (δT δM : Nat)
           measurementCount (R2SqEp760.endPacket760 false) + δM)
     (L : ControlledPointLayout) (k : Nat) :
     toffoliCount (hostedExitRest L k) =
-        toffoliCount (ParityXExitInverse23Kernel.restXXN L k) + 10725 + δT ∧
+        toffoliCount (ParityXExitInverse23Kernel.restXXN L k) + 10724 + δT ∧
       measurementCount (hostedExitRest L k) =
         measurementCount (ParityXExitInverse23Kernel.restXXN L k) + 10548 + δM := by
   obtain ⟨b1, b2⟩ := boundary
@@ -57361,15 +57424,15 @@ theorem hostedExitRest_counts_of (δT δM : Nat)
 
 theorem hostedEntryRest_counts (L : ControlledPointLayout) :
     toffoliCount (hostedEntryRest L) =
-        toffoliCount (ParityStageBothInverse23.restEntry L) + 10807 ∧
+        toffoliCount (ParityStageBothInverse23.restEntry L) + 10805 ∧
       measurementCount (hostedEntryRest L) =
-        measurementCount (ParityStageBothInverse23.restEntry L) + 10640 := by
+        measurementCount (ParityStageBothInverse23.restEntry L) + 10641 := by
   obtain ⟨h1, h2⟩ := hostedEntryRest_counts_of 87 87 v3_boundary_counts.1 L
   constructor <;> omega
 
 theorem hostedExitRest_counts (L : ControlledPointLayout) (k : Nat) :
     toffoliCount (hostedExitRest L k) =
-        toffoliCount (ParityXExitInverse23Kernel.restXXN L k) + 10900 ∧
+        toffoliCount (ParityXExitInverse23Kernel.restXXN L k) + 10899 ∧
       measurementCount (hostedExitRest L k) =
         measurementCount (ParityXExitInverse23Kernel.restXXN L k) + 10723 := by
   obtain ⟨h1, h2⟩ := hostedExitRest_counts_of 175 175 v3_boundary_counts.2 L k
@@ -57491,10 +57554,10 @@ theorem count_totals_of (δET δEM δXT δXM : Nat)
 /-- Exact v3 totals for the current boundary (frozen program + LT19 endpoint: δE = 88, δX = 176;
     + the PSQ hole-free square, +151 T): **T ≤ 2,169,074, M ≤ 1,520,242**. -/
 theorem count_totals : ∀ C,
-    toffoliCount (concreteAssembly.program C) ≤ 2168825 ∧
-      measurementCount (concreteAssembly.program C) ≤ 1520337 := by
+    toffoliCount (concreteAssembly.program C) ≤ 2168822 ∧
+      measurementCount (concreteAssembly.program C) ≤ 1520338 := by
   intro C
-  have h := count_totals_of 77 92 170 175
+  have h := count_totals_of 75 93 169 175
     (fun L => by
       obtain ⟨a, b⟩ := hostedEntryRest_counts L
       constructor <;> omega)
@@ -58147,13 +58210,33 @@ relabelling. -/
 
 
 set_option maxHeartbeats 0 in
+private theorem k4p_orientF : ztAll 739 820 true phaseTargets
+    (renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orientF 425)) = true := by
+  have fast : ztAll 739 820 true phaseTargets (renameProgram
+      (fun q => StairPlaceFast.phaseHostB (StairPlaceFast.fieldPlaceB q))
+      (StairV3Primitives.orientF 425)) = true := by
+    decide +kernel
+  have e : renameProgram StairPhysicalLayout.phaseRelabel (StairV3Primitives.orientF 425) =
+      renameProgram (fun q => StairPlaceFast.phaseHostB (StairPlaceFast.fieldPlaceB q))
+        (StairV3Primitives.orientF 425) := by
+    congr 1
+    funext q
+    rw [StairPhysicalLayout.phaseRelabel, StairPlaceFast.phaseHost_eqB,
+      StairPlaceFast.fieldPlace_eqB]
+  rw [← e] at fast
+  apply ztAll_of_zt 739 820 true phaseTargets _ phaseTargets_window
+  intro w hw
+  rw [k4p_zt_x w (k4p_xSwap_fix w hw)]
+  exact zt_of_ztAll 739 820 true phaseTargets _ phaseTargets_window fast w hw
+
+set_option maxHeartbeats 0 in
 theorem chk_keep_firstPack : ztAll 739 820 true phaseTargets
     (StairV3Primitives.primitives.firstPack) = true := by
   -- LT50 (replay budget): split off the codec piece (`keep_pack87`); the rest is decided
-  rw [StairV3Primitives.primitives_firstPack, StairV3Primitives.firstPack]
+  rw [StairV3Primitives.primitives_firstPack, StairV3Primitives.firstPackF]
   refine ztAll_true_append 739 820 phaseTargets _ _ phaseTargets_window ?_ keep_pack87
   refine ztAll_true_append 739 820 phaseTargets _ _ phaseTargets_window ?_ (by decide +kernel)
-  exact ztAll_true_append 739 820 phaseTargets _ _ phaseTargets_window k4p_orient
+  exact ztAll_true_append 739 820 phaseTargets _ _ phaseTargets_window k4p_orientF
     (by decide +kernel)
 
 
@@ -59284,22 +59367,31 @@ open StairField2V3ExitAlgebra StairField2V3ExitRowTrips StairPhysicalLayout
 
 
 
-theorem firstPack_eq : P.firstPack = fwdOf firstPieces := by
-  show StairV3Primitives.firstPack = _
-  simp only [StairV3Primitives.firstPack, fwdOf, firstPieces, List.append_assoc, List.append_nil]
+def firstPiecesF : List (Program × Program) :=
+  [(renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orientF 425),
+      renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orientFlip 425)),
+    (renameProgram (OB5.sig 425) (Rolling1588.Integer.packFirst base true 425),
+      renameProgram (OB5.sig 425) (Rolling1588.unpackAtTick true 425)),
+    (phaseBMove, StairPhysicalPhase.phaseBReturn),
+    (renameProgram phaseRelabel (StairPhysicalPrimitives.pack 87),
+      renameProgram phaseRelabel (StairPhysicalPrimitives.unpack 87))]
 
-theorem firstUnpack_eq : P.firstUnpack = invOf firstPieces := by
-  show StairV3Primitives.firstUnpack = _
-  simp only [StairV3Primitives.firstUnpack, invOf, firstPieces, List.append_assoc,
+theorem firstPack_eq : P.firstPack = fwdOf firstPiecesF := by
+  show StairV3Primitives.firstPackF = _
+  simp only [StairV3Primitives.firstPackF, fwdOf, firstPiecesF, List.append_assoc, List.append_nil]
+
+theorem firstUnpack_eq : P.firstUnpack = invOf firstPiecesF := by
+  show StairV3Primitives.firstUnpackFlip = _
+  simp only [StairV3Primitives.firstUnpackFlip, invOf, firstPiecesF, List.append_assoc,
     List.nil_append]
 
 /-- First-row round trip from the four primitive trips. -/
 theorem firstTrip (σ : State)
-    (h : TripChain firstPieces (pullState Rolling1588Lifetime.phaseHost σ)) :
+    (h : TripChain firstPiecesF (pullState Rolling1588Lifetime.phaseHost σ)) :
     ∀ c a, run FU a (run FP c σ) = σ := by
-  have e1 : FU = renameProgram Rolling1588Lifetime.phaseHost (invOf firstPieces) := by
+  have e1 : FU = renameProgram Rolling1588Lifetime.phaseHost (invOf firstPiecesF) := by
     rw [FU, firstUnpack_eq]
-  have e2 : FP = renameProgram Rolling1588Lifetime.phaseHost (fwdOf firstPieces) := by
+  have e2 : FP = renameProgram Rolling1588Lifetime.phaseHost (fwdOf firstPiecesF) := by
     rw [FP, firstPack_eq]
   rw [e1, e2]
   exact rename_trip Rolling1588Lifetime.phaseHost Rolling1588Lifetime.phaseHost.symm
@@ -61877,15 +61969,19 @@ attribute [local irreducible] run wires Rolling1588TickGap.forward Rolling1588.I
 
 
 theorem selJ0_run (c : List Bool) (t0 : State) : ∃ c1 c2 c3 c4,
-    run (selJ0 P) c t0 = pullState Rolling1588Lifetime.phaseHost.symm (W4 c1 c2 c3 c4 t0) := by
+    run (selJ0 P) c t0 = pullState Rolling1588Lifetime.phaseHost.symm
+      (run (renameProgram phaseRelabel (StairPhysicalPrimitives.pack 87)) c4
+        (run phaseBMove c3
+          (run (renameProgram (OB5.sig 425) (Rolling1588.Integer.packFirst base true 425)) c2
+            (run (renameProgram xRelabel (StairV3Primitives.orientF 425)) c1 (W0 t0))))) := by
   have e0 : selJ0 P = renameProgram Rolling1588Lifetime.phaseHost
-      (StairExitLT24.fwdOf StairExitLT24.firstPieces) := by
+      (StairExitLT24.fwdOf StairExitLT24.firstPiecesF) := by
     show renameProgram Rolling1588Lifetime.phaseHost StairExitLT24.P.firstPack = _
     rw [StairExitLT24.firstPack_eq]
   rw [e0, StairExitLT24.run_rename_inv Rolling1588Lifetime.phaseHost
     Rolling1588Lifetime.phaseHost.symm (fun q => Equiv.apply_symm_apply _ q)
     (fun q => Equiv.symm_apply_apply _ q)]
-  simp only [StairExitLT24.fwdOf, StairExitLT24.firstPieces, List.append_nil]
+  simp only [StairExitLT24.fwdOf, StairExitLT24.firstPiecesF, List.append_nil]
   rw [run_append, run_append, run_append]
   exact ⟨_, _, _, _, rfl⟩
 
@@ -61908,10 +62004,13 @@ theorem traj (x : Nat) (hx0 : 0 < x) (hx : x < ECDSAAdd.p) (s1 : State)
         if q ∈ Zrec then false else t0.basis (Rolling1588Lifetime.phaseHost q)) ∧
     MeasuredCodec5.legalAt (History5.historyMap base 420)
       (pullState (OB5.sig 425) (W1 c1 t0)).basis ∧
-    ∃ u v sigma, StairCodec.CodecDomain 87 u v sigma ∧
+    (∃ u v sigma, StairCodec.CodecDomain 87 u v sigma ∧
       StairCodec.CodecInput (physicalLayout 87) 87 u v sigma
         (run (StairPhysicalPrimitives.signExt 87) []
-          (pullState phaseRelabel (W3 c1 c2 c3 t0))).basis := by
+          (pullState phaseRelabel (W3 c1 c2 c3 t0))).basis) ∧
+    run (renameProgram xRelabel (StairV3Primitives.orientF 425)) c1 (W0 t0) = W1 [] t0 ∧
+    (∀ a, run (renameProgram xRelabel (StairV3Primitives.orientFlip 425)) a
+      (run (renameProgram xRelabel (StairV3Primitives.orientF 425)) c1 (W0 t0)) = W0 t0) := by
   have hB : (87 : Nat) ∈ budgets := StairPhysicalPhase.budget87_mem
   obtain ⟨⟨-, -, -, -, -, -, hbS, hbD, hbA, hbC, -, -, -, -⟩, -⟩ := packFacts 87 hB
   obtain ⟨c83w, c83S, c83D, c83fix, b83fix, c83M, c83P, b83P, c83C, -, d83⟩ := c83
@@ -62022,6 +62121,64 @@ theorem traj (x : Nat) (hx0 : 0 < x) (hx : x < ECDSAAdd.p) (s1 : State)
       exact hE _ (cleanW_mem q (List.mem_append_left _ hq) hc)
   obtain ⟨ph1', ci1, ext1, z512, fr1⟩ := codecInput_after_orient 87 hB x hx0 hx Y0' hl ha hb hwork c1
   have hw : cSite 83 ∉ wires (StairV3Primitives.orient (startFor 87)) := c83w
+  have hwO : cSite 83 ∉ wires (StairV3Primitives.orient 425) := c83w
+  have hwF : cSite 83 ∉ wires (StairV3Primitives.orientF 425) :=
+    fun h => hwO (orientF_425_wires_sub h)
+  have hwFlip : cSite 83 ∉ wires (StairV3Primitives.orientFlip 425) :=
+    fun h => hwO (orientFlip_wires_sub 425 h)
+  have hEqY0 : run (StairV3Primitives.orientF 425) c1 Y0 =
+      run (StairV3Primitives.orient 425) [] Y0 := by
+    have heq' : run (StairV3Primitives.orientF 425) c1 Y0' =
+        run (StairV3Primitives.orient 425) [] Y0' :=
+      orientF_run_eq 87 hB x hx0 hx Y0' hl ha hb c1
+    have incF := ECDSAAdd.Arithmetic.run_local_increment (StairV3Primitives.orientF 425)
+      Y0 Y0' c1 (fun q hq => (v1 q (fun e => hwF (e ▸ hq))).symm)
+    have incO := ECDSAAdd.Arithmetic.run_local_increment (StairV3Primitives.orient 425)
+      Y0 Y0' [] (fun q hq => (v1 q (fun e => hwO (e ▸ hq))).symm)
+    apply State.extensionality
+    · have pF := incF.1
+      have pO := incO.1
+      rw [heq', v3] at pF
+      rw [v3] at pO
+      exact (bool_phase _ _ _ pF).trans (bool_phase _ _ _ pO).symm
+    · funext q
+      by_cases hq : q = cSite 83
+      · subst hq
+        rw [run_preserves_outside _ _ _ _ hwF, run_preserves_outside _ _ _ _ hwO]
+      · have lhs : (run (StairV3Primitives.orientF 425) c1 Y0).basis q =
+            (run (StairV3Primitives.orient 425) [] Y0').basis q := by
+          by_cases mem : q ∈ wires (StairV3Primitives.orientF 425)
+          · rw [incF.2 q mem, heq']
+          · rw [run_preserves_outside _ _ _ _ mem, ← v1 q hq,
+              ← run_preserves_outside (StairV3Primitives.orientF 425) c1 Y0' q mem, heq']
+        have rhs : (run (StairV3Primitives.orient 425) [] Y0).basis q =
+            (run (StairV3Primitives.orient 425) [] Y0').basis q := by
+          by_cases mem : q ∈ wires (StairV3Primitives.orient 425)
+          · exact incO.2 q mem
+          · rw [run_preserves_outside _ _ _ _ mem, ← v1 q hq,
+              ← run_preserves_outside (StairV3Primitives.orient 425) [] Y0' q mem]
+        exact lhs.trans rhs.symm
+  have horientF_eq : run (renameProgram xRelabel (StairV3Primitives.orientF 425)) c1 (W0 t0) =
+      W1 [] t0 := by
+    change run (renameProgram xRelabel (StairV3Primitives.orientF 425)) c1 (W0 t0) =
+      run (renameProgram xRelabel (StairV3Primitives.orient 425)) [] (W0 t0)
+    rw [StairExitLT24.run_rename_inv xRelabel StairExitLT24.xRelabelInv
+        StairExitLT24.xRelabel_inv StairExitLT24.xRelabelInv_relabel,
+      StairExitLT24.run_rename_inv xRelabel StairExitLT24.xRelabelInv
+        StairExitLT24.xRelabel_inv StairExitLT24.xRelabelInv_relabel,
+      ← hY0, hEqY0]
+  have horientF_trip : ∀ a, run (renameProgram xRelabel (StairV3Primitives.orientFlip 425)) a
+      (run (renameProgram xRelabel (StairV3Primitives.orientF 425)) c1 (W0 t0)) = W0 t0 := by
+    have hTripY0 : ∀ c' a', run (StairV3Primitives.orientFlip 425) a'
+        (run (StairV3Primitives.orientF 425) c' Y0) = Y0 :=
+      StairExitLT24.trip_of_local (StairV3Primitives.orientF 425) (StairV3Primitives.orientFlip 425)
+        Y0 Y0' v3.symm
+        (fun q hq => (v1 q (fun e => hq.elim (fun h => hwF (e ▸ h)) (fun h => hwFlip (e ▸ h)))).symm)
+        (fun c' a' => orientF_trip 87 hB x hx0 hx Y0' hl ha hb a' c' (by decide))
+    intro a
+    exact StairExitLT24.rename_trip xRelabel StairExitLT24.xRelabelInv
+      StairExitLT24.xRelabel_inv StairExitLT24.xRelabelInv_relabel _ _ (W0 t0)
+      (fun c' a' => by rw [← hY0]; exact hTripY0 c' a') c1 a
   have inc := ECDSAAdd.Arithmetic.run_local_increment (StairV3Primitives.orient (startFor 87))
     Y0 Y0' c1 (fun q hq => (v1 q (fun e => hw (e ▸ hq))).symm)
   have y1c : (run (StairV3Primitives.orient (startFor 87)) c1 Y0).basis (cSite 83) =
@@ -62253,7 +62410,7 @@ theorem traj (x : Nat) (hx0 : 0 < x) (hx : x < ECDSAAdd.p) (s1 : State)
       (fun h => hn (mPack _ (Or.inr (Or.inr h))))]
     show (W3 c1 c2 c3 t0).basis (phaseRelabel (StairExitLT24.relabelInv q)) = _
     rw [StairExitLT24.relabel_inv]
-  refine ⟨?_, ?_, ?_, ?_, legal1, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, legal1, ?_, horientF_eq, horientF_trip⟩
   · -- phase
     have p1 : (W1 c1 t0).phase = t0.phase := by
       rw [e1]
@@ -62401,14 +62558,16 @@ theorem junc_sel (x : Nat) : ∀ t0, Adm ExtraSel x t0 → ∀ c,
     (∀ r ∈ futurePayload 87, (run (selJ0 P) c t0).basis (fieldPlace r) = cmpBits 87 x r) := by
   rintro t0 ⟨hx0, hx, hE, s1, m, first, ht⟩ c
   obtain ⟨c1, c2, c3, c4, e⟩ := selJ0_run c t0
-  obtain ⟨tph, tpk, tfp, toff, -, -⟩ := traj x hx0 hx s1 first m t0 ht hE c1 c2 c3 c4
+  have heq1 := (traj x hx0 hx s1 first m t0 ht hE c1 [] [] []).2.2.2.2.2.2.1
+  rw [heq1] at e
+  obtain ⟨tph, tpk, tfp, toff, -, -, -, -⟩ := traj x hx0 hx s1 first m t0 ht hE [] c2 c3 c4
   -- LT50 (replay budget): `pullState` read off by generic equations; `rfl` / a defeq `exact` on
   -- the concrete state made the kernel evaluate `W4` (the packet's four programs): 11 s / 45 s
   have pb : ∀ (f : Wire → Wire) (s : State) (q : Wire), (pullState f s).basis q = s.basis (f q) :=
     fun _ _ _ => rfl
   have pp : ∀ (f : Wire → Wire) (s : State), (pullState f s).phase = s.phase := fun _ _ => rfl
   have hb : ∀ q, (run (selJ0 P) c t0).basis q =
-      (W4 c1 c2 c3 c4 t0).basis (Rolling1588Lifetime.phaseHost.symm q) := by
+      (W4 [] c2 c3 c4 t0).basis (Rolling1588Lifetime.phaseHost.symm q) := by
     intro q
     rw [e, pb]
   refine ⟨?_, ?_, ?_, ?_⟩
@@ -62461,10 +62620,16 @@ theorem firstTrip_sel (x : Nat) : ∀ t0, Adm ExtraSel x t0 → ∀ c a,
   rintro t0 ⟨hx0, hx, hE, s1, m, first, ht⟩
   have spec := StairCodecFunctionalV3.codecFunctionalSpec 87 (budget_mem_checkpoints 87
     StairPhysicalPhase.budget87_mem)
-  have chain := StairExitLT24.firstPieces_chain base_pool_nodup
-    (pullState Rolling1588Lifetime.phaseHost t0)
-    (fun c1 => (traj x hx0 hx s1 first m t0 ht hE c1 [] [] []).2.2.2.2.1)
-    (fun c1 c2 c3 => (traj x hx0 hx s1 first m t0 ht hE c1 c2 c3 []).2.2.2.2.2) spec
+  have chain : StairField2V3ExitAlgebra.TripChain StairExitLT24.firstPiecesF (W0 t0) := by
+    refine ⟨fun c1 a => (traj x hx0 hx s1 first m t0 ht hE c1 [] [] []).2.2.2.2.2.2.2 a,
+      fun c1 => ?_⟩
+    rw [(traj x hx0 hx s1 first m t0 ht hE c1 [] [] []).2.2.2.2.2.2.1]
+    refine ⟨StairExitLT24.packet425_trip base_pool_nodup _
+        (traj x hx0 hx s1 first m t0 ht hE [] [] [] []).2.2.2.2.1,
+      fun c2 => ⟨StairExitLT24.phaseB_trip_any _, fun c3 => ⟨?_, fun _ => trivial⟩⟩⟩
+    intro c a
+    obtain ⟨u, v, sigma, dom, inp⟩ := (traj x hx0 hx s1 first m t0 ht hE [] c2 c3 []).2.2.2.2.2.1
+    exact StairExitLT24.pack87_trip u v sigma spec dom _ inp c a
   exact StairExitLT24.firstTrip t0 chain
 
 /-! ## The junction from the two halves (with the packet-84 class) -/
@@ -65555,12 +65720,12 @@ theorem cp_middleReverse (i n : Nat) :
       StairPhysicalPrimitivesFix505.middleReverseFix i n := rfl
 
 theorem cp_firstPack :
-    StairConcreteAssembly.checkpointPrimitives.firstPack = StairV3Primitives.firstPack :=
+    StairConcreteAssembly.checkpointPrimitives.firstPack = StairV3Primitives.firstPackF :=
   rfl
 
 theorem cp_firstUnpack :
     StairConcreteAssembly.checkpointPrimitives.firstUnpack =
-      StairV3Primitives.firstUnpack := rfl
+      StairV3Primitives.firstUnpackFlip := rfl
 
 theorem cp_forwardTerminal :
     StairConcreteAssembly.checkpointPrimitives.forwardTerminal =
@@ -65648,10 +65813,21 @@ theorem primitiveSlots_v3 (K : PrimitiveChecks) :
     exact sound_middleReverse_row 12 (by decide)
   firstPack := by
     rw [cp_firstPack]
-    exact K.firstPack
+    have hp := K.firstPack.physical
+    simp only [StairV3Primitives.firstPack, gatePhysical_append] at hp
+    refine ⟨?_, fun q hq => K.firstPack.good q (StairField2V3End.firstPackF_wires_sub hq)⟩
+    simp only [StairV3Primitives.firstPackF, gatePhysical_append]
+    exact ⟨⟨⟨gatePhysical_rename StairV3Primitives.xRelabel k6_xRelabel_injective _
+      (StairField2V3End.orientF_physical 87 StairPhysicalPhase.budget87_mem), hp.1.1.2⟩,
+      hp.1.2⟩, hp.2⟩
   firstUnpack := by
     rw [cp_firstUnpack]
-    exact K.firstUnpack
+    have hp := K.firstUnpack.physical
+    simp only [StairV3Primitives.firstUnpack, gatePhysical_append] at hp
+    refine ⟨?_, fun q hq => K.firstUnpack.good q (StairField2V3End.firstUnpackFlip_wires_sub hq)⟩
+    simp only [StairV3Primitives.firstUnpackFlip, gatePhysical_append]
+    exact ⟨hp.1, gatePhysical_rename StairV3Primitives.xRelabel k6_xRelabel_injective _
+      (StairField2V3End.orientFlip_physical 87 StairPhysicalPhase.budget87_mem)⟩
   forwardTerminal := by
     rw [cp_forwardTerminal]
     exact sound_forwardTerminalV3
@@ -69190,14 +69366,16 @@ theorem cp_middleForward (B : Nat) (hB : B ∈ StairPhysicalLayout.budgets) :
 
 
 theorem cp_firstPack : wires StairConcreteAssembly.checkpointPrimitives.firstPack ⊆ callerDomain := by
-  show wires StairV3Primitives.firstPack ⊆ callerDomain
+  show wires StairV3Primitives.firstPackF ⊆ callerDomain
+  refine StairField2V3End.firstPackF_wires_sub.trans ?_
   unfold StairV3Primitives.firstPack
   exact wires_sub_of_parts _ _ (wires_sub_of_parts _ _ (wires_sub_of_parts _ _ orientX_425_own
     (packet_checkpoints_own 425 (by decide)).1) phaseBMove_own) phasePack_relabel_own
 
 theorem cp_firstUnpack :
     wires StairConcreteAssembly.checkpointPrimitives.firstUnpack ⊆ callerDomain := by
-  show wires StairV3Primitives.firstUnpack ⊆ callerDomain
+  show wires StairV3Primitives.firstUnpackFlip ⊆ callerDomain
+  refine StairField2V3End.firstUnpackFlip_wires_sub.trans ?_
   unfold StairV3Primitives.firstUnpack
   exact wires_sub_of_parts _ _ (wires_sub_of_parts _ _ (wires_sub_of_parts _ _
     phaseUnpack_relabel_own phaseBReturn_own) (packet_checkpoints_own 425 (by decide)).2)
@@ -71198,17 +71376,23 @@ by `PieceOK.append`. -/
 
 
 theorem entryFirstPack39 : PieceOK StairCertificate.holes39 PP pr.firstPack := by
-  show PieceOK StairCertificate.holes39 PP StairV3Primitives.firstPack
-  unfold StairV3Primitives.firstPack
-  exact PieceOK.append (PieceOK.append (PieceOK.append firstOrient39 firstPacket39) phaseBMove39)
-    (phaseRows39 (StairPhysicalPrimitives.pack_rows 87 (by decide)))
+  show PieceOK StairCertificate.holes39 PP StairV3Primitives.firstPackF
+  have h : PieceOK StairCertificate.holes39 PP StairV3Primitives.firstPack := by
+    unfold StairV3Primitives.firstPack
+    exact PieceOK.append (PieceOK.append (PieceOK.append firstOrient39 firstPacket39) phaseBMove39)
+      (phaseRows39 (StairPhysicalPrimitives.pack_rows 87 (by decide)))
+  exact ⟨fun q hq => h.1 q (StairField2V3End.firstPackF_wires_sub hq),
+    fun q hq => h.2 q (StairField2V3End.firstPackF_wires_sub hq)⟩
 
 theorem exitFirstUnpack39 : PieceOK StairCertificate.holes39 PP pr.firstUnpack := by
-  show PieceOK StairCertificate.holes39 PP StairV3Primitives.firstUnpack
-  unfold StairV3Primitives.firstUnpack
-  exact PieceOK.append (PieceOK.append (PieceOK.append
-    (phaseRows39 (StairPhysicalPrimitives.unpack_rows 87 (by decide))) phaseBReturn39)
-      firstUnpacket39) firstOrient39
+  show PieceOK StairCertificate.holes39 PP StairV3Primitives.firstUnpackFlip
+  have h : PieceOK StairCertificate.holes39 PP StairV3Primitives.firstUnpack := by
+    unfold StairV3Primitives.firstUnpack
+    exact PieceOK.append (PieceOK.append (PieceOK.append
+      (phaseRows39 (StairPhysicalPrimitives.unpack_rows 87 (by decide))) phaseBReturn39)
+        firstUnpacket39) firstOrient39
+  exact ⟨fun q hq => h.1 q (StairField2V3End.firstUnpackFlip_wires_sub hq),
+    fun q hq => h.2 q (StairField2V3End.firstUnpackFlip_wires_sub hq)⟩
 
 end ECDSAAdd.Entrant.StairSiteEasy
 
@@ -71614,8 +71798,7 @@ theorem v3WalkFacts : WalkFacts StairConcreteAssembly.checkpointPrimitives v3Cos
     -- (rewriting `primitives.orient` into `checkpointPrimitives.orient …` under `+` cost 11 s)
     rw [show StairConcreteAssembly.checkpointPrimitives = StairV3Primitives.primitives from rfl,
       StairV3Primitives.primitives_firstPack, StairV3Primitives.primitives_orient,
-      StairOrientF.orientF_slots,
-      StairV3Primitives.primitives_pack, StairV3Primitives.firstPack]
+      StairV3Primitives.primitives_pack, StairV3Primitives.firstPackF]
     have m := phaseBMove_slots
     -- LT44 (replay budget): the cost constant by an equation, not by unfolding `v3Costs`
     -- (a definitional cast under `+` makes the kernel evaluate the concrete `gateSlots`)
@@ -71628,10 +71811,10 @@ theorem v3WalkFacts : WalkFacts StairConcreteAssembly.checkpointPrimitives v3Cos
     rw [show StairConcreteAssembly.checkpointPrimitives = StairV3Primitives.primitives from rfl,
       StairV3Primitives.primitives_firstUnpack, StairV3Primitives.primitives_orient,
       StairOrientF.orientF_slots,
-      StairV3Primitives.primitives_unpack, StairV3Primitives.firstUnpack]
+      StairV3Primitives.primitives_unpack, StairV3Primitives.firstUnpackFlip]
     have m := phaseBReturn_slots
     rw [show v3Costs.firstReturn = 176 from rfl]
-    simp only [gateSlots_append, rename_gateSlots]
+    simp only [gateSlots_append, rename_gateSlots, StairField2V3End.orientFlip_slots]
     omega
   forwardTerminal := by
     -- LT44 (replay budget): equations instead of `show … + 0` (the definitional cast made the
