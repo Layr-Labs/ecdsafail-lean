@@ -35938,12 +35938,12 @@ theorem finite_sub (c : Cost) (C : Point) (cx cy : Fp) (d : Nat)
     c.append,c.rename,divide_eq,multiply_eq]
   omega
 
-theorem totals (C : Point) : toffoliCount (program C) ≤ 2167577 ∧ measurementCount (program C) ≤ 1519523 := by
+theorem totals (C : Point) : toffoliCount (program C) ≤ 2167575 ∧ measurementCount (program C) ≤ 1519523 := by
   have h := StairCountsHosted.count_totals C
-  change toffoliCount (concreteProgram C) ≤ 2168825 ∧ measurementCount (concreteProgram C) ≤ 1520337 at h
+  change toffoliCount (concreteProgram C) ≤ 2168823 ∧ measurementCount (concreteProgram C) ≤ 1520337 at h
   cases C with
   | zero =>
-    change toffoliCount [] ≤ 2167577 ∧ measurementCount [] ≤ 1519523
+    change toffoliCount [] ≤ 2167575 ∧ measurementCount [] ≤ 1519523
     simp [toffoliCount, measurementCount]
   | @some cx cy hc =>
     let k := ReflectionE1.correction cx
