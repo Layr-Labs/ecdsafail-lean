@@ -15199,6 +15199,13 @@ def entryLowPrefixCut : Program :=
     renameProgram Prefix1590.borrow entryTailPrefixCut ++
     FourScratchWindow.unprefix
 
+/-- `entryLowPrefixCut` without its trailing `unprefix` (the window stays packed). -/
+def entryLowPrefixCutU : Program :=
+  StairLoan.rebindMany StairSchedule.exclusiveRoles (hostPlan.firstPacket true)
+      (JointOdd1588.placedFirstPacketOdd oddFirstHalf true) ++
+    FourScratchWindow.clearProgram ++
+    renameProgram Prefix1590.borrow entryTailPrefixCut
+
 def entryFieldHostedCut : Program :=
   StairSchedule.fieldRename entryLowPrefixCut ++
     StairSchedule.paritySetup ++ StairSchedule.hostedX ++
@@ -15207,7 +15214,7 @@ def entryFieldHostedCut : Program :=
 
 theorem field_delta_tc_div (n : Nat)
     (h : tc.measure (WindowFieldCosts.group84Sign true)=tc.measure (WindowFieldCosts.group true 1 84)+n) :
-    tc.measure (entryFieldHosted checkpointPrimitives)+618 =
+    tc.measure (entryFieldHosted checkpointPrimitives)+617 =
       tc.measure (StairHostsSchedule.entryFieldHosted checkpointPrimitives hostPlan)+n := by
   have g13 := (OddFullPass.P1LifeLoan.hostedGroup_counts_shift true 13 85 5 (by decide) (by decide)).1
   have g22 := (OddFullPass.P1LifeLoan.hostedGroup_counts_shift true 22 90 3 (by decide) (by decide)).1
@@ -15283,7 +15290,7 @@ theorem field_delta_tc_mul (n : Nat)
 
 theorem field_delta_mc_div (n : Nat)
     (h : mc.measure (WindowFieldCosts.group84Sign true)=mc.measure (WindowFieldCosts.group true 1 84)+n) :
-    mc.measure (entryFieldHosted checkpointPrimitives)+1382 =
+    mc.measure (entryFieldHosted checkpointPrimitives)+1381 =
       mc.measure (StairHostsSchedule.entryFieldHosted checkpointPrimitives hostPlan)+n := by
   have g13 := (OddFullPass.P1LifeLoan.hostedGroup_counts_shift true 13 85 5 (by decide) (by decide)).2
   have g22 := (OddFullPass.P1LifeLoan.hostedGroup_counts_shift true 22 90 3 (by decide) (by decide)).2
@@ -15596,8 +15603,8 @@ attribute [local irreducible] Stair44Outer.divide Stair44Outer.multiply divide m
   WindowFieldCosts.group84Sign WindowFieldCosts.group Stair44WalkRun.forward Stair44WalkRun.backward
   toffoliCount measurementCount
 
-theorem tc_div : tc.measure divide+39828+39957+683=tc.measure Stair44Outer.divide+809 := by
-  have k := kernels tc 39828 39957 618 809 (WindowWalkCosts.inst true 4 409 39828 39979 rfl rfl rfl).1
+theorem tc_div : tc.measure divide+39828+39957+682=tc.measure Stair44Outer.divide+809 := by
+  have k := kernels tc 39828 39957 617 809 (WindowWalkCosts.inst true 4 409 39828 39979 rfl rfl rfl).1
     (WindowWalkCosts.inst false 85 490 39828 39957 rfl rfl rfl).2.1 (field_delta_tc_div 809 fieldTcDiv)
   have e : tc.measure Rolling1588.ep + tc.measure Rolling1588.dp = 13 := by
     show toffoliCount Rolling1588.ep + toffoliCount Rolling1588.dp = 13
@@ -15608,8 +15615,8 @@ theorem tc_mul (k : Nat) : tc.measure (multiply k)+39828+39979+729=tc.measure (S
   kernelsM tc k 39828 39979 729 721 (WindowWalkCosts.inst false 84 489 39828 39957 rfl rfl rfl).1
     (WindowWalkCosts.inst true 4 409 39828 39979 rfl rfl rfl).2.1 (field_delta_tc_mul 721 fieldTcMul)
 
-theorem mc_div : mc.measure divide+17960+17708+1407=mc.measure Stair44Outer.divide+641 := by
-  have k := kernels mc 17960 17708 1382 641 (WindowWalkCosts.instMeasurements true 4 409 17960 17730 rfl rfl rfl).1
+theorem mc_div : mc.measure divide+17960+17708+1406=mc.measure Stair44Outer.divide+641 := by
+  have k := kernels mc 17960 17708 1381 641 (WindowWalkCosts.instMeasurements true 4 409 17960 17730 rfl rfl rfl).1
     (WindowWalkCosts.instMeasurements false 85 490 17938 17708 rfl rfl rfl).2 (field_delta_mc_div 641 fieldMcDiv)
   have e : mc.measure Rolling1588.ep + mc.measure Rolling1588.dp = 5 := by
     show measurementCount Rolling1588.ep + measurementCount Rolling1588.dp = 5
@@ -15621,19 +15628,19 @@ theorem mc_mul (k : Nat) : mc.measure (multiply k)+17938+17730+1707=mc.measure (
     (WindowWalkCosts.instMeasurements true 4 409 17960 17730 rfl rfl rfl).2 (field_delta_mc_mul 531 fieldMcMul)
 
 theorem deltas (C : Point) (cx cy : Fp) :
-    toffoliCount (finite C cx cy)+159474=toffoliCount (Stair44Outer.finite C cx cy) ∧
-    measurementCount (finite C cx cy)+73278=measurementCount (Stair44Outer.finite C cx cy) :=
-  ⟨finite_delta tc C cx cy 159474
+    toffoliCount (finite C cx cy)+159473=toffoliCount (Stair44Outer.finite C cx cy) ∧
+    measurementCount (finite C cx cy)+73277=measurementCount (Stair44Outer.finite C cx cy) :=
+  ⟨finite_delta tc C cx cy 159473
       (OddOuterBridge.entryYAllOdd_tc_eq layout layout_widths (-cy))
       (OddOuterBridge.exitYAllOdd_tc_eq layout layout_widths cy)
       (pair_delta2 tc_div (tc_mul _) rfl),
-    finite_delta mc C cx cy 73278
+    finite_delta mc C cx cy 73277
       (OddOuterBridge.entryYAllOdd_mc_eq layout layout_widths (-cy))
       (OddOuterBridge.exitYAllOdd_mc_eq layout layout_widths cy)
       (pair_delta2 mc_div (mc_mul _) rfl)⟩
 
-theorem totals (C : Point) : toffoliCount (program C) ≤ 2008121 ∧
-    measurementCount (program C) ≤ 1446308 := by
+theorem totals (C : Point) : toffoliCount (program C) ≤ 2008122 ∧
+    measurementCount (program C) ≤ 1446309 := by
   have h := Stair44Resources.totals C
   cases C with
   | zero => change toffoliCount [] ≤ _ ∧ measurementCount [] ≤ _; simp [toffoliCount,measurementCount]
@@ -19752,6 +19759,17 @@ def exitFieldHosted (p : StairSchedule.StairPrimitives)
     WindowFieldParity.setup ++ StairSchedule.hostedX ++
     StairSchedule.fieldRename (WindowCallerCosts.exitLowSuffix p)
 
+/-- Window place of the five-product prefix-sign circuit: local wires `0..11` on the scratch
+    window, local wire `12` on the parity host. -/
+def winPlace (q : Nat) : Wire :=
+  if q = 12 then FrontierEntry1591Field.host else FourScratchWindow.label q
+
+/-- Parity of the decoded packet-0 controls read from the packed window into the parity host,
+    with the seven packed wires' own contribution (already added by the setup) cancelled. -/
+def signWin : Program :=
+  renameProgram winPlace WindowFieldCosts.prefixSignCircuit ++
+    ParityHost5.setup WindowFieldCosts.p0Sites FrontierEntry1591Field.host
+
 /-- `exitHeadPrefixOdd` without `center760OddLoan`: the register already holds `oddWord (Y / 2)`. -/
 def exitHeadPrefixOddNC (h : StairHostsSchedule.HostPlan) : Program :=
   HalfFieldOB5.copyN ++ renameProgram (OB5.sig 511) OddFullPass.InverseTailCOdd.endPacket760OddLoan44 ++
@@ -19785,10 +19803,24 @@ def entryLowSuffixOddNC (h : StairHostsSchedule.HostPlan) : Program :=
     renameProgram Prefix1590.borrow (entryTailSuffixOddNC h) ++
     FourScratchWindow.unprefix
 
-def entryFieldHostedCutNC : Program :=
+/-- `entryLowSuffixOddNC` without its leading `clearProgram` (the window arrives packed). -/
+def entryLowSuffixOddNCU (h : StairHostsSchedule.HostPlan) : Program :=
+  renameProgram Prefix1590.borrow (entryTailSuffixOddNC h) ++
+    FourScratchWindow.unprefix
+
+/-- The division kernel with the window decoded and re-encoded around the first setup. -/
+def entryFieldHostedCutNC0 : Program :=
   StairSchedule.fieldRename WindowCallerCosts.entryLowPrefixCut ++
     WindowFieldParity.setup ++ StairSchedule.hostedX ++
     StairSchedule.fieldRename (entryLowSuffixOddNC OddFullPass.P1LifeLoan.hostPlan1542) ++
+    StairSchedule.hostedX ++ WindowFieldParity.setup
+
+/-- The division kernel: the window stays packed across the first setup, and `signWin`
+    replaces `unprefix` / `clearProgram` there. -/
+def entryFieldHostedCutNC : Program :=
+  StairSchedule.fieldRename WindowCallerCosts.entryLowPrefixCutU ++
+    WindowFieldParity.setup ++ StairSchedule.hostedX ++ signWin ++
+    StairSchedule.fieldRename (entryLowSuffixOddNCU OddFullPass.P1LifeLoan.hostPlan1542) ++
     StairSchedule.hostedX ++ WindowFieldParity.setup
 
 theorem entryTailSuffixOdd_eqNC (h : StairHostsSchedule.HostPlan) :
@@ -20353,8 +20385,8 @@ theorem programOld_eq (C : Point) : programOld C = WindowCallerCosts.program C :
       WindowCallerCosts.entryFieldHostedCut, exitFieldHosted,
       WindowCallerCosts.exitFieldHosted, setup_eq]
 
-theorem metricsOld (C : Point) : toffoliCount (programOld C) ≤ 2008121 ∧
-    measurementCount (programOld C) ≤ 1446308 ∧ gateSlots (programOld C) ≤ 67191214 := by
+theorem metricsOld (C : Point) : toffoliCount (programOld C) ≤ 2008122 ∧
+    measurementCount (programOld C) ≤ 1446309 ∧ gateSlots (programOld C) ≤ 67191214 := by
   rw [programOld_eq]
   exact ⟨(WindowCallerCosts.totals C).1, (WindowCallerCosts.totals C).2, WindowSlots.slotBound C⟩
 

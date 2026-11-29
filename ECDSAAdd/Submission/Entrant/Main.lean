@@ -1183,6 +1183,76 @@ theorem prefixParity_run (s : State) (m : List Bool)
     rw [CheckpointSignLoan.flip_off _ _ hOff, ← checkpointPrefix_program]
     exact run_rename_pool_outside _ _ _ checkpointPrefix_support m s q inside
 
+/-- The prefix-sign circuit placed by any place injective on `0..12` whose packed ports are
+    `p0Sites`: it flips local wire `12` by the decoded parity and restores everything else. -/
+theorem placedParity_run (place : Nat → Wire)
+    (inj : ∀ i j : Fin 13, place i = place j → i = j)
+    (enc : prefixEncodedPorts.map place = p0Sites)
+    (s : State) (m : List Bool)
+    (clean : ∀ i ∈ [0, 5, 9, 10, 11], s.basis (place i) = false)
+    (used : regValue p0Sites s.basis ∈ TagPack1542.used7) :
+    run (renameProgram place prefixSignCircuit) m s =
+      CheckpointSignLoan.flip (place 12) (prefixParityValue (regValue p0Sites s.basis)) s := by
+  let n := regValue p0Sites s.basis
+  let b := s.basis (place 12)
+  let parity := prefixParityValue n
+  have hn : n < 128 := by
+    have h := Arithmetic.regValue_lt p0Sites s.basis
+    have hlen : p0Sites.length = 7 := by simp [p0Sites]
+    simpa only [hlen] using h
+  have hUsed : n ∈ CheckpointPrefixFinite.used := checkpointPrefix_used_eq.symm ▸ used
+  have bitLo (q : Wire) (hq : q < 12) :
+      MeasuredCodec5.bitsOf (prefixExpand n) q = s.basis (place q) := by
+    rw [show n = regValue (prefixEncodedPorts.map place) s.basis from
+      congrArg (fun sites => regValue sites s.basis) enc.symm]
+    exact prefix_expand_basis place s clean q hq
+  have injS : ∀ i ∈ Finset.range 13, ∀ j ∈ Finset.range 13, place i = place j → i = j :=
+    fun i hi j hj eq => congrArg Fin.val
+      (inj ⟨i, Finset.mem_range.mp hi⟩ ⟨j, Finset.mem_range.mp hj⟩ eq)
+  have haveInput (q : Wire) (hq : q ∈ Finset.range 13) :
+      CheckpointPrefixFinite.bitsOf (CheckpointPrefixFinite.initial n b) q =
+        s.basis (place q) := by
+    have hlt := Finset.mem_range.mp hq
+    by_cases atSign : q = 12
+    · subst q
+      rw [checkpointPrefix_initial_end hn]
+    · have hq' : q < 12 := Nat.lt_of_le_of_ne (Nat.le_of_lt_succ hlt) atSign
+      rw [checkpointPrefix_initial_lo hn hq']
+      exact bitLo q hq'
+  have h := run_rename_pool place (Finset.range 13) injS
+    CheckpointPrefixFinite.bracket checkpointPrefix_support m
+    ⟨s.phase, CheckpointPrefixFinite.bitsOf (CheckpointPrefixFinite.initial n b)⟩ s rfl haveInput
+  rw [CheckpointPrefixFinite.checked_phase_and_basis n hUsed b s.phase m] at h
+  change (run (renameProgram place prefixSignCircuit) m s).phase = s.phase ∧
+    ∀ q ∈ Finset.range 13, (run (renameProgram place prefixSignCircuit) m s).basis (place q) =
+      CheckpointPrefixFinite.bitsOf (CheckpointPrefixFinite.final n b) q at h
+  refine State.extensionality _ (CheckpointSignLoan.flip (place 12) parity s) h.1 ?_
+  funext q
+  by_cases inside : q ∈ (Finset.range 13).image place
+  · obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp inside
+    have hlt := Finset.mem_range.mp hi
+    have result := h.2 i hi
+    change _ = CheckpointPrefixFinite.bitsOf
+        (CheckpointPrefixFinite.initial n (b ^^ CheckpointPrefixFinite.parity n)) i at result
+    rw [checkpointPrefix_parity] at result
+    by_cases atSign : i = 12
+    · subst i
+      rw [checkpointPrefix_initial_end hn] at result
+      simpa only [CheckpointSignLoan.flip, writeBit, Function.update_self] using result
+    · have hSmall : i < 12 := Nat.lt_of_le_of_ne (Nat.le_of_lt_succ hlt) atSign
+      have hOff : place i ≠ place 12 := by
+        intro eq
+        exact atSign (congrArg Fin.val (inj ⟨i, hlt⟩ ⟨12, by decide⟩ eq))
+      rw [CheckpointSignLoan.flip_off _ _ hOff]
+      rw [checkpointPrefix_initial_lo hn hSmall] at result
+      exact result.trans (bitLo i hSmall)
+  · have hOff : q ≠ place 12 := by
+      intro eq
+      apply inside
+      exact Finset.mem_image.mpr ⟨12, by decide, eq.symm⟩
+    rw [CheckpointSignLoan.flip_off _ _ hOff]
+    exact run_rename_pool_outside _ _ _ checkpointPrefix_support m s q inside
+
 theorem signPayload_avoids_sign : signHost ∉ signPayload := by
   intro member
   have band := signPayload_band signHost member
@@ -10152,11 +10222,21 @@ theorem slots_ge (P : Program) : toffoliCount P + measurementCount P ≤ gateSlo
   | cons i P ih =>
     cases i <;> simp only [toffoliCount, measurementCount, gateSlots_cons, instructionSlots] <;> omega
 
-theorem fieldNC_cost (c : Cost) :
+theorem fieldNC0_cost (c : Cost) :
     c.measure entryFieldHostedCut =
-      c.measure entryFieldHostedCutNC + c.measure OddFullPass.HalfConvertOdd.canon760OddLoan := by
-  simp only [entryFieldHostedCut, entryFieldHostedCutNC, OddFullPass.P1LifeLoan.entryLowSuffixOdd, entryLowSuffixOddNC,
+      c.measure entryFieldHostedCutNC0 + c.measure OddFullPass.HalfConvertOdd.canon760OddLoan := by
+  simp only [entryFieldHostedCut, entryFieldHostedCutNC0, OddFullPass.P1LifeLoan.entryLowSuffixOdd, entryLowSuffixOddNC,
     entryTailSuffixOdd_eqNC, StairSchedule.fieldRename, StairSchedule.parityRename, c.append, c.rename]
+  omega
+
+theorem fieldNC_cost (c : Cost) :
+    c.measure entryFieldHostedCut + c.measure signWin =
+      c.measure entryFieldHostedCutNC + c.measure OddFullPass.HalfConvertOdd.canon760OddLoan +
+        c.measure FourScratchWindow.unprefix + c.measure FourScratchWindow.clearProgram := by
+  have h := fieldNC0_cost c
+  simp only [entryFieldHostedCutNC0, entryFieldHostedCutNC, WindowCallerCosts.entryLowPrefixCut,
+    WindowCallerCosts.entryLowPrefixCutU, entryLowSuffixOddNC, entryLowSuffixOddNCU,
+    StairSchedule.fieldRename, StairSchedule.parityRename, c.append, c.rename] at h ⊢
   omega
 
 theorem exitNC_cost (c : Cost) (p : StairSchedule.StairPrimitives) :
@@ -10168,8 +10248,10 @@ theorem exitNC_cost (c : Cost) (p : StairSchedule.StairPrimitives) :
   omega
 
 theorem divideNC_cost (c : Cost) :
-    c.measure divide = c.measure divideNC + c.measure OddFullPass.HalfConvertOdd.canon760OddLoan := by
-  simp only [divide, divideNC, kernelPlace, c.append, c.rename, fieldNC_cost c]
+    c.measure divide + c.measure signWin = c.measure divideNC + c.measure OddFullPass.HalfConvertOdd.canon760OddLoan +
+      c.measure FourScratchWindow.unprefix + c.measure FourScratchWindow.clearProgram := by
+  have h := fieldNC_cost c
+  simp only [divide, divideNC, kernelPlace, c.append, c.rename]
   omega
 
 theorem multiplyNC_cost (c : Cost) (k : Nat) :
@@ -10179,24 +10261,27 @@ theorem multiplyNC_cost (c : Cost) (k : Nat) :
 
 theorem genericNC_cost (c : Cost) (cx cy : Fp) :
     c.measure (genericNC cx cy) + c.measure OddFullPass.HalfConvertOdd.canon760OddLoan +
-        c.measure OddFullPass.HalfConvertOdd.center760OddLoan + c.measure (Stair44Square.program (ReflectionE1.correction cx)) =
-      c.measure (genericOld cx cy) + c.measure (squareNC (ReflectionE1.correction cx)) := by
+        c.measure OddFullPass.HalfConvertOdd.center760OddLoan + c.measure (Stair44Square.program (ReflectionE1.correction cx)) +
+        c.measure FourScratchWindow.unprefix + c.measure FourScratchWindow.clearProgram =
+      c.measure (genericOld cx cy) + c.measure (squareNC (ReflectionE1.correction cx)) + c.measure signWin := by
+  have hd := divideNC_cost c
   simp only [genericNC, genericOld, Stair44PointMap.encodeY, Stair44PointMap.switchX, c.append, c.rename,
-    divideNC_cost c, multiplyNC_cost c]
+    multiplyNC_cost c]
   omega
 
 theorem programNC_cost (c : Cost) {cx cy : Fp} (hc : curve.toAffine.Nonsingular cx cy) :
     c.measure (programNC (.some hc)) + c.measure OddFullPass.HalfConvertOdd.canon760OddLoan +
-        c.measure OddFullPass.HalfConvertOdd.center760OddLoan + c.measure (Stair44Square.program (ReflectionE1.correction cx)) =
-      c.measure (programOld (.some hc)) + c.measure (squareNC (ReflectionE1.correction cx)) := by
+        c.measure OddFullPass.HalfConvertOdd.center760OddLoan + c.measure (Stair44Square.program (ReflectionE1.correction cx)) +
+        c.measure FourScratchWindow.unprefix + c.measure FourScratchWindow.clearProgram =
+      c.measure (programOld (.some hc)) + c.measure (squareNC (ReflectionE1.correction cx)) + c.measure signWin := by
   have g := genericNC_cost c cx cy
   simp only [programNC, programOld, finiteNC, finiteOld, borrowGenericNC, borrowGenericOld, Stair44PointMap.encode,
     c.append, c.rename]
   omega
 
 /-- Toffoli, measurement and slot bounds of the NC caller: 502 Toffolis and 502 measurements fewer. -/
-theorem metricsNC (C : Point) : toffoliCount (programNC C) ≤ 2007619 ∧
-    measurementCount (programNC C) ≤ 1445806 ∧ gateSlots (programNC C) ≤ 67191214 := by
+theorem metricsNC (C : Point) : toffoliCount (programNC C) ≤ 2007612 ∧
+    measurementCount (programNC C) ≤ 1445800 ∧ gateSlots (programNC C) ≤ 67191214 := by
   have m := metricsOld C
   cases C with
   | zero =>
@@ -10208,6 +10293,12 @@ theorem metricsNC (C : Point) : toffoliCount (programNC C) ≤ 2007619 ∧
     have st := slots_ge OddFullPass.HalfConvertOdd.canon760OddLoan
     have se := slots_ge OddFullPass.HalfConvertOdd.center760OddLoan
     have sq := squareNC_counts (ReflectionE1.correction cx)
+    have hw : toffoliCount signWin = 5 ∧ measurementCount signWin = 4 ∧ gateSlots signWin = 150 := by
+      decide +kernel
+    have hu : toffoliCount FourScratchWindow.unprefix = 7 ∧ measurementCount FourScratchWindow.unprefix = 5 ∧
+        gateSlots FourScratchWindow.unprefix = 402 := by decide +kernel
+    have hcl : toffoliCount FourScratchWindow.clearProgram = 6 ∧ measurementCount FourScratchWindow.clearProgram = 6 ∧
+        gateSlots FourScratchWindow.clearProgram = 365 := by decide +kernel
     have t := programNC_cost tc hc
     have u := programNC_cost mc hc
     have v := programNC_cost slots hc
@@ -10242,18 +10333,132 @@ theorem lowSuffixNC_sub (h : StairHostsSchedule.HostPlan) :
   exact ((List.Sublist.refl _).append (PackCutSub.rename_sub _ (List.sublist_append_left _ _))).append
     (List.Sublist.refl _)
 
-theorem fieldNC_sub :
-    WindowParityCaller.entryFieldHostedCutNC.Sublist (WindowCallerCosts.entryFieldHosted checkpointPrimitives) := by
+theorem fieldNC0_sub :
+    WindowParityCaller.entryFieldHostedCutNC0.Sublist (WindowCallerCosts.entryFieldHosted checkpointPrimitives) := by
   have f : (StairSchedule.fieldRename WindowCallerCosts.entryLowPrefixCut).Sublist
       (StairSchedule.fieldRename (WindowCallerCosts.entryLowPrefix checkpointPrimitives)) :=
     PackCutSub.rename_sub _ (PackCutSub.rename_sub _ WindowCallerCosts.low_sublist)
   have g : (StairSchedule.fieldRename (WindowParityCaller.entryLowSuffixOddNC OddFullPass.P1LifeLoan.hostPlan1542)).Sublist
       (StairSchedule.fieldRename (OddFullPass.P1LifeLoan.entryLowSuffixOdd OddFullPass.P1LifeLoan.hostPlan1542)) :=
     PackCutSub.rename_sub _ (PackCutSub.rename_sub _ (lowSuffixNC_sub _))
-  unfold WindowParityCaller.entryFieldHostedCutNC WindowCallerCosts.entryFieldHosted
+  unfold WindowParityCaller.entryFieldHostedCutNC0 WindowCallerCosts.entryFieldHosted
   rw [setup_eqNC]
   exact ((((f.append (List.Sublist.refl _)).append (List.Sublist.refl _)).append g).append
     (List.Sublist.refl _)).append (List.Sublist.refl _)
+
+private def winPhysicalBool : Instr → Bool
+  | .X _ => true
+  | .CX c t => decide (c ≠ t)
+  | .CCX a b t => decide (a ≠ t ∧ b ≠ t)
+  | .measureX _ _ _ => true
+
+theorem signWin_physical : GatePhysical WindowParityCaller.signWin := by
+  have check : WindowParityCaller.signWin.all winPhysicalBool = true := by decide +kernel
+  unfold GatePhysical
+  intro i hi
+  have h := List.all_eq_true.mp check i hi
+  cases i <;> simp_all [winPhysicalBool, RecordedQuantum.PhysicalInstr, ProperGate]
+
+/-- `signWin` lives on the scratch window and the parity host. -/
+theorem signWin_wires : ∀ q ∈ wires WindowParityCaller.signWin,
+    q ∈ wires FourScratchWindow.unprefix ∨ q = FrontierEntry1591Field.host := by
+  have check : StairSiteAvoidance.allSites (fun q => decide (q ∈ (List.range 12).map FourScratchWindow.label) ||
+      decide (q = FrontierEntry1591Field.host)) WindowParityCaller.signWin = true := by decide +kernel
+  intro q hq
+  have h := StairSiteAvoidance.allSites_sound check q hq
+  simp only [Bool.or_eq_true, decide_eq_true_eq] at h
+  rcases h with h | h
+  · left
+    rw [FourScratchWindow.supports.2.2]
+    obtain ⟨r, hr, rfl⟩ := List.mem_map.mp h
+    exact Finset.mem_image.mpr ⟨r, Finset.mem_range.mpr (List.mem_range.mp hr), rfl⟩
+  · exact Or.inr h
+
+theorem host_mem_paritySetup : FrontierEntry1591Field.host ∈ wires StairSchedule.paritySetup := by
+  rw [LaneI.mem_wires_iff]
+  refine ⟨.CX (OB5.sig 511 (NewHistory5.payloadWire base 0)) FrontierEntry1591Field.host, ?_, ?_⟩
+  · unfold StairSchedule.paritySetup ParityHost5.setup FrontierEntry1591Field.controls ParityHost5.payloadControls
+    exact List.mem_map.mpr ⟨_, List.mem_map.mpr ⟨0, List.mem_range.mpr (by decide), rfl⟩, rfl⟩
+  · simp [Instr.wires]
+
+private theorem shape_mem {α : Type} (a u s x w c b y t : List α) (i : α)
+    (h : i ∈ a ++ s ++ x ++ w ++ b ++ y ++ t) :
+    i ∈ (a ++ u) ++ s ++ x ++ (c ++ b) ++ y ++ t ∨ i ∈ w := by
+  simp only [List.mem_append] at h ⊢
+  rcases h with (((((h | h) | h) | h) | h) | h) | h
+  · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl h))))))
+  · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inr h)))))
+  · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inr h))))
+  · exact Or.inr h
+  · exact Or.inl (Or.inl (Or.inl (Or.inr (Or.inr h))))
+  · exact Or.inl (Or.inl (Or.inr h))
+  · exact Or.inl (Or.inr h)
+
+private theorem shape_u {α : Type} (a u s x c b y t : List α) (i : α) (h : i ∈ u) :
+    i ∈ (a ++ u) ++ s ++ x ++ (c ++ b) ++ y ++ t := by
+  simp only [List.mem_append]
+  exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inr h)))))
+
+private theorem shape_s {α : Type} (a u s x c b y t : List α) (i : α) (h : i ∈ s) :
+    i ∈ (a ++ u) ++ s ++ x ++ (c ++ b) ++ y ++ t := by
+  simp only [List.mem_append]
+  exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inr h))))
+
+private theorem nc0_shape : WindowParityCaller.entryFieldHostedCutNC0 =
+    (StairSchedule.fieldRename WindowCallerCosts.entryLowPrefixCutU ++ FourScratchWindow.unprefix) ++
+      StairSchedule.paritySetup ++ StairSchedule.hostedX ++
+      (StairSchedule.fieldRename FourScratchWindow.clearProgram ++
+        StairSchedule.fieldRename (WindowParityCaller.entryLowSuffixOddNCU OddFullPass.P1LifeLoan.hostPlan1542)) ++
+      StairSchedule.hostedX ++ StairSchedule.paritySetup := by
+  have e1 : WindowCallerCosts.entryLowPrefixCut =
+      WindowCallerCosts.entryLowPrefixCutU ++ FourScratchWindow.unprefix := by
+    simp only [WindowCallerCosts.entryLowPrefixCut, WindowCallerCosts.entryLowPrefixCutU, List.append_assoc]
+  have e2 : WindowParityCaller.entryLowSuffixOddNC OddFullPass.P1LifeLoan.hostPlan1542 =
+      FourScratchWindow.clearProgram ++ WindowParityCaller.entryLowSuffixOddNCU OddFullPass.P1LifeLoan.hostPlan1542 := by
+    simp only [WindowParityCaller.entryLowSuffixOddNC, WindowParityCaller.entryLowSuffixOddNCU, List.append_assoc]
+  unfold WindowParityCaller.entryFieldHostedCutNC0
+  rw [e1, e2, StairField13V3.fieldRename_append, StairField13V3.fieldRename_append, StairField2V3Win.fR_U,
+    setup_eqNC]
+
+private theorem nc_shape : WindowParityCaller.entryFieldHostedCutNC =
+    StairSchedule.fieldRename WindowCallerCosts.entryLowPrefixCutU ++
+      StairSchedule.paritySetup ++ StairSchedule.hostedX ++ WindowParityCaller.signWin ++
+      StairSchedule.fieldRename (WindowParityCaller.entryLowSuffixOddNCU OddFullPass.P1LifeLoan.hostPlan1542) ++
+      StairSchedule.hostedX ++ StairSchedule.paritySetup := by
+  unfold WindowParityCaller.entryFieldHostedCutNC
+  rw [setup_eqNC]
+
+/-- Every instruction of the new division kernel is one of the old kernel or of `signWin`. -/
+theorem fieldNC_mem : ∀ i ∈ WindowParityCaller.entryFieldHostedCutNC,
+    i ∈ WindowParityCaller.entryFieldHostedCutNC0 ∨ i ∈ WindowParityCaller.signWin := by
+  intro i hi
+  rw [nc_shape] at hi
+  rw [nc0_shape]
+  exact shape_mem _ _ _ _ _ _ _ _ _ i hi
+
+theorem fieldNC_wires : ∀ q ∈ wires WindowParityCaller.entryFieldHostedCutNC,
+    q ∈ wires WindowParityCaller.entryFieldHostedCutNC0 := by
+  intro q hq
+  obtain ⟨i, hi, hqi⟩ := (LaneI.mem_wires_iff _ q).1 hq
+  rcases fieldNC_mem i hi with h | h
+  · exact (LaneI.mem_wires_iff _ q).2 ⟨i, h, hqi⟩
+  · have hw : q ∈ wires WindowParityCaller.signWin := (LaneI.mem_wires_iff _ q).2 ⟨i, h, hqi⟩
+    rw [nc0_shape]
+    rcases signWin_wires q hw with h | h
+    · obtain ⟨j, hj, hqj⟩ := (LaneI.mem_wires_iff _ q).1 h
+      exact (LaneI.mem_wires_iff _ q).2 ⟨j, shape_u _ _ _ _ _ _ _ _ j hj, hqj⟩
+    · subst h
+      obtain ⟨j, hj, hqj⟩ := (LaneI.mem_wires_iff _ _).1 host_mem_paritySetup
+      exact (LaneI.mem_wires_iff _ _).2 ⟨j, shape_s _ _ _ _ _ _ _ _ j hj, hqj⟩
+
+theorem fieldNC_sound (h : StairPhysicalV3.Sound WindowParityCaller.entryFieldHostedCutNC0) :
+    StairPhysicalV3.Sound WindowParityCaller.entryFieldHostedCutNC := by
+  have hp := h.physical
+  have hs := signWin_physical
+  unfold GatePhysical at hp hs
+  refine ⟨?_, fun q hw => h.good q (fieldNC_wires q hw)⟩
+  unfold GatePhysical
+  exact fun i hi => (fieldNC_mem i hi).elim (hp i) (hs i)
 
 theorem headPrefixNC_sub (h : StairHostsSchedule.HostPlan) :
     (WindowParityCaller.exitHeadPrefixOddNC h).Sublist (OddFullPass.P1LifeLoan.exitHeadPrefixOdd h) := by
@@ -10287,8 +10492,8 @@ theorem dividePhysicalNC : GatePhysical WindowParityCaller.divideNC := by
   have ⟨a,native⟩ := parts h
   have ⟨tail,walk⟩ := parts a
   let P := primitiveSlots_v3 primitiveChecks
-  have field := PackCutSub.sound_sub fieldNC_sub
-    (sound_entryFieldHosted StairOpenWiring.half760 P boundarySlots_current hostSlots_v3)
+  have field := fieldNC_sound (PackCutSub.sound_sub fieldNC0_sub
+    (sound_entryFieldHosted StairOpenWiring.half760 P boundarySlots_current hostSlots_v3))
   simp only [WindowParityCaller.divideNC,gatePhysical_append]
   exact ⟨⟨⟨⟨⟨phase (fw true 4 424 rfl sound_forward424 (ff _)),phase P.firstPack⟩,rest_physical _ field⟩,
     phase tail⟩,phase (bw false 85 505 rfl walk (rr _))⟩,phase (sound_rename _ first.injective firstDom native)⟩
@@ -10361,7 +10566,8 @@ attribute [local irreducible] wires renameProgram
 /-! ### NC caller: sites and width -/
 
 private theorem entryFieldCutNC : PieceOK reserved KP WindowParityCaller.entryFieldHostedCutNC :=
-  pieceOK_sub (PackCutSub.wires_sub WindowPhysical.fieldNC_sub) entryField
+  pieceOK_sub (fun q hq => PackCutSub.wires_sub WindowPhysical.fieldNC0_sub q (WindowPhysical.fieldNC_wires q hq))
+    entryField
 
 private theorem exitFieldNC : PieceOK reserved KP (WindowParityCaller.exitFieldHostedNC checkpointPrimitives) :=
   pieceOK_sub (PackCutSub.wires_sub (WindowPhysical.exitNC_sub _)) exitField
@@ -10411,7 +10617,7 @@ set_option maxHeartbeats 1500000
 
 /-- The square's `CCX G0 G0 _` is the one repeated control of the NC caller: normalization
 turns it into a `CX`, so the entry has one Toffoli fewer than `programNC`. -/
-theorem toffoliNC_normalized (C : Point) : toffoliCount (normalizeProgram (programNC C)) ≤ 2007618 := by
+theorem toffoliNC_normalized (C : Point) : toffoliCount (normalizeProgram (programNC C)) ≤ 2007611 := by
   have m := (metricsNC C).1
   cases C with
   | zero => exact Nat.zero_le _ |>.trans' (by simp [programNC, normalizeProgram, toffoliCount])
@@ -10439,7 +10645,7 @@ open Arithmetic Secp256k1 Challenge Baselines
 
 /-- The NC entry: both field converters deleted, square reading the odd word. -/
 def entryNC : Challenge.Entry := fun C => normalizeProgram (WindowParityCaller.programNC C)
-def boundsNC : Challenge.Bounds := ⟨2007618,1445806,1542,67191214⟩
+def boundsNC : Challenge.Bounds := ⟨2007611,1445800,1542,67191214⟩
 
 theorem certificateOfSemanticsNC
     (sem : ∀ C b R, Triple (encodes b R) (WindowParityCaller.programNC C)
@@ -10448,7 +10654,7 @@ theorem certificateOfSemanticsNC
   physical C := Baselines.normalize_physical _ (WindowPhysical.physicalNC C)
   toffoli_le C := WindowParityCaller.toffoliNC_normalized C
   measurements_le C := by
-    change measurementCount (normalizeProgram _) ≤ 1445806
+    change measurementCount (normalizeProgram _) ≤ 1445800
     rw [normalize_measurements]
     exact (WindowParityCaller.metricsNC C).2.1
   qubits_le C := by
@@ -18838,6 +19044,87 @@ private theorem hlab_p0_1542 : ∀ i : Fin 7, Prefix1590.payload0 ⟨i.val + 1, 
     FourScratchWindow.label (([1, 2, 3, 4, 6, 7, 8] : List Nat)[i.val]'(by simp)) := by
   decide +kernel
 
+/-- The packed code of a clean canonical window is one of the 114 used P0 words. -/
+theorem window_used (s1 : State) (cl : FourScratchWindow.Clean s1)
+    (cn : Prefix1590Codec.codeAt (History5.historyMap base 0) s1.basis ∈ Prefix1590Codec.canonicalCodes) :
+    regValue WindowFieldCosts.p0Sites (run FourScratchWindow.prefixProgram [] s1).basis ∈ TagPack1542.used7 := by
+  let x10 := regValue ((List.range 10).map FourScratchWindow.label) s1.basis
+  have hx10_lt : x10 < 1024 := by
+    simpa [x10] using Arithmetic.regValue_lt ((List.range 10).map FourScratchWindow.label) s1.basis
+  have hbit10 : ∀ q : Nat, q < 12 → (FourScratchWindow.pull s1).basis q = (MeasuredCodec5.bitsOf x10) q := by
+    intro q hq
+    by_cases h10 : q < 10
+    · have hlen10 : ((List.range 10).map FourScratchWindow.label).length = 10 := by simp
+      have hb := Arithmetic.regValue_bit ((List.range 10).map FourScratchWindow.label) q 0 s1.basis (by rw [hlen10]; exact h10)
+      rw [List.getD_eq_getElem _ _ (by rw [hlen10]; exact h10), List.getElem_map, List.getElem_range] at hb
+      change (s1.basis (FourScratchWindow.label q)).toNat = x10 / 2 ^ q % 2 at hb
+      simp only [MeasuredCodec5.bitsOf, Nat.testBit_eq_decide_div_mod_eq, ← hb, FourScratchWindow.pull]
+      cases s1.basis (FourScratchWindow.label q) <;> simp
+    · have hhi : (MeasuredCodec5.bitsOf x10) q = false :=
+        Nat.testBit_lt_two_pow (lt_of_lt_of_le hx10_lt (Nat.pow_le_pow_right (by decide : 0 < 2) (by omega : 10 ≤ q)))
+      rw [hhi]
+      have : q = 10 ∨ q = 11 := by omega
+      rcases this with rfl | rfl
+      · exact cl.2.2.1
+      · exact cl.2.2.2
+  have hx5 : x10.testBit 5 = false := (hbit10 5 (by decide)).symm.trans cl.1
+  have hx9 : x10.testBit 9 = false := (hbit10 9 (by decide)).symm.trans cl.2.1
+  have hx_can : Prefix1590Codec.codeOf (MeasuredCodec5.bitsOf x10) ∈ Prefix1590Codec.canonicalCodes := by
+    have hcongr : Prefix1590Codec.codeOf (MeasuredCodec5.bitsOf x10) =
+        Prefix1590Codec.codeOf (FourScratchWindow.pull s1).basis := by
+      simp only [Prefix1590Codec.codeOf]
+      rw [hbit10 0 (by decide), hbit10 1 (by decide), hbit10 2 (by decide), hbit10 3 (by decide),
+          hbit10 4 (by decide), hbit10 6 (by decide), hbit10 7 (by decide), hbit10 8 (by decide)]
+    rw [hcongr, FourScratchWindow.code_compat s1]
+    exact cn
+  have hfin := v_in_used7 ⟨x10, hx10_lt⟩ hx5 hx9 hx_can
+  have hsafe := v_safe_canon ⟨x10, hx10_lt⟩ hx5 hx9 hx_can
+  have hsim := MeasuredCodec5.run_sim FourScratchPrefix.V [] false x10
+  rw [MeasuredCodec5.sim_safe _ _ hsafe] at hsim
+  have hrun_v : ∀ q < 12, (run FourScratchWindow.prefixProgram [] s1).basis (FourScratchWindow.label q) =
+      (MeasuredCodec5.bitRun FourScratchPrefix.V x10).testBit q := by
+    intro q hq
+    rw [FourScratchWindow.prefixProgram, (FourScratchWindow.mapped_run FourScratchPrefix.V FourScratchPrefix.support.1 s1 []).2 q hq]
+    have hloc := Arithmetic.run_local_increment FourScratchPrefix.V (FourScratchWindow.pull s1)
+      ⟨false, MeasuredCodec5.bitsOf x10⟩ [] (fun r hr => hbit10 r (Finset.mem_range.mp (FourScratchPrefix.support.1 hr)))
+    by_cases hmem : q ∈ wires FourScratchPrefix.V
+    · rw [hloc.2 q hmem, hsim]; rfl
+    · rw [run_preserves_outside _ _ _ _ hmem, hbit10 q hq]
+      change (⟨false, MeasuredCodec5.bitsOf x10⟩ : State).basis q = _
+      rw [← run_preserves_outside FourScratchPrefix.V [] ⟨false, MeasuredCodec5.bitsOf x10⟩ q hmem, hsim]; rfl
+  have hval_eq : regValue WindowFieldCosts.p0Sites (run FourScratchWindow.prefixProgram [] s1).basis =
+      (([1, 2, 3, 4, 6, 7, 8] : List Nat).zipIdx).foldl
+        (fun acc p => if (MeasuredCodec5.bitRun FourScratchPrefix.V x10).testBit p.1 then acc + 2 ^ p.2 else acc) 0 := by
+    have hbit_i : ∀ i : Fin 7,
+        (run FourScratchWindow.prefixProgram [] s1).basis (Prefix1590.payload0 ⟨i.val + 1, by omega⟩) =
+        (MeasuredCodec5.bitRun FourScratchPrefix.V x10).testBit (([1, 2, 3, 4, 6, 7, 8] : List Nat)[i.val]'(by simp)) := by
+      intro i
+      rw [hlab_p0_1542 i]
+      exact hrun_v _ (by fin_cases i <;> decide)
+    have hlist : WindowFieldCosts.p0Sites =
+        [ Prefix1590.payload0 ⟨1, by decide⟩, Prefix1590.payload0 ⟨2, by decide⟩,
+          Prefix1590.payload0 ⟨3, by decide⟩, Prefix1590.payload0 ⟨4, by decide⟩,
+          Prefix1590.payload0 ⟨5, by decide⟩, Prefix1590.payload0 ⟨6, by decide⟩,
+          Prefix1590.payload0 ⟨7, by decide⟩ ] := rfl
+    rw [hlist]
+    simp only [regValue, List.foldr_cons, List.foldr_nil]
+    rw [hbit_i ⟨0, by decide⟩, hbit_i ⟨1, by decide⟩, hbit_i ⟨2, by decide⟩,
+        hbit_i ⟨3, by decide⟩, hbit_i ⟨4, by decide⟩, hbit_i ⟨5, by decide⟩,
+        hbit_i ⟨6, by decide⟩]
+    have hfold : ∀ (idxs : List Nat) (f : Nat → Bool) (acc k : Nat),
+        (idxs.zipIdx k).foldl (fun a p => if f p.1 = true then a + 2 ^ p.2 else a) acc =
+        acc + 2 ^ k * List.foldr (fun idx a => (if f idx = true then 1 else 0) + 2 * a) 0 idxs := by
+      intro idxs; induction idxs with
+      | nil => intro f acc k; simp
+      | cons idx idxs ih =>
+        intro f acc k
+        simp only [List.zipIdx_cons, List.foldl_cons, List.foldr_cons, ih]
+        cases f idx <;> simp [Nat.pow_succ] <;> ring
+    have h := hfold [1, 2, 3, 4, 6, 7, 8] (MeasuredCodec5.bitRun FourScratchPrefix.V x10).testBit 0 0
+    simpa [List.foldr_cons, List.foldr_nil] using h.symm
+  rw [hval_eq]
+  exact List.contains_iff_mem.mp hfin
+
 private theorem odd_cut_tagReady (x : Nat) (hx0 : 0 < x) (hx : x < ECDSAAdd.p)
     (a b record : State)
     (hrel : OddRel P1Life.oddWord P1Life.oddWord a b)
@@ -19956,6 +20243,10 @@ def stockOddDivPreCut : Program :=
   renameProgram ExteriorPorts.fieldEquiv stockOddDivRawTailCut ++
     StairSchedule.fieldRename FourScratchWindow.unprefix
 
+/-- `stockOddDivPreCut` without its trailing `unprefix`. -/
+def stockOddDivPreCutU : Program :=
+  renameProgram ExteriorPorts.fieldEquiv stockOddDivRawTailCut
+
 def stockOddDivHeadCut : Program :=
   ((Stair44Kernel.divLead ++ stockOddDivBeforeGroup) ++
     renameProgram ExteriorPorts.fieldEquiv (WindowFieldCosts.ogroup true 1 84)) ++
@@ -19965,6 +20256,175 @@ def stockOddDivHeadCut : Program :=
 end ECDSAAdd.Entrant.OddStockLockstep
 
 end
+
+end
+
+/-! ## Prefix-sign bracket on the scratch window -/
+
+section
+
+namespace ECDSAAdd.Entrant.StairPacket.WindowSignBracket
+open Arithmetic MappedCompressed WindowParityCaller
+set_option maxRecDepth 18000
+set_option maxHeartbeats 4000000
+
+open StairField2V3Win (L mem_L mix WinImg pctrl)
+attribute [local irreducible] run wires
+
+/-- The packed-window bracket: the setup reads the packed window, `signWin` corrects the parity. -/
+def SXN : Program := StairSchedule.paritySetup ++ StairSchedule.hostedX ++ signWin
+
+theorem winImg_sx (v : Bool) (t s1 : State) (h : WinImg t.basis s1) :
+    WinImg (StairField2V3Win.sxState v t).basis s1 := by
+  refine ⟨h.1, h.2.1, fun q hq => ?_⟩
+  have q1 : q ≠ base 511 := fun e => StairField2V3Win.x511_not_L (e ▸ hq)
+  have q2 : q ≠ FrontierEntry1591Field.host := fun e => StairField2V3Win.host_not_L (e ▸ hq)
+  show writeBit (writeBit t.basis _ _) _ _ q = _
+  simp only [writeBit, Function.update_of_ne q1, Function.update_of_ne q2]
+  exact h.2.2 q hq
+
+theorem L_notRY (q : Wire) (hq : q ∈ L) : q ∉ OddStockLockstep.ryWires := by
+  apply OddStockLockstep.unprefix_notRY
+  rw [FourScratchWindow.supports.2.2]
+  exact hq
+
+theorem winPlace_inj : ∀ i j : Fin 13, winPlace i = winPlace j → i = j := by decide +kernel
+theorem winPlace_enc : WindowFieldCosts.prefixEncodedPorts.map winPlace = WindowFieldCosts.p0Sites := by
+  decide +kernel
+theorem host_not_p0 : FrontierEntry1591Field.host ∉ WindowFieldCosts.p0Sites := by decide +kernel
+theorem winPlace_lo : ∀ i : Fin 12, winPlace i.val = FourScratchWindow.label i.val := by decide +kernel
+theorem p0_in_L : ∀ q ∈ WindowFieldCosts.p0Sites, q ∈ L := by
+  have h : ∀ i : Fin 7, ∃ r : Fin 12, FourScratchWindow.label r.val = Prefix1590.payload0 ⟨i.val + 1, by omega⟩ := by
+    decide +kernel
+  intro q hq
+  simp only [WindowFieldCosts.p0Sites, List.mem_map, List.mem_finRange, true_and] at hq
+  obtain ⟨i, rfl⟩ := hq
+  exact mem_L.mpr (h i)
+theorem p0_range : WindowFieldCosts.p0Sites = (List.range 7).map (fun i => pctrl (i + 1)) := by
+  decide +kernel
+theorem pctrl0 : pctrl 0 = FourScratchWindow.label 0 := by decide +kernel
+theorem flip_comm (a b : Wire) (h : a ≠ b) (x y : Bool) (s : State) :
+    CheckpointSignLoan.flip a x (CheckpointSignLoan.flip b y s) =
+      CheckpointSignLoan.flip b y (CheckpointSignLoan.flip a x s) := by
+  refine State.extensionality (CheckpointSignLoan.flip a x (CheckpointSignLoan.flip b y s))
+    (CheckpointSignLoan.flip b y (CheckpointSignLoan.flip a x s)) rfl ?_
+  funext q
+  simp only [CheckpointSignLoan.flip, writeBit, Function.update_apply]
+  by_cases qa : q = a <;> by_cases qb : q = b <;> simp_all
+
+
+theorem label0 : FourScratchWindow.label 0 = base 0 := by decide +kernel
+theorem host_ne_511 : FrontierEntry1591Field.host ≠ base 511 := by decide
+
+theorem flip_eq_run_setup (cs : List Wire) (w : Wire) (hw : w ∉ cs) (m : List Bool) (s : State) :
+    run (ParityHost5.setup cs w) m s = CheckpointSignLoan.flip w (TraceParity5.parity (cs.map s.basis)) s :=
+  ParityHost5.setup_run cs w s m hw
+
+theorem run_hostedX (m : List Bool) (s : State) :
+    run StairSchedule.hostedX m s = CheckpointSignLoan.flip (base 511) true s := by
+  rw [StairSchedule.hostedX, HostOB5.host_xrun]
+  simp only [CheckpointSignLoan.flip, Bool.xor_true]
+
+/-- The bracket on a window image: it does what `SXW` does. -/
+theorem sxn_run (t s1 : State) (h : WinImg t.basis s1) (m : List Bool) :
+    run SXN m t = CheckpointSignLoan.flip (base 511) true
+      (CheckpointSignLoan.flip FrontierEntry1591Field.host
+        (TraceParity5.parity (FrontierEntry1591Field.controls.map (mix t.basis s1))) t) := by
+  obtain ⟨cl, cn, win⟩ := h
+  have rc := FourScratchWindow.prefix_clean s1 [] cl
+  have r0 : (run FourScratchWindow.prefixProgram [] s1).basis (FourScratchWindow.label 0) = false := by
+    rw [label0]; exact FourScratchWindow.prefix_zero s1 [] cl cn
+  have r5 : (run FourScratchWindow.prefixProgram [] s1).basis (FourScratchWindow.label 5) = false := rc.1
+  have r9 : (run FourScratchWindow.prefixProgram [] s1).basis (FourScratchWindow.label 9) = false := rc.2.1
+  have r10 : (run FourScratchWindow.prefixProgram [] s1).basis (FourScratchWindow.label 10) = false := rc.2.2.1
+  have r11 : (run FourScratchWindow.prefixProgram [] s1).basis (FourScratchWindow.label 11) = false := rc.2.2.2
+  have hUsed := OddStockLockstep.window_used s1 cl cn
+  have hPar := WindowFieldCosts.prefixParityValue_correct s1 cl cn
+  generalize run FourScratchWindow.prefixProgram [] s1 = r at win r0 r5 r9 r10 r11 hUsed hPar
+  let P1 := TraceParity5.parity (FrontierEntry1591Field.controls.map t.basis)
+  let u2 := CheckpointSignLoan.flip (base 511) true (CheckpointSignLoan.flip FrontierEntry1591Field.host P1 t)
+  have u2_L : ∀ q ∈ L, u2.basis q = r.basis q := by
+    intro q hq
+    have q1 : q ≠ base 511 := fun e => StairField2V3Win.x511_not_L (e ▸ hq)
+    have q2 : q ≠ FrontierEntry1591Field.host := fun e => StairField2V3Win.host_not_L (e ▸ hq)
+    rw [CheckpointSignLoan.flip_off _ _ q1, CheckpointSignLoan.flip_off _ _ q2]
+    exact win q hq
+  have lab (i : Nat) (hi : i < 12) : u2.basis (winPlace i) = r.basis (FourScratchWindow.label i) := by
+    rw [winPlace_lo ⟨i, hi⟩]
+    exact u2_L _ (mem_L.mpr ⟨⟨i, hi⟩, rfl⟩)
+  have clean : ∀ i ∈ [0, 5, 9, 10, 11], u2.basis (winPlace i) = false := by
+    intro i hi
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
+    rcases hi with rfl | rfl | rfl | rfl | rfl
+    · rw [lab 0 (by decide)]; exact r0
+    · rw [lab 5 (by decide)]; exact r5
+    · rw [lab 9 (by decide)]; exact r9
+    · rw [lab 10 (by decide)]; exact r10
+    · rw [lab 11 (by decide)]; exact r11
+  have regEq : regValue WindowFieldCosts.p0Sites u2.basis = regValue WindowFieldCosts.p0Sites r.basis :=
+    regValue_congr _ _ _ (fun q hq => u2_L q (p0_in_L q hq))
+  have used : regValue WindowFieldCosts.p0Sites u2.basis ∈ TagPack1542.used7 := by
+    rw [regEq]; exact hUsed
+  let P2 := WindowFieldCosts.prefixParityValue (regValue WindowFieldCosts.p0Sites u2.basis)
+  let u3 := CheckpointSignLoan.flip FrontierEntry1591Field.host P2 u2
+  let P3 := TraceParity5.parity (WindowFieldCosts.p0Sites.map u3.basis)
+  have e : run SXN m t = CheckpointSignLoan.flip FrontierEntry1591Field.host P3 u3 := by
+    unfold SXN signWin
+    rw [run_append, run_append, run_append, StairSchedule.paritySetup,
+      flip_eq_run_setup _ _ FrontierEntry1591Field.host_not_controls, run_hostedX,
+      WindowFieldCosts.placedParity_run winPlace winPlace_inj winPlace_enc _ _ clean used,
+      flip_eq_run_setup _ _ host_not_p0]
+    rfl
+  rw [e]
+  have hP2 : P2 = TraceParity5.xorRange 8 (fun i => s1.basis (pctrl i)) := by
+    change WindowFieldCosts.prefixParityValue _ = _
+    rw [regEq]
+    exact hPar
+  have hP3 : P3 = TraceParity5.xorRange 7 (fun i => t.basis (pctrl (i + 1))) := by
+    change TraceParity5.parity (WindowFieldCosts.p0Sites.map u3.basis) = _
+    have same : WindowFieldCosts.p0Sites.map u3.basis = WindowFieldCosts.p0Sites.map t.basis := by
+      apply List.map_congr_left
+      intro q hq
+      have hL := p0_in_L q hq
+      have q1 : q ≠ base 511 := fun e => StairField2V3Win.x511_not_L (e ▸ hL)
+      have q2 : q ≠ FrontierEntry1591Field.host := fun e => StairField2V3Win.host_not_L (e ▸ hL)
+      rw [CheckpointSignLoan.flip_off _ _ q2, CheckpointSignLoan.flip_off _ _ q1,
+        CheckpointSignLoan.flip_off _ _ q2]
+    rw [same, p0_range, List.map_map]
+    exact TraceParity5.parity_range 7 _
+  have t0 : t.basis (pctrl 0) = false := by
+    rw [pctrl0, win _ (mem_L.mpr ⟨⟨0, by decide⟩, rfl⟩)]; exact r0
+  have hP1 := StairField2V3LastRecX.b_parity t.basis
+  have hP' := StairField2V3LastRecX.mix_parity t.basis s1
+  have x8 : TraceParity5.xorRange 8 (fun i => t.basis (pctrl i)) =
+      (t.basis (pctrl 0) ^^ TraceParity5.xorRange 7 (fun i => t.basis (pctrl (i + 1)))) := rfl
+  rw [t0, Bool.false_xor] at x8
+  have total : ((P1 ^^ P2) ^^ P3) =
+      TraceParity5.parity (FrontierEntry1591Field.controls.map (mix t.basis s1)) := by
+    change ((TraceParity5.parity (FrontierEntry1591Field.controls.map t.basis) ^^ P2) ^^ P3) = _
+    rw [hP1, hP', hP2, hP3, x8]
+    generalize TraceParity5.xorRange 7 (fun i => t.basis (pctrl (i + 1))) = a
+    generalize TraceParity5.xorRange 8 (fun i => s1.basis (pctrl i)) = b
+    generalize TraceParity5.xorRange 101 _ = c
+    cases a <;> cases b <;> cases c <;> rfl
+  change CheckpointSignLoan.flip FrontierEntry1591Field.host P3 (CheckpointSignLoan.flip FrontierEntry1591Field.host P2
+    (CheckpointSignLoan.flip (base 511) true (CheckpointSignLoan.flip FrontierEntry1591Field.host P1 t))) = _
+  rw [flip_comm FrontierEntry1591Field.host (base 511) host_ne_511,
+    flip_comm FrontierEntry1591Field.host (base 511) host_ne_511,
+    CheckpointSignLoan.flip_flip, CheckpointSignLoan.flip_flip, ← Bool.xor_assoc, total]
+
+/-- On a window image the new bracket and `SXW` agree, for any tapes. -/
+theorem sxn_eq_sxw (t s1 : State) (h : WinImg t.basis s1) (m n : List Bool) :
+    run SXN m t = run StairField2V3Win.SXW n t := by
+  rw [sxn_run t s1 h m, StairField2V3Win.sxw_run t s1 h n]
+  refine State.extensionality _ _ rfl ?_
+  funext q
+  simp only [CheckpointSignLoan.flip, writeBit, Function.update_apply]
+  by_cases q1 : q = base 511
+  · subst q1; simp [Ne.symm host_ne_511]
+  · simp [q1]
+
+end ECDSAAdd.Entrant.StairPacket.WindowSignBracket
 
 end
 
@@ -25244,14 +25704,14 @@ theorem divPost_notFieldR :
   exact fun q hq => (notFieldR_iff q).mp (StairWireCheck.allSites_sound notFieldR _ h q hq)
 
 def stockOddDivBetweenNC : Program :=
-  StairSchedule.hostedX ++ StairSchedule.fieldRename
-    (WindowParityCaller.entryLowSuffixOddNC OddFullPass.P1LifeLoan.hostPlan1542) ++
+  StairSchedule.hostedX ++ WindowParityCaller.signWin ++ StairSchedule.fieldRename
+    (WindowParityCaller.entryLowSuffixOddNCU OddFullPass.P1LifeLoan.hostPlan1542) ++
     StairSchedule.hostedX
 
 def stockOddDivHeadCutNC : Program :=
   ((Stair44Kernel.divLead ++ stockOddDivBeforeGroup) ++
     renameProgram ExteriorPorts.fieldEquiv (WindowFieldCosts.ogroup true 1 84)) ++
-  ((((stockOddDivPreCut ++ StairSchedule.paritySetup) ++ stockOddDivBetweenNC) ++
+  ((((stockOddDivPreCutU ++ StairSchedule.paritySetup) ++ stockOddDivBetweenNC) ++
     StairSchedule.paritySetup) ++ stockOddDivPost)
 
 /-- The NC division head (no `canon760OddLoan`) against the stock division head: the runs agree
@@ -25268,10 +25728,10 @@ theorem stockOddDivHeadCutNC_agree_oldDivHead {tOdd tStd : State} (F : EntryFram
         measurementCount_append, measurementCount_append, Stair44Kernel.open_count]
   let mPre := m.take (measurementCount ((Stair44Kernel.divLead ++ stockOddDivBeforeGroup) ++
       renameProgram ExteriorPorts.fieldEquiv (WindowFieldCosts.ogroup true 1 84) ++
-      ((((stockOddDivPreCut ++ StairSchedule.paritySetup) ++ stockOddDivBetweenNC) ++ StairSchedule.paritySetup))))
+      ((((stockOddDivPreCutU ++ StairSchedule.paritySetup) ++ stockOddDivBetweenNC) ++ StairSchedule.paritySetup))))
   let mPost := m.drop (measurementCount ((Stair44Kernel.divLead ++ stockOddDivBeforeGroup) ++
       renameProgram ExteriorPorts.fieldEquiv (WindowFieldCosts.ogroup true 1 84) ++
-      ((((stockOddDivPreCut ++ StairSchedule.paritySetup) ++ stockOddDivBetweenNC) ++ StairSchedule.paritySetup))))
+      ((((stockOddDivPreCutU ++ StairSchedule.paritySetup) ++ stockOddDivBetweenNC) ++ StairSchedule.paritySetup))))
   -- Step-by-step piece relation `DivCut j a b := (∃ u, b = run (cut eps j) u tStd) ∧ OddRel oddWord oddWord a b`
   let DivCut (j : Nat) (a b : State) : Prop :=
     (∃ u, b = run (cut eps j) u tStd) ∧ OddRel P1Life.oddWord P1Life.oddWord a b
@@ -25470,6 +25930,41 @@ theorem stockOddDivHeadCutNC_agree_oldDivHead {tOdd tStd : State} (F : EntryFram
   have step14 := step_disj 14 (by decide) (liftF (StairSchedule.forwardLast cp)) (by rfl) (disjoint_ryWires_liftF forwardLast_notRY)
   have step15 := step_disj 15 (by decide) (StairSchedule.fieldRename FourScratchWindow.unprefix ++ StairSchedule.paritySetup) (by rfl) (disjoint_ryWires_append (disjoint_ryWires_fieldRename unprefix_notRY) paritySetup_notRY)
   have step16 := step_disj 16 (by decide) (StairSchedule.hostedX ++ StairSchedule.fieldRename FourScratchWindow.clearProgram) (by rfl) (disjoint_ryWires_append hostedX_notRY (disjoint_ryWires_fieldRename clearProgram_notRY))
+  -- Cut 15: the stock state is `sxState` of a record state whose window holds a clean canonical image.
+  have win15 : ∀ u, ∃ s1, StairField2V3Win.WinImg (run (cut eps 15) u tStd).basis s1 := by
+    intro u
+    obtain ⟨Q13, h13⟩ := ern13 F.x (StairOpenWiring.entryPlans F.x) V
+    have h14 := crel_append h13 (sharedEn F.x 12 (grpL StairConcrete.bestLoans 41 98 2)
+      (R5L StairConcrete.bestLoans) (away_of_sub _ _ _ entryGroupSub_best.2.2.2.2.2 (grp_away 12 (by decide) 98 2 (by decide))))
+    have hcut15 : cut eps 15 = (ES13 ++ grpL StairConcrete.bestLoans 41 98 2) ++ liftF (StairSchedule.forwardLast cp) := by
+      rw [cut_succ eps 14 (eL 14 (by decide)), cut_succ eps 13 (eL 13 (by decide)), ecut13,
+          show (eps[13]'(eL 13 (by decide))).L = grpL StairConcrete.bestLoans 41 98 2 from rfl,
+          show (eps[14]'(eL 14 (by decide))).L = liftF (StairSchedule.forwardLast cp) from rfl]
+    obtain ⟨n14, hrr14⟩ := h14 tStd tStd ⟨⟨F, rfl⟩, rfl⟩
+      (u.take (measurementCount (ES13 ++ grpL StairConcrete.bestLoans 41 98 2)))
+    obtain ⟨s0, nR6, ⟨F0, fx⟩, hs0⟩ := V.r6 _ hrr14.2
+    have phi := StairField2V3LastRecX.lastRecX F.x s0 F0 fx nR6
+    rw [← hs0] at phi
+    obtain ⟨hcl, s1, hw, hpar⟩ := phi
+    have ft := StairField2V3LastSpec.ftSpec_pinned F.x _ _ hrr14.1.1 hrr14.1.2 ⟨hcl, s1, hw, hpar⟩
+      (u.drop (measurementCount (ES13 ++ grpL StairConcrete.bestLoans 41 98 2)))
+    refine ⟨s1, ?_⟩
+    rw [hcut15, run_append]
+    erw [ft]
+    exact WindowSignBracket.winImg_sx _ _ _ hw
+  -- Cuts 15..17: the packed-window bracket `SXN` does on the odd state what pieces 15 and 16 do.
+  have stepSXN : ∀ a b m', DivCut 15 a b → ∃ b', DivCut 17 (run WindowSignBracket.SXN m' a) b' := by
+    rintro a b m' ⟨⟨u, rfl⟩, hrel⟩
+    obtain ⟨s1, hw⟩ := win15 u
+    have hwa : StairField2V3Win.WinImg a.basis s1 :=
+      ⟨hw.1, hw.2.1, fun q hq => (hrel.1.2 q (WindowSignBracket.L_notRY q hq)).trans (hw.2.2 q hq)⟩
+    let k := measurementCount (StairSchedule.fieldRename FourScratchWindow.unprefix ++ StairSchedule.paritySetup)
+    have hsplit : StairField2V3Win.SXW =
+        (StairSchedule.fieldRename FourScratchWindow.unprefix ++ StairSchedule.paritySetup) ++
+          (StairSchedule.hostedX ++ StairSchedule.fieldRename FourScratchWindow.clearProgram) := by
+      simp only [StairField2V3Win.SXW, List.append_assoc]
+    rw [WindowSignBracket.sxn_eq_sxw a s1 hwa m' m', hsplit, run_append]
+    exact ⟨_, step16 _ _ (m'.drop k) (step15 _ _ (m'.take k) ⟨⟨u, rfl⟩, hrel⟩)⟩
   -- Cut 17 → Exact `b17 = run R6 nR6 s0` via `EntryPlanR.lastStep`, then piece 17 (`grpL bestLoans 43 100 2`) + pieces 18–20 (`divEndTail_eq`)!
   have h17_eq_R6 : ∀ u, ∃ (s0 : State) (F0 : EntryFrame s0) (nR6 : List Bool),
       F0.x = F.x ∧ run (cut eps 17) u tStd = run R6 nR6 s0 := by
@@ -25576,9 +26071,9 @@ theorem stockOddDivHeadCutNC_agree_oldDivHead {tOdd tStd : State} (F : EntryFram
   let odd24NC : Program :=
     ((Stair44Kernel.divLead ++ stockOddDivBeforeGroup) ++
       renameProgram ExteriorPorts.fieldEquiv (WindowFieldCosts.ogroup true 1 84)) ++
-    ((((stockOddDivPreCut ++ StairSchedule.paritySetup) ++ stockOddDivBetweenNC) ++ StairSchedule.paritySetup))
+    ((((stockOddDivPreCutU ++ StairSchedule.paritySetup) ++ stockOddDivBetweenNC) ++ StairSchedule.paritySetup))
   have hodd24NC_shape : odd24NC =
-      (((((((((((((Stair44Kernel.divLead ++ stockOddDivBeforeGroup) ++
+      ((((((((((((Stair44Kernel.divLead ++ stockOddDivBeforeGroup) ++
         renameProgram ExteriorPorts.fieldEquiv (WindowFieldCosts.ogroup true 1 84)) ++
         liftF (PackCutOdd.cutRowOdd 87 62 425 450 14 85 4)) ++
         liftF (PackCutOdd.cutRowOdd 62 47 450 465 23 90 2)) ++
@@ -25586,8 +26081,7 @@ theorem stockOddDivHeadCutNC_agree_oldDivHead {tOdd tStd : State} (F : EntryFram
         liftF (PackCutOdd.cutRowOdd 32 22 480 490 37 96 1)) ++
         liftF (PackCutOdd.cutRowOdd 22 12 490 500 42 98 1)) ++
         liftF (StairSchedule.forwardLast cp)) ++
-        (StairSchedule.fieldRename FourScratchWindow.unprefix ++ StairSchedule.paritySetup)) ++
-        (StairSchedule.hostedX ++ StairSchedule.fieldRename FourScratchWindow.clearProgram)) ++
+        WindowSignBracket.SXN) ++
         renameProgram ExteriorPorts.fieldEquiv (OddFullPass.P1LifeLoan.hostedGroup OddFullPass.P1LifeLoan.hostPlan1542 true 44 100 2)) ++
         liftF (renameProgram (OB5.sig 511) OddFullPass.CompareDecoderOdd.endPacket760DivOddLoan ++
           HalfFieldOB5.copyN)) ++
@@ -25603,32 +26097,31 @@ theorem stockOddDivHeadCutNC_agree_oldDivHead {tOdd tStd : State} (F : EntryFram
         liftF (StairSchedule.forwardLast cp) := by
       simp only [stockOddDivRawTailCut, Six505.rename_append, hlt_eq, List.append_assoc]
     have hbet : stockOddDivBetweenNC =
-        StairSchedule.hostedX ++ StairSchedule.fieldRename FourScratchWindow.clearProgram ++
+        StairSchedule.hostedX ++ WindowParityCaller.signWin ++
         renameProgram ExteriorPorts.fieldEquiv (OddFullPass.P1LifeLoan.hostedGroup OddFullPass.P1LifeLoan.hostPlan1542 true 44 100 2) ++
         liftF (renameProgram (OB5.sig 511) OddFullPass.CompareDecoderOdd.endPacket760DivOddLoan ++
           HalfFieldOB5.copyN) ++
         StairSchedule.fieldRename FourScratchWindow.unprefix ++ StairSchedule.hostedX := by
-      simp only [stockOddDivBetweenNC, WindowParityCaller.entryLowSuffixOddNC,
+      simp only [stockOddDivBetweenNC, WindowParityCaller.entryLowSuffixOddNCU,
         WindowParityCaller.entryTailSuffixOddNC, fieldRename_append, Six505.rename_append,
         liftF, List.append_assoc]
       rw [← ExteriorPorts.placedShape (OddFullPass.P1LifeLoan.hostedGroup OddFullPass.P1LifeLoan.hostPlan1542 true 44 100 2)]
-    simp only [odd24NC, stockOddDivPreCut, hraw, hbet, List.append_assoc]
-  have hchain (s3 : State) (m3 m4 m6 m8 m10 m12 m14 m15 m16 m17 m1820 m2123 : List Bool)
+    simp only [odd24NC, stockOddDivPreCutU, hraw, hbet, WindowSignBracket.SXN, List.append_assoc]
+  have hchain (s3 : State) (m3 m4 m6 m8 m10 m12 m14 m15 m17 m1820 m2123 : List Bool)
       (h3 : ∃ b3, DivCut 3 s3 b3) :
       ∃ n24, DivNCOut
         (run (StairSchedule.fieldRename FourScratchWindow.unprefix ++ StairSchedule.hostedX ++ StairSchedule.paritySetup) m2123
           (run (liftF (renameProgram (OB5.sig 511) OddFullPass.CompareDecoderOdd.endPacket760DivOddLoan ++
             HalfFieldOB5.copyN)) m1820
           (run (renameProgram ExteriorPorts.fieldEquiv (OddFullPass.P1LifeLoan.hostedGroup OddFullPass.P1LifeLoan.hostPlan1542 true 44 100 2)) m17
-          (run (StairSchedule.hostedX ++ StairSchedule.fieldRename FourScratchWindow.clearProgram) m16
-          (run (StairSchedule.fieldRename FourScratchWindow.unprefix ++ StairSchedule.paritySetup) m15
+          (run WindowSignBracket.SXN m15
           (run (liftF (StairSchedule.forwardLast cp)) m14
           (run (liftF (PackCutOdd.cutRowOdd 22 12 490 500 42 98 1)) m12
           (run (liftF (PackCutOdd.cutRowOdd 32 22 480 490 37 96 1)) m10
           (run (liftF (PackCutOdd.cutRowOdd 47 32 465 480 31 93 2)) m8
           (run (liftF (PackCutOdd.cutRowOdd 62 47 450 465 23 90 2)) m6
           (run (liftF (PackCutOdd.cutRowOdd 87 62 425 450 14 85 4)) m4
-          (run (renameProgram ExteriorPorts.fieldEquiv (WindowFieldCosts.ogroup true 1 84)) m3 s3))))))))))))
+          (run (renameProgram ExteriorPorts.fieldEquiv (WindowFieldCosts.ogroup true 1 84)) m3 s3)))))))))))
         (run (cut eps 24) n24 tStd) := by
     obtain ⟨b3, d3⟩ := h3
     have d4 := step3 _ _ m3 d3
@@ -25638,8 +26131,7 @@ theorem stockOddDivHeadCutNC_agree_oldDivHead {tOdd tStd : State} (F : EntryFram
     obtain ⟨b12, d12⟩ := stepCut4 _ _ m10 d10
     obtain ⟨b14, d14⟩ := stepCut5 _ _ m12 d12
     have d15 := step14 _ _ m14 d14
-    have d16 := step15 _ _ m15 d15
-    have d17 := step16 _ _ m16 d16
+    obtain ⟨b17, d17⟩ := stepSXN _ _ m15 d15
     obtain ⟨⟨⟨u18, hb18⟩, hrel18⟩, origin, ctx, en, X, Y, s102, hend, hfr102, hag102⟩ := step17 _ _ m17 d17
     rw [hb18] at hrel18 hag102
     have htail := divEndTailNC origin ctx en X Y hend _ _ s102 m1820 hrel18 hfr102 hag102
@@ -25669,8 +26161,7 @@ theorem stockOddDivHeadCutNC_agree_oldDivHead {tOdd tStd : State} (F : EntryFram
         run_append _ (liftF (renameProgram (OB5.sig 511) OddFullPass.CompareDecoderOdd.endPacket760DivOddLoan ++
           HalfFieldOB5.copyN)),
         run_append _ (renameProgram ExteriorPorts.fieldEquiv (OddFullPass.P1LifeLoan.hostedGroup OddFullPass.P1LifeLoan.hostPlan1542 true 44 100 2)),
-        run_append _ (StairSchedule.hostedX ++ StairSchedule.fieldRename FourScratchWindow.clearProgram),
-        run_append _ (StairSchedule.fieldRename FourScratchWindow.unprefix ++ StairSchedule.paritySetup),
+        run_append _ WindowSignBracket.SXN,
         run_append _ (liftF (StairSchedule.forwardLast cp)),
         run_append _ (liftF (PackCutOdd.cutRowOdd 22 12 490 500 42 98 1)),
         run_append _ (liftF (PackCutOdd.cutRowOdd 32 22 480 490 37 96 1)),
@@ -25678,7 +26169,7 @@ theorem stockOddDivHeadCutNC_agree_oldDivHead {tOdd tStd : State} (F : EntryFram
         run_append _ (liftF (PackCutOdd.cutRowOdd 62 47 450 465 23 90 2)),
         run_append _ (liftF (PackCutOdd.cutRowOdd 87 62 425 450 14 85 4)),
         run_append _ (renameProgram ExteriorPorts.fieldEquiv (WindowFieldCosts.ogroup true 1 84))]
-    exact hchain _ _ _ _ _ _ _ _ _ _ _ _ _ (hcut3 _)
+    exact hchain _ _ _ _ _ _ _ _ _ _ _ _ (hcut3 _)
   obtain ⟨n24, hn24⟩ := h24
   have hold24 : run (Stair44Kernel.divLead ++ Stair44Kernel.fieldD) n24 tStd = run (cut eps 24) n24 tStd := by
     rw [WindowStockHead.beforeD F, ← Stair44DivisionCut.selected cp hostPlan]
@@ -25762,28 +26253,45 @@ set_option maxHeartbeats 1800000
 set_option linter.unusedSimpArgs false
 attribute [local irreducible] wires
 
-def betweenOddNC := StairSchedule.hostedX ++
-  StairSchedule.fieldRename (WindowParityCaller.entryLowSuffixOddNC OddFullPass.P1LifeLoan.hostPlan1542) ++
+def betweenOddNC := StairSchedule.hostedX ++ WindowParityCaller.signWin ++
+  StairSchedule.fieldRename (WindowParityCaller.entryLowSuffixOddNCU OddFullPass.P1LifeLoan.hostPlan1542) ++
   StairSchedule.hostedX
-def fieldOddCutNC (S G : Program) := (((beforeGroupOdd ++ renameProgram fieldEquiv G) ++ preOddCut) ++ S) ++ betweenOddNC ++ S
+def preOddCutU := renameProgram fieldEquiv rawTailOddCut
+def fieldOddCutNC (S G : Program) := (((beforeGroupOdd ++ renameProgram fieldEquiv G) ++ preOddCutU) ++ S) ++ betweenOddNC ++ S
 
 theorem correctedCutNC : WindowParityCaller.entryFieldHostedCutNC =
     fieldOddCutNC WindowFieldParity.setup (WindowFieldCosts.group84Sign true) := by
-  simp only [fieldOddCutNC,beforeGroupOdd,preOddCut,betweenOddNC,rawTailOddCut,WindowParityCaller.entryFieldHostedCutNC,
-    WindowCallerCosts.entryLowPrefixCut,WindowCallerCosts.entryTailPrefixCut,←placedShape,fieldRename_append,
+  simp only [fieldOddCutNC,beforeGroupOdd,preOddCutU,betweenOddNC,rawTailOddCut,WindowParityCaller.entryFieldHostedCutNC,
+    WindowCallerCosts.entryLowPrefixCutU,WindowCallerCosts.entryTailPrefixCut,←placedShape,fieldRename_append,
     rename_append,List.append_assoc]
 
-theorem betweenOddNC_sub : betweenOddNC.Sublist betweenOdd := by
-  unfold betweenOddNC betweenOdd
-  refine ((List.Sublist.refl _).append ?_).append (List.Sublist.refl _)
-  rw [OddFullPass.P1LifeLoan.entryLowSuffixOdd, WindowParityCaller.entryLowSuffixOddNC,
-    WindowParityCaller.entryTailSuffixOdd_eqNC]
-  unfold StairSchedule.fieldRename StairSchedule.parityRename
-  exact PackCutSub.rename_sub _ (PackCutSub.rename_sub _ (((List.Sublist.refl _).append
-    (PackCutSub.rename_sub _ (List.sublist_append_left _ _))).append (List.Sublist.refl _)))
+theorem signWinSafe : Clear WindowParityCaller.signWin := checked (by decide +kernel)
 
-theorem betweenOddNCFree : Clear betweenOddNC :=
-  fun q hq hw => betweenOddFree q hq (PackCutSub.wires_sub betweenOddNC_sub q hw)
+theorem preOddCutUFree : Clear preOddCutU := by
+  have e : preOddCut = preOddCutU ++ StairSchedule.fieldRename FourScratchWindow.unprefix := rfl
+  intro q hq hw
+  apply preOddCutFree q hq
+  rw [e, wires_append, Finset.mem_union]
+  exact Or.inl hw
+
+theorem betweenOddNCFree : Clear betweenOddNC := by
+  have e : WindowParityCaller.entryLowSuffixOddNC OddFullPass.P1LifeLoan.hostPlan1542 =
+      FourScratchWindow.clearProgram ++ WindowParityCaller.entryLowSuffixOddNCU OddFullPass.P1LifeLoan.hostPlan1542 := by
+    simp only [WindowParityCaller.entryLowSuffixOddNC, WindowParityCaller.entryLowSuffixOddNCU, List.append_assoc]
+  have s0 : (WindowParityCaller.entryLowSuffixOddNCU OddFullPass.P1LifeLoan.hostPlan1542).Sublist
+      (WindowParityCaller.entryLowSuffixOddNC OddFullPass.P1LifeLoan.hostPlan1542) := by
+    rw [e]; exact List.sublist_append_right _ _
+  have sub : (StairSchedule.fieldRename (WindowParityCaller.entryLowSuffixOddNCU OddFullPass.P1LifeLoan.hostPlan1542)).Sublist
+      (StairSchedule.fieldRename (OddFullPass.P1LifeLoan.entryLowSuffixOdd OddFullPass.P1LifeLoan.hostPlan1542)) := by
+    unfold StairSchedule.fieldRename StairSchedule.parityRename
+    exact PackCutSub.rename_sub _ (PackCutSub.rename_sub _ (s0.trans (WindowPhysical.lowSuffixNC_sub _)))
+  have mid : Clear (StairSchedule.fieldRename (WindowParityCaller.entryLowSuffixOddNCU OddFullPass.P1LifeLoan.hostPlan1542)) := by
+    intro q hq hw
+    apply betweenOddFree q hq
+    unfold betweenOdd
+    rw [wires_append, wires_append, Finset.mem_union, Finset.mem_union]
+    exact Or.inl (Or.inr (PackCutSub.wires_sub sub q hw))
+  exact both (both (both WindowExitOuter.hostedX signWinSafe) mid) WindowExitOuter.hostedX
 
 end ECDSAAdd.Entrant.StairPacket.ExteriorDivPieces
 
@@ -25825,15 +26333,15 @@ set_option maxRecDepth 15000
 attribute [local irreducible] run measurementCount wires
 
 theorem stockOddShapeCutNC : OddStockLockstep.stockOddDivHeadCutNC =
-    prefixROdd ++ WindowReturningTail.program preOddCut betweenOddNC post StairSchedule.paritySetup := by
+    prefixROdd ++ WindowReturningTail.program preOddCutU betweenOddNC post StairSchedule.paritySetup := by
   simp only [OddStockLockstep.stockOddDivHeadCutNC, OddStockLockstep.stockOddDivBeforeGroup,
-    OddStockLockstep.stockOddDivPreCut, OddStockLockstep.stockOddDivRawTailCut,
+    OddStockLockstep.stockOddDivPreCutU, OddStockLockstep.stockOddDivRawTailCut,
     OddStockLockstep.stockOddDivBetweenNC, OddStockLockstep.stockOddDivPost,
-    prefixROdd, refBegin, beforeGroupOdd, preOddCut, rawTailOddCut, betweenOddNC, post,
+    prefixROdd, refBegin, beforeGroupOdd, preOddCutU, rawTailOddCut, betweenOddNC, post,
     JointOdd1588.hostedFirstPacketOdd, StairConcreteAssembly.hostPlan, WindowReturningTail.program, List.append_assoc]
 
 theorem newShapeOddCutNC : WindowMiddleContract.divHeadNC =
-    prefixWOdd ++ WindowReturningTail.program preOddCut betweenOddNC post WindowFieldParity.setup := by
+    prefixWOdd ++ WindowReturningTail.program preOddCutU betweenOddNC post WindowFieldParity.setup := by
   simp only [WindowMiddleContract.divHeadNC, WindowKernelPrograms.divBeforeNC, correctedCutNC, fieldOddCutNC,
     prefixWOdd, beginW, opening, pack, post, WindowReturningTail.program, Six505.rename_append, List.append_assoc]
 
@@ -25880,15 +26388,15 @@ theorem entryOddNC : WindowKernelReplay.OddEntryContractNC := by
       (WindowReturningBytes.nativeUnpull native0.bytes b j)
   unfold tape0 at known
   rw [stockOddShapeCutNC, joined] at known
-  have hkeep : WindowReturningBytes.Keeps (WindowReturningTail.program preOddCut betweenOddNC post StairSchedule.paritySetup) :=
+  have hkeep : WindowReturningBytes.Keeps (WindowReturningTail.program preOddCutU betweenOddNC post StairSchedule.paritySetup) :=
     WindowReturningBytes.both (WindowReturningBytes.both (WindowReturningBytes.both
-      (WindowReturningBytes.both (WindowReturningBytes.untouched preOddCutFree) WindowReturningBytes.parity)
+      (WindowReturningBytes.both (WindowReturningBytes.untouched preOddCutUFree) WindowReturningBytes.parity)
       (WindowReturningBytes.untouched betweenOddNCFree)) WindowReturningBytes.parity) (WindowReturningBytes.untouched postFree)
   have here := WindowReturningBytes.nativeBack hkeep known
   have source : Paired false x (run prefixWOdd m tOdd)
       (run prefixROdd old tOdd) (StockRowVector.rows x p) :=
     pairFinished ff native0.ids here
-  obtain ⟨nTail, pairTail⟩ := WindowReturningTail.carry preOddCutFree betweenOddNCFree postFree _ _ source mTail
+  obtain ⟨nTail, pairTail⟩ := WindowReturningTail.carry preOddCutUFree betweenOddNCFree postFree _ _ source mTail
   refine ⟨joinTapes prefixROdd old nTail, ?_⟩
   rw [newShapeOddCutNC, stockOddShapeCutNC, run_append, run_take, joined]
   exact pairPull phaseHost phaseHost.injective phaseFix pairTail
@@ -26178,22 +26686,27 @@ theorem entryLowSuffixOddNC_sub (h : StairHostsSchedule.HostPlan) :
     (List.Sublist.refl _)
 
 theorem entryFieldHostedCutNC_sub :
-    WindowParityCaller.entryFieldHostedCutNC.Sublist WindowParityCaller.entryFieldHostedCut := by
-  unfold WindowParityCaller.entryFieldHostedCutNC WindowParityCaller.entryFieldHostedCut
+    WindowParityCaller.entryFieldHostedCutNC0.Sublist WindowParityCaller.entryFieldHostedCut := by
+  unfold WindowParityCaller.entryFieldHostedCutNC0 WindowParityCaller.entryFieldHostedCut
   have f : (StairSchedule.fieldRename (WindowParityCaller.entryLowSuffixOddNC OddFullPass.P1LifeLoan.hostPlan1542)).Sublist
       (StairSchedule.fieldRename (OddFullPass.P1LifeLoan.entryLowSuffixOdd OddFullPass.P1LifeLoan.hostPlan1542)) := by
     unfold StairSchedule.fieldRename StairSchedule.parityRename
     exact PackCutSub.rename_sub _ (PackCutSub.rename_sub _ (entryLowSuffixOddNC_sub _))
   exact (((List.Sublist.refl _).append f).append (List.Sublist.refl _)).append (List.Sublist.refl _)
 
-theorem divisionNC_sub : WindowKernelPrograms.divisionNC.Sublist WindowKernelPrograms.division := by
-  unfold WindowKernelPrograms.divisionNC WindowKernelPrograms.division WindowKernelPrograms.divBeforeNC
-    WindowKernelPrograms.divBefore
-  exact ((List.Sublist.refl _).append entryFieldHostedCutNC_sub).append (List.Sublist.refl _)
+theorem divisionNC_wires : ∀ q ∈ wires WindowKernelPrograms.divisionNC, q ∈ wires WindowKernelPrograms.division := by
+  intro q hq
+  unfold WindowKernelPrograms.divisionNC WindowKernelPrograms.divBeforeNC at hq
+  unfold WindowKernelPrograms.division WindowKernelPrograms.divBefore
+  simp only [wires_append, Finset.mem_union] at hq ⊢
+  rcases hq with (h1 | h2) | h3
+  · exact Or.inl (Or.inl h1)
+  · exact Or.inl (Or.inr (PackCutSub.wires_sub entryFieldHostedCutNC_sub q (WindowPhysical.fieldNC_wires q h2)))
+  · exact Or.inr h3
 
 /-- Kernel support of the NC division (the `divSites` field for the switch). -/
 theorem divisionNC_sites : wires WindowKernelPrograms.divisionNC ⊆ callerDomain :=
-  fun q hq => division ExteriorCaller.entryFieldHostedCut_corrected (PackCutSub.wires_sub divisionNC_sub q hq)
+  fun q hq => division ExteriorCaller.entryFieldHostedCut_corrected (divisionNC_wires q hq)
 
 end ECDSAAdd.Entrant.StairPacket.WindowReleaseProof
 
