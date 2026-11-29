@@ -10297,7 +10297,7 @@ theorem programNC_cost (c : Cost) {cx cy : Fp} (hc : curve.toAffine.Nonsingular 
   omega
 
 /-- Toffoli, measurement and slot bounds of the NC caller: 502 Toffolis and 502 measurements fewer. -/
-theorem metricsNC (C : Point) : toffoliCount (programNC C) ≤ 2007592 ∧
+theorem metricsNC (C : Point) : toffoliCount (programNC C) ≤ 2007586 ∧
     measurementCount (programNC C) ≤ 1445793 ∧ gateSlots (programNC C) ≤ 67191214 := by
   have m := metricsOld C
   cases C with
@@ -10706,7 +10706,7 @@ set_option maxHeartbeats 1500000
 
 /-- The square's `CCX G0 G0 _` is the one repeated control of the NC caller: normalization
 turns it into a `CX`, so the entry has one Toffoli fewer than `programNC`. -/
-theorem toffoliNC_normalized (C : Point) : toffoliCount (normalizeProgram (programNC C)) ≤ 2007591 := by
+theorem toffoliNC_normalized (C : Point) : toffoliCount (normalizeProgram (programNC C)) ≤ 2007585 := by
   have m := (metricsNC C).1
   cases C with
   | zero => exact Nat.zero_le _ |>.trans' (by simp [programNC, normalizeProgram, toffoliCount])
@@ -10734,7 +10734,7 @@ open Arithmetic Secp256k1 Challenge Baselines
 
 /-- The NC entry: both field converters deleted, square reading the odd word. -/
 def entryNC : Challenge.Entry := fun C => normalizeProgram (WindowParityCaller.programNC C)
-def boundsNC : Challenge.Bounds := ⟨2007591,1445793,1542,67191214⟩
+def boundsNC : Challenge.Bounds := ⟨2007585,1445793,1542,67191214⟩
 
 theorem certificateOfSemanticsNC
     (sem : ∀ C b R, Triple (encodes b R) (WindowParityCaller.programNC C)
@@ -17473,8 +17473,8 @@ theorem firstUnpack_notFieldR :
     have hunp : ∀ q ∈ wires (renameProgram (OB5.sig 425) (Rolling1588.unpackAtTick true 425)), q ∉ fieldR := by
       have h : StairWireCheck.allSites notFieldR (renameProgram (OB5.sig 425) (Rolling1588.unpackAtTick true 425)) = true := by decide +kernel
       exact fun q hq => (notFieldR_iff q).mp (StairWireCheck.allSites_sound notFieldR _ h q hq)
-    have hori : ∀ q ∈ wires (renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orientFlip 425)), q ∉ fieldR := by
-      have h : StairWireCheck.allSites notFieldR (renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orientFlip 425)) = true := by decide +kernel
+    have hori : ∀ q ∈ wires (renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orient 425)), q ∉ fieldR := by
+      have h : StairWireCheck.allSites notFieldR (renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orient 425)) = true := by decide +kernel
       exact fun q hq => (notFieldR_iff q).mp (StairWireCheck.allSites_sound notFieldR _ h q hq)
     intro q hq
     simp only [cp, checkpointPrimitives, StairV3Primitives.primitives, StairV3Primitives.firstUnpack,
@@ -19680,7 +19680,7 @@ private theorem openS_notFieldR : ∀ q ∈ wires (Stair44Kernel.openS true 409)
   exact FrontierEntry1591Kernel.pool_away_numerator q hp
 
 private theorem firstPack_notFieldR : ∀ q ∈ wires checkpointPrimitives.firstPack, q ∉ fieldR := by
-  have h1 : StairWireCheck.allSites notFieldR (renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orientFlip 425)) = true := by decide +kernel
+  have h1 : StairWireCheck.allSites notFieldR (renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orient 425)) = true := by decide +kernel
   have h2 : StairWireCheck.allSites notFieldR (renameProgram (OB5.sig 425) (Rolling1588.Integer.packFirst base true 425)) = true := by decide +kernel
   have h3 : StairWireCheck.allSites notFieldR StairPhysicalLayout.phaseBMove = true := by decide +kernel
   have h4 : (StairPhysicalPrimitives.rowSitesL 87).all (fun q => notFieldR (phaseRelabel q)) = true := by decide +kernel
@@ -23843,7 +23843,7 @@ private theorem rows87 {P:Program} (sub:∀q∈wires P,q∈StairPhysicalPrimitiv
   have ok:=rowFree w (sub w hw)
   rw [eq,occupied] at ok
   contradiction
-private theorem orientOK:Clear (renameProgram xRelabel (StairV3Primitives.orientFlip 425)):=checked (by decide +kernel)
+private theorem orientOK:Clear (renameProgram xRelabel (StairV3Primitives.orient 425)):=checked (by decide +kernel)
 private theorem packetOK:Clear (renameProgram (OB5.sig 425) (Rolling1588.Integer.packFirst base true 425)):=checked (by decide +kernel)
 private theorem unpacketOK:Clear (renameProgram (OB5.sig 425) (Rolling1588.unpackAtTick true 425)):=checked (by decide +kernel)
 private theorem moveOK:Clear (phaseBMove):=checked (by decide +kernel)

@@ -55917,6 +55917,14 @@ def orientFullF (letter : Wire) (L : StairCodec.Layout) (B : Nat) (sumExt diffEx
 def orientF (i : Nat) : Program :=
   orientFullF (letterSite (i - 1)) (physicalLayout (512 - i)) (512 - i) (base 512) (bSite (512 - i))
 
+/-- Reverse orientation: the full-rail swap with the low pair's Toffoli as a CX. -/
+def orientFullFlip (letter : Wire) (L : StairCodec.Layout) (B : Nat) (sumExt diffExt : Wire) : Program :=
+  FlipSwap.flipSwap letter (StairCodec.reg L.S B ++ [sumExt]) (StairCodec.reg L.D B ++ [diffExt])
+
+/-- Reverse orientation at checkpoint letter `i` (budget `512 - i`). -/
+def orientFlip (i : Nat) : Program :=
+  orientFullFlip (letterSite (i - 1)) (physicalLayout (512 - i)) (512 - i) (base 512) (bSite (512 - i))
+
 /-- The one CANON v3 primitive provider. -/
 def primitives : StairSchedule.StairPrimitives where
   pack := StairPhysicalPrimitives.pack
@@ -56343,14 +56351,6 @@ theorem orient_sites_sub (B : Nat) (h87 : B ≤ 87) :
     List.mem_cons, List.mem_append]
   simp only [List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at hq
   tauto
-
-/-- The two low rail wires are labels of the Fredkin orientation. -/
-theorem low_mem_orient (B : Nat) (hB : B ∈ budgets) :
-    (physicalLayout B).S 0 ∈ wires (StairV3Primitives.orient (startFor B)) ∧
-      (physicalLayout B).D 0 ∈ wires (StairV3Primitives.orient (startFor B)) := by
-  obtain ⟨h3, h87, -⟩ := endFacts B hB
-  constructor <;> apply orient_sites_sub B h87 <;>
-    simp [StairField2V3SegFacts.orientSites, fullS, fullD, FlipSwap.reg_cons' _ B (by omega)]
 
 theorem orientF_wires_sub (B : Nat) (h87 : B ≤ 87) :
     wires (StairV3Primitives.orientF (startFor B)) ⊆ wires (StairV3Primitives.orient (startFor B)) :=
@@ -56863,11 +56863,11 @@ theorem v3_reverseSegment_counts (B B' s f n : Nat) (hf : f = s + n) (hn : 0 < n
 
 theorem v3_firstPack_counts :
     toffoliCount checkpointPrimitives.firstPack =
-        toffoliCount (StairV3Primitives.orientFlip 425) +
+        toffoliCount (StairV3Primitives.orient 425) +
           toffoliCount (Rolling1588.Integer.packFirst base true 425) +
           toffoliCount (checkpointPrimitives.pack 87) ∧
       measurementCount checkpointPrimitives.firstPack =
-        measurementCount (StairV3Primitives.orientFlip 425) +
+        measurementCount (StairV3Primitives.orient 425) +
           measurementCount (Rolling1588.Integer.packFirst base true 425) +
           measurementCount (checkpointPrimitives.pack 87) := by
   obtain ⟨b1, b2⟩ := StairPhysicalLayout.phaseBMove_counts
@@ -56883,11 +56883,11 @@ theorem v3_firstUnpack_counts :
     toffoliCount checkpointPrimitives.firstUnpack =
         toffoliCount (checkpointPrimitives.unpack 87) +
           toffoliCount (Rolling1588.unpackAtTick true 425) +
-          toffoliCount (StairV3Primitives.orientFlip 425) ∧
+          toffoliCount (StairV3Primitives.orient 425) ∧
       measurementCount checkpointPrimitives.firstUnpack =
         measurementCount (checkpointPrimitives.unpack 87) +
           measurementCount (Rolling1588.unpackAtTick true 425) +
-          measurementCount (StairV3Primitives.orientFlip 425) := by
+          measurementCount (StairV3Primitives.orient 425) := by
   obtain ⟨b1, b2⟩ := StairPhysicalPhase.phaseBReturn_counts
   -- LT50 (replay budget): syntactic rewrites instead of `change` (see `v3_firstPack_counts`)
   rw [show StairConcreteAssembly.checkpointPrimitives = StairV3Primitives.primitives from rfl,
@@ -57038,7 +57038,7 @@ theorem v3_entryWalk_counts :
         toffoliCount (StairSchedule.forwardSegment checkpointPrimitives 32 22 480 490) +
         toffoliCount (StairSchedule.forwardSegment checkpointPrimitives 22 12 490 500) +
         toffoliCount (StairSchedule.forwardLast checkpointPrimitives) =
-      toffoliCount (Six505.stackForward6 true) + 1486 ∧
+      toffoliCount (Six505.stackForward6 true) + 1487 ∧
     measurementCount (StairSchedule.stackForward6 checkpointPrimitives) +
         measurementCount (StairSchedule.forwardSegment checkpointPrimitives 87 62 425 450) +
         measurementCount (StairSchedule.forwardSegment checkpointPrimitives 62 47 450 465) +
@@ -57079,7 +57079,7 @@ theorem v3_entryWalk_counts :
   obtain ⟨f1, f2, f3, f4⟩ := v3_codec32
   obtain ⟨g1, g2, g3, g4⟩ := v3_codec22
   obtain ⟨h1, h2, h3, h4⟩ := v3_codec12
-  obtain ⟨o1, o1'⟩ := StairField2V3End.orientFlip_counts 425
+  obtain ⟨o1, o1'⟩ := v3_orientV3_counts 425
   obtain ⟨o2, o2'⟩ := v3_orient_counts 450
   obtain ⟨o3, o3'⟩ := v3_orient_counts 465
   obtain ⟨o4, o4'⟩ := v3_orient_counts 480
@@ -57100,7 +57100,7 @@ theorem v3_exitWalk_counts :
         toffoliCount (StairSchedule.reverseSegment checkpointPrimitives 47 32 465 480) +
         toffoliCount (StairSchedule.reverseSegment checkpointPrimitives 62 47 450 465) +
         toffoliCount (StairSchedule.reverseSegment checkpointPrimitives 87 62 425 450) =
-      toffoliCount (InverseFive23.stackReverse15 true) + 1491 ∧
+      toffoliCount (InverseFive23.stackReverse15 true) + 1492 ∧
     measurementCount (StairSchedule.stackReverse15 checkpointPrimitives) +
         measurementCount (StairSchedule.reverseLast checkpointPrimitives) +
         measurementCount (StairSchedule.reverseSegment checkpointPrimitives 22 12 490 500) +
@@ -57141,7 +57141,7 @@ theorem v3_exitWalk_counts :
   obtain ⟨f1, f2, f3, f4⟩ := v3_codec32
   obtain ⟨g1, g2, g3, g4⟩ := v3_codec22
   obtain ⟨h1, h2, h3, h4⟩ := v3_codec12
-  obtain ⟨o1, o1'⟩ := StairField2V3End.orientFlip_counts 425
+  obtain ⟨o1, o1'⟩ := v3_orientV3_counts 425
   obtain ⟨o2, o2'⟩ := v3_orientR_counts 450
   obtain ⟨o3, o3'⟩ := v3_orientR_counts 465
   obtain ⟨o4, o4'⟩ := v3_orientR_counts 480
@@ -57307,7 +57307,7 @@ theorem hostedEntryRest_counts_of (δT δM : Nat)
           measurementCount R2SqEp760.canon760 + δM)
     (L : ControlledPointLayout) :
     toffoliCount (hostedEntryRest L) =
-        toffoliCount (ParityStageBothInverse23.restEntry L) + 10719 + δT ∧
+        toffoliCount (ParityStageBothInverse23.restEntry L) + 10720 + δT ∧
       measurementCount (hostedEntryRest L) =
         measurementCount (ParityStageBothInverse23.restEntry L) + 10553 + δM := by
   obtain ⟨b1, b2⟩ := boundary
@@ -57339,7 +57339,7 @@ theorem hostedExitRest_counts_of (δT δM : Nat)
           measurementCount (R2SqEp760.endPacket760 false) + δM)
     (L : ControlledPointLayout) (k : Nat) :
     toffoliCount (hostedExitRest L k) =
-        toffoliCount (ParityXExitInverse23Kernel.restXXN L k) + 10724 + δT ∧
+        toffoliCount (ParityXExitInverse23Kernel.restXXN L k) + 10725 + δT ∧
       measurementCount (hostedExitRest L k) =
         measurementCount (ParityXExitInverse23Kernel.restXXN L k) + 10548 + δM := by
   obtain ⟨b1, b2⟩ := boundary
@@ -57361,7 +57361,7 @@ theorem hostedExitRest_counts_of (δT δM : Nat)
 
 theorem hostedEntryRest_counts (L : ControlledPointLayout) :
     toffoliCount (hostedEntryRest L) =
-        toffoliCount (ParityStageBothInverse23.restEntry L) + 10806 ∧
+        toffoliCount (ParityStageBothInverse23.restEntry L) + 10807 ∧
       measurementCount (hostedEntryRest L) =
         measurementCount (ParityStageBothInverse23.restEntry L) + 10640 := by
   obtain ⟨h1, h2⟩ := hostedEntryRest_counts_of 87 87 v3_boundary_counts.1 L
@@ -57369,7 +57369,7 @@ theorem hostedEntryRest_counts (L : ControlledPointLayout) :
 
 theorem hostedExitRest_counts (L : ControlledPointLayout) (k : Nat) :
     toffoliCount (hostedExitRest L k) =
-        toffoliCount (ParityXExitInverse23Kernel.restXXN L k) + 10899 ∧
+        toffoliCount (ParityXExitInverse23Kernel.restXXN L k) + 10900 ∧
       measurementCount (hostedExitRest L k) =
         measurementCount (ParityXExitInverse23Kernel.restXXN L k) + 10723 := by
   obtain ⟨h1, h2⟩ := hostedExitRest_counts_of 175 175 v3_boundary_counts.2 L k
@@ -57491,10 +57491,10 @@ theorem count_totals_of (δET δEM δXT δXM : Nat)
 /-- Exact v3 totals for the current boundary (frozen program + LT19 endpoint: δE = 88, δX = 176;
     + the PSQ hole-free square, +151 T): **T ≤ 2,169,074, M ≤ 1,520,242**. -/
 theorem count_totals : ∀ C,
-    toffoliCount (concreteAssembly.program C) ≤ 2168823 ∧
+    toffoliCount (concreteAssembly.program C) ≤ 2168825 ∧
       measurementCount (concreteAssembly.program C) ≤ 1520337 := by
   intro C
-  have h := count_totals_of 76 92 169 175
+  have h := count_totals_of 77 92 170 175
     (fun L => by
       obtain ⟨a, b⟩ := hostedEntryRest_counts L
       constructor <;> omega)
@@ -62036,19 +62036,11 @@ theorem traj (x : Nat) (hx0 : 0 < x) (hx : x < ECDSAAdd.p) (s1 : State)
     · exact inc.2 q used
     · rw [run_preserves_outside _ _ _ _ used, run_preserves_outside _ _ _ _ used]
       exact (v1 q h).symm
-  have hbit0 : Y0.basis ((physicalLayout 87).S 0) ≠ Y0.basis ((physicalLayout 87).D 0) := by
-    have hb' := StairField2V3End.rails_bits 87 hB x Y0' ha hb
-    have lm := StairField2V3End.low_mem_orient 87 hB
-    rwa [v1 _ (fun e => hw (e ▸ lm.1)), v1 _ (fun e => hw (e ▸ lm.2))] at hb'
   have e1 : W1 c1 t0 = pullState StairExitLT24.xRelabelInv
       (run (StairV3Primitives.orient (startFor 87)) c1 Y0) := by
-    have hm0 := (StairCountsHosted.v3_orientV3_counts (startFor 87)).2
-    have h := StairExitLT24.run_rename_inv xRelabel StairExitLT24.xRelabelInv
-      StairExitLT24.xRelabel_inv StairExitLT24.xRelabelInv_relabel
-      (StairV3Primitives.orientFlip (startFor 87)) c1 (W0 t0)
-    rw [← hY0, StairField2V3End.orientFlip_eq 87 hB Y0 hbit0 c1,
-      ← FlipSwap.run_noMeas (StairV3Primitives.orient (startFor 87)) hm0 c1] at h
-    exact h
+    rw [hY0]
+    exact StairExitLT24.run_rename_inv xRelabel StairExitLT24.xRelabelInv
+      StairExitLT24.xRelabel_inv StairExitLT24.xRelabelInv_relabel _ c1 _
   have incp := inc.1
   obtain ⟨y1, hy1⟩ : ∃ y : State,
       y = run (StairV3Primitives.orient (startFor 87)) c1 Y0 := ⟨_, rfl⟩
@@ -71628,7 +71620,7 @@ theorem v3WalkFacts : WalkFacts StairConcreteAssembly.checkpointPrimitives v3Cos
     -- LT44 (replay budget): the cost constant by an equation, not by unfolding `v3Costs`
     -- (a definitional cast under `+` makes the kernel evaluate the concrete `gateSlots`)
     rw [show v3Costs.firstMove = 176 from rfl]
-    simp only [gateSlots_append, rename_gateSlots, StairField2V3End.orientFlip_slots]
+    simp only [gateSlots_append, rename_gateSlots]
     omega
   firstUnpack := by
     -- LT50 (replay budget): first the abbreviation itself, so every later rewrite is syntactic
@@ -71639,7 +71631,7 @@ theorem v3WalkFacts : WalkFacts StairConcreteAssembly.checkpointPrimitives v3Cos
       StairV3Primitives.primitives_unpack, StairV3Primitives.firstUnpack]
     have m := phaseBReturn_slots
     rw [show v3Costs.firstReturn = 176 from rfl]
-    simp only [gateSlots_append, rename_gateSlots, StairField2V3End.orientFlip_slots]
+    simp only [gateSlots_append, rename_gateSlots]
     omega
   forwardTerminal := by
     -- LT44 (replay budget): equations instead of `show … + 0` (the definitional cast made the
