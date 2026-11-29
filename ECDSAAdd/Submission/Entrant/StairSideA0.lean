@@ -434,7 +434,7 @@ section
 
 -- [C9a] stair part formerly appended to QTop (moved: off the build path)
 
-/- ## LT41 fitpack: 147 stair part(s) appended (topological order) -/
+/-! ## LT41 fitpack: 147 stair part(s) appended (topological order) -/
 -- LT41 fitpack: register every namespace the appended parts `open` (empty blocks)
 namespace ECDSAAdd
 end ECDSAAdd
@@ -669,7 +669,7 @@ end ECDSAAdd.Entrant.E1Merge
 namespace ECDSAAdd.Entrant.E1WholeKAdd52Research
 end ECDSAAdd.Entrant.E1WholeKAdd52Research
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairCodec_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairCodec_at_QTop` -/
 section Merge_StairCodec_at_QTop
 
 set_option linter.unusedSimpArgs false
@@ -5025,7 +5025,7 @@ theorem orient_support (letter : Wire) (L : Layout) (B : Nat) :
 end ECDSAAdd.Entrant.StairCodec
 end Merge_StairCodec_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairCodecSweep_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairCodecSweep_at_QTop` -/
 section Merge_StairCodecSweep_at_QTop
 
 set_option linter.unusedVariables false
@@ -5034,7 +5034,7 @@ namespace ECDSAAdd.Entrant.StairCodec
 
 open ECDSAAdd Arithmetic
 
-/- Arithmetic facts for the custom known-top carry-in adder. -/
+/-! Arithmetic facts for the custom known-top carry-in adder. -/
 
 
 
@@ -5228,7 +5228,7 @@ theorem packSweep_arithmetic_step (B u v : Nat) (sigma : Bool) (r : Nat)
 end ECDSAAdd.Entrant.StairCodec
 end Merge_StairCodecSweep_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairCodecUnsweep_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairCodecUnsweep_at_QTop` -/
 section Merge_StairCodecUnsweep_at_QTop
 
 set_option linter.unusedSimpArgs false
@@ -5335,7 +5335,7 @@ theorem domain_w_bitLength_le (B u v : Nat) (sigma : Bool)
 end ECDSAAdd.Entrant.StairCodec
 end Merge_StairCodecUnsweep_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairCodecSpec_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairCodecSpec_at_QTop` -/
 section Merge_StairCodecSpec_at_QTop
 
 set_option linter.unusedSimpArgs false
@@ -5871,7 +5871,7 @@ theorem decoderInit_clear_full (d : Decoder) (bits : List Wire)
 end ECDSAAdd.Entrant.StairCodec
 end Merge_StairCodecSpec_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairBridgeSign_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairBridgeSign_at_QTop` -/
 section Merge_StairBridgeSign_at_QTop
 
 /-!
@@ -5916,7 +5916,7 @@ theorem signExtend_run (sign extension : Wire) (s : State) (m : List Bool) :
 end ECDSAAdd.Entrant.StairBridgeSign
 end Merge_StairBridgeSign_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairCodecPackA_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairCodecPackA_at_QTop` -/
 section Merge_StairCodecPackA_at_QTop
 
 set_option linter.unusedSimpArgs false
@@ -6084,7 +6084,7 @@ theorem xOn_frameA (r : List Wire) (hn : r.Nodup)
 
 
 
-/- Circuit-independent descending-sweep induction. -/
+/-! Circuit-independent descending-sweep induction. -/
 
 theorem packSweep_marker_eqA (B u v r : Nat) (sigma : Bool)
     (st : SweepState) (hinv : PackSweepInvariant B u v sigma r st)
@@ -7107,7 +7107,7 @@ theorem eraseDecoderA_run (bits : List Wire) (fresh : Nat → Wire)
 end ECDSAAdd.Entrant.StairCodec.PackA
 end Merge_StairCodecPackA_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairDivLoanTopGeneric_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairDivLoanTopGeneric_at_QTop` -/
 section Merge_StairDivLoanTopGeneric_at_QTop
 
 /-!
@@ -7187,7 +7187,7 @@ below test list operands once per instruction and wire sets as one bit mask per 
 end ECDSAAdd.Entrant.StairDivLoanTop
 end Merge_StairDivLoanTopGeneric_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairField13V3ZT_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairField13V3ZT_at_QTop` -/
 section Merge_StairField13V3ZT_at_QTop
 
 /-!
@@ -7405,7 +7405,7 @@ theorem rolesL_window : ∀ w ∈ rolesL, 736 ≤ w ∧ w < 736 + 45 := by
   decide +kernel
 
 
-/- ## LT49 (replay budget): structural reductions of `ztAll` checks -/
+/-! ## LT49 (replay budget): structural reductions of `ztAll` checks -/
 
 theorem ztAll_of_zt (lo width : Nat) (b : Bool) (ws : List Wire) (P : Program)
     (hr : ∀ w ∈ ws, lo ≤ w ∧ w < lo + width) (h : ∀ w ∈ ws, zt w b P = true) :
@@ -7437,7 +7437,7 @@ end ECDSAAdd.Entrant.StairField13V3Clean
 end
 end Merge_StairField13V3ZT_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairField13V3ChkPhaseX_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairField13V3ChkPhaseX_at_QTop` -/
 section Merge_StairField13V3ChkPhaseX_at_QTop
 
 /-!
@@ -7526,7 +7526,7 @@ end ECDSAAdd.Entrant.StairField13V3Clean
 end
 end Merge_StairField13V3ChkPhaseX_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairLoan_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairLoan_at_QTop` -/
 section Merge_StairLoan_at_QTop
 
 /-!
@@ -8294,7 +8294,7 @@ theorem addTopLoan_zero (roles as bs cs : List Wire) (cin : Wire) :
     addTopLoan 0 roles as bs cs cin=Q6LifetimeResearch.addTop as bs cs cin := by
   rw [addTopLoan,emitLoan_zero,←addTop_as_sweep]
 
-/- Concrete loaned lifetime-half components. -/
+/-! Concrete loaned lifetime-half components. -/
 
 def rawAddLoan (d : Nat) (L : BalancedCircuit.Layout) : Program :=
   let ys := L.ylow
@@ -9470,7 +9470,7 @@ theorem mappedSubLoan_run_eq (d : Nat) (roles : List Wire)
 
 
 
-/- Concrete high-carry geometry shared by all seven half components. -/
+/-! Concrete high-carry geometry shared by all seven half components. -/
 
 
 
@@ -9904,7 +9904,7 @@ theorem run_sandwich_independent (A P Q R : Program) (s : State)
 end ECDSAAdd.Entrant.StairLoan
 end Merge_StairLoan_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairEarlyCore_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairEarlyCore_at_QTop` -/
 section Merge_StairEarlyCore_at_QTop
 
 /-!
@@ -10083,7 +10083,7 @@ end ECDSAAdd.Entrant.StairSchedule
 end
 end Merge_StairEarlyCore_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairLoanSupport_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairLoanSupport_at_QTop` -/
 section Merge_StairLoanSupport_at_QTop
 
 /-!
@@ -10639,7 +10639,7 @@ private theorem fold760_roleAway (d : Nat) (hd : d ≤ 68) :
 
 
 
-/- ## Tight support for the three nonuniform carry families -/
+/-! ## Tight support for the three nonuniform carry families -/
 
 /-- A recomputed carry prefix touches only the first `d` source, target, and
 carry entries, together with the original input carry.  Unlike the broad
@@ -11415,7 +11415,7 @@ theorem addTopLoan_support_lift (d : Nat) (roles as bs cs : List Wire)
   rw [← addTop_as_sweep] at exactSupport
   exact exactSupport
 
-/- ### Closed 760-bit nonuniform instantiations -/
+/-! ### Closed 760-bit nonuniform instantiations -/
 
 abbrev q6Carry760 : List Wire := (Q6Structural.q6Carry L760).take 255
 abbrev q6Tail760 : List Wire := q6Carry760.drop 1
@@ -12625,7 +12625,7 @@ theorem half760Loan_physical (d : Nat) (divide : Bool) :
 end ECDSAAdd.Entrant.StairLoanSupport
 end Merge_StairLoanSupport_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairBoundaryLoanConvert_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairBoundaryLoanConvert_at_QTop` -/
 section Merge_StairBoundaryLoanConvert_at_QTop
 
 /-!
@@ -12661,7 +12661,7 @@ namespace ECDSAAdd.Entrant.StairBoundaryLoan
 
 open Arithmetic Challenge MappedCompressed Secp256k1 BalancedField
 
-/- ## Definitions -/
+/-! ## Definitions -/
 
 /-- Loaned halving converter (`HalfConvert.center` with a carry loan). -/
 def centerLoan (d : Nat) (roles : List Wire) (L : BalancedConvert.Layout) : Program :=
@@ -12681,7 +12681,7 @@ def canonicalLoan (d : Nat) (roles : List Wire) (L : BalancedConvert.Layout) : P
 
 
 
-/- ## Counts -/
+/-! ## Counts -/
 
 theorem lowCorrection_length (L : BalancedConvert.Layout) :
     (HalfConvert.lowCorrection L).length = 255 := by
@@ -12700,7 +12700,7 @@ theorem ladder_lengths (L : BalancedConvert.Layout) (hw : L.Widths) :
 
 
 
-/- ## Run equality -/
+/-! ## Run equality -/
 
 /-- Static layout facts used by both converters. -/
 structure LadderFacts (L : BalancedConvert.Layout) : Prop where
@@ -12753,7 +12753,7 @@ theorem centerLoan_run_eq (d : Nat) (roles : List Wire) (L : BalancedConvert.Lay
   exact StairLoan.run_sandwich_independent A P Q R s m n aZero middle tail
 
 
-/- ## Support and physicality -/
+/-! ## Support and physicality -/
 
 theorem centerLoan_support (d : Nat) (roles : List Wire) (L : BalancedConvert.Layout)
     (F : LadderFacts L) (hd : d + 1 ≤ 254) (hr : d ≤ roles.length)
@@ -12836,7 +12836,7 @@ theorem canonicalLoan_support (d : Nat) (roles : List Wire) (L : BalancedConvert
 end ECDSAAdd.Entrant.StairBoundaryLoan
 end Merge_StairBoundaryLoanConvert_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairEndpointLoan44Chain_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairEndpointLoan44Chain_at_QTop` -/
 section Merge_StairEndpointLoan44Chain_at_QTop
 
 /-!
@@ -12865,7 +12865,7 @@ open ECDSAAdd Arithmetic RecordedQuantum Challenge
 open MappedCompressed Secp256k1 BalancedField
 open StairLoan
 
-/- ## The controlled comparison chain as a carry sweep -/
+/-! ## The controlled comparison chain as a carry sweep -/
 
 def ctlLayers : List Wire → List Wire → List Wire → Wire → List CarryLayer
   | a::as, b::bs, c::cs, cin =>
@@ -13290,7 +13290,7 @@ theorem ctlLoan_run_eq (d : Nat) (roles : List Wire) (control : Option Wire)
   rw [← compareChain_as_ctlSweep control target as bs cs cin] at replay
   exact replay
 
-/- ## The plain in-place adder is a mapped adder -/
+/-! ## The plain in-place adder is a mapped adder -/
 
 theorem addInPlace_eq_mapped (as bs cs : List Wire) (cin : Wire) :
     addInPlace as bs cs cin = mappedAdd (mappedRead as false) bs cs cin := by
@@ -13323,7 +13323,7 @@ theorem addInPlace_eq_mapped (as bs cs : List Wire) (cin : Wire) :
 end ECDSAAdd.Entrant.StairEndpointLoan44
 end Merge_StairEndpointLoan44Chain_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairEndpointLoan44Tail_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairEndpointLoan44Tail_at_QTop` -/
 section Merge_StairEndpointLoan44Tail_at_QTop
 
 /-!
@@ -13361,7 +13361,7 @@ theorem roles44_eq : roles44 = (List.range' 720 40 ++ List.range' 761 4).map bas
 /-- The concrete endpoint cell. -/
 abbrev endpointL : BalancedCircuit.Layout := Q6EndpointCell.ports base (base 2409)
 
-/- ## Loaned blocks -/
+/-! ## Loaned blocks -/
 
 def compareLtLoan44 (L : BalancedCircuit.Layout) : Program :=
   notRegister (L.one :: L.low) ++
@@ -13390,7 +13390,7 @@ def tailProgramLoan44 (L : BalancedCircuit.Layout) : Program :=
   decisionLoan44 L ++ rawLoan44 L ++ correctionLoan44 L ++
     [.CX L.r0 L.parity, .CX (L.ylow.headD L.ymsb) L.parity]
 
-/- ## Exact counts -/
+/-! ## Exact counts -/
 
 theorem prep_counts (L : BalancedCircuit.Layout) (hw : L.Widths) :
     toffoliCount (InverseTailC.prep L) = 0 ∧ measurementCount (InverseTailC.prep L) = 0 := by
@@ -13465,7 +13465,7 @@ theorem tailProgramLoan44_counts (L : BalancedCircuit.Layout) (hw : L.Widths) :
     simp only [tailProgramLoan44, InverseTailC.program, toffoliCount_append,
       measurementCount_append, d.1, d.2, r.1, r.2, c.1, c.2] <;> omega
 
-/- ## Physicality -/
+/-! ## Physicality -/
 
 theorem tailProgramLoan44_physical (L : BalancedCircuit.Layout)
     (hw : L.Widths) (hn : L.wires.Nodup) :
@@ -13491,7 +13491,7 @@ theorem tailProgramLoan44_physical (L : BalancedCircuit.Layout)
     signedAddLoan44, correctionLoan44, gatePhysical_append]
   tauto
 
-/- ## Semantic replay on the concrete endpoint cell -/
+/-! ## Semantic replay on the concrete endpoint cell -/
 
 private theorem carry_away (q : Wire) (hq : q ∈ endpointL.carry.take 255) :
     q ∉ endpointL.y ∧ q ∉ endpointL.r ∧ q ≠ endpointL.sign ∧ q ≠ endpointL.one ∧
@@ -13857,7 +13857,7 @@ theorem tailProgramLoan44_run_eq
 end ECDSAAdd.Entrant.StairEndpointLoan44
 end Merge_StairEndpointLoan44Tail_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairEndpointLoan44_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairEndpointLoan44_at_QTop` -/
 section Merge_StairEndpointLoan44_at_QTop
 
 /-!
@@ -13945,7 +13945,7 @@ theorem paddedLoan44_counts (L : BalancedCircuit.Layout) (hw : L.Widths)
 
 
 
-/- ## Replay -/
+/-! ## Replay -/
 
 /-- Lift the logical tail equality through its clean carry/lower borrow swap.
 The two record tapes remain independent. -/
@@ -14438,7 +14438,7 @@ theorem endPacket760Loan44_false_run_eq (isA : Bool) (origin : BasisState)
     _ = run (R2SqEp760.endPacket760 false) old s := oldSwap.symm
 
 
-/- ## Physicality -/
+/-! ## Physicality -/
 
 theorem tailBorrowedLoan44_physical (L : BalancedCircuit.Layout)
     (hw : L.Widths) (hn : L.wires.Nodup) :
@@ -14466,7 +14466,7 @@ theorem paddedLoan44_physical (L : BalancedCircuit.Layout)
 
 
 
-/- ## Certificate-facing statements -/
+/-! ## Certificate-facing statements -/
 
 /-- Field-6 replay for the 44-site endpoint.  Hypotheses: exactly those of
 `R2SqEp760.endPacket760_run_eq isA false` (its `hend` premise is vacuous for
@@ -14487,7 +14487,7 @@ theorem endPacket760Loan44_run_eq (isA : Bool) (origin : BasisState)
 end ECDSAAdd.Entrant.StairEndpointLoan44
 end Merge_StairEndpointLoan44_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairEndpointLoan44Avoid_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairEndpointLoan44Avoid_at_QTop` -/
 section Merge_StairEndpointLoan44Avoid_at_QTop
 
 /-!
@@ -14507,7 +14507,7 @@ namespace ECDSAAdd.Entrant.StairEndpointLoan44
 open ECDSAAdd Arithmetic RecordedQuantum Challenge
 open MappedCompressed Secp256k1 BalancedField
 
-/- ## Static avoidance of the 44 exclusive sites (kernel-checked) -/
+/-! ## Static avoidance of the 44 exclusive sites (kernel-checked) -/
 
 def corrFree (qs : List Wire) : List Correction → Bool
   | [] => true
@@ -15039,7 +15039,7 @@ theorem endPacket760Loan44_avoids_roles :
 end ECDSAAdd.Entrant.StairEndpointLoan44
 end Merge_StairEndpointLoan44Avoid_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairEndpointLoan44Support_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairEndpointLoan44Support_at_QTop` -/
 section Merge_StairEndpointLoan44Support_at_QTop
 
 /-!
@@ -15063,7 +15063,7 @@ open ECDSAAdd Arithmetic RecordedQuantum Challenge
 open MappedCompressed Secp256k1 BalancedField
 open StairLoan
 
-/- ## Monotonicity of support envelopes -/
+/-! ## Monotonicity of support envelopes -/
 
 private theorem env_refl (P : Program) (T : Finset Wire) : wires P ⊆ wires P ∪ T :=
   Finset.subset_union_left
@@ -15106,7 +15106,7 @@ private theorem env_drop {P : Program} {Q T : Finset Wire} (h : wires P ⊆ Q �
   · exact hq
   · exact absurd hx (away x ht)
 
-/- ## Block envelopes (generic layout) -/
+/-! ## Block envelopes (generic layout) -/
 
 private def T44 : Finset Wire := roles44.toFinset
 private def H44 (L : BalancedCircuit.Layout) : Finset Wire := ((L.carry.take 255).take 44).toFinset
@@ -15201,7 +15201,7 @@ theorem tailProgramLoan44_env (L : BalancedCircuit.Layout) (hw : L.Widths) :
 
 
 
-/- ## Through the wrappers -/
+/-! ## Through the wrappers -/
 
 private theorem fix_borrow : ∀ t ∈ T44,
     InverseTailC.borrowSwap (Q6EndpointCell.ports base (base 2409)) t = t := by
@@ -15264,7 +15264,7 @@ theorem endPacket760Loan44_support :
 end ECDSAAdd.Entrant.StairEndpointLoan44
 end Merge_StairEndpointLoan44Support_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairLoanSupportHalf_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairLoanSupportHalf_at_QTop` -/
 section Merge_StairLoanSupportHalf_at_QTop
 
 /-!
@@ -15774,7 +15774,7 @@ theorem half760Loan_support760 (d : Nat) (divide : Bool) (hd : d ≤ 68) :
 end ECDSAAdd.Entrant.StairLoanSupport
 end Merge_StairLoanSupportHalf_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairOuterPlacement_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairOuterPlacement_at_QTop` -/
 section Merge_StairOuterPlacement_at_QTop
 
 /-!
@@ -15982,7 +15982,7 @@ theorem phasePlace_eqN (q : Wire) : phasePlace q = phasePlaceN q := by
 
 
 
-/- ### Kernel-fast forms (`cond` / `Nat.beq` / `Nat.ble` only) -/
+/-! ### Kernel-fast forms (`cond` / `Nat.beq` / `Nat.ble` only) -/
 
 def swB (a b q : Nat) : Nat := cond (Nat.beq q a) b (cond (Nat.beq q b) a q)
 
@@ -16050,7 +16050,7 @@ end ECDSAAdd.Entrant.StairPlaceFast
 end
 end Merge_StairOuterPlacement_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairPhysicalInventory_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairPhysicalInventory_at_QTop` -/
 section Merge_StairPhysicalInventory_at_QTop
 
 /-!
@@ -16093,7 +16093,7 @@ open StairOuterPlacement
 /-- The final placement of a field-tail label. -/
 def place : Wire → Wire := outerPlace
 
-/- ## The 44 exclusive retired sites -/
+/-! ## The 44 exclusive retired sites -/
 
 /-- Retired sites whose labels are exclusive to the retired roles. -/
 def exclusiveSites : List Wire := StairSchedule.retiredSites.drop 24
@@ -16121,7 +16121,7 @@ def physicalHoles : List Wire := exclusiveSites.map place
 
 
 
-/- ## Why the other 24 candidates cannot be omitted -/
+/-! ## Why the other 24 candidates cannot be omitted -/
 
 
 
@@ -16137,7 +16137,7 @@ end ECDSAAdd.Entrant.StairPhysicalInventory
 end
 end Merge_StairPhysicalInventory_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairPhysicalLayout_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairPhysicalLayout_at_QTop` -/
 section Merge_StairPhysicalLayout_at_QTop
 
 /-!
@@ -16186,7 +16186,7 @@ open ECDSAAdd Arithmetic Challenge
 open MappedCompressed Secp256k1 BalancedField Baselines
 open StairOuterPlacement StairPhysicalInventory
 
-/- ## Fast arena membership -/
+/-! ## Fast arena membership -/
 
 /-- The record arena as explicit wire ranges. -/
 def arenaNat : List Wire :=
@@ -16197,7 +16197,7 @@ def arenaNat : List Wire :=
 theorem recordArena_eq : StairHoleSupport.recordArena = arenaNat :=
   StairHoleSupport.recordArena_eqN
 
-/- ## Labels -/
+/-! ## Labels -/
 
 /-- Field-tail label of history letter `s t`. -/
 def sLetter (t : Nat) : Wire := OB5.sig 511 (base (1028 + t))
@@ -16208,7 +16208,7 @@ def letterSite (t : Nat) : Wire := if t = 511 then base 2409 else base t
 
 def zeroWire : Wire := base 717
 
-/- ## The re-planned rows -/
+/-! ## The re-planned rows -/
 
 def budgets : List Nat := [87, 62, 47, 32, 22, 12]
 
@@ -16223,7 +16223,7 @@ def deficitFor (B : Nat) : Nat :=
   if B = 87 then 0 else if B = 62 then 14 else if B = 47 then 23
   else if B = 32 then 31 else if B = 22 then 37 else 42
 
-/- ## Fixed b-rail and carry sites -/
+/-! ## Fixed b-rail and carry sites -/
 
 def bNum (k : Nat) : Nat :=
   if k < 50 then 1035 + 5 * k
@@ -16246,7 +16246,7 @@ def cSite (k : Nat) : Wire := base (cNum k)
 
 
 
-/- ## One injective moved map per segment -/
+/-! ## One injective moved map per segment -/
 
 def segMap (l e q : Nat) : Wire :=
   if q + 1 = l then zeroWire
@@ -16350,7 +16350,7 @@ theorem segmentMap_previous : ∀ B ∈ budgets,
   rcases hB with rfl | rfl | rfl | rfl | rfl | rfl
   all_goals decide +kernel
 
-/- ## Codec layouts -/
+/-! ## Codec layouts -/
 
 def payloadTick (l i : Nat) : Nat :=
   l + 5 * (i / 3) + (if i % 3 = 0 then 0 else if i % 3 = 1 then 1 else 3)
@@ -16382,7 +16382,7 @@ def physicalLayout (B : Nat) : StairCodec.Layout where
 
 
 
-/- ## Rest storage, hosts, and relocation -/
+/-! ## Rest storage, hosts, and relocation -/
 
 /-- Wires holding the compact word between groups: merged field and sign on
 the row's letters, length bits on future payload letters. -/
@@ -16425,7 +16425,7 @@ def unrelocate (B : Nat) : Program :=
 
 
 
-/- ## Physicality -/
+/-! ## Physicality -/
 
 /-- Every label used by the row's codec, sign extension, first moved tick,
 moved histories, rest storage, and hosts. -/
@@ -16753,7 +16753,7 @@ end ECDSAAdd.Entrant.StairPhysicalLayout
 end
 end Merge_StairPhysicalLayout_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairPhysicalPrimitives_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairPhysicalPrimitives_at_QTop` -/
 section Merge_StairPhysicalPrimitives_at_QTop
 
 /-!
@@ -16783,7 +16783,7 @@ open ECDSAAdd Arithmetic Challenge
 open MappedCompressed Secp256k1 BalancedField Baselines
 open StairOuterPlacement StairPhysicalInventory StairPhysicalLayout
 
-/- ## Exact packet support -/
+/-! ## Exact packet support -/
 
 theorem encode_wires (w : Nat → Wire) (start : Nat) (q : Wire)
     (hq : q ∈ wires (History5.encode w start)) :
@@ -16827,7 +16827,7 @@ theorem unpackFirst_wires (w : Nat → Wire) (i : Nat) (hi : i ≠ 5) (q : Wire)
     exact ⟨due, decode_wires w (i - 5) q hq⟩
   · simp [wires] at hq
 
-/- ## Fine support of moved segments -/
+/-! ## Fine support of moved segments -/
 
 
 theorem receiver_layout (w : Nat → Wire) (i : Nat) (hi : i < 512)
@@ -16920,7 +16920,7 @@ theorem midSegmentMap_historyAbove : ∀ B ∈ budgets,
   split_ifs <;> exact base_ten _
 
 
-/- ## The provider -/
+/-! ## The provider -/
 
 /-- Budget of the segment containing tick `i`. -/
 def segmentOf (i : Nat) : Nat :=
@@ -16945,7 +16945,7 @@ def tickReverse (i : Nat) : Program :=
 
 
 
-/- ## Static row facts -/
+/-! ## Static row facts -/
 
 /-! K4-B (replay budget): the moved ticks and packets of a row only read pool ids in four
 intervals (letters, b-rail, histories, carries); the row map sends each of them to a row site
@@ -17310,7 +17310,7 @@ theorem budget_shape : ∀ B ∈ budgets,
   rcases hB with rfl | rfl | rfl | rfl | rfl | rfl
   all_goals decide +kernel
 
-/- ## Every primitive wire is a row site -/
+/-! ## Every primitive wire is a row site -/
 
 /-- Row sites plus the orientation letter of the row. -/
 def rowSitesL (B : Nat) : List Wire := letterSite (startFor B - 1) :: rowSites B
@@ -17432,7 +17432,7 @@ end ECDSAAdd.Entrant.StairPhysicalPrimitives
 end
 end Merge_StairPhysicalPrimitives_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairPhysicalPrimitivesFix505_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairPhysicalPrimitivesFix505_at_QTop` -/
 section Merge_StairPhysicalPrimitivesFix505_at_QTop
 
 /-!
@@ -17469,7 +17469,7 @@ open ECDSAAdd Arithmetic Challenge
 open MappedCompressed Secp256k1 BalancedField Baselines
 open StairOuterPlacement StairPhysicalInventory StairPhysicalLayout StairPhysicalPrimitives
 
-/- ## The extended reverse map -/
+/-! ## The extended reverse map -/
 
 /-- Last moved untick + 1 of a row's reverse middle segment: the terminal row
 also unticks tick 505 (its forward tick is inside the terminal blocks). -/
@@ -17591,11 +17591,11 @@ theorem revSegmentMap_eq_mid (B : Nat) (h : B ≠ 12) : revSegmentMap B = midSeg
 
 
 
-/- ## The fixed reverse middle program -/
+/-! ## The fixed reverse middle program -/
 
 
 
-/- ## Row facts for the extended segment -/
+/-! ## Row facts for the extended segment -/
 
 theorem revTick_rowSites : ∀ B ∈ budgets, ∀ j, j < reverseEnd B → startFor B < j →
     ∀ q ∈ (W.compactSkywalkTickLayout (revSegmentMap B) j).wires, q ∈ rowSites B := by
@@ -17642,7 +17642,7 @@ theorem terminal_reverse_call :
   decide
 
 
-/- ## Good sites and caller domain with the fixed segment -/
+/-! ## Good sites and caller domain with the fixed segment -/
 
 
 
@@ -17654,7 +17654,7 @@ end ECDSAAdd.Entrant.StairPhysicalPrimitivesFix505
 end
 end Merge_StairPhysicalPrimitivesFix505_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairSchedule_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairSchedule_at_QTop` -/
 section Merge_StairSchedule_at_QTop
 
 /-!
@@ -17789,7 +17789,7 @@ end ECDSAAdd.Entrant.StairSchedule
 end
 end Merge_StairSchedule_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairBoundaryLoanCopy_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairBoundaryLoanCopy_at_QTop` -/
 section Merge_StairBoundaryLoanCopy_at_QTop
 
 /-!
@@ -17820,7 +17820,7 @@ theorem exclusiveHoles_length : exclusiveHoles.length = 44 := by
 end ECDSAAdd.Entrant.StairBoundaryLoan
 end Merge_StairBoundaryLoanCopy_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairBoundaryLoanConverter760_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairBoundaryLoanConverter760_at_QTop` -/
 section Merge_StairBoundaryLoanConverter760_at_QTop
 
 /-!
@@ -18208,7 +18208,7 @@ theorem converter_roleTail :
     by rw [converterRename_apply_k4a, Equiv.apply_symm_apply]⟩
 
 
-/- ## The loaned components -/
+/-! ## The loaned components -/
 
 /-- The 43 roles lent by the two converters: every exclusive hole except the pool host
 `base 720`, whose carry stays on its own site (the depth-43 canonicalisation loan
@@ -18243,7 +18243,7 @@ theorem canon43_roleTail : ∀ q ∈ canonRoles.take 43,
   intro q hq
   exact (List.drop_sublist_drop_left _ (by omega)).subset (converter_roleTail q (canon43_roles hq))
 
-/- ## The loaned components -/
+/-! ## The loaned components -/
 
 def canon760Loan : Program := canonicalLoan 43 canonRoles converterLayout760
 def center760Loan : Program := centerLoan 43 canonRoles converterLayout760
@@ -18317,7 +18317,7 @@ theorem canon_roleOuter : ∀ r ∈ exclusiveHoles.take 44,
 
 
 
-/- ## The converter loans at depth 43 (roles `canonRoles`) -/
+/-! ## The converter loans at depth 43 (roles `canonRoles`) -/
 
 theorem canon43_banks :
     (canonRoles.take 43 ++ (converterLayout760.carry.take 254).take 43).Nodup := by
@@ -18380,7 +18380,7 @@ transfer from the record converters, and only the 44 hosts are evaluated by the 
 end ECDSAAdd.Entrant.StairBoundaryLoan
 end Merge_StairBoundaryLoanConverter760_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairBoundaryLoanDecoder_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairBoundaryLoanDecoder_at_QTop` -/
 section Merge_StairBoundaryLoanDecoder_at_QTop
 
 /-!
@@ -18464,7 +18464,7 @@ def endPacket760DivLoan : Program :=
       (ControlLoan1589.loanWindow (base 510) (base 2409) (base 719)
         (cellDecoderLoan ++ List.replicate 507 (Instr.measureX (base 512) [] []))))
 
-/- ## Static facts -/
+/-! ## Static facts -/
 
 
 /-! ## K5 (replay budget): counts, slots and physicality in one pass
@@ -18513,7 +18513,7 @@ over `cellDecoderLoan` and the two endpoints (counts, physicality, slots). -/
 end ECDSAAdd.Entrant.CompareDecoder.BoundaryLoan
 end Merge_StairBoundaryLoanDecoder_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairBoundaryLoanFrames_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairBoundaryLoanFrames_at_QTop` -/
 section Merge_StairBoundaryLoanFrames_at_QTop
 
 /-!
@@ -18701,7 +18701,7 @@ theorem center_ladder_clean {isA : Bool} (origin : BasisState)
   change s.basis (OB5.sig 511 (OB5.sig 511 q)) = false at h
   rwa [sig511_invol] at h
 
-/- ## Unconditional run equalities on reachable states -/
+/-! ## Unconditional run equalities on reachable states -/
 
 
 /-- Same frame as `R2SqEp760.center760_run_eq`; independent records. -/
@@ -18718,7 +18718,7 @@ theorem center760Loan_run_eq {isA : Bool} (origin : BasisState)
 end ECDSAAdd.Entrant.StairBoundaryLoan
 end Merge_StairBoundaryLoanFrames_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairLoanDivEndpointSupport_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairLoanDivEndpointSupport_at_QTop` -/
 section Merge_StairLoanDivEndpointSupport_at_QTop
 
 /-!
@@ -18754,7 +18754,7 @@ open Challenge MappedCompressed
 
 attribute [local irreducible] wires
 
-/- ## Variable-program helpers -/
+/-! ## Variable-program helpers -/
 
 theorem mem_nine {P1 P2 P3 P4 P5 P6 P7 P8 P9 : Program} {q : Wire}
     (h : q ∈ wires P1 ∨ q ∈ wires P2 ∨ q ∈ wires P3 ∨ q ∈ wires P4 ∨
@@ -18814,7 +18814,7 @@ theorem map_CX_mem (c : Wire) (l : List Wire) (q : Wire) (h : q ∈ l) :
         simp [Instr.wires, h]
       · exact Or.inr (ih h)
 
-/- ## Literal-bit carry layers touch only their inputs, carries and carry-in -/
+/-! ## Literal-bit carry layers touch only their inputs, carries and carry-in -/
 
 theorem gate_wires (b : MappedBit) (y c0 c : Wire) (hw : b.wire = none) (q : Wire)
     (hq : q ∈ wires (mappedMajority b y c0 c) ∨ q ∈ wires (mappedEraseCarry b y c0 c)) :
@@ -18941,7 +18941,7 @@ theorem holes_in_carry : ∀ q ∈ StairBoundaryLoan.exclusiveHoles, q ∈ cs :=
   intro q hq
   exact of_decide_eq_true (List.all_eq_true.mp holes_in_carry_check q hq)
 
-/- ## Membership in the record decoder -/
+/-! ## Membership in the record decoder -/
 
 theorem ladder_in_record (q : Wire) (h : q ∈ xs ∨ q ∈ cs ∨ q = cin) :
     q ∈ wires CompareDecoder.cellDecoderNext := by
@@ -19021,7 +19021,7 @@ theorem window_in_record : ∀ q ∈ wires (window760 44),
   · exact ladder_in_record q (downs_ladder headL head_ladder q hd)
   · exact ladder_in_record q (Or.inl (mem_map_X _ q hn'))
 
-/- ## The loaned decoder and endpoint -/
+/-! ## The loaned decoder and endpoint -/
 
 theorem cellDecoderLoan_sub :
     wires cellDecoderLoan ⊆ wires CompareDecoder.cellDecoderNext := by
@@ -19085,7 +19085,7 @@ end ECDSAAdd.Entrant.CompareDecoder.BoundaryLoan.Inclusion
 end
 end Merge_StairLoanDivEndpointSupport_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairLoanExitEndpoint44_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairLoanExitEndpoint44_at_QTop` -/
 section Merge_StairLoanExitEndpoint44_at_QTop
 
 /-!
@@ -19129,7 +19129,7 @@ end ECDSAAdd.Entrant.StairLoanExitEndpoint44
 end
 end Merge_StairLoanExitEndpoint44_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairSegment_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairSegment_at_QTop` -/
 section Merge_StairSegment_at_QTop
 
 /-!
@@ -19392,7 +19392,7 @@ theorem reverse_tick_counts (w : Nat → Wire) (i : Nat)
   have due := reverseDue_eq_one i hi0
   have nt : ¬W.trimTick i := by unfold W.trimTick; omega
   have nh : ¬W.highTick i := by unfold W.highTick; omega
-  simp only [nt,nh,W.highSave,show i ≠ 1 by omega,if_false,Nat.add_zero] at a
+  simp only [nt,nh,if_false,Nat.add_zero] at a
   rw [due]
   constructor <;> omega
 
@@ -19409,7 +19409,7 @@ theorem reverse_tick_counts (w : Nat → Wire) (i : Nat)
 end ECDSAAdd.Entrant.StairSegment
 end Merge_StairSegment_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairBridgeDomain_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairBridgeDomain_at_QTop` -/
 section Merge_StairBridgeDomain_at_QTop
 
 /-!
@@ -19540,7 +19540,7 @@ theorem canonical_real_fit (x p i : Nat)
 end ECDSAAdd.Entrant.StairBridgeDomain
 end Merge_StairBridgeDomain_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairBridgeFrame_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairBridgeFrame_at_QTop` -/
 section Merge_StairBridgeFrame_at_QTop
 
 /-!
@@ -19616,7 +19616,7 @@ theorem extended_signedWord_value (B u v : Nat) (sigma : Bool)
 end ECDSAAdd.Entrant.StairBridgeFrame
 end Merge_StairBridgeFrame_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3Boundary_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3Boundary_at_QTop` -/
 section Merge_StairField2V3Boundary_at_QTop
 
 /-!
@@ -19866,7 +19866,7 @@ end ECDSAAdd.Entrant.StairField2V3Boundary
 end
 end Merge_StairField2V3Boundary_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairFirstTickV3_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairFirstTickV3_at_QTop` -/
 section Merge_StairFirstTickV3_at_QTop
 
 /-!
@@ -19904,7 +19904,7 @@ namespace ECDSAAdd.Entrant.StairFirstTickV3
 open ECDSAAdd Arithmetic
 open MappedCompressed StairPhysicalLayout
 
-/- ## Orientation is invisible after one tick (LT14 `StairScheduleRepair`) -/
+/-! ## Orientation is invisible after one tick (LT14 `StairScheduleRepair`) -/
 
 theorem step_orientRails (r : SkywalkRails.State) (hodd : (r.a + r.b) % 2 = 1) :
     SkywalkRails.step (StairBridgeDomain.orientRails r) =
@@ -19946,7 +19946,7 @@ theorem realRails_odd (x p i : Nat) (hp0 : 0 < p) (hodd : p % 2 = 1) :
   rw [encoded]
   exact SkywalkRails.encode_odd_sum G S _ _ (by exact_mod_cast valid.2.1)
 
-/- ## Record hypotheses and the decoded checkpoint -/
+/-! ## Record hypotheses and the decoded checkpoint -/
 
 /-- The record's arithmetic hypotheses on the walk input (as in
 `StairBridgeFirstTick.real_tick_spec`). -/
@@ -19983,7 +19983,7 @@ theorem tickReverse_eq (B : Nat) (hB : B ∈ budgets) :
   unfold StairPhysicalPrimitives.tickReverse
   rw [(budget_range B hB).2.2.2.1]
 
-/- ## `Decoded` from the codec output -/
+/-! ## `Decoded` from the codec output -/
 
 /-- Register values of the codec interface give the two signed rails (LT14
 `StairSegmentBoundary.canonical_values`). -/
@@ -20009,11 +20009,11 @@ theorem canonical_values (L : StairCodec.Layout) (B u v : Nat) (sigma : Bool)
     cases sigma <;> simp
 
 
-/- ## The first moved tick: round trip and forward step -/
+/-! ## The first moved tick: round trip and forward step -/
 
 
 
-/- ## Virtual sites and the virtual raw state -/
+/-! ## Virtual sites and the virtual raw state -/
 
 /-- Pool ids that hold the record's past at a row starting at `l`: the letters
 `g j`, `s j` (`j < l`) and the record scratch id `1797`.  On the moved map these
@@ -20081,7 +20081,7 @@ theorem block_clean (wm : Nat → Wire) (hinj : Function.Injective wm) (l s n : 
   rw [List.mem_range'_1] at hid
   exact not_vwire wm hinj l id (h id hid.1 hid.2)
 
-/- ## Naturality: the local stage at `l + 1` is a record stage on a virtual state -/
+/-! ## Naturality: the local stage at `l + 1` is a record stage on a virtual state -/
 
 /-! K4-D (replay budget): the non-virtual-id facts used by `raw_stage`, as standalone lemmas (an `omega` inside
 `raw_stage` works over its whole context). -/
@@ -20313,7 +20313,7 @@ theorem virtual_generic (w wm : Nat → Wire) (l : Nat) (hl : l + 1 < 512)
     (fun h => hq (encodePrefix_virtual wm isA l (l + 1) le_rfl q h))]
   exact (rawBasis_not wm l r0 t.basis q hq).symm
 
-/- ## Moved middle programs avoid the virtual sites -/
+/-! ## Moved middle programs avoid the virtual sites -/
 
 theorem layout_clean (wm : Nat → Wire) (hinj : Function.Injective wm) (l j : Nat)
     (hj : l + 1 ≤ j) (hj2 : j < 512) (q : Wire)
@@ -20356,7 +20356,7 @@ theorem packet_clean (wm : Nat → Wire) (hinj : Function.Injective wm) (l j : N
 
 
 
-/- ## The six rows -/
+/-! ## The six rows -/
 
 theorem midSegmentMap_injective (B : Nat) (hB : B ∈ budgets) :
     Function.Injective (StairPhysicalPrimitives.midSegmentMap B) := by
@@ -20397,7 +20397,7 @@ end ECDSAAdd.Entrant.StairFirstTickV3
 end
 end Merge_StairFirstTickV3_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairReplay_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairReplay_at_QTop` -/
 section Merge_StairReplay_at_QTop
 
 /-!
@@ -20482,7 +20482,7 @@ structure Half760LoanHypothesis
   physical : ∀ divide d, d ≤ 68 → GatePhysical (half760Loan divide d)
 
 
-/- ## The four record rename layers -/
+/-! ## The four record rename layers -/
 
 theorem pullState_involutive (f : Wire → Wire)
     (invol : ∀ q, f (f q) = q) (s : State) :
@@ -20500,7 +20500,7 @@ theorem pullState_involutive (f : Wire → Wire)
 
 
 
-/- ## Exact selected-prefix equality -/
+/-! ## Exact selected-prefix equality -/
 
 
 
@@ -20519,7 +20519,7 @@ theorem pullState_involutive (f : Wire → Wire)
 end ECDSAAdd.Entrant.StairReplay
 end Merge_StairReplay_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairGroups_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairGroups_at_QTop` -/
 section Merge_StairGroups_at_QTop
 
 /-!
@@ -20592,7 +20592,7 @@ theorem groups_zero (divide : Bool) (first count : Nat) :
 end ECDSAAdd.Entrant.StairGroups
 end Merge_StairGroups_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairConcrete_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairConcrete_at_QTop` -/
 section Merge_StairConcrete_at_QTop
 
 /-!
@@ -20647,7 +20647,7 @@ def bestLoans : StairSchedule.StairLoans where
 end ECDSAAdd.Entrant.StairConcrete
 end Merge_StairConcrete_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3Replay_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3Replay_at_QTop` -/
 section Merge_StairField2V3Replay_at_QTop
 
 /-!
@@ -20692,7 +20692,7 @@ open MappedCompressed Secp256k1 BalancedField
 
 
 
-/- ## Measurement tapes -/
+/-! ## Measurement tapes -/
 
 /-- A tape cut or padded to exactly `k` outcomes. -/
 def padTape (k : Nat) (m : List Bool) : List Bool :=
@@ -20773,7 +20773,7 @@ end ECDSAAdd.Entrant.StairField2V3Replay
 end
 end Merge_StairField2V3Replay_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3Couple_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3Couple_at_QTop` -/
 section Merge_StairField2V3Couple_at_QTop
 
 /-!
@@ -20817,7 +20817,7 @@ theorem crel_mono {A A' B B' : State → State → Prop} {P Q : Program}
 
 
 
-/- ## Agreement outside a difference set -/
+/-! ## Agreement outside a difference set -/
 
 /-- Equal phase and equal basis outside `Δ`, plus a side condition `C` that
 only reads `Δ` (see `DeltaLocal`). -/
@@ -20860,7 +20860,7 @@ theorem shared_step (Δ : Finset Wire) (C : BasisState → BasisState → Prop)
 
 
 
-/- ## Reachability of the reference state -/
+/-! ## Reachability of the reference state -/
 
 /-- `t` is reached from an input satisfying `pre` by running `X` (some tape). -/
 def ReachBy (pre : State → Prop) (X : Program) (t : State) : Prop :=
@@ -20898,7 +20898,7 @@ end ECDSAAdd.Entrant.StairField2V3Couple
 end
 end Merge_StairField2V3Couple_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairLoanConverterSupport_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairLoanConverterSupport_at_QTop` -/
 section Merge_StairLoanConverterSupport_at_QTop
 
 /-!
@@ -20930,7 +20930,7 @@ open MappedCompressed Secp256k1 BalancedField
 
 attribute [local irreducible] wires run
 
-/- ## Carries of the mapped adder -/
+/-! ## Carries of the mapped adder -/
 
 theorem majority_target (b : MappedBit) (y cin target : Wire) :
     target ∈ wires (mappedMajority b y cin target) := by
@@ -21007,7 +21007,7 @@ theorem sub_of_carry_bound (P Old : Program) (roles hosts : List Wire)
   · exact (Finset.mem_sdiff.mp h).1
   · exact hostsIn q (List.mem_toFinset.mp h)
 
-/- ## The two v3 loaned converters -/
+/-! ## The two v3 loaned converters -/
 
 theorem canon760Loan_sub :
     wires StairBoundaryLoan.canon760Loan ⊆ wires R2SqEp760.canon760 := by
@@ -21043,7 +21043,7 @@ end ECDSAAdd.Entrant.StairLoanConverterSupport
 end
 end Merge_StairLoanConverterSupport_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairLoanGroupSupport_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairLoanGroupSupport_at_QTop` -/
 section Merge_StairLoanGroupSupport_at_QTop
 
 /-!
@@ -21081,7 +21081,7 @@ open MappedCompressed Secp256k1 BalancedField
 
 attribute [local irreducible] wires StairLoan.half760Loan StairGroups.halfWindow StairGroups.cell Rolling1588.onPacket
 
-/- ## Monotone wrappers (variable programs) -/
+/-! ## Monotone wrappers (variable programs) -/
 
 theorem append_sub (P Q P0 Q0 : Program)
     (hp : wires P ⊆ wires P0) (hq : wires Q ⊆ wires Q0) :
@@ -21118,7 +21118,7 @@ theorem sequence_sub (forward : Bool) (p r : Nat → Program)
       · exact append_sub _ _ _ _ (same j) (ih (j + 1))
 
 
-/- ## From the half to the group -/
+/-! ## From the half to the group -/
 
 theorem half_sub (divide : Bool) (d : Nat) (hd : d ≤ 68) :
     wires (StairLoanAdapter.concreteHalf760Loan divide d) ⊆
@@ -21165,7 +21165,7 @@ theorem groups_sub (divide : Bool) (d : Nat) (hd : d ≤ 68) (j n : Nat) :
   unfold StairGroups.groups
   exact sequence_sub divide _ _ (fun i => packet_sub divide d i hd) j n
 
-/- ## Provider, placed and lifted forms -/
+/-! ## Provider, placed and lifted forms -/
 
 theorem bestGroups_sub (divide : Bool) (d : Nat) (hd : d ≤ 68) (j n : Nat) :
     wires (StairConcrete.bestLoans.groups divide d j n) ⊆
@@ -21189,7 +21189,7 @@ end ECDSAAdd.Entrant.StairLoanGroupSupport
 end
 end Merge_StairLoanGroupSupport_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairLoanReplay_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairLoanReplay_at_QTop` -/
 section Merge_StairLoanReplay_at_QTop
 
 /-!
@@ -22053,7 +22053,7 @@ end ECDSAAdd.Entrant.StairLoanReplay
 end
 end Merge_StairLoanReplay_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairCertificateV3_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairCertificateV3_at_QTop` -/
 section Merge_StairCertificateV3_at_QTop
 
 /-!
@@ -22076,7 +22076,7 @@ namespace ECDSAAdd.Entrant.StairCertificate
 
 open ECDSAAdd Arithmetic Challenge
 
-/- ## 40 holes: exclusive pool sites minus 720, 721, 722, 724 -/
+/-! ## 40 holes: exclusive pool sites minus 720, 721, 722, 724 -/
 
 
 
@@ -22086,7 +22086,7 @@ open ECDSAAdd Arithmetic Challenge
 
 
 
-/- ## Any sub-list of the 44 physical holes (LT6) -/
+/-! ## Any sub-list of the 44 physical holes (LT6) -/
 
 
 /-! ## 39 holes: exclusive pool sites minus 720 … 724 (Q = 1,547)
@@ -22106,7 +22106,7 @@ def holes39 : List Wire := holeIndices39.map Baselines.layout.core.poolWire
 
 
 
-/- ## 44 holes (`physicalHoles`, Q = 1,542) -/
+/-! ## 44 holes (`physicalHoles`, Q = 1,542) -/
 
 
 
@@ -22116,7 +22116,7 @@ end ECDSAAdd.Entrant.StairCertificate
 end
 end Merge_StairCertificateV3_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairRename_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairRename_at_QTop` -/
 section Merge_StairRename_at_QTop
 
 /-!
@@ -22152,7 +22152,7 @@ theorem rename_run_conjugate (f : Wire → Wire)
 end ECDSAAdd.Entrant.StairRename
 end Merge_StairRename_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairLoanRecordShape_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairLoanRecordShape_at_QTop` -/
 section Merge_StairLoanRecordShape_at_QTop
 
 /-!
@@ -22194,7 +22194,7 @@ open MappedCompressed Secp256k1 BalancedField
 
 abbrev HalfReplayHypothesis := StairLoanReplay.HalfReplayHypothesis
 
-/- ## The staircase slices -/
+/-! ## The staircase slices -/
 
 /-- Division slices `(deficit, first packet, count)` in schedule order (v3, k = 44). -/
 def entrySliceList : List (Nat × Nat × Nat) :=
@@ -22231,7 +22231,7 @@ theorem entrySliceList_count : sliceCount entrySliceList = 101 := by
   simp [sliceCount, entrySliceList]
 
 
-/- ## Splitting the record packet sequence -/
+/-! ## Splitting the record packet sequence -/
 
 theorem program_true_add (p : Nat → Program) :
     ∀ (a b j : Nat),
@@ -22322,7 +22322,7 @@ theorem entrySlices_record :
     entrySliceList_count]
 
 
-/- ## Loaned slices equal record slices on cut frames -/
+/-! ## Loaned slices equal record slices on cut frames -/
 
 theorem forward_slices_run_eq (half : HalfReplayHypothesis) :
     ∀ (L : List (Nat × Nat × Nat)) (c : Nat), ForwardChain c L →
@@ -22380,7 +22380,7 @@ theorem backward_slices_run_eq (half : HalfReplayHypothesis) :
       exact backward_slices_run_eq half rest j low hr origin ctx enabled _ _
         _ post _ _
 
-/- ## The logical field boundaries -/
+/-! ## The logical field boundaries -/
 
 
 
@@ -22416,7 +22416,7 @@ theorem both_replace (A A' T T' : Program) (s : State)
   exact tail _ _ _
 
 
-/- ## Level 1: the placed division tail `Rolling1588.entryTail` -/
+/-! ## Level 1: the placed division tail `Rolling1588.entryTail` -/
 
 
 
@@ -22452,7 +22452,7 @@ support section), then the loaned versions via `basePacket_readSites_support`. -
 
 
 
-/- ## Level 2: the division field `Rolling1588.entryField` (scratch window) -/
+/-! ## Level 2: the division field `Rolling1588.entryField` (scratch window) -/
 
 def entryFieldShape (loans : StairSchedule.StairLoans) : Program :=
   Rolling1588.placedFirstPacket true ++ FourScratchWindow.clearProgram ++
@@ -22471,7 +22471,7 @@ end ECDSAAdd.Entrant.StairLoanRecordShape
 end
 end Merge_StairLoanRecordShape_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairLoanRecordSupport_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairLoanRecordSupport_at_QTop` -/
 section Merge_StairLoanRecordSupport_at_QTop
 
 /-!
@@ -22504,7 +22504,7 @@ open StairLoanRecordShape
 
 attribute [local irreducible] wires run
 
-/- ## Copies of private record helpers -/
+/-! ## Copies of private record helpers -/
 
 
 
@@ -22519,7 +22519,7 @@ attribute [local irreducible] wires run
 
 
 
-/- ## Loaned cells inside the old cells -/
+/-! ## Loaned cells inside the old cells -/
 
 
 
@@ -22528,12 +22528,12 @@ attribute [local irreducible] wires run
 
 
 
-/- ## The loaned division field inside `ControlLoan1589.entryField` -/
+/-! ## The loaned division field inside `ControlLoan1589.entryField` -/
 
 
 
 
-/- ## The loaned hosted field and its single-wire facts -/
+/-! ## The loaned hosted field and its single-wire facts -/
 
 def entryFieldHostedShape (loans : StairSchedule.StairLoans) : Program :=
   ParityField1591.program FrontierEntry1591Field.controls
@@ -22558,7 +22558,7 @@ end ECDSAAdd.Entrant.StairLoanRecordSupport
 end
 end Merge_StairLoanRecordSupport_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairLoanExitSupport_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairLoanExitSupport_at_QTop` -/
 section Merge_StairLoanExitSupport_at_QTop
 
 /-!
@@ -22613,7 +22613,7 @@ end ECDSAAdd.Entrant.StairLoanExitSupport
 end
 end Merge_StairLoanExitSupport_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairLoanFieldSupport_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairLoanFieldSupport_at_QTop` -/
 section Merge_StairLoanFieldSupport_at_QTop
 
 /-!
@@ -22699,7 +22699,7 @@ end ECDSAAdd.Entrant.StairLoanFieldSupport
 end
 end Merge_StairLoanFieldSupport_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairLoanExitHeadReplay_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairLoanExitHeadReplay_at_QTop` -/
 section Merge_StairLoanExitHeadReplay_at_QTop
 
 /-!
@@ -22750,7 +22750,7 @@ end ECDSAAdd.Entrant.StairLoanExitHeadReplay
 end
 end Merge_StairLoanExitHeadReplay_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairRestSupportBase_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairRestSupportBase_at_QTop` -/
 section Merge_StairRestSupportBase_at_QTop
 
 /-!
@@ -22801,7 +22801,7 @@ theorem good_of_list {P : Program} (l : List Wire) (h : wires P ⊆ l.toFinset)
     (hl : ∀ q ∈ l, InDom q) : Good P :=
   fun q hq => hl q (List.mem_toFinset.mp (h hq))
 
-/- ## Domain-preserving maps -/
+/-! ## Domain-preserving maps -/
 
 
 
@@ -22836,7 +22836,7 @@ theorem good_of_list {P : Program} (l : List Wire) (h : wires P ⊆ l.toFinset)
 
 
 
-/- ## Moved first-tick map -/
+/-! ## Moved first-tick map -/
 
 
 
@@ -22851,7 +22851,7 @@ theorem good_of_list {P : Program} (l : List Wire) (h : wires P ⊆ l.toFinset)
 
 
 
-/- ## Extraction from record walks and packet sequences -/
+/-! ## Extraction from record walks and packet sequences -/
 
 
 
@@ -22862,7 +22862,7 @@ end ECDSAAdd.Entrant.StairRestSupport
 end
 end Merge_StairRestSupportBase_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairRestSupportCheck_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairRestSupportCheck_at_QTop` -/
 section Merge_StairRestSupportCheck_at_QTop
 
 /-!
@@ -22902,7 +22902,7 @@ end ECDSAAdd.Entrant.StairRestSupport
 end
 end Merge_StairRestSupportCheck_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairSlotsLib_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairSlotsLib_at_QTop` -/
 section Merge_StairSlotsLib_at_QTop
 
 /-!
@@ -22959,7 +22959,7 @@ attribute [local irreducible] Rolling1588Lifetime.endHalf Rolling1588Lifetime.ra
 
 
 
-/- ## The four loaned tops in each balanced half -/
+/-! ## The four loaned tops in each balanced half -/
 
 
 
@@ -22969,7 +22969,7 @@ attribute [local irreducible] Rolling1588Lifetime.endHalf Rolling1588Lifetime.ra
 
 
 
-/- ## Packet groups and the multiplication endpoint -/
+/-! ## Packet groups and the multiplication endpoint -/
 
 
 
@@ -23229,7 +23229,7 @@ end ECDSAAdd.Entrant.StairSlotsLib
 end
 end Merge_StairSlotsLib_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairSlotsV3Codec_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairSlotsV3Codec_at_QTop` -/
 section Merge_StairSlotsV3Codec_at_QTop
 
 /-!
@@ -23406,7 +23406,7 @@ theorem codecPair22 :
 
 
 
-/- ## LT44: the 44-site multiplication endpoint, structurally -/
+/-! ## LT44: the 44-site multiplication endpoint, structurally -/
 
 section Mult44Structural
 
@@ -23426,7 +23426,7 @@ end ECDSAAdd.Entrant.StairSlotsPlan
 end
 end Merge_StairSlotsV3Codec_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairSquareBMapped_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairSquareBMapped_at_QTop` -/
 section Merge_StairSquareBMapped_at_QTop
 
 /-! # LT36 (U3b): mapped-source canonical modular add
@@ -23769,7 +23769,7 @@ theorem eraseLtChainM_correct (x : List Wire) (y : List MappedBit) (carry : List
             by_cases hqc : q=c <;> by_cases hqt : q=target <;>
               simp_all [t,s1,writeBit,Function.update]
 
-/- ## Gate-level facts -/
+/-! ## Gate-level facts -/
 
 theorem borrowM_physical (a : Wire) (b : MappedBit) (cin target : Wire)
     (hn : [a,cin,target].Nodup) (ha : ∀q∈b.wire,q∉[a,cin,target]) :
@@ -23910,7 +23910,7 @@ theorem eraseLtChainM_wires (x : List Wire) (y : List MappedBit) (carry : List W
               · tauto
 
 
-/- ## The mapped canonical modular add -/
+/-! ## The mapped canonical modular add -/
 
 /-- `qprogTq K p` with the source read from `bits` (`K.src` unused by the program). -/
 def qprogM (K : MeasuredCanonicalModLayout) (bits : List MappedBit) (p : Nat) : Program :=
@@ -24199,7 +24199,7 @@ theorem qprogM_physical (K : MeasuredCanonicalModLayout) (bits : List MappedBit)
 end ECDSAAdd.Entrant.StairSquareBMapped
 end Merge_StairSquareBMapped_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairSquareBEFold_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairSquareBEFold_at_QTop` -/
 section Merge_StairSquareBEFold_at_QTop
 
 /-! # LT36 (U3b): hole-free e-fold for the B body
@@ -24437,7 +24437,7 @@ theorem eFoldB_step (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths) (hn : 
 end ECDSAAdd.Entrant.StairSquareBEFold
 end Merge_StairSquareBEFold_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairSquareBBody_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairSquareBBody_at_QTop` -/
 section Merge_StairSquareBBody_at_QTop
 
 /-! # LT36 (U3b): generic B body frame
@@ -24489,7 +24489,7 @@ end K4DB
 end ECDSAAdd.Entrant.StairSquareBBody
 end Merge_StairSquareBBody_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairSquareBChecks_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairSquareBChecks_at_QTop` -/
 section Merge_StairSquareBChecks_at_QTop
 
 /-! # LT36 (U3b): concrete kernel checks for the B body pieces (layout `LowAccCarryDevelop.L`)
@@ -24612,7 +24612,7 @@ theorem nodupMaskL_sound : ∀ (l : List Nat) (m : Nat), nodupMaskL l m = true �
     · exact hx
     · exact (key y hy).2
 
-/- ### Slots of the adder pieces (wire-independent) -/
+/-! ### Slots of the adder pieces (wire-independent) -/
 
 def majS (b : MappedBit) : Nat := gateSlots (mappedMajority b 0 0 0)
 def ecS (b : MappedBit) : Nat := gateSlots (mappedEraseCarry b 0 0 0)
@@ -24972,7 +24972,7 @@ end K4DS
 end ECDSAAdd.Entrant.StairSquareBChecks
 end Merge_StairSquareBChecks_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairSquareBEFoldK_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairSquareBEFoldK_at_QTop` -/
 section Merge_StairSquareBEFoldK_at_QTop
 
 /-! # LT36 (U3b): the new B e-fold on the concrete layout — drop-in package
@@ -25018,7 +25018,7 @@ theorem eFoldB_counts (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths) (c :
 end ECDSAAdd.Entrant.StairSquareBEFoldK
 end Merge_StairSquareBEFoldK_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairSquareContract_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairSquareContract_at_QTop` -/
 section Merge_StairSquareContract_at_QTop
 
 /-! # LT40: shared shapes for the square-hosting units (LT36–LT40)
@@ -25067,7 +25067,7 @@ end ECDSAAdd.Entrant.StairSquareContract
 end
 end Merge_StairSquareContract_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairSquareDirectFold_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairSquareDirectFold_at_QTop` -/
 section Merge_StairSquareDirectFold_at_QTop
 
 /-! # LT37 U1: the direct square fold (0 T, 0 M, no pad / overflow wire)
@@ -25118,7 +25118,7 @@ theorem directCore_nodup (L : CuccaroStreamedSquareWideLayout) (hn : L.wires.Nod
     CuccaroStreamedSquareLayout.wires,List.count_cons,List.count_append,List.count_nil] at h ⊢
   omega
 
-/- ## Functional contract (same triple as `measuredFoldQ_frameTq`) -/
+/-! ## Functional contract (same triple as `measuredFoldQ_frameTq`) -/
 
 theorem directFoldQ_correctTq (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths)
     (hn : L.wires.Nodup) (f : MeasuredSquareFold)
@@ -25168,7 +25168,7 @@ theorem directFoldQ_frameTq (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths
   · intro q hq
     exact (result.2.2 q hq).trans (hf.2 q hq)
 
-/- ## Counts, slots, physicality -/
+/-! ## Counts, slots, physicality -/
 
 theorem directFoldQ_countsTq (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths) (f : MeasuredSquareFold)
     (hlen : f.src.length=256) :
@@ -25193,7 +25193,7 @@ theorem directFoldQ_physicalTq (L : CuccaroStreamedSquareWideLayout) (hn : L.wir
     (hs : ∀q,f.src.count q≤L.core.product.count q) : GatePhysical (directFoldQTq L f) :=
   QCore.qprog_physicalTq _ _ (directCore_nodup L hn f.src hs)
 
-/- ## Support and avoidance -/
+/-! ## Support and avoidance -/
 
 theorem directFoldQ_supportTq (L : CuccaroStreamedSquareWideLayout) (f : MeasuredSquareFold) :
     ECDSAAdd.wires (directFoldQTq L f)⊆(directWires L f.src).toFinset :=
@@ -25233,7 +25233,7 @@ theorem directFoldQ_holes (L : CuccaroStreamedSquareWideLayout) (hn : L.wires.No
   simp only [directFree,CuccaroStreamedSquareWideLayout.foldPad,List.mem_append] at h ⊢
   tauto
 
-/- ## Lower bounds: every wire of a direct fold is a wire of the record fold, or `cin` -/
+/-! ## Lower bounds: every wire of a direct fold is a wire of the record fold, or `cin` -/
 
 theorem copyRegister_none_lower (a b : List Wire) (hl : a.length=b.length) :
     ∀q∈a++b,q∈ECDSAAdd.wires (copyRegister none a b) := by
@@ -25319,7 +25319,7 @@ theorem directFoldQ_sub_measured (L : CuccaroStreamedSquareWideLayout) (hw : L.W
   rw [Finset.mem_insert]
   tauto
 
-/- ## The three folds actually used by the square (negP, rot128F, negRot) -/
+/-! ## The three folds actually used by the square (negP, rot128F, negRot) -/
 
 theorem negP_count (L : CuccaroStreamedSquareWideLayout) (q : Wire) :
     (negP L).src.count q≤L.core.product.count q :=
@@ -25356,7 +25356,7 @@ theorem negRot_length (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths) : (n
 end ECDSAAdd.Entrant.StairSquareDirectFold
 end Merge_StairSquareDirectFold_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairSquareDirectSlots_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairSquareDirectSlots_at_QTop` -/
 section Merge_StairSquareDirectSlots_at_QTop
 
 /-! # LT37: exact gate slots of the direct fold
@@ -25469,7 +25469,7 @@ theorem directFoldQ_slots (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths) 
 end ECDSAAdd.Entrant.StairSquareDirectFold
 end Merge_StairSquareDirectSlots_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairSquareHolesCore_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairSquareHolesCore_at_QTop` -/
 section Merge_StairSquareHolesCore_at_QTop
 
 /-! # LT31: time-local hole hosting by a list of wire swaps (0 T)
@@ -25614,7 +25614,7 @@ theorem hostRename_mid_run_eq (pairs : List (Wire × Wire)) (A X B : Program) (s
 end ECDSAAdd.Entrant.StairSquareHolesCore
 end Merge_StairSquareHolesCore_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairSqLoopA_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairSqLoopA_at_QTop` -/
 section Merge_StairSqLoopA_at_QTop
 
 /-! # LT38 / U2a: hole-free A loop
@@ -25827,10 +25827,10 @@ end ECDSAAdd.Entrant.StairSqLoopA
 end
 end Merge_StairSqLoopA_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairSqBodyBChecks_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairSqBodyBChecks_at_QTop` -/
 section Merge_StairSqBodyBChecks_at_QTop
 
-/- # LT38 / U3b (assembly): concrete hole checks for the unchanged B-body pieces (eAddLo, ParkCarry, eSubK, rebuild) -/
+/-! # LT38 / U3b (assembly): concrete hole checks for the unchanged B-body pieces (eAddLo, ParkCarry, eSubK, rebuild) -/
 
 section
 open ECDSAAdd ECDSAAdd.Entrant
@@ -25872,7 +25872,7 @@ def LBF : CuccaroStreamedSquareWideLayout :=
     4757, 4758, 4759, 4760, 4761, 4762, 4763⟩, List.range' 4764 126⟩
 
 
-/- One pass over the instructions (as `StairTerminalV3.K4DT`). -/
+/-! One pass over the instructions (as `StairTerminalV3.K4DT`). -/
 def corrOK (c : Wire → Bool) : List Correction → Bool
   | [] => true
   | .Z t :: cs => c t && corrOK c cs
@@ -26041,7 +26041,7 @@ end ECDSAAdd.Entrant.StairSqBodyBChecks
 end
 end Merge_StairSqBodyBChecks_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairSqLoopB_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairSqLoopB_at_QTop` -/
 section Merge_StairSqLoopB_at_QTop
 
 /-! # LT38 / U2b: hole-free B95 loop
@@ -26201,7 +26201,7 @@ end ECDSAAdd.Entrant.StairSqLoopB
 end
 end Merge_StairSqLoopB_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairSqBodyB_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairSqBodyB_at_QTop` -/
 section Merge_StairSqBodyB_at_QTop
 
 /-! # LT38 / U3b (assembly): the hole-free B body, generic in the e-fold
@@ -26242,7 +26242,7 @@ end ECDSAAdd.Entrant.StairSqBodyB
 end
 end Merge_StairSqBodyB_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairSqBodyBNorm_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairSqBodyBNorm_at_QTop` -/
 section Merge_StairSqBodyBNorm_at_QTop
 
 /-! # LT38 / U3b (assembly): normFlag (pre-place pool 646 ↦ old hole 718) is avoided by the new B body,
@@ -26302,10 +26302,10 @@ end ECDSAAdd.Entrant.StairSqBodyB
 end
 end Merge_StairSqBodyBNorm_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairSqBodyBNormM_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairSqBodyBNormM_at_QTop` -/
 section Merge_StairSqBodyBNormM_at_QTop
 
-/- # LT38: the record's B middle avoids normFlag (kernel scan), hence the new B body avoids normFlag. -/
+/-! # LT38: the record's B middle avoids normFlag (kernel scan), hence the new B body avoids normFlag. -/
 
 section
 open ECDSAAdd ECDSAAdd.Entrant
@@ -26414,7 +26414,7 @@ end ECDSAAdd.Entrant.StairSqBodyB
 end
 end Merge_StairSqBodyBNormM_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairSqLoopC_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairSqLoopC_at_QTop` -/
 section Merge_StairSqLoopC_at_QTop
 
 /-! # LT38 / U2c: hole-free C loop
@@ -26622,7 +26622,7 @@ end ECDSAAdd.Entrant.StairSqLoopC
 end
 end Merge_StairSqLoopC_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairSquareEntryR_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairSquareEntryR_at_QTop` -/
 section Merge_StairSquareEntryR_at_QTop
 
 /-! # LT40 U5: the square tail `entryR` frees hole pool 725 (0 T)
@@ -26721,7 +26721,7 @@ theorem entryPairs_nodup : (holesOf entryPairs ++ hostsOf entryPairs).Nodup := b
   decide +kernel
 
 
-/- ## Run equality -/
+/-! ## Run equality -/
 
 
 
@@ -26731,7 +26731,7 @@ theorem base511_not_prefix : base 511 ∉ NativeFirstDirect.prefixSites base := 
 
 
 
-/- ## Counts, slots, physicality -/
+/-! ## Counts, slots, physicality -/
 
 
 
@@ -26741,7 +26741,7 @@ end ECDSAAdd.Entrant.StairSquareEntryR
 end
 end Merge_StairSquareEntryR_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairSquareAssembly_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairSquareAssembly_at_QTop` -/
 section Merge_StairSquareAssembly_at_QTop
 
 /-! # LT40 U6: the hole-free square, assembled from new branches
@@ -26791,11 +26791,11 @@ theorem hext : ECDSAAdd.Entrant.ExtOK K0 G0 E0 :=
     (OwnDiagAll12Square.kext_ok L0 hw0 hn0).len⟩
 
 
-/- ## The record's B wrapper is correct for every `BodyBOK` body -/
+/-! ## The record's B wrapper is correct for every `BodyBOK` body -/
 
 
 
-/- ## The new core -/
+/-! ## The new core -/
 
 def coreN (brC brB brA : Program) : Program := brC ++ brB ++ brA
 
@@ -26825,7 +26825,7 @@ section Core
 
 end Core
 
-/- ## Counts and physicality -/
+/-! ## Counts and physicality -/
 
 
 
@@ -26836,13 +26836,13 @@ end Core
 
 
 
-/- ## Field 12: hole freedom of the placed new core -/
+/-! ## Field 12: hole freedom of the placed new core -/
 
 
 
 
 
-/- ## Layout selector (drop-in for `A161Generic.squareEntry L k` in generic-`L` statements) -/
+/-! ## Layout selector (drop-in for `A161Generic.squareEntry L k` in generic-`L` statements) -/
 
 
 
@@ -26860,7 +26860,7 @@ end ECDSAAdd.Entrant.StairSquareAssembly
 end
 end Merge_StairSquareAssembly_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairSquareKernel26Support_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairSquareKernel26Support_at_QTop` -/
 section Merge_StairSquareKernel26Support_at_QTop
 
 /-! # LT39 K0: support facts for hosting the kernel holes (inner-S bits) on the outer-S bits
@@ -26899,7 +26899,7 @@ def outside (L : CuccaroStreamedSquareWideLayout) (ext : List Wire) (control : W
     List Wire :=
   control::L.core.cin::src++L.inputBank.take src.length++dst++L.leafPad++L.leafCarry++L.core.out++ext
 
-/- ## index helpers -/
+/-! ## index helpers -/
 
 theorem slice_index (l : List Wire) (a n : Nat) (q : Wire) (h : q∈(l.drop a).take n) :
     ∃ k, k<l.length ∧ a≤k ∧ k<a+n ∧ l.getD k 0=q := by
@@ -26935,7 +26935,7 @@ theorem rename_fix_free (e : Equiv.Perm Wire) (q : Wire) (P : Program) (fix : e 
   have : y=q := e.injective (hyq.trans fix.symm)
   exact free (this ▸ hy)
 
-/- ## the ktmp block -/
+/-! ## the ktmp block -/
 
 section Layout
 variable (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths)
@@ -26953,7 +26953,7 @@ variable (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths)
 
 end Layout
 
-/- ## leaf section -/
+/-! ## leaf section -/
 
 section Leaf
 variable (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths) (control : Wire)
@@ -26982,27 +26982,21 @@ theorem out_out (q : Wire) (h : q∈L.core.out) : q∈outside L ext control src 
 theorem out_ext (q : Wire) (h : q∈ext) : q∈outside L ext control src dst := by
   simp only [outside,List.mem_cons,List.mem_append]; tauto
 
-/- ### register inventories -/
+/-! ### register inventories -/
 
 
 
 
 
-/- ### where holes and hosts are not -/
-
-
-
-
-
-
-
-/- ### K0: kernel supports -/
+/-! ### where holes and hosts are not -/
 
 
 
 
 
 
+
+/-! ### K0: kernel supports -/
 
 
 
@@ -27013,7 +27007,13 @@ theorem out_ext (q : Wire) (h : q∈ext) : q∈outside L ext control src dst := 
 
 
 
-/- ### park pieces use no `ktmp` wire -/
+
+
+
+
+
+
+/-! ### park pieces use no `ktmp` wire -/
 
 theorem copy_out (a b : List Wire)
     (ha : ∀ q∈a, q∈outside L ext control src dst) (hb : ∀ q∈b, q∈outside L ext control src dst) :
@@ -27059,7 +27059,7 @@ end Leaf
 end ECDSAAdd.Entrant.StairSquareKernel26
 end Merge_StairSquareKernel26Support_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairSquareKernel26Run_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairSquareKernel26Run_at_QTop` -/
 section Merge_StairSquareKernel26Run_at_QTop
 
 /-! # LT39: the kernel blocks `Q1` / `Q1c` hosted on the outer-S bits — leaf-level run equality (0 T)
@@ -27085,7 +27085,7 @@ set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
 set_option linter.unusedSectionVars false
 
-/- ## abstract two-block rename -/
+/-! ## abstract two-block rename -/
 
 theorem two_block_run_eq (ps : List (Wire × Wire)) (A Q1 Mid Q1c E : Program) (s : State) (m : List Bool)
     (aFree : ∀ ab∈ps, ab.1∉wires A ∧ ab.2∉wires A)
@@ -27181,7 +27181,7 @@ theorem two_block_avoids (ps : List (Wire × Wire)) (A Q1 Mid Q1c E : Program)
   · exact a2 h
   · exact eFree q hq h
 
-/- ## the renamed kernel -/
+/-! ## the renamed kernel -/
 
 /-- Rename only the clean-sum producer `Q1` and its cleanup `Q1c` of a kernel. -/
 def patch (ps : List (Wire × Wire)) (K : KG) : KG :=
@@ -27193,7 +27193,7 @@ def patch (ps : List (Wire × Wire)) (K : KG) : KG :=
 
 
 
-/- ## leaf section -/
+/-! ## leaf section -/
 
 section Leaf
 variable (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths) (control : Wire)
@@ -27221,7 +27221,7 @@ end Leaf
 end ECDSAAdd.Entrant.StairSquareKernel26
 end Merge_StairSquareKernel26Run_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairSquareKernel26Square_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairSquareKernel26Square_at_QTop` -/
 section Merge_StairSquareKernel26Square_at_QTop
 
 /-! # LT39 K1–K3: branch-level run equalities for the kernel hosting (A, B, C branches of the record square)
@@ -27250,7 +27250,7 @@ set_option linter.unusedSectionVars false
 
 
 
-/- ## layout facts -/
+/-! ## layout facts -/
 
 section Facts
 variable (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths)
@@ -27277,7 +27277,7 @@ end Facts
 
 section Branch
 
-/- ### K1: A branch -/
+/-! ### K1: A branch -/
 
 
 
@@ -27285,14 +27285,14 @@ section Branch
 
 
 
-/- ### K2: B branch -/
+/-! ### K2: B branch -/
 
 
 
 
 
 
-/- ### K3: C branch -/
+/-! ### K3: C branch -/
 
 
 
@@ -27305,7 +27305,7 @@ end Branch
 end ECDSAAdd.Entrant.StairSquareKernel26
 end Merge_StairSquareKernel26Square_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairSquareKernel26Contract_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairSquareKernel26Contract_at_QTop` -/
 section Merge_StairSquareKernel26Contract_at_QTop
 
 /-! # LT39 → LT40 (U6): K1–K3 in the shapes of `StairSquareContract`
@@ -27334,7 +27334,7 @@ set_option linter.unusedSectionVars false
 set_option linter.constructorNameAsVariable false
 attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires Baselines.layout
 
-/- ## generic facts (variable layout), instantiated below for the square -/
+/-! ## generic facts (variable layout), instantiated below for the square -/
 
 
 
@@ -27358,7 +27358,7 @@ theorem pool_getD_of (L : ControlledPointLayout) (hw : L.Widths) (n : Nat) (hi :
 
 
 
-/- ## the square instance -/
+/-! ## the square instance -/
 
 /-- The 39 hole sites; the same term as `StairCertificate.holes39` (and `StairSqLoopA.holes`). -/
 def holes39 : List Wire := (List.range' 725 35++List.range' 761 4).map Baselines.layout.core.poolWire
@@ -27382,17 +27382,17 @@ theorem extOK0 : ECDSAAdd.Entrant.ExtOK K0 G0 E0 := by
 
 
 
-/- ## run equalities (proofs first rewrite to the generic programs, so all unification is syntactic) -/
+/-! ## run equalities (proofs first rewrite to the generic programs, so all unification is syntactic) -/
 
 
 
 
-/- ## avoidance (all of `hs`, kernel holes and tail holes) -/
+/-! ## avoidance (all of `hs`, kernel holes and tail holes) -/
 
 
 
 
-/- ## counts, physicality, support -/
+/-! ## counts, physicality, support -/
 
 
 
@@ -27407,7 +27407,7 @@ theorem extOK0 : ECDSAAdd.Entrant.ExtOK K0 G0 E0 := by
 end ECDSAAdd.Entrant.StairSquareKernel26C
 end Merge_StairSquareKernel26Contract_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairSquareFinal_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairSquareFinal_at_QTop` -/
 section Merge_StairSquareFinal_at_QTop
 
 /-! # LT40 U6: the hole-free square (drop-in for `A161Generic.squareEntry`)
@@ -27461,7 +27461,7 @@ end ECDSAAdd.Entrant.StairSquareFinal
 end
 end Merge_StairSquareFinal_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairSquareFinalControl_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairSquareFinalControl_at_QTop` -/
 section Merge_StairSquareFinalControl_at_QTop
 
 /-! # LT40 U6: the new square never touches the control wire
@@ -27484,7 +27484,7 @@ open ECDSAAdd Arithmetic ControlledPointLayout Secp256k1 CompressedPointDialog
 
 attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires
 
-/- ## The control wire against pool wires, the placement and the body maps -/
+/-! ## The control wire against pool wires, the placement and the body maps -/
 
 theorem control_not_pool : L0.control ∉ L0.dialogPool := by
   intro hq
@@ -27534,16 +27534,16 @@ theorem control_not_bodyDomain : L0.control ∉ insert D0 (G0 :: K0.wires).toFin
     · exact control_not_K h
 
 
-/- ## Record wrappers: wires = wrapper wires + the mapped body -/
+/-! ## Record wrappers: wires = wrapper wires + the mapped body -/
 
 
 
 
-/- ## The record square's own branches (from the record's control lemma) -/
+/-! ## The record square's own branches (from the record's control lemma) -/
 
 
 
-/- ## The new square -/
+/-! ## The new square -/
 
 theorem control_not_x : L0.control ∉ L0.point.x := by decide +kernel
 
@@ -27555,7 +27555,7 @@ end ECDSAAdd.Entrant.StairSquareFinal
 end
 end Merge_StairSquareFinalControl_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairTerminalV3_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairTerminalV3_at_QTop` -/
 section Merge_StairTerminalV3_at_QTop
 
 /-!
@@ -27610,7 +27610,7 @@ namespace ECDSAAdd.Entrant.StairTerminalV3
 
 open ECDSAAdd Arithmetic MappedCompressed
 
-/- ## The relabelling -/
+/-! ## The relabelling -/
 
 /-- The 22 disjoint exchanges. -/
 def terminalSwaps : List (Wire × Wire) :=
@@ -27624,7 +27624,7 @@ def terminalPerm : Equiv.Perm Wire :=
 /-- The record rail-`b` labels relocated by `terminalPerm`. -/
 def terminalRails : List Wire := (List.range 20).map (fun k => base (770 + k))
 
-/- ## Record blocks and the v3 programs -/
+/-! ## Record blocks and the v3 programs -/
 
 
 
@@ -27634,7 +27634,7 @@ def terminalRails : List Wire := (List.range 20).map (fun k => base (770 + k))
 
 
 
-/- ## Helpers -/
+/-! ## Helpers -/
 
 
 
@@ -27652,7 +27652,7 @@ theorem gatePhysical_of_all (p : Program) (h : p.all gateOk = true) : GatePhysic
   intro i hi
   exact gateOk_sound i (List.all_eq_true.mp h i hi)
 
-/- ## Exact counts (δT = 0, δM = 0 against the record terminal blocks) -/
+/-! ## Exact counts (δT = 0, δM = 0 against the record terminal blocks) -/
 
 theorem clear_counts :
     toffoliCount (skywalkArithmeticClear base) = 0 ∧
@@ -27677,13 +27677,13 @@ theorem unpack510_counts :
 
 
 
-/- ## Physicality -/
+/-! ## Physicality -/
 
 
 
 
 
-/- ## Exact supports of the two large record blocks (block by block) -/
+/-! ## Exact supports of the two large record blocks (block by block) -/
 
 /-! ## K4-D (replay budget): one linear pass over the instructions
 
@@ -27792,7 +27792,7 @@ theorem K4DT.c6_mem (q : Nat) (h : K4DT.c6B q = true) : q ∈ cand6Sites := by
 
 
 
-/- ## Support and avoidance -/
+/-! ## Support and avoidance -/
 
 /-- The 39 field-tail sites of `forwardTerminalV3`. -/
 def forwardSites : List Wire :=
@@ -27941,13 +27941,13 @@ theorem siteOK_spec {q : Wire} (h : SiteOK q) :
 
 
 
-/- ## Placement of the relabelling -/
+/-! ## Placement of the relabelling -/
 
 
 
 
 
-/- ## Run-level transport (the replay form for the field-2 chain) -/
+/-! ## Run-level transport (the replay form for the field-2 chain) -/
 
 
 
@@ -27989,7 +27989,7 @@ end ECDSAAdd.Entrant.StairTerminalV3
 end
 end Merge_StairTerminalV3_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3ExitTermRecord_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3ExitTermRecord_at_QTop` -/
 section Merge_StairField2V3ExitTermRecord_at_QTop
 
 /-!
@@ -28025,7 +28025,7 @@ open Rolling1588.Integer
 
 attribute [local irreducible] run wires toffoliCount measurementCount Challenge.gateSlots Rolling1588.forward Rolling1588.reverse Rolling1588.Integer.forward
 
-/- ## Generic helpers -/
+/-! ## Generic helpers -/
 
 
 theorem start_pull (s : State) : pullState (sig (1 - 1)) s = s := by
@@ -28036,14 +28036,14 @@ theorem start_pull (s : State) : pullState (sig (1 - 1)) s = s := by
     rw [sig_zero]
 
 
-/- ## Forward side -/
+/-! ## Forward side -/
 
 
 
 
 
 
-/- ## Reverse side: program shapes and counts -/
+/-! ## Reverse side: program shapes and counts -/
 
 /-- The record untick 505 (top of `Rolling1588.Integer.reverse true 1 505`). -/
 abbrev step505 : Program :=
@@ -28081,7 +28081,7 @@ theorem mcZ2_k4a : measurementCount Z2 = 4 := by
 `Rolling1588.Integer.stackReverse510_run`, head part `key`) -/
 
 
-/- ## Reverse side: the regular forward split at 505 / 506 / 507 -/
+/-! ## Reverse side: the regular forward split at 505 / 506 / 507 -/
 
 
 
@@ -28097,18 +28097,18 @@ theorem stage_after (x : Nat) (hx0 : 0 < x) (hx : x < p) (s1 : State)
     x p 1 k hp0 hx0 hpo hp gap hx cop hk) s1 m (Rolling1588.Integer.stage_one base true x p s1 first)).2
 
 
-/- ## Reverse side: the head chain -/
+/-! ## Reverse side: the head chain -/
 
 
-/- ## Reverse side: assembly -/
+/-! ## Reverse side: assembly -/
 
 
-/- ## The record terminal round trip -/
+/-! ## The record terminal round trip -/
 
 
 
 
-/- ## From any tick `i ≤ 505` (the record part of `closeRef ∘ refJ0 = id`) -/
+/-! ## From any tick `i ≤ 505` (the record part of `closeRef ∘ refJ0 = id`) -/
 
 
 
@@ -28119,7 +28119,7 @@ end ECDSAAdd.Entrant.StairExitLT24Term
 end
 end Merge_StairField2V3ExitTermRecord_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3ExitTermCarryA_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3ExitTermCarryA_at_QTop` -/
 section Merge_StairField2V3ExitTermCarryA_at_QTop
 
 /-!
@@ -28185,7 +28185,7 @@ end ECDSAAdd.Entrant.StairExitLT24Term
 end
 end Merge_StairField2V3ExitTermCarryA_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3ExitTermCarryB_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3ExitTermCarryB_at_QTop` -/
 section Merge_StairField2V3ExitTermCarryB_at_QTop
 
 /-!
@@ -28224,7 +28224,7 @@ end ECDSAAdd.Entrant.StairExitLT24Term
 end
 end Merge_StairField2V3ExitTermCarryB_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3ExitTermCarryD_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3ExitTermCarryD_at_QTop` -/
 section Merge_StairField2V3ExitTermCarryD_at_QTop
 
 /-!
@@ -28262,7 +28262,7 @@ end ECDSAAdd.Entrant.StairExitLT24Term
 end
 end Merge_StairField2V3ExitTermCarryD_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairV3Primitives_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairV3Primitives_at_QTop` -/
 section Merge_StairV3Primitives_at_QTop
 
 /-!
@@ -28418,7 +28418,7 @@ end ECDSAAdd.Entrant.StairV3Primitives
 end
 end Merge_StairV3Primitives_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairConcreteAssembly_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairConcreteAssembly_at_QTop` -/
 section Merge_StairConcreteAssembly_at_QTop
 
 /-!
@@ -28454,7 +28454,7 @@ repaired orientation and first-row relocation (`StairV3Primitives`). -/
 
 
 
-/- ## Hosted arithmetic rests and outer program -/
+/-! ## Hosted arithmetic rests and outer program -/
 
 
 
@@ -28467,7 +28467,7 @@ repaired orientation and first-row relocation (`StairV3Primitives`). -/
 
 
 
-/- ## Exact record arithmetic preconditions -/
+/-! ## Exact record arithmetic preconditions -/
 
 /-- Every state-side premise of `EntryCorrect`, with the virtual source state
 retained explicitly.  The measurement tape is intentionally not stored. -/
@@ -28524,7 +28524,7 @@ end ECDSAAdd.Entrant.StairConcreteAssembly
 end
 end Merge_StairConcreteAssembly_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairCountWalk_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairCountWalk_at_QTop` -/
 section Merge_StairCountWalk_at_QTop
 
 /-!
@@ -28544,7 +28544,7 @@ open ECDSAAdd Arithmetic RecordedQuantum Challenge
 open MappedCompressed Secp256k1 BalancedField
 open StairConcreteAssembly
 
-/- ## Packets and ticks cost the same on every duplicate-free map -/
+/-! ## Packets and ticks cost the same on every duplicate-free map -/
 
 theorem packFirst_counts_eq (w w' : Nat → Wire) (isA : Bool) (i : Nat)
     (hi : 5 < i) :
@@ -28586,11 +28586,11 @@ theorem reverseTick_counts_eq (w w' : Nat → Wire)
   have b := StairSegment.reverse_tick_counts w' i h0 h1 hn'
   exact ⟨a.1.trans b.1.symm, a.2.trans b.2.symm⟩
 
-/- ## Moved walks against the record walks -/
+/-! ## Moved walks against the record walks -/
 
 
 
-/- ## Additivity of the record walks and packet sequences -/
+/-! ## Additivity of the record walks and packet sequences -/
 
 
 
@@ -28604,7 +28604,7 @@ end ECDSAAdd.Entrant.StairCountLedger
 end
 end Merge_StairCountWalk_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairField13V3_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairField13V3_at_QTop` -/
 section Merge_StairField13V3_at_QTop
 
 /-!
@@ -28656,7 +28656,7 @@ open MappedCompressed
 
 attribute [local irreducible] run
 
-/- ## Swaps and `rebindMany` on clean wires -/
+/-! ## Swaps and `rebindMany` on clean wires -/
 
 
 
@@ -28666,7 +28666,7 @@ attribute [local irreducible] run
 
 
 
-/- ## Kernel coordinates of the field and of the borrowed low field -/
+/-! ## Kernel coordinates of the field and of the borrowed low field -/
 
 
 
@@ -28675,7 +28675,7 @@ attribute [local irreducible] run
 
 
 
-/- ## Same-tape chain over a piece list -/
+/-! ## Same-tape chain over a piece list -/
 
 
 
@@ -28693,7 +28693,7 @@ def CutClean (pre : State → Prop) (X : Program) (S : List Wire) : Prop :=
 
 
 
-/- ## The exact piece lists of the two v3 kernels -/
+/-! ## The exact piece lists of the two v3 kernels -/
 
 
 
@@ -28706,13 +28706,13 @@ def CutClean (pre : State → Prop) (X : Program) (S : List Wire) : Prop :=
 
 
 
-/- ## The piece lists concatenate to the kernels (any primitives, any plan) -/
+/-! ## The piece lists concatenate to the kernels (any primitives, any plan) -/
 
 
 
 
 
-/- ## Field 13 on v3 -/
+/-! ## Field 13 on v3 -/
 
 
 
@@ -28765,7 +28765,7 @@ end ECDSAAdd.Entrant.StairField13V3
 end
 end Merge_StairField13V3_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairField13V3ChkPhase_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairField13V3ChkPhase_at_QTop` -/
 section Merge_StairField13V3ChkPhase_at_QTop
 
 /-!
@@ -28810,7 +28810,7 @@ end ECDSAAdd.Entrant.StairField13V3Clean
 end
 end Merge_StairField13V3ChkPhase_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3Core_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3Core_at_QTop` -/
 section Merge_StairField2V3Core_at_QTop
 
 /-!
@@ -28865,7 +28865,7 @@ theorem run_eq_of_phase (P : Program) (s : State) (fresh old : List Bool)
 
 
 
-/- ## Basis / phase split of a core -/
+/-! ## Basis / phase split of a core -/
 
 
 
@@ -28874,7 +28874,7 @@ end ECDSAAdd.Entrant.StairField2V3Core
 end
 end Merge_StairField2V3Core_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3Entry_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3Entry_at_QTop` -/
 section Merge_StairField2V3Entry_at_QTop
 
 /-!
@@ -28915,7 +28915,7 @@ open ECDSAAdd Arithmetic RecordedQuantum Challenge
 open MappedCompressed
 open StairField2V3Replay StairField2V3Couple
 
-/- ## Pieces -/
+/-! ## Pieces -/
 
 def ph (P : Program) : Program := renameProgram Rolling1588Lifetime.phaseHost P
 
@@ -28940,7 +28940,7 @@ def tailP : Program :=
 
 
 
-/- ## Shape lemmas (variable programs only) -/
+/-! ## Shape lemmas (variable programs only) -/
 
 theorem rename_append' (f : Wire → Wire) (a b : Program) :
     renameProgram f (a ++ b) = renameProgram f a ++ renameProgram f b := by
@@ -28987,7 +28987,7 @@ theorem parity_X :
 
 
 
-/- ## The plan -/
+/-! ## The plan -/
 
 abbrev Reach (X : Program) (t : State) : Prop :=
   ReachBy StairConcreteAssembly.EntryPre X t
@@ -29016,7 +29016,7 @@ end ECDSAAdd.Entrant.StairField2V3Entry
 end
 end Merge_StairField2V3Entry_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3ExitCore_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3ExitCore_at_QTop` -/
 section Merge_StairField2V3ExitCore_at_QTop
 
 /-!
@@ -29052,7 +29052,7 @@ open ECDSAAdd Arithmetic RecordedQuantum Challenge
 open MappedCompressed DirectSkywalk
 
 
-/- ## The statement -/
+/-! ## The statement -/
 
 
 
@@ -29062,7 +29062,7 @@ open MappedCompressed DirectSkywalk
 
 
 
-/- ## Named blocks -/
+/-! ## Named blocks -/
 
 
 
@@ -29078,13 +29078,13 @@ def SX : Program := StairSchedule.paritySetup ++ StairSchedule.hostedX
 
 
 
-/- ## Splitting lemmas -/
+/-! ## Splitting lemmas -/
 
 
 
 
 
-/- ## The two remainders in block form -/
+/-! ## The two remainders in block form -/
 
 
 
@@ -29094,7 +29094,7 @@ end ECDSAAdd.Entrant.StairExitLT24
 end
 end Merge_StairField2V3ExitCore_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3ExitPlanShape_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3ExitPlanShape_at_QTop` -/
 section Merge_StairField2V3ExitPlanShape_at_QTop
 
 /-!
@@ -29128,7 +29128,7 @@ open ECDSAAdd Arithmetic RecordedQuantum Challenge
 open MappedCompressed
 open StairField2V3Replay StairField2V3Couple StairField2V3Entry
 
-/- ## Pieces -/
+/-! ## Pieces -/
 
 def grpF (j n : Nat) : Program :=
   liftF (renameProgram (OB5.sig 511) (Rolling1588.groups false j n))
@@ -29150,7 +29150,7 @@ def lowTail : Program :=
 
 
 
-/- ## Shape lemmas -/
+/-! ## Shape lemmas -/
 
 theorem program_false_add (p : Nat → Program) :
     ∀ (a b j : Nat),
@@ -29183,7 +29183,7 @@ end ECDSAAdd.Entrant.StairField2V3ExitPlan
 end
 end Merge_StairField2V3ExitPlanShape_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3Delta_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3Delta_at_QTop` -/
 section Merge_StairField2V3Delta_at_QTop
 
 /-!
@@ -29218,7 +29218,7 @@ def Δv (B : Nat) : Finset Wire :=
 
 
 
-/- ## Plans with the v3 difference sets -/
+/-! ## Plans with the v3 difference sets -/
 
 
 
@@ -29230,7 +29230,7 @@ end ECDSAAdd.Entrant.StairField2V3Delta
 end
 end Merge_StairField2V3Delta_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3ExitRowTrips_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3ExitRowTrips_at_QTop` -/
 section Merge_StairField2V3ExitRowTrips_at_QTop
 
 /-!
@@ -29260,13 +29260,10 @@ open ECDSAAdd Arithmetic RecordedQuantum Challenge
 open MappedCompressed Secp256k1 BalancedField Baselines
 open StairField2V3ExitGates StairField2V3ExitTrips StairPhysicalLayout
 
-/- ## Reverse-direction relocation shape -/
+/-! ## Reverse-direction relocation shape -/
 
 
-/- ## Static facts of the six rows (decided) -/
-
-
-
+/-! ## Static facts of the six rows (decided) -/
 
 
 
@@ -29277,7 +29274,10 @@ open StairField2V3ExitGates StairField2V3ExitTrips StairPhysicalLayout
 
 
 
-/- ## Orientation -/
+
+
+
+/-! ## Orientation -/
 
 
 
@@ -29285,7 +29285,7 @@ open StairField2V3ExitGates StairField2V3ExitTrips StairPhysicalLayout
 
 
 
-/- ## Physical row codec -/
+/-! ## Physical row codec -/
 
 
 
@@ -29307,7 +29307,7 @@ end ECDSAAdd.Entrant.StairField2V3ExitRowTrips
 end
 end Merge_StairField2V3ExitRowTrips_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3ExitWalk_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3ExitWalk_at_QTop` -/
 section Merge_StairField2V3ExitWalk_at_QTop
 
 /-!
@@ -29363,7 +29363,7 @@ end ECDSAAdd.Entrant.StairExitLT24
 end
 end Merge_StairField2V3ExitWalk_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3ExitTerminal_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3ExitTerminal_at_QTop` -/
 section Merge_StairField2V3ExitTerminal_at_QTop
 
 /-!
@@ -29405,7 +29405,7 @@ end ECDSAAdd.Entrant.StairExitLT24
 end
 end Merge_StairField2V3ExitTerminal_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3ExitTermLink_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3ExitTermLink_at_QTop` -/
 section Merge_StairField2V3ExitTermLink_at_QTop
 
 /-!
@@ -29462,7 +29462,7 @@ end ECDSAAdd.Entrant.StairExitLT24
 end
 end Merge_StairField2V3ExitTermLink_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3Seg_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3Seg_at_QTop` -/
 section Merge_StairField2V3Seg_at_QTop
 
 /-!
@@ -29499,7 +29499,7 @@ open MappedCompressed
 open StairField2V3Replay StairField2V3Couple StairField2V3Entry StairField2V3Delta
 open StairPhysicalLayout StairOuterPlacement
 
-/- ## Values -/
+/-! ## Values -/
 
 /-- Record value at a tail-level future payload site: the A-encoded transcript. -/
 def recVal (origin : BasisState) (r : Wire) : Bool :=
@@ -29528,7 +29528,7 @@ def cmpBits (B x : Nat) (r : Wire) : Bool :=
 
 
 
-/- ## Field coordinates -/
+/-! ## Field coordinates -/
 
 def fieldPlaceInv (q : Wire) : Wire :=
   Prefix1590.borrow (HostOB5.hostSwap
@@ -29566,7 +29566,7 @@ theorem liftF_run (P : Program) (m : List Bool) (s : State) :
   rw [h1, h2, h3]
   rfl
 
-/- ## The two remaining statements per segment -/
+/-! ## The two remaining statements per segment -/
 
 /-- Scratch sites of the segment between rows `B` and `B'`: all labels of the two
 rows plus every moved b-rail / carry label (holes of encoded packets and bank
@@ -29588,7 +29588,7 @@ end ECDSAAdd.Entrant.StairField2V3Seg
 end
 end Merge_StairField2V3Seg_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3Codec_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3Codec_at_QTop` -/
 section Merge_StairField2V3Codec_at_QTop
 
 /-!
@@ -29618,7 +29618,7 @@ open ECDSAAdd Arithmetic RecordedQuantum Challenge
 open MappedCompressed
 open StairPhysicalLayout StairField2V3Seg
 
-/- ## Relocation by CX moves (LT14 `StairChainAlgebra`, verbatim) -/
+/-! ## Relocation by CX moves (LT14 `StairChainAlgebra`, verbatim) -/
 
 def moveProgram : List (Wire × Wire) → Program
   | [] => []
@@ -29738,7 +29738,7 @@ theorem flatMap_moveWire (f g : Nat → Wire) :
       simp only [moveWire] at ih
       simp only [List.flatMap_cons, List.map_cons, moveProgram, moveWire, ih]
 
-/- ## The relocation of v3 -/
+/-! ## The relocation of v3 -/
 
 def unrelocPairs (B : Nat) : List (Wire × Wire) :=
   ((physicalLayout B).S (B - 2), (physicalLayout B).D (B - 1)) ::
@@ -29749,7 +29749,7 @@ theorem unrelocate_eq (B : Nat) : unrelocate B = moveProgram (unrelocPairs B) :=
   rw [flatMap_moveWire]
   rfl
 
-/- ## Register bits -/
+/-! ## Register bits -/
 
 theorem registerBasis_not_mem (bits : List Wire) (X : Nat) (q : Wire) (h : q ∉ bits) :
     StairCodec.registerBasis bits X q = false := by
@@ -29802,7 +29802,7 @@ end ECDSAAdd.Entrant.StairField2V3Codec
 end
 end Merge_StairField2V3Codec_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3ExitPlanR_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3ExitPlanR_at_QTop` -/
 section Merge_StairField2V3ExitPlanR_at_QTop
 
 /-!
@@ -29837,13 +29837,13 @@ open StairField2V3Replay StairField2V3Couple StairField2V3Entry StairField2V3Exi
 open StairField2V3Delta StairField2V3Seg
 open StairPhysicalLayout StairOuterPlacement
 
-/- ## Multiplication middle states with a pinned input -/
+/-! ## Multiplication middle states with a pinned input -/
 
 
 
 
 
-/- ## Side condition with the input pinned -/
+/-! ## Side condition with the input pinned -/
 
 /-- `Cv B` with the input fixed to `x`. -/
 def CvX (x B : Nat) (a b : BasisState) : Prop :=
@@ -29871,7 +29871,7 @@ def RelX (x B : Nat) : State → State → Prop := Rel (Δv B) (CvX x B)
 
 
 
-/- ## Exit pieces of the reference prefix (left-nested, as produced by `crel_track`) -/
+/-! ## Exit pieces of the reference prefix (left-nested, as produced by `crel_track`) -/
 
 
 def YA : Program := headE ++ grpF 98 2
@@ -29882,7 +29882,7 @@ def YE : Program := YD ++ grpF 85 5
 def YF : Program := (YE ++ grpF 1 84) ++ lowTail
 
 
-/- ## The chain -/
+/-! ## The chain -/
 
 
 
@@ -29899,7 +29899,7 @@ end ECDSAAdd.Entrant.StairField2V3ExitPlanR
 end
 end Merge_StairField2V3ExitPlanR_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3EntryPlanR_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3EntryPlanR_at_QTop` -/
 section Merge_StairField2V3EntryPlanR_at_QTop
 
 /-!
@@ -29931,7 +29931,7 @@ open StairField2V3Replay StairField2V3Couple StairField2V3Entry
 open StairField2V3Delta StairField2V3Seg StairField2V3ExitPlanR
 open StairPhysicalLayout StairOuterPlacement
 
-/- ## Division inputs with a pinned input -/
+/-! ## Division inputs with a pinned input -/
 
 def EntryPreX (x : Nat) (s : State) : Prop :=
   ∃ f : StairConcreteAssembly.EntryFrame s, f.x = x
@@ -29953,7 +29953,7 @@ abbrev ReachEn (x : Nat) (X : Program) (t : State) : Prop :=
 
 
 
-/- ## The chain -/
+/-! ## The chain -/
 
 
 
@@ -29963,7 +29963,7 @@ abbrev ReachEn (x : Nat) (X : Program) (t : State) : Prop :=
 
 
 
-/- ## Segment steps from the pure spec and the record fact (pinned `seg_of_spec`) -/
+/-! ## Segment steps from the pure spec and the record fact (pinned `seg_of_spec`) -/
 
 
 
@@ -29972,7 +29972,7 @@ end ECDSAAdd.Entrant.StairField2V3EntryPlanR
 end
 end Merge_StairField2V3EntryPlanR_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3Packet_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3Packet_at_QTop` -/
 section Merge_StairField2V3Packet_at_QTop
 
 /-!
@@ -30032,7 +30032,7 @@ end ECDSAAdd.Entrant.StairField2V3Packet
 end
 end Merge_StairField2V3Packet_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3Trace_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3Trace_at_QTop` -/
 section Merge_StairField2V3Trace_at_QTop
 
 /-!
@@ -30080,7 +30080,7 @@ theorem origin_letters (x : Nat) (origin : BasisState) (hx : TraceOK x origin) (
   have h2 := Option.some.inj h1
   exact ⟨congrArg Prod.fst h2, congrArg Prod.snd h2⟩
 
-/- ## Packet prefixes -/
+/-! ## Packet prefixes -/
 
 theorem packAfter_not_due (w : Nat → Wire) (n : Nat) (h : n % 5 ≠ 0) :
     Rolling1588.Integer.packAfter w true n = [] := by
@@ -30168,7 +30168,7 @@ end ECDSAAdd.Entrant.StairField2V3Trace
 end
 end Merge_StairField2V3Trace_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3Unpack_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3Unpack_at_QTop` -/
 section Merge_StairField2V3Unpack_at_QTop
 
 /-!
@@ -30195,7 +30195,7 @@ open StairPhysicalLayout StairField2V3Seg StairField2V3Codec
 
 
 
-/- ## Arithmetic -/
+/-! ## Arithmetic -/
 
 theorem foldl_range_lt (c : Nat → Bool) : ∀ (n a : Nat),
     (List.range n).foldl (fun acc j => if c j then acc + 2 ^ j else acc) a < a + 2 ^ n
@@ -30239,7 +30239,7 @@ theorem word_sign (F k : Nat) (σ : Bool) (hF : F < 2 ^ k) :
   rw [hd]
   cases σ <;> simp
 
-/- ## Row data -/
+/-! ## Row data -/
 
 def cleanList (B : Nat) : List Wire :=
   StairCodec.reg (physicalLayout B).C (B - 2) ++ [(physicalLayout B).z, (physicalLayout B).t] ++
@@ -30270,7 +30270,7 @@ def RowFacts (B : Nat) : Prop :=
 
 
 
-/- ## Unrelocation -/
+/-! ## Unrelocation -/
 
 section
 variable (B : Nat) (hR : RowFacts B) (x : Nat)
@@ -30433,7 +30433,7 @@ end ECDSAAdd.Entrant.StairField2V3Unpack
 end
 end Merge_StairField2V3Unpack_at_QTop
 
-/- ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3Pack_at_QTop` -/
+/-! ### merged from `ECDSAAdd.Submission.Entrant.StairField2V3Pack_at_QTop` -/
 section Merge_StairField2V3Pack_at_QTop
 
 /-!
@@ -30458,7 +30458,7 @@ open ECDSAAdd Arithmetic RecordedQuantum Challenge
 open MappedCompressed
 open StairPhysicalLayout StairField2V3Seg StairField2V3Codec StairField2V3Unpack
 
-/- ## Moves -/
+/-! ## Moves -/
 
 
 def relocPairs (B : Nat) : List (Wire × Wire) :=
@@ -30466,7 +30466,7 @@ def relocPairs (B : Nat) : List (Wire × Wire) :=
     [((physicalLayout B).D (B - 1), (physicalLayout B).S (B - 2))]
 
 
-/- ## Bits from register values -/
+/-! ## Bits from register values -/
 
 
 
@@ -62607,400 +62607,6 @@ end ECDSAAdd.Entrant.StairExitLT24Term
 end
 end Merge_StairField2V3ExitTermCarryB_at_StairSideA
 
-/-! ### FlipSwap: the controlled register swap when the two low bits differ -/
-section Merge_FlipSwap_at_StairSideA0
-
-set_option autoImplicit false
-set_option linter.unusedSimpArgs false
-
-
-namespace ECDSAAdd.Entrant.FlipSwap
-
-open ECDSAAdd Arithmetic RecordedQuantum Challenge
-
-theorem run_app0 (P Q : Program) (h : measurementCount P = 0) (s : State) :
-    run (P ++ Q) [] s = run Q [] (run P [] s) := by
-  rw [run_append, h]
-  rfl
-
-/-- Controlled swap of two registers whose low bits differ: after the first copy the low source
-bit is one, so the low pair's Toffoli is a CX from the control. -/
-def flipSwap (c : Wire) (a b : List Wire) : Program :=
-  copyRegister none b a ++ (b.take 1).map (fun t => Instr.CX c t) ++
-    copyRegister (some c) (a.drop 1) (b.drop 1) ++ copyRegister none b a
-
-theorem flipSwap_cons (c x y : Wire) (a b : List Wire) :
-    flipSwap c (x :: a) (y :: b) =
-      ([Instr.CX y x] ++ copyRegister none b a) ++ ([Instr.CX c y] ++
-        (copyRegister (some c) a b ++ ([Instr.CX y x] ++ copyRegister none b a))) := by
-  simp [flipSwap, copyRegister, copyGate, List.append_assoc]
-
-theorem swap_cons (c x y : Wire) (a b : List Wire) :
-    swapRegisters c (x :: a) (y :: b) =
-      ([Instr.CX y x] ++ copyRegister none b a) ++ ([Instr.CCX c x y] ++
-        (copyRegister (some c) a b ++ ([Instr.CX y x] ++ copyRegister none b a))) := by
-  simp [swapRegisters, copyRegister, copyGate, List.append_assoc]
-
-theorem copy_meas (ctl : Option Wire) :
-    ∀ (a b : List Wire), measurementCount (copyRegister ctl a b) = 0
-  | [], _ => by simp [copyRegister, measurementCount]
-  | _ :: _, [] => by simp [copyRegister, measurementCount]
-  | x :: a, y :: b => by
-      cases ctl <;> simp [copyRegister, copyGate, measurementCount, copy_meas _ a b]
-
-theorem flipSwap_meas (c : Wire) (a b : List Wire) : measurementCount (flipSwap c a b) = 0 := by
-  cases b <;> simp [flipSwap, measurementCount, copy_meas]
-
-theorem copy_frame (ctl : Option Wire) (w : Wire) :
-    ∀ (a b : List Wire), w ∉ b → ∀ (m : List Bool) (s : State),
-      (run (copyRegister ctl a b) m s).basis w = s.basis w
-  | [], _, _, m, s => by simp [copyRegister, run]
-  | _ :: _, [], _, m, s => by simp [copyRegister, run]
-  | x :: a, y :: b, hw, m, s => by
-      have hy : w ≠ y := fun e => hw (by simp [e])
-      have hb : w ∉ b := fun h => hw (List.mem_cons_of_mem _ h)
-      cases ctl <;> simp only [copyRegister, copyGate, List.cons_append, List.nil_append, run] <;>
-        rw [copy_frame _ w a b hb] <;> simp [writeBit, Function.update, hy]
-
-/-- On complementary low bits the CX form runs as the controlled swap. -/
-theorem flipSwap_run (c x y : Wire) (a b : List Wire) (hxa : x ∉ a) (s : State)
-    (hne : s.basis x ≠ s.basis y) :
-    run (flipSwap c (x :: a) (y :: b)) [] s = run (swapRegisters c (x :: a) (y :: b)) [] s := by
-  have h0 : measurementCount ([Instr.CX y x] ++ copyRegister none b a) = 0 := by
-    simp [measurementCount, copy_meas]
-  rw [flipSwap_cons, swap_cons, run_app0 _ _ h0, run_app0 _ _ h0]
-  have htx : (run ([Instr.CX y x] ++ copyRegister none b a) [] s).basis x = true := by
-    rw [run_app0 _ _ (by simp [measurementCount]), copy_frame none x b a hxa]
-    simp only [run, writeBit, Function.update_self]
-    revert hne
-    cases s.basis x <;> cases s.basis y <;> simp
-  generalize run ([Instr.CX y x] ++ copyRegister none b a) [] s = t at htx ⊢
-  simp only [List.singleton_append, run, htx, Bool.and_true]
-
-theorem flipSwap_toffoli (c x y : Wire) (a b : List Wire) (hlen : a.length = b.length) :
-    toffoliCount (flipSwap c (x :: a) (y :: b)) = a.length := by
-  have h1 := (copyRegister_counts none b a hlen.symm).1
-  have h2 := (copyRegister_counts (some c) a b hlen).1
-  rw [flipSwap_cons]
-  simp only [toffoliCount_append, h1, h2]
-  simp [toffoliCount]
-
-theorem flipSwap_slots (c x y : Wire) (a b : List Wire) :
-    gateSlots (flipSwap c (x :: a) (y :: b)) = gateSlots (swapRegisters c (x :: a) (y :: b)) := by
-  rw [flipSwap_cons, swap_cons]
-  simp [gateSlots, instructionSlots]
-
-theorem flipSwap_wires (c x y : Wire) (a b : List Wire) :
-    wires (flipSwap c (x :: a) (y :: b)) ⊆ wires (swapRegisters c (x :: a) (y :: b)) := by
-  rw [flipSwap_cons, swap_cons]
-  intro q hq
-  simp only [wires_append, Finset.mem_union] at hq ⊢
-  simp [wires, Instr.wires] at hq ⊢
-  tauto
-
-theorem flipSwap_physical (c x y : Wire) (a b : List Wire)
-    (h : GatePhysical (swapRegisters c (x :: a) (y :: b))) :
-    GatePhysical (flipSwap c (x :: a) (y :: b)) := by
-  rw [swap_cons] at h
-  rw [flipSwap_cons]
-  simp only [gatePhysical_append] at h ⊢
-  refine ⟨h.1, ?_, h.2.2⟩
-  have hc : c ≠ y := (h.2.1 _ (List.mem_singleton_self _)).1
-  intro i hi
-  rw [List.mem_singleton] at hi
-  subst hi
-  exact hc
-
-/-- The controlled swap keeps two complementary low bits complementary. -/
-theorem swap_low_ne (c x y : Wire) (a b : List Wire) (hlen : a.length = b.length)
-    (hnd : (c :: ((x :: a) ++ (y :: b))).Nodup) (s : State) (hne : s.basis x ≠ s.basis y) :
-    (run (swapRegisters c (x :: a) (y :: b)) [] s).basis x ≠
-      (run (swapRegisters c (x :: a) (y :: b)) [] s).basis y := by
-  have h := swapRegisters_correct c (x :: a) (y :: b) (by simp [hlen]) hnd s []
-  have e1 := congrArg (· % 2) h.2.2.1
-  have e2 := congrArg (· % 2) h.2.2.2
-  simp only [regValue, List.foldr_cons] at e1 e2
-  revert e1 e2 hne
-  cases (run (swapRegisters c (x :: a) (y :: b)) [] s).basis x <;>
-    cases (run (swapRegisters c (x :: a) (y :: b)) [] s).basis y <;>
-    cases s.basis c <;> cases s.basis x <;> cases s.basis y <;> simp
-
-/-- A program without measurements ignores the record. -/
-theorem run_noMeas (P : Program) (h : measurementCount P = 0) (m : List Bool) (s : State) :
-    run P m s = run P [] s := by
-  rw [← run_take P m s, h, List.take_zero]
-
-/-- Low bits of two signed words whose values have odd sum differ. -/
-theorem low_ne (x y : Wire) (a b : List Wire) (s : BasisState) (A B : Int)
-    (ha : signedRegValue (x :: a) s = A) (hb : signedRegValue (y :: b) s = B)
-    (hodd : (A + B) % 2 = 1) : s x ≠ s y := by
-  have ex := signedRegValue_even_iff x a s
-  have ey := signedRegValue_even_iff y b s
-  rw [ha] at ex
-  rw [hb] at ey
-  intro e
-  cases hx : s x
-  · have h1 := ex.mpr hx
-    have h2 := ey.mpr (e ▸ hx)
-    omega
-  · have hy : s y = true := e ▸ hx
-    have h1 : ¬ A % 2 = 0 := fun h => by simp [ex.mp h] at hx
-    have h2 : ¬ B % 2 = 0 := fun h => by simp [ey.mp h] at hy
-    omega
-
-theorem realRails_odd (x p i : Nat) (hp0 : 0 < p) (hodd : p % 2 = 1) :
-    ((StairBridgeDomain.realRails x p i).a + (StairBridgeDomain.realRails x p i).b) % 2 = 1 := by
-  obtain ⟨G, S, encoded⟩ :=
-    SkywalkTrace.iter_encoded i false false (SkywalkNat.init x p) hp0 hodd
-  change StairBridgeDomain.realRails x p i =
-    SkywalkRails.encode G S ((StairBridgeDomain.realNatState x p i).u : Int)
-      ((StairBridgeDomain.realNatState x p i).v : Int) at encoded
-  have hv := (SkywalkNat.iter_valid i (SkywalkNat.init x p) hp0 hodd).2.1
-  change (StairBridgeDomain.realNatState x p i).v % 2 = 1 at hv
-  rw [encoded]
-  exact SkywalkRails.encode_odd_sum G S _ _ (by omega)
-
-theorem reg_cons (f : Nat → Wire) (n : Nat) :
-    StairCodec.reg f (n + 1) = f 0 :: StairCodec.reg (fun k => f (k + 1)) n := by
-  simp [StairCodec.reg, List.range_succ_eq_map, List.map_map, Function.comp_def]
-
-theorem reg_cons' (f : Nat → Wire) (B : Nat) (hB : 0 < B) :
-    StairCodec.reg f B = f 0 :: StairCodec.reg (fun k => f (k + 1)) (B - 1) := by
-  obtain ⟨n, rfl⟩ : ∃ n, B = n + 1 := ⟨B - 1, by omega⟩
-  simpa using reg_cons f n
-
-theorem flipSwap_slots_eq (c : Wire) (a b : List Wire) (hlen : a.length = b.length) :
-    gateSlots (flipSwap c a b) = gateSlots (swapRegisters c a b) := by
-  cases a with
-  | nil => cases b with
-    | nil => rfl
-    | cons _ _ => simp at hlen
-  | cons x a => cases b with
-    | nil => simp at hlen
-    | cons y b => exact flipSwap_slots c x y a b
-
-theorem flipSwap_wires_sub (c : Wire) (a b : List Wire) (hlen : a.length = b.length) :
-    wires (flipSwap c a b) ⊆ wires (swapRegisters c a b) := by
-  cases a with
-  | nil => cases b with
-    | nil => exact fun _ h => h
-    | cons _ _ => simp at hlen
-  | cons x a => cases b with
-    | nil => simp at hlen
-    | cons y b => exact flipSwap_wires c x y a b
-
-theorem flipSwap_physical' (c : Wire) (a b : List Wire) (hlen : a.length = b.length)
-    (h : GatePhysical (swapRegisters c a b)) : GatePhysical (flipSwap c a b) := by
-  cases a with
-  | nil => cases b with
-    | nil => exact h
-    | cons _ _ => simp at hlen
-  | cons x a => cases b with
-    | nil => simp at hlen
-    | cons y b => exact flipSwap_physical c x y a b h
-
-theorem flipSwap_toffoli' (c : Wire) (a b : List Wire) (hlen : a.length = b.length) :
-    toffoliCount (flipSwap c a b) = a.length - 1 := by
-  cases a with
-  | nil => cases b with
-    | nil => simp [flipSwap, copyRegister, toffoliCount]
-    | cons _ _ => simp at hlen
-  | cons x a => cases b with
-    | nil => simp at hlen
-    | cons y b =>
-      rw [flipSwap_toffoli c x y a b (by simpa using hlen)]
-      simp
-
-
-/-- The three low gates of `flipSwap` toggle both low wires exactly when the control is set. -/
-theorem low3_run (c x y : Wire) (hxy : x ≠ y) (hcx : c ≠ x) (hcy : c ≠ y) (s : State) :
-    run [Instr.CX y x, Instr.CX c y, Instr.CX y x] [] s =
-      if s.basis c then run [Instr.X x, Instr.X y] [] s else s := by
-  apply State.extensionality
-  · cases s.basis c <;> simp [run]
-  · funext q
-    have hyx := Ne.symm hxy
-    by_cases hqx : q = x
-    · subst hqx
-      cases hc : s.basis c <;> cases hx : s.basis q <;> cases hy : s.basis y <;>
-        simp [run, writeBit, Function.update, hxy, hyx, hcx, hcy, Ne.symm hcx, Ne.symm hcy, hc, hx, hy]
-    · by_cases hqy : q = y
-      · subst hqy
-        cases hc : s.basis c <;> cases hx : s.basis x <;> cases hy : s.basis q <;>
-          simp [run, writeBit, Function.update, hxy, hyx, hcx, hcy, Ne.symm hcx, Ne.symm hcy, hc, hx, hy]
-      · cases hc : s.basis c <;>
-          simp [run, writeBit, Function.update, hqx, hqy, hc]
-
-/-- `flipSwap` runs as its three low gates followed by the swap of the tails. -/
-theorem flipSwap_split (c x y : Wire) (a b : List Wire)
-    (hnd : (c :: ((x :: a) ++ (y :: b))).Nodup) (m : List Bool) (s : State) :
-    run (flipSwap c (x :: a) (y :: b)) m s =
-      run (swapRegisters c a b) [] (run [Instr.CX y x, Instr.CX c y, Instr.CX y x] [] s) := by
-  have hc := List.nodup_cons.mp hnd
-  have hcx : c ∉ x :: a := fun h => hc.1 (List.mem_append_left _ h)
-  have hcy : c ∉ y :: b := fun h => hc.1 (List.mem_append_right _ h)
-  have h2 := List.nodup_append.mp hc.2
-  have hxa : x ∉ a := (List.nodup_cons.mp h2.1).1
-  have hyb : y ∉ b := (List.nodup_cons.mp h2.2.1).1
-  have hxyb : x ∉ y :: b := fun h => h2.2.2 x (List.mem_cons_self) x h rfl
-  have hyxa : y ∉ x :: a := fun h => h2.2.2 y h y (List.mem_cons_self) rfl
-  have hca : c ∉ a := fun h => hcx (List.mem_cons_of_mem _ h)
-  have hcb : c ∉ b := fun h => hcy (List.mem_cons_of_mem _ h)
-  have hxb : x ∉ b := fun h => hxyb (List.mem_cons_of_mem _ h)
-  have hya : y ∉ a := fun h => hyxa (List.mem_cons_of_mem _ h)
-  have wN : wires (copyRegister none b a) ⊆ (b ++ a).toFinset := by
-    have := copyRegister_wires_subset none b a
-    simpa using this
-  have wS : wires (copyRegister (some c) a b) ⊆ (c :: (a ++ b)).toFinset := by
-    have := copyRegister_wires_subset (some c) a b
-    simpa using this
-  have dis : ∀ (P : Program) (L : List Wire), wires P ⊆ L.toFinset → ∀ (u v : Wire),
-      u ∉ L → v ∉ L → Disjoint (wires [Instr.CX u v]) (wires P) := by
-    intro P L hP u v hu hv
-    rw [Finset.disjoint_left]
-    intro q hq hq'
-    have hm := List.mem_toFinset.mp (hP hq')
-    simp [wires, Instr.wires] at hq
-    rcases hq with rfl | rfl
-    · exact hu hm
-    · exact hv hm
-  have hcx' : c ≠ x := fun e => hcx (e ▸ List.mem_cons_self)
-  have hcy' : c ≠ y := fun e => hcy (e ▸ List.mem_cons_self)
-  have d1 : Disjoint (wires [Instr.CX c y]) (wires (copyRegister none b a)) :=
-    dis _ _ wN c y (by simp [hcb, hca]) (by simp [hyb, hya])
-  have d2 : Disjoint (wires [Instr.CX y x]) (wires (copyRegister (some c) a b)) :=
-    dis _ _ wS y x (by simp only [List.mem_cons, List.mem_append, not_or]; exact ⟨Ne.symm hcy', hya, hyb⟩)
-      (by simp only [List.mem_cons, List.mem_append, not_or]; exact ⟨Ne.symm hcx', hxa, hxb⟩)
-  have d3 : Disjoint (wires [Instr.CX y x]) (wires (copyRegister none b a)) :=
-    dis _ _ wN y x (by simp [hyb, hya]) (by simp [hxb, hxa])
-  have mN := copy_meas none b a
-  have mS := copy_meas (some c) a b
-  have m1 : measurementCount ([Instr.CX y x] ++ copyRegister none b a) = 0 := by
-    simp [measurementCount, mN]
-  have mg : ∀ u v : Wire, measurementCount [Instr.CX u v] = 0 := fun u v => rfl
-  rw [run_noMeas _ (flipSwap_meas _ _ _) m, flipSwap_cons, run_app0 _ _ m1, run_app0 _ _ (mg c y),
-    run_app0 _ _ mS, run_app0 _ _ (mg y x), swapRegisters,
-    run_app0 (copyRegister none b a ++ copyRegister (some c) a b) (copyRegister none b a) (by simp [mN, mS]),
-    run_app0 (copyRegister none b a) (copyRegister (some c) a b) mN,
-    run_app0 [Instr.CX y x] (copyRegister none b a) (mg y x) s]
-  rw [run_disjoint_commute _ _ d1 [] [] _, run_disjoint_commute _ _ d2 [] [] _,
-    run_disjoint_commute _ _ d3 [] [] _]
-  rfl
-
-theorem xx_invol (x y : Wire) (hxy : x ≠ y) (s : State) :
-    run [Instr.X x, Instr.X y] [] (run [Instr.X x, Instr.X y] [] s) = s := by
-  apply State.extensionality
-  · rfl
-  · funext q
-    by_cases hqx : q = x <;> by_cases hqy : q = y <;>
-      simp [run, writeBit, Function.update, hqx, hqy, hxy, Ne.symm hxy]
-
-/-- `flipSwap` is an involution (no condition on the low pair). -/
-theorem flipSwap_invol (c x y : Wire) (a b : List Wire) (hlen : a.length = b.length)
-    (hnd : (c :: ((x :: a) ++ (y :: b))).Nodup) (m n : List Bool) (s : State) :
-    run (flipSwap c (x :: a) (y :: b)) m (run (flipSwap c (x :: a) (y :: b)) n s) = s := by
-  have hc := List.nodup_cons.mp hnd
-  have hcx : c ∉ x :: a := fun h => hc.1 (List.mem_append_left _ h)
-  have hcy : c ∉ y :: b := fun h => hc.1 (List.mem_append_right _ h)
-  have h2 := List.nodup_append.mp hc.2
-  have hxa : x ∉ a := (List.nodup_cons.mp h2.1).1
-  have hyb : y ∉ b := (List.nodup_cons.mp h2.2.1).1
-  have hxyb : x ∉ y :: b := fun h => h2.2.2 x (List.mem_cons_self) x h rfl
-  have hyxa : y ∉ x :: a := fun h => h2.2.2 y h y (List.mem_cons_self) rfl
-  have hxy : x ≠ y := fun e => hxyb (e ▸ List.mem_cons_self)
-  have hcx' : c ≠ x := fun e => hcx (e ▸ List.mem_cons_self)
-  have hcy' : c ≠ y := fun e => hcy (e ▸ List.mem_cons_self)
-  have hca : c ∉ a := fun h => hcx (List.mem_cons_of_mem _ h)
-  have hcb : c ∉ b := fun h => hcy (List.mem_cons_of_mem _ h)
-  have hxb : x ∉ b := fun h => hxyb (List.mem_cons_of_mem _ h)
-  have hya : y ∉ a := fun h => hyxa (List.mem_cons_of_mem _ h)
-  have hab : ∀ u ∈ a, ∀ v ∈ b, u ≠ v := fun u hu v hv e =>
-    h2.2.2 u (List.mem_cons_of_mem _ hu) u (e ▸ List.mem_cons_of_mem _ hv) rfl
-  have nda : a.Nodup := (List.nodup_cons.mp h2.1).2
-  have ndb : b.Nodup := (List.nodup_cons.mp h2.2.1).2
-  have ndT : (c :: (a ++ b)).Nodup := by
-    refine List.nodup_cons.mpr ⟨by simp [hca, hcb], List.nodup_append.mpr ⟨nda, ndb, ?_⟩⟩
-    intro u hu v hv e
-    exact hab u hu v hv e
-  have cT : ∀ t, (run (swapRegisters c a b) [] t).basis c = t.basis c :=
-    fun t => (swapRegisters_correct c a b hlen ndT t []).2.1 c hca hcb
-  have dXT : Disjoint (wires [Instr.X x, Instr.X y]) (wires (swapRegisters c a b)) := by
-    rw [Finset.disjoint_left]
-    intro q hq hq'
-    have hm := List.mem_toFinset.mp (swapRegisters_wires c a b hlen hq')
-    simp [wires, Instr.wires] at hq
-    simp only [List.mem_cons, List.mem_append] at hm
-    rcases hq with rfl | rfl <;> rcases hm with h | h | h
-    · exact hcx' h.symm
-    · exact hxa h
-    · exact hxb h
-    · exact hcy' h.symm
-    · exact hya h
-    · exact hyb h
-  have cXX : ∀ t, (run [Instr.X x, Instr.X y] [] t).basis c = t.basis c := by
-    intro t
-    simp [run, writeBit, Function.update, hcx', hcy']
-  have Linv := low3_run c x y hxy hcx' hcy'
-  rw [flipSwap_split c x y a b hnd n s, flipSwap_split c x y a b hnd m, Linv, Linv]
-  cases hs : s.basis c
-  · simp only [Bool.false_eq_true, ↓reduceIte, cT, hs]
-    exact StairField2V3ExitGates.swapRegisters_involution c a b hab hcb nda ndb s [] []
-  · simp only [↓reduceIte, cT, cXX, hs]
-    rw [run_disjoint_commute _ _ dXT [] [] _, xx_invol x y hxy]
-    exact StairField2V3ExitGates.swapRegisters_involution c a b hab hcb nda ndb s [] []
-
-theorem rename_wires_sub (f : Wire → Wire) (P Q : Program) (h : wires P ⊆ wires Q) :
-    wires (renameProgram f P) ⊆ wires (renameProgram f Q) := by
-  rw [renameProgram_support, renameProgram_support]
-  exact Finset.image_subset_image h
-
-theorem zt_rename_flip (f : Wire → Wire) (w : Wire) (bb : Bool) (c x y : Wire) (a b : List Wire) :
-    StairField13V3Clean.zt w bb (renameProgram f (flipSwap c (x :: a) (y :: b))) =
-      StairField13V3Clean.zt w bb (renameProgram f (swapRegisters c (x :: a) (y :: b))) := by
-  rw [flipSwap_cons, swap_cons]
-  simp only [renameProgram, List.map_append, StairField13V3Clean.zt_append]
-  simp [renameInstr, StairField13V3Clean.zt, StairField13V3Clean.tgt, StairField13V3Clean.isMeas]
-
-theorem flipSwap_physical_rename (f : Wire → Wire) (c x y : Wire) (a b : List Wire)
-    (h : GatePhysical (renameProgram f (swapRegisters c (x :: a) (y :: b)))) :
-    GatePhysical (renameProgram f (flipSwap c (x :: a) (y :: b))) := by
-  rw [swap_cons] at h
-  rw [flipSwap_cons]
-  simp only [renameProgram, List.map_append, List.map_cons, List.map_nil, gatePhysical_append] at h ⊢
-  refine ⟨h.1, ?_, h.2.2⟩
-  have hc : f c ≠ f y := (h.2.1 _ (List.mem_singleton_self _)).1
-  intro i hi
-  rw [List.mem_singleton] at hi
-  subst hi
-  exact hc
-
-theorem zt_rename_flip' (f : Wire → Wire) (w : Wire) (bb : Bool) (c : Wire) (a b : List Wire)
-    (hlen : a.length = b.length) :
-    StairField13V3Clean.zt w bb (renameProgram f (flipSwap c a b)) =
-      StairField13V3Clean.zt w bb (renameProgram f (swapRegisters c a b)) := by
-  cases a with
-  | nil => cases b with
-    | nil => rfl
-    | cons _ _ => simp at hlen
-  | cons x a => cases b with
-    | nil => simp at hlen
-    | cons y b => exact zt_rename_flip f w bb c x y a b
-
-theorem flipSwap_physical_rename' (f : Wire → Wire) (c : Wire) (a b : List Wire)
-    (hlen : a.length = b.length) (h : GatePhysical (renameProgram f (swapRegisters c a b))) :
-    GatePhysical (renameProgram f (flipSwap c a b)) := by
-  cases a with
-  | nil => cases b with
-    | nil => exact h
-    | cons _ _ => simp at hlen
-  | cons x a => cases b with
-    | nil => simp at hlen
-    | cons y b => exact flipSwap_physical_rename f c x y a b h
-
-end ECDSAAdd.Entrant.FlipSwap
-
-end Merge_FlipSwap_at_StairSideA0
-
 /-! ### merged from `ECDSAAdd.Submission.Entrant.StairV3Primitives_at_StairSideA` -/
 section Merge_StairV3Primitives_at_StairSideA
 
@@ -63049,31 +62655,6 @@ def orientFull (letter : Wire) (L : StairCodec.Layout) (B : Nat)
 def orient (i : Nat) : Program :=
   orientFull (letterSite (i - 1)) (physicalLayout (512 - i)) (512 - i)
     (base 512) (bSite (512 - i))
-
-/-- Reverse/first-row orientation: the full-rail swap with the low pair's Toffoli as a CX. -/
-def orientFullFlip (letter : Wire) (L : StairCodec.Layout) (B : Nat) (sumExt diffExt : Wire) : Program :=
-  FlipSwap.flipSwap letter (StairCodec.reg L.S B ++ [sumExt]) (StairCodec.reg L.D B ++ [diffExt])
-
-/-- `orientFullFlip` at checkpoint letter `i` (budget `512 - i`). -/
-def orientFlip (i : Nat) : Program :=
-  orientFullFlip (letterSite (i - 1)) (physicalLayout (512 - i)) (512 - i) (base 512) (bSite (512 - i))
-
-theorem orientFlip_wires (i : Nat) : wires (orientFlip i) ⊆ wires (orient i) := by
-  unfold orientFlip orientFullFlip orient orientFull
-  exact FlipSwap.flipSwap_wires_sub _ _ _ (by simp [StairCodec.reg])
-
-theorem orientFlip425_invol (s : State) (m n : List Bool) :
-    run (orientFlip 425) m (run (orientFlip 425) n s) = s := by
-  have hnd := (StairLoan.nodupMask_sound (letterSite 424 ::
-    ((StairCodec.reg (physicalLayout 87).S 87 ++ [base 512]) ++
-      (StairCodec.reg (physicalLayout 87).D 87 ++ [bSite 87]))) 0 (by decide +kernel)).1
-  show run (FlipSwap.flipSwap (letterSite 424) (StairCodec.reg (physicalLayout 87).S 87 ++ [base 512])
-      (StairCodec.reg (physicalLayout 87).D 87 ++ [bSite 87])) m
-    (run (FlipSwap.flipSwap (letterSite 424) (StairCodec.reg (physicalLayout 87).S 87 ++ [base 512])
-      (StairCodec.reg (physicalLayout 87).D 87 ++ [bSite 87])) n s) = s
-  rw [FlipSwap.reg_cons' _ 87 (by omega), FlipSwap.reg_cons' _ 87 (by omega)] at hnd ⊢
-  simp only [List.cons_append] at hnd ⊢
-  exact FlipSwap.flipSwap_invol _ _ _ _ _ (by simp [StairCodec.reg]) hnd m n s
 
 /-! ### Row-425 repair (LT43f): orientation on the unmoved b rail
 
@@ -63139,7 +62720,7 @@ theorem orientX_wires (P : Program) :
 repaired orientation; LT43f order: orientation on the unmoved b rail, the
 record packet 84, then the b-rail move, then the codec). -/
 def firstPack : Program :=
-  renameProgram xRelabel (orientFlip 425) ++
+  renameProgram xRelabel (orient 425) ++
     renameProgram (OB5.sig 425) (Rolling1588.Integer.packFirst base true 425) ++
     phaseBMove ++ renameProgram phaseRelabel (StairPhysicalPrimitives.pack 87)
 
@@ -63147,7 +62728,7 @@ def firstPack : Program :=
 def firstUnpack : Program :=
   renameProgram phaseRelabel (StairPhysicalPrimitives.unpack 87) ++ phaseBReturn ++
     renameProgram (OB5.sig 425) (Rolling1588.unpackAtTick true 425) ++
-    renameProgram xRelabel (orientFlip 425)
+    renameProgram xRelabel (orient 425)
 
 
 /-- The row (budget) whose stored checkpoint is live while groups run at
@@ -64296,7 +63877,7 @@ theorem k4p_zt_x (w : Wire) (hw : StairV3Primitives.xSwap w = w) : ∀ (P : Prog
     · rw [if_neg (fun h' => h (key.1 h')), if_neg h]
       exact k4p_zt_x w hw P b
 
-theorem k4p_orient0 : ztAll 739 820 true phaseTargets
+theorem k4p_orient : ztAll 739 820 true phaseTargets
     (renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orient 425)) = true := by
   have fast : ztAll 739 820 true phaseTargets (renameProgram
       (fun q => StairPlaceFast.phaseHostB (StairPlaceFast.fieldPlaceB q))
@@ -64317,17 +63898,6 @@ theorem k4p_orient0 : ztAll 739 820 true phaseTargets
 
 
 set_option maxHeartbeats 0 in
-
-/-- The first-row orientation keeps every phase target clean (from the Fredkin form). -/
-theorem k4p_orient : ztAll 739 820 true phaseTargets
-    (renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orientFlip 425)) = true := by
-  apply ztAll_of_zt 739 820 true phaseTargets _ phaseTargets_window
-  intro w hw
-  have h := zt_of_ztAll 739 820 true phaseTargets _ phaseTargets_window k4p_orient0 w hw
-  unfold StairV3Primitives.orientFlip StairV3Primitives.orientFullFlip
-  rw [FlipSwap.zt_rename_flip' _ _ _ _ _ _ (by simp [StairCodec.reg])]
-  exact h
-
 theorem chk_pkeep_encNew : ztAll 739 820 true phaseTargets ParityCodec5New.encode = true := by
   decide +kernel
 
@@ -65986,8 +65556,8 @@ theorem xRelabelInv_relabel (q : Wire) : xRelabelInv (StairV3Primitives.xRelabel
   rw [StairV3Primitives.xSwap_invol, relabelInv_relabel]
 
 def firstPieces : List (Program × Program) :=
-  [(renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orientFlip 425),
-      renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orientFlip 425)),
+  [(renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orient 425),
+      renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orient 425)),
     (renameProgram (OB5.sig 425) (Rolling1588.Integer.packFirst base true 425),
       renameProgram (OB5.sig 425) (Rolling1588.unpackAtTick true 425)),
     (phaseBMove, StairPhysicalPhase.phaseBReturn),
@@ -66005,10 +65575,10 @@ theorem phaseB_trip_any (t : State) (c a : List Bool) :
   exact phaseB_trip t
 
 theorem orient425_trip (t : State) (c a : List Bool) :
-    run (renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orientFlip 425)) a
-      (run (renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orientFlip 425)) c t) = t :=
+    run (renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orient 425)) a
+      (run (renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orient 425)) c t) = t :=
   rename_trip StairV3Primitives.xRelabel xRelabelInv xRelabel_inv xRelabelInv_relabel _ _ t
-    (fun c' a' => StairV3Primitives.orientFlip425_invol _ a' c') c a
+    (fun c' a' => orient_trip 425 (by simp [rowLetters]) _ a' c') c a
 
 theorem pack87_trip (u v : Nat) (sigma : Bool)
     (spec : StairCodec.FunctionalSpec (physicalLayout 87) 87)
@@ -66033,14 +65603,14 @@ orientation on the x word, packet 84, b-rail move, codec). -/
 theorem firstPieces_chain (hn : (skywalkPoolWires base).Nodup) (x0 : State)
     (legal : ∀ c1, MeasuredCodec5.legalAt (History5.historyMap base 420)
       (pullState (OB5.sig 425)
-        (run (renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orientFlip 425)) c1
+        (run (renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orient 425)) c1
           x0)).basis)
     (code : ∀ c1 c2 c3, ∃ u v sigma, StairCodec.CodecDomain 87 u v sigma ∧
       StairCodec.CodecInput (physicalLayout 87) 87 u v sigma
         (run (StairPhysicalPrimitives.signExt 87) [] (pullState phaseRelabel
           (run phaseBMove c3
             (run (renameProgram (OB5.sig 425) (Rolling1588.Integer.packFirst base true 425)) c2
-              (run (renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orientFlip 425)) c1
+              (run (renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orient 425)) c1
                 x0))))).basis)
     (spec : StairCodec.FunctionalSpec (physicalLayout 87) 87) :
     TripChain firstPieces x0 := by
@@ -69258,7 +68828,7 @@ theorem raw_packet_base (x : Nat) (origin : BasisState) (hx : TraceOK x origin)
 abbrev W0 (t0 : State) : State := pullState Rolling1588Lifetime.phaseHost t0
 
 abbrev W1 (c1 : List Bool) (t0 : State) : State :=
-  run (renameProgram xRelabel (StairV3Primitives.orientFlip 425)) c1 (W0 t0)
+  run (renameProgram xRelabel (StairV3Primitives.orient 425)) c1 (W0 t0)
 
 abbrev W2 (c1 c2 : List Bool) (t0 : State) : State :=
   run (renameProgram (OB5.sig 425) (Rolling1588.Integer.packFirst base true 425)) c2
@@ -71347,21 +70917,12 @@ theorem k6_orient_sound : Sound (renameProgram StairV3Primitives.xRelabel (Stair
   · rw [e]
     exact hp
 
-theorem k6_orientFlip_sound :
-    Sound (renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orientFlip 425)) := by
-  refine ⟨?_, fun q hq => k6_orient_sound.good q
-    (FlipSwap.rename_wires_sub _ _ _ (StairV3Primitives.orientFlip_wires 425) hq)⟩
-  have hp := k6_orient_sound.physical
-  unfold StairV3Primitives.orient StairV3Primitives.orientFull at hp
-  unfold StairV3Primitives.orientFlip StairV3Primitives.orientFullFlip
-  exact FlipSwap.flipSwap_physical_rename' _ _ _ _ (by simp [StairCodec.reg]) hp
-
 theorem v3_firstPack_sound : Sound StairV3Primitives.firstPack := by
   rw [StairV3Primitives.firstPack]
   apply sound_append
   · apply sound_append
     · apply sound_append
-      · exact k6_orientFlip_sound
+      · exact k6_orient_sound
       · exact ⟨CodecBitSliceVerify.physical_of_check _ (by decide +kernel),
           good_of_check _ (by decide +kernel)⟩
     · exact ⟨CodecBitSliceVerify.physical_of_check _ (by decide +kernel),
@@ -71378,7 +70939,7 @@ theorem v3_firstUnpack_sound : Sound StairV3Primitives.firstUnpack := by
     · apply sound_append
       · exact ⟨CodecBitSliceVerify.physical_of_check _ (by decide +kernel),
           good_of_check _ (by decide +kernel)⟩
-      · exact k6_orientFlip_sound
+      · exact k6_orient_sound
 
 end ECDSAAdd.Entrant.StairPhysicalV3
 
@@ -75030,7 +74591,7 @@ theorem hostedFirstPacketV3_caller (divide : Bool) :
 
 
 /-- LT43f: the x-word orientation of the repaired first row stays in the caller domain. -/
-theorem orientX_425_own0 :
+theorem orientX_425_own :
     wires (renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orient 425)) ⊆
       callerDomain := by
   intro q hq
@@ -75053,13 +74614,6 @@ theorem orientX_425_own0 :
 
 /-! ## Division kernel -/
 
-
-
-/-- The flipped first-row orientation stays in the caller domain. -/
-theorem orientX_425_own :
-    wires (renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orientFlip 425)) ⊆
-      callerDomain :=
-  fun _ hq => orientX_425_own0 (FlipSwap.rename_wires_sub _ _ _ (StairV3Primitives.orientFlip_wires 425) hq)
 
 theorem entryTailSuffixV3_caller :
     wires (StairHostsSchedule.entryTailSuffix StairConcreteAssembly.hostPlan) ⊆ callerDomain := by
@@ -77678,17 +77232,16 @@ theorem kbBSite_ppi : (List.range 88).all (fun k => kbPpiB (StairPhysicalLayout.
 /-- K4-B (replay budget): structural (`swapRegisters_wires`, `xSwap_cases`) instead of evaluating
 the relabelled orientation program; one check over its 176 support sites. -/
 theorem firstOrient39 : PieceOK StairCertificate.holes39 PP
-    (renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orientFlip 425)) := by
+    (renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orient 425)) := by
   apply ok39_of_ppi
   intro x hx
   rw [renameProgram_support] at hx
   obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hx
-  have hsup0 : wires (StairV3Primitives.orient 425) ⊆ (StairPhysicalLayout.letterSite 424 ::
+  have hsup : wires (StairV3Primitives.orient 425) ⊆ (StairPhysicalLayout.letterSite 424 ::
       ((StairCodec.reg (StairPhysicalLayout.physicalLayout 87).S 87 ++ [base 512]) ++
         (StairCodec.reg (StairPhysicalLayout.physicalLayout 87).D 87 ++
           [StairPhysicalLayout.bSite 87]))).toFinset :=
     swapRegisters_wires _ _ _ (by simp [StairCodec.reg])
-  have hsup := (StairV3Primitives.orientFlip_wires 425).trans hsup0
   have hyL : y ∈ kbOrientSites := List.mem_toFinset.mp (hsup hy)
   show PPI (StairV3Primitives.xSwap (StairPhysicalLayout.phaseRelabel y))
   rcases StairV3Primitives.xSwap_cases (StairPhysicalLayout.phaseRelabel y) with
