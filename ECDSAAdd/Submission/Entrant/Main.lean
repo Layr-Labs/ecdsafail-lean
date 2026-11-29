@@ -10239,12 +10239,22 @@ theorem fieldNC_cost (c : Cost) :
     StairSchedule.fieldRename, StairSchedule.parityRename, c.append, c.rename] at h ⊢
   omega
 
-theorem exitNC_cost (c : Cost) (p : StairSchedule.StairPrimitives) :
+theorem exitNC0_cost (c : Cost) (p : StairSchedule.StairPrimitives) :
     c.measure (exitFieldHosted p) =
-      c.measure (exitFieldHostedNC p) + c.measure OddFullPass.HalfConvertOdd.center760OddLoan := by
-  simp only [exitFieldHosted, exitFieldHostedNC, OddFullPass.P1LifeLoan.exitLowPrefixOdd, exitLowPrefixOddNC,
+      c.measure (exitFieldHostedNC0 p) + c.measure OddFullPass.HalfConvertOdd.center760OddLoan := by
+  simp only [exitFieldHosted, exitFieldHostedNC0, OddFullPass.P1LifeLoan.exitLowPrefixOdd, exitLowPrefixOddNC,
     OddFullPass.P1LifeLoan.exitHeadPrefixOdd, exitHeadPrefixOddNC, StairSchedule.fieldRename,
     StairSchedule.parityRename, c.append, c.rename]
+  omega
+
+theorem exitNC_cost (c : Cost) (p : StairSchedule.StairPrimitives) :
+    c.measure (exitFieldHosted p) + c.measure signWin =
+      c.measure (exitFieldHostedNC p) + c.measure OddFullPass.HalfConvertOdd.center760OddLoan +
+        c.measure FourScratchWindow.unprefix + c.measure FourScratchWindow.clearProgram := by
+  have h := exitNC0_cost c p
+  simp only [exitFieldHostedNC0, exitFieldHostedNC, exitLowPrefixOddNC, exitLowPrefixOddNCU,
+    WindowCallerCosts.exitLowSuffix, WindowCallerCosts.exitLowSuffixU,
+    StairSchedule.fieldRename, StairSchedule.parityRename, c.append, c.rename] at h ⊢
   omega
 
 theorem divideNC_cost (c : Cost) :
@@ -10255,33 +10265,40 @@ theorem divideNC_cost (c : Cost) :
   omega
 
 theorem multiplyNC_cost (c : Cost) (k : Nat) :
-    c.measure (multiply k) = c.measure (multiplyNC k) + c.measure OddFullPass.HalfConvertOdd.center760OddLoan := by
-  simp only [multiply, multiplyNC, kernelPlace, c.append, c.rename, exitNC_cost c]
+    c.measure (multiply k) + c.measure signWin = c.measure (multiplyNC k) +
+      c.measure OddFullPass.HalfConvertOdd.center760OddLoan +
+      c.measure FourScratchWindow.unprefix + c.measure FourScratchWindow.clearProgram := by
+  have h := exitNC_cost c checkpointPrimitives
+  simp only [multiply, multiplyNC, kernelPlace, c.append, c.rename]
   omega
 
 theorem genericNC_cost (c : Cost) (cx cy : Fp) :
     c.measure (genericNC cx cy) + c.measure OddFullPass.HalfConvertOdd.canon760OddLoan +
         c.measure OddFullPass.HalfConvertOdd.center760OddLoan + c.measure (Stair44Square.program (ReflectionE1.correction cx)) +
+        c.measure FourScratchWindow.unprefix + c.measure FourScratchWindow.clearProgram +
         c.measure FourScratchWindow.unprefix + c.measure FourScratchWindow.clearProgram =
-      c.measure (genericOld cx cy) + c.measure (squareNC (ReflectionE1.correction cx)) + c.measure signWin := by
+      c.measure (genericOld cx cy) + c.measure (squareNC (ReflectionE1.correction cx)) + c.measure signWin +
+        c.measure signWin := by
   have hd := divideNC_cost c
-  simp only [genericNC, genericOld, Stair44PointMap.encodeY, Stair44PointMap.switchX, c.append, c.rename,
-    multiplyNC_cost c]
+  have hm := multiplyNC_cost c cx.val
+  simp only [genericNC, genericOld, Stair44PointMap.encodeY, Stair44PointMap.switchX, c.append, c.rename]
   omega
 
 theorem programNC_cost (c : Cost) {cx cy : Fp} (hc : curve.toAffine.Nonsingular cx cy) :
     c.measure (programNC (.some hc)) + c.measure OddFullPass.HalfConvertOdd.canon760OddLoan +
         c.measure OddFullPass.HalfConvertOdd.center760OddLoan + c.measure (Stair44Square.program (ReflectionE1.correction cx)) +
+        c.measure FourScratchWindow.unprefix + c.measure FourScratchWindow.clearProgram +
         c.measure FourScratchWindow.unprefix + c.measure FourScratchWindow.clearProgram =
-      c.measure (programOld (.some hc)) + c.measure (squareNC (ReflectionE1.correction cx)) + c.measure signWin := by
+      c.measure (programOld (.some hc)) + c.measure (squareNC (ReflectionE1.correction cx)) + c.measure signWin +
+        c.measure signWin := by
   have g := genericNC_cost c cx cy
   simp only [programNC, programOld, finiteNC, finiteOld, borrowGenericNC, borrowGenericOld, Stair44PointMap.encode,
     c.append, c.rename]
   omega
 
 /-- Toffoli, measurement and slot bounds of the NC caller: 502 Toffolis and 502 measurements fewer. -/
-theorem metricsNC (C : Point) : toffoliCount (programNC C) ≤ 2007612 ∧
-    measurementCount (programNC C) ≤ 1445800 ∧ gateSlots (programNC C) ≤ 67191214 := by
+theorem metricsNC (C : Point) : toffoliCount (programNC C) ≤ 2007604 ∧
+    measurementCount (programNC C) ≤ 1445793 ∧ gateSlots (programNC C) ≤ 67191214 := by
   have m := metricsOld C
   cases C with
   | zero =>
@@ -10467,17 +10484,88 @@ theorem headPrefixNC_sub (h : StairHostsSchedule.HostPlan) :
     simp only [OddFullPass.P1LifeLoan.exitHeadPrefixOdd, WindowParityCaller.exitHeadPrefixOddNC, List.append_assoc]
   rw [e]; exact List.sublist_append_right _ _
 
-theorem exitNC_sub (p : StairSchedule.StairPrimitives) :
-    (WindowParityCaller.exitFieldHostedNC p).Sublist (WindowCallerCosts.exitFieldHosted p) := by
+theorem exitNC0_sub (p : StairSchedule.StairPrimitives) :
+    (WindowParityCaller.exitFieldHostedNC0 p).Sublist (WindowCallerCosts.exitFieldHosted p) := by
   have g : (StairSchedule.fieldRename (WindowParityCaller.exitLowPrefixOddNC OddFullPass.P1LifeLoan.hostPlan1542)).Sublist
       (StairSchedule.fieldRename (OddFullPass.P1LifeLoan.exitLowPrefixOdd OddFullPass.P1LifeLoan.hostPlan1542)) := by
     apply PackCutSub.rename_sub _ (PackCutSub.rename_sub _ _)
     unfold WindowParityCaller.exitLowPrefixOddNC OddFullPass.P1LifeLoan.exitLowPrefixOdd
     exact ((List.Sublist.refl _).append (PackCutSub.rename_sub _ (headPrefixNC_sub _))).append (List.Sublist.refl _)
-  unfold WindowParityCaller.exitFieldHostedNC WindowCallerCosts.exitFieldHosted
+  unfold WindowParityCaller.exitFieldHostedNC0 WindowCallerCosts.exitFieldHosted
   rw [setup_eqNC]
   exact ((((((List.Sublist.refl _).append (List.Sublist.refl _)).append g).append (List.Sublist.refl _)).append
     (List.Sublist.refl _)).append (List.Sublist.refl _))
+
+private theorem xshape_mem {α : Type} (s x a u w c b : List α) (i : α)
+    (h : i ∈ s ++ x ++ a ++ s ++ x ++ w ++ b) :
+    i ∈ s ++ x ++ (a ++ u) ++ s ++ x ++ (c ++ b) ∨ i ∈ w := by
+  simp only [List.mem_append] at h ⊢
+  rcases h with (((((h | h) | h) | h) | h) | h) | h <;> simp [h]
+
+private theorem xshape_u {α : Type} (s x a u c b : List α) (i : α) (h : i ∈ u) :
+    i ∈ s ++ x ++ (a ++ u) ++ s ++ x ++ (c ++ b) := by
+  simp [List.mem_append, h]
+
+private theorem xshape_s {α : Type} (s x a u c b : List α) (i : α) (h : i ∈ s) :
+    i ∈ s ++ x ++ (a ++ u) ++ s ++ x ++ (c ++ b) := by
+  simp [List.mem_append, h]
+
+private theorem xnc0_shape (p : StairSchedule.StairPrimitives) : WindowParityCaller.exitFieldHostedNC0 p =
+    StairSchedule.paritySetup ++ StairSchedule.hostedX ++
+      (StairSchedule.fieldRename (WindowParityCaller.exitLowPrefixOddNCU OddFullPass.P1LifeLoan.hostPlan1542) ++
+        FourScratchWindow.unprefix) ++
+      StairSchedule.paritySetup ++ StairSchedule.hostedX ++
+      (StairSchedule.fieldRename FourScratchWindow.clearProgram ++
+        StairSchedule.fieldRename (WindowCallerCosts.exitLowSuffixU p)) := by
+  have e1 : WindowParityCaller.exitLowPrefixOddNC OddFullPass.P1LifeLoan.hostPlan1542 =
+      WindowParityCaller.exitLowPrefixOddNCU OddFullPass.P1LifeLoan.hostPlan1542 ++ FourScratchWindow.unprefix := by
+    simp only [WindowParityCaller.exitLowPrefixOddNC, WindowParityCaller.exitLowPrefixOddNCU, List.append_assoc]
+  have e2 : WindowCallerCosts.exitLowSuffix p =
+      FourScratchWindow.clearProgram ++ WindowCallerCosts.exitLowSuffixU p := by
+    simp only [WindowCallerCosts.exitLowSuffix, WindowCallerCosts.exitLowSuffixU, List.append_assoc]
+  unfold WindowParityCaller.exitFieldHostedNC0
+  rw [e1, e2, StairField13V3.fieldRename_append, StairField13V3.fieldRename_append, StairField2V3Win.fR_U,
+    setup_eqNC]
+
+private theorem xnc_shape (p : StairSchedule.StairPrimitives) : WindowParityCaller.exitFieldHostedNC p =
+    StairSchedule.paritySetup ++ StairSchedule.hostedX ++
+      StairSchedule.fieldRename (WindowParityCaller.exitLowPrefixOddNCU OddFullPass.P1LifeLoan.hostPlan1542) ++
+      StairSchedule.paritySetup ++ StairSchedule.hostedX ++ WindowParityCaller.signWin ++
+      StairSchedule.fieldRename (WindowCallerCosts.exitLowSuffixU p) := by
+  unfold WindowParityCaller.exitFieldHostedNC
+  rw [setup_eqNC]
+
+theorem exitNC_mem (p : StairSchedule.StairPrimitives) : ∀ i ∈ WindowParityCaller.exitFieldHostedNC p,
+    i ∈ WindowParityCaller.exitFieldHostedNC0 p ∨ i ∈ WindowParityCaller.signWin := by
+  intro i hi
+  rw [xnc_shape] at hi
+  rw [xnc0_shape]
+  exact xshape_mem _ _ _ _ _ _ _ i hi
+
+theorem exitNC_wires (p : StairSchedule.StairPrimitives) : ∀ q ∈ wires (WindowParityCaller.exitFieldHostedNC p),
+    q ∈ wires (WindowParityCaller.exitFieldHostedNC0 p) := by
+  intro q hq
+  obtain ⟨i, hi, hqi⟩ := (LaneI.mem_wires_iff _ q).1 hq
+  rcases exitNC_mem p i hi with h | h
+  · exact (LaneI.mem_wires_iff _ q).2 ⟨i, h, hqi⟩
+  · have hw : q ∈ wires WindowParityCaller.signWin := (LaneI.mem_wires_iff _ q).2 ⟨i, h, hqi⟩
+    rw [xnc0_shape]
+    rcases signWin_wires q hw with h | h
+    · obtain ⟨j, hj, hqj⟩ := (LaneI.mem_wires_iff _ q).1 h
+      exact (LaneI.mem_wires_iff _ q).2 ⟨j, xshape_u _ _ _ _ _ _ j hj, hqj⟩
+    · subst h
+      obtain ⟨j, hj, hqj⟩ := (LaneI.mem_wires_iff _ _).1 host_mem_paritySetup
+      exact (LaneI.mem_wires_iff _ _).2 ⟨j, xshape_s _ _ _ _ _ _ j hj, hqj⟩
+
+theorem exitNC_sound (p : StairSchedule.StairPrimitives)
+    (h : StairPhysicalV3.Sound (WindowParityCaller.exitFieldHostedNC0 p)) :
+    StairPhysicalV3.Sound (WindowParityCaller.exitFieldHostedNC p) := by
+  have hp := h.physical
+  have hs := signWin_physical
+  unfold GatePhysical at hp hs
+  refine ⟨?_, fun q hw => h.good q (exitNC_wires p q hw)⟩
+  unfold GatePhysical
+  exact fun i hi => (exitNC_mem p i hi).elim (hp i) (hs i)
 
 variable (ff : ∀d,GatePhysical (Shadow20.MergeCut.forward d)) (rr : ∀d,GatePhysical (Shadow20.MergeCut.reverse d))
 
@@ -10507,8 +10595,8 @@ theorem multiplyPhysicalNC (k : Nat) : GatePhysical (WindowParityCaller.multiply
   rw [eq] at h
   have ⟨walk,tail⟩ := parts h
   let P := primitiveSlots_v3 primitiveChecks
-  have field := PackCutSub.sound_sub (exitNC_sub _)
-    (sound_exitFieldHosted StairOpenWiring.half760 P boundarySlots_current hostSlots_v3)
+  have field := exitNC_sound _ (PackCutSub.sound_sub (exitNC0_sub _)
+    (sound_exitFieldHosted StairOpenWiring.half760 P boundarySlots_current hostSlots_v3))
   simp only [WindowParityCaller.multiplyNC,gatePhysical_append]
   exact ⟨⟨⟨⟨⟨phase (fw false 84 504 rfl walk (ff _)),phase tail⟩,rest_physical _ field⟩,phase P.firstUnpack⟩,
     phase (bw true 4 424 rfl sound_reverse424 (rr _))⟩,
@@ -10570,7 +10658,8 @@ private theorem entryFieldCutNC : PieceOK reserved KP WindowParityCaller.entryFi
     entryField
 
 private theorem exitFieldNC : PieceOK reserved KP (WindowParityCaller.exitFieldHostedNC checkpointPrimitives) :=
-  pieceOK_sub (PackCutSub.wires_sub (WindowPhysical.exitNC_sub _)) exitField
+  pieceOK_sub (fun q hq => PackCutSub.wires_sub (WindowPhysical.exitNC0_sub _) q (WindowPhysical.exitNC_wires _ q hq))
+    exitField
 
 theorem divisionSitesNC (f : GoodWindow (Shadow20.MergeCut.forward true))
     (r : GoodWindow (Shadow20.MergeCut.reverse false)) :
@@ -10617,7 +10706,7 @@ set_option maxHeartbeats 1500000
 
 /-- The square's `CCX G0 G0 _` is the one repeated control of the NC caller: normalization
 turns it into a `CX`, so the entry has one Toffoli fewer than `programNC`. -/
-theorem toffoliNC_normalized (C : Point) : toffoliCount (normalizeProgram (programNC C)) ≤ 2007611 := by
+theorem toffoliNC_normalized (C : Point) : toffoliCount (normalizeProgram (programNC C)) ≤ 2007603 := by
   have m := (metricsNC C).1
   cases C with
   | zero => exact Nat.zero_le _ |>.trans' (by simp [programNC, normalizeProgram, toffoliCount])
@@ -10645,7 +10734,7 @@ open Arithmetic Secp256k1 Challenge Baselines
 
 /-- The NC entry: both field converters deleted, square reading the odd word. -/
 def entryNC : Challenge.Entry := fun C => normalizeProgram (WindowParityCaller.programNC C)
-def boundsNC : Challenge.Bounds := ⟨2007611,1445800,1542,67191214⟩
+def boundsNC : Challenge.Bounds := ⟨2007603,1445793,1542,67191214⟩
 
 theorem certificateOfSemanticsNC
     (sem : ∀ C b R, Triple (encodes b R) (WindowParityCaller.programNC C)
@@ -10654,7 +10743,7 @@ theorem certificateOfSemanticsNC
   physical C := Baselines.normalize_physical _ (WindowPhysical.physicalNC C)
   toffoli_le C := WindowParityCaller.toffoliNC_normalized C
   measurements_le C := by
-    change measurementCount (normalizeProgram _) ≤ 1445800
+    change measurementCount (normalizeProgram _) ≤ 1445793
     rw [normalize_measurements]
     exact (WindowParityCaller.metricsNC C).2.1
   qubits_le C := by
@@ -21004,10 +21093,11 @@ private theorem regValue_pull_put_eq_R (f : Wire → Wire) (hfix : ∀ q ∈ fie
 /-! ## Section 5: Multiplication stock lockstep (`stockOddMulPrefix21`, `stockOddMulHead`) -/
 
 def stockOddMulBeforeParity : Program :=
-  StairSchedule.hostedX ++ StairSchedule.fieldRename (OddFullPass.P1LifeLoan.exitLowPrefixOdd OddFullPass.P1LifeLoan.hostPlan1542)
+  StairSchedule.hostedX ++ StairSchedule.fieldRename (FourScratchWindow.clearProgram ++
+    renameProgram Prefix1590.borrow (OddFullPass.P1LifeLoan.exitHeadPrefixOdd OddFullPass.P1LifeLoan.hostPlan1542))
 
 def stockOddMulBeforeGroup : Program :=
-  StairSchedule.hostedX ++ StairSchedule.fieldRename FourScratchWindow.clearProgram ++
+  StairSchedule.hostedX ++ WindowParityCaller.signWin ++
   StairSchedule.fieldRename (renameProgram Prefix1590.borrow
     (StairSchedule.reverseLast cp ++
     PackCutOddExit.cutRowOddPk 22 12 490 500 42 98 1 ++
@@ -21340,6 +21430,35 @@ theorem stockOddMul_cut21 (k : Nat) {s : State} (F : ExitFrame k s) (m : List Bo
   have s7 := step_grp 7 0 43 100 2 (by decide) (x7_L k) (Or.inl rfl) (fun h => absurd rfl h) (by decide) (by decide) (by decide) (by decide) (by simp) (Or.inl rfl) pin7
   have s8 := step_disj 8 (by decide) _ (x8_L k) (disjoint_ryWires_append (disjoint_ryWires_fieldRename unprefix_notRY) paritySetup_notRY)
   have s9 := step_disj 9 (by decide) _ (x9_L k) (disjoint_ryWires_append hostedX_notRY (disjoint_ryWires_fieldRename clearProgram_notRY))
+  -- Cut 8: the stock state is the junction record state, whose window holds a clean canonical image.
+  have xcut8 : cut (xps k) 8 = StairField2V3Replay.exitReferenceOpening ++ headEL StairConcrete.bestLoans := by
+    rw [cut_succ (xps k) 7 (xL k 7 (by decide)), cut_succ (xps k) 6 (xL k 6 (by decide)),
+      cut_succ (xps k) 5 (xL k 5 (by decide)), cut_succ (xps k) 4 (xL k 4 (by decide)),
+      cut_succ (xps k) 3 (xL k 3 (by decide)), cut_succ (xps k) 2 (xL k 2 (by decide)),
+      cut_succ (xps k) 1 (xL k 1 (by decide)), cut_succ (xps k) 0 (xL k 0 (by decide)), cut_zero,
+      x0_L, x1_L, x2_L, x3_L, x4_L, x5_L, x6_L, x7_L]
+    simp only [headEL, liftF_append, List.nil_append, List.append_assoc]
+  have win8 : ∀ u, ∃ s1, StairField2V3Win.WinImg (run (cut (xps k) 8) u s).basis s1 := by
+    intro u
+    rw [xcut8, run_append]
+    have hR := reachX_head StairOpenWiring.half760 k F.x _
+      ⟨_, u.drop (measurementCount StairField2V3Replay.exitReferenceOpening),
+        ⟨s, F, rfl, u.take (measurementCount StairField2V3Replay.exitReferenceOpening), rfl⟩, rfl⟩
+    obtain ⟨hΦ, -⟩ := StairField2V3LastRecX.juncRecX k F.x _ hR
+    obtain ⟨-, s1, hw, -⟩ := hΦ
+    exact ⟨s1, hw⟩
+  have stepSXN8 : ∀ a b m', MulCut 8 a b → ∃ b', MulCut 10 (run WindowSignBracket.SXN m' a) b' := by
+    rintro a b m' ⟨⟨u, rfl⟩, hrel⟩
+    obtain ⟨s1, hw⟩ := win8 u
+    have hwa : StairField2V3Win.WinImg a.basis s1 :=
+      ⟨hw.1, hw.2.1, fun q hq => (hrel.1.2 q (WindowSignBracket.L_notRY q hq)).trans (hw.2.2 q hq)⟩
+    let k8 := measurementCount (StairSchedule.fieldRename FourScratchWindow.unprefix ++ StairSchedule.paritySetup)
+    have hsplit : StairField2V3Win.SXW =
+        (StairSchedule.fieldRename FourScratchWindow.unprefix ++ StairSchedule.paritySetup) ++
+          (StairSchedule.hostedX ++ StairSchedule.fieldRename FourScratchWindow.clearProgram) := by
+      simp only [StairField2V3Win.SXW, List.append_assoc]
+    rw [WindowSignBracket.sxn_eq_sxw a s1 hwa m' m', hsplit, run_append]
+    exact ⟨_, s9 _ _ (m'.drop k8) (s8 _ _ (m'.take k8) ⟨⟨u, rfl⟩, hrel⟩)⟩
   have s10 := step_disj 10 (by decide) _ (x10_L k) (disjoint_ryWires_liftF reverseLast_notRY)
   have s11 := step_grp 11 12 41 98 2 (by decide) (x11_L k) (Or.inr (by decide)) (fun _ => by decide) (by decide) (by decide) (by decide) (by decide) (by simp) (Or.inr (by simp)) pin11
   have s12 := step_disj 12 (by decide) _ (x12_L k) (disjoint_ryWires_liftF reverse490_notRY)
@@ -21537,13 +21656,12 @@ theorem stockOddMul_cut21 (k : Nat) {s : State} (F : ExitFrame k s) (m : List Bo
     rw [heq', hseg', run_append]
     exact ⟨_, s20 _ _ _ (s19 _ _ _ ⟨⟨u, rfl⟩, hrel⟩)⟩
   have hshape21p : stockOddMulPrefix21 =
-      ((((((((((StairField2V3Replay.exitReferenceOpening ++ StairSchedule.paritySetup ++
+      (((((((((StairField2V3Replay.exitReferenceOpening ++ StairSchedule.paritySetup ++
         StairSchedule.hostedX ++ StairSchedule.fieldRename FourScratchWindow.clearProgram) ++
         liftF (OddFullPass.HalfConvertOdd.center760OddLoan ++ HalfFieldOB5.copyN ++
           renameProgram (OB5.sig 511) OddFullPass.InverseTailCOdd.endPacket760OddLoan44)) ++
         renameProgram ExteriorPorts.fieldEquiv (OddFullPass.P1LifeLoan.hostedGroup OddFullPass.P1LifeLoan.hostPlan1542 false 44 100 2)) ++
-        (StairSchedule.fieldRename FourScratchWindow.unprefix ++ StairSchedule.paritySetup)) ++
-        (StairSchedule.hostedX ++ StairSchedule.fieldRename FourScratchWindow.clearProgram)) ++
+        WindowSignBracket.SXN) ++
         liftF (StairSchedule.reverseLast cp)) ++
         liftF (PackCutOddExit.cutRowOddPk 22 12 490 500 42 98 1)) ++
         liftF (PackCutOddExit.cutRowOddPk 32 22 480 490 37 96 1)) ++
@@ -21552,11 +21670,11 @@ theorem stockOddMul_cut21 (k : Nat) {s : State} (F : ExitFrame k s) (m : List Bo
         liftF (PackCutOddExit.cutRowOddPk 87 62 425 450 14 85 4) := by
     have hfr_bor (P : Program) : StairSchedule.fieldRename (renameProgram Prefix1590.borrow P) = liftF P := rfl
     simp only [stockOddMulPrefix21, stockOddMulLeading, stockOddMulBeforeParity, stockOddMulBeforeGroup,
-      OddFullPass.P1LifeLoan.exitLowPrefixOdd, OddFullPass.P1LifeLoan.exitHeadPrefixOdd,
+      OddFullPass.P1LifeLoan.exitLowPrefixOdd, OddFullPass.P1LifeLoan.exitHeadPrefixOdd, WindowSignBracket.SXN,
       fieldRename_append, Six505.rename_append, hfr_bor, liftF_append, List.append_assoc]
     rw [← ExteriorPorts.placedShape (OddFullPass.P1LifeLoan.hostedGroup OddFullPass.P1LifeLoan.hostPlan1542 false 44 100 2)]
     simp only [hfr_bor]
-  have hchain21p (s7_ : State) (m7 m8 m9 m10 m11 m13 m15 m17 m19 : List Bool)
+  have hchain21p (s7_ : State) (m7 m8 m10 m11 m13 m15 m17 m19 : List Bool)
       (h7 : ∃ b7, MulCut 7 s7_ b7) :
       ∃ b21, MulCut 21
         (run (liftF (PackCutOddExit.cutRowOddPk 87 62 425 450 14 85 4)) m19
@@ -21565,13 +21683,11 @@ theorem stockOddMul_cut21 (k : Nat) {s : State} (F : ExitFrame k s) (m : List Bo
         (run (liftF (PackCutOddExit.cutRowOddPk 32 22 480 490 37 96 1)) m13
         (run (liftF (PackCutOddExit.cutRowOddPk 22 12 490 500 42 98 1)) m11
         (run (liftF (StairSchedule.reverseLast cp)) m10
-        (run (StairSchedule.hostedX ++ StairSchedule.fieldRename FourScratchWindow.clearProgram) m9
-        (run (StairSchedule.fieldRename FourScratchWindow.unprefix ++ StairSchedule.paritySetup) m8
-        (run (renameProgram ExteriorPorts.fieldEquiv (OddFullPass.P1LifeLoan.hostedGroup OddFullPass.P1LifeLoan.hostPlan1542 false 44 100 2)) m7 s7_))))))))) b21 := by
+        (run WindowSignBracket.SXN m8
+        (run (renameProgram ExteriorPorts.fieldEquiv (OddFullPass.P1LifeLoan.hostedGroup OddFullPass.P1LifeLoan.hostPlan1542 false 44 100 2)) m7 s7_)))))))) b21 := by
     obtain ⟨b7, d7⟩ := h7
     have d8 := s7 _ _ m7 d7
-    have d9 := s8 _ _ m8 d8
-    have d10 := s9 _ _ m9 d9
+    obtain ⟨b10, d10⟩ := stepSXN8 _ _ m8 d8
     have d11 := s10 _ _ m10 d10
     obtain ⟨b13, d13⟩ := c11 _ _ m11 d11
     obtain ⟨b15, d15⟩ := c13 _ _ m13 d13
@@ -21587,10 +21703,9 @@ theorem stockOddMul_cut21 (k : Nat) {s : State} (F : ExitFrame k s) (m : List Bo
         run_append _ (liftF (PackCutOddExit.cutRowOddPk 32 22 480 490 37 96 1)),
         run_append _ (liftF (PackCutOddExit.cutRowOddPk 22 12 490 500 42 98 1)),
         run_append _ (liftF (StairSchedule.reverseLast cp)),
-        run_append _ (StairSchedule.hostedX ++ StairSchedule.fieldRename FourScratchWindow.clearProgram),
-        run_append _ (StairSchedule.fieldRename FourScratchWindow.unprefix ++ StairSchedule.paritySetup),
+        run_append _ WindowSignBracket.SXN,
         run_append _ (renameProgram ExteriorPorts.fieldEquiv (OddFullPass.P1LifeLoan.hostedGroup OddFullPass.P1LifeLoan.hostPlan1542 false 44 100 2))]
-    exact hchain21p _ _ _ _ _ _ _ _ _ _ ⟨_, hcut7 _⟩
+    exact hchain21p _ _ _ _ _ _ _ _ _ ⟨_, hcut7 _⟩
   obtain ⟨b21, ⟨u21, hb21⟩, hrel21⟩ := hd21
   rw [hb21] at hrel21
   obtain ⟨⟨rec, hframe, hagree, hcv, hwin⟩, hloan⟩ := exitCut21_pin_loan_full k F u21
@@ -22092,7 +22207,7 @@ theorem mulP03tail_notFieldR : ∀ q ∈ wires (StairSchedule.paritySetup ++ Sta
 
 
 def stockOddMulBeforeParityNC : Program :=
-  StairSchedule.hostedX ++ StairSchedule.fieldRename (WindowParityCaller.exitLowPrefixOddNC OddFullPass.P1LifeLoan.hostPlan1542)
+  StairSchedule.hostedX ++ StairSchedule.fieldRename (WindowParityCaller.exitLowPrefixOddNCU OddFullPass.P1LifeLoan.hostPlan1542)
 
 def stockOddMulLeadingNC : Program :=
   StairSchedule.paritySetup ++ stockOddMulBeforeParityNC ++ StairSchedule.paritySetup ++ stockOddMulBeforeGroup
@@ -22114,7 +22229,7 @@ def mulP03 : Program :=
 /-- What follows the centering converter in the old cut-21 prefix. -/
 def mulR21 : Program :=
   liftF (WindowParityCaller.exitHeadPrefixOddNC OddFullPass.P1LifeLoan.hostPlan1542) ++
-    StairSchedule.fieldRename FourScratchWindow.unprefix ++ StairSchedule.paritySetup ++ stockOddMulBeforeGroup
+    StairSchedule.paritySetup ++ stockOddMulBeforeGroup
 
 theorem prefix21_split : stockOddMulPrefix21 =
     mulP03 ++ (liftF OddFullPass.HalfConvertOdd.center760OddLoan ++ mulR21) := by
@@ -22124,7 +22239,7 @@ theorem prefix21_split : stockOddMulPrefix21 =
 
 theorem prefix21NC_split : stockOddMulPrefix21NC = mulP03 ++ mulR21 := by
   simp only [stockOddMulPrefix21NC, stockOddMulLeadingNC, stockOddMulBeforeParityNC, mulP03, mulR21,
-    WindowParityCaller.exitLowPrefixOddNC, liftF, fieldRename_append, Six505.rename_append, List.append_assoc]
+    WindowParityCaller.exitLowPrefixOddNCU, liftF, fieldRename_append, Six505.rename_append, List.append_assoc]
 
 /-- The record facts at the input of the centering converter (pieces 0-3 run on `s`). -/
 theorem cut4_record (k : Nat) {s : State} (F : ExitFrame k s) (m0 : List Bool) :
@@ -23812,6 +23927,7 @@ open Arithmetic MappedCompressed Secp256k1 StairConcreteAssembly StairHostsSched
 set_option maxHeartbeats 1800000
 set_option maxRecDepth 35000
 theorem clearSafe:Clear (FourScratchWindow.clearProgram):=checked (by decide +kernel)
+theorem signWinSafeX : Clear WindowParityCaller.signWin := checked (by decide +kernel)
 end ECDSAAdd.Entrant.StairPacket.ExteriorPorts
 
 end
@@ -24582,13 +24698,22 @@ set_option maxHeartbeats 1800000
 set_option linter.unusedSimpArgs false
 attribute [local irreducible] run wires
 def beforeParityOddNC := StairSchedule.hostedX ++
-  StairSchedule.fieldRename (WindowParityCaller.exitLowPrefixOddNC OddFullPass.P1LifeLoan.hostPlan1542)
-def leadingOddNC (setup : Program) := setup ++ beforeParityOddNC ++ setup ++ beforeGroupOdd
+  StairSchedule.fieldRename (WindowParityCaller.exitLowPrefixOddNCU OddFullPass.P1LifeLoan.hostPlan1542)
+/-- `beforeGroupOdd` with `signWin` in place of the window's `clearProgram`. -/
+def beforeGroupOddS := StairSchedule.hostedX ++ WindowParityCaller.signWin ++
+  StairSchedule.fieldRename (renameProgram Prefix1590.borrow
+    (StairSchedule.reverseLast cp ++
+    PackCutOddExit.cutRowOddPk 22 12 490 500 42 98 1 ++
+    PackCutOddExit.cutRowOddPk 32 22 480 490 37 96 1 ++
+    PackCutOddExit.cutRowOddPk 47 32 465 480 31 93 2 ++
+    PackCutOddExit.cutRowOddPk 62 47 450 465 23 90 2 ++
+    PackCutOddExit.cutRowOddPk 87 62 425 450 14 85 4))
+def leadingOddNC (setup : Program) := setup ++ beforeParityOddNC ++ setup ++ beforeGroupOddS
 def fieldOddNC (setup group : Program) := leadingOddNC setup ++ renameProgram fieldEquiv group ++ afterGroupOdd
 theorem correctedNC : WindowParityCaller.exitFieldHostedNC cp =
     fieldOddNC WindowFieldParity.setup (WindowFieldCosts.group84Sign false) := by
-  simp only [fieldOddNC,leadingOddNC,beforeParityOddNC,beforeGroupOdd,afterGroupOdd,WindowParityCaller.exitFieldHostedNC,
-    WindowCallerCosts.exitLowSuffix,WindowCallerCosts.exitHeadSuffix,←placedShape,fieldRename_append,rename_append,List.append_assoc]
+  simp only [fieldOddNC,leadingOddNC,beforeParityOddNC,beforeGroupOddS,afterGroupOdd,WindowParityCaller.exitFieldHostedNC,
+    WindowCallerCosts.exitLowSuffixU,WindowCallerCosts.exitHeadSuffix,←placedShape,fieldRename_append,rename_append,List.append_assoc]
 end ECDSAAdd.Entrant.StairPacket.WindowExitPieces
 
 namespace ECDSAAdd.Entrant.StairPacket.WindowExitStages
@@ -24654,7 +24779,7 @@ private theorem leadingOddRelNC (ok : leadingOddOKNC) (k : Nat) {s t : State} (F
       OddStockLockstep.stockOddMulPrefix21NC := by
     simp only [OddStockLockstep.stockOddMulPrefix21NC, OddStockLockstep.stockOddMulLeadingNC,
       OddStockLockstep.stockOddMulBeforeParityNC, OddStockLockstep.stockOddMulBeforeGroup,
-      leadingOddNC, beforeParityOddNC, beforeGroupOdd, List.append_assoc]
+      leadingOddNC, beforeParityOddNC, beforeGroupOddS, List.append_assoc]
   have hcut := (OddStockLockstep.stockOddMulNC_cut21 k F hag hval
     (WindowFieldJourney.joinTapes StairField2V3Replay.exitReferenceOpening u n)).2
   rw [← hsh, WindowFieldJourney.joined] at hcut
@@ -24670,7 +24795,7 @@ private theorem stockOddPathNC : OddStockLockstep.stockOddMulHeadNC =
   simp only [OddStockLockstep.stockOddMulHeadNC, OddStockLockstep.stockOddMulLeadingNC,
     OddStockLockstep.stockOddMulBeforeParityNC, OddStockLockstep.stockOddMulBeforeGroup,
     OddStockLockstep.stockOddMulAfterGroup, refBegin, leadingOddNC, beforeParityOddNC,
-    beforeGroupOdd, gROdd, afterGroupOdd, unpack, JointOdd1588.hostedFirstPacketOdd,
+    beforeGroupOddS, gROdd, afterGroupOdd, unpack, JointOdd1588.hostedFirstPacketOdd,
     StairConcreteAssembly.hostPlan, List.append_assoc]
 
 theorem exitOddNC (leadingLaw : leadingOddOKNC) (endClear : Clear (afterGroupOdd ++ unpack)) :
@@ -24703,7 +24828,7 @@ open StockArchiveBanks WindowExitPieces WindowExitStages ExteriorPorts StairFiel
 set_option maxRecDepth 12000
 set_option maxHeartbeats 1200000
 attribute [local irreducible] wires run measurementCount
-theorem leadingOddNC (pre : Clear beforeParityOddNC) (next : Clear beforeGroupOdd) :
+theorem leadingOddNC (pre : Clear beforeParityOddNC) (next : Clear beforeGroupOddS) :
     WindowExitReplay.leadingOddOKNC := by
   intro x rows a r m pair
   exact compose (compose (compose parity (pass pre)) parity) (pass next) a r pair m
@@ -24717,7 +24842,6 @@ attribute [local irreducible] wires
 theorem preOddNC : Clear beforeParityOddNC := by
   apply both hostedX
   apply fieldRename_free
-  apply both _ unprefixSafe
   apply both clearSafe
   apply WindowExitClear.renameClear Prefix1590.borrow Prefix1590.borrow.injective
     (by unfold Fixed; decide +kernel)
@@ -24747,8 +24871,23 @@ open Arithmetic MappedCompressed StairConcreteAssembly StairHostsSchedule Exteri
 set_option maxRecDepth 14000
 set_option maxHeartbeats 1800000
 attribute [local irreducible] wires
+theorem beforeOddS : Clear beforeGroupOddS := by
+  have tail : Clear (StairSchedule.fieldRename (renameProgram Prefix1590.borrow
+      (StairSchedule.reverseLast StairField13V3Clean.cp ++
+      PackCutOddExit.cutRowOddPk 22 12 490 500 42 98 1 ++
+      PackCutOddExit.cutRowOddPk 32 22 480 490 37 96 1 ++
+      PackCutOddExit.cutRowOddPk 47 32 465 480 31 93 2 ++
+      PackCutOddExit.cutRowOddPk 62 47 450 465 23 90 2 ++
+      PackCutOddExit.cutRowOddPk 87 62 425 450 14 85 4))) := by
+    intro q hq hw
+    apply beforeOdd q hq
+    unfold beforeGroupOdd
+    rw [wires_append, Finset.mem_union]
+    exact Or.inr hw
+  exact both (both WindowExitOuter.hostedX signWinSafeX) tail
+
 theorem exitOddNC : WindowKernelReplay.OddExitContractNC :=
-  WindowExitReplay.exitOddNC (WindowExitClear.leadingOddNC preOddNC beforeOdd) endPartOdd
+  WindowExitReplay.exitOddNC (WindowExitClear.leadingOddNC preOddNC beforeOddS) endPartOdd
 end ECDSAAdd.Entrant.StairPacket.WindowExitReady
 
 end
@@ -27199,8 +27338,8 @@ private theorem rename_wires_mono (f : Wire → Wire) {P Q : Program} (h : wires
   rw [renameProgram_support, renameProgram_support]
   exact Finset.image_subset_image h
 
-theorem exitFieldHostedNC_sub :
-    wires (WindowParityCaller.exitFieldHostedNC checkpointPrimitives) ⊆
+theorem exitFieldHostedNC0_sub :
+    wires (WindowParityCaller.exitFieldHostedNC0 checkpointPrimitives) ⊆
       wires (WindowParityCaller.exitFieldHosted checkpointPrimitives) := by
   have hHead : wires (WindowParityCaller.exitHeadPrefixOddNC OddFullPass.P1LifeLoan.hostPlan1542) ⊆
       wires (OddFullPass.P1LifeLoan.exitHeadPrefixOdd OddFullPass.P1LifeLoan.hostPlan1542) := by
@@ -27219,10 +27358,15 @@ theorem exitFieldHostedNC_sub :
       wires (StairSchedule.fieldRename (OddFullPass.P1LifeLoan.exitLowPrefixOdd OddFullPass.P1LifeLoan.hostPlan1542)) := by
     rw [StairField13V3.fieldRename_eq, StairField13V3.fieldRename_eq]
     exact rename_wires_mono _ hLow
-  simp only [WindowParityCaller.exitFieldHostedNC, WindowParityCaller.exitFieldHosted, wires_append]
+  simp only [WindowParityCaller.exitFieldHostedNC0, WindowParityCaller.exitFieldHosted, wires_append]
   exact Finset.union_subset_union (Finset.union_subset_union (Finset.union_subset_union
     (Finset.union_subset_union (Finset.Subset.refl _) hF) (Finset.Subset.refl _)) (Finset.Subset.refl _))
     (Finset.Subset.refl _)
+
+theorem exitFieldHostedNC_sub :
+    wires (WindowParityCaller.exitFieldHostedNC checkpointPrimitives) ⊆
+      wires (WindowParityCaller.exitFieldHosted checkpointPrimitives) :=
+  fun q hq => exitFieldHostedNC0_sub (WindowPhysical.exitNC_wires _ q hq)
 
 theorem multiplicationNC_sites (k : Nat) : wires (WindowKernelPrograms.multiplicationNC k) ⊆ callerDomain := by
   refine Finset.Subset.trans ?_ (multiplication k ExteriorCaller.exitFieldHosted_corrected)

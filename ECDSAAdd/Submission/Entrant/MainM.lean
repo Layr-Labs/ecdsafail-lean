@@ -15169,6 +15169,14 @@ def exitLowSuffix (p : StairSchedule.StairPrimitives)
     StairLoan.rebindMany StairSchedule.exclusiveRoles (hostPlan.firstPacket false)
       (JointOdd1588.placedFirstPacketOdd oddFirstHalf false)
 
+/-- `exitLowSuffix` without its leading `clearProgram` (the window arrives packed). -/
+def exitLowSuffixU (p : StairSchedule.StairPrimitives)
+     : Program :=
+  renameProgram Prefix1590.borrow (exitHeadSuffix p) ++
+    FourScratchWindow.unprefix ++
+    StairLoan.rebindMany StairSchedule.exclusiveRoles (hostPlan.firstPacket false)
+      (JointOdd1588.placedFirstPacketOdd oddFirstHalf false)
+
 def entryFieldHosted (p : StairSchedule.StairPrimitives)
      : Program :=
   StairSchedule.fieldRename (entryLowPrefix p) ++
@@ -19779,11 +19787,24 @@ def exitLowPrefixOddNC (h : StairHostsSchedule.HostPlan) : Program :=
   FourScratchWindow.clearProgram ++ renameProgram Prefix1590.borrow (exitHeadPrefixOddNC h) ++
     FourScratchWindow.unprefix
 
-def exitFieldHostedNC (p : StairSchedule.StairPrimitives) : Program :=
+/-- `exitLowPrefixOddNC` without its trailing `unprefix` (the window stays packed). -/
+def exitLowPrefixOddNCU (h : StairHostsSchedule.HostPlan) : Program :=
+  FourScratchWindow.clearProgram ++ renameProgram Prefix1590.borrow (exitHeadPrefixOddNC h)
+
+/-- The multiplication kernel with the window decoded and re-encoded around the second setup. -/
+def exitFieldHostedNC0 (p : StairSchedule.StairPrimitives) : Program :=
   WindowFieldParity.setup ++ StairSchedule.hostedX ++
     StairSchedule.fieldRename (exitLowPrefixOddNC OddFullPass.P1LifeLoan.hostPlan1542) ++
     WindowFieldParity.setup ++ StairSchedule.hostedX ++
     StairSchedule.fieldRename (WindowCallerCosts.exitLowSuffix p)
+
+/-- The multiplication kernel: the window stays packed across the second setup, and `signWin`
+    replaces `unprefix` / `clearProgram` there. -/
+def exitFieldHostedNC (p : StairSchedule.StairPrimitives) : Program :=
+  WindowFieldParity.setup ++ StairSchedule.hostedX ++
+    StairSchedule.fieldRename (exitLowPrefixOddNCU OddFullPass.P1LifeLoan.hostPlan1542) ++
+    WindowFieldParity.setup ++ StairSchedule.hostedX ++ signWin ++
+    StairSchedule.fieldRename (WindowCallerCosts.exitLowSuffixU p)
 
 def entryFieldHostedCut : Program :=
   StairSchedule.fieldRename WindowCallerCosts.entryLowPrefixCut ++
