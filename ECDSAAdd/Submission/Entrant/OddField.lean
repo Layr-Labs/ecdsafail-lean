@@ -13791,8 +13791,10 @@ theorem endPacket760OddLoan44_frame (X : Fp) (s : State) (m : List Bool)
     · unfold Placement5.holeRegion at hh'; omega
   have h760_r : base 760 ∉ L.r := by decide +kernel
   have h717_r : base 717 ∉ L.r := by decide +kernel
+  -- pass the program spelled as in `hraw`: with the let alias `P0` the kernel compared
+  -- `(run P0 m s).basis q` with `(run (loanWindow ..) m s).basis q` by reducing `run` (~43 s)
   have hP1 : run (renameProgram (shifted Placement5.pi0) P0) m s = run P0 m s :=
-    run_rename_eq_of_outside (shifted Placement5.pi0) P0 L.r s m hPull hpi_r (hraw m).2.2
+    run_rename_eq_of_outside (shifted Placement5.pi0) (ControlLoan1589.loanWindow g flag c (paddedOddLoan44 L (base 512))) L.r s m hPull hpi_r (hraw m).2.2
   have h760_out : (run (renameProgram (shifted Placement5.pi0) P0) m s).basis (base 760) = false := by
     rw [hP1]; exact ((hraw m).2.2 _ h760_r).trans h760
   have h717_out : (run (renameProgram (shifted Placement5.pi0) P0) m s).basis (base 717) = false := by
@@ -16905,8 +16907,10 @@ theorem endPacket760DivOddLoan_frame (Y : Fp) (s : State) (m : List Bool)
     · unfold Placement5.holeRegion at hh'; omega
   have h760_r : base 760 ∉ L.r := by decide +kernel
   have h717_r : base 717 ∉ L.r := by decide +kernel
+  -- pass the program spelled as in `hraw`: with the let alias `P0` the kernel compared
+  -- `(run P0 m s).basis q` with `(run (loanWindow ..) m s).basis q` by reducing `run` (~8 s)
   have hP1 : run (renameProgram (shifted Placement5.pi0) P0) m s = run P0 m s :=
-    run_rename_eq_of_outside (shifted Placement5.pi0) P0 L.r s m hPull hpi_r (hraw m).2.2
+    run_rename_eq_of_outside (shifted Placement5.pi0) (ControlLoan1589.loanWindow g flag c padP) L.r s m hPull hpi_r (hraw m).2.2
   have h760_out : (run (renameProgram (shifted Placement5.pi0) P0) m s).basis (base 760) = false := by
     rw [hP1]; exact ((hraw m).2.2 _ h760_r).trans h760
   have h717_out : (run (renameProgram (shifted Placement5.pi0) P0) m s).basis (base 717) = false := by
@@ -19348,6 +19352,155 @@ private theorem half760Loan_succ_slots_le (d : Nat) (divide : Bool) (hd6 : 6 ≤
     simp only [StairLoan.half760Loan, StairLoan.forwardLoan, if_true, List.append_nil,
       gateSlots_append]
     dsimp only [L] at hra hfo hcm hun
+    omega
+
+/-- `gateSlots` of the canonical fold loan at depth `14`: the stock loan costs at most one carry layer and the
+end tile more than the placed one (`FoldLoanTop.placed 14`, `14 ∈ FoldLoanTop.depths`). -/
+private theorem fold14_stock_le_placed (sub : Bool) :
+    gateSlots (FoldLoanTop.stock 14 (Q6EndpointCell.ports base (base 2409)) sub) ≤
+      gateSlots (FoldLoanTop.placed 14 (Q6EndpointCell.ports base (base 2409)) sub) + 74 := by
+  obtain ⟨ls, hls⟩ : ∃ ls : List CarryLayer, ls = mappedLayers
+      (ShortBiasedFold.lowBits (Q6EndpointCell.ports base (base 2409)))
+      (Q6EndpointCell.ports base (base 2409)).low
+      ((Q6EndpointCell.ports base (base 2409)).carry.take 254) (Q6EndpointCell.ports base (base 2409)).one :=
+    ⟨_, rfl⟩
+  obtain ⟨hi, hhi⟩ : ∃ hi : Program, hi = mappedTop
+      (ShortBiasedFold.lowBits (Q6EndpointCell.ports base (base 2409)))
+      (Q6EndpointCell.ports base (base 2409)).low
+      ((Q6EndpointCell.ports base (base 2409)).carry.take 254) (Q6EndpointCell.ports base (base 2409)).one :=
+    ⟨_, rfl⟩
+  obtain ⟨rows, hrows⟩ : ∃ rows : List CarryLayer, rows = ls.take 253 := ⟨_, rfl⟩
+  obtain ⟨e, he⟩ : ∃ e : CarryLayer, e = (ls.drop 253).headD ⟨0, [], [], []⟩ := ⟨_, rfl⟩
+  have hshape : ls = rows ++ [e] := by
+    have tail : ls.drop 253 = [e] := by rw [he, hls]; rfl
+    rw [hrows, ← tail]
+    exact (List.take_append_drop 253 ls).symm
+  have hlen : rows.length = 253 := by rw [hrows, hls]; rfl
+  have htile : gateSlots (e.up ++ hi ++ e.down) ≤ 60 := by rw [he, hhi, hls]; decide
+  have hlayer : gateSlots rows[13].up + gateSlots rows[13].erase ≤ 14 := by
+    have hm : rows[13] ∈ ls := by
+      rw [hshape]; exact List.mem_append_left _ (List.getElem_mem (by omega))
+    rw [hls] at hm
+    exact mappedLayers_slots_le14 _ _ _ _ _ hm
+  have hstock : gateSlots (FoldLoanTop.stock 14 (Q6EndpointCell.ports base (base 2409)) false) =
+      gateSlots (emitLoan 14 retiredRoles ls hi) := by
+    rw [hls, hhi]; rfl
+  have hplaced : gateSlots (FoldLoanTop.placed 14 (Q6EndpointCell.ports base (base 2409)) false) =
+      gateSlots (emitLoan 13 retiredRoles rows (ECDSAAdd.Entrant.FoldLoanTop.topFor (Q6EndpointCell.ports base (base 2409)))) := by
+    rw [hrows, hls]
+    simp only [FoldLoanTop.placed, ECDSAAdd.Entrant.FoldLoanTop.rawFor, ECDSAAdd.Entrant.FoldLoanTop.rowsFor, Bool.false_eq_true, if_false,
+      StairSlotsLib.rebindMany_slots]
+  have hcore : gateSlots (emitLoan 14 retiredRoles ls hi) ≤
+      gateSlots (emitLoan 13 retiredRoles rows (ECDSAAdd.Entrant.FoldLoanTop.topFor (Q6EndpointCell.ports base (base 2409)))) + 74 := by
+    rw [ECDSAAdd.Entrant.FoldLoanTop.singleSlots, ECDSAAdd.Entrant.FoldLoanTop.singleSlots, hshape,
+      List.take_append_of_le_length (by omega : 14 ≤ rows.length),
+      show (14 : Nat) = 13 + 1 from rfl, List.take_succ_eq_append_getElem (by omega : 13 < rows.length)]
+    simp only [emitSweep, emitUps_append, emitDowns_append, StairLoanSupport.emitErases_append,
+      emitUps, emitDowns, emitErases, CarryLayer.down, gateSlots_append, List.append_nil, List.nil_append] at htile ⊢
+    omega
+  cases sub
+  · rw [hstock, hplaced]; exact hcore
+  · have hs : gateSlots (FoldLoanTop.stock 14 (Q6EndpointCell.ports base (base 2409)) true) =
+        2 * gateSlots (notRegister (Q6EndpointCell.ports base (base 2409)).low) +
+          gateSlots (FoldLoanTop.stock 14 (Q6EndpointCell.ports base (base 2409)) false) := by
+      simp only [FoldLoanTop.stock, mappedSubLoan, ↓reduceIte, Bool.false_eq_true, gateSlots_append]
+      omega
+    have hp : gateSlots (FoldLoanTop.placed 14 (Q6EndpointCell.ports base (base 2409)) true) =
+        2 * gateSlots (notRegister (Q6EndpointCell.ports base (base 2409)).low) +
+          gateSlots (FoldLoanTop.placed 14 (Q6EndpointCell.ports base (base 2409)) false) := by
+      simp only [FoldLoanTop.placed, ↓reduceIte, Bool.false_eq_true, gateSlots_append]
+      omega
+    rw [hs, hp, hstock, hplaced]
+    omega
+
+/-- The `d = 15` fold (stock, `15 ∉ depths`) against the `d = 14` fold (placed). -/
+private theorem fold15_le_fold14 (sub : Bool) :
+    gateSlots (FoldLoanTop.choose 15 (Q6EndpointCell.ports base (base 2409)) sub) ≤
+      gateSlots (FoldLoanTop.choose 14 (Q6EndpointCell.ports base (base 2409)) sub) + 88 := by
+  have h15 : FoldLoanTop.choose 15 (Q6EndpointCell.ports base (base 2409)) sub =
+      FoldLoanTop.stock 15 (Q6EndpointCell.ports base (base 2409)) sub := by
+    rw [FoldLoanTop.choose, if_neg (by decide)]
+  have h14 : FoldLoanTop.choose 14 (Q6EndpointCell.ports base (base 2409)) sub =
+      FoldLoanTop.placed 14 (Q6EndpointCell.ports base (base 2409)) sub := by
+    rw [FoldLoanTop.choose, if_pos (by decide)]
+  have hsucc : gateSlots (FoldLoanTop.stock 15 (Q6EndpointCell.ports base (base 2409)) sub) ≤
+      gateSlots (FoldLoanTop.stock 14 (Q6EndpointCell.ports base (base 2409)) sub) + 14 := by
+    have h := mappedAddLoan_succ_slots_le 14 retiredRoles
+      (ShortBiasedFold.lowBits (Q6EndpointCell.ports base (base 2409))) (Q6EndpointCell.ports base (base 2409)).low
+      ((Q6EndpointCell.ports base (base 2409)).carry.take 254) (Q6EndpointCell.ports base (base 2409)).one
+    cases sub <;> simp only [FoldLoanTop.stock, mappedSubLoan, ↓reduceIte, Bool.false_eq_true, Nat.reduceAdd,
+      gateSlots_append] at h ⊢ <;> omega
+  rw [h15, h14]
+  have := fold14_stock_le_placed sub
+  omega
+
+/-- The compact literal constant adder (`LiteralTop.program`) grows by at most one carry layer from `14` to `15`. -/
+private theorem literal15_le_literal14 (dir : Bool) :
+    gateSlots (LiteralTop.program 15 (Q6EndpointCell.ports base (base 2409)) dir) ≤
+      gateSlots (LiteralTop.program 14 (Q6EndpointCell.ports base (base 2409)) dir) + 14 := by
+  have h15 : LiteralTop.Bank.depth 15 = 9 := by rw [LiteralTop.depth_value 15 (by decide)]
+  have h14 : LiteralTop.Bank.depth 14 = 8 := by rw [LiteralTop.depth_value 14 (by decide)]
+  have hstep : gateSlots (emitLoan 9 retiredRoles (ECDSAAdd.Entrant.LiteralTop.rows (Q6EndpointCell.ports base (base 2409)) dir)
+      (ECDSAAdd.Entrant.LiteralTop.last (Q6EndpointCell.ports base (base 2409)) dir)) ≤
+      gateSlots (emitLoan 8 retiredRoles (ECDSAAdd.Entrant.LiteralTop.rows (Q6EndpointCell.ports base (base 2409)) dir)
+      (ECDSAAdd.Entrant.LiteralTop.last (Q6EndpointCell.ports base (base 2409)) dir)) + 14 := emitLoan_succ_slots_le 8 retiredRoles
+    (ECDSAAdd.Entrant.LiteralTop.rows (Q6EndpointCell.ports base (base 2409)) dir)
+    (ECDSAAdd.Entrant.LiteralTop.last (Q6EndpointCell.ports base (base 2409)) dir) 14
+    (fun l hl => mappedLayers_slots_le14 _ _ _ _ l (List.mem_of_mem_take hl))
+  simp only [LiteralTop.program, gateSlots_append, StairSlotsLib.rebindMany_slots, h15, h14]
+  omega
+
+/-- Structural replacement for the whole-program `decide` in `D15Bridge.hostedGroup_d15_vs_d14_slots`
+(MainB): one more carry layer in each of the four depth-dependent loans, and the stock fold at `15` against the
+placed fold at `14`. -/
+theorem half760OddLoan_15_slots_le_14 (divide : Bool) :
+    gateSlots (half760OddLoan 15 divide) ≤ gateSlots (half760OddLoan 14 divide) + 280 := by
+  have hcm := compareLoan_succ_slots_le 14 retiredRoles divide
+    ((Q6EndpointCell.ports base (base 2409)).r.drop 1) ((Q6EndpointCell.ports base (base 2409)).y.drop 1)
+    (((Q6Structural.q6Carry (Q6EndpointCell.ports base (base 2409))).take 255).drop 1)
+    (((Q6Structural.q6Carry (Q6EndpointCell.ports base (base 2409))).take 255).getD 0 0)
+    (Q6EndpointCell.ports base (base 2409)).parity
+  simp only [Nat.reduceAdd] at hcm
+  have hfold := fold15_le_fold14 (!divide)
+  have hlit := literal15_le_literal14 divide
+  cases divide
+  · have hrs := addTopLoan_succ_slots_le 14 retiredRoles
+      ((GuardCompression.source (Q6EndpointCell.ports base (base 2409))).drop 1)
+      ((BalancedCircuit.rawTarget (Q6EndpointCell.ports base (base 2409))).drop 1)
+      (((Q6Structural.q6Carry (Q6EndpointCell.ports base (base 2409))).take 255).drop 1)
+      (((Q6Structural.q6Carry (Q6EndpointCell.ports base (base 2409))).take 255).getD 0 0)
+    simp only [Nat.reduceAdd] at hrs
+    have hk : shortConstAddLoan 15 (Q6EndpointCell.ports base (base 2409)) (encodeWord 255 (-h)) =
+        LiteralTop.program 15 (Q6EndpointCell.ports base (base 2409)) false := by
+      change shortConstAddLoan 15 _ (LiteralTop.constant false) = _
+      rw [short_known, if_pos (by decide)]
+    have hk' : shortConstAddLoan 14 (Q6EndpointCell.ports base (base 2409)) (encodeWord 255 (-h)) =
+        LiteralTop.program 14 (Q6EndpointCell.ports base (base 2409)) false := by
+      change shortConstAddLoan 14 _ (LiteralTop.constant false) = _
+      rw [short_known, if_pos (by decide)]
+    simp only [half760OddLoan, inverseLoan, unfoldLoan, compareBlockLoan, rawSubLoan, hk, hk',
+      Bool.false_eq_true, if_false, Q6LifetimeResearch.move, ECDSAAdd.Baselines.rename_gateSlots,
+      gateSlots_append] at hfold ⊢
+    simp only [Bool.not_false] at hfold
+    omega
+  · have hra := addPrefixLoan_succ_slots_le 14 retiredRoles
+      ((Q6EndpointCell.ports base (base 2409)).ylow.drop 1) ((Q6EndpointCell.ports base (base 2409)).low.drop 1)
+      (((Q6Structural.q6Carry (Q6EndpointCell.ports base (base 2409))).take 255).drop 1)
+      (Q6EndpointCell.ports base (base 2409)).ymsb (Q6EndpointCell.ports base (base 2409)).rmsb
+      (Q6EndpointCell.ports base (base 2409)).one
+      (((Q6Structural.q6Carry (Q6EndpointCell.ports base (base 2409))).take 255).getD 0 0)
+    simp only [Nat.reduceAdd] at hra
+    have hk : shortConstAddLoan 15 (Q6EndpointCell.ports base (base 2409)) h.toNat =
+        LiteralTop.program 15 (Q6EndpointCell.ports base (base 2409)) true := by
+      change shortConstAddLoan 15 _ (LiteralTop.constant true) = _
+      rw [short_known, if_pos (by decide)]
+    have hk' : shortConstAddLoan 14 (Q6EndpointCell.ports base (base 2409)) h.toNat =
+        LiteralTop.program 14 (Q6EndpointCell.ports base (base 2409)) true := by
+      change shortConstAddLoan 14 _ (LiteralTop.constant true) = _
+      rw [short_known, if_pos (by decide)]
+    simp only [half760OddLoan, forwardLoan, foldLoan, compareBlockLoan, rawAddLoan, hk, hk', if_true,
+      Q6LifetimeResearch.move, ECDSAAdd.Baselines.rename_gateSlots, gateSlots_append] at hfold ⊢
+    simp only [Bool.not_true] at hfold
     omega
 
 /-- Shifted slot bound for the pool-free 1542 schedule: stepping from depth `d` to `d + 1`
