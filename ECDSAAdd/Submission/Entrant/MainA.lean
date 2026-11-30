@@ -13,7 +13,7 @@ import ECDSAAdd.Submission.Entrant.MainP1
 import ECDSAAdd.Submission.Entrant.Mixed20D
 import ECDSAAdd.Submission.Entrant.MainM0
 
--- ==== assemble.py: piece MainA [1595..] ====
+-- ==== assemble.py: piece MainA [1673..] ====
 section
 section
 section
@@ -788,9 +788,9 @@ private theorem signCore_matches_false (x : Nat) (rows : Nat → Nat)
     (m : List Bool) (a r : State) (initial : Fits rows (initialCode false) a r)
     (start : OCut (if false then 1 else 85) origin r) (htag : TagReady r)
     (hclear : a.basis signHost = false) :
-    run (signCore false) (m.drop (measurementCount signBracket)) a =
+    run (signCore false) (m.drop (measurementCount signErase)) a =
       run (group84 false) (signOldGroupTape false m) a := by
-  let t := m.drop (measurementCount signBracket)
+  let t := m.drop (measurementCount signErase)
   let P := signTagCore (group84SignBody false)
   let P' := signTagCore (group84Body false)
   let R := ogroup false 1 9
@@ -807,7 +807,7 @@ private theorem signCore_matches_false (x : Nat) (rows : Nat → Nat)
 
 
 private def forwardBodyEq (m : List Bool) (a : State) : Prop :=
-  let t := m.drop (measurementCount signBracket)
+  let t := m.drop (measurementCount signErase)
   let early := ogroup true 1 9
   let mt := t.drop (measurementCount early)
   let a1 := run early t a
@@ -815,14 +815,14 @@ private def forwardBodyEq (m : List Bool) (a : State) : Prop :=
     run (signTagCore (group84Body true)) (oldTagTape true mt) a1
 
 private def forwardJoinEq (m : List Bool) (a : State) : Prop :=
-  let t := m.drop (measurementCount signBracket)
+  let t := m.drop (measurementCount signErase)
   let early := ogroup true 1 9
   run (early ++ signTagCore (group84SignBody true)) t a =
     run (early ++ signTagCore (group84Body true))
       (joinTapes early t (oldTagTape true (t.drop (measurementCount early)))) a
 
 private def coreRunEq (d : Bool) (m : List Bool) (a : State) : Prop :=
-  run (signCore d) (m.drop (measurementCount signBracket)) a =
+  run (signCore d) (m.drop (measurementCount signErase)) a =
     run (group84 d) (signOldGroupTape d m) a
 
 
@@ -836,7 +836,7 @@ private theorem forwardBodyRun
     (m : List Bool) (a r : State) (initial : Fits rows (initialCode true) a r)
     (start : OCut (if true then 1 else 85) origin r) (htag : TagReady r)
     (hclear : a.basis signHost = false) : forwardBodyEq m a := by
-  let t := m.drop (measurementCount signBracket)
+  let t := m.drop (measurementCount signErase)
   let early := ogroup true 1 9
   let mt := t.drop (measurementCount early)
   let a1 := run early t a
@@ -861,7 +861,7 @@ private theorem forwardBodyRun
 
 private theorem forwardJoin (m : List Bool) (a : State) (body : forwardBodyEq m a) :
     forwardJoinEq m a := by
-  let t := m.drop (measurementCount signBracket)
+  let t := m.drop (measurementCount signErase)
   let early := ogroup true 1 9
   let mt := t.drop (measurementCount early)
   let a1 := run early t a
@@ -885,8 +885,8 @@ private theorem forwardReferenceProgram :
 
 
 private theorem forwardTape (m : List Bool) :
-    signOldGroupTape true m = joinTapes (ogroup true 1 9) (m.drop (measurementCount signBracket))
-      (oldTagTape true ((m.drop (measurementCount signBracket)).drop
+    signOldGroupTape true m = joinTapes (ogroup true 1 9) (m.drop (measurementCount signErase))
+      (oldTagTape true ((m.drop (measurementCount signErase)).drop
         (measurementCount (ogroup true 1 9)))) := by
   simp only [signOldGroupTape, oldTagTape, if_true]
 
@@ -905,9 +905,9 @@ private theorem forwardGoalEq (m : List Bool) (a : State) :
   unfold coreRunEq forwardJoinEq
   exact runGoalCongr (signCore true) (ogroup true 1 9 ++ signTagCore (group84SignBody true))
     (group84 true) (ogroup true 1 9 ++ signTagCore (group84Body true))
-    (m.drop (measurementCount signBracket)) (signOldGroupTape true m)
-    (joinTapes (ogroup true 1 9) (m.drop (measurementCount signBracket))
-      (oldTagTape true ((m.drop (measurementCount signBracket)).drop
+    (m.drop (measurementCount signErase)) (signOldGroupTape true m)
+    (joinTapes (ogroup true 1 9) (m.drop (measurementCount signErase))
+      (oldTagTape true ((m.drop (measurementCount signErase)).drop
         (measurementCount (ogroup true 1 9)))))
     a forwardActualProgram forwardReferenceProgram (forwardTape m)
 
@@ -949,7 +949,7 @@ private theorem signCore_matches (d : Bool) (x : Nat) (rows : Nat → Nat)
     (m : List Bool) (a r : State) (initial : Fits rows (initialCode d) a r)
     (start : OCut (if d then 1 else 85) origin r) (htag : TagReady r)
     (hclear : a.basis signHost = false) :
-    run (signCore d) (m.drop (measurementCount signBracket)) a =
+    run (signCore d) (m.drop (measurementCount signErase)) a =
       run (group84 d) (signOldGroupTape d m) a := by
   change coreRunEq d m a
   exact coreCases d rows origin m a r
@@ -1111,8 +1111,8 @@ private theorem signBracket_zero (s : State) (m : List Bool)
     (clean : ∀ i ∈ [0, 5, 9, 10, 11], s.basis (prefixLoanPort i) = false)
     (used : regValue p0Sites s.basis ∈ TagPack1542.used7)
     (ready : s.basis signHost = signDatum s) :
-    run signBracket m s = signZero s := by
-  rw [signBracket_run s m clean used]
+    run signErase m s = signZero s := by
+  rw [signErase_run s m clean used ready]
   change CheckpointSignLoan.flip signHost (signDatum s) s = signZero s
   apply State.extensionality
   · rfl
@@ -1239,10 +1239,10 @@ end
 
 private theorem signGroup_split (d : Bool) (m : List Bool) (a : State) :
     run (group84Sign d) m a =
-      let t := m.drop (measurementCount signBracket)
+      let t := m.drop (measurementCount signErase)
       run signBracket (t.drop (measurementCount (signCoreE d)))
-        (run (signCoreE d) t (run signBracket m a)) := by
-  change run ((signBracket ++ signCoreE d) ++ signBracket) m a = _
+        (run (signCoreE d) t (run signErase m a)) := by
+  change run ((signErase ++ signCoreE d) ++ signBracket) m a = _
   simp only [List.append_assoc, run_append, run_take]
 
 open private tagReady_run_outside from ECDSAAdd.Submission.Entrant.MainM0 in
@@ -1258,7 +1258,7 @@ theorem othree_run_sign (d : Bool) (x : Nat) (rows : Nat → Nat)
       (run (PacketSequence.program d (opk d) 1 84) (oreferenceTapeSign d m) r) := by
   let ref := PacketSequence.program d (opk d) 1 84
   let tape := oreferenceTapeSign d m
-  let a1 := run (signCoreE d) (m.drop (measurementCount signBracket)) (signZero a)
+  let a1 := run (signCoreE d) (m.drop (measurementCount signErase)) (signZero a)
   have startFrames := ocut_signFrames d x rows rb origin ctx tr history r start
   have startDatum := signDatum_of_fits initial
     (fits_signPayload_parity d rows (initialCode d) a r initial (fun j _ => initial_signCode d j) startFrames)
@@ -1270,14 +1270,14 @@ theorem othree_run_sign (d : Bool) (x : Nat) (rows : Nat → Nat)
   have zeroFit := signZero_fits initial
   have zeroCut := signZero_cut start
   have zeroTag := signZero_tag r htag
-  have hpad : (signPadTape d m).drop (measurementCount signBracket) =
-      signEarlyTape d (m.drop (measurementCount signBracket)) :=
+  have hpad : (signPadTape d m).drop (measurementCount signErase) =
+      signEarlyTape d (m.drop (measurementCount signErase)) :=
     List.drop_left' List.length_replicate
   have core0 := signCore_matches d x rows rb origin ctx en tr history (signPadTape d m) (signZero a) (signZero r)
     zeroFit zeroCut zeroTag (signZero_at a)
   rw [hpad] at core0
   have core : a1 = run (group84 d) (signOldGroupTape d (signPadTape d m)) (signZero a) :=
-    (signCoreE_matches d x rows rb origin ctx en tr history (m.drop (measurementCount signBracket))
+    (signCoreE_matches d x rows rb origin ctx en tr history (m.drop (measurementCount signErase))
       (signZero a) (signZero r) zeroFit zeroCut zeroTag (signZero_at a)).trans core0
   have mid := othree_run d x rows rb origin ctx en tr history (signOldGroupTape d (signPadTape d m))
     (signZero a) (signZero r) zeroFit zeroCut zeroTag
@@ -7933,8 +7933,8 @@ theorem programNC_cost (c : Cost) {cx cy : Fp} (hc : curve.toAffine.Nonsingular 
   omega
 
 /-- Toffoli, measurement and slot bounds of the NC caller: 502 Toffolis and 502 measurements fewer. -/
-theorem metricsNC (C : Point) : toffoliCount (programNC C) ≤ 2006649 ∧
-    measurementCount (programNC C) ≤ 1445581 ∧ gateSlots (programNC C) ≤ 67995838 := by
+theorem metricsNC (C : Point) : toffoliCount (programNC C) ≤ 2006622 ∧
+    measurementCount (programNC C) ≤ 1445566 ∧ gateSlots (programNC C) ≤ 67994118 := by
   have m := metricsOld C
   cases C with
   | zero =>
@@ -7946,7 +7946,7 @@ theorem metricsNC (C : Point) : toffoliCount (programNC C) ≤ 2006649 ∧
     have st := slots_ge OddFullPass.HalfConvertOdd.canon760OddLoan
     have se := slots_ge OddFullPass.HalfConvertOdd.center760OddLoan
     have sq := squareNC_counts (ReflectionE1.correction cx)
-    have hw : toffoliCount signWin = 5 ∧ measurementCount signWin = 4 ∧ gateSlots signWin = 150 := by
+    have hw : toffoliCount signWin = 5 ∧ measurementCount signWin = 4 ∧ gateSlots signWin = 126 := by
       decide +kernel
     have hu : toffoliCount FourScratchWindow.unprefix = 7 ∧ measurementCount FourScratchWindow.unprefix = 5 ∧
         gateSlots FourScratchWindow.unprefix = 402 := by decide +kernel
@@ -8344,7 +8344,7 @@ set_option maxHeartbeats 1500000
 
 /-- The square's `CCX G0 G0 _` is the one repeated control of the NC caller: normalization
 turns it into a `CX`, so the entry has one Toffoli fewer than `programNC`. -/
-theorem toffoliNC_normalized (C : Point) : toffoliCount (normalizeProgram (programNC C)) ≤ 2006648 := by
+theorem toffoliNC_normalized (C : Point) : toffoliCount (normalizeProgram (programNC C)) ≤ 2006621 := by
   have m := (metricsNC C).1
   cases C with
   | zero => exact Nat.zero_le _ |>.trans' (by simp [programNC, normalizeProgram, toffoliCount])
@@ -8372,7 +8372,7 @@ open Arithmetic Secp256k1 Challenge Baselines
 
 /-- The NC entry: both field converters deleted, square reading the odd word. -/
 def entryNC : Challenge.Entry := fun C => normalizeProgram (WindowParityCaller.programNC C)
-def boundsNC : Challenge.Bounds := ⟨2006648,1445581,1542,67995838⟩
+def boundsNC : Challenge.Bounds := ⟨2006621,1445566,1542,67994118⟩
 
 theorem certificateOfSemanticsNC
     (sem : ∀ C b R, Triple (encodes b R) (WindowParityCaller.programNC C)
@@ -8381,7 +8381,7 @@ theorem certificateOfSemanticsNC
   physical C := Baselines.normalize_physical _ (WindowPhysical.physicalNC C)
   toffoli_le C := WindowParityCaller.toffoliNC_normalized C
   measurements_le C := by
-    change measurementCount (normalizeProgram _) ≤ 1445581
+    change measurementCount (normalizeProgram _) ≤ 1445566
     rw [normalize_measurements]
     exact (WindowParityCaller.metricsNC C).2.1
   qubits_le C := by
@@ -8389,7 +8389,7 @@ theorem certificateOfSemanticsNC
     rw [normalize_qubits]
     exact WindowSites.widthNC C
   gateSlots_le C := by
-    change gateSlots (normalizeProgram _) ≤ 67995838
+    change gateSlots (normalizeProgram _) ≤ 67994118
     rw [normalize_slots]
     exact (WindowParityCaller.metricsNC C).2.2
 
@@ -45626,6 +45626,90 @@ theorem walkRFalse450 (tail : Nat) (bound : 16 + (435 + tail) ≤ 506)
   have num : 435 + tail = 29 + (406 + tail) := by omega
   simp only [Stair44WalkRun.backward, num, a, app, ren] at old
   simp only [WindowWalkCosts.backward450, app, ren]
+  exact ⟨⟨⟨old.1.1.1, native new⟩, old.1.2⟩, old.2⟩
+
+end ECDSAAdd.Entrant.StairPacket.WindowSites
+end
+
+-- ==== assemble.py: piece P3_MainB_plus [1..] ====
+section
+-- ==== P3 late450+ (MainB.lean): directly after P3_MainB.lean (same place) ====
+-- The late450+ walks `forward450P` / `backward450P` (P3_MainM_plus.lean): soundness and site avoidance, as the 450 versions.
+
+namespace ECDSAAdd.Entrant.StairPacket.WindowPhysical
+open private firstDom restDom from ECDSAAdd.Submission.Entrant.MainM0
+open Arithmetic MappedCompressed Secp256k1 Baselines StairPhysicalV3 StairRestSupport
+open Stair44Outer StairConcreteAssembly Stair44WalkMap
+set_option maxHeartbeats 2500000
+set_option maxRecDepth 20000
+attribute [local irreducible] wires GatePhysical
+
+theorem fwFalse450P (tail n : Nat) (hn : 15 + (435 + tail) = n)
+    (ref_ : Sound (Rolling1588TickGap.forward false 1 n))
+    (p : GatePhysical Shadow20.MergeCut.forward450MP) : Sound (WindowWalkCosts.forward450P tail) := by
+  subst n
+  rw [forward_append false 15 1 (435 + tail)] at ref_
+  obtain ⟨early, late⟩ := parts ref_
+  change Sound (Rolling1588TickGap.forward false 16 (435 + tail)) at late
+  rw [show 435 + tail = 29 + (406 + tail) by omega, forward_append false 29 16 (406 + tail)] at late
+  obtain ⟨pre, ms⟩ := parts late
+  change Sound (Rolling1588TickGap.forward false 45 (406 + tail)) at ms
+  rw [forward_append false 406 45 tail] at ms
+  have patch : Sound Shadow20.MergeCut.forward450MP := ⟨p, dom PartialSites.forward450P_domain⟩
+  have mid := sound_append (sound_append pre patch) (parts ms).2
+  exact sound_append (sound_rename _ first.injective firstDom early) (sound_rename _ rest.injective restDom mid)
+
+theorem bwFalse450P (tail n : Nat) (hn : 15 + (435 + tail) = n)
+    (ref_ : Sound (Rolling1588.reverse false 1 n))
+    (p : GatePhysical Shadow20.MergeCut.reverse450MP) : Sound (WindowWalkCosts.backward450P tail) := by
+  subst n
+  rw [reverse_append false 15 1 (435 + tail)] at ref_
+  obtain ⟨late, early⟩ := parts ref_
+  change Sound (Rolling1588.reverse false 16 (435 + tail)) at late
+  rw [show 435 + tail = 29 + (406 + tail) by omega, reverse_append false 29 16 (406 + tail)] at late
+  obtain ⟨ms, pre⟩ := parts late
+  change Sound (Rolling1588.reverse false 45 (406 + tail)) at ms
+  rw [reverse_append false 406 45 tail] at ms
+  have patch : Sound Shadow20.MergeCut.reverse450MP := ⟨p, dom PartialSites.reverse450P_domain⟩
+  have mid := sound_append (sound_append (parts ms).1 patch) pre
+  exact sound_append (sound_rename _ rest.injective restDom mid) (sound_rename _ first.injective firstDom early)
+
+end ECDSAAdd.Entrant.StairPacket.WindowPhysical
+
+namespace ECDSAAdd.Entrant.StairPacket.WindowSites
+open Arithmetic MappedCompressed Secp256k1 Baselines StairSiteAvoidance StairSiteEasy
+open StairConcreteAssembly Stair44Outer
+set_option maxRecDepth 18000
+set_option maxHeartbeats 3000000
+set_option linter.unusedSimpArgs false
+attribute [local irreducible] wires renameProgram
+
+theorem walkFFalse450P (tail : Nat) (bound : 16 + (435 + tail) ≤ 506)
+    (new : GoodWindow Shadow20.MergeCut.forward450MP) :
+    PieceOK reserved PP (WindowWalkCosts.forward450P tail) := by
+  have old := weaken (Stair44PhaseSites.forward false (435 + tail) bound)
+  have a := StairRestSupport.forward_append false 29 16 (406 + tail)
+  have b := StairRestSupport.forward_append false 406 45 tail
+  change Rolling1588TickGap.forward false 16 (29 + (406 + tail)) =
+    Rolling1588TickGap.forward false 16 29 ++ Rolling1588TickGap.forward false 45 (406 + tail) at a
+  rw [b] at a
+  have num : 435 + tail = 29 + (406 + tail) := by omega
+  simp only [Stair44WalkRun.forward, num, a, app, ren] at old
+  simp only [WindowWalkCosts.forward450P, app, ren]
+  exact ⟨old.1, ⟨old.2.1, native new⟩, old.2.2.2⟩
+
+theorem walkRFalse450P (tail : Nat) (bound : 16 + (435 + tail) ≤ 506)
+    (new : GoodWindow Shadow20.MergeCut.reverse450MP) :
+    PieceOK reserved PP (WindowWalkCosts.backward450P tail) := by
+  have old := weaken (Stair44PhaseSites.backward false (435 + tail) bound)
+  have a := StairRestSupport.reverse_append false 29 16 (406 + tail)
+  have b := StairRestSupport.reverse_append false 406 45 tail
+  change Rolling1588.reverse false 16 (29 + (406 + tail)) =
+    Rolling1588.reverse false 45 (406 + tail) ++ Rolling1588.reverse false 16 29 at a
+  rw [b] at a
+  have num : 435 + tail = 29 + (406 + tail) := by omega
+  simp only [Stair44WalkRun.backward, num, a, app, ren] at old
+  simp only [WindowWalkCosts.backward450P, app, ren]
   exact ⟨⟨⟨old.1.1.1, native new⟩, old.1.2⟩, old.2⟩
 
 end ECDSAAdd.Entrant.StairPacket.WindowSites

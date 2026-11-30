@@ -414,7 +414,7 @@ theorem cutRow0Pk_B1_delta :
   exact ⟨by omega, by omega⟩
 
 theorem totalsB1NC (C : Point) :
-    toffoliCount (programB1NC C) ≤ 2005471 ∧ measurementCount (programB1NC C) ≤ 1445530 := by
+    toffoliCount (programB1NC C) ≤ 2005444 ∧ measurementCount (programB1NC C) ≤ 1445515 := by
   have h0 := WindowParityCaller.metricsNC C
   cases C with
   | zero => simp [programB1NC, toffoliCount, measurementCount]
@@ -443,7 +443,7 @@ theorem totalsB1NC (C : Point) :
     exact ⟨by omega, by omega⟩
 
 theorem toffoliB1NC_normalized (C : Point) :
-    toffoliCount (normalizeProgram (programB1NC C)) ≤ 2005470 := by
+    toffoliCount (normalizeProgram (programB1NC C)) ≤ 2005443 := by
   have m := (totalsB1NC C).1
   cases C with
   | zero => exact Nat.zero_le _ |>.trans' (by simp [programB1NC, normalizeProgram, toffoliCount])
@@ -491,12 +491,12 @@ theorem slotsB1NC (C : Point) : gateSlots (programB1NC C) ≤ 68500000 := by
       (by rw [hsl]; exact (Shadow20.MergeCut.slots_le true).trans (WindowSlots.mixed425_slots_F true))
       (by rw [hsl]; exact (Shadow20.MergeCut.rslots_le true).trans ((WindowSlots.mixed425_slots_R true).trans (by omega)))
     rw [hsl] at hwf hwb hwt
-    have hfd := WindowCallerCosts.field_delta_slots true 86615 (by
+    have hfd := WindowCallerCosts.field_delta_slots true 86568 (by
       have h := WindowFieldCosts.group_slots true
       have hd := (WindowFieldCosts.SignCounts.group_delta true).2.2
       simp only [if_true] at h
       rw [show Stair44Resources.slots.measure = gateSlots from rfl] at h ⊢; omega)
-    have hfm := WindowCallerCosts.field_delta_slots false 106735 (by
+    have hfm := WindowCallerCosts.field_delta_slots false 106688 (by
       have h := WindowFieldCosts.group_slots false
       have hd := (WindowFieldCosts.SignCounts.group_delta false).2.2
       simp only [Bool.false_eq_true, if_false] at h
@@ -516,7 +516,7 @@ theorem slotsB1NC (C : Point) : gateSlots (programB1NC C) ≤ 68500000 := by
     rw [show Stair44Resources.slots.measure = gateSlots from rfl] at hfd hfm hfc hncF hncE hfp hfu
     simp only [if_true] at hfd
     simp only [Bool.false_eq_true, if_false] at hfm
-    have hwS : gateSlots WindowParityCaller.signWin = 150 := by decide +kernel
+    have hwS : gateSlots WindowParityCaller.signWin = 126 := by decide +kernel
     have huS : gateSlots FourScratchWindow.unprefix = 402 := by decide +kernel
     have hclS : gateSlots FourScratchWindow.clearProgram = 365 := by decide +kernel
     have hsq := (WindowParityCaller.squareNC_counts (ReflectionE1.correction cx)).2.2
@@ -1486,7 +1486,7 @@ open ECDSAAdd.Entrant.StairPacket
 open ECDSAAdd.Entrant.StairPacket.TailB1
 
 def entryB1NC : Challenge.Entry := fun C => normalizeProgram (programB1NC C)
-def boundsB1NC : Challenge.Bounds := ⟨2005470, 1445530, 1542, 68500000⟩
+def boundsB1NC : Challenge.Bounds := ⟨2005443, 1445515, 1542, 68500000⟩
 
 theorem certificateOfSemanticsNC
     (sem : ∀ C b R, Triple (encodes b R) (programB1NC C) (encodes b (if b then R + C else R))) :
@@ -1495,7 +1495,7 @@ theorem certificateOfSemanticsNC
   physical C := Baselines.normalize_physical _ (physicalB1NC C)
   toffoli_le C := toffoliB1NC_normalized C
   measurements_le C := by
-    change measurementCount (normalizeProgram _) ≤ 1445530
+    change measurementCount (normalizeProgram _) ≤ 1445515
     rw [normalize_measurements]
     exact (totalsB1NC C).2
   qubits_le C := by
@@ -17335,9 +17335,449 @@ end ECDSAAdd.Entrant.StairPacket.Seg88Core
 end
 end
 
--- ==== assemble.py: piece ScratchP4b_E [1..] ====
+-- ==== assemble.py: piece P4a_Main_plus [1..] ====
 section
-/-! P4b part E: `TailB2WalkEndpoints` — 24-bank (22 + 86 + 88) `d = false` `[45..450]` open & close endpoints.
+-- ==== P4a late450+ (Main): rows B3, deltas, steps ====
+/-! The B3 rows are the B2 rows with P4a's Y cores (`P4a_MainE_plus.lean`) in place of the X cores. Interface of record
+(P4b's `StubsPlus.lean`): `TailB2.cutRow0_B3`, `TailB2.cutRow0Pk_B3`, `cutRow0_B3_delta`, `cutRow0Pk_B3_delta`,
+`cutRow0_B3_slots_le`, `cutRow0Pk_B3_slots_le`, `cutRow0_B3_sound_and_sites`, `cutRow0_B3_caller`,
+`cutRow0Pk_B3_caller`, `Seg88Core.cutRow0_div_step_B3`, `Seg88Core.cutRow0_mul_step_B3`.
+
+The B3 steps are the B2 steps (unchanged, P4d / P1c) composed with a run equality of the rows on the step's input:
+- divide: the dropped gates are the core's first pieces, right after `unpack 87`. `zeroWire` is clear there: P4d's
+  `div_cut4_prestate_B2` gives `Decoded 87` for the zero-high pre-state (hunter A's `hzW87` argument turns it into
+  `zeroWire = 0`), `unpack 87` is low, and the 22-bank pairing carries the value to the step's own state.
+- multiply: the dropped gates are the core's last pieces; the B2 row ends with `zeroWire = 0` because the B2 step's
+  conclusion pairs it with the stock row's output, and that ends with `zeroWire = 0`: P4d's `mul_cut19_uz_B2` gives
+  `run R_stk [] (zeroHigh y_mid) = u_z` with `u_z` decoded; the stock row is `packets ++ AhOdd ++ unpack 62 ++
+  (R_stk with D26 inside) ++ pack 87`, and `R_stk` is low, so its output on `zeroWire` does not depend on the high
+  wires or the tape.
+Placement: after `P4a_MainE_plus.lean`, P4d's glue (`Glue_B2`) and P1c's `P4c_mulstep`. -/
+
+namespace ECDSAAdd.Entrant.StairPacket.TailB3
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Arithmetic.MappedCompressed
+open ECDSAAdd.Entrant ECDSAAdd.Entrant.StairPacket ECDSAAdd.Entrant.StairPhysicalLayout
+
+set_option maxRecDepth 30000
+set_option maxHeartbeats 8000000
+
+/-- The basis part of a run depends only on the input basis (not on the phase or the tape). -/
+theorem run_basis_congr (P : Program) : ∀ (m m' : List Bool) (s s' : State), s.basis = s'.basis →
+    (run P m s).basis = (run P m' s').basis := by
+  induction P with
+  | nil => intro m m' s s' h; exact h
+  | cons i P ih =>
+    intro m m' s s' h
+    cases i with
+    | X t => simp only [run]; exact ih _ _ _ _ (by simp only [h])
+    | CX c t => simp only [run]; exact ih _ _ _ _ (by simp only [h])
+    | CCX a b t => simp only [run]; exact ih _ _ _ _ (by simp only [h])
+    | measureX t c0 c1 => simp only [run]; exact ih _ _ _ _ (by simp only [measureAndCorrect, correct_basis, h])
+
+/-- hunter A's `hzW87`: in a `Decoded 87` state the previous letter `zeroWire` is clear. -/
+theorem zw_of_decoded (x : Nat) (good : WideReference.Bounds x ECDSAAdd.p) (u : State)
+    (hdec : StairFirstTickV3.Decoded 87 x ECDSAAdd.p u.basis) : u.basis zeroWire = false := by
+  have hg : ∀ (s : Bool) (u v : Int), (SkywalkRails.encode false s u v).g = false := by
+    intro s u v; simp only [SkywalkRails.encode, Bool.false_eq_true, if_false]
+  have hp := hdec.previous
+  rw [StairPhysicalLayout.segmentMap_previous 87 (by decide)] at hp
+  have h0 : ∀ r : SkywalkRails.State, StairSegment.railAt r (startFor 87 - startFor 87) = r := by
+    intro r; rw [Nat.sub_self]; rfl
+  rw [h0, StairBridgeDomain.orient_realRails x ECDSAAdd.p _ good.positive good.odd, hg] at hp
+  exact hp
+
+theorem zw_low : zeroWire < base 4000 := by decide
+theorem zw_not_arch : zeroWire ∉ StockArchiveBanks.archives := by
+  have h : StockArchiveBanks.archives.contains zeroWire = false := by decide +kernel
+  intro hm; rw [List.contains_iff_mem.mpr hm] at h; exact Bool.noConfusion h
+theorem fE_zw : ExteriorPorts.fieldEquiv zeroWire = zeroWire := by decide
+
+/-- A run equality under `pullIn` lifts to the `fieldEquiv`-renamed programs. -/
+theorem run_fE_congr (P Q : Program) (m : List Bool) (a : State)
+    (h : run P m (StairField2V3Seg.pullIn a) = run Q m (StairField2V3Seg.pullIn a)) :
+    run (renameProgram ExteriorPorts.fieldEquiv P) m a = run (renameProgram ExteriorPorts.fieldEquiv Q) m a :=
+  run_rename_congr_pool_at ExteriorPorts.fieldEquiv (wires P ∪ wires Q)
+    (fun _ _ _ _ e => ExteriorPorts.fieldEquiv.injective e) P Q Finset.subset_union_left Finset.subset_union_right m a h
+
+/-- The `zeroWire` bit of a `fieldEquiv`-renamed run is the one of the plain run on `pullIn`. -/
+theorem fE_zw_basis (P : Program) (m : List Bool) (a : State) :
+    (run (renameProgram ExteriorPorts.fieldEquiv P) m a).basis zeroWire =
+      (run P m (StairField2V3Seg.pullIn a)).basis zeroWire := by
+  have r := run_rename_pool ExteriorPorts.fieldEquiv (wires P ∪ {zeroWire})
+    (fun _ _ _ _ e => ExteriorPorts.fieldEquiv.injective e) P Finset.subset_union_left m
+    (StairField2V3Seg.pullIn a) a rfl (fun _ _ => rfl)
+  have h := r.2 zeroWire (Finset.mem_union_right _ (Finset.mem_singleton_self _))
+  rwa [fE_zw] at h
+
+end ECDSAAdd.Entrant.StairPacket.TailB3
+
+namespace ECDSAAdd.Entrant.StairPacket.TailB2
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Arithmetic.MappedCompressed
+open ECDSAAdd.Secp256k1 ECDSAAdd.Challenge ECDSAAdd.Baselines
+open ECDSAAdd.Entrant ECDSAAdd.Entrant.StairConcreteAssembly
+open ECDSAAdd.Entrant.StairPacket
+
+set_option maxRecDepth 30000
+set_option maxHeartbeats 8000000
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+
+open private pieceOK_sub from ECDSAAdd.Submission.Entrant.MainM0
+-- `q ∈ wires P` must never be reduced: whnf would evaluate the whole program (e.g. a `have` about `wires cutRow0Pk_B3`).
+attribute [local irreducible] wires
+
+/-! ### Rows as functions of the core -/
+
+/-- Row 0 (`divide`) with core `c` (`cutRow0_B2 = rowDivOf core450FX`). -/
+def rowDivOf (c : Program) : Program :=
+  let p := checkpointPrimitives
+  let w := StairPhysicalPrimitives.midSegmentMap (StairPhysicalPrimitives.segmentOf 426)
+  let F := History5.historyMap w 425
+  let hp := OddFullPass.P1LifeLoan.hostPlan1542
+  (p.unpack 87 ++ renameProgram phiSeg87' c ++ p.orient 450 ++ ArchiveSeg88.loadP ++ p.pack 62 ++
+    renameProgram (MeasuredCodec5.label F) PackCutTrip.E138) ++
+  (StairLoan.rebindMany (StairSchedule.exclusiveRoles.drop 14) (hp.group true 14 85 5)
+    (renameProgram (OB5.sig 511) (renameProgram (shifted (Placement5.pi 85)) (PackCutOdd.oddBasePacketTail 14 85))) ++
+   FieldBank86_1542.oten1542 86 true ++
+   FieldBank86_1542.oten1542 88 true)
+
+/-- Row 0 (`multiply`) with core `c` (`cutRow0Pk_B2 = rowMulOf core450RX`). -/
+def rowMulOf (c : Program) : Program :=
+  let p := checkpointPrimitives
+  let w := PackCutExitRows.segW 425
+  let F := History5.historyMap w 425
+  (FieldBank86_1542.oten1542 88 false ++
+   FieldBank86_1542.oten1542 86 false ++
+   PackCutOddExit.AhOdd 14 85 0) ++
+  (p.unpack 62 ++ ArchiveSeg88.restoreP ++ p.orientR 450 ++
+   renameProgram (MeasuredCodec5.label F) PackCutExit.D26 ++
+   renameProgram phiSeg87' c ++ p.pack 87)
+
+theorem cutRow0_B2_eq : cutRow0_B2 = rowDivOf core450FX := rfl
+theorem cutRow0Pk_B2_eq : cutRow0Pk_B2 = rowMulOf core450RX := rfl
+
+/-- late450+ row 0 (`divide`): the Y core. -/
+def cutRow0_B3 : Program := rowDivOf TailB3.core450FY
+/-- late450+ row 0 (`multiply`): the Y core. -/
+def cutRow0Pk_B3 : Program := rowMulOf TailB3.core450RY
+
+/-- The pieces after the core in the `divide` row. -/
+def restDiv : Program :=
+  checkpointPrimitives.orient 450 ++ (ArchiveSeg88.loadP ++ (checkpointPrimitives.pack 62 ++
+    (renameProgram (MeasuredCodec5.label (History5.historyMap
+      (StairPhysicalPrimitives.midSegmentMap (StairPhysicalPrimitives.segmentOf 426)) 425)) PackCutTrip.E138 ++
+    (StairLoan.rebindMany (StairSchedule.exclusiveRoles.drop 14) (OddFullPass.P1LifeLoan.hostPlan1542.group true 14 85 5)
+      (renameProgram (OB5.sig 511) (renameProgram (shifted (Placement5.pi 85)) (PackCutOdd.oddBasePacketTail 14 85))) ++
+     (FieldBank86_1542.oten1542 86 true ++ FieldBank86_1542.oten1542 88 true)))))
+
+/-- The pieces before the core in the `multiply` row. -/
+def preMul : Program :=
+  FieldBank86_1542.oten1542 88 false ++ (FieldBank86_1542.oten1542 86 false ++ (PackCutOddExit.AhOdd 14 85 0 ++
+    (checkpointPrimitives.unpack 62 ++ (ArchiveSeg88.restoreP ++ (checkpointPrimitives.orientR 450 ++
+      renameProgram (MeasuredCodec5.label (History5.historyMap (PackCutExitRows.segW 425) 425)) PackCutExit.D26)))))
+
+attribute [local irreducible] renameProgram FieldBank86_1542.oten1542 ArchiveSeg88.loadP ArchiveSeg88.restoreP in
+theorem rowDivOf_split (c : Program) :
+    rowDivOf c = checkpointPrimitives.unpack 87 ++ (renameProgram phiSeg87' c ++ restDiv) := by
+  simp only [rowDivOf, restDiv, List.append_assoc]
+
+attribute [local irreducible] renameProgram FieldBank86_1542.oten1542 ArchiveSeg88.loadP ArchiveSeg88.restoreP in
+theorem rowMulOf_split (c : Program) :
+    rowMulOf c = preMul ++ (renameProgram phiSeg87' c ++ checkpointPrimitives.pack 87) := by
+  simp only [rowMulOf, preMul, List.append_assoc]
+
+/-! ### Counts, slots, wires -/
+
+theorem cutRow0_B3_rel :
+    toffoliCount cutRow0_B3 + 49 = toffoliCount cutRow0_B2 ∧
+    measurementCount cutRow0_B3 = measurementCount cutRow0_B2 ∧
+    toffoliCount cutRow0Pk_B3 + 48 = toffoliCount cutRow0Pk_B2 ∧
+    measurementCount cutRow0Pk_B3 = measurementCount cutRow0Pk_B2 := by
+  have hc := TailB3.core450Y_counts_rel
+  rw [cutRow0_B2_eq, cutRow0Pk_B2_eq, cutRow0_B3, cutRow0Pk_B3, rowDivOf_split, rowDivOf_split,
+    rowMulOf_split, rowMulOf_split]
+  simp only [toffoliCount_append, measurementCount_append, (renameProgram_counts _ _).1, (renameProgram_counts _ _).2]
+  omega
+
+/-- Row-0 delta, `divide` (late450+): `stock - B3 = 1469 - T(coreE5F)`. -/
+theorem cutRow0_B3_delta :
+    toffoliCount cutRow0_B3 + 1469 =
+      toffoliCount (PackCutOdd.cutRowOdd 87 62 425 450 14 85 4) + toffoliCount coreE5F ∧
+    measurementCount cutRow0_B3 + 607 =
+      measurementCount (PackCutOdd.cutRowOdd 87 62 425 450 14 85 4) + measurementCount coreE5F + 202 := by
+  have h := cutRow0_B2_delta
+  have r := cutRow0_B3_rel
+  omega
+
+/-- Row-0 delta, `multiply` (late450+): `stock - B3 = 1449 - T(coreE5R)`. -/
+theorem cutRow0Pk_B3_delta :
+    toffoliCount cutRow0Pk_B3 + 1449 =
+      toffoliCount (PackCutOddExit.cutRowOddPk 87 62 425 450 14 85 4) + toffoliCount coreE5R ∧
+    measurementCount cutRow0Pk_B3 + 596 =
+      measurementCount (PackCutOddExit.cutRowOddPk 87 62 425 450 14 85 4) + measurementCount coreE5R + 169 := by
+  have h := cutRow0Pk_B2_delta
+  have r := cutRow0_B3_rel
+  omega
+
+theorem cutRow0_B3_slots_rel : gateSlots cutRow0_B3 ≤ gateSlots cutRow0_B2 ∧ gateSlots cutRow0Pk_B3 ≤ gateSlots cutRow0Pk_B2 := by
+  have hc := TailB3.core450Y_slots_le
+  rw [cutRow0_B2_eq, cutRow0Pk_B2_eq, cutRow0_B3, cutRow0Pk_B3, rowDivOf_split, rowDivOf_split,
+    rowMulOf_split, rowMulOf_split]
+  simp only [Challenge.gateSlots_append, Baselines.rename_gateSlots]
+  omega
+
+theorem cutRow0_B3_slots_le :
+    gateSlots cutRow0_B3 ≤ gateSlots (PackCutOdd.cutRowOdd 87 62 425 450 14 85 4) + gateSlots coreE5F + 110000 :=
+  le_trans cutRow0_B3_slots_rel.1 cutRow0_B2_slots_le
+
+theorem cutRow0Pk_B3_slots_le :
+    gateSlots cutRow0Pk_B3 ≤ gateSlots (PackCutOddExit.cutRowOddPk 87 62 425 450 14 85 4) + gateSlots coreE5R + 112000 :=
+  le_trans cutRow0_B3_slots_rel.2 cutRow0Pk_B2_slots_le
+
+theorem rename_wires_mono (f : Wire → Wire) {P Q : Program} (h : wires P ⊆ wires Q) :
+    wires (renameProgram f P) ⊆ wires (renameProgram f Q) := by
+  rw [renameProgram_support, renameProgram_support]; exact Finset.image_subset_image h
+
+theorem cutRow0_B3_wires_sub : wires cutRow0_B3 ⊆ wires cutRow0_B2 := by
+  rw [cutRow0_B2_eq, cutRow0_B3, rowDivOf_split, rowDivOf_split]
+  simp only [wires_append]
+  exact Finset.union_subset_union (Finset.Subset.refl _)
+    (Finset.union_subset_union (rename_wires_mono _ TailB3.core450Y_wires_sub.1) (Finset.Subset.refl _))
+
+theorem cutRow0Pk_B3_wires_sub : wires cutRow0Pk_B3 ⊆ wires cutRow0Pk_B2 := by
+  rw [cutRow0Pk_B2_eq, cutRow0Pk_B3, rowMulOf_split, rowMulOf_split]
+  simp only [wires_append]
+  exact Finset.union_subset_union (Finset.Subset.refl _)
+    (Finset.union_subset_union (rename_wires_mono _ TailB3.core450Y_wires_sub.2) (Finset.Subset.refl _))
+
+theorem cutRow0_B3_caller : wires cutRow0_B3 ⊆ StairSemanticFinal.callerDomain :=
+  Finset.Subset.trans cutRow0_B3_wires_sub cutRow0_B2_caller
+
+theorem cutRow0Pk_B3_caller : wires cutRow0Pk_B3 ⊆ StairSemanticFinal.callerDomain :=
+  Finset.Subset.trans cutRow0Pk_B3_wires_sub cutRow0Pk_B2_caller
+
+theorem cutRow0_B3_sound_and_sites :
+    StairPhysicalV3.Sound cutRow0_B3 ∧
+    StairSiteAvoidance.PieceOK WindowSites.reserved StairSiteAvoidance.TP cutRow0_B3 ∧
+    StairPhysicalV3.Sound cutRow0Pk_B3 ∧
+    StairSiteAvoidance.PieceOK WindowSites.reserved StairSiteAvoidance.TP cutRow0Pk_B3 := by
+  obtain ⟨sD, kD, sM, kM⟩ := cutRow0_B2_sound_and_sites
+  have sApp : ∀ {A B : Program}, StairPhysicalV3.Sound (A ++ B) ↔ StairPhysicalV3.Sound A ∧ StairPhysicalV3.Sound B :=
+    fun {_ _} => WindowPhysical.app
+  have yS := TailB3.segCore450Y_sound
+  have hsD : ∀ q ∈ wires cutRow0_B3, q ∈ wires cutRow0_B2 := fun q hq => Finset.mem_of_subset cutRow0_B3_wires_sub hq
+  have hsM : ∀ q ∈ wires cutRow0Pk_B3, q ∈ wires cutRow0Pk_B2 := fun q hq => Finset.mem_of_subset cutRow0Pk_B3_wires_sub hq
+  refine ⟨?_, pieceOK_sub (P := cutRow0_B3) (Q := cutRow0_B2) hsD kD, ?_,
+    pieceOK_sub (P := cutRow0Pk_B3) (Q := cutRow0Pk_B2) hsM kM⟩
+  · rw [cutRow0_B2_eq, rowDivOf_split] at sD
+    rw [cutRow0_B3, rowDivOf_split]
+    exact sApp.mpr ⟨(sApp.mp sD).1, sApp.mpr ⟨yS.1, (sApp.mp (sApp.mp sD).2).2⟩⟩
+  · rw [cutRow0Pk_B2_eq, rowMulOf_split] at sM
+    rw [cutRow0Pk_B3, rowMulOf_split]
+    exact sApp.mpr ⟨(sApp.mp sM).1, sApp.mpr ⟨yS.2, (sApp.mp (sApp.mp sM).2).2⟩⟩
+
+/-! ### Run equalities of the rows -/
+
+/-- `divide`: if `StairPhysicalLayout.zeroWire` is clear after `unpack 87`, the B3 row runs as the B2 row. -/
+theorem cutRow0_B3_run (m : List Bool) (u : State)
+    (hz : (run (checkpointPrimitives.unpack 87) (m.take (measurementCount (checkpointPrimitives.unpack 87))) u).basis
+      StairPhysicalLayout.zeroWire = false) :
+    run cutRow0_B3 m u = run cutRow0_B2 m u := by
+  have hmc : measurementCount (renameProgram phiSeg87' TailB3.core450FY) =
+      measurementCount (renameProgram phiSeg87' core450FX) := by
+    rw [(renameProgram_counts _ _).2, (renameProgram_counts _ _).2]; exact TailB3.core450Y_counts_rel.2.1
+  rw [cutRow0_B2_eq, cutRow0_B3, rowDivOf_split, rowDivOf_split, run_append, run_append, run_append, run_append, hmc,
+    TailB3.core450Y_rename_runF _ _ hz]
+
+/-- `pack 87` never touches `zeroWire` (733): sign extension, codec (declared sites) and relocation separately. -/
+theorem zw_not_pack87 : StairPhysicalLayout.zeroWire ∉ wires (checkpointPrimitives.pack 87) := by
+  show StairPhysicalLayout.zeroWire ∉ wires (StairPhysicalPrimitives.pack 87)
+  have h733 : StairPhysicalLayout.zeroWire = 733 := by decide
+  rw [h733]
+  intro h
+  simp only [StairPhysicalPrimitives.pack, wires_append, Finset.mem_union] at h
+  rcases h with (hs | hc) | hr
+  · have hk : (Shadow20.MixedFredCut425.wl (StairPhysicalPrimitives.signExt 87)).all (fun q => q != 733) = true := by
+      (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+    have h2 := List.all_eq_true.mp hk 733 ((Shadow20.MixedFredCut425.mem_wl _ _).mp hs); simp at h2
+  · have hd := StairCodec.pack_support _ 87 (by decide) hc
+    have hn : (StairCodec.declaredSites (StairPhysicalLayout.physicalLayout 87) 87).contains 733 = false := by
+      decide +kernel
+    rw [List.mem_toFinset] at hd; rw [List.contains_iff_mem.mpr hd] at hn; exact Bool.noConfusion hn
+  · have hk : (Shadow20.MixedFredCut425.wl (StairPhysicalLayout.relocate 87)).all (fun q => q != 733) = true := by
+      (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+    have h2 := List.all_eq_true.mp hk 733 ((Shadow20.MixedFredCut425.mem_wl _ _).mp hr); simp at h2
+
+/-- `multiply`: if the B2 row ends with `StairPhysicalLayout.zeroWire` clear, the B3 row runs as the B2 row. -/
+theorem cutRow0Pk_B3_run (m : List Bool) (u : State) (hz : (run cutRow0Pk_B2 m u).basis StairPhysicalLayout.zeroWire = false) :
+    run cutRow0Pk_B3 m u = run cutRow0Pk_B2 m u := by
+  have hpk := zw_not_pack87
+  have hmc : measurementCount (renameProgram phiSeg87' TailB3.core450RY) =
+      measurementCount (renameProgram phiSeg87' core450RX) := by
+    rw [(renameProgram_counts _ _).2, (renameProgram_counts _ _).2]; exact TailB3.core450Y_counts_rel.2.2.2
+  rw [cutRow0Pk_B2_eq, rowMulOf_split, run_append, run_append] at hz
+  rw [run_preserves_outside _ _ _ StairPhysicalLayout.zeroWire hpk] at hz
+  rw [cutRow0Pk_B2_eq, cutRow0Pk_B3, rowMulOf_split, rowMulOf_split, run_append, run_append, run_append, run_append,
+    hmc, TailB3.core450Y_rename_runR _ _ hz]
+
+end ECDSAAdd.Entrant.StairPacket.TailB2
+
+namespace ECDSAAdd.Entrant.StairPacket.Seg88Core
+open ECDSAAdd.Arithmetic
+open ECDSAAdd.Arithmetic.MappedCompressed
+open ECDSAAdd.Secp256k1
+open ECDSAAdd.Entrant.StairPacket.WideReference
+open ECDSAAdd.Entrant.StairConcreteAssembly
+open ECDSAAdd.Entrant.StairPhysicalLayout
+open ECDSAAdd.Entrant.StairField2V3Seg
+open ECDSAAdd.Entrant.StairPacket
+open ECDSAAdd.Entrant.StairPacket.WindowFieldMask
+open ECDSAAdd.Entrant.StairPacket.TailB1Bank86
+open ECDSAAdd.Entrant.StairPacket.FieldBank86Proof
+open ECDSAAdd.Entrant.StairPacket.TailB2Bank88
+open ECDSAAdd.Entrant.StairPacket.FieldBank88Proof
+
+set_option maxRecDepth 30000
+set_option maxHeartbeats 12000000
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+
+attribute [local irreducible] run measurementCount wires renameProgram
+  TailB2.core450FX TailB2.core450RX TailB3.core450FY TailB3.core450RY TailB2.ArchiveSeg88.loadP
+  TailB2.ArchiveSeg88.restoreP FieldBank86_1542.oten1542
+
+theorem runNil_append (A B : Program) (s : State) : run (A ++ B) [] s = run B [] (run A [] s) := by
+  rw [run_append]; simp only [List.take_nil, List.drop_nil]
+
+/-- Row-0 division step for the late450+ row `cutRow0_B3`: the B2 step through `cutRow0_B3_run`. -/
+theorem cutRow0_div_step_B3 {tOdd tStd : State} (FStd : EntryFrame tStd)
+    (hag0 : OddStockLockstep.AgreeOutsideR tOdd tStd)
+    (hR0 : regValue OddStockLockstep.fieldR tOdd.basis = P1Life.oddWord (FStd.Y / 2))
+    (a r : State) (old0 mRow0 : List Bool)
+    (hr_eq : r = run ExteriorDivReady.prefixROdd old0 tOdd)
+    (hpair0 : StockArchiveBanks.Paired false FStd.x a r (StockRowVector.rows FStd.x p)) :
+    ∃ nRow0, Paired88 false FStd.x (Shadow20.MixedChain425.row88 FStd.x p)
+      (run (renameProgram ExteriorPorts.fieldEquiv TailB2.cutRow0_B3) mRow0 a)
+      (run (renameProgram ExteriorPorts.fieldEquiv (PackCutOdd.cutRowOdd 87 62 425 450 14 85 4)) nRow0 r)
+      (StockRowVector.rows FStd.x p) := by
+  obtain ⟨n, h⟩ := cutRow0_div_step_B2 FStd hag0 hR0 a r old0 mRow0 hr_eq hpair0
+  refine ⟨n, ?_⟩
+  have good : Bounds FStd.x p := StockWalkEndpoints.bounds FStd.x FStd.x_pos FStd.x_lt
+  obtain ⟨hdec_z, -⟩ := OddStockLockstep.div_cut4_prestate_B2 FStd hag0 hR0 r old0 hr_eq
+    (mRow0.take (measurementCount (checkpointPrimitives.unpack 87))) []
+  have hz0 := TailB3.zw_of_decoded FStd.x good _ hdec_z
+  have hrow87_arch : ∀ q ∈ rowSites 87 ++ StairField2V3Seg.allBC, q ∉ StockArchiveBanks.archives := by
+    have hc : (rowSites 87 ++ StairField2V3Seg.allBC).all FieldBank86Proof.notArchB1 = true := by
+      (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+    intro q hq
+    exact FieldBank86Proof.not_mem_archives_of_notArchB1 q (List.all_eq_true.mp hc q hq)
+  have hunp_clr : ExteriorPorts.Clear (checkpointPrimitives.unpack 87) := fun q hq u =>
+    hrow87_arch q (List.mem_append_left _ (StairPhysicalPhase.unpack_inside 87 (by decide) q u)) hq
+  have hlow_u : ∀ q ∈ wires (checkpointPrimitives.unpack 87), q < base 4000 := fun q hq => by
+    have hc : (rowSites 87).all (fun z => decide (z < base 4000)) = true := by (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+    exact of_decide_eq_true (List.all_eq_true.mp hc q (StairPhysicalPhase.unpack_inside 87 (by decide) q hq))
+  have hp0_pull : StockArchiveBanks.Paired false FStd.x (pullIn a) (pullIn r) (StockRowVector.rows FStd.x p) :=
+    ExteriorPorts.pairPull ExteriorPorts.fieldEquiv ExteriorPorts.fieldEquiv.injective ExteriorPorts.fieldFix hpair0
+  have hp_u0 := hp0_pull.through _ hunp_clr (mRow0.take (measurementCount (checkpointPrimitives.unpack 87)))
+  have hred := StairField2V3SegSpec.low_reduce (checkpointPrimitives.unpack 87) hlow_u
+    (mRow0.take (measurementCount (checkpointPrimitives.unpack 87))) (pullIn r)
+  have hza : (run (checkpointPrimitives.unpack 87) (mRow0.take (measurementCount (checkpointPrimitives.unpack 87)))
+      (pullIn a)).basis zeroWire = false := by
+    rw [hp_u0.equality.2 _ TailB3.zw_not_arch, hred.2.1 _ TailB3.zw_low]; exact hz0
+  rw [TailB3.run_fE_congr _ _ mRow0 a (TailB2.cutRow0_B3_run mRow0 _ hza)]
+  exact h
+
+/-- Row-0 multiplication step for the late450+ row `cutRow0Pk_B3`: the B2 step through `cutRow0Pk_B3_run`. -/
+theorem cutRow0_mul_step_B3 (k : Nat) {s t : State} (F : ExitFrame k s)
+    (hag : OddStockLockstep.AgreeOutsideR t s)
+    (hval : regValue OddStockLockstep.fieldR t.basis = P1Life.oddWord (F.Y / 2))
+    (a r : State) (uLead mRow0 : List Bool)
+    (hr_eq : r = run (StairField2V3Replay.exitReferenceOpening ++
+        (StairSchedule.paritySetup ++ WindowExitPieces.beforeParityOddNC ++ StairSchedule.paritySetup ++
+          (StairSchedule.hostedX ++ WindowParityCaller.signWin ++
+            renameProgram ExteriorPorts.fieldEquiv
+              (StairSchedule.reverseLast StairConcreteAssembly.checkpointPrimitives ++
+                PackCutOddExit.cutRowOddPk 22 12 490 500 42 98 1 ++
+                PackCutOddExit.cutRowOddPk 32 22 480 490 37 96 1 ++
+                PackCutOddExit.cutRowOddPk 47 32 465 480 31 93 2 ++
+                PackCutOddExit.cutRowOddPk 62 47 450 465 23 90 2)))) uLead t)
+    (hpair88 : Paired88 false F.x (Shadow20.MixedChain425.row88 F.x p) a r (StockRowVector.rows F.x p)) :
+    ∃ nRow0, StockArchiveBanks.Paired false F.x
+      (run (renameProgram ExteriorPorts.fieldEquiv TailB2.cutRow0Pk_B3) mRow0 a)
+      (run (renameProgram ExteriorPorts.fieldEquiv (PackCutOddExit.cutRowOddPk 87 62 425 450 14 85 4)) nRow0 r)
+      (StockRowVector.rows F.x p) := by
+  obtain ⟨n, h⟩ := cutRow0_mul_step_B2 k F hag hval a r uLead mRow0 hr_eq hpair88
+  refine ⟨n, ?_⟩
+  -- 1. cut-19 relation of `r` (as in the B2 step)
+  have hcut19 : ∃ u19, OddStockLockstep.OddRel P1Life.oddWord P1Life.oddWord r
+      (run (StairField13V3.cut (StairField13V3Clean.xps k) 19) u19 s) := by
+    rw [hr_eq]
+    have hsh19 : StairField2V3Replay.exitReferenceOpening ++
+        (StairSchedule.paritySetup ++ WindowExitPieces.beforeParityOddNC ++ StairSchedule.paritySetup ++
+          (StairSchedule.hostedX ++ WindowParityCaller.signWin ++
+            renameProgram ExteriorPorts.fieldEquiv
+              (StairSchedule.reverseLast StairConcreteAssembly.checkpointPrimitives ++
+                PackCutOddExit.cutRowOddPk 22 12 490 500 42 98 1 ++
+                PackCutOddExit.cutRowOddPk 32 22 480 490 37 96 1 ++
+                PackCutOddExit.cutRowOddPk 47 32 465 480 31 93 2 ++
+                PackCutOddExit.cutRowOddPk 62 47 450 465 23 90 2))) = OddStockLockstep.mulPrefix19NC := by
+      simp only [OddStockLockstep.mulPrefix19NC, WindowSignBracket.SXN,
+        WindowExitPieces.beforeParityOddNC, WindowParityCaller.exitLowPrefixOddNCU,
+        WindowParityCaller.exitHeadPrefixOddNC, StairField2V3Entry.liftF, StairField13V3.fieldRename_append,
+        Six505.rename_append, ← ExteriorPorts.placedShape, List.append_assoc]
+    rw [hsh19]
+    exact OddStockLockstep.stockOddMulNC_cut19_rel k F hag hval uLead
+  obtain ⟨u19, hrel19⟩ := hcut19
+  have good : Bounds F.x p := StockWalkEndpoints.bounds F.x F.x_pos F.x_lt
+  -- 2. the stock row ends with `zeroWire` clear
+  obtain ⟨u_z, hdec_z, -, -, hRstk_eq⟩ :=
+    OddStockLockstep.mul_cut19_uz_B2 k F r u19 hrel19 [] [] [] [] [] [] []
+  have hzu := TailB3.zw_of_decoded F.x good _ hdec_z
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, hlowRs, -, -, -, hdisjS, -, -⟩ := mulB2_facts
+  have hsplit := cutRowOddPk_mul_split
+  simp only at hsplit hlowRs hdisjS hRstk_eq
+  have hstk : (run (PackCutOddExit.cutRowOddPk 87 62 425 450 14 85 4) n (pullIn r)).basis zeroWire = false := by
+    rw [TailB3.run_basis_congr _ n [] _ _ rfl, hsplit]
+    simp only [runNil_append]
+    rw [run_preserves_outside _ _ _ zeroWire TailB2.zw_not_pack87]
+    -- move the history decode `D26` in front of the three reverse pieces it is disjoint from
+    rw [wires_append, wires_append] at hdisjS
+    obtain ⟨hd12, hd3⟩ := Finset.disjoint_union_right.mp hdisjS
+    obtain ⟨hd1, hd2⟩ := Finset.disjoint_union_right.mp hd12
+    rw [Seg87Core.run_commute_disj _ _ hd3.symm, Seg87Core.run_commute_disj _ _ hd2.symm,
+      Seg87Core.run_commute_disj _ _ hd1.symm]
+    -- fold the six reverse pieces back into `R_stk`, drop the high wires, and use `u_z`
+    have hR : ∀ x : State,
+        run (renameProgram (OB5.sig 450) (Rolling1588.unpackAtTick true 450) ++ checkpointPrimitives.orientR 450 ++
+              StairReplay.movedReverse (StairPhysicalPrimitives.midSegmentMap 87) 431 19 ++
+            W.ReverseCarry.compactReceiverTick (StairPhysicalPrimitives.midSegmentMap 87) 430 ++
+          StairReplay.movedReverse (StairPhysicalPrimitives.midSegmentMap 87) 426 4 ++
+        checkpointPrimitives.tickReverse 425) [] x =
+      run (checkpointPrimitives.tickReverse 425) []
+        (run (StairReplay.movedReverse (StairPhysicalPrimitives.midSegmentMap 87) 426 4) []
+          (run (W.ReverseCarry.compactReceiverTick (StairPhysicalPrimitives.midSegmentMap 87) 430) []
+            (run (StairReplay.movedReverse (StairPhysicalPrimitives.midSegmentMap 87) 431 19) []
+              (run (checkpointPrimitives.orientR 450) []
+                (run (renameProgram (OB5.sig 450) (Rolling1588.unpackAtTick true 450)) [] x))))) := by
+      intro x; simp only [runNil_append]
+    rw [← hR, (StairField2V3SegSpec.low_reduce _ hlowRs [] _).2.1 _ TailB3.zw_low, hRstk_eq]
+    exact hzu
+  -- 3. the B2 row ends with `zeroWire` clear (paired with the stock row outside the archives)
+  have hB2end : (run TailB2.cutRow0Pk_B2 mRow0 (pullIn a)).basis zeroWire = false := by
+    have e := h.equality.2 zeroWire TailB3.zw_not_arch
+    rw [TailB3.fE_zw_basis, TailB3.fE_zw_basis] at e
+    rw [e]; exact hstk
+  rw [TailB3.run_fE_congr _ _ mRow0 a (TailB2.cutRow0Pk_B3_run mRow0 _ hB2end)]
+  exact h
+
+end ECDSAAdd.Entrant.StairPacket.Seg88Core
+end
+
+-- ==== assemble.py: piece ScratchP4b_E_plus [1..] ====
+section
+/-! P4b part E+ (late450+; replaces part E): same proofs over P3's merged walks `forward450MP` / `reverse450MP`
+    (`fwdRel450P` / `revRel450P`, `WindowWalkCosts.forward450P` / `backward450P`). Original part E header follows.
+    P4b part E: `TailB3WalkEndpoints` — 24-bank (22 + 86 + 88) `d = false` `[45..450]` open & close endpoints.
     Template: base `TailB1WalkEndpoints` (Main 3545-3941).
     Consumes (names from the P2/P3 drafts, frozen shapes per COMMON v0.5):
     - P2 (`Shadow20.MixedChain425`): `row88 x p`, `key88_chronology`, `mixedFinal450`
@@ -17352,7 +17792,7 @@ section
 
 section
 
-namespace ECDSAAdd.Entrant.StairPacket.TailB2WalkEndpoints
+namespace ECDSAAdd.Entrant.StairPacket.TailB3WalkEndpoints
 
 open ECDSAAdd.Arithmetic
 open ECDSAAdd.Arithmetic.MappedCompressed
@@ -17383,7 +17823,7 @@ set_option linter.all false
 attribute [local irreducible] run measurementCount wires renameProgram
   Rolling1588TickGap.forward Rolling1588.reverse Rolling1588.Integer.regularForward
   Shadow20.MixedWindow450.forward450Cut Shadow20.MixedWindow450.reverse450Cut
-  Shadow20.MergeCut.forward450M Shadow20.MergeCut.reverse450M
+  Shadow20.MergeCut.forward450MP Shadow20.MergeCut.reverse450MP
 
 /-- The row of bank 88 (P2's `row88`). -/
 noncomputable abbrev row88 (x : Nat) : Nat := Shadow20.MixedChain425.row88 x p
@@ -17408,9 +17848,9 @@ theorem bank88_pool (q : Wire) (hq : q ∈ bank88) : q ∈ StockInverseReplay.po
   have hb := of_decide_eq_true (List.all_eq_true.mp hok q (List.mem_toFinset.mp hq))
   exact List.mem_toFinset.mpr (PartialSites.range_pool q hb.1 hb.2)
 
-theorem pool_reverse450 : wires Shadow20.MergeCut.reverse450M ⊆ StockInverseReplay.pool := by
+theorem pool_reverse450 : wires Shadow20.MergeCut.reverse450MP ⊆ StockInverseReplay.pool := by
   intro q hq
-  have hb := PartialSites.inside q (PartialSites.reverse450_domain q hq)
+  have hb := PartialSites.inside q (PartialSites.reverse450P_domain q hq)
   exact List.mem_toFinset.mpr (PartialSites.range_pool q hb.1 hb.2)
 
 private theorem cast_codePort450 {b : State} {j : Fin 16} {h1 h2 : j.val < 157} {v : Bool}
@@ -17484,14 +17924,14 @@ private theorem shadow450_core (x : Nat) (good : Bounds x p) (raw : State) (m st
     (stage : Rolling1588.Integer.Stage base false x p 45 raw.basis) :
     let s := pullState (OB5.sig 44) raw
     Paired88 false x (row88 x)
-      (run Shadow20.MergeCut.forward450M m s)
+      (run Shadow20.MergeCut.forward450MP m s)
       (run Shadow20.MixedOrd425.stockRef450 stockTape s)
       (StockRowVector.rows x p) := by
   intro s
   have hstr := Shadow20.MixedChain425.strongCut450 x good raw m stage
   have hnorm := Shadow20.MixedOrd425.normalized450Cut x good raw m stage
   have hcmp := Shadow20.MixedOrd425.comparison450 x good raw _ stockTape stage hstr.2.1
-  rw [Shadow20.MergeCut.fwdRel450.run_eq m s]
+  rw [Shadow20.MergeCut.fwdRel450P.run_eq m s]
   exact shadow450_core_of x _ _
     ⟨hnorm.1.trans hcmp.1.symm, fun q hq => (hnorm.2 q hq).trans (hcmp.2 q hq).symm⟩
     hstr.2.1
@@ -17519,7 +17959,7 @@ theorem windowFalse450 (n x : Nat) (good : Bounds x p) (bound : 451 + n ≤ 512)
     (stage : Rolling1588.Integer.Stage base false x p 45 raw.basis) (m stockTape : List Bool) :
     let s := pullState (OB5.sig 44) raw
     Paired88 false x (row88 x)
-      (run (Shadow20.MergeCut.forward450M ++ Rolling1588TickGap.forward false 451 n) m s)
+      (run (Shadow20.MergeCut.forward450MP ++ Rolling1588TickGap.forward false 451 n) m s)
       (run (Rolling1588TickGap.forward false 45 (406 + n)) stockTape s)
       (StockRowVector.rows x p) := by
   let s := pullState (OB5.sig 44) raw
@@ -17528,18 +17968,18 @@ theorem windowFalse450 (n x : Nat) (good : Bounds x p) (bound : 451 + n ≤ 512)
     (StockArchiveBanks.safe false 451 n (by decide) bound q hq).1
   have hsafe := safe8688 n bound
   have onward := h0.through (Rolling1588TickGap.forward false 451 n) hsafe22 hsafe.1 hsafe.2.2.1
-    (m.drop (measurementCount Shadow20.MergeCut.forward450M))
+    (m.drop (measurementCount Shadow20.MergeCut.forward450MP))
   have hsp := StairRestSupport.forward_append false 406 45 n
   rw [show 45 + 406 = 451 from rfl] at hsp
   simp only [hsp, run_append, run_take]
   rw [← suffix_independent_false450 n x good bound raw stage
-    (m.drop (measurementCount Shadow20.MergeCut.forward450M)) m
+    (m.drop (measurementCount Shadow20.MergeCut.forward450MP)) m
     (stockTape.drop (measurementCount (Rolling1588TickGap.forward false 45 406))) stockTape]
   exact onward
 
-theorem openedFalseB2 (n x : Nat) (nz : 0 < x) (lt : x < p) (bound : 451 + n ≤ 512) (s a : State) (m : List Bool)
+theorem openedFalseB3 (n x : Nat) (nz : 0 < x) (lt : x < p) (bound : 451 + n ≤ 512) (s a : State) (m : List Bool)
     (stage : Rolling1588.Integer.Stage base false x p 1 s.basis) (input : pullState Stair44WalkMap.first a = s) :
-    Paired88 false x (row88 x) (run (WindowWalkCosts.forward450 n) m a) (run (Stair44WalkRun.forward false (435 + n)) m a)
+    Paired88 false x (row88 x) (run (WindowWalkCosts.forward450P n) m a) (run (Stair44WalkRun.forward false (435 + n)) m a)
       (StockRowVector.rows x p) := by
   have good := StockWalkEndpoints.bounds x nz lt
   let t := m.drop (measurementCount (StockWalkPrefix.first false))
@@ -17547,10 +17987,10 @@ theorem openedFalseB2 (n x : Nat) (nz : 0 < x) (lt : x < p) (bound : 451 + n ≤
     (StockWalkPrefix.cut120 false x good s a m stage input).1 t t
   apply pair88_unpull Stair44WalkMap.rest StockPlacedWindow.fixed
     (fun q hq => (bank86_fixed q hq).2.2.2) (fun q hq => (bank88_fixed q hq).2.2.2)
-  have hnew : WindowWalkCosts.forward450 n =
+  have hnew : WindowWalkCosts.forward450P n =
       StockWalkPrefix.first false ++
-        renameProgram Stair44WalkMap.rest (Shadow20.MergeCut.forward450M ++ Rolling1588TickGap.forward false 451 n) := by
-    simp only [WindowWalkCosts.forward450, Stair44WalkRun.forward, StockWalkPrefix.first, Six505.rename_append, List.append_assoc]
+        renameProgram Stair44WalkMap.rest (Shadow20.MergeCut.forward450MP ++ Rolling1588TickGap.forward false 451 n) := by
+    simp only [WindowWalkCosts.forward450P, Stair44WalkRun.forward, StockWalkPrefix.first, Six505.rename_append, List.append_assoc]
   have hold : Stair44WalkRun.forward false (435 + n) =
       StockWalkPrefix.first false ++ renameProgram Stair44WalkMap.rest (Rolling1588TickGap.forward false 45 (406 + n)) := by
     have e := StairRestSupport.forward_append false 29 16 (406 + n)
@@ -17590,27 +18030,27 @@ private theorem innerFalse450 (x : Nat) (good : Bounds x p) (raw a ref : State) 
     (stage : Rolling1588.Integer.Stage base false x p 45 raw.basis)
     (pair : Paired88 false x (row88 x) a ref (StockRowVector.rows x p))
     (agree : poolEq ref (run Shadow20.MixedOrd425.stockRef450 [] (pullState (OB5.sig 44) raw))) :
-    run Shadow20.MergeCut.reverse450M m a = run (Rolling1588.reverse false 45 406) m ref := by
+    run Shadow20.MergeCut.reverse450MP m a = run (Rolling1588.reverse false 45 406) m ref := by
   have ghost := shadow450_core x good raw [] [] stage
-  have hcand : run Shadow20.MergeCut.reverse450M m (run Shadow20.MergeCut.forward450M [] (pullState (OB5.sig 44) raw)) =
+  have hcand : run Shadow20.MergeCut.reverse450MP m (run Shadow20.MergeCut.forward450MP [] (pullState (OB5.sig 44) raw)) =
       pullState (OB5.sig 44) raw := by
-    rw [Shadow20.MergeCut.revRel450.run_eq, Shadow20.MergeCut.fwdRel450.run_eq]
+    rw [Shadow20.MergeCut.revRel450P.run_eq, Shadow20.MergeCut.fwdRel450P.run_eq]
     exact (Shadow20.MixedChain425.strongCut450 x good raw [] stage).2.2 m
   have hstk := StockInverseReplay.reverse_forward false x good 45 406 (by decide) (by decide) raw [] m stage
   exact StockInverseReplay.replay _ _ m a ref
-    (run Shadow20.MergeCut.forward450M [] (pullState (OB5.sig 44) raw))
+    (run Shadow20.MergeCut.forward450MP [] (pullState (OB5.sig 44) raw))
     (run Shadow20.MixedOrd425.stockRef450 [] (pullState (OB5.sig 44) raw)) _
     pool_reverse450 (PartialSites.pool_old false 45 406 (by decide) (by decide))
     (fun q off => pair.agree_outside q (fun h => off (archives_pool q h))
       (fun h => off (TailB1WalkEndpoints.bank86_pool q h)) (fun h => off (bank88_pool q h)))
     pair.phase_eq ghost.phase_eq (paired88_pool pair ghost agree) agree hcand hstk
 
-theorem closedFalseB2 (n x : Nat) (nz : 0 < x) (lt : x < p) (atCut : 451 + n ∈ [505, 506])
+theorem closedFalseB3 (n x : Nat) (nz : 0 < x) (lt : x < p) (atCut : 451 + n ∈ [505, 506])
     (one a ref : State) (m enc : List Bool)
     (stage : Rolling1588.Integer.Stage base false x p 1 one.basis)
     (pair : Paired88 false x (row88 x) a ref (StockRowVector.rows x p))
     (agree : poolEq ref (run (Rolling1588TickGap.forward false 1 (450 + n)) enc one)) :
-    ∃ old, run (WindowWalkCosts.backward450 n) m a = run (Stair44WalkRun.backward false (435 + n)) old ref := by
+    ∃ old, run (WindowWalkCosts.backward450P n) m a = run (Stair44WalkRun.backward false (435 + n)) old ref := by
   have good := StockWalkEndpoints.bounds x nz lt
   have bound : 451 + n ≤ 512 := by simp only [List.mem_cons, List.not_mem_nil, or_false] at atCut; omega
   have atCut' : 16 + (435 + n) ∈ [425, 505, 506] := by
@@ -17624,7 +18064,7 @@ theorem closedFalseB2 (n x : Nat) (nz : 0 < x) (lt : x < p) (atCut : 451 + n ∈
     (by simpa only [show 15 + (435 + n) = 450 + n by omega] using
       StockWalkEndpoints.fixed_old false (435 + n) x good atCut' one stage enc) hdec
   have hst := StockWalkEndpoints.endpoint_stage false x good one stage
-  let back450 := Rolling1588.reverse false 451 n ++ Shadow20.MergeCut.reverse450M
+  let back450 := Rolling1588.reverse false 451 n ++ Shadow20.MergeCut.reverse450MP
   let A := StockPlacedBack.R back450
   let B := StockPlacedBack.R (Rolling1588.reverse false 45 (406 + n))
   let tail := m.drop (measurementCount A)
@@ -17650,8 +18090,8 @@ theorem closedFalseB2 (n x : Nat) (nz : 0 < x) (lt : x < p) (atCut : 451 + n ∈
     apply MappedCompressed.pullState_perm_injective Stair44WalkMap.rest
     simp only [A, B, StockPlacedBack.R, run_rename _ Stair44WalkMap.rest.injective]
     exact hres
-  have hsplit : WindowWalkCosts.backward450 n = A ++ StockPlacedBack.remaining false := by
-    simp only [WindowWalkCosts.backward450, A, back450, StockPlacedBack.R, StockPlacedBack.remaining,
+  have hsplit : WindowWalkCosts.backward450P n = A ++ StockPlacedBack.remaining false := by
+    simp only [WindowWalkCosts.backward450P, A, back450, StockPlacedBack.R, StockPlacedBack.remaining,
       Six505.rename_append, List.append_assoc]
   have hold : Stair44WalkRun.backward false (435 + n) = B ++ StockPlacedBack.remaining false := by
     have e := StairRestSupport.reverse_append false 29 16 (406 + n)
@@ -17663,7 +18103,7 @@ theorem closedFalseB2 (n x : Nat) (nz : 0 < x) (lt : x < p) (atCut : 451 + n ∈
   rw [hsplit, hold, Stair44PointSecond.joinRecords, run_append, run_take]
   exact congrArg (run (StockPlacedBack.remaining false) tail) eq
 
-end ECDSAAdd.Entrant.StairPacket.TailB2WalkEndpoints
+end ECDSAAdd.Entrant.StairPacket.TailB3WalkEndpoints
 
 end
 end
@@ -17829,23 +18269,18 @@ end ECDSAAdd.Entrant.StairPacket.TailB2Replay
 end
 end
 
--- ==== assemble.py: piece ScratchP4b_F [1..] ====
+-- ==== assemble.py: piece ScratchP4b_F_plus [1..] ====
 section
-/-! P4b part F: B2 program assembly, exact walk deltas, totals, normalized bound, slots, physicality,
-    qubit bound, kernel callers/sites, release. Template: base `TailB1` (Main 22-921 minus row 0),
-    `TailB1Kernel`, `TailB1Release` (Main 1201-1508).
-    Consumes: P4a `TailB2.cutRow0_B2`, `cutRow0Pk_B2`, `cutRow0_B2_delta`, `cutRow0Pk_B2_delta`,
-    `cutRow0_B2_sound_and_sites`, `cutRow0_B2_slots_le`, `cutRow0Pk_B2_slots_le`, `cutRow0_B2_caller`,
-    `cutRow0Pk_B2_caller`; P3 `WindowWalkCosts.forward450/backward450`, `exactWalksFalse450`,
-    `WindowSlots.walkFalse450`, `mixed450_slots`, `MergeCut.slots_le450/rslots_le450`, `MergeCut.physical450/rphysical450`,
-    `WindowPhysical.fwFalse450/bwFalse450`, `WindowSites.walkFFalse450/walkRFalse450`,
-    `PartialSites.forward450_fits/reverse450_fits/forward450_domain/reverse450_domain`.
-    Numerals: walks from P3 `exactWalksFalse450`, rows from P4a `cutRow0_B2_delta` + `coreE5_counts` (11/30).
-    Target: `Main.lean`, namespace `TailB2` (after P4a's definitions), `TailB2Kernel`, `TailB2Release`. -/
+/-! P4b late450+ ledger layer (part F+): `programB3NC`, totals, normalized bound, slots, physicality and qubit bound of the
+    late450+ program. Same assembly as part F with P3's merged walks (`WindowWalkCosts.forward450P / backward450P`) and P4a's
+    late450+ rows (`cutRow0_B3`, `cutRow0Pk_B3`), on a base carrying jungjipdo (`plus_jungjipdo_on_r3.patch`): stock
+    2006622 / 1445566, `signWin` 126 slots, field deltas 86568 / 106688. Replaces part F in the late450+ assembly (part F stays
+    frozen for late450). P3 / P4a numerals: exact as delivered (walks +40840 / +40957, rows 1469 / 1449). -/
 
 section
 
-namespace ECDSAAdd.Entrant.StairPacket.TailB2
+namespace ECDSAAdd.Entrant.StairPacket.TailB3
+open ECDSAAdd.Entrant.StairPacket.TailB2
 open private firstDom hostedGroup1542_ok pieceOK_sub from ECDSAAdd.Submission.Entrant.MainM0
 open ECDSAAdd.Entrant.StairPacket.WindowSites (entryFieldCutNC exitFieldNC)
 open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Arithmetic.MappedCompressed
@@ -17860,196 +18295,196 @@ set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
 set_option linter.all false
 
-abbrev forwardFalseB2 (tail : Nat) : Program := WindowWalkCosts.forward450 tail
-abbrev backwardFalseB2 (tail : Nat) : Program := WindowWalkCosts.backward450 tail
+abbrev forwardFalseB3 (tail : Nat) : Program := WindowWalkCosts.forward450P tail
+abbrev backwardFalseB3 (tail : Nat) : Program := WindowWalkCosts.backward450P tail
 
-def entryTailPrefixCutB2 : Program :=
+def entryTailPrefixCutB3 : Program :=
   WindowFieldCosts.group84Sign true ++
-    (cutRow0_B2 ++
+    (cutRow0_B3 ++
     (PackCutOdd.cutRowOdd 62 47 450 465 23 90 2 ++
     (PackCutOdd.cutRowOdd 47 32 465 480 31 93 2 ++
     (PackCutOdd.cutRowOdd 32 22 480 490 37 96 1 ++
     (PackCutOdd.cutRowOdd 22 12 490 500 42 98 1 ++ StairSchedule.forwardLast checkpointPrimitives)))))
 
-def entryLowPrefixCutUB2 : Program :=
+def entryLowPrefixCutUB3 : Program :=
   StairLoan.rebindMany StairSchedule.exclusiveRoles (hostPlan.firstPacket true)
       (JointOdd1588.placedFirstPacketOdd WindowCallerCosts.oddFirstHalf true) ++
     FourScratchWindow.clearProgram ++
-    renameProgram Prefix1590.borrow entryTailPrefixCutB2
+    renameProgram Prefix1590.borrow entryTailPrefixCutB3
 
-def entryFieldHostedCutNCB2 : Program :=
-  StairSchedule.fieldRename entryLowPrefixCutUB2 ++
+def entryFieldHostedCutNCB3 : Program :=
+  StairSchedule.fieldRename entryLowPrefixCutUB3 ++
     WindowFieldParity.setup ++ StairSchedule.hostedX ++ WindowParityCaller.signWin ++
     StairSchedule.fieldRename (WindowParityCaller.entryLowSuffixOddNCU OddFullPass.P1LifeLoan.hostPlan1542) ++
     StairSchedule.hostedX ++ WindowFieldParity.setup
 
-def exitHeadSuffixB2 : Program :=
+def exitHeadSuffixB3 : Program :=
   StairSchedule.reverseLast checkpointPrimitives ++
     PackCutOddExit.cutRowOddPk 22 12 490 500 42 98 1 ++
     PackCutOddExit.cutRowOddPk 32 22 480 490 37 96 1 ++
     PackCutOddExit.cutRowOddPk 47 32 465 480 31 93 2 ++
     PackCutOddExit.cutRowOddPk 62 47 450 465 23 90 2 ++
-    cutRow0Pk_B2 ++
+    cutRow0Pk_B3 ++
     WindowFieldCosts.group84Sign false
 
-def exitLowSuffixUB2 : Program :=
-  renameProgram Prefix1590.borrow exitHeadSuffixB2 ++
+def exitLowSuffixUB3 : Program :=
+  renameProgram Prefix1590.borrow exitHeadSuffixB3 ++
     FourScratchWindow.unprefix ++
     StairLoan.rebindMany StairSchedule.exclusiveRoles (hostPlan.firstPacket false)
       (JointOdd1588.placedFirstPacketOdd WindowCallerCosts.oddFirstHalf false)
 
-def exitFieldHostedNCB2 : Program :=
+def exitFieldHostedNCB3 : Program :=
   WindowFieldParity.setup ++ StairSchedule.hostedX ++
     StairSchedule.fieldRename (WindowParityCaller.exitLowPrefixOddNCU OddFullPass.P1LifeLoan.hostPlan1542) ++
     WindowFieldParity.setup ++ StairSchedule.hostedX ++ WindowParityCaller.signWin ++
-    StairSchedule.fieldRename exitLowSuffixUB2
+    StairSchedule.fieldRename exitLowSuffixUB3
 
 open Stair44Outer in
-def divideB2NC : Program :=
+def divideB3NC : Program :=
   phasePlace (WindowWalkCosts.forward true 0) ++ phasePlace WindowWalkCosts.firstPackTail ++
-    kernelPlace entryFieldHostedCutNCB2 ++
-    phasePlace reverseEnd ++ phasePlace (backwardFalseB2 55) ++
+    kernelPlace entryFieldHostedCutNCB3 ++
+    phasePlace reverseEnd ++ phasePlace (backwardFalseB3 55) ++
     phasePlace (renameProgram Stair44WalkMap.first (FrontierEntry1591NativeH.inverse base))
 
 open Stair44Outer in
-def multiplyB2NC (k : Nat) : Program :=
-  phasePlace (forwardFalseB2 54) ++ phasePlace forwardEnd ++
-    kernelPlace exitFieldHostedNCB2 ++
+def multiplyB3NC (k : Nat) : Program :=
+  phasePlace (forwardFalseB3 54) ++ phasePlace forwardEnd ++
+    kernelPlace exitFieldHostedNCB3 ++
     phasePlace WindowWalkCosts.firstUnpackHead ++ phasePlace (WindowWalkCosts.backward true 0) ++
     Stair44PointMap.switchX (phasePlace (ParityXExitInverse23Kernel.x1N k))
 
-def genericB2NC (cx cy : Fp) : Program :=
+def genericB3NC (cx cy : Fp) : Program :=
   Stair44PointMap.encodeY (EntryFuseOdd.entryYAllOdd layout (-cy)) ++
     Stair44PointMap.switchX (FlagEntry.entryXNew layout (FlagEntry.pkW layout) (-cx)) ++
-    divideB2NC ++ WindowParityCaller.squareNC (ReflectionE1.correction cx) ++ multiplyB2NC cx.val ++
+    divideB3NC ++ WindowParityCaller.squareNC (ReflectionE1.correction cx) ++ multiplyB3NC cx.val ++
     Stair44PointMap.encodeY (EntryFuseOdd.exitYAllOdd layout cy)
 
-def borrowGenericB2NC (cx cy : Fp) :=
+def borrowGenericB3NC (cx cy : Fp) :=
   renameProgram (Equiv.swap layout.doubleSelect layout.control)
-    (renameProgram (FlagTop.rho layout) (genericB2NC cx cy))
+    (renameProgram (FlagTop.rho layout) (genericB3NC cx cy))
 
-def finiteB2NC (C : Point) (cx cy : Fp) : Program :=
+def finiteB3NC (C : Point) (cx cy : Fp) : Program :=
   Stair44PointMap.encode (FlagTop.stageNew layout C (FlagEntry.pkW layout) ++
     AboveFieldPointDevelop.encode C ++ AboveFieldPointDevelop.eraseB) ++
-    borrowGenericB2NC cx cy ++ Stair44PointMap.encode (AboveFieldPointDevelop.loadB ++
+    borrowGenericB3NC cx cy ++ Stair44PointMap.encode (AboveFieldPointDevelop.loadB ++
       AboveFieldPointDevelop.decode C ++ ControlPointEncodingDevelop.borrowOut C)
 
-def programB2NC (C : Point) : Program := match C with
+def programB3NC (C : Point) : Program := match C with
   | .zero => []
   | @WeierstrassCurve.Affine.Point.some _ _ _ cx cy hc =>
-      renameProgram (Wrapper5.U layout) (finiteB2NC (.some hc) cx cy)
+      renameProgram (Wrapper5.U layout) (finiteB3NC (.some hc) cx cy)
 
 /-! ### Exact deltas against the stock NC program (`WindowParityCaller.programNC`). -/
 
 attribute [local irreducible] Rolling1588TickGap.forward Rolling1588.reverse
   Shadow20.MergeCut.forward Shadow20.MergeCut.reverse
-  Shadow20.MergeCut.forward450M Shadow20.MergeCut.reverse450M
+  Shadow20.MergeCut.forward450MP Shadow20.MergeCut.reverse450MP
   Stair44WalkRun.forward Stair44WalkRun.backward
   WindowWalkCosts.forward WindowWalkCosts.backward
-  WindowWalkCosts.forward450 WindowWalkCosts.backward450
+  WindowWalkCosts.forward450P WindowWalkCosts.backward450P
 
-private theorem cancel_eqB2 {f : Nat → Nat} {a b x y d1 d2 k : Nat}
+private theorem cancel_eqB3 {f : Nat → Nat} {a b x y d1 d2 k : Nat}
     (hab : a = b) (h1 : x + d1 = f a) (h2 : y + d2 = f b) (hd : d2 = d1 + k) :
     y + k = x := by
   subst hab; omega
 
 /-- Walk deltas against the stock NC walks: `exactWalksFalse450` (40819 / 40936 / 18278 / 18048) vs `exactWalksFalse`
     (40041 / 40170 / 17991 / 17761). Against exit 440 the walks save 264 + 258 T. -/
-theorem walkFalseB2_delta :
-    toffoliCount (forwardFalseB2 54) + 778 = toffoliCount (WindowWalkCosts.forward false 79) ∧
-    measurementCount (forwardFalseB2 54) + 287 = measurementCount (WindowWalkCosts.forward false 79) ∧
-    toffoliCount (backwardFalseB2 55) + 766 = toffoliCount (WindowWalkCosts.backward false 80) ∧
-    measurementCount (backwardFalseB2 55) + 287 = measurementCount (WindowWalkCosts.backward false 80) := by
+theorem walkFalseB3_delta :
+    toffoliCount (forwardFalseB3 54) + 799 = toffoliCount (WindowWalkCosts.forward false 79) ∧
+    measurementCount (forwardFalseB3 54) + 287 = measurementCount (WindowWalkCosts.forward false 79) ∧
+    toffoliCount (backwardFalseB3 55) + 787 = toffoliCount (WindowWalkCosts.backward false 80) ∧
+    measurementCount (backwardFalseB3 55) + 287 = measurementCount (WindowWalkCosts.backward false 80) := by
   have h425f := WindowWalkCosts.exactWalksFalse 79
   have h425b := WindowWalkCosts.exactWalksFalse 80
-  have h450f := WindowWalkCosts.exactWalksFalse450 54
-  have h450b := WindowWalkCosts.exactWalksFalse450 55
-  have hf : forwardFalseB2 54 = WindowWalkCosts.forward450 54 := rfl
-  have hb : backwardFalseB2 55 = WindowWalkCosts.backward450 55 := rfl
+  have h450f := WindowWalkCosts.exactWalksFalse450P 54
+  have h450b := WindowWalkCosts.exactWalksFalse450P 55
+  have hf : forwardFalseB3 54 = WindowWalkCosts.forward450P 54 := rfl
+  have hb : backwardFalseB3 55 = WindowWalkCosts.backward450P 55 := rfl
   rw [hf, hb]
   exact
-    ⟨cancel_eqB2 (f := fun n => toffoliCount (Stair44WalkRun.forward false n)) (by decide) h425f.1 h450f.1 rfl,
-     cancel_eqB2 (f := fun n => measurementCount (Stair44WalkRun.forward false n)) (by decide) h425f.2.2.1 h450f.2.2.1 rfl,
-     cancel_eqB2 (f := fun n => toffoliCount (Stair44WalkRun.backward false n)) (by decide) h425b.2.1 h450b.2.1 rfl,
-     cancel_eqB2 (f := fun n => measurementCount (Stair44WalkRun.backward false n)) (by decide) h425b.2.2.2 h450b.2.2.2 rfl⟩
+    ⟨cancel_eqB3 (f := fun n => toffoliCount (Stair44WalkRun.forward false n)) (by decide) h425f.1 h450f.1 rfl,
+     cancel_eqB3 (f := fun n => measurementCount (Stair44WalkRun.forward false n)) (by decide) h425f.2.2.1 h450f.2.2.1 rfl,
+     cancel_eqB3 (f := fun n => toffoliCount (Stair44WalkRun.backward false n)) (by decide) h425b.2.1 h450b.2.1 rfl,
+     cancel_eqB3 (f := fun n => measurementCount (Stair44WalkRun.backward false n)) (by decide) h425b.2.2.2 h450b.2.2.2 rfl⟩
 
-/-- Totals: `2004783 = 2006649 - (766 + 1420 - 1258) - (778 + 1401 - 1241)`, `1445577 = 1445581 - (287 + 607 - 202 - 695) - (287 + 596 - 169 - 707)`;
-    row deltas in P4a's shape `T cutRow0_B2 + 1420 = T stockRow0 + T coreE5F`). -/
-theorem totalsB2NC (C : Point) :
-    toffoliCount (programB2NC C) ≤ 2004783 ∧ measurementCount (programB2NC C) ≤ 1445577 := by
+/-- Totals (late450+): `2004617 = 2006622 - (787 + 1469 - 1258) - (799 + 1449 - 1241)` with jungjipdo's stock (2006622 / 1445566),
+    P3's merged walks (+21 per walk) and P4a's rows (1469 / 1449); `1445562 = 1445566 - (287 + 607 - 202 - 695) - (287 + 596 - 169 - 707)`. -/
+theorem totalsB3NC (C : Point) :
+    toffoliCount (programB3NC C) ≤ 2004617 ∧ measurementCount (programB3NC C) ≤ 1445562 := by
   have h0 := WindowParityCaller.metricsNC C
   cases C with
-  | zero => simp [programB2NC, toffoliCount, measurementCount]
+  | zero => simp [programB3NC, toffoliCount, measurementCount]
   | @some cx cy hc =>
-    have hw := walkFalseB2_delta
+    have hw := walkFalseB3_delta
     have hce := coreE5_counts
-    have hr0 := cutRow0_B2_delta
-    have hrp := cutRow0Pk_B2_delta
-    have hdiv : toffoliCount divideB2NC + (766 + 1420) = toffoliCount WindowParityCaller.divideNC + toffoliCount coreE5F ∧
-        measurementCount divideB2NC + (287 + 607) = measurementCount WindowParityCaller.divideNC + measurementCount coreE5F + 202 := by
-      simp only [divideB2NC, WindowParityCaller.divideNC, entryFieldHostedCutNCB2, WindowParityCaller.entryFieldHostedCutNC,
-        entryLowPrefixCutUB2, WindowCallerCosts.entryLowPrefixCutU, entryTailPrefixCutB2, WindowCallerCosts.entryTailPrefixCut,
+    have hr0 := cutRow0_B3_delta
+    have hrp := cutRow0Pk_B3_delta
+    have hdiv : toffoliCount divideB3NC + (787 + 1469) = toffoliCount WindowParityCaller.divideNC + toffoliCount coreE5F ∧
+        measurementCount divideB3NC + (287 + 607) = measurementCount WindowParityCaller.divideNC + measurementCount coreE5F + 202 := by
+      simp only [divideB3NC, WindowParityCaller.divideNC, entryFieldHostedCutNCB3, WindowParityCaller.entryFieldHostedCutNC,
+        entryLowPrefixCutUB3, WindowCallerCosts.entryLowPrefixCutU, entryTailPrefixCutB3, WindowCallerCosts.entryTailPrefixCut,
         Stair44Outer.phasePlace, Stair44Outer.kernelPlace, StairSchedule.fieldRename, StairSchedule.parityRename,
         toffoliCount_append, measurementCount_append, (renameProgram_counts _ _).1, (renameProgram_counts _ _).2]
       exact ⟨by omega, by omega⟩
-    have hmul : toffoliCount (multiplyB2NC cx.val) + (778 + 1401) = toffoliCount (WindowParityCaller.multiplyNC cx.val) + toffoliCount coreE5R ∧
-        measurementCount (multiplyB2NC cx.val) + (287 + 596) = measurementCount (WindowParityCaller.multiplyNC cx.val) + measurementCount coreE5R + 169 := by
-      simp only [multiplyB2NC, WindowParityCaller.multiplyNC, exitFieldHostedNCB2, WindowParityCaller.exitFieldHostedNC,
-        exitLowSuffixUB2, WindowCallerCosts.exitLowSuffixU, exitHeadSuffixB2, WindowCallerCosts.exitHeadSuffix,
+    have hmul : toffoliCount (multiplyB3NC cx.val) + (799 + 1449) = toffoliCount (WindowParityCaller.multiplyNC cx.val) + toffoliCount coreE5R ∧
+        measurementCount (multiplyB3NC cx.val) + (287 + 596) = measurementCount (WindowParityCaller.multiplyNC cx.val) + measurementCount coreE5R + 169 := by
+      simp only [multiplyB3NC, WindowParityCaller.multiplyNC, exitFieldHostedNCB3, WindowParityCaller.exitFieldHostedNC,
+        exitLowSuffixUB3, WindowCallerCosts.exitLowSuffixU, exitHeadSuffixB3, WindowCallerCosts.exitHeadSuffix,
         Stair44Outer.phasePlace, Stair44Outer.kernelPlace, StairSchedule.fieldRename, StairSchedule.parityRename,
         Stair44PointMap.switchX, toffoliCount_append, measurementCount_append,
         (renameProgram_counts _ _).1, (renameProgram_counts _ _).2]
       exact ⟨by omega, by omega⟩
-    simp only [programB2NC, WindowParityCaller.programNC, finiteB2NC, WindowParityCaller.finiteNC,
-      borrowGenericB2NC, WindowParityCaller.borrowGenericNC, genericB2NC, WindowParityCaller.genericNC,
+    simp only [programB3NC, WindowParityCaller.programNC, finiteB3NC, WindowParityCaller.finiteNC,
+      borrowGenericB3NC, WindowParityCaller.borrowGenericNC, genericB3NC, WindowParityCaller.genericNC,
       toffoliCount_append, measurementCount_append, (renameProgram_counts _ _).1, (renameProgram_counts _ _).2] at h0 ⊢
     exact ⟨by omega, by omega⟩
 
-theorem toffoliB2NC_normalized (C : Point) :
-    toffoliCount (normalizeProgram (programB2NC C)) ≤ 2004782 := by
-  have m := (totalsB2NC C).1
+theorem toffoliB3NC_normalized (C : Point) :
+    toffoliCount (normalizeProgram (programB3NC C)) ≤ 2004616 := by
+  have m := (totalsB3NC C).1
   cases C with
-  | zero => exact Nat.zero_le _ |>.trans' (by simp [programB2NC, normalizeProgram, toffoliCount])
+  | zero => exact Nat.zero_le _ |>.trans' (by simp [programB3NC, normalizeProgram, toffoliCount])
   | @some cx cy hc =>
-    have e := normalize_toffoli_exact (programB2NC (.some hc))
-    have hg : 1 ≤ repeatedControls (genericB2NC cx cy) := by
+    have e := normalize_toffoli_exact (programB3NC (.some hc))
+    have hg : 1 ≤ repeatedControls (genericB3NC cx cy) := by
       have s := WindowParityCaller.squareNC_rc (ReflectionE1.correction cx)
-      rw [genericB2NC, SquareOdd.rc_append, SquareOdd.rc_append, SquareOdd.rc_append,
+      rw [genericB3NC, SquareOdd.rc_append, SquareOdd.rc_append, SquareOdd.rc_append,
         SquareOdd.rc_append, SquareOdd.rc_append]
       omega
-    have hb : 1 ≤ repeatedControls (borrowGenericB2NC cx cy) :=
+    have hb : 1 ≤ repeatedControls (borrowGenericB3NC cx cy) :=
       hg.trans ((SquareOdd.rc_rename _ _).trans (SquareOdd.rc_rename _ _))
-    have hf : 1 ≤ repeatedControls (finiteB2NC (.some hc) cx cy) := by
-      rw [finiteB2NC, SquareOdd.rc_append, SquareOdd.rc_append]; omega
-    have hp : 1 ≤ repeatedControls (programB2NC (.some hc)) := hf.trans (SquareOdd.rc_rename _ _)
+    have hf : 1 ≤ repeatedControls (finiteB3NC (.some hc) cx cy) := by
+      rw [finiteB3NC, SquareOdd.rc_append, SquareOdd.rc_append]; omega
+    have hp : 1 ≤ repeatedControls (programB3NC (.some hc)) := hf.trans (SquareOdd.rc_rename _ _)
     omega
 
 /-! ### Slots (base `slotsB1NC`, Main 471-616): row-0 bounds from P4a, walk bounds from P3. -/
 
 /-- Slot bound: base 68,500,000 + 2 × 100,000 (walk caps 3.1M) + (110000 + 72000 - 102000) + (112000 + 72000 - 103000) ≤ 68,900,000. -/
-theorem slotsB2NC (C : Point) : gateSlots (programB2NC C) ≤ 68900000 := by
+theorem slotsB3NC (C : Point) : gateSlots (programB3NC C) ≤ 68900000 := by
   have hbase := Stair44Resources.slotBound C
   cases C with
   | zero => change gateSlots [] ≤ _; simp [gateSlots]
   | @some cx cy hc =>
     have hsl : Stair44Resources.slots.measure = gateSlots := rfl
     have h450 := WindowSlots.mixed450_slots
-    have hwf := (WindowSlots.walkFalse450 Stair44Resources.slots 54 3100000 3100000 489 rfl
-      (by rw [hsl]; exact Shadow20.MergeCut.slots_le450.trans h450.1)
-      (by rw [hsl]; exact Shadow20.MergeCut.rslots_le450.trans h450.2)).1
-    have hwb := (WindowSlots.walkFalse450 Stair44Resources.slots 55 3100000 3100000 490 rfl
-      (by rw [hsl]; exact Shadow20.MergeCut.slots_le450.trans h450.1)
-      (by rw [hsl]; exact Shadow20.MergeCut.rslots_le450.trans h450.2)).2
+    have hwf := (WindowSlots.walkFalse450P Stair44Resources.slots 54 3100000 3100000 489 rfl
+      (by rw [hsl]; exact Shadow20.MergeCut.slots_le450P.trans h450.1)
+      (by rw [hsl]; exact Shadow20.MergeCut.rslots_le450P.trans h450.2)).1
+    have hwb := (WindowSlots.walkFalse450P Stair44Resources.slots 55 3100000 3100000 490 rfl
+      (by rw [hsl]; exact Shadow20.MergeCut.slots_le450P.trans h450.1)
+      (by rw [hsl]; exact Shadow20.MergeCut.rslots_le450P.trans h450.2)).2
     have hwt := WindowSlots.walkTrue Stair44Resources.slots 2850000 2851197
       (by rw [hsl]; exact (Shadow20.MergeCut.slots_le true).trans (WindowSlots.mixed425_slots_F true))
       (by rw [hsl]; exact (Shadow20.MergeCut.rslots_le true).trans ((WindowSlots.mixed425_slots_R true).trans (by omega)))
     rw [hsl] at hwf hwb hwt
-    have hfd := WindowCallerCosts.field_delta_slots true 86615 (by
+    have hfd := WindowCallerCosts.field_delta_slots true 86568 (by
       have h := WindowFieldCosts.group_slots true
       have hd := (WindowFieldCosts.SignCounts.group_delta true).2.2
       simp only [if_true] at h
       rw [show Stair44Resources.slots.measure = gateSlots from rfl] at h ⊢; omega)
-    have hfm := WindowCallerCosts.field_delta_slots false 106735 (by
+    have hfm := WindowCallerCosts.field_delta_slots false 106688 (by
       have h := WindowFieldCosts.group_slots false
       have hd := (WindowFieldCosts.SignCounts.group_delta false).2.2
       simp only [Bool.false_eq_true, if_false] at h
@@ -18069,94 +18504,94 @@ theorem slotsB2NC (C : Point) : gateSlots (programB2NC C) ≤ 68900000 := by
     rw [show Stair44Resources.slots.measure = gateSlots from rfl] at hfd hfm hfc hncF hncE hfp hfu
     simp only [if_true] at hfd
     simp only [Bool.false_eq_true, if_false] at hfm
-    have hwS : gateSlots WindowParityCaller.signWin = 150 := by decide +kernel
+    have hwS : gateSlots WindowParityCaller.signWin = 126 := by decide +kernel
     have huS : gateSlots FourScratchWindow.unprefix = 402 := by decide +kernel
     have hclS : gateSlots FourScratchWindow.clearProgram = 365 := by decide +kernel
     have hsq := (WindowParityCaller.squareNC_counts (ReflectionE1.correction cx)).2.2
-    have hrow0 := cutRow0_B2_slots_le
-    have hrow0Pk := cutRow0Pk_B2_slots_le
+    have hrow0 := cutRow0_B3_slots_le
+    have hrow0Pk := cutRow0Pk_B3_slots_le
     have hcs := coreE5_slots_le
-    have hdiv_field : gateSlots entryFieldHostedCutNCB2 ≤
+    have hdiv_field : gateSlots entryFieldHostedCutNCB3 ≤
         gateSlots (StairHostsSchedule.entryFieldHosted checkpointPrimitives hostPlan) + 86615 + 12660 + (gateSlots coreE5F + 110000) := by
-      have hdiff : gateSlots entryFieldHostedCutNCB2 + gateSlots (PackCutOdd.cutRowOdd 87 62 425 450 14 85 4) =
-          gateSlots WindowParityCaller.entryFieldHostedCutNC + gateSlots cutRow0_B2 := by
-        simp only [entryFieldHostedCutNCB2, entryLowPrefixCutUB2, entryTailPrefixCutB2,
+      have hdiff : gateSlots entryFieldHostedCutNCB3 + gateSlots (PackCutOdd.cutRowOdd 87 62 425 450 14 85 4) =
+          gateSlots WindowParityCaller.entryFieldHostedCutNC + gateSlots cutRow0_B3 := by
+        simp only [entryFieldHostedCutNCB3, entryLowPrefixCutUB3, entryTailPrefixCutB3,
           WindowParityCaller.entryFieldHostedCutNC, WindowCallerCosts.entryLowPrefixCutU, WindowCallerCosts.entryTailPrefixCut,
           StairSchedule.fieldRename, StairSchedule.parityRename,
           Baselines.rename_gateSlots, Challenge.gateSlots_append]
         omega
       omega
-    have hmul_field : gateSlots exitFieldHostedNCB2 ≤
+    have hmul_field : gateSlots exitFieldHostedNCB3 ≤
         gateSlots (StairHostsSchedule.exitFieldHosted checkpointPrimitives hostPlan) + 106735 + 12920 + (gateSlots coreE5R + 112000) := by
-      have hdiff : gateSlots exitFieldHostedNCB2 + gateSlots (PackCutOddExit.cutRowOddPk 87 62 425 450 14 85 4) =
-          gateSlots (WindowParityCaller.exitFieldHostedNC checkpointPrimitives) + gateSlots cutRow0Pk_B2 := by
-        simp only [exitFieldHostedNCB2, exitLowSuffixUB2, exitHeadSuffixB2,
+      have hdiff : gateSlots exitFieldHostedNCB3 + gateSlots (PackCutOddExit.cutRowOddPk 87 62 425 450 14 85 4) =
+          gateSlots (WindowParityCaller.exitFieldHostedNC checkpointPrimitives) + gateSlots cutRow0Pk_B3 := by
+        simp only [exitFieldHostedNCB3, exitLowSuffixUB3, exitHeadSuffixB3,
           WindowParityCaller.exitFieldHostedNC, WindowCallerCosts.exitLowSuffixU, WindowCallerCosts.exitHeadSuffix,
           StairSchedule.fieldRename, StairSchedule.parityRename,
           Baselines.rename_gateSlots, Challenge.gateSlots_append]
         omega
       omega
-    have hdivS : gateSlots divideB2NC ≤ gateSlots Stair44Outer.divide + 2850000 + 3100000 + 86615 + 12660 + (gateSlots coreE5F + 110000) := by
-      simp only [divideB2NC, backwardFalseB2, Stair44Outer.divide, Stair44Outer.phasePlace, Stair44Outer.kernelPlace,
+    have hdivS : gateSlots divideB3NC ≤ gateSlots Stair44Outer.divide + 2850000 + 3100000 + 86615 + 12660 + (gateSlots coreE5F + 110000) := by
+      simp only [divideB3NC, backwardFalseB3, Stair44Outer.divide, Stair44Outer.phasePlace, Stair44Outer.kernelPlace,
         Challenge.gateSlots_append, Baselines.rename_gateSlots]
       omega
-    have hmulS : gateSlots (multiplyB2NC cx.val) ≤ gateSlots (Stair44Outer.multiply cx.val) + 3100000 + 2851197 + 106735 + 12920 + (gateSlots coreE5R + 112000) := by
-      simp only [multiplyB2NC, forwardFalseB2, Stair44Outer.multiply, Stair44Outer.phasePlace, Stair44Outer.kernelPlace,
+    have hmulS : gateSlots (multiplyB3NC cx.val) ≤ gateSlots (Stair44Outer.multiply cx.val) + 3100000 + 2851197 + 106735 + 12920 + (gateSlots coreE5R + 112000) := by
+      simp only [multiplyB3NC, forwardFalseB3, Stair44Outer.multiply, Stair44Outer.phasePlace, Stair44Outer.kernelPlace,
         Stair44PointMap.switchX, Challenge.gateSlots_append, Baselines.rename_gateSlots]
       omega
     have hy := OddOuterBridge.outerY_slots_delta cy
-    simp only [programB2NC, Stair44Outer.program, finiteB2NC, Stair44Outer.finite,
-      borrowGenericB2NC, Stair44Outer.borrowGeneric, genericB2NC, Stair44Outer.generic,
+    simp only [programB3NC, Stair44Outer.program, finiteB3NC, Stair44Outer.finite,
+      borrowGenericB3NC, Stair44Outer.borrowGeneric, genericB3NC, Stair44Outer.generic,
       Stair44PointMap.encodeY, Challenge.gateSlots_append, Baselines.rename_gateSlots] at hbase hy ⊢
     omega
 
 /-! ### Physicality & qubit bound (base Main 618-920, row-0 pieces from P4a). -/
 
-theorem entryFieldNCB2_sound_and_sites :
-    StairPhysicalV3.Sound entryFieldHostedCutNCB2 ∧
-    StairSiteAvoidance.PieceOK WindowSites.reserved StairSiteAvoidance.KP entryFieldHostedCutNCB2 := by
+theorem entryFieldNCB3_sound_and_sites :
+    StairPhysicalV3.Sound entryFieldHostedCutNCB3 ∧
+    StairSiteAvoidance.PieceOK WindowSites.reserved StairSiteAvoidance.KP entryFieldHostedCutNCB3 := by
   have ⟨hS, hK⟩ : StairPhysicalV3.Sound WindowParityCaller.entryFieldHostedCutNC ∧
       StairSiteAvoidance.PieceOK WindowSites.reserved StairSiteAvoidance.KP WindowParityCaller.entryFieldHostedCutNC := by
     let P := StairPhysicalV3.primitiveSlots_v3 StairPhysicalV3.primitiveChecks
     exact ⟨WindowPhysical.fieldNC_sound (PackCutSub.sound_sub WindowPhysical.fieldNC0_sub
       (WindowPhysical.sound_entryFieldHosted StairOpenWiring.half760 P
         StairPhysicalV3.boundarySlots_current StairPhysicalV3.hostSlots_v3)), entryFieldCutNC⟩
-  have ⟨hr0S, hr0K, _, _⟩ := cutRow0_B2_sound_and_sites
-  have hS_r0 : StairPhysicalV3.Sound (StairSchedule.fieldRename (renameProgram Prefix1590.borrow cutRow0_B2)) :=
+  have ⟨hr0S, hr0K, _, _⟩ := cutRow0_B3_sound_and_sites
+  have hS_r0 : StairPhysicalV3.Sound (StairSchedule.fieldRename (renameProgram Prefix1590.borrow cutRow0_B3)) :=
     StairPhysicalV3.sound_fieldRename (StairPhysicalV3.sound_borrow hr0S)
   have hK_r0 : StairSiteAvoidance.PieceOK WindowSites.reserved StairSiteAvoidance.KP
-      (StairSchedule.fieldRename (renameProgram Prefix1590.borrow cutRow0_B2)) :=
+      (StairSchedule.fieldRename (renameProgram Prefix1590.borrow cutRow0_B3)) :=
     StairSiteAvoidance.ok_field (StairSiteAvoidance.ok_borrow hr0K)
   simp only [WindowParityCaller.entryFieldHostedCutNC, WindowCallerCosts.entryLowPrefixCutU,
-    WindowCallerCosts.entryTailPrefixCut, entryFieldHostedCutNCB2, entryLowPrefixCutUB2, entryTailPrefixCutB2,
+    WindowCallerCosts.entryTailPrefixCut, entryFieldHostedCutNCB3, entryLowPrefixCutUB3, entryTailPrefixCutB3,
     StairField13V3.fieldRename_append, Six505.rename_append, List.append_assoc, WindowPhysical.app, WindowSites.app] at hS hK ⊢
   obtain ⟨a1, a2, a3, _, a5⟩ := hS
   obtain ⟨b1, b2, b3, _, b5⟩ := hK
   exact ⟨⟨a1, a2, a3, hS_r0, a5⟩, ⟨b1, b2, b3, hK_r0, b5⟩⟩
 
-theorem exitFieldNCB2_sound_and_sites :
-    StairPhysicalV3.Sound exitFieldHostedNCB2 ∧
-    StairSiteAvoidance.PieceOK WindowSites.reserved StairSiteAvoidance.KP exitFieldHostedNCB2 := by
+theorem exitFieldNCB3_sound_and_sites :
+    StairPhysicalV3.Sound exitFieldHostedNCB3 ∧
+    StairSiteAvoidance.PieceOK WindowSites.reserved StairSiteAvoidance.KP exitFieldHostedNCB3 := by
   have ⟨hS, hK⟩ : StairPhysicalV3.Sound (WindowParityCaller.exitFieldHostedNC checkpointPrimitives) ∧
       StairSiteAvoidance.PieceOK WindowSites.reserved StairSiteAvoidance.KP (WindowParityCaller.exitFieldHostedNC checkpointPrimitives) := by
     let P := StairPhysicalV3.primitiveSlots_v3 StairPhysicalV3.primitiveChecks
     exact ⟨WindowPhysical.exitNC_sound _ (PackCutSub.sound_sub (WindowPhysical.exitNC0_sub _)
       (WindowPhysical.sound_exitFieldHosted StairOpenWiring.half760 P
         StairPhysicalV3.boundarySlots_current StairPhysicalV3.hostSlots_v3)), exitFieldNC⟩
-  have ⟨_, _, hr0S, hr0K⟩ := cutRow0_B2_sound_and_sites
-  have hS_r0 : StairPhysicalV3.Sound (StairSchedule.fieldRename (renameProgram Prefix1590.borrow cutRow0Pk_B2)) :=
+  have ⟨_, _, hr0S, hr0K⟩ := cutRow0_B3_sound_and_sites
+  have hS_r0 : StairPhysicalV3.Sound (StairSchedule.fieldRename (renameProgram Prefix1590.borrow cutRow0Pk_B3)) :=
     StairPhysicalV3.sound_fieldRename (StairPhysicalV3.sound_borrow hr0S)
   have hK_r0 : StairSiteAvoidance.PieceOK WindowSites.reserved StairSiteAvoidance.KP
-      (StairSchedule.fieldRename (renameProgram Prefix1590.borrow cutRow0Pk_B2)) :=
+      (StairSchedule.fieldRename (renameProgram Prefix1590.borrow cutRow0Pk_B3)) :=
     StairSiteAvoidance.ok_field (StairSiteAvoidance.ok_borrow hr0K)
   simp only [WindowParityCaller.exitFieldHostedNC, WindowCallerCosts.exitLowSuffixU,
-    WindowCallerCosts.exitHeadSuffix, exitFieldHostedNCB2, exitLowSuffixUB2, exitHeadSuffixB2,
+    WindowCallerCosts.exitHeadSuffix, exitFieldHostedNCB3, exitLowSuffixUB3, exitHeadSuffixB3,
     StairField13V3.fieldRename_append, Six505.rename_append, WindowPhysical.app, WindowSites.app] at hS hK ⊢
   exact ⟨⟨hS.1, ⟨⟨⟨⟨hS.2.1.1.1.1, hS_r0⟩, hS.2.1.1.2⟩, hS.2.1.2⟩, hS.2.2⟩⟩,
     ⟨hK.1, ⟨⟨⟨⟨hK.2.1.1.1.1, hK_r0⟩, hK.2.1.1.2⟩, hK.2.1.2⟩, hK.2.2⟩⟩⟩
 
-theorem physicalB2NC (C : Point) : GatePhysical (programB2NC C) := by
-  have hdiv : GatePhysical divideB2NC := by
+theorem physicalB3NC (C : Point) : GatePhysical (programB3NC C) := by
+  have hdiv : GatePhysical divideB3NC := by
     have eq : InverseFive23.lastPhase15 false = Stair44Outer.reverseEnd ++
         Rolling1588.reverse false 1 505 ++ FrontierEntry1591NativeH.inverse base := by
       simp only [InverseFive23.lastPhase15, InverseFive23.stackReverse15, InverseFive23.reverseTail15,
@@ -18168,14 +18603,14 @@ theorem physicalB2NC (C : Point) : GatePhysical (programB2NC C) := by
     let P := StairPhysicalV3.primitiveSlots_v3 StairPhysicalV3.primitiveChecks
     have hpt : StairPhysicalV3.Sound WindowWalkCosts.firstPackTail :=
       (WindowPhysical.app.mp (WindowWalkCosts.firstPack_split ▸ P.firstPack)).2
-    simp only [divideB2NC, gatePhysical_append]
+    simp only [divideB3NC, gatePhysical_append]
     exact ⟨⟨⟨⟨⟨WindowPhysical.phase (WindowPhysical.fwTrue StairPhysicalV3.sound_forward424 (Shadow20.MergeCut.physical true)),
       WindowPhysical.phase hpt⟩,
-      StairPhysicalV3.rest_physical _ entryFieldNCB2_sound_and_sites.1⟩,
+      StairPhysicalV3.rest_physical _ entryFieldNCB3_sound_and_sites.1⟩,
       WindowPhysical.phase tail⟩,
-      WindowPhysical.phase (WindowPhysical.bwFalse450 55 505 rfl walk Shadow20.MergeCut.rphysical450)⟩,
+      WindowPhysical.phase (WindowPhysical.bwFalse450P 55 505 rfl walk Shadow20.MergeCut.rphysical450P)⟩,
       WindowPhysical.phase (StairPhysicalV3.sound_rename _ Stair44WalkMap.first.injective firstDom native)⟩
-  have hmul (k : Nat) : GatePhysical (multiplyB2NC k) := by
+  have hmul (k : Nat) : GatePhysical (multiplyB3NC k) := by
     have eq : Rolling1588TickGap.tailPhase false = Rolling1588TickGap.forward false 1 504 ++ Stair44Outer.forwardEnd := by
       simp only [Rolling1588TickGap.tailPhase, Rolling1588TickGap.stackForward, Six505.stackForward6,
         Stair44Outer.forwardEnd, List.append_assoc]
@@ -18185,15 +18620,15 @@ theorem physicalB2NC (C : Point) : GatePhysical (programB2NC C) := by
     let P := StairPhysicalV3.primitiveSlots_v3 StairPhysicalV3.primitiveChecks
     have huh : StairPhysicalV3.Sound WindowWalkCosts.firstUnpackHead :=
       (WindowPhysical.app.mp (WindowWalkCosts.firstUnpack_split ▸ P.firstUnpack)).1
-    simp only [multiplyB2NC, gatePhysical_append]
-    exact ⟨⟨⟨⟨⟨WindowPhysical.phase (WindowPhysical.fwFalse450 54 504 rfl walk Shadow20.MergeCut.physical450),
+    simp only [multiplyB3NC, gatePhysical_append]
+    exact ⟨⟨⟨⟨⟨WindowPhysical.phase (WindowPhysical.fwFalse450P 54 504 rfl walk Shadow20.MergeCut.physical450P),
       WindowPhysical.phase tail⟩,
-      StairPhysicalV3.rest_physical _ exitFieldNCB2_sound_and_sites.1⟩,
+      StairPhysicalV3.rest_physical _ exitFieldNCB3_sound_and_sites.1⟩,
       WindowPhysical.phase huh⟩,
       WindowPhysical.phase (WindowPhysical.bwTrue StairPhysicalV3.sound_reverse424 (Shadow20.MergeCut.rphysical true))⟩,
       gatePhysical_rename _ Stair44PointMap.duringX.injective _ (WindowPhysical.phase (StairPhysicalV3.sound_x1N k))⟩
   cases C with
-  | zero => simp [programB2NC, GatePhysical]
+  | zero => simp [programB3NC, GatePhysical]
   | @some cx cy hc =>
     let C : Point := .some hc
     have m := AboveFieldPointDevelop.middle_physical C cx cy
@@ -18201,13 +18636,13 @@ theorem physicalB2NC (C : Point) : GatePhysical (programB2NC C) := by
     have g := FlagTop2.genericN_physical cx cy
     simp only [FlagExit.genericN, FlagExit.secondStageN, gatePhysical_append] at g
     apply gatePhysical_rename _ (Wrapper5.U layout).injective
-    simp only [finiteB2NC, gatePhysical_append]
+    simp only [finiteB3NC, gatePhysical_append]
     refine ⟨⟨gatePhysical_rename _ Stair44PointMap.outer.injective _ ?_, ?_⟩,
       gatePhysical_rename _ Stair44PointMap.outer.injective _ ?_⟩
     · simp only [gatePhysical_append]; exact ⟨⟨FlagTop.stageNew_physical hc, m.1.1.1.1⟩, m.1.1.1.2⟩
     · apply gatePhysical_rename _ (Equiv.swap _ _).injective
       apply gatePhysical_rename _ FlagTop.rho_injective
-      simp only [genericB2NC, gatePhysical_append]
+      simp only [genericB3NC, gatePhysical_append]
       exact ⟨⟨⟨⟨⟨gatePhysical_rename _ Stair44PointMap.duringY.injective _
           (EntryFuseOdd.entryYAllOdd_physical layout layout_widths layout_nodup (-cy)),
         gatePhysical_rename _ Stair44PointMap.duringX.injective _ g.1.1.2⟩, hdiv⟩,
@@ -18216,18 +18651,18 @@ theorem physicalB2NC (C : Point) : GatePhysical (programB2NC C) := by
           (EntryFuseOdd.exitYAllOdd_physical layout layout_widths layout_nodup cy)⟩
     · simp only [gatePhysical_append]; exact ⟨⟨m.1.2, m.2⟩, ControlPointEncodingDevelop.borrowOut_physical hc⟩
 
-theorem qubitBoundB2NC (C : Point) : Challenge.qubits (programB2NC C) ≤ 1542 := by
-  have hdiv : StairSiteAvoidance.PieceOK WindowSites.reserved StairSiteAvoidance.UG divideB2NC :=
+theorem qubitBoundB3NC (C : Point) : Challenge.qubits (programB3NC C) ≤ 1542 := by
+  have hdiv : StairSiteAvoidance.PieceOK WindowSites.reserved StairSiteAvoidance.UG divideB3NC :=
     (((((WindowSites.phase (WindowSites.walkFTrue (PartialSites.forwardMixed_fits true))).append
       (WindowSites.weaken (StairSiteAvoidance.ok_kernel (StairSiteAvoidance.ok_phase WindowSites.firstPackTail_ok)))).append
-      (StairSiteAvoidance.ok_kernel entryFieldNCB2_sound_and_sites.2)).append
+      (StairSiteAvoidance.ok_kernel entryFieldNCB3_sound_and_sites.2)).append
       (WindowSites.weaken (StairSiteAvoidance.ok_kernel (StairSiteAvoidance.ok_phase Stair44PhaseSites.reverseTail)))).append
-      (WindowSites.phase (WindowSites.walkRFalse450 55 (by decide) PartialSites.reverse450_fits))).append
+      (WindowSites.phase (WindowSites.walkRFalse450P 55 (by decide) PartialSites.reverse450P_fits))).append
       (WindowSites.weaken (StairSiteAvoidance.ok_kernel (StairSiteAvoidance.ok_phase Stair44PhaseSites.native)))
-  have hmul (k : Nat) : StairSiteAvoidance.PieceOK WindowSites.reserved StairSiteAvoidance.UG (multiplyB2NC k) :=
-    (((((WindowSites.phase (WindowSites.walkFFalse450 54 (by decide) PartialSites.forward450_fits)).append
+  have hmul (k : Nat) : StairSiteAvoidance.PieceOK WindowSites.reserved StairSiteAvoidance.UG (multiplyB3NC k) :=
+    (((((WindowSites.phase (WindowSites.walkFFalse450P 54 (by decide) PartialSites.forward450P_fits)).append
       (WindowSites.weaken (StairSiteAvoidance.ok_kernel (StairSiteAvoidance.ok_phase Stair44PhaseSites.forwardTail)))).append
-      (StairSiteAvoidance.ok_kernel exitFieldNCB2_sound_and_sites.2)).append
+      (StairSiteAvoidance.ok_kernel exitFieldNCB3_sound_and_sites.2)).append
       (WindowSites.weaken (StairSiteAvoidance.ok_kernel (StairSiteAvoidance.ok_phase WindowSites.firstUnpackHead_ok)))).append
       (WindowSites.phase (WindowSites.walkRTrue (PartialSites.reverseMixed_fits true)))).append
       (WindowSites.weaken (Stair44PhaseSites.exitX k))
@@ -18243,28 +18678,31 @@ theorem qubitBoundB2NC (C : Point) : Challenge.qubits (programB2NC C) ≤ 1542 :
         (hmul cx.val)).append (WindowSites.weaken (Stair44OuterSites.exitY cy))))).append
       (WindowSites.weaken (Stair44OuterSites.finalPart hc))
 
-end ECDSAAdd.Entrant.StairPacket.TailB2
+end ECDSAAdd.Entrant.StairPacket.TailB3
 
 end
 end
 
--- ==== assemble.py: piece ScratchP4b_H [1..] ====
+-- ==== assemble.py: piece ScratchP4b_H_plus [1..] ====
 section
-/-! P4b part H: B2 kernel callers and caller sites (`TailB2Kernel`), release (`TailB2Release`),
-    caller replay with `Paired88` (`TailB2Replay`), dialog (`TailB2Dialog`), final certificate and entry.
-    Template: base Main 1201-1508 and 7933-8966 (mechanical B1 -> B2 port; see notes).
-    Consumes: parts A, B, E, F, G; P4a `TailB2.cutRow0_B2_caller`, `cutRow0Pk_B2_caller`;
-    P4c `Seg88Core.cutRow0_div_step_B2`, `Seg88Core.cutRow0_mul_step_B2`; P3 walk facts.
+/-! P4b part H+ (late450+; replaces part H): B3 kernel callers, release `boundsB3NC`, replay over P4a's B3 row steps,
+    dialog, final certificate and entry. Original part H header follows.
+    P4b part H: B3 kernel callers and caller sites (`TailB3Kernel`), release (`TailB3Release`),
+    caller replay with `Paired88` (`TailB3Replay`), dialog (`TailB3Dialog`), final certificate and entry.
+    Template: base Main 1201-1508 and 7933-8966 (mechanical B1 -> B3 port; see notes).
+    Consumes: parts A, B, E, F, G; P4a `TailB2.cutRow0_B3_caller`, `cutRow0Pk_B3_caller`;
+    P4c `Seg88Core.cutRow0_div_step_B3`, `Seg88Core.cutRow0_mul_step_B3`; P3 walk facts.
     The final `ECDSAAdd.Entrant.entry/bounds/certificate` REPLACE the base ones at integration.
     Target: `Main.lean`, replacing the B1 tail. -/
 
 section
-namespace ECDSAAdd.Entrant.StairPacket.TailB2Kernel
+namespace ECDSAAdd.Entrant.StairPacket.TailB3Kernel
 open ECDSAAdd.Arithmetic
 open ECDSAAdd.Arithmetic.MappedCompressed
 open ECDSAAdd.Secp256k1
 open ECDSAAdd.Entrant.StairPacket
 open ECDSAAdd.Entrant.StairPacket.TailB2
+open ECDSAAdd.Entrant.StairPacket.TailB3
 open ECDSAAdd.Entrant.StairPacket.TailB1
 open ECDSAAdd.Entrant.StairPacket.TailB1Bank86
 open ECDSAAdd.Entrant.Stair44Outer
@@ -18283,37 +18721,37 @@ attribute [local irreducible] run measurementCount wires renameProgram
   OddFullPass.P1LifeLoan.hostedGroup StairHostsSchedule.hostedGroup
   StairSchedule.forwardSegment StairSchedule.reverseSegment PackCutOdd.cutRowOdd PackCutOddExit.cutRowOddPk
   WindowFieldCosts.group84Sign Stair44WalkRun.forward Stair44WalkRun.backward
-  Shadow20.MergeCut.forward450M Shadow20.MergeCut.reverse450M
+  Shadow20.MergeCut.forward450MP Shadow20.MergeCut.reverse450MP
   ArchiveSeg87.loadP ArchiveSeg87.restoreP FieldBank86_1542.oten1542
 
-def openWalkFalseB2 (tail : Nat) : Program := Stair44Kernel.firstR ++ forwardFalseB2 tail
-def divBeforeB2NC : Program :=
+def openWalkFalseB3 (tail : Nat) : Program := Stair44Kernel.firstR ++ forwardFalseB3 tail
+def divBeforeB3NC : Program :=
   renameProgram phaseHost (WindowKernelPrograms.openWalk true 0 ++ WindowWalkCosts.firstPackTail) ++
-    entryFieldHostedCutNCB2
-def divAfterB2NC : Program :=
-  reverseEnd ++ (backwardFalseB2 55 ++ renameProgram Stair44WalkMap.first (FrontierEntry1591NativeH.inverse base))
-def divisionB2NC : Program := divBeforeB2NC ++ renameProgram phaseHost divAfterB2NC
+    entryFieldHostedCutNCB3
+def divAfterB3NC : Program :=
+  reverseEnd ++ (backwardFalseB3 55 ++ renameProgram Stair44WalkMap.first (FrontierEntry1591NativeH.inverse base))
+def divisionB3NC : Program := divBeforeB3NC ++ renameProgram phaseHost divAfterB3NC
 
-def mulBeforeB2NC : Program :=
-  (renameProgram phaseHost (openWalkFalseB2 54 ++ forwardEnd) ++ exitFieldHostedNCB2) ++
+def mulBeforeB3NC : Program :=
+  (renameProgram phaseHost (openWalkFalseB3 54 ++ forwardEnd) ++ exitFieldHostedNCB3) ++
     renameProgram phaseHost WindowWalkCosts.firstUnpackHead
-def mulAfterB2NC (k : Nat) : Program :=
+def mulAfterB3NC (k : Nat) : Program :=
   WindowWalkCosts.backward true 0 ++ renameProgram Stair44Kernel.rawX (ParityXExitInverse23Kernel.x1N k)
-def multiplicationB2NC (k : Nat) : Program := mulBeforeB2NC ++ renameProgram phaseHost (mulAfterB2NC k)
+def multiplicationB3NC (k : Nat) : Program := mulBeforeB3NC ++ renameProgram phaseHost (mulAfterB3NC k)
 
-theorem divB2NC_split : FrontierEntry1591Callers.entry divisionB2NC Baselines.layout =
-    Stair44Splits.tick ++ divideB2NC := by
-  change kernelPlace (divBeforeB2NC ++ renameProgram phaseHost divAfterB2NC) = _
-  simp only [divBeforeB2NC, divAfterB2NC, WindowKernelPrograms.openWalk, divideB2NC, kernelPlace,
+theorem divB3NC_split : FrontierEntry1591Callers.entry divisionB3NC Baselines.layout =
+    Stair44Splits.tick ++ divideB3NC := by
+  change kernelPlace (divBeforeB3NC ++ renameProgram phaseHost divAfterB3NC) = _
+  simp only [divBeforeB3NC, divAfterB3NC, WindowKernelPrograms.openWalk, divideB3NC, kernelPlace,
     Six505.rename_append, List.append_assoc]
   change phasePlace Stair44Kernel.firstR ++ _ = Stair44Splits.tick ++ _
   rw [Stair44Splits.tick_eq]
   rfl
 
-theorem mulB2NC_split (k : Nat) : FrontierEntry1591Callers.exit (multiplicationB2NC k) Baselines.layout =
-    Stair44Splits.tick ++ multiplyB2NC k := by
-  change kernelPlace (multiplicationB2NC k) = _
-  simp only [multiplicationB2NC, mulBeforeB2NC, mulAfterB2NC, openWalkFalseB2, multiplyB2NC, kernelPlace,
+theorem mulB3NC_split (k : Nat) : FrontierEntry1591Callers.exit (multiplicationB3NC k) Baselines.layout =
+    Stair44Splits.tick ++ multiplyB3NC k := by
+  change kernelPlace (multiplicationB3NC k) = _
+  simp only [multiplicationB3NC, mulBeforeB3NC, mulAfterB3NC, openWalkFalseB3, multiplyB3NC, kernelPlace,
     Six505.rename_append, List.append_assoc]
   change phasePlace Stair44Kernel.firstR ++ _ = Stair44Splits.tick ++ _
   rw [Stair44Splits.tick_eq]
@@ -18322,78 +18760,78 @@ theorem mulB2NC_split (k : Nat) : FrontierEntry1591Callers.exit (multiplicationB
     (Stair44Splits.placeMove Stair44Kernel.rawX Stair44PointMap.duringX (fun q => (Stair44Placement.maps q).2.1) _).symm]
   rfl
 
-theorem divSitesB2NC : wires divisionB2NC ⊆ callerDomain := by
+theorem divSitesB3NC : wires divisionB3NC ⊆ callerDomain := by
   have horig := WindowReleaseProof.divisionNC_sites
-  have hbw : wires (renameProgram phaseHost (backwardFalseB2 55)) ⊆ callerDomain := by
+  have hbw : wires (renameProgram phaseHost (backwardFalseB3 55)) ⊆ callerDomain := by
     apply phaseHost_caller
     have stock := reverse_own false 505 (by decide)
     have shape : (505 : Nat) = 15 + (29 + (406 + 55)) := by omega
     rw [shape, reverse_split false 15 1 (29 + (406 + 55)), reverse_split false 29 16 (406 + 55),
         reverse_split false 406 45 55] at stock
     simp only [wires_append, Finset.union_subset_iff] at stock
-    have hcov : wires Shadow20.MergeCut.reverse450M ⊆ callerDomain :=
-      fun q hq => WindowIntegerSites.range_ok q (PartialSites.reverse450_domain q hq)
-    unfold backwardFalseB2 WindowWalkCosts.backward450
+    have hcov : wires Shadow20.MergeCut.reverse450MP ⊆ callerDomain :=
+      fun q hq => WindowIntegerSites.range_ok q (PartialSites.reverse450P_domain q hq)
+    unfold backwardFalseB3 WindowWalkCosts.backward450P
     apply wires_sub_of_parts _ _
     · apply rename_caller _ WindowIntegerSites.restOK
       exact wires_sub_of_parts _ _ (wires_sub_of_parts _ _ stock.1.1.1 hcov) stock.1.2
     · exact rename_caller _ WindowIntegerSites.firstOK _ stock.2
-  have hrow0 : wires cutRow0_B2 ⊆ callerDomain := TailB2.cutRow0_B2_caller
-  have hrow0_placed : wires (StairSchedule.fieldRename (renameProgram Prefix1590.borrow cutRow0_B2)) ⊆ callerDomain :=
+  have hrow0 : wires cutRow0_B3 ⊆ callerDomain := TailB2.cutRow0_B3_caller
+  have hrow0_placed : wires (StairSchedule.fieldRename (renameProgram Prefix1590.borrow cutRow0_B3)) ⊆ callerDomain :=
     fieldRename_caller _ (borrow_caller _ hrow0)
-  simp only [divisionB2NC, divBeforeB2NC, divAfterB2NC,
+  simp only [divisionB3NC, divBeforeB3NC, divAfterB3NC,
     WindowKernelPrograms.divisionNC, WindowKernelPrograms.divBeforeNC, WindowKernelPrograms.divAfter,
     Six505.rename_append, wires_append, Finset.union_subset_iff] at horig ⊢
-  have hfield : wires entryFieldHostedCutNCB2 ⊆ callerDomain := by
+  have hfield : wires entryFieldHostedCutNCB3 ⊆ callerDomain := by
     have h0 := horig.1.2
     simp only [WindowParityCaller.entryFieldHostedCutNC, WindowCallerCosts.entryLowPrefixCutU,
-      WindowCallerCosts.entryTailPrefixCut, entryFieldHostedCutNCB2, entryLowPrefixCutUB2, entryTailPrefixCutB2,
+      WindowCallerCosts.entryTailPrefixCut, entryFieldHostedCutNCB3, entryLowPrefixCutUB3, entryTailPrefixCutB3,
       StairField13V3.fieldRename_append, Six505.rename_append, List.append_assoc, wires_append, Finset.union_subset_iff] at h0 ⊢
     obtain ⟨a1, a2, a3, _, a5⟩ := h0
     exact ⟨a1, a2, a3, hrow0_placed, a5⟩
   exact ⟨⟨horig.1.1, hfield⟩, ⟨horig.2.1, ⟨hbw, horig.2.2.2⟩⟩⟩
 
-theorem mulSitesB2NC (k : Nat) : wires (multiplicationB2NC k) ⊆ callerDomain := by
+theorem mulSitesB3NC (k : Nat) : wires (multiplicationB3NC k) ⊆ callerDomain := by
   have horig := WindowReleaseProof.multiplicationNC_sites k
-  have hfw : wires (renameProgram phaseHost (forwardFalseB2 54)) ⊆ callerDomain := by
+  have hfw : wires (renameProgram phaseHost (forwardFalseB3 54)) ⊆ callerDomain := by
     apply phaseHost_caller
     have stock := forward_own false 504 (by decide)
     have shape : (504 : Nat) = 15 + (29 + (406 + 54)) := by omega
     rw [shape, tickGap_forward_split false 15 1 (29 + (406 + 54)), tickGap_forward_split false 29 16 (406 + 54),
         tickGap_forward_split false 406 45 54] at stock
     simp only [wires_append, Finset.union_subset_iff] at stock
-    have hcov : wires Shadow20.MergeCut.forward450M ⊆ callerDomain :=
-      fun q hq => WindowIntegerSites.range_ok q (PartialSites.forward450_domain q hq)
-    unfold forwardFalseB2 WindowWalkCosts.forward450
+    have hcov : wires Shadow20.MergeCut.forward450MP ⊆ callerDomain :=
+      fun q hq => WindowIntegerSites.range_ok q (PartialSites.forward450P_domain q hq)
+    unfold forwardFalseB3 WindowWalkCosts.forward450P
     apply wires_sub_of_parts _ _
     · exact rename_caller _ WindowIntegerSites.firstOK _ stock.1
     · apply rename_caller _ WindowIntegerSites.restOK
       exact wires_sub_of_parts _ _ (wires_sub_of_parts _ _ stock.2.1 hcov) stock.2.2.2
-  have hrow0Pk : wires cutRow0Pk_B2 ⊆ callerDomain := TailB2.cutRow0Pk_B2_caller
-  have hrow0Pk_placed : wires (StairSchedule.fieldRename (renameProgram Prefix1590.borrow cutRow0Pk_B2)) ⊆ callerDomain :=
+  have hrow0Pk : wires cutRow0Pk_B3 ⊆ callerDomain := TailB2.cutRow0Pk_B3_caller
+  have hrow0Pk_placed : wires (StairSchedule.fieldRename (renameProgram Prefix1590.borrow cutRow0Pk_B3)) ⊆ callerDomain :=
     fieldRename_caller _ (borrow_caller _ hrow0Pk)
-  simp only [multiplicationB2NC, mulBeforeB2NC, mulAfterB2NC, openWalkFalseB2,
+  simp only [multiplicationB3NC, mulBeforeB3NC, mulAfterB3NC, openWalkFalseB3,
     WindowKernelPrograms.multiplicationNC, WindowKernelPrograms.mulBeforeNC, WindowKernelPrograms.mulAfter,
     WindowKernelPrograms.openWalk, Six505.rename_append, wires_append, Finset.union_subset_iff] at horig ⊢
-  have hfield : wires exitFieldHostedNCB2 ⊆ callerDomain := by
+  have hfield : wires exitFieldHostedNCB3 ⊆ callerDomain := by
     have h0 := horig.1.1.2
-    simp only [exitFieldHostedNCB2, exitLowSuffixUB2, exitHeadSuffixB2,
+    simp only [exitFieldHostedNCB3, exitLowSuffixUB3, exitHeadSuffixB3,
       WindowParityCaller.exitFieldHostedNC, WindowCallerCosts.exitLowSuffixU, WindowCallerCosts.exitHeadSuffix,
       StairField13V3.fieldRename_append, Six505.rename_append, wires_append, Finset.union_subset_iff] at h0 ⊢
     exact ⟨h0.1, ⟨⟨⟨⟨h0.2.1.1.1.1, hrow0Pk_placed⟩, h0.2.1.1.2⟩, h0.2.1.2⟩, h0.2.2⟩⟩
   exact ⟨⟨⟨⟨⟨horig.1.1.1.1.1, hfw⟩, horig.1.1.1.2⟩, hfield⟩, horig.1.2⟩, horig.2⟩
 
-structure ContractsB2NC : Prop where
-  divSites : wires divisionB2NC ⊆ callerDomain
+structure ContractsB3NC : Prop where
+  divSites : wires divisionB3NC ⊆ callerDomain
   mulSites0 : wires (WindowKernelPrograms.multiplication 0) ⊆ callerDomain
-  mulSites : ∀ k, wires (multiplicationB2NC k) ⊆ callerDomain
-  enter : SqOddContract.EntryCorrectOddNC divisionB2NC
-  exit : ∀ k, k < p → SqOddContract.ExitMatchesOddNC (renameProgram Stair44Kernel.outMap.symm (multiplicationB2NC k)) k
+  mulSites : ∀ k, wires (multiplicationB3NC k) ⊆ callerDomain
+  enter : SqOddContract.EntryCorrectOddNC divisionB3NC
+  exit : ∀ k, k < p → SqOddContract.ExitMatchesOddNC (renameProgram Stair44Kernel.outMap.symm (multiplicationB3NC k)) k
   square : ∀ k, SqOddContract.SquareOddNC (WindowParityCaller.squareNC k) k
 
-end ECDSAAdd.Entrant.StairPacket.TailB2Kernel
+end ECDSAAdd.Entrant.StairPacket.TailB3Kernel
 
-namespace ECDSAAdd.Entrant.StairPacket.TailB2Release
+namespace ECDSAAdd.Entrant.StairPacket.TailB3Release
 open ECDSAAdd.Arithmetic
 open ECDSAAdd.Arithmetic.MappedCompressed
 open ECDSAAdd.Secp256k1
@@ -18401,33 +18839,35 @@ open ECDSAAdd.Challenge
 open ECDSAAdd.Baselines
 open ECDSAAdd.Entrant.StairPacket
 open ECDSAAdd.Entrant.StairPacket.TailB2
+open ECDSAAdd.Entrant.StairPacket.TailB3
 open ECDSAAdd.Entrant.StairPacket.TailB1
 
-def entryB2NC : Challenge.Entry := fun C => normalizeProgram (programB2NC C)
-def boundsB2NC : Challenge.Bounds := ⟨2004782, 1445577, 1542, 68900000⟩
+def entryB3NC : Challenge.Entry := fun C => normalizeProgram (programB3NC C)
+def boundsB3NC : Challenge.Bounds := ⟨2004616, 1445562, 1542, 68900000⟩
 
-theorem certificateOfSemanticsB2NC
-    (sem : ∀ C b R, Triple (encodes b R) (programB2NC C) (encodes b (if b then R + C else R))) :
-    Certificate entryB2NC boundsB2NC where
+theorem certificateOfSemanticsB3NC
+    (sem : ∀ C b R, Triple (encodes b R) (programB3NC C) (encodes b (if b then R + C else R))) :
+    Certificate entryB3NC boundsB3NC where
   correct C b R := (normalize_triple _ _ _).mpr (sem C b R)
-  physical C := Baselines.normalize_physical _ (physicalB2NC C)
-  toffoli_le C := toffoliB2NC_normalized C
+  physical C := Baselines.normalize_physical _ (physicalB3NC C)
+  toffoli_le C := toffoliB3NC_normalized C
   measurements_le C := by
-    change measurementCount (normalizeProgram _) ≤ 1445577
+    change measurementCount (normalizeProgram _) ≤ 1445562
     rw [normalize_measurements]
-    exact (totalsB2NC C).2
+    exact (totalsB3NC C).2
   qubits_le C := by
     change qubits (normalizeProgram _) ≤ 1542
     rw [normalize_qubits]
-    exact qubitBoundB2NC C
+    exact qubitBoundB3NC C
   gateSlots_le C := by
     change gateSlots (normalizeProgram _) ≤ 68900000
     rw [normalize_slots]
-    exact slotsB2NC C
+    exact slotsB3NC C
 
-end ECDSAAdd.Entrant.StairPacket.TailB2Release
+end ECDSAAdd.Entrant.StairPacket.TailB3Release
 
-namespace ECDSAAdd.Entrant.StairPacket.TailB2Replay
+namespace ECDSAAdd.Entrant.StairPacket.TailB3Replay
+open ECDSAAdd.Entrant.StairPacket.TailB2Replay
 
 
 open ECDSAAdd.Entrant.StairPacket.WindowKernelReplay
@@ -18454,14 +18894,15 @@ open ECDSAAdd.Entrant.StairPacket.WindowFieldJourney
 open ECDSAAdd.Entrant.StairPacket.WindowMiddleContract
 open ECDSAAdd.Entrant.StairPacket.WindowKernelReplay
 open ECDSAAdd.Entrant.StairPacket.TailB2
+open ECDSAAdd.Entrant.StairPacket.TailB3
 open ECDSAAdd.Entrant.StairPacket.TailB1
 open ECDSAAdd.Entrant.StairPacket.TailB1Bank86
-open ECDSAAdd.Entrant.StairPacket.TailB2Kernel
+open ECDSAAdd.Entrant.StairPacket.TailB3Kernel
 open ECDSAAdd.Entrant.StairPacket.TailB1WalkEndpoints
 open ECDSAAdd.Entrant.StairPacket.FieldBank86Proof
 open ECDSAAdd.Entrant.StairPacket.Seg87Core
 open ECDSAAdd.Entrant.StairPacket.TailB2Bank88
-open ECDSAAdd.Entrant.StairPacket.TailB2WalkEndpoints (row88)
+open ECDSAAdd.Entrant.StairPacket.TailB3WalkEndpoints (row88)
 
 set_option maxRecDepth 80000
 set_option maxHeartbeats 6000000
@@ -18471,22 +18912,22 @@ set_option linter.all false
 
 attribute [local irreducible] run measurementCount wires renameProgram
 
-def divHeadB2NC : Program :=
-  divBeforeB2NC ++ renameProgram phaseHost Stair44Outer.reverseEnd
+def divHeadB3NC : Program :=
+  divBeforeB3NC ++ renameProgram phaseHost Stair44Outer.reverseEnd
 
-def mulHeadB2NC : Program :=
-  mulBeforeB2NC
+def mulHeadB3NC : Program :=
+  mulBeforeB3NC
 
-theorem divB2NC_head_split :
-    divisionB2NC = divHeadB2NC ++
-      renameProgram phaseHost (backwardFalseB2 55 ++
+theorem divB3NC_head_split :
+    divisionB3NC = divHeadB3NC ++
+      renameProgram phaseHost (backwardFalseB3 55 ++
         renameProgram Stair44WalkMap.first (FrontierEntry1591NativeH.inverse base)) := by
-  simp only [divisionB2NC, divHeadB2NC, divAfterB2NC, Six505.rename_append, List.append_assoc]
+  simp only [divisionB3NC, divHeadB3NC, divAfterB3NC, Six505.rename_append, List.append_assoc]
 
-theorem mulB2NC_head_split (k : Nat) :
-    multiplicationB2NC k = mulHeadB2NC ++ renameProgram phaseHost (mulAfterB2NC k) := rfl
+theorem mulB3NC_head_split (k : Nat) :
+    multiplicationB3NC k = mulHeadB3NC ++ renameProgram phaseHost (mulAfterB3NC k) := rfl
 
-theorem entryOddB2NC
+theorem entryOddB3NC
     (hn : (skywalkSharedWires base).Nodup) (hlo : History5.HistoryAbove base)
     (ho : ∀ q ∈ [base 2400, base 2409, base 2410], q ∉ skywalkSharedWires base)
     (hf : MixedTranscriptReplayLayout base (base 2400) (base 2409) (base 2410) (mixedTranscriptTape base))
@@ -18496,7 +18937,7 @@ theorem entryOddB2NC
     (hph : tOdd.phase = s.phase)
     (hsame : ∀ q, q ∉ wireBlock base 2056 256 → tOdd.basis q = s.basis q)
     (hval : regValue (wireBlock base 2056 256) tOdd.basis = P1Life.oddWord (Y / 2)) :
-    ∃ old, Paired88 false x (row88 x) (pullState phaseHost (run divHeadB2NC m tOdd))
+    ∃ old, Paired88 false x (row88 x) (pullState phaseHost (run divHeadB3NC m tOdd))
       (pullState phaseHost (run OddStockLockstep.stockOddDivHeadCutNC old tOdd)) (StockRowVector.rows x p) := by
   let tStd := OddStockLockstep.stdOfOdd tOdd Y
   have hag : OddStockLockstep.AgreeOutsideR tOdd tStd := ECDSAAdd.Entrant.StairPacket.WindowKernelReplay.stdOfOdd_agree tOdd Y
@@ -18522,22 +18963,22 @@ theorem entryOddB2NC
       (run ExteriorDivReady.prefixROdd old0 tOdd) (StockRowVector.rows x p) :=
     pairFinished ff native0.ids here
   let mAfterPre := m.drop (measurementCount ExteriorDivReady.prefixWOdd)
-  let mRow0 := mAfterPre.take (measurementCount (renameProgram fieldEquiv cutRow0_B2))
-  let mRest := mAfterPre.drop (measurementCount (renameProgram fieldEquiv cutRow0_B2))
-  obtain ⟨nRow0, pair86_row0⟩ := Seg88Core.cutRow0_div_step_B2 FStd hag hval
+  let mRow0 := mAfterPre.take (measurementCount (renameProgram fieldEquiv cutRow0_B3))
+  let mRest := mAfterPre.drop (measurementCount (renameProgram fieldEquiv cutRow0_B3))
+  obtain ⟨nRow0, pair86_row0⟩ := Seg88Core.cutRow0_div_step_B3 FStd hag hval
     (run ExteriorDivReady.prefixWOdd m tOdd) (run ExteriorDivReady.prefixROdd old0 tOdd) old0 mRow0 rfl pair0
   obtain ⟨nRest, pair86_end⟩ := div_after_row0_carry88 _ _ pair86_row0 mRest
   let nFull := joinTapes (ExteriorDivReady.prefixROdd ++ renameProgram fieldEquiv (PackCutOdd.cutRowOdd 87 62 425 450 14 85 4))
     (joinTapes ExteriorDivReady.prefixROdd old0 nRow0) nRest
   refine ⟨nFull, ?_⟩
-  have hnew_sh : divHeadB2NC = (ExteriorDivReady.prefixWOdd ++ renameProgram fieldEquiv cutRow0_B2) ++
+  have hnew_sh : divHeadB3NC = (ExteriorDivReady.prefixWOdd ++ renameProgram fieldEquiv cutRow0_B3) ++
       (renameProgram fieldEquiv
         (PackCutOdd.cutRowOdd 62 47 450 465 23 90 2 ++
         (PackCutOdd.cutRowOdd 47 32 465 480 31 93 2 ++
         (PackCutOdd.cutRowOdd 32 22 480 490 37 96 1 ++
         (PackCutOdd.cutRowOdd 22 12 490 500 42 98 1 ++ StairSchedule.forwardLast StairConcreteAssembly.checkpointPrimitives)))) ++
         WindowFieldParity.setup ++ betweenOddNC ++ WindowFieldParity.setup ++ post) := by
-    simp only [divHeadB2NC, divBeforeB2NC, entryFieldHostedCutNCB2, entryLowPrefixCutUB2, entryTailPrefixCutB2,
+    simp only [divHeadB3NC, divBeforeB3NC, entryFieldHostedCutNCB3, entryLowPrefixCutUB3, entryTailPrefixCutB3,
       ExteriorDivReady.prefixWOdd, ExteriorDivReady.beginW, WindowStartStates.opening, ExteriorDivReady.pack,
       ExteriorDivPieces.beforeGroupOdd, betweenOddNC, post, ← ExteriorPorts.placedShape, StairField13V3.fieldRename_append,
       Six505.rename_append, List.append_assoc]
@@ -18551,26 +18992,26 @@ theorem entryOddB2NC
         StairSchedule.paritySetup ++ betweenOddNC ++ StairSchedule.paritySetup ++ post) := by
     rw [ExteriorDivReady.stockOddShapeCutNC]
     simp only [WindowReturningTail.program, preOddCutU, rawTailOddCut, Six505.rename_append, List.append_assoc]
-  rw [hnew_sh, hold_sh, run_append (ExteriorDivReady.prefixWOdd ++ renameProgram fieldEquiv cutRow0_B2),
+  rw [hnew_sh, hold_sh, run_append (ExteriorDivReady.prefixWOdd ++ renameProgram fieldEquiv cutRow0_B3),
       run_append ExteriorDivReady.prefixWOdd, joined, joined]
   simp only [measurementCount_append, List.take_take, List.drop_drop]
   rw [Nat.min_eq_left (by omega), run_take]
   have hmRow0_eq : List.drop (measurementCount ExteriorDivReady.prefixWOdd)
-      (List.take (measurementCount ExteriorDivReady.prefixWOdd + measurementCount (renameProgram fieldEquiv cutRow0_B2)) m) = mRow0 := by
+      (List.take (measurementCount ExteriorDivReady.prefixWOdd + measurementCount (renameProgram fieldEquiv cutRow0_B3)) m) = mRow0 := by
     simp only [mRow0, mAfterPre, List.drop_take, Nat.add_sub_cancel_left]
-  have hmRest_eq : List.drop (measurementCount ExteriorDivReady.prefixWOdd + measurementCount (renameProgram fieldEquiv cutRow0_B2)) m = mRest := by
+  have hmRest_eq : List.drop (measurementCount ExteriorDivReady.prefixWOdd + measurementCount (renameProgram fieldEquiv cutRow0_B3)) m = mRest := by
     simp only [mRest, mAfterPre, List.drop_drop]
   rw [hmRow0_eq, hmRest_eq]
   exact pair88_pull phaseHost phaseFix (fun q hq => (bank86_fixed q hq).1) (fun q hq => (bank88_fixed q hq).1) pair86_end
 
-theorem divisionB2NC_odd : SqOddContract.EntryCorrectOddNC divisionB2NC := by
+theorem divisionB3NC_odd : SqOddContract.EntryCorrectOddNC divisionB3NC := by
   intro hn hl ho hf x Y hx0 hx s tOdd m input hg hs phase eq val
   let tStd := OddStockLockstep.stdOfOdd tOdd Y
   have hag := ECDSAAdd.Entrant.StairPacket.WindowKernelReplay.stdOfOdd_agree tOdd Y
   let FStd : EntryFrame tStd :=
     ⟨hn, hl, ho, hf, x, Y, hx0, hx, s, input, hg, hs, phase,
       fun q hq => (hag.2 q hq).symm.trans (eq q hq), ECDSAAdd.Entrant.StairPacket.WindowKernelReplay.stdOfOdd_val tOdd Y⟩
-  obtain ⟨head, v⟩ := entryOddB2NC hn hl ho hf x Y hx0 hx s tOdd m input hg hs phase eq val
+  obtain ⟨head, v⟩ := entryOddB3NC hn hl ho hf x Y hx0 hx s tOdd m input hg hs phase eq val
   obtain ⟨nOld, Yh, hAgHead, hValOdd, hValOld⟩ :=
     OddStockLockstep.stockOddDivHeadCutNC_agree_oldDivHead FStd hag val head
   obtain ⟨s0, enc, st0, hpool0⟩ := WindowStockHead.div_endpoint FStd nOld
@@ -18585,17 +19026,17 @@ theorem divisionB2NC_odd : SqOddContract.EntryCorrectOddNC divisionB2NC := by
     have hhp := hpool0 q hq
     rw [ECDSAAdd.Entrant.StairPacket.WindowKernelReplay.pullState_basis_tail] at hhp
     exact (hAgHead.2 (phaseHost q) hq_notR).trans hhp
-  obtain ⟨oldB, hclose⟩ := TailB2WalkEndpoints.closedFalseB2 55 x hx0 hx (by decide) s0
-    (pullState phaseHost (run divHeadB2NC m tOdd))
+  obtain ⟨oldB, hclose⟩ := TailB3WalkEndpoints.closedFalseB3 55 x hx0 hx (by decide) s0
+    (pullState phaseHost (run divHeadB3NC m tOdd))
     (pullState phaseHost (run OddStockLockstep.stockOddDivHeadCutNC head tOdd))
-    (m.drop (measurementCount divHeadB2NC)) enc st0 v hpoolOdd
-  let suffix := (m.drop (measurementCount divHeadB2NC)).drop (measurementCount (backwardFalseB2 55))
+    (m.drop (measurementCount divHeadB3NC)) enc st0 v hpoolOdd
+  let suffix := (m.drop (measurementCount divHeadB3NC)).drop (measurementCount (backwardFalseB3 55))
   let post := FlagEntry.pfx (measurementCount (Stair44WalkRun.backward false (435 + 55))) oldB ++ suffix
-  have hdiv_eq : run divisionB2NC m tOdd =
+  have hdiv_eq : run divisionB3NC m tOdd =
       run (renameProgram phaseHost (Stair44WalkRun.backward false 490 ++
         renameProgram Stair44WalkMap.first (FrontierEntry1591NativeH.inverse base)))
         post (run OddStockLockstep.stockOddDivHeadCutNC head tOdd) := by
-    rw [divB2NC_head_split, run_append divHeadB2NC, run_take]
+    rw [divB3NC_head_split, run_append divHeadB3NC, run_take]
     apply MappedCompressed.pullState_perm_injective phaseHost
     rw [run_rename _ phaseHost.injective, run_rename _ phaseHost.injective,
         congrArg (Stair44WalkRun.backward false) (show (490 : Nat) = 435 + 55 from rfl)]
@@ -18621,23 +19062,23 @@ theorem divisionB2NC_odd : SqOddContract.EntryCorrectOddNC divisionB2NC := by
   refine ⟨hAg.1.trans old.1, ?_, fun q hq => (hAg.2 q hq).trans (old.2.2 q hq)⟩
   rw [hRo, hY]; rfl
 
-theorem exitOddB2NC (k : Nat) {s t : State} (F : ExitFrame k s)
+theorem exitOddB3NC (k : Nat) {s t : State} (F : ExitFrame k s)
     (hag : OddStockLockstep.AgreeOutsideR t s)
     (hval : regValue OddStockLockstep.fieldR t.basis = P1Life.oddWord (F.Y / 2))
     (m : List Bool) :
-    ∃ old, Paired true F.x (pullState phaseHost (run mulHeadB2NC m t))
+    ∃ old, Paired true F.x (pullState phaseHost (run mulHeadB3NC m t))
       (pullState phaseHost (run OddStockLockstep.stockOddMulHeadNC old t))
       (StockRowVector.rows F.x p) := by
-  let beginWB2 := renameProgram phaseHost (openWalkFalseB2 54 ++ Stair44Outer.forwardEnd)
-  let mRef0 := FlagEntry.pfx (measurementCount (Stair44Kernel.openR false 489)) m ++ m.drop (measurementCount (openWalkFalseB2 54))
-  have hbeg86 : Paired88 false F.x (row88 F.x) (run beginWB2 m t) (run Stair44Kernel.mulLead mRef0 t) (StockRowVector.rows F.x p) := by
+  let beginWB3 := renameProgram phaseHost (openWalkFalseB3 54 ++ Stair44Outer.forwardEnd)
+  let mRef0 := FlagEntry.pfx (measurementCount (Stair44Kernel.openR false 489)) m ++ m.drop (measurementCount (openWalkFalseB3 54))
+  have hbeg86 : Paired88 false F.x (row88 F.x) (run beginWB3 m t) (run Stair44Kernel.mulLead mRef0 t) (StockRowVector.rows F.x p) := by
     apply pair88_unpull phaseHost phaseFix (fun q hq => (bank86_fixed q hq).1) (fun q hq => (bank88_fixed q hq).1)
-    dsimp only [beginWB2, mRef0]
+    dsimp only [beginWB3, mRef0]
     rw [Stair44Kernel.mulLead, run_rename _ phaseHost.injective, run_rename _ phaseHost.injective,
       OddStockLockstep.mulPullPhaseHost_odd k F hag, show Stair44Kernel.finishM = Stair44Outer.forwardEnd from rfl,
-      run_append (openWalkFalseB2 54), run_take, Stair44PointSecond.joinRecords]
+      run_append (openWalkFalseB3 54), run_take, Stair44PointSecond.joinRecords]
     have hfw : Paired88 false F.x (row88 F.x)
-        (run (openWalkFalseB2 54) m t)
+        (run (openWalkFalseB3 54) m t)
         (run (Stair44Kernel.openR false 489) m t) (StockRowVector.rows F.x p) := by
       let m0 := m.take (measurementCount Stair44Kernel.firstR)
       have hin_t : SkywalkArithmeticInput base F.x (regValue OddStockLockstep.fieldR t.basis) t.basis :=
@@ -18656,8 +19097,8 @@ theorem exitOddB2NC (k : Nat) {s t : State} (F : ExitFrame k s)
           rw [hag.2 _ hnr, hag.2 _ hr]; exact congrFun (congrArg State.basis hs) q
       have heq := run_rename Stair44WalkMap.first Stair44WalkMap.first.injective (FrontierEntry1591Native.forward base) m0 t
       rw [hpull_first] at heq
-      simp only [openWalkFalseB2, Stair44Kernel.openR, run_append]
-      exact TailB2WalkEndpoints.openedFalseB2 54 F.x F.x_pos F.x_lt (by decide) _ _ _ hst heq
+      simp only [openWalkFalseB3, Stair44Kernel.openR, run_append]
+      exact TailB3WalkEndpoints.openedFalseB3 54 F.x F.x_pos F.x_lt (by decide) _ _ _ hst heq
     exact TailB2Replay.forwardEnd_carry88 hfw _
   let leadPreW := WindowFieldParity.setup ++ beforeParityOddNC ++ WindowFieldParity.setup ++
     (StairSchedule.hostedX ++ WindowParityCaller.signWin ++
@@ -18678,23 +19119,23 @@ theorem exitOddB2NC (k : Nat) {s t : State} (F : ExitFrame k s)
   have hlead_pass : Relates leadPreW leadPreR (fun a r => Paired88 false F.x (row88 F.x) a r (StockRowVector.rows F.x p))
       (fun a r => Paired88 false F.x (row88 F.x) a r (StockRowVector.rows F.x p)) :=
     TailB2Replay.mul_lead_carry88
-  let m1 := m.drop (measurementCount beginWB2)
+  let m1 := m.drop (measurementCount beginWB3)
   let mLead := m1.take (measurementCount leadPreW)
   let mAfterLead := m1.drop (measurementCount leadPreW)
-  let mRow0 := mAfterLead.take (measurementCount (renameProgram fieldEquiv cutRow0Pk_B2))
-  let mAfterRow0 := mAfterLead.drop (measurementCount (renameProgram fieldEquiv cutRow0Pk_B2))
+  let mRow0 := mAfterLead.take (measurementCount (renameProgram fieldEquiv cutRow0Pk_B3))
+  let mAfterRow0 := mAfterLead.drop (measurementCount (renameProgram fieldEquiv cutRow0Pk_B3))
   obtain ⟨nLead, pair86_lead⟩ := hlead_pass _ _ hbeg86 mLead
   have href_lead : run leadPreR nLead (run Stair44Kernel.mulLead mRef0 t) =
       run (StairField2V3Replay.exitReferenceOpening ++ leadPreR)
         (joinTapes StairField2V3Replay.exitReferenceOpening mRef0 nLead) t := by
     rw [joined, OddStockLockstep.leadM_odd k F hag]
-  obtain ⟨nRow0, pair22_cut21⟩ := Seg88Core.cutRow0_mul_step_B2 k F hag hval
-    (run leadPreW mLead (run beginWB2 m t)) (run leadPreR nLead (run Stair44Kernel.mulLead mRef0 t))
+  obtain ⟨nRow0, pair22_cut21⟩ := Seg88Core.cutRow0_mul_step_B3 k F hag hval
+    (run leadPreW mLead (run beginWB3 m t)) (run leadPreR nLead (run Stair44Kernel.mulLead mRef0 t))
     (joinTapes StairField2V3Replay.exitReferenceOpening mRef0 nLead) mRow0 href_lead pair86_lead
   let u21 := joinTapes (StairField2V3Replay.exitReferenceOpening ++ leadPreR)
     (joinTapes StairField2V3Replay.exitReferenceOpening mRef0 nLead) nRow0
   have hcut21_ocut : WindowExitReplay.RCutOdd F.x (StockRowVector.rows F.x p)
-      (run (renameProgram fieldEquiv cutRow0Pk_B2) mRow0 (run leadPreW mLead (run beginWB2 m t)))
+      (run (renameProgram fieldEquiv cutRow0Pk_B3) mRow0 (run leadPreW mLead (run beginWB3 m t)))
       (run (renameProgram fieldEquiv (PackCutOddExit.cutRowOddPk 87 62 425 450 14 85 4)) nRow0
         (run leadPreR nLead (run Stair44Kernel.mulLead mRef0 t))) := by
     refine ⟨pair22_cut21, ?_⟩
@@ -18728,28 +19169,28 @@ theorem exitOddB2NC (k : Nat) {s t : State} (F : ExitFrame k s)
     rw [ECDSAAdd.Entrant.StairPacket.WindowExitReplay.pullState_basis_exit] at hb ⊢
     exact (hAg.2 (phaseHost (siteAt b i)) hnotR).trans hb
   refine ⟨nFull, ?_⟩
-  have hmul_eq : run mulHeadB2NC m t =
+  have hmul_eq : run mulHeadB3NC m t =
       run (WindowExitReplay.gW ++ (afterGroupOdd ++ WindowExitStages.unpack)) mAfterRow0
-        (run (renameProgram fieldEquiv cutRow0Pk_B2) mRow0
-          (run leadPreW mLead (run beginWB2 m t))) := by
-    have hsh : mulHeadB2NC = (((beginWB2 ++ leadPreW) ++ renameProgram fieldEquiv cutRow0Pk_B2) ++
+        (run (renameProgram fieldEquiv cutRow0Pk_B3) mRow0
+          (run leadPreW mLead (run beginWB3 m t))) := by
+    have hsh : mulHeadB3NC = (((beginWB3 ++ leadPreW) ++ renameProgram fieldEquiv cutRow0Pk_B3) ++
         (WindowExitReplay.gW ++ (afterGroupOdd ++ WindowExitStages.unpack))) := by
-      simp only [mulHeadB2NC, mulBeforeB2NC, exitFieldHostedNCB2, exitLowSuffixUB2, exitHeadSuffixB2,
-        beginWB2, leadPreW, beforeParityOddNC, WindowExitReplay.gW, afterGroupOdd, WindowExitStages.unpack,
+      simp only [mulHeadB3NC, mulBeforeB3NC, exitFieldHostedNCB3, exitLowSuffixUB3, exitHeadSuffixB3,
+        beginWB3, leadPreW, beforeParityOddNC, WindowExitReplay.gW, afterGroupOdd, WindowExitStages.unpack,
         ← ExteriorPorts.placedShape, StairField13V3.fieldRename_append, Six505.rename_append, List.append_assoc]
-    rw [hsh, run_append ((beginWB2 ++ leadPreW) ++ renameProgram fieldEquiv cutRow0Pk_B2),
-        run_append (beginWB2 ++ leadPreW), run_append beginWB2]
+    rw [hsh, run_append ((beginWB3 ++ leadPreW) ++ renameProgram fieldEquiv cutRow0Pk_B3),
+        run_append (beginWB3 ++ leadPreW), run_append beginWB3]
     simp only [measurementCount_append, List.take_take, List.drop_drop, Nat.add_assoc]
     rw [Nat.min_eq_left (by omega), Nat.min_eq_left (by omega), run_take]
-    have hmLead_eq : List.drop (measurementCount beginWB2)
-        (List.take (measurementCount beginWB2 + measurementCount leadPreW) m) = mLead := by
+    have hmLead_eq : List.drop (measurementCount beginWB3)
+        (List.take (measurementCount beginWB3 + measurementCount leadPreW) m) = mLead := by
       simp only [mLead, m1, List.drop_take, Nat.add_sub_cancel_left]
-    have hmRow0_eq : List.drop (measurementCount beginWB2 + measurementCount leadPreW)
-        (List.take (measurementCount beginWB2 + (measurementCount leadPreW + measurementCount (renameProgram fieldEquiv cutRow0Pk_B2))) m) = mRow0 := by
+    have hmRow0_eq : List.drop (measurementCount beginWB3 + measurementCount leadPreW)
+        (List.take (measurementCount beginWB3 + (measurementCount leadPreW + measurementCount (renameProgram fieldEquiv cutRow0Pk_B3))) m) = mRow0 := by
       simp only [mRow0, mAfterLead, m1, List.drop_drop, List.drop_take, Nat.add_assoc]
-      rw [show measurementCount beginWB2 + (measurementCount leadPreW + measurementCount (renameProgram fieldEquiv cutRow0Pk_B2)) -
-        (measurementCount beginWB2 + measurementCount leadPreW) = measurementCount (renameProgram fieldEquiv cutRow0Pk_B2) by omega]
-    have hmAfter_eq : List.drop (measurementCount beginWB2 + (measurementCount leadPreW + measurementCount (renameProgram fieldEquiv cutRow0Pk_B2))) m = mAfterRow0 := by
+      rw [show measurementCount beginWB3 + (measurementCount leadPreW + measurementCount (renameProgram fieldEquiv cutRow0Pk_B3)) -
+        (measurementCount beginWB3 + measurementCount leadPreW) = measurementCount (renameProgram fieldEquiv cutRow0Pk_B3) by omega]
+    have hmAfter_eq : List.drop (measurementCount beginWB3 + (measurementCount leadPreW + measurementCount (renameProgram fieldEquiv cutRow0Pk_B3))) m = mAfterRow0 := by
       simp only [mAfterRow0, mAfterLead, m1, List.drop_drop, Nat.add_assoc]
     rw [hmLead_eq, hmRow0_eq, hmAfter_eq]
   have hstk_eq : run OddStockLockstep.stockOddMulHeadNC nFull t =
@@ -18773,13 +19214,13 @@ theorem exitOddB2NC (k : Nat) {s t : State} (F : ExitFrame k s)
   rw [hstk_eq] at nativeOdd
   exact pairFinished hpaired nativeOld.ids nativeOdd
 
-theorem multiplicationB2NC_odd :
-    ∀ k, k < p → SqOddContract.ExitMatchesOddNC (renameProgram Stair44Kernel.outMap.symm (multiplicationB2NC k)) k := by
+theorem multiplicationB3NC_odd :
+    ∀ k, k < p → SqOddContract.ExitMatchesOddNC (renameProgram Stair44Kernel.outMap.symm (multiplicationB3NC k)) k := by
   intro k hk hn hlo ho hf x Y hx0 hx s t m input hg0 hs0 hph hsame hval
   let F : ExitFrame k s := ⟨hk, hn, hlo, ho, hf, x, Y, hx0, hx, input, hg0, hs0⟩
   have hag : OddStockLockstep.AgreeOutsideR t s := ⟨hph, hsame⟩
   have hval' : regValue OddStockLockstep.fieldR t.basis = P1Life.oddWord (F.Y / 2) := hval
-  obtain ⟨head, v⟩ := exitOddB2NC k F hag hval' (m.take (measurementCount mulHeadB2NC))
+  obtain ⟨head, v⟩ := exitOddB3NC k F hag hval' (m.take (measurementCount mulHeadB3NC))
   obtain ⟨nOld, hAgHead, hValHead⟩ := OddStockLockstep.stockOddMulHeadNC_agree_oldMulHead k F hag hval' head
   have hEndOdd : Endpoint425True x (pullState phaseHost (run OddStockLockstep.stockOddMulHeadNC head t)) := by
     obtain ⟨s0, enc, st, hpool⟩ := WindowStockHead.mul_endpoint425 k F nOld
@@ -18791,15 +19232,15 @@ theorem multiplicationB2NC_odd :
     rw [ECDSAAdd.Entrant.StairPacket.WindowKernelReplay.pullState_basis_tail] at hhp
     exact (hAgHead.2 (phaseHost q) hq_notR).trans hhp
   obtain ⟨post, htail⟩ := WindowKernelReplay.tailTrue425 x hx0 hx
-    (run mulHeadB2NC (m.take (measurementCount mulHeadB2NC)) t)
+    (run mulHeadB3NC (m.take (measurementCount mulHeadB3NC)) t)
     (run OddStockLockstep.stockOddMulHeadNC head t)
     (renameProgram Stair44Kernel.rawX (ParityXExitInverse23Kernel.x1N k))
-    (m.drop (measurementCount mulHeadB2NC)) v hEndOdd
-  have hmul_eq : run (multiplicationB2NC k) m t =
+    (m.drop (measurementCount mulHeadB3NC)) v hEndOdd
+  have hmul_eq : run (multiplicationB3NC k) m t =
       run (renameProgram phaseHost ((WindowWalkCosts.firstUnpackTail ++ Stair44WalkRun.backward true 409) ++
         renameProgram Stair44Kernel.rawX (ParityXExitInverse23Kernel.x1N k)))
         post (run OddStockLockstep.stockOddMulHeadNC head t) := by
-    rw [mulB2NC_head_split k, run_append mulHeadB2NC]; exact htail
+    rw [mulB3NC_head_split k, run_append mulHeadB3NC]; exact htail
   let mFull := WindowFieldJourney.joinTapes oldMulHead425 nOld post
   have hold_eq : run (Stair44Kernel.multiplication k) mFull s =
       run (renameProgram phaseHost ((WindowWalkCosts.firstUnpackTail ++ Stair44WalkRun.backward true 409) ++
@@ -18807,17 +19248,17 @@ theorem multiplicationB2NC_odd :
         post (run oldMulHead425 nOld s) := by
     rw [WindowMiddleContract.old_mul_head_split425 k, WindowFieldJourney.joined]
   have hAgFull : OddStockLockstep.AgreeOutsideR
-      (run (multiplicationB2NC k) m t) (run (Stair44Kernel.multiplication k) mFull s) := by
+      (run (multiplicationB3NC k) m t) (run (Stair44Kernel.multiplication k) mFull s) := by
     rw [hmul_eq, hold_eq]
     exact OddStockLockstep.agreeOutsideR_disjoint _ (OddStockLockstep.mulRawTail425_notFieldR k) hAgHead post
-  have hValFull : regValue OddStockLockstep.fieldR (run (multiplicationB2NC k) m t).basis =
+  have hValFull : regValue OddStockLockstep.fieldR (run (multiplicationB3NC k) m t).basis =
       P1Life.oddWord (Y * (x : Fp) / 2) := by
     rw [hmul_eq, ECDSAAdd.Entrant.StairPacket.WindowKernelReplay.regValue_run_disjoint_R_tail _ (OddStockLockstep.mulRawTail425_notFieldR k) post]
     exact hValHead
-  have hren := run_rename Stair44Kernel.outMap.symm Stair44Kernel.outMap.symm.injective (multiplicationB2NC k) m t
+  have hren := run_rename Stair44Kernel.outMap.symm Stair44Kernel.outMap.symm.injective (multiplicationB3NC k) m t
   rw [WindowKernelReplay.outMap_clean_odd F hag] at hren
-  have hout_eq : run (renameProgram Stair44Kernel.outMap.symm (multiplicationB2NC k)) m t =
-      pullState Stair44Kernel.outMap (run (multiplicationB2NC k) m t) := by
+  have hout_eq : run (renameProgram Stair44Kernel.outMap.symm (multiplicationB3NC k)) m t =
+      pullState Stair44Kernel.outMap (run (multiplicationB3NC k) m t) := by
     have h1 := congrArg (pullState Stair44Kernel.outMap) hren
     rwa [ECDSAAdd.Entrant.StairPacket.WindowKernelReplay.unpull_symm] at h1
   have hold_eq_m : run (Stair44Kernel.multiplication k) mFull s = run (Stair44Kernel.multiplication k) m s :=
@@ -18840,20 +19281,20 @@ theorem multiplicationB2NC_odd :
     rw [ECDSAAdd.Entrant.StairPacket.WindowKernelReplay.pullState_basis_tail, ECDSAAdd.Entrant.StairPacket.WindowKernelReplay.pullState_basis_tail]
     exact hAgFull.2 (Stair44Kernel.outMap q) hnr
 
-theorem contractsB2NC : TailB2Kernel.ContractsB2NC :=
-  ⟨divSitesB2NC,
+theorem contractsB3NC : TailB3Kernel.ContractsB3NC :=
+  ⟨divSitesB3NC,
    StairPacket.WindowReleaseProof.multiplication 0 StairPacket.ExteriorCaller.exitFieldHosted_corrected,
-   mulSitesB2NC, divisionB2NC_odd, multiplicationB2NC_odd, WindowParityCaller.squareNC_correct⟩
+   mulSitesB3NC, divisionB3NC_odd, multiplicationB3NC_odd, WindowParityCaller.squareNC_correct⟩
 
-end ECDSAAdd.Entrant.StairPacket.TailB2Replay
+end ECDSAAdd.Entrant.StairPacket.TailB3Replay
 
 
 
 
 section
-/-! ### Section 5: `TailB2Dialog` & `TailB2Release.certificateB2NC` + Final `ECDSAAdd.Entrant` -/
+/-! ### Section 5: `TailB3Dialog` & `TailB3Release.certificateB3NC` + Final `ECDSAAdd.Entrant` -/
 
-namespace ECDSAAdd.Entrant.StairPacket.TailB2Dialog
+namespace ECDSAAdd.Entrant.StairPacket.TailB3Dialog
 
 
 open ECDSAAdd Arithmetic RecordedQuantum MeasuredCodec5 Baselines Secp256k1 ControlledPointLayout
@@ -18866,7 +19307,7 @@ open MappedCompressed Stair44PointMap
 open Stair44Kernel Stair44PlacedHead Stair44PointDivision Stair44PointSecond
 open StairSemanticFinal StairConcreteAssembly
 open AboveFieldTagDevelop.LT11Final AboveFieldPointDevelop.LT11Final
-open StairPacket.TailB1 StairPacket.TailB2 StairPacket.TailB2Kernel
+open StairPacket.TailB1 StairPacket.TailB2 StairPacket.TailB3 StairPacket.TailB3Kernel
 
 set_option maxRecDepth 80000
 set_option maxHeartbeats 6000000
@@ -18876,38 +19317,38 @@ set_option linter.all false
 
 attribute [local irreducible] run measurementCount wires renameProgram fastConstAdd fusedY
 
-private def partB2NC (cx cy : Fp) : Program :=
-  Stair44PlacedHead.routed (-cx) (-cy) ++ divideB2NC
+private def partB3NC (cx cy : Fp) : Program :=
+  Stair44PlacedHead.routed (-cx) (-cy) ++ divideB3NC
 
-private def secondB2NC (P : Program) (cy cx : Fp) : Program :=
-  P ++ multiplyB2NC cx.val ++ encodeY (EntryFuseOdd.exitYAllOdd layout cy)
+private def secondB3NC (P : Program) (cy cx : Fp) : Program :=
+  P ++ multiplyB3NC cx.val ++ encodeY (EntryFuseOdd.exitYAllOdd layout cy)
 
-private def logicalB2 (cx cy : Fp) : Program := renameProgram outer.symm (genericB2NC cx cy)
-private def blockB2 (cx cy : Fp) : Program := renameProgram (FlagTop.rho layout) (logicalB2 cx cy)
-private def borrowB2 (cx cy : Fp) : Program := renameProgram (Equiv.swap layout.doubleSelect layout.control) (blockB2 cx cy)
-private def middleB2 (C : Point) (cx cy : Fp) : Program :=
-  AboveFieldPointDevelop.encode C ++ AboveFieldPointDevelop.eraseB ++ borrowB2 cx cy ++ AboveFieldPointDevelop.loadB ++ AboveFieldPointDevelop.decode C
-private def finiteLogB2 (C : Point) (cx cy : Fp) : Program :=
-  FlagTop.stageNew layout C (pkW layout) ++ middleB2 C cx cy ++ ControlPointEncodingDevelop.borrowOut C
-private def wrapperB2 (C : Point) (cx cy : Fp) : Program :=
-  renameProgram (Wrapper5.U layout) (finiteLogB2 C cx cy)
+private def logicalB3 (cx cy : Fp) : Program := renameProgram outer.symm (genericB3NC cx cy)
+private def blockB3 (cx cy : Fp) : Program := renameProgram (FlagTop.rho layout) (logicalB3 cx cy)
+private def borrowB3 (cx cy : Fp) : Program := renameProgram (Equiv.swap layout.doubleSelect layout.control) (blockB3 cx cy)
+private def middleB3 (C : Point) (cx cy : Fp) : Program :=
+  AboveFieldPointDevelop.encode C ++ AboveFieldPointDevelop.eraseB ++ borrowB3 cx cy ++ AboveFieldPointDevelop.loadB ++ AboveFieldPointDevelop.decode C
+private def finiteLogB3 (C : Point) (cx cy : Fp) : Program :=
+  FlagTop.stageNew layout C (pkW layout) ++ middleB3 C cx cy ++ ControlPointEncodingDevelop.borrowOut C
+private def wrapperB3 (C : Point) (cx cy : Fp) : Program :=
+  renameProgram (Wrapper5.U layout) (finiteLogB3 C cx cy)
 
-theorem stageB2NC (H : TailB2Kernel.ContractsB2NC) (cx cy X Y : Fp) (G : Bool) (s : State) (m : List Bool)
+theorem stageB3NC (H : TailB3Kernel.ContractsB3NC) (cx cy X Y : Fp) (G : Bool) (s : State) (m : List Bool)
     (v : PointDialogValues layout X Y G s.basis s.basis) (hx : X + (if G then -cx else 0) ≠ 0) :
     let e := if s.basis layout.core.generic then decide (EntryFuseArithmetic.prime ≤ X.val + (-cx).val) else false
-    let u := run (partB2NC cx cy) m (pullState Stair44PointMap.outer.symm (put s (pkW layout) e))
+    let u := run (partB3NC cx cy) m (pullState Stair44PointMap.outer.symm (put s (pkW layout) e))
     u.phase = s.phase ∧ SqOddContract.PointDialogValuesOdd layout (X + (if G then -cx else 0))
       ((Y + (if G then -cy else 0)) / (X + (if G then -cx else 0))) G s.basis u.basis := by
   intro e u
   let P := fastConstAdd layout layout.point.x (-cx) ++ EntryFuseOdd.entryYAllOdd layout (-cy)
   let F := E1QubitPlacement.tickF layout
-  let K := FrontierEntry1591Callers.entry divisionB2NC layout
+  let K := FrontierEntry1591Callers.entry divisionB3NC layout
   let Hm := Stair44PlacedHead.routed (-cx) (-cy)
   let r := m.drop (measurementCount Hm)
   have config := MappedCompressed.LaneA.laneLogical_config
   have above : History5.HistoryAbove base := by intro j hj; simp [base]
   have add := fastStep_addX layout layout_widths layout_nodup X Y G s.basis (-cx)
-  have div := OddOuterBridge.division_stepD_oddNC divisionB2NC H.divSites H.enter
+  have div := OddOuterBridge.division_stepD_oddNC divisionB3NC H.divSites H.enter
     layout layout_widths layout_nodup config.1 above config.2.1 config.2.2
     (X + (if G then -cx else 0)) Y (-cy) G s.basis hx
   have joint := add.seq div
@@ -18915,27 +19356,27 @@ theorem stageB2NC (H : TailB2Kernel.ContractsB2NC) (cx cy X Y : Fp) (G : Bool) (
     (List.append_assoc _ _ _).symm
   rw [equiv] at joint
   have ans := joint s (pfx (measurementCount P) [] ++ (pfx (measurementCount Stair44Splits.tick) [] ++ r)) v
-  rw [run_pre, show K = Stair44Splits.tick ++ divideB2NC from divB2NC_split, run_pre,
+  rw [run_pre, show K = Stair44Splits.tick ++ divideB3NC from divB3NC_split, run_pre,
     show Stair44Splits.tick = renameProgram Stair44PointMap.integerFirst F from rfl,
     encodedTick _ _ (OddOuterBridge.prepClean_odd layout layout_widths layout_nodup (-cx) (-cy) X Y G s v)] at ans
   have tr := encoded_head X Y (-cx) (-cy) s (m.take (measurementCount Hm)) v.x v.y v.clean
   dsimp only at tr
   rw [show plain (-cx) (-cy) = EntryFuseOdd.entryYAllOdd layout (-cy) ++ entryXNew layout (pkW layout) (-cx) from rfl,
     OddOuterBridge.head_eq_odd layout layout_widths layout_nodup cx cy X Y G s _ v.x v.y v.generic v.clean (by decide +kernel)] at tr
-  have replay : u = run divideB2NC r (pullState Stair44PointMap.integerFirst.symm (run F [] (run P [] s))) := by
-    change run (Hm ++ divideB2NC) m _ = _
+  have replay : u = run divideB3NC r (pullState Stair44PointMap.integerFirst.symm (run F [] (run P [] s))) := by
+    change run (Hm ++ divideB3NC) m _ = _
     rw [run_append]
-    exact congrArg (run divideB2NC r) tr
+    exact congrArg (run divideB3NC r) tr
   rw [replay]
   exact ans
 
-theorem fullWordB2NC (H : TailB2Kernel.ContractsB2NC) (k X : Nat) (Y : Fp) (hk : k < p) (hp : 0 < X) (hx : X < p)
+theorem fullWordB3NC (H : TailB3Kernel.ContractsB3NC) (k X : Nat) (Y : Fp) (hk : k < p) (hp : 0 < X) (hx : X < p)
     (s t : State) (m : List Bool)
     (sx : regValue layout.point.x s.basis = X) (sy : regValue layout.point.y s.basis = Y.val)
     (sc : regValue layout.dialogPool s.basis = 0)
     (phase : t.phase = s.phase) (same : ∀ q, q ∉ layout.point.y → t.basis q = s.basis q)
     (half : regValue layout.point.y t.basis = EntryFuseOdd.oddWord (Y / 2)) :
-    let C := FrontierEntry1591Callers.exit (multiplicationB2NC k) layout
+    let C := FrontierEntry1591Callers.exit (multiplicationB3NC k) layout
     let out := pullState outer (run C m t)
     let ref := put (run (FrontierEntry1591Callers.exit (kernelX k) layout) m s)
       (wireFn2 layout pkP) (s.basis layout.core.generic && decide (k < X))
@@ -18948,9 +19389,9 @@ theorem fullWordB2NC (H : TailB2Kernel.ContractsB2NC) (k X : Nat) (Y : Fp) (hk :
     exact logical_sub_caller (by simpa [E1QubitPlacement.sw, pkP] using a)
   have config := MappedCompressed.LaneA.laneLogical_config
   have above : History5.HistoryAbove base := by intro j hj; simp [base]
-  let normB1 := renameProgram outMap.symm (multiplicationB2NC k)
+  let normB1 := renameProgram outMap.symm (multiplicationB3NC k)
   have hnormSub : wires normB1 ⊆ callerDomain :=
-    StairSemanticFinal.rename_caller outMap.symm ECDSAAdd.Entrant.StairPacket.WindowPointWord.keep (multiplicationB2NC k) (H.mulSites k)
+    StairSemanticFinal.rename_caller outMap.symm ECDSAAdd.Entrant.StairPacket.WindowPointWord.keep (multiplicationB3NC k) (H.mulSites k)
   have W := OddOuterBridge.wordTransferOddNC layout (wireFn2 layout) k callerDomain
     (wireFn2_injOn_caller layout layout_widths layout_nodup) dx dy g (sharedWork_caller layout layout_widths)
     sg ss divisor_caller numerator_caller generic_caller pk X Y s t m sx sy sc phase same half
@@ -18958,7 +19399,7 @@ theorem fullWordB2NC (H : TailB2Kernel.ContractsB2NC) (k X : Nat) (Y : Fp) (hk :
     (fun a b records input hg hs hph hsame hval =>
       H.exit k hk config.1 above config.2.1 config.2.2 X Y hp hx a b records input hg hs hph hsame hval)
   have place : renameProgram (wireFn2 layout) normB1 = renameProgram outer.symm C :=
-    StairPacket.WindowPointWord.transport (wireFn2 layout) outMap.symm outer.symm (multiplicationB2NC k) StairPacket.WindowPointWord.physInv
+    StairPacket.WindowPointWord.transport (wireFn2 layout) outMap.symm outer.symm (multiplicationB3NC k) StairPacket.WindowPointWord.physInv
   have tc : regValue layout.dialogPool t.basis = 0 :=
     (regValue_congr _ _ _ (fun q hq => same q
       ((E1QubitPlacement.lay layout layout_widths layout_nodup q).2.1 hq).2)).trans sc
@@ -18979,7 +19420,7 @@ theorem fullWordB2NC (H : TailB2Kernel.ContractsB2NC) (k X : Nat) (Y : Fp) (hk :
   rw [unp] at e2
   simpa only [← e2] using W
 
-theorem productCutB2NC (H : TailB2Kernel.ContractsB2NC) (cx X Y : Fp) (G : Bool) (origin : BasisState)
+theorem productCutB3NC (H : TailB3Kernel.ContractsB3NC) (cx X Y : Fp) (G : Bool) (origin : BasisState)
     (w v v' : State) (rm : List Bool)
     (values : PointDialogValues layout X Y G origin w.basis) (hp : 0 < X.val)
     (eq : v = pullState integerFirst.symm (run (E1QubitPlacement.tickF layout) [] w))
@@ -18988,7 +19429,7 @@ theorem productCutB2NC (H : TailB2Kernel.ContractsB2NC) (cx X Y : Fp) (G : Bool)
     let F := E1QubitPlacement.tickF layout
     let d := pfx (measurementCount F) [] ++ rm
     let a := run (FrontierEntry1591Callers.exit (kernelX cx.val) layout) d w
-    let out := pullState outer (run (multiplyB2NC cx.val) rm v')
+    let out := pullState outer (run (multiplyB3NC cx.val) rm v')
     out.phase = a.phase ∧ regValue layout.point.y out.basis = EntryFuseOdd.oddWord (Y * X / 2) ∧
       ∀ q, q ∉ layout.point.y → out.basis q = (put a (pkW layout) (G && decide (cx.val < X.val))).basis q := by
   intro F d a out
@@ -18996,7 +19437,7 @@ theorem productCutB2NC (H : TailB2Kernel.ContractsB2NC) (cx X Y : Fp) (G : Bool)
   have w'same : ∀ q, q ∉ layout.point.y → w'.basis q = w.basis q := fun q hq => by simp only [w', if_neg hq]
   have w'y : regValue layout.point.y w'.basis = EntryFuseOdd.oddWord (Y / 2) :=
     (regValue_congr _ _ v'.basis (fun q hq => by simp only [w', if_pos hq])).trans hy
-  have ww := fullWordB2NC H cx.val X.val Y cx.isLt hp X.isLt w w' d values.x values.y values.clean rfl w'same w'y
+  have ww := fullWordB3NC H cx.val X.val Y cx.isLt hp X.isLt w w' d values.x values.y values.clean rfl w'same w'y
   have dt : d = pfx (measurementCount Stair44Splits.tick) [] ++ rm :=
     congrArg (fun z => pfx z [] ++ rm) (renameProgram_counts _ _).2.symm
   have tickv : run Stair44Splits.tick [] w = v := by
@@ -19014,29 +19455,29 @@ theorem productCutB2NC (H : TailB2Kernel.ContractsB2NC) (cx X Y : Fp) (G : Bool)
       · rw [run_preserves_outside _ [] w' q (fun hw => StairPacket.WindowPointSecond.tick_notY hmulSites0 q hw hq)]
         simp only [w', if_pos hq]
       · rw [ag.2 q hq, tickv, hout q hq]
-  have hrun : run (FrontierEntry1591Callers.exit (multiplicationB2NC cx.val) layout) d w' =
-      run (multiplyB2NC cx.val) rm v' := by
-    rw [mulB2NC_split, dt, run_pre, tickv']
+  have hrun : run (FrontierEntry1591Callers.exit (multiplicationB3NC cx.val) layout) d w' =
+      run (multiplyB3NC cx.val) rm v' := by
+    rw [mulB3NC_split, dt, run_pre, tickv']
   have hX : ((X.val : Nat) : Fp) = X := ZMod.natCast_zmod_val X
   have hput_ph : ∀ (st : State) (q : Wire) (b : Bool), (put st q b).phase = st.phase := fun _ _ _ => rfl
   rcases ww with ⟨h1, h2, h3⟩
   have ha_eq : a = run (FrontierEntry1591Callers.exit (kernelX cx.val) layout) d w := rfl
-  have hout_eq : out = pullState outer (run (multiplyB2NC cx.val) rm v') := rfl
+  have hout_eq : out = pullState outer (run (multiplyB3NC cx.val) rm v') := rfl
   rw [hrun, hput_ph, ← ha_eq, ← hout_eq] at h1
   rw [hrun, hX, ← hout_eq] at h2
   rw [hrun, values.generic, pk_wire, ← ha_eq, ← hout_eq] at h3
   exact ⟨h1, h2, h3⟩
 
-theorem actualB2NC (H : TailB2Kernel.ContractsB2NC) (P : Program) (k : Fp) (sq : SqOddContract.SquareOddNC P k)
+theorem actualB3NC (H : TailB3Kernel.ContractsB3NC) (P : Program) (k : Fp) (sq : SqOddContract.SquareOddNC P k)
     (cy cx X Y : Fp) (G : Bool) (origin : BasisState) (s s' : State)
     (v : PointDialogValues layout X Y G origin s.basis)
     (hph : s'.phase = s.phase) (hout : ∀ q, q ∉ layout.point.y → s'.basis q = s.basis q)
     (hy : regValue layout.point.y s'.basis = EntryFuseOdd.oddWord (Y / 2))
     (hx : X - (if G then Y * Y else 0) + (if G then (SquareCarryLoan719BF.K : Fp) else 0) + (if G then k else 0) ≠ 0)
     (m : List Bool) :
-    ∃ n, run (secondB2NC P cy cx) m s' = pullState outer.symm (run (secondStageN layout k cy cx) n s) := by
+    ∃ n, run (secondB3NC P cy cx) m s' = pullState outer.symm (run (secondStageN layout k cy cx) n s) := by
   let square := Stair44Square.program k
-  let mul := multiplyB2NC cx.val
+  let mul := multiplyB3NC cx.val
   let A := SquareCarryLoan719BF.program layout ++ fastConstAdd layout layout.point.x k
   let Z := X - (if G then Y * Y else 0) + (if G then (SquareCarryLoan719BF.K : Fp) else 0)
   let X' := Z + (if G then k else 0)
@@ -19063,7 +19504,7 @@ theorem actualB2NC (H : TailB2Kernel.ContractsB2NC) (P : Program) (k : Fp) (sq :
       regValue layout.point.y (pullState outer (run mul rm (run P sm s'))).basis = EntryFuseOdd.oddWord (Y * X' / 2) ∧
       ∀ q, q ∉ layout.point.y → (pullState outer (run mul rm (run P sm s'))).basis q = (put plainOut (pkW layout) flag).basis q := by
     rw [← ep]
-    exact productCutB2NC H cx X' Y G origin w (run square sm s) (run P sm s') rm vw hp realSquare sqo.1 sqo.2.2 sqo.2.1
+    exact productCutB3NC H cx X' Y G origin w (run square sm s) (run P sm s') rm vw hp realSquare sqo.1 sqo.2.2 sqo.2.1
   have o := exitX_correct layout layout_widths layout_nodup cx.val cx.isLt X'.val Y.val X'.isLt hp Y.isLt w d vw.x vw.y vw.clean
   rw [ep] at o
   have oc : regValue layout.dialogPool plainOut.basis = 0 := (regValue_congr _ _ _ (fun q hq =>
@@ -19081,7 +19522,7 @@ theorem actualB2NC (H : TailB2Kernel.ContractsB2NC) (P : Program) (k : Fp) (sq :
   rw [tripleRun P mul, chosenRun oldSq oldMul, stock]
   exact final
 
-theorem genericB2NC_replay (H : TailB2Kernel.ContractsB2NC) (cx cy X Y : Fp) (G : Bool)
+theorem genericB3NC_replay (H : TailB3Kernel.ContractsB3NC) (cx cy X Y : Fp) (G : Bool)
     (s : State) (e : Bool) (hv : PointDialogValues layout X Y G s.basis s.basis)
     (he : e = (if s.basis layout.core.generic then decide (EntryFuseArithmetic.prime ≤ X.val + (-cx).val) else false))
     (hg : pkW layout ≠ layout.core.generic)
@@ -19091,70 +19532,70 @@ theorem genericB2NC_replay (H : TailB2Kernel.ContractsB2NC) (cx cy X Y : Fp) (G 
         ((Y + (if G then -cy else 0)) / (X + (if G then -cx else 0))) else 0) +
       (if G then (SquareCarryLoan719BF.K : Fp) else 0) + (if G then ReflectionE1.correction cx else 0) ≠ 0)
     (m : List Bool) :
-    ∃ m', run (genericB2NC cx cy) m (pullState outer.symm (put s (pkW layout) e)) =
+    ∃ m', run (genericB3NC cx cy) m (pullState outer.symm (put s (pkW layout) e)) =
       pullState outer.symm (run (genericN layout cx cy) m' (put s (pkW layout) e)) := by
   subst e
-  let Hm := partB2NC cx cy
+  let Hm := partB3NC cx cy
   let H0 := (entryYAll layout (-cy) ++ entryXNew layout (pkW layout) (-cx)) ++ restEntry layout
   let flag := if s.basis layout.core.generic then decide (EntryFuseArithmetic.prime ≤ X.val + (-cx).val) else false
   let s0 := put s (pkW layout) flag
   let s1 := run H0 [] s0
   have hv0 := entryStageAll_step layout layout_widths layout_nodup X Y (-cx) (-cy) G s.basis hx1 s (padE layout cy cx []) hv
   rw [← (head_pad layout layout_widths layout_nodup cx cy X Y s hv.x hv.y hv.clean hg).run_eq []] at hv0
-  have hv1 := stageB2NC H cx cy X Y G s (m.take (measurementCount Hm)) hv hx1
+  have hv1 := stageB3NC H cx cy X Y G s (m.take (measurementCount Hm)) hv hx1
   have ag := SqOddContract.agree_of_valuesOdd hv1 hv0
-  obtain ⟨n, hn⟩ := actualB2NC H (WindowParityCaller.squareNC (ReflectionE1.correction cx))
+  obtain ⟨n, hn⟩ := actualB3NC H (WindowParityCaller.squareNC (ReflectionE1.correction cx))
     (ReflectionE1.correction cx) (H.square _) cy cx _ _ G s.basis s1 _ hv0.2 ag.1 ag.2.1 ag.2.2 hx2 (m.drop (measurementCount Hm))
   refine ⟨pfx (measurementCount H0) [] ++ n, ?_⟩
-  have structureEq : genericB2NC cx cy = Hm ++ secondB2NC (WindowParityCaller.squareNC (ReflectionE1.correction cx)) cy cx := by
-    simp only [Hm, partB2NC, secondB2NC, genericB2NC, Stair44PlacedHead.routed, OddOuterBridge.routedOdd, List.append_assoc]
+  have structureEq : genericB3NC cx cy = Hm ++ secondB3NC (WindowParityCaller.squareNC (ReflectionE1.correction cx)) cy cx := by
+    simp only [Hm, partB3NC, secondB3NC, genericB3NC, Stair44PlacedHead.routed, OddOuterBridge.routedOdd, List.append_assoc]
   rw [structureEq, run_append, genericN, run_pre]
   exact hn
 
-private theorem routed_genericB1_true (H : TailB2Kernel.ContractsB2NC) (X Y cx cy : Fp) (s : State) (e : Bool)
+private theorem routed_genericB1_true (H : TailB3Kernel.ContractsB3NC) (X Y cx cy : Fp) (s : State) (e : Bool)
     (hv : PointDialogValues layout X Y true s.basis s.basis)
     (he : e = (if s.basis layout.core.generic then decide (EntryFuseArithmetic.prime ≤ X.val + (-cx).val) else false))
     (hXc : X ≠ cx) (hd : cx - genericX X Y cx cy ≠ 0) (hg : pkW layout ≠ layout.core.generic) (m : List Bool) :
-    ∃ m', run (logicalB2 cx cy) m (put s (pkW layout) e) = run (genericN layout cx cy) m' (put s (pkW layout) e) := by
+    ∃ m', run (logicalB3 cx cy) m (put s (pkW layout) e) = run (genericN layout cx cy) m' (put s (pkW layout) e) := by
   let a := genericSlope X Y cx cy; let d := cx - genericX X Y cx cy
   have hvv := generic_inplace_values X Y cx cy hXc
   have hd4 : (X - cx) - a * a + (SquareCarryLoan719BF.K : Nat) + ReflectionE1.correction cx = d := by
     have e' := hvv.2.1; change (X - cx) - a * a + 3 * cx = d at e'; rw [← e']; unfold ReflectionE1.correction; ring
-  obtain ⟨m', hm'⟩ := genericB2NC_replay H cx cy X Y true s e hv he hg
+  obtain ⟨m', hm'⟩ := genericB3NC_replay H cx cy X Y true s e hv he hg
     (by simpa only [if_true, ← sub_eq_add_neg] using sub_ne_zero.mpr hXc)
     (by simp only [if_true, ← sub_eq_add_neg]; rw [show (Y - cy) / (X - cx) = a from rfl, hd4]; exact hd) m
-  exact ⟨m', MappedCompressed.pullState_perm_injective outer.symm (by rw [logicalB2, run_rename _ outer.symm.injective]; exact hm')⟩
+  exact ⟨m', MappedCompressed.pullState_perm_injective outer.symm (by rw [logicalB3, run_rename _ outer.symm.injective]; exact hm')⟩
 
-private theorem routed_genericB1_false (H : TailB2Kernel.ContractsB2NC) (X Y cx cy : Fp) (s : State) (e : Bool)
+private theorem routed_genericB1_false (H : TailB3Kernel.ContractsB3NC) (X Y cx cy : Fp) (s : State) (e : Bool)
     (hv : PointDialogValues layout X Y false s.basis s.basis)
     (he : e = (if s.basis layout.core.generic then decide (EntryFuseArithmetic.prime ≤ X.val + (-cx).val) else false))
     (hX0 : X ≠ 0) (hg : pkW layout ≠ layout.core.generic) (m : List Bool) :
-    ∃ m', run (logicalB2 cx cy) m (put s (pkW layout) e) = run (genericN layout cx cy) m' (put s (pkW layout) e) :=
+    ∃ m', run (logicalB3 cx cy) m (put s (pkW layout) e) = run (genericN layout cx cy) m' (put s (pkW layout) e) :=
   by
-    obtain ⟨m', hm'⟩ := genericB2NC_replay H cx cy X Y false s e hv he hg
+    obtain ⟨m', hm'⟩ := genericB3NC_replay H cx cy X Y false s e hv he hg
       (by simpa only [Bool.false_eq_true, if_false, add_zero] using hX0)
       (by simpa only [Bool.false_eq_true, if_false, add_zero, sub_zero] using hX0) m
-    exact ⟨m', MappedCompressed.pullState_perm_injective outer.symm (by rw [logicalB2, run_rename _ outer.symm.injective]; exact hm')⟩
+    exact ⟨m', MappedCompressed.pullState_perm_injective outer.symm (by rw [logicalB3, run_rename _ outer.symm.injective]; exact hm')⟩
 
 open Classical in
-private theorem routed_blockB1_eq (H : TailB2Kernel.ContractsB2NC) {cx cy : Fp} (hc : curve.toAffine.Nonsingular cx cy)
+private theorem routed_blockB1_eq (H : TailB3Kernel.ContractsB3NC) {cx cy : Fp} (hc : curve.toAffine.Nonsingular cx cy)
     (b : Bool) (R : Point) (t1 : State) (m2 : regValue layout.point.x t1.basis = codeX R)
     (t1y : regValue layout.point.y t1.basis = pointY R) (m3 : t1.basis layout.point.finite = false)
     (m4 : t1.basis layout.genericSelect = dialogOrdinary b R (.some hc))
     (hE' : t1.basis layout.core.equalNegY = false) (hD : t1.basis layout.doubleSelect = false)
     (hclean : regValue layout.dialogPool t1.basis = 0) (m : List Bool) :
-    ∃ m', run (blockB2 cx cy) m (put t1 (pkW layout) (dialogOrdinary b R (.some hc) && decide ((triOf (.some hc)).A < codeX R))) =
+    ∃ m', run (blockB3 cx cy) m (put t1 (pkW layout) (dialogOrdinary b R (.some hc) && decide ((triOf (.some hc)).A < codeX R))) =
       run (renameProgram (rho layout) (genericN layout cx cy)) m'
         (put t1 (pkW layout) (dialogOrdinary b R (.some hc) && decide ((triOf (.some hc)).A < codeX R))) := by
   have hC : (.some hc : Point) ≠ 0 := WeierstrassCurve.Affine.Point.some_ne_zero hc
   have hgen : pkW layout ≠ layout.core.generic := pk_flag _ (by simp [ControlledPointLayout.inPlaceFlags])
   have wrap : ∀ (X Y : Fp), X.val = codeX R → Y.val = pointY R →
       (PointDialogValues layout X Y (dialogOrdinary b R (.some hc)) (pullState (rho layout) t1).basis (pullState (rho layout) t1).basis →
-        ∃ m', run (logicalB2 cx cy) m (put (pullState (rho layout) t1) (pkW layout)
+        ∃ m', run (logicalB3 cx cy) m (put (pullState (rho layout) t1) (pkW layout)
             (if dialogOrdinary b R (.some hc) then decide (EntryFuseArithmetic.prime ≤ X.val + (-cx).val) else false)) =
           run (genericN layout cx cy) m' (put (pullState (rho layout) t1) (pkW layout)
             (if dialogOrdinary b R (.some hc) then decide (EntryFuseArithmetic.prime ≤ X.val + (-cx).val) else false))) →
-      ∃ m', run (blockB2 cx cy) m (put t1 (pkW layout) (dialogOrdinary b R (.some hc) && decide ((triOf (.some hc)).A < codeX R))) =
+      ∃ m', run (blockB3 cx cy) m (put t1 (pkW layout) (dialogOrdinary b R (.some hc) && decide ((triOf (.some hc)).A < codeX R))) =
         run (renameProgram (rho layout) (genericN layout cx cy)) m'
           (put t1 (pkW layout) (dialogOrdinary b R (.some hc) && decide ((triOf (.some hc)).A < codeX R))) := by
     intro X Y hXv hYv h
@@ -19181,7 +19622,7 @@ private theorem routed_blockB1_eq (H : TailB2Kernel.ContractsB2NC) {cx cy : Fp} 
       exact routed_genericB1_false H x y cx cy _ _ hv (by rw [hv.generic, hG']) (curve_x_ne_zero hr) hgen m
 
 open Classical in
-private theorem routed_formatB2 (H : TailB2Kernel.ContractsB2NC) {cx cy : Fp} (hc : curve.toAffine.Nonsingular cx cy)
+private theorem routed_formatB3 (H : TailB3Kernel.ContractsB3NC) {cx cy : Fp} (hc : curve.toAffine.Nonsingular cx cy)
     (b : Bool) (R : Point) (s : State) (m : List Bool)
     (hx : regValue layout.point.x s.basis = formatX (.some hc) b (dialogOrdinary b R (.some hc)) R)
     (hy : regValue layout.point.y s.basis = AboveFieldTagDevelop.formatY (.some hc) b (dialogOrdinary b R (.some hc)) R)
@@ -19191,7 +19632,7 @@ private theorem routed_formatB2 (H : TailB2Kernel.ContractsB2NC) {cx cy : Fp} (h
     (hpk : s.basis (pkW layout) = (dialogOrdinary b R (.some hc) && decide ((triOf (.some hc)).A < ControlSentinelDevelop.ordinaryX R))) :
     let G := dialogOrdinary b R (.some hc)
     let O := if G then R + .some hc else R
-    let t := run (blockB2 cx cy) m s
+    let t := run (blockB3 cx cy) m s
     t.phase = s.phase ∧ regValue layout.point.x t.basis = formatX (.some hc) b G O ∧
       regValue layout.point.y t.basis = AboveFieldTagDevelop.formatY (.some hc) b G O ∧ t.basis (pkW layout) = vB hc b R ∧
       ∀ q, q ∉ layout.point.x ++ layout.point.y → q ≠ pkW layout → t.basis q = s.basis q := by
@@ -19209,9 +19650,9 @@ private theorem routed_formatB2 (H : TailB2Kernel.ContractsB2NC) {cx cy : Fp} (h
     have hput : put s (pkW layout) false = s := State.extensionality _ _ (by rfl) (funext fun q => by by_cases hp : q = pkW layout <;> simp [put, writeBit, hp, hpk0])
     obtain ⟨m', eq⟩ := routed_genericB1_false H X Y cx cy (pullState (rho layout) s) false ⟨pv.1, pv.2.1, pv.2.2.1, pv.2.2.2, fun _ _ => rfl⟩
       (by rw [pv.2.2.1]; rfl) (formatX_fp_ne_zero (.some hc) b false R) hgen m
-    have hid : run (blockB2 cx cy) m s = s := by
+    have hid : run (blockB3 cx cy) m s = s := by
       have lifted := rename_put_eqD (rho layout) rho_injective (pkW layout) rho_pk _ _ s false m m' eq
-      rw [hput] at lifted; rw [blockB2, lifted]
+      rw [hput] at lifted; rw [blockB3, lifted]
       exact GenericFalseDevelop.mapped_false X Y cx cy s m' (by simpa only [hXv, hG] using hx) (by simpa only [hYv, hG] using hy) hf (hg.trans hG) he hd hclean (formatX_fp_ne_zero (.some hc) b false R)
     dsimp only; rw [hid]
     refine ⟨rfl, ?_, ?_, ?_, fun _ _ _ => rfl⟩
@@ -19250,16 +19691,16 @@ private theorem routed_formatB2 (H : TailB2Kernel.ContractsB2NC) {cx cy : Fp} (h
     simpa [hG, formatX, AboveFieldTagDevelop.formatY, codeX_ordinary] using h'
 
 open Classical in
-theorem routed_finiteB2 (H : TailB2Kernel.ContractsB2NC) {cx cy : Fp} (hc : curve.toAffine.Nonsingular cx cy)
+theorem routed_finiteB3 (H : TailB3Kernel.ContractsB3NC) {cx cy : Fp} (hc : curve.toAffine.Nonsingular cx cy)
     (b : Bool) (R : Point) (s : State) (fresh : List Bool) (hs : encodes b R s.basis) :
-    ∃ old, run (wrapperB2 (.some hc) cx cy) fresh s = run (AboveFieldPointDevelop.wrapperBorrow (.some hc) cx cy) old s := by
+    ∃ old, run (wrapperB3 (.some hc) cx cy) fresh s = run (AboveFieldPointDevelop.wrapperBorrow (.some hc) cx cy) old s := by
   let C : Point := .some hc
   let U : Equiv.Perm Wire := Wrapper5.U layout
   have midReplay : ∀ st, ControlPointEncodingDevelop.Staged C R b st → ∀ tape,
-      ∃ old, run (middleB2 C cx cy) tape st = run (AboveFieldPointDevelop.middle C cx cy) old st := by
+      ∃ old, run (middleB3 C cx cy) tape st = run (AboveFieldPointDevelop.middle C cx cy) old st := by
     intro st hv tape
-    have eqH : middleB2 C cx cy = (AboveFieldPointDevelop.encode C ++ AboveFieldPointDevelop.eraseB) ++
-        (borrowB2 cx cy ++ (AboveFieldPointDevelop.loadB ++ AboveFieldPointDevelop.decode C)) := by simp only [middleB2, List.append_assoc]
+    have eqH : middleB3 C cx cy = (AboveFieldPointDevelop.encode C ++ AboveFieldPointDevelop.eraseB) ++
+        (borrowB3 cx cy ++ (AboveFieldPointDevelop.loadB ++ AboveFieldPointDevelop.decode C)) := by simp only [middleB3, List.append_assoc]
     have eqR : AboveFieldPointDevelop.middle C cx cy = (AboveFieldPointDevelop.encode C ++ AboveFieldPointDevelop.eraseB) ++
         (ControlPointEncodingDevelop.borrowGeneric cx cy ++ (AboveFieldPointDevelop.loadB ++ AboveFieldPointDevelop.decode C)) := by
       simp only [AboveFieldPointDevelop.middle, List.append_assoc]
@@ -19302,19 +19743,19 @@ theorem routed_finiteB2 (H : TailB2Kernel.ContractsB2NC) {cx cy : Fp} (hc : curv
       (put_away a _ _ false ControlPointEncodingDevelop.pk_off_control).trans apk
     rw [run_append, erase]
     have gt := AboveFieldTagDevelop.generic_format_run hc b R u b' ux uy uf ug ue ud upool upk
-    have ht := routed_formatB2 H hc b R u b' ux uy uf ug ue ud upool upk
+    have ht := routed_formatB3 H hc b R u b' ux uy uf ug ue ud upool upk
     have gd : (run (ControlPointEncodingDevelop.genericBlock cx cy) b' u).basis layout.doubleSelect = false :=
       (gt.2.2.2.2 _ ControlPointEncodingDevelop.double_off_xy ControlPointEncodingDevelop.double_off_pk).trans ud
-    have hd' : (run (blockB2 cx cy) b' u).basis layout.doubleSelect = false :=
+    have hd' : (run (blockB3 cx cy) b' u).basis layout.doubleSelect = false :=
       (ht.2.2.2.2 _ ControlPointEncodingDevelop.double_off_xy ControlPointEncodingDevelop.double_off_pk).trans ud
     rw [ControlPointEncodingDevelop.borrowGeneric_run cx cy u b' ub ud gd]
-    have hsw : run (borrowB2 cx cy) b' u = run (blockB2 cx cy) b' u := by
+    have hsw : run (borrowB3 cx cy) b' u = run (blockB3 cx cy) b' u := by
       let perm := Equiv.swap layout.doubleSelect layout.control
       have pre : pullState perm u = u := FieldFrameOB5.pull_swap_zero _ _ u ud ub
       have postC := (ht.2.2.2.2 _ ControlPointEncodingDevelop.control_off_xy (by decide +kernel)).trans ub
       have post := FieldFrameOB5.pull_swap_zero _ _ _ hd' postC
       apply MappedCompressed.pullState_perm_injective perm
-      rw [borrowB2, run_rename _ perm.injective, pre]; exact post.symm
+      rw [borrowB3, run_rename _ perm.injective, pre]; exact post.symm
     rw [hsw]
     apply State.extensionality _ _ (ht.1.trans gt.1.symm)
     funext q
@@ -19326,32 +19767,32 @@ theorem routed_finiteB2 (H : TailB2Kernel.ContractsB2NC) {cx cy : Fp} (hc : curv
     · subst hqp; exact ht.2.2.2.1.trans gt.2.2.2.1.symm
     · exact (ht.2.2.2.2 q (by simp [hqx, hqy]) hqp).trans (gt.2.2.2.2 q (by simp [hqx, hqy]) hqp).symm
   have finiteReplay : ∀ t, encodes b R t.basis → ∀ tape,
-      ∃ old, run (finiteLogB2 C cx cy) tape t = run (AboveFieldPointDevelop.finiteBorrow C cx cy) old t := fun t ht tape => by
+      ∃ old, run (finiteLogB3 C cx cy) tape t = run (AboveFieldPointDevelop.finiteBorrow C cx cy) old t := fun t ht tape => by
     have hi := StairCallerMiddle.boundary_of_encodes b R t ht
-    simpa only [finiteLogB2, AboveFieldPointDevelop.finiteBorrow, List.append_assoc] using
+    simpa only [finiteLogB3, AboveFieldPointDevelop.finiteBorrow, List.append_assoc] using
       (AboveFieldPointDevelop.LT11Final.append_replayD (FlagTop.stageNew layout C (pkW layout))
-        (middleB2 C cx cy) (AboveFieldPointDevelop.middle C cx cy) (ControlPointEncodingDevelop.borrowOut C)
+        (middleB3 C cx cy) (AboveFieldPointDevelop.middle C cx cy) (ControlPointEncodingDevelop.borrowOut C)
         (fun st => ControlPointEncodingDevelop.Staged C R b st) midReplay t tape
         (fun prefixTape => ControlPointEncodingDevelop.stage_values hc b R t prefixTape hi))
   have pulled_eq : pullState U s = s :=
     FieldFrameOB5.pull_swap_zero _ _ s (hs.2.2 _ (by decide +kernel)) (hs.2.2 _ (by decide +kernel))
   obtain ⟨old, outerEq⟩ := AboveFieldPointDevelop.LT11Final.rename_replayD U
-    (finiteLogB2 C cx cy) (AboveFieldPointDevelop.finiteBorrow C cx cy) (fun t => encodes b R t.basis)
+    (finiteLogB3 C cx cy) (AboveFieldPointDevelop.finiteBorrow C cx cy) (fun t => encodes b R t.basis)
     finiteReplay s (by rw [pulled_eq]; exact hs) fresh
   exact ⟨old, outerEq⟩
 
-theorem programB2NC_correct (K : TailB2Kernel.ContractsB2NC) (C : Point) (b : Bool) (R : Point) :
-    Triple (encodes b R) (programB2NC C) (encodes b (if b then R + C else R)) := by
+theorem programB3NC_correct (K : TailB3Kernel.ContractsB3NC) (C : Point) (b : Bool) (R : Point) :
+    Triple (encodes b R) (programB3NC C) (encodes b (if b then R + C else R)) := by
   intro s fresh hs
   cases C with
   | zero => exact AboveFieldPointDevelop.program_correct_Q .zero b R s fresh hs
   | @some cx cy hc =>
     let C : Point := .some hc
-    obtain ⟨old, eq⟩ := routed_finiteB2 K hc b R s fresh hs
+    obtain ⟨old, eq⟩ := routed_finiteB3 K hc b R s fresh hs
     have spec := AboveFieldPointDevelop.program_correct_Q C b R s old hs
-    have hplaced : Stair44PointMap.encode (wrapperB2 C cx cy) = renameProgram (Wrapper5.U layout) (finiteB2NC C cx cy) := by
-      have hbor : Stair44PointMap.encode (borrowB2 cx cy) = borrowGenericB2NC cx cy := by
-        unfold borrowB2 blockB2 logicalB2
+    have hplaced : Stair44PointMap.encode (wrapperB3 C cx cy) = renameProgram (Wrapper5.U layout) (finiteB3NC C cx cy) := by
+      have hbor : Stair44PointMap.encode (borrowB3 cx cy) = borrowGenericB3NC cx cy := by
+        unfold borrowB3 blockB3 logicalB3
         rw [ECDSAAdd.Entrant.Window45Dialog.placed (Equiv.swap layout.doubleSelect layout.control) (Equiv.swap _ _).injective (by decide +kernel),
             ECDSAAdd.Entrant.Window45Dialog.placed (rho layout) rho_injective (by decide +kernel)]
         have undo (P : Program) : Stair44PointMap.encode (renameProgram outer.symm P) = P := by
@@ -19359,38 +19800,38 @@ theorem programB2NC_correct (K : TailB2Kernel.ContractsB2NC) (C : Point) (b : Bo
           have idMap : (outer : Wire → Wire) ∘ outer.symm = id := funext outer.apply_symm_apply
           rw [idMap]; exact StairField2V3Win.renameProgram_id' P
         rw [undo]; rfl
-      dsimp only [wrapperB2]
+      dsimp only [wrapperB3]
       rw [ECDSAAdd.Entrant.Window45Dialog.placed (Wrapper5.U layout) (Wrapper5.U _).injective (by decide +kernel)]
       congr 1
-      simp only [finiteLogB2, middleB2, finiteB2NC, ECDSAAdd.Entrant.Window45Dialog.app, hbor, List.append_assoc]
-    have same := run_rename outer outer.injective (wrapperB2 C cx cy) fresh s
+      simp only [finiteLogB3, middleB3, finiteB3NC, ECDSAAdd.Entrant.Window45Dialog.app, hbor, List.append_assoc]
+    have same := run_rename outer outer.injective (wrapperB3 C cx cy) fresh s
     rw [ECDSAAdd.Entrant.Window45Dialog.outerClean hs, eq] at same
-    change pullState outer (run (Stair44PointMap.encode (wrapperB2 C cx cy)) fresh s) = _ at same
+    change pullState outer (run (Stair44PointMap.encode (wrapperB3 C cx cy)) fresh s) = _ at same
     rw [hplaced] at same
     have strong := MappedCompressed.pullState_perm_injective outer
       (same.trans (ECDSAAdd.Entrant.Window45Dialog.outerClean spec.2).symm)
     exact strong ▸ spec
 
-end ECDSAAdd.Entrant.StairPacket.TailB2Dialog
+end ECDSAAdd.Entrant.StairPacket.TailB3Dialog
 
 end
 
 section
 
-namespace ECDSAAdd.Entrant.StairPacket.TailB2Release
+namespace ECDSAAdd.Entrant.StairPacket.TailB3Release
 
-theorem certificateB2NC : Challenge.Certificate entryB2NC boundsB2NC :=
-  certificateOfSemanticsB2NC (TailB2Dialog.programB2NC_correct TailB2Replay.contractsB2NC)
+theorem certificateB3NC : Challenge.Certificate entryB3NC boundsB3NC :=
+  certificateOfSemanticsB3NC (TailB3Dialog.programB3NC_correct TailB3Replay.contractsB3NC)
 
-end ECDSAAdd.Entrant.StairPacket.TailB2Release
+end ECDSAAdd.Entrant.StairPacket.TailB3Release
 
 end
 
 namespace ECDSAAdd.Entrant
 
-def entry : Challenge.Entry := StairPacket.TailB2Release.entryB2NC
-def bounds : Challenge.Bounds := StairPacket.TailB2Release.boundsB2NC
-theorem certificate : Challenge.Certificate entry bounds := StairPacket.TailB2Release.certificateB2NC
+def entry : Challenge.Entry := StairPacket.TailB3Release.entryB3NC
+def bounds : Challenge.Bounds := StairPacket.TailB3Release.boundsB3NC
+theorem certificate : Challenge.Certificate entry bounds := StairPacket.TailB3Release.certificateB3NC
 
 end ECDSAAdd.Entrant
 
