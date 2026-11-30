@@ -24256,21 +24256,23 @@ def prefixSignMode (erase : Bool) : Program :=
   let first := parityProduct 3 6 0 [1,2,4] [1,2,4]
   let second := parityProduct 2 3 5 [1,8] [1,4,8]
   let third := parityProduct 2 4 9 [1,3,7,0,5] [1,8,0,5]
-  let fourth := parityProduct 3 1 10 [5] [2,4,7,8,0,5,9]
-  -- At a group entrance the sign is the decoded parity. Its nonconstant
-  -- affine terms can be corrected on the live factors. The X removes the
-  -- constant term before measurement. Other callers still toggle the sign.
+  -- Keep L = x2 xor x4 xor x8 xor x5 on 2.  Wire 1 can then hold
+  -- the fourth right factor Q = x1 xor L xor x7 xor x0 xor x9
+  -- until the measurement of (P AND Q) xor L on wire 10.
   let prepare : Program := [
-    .CX 5 3, .CX 8 3, .CX 4 2, .CX 8 2, .CX 5 2, .CX 2 10]
+    .CX 4 2, .CX 8 2, .CX 5 2, .CX 5 3,
+    .CX 2 1, .CX 7 1, .CX 0 1, .CX 9 1, .CCX 3 1 10,
+    .CX 8 3, .CX 2 10]
   let consume : Program := if erase then
     [.X 12, .measureX 12 [] [.CZ 3 10, .Z 3, .Z 5, .Z 4, .Z 6, .Z 7]]
     else [.CCX 3 10 12]
   let release : Program := [
-    .CX 8 3, .measureX 10 [] [.Z 2, .CZ 3 2, .CZ 3 1, .CZ 3 7, .CZ 3 0, .CZ 3 9],
-    .CX 5 2, .CX 8 2, .CX 4 2, .CX 5 3]
+    .CX 8 3, .measureX 10 [] [.Z 2, .CZ 3 1],
+    .CX 9 1, .CX 0 1, .CX 7 1, .CX 2 1,
+    .CX 5 3, .CX 5 2, .CX 8 2, .CX 4 2]
   let affine : Program := if erase then [] else
     [.X 12, .CX 3 12, .CX 4 12, .CX 6 12, .CX 7 12, .CX 8 12]
-  first false ++ second false ++ third false ++ fourth false ++
+  first false ++ second false ++ third false ++
     prepare ++ consume ++ release ++ affine ++ third true ++ second true ++ first true
 
 def prefixSignCircuit := prefixSignMode false
@@ -24380,10 +24382,10 @@ attribute [local irreducible] opk
 
 theorem signErase_t : toffoliCount signErase = 4 := by decide +kernel
 theorem signErase_m : measurementCount signErase = 5 := by decide +kernel
-theorem signErase_slots : Challenge.gateSlots signErase = 804 := by decide +kernel
+theorem signErase_slots : Challenge.gateSlots signErase = 792 := by decide +kernel
 theorem signBracket_t : toffoliCount signBracket = 5 := by decide +kernel
 theorem signBracket_m : measurementCount signBracket = 4 := by decide +kernel
-theorem signBracket_slots : Challenge.gateSlots signBracket = 803 := by decide +kernel
+theorem signBracket_slots : Challenge.gateSlots signBracket = 791 := by decide +kernel
 
 theorem sten_measure (c : Stair44Resources.Cost) (d : Bool) (j : Nat)
     (lo : 10 ≤ j) (hi : j ≤ 83) :
@@ -24428,7 +24430,7 @@ theorem signBody_measure (c : Stair44Resources.Cost) (d : Bool) :
 theorem group_delta (d : Bool) :
     toffoliCount (group84Sign d) + 256 = toffoliCount (group84 d) ∧
     measurementCount (group84Sign d) + 44 = measurementCount (group84 d) ∧
-    Challenge.gateSlots (group84Sign d) + 10212 = Challenge.gateSlots (group84 d) := by
+    Challenge.gateSlots (group84Sign d) + 10236 = Challenge.gateSlots (group84 d) := by
   have et := egroup_measure Stair44Resources.tc d 1 9 (by decide) (by decide)
   have em := egroup_measure Stair44Resources.mc d 1 9 (by decide) (by decide)
   have es := egroup_measure Stair44Resources.slots d 1 9 (by decide) (by decide)
@@ -24780,7 +24782,7 @@ def entryFieldHostedCut : Program :=
 
 theorem field_delta_tc_div (n : Nat)
     (h : tc.measure (WindowFieldCosts.group84Sign true)=tc.measure (WindowFieldCosts.group true 1 84)+n) :
-    tc.measure (entryFieldHosted checkpointPrimitives)+625 =
+    tc.measure (entryFieldHosted checkpointPrimitives)+626 =
       tc.measure (StairHostsSchedule.entryFieldHosted checkpointPrimitives hostPlan)+n := by
   have g13 := (OddFullPass.P1LifeLoan.hostedGroup_counts_shift true 13 85 5 (by decide) (by decide)).1
   have g22 := (OddFullPass.P1LifeLoan.hostedGroup_counts_shift true 22 90 3 (by decide) (by decide)).1
@@ -24815,7 +24817,7 @@ theorem field_delta_tc_div (n : Nat)
 
 theorem field_delta_tc_mul (n : Nat)
     (h : tc.measure (WindowFieldCosts.group84Sign false)=tc.measure (WindowFieldCosts.group false 1 84)+n) :
-    tc.measure (exitFieldHosted checkpointPrimitives)+736 =
+    tc.measure (exitFieldHosted checkpointPrimitives)+737 =
       tc.measure (StairHostsSchedule.exitFieldHosted checkpointPrimitives hostPlan)+n := by
   have g13 := (OddFullPass.P1LifeLoan.hostedGroup_counts_shift false 13 85 5 (by decide) (by decide)).1
   have g22 := (OddFullPass.P1LifeLoan.hostedGroup_counts_shift false 22 90 3 (by decide) (by decide)).1
@@ -24856,7 +24858,7 @@ theorem field_delta_tc_mul (n : Nat)
 
 theorem field_delta_mc_div (n : Nat)
     (h : mc.measure (WindowFieldCosts.group84Sign true)=mc.measure (WindowFieldCosts.group true 1 84)+n) :
-    mc.measure (entryFieldHosted checkpointPrimitives)+1389 =
+    mc.measure (entryFieldHosted checkpointPrimitives)+1390 =
       mc.measure (StairHostsSchedule.entryFieldHosted checkpointPrimitives hostPlan)+n := by
   have g13 := (OddFullPass.P1LifeLoan.hostedGroup_counts_shift true 13 85 5 (by decide) (by decide)).2
   have g22 := (OddFullPass.P1LifeLoan.hostedGroup_counts_shift true 22 90 3 (by decide) (by decide)).2
@@ -24891,7 +24893,7 @@ theorem field_delta_mc_div (n : Nat)
 
 theorem field_delta_mc_mul (n : Nat)
     (h : mc.measure (WindowFieldCosts.group84Sign false)=mc.measure (WindowFieldCosts.group false 1 84)+n) :
-    mc.measure (exitFieldHosted checkpointPrimitives)+1714 =
+    mc.measure (exitFieldHosted checkpointPrimitives)+1715 =
       mc.measure (StairHostsSchedule.exitFieldHosted checkpointPrimitives hostPlan)+n := by
   have g13 := (OddFullPass.P1LifeLoan.hostedGroup_counts_shift false 13 85 5 (by decide) (by decide)).2
   have g22 := (OddFullPass.P1LifeLoan.hostedGroup_counts_shift false 22 90 3 (by decide) (by decide)).2
@@ -24936,7 +24938,7 @@ theorem field_delta_slots (d : Bool) (n : Nat)
      else slots.measure (exitFieldHosted checkpointPrimitives)) ≤
     (if d then slots.measure (StairHostsSchedule.entryFieldHosted checkpointPrimitives hostPlan)
      else slots.measure (StairHostsSchedule.exitFieldHosted checkpointPrimitives hostPlan))+n+
-      (if d then 11874 else 12134) := by
+      (if d then 11871 else 12131) := by
   have g13 := OddFullPass.P1LifeLoan.hostedGroup_slots_shift d 13 85 5 (by decide) (by decide)
   have g22 := OddFullPass.P1LifeLoan.hostedGroup_slots_shift d 22 90 3 (by decide) (by decide)
   have g30 := OddFullPass.P1LifeLoan.hostedGroup_slots_shift d 30 93 3 (by decide) (by decide)
@@ -25171,44 +25173,44 @@ attribute [local irreducible] Stair44Outer.divide Stair44Outer.multiply divide m
   WindowFieldCosts.group84Sign WindowFieldCosts.group Stair44WalkRun.forward Stair44WalkRun.backward
   toffoliCount measurementCount
 
-theorem tc_div : tc.measure divide+39997+40170+690=tc.measure Stair44Outer.divide+808 := by
-  have k := kernels tc 39997 40170 625 808 WindowWalkCosts.exactWalksTrue.1
+theorem tc_div : tc.measure divide+39997+40170+691=tc.measure Stair44Outer.divide+808 := by
+  have k := kernels tc 39997 40170 626 808 WindowWalkCosts.exactWalksTrue.1
     (WindowWalkCosts.exactWalksFalse 80).2.1 (field_delta_tc_div 808 fieldTcDiv)
   have e : tc.measure Rolling1588.ep + tc.measure Rolling1588.dp = 13 := by
     show toffoliCount Rolling1588.ep + toffoliCount Rolling1588.dp = 13
     rw [PackCutCounts.tc_ep, PackCutCounts.tc_dp]
   omega
 
-theorem tc_mul (k : Nat) : tc.measure (multiply k)+40041+40147+736=tc.measure (Stair44Outer.multiply k)+720 :=
-  kernelsM tc k 40041 40147 736 720 (WindowWalkCosts.exactWalksFalse 79).1
+theorem tc_mul (k : Nat) : tc.measure (multiply k)+40041+40147+737=tc.measure (Stair44Outer.multiply k)+720 :=
+  kernelsM tc k 40041 40147 737 720 (WindowWalkCosts.exactWalksFalse 79).1
     WindowWalkCosts.exactWalksTrue.2.1 (field_delta_tc_mul 720 fieldTcMul)
 
-theorem mc_div : mc.measure divide+18013+17761+1414=mc.measure Stair44Outer.divide+642 := by
-  have k := kernels mc 18013 17761 1389 642 WindowWalkCosts.exactWalksTrue.2.2.1
+theorem mc_div : mc.measure divide+18013+17761+1415=mc.measure Stair44Outer.divide+642 := by
+  have k := kernels mc 18013 17761 1390 642 WindowWalkCosts.exactWalksTrue.2.2.1
     (WindowWalkCosts.exactWalksFalse 80).2.2.2 (field_delta_mc_div 642 fieldMcDiv)
   have e : mc.measure Rolling1588.ep + mc.measure Rolling1588.dp = 5 := by
     show measurementCount Rolling1588.ep + measurementCount Rolling1588.dp = 5
     exact PackCutCounts.mc_epdp
   omega
 
-theorem mc_mul (k : Nat) : mc.measure (multiply k)+17991+17783+1714=mc.measure (Stair44Outer.multiply k)+532 :=
-  kernelsM mc k 17991 17783 1714 532 (WindowWalkCosts.exactWalksFalse 79).2.2.1
+theorem mc_mul (k : Nat) : mc.measure (multiply k)+17991+17783+1715=mc.measure (Stair44Outer.multiply k)+532 :=
+  kernelsM mc k 17991 17783 1715 532 (WindowWalkCosts.exactWalksFalse 79).2.2.1
     WindowWalkCosts.exactWalksTrue.2.2.2 (field_delta_mc_mul 532 fieldMcMul)
 
 theorem deltas (C : Point) (cx cy : Fp) :
-    toffoliCount (finite C cx cy)+160253=toffoliCount (Stair44Outer.finite C cx cy) ∧
-    measurementCount (finite C cx cy)+73502=measurementCount (Stair44Outer.finite C cx cy) :=
-  ⟨finite_delta tc C cx cy 160253
+    toffoliCount (finite C cx cy)+160255=toffoliCount (Stair44Outer.finite C cx cy) ∧
+    measurementCount (finite C cx cy)+73504=measurementCount (Stair44Outer.finite C cx cy) :=
+  ⟨finite_delta tc C cx cy 160255
       (OddOuterBridge.entryYAllOdd_tc_eq layout layout_widths (-cy))
       (OddOuterBridge.exitYAllOdd_tc_eq layout layout_widths cy)
       (pair_delta2 tc_div (tc_mul _) rfl),
-    finite_delta mc C cx cy 73502
+    finite_delta mc C cx cy 73504
       (OddOuterBridge.entryYAllOdd_mc_eq layout layout_widths (-cy))
       (OddOuterBridge.exitYAllOdd_mc_eq layout layout_widths cy)
       (pair_delta2 mc_div (mc_mul _) rfl)⟩
 
-theorem totals (C : Point) : toffoliCount (program C) ≤ 2007322 ∧
-    measurementCount (program C) ≤ 1446084 := by
+theorem totals (C : Point) : toffoliCount (program C) ≤ 2007320 ∧
+    measurementCount (program C) ≤ 1446082 := by
   have h := Stair44Resources.totals C
   cases C with
   | zero => change toffoliCount [] ≤ _ ∧ measurementCount [] ≤ _; simp [toffoliCount,measurementCount]
@@ -25395,7 +25397,7 @@ private theorem kernels (gainF gainR fieldExtra : Nat)
     (dF : slots.measure (WindowWalkCosts.forward true 0) ≤ slots.measure (Stair44WalkRun.forward true 409)+gainF)
     (dR : slots.measure (WindowWalkCosts.backward false 80) ≤ slots.measure (Stair44WalkRun.backward false 490)+gainR)
     (g : slots.measure (WindowFieldCosts.group84Sign true)=slots.measure (WindowFieldCosts.group true 1 84)+fieldExtra) :
-    slots.measure WindowCallerCosts.divide ≤ slots.measure Stair44Outer.divide+gainF+gainR+fieldExtra+11874 := by
+    slots.measure WindowCallerCosts.divide ≤ slots.measure Stair44Outer.divide+gainF+gainR+fieldExtra+11871 := by
   have h := WindowCallerCosts.field_delta_slots true _ g
   have hc := WindowCallerCosts.field_cut slots
   have hfp := WindowWalkCosts.firstPack_split
@@ -25408,7 +25410,7 @@ private theorem kernelsM (k gainF gainR fieldExtra : Nat)
     (mF : slots.measure (WindowWalkCosts.forward false 79) ≤ slots.measure (Stair44WalkRun.forward false 489)+gainF)
     (mR : slots.measure (WindowWalkCosts.backward true 0) ≤ slots.measure (Stair44WalkRun.backward true 409)+gainR)
     (g : slots.measure (WindowFieldCosts.group84Sign false)=slots.measure (WindowFieldCosts.group false 1 84)+fieldExtra) :
-    slots.measure (WindowCallerCosts.multiply k) ≤ slots.measure (Stair44Outer.multiply k)+gainF+gainR+fieldExtra+12134 := by
+    slots.measure (WindowCallerCosts.multiply k) ≤ slots.measure (Stair44Outer.multiply k)+gainF+gainR+fieldExtra+12131 := by
   have h := WindowCallerCosts.field_delta_slots false _ g
   have hfu := WindowWalkCosts.firstUnpack_split
   simp only [Bool.false_eq_true,if_false] at h
@@ -25881,42 +25883,42 @@ private theorem mixed_slots (d : Bool) :
 
 private theorem casts {P : Program} {n : Nat} (h : gateSlots P ≤ n) : slots.measure P ≤ n := h
 private theorem groupCap (d : Bool) (n : Nat)
-    (hn : 22*(if d then 5322 else 6122)+913=n+(if d then 31405 else 28885)) :
+    (hn : 22*(if d then 5322 else 6122)+913=n+(if d then 31429 else 28909)) :
     slots.measure (WindowFieldCosts.group84Sign d)=slots.measure (WindowFieldCosts.group d 1 84)+n := by
-  have offset : (if d then 21193 else 18673) + 10212 =
-      (if d then 31405 else 28885) := by cases d <;> decide
+  have offset : (if d then 21193 else 18673) + 10236 =
+      (if d then 31429 else 28909) := by cases d <;> decide
   have transport (stock signed field : Nat)
       (before : stock + (if d then 21193 else 18673) =
         field + 22 * (if d then 5322 else 6122) + 913)
-      (after : signed + 10212 = stock) : signed = field + n := by omega
+      (after : signed + 10236 = stock) : signed = field + n := by omega
   exact transport (slots.measure (WindowFieldCosts.group84 d))
     (slots.measure (WindowFieldCosts.group84Sign d))
     (slots.measure (WindowFieldCosts.group d 1 84)) (WindowFieldCosts.group_slots d)
     (WindowFieldCosts.SignCounts.group_delta d).2.2
 
 theorem div : slots.measure WindowCallerCosts.divide ≤
-    slots.measure Stair44Outer.divide+2850000+2851197+94737+11874 :=
-  Nat.le_trans (kernels 2850000 2851197 86592
+    slots.measure Stair44Outer.divide+2850000+2851197+94713+11871 :=
+  Nat.le_trans (kernels 2850000 2851197 86568
     (walkTrue slots 2850000 2851197 (casts ((Shadow20.MergeCut.slots_le true).trans (mixed_slots true).1)) (casts (((Shadow20.MergeCut.rslots_le true).trans (mixed_slots true).2).trans (by decide)))).1
     (walkFalse slots 80 2850000 2851197 490 rfl (casts ((Shadow20.MergeCut.slots_le false).trans (mixed_slots false).1)) (casts (((Shadow20.MergeCut.rslots_le false).trans (mixed_slots false).2).trans (by decide)))).2
-    (groupCap true 86592 rfl)) (by omega)
+    (groupCap true 86568 rfl)) (by omega)
 
 theorem mul (k : Nat) : slots.measure (WindowCallerCosts.multiply k) ≤
-    slots.measure (Stair44Outer.multiply k)+2850000+2851197+114857+12134 :=
-  Nat.le_trans (kernelsM k 2850000 2851197 106712
+    slots.measure (Stair44Outer.multiply k)+2850000+2851197+114833+12131 :=
+  Nat.le_trans (kernelsM k 2850000 2851197 106688
     (walkFalse slots 79 2850000 2851197 489 rfl (casts ((Shadow20.MergeCut.slots_le false).trans (mixed_slots false).1)) (casts (((Shadow20.MergeCut.rslots_le false).trans (mixed_slots false).2).trans (by decide)))).1
     (walkTrue slots 2850000 2851197 (casts ((Shadow20.MergeCut.slots_le true).trans (mixed_slots true).1)) (casts (((Shadow20.MergeCut.rslots_le true).trans (mixed_slots true).2).trans (by decide)))).2
-    (groupCap false 106712 rfl)) (by omega)
+    (groupCap false 106688 rfl)) (by omega)
 
-private theorem sum_caps {a b x y : Nat} (hd : a ≤ x+2850000+2851197+94737+11874)
-    (hm : b ≤ y+2850000+2851197+114857+12134) : a+b+7144 ≤ x+y+11643140 := by omega
+private theorem sum_caps {a b x y : Nat} (hd : a ≤ x+2850000+2851197+94713+11871)
+    (hm : b ≤ y+2850000+2851197+114833+12131) : a+b+7144 ≤ x+y+11643086 := by omega
 
 theorem cap (C : Point) (cx cy : Fp) :
     slots.measure (WindowCallerCosts.finite C cx cy) ≤
-    slots.measure (Stair44Outer.finite C cx cy)+11643140 :=
-  finite_upper C cx cy 11643140 (sum_caps div (mul _))
+    slots.measure (Stair44Outer.finite C cx cy)+11643086 :=
+  finite_upper C cx cy 11643086 (sum_caps div (mul _))
 
-theorem slotBound (C : Point) : gateSlots (WindowCallerCosts.program C) ≤ 67994220 := by
+theorem slotBound (C : Point) : gateSlots (WindowCallerCosts.program C) ≤ 67994166 := by
   have h := Stair44Resources.slotBound C
   cases C with
   | zero => change gateSlots [] ≤ _; simp [gateSlots]
@@ -30158,8 +30160,8 @@ theorem programOld_eq (C : Point) : programOld C = WindowCallerCosts.program C :
       WindowCallerCosts.entryFieldHostedCut, exitFieldHosted,
       WindowCallerCosts.exitFieldHosted, setup_eq]
 
-theorem metricsOld (C : Point) : toffoliCount (programOld C) ≤ 2007322 ∧
-    measurementCount (programOld C) ≤ 1446084 ∧ gateSlots (programOld C) ≤ 67994220 := by
+theorem metricsOld (C : Point) : toffoliCount (programOld C) ≤ 2007320 ∧
+    measurementCount (programOld C) ≤ 1446082 ∧ gateSlots (programOld C) ≤ 67994166 := by
   rw [programOld_eq]
   exact ⟨(WindowCallerCosts.totals C).1, (WindowCallerCosts.totals C).2, WindowSlots.slotBound C⟩
 

@@ -948,7 +948,7 @@ theorem erase_checked (n : Nat) (hn : n ∈ used) (b ph : Bool) (m : List Bool)
   simp only [final, Bool.xor_self, initial, Bool.false_eq_true, if_false]
 
 theorem counts :
-    toffoliCount bracket = 5 ∧ measurementCount bracket = 4 ∧ gateSlots bracket = 131 := by
+    toffoliCount bracket = 5 ∧ measurementCount bracket = 4 ∧ gateSlots bracket = 119 := by
   decide +kernel
 
 end ECDSAAdd.Entrant.CheckpointPrefixFinite
@@ -9511,8 +9511,8 @@ theorem programNC_cost (c : Cost) {cx cy : Fp} (hc : curve.toAffine.Nonsingular 
   omega
 
 /-- Toffoli, measurement and slot bounds of the NC caller: 502 Toffolis and 502 measurements fewer. -/
-theorem metricsNC (C : Point) : toffoliCount (programNC C) ≤ 2006804 ∧
-    measurementCount (programNC C) ≤ 1445568 ∧ gateSlots (programNC C) ≤ 67994196 := by
+theorem metricsNC (C : Point) : toffoliCount (programNC C) ≤ 2006802 ∧
+    measurementCount (programNC C) ≤ 1445566 ∧ gateSlots (programNC C) ≤ 67994118 := by
   have m := metricsOld C
   cases C with
   | zero =>
@@ -9524,7 +9524,7 @@ theorem metricsNC (C : Point) : toffoliCount (programNC C) ≤ 2006804 ∧
     have st := slots_ge OddFullPass.HalfConvertOdd.canon760OddLoan
     have se := slots_ge OddFullPass.HalfConvertOdd.center760OddLoan
     have sq := squareNC_counts (ReflectionE1.correction cx)
-    have hw : toffoliCount signWin = 5 ∧ measurementCount signWin = 4 ∧ gateSlots signWin = 138 := by
+    have hw : toffoliCount signWin = 5 ∧ measurementCount signWin = 4 ∧ gateSlots signWin = 126 := by
       decide +kernel
     have hu : toffoliCount FourScratchWindow.unprefix = 7 ∧ measurementCount FourScratchWindow.unprefix = 5 ∧
         gateSlots FourScratchWindow.unprefix = 402 := by decide +kernel
@@ -9922,7 +9922,7 @@ set_option maxHeartbeats 1500000
 
 /-- The square's `CCX G0 G0 _` is the one repeated control of the NC caller: normalization
 turns it into a `CX`, so the entry has one Toffoli fewer than `programNC`. -/
-theorem toffoliNC_normalized (C : Point) : toffoliCount (normalizeProgram (programNC C)) ≤ 2006803 := by
+theorem toffoliNC_normalized (C : Point) : toffoliCount (normalizeProgram (programNC C)) ≤ 2006801 := by
   have m := (metricsNC C).1
   cases C with
   | zero => exact Nat.zero_le _ |>.trans' (by simp [programNC, normalizeProgram, toffoliCount])
@@ -9950,7 +9950,7 @@ open Arithmetic Secp256k1 Challenge Baselines
 
 /-- The NC entry: both field converters deleted, square reading the odd word. -/
 def entryNC : Challenge.Entry := fun C => normalizeProgram (WindowParityCaller.programNC C)
-def boundsNC : Challenge.Bounds := ⟨2006803,1445568,1542,67994196⟩
+def boundsNC : Challenge.Bounds := ⟨2006801,1445566,1542,67994118⟩
 
 theorem certificateOfSemanticsNC
     (sem : ∀ C b R, Triple (encodes b R) (WindowParityCaller.programNC C)
@@ -9959,7 +9959,7 @@ theorem certificateOfSemanticsNC
   physical C := Baselines.normalize_physical _ (WindowPhysical.physicalNC C)
   toffoli_le C := WindowParityCaller.toffoliNC_normalized C
   measurements_le C := by
-    change measurementCount (normalizeProgram _) ≤ 1445568
+    change measurementCount (normalizeProgram _) ≤ 1445566
     rw [normalize_measurements]
     exact (WindowParityCaller.metricsNC C).2.1
   qubits_le C := by
@@ -9967,7 +9967,7 @@ theorem certificateOfSemanticsNC
     rw [normalize_qubits]
     exact WindowSites.widthNC C
   gateSlots_le C := by
-    change gateSlots (normalizeProgram _) ≤ 67994196
+    change gateSlots (normalizeProgram _) ≤ 67994118
     rw [normalize_slots]
     exact (WindowParityCaller.metricsNC C).2.2
 
