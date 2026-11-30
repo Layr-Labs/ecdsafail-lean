@@ -123,22 +123,8 @@ open A161Low4FixedFold
 theorem ambient_fine : (A161Low4GenericFold.ambient L g hs100).toFinset⊆insert d (wires (aBodyTriple L g)) :=
  (ambient_subset L g d (A161Facts.loans95 L)).trans A161FineSupport.ambient_fine
 
-theorem fold_fine : wires fold100⊆insert d (wires (aBodyTriple L g)) :=
- (A161Low4GenericFold.support L hw hn g hs100 checked.out cert100).trans ambient_fine
-
-theorem body_fine : wires body⊆insert d (wires (aBodyTriple L g)) := by
- intro u hu
- simp only [A161Low4FixedFold.body,wires_append,Finset.mem_union] at hu
- rcases hu with hu|(hu|hu)
- · apply Finset.mem_insert_of_mem
-   simp only [aBodyTriple,wires_append,Finset.mem_union]
-   exact Or.inl hu
- · apply Finset.mem_insert_of_mem
-   simp only [aBodyTriple,wires_append,Finset.mem_union]
-   exact Or.inr (Or.inl hu)
- · exact fold_fine hu
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.A161Low4Fine.fold_fine
+-- assemble.py: dropped ECDSAAdd.Entrant.A161Low4Fine.body_fine
 end ECDSAAdd.Entrant.A161Low4Fine
 
 end
@@ -389,35 +375,8 @@ def compileFuel(K:List Wire):Nat→(p:Program)→Option (Checked K p)
    (compileFuel (next K (.CX a b)) n (.CX aa c::.CCX bb cc d::i3::i4::i5::rest))
  | n+1,i::rest=>normal K i rest (compileFuel (next K i) n rest)
 
-def majorityHead:Program→Bool
- | .CX a b::.CX aa c::.CCX bb cc d::i3::i4::i5::_=>
-  decide (([Instr.CX a b,.CX aa c,.CCX bb cc d,i3,i4,i5]:Program)=majority a b c d ∧ [a,b,c,d].Nodup)
- | _=>false
-
-def cutAux:Nat→Nat→Program→Nat
- | 0,n,_=>n
- | _+1,n,[]=>n
- | fuel+1,n,p=>
-  let step:=if majorityHead p then 6 else 1
-  if 1024<n+step then n else cutAux fuel (n+step) (p.drop step)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.KnownSparseFold.majorityHead
+-- assemble.py: dropped ECDSAAdd.Entrant.KnownSparseFold.cutAux
 end ECDSAAdd.Entrant.KnownSparseFold
 
 end
@@ -2993,8 +2952,7 @@ set_option maxHeartbeats 100000000
 set_option maxRecDepth 100000
 set_option linter.unusedSimpArgs false
 attribute [local irreducible] ECDSAAdd.wires specialChecked bankChecked
-abbrev hosts:=ReorderedCFixed.hosts
-
+-- assemble.py: dropped ECDSAAdd.Entrant.ReorderedCPhysical.hosts
 end ECDSAAdd.Entrant.ReorderedCPhysical
 
 end
@@ -4514,8 +4472,7 @@ set_option maxHeartbeats 100000000
 set_option maxRecDepth 100000
 set_option linter.unusedSimpArgs false
 attribute [local irreducible] ECDSAAdd.wires A161Low4FixedFold.checked
-abbrev hosts:=ReorderedAFixed.hosts
-
+-- assemble.py: dropped ECDSAAdd.Entrant.ReorderedAPhysical.hosts
 end ECDSAAdd.Entrant.ReorderedAPhysical
 
 end

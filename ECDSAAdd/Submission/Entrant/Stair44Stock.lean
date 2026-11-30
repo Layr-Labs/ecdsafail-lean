@@ -7272,8 +7272,7 @@ attribute [local irreducible] run wires toffoliCount measurementCount gateSlots
  KnownStageCounts.saved KnownSelect.squareEntry A161Square.program B3CarryPort.program761
  E1ReflectedPlacement.entryR
 def squareEntry (L : ControlledPointLayout) (k : Fp) : Program := KnownSelect.squareEntry L k
-def secondStage (L : ControlledPointLayout) (k cy : Fp) : Program :=
-  squareEntry L k++ReflectionE1TickGap.restX L++exitY L cy
+-- assemble.py: dropped ECDSAAdd.Entrant.A161Generic.secondStage
 theorem squareEntry_base (L : ControlledPointLayout) (hw : L.Widths) (hn : L.wires.Nodup)
  (k X Y : Fp) (G : Bool) (origin : BasisState) (s : State) (m1 m2 : List Bool)
  (v : PointDialogValues L X Y G origin s.basis) :
@@ -7360,10 +7359,7 @@ theorem generic_false (X Y cx cy : Fp) (origin : BasisState) (hX : X≠0) :
   rw [back] at second
   exact first.seq second
 end Correct
-attribute [local irreducible] squareEntry secondStage generic mid gen
-  ReflectionE1.squareEntry ReflectionE1Square.program ReflectionE1Low48Square.program
-  ReflectionE1TickGap.entryStage ReflectionE1TickGap.secondStage ReflectionE1TickGap.restX
-  ReflectionE1TickGap.generic ReflectionE1TickGap.gen
+attribute [local irreducible] squareEntry generic mid gen ReflectionE1.squareEntry ReflectionE1Square.program ReflectionE1Low48Square.program ReflectionE1TickGap.entryStage ReflectionE1TickGap.secondStage ReflectionE1TickGap.restX ReflectionE1TickGap.generic ReflectionE1TickGap.gen
 private theorem relation_of_shapes (R : Program→Program→Prop) (P Q A B : Program)
     (left : P=A) (right : Q=B) (fact : R A B) : R P Q := by
   cases left
@@ -17571,10 +17567,8 @@ theorem exitOpt_physical (K : MeasuredCanonicalModLayout) (g : Wire) (k : Nat)
 
 def yLayout (L : ControlledPointLayout) : MeasuredCanonicalModLayout := L.recoveryConstant L.point.y
 
-def entryYOpt (L : ControlledPointLayout) (k : Fp) : Program := entryOpt (yLayout L) L.core.generic k.val
-
-def exitYOpt (L : ControlledPointLayout) (k : Fp) : Program := exitOpt (yLayout L) L.core.generic k.val
-
+-- assemble.py: dropped ECDSAAdd.Entrant.ParityConvert.entryYOpt
+-- assemble.py: dropped ECDSAAdd.Entrant.ParityConvert.exitYOpt
 theorem y_aux_clean (L : ControlledPointLayout) (hw : L.Widths) (s : State)
     (hc : regValue L.dialogPool s.basis=0) (q : Wire)
     (hq : q∈(yLayout L).src++(yLayout L).carry++[(yLayout L).high,(yLayout L).cin,(yLayout L).flag]) :
@@ -17678,99 +17672,9 @@ set_option maxHeartbeats 4000000
 set_option linter.unusedSimpArgs false
 attribute [local irreducible] run wires toffoliCount measurementCount gateSlots GatePhysical
   InverseFour15.lastPhase15 InverseFour15.stackReverse15 InverseFour15.reverseTail15 Rolling1588TickGap.tailPhase
-def restEntry (L : ControlledPointLayout) : Program :=
-  renameProgram (wireFn2 L)
-    (renameProgram phaseHost (Rolling1588TickGap.tailPhase true) ++
-      (Rolling1588.entryFieldHosted ++ renameProgram phaseHost (InverseFour15.lastPhase15 false)))
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-def entryStageOpt (L : ControlledPointLayout) (kx ky : Fp) : Program :=
-  entryYOpt L ky++E1QubitPlacement.entryM L kx++restEntry L
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-def secondStageOpt (L : ControlledPointLayout) (k cy cx : Fp) : Program :=
-  A161Generic.squareEntry L k++ExitMergeKernel.restXX L cx.val++exitYOpt L cy
-
+-- assemble.py: dropped ECDSAAdd.Entrant.ParityStage.restEntry
+-- assemble.py: dropped ECDSAAdd.Entrant.ParityStage.entryStageOpt
+-- assemble.py: dropped ECDSAAdd.Entrant.ParityStage.secondStageOpt
 section
 variable (L : ControlledPointLayout) (hw : L.Widths) (hn : L.wires.Nodup)
 include hw hn
@@ -17801,12 +17705,7 @@ open A161Generic
 
 end
 
-def genericOpt (L : ControlledPointLayout) (cx cy : Fp) : Program :=
-  entryStageOpt L (-cx) (-cy)++secondStageOpt L (ReflectionE1.correction cx) cy cx
-
-
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.ParityStage.genericOpt
 section
 variable (L : ControlledPointLayout) (hw : L.Widths) (hn : L.wires.Nodup)
 include hw hn
@@ -19455,100 +19354,9 @@ set_option maxHeartbeats 4000000
 set_option linter.unusedSimpArgs false
 attribute [local irreducible] run wires toffoliCount measurementCount gateSlots GatePhysical
   InverseFour15.lastPhase15 InverseFour15.stackReverse15 InverseFour15.reverseTail15 Rolling1588TickGap.tailPhase
-def restEntry (L : ControlledPointLayout) : Program :=
-  renameProgram (wireFn2 L)
-    (renameProgram phaseHost (Rolling1588TickGap.tailPhase true) ++
-      (Rolling1588.entryFieldHosted ++ renameProgram phaseHost (InverseFour15.lastPhase15 false)))
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-def entryStageAll (L : ControlledPointLayout) (kx ky : Fp) : Program :=
-  entryYAll L ky++E1QubitPlacement.entryM L kx++restEntry L
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-def secondStageAll (L : ControlledPointLayout) (k cy cx : Fp) : Program :=
-  A161Generic.squareEntry L k++ExitMergeKernel.restXX L cx.val++exitYAll L cy
-
+-- assemble.py: dropped ECDSAAdd.Entrant.ParityStageUniform.restEntry
+-- assemble.py: dropped ECDSAAdd.Entrant.ParityStageUniform.entryStageAll
+-- assemble.py: dropped ECDSAAdd.Entrant.ParityStageUniform.secondStageAll
 section
 variable (L : ControlledPointLayout) (hw : L.Widths) (hn : L.wires.Nodup)
 include hw hn
@@ -19579,12 +19387,7 @@ open A161Generic
 
 end
 
-def genericAll (L : ControlledPointLayout) (cx cy : Fp) : Program :=
-  entryStageAll L (-cx) (-cy)++secondStageAll L (ReflectionE1.correction cx) cy cx
-
-
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.ParityStageUniform.genericAll
 section
 variable (L : ControlledPointLayout) (hw : L.Widths) (hn : L.wires.Nodup)
 include hw hn
@@ -20139,111 +19942,9 @@ set_option maxHeartbeats 4000000
 set_option linter.unusedSimpArgs false
 attribute [local irreducible] run wires toffoliCount measurementCount gateSlots GatePhysical
   InverseFour15.lastPhase15 InverseFour15.stackReverse15 InverseFour15.reverseTail15 Rolling1588TickGap.tailPhase
-def restEntry (L : ControlledPointLayout) : Program :=
-  renameProgram (wireFn2 L)
-    (renameProgram phaseHost (Rolling1588TickGap.tailPhase true) ++
-      (Rolling1588.entryFieldHosted ++ renameProgram phaseHost (InverseFour15.lastPhase15 false)))
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-def entryStageAll (L : ControlledPointLayout) (kx ky : Fp) : Program :=
-  entryYAll L ky++entryXAll L kx++restEntry L
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-def secondStageAll (L : ControlledPointLayout) (k cy cx : Fp) : Program :=
-  A161Generic.squareEntry L k++ExitMergeKernel.restXX L cx.val++exitYAll L cy
-
+-- assemble.py: dropped ECDSAAdd.Entrant.ParityStageX.restEntry
+-- assemble.py: dropped ECDSAAdd.Entrant.ParityStageX.entryStageAll
+-- assemble.py: dropped ECDSAAdd.Entrant.ParityStageX.secondStageAll
 section
 variable (L : ControlledPointLayout) (hw : L.Widths) (hn : L.wires.Nodup)
 include hw hn
@@ -20274,12 +19975,7 @@ open A161Generic
 
 end
 
-def genericAll (L : ControlledPointLayout) (cx cy : Fp) : Program :=
-  entryStageAll L (-cx) (-cy)++secondStageAll L (ReflectionE1.correction cx) cy cx
-
-
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.ParityStageX.genericAll
 section
 variable (L : ControlledPointLayout) (hw : L.Widths) (hn : L.wires.Nodup)
 include hw hn
@@ -21040,151 +20736,16 @@ attribute [local irreducible] run wires
 
 /-! ### Placement of the merged exit circuit in the unhosted phase coordinates -/
 
-def pi : Equiv.Perm Wire := E1QubitPlacement.rho.trans E1QubitPlacement.nativeSwap
-
-/-- The merged exit circuit, placed like the direct first tick. -/
-def x1 (k : Nat) : Program := renameProgram pi (ParityXExit.programAll base (base 2400) k)
-
-/-- The exit last phase with the inverse tick and the controlled negation merged. -/
-def lastX (k : Nat) : Program :=
-  skywalkArithmeticClear base ++ InverseFour15.stackReverse15 true ++ x1 k
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-def negDiv (k x : Nat) (G : Bool) : Nat := if G then (k+p-x)%p else x
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                                                                                 
-                    
-                                        
-
-
-
-
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.ParityXExitKernel.pi
+-- assemble.py: dropped ECDSAAdd.Entrant.ParityXExitKernel.x1
+-- assemble.py: dropped ECDSAAdd.Entrant.ParityXExitKernel.lastX
+-- assemble.py: dropped ECDSAAdd.Entrant.ParityXExitKernel.negDiv
 /-! ### The merged exit circuit on the image of the placed first tick
 
 Every state comparison below goes through `pull_basis`/`pull_phase` rewrites, so the kernel never
 has to evaluate a concrete program to see through `pullState`. -/
 
-set_option linter.unusedVariables false in
-def ExitNegCorrect (K : Program) (k : Nat) : Prop := ∀
-    (hn : (skywalkSharedWires base).Nodup) (hlo : History5.HistoryAbove base)
-    (ho : ∀q∈[base 2400,base 2409,base 2410],q∉skywalkSharedWires base)
-    (hf : MixedTranscriptReplayLayout base (base 2400) (base 2409) (base 2410) (mixedTranscriptTape base))
-    (x : Nat) (Y : Fp) (hx0 : 0 < x) (hx : x < p) (s : State) (m : List Bool)
-    (input : SkywalkArithmeticInput base x Y.val s.basis)
-    (hg0 : s.basis (base 2409)=false) (hs0 : s.basis (base 2410)=false),
-    let out := run K m s
-    out.phase=s.phase ∧ regValue (skywalkArithmeticNumerator base) out.basis=centerWord (Y*(x:Fp)/2) ∧
-      regValue (skywalkArithmeticDivisor base) out.basis=negDiv k x (s.basis (base 2400)) ∧
-      ∀q,q∉skywalkArithmeticNumerator base → q∉skywalkArithmeticDivisor base → out.basis q=s.basis q
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.ParityXExitKernel.ExitNegCorrect
 /-! ### Point-layout transfer -/
 
 
@@ -21429,21 +20990,7 @@ def ExitNegCorrect (K : Program) (k : Nat) : Prop := ∀
 
 
 
-def restXX (L : ControlledPointLayout) (k : Nat) : Program :=
-  renameProgram (wireFn2 L)
-    (renameProgram phaseHost (Rolling1588TickGap.tailPhase false)++
-      (Rolling1588.exitFieldHosted++renameProgram phaseHost (lastX k)))
-
-
-
-
-
-
-
-
-
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.ParityXExitKernel.restXX
 /-! ### Resources of the merged exit inside the stage -/
 
                                                                                           
@@ -21592,111 +21139,9 @@ set_option maxHeartbeats 4000000
 set_option linter.unusedSimpArgs false
 attribute [local irreducible] run wires toffoliCount measurementCount gateSlots GatePhysical
   InverseFour15.lastPhase15 InverseFour15.stackReverse15 InverseFour15.reverseTail15 Rolling1588TickGap.tailPhase
-def restEntry (L : ControlledPointLayout) : Program :=
-  renameProgram (wireFn2 L)
-    (renameProgram phaseHost (Rolling1588TickGap.tailPhase true) ++
-      (Rolling1588.entryFieldHosted ++ renameProgram phaseHost (InverseFour15.lastPhase15 false)))
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-def entryStageAll (L : ControlledPointLayout) (kx ky : Fp) : Program :=
-  entryYAll L ky++entryXAll L kx++restEntry L
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-def secondStageAll (L : ControlledPointLayout) (k cy cx : Fp) : Program :=
-  A161Generic.squareEntry L k++ParityXExitKernel.restXX L cx.val++exitYAll L cy
-
+-- assemble.py: dropped ECDSAAdd.Entrant.ParityStageXY.restEntry
+-- assemble.py: dropped ECDSAAdd.Entrant.ParityStageXY.entryStageAll
+-- assemble.py: dropped ECDSAAdd.Entrant.ParityStageXY.secondStageAll
 section
 variable (L : ControlledPointLayout) (hw : L.Widths) (hn : L.wires.Nodup)
 include hw hn
@@ -21727,12 +21172,7 @@ open A161Generic
 
 end
 
-def genericAll (L : ControlledPointLayout) (cx cy : Fp) : Program :=
-  entryStageAll L (-cx) (-cy)++secondStageAll L (ReflectionE1.correction cx) cy cx
-
-
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.ParityStageXY.genericAll
 section
 variable (L : ControlledPointLayout) (hw : L.Widths) (hn : L.wires.Nodup)
 include hw hn
@@ -28551,408 +27991,7 @@ open Arithmetic RecordedQuantum MeasuredCodec5 Baselines Secp256k1 ControlledPoi
 set_option maxRecDepth 30000
 set_option maxHeartbeats 8000000
 set_option linter.unusedSimpArgs false
-attribute [local irreducible] run wires toffoliCount measurementCount gateSlots GatePhysical
-  ParityStage.genericOpt Entry530.generic530
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                                                                              
-                                                        
-                                                                          
-                                                          
-                                                                              
-                                                   
-                                                                           
-                                                                                     
-                                                               
-                          
-                                                                                 
-                                                                   
-                                                                 
-                                                                               
-       
-                                                                               
-                                                           
-                                                                   
-                     
-                                                                              
-                                                                                   
-                                                                                                        
-                                                                                       
-                                                                                        
-                                                                                                        
-                                                                                                        
-                   
-                                                           
-                                                              
-                                                                                 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                                       
-              
-             
-                                                                                
-
-                                                                        
-                                                                   
-
-                                                            
-                                                                                
-              
-          
-                
-                                                                                         
-                                          
-                                                                                    
-
-                                                                               
-              
-                                        
-                    
-                                                            
-                                      
-                                                                                            
-                                                                    
-         
-
-                                                                                        
-              
-                                            
-                    
-                                                                 
-                                        
-                                                                                                
-                                                                        
-         
-
-                                                                     
-              
-                                                        
-                    
-                                                           
-                                                                                   
-                                                           
-                                               
-                                                                               
-
-                                                                        
-              
-                                        
-                                             
-
-                                                                           
-              
-                           
-                    
-                                                          
-                                        
-                                                                                          
-                                                                  
-         
-
-                                                                       
-                                                                     
-                                                                                          
-                                                               
-                       
-                                                                     
-                                                            
-                 
-                                                        
-                                                
-                    
-                                                               
-                                              
-
+attribute [local irreducible] run wires toffoliCount measurementCount gateSlots GatePhysical Entry530.generic530
 end ECDSAAdd.Entrant.ParityFinal
 
 
@@ -28965,408 +28004,7 @@ open Arithmetic RecordedQuantum MeasuredCodec5 Baselines Secp256k1 ControlledPoi
 set_option maxRecDepth 30000
 set_option maxHeartbeats 8000000
 set_option linter.unusedSimpArgs false
-attribute [local irreducible] run wires toffoliCount measurementCount gateSlots GatePhysical
-  ParityStageUniform.genericAll Entry530.generic530
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                                                                              
-                                                        
-                                                                          
-                                                          
-                                                                              
-                                                   
-                                                                           
-                                                                       
-                                                                      
-                          
-                                                                                 
-                                                                   
-                                                                 
-                                                                               
-       
-                                                                               
-                                                           
-                                                                          
-                     
-                                                                              
-                                                                                          
-                                                                                                        
-                                                                                       
-                                                                                        
-                                                                                                        
-                                                                                                        
-                   
-                                                           
-                                                              
-                                                                                 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                                       
-              
-             
-                                                                                
-
-                                                                        
-                                                                   
-
-                                                            
-                                                                                
-              
-          
-                
-                                                                                         
-                                          
-                                                                                    
-
-                                                                               
-              
-                                        
-                    
-                                                            
-                                      
-                                                                                            
-                                                                    
-         
-
-                                                                                        
-              
-                                            
-                    
-                                                                 
-                                        
-                                                                                                
-                                                                        
-         
-
-                                                                     
-              
-                                                        
-                    
-                                                           
-                                                                                   
-                                                           
-                                               
-                                                                               
-
-                                                                        
-              
-                                        
-                                             
-
-                                                                           
-              
-                           
-                    
-                                                          
-                                        
-                                                                                          
-                                                                  
-         
-
-                                                                       
-                                                                     
-                                                                                          
-                                                               
-                       
-                                                                     
-                                                            
-                 
-                                                        
-                                                
-                    
-                                                               
-                                              
-
+attribute [local irreducible] run wires toffoliCount measurementCount gateSlots GatePhysical Entry530.generic530
 end ECDSAAdd.Entrant.ParityFinalUniform
 
 
@@ -29379,408 +28017,7 @@ open Arithmetic RecordedQuantum MeasuredCodec5 Baselines Secp256k1 ControlledPoi
 set_option maxRecDepth 30000
 set_option maxHeartbeats 8000000
 set_option linter.unusedSimpArgs false
-attribute [local irreducible] run wires toffoliCount measurementCount gateSlots GatePhysical
-  ParityStageX.genericAll Entry530.generic530
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                                                                              
-                                                        
-                                                                          
-                                                          
-                                                                              
-                                                   
-                                                                           
-                                                                 
-                                                                
-                          
-                                                                                 
-                                                                   
-                                                                 
-                                                                               
-       
-                                                                               
-                                                           
-                                                                    
-                     
-                                                                              
-                                                                                    
-                                                                                                        
-                                                                                       
-                                                                                        
-                                                                                                        
-                                                                                                        
-                   
-                                                           
-                                                              
-                                                                                 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                                       
-              
-             
-                                                                                
-
-                                                                        
-                                                                   
-
-                                                            
-                                                                                
-              
-          
-                
-                                                                                         
-                                          
-                                                                                    
-
-                                                                               
-              
-                                        
-                    
-                                                            
-                                      
-                                                                                            
-                                                                    
-         
-
-                                                                                        
-              
-                                            
-                    
-                                                                 
-                                        
-                                                                                                
-                                                                        
-         
-
-                                                                     
-              
-                                                        
-                    
-                                                           
-                                                                                   
-                                                           
-                                               
-                                                                               
-
-                                                                        
-              
-                                        
-                                             
-
-                                                                           
-              
-                           
-                    
-                                                          
-                                        
-                                                                                          
-                                                                  
-         
-
-                                                                       
-                                                                     
-                                                                                          
-                                                               
-                       
-                                                                     
-                                                            
-                 
-                                                        
-                                                
-                    
-                                                               
-                                              
-
+attribute [local irreducible] run wires toffoliCount measurementCount gateSlots GatePhysical Entry530.generic530
 end ECDSAAdd.Entrant.ParityFinalX
 
 namespace ECDSAAdd.Entrant.ParityFinalXY
@@ -29792,408 +28029,7 @@ open Arithmetic RecordedQuantum MeasuredCodec5 Baselines Secp256k1 ControlledPoi
 set_option maxRecDepth 30000
 set_option maxHeartbeats 8000000
 set_option linter.unusedSimpArgs false
-attribute [local irreducible] run wires toffoliCount measurementCount gateSlots GatePhysical
-  ParityStageXY.genericAll Entry530.generic530
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                                                                              
-                                                        
-                                                                          
-                                                          
-                                                                              
-                                                   
-                                                                           
-                                                                  
-                                                                 
-                          
-                                                                                 
-                                                                   
-                                                                 
-                                                                               
-       
-                                                                               
-                                                           
-                                                                     
-                     
-                                                                              
-                                                                                     
-                                                                                                        
-                                                                                       
-                                                                                        
-                                                                                                        
-                                                                                                        
-                   
-                                                           
-                                                              
-                                                                                 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                                       
-              
-             
-                                                                                
-
-                                                                        
-                                                                   
-
-                                                            
-                                                                                
-              
-          
-                
-                                                                                         
-                                          
-                                                                                    
-
-                                                                               
-              
-                                        
-                    
-                                                            
-                                      
-                                                                                            
-                                                                    
-         
-
-                                                                                        
-              
-                                            
-                    
-                                                                 
-                                        
-                                                                                                
-                                                                        
-         
-
-                                                                     
-              
-                                                        
-                    
-                                                           
-                                                                                   
-                                                           
-                                               
-                                                                               
-
-                                                                        
-              
-                                        
-                                             
-
-                                                                           
-              
-                           
-                    
-                                                          
-                                        
-                                                                                          
-                                                                  
-         
-
-                                                                       
-                                                                     
-                                                                                          
-                                                               
-                       
-                                                                     
-                                                            
-                 
-                                                        
-                                                
-                    
-                                                               
-                                              
-
+attribute [local irreducible] run wires toffoliCount measurementCount gateSlots GatePhysical Entry530.generic530
 end ECDSAAdd.Entrant.ParityFinalXY
 
 -- Consolidated output proof: OutputOpt
@@ -31708,270 +29544,7 @@ open Arithmetic RecordedQuantum MeasuredCodec5 Baselines Secp256k1 ControlledPoi
 set_option maxRecDepth 30000
 set_option maxHeartbeats 8000000
 set_option linter.unusedSimpArgs false
-attribute [local irreducible] run wires toffoliCount measurementCount gateSlots GatePhysical
-  ParityStageXY.genericAll Entry530.generic530
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                                                                              
-                                                        
-                                                                          
-                                                          
-                                                                              
-                                                   
-                                                                              
-                                          
-                                       
-                                                                              
-                                                             
-                                                                 
-                                                                                      
-       
-
-                                                                               
-                                                           
-                                                                     
-                     
-                                                                              
-                                                                                     
-                                                                                                        
-                                                                                       
-                                                                                        
-                                                                                                        
-                                                                                                        
-                   
-                                                           
-                                                              
-                                                                             
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                                       
-              
-             
-                                                                                
-
-                                                                        
-                                                                   
-
-                                                            
-                                                                                
-              
-          
-                
-                                                                                         
-                                          
-                                                                                    
-
-                                                                               
-              
-                                        
-                    
-                                                            
-                                      
-                                                                                            
-                                                                    
-         
-
-                                                                                        
-              
-                                            
-                    
-                                                                 
-                                        
-                                                                                                
-                                                                        
-         
-
-                                                                     
-              
-                                                        
-                    
-                                                           
-                                                                                   
-                                                           
-                                               
-                                                                               
-
-                                                                        
-              
-                                        
-                                             
-
-                                                                           
-              
-                           
-                    
-                                                          
-                                        
-                                                                                          
-                                                                  
-         
-
-                                                                       
-                                                                     
-                                                                                          
-                                                               
-                       
-                                                                     
-                                                            
-                 
-                                                        
-                                                
-                    
-                                                               
-                                              
-
+attribute [local irreducible] run wires toffoliCount measurementCount gateSlots GatePhysical Entry530.generic530
 end ECDSAAdd.Entrant.ParityFinalOut
 end
 
@@ -51769,68 +49342,16 @@ set_option maxHeartbeats 5000000
 set_option linter.unusedSimpArgs false
 attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires
 
-/-- The record's non-cached B core (`F ++ M ++ (I ++ clear ++ tail)`). -/
-def ncCore:Program:=B95Research.F++B95Research.M++(B95Research.I++B95LowEraseResearch.clear++B95Research.tail)
-
-/-- Copy of `B95Research.core_eq` with `core_plain` replaced by `plain_loop`. -/
-theorem ncCore_eq(s:State)(m:List Bool)(hc:ExtraCarryDomain.Clean s.basis)
- (hz:∀q∈pad,s.basis q=false)(hb:∀q∈bank,s.basis q=false)(hi:s.basis cin=false)
- (ha:regValue ga s.basis=0)(zero:∀q∈ReorderedBSupportResearch.hosts,s.basis q=false)
- (good:∀r:List Bool,WReady ga pad bank cin src (regValue src s.basis)
-  (middleState ReorderedBRetapeResearch.oldBuild (FullBTemp.middle L LowAccCarryDevelop.c) s r)):
- run ncCore m s=run BPatchedLoopResearch.core m s:=by
- have small:regValue acc s.basis=0:=by
-  rw [regValue_take_mod ga 161 (by rw [LowAccCarryDevelop.ga_length];decide),ha]
-  rfl
- have ready:WReady acc pad bank cin src (regValue src s.basis)
-  (middleState B95Research.oldF B95Research.oldM s m):=
-  BRelocatedReadyResearch.patched_after s m hc hz hb hi ha zero good
- have f:=ReorderedAPlain.build_triple acc pad bank cin src acc_length source_length fits s.basis hz hb hi s
-  (m.take (measurementCount B95Research.oldF)) ⟨small,fun _ _=>rfl⟩
- -- LT50: `flag` is moved from `build …` to its abbreviation `oldF` by an explicit congruence (the kernel
- -- unfolded `.basis` and evaluated `run oldF` on the defeq cast: 21.5 s).
- have flag0:=(f.2.2 4762 (by decide +kernel)).trans hc.1.modFlag
- have e:B95Research.oldF=ReorderedAPlain.build acc pad bank cin src:=rfl
- have flag:(run B95Research.oldF (m.take (measurementCount B95Research.oldF)) s).basis 4762=false:=
-  (congrArg (fun P=>(run P (m.take (measurementCount B95Research.oldF)) s).basis 4762=false) e).mpr flag0
- have one:=B95Research.plain_loop s m hz hb hi small ready flag
- have two:run BPatchedLoopResearch.core m s=
-   run (B95Research.oldF++B95Research.oldM++ReorderedAPlain.unbuild acc pad bank cin src) m s:=by
-  simpa only [BPatchedLoopResearch.core,B95Research.oldF,B95Research.oldM] using
-   HighCachedLoopBResearch.loop_eq acc ReorderedBMiddlePatchesResearch.output acc_length fits rfl
-    s m hz hb hi small ReorderedBSupportResearch.fresh
-    (fun q hq=>(ReorderedBSupportResearch.plain_free q hq).1)
-    (fun q hq=>(ReorderedBSupportResearch.plain_free q hq).2)
-    ReorderedBMiddlePatchesResearch.fresh zero ready
- exact one.trans two.symm
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopB.ncCore
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopB.ncCore_eq
 /-- The non-cached loop with the record's known-bit B head. -/
 def restNC:Program:=B95LowEraseResearch.clear++B95Research.rawF++B95Research.top++B95Research.M++
  B95Research.I++B95LowEraseResearch.clear++B95Research.tail
 
 def loopNC:Program:=KnownBHeadResearch.output++restNC
 
-theorem ncCore_shape:ncCore=KnownBHeadResearch.original++restNC:=by
- simp only [ncCore,B95Research.F,B95Research.head,KnownBHeadResearch.original,restNC,List.append_assoc]
-
-theorem head_eq(s:State)(m:List Bool)
- (hz:∀q∈pad,s.basis q=false)(hb:∀q∈bank,s.basis q=false)(hi:s.basis cin=false)
- (ha:regValue ga s.basis=0):run loopNC m s=run ncCore m s:=by
- have small:regValue acc s.basis=0:=by
-  rw [regValue_take_mod ga 161 (by rw [LowAccCarryDevelop.ga_length];decide),ha]
-  rfl
- have clean:∀q∈KnownBHeadResearch.clean,s.basis q=false:=by
-  intro q hq
-  simp only [KnownBHeadResearch.clean,List.mem_append,List.mem_singleton] at hq
-  rcases hq with ((hq|hq)|hq)|rfl
-  · exact (regValue_zero acc s.basis).mp small q hq
-  · exact hz q hq
-  · exact hb q hq
-  · exact hi
- have eq:=ClearContextResearch.append_at KnownBHeadResearch.output KnownBHeadResearch.original restNC s m
-  KnownBHeadResearch.measurements (KnownBHeadResearch.run_eq s m clean)
- exact eq.trans (congrArg (fun P=>run P m s) ncCore_shape.symm)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopB.ncCore_shape
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopB.head_eq
 end ECDSAAdd.Entrant.StairSqLoopB
 
 end
@@ -51848,26 +49369,7 @@ set_option linter.unusedSimpArgs false
 attribute [local irreducible] ECDSAAdd.wires
 
 
-theorem loopNC_off(h:Wire)(hh:h∈ReorderedBSupportResearch.hosts):h∉wires loopNC:=by
- have hA:h∈B95Research.hosts:=by
-  simp only [B95Research.hosts,List.mem_append]
-  exact Or.inl hh
- have hb:h∉wires (ReorderedAPlain.build acc pad bank cin src):=(ReorderedBSupportResearch.plain_free h hh).1
- rw [B95Research.plain_split] at hb
- simp only [wires_append,Finset.mem_union,not_or] at hb
- have headOff:h∉wires KnownBHeadResearch.output:=fun bad=>hb.1 (KnownBHeadResearch.support bad)
- have clearOff:h∉wires B95LowEraseResearch.clear:=by
-  rw [clear_wires]
-  intro bad
-  have sub:([4243,4505,4244,4506,4245,4507]:List Wire)⊆B95Research.ports:=by decide
-  exact B95Research.old_away h hh (sub (List.mem_toFinset.mp bad))
- have ht:h∉wires (ReorderedAPlain.unbuild acc pad bank cin src):=(ReorderedBSupportResearch.plain_free h hh).2
- rw [B95Research.unbuild_split] at ht
- simp only [wires_append,Finset.mem_union,not_or] at ht
- simp only [loopNC,restNC,wires_append,Finset.mem_union,not_or,and_assoc]
- exact ⟨headOff,clearOff,B95Research.rawF_off h hA,B95Research.top_off h hA,B95Research.middle_fresh h hA,
-  B95Research.I_off h hA,clearOff,ht.2⟩
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopB.loopNC_off
 end ECDSAAdd.Entrant.StairSqLoopB
 
 end
@@ -51939,45 +49441,15 @@ end counts
 section physical
 attribute [local irreducible] GatePhysical ECDSAAdd.wires
 
-theorem rawF_physical:GatePhysical B95Research.rawF:=by
- rw [B95Research.rawF,MixedLiteralAdderDevelop.read_add_eq]
- exact addInPlace_physical B95Research.xs B95Research.ys B95Research.cs ReorderedBPrefixResearch.cin
-  B95Research.raw_nd
-
-theorem I_physical:GatePhysical B95Research.I:=by
- simp only [B95Research.I,B95Research.rawI,ReorderedConsumedSub.plain,gatePhysical_append]
- exact ⟨B95Research.endpoint_physical.2.2.1,⟨⟨notRegister_physical _,rawF_physical⟩,notRegister_physical _⟩⟩
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopB.rawF_physical
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopB.I_physical
 end physical
 
 section support
 attribute [local irreducible] ECDSAAdd.wires
 
-theorem rawI_support:wires B95Research.rawI⊆B95Research.domain.toFinset:=by
- have ysSub:B95Research.ys.toFinset⊆B95Research.domain.toFinset:=by
-  intro w hw
-  apply List.mem_toFinset.mpr
-  have hy:w∈B95Research.ys:=List.mem_toFinset.mp hw
-  simp only [B95Research.domain,List.mem_cons,List.mem_append]
-  tauto
- simp only [B95Research.rawI,ReorderedConsumedSub.plain,wires_append,notRegister_wires]
- change (B95Research.ys.toFinset∪wires B95Research.rawF)∪B95Research.ys.toFinset⊆B95Research.domain.toFinset
- rw [B95Research.raw_wires]
- exact Finset.union_subset (Finset.union_subset ysSub (Finset.Subset.refl _)) ysSub
-
-theorem loopNC_support:wires loopNC⊆B95Research.S:=by
- have hh:=KnownBHeadResearch.support.trans B95Research.endpoint_support.1
- have dom:B95Research.domain.toFinset⊆B95Research.S:=Finset.subset_union_left.trans B95Research.raw_domain_in
- have rf:wires B95Research.rawF⊆B95Research.S:=by
-  rw [B95Research.raw_wires]
-  exact dom
- have ii:wires B95Research.I⊆B95Research.S:=by
-  simp only [B95Research.I,wires_append]
-  exact Finset.union_subset B95Research.endpoint_support.2.2.1 (rawI_support.trans dom)
- simp only [loopNC,restNC,wires_append,Finset.union_subset_iff]
- exact ⟨hh,⟨⟨⟨⟨⟨⟨B95Research.clear_support,rf⟩,B95Research.endpoint_support.2.1⟩,B95Research.middle_support⟩,ii⟩,
-  B95Research.clear_support⟩,B95Research.endpoint_support.2.2.2⟩⟩
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopB.rawI_support
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopB.loopNC_support
 end support
 
 end ECDSAAdd.Entrant.StairSqLoopB
@@ -52507,36 +49979,7 @@ theorem loopB_frame(hl:List Wire)(hsub:hl.Sublist holes)(base:BasisState)(clean:
  exact ReorderedAFixed.transport _ s _ _ eq f
 
 
-theorem loopB_frame44(hl:List Wire)(hsub:hl.Sublist StairSqLoopA.hostDomain)(base:BasisState)(clean:L.PairClean base)
- (hsum:base L.core.sumCarry=false)(O E O':Nat)(hE:E<2^129)
- (mid:Triple (BState L base O E (4294968272*regValue src base)) (FullBTemp.middle L LowAccCarryDevelop.c)
-  (BState L base O' E (4294968272*regValue src base))):
- Triple (BState L base O E 0) (loopB hl) (BState L base O' E 0):=by
- intro s m hs
- have f:=loopPC_frame base clean hsum O E O' hE mid s m hs
- have zIn:=(zero_regs L LowAccCarryDevelop.layout_nodup base clean O E 0 s.basis hs).2.2.2.1
- have zOut:=(zero_regs L LowAccCarryDevelop.layout_nodup base clean O' E 0 (run loopPC m s).basis f.2).2.2.2.1
- -- LT50: the exit-hole bullet is closed on the syntactic `(run loopPC m s).basis y` (a defeq check
- -- `(run loopPC m s).basis ab.1 =?= … y` made the kernel unfold the projection and evaluate `run loopPC`: 130 s).
- have hOut:∀q∈hl,(run loopPC m s).basis q=false:=fun q hq=>zOut q (holes_geometry44.2.1 q (hsub.subset hq))
- have eq:run (loopB hl) m s=run loopPC m s:=by
-  rw [loopB]
-  apply StairSquareHolesCore.hostRename_run_eq
-  · intro ab hab
-    obtain ⟨y,hy,rfl⟩:=List.mem_map.mp hab
-    exact zIn y (holes_geometry44.2.1 y (hsub.subset hy))
-  · intro ab hab
-    obtain ⟨y,hy,rfl⟩:=List.mem_map.mp hab
-    exact LowAccCarryDevelop.initial_hosts_zero base s.basis clean O E hs (hostOf y)
-     (holes_geometry44.2.2 y (hsub.subset hy))
-  · intro ab hab
-    obtain ⟨y,hy,e⟩:=List.mem_map.mp hab
-    have h1:ab.1=y:=by rw [← e]
-    rw [h1]
-    exact hOut y hy
-  · exact pairs_hostFree44 hl hsub
- exact ReorderedAFixed.transport _ s _ _ eq f
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopB.loopB_frame44
 theorem loopB_avoids(hl:List Wire)(hsub:hl.Sublist holes):∀q∈hl,q∉wires (loopB hl):=by
  have h:=StairSquareHolesCore.hostRename_avoids (pairs hl) loopPC (pairs_nodup hl hsub) (pairs_hostFree hl hsub)
  rw [pairs_fst] at h
@@ -52683,51 +50126,7 @@ theorem bodyBG_frame (hl : List Wire) (hsub : hl.Sublist holes) (EF : Program) (
   exact ⟨rfl,ht⟩
 
 
-theorem bodyBG_frame44 (hl : List Wire) (hsub : hl.Sublist StairSqLoopA.hostDomain) (EF : Program) (hEF : EFoldOK EF)
-    (base : BasisState) (M : Nat) (hM : M<2^128)
-    (hP : regValue LB.core.product base=M^2) (hc : LB.PairClean base)
-    (hsum : base LB.core.sumCarry=false) (O : Nat) (hO : O<SquareReduction.p)
-    (hg : base cB=false → M=0) (hSource : M=if base cB then regValue LB.core.high base else 0) :
-    Triple (SquareFrame LB.core.out base O) (bodyBG hl EF)
-      (SquareFrame LB.core.out base (bO4 (M^2) (base cB) O)) := by
-  have hw : LB.Widths := LowAccCarryDevelop.layout_widths
-  have hn : LB.wires.Nodup := LowAccCarryDevelop.layout_nodup
-  have hb : M^2<2^256 := by simpa using square_bound M 128 hM
-  have views := accA_views LB hw base M hM hP
-  have v1 : LB.MeasuredFoldView base (negP LB) := views (.inl (negP LB)) (by simp [accAMix])
-  have v2 : LB.MeasuredFoldView base (rot128F LB) := views (.inl (rot128F LB)) (by simp [accAMix])
-  have pay1 : measuredFoldPayload base (negP LB)=M^2 := by
-    simp only [measuredFoldPayload,negP,pow_zero,Nat.mul_one]
-    rw [LB.product_take_value hw base (M^2) hP 256 (by omega),Nat.mod_eq_of_lt hb]
-  have pay2 : measuredFoldPayload base (rot128F LB)=(M^2/2^128)%2^128+2^128*(M^2%2^128) := by
-    simp only [measuredFoldPayload,rot128F,pow_zero,Nat.mul_one]
-    exact LB.rotated128_value hw base (M^2) hP
-  have f1 : ∀ O0, O0<SquareReduction.p → Triple (SquareFrame LB.core.out base O0) dF1
-      (SquareFrame LB.core.out base ((M^2+(SquareReduction.p-1-O0))%SquareReduction.p)) := by
-    intro O0 hO0
-    have h := directFoldQ_frameTq LB hw hn base (negP LB) v1 rfl hc (negP_length LB hw) rfl O0 hO0
-    rwa [pay1] at h
-  have f2 : ∀ O0, O0<SquareReduction.p → Triple (SquareFrame LB.core.out base O0) dF2
-      (SquareFrame LB.core.out base
-        (((M^2/2^128)%2^128+2^128*(M^2%2^128)+(SquareReduction.p-1-O0))%SquareReduction.p)) := by
-    intro O0 hO0
-    have h := directFoldQ_frameTq LB hw hn base (rot128F LB) v2 rfl hc (rot128F_length LB hw) rfl O0 hO0
-    rwa [pay2] at h
-  have raw := StairSquareBBody.frameG LB hw hn cB LowAccCarryDevelop.control_outside (StairSqLoopB.loopB hl)
-    (fun b clean hs O0 E0 O1 he mid => StairSqLoopB.loopB_frame44 hl hsub b clean hs O0 E0 O1 he mid)
-    EF (fun b clean O0 E0 hO0 => hEF.1 b clean O0 E0 hO0)
-    LocalRebuild.improved
-    (fun b outB clean O0 E0 B0 hb old => LocalRebuildLift.transfer b outB clean O0 E0 B0 hb old)
-    base M hM hP hc hsum O hO hg hSource dF1 dF2 f1 f2
-  show Triple _ (StairSquareBBody.bodyG LB dF1 dF2 (StairSqLoopB.loopB hl) EF LocalRebuild.improved ++
-    ReorderedRecordPadding.program 4 LB.core.cin) _
-  apply raw.seq
-  intro t r ht
-  have hz : t.basis LB.core.cin=false :=
-    (ht.2 LB.core.cin (LB.pairAuxAway hn _ (by simp)).2).trans hc.cin
-  rw [ReorderedRecordPadding.run_zero 4 LB.core.cin t r hz]
-  exact ⟨rfl,ht⟩
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqBodyB.bodyBG_frame44
 end ECDSAAdd.Entrant.StairSqBodyB
 end
 end Merge_StairSqBodyB_at_Main
@@ -52911,11 +50310,7 @@ theorem bodyBG_ok (hl : List Wire) (hsub : hl.Sublist holes) (EF : Program) (hEF
    fun base M hM hP hc hsum O hO hg hS => bodyBG_frame hl hsub EF hEF base M hM hP hc hsum O hO hg hS⟩
 
 
-theorem bodyBG_ok44 (hl : List Wire) (hsub : hl.Sublist StairSqLoopA.hostDomain) (EF : Program) (hEF : EFoldOK EF) :
-    StairSquareContract.BodyBOK (bodyBG hl EF) :=
-  ⟨bodyBG_support44 hl hsub EF hEF,
-   fun base M hM hP hc hsum O hO hg hS => bodyBG_frame44 hl hsub EF hEF base M hM hP hc hsum O hO hg hS⟩
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqBodyB.bodyBG_ok44
 end ECDSAAdd.Entrant.StairSqBodyB
 end
 end Merge_StairSqBodyBOK_at_Main
@@ -52950,9 +50345,7 @@ theorem bodyB_ok (hl : List Wire) (hsub : hl.Sublist holes) : StairSquareContrac
   bodyBG_ok hl hsub _ efold_ok
 
 
-theorem bodyB_ok44 (hl : List Wire) (hsub : hl.Sublist StairSqLoopA.hostDomain) : StairSquareContract.BodyBOK (bodyB hl) :=
-  bodyBG_ok44 hl hsub _ efold_ok
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqBodyB.bodyB_ok44
 theorem bodyB_support (hl : List Wire) (hsub : hl.Sublist holes) : wires (bodyB hl) ⊆ (cB::LB.wires).toFinset :=
   bodyBG_support hl hsub _ efold_ok
 
@@ -53036,20 +50429,7 @@ end K2PlainSec
 
 
 
-theorem loopNC_normFlag (hM : LB.core.normFlag∉wires B95AliasesResearch.program) :
-    LB.core.normFlag∉wires StairSqLoopB.loopNC := by
-  have hb := StairSquareBChecks.touchedAny_spec _ _ build_norm _ (List.mem_singleton_self _)
-  have hu := StairSquareBChecks.touchedAny_spec _ _ unbuild_norm _ (List.mem_singleton_self _)
-  rw [B95Research.plain_split] at hb
-  rw [B95Research.unbuild_split] at hu
-  simp only [wires_append,Finset.mem_union,not_or] at hb hu
-  have nc : LB.core.normFlag∉([4243,4505,4244,4506,4245,4507]:List Wire) := by decide +kernel
-  have clearOff : LB.core.normFlag∉wires B95LowEraseResearch.clear := by
-    rw [StairSqLoopB.clear_wires]
-    exact fun h => nc (List.mem_toFinset.mp h)
-  simp only [StairSqLoopB.loopNC,StairSqLoopB.restNC,wires_append,Finset.mem_union,not_or,and_assoc]
-  exact ⟨fun h => hb.1 (KnownBHeadResearch.support h),clearOff,hb.2.1,hb.2.2,hM,hu.1,clearOff,hu.2⟩
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqBodyB.loopNC_normFlag
 theorem loopPC_normFlag (hM : LB.core.normFlag∉wires B95AliasesResearch.program) :
     LB.core.normFlag∉wires StairSqLoopB.loopPC := by
   have hb := StairSquareBChecks.touchedAny_spec _ _ build_norm _ (List.mem_singleton_self _)
@@ -62511,14 +59891,7 @@ open StairField2V3SegFacts StairField2V3Entry StairField2V3Delta
 open StairField2V3ExitStepsR StairField2V3Final
 open StairField2V3JuncSel StairField2V3JuncRefWalk
 
-/-- LT48 (replay budget): list membership through a bit mask (built once per list by the kernel). -/
-private theorem memM (x : Nat) (L : List Nat) : x ∈ L ↔ (StairLoan.maskOf L).testBit x = true := by
-  rw [StairLoan.testBit_maskOf, decide_eq_true_iff]
-
-
-
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairField2V3JuncSel2.memM
 attribute [local irreducible] run wires W.compactSkywalkForward Rolling1588TickGap.forward Rolling1588.stackForward Rolling1588.allEncode Rolling1588.encodeGroup Rolling1588.Integer.regularForward Rolling1588.Integer.compactForward Rolling1588.Integer.encodePrefix skywalkArithmeticClear FrontierEntry1591Native.forward
 
 
@@ -73313,8 +70686,7 @@ namespace ECDSAAdd.Entrant.StairPacket.Shadow7
 open Arithmetic MappedCompressed IntegerPacket GateMirror Partial LeaveSelector
 
 
-def forward (j : Fin 26) := IntegerPacket.seq (Shadow7.shape j) 0 15
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Shadow7.forward
 def reverse (j : Fin 26) := IntegerPacket.back (Shadow7.shape j) 0 15
 
 def onRails (j:Fin 26) (i:Nat) (z:SkywalkRails.State) (b:BasisState) :=
@@ -73348,8 +70720,7 @@ def leaveOps (s : Nat) : List Gate :=
 
 def leaveP (j : Fin 26) : Program := GateMirror.forward (Shadow7.leaveOps (start j))
 
-def leaveInvP (j : Fin 26) : Program := inverse (Shadow7.leaveOps (start j))
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Shadow7.leaveInvP
 def moveA (s : Nat) : List Gate :=
   Shadow7.fix0P s (Shadow7.sbP s) ++ leaveFix1 s (Shadow7.sbP s) ++ Shadow7.fix2P s (Shadow7.sbP s) ++ leaveFix3 s (Shadow7.sbP s) ++
   leaveFix4 s (Shadow7.sbP s) ++ (Shadow7.fix5P s (Shadow7.sbP s)).take 27
@@ -73608,27 +70979,7 @@ end ECDSAAdd.Entrant.StairPacket.Shadow7
 namespace ECDSAAdd.Entrant.StairPacket.Shadow7
 open Arithmetic IntegerPacket
 
-theorem route_undo (j:Fin 26) (i n:Nat) (bound:i+n≤15) (z:SkywalkRails.State)
-    (odd:(z.a+z.b)%2=1) :
-    Restores (Shadow7.onRails j i z) (Shadow7.routed j i n) (Shadow7.unrouted j i n) := by
-  intro s m t ready
-  have forward:=Shadow7.pull_routed j i n bound m s
-  let actual:=run (Shadow7.routed j i n) m s
-  have bk:pullState (windowNet j) (run (Shadow7.unrouted j i n) t actual)=run (backR (Shadow7.shape j) i n) t (pullState (windowNet j) actual):=by
-    rw [(Shadow7.fixed_route j i n bound).2,run_rename _ (netInjective j)]
-  have fin:=IntegerPacket.roundtripR (Shadow7.shape j) i n bound z odd (pullState (windowNet j) s) m t ready
-  change pullState (windowNet j) actual=_ at forward
-  rw [forward,fin] at bk
-  apply congrArg₂ State.mk (congrArg State.phase bk)
-  funext q
-  have h:=congrArg (fun x:State=>x.basis (windowNet j q)) bk
-  change (run (Shadow7.unrouted j i n) t actual).basis (windowNet j (windowNet j q))=s.basis (windowNet j (windowNet j q)) at h
-  have inv : windowNet j (windowNet j q)=q := by
-    apply OB5.sig_invol
-    have hj:=j.isLt
-    simp [start];omega
-  rwa [inv] at h
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Shadow7.route_undo
 end ECDSAAdd.Entrant.StairPacket.Shadow7
 
 namespace ECDSAAdd.Entrant.StairPacket.Shadow7
@@ -73712,32 +71063,7 @@ set_option maxHeartbeats 3000000
 set_option maxRecDepth 30000
 attribute [local irreducible] run Shadow7.unrouted Shadow7.onRails
 
-theorem body_run (j:Fin 26) (admin reverse:Program) (s:State) (m:List Bool)
-    (z:SkywalkRails.State) (odd:(z.a+z.b)%2=1) (active:Shadow7.onRails j 0 z s.basis)
-    (mid:let src:=run (Shadow7.routed j 0 1) m s
-      Shadow7.AdminResult j reverse src (run admin (m.drop (measurementCount (Shadow7.routed j 0 1))) src)) :
-    let out:=run (Shadow7.body j admin) m s
-    out.phase=s.phase ∧ Shadow7.onRails j 15 (SkywalkTrace.next^[15] z) out.basis ∧
-      readCells (Shadow7.shape j) 0 15 (mappedBasis j out.basis)=SkywalkTrace.trace 15 z ∧
-      ∀n,run (Shadow7.unbody j reverse) n out=s := by
-  let src:=run (Shadow7.routed j 0 1) m s
-  let t:=m.drop (measurementCount (Shadow7.routed j 0 1))
-  let pre:=run admin t src
-  let n:=t.drop (measurementCount admin)
-  have head:=Shadow7.route_frame j 0 1 (by decide) z odd s m active
-  have valid:Shadow7.onRails j 1 (SkywalkTrace.next z) src.basis:=head.2
-  have pass:=Shadow7.watch_congr j src pre mid.unchanged _ valid
-  have span:=Shadow7.split_run j z odd s m n active pre pass.1 pass.2
-  have last:=Shadow7.route_frame j 1 14 (by decide) (SkywalkTrace.next z) (nextOdd z odd) pre n pass.1
-  dsimp only [Shadow7.body,Shadow7.unbody]
-  simp only [run_append,run_take]
-  refine ⟨last.1.trans (mid.phase.trans head.1),span.1,span.2,?_⟩
-  intro r
-  have endBack:=Shadow7.route_undo j 1 14 (by decide) (SkywalkTrace.next z) (nextOdd z odd) pre n r pass.1
-  change run (Shadow7.unrouted j 0 1) _ (run reverse _ (run (Shadow7.unrouted j 1 14) r (run (Shadow7.routed j 1 14) n pre)))=s
-  rw [endBack,mid.undo]
-  exact Shadow7.route_undo j 0 1 (by decide) z odd s m _ active
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Shadow7.body_run
 end ECDSAAdd.Entrant.StairPacket.Shadow7
 
 namespace ECDSAAdd.Entrant.StairPacket.Shadow7
@@ -74612,41 +71938,14 @@ section
 namespace ECDSAAdd.Entrant.StairPacket.Shadow
 open SkywalkNat
 
-theorem reduced_values_shadow7 (b k : Nat) (z:SkywalkNat.State) (sg:Bool) (small : Shadow7.SmallIfFar b k z) :
-    let T:=reduced b k z
-    let f:=far b k z
-    let h:=limb b k
-    let d:=if f then gap b k z else 0
-    let lu:=decide (f ∧ 2^b≤z.u)
-    T.u=z.u-(if lu then d else 0) ∧ (T.u+T.v=z.u+z.v-d) ∧ T.u+T.v<2*h ∧
-    PortalValues.negative sg T.u=PortalValues.negative sg z.u ∧
-    (T.u-(PortalValues.negative sg T.u).toNat)=
-      (z.u-(PortalValues.negative sg z.u).toNat)-(if lu then d else 0) := by
-  by_cases f : far b k z
-  · exact reduced_values b k z sg (small f)
-  · have hu : 0 < limb b k := by simp [limb]
-    have lt : z.u+z.v < 2*limb b k := (Nat.div_lt_iff_lt_mul hu).mp (Nat.lt_of_not_ge f)
-    simp [reduced,f,lt]
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Shadow.reduced_values_shadow7
 end ECDSAAdd.Entrant.StairPacket.Shadow
 
 namespace ECDSAAdd.Entrant.StairPacket.Shadow
 open EnterProof
 
-theorem actual_residue_shadow7 (b k:Nat) (z:SkywalkNat.State) (sg:Bool) (small : Shadow7.SmallIfFar b k z) :
-    let T:=reduced b k z;let V:=cutUnit b k;let e:=PortalValues.negative sg z.u
-    (T.u+T.v)%V=(z.u+z.v)%V ∧ (T.u-e.toNat)%V=(z.u-e.toNat)%V := by
-  by_cases f : far b k z
-  · exact actual_residue b k z sg (small f)
-  · simp [reduced,f]
-
-
-theorem actual_residue_limb_shadow7 (b k:Nat) (z:SkywalkNat.State) (sg:Bool) (small : Shadow7.SmallIfFar b k z) :
-    let T:=reduced b k z;let e:=PortalValues.negative sg z.u
-    (T.u+T.v)%limb b k=(z.u+z.v)%limb b k ∧ (T.u-e.toNat)%limb b k=(z.u-e.toNat)%limb b k := by
-  by_cases f : far b k z
-  · exact actual_residue_limb b k z sg (small f)
-  · simp [reduced,f]
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Shadow.actual_residue_shadow7
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Shadow.actual_residue_limb_shadow7
 end ECDSAAdd.Entrant.StairPacket.Shadow
 
 /- T3 (item A, register margin 17): the Shadow7 window enter on the two aperture rows `sb+16`, `sb+17`
@@ -76344,14 +73643,9 @@ set_option linter.unusedSimpArgs false
 set_option linter.unnecessarySeqFocus false
 set_option linter.unreachableTactic false
 set_option linter.unusedTactic false
-theorem scratchX_low (e k : Nat) (he : e ≤ 369) : scratchX e k = scratchS e k := if_pos he
-
-theorem loadPortsXP_low (e f : Nat) (he : e ≤ 369) : loadPortsXP e f = loadPortsWP e f := by
-  rw [loadPortsXP, loadPortsWP, List.map_congr_left (fun k _ => scratchX_low e k he)]
-
-theorem restorePortsXP_low (e : Nat) (he : e ≤ 369) : restorePortsXP e = restorePortsWP e := by
-  rw [restorePortsXP, restorePortsWP, List.map_congr_left (fun k _ => scratchX_low e k he)]
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Shadow7.scratchX_low
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Shadow7.loadPortsXP_low
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Shadow7.restorePortsXP_low
 theorem loadPortsXP_length (e f : Nat) : (loadPortsXP e f).length = 155 := by
   simp [loadPortsXP, cellsLoadP]
 
@@ -76427,15 +73721,7 @@ theorem scratchX_plain (e k : Nat) (he : 370 ≤ e) (h : k + e < 512) : scratchX
 theorem scratchX_host (e k : Nat) (he : 370 ≤ e) (hi : e ≤ 512) (h : 512 ≤ k + e) : scratchX e k = 790 + k := by
   unfold scratchX; rw [if_neg (by omega), if_neg (by omega), bTopP_late e (by omega) hi]; omega
 
-theorem scratchX_cases (e k : Nat) (he : e < 512) (hk : k < 134) :
-    (e ≤ 369 ∧ scratchX e k = scratchS e k) ∨ (370 ≤ e ∧ k + e < 512 ∧ scratchX e k = 1556 + k) ∨
-    (379 ≤ e ∧ 512 ≤ k + e ∧ scratchX e k = 790 + k) := by
-  by_cases a : e ≤ 369
-  · left; exact ⟨a, scratchX_low e k a⟩
-  · by_cases b : k + e < 512
-    · right; left; exact ⟨by omega, b, scratchX_plain e k (by omega) b⟩
-    · right; right; exact ⟨by omega, by omega, scratchX_host e k (by omega) (by omega) (by omega)⟩
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Shadow7.scratchX_cases
 theorem loadPortsWP_length (t f : Nat) : (loadPortsWP t f).length = 155 := by
   simp [loadPortsWP, cellsLoadP]
 
@@ -76933,22 +74219,8 @@ theorem enterP_physical (j : Fin 26) (h0 : 0 ≤ j.val) (h1 : j.val ≤ 24) :
   · subst hi; trivial
   · exact pb i hi
 
-theorem park_proper (e : Nat) (h0 : 45 ≤ e) (h1 : e ≤ 420) : ∀ g ∈ parkOps e, proper g = true := by
-  have f1 : sbP e + 32 ≤ railP e := by unfold railP sbP; split_ifs <;> omega
-  have f2 : railP e ≤ 258 := by unfold railP; split_ifs <;> omega
-  have f3 : sbP e = (498 - e - (1 - (90 - e) - e / 405) - (1 - (e - 60)))/2 := rfl
-  have f4 : e ≤ 255 ∨ railP e = 513 - e := by unfold railP; split_ifs <;> omega
-  have he : e0P e = 1574 + sbP e := rfl
-  have hb : bTopP e = 785 + railP e := rfl
-  unfold parkOps swapsG swapG
-  simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil, List.cons_append, List.nil_append,
-    List.forall_mem_cons, List.forall_mem_nil, proper, decide_eq_true_eq, and_true, ne_eq]
-  and_intros <;> first | trivial | (intro x hx; cases hx) | omega | exact Nat.ne_of_gt (by omega) | exact Nat.ne_of_lt (by omega)
-
-theorem parkP_physical (e : Nat) (h0 : 45 ≤ e) (h1 : e ≤ 420) :
-    GatePhysical (parkP e) ∧ GatePhysical (parkInvP e) :=
-  physical_of_proper _ (park_proper e h0 h1)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Shadow7.park_proper
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Shadow7.parkP_physical
 end ECDSAAdd.Entrant.StairPacket.Shadow7
 end
 
@@ -78099,49 +75371,7 @@ theorem leaveMove_proper_of {s : Nat} (w1 : 45 ≤ s) (w2 : s ≤ 405) (p : ∀ 
   · exact kept_proper w1 w2 g h
   · exact p g (Or.inr (Or.inr (Or.inr (Or.inr h))))
 
-set_option maxHeartbeats 2000000 in
-set_option linter.constructorNameAsVariable false in
-/-- The move leave's mirror undoes it (c9cc6a76's `Leave{s}Mirror.invertsMove`, all blocks): `leave_inverts`'s
-hypotheses plus the clean crossing wire and the one-hot tags in front of the mux, on every tape. -/
-theorem leaveMove_inverts (j : Fin 26) (h0 : 0 ≤ j.val) (h1 : j.val ≤ 24) (s : State)
-    (phase : ∀ m, (run (leaveP j) m s).phase = s.phase)
-    (initial : ∀ q, 1556 ≤ q → q < e0P (start j) → s.basis q = false)
-    (extra : ∀ q, e0P (start j) + 10 ≤ q →
-      q < e0P (start j) + 10 + min (wpP (start j) - 1 - (e0P (start j) - 1598)) (2045 - start j - e0P (start j)) →
-      s.basis q = false)
-    (up : ∀ q, a0P (start j) + 17 ≤ q → q < a0P (start j) + 17 + min 4 (wpP (start j) + start j - 448) → s.basis q = false)
-    (core : ∀ q ∈ coreW, (run (GateMirror.forward (leaveHeadOps (start j))) [] s).basis q = false)
-    (low : ∀ i : Nat, i < 16 → (run (GateMirror.forward (leaveHeadOps (start j))) [] s).basis (b0P (start j) + i) = false)
-    (free58 : (run (GateMirror.forward (leaveHeadOps (start j))) [] s).basis 1558 = false)
-    (post : (run (GateMirror.forward (leaveHeadOps (start j) ++ leaveMidOps (start j))) [] s).basis 1556 = false)
-    (a0 : Wire)
-    (hot : ∀ o, (run (GateMirror.forward (moveA (start j))) o s).basis (e0P (start j) + 6) = false ∧
-      ∀ r ∈ moveRows (start j), (run (GateMirror.forward (moveA (start j))) o s).basis r.1 = true → r.2 = a0)
-    (dead : ∀ o, ∀ i, 8 ≤ i → i < 16 →
-      (run (GateMirror.forward (moveA (start j) ++ (moveMux (start j) ++ moveB (start j)))) o s).basis (tagsP.getD i 0) = true →
-      (run (GateMirror.forward (moveA (start j) ++ (moveMux (start j) ++ moveB (start j)))) o s).basis 1613 = false)
-    (m n : List Bool) :
-    run (leaveMoveInvP j) n (run (leaveMoveP j) m s) = s := by
-  obtain ⟨w1, w2⟩ := start_win7 j h0 h1
-  obtain ⟨ready, phys⟩ := leave_ready j h0 h1 s initial extra up core low free58 post
-  generalize hs : start j = t at *
-  have same (o : List Bool) : run (GateMirror.forward (leaveMoveOps t)) o s = run (GateMirror.forward (leaveOps t)) o s :=
-    leaveMove_same w1 w2 s o a0 (hot o).1 (hot o).2 (dead o)
-  have physM : ∀ g ∈ leaveMoveOps t, proper g = true := leaveMove_proper_of w1 w2 phys
-  have ready' : Ready s (moveA t ++ (moveMux t ++ (moveB t ++ (moveDig t ++ moveC t)))) := by
-    rw [← leaveOps_shape]; exact ready
-  have ready16 : Ready s (moveA t ++ (rowGates (e0P t + 6) (moveRows t) ++ (moveB t ++ (moveKept16 t ++ moveC t)))) :=
-    GateMirror.ready_move (e0P t + 6) (moveRows t) (moveA t) (moveB t) (moveC t) (moveMux t) (moveDig t) (moveKept16 t)
-      s a0 (mux_forward t) (dig_forward t) (kept_plain _ _ _ _ _)
-      (apart_move w1 w2) (lone_move t) (stillB w1 w2) (calmB w1 w2) (woven_move w1 w2) (hot []).1 (hot []).2 ready'
-  have readyM : Ready s (moveA t ++ (rowGates (e0P t + 6) (moveRows t) ++ (moveB t ++ (moveKept t ++ moveC t)))) :=
-    ready_kept8 w1 w2 s a0 (hot []).1 (hot []).2 (dead []) ready16
-  rw [← leaveMoveOps_shape] at readyM
-  have ph : ∀ o, (run (GateMirror.forward (leaveMoveOps t)) o s).phase = s.phase := by
-    intro o; rw [same o]; have := phase o; rw [leaveP, hs] at this; exact this
-  rw [leaveMoveP, leaveMoveInvP, hs]
-  exact invert _ s physM (all_prepared _ s physM ph) readyM m n
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Shadow7.leaveMove_inverts
 end ECDSAAdd.Entrant.StairPacket.Shadow7
 end
 
@@ -78504,12 +75734,7 @@ attribute [local irreducible] ReducedWindowArchives.load0 ReducedWindowArchives.
 theorem scratch_footW (t f k : Nat) (ht : t < 512) (hk : k < 134) : archFootW t f (scratchS t k) := by
   have := scratchS_cases t k ht hk; unfold archFootW; omega
 
-theorem scratchX_footW (e f k : Nat) (he : e < 512) (hk : k < 134) : archFootW e f (scratchX e k) := by
-  rcases scratchX_cases e k he hk with ⟨a, e1⟩ | ⟨a, b, e1⟩ | ⟨a, b, e1⟩
-  · rw [e1]; exact scratch_footW e f k he hk
-  · rw [e1]; unfold archFootW; omega
-  · rw [e1]; unfold archFootW; omega
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Shadow7.scratchX_footW
 theorem loadPortsWP_footW (t f p : Nat) (ht : t < 512) (hp : p < 155) :
     archFootW t f ((loadPortsWP t f).getD p 0) := by
   by_cases h1 : p < 20
@@ -78554,53 +75779,10 @@ theorem archiveRestoreP_wiresW (j : Fin 26) (d : Bool) (hj : j.val ≤ 24) :
       (fun p hp => restorePortsWP_footW _ _ p ht hp) q hq
   · exact (allW_programs (moves_footW _ (e0P (start j + 15) + 6) (by omega)).2).1 q hq
 
-theorem loadPortsXP_footW (e f p : Nat) (he : e < 512) (hp : p < 155) :
-    archFootW e f ((loadPortsXP e f).getD p 0) := by
-  by_cases h : e ≤ 369
-  · rw [loadPortsXP_low e f h]; exact loadPortsWP_footW e f p (by omega) hp
-  · have len := loadPortsXP_length e f
-    have mem : (loadPortsXP e f).getD p 0 ∈ loadPortsXP e f := by
-      rw [List.getD_eq_getElem _ _ (by omega)]; exact List.getElem_mem _
-    generalize (loadPortsXP e f).getD p 0 = x at mem ⊢
-    simp only [loadPortsXP, List.mem_append, List.mem_cons, List.not_mem_nil, or_false, List.mem_map,
-      List.mem_range] at mem
-    rcases mem with (m | m) | ⟨k, hk, rfl⟩
-    · exact cellsLoad_footW e f x (by omega) m
-    · rcases m with rfl | rfl | rfl <;> (unfold archFootW; omega)
-    · exact scratchX_footW e f k (by omega) (by omega)
-
-theorem restorePortsXP_footW (e f p : Nat) (he : e < 512) (hp : p < 150) :
-    archFootW e f ((restorePortsXP e).getD p 0) := by
-  by_cases h : e ≤ 369
-  · rw [restorePortsXP_low e h]; exact restorePortsWP_footW e f p (by omega) hp
-  · have len := restorePortsXP_length e
-    have mem : (restorePortsXP e).getD p 0 ∈ restorePortsXP e := by
-      rw [List.getD_eq_getElem _ _ (by omega)]; exact List.getElem_mem _
-    generalize (restorePortsXP e).getD p 0 = x at mem ⊢
-    simp only [restorePortsXP, List.mem_append, List.mem_map, List.mem_range] at mem
-    rcases mem with m | ⟨k, hk, rfl⟩
-    · exact cellsRestore_footW e f (by omega) x m
-    · exact scratchX_footW e f k (by omega) hk
-
-/-- Stock-form exit archives at tick `e` (flags `bTop(e)+1..3`). -/
-theorem exitLoadP_wiresW (e : Nat) (d : Bool) (he : e < 512) :
-    ∀ q ∈ wires (exitLoadP e d), archFootW e (bTopP e + 1) q := by
-  intro q hq
-  rw [exitLoadP, wires_append, Finset.mem_union] at hq
-  rcases hq with hq | hq
-  · exact renamed_footW _ _ 155 _ _ (by cases d <;> first | exact load0_ports | exact load1_ports)
-      (fun p hp => loadPortsXP_footW _ _ p he hp) q hq
-  · exact (allW_programs (moves_footW e (bTopP e + 1) (by omega)).1).1 q hq
-
-theorem exitRestoreP_wiresW (e : Nat) (d : Bool) (he : e < 512) :
-    ∀ q ∈ wires (exitRestoreP e d), archFootW e (bTopP e + 1) q := by
-  intro q hq
-  rw [exitRestoreP, wires_append, Finset.mem_union] at hq
-  rcases hq with hq | hq
-  · exact renamed_footW _ _ 150 _ _ (by cases d <;> first | exact restore0_ports | exact restore1_ports)
-      (fun p hp => restorePortsXP_footW _ _ p he hp) q hq
-  · exact (allW_programs (moves_footW e (bTopP e + 1) (by omega)).2).1 q hq
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Shadow7.loadPortsXP_footW
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Shadow7.restorePortsXP_footW
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Shadow7.exitLoadP_wiresW
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Shadow7.exitRestoreP_wiresW
 end ECDSAAdd.Entrant.StairPacket.Shadow7
 end
 
@@ -78631,32 +75813,7 @@ section
 namespace ECDSAAdd.Entrant.StairPacket.PartialPhysical
 open ECDSAAdd.Arithmetic ECDSAAdd.RecordedQuantum
 
-private theorem integer_ticks (L : SkywalkIntegerLayout) (hv : L.Valid) :
-    GatePhysical (skywalkIntegerTick L) ∧ GatePhysical (skywalkIntegerUntick L) := by
-  have enough : 1 ≤ L.half.length := by simp [SkywalkIntegerLayout.half]
-  have narrow := narrowTicks_physical L 1 hv (by decide) enough
-  simp only [narrowSkywalkTick, narrowSkywalkUntick, gatePhysical_append] at narrow
-  obtain ⟨⟨⟨⟨route, half⟩, _⟩, prev⟩, ⟨⟨⟨⟨_, _⟩, _⟩, cx⟩, sw⟩⟩ := narrow
-  have nd := L.record_nodup hv
-  have fresh := (List.nodup_cons.mp nd).1
-  have sx : L.ext ≠ L.history := by
-    intro e
-    apply fresh
-    rw [← e]
-    simp [SkywalkIntegerLayout.half]
-  have sy : L.bSign ≠ L.history := by
-    intro e
-    apply fresh
-    rw [← e]
-    simp [SkywalkIntegerLayout.b, SkywalkIntegerLayout.bh]
-  have toggle : GatePhysical (skywalkSignToggle L.ext L.bSign L.history) := by
-    simp [skywalkSignToggle, GatePhysical, PhysicalInstr, ProperGate, sx, sy]
-  have arithmetic := signedWords_physical L.history L.half L.b L.carry nd
-  simp only [skywalkIntegerTick, skywalkIntegerUntick, signedRecord, signedUnrecord,
-    gatePhysical_append]
-  exact ⟨⟨⟨⟨route, half⟩, ⟨⟨toggle, arithmetic.1⟩, toggle⟩⟩, prev⟩,
-    ⟨⟨⟨⟨prev, ⟨⟨toggle, arithmetic.2⟩, toggle⟩⟩, half⟩, cx⟩, sw⟩⟩
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.PartialPhysical.integer_ticks
 end ECDSAAdd.Entrant.StairPacket.PartialPhysical
 end
 
@@ -78956,12 +76113,8 @@ set_option maxRecDepth 20000
 set_option maxHeartbeats 4000000
 set_option linter.unusedSimpArgs false
 set_option linter.unusedTactic false
-attribute [local irreducible] Shadow7.enterP Shadow7.enterInvP Shadow7.leaveP Shadow7.leaveInvP Shadow7.leaveMoveP Shadow7.leaveMoveInvP Shadow7.archiveLoadP Shadow7.archiveRestoreP Shadow7.portalP Shadow7.portalInvP Shadow7.parkP Shadow7.parkInvP
-  Shadow7.exitLoadP Shadow7.exitRestoreP Shadow7.routed Shadow7.unrouted Rolling1588.packAtTick Rolling1588.unpackAtTick
-private theorem due_of {t : Nat} (h : dueTick t=true) : t≠5 ∧ History5.packDue t=true := by
-  simp only [dueTick,Bool.and_eq_true,bne_iff_ne,ne_eq] at h
-  exact h
-
+attribute [local irreducible] Shadow7.enterP Shadow7.enterInvP Shadow7.leaveP Shadow7.leaveMoveP Shadow7.leaveMoveInvP Shadow7.archiveLoadP Shadow7.archiveRestoreP Shadow7.portalP Shadow7.portalInvP Shadow7.parkP Shadow7.parkInvP Shadow7.exitLoadP Shadow7.exitRestoreP Shadow7.routed Shadow7.unrouted Rolling1588.packAtTick Rolling1588.unpackAtTick
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.WindowParams.due_of
 end ECDSAAdd.Entrant.StairPacket.WindowParams
 end
 
@@ -80430,26 +77583,13 @@ def smallC (j : Fin 26) : List Wire := (List.range (Shadow7.lowsP (start j) - 1 
 /-- dadon's `mask`: `[.X 1557, .CX (a0-1) 1557, .CCX (b0-1) 1557 1558]`. -/
 def maskP (j : Fin 26) : Program := [.X 1557, .CX (Shadow7.a0P (start j) - 1) 1557, .CCX (Shadow7.b0P (start j) - 1) 1557 1558]
 
-/-- `Shadow7.fix2P` = long latch ++ mask ++ companion erase (dadon's cuts 93/169/172/242). -/
-
-
-theorem long_layout15 : ∀ j : Fin 26, 0 ≤ j.val → j.val ≤ 24 →
-    (1556 :: (Shadow7.b0P (start j) - 1) :: PortalAnd.sites (longPairs15 j)).Nodup := by
-  decide +kernel
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LeaveJ7.long_layout15
 theorem full_geometry15 : ∀ j : Fin 26, 0 ≤ j.val → j.val ≤ 24 →
     Companion.Geometry (fullA15 j) (fullM15 j) fullC14 1556 1558 := by
   intro j h0 h1
   constructor <;> revert j <;> decide +kernel
 
-/-- dadon's `long_run`, 15 pairs. -/
-theorem long_run15 (j : Fin 26) (h0 : 0 ≤ j.val) (h1 : j.val ≤ 24) (s : State) (m : List Bool)
-    (clean : ∀ p ∈ longPairs15 j, s.basis p.2 = false) :
-    run (latch true none 1556 (Shadow7.b0P (start j) - 1) (longPairs15 j)) m s =
-      ⟨s.phase, writeBit s.basis 1556 (s.basis 1556 ^^ ((digits (Shadow7.b0P (start j) - 1) (longPairs15 j)).any s.basis))⟩ := by
-  simpa only [active, Option.elim_none, Bool.true_and] using
-    run_latch true none 1556 (Shadow7.b0P (start j) - 1) (longPairs15 j) (long_layout15 j h0 (by omega)) (by simp) s m clean
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LeaveJ7.long_run15
 /-- dadon's `erase_run`, 15 bits. -/
 theorem erase_run15 (j : Fin 26) (h0 : 0 ≤ j.val) (h1 : j.val ≤ 24) (s : State) (m : List Bool)
     (clean : ∀ q ∈ fullC14, s.basis q = false)
@@ -81328,16 +78468,7 @@ theorem swaps_range (j : Fin 26) (h0 : 0 ≤ j.val) (h1 : j.val ≤ 24) (i : Nat
   unfold swaps; rw [show start j + 1044 + i = start j + (1044 + i) by omega]
   unfold Wire at *; omega
 
-theorem swaps_inj (j : Fin 26) (h0 : 0 ≤ j.val) (h1 : j.val ≤ 24) (i k : Nat) (hi : i < 15) (hk : k < 15)
-    (e : swaps j i = swaps j k) : i = k := by
-  obtain ⟨w1, w2⟩ := start_win7 j h0 (by omega)
-  have w3 : start j ≤ 405 := by simp only [StairPacket.start]; omega
-  have a := Shadow7.sig_hist (c := 1044 + i) w1 w2 (by omega) (by omega)
-  have b := Shadow7.sig_hist (c := 1044 + k) w1 w2 (by omega) (by omega)
-  unfold swaps at e; rw [show start j + 1044 + i = start j + (1044 + i) by omega,
-    show start j + 1044 + k = start j + (1044 + k) by omega] at e
-  unfold Wire at *; omega
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LeaveJ7.swaps_inj
 /-- dadon's `Leave{s}Hit.sites`. -/
 theorem hit_sites (j : Fin 26) (h0 : 0 ≤ j.val) (h1 : j.val ≤ 24) : Layout 1560 (swaps j) LeaveSelector.tags 0 15 := by
   obtain ⟨w1, w2⟩ := start_win7 j h0 (by omega)
@@ -82808,7 +79939,7 @@ namespace ECDSAAdd.Entrant.StairPacket
 open Arithmetic MappedCompressed IntegerPacket ArchivePortAction
 set_option maxHeartbeats 3000000
 set_option maxRecDepth 30000
-attribute [local irreducible] run unrouted onRails
+attribute [local irreducible] run unrouted
 namespace NativePack4207
 def program (d:Bool) := renameProgram (OB5.sig 420) (Rolling1588.packAtTick d 410)
 def reverse (d:Bool) := renameProgram (OB5.sig 420) (Rolling1588.unpackAtTick d 410)
@@ -82822,7 +79953,7 @@ namespace ECDSAAdd.Entrant.StairPacket
 open Arithmetic MappedCompressed IntegerPacket ArchivePortAction
 set_option maxHeartbeats 3000000
 set_option maxRecDepth 30000
-attribute [local irreducible] run unrouted onRails
+attribute [local irreducible] run unrouted
 namespace NativePack4207
 def history (q:Fin 10) := OB5.sig 420 (History5.historyMap base 405 q)
 theorem histInj : Function.Injective history := by decide +kernel
@@ -82862,7 +79993,7 @@ namespace ECDSAAdd.Entrant.StairPacket
 open Arithmetic IntegerPacket MappedCompressed StairArchiveRaw StairArchiveTrace SkywalkRails ArchivePortAction
 set_option maxRecDepth 30000
 set_option maxHeartbeats 3000000
-attribute [local irreducible] run onRails
+attribute [local irreducible] run
 namespace NativePack4207
 open ArchiveBoundary4207
 theorem prefixMap : ∀r:Fin 5,history ⟨2*r.val,by omega⟩=windowNet sourceIdx (ports (Shadow7.shape sourceIdx) r).a0 ∧
@@ -83682,8 +80813,7 @@ theorem rest7_eq : rest7 = [⟨1,by decide⟩,⟨2,by decide⟩,⟨3,by decide�
 theorem consec7 : Consec WindowParams.first rest7 := by
   rw [rest7_eq]; exact ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,trivial⟩
 
-theorem last7 : (lastBlock WindowParams.first rest7).val = 24 := by rw [rest7_eq]; rfl
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.WindowParams7.last7
 theorem lastBlock_405 : lastBlock WindowParams.first rest7 = ⟨24,by decide⟩ := by rw [rest7_eq]; rfl
 
 theorem mem_rest22 {k : Fin 26} (h : k ∈ rest7) : 1 ≤ k.val ∧ k.val ≤ 24 := by

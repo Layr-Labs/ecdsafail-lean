@@ -7654,73 +7654,12 @@ set_option maxHeartbeats 50000000
 set_option linter.unusedSimpArgs false
 attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires A161Low4FixedFold.checked
 
-/-- The record's non-cached A core (`F ++ M ++ (I ++ clear ++ tail)`). -/
-def ncCore:Program:=A109Research.F++A109Research.M++(A109Research.I++A109LowEraseResearch.clear++A109Research.tail)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopA.ncCore
 theorem hosts_of_hs(u:Wire)(hu:u∈ReorderedAFixed.hs):u∈ReorderedAFixed.hosts:=by
  simp only [ReorderedAFixed.hosts,List.mem_cons]
  exact Or.inr (Or.inr (Or.inr hu))
 
-/-- Copy of `A109Research.core_frame` with `core_plain` replaced by `plain_loop`. -/
-theorem ncCore_frame(base:BasisState)(hc:L.PairClean base)(hd:base d=false)(O:Nat)(hO:O<SquareReduction.p):
- Triple (SquareFrame L.core.out base O) ncCore
-  (SquareFrame L.core.out base
-   (((if base g then A161Low4Facts.Klow-4294968272*regValue src base else 4294968272*regValue src base)+
-    (SquareReduction.p-1-O))%SquareReduction.p)):=by
- intro s m hf
- have clean:=L.squareFrame_clean hn base s.basis O hf hc
- have hzFull:∀u∈accZ L,s.basis u=false:=by
-  intro u hu
-  rcases accZ_mem L u hu with hu|hu
-  · exact (regValue_zero _ _).mp clean.pad u hu
-  · exact (regValue_zero _ _).mp clean.work u (List.mem_of_mem_drop hu)
- have hz:∀u∈pad,s.basis u=false:=fun u hu=>hzFull u ((FullPadDevelop.pad_sublist L).subset hu)
- have hb:∀u∈bank,s.basis u=false:=fun u hu=>(regValue_zero _ _).mp clean.pad u (List.mem_of_mem_take hu)
- have ha:regValue acc s.basis=0:=ghostAcc_zero L s.basis clean
- have zeroU:∀u∈ReorderedAFixed.hs,s.basis u=false:=fun u hu=>
-  (hf.2 u (A161Low4FixedFold.hostClean base hc hd u hu).1).trans (A161Low4FixedFold.hostClean base hc hd u hu).2
- have offHs:∀u∈ReorderedAFixed.hs,u∉wires (ReorderedAPlain.build acc pad bank L.core.cin src):=by
-  intro u hu
-  exact (off_plain u (hosts_of_hs u hu)).1
- have goodOriginal:WReady acc pad bank L.core.cin src (regValue src s.basis)
-  (middleState (ReorderedAPlain.build acc pad bank L.core.cin src) (A161Low4Fold.aMiddle L g) s m):=by
-  rw [ReorderedARetape.a_middle_eq acc pad bank L.core.cin src (A161Low4Fold.aMiddle L g)
-   lengths.1 lengths.2.2.2 fits s m hz hb clean.cin ha]
-  exact good_old base hc O hO s _ hf
- have middleEq:=A161Low4FixedFold.cert100.middle_eq ReorderedAFixed.hs (A161Low4Fold.aMiddle L g)
-  A161Low4FixedFold.checked.out (ReorderedAPlain.build acc pad bank L.core.cin src) s m zeroU offHs
- have good:WReady acc pad bank L.core.cin src (regValue src s.basis)
-  (middleState (ReorderedAPlain.build acc pad bank L.core.cin src) A161Low4FixedFold.checked.out s m):=by
-  rw [middleEq]
-  exact goodOriginal
- have knownEq:=AKnownMiddleResearch.middle_eq s m hz hb clean.cin ha
- have goodKnown:WReady acc pad bank L.core.cin src (regValue src s.basis)
-  (middleState (ReorderedAPlain.build acc pad bank L.core.cin src) KnownAMidStaged.body s m):=by
-  rw [knownEq]
-  exact good
- have buildFrame:=ReorderedAPlain.build_triple acc pad bank L.core.cin src lengths.1 lengths.2.2.2 fits
-  s.basis hz hb clean.cin s (m.take (measurementCount (ReorderedAPlain.build acc pad bank L.core.cin src)))
-  ⟨ha,fun _ _=>rfl⟩
- have flag:(run (ReorderedAPlain.build acc pad bank L.core.cin src)
-  (m.take (measurementCount (ReorderedAPlain.build acc pad bank L.core.cin src))) s).basis 4762=false:=
-  (buildFrame.2.2 4762 (by decide +kernel)).trans clean.modFlag
- have plainNew:=A109Research.plain_loop s m hz hb clean.cin ha goodKnown flag
- have midEq:run KnownAMidStaged.body (m.drop (measurementCount (ReorderedAPlain.build acc pad bank L.core.cin src)))
-  (run (ReorderedAPlain.build acc pad bank L.core.cin src) m s)=
-  run A161Low4FixedFold.checked.out (m.drop (measurementCount (ReorderedAPlain.build acc pad bank L.core.cin src)))
-  (run (ReorderedAPlain.build acc pad bank L.core.cin src) m s):=by
-  simpa only [middleState,run_take] using knownEq
- have ctxt:=ReorderedKnownA.context_eq
-  (ReorderedAPlain.build acc pad bank L.core.cin src) A161Low4FixedFold.checked.out KnownAMidStaged.body
-  (ReorderedAPlain.unbuild acc pad bank L.core.cin src) s m AKnownMiddleResearch.measurements midEq
- have plain:=plainNew.trans ctxt
- have middleReplace:=A161Low4FixedFold.cert100.surround_eq ReorderedAFixed.hs (A161Low4Fold.aMiddle L g)
-  A161Low4FixedFold.checked.out (ReorderedAPlain.build acc pad bank L.core.cin src)
-  (ReorderedAPlain.unbuild acc pad bank L.core.cin src) s m zeroU offHs
- have eq:run ncCore m s=run (ReorderedAPlain.build acc pad bank L.core.cin src++A161Low4Fold.aMiddle L g++
-  ReorderedAPlain.unbuild acc pad bank L.core.cin src) m s:=plain.trans middleReplace
- exact transport _ s _ _ eq (plain_frame base hc O hO s m hf)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopA.ncCore_frame
 /-- The non-cached loop with the record's sign head. -/
 def suffixNC:Program:=A109LowEraseResearch.clear++A109Research.rawF++A109Research.top++A109Research.M++
  A109Research.I++A109LowEraseResearch.clear++A109Research.tail
@@ -7756,30 +7695,7 @@ theorem tail_eq:A109Research.tail=ReorderedAUnbuild.after acc pad bank L.core.ci
  have ai:ReorderedAFixed.L.core.cin=ReorderedBPrefixResearch.cin:=by decide +kernel
  rw [aa,ap,ab,ax,ai]
 
-theorem loopNC_off(h:Wire)(hh:h∈ReorderedAFixed.hosts):h∉wires loopNC:=by
- have hA:h∈A109Research.hosts:=by
-  simp only [A109Research.hosts,List.mem_append]
-  exact Or.inl hh
- have op:=off_plain h hh
- have hb:=op.1
- rw [ReorderedABuild.plain_split acc pad bank L.core.cin src lengths.2.2.2] at hb
- simp only [wires_append,Finset.mem_union,not_or] at hb
- have headOff:h∉wires SignAHead.head:=fun bad=>hb.1.1 (SignAHeadSupport.support bad)
- have clearOff:h∉wires A109LowEraseResearch.clear:=by
-  rw [clear_wires]
-  intro bad
-  have sub:([4243,4505,4244,4506,4245,4507]:List Wire)⊆A109Research.ports:=by decide
-  exact A109Research.old_away h hh (sub (List.mem_toFinset.mp bad))
- have ht:=op.2
- rw [ReorderedAUnbuild.plain_split acc pad bank L.core.cin src lengths.2.2.2] at ht
- simp only [wires_append,Finset.mem_union,not_or] at ht
- have tailOff:h∉wires A109Research.tail:=by
-  rw [tail_eq]
-  exact ht.2
- simp only [loopNC,suffixNC,wires_append,Finset.mem_union,not_or,and_assoc]
- exact ⟨headOff,clearOff,A109Research.rawF_off h hA,A109Research.top_off h hA,A109Research.middle_fresh h hA,
-  A109Research.I_off h hA,clearOff,tailOff⟩
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopA.loopNC_off
 end ECDSAAdd.Entrant.StairSqLoopA
 
 end
@@ -7870,34 +7786,8 @@ end physical
 section support
 attribute [local irreducible] ECDSAAdd.wires
 
-theorem rawI_support:wires A109Research.rawI⊆A109Research.domain.toFinset:=by
- have ysSub:A109Research.ys.toFinset⊆A109Research.domain.toFinset:=by
-  intro w hw
-  apply List.mem_toFinset.mpr
-  have hy:w∈A109Research.ys:=List.mem_toFinset.mp hw
-  simp only [A109Research.domain,List.mem_cons,List.mem_append]
-  tauto
- simp only [A109Research.rawI,ReorderedConsumedSub.plain,wires_append,notRegister_wires]
- change (A109Research.ys.toFinset∪wires A109Research.rawF)∪A109Research.ys.toFinset⊆A109Research.domain.toFinset
- rw [A109Research.raw_wires]
- exact Finset.union_subset (Finset.union_subset ysSub (Finset.Subset.refl _)) ysSub
-
-theorem loopNC_support:wires loopNC⊆A109Research.S:=by
- have hh:wires SignAHead.head⊆A109Research.S:=by
-  apply Finset.Subset.trans ?_ A109Research.old_prefix_support
-  rw [A109Research.oldPrefix,wires_append]
-  exact Finset.subset_union_left
- have dom:A109Research.domain.toFinset⊆A109Research.S:=Finset.subset_union_left.trans A109Research.raw_domain_in
- have rf:wires A109Research.rawF⊆A109Research.S:=by
-  rw [A109Research.raw_wires]
-  exact dom
- have ii:wires A109Research.I⊆A109Research.S:=by
-  simp only [A109Research.I,wires_append]
-  exact Finset.union_subset A109Research.endpoint_support.2.1 (rawI_support.trans dom)
- simp only [loopNC,suffixNC,wires_append,Finset.union_subset_iff]
- exact ⟨hh,⟨⟨⟨⟨⟨⟨A109Research.clear_support,rf⟩,A109Research.endpoint_support.1⟩,A109Research.middle_support⟩,ii⟩,
-  A109Research.clear_support⟩,A109Research.endpoint_support.2.2⟩⟩
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopA.rawI_support
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopA.loopNC_support
 end support
 
 end ECDSAAdd.Entrant.StairSqLoopA
@@ -8499,11 +8389,7 @@ theorem pairs_hostFree(hl:List Wire)(hsub:hl.Sublist holes):∀ab∈pairs hl,ab.
  exact loopPC_off _ (hosts_of_hs _ (holes_geometry.2.2 y (hsub.subset hy))) (hostOf_not_keep y (hsub.subset hy))
 
 
-theorem pairs_hostFree44(hl:List Wire)(hsub:hl.Sublist StairSqLoopA.hostDomain):∀ab∈pairs hl,ab.2∉wires loopPC:=by
- intro ab hab
- obtain ⟨y,hy,rfl⟩:=List.mem_map.mp hab
- exact loopPC_off _ (hosts_of_hs _ (holes_geometry44.2.2 y (hsub.subset hy))) (hostOf_not_keep44 y (hsub.subset hy))
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopA.pairs_hostFree44
 theorem loopA_frame(hl:List Wire)(hsub:hl.Sublist holes)(base:BasisState)(hc:L.PairClean base)
  (hsum:base A161Low4FixedFold.q=false)(hV:base A161Low4FixedFold.r=false)(hP:base A161Low4FixedFold.p=false)
  (hd:base d=false)(O:Nat)(hO:O<SquareReduction.p):
@@ -8536,37 +8422,7 @@ theorem loopA_frame(hl:List Wire)(hsub:hl.Sublist holes)(base:BasisState)(hc:L.P
  exact ReorderedAFixed.transport _ s _ _ eq f
 
 
-theorem loopA_frame44(hl:List Wire)(hsub:hl.Sublist StairSqLoopA.hostDomain)(base:BasisState)(hc:L.PairClean base)
- (hsum:base A161Low4FixedFold.q=false)(hV:base A161Low4FixedFold.r=false)(hP:base A161Low4FixedFold.p=false)
- (hd:base d=false)(O:Nat)(hO:O<SquareReduction.p):
- Triple (SquareFrame L.core.out base O) (loopA hl)
-  (SquareFrame L.core.out base
-   (((if base g then A161Low4Facts.Klow-4294968272*regValue src base else 4294968272*regValue src base)+
-    (SquareReduction.p-1-O))%SquareReduction.p)):=by
- intro s m hf
- have f:=loopPC_frame base hc hsum hV hP hd O hO s m hf
- have holeBase:∀q∈StairSqLoopA.hostDomain,base q=false:=fun q hq=>(regValue_zero _ _).mp hc.pad q (holes_geometry44.2.1 q hq).1
- have eq:run (loopA hl) m s=run loopPC m s:=by
-  rw [loopA]
-  apply StairSquareHolesCore.hostRename_run_eq
-  · intro ab hab
-    obtain ⟨y,hy,rfl⟩:=List.mem_map.mp hab
-    have hyH:=hsub.subset hy
-    exact (hf.2 y (holes_geometry44.2.1 y hyH).2).trans (holeBase y hyH)
-  · intro ab hab
-    obtain ⟨y,hy,rfl⟩:=List.mem_map.mp hab
-    have hcl:=A161Low4FixedFold.hostClean base hc hd (hostOf y) (holes_geometry44.2.2 y (hsub.subset hy))
-    exact (hf.2 _ hcl.1).trans hcl.2
-  · intro ab hab
-    -- LT50: no defeq `ab.1 =?= y` under `(run loopPC m s).basis` (the kernel would evaluate `run loopPC`)
-    obtain ⟨y,hy,e⟩:=List.mem_map.mp hab
-    have h1:ab.1=y:=by rw [← e]
-    rw [h1]
-    have hyH:=hsub.subset hy
-    exact (f.2.2 y (holes_geometry44.2.1 y hyH).2).trans (holeBase y hyH)
-  · exact pairs_hostFree44 hl hsub
- exact ReorderedAFixed.transport _ s _ _ eq f
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopA.loopA_frame44
 /-- Drop-in with the exact hypothesis list of `A109SignResearch.frame`. -/
 theorem loopA_frame_rec(hl:List Wire)(hsub:hl.Sublist holes)(base:BasisState)(hc:L.PairClean base)
  (hsum:base A161Low4FixedFold.q=false)(hV:base A161Low4FixedFold.r=false)(hP:base A161Low4FixedFold.p=false)
@@ -8578,26 +8434,14 @@ theorem loopA_frame_rec(hl:List Wire)(hsub:hl.Sublist holes)(base:BasisState)(hc
  loopA_frame hl hsub base hc hsum hV hP hd O hO
 
 
-theorem loopA_frame_rec44(hl:List Wire)(hsub:hl.Sublist StairSqLoopA.hostDomain)(base:BasisState)(hc:L.PairClean base)
- (hsum:base A161Low4FixedFold.q=false)(hV:base A161Low4FixedFold.r=false)(hP:base A161Low4FixedFold.p=false)
- (hd:base d=false)(O:Nat)(hO:O<SquareReduction.p):
- Triple (SquareFrame L.core.out base O) (loopA hl)
-  (SquareFrame L.core.out base
-   (((if base g then A161Low4Facts.Klow-4294968272*regValue src base else 4294968272*regValue src base)+
-    (SquareReduction.p-1-O))%SquareReduction.p)):=
- loopA_frame44 hl hsub base hc hsum hV hP hd O hO
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopA.loopA_frame_rec44
 theorem loopA_avoids(hl:List Wire)(hsub:hl.Sublist holes):∀q∈hl,q∉wires (loopA hl):=by
  have h:=StairSquareHolesCore.hostRename_avoids (pairs hl) loopPC (pairs_nodup hl hsub) (pairs_hostFree hl hsub)
  rw [pairs_fst] at h
  exact h
 
 
-theorem loopA_avoids44(hl:List Wire)(hsub:hl.Sublist StairSqLoopA.hostDomain):∀q∈hl,q∉wires (loopA hl):=by
- have h:=StairSquareHolesCore.hostRename_avoids (pairs hl) loopPC (pairs_nodup44 hl hsub) (pairs_hostFree44 hl hsub)
- rw [pairs_fst] at h
- exact h
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopA.loopA_avoids44
 theorem loopA_support(hl:List Wire)(hsub:hl.Sublist holes):wires (loopA hl)⊆A109Research.S:=by
  have hs:=StairSquareHolesCore.hostRename_support (pairs hl) loopPC (pairs_nodup hl hsub) (pairs_hostFree hl hsub)
  rw [pairs_snd] at hs
@@ -8612,19 +8456,7 @@ theorem loopA_support(hl:List Wire)(hsub:hl.Sublist holes):wires (loopA hl)⊆A1
    exact Finset.mem_union_right _ (List.mem_toFinset.mpr hm)
 
 
-theorem loopA_support44(hl:List Wire)(hsub:hl.Sublist StairSqLoopA.hostDomain):wires (loopA hl)⊆A109Research.S:=by
- have hs:=StairSquareHolesCore.hostRename_support (pairs hl) loopPC (pairs_nodup44 hl hsub) (pairs_hostFree44 hl hsub)
- rw [pairs_snd] at hs
- intro x hx
- rcases Finset.mem_union.mp (hs hx) with h|h
- · exact loopPC_support (Finset.mem_sdiff.mp h).1
- · obtain ⟨y,hy,rfl⟩:=List.mem_map.mp (List.mem_toFinset.mp h)
-   have hm:hostOf y∈A109Research.hosts:=by
-    simp only [A109Research.hosts,List.mem_append]
-    exact Or.inl (hosts_of_hs _ (holes_geometry44.2.2 y (hsub.subset hy)))
-   apply A109Research.raw_domain_in
-   exact Finset.mem_union_right _ (List.mem_toFinset.mpr hm)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopA.loopA_support44
 theorem loopA_counts(hl:List Wire):toffoliCount (loopA hl)=toffoliCount A109SignResearch.loop+47 ∧
  measurementCount (loopA hl)=measurementCount A109SignResearch.loop:=by
  have h:=StairSquareHolesCore.hostRename_counts (pairs hl) loopPC
@@ -9365,9 +9197,7 @@ set_option linter.unusedSimpArgs false
 attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires C163Low4Middle.bankChecked C163Low4Middle.specialChecked
 abbrev p:=C163Low4Middle.p
 
-/-- The record's non-cached C core (`F ++ M ++ (I ++ clear ++ tail)`). -/
-def ncCore:Program:=C105Research.F++C105Research.M++(C105Research.I++C105LowEraseResearch.clear++C105Research.tail)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopC.ncCore
 theorem hosts_of_hs(u:Wire)(hu:u∈C163Low4Middle.hs):u∈ReorderedCFixed.hosts:=by
  simp only [ReorderedCFixed.hosts,List.mem_cons]
  exact Or.inr (Or.inr (Or.inr hu))
@@ -9386,74 +9216,7 @@ theorem hs_zero(base:BasisState)(hc:L.PairClean base)(hd:base d=false)(O:Nat)(s:
      exact dz
  · exact (regValue_zero _ _).mp clean.work u (List.mem_of_mem_take hu)
 
-/-- Copy of `C105Research.core_frame` with `core_plain` replaced by `plain_loop`. -/
-theorem ncCore_frame(base:BasisState)(hc:L.PairClean base)(hp:base p=false)(hd:base d=false)
- (O:Nat)(hO:O<SquareReduction.p):
- Triple (SquareFrame L.core.out base O) ncCore
-  (SquareFrame L.core.out base
-   (((if base g then C163Low4Facts.Klow-C163Fold.payload L base else C163Fold.payload L base)+
-    (SquareReduction.p-1-O))%SquareReduction.p)):=by
- intro s m hf
- have len:=lengths
- have fit:=fits
- have clean:=L.squareFrame_clean hn base s.basis O hf hc
- have hz:∀u∈pad,s.basis u=false:=fun u hu=>
-  (regValue_zero _ _).mp clean.pad u (List.mem_of_mem_drop (List.mem_of_mem_take hu))
- have hb:∀u∈bank,s.basis u=false:=fun u hu=>
-  (regValue_zero _ _).mp clean.pad u (List.mem_of_mem_take hu)
- have ha:regValue ga s.basis=0:=C163Low4Ghost.ghostAcc_zero L s.basis clean
- have zeroU:∀u∈C163Low4Middle.hs,s.basis u=false:=hs_zero base hc hd O s hf
- have offHs:∀u∈C163Low4Middle.hs,u∉wires (ReorderedCPlain.build ga pad bank L.core.cin src):=by
-  intro u hu
-  exact (off_plain u (hosts_of_hs u hu)).1
- have goodOld:=fun record=>good base hc O hO s record hf
- have goodSpecial:WReady ga pad bank L.core.cin src (regValue src s.basis)
-  (middleState (ReorderedCPlain.build ga pad bank L.core.cin src) specialChecked.out s m):=by
-  rw [ReorderedRetape.c_middle_eq ga pad bank L.core.cin src specialChecked.out
-   len.1 len.2.2.2 fit s m hz hb clean.cin ha]
-  exact goodOld _
- have middleEq:=bank_cert.middle_eq C163Low4Middle.hs specialChecked.out bankChecked.out
-  (ReorderedCPlain.build ga pad bank L.core.cin src) s m zeroU offHs
- have goodBank:WReady ga pad bank L.core.cin src (regValue src s.basis)
-  (middleState (ReorderedCPlain.build ga pad bank L.core.cin src) bankChecked.out s m):=by
-  rw [middleEq]
-  exact goodSpecial
- have knownEq:=CKKnownMiddleResearch.middle_eq s m hz hb clean.cin ha
- have goodKnown:WReady ga pad bank L.core.cin src (regValue src s.basis)
-  (middleState (ReorderedCPlain.build ga pad bank L.core.cin src) KnownCMidStaged.body s m):=by
-  rw [knownEq]
-  exact goodBank
- have buildFrame:=ReorderedCPlain.build_triple ga pad bank L.core.cin src lengths.1 lengths.2.2.2 fits
-  s.basis hz hb clean.cin s (m.take (measurementCount (ReorderedCPlain.build ga pad bank L.core.cin src)))
-  ⟨ha,fun _ _=>rfl⟩
- have flag:(run (ReorderedCPlain.build ga pad bank L.core.cin src)
-  (m.take (measurementCount (ReorderedCPlain.build ga pad bank L.core.cin src))) s).basis 4762=false:=
-  (buildFrame.2.2 4762 (by decide +kernel)).trans clean.modFlag
- have plainNew:=C105Research.plain_loop s m hz hb clean.cin ha goodKnown flag
- have midEq:run KnownCMidStaged.body (m.drop (measurementCount (ReorderedCPlain.build ga pad bank L.core.cin src)))
-  (run (ReorderedCPlain.build ga pad bank L.core.cin src) m s)=
-  run C163Low4Middle.bankChecked.out (m.drop (measurementCount (ReorderedCPlain.build ga pad bank L.core.cin src)))
-  (run (ReorderedCPlain.build ga pad bank L.core.cin src) m s):=by
-  simpa only [middleState,run_take] using knownEq
- have ctxt:=ReorderedKnownA.context_eq
-  (ReorderedCPlain.build ga pad bank L.core.cin src) C163Low4Middle.bankChecked.out KnownCMidStaged.body
-  (ReorderedCPlain.unbuild ga pad bank L.core.cin src) s m CKKnownMiddleResearch.measurements midEq
- have plainEq0:=plainNew.trans ctxt
- have middleReplace:=bank_cert.surround_eq C163Low4Middle.hs specialChecked.out bankChecked.out
-  (ReorderedCPlain.build ga pad bank L.core.cin src) (ReorderedCPlain.unbuild ga pad bank L.core.cin src)
-  s m zeroU offHs
- have plainEq:=ReorderedRetape.c_loop_eq ga pad bank L.core.cin src specialChecked.out
-  len.1 len.2.2.2 fit s m hz hb clean.cin ha goodOld
- let record:=ReorderedRetape.tape (measurementCount (C163NarrowAcc.build8 ga pad bank L.core.cin src))
-  (measurementCount (ReorderedCPlain.build ga pad bank L.core.cin src)) m
- have oldFrame:=C163Low4Middle.frame base hc hp hd O hO s record hf
- rw [eq_plain base hc hp hd O hO s record hf] at oldFrame
- have finalEq:run ncCore m s=run (C163NarrowAcc.build8 ga pad bank L.core.cin src++specialChecked.out++
-  C163SourceAdd.unbuild ga pad bank L.core.cin src) record s:=plainEq0.trans (middleReplace.trans plainEq)
- exact ReorderedCFixed.transport (SquareFrame L.core.out base
-   (((if base g then C163Low4Facts.Klow-C163Fold.payload L base else C163Fold.payload L base)+
-    (SquareReduction.p-1-O))%SquareReduction.p)) s _ _ finalEq oldFrame
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopC.ncCore_frame
 end ECDSAAdd.Entrant.StairSqLoopC
 
 end
@@ -10199,11 +9962,7 @@ theorem pairs_hostFree(hl:List Wire)(hsub:hl.Sublist holes):∀ab∈pairs hl,ab.
  exact loopPC_off _ (hosts_of_hs _ (holes_geometry.2.2 y (hsub.subset hy))) (hostOf_not_keep y (hsub.subset hy))
 
 
-theorem pairs_hostFree44(hl:List Wire)(hsub:hl.Sublist StairSqLoopA.hostDomain):∀ab∈pairs hl,ab.2∉wires loopPC:=by
- intro ab hab
- obtain ⟨y,hy,rfl⟩:=List.mem_map.mp hab
- exact loopPC_off _ (hosts_of_hs _ (holes_geometry44.2.2 y (hsub.subset hy))) (hostOf_not_keep44 y (hsub.subset hy))
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopC.pairs_hostFree44
 /-- Same triple as `C105SignResearch.frame`. -/
 theorem loopC_frame(hl:List Wire)(hsub:hl.Sublist holes)(base:BasisState)(hc:L.PairClean base)
  (hp:base C163Low4Middle.p=false)(hd:base d=false)(O:Nat)(hO:O<SquareReduction.p):
@@ -10235,46 +9994,14 @@ theorem loopC_frame(hl:List Wire)(hsub:hl.Sublist holes)(base:BasisState)(hc:L.P
  exact ReorderedCFixed.transport _ s _ _ eq f
 
 
-theorem loopC_frame44(hl:List Wire)(hsub:hl.Sublist StairSqLoopA.hostDomain)(base:BasisState)(hc:L.PairClean base)
- (hp:base C163Low4Middle.p=false)(hd:base d=false)(O:Nat)(hO:O<SquareReduction.p):
- Triple (SquareFrame L.core.out base O) (loopC hl)
-  (SquareFrame L.core.out base
-   (((if base g then C163Low4Facts.Klow-C163Fold.payload L base else C163Fold.payload L base)+
-    (SquareReduction.p-1-O))%SquareReduction.p)):=by
- intro s m hf
- have f:=loopPC_frame base hc hp hd O hO s m hf
- have holeBase:∀q∈StairSqLoopA.hostDomain,base q=false:=fun q hq=>(regValue_zero _ _).mp hc.pad q (holes_geometry44.2.1 q hq).1
- have eq:run (loopC hl) m s=run loopPC m s:=by
-  rw [loopC]
-  apply StairSquareHolesCore.hostRename_run_eq
-  · intro ab hab
-    obtain ⟨y,hy,rfl⟩:=List.mem_map.mp hab
-    have hyH:=hsub.subset hy
-    exact (hf.2 y (holes_geometry44.2.1 y hyH).2).trans (holeBase y hyH)
-  · intro ab hab
-    obtain ⟨y,hy,rfl⟩:=List.mem_map.mp hab
-    exact hs_zero base hc hd O s hf (hostOf y) (holes_geometry44.2.2 y (hsub.subset hy))
-  · intro ab hab
-    -- LT50: no defeq `ab.1 =?= y` under `(run loopPC m s).basis` (the kernel would evaluate `run loopPC`)
-    obtain ⟨y,hy,e⟩:=List.mem_map.mp hab
-    have h1:ab.1=y:=by rw [← e]
-    rw [h1]
-    have hyH:=hsub.subset hy
-    exact (f.2.2 y (holes_geometry44.2.1 y hyH).2).trans (holeBase y hyH)
-  · exact pairs_hostFree44 hl hsub
- exact ReorderedCFixed.transport _ s _ _ eq f
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopC.loopC_frame44
 theorem loopC_avoids(hl:List Wire)(hsub:hl.Sublist holes):∀q∈hl,q∉wires (loopC hl):=by
  have h:=StairSquareHolesCore.hostRename_avoids (pairs hl) loopPC (pairs_nodup hl hsub) (pairs_hostFree hl hsub)
  rw [pairs_fst] at h
  exact h
 
 
-theorem loopC_avoids44(hl:List Wire)(hsub:hl.Sublist StairSqLoopA.hostDomain):∀q∈hl,q∉wires (loopC hl):=by
- have h:=StairSquareHolesCore.hostRename_avoids (pairs hl) loopPC (pairs_nodup44 hl hsub) (pairs_hostFree44 hl hsub)
- rw [pairs_fst] at h
- exact h
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopC.loopC_avoids44
 theorem loopC_support(hl:List Wire)(hsub:hl.Sublist holes):wires (loopC hl)⊆C105Research.S:=by
  have hs:=StairSquareHolesCore.hostRename_support (pairs hl) loopPC (pairs_nodup hl hsub) (pairs_hostFree hl hsub)
  rw [pairs_snd] at hs
@@ -10289,19 +10016,7 @@ theorem loopC_support(hl:List Wire)(hsub:hl.Sublist holes):wires (loopC hl)⊆C1
    exact Finset.mem_union_right _ (List.mem_toFinset.mpr hm)
 
 
-theorem loopC_support44(hl:List Wire)(hsub:hl.Sublist StairSqLoopA.hostDomain):wires (loopC hl)⊆C105Research.S:=by
- have hs:=StairSquareHolesCore.hostRename_support (pairs hl) loopPC (pairs_nodup44 hl hsub) (pairs_hostFree44 hl hsub)
- rw [pairs_snd] at hs
- intro x hx
- rcases Finset.mem_union.mp (hs hx) with h|h
- · exact loopPC_support (Finset.mem_sdiff.mp h).1
- · obtain ⟨y,hy,rfl⟩:=List.mem_map.mp (List.mem_toFinset.mp h)
-   have hm:hostOf y∈C105Research.hosts:=by
-    simp only [C105Research.hosts,List.mem_append]
-    exact Or.inl (hosts_of_hs _ (holes_geometry44.2.2 y (hsub.subset hy)))
-   apply C105Research.raw_domain_in
-   exact Finset.mem_union_right _ (List.mem_toFinset.mpr hm)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopC.loopC_support44
 theorem loopC_counts(hl:List Wire):toffoliCount (loopC hl)=toffoliCount C105SignResearch.loop+47 ∧
  measurementCount (loopC hl)=measurementCount C105SignResearch.loop:=by
  have h:=StairSquareHolesCore.hostRename_counts (pairs hl) loopPC
@@ -10408,10 +10123,7 @@ theorem loopA_directLoopFrame (hl : List Wire) (hsub : hl.Sublist StairSqLoopA.h
  fun base hc a b c e O hO => StairSqLoopA.loopA_frame_rec hl hsub base hc a b c e O hO
 
 
-theorem loopA_directLoopFrame44 (hl : List Wire) (hsub : hl.Sublist StairSqLoopA.hostDomain) :
- A109SignResearch.DirectLoopFrame (StairSqLoopA.loopA hl) :=
- fun base hc a b c e O hO => StairSqLoopA.loopA_frame_rec44 hl hsub base hc a b c e O hO
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBodyA.loopA_directLoopFrame44
 /-- Exactly the statement of `A109SignResearch.body_frame` (`bodyFrame` of `fastCore_correct`, LT40 `BodyAOK.frame`). -/
 theorem bodyA_frame (hl : List Wire) (hsub : hl.Sublist StairSqLoopA.holes) (base:BasisState) (M:Nat) (hM:M<2^128)
  (hP:regValue ReorderedAFixed.L.core.product base=M^2) (hc:ReorderedAFixed.L.PairClean base)
@@ -10423,43 +10135,26 @@ theorem bodyA_frame (hl : List Wire) (hsub : hl.Sublist StairSqLoopA.holes) (bas
 
 
 
-theorem bodyA_frame44 (hl : List Wire) (hsub : hl.Sublist StairSqLoopA.hostDomain) (base:BasisState) (M:Nat) (hM:M<2^128)
- (hP:regValue ReorderedAFixed.L.core.product base=M^2) (hc:ReorderedAFixed.L.PairClean base)
- (hzero:base ReorderedAFixed.q=false) (O:Nat) (hO:O<SquareReduction.p) (hg:base ReorderedAFixed.g=false → M=0)
- (hd:base ReorderedAFixed.d=false) :
- Triple (SquareFrame ReorderedAFixed.L.core.out base O) (bodyA hl)
-  (SquareFrame ReorderedAFixed.L.core.out base (A161Low4Offsets.resAFlow (M^2) O (base ReorderedAFixed.g))) :=
- A109SignResearch.direct_body_frame _ (loopA_directLoopFrame44 hl hsub) base M hM hP hc hzero O hO hg hd
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBodyA.bodyA_frame44
 theorem bodyA_support (hl : List Wire) (hsub : hl.Sublist StairSqLoopA.holes) :
  wires (bodyA hl)⊆insert (Baselines.layout.core.poolWire 1540)
    (Baselines.layout.core.generic::Baselines.layout.dialogStreamedSquareWide.wires).toFinset :=
  A109SignResearch.direct_body_support_S _ (StairSqLoopA.loopA_support hl hsub)
 
 
-theorem bodyA_support44 (hl : List Wire) (hsub : hl.Sublist StairSqLoopA.hostDomain) :
- wires (bodyA hl)⊆insert (Baselines.layout.core.poolWire 1540)
-   (Baselines.layout.core.generic::Baselines.layout.dialogStreamedSquareWide.wires).toFinset :=
- A109SignResearch.direct_body_support_S _ (StairSqLoopA.loopA_support44 hl hsub)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBodyA.bodyA_support44
 theorem bodyA_eU_free (hl : List Wire) (hsub : hl.Sublist StairSqLoopA.holes) :
  ControlLoan1589BFFold.eU ReorderedAFixed.L∉wires (bodyA hl) :=
  A109SignResearch.direct_body_eU_free_S _ (StairSqLoopA.loopA_support hl hsub)
 
 
-theorem bodyA_eU_free44 (hl : List Wire) (hsub : hl.Sublist StairSqLoopA.hostDomain) :
- ControlLoan1589BFFold.eU ReorderedAFixed.L∉wires (bodyA hl) :=
- A109SignResearch.direct_body_eU_free_S _ (StairSqLoopA.loopA_support44 hl hsub)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBodyA.bodyA_eU_free44
 theorem bodyA_coarse (hl : List Wire) (hsub : hl.Sublist StairSqLoopA.holes) :
  wires (bodyA hl)⊆insert ReorderedAFixed.d (ReorderedAFixed.g::ReorderedAFixed.L.wires).toFinset :=
  A109SignResearch.direct_body_coarse_S _ (StairSqLoopA.loopA_support hl hsub)
 
 
-theorem bodyA_coarse44 (hl : List Wire) (hsub : hl.Sublist StairSqLoopA.hostDomain) :
- wires (bodyA hl)⊆insert ReorderedAFixed.d (ReorderedAFixed.g::ReorderedAFixed.L.wires).toFinset :=
- A109SignResearch.direct_body_coarse_S _ (StairSqLoopA.loopA_support44 hl hsub)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBodyA.bodyA_coarse44
 theorem bodyA_fine (hl : List Wire) (hsub : hl.Sublist StairSqLoopA.holes) :
  wires (bodyA hl)⊆insert ReorderedAFixed.d
   (wires (InverseCarryDevelop.hostedADual ReorderedAFixed.L
@@ -10467,21 +10162,13 @@ theorem bodyA_fine (hl : List Wire) (hsub : hl.Sublist StairSqLoopA.holes) :
  A109SignResearch.direct_body_fine_S _ (StairSqLoopA.loopA_support hl hsub)
 
 
-theorem bodyA_fine44 (hl : List Wire) (hsub : hl.Sublist StairSqLoopA.hostDomain) :
- wires (bodyA hl)⊆insert ReorderedAFixed.d
-  (wires (InverseCarryDevelop.hostedADual ReorderedAFixed.L
-   (LowZero18Square.foldPerm ReorderedAFixed.L (OwnDiagAll12Square.kext Baselines.layout)) ReorderedAFixed.g)) :=
- A109SignResearch.direct_body_fine_S _ (StairSqLoopA.loopA_support44 hl hsub)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBodyA.bodyA_fine44
 theorem bodyA_avoids (hl : List Wire) (hsub : hl.Sublist StairSqLoopA.holes) : ∀q∈hl,q∉wires (bodyA hl) :=
  A109SignResearch.direct_body_holes _ hl (fun q hq => (StairSqLoopA.holes_geometry.2.1 q (hsub.subset hq)).1)
   (StairSqLoopA.loopA_avoids hl hsub)
 
 
-theorem bodyA_avoids44 (hl : List Wire) (hsub : hl.Sublist StairSqLoopA.hostDomain) : ∀q∈hl,q∉wires (bodyA hl) :=
- A109SignResearch.direct_body_holes _ hl (fun q hq => (StairSqLoopA.holes_geometry44.2.1 q (hsub.subset hq)).1)
-  (StairSqLoopA.loopA_avoids44 hl hsub)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBodyA.bodyA_avoids44
 theorem bodyA_counts (hl : List Wire) :
  toffoliCount (bodyA hl)=toffoliCount A109SignResearch.body+47 ∧
  measurementCount (bodyA hl)=measurementCount A109SignResearch.body := by
@@ -10578,10 +10265,7 @@ theorem loopC_directLoopFrame (hl : List Wire) (hsub : hl.Sublist StairSqLoopC.h
  fun base hc a b O hO => StairSqLoopC.loopC_frame hl hsub base hc a b O hO
 
 
-theorem loopC_directLoopFrame44 (hl : List Wire) (hsub : hl.Sublist StairSqLoopA.hostDomain) :
- C105SignResearch.DirectLoopFrame (StairSqLoopC.loopC hl) :=
- fun base hc a b O hO => StairSqLoopC.loopC_frame44 hl hsub base hc a b O hO
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBodyC.loopC_directLoopFrame44
 /-- Exactly the statement of `C105SignResearch.body_frame` (`cFrame` of `fastCore_correct`, LT40 `BodyCOK.frame`). -/
 theorem bodyC_frame (hl : List Wire) (hsub : hl.Sublist StairSqLoopC.holes) (base:BasisState) (M:Nat)
  (pv:regValue C163Low4Middle.L.core.product base=M^2) (clean:C163Low4Middle.L.PairClean base)
@@ -10593,43 +10277,26 @@ theorem bodyC_frame (hl : List Wire) (hsub : hl.Sublist StairSqLoopC.holes) (bas
 
 
 
-theorem bodyC_frame44 (hl : List Wire) (hsub : hl.Sublist StairSqLoopA.hostDomain) (base:BasisState) (M:Nat)
- (pv:regValue C163Low4Middle.L.core.product base=M^2) (clean:C163Low4Middle.L.PairClean base)
- (disabled:base C163Low4Middle.g=false→M=0) (hd:base C163Low4Middle.d=false) (O:Nat) (hO:O<SquareReduction.p) :
- Triple (SquareFrame C163Low4Middle.L.core.out base O) (bodyC hl)
-  (SquareFrame C163Low4Middle.L.core.out base
-   (C163Low4Body.resCFK C163Low4Facts.Klow (base C163Low4Middle.g) (M^2) O)) :=
- C105SignResearch.direct_body_frame _ (loopC_directLoopFrame44 hl hsub) base M pv clean disabled hd O hO
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBodyC.bodyC_frame44
 theorem bodyC_coarse (hl : List Wire) (hsub : hl.Sublist StairSqLoopC.holes) :
  wires (bodyC hl)⊆insert C163Low4Middle.d (C163Low4Middle.g::C163Low4Middle.L.wires).toFinset :=
  C105SignResearch.direct_body_coarse_S _ (StairSqLoopC.loopC_support hl hsub)
 
 
-theorem bodyC_coarse44 (hl : List Wire) (hsub : hl.Sublist StairSqLoopA.hostDomain) :
- wires (bodyC hl)⊆insert C163Low4Middle.d (C163Low4Middle.g::C163Low4Middle.L.wires).toFinset :=
- C105SignResearch.direct_body_coarse_S _ (StairSqLoopC.loopC_support44 hl hsub)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBodyC.bodyC_coarse44
 theorem bodyC_fine (hl : List Wire) (hsub : hl.Sublist StairSqLoopC.holes) :
  wires (bodyC hl)⊆insert C163Low4Middle.d
   (wires (OwnDiagAll12Square.bodyCKTq C163Low4Middle.L C163Low4Middle.g)) :=
  C105SignResearch.direct_body_fine_S _ (StairSqLoopC.loopC_support hl hsub)
 
 
-theorem bodyC_fine44 (hl : List Wire) (hsub : hl.Sublist StairSqLoopA.hostDomain) :
- wires (bodyC hl)⊆insert C163Low4Middle.d
-  (wires (OwnDiagAll12Square.bodyCKTq C163Low4Middle.L C163Low4Middle.g)) :=
- C105SignResearch.direct_body_fine_S _ (StairSqLoopC.loopC_support44 hl hsub)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBodyC.bodyC_fine44
 theorem bodyC_avoids (hl : List Wire) (hsub : hl.Sublist StairSqLoopC.holes) : ∀q∈hl,q∉wires (bodyC hl) :=
  C105SignResearch.direct_body_holes _ hl (fun q hq => (StairSqLoopC.holes_geometry.2.1 q (hsub.subset hq)).1)
   (StairSqLoopC.loopC_avoids hl hsub)
 
 
-theorem bodyC_avoids44 (hl : List Wire) (hsub : hl.Sublist StairSqLoopA.hostDomain) : ∀q∈hl,q∉wires (bodyC hl) :=
- C105SignResearch.direct_body_holes _ hl (fun q hq => (StairSqLoopC.holes_geometry44.2.1 q (hsub.subset hq)).1)
-  (StairSqLoopC.loopC_avoids44 hl hsub)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBodyC.bodyC_avoids44
 theorem bodyC_counts (hl : List Wire) :
  toffoliCount (bodyC hl)=toffoliCount C105SignResearch.body+47 ∧
  measurementCount (bodyC hl)=measurementCount C105SignResearch.body := by
@@ -10668,9 +10335,7 @@ theorem bodyA_ok (hl : List Wire) (hsub : hl.Sublist StairSqLoopA.holes) : BodyA
   ⟨StairSquareBodyA.bodyA_support hl hsub, StairSquareBodyA.bodyA_eU_free hl hsub, StairSquareBodyA.bodyA_frame hl hsub⟩
 
 
-theorem bodyA_ok44 (hl : List Wire) (hsub : hl.Sublist StairSqLoopA.hostDomain) : BodyAOK (StairSquareBodyA.bodyA hl) :=
-  ⟨StairSquareBodyA.bodyA_support44 hl hsub, StairSquareBodyA.bodyA_eU_free44 hl hsub, StairSquareBodyA.bodyA_frame44 hl hsub⟩
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBodyOK.bodyA_ok44
 /-- The hole-free C body satisfies LT40's `BodyCOK` (= the C-body hypotheses of `fastCore_correct`). -/
 theorem bodyC_ok (hl : List Wire) (hsub : hl.Sublist StairSqLoopC.holes) : BodyCOK (StairSquareBodyC.bodyC hl) :=
   ⟨StairSquareBodyC.bodyC_coarse hl hsub, StairSquareBodyC.bodyC_frame hl hsub⟩
@@ -10678,9 +10343,7 @@ theorem bodyC_ok (hl : List Wire) (hsub : hl.Sublist StairSqLoopC.holes) : BodyC
 
 
 
-theorem bodyC_ok44 (hl : List Wire) (hsub : hl.Sublist StairSqLoopA.hostDomain) : BodyCOK (StairSquareBodyC.bodyC hl) :=
-  ⟨StairSquareBodyC.bodyC_coarse44 hl hsub, StairSquareBodyC.bodyC_frame44 hl hsub⟩
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBodyOK.bodyC_ok44
 end ECDSAAdd.Entrant.StairSquareBodyOK
 end
 end Merge_StairSquareBodyOK_at_BOptimizations
@@ -14417,10 +14080,7 @@ theorem refArith_shape :
 /-! ## The plan -/
 
 
-/-- Shared walk prefix reached from a division input. -/
-def J0 (s t : State) : Prop :=
-  s = t ∧ Reach prefixW s
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairField2V3Entry.J0
 /-- Record prefixes reached before each staircase segment (left-nested, as produced by
 `crel_track`). -/
 def R0 : Program := prefixW ++ refJ0
@@ -14485,15 +14145,7 @@ open StairField2V3Replay StairField2V3Couple StairField2V3Entry
 
 /-! ## The plan -/
 
-def JE (k : Nat) (s t : State) : Prop :=
-  s = t ∧ ∃ s0 m, StairField2V3Core.ExitMiddle k s0 ∧ s = run headE m s0
-
-
-
-
-
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairField2V3ExitPlan.JE
 end ECDSAAdd.Entrant.StairField2V3ExitPlan
 
 end

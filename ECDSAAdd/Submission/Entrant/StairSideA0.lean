@@ -22,9 +22,8 @@ import ECDSAAdd.Arithmetic.PointSquarePhysical
 import ECDSAAdd.Framework.WireRenameComposition
 import ECDSAAdd.Framework.WireRenameEquivalence
 import ECDSAAdd.Submission.Entrant.DeadCarry
-import ECDSAAdd.Submission.Entrant.NumericCarryTrace
+import ECDSAAdd.Submission.Entrant.FullLogic
 import ECDSAAdd.Framework.CleanWireRebind
-import ECDSAAdd.Submission.Entrant.MainPart07Core
 import ECDSAAdd.Arithmetic.Copy
 import ECDSAAdd.Arithmetic.MappedSubtract
 import ECDSAAdd.Arithmetic.SkywalkIntegerTick
@@ -38,7 +37,6 @@ import ECDSAAdd.Arithmetic.Registers
 import ECDSAAdd.Arithmetic.Rotate
 import ECDSAAdd.Arithmetic.Shift
 import ECDSAAdd.Framework.GateInverse
-
 namespace ECDSAAdd.Entrant.Decoder87
 
 open Challenge
@@ -4799,24 +4797,14 @@ private theorem packStep_counts_normal (L : Layout) (B j : Nat) (hj : j < B - 2)
     toffoliCount (packStep L B j) = 1 ∧ measurementCount (packStep L B j) = 2 := by
   simp [packStep, hj, toffoliCount, measurementCount]
 
-private theorem packStep_counts_top (L : Layout) (B : Nat) :
-    toffoliCount (packStep L B (B - 2)) = 1 ∧
-    measurementCount (packStep L B (B - 2)) = 1 := by
-  simp [packStep, toffoliCount, measurementCount]
+-- assemble.py: dropped ECDSAAdd.Entrant.StairCodec.packStep_counts_top
 private theorem packFirstStep_counts (L : Layout) (B : Nat) :
     toffoliCount (packFirstStep L B) = 0 ∧
     measurementCount (packFirstStep L B) = 1 := by
   simp [packFirstStep, packStep, toffoliCount, measurementCount]
 
-private theorem unpackStep_counts_normal (L : Layout) (B j : Nat) (hj : j < B - 2) :
-    toffoliCount (unpackStep L B j) = 2 ∧ measurementCount (unpackStep L B j) = 1 := by
-  simp [unpackStep, hj, toffoliCount, measurementCount]
-
-private theorem unpackStep_counts_top (L : Layout) (B : Nat) :
-    toffoliCount (unpackStep L B (B - 2)) = 1 ∧
-    measurementCount (unpackStep L B (B - 2)) = 1 := by
-  simp [unpackStep, toffoliCount, measurementCount]
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairCodec.unpackStep_counts_normal
+-- assemble.py: dropped ECDSAAdd.Entrant.StairCodec.unpackStep_counts_top
 theorem unpackLastStep_counts (L : Layout) (B : Nat) :
     toffoliCount (unpackLastStep L B) = 0 ∧
     measurementCount (unpackLastStep L B) = 1 := by
@@ -16329,20 +16317,7 @@ theorem segmentMap_letters : ∀ B ∈ budgets, ∀ t, t < 512 → startFor B �
   unfold segmentMap segMap letterSite
   rw [if_neg (by omega), if_pos (by omega)]
 
-/-- K4-B (replay budget): decided only over the row's history range `[startFor B, endFor B)`
-instead of every `t < endFor B`. -/
-theorem segmentMap_history : ∀ B ∈ budgets, ∀ t, t < endFor B → startFor B ≤ t →
-    segmentMap B (1028 + t) = sLetter t := by
-  have fast : ∀ B ∈ budgets, ∀ i, i < endFor B - startFor B →
-      segmentMap B (1028 + (startFor B + i)) = sLetter (startFor B + i) := by
-    intro B hB
-    simp only [budgets, List.mem_cons, List.not_mem_nil, or_false] at hB
-    rcases hB with rfl | rfl | rfl | rfl | rfl | rfl
-    all_goals decide +kernel
-  intro B hB t h1 h2
-  have h := fast B hB (t - startFor B) (by omega)
-  rwa [show startFor B + (t - startFor B) = t by omega] at h
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPhysicalLayout.segmentMap_history
 theorem segmentMap_previous : ∀ B ∈ budgets,
     segmentMap B (skywalkPoolPreviousId (startFor B)) = zeroWire := by
   intro B hB
@@ -16980,16 +16955,8 @@ theorem kbTick_wires (w : Nat → Wire) (j : Nat) :
   simp only [W.compactSkywalkTickLayout, SkywalkIntegerLayout.wires, SkywalkIntegerLayout.ah,
     SkywalkIntegerLayout.bh, kbIdsOf, wireBlock, List.map_cons, List.map_append, List.map_nil]
 
-theorem kbWidth0 : ∀ i, i < 80 → W.compactSkywalkTickPreWidth (425 + i) = 88 - i := by
-  decide +kernel
-
-theorem kbWidth (j : Nat) (h1 : j < 505) (h2 : 425 ≤ j) :
-    W.compactSkywalkTickPreWidth j = 513 - j := by
-  have h := kbWidth0 (j - 425) (by omega)
-  rw [show 425 + (j - 425) = j by omega] at h
-  rw [h]
-  omega
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPhysicalPrimitives.kbWidth0
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPhysicalPrimitives.kbWidth
 theorem kbIdsOf_mem (lo l e j id : Nat) (hl : 425 ≤ l) (he : e ≤ 505) (hlo : lo + 1 ≤ j)
     (hlj : l ≤ j) (hje : j < e) (hid : id ∈ kbIdsOf j) :
     id ∈ kbTickIds lo l e ∧ j - 1 ≤ id := by
@@ -17055,95 +17022,9 @@ theorem kbRow_parts (B : Nat) (hB : B ∈ budgets) :
   rw [Bool.and_eq_true, Bool.and_eq_true] at h
   exact h
 
-theorem kbPRowFacts : ∀ B ∈ budgets,
-    (∀ i, i < StairCodec.bitWidth B →
-      425 ≤ payloadTick (startFor B) i ∧ payloadTick (startFor B) i < 510) ∧
-    (∀ i, i < 3 * ((510 - startFor B) / 5) - StairCodec.bitWidth B →
-      425 ≤ payloadTick (startFor B) (StairCodec.bitWidth B + i) ∧
-        payloadTick (startFor B) (StairCodec.bitWidth B + i) < 510) ∧
-    (∀ i, i < 2 * ((505 - startFor B) / 5) →
-      425 ≤ holeTick (startFor B) i ∧ holeTick (startFor B) i < 510) ∧
-    (∀ i, i < 3 * ((505 - startFor B) / 5) - StairCodec.bitWidth B →
-      425 ≤ payloadTick (startFor B) (StairCodec.bitWidth B + i) ∧
-        payloadTick (startFor B) (StairCodec.bitWidth B + i) < 510) ∧
-    425 ≤ startFor B ∧ startFor B + B = 512 ∧ endFor B ≤ 505 ∧ B ≤ 87 ∧ 2 ≤ B := by
-  intro B hB
-  simp only [budgets, List.mem_cons, List.not_mem_nil, or_false] at hB
-  rcases hB with rfl | rfl | rfl | rfl | rfl | rfl
-  all_goals decide +kernel
-
-theorem kbPOneHot_sites (fresh : Nat → Wire) :
-    ∀ (bits : List Wire) (q : Wire), q ∈ (StairCodec.oneHot bits fresh).sites → ∃ k, q = fresh k
-  | [], q, h => by
-    simp only [StairCodec.oneHot, List.mem_singleton] at h
-    exact ⟨0, h⟩
-  | [_], q, h => by
-    simp only [StairCodec.oneHot, List.mem_singleton] at h
-    exact ⟨0, h⟩
-  | _ :: b' :: bs, q, h => by
-    simp only [StairCodec.oneHot, List.mem_append, List.mem_map] at h
-    rcases h with (h | ⟨i, -, rfl⟩) | ⟨i, -, rfl⟩
-    · exact kbPOneHot_sites fresh (b' :: bs) q h
-    · exact ⟨_, rfl⟩
-    · exact ⟨_, rfl⟩
-
-/-- K4-B: every row site is in the label family, structurally (no row is evaluated). -/
-theorem kbSeg_row (B : Nat) (hB : B ∈ budgets) (id : Nat)
-    (h : (startFor B - 1 ≤ id ∧ id ≤ 513) ∨ (770 ≤ id ∧ id + startFor B < 1283) ∨
-      (1028 + startFor B ≤ id ∧ id < 1028 + endFor B) ∨ (1540 ≤ id ∧ id + startFor B < 2052)) :
-    segmentMap B id ∈ rowSites B := by
-  obtain ⟨b1, b2, b3, b4⟩ := kbRow_bounds B hB
-  clear b3
-  have hl : startFor B + B = 512 ∧ B ≤ 87 := by
-    simp only [budgets, List.mem_cons, List.not_mem_nil, or_false] at hB
-    unfold startFor
-    omega
-  rcases h with h | h | h | h
-  · by_cases hz : id + 1 = startFor B
-    · show segMap (startFor B) (endFor B) id ∈ rowSites B
-      unfold segMap
-      rw [if_pos hz]
-      simp only [rowSites, List.mem_append, List.mem_cons, true_or, or_true]
-    by_cases hs : id ≤ 511
-    · have e1 : segmentMap B id = (physicalLayout B).S (id - startFor B) := by
-        show _ = segmentMap B (startFor B + (id - startFor B))
-        congr 1
-        omega
-      rw [e1]
-      exact (kbRail_rowSites B _ (by omega)).1
-    · show segMap (startFor B) (endFor B) id ∈ rowSites B
-      unfold segMap
-      rw [if_neg hz, if_pos (by omega), if_neg (by omega)]
-      have : id = 512 ∨ id = 513 := by omega
-      rcases this with rfl | rfl
-      · simp only [rowSites, List.mem_append, List.mem_cons, true_or, or_true]
-      · simp only [rowSites, List.mem_append, List.mem_cons, true_or, or_true]
-  · show segMap (startFor B) (endFor B) id ∈ rowSites B
-    unfold segMap
-    rw [if_neg (by omega), if_neg (by omega), if_pos (by omega)]
-    by_cases hk : id - 770 < B
-    · exact (kbRail_rowSites B _ hk).2
-    · rw [show id - 770 = B by omega]
-      show bSite B ∈ rowSites B
-      simp only [rowSites, List.mem_append, List.mem_cons, true_or, or_true]
-  · obtain ⟨t, rfl⟩ : ∃ t, id = 1028 + t := ⟨id - 1028, by omega⟩
-    rw [segmentMap_history B hB t (by omega) (by omega)]
-    have hm : sLetter t ∈ (List.range (endFor B - startFor B)).map
-        (fun i => sLetter (startFor B + i)) :=
-      List.mem_map.mpr ⟨t - startFor B, List.mem_range.mpr (by omega), by
-        show sLetter (startFor B + (t - startFor B)) = sLetter t
-        congr 1
-        omega⟩
-    simp only [rowSites, List.mem_append, hm, true_or, or_true]
-  · show segMap (startFor B) (endFor B) id ∈ rowSites B
-    unfold segMap
-    rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
-      if_pos (by omega)]
-    have hm : cSite (id - 1540) ∈ (List.range B).map cSite :=
-      List.mem_map.mpr ⟨_, List.mem_range.mpr (by omega), rfl⟩
-    show cSite (id - 1540) ∈ rowSites B
-    simp only [rowSites, List.mem_append, hm, true_or, or_true]
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPhysicalPrimitives.kbPRowFacts
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPhysicalPrimitives.kbPOneHot_sites
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPhysicalPrimitives.kbSeg_row
 theorem kbRow_mem (B : Nat) (hB : B ∈ budgets) (id : Nat)
     (h : id ∈ kbTickIds (startFor B - 1) (startFor B) (endFor B)) :
     (StairLoan.maskOf (rowSites B)).testBit (segmentMap B id) = true :=
@@ -24465,21 +24346,15 @@ attribute [local irreducible] ECDSAAdd.wires ECDSAAdd.run
 /-! K4-D (replay budget): the bit/bound facts of `frameG` as small standalone lemmas (an `omega` inside
 `frameG` works over every hypothesis of the large context, with 2^128-sized constants). -/
 namespace K4DB
-theorem lt128 (H l : Nat) (h1 : H < 2^96) (h2 : l < 2^32) : 2^32*H + l < 2^128 := by omega
-theorem lt129 (H l K : Nat) (h0 : H < 2^96) (h1 : l < 2^32) (h2 : K ≤ 1) : 2^32*H + l + 2^128*K < 2^129 := by
-  omega
-theorem low0 (H z K : Nat) : (2^32*H + z % 2^32 + 2^128*K) % 2 = z % 2 := by omega
-theorem low1 (H z K : Nat) : (2^32*H + z % 2^32 + 2^128*K) / 2 % 2 = z / 2 % 2 := by omega
-theorem wrap (X Y : Nat) (hX : X < 2^130) (hY : Y < 2^130) : ((X + 2^130 - Y) % 2^130 + Y) % 2^130 = X := by
-  omega
-theorem wlt (b : Nat) (h : b < 2^128) : 4294968272*b < 2^163 := by omega
-theorem hlt (b : Nat) (h : b < 2^128) : b / 2^32 < 2^96 := by omega
-theorem kle (b u : Nat) (hu : u < 2^32) : (b % 2^32 + u) / 2^32 ≤ 1 := by omega
-theorem kif (b u : Nat) (hu : u < 2^32) :
-    (if (b % 2^32 + u) % 2^32 < u then 1 else 0) = (b % 2^32 + u) / 2^32 := by
-  by_cases hc : (b % 2^32 + u) % 2^32 < u
-  · rw [if_pos hc]; omega
-  · rw [if_neg hc]; omega
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBBody.K4DB.lt128
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBBody.K4DB.lt129
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBBody.K4DB.low0
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBBody.K4DB.low1
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBBody.K4DB.wrap
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBBody.K4DB.wlt
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBBody.K4DB.hlt
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBBody.K4DB.kle
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBBody.K4DB.kif
 end K4DB
 
 
@@ -24869,103 +24744,28 @@ end K2SubSec
 namespace K4DS
 open LT48B
 
-def majC : MappedBit → Nat
-  | ⟨none, false⟩ => 1 | ⟨none, true⟩ => 3 | ⟨some _, false⟩ => 6 | ⟨some _, true⟩ => 8
-def ecC : MappedBit → Nat
-  | ⟨none, false⟩ => 2 | ⟨none, true⟩ => 4 | ⟨some _, false⟩ => 4 | ⟨some _, true⟩ => 6
-def sumC : MappedBit → Nat
-  | ⟨none, false⟩ => 1 | ⟨none, true⟩ => 2 | ⟨some _, false⟩ => 2 | ⟨some _, true⟩ => 3
-def bmC : MappedBit → Nat
-  | ⟨none, false⟩ => 3 | ⟨none, true⟩ => 5 | ⟨some _, false⟩ => 8 | ⟨some _, true⟩ => 10
-def emC : MappedBit → Nat
-  | ⟨none, false⟩ => 4 | ⟨none, true⟩ => 6 | ⟨some _, false⟩ => 6 | ⟨some _, true⟩ => 8
-
-theorem majC_eq (b : MappedBit) : majS b = majC b := by rcases b with ⟨_ | a, _ | _⟩ <;> rfl
-theorem ecC_eq (b : MappedBit) : ecS b = ecC b := by rcases b with ⟨_ | a, _ | _⟩ <;> rfl
-theorem sumC_eq (b : MappedBit) : sumS b = sumC b := by rcases b with ⟨_ | a, _ | _⟩ <;> rfl
-theorem bmC_eq (b : MappedBit) : bmS b = bmC b := by rcases b with ⟨_ | a, _ | _⟩ <;> rfl
-theorem emC_eq (b : MappedBit) : emS b = emC b := by rcases b with ⟨_ | a, _ | _⟩ <;> rfl
-theorem bmaj_val : bmajS = 8 := rfl
-theorem eb_val : ebS = 6 := rfl
-
-def addC : List MappedBit → List Wire → List Wire → Nat
-  | b::b'::bits, _::y'::ys, _::cs => majC b + addC (b'::bits) (y'::ys) cs + ecC b + sumC b
-  | [b], [_], _ => sumC b
-  | _, _, _ => 0
-
-theorem addC_eq : ∀ (bs : List MappedBit) (ys cs : List Wire), addS bs ys cs = addC bs ys cs
-  | b::b'::bits, y::y'::ys, d::ds => by
-    simp only [addS, addC, addC_eq (b'::bits) (y'::ys) ds, majC_eq, ecC_eq, sumC_eq]
-  | [b], [y], cs => by simp only [addS, addC, sumC_eq]
-  | [], _, _ => rfl
-  | [_], [], _ => rfl
-  | [_], _::_::_, _ => rfl
-  | _::_::_, [], _ => rfl
-  | _::_::_, [_], _ => rfl
-  | _::_::_, _::_::_, [] => rfl
-
-def eltC : List Wire → List MappedBit → List Wire → Nat
-  | _::a'::as, b::b'::bs, _::cs => bmC b + eltC (a'::as) (b'::bs) cs + emC b
-  | [_], [b], _ => emC b
-  | _, _, _ => 0
-
-theorem eltC_eq : ∀ (as : List Wire) (bs : List MappedBit) (cs : List Wire), eltS as bs cs = eltC as bs cs
-  | a::a'::as, b::b'::bs, c::cs => by
-    simp only [eltS, eltC, eltC_eq (a'::as) (b'::bs) cs, bmC_eq, emC_eq]
-  | [a], [b], cs => by simp only [eltS, eltC, emC_eq]
-  | [], _, _ => rfl
-  | [_], [], _ => rfl
-  | [_], _::_::_, _ => rfl
-  | _::_::_, [], _ => rfl
-  | _::_::_, [_], _ => rfl
-  | _::_::_, _::_::_, [] => rfl
-
-def elC : List Wire → List Wire → List Wire → Nat
-  | _::a'::as, _::b'::bs, _::cs => 8 + elC (a'::as) (b'::bs) cs + 6
-  | [_], [_], _ => 6
-  | _, _, _ => 0
-
-theorem elC_eq : ∀ (as bs cs : List Wire), elS as bs cs = elC as bs cs
-  | a::a'::as, b::b'::bs, c::cs => by
-    simp only [elS, elC, elC_eq (a'::as) (b'::bs) cs, bmaj_val, eb_val]
-  | [a], [b], cs => by simp only [elS, elC, eb_val]
-  | [], _, _ => rfl
-  | [_], [], _ => rfl
-  | [_], _::_::_, _ => rfl
-  | _::_::_, [], _ => rfl
-  | _::_::_, [_], _ => rfl
-  | _::_::_, _::_::_, [] => rfl
-
-def skC : Nat → List MappedBit → List Wire → List Wire → Nat
-  | 0, bits, ys, cs => addC bits ys cs
-  | k+1, b::b'::bits, _::y'::ys, _::cs => skC k (b'::bits) (y'::ys) cs + ecC b + sumC b
-  | _+1, bits, ys, cs => addC bits ys cs
-
-theorem skC_eq : ∀ (k : Nat) (bits : List MappedBit) (ys cs : List Wire), skS k bits ys cs = skC k bits ys cs
-  | 0, bits, ys, cs => addC_eq bits ys cs
-  | k+1, b::b'::bits, y::y'::ys, c::cs => by
-    simp only [skS, skC, skC_eq k (b'::bits) (y'::ys) cs, ecC_eq, sumC_eq]
-  | _+1, [], ys, cs => addC_eq [] ys cs
-  | _+1, [b], ys, cs => addC_eq [b] ys cs
-  | _+1, b::b'::bits, [], cs => addC_eq (b::b'::bits) [] cs
-  | _+1, b::b'::bits, [y], cs => addC_eq (b::b'::bits) [y] cs
-  | _+1, b::b'::bits, y::y'::ys, [] => addC_eq (b::b'::bits) (y::y'::ys) []
-
-def esC : Nat → List Wire → List Wire → List Wire → Nat
-  | 0, xs, ys, cs => elC xs ys cs
-  | k+1, _::a'::as, _::b'::bs, _::cs => esC k (a'::as) (b'::bs) cs + 6
-  | _+1, xs, ys, cs => elC xs ys cs
-
-theorem esC_eq : ∀ (k : Nat) (xs ys cs : List Wire), esS k xs ys cs = esC k xs ys cs
-  | 0, xs, ys, cs => elC_eq xs ys cs
-  | k+1, a::a'::as, b::b'::bs, c::cs => by
-    simp only [esS, esC, esC_eq k (a'::as) (b'::bs) cs, eb_val]
-  | _+1, [], ys, cs => elC_eq [] ys cs
-  | _+1, [a], ys, cs => elC_eq [a] ys cs
-  | _+1, a::a'::as, [], cs => elC_eq (a::a'::as) [] cs
-  | _+1, a::a'::as, [b], cs => elC_eq (a::a'::as) [b] cs
-  | _+1, a::a'::as, b::b'::bs, [] => elC_eq (a::a'::as) (b::b'::bs) []
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBChecks.K4DS.majC
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBChecks.K4DS.ecC
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBChecks.K4DS.sumC
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBChecks.K4DS.bmC
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBChecks.K4DS.emC
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBChecks.K4DS.majC_eq
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBChecks.K4DS.ecC_eq
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBChecks.K4DS.sumC_eq
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBChecks.K4DS.bmC_eq
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBChecks.K4DS.emC_eq
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBChecks.K4DS.bmaj_val
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBChecks.K4DS.eb_val
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBChecks.K4DS.addC
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBChecks.K4DS.addC_eq
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBChecks.K4DS.eltC
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBChecks.K4DS.eltC_eq
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBChecks.K4DS.elC
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBChecks.K4DS.elC_eq
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBChecks.K4DS.skC
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBChecks.K4DS.skC_eq
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBChecks.K4DS.esC
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSquareBChecks.K4DS.esC_eq
 end K4DS
 
 
@@ -25747,64 +25547,13 @@ def hostDomain : List Wire := holes ++ (List.range' 720 5).map Baselines.layout.
 
 namespace K4DA
 
-theorem pw_lt (i : Nat) (h : i < 5699) : Baselines.layout.core.poolWire i = 4115 + i := by
-  show (List.range' 4115 5699).getD i 0 = 4115 + i
-  simp [List.getD_eq_getElem?_getD, h]
-
-theorem blk (a n : Nat) (h : a + n ≤ 5699) :
-    (List.range' a n).map Baselines.layout.core.poolWire = List.range' (4115 + a) n := by
-  rw [← List.map_add_range']
-  apply List.map_congr_left
-  intro x hx
-  rw [List.mem_range'_1] at hx
-  exact pw_lt x (by omega)
-
-def holesN : List Wire := List.range' 4840 35 ++ List.range' 4876 4
-
-theorem holes_eq : holes = holesN := by
-  have b1 : (List.range' 725 35).map Baselines.layout.core.poolWire = List.range' 4840 35 :=
-    blk 725 35 (by decide)
-  have b2 : (List.range' 761 4).map Baselines.layout.core.poolWire = List.range' 4876 4 :=
-    blk 761 4 (by decide)
-  show (List.range' 725 35 ++ List.range' 761 4).map Baselines.layout.core.poolWire =
-    List.range' 4840 35 ++ List.range' 4876 4
-  rw [List.map_append, b1, b2]
-
-theorem holes_len : holes.length = 39 := by
-  rw [holes_eq]
-  decide
-
-/-- Duplicate scan: `m` holds the wires already seen (as `StairLoan.nodupMask`). -/
-def nodupMask : List Nat → Nat → Bool
-  | [], _ => true
-  | x :: xs, m => !(m.testBit x) && nodupMask xs (m ||| 2 ^ x)
-
-theorem nodupMask_sound : ∀ (l : List Nat) (m : Nat), nodupMask l m = true →
-    l.Nodup ∧ ∀ x ∈ l, m.testBit x = false
-  | [], _, _ => ⟨List.nodup_nil, fun _ h => absurd h List.not_mem_nil⟩
-  | x :: xs, m, h => by
-    simp only [nodupMask, Bool.and_eq_true, Bool.not_eq_true'] at h
-    obtain ⟨hx, hr⟩ := h
-    obtain ⟨nd, av⟩ := nodupMask_sound xs _ hr
-    have key : ∀ y ∈ xs, y ≠ x ∧ m.testBit y = false := by
-      intro y hy
-      have t := av y hy
-      rw [Nat.testBit_or, Bool.or_eq_false_iff] at t
-      refine ⟨?_, t.1⟩
-      rintro rfl
-      rw [Nat.testBit_two_pow_self] at t
-      exact absurd t.2 (by decide)
-    refine ⟨List.nodup_cons.mpr ⟨fun hmem => (key x hmem).1 rfl, nd⟩, ?_⟩
-    intro y hy
-    rcases List.mem_cons.mp hy with rfl | hy
-    · exact hx
-    · exact (key y hy).2
-
-
-
-
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopA.K4DA.pw_lt
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopA.K4DA.blk
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopA.K4DA.holesN
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopA.K4DA.holes_eq
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopA.K4DA.holes_len
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopA.K4DA.nodupMask
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopA.K4DA.nodupMask_sound
 end K4DA
 
 
@@ -25862,99 +25611,19 @@ theorem blk (a n : Nat) (h : a + n ≤ 5699) :
   rw [List.mem_range'_1] at hx
   exact pw_lt x (by omega)
 
-theorem mr (a n : Nat) : (List.range n).map (· + a) = List.range' a n := by
-  rw [List.range'_eq_map_range]
-  exact List.map_congr_left (fun x _ => Nat.add_comm x a)
-
-/-- `LB` with its fields as intervals. -/
-def LBF : CuccaroStreamedSquareWideLayout :=
-  ⟨⟨List.range' 258 256, List.range' 2 256, List.range' 4115 258, List.range' 4373 128, List.range' 4501 256,
-    4757, 4758, 4759, 4760, 4761, 4762, 4763⟩, List.range' 4764 126⟩
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqBodyBChecks.K4DE.mr
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqBodyBChecks.K4DE.LBF
 /- One pass over the instructions (as `StairTerminalV3.K4DT`). -/
-def corrOK (c : Wire → Bool) : List Correction → Bool
-  | [] => true
-  | .Z t :: cs => c t && corrOK c cs
-  | .CZ a b :: cs => c a && c b && corrOK c cs
-
-def instrOK (c : Wire → Bool) : Instr → Bool
-  | .X t => c t
-  | .CX a t => c a && c t
-  | .CCX a b t => c a && c b && c t
-  | .measureX t c0 c1 => c t && corrOK c c0 && corrOK c c1
-
-/-- Every wire of every instruction of `P` satisfies `c`. -/
-def allK (c : Wire → Bool) (P : Program) : Bool := P.all (instrOK c)
-
-theorem corrOK_sound (c : Wire → Bool) :
-    ∀ (cs : List Correction), corrOK c cs = true → ∀ q ∈ correctionWires cs, c q = true
-  | [], _, q, hq => by simp [correctionWires] at hq
-  | .Z t :: cs, h, q, hq => by
-    simp only [corrOK, Bool.and_eq_true] at h
-    simp only [correctionWires, Finset.mem_union, Finset.mem_singleton] at hq
-    rcases hq with rfl | hq
-    · exact h.1
-    · exact corrOK_sound c cs h.2 q hq
-  | .CZ a b :: cs, h, q, hq => by
-    simp only [corrOK, Bool.and_eq_true] at h
-    simp only [correctionWires, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton] at hq
-    rcases hq with (rfl | rfl) | hq
-    · exact h.1.1
-    · exact h.1.2
-    · exact corrOK_sound c cs h.2 q hq
-
-theorem instrOK_sound (c : Wire → Bool) (i : Instr) (h : instrOK c i = true) :
-    ∀ q ∈ i.wires, c q = true := by
-  intro q hq
-  cases i with
-  | X t =>
-    simp only [Instr.wires, Finset.mem_singleton] at hq
-    subst hq
-    exact h
-  | CX a t =>
-    simp only [instrOK, Bool.and_eq_true] at h
-    simp only [Instr.wires, Finset.mem_insert, Finset.mem_singleton] at hq
-    rcases hq with rfl | rfl
-    · exact h.1
-    · exact h.2
-  | CCX a b t =>
-    simp only [instrOK, Bool.and_eq_true] at h
-    simp only [Instr.wires, Finset.mem_insert, Finset.mem_singleton] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact h.1.1
-    · exact h.1.2
-    · exact h.2
-  | measureX t c0 c1 =>
-    simp only [instrOK, Bool.and_eq_true] at h
-    simp only [Instr.wires, Finset.mem_union, Finset.mem_singleton] at hq
-    rcases hq with (rfl | hq) | hq
-    · exact h.1.1
-    · exact corrOK_sound c c0 h.1.2 q hq
-    · exact corrOK_sound c c1 h.2 q hq
-
-theorem allK_sound (c : Wire → Bool) :
-    ∀ (P : Program), allK c P = true → ∀ q ∈ wires P, c q = true
-  | [], _, q, hq => by simp [wires] at hq
-  | i :: P, h, q, hq => by
-    simp only [allK, List.all_cons, Bool.and_eq_true] at h
-    simp only [wires, Finset.mem_union] at hq
-    rcases hq with hq | hq
-    · exact instrOK_sound c i h.1 q hq
-    · exact allK_sound c P h.2 q hq
-
-theorem allK_append (c : Wire → Bool) (P Q : Program) : allK c (P ++ Q) = (allK c P && allK c Q) :=
-  List.all_append
-
-theorem allK_take (c : Wire → Bool) (P : Program) (i : Nat) (h : allK c P = true) : allK c (P.take i) = true :=
-  List.all_eq_true.mpr (fun x hx => List.all_eq_true.mp h x (List.mem_of_mem_take hx))
-
-theorem allK_drop (c : Wire → Bool) (P : Program) (i : Nat) (h : allK c P = true) : allK c (P.drop i) = true :=
-  List.all_eq_true.mpr (fun x hx => List.all_eq_true.mp h x (List.mem_of_mem_drop hx))
-
-/-- Off the 39 holes (`[4840, 4875) ∪ [4876, 4880)`). -/
-def holeB (x : Nat) : Bool := Nat.blt x 4840 || Nat.ble 4880 x || Nat.beq x 4875
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqBodyBChecks.K4DE.corrOK
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqBodyBChecks.K4DE.instrOK
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqBodyBChecks.K4DE.allK
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqBodyBChecks.K4DE.corrOK_sound
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqBodyBChecks.K4DE.instrOK_sound
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqBodyBChecks.K4DE.allK_sound
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqBodyBChecks.K4DE.allK_append
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqBodyBChecks.K4DE.allK_take
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqBodyBChecks.K4DE.allK_drop
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqBodyBChecks.K4DE.holeB
 end K4DE
 
 /-! K2 (replay budget): the four scans were `decide +kernel` over `hs.any` per gate (16.2 s eSubK, 16.0 s rebuild,
@@ -26151,37 +25820,10 @@ abbrev holes:List Wire:=StairSqLoopA.holes
 and host membership by symbolic lemmas, and one linear bit-mask duplicate scan for the `Nodup` part. -/
 namespace K4DB
 
-theorem pw_lt (i : Nat) (h : i < 5699) : Baselines.layout.core.poolWire i = 4115 + i := by
-  show (List.range' 4115 5699).getD i 0 = 4115 + i
-  simp [List.getD_eq_getElem?_getD, h]
-
-theorem blk (a n : Nat) (h : a + n ≤ 5699) :
-    (List.range' a n).map Baselines.layout.core.poolWire = List.range' (4115 + a) n := by
-  rw [← List.map_add_range']
-  apply List.map_congr_left
-  intro x hx
-  rw [List.mem_range'_1] at hx
-  exact pw_lt x (by omega)
-
-def holesN : List Wire := List.range' 4840 35 ++ List.range' 4876 4
-
-theorem holes_eq : holes = holesN := by
-  have b1 : (List.range' 725 35).map Baselines.layout.core.poolWire = List.range' 4840 35 :=
-    blk 725 35 (by decide)
-  have b2 : (List.range' 761 4).map Baselines.layout.core.poolWire = List.range' 4876 4 :=
-    blk 761 4 (by decide)
-  show (List.range' 725 35 ++ List.range' 761 4).map Baselines.layout.core.poolWire =
-    List.range' 4840 35 ++ List.range' 4876 4
-  rw [List.map_append, b1, b2]
-
-
-
-
-
-
-
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopB.K4DB.pw_lt
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopB.K4DB.blk
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopB.K4DB.holesN
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopB.K4DB.holes_eq
 end K4DB
 
 
@@ -26543,64 +26185,13 @@ abbrev holes:List Wire:=StairSqLoopA.holes
 and host membership by symbolic lemmas, and one linear bit-mask duplicate scan for the `Nodup` part. -/
 namespace K4DC
 
-theorem pw_lt (i : Nat) (h : i < 5699) : Baselines.layout.core.poolWire i = 4115 + i := by
-  show (List.range' 4115 5699).getD i 0 = 4115 + i
-  simp [List.getD_eq_getElem?_getD, h]
-
-theorem blk (a n : Nat) (h : a + n ≤ 5699) :
-    (List.range' a n).map Baselines.layout.core.poolWire = List.range' (4115 + a) n := by
-  rw [← List.map_add_range']
-  apply List.map_congr_left
-  intro x hx
-  rw [List.mem_range'_1] at hx
-  exact pw_lt x (by omega)
-
-def holesN : List Wire := List.range' 4840 35 ++ List.range' 4876 4
-
-theorem holes_eq : holes = holesN := by
-  have b1 : (List.range' 725 35).map Baselines.layout.core.poolWire = List.range' 4840 35 :=
-    blk 725 35 (by decide)
-  have b2 : (List.range' 761 4).map Baselines.layout.core.poolWire = List.range' 4876 4 :=
-    blk 761 4 (by decide)
-  show (List.range' 725 35 ++ List.range' 761 4).map Baselines.layout.core.poolWire =
-    List.range' 4840 35 ++ List.range' 4876 4
-  rw [List.map_append, b1, b2]
-
-theorem holes_len : holes.length = 39 := by
-  rw [holes_eq]
-  decide
-
-/-- Duplicate scan: `m` holds the wires already seen (as `StairLoan.nodupMask`). -/
-def nodupMask : List Nat → Nat → Bool
-  | [], _ => true
-  | x :: xs, m => !(m.testBit x) && nodupMask xs (m ||| 2 ^ x)
-
-theorem nodupMask_sound : ∀ (l : List Nat) (m : Nat), nodupMask l m = true →
-    l.Nodup ∧ ∀ x ∈ l, m.testBit x = false
-  | [], _, _ => ⟨List.nodup_nil, fun _ h => absurd h List.not_mem_nil⟩
-  | x :: xs, m, h => by
-    simp only [nodupMask, Bool.and_eq_true, Bool.not_eq_true'] at h
-    obtain ⟨hx, hr⟩ := h
-    obtain ⟨nd, av⟩ := nodupMask_sound xs _ hr
-    have key : ∀ y ∈ xs, y ≠ x ∧ m.testBit y = false := by
-      intro y hy
-      have t := av y hy
-      rw [Nat.testBit_or, Bool.or_eq_false_iff] at t
-      refine ⟨?_, t.1⟩
-      rintro rfl
-      rw [Nat.testBit_two_pow_self] at t
-      exact absurd t.2 (by decide)
-    refine ⟨List.nodup_cons.mpr ⟨fun hmem => (key x hmem).1 rfl, nd⟩, ?_⟩
-    intro y hy
-    rcases List.mem_cons.mp hy with rfl | hy
-    · exact hx
-    · exact (key y hy).2
-
-
-
-
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopC.K4DC.pw_lt
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopC.K4DC.blk
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopC.K4DC.holesN
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopC.K4DC.holes_eq
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopC.K4DC.holes_len
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopC.K4DC.nodupMask
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopC.K4DC.nodupMask_sound
 end K4DC
 
 
@@ -43795,17 +43386,7 @@ theorem packFinalize_correctA (L : Layout) (B u v : Nat) (sigma : Bool)
         · intro hl
           exact sep_low_high L B hn hl hq rfl
 
-def generatedPackA (L : Layout) (B : Nat) : Program :=
-  let ld := lowDecoder L B
-  let hd := highDecoder L B
-  cxInto (L.D (B - 1)) (reg L.D (B - 1)) ++
-  xOnA (reg L.S B) ++ generatedPackAdderA L B ++ xOnA (reg L.S B) ++
-  [.X (L.S 0)] ++ [.X L.z] ++
-  decoderInit ld (lowBits L B) ++ decoderInit hd (highBits L B) ++
-  packStep L B (B - 2) ++
-  ((List.range (B - 2)).reverse.flatMap (packStep L B)) ++
-  [.measureX L.z [] [.CZ (outAt hd 0 L.z) (outAt ld 0 L.z)]] ++
-  eraseDecoderA hd ++ eraseDecoderA ld
+-- assemble.py: dropped ECDSAAdd.Entrant.StairCodec.PackA.generatedPackA
 theorem pack_eq_init_first_finalizeA (L : Layout) (B : Nat) :
     pack L B = packInitA L B ++
       (packFirstStep L B ++
@@ -45770,51 +45351,7 @@ theorem half760Loan_counts (d : Nat) (divide : Bool) (hd : d≤68) :
     omega
 
 
-def pCorrectionLoan68 (L : BalancedCircuit.Layout) : Program :=
-  signComplement L.ymsb L.r ++
-    mappedSubLoan 68 retiredRoles (mappedConstant (some L.parity) 256 p)
-      L.r (L.carry.take 255) L.one ++
-    signComplement L.ymsb L.r
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairLoan.pCorrectionLoan68
 /-! ## Structural replay identities
 
 These identities expose the low prefix of a mapped carry sweep without
@@ -46510,44 +46047,14 @@ namespace ECDSAAdd.Entrant.StairEndpoint
 
 open Arithmetic Challenge MappedCompressed Secp256k1 BalancedField
 
-def tailProgramLoan68 (L : BalancedCircuit.Layout) : Program :=
-  InverseTailC.decision L ++ InverseTailC.raw L ++
-    StairLoan.pCorrectionLoan68 L ++
-    [.CX L.r0 L.parity, .CX (L.ylow.headD L.ymsb) L.parity]
-
-def tailBorrowedLoan68 (L : BalancedCircuit.Layout) : Program :=
-  renameProgram (InverseTailC.borrowSwap L) (tailProgramLoan68 L)
-
-def halfLoan68 (L : BalancedCircuit.Layout) : Program :=
-  [.X L.sign] ++ tailBorrowedLoan68 L ++ [.X L.sign]
-
-def paddedLoan68 (L : BalancedCircuit.Layout) (c : Wire) : Program :=
-  halfLoan68 L ++ List.replicate 256 (Instr.measureX c [] [])
-
-def endHalfLoan68 (divide : Bool) : Program :=
-  if divide then Rolling1588Lifetime.endHalf true
-  else paddedLoan68 (Q6EndpointCell.ports base (base 2409)) (base 512)
-
-def rawEndLoan68 (divide : Bool) : Program :=
-  ControlLoan1589.loanWindow (base 510) (base 2409) (base 719)
-    (endHalfLoan68 divide)
-
-def endPacketLoan68 (divide : Bool) : Program :=
-  renameProgram (shifted Placement5.pi0) (rawEndLoan68 divide)
-
-def endPacket760Loan68 (divide : Bool) : Program :=
-  renameProgram (Equiv.swap (base 760) (base 717))
-    (endPacketLoan68 divide)
-
-
-
-
-
-
-
-
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairEndpoint.tailProgramLoan68
+-- assemble.py: dropped ECDSAAdd.Entrant.StairEndpoint.tailBorrowedLoan68
+-- assemble.py: dropped ECDSAAdd.Entrant.StairEndpoint.halfLoan68
+-- assemble.py: dropped ECDSAAdd.Entrant.StairEndpoint.paddedLoan68
+-- assemble.py: dropped ECDSAAdd.Entrant.StairEndpoint.endHalfLoan68
+-- assemble.py: dropped ECDSAAdd.Entrant.StairEndpoint.rawEndLoan68
+-- assemble.py: dropped ECDSAAdd.Entrant.StairEndpoint.endPacketLoan68
+-- assemble.py: dropped ECDSAAdd.Entrant.StairEndpoint.endPacket760Loan68
 end ECDSAAdd.Entrant.StairEndpoint
 end Merge_StairEndpoint_at_StairSideA
 
@@ -56180,18 +55687,7 @@ def bestSlotDelta : Nat := 2 * (bestCodecSlotsPerKernel + 3 * 486 + 14 * 20620) 
 
 theorem bestSlotDelta_eq : bestSlotDelta = 640194 := by decide +kernel
 
-theorem best_program_slots (old new : Program)
-    (oldBound : gateSlots old ≤ 50515743)
-    (delta : gateSlots new ≤ gateSlots old + bestSlotDelta) :
-    gateSlots new ≤ 51155937 := by
-  rw [bestSlotDelta_eq] at delta
-  omega
-
-
-
-
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairInventory.best_program_slots
 /-! First moved-segment space ledger.
 
 The exact between-group payload is 514 I/O wires, 816 record-code wires, and
@@ -57540,15 +57036,7 @@ open MappedCompressed Secp256k1 BalancedField Baselines
 
 
 
-/-- CANON v3 certificate bounds with qubit bound `q`.  T and M are LOOSE
-(coordinator / RV6 G4: final program ≈ 2,169,611 T / 1,520,902 M), so late
-endpoint swaps cannot break field 10; slots = 50,515,743 + `bestSlotDelta`. -/
-def v3Bounds (q : Nat) : Challenge.Bounds := ⟨2170000, 1521500, q, 51155937⟩
-
-
-
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairCertificate.v3Bounds
 /-- One direction of the positive-depth half replay theorem. -/
 def PositiveHalfRunSpec (divide : Bool) : Prop :=
   ∀ d, 0 < d → d ≤ 68 → ∀ origin,
@@ -60287,8 +59775,7 @@ namespace ECDSAAdd.Entrant.StairSlotsLib
 open ECDSAAdd Arithmetic Challenge
 open MappedCompressed Secp256k1 BalancedField Baselines
 
-attribute [local irreducible] StairEndpoint.endHalfLoan68 StairEndpoint.rawEndLoan68 StairEndpoint.endPacketLoan68 StairEndpoint.endPacket760Loan68 Rolling1588Lifetime.endHalf Rolling1588Lifetime.rawEnd Rolling1588Lifetime.endPacket R2SqEp760.endPacket760
-
+attribute [local irreducible] Rolling1588Lifetime.endHalf Rolling1588Lifetime.rawEnd Rolling1588Lifetime.endPacket R2SqEp760.endPacket760
 theorem rebindMany_slots (roles hosts : List Wire) (P : Program) :
     gateSlots (StairLoan.rebindMany roles hosts P) = gateSlots P := by
   induction roles generalizing hosts with
@@ -61612,41 +61099,9 @@ namespace K4DB
 
 
 
-theorem holes_len : holes.length = 39 := by
-  rw [holes_eq]
-  decide
-
-/-- Duplicate scan: `m` holds the wires already seen (as `StairLoan.nodupMask`). -/
-def nodupMask : List Nat → Nat → Bool
-  | [], _ => true
-  | x :: xs, m => !(m.testBit x) && nodupMask xs (m ||| 2 ^ x)
-
-theorem nodupMask_sound : ∀ (l : List Nat) (m : Nat), nodupMask l m = true →
-    l.Nodup ∧ ∀ x ∈ l, m.testBit x = false
-  | [], _, _ => ⟨List.nodup_nil, fun _ h => absurd h List.not_mem_nil⟩
-  | x :: xs, m, h => by
-    simp only [nodupMask, Bool.and_eq_true, Bool.not_eq_true'] at h
-    obtain ⟨hx, hr⟩ := h
-    obtain ⟨nd, av⟩ := nodupMask_sound xs _ hr
-    have key : ∀ y ∈ xs, y ≠ x ∧ m.testBit y = false := by
-      intro y hy
-      have t := av y hy
-      rw [Nat.testBit_or, Bool.or_eq_false_iff] at t
-      refine ⟨?_, t.1⟩
-      rintro rfl
-      rw [Nat.testBit_two_pow_self] at t
-      exact absurd t.2 (by decide)
-    refine ⟨List.nodup_cons.mpr ⟨fun hmem => (key x hmem).1 rfl, nd⟩, ?_⟩
-    intro y hy
-    rcases List.mem_cons.mp hy with rfl | hy
-    · exact hx
-    · exact (key y hy).2
-
-
-
-
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopB.K4DB.holes_len
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopB.K4DB.nodupMask
+-- assemble.py: dropped ECDSAAdd.Entrant.StairSqLoopB.K4DB.nodupMask_sound
 end K4DB
 
 
@@ -62241,20 +61696,8 @@ def cand15Sites : List Wire :=
   (List.range' 505 10).map base ++ (List.range' 770 20).map base ++
     (List.range' 1534 5).map base
 
-/-- K4-D: `cand15Sites` = `[521, 531) ∪ [786, 806) ∪ [1550, 1555)` as an interval test. -/
-def K4DT.c15B (q : Nat) : Bool :=
-  (Nat.ble 521 q && Nat.blt q 531) || (Nat.ble 786 q && Nat.blt q 806) || (Nat.ble 1550 q && Nat.blt q 1555)
-
-theorem K4DT.c15_mem (q : Nat) (h : K4DT.c15B q = true) : q ∈ cand15Sites := by
-  simp only [K4DT.c15B, Bool.or_eq_true, Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq] at h
-  unfold cand15Sites
-  simp only [List.mem_append, List.mem_map, List.mem_range'_1]
-  rcases h with (⟨h1, h2⟩ | ⟨h1, h2⟩) | ⟨h1, h2⟩
-  · exact Or.inl (Or.inl ⟨q - 16, ⟨by omega, by omega⟩, by simp only [base]; omega⟩)
-  · exact Or.inl (Or.inr ⟨q - 16, ⟨by omega, by omega⟩, by simp only [base]; omega⟩)
-  · exact Or.inr ⟨q - 16, ⟨by omega, by omega⟩, by simp only [base]; omega⟩
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairTerminalV3.K4DT.c15B
+-- assemble.py: dropped ECDSAAdd.Entrant.StairTerminalV3.K4DT.c15_mem
 /-! ## Support and avoidance -/
 
 
@@ -62386,9 +61829,7 @@ theorem mcZ1_k4a : measurementCount Z1 = 9 := by
   decide +kernel
 
 
-theorem mcQ2_k4a : measurementCount Q2 = 5 := by
-  decide +kernel
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairExitLT24Term.mcQ2_k4a
 theorem cZ : measurementCount Z1 = measurementCount Y := by
   rw [mcZ1_k4a, mcY_k4a]
 
@@ -64411,46 +63852,31 @@ theorem ztAll_rolesF (P : Program) (h : ∀ w ∈ rolesL, zt w true P = true) :
   rw [init]
   exact h w hw
 
-theorem chk_fsegOrient87 : ztAll 736 45 true (rolesL)
-    (StairV3Primitives.orient 450) = true := by
-  decide +kernel
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairField13V3Clean.chk_fsegOrient87
 theorem chk_fsegPacket87 : ztAll 736 45 true (rolesL)
     (renameProgram (OB5.sig 450) (Rolling1588.Integer.packFirst base true 450)) = true := by
   decide +kernel
 
 
-theorem chk_fsegOrient62 : ztAll 736 45 true (rolesL)
-    (StairV3Primitives.orient 465) = true := by
-  decide +kernel
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairField13V3Clean.chk_fsegOrient62
 theorem chk_fsegPacket62 : ztAll 736 45 true (rolesL)
     (renameProgram (OB5.sig 465) (Rolling1588.Integer.packFirst base true 465)) = true := by
   decide +kernel
 
 
-theorem chk_fsegOrient47 : ztAll 736 45 true (rolesL)
-    (StairV3Primitives.orient 480) = true := by
-  decide +kernel
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairField13V3Clean.chk_fsegOrient47
 theorem chk_fsegPacket47 : ztAll 736 45 true (rolesL)
     (renameProgram (OB5.sig 480) (Rolling1588.Integer.packFirst base true 480)) = true := by
   decide +kernel
 
 
-theorem chk_fsegOrient32 : ztAll 736 45 true (rolesL)
-    (StairV3Primitives.orient 490) = true := by
-  decide +kernel
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairField13V3Clean.chk_fsegOrient32
 theorem chk_fsegPacket32 : ztAll 736 45 true (rolesL)
     (renameProgram (OB5.sig 490) (Rolling1588.Integer.packFirst base true 490)) = true := by
   decide +kernel
 
 
-theorem chk_fsegOrient22 : ztAll 736 45 true (rolesL)
-    (StairV3Primitives.orient 500) = true := by
-  decide +kernel
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairField13V3Clean.chk_fsegOrient22
 theorem chk_fsegPacket22 : ztAll 736 45 true (rolesL)
     (renameProgram (OB5.sig 500) (Rolling1588.Integer.packFirst base true 500)) = true := by
   decide +kernel
@@ -64532,46 +63958,31 @@ theorem ztAll_rolesR (P : Program) (h : ∀ w ∈ rolesL, zt w true P = true) :
   rw [init]
   exact h w hw
 
-theorem chk_rsegOrient22 : ztAll 736 45 true (rolesL)
-    (StairV3Primitives.orient 500) = true := by
-  decide +kernel
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairField13V3Clean.chk_rsegOrient22
 theorem chk_rsegPacket22 : ztAll 736 45 true (rolesL)
     (renameProgram (OB5.sig 500) (Rolling1588.unpackAtTick true 500)) = true := by
   decide +kernel
 
 
-theorem chk_rsegOrient32 : ztAll 736 45 true (rolesL)
-    (StairV3Primitives.orient 490) = true := by
-  decide +kernel
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairField13V3Clean.chk_rsegOrient32
 theorem chk_rsegPacket32 : ztAll 736 45 true (rolesL)
     (renameProgram (OB5.sig 490) (Rolling1588.unpackAtTick true 490)) = true := by
   decide +kernel
 
 
-theorem chk_rsegOrient47 : ztAll 736 45 true (rolesL)
-    (StairV3Primitives.orient 480) = true := by
-  decide +kernel
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairField13V3Clean.chk_rsegOrient47
 theorem chk_rsegPacket47 : ztAll 736 45 true (rolesL)
     (renameProgram (OB5.sig 480) (Rolling1588.unpackAtTick true 480)) = true := by
   decide +kernel
 
 
-theorem chk_rsegOrient62 : ztAll 736 45 true (rolesL)
-    (StairV3Primitives.orient 465) = true := by
-  decide +kernel
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairField13V3Clean.chk_rsegOrient62
 theorem chk_rsegPacket62 : ztAll 736 45 true (rolesL)
     (renameProgram (OB5.sig 465) (Rolling1588.unpackAtTick true 465)) = true := by
   decide +kernel
 
 
-theorem chk_rsegOrient87 : ztAll 736 45 true (rolesL)
-    (StairV3Primitives.orient 450) = true := by
-  decide +kernel
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairField13V3Clean.chk_rsegOrient87
 theorem chk_rsegPacket87 : ztAll 736 45 true (rolesL)
     (renameProgram (OB5.sig 450) (Rolling1588.unpackAtTick true 450)) = true := by
   decide +kernel
@@ -64721,15 +64132,7 @@ open StairField2V3Replay StairField2V3Couple
 
 
 
-/-- The relation before a segment: agreement outside `Δ i`, the side condition, and the
-reference state is the genuine record state after `X`. -/
-def RowRel (Δ : Finset Wire) (C : BasisState → BasisState → Prop) (X : Program)
-    (s t : State) : Prop :=
-  Rel Δ C s t ∧ Reach X t
-
-
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairField2V3Entry.RowRel
 theorem crel_eq_shared (P : Program) : CRel Eq Eq P P := by
   rintro s t rfl fresh
   exact ⟨fresh, rfl⟩
@@ -69750,32 +69153,11 @@ theorem place_facts : fieldPlace (base 2409) = base 511 ∧
   decide +kernel
 
 
-/-- K4C (replay budget): `pullOut` read through a lemma (cheap for the kernel). -/
-theorem k4l_pullOut (u : State) (q : Wire) : (pullOut u).basis q = u.basis (fieldPlaceInv q) := by
-  unfold pullOut
-  rfl
-
-theorem k4l_pullOut_phase (u : State) : (pullOut u).phase = u.phase := by
-  unfold pullOut
-  rfl
-
-theorem k4l_pullIn_phase (u : State) : (pullIn u).phase = u.phase := by
-  unfold pullIn
-  rfl
-
-theorem k4l_sx_phase (v : Bool) (t : State) : (StairField2V3Win.sxState v t).phase = t.phase := by
-  unfold StairField2V3Win.sxState
-  rfl
-
-theorem k4l_sx_basis (v : Bool) (t : State) (Q : Wire) :
-    (StairField2V3Win.sxState v t).basis Q =
-      writeBit (writeBit t.basis FrontierEntry1591Field.host v) (base 511) true Q := by
-  unfold StairField2V3Win.sxState
-  rfl
-
-
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairField2V3LastSpec.k4l_pullOut
+-- assemble.py: dropped ECDSAAdd.Entrant.StairField2V3LastSpec.k4l_pullOut_phase
+-- assemble.py: dropped ECDSAAdd.Entrant.StairField2V3LastSpec.k4l_pullIn_phase
+-- assemble.py: dropped ECDSAAdd.Entrant.StairField2V3LastSpec.k4l_sx_phase
+-- assemble.py: dropped ECDSAAdd.Entrant.StairField2V3LastSpec.k4l_sx_basis
 theorem origin_s510 (x : Nat) (origin : BasisState) (hx : TraceOK x origin) :
     origin (base 1538) = s510 x :=
   (StairField2V3Trace.origin_letters x origin hx 510 (by omega)).2
@@ -80087,18 +79469,7 @@ theorem finalHoles_sub : ∀ q ∈ finalHoles, q ∈ StairPhysicalInventory.phys
   simp only [finalHoleIndices, List.mem_append, List.mem_range'_1] at hi ⊢
   omega
 
-theorem finalHoles_nodup : finalHoles.Nodup := by
-  -- K4-B (replay budget): pool wires in closed form, then one linear bit-mask scan
-  have e : finalHoles = finalHoleIndices.map (fun i => 4115 + i) := by
-    unfold finalHoles
-    apply List.map_congr_left
-    intro i hi
-    apply StairHoleSupport.poolWire_eq
-    simp only [finalHoleIndices, List.mem_append, List.mem_range'_1] at hi
-    omega
-  rw [e]
-  exact StairLoan.nodup_of_mask _ (by decide +kernel)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairOpenWiring.finalHoles_nodup
 /-- The entry's list lies inside `holes39` (LT35's easy field-12 pieces are stated for
 `holes39`; re-prove them if the list ever grows beyond it). -/
 theorem finalHoles_sub39 : ∀ q ∈ finalHoles, q ∈ StairCertificate.holes39 :=

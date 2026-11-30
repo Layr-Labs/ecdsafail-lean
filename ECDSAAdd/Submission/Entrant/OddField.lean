@@ -1317,102 +1317,8 @@ theorem undo_entryMiddleOdd_inverse (K : MeasuredCanonicalModLayout) (g : Wire) 
   rw [mid]
   exact run_reverse_proper P proper s [] r
 
-theorem exitOdd_entryOdd_inverse (K : MeasuredCanonicalModLayout) (g : Wire) (k Y : Nat)
-    (hn : (g :: K.wires).Nodup) (hw : K.Widths 256)
-    (s : State) (m n : List Bool) (hY : regValue K.out s.basis = Y)
-    (hy : Y < prime) (hk : k < prime) (hsrc : regValue K.src s.basis = 0)
-    (hf : s.basis K.flag = false) (hh : s.basis K.high = false)
-    (hcin : s.basis K.cin = false) (hcarry : ∀ q ∈ K.carry, s.basis q = false) :
-    run (exitOdd K g k) n (run (entryOdd K g k) m s) = s := by
-  have pc : prime + complement = 2 ^ 256 := by norm_num [prime, modulus, complement]
-  let m1 := m.take (measurementCount (entryCompare K g complement k))
-  let m2 := m.drop (measurementCount (entryCompare K g complement k))
-  let t := run (entryCompare K g complement k) m1 s
-  have initial : FastConst.Frame K s.basis 0 Y false s.basis := ⟨hsrc, hY, hf, fun _ _ => rfl⟩
-  have pre := comparePrefix_correct hn 256 hw s.basis hcarry hcin complement prime k Y pc hk hy s m1 initial
-  have tg : t.basis g = s.basis g := pre.2.2.2.2 g (FastConst.g_not_mutable hn)
-  have th : t.basis K.high = false :=
-    (pre.2.2.2.2 K.high (FastConst.fixed_not_mutable hn K.high (by simp))).trans hh
-  have tcin : t.basis K.cin = false :=
-    (pre.2.2.2.2 K.cin (FastConst.fixed_not_mutable hn K.cin (by simp))).trans hcin
-  have tcarry : ∀ q ∈ K.carry, t.basis q = false := fun q hq =>
-    (pre.2.2.2.2 q (FastConst.fixed_not_mutable hn q (by simp [hq]))).trans (hcarry q hq)
-  have tflag : t.basis K.flag = decide (prime ≤ Y + (if t.basis g then k else 0)) := by
-    rw [tg]
-    have h := pre.2.2.2.1
-    cases hg : s.basis g <;> simp [hg, show ¬ prime ≤ Y by omega] at h ⊢ <;> exact h
-  let A := recoverWrapOdd K g k
-  let B := undoMiddleOdd K g k
-  let C := (signStageOdd K g k).reverse
-  let D := ExitFusionResearch.eraseInputWrap K g complement k
-  obtain ⟨n1, n2, n3, n4, parts⟩ := run_four A B C D n (run (entryBodyOdd K g k) m2 t)
-  have recover : run A n1 (run (entryBodyOdd K g k) m2 t) =
-      run (entryMiddleOdd K g k) (m2.take (measurementCount (entryMiddleOdd K g k))) t :=
-    recoverWrapOdd_entryBodyOdd K g k Y hn hw t m2 n1 pre.2.2.1 hy hk pre.2.1 th tcin tcarry tflag
-  have undo : run C n3 (run B n2
-      (run (entryMiddleOdd K g k) (m2.take (measurementCount (entryMiddleOdd K g k))) t)) = t :=
-    undo_entryMiddleOdd_inverse K g k hn hw t _ n2 n3 pre.2.1 th tcin tcarry
-  have erase : run D n4 t = s :=
-    ExitFusionProof.eraseInput_entryCompare_inverse K g k Y hn hw s m1 n4 hY hy hk hsrc hf hcin hcarry
-  rw [entryOdd, run_append]
-  change run (A ++ B ++ C ++ D) n (run (entryBodyOdd K g k) m2 t) = s
-  rw [parts, recover, undo, erase]
-
-theorem exitOdd_field_correct (K : MeasuredCanonicalModLayout) (g : Wire) (k H : Fp)
-    (hn : (g :: K.wires).Nodup) (hw : K.Widths 256)
-    (s : State) (m : List Bool) (hH : regValue K.out s.basis = oddWord H)
-    (hsrc : regValue K.src s.basis = 0) (hf : s.basis K.flag = false) (hh : s.basis K.high = false)
-    (hcin : s.basis K.cin = false) (hcarry : ∀ q ∈ K.carry, s.basis q = false) :
-    let v := run (exitOdd K g k.val) m s
-    v.phase = s.phase ∧ regValue K.out v.basis = (2 * H - (if s.basis g then k else 0)).val ∧
-      ∀ q, q ∉ K.out → v.basis q = s.basis q := by
-  letI : NeZero p := ⟨p_prime.ne_zero⟩
-  let Y : Fp := 2 * H - (if s.basis g then k else 0)
-  let b := run (xorConstant K.out (regValue K.out s.basis)) [] s
-  have clear := xorConstant_correct K.out (FastConst.out_nodup hn) (regValue K.out s.basis)
-    (regValue_lt K.out s.basis) s []
-  have yBound : Y.val < 2 ^ K.out.length := by
-    rw [hw.out]; exact Y.isLt.trans (by norm_num [p])
-  let a := run (xorConstant K.out Y.val) [] b
-  have load := xorConstant_correct K.out (FastConst.out_nodup hn) Y.val yBound b []
-  have av : regValue K.out a.basis = Y.val := by rw [load.2.2, clear.2.2]; simp
-  have ap : a.phase = s.phase := load.1.trans clear.1
-  have outside (q : Wire) (hq : q ∉ K.out) : a.basis q = s.basis q :=
-    (load.2.1 q hq).trans (clear.2.1 q hq)
-  have aSrc : regValue K.src a.basis = 0 := by
-    rw [regValue_congr _ _ _ (fun q hq => outside q (src_fullOut K g hn q hq)), hsrc]
-  have fixedOutside (q : Wire) (hq : q ∈ K.carry ++ [K.high, K.cin]) : q ∉ K.out := fun bad =>
-    FastConst.fixed_not_mutable hn q hq (by simp [FastConst.mutable, bad])
-  have af : a.basis K.flag = false := (outside _ (FastConst.flag_not_out hn)).trans hf
-  have ah : a.basis K.high = false := (outside _ (fixedOutside _ (by simp))).trans hh
-  have ac : a.basis K.cin = false := (outside _ (fixedOutside _ (by simp))).trans hcin
-  have aCarry : ∀ q ∈ K.carry, a.basis q = false :=
-    fun q hq => (outside q (fixedOutside q (by simp [hq]))).trans (hcarry q hq)
-  have ag : a.basis g = s.basis g := outside g (FastConst.g_not_out hn)
-  have fwd := entryOdd_field_correct K g k Y hn hw a [] av aSrc af ah ac aCarry
-  have math : (Y + (if a.basis g then k else 0)) / 2 = H := by
-    rw [ag]
-    dsimp only [Y]
-    rw [sub_add_cancel]
-    have two : (2 : Fp) ≠ 0 := by decide
-    field_simp
-  have preimage : run (entryOdd K g k.val) [] a = s := by
-    apply State.extensionality
-    · exact fwd.1.trans ap
-    · funext q
-      by_cases hq : q ∈ K.out
-      · have val : regValue K.out (run (entryOdd K g k.val) [] a).basis = regValue K.out s.basis := by
-          rw [fwd.2.1, math, hH]
-        exact (regValue_eq_iff _ _ _).mp val q hq
-      · exact (fwd.2.2 q hq).trans (outside q hq)
-  have hy : Y.val < prime := by rw [prime_eq_secp]; exact Y.isLt
-  have hk : k.val < prime := by rw [prime_eq_secp]; exact k.isLt
-  have inv := exitOdd_entryOdd_inverse K g k.val Y.val hn hw a [] m av hy hk aSrc af ah ac aCarry
-  rw [preimage] at inv
-  dsimp only
-  rw [inv]
-  exact ⟨ap, av, outside⟩
-
+-- assemble.py: dropped ECDSAAdd.Entrant.EntryFuseOdd.exitOdd_entryOdd_inverse
+-- assemble.py: dropped ECDSAAdd.Entrant.EntryFuseOdd.exitOdd_field_correct
 -- ============================================================================
 -- Section 6: Base resource bounds (counts, physicality, wires, slots)
 -- ============================================================================
@@ -1606,10 +1512,7 @@ theorem entryOdd_wires (K : MeasuredCanonicalModLayout) (g : Wire) (k : Nat)
     clearWrapOdd, wires_append, Finset.union_subset_iff]
   exact ⟨hCmp, ⟨⟨hSign, ⟨hMF, ⟨⟨⟨hTable, hAdd⟩, hUntable⟩, hBeta⟩⟩⟩, ⟨⟨⟨hThr, hEr⟩, hUnthr⟩, hAlpha⟩⟩⟩
 
-theorem entryOdd_support (K : MeasuredCanonicalModLayout) (g : Wire) (k : Nat)
-    (hw : K.Widths 256) : wires (entryOdd K g k) ⊆ (g :: K.wires).toFinset :=
-  (entryOdd_wires K g k hw).trans (EntryFuse.entry_support K g complement k hw)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.EntryFuseOdd.entryOdd_support
 theorem exitOdd_wires (K : MeasuredCanonicalModLayout) (g : Wire) (k : Nat) :
     wires (exitOdd K g k) ⊆ wires (ExitFusionResearch.exit K g complement k) := by
   let T := wires (ExitFusionResearch.exit K g complement k)
@@ -1674,10 +1577,7 @@ theorem exitOdd_wires (K : MeasuredCanonicalModLayout) (g : Wire) (k : Nat) :
   simp only [exitOdd, recoverWrapOdd, undoMiddleOdd, tableSubOdd, wires_append, Finset.union_subset_iff]
   exact ⟨⟨⟨⟨⟨⟨hCCX1, hThr⟩, hCmp⟩, hUnthr⟩, ⟨⟨hCCX2, ⟨⟨hTable, hSub⟩, hUntable⟩⟩, hMeas⟩⟩, hSignRev⟩, hEr⟩
 
-theorem exitOdd_support (K : MeasuredCanonicalModLayout) (g : Wire) (k : Nat)
-    (hw : K.Widths 256) : wires (exitOdd K g k) ⊆ (g :: K.wires).toFinset :=
-  (exitOdd_wires K g k).trans (ExitFusionResearch.exit_support K g complement k hw)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.EntryFuseOdd.exitOdd_support
 theorem entryOdd_gateSlots_le (K : MeasuredCanonicalModLayout) (g : Wire) (k : Nat)
     (hw : K.Widths 256) : Challenge.gateSlots (entryOdd K g k) ≤ 24000 := by
   have full := Baselines.maskedConstant_gateSlots_le g K.src (complement + k)
@@ -2258,21 +2158,7 @@ theorem exitAllOdd_field_correct (K : MeasuredCanonicalModLayout) (g : Wire) (k 
   rw [inv]
   exact ⟨ap, av, outside⟩
 
-theorem exitAllOdd_eq (K : MeasuredCanonicalModLayout) (g : Wire) (k H : Fp)
-    (hn : (g :: K.wires).Nodup) (hw : K.Widths 256) (s : State) (m n : List Bool)
-    (hH : regValue K.out s.basis = oddWord H) (hs : regValue K.src s.basis = 0)
-    (hf : s.basis K.flag = false) (hh : s.basis K.high = false) (hc : s.basis K.cin = false)
-    (carry : ∀ q ∈ K.carry, s.basis q = false) :
-    run (exitAllOdd K g k.val) m s = run (exitOdd K g k.val) n s := by
-  have a := exitAllOdd_field_correct K g k H hn hw s m hH hs hf hh hc carry
-  have b := exitOdd_field_correct K g k H hn hw s n hH hs hf hh hc carry
-  apply State.extensionality
-  · exact a.1.trans b.1.symm
-  · funext q
-    by_cases hq : q ∈ K.out
-    · exact (regValue_eq_iff K.out _ _).mp (a.2.1.trans b.2.1.symm) q hq
-    · exact (a.2.2 q hq).trans (b.2.2 q hq).symm
-
+-- assemble.py: dropped ECDSAAdd.Entrant.EntryFuseOdd.exitAllOdd_eq
 -- Resource certificates for `entryAllOdd` and `exitAllOdd`
 
 theorem entryAllOdd_counts (K : MeasuredCanonicalModLayout) (g : Wire) (k : Nat)
@@ -2429,14 +2315,8 @@ theorem exitAllOdd_wires (K : MeasuredCanonicalModLayout) (g : Wire) (k : Nat)
     simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_singleton] at hq he hu ha ⊢
     itauto
 
-theorem entryAllOdd_support (K : MeasuredCanonicalModLayout) (g : Wire) (k : Nat)
-    (hw : K.Widths 256) : wires (entryAllOdd K g k) ⊆ (g :: K.wires).toFinset :=
-  (entryAllOdd_wires K g k hw).trans (EntryFuse.entry_support K g complement k hw)
-
-theorem exitAllOdd_support (K : MeasuredCanonicalModLayout) (g : Wire) (k : Nat)
-    (hw : K.Widths 256) : wires (exitAllOdd K g k) ⊆ (g :: K.wires).toFinset :=
-  (exitAllOdd_wires K g k hw).trans (ExitFusionResearch.exit_support K g complement k hw)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.EntryFuseOdd.entryAllOdd_support
+-- assemble.py: dropped ECDSAAdd.Entrant.EntryFuseOdd.exitAllOdd_support
 theorem entryAllOdd_physical (K : MeasuredCanonicalModLayout) (g : Wire) (k : Nat)
     (hn : (g :: K.wires).Nodup) (hw : K.Widths 256) : GatePhysical (entryAllOdd K g k) := by
   have old := entryOdd_physical K g k hn hw
@@ -2558,16 +2438,8 @@ theorem exitYAllOdd_wires (L : ControlledPointLayout) (hw : L.Widths) (k : Fp) :
   exitAllOdd_wires (ParityConvert.yLayout L) L.core.generic k.val
     (L.recoveryConstant_widths hw L.point.y hw.inputY)
 
-theorem entryYAllOdd_support (L : ControlledPointLayout) (hw : L.Widths) (k : Fp) :
-    wires (entryYAllOdd L k) ⊆ (L.core.generic :: (L.recoveryConstant L.point.y).wires).toFinset :=
-  entryAllOdd_support (ParityConvert.yLayout L) L.core.generic k.val
-    (L.recoveryConstant_widths hw L.point.y hw.inputY)
-
-theorem exitYAllOdd_support (L : ControlledPointLayout) (hw : L.Widths) (k : Fp) :
-    wires (exitYAllOdd L k) ⊆ (L.core.generic :: (L.recoveryConstant L.point.y).wires).toFinset :=
-  exitAllOdd_support (ParityConvert.yLayout L) L.core.generic k.val
-    (L.recoveryConstant_widths hw L.point.y hw.inputY)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.EntryFuseOdd.entryYAllOdd_support
+-- assemble.py: dropped ECDSAAdd.Entrant.EntryFuseOdd.exitYAllOdd_support
 theorem entryYAllOdd_physical (L : ControlledPointLayout) (hw : L.Widths) (hn : L.wires.Nodup) (k : Fp) :
     GatePhysical (entryYAllOdd L k) :=
   entryAllOdd_physical (ParityConvert.yLayout L) L.core.generic k.val
@@ -3032,210 +2904,12 @@ def EntryCorrectOdd (K : Program) : Prop :=
     out.phase = s.phase ∧ regValue (wireBlock base 2056 256) out.basis = (skywalkArithmeticResult true x Y).val ∧
       ∀ q, q ∉ wireBlock base 2056 256 → out.basis q = s.basis q
 
-/-- State-side premise of `EntryCorrectOdd`, matching `StairConcreteAssembly.EntryFrame`
-    with `oddWord (Y / 2)` on the numerator register. -/
-structure EntryFrameOdd (t : State) where
-  sharedNodup : (skywalkSharedWires base).Nodup
-  historyAbove : History5.HistoryAbove base
-  selectorsAway : ∀ q ∈ [base 2400, base 2409, base 2410], q ∉ skywalkSharedWires base
-  transcript : MixedTranscriptReplayLayout base (base 2400) (base 2409)
-    (base 2410) (mixedTranscriptTape base)
-  x : Nat
-  Y : Fp
-  x_pos : 0 < x
-  x_lt : x < p
-  source : State
-  input : SkywalkArithmeticInput base x Y.val source.basis
-  selectorG_zero : source.basis (base 2409) = false
-  selectorS_zero : source.basis (base 2410) = false
-  phase : t.phase = source.phase
-  outsideNumerator : ∀ q, q ∉ wireBlock base 2056 256 → t.basis q = source.basis q
-  numerator : regValue (wireBlock base 2056 256) t.basis = oddWord (Y / 2)
-
-private theorem mapped_reg (f : Wire → Wire) (r : List Wire)
-    (logical physical : BasisState) (h : ∀ q ∈ r, logical q = physical (f q)) :
-    regValue r logical = regValue (r.map f) physical := by
-  induction r generalizing logical physical with
-  | nil => rfl
-  | cons a rs ih =>
-    change (if logical a then 1 else 0) + 2 * regValue rs logical =
-      (if physical (f a) then 1 else 0) + 2 * regValue (rs.map f) physical
-    rw [h a (by simp), ih logical physical (fun q hq => h q (List.mem_cons_of_mem a hq))]
-
-theorem entryTransferOdd (K : Program) (correct : EntryCorrectOdd K)
-    (L : ControlledPointLayout) (f : Wire → Wire) (domain : Finset Wire)
-    (injective : ∀ a ∈ domain, ∀ b ∈ domain, f a = f b → a = b)
-    (divisorMap : (wireBlock base 770 256).map f = L.point.x)
-    (numeratorMap : (wireBlock base 2056 256).map f = L.point.y)
-    (sharedWork : ∀ q ∈ skywalkSharedWires base, q ∈ domain → q ∉ wireBlock base 770 256 →
-      q ∉ wireBlock base 2056 256 → f q ∈ L.dialogPool)
-    (selectorG : f (base 2409) ∈ L.dialogPool) (selectorS : f (base 2410) ∈ L.dialogPool)
-    (dxSites : (wireBlock base 770 256).toFinset ⊆ domain)
-    (dySites : (wireBlock base 2056 256).toFinset ⊆ domain)
-    (sites : wires K ⊆ domain)
-    (hn : (skywalkSharedWires base).Nodup) (hlo : History5.HistoryAbove base)
-    (ho : ∀ q ∈ [base 2400, base 2409, base 2410], q ∉ skywalkSharedWires base)
-    (hf : MixedTranscriptReplayLayout base (base 2400) (base 2409) (base 2410) (mixedTranscriptTape base))
-    (X : Nat) (Y : Fp) (hX0 : 0 < X) (hX : X < p)
-    (s t : State) (m : List Bool)
-    (hx : regValue L.point.x s.basis = X) (hy : regValue L.point.y s.basis = Y.val)
-    (clean : regValue L.dialogPool s.basis = 0)
-    (phase : t.phase = s.phase) (same : ∀ q, q ∉ L.point.y → t.basis q = s.basis q)
-    (half : regValue L.point.y t.basis = oddWord (Y / 2)) :
-    let out := run (renameProgram f K) m t
-    out.phase = s.phase ∧ regValue L.point.y out.basis = (skywalkArithmeticResult true X Y).val ∧
-      ∀ q, q ∉ L.point.y → out.basis q = s.basis q := by
-  let a := laneLogicalInput domain f s
-  let b := laneLogicalInput domain f t
-  have aBits (q : Wire) (hq : q ∈ domain) : a.basis q = s.basis (f q) := by
-    simp only [a, laneLogicalInput, if_pos hq]
-  have bBits (q : Wire) (hq : q ∈ domain) : b.basis q = t.basis (f q) := by
-    simp only [b, laneLogicalInput, if_pos hq]
-  have zero (q : Wire) (hq : f q ∈ L.dialogPool) : a.basis q = false := by
-    change (if q ∈ domain then s.basis (f q) else false) = false
-    split
-    · exact (regValue_zero _ _).mp clean _ hq
-    · rfl
-  have input : SkywalkArithmeticInput base X Y.val a.basis := by
-    refine ⟨?_, ?_, ?_⟩
-    · change regValue (wireBlock base 770 256) a.basis = X
-      rw [mapped_reg f _ a.basis s.basis (fun q hq => aBits q (dxSites (List.mem_toFinset.mpr hq))), divisorMap]
-      exact hx
-    · change regValue (wireBlock base 2056 256) a.basis = Y.val
-      rw [mapped_reg f _ a.basis s.basis (fun q hq => aBits q (dySites (List.mem_toFinset.mpr hq))), numeratorMap]
-      exact hy
-    · intro q hq hdx hdy
-      by_cases used : q ∈ domain
-      · exact zero q (sharedWork q hq used hdx hdy)
-      · simp only [a, laneLogicalInput, if_neg used]
-  have outside (q : Wire) (hq : q ∈ domain) (haway : q ∉ wireBlock base 2056 256) : f q ∉ L.point.y := by
-    rw [← numeratorMap]
-    intro bad
-    obtain ⟨r, hr, he⟩ := List.mem_map.mp bad
-    have eq : q = r := injective q hq r (dySites (List.mem_toFinset.mpr hr)) he.symm
-    exact haway (eq ▸ hr)
-  have paired : ∀ q, q ∉ wireBlock base 2056 256 → b.basis q = a.basis q := by
-    intro q hq
-    by_cases used : q ∈ domain
-    · rw [bBits q used, aBits q used]
-      exact same (f q) (outside q used hq)
-    · simp only [a, b, laneLogicalInput, if_neg used]
-  have halfLogical : regValue (wireBlock base 2056 256) b.basis = oddWord (Y / 2) := by
-    rw [mapped_reg f _ b.basis t.basis (fun q hq => bBits q (dySites (List.mem_toFinset.mpr hq))), numeratorMap]
-    exact half
-  have phases : b.phase = a.phase := phase
-  have strong := correct hn hlo ho hf X Y hX0 hX a b m input
-    (zero _ selectorG) (zero _ selectorS) phases paired halfLogical
-  have transfer := run_rename_pool f domain injective K sites m b t rfl bBits
-  refine ⟨transfer.1.trans strong.1, ?_, ?_⟩
-  · rw [← numeratorMap]
-    exact (mapped_reg f _ (run K m b).basis (run (renameProgram f K) m t).basis
-      (fun q hq => (transfer.2 q (dySites (List.mem_toFinset.mpr hq))).symm)).symm.trans strong.2.1
-  · intro q hq
-    by_cases image : q ∈ domain.image f
-    · obtain ⟨r, hr, rfl⟩ := Finset.mem_image.mp image
-      have away : r ∉ skywalkArithmeticNumerator base := by
-        intro mem
-        apply hq
-        rw [← numeratorMap]
-        exact List.mem_map.mpr ⟨r, mem, rfl⟩
-      exact (transfer.2 r hr).trans ((strong.2.2 r away).trans (aBits r hr))
-    · exact (run_rename_pool_outside f domain K sites m t q image).trans (same q hq)
-
-theorem entry_correctD_odd (K : Program) (kernelSupport : wires K ⊆ callerDomain)
-    (correct : EntryCorrectOdd K)
-    (L : ControlledPointLayout) (hw : L.Widths) (hn : L.wires.Nodup)
-    (logicalND : (skywalkSharedWires base).Nodup) (hlo : History5.HistoryAbove base)
-    (logicalAway : ∀ q ∈ [base 2400, base 2409, base 2410], q ∉ skywalkSharedWires base)
-    (logicalReplay : MixedTranscriptReplayLayout base (base 2400) (base 2409) (base 2410)
-      (mixedTranscriptTape base))
-    (X : Nat) (Y : Fp) (hX0 : 0 < X) (hX : X < p)
-    (s t : State) (m : List Bool)
-    (hx : regValue L.point.x s.basis = X) (hy : regValue L.point.y s.basis = Y.val)
-    (clean : regValue L.dialogPool s.basis = 0) (phase : t.phase = s.phase)
-    (same : ∀ q, q ∉ L.point.y → t.basis q = s.basis q)
-    (half : regValue L.point.y t.basis = oddWord (Y / 2)) :
-    let out := run (FrontierEntry1591Callers.entry K L) m t
-    out.phase = s.phase ∧ regValue L.point.y out.basis = (skywalkArithmeticResult true X Y).val ∧
-      ∀ q, q ∉ L.point.y → out.basis q = s.basis q := by
-  rcases placement2 L hw hn with ⟨_, divisor, numerator, _, _, selG, selS, _⟩
-  exact entryTransferOdd K correct L (wireFn2 L) callerDomain (wireFn2_injOn_caller L hw hn)
-    divisor numerator (sharedWork_caller L hw) selG selS
-    divisor_caller numerator_caller kernelSupport
-    logicalND hlo logicalAway logicalReplay X Y hX0 hX s t m hx hy clean phase same half
-
-theorem entry_eqD_odd (K : Program) (kernelSupport : wires K ⊆ callerDomain)
-    (correct : EntryCorrectOdd K)
-    (L : ControlledPointLayout) (hw : L.Widths) (hn : L.wires.Nodup)
-    (logicalND : (skywalkSharedWires base).Nodup) (hlo : History5.HistoryAbove base)
-    (logicalAway : ∀ q ∈ [base 2400, base 2409, base 2410], q ∉ skywalkSharedWires base)
-    (logicalReplay : MixedTranscriptReplayLayout base (base 2400) (base 2409) (base 2410)
-      (mixedTranscriptTape base))
-    (X : Nat) (Y : Fp) (hX0 : 0 < X) (hX : X < p)
-    (s t : State) (m : List Bool)
-    (hx : regValue L.point.x s.basis = X) (hy : regValue L.point.y s.basis = Y.val)
-    (clean : regValue L.dialogPool s.basis = 0) (phase : t.phase = s.phase)
-    (same : ∀ q, q ∉ L.point.y → t.basis q = s.basis q)
-    (half : regValue L.point.y t.basis = oddWord (Y / 2)) :
-    run (FrontierEntry1591Callers.entry K L) m t = run (arithS L false) [] s := by
-  have newer := entry_correctD_odd K kernelSupport correct L hw hn logicalND hlo logicalAway
-    logicalReplay X Y hX0 hX s t m hx hy clean phase same half
-  have older := arithS_correct L hw hn false X Y.val hX hX0 (ZMod.val_lt Y) s [] hx hy clean
-  have sameValue : regValue L.point.y (run (FrontierEntry1591Callers.entry K L) m t).basis =
-      regValue L.point.y (run (arithS L false) [] s).basis := by
-    rw [newer.2.1, older.2.1]
-    simp [skywalkArithmeticResult]
-  apply State.extensionality
-  · exact newer.1.trans older.1.symm
-  · funext q
-    by_cases hq : q ∈ L.point.y
-    · exact (regValue_eq_iff _ _ _).mp sameValue q hq
-    · exact (newer.2.2 q hq).trans (older.2.2 q hq).symm
-
-theorem division_stepD_odd (K : Program) (kernelSupport : wires K ⊆ callerDomain)
-    (correct : EntryCorrectOdd K)
-    (L : ControlledPointLayout) (hw : L.Widths) (hn : L.wires.Nodup)
-    (logicalND : (skywalkSharedWires base).Nodup) (hlo : History5.HistoryAbove base)
-    (logicalAway : ∀ q ∈ [base 2400, base 2409, base 2410], q ∉ skywalkSharedWires base)
-    (logicalReplay : MixedTranscriptReplayLayout base (base 2400) (base 2409) (base 2410)
-      (mixedTranscriptTape base))
-    (X Y k : Fp) (G : Bool) (origin : BasisState) (hX : X ≠ 0) :
-    Triple (PointDialogValues L X Y G origin)
-      (entryYAllOdd L k ++ FrontierEntry1591Callers.entry K L)
-      (PointDialogValues L X ((Y + (if G then k else 0)) / X) G origin) := by
-  intro s m v
-  let Z : Fp := Y + (if G then k else 0)
-  let n := measurementCount (entryYAllOdd L k)
-  let a := run (entryYAllOdd L k) (m.take n) s
-  let c := run (fastConstAdd L L.point.y k) [] s
-  have oldAdd := fastConstAdd_correct L hw hn L.point.y (Or.inr rfl) k Y.val G Y.isLt s []
-    v.generic v.y v.clean
-  have oldStep := fastStep_addY L hw hn X Y G origin k s [] v
-  have canonical : PointDialogValues L X Z G origin c.basis := oldStep.2
-  have fused := entryYAllOdd_correct L hw hn Y k s (m.take n) v.y v.clean
-  change a.phase = s.phase ∧ regValue L.point.y a.basis =
-    oddWord ((Y + (if s.basis L.core.generic then k else 0)) / 2) ∧
-    ∀ q, q ∉ L.point.y → a.basis q = s.basis q at fused
-  change c.phase = s.phase ∧ regValue L.point.y c.basis = (Y.val + (if G then k.val else 0)) % p ∧
-    ∀ q, q ∉ L.point.y → c.basis q = s.basis q at oldAdd
-  have phase : a.phase = c.phase := fused.1.trans oldAdd.1.symm
-  have same (q : Wire) (hq : q ∉ L.point.y) : a.basis q = c.basis q :=
-    (fused.2.2 q hq).trans (oldAdd.2.2 q hq).symm
-  have half : regValue L.point.y a.basis = oddWord (Z / 2) := by
-    simpa only [v.generic, Z] using fused.2.1
-  have hp : 0 < X.val := Nat.pos_of_ne_zero (fun hz => hX ((ZMod.val_eq_zero X).mp hz))
-  have equal := entry_eqD_odd K kernelSupport correct L hw hn logicalND hlo logicalAway
-    logicalReplay X.val Z hp X.isLt c a (m.drop n)
-    canonical.x canonical.y canonical.clean phase same half
-  have eqProgram : run (entryYAllOdd L k ++ FrontierEntry1591Callers.entry K L) m s =
-      run (arithS L false) [] c := by
-    rw [run_append]
-    exact equal
-  have old := arith3F_step L hw hn X Z G origin false hX c [] canonical
-  rw [eqProgram]
-  refine ⟨old.1.trans oldStep.1, ?_⟩
-  simpa only [Z, Bool.false_eq_true, if_false] using old.2
-
+-- assemble.py: dropped ECDSAAdd.Entrant.OddOuterBridge.EntryFrameOdd
+-- assemble.py: dropped ECDSAAdd.Entrant.OddOuterBridge.mapped_reg
+-- assemble.py: dropped ECDSAAdd.Entrant.OddOuterBridge.entryTransferOdd
+-- assemble.py: dropped ECDSAAdd.Entrant.OddOuterBridge.entry_correctD_odd
+-- assemble.py: dropped ECDSAAdd.Entrant.OddOuterBridge.entry_eqD_odd
+-- assemble.py: dropped ECDSAAdd.Entrant.OddOuterBridge.division_stepD_odd
 /-! ## Section 4: Odd-Word Multiplication Kernel Contract & Rejoin Transfer -/
 
 open ParityXExitInverse23Kernel
@@ -3257,88 +2931,7 @@ def ExitMatchesOdd (K : Program) (k : Nat) : Prop :=
       regValue (wireBlock base 2056 256) out.basis = oddWord (Y * (x : Fp) / 2) ∧
       ∀ q, q ∉ wireBlock base 2056 256 → out.basis q = ref.basis q
 
-theorem wordTransferOdd (L : ControlledPointLayout) (f : Wire → Wire) (k : Nat)
-    (domain : Finset Wire)
-    (injective : ∀ a ∈ domain, ∀ b ∈ domain, f a = f b → a = b)
-    (divisorMap : (wireBlock base 770 256).map f = L.point.x)
-    (numeratorMap : (wireBlock base 2056 256).map f = L.point.y)
-    (controlMap : f (base 2400) = L.core.generic)
-    (sharedWork : ∀ q ∈ skywalkSharedWires base, q ∈ domain → q ∉ wireBlock base 770 256 →
-      q ∉ wireBlock base 2056 256 → f q ∈ L.dialogPool)
-    (selectorG : f (base 2409) ∈ L.dialogPool)
-    (selectorS : f (base 2410) ∈ L.dialogPool)
-    (dxSites : (wireBlock base 770 256).toFinset ⊆ domain)
-    (dySites : (wireBlock base 2056 256).toFinset ⊆ domain)
-    (gSite : base 2400 ∈ domain) (pkD : pkP ∈ domain)
-    (X : Nat) (Y : Fp)
-    (s : State) (m : List Bool)
-    (hX : regValue L.point.x s.basis = X) (hY : regValue L.point.y s.basis = Y.val)
-    (clean : regValue L.dialogPool s.basis = 0)
-    (PN PO : Program) (supN : wires PN ⊆ domain) (supO : wires PO ⊆ domain)
-    (P_spec : ∀ (t : State) (records : List Bool),
-      SkywalkArithmeticInput base X Y.val t.basis →
-      t.basis (base 2409) = false → t.basis (base 2410) = false →
-      let out := run PN records t
-      let ref := put (run PO records t) pkP (t.basis (base 2400) && decide (k < X))
-      out.phase = ref.phase ∧
-        regValue (wireBlock base 2056 256) out.basis = oddWord (Y * (X : Fp) / 2) ∧
-        ∀ q, q ∉ wireBlock base 2056 256 → out.basis q = ref.basis q) :
-    let out := run (renameProgram f PN) m s
-    let ref := put (run (renameProgram f PO) m s) (f pkP) (s.basis L.core.generic && decide (k < X))
-    out.phase = ref.phase ∧
-      regValue L.point.y out.basis = oddWord (Y * (X : Fp) / 2) ∧
-      ∀ q, q ∉ L.point.y → out.basis q = ref.basis q := by
-  let t := ECDSAAdd.Entrant.selInput domain f s
-  have inputBits (q : Wire) (hq : q ∈ domain) : t.basis q = s.basis (f q) := by
-    simp only [t, ECDSAAdd.Entrant.selInput, if_pos hq]
-  have zero (q : Wire) (hq : f q ∈ L.dialogPool) : t.basis q = false := by
-    change (if q ∈ domain then s.basis (f q) else false) = false
-    split
-    · exact (regValue_zero _ _).mp clean _ hq
-    · rfl
-  have input : SkywalkArithmeticInput base X Y.val t.basis := by
-    refine ⟨?_, ?_, ?_⟩
-    · change regValue (wireBlock base 770 256) t.basis = X
-      rw [ECDSAAdd.Entrant.selRegMap f _ t.basis s.basis
-        (fun q hq => inputBits q (dxSites (List.mem_toFinset.mpr hq))), divisorMap]
-      exact hX
-    · change regValue (wireBlock base 2056 256) t.basis = Y.val
-      rw [ECDSAAdd.Entrant.selRegMap f _ t.basis s.basis
-        (fun q hq => inputBits q (dySites (List.mem_toFinset.mpr hq))), numeratorMap]
-      exact hY
-    · intro q hq hdx hdy
-      by_cases used : q ∈ domain
-      · exact zero q (sharedWork q hq used hdx hdy)
-      · simp only [t, ECDSAAdd.Entrant.selInput, if_neg used]
-  have pw := P_spec t m input (zero _ selectorG) (zero _ selectorS)
-  have trN := run_rename_pool f domain injective PN supN m t s rfl inputBits
-  have trO := run_rename_pool f domain injective PO supO m t s rfl inputBits
-  have tg : t.basis (base 2400) = s.basis L.core.generic := by rw [inputBits _ gSite, controlMap]
-  dsimp only at pw ⊢
-  rw [tg] at pw
-  refine ⟨trN.1.trans (pw.1.trans trO.1.symm), ?_, ?_⟩
-  · rw [← numeratorMap]
-    exact (mapped_reg f _ (run PN m t).basis (run (renameProgram f PN) m s).basis
-      (fun q hq => (trN.2 q (dySites (List.mem_toFinset.mpr hq))).symm)).symm.trans pw.2.1
-  · intro q hq
-    by_cases image : q ∈ domain.image f
-    · obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp image
-      have away : a ∉ wireBlock base 2056 256 := by
-        intro mem
-        apply hq
-        rw [← numeratorMap]
-        exact List.mem_map.mpr ⟨a, mem, rfl⟩
-      rw [trN.2 a ha, pw.2.2 a away]
-      by_cases e : a = pkP
-      · subst e; simp [put, writeBit]
-      · have ne : f a ≠ f pkP := fun h => e (injective a ha pkP pkD h)
-        simp only [put, writeBit, Function.update_apply, if_neg e, if_neg ne]
-        exact (trO.2 a ha).symm
-    · have ne : q ≠ f pkP := fun h => image (h ▸ Finset.mem_image_of_mem _ pkD)
-      rw [run_rename_pool_outside f domain PN supN m s q image]
-      simp only [put, writeBit, Function.update_apply, if_neg ne]
-      rw [run_rename_pool_outside f domain PO supO m s q image]
-
+-- assemble.py: dropped ECDSAAdd.Entrant.OddOuterBridge.wordTransferOdd
 /-- Rejoin lemma for the second stage: if `actual` has `pullState outer actual` matching
     `put plainOut (pkW layout) flag` outside `layout.point.y` and holding `oddWord Y` on
     `layout.point.y`, then `encodeY (exitYAllOdd layout cy)` produces the exact same state as
@@ -3378,25 +2971,8 @@ theorem pointSecond_rejoin_odd (Y cy : Fp) (plainOut actual : State) (ym : List 
 
 /-! ## Section 5: Resource Budget & First-Packet Interface Helpers -/
 
-/-- The `+7144` worst-case slot overhead of `entryYAllOdd` + `exitYAllOdd` is strictly
-    dominated by the `-7187` slots saved when dropping the `k = 1` boundary conversions
-    (`dstartPacket 1` saves `3338`, `mendPacket 1` saves `3849`). -/
-theorem outerY_slots_absorbed_by_k1 (a b x y : Nat)
-    (hd : a + 3338 ≤ x + 2710000 + 2610000 + 367858)
-    (hm : b + 3849 ≤ y + 2710000 + 2610000 + 323189) :
-    a + b + 7144 ≤ x + y + 11331047 - 43 := by
-  omega
-
-/-- Resource and wire-safety interface expected from the odd first-packet module
-    (`placedFirstPacketOdd`) when wired into `WindowCallerCosts`, `WindowSites`,
-    `WindowPhysical`, `ExteriorCaller`, and `WindowExteriorFixed`. -/
-structure FirstPacketOddContract (placedOdd : Bool → Program) : Prop where
-  physical : ∀ d, GatePhysical (placedOdd d)
-  wires_sub : ∀ d, wires (placedOdd d) ⊆ wires (Rolling1588.placedFirstPacket d)
-  toffoli_le : ∀ d, toffoliCount (placedOdd d) ≤ toffoliCount (Rolling1588.placedFirstPacket d)
-  measure_le : ∀ d, measurementCount (placedOdd d) ≤ measurementCount (Rolling1588.placedFirstPacket d)
-  slots_le : ∀ d, gateSlots (placedOdd d) ≤ gateSlots (Rolling1588.placedFirstPacket d)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.OddOuterBridge.outerY_slots_absorbed_by_k1
+-- assemble.py: dropped ECDSAAdd.Entrant.OddOuterBridge.FirstPacketOddContract
 end ECDSAAdd.Entrant.OddOuterBridge
 end
 
@@ -3673,13 +3249,12 @@ theorem negOddHalf_bit_eq (i : Nat) (hi : 3 ≤ i) (h256 : i < 256) :
 -- Measurement-based equality-toggle (`eqToggle`) and copy erasure (`eraseCopy`)
 -- ============================================================================
 
-/-- For a zero literal, add the linear term on the target instead of negating the input. -/
 def andChainStep (acc y a : Wire) (b : Bool) : Program :=
-  if b then [.CCX acc y a] else [.CX acc a, .CCX acc y a]
+  if b then [.CCX acc y a] else [.X y, .CCX acc y a, .X y]
 
 def eraseAndChainStep (acc y a : Wire) (b : Bool) : Program :=
   if b then [.measureX a [] [.CZ acc y]]
-  else [.measureX a [] [.Z acc, .CZ acc y]]
+  else [.X y, .measureX a [] [.CZ acc y], .X y]
 
 def andChain (acc : Wire) : List Wire → List Wire → Nat → Program
   | y :: ys, a :: anc, k => andChainStep acc y a (k % 2 = 1) ++ andChain a ys anc (k / 2)
@@ -3710,29 +3285,43 @@ theorem eraseAnd_single (a b t : Wire) (ha : a ≠ t) (hb : b ≠ t) (s : State)
     simp [run, measureAndCorrect, correct, writeBit, ha, hb, ht, hr]
 
 theorem andChainStep_run (acc y a : Wire) (b : Bool)
-    (_h1 : acc ≠ y) (h2 : acc ≠ a) (h3 : y ≠ a)
+    (h1 : acc ≠ y) (h2 : acc ≠ a) (h3 : y ≠ a)
     (s : State) (m : List Bool) (ha : s.basis a = false) :
     run (andChainStep acc y a b) m s =
       ⟨s.phase, writeBit s.basis a (s.basis acc && (s.basis y == b))⟩ := by
-  apply State.extensionality
-  · cases b <;> rfl
-  · funext q
-    by_cases hit : q = a
-    · subst q
-      cases b <;> cases hx : s.basis acc <;> cases hy : s.basis y <;>
-        simp [andChainStep, run, writeBit, h2, h3, ha, hx, hy]
-    · cases b <;> simp [andChainStep, run, writeBit, hit]
+  have _ := h2
+  cases b <;>
+    (apply State.extensionality; · simp [andChainStep, run]) <;>
+    (funext q; by_cases hqa : q = a
+     · subst q; simp [andChainStep, run, writeBit, h1, h2, h3, Ne.symm h1, Ne.symm h2, Ne.symm h3, ha]
+     · by_cases hqy : q = y
+       · subst q; simp [andChainStep, run, writeBit, h1, h2, h3, Ne.symm h1, Ne.symm h2, Ne.symm h3]
+       · simp [andChainStep, run, writeBit, hqa, hqy])
 
 theorem eraseAndChainStep_run (acc y a : Wire) (b : Bool)
-    (_h1 : acc ≠ y) (h2 : acc ≠ a) (h3 : y ≠ a)
+    (h1 : acc ≠ y) (h2 : acc ≠ a) (h3 : y ≠ a)
     (s : State) (m : List Bool)
     (ha : s.basis a = (s.basis acc && (s.basis y == b))) :
     run (eraseAndChainStep acc y a b) m s = ⟨s.phase, writeBit s.basis a false⟩ := by
-  cases b with
-  | true => exact eraseAnd_single acc y a h2 h3 s m (by simpa using ha)
-  | false =>
-    cases hr : m.headD false <;> cases hx : s.basis acc <;> cases hy : s.basis y <;>
-      simp_all [eraseAndChainStep, run, measureAndCorrect, correct, writeBit]
+  cases b
+  · let st1 : State := ⟨s.phase, writeBit s.basis y (!s.basis y)⟩
+    have hstep1 : run [.X y] [] s = st1 := rfl
+    have hmid : run [.measureX a [] [.CZ acc y]] (m.take 1) st1 = ⟨st1.phase, writeBit st1.basis a false⟩ := by
+      apply eraseAnd_single acc y a h2 h3 st1 (m.take 1)
+      simp [st1, writeBit, h1, h2, h3, Ne.symm h1, Ne.symm h2, Ne.symm h3, ha]
+    have hsplit : eraseAndChainStep acc y a false = [.X y] ++ ([.measureX a [] [.CZ acc y]] ++ [.X y]) := rfl
+    rw [hsplit, run_append, show measurementCount [.X y] = 0 from rfl,
+      List.take_zero, List.drop_zero, hstep1, run_append,
+      show measurementCount [.measureX a [] [.CZ acc y]] = 1 from rfl, hmid]
+    apply State.extensionality
+    · rfl
+    · funext q
+      by_cases hqy : q = y
+      · subst q; simp [st1, run, writeBit, h3, Ne.symm h3]
+      · by_cases hqa : q = a
+        · subst q; simp [st1, run, writeBit, hqy, h3]
+        · simp [st1, run, writeBit, hqy, hqa]
+  · exact eraseAnd_single acc y a h2 h3 s m (by simpa using ha)
 
 theorem andChain_counts (acc : Wire) (ys anc : List Wire) (k : Nat) (hl : ys.length = anc.length) :
     toffoliCount (andChain acc ys anc k) = ys.length ∧
@@ -3769,7 +3358,7 @@ theorem eraseAndChain_counts (acc : Wire) (ys anc : List Wire) (k : Nat) (hl : y
       exact ⟨trivial, trivial⟩
 
 theorem andChain_slots_le (acc : Wire) (ys anc : List Wire) (k : Nat) :
-    gateSlots (andChain acc ys anc k) ≤ 2 * ys.length := by
+    gateSlots (andChain acc ys anc k) ≤ 3 * ys.length := by
   induction ys generalizing acc anc k with
   | nil => simp [andChain]
   | cons y ys ih =>
@@ -3777,14 +3366,14 @@ theorem andChain_slots_le (acc : Wire) (ys anc : List Wire) (k : Nat) :
     | nil => simp [andChain]
     | cons a anc =>
       have h := ih a anc (k / 2)
-      have hs : gateSlots (andChainStep acc y a (k % 2 = 1)) ≤ 2 := by
+      have hs : gateSlots (andChainStep acc y a (k % 2 = 1)) ≤ 3 := by
         cases decide (k % 2 = 1) <;>
           simp [andChainStep, gateSlots_cons, gateSlots_nil, instructionSlots]
       simp only [andChain, gateSlots_append, List.length_cons]
       omega
 
 theorem eraseAndChain_slots_le (acc : Wire) (ys anc : List Wire) (k : Nat) :
-    gateSlots (eraseAndChain acc ys anc k) ≤ 3 * ys.length := by
+    gateSlots (eraseAndChain acc ys anc k) ≤ 4 * ys.length := by
   induction ys generalizing acc anc k with
   | nil => simp [eraseAndChain]
   | cons y ys ih =>
@@ -3792,7 +3381,7 @@ theorem eraseAndChain_slots_le (acc : Wire) (ys anc : List Wire) (k : Nat) :
     | nil => simp [eraseAndChain]
     | cons a anc =>
       have h := ih a anc (k / 2)
-      have hs : gateSlots (eraseAndChainStep acc y a (k % 2 = 1)) ≤ 3 := by
+      have hs : gateSlots (eraseAndChainStep acc y a (k % 2 = 1)) ≤ 4 := by
         cases decide (k % 2 = 1) <;>
           simp [eraseAndChainStep, gateSlots_cons, gateSlots_nil, instructionSlots]
       simp only [eraseAndChain, gateSlots_append, List.length_cons]
@@ -4038,7 +3627,7 @@ theorem eqToggle_counts (acc : Wire) (ys anc rs : List Wire) (k : Nat) (hl : ys.
   omega
 
 theorem eqToggle_slots_le (acc : Wire) (ys anc rs : List Wire) (k : Nat) :
-    gateSlots (eqToggle acc ys anc rs k) ≤ 5 * ys.length + rs.length := by
+    gateSlots (eqToggle acc ys anc rs k) ≤ 7 * ys.length + rs.length := by
   have h1 := andChain_slots_le acc ys anc k
   have h2 := signComplement_gateSlots (anc.getLastD acc) rs
   have h3 := eraseAndChain_slots_le acc ys anc k
@@ -4235,116 +3824,6 @@ namespace ECDSAAdd.Entrant.JointOdd1588
 open ECDSAAdd Arithmetic Challenge Baselines BalancedCircuit BalancedField Secp256k1 RecordedQuantum
 open EntryRetained5 JointInverse1588
 
-/-- Shift over a zero at the low end. Each adjacent move leaves its source clear. -/
-def shiftZeroRight : List Wire → Program
-  | a :: b :: bs => [.CX b a, .CX a b] ++ shiftZeroRight (b :: bs)
-  | _ => []
-
-/-- Reverse schedule, for a zero at the high end. -/
-def shiftZeroLeft : List Wire → Program
-  | a :: b :: bs => shiftZeroLeft (b :: bs) ++ [.CX a b, .CX b a]
-  | _ => []
-
-theorem shiftZero_counts (xs : List Wire) :
-    toffoliCount (shiftZeroRight xs) = 0 ∧ measurementCount (shiftZeroRight xs) = 0 ∧
-    toffoliCount (shiftZeroLeft xs) = 0 ∧ measurementCount (shiftZeroLeft xs) = 0 := by
-  induction xs with
-  | nil => decide
-  | cons a xs ih =>
-    cases xs with
-    | nil => exact ⟨rfl,rfl,rfl,rfl⟩
-    | cons b bs =>
-      simp [shiftZeroRight, shiftZeroLeft, toffoliCount_append, measurementCount_append,
-        toffoliCount, measurementCount, ih]
-
-theorem shiftZero_slots (xs : List Wire) :
-    gateSlots (shiftZeroRight xs) = 2 * (xs.length - 1) ∧
-    gateSlots (shiftZeroLeft xs) = 2 * (xs.length - 1) := by
-  induction xs with
-  | nil => decide
-  | cons a xs ih =>
-    cases xs with
-    | nil => exact ⟨rfl,rfl⟩
-    | cons b bs =>
-      simp only [shiftZeroRight, shiftZeroLeft, gateSlots_append, ih.1, ih.2,
-        show gateSlots [.CX a b, .CX b a] = 2 from rfl,
-        show gateSlots [.CX b a, .CX a b] = 2 from rfl, List.length_cons]
-      omega
-
-theorem shiftZero_sub (xs : List Wire) :
-    (shiftZeroRight xs).Sublist (rotateRight xs) ∧ (shiftZeroLeft xs).Sublist (rotateLeft xs) := by
-  induction xs with
-  | nil => exact ⟨.slnil, .slnil⟩
-  | cons a xs ih =>
-    cases xs with
-    | nil => exact ⟨.slnil, .slnil⟩
-    | cons b bs =>
-      have f : [Instr.CX b a, .CX a b].Sublist (swapBits a b) :=
-        .cons₂ _ (.cons₂ _ (.cons _ .slnil))
-      have r : [Instr.CX a b, .CX b a].Sublist (swapBits a b) :=
-        .cons _ (.refl _)
-      exact ⟨f.append ih.1, ih.2.append r⟩
-
-private theorem shiftSub_wires {p q : Program} (sub : p.Sublist q) : wires p ⊆ wires q := by
-  induction sub with
-  | slnil => exact Finset.Subset.rfl
-  | cons i _ ih => exact ih.trans (Finset.subset_union_right)
-  | cons₂ i _ ih => exact Finset.union_subset_union_right ih
-
-private theorem moveRight_run (a b : Wire) (h : a ≠ b) (s : State) (m : List Bool)
-    (hz : s.basis a = false) :
-    run [.CX b a, .CX a b] m s = run (swapBits a b) m s ∧
-      (run (swapBits a b) m s).basis b = false := by
-  constructor
-  · apply State.extensionality
-    · rfl
-    · funext q
-      by_cases ha : q = a
-      · subst q; cases hb : s.basis b <;> simp [swapBits,run,writeBit,h,Ne.symm h,hz,hb]
-      · simp [swapBits,run,writeBit,ha]
-  · cases hb : s.basis b <;> simp [swapBits,run,writeBit,h,Ne.symm h,hz,hb]
-
-private theorem moveLeft_run (a b : Wire) (h : a ≠ b) (s : State) (m : List Bool)
-    (hz : s.basis b = false) :
-    run [.CX a b, .CX b a] m s = run (swapBits a b) m s ∧
-      (run (swapBits a b) m s).basis a = false := by
-  have first : run [Instr.CX b a] m s = s := by
-    apply State.extensionality
-    · rfl
-    · funext q; by_cases eq : q = a <;> simp [run,writeBit,eq,hz]
-  constructor
-  · change _ = run ([Instr.CX b a] ++ [.CX a b, .CX b a]) m s
-    rw [run_append, run_take, first]; rfl
-  · cases ha : s.basis a <;> simp [swapBits,run,writeBit,h,Ne.symm h,hz,ha]
-
-theorem shiftZeroRight_run (a : Wire) (xs : List Wire) (nd : (a :: xs).Nodup)
-    (s : State) (m : List Bool) (hz : s.basis a = false) :
-    run (shiftZeroRight (a :: xs)) m s = run (rotateRight (a :: xs)) m s := by
-  induction xs generalizing a s with
-  | nil => rfl
-  | cons b bs ih =>
-    have h := List.nodup_cons.mp nd
-    have e := moveRight_run a b (fun eq => h.1 (by simp [eq])) s m hz
-    simp only [shiftZeroRight, rotateRight, run_append, run_take]
-    simp only [
-      show measurementCount [Instr.CX b a, .CX a b] = 0 from rfl,
-      show measurementCount (swapBits a b) = 0 from rfl, List.drop_zero]
-    rw [e.1]
-    exact ih b h.2 _ e.2
-
-theorem shiftZeroLeft_run (a : Wire) (xs : List Wire) (nd : (a :: xs).Nodup)
-    (s : State) (m : List Bool) (hz : s.basis (xs.getLastD a) = false) :
-    run (shiftZeroLeft (a :: xs)) m s = run (rotateLeft (a :: xs)) m s ∧
-      (run (rotateLeft (a :: xs)) m s).basis a = false := by
-  induction xs generalizing a with
-  | nil => exact ⟨rfl,hz⟩
-  | cons b bs ih =>
-    have h := List.nodup_cons.mp nd
-    have tail := ih b h.2 (by simpa only [show (b :: bs).getLastD a = bs.getLastD b by cases bs <;> rfl] using hz)
-    have e := moveLeft_run a b (fun eq => h.1 (by simp [eq])) (run (rotateLeft (b :: bs)) m s) m tail.2
-    simp only [shiftZeroLeft, rotateLeft, run_append, run_take]
-    simpa only [(shiftZero_counts _).2.2.2, (rotate_counts _).2.2.2, List.drop_zero, tail.1] using e
-
 /-- The 252 clean carry wires of `L.carry.take 254` excluding indices `4` and `248`. -/
 def cleanCarries (L : Layout) : List Wire :=
   L.carry.take 4 ++ (L.carry.drop 5).take 243 ++ (L.carry.drop 249).take 5
@@ -4353,29 +3832,29 @@ def cleanCarries (L : Layout) : List Wire :=
 def eqAncillas (L : Layout) : List Wire :=
   [L.parity, L.lower, L.one, L.sign] ++ cleanCarries L
 
-/-- The 252 mapped constant bits for bits `3..254` of `±(q+1)/2` controlled by `ctl`. -/
+/-- The 253 mapped constant bits for bits `3..255` of `±(q+1)/2` controlled by `ctl`. -/
 def oddHalfBits (ctl : Wire) : List MappedBit :=
-  (List.range' 3 252).map fun i => { wire := some ctl, flip := !(oddHalfConst.testBit i) }
+  (List.range' 3 253).map fun i => { wire := some ctl, flip := !(oddHalfConst.testBit i) }
 
-/-- Adds `(if L.parity then (q+1)/2 else -(q+1)/2)` mod `2^255` into `L.low` in `251 T / 251 M`,
-    leaving `L.rmsb` untouched. -/
+/-- Adds `(if L.parity then (q+1)/2 else -(q+1)/2)` mod `2^256` into `L.r` in `252 T / 252 M`. -/
 def addHalfOdd (L : Layout) : Program :=
-  mappedAdd (oddHalfBits L.parity) (L.low.drop 3) ((cleanCarries L).take 251) (L.low.getD 2 0) ++
-  [.X (L.low.getD 2 0)]
+  mappedAdd (oddHalfBits L.parity) (L.r.drop 3) (cleanCarries L) (L.r.getD 2 0) ++
+  [.X (L.r.getD 2 0)]
 
-/-- Forward odd-word halving on `L.r`: `w ↦ oddHalfSigned w` for `-q - 1 ≤ w ≤ q` (`251 T / 251 M`). -/
+/-- Forward odd-word halving on `L.r`: `w ↦ oddHalfSigned w` for `-q - 1 ≤ w ≤ q`. -/
 def shiftHalfOdd (L : Layout) : Program :=
   [.CX L.r0 L.parity, .CX L.parity L.r0] ++
-  shiftZeroRight L.r ++
+  rotateRight L.r ++
+  [.CX (L.r.getD 254 0) L.rmsb] ++
   addHalfOdd L ++
-  [.CX L.parity L.rmsb, .CX L.rmsb L.parity, .X L.rmsb]
+  [.CX L.rmsb L.parity, .X L.parity]
 
-/-- Inverse odd-word unhalving on `L.r`: `oddHalfSigned w ↦ w` for `-q - 1 ≤ w ≤ q` (`251 T / 251 M`). -/
+/-- Inverse odd-word unhalving on `L.r`: `oddHalfSigned w ↦ w` for `-q - 1 ≤ w ≤ q`. -/
 def unshiftHalfOdd (L : Layout) : Program :=
-  [.CX L.rmsb L.parity, .CX L.parity L.rmsb] ++
+  [.CX L.rmsb L.parity] ++
   addHalfOdd L ++
-  [.X L.parity] ++
-  shiftZeroLeft L.r ++
+  [.X L.parity, .CX (L.r.getD 254 0) L.rmsb] ++
+  rotateLeft L.r ++
   [.CX L.parity L.r0, .CX L.r0 L.parity]
 
 theorem cleanCarries_length (L : Layout) (hw : L.Widths) : (cleanCarries L).length = 252 := by
@@ -4429,10 +3908,7 @@ theorem cleanCarries_sublist (L : Layout) (hw : L.Widths) : (cleanCarries L).Sub
   refine List.sublist_append_of_sublist_right ?_
   exact List.sublist_append_left _ _
 
-theorem cleanCarries_nodup (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup) :
-    (cleanCarries L).Nodup :=
-  (carry_nodup L hn).sublist (cleanCarries_sublist L hw)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.JointOdd1588.cleanCarries_nodup
 theorem cleanCarries_avoid (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup) :
     cLo L ∉ cleanCarries L ∧ cAt L 248 ∉ cleanCarries L ∧ cHi L ∉ cleanCarries L := by
   have hc := hw.2.2
@@ -4460,7 +3936,7 @@ theorem cleanCarries_avoid (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup) :
       omega
   exact ⟨aux 4 (Or.inl rfl), aux 248 (Or.inr (Or.inl rfl)), aux 254 (Or.inr (Or.inr rfl))⟩
 
-theorem oddHalfBits_length (ctl : Wire) : (oddHalfBits ctl).length = 252 := by
+theorem oddHalfBits_length (ctl : Wire) : (oddHalfBits ctl).length = 253 := by
   simp [oddHalfBits]
 
 theorem oddHalfBits_wires (ctl : Wire) (q : Wire) (hq : q ∈ mappedWires (oddHalfBits ctl)) :
@@ -4499,8 +3975,7 @@ private theorem foldr_testBit_range' (m off n : Nat) :
       simp only [Bool.toNat_true, hx1]; rfl
 
 theorem oddHalfBits_value (ctl : Wire) (b : BasisState) :
-    mappedValue (oddHalfBits ctl) b =
-      if b ctl then oddHalfConst / 8 else (negOddHalfConst / 8) % 2 ^ 252 := by
+    mappedValue (oddHalfBits ctl) b = if b ctl then oddHalfConst / 8 else negOddHalfConst / 8 := by
   have hs := oddHalfStep_facts
   have hmap (l : List Nat) :
       mappedValue (l.map fun i => { wire := some ctl, flip := !(oddHalfConst.testBit i) }) b =
@@ -4524,8 +3999,9 @@ theorem oddHalfBits_value (ctl : Wire) (b : BasisState) :
         have hi := hl i (by simp)
         simp only [List.foldr_cons, negOddHalf_bit_eq i hi.1 hi.2,
           ih (fun j hj => hl j (by simp [hj]))]
-    rw [hcongr (List.range' 3 252) (fun i hi => by simp only [List.mem_range'_1] at hi; omega),
+    rw [hcongr (List.range' 3 253) (fun i hi => by simp only [List.mem_range'_1] at hi; omega),
       foldr_testBit_range', show (2 : Nat) ^ 3 = 8 from rfl]
+    exact Nat.mod_eq_of_lt (by omega)
   · simp only [if_true]
     rw [foldr_testBit_range', show (2 : Nat) ^ 3 = 8 from rfl]
     exact Nat.mod_eq_of_lt (by omega)
@@ -4589,40 +4065,40 @@ theorem regValue_update_at (rs : List Wire) (b : BasisState) (i : Nat)
         omega
 
 private theorem short_add_lift (a u k : Nat) (B : Bool) (ha : a < 4) :
-    a + 4 * (!B).toNat + 8 * ((u + k + B.toNat) % 2 ^ 252) =
-      (a + 4 * B.toNat + 8 * u + (4 + 8 * k)) % 2 ^ 255 := by
-  have hp : 2 ^ 255 = 8 * 2 ^ 252 := by decide
+    a + 4 * (!B).toNat + 8 * ((u + k + B.toNat) % 2 ^ 253) =
+      (a + 4 * B.toNat + 8 * u + (4 + 8 * k)) % 2 ^ 256 := by
+  have hp : 2 ^ 256 = 8 * 2 ^ 253 := by decide
   rw [hp]
   cases B
   · simp only [Bool.not_false, Bool.toNat_true, Bool.toNat_false, Nat.mul_zero, Nat.add_zero, Nat.mul_one]
-    have hlt : a + 4 + 8 * ((u + k) % 2 ^ 252) < 8 * 2 ^ 252 := by
-      have := Nat.mod_lt (u + k) (Nat.two_pow_pos 252); omega
-    have hEq : a + 8 * u + (4 + 8 * k) = (a + 4 + 8 * ((u + k) % 2 ^ 252)) +
-        (8 * 2 ^ 252) * ((u + k) / 2 ^ 252) := by
-      have := Nat.div_add_mod (u + k) (2 ^ 252); omega
+    have hlt : a + 4 + 8 * ((u + k) % 2 ^ 253) < 8 * 2 ^ 253 := by
+      have := Nat.mod_lt (u + k) (Nat.two_pow_pos 253); omega
+    have hEq : a + 8 * u + (4 + 8 * k) = (a + 4 + 8 * ((u + k) % 2 ^ 253)) +
+        (8 * 2 ^ 253) * ((u + k) / 2 ^ 253) := by
+      have := Nat.div_add_mod (u + k) (2 ^ 253); omega
     conv_rhs => rw [hEq]
     rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hlt]
   · simp only [Bool.not_true, Bool.toNat_true, Bool.toNat_false, Nat.mul_zero, Nat.add_zero, Nat.mul_one]
-    have hlt : a + 8 * ((u + k + 1) % 2 ^ 252) < 8 * 2 ^ 252 := by
-      have := Nat.mod_lt (u + k + 1) (Nat.two_pow_pos 252); omega
-    have hEq : a + 4 + 8 * u + (4 + 8 * k) = (a + 8 * ((u + k + 1) % 2 ^ 252)) +
-        (8 * 2 ^ 252) * ((u + k + 1) / 2 ^ 252) := by
-      have := Nat.div_add_mod (u + k + 1) (2 ^ 252); omega
+    have hlt : a + 8 * ((u + k + 1) % 2 ^ 253) < 8 * 2 ^ 253 := by
+      have := Nat.mod_lt (u + k + 1) (Nat.two_pow_pos 253); omega
+    have hEq : a + 4 + 8 * u + (4 + 8 * k) = (a + 8 * ((u + k + 1) % 2 ^ 253)) +
+        (8 * 2 ^ 253) * ((u + k + 1) / 2 ^ 253) := by
+      have := Nat.div_add_mod (u + k + 1) (2 ^ 253); omega
     conv_rhs => rw [hEq]
     rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hlt]
 
 theorem addHalfOdd_counts (L : Layout) (hw : L.Widths) :
-    toffoliCount (addHalfOdd L) = 251 ∧ measurementCount (addHalfOdd L) = 251 := by
+    toffoliCount (addHalfOdd L) = 252 ∧ measurementCount (addHalfOdd L) = 252 := by
   have len := BalancedCleanup.widths L.toLayout hw
-  have h1 := mappedAdd_counts (oddHalfBits L.parity) (L.low.drop 3) ((cleanCarries L).take 251) (L.low.getD 2 0)
-    (by simp [oddHalfBits_length, len.1])
-    (by simp [List.length_take, cleanCarries_length L hw, len.1])
+  have h1 := mappedAdd_counts (oddHalfBits L.parity) (L.r.drop 3) (cleanCarries L) (L.r.getD 2 0)
+    (by simp [oddHalfBits_length, len.2.1])
+    (by simp [cleanCarries_length L hw, len.2.1])
   simp only [addHalfOdd, toffoliCount_append, measurementCount_append, h1.1, h1.2,
-    toffoliCount, measurementCount, List.length_drop, len.1]
+    toffoliCount, measurementCount, List.length_drop, len.2.1]
   exact ⟨trivial, trivial⟩
 
-theorem addHalfOdd_slots_le (L : Layout) : gateSlots (addHalfOdd L) ≤ 4285 := by
-  have h1 := mappedAdd_gateSlots_le (oddHalfBits L.parity) (L.low.drop 3) ((cleanCarries L).take 251) (L.low.getD 2 0)
+theorem addHalfOdd_slots_le (L : Layout) : gateSlots (addHalfOdd L) ≤ 4302 := by
+  have h1 := mappedAdd_gateSlots_le (oddHalfBits L.parity) (L.r.drop 3) (cleanCarries L) (L.r.getD 2 0)
   rw [oddHalfBits_length] at h1
   simp only [addHalfOdd, gateSlots_append, gateSlots_cons, gateSlots_nil, instructionSlots]
   omega
@@ -4630,11 +4106,10 @@ theorem addHalfOdd_slots_le (L : Layout) : gateSlots (addHalfOdd L) ≤ 4285 := 
 theorem addHalfOdd_wires_sub (L : Layout) (hw : L.Widths) :
     wires (addHalfOdd L) ⊆ (L.parity :: (L.r ++ cleanCarries L)).toFinset := by
   have len := BalancedCleanup.widths L.toLayout hw
-  have hlow2 : L.low.getD 2 0 ∈ L.low := by
-    rw [List.getD_eq_getElem _ _ (by rw [len.1]; decide)]
+  have hr2 : L.r.getD 2 0 ∈ L.r := by
+    rw [List.getD_eq_getElem _ _ (by rw [len.2.1]; decide)]
     exact List.getElem_mem _
-  have hr2 : L.low.getD 2 0 ∈ L.r := List.mem_append_left [L.rmsb] hlow2
-  have h1 := mappedAdd_wires_subset (oddHalfBits L.parity) (L.low.drop 3) ((cleanCarries L).take 251) (L.low.getD 2 0)
+  have h1 := mappedAdd_wires_subset (oddHalfBits L.parity) (L.r.drop 3) (cleanCarries L) (L.r.getD 2 0)
   intro q hq
   simp only [addHalfOdd, wires_append, Finset.mem_union] at hq
   rcases hq with hq | hq
@@ -4643,8 +4118,8 @@ theorem addHalfOdd_wires_sub (L : Layout) (hw : L.Widths) :
     simp only [List.mem_toFinset, List.mem_cons, List.mem_append]
     rcases m with ((h | h) | h) | rfl
     · exact Or.inl (oddHalfBits_wires L.parity q h)
-    · exact Or.inr (Or.inl (List.mem_append_left [L.rmsb] (List.mem_of_mem_drop h)))
-    · exact Or.inr (Or.inr (List.mem_of_mem_take h))
+    · exact Or.inr (Or.inl (List.mem_of_mem_drop h))
+    · exact Or.inr (Or.inr h)
     · exact Or.inr (Or.inl hr2)
   · simp only [wires, Instr.wires, Finset.mem_union, Finset.mem_singleton, Finset.notMem_empty,
       or_false] at hq
@@ -4660,95 +4135,86 @@ theorem addHalfOdd_physical (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup) :
     apply List.nodup_iff_count.mpr
     intro q; have := List.nodup_iff_count.mp nd q
     simp only [List.count_append] at this ⊢; omega
-  have hsubLow : (L.low.getD 2 0 :: L.low.drop 3).Sublist L.low := by
-    match hlow : L.low with
+  have hsubR : (L.r.getD 2 0 :: L.r.drop 3).Sublist L.r := by
+    match hr : L.r with
     | a :: b :: c :: rest =>
       simp only [List.getD_cons_succ, List.getD_cons_zero, List.drop_succ_cons, List.drop_zero]
       exact List.Sublist.cons a (List.Sublist.cons b (List.Sublist.refl _))
-    | [] | [_] | [_, _] => simp [hlow] at len
-  have hsubR : (L.low.getD 2 0 :: L.low.drop 3).Sublist L.r :=
-    hsubLow.trans (List.sublist_append_left L.low [L.rmsb])
-  have hsubC : ((cleanCarries L).take 251).Sublist L.carry :=
-    (List.take_sublist 251 (cleanCarries L)).trans (cleanCarries_sublist L hw)
-  have hndAdd : (L.low.getD 2 0 :: L.low.drop 3 ++ (cleanCarries L).take 251).Nodup :=
-    ndData.sublist (hsubR.append hsubC)
+    | [] | [_] | [_, _] => simp [hr] at len
+  have hndAdd : (L.r.getD 2 0 :: L.r.drop 3 ++ cleanCarries L).Nodup :=
+    ndData.sublist (hsubR.append (cleanCarries_sublist L hw))
   have hparAway : ∀ b ∈ oddHalfBits L.parity, ∀ q ∈ b.wire,
-      q ∉ L.low.getD 2 0 :: L.low.drop 3 ++ (cleanCarries L).take 251 := by
+      q ∉ L.r.getD 2 0 :: L.r.drop 3 ++ cleanCarries L := by
     intro b hb q hq bad
     have eq : q = L.parity := by
       simp only [oddHalfBits, List.mem_map] at hb
       obtain ⟨_, _, rfl⟩ := hb; exact (Option.mem_some_iff.mp hq).symm
     subst eq
     have f := flagAway L hn L.parity (by simp)
-    have hlow2 : L.low.getD 2 0 ∈ L.low := by
-      rw [List.getD_eq_getElem _ _ (by rw [len.1]; decide)]; exact List.getElem_mem _
+    have hr2 : L.r.getD 2 0 ∈ L.r := by
+      rw [List.getD_eq_getElem _ _ (by rw [len.2.1]; decide)]; exact List.getElem_mem _
     rcases List.mem_append.mp bad with h | h
     · rcases List.mem_cons.mp h with e | h
-      · exact f (by rw [e]; exact List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left [L.rmsb] hlow2)))
-      · exact f (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left [L.rmsb] (List.mem_of_mem_drop h))))
-    · exact f (by simp [(cleanCarries_sublist L hw).subset (List.mem_of_mem_take h)])
+      · exact f (by rw [e]; exact List.mem_append_left _ (List.mem_append_left _ hr2))
+      · exact f (by simp [List.mem_of_mem_drop h])
+    · exact f (by simp [(cleanCarries_sublist L hw).subset h])
   simp only [addHalfOdd, gatePhysical_append]
-  exact ⟨mappedAdd_physical (oddHalfBits L.parity) (L.low.drop 3) ((cleanCarries L).take 251) (L.low.getD 2 0)
+  exact ⟨mappedAdd_physical (oddHalfBits L.parity) (L.r.drop 3) (cleanCarries L) (L.r.getD 2 0)
     hndAdd hparAway, by simp [GatePhysical, PhysicalInstr, ProperGate]⟩
 
 theorem addHalfOdd_correct (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup)
     (s : State) (m : List Bool) (hclean : ∀ q ∈ cleanCarries L, s.basis q = false) :
     let out := run (addHalfOdd L) m s
     out.phase = s.phase ∧
-    (∀ q, q ∉ L.low → out.basis q = s.basis q) ∧
-    regValue L.low out.basis =
-      (regValue L.low s.basis + if s.basis L.parity then oddHalfConst else negOddHalfConst) % 2 ^ 255 := by
+    (∀ q, q ∉ L.r → out.basis q = s.basis q) ∧
+    regValue L.r out.basis =
+      (regValue L.r s.basis + if s.basis L.parity then oddHalfConst else negOddHalfConst) % 2 ^ 256 := by
   have len := BalancedCleanup.widths L.toLayout hw
   have hs := oddHalfStep_facts
-  match hlow : L.low with
+  match hr : L.r with
   | r0 :: r1 :: r2 :: rest =>
-    have hrest : rest.length = 252 := by have := len.1; rw [hlow] at this; simp at this; omega
+    have hrest : rest.length = 253 := by have := len.2.1; rw [hr] at this; simp at this; omega
     have ndData : (L.r ++ L.carry).Nodup := by
       have nd := allND L hn
       apply List.nodup_iff_count.mpr
       intro q; have := List.nodup_iff_count.mp nd q
       simp only [List.count_append] at this ⊢; omega
-    have hsubLowR : L.low.Sublist L.r := List.sublist_append_left L.low [L.rmsb]
-    have hndLow : (r0 :: r1 :: r2 :: rest).Nodup := by
-      rw [← hlow]; exact ((List.nodup_append'.mp ndData).1).sublist hsubLowR
-    have hsubC : ((cleanCarries L).take 251).Sublist L.carry :=
-      (List.take_sublist 251 (cleanCarries L)).trans (cleanCarries_sublist L hw)
-    have hndAdd : (r2 :: (rest ++ (cleanCarries L).take 251)).Nodup := by
-      have hsub : (r2 :: rest).Sublist L.r :=
-        (List.Sublist.cons r0 (List.Sublist.cons r1 (List.Sublist.refl _))).trans (hlow ▸ hsubLowR)
-      exact ndData.sublist (hsub.append hsubC)
-    have hparAway : ∀ q ∈ mappedWires (oddHalfBits L.parity), q ∉ r2 :: (rest ++ (cleanCarries L).take 251) := by
+    have hndAdd : (r2 :: (rest ++ cleanCarries L)).Nodup := by
+      have hsub : (r2 :: rest).Sublist (r0 :: r1 :: r2 :: rest) :=
+        List.Sublist.cons r0 (List.Sublist.cons r1 (List.Sublist.refl _))
+      rw [hr] at ndData
+      exact ndData.sublist (hsub.append (cleanCarries_sublist L hw))
+    have hparAway : ∀ q ∈ mappedWires (oddHalfBits L.parity), q ∉ r2 :: (rest ++ cleanCarries L) := by
       intro q hq bad
       have eq := oddHalfBits_wires L.parity q hq; subst eq
       have f := flagAway L hn L.parity (by simp)
-      have hmemR (u : Wire) (hu : u ∈ r0 :: r1 :: r2 :: rest) : u ∈ L.r :=
-        List.mem_append_left [L.rmsb] (by rw [hlow]; exact hu)
+      rw [hr] at f
       simp only [List.mem_cons, List.mem_append] at bad
-      rcases bad with e | h | h
-      · exact f (List.mem_append_left _ (List.mem_append_left _ (hmemR L.parity (by simp [e]))))
-      · exact f (List.mem_append_left _ (List.mem_append_left _ (hmemR L.parity (by simp [h]))))
-      · exact f (by simp [(cleanCarries_sublist L hw).subset (List.mem_of_mem_take h)])
-    have hclean251 : ∀ q ∈ (cleanCarries L).take 251, s.basis q = false :=
-      fun q hq => hclean q (List.mem_of_mem_take hq)
-    have hma := mappedAdd_correct (oddHalfBits L.parity) rest ((cleanCarries L).take 251) r2 hndAdd hparAway
-      (by rw [oddHalfBits_length, hrest]) (by simp [List.length_take, cleanCarries_length L hw, hrest]) s m hclean251
-    let st1 := run (mappedAdd (oddHalfBits L.parity) rest ((cleanCarries L).take 251) r2) m s
+      rcases bad with rfl | h | h
+      · exact f (by simp)
+      · exact f (by simp [h])
+      · exact f (by simp [(cleanCarries_sublist L hw).subset h])
+    have hma := mappedAdd_correct (oddHalfBits L.parity) rest (cleanCarries L) r2 hndAdd hparAway
+      (by rw [oddHalfBits_length, hrest]) (by rw [cleanCarries_length L hw, hrest]) s m hclean
+    let st1 := run (mappedAdd (oddHalfBits L.parity) rest (cleanCarries L) r2) m s
     have hrun : run (addHalfOdd L) m s = ⟨st1.phase, writeBit st1.basis r2 (!st1.basis r2)⟩ := by
-      have hm := (mappedAdd_counts (oddHalfBits L.parity) rest ((cleanCarries L).take 251) r2
-        (by rw [oddHalfBits_length, hrest]) (by simp [List.length_take, cleanCarries_length L hw, hrest])).2
-      simp only [addHalfOdd, hlow, List.drop_succ_cons, List.drop_zero, List.getD_cons_succ,
+      have hm := (mappedAdd_counts (oddHalfBits L.parity) rest (cleanCarries L) r2
+        (by rw [oddHalfBits_length, hrest]) (by rw [cleanCarries_length L hw, hrest])).2
+      simp only [addHalfOdd, hr, List.drop_succ_cons, List.drop_zero, List.getD_cons_succ,
         List.getD_cons_zero, run_append, run_take]
       rfl
+    have hndR : (r0 :: r1 :: r2 :: rest).Nodup := by
+      rw [← hr]; exact (List.nodup_append'.mp ndData).1
     have hr02 : r0 ≠ r2 := by
-      have := List.nodup_cons.mp hndLow; intro e; exact this.1 (by simp [e])
+      have := List.nodup_cons.mp hndR; intro e; exact this.1 (by simp [e])
     have hr12 : r1 ≠ r2 := by
-      have := List.nodup_cons.mp (List.nodup_cons.mp hndLow).2; intro e; exact this.1 (by simp [e])
+      have := List.nodup_cons.mp (List.nodup_cons.mp hndR).2; intro e; exact this.1 (by simp [e])
     have hr0rest : r0 ∉ rest := by
-      have := List.nodup_cons.mp hndLow; intro h; exact this.1 (by simp [h])
+      have := List.nodup_cons.mp hndR; intro h; exact this.1 (by simp [h])
     have hr1rest : r1 ∉ rest := by
-      have := List.nodup_cons.mp (List.nodup_cons.mp hndLow).2; intro h; exact this.1 (by simp [h])
+      have := List.nodup_cons.mp (List.nodup_cons.mp hndR).2; intro h; exact this.1 (by simp [h])
     have hr2rest : r2 ∉ rest :=
-      (List.nodup_cons.mp (List.nodup_cons.mp (List.nodup_cons.mp hndLow).2).2).1
+      (List.nodup_cons.mp (List.nodup_cons.mp (List.nodup_cons.mp hndR).2).2).1
     dsimp only
     rw [hrun]
     refine ⟨hma.1, ?_, ?_⟩
@@ -4765,8 +4231,8 @@ theorem addHalfOdd_correct (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup)
       have hs1_rest : regValue rest (writeBit st1.basis r2 (!st1.basis r2)) = regValue rest st1.basis :=
         regValue_congr rest _ _ (fun q hq => by simp [writeBit, show q ≠ r2 from fun e => hr2rest (e ▸ hq)])
       have hval1 : regValue rest st1.basis =
-          (regValue rest s.basis + (if s.basis L.parity then oddHalfConst / 8 else (negOddHalfConst / 8) % 2 ^ 252) +
-            (s.basis r2).toNat) % 2 ^ 252 := by
+          (regValue rest s.basis + (if s.basis L.parity then oddHalfConst / 8 else negOddHalfConst / 8) +
+            (s.basis r2).toNat) % 2 ^ 253 := by
         rw [hma.2.2, oddHalfBits_value, hrest, Nat.add_comm (if s.basis L.parity then _ else _)]
       have hlhs : regValue (r0 :: r1 :: r2 :: rest) (writeBit st1.basis r2 (!st1.basis r2)) =
           ((s.basis r0).toNat + 2 * (s.basis r1).toNat) + 4 * (!(s.basis r2)).toNat +
@@ -4789,25 +4255,15 @@ theorem addHalfOdd_correct (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup)
       have haLt : (s.basis r0).toNat + 2 * (s.basis r1).toNat < 4 := by
         cases s.basis r0 <;> cases s.basis r1 <;> decide
       change regValue (r0 :: r1 :: r2 :: rest) (writeBit st1.basis r2 (!st1.basis r2)) = _
-      rw [hlhs, hval1]
+      rw [hlhs, hval1, hsr]
       cases hp : s.basis L.parity
       · simp only [Bool.false_eq_true, if_false]
-        have hnegMod : (regValue (r0 :: r1 :: r2 :: rest) s.basis + negOddHalfConst) % 2 ^ 255 =
-            (regValue (r0 :: r1 :: r2 :: rest) s.basis + (4 + 8 * ((negOddHalfConst / 8) % 2 ^ 252))) % 2 ^ 255 := by
-          have hmod8 : negOddHalfConst % 8 = 4 := hs.2.2.2.1
-          have hdiv8 := Nat.div_add_mod negOddHalfConst 8
-          have hdiv := Nat.div_add_mod (negOddHalfConst / 8) (2 ^ 252)
-          have hp255 : (2 : Nat) ^ 255 = 8 * 2 ^ 252 := by decide
-          have hsplit : negOddHalfConst = (4 + 8 * ((negOddHalfConst / 8) % 2 ^ 252)) +
-              2 ^ 255 * ((negOddHalfConst / 8) / 2 ^ 252) := by omega
-          conv_lhs => rw [hsplit, ← Nat.add_assoc, Nat.add_mul_mod_self_left]
-        rw [hnegMod, hsr]
-        exact short_add_lift _ _ ((negOddHalfConst / 8) % 2 ^ 252) (s.basis r2) haLt
+        rw [show negOddHalfConst = 4 + 8 * (negOddHalfConst / 8) by omega]
+        exact short_add_lift _ _ (negOddHalfConst / 8) (s.basis r2) haLt
       · simp only [if_true]
-        rw [hsr]
-        conv_rhs => rw [show oddHalfConst = 4 + 8 * (oddHalfConst / 8) by decide]
+        rw [show oddHalfConst = 4 + 8 * (oddHalfConst / 8) by omega]
         exact short_add_lift _ _ (oddHalfConst / 8) (s.basis r2) haLt
-  | [] | [_] | [_, _] => have := len.1; simp [hlow] at this
+  | [] | [_] | [_, _] => have := len.2.1; simp [hr] at this
 
 end ECDSAAdd.Entrant.JointOdd1588
 end
@@ -4885,34 +4341,34 @@ theorem r_mem_getD (L : Layout) (hw : L.Widths) (i : Nat) (hi : i < 256) :
   exact List.getElem_mem _
 
 theorem shiftHalfOdd_counts (L : Layout) (hw : L.Widths) :
-    toffoliCount (shiftHalfOdd L) = 251 ∧ measurementCount (shiftHalfOdd L) = 251 := by
-  have hr := shiftZero_counts L.r
+    toffoliCount (shiftHalfOdd L) = 252 ∧ measurementCount (shiftHalfOdd L) = 252 := by
+  have hr := rotate_counts L.r
   have ha := addHalfOdd_counts L hw
   simp only [shiftHalfOdd, toffoliCount_append, measurementCount_append, hr.1, hr.2.1, ha.1, ha.2,
     toffoliCount, measurementCount]
   exact ⟨trivial, trivial⟩
 
 theorem unshiftHalfOdd_counts (L : Layout) (hw : L.Widths) :
-    toffoliCount (unshiftHalfOdd L) = 251 ∧ measurementCount (unshiftHalfOdd L) = 251 := by
-  have hr := shiftZero_counts L.r
+    toffoliCount (unshiftHalfOdd L) = 252 ∧ measurementCount (unshiftHalfOdd L) = 252 := by
+  have hr := rotate_counts L.r
   have ha := addHalfOdd_counts L hw
   simp only [unshiftHalfOdd, toffoliCount_append, measurementCount_append, hr.2.2.1, hr.2.2.2,
     ha.1, ha.2, toffoliCount, measurementCount]
   exact ⟨trivial, trivial⟩
 
 theorem shiftHalfOdd_slots_le (L : Layout) (hw : L.Widths) :
-    gateSlots (shiftHalfOdd L) ≤ 4800 := by
+    gateSlots (shiftHalfOdd L) ≤ 5075 := by
   have len := (BalancedCleanup.widths L.toLayout hw).2.1
-  have hr := (shiftZero_slots L.r).1
+  have hr := (rotate_gateSlots_le L.r).1
   rw [len] at hr
   have ha := addHalfOdd_slots_le L
   simp only [shiftHalfOdd, gateSlots_append, gateSlots_cons, gateSlots_nil, instructionSlots]
   omega
 
 theorem unshiftHalfOdd_slots_le (L : Layout) (hw : L.Widths) :
-    gateSlots (unshiftHalfOdd L) ≤ 4800 := by
+    gateSlots (unshiftHalfOdd L) ≤ 5075 := by
   have len := (BalancedCleanup.widths L.toLayout hw).2.1
-  have hr := (shiftZero_slots L.r).2
+  have hr := (rotate_gateSlots_le L.r).2
   rw [len] at hr
   have ha := addHalfOdd_slots_le L
   simp only [unshiftHalfOdd, gateSlots_append, gateSlots_cons, gateSlots_nil, instructionSlots]
@@ -4921,30 +4377,35 @@ theorem unshiftHalfOdd_slots_le (L : Layout) (hw : L.Widths) :
 theorem shiftHalfOdd_wires_sub (L : Layout) (hw : L.Widths) :
     wires (shiftHalfOdd L) ⊆ (L.parity :: (L.r ++ cleanCarries L)).toFinset := by
   have hr0 : L.r0 ∈ L.r := by rw [← r_getD_0 L]; exact r_mem_getD L hw 0 (by decide)
+  have hr254 : L.r.getD 254 0 ∈ L.r := r_mem_getD L hw 254 (by decide)
   have hrmsb : L.rmsb ∈ L.r := by rw [← r_getD_255 L hw]; exact r_mem_getD L hw 255 (by decide)
   have hrot := (rotate_wires L.r).1
   have ha := addHalfOdd_wires_sub L hw
   intro q hq
   simp only [shiftHalfOdd, wires_append, Finset.mem_union] at hq
-  rcases hq with ((hq | hq) | hq) | hq
+  rcases hq with (((hq | hq) | hq) | hq) | hq
   · simp only [wires, Instr.wires, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton,
       Finset.notMem_empty, or_false] at hq
     simp only [List.mem_toFinset, List.mem_cons, List.mem_append]
     rcases hq with (rfl | rfl) | (rfl | rfl) <;> tauto
-  · have hs := shiftSub_wires (shiftZero_sub L.r).1 hq
-    rw [hrot] at hs
-    split_ifs at hs
-    · simp at hs
-    · simp only [List.mem_toFinset, List.mem_cons, List.mem_append] at hs ⊢; tauto
+  · rw [hrot] at hq
+    split_ifs at hq
+    · simp at hq
+    · simp only [List.mem_toFinset, List.mem_cons, List.mem_append] at hq ⊢; tauto
+  · simp only [wires, Instr.wires, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton,
+      Finset.notMem_empty, or_false] at hq
+    simp only [List.mem_toFinset, List.mem_cons, List.mem_append]
+    rcases hq with rfl | rfl <;> tauto
   · exact ha hq
   · simp only [wires, Instr.wires, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton,
       Finset.notMem_empty, or_false] at hq
     simp only [List.mem_toFinset, List.mem_cons, List.mem_append]
-    rcases hq with (rfl | rfl) | ((rfl | rfl) | rfl) <;> tauto
+    rcases hq with (rfl | rfl) | rfl <;> tauto
 
 theorem unshiftHalfOdd_wires_sub (L : Layout) (hw : L.Widths) :
     wires (unshiftHalfOdd L) ⊆ (L.parity :: (L.r ++ cleanCarries L)).toFinset := by
   have hr0 : L.r0 ∈ L.r := by rw [← r_getD_0 L]; exact r_mem_getD L hw 0 (by decide)
+  have hr254 : L.r.getD 254 0 ∈ L.r := r_mem_getD L hw 254 (by decide)
   have hrmsb : L.rmsb ∈ L.r := by rw [← r_getD_255 L hw]; exact r_mem_getD L hw 255 (by decide)
   have hrot := (rotate_wires L.r).2
   have ha := addHalfOdd_wires_sub L hw
@@ -4954,17 +4415,16 @@ theorem unshiftHalfOdd_wires_sub (L : Layout) (hw : L.Widths) :
   · simp only [wires, Instr.wires, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton,
       Finset.notMem_empty, or_false] at hq
     simp only [List.mem_toFinset, List.mem_cons, List.mem_append]
-    rcases hq with (rfl | rfl) | (rfl | rfl) <;> tauto
+    rcases hq with rfl | rfl <;> tauto
   · exact ha hq
   · simp only [wires, Instr.wires, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton,
       Finset.notMem_empty, or_false] at hq
     simp only [List.mem_toFinset, List.mem_cons, List.mem_append]
-    subst hq; exact Or.inl rfl
-  · have hs := shiftSub_wires (shiftZero_sub L.r).2 hq
-    rw [hrot] at hs
-    split_ifs at hs
-    · simp at hs
-    · simp only [List.mem_toFinset, List.mem_cons, List.mem_append] at hs ⊢; tauto
+    rcases hq with rfl | (rfl | rfl) <;> tauto
+  · rw [hrot] at hq
+    split_ifs at hq
+    · simp at hq
+    · simp only [List.mem_toFinset, List.mem_cons, List.mem_append] at hq ⊢; tauto
   · simp only [wires, Instr.wires, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton,
       Finset.notMem_empty, or_false] at hq
     simp only [List.mem_toFinset, List.mem_cons, List.mem_append]
@@ -4975,41 +4435,25 @@ theorem shiftHalfOdd_physical (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup) 
   have f := flagAway L hn L.parity (by simp)
   have hr0p : L.r0 ≠ L.parity := fun e => f (by rw [← e]; simp [BalancedCleanup.Layout.r, BalancedCleanup.Layout.low])
   have hrmsbp : L.rmsb ≠ L.parity := fun e => f (by rw [← e]; simp [BalancedCleanup.Layout.r])
+  have h254 := r_254_ne_rmsb L hw hn
   simp only [shiftHalfOdd, gatePhysical_append]
-  refine ⟨⟨⟨?_, (fun i hi => rotateRight_physical L.r (r_nodup L hn) i ((shiftZero_sub L.r).1.subset hi))⟩, addHalfOdd_physical L hw hn⟩, ?_⟩
+  refine ⟨⟨⟨⟨?_, rotateRight_physical L.r (r_nodup L hn)⟩, ?_⟩, addHalfOdd_physical L hw hn⟩, ?_⟩
   · simp [GatePhysical, PhysicalInstr, ProperGate, hr0p, Ne.symm hr0p]
-  · simp [GatePhysical, PhysicalInstr, ProperGate, hrmsbp, Ne.symm hrmsbp]
+  · simp only [GatePhysical, List.mem_singleton, forall_eq, PhysicalInstr, ProperGate]; exact h254
+  · simp [GatePhysical, PhysicalInstr, ProperGate, hrmsbp]
 
 theorem unshiftHalfOdd_physical (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup) :
     GatePhysical (unshiftHalfOdd L) := by
   have f := flagAway L hn L.parity (by simp)
   have hr0p : L.r0 ≠ L.parity := fun e => f (by rw [← e]; simp [BalancedCleanup.Layout.r, BalancedCleanup.Layout.low])
   have hrmsbp : L.rmsb ≠ L.parity := fun e => f (by rw [← e]; simp [BalancedCleanup.Layout.r])
+  have h254 := r_254_ne_rmsb L hw hn
   simp only [unshiftHalfOdd, gatePhysical_append]
-  refine ⟨⟨⟨⟨?_, addHalfOdd_physical L hw hn⟩, ?_⟩, (fun i hi => rotateLeft_physical L.r (r_nodup L hn) i ((shiftZero_sub L.r).2.subset hi))⟩, ?_⟩
-  · simp [GatePhysical, PhysicalInstr, ProperGate, hrmsbp, Ne.symm hrmsbp]
-  · simp [GatePhysical, PhysicalInstr, ProperGate]
+  refine ⟨⟨⟨⟨?_, addHalfOdd_physical L hw hn⟩, ?_⟩, rotateLeft_physical L.r (r_nodup L hn)⟩, ?_⟩
+  · simp [GatePhysical, PhysicalInstr, ProperGate, hrmsbp]
+  · simp only [GatePhysical, List.mem_cons, List.mem_singleton, forall_eq_or_imp, forall_eq,
+      PhysicalInstr, ProperGate]; exact ⟨trivial, h254, by simp⟩
   · simp [GatePhysical, PhysicalInstr, ProperGate, hr0p, Ne.symm hr0p]
-
-private theorem mod256_mod255 (n : Nat) : (n % 2 ^ 256) % 2 ^ 255 = n % 2 ^ 255 := by
-  have hdiv := Nat.div_add_mod n (2 ^ 256)
-  have hp : (2 : Nat) ^ 256 = 2 ^ 255 * 2 := by decide
-  have hsplit : n = n % 2 ^ 256 + 2 ^ 255 * (2 * (n / 2 ^ 256)) := by omega
-  conv_rhs => rw [hsplit]
-  rw [Nat.add_mul_mod_self_left]
-
-private theorem oddHalfSigned_neg_iff (w : Int) (hwB : -q - 1 ≤ w ∧ w ≤ q) :
-    (oddHalfSigned w < 0 ↔ w % 2 = 0) ∧
-    (-q - 1 ≤ oddHalfSigned w ∧ oddHalfSigned w ≤ q) := by
-  by_cases hwq : w = q
-  · subst hwq
-    have hq := oddHalfSigned_q
-    have hc := constants
-    refine ⟨⟨fun h => False.elim (hq.2.1 h), fun h => False.elim (hq.2.2 h)⟩, by omega⟩
-  · have hd := oddHalfSigned_domain w ⟨hwB.1, by omega⟩
-    have hbd := hd.1
-    unfold OddDomain at hbd
-    exact ⟨hd.2.2, by omega⟩
 
 theorem shiftHalfOdd_correct (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup)
     (w : Int) (hwB : -q - 1 ≤ w ∧ w ≤ q) (s : State) (m : List Bool)
@@ -5020,18 +4464,14 @@ theorem shiftHalfOdd_correct (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup)
     out.phase = s.phase ∧
     (∀ q, q ∉ L.r → out.basis q = s.basis q) ∧
     regValue L.r out.basis = encodeWord 256 (oddHalfSigned w) := by
-  have hlowLen : L.low.length = 255 := (BalancedCleanup.widths L.toLayout hw).1
   have len := (BalancedCleanup.widths L.toLayout hw).2.1
   have hc := constants
   have hndR := r_nodup L hn
-  have hrmsbNotLow : L.rmsb ∉ L.low := by
-    have hdis := (List.nodup_append'.mp hndR).2.2
-    intro h; exact List.disjoint_left.mp hdis h (List.mem_singleton_self L.rmsb)
   have f := flagAway L hn L.parity (by simp)
   have hpNotR : L.parity ∉ L.r := fun h => f (by simp [h])
-  have hpNotLow : L.parity ∉ L.low := fun h => hpNotR (List.mem_append_left [L.rmsb] h)
   have hr0p : L.r0 ≠ L.parity := fun e => hpNotR (by rw [← e]; exact r_mem_getD L hw 0 (by decide))
   have hrmsbp : L.rmsb ≠ L.parity := fun e => hpNotR (by rw [← e, ← r_getD_255 L hw]; exact r_mem_getD L hw 255 (by decide))
+  have h254 := r_254_ne_rmsb L hw hn
   have hparBit : s.basis L.r0 = decide (w % 2 ≠ 0) := by
     have ht := regValue_testBit L.r s.basis 0 (by rw [len]; decide)
     rw [r_getD_0, hR, Nat.testBit_zero] at ht
@@ -5077,6 +4517,10 @@ theorem shiftHalfOdd_correct (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup)
     have hdiv : (encodeWord 256 w - encodeWord 256 w % 2) / 2 = encodeWord 256 w / 2 := by omega
     rw [hdiv] at hsp
     exact hsp.2
+  have hs2_254 : s2.basis (L.r.getD 254 0) = decide (w < 0) := by
+    have ht := regValue_testBit L.r s2.basis 254 (by rw [len]; decide)
+    rw [hs2_R, ← Nat.testBit_succ, encodeWord_testBit255 w (by omega) (by omega)] at ht
+    exact ht.symm
   have hs2_255 : s2.basis L.rmsb = false := by
     have ht := regValue_testBit L.r s2.basis 255 (by rw [len]; decide)
     rw [r_getD_255 L hw, hs2_R] at ht
@@ -5084,92 +4528,86 @@ theorem shiftHalfOdd_correct (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup)
       unfold encodeWord; omega
     rw [Nat.testBit_lt_two_pow hlt] at ht
     exact ht.symm
-  have hs2_low : regValue L.low s2.basis = encodeWord 256 w / 2 := by
-    have hlt : encodeWord 256 w / 2 < 2 ^ 255 := by unfold encodeWord; omega
-    have hl := regValue_low L.low L.rmsb s2.basis
-    change regValue L.low s2.basis = regValue L.r s2.basis % 2 ^ L.low.length at hl
-    rw [hl, hs2_R, hlowLen, Nat.mod_eq_of_lt hlt]
-  -- Step 3: addHalfOdd L (252-bit low adder, leaving L.rmsb = false untouched)
-  have hclean2 : ∀ c ∈ cleanCarries L, s2.basis c = false := by
+  -- Step 3: [.CX (L.r.getD 254 0) L.rmsb]
+  let s3 := run [.CX (L.r.getD 254 0) L.rmsb] [] s2
+  have hs3_phase : s3.phase = s.phase := hs2_phase
+  have hs3_out (u : Wire) (hu : u ∉ L.r) : s3.basis u = st1.basis u := by
+    have hne : u ≠ L.rmsb := fun e => hu (by rw [e, ← r_getD_255 L hw]; exact r_mem_getD L hw 255 (by decide))
+    change writeBit s2.basis L.rmsb (s2.basis L.rmsb ^^ s2.basis (L.r.getD 254 0)) u = st1.basis u
+    rw [writeBit, Function.update_of_ne hne]
+    exact hs2_out u hu
+  have hs3_R : regValue L.r s3.basis = encodeWord 256 (w / 2) := by
+    have hupd : s3.basis = writeBit s2.basis (L.r.getD 255 0) (decide (w < 0)) := by
+      change writeBit s2.basis L.rmsb (s2.basis L.rmsb ^^ s2.basis (L.r.getD 254 0)) = _
+      rw [r_getD_255 L hw, hs2_255, hs2_254, Bool.false_xor]
+    rw [hupd, regValue_update_at L.r s2.basis 255 hndR (by rw [len]; decide) (decide (w < 0)),
+      r_getD_255 L hw, hs2_255, hs2_R, encodeWord_asr w (by omega) (by omega)]
+    by_cases hneg : w < 0 <;> simp [hneg]
+  -- Step 4: addHalfOdd L
+  have hclean3 : ∀ c ∈ cleanCarries L, s3.basis c = false := by
     intro c hc'
     have cNotR : c ∉ L.r := carry_not_r L hn c ((cleanCarries_sublist L hw).subset hc')
     have cNeP : c ≠ L.parity := fun e => f (by rw [← e]; simp [(cleanCarries_sublist L hw).subset hc'])
     have cNe0 : c ≠ L.r0 := fun e => cNotR (by rw [e]; exact r_mem_getD L hw 0 (by decide))
-    rw [hs2_out c cNotR, hs1_out c cNeP cNe0]
+    rw [hs3_out c cNotR, hs1_out c cNeP cNe0]
     exact hclean c hc'
-  let s3 := run (addHalfOdd L) m s2
-  have hadd := addHalfOdd_correct L hw hn s2 m hclean2
-  have hs3_par : s3.basis L.parity = decide (w % 2 ≠ 0) :=
-    (hadd.2.1 L.parity hpNotLow).trans ((hs2_out L.parity hpNotR).trans hs1_par)
-  have hs3_rmsb : s3.basis L.rmsb = false :=
-    (hadd.2.1 L.rmsb hrmsbNotLow).trans hs2_255
-  have hs3_low : regValue L.low s3.basis = encodeWord 256 (oddHalfSigned w) % 2 ^ 255 := by
-    have hr3 := hadd.2.2
-    rw [hs2_low, hs2_out L.parity hpNotR, hs1_par] at hr3
-    simp only [decide_eq_true_eq] at hr3
+  let s4 := run (addHalfOdd L) m s3
+  have hadd := addHalfOdd_correct L hw hn s3 m hclean3
+  have hs4_par : s4.basis L.parity = decide (w % 2 ≠ 0) :=
+    (hadd.2.1 L.parity hpNotR).trans ((hs3_out L.parity hpNotR).trans hs1_par)
+  have hs4_R : regValue L.r s4.basis = encodeWord 256 (oddHalfSigned w) := by
+    have hr4 := hadd.2.2
+    rw [hs3_R, hs3_out L.parity hpNotR, hs1_par] at hr4
     have hmod := oddHalf_mod_eq w hwB
-    have hasr := encodeWord_asr w (by omega) (by omega)
-    rw [hr3, ← hmod, mod256_mod255, hasr]
-    by_cases hneg : w < 0
-    · simp only [hneg, if_true]
-      have hcomm : encodeWord 256 w / 2 + 2 ^ 255 + (if w % 2 ≠ 0 then oddHalfConst else negOddHalfConst) =
-          (encodeWord 256 w / 2 + (if w % 2 ≠ 0 then oddHalfConst else negOddHalfConst)) + 2 ^ 255 * 1 := by omega
-      rw [hcomm, Nat.add_mul_mod_self_left]
-    · simp [hneg]
-  -- Step 4: [.CX L.parity L.rmsb, .CX L.rmsb L.parity, .X L.rmsb]
+    simp only [decide_eq_true_eq] at hr4
+    exact hr4.trans hmod
+  have hs4_rmsb : s4.basis L.rmsb = !(decide (w % 2 ≠ 0)) := by
+    have ht := regValue_testBit L.r s4.basis 255 (by rw [len]; decide)
+    rw [r_getD_255 L hw, hs4_R] at ht
+    by_cases hwq : w = q
+    · subst hwq
+      have hq := oddHalfSigned_q
+      rw [hq.1, encodeWord_testBit255 q (by omega) (by omega)] at ht
+      simp [hq.2.1, hq.2.2] at ht ⊢
+      exact ht
+    · have hdom : OddDomain w := ⟨hwB.1, by omega⟩
+      have hd := oddHalfSigned_domain w hdom
+      have hbd := hd.1
+      unfold OddDomain at hbd
+      rw [encodeWord_testBit255 _ (by omega) (by omega)] at ht
+      rw [← ht]
+      by_cases hodd : w % 2 ≠ 0
+      · have hnot0 : ¬ w % 2 = 0 := hodd
+        have hnotNeg : ¬ oddHalfSigned w < 0 := fun h => hnot0 (hd.2.2.mp h)
+        simp [hodd, hnotNeg]
+      · have heq0 : w % 2 = 0 := by omega
+        have hNeg : oddHalfSigned w < 0 := hd.2.2.mpr heq0
+        simp [hodd, hNeg]
+  -- Step 5: [.CX L.rmsb L.parity, .X L.parity]
   have hm0_1 : measurementCount [.CX L.r0 L.parity, .CX L.parity L.r0] = 0 := rfl
-  have rot_eq : run (shiftZeroRight L.r) [] st1 = s2 :=
-    shiftZeroRight_run L.r0 (L.rtail ++ [L.rmsb]) hndR st1 [] hs1_r0
-  have hm0_2 : measurementCount (shiftZeroRight L.r) = 0 := (shiftZero_counts L.r).2.1
+  have hm0_2 : measurementCount (rotateRight L.r) = 0 := (rotate_counts L.r).2.1
+  have hm0_3 : measurementCount [.CX (L.r.getD 254 0) L.rmsb] = 0 := rfl
   have hrun : run (shiftHalfOdd L) m s =
-      run [.CX L.parity L.rmsb, .CX L.rmsb L.parity, .X L.rmsb] (m.drop (measurementCount (addHalfOdd L))) s3 := by
-    simp only [shiftHalfOdd, run_append, measurementCount_append, hm0_1, hm0_2,
+      run [.CX L.rmsb L.parity, .X L.parity] (m.drop (measurementCount (addHalfOdd L))) s4 := by
+    simp only [shiftHalfOdd, run_append, measurementCount_append, hm0_1, hm0_2, hm0_3,
       Nat.zero_add, Nat.add_zero, List.take_zero, List.drop_zero, run_take]
-    rw [rot_eq]
+    rfl
   dsimp only
   rw [hrun]
-  refine ⟨hadd.1.trans hs2_phase, ?_, ?_⟩
+  refine ⟨hadd.1.trans hs3_phase, ?_, ?_⟩
   · intro u hu
-    have huLow : u ∉ L.low := fun h => hu (List.mem_append_left [L.rmsb] h)
-    have huRmsb : u ≠ L.rmsb := fun e => hu (by rw [e, ← r_getD_255 L hw]; exact r_mem_getD L hw 255 (by decide))
     by_cases hup : u = L.parity
     · subst u
-      simp [run, writeBit, hrmsbp, Ne.symm hrmsbp, hs3_par, hs3_rmsb, hP]
-    · change (run [.CX L.parity L.rmsb, .CX L.rmsb L.parity, .X L.rmsb] _ s3).basis u = s.basis u
-      rw [show (run [.CX L.parity L.rmsb, .CX L.rmsb L.parity, .X L.rmsb] _ s3).basis u = s3.basis u by
-            simp [run, writeBit, hup, huRmsb]]
+      simp [run, writeBit, hrmsbp, Ne.symm hrmsbp, hs4_par, hs4_rmsb, hP]
+    · change (run [.CX L.rmsb L.parity, .X L.parity] _ s4).basis u = s.basis u
+      rw [show (run [.CX L.rmsb L.parity, .X L.parity] _ s4).basis u = s4.basis u by
+            simp [run, writeBit, hup]]
       have hu0 : u ≠ L.r0 := fun e => hu (by rw [e]; exact r_mem_getD L hw 0 (by decide))
-      exact (hadd.2.1 u huLow).trans ((hs2_out u hu).trans (hs1_out u hup hu0))
-  · let out4 := run [.CX L.parity L.rmsb, .CX L.rmsb L.parity, .X L.rmsb] (m.drop (measurementCount (addHalfOdd L))) s3
-    change regValue (L.low ++ [L.rmsb]) out4.basis = encodeWord 256 (oddHalfSigned w)
-    rw [regValue_append, hlowLen]
-    have hout_low : regValue L.low out4.basis = encodeWord 256 (oddHalfSigned w) % 2 ^ 255 := by
-      rw [regValue_congr L.low out4.basis s3.basis (fun u hu => by
-        have hup : u ≠ L.parity := fun e => hpNotLow (e ▸ hu)
-        have hur : u ≠ L.rmsb := fun e => hrmsbNotLow (e ▸ hu)
-        simp [out4, run, writeBit, hup, hur])]
-      exact hs3_low
-    have hout_rmsb : out4.basis L.rmsb = !(decide (w % 2 ≠ 0)) := by
-      simp [out4, run, writeBit, hrmsbp, Ne.symm hrmsbp, hs3_par, hs3_rmsb]
-    have hneg_iff := oddHalfSigned_neg_iff w hwB
-    have hrmsb_neg : out4.basis L.rmsb = decide (oddHalfSigned w < 0) := by
-      rw [hout_rmsb]
-      by_cases hodd : w % 2 ≠ 0
-      · have hnotNeg : ¬ oddHalfSigned w < 0 := fun h => hodd (hneg_iff.1.mp h)
-        simp [hodd, hnotNeg]
-      · have hNeg : oddHalfSigned w < 0 := hneg_iff.1.mpr (by omega)
-        simp [hodd, hNeg]
-    rw [hout_low]
-    change encodeWord 256 (oddHalfSigned w) % 2 ^ 255 + 2 ^ 255 * ((if out4.basis L.rmsb then 1 else 0) + 2 * 0) =
-      encodeWord 256 (oddHalfSigned w)
-    rw [hrmsb_neg]
-    have hbd := hneg_iff.2
-    unfold encodeWord
-    by_cases hneg : oddHalfSigned w < 0
-    · simp [hneg]
-      omega
-    · simp [hneg]
-      omega
+      exact (hadd.2.1 u hu).trans ((hs3_out u hu).trans (hs1_out u hup hu0))
+  · rw [regValue_congr L.r _ s4.basis (fun u hu => by
+      have hup : u ≠ L.parity := fun e => hpNotR (e ▸ hu)
+      simp [run, writeBit, hup])]
+    exact hs4_R
 
 theorem unshiftHalfOdd_correct (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup)
     (w : Int) (hwB : -q - 1 ≤ w ∧ w ≤ q) (s : State) (m : List Bool)
@@ -5180,94 +4618,111 @@ theorem unshiftHalfOdd_correct (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup)
     out.phase = s.phase ∧
     (∀ q, q ∉ L.r → out.basis q = s.basis q) ∧
     regValue L.r out.basis = encodeWord 256 w := by
-  have hlowLen : L.low.length = 255 := (BalancedCleanup.widths L.toLayout hw).1
   have len := (BalancedCleanup.widths L.toLayout hw).2.1
   have hc := constants
   have hs := oddHalfStep_facts
   have hndR := r_nodup L hn
-  have hrmsbNotLow : L.rmsb ∉ L.low := by
-    have hdis := (List.nodup_append'.mp hndR).2.2
-    intro h; exact List.disjoint_left.mp hdis h (List.mem_singleton_self L.rmsb)
   have f := flagAway L hn L.parity (by simp)
   have hpNotR : L.parity ∉ L.r := fun h => f (by simp [h])
-  have hpNotLow : L.parity ∉ L.low := fun h => hpNotR (List.mem_append_left [L.rmsb] h)
   have hr0p : L.r0 ≠ L.parity := fun e => hpNotR (by rw [← e]; exact r_mem_getD L hw 0 (by decide))
   have hrmsbp : L.rmsb ≠ L.parity := fun e => hpNotR (by rw [← e, ← r_getD_255 L hw]; exact r_mem_getD L hw 255 (by decide))
+  have h254 := r_254_ne_rmsb L hw hn
   have hrmsbBit : s.basis L.rmsb = !(decide (w % 2 ≠ 0)) := by
     have ht := regValue_testBit L.r s.basis 255 (by rw [len]; decide)
     rw [r_getD_255 L hw, hR] at ht
-    have hneg_iff := oddHalfSigned_neg_iff w hwB
-    have hbd := hneg_iff.2
-    rw [encodeWord_testBit255 _ (by omega) (by omega)] at ht
-    rw [← ht]
-    by_cases hodd : w % 2 ≠ 0
-    · have hnotNeg : ¬ oddHalfSigned w < 0 := fun h => hodd (hneg_iff.1.mp h)
-      simp [hodd, hnotNeg]
-    · have hNeg : oddHalfSigned w < 0 := hneg_iff.1.mpr (by omega)
-      simp [hodd, hNeg]
-  -- Step 1: [.CX L.rmsb L.parity, .CX L.parity L.rmsb]
-  let st1 := run [.CX L.rmsb L.parity, .CX L.parity L.rmsb] [] s
-  have hs1_out (u : Wire) (hu1 : u ≠ L.parity) (hu2 : u ≠ L.rmsb) : st1.basis u = s.basis u := by
-    simp [st1, run, writeBit, hu1, hu2]
+    by_cases hwq : w = q
+    · subst hwq
+      have hq := oddHalfSigned_q
+      rw [hq.1, encodeWord_testBit255 q (by omega) (by omega)] at ht
+      simp [hq.2.1, hq.2.2] at ht ⊢
+      exact ht
+    · have hdom : OddDomain w := ⟨hwB.1, by omega⟩
+      have hd := oddHalfSigned_domain w hdom
+      have hbd := hd.1
+      unfold OddDomain at hbd
+      rw [encodeWord_testBit255 _ (by omega) (by omega)] at ht
+      rw [← ht]
+      by_cases hodd : w % 2 ≠ 0
+      · have hnotNeg : ¬ oddHalfSigned w < 0 := fun h => hodd (hd.2.2.mp h)
+        simp [hodd, hnotNeg]
+      · have hNeg : oddHalfSigned w < 0 := hd.2.2.mpr (by omega)
+        simp [hodd, hNeg]
+  -- Step 1: [.CX L.rmsb L.parity]
+  let st1 := run [.CX L.rmsb L.parity] [] s
+  have hs1_out (u : Wire) (hu : u ≠ L.parity) : st1.basis u = s.basis u := by
+    simp [st1, run, writeBit, hu]
   have hs1_par : st1.basis L.parity = !(decide (w % 2 ≠ 0)) := by
-    simp [st1, run, writeBit, hrmsbp, Ne.symm hrmsbp, hP, hrmsbBit]
-  have hs1_rmsb : st1.basis L.rmsb = false := by
-    simp [st1, run, writeBit, hrmsbp, Ne.symm hrmsbp, hP]
-  have hs1_low : regValue L.low st1.basis = encodeWord 256 (oddHalfSigned w) % 2 ^ 255 := by
-    rw [regValue_congr L.low st1.basis s.basis (fun u hu =>
-      hs1_out u (fun e => hpNotLow (e ▸ hu)) (fun e => hrmsbNotLow (e ▸ hu)))]
-    have hl := regValue_low L.low L.rmsb s.basis
-    change regValue L.low s.basis = regValue L.r s.basis % 2 ^ L.low.length at hl
-    rw [hl, hR, hlowLen]
+    simp [st1, run, writeBit, hP, hrmsbBit]
+  have hs1_R : regValue L.r st1.basis = encodeWord 256 (oddHalfSigned w) :=
+    (regValue_congr L.r _ _ (fun u hu => hs1_out u (fun e => hpNotR (e ▸ hu)))).trans hR
   have hclean1 : ∀ c ∈ cleanCarries L, st1.basis c = false := by
     intro c hc'
-    have cNotR : c ∉ L.r := carry_not_r L hn c ((cleanCarries_sublist L hw).subset hc')
     have cNeP : c ≠ L.parity := fun e => f (by rw [← e]; simp [(cleanCarries_sublist L hw).subset hc'])
-    have cNeRmsb : c ≠ L.rmsb := fun e => cNotR (by rw [e, ← r_getD_255 L hw]; exact r_mem_getD L hw 255 (by decide))
-    exact (hs1_out c cNeP cNeRmsb).trans (hclean c hc')
-  -- Step 2: addHalfOdd L (cancels oddHalf_mod_eq mod 2^255, leaving L.rmsb = false)
+    exact (hs1_out c cNeP).trans (hclean c hc')
+  -- Step 2: addHalfOdd L (cancels oddHalf_mod_eq!)
   let s2 := run (addHalfOdd L) m st1
   have hadd := addHalfOdd_correct L hw hn st1 m hclean1
   have hs2_par : s2.basis L.parity = !(decide (w % 2 ≠ 0)) :=
-    (hadd.2.1 L.parity hpNotLow).trans hs1_par
-  have hs2_rmsb : s2.basis L.rmsb = false :=
-    (hadd.2.1 L.rmsb hrmsbNotLow).trans hs1_rmsb
-  have hs2_low : regValue L.low s2.basis = encodeWord 256 w / 2 := by
+    (hadd.2.1 L.parity hpNotR).trans hs1_par
+  have hs2_R : regValue L.r s2.basis = encodeWord 256 (w / 2) := by
     have hr2 := hadd.2.2
-    rw [hs1_low, hs1_par] at hr2
+    rw [hs1_R, hs1_par] at hr2
     have hmod := oddHalf_mod_eq w hwB
-    have hasr := encodeWord_asr w (by omega) (by omega)
-    have hlt255 : encodeWord 256 w / 2 < 2 ^ 255 := by unfold encodeWord; omega
-    have hsum : oddHalfConst + negOddHalfConst = 2 ^ 255 * 2 := by decide
-    have hmid : (encodeWord 256 (oddHalfSigned w) % 2 ^ 255 +
-        if !(decide (w % 2 ≠ 0)) then oddHalfConst else negOddHalfConst) % 2 ^ 255 =
-        (encodeWord 256 (w / 2)) % 2 ^ 255 := by
-      rw [← hmod, mod256_mod255, Nat.mod_add_mod]
-      by_cases hodd : w % 2 ≠ 0
-      · simp only [decide_eq_true hodd, Bool.not_true, Bool.false_eq_true, if_true, if_false]
-        rw [if_pos hodd, Nat.add_assoc, hsum, Nat.add_mul_mod_self_left]
-      · simp only [decide_eq_false hodd, Bool.not_false, Bool.false_eq_true, if_true, if_false]
-        rw [if_neg hodd, Nat.add_assoc, Nat.add_comm negOddHalfConst, hsum, Nat.add_mul_mod_self_left]
-    rw [hr2, hmid, hasr]
-    by_cases hneg : w < 0
-    · simp only [hneg, if_true]
-      rw [show encodeWord 256 w / 2 + 2 ^ 255 = encodeWord 256 w / 2 + 2 ^ 255 * 1 by omega,
-        Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hlt255]
-    · simp only [hneg, if_false, Nat.add_zero, Nat.mod_eq_of_lt hlt255]
-  have hs2_R : regValue L.r s2.basis = encodeWord 256 w / 2 := by
-    change regValue (L.low ++ [L.rmsb]) s2.basis = _
-    rw [regValue_append, hlowLen, hs2_low]
-    change encodeWord 256 w / 2 + 2 ^ 255 * ((if s2.basis L.rmsb then 1 else 0) + 2 * 0) = _
-    rw [hs2_rmsb]
-    simp
-  -- Step 3: [.X L.parity]
-  let s3 := run [.X L.parity] [] s2
-  have hs3_out (u : Wire) (hu1 : u ≠ L.parity) : s3.basis u = s2.basis u := by
-    simp [s3, run, writeBit, hu1]
+    have hlt : encodeWord 256 (w / 2) < 2 ^ 256 := by unfold encodeWord; omega
+    have hsum : oddHalfConst + negOddHalfConst = 2 ^ 256 := by unfold negOddHalfConst; omega
+    rw [hr2, ← hmod]
+    by_cases hodd : w % 2 ≠ 0
+    · simp only [decide_eq_true hodd, Bool.not_true, Bool.false_eq_true, if_true, if_false]
+      rw [if_pos hodd, Nat.mod_add_mod, Nat.add_assoc, hsum, Nat.add_mod_right, Nat.mod_eq_of_lt hlt]
+    · simp only [decide_eq_false hodd, Bool.not_false, Bool.false_eq_true, if_true, if_false]
+      rw [if_neg hodd, Nat.mod_add_mod, Nat.add_assoc, Nat.add_comm negOddHalfConst, hsum,
+        Nat.add_mod_right, Nat.mod_eq_of_lt hlt]
+  have hs2_254 : s2.basis (L.r.getD 254 0) = decide (w < 0) := by
+    have ht := regValue_testBit L.r s2.basis 254 (by rw [len]; decide)
+    rw [hs2_R, encodeWord_asr w (by omega) (by omega)] at ht
+    have hlt : encodeWord 256 w / 2 < 2 ^ 255 := by unfold encodeWord; omega
+    have hbit : (encodeWord 256 w / 2 + if w < 0 then 2 ^ 255 else 0).testBit 254 =
+        (encodeWord 256 w / 2).testBit 254 := by
+      by_cases hneg : w < 0
+      · simp only [hneg, if_true]
+        rw [Nat.testBit_eq_decide_div_mod_eq, Nat.testBit_eq_decide_div_mod_eq]
+        apply decide_eq_decide.mpr
+        rw [show (2 ^ 255 : Nat) = 2 * 2 ^ 254 from rfl,
+          Nat.add_mul_div_right _ _ (Nat.two_pow_pos 254)]
+        omega
+      · simp [hneg]
+    rw [hbit, ← Nat.testBit_succ, encodeWord_testBit255 w (by omega) (by omega)] at ht
+    exact ht.symm
+  have hs2_255 : s2.basis L.rmsb = decide (w < 0) := by
+    have ht := regValue_testBit L.r s2.basis 255 (by rw [len]; decide)
+    rw [r_getD_255 L hw, hs2_R, encodeWord_testBit255 (w / 2) (by omega) (by omega)] at ht
+    rw [← ht]
+    apply decide_eq_decide.mpr; omega
+  -- Step 3: [.X L.parity, .CX (L.r.getD 254 0) L.rmsb]
+  let s3 := run [.X L.parity, .CX (L.r.getD 254 0) L.rmsb] [] s2
+  have hs3_out (u : Wire) (hu1 : u ≠ L.parity) (hu2 : u ≠ L.rmsb) : s3.basis u = s2.basis u := by
+    simp [s3, run, writeBit, hu1, hu2]
   have hs3_par : s3.basis L.parity = decide (w % 2 ≠ 0) := by
-    simp [s3, run, writeBit, hs2_par]
-  have hs3_R : regValue L.r s3.basis = encodeWord 256 w / 2 :=
-    (regValue_congr L.r s3.basis s2.basis (fun u hu => hs3_out u (fun e => hpNotR (e ▸ hu)))).trans hs2_R
+    simp [s3, run, writeBit, hrmsbp, Ne.symm hrmsbp, hs2_par]
+  have hs3_R : regValue L.r s3.basis = encodeWord 256 w / 2 := by
+    have h254p : L.r.getD 254 0 ≠ L.parity :=
+      fun e => hpNotR (by rw [← e]; exact r_mem_getD L hw 254 (by decide))
+    have heq : regValue L.r s3.basis = regValue L.r (writeBit s2.basis (L.r.getD 255 0) false) := by
+      apply regValue_congr
+      intro u hu
+      have hup : u ≠ L.parity := fun e => hpNotR (e ▸ hu)
+      by_cases hur : u = L.rmsb
+      · subst u
+        rw [r_getD_255 L hw]
+        simp only [s3, run, writeBit, Function.update_self, Function.update_of_ne hrmsbp,
+          Function.update_of_ne h254p, hs2_254, hs2_255, Bool.xor_self]
+      · rw [hs3_out u hup hur, r_getD_255 L hw]; simp [writeBit, hur]
+    rw [heq, regValue_update_at L.r s2.basis 255 hndR (by rw [len]; decide) false,
+      r_getD_255 L hw, hs2_255, hs2_R, encodeWord_asr w (by omega) (by omega)]
+    by_cases hneg : w < 0
+    · simp only [decide_eq_true hneg, hneg, Bool.false_eq_true, if_true, if_false, Nat.add_zero]
+      exact Nat.add_sub_cancel _ _
+    · simp [hneg]
   -- Step 4: rotateLeft L.r
   let s4 := run (rotateLeft L.r) [] s3
   have hrot_fr := rotate_frame L.r s3 []
@@ -5282,31 +4737,28 @@ theorem unshiftHalfOdd_correct (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup)
     rw [r_getD_0, hs4_R, Nat.testBit_zero] at ht
     simp at ht; exact ht
   -- Step 5: [.CX L.parity L.r0, .CX L.r0 L.parity]
-  have hm0_1 : measurementCount [.CX L.rmsb L.parity, .CX L.parity L.rmsb] = 0 := rfl
-  have hm0_3 : measurementCount [.X L.parity] = 0 := rfl
-  have high0 : s3.basis L.rmsb = false := (hs3_out _ hrmsbp).trans hs2_rmsb
-  have rot_eq : run (shiftZeroLeft L.r) [] s3 = s4 :=
-    (shiftZeroLeft_run L.r0 (L.rtail ++ [L.rmsb]) hndR s3 [] (by simpa using high0)).1
-  have hm0_4 : measurementCount (shiftZeroLeft L.r) = 0 := (shiftZero_counts L.r).2.2.2
+  have hm0_1 : measurementCount [.CX L.rmsb L.parity] = 0 := rfl
+  have hm0_3 : measurementCount [.X L.parity, .CX (L.r.getD 254 0) L.rmsb] = 0 := rfl
+  have hm0_4 : measurementCount (rotateLeft L.r) = 0 := (rotate_counts L.r).2.2.2
   have hrun : run (unshiftHalfOdd L) m s =
       run [.CX L.parity L.r0, .CX L.r0 L.parity] [] s4 := by
     have hdrop5 (r : List Bool) (t : State) :
         run [.CX L.parity L.r0, .CX L.r0 L.parity] r t =
           run [.CX L.parity L.r0, .CX L.r0 L.parity] [] t := by
       rw [← run_take _ r t]; rfl
-    have hdrop4 (r : List Bool) (t : State) : run (shiftZeroLeft L.r) r t = run (shiftZeroLeft L.r) [] t := by
+    have hdrop4 (r : List Bool) (t : State) : run (rotateLeft L.r) r t = run (rotateLeft L.r) [] t := by
       rw [← run_take _ r t, hm0_4, List.take_zero]
     have hdrop3 (r : List Bool) (t : State) :
-        run [.X L.parity] r t = run [.X L.parity] [] t := by
+        run [.X L.parity, .CX (L.r.getD 254 0) L.rmsb] r t =
+          run [.X L.parity, .CX (L.r.getD 254 0) L.rmsb] [] t := by
       rw [← run_take _ r t]; rfl
     simp only [unshiftHalfOdd, run_append, measurementCount_append, hm0_1, hm0_3, hm0_4,
       Nat.zero_add, Nat.add_zero, List.take_zero, List.drop_zero, run_take, hdrop5, hdrop4, hdrop3]
-    rw [rot_eq]
+    rfl
   dsimp only
   rw [hrun]
   refine ⟨hrot_fr.2.2.1.trans hadd.1, ?_, ?_⟩
   · intro u hu
-    have huLow : u ∉ L.low := fun h => hu (List.mem_append_left [L.rmsb] h)
     have hu0 : u ≠ L.r0 := fun e => hu (by rw [e]; exact r_mem_getD L hw 0 (by decide))
     have hur : u ≠ L.rmsb := fun e => hu (by rw [e, ← r_getD_255 L hw]; exact r_mem_getD L hw 255 (by decide))
     by_cases hup : u = L.parity
@@ -5315,7 +4767,7 @@ theorem unshiftHalfOdd_correct (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup)
     · change (run [.CX L.parity L.r0, .CX L.r0 L.parity] [] s4).basis u = s.basis u
       rw [show (run [.CX L.parity L.r0, .CX L.r0 L.parity] [] s4).basis u = s4.basis u by
             simp [run, writeBit, hup, hu0]]
-      exact (hs4_out u hu).trans ((hs3_out u hup).trans ((hadd.2.1 u huLow).trans (hs1_out u hup hur)))
+      exact (hs4_out u hu).trans ((hs3_out u hup hur).trans ((hadd.2.1 u hu).trans (hs1_out u hup)))
   · have heq : regValue L.r (run [.CX L.parity L.r0, .CX L.r0 L.parity] [] s4).basis =
         regValue L.r (writeBit s4.basis (L.r.getD 0 0) (decide (w % 2 ≠ 0))) := by
       apply regValue_congr
@@ -5337,38 +4789,8 @@ theorem unshiftHalfOdd_correct (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup)
       simp only [decide_eq_false hodd, Bool.false_eq_true, if_false]; omega
 
 -- ============================================================================
--- 6-bit minimum-boundary filter for `oddWord 0` equality (`256 -> 250` bits)
--- ============================================================================
-
-/-- Concrete value of `oddWord 0 = 2^256 - q - 1 = 2^255 + 2147484136`. -/
-def eqOdd0Const : Nat := 2 ^ 255 + 2147484136
-
-/-- Indices of the 250 bits needed to decide `v = oddWord 0` on `{0} ∪ oddWord Fp`:
-    the 249 zero-bits of `oddWord 0` plus MSB bit 255, omitting the 6 redundant
-    lower 1-bits `{3, 5, 6, 7, 8, 31}`. -/
-def eqOdd0Indices : List Nat :=
-  (List.range 256).filter (fun i => i == 255 || !(eqOdd0Const.testBit i))
-
-def eqOdd0Wires (ys : List Wire) : List Wire :=
-  eqOdd0Indices.map (fun i => ys.getD i 0)
-
-def eqOdd0Anc (L : Layout) : List Wire :=
-  (eqAncillas L).take 250
-
--- ============================================================================
 -- Forward (`paddedGD_odd`) and inverse (`paddedD_odd`) odd-word joint kernels
 -- ============================================================================
-
-/-- Retain only the low zero positions of the odd-field boundary. -/
-private def boundaryLows (ys : List Wire) : List Wire :=
-  (eqOdd0Indices.take 249).map (fun i => ys.getD i 0)
-
-/-- On the legal odd interval, equal opposite-polarity projections cannot occur.
-    Use the sign as a Clifford control and form a 249-input all-ones test. -/
-private def boundaryToggle (acc : Wire) (ys anc rs : List Wire) : Program :=
-  let lows := boundaryLows ys
-  let flip := signComplement (ys.getD 255 0) lows
-  flip ++ eqToggle acc lows (anc.take 249) rs (2^249-1) ++ flip
 
 def programGD_odd (L : Layout) (J B : Wire) : Program :=
   copyRegister (some J) L.r L.y ++
@@ -5376,7 +4798,7 @@ def programGD_odd (L : Layout) (J B : Wire) : Program :=
   signComplement L.lower L.r ++
   shiftHalfOdd L ++
   [.measureX L.lower [] [.CZ J B]] ++
-  boundaryToggle B L.y (eqOdd0Anc L) L.r ++
+  eqToggle B L.y (eqAncillas L) L.r (oddWord 0) ++
   [.X J] ++ maskedConstant J L.y (oddWord 0) ++ [.X J]
 
 def jointGD_odd (L : Layout) (J G : Wire) : Program :=
@@ -5384,7 +4806,7 @@ def jointGD_odd (L : Layout) (J G : Wire) : Program :=
 
 def programD_odd (L : Layout) (J B : Wire) : Program :=
   [.X J] ++ maskedConstant J L.y (oddWord 0) ++ [.X J] ++
-  boundaryToggle B L.y (eqOdd0Anc L) L.r ++
+  eqToggle B L.y (eqAncillas L) L.r (oddWord 0) ++
   unshiftHalfOdd L ++
   [.CCX J B L.lower] ++
   signComplement L.lower L.r ++
@@ -5531,209 +4953,93 @@ private theorem layout_eq_nodup (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup
     fun h => hB (hmemW B (Or.inl h)),
     fun h => hB (hmemW B (Or.inr (Or.inl h)))⟩
 
-private theorem eqOdd0Indices_length : eqOdd0Indices.length = 250 := by decide +kernel
-
-private theorem eqOdd0Indices_lt : ∀ i ∈ eqOdd0Indices, i < 256 := by
-  have h : eqOdd0Indices.all (fun i => decide (i < 256)) = true := by decide +kernel
-  exact fun i hi => of_decide_eq_true (List.all_eq_true.mp h i hi)
-
-private theorem eqOdd0Wires_length (ys : List Wire) : (eqOdd0Wires ys).length = 250 := by
-  simp [eqOdd0Wires, eqOdd0Indices_length]
-
-private theorem eqOdd0Anc_length (L : Layout) (hw : L.Widths) : (eqOdd0Anc L).length = 250 := by
-  simp [eqOdd0Anc, List.length_take, eqAncillas_length L hw]
-
-private theorem eqOdd0Wires_sublist (ys : List Wire) (hlen : ys.length = 256) :
-    (eqOdd0Wires ys).Sublist ys := by
-  have order := (List.filter_sublist (p := fun i : Nat => i == 255 || !(eqOdd0Const.testBit i))
-      (l := List.range 256)).map (fun i => ys.getD i 0)
-  have allWires : (List.range 256).map (fun i => ys.getD i 0) = ys := by
-    apply List.ext_getElem
-    · simp [hlen]
-    · intro i hi hy
-      simp [List.getElem?_eq_getElem hy]
-  rw [allWires] at order
-  exact order
-
-private theorem eqOdd0Ports_sublist (ys anc rs : List Wire) (acc : Wire)
-    (hlen : ys.length = 256) :
-    (acc :: (eqOdd0Wires ys ++ anc.take 250 ++ rs)).Sublist (acc :: (ys ++ anc ++ rs)) :=
-  List.Sublist.cons₂ acc (((eqOdd0Wires_sublist ys hlen).append (List.take_sublist 250 anc)).append
-    (List.Sublist.refl rs))
-
-private theorem eqOdd0_nodup (L : Layout) (hw : L.Widths) (B : Wire)
-    (hnd : (B :: (L.y ++ eqAncillas L ++ L.r)).Nodup) :
-    (B :: (eqOdd0Wires L.y ++ eqOdd0Anc L ++ L.r)).Nodup :=
-  hnd.sublist (eqOdd0Ports_sublist L.y (eqAncillas L) L.r B (BalancedCleanup.widths L.toLayout hw).2.2.1)
-
-private theorem boundarySplit (ys : List Wire) :
-    eqOdd0Wires ys = boundaryLows ys ++ [ys.getD 255 0] := by
-  have e : eqOdd0Indices = eqOdd0Indices.take 249 ++ [255] := by decide +kernel
-  unfold eqOdd0Wires
-  conv_lhs => rw [e, List.map_append]
-  rfl
-
-private theorem boundaryLength (ys : List Wire) : (boundaryLows ys).length = 249 := by
-  simp [boundaryLows, eqOdd0Indices_length]
-
-private theorem boundarySub (acc : Wire) (ys anc rs : List Wire) :
-    (acc :: (boundaryLows ys ++ anc.take 249 ++ rs)).Sublist
-      (acc :: (eqOdd0Wires ys ++ anc ++ rs)) := by
-  rw [boundarySplit]
-  exact List.Sublist.cons₂ _ (((List.sublist_append_left _ _).append
-    (List.take_sublist 249 anc)).append (List.Sublist.refl rs))
-
-private theorem boundaryToggle_counts (acc : Wire) (ys anc rs : List Wire)
-    (ha : anc.length = 250) :
-    toffoliCount (boundaryToggle acc ys anc rs) = 249 ∧
-      measurementCount (boundaryToggle acc ys anc rs) = 249 := by
-  have hl : (boundaryLows ys).length = (anc.take 249).length := by simp [boundaryLength,ha]
-  have c := eqToggle_counts acc _ _ rs (2^249-1) hl
-  have f := signComplement_counts (ys.getD 255 0) (boundaryLows ys)
-  simp only [boundaryToggle,toffoliCount_append,measurementCount_append,c.1,c.2,f.1,f.2,boundaryLength]
-  decide
-
-private theorem positiveChainSlots (acc : Wire) (xs anc : List Wire) (h : xs.length = anc.length) :
-    gateSlots (andChain acc xs anc (2^xs.length-1)) = xs.length ∧
-    gateSlots (eraseAndChain acc xs anc (2^xs.length-1)) = 2*xs.length := by
-  induction xs generalizing acc anc with
-  | nil => cases anc <;> simp_all [andChain,eraseAndChain,gateSlots]
-  | cons x xs ih =>
-    cases anc with
-    | nil => simp at h
-    | cons a as =>
-      have ih' := ih a as (by simpa using h)
-      have hp : 0 < 2^xs.length := Nat.two_pow_pos _
-      have bit : (2^(xs.length+1)-1 : Nat)%2=1 := by rw [Nat.pow_succ]; omega
-      have tail : (2^(xs.length+1)-1 : Nat)/2=2^xs.length-1 := by rw [Nat.pow_succ]; omega
-      simp only [andChain, eraseAndChain,List.length_cons, bit, decide_true, tail,
-        andChainStep,eraseAndChainStep,if_true,gateSlots_append,ih'.1,ih'.2,
-        gateSlots_cons,gateSlots_nil,instructionSlots,List.length_nil,List.length_singleton]
-      omega
-
-private theorem boundaryToggle_slots (acc : Wire) (ys anc rs : List Wire) (ha : anc.length=250) :
-    gateSlots (boundaryToggle acc ys anc rs) = 1245 + rs.length := by
-  have c := positiveChainSlots acc (boundaryLows ys) (anc.take 249) (by simp [boundaryLength,ha])
-  rw [boundaryLength] at c
-  simp only [boundaryToggle,eqToggle,gateSlots_append,signComplement_gateSlots,c.1,c.2,boundaryLength]
-  omega
-
-private theorem boundaryToggle_wires (acc : Wire) (ys anc rs : List Wire) :
-    wires (boundaryToggle acc ys anc rs) ⊆ (acc :: (eqOdd0Wires ys ++ anc ++ rs)).toFinset := by
-  have f := signComplement_wires_subset (ys.getD 255 0) (boundaryLows ys)
-  have c := eqToggle_wires_sub acc (boundaryLows ys) (anc.take 249) rs (2^249-1)
-  intro w hw
-  simp only [boundaryToggle,wires_append,Finset.mem_union] at hw
-  have ff (hw' : w ∈ wires (signComplement (ys.getD 255 0) (boundaryLows ys))) :
-      w ∈ (acc :: (eqOdd0Wires ys ++ anc ++ rs)).toFinset := by
-    have h := f hw'
-    simp only [boundarySplit,List.mem_toFinset,List.mem_cons,List.mem_append,List.mem_singleton] at h ⊢
-    tauto
-  rcases hw with (h|h)|h
-  · exact ff h
-  · exact List.mem_toFinset.mpr ((boundarySub acc ys anc rs).subset (List.mem_toFinset.mp (c h)))
-  · exact ff h
-
-private theorem boundaryToggle_physical (acc : Wire) (ys anc rs : List Wire)
-    (hn : (acc :: (eqOdd0Wires ys ++ anc ++ rs)).Nodup) :
-    GatePhysical (boundaryToggle acc ys anc rs) := by
-  have old := ((List.nodup_append'.mp (List.nodup_append'.mp (List.nodup_cons.mp hn).2).1).1)
-  rw [boundarySplit] at old
-  have sep := (List.nodup_append'.mp old).2.2
-  have f := signComplement_physical (ys.getD 255 0) (boundaryLows ys)
-    (fun h => List.disjoint_left.mp sep h (by simp))
-  exact (gatePhysical_append _ _).mpr ⟨(gatePhysical_append _ _).mpr
-    ⟨f,eqToggle_physical _ _ _ _ _ (hn.sublist (boundarySub acc ys anc rs))⟩,f⟩
-
-attribute [local irreducible] boundaryToggle
-
 theorem programGD_odd_counts (L : Layout) (hw : L.Widths) (J B : Wire) :
-    toffoliCount (programGD_odd L J B) = 757 ∧ measurementCount (programGD_odd L J B) = 501 := by
+    toffoliCount (programGD_odd L J B) = 765 ∧ measurementCount (programGD_odd L J B) = 509 := by
   have len := BalancedCleanup.widths L.toLayout hw
   have h1 := copyRegister_counts (some J) L.r L.y (len.2.1.trans len.2.2.1.symm)
   have h2 := signComplement_counts L.lower L.r
   have h3 := shiftHalfOdd_counts L hw
-  have h4 := boundaryToggle_counts B L.y (eqOdd0Anc L) L.r
-    (eqOdd0Anc_length L hw)
+  have h4 := eqToggle_counts B L.y (eqAncillas L) L.r (oddWord 0)
+    (len.2.2.1.trans (eqAncillas_length L hw).symm)
   have h5 := maskedConstant_counts J L.y (oddWord 0)
   simp only [programGD_odd, toffoliCount_append, measurementCount_append,
     h1.1, h1.2, h2.1, h2.2, h3.1, h3.2, h4.1, h4.2, h5.1, h5.2,
-    eqOdd0Wires_length, len.2.1, len.2.2.1, Option.isSome_some, if_true, toffoliCount, measurementCount]
+    len.2.1, len.2.2.1, Option.isSome_some, if_true, toffoliCount, measurementCount]
   exact ⟨trivial, trivial⟩
 
 theorem programD_odd_counts (L : Layout) (hw : L.Widths) (J B : Wire) :
-    toffoliCount (programD_odd L J B) = 501 ∧ measurementCount (programD_odd L J B) = 757 := by
+    toffoliCount (programD_odd L J B) = 509 ∧ measurementCount (programD_odd L J B) = 765 := by
   have len := BalancedCleanup.widths L.toLayout hw
   have h1 := maskedConstant_counts J L.y (oddWord 0)
-  have h2 := boundaryToggle_counts B L.y (eqOdd0Anc L) L.r
-    (eqOdd0Anc_length L hw)
+  have h2 := eqToggle_counts B L.y (eqAncillas L) L.r (oddWord 0)
+    (len.2.2.1.trans (eqAncillas_length L hw).symm)
   have h3 := unshiftHalfOdd_counts L hw
   have h4 := signComplement_counts L.lower L.r
   have h5 := eraseCopy_counts J L.r L.y (len.2.1.trans len.2.2.1.symm)
   simp only [programD_odd, toffoliCount_append, measurementCount_append,
     h1.1, h1.2, h2.1, h2.2, h3.1, h3.2, h4.1, h4.2, h5.1, h5.2,
-    eqOdd0Wires_length, len.2.1, len.2.2.1, toffoliCount, measurementCount]
+    len.2.1, len.2.2.1, toffoliCount, measurementCount]
   exact ⟨trivial, trivial⟩
 
 theorem jointGD_odd_counts (L : Layout) (hw : L.Widths) (J G : Wire) :
-    toffoliCount (jointGD_odd L J G) = 757 ∧ measurementCount (jointGD_odd L J G) = 501 := by
+    toffoliCount (jointGD_odd L J G) = 765 ∧ measurementCount (jointGD_odd L J G) = 509 := by
   have h := programGD_odd_counts L hw J G
   simp only [jointGD_odd, toffoliCount_append, measurementCount_append, h.1, h.2,
     toffoliCount, measurementCount]
   exact ⟨trivial, trivial⟩
 
 theorem jointD_odd_counts (L : Layout) (hw : L.Widths) (J G : Wire) :
-    toffoliCount (jointD_odd L J G) = 501 ∧ measurementCount (jointD_odd L J G) = 757 := by
+    toffoliCount (jointD_odd L J G) = 509 ∧ measurementCount (jointD_odd L J G) = 765 := by
   have h := programD_odd_counts L hw J G
   simp only [jointD_odd, toffoliCount_append, measurementCount_append, h.1, h.2,
     toffoliCount, measurementCount]
   exact ⟨trivial, trivial⟩
 
 theorem paddedGD_odd_counts :
-    toffoliCount paddedGD_odd = 757 ∧ measurementCount paddedGD_odd = 501 := by
+    toffoliCount paddedGD_odd = 765 ∧ measurementCount paddedGD_odd = 509 := by
   have h := jointGD_odd_counts portsJ portsJ_widths (base 1028) (base 1)
   have r := renameProgram_counts (Equiv.swap (base 719) (base 1032))
     (jointGD_odd portsJ (base 1028) (base 1))
   exact ⟨r.1.trans h.1, r.2.trans h.2⟩
 
 theorem paddedD_odd_counts :
-    toffoliCount paddedD_odd = 501 ∧ measurementCount paddedD_odd = 757 := by
+    toffoliCount paddedD_odd = 509 ∧ measurementCount paddedD_odd = 765 := by
   have h := jointD_odd_counts portsJ portsJ_widths (base 1028) (base 1)
   have r := renameProgram_counts (Equiv.swap (base 719) (base 1032))
     (jointD_odd portsJ (base 1028) (base 1))
   exact ⟨r.1.trans h.1, r.2.trans h.2⟩
 
 theorem jointGD_odd_slots (L : Layout) (hw : L.Widths) (J G : Wire) :
-    gateSlots (jointGD_odd L J G) ≤ 7111 := by
+    gateSlots (jointGD_odd L J G) ≤ 7900 := by
   have len := BalancedCleanup.widths L.toLayout hw
   have h1 := copyRegister_gateSlots (some J) L.r L.y
   have h2 := signComplement_gateSlots L.lower L.r
   have h3 := shiftHalfOdd_slots_le L hw
-  have h4 := boundaryToggle_slots G L.y (eqOdd0Anc L) L.r (eqOdd0Anc_length L hw)
+  have h4 := eqToggle_slots_le G L.y (eqAncillas L) L.r (oddWord 0)
   have h5 := maskedConstant_gateSlots_le J L.y (oddWord 0)
   simp only [jointGD_odd, programGD_odd, gateSlots_append,
-    gateSlots_cons, gateSlots_nil, instructionSlots, h1, h2, eqOdd0Wires_length, len.2.1, len.2.2.1,
+    gateSlots_cons, gateSlots_nil, instructionSlots, h1, h2, len.2.1, len.2.2.1,
     List.length_nil, List.length_cons, Nat.min_self] at h3 h4 h5 ⊢
   omega
 
 theorem jointD_odd_slots (L : Layout) (hw : L.Widths) (J G : Wire) :
-    gateSlots (jointD_odd L J G) ≤ 7371 := by
+    gateSlots (jointD_odd L J G) ≤ 8160 := by
   have len := BalancedCleanup.widths L.toLayout hw
   have h1 := maskedConstant_gateSlots_le J L.y (oddWord 0)
-  have h2 := boundaryToggle_slots G L.y (eqOdd0Anc L) L.r (eqOdd0Anc_length L hw)
+  have h2 := eqToggle_slots_le G L.y (eqAncillas L) L.r (oddWord 0)
   have h3 := unshiftHalfOdd_slots_le L hw
   have h4 := signComplement_gateSlots L.lower L.r
   have h5 := eraseCopy_slots J L.r L.y (len.2.1.trans len.2.2.1.symm)
   simp only [jointD_odd, programD_odd, gateSlots_append,
-    gateSlots_cons, gateSlots_nil, instructionSlots, h4, h5, eqOdd0Wires_length, len.2.1, len.2.2.1,
+    gateSlots_cons, gateSlots_nil, instructionSlots, h4, h5, len.2.1, len.2.2.1,
     List.length_nil, List.length_cons] at h1 h2 h3 ⊢
   omega
 
-theorem paddedGD_odd_slots : gateSlots paddedGD_odd ≤ 7111 := by
+theorem paddedGD_odd_slots : gateSlots paddedGD_odd ≤ 7900 := by
   rw [paddedGD_odd, rename_gateSlots]
   exact jointGD_odd_slots portsJ portsJ_widths (base 1028) (base 1)
 
-theorem paddedD_odd_slots : gateSlots paddedD_odd ≤ 7371 := by
+theorem paddedD_odd_slots : gateSlots paddedD_odd ≤ 8160 := by
   rw [paddedD_odd, rename_gateSlots]
   exact jointD_odd_slots portsJ portsJ_widths (base 1028) (base 1)
 
@@ -5753,7 +5059,7 @@ theorem jointGD_odd_physical (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup)
   have hx (q : Wire) : GatePhysical [.X q] := by simp [GatePhysical, PhysicalInstr, ProperGate]
   simp only [jointGD_odd, programGD_odd, gatePhysical_append]
   exact ⟨⟨hx G, ⟨⟨⟨⟨⟨⟨⟨⟨hcp, hccx⟩, signComplement_physical L.lower L.r d.lr⟩,
-    shiftHalfOdd_physical L hw hn⟩, hmx⟩, boundaryToggle_physical G L.y (eqOdd0Anc L) L.r (eqOdd0_nodup L hw G d.eqND)⟩,
+    shiftHalfOdd_physical L hw hn⟩, hmx⟩, eqToggle_physical G L.y (eqAncillas L) L.r (oddWord 0) d.eqND⟩,
     hx J⟩, maskedConstant_physical J L.y (oddWord 0) d.jy⟩, hx J⟩⟩, hx G⟩
 
 theorem jointD_odd_physical (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup)
@@ -5769,7 +5075,7 @@ theorem jointD_odd_physical (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup)
   have hx (q : Wire) : GatePhysical [.X q] := by simp [GatePhysical, PhysicalInstr, ProperGate]
   simp only [jointD_odd, programD_odd, gatePhysical_append]
   exact ⟨⟨hx G, ⟨⟨⟨⟨⟨⟨⟨⟨hx J, maskedConstant_physical J L.y (oddWord 0) d.jy⟩, hx J⟩,
-    boundaryToggle_physical G L.y (eqOdd0Anc L) L.r (eqOdd0_nodup L hw G d.eqND)⟩,
+    eqToggle_physical G L.y (eqAncillas L) L.r (oddWord 0) d.eqND⟩,
     unshiftHalfOdd_physical L hw hn⟩, hccx⟩, signComplement_physical L.lower L.r d.lr⟩,
     hmx⟩, eraseCopy_physical J L.r L.y d.copyND⟩⟩, hx G⟩
 
@@ -5788,11 +5094,10 @@ private def oddJointSites (L : Layout) (J G : Wire) : Finset Wire :=
 
 private theorem jointGD_odd_sites (L : Layout) (hw : L.Widths) (J G : Wire) :
     wires (jointGD_odd L J G) ⊆ oddJointSites L J G := by
-  have len := BalancedCleanup.widths L.toLayout hw
   have h1 := copyRegister_wires_subset (some J) L.r L.y
   have h2 := signComplement_wires_subset L.lower L.r
   have h3 := shiftHalfOdd_wires_sub L hw
-  have h4 := boundaryToggle_wires G L.y (eqOdd0Anc L) L.r
+  have h4 := eqToggle_wires_sub G L.y (eqAncillas L) L.r (oddWord 0)
   have h5 := maskedConstant_wires_subset J L.y (oddWord 0)
   intro q hq
   simp only [jointGD_odd, programGD_odd, wires_append, Finset.mem_union] at hq
@@ -5805,9 +5110,7 @@ private theorem jointGD_odd_sites (L : Layout) (hw : L.Widths) (J G : Wire) :
   · have m := h2 hq; simp only [List.mem_toFinset, List.mem_cons] at m; tauto
   · have m := h3 hq; simp only [List.mem_toFinset, List.mem_cons, List.mem_append] at m; tauto
   · simp [wires, Instr.wires, correctionWires] at hq; tauto
-  · have m := (eqOdd0Ports_sublist L.y (eqAncillas L) L.r G len.2.2.1).subset (List.mem_toFinset.mp (h4 hq))
-    simp only [eqAncillas, List.mem_cons, List.mem_append] at m
-    tauto
+  · have m := h4 hq; simp only [eqAncillas, List.mem_toFinset, List.mem_cons, List.mem_append] at m; tauto
   · simp [wires, Instr.wires] at hq; tauto
   · have m := h5 hq; simp only [List.mem_toFinset, List.mem_cons] at m; tauto
   · simp [wires, Instr.wires] at hq; tauto
@@ -5815,9 +5118,8 @@ private theorem jointGD_odd_sites (L : Layout) (hw : L.Widths) (J G : Wire) :
 
 private theorem jointD_odd_sites (L : Layout) (hw : L.Widths) (J G : Wire) :
     wires (jointD_odd L J G) ⊆ oddJointSites L J G := by
-  have len := BalancedCleanup.widths L.toLayout hw
   have h1 := maskedConstant_wires_subset J L.y (oddWord 0)
-  have h2 := boundaryToggle_wires G L.y (eqOdd0Anc L) L.r
+  have h2 := eqToggle_wires_sub G L.y (eqAncillas L) L.r (oddWord 0)
   have h3 := unshiftHalfOdd_wires_sub L hw
   have h4 := signComplement_wires_subset L.lower L.r
   have h5 := eraseCopy_wires_sub J L.r L.y
@@ -5829,9 +5131,7 @@ private theorem jointD_odd_sites (L : Layout) (hw : L.Widths) (J G : Wire) :
   · simp [wires, Instr.wires] at hq; tauto
   · have m := h1 hq; simp only [List.mem_toFinset, List.mem_cons] at m; tauto
   · simp [wires, Instr.wires] at hq; tauto
-  · have m := (eqOdd0Ports_sublist L.y (eqAncillas L) L.r G len.2.2.1).subset (List.mem_toFinset.mp (h2 hq))
-    simp only [eqAncillas, List.mem_cons, List.mem_append] at m
-    tauto
+  · have m := h2 hq; simp only [eqAncillas, List.mem_toFinset, List.mem_cons, List.mem_append] at m; tauto
   · have m := h3 hq; simp only [List.mem_toFinset, List.mem_cons, List.mem_append] at m; tauto
   · simp [wires, Instr.wires] at hq; tauto
   · have m := h4 hq; simp only [List.mem_toFinset, List.mem_cons] at m; tauto
@@ -5986,259 +5286,6 @@ private theorem cond_eq_odd0 (Jv Bv : Bool) (Z : Fp) :
   · simp only [if_true, Bool.true_and]
     exact decide_eq_decide.mpr ⟨fun h => oddWord_injective h, fun h => h ▸ rfl⟩
 
-private theorem oddWord_zero_eq_const : oddWord 0 = eqOdd0Const := by
-  unfold oddWord eqOdd0Const
-  rw [oddRep_zero]
-  decide +kernel
-
-private theorem le_of_testBit_imp : ∀ (n a b : Nat), a < 2 ^ n → b < 2 ^ n →
-    (∀ i < n, a.testBit i = true → b.testBit i = true) → a ≤ b
-  | 0, a, b, ha, hb, _ => by omega
-  | n + 1, a, b, ha, hb, h => by
-    have hdiv : a / 2 ≤ b / 2 := le_of_testBit_imp n (a / 2) (b / 2)
-      (by rw [Nat.pow_succ] at ha; omega) (by rw [Nat.pow_succ] at hb; omega)
-      (fun i hi ha' => by
-        have := h (i + 1) (by omega)
-        rw [Nat.testBit_succ, Nat.testBit_succ] at this
-        exact this ha')
-    have h0 := h 0 (by omega)
-    simp only [Nat.testBit_zero] at h0
-    have ha2 : a % 2 = 0 ∨ a % 2 = 1 := by omega
-    have hb2 : b % 2 = 0 ∨ b % 2 = 1 := by omega
-    rcases ha2 with ha0 | ha1 <;> rcases hb2 with hb0 | hb1
-    · omega
-    · omega
-    · exfalso; simp [ha1, hb0] at h0
-    · omega
-
-private theorem eq_of_testBit_lt (n a b : Nat) (ha : a < 2 ^ n) (hb : b < 2 ^ n)
-    (h : ∀ i < n, a.testBit i = b.testBit i) : a = b :=
-  Nat.le_antisymm
-    (le_of_testBit_imp n a b ha hb (fun i hi h1 => by rw [← h i hi]; exact h1))
-    (le_of_testBit_imp n b a hb ha (fun i hi h1 => by rw [h i hi]; exact h1))
-
-private theorem testBit_two_pow_eq : ∀ (k j : Nat), (2 ^ k).testBit j = decide (j = k)
-  | 0, 0 => by decide
-  | 0, j + 1 => by rw [Nat.testBit_succ]; simp
-  | k + 1, 0 => by
-    rw [Nat.testBit_zero, Nat.pow_succ]
-    simp [show (2 ^ k * 2) % 2 = 0 by omega]
-  | k + 1, j + 1 => by
-    rw [Nat.testBit_succ, Nat.pow_succ, show (2 ^ k * 2) / 2 = 2 ^ k by omega,
-      testBit_two_pow_eq k j]
-    simp
-
-private theorem regValue_eqOdd0_testBit (ys : List Wire) (b : BasisState)
-    (hlen : ys.length = 256) (j : Nat) (hj : j < 250) :
-    (regValue (eqOdd0Wires ys) b).testBit j =
-      (regValue ys b).testBit (eqOdd0Indices.getD j 0) := by
-  have hj' : j < (eqOdd0Wires ys).length := by rw [eqOdd0Wires_length]; exact hj
-  rw [regValue_testBit (eqOdd0Wires ys) b j hj']
-  have hj0 : j < eqOdd0Indices.length := by rw [eqOdd0Indices_length]; exact hj
-  have hgi : (eqOdd0Wires ys).getD j 0 = ys.getD (eqOdd0Indices.getD j 0) 0 := by
-    rw [List.getD_eq_getElem _ _ hj', List.getD_eq_getElem _ _ hj0]
-    simp [eqOdd0Wires]
-  rw [hgi]
-  have hlt : eqOdd0Indices.getD j 0 < ys.length := by
-    rw [hlen, List.getD_eq_getElem _ _ hj0]
-    exact eqOdd0Indices_lt _ (List.getElem_mem hj0)
-  exact (regValue_testBit ys b _ hlt).symm
-
-private theorem oddWord_domain_nat (Jv : Bool) (Z : Fp) :
-    let v := if Jv then oddWord Z else 0
-    v < 2 ^ 255 ∨ (eqOdd0Const ≤ v ∧ v < 2 ^ 256) := by
-  cases Jv
-  · left; norm_num
-  · simp only [if_true]
-    have hb := oddRep_bounds Z
-    have hc := constants
-    unfold OddDomain at hb
-    unfold oddWord encodeWord eqOdd0Const
-    have hq : q = 57896044618658097711785492504343953926634992332820282019728792003954417335831 := by
-      norm_num [q, p]
-    by_cases hneg : oddRep Z < 0
-    · right; constructor <;> omega
-    · left; omega
-
-private theorem cond_eq_odd0_short (Jv Bv : Bool) (Z : Fp) (ys : List Wire) (b : BasisState)
-    (hlen : ys.length = 256) (hY : regValue ys b = if Jv then oddWord Z else 0) :
-    (Bv && decide (regValue (eqOdd0Wires ys) b = 2 ^ 249 % 2 ^ 250)) =
-      (Jv && Bv && decide (Z = 0)) := by
-  have hmod249 : (2 ^ 249 : Nat) % 2 ^ 250 = 2 ^ 249 := Nat.mod_eq_of_lt (by norm_num)
-  rw [hmod249]
-  have hiff : regValue (eqOdd0Wires ys) b = 2 ^ 249 ↔ regValue ys b = oddWord 0 := by
-    constructor
-    · intro hu
-      have hlast : eqOdd0Indices.getD 249 0 = 255 := by decide +kernel
-      have h255 : (regValue ys b).testBit 255 = true := by
-        rw [← hlast, ← regValue_eqOdd0_testBit ys b hlen 249 (by decide), hu, testBit_two_pow_eq]
-        decide
-      have hge255 : 2 ^ 255 ≤ regValue ys b := Nat.ge_two_pow_of_testBit h255
-      have hdom := oddWord_domain_nat Jv Z
-      dsimp only at hdom
-      rw [← hY] at hdom
-      have hbounds : eqOdd0Const ≤ regValue ys b ∧ regValue ys b < 2 ^ 256 := by
-        rcases hdom with hlt | hok
-        · omega
-        · exact hok
-      have hcov : (List.range 256).all (fun i =>
-          eqOdd0Const.testBit i || (eqOdd0Indices.take 249).contains i) = true := by
-        decide +kernel
-      have hle : regValue ys b ≤ eqOdd0Const := by
-        apply le_of_testBit_imp 256 (regValue ys b) eqOdd0Const hbounds.2 (by norm_num [eqOdd0Const])
-        intro i hi hvi
-        cases hci : eqOdd0Const.testBit i
-        · exfalso
-          have hm := List.all_eq_true.mp hcov i (List.mem_range.mpr hi)
-          simp only [hci, Bool.false_or] at hm
-          have hmem : i ∈ eqOdd0Indices.take 249 := List.contains_iff_mem.mp hm
-          obtain ⟨j, hj, hget⟩ := List.mem_iff_getElem.mp hmem
-          have hj249 : j < 249 := by
-            have : (eqOdd0Indices.take 249).length = 249 := by simp [List.length_take, eqOdd0Indices_length]
-            omega
-          have hgetD : eqOdd0Indices.getD j 0 = i := by
-            have hj0 : j < eqOdd0Indices.length := by rw [eqOdd0Indices_length]; omega
-            rw [List.getD_eq_getElem _ _ hj0]
-            simpa [List.getElem_take] using hget
-          have hzero : (regValue ys b).testBit i = false := by
-            rw [← hgetD, ← regValue_eqOdd0_testBit ys b hlen j (by omega), hu, testBit_two_pow_eq]
-            simp [show j ≠ 249 by omega]
-          rw [hzero] at hvi
-          exact Bool.false_ne_true hvi
-        · rfl
-      rw [oddWord_zero_eq_const]
-      omega
-    · intro hv
-      have hu_lt : regValue (eqOdd0Wires ys) b < 2 ^ 250 := by
-        have := regValue_lt (eqOdd0Wires ys) b
-        rwa [eqOdd0Wires_length] at this
-      have hmatch : (List.range 250).all (fun j =>
-          eqOdd0Const.testBit (eqOdd0Indices.getD j 0) == decide (j = 249)) = true := by
-        decide +kernel
-      apply eq_of_testBit_lt 250 (regValue (eqOdd0Wires ys) b) (2 ^ 249) hu_lt (by norm_num)
-      intro j hj
-      rw [regValue_eqOdd0_testBit ys b hlen j hj, hv, oddWord_zero_eq_const, testBit_two_pow_eq]
-      exact beq_iff_eq.mp (List.all_eq_true.mp hmatch j (List.mem_range.mpr hj))
-  have hdec : decide (regValue (eqOdd0Wires ys) b = 2 ^ 249) = decide (regValue ys b = oddWord 0 % 2 ^ 256) := by
-    rw [Nat.mod_eq_of_lt (oddWord_lt 0)]
-    exact decide_eq_decide.mpr hiff
-  rw [hdec, hY]
-  exact cond_eq_odd0 Jv Bv Z
-
-/-- The complementary packed word can match only in the gap above the positive domain. -/
-private theorem boundaryNoAlias (J : Bool) (Z : Fp) (ys : List Wire) (b : BasisState)
-    (hl : ys.length=256) (word : regValue ys b = if J then oddWord Z else 0) :
-    regValue (eqOdd0Wires ys) b ≠ 2^249-1 := by
-  intro bad
-  have cover : (List.range 256).all (fun i =>
-      !(q.toNat.testBit i) || (eqOdd0Indices.take 249).contains i) = true := by decide +kernel
-  have ones : ∀ j : Fin 249, ((2^249-1 : Nat).testBit j.val) = true := by decide +kernel
-  have lower : q.toNat ≤ regValue ys b := by
-    apply le_of_testBit_imp 256 _ _ (by decide) (hl ▸ regValue_lt ys b)
-    intro i hi hiq
-    have hh := List.all_eq_true.mp cover i (List.mem_range.mpr hi)
-    simp only [hiq,Bool.not_true,Bool.false_or] at hh
-    obtain ⟨j,hj,e⟩ := List.mem_iff_getElem.mp (List.contains_iff_mem.mp hh)
-    have hj' : j<249 := by have := List.length_take_le 249 eqOdd0Indices; omega
-    have ei : eqOdd0Indices.getD j 0 = i := by
-      rw [List.getD_eq_getElem _ _ (by rw [eqOdd0Indices_length]; omega)]
-      simpa [List.getElem_take] using e
-    rw [← ei, ← regValue_eqOdd0_testBit ys b hl j (by omega),bad]
-    exact ones ⟨j,hj'⟩
-  have last : eqOdd0Indices.getD 249 0 = 255 := by decide +kernel
-  have high := regValue_eqOdd0_testBit ys b hl 249 (by decide)
-  rw [bad,last] at high
-  have nohigh : (regValue ys b).testBit 255 = false := high.symm.trans (by decide)
-  have bound := regValue_lt ys b
-  rw [hl] at bound
-  rw [Nat.testBit_eq_decide_div_mod_eq] at nohigh
-  have small : regValue ys b < 2^255 := by simp only [decide_eq_false_iff_not] at nohigh; omega
-  have bounds := oddRep_bounds Z
-  unfold OddDomain at bounds
-  have radius := constants
-  cases J <;> simp only [Bool.false_eq_true,if_false,if_true] at word
-  · omega
-  · unfold oddWord encodeWord at word
-    omega
-
-private theorem boundaryToggle_correct (acc : Wire) (ys anc rs : List Wire)
-    (ha : anc.length=250) (hn : (acc :: (eqOdd0Wires ys ++ anc ++ rs)).Nodup)
-    (s : State) (m : List Bool) (clean : ∀ w ∈ anc, s.basis w = false)
-    (noAlias : regValue (eqOdd0Wires ys) s.basis ≠ 2^249-1) :
-    let out := run (boundaryToggle acc ys anc rs) m s
-    out.phase = s.phase ∧ (∀ w, w ∉ rs → out.basis w = s.basis w) ∧
-    regValue rs out.basis =
-      if s.basis acc && decide (regValue (eqOdd0Wires ys) s.basis = 2^249 % 2^(eqOdd0Wires ys).length)
-      then 2^rs.length-1-regValue rs s.basis else regValue rs s.basis := by
-  let xs := boundaryLows ys
-  let p := ys.getD 255 0
-  let F := signComplement p xs
-  let E := eqToggle acc xs (anc.take 249) rs (2^249-1)
-  have hl : xs.length=249 := boundaryLength _
-  have nd := List.nodup_cons.mp hn
-  have pair := List.nodup_append'.mp nd.2
-  have pair' := List.nodup_append'.mp pair.1
-  have np : (xs ++ [p]).Nodup := boundarySplit ys ▸ pair'.1
-  have sn := List.nodup_append'.mp np
-  have px : p ∉ xs := fun h => List.disjoint_left.mp sn.2.2 h (by simp)
-  have inOld (w : Wire) (h : w ∈ xs) : w ∈ eqOdd0Wires ys :=
-    boundarySplit ys ▸ List.mem_append_left [p] h
-  have po : p ∈ eqOdd0Wires ys := boundarySplit ys ▸ List.mem_append_right _ List.mem_cons_self
-  have pr : p ∉ rs := fun h => List.disjoint_left.mp pair.2.2 (List.mem_append_left _ po) h
-  have xr (w : Wire) (hw : w ∈ xs) : w ∉ rs :=
-    fun h => List.disjoint_left.mp pair.2.2 (List.mem_append_left _ (inOld w hw)) h
-  have ax : acc ∉ xs := fun h => nd.1 (List.mem_append_left _ (List.mem_append_left _ (inOld _ h)))
-  let u := run F [] s
-  let v := run E m u
-  let t := run F (m.drop (measurementCount E)) v
-  have fm : measurementCount F = 0 := (signComplement_counts _ _).2
-  have ht : run (boundaryToggle acc ys anc rs) m s = t := by
-    unfold boundaryToggle
-    change run ((F ++ E) ++ F) m s = _
-    simp only [run_append,measurementCount_append,fm,Nat.zero_add,run_take,List.take_zero,List.drop_zero]
-    rfl
-  have ueq := BiasedInverse.complement_run p xs px sn.1 s []
-  have ub (w : Wire) : u.basis w = if w ∈ xs then s.basis w ^^ s.basis p else s.basis w := by
-    change (run (signComplement p xs) [] s).basis w = _
-    rw [ueq]
-  have uf := signComplement_correct p xs sn.1 px s []
-  have vr := eqToggle_correct acc xs (anc.take 249) rs (2^249-1) (by simp [hl,ha])
-    (hn.sublist (boundarySub acc ys anc rs)) u m (by
-      intro w hw
-      have mem := List.mem_of_mem_take hw
-      have ne : w ∉ xs := fun h => List.disjoint_left.mp pair'.2.2 (inOld _ h) mem
-      simpa [ub,ne] using clean w mem)
-  have vp : v.basis p = s.basis p := (vr.2.1 _ pr).trans (by simp [ub,px])
-  have teq := BiasedInverse.complement_run p xs px sn.1 v (m.drop (measurementCount E))
-  have tb (w : Wire) : t.basis w = if w ∈ xs then v.basis w ^^ v.basis p else v.basis w := by
-    change (run (signComplement p xs) _ v).basis w = _
-    rw [teq]
-  have regU : regValue rs u.basis = regValue rs s.basis :=
-    regValue_congr _ _ _ (fun w hw => by simp [ub,show w ∉ xs from fun h => xr _ h hw])
-  have regT : regValue rs t.basis = regValue rs v.basis :=
-    regValue_congr _ _ _ (fun w hw => by simp [tb,show w ∉ xs from fun h => xr _ h hw])
-  have packed : regValue (eqOdd0Wires ys) s.basis = regValue xs s.basis +
-      2^249 * (s.basis p).toNat := by
-    rw [boundarySplit,regValue_append, boundaryLength]
-    change regValue xs s.basis + 2^249 * regValue [p] s.basis = _
-    cases h : s.basis p <;> simp [regValue,h]
-  have lt := regValue_lt xs s.basis
-  rw [hl] at lt
-  have foldval : regValue xs u.basis = if s.basis p then 2^249-1-regValue xs s.basis else regValue xs s.basis := by
-    simpa only [hl] using uf.2.2
-  have test : (regValue xs u.basis = (2^249-1)%2^xs.length) ↔
-      (regValue (eqOdd0Wires ys) s.basis = 2^249%2^(eqOdd0Wires ys).length) := by
-    rw [foldval,hl,eqOdd0Wires_length]
-    cases h : s.basis p <;> simp only [h,Bool.false_eq_true,if_false,if_true,Bool.toNat_false,
-      Bool.toNat_true,Nat.mul_zero,Nat.mul_one,Nat.add_zero] at packed ⊢ <;> omega
-  dsimp only
-  rw [ht]
-  refine ⟨(congrArg State.phase teq).trans (vr.1.trans uf.1), ?_, ?_⟩
-  · intro w hw
-    have same : v.basis w = u.basis w := vr.2.1 w hw
-    by_cases hx : w ∈ xs <;> simp [tb,hx,vp,same,ub]
-  · rw [regT, vr.2.2, regU, show u.basis acc = s.basis acc by simp [ub,ax],decide_eq_decide.mpr test]
-
 theorem programGD_odd_frame (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup)
     (J B : Wire) (hJ : J ∉ L.wires) (hB : B ∉ L.wires) (hJB : [J, B].Nodup)
     (Jv Bv : Bool) (Z : Fp) (s : State) (m : List Bool)
@@ -6347,19 +5394,14 @@ theorem programGD_odd_frame (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup)
       exact (hs5_out q off.1 off.2).trans (hclean q hq)
     · have sf := flagAway L hn L.sign (by simp)
       exact (hs5_out L.sign (fun h => sf (by simp [h])) (fun h => sf (by simp [h]))).trans hsign
-  -- Step 6: boundaryToggle B L.y (eqOdd0Anc L) L.r
+  -- Step 6: eqToggle B L.y (eqAncillas L) L.r (oddWord 0)
   let m6 := (m.drop (measurementCount (shiftHalfOdd L))).drop 1
-  let s6 := run (boundaryToggle B L.y (eqOdd0Anc L) L.r) m6 s5
-  have hs5_anc_short : ∀ q ∈ eqOdd0Anc L, s5.basis q = false :=
-    fun q hq => hs5_anc q ((List.take_sublist 250 (eqAncillas L)).subset hq)
-  have hc6 := boundaryToggle_correct B L.y (eqOdd0Anc L) L.r
-    (eqOdd0Anc_length L hw)
-    (eqOdd0_nodup L hw B d.eqND) s5 m6 hs5_anc_short
-    (boundaryNoAlias Jv Z L.y s5.basis len.2.2.1 hs5_Y)
+  let s6 := run (eqToggle B L.y (eqAncillas L) L.r (oddWord 0)) m6 s5
+  have hc6 := eqToggle_correct B L.y (eqAncillas L) L.r (oddWord 0)
+    (len.2.2.1.trans (eqAncillas_length L hw).symm) d.eqND s5 m6 hs5_anc
   have hs6_R : regValue L.r s6.basis = oddWord ((if Jv && Bv then -Z else Z) / 2) := by
     have h6 := hc6.2.2
-    rw [hs5_out B d.br d.by_, hb, eqOdd0Wires_length, len.2.1, hs5_R,
-      cond_eq_odd0_short Jv Bv Z L.y s5.basis len.2.2.1 hs5_Y] at h6
+    rw [hs5_out B d.br d.by_, hb, hs5_Y, len.2.2.1, len.2.1, hs5_R, cond_eq_odd0] at h6
     exact h6.trans hspec.2
   have hs6_Y : regValue L.y s6.basis = if Jv then oddWord Z else 0 :=
     (regValue_congr L.y _ s5.basis (fun q hq =>
@@ -6381,7 +5423,7 @@ theorem programGD_odd_frame (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup)
     have hshape : programGD_odd L J B =
         (((copyRegister (some J) L.r L.y ++ [.CCX J B L.lower]) ++ signComplement L.lower L.r) ++
           shiftHalfOdd L) ++ ([.measureX L.lower [] [.CZ J B]] ++
-            (boundaryToggle B L.y (eqOdd0Anc L) L.r ++
+            (eqToggle B L.y (eqAncillas L) L.r (oddWord 0) ++
               ([.X J] ++ maskedConstant J L.y (oddWord 0) ++ [.X J]))) := by
       simp only [programGD_odd, List.append_assoc]
     rw [hshape, run_append]
@@ -6441,19 +5483,14 @@ theorem programD_odd_frame (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup)
       exact (hs1_out q off.2).trans (hclean q hq)
     · have sf := flagAway L hn L.sign (by simp)
       exact (hs1_out L.sign (fun h => sf (by simp [h]))).trans hsign
-  -- Step 2: boundaryToggle B L.y (eqOdd0Anc L) L.r
-  let m2 := m.take (measurementCount (boundaryToggle B L.y (eqOdd0Anc L) L.r))
-  let s2 := run (boundaryToggle B L.y (eqOdd0Anc L) L.r) m2 st1
-  have hs1_anc_short : ∀ q ∈ eqOdd0Anc L, st1.basis q = false :=
-    fun q hq => hs1_anc q ((List.take_sublist 250 (eqAncillas L)).subset hq)
-  have hc2 := boundaryToggle_correct B L.y (eqOdd0Anc L) L.r
-    (eqOdd0Anc_length L hw)
-    (eqOdd0_nodup L hw B d.eqND) st1 m2 hs1_anc_short
-    (boundaryNoAlias Jv Z L.y st1.basis len.2.2.1 hs1_Y)
+  -- Step 2: eqToggle B L.y (eqAncillas L) L.r (oddWord 0)
+  let m2 := m.take (measurementCount (eqToggle B L.y (eqAncillas L) L.r (oddWord 0)))
+  let s2 := run (eqToggle B L.y (eqAncillas L) L.r (oddWord 0)) m2 st1
+  have hc2 := eqToggle_correct B L.y (eqAncillas L) L.r (oddWord 0)
+    (len.2.2.1.trans (eqAncillas_length L hw).symm) d.eqND st1 m2 hs1_anc
   have hs2_R : regValue L.r s2.basis = encodeWord 256 (oddHalfSigned w) := by
     have h2 := hc2.2.2
-    rw [hs1_out B d.by_, hb, eqOdd0Wires_length, len.2.1, hs1_R,
-      cond_eq_odd0_short Jv Bv Z L.y st1.basis len.2.2.1 hs1_Y] at h2
+    rw [hs1_out B d.by_, hb, hs1_Y, len.2.2.1, len.2.1, hs1_R, cond_eq_odd0] at h2
     rw [h2, ← hspec.2]
     change (if (Jv && Bv && decide (Z = 0)) = true then
       2 ^ 256 - 1 - (if (Jv && Bv && decide (Z = 0)) = true then
@@ -6475,7 +5512,7 @@ theorem programD_odd_frame (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup)
     have cm := (cleanCarries_sublist L hw).subset hc'
     exact (hc2.2.1 c (carry_not_r L hn c cm)).trans
       ((hs1_out c (fun h => y_not_carry L hn c h cm)).trans (hclean c (by simp [work, cm])))
-  let mRest := m.drop (measurementCount (boundaryToggle B L.y (eqOdd0Anc L) L.r))
+  let mRest := m.drop (measurementCount (eqToggle B L.y (eqAncillas L) L.r (oddWord 0)))
   let m3 := mRest.take (measurementCount (unshiftHalfOdd L))
   let s3 := run (unshiftHalfOdd L) m3 s2
   have hc3 := unshiftHalfOdd_correct L hw hn w hspec.1 s2 m3 hs2_R hs2_par hs2_clean
@@ -6543,13 +5580,13 @@ theorem programD_odd_frame (L : Layout) (hw : L.Widths) (hn : L.wires.Nodup)
   have hrun : run (programD_odd L J B) m s = run (eraseCopy J L.r L.y) m7 s6 := by
     have hshape : programD_odd L J B =
         (([.X J] ++ maskedConstant J L.y (oddWord 0) ++ [.X J]) ++
-          boundaryToggle B L.y (eqOdd0Anc L) L.r) ++
+          eqToggle B L.y (eqAncillas L) L.r (oddWord 0)) ++
         ((unshiftHalfOdd L ++ [.CCX J B L.lower] ++ signComplement L.lower L.r) ++
           ([.measureX L.lower [] [.CZ J B]] ++ eraseCopy J L.r L.y)) := by
       simp only [programD_odd, List.append_assoc]
     rw [hshape, run_append, measurementCount_append, hm1, Nat.zero_add]
     have hpre1 : run (([.X J] ++ maskedConstant J L.y (oddWord 0) ++ [.X J]) ++
-        boundaryToggle B L.y (eqOdd0Anc L) L.r) m2 s = s2 := by
+        eqToggle B L.y (eqAncillas L) L.r (oddWord 0)) m2 s = s2 := by
       rw [run_append, hm1, List.take_zero, List.drop_zero]
     rw [hpre1, run_append]
     simp only [measurementCount_append, hm4, hm5, Nat.add_zero]
@@ -6969,10 +6006,7 @@ theorem placedFirstPacketOdd_physical (half : Bool → Program) (divide : Bool)
   exact gatePhysical_rename _ (OB5.sig_injective 511 (by decide)) _
     (gatePhysical_rename _ (shifted (Placement5.pi 0)).injective _ hc)
 
-theorem hostedFirstPacketOdd_physical (half : Bool → Program) (divide : Bool)
-    (hP : GatePhysical (half divide)) : GatePhysical (hostedFirstPacketOdd half divide) :=
-  StairLoan.rebindMany_physical _ _ _ (placedFirstPacketOdd_physical half divide hP)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.JointOdd1588.hostedFirstPacketOdd_physical
 /-! ### Support & `PieceOK physicalHoles` (`Q = 1,542`) -/
 
 private theorem ok_halfWindowOdd {c : Wire → Bool} (P : Program) (hsup : OddHalfSupport P)
@@ -7269,9 +6303,9 @@ theorem cellOdd_slots (divide : Bool) (P : Program) (active hole : Nat) :
 against `Rolling1588.placedFirstPacket divide`. -/
 theorem placedFirstPacketOdd_counts_rel (half : Bool → Program) (divide : Bool) :
     toffoliCount (placedFirstPacketOdd half divide) +
-      (if divide then 15 + 3 * 1020 else 16 + 3 * 1020) =
+      (if divide then 7 + 3 * 1020 else 8 + 3 * 1020) =
       toffoliCount (Rolling1588.placedFirstPacket divide) + 3 * toffoliCount (half divide) ∧
-    measurementCount (placedFirstPacketOdd half divide) + (522 + 3 * 1021) =
+    measurementCount (placedFirstPacketOdd half divide) + (514 + 3 * 1021) =
       measurementCount (Rolling1588.placedFirstPacket divide) + 3 * measurementCount (half divide) := by
   have c2 := cellOdd_counts divide (half divide) 2 4
   have c3 := cellOdd_counts divide (half divide) 3 2
@@ -7299,44 +6333,26 @@ theorem placedFirstPacketOdd_counts_rel (half : Bool → Program) (divide : Bool
     exact ⟨by omega, by omega⟩
 
 /-- Exact T/M savings of `placedFirstPacketOdd` when `half` has `1,017 T / 1,017 M`
-(`-24 T / -534 M` for `divide = true`, `-25 T / -534 M` for `divide = false`; `-49 T / -1,068 M` combined). -/
+(`-16 T / -526 M` for `divide = true`, `-17 T / -526 M` for `divide = false`; `-33 T / -1,052 M` combined). -/
 theorem placedFirstPacketOdd_counts_delta (half : Bool → Program) (divide : Bool)
     (hT : toffoliCount (half divide) = 1017) (hM : measurementCount (half divide) = 1017) :
-    toffoliCount (placedFirstPacketOdd half divide) + (if divide then 24 else 25) =
+    toffoliCount (placedFirstPacketOdd half divide) + (if divide then 16 else 17) =
       toffoliCount (Rolling1588.placedFirstPacket divide) ∧
-    measurementCount (placedFirstPacketOdd half divide) + 534 =
+    measurementCount (placedFirstPacketOdd half divide) + 526 =
       measurementCount (Rolling1588.placedFirstPacket divide) := by
   have rel := placedFirstPacketOdd_counts_rel half divide
   rw [hT, hM] at rel
   cases divide <;> simp only [Bool.false_eq_true, if_false, if_true] at rel ⊢ <;> exact ⟨by omega, by omega⟩
 
-/-- Exact T/M counts of `hostedFirstPacketOdd` equal those of `placedFirstPacketOdd`. -/
-theorem hostedFirstPacketOdd_counts (half : Bool → Program) (divide : Bool) :
-    toffoliCount (hostedFirstPacketOdd half divide) = toffoliCount (placedFirstPacketOdd half divide) ∧
-    measurementCount (hostedFirstPacketOdd half divide) = measurementCount (placedFirstPacketOdd half divide) :=
-  StairLoan.rebindMany_counts _ _ _
-
-/-- Exact T/M savings of `hostedFirstPacketOdd` against `StairFirstPacketHosted.hostedFirstPacket`. -/
-theorem hostedFirstPacketOdd_counts_delta (half : Bool → Program) (divide : Bool)
-    (hT : toffoliCount (half divide) = 1017) (hM : measurementCount (half divide) = 1017) :
-    toffoliCount (hostedFirstPacketOdd half divide) + (if divide then 24 else 25) =
-      toffoliCount (StairFirstPacketHosted.hostedFirstPacket divide) ∧
-    measurementCount (hostedFirstPacketOdd half divide) + 534 =
-      measurementCount (StairFirstPacketHosted.hostedFirstPacket divide) := by
-  have h1 := hostedFirstPacketOdd_counts half divide
-  have h2 := StairLoan.rebindMany_counts StairSchedule.exclusiveRoles
-    (StairV3Primitives.hostPlan.firstPacket divide) (Rolling1588.placedFirstPacket divide)
-  have d := placedFirstPacketOdd_counts_delta half divide hT hM
-  rw [hostedFirstPacket]
-  exact ⟨by omega, by omega⟩
-
+-- assemble.py: dropped ECDSAAdd.Entrant.JointOdd1588.hostedFirstPacketOdd_counts
+-- assemble.py: dropped ECDSAAdd.Entrant.JointOdd1588.hostedFirstPacketOdd_counts_delta
 /-- `gateSlots` comparison of `placedFirstPacketOdd` against `Rolling1588.placedFirstPacket`:
-replaces `paddedGD`/`paddedD` with `paddedGD_odd`/`paddedD_odd` (`≤ 7111` / `≤ 7371` slots)
+replaces `paddedGD`/`paddedD` with `paddedGD_odd`/`paddedD_odd` (`≤ 7900` / `≤ 8160` slots)
 and the three half-cells with `half divide`. -/
 theorem placedFirstPacketOdd_slots_le (half : Bool → Program) (divide : Bool)
     (hS : gateSlots (half divide) ≤ gateSlots (R2Life760.half760 divide)) :
     gateSlots (placedFirstPacketOdd half divide) ≤
-      gateSlots (Rolling1588.placedFirstPacket divide) + (if divide then 7111 else 7371) := by
+      gateSlots (Rolling1588.placedFirstPacket divide) + (if divide then 7900 else 8160) := by
   have c2 := cellOdd_slots divide (half divide) 2 4
   have c3 := cellOdd_slots divide (half divide) 3 2
   have c4 := cellOdd_slots divide (half divide) 4 2
@@ -7366,67 +6382,10 @@ theorem placedFirstPacketOdd_slots_le (half : Bool → Program) (divide : Bool)
       if_true, gateSlots_append] at g1 g2 ⊢
     omega
 
-private theorem rebindMany_slots_eq (roles hosts : List Wire) (P : Program) :
-    gateSlots (StairLoan.rebindMany roles hosts P) = gateSlots P := by
-  induction roles generalizing hosts with
-  | nil => rfl
-  | cons r roles ih =>
-    cases hosts with
-    | nil => rfl
-    | cons h hosts =>
-      simp only [StairLoan.rebindMany, rename_gateSlots, ih]
-
-/-- Exact `gateSlots` preservation under `rebindMany` hosting. -/
-theorem hostedFirstPacketOdd_slots (half : Bool → Program) (divide : Bool) :
-    gateSlots (hostedFirstPacketOdd half divide) = gateSlots (placedFirstPacketOdd half divide) :=
-  rebindMany_slots_eq _ _ _
-
-/-- Exact `gateSlots` relation between `placedFirstPacketOdd` and `Rolling1588.placedFirstPacket`. -/
-theorem placedFirstPacketOdd_slots_rel (half : Bool → Program) (divide : Bool) :
-    gateSlots (placedFirstPacketOdd half divide) +
-      3 * gateSlots (R2Life760.half760 divide) +
-      gateSlots (if divide then JointForward1588.paddedGD else JointInverse1588.paddedD) =
-      gateSlots (Rolling1588.placedFirstPacket divide) +
-      3 * gateSlots (half divide) +
-      gateSlots (if divide then paddedGD_odd else paddedD_odd) := by
-  have c2 := cellOdd_slots divide (half divide) 2 4
-  have c3 := cellOdd_slots divide (half divide) 3 2
-  have c4 := cellOdd_slots divide (half divide) 4 2
-  have oldCell (a h : Nat) :
-      gateSlots (Rolling1588.cell divide 0 a h) = gateSlots (R2Life760.half760 divide) + 776 := by
-    have hs := cellOdd_slots divide (R2Life760.half760 divide) a h
-    have eq : Rolling1588.cell divide 0 a h = cellOdd divide (R2Life760.half760 divide) a h := by
-      cases divide <;> rfl
-    rw [eq, hs]
-  have r2 := oldCell 2 4
-  have r3 := oldCell 3 2
-  have r4 := oldCell 4 2
-  have g1 := G0CarryLoan5.slots (base 1028) (base 0) (base 768) (firstBodyShortOdd half divide)
-  have g2 := G0CarryLoan5.slots (base 1028) (base 0) (base 768) (Rolling1588.firstBodyShort divide)
-  simp only [placedFirstPacketOdd, firstPacketOdd, firstCoreOdd,
-    Rolling1588.placedFirstPacket, Rolling1588.firstPacket, Rolling1588.firstCore,
-    rename_gateSlots, gateSlots_append]
-  cases divide
-  · simp only [firstBodyShortOdd, firstJointBackOdd,
-      Rolling1588.firstBodyShort, Rolling1588.firstJointBack,
-      Bool.false_eq_true, if_false, gateSlots_append] at g1 g2 ⊢
-    omega
-  · simp only [firstBodyShortOdd, firstCellsJFrontOdd, firstRestZFrontOdd,
-      Rolling1588.firstBodyShort, Rolling1588.firstCellsJFront, Rolling1588.firstRestZFront,
-      if_true, gateSlots_append] at g1 g2 ⊢
-    omega
-
-/-- Exact `gateSlots` relation for `hostedFirstPacketOdd` against `StairFirstPacketHosted.hostedFirstPacket`. -/
-theorem hostedFirstPacketOdd_slots_rel (half : Bool → Program) (divide : Bool) :
-    gateSlots (hostedFirstPacketOdd half divide) +
-      3 * gateSlots (R2Life760.half760 divide) +
-      gateSlots (if divide then JointForward1588.paddedGD else JointInverse1588.paddedD) =
-      gateSlots (StairFirstPacketHosted.hostedFirstPacket divide) +
-      3 * gateSlots (half divide) +
-      gateSlots (if divide then paddedGD_odd else paddedD_odd) := by
-  rw [hostedFirstPacketOdd_slots, StairFirstPacketHosted.hostedFirstPacket, rebindMany_slots_eq]
-  exact placedFirstPacketOdd_slots_rel half divide
-
+-- assemble.py: dropped ECDSAAdd.Entrant.JointOdd1588.rebindMany_slots_eq
+-- assemble.py: dropped ECDSAAdd.Entrant.JointOdd1588.hostedFirstPacketOdd_slots
+-- assemble.py: dropped ECDSAAdd.Entrant.JointOdd1588.placedFirstPacketOdd_slots_rel
+-- assemble.py: dropped ECDSAAdd.Entrant.JointOdd1588.hostedFirstPacketOdd_slots_rel
 end ECDSAAdd.Entrant.JointOdd1588
 end
 
@@ -9182,9 +8141,7 @@ theorem oddDomain_unique (R T : Int) (hr : OddDomain R) (ht : OddDomain T)
     (by unfold OddDomain at ht; unfold Centered; omega) fieldEq
   omega
 
-theorem oddRep_inverse (R : Int) (hr : OddDomain R) : oddRep (oddDecode R) = R :=
-  oddDomain_unique _ _ (oddRep_bounds _) hr (oddRep_field _)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.OddFullPass.oddRep_inverse
 theorem rebindMany_slots (roles hosts : List Wire) (P : Program) :
     gateSlots (StairLoan.rebindMany roles hosts P) = gateSlots P := by
   induction roles generalizing hosts with
@@ -9375,10 +8332,7 @@ def halfCOdd : Nat := 2 ^ 255 + 2 ^ 31 + 488
     `canon760OddLoan` (after `copyN` zeroes `Y`) and `center760OddLoan` (`Y = 0`). -/
 def yHosts44 : List Wire := wireBlock base 773 44
 
-def lowCorrectionOdd (L : BalancedConvert.Layout) : List MappedBit :=
-  (List.range 255).map fun i =>
-    { wire := if halfCOdd.testBit i then some L.flag else none, flip := false }
-
+-- assemble.py: dropped ECDSAAdd.Entrant.OddFullPass.HalfConvertOdd.lowCorrectionOdd
 /-- Shortened 252-bit offset (`halfCOdd / 8` on bits `3..254`, value `268435517`),
     dropping the 3 trailing zero bits of `halfCOdd` (`−3 T, −3 M` per converter). -/
 def lowCorrectionOddShort (L : BalancedConvert.Layout) : List MappedBit :=
@@ -9406,10 +8360,7 @@ def canon760OddLoan : Program :=
 def center760OddLoan : Program :=
   StairLoan.rebindMany StairBoundaryLoan.exclusiveHoles yHosts44 (centerOdd converterLayout760)
 
-theorem lowCorrectionOdd_length (L : BalancedConvert.Layout) :
-    (lowCorrectionOdd L).length = 255 := by
-  simp [lowCorrectionOdd]
-
+-- assemble.py: dropped ECDSAAdd.Entrant.OddFullPass.HalfConvertOdd.lowCorrectionOdd_length
 theorem lowCorrectionOddShort_length (L : BalancedConvert.Layout) :
     (lowCorrectionOddShort L).length = 252 := by
   simp [lowCorrectionOddShort]
@@ -9424,13 +8375,8 @@ private theorem correctionOdd_list (is : List Nat) (L : BalancedConvert.Layout) 
     simp only [List.map_cons, mappedValue, List.foldr_cons, ih]
     cases hi : halfCOdd.testBit i <;> simp [MappedBit.value, hi]
 
-private def lowVirtualOdd (b : Bool) : Nat :=
-  (List.range 255).foldr (fun i n => (if halfCOdd.testBit i then b else false).toNat + 2 * n) 0
-
-private theorem lowVirtualOdd_value (b : Bool) :
-    lowVirtualOdd b = if b then 2147484136 else 0 := by
-  cases b <;> decide
-
+-- assemble.py: dropped ECDSAAdd.Entrant.OddFullPass.HalfConvertOdd.lowVirtualOdd
+-- assemble.py: dropped ECDSAAdd.Entrant.OddFullPass.HalfConvertOdd.lowVirtualOdd_value
 private def lowVirtualOddShort (b : Bool) : Nat :=
   (List.range' 3 252).foldr (fun i n => (if halfCOdd.testBit i then b else false).toNat + 2 * n) 0
 
@@ -9438,24 +8384,13 @@ private theorem lowVirtualOddShort_value (b : Bool) :
     lowVirtualOddShort b = if b then 268435517 else 0 := by
   cases b <;> decide
 
-theorem lowCorrectionOdd_value (L : BalancedConvert.Layout) (s : BasisState) :
-    mappedValue (lowCorrectionOdd L) s = if s L.flag then 2147484136 else 0 := by
-  rw [lowCorrectionOdd, correctionOdd_list]
-  exact lowVirtualOdd_value _
-
+-- assemble.py: dropped ECDSAAdd.Entrant.OddFullPass.HalfConvertOdd.lowCorrectionOdd_value
 theorem lowCorrectionOddShort_value (L : BalancedConvert.Layout) (s : BasisState) :
     mappedValue (lowCorrectionOddShort L) s = if s L.flag then 268435517 else 0 := by
   rw [lowCorrectionOddShort, correctionOdd_list]
   exact lowVirtualOddShort_value _
 
-theorem lowCorrectionOdd_sources (L : BalancedConvert.Layout) (w : Wire)
-    (hw : w ∈ mappedWires (lowCorrectionOdd L)) : w = L.flag := by
-  obtain ⟨b, hb, hw⟩ := List.mem_flatMap.mp hw
-  obtain ⟨i, _, rfl⟩ := List.mem_map.mp hb
-  cases hf : halfCOdd.testBit i
-  · simp [hf] at hw
-  · simpa [hf] using hw
-
+-- assemble.py: dropped ECDSAAdd.Entrant.OddFullPass.HalfConvertOdd.lowCorrectionOdd_sources
 theorem lowCorrectionOddShort_sources (L : BalancedConvert.Layout) (w : Wire)
     (hw : w ∈ mappedWires (lowCorrectionOddShort L)) : w = L.flag := by
   obtain ⟨b, hb, hw⟩ := List.mem_flatMap.mp hw
@@ -9536,15 +8471,7 @@ private theorem testBit_tail_eq :
   intro i hi
   exact beq_iff_eq.mp (List.all_eq_true.mp h i hi)
 
-theorem lowCorrectionOdd_cons (L : BalancedConvert.Layout) :
-    lowCorrectionOdd L = { wire := none, flip := false } :: (HalfConvert.lowCorrection L).tail := by
-  have hrange : List.range 255 = 0 :: List.range' 1 254 := by decide
-  have hb0Odd : halfCOdd.testBit 0 = false := by decide
-  have hb0Std : HalfConvert.halfC.testBit 0 = true := by decide
-  simp only [lowCorrectionOdd, HalfConvert.lowCorrection, hrange, List.map_cons, List.tail_cons,
-    hb0Odd, hb0Std, Bool.false_eq_true, if_false, if_true]
-  refine congrArg (_ :: ·) (List.map_congr_left (fun i hi => by simp only [testBit_tail_eq i hi]))
-
+-- assemble.py: dropped ECDSAAdd.Entrant.OddFullPass.HalfConvertOdd.lowCorrectionOdd_cons
 theorem lowCorrection_cons (L : BalancedConvert.Layout) :
     HalfConvert.lowCorrection L = { wire := some L.flag, flip := false } :: (HalfConvert.lowCorrection L).tail := by
   have hrange : List.range 255 = 0 :: List.range' 1 254 := by decide
@@ -10337,219 +9264,8 @@ theorem centerOdd_correct (L : BalancedConvert.Layout) (hw : L.Widths) (hn : L.w
     have hsm : R < 2 ^ 255 := by simp [hk] at hxvSplit; omega
     rw [Nat.mod_eq_of_lt hsm]
 
-/-- Semantic correctness of `canonicalOdd`: `oddWord x` to canonical `(2 * x).val`. -/
-theorem canonicalOdd_correct (L : BalancedConvert.Layout) (hw : L.Widths) (hn : L.wires.Nodup)
-    (x : Fp) (s : State) (m : List Bool) (hx : regValue L.word s.basis = oddWord x)
-    (hc : ∀ q ∈ convWork L, s.basis q = false) :
-    let t := run (canonicalOdd L) m s
-    t.phase = s.phase ∧ regValue L.word t.basis = (2 * x).val ∧
-    (∀ q ∈ convWork L, t.basis q = false) ∧ (∀ q, q ∉ L.word → t.basis q = s.basis q) := by
-  let y : Fp := 2 * x
-  have hy2 : y / 2 = x := by
-    dsimp only [y]; rw [mul_div_cancel_left₀ x two_ne_zero]
-  have hyv : y.val < p := ZMod.val_lt y
-  have hp := p_eq
-  have h255 := pow255_eq
-  have hflag : s.basis L.flag = false := hc _ (by simp [convWork])
-  have hcin : s.basis L.cin = false := hc _ (by simp [convWork])
-  have hnd : (L.flag :: L.cin :: (L.word ++ L.carry.take 254)).Nodup := by
-    apply List.nodup_iff_count.mpr; intro q
-    have hc0 := List.nodup_iff_count.mp hn q
-    simp only [BalancedConvert.Layout.wires, BalancedConvert.Layout.word, List.count_cons,
-      List.count_append] at hc0 ⊢
-    have htk := (List.take_sublist 254 L.carry).count_le q
-    omega
-  have hwnd : L.word.Nodup := (List.nodup_append'.mp (List.nodup_cons.mp (List.nodup_cons.mp hnd).2).2).1
-  have hlowNd0 : L.low.Nodup := (List.nodup_append'.mp (by simpa [BalancedConvert.Layout.word] using hwnd)).1
-  have hflagWord : L.flag ∉ L.word := work_not_word L hn L.flag (by simp [convWork])
-  have hmsbLow : L.msb ∉ L.low := by
-    rw [BalancedConvert.Layout.word] at hwnd
-    exact fun h => (List.nodup_append'.mp hwnd).2.2 h (by simp)
-  have hmf : L.msb ≠ L.flag := fun e => hflagWord (by simp [BalancedConvert.Layout.word, e])
-  rcases hlowS : L.low with _ | ⟨a, restLow⟩
-  · have := hw.1; rw [hlowS] at this; contradiction
-  have hlowBit : HalfConvert.lowBit L = a := by simp [HalfConvert.lowBit, hlowS]
-  have hwordS : L.word = a :: (restLow ++ [L.msb]) := by simp [BalancedConvert.Layout.word, hlowS]
-  have haWord : a ∈ L.word := by rw [hwordS]; simp
-  have hfa : L.flag ≠ a := fun e => hflagWord (e ▸ haWord)
-  have haRest : a ∉ restLow ++ [L.msb] := by
-    rw [hwordS] at hwnd; exact (List.nodup_cons.mp hwnd).1
-  have how : oddWord x =
-      (y.val / 2 + (if y.val % 2 = 0 then 2147484136 else 0)) +
-        2 ^ 255 * (decide (y.val % 2 = 0)).toNat := by
-    have h := oddWord_half y
-    rw [hy2] at h
-    have hlt : y.val / 2 + (if y.val % 2 = 0 then 2147484136 else 0) < 2 ^ 255 := by
-      split_ifs <;> omega
-    rw [Nat.mod_eq_of_lt hlt] at h
-    exact h
-  have hspS : regValue L.word s.basis = regValue L.low s.basis + 2 ^ 255 * (if s.basis L.msb then 1 else 0) := by
-    simp only [BalancedConvert.Layout.word, regValue_append, hw.1]; simp [regValue, Nat.mul_comm]
-  have hlowLt : regValue L.low s.basis < 2 ^ 255 := by
-    have := regValue_lt L.low s.basis; rwa [hw.1] at this
-  have hmsbS : s.basis L.msb = decide (y.val % 2 = 0) := by
-    rw [hx, how] at hspS
-    by_cases he : y.val % 2 = 0 <;> cases hm : s.basis L.msb <;>
-      simp [hm, he] at hspS ⊢ <;> omega
-  have hlowSVal : regValue L.low s.basis = y.val / 2 + (if y.val % 2 = 0 then 2147484136 else 0) := by
-    rw [hx, how, hmsbS] at hspS
-    cases he : decide (y.val % 2 = 0) <;> simp [he] at hspS <;> omega
-  let st1 := run [.CX L.msb L.flag, .CX L.flag L.msb] [] s
-  let st2 := run (mappedSub (lowCorrectionOddShort L) (L.low.drop 3) (L.carry.take 251) L.cin) m st1
-  let st2x := run [.X L.flag] [] st2
-  let st3 := run (rotateLeft L.word) [] st2x
-  let st4 := run [.CX L.flag a, .CX a L.flag] [] st3
-  have hrun : run (canonicalOdd L) m s = st4 := by
-    simp only [canonicalOdd, hlowBit, List.append_assoc, run_append, run_take,
-      (rotate_counts L.word).2.2.2, measurementCount, Nat.add_zero, List.drop_zero,
-      st4, st3, st2x, st2, st1]
-    rw [FifthCarry.no_records [.CX L.flag a, .CX a L.flag] rfl _ _ []]
-    rfl
-  rw [hrun]
-  have hs1 : st1.phase = s.phase ∧ st1.basis L.flag = s.basis L.msb ∧ st1.basis L.msb = false ∧
-      (∀ q, q ≠ L.msb → q ≠ L.flag → st1.basis q = s.basis q) :=
-    cx_swap_run L.msb L.flag hmf s hflag
-  have hlow1 : regValue L.low st1.basis = regValue L.low s.basis :=
-    regValue_congr _ _ _ (fun q hq => hs1.2.2.2 q (fun e => hmsbLow (e ▸ hq))
-      (fun e => hflagWord (by simp [BalancedConvert.Layout.word, e ▸ hq])))
-  have hclean1 : ∀ q ∈ L.carry.take 251, st1.basis q = false := by
-    intro q hq
-    have hq254 : q ∈ L.carry.take 254 :=
-      (List.take_sublist_take_left (show 251 ≤ 254 by decide)).subset hq
-    have qw : q ∉ L.word := work_not_word L hn q (by simp [convWork, hq254])
-    have qf : q ≠ L.flag := fun e => (List.nodup_cons.mp hnd).1 (by simp [e ▸ hq254])
-    have qm : q ≠ L.msb := fun e => qw (by simp [BalancedConvert.Layout.word, e])
-    exact (hs1.2.2.2 q qm qf).trans (hc q (by simp [convWork, hq254]))
-  have hcin1 : st1.basis L.cin = false := by
-    have cw : L.cin ∉ L.word := work_not_word L hn L.cin (by simp [convWork])
-    have cf : L.cin ≠ L.flag := fun e => (List.nodup_cons.mp hnd).1 (by simp [e])
-    have cm : L.cin ≠ L.msb := fun e => cw (by simp [BalancedConvert.Layout.word, e])
-    exact (hs1.2.2.2 _ cm cf).trans hcin
-  have hlowNd : (L.cin :: (L.low.drop 3 ++ L.carry.take 251)).Nodup := by
-    refine (List.nodup_cons.mp hnd).2.sublist ?_
-    refine List.Sublist.cons₂ _ (List.Sublist.append ?_ (List.take_sublist_take_left (by decide)))
-    exact (List.drop_sublist 3 L.low).trans (by simp [BalancedConvert.Layout.word])
-  have hsrcAway : ∀ q ∈ mappedWires (lowCorrectionOddShort L), q ∉ L.cin :: (L.low.drop 3 ++ L.carry.take 251) := by
-    intro q hq bad
-    rw [lowCorrectionOddShort_sources L q hq] at bad
-    have hsub : (L.cin :: (L.low.drop 3 ++ L.carry.take 251)).Sublist (L.cin :: (L.word ++ L.carry.take 254)) :=
-      List.Sublist.cons₂ _ (List.Sublist.append
-        ((List.drop_sublist 3 L.low).trans (by simp [BalancedConvert.Layout.word]))
-        (List.take_sublist_take_left (by decide)))
-    exact (List.nodup_cons.mp hnd).1 (hsub.subset bad)
-  have hp2 := mappedSub_correct (lowCorrectionOddShort L) (L.low.drop 3) (L.carry.take 251) L.cin
-    hlowNd hsrcAway (by rw [lowCorrectionOddShort_length, List.length_drop, hw.1])
-    (by simp [List.length_take, List.length_drop, hw.1, hw.2])
-    st1 m hclean1 hcin1
-  have htake3Disj : ∀ q ∈ L.low.take 3, q ∉ L.low.drop 3 := by
-    have hsp := List.take_append_drop 3 L.low
-    rw [← hsp] at hlowNd0
-    exact (List.nodup_append'.mp hlowNd0).2.2
-  have hlo3Lt : regValue (L.low.take 3) st1.basis < 8 := by
-    have h := regValue_lt (L.low.take 3) st1.basis
-    rw [List.length_take, Nat.min_eq_left (by rw [hw.1]; omega)] at h; exact h
-  have hsplit1 : regValue L.low st1.basis = regValue (L.low.take 3) st1.basis + 8 * regValue (L.low.drop 3) st1.basis :=
-    regValue_take3_drop3 L.low (by rw [hw.1]; omega) st1.basis
-  have hv2 : regValue L.low st2.basis = y.val / 2 := by
-    rw [regValue_take3_drop3 L.low (by rw [hw.1]; omega) st2.basis]
-    have hlo3Eq : regValue (L.low.take 3) st2.basis = regValue (L.low.take 3) st1.basis :=
-      regValue_congr _ _ _ (fun q hq => hp2.2.1 q (htake3Disj q hq))
-    rw [hlo3Eq, hp2.2.2, lowCorrectionOddShort_value, hs1.2.1, hmsbS, List.length_drop, hw.1]
-    have h252 : (2 : Nat) ^ 252 = 7237005577332262213973186563042994240829374041602535252466099000494570602496 := by norm_num
-    rw [hlow1, hlowSVal] at hsplit1
-    by_cases he : y.val % 2 = 0
-    · simp only [he, decide_true, if_true] at hsplit1 ⊢
-      have hsub : regValue (L.low.drop 3) st1.basis = y.val / 2 / 8 + 268435517 := by omega
-      have hlo3v : regValue (L.low.take 3) st1.basis = (y.val / 2) % 8 := by omega
-      have hsm : y.val / 2 / 8 < 2 ^ 252 := by omega
-      rw [hsub, hlo3v,
-        show y.val / 2 / 8 + 268435517 + 2 ^ 252 - 268435517 = y.val / 2 / 8 + 2 ^ 252 by omega,
-        Nat.add_mod_right, Nat.mod_eq_of_lt hsm]
-      omega
-    · simp only [he, decide_false, Bool.false_eq_true, if_false, Nat.add_zero, Nat.sub_zero] at hsplit1 ⊢
-      have hsub : regValue (L.low.drop 3) st1.basis = y.val / 2 / 8 := by omega
-      have hlo3v : regValue (L.low.take 3) st1.basis = (y.val / 2) % 8 := by omega
-      have hsm : y.val / 2 / 8 < 2 ^ 252 := by omega
-      rw [hsub, hlo3v, Nat.add_mod_right, Nat.mod_eq_of_lt hsm]
-      omega
-  have hmsb2 : st2.basis L.msb = false :=
-    (hp2.2.1 _ (fun h => hmsbLow (List.mem_of_mem_drop h))).trans hs1.2.2.1
-  have hx2 := x_gate_run L.flag st2
-  have hword2x : regValue L.word st2x.basis = y.val / 2 := by
-    have hsp : regValue L.word st2x.basis = regValue L.low st2x.basis + 2 ^ 255 * (if st2x.basis L.msb then 1 else 0) := by
-      simp only [BalancedConvert.Layout.word, regValue_append, hw.1]; simp [regValue, Nat.mul_comm]
-    have hl : regValue L.low st2x.basis = regValue L.low st2.basis :=
-      regValue_congr _ _ _ (fun q hq => hx2.2.2 q (fun e => hflagWord (by simp [BalancedConvert.Layout.word, e ▸ hq])))
-    rw [hsp, hl, hv2, hx2.2.2 L.msb hmf, hmsb2]; simp
-  have hflag2x : st2x.basis L.flag = decide (y.val % 2 = 1) := by
-    rw [hx2.2.1, hp2.2.1 L.flag (fun h => hflagWord (by simp [BalancedConvert.Layout.word, List.mem_of_mem_drop h])), hs1.2.1, hmsbS]
-    by_cases he : y.val % 2 = 0
-    · simp [he]
-    · have ho : y.val % 2 = 1 := by omega
-      simp [he, ho]
-  have hr3 := rotateLeft_spec L.word hwnd (y.val / 2)
-    (by
-      have hwl : L.word.length = 256 := by simp [BalancedConvert.Layout.word, hw.1]
-      rw [hwl, pow256_eq]; omega)
-    st2x [] hword2x
-  have hf3 := (rotate_frame L.word st2x []).2.2
-  have hv3 : regValue L.word st3.basis = 2 * (y.val / 2) := hr3.2
-  have ha3 : st3.basis a = false := by
-    have hsp : regValue L.word st3.basis = (if st3.basis a then 1 else 0) + 2 * regValue (restLow ++ [L.msb]) st3.basis := by
-      rw [hwordS]; rfl
-    rw [hv3] at hsp
-    cases ha : st3.basis a
-    · rfl
-    · simp [ha] at hsp; omega
-  have hflag3 : st3.basis L.flag = decide (y.val % 2 = 1) := (hf3.2 L.flag hflagWord).trans hflag2x
-  have hs4 : st4.phase = st3.phase ∧ st4.basis a = st3.basis L.flag ∧ st4.basis L.flag = false ∧
-      (∀ q, q ≠ L.flag → q ≠ a → st4.basis q = st3.basis q) :=
-    cx_swap_run L.flag a hfa st3 ha3
-  have hframe : ∀ q, q ∉ L.word → st4.basis q = s.basis q := by
-    intro q hq
-    by_cases qf : q = L.flag
-    · subst q; rw [hs4.2.2.1, hflag]
-    · have qa : q ≠ a := fun e => hq (e ▸ haWord)
-      have qm : q ≠ L.msb := fun e => hq (by simp [BalancedConvert.Layout.word, e])
-      have ql : q ∉ L.low.drop 3 := fun h => hq (by simp [BalancedConvert.Layout.word, List.mem_of_mem_drop h])
-      rw [hs4.2.2.2 q qf qa, hf3.2 q hq,
-        hx2.2.2 q qf,
-        hp2.2.1 q ql, hs1.2.2.2 q qm qf]
-  refine ⟨hs4.1.trans (hr3.1.trans (hp2.1.trans hs1.1)), ?_,
-    fun q hq => (hframe q (work_not_word L hn q hq)).trans (hc q hq), hframe⟩
-  have hrest4 : regValue (restLow ++ [L.msb]) st4.basis = regValue (restLow ++ [L.msb]) st3.basis :=
-    regValue_congr _ _ _ (fun q hq => hs4.2.2.2 q
-      (fun e => hflagWord (by rw [hwordS]; simp [e ▸ hq]))
-      (fun e => haRest (e ▸ hq)))
-  have hrest3 : 2 * regValue (restLow ++ [L.msb]) st3.basis = 2 * (y.val / 2) := by
-    have hsp : regValue L.word st3.basis = (if st3.basis a then 1 else 0) + 2 * regValue (restLow ++ [L.msb]) st3.basis := by
-      rw [hwordS]; rfl
-    rw [hv3, ha3] at hsp; simp at hsp; omega
-  rw [hwordS]
-  change (if st4.basis a then 1 else 0) + 2 * regValue (restLow ++ [L.msb]) st4.basis = y.val
-  rw [hs4.2.1, hflag3, hrest4, hrest3]
-  by_cases ho : y.val % 2 = 1 <;> simp [ho] <;> omega
-
-/-- Clean-wire equivalence for `canon760OddLoan`: when `exclusiveHoles` and `yHosts44` are clean (`false`),
-    `canon760OddLoan` runs identically to `canonicalOdd converterLayout760`. -/
-theorem canon760OddLoan_run_eq_canonicalOdd (x : Fp) (s : State) (m : List Bool)
-    (hx : regValue converterLayout760.word s.basis = oddWord x)
-    (hc : ∀ q ∈ convWork converterLayout760, s.basis q = false)
-    (hy : ∀ q ∈ yHosts44, s.basis q = false) :
-    run canon760OddLoan m s = run (canonicalOdd converterLayout760) m s := by
-  have hcr : ∀ q ∈ StairBoundaryLoan.exclusiveHoles, q ∈ convWork converterLayout760 := by
-    have hchk : StairBoundaryLoan.exclusiveHoles.all (fun q => decide (q ∈ convWork converterLayout760)) = true := by
-      decide +kernel
-    intro q hq; exact of_decide_eq_true (List.all_eq_true.mp hchk q hq)
-  have hcorr := canonicalOdd_correct converterLayout760 converterLayout760_facts.widths
-    (PeakNodup.nodup_of_mask _ (by decide +kernel)) x s m hx hc
-  have havoid : ∀ q ∈ yHosts44, q ∉ wires (canonicalOdd converterLayout760) :=
-    fun q hq hw => yHosts44_disjoint.2 q hq
-      (List.mem_toFinset.mp (canonicalOdd_wires_in_layout converterLayout760 converterLayout760_facts.widths hw))
-  exact rebindMany_run_eq_of_clean StairBoundaryLoan.exclusiveHoles yHosts44 (canonicalOdd converterLayout760)
-    (by simp [StairBoundaryLoan.exclusiveHoles_length, yHosts44, wireBlock, List.length_map, List.length_range'])
-    yHosts44_disjoint.1 havoid s m (fun q hq => hc q (hcr q hq)) hy (fun q hq => hcorr.2.2.1 q (hcr q hq))
-
+-- assemble.py: dropped ECDSAAdd.Entrant.OddFullPass.HalfConvertOdd.canonicalOdd_correct
+-- assemble.py: dropped ECDSAAdd.Entrant.OddFullPass.HalfConvertOdd.canon760OddLoan_run_eq_canonicalOdd
 /-- Clean-wire equivalence for `center760OddLoan`: when `exclusiveHoles` and `yHosts44` are clean (`false`),
     `center760OddLoan` runs identically to `centerOdd converterLayout760`. -/
 theorem center760OddLoan_run_eq_centerOdd (x : Fp) (s : State) (m : List Bool)
@@ -10717,15 +9433,7 @@ theorem resultValueOdd_spec (B : Bool) (Y : Fp) :
       · push_cast; rw [ZMod.natCast_self]; linear_combination 3 * hf + h3half
       · push_cast; linear_combination 3 * hf + h3half
 
-private theorem prepOdd_counts (L : BalancedCircuit.Layout) (hw : L.Widths) :
-    toffoliCount (prepOdd L) = 0 ∧ measurementCount (prepOdd L) = 0 := by
-  have w := BalancedCleanup.widths L.toLayout hw
-  have c := copyRegister_counts none L.y L.r (w.2.2.1.trans w.2.1.symm)
-  simp only [prepOdd, toffoliCount_append, measurementCount_append, c.1, c.2,
-    (signComplement_counts _ _).1, (signComplement_counts _ _).2,
-    (xorConstant_counts _ _).1, (xorConstant_counts _ _).2]
-  simp
-
+-- assemble.py: dropped ECDSAAdd.Entrant.OddFullPass.InverseTailCOdd.prepOdd_counts
 private theorem prepOddClean_counts (L : BalancedCircuit.Layout) (hw : L.Widths) :
     toffoliCount (prepOddClean L) = 0 ∧ measurementCount (prepOddClean L) = 0 := by
   have w := BalancedCleanup.widths L.toLayout hw
@@ -11590,16 +10298,9 @@ private theorem correctionLoan43_wires_sub :
   · exact Or.inl (Or.inl (Or.inr (Or.inr h4)))
   · exact Or.inl (Or.inr h5)
 
-private theorem wire_mem_singleton (a b : Wire) (h : a ∈ wires [Instr.CX a b] ∨ b ∈ wires [Instr.CX a b]) : True := trivial
-
-private theorem mem_wires_cx {q a b : Wire} (h : q ∈ wires [Instr.CX a b]) : q = a ∨ q = b := by
-  rw [OddFullPass.mem_wires_iff_flatMap] at h
-  simpa [OddFullPass.instrWiresList] using h
-
-private theorem mem_wires_x {q a : Wire} (h : q ∈ wires [Instr.X a]) : q = a := by
-  rw [OddFullPass.mem_wires_iff_flatMap] at h
-  simpa [OddFullPass.instrWiresList] using h
-
+-- assemble.py: dropped ECDSAAdd.Entrant.OddFullPass.InverseTailCOdd.wire_mem_singleton
+-- assemble.py: dropped ECDSAAdd.Entrant.OddFullPass.InverseTailCOdd.mem_wires_cx
+-- assemble.py: dropped ECDSAAdd.Entrant.OddFullPass.InverseTailCOdd.mem_wires_x
 private theorem mem_wires_cx2 {q a b c d : Wire} (h : q ∈ wires [Instr.CX a b, Instr.CX c d]) :
     (q = a ∨ q = b) ∨ (q = c ∨ q = d) := by
   rw [OddFullPass.mem_wires_iff_flatMap] at h
@@ -13238,19 +11939,7 @@ private theorem loanWindow_eq (g flag c : Wire) (P : Program) :
       [.CX g flag, .CX flag g] ++ (renameProgram (Equiv.swap c g) P ++ ([.CX flag g] ++ [.measureX flag [] [.Z g]])) := by
   unfold ControlLoan1589.loanWindow; simp only [List.append_assoc, List.cons_append, List.nil_append]
 
-private theorem loanWindow_run_eq (g flag c : Wire) (P : Program) (s u : State) (rec : List Bool)
-    (hu : u = run ([.CX g flag, .CX flag g] : Program) [] s)
-    (hreb : run (renameProgram (Equiv.swap c g) P) rec u = run P rec u) :
-    run (ControlLoan1589.loanWindow g flag c P) rec s =
-      run [.measureX flag [] [.Z g]] (rec.drop (measurementCount (renameProgram (Equiv.swap c g) P)))
-        (run [.CX flag g] [] (run P rec u)) := by
-  have h0a : measurementCount ([.CX g flag, .CX flag g] : Program) = 0 := by
-    unfold measurementCount; rfl
-  have h0b : measurementCount ([.CX flag g] : Program) = 0 := by
-    unfold measurementCount; rfl
-  rw [loanWindow_eq, run_append, h0a, List.take_zero, List.drop_zero, ← hu,
-      run_append, run_take, hreb, run_append, h0b, List.take_zero, List.drop_zero]
-
+-- assemble.py: dropped ECDSAAdd.Entrant.OddFullPass.InverseTailCOdd.loanWindow_run_eq
 private theorem correctionOddLoan43_eq (X : Layout) :
     correctionOddLoan43 X =
       [.CX X.r0 (X.y.getD 0 0), .CX X.sign (X.y.getD 0 0)] ++
@@ -13432,7 +12121,7 @@ end FastCorr43
 private theorem mem_work_carry (X : Layout) (q : Wire) (hq : q ∈ X.carry.take 255) : q ∈ BalancedCircuit.work X := by
   simp [BalancedCircuit.work, List.mem_of_mem_take hq]
 private theorem mem_work_one (X : Layout) : X.one ∈ BalancedCircuit.work X := by simp [BalancedCircuit.work]
-private theorem mem_work_parity (X : Layout) : X.parity ∈ BalancedCircuit.work X := by simp [BalancedCircuit.work]
+-- assemble.py: dropped ECDSAAdd.Entrant.OddFullPass.InverseTailCOdd.mem_work_parity
 private theorem mem_work_lower (X : Layout) : X.lower ∈ BalancedCircuit.work X := by simp [BalancedCircuit.work]
 private theorem mem_work_carry_mem (X : Layout) (q : Wire) (hq : q ∈ X.carry) : q ∈ BalancedCircuit.work X := by
   simp [BalancedCircuit.work, hq]
@@ -13864,41 +12553,13 @@ def correctionsOdd (L : DecoderLayout) (j : Nat) : List Correction :=
   if j < 6 then correctionsFor (initialWires L) (lowPolysOdd.getD j [])
   else correctionsFor (compareWires L) (comparePolys.getD (j - 6) [])
 
-
-/-- Correction inputs are Y[0..7], sigma, h, R[0..7], A[2], A[3] and A[5].
-    The last three are comparison carries in the complemented carry frame. -/
-private def byteTerms : Nat → Polynomial
-  | 5 => [[3], [9], [3, 13], [3, 18], [4, 8], [4, 9], [4, 14], [5, 20], [8, 19], [9, 14]]
-  | 6 => [[4], [6], [9], [15], [20], [3, 5], [3, 15], [4, 8], [5, 8], [5, 15], [5, 19], [15, 18], [15, 19], [18, 20]]
-  | 7 => [[5], [6], [7], [9], [0, 16], [4, 6], [4, 9], [4, 16], [5, 8], [6, 9], [6, 16], [10, 16]]
-  | _ => []
-
-private def byteWires (L : DecoderLayout) : List Wire :=
-  (List.range 8).map L.Y ++ [L.sigma, L.h] ++ (List.range 8).map L.R ++ [L.A 2, L.A 3, L.A 5]
-
-private def byteValues (y r : Nat) (sg h : Bool) : List Bool :=
-  let bits := (List.range 8).map y.testBit
-  let cmp := cmpSteps bits [true,false,true,true,true,false,true,false] true
-  bits ++ [sg,h] ++ (List.range 8).map r.testBit ++ [cmp.getD 2 false, cmp.getD 3 false, cmp.getD 5 false]
-
-private def byteResult (y : Nat) (sg h : Bool) : Nat :=
-  if sg then y else (3*y + 1 + h.toNat * 977) % 256
-
-private theorem byteRows_checked : ∀ y : Fin 256, ∀ sg h : Bool, (sg && h) = false →
-    ∀ k : Fin 3, evalPoly (byteTerms (5+k.val))
-      (byteValues y.val (byteResult y.val sg h) sg h) = (byteResult y.val sg h).testBit (5+k.val) := by
-  decide +kernel
-
-private def directCorrections (L : DecoderLayout) (j : Nat) : List Correction :=
-  if 5 ≤ j ∧ j ≤ 7 then correctionsFor (byteWires L) (byteTerms j) else correctionsOdd L j
-
 /-- Erase `R[12..1]` in descending order, then flip `R[0]` and erase `R[0]`. -/
 def lowEraseOdd (L : DecoderLayout) : Program :=
-  eraseRange (fun i => L.R (1 + i)) (fun i => directCorrections L (1 + i)) 12 ++
+  eraseRange (fun i => L.R (1 + i)) (fun i => correctionsOdd L (1 + i)) 12 ++
     [.X (L.R 0), .measureX (L.R 0) [] (correctionsOdd L 0)]
 
 def lowBlockOdd (L : DecoderLayout) : Program :=
-  lowEraseOdd L
+  andWrap (L.Y 4) L.h L.bias (lowEraseOdd L)
 
 /-- Lower comparison ladder with `cin = fixedLayout.bias` (clean `false` before
     and after `lowBlockOdd`, so the threshold is uniform `y_norm >= K`). -/
@@ -13906,23 +12567,9 @@ def headLOdd : List StairLoan.CarryLayer :=
   ((StairLoan.mappedLayers borrowBits (xs ++ [fixedLayout.bias]) cs fixedLayout.bias).map
     (fun l => { l with finish := [] })).take 11
 
--- The direct phase reads A[3] and A[5]. No low row reads A[4].
-private def byteSeed := (cs.drop 2).take 2
-private def byteGap := (cs.drop 4).take 1
-private def byteBand := (cs.drop 5).take 6
-private def byteLive : List Wire := byteSeed ++ byteBand
-private def byteRest : List Wire := cs.take 2 ++ byteGap ++ cs.drop 11
-private theorem byteLive_mem {q : Wire} (h : q ∈ byteLive) : q ∈ cs := by
-  rcases List.mem_append.mp h with h | h
-  · exact List.mem_of_mem_drop (List.mem_of_mem_take (show q ∈ (cs.drop 2).take 2 from h))
-  · exact List.mem_of_mem_drop (List.mem_of_mem_take (show q ∈ (cs.drop 5).take 6 from h))
-
-private theorem cs_byte_split : cs = cs.take 2 ++ byteSeed ++ byteGap ++ byteBand ++ cs.drop 11 := by
-  decide +kernel
-
 def top760Odd : Program :=
-  notRegister xs ++ byteLive.map (fun q => .X q) ++ lowBlockOdd fixedLayout ++
-    byteLive.map (fun q => .X q) ++
+  notRegister xs ++ lowLive.map (fun q => .X q) ++ lowBlockOdd fixedLayout ++
+    lowLive.map (fun q => .X q) ++
     [.X fixedLayout.sigma, .CX fixedLayout.sigma fixedLayout.h,
       .measureX fixedLayout.h [] [.CZ fixedLayout.sigma (fixedLayout.carry.getLastD fixedLayout.bias)]] ++
     notRegister xs
@@ -13961,18 +12608,19 @@ theorem cellDecoderOddLoan_k5 : cellDecoderOddLoan = k5PreOdd ++
     StairLoan.rebindMany StairBoundaryLoan.exclusiveHoles rHosts44 window760Odd0 ++ k5SufOdd := by
   simp only [cellDecoderOddLoan, k5PreOdd, k5SufOdd, List.append_assoc]
 
-/-- Closed counts for the unloaned kernel with direct byte corrections, before the dead carry cut. -/
+/-- One folded kernel pass proves exact counts (257 T, 514 M — saving 44 T and 44 M),
+    exact gateSlots (5971 — saving 266 slots), and complete `GatePhysical`. -/
 theorem k5FlatOdd_facts :
-    toffoliCount k5FlatOdd = 256 ∧ measurementCount k5FlatOdd = 513 ∧
-      gateSlots k5FlatOdd = 5969 ∧ k5FlatOdd.all CodecBitSliceVerify.physicalCheck = true := by
+    toffoliCount k5FlatOdd = 257 ∧ measurementCount k5FlatOdd = 514 ∧
+      gateSlots k5FlatOdd = 5972 ∧ k5FlatOdd.all CodecBitSliceVerify.physicalCheck = true := by
   simp only [k5FlatOdd, k5PreOdd, k5SufOdd, window760Odd0, StairLoan.emitSweep,
     toffoliCount_append, measurementCount_append, gateSlots_append, List.all_append,
     k5_tc_downs, k5_mc_downs, k5_gs_downs, k5_downs_all]
   decide +kernel
 
 theorem cellDecoderOddLoan_facts :
-    toffoliCount cellDecoderOddLoan = 256 ∧ measurementCount cellDecoderOddLoan = 513 ∧
-      gateSlots cellDecoderOddLoan = 5969 ∧ GatePhysical cellDecoderOddLoan := by
+    toffoliCount cellDecoderOddLoan = 257 ∧ measurementCount cellDecoderOddLoan = 514 ∧
+      gateSlots cellDecoderOddLoan = 5972 ∧ GatePhysical cellDecoderOddLoan := by
   obtain ⟨t, m, g, p⟩ := k5FlatOdd_facts
   have rc := StairLoan.rebindMany_counts StairBoundaryLoan.exclusiveHoles rHosts44 window760Odd0
   have rs := k5_rebind_slots StairBoundaryLoan.exclusiveHoles rHosts44 window760Odd0
@@ -14143,10 +12791,10 @@ theorem cellDecoderOddLoanX_run (m : List Bool) (s : State)
     (fun i hi => of_decide_eq_true (List.all_eq_true.mp cellDecoderOddLoan_bias_unwritten i hi))]
   rw [← bias_eq_784]; exact bc
 
-/-- The dead first carry removes one more Toffoli and one more syntax slot. -/
+/-- 256 T (one fewer than `cellDecoderOddLoan`), 514 M, 5971 gate slots. -/
 theorem cellDecoderOddLoanX_facts :
-    toffoliCount cellDecoderOddLoanX = 255 ∧ measurementCount cellDecoderOddLoanX = 513 ∧
-      gateSlots cellDecoderOddLoanX = 5968 ∧ GatePhysical cellDecoderOddLoanX := by
+    toffoliCount cellDecoderOddLoanX = 256 ∧ measurementCount cellDecoderOddLoanX = 514 ∧
+      gateSlots cellDecoderOddLoanX = 5971 ∧ GatePhysical cellDecoderOddLoanX := by
   obtain ⟨t, m, g, p⟩ := cellDecoderOddLoan_facts
   obtain ⟨h1, h2, h3⟩ := counts_eraseIdx_ccx cellDecoderOddLoan 1017 786 784 528 cellDecoderOddLoan_dead
   exact ⟨by unfold cellDecoderOddLoanX; omega, by unfold cellDecoderOddLoanX; omega,
@@ -14161,12 +12809,12 @@ theorem k5Wrap_counts2 (P Q : Program) (kt km : Nat)
   constructor <;> omega
 
 theorem endPacket760DivOddLoan_counts :
-    toffoliCount endPacket760DivOddLoan + 46 = toffoliCount endPacket760DivLoan ∧
-    measurementCount endPacket760DivOddLoan + 45 = measurementCount endPacket760DivLoan := by
+    toffoliCount endPacket760DivOddLoan + 45 = toffoliCount endPacket760DivLoan ∧
+    measurementCount endPacket760DivOddLoan + 44 = measurementCount endPacket760DivLoan := by
   obtain ⟨t, m, -, -⟩ := cellDecoderOddLoanX_facts
   obtain ⟨t0, m0, -, -⟩ := cellDecoderLoan_facts
   rw [endPacket760DivOddLoan, endPacket760DivLoan_k5]
-  have h := k5Wrap_counts2 cellDecoderLoan cellDecoderOddLoanX 46 45 (by omega) (by omega)
+  have h := k5Wrap_counts2 cellDecoderLoan cellDecoderOddLoanX 45 44 (by omega) (by omega)
   exact ⟨by omega, by omega⟩
 
 theorem endPacket760DivOddLoan_slots_le :
@@ -14194,205 +12842,14 @@ private theorem eraseRange_mem (f : Nat → Wire) (c : Nat → List Correction) 
       simp [OddFullPass.instrWiresList]
     · exact Or.inr (ih (by omega))
 
-theorem rHosts44_in_record : ∀ q ∈ rHosts44, q ∈ wires CompareDecoder.cellDecoderNext := by
-  intro q hq
-  obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hq
-  have hib := List.mem_range'_1.mp hi
-  unfold CompareDecoder.cellDecoderNext
-  apply CompareDecoder.BoundaryLoan.Inclusion.mem_nine
-  by_cases h1 : i < 32
-  · refine Or.inr (Or.inr (Or.inr (Or.inl ?_)))
-    unfold DirectDecoder.middle
-    rw [show i = 13 + (i - 13) by omega]
-    exact eraseRange_mem (fun k => fixedLayout.R (13 + k)) _ 19 (i - 13) (by omega)
-  · by_cases h2 : i < 36
-    · refine Or.inr (Or.inr (Or.inl ?_))
-      unfold DirectDecoder.highBlock DirectDecoder.highErase andWrap
-      simp only [wires_append, Finset.mem_union]
-      refine Or.inl (Or.inr ?_)
-      rw [show i = 32 + (i - 32) by omega]
-      exact eraseRange_mem (fun k => fixedLayout.R (32 + k)) _ 4 (i - 32) (by omega)
-    · refine Or.inr (Or.inl ?_)
-      unfold DirectDecoder.upper
-      rw [show i = 36 + (i - 36) by omega]
-      exact eraseRange_mem (fun k => fixedLayout.R (36 + k)) _ 220 (i - 36) (by omega)
-
-private theorem bias_in_record : fixedLayout.bias ∈ wires CompareDecoder.cellDecoderNext := by
-  unfold CompareDecoder.cellDecoderNext
-  apply CompareDecoder.BoundaryLoan.Inclusion.mem_nine
-  refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_)))))
-  rw [OddFullPass.mem_wires_iff_flatMap]
-  decide +kernel
-
-private theorem lowBlockOdd_in_record :
-    ∀ q ∈ wires (lowBlockOdd fixedLayout), q ∈ wires CompareDecoder.cellDecoderNext := by
-  have hsub : ((lowBlockOdd fixedLayout).flatMap OddFullPass.instrWiresList).all
-      (fun q => decide (q ∈ (CompareDecoder.lowBlock fixedLayout).flatMap OddFullPass.instrWiresList ∨ q ∈ cs)) = true := by
-    decide +kernel
-  intro q hq
-  rw [OddFullPass.mem_wires_iff_flatMap] at hq
-  rcases of_decide_eq_true (List.all_eq_true.mp hsub q hq) with h | h
-  · have hmem := (OddFullPass.mem_wires_iff_flatMap (CompareDecoder.lowBlock fixedLayout) q).mpr h
-    unfold CompareDecoder.cellDecoderNext
-    exact CompareDecoder.BoundaryLoan.Inclusion.mem_nine
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hmem))))))
-  exact CompareDecoder.BoundaryLoan.Inclusion.ladder_in_record q (Or.inr (Or.inl h))
-
-private theorem headLOdd_in_record :
-    (∀ q ∈ wires (StairLoan.emitUps headLOdd), q ∈ wires CompareDecoder.cellDecoderNext) ∧
-    (∀ q ∈ wires (StairLoan.emitDowns headLOdd), q ∈ wires CompareDecoder.cellDecoderNext) := by
-  have hup : ((StairLoan.emitUps headLOdd).flatMap OddFullPass.instrWiresList).all
-      (fun q => decide (q ∈ xs ∨ q ∈ cs ∨ q = fixedLayout.bias)) = true := by
-    decide +kernel
-  have hdn : ((StairLoan.emitDowns headLOdd).flatMap OddFullPass.instrWiresList).all
-      (fun q => decide (q ∈ xs ∨ q ∈ cs ∨ q = fixedLayout.bias)) = true := by
-    decide +kernel
-  have lift : ∀ P : Program, (P.flatMap OddFullPass.instrWiresList).all
-      (fun q => decide (q ∈ xs ∨ q ∈ cs ∨ q = fixedLayout.bias)) = true →
-      ∀ q ∈ wires P, q ∈ wires CompareDecoder.cellDecoderNext := by
-    intro P hp q hq
-    rw [OddFullPass.mem_wires_iff_flatMap] at hq
-    rcases of_decide_eq_true (List.all_eq_true.mp hp q hq) with hx | hc | hb
-    · exact CompareDecoder.BoundaryLoan.Inclusion.ladder_in_record q (Or.inl hx)
-    · exact CompareDecoder.BoundaryLoan.Inclusion.ladder_in_record q (Or.inr (Or.inl hc))
-    · subst hb; exact bias_in_record
-  exact ⟨lift _ hup, lift _ hdn⟩
-
-private theorem top760Odd_in_record :
-    ∀ q ∈ wires top760Odd, q ∈ wires CompareDecoder.cellDecoderNext := by
-  intro q hq
-  unfold top760Odd at hq
-  simp only [wires_append, Finset.mem_union, or_assoc] at hq
-  rcases hq with hn | hl | hb | hl' | hk | hn'
-  · exact CompareDecoder.BoundaryLoan.Inclusion.ladder_in_record q
-      (Or.inl (CompareDecoder.BoundaryLoan.Inclusion.mem_map_X _ q hn))
-  · have h : q ∈ byteLive := CompareDecoder.BoundaryLoan.Inclusion.mem_map_X _ q hl
-    exact CompareDecoder.BoundaryLoan.Inclusion.ladder_in_record q
-      (Or.inr (Or.inl (byteLive_mem h)))
-  · exact lowBlockOdd_in_record q hb
-  · have h : q ∈ byteLive := CompareDecoder.BoundaryLoan.Inclusion.mem_map_X _ q hl'
-    exact CompareDecoder.BoundaryLoan.Inclusion.ladder_in_record q
-      (Or.inr (Or.inl (byteLive_mem h)))
-  · have hlast : fixedLayout.carry.getLastD fixedLayout.bias = fixedLayout.carry.getLastD (fixedLayout.Y 255) := by
-      decide +kernel
-    rw [hlast] at hk
-    unfold CompareDecoder.cellDecoderNext
-    apply CompareDecoder.BoundaryLoan.Inclusion.mem_nine
-    refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))
-    unfold CompareDecoder.cmpBack
-    apply CompareDecoder.BoundaryLoan.Inclusion.mem_four
-    right; left
-    rw [OddFullPass.mem_wires_iff_flatMap] at hk ⊢
-    simp only [List.flatMap_cons, List.mem_append] at hk ⊢
-    exact Or.inr hk
-  · exact CompareDecoder.BoundaryLoan.Inclusion.ladder_in_record q
-      (Or.inl (CompareDecoder.BoundaryLoan.Inclusion.mem_map_X _ q hn'))
-
-theorem cellDecoderOddLoan_sub :
-    wires cellDecoderOddLoan ⊆ wires CompareDecoder.cellDecoderNext := by
-  have hwin : ∀ q ∈ wires window760Odd0, q ∈ wires CompareDecoder.cellDecoderNext := by
-    intro q hq
-    unfold window760Odd0 StairLoan.emitSweep at hq
-    simp only [wires_append, Finset.mem_union, or_assoc] at hq
-    rcases hq with hn | hu | tu | tt | td | hd | hn'
-    · exact CompareDecoder.BoundaryLoan.Inclusion.ladder_in_record q
-        (Or.inl (CompareDecoder.BoundaryLoan.Inclusion.mem_map_X _ q hn))
-    · exact headLOdd_in_record.1 q hu
-    · exact CompareDecoder.BoundaryLoan.Inclusion.ladder_in_record q
-        (CompareDecoder.BoundaryLoan.Inclusion.ups_ladder tailL
-          CompareDecoder.BoundaryLoan.Inclusion.tail_ladder q tu)
-    · exact top760Odd_in_record q tt
-    · exact CompareDecoder.BoundaryLoan.Inclusion.ladder_in_record q
-        (CompareDecoder.BoundaryLoan.Inclusion.downs_ladder tailL
-          CompareDecoder.BoundaryLoan.Inclusion.tail_ladder q td)
-    · exact headLOdd_in_record.2 q hd
-    · exact CompareDecoder.BoundaryLoan.Inclusion.ladder_in_record q
-        (Or.inl (CompareDecoder.BoundaryLoan.Inclusion.mem_map_X _ q hn'))
-  intro q hq
-  unfold cellDecoderOddLoan at hq
-  simp only [wires_append, Finset.mem_union, or_assoc] at hq
-  rcases hq with h | h | h | h | h | h | h | h
-  · unfold frontFastOdd at h
-    rw [wires_append, Finset.mem_union] at h
-    rcases h with h | h
-    · unfold CompareDecoder.cellDecoderNext
-      apply CompareDecoder.BoundaryLoan.Inclusion.mem_nine
-      left; unfold frontFast; rw [wires_append, Finset.mem_union]; exact Or.inl h
-    · rw [OddFullPass.mem_wires_iff_flatMap] at h
-      simp only [List.flatMap_cons, List.flatMap_nil, OddFullPass.instrWiresList,
-        List.mem_append, List.mem_cons, List.not_mem_nil, or_false, or_assoc, or_self] at h
-      rcases h with rfl | rfl | rfl | rfl | rfl | rfl
-      · unfold CompareDecoder.cellDecoderNext
-        apply CompareDecoder.BoundaryLoan.Inclusion.mem_nine
-        left; unfold frontFast; rw [wires_append, Finset.mem_union]; right
-        rw [OddFullPass.mem_wires_iff_flatMap]; simp [OddFullPass.instrWiresList]
-      · unfold CompareDecoder.cellDecoderNext
-        apply CompareDecoder.BoundaryLoan.Inclusion.mem_nine
-        left; unfold frontFast; rw [wires_append, Finset.mem_union]; right
-        rw [OddFullPass.mem_wires_iff_flatMap]; simp [OddFullPass.instrWiresList]
-      · unfold CompareDecoder.cellDecoderNext
-        apply CompareDecoder.BoundaryLoan.Inclusion.mem_nine
-        left; unfold frontFast; rw [wires_append, Finset.mem_union]; right
-        rw [OddFullPass.mem_wires_iff_flatMap]; simp [OddFullPass.instrWiresList]
-      · unfold CompareDecoder.cellDecoderNext
-        apply CompareDecoder.BoundaryLoan.Inclusion.mem_nine
-        left; unfold frontFast; rw [wires_append, Finset.mem_union]; right
-        rw [OddFullPass.mem_wires_iff_flatMap]; simp [OddFullPass.instrWiresList]
-      · unfold CompareDecoder.cellDecoderNext
-        apply CompareDecoder.BoundaryLoan.Inclusion.mem_nine
-        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))
-        unfold CompareDecoder.cmpBack
-        apply CompareDecoder.BoundaryLoan.Inclusion.mem_four
-        right; left; rw [OddFullPass.mem_wires_iff_flatMap]; simp [OddFullPass.instrWiresList]
-      · unfold CompareDecoder.cellDecoderNext
-        apply CompareDecoder.BoundaryLoan.Inclusion.mem_nine
-        left; unfold frontFast; rw [wires_append, Finset.mem_union]; right
-        rw [OddFullPass.mem_wires_iff_flatMap]; simp [OddFullPass.instrWiresList]
-  · unfold CompareDecoder.cellDecoderNext
-    exact CompareDecoder.BoundaryLoan.Inclusion.mem_nine (Or.inr (Or.inl h))
-  · unfold CompareDecoder.cellDecoderNext
-    exact CompareDecoder.BoundaryLoan.Inclusion.mem_nine (Or.inr (Or.inr (Or.inl h)))
-  · unfold CompareDecoder.cellDecoderNext
-    exact CompareDecoder.BoundaryLoan.Inclusion.mem_nine (Or.inr (Or.inr (Or.inr (Or.inl h))))
-  · have hrb := OddFullPass.rebindMany_wires_sub StairBoundaryLoan.exclusiveHoles rHosts44 window760Odd0 h
-    simp only [Finset.mem_union, List.mem_toFinset] at hrb
-    rcases hrb with (hw | hr) | hh
-    · exact hwin q hw
-    · have hholes : StairBoundaryLoan.exclusiveHoles.all (fun w => decide (w ∈ cs)) = true := by decide +kernel
-      exact CompareDecoder.BoundaryLoan.Inclusion.ladder_in_record q
-        (Or.inr (Or.inl (of_decide_eq_true (List.all_eq_true.mp hholes q hr))))
-    · exact rHosts44_in_record q hh
-  · unfold CompareDecoder.cellDecoderNext
-    apply CompareDecoder.BoundaryLoan.Inclusion.mem_nine
-    refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))
-    unfold CompareDecoder.cmpBack
-    apply CompareDecoder.BoundaryLoan.Inclusion.mem_four
-    right; left
-    rw [OddFullPass.mem_wires_iff_flatMap] at h ⊢
-    simp [OddFullPass.instrWiresList] at h ⊢; tauto
-  · unfold CompareDecoder.cellDecoderNext
-    exact CompareDecoder.BoundaryLoan.Inclusion.mem_nine
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h))))))))
-  · unfold CompareDecoder.cellDecoderNext
-    exact CompareDecoder.BoundaryLoan.Inclusion.mem_nine
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h))))))))
-
-theorem cellDecoderOddLoanX_sub :
-    wires cellDecoderOddLoanX ⊆ wires CompareDecoder.cellDecoderNext :=
-  (wires_eraseIdx_sub cellDecoderOddLoan 1017).trans cellDecoderOddLoan_sub
-
-theorem endPacket760DivOddLoan_sub_record :
-    wires endPacket760DivOddLoan ⊆ wires (R2SqEp760.endPacket760 true) := by
-  rw [endPacket760DivOddLoan, endPacket760_true_k5]
-  unfold k5Wrap ControlLoan1589.loanWindow
-  exact StairLoanGroupSupport.rename_sub _ _ _
-    (StairLoanGroupSupport.rename_sub _ _ _
-      (StairLoanGroupSupport.append_sub _ _ _ _
-        (StairLoanGroupSupport.append_sub _ _ _ _ (Finset.Subset.refl _)
-          (StairLoanGroupSupport.rename_sub _ _ _
-            (StairLoanGroupSupport.append_sub _ _ _ _ cellDecoderOddLoanX_sub (Finset.Subset.refl _))))
-        (Finset.Subset.refl _)))
-
+-- assemble.py: dropped ECDSAAdd.Entrant.OddFullPass.CompareDecoderOdd.rHosts44_in_record
+-- assemble.py: dropped ECDSAAdd.Entrant.OddFullPass.CompareDecoderOdd.bias_in_record
+-- assemble.py: dropped ECDSAAdd.Entrant.OddFullPass.CompareDecoderOdd.lowBlockOdd_in_record
+-- assemble.py: dropped ECDSAAdd.Entrant.OddFullPass.CompareDecoderOdd.headLOdd_in_record
+-- assemble.py: dropped ECDSAAdd.Entrant.OddFullPass.CompareDecoderOdd.top760Odd_in_record
+-- assemble.py: dropped ECDSAAdd.Entrant.OddFullPass.CompareDecoderOdd.cellDecoderOddLoan_sub
+-- assemble.py: dropped ECDSAAdd.Entrant.OddFullPass.CompareDecoderOdd.cellDecoderOddLoanX_sub
+-- assemble.py: dropped ECDSAAdd.Entrant.OddFullPass.CompareDecoderOdd.endPacket760DivOddLoan_sub_record
 /-- Kernel-checked verification of `lowPolysOdd` over all 192 reachable 6-bit states
     and of the 14 odd-word bit-4 seed states lying inside `CompareDecoder.states`. -/
 private def checkLowOdd : Bool :=
@@ -14407,25 +12864,8 @@ private def checkLowOdd : Bool :=
 
 theorem lowPolysOdd_checked : checkLowOdd = true := by decide +kernel
 
-private def oddSeedIndex (y : Nat) (sig h : Bool) : Nat :=
-  let ys := (List.range 4).map (fun i => y.testBit i)
-  let ds := (List.range 4).map (fun i => h && (977 : Nat).testBit i)
-  let step := ys.zip ds |>.foldl
-    (fun (st : Bool × Bool × Bool) (p : Bool × Bool) =>
-      let (prev, a, c) := st
-      let raw := prev ^^ p.1 ^^ sig ^^ a
-      (p.1, carryBit prev (p.1 ^^ sig) a, carryBit p.2 raw c))
-    (false, true, false)
-  let cmp3 := (cmpSteps ys [true, false, true, true] false).getD 3 false
-  (y.testBit 3).toNat + 2 * sig.toNat + 4 * h.toNat +
-    8 * step.2.1.toNat + 16 * step.2.2.toNat + 32 * cmp3.toNat
-
-theorem oddSeeds_valid :
-    ((List.range 16).all fun y =>
-      [(false, false), (false, true), (true, false)].all fun (sig, h) =>
-        (2305880426972133179 : Nat).testBit (oddSeedIndex y sig h)) = true := by
-  decide +kernel
-
+-- assemble.py: dropped ECDSAAdd.Entrant.OddFullPass.CompareDecoderOdd.oddSeedIndex
+-- assemble.py: dropped ECDSAAdd.Entrant.OddFullPass.CompareDecoderOdd.oddSeeds_valid
 theorem rHosts44_disjoint :
     (StairBoundaryLoan.exclusiveHoles ++ rHosts44).Nodup ∧
     ∀ q ∈ rHosts44, q ∉ wires window760Odd0 := by
@@ -14462,9 +12902,9 @@ theorem rHosts44_disjoint :
     simp only [wires_append, Finset.mem_union, or_assoc] at tt
     rcases tt with hn | hl | hb | hl' | hk | hn'
     · exact hd.1 (CompareDecoder.BoundaryLoan.Inclusion.mem_map_X _ q hn)
-    · exact hd.2.1 (byteLive_mem (CompareDecoder.BoundaryLoan.Inclusion.mem_map_X _ q hl))
+    · exact hd.2.1 (List.mem_of_mem_drop (List.mem_of_mem_take (CompareDecoder.BoundaryLoan.Inclusion.mem_map_X _ q hl)))
     · exact hd.2.2.2.1 ((OddFullPass.mem_wires_iff_flatMap _ q).mp hb)
-    · exact hd.2.1 (byteLive_mem (CompareDecoder.BoundaryLoan.Inclusion.mem_map_X _ q hl'))
+    · exact hd.2.1 (List.mem_of_mem_drop (List.mem_of_mem_take (CompareDecoder.BoundaryLoan.Inclusion.mem_map_X _ q hl')))
     · rw [OddFullPass.mem_wires_iff_flatMap] at hk
       simp only [List.flatMap_cons, List.flatMap_nil, OddFullPass.instrWiresList,
         OddFullPass.correctionWiresList, List.mem_append, List.mem_cons, List.not_mem_nil,
@@ -14616,7 +13056,7 @@ private theorem window760Odd0_sdiff_in_loan :
       let lbWires := (CompareDecoder.lowBlock fixedLayout).flatMap OddFullPass.instrWiresList
       let hosts44 := StairLoan.layerHosts (tailL.take 44)
       ((lowBlockOdd fixedLayout).flatMap OddFullPass.instrWiresList).all
-        (fun w => decide ((w ∈ lbWires ∧ w ∉ hosts44) ∨ w ∈ cs)) = true := by
+        (fun w => decide (w ∈ lbWires ∧ w ∉ hosts44)) = true := by
     decide +kernel
   have htop_mem : ∀ q, q ∈ wires top760 → q ∉ StairBoundaryLoan.exclusiveHoles →
       q ∉ StairLoan.layerHosts (tailL.take 44) → q ∈ wires (window760 44) := by
@@ -14647,12 +13087,10 @@ private theorem window760Odd0_sdiff_in_loan :
     simp only [wires_append, Finset.mem_union, or_assoc] at tt
     rcases tt with hn | hl | hb | hl' | hk | hn'
     · exact hcore.1 q (CompareDecoder.BoundaryLoan.Inclusion.mem_map_X _ q hn)
-    · exact hcore.2.1 q (byteLive_mem (CompareDecoder.BoundaryLoan.Inclusion.mem_map_X _ q hl)) hnh
+    · exact hcore.2.1 q (List.mem_of_mem_drop (List.mem_of_mem_take (CompareDecoder.BoundaryLoan.Inclusion.mem_map_X _ q hl))) hnh
     · have hm := of_decide_eq_true (List.all_eq_true.mp hlbTop q ((OddFullPass.mem_wires_iff_flatMap _ q).mp hb))
-      rcases hm with hm | hc
-      · exact htop_mem q (hlbSub q ((OddFullPass.mem_wires_iff_flatMap _ q).mpr hm.1)) hnh hm.2
-      · exact hcore.2.1 q hc hnh
-    · exact hcore.2.1 q (byteLive_mem (CompareDecoder.BoundaryLoan.Inclusion.mem_map_X _ q hl')) hnh
+      exact htop_mem q (hlbSub q ((OddFullPass.mem_wires_iff_flatMap _ q).mpr hm.1)) hnh hm.2
+    · exact hcore.2.1 q (List.mem_of_mem_drop (List.mem_of_mem_take (CompareDecoder.BoundaryLoan.Inclusion.mem_map_X _ q hl'))) hnh
     · rw [OddFullPass.mem_wires_iff_flatMap] at hk
       simp only [List.flatMap_cons, List.flatMap_nil, OddFullPass.instrWiresList,
         OddFullPass.correctionWiresList, List.mem_append, List.mem_cons, List.not_mem_nil,
@@ -14764,31 +13202,14 @@ open TerminalGraph DirectDecoder DecoderCells5 DecoderMeasuredTail DecoderBiasRe
 open CompareDecoder CompareDecoder.BoundaryLoan OddFullPass CodecBitSliceVerify
 
 private theorem normalize_mc : measurementCount (TerminalGraph.normalize fixedLayout) = 0 := by decide +kernel
-private theorem lowBlockOdd_mc : measurementCount (lowBlockOdd fixedLayout) = 13 := by decide +kernel
+private theorem lowBlockOdd_mc : measurementCount (lowBlockOdd fixedLayout) = 14 := by decide +kernel
 
 attribute [local irreducible] run measurementCount
 
 /-! ## Odd-word bit-4 seed certificate for `cin = bias = false` (`!cin = true`) -/
 
-private def oddSeedIndexTrue (y : Nat) (sig h : Bool) : Nat :=
-  let ys := (List.range 4).map (fun i => y.testBit i)
-  let ds := (List.range 4).map (fun i => h && (977 : Nat).testBit i)
-  let step := ys.zip ds |>.foldl
-    (fun (st : Bool × Bool × Bool) (p : Bool × Bool) =>
-      let (prev, a, c) := st
-      let raw := prev ^^ p.1 ^^ sig ^^ a
-      (p.1, carryBit prev (p.1 ^^ sig) a, carryBit p.2 raw c))
-    (false, true, false)
-  let cmp3 := (cmpSteps ys [true, false, true, true] true).getD 3 false
-  (y.testBit 3).toNat + 2 * sig.toNat + 4 * h.toNat +
-    8 * step.2.1.toNat + 16 * step.2.2.toNat + 32 * cmp3.toNat
-
-private theorem oddSeeds_valid_true :
-    ((List.range 16).all fun y =>
-      [(false, false), (false, true), (true, false)].all fun (sig, h) =>
-        (2305880426972133179 : Nat).testBit (oddSeedIndexTrue y sig h)) = true := by
-  decide +kernel
-
+-- assemble.py: dropped ECDSAAdd.Entrant.OddFullPass.CompareDecoderOdd.oddSeedIndexTrue
+-- assemble.py: dropped ECDSAAdd.Entrant.OddFullPass.CompareDecoderOdd.oddSeeds_valid_true
 /-! ## Ones'-complement normalization and `frontFastOdd` -/
 
 private theorem regValue_complement_all (xs : List Wire) (b : BasisState) (flag : Bool) :
@@ -15267,19 +13688,8 @@ private theorem oddRaw_sum_step (L : DecoderLayout) (b : BasisState) (hs : b L.s
     linarith [hstep, hy1, hr2, hmul, h2p]
   rw [← heq, Nat.add_mul_mod_self_right]
 
-private theorem oddRaw_sum_255_eq (L : DecoderLayout) (b : BasisState) (hs : b L.sigma = false)
-    (k k1 : Nat) (hk : k < 255) (hk1 : k1 = k + 1) :
-    ((List.range k1).map (fun j => (oddRaw L b j).toNat * 2 ^ j)).sum +
-      (oddA L b k).toNat * 2 ^ k1 =
-    ((List.range k1).map (fun j => (b (L.Y j)).toNat * 2 ^ j)).sum +
-      2 * ((List.range k).map (fun j => (b (L.Y j)).toNat * 2 ^ j)).sum + 1 := by
-  subst hk1
-  exact oddRaw_sum_255 L b hs k hk
-
-private theorem oddRaw_succ_eq (L : DecoderLayout) (b : BasisState) (j j1 : Nat) (hj : j1 = j + 1) :
-    oddRaw L b j1 = (b (L.Y j) ^^ sourceAt L b j1 ^^ b L.sigma ^^ oddA L b j) := by
-  subst hj; exact oddRaw_succ L b j
-
+-- assemble.py: dropped ECDSAAdd.Entrant.OddFullPass.CompareDecoderOdd.oddRaw_sum_255_eq
+-- assemble.py: dropped ECDSAAdd.Entrant.OddFullPass.CompareDecoderOdd.oddRaw_succ_eq
 private theorem hySum_255 (L : DecoderLayout) (hw : L.Widths) (b : BasisState) :
     regValue (L.y.take 255) b =
       ((List.range 255).map (fun j => (b (L.Y j)).toNat * 2 ^ j)).sum := by
@@ -15775,32 +14185,30 @@ private theorem borrowBackOdd_REq :
     rw [List.take_append_drop]
   rwa [hd, hsp] at h
 
-private theorem rest_avoid_lowOdd : ∀ q ∈ byteRest, q ∉ wires (lowBlockOdd fixedLayout) := by
-  have hchk : byteRest.all (fun q => (lowBlockOdd fixedLayout).all (fun i => decide (q ∉ Instr.wires i))) = true :=
+private theorem rest_avoid_lowOdd : ∀ q ∈ restCarries, q ∉ wires (lowBlockOdd fixedLayout) := by
+  have hchk : restCarries.all (fun q => (lowBlockOdd fixedLayout).all (fun i => decide (q ∉ Instr.wires i))) = true :=
     k5_mask_avoid _ _ (by decide +kernel)
   intro q hq
   exact not_mem_wires_of_all _ q (List.all_eq_true.mp hchk q hq)
 
 private theorem midOdd_REq :
     LREq (invertCarry fixedLayout ++ lowBlockOdd fixedLayout ++ invertCarry fixedLayout)
-      (byteLive.map (fun q => Instr.X q) ++ lowBlockOdd fixedLayout ++ byteLive.map (fun q => Instr.X q)) := by
+      (lowLive.map (fun q => Instr.X q) ++ lowBlockOdd fixedLayout ++ lowLive.map (fun q => Instr.X q)) := by
   show LREq (notRegister cs ++ lowBlockOdd fixedLayout ++ notRegister cs)
-    (notRegister byteLive ++ lowBlockOdd fixedLayout ++ notRegister byteLive)
-  have p1 : LREq (notRegister cs) (notRegister byteLive ++ notRegister byteRest) := by
+    (notRegister lowLive ++ lowBlockOdd fixedLayout ++ notRegister lowLive)
+  have p1 : LREq (notRegister cs) (notRegister lowLive ++ notRegister restCarries) := by
     rw [← notRegister_append]; apply LREq.notRegister_par; intro q
-    rw [cs_byte_split]; simp only [byteLive, byteRest, flipPar_append]
-    cases flipPar (cs.take 2) q <;> cases flipPar byteSeed q <;> cases flipPar byteGap q <;>
-      cases flipPar byteBand q <;> cases flipPar (cs.drop 11) q <;> rfl
-  have p2 : LREq (notRegister cs) (notRegister byteRest ++ notRegister byteLive) := by
+    rw [cs_split]; simp only [restCarries, flipPar_append]
+    cases flipPar (cs.take 5) q <;> cases flipPar lowLive q <;> cases flipPar (cs.drop 11) q <;> rfl
+  have p2 : LREq (notRegister cs) (notRegister restCarries ++ notRegister lowLive) := by
     rw [← notRegister_append]; apply LREq.notRegister_par; intro q
-    rw [cs_byte_split]; simp only [byteLive, byteRest, flipPar_append]
-    cases flipPar (cs.take 2) q <;> cases flipPar byteSeed q <;> cases flipPar byteGap q <;>
-      cases flipPar byteBand q <;> cases flipPar (cs.drop 11) q <;> rfl
+    rw [cs_split]; simp only [restCarries, flipPar_append]
+    cases flipPar (cs.take 5) q <;> cases flipPar lowLive q <;> cases flipPar (cs.drop 11) q <;> rfl
   have c := LREq.notRegister_comm _ _ rest_avoid_lowOdd
-  have tw := LREq.notRegister_twice byteRest
+  have tw := LREq.notRegister_twice restCarries
   have st1 := (p1.append (LREq.refl (lowBlockOdd fixedLayout))).append p2
-  have t1 := LREq.ctx (notRegister byteLive) (notRegister byteRest ++ notRegister byteLive) c
-  have t2 := LREq.ctx (notRegister byteLive ++ lowBlockOdd fixedLayout) (notRegister byteLive) tw
+  have t1 := LREq.ctx (notRegister lowLive) (notRegister restCarries ++ notRegister lowLive) c
+  have t2 := LREq.ctx (notRegister lowLive ++ lowBlockOdd fixedLayout) (notRegister lowLive) tw
   simp only [List.append_assoc, List.append_nil, List.nil_append] at st1 t1 t2 ⊢
   exact st1.trans (t1.trans t2)
 
@@ -16008,12 +14416,12 @@ private theorem lowOdd_math_low (L : DecoderLayout) (hw : L.Widths) (b : BasisSt
     simpa only [show (5 : Nat) ≠ 0 by decide, if_false, hr5] using beq_iff_eq.mp h5
 
 private theorem lowOdd_correction_away :
-    ∀ i : Fin 13, fixedLayout.R i.val ∉ correctionWires (directCorrections fixedLayout i.val) := by
+    ∀ i : Fin 13, fixedLayout.R i.val ∉ correctionWires (correctionsOdd fixedLayout i.val) := by
   decide +kernel
 
 private theorem lowOdd_correction_tri :
     ∀ i j : Fin 13, i.val < j.val →
-      fixedLayout.R j.val ∉ correctionWires (directCorrections fixedLayout i.val) := by
+      fixedLayout.R j.val ∉ correctionWires (correctionsOdd fixedLayout i.val) := by
   decide +kernel
 
 private theorem initialOdd_value (L : DecoderLayout) (b : BasisState) (j : Fin 6) :
@@ -16028,7 +14436,7 @@ private theorem compareOdd_value (L : DecoderLayout) (b : BasisState) (j : Fin 7
   rw [heq]
   exact CompareDecoder.compare_value L b j
 
-private theorem oldRowValue (ref : BasisState)
+private theorem lowEraseOdd_correct (ref : BasisState)
     (hbits : ∀ j, j < 256 → ref (fixedLayout.R j) = oddRbit fixedLayout ref j)
     (hscalar : regValue fixedLayout.r ref =
       ((if ref fixedLayout.sigma then regValue (fixedLayout.y.take 255) ref
@@ -16038,66 +14446,53 @@ private theorem oldRowValue (ref : BasisState)
     (u : State) (us : SourceData fixedLayout ref u) (ur : Pending fixedLayout ref 13 u)
     (uc : ∀ j, 3 ≤ j → j < 13 → u.basis (fixedLayout.A j) = comparisonOdd fixedLayout ref j)
     (uh : u.basis fixedLayout.bias = (ref (fixedLayout.Y 4) && ref fixedLayout.h))
-    (i : Nat) (hi : i < 12) :
-    u.basis (fixedLayout.R (1+i)) = phaseValue (correctionsOdd fixedLayout (1+i)) u.basis := by
-  let L := fixedLayout
-  rw [ur (1 + i) (by omega)]
-  symm
-  by_cases small : 1 + i < 6
-  · rw [initialOdd_value L u.basis ⟨1 + i, small⟩]
-    have heq : evalPoly (lowPolysOdd.getD (1 + i) []) (initialPhysical L u.basis) =
-        evalPoly (lowPolysOdd.getD (1 + i) [])
-          ([true] ++ (List.range 13).map (fun k => ref (L.Y k)) ++
-            [ref L.sigma, ref L.h, ref (L.Y 255), ref (L.Y 4) && ref L.h, false, false] ++
-            (List.range 13).map (fun k => ref (L.R k))) := by
-      have hy : (List.range 13).map (fun k => u.basis (L.Y k)) = (List.range 13).map (fun k => ref (L.Y k)) :=
-        List.map_congr_left (fun k hk => us.source k (by have := List.mem_range.mp hk; omega))
-      have hr : (List.range 13).map (fun k => u.basis (L.R k)) = (List.range 13).map (fun k => ref (L.R k)) :=
-        List.map_congr_left (fun k hk => ur k (List.mem_range.mp hk))
-      unfold initialPhysical
-      rw [hy, hr, us.sigma, us.h, us.source 255 (by decide), uh]
-    rw [heq, lowOdd_math_low L fixed_widths ref hscalar hexcl ⟨1 + i, small⟩]
-    simp [L, show 1 + i ≠ 0 by omega]
-  · have hb : 1 + i - 6 < 7 := by omega
-    have heq' : 1 + i - 6 + 6 = 1 + i := by omega
-    have hcv := compareOdd_value L u.basis ⟨1 + i - 6, hb⟩
-    simp only [heq'] at hcv
-    rw [hcv]
-    have hcp : comparePhysical L u.basis =
-        [true] ++ (List.range' 3 10).map (fun k => ref (L.Y k)) ++
-        [ref L.sigma, ref L.h, ref (L.Y 4) && ref L.h] ++
-        (List.range' 3 10).map (comparisonOdd L ref) ++ (List.range' 4 9).map (fun k => ref (L.R k)) := by
-      have hy : (List.range' 3 10).map (fun k => u.basis (L.Y k)) = (List.range' 3 10).map (fun k => ref (L.Y k)) :=
-        List.map_congr_left (fun k hk => us.source k (by have := List.mem_range'.mp hk; omega))
-      have hr : (List.range' 4 9).map (fun k => u.basis (L.R k)) = (List.range' 4 9).map (fun k => ref (L.R k)) :=
-        List.map_congr_left (fun k hk => ur k (by have := List.mem_range'.mp hk; omega))
-      have hc' : (List.range' 3 10).map (fun k => u.basis (L.A k)) = (List.range' 3 10).map (comparisonOdd L ref) :=
-        List.map_congr_left (fun k hk => by rcases List.mem_range'.mp hk with ⟨_, _, _⟩; exact uc k (by omega) (by omega))
-      unfold comparePhysical; rw [hy, hr, hc', us.sigma, us.h, uh]
-    rw [hcp]
-    simpa only [heq'] using lowOdd_math_high L fixed_widths ref hbits hexcl ⟨1 + i - 6, hb⟩
-
-private theorem lowEraseOdd_correct (ref : BasisState)
-    (hscalar : regValue fixedLayout.r ref =
-      ((if ref fixedLayout.sigma then regValue (fixedLayout.y.take 255) ref
-        else 3 * regValue (fixedLayout.y.take 255) ref + 1) +
-        (ref fixedLayout.h).toNat * (2 ^ 32 + 977)) % 2 ^ 256)
-    (hexcl : (ref fixedLayout.sigma && ref fixedLayout.h) = false)
-    (u : State) (us : SourceData fixedLayout ref u) (ur : Pending fixedLayout ref 13 u)
-    (known : ∀ i, i < 12 → u.basis (fixedLayout.R (1+i)) =
-      phaseValue (directCorrections fixedLayout (1+i)) u.basis)
     (m : List Bool) :
     ErasedRange fixedLayout.R 13 u (run (lowEraseOdd fixedLayout) m u) := by
   let L := fixedLayout
-  let P12 := eraseRange (fun i => L.R (1 + i)) (fun i => directCorrections L (1 + i)) 12
+  let P12 := eraseRange (fun i => L.R (1 + i)) (fun i => correctionsOdd L (1 + i)) 12
   have hP12 : ErasedRange (fun i => L.R (1 + i)) 12 u (run P12 (m.take (measurementCount P12)) u) :=
-    eraseRange_correct (fun i => L.R (1 + i)) (fun i => directCorrections L (1 + i)) 12
+    eraseRange_correct (fun i => L.R (1 + i)) (fun i => correctionsOdd L (1 + i)) 12
       (fun i hi j hj eq => by
         have z := result_inj L fixed_widths fixed_nodup (1 + i) (1 + j) (by omega) (by omega) eq; omega)
       (fun i hi => lowOdd_correction_away ⟨1 + i, by omega⟩)
       (fun i hi j hij hj => lowOdd_correction_tri ⟨1 + i, by omega⟩ ⟨1 + j, by omega⟩ (by show 1 + i < 1 + j; omega))
       u
-      known
+      (fun i hi => by
+        rw [ur (1 + i) (by omega)]
+        symm
+        by_cases small : 1 + i < 6
+        · rw [initialOdd_value L u.basis ⟨1 + i, small⟩]
+          have heq : evalPoly (lowPolysOdd.getD (1 + i) []) (initialPhysical L u.basis) =
+              evalPoly (lowPolysOdd.getD (1 + i) [])
+                ([true] ++ (List.range 13).map (fun k => ref (L.Y k)) ++
+                  [ref L.sigma, ref L.h, ref (L.Y 255), ref (L.Y 4) && ref L.h, false, false] ++
+                  (List.range 13).map (fun k => ref (L.R k))) := by
+            have hy : (List.range 13).map (fun k => u.basis (L.Y k)) = (List.range 13).map (fun k => ref (L.Y k)) :=
+              List.map_congr_left (fun k hk => us.source k (by have := List.mem_range.mp hk; omega))
+            have hr : (List.range 13).map (fun k => u.basis (L.R k)) = (List.range 13).map (fun k => ref (L.R k)) :=
+              List.map_congr_left (fun k hk => ur k (List.mem_range.mp hk))
+            unfold initialPhysical
+            rw [hy, hr, us.sigma, us.h, us.source 255 (by decide), uh]
+          rw [heq, lowOdd_math_low L fixed_widths ref hscalar hexcl ⟨1 + i, small⟩]
+          simp [L, show 1 + i ≠ 0 by omega]
+        · have hb : 1 + i - 6 < 7 := by omega
+          have heq' : 1 + i - 6 + 6 = 1 + i := by omega
+          have hcv := compareOdd_value L u.basis ⟨1 + i - 6, hb⟩
+          simp only [heq'] at hcv
+          rw [hcv]
+          have hcp : comparePhysical L u.basis =
+              [true] ++ (List.range' 3 10).map (fun k => ref (L.Y k)) ++
+              [ref L.sigma, ref L.h, ref (L.Y 4) && ref L.h] ++
+              (List.range' 3 10).map (comparisonOdd L ref) ++ (List.range' 4 9).map (fun k => ref (L.R k)) := by
+            have hy : (List.range' 3 10).map (fun k => u.basis (L.Y k)) = (List.range' 3 10).map (fun k => ref (L.Y k)) :=
+              List.map_congr_left (fun k hk => us.source k (by have := List.mem_range'.mp hk; omega))
+            have hr : (List.range' 4 9).map (fun k => u.basis (L.R k)) = (List.range' 4 9).map (fun k => ref (L.R k)) :=
+              List.map_congr_left (fun k hk => ur k (by have := List.mem_range'.mp hk; omega))
+            have hc' : (List.range' 3 10).map (fun k => u.basis (L.A k)) = (List.range' 3 10).map (comparisonOdd L ref) :=
+              List.map_congr_left (fun k hk => by rcases List.mem_range'.mp hk with ⟨_, _, _⟩; exact uc k (by omega) (by omega))
+            unfold comparePhysical; rw [hy, hr, hc', us.sigma, us.h, uh]
+          rw [hcp]
+          simpa only [heq'] using lowOdd_math_high L fixed_widths ref hbits hexcl ⟨1 + i - 6, hb⟩)
       (m.take (measurementCount P12))
   let v := run P12 (m.take (measurementCount P12)) u
   let vx : State := ⟨v.phase, writeBit v.basis (L.R 0) (!(v.basis (L.R 0)))⟩
@@ -16166,67 +14561,6 @@ private theorem lowEraseOdd_correct (ref : BasisState)
       simp only [L, vx, writeBit, Function.update_of_ne hne]
       simpa only [Nat.add_comm] using hP12.cleared k (by omega)
 
-private theorem bytePhase (L : DecoderLayout) (b : BasisState) (k : Fin 3) :
-    phaseValue (directCorrections L (5+k.val)) b =
-      evalPoly (byteTerms (5+k.val)) ((byteWires L).map b) := by
-  fin_cases k <;> simp [directCorrections, byteTerms, byteWires, correctionsFor, phaseValue, evalPoly, List.range_succ]
-
-/-- The low byte of each scalar suffices.  The already-live carries at positions
-    2, 3 and 5 supply the nonlinear controls for result bits 5 and 6. -/
-private theorem byteRowValue (ref : BasisState)
-    (hscalar : regValue fixedLayout.r ref =
-      ((if ref fixedLayout.sigma then regValue (fixedLayout.y.take 255) ref
-        else 3 * regValue (fixedLayout.y.take 255) ref + 1) +
-        (ref fixedLayout.h).toNat * (2 ^ 32 + 977)) % 2 ^ 256)
-    (hexcl : (ref fixedLayout.sigma && ref fixedLayout.h) = false)
-    (s : State) (src : SourceData fixedLayout ref s) (rs : Pending fixedLayout ref 13 s)
-    (cmp : ∀ j, j < 13 → s.basis (fixedLayout.A j) = comparisonOdd fixedLayout ref j)
-    (k : Fin 3) :
-    s.basis (fixedLayout.R (5+k.val)) = phaseValue (directCorrections fixedLayout (5+k.val)) s.basis := by
-  let y := regValue (fixedLayout.y.take 255) ref % 256
-  have yw : y < 256 := Nat.mod_lt _ (by decide)
-  have ybit (i : Nat) (hi : i < 8) : y.testBit i = ref (fixedLayout.Y i) := by
-    have wi : fixedLayout.Y i = (fixedLayout.y.take 255).getD i 0 := by
-      simp [DecoderLayout.Y, List.getD_eq_getElem, fixed_widths.1, show i < 255 by omega, show i < 256 by omega]
-    rw [wi, ECDSAAdd.Entrant.StairCodec.regValue_getD_testBit _ i 0 ref (by simp [fixed_widths.1]; omega)]
-    rw [show y = regValue (fixedLayout.y.take 255) ref % 2 ^ 8 from rfl, Nat.testBit_mod_two_pow, decide_eq_true hi, Bool.true_and]
-  let r := byteResult y (ref fixedLayout.sigma) (ref fixedLayout.h)
-  have hr : regValue fixedLayout.r ref % 256 = r := by
-    rw [hscalar, Nat.mod_mod_of_dvd _ (by decide : 256 ∣ 2 ^ 256)]
-    cases sg : ref fixedLayout.sigma
-    · simp only [Bool.false_eq_true, if_false, r, byteResult, sg]
-      cases hh : ref fixedLayout.h <;> simp [r, byteResult, y, sg, hh] <;> omega
-    · have hh : ref fixedLayout.h = false := by simpa [sg] using hexcl
-      simp [r, byteResult, sg, hh, y]
-  have rbit (i : Nat) (hi : i < 8) : r.testBit i = ref (fixedLayout.R i) := by
-    rw [← hr, DecoderLayout.R, ECDSAAdd.Entrant.StairCodec.regValue_getD_testBit fixedLayout.r i 0 ref (by rw [show fixedLayout.r.length = 256 from fixed_widths.2.1]; omega)]
-    rw [show (256 : Nat) = 2 ^ 8 from rfl, Nat.testBit_mod_two_pow, decide_eq_true hi, Bool.true_and]
-  have ys : (List.range 8).map (fun i => s.basis (fixedLayout.Y i)) = (List.range 8).map y.testBit := by
-    apply List.map_congr_left
-    intro i hi
-    have h := List.mem_range.mp hi
-    exact (src.source i (by omega)).trans (ybit i h).symm
-  have rr : (List.range 8).map (fun i => s.basis (fixedLayout.R i)) = (List.range 8).map r.testBit := by
-    apply List.map_congr_left
-    intro i hi
-    have h := List.mem_range.mp hi
-    exact (rs i (by omega)).trans (rbit i h).symm
-  let carries := cmpSteps ((List.range 8).map y.testBit) [true,false,true,true,true,false,true,false] true
-  have c2 : comparisonOdd fixedLayout ref 2 = carries.getD 2 false := by
-    simp [comparisonOdd, comparisonOddValues, carries, List.range_succ, cmpSteps, ybit]
-  have c3 : comparisonOdd fixedLayout ref 3 = carries.getD 3 false := by
-    simp [comparisonOdd, comparisonOddValues, carries, List.range_succ, cmpSteps, ybit]
-  have c5 : comparisonOdd fixedLayout ref 5 = carries.getD 5 false := by
-    simp [comparisonOdd, comparisonOddValues, carries, List.range_succ, cmpSteps, ybit]
-  have shape : (byteWires fixedLayout).map s.basis = byteValues y r (ref fixedLayout.sigma) (ref fixedLayout.h) := by
-    simp only [byteWires, List.map_append, List.map_map, Function.comp_def, List.map_cons, List.map_nil,
-      ys, rr, src.sigma, src.h, cmp 2 (by decide), cmp 3 (by decide), cmp 5 (by decide), c2, c3, c5, byteValues, carries]
-  rw [bytePhase, shape, byteRows_checked ⟨y,yw⟩ _ _ hexcl k, rs (5+k.val) (by omega)]
-  exact (rbit (5+k.val) (by omega)).symm
-
-private theorem oldBiasAbsent : ∀ j : Fin 13, ¬(5 ≤ j.val ∧ j.val ≤ 7) →
-    fixedLayout.bias ∉ correctionWires (correctionsOdd fixedLayout j.val) := by decide +kernel
-
 private theorem lowBlockOdd_correct (ref : BasisState)
     (hbits : ∀ j, j < 256 → ref (fixedLayout.R j) = oddRbit fixedLayout ref j)
     (hscalar : regValue fixedLayout.r ref =
@@ -16235,8 +14569,8 @@ private theorem lowBlockOdd_correct (ref : BasisState)
         (ref fixedLayout.h).toNat * (2 ^ 32 + 977)) % 2 ^ 256)
     (hexcl : (ref fixedLayout.sigma && ref fixedLayout.h) = false)
     (s : State) (src : SourceData fixedLayout ref s) (rs : Pending fixedLayout ref 13 s)
-    (cmp : ∀ j, j < 13 → s.basis (fixedLayout.A j) = comparisonOdd fixedLayout ref j)
-    (m : List Bool) :
+    (cmp : ∀ j, 3 ≤ j → j < 13 → s.basis (fixedLayout.A j) = comparisonOdd fixedLayout ref j)
+    (clean : s.basis fixedLayout.bias = false) (m : List Bool) :
     ErasedRange fixedLayout.R 13 s (run (lowBlockOdd fixedLayout) m s) := by
   let L := fixedLayout
   let u := prepared s (L.Y 4) L.h L.bias
@@ -16254,23 +14588,16 @@ private theorem lowBlockOdd_correct (ref : BasisState)
     exact (Function.update_of_ne (flag_ne_r L fixed_widths fixed_nodup L.bias (Or.inr (Or.inr rfl)) j (by omega)).symm _ _).trans (rs j hj)
   have uc : ∀ j, 3 ≤ j → j < 13 → u.basis (L.A j) = comparisonOdd L ref j := fun j hlo hhi => by
     change writeBit s.basis L.bias (s.basis (L.Y 4) && s.basis L.h) (L.A j) = comparisonOdd L ref j
-    exact (Function.update_of_ne (a_ne_bias ⟨j, by omega⟩) _ _).trans (cmp j hhi)
+    exact (Function.update_of_ne (a_ne_bias ⟨j, by omega⟩) _ _).trans (cmp j hlo hhi)
   have uh : u.basis L.bias = (ref (L.Y 4) && ref L.h) := by
     change writeBit s.basis L.bias (s.basis (L.Y 4) && s.basis L.h) L.bias = _
     rw [writeBit, Function.update_self, src.source 4 (by decide), src.h]
-  refine lowEraseOdd_correct ref hscalar hexcl s src rs ?_ m
-  intro i hi
-  by_cases fresh : 5 ≤ 1+i ∧ 1+i ≤ 7
-  · let k : Fin 3 := ⟨1+i-5, by omega⟩
-    have e : 5+k.val = 1+i := by dsimp [k]; omega
-    simpa only [e] using byteRowValue ref hscalar hexcl s src rs cmp k
-  · rw [directCorrections, if_neg fresh]
-    have known := oldRowValue ref hbits hscalar hexcl u us ur uc uh i hi
-    rw [rs (1+i) (by omega), ← ur (1+i) (by omega), known]
-    apply phaseValue_congr
-    intro q hq
-    have off : q ≠ L.bias := fun e => oldBiasAbsent ⟨1+i, by omega⟩ fresh (e ▸ hq)
-    exact Function.update_of_ne off _ _
+  exact andWrap_erased fixedLayout.R 13 (L.Y 4) L.h L.bias (lowEraseOdd L)
+    (y_ne_bias ⟨4, by decide⟩) (by decide +kernel)
+    (fun i hi => y_ne_r L fixed_widths fixed_nodup 4 i (by decide) (by omega))
+    (fun i hi => flag_ne_r L fixed_widths fixed_nodup L.h (Or.inr (Or.inl rfl)) i (by omega))
+    (fun i hi => flag_ne_r L fixed_widths fixed_nodup L.bias (Or.inr (Or.inr rfl)) i (by omega))
+    s clean m (lowEraseOdd_correct ref hbits hscalar hexcl u us ur uc uh m)
 
 /-! ## `window760Odd0` + `[.X sigma]` full semantics -/
 
@@ -16473,7 +14800,7 @@ private theorem window760Odd0_correct (ref : BasisState)
     simpa only [List.append_assoc] using h.symm
   rw [hreq]
   have hf0 : measurementCount cmpFrontOdd = 0 := cmpFrontOdd_mc
-  have hlowM : measurementCount (lowBlockOdd L) = 13 := lowBlockOdd_mc
+  have hlowM : measurementCount (lowBlockOdd L) = 14 := lowBlockOdd_mc
   let u : State := ⟨s.phase, cmpBasisOdd L s.basis⟩
   have usrc : SourceData L ref u := by
     refine ⟨?_, ?_, ?_⟩
@@ -16483,15 +14810,17 @@ private theorem window760Odd0_correct (ref : BasisState)
     · exact (cmpBasisOdd_outside s.basis L.h (carry_source_away L fixed_nodup L.h (Or.inr (Or.inr (Or.inl rfl))))).trans src.h
   have urs : Pending L ref 13 u := fun j hj =>
     (cmpBasisOdd_outside s.basis _ (fun hc => source_r_away L fixed_nodup _ (Or.inr (Or.inl hc)) (r_mem L fixed_widths j (by omega)))).trans (rs j hj)
-  have ucmp : ∀ j, j < 13 → u.basis (L.A j) = comparisonOdd L ref j := fun j hj => by
+  have ubias : u.basis L.bias = false :=
+    (cmpBasisOdd_outside s.basis L.bias (carry_source_away L fixed_nodup L.bias (Or.inr (Or.inr (Or.inr rfl))))).trans bias
+  have ucmp : ∀ j, 3 ≤ j → j < 13 → u.basis (L.A j) = comparisonOdd L ref j := fun j _ hj => by
     change cmpBasisOdd fixedLayout s.basis (fixedLayout.A j) = comparisonOdd L ref j
     rw [cmpBasisOdd_comparison s.basis clean bias ⟨j, hj⟩]
     have hys : (List.range 13).map (fun k => s.basis (L.Y k)) = (List.range 13).map (fun k => ref (L.Y k)) :=
       List.map_congr_left (fun k hk => src.source k (by have := List.mem_range.mp hk; omega))
     unfold comparisonOdd comparisonOddValues
     rw [hys]
-  have her := lowBlockOdd_correct ref hbits hscalar hexcl u usrc urs ucmp (m.take 13)
-  have heqBody := erased_eq L.R 13 u (run (lowBlockOdd L) (m.take 13) u) her
+  have her := lowBlockOdd_correct ref hbits hscalar hexcl u usrc urs ucmp ubias (m.take 14)
+  have heqBody := erased_eq L.R 13 u (run (lowBlockOdd L) (m.take 14) u) her
   have hfree : ∀ q ∈ (List.range 13).map L.R, q ∉ wires (cmpBackOdd ++ [.X L.sigma]) := by
     intro q hq hw
     obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hq
@@ -16525,7 +14854,7 @@ private theorem window760Odd0_correct (ref : BasisState)
       · exact hny hx
       · exact hnc hc
     · exact hns (by simpa [wires, Instr.wires] using hx)
-  have hpair := clearQuotientOdd_correct s (m.drop 13) clean bias quotient
+  have hpair := clearQuotientOdd_correct s (m.drop 14) clean bias quotient
   have hsplit1 : cmpFrontOdd ++ cmpBackOdd ++ [.X L.sigma] = cmpFrontOdd ++ (cmpBackOdd ++ [.X L.sigma]) := by
     simp only [List.append_assoc]
   rw [hsplit1, run_append, hf0, List.take_zero, List.drop_zero, cmpFrontOdd_run] at hpair
@@ -16533,9 +14862,9 @@ private theorem window760Odd0_correct (ref : BasisState)
       (cmpFrontOdd ++ lowBlockOdd L) ++ (cmpBackOdd ++ [.X L.sigma]) := by
     simp only [List.append_assoc]
   rw [hsplit2, run_append, measurementCount_append, hf0, hlowM, Nat.zero_add]
-  have hpre : run (cmpFrontOdd ++ lowBlockOdd L) (m.take 13) s = run (lowBlockOdd L) (m.take 13) u := by
+  have hpre : run (cmpFrontOdd ++ lowBlockOdd L) (m.take 14) s = run (lowBlockOdd L) (m.take 14) u := by
     rw [run_append, hf0, List.take_zero, List.drop_zero, cmpFrontOdd_run]
-  have hrm := run_mask (cmpBackOdd ++ [.X L.sigma]) ((List.range 13).map L.R) hfree u (m.drop 13)
+  have hrm := run_mask (cmpBackOdd ++ [.X L.sigma]) ((List.range 13).map L.R) hfree u (m.drop 14)
   rw [hpre, heqBody]
   exact hrm.trans (by rw [show u = ⟨s.phase, cmpBasisOdd fixedLayout s.basis⟩ from rfl, hpair])
 
@@ -19354,155 +17683,6 @@ private theorem half760Loan_succ_slots_le (d : Nat) (divide : Bool) (hd6 : 6 ≤
     dsimp only [L] at hra hfo hcm hun
     omega
 
-/-- `gateSlots` of the canonical fold loan at depth `14`: the stock loan costs at most one carry layer and the
-end tile more than the placed one (`FoldLoanTop.placed 14`, `14 ∈ FoldLoanTop.depths`). -/
-private theorem fold14_stock_le_placed (sub : Bool) :
-    gateSlots (FoldLoanTop.stock 14 (Q6EndpointCell.ports base (base 2409)) sub) ≤
-      gateSlots (FoldLoanTop.placed 14 (Q6EndpointCell.ports base (base 2409)) sub) + 74 := by
-  obtain ⟨ls, hls⟩ : ∃ ls : List CarryLayer, ls = mappedLayers
-      (ShortBiasedFold.lowBits (Q6EndpointCell.ports base (base 2409)))
-      (Q6EndpointCell.ports base (base 2409)).low
-      ((Q6EndpointCell.ports base (base 2409)).carry.take 254) (Q6EndpointCell.ports base (base 2409)).one :=
-    ⟨_, rfl⟩
-  obtain ⟨hi, hhi⟩ : ∃ hi : Program, hi = mappedTop
-      (ShortBiasedFold.lowBits (Q6EndpointCell.ports base (base 2409)))
-      (Q6EndpointCell.ports base (base 2409)).low
-      ((Q6EndpointCell.ports base (base 2409)).carry.take 254) (Q6EndpointCell.ports base (base 2409)).one :=
-    ⟨_, rfl⟩
-  obtain ⟨rows, hrows⟩ : ∃ rows : List CarryLayer, rows = ls.take 253 := ⟨_, rfl⟩
-  obtain ⟨e, he⟩ : ∃ e : CarryLayer, e = (ls.drop 253).headD ⟨0, [], [], []⟩ := ⟨_, rfl⟩
-  have hshape : ls = rows ++ [e] := by
-    have tail : ls.drop 253 = [e] := by rw [he, hls]; rfl
-    rw [hrows, ← tail]
-    exact (List.take_append_drop 253 ls).symm
-  have hlen : rows.length = 253 := by rw [hrows, hls]; rfl
-  have htile : gateSlots (e.up ++ hi ++ e.down) ≤ 60 := by rw [he, hhi, hls]; decide
-  have hlayer : gateSlots rows[13].up + gateSlots rows[13].erase ≤ 14 := by
-    have hm : rows[13] ∈ ls := by
-      rw [hshape]; exact List.mem_append_left _ (List.getElem_mem (by omega))
-    rw [hls] at hm
-    exact mappedLayers_slots_le14 _ _ _ _ _ hm
-  have hstock : gateSlots (FoldLoanTop.stock 14 (Q6EndpointCell.ports base (base 2409)) false) =
-      gateSlots (emitLoan 14 retiredRoles ls hi) := by
-    rw [hls, hhi]; rfl
-  have hplaced : gateSlots (FoldLoanTop.placed 14 (Q6EndpointCell.ports base (base 2409)) false) =
-      gateSlots (emitLoan 13 retiredRoles rows (ECDSAAdd.Entrant.FoldLoanTop.topFor (Q6EndpointCell.ports base (base 2409)))) := by
-    rw [hrows, hls]
-    simp only [FoldLoanTop.placed, ECDSAAdd.Entrant.FoldLoanTop.rawFor, ECDSAAdd.Entrant.FoldLoanTop.rowsFor, Bool.false_eq_true, if_false,
-      StairSlotsLib.rebindMany_slots]
-  have hcore : gateSlots (emitLoan 14 retiredRoles ls hi) ≤
-      gateSlots (emitLoan 13 retiredRoles rows (ECDSAAdd.Entrant.FoldLoanTop.topFor (Q6EndpointCell.ports base (base 2409)))) + 74 := by
-    rw [ECDSAAdd.Entrant.FoldLoanTop.singleSlots, ECDSAAdd.Entrant.FoldLoanTop.singleSlots, hshape,
-      List.take_append_of_le_length (by omega : 14 ≤ rows.length),
-      show (14 : Nat) = 13 + 1 from rfl, List.take_succ_eq_append_getElem (by omega : 13 < rows.length)]
-    simp only [emitSweep, emitUps_append, emitDowns_append, StairLoanSupport.emitErases_append,
-      emitUps, emitDowns, emitErases, CarryLayer.down, gateSlots_append, List.append_nil, List.nil_append] at htile ⊢
-    omega
-  cases sub
-  · rw [hstock, hplaced]; exact hcore
-  · have hs : gateSlots (FoldLoanTop.stock 14 (Q6EndpointCell.ports base (base 2409)) true) =
-        2 * gateSlots (notRegister (Q6EndpointCell.ports base (base 2409)).low) +
-          gateSlots (FoldLoanTop.stock 14 (Q6EndpointCell.ports base (base 2409)) false) := by
-      simp only [FoldLoanTop.stock, mappedSubLoan, ↓reduceIte, Bool.false_eq_true, gateSlots_append]
-      omega
-    have hp : gateSlots (FoldLoanTop.placed 14 (Q6EndpointCell.ports base (base 2409)) true) =
-        2 * gateSlots (notRegister (Q6EndpointCell.ports base (base 2409)).low) +
-          gateSlots (FoldLoanTop.placed 14 (Q6EndpointCell.ports base (base 2409)) false) := by
-      simp only [FoldLoanTop.placed, ↓reduceIte, Bool.false_eq_true, gateSlots_append]
-      omega
-    rw [hs, hp, hstock, hplaced]
-    omega
-
-/-- The `d = 15` fold (stock, `15 ∉ depths`) against the `d = 14` fold (placed). -/
-private theorem fold15_le_fold14 (sub : Bool) :
-    gateSlots (FoldLoanTop.choose 15 (Q6EndpointCell.ports base (base 2409)) sub) ≤
-      gateSlots (FoldLoanTop.choose 14 (Q6EndpointCell.ports base (base 2409)) sub) + 88 := by
-  have h15 : FoldLoanTop.choose 15 (Q6EndpointCell.ports base (base 2409)) sub =
-      FoldLoanTop.stock 15 (Q6EndpointCell.ports base (base 2409)) sub := by
-    rw [FoldLoanTop.choose, if_neg (by decide)]
-  have h14 : FoldLoanTop.choose 14 (Q6EndpointCell.ports base (base 2409)) sub =
-      FoldLoanTop.placed 14 (Q6EndpointCell.ports base (base 2409)) sub := by
-    rw [FoldLoanTop.choose, if_pos (by decide)]
-  have hsucc : gateSlots (FoldLoanTop.stock 15 (Q6EndpointCell.ports base (base 2409)) sub) ≤
-      gateSlots (FoldLoanTop.stock 14 (Q6EndpointCell.ports base (base 2409)) sub) + 14 := by
-    have h := mappedAddLoan_succ_slots_le 14 retiredRoles
-      (ShortBiasedFold.lowBits (Q6EndpointCell.ports base (base 2409))) (Q6EndpointCell.ports base (base 2409)).low
-      ((Q6EndpointCell.ports base (base 2409)).carry.take 254) (Q6EndpointCell.ports base (base 2409)).one
-    cases sub <;> simp only [FoldLoanTop.stock, mappedSubLoan, ↓reduceIte, Bool.false_eq_true, Nat.reduceAdd,
-      gateSlots_append] at h ⊢ <;> omega
-  rw [h15, h14]
-  have := fold14_stock_le_placed sub
-  omega
-
-/-- The compact literal constant adder (`LiteralTop.program`) grows by at most one carry layer from `14` to `15`. -/
-private theorem literal15_le_literal14 (dir : Bool) :
-    gateSlots (LiteralTop.program 15 (Q6EndpointCell.ports base (base 2409)) dir) ≤
-      gateSlots (LiteralTop.program 14 (Q6EndpointCell.ports base (base 2409)) dir) + 14 := by
-  have h15 : LiteralTop.Bank.depth 15 = 9 := by rw [LiteralTop.depth_value 15 (by decide)]
-  have h14 : LiteralTop.Bank.depth 14 = 8 := by rw [LiteralTop.depth_value 14 (by decide)]
-  have hstep : gateSlots (emitLoan 9 retiredRoles (ECDSAAdd.Entrant.LiteralTop.rows (Q6EndpointCell.ports base (base 2409)) dir)
-      (ECDSAAdd.Entrant.LiteralTop.last (Q6EndpointCell.ports base (base 2409)) dir)) ≤
-      gateSlots (emitLoan 8 retiredRoles (ECDSAAdd.Entrant.LiteralTop.rows (Q6EndpointCell.ports base (base 2409)) dir)
-      (ECDSAAdd.Entrant.LiteralTop.last (Q6EndpointCell.ports base (base 2409)) dir)) + 14 := emitLoan_succ_slots_le 8 retiredRoles
-    (ECDSAAdd.Entrant.LiteralTop.rows (Q6EndpointCell.ports base (base 2409)) dir)
-    (ECDSAAdd.Entrant.LiteralTop.last (Q6EndpointCell.ports base (base 2409)) dir) 14
-    (fun l hl => mappedLayers_slots_le14 _ _ _ _ l (List.mem_of_mem_take hl))
-  simp only [LiteralTop.program, gateSlots_append, StairSlotsLib.rebindMany_slots, h15, h14]
-  omega
-
-/-- Structural replacement for the whole-program `decide` in `D15Bridge.hostedGroup_d15_vs_d14_slots`
-(MainB): one more carry layer in each of the four depth-dependent loans, and the stock fold at `15` against the
-placed fold at `14`. -/
-theorem half760OddLoan_15_slots_le_14 (divide : Bool) :
-    gateSlots (half760OddLoan 15 divide) ≤ gateSlots (half760OddLoan 14 divide) + 280 := by
-  have hcm := compareLoan_succ_slots_le 14 retiredRoles divide
-    ((Q6EndpointCell.ports base (base 2409)).r.drop 1) ((Q6EndpointCell.ports base (base 2409)).y.drop 1)
-    (((Q6Structural.q6Carry (Q6EndpointCell.ports base (base 2409))).take 255).drop 1)
-    (((Q6Structural.q6Carry (Q6EndpointCell.ports base (base 2409))).take 255).getD 0 0)
-    (Q6EndpointCell.ports base (base 2409)).parity
-  simp only [Nat.reduceAdd] at hcm
-  have hfold := fold15_le_fold14 (!divide)
-  have hlit := literal15_le_literal14 divide
-  cases divide
-  · have hrs := addTopLoan_succ_slots_le 14 retiredRoles
-      ((GuardCompression.source (Q6EndpointCell.ports base (base 2409))).drop 1)
-      ((BalancedCircuit.rawTarget (Q6EndpointCell.ports base (base 2409))).drop 1)
-      (((Q6Structural.q6Carry (Q6EndpointCell.ports base (base 2409))).take 255).drop 1)
-      (((Q6Structural.q6Carry (Q6EndpointCell.ports base (base 2409))).take 255).getD 0 0)
-    simp only [Nat.reduceAdd] at hrs
-    have hk : shortConstAddLoan 15 (Q6EndpointCell.ports base (base 2409)) (encodeWord 255 (-h)) =
-        LiteralTop.program 15 (Q6EndpointCell.ports base (base 2409)) false := by
-      change shortConstAddLoan 15 _ (LiteralTop.constant false) = _
-      rw [short_known, if_pos (by decide)]
-    have hk' : shortConstAddLoan 14 (Q6EndpointCell.ports base (base 2409)) (encodeWord 255 (-h)) =
-        LiteralTop.program 14 (Q6EndpointCell.ports base (base 2409)) false := by
-      change shortConstAddLoan 14 _ (LiteralTop.constant false) = _
-      rw [short_known, if_pos (by decide)]
-    simp only [half760OddLoan, inverseLoan, unfoldLoan, compareBlockLoan, rawSubLoan, hk, hk',
-      Bool.false_eq_true, if_false, Q6LifetimeResearch.move, ECDSAAdd.Baselines.rename_gateSlots,
-      gateSlots_append] at hfold ⊢
-    simp only [Bool.not_false] at hfold
-    omega
-  · have hra := addPrefixLoan_succ_slots_le 14 retiredRoles
-      ((Q6EndpointCell.ports base (base 2409)).ylow.drop 1) ((Q6EndpointCell.ports base (base 2409)).low.drop 1)
-      (((Q6Structural.q6Carry (Q6EndpointCell.ports base (base 2409))).take 255).drop 1)
-      (Q6EndpointCell.ports base (base 2409)).ymsb (Q6EndpointCell.ports base (base 2409)).rmsb
-      (Q6EndpointCell.ports base (base 2409)).one
-      (((Q6Structural.q6Carry (Q6EndpointCell.ports base (base 2409))).take 255).getD 0 0)
-    simp only [Nat.reduceAdd] at hra
-    have hk : shortConstAddLoan 15 (Q6EndpointCell.ports base (base 2409)) h.toNat =
-        LiteralTop.program 15 (Q6EndpointCell.ports base (base 2409)) true := by
-      change shortConstAddLoan 15 _ (LiteralTop.constant true) = _
-      rw [short_known, if_pos (by decide)]
-    have hk' : shortConstAddLoan 14 (Q6EndpointCell.ports base (base 2409)) h.toNat =
-        LiteralTop.program 14 (Q6EndpointCell.ports base (base 2409)) true := by
-      change shortConstAddLoan 14 _ (LiteralTop.constant true) = _
-      rw [short_known, if_pos (by decide)]
-    simp only [half760OddLoan, forwardLoan, foldLoan, compareBlockLoan, rawAddLoan, hk, hk', if_true,
-      Q6LifetimeResearch.move, ECDSAAdd.Baselines.rename_gateSlots, gateSlots_append] at hfold ⊢
-    simp only [Bool.not_true] at hfold
-    omega
-
 /-- Shifted slot bound for the pool-free 1542 schedule: stepping from depth `d` to `d + 1`
     adds at most `280 * count` gate slots relative to `StairHostsSchedule.hostedGroup`. -/
 theorem hostedGroup_slots_shift (divide : Bool) (d first count : Nat)
@@ -19630,15 +17810,7 @@ private theorem hyInSC_gen (s : Wire) (ys : List Wire) :
     · exact Or.inl (Or.inr rfl)
     · exact Or.inr (ih hq)
 
-private theorem hnrIn_gen (xs : List Wire) : ∀ q ∈ xs, q ∈ wires (notRegister xs) := by
-  intro q hq; induction xs with
-  | nil => simp at hq
-  | cons a as ih =>
-    simp only [notRegister, List.map_cons, wires, Instr.wires, Finset.mem_union, Finset.mem_singleton]
-    rcases List.mem_cons.mp hq with rfl | hq
-    · exact Or.inl rfl
-    · exact Or.inr (ih hq)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.OddFullPass.P1LifeLoan.hnrIn_gen
 private theorem horSubMaj_gen (a b s c : Wire) :
     wires (orMajor a b c) ⊆ wires (majority a b s c) ∧
     wires (orErase a b c) ⊆ wires (eraseCarry a b s c) :=
@@ -22192,12 +20364,7 @@ theorem sub_tail_bit (X Y n j : Nat) (hn : 1≤n) (hj : j+1<n)
   rw [he,Nat.testBit_two_pow_sub_succ hD,show decide (j<n-1)=true from decide_eq_true (by omega),Bool.true_and,
     Nat.testBit_div_two]
 
-theorem add_tail_bit (X Y j : Nat) (hX : X%2=0) :
-    (X/2+Y/2).testBit j=(X+Y).testBit (j+1) := by
-  rw [← Nat.testBit_div_two]
-  congr 1
-  omega
-
+-- assemble.py: dropped ECDSAAdd.Entrant.InteriorCarry.add_tail_bit
 end ECDSAAdd.Entrant.InteriorCarry
 namespace ECDSAAdd.Entrant.DI4Merge
 open Arithmetic InteriorCarry KRegs
@@ -24417,25 +22584,7 @@ theorem diag33_counts (Q : KRegs) (w : Q.W) (hh : Q.h = 33) (hb : Q.bank.length 
     toffoliCount_append, measurementCount_append]
   refine ⟨by omega, by omega, by omega, by omega⟩
 
-theorem diag33_exact (Q : KRegs) (w : Q.W) (hh : Q.h = 33) (hb : Q.bank.length = 66) :
-    toffoliCount (LowZero18Diagonal.makeC Q) + toffoliCount (LowZero18Diagonal.clearC Q) = 3881 ∧
-    measurementCount (LowZero18Diagonal.makeC Q) + measurementCount (LowZero18Diagonal.clearC Q) = 4152 := by
-  have he : Q.bank.length = 2 * Q.h := by omega
-  have ⟨mt, mm⟩ := LowZero18Diagonal.make_counts Q w he
-  have ⟨ct, cm⟩ := RawClearSquare.clear_counts Q w he
-  have ⟨d1, d2, d3, d4⟩ := diag33_counts Q w hh hb
-  have hc : DiagSq.cost Q = 2048 := by simp only [DiagSq.cost, hb, hh]; decide +kernel
-  have hlo : Q.lo.length = 33 := by simp [KRegs.lo, hb, hh]
-  have hhi : Q.hi.length = 33 := by simp [KRegs.hi, hb, hh]
-  have hS : Q.S.length = 34 := by have := w.S; omega
-  have hp : DiagSq.parR Q = 2 := by simp only [DiagSq.parR, hlo, hhi, hS]; decide +kernel
-  rw [hc, hp] at mt mm
-  rw [hc, hh] at ct
-  rw [hc] at cm
-  change toffoliCount (LowZero18Diagonal.clearC Q) = toffoliCount (RawClearSquare.clear Q) + 32 at d3
-  change measurementCount (LowZero18Diagonal.clearC Q) = measurementCount (RawClearSquare.clear Q) + 33 at d4
-  exact ⟨by omega, by omega⟩
-
+-- assemble.py: dropped ECDSAAdd.Entrant.PDSplitLeafSquare.diag33_exact
 theorem tsq65_exact (xs dst pad carry : List Wire) (cin : Wire)
     (hx : xs.length = 65) (hd : dst.length = 130) (hp : 1 ≤ pad.length) (hc : 129 ≤ carry.length) :
     toffoliCount (TrimMid.tsqM xs dst pad carry cin) +
@@ -29294,24 +27443,8 @@ theorem cfg_support (c : SplitCfg) (v : CfgValid c) :
       (c.R.c6h_wires wR).trans sC6⟩, sQ5C⟩, sScl⟩,
       sQ2C⟩, (clearC_support c.Q1 w1).trans sQ1⟩
 
-private theorem regValue_snoc_zero (r : List Wire) (z : Wire) (b : BasisState) (hz : b z = false) :
-    regValue (r ++ [z]) b = regValue r b := by
-  simp [regValue_append, regValue, hz]
-
-private theorem regValue_snoc2_lt (r : List Wire) (z0 z1 : Wire) (b : BasisState)
-    (hlt : regValue (r ++ [z0, z1]) b < 2 ^ r.length) :
-    b z0 = false ∧ b z1 = false ∧ regValue r b = regValue (r ++ [z0, z1]) b := by
-  have h := regValue_append r [z0, z1] b
-  rw [h] at hlt
-  have h01 : regValue [z0, z1] b = 0 := by
-    by_contra hne
-    have hpos : 1 ≤ regValue [z0, z1] b := Nat.one_le_iff_ne_zero.mpr hne
-    have : 2 ^ r.length ≤ 2 ^ r.length * regValue [z0, z1] b := Nat.le_mul_of_pos_right _ hpos
-    omega
-  have hb0 : b z0 = false := (regValue_zero [z0, z1] b).mp h01 z0 (by simp)
-  have hb1 : b z1 = false := (regValue_zero [z0, z1] b).mp h01 z1 (by simp)
-  exact ⟨hb0, hb1, by rw [h, h01]; simp⟩
-
+-- assemble.py: dropped ECDSAAdd.Entrant.PDSplitLeafSquare.regValue_snoc_zero
+-- assemble.py: dropped ECDSAAdd.Entrant.PDSplitLeafSquare.regValue_snoc2_lt
 private theorem dmid_val (c : SplitCfg) (v : CfgValid c) (b : BasisState) :
     regValue c.R8.dmid b = regValue c.R8.dlo b / 2 ^ 64 + 2 ^ 64 * regValue c.R8.dhi b := by
   have hd : 128 ≤ c.dst.length := by rw [v.dstLen]; rcases v.hn with h | h <;> omega

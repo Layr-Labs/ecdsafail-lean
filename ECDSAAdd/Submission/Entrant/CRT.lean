@@ -1789,14 +1789,7 @@ theorem selected_m (j : Fin 26) (a n : Nat) :
     simpa only [selected,if_pos (show (1:Nat)=1 ∧ (14:Nat)=14 from ⟨rfl,rfl⟩),and_true,if_true] using (tail_counts j).2.1
   · simp only [selected,h,if_false,Nat.add_zero]
 
-theorem selected_slots (j : Fin 26) (a n : Nat) :
-    Challenge.gateSlots (selected j a n)=Challenge.gateSlots (Shadow7.unrouted j a n) +
-      (if a=1 ∧ n=14 then 98 else 0) := by
-  by_cases h : a=1 ∧ n=14
-  · rcases h with ⟨rfl,rfl⟩
-    simpa only [selected,if_pos (show (1:Nat)=1 ∧ (14:Nat)=14 from ⟨rfl,rfl⟩),and_true,if_true] using (tail_counts j).2.2
-  · simp only [selected,h,if_false,Nat.add_zero]
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.TickCut.Tail.selected_slots
 end ECDSAAdd.Entrant.StairPacket.TickCut.Tail
 
 end
@@ -2476,38 +2469,20 @@ end ECDSAAdd.Entrant.StairPacket.CRTBarrel
 
 namespace ECDSAAdd.Entrant.StairPacket.CRTResidueS45
 open Arithmetic Challenge CRTBarrel
-abbrev width : Nat := 31
-abbrev retained : Nat := 17
-abbrev quotientBits : Nat := 14
-def factors : List (Nat × Nat) := [(7,1),(11,1),(31,1),(257,1)]
-def productModulus : Nat := 134415
-
-def encoding : List (Wire × Wire) := [(30, 24), (30, 23), (30, 21), (30, 16), (30, 15), (30, 14), (30, 13), (29, 23), (29, 22), (29, 20), (29, 15), (29, 14), (29, 13), (29, 12), (28, 22), (28, 21), (28, 19), (28, 14), (28, 13), (28, 12), (28, 11), (27, 21), (27, 20), (27, 18), (27, 13), (27, 12), (27, 11), (27, 10), (26, 20), (26, 19), (26, 17), (26, 12), (26, 11), (26, 10), (26, 9), (25, 19), (25, 18), (25, 16), (25, 11), (25, 10), (25, 9), (25, 8), (24, 18), (24, 17), (24, 15), (24, 10), (24, 9), (24, 8), (24, 7), (23, 17), (23, 16), (23, 14), (23, 9), (23, 8), (23, 7), (23, 6), (22, 16), (22, 15), (22, 13), (22, 8), (22, 7), (22, 6), (22, 5), (21, 15), (21, 14), (21, 12), (21, 7), (21, 6), (21, 5), (21, 4), (20, 14), (20, 13), (20, 11), (20, 6), (20, 5), (20, 4), (20, 3), (19, 13), (19, 12), (19, 10), (19, 5), (19, 4), (19, 3), (19, 2), (18, 12), (18, 11), (18, 9), (18, 4), (18, 3), (18, 2), (18, 1), (17, 11), (17, 10), (17, 8), (17, 3), (17, 2), (17, 1), (17, 0), (16, 15), (16, 14), (16, 13), (16, 12), (16, 11), (16, 9), (16, 8), (16, 2), (16, 0), (15, 16), (15, 13), (15, 11), (15, 8), (15, 1), (15, 0), (14, 15), (14, 13), (14, 10), (14, 9), (14, 8), (14, 0), (13, 16), (13, 14), (13, 9), (13, 7), (13, 6), (13, 5), (13, 4), (13, 3), (13, 2), (13, 1), (13, 0), (12, 15), (12, 13), (12, 11), (12, 10), (12, 9), (12, 6), (12, 4), (12, 2), (12, 0), (11, 14), (11, 12), (11, 9), (11, 5), (11, 4), (11, 1), (11, 0), (10, 13), (10, 11), (10, 9), (10, 4), (10, 0), (9, 12), (9, 10), (9, 3), (9, 2), (9, 1), (9, 0), (8, 13), (8, 12), (8, 4), (8, 3), (8, 2), (8, 1), (8, 0), (7, 16), (7, 15), (7, 14), (7, 12), (7, 9), (7, 8), (7, 4), (7, 2), (7, 1), (7, 0), (6, 15), (6, 11), (6, 10), (6, 8), (6, 7), (6, 4), (6, 1), (6, 0), (5, 14), (5, 10), (5, 9), (5, 8), (5, 7), (5, 6), (5, 4), (5, 0), (4, 13), (4, 10), (4, 8), (4, 7), (4, 5), (4, 1), (3, 12), (3, 11), (3, 10), (3, 8), (3, 5), (3, 0), (2, 11), (2, 10), (2, 9), (2, 7), (2, 6), (2, 5), (2, 4), (2, 3), (2, 1), (2, 0), (1, 10), (1, 9), (1, 6), (1, 3), (0, 9), (0, 5), (0, 2)]
-def quotientParity : List (List Wire) := [[0, 1, 2, 3, 4, 6, 9, 13, 14, 16], [1, 3, 4, 5, 7, 10, 11, 12, 13, 15, 16], [0, 2, 4, 6, 8, 11, 13, 16], [0, 1, 3, 7, 9, 10, 11, 14, 15, 16], [1, 4, 5, 8, 10, 12, 13, 14, 16], [0, 2, 6, 9, 10, 13, 15, 16], [0, 1, 2, 3, 5, 7, 9, 11, 12, 13, 16], [1, 2, 3, 4, 6, 8, 9, 12, 14, 15, 16], [0, 3, 4, 7, 9, 13, 14, 16], [0, 1, 2, 4, 5, 8, 10, 11, 12, 13, 15, 16], [1, 3, 6, 11, 13, 16], [0, 4, 5, 7, 9, 10, 11, 14, 15, 16], [0, 1, 2, 6, 8, 10, 12, 13, 14, 16], [1, 2, 3, 7, 9, 10, 13, 15, 16]]
-def paritySites (i : Nat) : List Wire := quotientParity.getD i []
-def selectorSites (i : Nat) : List Wire := ((List.range 16).drop (i+1)).map (31+·)
-
-def mixControls (i : Nat) : Program :=
-  (selectorSites i).map (fun q => .CX q 55) ++
-    (paritySites i).tail.map (fun q => .CX q ((paritySites i).headD 0))
-
-def correction (mir : Bool) (i : Nat) : Program :=
-  let prep := mixControls i
-  let a := (paritySites i).headD 0
-  let q := retained + i
-  prep ++ [if mir then .measureX q [] [.CZ 55 a] else .CCX 55 a q] ++ prep.reverse
-
-def corrections (mir : Bool) : Program :=
-  (List.range quotientBits).flatMap (correction mir)
-
-def logicalResidue (mir : Bool) : Program :=
-  let basis := encoding.map (fun (a,b) => Instr.CX a b)
-  let residues := CRTBarrel.components width mir 0 factors
-  basis ++ (if mir then corrections mir ++ residues else residues ++ corrections mir) ++ basis.reverse
-
-def bounds (mir : Bool) : Nat × Nat × Nat :=
-  if mir then (28, 17, 1360) else (42, 3, 1346)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.width
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.retained
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.quotientBits
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.factors
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.productModulus
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.encoding
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.quotientParity
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.paritySites
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.selectorSites
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.mixControls
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.correction
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.corrections
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.logicalResidue
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.bounds
 end ECDSAAdd.Entrant.StairPacket.CRTResidueS45
 
 
@@ -2591,13 +2566,7 @@ def circuit (n D tags scratch : Nat) (pivots : List (Nat × Nat)) (sources : Lis
   if mir then p ++ (c ++ (field true ++ p.reverse))
   else p ++ (field false ++ (c ++ p.reverse))
 
-def circuitDesc (n D tags scratch : Nat) (pivots : List (Nat × Nat)) (sources : List (List Nat))
-    (field : Bool → Program) (mir : Bool) : Program :=
-  let p := basisProgram n pivots
-  let c := correctionProgram n D tags scratch sources false
-  if mir then p ++ (c ++ (field true ++ p.reverse))
-  else p ++ (field false ++ (c ++ p.reverse))
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueEarlyLogic.circuitDesc
 end ECDSAAdd.Entrant.StairPacket.CRTResidueEarlyLogic
 
 
@@ -5537,15 +5506,8 @@ open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Entrant.StairPacket
 namespace ECDSAAdd.Entrant.StairPacket.CRTResidueS45
 open Arithmetic Challenge CRTBarrel
 set_option maxRecDepth 30000
-theorem geometry :
-    CRTBarrel.barrelWidth 45 = width ∧ Shadow7.wpP 45 = retained ∧
-      CRTBarrel.place 45 55 = 1623 := by decide +kernel
-
-set_option profiler true in
-theorem costs (mir : Bool) :
-    let p := logicalResidue mir
-    (toffoliCount p,measurementCount p,gateSlots p) = bounds mir := by
-  cases mir <;> decide +kernel
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.geometry
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.costs
 end ECDSAAdd.Entrant.StairPacket.CRTResidueS45
 end
 
@@ -6453,18 +6415,8 @@ def physicalBit : Instr → Bool
   | .CCX a b c => decide (a ≠ c ∧ b ≠ c)
   | _ => true
 
-def coreTest (p : Nat) (mir : Bool) : Bool :=
-  (fieldCore p mir).all fun i => physicalBit i && decide (∀ q ∈ i.wires, fieldScope (fieldDegree p) q)
-
-theorem fits_core_of_test (p : Nat) (mir : Bool) (h : coreTest p mir = true) :
-    Fits (fieldScope (fieldDegree p)) (fieldCore p mir) := by
-  intro i hi
-  have ok := List.all_eq_true.mp h i hi
-  simp only [Bool.and_eq_true] at ok
-  obtain ⟨hi, bound⟩ := ok
-  refine ⟨?_, of_decide_eq_true bound⟩
-  cases i <;> simp_all [physicalBit, PhysicalInstr, ProperGate]
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel.Placement.coreTest
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel.Placement.fits_core_of_test
 theorem field_place_maps {n off d : Nat} (small : d ≤ 12) (endp : off+d ≤ n) :
     (∀ q, fieldScope d q → fieldPlace n off q < n+26) ∧
     (∀ a, fieldScope d a → ∀ b, fieldScope d b → fieldPlace n off a = fieldPlace n off b → a = b) := by
@@ -6811,13 +6763,8 @@ theorem logical_fits (n : Nat) (hn : UsedWidth n) (mir : Bool) : Fits (· < n+26
   exact fits_append (fits_append basis (components_fits n mir 0 (schedule n)
     (by rw [schedule_extent n hn]; omega) (schedule_fields n hn))) (fits_reverse basis)
 
-def residueFitsCheck (mir : Bool) : Bool :=
-  (CRTResidueS45.logicalResidue mir).all fun i =>
-    physicalBit i && decide (∀ q ∈ i.wires, q < 57)
-
-private theorem residueFitsChecked (mir : Bool) : residueFitsCheck mir = true := by
-  cases mir <;> decide +kernel
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel.residueFitsCheck
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel.residueFitsChecked
 end ECDSAAdd.Entrant.StairPacket.CRTBarrel
 
 
@@ -9976,89 +9923,26 @@ open Arithmetic Challenge CRTBarrel CRTBarrel.Matrix
 set_option maxRecDepth 30000
 set_option maxHeartbeats 3000000
 set_option linter.unusedSimpArgs false
-theorem selectorIsThreshold : ∀ (slot : Fin 17) (i : Fin 14),
-    CRTBarrel.xorAt (CRTBarrel.flags width slot.val) (selectorSites i.val) =
-      decide (i.val < slot.val - 1) := by
-  decide +kernel
-
-theorem coordinateWires :
-    (∀ a ∈ encoding, a.1 < width ∧ a.2 < width ∧ a.1 ≠ a.2) ∧
-    (∀ i : Fin 14, (paritySites i.val).Nodup ∧ (paritySites i.val).length > 0 ∧
-      ∀ q ∈ paritySites i.val, q < retained) := by decide +kernel
-
-def dim (slot : Nat) := min retained (width - (slot - 1))
-def coded (slot k : Nat) : Rows := applyOps encoding (CRTBarrel.plain width (dim slot) k)
-def rowParity (rs : Rows) (i : Nat) : Nat :=
-  (paritySites i).foldl (fun a q => a ^^^ Matrix.read rs q) 0
-
-def boundaryRows (rs : Rows) (slot : Nat) : Rows :=
-  (List.range quotientBits).foldl
-    (fun a i => a.setIfInBounds (retained + i)
-      (Matrix.read rs (retained + i) ^^^ (if i < slot - 1 then rowParity rs i else 0))) rs
-
-def encodedRows : Rows := #[1840700269, 920350134, 490370281, 659463482, 1318926964, 1662567985, 623462994, 692736660, 831283992, 2147483647, 715827882, 1288490188, 143165576, 1894838512, 547397792, 1086374080, 8421504, 629276672, 1258553344, 369623040, 739246080, 1478492160, 809500672, 1619001344, 1090519040, 33554432, 67108864, 134217728, 268435456, 536870912, 1073741824]
-
-private theorem encodedRows_check :
-    applyOps encoding (CRTBarrel.Matrix.units width) = encodedRows := by
-  apply Array.toList_inj.mp
-  decide +kernel
-
-def fastCoded (slot k : Nat) : Rows :=
-  encodedRows.map (CRTBarrel.clipShift (dim slot) k)
-
-private theorem coded_fast (slot k : Nat) : coded slot k = fastCoded slot k := by
-  unfold coded CRTBarrel.plain fastCoded
-  rw [CRTBarrel.Matrix.apply_map _ _ (CRTBarrel.clip_zero ..) (CRTBarrel.clip_xor (dim slot) k), encodedRows_check]
-
-private theorem fastZeroInput : ∀ (slot : Fin 17) (i : Fin 14),
-    Matrix.read (fastCoded slot.val 0) (retained+i.val) = 0 := by decide +kernel
-
-private theorem fastReversePrepared : ∀ (slot : Fin 17) (i : Fin 14),
-    let r := fastCoded slot.val (slot.val - 1)
-    Matrix.read r (retained + i.val) =
-      if i.val < slot.val - 1 then rowParity r i.val else 0 := by
-  decide +kernel
-
-theorem zeroInput : ∀ (slot : Fin 17) (i : Fin 14),
-    Matrix.read (coded slot.val 0) (retained+i.val) = 0 := by
-  intro slot i
-  simpa only [coded_fast] using fastZeroInput slot i
-
-theorem reversePrepared : ∀ (slot : Fin 17) (i : Fin 14),
-    let r := coded slot.val (slot.val - 1)
-    Matrix.read r (retained + i.val) =
-      if i.val < slot.val - 1 then rowParity r i.val else 0 := by
-  intro slot i
-  simpa only [coded_fast] using fastReversePrepared slot i
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.selectorIsThreshold
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.coordinateWires
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.dim
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.coded
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.rowParity
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.boundaryRows
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.encodedRows
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.encodedRows_check
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.fastCoded
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.coded_fast
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.fastZeroInput
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.fastReversePrepared
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.zeroInput
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.reversePrepared
 -- Equivalent scalar matrix step. The arithmetic reads only the active selector.
-def fastField (rs : Rows) (p : Nat) (mir : Bool) (slot off : Nat) : Rows :=
-  Array.ofFn fun q : Fin rs.size =>
-    if off ≤ q.val ∧ q.val < off + CRTBarrel.fieldDegree p then
-      CRTBarrel.fastScalar p mir slot (fun j => Matrix.read rs (off+j)) (q.val-off)
-    else Matrix.read rs q.val
-
-private theorem scalar_eq_fast (rs : Rows) (p : Nat) (mir : Bool) (slot off : Nat) :
-    CRTBarrel.scalarRows rs p mir slot off = fastField rs p mir slot off := by
-  simp only [CRTBarrel.scalarRows,fastField,CRTBarrel.scalar_fast]
-
-private theorem primary_one_fast (r : Rows) (off p slot : Nat) (mir : Bool) :
-    CRTBarrel.primaryRows r off p 1 slot mir = fastField r p mir slot off := by
-  cases mir <;> simp [CRTBarrel.primaryRows,CRTBarrel.scalars,CRTBarrel.triRows,
-    CRTBarrel.stageRows,CRTBarrel.oriented,show List.range 4 = [0,1,2,3] from rfl,
-    show List.range 1 = [0] from rfl,scalar_eq_fast]
-
-def fastComponents (mir : Bool) (slot : Nat) (r : Rows) : Rows :=
-  fastField (fastField (fastField (fastField r 7 mir slot 0) 11 mir slot 2) 31 mir slot 5)
-    257 mir slot 9
-
-private theorem components_eq_fast (mir : Bool) (slot : Nat) (r : Rows) :
-    CRTBarrel.componentRows mir slot 0 factors r = fastComponents mir slot r := by
-  have h7 : CRTBarrel.fieldDegree 7 = 2 := by decide +kernel
-  have h11 : CRTBarrel.fieldDegree 11 = 3 := by decide +kernel
-  have h31 : CRTBarrel.fieldDegree 31 = 4 := by decide +kernel
-  simp [factors,CRTBarrel.componentRows,primary_one_fast,fastComponents,h7,h11,h31]
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.fastField
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.scalar_eq_fast
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.primary_one_fast
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.fastComponents
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.components_eq_fast
 end ECDSAAdd.Entrant.StairPacket.CRTResidueS45
 end
 
@@ -10192,222 +10076,18 @@ open CRTBarrel.Placement CRTBarrel.Matrix
 -- Insert in the witness namespace after the closed finite row checks.
 open CRTBarrel.Placement CRTBarrel.Matrix
 
-private theorem coded_size (slot k : Nat) : (coded slot k).size = width := by
-  simp [coded]
-
-private theorem boundary_size (initial : Rows) (slot : Nat) :
-    (boundaryRows initial slot).size = initial.size := by
-  let step := fun (r : Rows) i => r.setIfInBounds (retained+i)
-    (Matrix.read initial (retained+i) ^^^ (if i < slot-1 then rowParity initial i else 0))
-  have sizes (todo : List Nat) (r : Rows) : (todo.foldl step r).size = r.size := by
-    induction todo generalizing r with
-    | nil => rfl
-    | cons i tail ih =>
-      simp only [List.foldl_cons,ih,step,Array.size_setIfInBounds]
-  exact sizes (List.range quotientBits) initial
-
-private theorem parity_row_eval (rs : Rows) (word : Nat → Bool) (d slot : Nat) (ph : Bool)
-    (xs : List Wire) (within : ∀ q ∈ xs, q < rs.size) (initial : Nat) :
-    rowValue word (xs.foldl (fun z q => z ^^^ Matrix.read rs q) initial) d =
-      (rowValue word initial d ^^ xorAt (frame rs word d slot ph).basis xs) := by
-  induction xs generalizing initial with
-  | nil => simp [xorAt]
-  | cons a tail ih =>
-    have ha := within a (by simp)
-    have ht : ∀ q ∈ tail, q < rs.size := fun q h => within q (List.mem_cons_of_mem _ h)
-    simp only [List.foldl_cons,xorAt]
-    rw [ih ht, rowValue_xor]
-    simp only [frame,Matrix.basis,if_pos ha,Bool.xor_assoc]
-
-private theorem read_set_away (rs : Rows) (i j y : Nat) (away : i ≠ j) :
-    Matrix.read (rs.setIfInBounds i y) j = Matrix.read rs j := by
-  simp [Matrix.read,away]
-
-private theorem parity_read_agree (a b : Rows) (i : Nat)
-    (same : ∀ q ∈ paritySites i, Matrix.read a q = Matrix.read b q) :
-    rowParity a i = rowParity b i := by
-  have eqFold (qs : List Wire) (z : Nat) (agree : ∀ q ∈ qs, Matrix.read a q = Matrix.read b q) :
-      qs.foldl (fun x q => x ^^^ Matrix.read a q) z =
-        qs.foldl (fun x q => x ^^^ Matrix.read b q) z := by
-    induction qs generalizing z with
-    | nil => rfl
-    | cons q qs ih =>
-      simp only [List.foldl_cons]
-      rw [agree q (by simp)]
-      exact ih _ (fun w h => agree w (List.mem_cons_of_mem _ h))
-  exact eqFold _ 0 same
-
-private theorem frame_set (rs : Rows) (x : Nat → Bool) (d slot q row : Nat) (ph : Bool)
-    (hq : q < rs.size) :
-    frame (rs.setIfInBounds q row) x d slot ph =
-      ⟨ph,writeBit (frame rs x d slot ph).basis q (rowValue x row d)⟩ := by
-  apply congrArg (State.mk ph)
-  funext k
-  by_cases eq : k = q
-  · subst k
-    simp [frame,Matrix.basis,Matrix.read,writeBit,hq]
-  · simp [frame,Matrix.basis,Matrix.read,writeBit,
-      Function.update_of_ne eq,Ne.symm eq]
-
-private theorem selector_bounds (i : Nat) :
-    ∀ k ∈ selectorSites i, width ≤ k ∧ k < width+16 := by
-  intro q hq
-  obtain ⟨k,hk,rfl⟩ := List.mem_map.mp hq
-  have lt := List.mem_range.mp (List.mem_of_mem_drop hk)
-  exact ⟨Nat.le_add_right 31 k,Nat.add_lt_add_left lt 31⟩
-
-private theorem selector_parity (rs : Rows) (sz : rs.size = width)
-    (slot : Fin 17) (i : Fin 14) (word : Nat → Bool) (d : Nat) (ph : Bool) :
-    xorAt (frame rs word d slot.val ph).basis (selectorSites i.val) = decide (i.val < slot.val - 1) := by
-  have agrees : ∀ k ∈ selectorSites i.val,
-      (frame rs word d slot.val ph).basis k = flags width slot.val k := fun k hk => by
-    have outside := Nat.not_lt.mpr (selector_bounds _ k hk).1
-    simp [frame,Matrix.basis,sz,outside]
-  have same (xs : List Wire) (sameBits : ∀ k ∈ xs,
-      (frame rs word d slot.val ph).basis k = flags width slot.val k) :
-      xorAt (frame rs word d slot.val ph).basis xs = xorAt (flags width slot.val) xs := by
-    induction xs with
-    | nil => rfl
-    | cons a t ih =>
-      exact congrArg₂ Bool.xor (sameBits a (by simp))
-        (ih (fun q h => sameBits q (List.mem_cons_of_mem _ h)))
-  rw [same _ agrees,selectorIsThreshold]
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.coded_size
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.boundary_size
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.parity_row_eval
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.read_set_away
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.parity_read_agree
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.frame_set
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.selector_bounds
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.selector_parity
 attribute [local irreducible] run
 
-private theorem correction_run (rs : Rows) (sz : rs.size = width) (slot : Fin 17)
-    (i : Fin 14) (mir : Bool) (word : Nat → Bool) (d : Nat) (ph : Bool) (tape : List Bool)
-    (prepared : mir = true → Matrix.read rs (retained+i.val) =
-      if i.val < slot.val-1 then rowParity rs i.val else 0) :
-    run (correction mir i.val) tape (frame rs word d slot.val ph) =
-      frame (rs.setIfInBounds (retained+i.val)
-        (Matrix.read rs (retained+i.val) ^^^
-          (if i.val < slot.val-1 then rowParity rs i.val else 0))) word d slot.val ph := by
-  let q : Wire := retained+i.val
-  let ps := paritySites i.val
-  let a : Wire := ps.headD 0
-  let ts := selectorSites i.val
-  obtain ⟨nodup,nonempty,low⟩ := coordinateWires.2 i
-  change ps.length > 0 at nonempty
-  have coords : ps = a :: ps.tail := by
-    cases h : ps with
-    | nil => simp [h] at nonempty
-    | cons u us => simp [a,h]
-  have aqSites : a ∈ ps := by rw [coords]; simp
-  have lowA : a < retained := low a aqSites
-  have lowD : ∀ k ∈ ps.tail, k < retained := fun k h => low k (List.mem_of_mem_tail h)
-  have tagB : ∀ k ∈ ts, width ≤ k ∧ k < width+16 := selector_bounds i.val
-  have hi := i.isLt
-  have qBound : q < rs.size := by
-    rw [sz]
-    change 17 + i.val < 31
-    omega
-  have aApart : a ≠ q :=
-    Nat.ne_of_lt (Nat.lt_of_lt_of_le lowA (Nat.le_add_right retained i.val))
-  have apartData : a ∉ ps.tail := by
-    change ps.Nodup at nodup
-    have fixed : (a :: ps.tail).Nodup := coords ▸ nodup
-    exact (List.nodup_cons.mp fixed).1
-  have clear : (frame rs word d slot.val ph).basis 55 = false := by
-    simp [frame,Matrix.basis,flags,sz,width]
-  have reg (k : Nat) (hk : k < rs.size) :
-      (frame rs word d slot.val ph).basis k = rowValue word (Matrix.read rs k) d := by
-    simp [frame,Matrix.basis,hk]
-  have parity : ((frame rs word d slot.val ph).basis a ^^
-      xorAt (frame rs word d slot.val ph).basis ps.tail) = rowValue word (rowParity rs i.val) d := by
-    have inside : ∀ k ∈ ps, k < rs.size := fun k h => by
-      rw [sz]
-      exact Nat.lt_trans (low k h) (by decide : retained < width)
-    have check := parity_row_eval rs word d slot.val ph ps inside 0
-    rw [CRTBarrel.Field.rowValue_zero,Bool.false_xor] at check
-    change rowValue word (rowParity rs i.val) d = _ at check
-    let bits := (frame rs word d slot.val ph).basis
-    have expose : xorAt bits ps = (bits a ^^ xorAt bits ps.tail) :=
-      (congrArg (xorAt bits) coords).trans rfl
-    exact expose.symm.trans check.symm
-  have on := selector_parity rs sz slot i word d ph
-  have enables : (xorAt (frame rs word d slot.val ph).basis ts &&
-    ((frame rs word d slot.val ph).basis a ^^ xorAt (frame rs word d slot.val ph).basis ps.tail)) =
-      rowValue word (if i.val < slot.val-1 then rowParity rs i.val else 0) d := by
-    rw [on,parity]
-    by_cases h : i.val < slot.val-1 <;> simp [h,CRTBarrel.Field.rowValue_zero]
-  have prep : mir = true → (frame rs word d slot.val ph).basis q =
-      (xorAt (frame rs word d slot.val ph).basis ts &&
-         ((frame rs word d slot.val ph).basis a ^^ xorAt (frame rs word d slot.val ph).basis ps.tail)) := by
-    intro hm
-    rw [reg q qBound,enables]
-    exact congrArg (fun z => rowValue word z d) (prepared hm)
-  have q31 : q < width := by simpa only [sz] using qBound
-  have tq1 : (55 : Wire) ≠ q := Nat.ne_of_gt (Nat.lt_trans q31 (by decide : width < 55))
-  have ta1 : (55 : Wire) ≠ a := Nat.ne_of_gt (Nat.lt_trans lowA (by decide : retained < 55))
-  have pulse := CRTResiduePulse.run_pulse ts ps.tail 55 a q mir ph
-      (frame rs word d slot.val ph).basis tape
-      ta1 tq1 aApart
-      (fun h => Nat.not_lt_of_ge (by decide : width+16 ≤ 55) (tagB 55 h).2)
-      (fun h => Nat.not_lt_of_ge (tagB a h).1 (Nat.lt_trans lowA (by decide : retained < width)))
-      (fun h => Nat.not_lt_of_ge (tagB q h).1 q31)
-      (fun h => Nat.not_lt_of_ge (by decide : retained ≤ 55) (lowD 55 h))
-      apartData (fun h => Nat.not_lt_of_ge (Nat.le_add_right retained i.val) (lowD q h))
-      clear prep
-  let bits := (frame rs word d slot.val ph).basis
-  let delta := if i.val < slot.val-1 then rowParity rs i.val else 0
-  let result (bit : Bool) := State.mk ph (writeBit bits q bit)
-  have resultBit : (bits q ^^ (xorAt bits ts && (bits a ^^ xorAt bits ps.tail))) =
-      rowValue word (Matrix.read rs q ^^^ delta) d :=
-    (congrArg₂ Bool.xor (reg q qBound) enables).trans (rowValue_xor word (Matrix.read rs q) delta d).symm
-  have stateEq := congrArg result resultBit
-  have matrixEq := frame_set rs word d slot.val q (Matrix.read rs q ^^^ delta) ph qBound
-  exact pulse.trans (stateEq.trans matrixEq.symm)
-
-
-
-private theorem corrections_run (initial : Rows) (sz : initial.size = width) (slot : Fin 17)
-    (mir : Bool) (x : Nat → Bool) (d : Nat) (ph : Bool) (tape : List Bool)
-    (prepared : mir = true → ∀ i : Fin 14, Matrix.read initial (retained+i.val) =
-      if i.val < slot.val-1 then rowParity initial i.val else 0) :
-    run (corrections mir) tape (frame initial x d slot.val ph) =
-      frame (boundaryRows initial slot.val) x d slot.val ph := by
-  let update := fun (rs : Rows) (i : Nat) =>
-    rs.setIfInBounds (retained+i)
-      (Matrix.read initial (retained+i) ^^^
-        if i < slot.val-1 then rowParity initial i else 0)
-  have go (xs : List Nat) (rs : Rows) (tape : List Bool) (nd : xs.Nodup)
-      (bound : ∀ i ∈ xs, i < 14) (size : rs.size = width)
-      (lower : ∀ q < retained, Matrix.read rs q = Matrix.read initial q)
-      (upper : ∀ i ∈ xs, Matrix.read rs (retained+i) = Matrix.read initial (retained+i)) :
-      run (xs.flatMap (correction mir)) tape (frame rs x d slot.val ph) =
-        frame (xs.foldl update rs) x d slot.val ph := by
-    induction xs generalizing rs tape with
-    | nil => simp only [List.flatMap_nil,List.foldl_nil,run]
-    | cons i todo ih =>
-      have hi := bound i (by simp)
-      have parity : rowParity rs i = rowParity initial i :=
-        parity_read_agree _ _ _ (fun q h => lower q ((coordinateWires.2 ⟨i,hi⟩).2.2 _ h))
-      have top := upper i (by simp)
-      have correct := correction_run rs size slot ⟨i,hi⟩ mir x d ph tape
-        (fun hm => by
-          simpa only [top,parity] using prepared hm ⟨i,hi⟩)
-      simp only [top,parity] at correct
-      change run (correction mir i) tape (frame rs x d slot.val ph) =
-        frame (update rs i) x d slot.val ph at correct
-      simp only [List.flatMap_cons,List.foldl_cons,run_append,run_take]
-      rw [correct]
-      refine ih (update rs i) _ (List.nodup_cons.mp nd).2
-        (fun k hk => bound k (List.mem_cons_of_mem _ hk)) (by simp [update,size]) ?_ ?_
-      · intro q hq
-        have sep : retained+i ≠ q := Nat.ne_of_gt (Nat.lt_of_lt_of_le hq (Nat.le_add_right retained i))
-        simpa only [update,read_set_away _ _ _ _ sep] using lower q hq
-      · intro j hj
-        have away : i ≠ j := fun e => (List.nodup_cons.mp nd).1 (e ▸ hj)
-        have sep : retained+i ≠ retained+j := fun e => away (Nat.add_left_cancel e)
-        simpa only [update,read_set_away _ _ _ _ sep] using
-          upper j (List.mem_cons_of_mem _ hj)
-  exact go (List.range quotientBits) initial tape List.nodup_range
-    (fun _ h => List.mem_range.mp h) sz (fun _ _ => rfl) (fun _ _ => rfl)
-
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.correction_run
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.corrections_run
 end ECDSAAdd.Entrant.StairPacket.CRTResidueS45
 end
 
@@ -10416,48 +10096,8 @@ open Arithmetic CRTBarrel CRTBarrel.Matrix
 set_option maxHeartbeats 100000
 attribute [local irreducible] run
 
-theorem encode_run (slot : Fin 17) (shift : Nat) (x : Nat → Bool)
-    (ph : Bool) (tape : List Bool) :
-    run (cnotProgram encoding) tape
-      (frame (CRTBarrel.plain width (dim slot.val) shift) x (dim slot.val) slot.val ph) =
-      frame (coded slot.val shift) x (dim slot.val) slot.val ph := by
-  let d := dim slot.val
-  let src := CRTBarrel.plain width d shift
-  let dst := coded slot.val shift
-  have srcSize : src.size = width := CRTBarrel.plain_size width d shift
-  have codedByOps : applyOps encoding src = dst := rfl
-  have dstSize : dst.size = width :=
-    codedByOps ▸ (applyOps_size encoding src).trans srcSize
-  let mkState (rs : Rows) (n : Nat) := State.mk ph (Matrix.basis rs x d (flags n slot.val))
-  have entry : frame src x d slot.val ph = mkState src width :=
-    congrArg (mkState src) srcSize
-  have output : frame dst x d slot.val ph = mkState dst width :=
-    congrArg (mkState dst) dstSize
-  have fit (pair : Wire × Wire) (h : pair ∈ encoding) :
-      pair.1 < src.size ∧ pair.2 < src.size := by
-    rw [srcSize]
-    exact ⟨(coordinateWires.1 pair h).1,(coordinateWires.1 pair h).2.1⟩
-  have action :
-      run (cnotProgram encoding) tape (mkState src width) = mkState (applyOps encoding src) width :=
-    Matrix.run_ops encoding src x d (flags width slot.val) ph tape fit
-  have inputRun := congrArg (run (cnotProgram encoding) tape) entry
-  exact inputRun.trans (action.trans ((congrArg (fun r => mkState r width) codedByOps).trans output.symm))
-
-
-theorem decode_run (slot : Fin 17) (shift : Nat) (x : Nat → Bool)
-    (ph : Bool) (tape : List Bool) :
-    run (cnotProgram encoding).reverse tape
-      (frame (coded slot.val shift) x (dim slot.val) slot.val ph) =
-      frame (CRTBarrel.plain width (dim slot.val) shift) x (dim slot.val) slot.val ph := by
-  let s := frame (CRTBarrel.plain width (dim slot.val) shift) x (dim slot.val) slot.val ph
-  have encoded := encode_run slot shift x ph []
-  have undo := reverse_cnots encoding (fun a h => (coordinateWires.1 a h).2.2) s [] tape
-  have rev : cnotProgram encoding.reverse = (cnotProgram encoding).reverse := List.map_reverse
-  have preserved := congrArg (run (cnotProgram encoding).reverse tape) encoded
-  rw [rev] at undo
-  exact preserved.symm.trans undo
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.encode_run
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.decode_run
 end ECDSAAdd.Entrant.StairPacket.CRTResidueS45
 
 namespace ECDSAAdd.Entrant.StairPacket.CRTResidueS45
@@ -10465,23 +10105,7 @@ open Arithmetic CRTBarrel CRTBarrel.Matrix CRTBarrel.Placement
 set_option maxHeartbeats 100000
 attribute [local irreducible] run
 
-theorem fields_run (r : Rows) (sz : r.size = width) (mir : Bool) (slot : Fin 17)
-    (d : Nat) (x : Nat → Bool) (ph : Bool) (tape : List Bool) :
-    run (components width mir 0 factors) tape (frame r x d slot.val ph) =
-      frame (componentRows mir slot.val 0 factors r) x d slot.val ph := by
-  have support : extent factors ≤ width := by decide +kernel
-  have bound : 0+extent factors ≤ r.size := by
-    rw [sz,Nat.zero_add]
-    exact support
-  have used : ∀ pm ∈ factors, CRTBarrel.UsedField pm.1 := by decide +kernel
-  have small : slot.val < 32 := Nat.lt_trans slot.isLt (by decide)
-  let inlet := frame r x d slot.val ph
-  have eqProgram : components width mir 0 factors = components r.size mir 0 factors :=
-    congrArg (fun n => components n mir 0 factors) sz.symm
-  have transport := congrArg (fun p => run p tape inlet) eqProgram
-  exact transport.trans (frame_components r mir 0 slot.val d factors small bound used x ph tape)
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.fields_run
 end ECDSAAdd.Entrant.StairPacket.CRTResidueS45
 
 section
@@ -10735,34 +10359,7 @@ theorem componentRows_keepPrefix (n dim D : Nat) (slot : Fin 17) (mir : Bool)
       exact (matchRows (exitShift mir slot.val) q hr).trans (eq _) |>.symm
   simpa only [Matrix.read,Array.getElem?_eq_getElem ho,Array.getElem?_eq_getElem hr,Option.getD_some] using result
 
-theorem componentRows_zero (n dim D : Nat) (slot : Fin 17) (hz : slot.val ≤ 1) (mir : Bool)
-    (rs : Rows) (size : rs.size = n) (high : n ≤ 135) (fit : dim ≤ n-(slot.val-1))
-    (parts : List (Nat × Nat)) (extent_eq : extent parts = D) (bound : D ≤ n)
-    (test : residueTable n rs 0 parts = true) :
-    componentRows mir slot.val 0 parts (windowRows rs dim 0) = windowRows rs dim 0 := by
-  have he : entryShift mir slot.val = 0 := by cases mir <;> simp [entryShift] <;> omega
-  have hx : exitShift mir slot.val = 0 := by cases mir <;> simp [exitShift] <;> omega
-  have room : dim ≤ width := by unfold width; omega
-  have matchRows : Matches (residueWord rs dim 0) (windowRows rs dim 0) := by
-    intro q hq
-    have inRs : q < rs.size := by simpa only [windowRows_size] using hq
-    rw [read_windowRows rs dim 0 q inRs]
-    exact (residue_word_digit rs dim 0 q room inRs).symm
-  let left := windowRows rs dim 0
-  let out := componentRows mir slot.val 0 parts left
-  have leftSize : left.size = n := (windowRows_size ..).trans size
-  have outSize : out.size = n := (componentRows_size ..).trans leftSize
-  have agree := components_match n _ 0 slot.val mir parts left leftSize (by omega) matchRows
-  change out = left
-  apply Array.ext (outSize.trans leftSize.symm)
-  intro q ho hr
-  have testBit := residue_table_action n dim slot mir rs size high fit parts (by omega) test q
-  rw [he, hx] at testBit
-  have result : Matrix.read out q = Matrix.read left q := by
-    rw [agree q ho, testBit]
-    split <;> exact (matchRows q hr).symm
-  simpa only [Matrix.read,Array.getElem?_eq_getElem ho,Array.getElem?_eq_getElem hr,Option.getD_some] using result
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel.Packed.componentRows_zero
 end ECDSAAdd.Entrant.StairPacket.CRTBarrel.Packed
 
 namespace ECDSAAdd.Entrant.StairPacket.CRTResidueMasks
@@ -11363,19 +10960,7 @@ theorem correction_boundary (n D : Nat) (sources : List (List Nat)) (rs : Rows)
     · rw [if_neg low,if_neg low,(clean q hq low).2,Nat.zero_xor]
       exact (clean q hq low).1.symm
 
-theorem correction_zero (n D : Nat) (sources : List (List Nat)) (rs : Rows)
-    (size : rs.size = n) (slot : Nat) (hz : slot ≤ 1) :
-    correctionRows n D sources rs slot = rs := by
-  have cs : (correctionRows n D sources rs slot).size = n := (boundary_size ..).trans size
-  apply of_read_eq _ _ n cs size
-  intro q hq
-  rw [correctionRows_read n D sources rs size slot q hq]
-  have hsub : slot - 1 = 0 := by omega
-  rw [hsub]
-  by_cases low : q < D
-  · rw [if_pos low]
-  · simp [low]
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueCorrection.correction_zero
 end ECDSAAdd.Entrant.StairPacket.CRTResidueCorrection
 
 
@@ -11388,197 +10973,37 @@ open CRTBarrel CRTBarrel.Matrix
 set_option maxRecDepth 30000
 set_option maxHeartbeats 1200000
 
-private theorem encoded_size_reusable : encodedRows.size = width := rfl
-
-private theorem reusable_prefix :
-    CRTBarrel.Packed.residueTable width encodedRows 0 factors = true := by
-  decide +kernel
-
-private theorem quotientMasksReusable : ∀ i : Fin 14,
-    let sites := quotientParity.getD i.val []
-    let q := CRTBarrel.Matrix.read encodedRows (17+i.val)
-    let mix := sites.foldl (fun x j => x ^^^ CRTBarrel.Matrix.read encodedRows j) 0
-    sites ≠ [] ∧ sites.Nodup ∧ (∀ j ∈ sites, j < 17) ∧
-      q &&& (2^(17+i.val)-1) = 0 ∧ q ^^^ mix < 2^(i.val+1) := by
-  decide +kernel
-
-private theorem reusable_masks : CRTResidueCorrection.MaskOK width retained quotientParity encodedRows := by
-  intro i
-  have h := quotientMasksReusable i
-  exact ⟨h.2.2.1, h.2.2.2.1, h.2.2.2.2⟩
-
-private theorem coded_as_window (slot k : Nat) :
-    coded slot k = _root_.ECDSAAdd.Entrant.StairPacket.CRTBarrel.Packed.windowRows encodedRows (dim slot) k :=
-  coded_fast slot k
-
-private theorem boundary_as_correction (rs : Rows) (slot : Nat) :
-    boundaryRows rs slot = CRTResidueCorrection.correctionRows width retained quotientParity rs slot := rfl
-
-attribute [local irreducible] coded boundaryRows componentRows encodedRows in
-private theorem reusable_row_motion (slot : Fin 17) :
-    (boundaryRows (componentRows false slot.val 0 factors (coded slot.val 0)) slot.val =
-      coded slot.val (slot.val-1)) ∧
-    (componentRows true slot.val 0 factors (boundaryRows (coded slot.val (slot.val-1)) slot.val) =
-      coded slot.val 0) := by
-  let k := slot.val-1
-  let d := dim slot.val
-  let core (h : Nat) := _root_.ECDSAAdd.Entrant.StairPacket.CRTBarrel.Packed.windowRows (_root_.ECDSAAdd.Entrant.StairPacket.CRTBarrel.Packed.keepPrefix encodedRows retained) d h
-  have size : encodedRows.size = width := encoded_size_reusable
-  have inDim : d ≤ retained := Nat.min_le_left ..
-  have fits : d ≤ width-k := Nat.min_le_right ..
-  have factorExtent : CRTBarrel.Placement.extent factors = retained := by decide +kernel
-  have retained_le : retained ≤ width := by decide
-  have prefixF : componentRows false slot.val 0 factors (core 0) = core k :=
-    CRTBarrel.Packed.componentRows_keepPrefix width d retained slot false
-      encodedRows size (by decide) fits factors factorExtent retained_le reusable_prefix
-  have prefixR : componentRows true slot.val 0 factors (core k) = core 0 :=
-    CRTBarrel.Packed.componentRows_keepPrefix width d retained slot true
-      encodedRows size (by decide) fits factors factorExtent retained_le reusable_prefix
-  have inlet : coded slot.val 0 = core 0 :=
-    (coded_as_window slot.val 0).trans
-      (CRTResidueCorrection.unshifted_core width retained quotientParity encodedRows size d inDim reusable_masks)
-  have boundary := CRTResidueCorrection.correction_boundary width retained quotientParity encodedRows
-    size retained_le d slot.val inDim reusable_masks
-  have cleared : boundaryRows (coded slot.val k) slot.val = core k := by
-    rw [boundary_as_correction, coded_as_window]
-    exact boundary.1
-  have filled : boundaryRows (core k) slot.val = coded slot.val k := by
-    rw [boundary_as_correction, coded_as_window]
-    exact boundary.2
-  have stepF := congrArg (fun r => boundaryRows (componentRows false slot.val 0 factors r) slot.val) inlet
-  have scalarF := congrArg (fun r => boundaryRows r slot.val) prefixF
-  have stepR := congrArg (componentRows true slot.val 0 factors) cleared
-  exact ⟨stepF.trans (scalarF.trans filled), stepR.trans (prefixR.trans inlet.symm)⟩
-
-theorem forward_rows_export (slot : Fin 17) :
-    boundaryRows (componentRows false slot.val 0 factors (coded slot.val 0)) slot.val =
-      coded slot.val (slot.val-1) :=
-  (reusable_row_motion slot).1
-
-theorem reverse_rows_export (slot : Fin 17) :
-    componentRows true slot.val 0 factors (boundaryRows (coded slot.val (slot.val-1)) slot.val) =
-      coded slot.val 0 :=
-  (reusable_row_motion slot).2
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.encoded_size_reusable
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.reusable_prefix
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.quotientMasksReusable
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.reusable_masks
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.coded_as_window
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.boundary_as_correction
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.reusable_row_motion
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.forward_rows_export
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.reverse_rows_export
 end ECDSAAdd.Entrant.StairPacket.CRTResidueS45
 end
 
 namespace ECDSAAdd.Entrant.StairPacket.CRTResidueS45
 open Arithmetic CRTBarrel CRTBarrel.Matrix
 set_option maxHeartbeats 100000
-attribute [local irreducible] run frame components componentRows CRTResidueS45.coded
-  CRTBarrel.plain corrections boundaryRows cnotProgram
-
-def residueFrame (slot : Fin 17) (x : Nat → Bool) (ph : Bool) (rows : Rows) : State :=
-  frame rows x (dim slot.val) slot.val ph
-
-private theorem run_four (a b c d : Program) (s0 s1 s2 s3 s4 : State)
-    (tape : List Bool) (ha : ∀ m, run a m s0 = s1) (hb : ∀ m, run b m s1 = s2)
-    (hc : ∀ m, run c m s2 = s3) (hd : ∀ m, run d m s3 = s4) :
-    run (a ++ (b ++ (c ++ d))) tape s0 = s4 := by
-  simp only [run_append,ha,hb,hc,hd]
-
-private theorem forward_rows (slot : Fin 17) :
-    boundaryRows (componentRows false slot.val 0 factors (coded slot.val 0)) slot.val =
-      coded slot.val (slot.val-1) :=
-  forward_rows_export slot
-
-
-private theorem forward_program :
-    logicalResidue false =
-      cnotProgram encoding ++ (components width false 0 factors ++
-        (corrections false ++ (cnotProgram encoding).reverse)) := by
-  simp only [logicalResidue,cnotProgram,Bool.false_eq_true,if_false,List.append_assoc]
-
-
-theorem logical_forward_stages (slot : Fin 17) (x : Nat → Bool) (ph : Bool) (tape : List Bool)
-    (encode : ∀ m, run (cnotProgram encoding) m
-      (residueFrame slot x ph (CRTBarrel.plain width (dim slot.val) 0)) =
-      residueFrame slot x ph (coded slot.val 0))
-    (scalar : ∀ m, run (components width false 0 factors) m (residueFrame slot x ph (coded slot.val 0)) =
-      residueFrame slot x ph (componentRows false slot.val 0 factors (coded slot.val 0)))
-    (correct : ∀ m, run (corrections false) m
-      (residueFrame slot x ph (componentRows false slot.val 0 factors (coded slot.val 0))) =
-      residueFrame slot x ph (boundaryRows (componentRows false slot.val 0 factors (coded slot.val 0)) slot.val))
-    (decode : ∀ m, run (cnotProgram encoding).reverse m
-      (residueFrame slot x ph (coded slot.val (slot.val-1))) =
-      residueFrame slot x ph (CRTBarrel.plain width (dim slot.val) (slot.val-1))) :
-    run (logicalResidue false) tape (residueFrame slot x ph (CRTBarrel.plain width (dim slot.val) 0)) =
-      residueFrame slot x ph (CRTBarrel.plain width (dim slot.val) (slot.val-1)) := by
-  have corrected (m : List Bool) := (correct m).trans (congrArg (residueFrame slot x ph) (forward_rows slot))
-  have stages := run_four _ _ _ _ _ _ _ _ _ tape encode scalar corrected decode
-  have shape := congrArg (fun p =>
-    run p tape (residueFrame slot x ph (CRTBarrel.plain width (dim slot.val) 0))) forward_program
-  exact shape.trans stages
-
-
-private theorem reverse_program :
-    logicalResidue true =
-      cnotProgram encoding ++ (corrections true ++
-        (components width true 0 factors ++ (cnotProgram encoding).reverse)) := by
-  simp only [logicalResidue,cnotProgram,if_true,List.append_assoc]
-
-
-theorem logical_reverse_stages (slot : Fin 17) (x : Nat → Bool) (ph : Bool) (tape : List Bool)
-    (encode : ∀ m, run (cnotProgram encoding) m
-      (residueFrame slot x ph (CRTBarrel.plain width (dim slot.val) (slot.val-1))) =
-      residueFrame slot x ph (coded slot.val (slot.val-1)))
-    (correct : ∀ m, run (corrections true) m (residueFrame slot x ph (coded slot.val (slot.val-1))) =
-      residueFrame slot x ph (boundaryRows (coded slot.val (slot.val-1)) slot.val))
-    (scalar : ∀ m, run (components width true 0 factors) m
-      (residueFrame slot x ph (boundaryRows (coded slot.val (slot.val-1)) slot.val)) =
-      residueFrame slot x ph (componentRows true slot.val 0 factors (boundaryRows (coded slot.val (slot.val-1)) slot.val)))
-    (decode : ∀ m, run (cnotProgram encoding).reverse m (residueFrame slot x ph (coded slot.val 0)) =
-      residueFrame slot x ph (CRTBarrel.plain width (dim slot.val) 0)) :
-    run (logicalResidue true) tape (residueFrame slot x ph (CRTBarrel.plain width (dim slot.val) (slot.val-1))) =
-      residueFrame slot x ph (CRTBarrel.plain width (dim slot.val) 0) := by
-  have reduced (m : List Bool) := (scalar m).trans (congrArg (residueFrame slot x ph) (reverse_rows_export slot))
-  have stages := run_four _ _ _ _ _ _ _ _ _ tape encode correct reduced decode
-  have shape := congrArg (fun p =>
-    run p tape (residueFrame slot x ph (CRTBarrel.plain width (dim slot.val) (slot.val-1)))) reverse_program
-  exact shape.trans stages
-
-
+attribute [local irreducible] run frame components componentRows CRTBarrel.plain cnotProgram
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.residueFrame
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.run_four
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.forward_rows
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.forward_program
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.logical_forward_stages
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.reverse_program
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.logical_reverse_stages
 end ECDSAAdd.Entrant.StairPacket.CRTResidueS45
 
 section
 open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Entrant.StairPacket
 namespace ECDSAAdd.Entrant.StairPacket.CRTResidueS45
 open Arithmetic CRTBarrel CRTBarrel.Matrix
-attribute [local irreducible] run frame components componentRows CRTResidueS45.coded
-  CRTBarrel.plain corrections boundaryRows cnotProgram
-theorem logical_run (slot : Fin 17) (mir : Bool) (x : Nat → Bool)
-    (ph : Bool) (tape : List Bool) :
-    run (logicalResidue mir) tape (frame (CRTBarrel.plain width (dim slot.val) (entryShift mir slot.val))
-      x (dim slot.val) slot.val ph) =
-      frame (CRTBarrel.plain width (dim slot.val) (exitShift mir slot.val))
-        x (dim slot.val) slot.val ph := by
-  let k := slot.val - 1
-  let unshifted := coded slot.val 0
-  let shifted := coded slot.val k
-  have uSize : unshifted.size = width := coded_size slot.val 0
-  have sSize : shifted.size = width := coded_size slot.val k
-  cases mir
-  · have enters : entryShift false slot.val = 0 := rfl
-    have exits : exitShift false slot.val = k := rfl
-    rw [enters,exits]
-    let core := componentRows false slot.val 0 factors unshifted
-    have coreSize : core.size = width := (componentRows_size ..).trans uSize
-    exact logical_forward_stages slot x ph tape (encode_run slot 0 x ph)
-      (fields_run unshifted uSize false slot (dim slot.val) x ph)
-      (fun m => corrections_run core coreSize slot false x (dim slot.val) ph m (by
-        intro impossible
-        cases impossible))
-      (decode_run slot k x ph)
-  · have enters : entryShift true slot.val = k := rfl
-    have exits : exitShift true slot.val = 0 := rfl
-    rw [enters,exits]
-    let clear := boundaryRows shifted slot.val
-    have clearSize : clear.size = width := (boundary_size ..).trans sSize
-    exact logical_reverse_stages slot x ph tape (encode_run slot k x ph)
-      (fun t => corrections_run shifted sSize slot true x (dim slot.val) ph t
-        (fun _ => reversePrepared slot))
-      (fields_run clear clearSize true slot (dim slot.val) x ph)
-      (decode_run slot 0 x ph)
+attribute [local irreducible] run frame components componentRows CRTBarrel.plain cnotProgram
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueS45.logical_run
 end ECDSAAdd.Entrant.StairPacket.CRTResidueS45
 end
 
@@ -11661,80 +11086,7 @@ theorem run_circuit (n D tags scratch : Nat) (pivots : List (Nat × Nat)) (sourc
       (congrArg (run P.reverse m) (congrArg S front.symm)).trans (rev 0 m)
     exact run_four _ _ _ _ _ _ _ _ _ tape (fwd k) second third last
 
-/-- Unitary `d = 1` descending residue circuit: identity when `slot ≤ 1`, residue+quotient shift when `slot ≥ 2`. -/
-theorem run_circuitDesc (n D tags scratch : Nat) (pivots : List (Nat × Nat)) (sources : List (List Nat))
-    (rows : Rows) (size : rows.size = n) (hD : D = n - 1) (lives : D < n) (pool : n + tags ≤ scratch)
-    (good : Good n pivots) (coord : applyOps (ops n pivots) (units n) = rows)
-    (parities : ∀ i : Fin (n - D), (paritySources sources i.val).Nodup ∧
-      paritySources sources i.val ≠ [] ∧ ∀ q ∈ paritySources sources i.val, q < D)
-    (masks : MaskOK n D sources rows)
-    (slot : Fin (tags + 1)) (field : Bool → Program)
-    (word : Nat → Bool) (phase : Bool) (tape : List Bool) (mir : Bool)
-    (fieldRun : ∀ (_ : 2 ≤ slot.val) b m, run (field b) m
-      (frameTagged tags (windowRows (keepPrefix rows D) (n - (slot.val - 1)) (entryShift b slot.val)) word (n - (slot.val - 1)) slot.val phase) =
-      frameTagged tags (windowRows (keepPrefix rows D) (n - (slot.val - 1)) (exitShift b slot.val)) word (n - (slot.val - 1)) slot.val phase)
-    (fieldRunZero : ∀ (_ : slot.val ≤ 1) b m, run (field b) m
-      (frameTagged tags (windowRows rows (n - (slot.val - 1)) 0) word (n - (slot.val - 1)) slot.val phase) =
-      frameTagged tags (windowRows rows (n - (slot.val - 1)) 0) word (n - (slot.val - 1)) slot.val phase) :
-    run (circuitDesc n D tags scratch pivots sources field mir) tape
-      (frameTagged tags (plain n (n - (slot.val - 1)) (entryShift mir slot.val)) word (n - (slot.val - 1)) slot.val phase) =
-      frameTagged tags (plain n (n - (slot.val - 1)) (exitShift mir slot.val)) word (n - (slot.val - 1)) slot.val phase := by
-  let dim := n - (slot.val - 1)
-  let k := slot.val - 1
-  let O := ops n pivots
-  let P := cnotProgram O
-  let encodeRows (h : Nat) := windowRows rows dim h
-  let slimRows (h : Nat) := windowRows (keepPrefix rows D) dim h
-  let S (r : Rows) := frameTagged tags r word dim slot.val phase
-  let inFlags := CRTResidueThreshold.flags n tags slot.val
-  have outSize (h : Nat) : (encodeRows h).size = n := (windowRows_size ..).trans size
-  have slimSize (h : Nat) : (slimRows h).size = n := (windowRows_size ..).trans ((keepPrefix_size ..).trans size)
-  have inputFrame (h : Nat) : S (plain n dim h) = ⟨phase, Matrix.basis (plain n dim h) word dim inFlags⟩ := by
-    unfold S frameTagged inFlags; rw [plain_size]
-  have encodeFrame (h : Nat) : S (encodeRows h) = ⟨phase, Matrix.basis (encodeRows h) word dim inFlags⟩ := by
-    unfold S frameTagged inFlags; rw [outSize]
-  have fwd (h : Nat) (m : List Bool) : run P m (S (plain n dim h)) = S (encodeRows h) := by
-    rw [inputFrame, encodeFrame]
-    have bounds : ∀ p ∈ O, p.1 < (plain n dim h).size ∧ p.2 < (plain n dim h).size := by
-      intro p hp; rw [plain_size]; have t := ops_bounds n pivots good p hp; exact ⟨t.1, t.2.1⟩
-    have move := run_ops O (plain n dim h) word dim inFlags phase m bounds
-    have coordinates : applyOps O (plain n dim h) = encodeRows h := encode n dim h pivots rows coord
-    rw [coordinates] at move; exact move
-  have rev (h : Nat) (m : List Bool) : run P.reverse m (S (encodeRows h)) = S (plain n dim h) := by
-    have apart : ∀ p ∈ O, p.1 ≠ p.2 := fun p hp => (ops_bounds n pivots good p hp).2.2
-    have undo := reverse_cnots O apart (S (plain n dim h)) [] m
-    have reverseProgram : cnotProgram O.reverse = P.reverse := List.map_reverse
-    rw [reverseProgram, show cnotProgram O = P from rfl, fwd] at undo
-    exact undo
-  by_cases hz : slot.val ≤ 1
-  · have he : entryShift mir slot.val = 0 := by cases mir <;> simp [entryShift] <;> omega
-    have hx : exitShift mir slot.val = 0 := by cases mir <;> simp [exitShift] <;> omega
-    have corrId : correctionRows n D sources (encodeRows 0) slot.val = encodeRows 0 :=
-      correction_zero n D sources (encodeRows 0) (outSize 0) slot.val hz
-    have corrStep (m : List Bool) : run (correctionProgram n D tags scratch sources false) m (S (encodeRows 0)) = S (encodeRows 0) :=
-      (corrections_run lives pool parities _ (outSize 0) slot false word dim phase m (by intro h; cases h)).trans (congrArg S corrId)
-    rw [he, hx]
-    cases mir
-    · exact run_four _ _ _ _ _ _ _ _ _ tape (fwd 0) (fieldRunZero hz false) corrStep (rev 0)
-    · exact run_four _ _ _ _ _ _ _ _ _ tape (fwd 0) corrStep (fieldRunZero hz true) (rev 0)
-  · have hge : 2 ≤ slot.val := by omega
-    have fit : dim ≤ D := by dsimp only [dim]; omega
-    have front : encodeRows 0 = slimRows 0 := unshifted_core n D sources rows size dim fit masks
-    have clean := correction_boundary n D sources rows size (by omega) dim slot.val fit masks
-    cases mir
-    · have first (m : List Bool) : run P m (S (plain n dim 0)) = S (slimRows 0) :=
-        (fwd 0 m).trans (congrArg S front)
-      have second (m : List Bool) : run (field false) m (S (slimRows 0)) = S (slimRows k) := fieldRun hge false m
-      have third (m : List Bool) : run (correctionProgram n D tags scratch sources false) m (S (slimRows k)) = S (encodeRows k) :=
-        (corrections_run lives pool parities _ (slimSize k) slot false word dim phase m (by intro h; cases h)).trans (congrArg S clean.2)
-      exact run_four _ _ _ _ _ _ _ _ _ tape first second third (rev k)
-    · have second (m : List Bool) : run (correctionProgram n D tags scratch sources false) m (S (encodeRows k)) = S (slimRows k) :=
-        (corrections_run lives pool parities _ (outSize k) slot false word dim phase m (by intro h; cases h)).trans (congrArg S clean.1)
-      have third (m : List Bool) : run (field true) m (S (slimRows k)) = S (slimRows 0) := fieldRun hge true m
-      have last (m : List Bool) : run P.reverse m (S (slimRows 0)) = S (plain n dim 0) :=
-        (congrArg (run P.reverse m) (congrArg S front.symm)).trans (rev 0 m)
-      exact run_four _ _ _ _ _ _ _ _ _ tape (fwd k) second third last
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTResidueEarlyLogic.run_circuitDesc
 end ECDSAAdd.Entrant.StairPacket.CRTResidueEarlyLogic
 
 
@@ -12720,12 +12072,7 @@ theorem capShift_width (four : Bool) (k : Nat) :
   · have h' : 4 ≤ k := by omega
     cases four <;> simp [capShift, Nat.min_eq_right h', quotientWidth] <;> omega
 
-theorem capShift_tag (k i : Nat) (hi : i < 4) : (capShift k).val = i ↔ k = i := by
-  by_cases h : k ≤ 4
-  · simp [capShift, Nat.min_eq_left h]
-  · have h' : 4 ≤ k := by omega
-    simp [capShift, Nat.min_eq_right h', show 4 ≠ i by omega, show k ≠ i by omega]
-
+-- assemble.py: dropped ECDSAAdd.Entrant.LateQuotientShift.capShift_tag
 def tagWord (four : Bool) (k : Fin 5) : Nat :=
   if 0 < k.val ∧ k.val < quotientWidth four then 2 ^ (quotientWidth four + k.val - 1)
   else 0
@@ -12735,12 +12082,7 @@ def frameWord (four shifted : Bool) (k : Fin 5) (word : Fin 16) : Nat :=
   let admitted := word.val % 2 ^ (quotientWidth four - k.val)
   (if shifted then admitted <<< k.val else admitted) ||| tagWord four k
 
-theorem frameWord_of_small (four shifted : Bool) (k : Fin 5) (word : Fin 16)
-    (small : word.val < 2 ^ (quotientWidth four - k.val)) :
-    frameWord four shifted k word =
-      (if shifted then word.val <<< k.val else word.val) ||| tagWord four k := by
-  simp [frameWord, Nat.mod_eq_of_lt small]
-
+-- assemble.py: dropped ECDSAAdd.Entrant.LateQuotientShift.frameWord_of_small
 def Frame (four shifted : Bool) (f : Wire → Wire) (k : Fin 5) (word : Fin 16)
     (s : State) : Prop :=
   ∀ q ∈ ports four, s.basis (f q) = (frameWord four shifted k word).testBit q
@@ -12847,12 +12189,7 @@ theorem capShift_width (four : Bool) (k : Nat) :
   · have h' : 4 ≤ k := by omega
     cases four <;> simp [capShift, Nat.min_eq_right h', quotientWidth] <;> omega
 
-theorem capShift_tag (k i : Nat) (hi : i < 4) : (capShift k).val = i ↔ k = i := by
-  by_cases h : k ≤ 4
-  · simp [capShift, Nat.min_eq_left h]
-  · have h' : 4 ≤ k := by omega
-    simp [capShift, Nat.min_eq_right h', show 4 ≠ i by omega, show k ≠ i by omega]
-
+-- assemble.py: dropped ECDSAAdd.Entrant.LateQuotientShiftTwo.capShift_tag
 def tagWord (four : Bool) (k : Fin 5) : Nat :=
   if 0 < k.val ∧ k.val < quotientWidth four then 2 ^ (quotientWidth four + k.val - 1)
   else 0
@@ -12862,12 +12199,7 @@ def frameWord (four shifted : Bool) (k : Fin 5) (word : Fin 16) : Nat :=
   let admitted := word.val % 2 ^ (quotientWidth four - k.val)
   (if shifted then admitted <<< k.val else admitted) ||| tagWord four k
 
-theorem frameWord_of_small (four shifted : Bool) (k : Fin 5) (word : Fin 16)
-    (small : word.val < 2 ^ (quotientWidth four - k.val)) :
-    frameWord four shifted k word =
-      (if shifted then word.val <<< k.val else word.val) ||| tagWord four k := by
-  simp [frameWord, Nat.mod_eq_of_lt small]
-
+-- assemble.py: dropped ECDSAAdd.Entrant.LateQuotientShiftTwo.frameWord_of_small
 def Frame (four shifted : Bool) (f : Wire → Wire) (k : Fin 5) (word : Fin 16)
     (s : State) : Prop :=
   ∀ q ∈ ports four, s.basis (f q) = (frameWord four shifted k word).testBit q
@@ -13208,19 +12540,7 @@ theorem shift_run (mirror : Bool) (slot : Fin 17) (word : Fin 16) (s : State) (m
     ∀ q, q ∉ (LateQuotientShift.ports true).image shiftPort → out.basis q = s.basis q :=
   LateQuotientShift.placed_run true mirror shiftPort shift_fit _ _ s m input
 
-theorem placement_inj (a b : Wire) (ha : a < 102) (hb : b < 102)
-    (eq : CRTBarrel.place 345 a = CRTBarrel.place 345 b) : a = b := by
-  let j : Fin 26 := ⟨20, by decide⟩
-  have start : ECDSAAdd.Entrant.StairPacket.start j = 345 := rfl
-  have bound : CRTBarrel.barrelWidth (ECDSAAdd.Entrant.StairPacket.start j) + 26 = 102 := by
-    rw [start]
-    decide
-  have ha' : a < CRTBarrel.barrelWidth (ECDSAAdd.Entrant.StairPacket.start j) + 26 := by
-    simpa only [bound] using ha
-  have hb' : b < CRTBarrel.barrelWidth (ECDSAAdd.Entrant.StairPacket.start j) + 26 := by
-    simpa only [bound] using hb
-  exact CRTBarrel.Placement.place_inj j (by decide) (by decide) a ha' b hb' (by simpa only [start] using eq)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue345.placement_inj
 theorem shift_eq_of_frames (mirror : Bool) (slot : Fin 17) (word : Fin 16)
     (s t : State) (m : List Bool) (input : QuotientFrame mirror slot word s)
     (out : QuotientFrame (!mirror) slot word t) (phase : t.phase = s.phase)
@@ -13238,12 +12558,8 @@ theorem shift_eq_of_frames (mirror : Bool) (slot : Fin 17) (word : Fin 16)
 def order (mirror : Bool) : List (Fin 4) := if mirror then [3,2,1,0] else [0,1,2,3]
 def corrections (mirror : Bool) : Program := (order mirror).flatMap correction
 
-private theorem correction_reverse (i : Fin 4) : (correction i).reverse = correction i := by
-  simp [correction, coherentStep, List.reverse_append, List.append_assoc]
-
-theorem corrections_reverse : (corrections false).reverse = corrections true := by
-  simp [corrections, order, List.flatMap_cons, List.reverse_append, correction_reverse, List.append_assoc]
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue345.correction_reverse
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue345.corrections_reverse
 private theorem corrected_flags (slot : Fin 17) (i : Fin 4) (s : State) (h : Flags slot s) :
     Flags slot (corrected slot i s) := by
   intro q hq
@@ -13332,25 +12648,11 @@ abbrev ScalarAction : Prop := ∀ slot : Fin 17,
 def logical (mirror : Bool) : Program :=
   cnotProgram outerOps ++ middle mirror ++ (cnotProgram outerOps).reverse
 
-abbrev CoordinateAction : Prop := BasisCertificate → BasisBounds → ScalarAction →
-  ∀ (slot : Fin 17) (mirror : Bool) (x : Nat → Bool) (ph : Bool) (t : List Bool),
-    run (logical mirror) t
-      (CRTBarrel.frame (CRTBarrel.plain 76 (dim slot) (entryShift mirror slot.val)) x (dim slot) slot.val ph) =
-      CRTBarrel.frame (CRTBarrel.plain 76 (dim slot) (exitShift mirror slot.val)) x (dim slot) slot.val ph
-
-abbrev j345 : Fin 26 := ⟨20, by decide⟩
-
-/-- The old caller supplies all four fields immediately before the barrel. -/
-structure Admitted (mirror : Bool) (slot : Fin 17) (v : Nat) (s : State) : Prop where
-  small : v < 2 ^ (76 - (slot.val - 1))
-  bank : HighBankBarrel.holds (Shadow7.bankW 345) 76 (v <<< entryShift mirror slot.val) s
-  tags : ∀ k < 16, s.basis (Partial.tagsP.getD k 1560) = decide (slot.val = k + 1)
-  scratch : ∀ k < 10, s.basis (Shadow7.poolW 345 (17 + k)) = false
-
-abbrev Scope (mirror : Bool) : Prop := wires (logical mirror) ⊆ Finset.range 102
-
-def physical (mirror : Bool) : Program := renameProgram (CRTBarrel.place 345) (logical mirror)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue345.Caller.CoordinateAction
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue345.Caller.j345
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue345.Caller.Admitted
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue345.Caller.Scope
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue345.Caller.physical
 private def packedRowsWord : Nat := 0x800000000000000000000000000000000000c00000000000000000000000000000000000e00000000000000000000000000000000000700000000000000000000000000000000000803eb9d7c01f5cebe00000000000000000004021e53c2010f29e100000000000000000002010f29e1008794f080000000000000000001008794f08043ca78400000000000000000008043ca784021e53c2000000000000000000043ca784021e53c201000000000000000000021e53c2010f29e100800000000000000000010f29e1008794f080400000000000000000008794f08043ca7840200000000000000000007d73af803eb9d7c01000000000000000008025d6ba4012eb5d200000000000000000004012eb5d200975ae90000000000000000000200975ae9004bad74800000000000000000010216c6d0810b636840000000000000000000810b63684085b1b42000000000000000000042d8da10216c6d0810000000000000000000216c6d0810b636840800000000000000000012eb5d200975ae90040000000000000000000975ae9004bad7480200000000000000000004bad748025d6ba4010000000000000000080d2c0696034b01a5800000000000000000040bba05dd02ee81774000000000000000000208f10478823c411e200000000000000000010478823c411e208f100000000000000000008f10478823c411e208000000000000000000478823c411e208f1040000000000000000002ee817740bba05dd020000000000000000001a580d2c0696034b0100000000000000000809e404f20279013c8000000000000000000404f20279013c809e400000000000000000020279013c809e404f2000000000000000000108d8846c4236211b100000000000000000008d8846c4236211b1080000000000000000004f20279013c809e404000000000000000000279013c809e404f20200000000000000000013c809e404f2027901000000000000000000808080808080808080000000000000000000c0c0c0c0c0c0c0c0c0000000000000000000a0a0a0a0a0a0a0a0a0000000000000000000f0f0f0f0f0f0f0f0f000000000000000000888888888888888888800000000000000000ccccccccccccccccccc00000000000000000aaaaaaaaaaaaaaaaaaa00000000000000000fffffffffffffffffff000000000000000000904824120904824120000000000000000000482412090482412090000000000000000008241209048241209048000000000000000004824120904824120904000000000000000002412090482412090482000000000000000001209048241209048241000000000000000006318c6318c6318c6318000000000000000005294a5294a5294a5294000000000000000004a5294a5294a5294a5200000000000000000c6318c6318c6318c631000000000000000004d789af135e26bc4d78000000000000000006bc4d789af135e26bc40000000000000000035e26bc4d789af135e2000000000000000009af135e26bc4d789af1000000000000000008a28a28a28a28a28a280000000000000000045145145145145145140000000000000000028a28a28a28a28a28a2000000000000000001451451451451451451000000000000000007ac8f591eb23d647ac8000000000000000003d647ac8f591eb23d64000000000000000001eb23d647ac8f591eb200000000000000000f591eb23d647ac8f5910000000000000000072e5cb972e5cb972e5c00000000000000000cb972e5cb972e5cb97200000000000000000e5cb972e5cb972e5cb900000000000000000d3a74e9d3a74e9d3a7400000000000000000e9d3a74e9d3a74e9d3a00000000000000000a74e9d3a74e9d3a74e9
 
 set_option maxRecDepth 5000 in
@@ -13534,64 +12836,15 @@ theorem basis_bounds : BasisBounds := by
     change mask.testBit i = false at clear
     simp [clear] at bit
 
-private theorem append_scope {p q : Program}
-    (hp : wires p ⊆ Finset.range 102) (hq : wires q ⊆ Finset.range 102) :
-    wires (p ++ q) ⊆ Finset.range 102 := by
-  rw [wires_append]
-  exact Finset.union_subset hp hq
-
-private theorem cnot_scope (pairs : List (Wire × Wire))
-    (bounds : ∀ pair ∈ pairs, pair.1 < 76 ∧ pair.2 < 76 ∧ pair.1 ≠ pair.2) :
-    wires (cnotProgram pairs) ⊆ Finset.range 102 := by
-  have fits : Fits (· < 102) (cnotProgram pairs) := by
-    intro gate hg
-    obtain ⟨⟨a,b⟩,hpair,rfl⟩ := List.mem_map.mp hg
-    obtain ⟨ha,hb,sep⟩ := bounds (a,b) hpair
-    refine ⟨sep,?_⟩
-    intro q hq
-    simp only [Instr.wires,Finset.mem_insert,Finset.mem_singleton] at hq
-    rcases hq with rfl | rfl
-    · exact Nat.lt_trans ha (by decide : 76 < 102)
-    · exact Nat.lt_trans hb (by decide : 76 < 102)
-  exact fun q hq => Finset.mem_range.mpr (CRTBarrel.Placement.support fits q hq)
-
-private theorem basis_scope : wires (cnotProgram outerOps) ⊆ Finset.range 102 :=
-  cnot_scope outerOps basis_bounds
-
-private theorem factors_used : ∀ pair ∈ factors, UsedField pair.1 := by
-  intro pair hp
-  unfold UsedField
-  simp only [factors, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide +kernel
-
-private theorem scalar_scope (mirror : Bool) : wires (components 76 mirror 0 factors) ⊆ Finset.range 102 := by
-  have fits := CRTBarrel.components_fits 76 mirror 0 factors (by decide +kernel) factors_used
-  exact fun q hq => Finset.mem_range.mpr (CRTBarrel.Placement.support fits q hq)
-
-private theorem shift_scope (mirror : Bool) : wires (shiftProgram mirror) ⊆ Finset.range 102 := by
-  cases mirror <;> decide +kernel
-
-set_option maxRecDepth 7000 in
-private theorem correction_scope_forward : wires (corrections false) ⊆ Finset.range 102 := by
-  decide +kernel
-
-private theorem correction_scope (mirror : Bool) : wires (corrections mirror) ⊆ Finset.range 102 := by
-  cases mirror
-  · exact correction_scope_forward
-  · simpa only [← corrections_reverse, wires_reverse] using correction_scope_forward
-
-/-- Scope of both emitted gate orders, including the scalar correction wires. -/
-theorem logical_scope (mirror : Bool) : Scope mirror := by
-  have rev : wires (cnotProgram outerOps).reverse ⊆ Finset.range 102 := by
-    rw [wires_reverse]
-    exact basis_scope
-  have body : wires (middle mirror) ⊆ Finset.range 102 := by
-    cases mirror
-    · exact append_scope (scalar_scope false) (append_scope (shift_scope false) (correction_scope false))
-    · exact append_scope (correction_scope true) (append_scope (shift_scope true) (scalar_scope true))
-  change wires ((cnotProgram outerOps ++ middle mirror) ++ (cnotProgram outerOps).reverse) ⊆ Finset.range 102
-  exact append_scope (append_scope basis_scope body) rev
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue345.Caller.append_scope
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue345.Caller.cnot_scope
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue345.Caller.basis_scope
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue345.Caller.factors_used
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue345.Caller.scalar_scope
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue345.Caller.shift_scope
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue345.Caller.correction_scope_forward
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue345.Caller.correction_scope
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue345.Caller.logical_scope
 private def parityRow (i : Fin 4) : Nat := [33056565380087516495873,66113130760175032991747,56668397794435742564359,37778931862957161709582][i.val]?.getD 0
 
 private def raised (slot : Fin 17) (i : Nat) : Nat :=
@@ -14115,19 +13368,7 @@ theorem shift_run (mirror : Bool) (slot : Fin 17) (word : Fin 16) (s : State) (m
     ∀ q, q ∉ (LateQuotientShift.ports false).image shiftPort → out.basis q = s.basis q :=
   LateQuotientShift.placed_run false mirror shiftPort shift_fit _ _ s m input
 
-theorem placement_inj (a b : Wire) (ha : a < 95) (hb : b < 95)
-    (eq : CRTBarrel.place 360 a = CRTBarrel.place 360 b) : a = b := by
-  let j : Fin 26 := ⟨21, by decide⟩
-  have start : ECDSAAdd.Entrant.StairPacket.start j = 360 := rfl
-  have bound : CRTBarrel.barrelWidth (ECDSAAdd.Entrant.StairPacket.start j) + 26 = 95 := by
-    rw [start]
-    decide
-  have ha' : a < CRTBarrel.barrelWidth (ECDSAAdd.Entrant.StairPacket.start j) + 26 := by
-    simpa only [bound] using ha
-  have hb' : b < CRTBarrel.barrelWidth (ECDSAAdd.Entrant.StairPacket.start j) + 26 := by
-    simpa only [bound] using hb
-  exact CRTBarrel.Placement.place_inj j (by decide) (by decide) a ha' b hb' (by simpa only [start] using eq)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue360.placement_inj
 theorem shift_eq_of_frames (mirror : Bool) (slot : Fin 17) (word : Fin 16)
     (s t : State) (m : List Bool) (input : QuotientFrame mirror slot word s)
     (out : QuotientFrame (!mirror) slot word t) (phase : t.phase = s.phase)
@@ -14145,12 +13386,8 @@ theorem shift_eq_of_frames (mirror : Bool) (slot : Fin 17) (word : Fin 16)
 def order (mirror : Bool) : List (Fin 3) := if mirror then [2,1,0] else [0,1,2]
 def corrections (mirror : Bool) : Program := (order mirror).flatMap correction
 
-private theorem correction_reverse (i : Fin 3) : (correction i).reverse = correction i := by
-  simp [correction, coherentStep, List.reverse_append, List.append_assoc]
-
-theorem corrections_reverse : (corrections false).reverse = corrections true := by
-  simp [corrections, order, List.flatMap_cons, List.reverse_append, correction_reverse, List.append_assoc]
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue360.correction_reverse
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue360.corrections_reverse
 private theorem corrected_flags (slot : Fin 17) (i : Fin 3) (s : State) (h : Flags slot s) :
     Flags slot (corrected slot i s) := by
   intro q hq
@@ -14237,25 +13474,11 @@ abbrev ScalarAction : Prop := ∀ slot : Fin 17,
 def logical (mirror : Bool) : Program :=
   cnotProgram outerOps ++ middle mirror ++ (cnotProgram outerOps).reverse
 
-abbrev CoordinateAction : Prop := BasisCertificate → BasisBounds → ScalarAction →
-  ∀ (slot : Fin 17) (mirror : Bool) (x : Nat → Bool) (ph : Bool) (t : List Bool),
-    run (logical mirror) t
-      (CRTBarrel.frame (CRTBarrel.plain 69 (dim slot) (entryShift mirror slot.val)) x (dim slot) slot.val ph) =
-      CRTBarrel.frame (CRTBarrel.plain 69 (dim slot) (exitShift mirror slot.val)) x (dim slot) slot.val ph
-
-abbrev j360 : Fin 26 := ⟨21, by decide⟩
-
-/-- The old caller supplies all four fields immediately before the barrel. -/
-structure Admitted (mirror : Bool) (slot : Fin 17) (v : Nat) (s : State) : Prop where
-  small : v < 2 ^ (69 - (slot.val - 1))
-  bank : HighBankBarrel.holds (Shadow7.bankW 360) 69 (v <<< entryShift mirror slot.val) s
-  tags : ∀ k < 16, s.basis (Partial.tagsP.getD k 1560) = decide (slot.val = k + 1)
-  scratch : ∀ k < 10, s.basis (Shadow7.poolW 360 (17 + k)) = false
-
-abbrev Scope (mirror : Bool) : Prop := wires (logical mirror) ⊆ Finset.range 95
-
-def physical (mirror : Bool) : Program := renameProgram (CRTBarrel.place 360) (logical mirror)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue360.Caller.CoordinateAction
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue360.Caller.j360
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue360.Caller.Admitted
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue360.Caller.Scope
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue360.Caller.physical
 private def packedRowsWord : Nat := 0x1000000000000000000000000000000000001800000000000000000000000000000000001c0000000000000000000000000000000000011e5d49f92ba78800000000000000000000008f2ea4fc95d3c400000000000000000000004797527e4ae9e2000000000000000000000023cba93f2574f100000000000000000000010fb89d66b91df080000000000000000000019981074a7729704000000000000000000001d29dca5c1033302000000000000000000001f713acd723be101000000000000000000011e5d49f92ba78800800000000000000000008f2ea4fc95d3c400400000000000000000004797527e4ae9e2002000000000000000000023cba93f2574f1001000000000000000000025d6ba4012eb5d200000000000000000000012eb5d200975ae90000000000000000000000975ae9004bad74800000000000000000000216c6d0810b636840000000000000000000010b63684085b1b42000000000000000000002d8da10216c6d0810000000000000000000016c6d0810b636840800000000000000000012eb5d200975ae90040000000000000000000975ae9004bad7480200000000000000000004bad748025d6ba40100000000000000000009e404f20279013c8000000000000000000004f20279013c809e400000000000000000000279013c809e404f2000000000000000000008d8846c4236211b100000000000000000000d8846c4236211b1080000000000000000000f20279013c809e404000000000000000000079013c809e404f20200000000000000000013c809e404f202790100000000000000000000808080808080808000000000000000000000c0c0c0c0c0c0c0c000000000000000000000a0a0a0a0a0a0a0a000000000000000000010f0f0f0f0f0f0f0f00000000000000000000888888888888888880000000000000000000ccccccccccccccccc0000000000000000000aaaaaaaaaaaaaaaaa0000000000000000001fffffffffffffffff000000000000000000104824120904824120000000000000000000082412090482412090000000000000000000041209048241209048000000000000000000024120904824120904000000000000000000012090482412090482000000000000000000009048241209048241000000000000000000118c6318c6318c6318000000000000000000094a5294a5294a529400000000000000000005294a5294a5294a520000000000000000000318c6318c6318c6310000000000000000001789af135e26bc4d780000000000000000001c4d789af135e26bc40000000000000000001e26bc4d789af135e20000000000000000000f135e26bc4d789af1000000000000000000028a28a28a28a28a280000000000000000001145145145145145140000000000000000000a28a28a28a28a28a20000000000000000000514514514514514510000000000000000000c8f591eb23d647ac80000000000000000001647ac8f591eb23d640000000000000000000b23d647ac8f591eb2000000000000000000191eb23d647ac8f5910000000000000000000e5cb972e5cb972e5c0000000000000000001972e5cb972e5cb9720000000000000000001cb972e5cb972e5cb90000000000000000001a74e9d3a74e9d3a740000000000000000001d3a74e9d3a74e9d3a00000000000000000014e9d3a74e9d3a74e9
 
 set_option maxRecDepth 5000 in
@@ -14439,64 +13662,15 @@ theorem basis_bounds : BasisBounds := by
     change mask.testBit i = false at clear
     simp [clear] at bit
 
-private theorem append_scope {p q : Program}
-    (hp : wires p ⊆ Finset.range 95) (hq : wires q ⊆ Finset.range 95) :
-    wires (p ++ q) ⊆ Finset.range 95 := by
-  rw [wires_append]
-  exact Finset.union_subset hp hq
-
-private theorem cnot_scope (pairs : List (Wire × Wire))
-    (bounds : ∀ pair ∈ pairs, pair.1 < 69 ∧ pair.2 < 69 ∧ pair.1 ≠ pair.2) :
-    wires (cnotProgram pairs) ⊆ Finset.range 95 := by
-  have fits : Fits (· < 95) (cnotProgram pairs) := by
-    intro gate hg
-    obtain ⟨⟨a,b⟩,hpair,rfl⟩ := List.mem_map.mp hg
-    obtain ⟨ha,hb,sep⟩ := bounds (a,b) hpair
-    refine ⟨sep,?_⟩
-    intro q hq
-    simp only [Instr.wires,Finset.mem_insert,Finset.mem_singleton] at hq
-    rcases hq with rfl | rfl
-    · exact Nat.lt_trans ha (by decide : 69 < 95)
-    · exact Nat.lt_trans hb (by decide : 69 < 95)
-  exact fun q hq => Finset.mem_range.mpr (CRTBarrel.Placement.support fits q hq)
-
-private theorem basis_scope : wires (cnotProgram outerOps) ⊆ Finset.range 95 :=
-  cnot_scope outerOps basis_bounds
-
-private theorem factors_used : ∀ pair ∈ factors, UsedField pair.1 := by
-  intro pair hp
-  unfold UsedField
-  simp only [factors, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide +kernel
-
-private theorem scalar_scope (mirror : Bool) : wires (components 69 mirror 0 factors) ⊆ Finset.range 95 := by
-  have fits := CRTBarrel.components_fits 69 mirror 0 factors (by decide +kernel) factors_used
-  exact fun q hq => Finset.mem_range.mpr (CRTBarrel.Placement.support fits q hq)
-
-private theorem shift_scope (mirror : Bool) : wires (shiftProgram mirror) ⊆ Finset.range 95 := by
-  cases mirror <;> decide +kernel
-
-set_option maxRecDepth 7000 in
-private theorem correction_scope_forward : wires (corrections false) ⊆ Finset.range 95 := by
-  decide +kernel
-
-private theorem correction_scope (mirror : Bool) : wires (corrections mirror) ⊆ Finset.range 95 := by
-  cases mirror
-  · exact correction_scope_forward
-  · simpa only [← corrections_reverse, wires_reverse] using correction_scope_forward
-
-/-- Scope of both emitted gate orders, including the scalar correction wires. -/
-theorem logical_scope (mirror : Bool) : Scope mirror := by
-  have rev : wires (cnotProgram outerOps).reverse ⊆ Finset.range 95 := by
-    rw [wires_reverse]
-    exact basis_scope
-  have body : wires (middle mirror) ⊆ Finset.range 95 := by
-    cases mirror
-    · exact append_scope (scalar_scope false) (append_scope (shift_scope false) (correction_scope false))
-    · exact append_scope (correction_scope true) (append_scope (shift_scope true) (scalar_scope true))
-  change wires ((cnotProgram outerOps ++ middle mirror) ++ (cnotProgram outerOps).reverse) ⊆ Finset.range 95
-  exact append_scope (append_scope basis_scope body) rev
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue360.Caller.append_scope
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue360.Caller.cnot_scope
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue360.Caller.basis_scope
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue360.Caller.factors_used
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue360.Caller.scalar_scope
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue360.Caller.shift_scope
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue360.Caller.correction_scope_forward
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue360.Caller.correction_scope
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue360.Caller.logical_scope
 private def parityRow (i : Fin 3) : Nat := [516508834063867445249,442721857769029238787,295147905179352825863][i.val]?.getD 0
 
 private def raised (slot : Fin 17) (i : Nat) : Nat :=
@@ -15022,19 +14196,7 @@ theorem shift_run (mirror : Bool) (slot : Fin 17) (word : Fin 16) (s : State) (m
     ∀ q, q ∉ (LateQuotientShift.ports false).image shiftPort → out.basis q = s.basis q :=
   LateQuotientShift.placed_run false mirror shiftPort shift_fit _ _ s m input
 
-theorem placement_inj (a b : Wire) (ha : a < 87) (hb : b < 87)
-    (eq : CRTBarrel.place 375 a = CRTBarrel.place 375 b) : a = b := by
-  let j : Fin 26 := ⟨22, by decide⟩
-  have start : ECDSAAdd.Entrant.StairPacket.start j = 375 := rfl
-  have bound : CRTBarrel.barrelWidth (ECDSAAdd.Entrant.StairPacket.start j) + 26 = 87 := by
-    rw [start]
-    decide
-  have ha' : a < CRTBarrel.barrelWidth (ECDSAAdd.Entrant.StairPacket.start j) + 26 := by
-    simpa only [bound] using ha
-  have hb' : b < CRTBarrel.barrelWidth (ECDSAAdd.Entrant.StairPacket.start j) + 26 := by
-    simpa only [bound] using hb
-  exact CRTBarrel.Placement.place_inj j (by decide) (by decide) a ha' b hb' (by simpa only [start] using eq)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue375.placement_inj
 theorem shift_eq_of_frames (mirror : Bool) (slot : Fin 17) (word : Fin 16)
     (s t : State) (m : List Bool) (input : QuotientFrame mirror slot word s)
     (out : QuotientFrame (!mirror) slot word t) (phase : t.phase = s.phase)
@@ -15052,12 +14214,8 @@ theorem shift_eq_of_frames (mirror : Bool) (slot : Fin 17) (word : Fin 16)
 def order (mirror : Bool) : List (Fin 3) := if mirror then [2,1,0] else [0,1,2]
 def corrections (mirror : Bool) : Program := (order mirror).flatMap correction
 
-private theorem correction_reverse (i : Fin 3) : (correction i).reverse = correction i := by
-  simp [correction, coherentStep, List.reverse_append, List.append_assoc]
-
-theorem corrections_reverse : (corrections false).reverse = corrections true := by
-  simp [corrections, order, List.flatMap_cons, List.reverse_append, correction_reverse, List.append_assoc]
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue375.correction_reverse
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue375.corrections_reverse
 private theorem corrected_flags (slot : Fin 17) (i : Fin 3) (s : State) (h : Flags slot s) :
     Flags slot (corrected slot i s) := by
   intro q hq
@@ -15143,25 +14301,11 @@ abbrev ScalarAction : Prop := ∀ slot : Fin 17,
 def logical (mirror : Bool) : Program :=
   cnotProgram outerOps ++ middle mirror ++ (cnotProgram outerOps).reverse
 
-abbrev CoordinateAction : Prop := BasisCertificate → BasisBounds → ScalarAction →
-  ∀ (slot : Fin 17) (mirror : Bool) (x : Nat → Bool) (ph : Bool) (t : List Bool),
-    run (logical mirror) t
-      (CRTBarrel.frame (CRTBarrel.plain 61 (dim slot) (entryShift mirror slot.val)) x (dim slot) slot.val ph) =
-      CRTBarrel.frame (CRTBarrel.plain 61 (dim slot) (exitShift mirror slot.val)) x (dim slot) slot.val ph
-
-abbrev j375 : Fin 26 := ⟨22, by decide⟩
-
-/-- The old caller supplies all four fields immediately before the barrel. -/
-structure Admitted (mirror : Bool) (slot : Fin 17) (v : Nat) (s : State) : Prop where
-  small : v < 2 ^ (61 - (slot.val - 1))
-  bank : HighBankBarrel.holds (Shadow7.bankW 375) 61 (v <<< entryShift mirror slot.val) s
-  tags : ∀ k < 16, s.basis (Partial.tagsP.getD k 1560) = decide (slot.val = k + 1)
-  scratch : ∀ k < 10, s.basis (Shadow7.poolW 375 (17 + k)) = false
-
-abbrev Scope (mirror : Bool) : Prop := wires (logical mirror) ⊆ Finset.range 87
-
-def physical (mirror : Bool) : Program := renameProgram (CRTBarrel.place 375) (logical mirror)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue375.Caller.CoordinateAction
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue375.Caller.j375
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue375.Caller.Admitted
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue375.Caller.Scope
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue375.Caller.physical
 private def packedRowsWord : Nat := 0x1000000000000000000000000000000000001800000000000000000000000000000000001c00000000000000000000000000000000001e5d49f92ba78800000000000000000000000f2ea4fc95d3c400000000000000000000000797527e4ae9e2000000000000000000000003cba93f2574f100000000000000000000000fb89d66b91df080000000000000000000001981074a7729704000000000000000000000129dca5c10333020000000000000000000001713acd723be10100000000000000000000005d49f92ba7880080000000000000000000012ea4fc95d3c400400000000000000000000197527e4ae9e2002000000000000000000001cba93f2574f1001000000000000000000001d6ba4012eb5d200000000000000000000000eb5d200975ae90000000000000000000000175ae9004bad74800000000000000000000016c6d0810b636840000000000000000000000b63684085b1b4200000000000000000000018da10216c6d0810000000000000000000000c6d0810b6368408000000000000000000000b5d200975ae90040000000000000000000015ae9004bad74802000000000000000000001ad748025d6ba4010000000000000000000000808080808080800000000000000000000000c0c0c0c0c0c0c00000000000000000000000a0a0a0a0a0a0a00000000000000000000010f0f0f0f0f0f0f0000000000000000000000888888888888888000000000000000000000ccccccccccccccc000000000000000000000aaaaaaaaaaaaaaa000000000000000000001fffffffffffffff000000000000000000000824120904824120000000000000000000000412090482412090000000000000000000001209048241209048000000000000000000000120904824120904000000000000000000000090482412090482000000000000000000001048241209048241000000000000000000000c6318c6318c6318000000000000000000000a5294a5294a529400000000000000000000094a5294a5294a520000000000000000000018c6318c6318c6310000000000000000000009af135e26bc4d78000000000000000000000d789af135e26bc40000000000000000000006bc4d789af135e200000000000000000000135e26bc4d789af1000000000000000000000a28a28a28a28a280000000000000000000005145145145145140000000000000000000008a28a28a28a28a2000000000000000000001451451451451451000000000000000000000f591eb23d647ac80000000000000000000007ac8f591eb23d640000000000000000000003d647ac8f591eb2000000000000000000001eb23d647ac8f591000000000000000000001cb972e5cb972e5c0000000000000000000012e5cb972e5cb972000000000000000000001972e5cb972e5cb90000000000000000000014e9d3a74e9d3a74000000000000000000001a74e9d3a74e9d3a0000000000000000000009d3a74e9d3a74e9
 
 set_option maxRecDepth 5000 in
@@ -15345,64 +14489,15 @@ theorem basis_bounds : BasisBounds := by
     change mask.testBit i = false at clear
     simp [clear] at bit
 
-private theorem append_scope {p q : Program}
-    (hp : wires p ⊆ Finset.range 87) (hq : wires q ⊆ Finset.range 87) :
-    wires (p ++ q) ⊆ Finset.range 87 := by
-  rw [wires_append]
-  exact Finset.union_subset hp hq
-
-private theorem cnot_scope (pairs : List (Wire × Wire))
-    (bounds : ∀ pair ∈ pairs, pair.1 < 61 ∧ pair.2 < 61 ∧ pair.1 ≠ pair.2) :
-    wires (cnotProgram pairs) ⊆ Finset.range 87 := by
-  have fits : Fits (· < 87) (cnotProgram pairs) := by
-    intro gate hg
-    obtain ⟨⟨a,b⟩,hpair,rfl⟩ := List.mem_map.mp hg
-    obtain ⟨ha,hb,sep⟩ := bounds (a,b) hpair
-    refine ⟨sep,?_⟩
-    intro q hq
-    simp only [Instr.wires,Finset.mem_insert,Finset.mem_singleton] at hq
-    rcases hq with rfl | rfl
-    · exact Nat.lt_trans ha (by decide : 61 < 87)
-    · exact Nat.lt_trans hb (by decide : 61 < 87)
-  exact fun q hq => Finset.mem_range.mpr (CRTBarrel.Placement.support fits q hq)
-
-private theorem basis_scope : wires (cnotProgram outerOps) ⊆ Finset.range 87 :=
-  cnot_scope outerOps basis_bounds
-
-private theorem factors_used : ∀ pair ∈ factors, UsedField pair.1 := by
-  intro pair hp
-  unfold UsedField
-  simp only [factors, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide +kernel
-
-private theorem scalar_scope (mirror : Bool) : wires (components 61 mirror 0 factors) ⊆ Finset.range 87 := by
-  have fits := CRTBarrel.components_fits 61 mirror 0 factors (by decide +kernel) factors_used
-  exact fun q hq => Finset.mem_range.mpr (CRTBarrel.Placement.support fits q hq)
-
-private theorem shift_scope (mirror : Bool) : wires (shiftProgram mirror) ⊆ Finset.range 87 := by
-  cases mirror <;> decide +kernel
-
-set_option maxRecDepth 7000 in
-private theorem correction_scope_forward : wires (corrections false) ⊆ Finset.range 87 := by
-  decide +kernel
-
-private theorem correction_scope (mirror : Bool) : wires (corrections mirror) ⊆ Finset.range 87 := by
-  cases mirror
-  · exact correction_scope_forward
-  · simpa only [← corrections_reverse, wires_reverse] using correction_scope_forward
-
-/-- Scope of both emitted gate orders, including the scalar correction wires. -/
-theorem logical_scope (mirror : Bool) : Scope mirror := by
-  have rev : wires (cnotProgram outerOps).reverse ⊆ Finset.range 87 := by
-    rw [wires_reverse]
-    exact basis_scope
-  have body : wires (middle mirror) ⊆ Finset.range 87 := by
-    cases mirror
-    · exact append_scope (scalar_scope false) (append_scope (shift_scope false) (correction_scope false))
-    · exact append_scope (correction_scope true) (append_scope (shift_scope true) (scalar_scope true))
-  change wires ((cnotProgram outerOps ++ middle mirror) ++ (cnotProgram outerOps).reverse) ⊆ Finset.range 87
-  exact append_scope (append_scope basis_scope body) rev
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue375.Caller.append_scope
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue375.Caller.cnot_scope
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue375.Caller.basis_scope
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue375.Caller.factors_used
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue375.Caller.scalar_scope
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue375.Caller.shift_scope
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue375.Caller.correction_scope_forward
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue375.Caller.correction_scope
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue375.Caller.logical_scope
 private def parityRow (i : Fin 3) : Nat := [2017612633061982209,1729382256910270467,1152921504606846983][i.val]?.getD 0
 
 private def raised (slot : Fin 17) (i : Nat) : Nat :=
@@ -15927,19 +15022,7 @@ theorem shift_run (mirror : Bool) (slot : Fin 17) (word : Fin 16) (s : State) (m
     ∀ q, q ∉ (LateQuotientShiftTwo.ports false).image shiftPort → out.basis q = s.basis q :=
   LateQuotientShiftTwo.placed_run false mirror shiftPort shift_fit _ _ s m input
 
-theorem placement_inj (a b : Wire) (ha : a < 80) (hb : b < 80)
-    (eq : CRTBarrel.place 390 a = CRTBarrel.place 390 b) : a = b := by
-  let j : Fin 26 := ⟨23, by decide⟩
-  have start : ECDSAAdd.Entrant.StairPacket.start j = 390 := rfl
-  have bound : CRTBarrel.barrelWidth (ECDSAAdd.Entrant.StairPacket.start j) + 26 = 80 := by
-    rw [start]
-    decide
-  have ha' : a < CRTBarrel.barrelWidth (ECDSAAdd.Entrant.StairPacket.start j) + 26 := by
-    simpa only [bound] using ha
-  have hb' : b < CRTBarrel.barrelWidth (ECDSAAdd.Entrant.StairPacket.start j) + 26 := by
-    simpa only [bound] using hb
-  exact CRTBarrel.Placement.place_inj j (by decide) (by decide) a ha' b hb' (by simpa only [start] using eq)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue390.placement_inj
 theorem shift_eq_of_frames (mirror : Bool) (slot : Fin 17) (word : Fin 16)
     (s t : State) (m : List Bool) (input : QuotientFrame mirror slot word s)
     (out : QuotientFrame (!mirror) slot word t) (phase : t.phase = s.phase)
@@ -15957,12 +15040,8 @@ theorem shift_eq_of_frames (mirror : Bool) (slot : Fin 17) (word : Fin 16)
 def order (mirror : Bool) : List (Fin 2) := if mirror then [1,0] else [0,1]
 def corrections (mirror : Bool) : Program := (order mirror).flatMap correction
 
-private theorem correction_reverse (i : Fin 2) : (correction i).reverse = correction i := by
-  simp [correction, coherentStep, List.reverse_append, List.append_assoc]
-
-theorem corrections_reverse : (corrections false).reverse = corrections true := by
-  simp [corrections, order, List.flatMap_cons, List.reverse_append, correction_reverse]
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue390.correction_reverse
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue390.corrections_reverse
 private theorem corrected_flags (slot : Fin 17) (i : Fin 2) (s : State) (h : Flags slot s) :
     Flags slot (corrected slot i s) := by
   intro q hq
@@ -16046,25 +15125,11 @@ abbrev ScalarAction : Prop := ∀ slot : Fin 17,
 def logical (mirror : Bool) : Program :=
   cnotProgram outerOps ++ middle mirror ++ (cnotProgram outerOps).reverse
 
-abbrev CoordinateAction : Prop := BasisCertificate → BasisBounds → ScalarAction →
-  ∀ (slot : Fin 17) (mirror : Bool) (x : Nat → Bool) (ph : Bool) (t : List Bool),
-    run (logical mirror) t
-      (CRTBarrel.frame (CRTBarrel.plain 54 (dim slot) (entryShift mirror slot.val)) x (dim slot) slot.val ph) =
-      CRTBarrel.frame (CRTBarrel.plain 54 (dim slot) (exitShift mirror slot.val)) x (dim slot) slot.val ph
-
-abbrev j390 : Fin 26 := ⟨23, by decide⟩
-
-/-- The old caller supplies all four fields immediately before the barrel. -/
-structure Admitted (mirror : Bool) (slot : Fin 17) (v : Nat) (s : State) : Prop where
-  small : v < 2 ^ (54 - (slot.val - 1))
-  bank : HighBankBarrel.holds (Shadow7.bankW 390) 54 (v <<< entryShift mirror slot.val) s
-  tags : ∀ k < 16, s.basis (Partial.tagsP.getD k 1560) = decide (slot.val = k + 1)
-  scratch : ∀ k < 10, s.basis (Shadow7.poolW 390 (17 + k)) = false
-
-abbrev Scope (mirror : Bool) : Prop := wires (logical mirror) ⊆ Finset.range 80
-
-def physical (mirror : Bool) : Program := renameProgram (CRTBarrel.place 390) (logical mirror)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue390.Caller.CoordinateAction
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue390.Caller.j390
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue390.Caller.Admitted
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue390.Caller.Scope
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue390.Caller.physical
 private def packedRowsWord : Nat := 0x2000000000000000000000000000000000001000000000000000000000000000000000000696034b01a580000000000000000000000005dd02ee81774000000000000000000000000478823c411e200000000000000000000000023c411e208f100000000000000000000000078823c411e208000000000000000000000023c411e208f104000000000000000000000017740bba05dd0200000000000000000000000d2c0696034b01000000000000000000000004f20279013c8000000000000000000000000279013c809e400000000000000000000000013c809e404f200000000000000000000000046c4236211b10000000000000000000000006c4236211b1080000000000000000000000279013c809e404000000000000000000000013c809e404f202000000000000000000000009e404f2027901000000000000000000000000808080808080000000000000000000000000c0c0c0c0c0c0000000000000000000000020a0a0a0a0a0a0000000000000000000000030f0f0f0f0f0f000000000000000000000000888888888888800000000000000000000000ccccccccccccc00000000000000000000002aaaaaaaaaaaaa00000000000000000000003fffffffffffff00000000000000000000002412090482412000000000000000000000001209048241209000000000000000000000000904824120904800000000000000000000002090482412090400000000000000000000001048241209048200000000000000000000000824120904824100000000000000000000002318c6318c631800000000000000000000001294a5294a529400000000000000000000000a5294a5294a52000000000000000000000006318c6318c63100000000000000000000002f135e26bc4d780000000000000000000000389af135e26bc400000000000000000000003c4d789af135e200000000000000000000001e26bc4d789af1000000000000000000000028a28a28a28a280000000000000000000000145145145145140000000000000000000000228a28a28a28a20000000000000000000000114514514514510000000000000000000000191eb23d647ac800000000000000000000002c8f591eb23d6400000000000000000000001647ac8f591eb20000000000000000000000323d647ac8f59100000000000000000000003972e5cb972e5c000000000000000000000025cb972e5cb972000000000000000000000032e5cb972e5cb9000000000000000000000029d3a74e9d3a74000000000000000000000034e9d3a74e9d3a000000000000000000000013a74e9d3a74e9
 
 set_option maxRecDepth 5000 in
@@ -16248,64 +15313,15 @@ theorem basis_bounds : BasisBounds := by
     change mask.testBit i = false at clear
     simp [clear] at bit
 
-private theorem append_scope {p q : Program}
-    (hp : wires p ⊆ Finset.range 80) (hq : wires q ⊆ Finset.range 80) :
-    wires (p ++ q) ⊆ Finset.range 80 := by
-  rw [wires_append]
-  exact Finset.union_subset hp hq
-
-private theorem cnot_scope (pairs : List (Wire × Wire))
-    (bounds : ∀ pair ∈ pairs, pair.1 < 54 ∧ pair.2 < 54 ∧ pair.1 ≠ pair.2) :
-    wires (cnotProgram pairs) ⊆ Finset.range 80 := by
-  have fits : Fits (· < 80) (cnotProgram pairs) := by
-    intro gate hg
-    obtain ⟨⟨a,b⟩,hpair,rfl⟩ := List.mem_map.mp hg
-    obtain ⟨ha,hb,sep⟩ := bounds (a,b) hpair
-    refine ⟨sep,?_⟩
-    intro q hq
-    simp only [Instr.wires,Finset.mem_insert,Finset.mem_singleton] at hq
-    rcases hq with rfl | rfl
-    · exact Nat.lt_trans ha (by decide : 54 < 80)
-    · exact Nat.lt_trans hb (by decide : 54 < 80)
-  exact fun q hq => Finset.mem_range.mpr (CRTBarrel.Placement.support fits q hq)
-
-private theorem basis_scope : wires (cnotProgram outerOps) ⊆ Finset.range 80 :=
-  cnot_scope outerOps basis_bounds
-
-private theorem factors_used : ∀ pair ∈ factors, UsedField pair.1 := by
-  intro pair hp
-  unfold UsedField
-  simp only [factors, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide +kernel
-
-private theorem scalar_scope (mirror : Bool) : wires (components 54 mirror 0 factors) ⊆ Finset.range 80 := by
-  have fits := CRTBarrel.components_fits 54 mirror 0 factors (by decide +kernel) factors_used
-  exact fun q hq => Finset.mem_range.mpr (CRTBarrel.Placement.support fits q hq)
-
-private theorem shift_scope (mirror : Bool) : wires (shiftProgram mirror) ⊆ Finset.range 80 := by
-  cases mirror <;> decide +kernel
-
-set_option maxRecDepth 7000 in
-private theorem correction_scope_forward : wires (corrections false) ⊆ Finset.range 80 := by
-  decide +kernel
-
-private theorem correction_scope (mirror : Bool) : wires (corrections mirror) ⊆ Finset.range 80 := by
-  cases mirror
-  · exact correction_scope_forward
-  · simpa only [← corrections_reverse, wires_reverse] using correction_scope_forward
-
-/-- Scope of both emitted gate orders, including the scalar correction wires. -/
-theorem logical_scope (mirror : Bool) : Scope mirror := by
-  have rev : wires (cnotProgram outerOps).reverse ⊆ Finset.range 80 := by
-    rw [wires_reverse]
-    exact basis_scope
-  have body : wires (middle mirror) ⊆ Finset.range 80 := by
-    cases mirror
-    · exact append_scope (scalar_scope false) (append_scope (shift_scope false) (correction_scope false))
-    · exact append_scope (correction_scope true) (append_scope (shift_scope true) (scalar_scope true))
-  change wires ((cnotProgram outerOps ++ middle mirror) ++ (cnotProgram outerOps).reverse) ⊆ Finset.range 80
-  exact append_scope (append_scope basis_scope body) rev
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue390.Caller.append_scope
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue390.Caller.cnot_scope
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue390.Caller.basis_scope
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue390.Caller.factors_used
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue390.Caller.scalar_scope
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue390.Caller.shift_scope
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue390.Caller.correction_scope_forward
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue390.Caller.correction_scope
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue390.Caller.logical_scope
 private def parityRow (i : Fin 2) : Nat := [4503599627370497,9007199254740994][i.val]?.getD 0
 
 private def raised (slot : Fin 17) (i : Nat) : Nat :=
@@ -16826,19 +15842,7 @@ theorem shift_run (mirror : Bool) (slot : Fin 17) (word : Fin 16) (s : State) (m
     ∀ q, q ∉ (LateQuotientShiftTwo.ports false).image shiftPort → out.basis q = s.basis q :=
   LateQuotientShiftTwo.placed_run false mirror shiftPort shift_fit _ _ s m input
 
-theorem placement_inj (a b : Wire) (ha : a < 72) (hb : b < 72)
-    (eq : CRTBarrel.place 405 a = CRTBarrel.place 405 b) : a = b := by
-  let j : Fin 26 := ⟨24, by decide⟩
-  have start : ECDSAAdd.Entrant.StairPacket.start j = 405 := rfl
-  have bound : CRTBarrel.barrelWidth (ECDSAAdd.Entrant.StairPacket.start j) + 26 = 72 := by
-    rw [start]
-    decide
-  have ha' : a < CRTBarrel.barrelWidth (ECDSAAdd.Entrant.StairPacket.start j) + 26 := by
-    simpa only [bound] using ha
-  have hb' : b < CRTBarrel.barrelWidth (ECDSAAdd.Entrant.StairPacket.start j) + 26 := by
-    simpa only [bound] using hb
-  exact CRTBarrel.Placement.place_inj j (by decide) (by decide) a ha' b hb' (by simpa only [start] using eq)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue405.placement_inj
 theorem shift_eq_of_frames (mirror : Bool) (slot : Fin 17) (word : Fin 16)
     (s t : State) (m : List Bool) (input : QuotientFrame mirror slot word s)
     (out : QuotientFrame (!mirror) slot word t) (phase : t.phase = s.phase)
@@ -16856,12 +15860,8 @@ theorem shift_eq_of_frames (mirror : Bool) (slot : Fin 17) (word : Fin 16)
 def order (mirror : Bool) : List (Fin 2) := if mirror then [1,0] else [0,1]
 def corrections (mirror : Bool) : Program := (order mirror).flatMap correction
 
-private theorem correction_reverse (i : Fin 2) : (correction i).reverse = correction i := by
-  simp [correction, coherentStep, List.reverse_append, List.append_assoc]
-
-theorem corrections_reverse : (corrections false).reverse = corrections true := by
-  simp [corrections, order, List.flatMap_cons, List.reverse_append, correction_reverse]
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue405.correction_reverse
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue405.corrections_reverse
 private theorem corrected_flags (slot : Fin 17) (i : Fin 2) (s : State) (h : Flags slot s) :
     Flags slot (corrected slot i s) := by
   intro q hq
@@ -16944,25 +15944,11 @@ abbrev ScalarAction : Prop := ∀ slot : Fin 17,
 def logical (mirror : Bool) : Program :=
   cnotProgram outerOps ++ middle mirror ++ (cnotProgram outerOps).reverse
 
-abbrev CoordinateAction : Prop := BasisCertificate → BasisBounds → ScalarAction →
-  ∀ (slot : Fin 17) (mirror : Bool) (x : Nat → Bool) (ph : Bool) (t : List Bool),
-    run (logical mirror) t
-      (CRTBarrel.frame (CRTBarrel.plain 46 (dim slot) (entryShift mirror slot.val)) x (dim slot) slot.val ph) =
-      CRTBarrel.frame (CRTBarrel.plain 46 (dim slot) (exitShift mirror slot.val)) x (dim slot) slot.val ph
-
-abbrev j405 : Fin 26 := ⟨24, by decide⟩
-
-/-- The old caller supplies all four fields immediately before the barrel. -/
-structure Admitted (mirror : Bool) (slot : Fin 17) (v : Nat) (s : State) : Prop where
-  small : v < 2 ^ (46 - (slot.val - 1))
-  bank : HighBankBarrel.holds (Shadow7.bankW 405) 46 (v <<< entryShift mirror slot.val) s
-  tags : ∀ k < 16, s.basis (Partial.tagsP.getD k 1560) = decide (slot.val = k + 1)
-  scratch : ∀ k < 10, s.basis (Shadow7.poolW 405 (17 + k)) = false
-
-abbrev Scope (mirror : Bool) : Prop := wires (logical mirror) ⊆ Finset.range 72
-
-def physical (mirror : Bool) : Program := renameProgram (CRTBarrel.place 405) (logical mirror)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue405.Caller.CoordinateAction
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue405.Caller.j405
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue405.Caller.Admitted
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue405.Caller.Scope
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue405.Caller.physical
 private def packedRowsWord : Nat := 0x200000000000000000000000000000000000300000000000000000000000000000000000320279013c8000000000000000000000000039013c809e400000000000000000000000003c809e404f200000000000000000000000002c4236211b1000000000000000000000000004236211b1080000000000000000000000001013c809e4040000000000000000000000000809e404f2020000000000000000000000002404f202790100000000000000000000000000808080808000000000000000000000000000c0c0c0c0c000000000000000000000000020a0a0a0a0a000000000000000000000000030f0f0f0f0f00000000000000000000000000888888888880000000000000000000000000ccccccccccc0000000000000000000000002aaaaaaaaaaa0000000000000000000000003fffffffffff00000000000000000000000012090482412000000000000000000000000009048241209000000000000000000000000004824120904800000000000000000000000010482412090400000000000000000000000008241209048200000000000000000000000024120904824100000000000000000000000018c6318c631800000000000000000000000014a5294a52940000000000000000000000001294a5294a52000000000000000000000000318c6318c631000000000000000000000000135e26bc4d780000000000000000000000001af135e26bc40000000000000000000000000d789af135e200000000000000000000000026bc4d789af1000000000000000000000000228a28a28a280000000000000000000000001145145145140000000000000000000000000a28a28a28a20000000000000000000000000514514514510000000000000000000000001eb23d647ac80000000000000000000000000f591eb23d6400000000000000000000000007ac8f591eb20000000000000000000000003d647ac8f59100000000000000000000000032e5cb972e5c0000000000000000000000000b972e5cb97200000000000000000000000025cb972e5cb900000000000000000000000013a74e9d3a7400000000000000000000000029d3a74e9d3a000000000000000000000000274e9d3a74e9
 
 set_option maxRecDepth 5000 in
@@ -17146,64 +16132,15 @@ theorem basis_bounds : BasisBounds := by
     change mask.testBit i = false at clear
     simp [clear] at bit
 
-private theorem append_scope {p q : Program}
-    (hp : wires p ⊆ Finset.range 72) (hq : wires q ⊆ Finset.range 72) :
-    wires (p ++ q) ⊆ Finset.range 72 := by
-  rw [wires_append]
-  exact Finset.union_subset hp hq
-
-private theorem cnot_scope (pairs : List (Wire × Wire))
-    (bounds : ∀ pair ∈ pairs, pair.1 < 46 ∧ pair.2 < 46 ∧ pair.1 ≠ pair.2) :
-    wires (cnotProgram pairs) ⊆ Finset.range 72 := by
-  have fits : Fits (· < 72) (cnotProgram pairs) := by
-    intro gate hg
-    obtain ⟨⟨a,b⟩,hpair,rfl⟩ := List.mem_map.mp hg
-    obtain ⟨ha,hb,sep⟩ := bounds (a,b) hpair
-    refine ⟨sep,?_⟩
-    intro q hq
-    simp only [Instr.wires,Finset.mem_insert,Finset.mem_singleton] at hq
-    rcases hq with rfl | rfl
-    · exact Nat.lt_trans ha (by decide : 46 < 72)
-    · exact Nat.lt_trans hb (by decide : 46 < 72)
-  exact fun q hq => Finset.mem_range.mpr (CRTBarrel.Placement.support fits q hq)
-
-private theorem basis_scope : wires (cnotProgram outerOps) ⊆ Finset.range 72 :=
-  cnot_scope outerOps basis_bounds
-
-private theorem factors_used : ∀ pair ∈ factors, UsedField pair.1 := by
-  intro pair hp
-  unfold UsedField
-  simp only [factors, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide +kernel
-
-private theorem scalar_scope (mirror : Bool) : wires (components 46 mirror 0 factors) ⊆ Finset.range 72 := by
-  have fits := CRTBarrel.components_fits 46 mirror 0 factors (by decide +kernel) factors_used
-  exact fun q hq => Finset.mem_range.mpr (CRTBarrel.Placement.support fits q hq)
-
-private theorem shift_scope (mirror : Bool) : wires (shiftProgram mirror) ⊆ Finset.range 72 := by
-  cases mirror <;> decide +kernel
-
-set_option maxRecDepth 7000 in
-private theorem correction_scope_forward : wires (corrections false) ⊆ Finset.range 72 := by
-  decide +kernel
-
-private theorem correction_scope (mirror : Bool) : wires (corrections mirror) ⊆ Finset.range 72 := by
-  cases mirror
-  · exact correction_scope_forward
-  · simpa only [← corrections_reverse, wires_reverse] using correction_scope_forward
-
-/-- Scope of both emitted gate orders, including the scalar correction wires. -/
-theorem logical_scope (mirror : Bool) : Scope mirror := by
-  have rev : wires (cnotProgram outerOps).reverse ⊆ Finset.range 72 := by
-    rw [wires_reverse]
-    exact basis_scope
-  have body : wires (middle mirror) ⊆ Finset.range 72 := by
-    cases mirror
-    · exact append_scope (scalar_scope false) (append_scope (shift_scope false) (correction_scope false))
-    · exact append_scope (correction_scope true) (append_scope (shift_scope true) (scalar_scope true))
-  change wires ((cnotProgram outerOps ++ middle mirror) ++ (cnotProgram outerOps).reverse) ⊆ Finset.range 72
-  exact append_scope (append_scope basis_scope body) rev
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue405.Caller.append_scope
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue405.Caller.cnot_scope
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue405.Caller.basis_scope
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue405.Caller.factors_used
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue405.Caller.scalar_scope
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue405.Caller.shift_scope
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue405.Caller.correction_scope_forward
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue405.Caller.correction_scope
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LateResidue405.Caller.logical_scope
 private def parityRow (i : Fin 2) : Nat := [52776558133249,35184372088835][i.val]?.getD 0
 
 private def raised (slot : Fin 17) (i : Nat) : Nat :=
@@ -19719,9 +18656,7 @@ namespace ECDSAAdd.Entrant.StairPacket.CRTBarrel.LeaveAdjustTrim
 open Arithmetic Partial GateMirror DeadJoin ScanRowGordo
 set_option maxRecDepth 30000
 set_option maxHeartbeats 6000000
-theorem splitTail (s : Nat) : before5Tail s = tailPrefix s ++ Shadow7.leaveAdjustCore s := by
-  simp only [before5Tail,tailPrefix,postPrefix_split,List.append_assoc]
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel.LeaveAdjustTrim.splitTail
 theorem splitRows (s : Nat) : before5Row s = rowPrefix s ++ Shadow7.leaveAdjustCore s := by
   simp only [before5Row,rowPrefix,before5Tail,tailPrefix,postPrefix_split,List.append_assoc]
 
@@ -19788,9 +18723,7 @@ section
 open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
 namespace ECDSAAdd.Entrant.StairPacket.CRTBarrel.LeaveAdjustTrim
 open Arithmetic Partial GateMirror ScanRowGordo
-theorem before_full (s : Nat) (h : trimAdjust s = false) : rowBefore s = before5Row s := by
-  rw [rowBefore, splitRows]
-  simp only [leaveAdjustCoreTrim, Shadow7.leaveAdjustCore, adjustWidth, h, Bool.false_eq_true, if_false]
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel.LeaveAdjustTrim.before_full
 end ECDSAAdd.Entrant.StairPacket.CRTBarrel.LeaveAdjustTrim
 end
 
@@ -20145,46 +19078,7 @@ set_option linter.unusedSectionVars false
 
 /-! ## Common wire definitions and allowed-site table -/
 
-abbrev hs : List Wire := StairSqLoopA.hostDomain
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.SplitLeafSquare.hs
 /-! ## Clean-sum diagonal leaf wrappers (`makeC` / `clearC`) -/
 
 section CleanDiag
@@ -21024,8 +19918,7 @@ set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
 set_option linter.unusedTactic false
 set_option linter.unreachableTactic false
-attribute [local irreducible] Shadow7.enterP Shadow7.enterInvP Shadow7.leaveP Shadow7.leaveInvP Shadow7.leaveMoveP Shadow7.leaveMoveInvP Shadow7.archiveLoadP Shadow7.archiveRestoreP Shadow7.portalP Shadow7.portalInvP Shadow7.parkP Shadow7.parkInvP
-  Shadow7.exitLoadP Shadow7.exitRestoreP
+attribute [local irreducible] Shadow7.enterP Shadow7.enterInvP Shadow7.leaveP Shadow7.leaveMoveP Shadow7.leaveMoveInvP Shadow7.archiveLoadP Shadow7.archiveRestoreP Shadow7.portalP Shadow7.portalInvP Shadow7.parkP Shadow7.parkInvP Shadow7.exitLoadP Shadow7.exitRestoreP
 /-- Routed ports of block `j` (dadon's `PartialSites.portsPass` decides, generic). -/
 theorem ports_dom {j : Fin 26} (h0 : 0 ≤ j.val) (h1 : j.val ≤ 24) {a q : Nat} (ha : a < 15)
     (hq : q∈(IntegerPacket.ports (Shadow7.shape j) a).wires) : domainW (net j a q) = true := by
@@ -21181,9 +20074,7 @@ section
 section
 namespace ECDSAAdd.Entrant.StairPacket.TickCut.Tail
 open ECDSAAdd Arithmetic IntegerPacket TickCut.Receiver TickCut.Hosted TickCut.Static
-theorem selected14_phys (j : Fin 26) : GatePhysical (selected j 1 14) := by
-  rw [selected14_eq]; exact tail_physical j
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.TickCut.Tail.selected14_phys
 end ECDSAAdd.Entrant.StairPacket.TickCut.Tail
 end
 end
@@ -21192,9 +20083,7 @@ section
 section
 namespace ECDSAAdd.Entrant.StairPacket.TickCut.Tail
 open ECDSAAdd Arithmetic IntegerPacket TickCut.Receiver TickCut.Hosted TickCut.Static
-theorem selected14_cov (j : Fin 26) (h : j.val ≤ 24) : WindowCovered.CoveredW (selected j 1 14) := by
-  rw [selected14_eq]; exact tail_covered j (Nat.zero_le _) h
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.TickCut.Tail.selected14_cov
 end ECDSAAdd.Entrant.StairPacket.TickCut.Tail
 end
 end
@@ -22113,53 +21002,11 @@ private theorem components20_count (n : Nat) (mir : Bool) (off : Nat) (parts : L
       ih _ (fun x hx => h x (List.mem_cons_of_mem _ hx))]
     rfl
 
-private theorem schedule20_fields (n : Nat) (hn : UsedWidth20 n) :
-    ∀ pair ∈ schedule20 n, UsedField20 pair.1 := by
-  rcases hn with rfl | rfl | rfl | rfl | rfl <;>
-    intro pair hp <;> simp only [schedule20, List.mem_cons, List.not_mem_nil, or_false] at hp <;>
-    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    simp [UsedField20]
-
-private theorem elimStep_len (n i : Nat) (row : Nat × Nat) :
-    (elimStep n i row).length = (if row.1 < n then 1 else 0) + popCount n row.2 := by
-  unfold elimStep popCount
-  rw [List.length_append, List.length_map]
-  split_ifs <;> simp
-
-private theorem map_zipIdx_fst {α β : Type} (f : α → β) (xs : List α) (k : Nat) :
-    (xs.zipIdx k).map (fun x => f x.1) = xs.map f := by
-  induction xs generalizing k with
-  | nil => rfl
-  | cons a xs ih => simp [List.zipIdx_cons, ih]
-
-private theorem basis20_len (n : Nat) :
-    (basisNetwork20 n).length =
-      ((pivots20 n).map (fun row => (if row.1 < n then 1 else 0) + popCount n row.2)).sum := by
-  have hstep : ∀ (xs : List ((Nat × Nat) × Nat)),
-      (xs.flatMap (fun x => elimStep n x.2 x.1)).length =
-        (xs.map (fun x => (if x.1.1 < n then 1 else 0) + popCount n x.1.2)).sum := by
-    intro xs; induction xs with
-    | nil => rfl
-    | cons x tail ih =>
-      simp only [List.flatMap_cons, List.length_append, List.map_cons, List.sum_cons, ih, elimStep_len]
-  unfold basisNetwork20
-  rw [List.length_reverse]
-  exact (hstep ((pivots20 n).zipIdx)).trans
-    (congrArg List.sum (map_zipIdx_fst (fun row : Nat × Nat => (if row.1 < n then 1 else 0) + popCount n row.2) (pivots20 n) 0))
-
-theorem logical20_metrics (n : Nat) (hn : UsedWidth20 n) (mir : Bool) :
-    count (logical20 n mir) = listedPrice20 n mir := by
-  have hc := components20_count n mir 0 (schedule20 n)
-    (fun pair hp => field20_count pair.1 (schedule20_fields n hn pair hp) mir)
-  have hlog : count (logical20 n mir) =
-      cadd ⟨0, 0, (basisNetwork20 n).length⟩
-        (cadd (partsPrice20 mir (schedule20 n)) ⟨0, 0, (basisNetwork20 n).length⟩) := by
-    unfold logical20
-    rw [count_append, count_append, count_map_cx, count_map_cx_rev, hc]
-    simp only [cadd]; congr 1; omega
-  rw [hlog, basis20_len]
-  rcases hn with rfl | rfl | rfl | rfl | rfl <;> cases mir <;> decide +kernel
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.schedule20_fields
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.elimStep_len
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.map_zipIdx_fst
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.basis20_len
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.logical20_metrics
 /-! ## Physical soundness & wire-range bounds (`Fits (· < n + 31)`) -/
 
 def fieldScope20 (d q : Nat) : Prop := q < d ∨ (12 ≤ q ∧ q < 43)
@@ -22435,89 +21282,11 @@ private theorem pascalR8_20_fits (n off : Nat) (mir : Bool) (endp : off + 16 ≤
     rcases hq with rfl | rfl | rfl <;> (unfold Wire at *; omega)
   exact fits_append (fits_append (fits_append (fits_append htog hpr) hccx) (fits_reverse hpr)) (fits_reverse htog)
 
-private def pivots20Good (n : Nat) : Bool :=
-  (pivots20 n).length == n &&
-  ((pivots20 n).zipIdx).all (fun ((donor, mask), i) =>
-    donor <= n && donor != i && !(mask.testBit i))
-
-private theorem pivots20_good_checked (n : Nat) (hn : UsedWidth20 n) : pivots20Good n = true := by
-  rcases hn with rfl | rfl | rfl | rfl | rfl <;> decide +kernel
-
-theorem basis20_pairs (n : Nat) (hn : UsedWidth20 n) :
-    ∀ o ∈ basisNetwork20 n, o.1 < n ∧ o.2 < n ∧ o.1 ≠ o.2 := by
-  have hg := pivots20_good_checked n hn
-  unfold pivots20Good at hg
-  simp only [Bool.and_eq_true, beq_iff_eq, List.all_eq_true] at hg
-  obtain ⟨hlen, hall⟩ := hg
-  intro o ho
-  unfold basisNetwork20 at ho
-  rw [List.mem_reverse, List.mem_flatMap] at ho
-  obtain ⟨⟨⟨donor, mask⟩, i⟩, hmem, helim⟩ := ho
-  have hi : i < n := by
-    have hidx := List.mem_zipIdx hmem
-    omega
-  have hp := hall ((donor, mask), i) hmem
-  simp only [decide_eq_true_eq, bne_iff_ne, Bool.not_eq_true'] at hp
-  obtain ⟨⟨hdle, hdne⟩, hbit⟩ := hp
-  unfold elimStep at helim
-  rcases List.mem_append.mp helim with h1 | h2
-  · split_ifs at h1 with hlt
-    · simp only [List.mem_singleton] at h1; subst h1; exact ⟨hlt, hi, hdne⟩
-    · exact (List.not_mem_nil h1).elim
-  · obtain ⟨j, hj, rfl⟩ := List.mem_map.mp h2
-    obtain ⟨hjlt, hjbit⟩ := mem_selected hj
-    refine ⟨hi, hjlt, ?_⟩
-    intro heq; dsimp only at heq; subst heq; rw [hbit] at hjbit; cases hjbit
-
-private theorem schedule20_extent (n : Nat) (hn : UsedWidth20 n) :
-    ((schedule20 n).map (fun x => fieldDegree x.1 * x.2)).sum = n := by
-  rcases hn with rfl | rfl | rfl | rfl | rfl <;> decide
-
-theorem logical20_fits (n : Nat) (hn : UsedWidth20 n) (mir : Bool) :
-    Fits (· < n + 31) (logical20 n mir) := by
-  have hb : Fits (· < n + 31) ((basisNetwork20 n).map (fun (i, j) => Instr.CX i j)) := by
-    intro i hi; obtain ⟨o, ho, rfl⟩ := List.mem_map.mp hi
-    have hp := basis20_pairs n hn o ho
-    refine ⟨hp.2.2, fun q hq => ?_⟩
-    simp only [Instr.wires, Finset.mem_insert, Finset.mem_singleton] at hq
-    rcases hq with rfl | rfl <;> (unfold Wire at *; omega)
-  have hcomp : ∀ (off : Nat) (parts : List (Nat × Nat)),
-      off + (parts.map (fun x => fieldDegree x.1 * x.2)).sum ≤ n →
-      (∀ pair ∈ parts, UsedField20 pair.1) →
-      Fits (· < n + 31) (components20 n mir off parts) := by
-    intro off parts
-    induction parts generalizing off with
-    | nil => intro _ _; exact fits_nil
-    | cons pair tail ih =>
-      intro hend huf
-      obtain ⟨p, m⟩ := pair
-      simp only [List.map_cons, List.sum_cons] at hend
-      have hp := huf (p, m) (List.mem_cons_self ..)
-      have hd := used_degree20 p hp
-      have hsc : ∀ (k : Nat) (o : Nat), o + fieldDegree p * k ≤ n →
-          Fits (· < n + 31) ((List.range k).flatMap fun j =>
-            renameProgram (fieldPlace20 n (o + fieldDegree p * j)) (fieldCore20 p mir)) := by
-        intro k; induction k with
-        | zero => intro _ _; exact fits_nil
-        | succ k ihk =>
-          intro o ho
-          rw [Nat.mul_succ] at ho
-          rw [List.range_succ, List.flatMap_append, List.flatMap_singleton]
-          refine fits_append (ihk o (by omega)) ?_
-          have hm := fieldPlace20_maps hd.2 (show o + fieldDegree p * k + fieldDegree p ≤ n by omega)
-          exact fits_rename (fits_core20 p hp mir) hm.1 hm.2
-      have hprim : Fits (· < n + 31) (primary20 n off p m mir) := by
-        unfold primary20
-        refine fits_append (hsc m off (by omega)) ?_
-        split_ifs with h8
-        · simp only [Bool.and_eq_true, beq_iff_eq] at h8
-          exact pascalR8_20_fits n off mir (by rw [h8.1, h8.2] at hend; omega)
-        · exact fits_nil
-      exact fits_append hprim (ih (off + fieldDegree p * m) (by omega)
-        (fun x hx => huf x (List.mem_cons_of_mem _ hx)))
-  have hcs := hcomp 0 (schedule20 n) (by rw [Nat.zero_add, schedule20_extent n hn]) (schedule20_fields n hn)
-  exact fits_append (fits_append hb hcs) (fits_reverse hb)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.pivots20Good
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.pivots20_good_checked
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.basis20_pairs
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.schedule20_extent
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.logical20_fits
 end ECDSAAdd.Entrant.StairPacket.CRTBarrel20
 
 end
@@ -23361,14 +22130,7 @@ theorem frame_components20 (r : Rows) (mir : Bool) (off slot dim : Nat) (parts :
 
 /-! ## Primary-component coordinate tables (`encoded20`, `basisWord20`, `prototype20`) -/
 
-def encoded20 : Nat → Rows
-  | 84 => #[19342813113834066795298815, 12895208742556044530199210, 15474250491067253436239052, 10316166994044835624159368, 1137812536107886282076400, 758541690738590854717600, 910250028886309025661120, 606833352590872683774080, 1204221828098618944454400, 802814552065745962969600, 963377462478895155563520, 642251641652596770375680, 1133385249975170771251200, 755590166650113847500800, 906708199980136617000960, 604472133320091078000640, 5219489252939351357461585, 10438978505878702714923170, 6140575591693354538190100, 12281151183386709076380200, 1871885140048458076964401, 3119808566747430128274002, 5615655420145374230893204, 10607349126941262436131608, 15992089582303756011861225, 8833725674034455701790010, 17667451348068911403580020, 8681420058964896120724665, 17362840117929792241449330, 14012116586399481458011740, 15184052214546338270475665, 6733709805276808982634162, 13467419610553617965268324, 7592026107273169135237832, 9112674521263969515641585, 18225349042527939031283170, 17107884971221811267267524, 14227743817549018155470200, 2725406153025543658046017, 5450812306051087316092034, 10901624612102174632184068, 340675769128192957255752, 681351538256385914511504, 1362703076512771829023008, 226784325711781926276097, 377973876186303210460162, 680352977135345778828292, 1285111179033430915564552, 2494627582829601189037072, 4913660390421941735982112, 9751726005606622829872192, 85044122141918222353536, 94493469046575802615040, 113392162855890963138048, 453402529343931244621825, 755670882239885407703042, 1360207588031793733865476, 2569280999615610386190344, 4987427822783243690840080, 9823721469118510300139552, 153495647954976723439680, 155857119461976365338752, 160580062475975649136896, 170025948503974216733184, 188917720559971351925760, 226701264671965622310912, 10355573176002209568072129, 1368333238170352340845442, 13087490169679359902066372, 15971711576529090480073800, 12600610039224114164848784, 14849193144918138181685472, 14995301932353152437767873, 5636754796464513254773570, 11273509592929026509547140, 3204206072023986223795464, 11080595256033161711342800, 17169057523093609616533344, 5560008112359153271911105, 11120016224718306543822210, 8447764263739488692206020, 16895528527478977384412040, 18638746673675716972697040, 12451410613096610033604960]
-  | 94 => #[19807040628566084398385987583, 13204693752377389598923991722, 3961408125713216879677197516, 2640938750475477919784798344, 15146560480668182187001049328, 10097706987112121458000699552, 233024007394895110569246912, 155349338263263407046164608, 1571987351473498761776665681, 3143974702946997523553331362, 5344756995009895790040663316, 10689513990019791580081326632, 1916810383409621070811547185, 3194683972349368451352578642, 5750431150228863212434641556, 10861925505987852734598767384, 4522867545105641319316485353, 6082477043417931429425618234, 12164954086835862858851236468, 3587101846118267253251005625, 7174203692236534506502011250, 11697071237342175825818496604, 2375007252102302487296931217, 2772755985083548360710364850, 5545511970167096721420729700, 11091023940334193442841459400, 1498509284286487112753650417, 2997018568572974225507300834, 5994037137145948451014601668, 10652774956426285755569819000, 1395407950349078352919560769, 2790815900698156705839121538, 5581631801396313411678243076, 10077946308076676993307938888, 348851987587269588229890192, 697703975174539176459780384, 464454299057729385013447681, 774090498429548975022412802, 1393362897173188155040343044, 2631907694660466515076203528, 5108997289635023235147924496, 10063176479584136675291366432, 164494230916279157192262720, 174170362146648519380042880, 193522624607387243755603200, 232227149528864692506723840, 3714273520385484755941994497, 6190455867309141259903324162, 11142820561156454267825983492, 1240509320284995885285314568, 1242927467108163518589964304, 1247763760754498785199263776, 1257436348047169318417862720, 1276781522632510384855060608, 1315471871803192517729456384, 1392852570144556783478247936, 1547613966827285314975831040, 1857136760192742377970997248, 17808231146896237895334838081, 3287829035237489576941404610, 6575658070474979153882809220, 6175325984769244470195009608, 9403817943865580573430206416, 18807635887731161146860412832, 8572907974509531792069275585, 17145815949019063584138551170, 14484591269472042769891114756, 9162141910378001141396241928, 18324283820756002282792483856, 14189974301537808095227631584, 10335455712618176246132151233, 11044567454114069435985671234, 11831745819450551813841222468, 3856451010335019229296457352, 7712902020670038458592914704, 5167727856309088123066075616, 16355032654365788651595571649, 12903024680165492904805155714, 12295773817454311774916814532, 18469015422174228813195144264, 17130990215782373228004300944, 8177516327182894325797785824, 19609264986246262816075468481, 585921148211486517113738050, 1171842296422973034227476100, 2343684592845946068454952200, 15001760758477434928067925200, 9804632493123131408037734240, 13642243253365376243957576385, 7477445878164668089529165186, 8751399291716737680167270852, 17502798583433475360334541704, 8993704031492682709991347664, 6821121626682688121978788192]
-  | 104 => #[20282409603651670423947251286015, 13521606402434446949298167524010, 16225927682921336339157801028812, 10817285121947557559438534019208, 19089326685789807457832707092720, 12726217790526538305221804728480, 15271461348631845966266165674176, 10180974232421230644177443782784, 78919881726271091143763623680, 52613254484180727429175749120, 63135905381016872915010898944, 42090603587344581943340599296, 74277535742372791664718704640, 49518357161581861109812469760, 59422028593898233331774963712, 39614685729265488887849975808, 6438860191635450928237222630481, 12877720383270901856474445260962, 1609715047908862732059305657620, 3219430095817725464118611315240, 1962813832611451976511024318001, 3271356387685753294185040530002, 5888441497834355929533072954004, 11122611718131561200229137802008, 13255433048055816103839542179049, 18525665464752706843920324009274, 16768921325853743263893396732532, 18206257439498349829369973595321, 16130105275345029234792695904626, 9103128719749174914684986797660, 16977008825933236631904088290705, 9728029704611030987968230268594, 19456059409222061975936460537188, 18629709214792453527925669788360, 8538333020196268862817114299121, 17076666040392537725634228598242, 13870922477133405027321205910468, 4269166510098134431408557149560, 714448870578728116694815113793, 1428897741157456233389630227586, 2857795482314912466779260455172, 5159908509735258620573664710728, 10319817019470517241147329421456, 357224435289364058347407556896, 10144919075346220696729567637505, 10147395257693144353233528967170, 10152347622386991666241451626500, 10162252351774686292257296945160, 10182061810550075544288987582480, 10221680728100854048352368857120, 10300918563202411056479131406400, 10459394233405525072732656504960, 10776345573811753105239706702080, 11410248254624209170253807096320, 12678053616249121300282007884800, 15213664339498945560338409461760, 13063655486347181331732372985921, 18789172937257675738318833133762, 17295936270863681052690414981508, 14309462938075691681433578677000, 8336516272499712938919906067984, 16673032544999425877839812135968, 6067176039812300620568215210305, 16933838229100800001376366975938, 18374830136167139351673994903236, 16467250668682608279400738520456, 16728601212691827973102492267088, 13174792821731985522257733248160, 17071670212342294904905670147905, 9629509574518354507192531370434, 19259019149036709014385062740868, 3908162329812287870952234563656, 14409122354911408938200043179984, 8535835106171147452452835073952, 9060390475229210101854465601473, 18120780950458420203708931202946, 15959152297265169983470611119876, 11635894990878669542993970953736, 2989380378105668662040690621456, 4530195237614605050927232800736, 17282074883822243771638713324481, 8745949484651757289124206195778, 546621842790734830570262887236, 1093243685581469661140525774472, 2186487371162939322281051548944, 18782242243736957097792982305248, 18912271792306410304711827726785, 17542133980961150185476404167554, 6687268465644224754030994630340, 5584247432049243944759657655368, 11168494864098487889519315310736, 19597340697979040364329539506400, 5525966559727617725567380016833, 16381008520972363283982325470018, 12479607438293056144017399654020, 4676805272934441864087548022024, 4095252130243090820995581367504, 2762983279863808862783690008416, 11660182132850223002494918275777, 3037954662048775581042585265538, 17716245721229796189837240170948, 15150081838807921955727229055880, 18805875260540706776778293564880, 5830091066425111501247459137888]
-  | 113 => #[10384593717069655257060992658440191, 3461531239023218419020330886146730, 4153837486827862102824397063376076, 2769224991218574735216264708917384, 4886867631562190709205173015736560, 3257911754374793806136782010491040, 3909494105249752567364138412589248, 2606329403499835044909425608392832, 5172093368812902229197692841557760, 3448062245875268152798461894371840, 4137674695050321783358154273246208, 2758449796700214522238769515497472, 4867852582412143274539005027348480, 3245235054941428849692670018232320, 3894282065929714619631204021878784, 2596188043953143079754136014585856, 5604383910799496487937678577570897, 824174104529337718814364496701602, 6593392836234701750514915973612820, 2802191955399748243968839288785448, 2009921364594126823947288901633585, 3349868940990211373245481502722642, 6029764093782380471841866704900756, 1004960682297063411973644450816792, 9485140717953385904087205892748521, 2371285179488346476021801473187130, 4742570358976692952043602946374260, 7522697810790616406689852949421241, 4660801904511577556318713240402290, 3761348905395308203344926474710620, 5919158203488569330000554212521361, 7230265848604605701913189688090290, 4075937980139556146765386717740388, 8151875960279112293530773435480776, 9784659761980301413205392234158833, 9184725806890947569349791809877474, 7984857896712239881638590961314756, 4892329880990150706602696117079416, 365797821736308795747745338262081, 731595643472617591495490676524162, 1463191286945235182990981353048324, 2641873156984452413733716331892808, 5283746313968904827467432663785616, 182898910868154397873872669131040, 1948062524355030590479443664309249, 3246770873925050984132406107182082, 5844187573065091771438330992927748, 654427254275518088989188105978888, 659500333766025981151894990521360, 669646492747041765477308759606304, 689938810709073334128136297776192, 730523446633136471429791374115968, 811692718481262746033101526795520, 974031262177515295239721832154624, 30427328678997891120676818923521, 50712214464996485201128031539202, 91281986036993673362030456770564, 172421529180988049683835307233288, 334700615468976802327445008158736, 659258788044954307614664410009632, 1308375133196909318189103213711424, 2606607823500819339337980821115008, 5203073204108639381635736035922176, 11410248254624209170253807096320, 12678053616249121300282007884800, 15213664339498945560338409461760, 9051990036827288126306284990231137, 7719386356584920995551577322022082, 6642219383745854405845677268155364, 6180202085010552039230378668033448, 9718291876948471691683638824335664, 2663062834118181126157658133678401, 7906791174049600594916857117236162, 7969079394767621945538996499021508, 5553565072465588634017000339602824, 3261914137796959095804662698029648, 6523828275593918191609325396059296, 8819637438197167258898012728278849, 4370347574359627495655851557863874, 8740695148719254991311703115727748, 4851404057602561519194345291921480, 2204909359549291814724503182069712, 4409818719098583629449006364139424, 4957968333766236793544983779389377, 9915936667532473587089967558778754, 9447279617995291917118942459117316, 8509965518920928577176892259794440, 6635337320772201897292791861148688, 2478984166883118396772491889694688, 8759000614057692196492904017597377, 4876524254361052659036464514839618, 1602856980531272698322403114482500, 3205713961062545396644806228965000, 6411427922125090793289612457930000, 9571797165563673726776948338018784, 5718269370418425799433889439097281, 1051945023767196341806786219754370, 7754567737060582326701880985888452, 9842552905203109399559176531373128, 9300512093336563542057360404306064, 2859134685209212899716944719548640, 2114896565339501341816081513762497, 3748344375592879721290276562096962, 7496688751185759442580553124193924, 4608783785301863628100113589947656, 8725531381700461373118313634354384, 6249745141204578299438537086101344, 7840670289142395006646133914677953, 5296746861215134756231275170915714, 7968420810352684602377159744289220, 5552247903635713947693326830138248, 8476570679983287273562782079833552, 3920335144571197503323066957338976]
-  | 123 => #[10633823966279326983230456482242756607, 3544607988759775661076818827414252202, 6380294379767596189938273889345653964, 708921597751955132215363765482850440, 1251038113679920821556524292028559600, 834025409119947214371016194685706400, 1000830490943936657245219433622847680, 667220327295957771496812955748565120, 9309768063863224012555847114803969792, 2661904053815707013960412582455060992, 5321049657834713813398586395394624512, 2758449796700214522238769515497472, 4867852582412143274539005027348480, 3245235054941428849692670018232320, 3894282065929714619631204021878784, 2596188043953143079754136014585856, 1687908566076083648131818489244882001, 3375817132152167296263636978489764002, 5738889124658684403648182863432598804, 843954283038041824065909244622441000, 2058159477344385867722023835272791601, 3430265795573976446203373058787986002, 6174478432033157603166071505818374804, 1029079738672192933861011917636395800, 6531009995037696887338390595393189097, 6949664481899087713449825889969675578, 3265504997518848443669195297696594548, 6279817302920862391671529418647297209, 1925810639562397800112602355051837810, 8456820634600094687450992950445026908, 2550144618885554107309943755530368401, 2977224068930526009221357090001985202, 5954448137861052018442714180003970404, 1275072309442777053654971877765184200, 1609012092190707211000598261633948401, 3218024184381414422001196523267896802, 6436048368762828844002393046535793604, 804506046095353605500299130816974200, 187288484728990103422845613190185537, 374576969457980206845691226380371074, 749153938915960413691382452760742148, 1352639056376039635831662761929117768, 2705278112752079271663325523858235536, 5410556225504158543326651047716471072, 3989632049879102649301900624505342977, 6649386749798504415503167707508904962, 1335072183357980964675245391273272324, 1340267016756261046249857241044763656, 1350656683552821209399080940587746320, 1371436017145941535697528339673711648, 1412994684332182188294423137845642304, 1496112018704663493488212734189503616, 1662346687449626103875791926877226240, 1994816024939551324650950312252671488, 249260676538350724060584500621488129, 415434460897251206767640834369146882, 747782029615052172181753501864464388, 1412477167050654103009978836855099400, 2741867441921857964666429506836369424, 5400647991664265687979330846798909472, 84385124869754151374677044481232960, 85683357560058061395825922088636544, 88279822940665881438123677303443712, 93472753701881521522719187733058048, 103858615224312801691910208592286720, 124630338269175362030292250310744064, 3413886713296185789045046236477648097, 10236747974003344944148677408686093602, 7925733475674997482537619977487484580, 5217642985070667981844783472732212552, 7023855339787756386137751359360202352, 6476187031560920881219331750975120737, 7153970022981227236250275131916447650, 3674116079683127489270093781590138692, 1788492505745306809062568782979111912, 8555005498920123932224894116608938672, 8825572055828964601371089052005954145, 7017320145378602219511721621769151682, 5552015264298941761676415756875217892, 9269237797711143041337635829996684712, 4412786027914482300685544526002977072, 2089966399965118887795417182480156993, 3611360810997219974795081309595982786, 6633339870885207675950452312583864004, 2632855775491088368670448142924971400, 3180947591561111467756468416180728400, 6361895183122222935512936832361456800, 756510385067212345767289484135972673, 2257827184178474818277891258439385538, 4515654368356949636555782516878771076, 8447526096035232285509781376603797576, 5506039579406466578057050612155371472, 378255192533606172883644742067986336, 4096487892859210408075576091204825025, 8192975785718420816151152182409650050, 5752127605157514649071847882576543492, 870431244035702314913239282910330376, 1740862488071404629826478565820660752, 2048243946429605204037788045602412512, 8492972067459966037215323905963234241, 3514869200623904529545651983067624514, 4207363312393741651808024429782760260, 8414726624787483303616048859565520520, 6195629283295639624001641236888284432, 9563398016869646510222890194102995424, 10078774174927984025148596768126083521, 9523724383576641067066737054009410434, 2333903560360663359908364236476491460, 5440985066932632808842458336895593544, 248146167585938634454460191548430480, 10356299070603655504189526625184420064, 1549419360408718134643903987621351105, 4645661735905728779627553994884862786, 9291323471811457559255107989769725572, 7948822977343588135279759497296694536, 3819871425546263940714502619281904848, 6091621663344022558937180234932053856, 3185526347712456903667309887397376705, 6371052695424913807334619774794753410, 5252188247930528589418178452256586180, 10504376495861057178836356904513172360, 7537307015555483348642782459448972752, 1592763173856228451833654943698688352]
-  | _ => #[]
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.encoded20
 def clipShift (dim k a : Nat) : Nat := (a >>> k) &&& (2 ^ dim - 1)
 
 theorem clip_zero (dim k : Nat) : clipShift dim k 0 = 0 := by simp [clipShift]
@@ -23380,62 +22142,18 @@ theorem clip_xor (dim k a b : Nat) : clipShift dim k (a ^^^ b) = clipShift dim k
   cases (2 ^ dim - 1).testBit i <;> simp
 
 def plain20 (n dim k : Nat) : Rows := (units n).map (clipShift dim k)
-def coded20 (n dim k : Nat) : Rows := (encoded20 n).map (clipShift dim k)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.coded20
 @[simp] theorem plain20_size (n dim k : Nat) : (plain20 n dim k).size = n := by simp [plain20, units]
 
-theorem encode_of_receipt20 (n dim k : Nat) (h : applyOps (basisNetwork20 n) (units n) = encoded20 n) :
-    applyOps (basisNetwork20 n) (plain20 n dim k) = coded20 n dim k := by
-  rw [plain20, apply_map _ _ (clip_zero dim k) (clip_xor dim k), h, coded20]
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.encode_of_receipt20
 def entryShift (mir : Bool) (slot : Nat) : Nat := if mir then slot - 1 else 0
 def exitShift (mir : Bool) (slot : Nat) : Nat := if mir then 0 else slot - 1
 
-def CoordinatesOK20 (n : Nat) : Prop := applyOps (basisNetwork20 n) (units n) = encoded20 n
-
-def ActionOK20 (n slot : Nat) (mir : Bool) : Prop :=
-  componentRows20 mir slot 0 (schedule20 n) (coded20 n (n - (slot - 1)) (entryShift mir slot)) =
-    coded20 n (n - (slot - 1)) (exitShift mir slot)
-
-private theorem schedule20_extent' (n : Nat) (hn : UsedWidth20 n) : extent20 (schedule20 n) = n := by
-  rcases hn with rfl | rfl | rfl | rfl | rfl <;> decide
-
-private theorem schedule20_fields' (n : Nat) (hn : UsedWidth20 n) :
-    ∀ pair ∈ schedule20 n, UsedField20 pair.1 := by
-  rcases hn with rfl | rfl | rfl | rfl | rfl <;>
-    intro pair hp <;> simp only [schedule20, List.mem_cons, List.not_mem_nil, or_false] at hp <;>
-    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    simp [UsedField20]
-
-theorem logical20_action (n : Nat) (hn : UsedWidth20 n) (mir : Bool) (slot : Nat) (small : slot < 32)
-    (basisOK : CoordinatesOK20 n) (action : ActionOK20 n slot mir)
-    (x : Nat → Bool) (ph : Bool) (tape : List Bool) :
-    run (logical20 n mir) tape (frame20 (plain20 n (n - (slot - 1)) (entryShift mir slot)) x (n - (slot - 1)) slot ph) =
-      frame20 (plain20 n (n - (slot - 1)) (exitShift mir slot)) x (n - (slot - 1)) slot ph := by
-  let dim := n - (slot - 1)
-  let ops := basisNetwork20 n
-  have bounds : ∀ o ∈ ops, o.1 < n ∧ o.2 < n := fun o ho => ⟨(basis20_pairs n hn o ho).1, (basis20_pairs n hn o ho).2.1⟩
-  have apart : ∀ o ∈ ops, o.1 ≠ o.2 := fun o ho => (basis20_pairs n hn o ho).2.2
-  have size (k : Nat) : (coded20 n dim k).size = n := by
-    rw [← encode_of_receipt20 n dim k basisOK, applyOps_size, plain20_size]
-  have fwd (k : Nat) (m : List Bool) : run (cnotProgram ops) m (frame20 (plain20 n dim k) x dim slot ph) =
-      frame20 (coded20 n dim k) x dim slot ph := by
-    have step := run_ops ops (plain20 n dim k) x dim (flags20 n slot) ph m (by simpa only [plain20_size] using bounds)
-    rw [show applyOps ops (plain20 n dim k) = coded20 n dim k from encode_of_receipt20 n dim k basisOK] at step
-    simpa only [frame20, plain20_size, size] using step
-  have inv (k : Nat) (m : List Bool) : run (cnotProgram ops).reverse m (frame20 (coded20 n dim k) x dim slot ph) =
-      frame20 (plain20 n dim k) x dim slot ph := by
-    have hr := reverse_cnots ops apart (frame20 (plain20 n dim k) x dim slot ph) [] m
-    have rev : cnotProgram ops.reverse = (cnotProgram ops).reverse := List.map_reverse
-    rw [rev, fwd] at hr
-    exact hr
-  have c := frame_components20 (coded20 n dim (entryShift mir slot)) mir 0 slot dim (schedule20 n) small
-    (by rw [schedule20_extent' n hn, size]; omega) (schedule20_fields' n hn) x ph
-  change run (cnotProgram ops ++ components20 n mir 0 (schedule20 n) ++ (cnotProgram ops).reverse) _ _ = _
-  rw [run_append, run_take, run_append, run_take, fwd]
-  simp only [size] at c
-  rw [c, show componentRows20 mir slot 0 (schedule20 n) (coded20 n dim (entryShift mir slot)) = _ from action, inv]
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.CoordinatesOK20
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.ActionOK20
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.schedule20_extent'
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.schedule20_fields'
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.logical20_action
 theorem plain20_bits (n dim k v q : Nat) (small : v < 2 ^ dim) (hq : q < n) :
     rowValue v.testBit (Matrix20.read (plain20 n dim k) q) dim = (v <<< k).testBit q := by
   have rd : Matrix20.read (plain20 n dim k) q = clipShift dim k (2 ^ q) := by
@@ -23464,14 +22182,7 @@ namespace Packed20
 
 def width : Nat := 144
 
-def basisWord20 : Nat → Nat
-  | 84 => 101327360810724541200943187719513069791060753280597570613561981217240982168249421174196630960871661387785811664461138683314897052251537514454029663713876110124258577519023888896421026378813220088741293976221429335356270031990849153113996629227489783573387387492422565810127121167548566419288446043740399463005477813583646647989304499077564631344338538619711677647146095081202786475421974139292059669358658663812954808709720629643727918755663624729279842475684586534001810140395846825894351456747866972378503631639836338572789503507483857081887806997417195145650200851258096538508139575456135498172992284921788494029733122173127037878161732650068830105395804867289607904002701559505117723670703995170490502115622433172621246934743742826038913254210239527969906276550309305949582938795972634403841028922440622137898729560453780265508653166986039295612199941171127211839491657277351026732797791404433984556888988703733300623487462665043406404828729070582525162700308985752502597438459781865615430866024326310801229119298047459092026910805544984802376289629103464402895019766595297904293654336885306301466786462621348690607956633282262643168314075537191663888595861180951379674991974093465217121584617584710863313581900887202089049737114763703035869620295278833497497206768664812718246671487451681822068111185096633012020616002494398382305678742257171891442498230823621172598134401162427178653470771378621252287727739197029011161069579165323727732740373634559592236141088164695671492247881525147730544453279508770185370426470194530480450924066283325519552930689008089545441588710597439789319987373721139962947660683884887800686198074788189531218021329327962272700917151056893402717055691701615616687177967724776259984220066204729790732638618234896883960062473831801182704303804869637705940618662439130486887092217024368055482311729727510722410077924275407774039533236813610529409997668922064278065722209568202071734736447677077052863898138585186824514829972714993257038568141349346852527343853796362638457446436688942108800633191273523503954925017488036256568674536261584036917486077030495646846416619647762600489767523960288861455814017490063098024701892832268057286434794853792723332850626394022708131699111458902138075518783095317637235291906530338101327396241563861067099419173365168892116294889284618495482403373207564647256077945677937019497357472398076021644997829684499041527206099809332324507292123888241868674646378681278578339091877236704477115222870813720599101391584688816397623626302625773837789228950349194942135208138327171362483996956506824366280278938286291278134889115177903897122295139081626720253499607831127163347842043005489978785834351294261266512854048775603302060856058332947102942774964920987998780939356402597467870401932830920409620103151439901048786547142480817196894757298721763663049755890931421265654312125980848030537467094249217086259357555271112039748176095083887550819047906248378861292427294780182235011953189500968549506104140521922726816117058137405016032985295353251138922660495035143813932150051180609874725616007338478979748197615169728977135287118221711399204610861009838240420425800900519727186606689620337145211617763390755092450908296761988907406252949697288073626676729783530721181944449811595897917997484215616397266939521659477999668294756959467859936671192510530185944942658163534581692688930762359559395521838035266743700355187157136625478579675009668528925118252905663948773860801837021454049793020883740675641007942136850658694930357922250812565885847752915713885380449867448753503611733311107137311579228116239245026970863077185123395498452367970999891574852884919413112831
-  | 94 => 1688720305663768636424630241852800316549235580870983258983573230023955287688850902007998291248150128338684944496697413884419682817042230298963551431009040869886323375288276342712295378216300143853957606467314272263815713732600853033691259289391119613664731060486135872375215809107229583191238461342591615022705009202729278877111989655379960177320872137684356075819615859511810587090614420592298198418157883257177074443552920285401217545315322508864378920289014942740408408350197594141217417058502503795475103763208357293159504060790608314216449512339274199922506874322699233493166801728182128318922937778040220372659045965145120090092079996907555875248238938968821735970691084396432776896521840810696846712068854527474224900798144534182409859715352854481424251710697528256719911514841303981056966815644323054851995566700529961668683250359423324239619848893962993073217921815304731153657974725143396236061158552486598458022460376935205290264640082851565978634291276017864544932205435031446674363989097302967346424991269048761632278380862143034863991615735072687693053047567676506087699747034695416292956619648472224076739643973624213569069612269700070788243541740610534326196803730767328373181949015670466804284120212687582184232870510851897235084767470269860615331748994583994156937910855453184765293366020919354350254914352647425736886189072559982481338264663002082124056984804368037644263693731937196733951162668268761330712770129027571648482854784652543950682312972825309351061165944536928695449585513835272932227445007009830680875034948083245698155071977305572811236947935372939504885908603680469312579950298863816403764089362100784873563420379716083582207025549820322131817104104059949617214986995537270426761238967171596886991369796408088422187379147014728495997202497954441765095670343321732335918205391478797266882846741928729536198081971128322844357422064591093535614794583254136007377246362187928367481197829918363000998777586273176249705851895268984952899681821913106102508033620995763688087158460284546129242130203166164782797274750551184430577882092136834579426170518590738283586983409301154804457043361949992959382764674464971157950386353531964293705248680819912449377357087561345272913807205783876841698258299419283618555866099125872154415550447171781123472667667810154341450225513783115520723313189625754962181748360863527804503361664174692842569022129717236964657427784272977470338062429361567997602004996936976094566594383419066259767878888675039533896390277576546533186567681761245534151681561664417694941696597478409044338975703816157030528391585450945829840058857339079146743536284904560285879024498060432524362702389023024995072768122033723461252845417577601573027285716590013307071012106327312453206880664934106351041703035696767469868831499969915322350414658710060725794153027849582553346547778686203389076081353834736077750511084905442768004182018887960117430282741753318741198955815889813313406477921064152465866528138440897879944529384081995473822640683417538660108656145088185739802250677947315987589633509501107723945256710836307212965814610584437332255090754811982581170764947100922957410963452754817590386433543228720746870567793852447177750364695618020945331306544515676621823609658706386720355095746429250454947429469846913606888544715314643323091756391595617521150897825504873984281148684546062596402357235651333820467291071108998715732631560242421378394548581911514142746282537720446636399828481864249452905367874680274540958688912917796115803594973215896307312273547256307187317200348251926453700788462597272658699107673493086671507492910054789040137089419363792576345164572072058643164441608504712706996737022916436327664021679634511345967260468990897002006768210422029233223842495163115050001521191075377107158679233515276446278009137762501708874127744796119802298708874548575453086981546732353651020812154639717622827370846790913833720033778119941444006071338471049649298568049531186789629388936101715893442352687779794014120259122258289666902818265667879113723739278777608088119875806713382201837026840046484478668832767
-  | 104 => 43910767363319011841964947310243761998773102408283692266379885359028120308353261835493355403243105082483180437851790272763344842050002509300387060590388678665036307542418295718938769213400337994474752824001517166026327221461522758810467536802814925225454715184389731800229573918934140493436168613762860575678987260274584936052228880360312947221891982453252309661557027382745263185375146205877522515432759061267142427713143718660726023852489638394969207890153258579876330417814152946133741247633125101127070600157636340891642500961612686016414638813322226807749357705776661101088096066029791309431316688311909310292784940615308372238067389168780527601855374685940140697548307776428866029752015544618181133445368264924791802677641417352785428819469137428392928003417974962663790440853524901005814292100891208450601675303944674450760388717640715912953300336756435752033718883680956292019454298657262265020830494057290047954725800229506638259731504908091973547377548881095256897739099414621665363571515145233439471271047185887752904502470381138022907884842840120079632556869511509459250150539377116919502426939850519107115984361793991361263533402900720709013593842550193045359821038107435088411357545766695124551827506413847913761204418914641096642101389381261062275034386347086750027748724030260242974718302963180252407996406790829063664856490678782350244661578543918857553902237619434095219056717858878936536918455578876291166651403582427503488028507270081439274447296729116430201410040132342353483647664834986314670523653092446035115397801794941592907880690857998161923678249519681574057902274687261563434904030489050782860124822688809119223701291347182391052199690662668852113218602105974363886000213387467690495020141269707177614411198722291955520087291594569716036225325595495033219584255003309781463512903365956887079239497434491913068518850459069224644480782140316372461213052276157599582757924781457903008369641521624273766146792719833730504036229935314791375130526013300630730894433877430598473014068339815545545124841375527993448099059957134059100335397439930437920629059244679319735079924312556093887346288570226222047955228887160086694109772140588961056654641259998164869951871028000490006822658816603592696659054147458111282058777862822524668295383732004797306828102375294813454102009794785478313932338738192140291189018698322617572486269931884038345507879654577280937853876312071551597764383017952557913489930256630575934256194471902620370957440429611396923328693713922717343086909365515913338534716435282397332749231021202422146146843835653047081499351650813124920672664064712019804903774521056070523718508186264132438256347784042358357405698701955233875359558925258057783196743881631301137026850324105395406621635403149014661330890898361942719291759992958424953707579705210463800498428334907068444434574930968394645060680762673343450519907097372627765714038568969666704444455850563792303968666676740234287125972086400731825022914455445057174126627235340206159737422074174177708283680646460365442283207999945933780657212565273028510323744543844618077243878347464470051743562028179668633327261366687158743118422159792265560438810335775725778508659231166758432055470540369144173279377987955056809658932797907240204858398737322115793937254661445143645489045058178128059225180902264685369737785658341969931639585709603927317765451908788214002268072691815162358165144292907974251957675379631509838499044965591371670865536682493143598970993574402000174689769893249707823379030666245082360622565618605372193277738389915974137733443654722720654545753483788042152358097160918005303014209977792442157171808858056805711913648189806271389252768857235191217541268397696834429816898402928513198201823306631368458268755845273636325099402168341892749226588024621802076668798810932301072861501161979152386785518663034894500771505342476588233270705182214972675122000506664232364292220523371163203929615701704358614585715434493231435778632359794623194216780988996823358407477947829228321746884293319296452528551998508538312218157929390798592112293397711193409520771839583339088446789989951068086179592127578273972068299298507510365984670871370982598087429205669536107865503021889446809172721204885378044952784469493652696574597424535373025845862666479430821426846614376295652839026610178342783202137614527055168532360554065195077256486156871431821853301866440330364393629115271218352305793930131064218065503555991572621264518719931927454551443498534662584978988012459481978345974975353502244926826479615
-  | 113 => 40280352695709809077943924918713218935058040824234866983897461865959000618894536181288792781680157661109058328577630371259173305105906059203841084503123831052080925823177122350996518031007455482325302660026439316777393645370780210452864732393853084826772042733189842046125370799924791725154551778788692105262571309405595735999370641959252152126434662107999247515701434928739042091152063421490518431004856012605220146564404568974886372764493853760462988337005057585453050569563565532736144811053149296011403693375478780392529298805806051540554549584538907522420424454053323886233728990200648538971168705172743432334654671163688412550829272594107867661048460452755370971997728594232288462358612671731703112536296200105334094264076721987608453821547157121326858947951359287378305205302959273037795060067785702708479156190767466823080208231272394803888206836106747121505657050600077508397164597304935584018169937336987488100005129234170560090566949712756513723129348587195559569210578788298120554958736612758801301922905197272393837030269531648207596062387637157513350490791236070452949205866737054153780588852721199093318227980773140691238185968853771268377318547488290740637316485201160328673440559094558563023146308687195823195317080071900640002975331390462952050588000554969005645344691650655451810826557131682540675330767231411970100333422932475101597030368355000896583792622470031494839471239203193686230338636329114656780468852152063346837564352237443803361061098338979973163308796015878361245433847245456040973836754757673231237892156689732635308940406372266301272453122125958185062548791142931450259285728367400272738596959773816299923660163289966882737367234456250331383969473650423638224068393572079367055227852392131173156981682324961944188137333812301709664186108221160691056497490628389480963318603920909628329857690722003668231407103264619047090523018135082090594476928502147398367573418373247424723220203654591972596343612756779329495940052258458268521636880459832998477594727991596272516584134283434661603232909180408393261214447532929557936442072594872572414753409341131808864438359517409868973277821106994502196627206025216856144010442409715806386632070366040374249305214070189911390384388319164905953302969748525365893642733963787358362363505875446580782863677579391352492026538773338340142877744055519811503282568915680509519892890889651183163613439892049149443348948208199761215118422859008892550117301627480356297473618678085068907958355825556539529421417371531142653567447438767076908880410448200642782997328391135271856106419262589642956521230400333744963239117238574647434096847143182476283607684897986291074502662032149451574164972260895962473985350098328872891033583044344521990138505897711869011626956604342953504323111556844834631722484186975776063765363228505713915250426625043872453162508540813105429345709109419663863766853152114232635081476736467466666894379240059226351435341158348840946679547522731427387901865974190055836576994317589848351299565669447025561360213186279527137229275809107742110590581675503409668818826690563005807402405945628951161387646546151342366034330092583099127860965871102023755752183425741615760506046043471728831735873621225358176714749186530758077513650170657429437053289085286761337727678350966541272598438764267043942368658561379850039743159920661632445511114958232364153292018811631787659833792244585933858802789257232818064914756161770689048432388804778400299761811618925368686689338924138514043932592046871637510777090474071775746223792520776684529842208343849820540040009738536432972141147714887626250578299344678365344849074730399512559378876646675744720881579007685383327762167683937408196267306301327659416411556950127023470381178042856882682188115823557142728522481311941841361424568960117513002762766608394806831696632574504371229860621031612836783096352085840297121259385393361045102435723782260784734018946666125981822818046413765451166109697459546731867515423982443246729291391578566371679961167821437071360423477102231671378265620102611754056987089414428499490977995254589996440856975638153782680216868737420202372285397629061515371534732161561698703172134768365842049589938604343795722742100263320711539752667154309825104682724788440567797576526108527690876254032735814549592261600546298960027254245721036812983081672288209990417135918485861229198473141389109780729576335335922380202481124157473463754592749008886645037103155251605283616243706147555216526308194477915357054590619208275804887698491382813921854287465913910070090450624959672362774267996740594123726743753860288576342317269972137068054109545590610816714422157808222423519329828157268947686720199675458511265015883419183852600931534459244936812120880331683579601521585990686413486049499362717395847160725861071348018479749191867613325462713838786549841531750794763896446702305522920750948420913464957210275311242001923012114191384369953172928048660479
-  | 123 => 497868937020167196105550196077137771887373865762208674137072159376570919935639034048163886772328967466308227799968128713960792105269231333984629311884370885736705424500914405726226941188940650636839946482219201049765081450722889029307602141990293064304172466551995215709097055583610396189358738165691120919976923343191233815941698047305177394717741503770096511447805033807991043924344427842472488790413666577138345952682579497416824849009374048660364371058499692156087474343071973373415738176274610578187952218768474793058800301013710487269943171098944289027147331752518258401760555888918058584546837720794332764740454955579784469445287372257448348296512521760038032613018718575598085669793781633655317844844476872973827471797076468198993630021422822642722245777367074814075860676195635467149809563895819378859943653684970981840190436496602962906695470621866779187721323729764030032812625206786670126937832072015790896232479899239829678542800408111796395188420597105423615124795861385660376470326114924771477965603163219274063207572217309282007757344218957625426161447080896275503879791373532975486835906085071224445810590422393046679110112690291895929978606486290298783554193249014027159963918814084269398195012106790484930012050172577459206636567435898651669667892313530022610663643313685976026989230315711838069149980404057603097956185380892410992839753086589365786386694662446660105940843097100129755080594071722937505759327905410968489490600580854666213821681678887236089459199272642762720877142722766949798224491236152612930499259991820710641653524643330242043641411435444646337433377811167372310671223532044574687119865356366141963816713570626192238552690348382653334077387101787185652120671346626248689335275644363691120863988216438323004915477837499619352824574189649849950280101267660594961987847574374943649929919978481471739366781991476317447660512120626112703164217974502108117048141622116767100160269928907207644493327780392794149694219361763380701517732273040965404318640486097157743630470511685175490334408660547014077720990965189074253837910667588152756863957446533717885772734724179104354462317539935262018783122961692828224320569010708998912913588615154591790057643024311132723856633681624013534588684246797849976248484487500880861411025549699267569626705564694615193850986791423888224197433238488555139684227240532470647089630650258274463279615933478892796414255057707603009532540099531081088640864763823843706397846543156281352161948435772299311006663270653981863177141586168091012508791640610432890353497632763121993727885358197522875673853212022716123073617598481033663732633718359271141963084664167028999223125824458501511086732738984471147120441637733388695257770173216724056425504556658163090379422096983748545719379437321516591066141350264431872113118216732631210807102869442419050273991007629567388452255067866256974336209961909497251385257077371417469019807983748132852337189876587892847074086248107462056910663864334328592531243974607996537001776698266976183109017967135171142992905279386588002360239741449367463221449164205065999576917179435482005962545220207062940696012997511441291674164769845587932500751795623832630361430313314527384965492489113816214810987375045553021674796359215311506915658807520165769956562142005930829575661203773316342835688418771373764233033131352016529087953492465259924439651259405036769414700501996177576986464449276060318896256015336198044839210566947583664981212021885160954219005298229858350511433144231236655806904933025833480869012825885214435892403669057858976618843546906854656063708449345785163864502161895248690688123184608471311593914805036183627668953930327064026686091751682177072967992156900609115127225624457155046196940633403354176976196697466725456339270487158412714363044732144679698140454759564435130109490576238648296608607513776271036199197265472743011977012424943649019736564668744023413885843333429332890222093424695740407287441715721724090522358132574671636230138839876851042317059355979545115467690728360435029478770422844459576332288966591267300048147529133267935595446804989325409218603914554777136503655489534266710440274704375461468071309167099617812236253092122328748817473570906165998292792627815267874497089868904955833319503001772660042659935408242482460555278888142511933393951224863500593196202421392211124621035659818391069537981308712336185590214501164448417177915246938550836149972460352312201130080270459484225355705003640753197972215736915092873999771126162952884701146460995295046135251837833265344265858151873673067679585509134365629457033606146580848016325187847387783804481329281765693572791336158699010769324194656405287438297557239863734137079671403169255330024397849914696703168096768203087340096532976476946731989063343544367169481301645373842123597952532204938447097835941971215585178316455189941655367783339416930694054830713378572683472137882248147274125531502862005305098367635842266539573348969747207858805167403519155802327616999184260975557301085919494778074748226177078241713923154840762243470251151641821521476821067580781878780355964478955293879468001064491570242981044048657309739359660223065306754087950353823848351864729895913367748395394632248681400990076054042337326745799480466365280373086916736194598762905838848061373156823671333959832644596874396465638548070127030773286168578036381053964070682623
-  | _ => 0
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.Packed20.basisWord20
 def digit (w a i : Nat) : Nat := (a / 2 ^ (w * i)) % 2 ^ w
 
 def mark (w : Nat) : Nat → Nat → Nat
@@ -23489,8 +22200,7 @@ def step (n : Nat) (bits : Nat) (v : (Nat × Nat) × Nat) : Nat :=
   let y := bits ^^^ (digit width bits i * mark width n v.1.2)
   if v.1.1 < n then y ^^^ (digit width y v.1.1 <<< (width * i)) else y
 
-def encoding20 (n : Nat) : Nat := (pivots20 n).zipIdx.reverse.foldl (step n) (identityWord width n)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.Packed20.encoding20
 def sweep (r : Rows) (i mask : Nat) : Rows :=
   Array.ofFn fun q : Fin r.size => if mask.testBit q.val then read r q.val ^^^ read r i else read r q.val
 
@@ -23504,8 +22214,7 @@ def pivotBack (n : Nat) (r : Rows) (v : (Nat × Nat) × Nat) : Rows :=
     (pivotBack n r v).size = r.size := by
   unfold pivotBack; split <;> simp
 
-def fastBasis20 (n : Nat) : Rows := (pivots20 n).zipIdx.reverse.foldl (pivotBack n) (units n)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.Packed20.fastBasis20
 theorem backward_row (n i donor mask : Nat) (r : Rows) (size : r.size = n)
     (clean : mask.testBit i = false) :
     applyOps (elimStep n i (donor, mask)).reverse r = pivotBack n r ((donor, mask), i) := by
@@ -23555,36 +22264,9 @@ theorem backward_row (n i donor mask : Nat) (r : Rows) (size : r.size = n)
   rw [show ∀ ys zs (a : Rows), applyOps (ys ++ zs) a = applyOps zs (applyOps ys a) from fun _ _ _ => List.foldl_append, hsw]
   split <;> rfl
 
-private def pivotTest20 (n : Nat) : Bool :=
-  (pivots20 n).zipIdx.all fun ((donor, mask), i) =>
-    decide (i < n ∧ (donor < n → donor ≠ i) ∧ mask.testBit i = false)
-
-private theorem good_pivots20 (n : Nat) (hn : UsedWidth20 n) : pivotTest20 n = true := by
-  rcases hn with rfl | rfl | rfl | rfl | rfl <;> decide +kernel
-
-theorem fast_basis20_correct (n : Nat) (hn : UsedWidth20 n) :
-    applyOps (basisNetwork20 n) (units n) = fastBasis20 n := by
-  let rows := (pivots20 n).zipIdx
-  have all : ∀ v ∈ rows.reverse, v.1.2.testBit v.2 = false := by
-    intro v hv
-    obtain ⟨⟨donor, mask⟩, i⟩ := v
-    exact (of_decide_eq_true (List.all_eq_true.mp (good_pivots20 n hn) _ (List.mem_reverse.mp hv))).2.2
-  have fold (xs : List ((Nat × Nat) × Nat)) (r : Rows) (size : r.size = n)
-      (h : ∀ v ∈ xs, v.1.2.testBit v.2 = false) :
-      applyOps (xs.flatMap (fun (row, i) => (elimStep n i row).reverse)) r = xs.foldl (pivotBack n) r := by
-    induction xs generalizing r with
-    | nil => rfl
-    | cons v xs ih =>
-      obtain ⟨⟨donor, mask⟩, i⟩ := v
-      rw [List.flatMap_cons]
-      unfold applyOps
-      rw [List.foldl_append]
-      change applyOps _ (applyOps (elimStep n i (donor, mask)).reverse r) = xs.foldl _ _
-      rw [backward_row n i donor mask r size (h _ (List.mem_cons_self ..))]
-      apply ih _ ((pivotBack_size ..).trans size) (fun z hz => h z (List.mem_cons_of_mem _ hz))
-  simpa only [basisNetwork20, fastBasis20, List.reverse_flatMap, Function.comp_def, rows] using
-    fold rows.reverse (units n) (by simp [units]) all
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.Packed20.pivotTest20
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.Packed20.good_pivots20
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.Packed20.fast_basis20_correct
 theorem digit_bound (w a i : Nat) : digit w a i < 2 ^ w := Nat.mod_lt _ (Nat.two_pow_pos _)
 
 theorem digit_zero (w lo hi : Nat) (h : lo < 2 ^ w) : digit w (lo + 2 ^ w * hi) 0 = lo := by
@@ -23671,25 +22353,7 @@ theorem matches_step (n : Nat) (x : Nat) (r : Rows) (v : (Nat × Nat) × Nat) (s
     by_cases hit : q = i <;> simp [hit]
   · exact mid
 
-theorem encoding20_matches (n : Nat) (hn : UsedWidth20 n) (bound : n ≤ width) :
-    Matches (encoding20 n) (fastBasis20 n) := by
-  have fold (xs : List ((Nat × Nat) × Nat)) (x : Nat) (r : Rows) (size : r.size = n)
-      (agree : Matches x r) (good : ∀ v ∈ xs, v.2 < n) :
-      Matches (xs.foldl (step n) x) (xs.foldl (pivotBack n) r) := by
-    induction xs generalizing x r with
-    | nil => exact agree
-    | cons v xs ih =>
-      exact ih (step n x v) (pivotBack n r v) ((pivotBack_size ..).trans size)
-        (matches_step n x r v size (good _ (List.mem_cons_self ..)) agree)
-        (fun a ha => good a (List.mem_cons_of_mem _ ha))
-  apply fold _ _ _ (by simp [units])
-  · intro q hq
-    have sq : q < n := by simpa [units] using hq
-    simpa [units, Matrix20.read, sq, identityWord] using (digit_units width n 0 q (by simpa using bound) sq).symm
-  · intro v hv
-    obtain ⟨⟨donor, mask⟩, i⟩ := v
-    exact (of_decide_eq_true (List.all_eq_true.mp (good_pivots20 n hn) _ (List.mem_reverse.mp hv))).1
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.Packed20.encoding20_matches
 def spreadFour (x : Nat) : Nat :=
   let pairs := (x ||| (x <<< (2 * (width - 1)))) &&& (3 ||| (3 <<< (2 * width)))
   (pairs ||| (pairs <<< (width - 1))) &&& (1 ||| (1 <<< width) ||| (1 <<< (2 * width)) ||| (1 <<< (3 * width)))
@@ -23745,42 +22409,16 @@ theorem quickStep_eq (n : Nat) : quickStep n = step n := by
   unfold quickStep step
   simp only [capture_eq, ← spreadChunks_eq, Nat.div_add_mod]
 
-def quickEncoding20 (n : Nat) : Nat := (pivots20 n).zipIdx.reverse.foldl (quickStep n) (identityWord width n)
-
-theorem quickEncoding20_eq (n : Nat) : quickEncoding20 n = encoding20 n := by
-  simp only [quickEncoding20, encoding20, quickStep_eq]
-
-private theorem packed_id_84 : quickEncoding20 84 = basisWord20 84 := by decide +kernel
-private theorem packed_id_94 : quickEncoding20 94 = basisWord20 94 := by decide +kernel
-private theorem packed_id_104 : quickEncoding20 104 = basisWord20 104 := by decide +kernel
-private theorem packed_id_113 : quickEncoding20 113 = basisWord20 113 := by decide +kernel
-private theorem packed_id_123 : quickEncoding20 123 = basisWord20 123 := by decide +kernel
-
-private theorem packed_identity20 (n : Nat) (hn : UsedWidth20 n) : encoding20 n = basisWord20 n := by
-  rw [← quickEncoding20_eq]
-  rcases hn with rfl | rfl | rfl | rfl | rfl
-  · exact packed_id_84
-  · exact packed_id_94
-  · exact packed_id_104
-  · exact packed_id_113
-  · exact packed_id_123
-
-private theorem recorded20 (n : Nat) (hn : UsedWidth20 n) :
-    n ≤ width ∧ (encoded20 n).size = n ∧ ∀ i : Fin n, Matrix20.read (encoded20 n) i.val = digit width (basisWord20 n) i.val := by
-  rcases hn with rfl | rfl | rfl | rfl | rfl <;> decide +kernel
-
-theorem coordinates_checked20 (n : Nat) (hn : UsedWidth20 n) : CoordinatesOK20 n := by
-  obtain ⟨bound, sz, data⟩ := recorded20 n hn
-  have checks := encoding20_matches n hn bound
-  rw [packed_identity20 n hn] at checks
-  have fs : (fastBasis20 n).size = n := by rw [← fast_basis20_correct n hn, applyOps_size]; simp [units]
-  unfold CoordinatesOK20
-  rw [fast_basis20_correct n hn]
-  apply Array.ext (fs.trans sz.symm)
-  intro q hf he
-  have equal := (checks q hf).trans (data ⟨q, fs ▸ hf⟩).symm
-  simpa only [Matrix20.read, Array.getElem?_eq_getElem hf, Array.getElem?_eq_getElem he, Option.getD_some] using equal
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.Packed20.quickEncoding20
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.Packed20.quickEncoding20_eq
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.Packed20.packed_id_84
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.Packed20.packed_id_94
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.Packed20.packed_id_104
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.Packed20.packed_id_113
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.Packed20.packed_id_123
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.Packed20.packed_identity20
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.Packed20.recorded20
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.Packed20.coordinates_checked20
 /-! ## Fast scalar & packed word actions -/
 
 def fastScalar20 (p : Nat) (mir : Bool) (slot : Nat) (data : Nat → Nat) (q : Nat) : Nat :=
@@ -23820,8 +22458,7 @@ def pack (w : Nat) : List Nat → Nat
   | [] => 0
   | a :: xs => a + 2 ^ w * pack w xs
 
-def codedWord20 (n dim k : Nat) : Nat := pack width (coded20 n dim k).toList
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.Packed20.codedWord20
 def put (x q value : Nat) : Nat := x ^^^ ((digit width x q ^^^ value) <<< (width * q))
 
 def replace (x : Nat) (indices : List Nat) (value : Nat → Nat) : Nat :=
@@ -23888,13 +22525,7 @@ def UsedPrimary20 (p m : Nat) : Prop :=
 set_option synthInstance.maxSize 1024 in
 instance (p m : Nat) : Decidable (UsedPrimary20 p m) := by unfold UsedPrimary20; infer_instance
 
-def tableOK20 (n : Nat) : Nat → List (Nat × Nat) → Bool
-  | _, [] => true
-  | off, (p, m) :: ps => decide (UsedPrimary20 p m) &&
-      (List.range (fieldDegree p * m)).all (fun j =>
-        Matrix20.read (encoded20 n) (off + j) == (Matrix20.read (prototype20 p) j &&& (2 ^ n - 1))) &&
-      tableOK20 n (off + fieldDegree p * m) ps
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.Packed20.tableOK20
 private theorem pt20_11_1 : ∀ s : Fin 22, ∀ b : Bool, prototypeTest20 11 1 s.val b = true := by decide +kernel
 private theorem pt20_13_1 : ∀ s : Fin 22, ∀ b : Bool, prototypeTest20 13 1 s.val b = true := by decide +kernel
 private theorem pt20_19_1 : ∀ s : Fin 22, ∀ b : Bool, prototypeTest20 19 1 s.val b = true := by decide +kernel
@@ -23954,9 +22585,7 @@ theorem prototype_size20 (p m : Nat) (hm : UsedPrimary20 p m) : fieldDegree p * 
   rcases hm with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
 
 
-theorem table_checked20 (n : Nat) (hn : UsedWidth20 n) : 20 ≤ n ∧ n ≤ 135 ∧ tableOK20 n 0 (schedule20 n) = true := by
-  rcases hn with rfl | rfl | rfl | rfl | rfl <;> decide +kernel
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.Packed20.table_checked20
 theorem digit_pack (xs : List Nat) (q : Nat) (hq : q < xs.length)
     (bound : ∀ v ∈ xs, v < 2 ^ width) : digit width (pack width xs) q = (xs[q]?).getD 0 := by
   induction xs generalizing q with
@@ -23968,17 +22597,7 @@ theorem digit_pack (xs : List Nat) (q : Nat) (hq : q < xs.length)
     | zero => exact digit_zero _ _ _ low
     | succ q => rw [digit_succ _ _ _ _ low]; exact ih _ (by simpa using hq) (fun v hv => bound v (List.mem_cons_of_mem _ hv))
 
-theorem coded20_matches (n dim k : Nat) (hd : dim ≤ width) : Matches (codedWord20 n dim k) (coded20 n dim k) := by
-  have bound : ∀ v ∈ (coded20 n dim k).toList, v < 2 ^ width := by
-    intro v hv
-    simp only [coded20, Array.toList_map, List.mem_map] at hv
-    obtain ⟨a, _, rfl⟩ := hv
-    exact lt_of_le_of_lt Nat.and_le_right (lt_of_lt_of_le (Nat.sub_lt (Nat.two_pow_pos _) (by decide : 0 < 1))
-      (Nat.pow_le_pow_right (by decide) hd))
-  intro q hq
-  simpa only [codedWord20, Matrix20.read, Array.getElem?_toList] using
-    (digit_pack (coded20 n dim k).toList q (by simpa using hq) bound).symm
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.Packed20.coded20_matches
 theorem digit_put (x i q v : Nat) (hv : v < 2 ^ width) : digit width (put x i v) q =
     if q = i then v else digit width x q := by
   rw [put, digit_xor, digit_single _ _ _ _ (Nat.xor_lt_two_pow (digit_bound ..) hv)]
@@ -24104,25 +22723,7 @@ private theorem components20_match (n x off slot : Nat) (mir : Bool) (ps : List 
     exact ih _ _ _ ((primaryRows20_size ..).trans size) (by omega)
       (primary20_matches n x off p m slot mir r size (by omega) agree)
 
-theorem action_of_digits20 (n slot : Nat) (hn : UsedWidth20 n) (bound : n ≤ width) (mir : Bool)
-    (tested : ∀ q < n, digit width (componentWord20 n mir slot 0 (schedule20 n) (codedWord20 n (n - (slot - 1)) (entryShift mir slot))) q =
-      digit width (codedWord20 n (n - (slot - 1)) (exitShift mir slot)) q) : ActionOK20 n slot mir := by
-  let dim := n - (slot - 1)
-  have hdim : dim ≤ width := by omega
-  have src (k : Nat) : (coded20 n dim k).size = n := by
-    rw [← encode_of_receipt20 n dim k (coordinates_checked20 n hn), applyOps_size, plain20_size]
-  let input := coded20 n dim (entryShift mir slot)
-  let out := componentRows20 mir slot 0 (schedule20 n) input
-  have exactRun : Matches (componentWord20 n mir slot 0 (schedule20 n) (codedWord20 n dim (entryShift mir slot))) out :=
-    components20_match n _ 0 slot mir (schedule20 n) input (src _) (by rw [schedule20_extent' n hn]; omega)
-      (coded20_matches n dim _ hdim)
-  have outSize : out.size = n := (componentRows20_size ..).trans (src _)
-  change out = coded20 n dim (exitShift mir slot)
-  apply Array.ext (outSize.trans (src _).symm)
-  intro q ho he
-  have result := (exactRun q ho).trans ((tested q (outSize ▸ ho)).trans (coded20_matches n dim _ hdim q he).symm)
-  simpa only [Matrix20.read, Array.getElem?_eq_getElem ho, Array.getElem?_eq_getElem he, Option.getD_some] using result
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.Packed20.action_of_digits20
 structure Slice (f : Nat → Nat) (off len original bank block : Nat) : Prop where
   same : ∀ i < len, digit width bank (off + i) = f (digit width block i)
   exterior : ∀ q, (q < off ∨ off + len ≤ q) → digit width bank q = digit width original q
@@ -24240,168 +22841,16 @@ theorem primary20_slice (f : Nat → Nat) (fz : f 0 = 0) (fx : ∀ a b, f (a ^^^
     exact slice_r8Step20 f fx n off original b l slot st (List.all_eq_true.mp (pascalR8Steps20_good' mir) st hst) carry
   · rw [if_neg h82, if_neg h82]; exact sc
 
-private theorem prototype20_digit (p m dim k : Nat) (use : UsedPrimary20 p m) (hd : dim ≤ width) (q : Nat)
-    (hq : q < fieldDegree p * m) :
-    digit width (prototypeWord20 p m dim k) q = clipShift dim k (Matrix20.read (prototype20 p) q) := by
-  let xs := ((prototype20 p).toList.take (fieldDegree p * m)).map (clipShift dim k)
-  have bound : ∀ a ∈ xs, a < 2 ^ width := by
-    intro a ha
-    obtain ⟨b, _, rfl⟩ := List.mem_map.mp ha
-    exact lt_of_le_of_lt Nat.and_le_right (lt_of_lt_of_le (Nat.sub_lt (Nat.two_pow_pos _) (by decide : 0 < 1))
-      (Nat.pow_le_pow_right (by decide) hd))
-  have len : xs.length = fieldDegree p * m := by simp [xs, Nat.min_eq_left (prototype_size20 p m use)]
-  have h := digit_pack xs q (len ▸ hq) bound
-  have inList : q < (prototype20 p).size := lt_of_lt_of_le hq (prototype_size20 p m use)
-  simpa [xs, prototypeWord20, Matrix20.read, List.getElem?_map, List.getElem?_take, hq, inList] using h
-
-private theorem clip_factor (n sh k v : Nat) (high : n ≤ 135) (hk : k ≤ sh) :
-    clipShift (n - sh) k (v &&& (2 ^ n - 1)) = clipShift (n - sh) 0 (clipShift (135 - sh) k v) := by
-  apply Nat.eq_of_testBit_eq
-  intro i
-  simp only [clipShift, Nat.testBit_and, Nat.testBit_two_pow_sub_one, Nat.testBit_shiftRight, Nat.zero_add]
-  by_cases h : i < n - sh
-  · simp [h, show k + i < n by omega, show i < 135 - sh by omega]
-  · simp [h]
-
-private theorem shift_le_slot20 (mir : Bool) (slot : Fin 22) :
-    entryShift mir slot.val ≤ slot.val - 1 ∧ exitShift mir slot.val ≤ slot.val - 1 := by
-  cases mir <;> simp [entryShift, exitShift]
-
-private theorem digits_source20 (n sh off p m k : Nat) (use : UsedPrimary20 p m) (high : n ≤ 135)
-    (sk : k ≤ sh) (size : (coded20 n (n - sh) k).size = n) (endp : off + fieldDegree p * m ≤ n)
-    (table : ∀ j < fieldDegree p * m, Matrix20.read (encoded20 n) (off + j) = (Matrix20.read (prototype20 p) j &&& (2 ^ n - 1))) :
-    ∀ j < fieldDegree p * m, digit width (codedWord20 n (n - sh) k) (off + j) =
-      clipShift (n - sh) 0 (digit width (prototypeWord20 p m (135 - sh) k) j) := by
-  intro j hj
-  have inner : off + j < n := by omega
-  have sz : (encoded20 n).size = n := by simpa only [coded20, Array.size_map] using size
-  have h := (coded20_matches n (n - sh) k (by unfold width; omega) (off + j) (by rwa [size])).symm
-  rw [h, prototype20_digit p m (135 - sh) k use (by unfold width; omega) j hj]
-  have readMap : Matrix20.read (coded20 n (n - sh) k) (off + j) = clipShift (n - sh) k (Matrix20.read (encoded20 n) (off + j)) := by
-    simp [Matrix20.read, coded20, show off + j < (encoded20 n).size by rwa [sz]]
-  rw [readMap, table j hj, clip_factor n sh k _ high sk]
-
-theorem template_action20 (n : Nat) (hn : UsedWidth20 n) (slot : Fin 22) (mir : Bool) :
-    ActionOK20 n slot.val mir := by
-  obtain ⟨_low, high, checked⟩ := table_checked20 n hn
-  let sh := slot.val - 1
-  let dim := n - sh
-  let pdim := 135 - sh
-  let a := entryShift mir slot.val
-  let b := exitShift mir slot.val
-  let src := codedWord20 n dim a
-  let dst := codedWord20 n dim b
-  let crop := clipShift dim 0
-  have sz (k : Nat) : (coded20 n dim k).size = n := by
-    rw [← encode_of_receipt20 n dim k (coordinates_checked20 n hn), applyOps_size, plain20_size]
-  have ks := shift_le_slot20 mir slot
-  have sweep (ps : List (Nat × Nat)) (off bank : Nat) (endp : off + extent20 ps = n) (hc : tableOK20 n off ps = true)
-      (inv : ∀ q < n, digit width bank q = if q < off then digit width dst q else digit width src q) :
-      ∀ q < n, digit width (componentWord20 n mir slot.val off ps bank) q = digit width dst q := by
-    induction ps generalizing off bank with
-    | nil =>
-      change off + 0 = n at endp
-      intro q hq
-      simpa [componentWord20, show q < off by omega] using inv q hq
-    | cons pair tail ih =>
-      obtain ⟨p, m⟩ := pair
-      let len := fieldDegree p * m
-      change off + (len + extent20 tail) = n at endp
-      simp only [tableOK20, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range, beq_iff_eq] at hc
-      obtain ⟨⟨use, rows⟩, rest⟩ := hc
-      have proto := beq_iff_eq.mp (prototype_checked20 p m use slot mir)
-      have startSlice : Slice crop off len bank bank (prototypeWord20 p m pdim a) := by
-        constructor
-        · intro j hj
-          have eq := inv (off + j) (by omega)
-          rw [if_neg (by omega)] at eq
-          exact eq.trans (digits_source20 n sh off p m a use high ks.1 (sz a) (by omega) rows j hj)
-        · intro q _; rfl
-      have moved := primary20_slice crop (clip_zero dim 0) (clip_xor dim 0) n off p m slot.val bank bank
-        (prototypeWord20 p m pdim a) mir startSlice
-      apply ih (off + len) (primaryWord20 n bank off p m slot.val mir) (by omega) rest
-      intro q hq
-      by_cases low : q < off
-      · rw [moved.exterior q (Or.inl low), inv q hq, if_pos low, if_pos (by omega)]
-      · by_cases mid : q < off + len
-        · have jlt : q - off < len := by omega
-          have hqeq : off + (q - off) = q := by omega
-          rw [← hqeq, moved.same (q - off) jlt, proto]
-          rw [if_pos (by omega)]
-          exact (digits_source20 n sh off p m b use high ks.2 (sz b) (by omega) rows (q - off) jlt).symm
-        · rw [moved.exterior q (Or.inr (by omega)), inv q hq, if_neg low, if_neg mid]
-  apply action_of_digits20 n slot.val hn (by unfold width; omega) mir
-  exact sweep (schedule20 n) 0 src (by rw [Nat.zero_add, schedule20_extent' n hn]) checked (by intro q _; simp)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.Packed20.prototype20_digit
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.Packed20.clip_factor
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.Packed20.shift_le_slot20
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.Packed20.digits_source20
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.Packed20.template_action20
 end Packed20
 
 /-! ## Generic physical barrel theorem (decoupled from any caller layout) -/
 
-theorem barrel20_result (n : Nat) (hn : UsedWidth20 n) (mir : Bool) (slot : Fin 22)
-    (bank tagW scrW : Nat → Wire) (f : Wire → Wire)
-    (hf_bank : ∀ i < n, f i = bank i)
-    (hf_tag : ∀ k < 21, f (n + k) = tagW k)
-    (hf_scr : ∀ k < 10, f (n + 21 + k) = scrW k)
-    (hinj : ∀ a < n + 31, ∀ b < n + 31, f a = f b → a = b)
-    (v : Nat) (s : State) (tape : List Bool)
-    (small : v < 2 ^ (n - (slot.val - 1)))
-    (input : ∀ i < n, s.basis (bank i) = (v <<< entryShift mir slot.val).testBit i)
-    (tag : ∀ k < 21, s.basis (tagW k) = decide (slot.val = k + 1))
-    (scratch : ∀ k < 10, s.basis (scrW k) = false) :
-    let s' := run (renameProgram f (logical20 n mir)) tape s
-    (∀ i < n, s'.basis (bank i) = (v <<< exitShift mir slot.val).testBit i) ∧
-    s'.phase = s.phase ∧
-    (∀ q, (∀ i < n, q ≠ bank i) → s'.basis q = s.basis q) := by
-  let dim := n - (slot.val - 1)
-  let P := logical20 n mir
-  let S := Finset.range (n + 31)
-  let before := entryShift mir slot.val
-  let after := exitShift mir slot.val
-  have scope : wires P ⊆ S := fun _ hw => Finset.mem_range.mpr (support (logical20_fits n hn mir) _ hw)
-  have inj : ∀ a ∈ S, ∀ b ∈ S, f a = f b → a = b :=
-    fun a ha b hb => hinj a (Finset.mem_range.mp ha) b (Finset.mem_range.mp hb)
-  have bankBit (k i : Nat) (ik : i < n) :
-      (frame20 (plain20 n dim k) v.testBit dim slot.val s.phase).basis i = (v <<< k).testBit i := by
-    simpa only [frame20, Matrix20.basis, plain20_size, if_pos ik] using plain20_bits n dim k v i small ik
-  have other (k q : Nat) (qn : n ≤ q) (high : q < n + 31) :
-      (frame20 (plain20 n dim k) v.testBit dim slot.val s.phase).basis q = s.basis (f q) := by
-    have outside : ¬q < n := Nat.not_lt.mpr qn
-    simp only [frame20, Matrix20.basis, plain20_size, if_neg outside]
-    by_cases mid : q < n + 21
-    · have k21 : q - n < 21 := by omega
-      have hfq : f q = tagW (q - n) := by
-        simpa only [show n + (q - n) = q by omega] using hf_tag (q - n) k21
-      rw [hfq, tag (q - n) k21]
-      simp [flags20, qn, mid]
-    · have pos : q - n - 21 < 10 := by omega
-      have hfq : f q = scrW (q - n - 21) := by
-        simpa only [show n + 21 + (q - n - 21) = q by omega] using hf_scr (q - n - 21) pos
-      rw [hfq, scratch _ pos]
-      simp [flags20, mid]
-  have result := run_rename_pool f S inj P scope tape
-    (frame20 (plain20 n dim before) v.testBit dim slot.val s.phase) s rfl (by
-      intro q hq
-      by_cases low : q < n
-      · rw [bankBit before q low, hf_bank q low]; exact (input q low).symm
-      · exact other before q (Nat.le_of_not_lt low) (Finset.mem_range.mp hq))
-  have shift := logical20_action n hn mir slot.val (by have := slot.isLt; omega)
-    (Packed20.coordinates_checked20 n hn) (Packed20.template_action20 n hn slot mir) v.testBit s.phase tape
-  change run P tape (frame20 (plain20 n dim before) _ _ _ _) = frame20 (plain20 n dim after) _ _ _ _ at shift
-  rw [shift] at result
-  refine ⟨?_, result.1, ?_⟩
-  · intro i bound
-    have hi : i ∈ S := Finset.mem_range.mpr (Nat.lt_of_lt_of_le bound (Nat.le_add_right _ _))
-    have bit := (result.2 i hi).trans (bankBit after i bound)
-    rwa [hf_bank i bound] at bit
-  · intro q free
-    by_cases hit : q ∈ S.image f
-    · obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hit
-      have above : n ≤ a := by
-        by_contra! low
-        exact free a low (hf_bank a low)
-      exact Eq.trans (result.2 a ha) (other after a above (Finset.mem_range.mp ha))
-    · exact run_rename_pool_outside f S P scope tape s q hit
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.barrel20_result
 end ECDSAAdd.Entrant.StairPacket.CRTBarrel20
 
 end
@@ -25124,25 +23573,7 @@ theorem retainedLow22 (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2 
     rw [eq] at same ⊢
     exact LeaveShadowRails.retained_of_gaps (2 ^ (b + 1)) _ _ sg same 0 0 (by simp) (by simp)
 
-/-- At farKey 0 with `(H-1)` odd both borrow bits flip (mirrored test); with `(H-1)` even it is the reduced
-borrow. -/
-theorem key0Borrow20 (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2 ^ b) (f : far b 20 z)
-    (k0 : farKey20 b z = 0) (e : Nat) (he : e ≤ (step^[20] (reduced b 20 z)).u) :
-    let F := step^[20] z
-    let r := step^[20] (reduced b 20 z)
-    LeaveCompanion.upperBorrow (2 ^ b) F.u F.v e =
-      if (high b 20 z - 1) % 2 = 1 then
-        (if (r.u - e) / 2 ^ b % 2 = 0 ∧ (r.u + r.v) / 2 ^ b % 2 = 1 then 1 else 0)
-      else LeaveCompanion.upperBorrow (2 ^ b) r.u r.v e := by
-  obtain ⟨bu, bt⟩ := key0Bits20 b z small f k0 e he
-  try dsimp only at bu bt ⊢
-  rw [LeaveShadowRails.borrow_bits _ _ _ _ (Nat.two_pow_pos b),
-    LeaveShadowRails.borrow_bits _ _ _ _ (Nat.two_pow_pos b), bu, bt]
-  generalize ((step^[20] (reduced b 20 z)).u - e) / 2 ^ b = x
-  generalize ((step^[20] (reduced b 20 z)).u + (step^[20] (reduced b 20 z)).v) / 2 ^ b = y
-  generalize high b 20 z - 1 = g
-  split_ifs <;> omega
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Shadow20.key0Borrow20
 /-- Key 0: the short word of the far block ends in v, below `2^b`, on both walks. -/
 theorem key0ShortV20 (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2 ^ b) (f : far b 20 z)
     (k0 : farKey20 b z = 0) : (step^[20] (reduced b 20 z)).v < 2 ^ b := by
@@ -25228,18 +23659,7 @@ theorem limbGaps21_shadow7 (b : Nat) (z : SkywalkNat.State) (small : Shadow7.Sma
   · exact limbGaps21 b z (small f)
   · refine ⟨0, 0, ?_, ?_⟩ <;> simp [reduced, f]
 
-theorem afterThreshold21_shadow7 (b : Nat) (z : SkywalkNat.State) (small : Shadow7.SmallIfFar b 20 z)
-    (e : Nat) (en : e ≤ 1) :
-    let F := step^[20] z
-    let r := step^[20] (reduced b 20 z)
-    (0 < F.u ↔ 0 < r.u) ∧ (¬(far b 20 z ∧ farKey20 b z = 0) → (2 ^ b ≤ F.u - e ↔ 2 ^ b ≤ r.u - e)) := by
-  by_cases f : far b 20 z
-  · exact afterThreshold21 b z (small f) e en
-  · have same : reduced b 20 z = z := by simp [reduced, f]
-    dsimp only
-    rw [same]
-    exact ⟨Iff.rfl, fun _ => Iff.rfl⟩
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Shadow20.afterThreshold21_shadow7
 theorem retainedLow21_shadow7 (b : Nat) (z : SkywalkNat.State) (small : Shadow7.SmallIfFar b 20 z) (sg : Bool) :
     let F := step^[20] z
     let r := step^[20] (reduced b 20 z)
@@ -25261,16 +23681,7 @@ theorem retainedLow22_shadow7 (b : Nat) (z : SkywalkNat.State) (small : Shadow7.
   · exact retainedLow22 b z (small f) sg plain
   · simp [reduced, f]
 
-theorem latch21_shadow7 (b : Nat) (z : SkywalkNat.State) (small : Shadow7.SmallIfFar b 20 z) (e : Nat)
-    (en : e ≤ 1) (he : e ≤ (step^[20] (reduced b 20 z)).u) :
-    (2 ^ b ≤ (step^[20] (reduced b 20 z)).u - e ∨ (far b 20 z ∧ farKey20 b z = 0)) ↔
-      2 ^ b ≤ (step^[20] z).u - e := by
-  by_cases f : far b 20 z
-  · exact latch21 b z (small f) e en he
-  · have same : reduced b 20 z = z := by simp [reduced, f]
-    rw [same]
-    exact ⟨fun h => h.elim id (fun k => absurd k.1 f), Or.inl⟩
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Shadow20.latch21_shadow7
 theorem truth21_shadow7 (b : Nat) (z : SkywalkNat.State) (small : Shadow7.SmallIfFar b 20 z) (sg : Bool) :
     let F := step^[20] z
     let r := step^[20] (reduced b 20 z)
@@ -25448,14 +23859,10 @@ def bankW20 (s i : Nat) : Wire :=
 def poolW20 (s i : Nat) : Wire :=
   if 1603 + i < e0P20 s then 1603 + i else 1613 + i
 
-def storeW20 (s i : Nat) : Wire :=
-  let q := Partial.storeW i
-  if q < e0P20 s then q else q + 10
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Shadow20.storeW20
 theorem tagsP20_length : tagsP20.length = 21 := rfl
 
-theorem tagsP20_nodup : tagsP20.Nodup := by decide
-
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Shadow20.tagsP20_nodup
 theorem tagsP20_range : ∀ q ∈ tagsP20, 1560 ≤ q ∧ q ≤ 1581 := by decide
 
 theorem geom20_facts : ∀ j : Fin 10,
@@ -25780,33 +24187,7 @@ theorem componentRows_keepPrefix (n dim D : Nat) (slot : Fin 22) (mir : Bool)
       exact (matchRows (exitShift mir slot.val) q hr).trans (eq _) |>.symm
   simpa only [Matrix20.read,Array.getElem?_eq_getElem ho,Array.getElem?_eq_getElem hr,Option.getD_some] using result
 
-theorem componentRows20_zero (n dim D : Nat) (slot : Fin 22) (hz : slot.val ≤ 1) (mir : Bool)
-    (rs : Rows) (size : rs.size = n) (high : n ≤ 135) (fit : dim ≤ n-(slot.val-1))
-    (parts : List (Nat × Nat)) (extent_eq : extent20 parts = D) (bound : D ≤ n)
-    (test : residueTable n rs 0 parts = true) :
-    componentRows20 mir slot.val 0 parts (windowRows rs dim 0) = windowRows rs dim 0 := by
-  have he : entryShift mir slot.val = 0 := by cases mir <;> simp [entryShift] <;> omega
-  have hx : exitShift mir slot.val = 0 := by cases mir <;> simp [exitShift] <;> omega
-  have room : dim ≤ width := by unfold width; omega
-  have matchRows : Matches (residueWord rs dim 0) (windowRows rs dim 0) := by
-    intro q hq
-    have inRs : q < rs.size := by simpa only [windowRows_size] using hq
-    rw [read_windowRows rs dim 0 q inRs]
-    exact (residue_word_digit rs dim 0 q room inRs).symm
-  let left := windowRows rs dim 0
-  let out := componentRows20 mir slot.val 0 parts left
-  have leftSize : left.size = n := (windowRows_size ..).trans size
-  have outSize : out.size = n := (componentRows20_size ..).trans leftSize
-  have agree := components20_match n _ 0 slot.val mir parts left leftSize (by omega) matchRows
-  change out = left
-  apply Array.ext (outSize.trans leftSize.symm)
-  intro q ho hr
-  have testBit := residue_table_action n dim slot mir rs size high fit parts (by omega) test q
-  rw [he, hx] at testBit
-  have result : Matrix20.read out q = Matrix20.read left q := by
-    rw [agree q ho, testBit]
-    split <;> exact (matchRows q hr).symm
-  simpa only [Matrix20.read,Array.getElem?_eq_getElem ho,Array.getElem?_eq_getElem hr,Option.getD_some] using result
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.Packed20.componentRows20_zero
 end ECDSAAdd.Entrant.StairPacket.CRTBarrel20.Packed20
 end
 

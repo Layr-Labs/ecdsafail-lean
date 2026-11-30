@@ -495,21 +495,8 @@ open ECDSAAdd.Entrant.FullASelectedDevelop
 set_option maxRecDepth 100000
 set_option maxHeartbeats 500000000
 
-def L := Baselines.layout.dialogStreamedSquareWide
-def c := Baselines.layout.core.generic
-                                                                                                                                                                                   
-                               
-                                                                                                                                                                                                                             
-
-
-
-
-
-
-
-
-
-                         
+-- assemble.py: dropped ECDSAAdd.Entrant.FullAReady.L
+-- assemble.py: dropped ECDSAAdd.Entrant.FullAReady.c
 end ECDSAAdd.Entrant.FullAReady
 
 end
@@ -994,11 +981,8 @@ theorem exitKernel_physical : GatePhysical exitKernel := by
                                                                               
                                                           
                                                                             
-theorem entryKernel_760_free : base 760∉wires entryKernel :=
-  fun used=>Rolling1588.entryKernel_760_free (entryKernel_support_subset used)
-theorem exitKernel_760_free : base 760∉wires exitKernel :=
-  fun used=>Rolling1588.exitKernel_760_free (exitKernel_support_subset used)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588TickGap.entryKernel_760_free
+-- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588TickGap.exitKernel_760_free
 end ECDSAAdd.Entrant.Rolling1588TickGap
 end -- original module boundary
 
@@ -1388,11 +1372,7 @@ theorem generic_sites (L : ControlledPointLayout) (hw : L.Widths) (hn : L.wires.
     (cx cy : Fp) : wires (generic L cx cy)⊆(OB5Support.sites L).toFinset :=
   (generic_support_subset L cx cy).trans (ReflectionE1.generic_sites L hw hn cx cy)
 
-theorem generic_free (L : ControlledPointLayout) (hw : L.Widths) (hn : L.wires.Nodup)
-    (cx cy : Fp) (i : Nat) (hi : i∈[1800,766,765,767,770,1285,1286,769,768,718,719]) :
-    L.core.poolWire i∉wires (generic L cx cy) :=
-  fun used=>ReflectionE1.generic_free L hw hn cx cy i hi (generic_support_subset L cx cy used)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.ReflectionE1TickGap.generic_free
 private theorem suffix_physical (P Q R : Program) (shape : P=Q++R)
     (physical : GatePhysical P) : GatePhysical R := by
   rw [shape,gatePhysical_append] at physical
@@ -9858,15 +9838,7 @@ theorem placedX1_sites (L : ControlledPointLayout) (hw : L.Widths) (k : Nat) :
     wires (renameProgram (wireFn2 L) (renameProgram phaseHost (x1 k)))⊆(OB5Support.sites L).toFinset :=
   OB5Support.placed_support_logical L hw _ (hostedX1_logical k)
 
-theorem hostedX1_labels (k : Nat) (q : Wire) (hq : q∈wires (renameProgram phaseHost (x1 k))) :
-    ∃ j, q=base (E1QubitPlacement.sw (E1QubitPlacement.rhoN j)) ∧
-      (j < 515 ∨ (770 ≤ j ∧ j < 1285) ∨ (1540 ≤ j ∧ j < 1798) ∨ j=721 ∨ j=722 ∨ j=2400) := by
-  rw [renameProgram_support] at hq
-  obtain ⟨a,ha,rfl⟩ := Finset.mem_image.mp hq
-  obtain ⟨b,hb,rfl⟩ := Finset.mem_image.mp (x1_logical k ha)
-  obtain ⟨j,rfl,hj⟩ := E1QubitPlacement.S_cases b hb
-  exact ⟨j,by rw [host_pi,E1QubitPlacement.rho_base,E1QubitPlacement.sig_base],hj⟩
-
+-- assemble.py: dropped ECDSAAdd.Entrant.ExitMergeKernel.hostedX1_labels
 theorem kernelX_physical (k : Nat) : GatePhysical (kernelX k) := by
   have old := Rolling1588TickGap.exitKernel_physical
   simp only [Rolling1588TickGap.exitKernel,Rolling1588TickGap.kernel,gatePhysical_append] at old
@@ -9886,30 +9858,8 @@ theorem restXX_physical (L : ControlledPointLayout) (hw : L.Widths) (hn : L.wire
   rw [exit_splitX,gatePhysical_append] at e
   exact e.2
 
-theorem sw760 (j : Nat)
-    (hj : j < 515 ∨ (770 ≤ j ∧ j < 1285) ∨ (1540 ≤ j ∧ j < 1798) ∨ j=721 ∨ j=722 ∨ j=2400) :
-    E1QubitPlacement.sw (E1QubitPlacement.rhoN j)≠760 := by
-  have range:=E1QubitPlacement.rhoN_range j hj
-  generalize E1QubitPlacement.rhoN j=i at range ⊢
-  unfold E1QubitPlacement.Rng at range
-  unfold E1QubitPlacement.sw
-  split_ifs <;> omega
-
-theorem kernelX_760_free (k : Nat) : base 760∉wires (kernelX k) := by
-  have old := Rolling1588TickGap.exitKernel_760_free
-  simp only [Rolling1588TickGap.exitKernel,Rolling1588TickGap.kernel,wires_append,
-    renameProgram_support,Finset.mem_union,not_or] at old
-  simp only [kernelX,wires_append,renameProgram_support,Finset.mem_union,not_or]
-  refine ⟨old.1,old.2.1,?_⟩
-  intro h
-  obtain ⟨a,ha,e⟩ := Finset.mem_image.mp h
-  rcases Finset.mem_union.mp (lx_support k ha) with h1|h1
-  · exact old.2.2 (Finset.mem_image.mpr ⟨a,h1,e⟩)
-  · obtain ⟨j,e',hj⟩ := hostedX1_labels k (phaseHost a) (by
-      rw [renameProgram_support]; exact Finset.mem_image.mpr ⟨a,h1,rfl⟩)
-    rw [e] at e'
-    exact sw760 j hj (base_injective e').symm
-
+-- assemble.py: dropped ECDSAAdd.Entrant.ExitMergeKernel.sw760
+-- assemble.py: dropped ECDSAAdd.Entrant.ExitMergeKernel.kernelX_760_free
 end ECDSAAdd.Entrant.ExitMergeKernel
 
 end -- exit merge section
@@ -11899,21 +11849,7 @@ theorem program761_support (L : ControlledPointLayout) (hw : L.Widths) (hn : L.w
     exact List.mem_toFinset.mpr (by unfold OB5Support.sites; exact List.mem_append_right _ pm)
   · exact old (Finset.mem_of_mem_erase e)
 
-theorem program761_free_old (L : ControlledPointLayout) (hw : L.Widths) (hn : L.wires.Nodup)
-    (i : Nat) (hi : i∈[1800,766,765,767,770,1285,1286,769,768,718,719]) :
-    L.core.poolWire i∉wires (program761 L) := by
-  intro used
-  have ib : i<2613 := by simp at hi; omega
-  rcases Finset.mem_union.mp (program761_support_subset L hw hn used) with e|e
-  · obtain ⟨k,hk,ek⟩ := sqSites761_mem L _ e
-    have kb : k<2613 := by simp only [siteIdx761,List.mem_cons,List.not_mem_nil,or_false] at hk; omega
-    have := pool_inj L hw hn i k ib kb ek
-    subst this
-    simp only [siteIdx761,List.mem_cons,List.not_mem_nil,or_false] at hk
-    simp at hi
-    omega
-  · exact ReflectionE1Low48Square.free L hw hn i hi (Finset.mem_of_mem_erase e)
-
+-- assemble.py: dropped ECDSAAdd.Entrant.B3CarryPort.program761_free_old
 private theorem replace_physical10 (L : CuccaroStreamedSquareWideLayout) (ext : List Wire) (c : Wire)
     (src dst : List Wire) (P Q : Program) (g : Wire)
     (old : GatePhysical (ParkCopy10.withLowK2P10 L ext c src dst Q g)) (new : GatePhysical P) :
@@ -12049,10 +11985,7 @@ attribute [local irreducible] run wires toffoliCount measurementCount gateSlots
 def squareEntry (L : ControlledPointLayout) (k : Fp) : Program :=
   B3CarryPort.program761 L++E1ReflectedPlacement.entryR L k
 
-def secondStage (L : ControlledPointLayout) (k cy : Fp) : Program :=
-  squareEntry L k++ReflectionE1TickGap.restX L++exitY L cy
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.ReflectionE1TickGapLow48.secondStage
 theorem squareEntry_base (L : ControlledPointLayout) (hw : L.Widths) (hn : L.wires.Nodup)
     (k X Y : Fp) (G : Bool) (origin : BasisState) (s : State) (m1 m2 : List Bool)
     (v : PointDialogValues L X Y G origin s.basis) :
@@ -12123,10 +12056,7 @@ include hw hn
 
 end CorrectStages
 
-/-- The second stage with the last reverse tick and the trailing constant negation merged. -/
-def secondStageX (L : ControlledPointLayout) (k cy cx : Fp) : Program :=
-  squareEntry L k++ExitMergeKernel.restXX L cx.val++exitY L cy
-
+-- assemble.py: dropped ECDSAAdd.Entrant.ReflectionE1TickGapLow48.secondStageX
 section CorrectStagesX
 variable (L : ControlledPointLayout) (hw : L.Widths) (hn : L.wires.Nodup)
 include hw hn
@@ -12157,18 +12087,9 @@ include hw hn
 
 end CorrectStagesX
 
-def generic (L : ControlledPointLayout) (cx cy : Fp) : Program :=
-  ReflectionE1TickGap.entryStage L (-cx) (-cy)++secondStageX L (ReflectionE1.correction cx) cy cx
-
-def mid (L : ControlledPointLayout) (cx cy : Fp) : Program :=
-  clrF L++renameProgram (swapF L) (generic L cx cy)++clrF L
-
-def gen (L : ControlledPointLayout) (cx cy : Fp) : Program :=
-  zrep L++mid L cx cy++zrep L
-
-
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.ReflectionE1TickGapLow48.generic
+-- assemble.py: dropped ECDSAAdd.Entrant.ReflectionE1TickGapLow48.mid
+-- assemble.py: dropped ECDSAAdd.Entrant.ReflectionE1TickGapLow48.gen
 section Correct
 variable (L : ControlledPointLayout) (hw : L.Widths) (hn : L.wires.Nodup)
 include hw hn
@@ -12298,244 +12219,7 @@ include hw hn
 
 end Correct
 
-attribute [local irreducible] squareEntry secondStage generic mid gen
-  ReflectionE1.squareEntry ReflectionE1Square.program ReflectionE1Low48Square.program
-  ReflectionE1TickGap.entryStage ReflectionE1TickGap.secondStage ReflectionE1TickGap.restX
-  ReflectionE1TickGap.generic ReflectionE1TickGap.gen
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                                                   
-                                                             
-            
-                                                           
-       
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                                                                              
-                                                                                                         
-                                                                                           
-                                                                                
-                                                                                  
-
-
-
-
-
-
-                                                                                     
-                                                   
-                            
-                               
-                                                                                                    
-                                                                                                        
-
-                                                 
-                                                                    
-                
-                                                                                                             
-                                                                        
-                                                                        
-                                                                             
-            
-                                                              
-                                                                                             
-       
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+attribute [local irreducible] squareEntry ReflectionE1.squareEntry ReflectionE1Square.program ReflectionE1Low48Square.program ReflectionE1TickGap.entryStage ReflectionE1TickGap.secondStage ReflectionE1TickGap.restX ReflectionE1TickGap.generic ReflectionE1TickGap.gen
 end ECDSAAdd.Entrant.ReflectionE1TickGapLow48
 end -- original module boundary
 
@@ -13939,75 +13623,7 @@ set_option linter.unusedVariables false
 attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires
 private instance : NeZero p := ⟨by norm_num [p]⟩
 
-def squareEntry (L:ControlledPointLayout) (B:Program) (k:Fp) : Program :=
- A161Square.program L B++E1ReflectedPlacement.entryR L (k-(A161Low4Offsets.delta:Fp))
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.A161Low4Entry.squareEntry
 end ECDSAAdd.Entrant.A161Low4Entry
 
 end
@@ -14111,59 +13727,10 @@ set_option maxRecDepth 100000
 set_option maxHeartbeats 50000000
 attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires List.toFinset
 
-private def pointRegEq : DecidableEq PointReg := by
- intro a b
- cases a
- cases b
- rename_i a0 a1 a2 b0 b1 b2
- exact decidable_of_iff (a0=b0 ∧ a1=b1 ∧ a2=b2) (by simp only [PointReg.mk.injEq])
-private def pointAddEq : DecidableEq PointAddLayout := by
- letI := pointRegEq
- intro a b
- cases a
- cases b
- rename_i a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17 a18 a19 a20 b0 b1 b2 b3 b4 b5 b6 b7 b8 b9 b10 b11 b12 b13 b14 b15 b16 b17 b18 b19 b20
- exact decidable_of_iff (a0=b0 ∧ a1=b1 ∧ a2=b2 ∧ a3=b3 ∧ a4=b4 ∧ a5=b5 ∧ a6=b6 ∧ a7=b7 ∧ a8=b8 ∧ a9=b9 ∧ a10=b10 ∧ a11=b11 ∧ a12=b12 ∧ a13=b13 ∧ a14=b14 ∧ a15=b15 ∧ a16=b16 ∧ a17=b17 ∧ a18=b18 ∧ a19=b19 ∧ a20=b20) (by simp only [PointAddLayout.mk.injEq])
-private def layoutEq : DecidableEq ControlledPointLayout := by
- letI := pointAddEq
- intro a b
- cases a
- cases b
- rename_i a0 a1 a2 a3 a4 b0 b1 b2 b3 b4
- exact decidable_of_iff (a0=b0 ∧ a1=b1 ∧ a2=b2 ∧ a3=b3 ∧ a4=b4) (by simp only [ControlledPointLayout.mk.injEq])
-
-
-
-
-
-
-def squareEntry (L:ControlledPointLayout) (k:Fp) : Program :=
- letI := layoutEq
- if L=Baselines.layout then A161Low4Entry.squareEntry Baselines.layout A161Low4FixedFold.body k
- else B3CarryPort.program761 L++E1ReflectedPlacement.entryR L k
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.A161Low4Select.pointRegEq
+-- assemble.py: dropped ECDSAAdd.Entrant.A161Low4Select.pointAddEq
+-- assemble.py: dropped ECDSAAdd.Entrant.A161Low4Select.layoutEq
+-- assemble.py: dropped ECDSAAdd.Entrant.A161Low4Select.squareEntry
 end ECDSAAdd.Entrant.A161Low4Select
 
 end
@@ -14197,124 +13764,15 @@ theorem coarse_cons (d:Wire) (xs:List Wire) (P:Program) (h:wires P⊆(d::xs).toF
 
 
 
-theorem actual_coarse : wires A161Low4FixedFold.body⊆insert A161Low4FixedFold.d
- (A161Low4FixedFold.g::A161Low4FixedFold.L.wires).toFinset :=
- coarse_cons _ _ _ A161Low4FixedFold.body_support
-
-theorem actual_fine : wires A161Low4FixedFold.body⊆insert A161Low4FixedFold.d
- (wires (InverseCarryDevelop.hostedADual A161Low4FixedFold.L
-  (LowZero18Square.foldPerm A161Low4FixedFold.L (OwnDiagAll12Square.kext Baselines.layout)) A161Low4FixedFold.g)) := by
- have he := OwnDiagAll12Square.kext_ok Baselines.layout Baselines.layout_widths Baselines.layout_nodup
- have fixed := ParkCarryDevelop.fold_fixes_sumCarry A161Low4FixedFold.L A161Low4FixedFold.hw A161Low4FixedFold.hn
-  (OwnDiagAll12Square.kext Baselines.layout) he.len
-  (fun q hq h=>he.away q hq (List.mem_cons_of_mem _ h))
- exact fine_hosted A161Low4FixedFold.L A161Low4FixedFold.hw A161Low4FixedFold.g A161Low4FixedFold.d _ fixed
-  A161Low4FixedFold.body A161Low4Fine.body_fine
-
-
-
-
-
-
-theorem actual_program_free (i:Nat) (hi:i∈[1800,766,765,767,770,1285,1286,769,768,718,719]) :
- Baselines.layout.core.poolWire i∉wires (A161Square.program Baselines.layout A161Low4FixedFold.body) :=
- A161ProgramSupport.program_free_old Baselines.layout Baselines.layout_widths Baselines.layout_nodup i hi
-  A161Low4FixedFold.body actual_coarse actual_fine
-
-
-
-
-
-
-private def logicalTarget (i : Nat) : Nat :=
-  if i=1800 then 2312 else if i=770 then 1026 else if i=1285 then 1541 else
-    if i=1286 then 1542 else if i=769 then 1797 else i
-
-private theorem target_facts (L : ControlledPointLayout) (i : Nat)
-    (hi : i∈[1800,766,765,767,770,1285,1286,769,768,718,719]) :
-    wireFn2 L (base (logicalTarget i))=L.core.poolWire i ∧
-    base (logicalTarget i)∈OB5Support.logicalSites ∧
-    logicalTarget i∈[2312,766,765,767,1026,1541,1542,1797,768,718,719] := by
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hi
-  rcases hi with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-  all_goals refine ⟨rfl,?_,by decide⟩
-  all_goals
-    apply List.mem_toFinset.mpr
-    apply List.mem_map.mpr
-    refine ⟨_,?_,rfl⟩
-    simp only [logicalTarget,OB5Support.logicalIndices,List.mem_append,List.mem_range'_1,
-      List.mem_cons,List.not_mem_nil,or_false]
-    norm_num
-
-private theorem placed_free (L : ControlledPointLayout) (hw : L.Widths) (hn : L.wires.Nodup)
-    (P : Program) (support : wires P⊆OB5Support.logicalSites) (i : Nat)
-    (hi : i∈[1800,766,765,767,770,1285,1286,769,768,718,719])
-    (free : base (logicalTarget i)∉wires P) :
-    L.core.poolWire i∉wires (renameProgram (wireFn2 L) P) := by
-  obtain ⟨map,logical,_⟩:=target_facts L i hi
-  rw [renameProgram_support]
-  intro used
-  obtain ⟨q,hq,eq⟩:=Finset.mem_image.mp used
-  have same : wireFn2 L q=wireFn2 L (base (logicalTarget i)):=eq.trans map.symm
-  have back:=(placement2 L hw hn).injectiveOnSlots q
-    (ArithmeticOB5.logical_sub_old (support hq)) (base (logicalTarget i))
-    (ArithmeticOB5.logical_sub_old logical) same
-  exact free (back ▸ hq)
-
-private theorem reflected_logical (k : Nat) :
-    wires (renameProgram E1QubitPlacement.sig (renameProgram E1QubitPlacement.rho
-      (E1Reflected.merged base (base 2400) k)))⊆OB5Support.logicalSites := by
-  intro q hq
-  simp only [renameProgram_support,Finset.mem_image] at hq
-  obtain ⟨a,⟨b,hb,rfl⟩,rfl⟩:=hq
-  obtain ⟨j,rfl,hj⟩:=E1QubitPlacement.S_cases b (E1ReflectedPlacement.mergedR_S k hb)
-  rw [E1QubitPlacement.rho_base,E1QubitPlacement.sig_base]
-  exact E1QubitPlacement.sw_logical _ (E1QubitPlacement.rhoN_range j hj)
-
-theorem reflected_free (L : ControlledPointLayout) (hw : L.Widths) (hn : L.wires.Nodup)
-    (k : Fp) (i : Nat) (hi : i∈[1800,766,765,767,770,1285,1286,769,768,718,719]) :
-    L.core.poolWire i∉wires (E1ReflectedPlacement.entryR L k) := by
-  have h:=placed_free L hw hn _ (reflected_logical k.val) i hi
-    (E1ReflectedPlacement.logicalR_omits k.val _ (target_facts L i hi).2.2)
-  simpa only [E1ReflectedPlacement.entryR,renameProgram_comp,E1QubitPlacement.pmapR,
-    E1QubitPlacement.pmap,Function.comp_def] using h
-
-
-
-
-
-
-
-
-
-
-
-
-theorem free (L:ControlledPointLayout) (hw:L.Widths) (hn:L.wires.Nodup) (k:Fp)
- (i:Nat) (hi:i∈[1800,766,765,767,770,1285,1286,769,768,718,719]) :
- L.core.poolWire i∉wires (A161Low4Select.squareEntry L k) := by
- classical
- by_cases h:L=Baselines.layout
- · subst L
-   simp only [A161Low4Select.squareEntry,if_true,A161Low4Entry.squareEntry,wires_append,Finset.mem_union,not_or]
-   exact ⟨actual_program_free i hi,reflected_free _ hw hn _ i hi⟩
- · simp only [A161Low4Select.squareEntry,if_neg h,wires_append,Finset.mem_union,not_or]
-   exact ⟨B3CarryPort.program761_free_old L hw hn i hi,reflected_free L hw hn k i hi⟩
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.A161Low4StageProps.actual_coarse
+-- assemble.py: dropped ECDSAAdd.Entrant.A161Low4StageProps.actual_fine
+-- assemble.py: dropped ECDSAAdd.Entrant.A161Low4StageProps.actual_program_free
+-- assemble.py: dropped ECDSAAdd.Entrant.A161Low4StageProps.logicalTarget
+-- assemble.py: dropped ECDSAAdd.Entrant.A161Low4StageProps.target_facts
+-- assemble.py: dropped ECDSAAdd.Entrant.A161Low4StageProps.placed_free
+-- assemble.py: dropped ECDSAAdd.Entrant.A161Low4StageProps.reflected_logical
+-- assemble.py: dropped ECDSAAdd.Entrant.A161Low4StageProps.reflected_free
+-- assemble.py: dropped ECDSAAdd.Entrant.A161Low4StageProps.free
 end ECDSAAdd.Entrant.A161Low4StageProps
 
 end
@@ -14331,55 +13789,8 @@ set_option maxRecDepth 100000
 set_option maxHeartbeats 50000000
 attribute [local irreducible] ECDSAAdd.toffoliCount ECDSAAdd.measurementCount Challenge.gateSlots
 
-noncomputable def bodyProgram (L:ControlledPointLayout) : Program :=
- letI := Classical.propDecidable
- if L=layout then A161Square.program layout A161Low4FixedFold.body else B3CarryPort.program761 L
-
-noncomputable def saved (L:ControlledPointLayout) : Nat :=
- toffoliCount (ReflectionE1Square.program L)-(toffoliCount (bodyProgram L)+3064)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.A161Low4StageCounts.bodyProgram
+-- assemble.py: dropped ECDSAAdd.Entrant.A161Low4StageCounts.saved
 open A161Low4FixedFold in
 theorem bodyMS : measurementCount A161Low4FixedFold.body=3077 ∧
  gateSlots A161Low4FixedFold.body≤112000 := by
@@ -15599,90 +15010,8 @@ set_option maxRecDepth 100000
 set_option maxHeartbeats 50000000
 attribute [local irreducible] ECDSAAdd.toffoliCount ECDSAAdd.measurementCount Challenge.gateSlots
 
-noncomputable def bodyProgram (L:ControlledPointLayout) : Program :=
- letI := Classical.propDecidable
- if L=layout then C163Low4Square.program layout A161Low4FixedFold.body C163Low4Middle.body else B3CarryPort.program761 L
-
-noncomputable def saved (L:ControlledPointLayout) : Nat :=
- toffoliCount (ReflectionE1Square.program L)-(toffoliCount (bodyProgram L)+3064)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.C163Low4StageCounts.bodyProgram
+-- assemble.py: dropped ECDSAAdd.Entrant.C163Low4StageCounts.saved
 end ECDSAAdd.Entrant.C163Low4StageCounts
 
 end
@@ -16793,11 +16122,8 @@ set_option maxHeartbeats 50000000
 set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
 attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires
-abbrev CM := ZeroSetDevelop.CheckedS LowAccCarryDevelop.hosts88 (FullBTemp.middle L LowAccCarryDevelop.c)
-
-def loop (cm : CM) : Program := ReorderedABuild.build 89 acc pad bank cin src hosts ++
- cm.out ++ ReorderedAUnbuild.unbuild 89 acc pad bank cin src hosts
-
+-- assemble.py: dropped ECDSAAdd.Entrant.ReorderedBLoopResearch.CM
+-- assemble.py: dropped ECDSAAdd.Entrant.ReorderedBLoopResearch.loop
 theorem old_plain_free : ∀ h ∈ hosts,h ∉ wires oldBuild ∧ h ∉ wires oldUnbuild := by
  intro h hh
  exact InverseCarryDevelop.wloop_original_off ga pad bank cin src h LowAccCarryDevelop.ga_length
@@ -16890,8 +16216,7 @@ attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires ECDSAAdd.measurementCo
 def actualLoop : Program := ReorderedABuild.build 89 acc pad bank cin src hosts ++
  SixCarryLoopAnchor.output ++ ReorderedAUnbuild.unbuild 89 acc pad bank cin src hosts
 
-attribute [local irreducible] actualLoop ReorderedBLoopResearch.loop
-
+attribute [local irreducible] actualLoop
 def rawBody : Program := LocalSevenBody.bodyForBoth L actualLoop LocalEFoldOptimize.improved LocalRebuild.improved
 
 
@@ -17946,59 +17271,8 @@ attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires ECDSAAdd.measurementCo
  LocalEFoldOptimize.improved LocalRebuild.improved LocalSevenBody.bodyForBoth
  FullBTemp.middle ZeroSetDevelop.compileS?
 
-def actualLoop : Program := ReorderedABuild.build 89 acc pad bank cin src hosts ++
- SixCarryLoopAnchor.output ++ HighUnbuildBResearch.unbuild acc
-
-attribute [local irreducible] actualLoop HighBLoopResearch.loop
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.HighBBodyWindowResearch.actualLoop
+attribute [local irreducible] HighBLoopResearch.loop
 end ECDSAAdd.Entrant.HighBBodyWindowResearch
 
 end
@@ -18245,51 +17519,11 @@ set_option maxHeartbeats 50000000
 set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
 attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires
-abbrev CM:=HighBLoopResearch.CM
-
+-- assemble.py: dropped ECDSAAdd.Entrant.HighBHeadLoopResearch.CM
 def withMiddle(p:Program):Program:=KnownBHeadResearch.output++
  (ReorderedGenericCache.cachedAdd 89 src ((acc.take 138).drop 10) (bank.take 127) hosts cin++
  (A161Carry.buildPost acc pad bank cin src++(p++HighUnbuildBResearch.unbuild acc)))
-def loop(cm:CM):Program:=withMiddle cm.out
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+-- assemble.py: dropped ECDSAAdd.Entrant.HighBHeadLoopResearch.loop
 end ECDSAAdd.Entrant.HighBHeadLoopResearch
 
 section
@@ -18309,8 +17543,7 @@ attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires ECDSAAdd.measurementCo
 
 def actualLoop : Program := HighBHeadLoopResearch.withMiddle SixCarryLoopAnchor.output
 
-attribute [local irreducible] actualLoop HighBHeadLoopResearch.loop
-
+attribute [local irreducible] actualLoop
 def rawBody : Program := LocalSevenBody.bodyForBoth L actualLoop LocalEFoldOptimize.improved LocalRebuild.improved
 
 
