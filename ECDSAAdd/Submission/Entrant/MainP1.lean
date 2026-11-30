@@ -10,737 +10,6 @@ import ECDSAAdd.Submission.Entrant.OddField
 import ECDSAAdd.Framework.RecordedPaths
 import ECDSAAdd.Framework.MeasuredLocality
 
--- ==== begin: low zero cells of the B e-fold adder ====
-section AffineEFoldS
-/-! # Low zero cells of the B e-fold adder
-
-The B e-fold adds the accumulator `4294968272 * E` (`4294968272 = 0x1000003D0`) into `out` with
-`mappedAdd`.  The four low accumulator bits are therefore zero, and the adder's carry-in and carry
-wires are clean at the adder's entry.  The four outermost `majority` cells of `mappedAdd` run
-first, before any other gate of the adder, and each is the identity in that state (its source bit
-and carry-in are `false`, so every `CX` and the `CCX` are no-ops).  `skip4` drops them: four
-Toffolis and 24 gate slots fewer, the same measurements, and the same run on every state the
-e-fold reaches. -/
-
-namespace ECDSAAdd.Entrant.StairSquareBEFoldS
-open ECDSAAdd ECDSAAdd.Entrant Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout RecordedQuantum
-open StairSquareBMapped ControlLoan1589BFFold StairSquareBEFold
-set_option autoImplicit false
-set_option maxHeartbeats 8000000
-set_option linter.unusedSimpArgs false
-set_option linter.unusedVariables false
-
-/-- `mappedAdd` without its four outermost majority cells. -/
-def skip4 : List MappedBit → List Wire → List Wire → Wire → Program
-  | b0::b1::b2::b3::b4::rest, y0::y1::y2::y3::y4::ys, c0::c1::c2::c3::cs, cin =>
-      mappedAdd (b4::rest) (y4::ys) cs c3 ++ mappedEraseCarry b3 y3 c2 c3 ++ mappedSum b3 y3 c2 ++
-        (mappedEraseCarry b2 y2 c1 c2 ++ mappedSum b2 y2 c1 ++
-          (mappedEraseCarry b1 y1 c0 c1 ++ mappedSum b1 y1 c0 ++
-            (mappedEraseCarry b0 y0 cin c0 ++ mappedSum b0 y0 cin)))
-  | bits, ys, cs, cin => mappedAdd bits ys cs cin
-
-/-- The four majority cells of the low positions. -/
-def low4 : List MappedBit → List Wire → List Wire → Wire → Program
-  | b0::b1::b2::b3::_::_, y0::y1::y2::y3::_::_, c0::c1::c2::c3::_, cin =>
-      mappedMajority b0 y0 cin c0 ++ (mappedMajority b1 y1 c0 c1 ++ (mappedMajority b2 y2 c1 c2 ++
-        mappedMajority b3 y3 c2 c3))
-  | _, _, _, _ => []
-
-theorem mappedAdd_split (bits : List MappedBit) (ys cs : List Wire) (cin : Wire) :
-    mappedAdd bits ys cs cin = low4 bits ys cs cin ++ skip4 bits ys cs cin := by
-  match bits, ys, cs with
-  | b0::b1::b2::b3::b4::rest, y0::y1::y2::y3::y4::ys, c0::c1::c2::c3::cs =>
-    simp only [mappedAdd, low4, skip4, List.append_assoc]
-  | [], _, _ => simp [low4, skip4]
-  | [_], _, _ => simp [low4, skip4]
-  | [_,_], _, _ => simp [low4, skip4]
-  | [_,_,_], _, _ => simp [low4, skip4]
-  | [_,_,_,_], _, _ => simp [low4, skip4]
-  | _::_::_::_::_::_, [], _ => simp [low4, skip4]
-  | _::_::_::_::_::_, [_], _ => simp [low4, skip4]
-  | _::_::_::_::_::_, [_,_], _ => simp [low4, skip4]
-  | _::_::_::_::_::_, [_,_,_], _ => simp [low4, skip4]
-  | _::_::_::_::_::_, [_,_,_,_], _ => simp [low4, skip4]
-  | _::_::_::_::_::_, _::_::_::_::_::_, [] => simp [low4, skip4]
-  | _::_::_::_::_::_, _::_::_::_::_::_, [_] => simp [low4, skip4]
-  | _::_::_::_::_::_, _::_::_::_::_::_, [_,_] => simp [low4, skip4]
-  | _::_::_::_::_::_, _::_::_::_::_::_, [_,_,_] => simp [low4, skip4]
-
-theorem run_cx_zero (a t : Wire) (p : Program) (m : List Bool) (s : State) (h : s.basis a = false) :
-    run (.CX a t :: p) m s = run p m s := by
-  cases s with
-  | mk ph bs =>
-    simp only at h
-    simp only [run, writeBit, h, Bool.xor_false, Function.update_eq_self]
-
-theorem run_ccx_zero (a b t : Wire) (p : Program) (m : List Bool) (s : State) (h : s.basis b = false) :
-    run (.CCX a b t :: p) m s = run p m s := by
-  cases s with
-  | mk ph bs =>
-    simp only at h
-    simp only [run, writeBit, h, Bool.and_false, Bool.xor_false, Function.update_eq_self]
-
-theorem majority_id (a y cin c : Wire) (s : State) (m : List Bool)
-    (ha : s.basis a = false) (hc : s.basis cin = false) : run (majority a y cin c) m s = s := by
-  show run [.CX a y, .CX a cin, .CCX y cin c, .CX a c, .CX a cin, .CX a y] m s = s
-  rw [run_cx_zero _ _ _ _ _ ha, run_cx_zero _ _ _ _ _ ha, run_ccx_zero _ _ _ _ _ _ hc,
-    run_cx_zero _ _ _ _ _ ha, run_cx_zero _ _ _ _ _ ha, run_cx_zero _ _ _ _ _ ha]
-  rfl
-
-/-- Source bit read from a clean wire, unflipped. -/
-def ZeroRead (s : BasisState) (b : MappedBit) : Prop := ∃ a, b = {wire := some a, flip := false} ∧ s a = false
-
-theorem mappedMajority_id (b : MappedBit) (y cin c : Wire) (s : State) (m : List Bool)
-    (hb : ZeroRead s.basis b) (hc : s.basis cin = false) : run (mappedMajority b y cin c) m s = s := by
-  obtain ⟨a, rfl, ha⟩ := hb
-  simpa [mappedMajority] using majority_id a y cin c s m ha hc
-
-theorem low4_id (bits : List MappedBit) (ys cs : List Wire) (cin : Wire) (s : State) (m : List Bool)
-    (hb : ∀ b ∈ bits.take 4, ZeroRead s.basis b) (hcin : s.basis cin = false)
-    (hcs : ∀ c ∈ cs.take 3, s.basis c = false) : run (low4 bits ys cs cin) m s = s := by
-  match bits, ys, cs with
-  | b0::b1::b2::b3::b4::rest, y0::y1::y2::y3::y4::ys, c0::c1::c2::c3::cs =>
-    simp only [low4]
-    have h0 := hb b0 (by simp); have h1 := hb b1 (by simp)
-    have h2 := hb b2 (by simp); have h3 := hb b3 (by simp)
-    have e0 := hcs c0 (by simp); have e1 := hcs c1 (by simp); have e2 := hcs c2 (by simp)
-    rw [run_append, mappedMajority_id b0 y0 cin c0 s _ h0 hcin, run_append,
-      mappedMajority_id b1 y1 c0 c1 s _ h1 e0, run_append,
-      mappedMajority_id b2 y2 c1 c2 s _ h2 e1, mappedMajority_id b3 y3 c2 c3 s _ h3 e2]
-  | [], _, _ => rfl
-  | [_], _, _ => rfl
-  | [_,_], _, _ => rfl
-  | [_,_,_], _, _ => rfl
-  | [_,_,_,_], _, _ => rfl
-  | _::_::_::_::_::_, [], _ => rfl
-  | _::_::_::_::_::_, [_], _ => rfl
-  | _::_::_::_::_::_, [_,_], _ => rfl
-  | _::_::_::_::_::_, [_,_,_], _ => rfl
-  | _::_::_::_::_::_, [_,_,_,_], _ => rfl
-  | _::_::_::_::_::_, _::_::_::_::_::_, [] => rfl
-  | _::_::_::_::_::_, _::_::_::_::_::_, [_] => rfl
-  | _::_::_::_::_::_, _::_::_::_::_::_, [_,_] => rfl
-  | _::_::_::_::_::_, _::_::_::_::_::_, [_,_,_] => rfl
-
-theorem mappedMajority_measurements (b : MappedBit) (y cin c : Wire) :
-    measurementCount (mappedMajority b y cin c) = 0 := by
-  cases b with
-  | mk w f => cases w <;> cases f <;> rfl
-
-theorem low4_measurements (bits : List MappedBit) (ys cs : List Wire) (cin : Wire) :
-    measurementCount (low4 bits ys cs cin) = 0 := by
-  unfold low4
-  split
-  · simp only [measurementCount_append, mappedMajority_measurements]
-  · rfl
-
-theorem skip4_run (bits : List MappedBit) (ys cs : List Wire) (cin : Wire) (s : State) (m : List Bool)
-    (hb : ∀ b ∈ bits.take 4, ZeroRead s.basis b) (hcin : s.basis cin = false)
-    (hcs : ∀ c ∈ cs.take 3, s.basis c = false) :
-    run (skip4 bits ys cs cin) m s = run (mappedAdd bits ys cs cin) m s := by
-  rw [mappedAdd_split, run_append, low4_measurements, List.drop_zero,
-    low4_id bits ys cs cin s _ hb hcin hcs]
-
-/-- `qprogM` with `skip4` in place of its `mappedAdd`. -/
-def qprogMs (K : MeasuredCanonicalModLayout) (bits : List MappedBit) (p : Nat) : Program :=
-  notRegister K.out++skip4 (bits++[zbit]) K.extended K.carry K.cin++[.CX K.high K.flag,.X K.flag]++
-    mappedConstAdd (some K.flag) K.out (K.carry.take (K.out.length-1)) K.cin p++[.CX K.flag K.high]++
-    [.X K.high,.X K.flag]++
-    eraseLtChainM K.out bits (K.carry.take (K.out.length-1)) K.cin K.flag
-
-theorem notRegister_frame (r : List Wire) (m : List Bool) (s : State) (q : Wire) (hq : q ∉ r) :
-    (run (notRegister r) m s).basis q = s.basis q := by
-  induction r generalizing s with
-  | nil => rfl
-  | cons w r ih =>
-    have hw : q ≠ w := fun h => hq (h ▸ List.mem_cons_self)
-    have hr : q ∉ r := fun h => hq (List.mem_cons_of_mem _ h)
-    change (run (Instr.X w :: notRegister r) m s).basis q = s.basis q
-    simp only [run]
-    rw [ih _ hr]
-    simp [writeBit, Function.update_of_ne hw]
-
-theorem notRegister_measurements (r : List Wire) : measurementCount (notRegister r) = 0 := by
-  induction r with
-  | nil => rfl
-  | cons w r ih => exact ih
-
-theorem qprogMs_run (K : MeasuredCanonicalModLayout) (bits : List MappedBit) (p : Nat) (s : State) (m : List Bool)
-    (hb : ∀ b ∈ (bits ++ [zbit]).take 4, ZeroRead s.basis b ∧ ∀ a ∈ b.wire, a ∉ K.out)
-    (hcin : s.basis K.cin = false) (hcinOut : K.cin ∉ K.out)
-    (hcs : ∀ c ∈ K.carry.take 3, s.basis c = false ∧ c ∉ K.out) :
-    run (qprogMs K bits p) m s = run (qprogM K bits p) m s := by
-  simp only [qprogMs, qprogM, List.append_assoc]
-  rw [run_append, run_append (notRegister K.out), notRegister_measurements, List.drop_zero,
-    run_append, run_append (mappedAdd _ _ _ _)]
-  set t := run (notRegister K.out) (List.take 0 m) s with ht
-  have keep : ∀ q, q ∉ K.out → t.basis q = s.basis q := fun q hq => notRegister_frame K.out _ s q hq
-  have hb' : ∀ b ∈ (bits ++ [zbit]).take 4, ZeroRead t.basis b := by
-    intro b hb0
-    obtain ⟨⟨a, rfl, ha⟩, hout⟩ := hb b hb0
-    exact ⟨a, rfl, (keep a (hout a rfl)).trans ha⟩
-  have hc' : t.basis K.cin = false := (keep _ hcinOut).trans hcin
-  have hcs' : ∀ c ∈ K.carry.take 3, t.basis c = false := fun c hc => (keep c (hcs c hc).2).trans (hcs c hc).1
-  have hm : measurementCount (skip4 (bits ++ [zbit]) K.extended K.carry K.cin) =
-      measurementCount (mappedAdd (bits ++ [zbit]) K.extended K.carry K.cin) := by
-    rw [mappedAdd_split (bits ++ [zbit]), measurementCount_append, low4_measurements, Nat.zero_add]
-  rw [hm, skip4_run _ _ _ _ t _ hb' hc' hcs']
-
-/-! ### The comparison chain that erases the reduction flag
-
-`eraseLtChainM out bits …` opens with four `borrowM` cells on the same four clean source bits; with the
-chain's carry-in and first carries clean, each is `X a; majority; X a` with a dead majority. -/
-
-def elow4 : List Wire → List MappedBit → List Wire → Wire → Program
-  | a0::a1::a2::a3::_::_, b0::b1::b2::b3::_::_, c0::c1::c2::c3::_, cin =>
-      borrowM a0 b0 cin c0 ++ (borrowM a1 b1 c0 c1 ++ (borrowM a2 b2 c1 c2 ++ borrowM a3 b3 c2 c3))
-  | _, _, _, _ => []
-
-def eskip4 : List Wire → List MappedBit → List Wire → Wire → Wire → Program
-  | a0::a1::a2::a3::a4::as, b0::b1::b2::b3::b4::bs, c0::c1::c2::c3::cs, cin, t =>
-      eraseLtChainM (a4::as) (b4::bs) cs c3 t ++ eraseM a3 b3 c2 c3 ++
-        (eraseM a2 b2 c1 c2 ++ (eraseM a1 b1 c0 c1 ++ eraseM a0 b0 cin c0))
-  | as, bs, cs, cin, t => eraseLtChainM as bs cs cin t
-
-theorem eraseLt_split (as : List Wire) (bs : List MappedBit) (cs : List Wire) (cin t : Wire) :
-    eraseLtChainM as bs cs cin t = elow4 as bs cs cin ++ eskip4 as bs cs cin t := by
-  match as, bs, cs with
-  | a0::a1::a2::a3::a4::as, b0::b1::b2::b3::b4::bs, c0::c1::c2::c3::cs =>
-    simp only [eraseLtChainM, elow4, eskip4, List.append_assoc]
-  | [], _, _ => simp [elow4, eskip4]
-  | [_], _, _ => simp [elow4, eskip4]
-  | [_,_], _, _ => simp [elow4, eskip4]
-  | [_,_,_], _, _ => simp [elow4, eskip4]
-  | [_,_,_,_], _, _ => simp [elow4, eskip4]
-  | _::_::_::_::_::_, [], _ => simp [elow4, eskip4]
-  | _::_::_::_::_::_, [_], _ => simp [elow4, eskip4]
-  | _::_::_::_::_::_, [_,_], _ => simp [elow4, eskip4]
-  | _::_::_::_::_::_, [_,_,_], _ => simp [elow4, eskip4]
-  | _::_::_::_::_::_, [_,_,_,_], _ => simp [elow4, eskip4]
-  | _::_::_::_::_::_, _::_::_::_::_::_, [] => simp [elow4, eskip4]
-  | _::_::_::_::_::_, _::_::_::_::_::_, [_] => simp [elow4, eskip4]
-  | _::_::_::_::_::_, _::_::_::_::_::_, [_,_] => simp [elow4, eskip4]
-  | _::_::_::_::_::_, _::_::_::_::_::_, [_,_,_] => simp [elow4, eskip4]
-
-theorem run_x_x (a : Wire) (m m' : List Bool) (s : State) : run [.X a] m (run [.X a] m' s) = s := by
-  cases s with
-  | mk ph bs => simp [run, writeBit, Function.update_idem, Function.update_eq_self]
-
-theorem borrowM_id (a : Wire) (b : MappedBit) (cin c : Wire) (s : State) (m : List Bool)
-    (hb : ZeroRead s.basis b) (hc : s.basis cin = false) (hab : ∀ w ∈ b.wire, a ≠ w) (hac : a ≠ cin) :
-    run (borrowM a b cin c) m s = s := by
-  obtain ⟨w, rfl, hw⟩ := hb
-  have hw' : a ≠ w := hab w rfl
-  unfold borrowM
-  rw [run_append, run_append]
-  set s1 := run [.X a] (List.take (measurementCount [.X a]) m) s with hs1
-  have e1 : s1.basis w = false := by
-    rw [hs1]; simp [run, writeBit, Function.update_of_ne hw'.symm, hw]
-  have e2 : s1.basis cin = false := by
-    rw [hs1]; simp [run, writeBit, Function.update_of_ne (Ne.symm hac), hc]
-  rw [mappedMajority_id _ a cin c s1 _ ⟨w, rfl, e1⟩ e2, hs1, run_x_x]
-
-theorem borrowM_measurements (a : Wire) (b : MappedBit) (cin c : Wire) :
-    measurementCount (borrowM a b cin c) = 0 := by
-  unfold borrowM
-  simp only [measurementCount_append, mappedMajority_measurements]
-  rfl
-
-theorem elow4_measurements (as : List Wire) (bs : List MappedBit) (cs : List Wire) (cin : Wire) :
-    measurementCount (elow4 as bs cs cin) = 0 := by
-  unfold elow4
-  split
-  · simp only [measurementCount_append, borrowM_measurements]
-  · rfl
-
-theorem elow4_id (as : List Wire) (bs : List MappedBit) (cs : List Wire) (cin : Wire) (s : State) (m : List Bool)
-    (hb : ∀ b ∈ bs.take 4, ZeroRead s.basis b) (hcin : s.basis cin = false)
-    (hcs : ∀ c ∈ cs.take 3, s.basis c = false)
-    (hd : ∀ x ∈ as.take 4, x ≠ cin ∧ (∀ c ∈ cs.take 3, x ≠ c) ∧ (∀ b ∈ bs.take 4, ∀ w ∈ b.wire, x ≠ w)) :
-    run (elow4 as bs cs cin) m s = s := by
-  match as, bs, cs with
-  | a0::a1::a2::a3::a4::as, b0::b1::b2::b3::b4::bs, c0::c1::c2::c3::cs =>
-    simp only [elow4]
-    have h0 := hb b0 (by simp); have h1 := hb b1 (by simp)
-    have h2 := hb b2 (by simp); have h3 := hb b3 (by simp)
-    have e0 := hcs c0 (by simp); have e1 := hcs c1 (by simp); have e2 := hcs c2 (by simp)
-    have d0 := hd a0 (by simp); have d1 := hd a1 (by simp)
-    have d2 := hd a2 (by simp); have d3 := hd a3 (by simp)
-    rw [run_append, borrowM_id a0 b0 cin c0 s _ h0 hcin (d0.2.2 b0 (by simp)) d0.1, run_append,
-      borrowM_id a1 b1 c0 c1 s _ h1 e0 (d1.2.2 b1 (by simp)) (d1.2.1 c0 (by simp)), run_append,
-      borrowM_id a2 b2 c1 c2 s _ h2 e1 (d2.2.2 b2 (by simp)) (d2.2.1 c1 (by simp)),
-      borrowM_id a3 b3 c2 c3 s _ h3 e2 (d3.2.2 b3 (by simp)) (d3.2.1 c2 (by simp))]
-  | [], _, _ => rfl
-  | [_], _, _ => rfl
-  | [_,_], _, _ => rfl
-  | [_,_,_], _, _ => rfl
-  | [_,_,_,_], _, _ => rfl
-  | _::_::_::_::_::_, [], _ => rfl
-  | _::_::_::_::_::_, [_], _ => rfl
-  | _::_::_::_::_::_, [_,_], _ => rfl
-  | _::_::_::_::_::_, [_,_,_], _ => rfl
-  | _::_::_::_::_::_, [_,_,_,_], _ => rfl
-  | _::_::_::_::_::_, _::_::_::_::_::_, [] => rfl
-  | _::_::_::_::_::_, _::_::_::_::_::_, [_] => rfl
-  | _::_::_::_::_::_, _::_::_::_::_::_, [_,_] => rfl
-  | _::_::_::_::_::_, _::_::_::_::_::_, [_,_,_] => rfl
-
-theorem eskip4_run (as : List Wire) (bs : List MappedBit) (cs : List Wire) (cin t : Wire) (s : State) (m : List Bool)
-    (hb : ∀ b ∈ bs.take 4, ZeroRead s.basis b) (hcin : s.basis cin = false)
-    (hcs : ∀ c ∈ cs.take 3, s.basis c = false)
-    (hd : ∀ x ∈ as.take 4, x ≠ cin ∧ (∀ c ∈ cs.take 3, x ≠ c) ∧ (∀ b ∈ bs.take 4, ∀ w ∈ b.wire, x ≠ w)) :
-    run (eskip4 as bs cs cin t) m s = run (eraseLtChainM as bs cs cin t) m s := by
-  rw [eraseLt_split, run_append, elow4_measurements, List.drop_zero,
-    elow4_id as bs cs cin s _ hb hcin hcs hd]
-
-theorem elow4_toffoli (as : List Wire) (bs : List MappedBit) (cs : List Wire) (cin : Wire)
-    (h : 5 ≤ as.length) (hb : 5 ≤ bs.length) (hc : 4 ≤ cs.length) :
-    toffoliCount (elow4 as bs cs cin) = 4 := by
-  match as, bs, cs, h, hb, hc with
-  | a0::a1::a2::a3::a4::as, b0::b1::b2::b3::b4::bs, c0::c1::c2::c3::cs, _, _, _ =>
-    simp only [elow4, toffoliCount_append]
-    have hm : ∀ (a : Wire) (b : MappedBit) (cin c : Wire), toffoliCount (borrowM a b cin c) = 1 := by
-      intro a b cin c
-      cases b with
-      | mk w f => cases w <;> cases f <;> rfl
-    rw [hm, hm, hm, hm]
-
-theorem low4_toffoli (bits : List MappedBit) (ys cs : List Wire) (cin : Wire)
-    (h : 5 ≤ bits.length) (hy : 5 ≤ ys.length) (hc : 4 ≤ cs.length) :
-    toffoliCount (low4 bits ys cs cin) = 4 := by
-  match bits, ys, cs, h, hy, hc with
-  | b0::b1::b2::b3::b4::rest, y0::y1::y2::y3::y4::ys, c0::c1::c2::c3::cs, _, _, _ =>
-    simp only [low4, toffoliCount_append]
-    have hm : ∀ (b : MappedBit) (y cin c : Wire), toffoliCount (mappedMajority b y cin c) = 1 := by
-      intro b y cin c
-      cases b with
-      | mk w f => cases w <;> cases f <;> rfl
-    rw [hm, hm, hm, hm]
-
-
-/-! ### Both low chains of `qprogM` -/
-
-/-- Everything of `qprogM` before the erasing comparison chain. -/
-def qpre (K : MeasuredCanonicalModLayout) (bits : List MappedBit) (p : Nat) : Program :=
-  notRegister K.out++mappedAdd (bits++[zbit]) K.extended K.carry K.cin++[.CX K.high K.flag,.X K.flag]++
-    mappedConstAdd (some K.flag) K.out (K.carry.take (K.out.length-1)) K.cin p++[.CX K.flag K.high]++
-    [.X K.high,.X K.flag]
-
-def qpreS (K : MeasuredCanonicalModLayout) (bits : List MappedBit) (p : Nat) : Program :=
-  notRegister K.out++skip4 (bits++[zbit]) K.extended K.carry K.cin++[.CX K.high K.flag,.X K.flag]++
-    mappedConstAdd (some K.flag) K.out (K.carry.take (K.out.length-1)) K.cin p++[.CX K.flag K.high]++
-    [.X K.high,.X K.flag]
-
-/-- `qprogM` with both four-cell low chains dropped. -/
-def qprogMs2 (K : MeasuredCanonicalModLayout) (bits : List MappedBit) (p : Nat) : Program :=
-  qpreS K bits p ++ eskip4 K.out bits (K.carry.take (K.out.length-1)) K.cin K.flag
-
-theorem qprogM_eq (K : MeasuredCanonicalModLayout) (bits : List MappedBit) (p : Nat) :
-    qprogM K bits p = qpre K bits p ++ eraseLtChainM K.out bits (K.carry.take (K.out.length-1)) K.cin K.flag := rfl
-
-/-- The prefix triple of `qprogM_frame` (its steps `s1`–`s7`). -/
-theorem qpre_frame (K : MeasuredCanonicalModLayout) (n c p : Nat) (hw : K.Widths n)
-    (hn : K.wires.Nodup) (bits : List MappedBit) (hb : BitsOK K n bits)
-    (npos : 0<n) (hpc : p+c=2^n) (hcp : 0<c)
-    (base : BasisState) (A X : Nat) (ha : mappedValue bits base=A)
-    (hA : A<p) (hX : X<p) (hc : ∀q∈K.carry,base q=false) (hi : base K.cin=false) :
-    Triple (K.Frame base X false false) (qpre K bits p) (fun t => ∃ R H F, K.Frame base R H F t) := by
-  have bpos : 0<2^n := by positivity
-  have hR : 2^n-1-X=(p-1-X)+c := by omega
-  have sumBound : A+(2^n-1-X)<2^(n+1) := by rw [Nat.pow_succ]; omega
-  generalize hr : decide (2^n≤A+(2^n-1-X))=r
-  have s1 := QCore.not_frame K n hw hn base X
-  have s2 := sumM_frame K n hw hn bits hb base A (2^n-1-X) ha sumBound hc hi
-  rw [hr] at s2
-  have s3 : Triple (K.Frame base ((A+(2^n-1-X))%2^n) r false) [.CX K.high K.flag]
-      (K.Frame base ((A+(2^n-1-X))%2^n) r r) := by
-    simpa using K.cx_flag_frame hn base ((A+(2^n-1-X))%2^n) r false
-  have s4 := QCore.x_flag_frame K hn base ((A+(2^n-1-X))%2^n) r r
-  have s5 := QCore.correctionT_frame K n p hw hn (by omega) npos base ((A+(2^n-1-X))%2^n) r (!r) hc hi
-  have s6 := QCore.x_high_frame K hn base (((if !r then p else 0)+(A+(2^n-1-X))%2^n)%2^n) (r ^^ !r) (!r)
-  have s7 := QCore.x_flag_frame K hn base (((if !r then p else 0)+(A+(2^n-1-X))%2^n)%2^n) (!(r ^^ !r)) (!r)
-  have all := (((((s1.seq s2).seq s3).seq s4).seq s5).seq s6).seq s7
-  have hp : qpre K bits p = notRegister K.out ++ mappedAdd (bits ++ [zbit]) K.extended K.carry K.cin ++
-      [.CX K.high K.flag] ++ [.X K.flag] ++
-      (mappedConstAdd (some K.flag) K.out (List.take (K.out.length - 1) K.carry) K.cin p ++ [.CX K.flag K.high]) ++
-      [.X K.high] ++ [.X K.flag] := by
-    simp only [qpre, List.append_assoc, List.cons_append, List.singleton_append, List.nil_append]
-  intro s m h
-  rw [hp]
-  exact ⟨(all s m h).1, _, _, _, (all s m h).2⟩
-
-theorem carry_disj (K : MeasuredCanonicalModLayout) (hn : K.wires.Nodup) (q : Wire) (h1 : q ∈ K.carry) :
-    q ∉ K.out ∧ q ≠ K.high ∧ q ≠ K.flag ∧ q ≠ K.cin := by
-  have h := List.nodup_iff_count.mp hn q
-  have c1 := List.count_pos_iff.mpr h1
-  simp only [MeasuredCanonicalModLayout.wires, List.count_append, List.count_cons, List.count_nil] at h
-  refine ⟨fun h2 => ?_, fun h2 => ?_, fun h2 => ?_, fun h2 => ?_⟩
-  · have c2 := List.count_pos_iff.mpr h2; omega
-  · subst h2; simp at h; omega
-  · subst h2; simp at h; omega
-  · subst h2; simp at h; omega
-
-theorem cin_disj (K : MeasuredCanonicalModLayout) (hn : K.wires.Nodup) :
-    K.cin ∉ K.out ∧ K.cin ≠ K.high ∧ K.cin ≠ K.flag := by
-  have h := List.nodup_iff_count.mp hn K.cin
-  simp only [MeasuredCanonicalModLayout.wires, List.count_append, List.count_cons, List.count_nil] at h
-  refine ⟨fun h2 => ?_, fun h2 => ?_, fun h2 => ?_⟩
-  · have c2 := List.count_pos_iff.mpr h2; simp at h; omega
-  · rw [h2] at h; simp at h; omega
-  · rw [h2] at h; simp at h; omega
-
-theorem frame_keep (K : MeasuredCanonicalModLayout) (base : BasisState) (R : Nat) (H F : Bool) (t : BasisState)
-    (h : K.Frame base R H F t) (q : Wire) (hq : q ∉ K.out) (hh : q ≠ K.high) (hf : q ≠ K.flag) : t q = base q :=
-  h.2.2.2 q (by simp only [MeasuredCanonicalModLayout.mutable, List.mem_append, List.mem_cons, List.not_mem_nil,
-    or_false, not_or]; exact ⟨hq, hh, hf⟩)
-
-theorem qprogMs2_run (K : MeasuredCanonicalModLayout) (n c p : Nat) (hw : K.Widths n)
-    (hn : K.wires.Nodup) (bits : List MappedBit) (hb : BitsOK K n bits)
-    (npos : 0<n) (hpc : p+c=2^n) (hcp : 0<c) (h5 : 5 ≤ n)
-    (base : BasisState) (A X : Nat) (ha : mappedValue bits base=A)
-    (hA : A<p) (hX : X<p) (hc : ∀q∈K.carry,base q=false) (hi : base K.cin=false)
-    (hz : ∀ b ∈ bits.take 4, ZeroRead base b) (s : State) (m : List Bool) (hs : K.Frame base X false false s.basis) :
-    run (qprogMs2 K bits p) m s = run (qprogM K bits p) m s := by
-  have hbl : bits.length = n := hb.len
-  have bitsAway : ∀ b ∈ bits.take 4, ∀ w ∈ b.wire, w ∉ K.out ∧ w ≠ K.high ∧ w ≠ K.flag ∧ w ≠ K.cin ∧ w ∉ K.carry := by
-    intro b hb4 w hw
-    have hm : w ∈ mappedWires bits := by
-      simp only [mappedWires, List.mem_flatMap]
-      exact ⟨b, List.mem_of_mem_take hb4, by simpa using hw⟩
-    have a := hb.away w hm
-    simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false, not_or] at a
-    exact ⟨a.1.1, a.2.1, a.2.2.2, a.2.2.1, a.1.2⟩
-  have zbitTake : (bits ++ [zbit]).take 4 = bits.take 4 := List.take_append_of_le_length (by omega)
-  -- the adder prefix
-  have pre : ∀ m : List Bool, run (qpreS K bits p) m s = run (qpre K bits p) m s := by
-    intro m
-    simp only [qpreS, qpre, List.append_assoc]
-    rw [run_append, run_append (notRegister K.out), notRegister_measurements, List.drop_zero,
-      run_append, run_append (mappedAdd _ _ _ _)]
-    set t := run (notRegister K.out) (List.take 0 m) s with ht
-    have keep : ∀ q, q ∉ K.out → q ≠ K.high → q ≠ K.flag → t.basis q = base q := fun q hq hh hf =>
-      (notRegister_frame K.out _ s q hq).trans (frame_keep K base X false false s.basis hs q hq hh hf)
-    have hb' : ∀ b ∈ (bits ++ [zbit]).take 4, ZeroRead t.basis b := by
-      rw [zbitTake]
-      intro b hb0
-      obtain ⟨a, rfl, ha⟩ := hz b hb0
-      obtain ⟨o1, o2, o3, -, -⟩ := bitsAway _ hb0 a rfl
-      exact ⟨a, rfl, (keep a o1 o2 o3).trans ha⟩
-    have cd := cin_disj K hn
-    have hc' : t.basis K.cin = false := (keep _ cd.1 cd.2.1 cd.2.2).trans hi
-    have hcs' : ∀ c ∈ K.carry.take 3, t.basis c = false := fun c hc0 =>
-      have d := carry_disj K hn c (List.mem_of_mem_take hc0)
-      (keep c d.1 d.2.1 d.2.2.1).trans (hc c (List.mem_of_mem_take hc0))
-    have hm : measurementCount (skip4 (bits ++ [zbit]) K.extended K.carry K.cin) =
-        measurementCount (mappedAdd (bits ++ [zbit]) K.extended K.carry K.cin) := by
-      rw [mappedAdd_split (bits ++ [zbit]), measurementCount_append, low4_measurements, Nat.zero_add]
-    rw [hm, skip4_run _ _ _ _ t _ hb' hc' hcs']
-  have hmpre : measurementCount (qpreS K bits p) = measurementCount (qpre K bits p) := by
-    simp only [qpreS, qpre, measurementCount_append]
-    rw [mappedAdd_split (bits ++ [zbit]), measurementCount_append, low4_measurements, Nat.zero_add]
-  rw [qprogMs2, qprogM_eq, run_append, run_append (qpre K bits p), hmpre, pre]
-  set t := run (qpre K bits p) (List.take (measurementCount (qpre K bits p)) m) s with ht
-  obtain ⟨-, R, H, F, hfr⟩ := qpre_frame K n c p hw hn bits hb npos hpc hcp base A X ha hA hX hc hi s _ hs
-  rw [← ht] at hfr
-  have keep : ∀ q, q ∉ K.out → q ≠ K.high → q ≠ K.flag → t.basis q = base q :=
-    fun q hq hh hf => frame_keep K base R H F t.basis hfr q hq hh hf
-  have hcarry3 : (K.carry.take (K.out.length-1)).take 3 = K.carry.take 3 := by
-    rw [List.take_take]; congr 1; rw [hw.out]; omega
-  have cd := cin_disj K hn
-  have hout : ∀ x ∈ K.out.take 4, x ∈ K.out := fun x hx => List.mem_of_mem_take hx
-  apply eskip4_run
-  · intro b hb0
-    obtain ⟨a, rfl, ha⟩ := hz b hb0
-    obtain ⟨o1, o2, o3, -, -⟩ := bitsAway _ hb0 a rfl
-    exact ⟨a, rfl, (keep a o1 o2 o3).trans ha⟩
-  · exact (keep _ cd.1 cd.2.1 cd.2.2).trans hi
-  · rw [hcarry3]
-    intro c hc0
-    have d := carry_disj K hn c (List.mem_of_mem_take hc0)
-    exact (keep c d.1 d.2.1 d.2.2.1).trans (hc c (List.mem_of_mem_take hc0))
-  · intro x hx
-    have xo := hout x hx
-    refine ⟨fun e => cd.1 (e ▸ xo), ?_, ?_⟩
-    · rw [hcarry3]
-      intro c hc0 e
-      exact (carry_disj K hn c (List.mem_of_mem_take hc0)).1 (e ▸ xo)
-    · intro b hb0 w hw e
-      exact (bitsAway b hb0 w hw).1 (e ▸ xo)
-
-theorem qprogMs2_counts (K : MeasuredCanonicalModLayout) (n : Nat) (p : Nat) (hw : K.Widths n)
-    (bits : List MappedBit) (hbl : bits.length = n) (h5 : 5 ≤ n) :
-    toffoliCount (qprogMs2 K bits p) + 8 = toffoliCount (qprogM K bits p) ∧
-    measurementCount (qprogMs2 K bits p) = measurementCount (qprogM K bits p) := by
-  have l1 := low4_toffoli (bits ++ [zbit]) K.extended K.carry K.cin
-    (by simp [hbl]; omega) (by simp [MeasuredCanonicalModLayout.extended, hw.out]; omega) (by rw [hw.carry]; omega)
-  have l2 := elow4_toffoli K.out bits (K.carry.take (K.out.length-1)) K.cin
-    (by rw [hw.out]; omega) (by omega) (by simp [hw.carry, hw.out]; omega)
-  rw [qprogMs2, qprogM_eq, eraseLt_split]
-  simp only [qpreS, qpre, mappedAdd_split (bits ++ [zbit]), toffoliCount_append, measurementCount_append,
-    low4_measurements, elow4_measurements]
-  constructor <;> omega
-
-theorem qprogMs2_slots (K : MeasuredCanonicalModLayout) (bits : List MappedBit) (p : Nat) :
-    Challenge.gateSlots (qprogMs2 K bits p) ≤ Challenge.gateSlots (qprogM K bits p) := by
-  rw [qprogMs2, qprogM_eq, eraseLt_split]
-  simp only [qpreS, qpre, mappedAdd_split (bits ++ [zbit]), Challenge.gateSlots_append]
-  omega
-
-theorem qprogMs2_wires (K : MeasuredCanonicalModLayout) (bits : List MappedBit) (p : Nat) :
-    wires (qprogMs2 K bits p) ⊆ wires (qprogM K bits p) := by
-  rw [qprogMs2, qprogM_eq, eraseLt_split]
-  simp only [qpreS, qpre, mappedAdd_split (bits ++ [zbit]), wires_append]
-  intro q hq
-  simp only [Finset.mem_union] at hq ⊢
-  tauto
-
-theorem qprogMs2_physical (K : MeasuredCanonicalModLayout) (bits : List MappedBit) (p : Nat)
-    (h : GatePhysical (qprogM K bits p)) : GatePhysical (qprogMs2 K bits p) := by
-  rw [qprogM_eq, eraseLt_split] at h
-  rw [qprogMs2]
-  simp only [qpreS, qpre, mappedAdd_split (bits ++ [zbit]), gatePhysical_append] at h ⊢
-  tauto
-
-theorem regValue_low4 (r : List Wire) (t : BasisState) (A : Nat) (h : regValue r t = A) (h16 : A % 16 = 0) :
-    ∀ w ∈ r.take 4, t w = false := by
-  have e : ∀ w ws, regValue (w::ws) t = (if t w then 1 else 0) + 2 * regValue ws t := fun _ _ => rfl
-  have e0 : regValue [] t = 0 := rfl
-  subst h
-  intro w hw
-  match r with
-  | [] => simp at hw
-  | [w0] =>
-    rw [e, e0] at h16
-    simp only [List.take_succ_cons, List.take_zero, List.take_nil, List.mem_cons, List.not_mem_nil, or_false] at hw
-    subst hw; cases h0 : t w
-    · rfl
-    · exfalso; norm_num [h0] at h16
-  | [w0, w1] =>
-    rw [e, e, e0] at h16
-    simp only [List.take_succ_cons, List.take_zero, List.take_nil, List.mem_cons, List.not_mem_nil, or_false] at hw
-    cases h0 : t w0 <;> cases h1 : t w1 <;>
-      first | (exfalso; norm_num [h0, h1] at h16; done) | (rcases hw with (rfl | rfl) <;> assumption)
-  | [w0, w1, w2] =>
-    rw [e, e, e, e0] at h16
-    simp only [List.take_succ_cons, List.take_zero, List.take_nil, List.mem_cons, List.not_mem_nil, or_false] at hw
-    cases h0 : t w0 <;> cases h1 : t w1 <;> cases h2 : t w2 <;>
-      first | (exfalso; norm_num [h0, h1, h2] at h16; done) | (rcases hw with (rfl | rfl | rfl) <;> assumption)
-  | w0 :: w1 :: w2 :: w3 :: rest =>
-    rw [e, e, e, e] at h16
-    simp only [List.take_succ_cons, List.take_zero, List.mem_cons, List.not_mem_nil, or_false] at hw
-    cases h0 : t w0 <;> cases h1 : t w1 <;> cases h2 : t w2 <;> cases h3 : t w3 <;>
-      first | (exfalso; simp only [h0, h1, h2, h3, Bool.false_eq_true, ↓reduceIte] at h16; omega) | (rcases hw with (rfl | rfl | rfl | rfl) <;> assumption)
-
-def midBs (L : CuccaroStreamedSquareWideLayout) : Program := qprogMs2 (coreB L) (bitsB L) SquareReduction.p
-
-def accFoldBs (L : CuccaroStreamedSquareWideLayout) (a : AccItem) : Program :=
-  OwnDiagAll12Square.fillInK L a++midBs L++SourceFourPrefix130Develop.fillOutKnown L a
-
-def eFoldBs (L : CuccaroStreamedSquareWideLayout) (c : Wire) : Program :=
-  eFlip L c++(accFoldBs L (eItem L)++eFlip L c)
-
-theorem midBs_counts (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths) :
-    toffoliCount (midBs L) + 8 = toffoliCount (midB L) ∧
-    measurementCount (midBs L) = measurementCount (midB L) :=
-  qprogMs2_counts (coreB L) 256 SquareReduction.p (coreB_widths L hw) (bitsB L) (bitsB_length L hw) (by norm_num)
-
-/-- At the adder's entry (after `fillInK`) the e-fold state satisfies the hypotheses of `qprogMs2_run`. -/
-theorem accFoldBs_run (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths)
-    (hn : L.wires.Nodup) (hnB : (coreB L).wires.Nodup) (hbB : BitsOK (coreB L) 256 (bitsB L))
-    (base : BasisState) (a : AccItem)
-    (hv : AccView L base a) (hc : L.PairClean base) (O : Nat) (hO : O<SquareReduction.p)
-    (h16 : Acc.accVal base 0 a.spec % 16 = 0)
-    (s : State) (m : List Bool) (hf : SquareFrame L.core.out base O s.basis) :
-    run (accFoldBs L a) m s = run (accFoldB L a) m s := by
-  have lens := acc_lengths L hw
-  have clean := L.squareFrame_clean hn base s.basis O hf hc
-  let b0 := s.basis
-  have prodOut := L.product_out_disjoint hn
-  have workZero : ∀q∈L.core.work,b0 q=false := (regValue_zero _ _).mp clean.work
-  have padZero : ∀q∈L.foldPad,b0 q=false := (regValue_zero _ _).mp clean.pad
-  have hz : ∀q∈accZ L,b0 q=false := by
-    intro q hq
-    rcases accZ_mem L q hq with h|h
-    · exact padZero q h
-    · exact workZero q (List.mem_of_mem_drop h)
-  have hb : ∀q∈accBank L,b0 q=false := fun q hq => padZero q (List.mem_of_mem_take hq)
-  have hW0 : ∀q∈wTemp L,b0 q=false := fun q hq => workZero q (wTemp_work L q hq)
-  have prodNotOut (q : Wire) (hq : q∈L.core.product) : q∉L.core.out :=
-    fun ho => List.disjoint_left.mp prodOut hq ho
-  have agree0 : ∀q∈L.core.product,b0 q=base q := fun q hq => hf.2 q (prodNotOut q hq)
-  let A := Acc.accVal base 0 a.spec
-  have hA : A<2^163 := Acc.accVal_lt base 163 a.spec 0 (by norm_num) hv.specValid
-  have accZero : regValue (ECDSAAdd.Entrant.accReg L) b0=0 :=
-    (regValue_zero _ _).mpr (fun q hq => workZero q (accReg_work L q hq))
-  have hbuild := OwnDiagAll12Square.fillInK_triple L hw hn base a hv b0 agree0 hz hb clean.cin hW0
-  simp only [accFoldBs, accFoldB, List.append_assoc]
-  rw [run_append, run_append (OwnDiagAll12Square.fillInK L a)]
-  set u := run (OwnDiagAll12Square.fillInK L a) (m.take (measurementCount (OwnDiagAll12Square.fillInK L a))) s with hu
-  have eu := hbuild s (m.take (measurementCount (OwnDiagAll12Square.fillInK L a))) ⟨accZero,fun _ _ => rfl⟩
-  change u.phase=s.phase ∧ SquareFrame (ECDSAAdd.Entrant.accReg L) b0 A u.basis at eu
-  have keepU (q : Wire) (hq : q∈L.foldPad++[L.core.productHigh,L.core.outHigh,L.core.workHigh,L.core.cin,
-      L.core.normFlag,L.core.modFlag]++L.core.out++L.core.product++L.core.work.drop 163) : u.basis q=b0 q :=
-    eu.2.2 q (accReg_away L hn q hq)
-  have accU : mappedValue (bitsB L) u.basis=A := by
-    rw [bitsB_value]
-    exact eu.2.1
-  have outU : regValue L.core.out u.basis=O :=
-    (regValue_congr _ _ _ (fun q hq => keepU q (by simp [hq]))).trans hf.1
-  have hp : SquareReduction.p+SquareReduction.c=2^256 := by
-    norm_num [SquareReduction.p,SquareReduction.B,SquareReduction.c]
-  have hAp : A<SquareReduction.p := lt_of_lt_of_le hA (by norm_num [SquareReduction.p,SquareReduction.B,SquareReduction.c])
-  have carryU : ∀q∈(coreB L).carry,u.basis q=false := by
-    intro q hq
-    rcases carryB_mem L q hq with h|h|h|h
-    · exact (keepU q (by simp [h])).trans (padZero q h)
-    · exact (keepU q (by simp [h])).trans (workZero q (List.mem_of_mem_drop h))
-    · subst h; exact (keepU _ (by simp)).trans clean.productHigh
-    · subst h; exact (keepU _ (by simp)).trans clean.workHigh
-  have hzU : ∀ b ∈ (bitsB L).take 4, ZeroRead u.basis b := by
-    intro bb hbb
-    have hacc : (bitsB L).take 4 = (mappedRead (ECDSAAdd.Entrant.accReg L) false).take 4 := by
-      have hlen : 4 ≤ (mappedRead (ECDSAAdd.Entrant.accReg L) false).length := by
-        simp [mappedRead, ECDSAAdd.Entrant.accReg, hw.core.work]
-      rw [bitsB, List.take_append_of_le_length hlen]
-    rw [hacc, mappedRead, ← List.map_take] at hbb
-    obtain ⟨w, hw4, rfl⟩ := List.mem_map.mp hbb
-    exact ⟨w, rfl, regValue_low4 _ u.basis A eu.2.1 h16 w hw4⟩
-  rw [run_append, run_append (midB L), (midBs_counts L hw).2]
-  congr 1
-  exact qprogMs2_run (coreB L) 256 SquareReduction.c SquareReduction.p (coreB_widths L hw)
-    hnB (bitsB L) hbB (by decide) hp (by norm_num [SquareReduction.c]) (by norm_num) u.basis A O accU hAp hO
-    carryU ((keepU _ (by simp [coreB])).trans clean.cin) hzU u _
-    ⟨outU, (keepU _ (by simp [coreB])).trans clean.outHigh, (keepU _ (by simp [coreB])).trans clean.modFlag,
-      fun _ _ => rfl⟩
-
-theorem accFoldBs_frame (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths)
-    (hn : L.wires.Nodup) (hnB : (coreB L).wires.Nodup) (hbB : BitsOK (coreB L) 256 (bitsB L))
-    (base : BasisState) (a : AccItem)
-    (hv : AccView L base a) (hc : L.PairClean base) (O : Nat) (hO : O<SquareReduction.p)
-    (h16 : Acc.accVal base 0 a.spec % 16 = 0) :
-    Triple (SquareFrame L.core.out base O) (accFoldBs L a)
-      (SquareFrame L.core.out base ((Acc.accVal base 0 a.spec+(SquareReduction.p-1-O))%SquareReduction.p)) := by
-  intro s m hf
-  rw [accFoldBs_run L hw hn hnB hbB base a hv hc O hO h16 s m hf]
-  exact accFoldB_frame L hw hn hnB hbB base a hv hc O hO s m hf
-
-theorem eCore_stepBs (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths) (hn : L.wires.Nodup)
-    (hnB : (coreB L).wires.Nodup) (hbB : BitsOK (coreB L) 256 (bitsB L))
-    (base : BasisState) (hc : L.PairClean base) (O E : Nat) (hO : O<SquareReduction.p) :
-    Triple (BState L base O E 0) (accFoldBs L (eItem L))
-      (BState L base ((4294968272*E+(SquareReduction.p-1-O))%SquareReduction.p) E 0) := by
-  apply lift_out L hn base O E 0 _ (accFoldBs L (eItem L))
-  intro s m h
-  have e : Acc.accVal s.basis 0 (eItem L).spec=4294968272*E := by
-    rw [show (eItem L).spec=earlyHTerms (eReg L) from rfl,accVal_earlyH,h.2.1]
-  have tr := accFoldBs_frame L hw hn hnB hbB s.basis (eItem L) (eItem_view L hw s.basis)
-    (bstate_clean L hn base hc O E s.basis h) O hO (by rw [e]; omega) s m ⟨h.1,fun _ _ => rfl⟩
-  rw [e] at tr
-  exact ⟨tr.1,tr.2.1,tr.2.2⟩
-
-theorem eFoldBs_step (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths) (hn : L.wires.Nodup)
-    (hnB : (coreB L).wires.Nodup) (hbB : BitsOK (coreB L) 256 (bitsB L))
-    (c : Wire) (hcw : c∉L.wires) (base : BasisState) (hc : L.PairClean base) (O E : Nat)
-    (hO : O<SquareReduction.p) :
-    Triple (BState L base O E 0) (eFoldBs L c)
-      (BState L base ((4294968272*flipE (base c) E+(SquareReduction.p-1-O))%SquareReduction.p) E 0) := by
-  have f1 := eFlip_step L hw hn base c hcw O E 0
-  have f2 := eCore_stepBs L hw hn hnB hbB base hc O (flipE (base c) E) hO
-  have f3 := eFlip_step L hw hn base c hcw ((4294968272*flipE (base c) E+(SquareReduction.p-1-O))%SquareReduction.p)
-    (flipE (base c) E) 0
-  rw [flipE_flipE] at f3
-  exact f1.seq (f2.seq f3)
-
-/-! ### Static facts: `eFoldBs` is `eFoldB` without the four low majority cells -/
-
-theorem eFoldBs_counts (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths) (c : Wire) :
-    toffoliCount (eFoldBs L c) + 8 = toffoliCount (eFoldB L c) ∧
-    measurementCount (eFoldBs L c) = measurementCount (eFoldB L c) := by
-  have h := midBs_counts L hw
-  simp only [eFoldBs, eFoldB, accFoldBs, accFoldB, toffoliCount_append, measurementCount_append]
-  omega
-
-theorem midBs_slots (L : CuccaroStreamedSquareWideLayout) :
-    Challenge.gateSlots (midBs L) ≤ Challenge.gateSlots (midB L) :=
-  qprogMs2_slots (coreB L) (bitsB L) SquareReduction.p
-
-theorem eFoldBs_slots (L : CuccaroStreamedSquareWideLayout) (c : Wire) :
-    Challenge.gateSlots (eFoldBs L c) ≤ Challenge.gateSlots (eFoldB L c) := by
-  have h := midBs_slots L
-  simp only [eFoldBs, eFoldB, accFoldBs, accFoldB, Challenge.gateSlots_append]
-  omega
-
-theorem midBs_wires (L : CuccaroStreamedSquareWideLayout) : wires (midBs L) ⊆ wires (midB L) :=
-  qprogMs2_wires (coreB L) (bitsB L) SquareReduction.p
-
-theorem eFoldBs_wires (L : CuccaroStreamedSquareWideLayout) (c : Wire) : wires (eFoldBs L c) ⊆ wires (eFoldB L c) := by
-  have h := midBs_wires L
-  simp only [eFoldBs, eFoldB, accFoldBs, accFoldB, wires_append]
-  intro q hq
-  simp only [Finset.mem_union] at hq ⊢
-  rcases hq with hq | ((hq | hq) | hq) | hq
-  · exact Or.inl hq
-  · exact Or.inr (Or.inl (Or.inl (Or.inl hq)))
-  · exact Or.inr (Or.inl (Or.inl (Or.inr (h hq))))
-  · exact Or.inr (Or.inl (Or.inr hq))
-  · exact Or.inr (Or.inr hq)
-
-theorem midBs_physical (L : CuccaroStreamedSquareWideLayout) (h : GatePhysical (midB L)) : GatePhysical (midBs L) :=
-  qprogMs2_physical (coreB L) (bitsB L) SquareReduction.p h
-
-theorem eFoldBs_physical (L : CuccaroStreamedSquareWideLayout) (c : Wire) (h : GatePhysical (eFoldB L c)) :
-    GatePhysical (eFoldBs L c) := by
-  simp only [eFoldB, accFoldB, gatePhysical_append] at h
-  simp only [eFoldBs, accFoldBs, gatePhysical_append]
-  exact ⟨h.1, ⟨⟨h.2.1.1.1, midBs_physical L h.2.1.1.2⟩, h.2.1.2⟩, h.2.2⟩
-
-end ECDSAAdd.Entrant.StairSquareBEFoldS
-
-namespace ECDSAAdd.Entrant.StairSquareBEFoldS
-open ECDSAAdd ECDSAAdd.Entrant Arithmetic StairSquareBEFold ControlLoan1589BFFold
-set_option autoImplicit false
-
-/-- The B body's e-fold without the four dead low majority cells of its adder. -/
-def efoldS : Program := eFoldBs StairSquareBChecks.LB StairSquareBChecks.cB
-
-theorem efold_eq : StairSquareBEFoldK.efold = eFoldB StairSquareBChecks.LB StairSquareBChecks.cB := rfl
-
-theorem efoldS_def : efoldS = eFoldBs StairSquareBChecks.LB StairSquareBChecks.cB := rfl
-
-theorem efoldS_wires : wires efoldS ⊆ wires StairSquareBEFoldK.efold :=
-  eFoldBs_wires StairSquareBChecks.LB StairSquareBChecks.cB
-
-theorem efoldS_counts : toffoliCount efoldS + 8 = toffoliCount StairSquareBEFoldK.efold ∧
-    measurementCount efoldS = measurementCount StairSquareBEFoldK.efold := by
-  rw [efoldS_def, efold_eq]
-  exact eFoldBs_counts StairSquareBChecks.LB LowAccCarryDevelop.layout_widths StairSquareBChecks.cB
-
-theorem efoldS_slots : Challenge.gateSlots efoldS ≤ Challenge.gateSlots StairSquareBEFoldK.efold := by
-  rw [efoldS_def, efold_eq]
-  exact eFoldBs_slots StairSquareBChecks.LB StairSquareBChecks.cB
-
-theorem efoldS_physical : GatePhysical efoldS :=
-  eFoldBs_physical StairSquareBChecks.LB StairSquareBChecks.cB StairSquareBEFoldK.efold_physical
-
-attribute [local irreducible] ECDSAAdd.wires ECDSAAdd.run eFoldBs eFoldB
-
-theorem efoldS_spec (b : BasisState) (hb : StairSquareBChecks.LB.PairClean b) (O E : Nat) (hO : O<SquareReduction.p) :
-    Triple (BState StairSquareBChecks.LB b O E 0) efoldS
-      (BState StairSquareBChecks.LB b ((4294968272*flipE (b StairSquareBChecks.cB) E+(SquareReduction.p-1-O))%SquareReduction.p) E 0) :=
-  eFoldBs_step StairSquareBChecks.LB LowAccCarryDevelop.layout_widths
-      LowAccCarryDevelop.layout_nodup StairSquareBChecks.coreB_nodup StairSquareBChecks.bitsB_ok
-      StairSquareBChecks.cB LowAccCarryDevelop.control_outside b hb O E hO
-
-theorem efoldS_ok : StairSqBodyB.EFoldOK efoldS :=
-  ⟨fun b hb O E hO => efoldS_spec b hb O E hO,
-   fun _ hq => StairSquareBEFoldK.efold_support (efoldS_wires hq),
-   fun q hq h => StairSquareBEFoldK.efold_avoids q (List.mem_append_left _ hq) (efoldS_wires h),
-   efoldS_physical⟩
-
-end ECDSAAdd.Entrant.StairSquareBEFoldS
-end AffineEFoldS
--- ==== end: low zero cells of the B e-fold adder ====
-
 -- ==== begin: declarations continued from module OddField ====
 section
 section
@@ -798,7 +67,7 @@ def loopB : Program := hostRename (StairSqLoopB.pairs hs) loopPCB
 def foldPairsB : List (Wire × Wire) := (workTB.take 31).zip (K0.core.pad.take 31)
 def dF1B : Program := hostRename foldPairsB (directFoldQTq K0 (negP K0))
 def dF2B : Program := hostRename foldPairsB (directFoldQTq K0 (rot128F K0))
-def efoldB : Program := hostRename efSwapB StairSquareBEFoldS.efoldS
+def efoldB : Program := hostRename efSwapB StairSquareBEFoldK.efold
 def bodyB : Program :=
   StairSquareBBody.bodyG K0 dF1B dF2B loopB efoldB LocalRebuild.improved ++
     ReorderedRecordPadding.program 4 K0.core.cin
@@ -1185,17 +454,16 @@ private theorem efold_avoids_check : ∀ q ∈ efCheckB, q ∉ wires StairSquare
   · exact hflip q hq hw
 
 /-- `efoldB` satisfies `StairSqBodyB.EFoldOK` AND avoids `workTB`, `hs`, and `normFlag`. -/
-theorem efoldB_hostFree : ∀ ab ∈ efSwapB, ab.2 ∉ wires StairSquareBEFoldS.efoldS := fun ab hab h =>
+theorem efoldB_hostFree : ∀ ab ∈ efSwapB, ab.2 ∉ wires StairSquareBEFoldK.efold := fun ab hab =>
   efold_avoids_check ab.2 ((by rw [efSwapB_lit]; decide +kernel : ∀ p ∈ efSwapB, p.2 ∈ efCheckB) ab hab)
-    (StairSquareBEFoldS.efoldS_wires h)
 
 theorem efoldB_ok : StairSqBodyB.EFoldOK efoldB := by
-  have baseOK := StairSquareBEFoldS.efoldS_ok
+  have baseOK := StairSqBodyB.efold_ok
   refine ⟨?_, ?_, ?_, hostRename_physical _ _ baseOK.2.2.2⟩
   · intro b clean O E hO s m hsB
     have r := baseOK.1 b clean O E hO s m hsB
-    have hEq : run efoldB m s = run StairSquareBEFoldS.efoldS m s := by
-      apply hostRename_run_eq efSwapB StairSquareBEFoldS.efoldS s m
+    have hEq : run efoldB m s = run StairSquareBEFoldK.efold m s := by
+      apply hostRename_run_eq efSwapB StairSquareBEFoldK.efold s m
       · intro ab hab
         have h1 : ab.1 ∈ LowAccCarryDevelop.hosts88 := (by rw [efSwapB_lit, hosts88_fast]; decide +kernel : ∀ x ∈ holesOf efSwapB, x ∈ LowAccCarryDevelop.hosts88) ab.1 (List.mem_map.mpr ⟨ab, hab, rfl⟩)
         exact LowAccCarryDevelop.initial_hosts_zero b s.basis clean O E hsB ab.1 h1
@@ -1204,18 +472,18 @@ theorem efoldB_ok : StairSqBodyB.EFoldOK efoldB := by
         exact LowAccCarryDevelop.initial_hosts_zero b s.basis clean O E hsB ab.2 h2
       · intro ab hab
         have h1 : ab.1 ∈ LowAccCarryDevelop.hosts88 := (by rw [efSwapB_lit, hosts88_fast]; decide +kernel : ∀ x ∈ holesOf efSwapB, x ∈ LowAccCarryDevelop.hosts88) ab.1 (List.mem_map.mpr ⟨ab, hab, rfl⟩)
-        exact LowAccCarryDevelop.initial_hosts_zero b (run StairSquareBEFoldS.efoldS m s).basis clean _ E r.2 ab.1 h1
+        exact LowAccCarryDevelop.initial_hosts_zero b (run StairSquareBEFoldK.efold m s).basis clean _ E r.2 ab.1 h1
       · exact efoldB_hostFree
     rw [hEq]; exact r
   · intro q hq
-    have sub := hostRename_support efSwapB StairSquareBEFoldS.efoldS work_T_geometry.2.2.2.2.2.2.2.1 efoldB_hostFree hq
+    have sub := hostRename_support efSwapB StairSquareBEFoldK.efold work_T_geometry.2.2.2.2.2.2.2.1 efoldB_hostFree hq
     rcases Finset.mem_union.mp sub with h | h
     · exact baseOK.2.1 (Finset.mem_sdiff.mp h).1
     · have subK : ∀ x ∈ hostsOf efSwapB, x ∈ K0.wires := by rw [efSwapB_lit, K0_eq]; decide +kernel
       rw [lb_eq_K0, cb_eq_G0]
       exact List.mem_toFinset.mpr (List.mem_cons_of_mem G0 (subK q (List.mem_toFinset.mp h)))
   · intro q hq bad
-    have sub := hostRename_support efSwapB StairSquareBEFoldS.efoldS work_T_geometry.2.2.2.2.2.2.2.1 efoldB_hostFree bad
+    have sub := hostRename_support efSwapB StairSquareBEFoldK.efold work_T_geometry.2.2.2.2.2.2.2.1 efoldB_hostFree bad
     rcases Finset.mem_union.mp sub with h | h
     · exact baseOK.2.2.1 q hq (Finset.mem_sdiff.mp h).1
     · exact (by rw [efSwapB_lit, holesA_lit]; decide +kernel : ∀ x ∈ StairSqLoopA.holes, x ∉ hostsOf efSwapB) q hq (List.mem_toFinset.mp h)
@@ -1228,24 +496,24 @@ theorem efoldB_avoids_workTB : ∀ q ∈ workTB, q ∉ wires efoldB := by
     rw [lb_eq_K0, cb_eq_G0] at hsup
     exact (B3CarryPort.pool1540_facts L0 hw0 hn0).1 (List.mem_toFinset.mp hsup)
   · by_cases hh : q ∈ holesOf efSwapB
-    · exact hostRename_avoids efSwapB StairSquareBEFoldS.efoldS work_T_geometry.2.2.2.2.2.2.2.1 efoldB_hostFree q hh bad
-    · have sub := hostRename_support efSwapB StairSquareBEFoldS.efoldS work_T_geometry.2.2.2.2.2.2.2.1 efoldB_hostFree bad
+    · exact hostRename_avoids efSwapB StairSquareBEFoldK.efold work_T_geometry.2.2.2.2.2.2.2.1 efoldB_hostFree q hh bad
+    · have sub := hostRename_support efSwapB StairSquareBEFoldK.efold work_T_geometry.2.2.2.2.2.2.2.1 efoldB_hostFree bad
       rcases Finset.mem_union.mp sub with h | h
-      · exact efold_avoids_check q ((by rw [workTB_lit, D0_eq, efSwapB_lit]; decide +kernel : ∀ x ∈ workTB, x ≠ D0 → x ∉ holesOf efSwapB → x ∈ efCheckB) q hq hD hh) (StairSquareBEFoldS.efoldS_wires (Finset.mem_sdiff.mp h).1)
+      · exact efold_avoids_check q ((by rw [workTB_lit, D0_eq, efSwapB_lit]; decide +kernel : ∀ x ∈ workTB, x ≠ D0 → x ∉ holesOf efSwapB → x ∈ efCheckB) q hq hD hh) (Finset.mem_sdiff.mp h).1
       · exact (by rw [workTB_lit, efSwapB_lit]; decide +kernel : ∀ x ∈ workTB, x ∉ hostsOf efSwapB) q hq (List.mem_toFinset.mp h)
 
 theorem efoldB_avoids_hs : ∀ q ∈ hs, q ∉ wires efoldB := by
   intro q hq bad
-  have sub := hostRename_support efSwapB StairSquareBEFoldS.efoldS work_T_geometry.2.2.2.2.2.2.2.1 efoldB_hostFree bad
+  have sub := hostRename_support efSwapB StairSquareBEFoldK.efold work_T_geometry.2.2.2.2.2.2.2.1 efoldB_hostFree bad
   rcases Finset.mem_union.mp sub with h | h
-  · exact StairSquareBEFoldK.efold_avoids q hq (StairSquareBEFoldS.efoldS_wires (Finset.mem_sdiff.mp h).1)
+  · exact StairSquareBEFoldK.efold_avoids q hq (Finset.mem_sdiff.mp h).1
   · exact (by rw [efSwapB_lit, hs_lit]; decide +kernel : ∀ x ∈ hs, x ∉ hostsOf efSwapB) q hq (List.mem_toFinset.mp h)
 
 theorem efoldB_normFlag : K0.core.normFlag ∉ wires efoldB := by
   intro bad
-  have sub := hostRename_support efSwapB StairSquareBEFoldS.efoldS work_T_geometry.2.2.2.2.2.2.2.1 efoldB_hostFree bad
+  have sub := hostRename_support efSwapB StairSquareBEFoldK.efold work_T_geometry.2.2.2.2.2.2.2.1 efoldB_hostFree bad
   rcases Finset.mem_union.mp sub with h | h
-  · exact StairSquareBEFoldK.efold_normFlag (StairSquareBEFoldS.efoldS_wires (Finset.mem_sdiff.mp h).1)
+  · exact StairSquareBEFoldK.efold_normFlag (Finset.mem_sdiff.mp h).1
   · exact (by rw [efSwapB_lit, K0_eq]; decide +kernel : K0.core.normFlag ∉ hostsOf efSwapB) (List.mem_toFinset.mp h)
 
 theorem bodyB_ok : BodyBOK bodyB := by
@@ -1529,22 +797,21 @@ theorem bodyB_physical : GatePhysical bodyB := by
   simp only [bodyB, dF1B, dF2B, efoldB, StairSquareBBody.bodyG, LowAccCarryDevelop.foldFor, gatePhysical_append]
   exact ⟨⟨hostRename_physical _ _ p0.1.1, hostRename_physical _ _ p0.1.2.1,
     ⟨p0.1.2.2.1.1, hostRename_physical _ _ loopPCB_physical, p0.1.2.2.1.2.2.1, p0.1.2.2.1.2.2.2⟩,
-    hostRename_physical _ _ StairSquareBEFoldS.efoldS_physical, p0.1.2.2.2.2⟩, p0.2⟩
+    hostRename_physical _ _ StairSquareBEFoldK.efold_physical, p0.1.2.2.2.2⟩, p0.2⟩
 
 theorem bodyB_counts :
-    toffoliCount bodyB = toffoliCount B95PaddedResearch.body + 81 ∧
+    toffoliCount bodyB = toffoliCount B95PaddedResearch.body + 89 ∧
     measurementCount bodyB = measurementCount B95PaddedResearch.body := by
   have c0 := StairSqBodyB.bodyB_counts hs
   have cl_old := StairSqLoopB.loopB_counts hs
   have cl_new := loopB_counts
   have r1 := hostRename_counts foldPairsB (directFoldQTq K0 (negP K0))
   have r2 := hostRename_counts foldPairsB (directFoldQTq K0 (rot128F K0))
-  have re := hostRename_counts efSwapB StairSquareBEFoldS.efoldS
-  have es := StairSquareBEFoldS.efoldS_counts
+  have re := hostRename_counts efSwapB StairSquareBEFoldK.efold
   simp only [bodyB, dF1B, dF2B, efoldB, StairSqBodyB.bodyB, StairSqBodyB.bodyBG, StairSquareBBody.bodyG,
     LowAccCarryDevelop.foldFor, StairSqBodyB.dF1, StairSqBodyB.dF2, lb_eq_K0, toffoliCount_append, measurementCount_append,
     r1.1, r1.2, r2.1, r2.2, re.1, re.2] at c0 ⊢
-  exact ⟨by linarith only [c0.1, cl_old.1, cl_new.1, es.1], by linarith only [c0.2, cl_old.2, cl_new.2, es.2]⟩
+  exact ⟨by linarith only [c0.1, cl_old.1, cl_new.1], by linarith only [c0.2, cl_old.2, cl_new.2]⟩
 
 theorem bodyB_slots : Challenge.gateSlots bodyB + 793 ≤ Challenge.gateSlots B95PaddedResearch.body := by
   have s0 := StairSqBodyB.bodyB_slots hs
@@ -1552,11 +819,10 @@ theorem bodyB_slots : Challenge.gateSlots bodyB + 793 ≤ Challenge.gateSlots B9
   have sl_new := loopB_slots
   have r1 := hostRename_slots foldPairsB (directFoldQTq K0 (negP K0))
   have r2 := hostRename_slots foldPairsB (directFoldQTq K0 (rot128F K0))
-  have re := hostRename_slots efSwapB StairSquareBEFoldS.efoldS
-  have es := StairSquareBEFoldS.efoldS_slots
+  have re := hostRename_slots efSwapB StairSquareBEFoldK.efold
   simp only [bodyB, dF1B, dF2B, efoldB, StairSqBodyB.bodyB, StairSqBodyB.bodyBG, StairSquareBBody.bodyG,
     LowAccCarryDevelop.foldFor, StairSqBodyB.dF1, StairSqBodyB.dF2, lb_eq_K0, Challenge.gateSlots_append, r1, r2, re] at s0 ⊢
-  linarith only [s0, sl_old, sl_new, es]
+  linarith only [s0, sl_old, sl_new]
 
 end BodyB
 
@@ -3507,7 +2773,7 @@ theorem brA_counts :
     by clear * - hk hb hc hc118m hc120m cr118 cr120 em118 em120 dm10 dm8 mv10 mv10b mv8 mv8b; omega⟩
 
 theorem brB_counts :
-    toffoliCount brB + 365 = toffoliCount (recBrB B95PaddedResearch.body) ∧
+    toffoliCount brB + 357 = toffoliCount (recBrB B95PaddedResearch.body) ∧
     measurementCount brB + 272 = measurementCount (recBrB B95PaddedResearch.body) := by
   have hk0 := cfg_counts_H cfgB cfgB_valid rfl K0.core.high (K0.core.product.take 256)
     (K0.core.high_length hwK.core) (by rw [List.length_take, hwK.core.product]; decide)
@@ -3585,7 +2851,7 @@ theorem brC_counts :
   exact ⟨by clear * - hk hb hcl; omega, by clear * - hk hb hcl; omega⟩
 
 theorem square_counts (k : Fp) :
-    toffoliCount (squareN brC brB brA k) + 1097 = toffoliCount (A161Generic.squareEntry L0 k) ∧
+    toffoliCount (squareN brC brB brA k) + 1089 = toffoliCount (A161Generic.squareEntry L0 k) ∧
     measurementCount (squareN brC brB brA k) + 814 = measurementCount (A161Generic.squareEntry L0 k) := by
   have cA := brA_counts; have cB := brB_counts; have cC := brC_counts
   have e1 : toffoliCount (StairSquareEntryR.entryRH (k - (C163Low4Offsets.delta : Fp))) =
@@ -35733,7 +34999,7 @@ theorem changingTail (P : Program) (k : Fp) :
     t,m,g,et,em,StairSquareEntryR.entryRH_slots,Nat.add_assoc,and_self]
 
 theorem metrics (k : Fp) :
-    toffoliCount (program k) + 1097 = toffoliCount (A161Generic.squareEntry L0 k) ∧
+    toffoliCount (program k) + 1089 = toffoliCount (A161Generic.squareEntry L0 k) ∧
     measurementCount (program k) + 814 = measurementCount (A161Generic.squareEntry L0 k) ∧
     Challenge.gateSlots (program k) ≤ Challenge.gateSlots (A161Generic.squareEntry L0 k) + 5490126 := by
   have h : toffoliCount (program k) = toffoliCount (squareN PDSplitLeafSquare.brC PDSplitLeafSquare.brB PDSplitLeafSquare.brA k) ∧
@@ -35938,24 +35204,24 @@ theorem finite_sub (c : Cost) (C : Point) (cx cy : Fp) (d : Nat)
     c.append,c.rename,divide_eq,multiply_eq]
   omega
 
-theorem totals (C : Point) : toffoliCount (program C) ≤ 2167575 ∧ measurementCount (program C) ≤ 1519523 := by
+theorem totals (C : Point) : toffoliCount (program C) ≤ 2167583 ∧ measurementCount (program C) ≤ 1519523 := by
   have h := StairCountsHosted.count_totals C
   change toffoliCount (concreteProgram C) ≤ 2168823 ∧ measurementCount (concreteProgram C) ≤ 1520337 at h
   cases C with
   | zero =>
-    change toffoliCount [] ≤ 2167575 ∧ measurementCount [] ≤ 1519523
+    change toffoliCount [] ≤ 2167583 ∧ measurementCount [] ≤ 1519523
     simp [toffoliCount, measurementCount]
   | @some cx cy hc =>
     let k := ReflectionE1.correction cx
     have old := StairSquareFinal.square_counts StairSqLoopA.holes k
     have new := Stair44Square.metrics k
-    have ft := finite_sub tc (.some hc) cx cy 1248 (by
-      change toffoliCount (Stair44Square.program k) + 1248 = toffoliCount (StairSquareFinal.squareEntryHL _ layout k)
+    have ft := finite_sub tc (.some hc) cx cy 1240 (by
+      change toffoliCount (Stair44Square.program k) + 1240 = toffoliCount (StairSquareFinal.squareEntryHL _ layout k)
       rw [StairSquareFinal.squareEntryHL_layout]; omega)
     have fm := finite_sub mc (.some hc) cx cy 814 (by
       change measurementCount (Stair44Square.program k) + 814 = measurementCount (StairSquareFinal.squareEntryHL _ layout k)
       rw [StairSquareFinal.squareEntryHL_layout]; omega)
-    change toffoliCount _ + 1248 = toffoliCount _ at ft
+    change toffoliCount _ + 1240 = toffoliCount _ at ft
     change measurementCount _ + 814 = measurementCount _ at fm
     simp only [program,concreteProgram,hostedWrapper,(renameProgram_counts _ _).1,
       (renameProgram_counts _ _).2] at h ⊢
