@@ -13654,13 +13654,41 @@ def correctionsOdd (L : DecoderLayout) (j : Nat) : List Correction :=
   if j < 6 then correctionsFor (initialWires L) (lowPolysOdd.getD j [])
   else correctionsFor (compareWires L) (comparePolys.getD (j - 6) [])
 
+
+/-- Correction inputs are Y[0..7], sigma, h, R[0..7], A[2], A[3] and A[5].
+    The last three are comparison carries in the complemented carry frame. -/
+private def byteTerms : Nat → Polynomial
+  | 5 => [[3], [9], [3, 13], [3, 18], [4, 8], [4, 9], [4, 14], [5, 20], [8, 19], [9, 14]]
+  | 6 => [[4], [6], [9], [15], [20], [3, 5], [3, 15], [4, 8], [5, 8], [5, 15], [5, 19], [15, 18], [15, 19], [18, 20]]
+  | 7 => [[5], [6], [7], [9], [0, 16], [4, 6], [4, 9], [4, 16], [5, 8], [6, 9], [6, 16], [10, 16]]
+  | _ => []
+
+private def byteWires (L : DecoderLayout) : List Wire :=
+  (List.range 8).map L.Y ++ [L.sigma, L.h] ++ (List.range 8).map L.R ++ [L.A 2, L.A 3, L.A 5]
+
+private def byteValues (y r : Nat) (sg h : Bool) : List Bool :=
+  let bits := (List.range 8).map y.testBit
+  let cmp := cmpSteps bits [true,false,true,true,true,false,true,false] true
+  bits ++ [sg,h] ++ (List.range 8).map r.testBit ++ [cmp.getD 2 false, cmp.getD 3 false, cmp.getD 5 false]
+
+private def byteResult (y : Nat) (sg h : Bool) : Nat :=
+  if sg then y else (3*y + 1 + h.toNat * 977) % 256
+
+private theorem byteRows_checked : ∀ y : Fin 256, ∀ sg h : Bool, (sg && h) = false →
+    ∀ k : Fin 3, evalPoly (byteTerms (5+k.val))
+      (byteValues y.val (byteResult y.val sg h) sg h) = (byteResult y.val sg h).testBit (5+k.val) := by
+  decide +kernel
+
+private def directCorrections (L : DecoderLayout) (j : Nat) : List Correction :=
+  if 5 ≤ j ∧ j ≤ 7 then correctionsFor (byteWires L) (byteTerms j) else correctionsOdd L j
+
 /-- Erase `R[12..1]` in descending order, then flip `R[0]` and erase `R[0]`. -/
 def lowEraseOdd (L : DecoderLayout) : Program :=
-  eraseRange (fun i => L.R (1 + i)) (fun i => correctionsOdd L (1 + i)) 12 ++
+  eraseRange (fun i => L.R (1 + i)) (fun i => directCorrections L (1 + i)) 12 ++
     [.X (L.R 0), .measureX (L.R 0) [] (correctionsOdd L 0)]
 
 def lowBlockOdd (L : DecoderLayout) : Program :=
-  andWrap (L.Y 4) L.h L.bias (lowEraseOdd L)
+  lowEraseOdd L
 
 /-- Lower comparison ladder with `cin = fixedLayout.bias` (clean `false` before
     and after `lowBlockOdd`, so the threshold is uniform `y_norm >= K`). -/
@@ -13668,9 +13696,23 @@ def headLOdd : List StairLoan.CarryLayer :=
   ((StairLoan.mappedLayers borrowBits (xs ++ [fixedLayout.bias]) cs fixedLayout.bias).map
     (fun l => { l with finish := [] })).take 11
 
+-- The direct phase reads A[3] and A[5]. No low row reads A[4].
+private def byteSeed := (cs.drop 2).take 2
+private def byteGap := (cs.drop 4).take 1
+private def byteBand := (cs.drop 5).take 6
+private def byteLive : List Wire := byteSeed ++ byteBand
+private def byteRest : List Wire := cs.take 2 ++ byteGap ++ cs.drop 11
+private theorem byteLive_mem {q : Wire} (h : q ∈ byteLive) : q ∈ cs := by
+  rcases List.mem_append.mp h with h | h
+  · exact List.mem_of_mem_drop (List.mem_of_mem_take (show q ∈ (cs.drop 2).take 2 from h))
+  · exact List.mem_of_mem_drop (List.mem_of_mem_take (show q ∈ (cs.drop 5).take 6 from h))
+
+private theorem cs_byte_split : cs = cs.take 2 ++ byteSeed ++ byteGap ++ byteBand ++ cs.drop 11 := by
+  decide +kernel
+
 def top760Odd : Program :=
-  notRegister xs ++ lowLive.map (fun q => .X q) ++ lowBlockOdd fixedLayout ++
-    lowLive.map (fun q => .X q) ++
+  notRegister xs ++ byteLive.map (fun q => .X q) ++ lowBlockOdd fixedLayout ++
+    byteLive.map (fun q => .X q) ++
     [.X fixedLayout.sigma, .CX fixedLayout.sigma fixedLayout.h,
       .measureX fixedLayout.h [] [.CZ fixedLayout.sigma (fixedLayout.carry.getLastD fixedLayout.bias)]] ++
     notRegister xs
@@ -13709,19 +13751,18 @@ theorem cellDecoderOddLoan_k5 : cellDecoderOddLoan = k5PreOdd ++
     StairLoan.rebindMany StairBoundaryLoan.exclusiveHoles rHosts44 window760Odd0 ++ k5SufOdd := by
   simp only [cellDecoderOddLoan, k5PreOdd, k5SufOdd, List.append_assoc]
 
-/-- One folded kernel pass proves exact counts (257 T, 514 M — saving 44 T and 44 M),
-    exact gateSlots (5971 — saving 266 slots), and complete `GatePhysical`. -/
+/-- Closed counts for the unloaned kernel with direct byte corrections, before the dead carry cut. -/
 theorem k5FlatOdd_facts :
-    toffoliCount k5FlatOdd = 257 ∧ measurementCount k5FlatOdd = 514 ∧
-      gateSlots k5FlatOdd = 5972 ∧ k5FlatOdd.all CodecBitSliceVerify.physicalCheck = true := by
+    toffoliCount k5FlatOdd = 256 ∧ measurementCount k5FlatOdd = 513 ∧
+      gateSlots k5FlatOdd = 5969 ∧ k5FlatOdd.all CodecBitSliceVerify.physicalCheck = true := by
   simp only [k5FlatOdd, k5PreOdd, k5SufOdd, window760Odd0, StairLoan.emitSweep,
     toffoliCount_append, measurementCount_append, gateSlots_append, List.all_append,
     k5_tc_downs, k5_mc_downs, k5_gs_downs, k5_downs_all]
   decide +kernel
 
 theorem cellDecoderOddLoan_facts :
-    toffoliCount cellDecoderOddLoan = 257 ∧ measurementCount cellDecoderOddLoan = 514 ∧
-      gateSlots cellDecoderOddLoan = 5972 ∧ GatePhysical cellDecoderOddLoan := by
+    toffoliCount cellDecoderOddLoan = 256 ∧ measurementCount cellDecoderOddLoan = 513 ∧
+      gateSlots cellDecoderOddLoan = 5969 ∧ GatePhysical cellDecoderOddLoan := by
   obtain ⟨t, m, g, p⟩ := k5FlatOdd_facts
   have rc := StairLoan.rebindMany_counts StairBoundaryLoan.exclusiveHoles rHosts44 window760Odd0
   have rs := k5_rebind_slots StairBoundaryLoan.exclusiveHoles rHosts44 window760Odd0
@@ -13892,10 +13933,10 @@ theorem cellDecoderOddLoanX_run (m : List Bool) (s : State)
     (fun i hi => of_decide_eq_true (List.all_eq_true.mp cellDecoderOddLoan_bias_unwritten i hi))]
   rw [← bias_eq_784]; exact bc
 
-/-- 256 T (one fewer than `cellDecoderOddLoan`), 514 M, 5971 gate slots. -/
+/-- The dead first carry removes one more Toffoli and one more syntax slot. -/
 theorem cellDecoderOddLoanX_facts :
-    toffoliCount cellDecoderOddLoanX = 256 ∧ measurementCount cellDecoderOddLoanX = 514 ∧
-      gateSlots cellDecoderOddLoanX = 5971 ∧ GatePhysical cellDecoderOddLoanX := by
+    toffoliCount cellDecoderOddLoanX = 255 ∧ measurementCount cellDecoderOddLoanX = 513 ∧
+      gateSlots cellDecoderOddLoanX = 5968 ∧ GatePhysical cellDecoderOddLoanX := by
   obtain ⟨t, m, g, p⟩ := cellDecoderOddLoan_facts
   obtain ⟨h1, h2, h3⟩ := counts_eraseIdx_ccx cellDecoderOddLoan 1017 786 784 528 cellDecoderOddLoan_dead
   exact ⟨by unfold cellDecoderOddLoanX; omega, by unfold cellDecoderOddLoanX; omega,
@@ -13910,12 +13951,12 @@ theorem k5Wrap_counts2 (P Q : Program) (kt km : Nat)
   constructor <;> omega
 
 theorem endPacket760DivOddLoan_counts :
-    toffoliCount endPacket760DivOddLoan + 45 = toffoliCount endPacket760DivLoan ∧
-    measurementCount endPacket760DivOddLoan + 44 = measurementCount endPacket760DivLoan := by
+    toffoliCount endPacket760DivOddLoan + 46 = toffoliCount endPacket760DivLoan ∧
+    measurementCount endPacket760DivOddLoan + 45 = measurementCount endPacket760DivLoan := by
   obtain ⟨t, m, -, -⟩ := cellDecoderOddLoanX_facts
   obtain ⟨t0, m0, -, -⟩ := cellDecoderLoan_facts
   rw [endPacket760DivOddLoan, endPacket760DivLoan_k5]
-  have h := k5Wrap_counts2 cellDecoderLoan cellDecoderOddLoanX 45 44 (by omega) (by omega)
+  have h := k5Wrap_counts2 cellDecoderLoan cellDecoderOddLoanX 46 45 (by omega) (by omega)
   exact ⟨by omega, by omega⟩
 
 theorem endPacket760DivOddLoan_slots_le :
@@ -13976,15 +14017,16 @@ private theorem bias_in_record : fixedLayout.bias ∈ wires CompareDecoder.cellD
 private theorem lowBlockOdd_in_record :
     ∀ q ∈ wires (lowBlockOdd fixedLayout), q ∈ wires CompareDecoder.cellDecoderNext := by
   have hsub : ((lowBlockOdd fixedLayout).flatMap OddFullPass.instrWiresList).all
-      (fun q => decide (q ∈ (CompareDecoder.lowBlock fixedLayout).flatMap OddFullPass.instrWiresList)) = true := by
+      (fun q => decide (q ∈ (CompareDecoder.lowBlock fixedLayout).flatMap OddFullPass.instrWiresList ∨ q ∈ cs)) = true := by
     decide +kernel
   intro q hq
   rw [OddFullPass.mem_wires_iff_flatMap] at hq
-  have hmem : q ∈ wires (CompareDecoder.lowBlock fixedLayout) :=
-    (OddFullPass.mem_wires_iff_flatMap _ q).mpr (of_decide_eq_true (List.all_eq_true.mp hsub q hq))
-  unfold CompareDecoder.cellDecoderNext
-  exact CompareDecoder.BoundaryLoan.Inclusion.mem_nine
-    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hmem))))))
+  rcases of_decide_eq_true (List.all_eq_true.mp hsub q hq) with h | h
+  · have hmem := (OddFullPass.mem_wires_iff_flatMap (CompareDecoder.lowBlock fixedLayout) q).mpr h
+    unfold CompareDecoder.cellDecoderNext
+    exact CompareDecoder.BoundaryLoan.Inclusion.mem_nine
+      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hmem))))))
+  exact CompareDecoder.BoundaryLoan.Inclusion.ladder_in_record q (Or.inr (Or.inl h))
 
 private theorem headLOdd_in_record :
     (∀ q ∈ wires (StairLoan.emitUps headLOdd), q ∈ wires CompareDecoder.cellDecoderNext) ∧
@@ -14014,13 +14056,13 @@ private theorem top760Odd_in_record :
   rcases hq with hn | hl | hb | hl' | hk | hn'
   · exact CompareDecoder.BoundaryLoan.Inclusion.ladder_in_record q
       (Or.inl (CompareDecoder.BoundaryLoan.Inclusion.mem_map_X _ q hn))
-  · have h : q ∈ (cs.drop 5).take 6 := CompareDecoder.BoundaryLoan.Inclusion.mem_map_X _ q hl
+  · have h : q ∈ byteLive := CompareDecoder.BoundaryLoan.Inclusion.mem_map_X _ q hl
     exact CompareDecoder.BoundaryLoan.Inclusion.ladder_in_record q
-      (Or.inr (Or.inl (List.mem_of_mem_drop (List.mem_of_mem_take h))))
+      (Or.inr (Or.inl (byteLive_mem h)))
   · exact lowBlockOdd_in_record q hb
-  · have h : q ∈ (cs.drop 5).take 6 := CompareDecoder.BoundaryLoan.Inclusion.mem_map_X _ q hl'
+  · have h : q ∈ byteLive := CompareDecoder.BoundaryLoan.Inclusion.mem_map_X _ q hl'
     exact CompareDecoder.BoundaryLoan.Inclusion.ladder_in_record q
-      (Or.inr (Or.inl (List.mem_of_mem_drop (List.mem_of_mem_take h))))
+      (Or.inr (Or.inl (byteLive_mem h)))
   · have hlast : fixedLayout.carry.getLastD fixedLayout.bias = fixedLayout.carry.getLastD (fixedLayout.Y 255) := by
       decide +kernel
     rw [hlast] at hk
@@ -14210,9 +14252,9 @@ theorem rHosts44_disjoint :
     simp only [wires_append, Finset.mem_union, or_assoc] at tt
     rcases tt with hn | hl | hb | hl' | hk | hn'
     · exact hd.1 (CompareDecoder.BoundaryLoan.Inclusion.mem_map_X _ q hn)
-    · exact hd.2.1 (List.mem_of_mem_drop (List.mem_of_mem_take (CompareDecoder.BoundaryLoan.Inclusion.mem_map_X _ q hl)))
+    · exact hd.2.1 (byteLive_mem (CompareDecoder.BoundaryLoan.Inclusion.mem_map_X _ q hl))
     · exact hd.2.2.2.1 ((OddFullPass.mem_wires_iff_flatMap _ q).mp hb)
-    · exact hd.2.1 (List.mem_of_mem_drop (List.mem_of_mem_take (CompareDecoder.BoundaryLoan.Inclusion.mem_map_X _ q hl')))
+    · exact hd.2.1 (byteLive_mem (CompareDecoder.BoundaryLoan.Inclusion.mem_map_X _ q hl'))
     · rw [OddFullPass.mem_wires_iff_flatMap] at hk
       simp only [List.flatMap_cons, List.flatMap_nil, OddFullPass.instrWiresList,
         OddFullPass.correctionWiresList, List.mem_append, List.mem_cons, List.not_mem_nil,
@@ -14364,7 +14406,7 @@ private theorem window760Odd0_sdiff_in_loan :
       let lbWires := (CompareDecoder.lowBlock fixedLayout).flatMap OddFullPass.instrWiresList
       let hosts44 := StairLoan.layerHosts (tailL.take 44)
       ((lowBlockOdd fixedLayout).flatMap OddFullPass.instrWiresList).all
-        (fun w => decide (w ∈ lbWires ∧ w ∉ hosts44)) = true := by
+        (fun w => decide ((w ∈ lbWires ∧ w ∉ hosts44) ∨ w ∈ cs)) = true := by
     decide +kernel
   have htop_mem : ∀ q, q ∈ wires top760 → q ∉ StairBoundaryLoan.exclusiveHoles →
       q ∉ StairLoan.layerHosts (tailL.take 44) → q ∈ wires (window760 44) := by
@@ -14395,10 +14437,12 @@ private theorem window760Odd0_sdiff_in_loan :
     simp only [wires_append, Finset.mem_union, or_assoc] at tt
     rcases tt with hn | hl | hb | hl' | hk | hn'
     · exact hcore.1 q (CompareDecoder.BoundaryLoan.Inclusion.mem_map_X _ q hn)
-    · exact hcore.2.1 q (List.mem_of_mem_drop (List.mem_of_mem_take (CompareDecoder.BoundaryLoan.Inclusion.mem_map_X _ q hl))) hnh
+    · exact hcore.2.1 q (byteLive_mem (CompareDecoder.BoundaryLoan.Inclusion.mem_map_X _ q hl)) hnh
     · have hm := of_decide_eq_true (List.all_eq_true.mp hlbTop q ((OddFullPass.mem_wires_iff_flatMap _ q).mp hb))
-      exact htop_mem q (hlbSub q ((OddFullPass.mem_wires_iff_flatMap _ q).mpr hm.1)) hnh hm.2
-    · exact hcore.2.1 q (List.mem_of_mem_drop (List.mem_of_mem_take (CompareDecoder.BoundaryLoan.Inclusion.mem_map_X _ q hl'))) hnh
+      rcases hm with hm | hc
+      · exact htop_mem q (hlbSub q ((OddFullPass.mem_wires_iff_flatMap _ q).mpr hm.1)) hnh hm.2
+      · exact hcore.2.1 q hc hnh
+    · exact hcore.2.1 q (byteLive_mem (CompareDecoder.BoundaryLoan.Inclusion.mem_map_X _ q hl')) hnh
     · rw [OddFullPass.mem_wires_iff_flatMap] at hk
       simp only [List.flatMap_cons, List.flatMap_nil, OddFullPass.instrWiresList,
         OddFullPass.correctionWiresList, List.mem_append, List.mem_cons, List.not_mem_nil,
@@ -14510,7 +14554,7 @@ open TerminalGraph DirectDecoder DecoderCells5 DecoderMeasuredTail DecoderBiasRe
 open CompareDecoder CompareDecoder.BoundaryLoan OddFullPass CodecBitSliceVerify
 
 private theorem normalize_mc : measurementCount (TerminalGraph.normalize fixedLayout) = 0 := by decide +kernel
-private theorem lowBlockOdd_mc : measurementCount (lowBlockOdd fixedLayout) = 14 := by decide +kernel
+private theorem lowBlockOdd_mc : measurementCount (lowBlockOdd fixedLayout) = 13 := by decide +kernel
 
 attribute [local irreducible] run measurementCount
 
@@ -15521,30 +15565,32 @@ private theorem borrowBackOdd_REq :
     rw [List.take_append_drop]
   rwa [hd, hsp] at h
 
-private theorem rest_avoid_lowOdd : ∀ q ∈ restCarries, q ∉ wires (lowBlockOdd fixedLayout) := by
-  have hchk : restCarries.all (fun q => (lowBlockOdd fixedLayout).all (fun i => decide (q ∉ Instr.wires i))) = true :=
+private theorem rest_avoid_lowOdd : ∀ q ∈ byteRest, q ∉ wires (lowBlockOdd fixedLayout) := by
+  have hchk : byteRest.all (fun q => (lowBlockOdd fixedLayout).all (fun i => decide (q ∉ Instr.wires i))) = true :=
     k5_mask_avoid _ _ (by decide +kernel)
   intro q hq
   exact not_mem_wires_of_all _ q (List.all_eq_true.mp hchk q hq)
 
 private theorem midOdd_REq :
     LREq (invertCarry fixedLayout ++ lowBlockOdd fixedLayout ++ invertCarry fixedLayout)
-      (lowLive.map (fun q => Instr.X q) ++ lowBlockOdd fixedLayout ++ lowLive.map (fun q => Instr.X q)) := by
+      (byteLive.map (fun q => Instr.X q) ++ lowBlockOdd fixedLayout ++ byteLive.map (fun q => Instr.X q)) := by
   show LREq (notRegister cs ++ lowBlockOdd fixedLayout ++ notRegister cs)
-    (notRegister lowLive ++ lowBlockOdd fixedLayout ++ notRegister lowLive)
-  have p1 : LREq (notRegister cs) (notRegister lowLive ++ notRegister restCarries) := by
+    (notRegister byteLive ++ lowBlockOdd fixedLayout ++ notRegister byteLive)
+  have p1 : LREq (notRegister cs) (notRegister byteLive ++ notRegister byteRest) := by
     rw [← notRegister_append]; apply LREq.notRegister_par; intro q
-    rw [cs_split]; simp only [restCarries, flipPar_append]
-    cases flipPar (cs.take 5) q <;> cases flipPar lowLive q <;> cases flipPar (cs.drop 11) q <;> rfl
-  have p2 : LREq (notRegister cs) (notRegister restCarries ++ notRegister lowLive) := by
+    rw [cs_byte_split]; simp only [byteLive, byteRest, flipPar_append]
+    cases flipPar (cs.take 2) q <;> cases flipPar byteSeed q <;> cases flipPar byteGap q <;>
+      cases flipPar byteBand q <;> cases flipPar (cs.drop 11) q <;> rfl
+  have p2 : LREq (notRegister cs) (notRegister byteRest ++ notRegister byteLive) := by
     rw [← notRegister_append]; apply LREq.notRegister_par; intro q
-    rw [cs_split]; simp only [restCarries, flipPar_append]
-    cases flipPar (cs.take 5) q <;> cases flipPar lowLive q <;> cases flipPar (cs.drop 11) q <;> rfl
+    rw [cs_byte_split]; simp only [byteLive, byteRest, flipPar_append]
+    cases flipPar (cs.take 2) q <;> cases flipPar byteSeed q <;> cases flipPar byteGap q <;>
+      cases flipPar byteBand q <;> cases flipPar (cs.drop 11) q <;> rfl
   have c := LREq.notRegister_comm _ _ rest_avoid_lowOdd
-  have tw := LREq.notRegister_twice restCarries
+  have tw := LREq.notRegister_twice byteRest
   have st1 := (p1.append (LREq.refl (lowBlockOdd fixedLayout))).append p2
-  have t1 := LREq.ctx (notRegister lowLive) (notRegister restCarries ++ notRegister lowLive) c
-  have t2 := LREq.ctx (notRegister lowLive ++ lowBlockOdd fixedLayout) (notRegister lowLive) tw
+  have t1 := LREq.ctx (notRegister byteLive) (notRegister byteRest ++ notRegister byteLive) c
+  have t2 := LREq.ctx (notRegister byteLive ++ lowBlockOdd fixedLayout) (notRegister byteLive) tw
   simp only [List.append_assoc, List.append_nil, List.nil_append] at st1 t1 t2 ⊢
   exact st1.trans (t1.trans t2)
 
@@ -15752,12 +15798,12 @@ private theorem lowOdd_math_low (L : DecoderLayout) (hw : L.Widths) (b : BasisSt
     simpa only [show (5 : Nat) ≠ 0 by decide, if_false, hr5] using beq_iff_eq.mp h5
 
 private theorem lowOdd_correction_away :
-    ∀ i : Fin 13, fixedLayout.R i.val ∉ correctionWires (correctionsOdd fixedLayout i.val) := by
+    ∀ i : Fin 13, fixedLayout.R i.val ∉ correctionWires (directCorrections fixedLayout i.val) := by
   decide +kernel
 
 private theorem lowOdd_correction_tri :
     ∀ i j : Fin 13, i.val < j.val →
-      fixedLayout.R j.val ∉ correctionWires (correctionsOdd fixedLayout i.val) := by
+      fixedLayout.R j.val ∉ correctionWires (directCorrections fixedLayout i.val) := by
   decide +kernel
 
 private theorem initialOdd_value (L : DecoderLayout) (b : BasisState) (j : Fin 6) :
@@ -15772,7 +15818,7 @@ private theorem compareOdd_value (L : DecoderLayout) (b : BasisState) (j : Fin 7
   rw [heq]
   exact CompareDecoder.compare_value L b j
 
-private theorem lowEraseOdd_correct (ref : BasisState)
+private theorem oldRowValue (ref : BasisState)
     (hbits : ∀ j, j < 256 → ref (fixedLayout.R j) = oddRbit fixedLayout ref j)
     (hscalar : regValue fixedLayout.r ref =
       ((if ref fixedLayout.sigma then regValue (fixedLayout.y.take 255) ref
@@ -15782,53 +15828,66 @@ private theorem lowEraseOdd_correct (ref : BasisState)
     (u : State) (us : SourceData fixedLayout ref u) (ur : Pending fixedLayout ref 13 u)
     (uc : ∀ j, 3 ≤ j → j < 13 → u.basis (fixedLayout.A j) = comparisonOdd fixedLayout ref j)
     (uh : u.basis fixedLayout.bias = (ref (fixedLayout.Y 4) && ref fixedLayout.h))
+    (i : Nat) (hi : i < 12) :
+    u.basis (fixedLayout.R (1+i)) = phaseValue (correctionsOdd fixedLayout (1+i)) u.basis := by
+  let L := fixedLayout
+  rw [ur (1 + i) (by omega)]
+  symm
+  by_cases small : 1 + i < 6
+  · rw [initialOdd_value L u.basis ⟨1 + i, small⟩]
+    have heq : evalPoly (lowPolysOdd.getD (1 + i) []) (initialPhysical L u.basis) =
+        evalPoly (lowPolysOdd.getD (1 + i) [])
+          ([true] ++ (List.range 13).map (fun k => ref (L.Y k)) ++
+            [ref L.sigma, ref L.h, ref (L.Y 255), ref (L.Y 4) && ref L.h, false, false] ++
+            (List.range 13).map (fun k => ref (L.R k))) := by
+      have hy : (List.range 13).map (fun k => u.basis (L.Y k)) = (List.range 13).map (fun k => ref (L.Y k)) :=
+        List.map_congr_left (fun k hk => us.source k (by have := List.mem_range.mp hk; omega))
+      have hr : (List.range 13).map (fun k => u.basis (L.R k)) = (List.range 13).map (fun k => ref (L.R k)) :=
+        List.map_congr_left (fun k hk => ur k (List.mem_range.mp hk))
+      unfold initialPhysical
+      rw [hy, hr, us.sigma, us.h, us.source 255 (by decide), uh]
+    rw [heq, lowOdd_math_low L fixed_widths ref hscalar hexcl ⟨1 + i, small⟩]
+    simp [L, show 1 + i ≠ 0 by omega]
+  · have hb : 1 + i - 6 < 7 := by omega
+    have heq' : 1 + i - 6 + 6 = 1 + i := by omega
+    have hcv := compareOdd_value L u.basis ⟨1 + i - 6, hb⟩
+    simp only [heq'] at hcv
+    rw [hcv]
+    have hcp : comparePhysical L u.basis =
+        [true] ++ (List.range' 3 10).map (fun k => ref (L.Y k)) ++
+        [ref L.sigma, ref L.h, ref (L.Y 4) && ref L.h] ++
+        (List.range' 3 10).map (comparisonOdd L ref) ++ (List.range' 4 9).map (fun k => ref (L.R k)) := by
+      have hy : (List.range' 3 10).map (fun k => u.basis (L.Y k)) = (List.range' 3 10).map (fun k => ref (L.Y k)) :=
+        List.map_congr_left (fun k hk => us.source k (by have := List.mem_range'.mp hk; omega))
+      have hr : (List.range' 4 9).map (fun k => u.basis (L.R k)) = (List.range' 4 9).map (fun k => ref (L.R k)) :=
+        List.map_congr_left (fun k hk => ur k (by have := List.mem_range'.mp hk; omega))
+      have hc' : (List.range' 3 10).map (fun k => u.basis (L.A k)) = (List.range' 3 10).map (comparisonOdd L ref) :=
+        List.map_congr_left (fun k hk => by rcases List.mem_range'.mp hk with ⟨_, _, _⟩; exact uc k (by omega) (by omega))
+      unfold comparePhysical; rw [hy, hr, hc', us.sigma, us.h, uh]
+    rw [hcp]
+    simpa only [heq'] using lowOdd_math_high L fixed_widths ref hbits hexcl ⟨1 + i - 6, hb⟩
+
+private theorem lowEraseOdd_correct (ref : BasisState)
+    (hscalar : regValue fixedLayout.r ref =
+      ((if ref fixedLayout.sigma then regValue (fixedLayout.y.take 255) ref
+        else 3 * regValue (fixedLayout.y.take 255) ref + 1) +
+        (ref fixedLayout.h).toNat * (2 ^ 32 + 977)) % 2 ^ 256)
+    (hexcl : (ref fixedLayout.sigma && ref fixedLayout.h) = false)
+    (u : State) (us : SourceData fixedLayout ref u) (ur : Pending fixedLayout ref 13 u)
+    (known : ∀ i, i < 12 → u.basis (fixedLayout.R (1+i)) =
+      phaseValue (directCorrections fixedLayout (1+i)) u.basis)
     (m : List Bool) :
     ErasedRange fixedLayout.R 13 u (run (lowEraseOdd fixedLayout) m u) := by
   let L := fixedLayout
-  let P12 := eraseRange (fun i => L.R (1 + i)) (fun i => correctionsOdd L (1 + i)) 12
+  let P12 := eraseRange (fun i => L.R (1 + i)) (fun i => directCorrections L (1 + i)) 12
   have hP12 : ErasedRange (fun i => L.R (1 + i)) 12 u (run P12 (m.take (measurementCount P12)) u) :=
-    eraseRange_correct (fun i => L.R (1 + i)) (fun i => correctionsOdd L (1 + i)) 12
+    eraseRange_correct (fun i => L.R (1 + i)) (fun i => directCorrections L (1 + i)) 12
       (fun i hi j hj eq => by
         have z := result_inj L fixed_widths fixed_nodup (1 + i) (1 + j) (by omega) (by omega) eq; omega)
       (fun i hi => lowOdd_correction_away ⟨1 + i, by omega⟩)
       (fun i hi j hij hj => lowOdd_correction_tri ⟨1 + i, by omega⟩ ⟨1 + j, by omega⟩ (by show 1 + i < 1 + j; omega))
       u
-      (fun i hi => by
-        rw [ur (1 + i) (by omega)]
-        symm
-        by_cases small : 1 + i < 6
-        · rw [initialOdd_value L u.basis ⟨1 + i, small⟩]
-          have heq : evalPoly (lowPolysOdd.getD (1 + i) []) (initialPhysical L u.basis) =
-              evalPoly (lowPolysOdd.getD (1 + i) [])
-                ([true] ++ (List.range 13).map (fun k => ref (L.Y k)) ++
-                  [ref L.sigma, ref L.h, ref (L.Y 255), ref (L.Y 4) && ref L.h, false, false] ++
-                  (List.range 13).map (fun k => ref (L.R k))) := by
-            have hy : (List.range 13).map (fun k => u.basis (L.Y k)) = (List.range 13).map (fun k => ref (L.Y k)) :=
-              List.map_congr_left (fun k hk => us.source k (by have := List.mem_range.mp hk; omega))
-            have hr : (List.range 13).map (fun k => u.basis (L.R k)) = (List.range 13).map (fun k => ref (L.R k)) :=
-              List.map_congr_left (fun k hk => ur k (List.mem_range.mp hk))
-            unfold initialPhysical
-            rw [hy, hr, us.sigma, us.h, us.source 255 (by decide), uh]
-          rw [heq, lowOdd_math_low L fixed_widths ref hscalar hexcl ⟨1 + i, small⟩]
-          simp [L, show 1 + i ≠ 0 by omega]
-        · have hb : 1 + i - 6 < 7 := by omega
-          have heq' : 1 + i - 6 + 6 = 1 + i := by omega
-          have hcv := compareOdd_value L u.basis ⟨1 + i - 6, hb⟩
-          simp only [heq'] at hcv
-          rw [hcv]
-          have hcp : comparePhysical L u.basis =
-              [true] ++ (List.range' 3 10).map (fun k => ref (L.Y k)) ++
-              [ref L.sigma, ref L.h, ref (L.Y 4) && ref L.h] ++
-              (List.range' 3 10).map (comparisonOdd L ref) ++ (List.range' 4 9).map (fun k => ref (L.R k)) := by
-            have hy : (List.range' 3 10).map (fun k => u.basis (L.Y k)) = (List.range' 3 10).map (fun k => ref (L.Y k)) :=
-              List.map_congr_left (fun k hk => us.source k (by have := List.mem_range'.mp hk; omega))
-            have hr : (List.range' 4 9).map (fun k => u.basis (L.R k)) = (List.range' 4 9).map (fun k => ref (L.R k)) :=
-              List.map_congr_left (fun k hk => ur k (by have := List.mem_range'.mp hk; omega))
-            have hc' : (List.range' 3 10).map (fun k => u.basis (L.A k)) = (List.range' 3 10).map (comparisonOdd L ref) :=
-              List.map_congr_left (fun k hk => by rcases List.mem_range'.mp hk with ⟨_, _, _⟩; exact uc k (by omega) (by omega))
-            unfold comparePhysical; rw [hy, hr, hc', us.sigma, us.h, uh]
-          rw [hcp]
-          simpa only [heq'] using lowOdd_math_high L fixed_widths ref hbits hexcl ⟨1 + i - 6, hb⟩)
+      known
       (m.take (measurementCount P12))
   let v := run P12 (m.take (measurementCount P12)) u
   let vx : State := ⟨v.phase, writeBit v.basis (L.R 0) (!(v.basis (L.R 0)))⟩
@@ -15897,6 +15956,67 @@ private theorem lowEraseOdd_correct (ref : BasisState)
       simp only [L, vx, writeBit, Function.update_of_ne hne]
       simpa only [Nat.add_comm] using hP12.cleared k (by omega)
 
+private theorem bytePhase (L : DecoderLayout) (b : BasisState) (k : Fin 3) :
+    phaseValue (directCorrections L (5+k.val)) b =
+      evalPoly (byteTerms (5+k.val)) ((byteWires L).map b) := by
+  fin_cases k <;> simp [directCorrections, byteTerms, byteWires, correctionsFor, phaseValue, evalPoly, List.range_succ]
+
+/-- The low byte of each scalar suffices.  The already-live carries at positions
+    2, 3 and 5 supply the nonlinear controls for result bits 5 and 6. -/
+private theorem byteRowValue (ref : BasisState)
+    (hscalar : regValue fixedLayout.r ref =
+      ((if ref fixedLayout.sigma then regValue (fixedLayout.y.take 255) ref
+        else 3 * regValue (fixedLayout.y.take 255) ref + 1) +
+        (ref fixedLayout.h).toNat * (2 ^ 32 + 977)) % 2 ^ 256)
+    (hexcl : (ref fixedLayout.sigma && ref fixedLayout.h) = false)
+    (s : State) (src : SourceData fixedLayout ref s) (rs : Pending fixedLayout ref 13 s)
+    (cmp : ∀ j, j < 13 → s.basis (fixedLayout.A j) = comparisonOdd fixedLayout ref j)
+    (k : Fin 3) :
+    s.basis (fixedLayout.R (5+k.val)) = phaseValue (directCorrections fixedLayout (5+k.val)) s.basis := by
+  let y := regValue (fixedLayout.y.take 255) ref % 256
+  have yw : y < 256 := Nat.mod_lt _ (by decide)
+  have ybit (i : Nat) (hi : i < 8) : y.testBit i = ref (fixedLayout.Y i) := by
+    have wi : fixedLayout.Y i = (fixedLayout.y.take 255).getD i 0 := by
+      simp [DecoderLayout.Y, List.getD_eq_getElem, fixed_widths.1, show i < 255 by omega, show i < 256 by omega]
+    rw [wi, ECDSAAdd.Entrant.StairCodec.regValue_getD_testBit _ i 0 ref (by simp [fixed_widths.1]; omega)]
+    rw [show y = regValue (fixedLayout.y.take 255) ref % 2 ^ 8 from rfl, Nat.testBit_mod_two_pow, decide_eq_true hi, Bool.true_and]
+  let r := byteResult y (ref fixedLayout.sigma) (ref fixedLayout.h)
+  have hr : regValue fixedLayout.r ref % 256 = r := by
+    rw [hscalar, Nat.mod_mod_of_dvd _ (by decide : 256 ∣ 2 ^ 256)]
+    cases sg : ref fixedLayout.sigma
+    · simp only [Bool.false_eq_true, if_false, r, byteResult, sg]
+      cases hh : ref fixedLayout.h <;> simp [r, byteResult, y, sg, hh] <;> omega
+    · have hh : ref fixedLayout.h = false := by simpa [sg] using hexcl
+      simp [r, byteResult, sg, hh, y]
+  have rbit (i : Nat) (hi : i < 8) : r.testBit i = ref (fixedLayout.R i) := by
+    rw [← hr, DecoderLayout.R, ECDSAAdd.Entrant.StairCodec.regValue_getD_testBit fixedLayout.r i 0 ref (by rw [show fixedLayout.r.length = 256 from fixed_widths.2.1]; omega)]
+    rw [show (256 : Nat) = 2 ^ 8 from rfl, Nat.testBit_mod_two_pow, decide_eq_true hi, Bool.true_and]
+  have ys : (List.range 8).map (fun i => s.basis (fixedLayout.Y i)) = (List.range 8).map y.testBit := by
+    apply List.map_congr_left
+    intro i hi
+    have h := List.mem_range.mp hi
+    exact (src.source i (by omega)).trans (ybit i h).symm
+  have rr : (List.range 8).map (fun i => s.basis (fixedLayout.R i)) = (List.range 8).map r.testBit := by
+    apply List.map_congr_left
+    intro i hi
+    have h := List.mem_range.mp hi
+    exact (rs i (by omega)).trans (rbit i h).symm
+  let carries := cmpSteps ((List.range 8).map y.testBit) [true,false,true,true,true,false,true,false] true
+  have c2 : comparisonOdd fixedLayout ref 2 = carries.getD 2 false := by
+    simp [comparisonOdd, comparisonOddValues, carries, List.range_succ, cmpSteps, ybit]
+  have c3 : comparisonOdd fixedLayout ref 3 = carries.getD 3 false := by
+    simp [comparisonOdd, comparisonOddValues, carries, List.range_succ, cmpSteps, ybit]
+  have c5 : comparisonOdd fixedLayout ref 5 = carries.getD 5 false := by
+    simp [comparisonOdd, comparisonOddValues, carries, List.range_succ, cmpSteps, ybit]
+  have shape : (byteWires fixedLayout).map s.basis = byteValues y r (ref fixedLayout.sigma) (ref fixedLayout.h) := by
+    simp only [byteWires, List.map_append, List.map_map, Function.comp_def, List.map_cons, List.map_nil,
+      ys, rr, src.sigma, src.h, cmp 2 (by decide), cmp 3 (by decide), cmp 5 (by decide), c2, c3, c5, byteValues, carries]
+  rw [bytePhase, shape, byteRows_checked ⟨y,yw⟩ _ _ hexcl k, rs (5+k.val) (by omega)]
+  exact (rbit (5+k.val) (by omega)).symm
+
+private theorem oldBiasAbsent : ∀ j : Fin 13, ¬(5 ≤ j.val ∧ j.val ≤ 7) →
+    fixedLayout.bias ∉ correctionWires (correctionsOdd fixedLayout j.val) := by decide +kernel
+
 private theorem lowBlockOdd_correct (ref : BasisState)
     (hbits : ∀ j, j < 256 → ref (fixedLayout.R j) = oddRbit fixedLayout ref j)
     (hscalar : regValue fixedLayout.r ref =
@@ -15905,8 +16025,8 @@ private theorem lowBlockOdd_correct (ref : BasisState)
         (ref fixedLayout.h).toNat * (2 ^ 32 + 977)) % 2 ^ 256)
     (hexcl : (ref fixedLayout.sigma && ref fixedLayout.h) = false)
     (s : State) (src : SourceData fixedLayout ref s) (rs : Pending fixedLayout ref 13 s)
-    (cmp : ∀ j, 3 ≤ j → j < 13 → s.basis (fixedLayout.A j) = comparisonOdd fixedLayout ref j)
-    (clean : s.basis fixedLayout.bias = false) (m : List Bool) :
+    (cmp : ∀ j, j < 13 → s.basis (fixedLayout.A j) = comparisonOdd fixedLayout ref j)
+    (m : List Bool) :
     ErasedRange fixedLayout.R 13 s (run (lowBlockOdd fixedLayout) m s) := by
   let L := fixedLayout
   let u := prepared s (L.Y 4) L.h L.bias
@@ -15924,16 +16044,23 @@ private theorem lowBlockOdd_correct (ref : BasisState)
     exact (Function.update_of_ne (flag_ne_r L fixed_widths fixed_nodup L.bias (Or.inr (Or.inr rfl)) j (by omega)).symm _ _).trans (rs j hj)
   have uc : ∀ j, 3 ≤ j → j < 13 → u.basis (L.A j) = comparisonOdd L ref j := fun j hlo hhi => by
     change writeBit s.basis L.bias (s.basis (L.Y 4) && s.basis L.h) (L.A j) = comparisonOdd L ref j
-    exact (Function.update_of_ne (a_ne_bias ⟨j, by omega⟩) _ _).trans (cmp j hlo hhi)
+    exact (Function.update_of_ne (a_ne_bias ⟨j, by omega⟩) _ _).trans (cmp j hhi)
   have uh : u.basis L.bias = (ref (L.Y 4) && ref L.h) := by
     change writeBit s.basis L.bias (s.basis (L.Y 4) && s.basis L.h) L.bias = _
     rw [writeBit, Function.update_self, src.source 4 (by decide), src.h]
-  exact andWrap_erased fixedLayout.R 13 (L.Y 4) L.h L.bias (lowEraseOdd L)
-    (y_ne_bias ⟨4, by decide⟩) (by decide +kernel)
-    (fun i hi => y_ne_r L fixed_widths fixed_nodup 4 i (by decide) (by omega))
-    (fun i hi => flag_ne_r L fixed_widths fixed_nodup L.h (Or.inr (Or.inl rfl)) i (by omega))
-    (fun i hi => flag_ne_r L fixed_widths fixed_nodup L.bias (Or.inr (Or.inr rfl)) i (by omega))
-    s clean m (lowEraseOdd_correct ref hbits hscalar hexcl u us ur uc uh m)
+  refine lowEraseOdd_correct ref hscalar hexcl s src rs ?_ m
+  intro i hi
+  by_cases fresh : 5 ≤ 1+i ∧ 1+i ≤ 7
+  · let k : Fin 3 := ⟨1+i-5, by omega⟩
+    have e : 5+k.val = 1+i := by dsimp [k]; omega
+    simpa only [e] using byteRowValue ref hscalar hexcl s src rs cmp k
+  · rw [directCorrections, if_neg fresh]
+    have known := oldRowValue ref hbits hscalar hexcl u us ur uc uh i hi
+    rw [rs (1+i) (by omega), ← ur (1+i) (by omega), known]
+    apply phaseValue_congr
+    intro q hq
+    have off : q ≠ L.bias := fun e => oldBiasAbsent ⟨1+i, by omega⟩ fresh (e ▸ hq)
+    exact Function.update_of_ne off _ _
 
 /-! ## `window760Odd0` + `[.X sigma]` full semantics -/
 
@@ -16136,7 +16263,7 @@ private theorem window760Odd0_correct (ref : BasisState)
     simpa only [List.append_assoc] using h.symm
   rw [hreq]
   have hf0 : measurementCount cmpFrontOdd = 0 := cmpFrontOdd_mc
-  have hlowM : measurementCount (lowBlockOdd L) = 14 := lowBlockOdd_mc
+  have hlowM : measurementCount (lowBlockOdd L) = 13 := lowBlockOdd_mc
   let u : State := ⟨s.phase, cmpBasisOdd L s.basis⟩
   have usrc : SourceData L ref u := by
     refine ⟨?_, ?_, ?_⟩
@@ -16146,17 +16273,15 @@ private theorem window760Odd0_correct (ref : BasisState)
     · exact (cmpBasisOdd_outside s.basis L.h (carry_source_away L fixed_nodup L.h (Or.inr (Or.inr (Or.inl rfl))))).trans src.h
   have urs : Pending L ref 13 u := fun j hj =>
     (cmpBasisOdd_outside s.basis _ (fun hc => source_r_away L fixed_nodup _ (Or.inr (Or.inl hc)) (r_mem L fixed_widths j (by omega)))).trans (rs j hj)
-  have ubias : u.basis L.bias = false :=
-    (cmpBasisOdd_outside s.basis L.bias (carry_source_away L fixed_nodup L.bias (Or.inr (Or.inr (Or.inr rfl))))).trans bias
-  have ucmp : ∀ j, 3 ≤ j → j < 13 → u.basis (L.A j) = comparisonOdd L ref j := fun j _ hj => by
+  have ucmp : ∀ j, j < 13 → u.basis (L.A j) = comparisonOdd L ref j := fun j hj => by
     change cmpBasisOdd fixedLayout s.basis (fixedLayout.A j) = comparisonOdd L ref j
     rw [cmpBasisOdd_comparison s.basis clean bias ⟨j, hj⟩]
     have hys : (List.range 13).map (fun k => s.basis (L.Y k)) = (List.range 13).map (fun k => ref (L.Y k)) :=
       List.map_congr_left (fun k hk => src.source k (by have := List.mem_range.mp hk; omega))
     unfold comparisonOdd comparisonOddValues
     rw [hys]
-  have her := lowBlockOdd_correct ref hbits hscalar hexcl u usrc urs ucmp ubias (m.take 14)
-  have heqBody := erased_eq L.R 13 u (run (lowBlockOdd L) (m.take 14) u) her
+  have her := lowBlockOdd_correct ref hbits hscalar hexcl u usrc urs ucmp (m.take 13)
+  have heqBody := erased_eq L.R 13 u (run (lowBlockOdd L) (m.take 13) u) her
   have hfree : ∀ q ∈ (List.range 13).map L.R, q ∉ wires (cmpBackOdd ++ [.X L.sigma]) := by
     intro q hq hw
     obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hq
@@ -16190,7 +16315,7 @@ private theorem window760Odd0_correct (ref : BasisState)
       · exact hny hx
       · exact hnc hc
     · exact hns (by simpa [wires, Instr.wires] using hx)
-  have hpair := clearQuotientOdd_correct s (m.drop 14) clean bias quotient
+  have hpair := clearQuotientOdd_correct s (m.drop 13) clean bias quotient
   have hsplit1 : cmpFrontOdd ++ cmpBackOdd ++ [.X L.sigma] = cmpFrontOdd ++ (cmpBackOdd ++ [.X L.sigma]) := by
     simp only [List.append_assoc]
   rw [hsplit1, run_append, hf0, List.take_zero, List.drop_zero, cmpFrontOdd_run] at hpair
@@ -16198,9 +16323,9 @@ private theorem window760Odd0_correct (ref : BasisState)
       (cmpFrontOdd ++ lowBlockOdd L) ++ (cmpBackOdd ++ [.X L.sigma]) := by
     simp only [List.append_assoc]
   rw [hsplit2, run_append, measurementCount_append, hf0, hlowM, Nat.zero_add]
-  have hpre : run (cmpFrontOdd ++ lowBlockOdd L) (m.take 14) s = run (lowBlockOdd L) (m.take 14) u := by
+  have hpre : run (cmpFrontOdd ++ lowBlockOdd L) (m.take 13) s = run (lowBlockOdd L) (m.take 13) u := by
     rw [run_append, hf0, List.take_zero, List.drop_zero, cmpFrontOdd_run]
-  have hrm := run_mask (cmpBackOdd ++ [.X L.sigma]) ((List.range 13).map L.R) hfree u (m.drop 14)
+  have hrm := run_mask (cmpBackOdd ++ [.X L.sigma]) ((List.range 13).map L.R) hfree u (m.drop 13)
   rw [hpre, heqBody]
   exact hrm.trans (by rw [show u = ⟨s.phase, cmpBasisOdd fixedLayout s.basis⟩ from rfl, hpair])
 
