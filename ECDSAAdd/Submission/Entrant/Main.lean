@@ -20730,7 +20730,7 @@ end ECDSAAdd.Entrant.StairPacket.HeldAnd
 
 end
 
--- ==== one-control Toffolis: four CCX whose control is provably 1 become CX (on top of the held-AND entry) ====
+-- ==== one-control Toffolis: six CCX whose control is provably 1 become CX (on top of the held-AND entry) ====
 section
 set_option linter.all false
 set_option linter.unusedSimpArgs false
@@ -21027,9 +21027,88 @@ theorem pp_app (a b : Program) : phasePlace (a ++ b) = phasePlace a ++ phasePlac
 /-- Walk placement of a `Stair44WalkMap.rest` piece. -/
 def GW (P : Program) : Program := Go (phasePlace (renameProgram Stair44WalkMap.rest P))
 
-/-! ### Division backward walk (left unpatched in this variant) -/
+/-! ### Division backward walk: two one-controls at the head of `reverse450MP` -/
 
 def LB : Program := GW Shadow20.MergeCut.reverse450MP
+def LBp : Program := patch (patch LB 3572 5453 5450) 3643 4605 5402
+
+/-- `w` is reset by this instruction. -/
+def isReset (w : Wire) : Instr → Bool
+  | .X _ => false
+  | .CX _ _ => false
+  | .CCX _ _ _ => false
+  | .measureX t _ _ => decide (t = w)
+
+theorem kstep_reset (w : Wire) (k : Option Bool) (i : Instr) (h : isReset w i = true) :
+    kstep w k i = some false := by
+  cases i with
+  | X t => simp [isReset] at h
+  | CX c t => simp [isReset] at h
+  | CCX a b t => simp [isReset] at h
+  | measureX t c₀ c₁ =>
+    simp only [isReset, decide_eq_true_eq] at h
+    subst h
+    simp [kstep]
+
+/-- Window form of the scan: the window starts with a reset of `w`, and the scan from there ends at `1`. -/
+def kscanW (w : Wire) : Program → Bool
+  | [] => false
+  | i :: rest => isReset w i && decide (kscan w (some false) rest = some true)
+
+/-- A window scan that starts at the reset gives the scan of the whole prefix. -/
+theorem kscanW_sound (w : Wire) (L : Program) (r k : Nat) (hrk : r ≤ k)
+    (h : kscanW w ((L.drop r).take (k - r)) = true) : kscan w none (L.take k) = some true := by
+  have e : L.take k = L.take r ++ (L.drop r).take (k - r) := by
+    have hk : k = r + (k - r) := by omega
+    conv_lhs => rw [hk]
+    exact List.take_add
+  rw [e, kscan_append]
+  generalize (L.drop r).take (k - r) = p at h
+  cases p with
+  | nil => simp [kscanW] at h
+  | cons i rest =>
+    simp only [kscanW, Bool.and_eq_true, decide_eq_true_eq] at h
+    show kscan w (kstep w _ i) rest = some true
+    rw [kstep_reset w _ i h.1]
+    exact h.2
+
+/-- The shared-control windows (three gates each) of the walk pieces. -/
+def WLB : Program := [.CCX 5409 5408 5399, .measureX 5409 [] [.CZ 5449 5472], .CCX 5450 5408 5399]
+def WLF : Program := [.CCX 5450 5408 5399, .CCX 5449 5472 5409, .CCX 5409 5408 5399]
+
+/-- All facts of the two walk patches and the walk-back shared-control window in one kernel evaluation
+(the placed spine of `LB` is shared). -/
+def chkLB (L : Program) : Bool :=
+  decide (L[3572]? = some (.CCX 5453 5399 5450)) &&
+  (kscanW 5399 ((L.drop 3430).take 142) &&
+  (decide ((patch L 3572 5453 5450)[3643]? = some (.CCX 4889 4605 5402)) &&
+  (kscanW 4889 (((patch L 3572 5453 5450).drop 3619).take 24) &&
+  decide (((patch (patch L 3572 5453 5450) 3643 4605 5402).drop 5612).take 3 = WLB))))
+
+set_option maxRecDepth 100000 in
+theorem chkLB_ok : chkLB LB = true := by decide +kernel
+
+theorem chkLB_parts : LB[3572]? = some (.CCX 5453 5399 5450) ∧
+    kscanW 5399 ((LB.drop 3430).take 142) = true ∧
+    (patch LB 3572 5453 5450)[3643]? = some (.CCX 4889 4605 5402) ∧
+    kscanW 4889 (((patch LB 3572 5453 5450).drop 3619).take 24) = true ∧
+    ((patch (patch LB 3572 5453 5450) 3643 4605 5402).drop 5612).take 3 = WLB := by
+  have h := chkLB_ok
+  simp only [chkLB, Bool.and_eq_true, decide_eq_true_eq] at h
+  exact h
+
+theorem fB1 : LB[3572]? = some (.CCX 5453 5399 5450) := chkLB_parts.1
+theorem sB1 : kscan 5399 none (LB.take 3572) = some true :=
+  kscanW_sound 5399 LB 3430 3572 (by omega) chkLB_parts.2.1
+theorem fB2 : (patch LB 3572 5453 5450)[3643]? = some (.CCX 4889 4605 5402) := chkLB_parts.2.2.1
+theorem sB2 : kscan 4889 none ((patch LB 3572 5453 5450).take 3643) = some true :=
+  kscanW_sound 4889 (patch LB 3572 5453 5450) 3619 3643 (by omega) chkLB_parts.2.2.2.1
+theorem fLBm : (LBp.drop 5612).take 3 = WLB := chkLB_parts.2.2.2.2
+
+theorem LB_pat : Pat NC LBp LB 2 :=
+  (Pat.trans (Pat.one NC (patch LB 3572 5453 5450) 3643 4889 4605 5402 _ fB2 (Or.inr rfl) sB2 (by simp [NC]))
+    (Pat.one NC LB 3572 5399 5453 5450 _ fB1 (Or.inl rfl) sB1 (by simp [NC])))
+
 def RB : Program :=
   GW (Rolling1588.reverse false 16 29) ++ Go (phasePlace (renameProgram Stair44WalkMap.first (Rolling1588.reverse false 1 15)))
 
@@ -21043,10 +21122,25 @@ theorem BW_eq : Go (phasePlace (TailB3.backwardFalseB3 55)) =
 def LF : Program := GW Shadow20.MergeCut.leaveXE5
 def LFp : Program := patch LF 2011 4605 5402
 
+/-- The facts of the walk-forward patch and its shared-control window in one kernel evaluation. -/
+def chkLF (L : Program) : Bool :=
+  decide (L[2011]? = some (.CCX 4889 4605 5402)) &&
+  (kscanW 4889 ((L.drop 1985).take 26) &&
+  decide (((patch L 2011 4605 5402).drop 81).take 3 = WLF))
+
 set_option maxRecDepth 100000 in
-theorem fF1 : LF[2011]? = some (.CCX 4889 4605 5402) := by decide +kernel
-set_option maxRecDepth 100000 in
-theorem sF1 : kscan 4889 none (LF.take 2011) = some true := by decide +kernel
+theorem chkLF_ok : chkLF LF = true := by decide +kernel
+
+theorem chkLF_parts : LF[2011]? = some (.CCX 4889 4605 5402) ∧
+    kscanW 4889 ((LF.drop 1985).take 26) = true ∧ ((patch LF 2011 4605 5402).drop 81).take 3 = WLF := by
+  have h := chkLF_ok
+  simp only [chkLF, Bool.and_eq_true, decide_eq_true_eq] at h
+  exact h
+
+theorem fF1 : LF[2011]? = some (.CCX 4889 4605 5402) := chkLF_parts.1
+theorem sF1 : kscan 4889 none (LF.take 2011) = some true :=
+  kscanW_sound 4889 LF 1985 2011 (by omega) chkLF_parts.2.1
+theorem fLFm : (LFp.drop 81).take 3 = WLF := chkLF_parts.2.2
 
 theorem LF_pat : Pat NC LFp LF 1 := Pat.one NC LF 2011 4889 4605 5402 _ fF1 (Or.inr rfl) sF1 (by simp [NC])
 
@@ -21063,7 +21157,7 @@ theorem FW_eq : Go (phasePlace (TailB3.forwardFalseB3 54)) = FA ++ (LF ++ FB) :=
 /-! ### The middle of the generic program with the three walk patches -/
 
 def midGO (cx : Fp) : Program :=
-  Go (phasePlace reverseEnd) ++ (GW (Rolling1588.reverse false 451 55) ++ (LB ++ RB)) ++
+  Go (phasePlace reverseEnd) ++ (GW (Rolling1588.reverse false 451 55) ++ (LBp ++ RB)) ++
     Go (phasePlace (renameProgram Stair44WalkMap.first (FrontierEntry1591NativeH.inverse base))) ++
     Go (squareNC (ReflectionE1.correction cx)) ++ (FA ++ (LFp ++ FB)) ++ Go (phasePlace forwardEnd)
 
@@ -21074,10 +21168,10 @@ theorem midG_eq (cx : Fp) : Go (HeldAnd.midG cx) =
   rw [← BW_eq, ← FW_eq]
   simp only [HeldAnd.midG, Go_app]
 
-theorem midGO_pat (cx : Fp) : Pat NC (midGO cx) (Go (HeldAnd.midG cx)) 1 := by
+theorem midGO_pat (cx : Fp) : Pat NC (midGO cx) (Go (HeldAnd.midG cx)) 3 := by
   rw [midG_eq]
   have r := Pat.refl NC
-  exact ((((((r _).app ((r _).app ((r _).app (r _)))).app (r _)).app (r _)).app
+  exact ((((((r _).app ((r _).app (LB_pat.app (r _)))).app (r _)).app (r _)).app
     ((r _).app (LF_pat.app (r _)))).app (r _)).cast (by omega)
 
 end ECDSAAdd.Entrant.StairPacket.OneCtl
@@ -21170,10 +21264,28 @@ theorem Ad_splitOC : HeldAnd.Ad = XDf ++ (KDf ++ YDf) := by
 def KD : Program := Gk KDf
 def KDp : Program := patch KD 2011 4605 4911
 
+def WKD : Program := [.CCX 5648 4941 4896, .CCX 5653 5538 4946, .CCX 4946 4941 4896]
+
+/-- The facts of the division row-0 patch and its shared-control window in one kernel evaluation. -/
+def chkKD (L : Program) : Bool :=
+  decide (L[2011]? = some (.CCX 4906 4605 4911)) &&
+  (kscanW 4906 ((L.drop 1985).take 26) &&
+  decide ((((patch L 2011 4605 4911).take 2126).drop 81).take 3 = WKD))
+
 set_option maxRecDepth 100000 in
-theorem fD1 : KD[2011]? = some (.CCX 4906 4605 4911) := by decide +kernel
-set_option maxRecDepth 100000 in
-theorem sD1 : kscan 4906 none (KD.take 2011) = some true := by decide +kernel
+theorem chkKD_ok : chkKD KD = true := by decide +kernel
+
+theorem chkKD_parts : KD[2011]? = some (.CCX 4906 4605 4911) ∧
+    kscanW 4906 ((KD.drop 1985).take 26) = true ∧
+    (((patch KD 2011 4605 4911).take 2126).drop 81).take 3 = WKD := by
+  have h := chkKD_ok
+  simp only [chkKD, Bool.and_eq_true, decide_eq_true_eq] at h
+  exact h
+
+theorem fD1 : KD[2011]? = some (.CCX 4906 4605 4911) := chkKD_parts.1
+theorem sD1 : kscan 4906 none (KD.take 2011) = some true :=
+  kscanW_sound 4906 KD 1985 2011 (by omega) chkKD_parts.2.1
+theorem fKDm : ((KDp.take 2126).drop 81).take 3 = WKD := chkKD_parts.2.2
 
 /-! ### Multiplication kernel: the head of row 0's reverse Y core -/
 
@@ -21206,14 +21318,35 @@ theorem Bm_splitOC : HeldAnd.Bm = XMf ++ (KMf ++ YMf) := by
 def KM : Program := Gk KMf
 def KMp : Program := patch (patch KM 518 5633 5648) 604 4605 4911
 
+def WKM : Program := [.CCX 4946 4941 4896, .measureX 4946 [] [.CZ 5653 5538], .CCX 5648 4941 4896]
+
+/-- The facts of the two multiplication row-0 patches and the shared-control window in one kernel evaluation. -/
+def chkKM (L : Program) : Bool :=
+  decide (L[518]? = some (.CCX 5633 4896 5648)) &&
+  (kscanW 4896 ((L.drop 376).take 142) &&
+  (decide ((patch L 518 5633 5648)[604]? = some (.CCX 4906 4605 4911)) &&
+  (kscanW 4906 (((patch L 518 5633 5648).drop 580).take 24) &&
+  decide ((((patch (patch L 518 5633 5648) 604 4605 4911).drop 535).drop 2038).take 3 = WKM))))
+
 set_option maxRecDepth 100000 in
-theorem fM1 : KM[518]? = some (.CCX 5633 4896 5648) := by decide +kernel
-set_option maxRecDepth 100000 in
-theorem sM1 : kscan 4896 none (KM.take 518) = some true := by decide +kernel
-set_option maxRecDepth 100000 in
-theorem fM2 : (patch KM 518 5633 5648)[604]? = some (.CCX 4906 4605 4911) := by decide +kernel
-set_option maxRecDepth 100000 in
-theorem sM2 : kscan 4906 none ((patch KM 518 5633 5648).take 604) = some true := by decide +kernel
+theorem chkKM_ok : chkKM KM = true := by decide +kernel
+
+theorem chkKM_parts : KM[518]? = some (.CCX 5633 4896 5648) ∧
+    kscanW 4896 ((KM.drop 376).take 142) = true ∧
+    (patch KM 518 5633 5648)[604]? = some (.CCX 4906 4605 4911) ∧
+    kscanW 4906 (((patch KM 518 5633 5648).drop 580).take 24) = true ∧
+    (((patch (patch KM 518 5633 5648) 604 4605 4911).drop 535).drop 2038).take 3 = WKM := by
+  have h := chkKM_ok
+  simp only [chkKM, Bool.and_eq_true, decide_eq_true_eq] at h
+  exact h
+
+theorem fM1 : KM[518]? = some (.CCX 5633 4896 5648) := chkKM_parts.1
+theorem sM1 : kscan 4896 none (KM.take 518) = some true :=
+  kscanW_sound 4896 KM 376 518 (by omega) chkKM_parts.2.1
+theorem fM2 : (patch KM 518 5633 5648)[604]? = some (.CCX 4906 4605 4911) := chkKM_parts.2.2.1
+theorem sM2 : kscan 4906 none ((patch KM 518 5633 5648).take 604) = some true :=
+  kscanW_sound 4906 (patch KM 518 5633 5648) 580 604 (by omega) chkKM_parts.2.2.2.1
+theorem fKMm : ((KMp.drop 535).drop 2038).take 3 = WKM := chkKM_parts.2.2.2.2
 
 end ECDSAAdd.Entrant.StairPacket.OneCtl
 end
@@ -21263,13 +21396,13 @@ theorem Z2O_pat (C : Point) (cx cy : Fp) : Pat NC (Z2O C cx cy) (HeldAnd.Z2 C cx
   have r := Pat.refl NC
   exact ((((r _).app ((r _).app (KM_pat.app (r _)))).app (r _)).app (r _)).cast (by omega)
 
-/-! ### Entry, bounds and certificate (four one-control patches) -/
+/-! ### Entry, bounds and certificate (six one-control patches) -/
 
 def W2O (cx : Fp) : Program :=
   HeldAnd.Gs.drop (3 + 1) ++ Gk HeldAnd.tailD ++ midGO cx ++ Gk HeldAnd.headM ++ Gk HeldAnd.Am ++
     HeldAnd.GT.take (HeldAnd.GT.length - 4)
 
-theorem W2O_pat (cx : Fp) : Pat NC (W2O cx) (HeldAnd.W2 cx) 1 := by
+theorem W2O_pat (cx : Fp) : Pat NC (W2O cx) (HeldAnd.W2 cx) 3 := by
   have r := Pat.refl NC
   exact (((((r _).app (midGO_pat cx)).app (r _)).app (r _)).app (r _)).cast (by omega)
 
@@ -21279,14 +21412,14 @@ def entryO : Challenge.Entry := fun C => match C with
       W1O (.some hc) cx cy ++ (HeldAnd.M1 ++ (W2O cx ++ (HeldAnd.M2 ++ Z2O (.some hc) cx cy)))
 
 theorem entryO_pat {cx cy : Fp} (hc : curve.toAffine.Nonsingular cx cy) :
-    Pat NC (entryO (.some hc)) (HeldAnd.entryH (.some hc)) 4 := by
+    Pat NC (entryO (.some hc)) (HeldAnd.entryH (.some hc)) 6 := by
   rw [HeldAnd.entryH_some hc]
   have r := Pat.refl NC
   exact ((W1O_pat _ cx cy).app ((r _).app ((W2O_pat cx).app ((r _).app (Z2O_pat _ cx cy))))).cast (by omega)
 
 theorem entryO_pat0 : Pat NC (entryO .zero) (HeldAnd.entryH .zero) 0 := Pat.refl NC []
 
-def boundsO : Challenge.Bounds := ⟨2004610, 1445560, 1542, 68900000⟩
+def boundsO : Challenge.Bounds := ⟨2004608, 1445560, 1542, 68900000⟩
 
 theorem certificateO : Challenge.Certificate entryO boundsO where
   correct C b R := by
@@ -21307,7 +21440,7 @@ theorem certificateO : Challenge.Certificate entryO boundsO where
       have h := HeldAnd.certificateH.toffoli_le (.some hc)
       have e := (entryO_pat hc).tof
       change toffoliCount _ ≤ 2004614 at h
-      change toffoliCount _ ≤ 2004610
+      change toffoliCount _ ≤ 2004608
       omega
   measurements_le C := by
     cases C with
@@ -21741,6 +21874,29 @@ theorem slots_sub {Q P : Program} (h : Q.Sublist P) : gateSlots Q ≤ gateSlots 
   | cons a _ ih => rw [OneCtl.gs_cons]; omega
   | cons₂ a _ ih => rw [OneCtl.gs_cons, OneCtl.gs_cons]; omega
 
+/-- Toffoli indicator of one instruction. -/
+def ccxB : Instr → Nat
+  | .CCX _ _ _ => 1
+  | _ => 0
+
+theorem tc_cons_eq (a : Instr) (l : Program) : toffoliCount (a :: l) = toffoliCount l + ccxB a := by
+  cases a with
+  | X t => rfl
+  | CX c t => rfl
+  | CCX x y t => show 1 + toffoliCount l = toffoliCount l + 1; omega
+  | measureX t c₀ c₁ => rfl
+
+theorem ccxB_le (a : Instr) : ccxB a ≤ instructionSlots a := by
+  cases a <;> simp [ccxB, instructionSlots]
+
+/-- Every removed Toffoli is at least one removed slot. -/
+theorem slots_tof_sub {Q P : Program} (h : Q.Sublist P) :
+    gateSlots Q + toffoliCount P ≤ gateSlots P + toffoliCount Q := by
+  induction h with
+  | slnil => exact le_refl _
+  | cons a _ ih => rw [OneCtl.gs_cons, tc_cons_eq]; have := ccxB_le a; omega
+  | cons₂ a _ ih => rw [OneCtl.gs_cons, OneCtl.gs_cons, tc_cons_eq, tc_cons_eq]; omega
+
 /-! ### A bundled removal relation, closed under append -/
 
 /-- `P` is `Q` with gates removed: same runs, `n` fewer Toffolis, no more slots or wires. -/
@@ -21750,10 +21906,10 @@ structure Cut (P Q : Program) (n : Nat) : Prop where
   wsub : wires P ⊆ wires Q
   tof : toffoliCount P + n = toffoliCount Q
   mcount : measurementCount P = measurementCount Q
-  slots : gateSlots P ≤ gateSlots Q
+  slots : gateSlots P + n ≤ gateSlots Q
 
 theorem Cut.refl (P : Program) : Cut P P 0 :=
-  ⟨Sim.refl P, fun _ h => h, Finset.Subset.refl _, by omega, rfl, le_refl _⟩
+  ⟨Sim.refl P, fun _ h => h, Finset.Subset.refl _, by omega, rfl, by omega⟩
 
 theorem Cut.app {A A' B B' : Program} {n1 n2 : Nat} (h1 : Cut A A' n1) (h2 : Cut B B' n2) :
     Cut (A ++ B) (A' ++ B') (n1 + n2) where
@@ -21778,7 +21934,7 @@ theorem cut_of (P : Program) (ops : List FOp) (is : List Nat) (n : Nat)
   wsub := wires_sub (eraseS_sub P 0 is)
   tof := h.2.1
   mcount := h.2.2
-  slots := slots_sub (eraseS_sub P 0 is)
+  slots := by have := slots_tof_sub (eraseS_sub P 0 is); have := h.2.1; omega
 
 
 /-! ### Moving the removed gates to the front
@@ -21881,7 +22037,7 @@ theorem cut_of_gather (X : Program) (is : List Nat) (S : List Wire) (c : Wire) (
   wsub := wires_sub (eraseS_sub X 0 is)
   tof := h.2.1
   mcount := h.2.2
-  slots := slots_sub (eraseS_sub X 0 is)
+  slots := by have := slots_tof_sub (eraseS_sub X 0 is); have := h.2.1; omega
 
 theorem Cut.trans {P R Q : Program} {n m : Nat} (h1 : Cut P R n) (h2 : Cut R Q m) : Cut P Q (n + m) where
   sim := Sim.trans h1.sim h2.sim
@@ -21889,7 +22045,7 @@ theorem Cut.trans {P R Q : Program} {n m : Nat} (h1 : Cut P R n) (h2 : Cut R Q m
   wsub := h1.wsub.trans h2.wsub
   tof := by have := h1.tof; have := h2.tof; omega
   mcount := h1.mcount.trans h2.mcount
-  slots := h1.slots.trans h2.slots
+  slots := by have := h1.slots; have := h2.slots; omega
 
 /-- `X` with the positions `is` of the window `[lo, hi)` removed. -/
 def winE (X : Program) (lo hi : Nat) (is : List Nat) : Program :=
@@ -21936,6 +22092,252 @@ open ECDSAAdd.Entrant.StairPacket.WindowParityCaller
 open ECDSAAdd.Entrant.StairPacket.HeldAnd (Go Gk Gt Go_app Gk_app ren_app fr_app Sim Sim.triple)
 set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
+set_option autoImplicit false
+
+/-! ### Checking a placed kernel slice before placement
+
+`Gk` is `List.map phk` with `phk` the outer kernel placement of one instruction. The removed gates are checked
+after placement (they use few wires); the kept gates are checked before placement and carried through the
+placement map, which is injective on the caller domain (`HeldAnd.Fk_injOn`), and every kept wire is in the
+range `[16, 2330)` of that domain. -/
+
+def phk (i : Instr) : Instr := normalizeInstr (renameInstr HeldAnd.Fk i)
+
+/-- Every wire an instruction touches (target first). -/
+def wlI (i : Instr) : List Wire := tgtW i :: readW i
+
+theorem Gk_map (P : Program) : Gk P = P.map phk := by
+  rw [HeldAnd.Gk_eq]; simp only [normalizeProgram, renameProgram, List.map_map]; rfl
+
+theorem keepS_map (f : Instr → Instr) : ∀ (X : Program) (k : Nat) (is : List Nat),
+    keepS (X.map f) k is = (keepS X k is).map f
+  | [], _, _ => rfl
+  | _ :: _, _, [] => rfl
+  | x :: X, k, i :: is => by
+    simp only [List.map_cons, keepS]
+    split
+    · simp only [List.map_cons, keepS_map f X]
+    · exact keepS_map f X (k + 1) (i :: is)
+
+theorem eraseS_map (f : Instr → Instr) : ∀ (X : Program) (k : Nat) (is : List Nat),
+    eraseS (X.map f) k is = (eraseS X k is).map f
+  | [], _, _ => rfl
+  | _ :: _, _, [] => rfl
+  | x :: X, k, i :: is => by
+    simp only [List.map_cons, eraseS]
+    split
+    · exact eraseS_map f X (k + 1) is
+    · simp only [List.map_cons, eraseS_map f X]
+
+theorem winE_map (f : Instr → Instr) (X : Program) (lo hi : Nat) (is : List Nat) :
+    winE (X.map f) lo hi is = (winE X lo hi is).map f := by
+  simp only [winE, ← List.map_drop, ← List.map_take, eraseS_map, List.map_append]
+
+def isCCX : Instr → Bool
+  | .CCX _ _ _ => true
+  | _ => false
+
+theorem tc_cons (x : Instr) (p : Program) :
+    toffoliCount (x :: p) = (if isCCX x = true then 1 else 0) + toffoliCount p := by
+  cases x with
+  | CCX a b t => rfl
+  | X t => show toffoliCount p = 0 + toffoliCount p; omega
+  | CX c t => show toffoliCount p = 0 + toffoliCount p; omega
+  | measureX t c₀ c₁ => show toffoliCount p = 0 + toffoliCount p; omega
+
+theorem mc_cons (x : Instr) (p : Program) :
+    measurementCount (x :: p) = (if isU x = true then 0 else 1) + measurementCount p := by
+  cases x with
+  | measureX t c₀ c₁ => rfl
+  | X t => show measurementCount p = 0 + measurementCount p; omega
+  | CX c t => show measurementCount p = 0 + measurementCount p; omega
+  | CCX a b t => show measurementCount p = 0 + measurementCount p; omega
+
+theorem tc_split : ∀ (X : Program) (k : Nat) (is : List Nat),
+    toffoliCount X = toffoliCount (keepS X k is) + toffoliCount (eraseS X k is)
+  | [], _, _ => rfl
+  | x :: X, _, [] => by simp only [keepS, eraseS]; exact (Nat.zero_add _).symm
+  | x :: X, k, i :: is => by
+    simp only [keepS, eraseS]
+    split
+    · have := tc_split X (k + 1) is; simp only [tc_cons]; omega
+    · have := tc_split X (k + 1) (i :: is); simp only [tc_cons]; omega
+
+theorem mc_split : ∀ (X : Program) (k : Nat) (is : List Nat),
+    measurementCount X = measurementCount (keepS X k is) + measurementCount (eraseS X k is)
+  | [], _, _ => rfl
+  | x :: X, _, [] => by simp only [keepS, eraseS]; exact (Nat.zero_add _).symm
+  | x :: X, k, i :: is => by
+    simp only [keepS, eraseS]
+    split
+    · have := mc_split X (k + 1) is; simp only [mc_cons]; omega
+    · have := mc_split X (k + 1) (i :: is); simp only [mc_cons]; omega
+
+theorem caller_of_range {q : Wire} (hlo : 16 ≤ q) (hhi : q < 2330) : q ∈ StairSemanticFinal.callerDomain := by
+  dsimp only [Wire] at hlo hhi
+  rw [StairSemanticFinal.callerDomain, List.mem_toFinset, List.mem_map]
+  refine ⟨q - 16, ?_, by unfold MappedCompressed.base; dsimp only [Wire]; omega⟩
+  rw [StairSemanticFinal.callerIndices, List.mem_append, List.mem_range'_1]
+  exact Or.inl ⟨by omega, by omega⟩
+
+def inDom (w : Wire) : Bool := decide (16 ≤ w) && decide (w < 2330)
+
+theorem Fk_inj {a b : Wire} (ha : inDom a = true) (hb : inDom b = true) (e : HeldAnd.Fk a = HeldAnd.Fk b) : a = b := by
+  simp only [inDom, Bool.and_eq_true, decide_eq_true_eq] at ha hb
+  exact HeldAnd.Fk_injOn a (caller_of_range ha.1 ha.2) b (caller_of_range hb.1 hb.2) e
+
+theorem tgt_phk (r : Instr) : tgtW (phk r) = HeldAnd.Fk (tgtW r) := by
+  cases r with
+  | CCX a b t =>
+    by_cases h : HeldAnd.Fk a = HeldAnd.Fk b <;> simp [phk, normalizeInstr, renameInstr, h, tgtW]
+  | X t => rfl
+  | CX c t => rfl
+  | measureX t c₀ c₁ => rfl
+
+theorem corr_phk (cs : List Correction) :
+    ∀ w ∈ (cs.map (fun c => normalizeCorrection (renameCorrection HeldAnd.Fk c))).flatMap corrW,
+      ∃ v ∈ cs.flatMap corrW, HeldAnd.Fk v = w := by
+  induction cs with
+  | nil => intro w hw; simp at hw
+  | cons c cs ih =>
+    intro w hw
+    simp only [List.map_cons, List.flatMap_cons, List.mem_append] at hw
+    rcases hw with hw | hw
+    · cases c with
+      | Z t =>
+        simp only [renameCorrection, normalizeCorrection, corrW, List.mem_singleton] at hw
+        exact ⟨t, by simp [corrW], hw.symm⟩
+      | CZ a b =>
+        simp only [renameCorrection, normalizeCorrection] at hw
+        split at hw
+        · simp only [corrW, List.mem_singleton] at hw
+          exact ⟨a, by simp [corrW], hw.symm⟩
+        · simp only [corrW, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hw
+          rcases hw with hw | hw
+          · exact ⟨a, by simp [corrW], hw.symm⟩
+          · exact ⟨b, by simp [corrW], hw.symm⟩
+    · obtain ⟨v, hv, e⟩ := ih w hw
+      exact ⟨v, by simp only [List.flatMap_cons, List.mem_append]; exact Or.inr hv, e⟩
+
+theorem read_phk (r : Instr) : ∀ w ∈ readW (phk r), ∃ v ∈ readW r, HeldAnd.Fk v = w := by
+  intro w hw
+  cases r with
+  | X t => simp [phk, normalizeInstr, renameInstr, readW] at hw
+  | CX c t =>
+    simp only [phk, normalizeInstr, renameInstr, readW, List.mem_singleton] at hw
+    exact ⟨c, by simp [readW], hw.symm⟩
+  | CCX a b t =>
+    simp only [phk, renameInstr, normalizeInstr] at hw
+    split at hw
+    · simp only [readW, List.mem_singleton] at hw
+      exact ⟨a, by simp [readW], hw.symm⟩
+    · simp only [readW, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hw
+      rcases hw with hw | hw
+      · exact ⟨a, by simp [readW], hw.symm⟩
+      · exact ⟨b, by simp [readW], hw.symm⟩
+  | measureX t c₀ c₁ =>
+    simp only [phk, renameInstr, normalizeInstr, readW, List.map_map, List.mem_cons, List.mem_append] at hw
+    rcases hw with hw | hw | hw
+    · exact ⟨t, by simp [readW], hw.symm⟩
+    · obtain ⟨v, hv, e⟩ := corr_phk c₀ w (by simpa [Function.comp_def] using hw)
+      exact ⟨v, by simp only [readW, List.mem_cons, List.mem_append]; exact Or.inr (Or.inl hv), e⟩
+    · obtain ⟨v, hv, e⟩ := corr_phk c₁ w (by simpa [Function.comp_def] using hw)
+      exact ⟨v, by simp only [readW, List.mem_cons, List.mem_append]; exact Or.inr (Or.inr hv), e⟩
+
+theorem away_phk (Sr : List Wire) (cr : Wire) (r : Instr) (hS : Sr.all inDom = true) (hc : inDom cr = true)
+    (hr : (wlI r).all inDom = true) (h : Away Sr cr r) : Away (Sr.map HeldAnd.Fk) (HeldAnd.Fk cr) (phk r) := by
+  obtain ⟨h1, h2, h3⟩ := h
+  have hS' := List.all_eq_true.mp hS
+  have hr' := List.all_eq_true.mp hr
+  have ht : inDom (tgtW r) = true := hr' _ (List.mem_cons.mpr (Or.inl rfl))
+  have hrd : ∀ v ∈ readW r, inDom v = true := fun v hv => hr' v (List.mem_cons.mpr (Or.inr hv))
+  refine ⟨?_, ?_, ?_⟩
+  · rw [tgt_phk]
+    intro hm
+    obtain ⟨s, hs, e⟩ := List.mem_map.mp hm
+    exact h1 (Fk_inj (hS' s hs) ht e ▸ hs)
+  · rw [tgt_phk]
+    intro e
+    exact h2 (Fk_inj ht hc e)
+  · intro w hw hm
+    obtain ⟨v, hv, rfl⟩ := read_phk r w hw
+    obtain ⟨s, hs, e⟩ := List.mem_map.mp hm
+    exact h3 v hv (Fk_inj (hS' s hs) (hrd v hv) e ▸ hs)
+
+/-- The check of one window of a raw slice: removed gates after placement, kept gates before. -/
+def gokT (R : Program) (lo hi : Nat) (is : List Nat) (Sr : List Wire) (cr : Wire) (S : List Wire) (c : Wire)
+    (ops : List FOp) (n : Nat) : Bool :=
+  decide (lo ≤ hi) && Sr.all inDom && inDom cr && decide (Sr.map HeldAnd.Fk = S) && decide (HeldAnd.Fk cr = c) &&
+    ((keepS ((R.drop lo).take (hi - lo)) 0 is).map phk).all (fun e => decide (Loc S c e)) &&
+    (eraseS ((R.drop lo).take (hi - lo)) 0 is).all (fun r => decide (Away Sr cr r) && (wlI r).all inDom) &&
+    decide (exec ((keepS ((R.drop lo).take (hi - lo)) 0 is).map phk) ops = some []) &&
+    decide (toffoliCount ((keepS ((R.drop lo).take (hi - lo)) 0 is).map phk) = n)
+
+theorem cut_winT (R : Program) (lo hi : Nat) (is : List Nat) (Sr : List Wire) (cr : Wire) (S : List Wire)
+    (c : Wire) (ops : List FOp) (n : Nat) (h : gokT R lo hi is Sr cr S c ops n = true) :
+    Cut ((winE R lo hi is).map phk) (R.map phk) n := by
+  simp only [gokT, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨hlo, hS⟩, hc⟩, eS⟩, ec⟩, hE⟩, hR⟩, hx⟩, ht⟩ := h
+  subst eS ec
+  have hEall : ∀ e ∈ keepS (((R.map phk).drop lo).take (hi - lo)) 0 is, Loc (Sr.map HeldAnd.Fk) (HeldAnd.Fk cr) e := by
+    intro e he
+    rw [← List.map_drop, ← List.map_take, keepS_map] at he
+    exact of_decide_eq_true (List.all_eq_true.mp hE e he)
+  have hRall : ∀ r ∈ eraseS (((R.map phk).drop lo).take (hi - lo)) 0 is, Away (Sr.map HeldAnd.Fk) (HeldAnd.Fk cr) r := by
+    intro r hr
+    rw [← List.map_drop, ← List.map_take, eraseS_map] at hr
+    obtain ⟨r', hr', rfl⟩ := List.mem_map.mp hr
+    have k := List.all_eq_true.mp hR r' hr'
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at k
+    exact away_phk Sr cr r' hS hc k.2 k.1
+  have W : ((R.map phk).drop lo).take (hi - lo) = (((R.drop lo).take (hi - lo))).map phk := by
+    rw [← List.map_drop, ← List.map_take]
+  have hx' : exec (keepS (((R.map phk).drop lo).take (hi - lo)) 0 is) ops = some [] := by
+    rw [W, keepS_map]; exact hx
+  have hmc0 : measurementCount (keepS (((R.map phk).drop lo).take (hi - lo)) 0 is) = 0 :=
+    mc_zero_of_unitary _ (fun e he => (hEall e he).1)
+  have htc := tc_split (((R.map phk).drop lo).take (hi - lo)) 0 is
+  have hmc := mc_split (((R.map phk).drop lo).take (hi - lo)) 0 is
+  have ht' : toffoliCount (keepS (((R.map phk).drop lo).take (hi - lo)) 0 is) = n := by rw [W, keepS_map]; exact ht
+  have g := cut_win (R.map phk) lo hi is (Sr.map HeldAnd.Fk) (HeldAnd.Fk cr) ops n (by
+    simp only [gok, gokW, Bool.and_eq_true, decide_eq_true_eq]
+    refine ⟨hlo, ⟨⟨⟨⟨?_, ?_⟩, hx'⟩, by omega⟩, by omega⟩⟩
+    · exact List.all_eq_true.mpr (fun e he => decide_eq_true (hEall e he))
+    · exact List.all_eq_true.mpr (fun r hr => decide_eq_true (hRall r hr)))
+  rw [winE_map] at g
+  exact g
+
+theorem patch_length (L : Program) (k : Nat) (a t : Wire) (hk : k < L.length) :
+    (OneCtl.patch L k a t).length = L.length := by
+  simp only [OneCtl.patch, List.length_append, List.length_take, List.length_cons, List.length_drop]
+  omega
+
+theorem patch_drop (L : Program) (k n : Nat) (a t : Wire) (hk : k < L.length) (hn : k < n) :
+    (OneCtl.patch L k a t).drop n = L.drop n := by
+  unfold OneCtl.patch
+  have h1 : (L.take k).length ≤ n := by simp only [List.length_take]; omega
+  rw [List.drop_append, List.drop_eq_nil_of_le h1, List.nil_append, List.length_take,
+    Nat.min_eq_left (Nat.le_of_lt hk)]
+  have e : n - k = (n - k - 1) + 1 := by omega
+  rw [e, List.drop_succ_cons, List.drop_drop]
+  congr 1
+  omega
+
+theorem patch_take_le (L : Program) (k n : Nat) (a t : Wire) (hk : k < L.length) (hn : n ≤ k) :
+    (OneCtl.patch L k a t).take n = L.take n := by
+  unfold OneCtl.patch
+  have h1 : n ≤ (L.take k).length := by simp only [List.length_take]; omega
+  rw [List.take_append_of_le_length h1, List.take_take, Nat.min_eq_left hn]
+
+theorem patch_take_gt (L : Program) (k n : Nat) (a t : Wire) (hk : k < L.length) (hn : k < n) :
+    (OneCtl.patch L k a t).take n = OneCtl.patch (L.take n) k a t := by
+  unfold OneCtl.patch
+  have hl : (L.take k).length = k := by simp only [List.length_take]; omega
+  rw [List.take_append, hl, List.take_of_length_le (by omega : (L.take k).length ≤ n), List.take_take,
+    Nat.min_eq_left (Nat.le_of_lt hn), List.drop_take]
+  have e : n - k = (n - k - 1) + 1 := by omega
+  rw [e, List.take_succ_cons]
+  congr 3
 
 /-! ### Division kernel: row 0's exit at tick 450
 
@@ -21966,158 +22368,48 @@ theorem YDf_split : OneCtl.YDf = YDfA ++ YDfB := by
 /-- The division slice holding both swap groups. -/
 def SD : Program := OneCtl.KDp.drop 2126 ++ Gk YDfA
 
-set_option maxRecDepth 100000 in
-/-- The division slice, gate by gate. -/
-def SDlit : Program := [
-  .CX 4599 5064, .CCX 4564 5064 4599, .CX 4599 5064, .CX 4600 5069, .CCX 4564 5069 4600, .CX 4600 5069,
-  .CX 4601 5074, .CCX 4564 5074 4601, .CX 4601 5074, .CX 4602 5079, .CCX 4564 5079 4602, .CX 4602 5079,
-  .CX 4603 5084, .CCX 4564 5084 4603, .CX 4603 5084, .X 4896, .measureX 5648 [] [.CZ 5633 4896], .X 4896,
-  .CX 5650 5099, .CX 5099 5650, .CX 5650 5099, .CX 5645 5104, .CX 5104 5645, .CX 5645 5104,
-  .CX 5640 5109, .CX 5109 5640, .CX 5640 5109, .CX 5635 5114, .CX 5114 5635, .CX 5635 5114,
-  .CX 5630 5119, .CX 5119 5630, .CX 5630 5119, .CX 5625 5124, .CX 5124 5625, .CX 5625 5124,
-  .CX 5620 5129, .CX 5129 5620, .CX 5620 5129, .CX 5615 5134, .CX 5134 5615, .CX 5615 5134,
-  .CX 5610 5139, .CX 5139 5610, .CX 5610 5139, .CX 5605 0, .CX 0 5605, .CX 5605 0,
-  .CX 5600 5650, .CX 5650 5600, .CX 5600 5650, .CX 5595 5645, .CX 5645 5595, .CX 5595 5645,
-  .CX 5590 5640, .CX 5640 5590, .CX 5590 5640, .CX 5585 5635, .CX 5635 5585, .CX 5585 5635,
-  .CX 5580 5630, .CX 5630 5580, .CX 5580 5630, .CX 5575 5625, .CX 5625 5575, .CX 5575 5625,
-  .CX 5570 5620, .CX 5620 5570, .CX 5570 5620, .CX 5565 5615, .CX 5615 5565, .CX 5565 5615,
-  .CX 5560 5610, .CX 5610 5560, .CX 5560 5610, .CX 5555 5605, .CX 5605 5555, .CX 5555 5605,
-  .CX 5550 5600, .CX 5600 5550, .CX 5550 5600, .CX 5545 5595, .CX 5595 5545, .CX 5545 5595,
-  .CX 4901 5121, .CX 5121 4901, .CX 4901 5121, .CX 4906 5126, .CX 5126 4906, .CX 4906 5126,
-  .CX 5643 5131, .CX 5131 5643, .CX 5643 5131, .CX 5653 5136, .CX 5136 5653, .CX 5653 5136,
-  .CX 5633 5141, .CX 5141 5633, .CX 5633 5141, .CX 5638 5653, .CX 5653 5638, .CX 5638 5653,
-  .CX 5590 5136, .CX 5136 5590, .CX 5590 5136, .CX 5585 5141, .CX 5141 5585, .CX 5585 5141,
-  .CX 5580 5653, .CX 5653 5580, .CX 5580 5653, .CX 5131 5094, .CX 5131 5089, .CX 5595 4627,
-  .CX 4627 5595, .CX 5600 4626, .CX 4626 5600, .CX 5605 4625, .CX 4625 5605, .CX 5610 4624,
-  .CX 4624 5610, .CX 5615 4623, .CX 4623 5615, .CX 5620 4622, .CX 4622 5620, .CX 5625 4621,
-  .CX 4621 5625, .CX 5630 4620, .CX 4620 5630, .CX 5635 4619, .CX 4619 5635, .CX 5640 4618,
-  .CX 4618 5640, .CX 5645 4617, .CX 4617 5645, .CX 5650 4616, .CX 4616 5650, .CX 0 4615,
-  .CX 4615 0, .CX 5139 4614, .CX 4614 5139, .CX 5134 4613, .CX 4613 5134, .CX 5129 4612,
-  .CX 4612 5129, .CX 5124 4611, .CX 4611 5124, .CX 5119 4610, .CX 4610 5119, .CX 5114 4609,
-  .CX 4609 5114, .CX 5109 4608, .CX 4608 5109, .CX 5104 4607, .CX 4607 5104, .CX 5099 4606,
-  .CX 4606 5099, .X 4605, .CCX 5094 4605 4896, .CCX 5126 4627 5595, .CCX 5126 4626 5600, .CCX 5126 4625 5605,
-  .CCX 5126 4624 5610, .CCX 5126 4623 5615, .CCX 5126 4622 5620, .CCX 5126 4621 5625, .CCX 5126 4620 5630, .CCX 5126 4619 5635,
-  .CCX 5126 4618 5640, .CCX 5126 4617 5645, .CCX 5126 4616 5650, .CCX 5126 4615 0, .CCX 5126 4614 5139, .CCX 5126 4613 5134,
-  .CCX 5126 4612 5129, .CCX 5126 4611 5124, .CCX 5126 4610 5119, .CCX 5126 4609 5114, .CCX 5126 4608 5109, .CCX 5126 4607 5104,
-  .CCX 5126 4606 5099, .CX 4896 5099, .CCX 5099 4896 4901, .CX 4901 5104, .CCX 5104 4901 4906, .CX 4906 5109,
-  .CCX 5109 4906 4911, .CX 4911 5114, .CCX 5114 4911 4916, .CX 4916 5119, .CCX 5119 4916 4921, .CX 4921 5124,
-  .CCX 5124 4921 4926, .CX 4926 5129, .CCX 5129 4926 4931, .CX 4931 5134, .CCX 5134 4931 4936, .CX 4936 5139,
-  .CCX 5139 4936 4941, .CX 4941 0, .CCX 0 4941 4946, .CX 4946 5650, .CCX 5650 4946 4951, .CX 4951 5645,
-  .CCX 5645 4951 4956, .CX 4956 5640, .CCX 5640 4956 4961, .CX 4961 5635, .CCX 5635 4961 4966, .CX 4966 5630,
-  .CCX 5630 4966 4971, .CX 4971 5625, .CCX 5625 4971 4976, .CX 4976 5620, .CCX 5620 4976 4981, .CX 4981 5615,
-  .CCX 5615 4981 4986, .CX 4986 5610, .CCX 5610 4986 4991, .CX 4991 5605, .CCX 5605 4991 4996, .CX 4996 5600,
-  .CCX 5600 4996 5001, .CX 5001 5595, .measureX 5001 [] [.CZ 5600 4996], .measureX 4996 [] [.CZ 5605 4991], .measureX 4991 [] [.CZ 5610 4986], .measureX 4986 [] [.CZ 5615 4981],
-  .measureX 4981 [] [.CZ 5620 4976], .measureX 4976 [] [.CZ 5625 4971], .measureX 4971 [] [.CZ 5630 4966], .measureX 4966 [] [.CZ 5635 4961], .measureX 4961 [] [.CZ 5640 4956], .measureX 4956 [] [.CZ 5645 4951],
-  .measureX 4951 [] [.CZ 5650 4946], .measureX 4946 [] [.CZ 0 4941], .measureX 4941 [] [.CZ 5139 4936], .measureX 4936 [] [.CZ 5134 4931], .measureX 4931 [] [.CZ 5129 4926], .measureX 4926 [] [.CZ 5124 4921],
-  .measureX 4921 [] [.CZ 5119 4916], .measureX 4916 [] [.CZ 5114 4911], .measureX 4911 [] [.CZ 5109 4906], .measureX 4906 [] [.CZ 5104 4901], .measureX 4901 [] [.CZ 5099 4896], .measureX 4896 [] [.CZ 5094 4605],
-  .X 4605, .X 5595, .X 5600, .X 5605, .X 5610, .X 5615,
-  .X 5620, .X 5625, .X 5630, .X 5635, .X 5640, .X 5645,
-  .X 5650, .X 0, .X 5139, .X 5134, .X 5129, .X 5124,
-  .X 5119, .X 5114, .X 5109, .X 5104, .X 5099, .X 5094,
-  .X 5089, .CCX 5089 5094 4896, .CCX 4896 5099 4901, .CCX 4901 5104 4906, .CCX 4906 5109 4911, .CCX 4911 5114 4916,
-  .CCX 4916 5119 4921, .CCX 4921 5124 4926, .CCX 4926 5129 4931, .CCX 4931 5134 4936, .CCX 4936 5139 4941, .CCX 4941 0 4946,
-  .CCX 4946 5650 4951, .CCX 4951 5645 4956, .CCX 4956 5640 4961, .CCX 4961 5635 4966, .CCX 4966 5630 4971, .CCX 4971 5625 4976,
-  .CCX 4976 5620 4981, .CCX 4981 5615 4986, .CCX 4986 5610 4991, .CCX 4991 5605 4996, .CCX 4996 5600 5001, .CCX 5001 5595 5006,
-  .CCX 5121 5006 5126, .CX 5121 5126, .measureX 5006 [] [.CZ 5001 5595], .measureX 5001 [] [.CZ 4996 5600], .measureX 4996 [] [.CZ 4991 5605], .measureX 4991 [] [.CZ 4986 5610],
-  .measureX 4986 [] [.CZ 4981 5615], .measureX 4981 [] [.CZ 4976 5620], .measureX 4976 [] [.CZ 4971 5625], .measureX 4971 [] [.CZ 4966 5630], .measureX 4966 [] [.CZ 4961 5635], .measureX 4961 [] [.CZ 4956 5640],
-  .measureX 4956 [] [.CZ 4951 5645], .measureX 4951 [] [.CZ 4946 5650], .measureX 4946 [] [.CZ 4941 0], .measureX 4941 [] [.CZ 4936 5139], .measureX 4936 [] [.CZ 4931 5134], .measureX 4931 [] [.CZ 4926 5129],
-  .measureX 4926 [] [.CZ 4921 5124], .measureX 4921 [] [.CZ 4916 5119], .measureX 4916 [] [.CZ 4911 5114], .measureX 4911 [] [.CZ 4906 5109], .measureX 4906 [] [.CZ 4901 5104], .measureX 4901 [] [.CZ 4896 5099],
-  .measureX 4896 [] [.CZ 5089 5094], .X 5595, .X 5600, .X 5605, .X 5610, .X 5615,
-  .X 5620, .X 5625, .X 5630, .X 5635, .X 5640, .X 5645,
-  .X 5650, .X 0, .X 5139, .X 5134, .X 5129, .X 5124,
-  .X 5119, .X 5114, .X 5109, .X 5104, .X 5099, .X 5094,
-  .X 5089, .CX 5121 4896, .CX 4896 5121, .X 4605, .X 4606, .X 4607,
-  .X 4608, .X 4609, .X 4610, .X 4611, .X 4612, .X 4613,
-  .X 4614, .X 4615, .X 4616, .X 4617, .X 4618, .X 4619,
-  .X 4620, .X 4621, .X 4622, .X 4623, .X 4624, .X 4625,
-  .X 4626, .X 4627, .CCX 4605 4606 4906, .CCX 4906 4607 4911, .CCX 4911 4608 4916, .CCX 4916 4609 4921,
-  .CCX 4921 4610 4926, .CCX 4926 4611 4931, .CCX 4931 4612 4936, .CCX 4936 4613 4941, .CCX 4941 4614 4946, .CCX 4946 4615 4951,
-  .CCX 4951 4616 4956, .CCX 4956 4617 4961, .CCX 4961 4618 4966, .CCX 4966 4619 4971, .CCX 4971 4620 4976, .CCX 4976 4621 4981,
-  .CCX 4981 4622 4986, .CCX 4986 4623 4991, .CCX 4991 4624 4996, .CCX 4996 4625 5001, .CCX 5001 4626 5006, .CCX 5006 4627 5011,
-  .X 4896, .CX 5011 4896, .measureX 5011 [] [.CZ 5006 4627], .measureX 5006 [] [.CZ 5001 4626], .measureX 5001 [] [.CZ 4996 4625], .measureX 4996 [] [.CZ 4991 4624],
-  .measureX 4991 [] [.CZ 4986 4623], .measureX 4986 [] [.CZ 4981 4622], .measureX 4981 [] [.CZ 4976 4621], .measureX 4976 [] [.CZ 4971 4620], .measureX 4971 [] [.CZ 4966 4619], .measureX 4966 [] [.CZ 4961 4618],
-  .measureX 4961 [] [.CZ 4956 4617], .measureX 4956 [] [.CZ 4951 4616], .measureX 4951 [] [.CZ 4946 4615], .measureX 4946 [] [.CZ 4941 4614], .measureX 4941 [] [.CZ 4936 4613], .measureX 4936 [] [.CZ 4931 4612],
-  .measureX 4931 [] [.CZ 4926 4611], .measureX 4926 [] [.CZ 4921 4610], .measureX 4921 [] [.CZ 4916 4609], .measureX 4916 [] [.CZ 4911 4608], .measureX 4911 [] [.CZ 4906 4607], .measureX 4906 [] [.CZ 4605 4606],
-  .X 4627, .X 4626, .X 4625, .X 4624, .X 4623, .X 4622,
-  .X 4621, .X 4620, .X 4619, .X 4618, .X 4617, .X 4616,
-  .X 4615, .X 4614, .X 4613, .X 4612, .X 4611, .X 4610,
-  .X 4609, .X 4608, .X 4607, .X 4606, .X 4605, .CX 5131 5595,
-  .CX 5131 5600, .CX 5131 5605, .CX 5131 5610, .CX 5131 5615, .CX 5131 5620, .CX 5131 5625,
-  .CX 5131 5630, .CX 5131 5635, .CX 5131 5640, .CX 5131 5645, .CX 5131 5650, .CX 5131 0,
-  .CX 5131 5139, .CX 5131 5134, .CX 5131 5129, .CX 5131 5124, .CX 5131 5119, .CX 5131 5114,
-  .CX 5131 5109, .CX 5131 5104, .CX 5131 5099, .CX 5131 5094, .CX 5131 5089, .CX 4627 5595,
-  .CCX 4564 5595 4627, .CX 4627 5595, .CX 4626 5600, .CCX 4564 5600 4626, .CX 4626 5600, .CX 4625 5605,
-  .CCX 4564 5605 4625, .CX 4625 5605, .CX 4624 5610, .CCX 4564 5610 4624, .CX 4624 5610, .CX 4623 5615,
-  .CCX 4564 5615 4623, .CX 4623 5615, .CX 4622 5620, .CCX 4564 5620 4622, .CX 4622 5620, .CX 4621 5625,
-  .CCX 4564 5625 4621, .CX 4621 5625, .CX 4620 5630, .CCX 4564 5630 4620, .CX 4620 5630, .CX 4619 5635,
-  .CCX 4564 5635 4619, .CX 4619 5635, .CX 4618 5640, .CCX 4564 5640 4618, .CX 4618 5640, .CX 4617 5645,
-  .CCX 4564 5645 4617, .CX 4617 5645, .CX 4616 5650, .CCX 4564 5650 4616, .CX 4616 5650, .CX 4615 0,
-  .CCX 4564 0 4615, .CX 4615 0, .CX 4614 5139, .CCX 4564 5139 4614, .CX 4614 5139, .CX 4613 5134,
-  .CCX 4564 5134 4613, .CX 4613 5134, .CX 4612 5129, .CCX 4564 5129 4612, .CX 4612 5129, .CX 4611 5124,
-  .CCX 4564 5124 4611, .CX 4611 5124, .CX 4610 5119, .CCX 4564 5119 4610, .CX 4610 5119, .CX 4609 5114,
-  .CCX 4564 5114 4609, .CX 4609 5114, .CX 4608 5109, .CCX 4564 5109 4608, .CX 4608 5109, .CX 4607 5104,
-  .CCX 4564 5104 4607, .CX 4607 5104, .CX 4606 5099, .CCX 4564 5099 4606, .CX 4606 5099, .CX 4605 5094,
-  .CCX 4564 5094 4605, .CX 4605 5094, .CX 4604 5089, .CCX 4564 5089 4604, .CX 4604 5089, .CX 5595 5131,
-  .CX 4627 5131, .CX 4894 4565, .CX 4899 4566, .CX 4904 4567, .CX 4909 4568, .CX 4914 4569,
-  .CX 4919 4570, .CX 4924 4571, .CX 4929 4572, .CX 4934 4573, .CX 4939 4574, .CX 4944 4575,
-  .CX 4949 4576, .CX 4954 4577, .CX 4959 4578, .CX 4964 4579, .CX 4969 4580, .CX 4974 4581,
-  .CX 4979 4582, .CX 4984 4583, .CX 4989 4584, .CX 4994 4585, .CX 4999 4586, .CX 5004 4587,
-  .CX 5009 4588, .CX 5014 4589, .CX 5019 4590, .CX 5024 4591, .CX 5029 4592, .CX 5034 4593,
-  .CX 5039 4594, .CX 5044 4595, .CX 5049 4596, .CX 5054 4597, .CX 5059 4598, .CX 5064 4599,
-  .CX 5069 4600, .CX 5074 4601, .CX 5079 4602, .CX 5084 4603, .CX 5089 4604, .CX 5094 4605,
-  .CX 5099 4606, .CX 5104 4607, .CX 5109 4608, .CX 5114 4609, .CX 5119 4610, .CX 5124 4611,
-  .CX 5129 4612, .CX 5134 4613, .CX 5139 4614, .CX 0 4615, .CX 5650 4616, .CX 5645 4617,
-  .CX 5640 4618, .CX 5635 4619, .CX 5630 4620, .CX 5625 4621, .CX 5620 4622, .CX 5615 4623,
-  .CX 5610 4624, .CX 5605 4625, .CX 5600 4626, .CX 4564 4894, .CCX 4564 4566 4899, .CCX 4564 4567 4904,
-  .CCX 4564 4568 4909, .CCX 4564 4569 4914, .CCX 4564 4570 4919, .CCX 4564 4571 4924, .CCX 4564 4572 4929, .CCX 4564 4573 4934,
-  .CCX 4564 4574 4939, .CCX 4564 4575 4944, .CCX 4564 4576 4949, .CCX 4564 4577 4954, .CCX 4564 4578 4959, .CCX 4564 4579 4964,
-  .CCX 4564 4580 4969, .CCX 4564 4581 4974, .CCX 4564 4582 4979, .CCX 4564 4583 4984, .CCX 4564 4584 4989, .CCX 4564 4585 4994,
-  .CCX 4564 4586 4999, .CCX 4564 4587 5004, .CCX 4564 4588 5009, .CCX 4564 4589 5014, .CCX 4564 4590 5019, .CCX 4564 4591 5024,
-  .CCX 4564 4592 5029, .CCX 4564 4593 5034, .CCX 4564 4594 5039, .CCX 4564 4595 5044, .CCX 4564 4596 5049, .CCX 4564 4597 5054,
-  .CCX 4564 4598 5059, .CCX 4564 4599 5064, .CCX 4564 4600 5069, .CCX 4564 4601 5074, .CCX 4564 4602 5079, .CCX 4564 4603 5084,
-  .CCX 4564 4604 5089, .CCX 4564 4605 5094, .CCX 4564 4606 5099, .CCX 4564 4607 5104, .CCX 4564 4608 5109, .CCX 4564 4609 5114,
-  .CCX 4564 4610 5119, .CCX 4564 4611 5124, .CCX 4564 4612 5129, .CCX 4564 4613 5134, .CCX 4564 4614 5139, .CCX 4564 4615 0,
-  .CCX 4564 4616 5650, .CCX 4564 4617 5645, .CCX 4564 4618 5640, .CCX 4564 4619 5635, .CCX 4564 4620 5630, .CCX 4564 4621 5625,
-  .CCX 4564 4622 5620, .CCX 4564 4623 5615, .CCX 4564 4624 5610, .CCX 4564 4625 5605, .CCX 4564 4626 5600, .CX 4894 4565,
-  .CX 4899 4566, .CX 4904 4567, .CX 4909 4568, .CX 4914 4569, .CX 4919 4570, .CX 4924 4571,
-  .CX 4929 4572, .CX 4934 4573, .CX 4939 4574, .CX 4944 4575, .CX 4949 4576, .CX 4954 4577,
-  .CX 4959 4578, .CX 4964 4579, .CX 4969 4580, .CX 4974 4581, .CX 4979 4582, .CX 4984 4583,
-  .CX 4989 4584, .CX 4994 4585, .CX 4999 4586, .CX 5004 4587, .CX 5009 4588, .CX 5014 4589,
-  .CX 5019 4590, .CX 5024 4591, .CX 5029 4592, .CX 5034 4593, .CX 5039 4594, .CX 5044 4595,
-  .CX 5049 4596, .CX 5054 4597, .CX 5059 4598, .CX 5064 4599, .CX 5069 4600, .CX 5074 4601,
-  .CX 5079 4602, .CX 5084 4603, .CX 5089 4604, .CX 5094 4605, .CX 5099 4606, .CX 5104 4607,
-  .CX 5109 4608, .CX 5114 4609, .CX 5119 4610, .CX 5124 4611, .CX 5129 4612, .CX 5134 4613,
-  .CX 5139 4614, .CX 0 4615, .CX 5650 4616, .CX 5645 4617, .CX 5640 4618, .CX 5635 4619,
-  .CX 5630 4620, .CX 5625 4621, .CX 5620 4622, .CX 5615 4623, .CX 5610 4624, .CX 5605 4625,
-  .CX 5600 4626, .CX 4627 5595, .measureX 4627 [] [.CZ 4564 5595]]
+/-- The same slice before the outer placement. -/
+def RD : Program := OneCtl.KDf.drop 2126 ++ YDfA
 
 set_option maxRecDepth 100000 in
-theorem SD_lit : SD = SDlit := by decide +kernel
+theorem KDf_len2012 : (OneCtl.KDf.take 2012).length = 2012 := by decide +kernel
+
+theorem KDf_len : 2011 < OneCtl.KDf.length := by
+  have := KDf_len2012; simp only [List.length_take] at this; omega
+
+theorem SD_eq : SD = RD.map phk := by
+  have hk : 2011 < OneCtl.KD.length := by
+    rw [show OneCtl.KD = Gk OneCtl.KDf from rfl, Gk_map, List.length_map]; exact KDf_len
+  unfold SD RD
+  rw [show OneCtl.KDp = OneCtl.patch OneCtl.KD 2011 4605 4911 from rfl, patch_drop _ _ _ _ _ hk (by omega),
+    show OneCtl.KD = Gk OneCtl.KDf from rfl, Gk_map, Gk_map, List.map_append, List.map_drop]
 
 def SDi1 : List Nat := [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256]
+def SDr1 : List Wire := [1812, 505, 506, 507, 508, 509, 510, 511, 512, 513, 514, 515, 516, 517, 518, 519, 520, 521, 522, 523, 524, 525, 526, 527, 1246, 1251, 1256, 1261, 1266, 1271, 1276, 1281, 1286, 1291, 1296, 1757, 1762, 1767, 1772, 1777, 1782, 1787, 1792, 1797, 1802, 1807]
 def SDS1 : List Wire := [0, 4604, 4605, 4606, 4607, 4608, 4609, 4610, 4611, 4612, 4613, 4614, 4615, 4616, 4617, 4618, 4619, 4620, 4621, 4622, 4623, 4624, 4625, 4626, 5089, 5094, 5099, 5104, 5109, 5114, 5119, 5124, 5129, 5134, 5139, 5600, 5605, 5610, 5615, 5620, 5625, 5630, 5635, 5640, 5645, 5650]
 def SDo1 : List FOp := [.flip 0, .cancel 2 91, .cancel 1 112, .cancel 0 133, .flip 0, .cancel 2 87, .cancel 1 107, .cancel 0 127, .flip 0, .cancel 2 83, .cancel 1 102, .cancel 0 121, .flip 0, .cancel 2 79, .cancel 1 97, .cancel 0 115, .flip 0, .cancel 2 75, .cancel 1 92, .cancel 0 109, .flip 0, .cancel 2 71, .cancel 1 87, .cancel 0 103, .flip 0, .cancel 2 67, .cancel 1 82, .cancel 0 97, .flip 0, .cancel 2 63, .cancel 1 77, .cancel 0 91, .flip 0, .cancel 2 59, .cancel 1 72, .cancel 0 85, .flip 0, .cancel 2 55, .cancel 1 67, .cancel 0 79, .flip 0, .cancel 2 51, .cancel 1 62, .cancel 0 73, .flip 0, .cancel 2 47, .cancel 1 57, .cancel 0 67, .flip 0, .cancel 2 43, .cancel 1 52, .cancel 0 61, .flip 0, .cancel 2 39, .cancel 1 47, .cancel 0 55, .flip 0, .cancel 2 35, .cancel 1 42, .cancel 0 49, .flip 0, .cancel 2 31, .cancel 1 37, .cancel 0 43, .flip 0, .cancel 2 27, .cancel 1 32, .cancel 0 37, .flip 0, .cancel 2 23, .cancel 1 27, .cancel 0 31, .flip 0, .cancel 2 19, .cancel 1 22, .cancel 0 25, .flip 0, .cancel 2 15, .cancel 1 17, .cancel 0 19, .flip 0, .cancel 2 11, .cancel 1 12, .cancel 0 13, .flip 0, .cancel 2 7, .cancel 1 7, .cancel 0 7, .flip 0, .cancel 2 3, .cancel 1 2, .cancel 0 1]
 
 set_option maxRecDepth 100000 in
-theorem SD_chk1 : gok SDlit 464 721 SDi1 SDS1 4564 SDo1 46 = true := by decide +kernel
+theorem SD_chk1 : gokT RD 464 721 SDi1 SDr1 465 SDS1 4564 SDo1 46 = true := by decide +kernel
 
-/-- The slice with the larger swap group removed. -/
-def SD1 : Program := winE SDlit 464 721 SDi1
+/-- The raw slice with the larger swap group removed. -/
+def RD1 : Program := winE RD 464 721 SDi1
 
 def SDi2 : List Nat := [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 500, 501, 502, 503, 504, 539, 540, 541, 542, 543, 578, 579, 580, 581, 582]
+def SDr2 : List Wire := [500, 501, 502, 503, 504, 1221, 1226, 1231, 1236, 1241]
 def SDS2 : List Wire := [4599, 4600, 4601, 4602, 4603, 5064, 5069, 5074, 5079, 5084]
 def SDo2 : List FOp := [.flip 0, .cancel 2 15, .cancel 1 18, .cancel 0 21, .flip 0, .cancel 2 12, .cancel 1 14, .cancel 0 16, .flip 0, .cancel 2 9, .cancel 1 10, .cancel 0 11, .flip 0, .cancel 2 6, .cancel 1 6, .cancel 0 6, .flip 0, .cancel 2 3, .cancel 1 2, .cancel 0 1]
 
 set_option maxRecDepth 100000 in
-theorem SD_chk2 : gok SD1 0 583 SDi2 SDS2 4564 SDo2 10 = true := by decide +kernel
+theorem SD_chk2 : gokT RD1 0 583 SDi2 SDr2 465 SDS2 4564 SDo2 10 = true := by decide +kernel
 
-/-- The slice with both swap groups removed. -/
-def SDc : Program := winE SD1 0 583 SDi2
+/-- The division slice with both swap groups removed. -/
+def SDc : Program := (winE RD1 0 583 SDi2).map phk
 
 theorem SD_cut : Cut SDc SD 56 := by
-  rw [SD_lit]
-  exact ((cut_win SD1 0 583 SDi2 SDS2 4564 SDo2 10 SD_chk2).trans
-    (cut_win SDlit 464 721 SDi1 SDS1 4564 SDo1 46 SD_chk1)).cast (by omega)
+  rw [SD_eq]
+  exact ((cut_winT RD1 0 583 SDi2 SDr2 465 SDS2 4564 SDo2 10 SD_chk2).trans
+    (cut_winT RD 464 721 SDi1 SDr1 465 SDS1 4564 SDo1 46 SD_chk1)).cast (by omega)
 
 theorem KY_eq : OneCtl.KDp ++ Gk OneCtl.YDf = OneCtl.KDp.take 2126 ++ (SD ++ Gk YDfB) := by
   rw [YDf_split, Gk_app]
@@ -22159,181 +22451,60 @@ theorem XMf_split : OneCtl.XMf = XMf0 ++ XMfT2 := by
 /-- The multiplication slice holding both swap groups. -/
 def SM : Program := Gk XMfT2 ++ OneCtl.KMp.take 535
 
-set_option maxRecDepth 100000 in
-/-- The multiplication slice, gate by gate. -/
-def SMlit : Program := [
-  .CX 4894 4565, .CX 4899 4566, .CX 4904 4567, .CX 4909 4568, .CX 4914 4569, .CX 4919 4570,
-  .CX 4924 4571, .CX 4929 4572, .CX 4934 4573, .CX 4939 4574, .CX 4944 4575, .CX 4949 4576,
-  .CX 4954 4577, .CX 4959 4578, .CX 4964 4579, .CX 4969 4580, .CX 4974 4581, .CX 4979 4582,
-  .CX 4984 4583, .CX 4989 4584, .CX 4994 4585, .CX 4999 4586, .CX 5004 4587, .CX 5009 4588,
-  .CX 5014 4589, .CX 5019 4590, .CX 5024 4591, .CX 5029 4592, .CX 5034 4593, .CX 5039 4594,
-  .CX 5044 4595, .CX 5049 4596, .CX 5054 4597, .CX 5059 4598, .CX 5064 4599, .CX 5069 4600,
-  .CX 5074 4601, .CX 5079 4602, .CX 5084 4603, .CX 5089 4604, .CX 5094 4605, .CX 5099 4606,
-  .CX 5104 4607, .CX 5109 4608, .CX 5114 4609, .CX 5119 4610, .CX 5124 4611, .CX 5129 4612,
-  .CX 5134 4613, .CX 5139 4614, .CX 0 4615, .CX 5650 4616, .CX 5645 4617, .CX 5640 4618,
-  .CX 5635 4619, .CX 5630 4620, .CX 5625 4621, .CX 5620 4622, .CX 5615 4623, .CX 5610 4624,
-  .CX 5605 4625, .CX 5600 4626, .CX 5595 4627, .CX 4564 4894, .CCX 4564 4566 4899, .CCX 4564 4567 4904,
-  .CCX 4564 4568 4909, .CCX 4564 4569 4914, .CCX 4564 4570 4919, .CCX 4564 4571 4924, .CCX 4564 4572 4929, .CCX 4564 4573 4934,
-  .CCX 4564 4574 4939, .CCX 4564 4575 4944, .CCX 4564 4576 4949, .CCX 4564 4577 4954, .CCX 4564 4578 4959, .CCX 4564 4579 4964,
-  .CCX 4564 4580 4969, .CCX 4564 4581 4974, .CCX 4564 4582 4979, .CCX 4564 4583 4984, .CCX 4564 4584 4989, .CCX 4564 4585 4994,
-  .CCX 4564 4586 4999, .CCX 4564 4587 5004, .CCX 4564 4588 5009, .CCX 4564 4589 5014, .CCX 4564 4590 5019, .CCX 4564 4591 5024,
-  .CCX 4564 4592 5029, .CCX 4564 4593 5034, .CCX 4564 4594 5039, .CCX 4564 4595 5044, .CCX 4564 4596 5049, .CCX 4564 4597 5054,
-  .CCX 4564 4598 5059, .CCX 4564 4599 5064, .CCX 4564 4600 5069, .CCX 4564 4601 5074, .CCX 4564 4602 5079, .CCX 4564 4603 5084,
-  .CCX 4564 4604 5089, .CCX 4564 4605 5094, .CCX 4564 4606 5099, .CCX 4564 4607 5104, .CCX 4564 4608 5109, .CCX 4564 4609 5114,
-  .CCX 4564 4610 5119, .CCX 4564 4611 5124, .CCX 4564 4612 5129, .CCX 4564 4613 5134, .CCX 4564 4614 5139, .CCX 4564 4615 0,
-  .CCX 4564 4616 5650, .CCX 4564 4617 5645, .CCX 4564 4618 5640, .CCX 4564 4619 5635, .CCX 4564 4620 5630, .CCX 4564 4621 5625,
-  .CCX 4564 4622 5620, .CCX 4564 4623 5615, .CCX 4564 4624 5610, .CCX 4564 4625 5605, .CCX 4564 4626 5600, .CCX 4564 4627 5595,
-  .CX 4894 4565, .CX 4899 4566, .CX 4904 4567, .CX 4909 4568, .CX 4914 4569, .CX 4919 4570,
-  .CX 4924 4571, .CX 4929 4572, .CX 4934 4573, .CX 4939 4574, .CX 4944 4575, .CX 4949 4576,
-  .CX 4954 4577, .CX 4959 4578, .CX 4964 4579, .CX 4969 4580, .CX 4974 4581, .CX 4979 4582,
-  .CX 4984 4583, .CX 4989 4584, .CX 4994 4585, .CX 4999 4586, .CX 5004 4587, .CX 5009 4588,
-  .CX 5014 4589, .CX 5019 4590, .CX 5024 4591, .CX 5029 4592, .CX 5034 4593, .CX 5039 4594,
-  .CX 5044 4595, .CX 5049 4596, .CX 5054 4597, .CX 5059 4598, .CX 5064 4599, .CX 5069 4600,
-  .CX 5074 4601, .CX 5079 4602, .CX 5084 4603, .CX 5089 4604, .CX 5094 4605, .CX 5099 4606,
-  .CX 5104 4607, .CX 5109 4608, .CX 5114 4609, .CX 5119 4610, .CX 5124 4611, .CX 5129 4612,
-  .CX 5134 4613, .CX 5139 4614, .CX 0 4615, .CX 5650 4616, .CX 5645 4617, .CX 5640 4618,
-  .CX 5635 4619, .CX 5630 4620, .CX 5625 4621, .CX 5620 4622, .CX 5615 4623, .CX 5610 4624,
-  .CX 5605 4625, .CX 5600 4626, .CX 5595 4627, .CX 4540 5487, .CX 5487 4540, .CX 4540 5487,
-  .CX 5487 4541, .CX 4541 5487, .CX 5487 4541, .CX 5486 5485, .CX 5485 5486, .CX 5486 5485,
-  .CX 4542 5485, .CX 5485 4542, .CX 4542 5485, .CX 4540 4541, .CX 5487 4541, .X 4541,
-  .CX 4540 4542, .CX 4540 5485, .CX 5487 5485, .X 5485, .CCX 4542 4541 5486, .CX 5486 4540,
-  .CX 5486 5487, .X 5486, .CX 4542 5486, .CX 4541 5486, .CX 5486 4541, .CX 4541 5485,
-  .CX 4541 5487, .CX 5487 5485, .CX 5487 4541, .CX 5486 4540, .CX 4540 5486, .CX 5486 4540,
-  .X 4540, .X 5487, .CCX 4540 5487 4541, .X 4540, .X 5487, .CX 5486 4540,
-  .CX 4540 5486, .CX 5486 4540, .CX 5487 4541, .CX 5487 5485, .CX 4541 5487, .CX 4541 5485,
-  .CX 5486 4541, .CX 4542 5487, .CX 4542 5486, .CX 5486 4542, .CX 4542 5486, .CX 4542 4541,
-  .CX 4541 4542, .CX 4542 4541, .CX 5487 5486, .CX 5487 4540, .CX 4541 5487, .CX 5487 4541,
-  .CX 4541 5487, .CX 4540 4541, .CX 5487 4540, .CX 4540 5487, .CX 5487 4540, .X 4540,
-  .CCX 4540 5487 4541, .X 4540, .CX 5487 4540, .CX 4540 5487, .CX 5487 4540, .CX 4540 4541,
-  .CX 4541 5487, .CX 5487 4541, .CX 4541 5487, .CX 5487 4540, .CX 5487 5486, .CX 4542 4541,
-  .CX 4541 4542, .CX 4542 4541, .CX 4542 5486, .CX 5486 4542, .CX 4542 5486, .CX 4542 5487,
-  .CX 5485 4542, .CX 4542 5485, .CX 4542 5486, .CX 5486 4542, .CX 4542 4541, .CX 4541 4542,
-  .CX 4542 4541, .CX 4542 5487, .CX 5487 4542, .CX 4542 5487, .CX 5486 4540, .CX 4540 5486,
-  .CX 5486 4540, .X 4540, .X 5487, .CCX 4540 5487 4541, .X 4540, .X 5487,
-  .CX 5486 4540, .CX 4540 5486, .CX 5486 4540, .CX 4542 5487, .CX 5487 4542, .CX 4542 5487,
-  .CX 4542 4541, .CX 4541 4542, .CX 4542 4541, .CX 5486 4542, .CX 4542 5486, .CX 4542 5485,
-  .CX 5485 4542, .CX 4544 5483, .X 5483, .CX 4543 4544, .CX 4544 4543, .CX 4543 4544,
-  .CX 5484 5483, .CX 5483 5484, .CX 5484 5483, .CX 4542 4544, .CX 4544 4542, .CX 4542 4544,
-  .CX 5485 5483, .CX 5483 5485, .CX 5485 5483, .CX 4541 4543, .CX 4543 4541, .CX 4541 4543,
-  .CX 5486 5484, .CX 5484 5486, .CX 5486 5484, .CX 4540 4542, .CX 4542 4540, .CX 4540 4542,
-  .CX 5487 5485, .CX 5485 5487, .CX 5487 5485, .CX 4627 5131, .CX 5595 5131, .CX 4604 5089,
-  .CCX 4564 5089 4604, .CX 4604 5089, .CX 4605 5094, .CCX 4564 5094 4605, .CX 4605 5094, .CX 4606 5099,
-  .CCX 4564 5099 4606, .CX 4606 5099, .CX 4607 5104, .CCX 4564 5104 4607, .CX 4607 5104, .CX 4608 5109,
-  .CCX 4564 5109 4608, .CX 4608 5109, .CX 4609 5114, .CCX 4564 5114 4609, .CX 4609 5114, .CX 4610 5119,
-  .CCX 4564 5119 4610, .CX 4610 5119, .CX 4611 5124, .CCX 4564 5124 4611, .CX 4611 5124, .CX 4612 5129,
-  .CCX 4564 5129 4612, .CX 4612 5129, .CX 4613 5134, .CCX 4564 5134 4613, .CX 4613 5134, .CX 4614 5139,
-  .CCX 4564 5139 4614, .CX 4614 5139, .CX 4615 0, .CCX 4564 0 4615, .CX 4615 0, .CX 4616 5650,
-  .CCX 4564 5650 4616, .CX 4616 5650, .CX 4617 5645, .CCX 4564 5645 4617, .CX 4617 5645, .CX 4618 5640,
-  .CCX 4564 5640 4618, .CX 4618 5640, .CX 4619 5635, .CCX 4564 5635 4619, .CX 4619 5635, .CX 4620 5630,
-  .CCX 4564 5630 4620, .CX 4620 5630, .CX 4621 5625, .CCX 4564 5625 4621, .CX 4621 5625, .CX 4622 5620,
-  .CCX 4564 5620 4622, .CX 4622 5620, .CX 4623 5615, .CCX 4564 5615 4623, .CX 4623 5615, .CX 4624 5610,
-  .CCX 4564 5610 4624, .CX 4624 5610, .CX 4625 5605, .CCX 4564 5605 4625, .CX 4625 5605, .CX 4626 5600,
-  .CCX 4564 5600 4626, .CX 4626 5600, .CX 4627 5595, .CCX 4564 5595 4627, .CX 4627 5595, .CX 5131 5089,
-  .CX 5131 5094, .CX 5131 5099, .CX 5131 5104, .CX 5131 5109, .CX 5131 5114, .CX 5131 5119,
-  .CX 5131 5124, .CX 5131 5129, .CX 5131 5134, .CX 5131 5139, .CX 5131 0, .CX 5131 5650,
-  .CX 5131 5645, .CX 5131 5640, .CX 5131 5635, .CX 5131 5630, .CX 5131 5625, .CX 5131 5620,
-  .CX 5131 5615, .CX 5131 5610, .CX 5131 5605, .CX 5131 5600, .CX 5131 5595, .X 4605,
-  .X 4606, .X 4607, .X 4608, .X 4609, .X 4610, .X 4611,
-  .X 4612, .X 4613, .X 4614, .X 4615, .X 4616, .X 4617,
-  .X 4618, .X 4619, .X 4620, .X 4621, .X 4622, .X 4623,
-  .X 4624, .X 4625, .X 4626, .X 4627, .CCX 4605 4606 4906, .CCX 4906 4607 4911,
-  .CCX 4911 4608 4916, .CCX 4916 4609 4921, .CCX 4921 4610 4926, .CCX 4926 4611 4931, .CCX 4931 4612 4936, .CCX 4936 4613 4941,
-  .CCX 4941 4614 4946, .CCX 4946 4615 4951, .CCX 4951 4616 4956, .CCX 4956 4617 4961, .CCX 4961 4618 4966, .CCX 4966 4619 4971,
-  .CCX 4971 4620 4976, .CCX 4976 4621 4981, .CCX 4981 4622 4986, .CCX 4986 4623 4991, .CCX 4991 4624 4996, .CCX 4996 4625 5001,
-  .CCX 5001 4626 5006, .CCX 5006 4627 5011, .CX 5011 4896, .X 4896, .measureX 5011 [] [.CZ 5006 4627], .measureX 5006 [] [.CZ 5001 4626],
-  .measureX 5001 [] [.CZ 4996 4625], .measureX 4996 [] [.CZ 4991 4624], .measureX 4991 [] [.CZ 4986 4623], .measureX 4986 [] [.CZ 4981 4622], .measureX 4981 [] [.CZ 4976 4621], .measureX 4976 [] [.CZ 4971 4620],
-  .measureX 4971 [] [.CZ 4966 4619], .measureX 4966 [] [.CZ 4961 4618], .measureX 4961 [] [.CZ 4956 4617], .measureX 4956 [] [.CZ 4951 4616], .measureX 4951 [] [.CZ 4946 4615], .measureX 4946 [] [.CZ 4941 4614],
-  .measureX 4941 [] [.CZ 4936 4613], .measureX 4936 [] [.CZ 4931 4612], .measureX 4931 [] [.CZ 4926 4611], .measureX 4926 [] [.CZ 4921 4610], .measureX 4921 [] [.CZ 4916 4609], .measureX 4916 [] [.CZ 4911 4608],
-  .measureX 4911 [] [.CZ 4906 4607], .measureX 4906 [] [.CZ 4605 4606], .X 4627, .X 4626, .X 4625, .X 4624,
-  .X 4623, .X 4622, .X 4621, .X 4620, .X 4619, .X 4618,
-  .X 4617, .X 4616, .X 4615, .X 4614, .X 4613, .X 4612,
-  .X 4611, .X 4610, .X 4609, .X 4608, .X 4607, .X 4606,
-  .X 4605, .CX 4896 5121, .CX 5121 4896, .X 5089, .X 5094, .X 5099,
-  .X 5104, .X 5109, .X 5114, .X 5119, .X 5124, .X 5129,
-  .X 5134, .X 5139, .X 0, .X 5650, .X 5645, .X 5640,
-  .X 5635, .X 5630, .X 5625, .X 5620, .X 5615, .X 5610,
-  .X 5605, .X 5600, .X 5595, .CCX 5089 5094 4896, .CCX 4896 5099 4901, .CCX 4901 5104 4906,
-  .CCX 4906 5109 4911, .CCX 4911 5114 4916, .CCX 4916 5119 4921, .CCX 4921 5124 4926, .CCX 4926 5129 4931, .CCX 4931 5134 4936,
-  .CCX 4936 5139 4941, .CCX 4941 0 4946, .CCX 4946 5650 4951, .CCX 4951 5645 4956, .CCX 4956 5640 4961, .CCX 4961 5635 4966,
-  .CCX 4966 5630 4971, .CCX 4971 5625 4976, .CCX 4976 5620 4981, .CCX 4981 5615 4986, .CCX 4986 5610 4991, .CCX 4991 5605 4996,
-  .CCX 4996 5600 5001, .CCX 5001 5595 5006, .CX 5121 5126, .CCX 5121 5006 5126, .measureX 5006 [] [.CZ 5001 5595], .measureX 5001 [] [.CZ 4996 5600],
-  .measureX 4996 [] [.CZ 4991 5605], .measureX 4991 [] [.CZ 4986 5610], .measureX 4986 [] [.CZ 4981 5615], .measureX 4981 [] [.CZ 4976 5620], .measureX 4976 [] [.CZ 4971 5625], .measureX 4971 [] [.CZ 4966 5630],
-  .measureX 4966 [] [.CZ 4961 5635], .measureX 4961 [] [.CZ 4956 5640], .measureX 4956 [] [.CZ 4951 5645], .measureX 4951 [] [.CZ 4946 5650], .measureX 4946 [] [.CZ 4941 0], .measureX 4941 [] [.CZ 4936 5139],
-  .measureX 4936 [] [.CZ 4931 5134], .measureX 4931 [] [.CZ 4926 5129], .measureX 4926 [] [.CZ 4921 5124], .measureX 4921 [] [.CZ 4916 5119], .measureX 4916 [] [.CZ 4911 5114], .measureX 4911 [] [.CZ 4906 5109],
-  .measureX 4906 [] [.CZ 4901 5104], .measureX 4901 [] [.CZ 4896 5099], .measureX 4896 [] [.CZ 5089 5094], .X 5089, .X 5094, .X 5099,
-  .X 5104, .X 5109, .X 5114, .X 5119, .X 5124, .X 5129,
-  .X 5134, .X 5139, .X 0, .X 5650, .X 5645, .X 5640,
-  .X 5635, .X 5630, .X 5625, .X 5620, .X 5615, .X 5610,
-  .X 5605, .X 5600, .X 5595, .X 4605, .CCX 5094 4605 4896, .CCX 5099 4896 4901,
-  .CCX 5104 4901 4906, .CCX 5109 4906 4911, .CCX 5114 4911 4916, .CCX 5119 4916 4921, .CCX 5124 4921 4926, .CCX 5129 4926 4931,
-  .CCX 5134 4931 4936, .CCX 5139 4936 4941, .CCX 0 4941 4946, .CCX 5650 4946 4951, .CCX 5645 4951 4956, .CCX 5640 4956 4961,
-  .CCX 5635 4961 4966, .CCX 5630 4966 4971, .CCX 5625 4971 4976, .CCX 5620 4976 4981, .CCX 5615 4981 4986, .CCX 5610 4986 4991,
-  .CCX 5605 4991 4996, .CCX 5600 4996 5001, .CX 5001 5595, .measureX 5001 [] [.CZ 5600 4996], .CX 4996 5600, .measureX 4996 [] [.CZ 5605 4991],
-  .CX 4991 5605, .measureX 4991 [] [.CZ 5610 4986], .CX 4986 5610, .measureX 4986 [] [.CZ 5615 4981], .CX 4981 5615, .measureX 4981 [] [.CZ 5620 4976],
-  .CX 4976 5620, .measureX 4976 [] [.CZ 5625 4971], .CX 4971 5625, .measureX 4971 [] [.CZ 5630 4966], .CX 4966 5630, .measureX 4966 [] [.CZ 5635 4961],
-  .CX 4961 5635, .measureX 4961 [] [.CZ 5640 4956], .CX 4956 5640, .measureX 4956 [] [.CZ 5645 4951], .CX 4951 5645, .measureX 4951 [] [.CZ 5650 4946],
-  .CX 4946 5650, .measureX 4946 [] [.CZ 0 4941], .CX 4941 0, .measureX 4941 [] [.CZ 5139 4936], .CX 4936 5139, .measureX 4936 [] [.CZ 5134 4931],
-  .CX 4931 5134, .measureX 4931 [] [.CZ 5129 4926], .CX 4926 5129, .measureX 4926 [] [.CZ 5124 4921], .CX 4921 5124, .measureX 4921 [] [.CZ 5119 4916],
-  .CX 4916 5119, .measureX 4916 [] [.CZ 5114 4911], .CX 4911 5114, .measureX 4911 [] [.CZ 5109 4906], .CX 4906 5109, .measureX 4906 [] [.CZ 5104 4901],
-  .CX 4901 5104, .measureX 4901 [] [.CZ 5099 4896], .CX 4896 5099, .measureX 5099 [] [.CZ 5126 4606], .measureX 5104 [] [.CZ 5126 4607], .measureX 5109 [] [.CZ 5126 4608],
-  .measureX 5114 [] [.CZ 5126 4609], .measureX 5119 [] [.CZ 5126 4610], .measureX 5124 [] [.CZ 5126 4611], .measureX 5129 [] [.CZ 5126 4612], .measureX 5134 [] [.CZ 5126 4613], .measureX 5139 [] [.CZ 5126 4614],
-  .measureX 0 [] [.CZ 5126 4615], .measureX 5650 [] [.CZ 5126 4616], .measureX 5645 [] [.CZ 5126 4617], .measureX 5640 [] [.CZ 5126 4618], .measureX 5635 [] [.CZ 5126 4619], .measureX 5630 [] [.CZ 5126 4620],
-  .measureX 5625 [] [.CZ 5126 4621], .measureX 5620 [] [.CZ 5126 4622], .measureX 5615 [] [.CZ 5126 4623], .measureX 5610 [] [.CZ 5126 4624], .measureX 5605 [] [.CZ 5126 4625], .measureX 5600 [] [.CZ 5126 4626],
-  .measureX 5595 [] [.CZ 5126 4627], .measureX 4896 [] [.CZ 5094 4605], .X 4605, .CX 4606 5099, .CX 5099 4606, .CX 4607 5104,
-  .CX 5104 4607, .CX 4608 5109, .CX 5109 4608, .CX 4609 5114, .CX 5114 4609, .CX 4610 5119,
-  .CX 5119 4610, .CX 4611 5124, .CX 5124 4611, .CX 4612 5129, .CX 5129 4612, .CX 4613 5134,
-  .CX 5134 4613, .CX 4614 5139, .CX 5139 4614, .CX 4615 0, .CX 0 4615, .CX 4616 5650,
-  .CX 5650 4616, .CX 4617 5645, .CX 5645 4617, .CX 4618 5640, .CX 5640 4618, .CX 4619 5635,
-  .CX 5635 4619, .CX 4620 5630, .CX 5630 4620, .CX 4621 5625, .CX 5625 4621, .CX 4622 5620,
-  .CX 5620 4622, .CX 4623 5615, .CX 5615 4623, .CX 4624 5610, .CX 5610 4624, .CX 4625 5605,
-  .CX 5605 4625, .CX 4626 5600, .CX 5600 4626, .CX 4627 5595, .CX 5595 4627, .CX 5131 5089,
-  .CX 5131 5094, .CX 5580 5653, .CX 5653 5580, .CX 5580 5653, .CX 5585 5141, .CX 5141 5585,
-  .CX 5585 5141, .CX 5590 5136, .CX 5136 5590, .CX 5590 5136, .CX 5638 5653, .CX 5653 5638,
-  .CX 5638 5653, .CX 5633 5141, .CX 5141 5633, .CX 5633 5141, .CX 5653 5136, .CX 5136 5653,
-  .CX 5653 5136, .CX 5643 5131, .CX 5131 5643, .CX 5643 5131, .CX 4906 5126, .CX 5126 4906,
-  .CX 4906 5126, .CX 4901 5121, .CX 5121 4901, .CX 4901 5121, .CX 5545 5595, .CX 5595 5545,
-  .CX 5545 5595, .CX 5550 5600, .CX 5600 5550, .CX 5550 5600, .CX 5555 5605, .CX 5605 5555,
-  .CX 5555 5605, .CX 5560 5610, .CX 5610 5560, .CX 5560 5610, .CX 5565 5615, .CX 5615 5565,
-  .CX 5565 5615, .CX 5570 5620, .CX 5620 5570, .CX 5570 5620, .CX 5575 5625, .CX 5625 5575,
-  .CX 5575 5625, .CX 5580 5630, .CX 5630 5580, .CX 5580 5630, .CX 5585 5635, .CX 5635 5585,
-  .CX 5585 5635, .CX 5590 5640, .CX 5640 5590, .CX 5590 5640, .CX 5595 5645, .CX 5645 5595,
-  .CX 5595 5645, .CX 5600 5650, .CX 5650 5600, .CX 5600 5650, .CX 5605 0, .CX 0 5605,
-  .CX 5605 0, .CX 5610 5139, .CX 5139 5610, .CX 5610 5139, .CX 5615 5134, .CX 5134 5615,
-  .CX 5615 5134, .CX 5620 5129, .CX 5129 5620, .CX 5620 5129, .CX 5625 5124, .CX 5124 5625,
-  .CX 5625 5124, .CX 5630 5119, .CX 5119 5630, .CX 5630 5119, .CX 5635 5114, .CX 5114 5635,
-  .CX 5635 5114, .CX 5640 5109, .CX 5109 5640, .CX 5640 5109, .CX 5645 5104, .CX 5104 5645,
-  .CX 5645 5104, .CX 5650 5099, .CX 5099 5650, .CX 5650 5099, .X 4896, .CX 5633 5648,
-  .X 4896, .CX 4603 5084, .CCX 4564 5084 4603, .CX 4603 5084, .CX 4602 5079, .CCX 4564 5079 4602,
-  .CX 4602 5079, .CX 4601 5074, .CCX 4564 5074 4601, .CX 4601 5074, .CX 4600 5069, .CCX 4564 5069 4600,
-  .CX 4600 5069, .CX 4599 5064, .CCX 4564 5064 4599, .CX 4599 5064]
+/-- The same slice before the outer placement (with the one-control patch at its pre-placement wires). -/
+def RM : Program := XMfT2 ++ OneCtl.patch (OneCtl.KMf.take 535) 518 1790 1805
 
 set_option maxRecDepth 100000 in
-theorem SM_lit : SM = SMlit := by decide +kernel
+theorem KMf_len605 : (OneCtl.KMf.take 605).length = 605 := by decide +kernel
+
+theorem KMf_len : 604 < OneCtl.KMf.length := by
+  have := KMf_len605; simp only [List.length_take] at this; omega
+
+set_option maxRecDepth 100000 in
+theorem phk_cx : phk (.CX 1790 1805) = .CX 5633 5648 := by decide +kernel
+
+theorem patch_map (f : Instr → Instr) (L : Program) (k : Nat) (a t a2 t2 : Wire) (hf : f (.CX a t) = .CX a2 t2) :
+    (OneCtl.patch L k a t).map f = OneCtl.patch (L.map f) k a2 t2 := by
+  simp only [OneCtl.patch, List.map_append, List.map_cons, hf, List.map_take, List.map_drop]
+
+theorem SM_eq : SM = RM.map phk := by
+  have hk : 604 < OneCtl.KM.length := by
+    rw [show OneCtl.KM = Gk OneCtl.KMf from rfl, Gk_map, List.length_map]; exact KMf_len
+  have hk1 : 518 < OneCtl.KM.length := by omega
+  have hk2 : 604 < (OneCtl.patch OneCtl.KM 518 5633 5648).length := by
+    rw [patch_length _ _ _ _ hk1]; exact hk
+  unfold SM RM
+  rw [show OneCtl.KMp = OneCtl.patch (OneCtl.patch OneCtl.KM 518 5633 5648) 604 4605 4911 from rfl,
+    patch_take_le _ _ _ _ _ hk2 (by omega), patch_take_gt _ _ _ _ _ hk1 (by omega),
+    show OneCtl.KM = Gk OneCtl.KMf from rfl, Gk_map, Gk_map, List.map_append, patch_map phk _ _ _ _ _ _ phk_cx,
+    List.map_take]
 
 def SMi1 : List Nat := [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 290, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 341, 342, 343, 344, 345, 346, 347, 348, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358]
+def SMr1 : List Wire := [1812, 505, 506, 507, 508, 509, 510, 511, 512, 513, 514, 515, 516, 517, 518, 519, 520, 521, 522, 523, 524, 525, 526, 527, 1246, 1251, 1256, 1261, 1266, 1271, 1276, 1281, 1286, 1291, 1296, 1757, 1762, 1767, 1772, 1777, 1782, 1787, 1792, 1797, 1802, 1807]
 def SMS1 : List Wire := [0, 4604, 4605, 4606, 4607, 4608, 4609, 4610, 4611, 4612, 4613, 4614, 4615, 4616, 4617, 4618, 4619, 4620, 4621, 4622, 4623, 4624, 4625, 4626, 5089, 5094, 5099, 5104, 5109, 5114, 5119, 5124, 5129, 5134, 5139, 5600, 5605, 5610, 5615, 5620, 5625, 5630, 5635, 5640, 5645, 5650]
 def SMo1 : List FOp := [.flip 69, .cancel 46 69, .cancel 23 68, .cancel 0 67, .flip 66, .cancel 44 66, .cancel 22 65, .cancel 0 64, .flip 63, .cancel 42 63, .cancel 21 62, .cancel 0 61, .flip 60, .cancel 40 60, .cancel 20 59, .cancel 0 58, .flip 57, .cancel 38 57, .cancel 19 56, .cancel 0 55, .flip 54, .cancel 36 54, .cancel 18 53, .cancel 0 52, .flip 51, .cancel 34 51, .cancel 17 50, .cancel 0 49, .flip 48, .cancel 32 48, .cancel 16 47, .cancel 0 46, .flip 45, .cancel 30 45, .cancel 15 44, .cancel 0 43, .flip 42, .cancel 28 42, .cancel 14 41, .cancel 0 40, .flip 39, .cancel 26 39, .cancel 13 38, .cancel 0 37, .flip 36, .cancel 24 36, .cancel 12 35, .cancel 0 34, .flip 33, .cancel 22 33, .cancel 11 32, .cancel 0 31, .flip 30, .cancel 20 30, .cancel 10 29, .cancel 0 28, .flip 27, .cancel 18 27, .cancel 9 26, .cancel 0 25, .flip 24, .cancel 16 24, .cancel 8 23, .cancel 0 22, .flip 21, .cancel 14 21, .cancel 7 20, .cancel 0 19, .flip 18, .cancel 12 18, .cancel 6 17, .cancel 0 16, .flip 15, .cancel 10 15, .cancel 5 14, .cancel 0 13, .flip 12, .cancel 8 12, .cancel 4 11, .cancel 0 10, .flip 9, .cancel 6 9, .cancel 3 8, .cancel 0 7, .flip 6, .cancel 4 6, .cancel 2 5, .cancel 0 4, .flip 3, .cancel 2 3, .cancel 1 2, .cancel 0 1]
 
 set_option maxRecDepth 100000 in
-theorem SM_chk1 : gok SMlit 39 398 SMi1 SMS1 4564 SMo1 46 = true := by decide +kernel
+theorem SM_chk1 : gokT RM 39 398 SMi1 SMr1 465 SMS1 4564 SMo1 46 = true := by decide +kernel
 
-/-- The slice with the larger swap group removed. -/
-def SM1 : Program := winE SMlit 39 398 SMi1
+/-- The raw slice with the larger swap group removed. -/
+def RM1 : Program := winE RM 39 398 SMi1
 
 def SMi2 : List Nat := [0, 1, 2, 3, 4, 40, 41, 42, 43, 44, 80, 81, 82, 83, 84, 675, 676, 677, 678, 679, 680, 681, 682, 683, 684, 685, 686, 687, 688, 689]
+def SMr2 : List Wire := [500, 501, 502, 503, 504, 1221, 1226, 1231, 1236, 1241]
 def SMS2 : List Wire := [4599, 4600, 4601, 4602, 4603, 5064, 5069, 5074, 5079, 5084]
 def SMo2 : List FOp := [.flip 27, .cancel 10 27, .cancel 5 26, .cancel 0 25, .flip 21, .cancel 8 21, .cancel 4 20, .cancel 0 19, .flip 15, .cancel 6 15, .cancel 3 14, .cancel 0 13, .flip 9, .cancel 4 9, .cancel 2 8, .cancel 0 7, .flip 3, .cancel 2 3, .cancel 1 2, .cancel 0 1]
 
 set_option maxRecDepth 100000 in
-theorem SM_chk2 : gok SM1 34 724 SMi2 SMS2 4564 SMo2 10 = true := by decide +kernel
+theorem SM_chk2 : gokT RM1 34 724 SMi2 SMr2 465 SMS2 4564 SMo2 10 = true := by decide +kernel
 
-/-- The slice with both swap groups removed. -/
-def SMc : Program := winE SM1 34 724 SMi2
+/-- The multiplication slice with both swap groups removed. -/
+def SMc : Program := (winE RM1 34 724 SMi2).map phk
 
 theorem SM_cut : Cut SMc SM 56 := by
-  rw [SM_lit]
-  exact ((cut_win SM1 34 724 SMi2 SMS2 4564 SMo2 10 SM_chk2).trans
-    (cut_win SMlit 39 398 SMi1 SMS1 4564 SMo1 46 SM_chk1)).cast (by omega)
+  rw [SM_eq]
+  exact ((cut_winT RM1 34 724 SMi2 SMr2 465 SMS2 4564 SMo2 10 SM_chk2).trans
+    (cut_winT RM 39 398 SMi1 SMr1 465 SMS1 4564 SMo1 46 SM_chk1)).cast (by omega)
 
 theorem XK_eq : Gk OneCtl.XMf ++ (OneCtl.KMp ++ Gk OneCtl.YMf) =
     Gk XMf0 ++ (SM ++ (OneCtl.KMp.drop 535 ++ Gk OneCtl.YMf)) := by
@@ -22369,7 +22540,7 @@ theorem entryP_cut {cx cy : Fp} (hc : curve.toAffine.Nonsingular cx cy) :
 
 theorem entryP_cut0 : Cut (entryP .zero) (OneCtl.entryO .zero) 0 := Cut.refl ([] : Program)
 
-def boundsP : Challenge.Bounds := ⟨2004498, 1445560, 1542, 68900000⟩
+def boundsP : Challenge.Bounds := ⟨2004496, 1445560, 1542, 68900000⟩
 
 theorem certificateP : Challenge.Certificate entryP boundsP where
   correct C b R := by
@@ -22386,8 +22557,8 @@ theorem certificateP : Challenge.Certificate entryP boundsP where
     | @some cx cy hc =>
       have h := OneCtl.certificateO.toffoli_le (.some hc)
       have e := (entryP_cut hc).tof
-      change toffoliCount _ ≤ 2004610 at h
-      change toffoliCount _ ≤ 2004498
+      change toffoliCount _ ≤ 2004608 at h
+      change toffoliCount _ ≤ 2004496
       omega
   measurements_le C := by
     cases C with
@@ -22421,13 +22592,318 @@ end ECDSAAdd.Entrant.StairPacket.SwapPair
 
 end
 
+-- ==== shared-control Toffoli pairs: four pairs CCX x s t, CCX y s t (same target, same second control) merged ====
+
+section
+set_option linter.all false
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+namespace ECDSAAdd.Entrant.StairPacket.OneCtl
+open ECDSAAdd Arithmetic Challenge Baselines
+open Arithmetic MappedCompressed Secp256k1 BalancedField Baselines DirectSkywalk OB5
+open StairConcreteAssembly Stair44Resources StairHostsSchedule Stair44Outer
+open ECDSAAdd.Entrant.StairPacket.WindowParityCaller
+open ECDSAAdd.Entrant.StairPacket.HeldAnd (Go Gk Go_app ren_app Sim Sim.triple)
+
+/-! ### Merging two Toffolis on one target that share a control
+
+`CCX x s t; CCX y s t` adds `s ∧ x ⊕ s ∧ y = s ∧ (x ⊕ y)` to `t`, which is `CX x y; CCX y s t; CX x y`: one Toffoli
+instead of two, one more gate slot. In the four windows below the two Toffolis are separated by one instruction
+that commutes with one of them, so they are first made adjacent (`SwapPair.comm_run`). -/
+
+theorem merge_run (x y s t : Wire) (hxy : x ≠ y) (hxs : x ≠ s) (hxt : x ≠ t) (hys : y ≠ s) (hyt : y ≠ t)
+    (hst : s ≠ t) (p : Program) (m : List Bool) (st : State) :
+    run (.CCX x s t :: .CCX y s t :: p) m st = run (.CX x y :: .CCX y s t :: .CX x y :: p) m st := by
+  obtain ⟨ph, B⟩ := st
+  simp only [run]
+  congr 2
+  funext w
+  by_cases ht : w = t
+  · rw [ht]
+    simp only [writeBit, Function.update_self, Function.update_of_ne hxy, Function.update_of_ne hxy.symm,
+      Function.update_of_ne hxs, Function.update_of_ne hxs.symm, Function.update_of_ne hxt,
+      Function.update_of_ne hxt.symm, Function.update_of_ne hys, Function.update_of_ne hys.symm,
+      Function.update_of_ne hyt, Function.update_of_ne hyt.symm, Function.update_of_ne hst,
+      Function.update_of_ne hst.symm]
+    generalize B x = a; generalize B y = b; generalize B s = c; generalize B t = d
+    cases a <;> cases b <;> cases c <;> cases d <;> rfl
+  · by_cases hy : w = y
+    · rw [hy]
+      simp only [writeBit, Function.update_self, Function.update_of_ne hxy, Function.update_of_ne hxy.symm,
+        Function.update_of_ne hxs, Function.update_of_ne hxs.symm, Function.update_of_ne hxt,
+        Function.update_of_ne hxt.symm, Function.update_of_ne hys, Function.update_of_ne hys.symm,
+        Function.update_of_ne hyt, Function.update_of_ne hyt.symm, Function.update_of_ne hst,
+        Function.update_of_ne hst.symm]
+      generalize B x = a; generalize B y = b; generalize B s = c; generalize B t = d
+      cases a <;> cases b <;> cases c <;> cases d <;> rfl
+    · simp only [writeBit, Function.update_of_ne ht, Function.update_of_ne hy]
+
+/-- `[CCX x s t, g, CCX y s t]` where `g` commutes with the first Toffoli. -/
+theorem shape1_run (x y s t : Wire) (g : Instr) (hg : SwapPair.isU g = true) (hc : SwapPair.Comm (.CCX x s t) g)
+    (hxy : x ≠ y) (hxs : x ≠ s) (hxt : x ≠ t) (hys : y ≠ s) (hyt : y ≠ t) (hst : s ≠ t)
+    (p : Program) (m : List Bool) (st : State) :
+    run (.CCX x s t :: g :: .CCX y s t :: p) m st = run (g :: .CX x y :: .CCX y s t :: .CX x y :: p) m st := by
+  rw [SwapPair.comm_run (.CCX x s t) g hc, SwapPair.run_u g hg, SwapPair.run_u g hg]
+  exact merge_run x y s t hxy hxs hxt hys hyt hst p m _
+
+/-- `[CCX x s t, M, CCX y s t]` where `M` commutes with the second Toffoli. -/
+theorem shape2_run (x y s t : Wire) (M : Instr) (hc : SwapPair.Comm (.CCX y s t) M)
+    (hxy : x ≠ y) (hxs : x ≠ s) (hxt : x ≠ t) (hys : y ≠ s) (hyt : y ≠ t) (hst : s ≠ t)
+    (p : Program) (m : List Bool) (st : State) :
+    run (.CCX x s t :: M :: .CCX y s t :: p) m st = run (.CX x y :: .CCX y s t :: .CX x y :: M :: p) m st := by
+  have e1 : run (.CCX x s t :: M :: .CCX y s t :: p) m st = run (.CCX x s t :: .CCX y s t :: M :: p) m st := by
+    rw [SwapPair.run_u (.CCX x s t) rfl, SwapPair.run_u (.CCX x s t) rfl]
+    exact (SwapPair.comm_run (.CCX y s t) M hc p m _).symm
+  rw [e1]
+  exact merge_run x y s t hxy hxs hxt hys hyt hst (M :: p) m st
+
+/-- The new CNOTs of the four merges. -/
+def NM : List Instr := [.CX 5648 4946, .CX 5450 5409, .CX 5409 5450, .CX 4946 5648]
+
+theorem NM_valid : ∀ j ∈ NM, instructionValid j := by
+  intro j hj
+  simp only [NM, List.mem_cons, List.not_mem_nil, or_false] at hj
+  rcases hj with rfl | rfl | rfl | rfl <;> simp [instructionValid]
+
+/-- `P` is `Q` with `n` Toffoli pairs merged: same runs, `n` fewer Toffolis, exactly `n` more slots. -/
+structure Mrg (P Q : Program) (n : Nat) : Prop where
+  sim : Sim P Q
+  cov : ∀ j ∈ P, j ∈ Q ∨ j ∈ NM
+  wsub : wires P ⊆ wires Q
+  tof : toffoliCount P + n = toffoliCount Q
+  mcount : measurementCount P = measurementCount Q
+  slots : gateSlots P = gateSlots Q + n
+
+theorem Mrg.refl (P : Program) : Mrg P P 0 :=
+  ⟨HeldAnd.Sim.refl P, fun j h => Or.inl h, Finset.Subset.refl _, by omega, rfl, by omega⟩
+
+theorem Mrg.app {A A' B B' : Program} {n1 n2 : Nat} (h1 : Mrg A A' n1) (h2 : Mrg B B' n2) :
+    Mrg (A ++ B) (A' ++ B') (n1 + n2) where
+  sim := HeldAnd.Sim.append h1.sim h2.sim
+  cov := by
+    intro j hj
+    rcases List.mem_append.mp hj with h | h
+    · rcases h1.cov j h with h' | h'
+      · exact Or.inl (List.mem_append_left _ h')
+      · exact Or.inr h'
+    · rcases h2.cov j h with h' | h'
+      · exact Or.inl (List.mem_append_right _ h')
+      · exact Or.inr h'
+  wsub := by rw [wires_app, wires_app]; exact Finset.union_subset_union h1.wsub h2.wsub
+  tof := by have := h1.tof; have := h2.tof; simp only [toffoliCount_append]; omega
+  mcount := by simp only [measurementCount_append, h1.mcount, h2.mcount]
+  slots := by have := h1.slots; have := h2.slots; simp only [gateSlots_append]; omega
+
+theorem Mrg.cast {P Q : Program} {n m : Nat} (h : Mrg P Q n) (e : n = m) : Mrg P Q m := e ▸ h
+
+/-- Three instructions at `k` replaced by `R`. -/
+def mrg (L : Program) (k : Nat) (R : Program) : Program := L.take k ++ (R ++ L.drop (k + 3))
+
+theorem Mrg.one (L W R : Program) (k : Nat) (hW : (L.drop k).take 3 = W)
+    (hrun : ∀ p m s, run (W ++ p) m s = run (R ++ p) m s)
+    (htof : toffoliCount R + 1 = toffoliCount W) (hmc : measurementCount R = measurementCount W)
+    (hsl : gateSlots R = gateSlots W + 1) (hwr : wires R ⊆ wires W) (hcov : ∀ j ∈ R, j ∈ W ∨ j ∈ NM) :
+    Mrg (mrg L k R) L 1 := by
+  have hD : L.drop k = W ++ L.drop (k + 3) := by
+    have h1 := (List.take_append_drop 3 (L.drop k)).symm
+    rw [hW, List.drop_drop] at h1
+    exact h1
+  have hL : L = L.take k ++ (W ++ L.drop (k + 3)) := by
+    rw [← hD, List.take_append_drop]
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro s m
+    refine ⟨m, ?_⟩
+    have e : run (mrg L k R) m s = run (L.take k ++ (W ++ L.drop (k + 3))) m s := by
+      unfold mrg
+      rw [run_append (L.take k) (R ++ L.drop (k + 3)), run_append (L.take k) (W ++ L.drop (k + 3))]
+      exact (hrun _ _ _).symm
+    rw [e, ← hL]
+  · intro j hj
+    unfold mrg at hj
+    rcases List.mem_append.mp hj with h | h
+    · exact Or.inl (List.mem_of_mem_take h)
+    · rcases List.mem_append.mp h with h | h
+      · rcases hcov j h with h' | h'
+        · left
+          rw [← hW] at h'
+          exact List.mem_of_mem_drop (List.mem_of_mem_take h')
+        · exact Or.inr h'
+      · exact Or.inl (List.mem_of_mem_drop h)
+  · have hs : wires (mrg L k R) ⊆ wires (L.take k ++ (W ++ L.drop (k + 3))) := by
+      unfold mrg
+      simp only [wires_append]
+      exact Finset.union_subset_union (Finset.Subset.refl _)
+        (Finset.union_subset_union hwr (Finset.Subset.refl _))
+    rwa [← hL] at hs
+  · have e := congrArg toffoliCount hL
+    unfold mrg
+    simp only [toffoliCount_append] at e ⊢
+    omega
+  · have e := congrArg measurementCount hL
+    unfold mrg
+    simp only [measurementCount_append] at e ⊢
+    omega
+  · have e := congrArg gateSlots hL
+    unfold mrg
+    simp only [gateSlots_append] at e ⊢
+    omega
+
+/-! ### The four windows -/
+
+def RKD : Program := [.CCX 5653 5538 4946, .CX 5648 4946, .CCX 4946 4941 4896, .CX 5648 4946]
+def RLF : Program := [.CCX 5449 5472 5409, .CX 5450 5409, .CCX 5409 5408 5399, .CX 5450 5409]
+def RLB : Program := [.CX 5409 5450, .CCX 5450 5408 5399, .CX 5409 5450, .measureX 5409 [] [.CZ 5449 5472]]
+def RKM : Program := [.CX 4946 5648, .CCX 5648 4941 4896, .CX 4946 5648, .measureX 4946 [] [.CZ 5653 5538]]
+
+theorem runKD (p : Program) (m : List Bool) (s : State) : run (WKD ++ p) m s = run (RKD ++ p) m s :=
+  shape1_run 5648 4946 4941 4896 (.CCX 5653 5538 4946) rfl (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) p m s
+theorem runLF (p : Program) (m : List Bool) (s : State) : run (WLF ++ p) m s = run (RLF ++ p) m s :=
+  shape1_run 5450 5409 5408 5399 (.CCX 5449 5472 5409) rfl (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) p m s
+theorem runLB (p : Program) (m : List Bool) (s : State) : run (WLB ++ p) m s = run (RLB ++ p) m s :=
+  shape2_run 5409 5450 5408 5399 (.measureX 5409 [] [.CZ 5449 5472]) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) p m s
+theorem runKM (p : Program) (m : List Bool) (s : State) : run (WKM ++ p) m s = run (RKM ++ p) m s :=
+  shape2_run 4946 5648 4941 4896 (.measureX 4946 [] [.CZ 5653 5538]) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) p m s
+
+theorem mKD : Mrg (mrg (KDp.take 2126) 81 RKD) (KDp.take 2126) 1 :=
+  Mrg.one _ WKD RKD 81 fKDm runKD (by decide) (by decide) (by decide) (by decide) (by decide)
+theorem mLF : Mrg (mrg LFp 81 RLF) LFp 1 :=
+  Mrg.one _ WLF RLF 81 fLFm runLF (by decide) (by decide) (by decide) (by decide) (by decide)
+theorem mLB : Mrg (mrg LBp 5612 RLB) LBp 1 :=
+  Mrg.one _ WLB RLB 5612 fLBm runLB (by decide) (by decide) (by decide) (by decide) (by decide)
+theorem mKM : Mrg (mrg (KMp.drop 535) 2038 RKM) (KMp.drop 535) 1 :=
+  Mrg.one _ WKM RKM 2038 fKMm runKM (by decide) (by decide) (by decide) (by decide) (by decide)
+
+def midGM (cx : Fp) : Program :=
+  Go (phasePlace reverseEnd) ++ (GW (Rolling1588.reverse false 451 55) ++ (mrg LBp 5612 RLB ++ RB)) ++
+    Go (phasePlace (renameProgram Stair44WalkMap.first (FrontierEntry1591NativeH.inverse base))) ++
+    Go (squareNC (ReflectionE1.correction cx)) ++ (FA ++ (mrg LFp 81 RLF ++ FB)) ++ Go (phasePlace forwardEnd)
+
+theorem midGM_mrg (cx : Fp) : Mrg (midGM cx) (midGO cx) 2 := by
+  have r := Mrg.refl
+  exact ((((((r _).app ((r _).app (mLB.app (r _)))).app (r _)).app (r _)).app
+    ((r _).app (mLF.app (r _)))).app (r _)).cast (by omega)
+
+end ECDSAAdd.Entrant.StairPacket.OneCtl
+end
+
+section
+set_option linter.all false
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+namespace ECDSAAdd.Entrant.StairPacket.ShareCtl
+open ECDSAAdd Arithmetic Challenge Baselines
+open Arithmetic MappedCompressed Secp256k1 BalancedField Baselines DirectSkywalk OB5
+open StairConcreteAssembly Stair44Resources StairHostsSchedule Stair44Outer
+open ECDSAAdd.Entrant.StairPacket.WindowParityCaller
+open ECDSAAdd.Entrant.StairPacket.HeldAnd (Go Gk Gt Go_app Gk_app ren_app fr_app Sim Sim.triple)
+
+/-! ### Entry, bounds and certificate (four shared-control merges on top of the swap-pair entry) -/
+
+def W1M (C : Point) (cx cy : Fp) : Program :=
+  Gt (HeldAnd.encA C) ++ Go (HeldAnd.preG cx cy) ++
+    (Gk OneCtl.XDf ++ (OneCtl.mrg (OneCtl.KDp.take 2126) 81 OneCtl.RKD ++ (SwapPair.SDc ++ Gk SwapPair.YDfB))) ++
+    HeldAnd.Gd.take 1921
+
+theorem W1M_mrg (C : Point) (cx cy : Fp) : OneCtl.Mrg (W1M C cx cy) (SwapPair.W1P C cx cy) 1 := by
+  have r := OneCtl.Mrg.refl
+  exact ((((r _).app (r _)).app ((r _).app (OneCtl.mKD.app (r _)))).app (r _)).cast (by omega)
+
+def W2M (cx : Fp) : Program :=
+  HeldAnd.Gs.drop (3 + 1) ++ Gk HeldAnd.tailD ++ OneCtl.midGM cx ++ Gk HeldAnd.headM ++ Gk HeldAnd.Am ++
+    HeldAnd.GT.take (HeldAnd.GT.length - 4)
+
+theorem W2M_mrg (cx : Fp) : OneCtl.Mrg (W2M cx) (OneCtl.W2O cx) 2 := by
+  have r := OneCtl.Mrg.refl
+  exact (((((r _).app (OneCtl.midGM_mrg cx)).app (r _)).app (r _)).app (r _)).cast (by omega)
+
+def Z2M (C : Point) (cx cy : Fp) : Program :=
+  HeldAnd.GR.drop (1194 + 1) ++
+    (Gk SwapPair.XMf0 ++ (SwapPair.SMc ++ (OneCtl.mrg (OneCtl.KMp.drop 535) 2038 OneCtl.RKM ++ Gk OneCtl.YMf))) ++
+    Go (HeldAnd.postG cx cy) ++ Gt (HeldAnd.encB C)
+
+theorem Z2M_mrg (C : Point) (cx cy : Fp) : OneCtl.Mrg (Z2M C cx cy) (SwapPair.Z2P C cx cy) 1 := by
+  have r := OneCtl.Mrg.refl
+  exact ((((r _).app ((r _).app ((r _).app (OneCtl.mKM.app (r _))))).app (r _)).app (r _)).cast (by omega)
+
+def entryM : Challenge.Entry := fun C => match C with
+  | .zero => []
+  | @WeierstrassCurve.Affine.Point.some _ _ _ cx cy hc =>
+      W1M (.some hc) cx cy ++ (HeldAnd.M1 ++ (W2M cx ++ (HeldAnd.M2 ++ Z2M (.some hc) cx cy)))
+
+theorem entryM_mrg {cx cy : Fp} (hc : curve.toAffine.Nonsingular cx cy) :
+    OneCtl.Mrg (entryM (.some hc)) (SwapPair.entryP (.some hc)) 4 := by
+  have r := OneCtl.Mrg.refl
+  exact ((W1M_mrg _ cx cy).app ((r _).app ((W2M_mrg cx).app ((r _).app (Z2M_mrg _ cx cy))))).cast (by omega)
+
+theorem entryM_zero : Sim (entryM .zero) (SwapPair.entryP .zero) := HeldAnd.Sim.refl ([] : Program)
+
+def boundsM : Challenge.Bounds := ⟨2004492, 1445560, 1542, 68900000⟩
+
+theorem certificateM : Challenge.Certificate entryM boundsM where
+  correct C b R := by
+    cases C with
+    | zero => exact Sim.triple entryM_zero (SwapPair.certificateP.correct _ b R)
+    | @some cx cy hc => exact Sim.triple (entryM_mrg hc).sim (SwapPair.certificateP.correct _ b R)
+  physical C i hi := by
+    cases C with
+    | zero => simp [entryM] at hi
+    | @some cx cy hc =>
+      rcases (entryM_mrg hc).cov i hi with h | h
+      · exact SwapPair.certificateP.physical _ i h
+      · exact OneCtl.NM_valid i h
+  toffoli_le C := by
+    cases C with
+    | zero => exact Nat.zero_le _
+    | @some cx cy hc =>
+      have h := SwapPair.certificateP.toffoli_le (.some hc)
+      have e := (entryM_mrg hc).tof
+      change toffoliCount _ ≤ 2004496 at h
+      change toffoliCount _ ≤ 2004492
+      omega
+  measurements_le C := by
+    cases C with
+    | zero => exact Nat.zero_le _
+    | @some cx cy hc =>
+      have h := SwapPair.certificateP.measurements_le (.some hc)
+      have e := (entryM_mrg hc).mcount
+      change measurementCount _ ≤ 1445560 at h
+      change measurementCount _ ≤ 1445560
+      omega
+  qubits_le C := by
+    have h := SwapPair.certificateP.qubits_le C
+    change qubits _ ≤ 1542 at h
+    change qubits _ ≤ 1542
+    have hw : wires (entryM C) ⊆ wires (SwapPair.entryP C) := by
+      cases C with
+      | zero => exact Finset.Subset.refl _
+      | @some cx cy hc => exact (entryM_mrg hc).wsub
+    exact le_trans (Finset.card_le_card (Finset.union_subset_union (Finset.Subset.refl _) hw)) h
+  gateSlots_le C := by
+    cases C with
+    | zero => exact Nat.zero_le _
+    | @some cx cy hc =>
+      have h := OneCtl.certificateO.gateSlots_le (.some hc)
+      have e1 := (SwapPair.entryP_cut hc).slots
+      have e2 := (entryM_mrg hc).slots
+      change gateSlots _ ≤ 68900000 at h
+      change gateSlots _ ≤ 68900000
+      omega
+
+end ECDSAAdd.Entrant.StairPacket.ShareCtl
+end
+
+
 section
 
 namespace ECDSAAdd.Entrant
 
-def entry : Challenge.Entry := StairPacket.SwapPair.entryP
-def bounds : Challenge.Bounds := StairPacket.SwapPair.boundsP
-theorem certificate : Challenge.Certificate entry bounds := StairPacket.SwapPair.certificateP
+def entry : Challenge.Entry := StairPacket.ShareCtl.entryM
+def bounds : Challenge.Bounds := StairPacket.ShareCtl.boundsM
+theorem certificate : Challenge.Certificate entry bounds := StairPacket.ShareCtl.certificateM
 
 end ECDSAAdd.Entrant
 
