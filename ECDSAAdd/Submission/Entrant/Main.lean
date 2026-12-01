@@ -23602,13 +23602,261 @@ theorem certificateA : Challenge.Certificate entryA boundsA where
 end ECDSAAdd.Entrant.StairPacket.Absorb
 end
 
+-- ==== absorbed controlled swaps, located by the kernel in every kernel-exit and walk slice ====
+
+section
+set_option linter.all false
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+namespace ECDSAAdd.Entrant.StairPacket.AbsorbOpt
+open ECDSAAdd Arithmetic Challenge Baselines
+open ECDSAAdd.Entrant.StairPacket.SymPair (Away)
+open ECDSAAdd.Entrant.StairPacket.Absorb (CutV CutV.refl chkAbs absP absP_cut)
+
+/-! ### A located, optional absorbed swap
+
+`Absorb.absP_cut` removes a controlled swap `[CX y x, CCX c x y, CX y x]` and the `CZ c x` correction of a later
+`measureX y`, when a symmetric read pair `CX x t; CX y t` and `CX y x` sit in between with `Away` windows. The
+record applies it at two literal positions. Here the position, the control, the pair and the read target are computed
+from the slice: `absHeads` lists every contiguous controlled swap, `absPosOf` measures the two `Away` windows and reads
+the target, and `absQ` keeps the first candidate that passes `absOk` (`chkAbs` plus the six wire inequalities).
+
+`absOpt L` is the cut slice when such a candidate exists and `L` itself otherwise, and `absN L` is `1` or `0`
+accordingly. `absOpt_cut : CutV (absOpt L) L (absN L)` holds for every `L` by case split, so no slice needs to be
+evaluated while elaborating. The claimed Toffoli bound is `2004487 - nTot`; the judge reduces it with the kernel,
+which evaluates `absOk` on each slice. -/
+
+def absHead : Program → Option (Wire × Wire × Wire)
+  | .CX y x :: .CCX c x' y' :: .CX y2 x2 :: _ =>
+      if decide (x' = x ∧ y' = y ∧ y2 = y ∧ x2 = x) then some (c, x, y) else none
+  | _ => none
+
+def absHeads : Program → Nat → List (Nat × Wire × Wire × Wire)
+  | [], _ => []
+  | g :: L, i =>
+    match absHead (g :: L) with
+    | some (c, x, y) => (i, c, x, y) :: absHeads L (i + 1)
+    | none => absHeads L (i + 1)
+
+/-- The length of the leading run of gates that are `Away c x y`. -/
+def awayRun (c x y : Wire) : Program → Nat
+  | [] => 0
+  | g :: L => if decide (Away c x y g) then awayRun c x y L + 1 else 0
+
+def readT : Option Instr → Wire
+  | some (.CX _ t) => t
+  | _ => 0
+
+structure AbsPos where
+  i : Nat
+  n1 : Nat
+  n2 : Nat
+  c : Wire
+  x : Wire
+  y : Wire
+  t : Wire
+
+def absPosOf (L : Program) : Nat × Wire × Wire × Wire → AbsPos
+  | (i, c, x, y) =>
+    let n1 := awayRun c x y (L.drop (i + 3))
+    let n2 := awayRun c x y (L.drop (i + 5 + n1))
+    ⟨i, n1, n2, c, x, y, readT L[i + 3 + n1]?⟩
+
+def absOk (L : Program) (q : AbsPos) : Bool :=
+  chkAbs L q.i q.n1 q.n2 q.c q.x q.y q.t &&
+    decide (q.x ≠ q.y ∧ q.c ≠ q.x ∧ q.c ≠ q.y ∧ q.t ≠ q.x ∧ q.t ≠ q.y ∧ q.t ≠ q.c)
+
+def absQ (L : Program) : AbsPos :=
+  match ((absHeads L 0).map (absPosOf L)).find? (fun q => absOk L q) with
+  | some q => q
+  | none => ⟨0, 0, 0, 0, 0, 0, 0⟩
+
+def absN (L : Program) : Nat := if absOk L (absQ L) = true then 1 else 0
+
+def absOpt (L : Program) : Program :=
+  if absOk L (absQ L) = true then
+    absP L (absQ L).i (absQ L).n1 (absQ L).n2 (absQ L).x (absQ L).y (absQ L).t
+  else L
+
+theorem absOpt_cut (L : Program) : CutV (absOpt L) L (absN L) := by
+  unfold absOpt absN
+  by_cases h : absOk L (absQ L) = true
+  · rw [if_pos h, if_pos h]
+    have h' := h
+    simp only [absOk, Bool.and_eq_true, decide_eq_true_eq] at h'
+    obtain ⟨hc, hxy, hcx, hcy, htx, hty, htc⟩ := h'
+    exact absP_cut L (absQ L).i (absQ L).n1 (absQ L).n2 (absQ L).c (absQ L).x (absQ L).y (absQ L).t hc
+      hxy hcx hcy htx hty htc
+  · rw [if_neg h, if_neg h]
+    exact CutV.refl L
+
+end ECDSAAdd.Entrant.StairPacket.AbsorbOpt
+end
+
+section
+set_option linter.all false
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+namespace ECDSAAdd.Entrant.StairPacket.OneCtl
+open ECDSAAdd Arithmetic Challenge Baselines
+open Arithmetic MappedCompressed Secp256k1 BalancedField Baselines DirectSkywalk OB5
+open StairConcreteAssembly Stair44Resources StairHostsSchedule Stair44Outer
+open ECDSAAdd.Entrant.StairPacket.WindowParityCaller
+open ECDSAAdd.Entrant.StairPacket.HeldAnd (Go Gk Go_app ren_app Sim Sim.triple)
+open ECDSAAdd.Entrant.StairPacket.AbsorbOpt (absOpt absN absOpt_cut)
+
+/-- `midGA` with an optional absorbed swap in each of the six walk slices. -/
+def midGX (cx : Fp) : Program :=
+  Go (phasePlace reverseEnd) ++
+    (absOpt (GW (Rolling1588.reverse false 451 55)) ++ (absOpt (mrg LBp 5612 RLB) ++ absOpt RB)) ++
+    Go (phasePlace (renameProgram Stair44WalkMap.first (FrontierEntry1591NativeH.inverse base))) ++
+    Go (squareNC (ReflectionE1.correction cx)) ++
+    (absOpt FA ++ (absOpt (mrg LFp 81 RLF) ++ absOpt Absorb.FBa)) ++ Go (phasePlace forwardEnd)
+
+/-- The number of walk slices where a swap is absorbed. -/
+def nWalk : Nat :=
+  absN (GW (Rolling1588.reverse false 451 55)) + absN (mrg LBp 5612 RLB) + absN RB +
+    absN FA + absN (mrg LFp 81 RLF) + absN Absorb.FBa
+
+theorem midGX_cut (cx : Fp) : Absorb.CutV (midGX cx) (midGA cx) nWalk := by
+  have r := Absorb.CutV.refl
+  have c := absOpt_cut
+  exact ((((((r _).app ((c _).app ((c _).app (c _)))).app (r _)).app (r _)).app
+    ((c _).app ((c _).app (c _)))).app (r _)).cast (by unfold nWalk; omega)
+
+end ECDSAAdd.Entrant.StairPacket.OneCtl
+end
+
+section
+set_option linter.all false
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+namespace ECDSAAdd.Entrant.StairPacket.AbsorbOpt
+open ECDSAAdd Arithmetic Challenge Baselines
+open Arithmetic MappedCompressed Secp256k1 BalancedField Baselines DirectSkywalk OB5
+open StairConcreteAssembly Stair44Resources StairHostsSchedule Stair44Outer
+open ECDSAAdd.Entrant.StairPacket.WindowParityCaller
+open ECDSAAdd.Entrant.StairPacket.HeldAnd (Go Gk Gt Go_app Gk_app ren_app fr_app Sim Sim.triple)
+
+/-! ### Entry, bounds and certificate (on top of the record entry `Absorb.entryA`) -/
+
+def W1X (C : Point) (cx cy : Fp) : Program :=
+  Gt (HeldAnd.encA C) ++ Go (HeldAnd.preG cx cy) ++
+    (absOpt (Gk OneCtl.XDf) ++ (absOpt (OneCtl.mrg (OneCtl.KDp.take 2126) 81 OneCtl.RKD) ++
+      (absOpt Absorb.SDa ++ Gk SwapPair.YDfB))) ++
+    HeldAnd.Gd.take 1921
+
+def nW1 : Nat :=
+  absN (Gk OneCtl.XDf) + absN (OneCtl.mrg (OneCtl.KDp.take 2126) 81 OneCtl.RKD) + absN Absorb.SDa
+
+theorem W1X_cut (C : Point) (cx cy : Fp) : CutV (W1X C cx cy) (Absorb.W1A C cx cy) nW1 := by
+  have r := CutV.refl
+  have c := absOpt_cut
+  exact ((((r _).app (r _)).app ((c _).app ((c _).app ((c _).app (r _))))).app (r _)).cast
+    (by unfold nW1; omega)
+
+def W2X (cx : Fp) : Program :=
+  HeldAnd.Gs.drop (3 + 1) ++ Gk HeldAnd.tailD ++ OneCtl.midGX cx ++ Gk HeldAnd.headM ++ Gk HeldAnd.Am ++
+    HeldAnd.GT.take (HeldAnd.GT.length - 4)
+
+theorem W2X_cut (cx : Fp) : CutV (W2X cx) (Absorb.W2A cx) OneCtl.nWalk := by
+  have r := CutV.refl
+  exact ((((((r _).app (r _)).app (OneCtl.midGX_cut cx)).app (r _)).app (r _)).app (r _)).cast (by omega)
+
+def Z2X (C : Point) (cx cy : Fp) : Program :=
+  HeldAnd.GR.drop (1194 + 1) ++
+    (absOpt (Gk SwapPair.XMf0) ++ (absOpt SymPair.SMn ++
+      (absOpt (OneCtl.mrg (OneCtl.KMp.drop 535) 2038 OneCtl.RKM) ++ Gk OneCtl.YMf))) ++
+    Go (HeldAnd.postG cx cy) ++ Gt (HeldAnd.encB C)
+
+def nZ2 : Nat :=
+  absN (Gk SwapPair.XMf0) + absN SymPair.SMn + absN (OneCtl.mrg (OneCtl.KMp.drop 535) 2038 OneCtl.RKM)
+
+theorem Z2X_cut (C : Point) (cx cy : Fp) : CutV (Z2X C cx cy) (SymPair.Z2N C cx cy) nZ2 := by
+  have r := CutV.refl
+  have c := absOpt_cut
+  exact ((((r _).app ((c _).app ((c _).app ((c _).app (r _))))).app (r _)).app (r _)).cast
+    (by unfold nZ2; omega)
+
+/-- All absorbed swaps. Irreducible for elaboration; the kernel (and the judge) reduce it. -/
+@[irreducible] def nTot : Nat := nW1 + OneCtl.nWalk + nZ2
+
+theorem nTot_eq : nTot = nW1 + OneCtl.nWalk + nZ2 := by unfold nTot; rfl
+
+def entryX : Challenge.Entry := fun C => match C with
+  | .zero => []
+  | @WeierstrassCurve.Affine.Point.some _ _ _ cx cy hc =>
+      W1X (.some hc) cx cy ++ (HeldAnd.M1 ++ (W2X cx ++ (HeldAnd.M2 ++ Z2X (.some hc) cx cy)))
+
+theorem entryX_cut {cx cy : Fp} (hc : curve.toAffine.Nonsingular cx cy) :
+    CutV (entryX (.some hc)) (Absorb.entryA (.some hc)) nTot := by
+  have r := CutV.refl
+  exact ((W1X_cut _ cx cy).app ((r _).app ((W2X_cut cx).app ((r _).app (Z2X_cut _ cx cy))))).cast
+    (by rw [nTot_eq]; omega)
+
+theorem entryX_cut0 : CutV (entryX .zero) (Absorb.entryA .zero) 0 := CutV.refl ([] : Program)
+
+def boundsX : Challenge.Bounds := ⟨2004487 - nTot, 1445560, 1542, 68900000⟩
+
+theorem certificateX : Challenge.Certificate entryX boundsX where
+  correct C b R := by
+    cases C with
+    | zero => exact Sim.triple entryX_cut0.sim (Absorb.certificateA.correct _ b R)
+    | @some cx cy hc => exact Sim.triple (entryX_cut hc).sim (Absorb.certificateA.correct _ b R)
+  physical C i hi := by
+    cases C with
+    | zero => simp [entryX] at hi
+    | @some cx cy hc =>
+      rcases (entryX_cut hc).cov i hi with h | h
+      · exact Absorb.certificateA.physical _ i h
+      · exact h
+  toffoli_le C := by
+    cases C with
+    | zero => exact Nat.zero_le _
+    | @some cx cy hc =>
+      have h := Absorb.certificateA.toffoli_le (.some hc)
+      have e := (entryX_cut hc).tof
+      change toffoliCount _ ≤ 2004487 at h
+      show toffoliCount _ ≤ 2004487 - nTot
+      omega
+  measurements_le C := by
+    cases C with
+    | zero => exact Nat.zero_le _
+    | @some cx cy hc =>
+      have h := Absorb.certificateA.measurements_le (.some hc)
+      have e := (entryX_cut hc).mcount
+      change measurementCount _ ≤ 1445560 at h
+      change measurementCount _ ≤ 1445560
+      omega
+  qubits_le C := by
+    have h := Absorb.certificateA.qubits_le C
+    change qubits _ ≤ 1542 at h
+    change qubits _ ≤ 1542
+    have hw : wires (entryX C) ⊆ wires (Absorb.entryA C) := by
+      cases C with
+      | zero => exact entryX_cut0.wsub
+      | @some cx cy hc => exact (entryX_cut hc).wsub
+    exact le_trans (Finset.card_le_card (Finset.union_subset_union (Finset.Subset.refl _) hw)) h
+  gateSlots_le C := by
+    cases C with
+    | zero => exact Nat.zero_le _
+    | @some cx cy hc =>
+      have h := Absorb.certificateA.gateSlots_le (.some hc)
+      have e := (entryX_cut hc).slots
+      change gateSlots _ ≤ 68900000 at h
+      change gateSlots _ ≤ 68900000
+      omega
+
+end ECDSAAdd.Entrant.StairPacket.AbsorbOpt
+end
+
 section
 
 namespace ECDSAAdd.Entrant
 
-def entry : Challenge.Entry := StairPacket.Absorb.entryA
-def bounds : Challenge.Bounds := StairPacket.Absorb.boundsA
-theorem certificate : Challenge.Certificate entry bounds := StairPacket.Absorb.certificateA
+def entry : Challenge.Entry := StairPacket.AbsorbOpt.entryX
+def bounds : Challenge.Bounds := StairPacket.AbsorbOpt.boundsX
+theorem certificate : Challenge.Certificate entry bounds := StairPacket.AbsorbOpt.certificateX
 
 end ECDSAAdd.Entrant
 
