@@ -2,7 +2,7 @@ import Mathlib.Tactic.Sat.FromLRAT
 import ECDSAAdd.Challenge.Contract
 import ECDSAAdd.Arithmetic.MeasuredArithmeticPhysical
 import ECDSAAdd.Framework.Syntax
-import ECDSAAdd.Submission.Entrant.Prelude
+import ECDSAAdd.Submission.Entrant.E01
 import ECDSAAdd.Framework.MeasuredLocality
 import ECDSAAdd.Arithmetic.SkywalkIntegerLoopCore
 import ECDSAAdd.Arithmetic.MappedAdder
@@ -43,7 +43,7 @@ import Mathlib.Data.Nat.Bitwise
 import ECDSAAdd.Arithmetic.SignedTriangularSquareProof
 import ECDSAAdd.Arithmetic.CuccaroStreamedSquareProof
 
--- ==== assemble.py: piece DeadCarry [30225..] ====
+-- ==== assemble.py: piece DeadCarry [30190..] ====
 section
 section
 section
@@ -54,6 +54,36 @@ set_option linter.unusedSimpArgs false
 namespace ECDSAAdd.Entrant.Prefix1590
 open Arithmetic MappedCompressed DirectSkywalk
 attribute [local irreducible] wires run
+
+def prefixProgram : Program := Prefix1590Codec.perm base
+def unprefix : Program := Prefix1590Codec.invPerm base
+
+def entryField : Program :=
+  placedFirstPacket true ++ (prefixProgram ++ (renameProgram borrow entryTail ++ unprefix))
+
+def exitField : Program :=
+  prefixProgram ++ (renameProgram borrow exitHead ++ (unprefix ++ placedFirstPacket false))
+
+def entryHosted : Program := FrontierEntry1591Field.hosted entryField
+def exitHosted : Program := FrontierEntry1591Field.hosted exitField
+
+def entry : Program := ParityField1591.program FrontierEntry1591Field.controls
+  FrontierEntry1591Field.work FrontierEntry1591Field.host entryHosted
+
+def exit : Program := ParityField1591.program FrontierEntry1591Field.controls
+  FrontierEntry1591Field.work FrontierEntry1591Field.host exitHosted
+
+-- assemble.py: dropped ECDSAAdd.Entrant.Prefix1590.rawEntryKernel
+def entryKernel : Program := FrontierEntry1591Native.relocated
+  FrontierEntry1591Kernel.firstPhase entry FrontierEntry1591Kernel.lastPhase
+
+def exitKernel : Program := FrontierEntry1591Native.relocated
+  FrontierEntry1591Kernel.firstPhase exit FrontierEntry1591Kernel.lastPhase
+
+theorem firstPlacement_history (q : Fin 10) :
+    shifted (Placement5.pi 0) (History5.historyMap base 0 q)=
+      History5.historyMap base 0 q := by
+  fin_cases q <;> decide +kernel
 
 theorem firstSig_history (q : Fin 10) :
     OB5.sig 511 (History5.historyMap base 0 q)=History5.historyMap base 0 q := by
@@ -94950,7 +94980,2510 @@ theorem packet_resource_delta (divide : Bool) (j : Nat) :
     gateSlots (NewHistory5.decode base (5*j))=142 at es
   all_goals exact ⟨by omega,by omega,by omega⟩
 
+private theorem firstCells_resources (divide : Bool) :
+    toffoliCount (firstCells divide)=4*1276+24 ∧
+    measurementCount (firstCells divide)=4*1023+4 ∧
+    gateSlots (firstCells divide)=4*
+      (gateSlots (Q6EndpointCell.half divide base (base 2409))+
+        gateSlots FrontierSW1591.swapBody+8+halfExtra divide)+896 := by
+  have path := firstCodec_counts divide
+  have a := cell_resources divide 0 1 4
+  have b := cell_resources divide 0 2 4
+  have c := cell_resources divide 0 3 2
+  have d := cell_resources divide 0 4 2
+  cases divide <;>
+    simp only [firstCells,firstCodec,triple,Bool.false_eq_true,if_false,if_true,
+      toffoliCount_append,measurementCount_append,gateSlots_append,
+      renameProgram_counts,rename_gateSlots] at path a b c d ⊢
+  all_goals exact ⟨by omega,by omega,by omega⟩
+
+private theorem firstSwapMS_resources : toffoliCount FrontierSW1591.firstSwapMS=0 ∧
+    measurementCount FrontierSW1591.firstSwapMS=257 ∧ gateSlots FrontierSW1591.firstSwapMS=1027 := by
+  have sel := selected_resources (base 1028) (base 2409) FrontierSW1591.swapBodyM
+  have rl : (balancedSharedPorts base (base 2409)).r.length=256 := by
+    rw [balancedSharedPorts_r,wireBlock_length]
+  have yl : (balancedSharedPorts base (base 2409)).y.length=256 := by
+    rw [balancedSharedPorts_y,wireBlock_length]
+  have c := UncompSwap.mswap_counts (base 2409) _ _ (rl.trans yl.symm)
+  have sl := UncompSwap.mswap_slots (base 2409) _ _ (rl.trans yl.symm)
+  simp only [FrontierSW1591.swapBodyM] at sel
+  rw [c.1,c.2,sl,rl] at sel
+  exact ⟨sel.1,sel.2.1,sel.2.2⟩
+
+private theorem firstSwapS_resources : toffoliCount FrontierSW1591.firstSwapS=256 ∧
+    measurementCount FrontierSW1591.firstSwapS=1 := by
+  have sel := selected_resources (base 1028) (base 2409) FrontierSW1591.swapBody
+  have sw := selected_resources (s 0 1) (base 2409) FrontierSW1591.swapBody
+  have c := cell_resources true 0 1 4
+  have half := halfWindow_counts true 0 1 4
+  simp only [cell,if_true,toffoliCount_append,measurementCount_append] at c
+  rw [FrontierSW1591.firstSwapS]
+  exact ⟨by omega,by omega⟩
+
+/-- The S1 body with the forward joint saves 504 Toffolis (two of them the dead parity-carry and measured parity clear) against the first selector swap and the
+generic first cells (255 of them are the comparator-free saving already in the record). -/
+private theorem firstCellsJ_resources :
+    toffoliCount firstCellsJ+504=toffoliCount FrontierSW1591.firstSwapS+toffoliCount (firstCells true) ∧
+    measurementCount firstCellsJ=
+      measurementCount FrontierSW1591.firstSwapS+measurementCount (firstCells true) ∧
+    gateSlots firstCellsJ≤gateSlots FrontierSW1591.firstSwapS+gateSlots (firstCells true)+8484 := by
+  have half := halfWindow_counts true 0 1 4
+  have halfS := halfWindow_slots true 0 1 4
+  have pc := JointForward1588.paddedGD_counts
+  have ps := JointForward1588.paddedGD_slots
+  have sw := firstSwapS_resources
+  rw [firstCells_true_split]
+  simp only [firstCellsJ,toffoliCount_append,measurementCount_append,gateSlots_append]
+  exact ⟨by omega,by omega,by omega⟩
+
+/-- The S2 body saves 503 Toffolis (1020-T G1 half window -> 517-T joint inverse with the dead parity-carry Toffoli dropped,
+`JointInverse1588.savingD`), the S1 body 249 more than the comparator-free cell (first swap and
+G1 half -> 772-T forward joint, `JointForward1588.savingGD`); measurement record lengths are
+unchanged and syntax slots do not grow. -/
+private theorem firstBody_resource_delta (divide : Bool) :
+    toffoliCount (firstBody divide)+FirstZero.saving divide+JointInverse1588.savingD divide+
+      JointForward1588.savingGD divide=toffoliCount (ControlLoan1589.firstBody divide)+24 ∧
+    measurementCount (firstBody divide)=measurementCount (ControlLoan1589.firstBody divide)+4 ∧
+    gateSlots (firstBody divide)≤gateSlots (ControlLoan1589.firstBody divide)+(898+4*halfExtra divide+9500) := by
+  have old := old_raw_resources divide 0 Replay5.restLetters
+  have len : Replay5.restLetters.length=4 := by
+    simp only [Replay5.restLetters,List.length_map,List.length_range']
+  rw [len] at old
+  have fresh := firstCells_resources divide
+  have s1 : FirstZero.saving true=255 := rfl
+  have s0 : FirstZero.saving false=0 := rfl
+  have j1 : JointInverse1588.savingD true=0 := rfl
+  have j0 : JointInverse1588.savingD false=503 := rfl
+  have f1 : JointForward1588.savingGD true=249 := rfl
+  have f0 : JointForward1588.savingGD false=0 := rfl
+  cases divide
+  · have half := halfWindow_counts false 0 1 4
+    have halfS := halfWindow_slots false 0 1 4
+    have pc := JointInverse1588.paddedD_counts
+    have ps := JointInverse1588.paddedD_slots
+    have sw := firstSwapMS_resources
+    rw [firstCells_false_split] at fresh
+    simp only [firstBody,firstJoint,ControlLoan1589.firstBody,Bool.false_eq_true,if_false,
+      toffoliCount_append,measurementCount_append,gateSlots_append] at old fresh ⊢
+    exact ⟨by omega,by omega,by omega⟩
+  · have zj := firstCellsJ_resources
+    simp only [firstBody,ControlLoan1589.firstBody,if_true,
+      toffoliCount_append,measurementCount_append,gateSlots_append] at old fresh ⊢
+    exact ⟨by omega,by omega,by omega⟩
+
+theorem firstPacketModel_resource_delta (divide : Bool) :
+    toffoliCount (firstPacketModel divide)+FirstZero.saving divide+JointInverse1588.savingD divide+
+      JointForward1588.savingGD divide=toffoliCount (ControlLoan1589.firstPacket divide)+24 ∧
+    measurementCount (firstPacketModel divide)=measurementCount (ControlLoan1589.firstPacket divide)+4 ∧
+    gateSlots (firstPacketModel divide)≤gateSlots (ControlLoan1589.firstPacket divide)+(898+4*halfExtra divide+9500) := by
+  have fresh := G0CarryLoan5.counts (base 1028) (base 0) (base 768) (firstBody divide)
+  have old := G0CarryLoan5.counts (base 1028) (base 0) (base 768) (ControlLoan1589.firstBody divide)
+  have fs := G0CarryLoan5.slots (base 1028) (base 0) (base 768) (firstBody divide)
+  have os := G0CarryLoan5.slots (base 1028) (base 0) (base 768) (ControlLoan1589.firstBody divide)
+  have body := firstBody_resource_delta divide
+  simp only [firstPacketModel,firstCoreModel,ControlLoan1589.firstPacket,ControlLoan1589.firstBorrowedBody,
+    renameProgram_counts,rename_gateSlots,toffoliCount_append,measurementCount_append,
+    gateSlots_append]
+  exact ⟨by omega,by omega,by omega⟩
+
+theorem firstPacket_resource_delta (divide : Bool) :
+    toffoliCount (firstPacket divide)+FirstZero.saving divide+JointInverse1588.savingD divide+
+      JointForward1588.savingGD divide=toffoliCount (ControlLoan1589.firstPacket divide)+22 ∧
+    measurementCount (firstPacket divide)=measurementCount (ControlLoan1589.firstPacket divide)+4 ∧
+    gateSlots (firstPacket divide)≤gateSlots (ControlLoan1589.firstPacket divide)+(898+4*halfExtra divide+9500) := by
+  have old := firstPacketModel_resource_delta divide
+  have core := Rolling1588First.firstCore_resources divide
+  simp only [firstPacket,firstPacketModel,renameProgram_counts,rename_gateSlots] at old ⊢
+  exact ⟨by omega,by omega,by omega⟩
+
 end ECDSAAdd.Entrant.Rolling1588
+end -- original module boundary
+
+-- ===== ECDSAAdd.Submission.Entrant.Rolling1588FieldResources =====
+section
+-- consolidated import: import ECDSAAdd.Submission.Entrant.Rolling1588PacketResources
+-- consolidated import: import ECDSAAdd.Submission.Entrant.Rolling1588FieldProgram
+
+/-! Exact field deltas against the fixed Q1589 field programs. -/
+set_option maxRecDepth 20000
+set_option maxHeartbeats 2000000
+set_option linter.unusedSimpArgs false
+namespace ECDSAAdd.Entrant.Rolling1588
+open Arithmetic MappedCompressed Challenge Baselines
+attribute [local irreducible] toffoliCount measurementCount gateSlots
+
+theorem groups_resource_delta (divide : Bool) (j n : Nat) :
+    toffoliCount (groups divide j n)=toffoliCount (ControlLoan1589.groups divide j n)+5*n ∧
+    measurementCount (groups divide j n)=measurementCount (ControlLoan1589.groups divide j n)+n ∧
+    gateSlots (groups divide j n)=gateSlots (ControlLoan1589.groups divide j n)+(247+5*halfExtra divide)*n := by
+  induction n generalizing j with
+  | zero => simp only [groups,ControlLoan1589.groups,PacketSequence.program,toffoliCount,
+      measurementCount,gateSlots_nil,Nat.mul_zero,Nat.add_zero,and_self]
+  | succ n ih =>
+    have head := packet_resource_delta divide j
+    have tail := ih (j+1)
+    cases divide <;> simp only [groups,ControlLoan1589.groups,PacketSequence.program,halfExtra,
+      Bool.false_eq_true,if_false,if_true,toffoliCount_append,measurementCount_append,
+      gateSlots_append] at head tail ⊢
+    all_goals exact ⟨by omega,by omega,by omega⟩
+
+theorem placedFirstPacket_resource_delta (divide : Bool) :
+    toffoliCount (placedFirstPacket divide)+FirstZero.saving divide+JointInverse1588.savingD divide+
+      JointForward1588.savingGD divide=toffoliCount (ControlLoan1589.placedFirstPacket divide)+22 ∧
+    measurementCount (placedFirstPacket divide)=measurementCount (ControlLoan1589.placedFirstPacket divide)+4 ∧
+    gateSlots (placedFirstPacket divide)≤gateSlots (ControlLoan1589.placedFirstPacket divide)+(898+4*halfExtra divide+9500) := by
+  simpa only [placedFirstPacket,ControlLoan1589.placedFirstPacket,renameProgram_counts,
+    rename_gateSlots] using firstPacket_resource_delta divide
+
+private theorem endpoint_resources :
+    toffoliCount Rolling1588Lifetime.canon=toffoliCount ControlLoan1589.canon ∧
+    measurementCount Rolling1588Lifetime.canon=measurementCount ControlLoan1589.canon ∧
+    gateSlots Rolling1588Lifetime.canon=gateSlots ControlLoan1589.canon ∧
+    toffoliCount Rolling1588Lifetime.center=toffoliCount ControlLoan1589.center ∧
+    measurementCount Rolling1588Lifetime.center=measurementCount ControlLoan1589.center ∧
+    gateSlots Rolling1588Lifetime.center=gateSlots ControlLoan1589.center := by
+  simp only [Rolling1588Lifetime.canon,Rolling1588Lifetime.center,ControlLoan1589.canon,
+    ControlLoan1589.center,renameProgram_counts,rename_gateSlots,and_self]
+
+theorem endPacket_resource_delta (divide : Bool) :
+    toffoliCount (Rolling1588Lifetime.endPacket divide)+(if divide then 509 else 254)=
+      toffoliCount (FrontierSW1591.endPacketS divide) ∧
+    measurementCount (Rolling1588Lifetime.endPacket divide)=measurementCount (FrontierSW1591.endPacketS divide) ∧
+    gateSlots (Rolling1588Lifetime.endPacket divide)≤gateSlots (FrontierSW1591.endPacketS divide)+2+
+      (if divide then 24155 else 25258) := by
+  simpa only [Rolling1588Lifetime.endPacket,FrontierSW1591.endPacketS,
+    renameProgram_counts,rename_gateSlots] using
+    And.intro (Rolling1588Lifetime.rawEnd_counts divide).1
+      (And.intro (Rolling1588Lifetime.rawEnd_counts divide).2 (Rolling1588Lifetime.rawEnd_slots divide))
+
+theorem endPacket_resource_true :
+    toffoliCount (Rolling1588Lifetime.endPacket true)+509=toffoliCount (FrontierSW1591.endPacketS true) ∧
+    measurementCount (Rolling1588Lifetime.endPacket true)=measurementCount (FrontierSW1591.endPacketS true) ∧
+    gateSlots (Rolling1588Lifetime.endPacket true)≤gateSlots (FrontierSW1591.endPacketS true)+2+24155 := by
+  have c:=Rolling1588Lifetime.rawEnd_counts true
+  have l:=renameProgram_counts (shifted Placement5.pi0) (Rolling1588Lifetime.rawEnd true)
+  have r:=renameProgram_counts (shifted Placement5.pi0) (FrontierSW1591.rawEndS true)
+  rw [Rolling1588Lifetime.endPacket,FrontierSW1591.endPacketS,l.1,l.2,r.1,r.2,rename_gateSlots,
+    rename_gateSlots]
+  exact ⟨c.1,c.2,Rolling1588Lifetime.rawEnd_slots_true⟩
+
+private theorem entryTail_resource_delta :
+    toffoliCount entryTail+4=toffoliCount ControlLoan1589.entryTail ∧
+    measurementCount entryTail=measurementCount ControlLoan1589.entryTail+101 ∧
+    gateSlots entryTail≤gateSlots ControlLoan1589.entryTail+(49104+505*halfExtra true) := by
+  have groups := groups_resource_delta true 1 101
+  have ending := endPacket_resource_true
+  have endpoint := endpoint_resources
+  have e760 := R2SqEp760.endPacket760_counts true
+  have s760 := R2SqEp760.endPacket760_slots true
+  have c760 := R2SqEp760.canon760_counts
+  have cs760 := R2SqEp760.canon760_slots
+  simp only [entryTail,ControlLoan1589.entryTail,toffoliCount_append,measurementCount_append,
+    gateSlots_append,renameProgram_counts,rename_gateSlots]
+  exact ⟨by omega,by omega,by omega⟩
+
+private theorem exitHead_resource_delta :
+    toffoliCount exitHead=toffoliCount ControlLoan1589.exitHead+251 ∧
+    measurementCount exitHead=measurementCount ControlLoan1589.exitHead+101 ∧
+    gateSlots exitHead≤gateSlots ControlLoan1589.exitHead+(50207+505*halfExtra false) := by
+  have groups := groups_resource_delta false 1 101
+  have ending := endPacket_resource_delta false
+  simp only [Bool.false_eq_true,if_false] at ending
+  have endpoint := endpoint_resources
+  have e760 := R2SqEp760.endPacket760_counts false
+  have s760 := R2SqEp760.endPacket760_slots false
+  have c760 := R2SqEp760.center760_counts
+  have cs760 := R2SqEp760.center760_slots
+  simp only [exitHead,ControlLoan1589.exitHead,toffoliCount_append,measurementCount_append,
+    gateSlots_append,renameProgram_counts,rename_gateSlots]
+  exact ⟨by omega,by omega,by omega⟩
+
+theorem entryField_resource_delta :
+    toffoliCount entryField+495=toffoliCount ControlLoan1589.entryField ∧
+    measurementCount entryField=measurementCount ControlLoan1589.entryField+106 ∧
+    gateSlots entryField≤gateSlots ControlLoan1589.entryField+(50196+509*halfExtra true+9969) := by
+  have pc := FourScratchWindow.counts
+  have slots : gateSlots FourScratchWindow.clearProgram=365 ∧ gateSlots FourScratchWindow.unprefix=402 := by
+    simp only [FourScratchWindow.clearProgram,FourScratchWindow.unprefix,rename_gateSlots]
+    decide +kernel
+  have ic : toffoliCount Prefix1590.unprefix=11 ∧ measurementCount Prefix1590.unprefix=5 ∧
+      gateSlots Prefix1590.unprefix=52 :=
+    ⟨(Prefix1590Codec.invPerm_counts base).1,(Prefix1590Codec.invPerm_counts base).2,Prefix1590Codec.invPerm_slots base⟩
+  have oc : toffoliCount Prefix1590.prefixProgram=11 ∧ measurementCount Prefix1590.prefixProgram=5 ∧
+      gateSlots Prefix1590.prefixProgram=52 :=
+    ⟨(Prefix1590Codec.perm_counts base).1,(Prefix1590Codec.perm_counts base).2,Prefix1590Codec.perm_slots base⟩
+  have first := placedFirstPacket_resource_delta true
+  have s1 : FirstZero.saving true=255 := rfl
+  have j1 : JointInverse1588.savingD true=0 := rfl
+  have f1 : JointForward1588.savingGD true=249 := rfl
+  have tail := entryTail_resource_delta
+  simp only [entryField,ControlLoan1589.entryField,toffoliCount_append,measurementCount_append,
+    gateSlots_append,renameProgram_counts,rename_gateSlots]
+  exact ⟨by omega,by omega,by omega⟩
+
+theorem exitField_resource_delta :
+    toffoliCount exitField+239=toffoliCount ControlLoan1589.exitField ∧
+    measurementCount exitField=measurementCount ControlLoan1589.exitField+106 ∧
+    gateSlots exitField≤gateSlots ControlLoan1589.exitField+(51299+509*halfExtra false+9969) := by
+  have pc := FourScratchWindow.counts
+  have slots : gateSlots FourScratchWindow.clearProgram=365 ∧ gateSlots FourScratchWindow.unprefix=402 := by
+    simp only [FourScratchWindow.clearProgram,FourScratchWindow.unprefix,rename_gateSlots]
+    decide +kernel
+  have ic : toffoliCount Prefix1590.unprefix=11 ∧ measurementCount Prefix1590.unprefix=5 ∧
+      gateSlots Prefix1590.unprefix=52 :=
+    ⟨(Prefix1590Codec.invPerm_counts base).1,(Prefix1590Codec.invPerm_counts base).2,Prefix1590Codec.invPerm_slots base⟩
+  have oc : toffoliCount Prefix1590.prefixProgram=11 ∧ measurementCount Prefix1590.prefixProgram=5 ∧
+      gateSlots Prefix1590.prefixProgram=52 :=
+    ⟨(Prefix1590Codec.perm_counts base).1,(Prefix1590Codec.perm_counts base).2,Prefix1590Codec.perm_slots base⟩
+  have first := placedFirstPacket_resource_delta false
+  have s0 : FirstZero.saving false=0 := rfl
+  have j0 : JointInverse1588.savingD false=503 := rfl
+  have f0 : JointForward1588.savingGD false=0 := rfl
+  have head := exitHead_resource_delta
+  simp only [exitField,ControlLoan1589.exitField,toffoliCount_append,measurementCount_append,
+    gateSlots_append,renameProgram_counts,rename_gateSlots]
+  exact ⟨by omega,by omega,by omega⟩
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+private theorem hosted_resource_sub (P Q HP HQ : Program) (t m sl : Nat)
+    (left : HP=ParityField1591.program FrontierEntry1591Field.controls
+      FrontierEntry1591Field.work FrontierEntry1591Field.host (FrontierEntry1591Field.hosted P))
+    (right : HQ=ParityField1591.program FrontierEntry1591Field.controls
+      FrontierEntry1591Field.work FrontierEntry1591Field.host (FrontierEntry1591Field.hosted Q))
+    (delta : toffoliCount P+t=toffoliCount Q ∧ measurementCount P=measurementCount Q+m ∧
+      gateSlots P≤gateSlots Q+sl) :
+    toffoliCount HP+t=toffoliCount HQ ∧ measurementCount HP=measurementCount HQ+m ∧
+      gateSlots HP≤gateSlots HQ+sl := by
+  rw [left,right]
+  have fresh := ParityField1591.counts FrontierEntry1591Field.controls FrontierEntry1591Field.work
+    FrontierEntry1591Field.host (FrontierEntry1591Field.hosted P)
+  have old := ParityField1591.counts FrontierEntry1591Field.controls FrontierEntry1591Field.work
+    FrontierEntry1591Field.host (FrontierEntry1591Field.hosted Q)
+  simp only [FrontierEntry1591Field.hosted,toffoliCount_append,measurementCount_append,
+    gateSlots_append,renameProgram_counts,rename_gateSlots,toffoliCount,measurementCount,
+    Nat.zero_add,Nat.add_zero] at fresh old ⊢
+  exact ⟨by omega,by omega,by omega⟩
+
+theorem entryFieldHosted_resource_delta :
+    toffoliCount entryFieldHosted+495=toffoliCount ControlLoan1589.entryFieldHosted ∧
+    measurementCount entryFieldHosted=measurementCount ControlLoan1589.entryFieldHosted+106 ∧
+    gateSlots entryFieldHosted≤gateSlots ControlLoan1589.entryFieldHosted+(50196+509*halfExtra true+9969) :=
+  hosted_resource_sub entryField ControlLoan1589.entryField entryFieldHosted ControlLoan1589.entryFieldHosted
+    495 106 (50196+509*halfExtra true+9969) rfl rfl entryField_resource_delta
+
+theorem exitFieldHosted_resource_delta :
+    toffoliCount exitFieldHosted+239=toffoliCount ControlLoan1589.exitFieldHosted ∧
+    measurementCount exitFieldHosted=measurementCount ControlLoan1589.exitFieldHosted+106 ∧
+    gateSlots exitFieldHosted≤gateSlots ControlLoan1589.exitFieldHosted+(51299+509*halfExtra false+9969) :=
+  hosted_resource_sub exitField ControlLoan1589.exitField exitFieldHosted ControlLoan1589.exitFieldHosted
+    239 106 (51299+509*halfExtra false+9969) rfl rfl exitField_resource_delta
+
+end ECDSAAdd.Entrant.Rolling1588
+end -- original module boundary
+
+-- ===== ECDSAAdd.Submission.Entrant.Rolling1588PhaseResources =====
+section
+-- consolidated import: import ECDSAAdd.Submission.Entrant.Rolling1588PacketResources
+-- consolidated import: import ECDSAAdd.Submission.Entrant.Rolling1588Phases
+
+set_option maxRecDepth 20000
+set_option maxHeartbeats 3000000
+set_option linter.unusedSimpArgs false
+
+namespace ECDSAAdd.Entrant.Rolling1588
+open Arithmetic MappedCompressed DirectSkywalk Secp256k1 Challenge Baselines
+attribute [local irreducible] run wires toffoliCount measurementCount gateSlots
+
+private def slotBonus (isA : Bool) : Nat := if isA then 24 else 12
+private def ordinaryDue (i : Nat) : Nat := if i=5 then 0 else if History5.packDue i then 1 else 0
+private def ordinaryCount (i : Nat) : Nat→Nat
+  | 0 => 0
+  | n+1 => ordinaryDue i+ordinaryCount (i+1) n
+
+private theorem packAtTick_metrics (isA : Bool) (i : Nat) :
+    toffoliCount (packAtTick isA i)=toffoliCount (NewStackOB5.packFirst base i) ∧
+    measurementCount (packAtTick isA i)=measurementCount (NewStackOB5.packFirst base i) ∧
+    gateSlots (packAtTick isA i)=gateSlots (NewStackOB5.packFirst base i)+slotBonus isA*ordinaryDue i := by
+  by_cases first : i=5
+  · simp only [packAtTick,NewStackOB5.packFirst,if_pos first,ordinaryDue,if_pos first,
+      Nat.mul_zero,Nat.add_zero,and_self]
+  · cases due : History5.packDue i <;>
+      simp only [packAtTick,NewStackOB5.packFirst,if_neg first,NewHistory5.packAfter,
+        NewHistory5.packDue,due,Bool.false_eq_true,if_false,if_true,NewHistory5.encode,
+        ParityCodec5New.encodeAt,(renameProgram_counts _ _).1,(renameProgram_counts _ _).2,
+        rename_gateSlots,(code_counts isA).1,(code_counts isA).2.1,
+        ParityCodec5New.counts.1,ParityCodec5New.counts.2.1,(code_slots isA).1,
+        ParityCodec5New.slots.1,ordinaryDue,if_neg first,due,if_false,if_true,
+        Nat.mul_zero,Nat.mul_one,Nat.add_zero,slotBonus,and_self]
+
+private theorem unpackAtTick_metrics (isA : Bool) (i : Nat) :
+    toffoliCount (unpackAtTick isA i)=toffoliCount (NewStackOB5.unpackFirst base i) ∧
+    measurementCount (unpackAtTick isA i)=measurementCount (NewStackOB5.unpackFirst base i) ∧
+    gateSlots (unpackAtTick isA i)=gateSlots (NewStackOB5.unpackFirst base i)+slotBonus isA*ordinaryDue i := by
+  by_cases first : i=5
+  · simp only [unpackAtTick,NewStackOB5.unpackFirst,if_pos first,ordinaryDue,if_pos first,
+      Nat.mul_zero,Nat.add_zero,and_self]
+  · cases due : History5.packDue i <;>
+      simp only [unpackAtTick,NewStackOB5.unpackFirst,if_neg first,NewHistory5.decodeBefore,
+        NewHistory5.packDue,due,Bool.false_eq_true,if_false,if_true,NewHistory5.decode,
+        ParityCodec5New.decodeAt,(renameProgram_counts _ _).1,(renameProgram_counts _ _).2,
+        rename_gateSlots,(code_counts isA).2.2.1,(code_counts isA).2.2.2,
+        ParityCodec5New.counts.2.2.1,ParityCodec5New.counts.2.2.2,(code_slots isA).2,
+        ParityCodec5New.slots.2,ordinaryDue,if_neg first,due,if_false,if_true,
+        Nat.mul_zero,Nat.mul_one,Nat.add_zero,slotBonus,and_self]
+
+private theorem forward_metrics (isA : Bool) (i n : Nat) :
+    toffoliCount (forward isA i n)=toffoliCount (NewStackOB5.forward i n) ∧
+    measurementCount (forward isA i n)=measurementCount (NewStackOB5.forward i n) ∧
+    gateSlots (forward isA i n)=gateSlots (NewStackOB5.forward i n)+slotBonus isA*ordinaryCount i n := by
+  induction n generalizing i with
+  | zero => simp only [forward,NewStackOB5.forward,ordinaryCount,Nat.mul_zero,Nat.add_zero,and_self]
+  | succ n ih =>
+    have tail := ih (i+1)
+    have step := packAtTick_metrics isA i
+    simp only [forward,NewStackOB5.forward,toffoliCount_append,measurementCount_append,
+      gateSlots_append,(renameProgram_counts _ _).1,(renameProgram_counts _ _).2,
+      rename_gateSlots,ordinaryCount,Nat.mul_add]
+    exact ⟨by omega,by omega,by omega⟩
+
+private theorem reverse_metrics (isA : Bool) (i n : Nat) :
+    toffoliCount (reverse isA i n)=toffoliCount (NewStackOB5.reverse i n) ∧
+    measurementCount (reverse isA i n)=measurementCount (NewStackOB5.reverse i n) ∧
+    gateSlots (reverse isA i n)=gateSlots (NewStackOB5.reverse i n)+slotBonus isA*ordinaryCount i n := by
+  induction n generalizing i with
+  | zero => simp only [reverse,NewStackOB5.reverse,ordinaryCount,Nat.mul_zero,Nat.add_zero,and_self]
+  | succ n ih =>
+    have tail := ih (i+1)
+    have step := unpackAtTick_metrics isA i
+    simp only [reverse,NewStackOB5.reverse,toffoliCount_append,measurementCount_append,
+      gateSlots_append,(renameProgram_counts _ _).1,(renameProgram_counts _ _).2,
+      rename_gateSlots,ordinaryCount,Nat.mul_add]
+    exact ⟨by omega,by omega,by omega⟩
+
+theorem stackForward_metrics (isA : Bool) :
+    toffoliCount (stackForward isA)+1=toffoliCount NewStackOB5.stackForwardT ∧
+    measurementCount (stackForward isA)=measurementCount NewStackOB5.stackForwardT ∧
+    gateSlots (stackForward isA)=gateSlots NewStackOB5.stackForwardT+101*(if isA then 24 else 12)+5 := by
+  have head := forward_metrics isA 1 508
+  have p510 := packAtTick_metrics isA 510
+  have count : ordinaryCount 1 508=100 := by decide +kernel
+  rw [count] at head
+  simp only [NewStackOB5.packFirst,show ¬(510:Nat)=5 from by decide,if_false,
+    ordinaryDue,show History5.packDue 510=true from rfl,if_true,Nat.mul_one] at p510
+  have e509 : NewHistory5.packAfter base 509=[] := by decide +kernel
+  have tm : toffoliCount tickMF+1=toffoliCount tick509F+toffoliCount tick510F ∧
+      measurementCount tickMF=measurementCount tick509F+measurementCount tick510F ∧
+      gateSlots tickMF=gateSlots tick509F+gateSlots tick510F+5 := by decide +kernel
+  simp only [stackForward,NewStackOB5.stackForwardT,NewStackOB5.stackForward510,
+    NewStackOB5.stackForward509,e509,List.append_nil,toffoliCount_append,measurementCount_append,
+    gateSlots_append,(renameProgram_counts _ _).1,(renameProgram_counts _ _).2,rename_gateSlots]
+  simp only [slotBonus] at head p510
+  exact ⟨by omega,by omega,by omega⟩
+
+theorem stackReverse_metrics (isA : Bool) :
+    toffoliCount (stackReverse isA)+4=toffoliCount NewStackOB5.stackReverseT ∧
+    measurementCount (stackReverse isA)=measurementCount NewStackOB5.stackReverseT ∧
+    gateSlots (stackReverse isA)=gateSlots NewStackOB5.stackReverseT+101*(if isA then 24 else 12)+31 := by
+  have tail := reverse_metrics isA 1 507
+  have p510 := unpackAtTick_metrics isA 510
+  have count : ordinaryCount 1 507=100 := by decide +kernel
+  rw [count] at tail
+  simp only [NewStackOB5.unpackFirst,show ¬(510:Nat)=5 from by decide,if_false,
+    ordinaryDue,show History5.packDue 510=true from rfl,if_true,Nat.mul_one] at p510
+  have e509 : NewStackOB5.unpackFirst base 509=[] := by decide +kernel
+  have e508 : NewStackOB5.unpackFirst base 508=[] := by decide +kernel
+  have tm : toffoliCount tickMR8+4=toffoliCount tick510R+
+        toffoliCount (W.ReverseCarry.compactReceiverTick base 509)+
+        toffoliCount (W.ReverseCarry.compactReceiverTick base 508) ∧
+      measurementCount tickMR8=measurementCount tick510R+
+        measurementCount (W.ReverseCarry.compactReceiverTick base 509)+
+        measurementCount (W.ReverseCarry.compactReceiverTick base 508) ∧
+      gateSlots tickMR8=gateSlots tick510R+gateSlots (W.ReverseCarry.compactReceiverTick base 509)+
+        gateSlots (W.ReverseCarry.compactReceiverTick base 508)+31 := by
+    rw [tick509ExR_explicit,tick508ExR_explicit]
+    decide +kernel
+  rw [NewStackOB5.stackReverseT,NewStackOB5.stackReverse510,NewStackOB5.reverse_snoc 1 508,
+    show (1:Nat)+508=509 from rfl,e509,List.nil_append,NewStackOB5.reverse_snoc 1 507,
+    show (1:Nat)+507=508 from rfl,e508,List.nil_append]
+  simp only [stackReverse,toffoliCount_append,measurementCount_append,gateSlots_append,
+    (renameProgram_counts _ _).1,(renameProgram_counts _ _).2,rename_gateSlots]
+  simp only [slotBonus] at tail p510
+  exact ⟨by omega,by omega,by omega⟩
+
+private theorem mapped_code_physical (isA : Bool) (f : Fin 10→Wire) (hf : Function.Injective f) :
+    GatePhysical (renameProgram (MeasuredCodec5.label f) (codeEncode isA)) ∧
+    GatePhysical (renameProgram (MeasuredCodec5.label f) (codeDecode isA)) := by
+  have enc : wires (codeEncode isA)⊆Finset.range 10 := by
+    simpa only [(code_support isA).1] using (Finset.Subset.refl (Finset.range 10))
+  have dec : wires (codeDecode isA)⊆Finset.range 10 := by
+    simpa only [(code_support isA).2] using (Finset.Subset.refl (Finset.range 10))
+  exact ⟨gatePhysical_rename_support _ _
+    (fun a ha b hb e=>FirstNonzeroCodec.label_inj' f hf a (enc ha) b (enc hb) e) (code_physical isA).1,
+    gatePhysical_rename_support _ _
+    (fun a ha b hb e=>FirstNonzeroCodec.label_inj' f hf a (dec ha) b (dec hb) e) (code_physical isA).2⟩
+
+private theorem packAtTick_physical (isA : Bool) (i : Nat) (hi : i<512) :
+    GatePhysical (packAtTick isA i) := by
+  by_cases first : i=5
+  · simp only [packAtTick,if_pos first]
+    exact (ParityCodec5New.first_mapped_physical _
+      (History5.historyMap_injective base base_pool_nodup 0 (by decide))).1
+  · simp only [packAtTick,if_neg first]
+    split
+    · have due := History5.packDue_true i ‹History5.packDue i=true›
+      exact (mapped_code_physical isA _
+        (History5.historyMap_injective base base_pool_nodup (i-5) (by omega))).1
+    · simp [GatePhysical]
+
+private theorem unpackAtTick_physical (isA : Bool) (i : Nat) (hi : i<512) :
+    GatePhysical (unpackAtTick isA i) := by
+  by_cases first : i=5
+  · simp only [unpackAtTick,if_pos first]
+    exact (ParityCodec5New.first_mapped_physical _
+      (History5.historyMap_injective base base_pool_nodup 0 (by decide))).2
+  · simp only [unpackAtTick,if_neg first]
+    split
+    · have due := History5.packDue_true i ‹History5.packDue i=true›
+      exact (mapped_code_physical isA _
+        (History5.historyMap_injective base base_pool_nodup (i-5) (by omega))).2
+    · simp [GatePhysical]
+
+private theorem forward_physical (isA : Bool) (i n : Nat) (hi : i+n≤512) :
+    GatePhysical (forward isA i n) := by
+  induction n generalizing i with
+  | zero => simp [forward,GatePhysical]
+  | succ n ih =>
+    rw [forward,gatePhysical_append]
+    exact ⟨gatePhysical_rename _ (OB5.sig_injective i (by omega)) _
+      ((gatePhysical_append _ _).mpr ⟨W.repairedTick_physical base i (by omega) base_pool_nodup,
+        packAtTick_physical isA i (by omega)⟩),ih (i+1) (by omega)⟩
+
+private theorem reverse_physical (isA : Bool) (i n : Nat) (hi : i+n≤512) :
+    GatePhysical (reverse isA i n) := by
+  induction n generalizing i with
+  | zero => simp [reverse,GatePhysical]
+  | succ n ih =>
+    rw [reverse,gatePhysical_append]
+    exact ⟨ih (i+1) (by omega),gatePhysical_rename _ (OB5.sig_injective i (by omega)) _
+      ((gatePhysical_append _ _).mpr ⟨unpackAtTick_physical isA i (by omega),
+        W.ReverseCarry.compactReceiverTick_physical base i (by omega) base_pool_nodup⟩)⟩
+
+theorem stackForward_physical (isA : Bool) : GatePhysical (stackForward isA) := by
+  have tf : GatePhysical tickF := by simp [tickF,base,GatePhysical,RecordedQuantum.PhysicalInstr,ProperGate]
+  have bM := gatePhysical_rename _ (OB5.sig_injective 510 (by omega)) _
+    ((gatePhysical_append _ _).mpr ⟨tickM_physical.1,packAtTick_physical isA 510 (by omega)⟩)
+  simpa only [stackForward,gatePhysical_append] using
+    And.intro (And.intro (forward_physical isA 1 508 (by omega)) bM)
+      (gatePhysical_rename _ (OB5.sig_injective 511 (by omega)) _ tf)
+
+theorem stackReverse_physical (isA : Bool) : GatePhysical (stackReverse isA) := by
+  have tr : GatePhysical tickR := by simp [tickR,base,GatePhysical,RecordedQuantum.PhysicalInstr,ProperGate]
+  have bM := gatePhysical_rename _ (OB5.sig_injective 510 (by omega)) _
+    ((gatePhysical_append _ _).mpr ⟨unpackAtTick_physical isA 510 (by omega),tickN_physical⟩)
+  simpa only [stackReverse,gatePhysical_append] using
+    And.intro (And.intro (gatePhysical_rename _ (OB5.sig_injective 511 (by omega)) _ tr) bM)
+      (reverse_physical isA 1 507 (by omega))
+
+theorem firstPhase_metrics (isA : Bool) :
+    toffoliCount (firstPhase isA)+1=toffoliCount FrontierEntry1591Kernel.firstPhase ∧
+    measurementCount (firstPhase isA)=measurementCount FrontierEntry1591Kernel.firstPhase ∧
+    gateSlots (firstPhase isA)=gateSlots FrontierEntry1591Kernel.firstPhase+101*(if isA then 24 else 12)+5 := by
+  have stack := stackForward_metrics isA
+  simp only [firstPhase,FrontierEntry1591Kernel.firstPhase,toffoliCount_append,
+    measurementCount_append,gateSlots_append]
+  exact ⟨by omega,by omega,by omega⟩
+
+theorem lastPhase_metrics (isA : Bool) :
+    toffoliCount (lastPhase isA)+9=toffoliCount FrontierEntry1591Kernel.lastPhase ∧
+    measurementCount (lastPhase isA)=measurementCount FrontierEntry1591Kernel.lastPhase ∧
+    gateSlots (lastPhase isA)≤gateSlots FrontierEntry1591Kernel.lastPhase+101*(if isA then 24 else 12)+31+10000 := by
+  have stack := stackReverse_metrics isA
+  have old := FrontierEntry1591Native.counts base
+  have new := FrontierEntry1591NativeH.counts base
+  have sl := FrontierEntry1591NativeH.slots_le base
+  simp only [lastPhase,FrontierEntry1591Kernel.lastPhase,toffoliCount_append,
+    measurementCount_append,gateSlots_append]
+  exact ⟨by omega,by omega,by omega⟩
+
+theorem firstPhase_physical (isA : Bool) : GatePhysical (firstPhase isA) := by
+  simpa only [firstPhase,gatePhysical_append] using
+    And.intro (And.intro (FrontierEntry1591Native.physical base base_pool_nodup).1
+      (stackForward_physical isA)) mappedClear_physical
+
+theorem lastPhase_physical (isA : Bool) : GatePhysical (lastPhase isA) := by
+  simpa only [lastPhase,gatePhysical_append] using
+    And.intro (And.intro mappedClear_physical (stackReverse_physical isA))
+      (FrontierEntry1591NativeH.physical base base_pool_nodup)
+
+end ECDSAAdd.Entrant.Rolling1588
+end -- original module boundary
+
+-- ===== ECDSAAdd.Submission.Entrant.Rolling1588PhaseSupport =====
+section
+-- consolidated import: import ECDSAAdd.Submission.Entrant.Rolling1588Phases
+
+set_option maxRecDepth 20000
+set_option maxHeartbeats 2400000
+set_option linter.unusedSimpArgs false
+
+namespace ECDSAAdd.Entrant.Rolling1588Lifetime
+open Arithmetic MappedCompressed DirectSkywalk Secp256k1 FrontierEntry1591Callers
+attribute [local irreducible] wires run
+
+private theorem phase_support_subset_old (P : Program)
+    (oldFree : ∀q∈[base 718,base 719],q∉wires P)
+    (newFree : ∀q∈[base 721,base 722],q∉wires P) :
+    wires (renameProgram phaseHost P)⊆
+      wires (FrontierEntry1591Native.hosted P)∪{base 721,base 722} := by
+  intro q used
+  rw [renameProgram_support] at used
+  obtain ⟨a,ha,rfl⟩ := Finset.mem_image.mp used
+  by_cases a1026 : a=base 1026
+  · subst a
+    have mapped : phaseHost (base 1026)=base 721 := by decide +kernel
+    rw [mapped]
+    exact Finset.mem_union_right _ (by simp)
+  by_cases a1541 : a=base 1541
+  · subst a
+    have mapped : phaseHost (base 1541)=base 722 := by decide +kernel
+    rw [mapped]
+    exact Finset.mem_union_right _ (by simp)
+  by_cases a718 : a=base 718
+  · subst a
+    exact False.elim (oldFree _ (by simp) ha)
+  by_cases a719 : a=base 719
+  · subst a
+    exact False.elim (oldFree _ (by simp) ha)
+  by_cases a721 : a=base 721
+  · subst a
+    exact False.elim (newFree _ (by simp) ha)
+  by_cases a722 : a=base 722
+  · subst a
+    exact False.elim (newFree _ (by simp) ha)
+  have equal : phaseHost a=FrontierEntry1591Native.acceptedSwap a := by
+    change Equiv.swap (base 1542) (base 720)
+      (Equiv.swap (base 1541) (base 722) (Equiv.swap (base 1026) (base 721) a))=
+      Equiv.swap (base 1542) (base 720)
+        (Equiv.swap (base 1541) (base 719) (Equiv.swap (base 1026) (base 718) a))
+    rw [Equiv.swap_apply_of_ne_of_ne a1026 a721,
+      Equiv.swap_apply_of_ne_of_ne a1541 a722,
+      Equiv.swap_apply_of_ne_of_ne a1026 a718,
+      Equiv.swap_apply_of_ne_of_ne a1541 a719]
+  apply Finset.mem_union_left
+  rw [FrontierEntry1591Native.hosted_support]
+  exact Finset.mem_image.mpr ⟨a,ha,equal.symm⟩
+
+theorem first_hosted_support_subset_old (isA : Bool) :
+    wires (renameProgram phaseHost (firstPhase isA))⊆
+      wires (FrontierEntry1591Native.hosted FrontierEntry1591Kernel.firstPhase)∪
+        {base 721,base 722} := by
+  have oldFree : ∀q∈[base 718,base 719],q∉wires (firstPhase isA) := by
+    intro q hq
+    rw [first_support_eq]
+    exact FrontierEntry1591Kernel.first_host_free q (by
+      simp only [FrontierEntry1591Native.hostSites,List.mem_toFinset,List.mem_cons,
+        List.not_mem_nil,or_false]
+      simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
+      itauto)
+  have newFree : ∀q∈[base 721,base 722],q∉wires (firstPhase isA) :=
+    fun q hq=>first_hosts_free isA q (by
+      simp only [phaseHosts,List.mem_toFinset,List.mem_cons,List.not_mem_nil,or_false] at hq ⊢
+      itauto)
+  simpa only [FrontierEntry1591Native.hosted_support,first_support_eq] using
+    phase_support_subset_old (firstPhase isA) oldFree newFree
+
+theorem last_hosted_support_subset_old (isA : Bool) :
+    wires (renameProgram phaseHost (lastPhase isA))⊆
+      wires (FrontierEntry1591Native.hosted FrontierEntry1591Kernel.lastPhase)∪
+        {base 721,base 722} := by
+  have oldFree : ∀q∈[base 718,base 719],q∉wires (lastPhase isA) := by
+    intro q hq
+    apply last_free_of_old
+    exact FrontierEntry1591Kernel.last_host_free q (by
+      simp only [FrontierEntry1591Native.hostSites,List.mem_toFinset,List.mem_cons,
+        List.not_mem_nil,or_false]
+      simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
+      itauto)
+  have newFree : ∀q∈[base 721,base 722],q∉wires (lastPhase isA) :=
+    fun q hq=>last_hosts_free isA q (by
+      simp only [phaseHosts,List.mem_toFinset,List.mem_cons,List.not_mem_nil,or_false] at hq ⊢
+      itauto)
+  have h := phase_support_subset_old (lastPhase isA) oldFree newFree
+  rw [FrontierEntry1591Native.hosted_support] at h ⊢
+  exact h.trans (Finset.union_subset_union (Finset.image_subset_image (last_support_sub isA))
+    (Finset.Subset.refl _))
+
+private theorem extra_support : ({base 721,base 722} : Finset Wire)⊆OB5Support.logicalSites := by
+  have site (i : Nat) (hi : i=721 ∨ i=722) : base i∈OB5Support.logicalSites := by
+    apply List.mem_toFinset.mpr
+    apply List.mem_map.mpr
+    refine ⟨i,?_,rfl⟩
+    simp only [OB5Support.logicalIndices,List.mem_append,List.mem_range'_1,
+      List.mem_cons,List.not_mem_nil,or_false]
+    omega
+  intro q hq
+  rcases Finset.mem_insert.mp hq with rfl|hq
+  · exact site 721 (Or.inl rfl)
+  · have eq := Finset.mem_singleton.mp hq
+    subst q
+    exact site 722 (Or.inr rfl)
+
+theorem first_hosted_support (isA : Bool) :
+    wires (renameProgram phaseHost (firstPhase isA))⊆OB5Support.logicalSites :=
+  (first_hosted_support_subset_old isA).trans (Finset.union_subset
+    (FrontierEntry1591Native.hosted_support_logical _ FrontierEntry1591Kernel.first_support) extra_support)
+
+theorem last_hosted_support (isA : Bool) :
+    wires (renameProgram phaseHost (lastPhase isA))⊆OB5Support.logicalSites :=
+  (last_hosted_support_subset_old isA).trans (Finset.union_subset
+    (FrontierEntry1591Native.hosted_support_logical _ FrontierEntry1591Kernel.last_support) extra_support)
+
+-- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588Lifetime.extra_free
+-- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588Lifetime.first_hosted_free
+-- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588Lifetime.last_hosted_free
+end ECDSAAdd.Entrant.Rolling1588Lifetime
+end -- original module boundary
+
+-- ===== ECDSAAdd.Submission.Entrant.Rolling1588KernelResources =====
+section
+-- consolidated import: import ECDSAAdd.Submission.Entrant.Rolling1588KernelProgram
+-- consolidated import: import ECDSAAdd.Submission.Entrant.Rolling1588FieldResources
+-- consolidated import: import ECDSAAdd.Submission.Entrant.Rolling1588FieldSupport
+-- consolidated import: import ECDSAAdd.Submission.Entrant.Rolling1588PhaseResources
+-- consolidated import: import ECDSAAdd.Submission.Entrant.Rolling1588PhaseSupport
+-- consolidated import: import ECDSAAdd.Submission.Entrant.ControlLoan1589Resources
+
+set_option maxRecDepth 20000
+set_option maxHeartbeats 2400000
+set_option linter.unusedSimpArgs false
+
+namespace ECDSAAdd.Entrant.Rolling1588
+open Arithmetic MappedCompressed DirectSkywalk Secp256k1 Challenge Baselines
+  FrontierEntry1591Callers
+attribute [local irreducible] wires toffoliCount measurementCount gateSlots
+
+/-- R2 syntax-slot growth of the entry (divide) and exit kernels over the record kernels. -/
+def entrySlotGrowth : Nat := 509*halfExtra true+9969+203
+def exitSlotGrowth : Nat := 509*halfExtra false+9969+203
+def slotGrowth : Nat := entrySlotGrowth+exitSlotGrowth
+
+theorem entrySlotGrowth_eq : entrySlotGrowth=13226 := rfl
+theorem exitSlotGrowth_eq : exitSlotGrowth=11699 := rfl
+
+/- The deltas are proved with numerals (`omega` over the symbolic `halfExtra` atom makes the kernel
+recurse too deeply on these two goals) and restated with the named growth constants. -/
+private theorem entryKernel_resource_delta_num :
+    toffoliCount entryKernel+505=toffoliCount ControlLoan1589.entryKernel ∧
+    measurementCount entryKernel=measurementCount ControlLoan1589.entryKernel+106 ∧
+    gateSlots entryKernel≤gateSlots ControlLoan1589.entryKernel+(63762+13226) := by
+  have first := firstPhase_metrics true
+  have last := lastPhase_metrics false
+  have field := entryFieldHosted_resource_delta
+  have h6 : halfExtra true=6 := rfl
+  rw [h6] at field
+  simp only [if_true,Bool.false_eq_true,if_false] at first last
+  norm_num at field
+  simp only [entryKernel,ControlLoan1589.entryKernel,ControlLoan1589.kernel,
+    toffoliCount_append,measurementCount_append,gateSlots_append,renameProgram_counts,rename_gateSlots]
+  exact ⟨by omega,by omega,by omega⟩
+
+theorem entryKernel_resource_delta :
+    toffoliCount entryKernel+505=toffoliCount ControlLoan1589.entryKernel ∧
+    measurementCount entryKernel=measurementCount ControlLoan1589.entryKernel+106 ∧
+    gateSlots entryKernel≤gateSlots ControlLoan1589.entryKernel+(63762+entrySlotGrowth) := by
+  rw [entrySlotGrowth_eq]
+  exact entryKernel_resource_delta_num
+
+private theorem exitKernel_resource_delta_num :
+    toffoliCount exitKernel+249=toffoliCount ControlLoan1589.exitKernel ∧
+    measurementCount exitKernel=measurementCount ControlLoan1589.exitKernel+106 ∧
+    gateSlots exitKernel≤gateSlots ControlLoan1589.exitKernel+(64865+11699) := by
+  have first := firstPhase_metrics false
+  have last := lastPhase_metrics true
+  have field := exitFieldHosted_resource_delta
+  have h3 : halfExtra false=3 := rfl
+  rw [h3] at field
+  simp only [if_true,Bool.false_eq_true,if_false] at first last
+  norm_num at field
+  simp only [exitKernel,ControlLoan1589.exitKernel,ControlLoan1589.kernel,
+    toffoliCount_append,measurementCount_append,gateSlots_append,renameProgram_counts,rename_gateSlots]
+  exact ⟨by omega,by omega,by omega⟩
+
+theorem exitKernel_resource_delta :
+    toffoliCount exitKernel+249=toffoliCount ControlLoan1589.exitKernel ∧
+    measurementCount exitKernel=measurementCount ControlLoan1589.exitKernel+106 ∧
+    gateSlots exitKernel≤gateSlots ControlLoan1589.exitKernel+(64865+exitSlotGrowth) := by
+  rw [exitSlotGrowth_eq]
+  exact exitKernel_resource_delta_num
+
+theorem entryKernel_support : wires entryKernel⊆OB5Support.logicalSites := by
+  simpa only [entryKernel,wires_append,Finset.union_subset_iff] using
+    And.intro (Rolling1588Lifetime.first_hosted_support true)
+      (And.intro entryFieldHosted_support (Rolling1588Lifetime.last_hosted_support false))
+
+theorem exitKernel_support : wires exitKernel⊆OB5Support.logicalSites := by
+  simpa only [exitKernel,wires_append,Finset.union_subset_iff] using
+    And.intro (Rolling1588Lifetime.first_hosted_support false)
+      (And.intro exitFieldHosted_support (Rolling1588Lifetime.last_hosted_support true))
+
+theorem entryKernel_physical : GatePhysical entryKernel := by
+  simpa only [entryKernel,gatePhysical_append] using
+    And.intro (Rolling1588Lifetime.phase_physical _ (firstPhase_physical true))
+      (And.intro entryFieldHosted_physical
+        (Rolling1588Lifetime.phase_physical _ (lastPhase_physical false)))
+
+theorem exitKernel_physical : GatePhysical exitKernel := by
+  simpa only [exitKernel,gatePhysical_append] using
+    And.intro (Rolling1588Lifetime.phase_physical _ (firstPhase_physical false))
+      (And.intro exitFieldHosted_physical
+        (Rolling1588Lifetime.phase_physical _ (lastPhase_physical true)))
+
+-- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588.entryKernel_free
+-- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588.exitKernel_free
+-- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588.raw_768_free
+-- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588.phase_free_of_raw
+-- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588.first_hosted_768_free
+-- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588.last_hosted_768_free
+-- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588.first_hosted_718_free
+-- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588.last_hosted_718_free
+-- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588.entryKernel_768_free
+-- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588.exitKernel_768_free
+-- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588.entryKernel_718_free
+-- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588.exitKernel_718_free
+-- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588.entryKernel_719_free
+-- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588.exitKernel_719_free
+-- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588.entryKernel_760_free
+-- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588.exitKernel_760_free
+end ECDSAAdd.Entrant.Rolling1588
+end -- original module boundary
+
+-- ===== ECDSAAdd.Submission.Entrant.SquareCarryLoan719 =====
+section
+-- consolidated import: import ECDSAAdd.Submission.Entrant.ControlLoan1589Square
+
+/-!
+Research definitions only; not compiled or proved here. Uses the attached old
+square (V142 snapshot). For the675T square, use its `kg` and KG `make`/`clear`
+in the three marked aliases; the register descriptors and proof argument are
+unchanged. The changes are three finite static permutations, not emitted SWAPs.
+
+Proposed square-local omission: pool719. This is the minimal one-pair variant. No whole-point Q claim follows
+until field/native/endpoint uses of the same physical site have been removed.
+-/
+
+namespace ECDSAAdd.Entrant.SquareCarryLoan719
+open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout
+  ControlledPointLayout OwnDiagAll12Square
+
+def swaps : List (Wire × Wire) → Equiv.Perm Wire
+  | [] => Equiv.refl _
+  | (a,b)::rest => (Equiv.swap a b).trans (swaps rest)
+
+def targets (L : CuccaroStreamedSquareWideLayout) : List Wire :=
+  ((OwnDiagLowK.ktmp L).drop 67).take 1
+
+def earlyHosts (L : CuccaroStreamedSquareWideLayout) : List Wire :=
+  ((OwnDiagLowK.ktmp L).drop 1).take 1
+
+def foldHosts (ext : List Wire) : List Wire :=
+  [0].map (fun i => ext.getD i 0)
+
+def earlyPerm (L : CuccaroStreamedSquareWideLayout) : Equiv.Perm Wire :=
+  swaps ((targets L).zip (earlyHosts L))
+
+def foldPerm (L : CuccaroStreamedSquareWideLayout) (ext : List Wire) : Equiv.Perm Wire :=
+  swaps ((targets L).zip (foldHosts ext))
+
+/-- Only the low inner square's clean-sum producer and cleanup are renamed.
+Its input/output invariant is unchanged, since each block starts and ends with
+both the old inner-S bits and the borrowed outer-S bits zero. -/
+def patchKG (L : CuccaroStreamedSquareWideLayout) (K : KG) : KG :=
+  { K with Q1 := renameProgram (earlyPerm L) K.Q1,
+           Q1c := renameProgram (earlyPerm L) K.Q1c }
+
+--675T variant: replace OwnDiagLowK.kg, KG.make, KG.clear with
+--FrontierSumCleanup1591LowK.kg, FrontierSumCleanup1591KG.make/clear.
+def withLowK2 (L : CuccaroStreamedSquareWideLayout) (ext : List Wire)
+    (control : Wire) (src dst : List Wire) (body : Program) : Program :=
+  let K := patchKG L (OwnDiagLowK.kg L ext src dst)
+  copyRegister (some control) src (L.inputBank.take src.length) ++ K.make ++
+  eraseMask control src (L.inputBank.take src.length) ++
+  renameProgram (foldPerm L ext) body ++
+  copyRegister (some control) src (L.inputBank.take src.length) ++ K.clear ++
+  eraseMask control src (L.inputBank.take src.length)
+
+def accBranchAK (L : CuccaroStreamedSquareWideLayout) (ext : List Wire)
+    (control : Wire) : Program :=
+  withLowK2 L ext control L.core.low (L.core.product.take 256)
+    (mixFoldsQ L true (accAMixQ L))
+
+def accBranchBK (L : CuccaroStreamedSquareWideLayout) (ext : List Wire)
+    (control : Wire) : Program :=
+  withLowK2 L ext control L.core.high (L.core.product.take 256)
+    (mixFoldsQ L false (accBMixQ L))
+
+def accBranchCK (L : CuccaroStreamedSquareWideLayout) (ext : List Wire)
+    (control : Wire) : Program :=
+  gPrep L ++ withLowK2 L ext control L.core.sum L.core.product (bodyC L control) ++ gClear L
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+end ECDSAAdd.Entrant.SquareCarryLoan719
+end -- original module boundary
+
+-- ===== ECDSAAdd.Submission.Entrant.SquareCarryLoan719Counts =====
+section
+-- consolidated import: import ECDSAAdd.Submission.Entrant.SquareCarryLoan719
+
+set_option maxRecDepth 20000
+set_option maxHeartbeats 2400000
+set_option linter.unusedSimpArgs false
+
+namespace ECDSAAdd.Entrant.SquareCarryLoan719
+open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout ControlledPointLayout
+attribute [local irreducible] toffoliCount measurementCount Challenge.gateSlots
+
+                                                                       
+                                                         
+                                                                 
+                                                           
+                                                                       
+                                                                                  
+                                                                       
+
+                                                                      
+                                                                       
+                                                                             
+                                                                                                     
+
+                                                                                
+                                                             
+                                                        
+                                                                       
+                                                            
+                                                                               
+                                              
+                                                                                
+                                                                                   
+                                                                       
+
+                                                                               
+                                                             
+                                                               
+                                                                                  
+                                              
+                                                                                    
+                               
+
+                                                          
+                                                                                      
+                                                                                                  
+                                                                                          
+                                                                       
+                                                                  
+                                                                               
+                                                                               
+                     
+
+                                                         
+                                                                                                        
+                                                                                          
+                                                                       
+                                                                  
+                                                                              
+     
+
+                                               
+                                                                             
+                                                                                         
+                                                                            
+                                                                                               
+                                                                                 
+                                                       
+                                                                                            
+
+                                              
+                                                                                               
+                                                                            
+                                                                                               
+                                                                                 
+                                                                                                      
+
+end ECDSAAdd.Entrant.SquareCarryLoan719
+end -- original module boundary
+
+-- ===== ECDSAAdd.Submission.Entrant.SquareCarryLoan719State =====
+section
+-- consolidated import: import ECDSAAdd.Submission.Entrant.SquareCarryLoan719Counts
+-- consolidated import: import ECDSAAdd.Submission.Entrant.NewFieldFrameOB5
+
+set_option maxRecDepth 20000
+set_option maxHeartbeats 2400000
+set_option linter.unusedSimpArgs false
+
+namespace ECDSAAdd.Entrant.SquareCarryLoan719
+open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout ControlledPointLayout
+attribute [local irreducible] run wires
+
+abbrev target (L : CuccaroStreamedSquareWideLayout) : Wire :=
+  (OwnDiagLowK.ktmp L).getD 67 0
+
+abbrev earlyHost (L : CuccaroStreamedSquareWideLayout) : Wire :=
+  (OwnDiagLowK.ktmp L).getD 1 0
+
+
+
+
+theorem earlyPerm_eq (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths) :
+    earlyPerm L=Equiv.swap (target L) (earlyHost L) := by
+  have h67 : 67<(OwnDiagLowK.ktmp L).length := by rw [OwnDiagLowK.ktmp_length L hw];omega
+  have h1 : 1<(OwnDiagLowK.ktmp L).length := by rw [OwnDiagLowK.ktmp_length L hw];omega
+  have ht : targets L=[target L] := by
+    rw [targets,List.take_one_drop_eq_of_lt_length h67]
+    simp only [target,List.getD_eq_getElem _ _ h67,List.get_eq_getElem]
+  have hh : earlyHosts L=[earlyHost L] := by
+    rw [earlyHosts,List.take_one_drop_eq_of_lt_length h1]
+    simp only [earlyHost,List.getD_eq_getElem _ _ h1,List.get_eq_getElem]
+  simp only [earlyPerm,ht,hh,List.zip_cons_cons,List.zip_nil_left,swaps,Equiv.trans_refl]
+
+theorem foldPerm_eq (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths) (ext : List Wire) :
+    foldPerm L ext=Equiv.swap (target L) (ext.getD 0 0) := by
+  have h67 : 67<(OwnDiagLowK.ktmp L).length := by rw [OwnDiagLowK.ktmp_length L hw];omega
+  have ht : targets L=[target L] := by
+    rw [targets,List.take_one_drop_eq_of_lt_length h67]
+    simp only [target,List.getD_eq_getElem _ _ h67,List.get_eq_getElem]
+  simp only [foldPerm,ht,foldHosts,List.map_cons,List.map_nil,List.zip_cons_cons,
+    List.zip_nil_left,swaps,Equiv.trans_refl]
+
+/-- This is a block-local equality. It does not rename the simultaneous
+Karatsuba register descriptor or weaken its distinctness condition. -/
+theorem q1_run_eq (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths) (K : KG)
+    (sp : K.Spec) (targetX1 : target L∈K.X1) (hostFree : earlyHost L∉wires K.Q1)
+    (innerZero : ∀v t,K.I1 v t → t (target L)=false) (s : State) (m : List Bool)
+    (hd0 : regValue K.R.dlo s.basis=0) (hX0 : regValue K.X1 s.basis=0)
+    (hp0 : regValue K.R.pad s.basis=0) (hc0 : regValue K.R.carry s.basis=0)
+    (hz0 : regValue K.R.z s.basis=0) (hi0 : s.basis K.R.cin=false)
+    (hostIn : s.basis (earlyHost L)=false) :
+    run (renameProgram (earlyPerm L) K.Q1) m s=run K.Q1 m s := by
+  have old := sp.mk1 s m hd0 hX0 hp0 hc0 hz0 hi0
+  rw [earlyPerm_eq L hw]
+  exact NewFieldFrameOB5.rebind_swap_run _ _ _ s m
+    ((regValue_zero _ _).mp hX0 _ targetX1) hostIn
+    (innerZero _ _ old.2.2.1)
+    ((run_preserves_outside _ m s _ hostFree).trans hostIn)
+
+                                                                                          
+                                                                        
+                                       
+                                                                                
+                                                                       
+                                                                   
+                                                                           
+                                   
+                                                   
+                                                                                
+                                                           
+                                                                            
+                                                                             
+                                                                                      
+                                                                           
+                                                                  
+                                                                                    
+                                                                                 
+                                                      
+                                                                       
+             
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+theorem cross_lsb_zero (r : List Wire) (s : BasisState) (a b : Nat)
+    (nonempty : 0<r.length) (value : regValue r s=2*a*b) :
+    s (r.getD 0 0)=false := by
+  have bit := regValue_bit r 0 0 s nonempty
+  rw [value] at bit
+  have even : (2*a*b)%2=0 := by simp only [Nat.mul_mod,Nat.mod_self,Nat.zero_mul,Nat.zero_mod]
+  simp only [Nat.pow_zero,Nat.div_one,even] at bit
+  cases same : s (r.getD 0 0) <;> simp_all
+
+/-- The fold callback keeps its old record count and restores its old
+carry. The retained cross-product low bit supplies the clean host. -/
+theorem fold_run_eq (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths)
+    (ext : List Wire) (body : Program) (s : State) (m : List Bool)
+    (carryIn : s.basis (target L)=false)
+    (carryOut : (run body m s).basis (target L)=false)
+    (hostIn : s.basis (ext.getD 0 0)=false)
+    (hostFree : ext.getD 0 0∉wires body) :
+    run (renameProgram (foldPerm L ext) body) m s=run body m s := by
+  rw [foldPerm_eq L hw]
+  exact NewFieldFrameOB5.rebind_swap_run _ _ _ s m carryIn hostIn carryOut
+    ((run_preserves_outside _ m s _ hostFree).trans hostIn)
+
+end ECDSAAdd.Entrant.SquareCarryLoan719
+end -- original module boundary
+
+-- ===== ECDSAAdd.Submission.Entrant.SquareCarryLoan719Support =====
+section
+-- consolidated import: import ECDSAAdd.Submission.Entrant.SquareCarryLoan719
+
+set_option maxRecDepth 8192
+set_option maxHeartbeats 4000000
+set_option linter.unusedSimpArgs false
+namespace ECDSAAdd.Entrant.SquareCarryLoan719Support
+open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout OwnDiagLowK
+attribute [local irreducible] wires
+
+abbrev target (L : CuccaroStreamedSquareWideLayout) : Wire := (OwnDiagLowK.ktmp L).getD 67 0
+abbrev earlyHost (L : CuccaroStreamedSquareWideLayout) : Wire := (OwnDiagLowK.ktmp L).getD 1 0
+
+def clearPrefix (K : KG) : Program :=
+  K.R.smk ++ K.R.c8 ++ K.R.c7 ++ K.R.c6 ++ K.Q5c ++ K.R.scl ++ K.Q2c
+
+private def common (L : CuccaroStreamedSquareWideLayout) (ext src dst : List Wire) : List Wire :=
+  L.core.cin::L.inputBank.take src.length++dst++L.leafPad++L.leafCarry++ext
+
+private theorem slice_mem (xs : List Wire) (a n k : Nat)
+    (hi : k<xs.length) (lo : a≤k) (bound : k<a+n) :
+    xs.getD k 0∈(xs.drop a).take n := by
+  apply List.mem_take_iff_getElem.mpr
+  refine ⟨k-a,by simp only [List.length_drop];omega,?_⟩
+  rw [List.getElem_drop,List.getD_eq_getElem _ _ hi]
+  congr 1
+  omega
+
+theorem target_mem_inner (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths)
+    (ext src dst : List Wire) : target L∈(OwnDiagLowK.iregs L ext src dst).S := by
+  have len := OwnDiagLowK.ktmp_length L hw
+  exact slice_mem (OwnDiagLowK.ktmp L) 66 33 67 (by omega) (by omega) (by omega)
+
+theorem target_mem_X1 (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths)
+    (ext src dst : List Wire) : target L∈(OwnDiagLowK.kg L ext src dst).X1 := by
+  have inner := target_mem_inner L hw ext src dst
+  unfold OwnDiagLowK.kg
+  split <;> exact List.mem_append_left _ inner
+
+theorem earlyHost_mem_outer (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths)
+    (ext src dst : List Wire) (h128 : 128≤src.length) :
+    earlyHost L∈(OwnDiagLowK.kg L ext src dst).R.S := by
+  rw [OwnDiagLowK.kg_R]
+  change (OwnDiagLowK.ktmp L).getD 1 0∈((OwnDiagLowK.ktmp L).take 66).take (src.length-63)
+  rw [List.take_take]
+  have len := OwnDiagLowK.ktmp_length L hw
+  apply List.mem_take_iff_getElem.mpr
+  refine ⟨1,by omega,?_⟩
+  exact (List.getD_eq_getElem _ _ (by omega)).symm
+
+private theorem common_tmp_nodup (L : CuccaroStreamedSquareWideLayout) (control : Wire)
+    (hn : (control::L.wires).Nodup) (ext src dst : List Wire)
+    (hs : ∀q,src.count q≤(L.core.y++[L.core.sumCarry]).count q)
+    (hd : ∀q,dst.count q≤L.core.product.count q)
+    (hx : ext.Nodup) (hdx : ∀q∈ext,q∉control::L.wires) :
+    (common L ext src dst++OwnDiagLowK.ktmp L).Nodup := by
+  apply knd (OwnDiagLowK.kbig2_nodup L control hn src dst hs hd ext hx hdx)
+  intro q
+  simp only [common,OwnDiagLowK.kbig2,List.count_append,List.count_cons,List.count_nil]
+  omega
+
+private theorem common_free (L : CuccaroStreamedSquareWideLayout) (control : Wire)
+    (hn : (control::L.wires).Nodup) (ext src dst : List Wire)
+    (hs : ∀q,src.count q≤(L.core.y++[L.core.sumCarry]).count q)
+    (hd : ∀q,dst.count q≤L.core.product.count q)
+    (hx : ext.Nodup) (hdx : ∀q∈ext,q∉control::L.wires)
+    (q : Wire) (member : q∈OwnDiagLowK.ktmp L) : q∉common L ext src dst := by
+  have nd := common_tmp_nodup L control hn ext src dst hs hd hx hdx
+  exact fun used => (List.nodup_append.mp nd).2.2 q used q member rfl
+
+private theorem r_all_support (L : CuccaroStreamedSquareWideLayout) (ext src dst : List Wire) :
+    (OwnDiagLowK.oregs L ext src dst).all.toFinset⊆
+      (common L ext src dst++(OwnDiagLowK.oregs L ext src dst).S).toFinset := by
+  intro q used
+  have h := List.mem_toFinset.mp used
+  simp only [KRegs.all,OwnDiagLowK.oregs,List.mem_cons,List.mem_append,or_assoc] at h
+  apply List.mem_toFinset.mpr
+  simp only [List.mem_append]
+  rcases h with h|h|h|h|h|h|h|h
+  · left
+    simp only [common,List.mem_cons,List.mem_append,or_assoc]
+    exact Or.inl h
+  · left
+    simp only [common,List.mem_cons,List.mem_append,or_assoc]
+    itauto
+  · left
+    simp only [common,List.mem_cons,List.mem_append,or_assoc]
+    itauto
+  · exact Or.inr h
+  · have x := List.mem_of_mem_take (List.mem_of_mem_take h)
+    left
+    simp only [common,List.mem_cons,List.mem_append,or_assoc]
+    itauto
+  · have x := List.mem_of_mem_drop (List.mem_of_mem_take h)
+    left
+    simp only [common,List.mem_cons,List.mem_append,or_assoc]
+    itauto
+  · left
+    simp only [common,List.mem_cons,List.mem_append,or_assoc]
+    itauto
+  · have x := List.mem_of_mem_take h
+    left
+    simp only [common,List.mem_cons,List.mem_append,or_assoc]
+    itauto
+
+private theorem i_all_support (L : CuccaroStreamedSquareWideLayout) (ext src dst : List Wire) :
+    (OwnDiagLowK.iregs L ext src dst).all.toFinset⊆
+      (common L ext src dst++(OwnDiagLowK.iregs L ext src dst).S).toFinset := by
+  intro q used
+  have h := List.mem_toFinset.mp used
+  simp only [KRegs.all,OwnDiagLowK.iregs,OwnDiagLowK.oregs,KRegs.lo,KRegs.dlo,List.mem_cons,List.mem_append,or_assoc] at h
+  apply List.mem_toFinset.mpr
+  simp only [List.mem_append]
+  rcases h with h|h|h|h|h|h|h|h
+  · left
+    simp only [common,List.mem_cons,List.mem_append,or_assoc]
+    exact Or.inl h
+  · have x := List.mem_of_mem_take h
+    left
+    simp only [common,List.mem_cons,List.mem_append,or_assoc]
+    itauto
+  · have x := List.mem_of_mem_take h
+    left
+    simp only [common,List.mem_cons,List.mem_append,or_assoc]
+    itauto
+  · exact Or.inr h
+  · have x := List.mem_of_mem_drop (List.mem_of_mem_take h)
+    left
+    simp only [common,List.mem_cons,List.mem_append,or_assoc]
+    itauto
+  · have x := List.mem_of_mem_drop (List.mem_of_mem_take (List.mem_of_mem_take h))
+    left
+    simp only [common,List.mem_cons,List.mem_append,or_assoc]
+    itauto
+  · left
+    simp only [common,List.mem_cons,List.mem_append,or_assoc]
+    itauto
+  · have x := List.mem_of_mem_take h
+    left
+    simp only [common,List.mem_cons,List.mem_append,or_assoc]
+    itauto
+
+private theorem jH_all_support (L : CuccaroStreamedSquareWideLayout) (ext src dst : List Wire) :
+    (OwnDiagLowK.jregsH L ext src dst).all.toFinset⊆
+      (common L ext src dst++(OwnDiagLowK.oregs L ext src dst).S).toFinset := by
+  intro q used
+  have h := List.mem_toFinset.mp used
+  simp only [KRegs.all,OwnDiagLowK.jregsH,OwnDiagLowK.oregs,KRegs.hi,KRegs.dhi,List.mem_cons,List.mem_append,or_assoc] at h
+  have x : q∈common L ext src dst := by
+    simp only [common,List.mem_cons,List.mem_append,or_assoc]
+    rcases h with h|h|h|h|h|h|h|h
+    · exact Or.inl h
+    · have x := List.mem_of_mem_drop h;itauto
+    · have x := List.mem_of_mem_drop h;itauto
+    · have x := List.mem_of_mem_drop (List.mem_of_mem_take (List.mem_of_mem_take h));itauto
+    · have x := List.mem_of_mem_drop (List.mem_of_mem_take h);itauto
+    · have x := List.mem_of_mem_drop (List.mem_of_mem_take (List.mem_of_mem_take h));itauto
+    · itauto
+    · have x := List.mem_of_mem_take h;itauto
+  exact List.mem_toFinset.mpr (List.mem_append_left _ x)
+
+private theorem jS_all_support (L : CuccaroStreamedSquareWideLayout) (ext src dst : List Wire) :
+    (OwnDiagLowK.jregsS L ext src dst).all.toFinset⊆
+      (common L ext src dst++(OwnDiagLowK.oregs L ext src dst).S).toFinset := by
+  intro q used
+  have h := List.mem_toFinset.mp used
+  simp only [KRegs.all,OwnDiagLowK.jregsS,OwnDiagLowK.oregs,List.mem_cons,List.mem_append,or_assoc] at h
+  have extIn (member : q∈ext) : q∈common L ext src dst := by
+    simp only [common,List.mem_cons,List.mem_append,or_assoc]
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr member))))
+  have carryIn (member : q∈L.leafCarry) : q∈common L ext src dst := by
+    simp only [common,List.mem_cons,List.mem_append,or_assoc]
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl member))))
+  apply List.mem_toFinset.mpr
+  rcases h with h|h|h|h|h|h|h|h
+  · exact List.mem_append_left _ (by
+      simp only [common,List.mem_cons,List.mem_append,or_assoc]
+      exact Or.inl h)
+  · exact List.mem_append_right _ h
+  · exact List.mem_append_left _ (extIn (List.mem_of_mem_take (List.mem_of_mem_take h)))
+  · exact List.mem_append_left _ (extIn (List.mem_of_mem_drop (List.mem_of_mem_take h)))
+  · exact List.mem_append_left _ (extIn (List.mem_of_mem_drop (List.mem_of_mem_take h)))
+  · exact List.mem_append_left _
+      (carryIn (List.mem_of_mem_drop (List.mem_of_mem_take (List.mem_of_mem_take h))))
+  · exact List.mem_append_left _ (by
+      simp only [common,List.mem_cons,List.mem_append,or_assoc]
+      exact Or.inr (Or.inr (Or.inr (Or.inl h))))
+  · exact List.mem_append_left _ (carryIn (List.mem_of_mem_take h))
+
+private theorem q1_support (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths)
+    (ext src dst : List Wire) (h128 : 128≤src.length) (hsmax : src.length≤129)
+    (hlen : dst.length=2*src.length) (he : 300≤ext.length) :
+    wires (OwnDiagLowK.kg L ext src dst).Q1⊆(OwnDiagLowK.iregs L ext src dst).all.toFinset ∧
+    wires (OwnDiagLowK.kg L ext src dst).Q1c⊆(OwnDiagLowK.iregs L ext src dst).all.toFinset := by
+  have wi := OwnDiagLowK.iregs_W L hw ext src dst h128 hsmax hlen he
+  have pieces := (OwnDiagLowK.iregs L ext src dst).piece_support wi
+  have steps := DiagSq.steps_support (OwnDiagLowK.iregs L ext src dst) wi
+  by_cases h : src.length=128
+  · simp only [OwnDiagLowK.kg,if_pos h,OwnDiagLowK.kgH,DiagSq.makeC,DiagSq.clearC,wires_append]
+    exact ⟨Finset.union_subset steps.1 pieces.2.1,
+      Finset.union_subset pieces.1 steps.2⟩
+  · simp only [OwnDiagLowK.kg,if_neg h,OwnDiagLowK.kgS,DiagSq.makeC,DiagSq.clearC,wires_append]
+    exact ⟨Finset.union_subset steps.1 pieces.2.1,
+      Finset.union_subset pieces.1 steps.2⟩
+
+private theorem clearPrefix_support (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths)
+    (ext src dst : List Wire) (h128 : 128≤src.length) (hsmax : src.length≤129)
+    (hlen : dst.length=2*src.length) (he : 300≤ext.length) :
+    wires (clearPrefix (OwnDiagLowK.kg L ext src dst))⊆
+      (common L ext src dst++(OwnDiagLowK.oregs L ext src dst).S).toFinset := by
+  have w := OwnDiagLowK.oregs_W L hw ext src dst h128 hsmax hlen he
+  have pieces := (OwnDiagLowK.oregs L ext src dst).piece_support w
+  have rs := r_all_support L ext src dst
+  have carry := pieces.2.2.2.1.trans rs
+  simp only [wires_append,Finset.union_subset_iff] at carry
+  have smk := pieces.1.trans rs
+  have scl := pieces.2.1.trans rs
+  by_cases h : src.length=128
+  · have wj := OwnDiagLowK.jregsH_W L hw ext src dst h hlen he
+    have jc := (DiagSq.steps_support (OwnDiagLowK.jregsH L ext src dst) wj).2.trans
+      (jH_all_support L ext src dst)
+    have c5 := pieces.2.2.2.2.2.2.2.trans rs
+    simp only [OwnDiagLowK.kg,if_pos h,clearPrefix,OwnDiagLowK.kgH,wires_append,Finset.union_subset_iff]
+    exact ⟨⟨⟨⟨⟨⟨smk,carry.1.1⟩,carry.1.2⟩,carry.2⟩,c5⟩,scl⟩,jc⟩
+  · have wj := OwnDiagLowK.jregsS_W L hw ext src dst (by omega) hlen he
+    have jc := (DiagSq.steps_support (OwnDiagLowK.jregsS L ext src dst) wj).2.trans
+      (jS_all_support L ext src dst)
+    have c2 := pieces.2.2.2.2.2.1.trans rs
+    simp only [OwnDiagLowK.kg,if_neg h,clearPrefix,OwnDiagLowK.kgS,wires_append,Finset.union_subset_iff]
+    exact ⟨⟨⟨⟨⟨⟨smk,carry.1.1⟩,carry.1.2⟩,carry.2⟩,jc⟩,scl⟩,c2⟩
+
+section Normal
+variable (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths) (control : Wire)
+  (hn : (control::L.wires).Nodup) (ext src dst : List Wire)
+  (hs : ∀q,src.count q≤(L.core.y++[L.core.sumCarry]).count q)
+  (hd : ∀q,dst.count q≤L.core.product.count q)
+  (h128 : 128≤src.length) (hsmax : src.length≤129) (hlen : dst.length=2*src.length)
+  (hx : ext.Nodup) (hdx : ∀q∈ext,q∉control::L.wires) (he : 300≤ext.length)
+
+include hw hn hs hd hx hdx in
+theorem earlyHost_not_inner : earlyHost L∉(OwnDiagLowK.iregs L ext src dst).S := by
+  have nd := (List.nodup_append.mp (common_tmp_nodup L control hn ext src dst hs hd hx hdx)).2.1
+  have len := OwnDiagLowK.ktmp_length L hw
+  intro used
+  obtain ⟨i,hi,eq⟩ := List.mem_drop_iff_getElem.mp (List.mem_of_mem_take used)
+  change (OwnDiagLowK.ktmp L)[66+i]=(OwnDiagLowK.ktmp L).getD 1 0 at eq
+  rw [List.getD_eq_getElem _ _ (by omega)] at eq
+  have same := nd.getElem_inj_iff.mp eq
+  omega
+
+include hw hn hs hd hx hdx in
+theorem target_not_outer : target L∉(OwnDiagLowK.oregs L ext src dst).S := by
+  have nd := (List.nodup_append.mp (common_tmp_nodup L control hn ext src dst hs hd hx hdx)).2.1
+  have len := OwnDiagLowK.ktmp_length L hw
+  intro used
+  obtain ⟨i,hi,eq⟩ := List.mem_take_iff_getElem.mp (List.mem_of_mem_take used)
+  change (OwnDiagLowK.ktmp L)[i]=(OwnDiagLowK.ktmp L).getD 67 0 at eq
+  rw [List.getD_eq_getElem _ _ (by omega)] at eq
+  have same := nd.getElem_inj_iff.mp eq
+  omega
+
+include hw hn hs hd h128 hsmax hlen hx hdx he in
+theorem earlyHost_Q1_free :
+    earlyHost L∉wires (OwnDiagLowK.kg L ext src dst).Q1 ∧
+    earlyHost L∉wires (OwnDiagLowK.kg L ext src dst).Q1c := by
+  have len := OwnDiagLowK.ktmp_length L hw
+  have commonOff := common_free L control hn ext src dst hs hd hx hdx (earlyHost L)
+    (DiagSq.getD_in _ 1 (by omega))
+  have innerOff := earlyHost_not_inner L hw control hn ext src dst hs hd hx hdx
+  have off : earlyHost L∉(OwnDiagLowK.iregs L ext src dst).all.toFinset := by
+    intro used
+    have h := List.mem_toFinset.mp (i_all_support L ext src dst used)
+    rcases List.mem_append.mp h with h|h
+    · exact commonOff h
+    · exact innerOff h
+  have support := q1_support L hw ext src dst h128 hsmax hlen he
+  exact ⟨fun used=>off (support.1 used),fun used=>off (support.2 used)⟩
+
+include hw hn hs hd h128 hsmax hlen hx hdx he in
+theorem target_clearPrefix_free : target L∉wires (clearPrefix (OwnDiagLowK.kg L ext src dst)) := by
+  have len := OwnDiagLowK.ktmp_length L hw
+  have commonOff := common_free L control hn ext src dst hs hd hx hdx (target L)
+    (DiagSq.getD_in _ 67 (by omega))
+  have outerOff := target_not_outer L hw control hn ext src dst hs hd hx hdx
+  intro used
+  have h := List.mem_toFinset.mp (clearPrefix_support L hw ext src dst h128 hsmax hlen he used)
+  rcases List.mem_append.mp h with h|h
+  · exact commonOff h
+  · exact outerOff h
+
+end Normal
+end ECDSAAdd.Entrant.SquareCarryLoan719Support
+end -- original module boundary
+
+-- ===== ECDSAAdd.Submission.Entrant.SquareCarryLoan719Handoff =====
+section
+-- consolidated import: import ECDSAAdd.Submission.Entrant.SquareCarryLoan719State
+-- consolidated import: import ECDSAAdd.Submission.Entrant.SquareCarryLoan719Support
+
+set_option maxRecDepth 20000
+set_option maxHeartbeats 2400000
+set_option linter.unusedSimpArgs false
+
+namespace ECDSAAdd.Entrant.SquareCarryLoan719
+open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout OwnDiagLowK
+attribute [local irreducible] run wires
+
+                                                                                          
+                                                             
+                                                               
+                                                
+                                                                                     
+                                                                            
+                                                                          
+                                                                   
+                                                                 
+                                                               
+                                                                 
+                                                                   
+                                                                     
+                                                                
+                                                                                                             
+                                                          
+                                                               
+                                                                  
+                                                              
+                                                                                
+                                      
+               
+                               
+                                      
+                                                                 
+
+                                                                                        
+                                        
+                                                 
+                                        
+                                         
+                                                          
+                                                             
+                                                     
+                                                                                 
+                                                          
+                                                    
+                                                      
+                                                                                            
+                                                              
+                                                                                       
+                                                   
+                                                             
+                                  
+                                                    
+                                                                          
+                                                                                
+                                                      
+                                   
+                                              
+              
+
+private theorem take_head (r : List Wire) (n : Nat) (hr : 0<r.length) (hn : 0<n) :
+    (r.take n).getD 0 0=r.getD 0 0 := by
+  rw [List.getD_eq_getElem _ _ (by simp only [List.length_take];omega),
+    List.getD_eq_getElem _ _ hr,List.getElem_take]
+
+theorem cross_host_zero (L : CuccaroStreamedSquareWideLayout) (ext src dst : List Wire)
+    (h128 : 128≤src.length) (he : 300≤ext.length) (s : BasisState) (a b : Nat)
+    (value : regValue (OwnDiagLowK.oregs L ext src dst).T s=2*a*b) : s (ext.getD 0 0)=false := by
+  have nonempty : 0<(OwnDiagLowK.oregs L ext src dst).T.length := by
+    simp only [OwnDiagLowK.oregs,List.length_take]
+    omega
+  have bit := cross_lsb_zero _ s a b nonempty value
+  change s (((ext.take 132).take (2*(src.length-63))).getD 0 0)=false at bit
+  rw [take_head _ _ (by simp only [List.length_take];omega) (by omega),
+    take_head _ _ (by omega) (by omega)] at bit
+  exact bit
+
+end ECDSAAdd.Entrant.SquareCarryLoan719
+end -- original module boundary
+
+-- ===== ECDSAAdd.Submission.Entrant.SquareCarryLoan719Correct =====
+section
+-- consolidated import: import ECDSAAdd.Submission.Entrant.SquareCarryLoan719Handoff
+
+namespace ECDSAAdd.Entrant.SquareCarryLoan719
+open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout ControlledPointLayout
+
+
+
+
+                                                                                                    
+                                                                                                                                          
+
+end ECDSAAdd.Entrant.SquareCarryLoan719
+end -- original module boundary
+
+-- ===== ECDSAAdd.Submission.Entrant.SquareCarryLoan719BFProgram =====
+section
+-- consolidated import: import ECDSAAdd.Submission.Entrant.SquareCarryLoan719Correct
+-- consolidated import: import ECDSAAdd.Submission.Entrant.ControlLoan1589BFSquare
+
+/-! The checked675/BF bodies with the local719 loans. No old program changes. -/
+namespace ECDSAAdd.Entrant.SquareCarryLoan719BF
+open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout ControlledPointLayout
+
+abbrev target := SquareCarryLoan719.target
+abbrev earlyHost := SquareCarryLoan719.earlyHost
+abbrev earlyPerm := SquareCarryLoan719.earlyPerm
+abbrev foldPerm := SquareCarryLoan719.foldPerm
+abbrev patchKG := SquareCarryLoan719.patchKG
+abbrev K : Nat := ControlLoan1589BFFold.K
+
+def make (L : CuccaroStreamedSquareWideLayout) (R : KG) : Program :=
+  FrontierSumCleanup1591KG.make (patchKG L R)
+
+def clear (L : CuccaroStreamedSquareWideLayout) (R : KG) : Program :=
+  FrontierSumCleanup1591KG.clear (patchKG L R)
+
+def clearPrefix (R : KG) : Program :=
+  R.R.smk++R.R.c8++R.R.c7++R.R.c6++R.Q5c++R.R.scl1591++R.Q2c
+
+def withLowK2 (L : CuccaroStreamedSquareWideLayout) (ext : List Wire)
+    (control : Wire) (src dst : List Wire) (body : Program) : Program :=
+  let R := FrontierSumCleanup1591LowK.kg L ext src dst
+  copyRegister (some control) src (L.inputBank.take src.length)++make L R++
+    eraseMask control src (L.inputBank.take src.length)++
+    renameProgram (foldPerm L ext) body++
+    copyRegister (some control) src (L.inputBank.take src.length)++clear L R++
+    eraseMask control src (L.inputBank.take src.length)
+
+def branchCK (L : CuccaroStreamedSquareWideLayout) (ext : List Wire) (control : Wire) : Program :=
+  OwnDiagAll12Square.gPrep L++
+    withLowK2 L ext control L.core.sum L.core.product (OwnDiagAll12Square.bodyC L control)++
+    OwnDiagAll12Square.gClear L
+
+def branchBF (L : CuccaroStreamedSquareWideLayout) (ext : List Wire) (control : Wire) : Program :=
+  withLowK2 L ext control L.core.high (L.core.product.take 256) (ControlLoan1589BFFold.bBody L control)
+
+def branchAF (L : CuccaroStreamedSquareWideLayout) (ext : List Wire) (control : Wire) : Program :=
+  withLowK2 L ext control L.core.low (L.core.product.take 256) (ControlLoan1589BFFold.aBody L control)
+
+def reflection (L : CuccaroStreamedSquareWideLayout) (ext : List Wire) : Program :=
+  renameProgram (foldPerm L ext) L.reflectOutput
+
+def raw (L : CuccaroStreamedSquareWideLayout) (ext : List Wire) (control : Wire) : Program :=
+  branchCK L ext control++branchBF L ext control++branchAF L ext control++reflection L ext
+
+def fastCandidate (L : ControlledPointLayout) : Program :=
+  raw L.dialogStreamedSquareWide (OwnDiagAll12Square.kext L) L.core.generic
+
+def place (L : ControlledPointLayout) (P : Program) : Program :=
+  let p0 := renameProgram (Square5Placement.blockPerm L 202) P
+  let p1 := renameProgram (OwnPlusSquare.swap L) p0
+  let p2 := renameProgram (OwnGuardSquare.swap L) p1
+  let p3 := renameProgram (OwnQ4Square.swap L) p2
+  let p4 := renameProgram (OwnQ5Square.swap L) p3
+  let p5 := renameProgram (OwnDiagAll12PlacedQ6.swap L) p4
+  let p6 := renameProgram (OwnDiagAll12PlacedQ7.swap L) p5
+  let p7 := renameProgram (PrefixFrontierSquare1591.swap L) p6
+  let p8 := renameProgram (Prefix1590Square.swap L) p7
+  renameProgram (ControlLoan1589Square.swap L) p8
+
+def program (L : ControlledPointLayout) : Program := place L (fastCandidate L)
+
+end ECDSAAdd.Entrant.SquareCarryLoan719BF
+end -- original module boundary
+
+-- ===== ECDSAAdd.Submission.Entrant.SquareCarryLoan719Inventory =====
+section
+-- consolidated import: import ECDSAAdd.Submission.Entrant.SquareCarryLoan719State
+-- consolidated import: import ECDSAAdd.Submission.Entrant.SquareCarryLoan719Support
+
+set_option maxRecDepth 16000
+set_option maxHeartbeats 4000000
+set_option linter.unusedSimpArgs false
+namespace ECDSAAdd.Entrant.SquareCarryLoan719Inventory
+open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout ControlledPointLayout
+  OwnDiagLowK SquareCarryLoan719
+attribute [local irreducible] wires
+
+def makeSuffix (K : KG) : Program :=
+  K.Q2++K.R.smk++K.Q5++K.R.m6++K.R.m7++K.R.m8++K.R.scl
+
+private theorem jH_plus_X1 (L : CuccaroStreamedSquareWideLayout) (ext src dst : List Wire)
+    (q : Wire) : (OwnDiagLowK.jregsH L ext src dst).all.count q+(OwnDiagLowK.kgH L ext src dst).X1.count q≤
+      (OwnDiagLowK.kgH L ext src dst).all.count q := by
+  have c := (OwnDiagLowK.oregs L ext src dst).counts q
+  have e := kcnt_take (OwnDiagLowK.oregs L ext src dst).z 30 q
+  simp only [KG.all,KG.X,OwnDiagLowK.kgH,KRegs.all,OwnDiagLowK.jregsH,List.count_append,List.count_cons,List.count_nil] at c e ⊢
+  omega
+
+private theorem jS_plus_X1 (L : CuccaroStreamedSquareWideLayout) (ext src dst : List Wire)
+    (q : Wire) : (OwnDiagLowK.jregsS L ext src dst).all.count q+(OwnDiagLowK.kgS L ext src dst).X1.count q≤
+      (OwnDiagLowK.kgS L ext src dst).all.count q := by
+  have c := (OwnDiagLowK.oregs L ext src dst).counts q
+  have e := kcnt_take (OwnDiagLowK.oregs L ext src dst).z 31 q
+  simp only [KG.all,KG.X,OwnDiagLowK.kgS,KRegs.all,OwnDiagLowK.jregsS,List.count_append,List.count_cons,List.count_nil] at c e ⊢
+  omega
+
+private theorem extra_free (K : KG) (hn : K.all.Nodup) (ys : List Wire)
+    (sub : ∀q,ys.count q+K.X1.count q≤K.all.count q)
+    (q : Wire) (member : q∈K.X1) : q∉ys.toFinset := by
+  intro used
+  have a := List.count_pos_iff.mpr (List.mem_toFinset.mp used)
+  have b := List.count_pos_iff.mpr member
+  have c := sub q
+  have d := List.nodup_iff_count.mp hn q
+  omega
+
+private theorem base_free (K : KG) (hn : K.all.Nodup) (q : Wire)
+    (member : q∈K.X1) : q∉K.R.all.toFinset := by
+  intro used
+  have a := List.count_pos_iff.mpr (List.mem_toFinset.mp used)
+  have b := List.count_pos_iff.mpr member
+  have c := List.nodup_iff_count.mp hn q
+  simp only [KG.all,KG.X,List.count_append] at c
+  omega
+
+theorem target_makeSuffix_free (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths)
+    (control : Wire) (hn : (control::L.wires).Nodup) (ext src dst : List Wire)
+    (hs : ∀q,src.count q≤(L.core.y++[L.core.sumCarry]).count q)
+    (hd : ∀q,dst.count q≤L.core.product.count q)
+    (h128 : 128≤src.length) (hsmax : src.length≤129) (hlen : dst.length=2*src.length)
+    (hx : ext.Nodup) (hdx : ∀q∈ext,q∉control::L.wires) (he : 300≤ext.length) :
+    target L∉wires (makeSuffix (OwnDiagLowK.kg L ext src dst)) := by
+  have hall := OwnDiagLowK.kg_nodup L control hn ext src dst hs hd hx hdx
+  have mem := SquareCarryLoan719Support.target_mem_X1 L hw ext src dst
+  have off := base_free _ hall _ mem
+  have w := OwnDiagLowK.oregs_W L hw ext src dst h128 hsmax hlen he
+  have pieces := (OwnDiagLowK.oregs L ext src dst).piece_support w
+  have r : (OwnDiagLowK.kg L ext src dst).R=OwnDiagLowK.oregs L ext src dst := OwnDiagLowK.kg_R L ext src dst
+  rw [r] at off
+  have carry : target L∉wires
+      ((OwnDiagLowK.oregs L ext src dst).m6++(OwnDiagLowK.oregs L ext src dst).m7++(OwnDiagLowK.oregs L ext src dst).m8) :=
+    fun used=>off (pieces.2.2.1 used)
+  have smk : target L∉wires (OwnDiagLowK.oregs L ext src dst).smk := fun used=>off (pieces.1 used)
+  have scl : target L∉wires (OwnDiagLowK.oregs L ext src dst).scl := fun used=>off (pieces.2.1 used)
+  simp only [wires_append,Finset.mem_union,not_or] at carry
+  by_cases h : src.length=128
+  · rw [OwnDiagLowK.kg,if_pos h] at hall mem ⊢
+    have wj := OwnDiagLowK.jregsH_W L hw ext src dst h hlen he
+    have jo := extra_free _ hall _ (jH_plus_X1 L ext src dst) _ mem
+    have q2 : target L∉wires (DiagSq.make (OwnDiagLowK.jregsH L ext src dst)) :=
+      fun used=>jo ((DiagSq.steps_support _ wj).1 used)
+    have q5 : target L∉wires (OwnDiagLowK.oregs L ext src dst).m5 :=
+      fun used=>off (pieces.2.2.2.2.2.2.1 used)
+    simpa only [makeSuffix,OwnDiagLowK.kgH,wires_append,Finset.mem_union,not_or] using
+      And.intro (And.intro (And.intro (And.intro (And.intro (And.intro q2 smk) q5)
+        carry.1.1) carry.1.2) carry.2) scl
+  · rw [OwnDiagLowK.kg,if_neg h] at hall mem ⊢
+    have wj := OwnDiagLowK.jregsS_W L hw ext src dst (by omega) hlen he
+    have jo := extra_free _ hall _ (jS_plus_X1 L ext src dst) _ mem
+    have q5 : target L∉wires (DiagSq.make (OwnDiagLowK.jregsS L ext src dst)) :=
+      fun used=>jo ((DiagSq.steps_support _ wj).1 used)
+    have q2 : target L∉wires (OwnDiagLowK.oregs L ext src dst).m2 :=
+      fun used=>off (pieces.2.2.2.2.1 used)
+    simpa only [makeSuffix,OwnDiagLowK.kgS,wires_append,Finset.mem_union,not_or] using
+      And.intro (And.intro (And.intro (And.intro (And.intro (And.intro q2 smk) q5)
+        carry.1.1) carry.1.2) carry.2) scl
+
+theorem patchKG_target_free (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths)
+    (control : Wire) (hn : (control::L.wires).Nodup) (ext src dst : List Wire)
+    (hs : ∀q,src.count q≤(L.core.y++[L.core.sumCarry]).count q)
+    (hd : ∀q,dst.count q≤L.core.product.count q)
+    (h128 : 128≤src.length) (hsmax : src.length≤129) (hlen : dst.length=2*src.length)
+    (hx : ext.Nodup) (hdx : ∀q∈ext,q∉control::L.wires) (he : 300≤ext.length) :
+    target L∉wires (patchKG L (OwnDiagLowK.kg L ext src dst)).make ∧
+    target L∉wires (patchKG L (OwnDiagLowK.kg L ext src dst)).clear := by
+  have old := SquareCarryLoan719Support.earlyHost_Q1_free
+    L hw control hn ext src dst hs hd h128 hsmax hlen hx hdx he
+  have first : target L∉wires (renameProgram (earlyPerm L) (OwnDiagLowK.kg L ext src dst).Q1) := by
+    rw [earlyPerm_eq L hw]
+    exact OwnDiagAll12Placed.swap_target_free _ _ _ old.1
+  have last : target L∉wires (renameProgram (earlyPerm L) (OwnDiagLowK.kg L ext src dst).Q1c) := by
+    rw [earlyPerm_eq L hw]
+    exact OwnDiagAll12Placed.swap_target_free _ _ _ old.2
+  have suffix := target_makeSuffix_free L hw control hn ext src dst hs hd h128 hsmax hlen hx hdx he
+  have clearFree := SquareCarryLoan719Support.target_clearPrefix_free
+    L hw control hn ext src dst hs hd h128 hsmax hlen hx hdx he
+  have makeShape : (patchKG L (OwnDiagLowK.kg L ext src dst)).make=
+      renameProgram (earlyPerm L) (OwnDiagLowK.kg L ext src dst).Q1++makeSuffix (OwnDiagLowK.kg L ext src dst) := by
+    simp only [patchKG,KG.make,makeSuffix,List.append_assoc]
+  have clearShape : (patchKG L (OwnDiagLowK.kg L ext src dst)).clear=
+      SquareCarryLoan719Support.clearPrefix (OwnDiagLowK.kg L ext src dst)++
+        renameProgram (earlyPerm L) (OwnDiagLowK.kg L ext src dst).Q1c := rfl
+  constructor
+  · simpa only [makeShape,wires_append,Finset.mem_union,not_or] using And.intro first suffix
+  · simpa only [clearShape,wires_append,Finset.mem_union,not_or] using And.intro clearFree last
+
+theorem mask_target_free (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths)
+    (control : Wire) (hn : (control::L.wires).Nodup) (ext src dst : List Wire)
+    (hs : ∀q,src.count q≤(L.core.y++[L.core.sumCarry]).count q)
+    (hd : ∀q,dst.count q≤L.core.product.count q)
+    (hx : ext.Nodup) (hdx : ∀q∈ext,q∉control::L.wires) :
+    target L∉wires (copyRegister (some control) src (L.inputBank.take src.length)) ∧
+    target L∉wires (eraseMask control src (L.inputBank.take src.length)) := by
+  have big := OwnDiagLowK.kbig2_nodup L control hn src dst hs hd ext hx hdx
+  have len := OwnDiagLowK.ktmp_length L hw
+  have member : target L∈OwnDiagLowK.ktmp L := DiagSq.getD_in _ 67 (by omega)
+  have off : target L∉control::src++L.inputBank.take src.length := by
+    apply kdis big (r:=OwnDiagLowK.ktmp L) (t:=control::src++L.inputBank.take src.length) _ _ member
+    intro q
+    simp only [OwnDiagLowK.kbig2,List.count_append,List.count_cons,List.count_nil]
+    omega
+  constructor
+  · intro used
+    have h := copyRegister_wires_subset (some control) src (L.inputBank.take src.length) used
+    exact off (by simpa only [List.mem_toFinset,Option.toList_some,List.singleton_append] using h)
+  · intro used
+    exact off (List.mem_toFinset.mp
+      (eraseMask_wires_subset control src (L.inputBank.take src.length) used))
+
+/-- Raw single-target omission for one patched producer/fold/cleanup window. -/
+theorem withLowK2_target_free (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths)
+    (control : Wire) (hn : (control::L.wires).Nodup) (ext src dst : List Wire)
+    (hs : ∀q,src.count q≤(L.core.y++[L.core.sumCarry]).count q)
+    (hd : ∀q,dst.count q≤L.core.product.count q)
+    (h128 : 128≤src.length) (hsmax : src.length≤129) (hlen : dst.length=2*src.length)
+    (hx : ext.Nodup) (hdx : ∀q∈ext,q∉control::L.wires) (he : 300≤ext.length)
+    (body : Program) (bodyFree : ∀q∈ext,q∉wires body) :
+    target L∉wires (SquareCarryLoan719.withLowK2 L ext control src dst body) := by
+  have kernels := patchKG_target_free L hw control hn ext src dst hs hd h128 hsmax hlen hx hdx he
+  have masks := mask_target_free L hw control hn ext src dst hs hd hx hdx
+  have host : ext.getD 0 0∈ext := DiagSq.getD_in _ 0 (by omega)
+  have fold : target L∉wires (renameProgram (foldPerm L ext) body) := by
+    rw [foldPerm_eq L hw]
+    exact OwnDiagAll12Placed.swap_target_free _ _ _ (bodyFree _ host)
+  simp only [SquareCarryLoan719.withLowK2,wires_append,Finset.mem_union,not_or]
+  exact ⟨⟨⟨⟨⟨⟨masks.1,kernels.1⟩,masks.2⟩,fold⟩,masks.1⟩,kernels.2⟩,masks.2⟩
+
+private theorem gSum_core_support (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths) :
+    wires (OwnDiagAll12Square.gPrep L)⊆L.core.wires.toFinset ∧
+    wires (OwnDiagAll12Square.gClear L)⊆L.core.wires.toFinset := by
+  let M : CuccaroStreamedSquareWideLayout := ⟨L.core,L.core.pad.take 126⟩
+  have mhw : M.Widths := ⟨hw.core,by simp [M,hw.core.pad]⟩
+  have sub : (L.core.cin::M.wires).toFinset⊆L.core.wires.toFinset := by
+    intro q used
+    have h := List.mem_toFinset.mp used
+    rcases List.mem_cons.mp h with h|h
+    · subst q
+      simp [CuccaroStreamedSquareLayout.wires]
+    · change q∈L.core.wires++L.core.pad.take 126 at h
+      rcases List.mem_append.mp h with h|h
+      · exact List.mem_toFinset.mpr h
+      · have hp := List.mem_of_mem_take h
+        simp [CuccaroStreamedSquareLayout.wires,hp]
+  have support := OwnDiagAll12Square.gSum_support M mhw L.core.cin
+  exact ⟨support.1.trans sub,support.2.trans sub⟩
+
+private theorem target_core_free (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths)
+    (control : Wire) (hn : (control::L.wires).Nodup) : target L∉L.core.wires.toFinset := by
+  have len := OwnDiagLowK.ktmp_length L hw
+  have member : target L∈OwnDiagLowK.ktmp L := DiagSq.getD_in _ 67 (by omega)
+  change target L∈(L.core.pad++L.overflowPad).drop 131 at member
+  rw [List.drop_append,hw.core.pad] at member
+  rw [List.drop_eq_nil_of_le (by rw [hw.core.pad];omega),List.nil_append] at member
+  have overflow := List.mem_of_mem_drop member
+  have dis := (List.nodup_append.mp (List.nodup_cons.mp hn).2).2.2
+  exact fun used=>dis (target L) (List.mem_toFinset.mp used) (target L) overflow rfl
+
+theorem accPrefix_target_free (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths)
+    (control : Wire) (hn : (control::L.wires).Nodup) (ext : List Wire)
+    (he : OwnDiagAll12Square.ExtOK L control ext) :
+    target L∉wires (SquareCarryLoan719.accBranchCK L ext control++
+      SquareCarryLoan719.accBranchBK L ext control++SquareCarryLoan719.accBranchAK L ext control) := by
+  have nd := (List.nodup_cons.mp hn).2
+  have low := L.core.low_length hw.core
+  have high := L.core.high_length hw.core
+  have sum := L.core.sum_length hw.core
+  have p256 : (L.core.product.take 256).length=256 := by simp [hw.core.product]
+  have hl (q : Wire) : L.core.low.count q≤(L.core.y++[L.core.sumCarry]).count q := by
+    have h := (List.take_sublist 128 L.core.y).count_le q
+    simp only [CuccaroStreamedSquareLayout.low,List.count_append] at h ⊢
+    omega
+  have hh (q : Wire) : L.core.high.count q≤L.core.y.count q :=
+    ((List.take_sublist 128 (L.core.y.drop 128)).count_le q).trans
+      ((List.drop_sublist 128 L.core.y).count_le q)
+  have hb (q : Wire) : L.core.high.count q≤(L.core.y++[L.core.sumCarry]).count q := by
+    have h := hh q
+    simp only [List.count_append]
+    omega
+  have hs (q : Wire) : L.core.sum.count q≤(L.core.y++[L.core.sumCarry]).count q := by
+    have h := hh q
+    simp only [CuccaroStreamedSquareLayout.sum,List.count_append] at h ⊢
+    omega
+  have hp (q : Wire) : (L.core.product.take 256).count q≤L.core.product.count q :=
+    (List.take_sublist 256 L.core.product).count_le q
+  have st := OwnDiagAll12Square.accQ_static L hw
+  have a := mixFoldsQ_support L hw nd control true (OwnDiagAll12Square.accAMixQ L) st.1
+  have b := mixFoldsQ_support L hw nd control false (OwnDiagAll12Square.accBMixQ L) st.2
+  have c := OwnDiagAll12Square.bodyC_support L hw nd control
+  have offA : ∀q∈ext,q∉wires (mixFoldsQ L true (OwnDiagAll12Square.accAMixQ L)) :=
+    fun q hq used=>he.away q hq (List.mem_toFinset.mp (a used))
+  have offB : ∀q∈ext,q∉wires (mixFoldsQ L false (OwnDiagAll12Square.accBMixQ L)) :=
+    fun q hq used=>he.away q hq (List.mem_toFinset.mp (b used))
+  have offC : ∀q∈ext,q∉wires (OwnDiagAll12Square.bodyC L control) :=
+    fun q hq used=>he.away q hq (List.mem_toFinset.mp (c used))
+  have sa := withLowK2_target_free L hw control hn ext L.core.low (L.core.product.take 256)
+    hl hp (by omega) (by omega) (by omega) he.nodup he.away he.len _ offA
+  have sb := withLowK2_target_free L hw control hn ext L.core.high (L.core.product.take 256)
+    hb hp (by omega) (by omega) (by omega) he.nodup he.away he.len _ offB
+  have sc := withLowK2_target_free L hw control hn ext L.core.sum L.core.product
+    hs (fun _=>le_rfl) (by omega) (by omega) (by rw [hw.core.product,sum])
+    he.nodup he.away he.len _ offC
+  have coreOff := target_core_free L hw control hn
+  have gs := gSum_core_support L hw
+  have prep : target L∉wires (OwnDiagAll12Square.gPrep L) := fun used=>coreOff (gs.1 used)
+  have clear : target L∉wires (OwnDiagAll12Square.gClear L) := fun used=>coreOff (gs.2 used)
+  simpa only [SquareCarryLoan719.accBranchAK,SquareCarryLoan719.accBranchBK,
+    SquareCarryLoan719.accBranchCK,wires_append,Finset.mem_union,not_or] using
+    And.intro (And.intro (And.intro (And.intro prep sc) clear) sb) sa
+
+private theorem pool_getD (L : ControlledPointLayout) (hw : L.Widths) (i : Nat) (hi : i<2613) :
+    L.dialogPool.getD i 0=L.core.poolWire i := by
+  have shape := pool_block L hw 2613 (le_refl _)
+  rw [List.take_of_length_le (by rw [L.dialogPool_length hw])] at shape
+  rw [shape,List.getD_eq_getElem _ _ (by simp [wireBlock];omega)]
+  simp [wireBlock]
+
+theorem ktmp_layout (L : ControlledPointLayout) (hw : L.Widths) :
+    OwnDiagLowK.ktmp L.dialogStreamedSquareWide=(L.dialogPool.drop 652).take 123 := by
+  have plen : ((L.dialogPool.drop 258).take 128).length=128 :=
+    (L.dialogStreamedSquareWide_widths hw).core.pad
+  simp only [OwnDiagLowK.ktmp,ControlledPointLayout.dialogStreamedSquareWide,
+    ControlledPointLayout.dialogStreamedSquare,foldPad]
+  rw [List.drop_append,plen]
+  simp only [List.drop_take,List.drop_drop,Nat.reduceSub,Nat.reduceAdd,List.take_zero,List.nil_append]
+
+theorem target_pool719 (L : ControlledPointLayout) (hw : L.Widths) :
+    target L.dialogStreamedSquareWide=L.core.poolWire 719 := by
+  change (OwnDiagLowK.ktmp L.dialogStreamedSquareWide).getD 67 0=L.core.poolWire 719
+  rw [ktmp_layout L hw,List.getD_eq_getElem _ _ (by
+    simp only [List.length_take,List.length_drop,L.dialogPool_length hw]
+    omega)]
+  simp only [List.getElem_take,List.getElem_drop,Nat.reduceAdd]
+  have bound : 719<L.dialogPool.length := by rw [L.dialogPool_length hw];omega
+  have same := pool_getD L hw 719 (by omega)
+  rw [List.getD_eq_getElem L.dialogPool 0 bound] at same
+  exact same
+
+                                                                         
+                                                                                               
+                                                                                 
+                                                   
+                                  
+           
+                                          
+                                      
+         
+                                                                                                     
+                                                                                             
+                                                                             
+
+                                                                                            
+                                                                       
+                                                                                                      
+                                    
+            
+                                                      
+            
+                                                      
+
+                                                                                          
+                                                                  
+                                                                                                  
+                                                                            
+       
+                                                                                    
+                                           
+                                                                                 
+                                           
+                                                                                 
+                                           
+                                                                                 
+                                           
+                                                                                 
+                                           
+                                                                                  
+                                           
+                                                                                  
+                                           
+                                                                                 
+                                           
+                                                                                
+                                           
+                                                                                
+                                                                                
+                                                                                          
+                                                                 
+
+end ECDSAAdd.Entrant.SquareCarryLoan719Inventory
+end -- original module boundary
+
+-- ===== ECDSAAdd.Submission.Entrant.SquareCarryLoan719Resources =====
+section
+-- consolidated import: import ECDSAAdd.Submission.Entrant.SquareCarryLoan719Inventory
+
+set_option maxRecDepth 16000
+set_option maxHeartbeats 4000000
+set_option linter.unusedSimpArgs false
+namespace ECDSAAdd.Entrant.SquareCarryLoan719Resources
+open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout ControlledPointLayout
+  SquareCarryLoan719
+attribute [local irreducible] wires
+
+def rawExtra (L : CuccaroStreamedSquareWideLayout) (ext : List Wire) : Finset Wire :=
+  [target L,earlyHost L,ext.getD 0 0].toFinset
+
+def placedExtra (L : ControlledPointLayout) : Finset Wire :=
+  [L.core.poolWire 719,L.core.poolWire 914,L.core.poolWire 978].toFinset
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+private theorem pool_getD (L : ControlledPointLayout) (hw : L.Widths) (i : Nat) (hi : i<2613) :
+    L.dialogPool.getD i 0=L.core.poolWire i := by
+  have shape := pool_block L hw 2613 (le_refl _)
+  rw [List.take_of_length_le (by rw [L.dialogPool_length hw])] at shape
+  rw [shape,List.getD_eq_getElem _ _ (by simp [wireBlock];omega)]
+  simp [wireBlock]
+
+theorem earlyHost_pool653 (L : ControlledPointLayout) (hw : L.Widths) :
+    earlyHost L.dialogStreamedSquareWide=L.core.poolWire 653 := by
+  change (OwnDiagLowK.ktmp L.dialogStreamedSquareWide).getD 1 0=L.core.poolWire 653
+  rw [SquareCarryLoan719Inventory.ktmp_layout L hw,List.getD_eq_getElem _ _ (by
+    simp only [List.length_take,List.length_drop,L.dialogPool_length hw]
+    omega)]
+  simp only [List.getElem_take,List.getElem_drop,Nat.reduceAdd]
+  have bound : 653<L.dialogPool.length := by rw [L.dialogPool_length hw];omega
+  have same := pool_getD L hw 653 (by omega)
+  rw [List.getD_eq_getElem L.dialogPool 0 bound] at same
+  exact same
+
+theorem rawExtra_eq (L : ControlledPointLayout) (hw : L.Widths) :
+    rawExtra L.dialogStreamedSquareWide (OwnDiagAll12Square.kext L)=
+      [L.core.poolWire 719,L.core.poolWire 653,L.core.poolWire 978].toFinset := by
+  rw [rawExtra,SquareCarryLoan719Inventory.target_pool719 L hw,earlyHost_pool653 L hw]
+  rfl
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                                                          
+                                                               
+                                                     
+
+                                                                                    
+                                                                         
+                                                                
+                    
+           
+                                 
+                          
+                                                             
+       
+
+end ECDSAAdd.Entrant.SquareCarryLoan719Resources
+end -- original module boundary
+
+-- ===== ECDSAAdd.Submission.Entrant.SquareCarryLoan719BFSupport =====
+section
+-- consolidated import: import ECDSAAdd.Submission.Entrant.SquareCarryLoan719BFProgram
+-- consolidated import: import ECDSAAdd.Submission.Entrant.SquareCarryLoan719Resources
+
+set_option maxRecDepth 20000
+set_option maxHeartbeats 4000000
+set_option linter.unusedSimpArgs false
+namespace ECDSAAdd.Entrant.SquareCarryLoan719BFSupport
+open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout SquareCarryLoan719BF
+attribute [local irreducible] wires
+
+theorem kg_X1_eq (L : CuccaroStreamedSquareWideLayout) (ext src dst : List Wire) :
+    (FrontierSumCleanup1591LowK.kg L ext src dst).X1=(OwnDiagLowK.kg L ext src dst).X1 := by
+  by_cases h : src.length=128 <;>
+    simp only [FrontierSumCleanup1591LowK.kg,OwnDiagLowK.kg,h,ite_true,ite_false,
+      FrontierSumCleanup1591LowK.kgH,FrontierSumCleanup1591LowK.kgS,
+      OwnDiagLowK.kgH,OwnDiagLowK.kgS]
+  all_goals rfl
+
+private theorem kg_Q2_eq (L : CuccaroStreamedSquareWideLayout) (ext src dst : List Wire) :
+    (FrontierSumCleanup1591LowK.kg L ext src dst).Q2=(OwnDiagLowK.kg L ext src dst).Q2 := by
+  by_cases h : src.length=128 <;>
+    simp only [FrontierSumCleanup1591LowK.kg,OwnDiagLowK.kg,h,ite_true,ite_false,
+      FrontierSumCleanup1591LowK.kgH,FrontierSumCleanup1591LowK.kgS,
+      OwnDiagLowK.kgH,OwnDiagLowK.kgS]
+  all_goals rfl
+
+private theorem kg_Q5_eq (L : CuccaroStreamedSquareWideLayout) (ext src dst : List Wire) :
+    (FrontierSumCleanup1591LowK.kg L ext src dst).Q5=(OwnDiagLowK.kg L ext src dst).Q5 := by
+  by_cases h : src.length=128 <;>
+    simp only [FrontierSumCleanup1591LowK.kg,OwnDiagLowK.kg,h,ite_true,ite_false,
+      FrontierSumCleanup1591LowK.kgH,FrontierSumCleanup1591LowK.kgS,
+      OwnDiagLowK.kgH,OwnDiagLowK.kgS]
+  all_goals rfl
+
+private theorem i_plus_outer (L : CuccaroStreamedSquareWideLayout) (ext src dst : List Wire)
+    (q : Wire) : (FrontierSumCleanup1591LowK.iregs L ext src dst).all.count q+
+      (FrontierSumCleanup1591LowK.oregs L ext src dst).S.count q≤
+      (FrontierSumCleanup1591LowK.kg L ext src dst).all.count q := by
+  have c := (FrontierSumCleanup1591LowK.oregs L ext src dst).counts q
+  have e := kcnt_take (FrontierSumCleanup1591LowK.oregs L ext src dst).z 30 q
+  by_cases h : src.length=128 <;>
+    simp only [FrontierSumCleanup1591LowK.kg,h,ite_true,ite_false,
+      FrontierSumCleanup1591LowK.kgH,FrontierSumCleanup1591LowK.kgS,KG.all,KG.X,KRegs.all,
+      FrontierSumCleanup1591LowK.iregs,List.count_append,List.count_cons,List.count_nil] at c e ⊢ <;>
+    omega
+
+private theorem jH_plus_X1 (L : CuccaroStreamedSquareWideLayout) (ext src dst : List Wire)
+    (q : Wire) : (FrontierSumCleanup1591LowK.jregsH L ext src dst).all.count q+
+      (FrontierSumCleanup1591LowK.kgH L ext src dst).X1.count q≤
+      (FrontierSumCleanup1591LowK.kgH L ext src dst).all.count q := by
+  have c := (FrontierSumCleanup1591LowK.oregs L ext src dst).counts q
+  have e := kcnt_take (FrontierSumCleanup1591LowK.oregs L ext src dst).z 30 q
+  simp only [KG.all,KG.X,FrontierSumCleanup1591LowK.kgH,KRegs.all,
+    FrontierSumCleanup1591LowK.jregsH,List.count_append,List.count_cons,List.count_nil] at c e ⊢
+  omega
+
+private theorem jS_plus_X1 (L : CuccaroStreamedSquareWideLayout) (ext src dst : List Wire)
+    (q : Wire) : (FrontierSumCleanup1591LowK.jregsS L ext src dst).all.count q+
+      (FrontierSumCleanup1591LowK.kgS L ext src dst).X1.count q≤
+      (FrontierSumCleanup1591LowK.kgS L ext src dst).all.count q := by
+  have c := (FrontierSumCleanup1591LowK.oregs L ext src dst).counts q
+  have e := kcnt_take (FrontierSumCleanup1591LowK.oregs L ext src dst).z 31 q
+  simp only [KG.all,KG.X,FrontierSumCleanup1591LowK.kgS,KRegs.all,
+    FrontierSumCleanup1591LowK.jregsS,List.count_append,List.count_cons,List.count_nil] at c e ⊢
+  omega
+
+private theorem extra_free (R : KG) (hn : R.all.Nodup) (ys : List Wire)
+    (sub : ∀q,ys.count q+R.X1.count q≤R.all.count q)
+    (q : Wire) (member : q∈R.X1) : q∉ys.toFinset := by
+  intro used
+  have a := List.count_pos_iff.mpr (List.mem_toFinset.mp used)
+  have b := List.count_pos_iff.mpr member
+  have c := sub q
+  have d := List.nodup_iff_count.mp hn q
+  omega
+
+private theorem base_free (R : KG) (hn : R.all.Nodup) (q : Wire)
+    (member : q∈R.X1) : q∉R.R.all.toFinset := by
+  intro used
+  have a := List.count_pos_iff.mpr (List.mem_toFinset.mp used)
+  have b := List.count_pos_iff.mpr member
+  have c := List.nodup_iff_count.mp hn q
+  simp only [KG.all,KG.X,List.count_append] at c
+  omega
+
+section Normal
+variable (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths) (control : Wire)
+  (hn : (control::L.wires).Nodup) (ext src dst : List Wire)
+  (hs : ∀q,src.count q≤(L.core.y++[L.core.sumCarry]).count q)
+  (hd : ∀q,dst.count q≤L.core.product.count q)
+  (h128 : 128≤src.length) (hsmax : src.length≤129) (hlen : dst.length=2*src.length)
+  (hx : ext.Nodup) (hdx : ∀q∈ext,q∉control::L.wires) (he : 300≤ext.length)
+
+include hw in
+theorem target_mem_X1 : target L∈(FrontierSumCleanup1591LowK.kg L ext src dst).X1 := by
+  rw [kg_X1_eq]
+  exact SquareCarryLoan719Support.target_mem_X1 L hw ext src dst
+
+include hw h128 in
+theorem earlyHost_mem_outer : earlyHost L∈(FrontierSumCleanup1591LowK.kg L ext src dst).R.S := by
+  rw [FrontierSumCleanup1591LowK.kg_R]
+  have h := SquareCarryLoan719Support.earlyHost_mem_outer L hw ext src dst h128
+  rw [OwnDiagLowK.kg_R] at h
+  exact h
+
+include hw hn hs hd h128 hsmax hlen hx hdx he in
+theorem earlyHost_Q1_free :
+    earlyHost L∉wires (FrontierSumCleanup1591LowK.kg L ext src dst).Q1 ∧
+    earlyHost L∉wires (FrontierSumCleanup1591LowK.kg L ext src dst).Q1c := by
+  have nd := FrontierSumCleanup1591LowK.kg_nodup L control hn ext src dst hs hd hx hdx
+  have member := earlyHost_mem_outer L hw ext src dst h128
+  rw [FrontierSumCleanup1591LowK.kg_R] at member
+  have off : earlyHost L∉(FrontierSumCleanup1591LowK.iregs L ext src dst).all.toFinset := by
+    intro used
+    exact kdis nd (r:=(FrontierSumCleanup1591LowK.oregs L ext src dst).S)
+      (fun q=>by have h := i_plus_outer L ext src dst q;omega) _ member (List.mem_toFinset.mp used)
+  have wi := FrontierSumCleanup1591LowK.iregs_W L hw ext src dst h128 hsmax hlen he
+  have a := FrontierSumCleanup1591Diagonal.makeC_support _ wi
+  have b := FrontierSumCleanup1591Diagonal.clearC_support _ wi
+  by_cases h : src.length=128 <;>
+    simp only [FrontierSumCleanup1591LowK.kg,h,ite_true,ite_false,
+      FrontierSumCleanup1591LowK.kgH,FrontierSumCleanup1591LowK.kgS]
+  all_goals exact ⟨fun used=>off (a used),fun used=>off (b used)⟩
+
+include hw hn hs hd h128 hsmax hlen hx hdx he in
+theorem target_clearPrefix_free :
+    target L∉wires (SquareCarryLoan719BF.clearPrefix (FrontierSumCleanup1591LowK.kg L ext src dst)) := by
+  have nd := FrontierSumCleanup1591LowK.kg_nodup L control hn ext src dst hs hd hx hdx
+  have member := target_mem_X1 L hw ext src dst
+  have off := base_free _ nd _ member
+  rw [FrontierSumCleanup1591LowK.kg_R] at off
+  have w := FrontierSumCleanup1591LowK.oregs_W L hw ext src dst h128 hsmax hlen he
+  have pieces := (FrontierSumCleanup1591LowK.oregs L ext src dst).piece_support w
+  have smk : target L∉wires (FrontierSumCleanup1591LowK.oregs L ext src dst).smk := fun h=>off (pieces.1 h)
+  have carry : target L∉wires ((FrontierSumCleanup1591LowK.oregs L ext src dst).c8++
+      (FrontierSumCleanup1591LowK.oregs L ext src dst).c7++(FrontierSumCleanup1591LowK.oregs L ext src dst).c6) :=
+    fun h=>off (pieces.2.2.2.1 h)
+  have scl : target L∉wires (FrontierSumCleanup1591LowK.oregs L ext src dst).scl1591 :=
+    fun h=>off ((FrontierSumCleanup1591LowK.oregs L ext src dst).scl1591_support w h)
+  simp only [wires_append,Finset.mem_union,not_or] at carry
+  by_cases h : src.length=128
+  · rw [FrontierSumCleanup1591LowK.kg,if_pos h] at nd member ⊢
+    have wj := FrontierSumCleanup1591LowK.jregsH_W L hw ext src dst h hlen he
+    have jo := extra_free _ nd _ (jH_plus_X1 L ext src dst) _ member
+    have jc : target L∉wires (FrontierSumCleanup1591Diagonal.clear (FrontierSumCleanup1591LowK.jregsH L ext src dst)) :=
+      fun used=>jo (FrontierSumCleanup1591Diagonal.clear_support _ wj used)
+    have c5 : target L∉wires (FrontierSumCleanup1591LowK.oregs L ext src dst).c5 :=
+      fun used=>off (pieces.2.2.2.2.2.2.2 used)
+    simp only [SquareCarryLoan719BF.clearPrefix,FrontierSumCleanup1591LowK.kgH,wires_append,Finset.mem_union,not_or]
+    exact ⟨⟨⟨⟨⟨⟨smk,carry.1.1⟩,carry.1.2⟩,carry.2⟩,c5⟩,scl⟩,jc⟩
+  · rw [FrontierSumCleanup1591LowK.kg,if_neg h] at nd member ⊢
+    have wj := FrontierSumCleanup1591LowK.jregsS_W L hw ext src dst (by omega) hlen he
+    have jo := extra_free _ nd _ (jS_plus_X1 L ext src dst) _ member
+    have jc : target L∉wires (FrontierSumCleanup1591Diagonal.clear (FrontierSumCleanup1591LowK.jregsS L ext src dst)) :=
+      fun used=>jo (FrontierSumCleanup1591Diagonal.clear_support _ wj used)
+    have c2 : target L∉wires (FrontierSumCleanup1591LowK.oregs L ext src dst).c2 :=
+      fun used=>off (pieces.2.2.2.2.2.1 used)
+    simp only [SquareCarryLoan719BF.clearPrefix,FrontierSumCleanup1591LowK.kgS,wires_append,Finset.mem_union,not_or]
+    exact ⟨⟨⟨⟨⟨⟨smk,carry.1.1⟩,carry.1.2⟩,carry.2⟩,jc⟩,scl⟩,c2⟩
+
+include hw hn hs hd h128 hsmax hlen hx hdx he in
+theorem make_tail_free :
+    target L∉wires ((FrontierSumCleanup1591LowK.kg L ext src dst).Q2++
+      (FrontierSumCleanup1591LowK.kg L ext src dst).R.smk++(FrontierSumCleanup1591LowK.kg L ext src dst).Q5++
+      (FrontierSumCleanup1591LowK.kg L ext src dst).R.m6++(FrontierSumCleanup1591LowK.kg L ext src dst).R.m7++
+      (FrontierSumCleanup1591LowK.kg L ext src dst).R.m8++(FrontierSumCleanup1591LowK.kg L ext src dst).R.scl1591) := by
+  have old := SquareCarryLoan719Inventory.target_makeSuffix_free
+    L hw control hn ext src dst hs hd h128 hsmax hlen hx hdx he
+  simp only [SquareCarryLoan719Inventory.makeSuffix,wires_append,Finset.mem_union,not_or] at old
+  simp only [OwnDiagLowK.kg_R] at old
+  have nd := FrontierSumCleanup1591LowK.kg_nodup L control hn ext src dst hs hd hx hdx
+  have off := base_free _ nd _ (target_mem_X1 L hw ext src dst)
+  rw [FrontierSumCleanup1591LowK.kg_R] at off
+  have w := FrontierSumCleanup1591LowK.oregs_W L hw ext src dst h128 hsmax hlen he
+  have scl : target L∉wires (FrontierSumCleanup1591LowK.oregs L ext src dst).scl1591 :=
+    fun h=>off ((FrontierSumCleanup1591LowK.oregs L ext src dst).scl1591_support w h)
+  rw [kg_Q2_eq,kg_Q5_eq,FrontierSumCleanup1591LowK.kg_R]
+  simp only [wires_append,Finset.mem_union,not_or]
+  exact ⟨old.1,scl⟩
+
+end Normal
+end ECDSAAdd.Entrant.SquareCarryLoan719BFSupport
+end -- original module boundary
+
+-- ===== ECDSAAdd.Submission.Entrant.SquareCarryLoan719BFHandoff =====
+section
+-- consolidated import: import ECDSAAdd.Submission.Entrant.SquareCarryLoan719BFSupport
+
+set_option maxRecDepth 20000
+set_option maxHeartbeats 4000000
+set_option linter.unusedSimpArgs false
+namespace ECDSAAdd.Entrant.SquareCarryLoan719BF
+open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout
+attribute [local irreducible] run wires
+
+abbrev fold_run_eq := SquareCarryLoan719.fold_run_eq
+
+theorem patchKG_make_run_eq (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths) (K : KG)
+    (sp : K.Spec) (targetX1 : target L∈K.X1) (hostS : earlyHost L∈K.R.S)
+    (hostFree : earlyHost L∉wires K.Q1)
+    (innerZero : ∀v t,K.I1 v t → t (target L)=false) (s : State) (m : List Bool)
+    (hd0 : regValue K.R.dst s.basis=0) (hS0 : regValue K.R.S s.basis=0)
+    (hX0 : regValue K.X s.basis=0) (hz0 : regValue K.R.z s.basis=0)
+    (hp0 : regValue K.R.pad s.basis=0) (hc0 : regValue K.R.carry s.basis=0)
+    (hi0 : s.basis K.R.cin=false) :
+    run (SquareCarryLoan719BF.make L K) m s=run (FrontierSumCleanup1591KG.make K) m s := by
+  have dlo0 : regValue K.R.dlo s.basis=0 := (regValue_zero _ _).mpr (fun q hq =>
+    (regValue_zero _ _).mp hd0 q (List.mem_of_mem_take hq))
+  have x10 : regValue K.X1 s.basis=0 := (regValue_zero _ _).mpr (fun q hq =>
+    (regValue_zero _ _).mp hX0 q (by simp only [KG.X,List.mem_append];itauto))
+  have headEq (records : List Bool) := SquareCarryLoan719.q1_run_eq L hw K sp targetX1 hostFree innerZero
+    s records dlo0 x10 hp0 hc0 hz0 hi0 ((regValue_zero _ _).mp hS0 _ hostS)
+  let tail := K.Q2++K.R.smk++K.Q5++K.R.m6++K.R.m7++K.R.m8++K.R.scl1591
+  have oldShape : FrontierSumCleanup1591KG.make K=K.Q1++tail := by simp only [FrontierSumCleanup1591KG.make,tail,List.append_assoc]
+  have newShape : SquareCarryLoan719BF.make L K=renameProgram (earlyPerm L) K.Q1++tail := by
+    simp only [SquareCarryLoan719BF.make,SquareCarryLoan719.patchKG,FrontierSumCleanup1591KG.make,tail,List.append_assoc]
+  simp only [newShape,oldShape,run_append,(renameProgram_counts _ _).2]
+  rw [headEq]
+
+theorem make_run_eq (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths) (control : Wire)
+    (hn : (control::L.wires).Nodup) (ext src dst : List Wire)
+    (hs : ∀q,src.count q≤(L.core.y++[L.core.sumCarry]).count q)
+    (hd : ∀q,dst.count q≤L.core.product.count q)
+    (h128 : 128≤src.length) (hsmax : src.length≤129) (hlen : dst.length=2*src.length)
+    (hx : ext.Nodup) (hdx : ∀q∈ext,q∉control::L.wires) (he : 300≤ext.length)
+    (sp : (FrontierSumCleanup1591LowK.kg L ext src dst).Spec) (s : State) (m : List Bool)
+    (hd0 : regValue (FrontierSumCleanup1591LowK.kg L ext src dst).R.dst s.basis=0)
+    (hS0 : regValue (FrontierSumCleanup1591LowK.kg L ext src dst).R.S s.basis=0)
+    (hX0 : regValue (FrontierSumCleanup1591LowK.kg L ext src dst).X s.basis=0)
+    (hz0 : regValue (FrontierSumCleanup1591LowK.kg L ext src dst).R.z s.basis=0)
+    (hp0 : regValue (FrontierSumCleanup1591LowK.kg L ext src dst).R.pad s.basis=0)
+    (hc0 : regValue (FrontierSumCleanup1591LowK.kg L ext src dst).R.carry s.basis=0)
+    (hi0 : s.basis (FrontierSumCleanup1591LowK.kg L ext src dst).R.cin=false) :
+    run (SquareCarryLoan719BF.make L (FrontierSumCleanup1591LowK.kg L ext src dst)) m s=
+      run (FrontierSumCleanup1591KG.make (FrontierSumCleanup1591LowK.kg L ext src dst)) m s := by
+  have free := SquareCarryLoan719BFSupport.earlyHost_Q1_free
+    L hw control hn ext src dst hs hd h128 hsmax hlen hx hdx he
+  apply patchKG_make_run_eq L hw (FrontierSumCleanup1591LowK.kg L ext src dst) sp
+    (SquareCarryLoan719BFSupport.target_mem_X1 L hw ext src dst)
+    (SquareCarryLoan719BFSupport.earlyHost_mem_outer L hw ext src dst h128) free.1
+    ?_ s m hd0 hS0 hX0 hz0 hp0 hc0 hi0
+  intro v t inv
+  rw [FrontierSumCleanup1591LowK.kg_I1] at inv
+  exact (regValue_zero _ _).mp inv.1 _
+    (SquareCarryLoan719Support.target_mem_inner L hw ext src dst)
+
+theorem clear_run_eq_of_boundaries (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths)
+    (K : KG) (s : State) (m : List Bool)
+    (prefixFree : target L∉wires (clearPrefix K))
+    (hostFree : earlyHost L∉wires K.Q1c)
+    (targetIn : s.basis (target L)=false)
+    (targetOut : (run (FrontierSumCleanup1591KG.clear K) m s).basis (target L)=false)
+    (hostOut : (run (FrontierSumCleanup1591KG.clear K) m s).basis (earlyHost L)=false) :
+    run (SquareCarryLoan719BF.clear L K) m s=run (FrontierSumCleanup1591KG.clear K) m s := by
+  let middle := run (clearPrefix K) (m.take (measurementCount (clearPrefix K))) s
+  let records := m.drop (measurementCount (clearPrefix K))
+  have oldShape : FrontierSumCleanup1591KG.clear K=clearPrefix K++K.Q1c := by
+    simp only [FrontierSumCleanup1591KG.clear,SquareCarryLoan719BF.clearPrefix,List.append_assoc]
+  have newShape : SquareCarryLoan719BF.clear L K=clearPrefix K++renameProgram (earlyPerm L) K.Q1c := by
+    simp only [SquareCarryLoan719BF.clear,SquareCarryLoan719.patchKG,FrontierSumCleanup1591KG.clear,SquareCarryLoan719BF.clearPrefix,List.append_assoc]
+  have oldRun : run (FrontierSumCleanup1591KG.clear K) m s=run K.Q1c records middle := by rw [oldShape,run_append]
+  have targetMid : middle.basis (target L)=false :=
+    (run_preserves_outside _ _ s _ prefixFree).trans targetIn
+  rw [oldRun] at targetOut hostOut
+  have hostMid : middle.basis (earlyHost L)=false :=
+    (run_preserves_outside _ records middle _ hostFree).symm.trans hostOut
+  have lastEq := NewFieldFrameOB5.rebind_swap_run (target L) (earlyHost L) K.Q1c
+    middle records targetMid hostMid targetOut hostOut
+  rw [←SquareCarryLoan719.earlyPerm_eq L hw] at lastEq
+  rw [newShape,oldShape,run_append,run_append]
+  exact lastEq
+
+theorem cross_host_zero (L : CuccaroStreamedSquareWideLayout) (ext src dst : List Wire)
+    (h128 : 128≤src.length) (he : 300≤ext.length) (s : BasisState) (a b : Nat)
+    (value : regValue (FrontierSumCleanup1591LowK.oregs L ext src dst).T s=2*a*b) :
+    s (ext.getD 0 0)=false :=
+  SquareCarryLoan719.cross_host_zero L ext src dst h128 he s a b value
+
+end ECDSAAdd.Entrant.SquareCarryLoan719BF
+end -- original module boundary
+
+-- ===== ECDSAAdd.Submission.Entrant.SquareCarryLoan719BFProof =====
+section
+-- consolidated import: import ECDSAAdd.Submission.Entrant.SquareCarryLoan719BFHandoff
+
+/-! The checked719 handoff proof with675 constructors and checked BF frames. -/
+set_option maxRecDepth 20000
+set_option maxHeartbeats 4000000
+set_option linter.unusedSimpArgs false
+namespace ECDSAAdd.Entrant.SquareCarryLoan719BF
+open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout ControlledPointLayout
+attribute [local irreducible] run wires
+
+private theorem k2_xor_false_eq {a b : Bool} (h : (a ^^ b)=false) : a=b := by
+  cases a <;> cases b <;> simp_all
+
+end ECDSAAdd.Entrant.SquareCarryLoan719BF
 end
 end
 end

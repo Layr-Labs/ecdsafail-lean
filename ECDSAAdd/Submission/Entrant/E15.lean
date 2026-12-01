@@ -1,14 +1,468 @@
 import ECDSAAdd.Framework.RunAppendAgreement
-import ECDSAAdd.Submission.Entrant.BOptimizations
-import ECDSAAdd.Submission.Entrant.StairSideA
-import ECDSAAdd.Submission.Entrant.QTop
-import ECDSAAdd.Submission.Entrant.Stair44Stock
+import ECDSAAdd.Submission.Entrant.E09
+import ECDSAAdd.Submission.Entrant.E10
+import ECDSAAdd.Submission.Entrant.E03
+import ECDSAAdd.Submission.Entrant.E12
 import Mathlib.Tactic
 import ECDSAAdd.Framework.WireRenamePool
-import ECDSAAdd.Submission.Entrant.CRT
+import ECDSAAdd.Submission.Entrant.E13
+import ECDSAAdd.Submission.Entrant.E14
 import ECDSAAdd.Framework.RecordedPaths
 import ECDSAAdd.Framework.MeasuredLocality
 
+-- ==== assemble.py: piece MainP1 [35898..] ====
+section
+section
+section
+namespace ECDSAAdd.Entrant.Stair44TailBounds
+open ECDSAAdd Arithmetic Secp256k1 ControlledPointLayout MappedCompressed CompressedPointDialog
+  CompressedAllocation CompressedFieldSupport DirectSkywalk E1QubitPlacement E1ReflectedPlacement
+  StairSquareHolesCore StairEntryRehost
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+open private fastSuffix from ECDSAAdd.Submission.Entrant.E14 in
+private theorem suffix_good : (E1Reflected.Square31.mS5 base (base 2400)).all
+    (fun x => good (StairPlaceFast.ugB (fastSuffix x))) = true := by decide +kernel
+open private prefix_eq prefix_good suffix_eq from ECDSAAdd.Submission.Entrant.E14 in
+theorem allGood (k : Fp) (q : Wire) (hq : q ∈ wires (routed k)) : good (StairPlaceFast.ugB q) = true := by
+  have h := List.mem_toFinset.mp (uses_labels k hq)
+  simp only [labels,List.mem_append,List.mem_map,List.mem_cons,List.not_mem_nil,or_false] at h
+  rcases h with ((⟨x,hx,rfl⟩|⟨x,hx,rfl⟩)|rfl|rfl)
+  · rw [prefix_eq]; exact List.all_eq_true.mp prefix_good x hx
+  · rw [suffix_eq]; exact List.all_eq_true.mp suffix_good x hx
+  · decide +kernel
+  · decide +kernel
+end ECDSAAdd.Entrant.Stair44TailBounds
+
+end
+
+section
+
+namespace ECDSAAdd.Entrant.Stair44Outer
+open Arithmetic MappedCompressed Secp256k1 BalancedField Baselines DirectSkywalk OB5
+open StairConcreteAssembly
+
+def kernelPlace (P : Program) := renameProgram (wireFn2 layout) P
+def phasePlace (P : Program) := kernelPlace (renameProgram Rolling1588Lifetime.phaseHost P)
+
+def reverseEnd := skywalkArithmeticClear base ++ renameProgram (sig 511) tickR ++
+  renameProgram (sig 510) (Rolling1588.unpackAtTick false 510 ++ InverseFive23.candidate15)
+def forwardEnd := Six505.merged6 ++ Six505.packP false ++ ForwardSixPlacement.after false ++ skywalkArithmeticClear base
+
+def divide : Program :=
+  phasePlace (Stair44WalkRun.forward true 409) ++ phasePlace checkpointPrimitives.firstPack ++
+    kernelPlace (StairHostsSchedule.entryFieldHosted checkpointPrimitives hostPlan) ++
+    phasePlace reverseEnd ++ phasePlace (Stair44WalkRun.backward false 490) ++
+    phasePlace (renameProgram Stair44WalkMap.first (FrontierEntry1591NativeH.inverse base))
+
+def multiply (k : Nat) : Program :=
+  phasePlace (Stair44WalkRun.forward false 489) ++ phasePlace forwardEnd ++
+    kernelPlace (StairHostsSchedule.exitFieldHosted checkpointPrimitives hostPlan) ++
+    phasePlace checkpointPrimitives.firstUnpack ++ phasePlace (Stair44WalkRun.backward true 409) ++
+    Stair44PointMap.switchX (phasePlace (ParityXExitInverse23Kernel.x1N k))
+
+def generic (cx cy : Fp) : Program :=
+  Stair44PointMap.encodeY (ParityUniform.entryYAll layout (-cy)) ++
+    Stair44PointMap.switchX (FlagEntry.entryXNew layout (FlagEntry.pkW layout) (-cx)) ++
+    divide ++ Stair44Square.program (ReflectionE1.correction cx) ++ multiply cx.val ++
+    Stair44PointMap.encodeY (ParityUniform.exitYAll layout cy)
+
+def borrowGeneric (cx cy : Fp) := renameProgram (Equiv.swap layout.doubleSelect layout.control)
+  (renameProgram (FlagTop.rho layout) (generic cx cy))
+
+def finite (C : Point) (cx cy : Fp) : Program :=
+  Stair44PointMap.encode (FlagTop.stageNew layout C (FlagEntry.pkW layout) ++
+    AboveFieldPointDevelop.encode C ++ AboveFieldPointDevelop.eraseB) ++
+    borrowGeneric cx cy ++ Stair44PointMap.encode (AboveFieldPointDevelop.loadB ++
+      AboveFieldPointDevelop.decode C ++ ControlPointEncodingDevelop.borrowOut C)
+
+def program (C : Point) : Program := match C with
+  | .zero => []
+  | @WeierstrassCurve.Affine.Point.some _ _ _ cx cy hc =>
+      renameProgram (Wrapper5.U layout) (finite (.some hc) cx cy)
+
+end ECDSAAdd.Entrant.Stair44Outer
+
+end
+
+section
+
+namespace ECDSAAdd.Entrant.Stair44Square
+open Arithmetic Secp256k1 StairSquareAssembly StairSquareContract StairSquareHolesCore
+set_option maxHeartbeats 1000000
+
+theorem routedMetrics (k : Fp) :
+    toffoliCount (StairEntryRehost.routed k) = toffoliCount (E1ReflectedPlacement.entryR L0 k) ∧
+    measurementCount (StairEntryRehost.routed k) = measurementCount (E1ReflectedPlacement.entryR L0 k) ∧
+    Challenge.gateSlots (StairEntryRehost.routed k) = Challenge.gateSlots (E1ReflectedPlacement.entryR L0 k) + 3 := by
+  obtain ⟨t,m,g⟩ := StairEntryRehost.counts k
+  have st : toffoliCount (swapBits 4374 4629) = 0 := rfl
+  have sm : measurementCount (swapBits 4374 4629) = 0 := rfl
+  have sg : Challenge.gateSlots (swapBits 4374 4629) = 3 := rfl
+  simp only [StairEntryRehost.routed,toffoliCount_append,measurementCount_append,
+    Challenge.gateSlots_append,t,m,g,st,sm,sg,Nat.add_zero,and_self]
+
+theorem routedPhysical (k : Fp) : GatePhysical (StairEntryRehost.routed k) := by
+  have p := E1ReflectedPlacement.entryR_physical L0 Baselines.layout_widths Baselines.layout_nodup k
+  rw [StairEntryRehost.stock_split,gatePhysical_append] at p
+  exact (gatePhysical_append _ _).mpr ⟨(gatePhysical_append _ _).mpr
+    ⟨hostRename_physical _ _ p.1,hostRename_physical _ _ p.2⟩,swapBits_physical _ _ (by decide)⟩
+
+theorem changingTail (P : Program) (k : Fp) :
+    toffoliCount (P ++ StairEntryRehost.routed k) = toffoliCount (P ++ StairSquareEntryR.entryRH k) ∧
+    measurementCount (P ++ StairEntryRehost.routed k) = measurementCount (P ++ StairSquareEntryR.entryRH k) ∧
+    Challenge.gateSlots (P ++ StairEntryRehost.routed k) = Challenge.gateSlots (P ++ StairSquareEntryR.entryRH k) + 3 := by
+  obtain ⟨t,m,g⟩ := routedMetrics k
+  obtain ⟨et,em⟩ := StairSquareEntryR.entryRH_counts k
+  simp only [toffoliCount_append,measurementCount_append,Challenge.gateSlots_append,
+    t,m,g,et,em,StairSquareEntryR.entryRH_slots,Nat.add_assoc,and_self]
+
+theorem metrics (k : Fp) :
+    toffoliCount (program k) + 1098 = toffoliCount (A161Generic.squareEntry L0 k) ∧
+    measurementCount (program k) + 814 = measurementCount (A161Generic.squareEntry L0 k) ∧
+    Challenge.gateSlots (program k) ≤ Challenge.gateSlots (A161Generic.squareEntry L0 k) + 5490123 := by
+  have h : toffoliCount (program k) = toffoliCount (squareN PDSplitLeafSquare.brC PDSplitLeafSquare.brB PDSplitLeafSquare.brA k) ∧
+      measurementCount (program k) = measurementCount (squareN PDSplitLeafSquare.brC PDSplitLeafSquare.brB PDSplitLeafSquare.brA k) ∧
+      Challenge.gateSlots (program k) = Challenge.gateSlots (squareN PDSplitLeafSquare.brC PDSplitLeafSquare.brB PDSplitLeafSquare.brA k) + 3 :=
+    changingTail _ _
+  have c := PDSplitLeafSquare.square_counts k
+  have s := PDSplitLeafSquare.square_slots_le k
+  exact ⟨by omega, by omega, by omega⟩
+
+theorem physical (k : Fp) : GatePhysical (program k) := by
+  have p := PDSplitLeafSquare.square_physical k
+  rw [squareN, gatePhysical_append] at p
+  exact (gatePhysical_append _ _).mpr ⟨p.1, routedPhysical _⟩
+end ECDSAAdd.Entrant.Stair44Square
+
+end
+
+section
+
+namespace ECDSAAdd.Entrant.Stair44Square
+open ECDSAAdd Arithmetic ControlledPointLayout Secp256k1 CompressedPointDialog
+  StairSquareContract StairSquareAssembly StairSquareSites
+set_option autoImplicit false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+attribute [local irreducible] run wires
+theorem hs_eq : hs = (List.range' 4840 35 ++ List.range' 4876 4) ++ List.range' 4835 5 := by decide +kernel
+theorem good_sites (q : Wire) (h : Stair44TailBounds.good q = true) :
+    q ∈ StairHoleSupport.recordArena ∧ q ∉ StairHoleSupport.oldHoles ∧ q ∉ hs := by
+  have old : ∀ v ∈ StairPhysicalLayout.oldHolesNat, Stair44TailBounds.good v = false := by decide +kernel
+  have retired : ∀ v ∈ hs, Stair44TailBounds.good v = false := by rw [hs_eq]; decide +kernel
+  refine ⟨?_,fun ho => Bool.noConfusion ((old q (StairPhysicalLayout.oldHoles_eq ▸ ho)).symm.trans h),
+    fun hr => Bool.noConfusion ((retired q hr).symm.trans h)⟩
+  rw [StairPhysicalLayout.recordArena_eq]
+  simp only [StairPhysicalLayout.arenaNat,List.mem_append,List.mem_cons,List.mem_range'_1,
+    List.not_mem_nil,or_false]
+  simp only [Stair44TailBounds.good,Bool.and_eq_true,Bool.or_eq_true,Nat.ble_eq,Nat.blt_eq,Nat.beq_eq] at h
+  rcases h.1 with (((((hq|hq)|hq)|hq)|hq)|hq)
+  · cases q with
+    | zero => decide
+    | succ n => cases n with
+      | zero => decide
+      | succ n => omega
+  all_goals first | (subst q; decide) | omega
+theorem tailPiece (k : Fp) : StairSiteAvoidance.PieceOK hs StairSiteAvoidance.UG (StairEntryRehost.routed k) := by
+  have spec (q : Wire) (hq : q ∈ wires (StairEntryRehost.routed k)) :=
+    good_sites _ (Stair44TailBounds.allGood k q hq)
+  have maps (q : Wire) : StairSiteAvoidance.UG q = StairPlaceFast.ugB q := StairPlaceFast.ug_eqB q
+  constructor
+  · intro q hq
+    rw [maps q]
+    exact ⟨(spec q hq).1,(spec q hq).2.1⟩
+  · intro q hq
+    rw [maps q]
+    exact (spec q hq).2.2
+private theorem fixedPlace : ∀ q ∈ hs, placeFn q = q := by
+  rw [hs_eq]
+  simp only [LT48K.placeFn_eq]
+  decide +kernel
+private theorem fixedUG : ∀ q ∈ hs, StairSiteAvoidance.UG q = q := by
+  rw [hs_eq]
+  change ∀ q ∈ _, Wrapper5.U _ ((Equiv.swap _ _) (StairOuterPlacement.rho Baselines.layout q)) = q
+  simp only [StairPlaceFast.ug_eqB]
+  decide +kernel
+theorem piece (k : Fp) : StairSiteAvoidance.PieceOK hs StairSiteAvoidance.UG (program k) := by
+  have avC := PDSplitLeafSquare.brC_avoids
+  have avB := PDSplitLeafSquare.brB_avoids
+  have avA := PDSplitLeafSquare.brA_avoids
+  have hostsGood : ∀ h ∈ PDSplitLeafSquare.allowedWires,
+      StairSiteAvoidance.UG (placeFn h) ∈ StairHoleSupport.recordArena ∧
+        StairSiteAvoidance.UG (placeFn h) ∉ StairHoleSupport.oldHoles := by
+    have allG : PDSplitLeafSquare.allowedWires.all
+        (fun w => Stair44TailBounds.good (StairPlaceFast.ugB (LT48K.placeF w))) = true := by
+      exact PDSplitLeafSquare.allowedPlacedGood
+    intro h hh
+    have hg := List.all_eq_true.mp allG h hh
+    have hmap : StairSiteAvoidance.UG (placeFn h) = StairPlaceFast.ugB (LT48K.placeF h) := by
+      rw [LT48K.placeFn_eq]; exact StairPlaceFast.ug_eqB _
+    rw [hmap]
+    exact ⟨(good_sites _ hg).1, (good_sites _ hg).2.1⟩
+  have arena := placedN_arenaB PDSplitLeafSquare.bodyAPlain PDSplitLeafSquare.bodyB
+    PDSplitLeafSquare.bodyCPlain PDSplitLeafSquare.brC PDSplitLeafSquare.brB PDSplitLeafSquare.brA
+    PDSplitLeafSquare.allowedWires
+    PDSplitLeafSquare.bodyAPlain_coarse PDSplitLeafSquare.bodyAPlain_fine
+    PDSplitLeafSquare.bodyCPlain_fine PDSplitLeafSquare.bodyB_ok.support
+    PDSplitLeafSquare.bodyB_normFlag
+    PDSplitLeafSquare.brC_support PDSplitLeafSquare.brB_support
+    PDSplitLeafSquare.brA_support hostsGood
+  have unplaced := coreN_avoids hs _ _ _ avC avB avA
+  apply StairSiteAvoidance.PieceOK.append _ (tailPiece _)
+  refine ⟨arena,?_⟩
+  intro x hx hxh
+  have ex : x = StairSiteAvoidance.UG x := UG_inj (fixedUG _ hxh).symm
+  unfold placedN at hx
+  rw [placed_wires, Finset.mem_image] at hx
+  obtain ⟨y,hy,rfl⟩ := hx
+  have ey : y = StairSiteAvoidance.UG (placeFn y) := placeFn_inj (ex.trans (fixedPlace _ hxh).symm)
+  rw [ey] at hy
+  exact unplaced _ hxh hy
+end ECDSAAdd.Entrant.Stair44Square
+
+end
+
+section
+
+namespace ECDSAAdd.Entrant.Stair44PhaseSites
+open ECDSAAdd Arithmetic MappedCompressed Secp256k1 Baselines StairSiteAvoidance StairSiteEasy
+  StairRestSupport Stair44Outer StairConcreteAssembly
+set_option maxRecDepth 100000
+set_option maxHeartbeats 12000000
+set_option linter.unusedSimpArgs false
+
+private theorem fromValid {P : Program} (chk : allSites valid P = true) : PieceOK holes PP P := by
+  apply Stair44OuterSites.fits
+  intro q hq
+  change Stair44OuterSites.fit (StairOuterPlacement.phasePlace q) = true
+  rw [StairPlaceFast.phasePlace_eqB]
+  exact allSites_sound chk q hq
+
+theorem reverseTail : PieceOK holes PP reverseEnd := by
+  unfold reverseEnd
+  exact ((fromValid (by decide +kernel)).append (fromValid (by decide +kernel))).append (fromValid (by decide +kernel))
+
+theorem forwardTail : PieceOK holes PP forwardEnd := by
+  unfold forwardEnd
+  exact (((fromValid (by decide +kernel)).append (fromValid (by decide +kernel))).append (fromValid (by decide +kernel))).append
+    (fromValid (by decide +kernel))
+
+theorem exitX (k : Nat) : PieceOK holes UG (Stair44PointMap.switchX (phasePlace (ParityXExitInverse23Kernel.x1N k))) := by
+  apply Stair44OuterSites.fits
+  intro q hq
+  simp only [Stair44PointMap.switchX,phasePlace,kernelPlace,renameProgram_support,Finset.mem_image] at hq
+  obtain ⟨_,⟨_,⟨x,hx,rfl⟩,rfl⟩,rfl⟩ := hq
+  exact Stair44OuterSites.exitX k x hx
+end ECDSAAdd.Entrant.Stair44PhaseSites
+
+end
+
+section
+
+namespace ECDSAAdd.Entrant.Stair44Physical
+open Arithmetic MappedCompressed Secp256k1 Baselines StairPhysicalV3 StairRestSupport
+  Stair44Outer StairConcreteAssembly Stair44WalkMap
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 30000
+attribute [local irreducible] wires GatePhysical
+
+end ECDSAAdd.Entrant.Stair44Physical
+
+end
+
+section
+
+namespace ECDSAAdd.Entrant.Stair44Resources
+open Arithmetic Secp256k1 MappedCompressed Baselines StairConcreteAssembly Stair44Outer Challenge
+set_option maxRecDepth 30000
+set_option maxHeartbeats 1500000
+attribute [local irreducible] toffoliCount measurementCount gateSlots
+
+/-- All three physical costs ignore wire labels and add across adjacent phases. -/
+structure Cost where
+  measure : Program → Nat
+  append (a b : Program) : measure (a ++ b) = measure a + measure b
+  rename (f : Wire → Wire) (a : Program) : measure (renameProgram f a) = measure a
+  forward (d : Bool) (n : Nat) : measure (Stair44WalkRun.forward d n) =
+    measure (Rolling1588TickGap.forward d 1 (15+n))
+  backward (d : Bool) (n : Nat) : measure (Stair44WalkRun.backward d n) =
+    measure (Rolling1588.reverse d 1 (15+n))
+
+def tc : Cost := ⟨toffoliCount,toffoliCount_append,fun f a => (renameProgram_counts f a).1,
+  fun d n => (Stair44WalkRun.metrics d n).1.1,fun d n => (Stair44WalkRun.metrics d n).2.1⟩
+def mc : Cost := ⟨measurementCount,measurementCount_append,fun f a => (renameProgram_counts f a).2,
+  fun d n => (Stair44WalkRun.metrics d n).1.2.1,fun d n => (Stair44WalkRun.metrics d n).2.2.1⟩
+def slots : Cost := ⟨gateSlots,gateSlots_append,rename_gateSlots,
+  fun d n => (Stair44WalkRun.metrics d n).1.2.2,fun d n => (Stair44WalkRun.metrics d n).2.2.2⟩
+
+theorem divide_eq (c : Cost) : c.measure divide = c.measure (hostedEntryRest layout) := by
+  simp only [divide,kernelPlace,phasePlace,hostedEntryRest,StairSchedule.stackForward6,
+    reverseEnd,InverseFive23.lastPhase15,InverseFive23.stackReverse15,InverseFive23.reverseTail15,
+    c.append,c.rename,c.forward,c.backward,Nat.add_assoc]
+
+theorem multiply_eq (c : Cost) (k : Nat) : c.measure (multiply k) = c.measure (hostedExitRest layout k) := by
+  simp only [multiply,kernelPlace,phasePlace,hostedExitRest,Stair44PointMap.switchX,forwardEnd,
+    Rolling1588TickGap.tailPhase,Rolling1588TickGap.stackForward,Six505.stackForward6,
+    StairHostsSchedule.lastXN,StairSchedule.stackReverse15,c.append,c.rename,c.forward,c.backward,Nat.add_assoc]
+
+-- assemble.py: dropped ECDSAAdd.Entrant.Stair44Resources.finite_eq
+theorem finite_sub (c : Cost) (C : Point) (cx cy : Fp) (d : Nat)
+    (sq : c.measure (Stair44Square.program (ReflectionE1.correction cx)) + d =
+      c.measure (StairSquareFinal.squareEntryHL StairSqLoopA.holes layout (ReflectionE1.correction cx))) :
+    c.measure (finite C cx cy) + d = c.measure (hostedFinite C cx cy) := by
+  simp only [finite,borrowGeneric,generic,hostedFinite,hostedMiddle,hostedBorrowGeneric,hostedGenericBlock,
+    hostedGeneric,hostedSecondStage,Stair44PointMap.encode,Stair44PointMap.encodeY,Stair44PointMap.switchX,
+    c.append,c.rename,divide_eq,multiply_eq]
+  omega
+
+theorem totals (C : Point) : toffoliCount (program C) ≤ 2167574 ∧ measurementCount (program C) ≤ 1519523 := by
+  have h := StairCountsHosted.count_totals C
+  change toffoliCount (concreteProgram C) ≤ 2168823 ∧ measurementCount (concreteProgram C) ≤ 1520337 at h
+  cases C with
+  | zero =>
+    change toffoliCount [] ≤ 2167574 ∧ measurementCount [] ≤ 1519523
+    simp [toffoliCount, measurementCount]
+  | @some cx cy hc =>
+    let k := ReflectionE1.correction cx
+    have old := StairSquareFinal.square_counts StairSqLoopA.holes k
+    have new := Stair44Square.metrics k
+    have ft := finite_sub tc (.some hc) cx cy 1249 (by
+      change toffoliCount (Stair44Square.program k) + 1249 = toffoliCount (StairSquareFinal.squareEntryHL _ layout k)
+      rw [StairSquareFinal.squareEntryHL_layout]; omega)
+    have fm := finite_sub mc (.some hc) cx cy 814 (by
+      change measurementCount (Stair44Square.program k) + 814 = measurementCount (StairSquareFinal.squareEntryHL _ layout k)
+      rw [StairSquareFinal.squareEntryHL_layout]; omega)
+    change toffoliCount _ + 1249 = toffoliCount _ at ft
+    change measurementCount _ + 814 = measurementCount _ at fm
+    simp only [program,concreteProgram,hostedWrapper,(renameProgram_counts _ _).1,
+      (renameProgram_counts _ _).2] at h ⊢
+    exact ⟨by omega, by omega⟩
+open StairSlotsPlan
+
+theorem slotBound (C : Point) : gateSlots (program C) ≤ 56351077 := by
+  cases C with
+  | zero => simp [program]
+  | @some cx cy hc =>
+    let C : Point := .some hc
+    let dE := v3Plan.entryDelta v3Costs v3Boundary1806
+    let dX := v3Plan.exitDelta v3Costs v3Boundary1806
+    have de : gateSlots divide ≤ gateSlots (ParityStageBothInverse23.restEntry layout) + dE := by
+      have eq := divide_eq slots
+      change gateSlots divide = gateSlots (hostedEntryRest layout) at eq
+      rw [eq]
+      exact entryRestOf_slots_le checkpointPrimitives hostPlan _ _ v3WalkFacts
+        (v3GroupFacts _) (v3BoundaryFacts _) layout
+    have dx : gateSlots (multiply cx.val) ≤ gateSlots (ParityXExitInverse23Kernel.restXXN layout cx.val) + dX := by
+      have eq := multiply_eq slots cx.val
+      change gateSlots (multiply cx.val) = gateSlots (hostedExitRest layout cx.val) at eq
+      rw [eq]
+      exact exitRestOf_slots_le checkpointPrimitives hostPlan _ _ v3WalkFacts
+        (v3GroupFacts _) (v3BoundaryFacts _) layout cx.val
+    have sq : gateSlots (Stair44Square.program (ReflectionE1.correction cx)) ≤
+        gateSlots (A161Generic.squareEntry layout (ReflectionE1.correction cx)) + 5490123 :=
+      (Stair44Square.metrics (ReflectionE1.correction cx)).2.2
+    have gen : gateSlots (generic cx cy) ≤ gateSlots (FlagExit.genericN layout cx cy) + (dE + dX) + 5490123 := by
+      simp only [generic,FlagExit.genericN,FlagExit.secondStageN,Stair44PointMap.encodeY,
+        Stair44PointMap.switchX,gateSlots_append,rename_gateSlots]
+      omega
+    have whole : gateSlots (program C) ≤ gateSlots (AboveFieldPointDevelop.programQ C) + (dE + dX) + 5490123 := by
+      simp only [C,program,finite,borrowGeneric,Stair44PointMap.encode,AboveFieldPointDevelop.programQ,
+        AboveFieldPointDevelop.wrapperBorrow,AboveFieldPointDevelop.finiteBorrow,AboveFieldPointDevelop.middle,
+        ControlPointEncodingDevelop.borrowGeneric,ControlPointEncodingDevelop.genericBlock,
+        gateSlots_append,rename_gateSlots] at ⊢
+      omega
+    have sum : dE + dX = 335174 := v3_slotDelta_1806
+    have old := AboveFieldPointDevelop.program_slots_Q C
+    change gateSlots (program C) ≤ 56351077
+    omega
+end ECDSAAdd.Entrant.Stair44Resources
+
+end
+
+section
+
+namespace ECDSAAdd.Entrant.Stair44FieldSites
+open ECDSAAdd Arithmetic MappedCompressed Secp256k1 Baselines StairSiteAvoidance StairSiteEasy
+  StairConcreteAssembly Stair44Outer
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+set_option linter.unusedSimpArgs false
+
+-- assemble.py: dropped ECDSAAdd.Entrant.Stair44FieldSites.entryTail
+-- assemble.py: dropped ECDSAAdd.Entrant.Stair44FieldSites.exitHead
+-- assemble.py: dropped ECDSAAdd.Entrant.Stair44FieldSites.entry
+-- assemble.py: dropped ECDSAAdd.Entrant.Stair44FieldSites.exit
+end ECDSAAdd.Entrant.Stair44FieldSites
+
+end
+
+section
+
+namespace ECDSAAdd.Entrant.Stair44Release
+open Arithmetic Secp256k1 Challenge Baselines StairSiteAvoidance Stair44Outer
+set_option maxRecDepth 30000
+set_option maxHeartbeats 2000000
+attribute [local irreducible] wires renameProgram qubits toffoliCount measurementCount gateSlots
+
+abbrev holes := StairPhysicalInventory.physicalHoles
+
+theorem squareSites (k : Fp) : PieceOK holes UG (Stair44Square.program k) := by
+  have sub : ∀ q ∈ holes, q ∈ Stair44Square.hs := by
+    change ∀ q ∈ StairPhysicalInventory.physicalHoles, _
+    rw [StairPhysicalLayout.physicalHoles_eq_nat,Stair44Square.hs_eq]
+    decide +kernel
+  have s := Stair44Square.piece k
+  exact ⟨s.1,fun q hq h => s.2 q hq (sub _ h)⟩
+end ECDSAAdd.Entrant.Stair44Release
+
+end
+
+section
+
+namespace ECDSAAdd.Entrant.StairPacket.PartialSites
+open Partial Arithmetic MappedCompressed StairSiteAvoidance
+set_option maxRecDepth 50000
+set_option maxHeartbeats 4000000
+
+-- The generic window's domain (K2's `WindowCovered.domainW`): `[101,529] [786,1045] [1049,1300] [1556,1812]`.
+def domain (q : Nat) := (56 ≤ q && q ≤ 529) || (786 ≤ q && q ≤ 1045) || (1049 ≤ q && q ≤ 1300) || (1556 ≤ q && q ≤ 1812)
+
+theorem domain_eq (q : Nat) : domain q = WindowCovered.domainW q := rfl
+
+def Covered (P : Program) : Prop := ∀ q ∈ wires P, domain q = true
+
+private theorem interval0 : (List.range' 101 429).all (fun q => Stair44PhaseSites.valid (Stair44WalkMap.rest q)) = true := by decide +kernel
+private theorem interval0l : (List.range' 86 15).all (fun q => Stair44PhaseSites.valid (Stair44WalkMap.rest q)) = true := by decide +kernel
+private theorem interval0ll : (List.range' 71 15).all (fun q => Stair44PhaseSites.valid (Stair44WalkMap.rest q)) = true := by decide +kernel
+private theorem interval0lll : (List.range' 56 15).all (fun q => Stair44PhaseSites.valid (Stair44WalkMap.rest q)) = true := by decide +kernel
+private theorem interval1 : (List.range' 786 260).all (fun q => Stair44PhaseSites.valid (Stair44WalkMap.rest q)) = true := by decide +kernel
+private theorem interval2 : (List.range' 1049 252).all (fun q => Stair44PhaseSites.valid (Stair44WalkMap.rest q)) = true := by decide +kernel
+private theorem interval3 : (List.range' 1556 257).all (fun q => Stair44PhaseSites.valid (Stair44WalkMap.rest q)) = true := by decide +kernel
+
+theorem valid {q : Wire} (h : domain q = true) : Stair44PhaseSites.valid (Stair44WalkMap.rest q) = true := by
+  simp only [domain,Bool.or_eq_true,Bool.and_eq_true,decide_eq_true_eq,or_assoc] at h
+  rcases h with ⟨lo,hi⟩ | ⟨lo,hi⟩ | ⟨lo,hi⟩ | ⟨lo,hi⟩
+  · by_cases hq : (q:Nat) < 101
+    · by_cases hq2 : (q:Nat) < 86
+      · by_cases hq3 : (q:Nat) < 71
+        · exact List.all_eq_true.mp interval0lll q (by simp only [List.mem_range'_1]; (try unfold Wire at *); omega)
+        · exact List.all_eq_true.mp interval0ll q (by simp only [List.mem_range'_1]; (try unfold Wire at *); omega)
+      · exact List.all_eq_true.mp interval0l q (by simp only [List.mem_range'_1]; (try unfold Wire at *); omega)
+    · exact List.all_eq_true.mp interval0 q (by simp only [List.mem_range'_1]; (try unfold Wire at *); omega)
+  · exact List.all_eq_true.mp interval1 q (by simp only [List.mem_range'_1]; omega)
+  · exact List.all_eq_true.mp interval2 q (by simp only [List.mem_range'_1]; omega)
+  · exact List.all_eq_true.mp interval3 q (by simp only [List.mem_range'_1]; omega)
+
+end ECDSAAdd.Entrant.StairPacket.PartialSites
+
+end
+
+end
+end
+
+-- ==== assemble.py: piece Mixed20D [12..] ====
+section
 -- ==== begin: declarations continued from module CRT ====
 section
 set_option linter.unnecessarySeqFocus false
@@ -16,6 +470,80 @@ section
 section
 set_option maxRecDepth 30000
 set_option maxHeartbeats 4000000
+
+namespace ECDSAAdd.Entrant.StairPacket.ScopeBelow
+open ECDSAAdd
+
+/-! `wires p ⊆ Finset.range n` from one linear per-gate check, so the kernel evaluates no `Finset` unions
+(P4a, replay hunt 12/01). -/
+
+def corrOK (n : Nat) : Correction → Bool
+  | .Z t => decide (t < n)
+  | .CZ a b => decide (a < n) && decide (b < n)
+
+def instrBelow (n : Nat) : Instr → Bool
+  | .X t => decide (t < n)
+  | .CX c t => decide (c < n) && decide (t < n)
+  | .CCX a b t => decide (a < n) && (decide (b < n) && decide (t < n))
+  | .measureX t c₀ c₁ => decide (t < n) && (c₀.all (corrOK n) && c₁.all (corrOK n))
+
+theorem corrBelow_sound (n : Nat) :
+    ∀ cs : List Correction, cs.all (corrOK n) = true → ∀ q ∈ correctionWires cs, q < n
+  | [], _, q, hq => by simp [correctionWires] at hq
+  | .Z t :: cs, h, q, hq => by
+    simp only [List.all_cons, corrOK, Bool.and_eq_true, decide_eq_true_eq] at h
+    simp only [correctionWires, Finset.mem_union, Finset.mem_singleton] at hq
+    rcases hq with rfl | hq
+    · exact h.1
+    · exact corrBelow_sound n cs h.2 q hq
+  | .CZ a b :: cs, h, q, hq => by
+    simp only [List.all_cons, corrOK, Bool.and_eq_true, decide_eq_true_eq] at h
+    simp only [correctionWires, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton] at hq
+    rcases hq with (rfl | rfl) | hq
+    · exact h.1.1
+    · exact h.1.2
+    · exact corrBelow_sound n cs h.2 q hq
+
+theorem instrBelow_sound (n : Nat) (i : Instr) (h : instrBelow n i = true) : ∀ q ∈ i.wires, q < n := by
+  intro q hq
+  cases i with
+  | X t =>
+    simp only [instrBelow, decide_eq_true_eq] at h
+    simp only [Instr.wires, Finset.mem_singleton] at hq
+    exact hq ▸ h
+  | CX c t =>
+    simp only [instrBelow, Bool.and_eq_true, decide_eq_true_eq] at h
+    simp only [Instr.wires, Finset.mem_insert, Finset.mem_singleton] at hq
+    rcases hq with rfl | rfl
+    · exact h.1
+    · exact h.2
+  | CCX a b t =>
+    simp only [instrBelow, Bool.and_eq_true, decide_eq_true_eq] at h
+    simp only [Instr.wires, Finset.mem_insert, Finset.mem_singleton] at hq
+    rcases hq with rfl | rfl | rfl
+    · exact h.1
+    · exact h.2.1
+    · exact h.2.2
+  | measureX t c₀ c₁ =>
+    simp only [instrBelow, Bool.and_eq_true, decide_eq_true_eq] at h
+    simp only [Instr.wires, Finset.mem_union, Finset.mem_singleton] at hq
+    rcases hq with (rfl | hq) | hq
+    · exact h.1
+    · exact corrBelow_sound n c₀ h.2.1 q hq
+    · exact corrBelow_sound n c₁ h.2.2 q hq
+
+theorem wires_sub_range (n : Nat) :
+    ∀ p : Program, p.all (instrBelow n) = true → wires p ⊆ Finset.range n
+  | [], _ => by simp [wires]
+  | i :: p, h => by
+    simp only [List.all_cons, Bool.and_eq_true] at h
+    intro q hq
+    simp only [wires, Finset.mem_union] at hq
+    rcases hq with hq | hq
+    · exact Finset.mem_range.mpr (instrBelow_sound n i h.1 q hq)
+    · exact wires_sub_range n p h.2 hq
+
+end ECDSAAdd.Entrant.StairPacket.ScopeBelow
 
 namespace ECDSAAdd.Entrant.StairPacket.LateResidue265
 
@@ -580,7 +1108,7 @@ private theorem shift_scope (mirror : Bool) : wires (shiftProgram mirror) ⊆ Fi
 
 set_option maxRecDepth 7000 in
 private theorem correction_scope_forward : wires (corrections false) ⊆ Finset.range 144 := by
-  decide +kernel
+  exact ScopeBelow.wires_sub_range 144 _ (by decide +kernel)
 
 private theorem correction_scope (mirror : Bool) : wires (corrections mirror) ⊆ Finset.range 144 := by
   cases mirror
@@ -1645,7 +2173,7 @@ private theorem shift_scope (mirror : Bool) : wires (shiftProgram mirror) ⊆ Fi
 
 set_option maxRecDepth 7000 in
 private theorem correction_scope_forward : wires (corrections false) ⊆ Finset.range 135 := by
-  decide +kernel
+  exact ScopeBelow.wires_sub_range 135 _ (by decide +kernel)
 
 private theorem correction_scope (mirror : Bool) : wires (corrections mirror) ⊆ Finset.range 135 := by
   cases mirror
@@ -2709,7 +3237,7 @@ private theorem shift_scope (mirror : Bool) : wires (shiftProgram mirror) ⊆ Fi
 
 set_option maxRecDepth 7000 in
 private theorem correction_scope_forward : wires (corrections false) ⊆ Finset.range 125 := by
-  decide +kernel
+  exact ScopeBelow.wires_sub_range 125 _ (by decide +kernel)
 
 private theorem correction_scope (mirror : Bool) : wires (corrections mirror) ⊆ Finset.range 125 := by
   cases mirror
@@ -3768,7 +4296,7 @@ private theorem shift_scope (mirror : Bool) : wires (shiftProgram mirror) ⊆ Fi
 
 set_option maxRecDepth 7000 in
 private theorem correction_scope_forward : wires (corrections false) ⊆ Finset.range 115 := by
-  decide +kernel
+  exact ScopeBelow.wires_sub_range 115 _ (by decide +kernel)
 
 private theorem correction_scope (mirror : Bool) : wires (corrections mirror) ⊆ Finset.range 115 := by
   cases mirror
@@ -4823,7 +5351,7 @@ private theorem shift_scope (mirror : Bool) : wires (shiftProgram mirror) ⊆ Fi
 
 set_option maxRecDepth 7000 in
 private theorem correction_scope_forward : wires (corrections false) ⊆ Finset.range 105 := by
-  decide +kernel
+  exact ScopeBelow.wires_sub_range 105 _ (by decide +kernel)
 
 private theorem correction_scope (mirror : Bool) : wires (corrections mirror) ⊆ Finset.range 105 := by
   cases mirror
@@ -6714,9 +7242,43 @@ private theorem moves20_ok : ∀ j : Fin 10,
       decide (p.1 ≠ p.2) && WindowCovered.domainW p.1 && WindowCovered.domainW p.2) = true := by
   decide +kernel
 
+/-! Accumulator forms of the ripple generators `addG` / `chainG`: same gate lists, but the kernel builds them in
+linear time (the originals nest one `++` per level, so evaluating them is quadratic in the width). Use by
+rewriting a goal with `addG_eq_fast20` / `chainG_eq_fast20` before `decide +kernel` (P4a, replay hunt 12/01). -/
+
+def addGF20 : List Wire → List Wire → Wire → List Gate → List Gate
+  | y::y'::ys, c::cs, cin, k => .make y cin c :: addGF20 (y'::ys) cs c (.pop y cin c :: .cx cin y :: k)
+  | [y], _, cin, k => .cx cin y :: k
+  | _, _, _, k => k
+
+theorem addGF20_eq : ∀ (ys cs : List Wire) (cin : Wire) (k : List Gate), addGF20 ys cs cin k = Partial.addG ys cs cin ++ k
+  | [], _, _, _ => by simp [addGF20, Partial.addG]
+  | [y], _, _, _ => by simp [addGF20, Partial.addG]
+  | _::_::_, [], _, _ => by simp [addGF20, Partial.addG]
+  | y::y'::ys, c::cs, cin, k => by
+      rw [addGF20, Partial.addG, addGF20_eq (y'::ys) cs c]; simp
+
+theorem addG_eq_fast20 (ys cs : List Wire) (cin : Wire) : Partial.addG ys cs cin = addGF20 ys cs cin [] := by
+  rw [addGF20_eq, List.append_nil]
+
+def chainGF20 (c seq : Nat → Wire) (body : List Gate) : Nat → Nat → List Gate → List Gate
+  | _, 0, k => body ++ k
+  | i, n+1, k => .make (c i) (seq i) (c (i+1)) :: chainGF20 c seq body (i+1) n (.pop (c i) (seq i) (c (i+1)) :: k)
+
+theorem chainGF20_eq (c seq : Nat → Wire) (body : List Gate) :
+    ∀ (i n : Nat) (k : List Gate), chainGF20 c seq body i n k = Partial.chainG c seq body i n ++ k
+  | _, 0, _ => by simp [chainGF20, Partial.chainG]
+  | i, n+1, k => by
+      rw [chainGF20, Partial.chainG, chainGF20_eq c seq body (i+1) n]; simp
+
+theorem chainG_eq_fast20 (c seq : Nat → Wire) (body : List Gate) (i n : Nat) :
+    Partial.chainG c seq body i n = chainGF20 c seq body i n [] := by
+  rw [chainGF20_eq, List.append_nil]
+
 private theorem after20_tail_ok : ∀ j : Fin 10,
     (glueG3_20 (start20 j) ++ leaveLowStore20 (start20 j) ++ leaveStoreMapped20 (start20 j) ++
       leaveLowClose20 (start20 j)).all (fun g => proper g && g.wires.all WindowCovered.domainW) = true := by
+  simp only [leaveLowStore20, leaveStoreMapped20, addG_eq_fast20, chainG_eq_fast20]
   decide +kernel
 
 theorem leaveAfter20_ok (j : Fin 10) :
@@ -20267,6 +20829,7 @@ private def storeAllow1_20 (s : Nat) : Nat :=
 
 private theorem storePart1_check : ∀ j : Fin 10,
     checkMask (storePart1_20 (start20 j)) (GateMirror.interval 1559 44) (storeAllow1_20 (start20 j)) = true := by
+  simp only [storePart1_20, storePart1Mid20, chainG_eq_fast20]
   decide +kernel
 
 private theorem storePart1Mid_no1558 : ∀ j : Fin 10,
@@ -21955,6 +22518,7 @@ private def hasTargets (j : Fin 10) : Prop :=
 
 private theorem targets : ∀ j : Fin 10, hasTargets j := by
   unfold hasTargets
+  simp only [leaveAdjust20, leaveAdjustCore20, Partial.adjustG, addG_eq_fast20]
   decide +kernel
 
 private theorem joinOffB : ∀ j : Fin 10,
@@ -22119,1784 +22683,5 @@ set_option maxHeartbeats 2500000
 set_option linter.unusedSimpArgs false
 
 
-theorem barrelAvoidsCompanion (j : Fin 10) (mirror : Bool) :
-    (b0P20 (start20 j) - 1 : Wire) ∉ wires (barrel20 (start20 j) mirror) := by
-  intro used
-  have geometry := geom20_facts j
-  have companion : b0P20 (start20 j) - 1 = 786 + sbP20 (start20 j) := by
-    unfold b0P20
-    omega
-  rcases barrel20_wires j mirror _ used with ⟨i, hi, eq⟩ | ⟨i, hi, eq⟩ | tag
-  · rcases bank20_cases j (i := i) (by omega) with ⟨_, bank⟩ |
-      ⟨_, _, bank, low, _⟩ | ⟨_, bank, low, _⟩ <;>
-      (rw [companion, bank] at eq; unfold Wire at *; omega)
-  · have pool := pool20_cases j (22 + i)
-    rcases pool with ⟨_, atPool⟩ | ⟨_, atPool⟩ <;>
-      (rw [companion, atPool] at eq; unfold Wire at *; omega)
-  · have bounds := tagsP20_range _ tag
-    rw [companion] at bounds
-    unfold Wire at *
-    omega
-
-
-
-private def entryTail (s : Nat) (reduced : Bool) : List Gate :=
-  let h := sbP20 s
-  (if reduced then shortCell20 s h else cell21_20 s h) ++ headEnd20 s h ++
-    [if reduced then .pop (s + 35) (h + 807) (s + h + 57)
-      else .ccx (s + 35) (h + 807) (s + h + 57)] ++ headA1_20 s
-
-private theorem entryTailKeepsA : ∀ (j : Fin 10) (reduced : Bool),
-    let s := start20 j
-    (entryTail s reduced).all (fun g => decide (GateMirror.target g ≠ a0P20 s - 1)) = true := by
-  decide +kernel
-
-attribute [local irreducible] run in
-theorem reducedEntryA (j : Fin 10) (s : State) (reducedTape fullTape : List Bool) :
-    let sc := start20 j
-    let low := a0P20 sc - 1
-    (run (GateMirror.forward (beforeEntry sc)) reducedTape s).basis low =
-      (run (GateMirror.forward (LeaveCut20.entryLeave20 sc)) fullTape s).basis low := by
-  let sc := start20 j
-  let rows := firstRows20 sc (sbP20 sc)
-  let low := a0P20 sc - 1
-  have keep (reduced : Bool) : ∀ g ∈ entryTail sc reduced, GateMirror.target g ≠ low :=
-    fun g hg => of_decide_eq_true (List.all_eq_true.mp (entryTailKeepsA j reduced) g hg)
-  have full : LeaveCut20.entryLeave20 sc = rows ++ entryTail sc false := by
-    unfold LeaveCut20.entryLeave20
-    rw [fix0P20_split5]
-    simp only [entryTail, headA1_20, rows, Bool.false_eq_true, ↓reduceIte, List.append_assoc]
-  have reduced : beforeEntry sc = rows ++ entryTail sc true := by
-    simp only [beforeEntry, commonEntry, entryTail, rows, Bool.false_eq_true, ↓reduceIte, List.append_assoc]
-  have afterRows (mode : Bool) (tape : List Bool) :
-      (run (GateMirror.forward (rows ++ entryTail sc mode)) tape s).basis low =
-        (run (GateMirror.forward rows) tape s).basis low := by
-    rw [forward_app, run_append, run_take]
-    exact CRTBarrel.FlagCut.keeps_of_targets _ _ (keep mode) _ _
-  change (run (GateMirror.forward (beforeEntry sc)) reducedTape s).basis low =
-    (run (GateMirror.forward (LeaveCut20.entryLeave20 sc)) fullTape s).basis low
-  rw [reduced, full]
-  have sameBasis := congrFun (LeaveCut20.run_basis_any20 (GateMirror.forward rows) reducedTape fullTape s s rfl) low
-  exact (afterRows true reducedTape).trans (sameBasis.trans (afterRows false fullTape).symm)
-
-
-
-private def middleGates (s : Nat) : List Gate :=
-  beforeRest s ++ fix8P20 s ++ joinCore s
-
-private theorem noCompanion : ∀ j : Fin 10,
-    let s := start20 j
-    (middleGates s).all (fun g => !(g.wires.contains (b0P20 s - 1))) = true := by
-  decide +kernel
-
-theorem middleGatesAvoidCompanion (j : Fin 10) :
-    let s := start20 j
-    AllW (fun q => q ≠ b0P20 s - 1) (beforeRest s) ∧
-    AllW (fun q => q ≠ b0P20 s - 1) (fix8P20 s) ∧
-    AllW (fun q => q ≠ b0P20 s - 1) (joinCore s) := by
-  let s := start20 j
-  have all : AllW (fun q => q ≠ b0P20 s - 1) (middleGates s) := by
-    intro g hg q hq
-    rintro rfl
-    have absent := List.all_eq_true.mp (noCompanion j) g hg
-    simp [List.contains_iff_mem] at absent
-    exact absent (show b0P20 (start20 j) - 1 ∈ g.wires from hq)
-  simpa only [s, middleGates, allW_append_iff, and_assoc] using all
-
-private theorem glueDistinct : ∀ j : Fin 10,
-    let s := start20 j
-    e0P20 s + 6 ≠ bankW20 s 0 ∧ tagsP20.getD 0 0 ≠ bankW20 s 0 ∧
-    b0P20 s - 1 ≠ e0P20 s + 6 ∧ b0P20 s - 1 ≠ bankW20 s 0 ∧
-    b0P20 s - 1 ≠ tagsP20.getD 0 0 := by
-  decide +kernel
-
-theorem runOldGlue (j : Fin 10) (state : State) (tape : List Bool) :
-    let s := start20 j
-    let low := b0P20 s - 1
-    run (GateMirror.forward (glueG3_20 s)) tape state =
-      ⟨state.phase, writeBit state.basis low (state.basis low ^^
-        (state.basis (tagsP20.getD 0 0) && (state.basis (bankW20 s 0) ^^ state.basis (e0P20 s + 6))))⟩ := by
-  obtain ⟨cb, xb, tc, tb, tx⟩ := glueDistinct j
-  exact LeaveJ7.run_g3 _ _ _ _ cb xb tc tb tx tape state
-
-theorem replaceTwo (pre first mid second tail : List Gate)
-    (firstF firstR secondF secondR : Program) (s : State)
-    (valid : CRTBarrel.LeaveSplice.Valid s (pre ++ (first ++ (mid ++ (second ++ tail)))))
-    (firstForward : ∀ t, run firstF t (run (GateMirror.forward pre) [] s) =
-      run (GateMirror.forward first) [] (run (GateMirror.forward pre) [] s))
-    (firstReverse : ∀ t, run firstR t
-      (run (GateMirror.forward first) [] (run (GateMirror.forward pre) [] s)) =
-        run (GateMirror.forward pre) [] s)
-    (secondForward : ∀ t, run secondF t (run (GateMirror.forward (pre ++ (first ++ mid))) [] s) =
-      run (GateMirror.forward second) [] (run (GateMirror.forward (pre ++ (first ++ mid))) [] s))
-    (secondReverse : ∀ t, run secondR t
-      (run (GateMirror.forward second) [] (run (GateMirror.forward (pre ++ (first ++ mid))) [] s)) =
-        run (GateMirror.forward (pre ++ (first ++ mid))) [] s) :
-    (∀ m, run (GateMirror.forward pre ++ firstF ++ GateMirror.forward mid ++ secondF ++
-      GateMirror.forward tail) m s =
-        run (GateMirror.forward (pre ++ (first ++ (mid ++ (second ++ tail))))) m s) ∧
-    (∀ m n, run (inverse tail ++ secondR ++ inverse mid ++ firstR ++ inverse pre) n
-      (run (GateMirror.forward pre ++ firstF ++ GateMirror.forward mid ++ secondF ++
-        GateMirror.forward tail) m s) = s) := by
-  have expanded :
-      CRTBarrel.LeaveSplice.Valid s (pre ++ (first ++ (mid ++ (second ++ (tail ++ ([] ++ ([] ++ ([] ++ [])))))))) := by
-    simpa only [List.nil_append, List.append_nil] using valid
-  have replacement := CRTBarrel.FlagCut4.replace4 pre first mid second tail [] [] [] []
-    firstF firstR secondF secondR [] [] [] [] s expanded
-    firstForward firstReverse secondForward secondReverse
-    (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
-  simpa only [GateMirror.forward, inverse, List.map_nil, List.reverse_nil, List.nil_append,
-    List.append_nil] using replacement
-
 end ECDSAAdd.Entrant.StairPacket.Shadow20.WideSelectorNormalized
-
-
-namespace ECDSAAdd.Entrant.StairPacket.Shadow20.Trans150
-open ECDSAAdd.Arithmetic
-open ECDSAAdd.Entrant.StairPacket
-open ECDSAAdd.Entrant.StairPacket.Partial
-open ECDSAAdd.Entrant.StairPacket.GateMirror
-open ECDSAAdd.Entrant.StairPacket.Shadow20
-open CRTBarrel.LeaveSplice CRTBarrel.FlagCut
-
-/-- Generic low-link splice: if `u` is clean right after the old link in a reference run `Q`
-whose prefix agrees with `P` up to the link, the old link `make; cx; x; pop` can be replaced
-by `x; pop` on `u`, keeping validity and the forward run. -/
-theorem lowLinkSplice (P Pr pre post tail Q : List Gate) (x y t u : Wire) (uB : State)
-    (v : Valid uB (P ++ (pre ++ ([.make x y t, .cx t u, .x u, .pop x y t] ++ (post ++ tail)))))
-    (prefEq : run (GateMirror.forward P) [] uB = run (GateMirror.forward Pr) [] uB)
-    (hQ : Q = Pr ++ (pre ++ ([.make x y t, .cx t u, .x u, .pop x y t] ++ post)))
-    (hclean : (run (GateMirror.forward Q) [] uB).basis u = false)
-    (keep : post.all (fun g => decide (GateMirror.target g ≠ u)) = true)
-    (xu : x ≠ u) (yu : y ≠ u) (tu : t ≠ u) (xt : x ≠ t) (yt : y ≠ t) :
-    Valid uB (P ++ (pre ++ ([.x u, .pop x y u] ++ (post ++ tail)))) ∧
-    run (GateMirror.forward (P ++ (pre ++ ([.x u, .pop x y u] ++ (post ++ tail))))) [] uB =
-      run (GateMirror.forward (P ++ (pre ++ ([.make x y t, .cx t u, .x u, .pop x y t] ++ (post ++ tail))))) [] uB := by
-  have hu : (run (GateMirror.forward ((P ++ pre) ++ [.make x y t, .cx t u, .x u, .pop x y t])) [] uB).basis u = false := by
-    have e1 : run (GateMirror.forward ((P ++ pre) ++ [.make x y t, .cx t u, .x u, .pop x y t])) [] uB =
-        run (GateMirror.forward ((Pr ++ pre) ++ [.make x y t, .cx t u, .x u, .pop x y t])) [] uB := by
-      rw [run_nil_append, run_nil_append P, prefEq, ← run_nil_append Pr, ← run_nil_append]
-    have e2 : (run (GateMirror.forward Q) [] uB).basis u =
-        (run (GateMirror.forward ((Pr ++ pre) ++ [.make x y t, .cx t u, .x u, .pop x y t])) [] uB).basis u := by
-      rw [hQ, show Pr ++ (pre ++ ([.make x y t, .cx t u, .x u, .pop x y t] ++ post)) =
-        ((Pr ++ pre) ++ [.make x y t, .cx t u, .x u, .pop x y t]) ++ post by simp only [List.append_assoc],
-        run_nil_append]
-      exact DeadJoin.keeps_targets post u (fun g hg => of_decide_eq_true (List.all_eq_true.mp keep g hg)) _
-    rw [e1, ← e2]; exact hclean
-  have raw : DeadJoin.RawValid uB ((P ++ pre) ++ ([.make x y t, .cx t u, .x u, .pop x y t] ++ (post ++ tail))) := by
-    have v' := v
-    rw [show P ++ (pre ++ ([.make x y t, .cx t u, .x u, .pop x y t] ++ (post ++ tail))) =
-      (P ++ pre) ++ ([.make x y t, .cx t u, .x u, .pop x y t] ++ (post ++ tail)) by simp only [List.append_assoc]] at v'
-    exact ⟨v'.physical, v'.prepared, v'.ready⟩
-  have hu' : (run (GateMirror.forward ((P ++ pre) ++ [.make x y t, .cx t u, .x u, .pop x y t])) [] uB).basis u = false := hu
-  obtain ⟨vN, eqN⟩ := DI7Affine.rawReplaceLinkLow (P ++ pre) (post ++ tail) x y t u uB raw hu' xu yu tu xt yt
-  refine ⟨?_, ?_⟩
-  · rw [show P ++ (pre ++ ([.x u, .pop x y u] ++ (post ++ tail))) =
-      (P ++ pre) ++ ([.x u, .pop x y u] ++ (post ++ tail)) by simp only [List.append_assoc]]
-    exact ⟨vN.physical, vN.prepared, vN.ready⟩
-  · rw [show P ++ (pre ++ ([.x u, .pop x y u] ++ (post ++ tail))) =
-        ((P ++ pre) ++ [.x u, .pop x y u]) ++ (post ++ tail) by simp only [List.append_assoc],
-      show P ++ (pre ++ ([.make x y t, .cx t u, .x u, .pop x y t] ++ (post ++ tail))) =
-        ((P ++ pre) ++ [.make x y t, .cx t u, .x u, .pop x y t]) ++ (post ++ tail) by simp only [List.append_assoc],
-      run_nil_append _ (post ++ tail), run_nil_append _ (post ++ tail),
-      run_nil_append (P ++ pre), run_nil_append (P ++ pre), eqN]
-
-end ECDSAAdd.Entrant.StairPacket.Shadow20.Trans150
-
-namespace ECDSAAdd.Entrant.StairPacket.Shadow20.WideSelectorAssembly
-
-open Challenge Partial GateMirror CRTBarrel.FlagCut LeaveCut20 WideSelectorTransport WideSelectorNormalized
-set_option maxRecDepth 30000
-set_option maxHeartbeats 4000000
-set_option linter.unusedSimpArgs false
-
-private theorem oneCopy (a b : Wire) (s : State) (tape : List Bool) :
-    run [.CX a b] tape s = xorBit b (s.basis a) s := rfl
-
-theorem moveRecordedXor (p glue q : Program) (tape : List Bool) (s : State) (value : Bool)
-    (a b : Wire) (different : a ≠ b) (offP : b ∉ wires p) (offQ : b ∉ wires q)
-    (glueMeasurements : measurementCount glue = 0)
-    (glueAction : let edge := run p (tape.take (measurementCount p)) s
-      run glue [] edge = xorBit b value edge)
-    (delta : let edge := run p (tape.take (measurementCount p)) s
-      let joined := run q ((tape.drop (measurementCount p)).take (measurementCount q)) edge
-      (s.basis a ^^ joined.basis a) = value) :
-    run ([.CX a b] ++ p ++ q ++ [.CX a b]) tape s = run (p ++ glue ++ q) tape s := by
-  have copyMeasurements : measurementCount ([.CX a b] : Program) = 0 := rfl
-  let pm := tape.take (measurementCount p)
-  let qm := (tape.drop (measurementCount p)).take (measurementCount q)
-  have result := moveXor p q pm qm s value a b different offP offQ delta
-  simp only [List.append_assoc, run_append, glueMeasurements, copyMeasurements, List.drop_zero, List.take_zero,
-    oneCopy, glueAction]
-  simpa only [pm, qm, run_take] using result
-
-theorem undoRecordedXor (p q pInv qInv : Program) (tape undoTape : List Bool) (s : State)
-    (value : Bool) (a b : Wire) (different : a ≠ b) (offQ : b ∉ wires q)
-    (offQInv : b ∉ wires qInv) (offPInv : b ∉ wires pInv)
-    (undoP : ∀ m n, run pInv n (run p m s) = s)
-    (undoQ : ∀ l m n, run qInv n (run q m (run p l s)) = run p l s)
-    (delta : let edge := run p (tape.take (measurementCount p)) s
-      let joined := run q ((tape.drop (measurementCount p)).take (measurementCount q)) edge
-      (s.basis a ^^ joined.basis a) = value) :
-    let edge := run p (tape.take (measurementCount p)) s
-    let output := run q ((tape.drop (measurementCount p)).take (measurementCount q))
-      (xorBit b value edge)
-    run ([.CX a b] ++ qInv ++ pInv ++ [.CX a b]) undoTape output = s := by
-  have copyMeasurements : measurementCount ([.CX a b] : Program) = 0 := rfl
-  let pm := tape.take (measurementCount p)
-  let qm := (tape.drop (measurementCount p)).take (measurementCount q)
-  let qIm := undoTape.take (measurementCount qInv)
-  let pIm := (undoTape.drop (measurementCount qInv)).take (measurementCount pInv)
-  have result := undoMovedXor p q pInv qInv pm qm pIm qIm s value a b different offQ offQInv offPInv
-    (undoP pm pIm) (undoQ pm qm qIm) delta
-  simp only [List.append_assoc, run_append, copyMeasurements, List.drop_zero, List.take_zero, oneCopy]
-  exact result
-
-def normalizedLeave (j : Fin 10) : Program :=
-  let s := start20 j
-  GateMirror.forward (beforeRow s) ++ barrel20 s false ++ GateMirror.forward (afterRow s)
-
-def normalizedUnleave (j : Fin 10) : Program :=
-  let s := start20 j
-  inverse (afterRow s) ++ barrel20 s true ++ inverse (beforeRow s)
-
-def beforeJoin (s : Nat) : Program :=
-  GateMirror.forward (beforeRest s) ++ barrel20 s false ++ GateMirror.forward (fix8P20 s)
-
-def beforeJoinInv (s : Nat) : Program :=
-  inverse (fix8P20 s) ++ barrel20 s true ++ inverse (beforeRest s)
-
--- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Shadow20.WideSelectorAssembly.originalLeaveParts
-theorem normalizedLeaveParts (j : Fin 10) :
-    let s := start20 j
-    normalizedLeave j = GateMirror.forward (beforeEntryG2 s) ++
-      GateMirror.forward (copyCompanion s) ++ beforeJoin s ++ GateMirror.forward (joinCore s) ++
-      GateMirror.forward (copyCompanion s) ++ GateMirror.forward (afterRest s) := by
-  simp only [normalizedLeave, normalizedBeforeParts, normalizedAfterParts, beforeJoin,
-    forward_app, List.append_assoc]
-
-theorem normalizedUnleaveParts (j : Fin 10) :
-    let s := start20 j
-    normalizedUnleave j = inverse (afterRest s) ++ inverse (copyCompanion s) ++
-      inverse (joinCore s) ++ beforeJoinInv s ++ inverse (copyCompanion s) ++ inverse (beforeEntryG2 s) := by
-  simp only [normalizedUnleave, normalizedBeforeParts, normalizedAfterParts, beforeJoinInv,
-    inv_app, List.append_assoc]
-
-private theorem replaceContext (lead p q rest : Program)
-    (sem : ∀ m s, run p m s = run q m s)
-    (count : measurementCount p = measurementCount q) (m : List Bool) (s : State) :
-    run (lead ++ p ++ rest) m s = run (lead ++ q ++ rest) m s := by
-  simp only [List.append_assoc, run_append, count, sem]
-
-private theorem measureContext (lead p q rest : Program) (count : measurementCount p = measurementCount q) :
-    measurementCount (lead ++ p ++ rest) = measurementCount (lead ++ q ++ rest) := by
-  simp only [measurementCount_append, count]
-
-theorem sameEntry (j : Fin 10) :
-    let start := start20 j
-    let old := beforeEntry start
-    let new := beforeEntryG2 start
-    (∀ m s, run (GateMirror.forward old) m s = run (GateMirror.forward new) m s) ∧
-    measurementCount (GateMirror.forward old) = measurementCount (GateMirror.forward new) := by
-  let start := start20 j
-  let cutoff := sbP20 start
-  let w := g2Wire start cutoff
-  let old : List Gate :=
-    [.cx (w 1) (w 2), .x (w 2), .ccx (w 0) (w 1) (w 2), .make (w 3) (w 4) (w 5),
-     .ccx (w 5) (w 1) (w 2), .pop (w 3) (w 4) (w 5)]
-  let new : List Gate :=
-    [.make (w 3) (w 4) (w 5), .cx (w 0) (w 5), .make (w 5) (w 1) (w 2),
-     .cx (w 0) (w 5), .pop (w 3) (w 4) (w 5), .cx (w 1) (w 2), .x (w 2)]
-  have distinct : ∀ a ∈ Finset.range 6, ∀ b ∈ Finset.range 6, w a = w b → a = b := by
-    intro a ha b hb eq
-    exact congrArg Fin.val (g2WireInj j ⟨a, Finset.mem_range.mp ha⟩
-      ⟨b, Finset.mem_range.mp hb⟩ eq)
-  have phaseLocal (m : List Bool) (s : State) :
-      run (GateMirror.forward old) m s = run (GateMirror.forward new) m s :=
-    run_rename_eq_of_eq w (Finset.range 6) distinct _ _ (by decide) (by decide)
-      m m ⟨s.phase, fun q => s.basis (w q)⟩ s rfl (fun _ _ => rfl) (WideSelectorG2.forward6_eq _ m)
-  let head := commonEntry start ++ ((fix0P20 start cutoff).drop 67 ++ leaveFix1_20 start) ++
-    fix2Prefix cutoff
-  let tail := fix2Tail start cutoff
-  have oldFix : fix2P20 start (sbP20 start) = fix2Prefix (sbP20 start) ++ old ++ tail :=
-    originalFix2Parts start (sbP20 start)
-  have newFix : fix2Core start (sbP20 start) = fix2Prefix (sbP20 start) ++ new ++ tail :=
-    normalizedFix2CoreParts start (sbP20 start)
-  have oldCut : beforeEntry start = head ++ old ++ tail := by
-    simp only [beforeEntry, headA1_20, head, cutoff, oldFix, List.append_assoc]
-  have newCut : beforeEntryG2 start = head ++ new ++ tail := by
-    simp only [beforeEntryG2, head, cutoff, newFix, List.append_assoc]
-  have sameF : measurementCount (GateMirror.forward old) =
-      measurementCount (GateMirror.forward new) := rfl
-  have oldF : GateMirror.forward (beforeEntry start) =
-      GateMirror.forward head ++ GateMirror.forward old ++ GateMirror.forward tail := by
-    rw [oldCut, forward_app (head ++ old) tail, forward_app head old]
-  have newF : GateMirror.forward (beforeEntryG2 start) =
-      GateMirror.forward head ++ GateMirror.forward new ++ GateMirror.forward tail := by
-    rw [newCut, forward_app (head ++ new) tail, forward_app head new]
-  dsimp only
-  rw [oldF, newF]
-  exact ⟨replaceContext _ _ _ _ (fun m s => phaseLocal m s) sameF,
-    measureContext _ _ _ _ sameF⟩
-
-theorem companionOff (j : Fin 10) :
-    let s := start20 j
-    let b := b0P20 s - 1
-    b ∉ wires (beforeJoin s) ∧ b ∉ wires (beforeJoinInv s) ∧
-      b ∉ wires (GateMirror.forward (joinCore s)) ∧ b ∉ wires (inverse (joinCore s)) := by
-  obtain ⟨early, fixed, joined⟩ := middleGatesAvoidCompanion j
-  obtain ⟨earlyF, earlyR⟩ := allW_programs early
-  obtain ⟨fixedF, fixedR⟩ := allW_programs fixed
-  obtain ⟨joinF, joinR⟩ := allW_programs joined
-  dsimp only [beforeJoin, beforeJoinInv]
-  simp only [wires_append, Finset.mem_union, not_or]
-  exact ⟨⟨⟨fun used => earlyF _ used rfl, barrelAvoidsCompanion j false⟩, fun used => fixedF _ used rfl⟩,
-    ⟨⟨fun used => fixedR _ used rfl, barrelAvoidsCompanion j true⟩, fun used => earlyR _ used rfl⟩,
-    fun used => joinF _ used rfl, fun used => joinR _ used rfl⟩
-
-private theorem lowDistinct : ∀ j : Fin 10,
-    a0P20 (start20 j) - 1 ≠ b0P20 (start20 j) - 1 := by
-  decide +kernel
-
-def glueValue (start : Nat) (state : State) : Bool :=
-  state.basis (tagsP20.getD 0 0) &&
-    (state.basis (bankW20 start 0) ^^ state.basis (e0P20 start + 6))
-
-def reducedJoinCondition (j : Fin 10) (s : State) (m : List Bool) : Prop :=
-  let start := start20 j
-  let entry := GateMirror.forward (beforeEntry start)
-  let mid := beforeJoin start
-  let rows := GateMirror.forward (joinCore start)
-  let rest := m.drop (measurementCount entry)
-  let first := run entry (m.take (measurementCount entry)) s
-  let edge := run mid (rest.take (measurementCount mid)) first
-  let joined := run rows ((rest.drop (measurementCount mid)).take (measurementCount rows)) edge
-  let a := a0P20 start - 1
-  (first.basis a ^^ joined.basis a) = glueValue start edge
-
-def joinLead (s : Nat) : List Gate :=
-  KeptParity20.placed20 s ++ CRTBarrel.wordPre 1624 (colsC20 s)
-
-def highLast (s : Nat) : List Gate :=
-  pairGM false 1624 (a0P20 s - 1 + 21) (bankW20 s 21)
-
-def joinTail (s : Nat) : List Gate := CRTBarrel.wordPost 1624 (colsC20 s)
-
-private theorem fullJoinParts (j : Fin 10) :
-    let s := start20 j
-    leaveJoinMove20 s = joinLead s ++ (highLast s ++ joinTail s) := by
-  let s := start20 j
-  have geometry := geom20_facts j
-  have low : lowsP20 s ≤ 21 := by dsimp only [s]; omega
-  let last : HighBankJoin.Column := ⟨false, none, a0P20 s - 1 + 21, bankW20 s 21⟩
-  have cols : columnsP20 s = colsC20 s ++ [last] := columnsP20_snoc s low
-  change leaveJoinMove20 s = joinLead s ++ (highLast s ++ joinTail s)
-  rw [leaveJoinMove20, cols, CRTWindow.wordGM_snoc 1624 last rfl]
-  simp only [joinLead, highLast, joinTail, last, List.append_assoc]
-
-private theorem joinTailKeepsA : ∀ j : Fin 10,
-    let s := start20 j
-    ((highLast s ++ joinTail s).all (fun g => decide (target g ≠ a0P20 s - 1))) = true ∧
-    ((joinTail s ++ fix10P20 s).all (fun g => decide (target g ≠ a0P20 s - 1))) = true := by
-  decide +kernel
-
-attribute [local irreducible] run in
-theorem sameJoinedA (j : Fin 10) (s : State) (m n : List Bool) :
-    let sc := start20 j
-    (run (GateMirror.forward (joinCore sc)) m s).basis (a0P20 sc - 1) =
-      (run (GateMirror.forward (leaveJoinMove20 sc)) n s).basis (a0P20 sc - 1) := by
-  let sc := start20 j
-  let a := a0P20 sc - 1
-  have full := fullJoinParts j
-  have reduced : joinCore sc = joinLead sc ++ (joinTail sc ++ fix10P20 sc) := by
-    simp only [joinCore, joinLead, joinTail, List.append_assoc]
-  have keepF : ∀ g ∈ highLast sc ++ joinTail sc, target g ≠ a :=
-    fun g hg => of_decide_eq_true (List.all_eq_true.mp (joinTailKeepsA j).1 g hg)
-  have keepR : ∀ g ∈ joinTail sc ++ fix10P20 sc, target g ≠ a :=
-    fun g hg => of_decide_eq_true (List.all_eq_true.mp (joinTailKeepsA j).2 g hg)
-  have afterLead (tail : List Gate) (tape : List Bool) (keep : ∀ g ∈ tail, target g ≠ a) :
-      (run (GateMirror.forward (joinLead sc ++ tail)) tape s).basis a =
-        (run (GateMirror.forward (joinLead sc)) tape s).basis a := by
-    rw [forward_app, run_append, run_take]
-    exact CRTBarrel.FlagCut.keeps_of_targets _ _ keep _ _
-  change (run (GateMirror.forward (joinCore sc)) m s).basis a =
-    (run (GateMirror.forward (leaveJoinMove20 sc)) n s).basis a
-  rw [reduced, full]
-  have sameBasis := congrFun (LeaveCut20.run_basis_any20 (GateMirror.forward (joinLead sc)) m n s s rfl) a
-  exact (afterLead _ m keepR).trans (sameBasis.trans (afterLead _ n keepF).symm)
-
-private theorem fix8Tape (sc : Nat) (s : State) (m : List Bool) :
-    run (GateMirror.forward (fix8P20 sc)) m s = run (GateMirror.forward (fix8P20 sc)) [] s := rfl
-
-attribute [local irreducible] run in
-theorem admittedReducedJoin (j : Fin 10) (s : State) (z : SkywalkNat.State) (g0 s0 : Bool)
-    (admitted : Inputs20 j s z g0 s0) (m : List Bool)
-    (beforeClose afterBarrel : State)
-    (reducedBefore : let sc := start20 j
-      ∀ t, run (GateMirror.forward (TrimHigh.beforeWideTrim sc)) t s = beforeClose)
-    (fullBefore : let sc := start20 j
-      ∀ t, run (GateMirror.forward (leaveBefore20 sc)) t s = beforeClose)
-    (barrelResult : let sc := start20 j
-      ∀ t, run (barrel20 sc false) t beforeClose = afterBarrel) :
-    reducedJoinCondition j s m := by
-  let sc := start20 j
-  let a := a0P20 sc - 1
-  let e := GateMirror.forward (beforeEntry sc)
-  let p := beforeJoin sc
-  let q := GateMirror.forward (joinCore sc)
-  let fullEntry := GateMirror.forward (entryLeave20 sc)
-  let fullP := GateMirror.forward (entryLeave20 sc ++ selPrefix20 sc ++ leaveAdjust20 sc) ++
-    barrel20 sc false ++ GateMirror.forward (fix8P20 sc)
-  let left := run e (m.take (measurementCount e)) s
-  let rest := m.drop (measurementCount e)
-  let reducedEdge := run p (rest.take (measurementCount p)) left
-  let fullEdge := run fullP m s
-  have fullShape : entryLeave20 sc ++ selPrefix20 sc ++ leaveAdjust20 sc = leaveBefore20 sc := by
-    simp only [entryLeave20, selPrefix20, leaveBefore20, List.append_assoc]
-  have reducedShape : e ++ p = GateMirror.forward (TrimHigh.beforeWideTrim sc) ++
-      barrel20 sc false ++ GateMirror.forward (fix8P20 sc) := by
-    dsimp only [e, p, beforeJoin]
-    rw [wideTrimParts sc, forward_app (beforeEntry sc) (beforeRest sc)]
-    simp only [List.append_assoc]
-  have edgeFrom (before : Program) (ready : ∀ t, run before t s = beforeClose) :
-      run (before ++ barrel20 sc false ++ GateMirror.forward (fix8P20 sc)) m s =
-        run (GateMirror.forward (fix8P20 sc)) [] afterBarrel := by
-    rw [run_append (before ++ barrel20 sc false), run_append before, ready, barrelResult, fix8Tape]
-  have fullEdgeEq : fullEdge = run (GateMirror.forward (fix8P20 sc)) [] afterBarrel := by
-    dsimp only [fullEdge, fullP]
-    rw [fullShape]
-    exact edgeFrom _ fullBefore
-  have reducedEdgeEq : reducedEdge = fullEdge := by
-    rw [fullEdgeEq]
-    change run p (rest.take (measurementCount p)) left = _
-    have fromParts : run (e ++ p) m s = run p rest left := run_append e p m s
-    rw [run_take p, ← fromParts, reducedShape]
-    exact edgeFrom _ reducedBefore
-  have lowEntry : left.basis a = (run fullEntry m s).basis a :=
-    reducedEntryA j s (m.take (measurementCount e)) m
-  have lowJoin := sameJoinedA j fullEdge ((rest.drop (measurementCount p)).take (measurementCount q))
-    (m.drop (measurementCount fullP))
-  change (left.basis a ^^
-    (run q ((rest.drop (measurementCount p)).take (measurementCount q)) reducedEdge).basis a) =
-      glueValue sc reducedEdge
-  rw [lowEntry, reducedEdgeEq, lowJoin]
-  exact WideLowBitJoin.admittedLowJoin j s z g0 s0 admitted m
-
-def lastScanToffoli (s : Nat) : List Gate :=
-  let h := sbP20 s
-  [.ccx (s + 35) (h + 807) (s + h + 57)]
-
-def fullBeforeEntry (s : Nat) : List Gate :=
-  let h := sbP20 s
-  firstRows20 s h ++ cell21_20 s h ++ headEnd20 s h ++ lastScanToffoli s ++ headA1_20 s
-
-theorem fullBeforeEntryIsEntry (s : Nat) : fullBeforeEntry s = entryLeave20 s := by
-  unfold entryLeave20
-  rw [fix0P20_split5]
-  simp only [fullBeforeEntry, lastScanToffoli, headA1_20, List.append_assoc]
-
-theorem lastScanDistinct : ∀ j : Fin 10,
-    let s := start20 j
-    let h := sbP20 s
-    s + 35 ≠ s + h + 57 ∧ h + 807 ≠ s + h + 57 := by
-  decide +kernel
-
-theorem beforeEntryPair (j : Fin 10) (initial : State)
-    (valid : let s := start20 j
-      CRTBarrel.LeaveSplice.Valid initial (fullBeforeEntry s))
-    (scanForward : let s := start20 j; let h := sbP20 s
-      let u := run (GateMirror.forward (firstRows20 s h)) [] initial
-      ∀ m, run (GateMirror.forward (shortCell20 s h)) m u =
-        run (GateMirror.forward (cell21_20 s h)) [] u)
-    (scanReverse : let s := start20 j; let h := sbP20 s
-      let u := run (GateMirror.forward (firstRows20 s h)) [] initial
-      ∀ m, run (inverse (shortCell20 s h)) m (run (GateMirror.forward (cell21_20 s h)) [] u) = u)
-    (lastValue : let s := start20 j; let h := sbP20 s
-      let u := run (GateMirror.forward (firstRows20 s h ++ (cell21_20 s h ++ headEnd20 s h))) [] initial
-      u.basis (s + h + 57) = (u.basis (s + 35) && u.basis (h + 807))) :
-    let s := start20 j
-    (∀ m, run (GateMirror.forward (beforeEntry s)) m initial =
-      run (GateMirror.forward (entryLeave20 s)) [] initial) ∧
-    (∀ m n, run (inverse (beforeEntry s)) n (run (GateMirror.forward (beforeEntry s)) m initial) =
-      initial) := by
-  let s := start20 j
-  let h := sbP20 s
-  obtain ⟨diffA, diffB⟩ := lastScanDistinct j
-  have ready : CRTBarrel.LeaveSplice.Valid initial
-      (firstRows20 s h ++ (cell21_20 s h ++ (headEnd20 s h ++ (lastScanToffoli s ++ headA1_20 s)))) := by
-    simpa only [fullBeforeEntry, List.append_assoc] using valid
-  have replacement := replaceTwo (firstRows20 s h) (cell21_20 s h) (headEnd20 s h)
-    (lastScanToffoli s) (headA1_20 s) (GateMirror.forward (shortCell20 s h))
-    (inverse (shortCell20 s h))
-    [GateMirror.erase (s + 35) (h + 807) (s + h + 57)] [.CCX (s + 35) (h + 807) (s + h + 57)]
-    initial ready scanForward scanReverse
-    (fun m => CRTBarrel.FlagCut4.erase_ccx _ _ _ _ diffA diffB lastValue m)
-    (fun m => CRTBarrel.FlagCut4.ccx_twice _ _ _ _ diffA diffB m)
-  have fwd : GateMirror.forward (beforeEntry s) =
-      GateMirror.forward (firstRows20 s h) ++ GateMirror.forward (shortCell20 s h) ++
-        GateMirror.forward (headEnd20 s h) ++ [GateMirror.erase (s + 35) (h + 807) (s + h + 57)] ++
-        GateMirror.forward (headA1_20 s) := by
-    simp only [beforeEntry, commonEntry, h, forward_app, fwd_cons, front, List.append_assoc,
-      List.cons_append, List.nil_append]
-  have rev : inverse (beforeEntry s) =
-      inverse (headA1_20 s) ++ [.CCX (s + 35) (h + 807) (s + h + 57)] ++
-        inverse (headEnd20 s h) ++ inverse (shortCell20 s h) ++ inverse (firstRows20 s h) := by
-    simp only [beforeEntry, commonEntry, h, inv_app, inv_cons, GateMirror.back, List.append_assoc,
-      List.cons_append, List.nil_append, List.append_nil]
-  dsimp only
-  rw [fwd, rev, ← fullBeforeEntryIsEntry]
-  refine ⟨fun m => ?_, replacement.2⟩
-  simpa only [fullBeforeEntry, List.append_assoc] using (replacement.1 m).trans (ready.default_run m)
-
-def g2EntryHead (s : Nat) : List Gate :=
-  let h := sbP20 s
-  firstRows20 s h ++ (cell21_20 s h ++ (headEnd20 s h ++ (lastScanToffoli s ++
-    ((fix0P20 s h).drop 67 ++ leaveFix1_20 s ++ fix2Prefix h))))
-
-theorem g2EntryHeadKeeps : ∀ j : Fin 10,
-    (g2EntryHead (start20 j)).all (fun g => decide (GateMirror.target g ≠ 1556) &&
-      decide (GateMirror.target g ≠ 1576)) = true := by
-  decide +kernel
-
-theorem beforeEntryPairG2 (j : Fin 10) (initial : State)
-    (valid : let s := start20 j
-      CRTBarrel.LeaveSplice.Valid initial (fullBeforeEntry s))
-    (scanForward : let s := start20 j; let h := sbP20 s
-      let u := run (GateMirror.forward (firstRows20 s h)) [] initial
-      ∀ m, run (GateMirror.forward (shortCell20 s h)) m u =
-        run (GateMirror.forward (cell21_20 s h)) [] u)
-    (scanReverse : let s := start20 j; let h := sbP20 s
-      let u := run (GateMirror.forward (firstRows20 s h)) [] initial
-      ∀ m, run (inverse (shortCell20 s h)) m (run (GateMirror.forward (cell21_20 s h)) [] u) = u)
-    (lastValue : let s := start20 j; let h := sbP20 s
-      let u := run (GateMirror.forward (firstRows20 s h ++ (cell21_20 s h ++ headEnd20 s h))) [] initial
-      u.basis (s + h + 57) = (u.basis (s + 35) && u.basis (h + 807)))
-    (clean2 : initial.basis 1556 = false) (clean5 : initial.basis 1576 = false) :
-    let s := start20 j
-    ∀ m n, run (inverse (beforeEntryG2 s)) n (run (GateMirror.forward (beforeEntryG2 s)) m initial) =
-      initial := by
-  dsimp only at valid scanForward scanReverse lastValue ⊢
-  obtain ⟨diffA, diffB⟩ := lastScanDistinct j
-  have keeps := List.all_eq_true.mp (g2EntryHeadKeeps j)
-  simp only [g2EntryHead] at keeps
-  set s := start20 j with hs
-  set h := sbP20 s with hh
-  let w := g2Wire s h
-  let c := (fix0P20 s h).drop 67 ++ leaveFix1_20 s ++ fix2Prefix h
-  let old : List Gate :=
-    [.cx (w 1) (w 2), .x (w 2), .ccx (w 0) (w 1) (w 2), .make (w 3) (w 4) (w 5),
-     .ccx (w 5) (w 1) (w 2), .pop (w 3) (w 4) (w 5)]
-  let new : List Gate :=
-    [.make (w 3) (w 4) (w 5), .cx (w 0) (w 5), .make (w 5) (w 1) (w 2),
-     .cx (w 0) (w 5), .pop (w 3) (w 4) (w 5), .cx (w 1) (w 2), .x (w 2)]
-  have distinct : ∀ a ∈ Finset.range 6, ∀ b ∈ Finset.range 6, w a = w b → a = b := by
-    intro a ha b hb eq
-    exact congrArg Fin.val (g2WireInj j ⟨a, Finset.mem_range.mp ha⟩
-      ⟨b, Finset.mem_range.mp hb⟩ eq)
-  have oldFix : fix2P20 s h = fix2Prefix h ++ old ++ fix2Tail s h :=
-    originalFix2Parts s h
-  have newFix : fix2Core s h = fix2Prefix h ++ new ++ fix2Tail s h :=
-    normalizedFix2CoreParts s h
-  have ready : CRTBarrel.LeaveSplice.Valid initial
-      (firstRows20 s h ++ (cell21_20 s h ++ (headEnd20 s h ++ (lastScanToffoli s ++
-        (c ++ (old ++ (fix2Tail s h ++ ([] ++ [])))))))) := by
-    have e : fullBeforeEntry s = firstRows20 s h ++ (cell21_20 s h ++ (headEnd20 s h ++
-        (lastScanToffoli s ++ (c ++ (old ++ (fix2Tail s h ++ ([] ++ []))))))) := by
-      simp only [fullBeforeEntry, headA1_20, ← hh, oldFix, c, List.append_assoc, List.nil_append,
-        List.append_nil]
-    rw [← e]
-    exact valid
-  let P := firstRows20 s h ++ (cell21_20 s h ++ (headEnd20 s h ++ (lastScanToffoli s ++ c)))
-  let Y := run (GateMirror.forward P) [] initial
-  have Y2' : Y.basis 1556 = false :=
-    (keeps_of_targets P 1556 (fun g hg => by
-      have k := keeps g (by simpa only [P, c, List.append_assoc] using hg)
-      simp only [Bool.and_eq_true, decide_eq_true_eq] at k
-      exact k.1) [] initial).trans clean2
-  have Y5' : Y.basis 1576 = false :=
-    (keeps_of_targets P 1576 (fun g hg => by
-      have k := keeps g (by simpa only [P, c, List.append_assoc] using hg)
-      simp only [Bool.and_eq_true, decide_eq_true_eq] at k
-      exact k.2) [] initial).trans clean5
-  have w2 : w 2 = 1556 := rfl
-  have w5 : w 5 = 1576 := rfl
-  have Y2 : Y.basis (w 2) = false := by rw [w2]; exact Y2'
-  have Y5 : Y.basis (w 5) = false := by rw [w5]; exact Y5'
-  have same2 : ∀ t, run (GateMirror.forward new) t Y = run (GateMirror.forward old) [] Y :=
-    fun t => WideSelectorG2.placed6_forward w distinct Y t [] Y5
-  have back2 : ∀ t, run (inverse new) t (run (GateMirror.forward old) [] Y) = Y :=
-    fun t => WideSelectorG2.placed6_roundtrip w distinct Y Y2 Y5 t
-  have rep := CRTBarrel.FlagCut4.replace4 (firstRows20 s h) (cell21_20 s h) (headEnd20 s h)
-    (lastScanToffoli s) c old (fix2Tail s h) [] []
-    (GateMirror.forward (shortCell20 s h)) (inverse (shortCell20 s h))
-    [GateMirror.erase (s + 35) (h + 807) (s + h + 57)] [.CCX (s + 35) (h + 807) (s + h + 57)]
-    (GateMirror.forward new) (inverse new) [] []
-    initial ready scanForward scanReverse
-    (fun m => CRTBarrel.FlagCut4.erase_ccx _ _ _ _ diffA diffB lastValue m)
-    (fun m => CRTBarrel.FlagCut4.ccx_twice _ _ _ _ diffA diffB m)
-    same2 back2 (fun _ => rfl) (fun _ => rfl)
-  have shape : beforeEntryG2 s = firstRows20 s h ++ (shortCell20 s h ++ (headEnd20 s h ++
-      ([.pop (s + 35) (h + 807) (s + h + 57)] ++ (c ++ (new ++ fix2Tail s h))))) := by
-    simp only [beforeEntryG2, commonEntry, ← hh, newFix, c, List.append_assoc, List.cons_append,
-      List.nil_append]
-  have fwdNil : GateMirror.forward ([] : List Gate) = [] := rfl
-  have invNil : inverse ([] : List Gate) = [] := rfl
-  have fwd : GateMirror.forward (beforeEntryG2 s) =
-      GateMirror.forward (firstRows20 s h) ++ GateMirror.forward (shortCell20 s h) ++
-        GateMirror.forward (headEnd20 s h) ++ [GateMirror.erase (s + 35) (h + 807) (s + h + 57)] ++
-        GateMirror.forward c ++ GateMirror.forward new ++ GateMirror.forward (fix2Tail s h) ++ [] ++
-        GateMirror.forward [] := by
-    rw [shape]
-    simp only [forward_app, fwd_cons, front, fwdNil, List.append_assoc, List.cons_append,
-      List.nil_append, List.append_nil]
-  have rev : inverse (beforeEntryG2 s) =
-      inverse [] ++ [] ++ inverse (fix2Tail s h) ++ inverse new ++ inverse c ++
-        [.CCX (s + 35) (h + 807) (s + h + 57)] ++ inverse (headEnd20 s h) ++
-        inverse (shortCell20 s h) ++ inverse (firstRows20 s h) := by
-    rw [shape]
-    simp only [inv_app, inv_cons, GateMirror.back, invNil, List.append_assoc, List.cons_append,
-      List.nil_append, List.append_nil]
-  intro m n
-  rw [fwd, rev]
-  exact rep.2 m n
-
-def flagBuild (s : Nat) : List Gate :=
-  [.make (sbP20 s + 1582) (sbP20 s + 1583) 1559]
-
-def firstRowSwap (s : Nat) : List Gate :=
-  let a := a0P20 s - 1
-  let d := e0P20 s + 6
-  [.cx a d, .ccx (tagsP20.getD 0 0) d a, .cx a d]
-
-def fullBeforeRest (s : Nat) : List Gate :=
-  flagBuild s ++ headC0_20 s ++ firstRowSwap s ++ headC1_20 s
-
-private theorem restDistinct : ∀ j : Fin 10,
-    let s := start20 j
-    sbP20 s + 1583 ≠ 1559 ∧ a0P20 s - 1 ≠ e0P20 s + 6 ∧
-      tagsP20.getD 0 0 ≠ a0P20 s - 1 ∧ tagsP20.getD 0 0 ≠ e0P20 s + 6 := by
-  decide +kernel
-
-theorem beforeRestPair (j : Fin 10) (entered : State)
-    (valid : CRTBarrel.LeaveSplice.Valid entered (fullBeforeRest (start20 j)))
-    (flag : let s := start20 j
-      entered.basis (sbP20 s + 1583) = true → entered.basis (sbP20 s + 1582) = true)
-    (clean : let s := start20 j
-      (run (GateMirror.forward (flagBuild s ++ headC0_20 s)) [] entered).basis (e0P20 s + 6) = false) :
-    let s := start20 j
-    (∀ m, run (GateMirror.forward (beforeRestOriginal s)) m entered =
-      run (GateMirror.forward (fullBeforeRest s)) [] entered) ∧
-    (∀ m n, run (inverse (beforeRestOriginal s)) n (run (GateMirror.forward (beforeRestOriginal s)) m entered) =
-      entered) := by
-  let s := start20 j
-  let a := a0P20 s - 1
-  let d := e0P20 s + 6
-  let tag := tagsP20.getD 0 0
-  obtain ⟨flagDiff, swapDiff, tagA, tagD⟩ := restDistinct j
-  have ready : CRTBarrel.LeaveSplice.Valid entered
-      ([] ++ (flagBuild s ++ (headC0_20 s ++ (firstRowSwap s ++ headC1_20 s)))) := by
-    simpa only [fullBeforeRest, List.nil_append, List.append_assoc] using valid
-  have routed := replaceTwo [] (flagBuild s) (headC0_20 s) (firstRowSwap s) (headC1_20 s)
-    [.CX (sbP20 s + 1583) 1559] [.CX (sbP20 s + 1583) 1559]
-    [.CCX tag a d, .CX d a] [.CX d a, GateMirror.erase tag a d] entered ready
-    (fun t => CRTBarrel.FlagCut.ccx_cx _ _ _ _ flag t)
-    (fun t => CRTBarrel.FlagCut.ccx_cx_back _ _ _ _ flagDiff flag t)
-    (fun t => CRTBarrel.FlagCut5.swap_make tag a d _ swapDiff tagA tagD clean t)
-    (fun t => CRTBarrel.FlagCut5.swap_make_back tag a d _ swapDiff tagA tagD clean t)
-  have headF : GateMirror.forward (beforeRestOriginal s) =
-      [.CX (sbP20 s + 1583) 1559] ++ GateMirror.forward (headC0_20 s) ++
-        [.CCX tag a d, .CX d a] ++ GateMirror.forward (headC1_20 s) := by
-    simp only [beforeRestOriginal, a, d, tag, forward_app, fwd_cons, front, List.append_assoc, List.cons_append,
-      List.nil_append]
-  have headR : inverse (beforeRestOriginal s) =
-      inverse (headC1_20 s) ++ [.CX d a, GateMirror.erase tag a d] ++
-        inverse (headC0_20 s) ++ [.CX (sbP20 s + 1583) 1559] := by
-    simp only [beforeRestOriginal, a, d, tag, inv_app, inv_cons, GateMirror.back, List.append_assoc, List.cons_append,
-      List.nil_append, List.append_nil]
-  dsimp only
-  rw [headF, headR]
-  have emptyForward : GateMirror.forward ([] : List Gate) = [] := rfl
-  have emptyInverse : inverse ([] : List Gate) = [] := rfl
-  refine ⟨fun m => ?_, fun m n => ?_⟩
-  · simpa only [fullBeforeRest, emptyForward, List.nil_append, List.append_assoc] using
-      (routed.1 m).trans (ready.default_run m)
-  · simpa only [emptyForward, emptyInverse, List.nil_append, List.append_nil] using routed.2 m n
-
-def fullJoinThroughClear (s : Nat) : List Gate :=
-  joinLead s ++ highLast s ++ joinTail s ++ fix10P20 s
-
-private theorem highLastDistinct : ∀ j : Fin 10,
-    let s := start20 j
-    a0P20 s - 1 + 21 ≠ bankW20 s 21 := by
-  decide +kernel
-
-attribute [local irreducible] run in
-theorem joinCorePair (j : Fin 10) (edge : State)
-    (valid : CRTBarrel.LeaveSplice.Valid edge (fullJoinThroughClear (start20 j)))
-    (zero : let s := start20 j
-      (run (GateMirror.forward (joinLead s)) [] edge).basis (a0P20 s - 1 + 21) = false) :
-    let s := start20 j
-    (∀ m, run (GateMirror.forward (joinCore s)) m edge =
-      run (GateMirror.forward (fullJoinThroughClear s)) [] edge) ∧
-    (∀ m n, run (inverse (joinCore s)) n (run (GateMirror.forward (joinCore s)) m edge) = edge) := by
-  let s := start20 j
-  let lead := joinLead s
-  let high := highLast s
-  let tail := joinTail s ++ fix10P20 s
-  let middle := run (GateMirror.forward lead) [] edge
-  have fullShape : fullJoinThroughClear s = lead ++ (high ++ tail) := by
-    simp only [fullJoinThroughClear, lead, high, tail, List.append_assoc]
-  have shortShape : joinCore s = lead ++ tail := by
-    simp only [joinCore, joinLead, joinTail, lead, tail, List.append_assoc]
-  have ready : CRTBarrel.LeaveSplice.Valid edge (lead ++ (high ++ tail)) :=
-    fullShape ▸ valid
-  obtain ⟨leadReady, remaining⟩ := ready.parts
-  have same : run (GateMirror.forward high) [] middle = middle :=
-    CRTBarrel.FlagCut6.pair_high_id 1624 _ _ _ (highLastDistinct j) zero
-  have tailReady : CRTBarrel.LeaveSplice.Valid middle tail := same ▸ remaining.parts.2
-  have fullOutput : run (GateMirror.forward (fullJoinThroughClear s)) [] edge =
-      run (GateMirror.forward tail) [] middle := by
-    rw [fullShape, run_nil_append lead]
-    change run (GateMirror.forward (high ++ tail)) [] middle = _
-    rw [run_nil_append high, same]
-  have shortOutput (m : List Bool) : run (GateMirror.forward (joinCore s)) m edge =
-      run (GateMirror.forward tail) [] middle := by
-    rw [shortShape, forward_app, run_append (GateMirror.forward lead), run_take, leadReady.default_run]
-    exact tailReady.default_run _
-  change (∀ m, run (GateMirror.forward (joinCore s)) m edge = _) ∧
-    (∀ m n, run (inverse (joinCore s)) n (run (GateMirror.forward (joinCore s)) m edge) = edge)
-  refine ⟨fun m => (shortOutput m).trans fullOutput.symm, fun m n => ?_⟩
-  rw [shortOutput m, shortShape, inv_app, run_append (inverse tail), tailReady.undo_run []]
-  exact leadReady.undo_run [] _
-
-def tailLead (s : Nat) : List Gate :=
-  leaveFix11_20 s ++ leaveFix12_20 s ++ [.cx (e0P20 s + 3) 1560, .cx 1559 1560]
-
-def sidePop (s : Nat) : List Gate := [.pop (e0P20 s + 3) (e0P20 s + 4) 1559]
-def topWire (s : Nat) : Wire := a0P20 s + lowsP20 s - 2
-def topMake (s : Nat) : List Gate := [.make 1558 (topWire s) 1559]
-def topPop (s : Nat) : List Gate := [.pop 1558 (topWire s) 1559]
-
-def fullAfterRest (s : Nat) : List Gate :=
-  tailLead s ++ sidePop s ++ tailE0_20 s ++ topMake s ++ chainMid20 s ++ topPop s ++ tailE1_20 s
-
-private theorem tailDistinct : ∀ j : Fin 10,
-    let s := start20 j
-    e0P20 s + 4 ≠ 1559 ∧ topWire s ≠ 1559 := by
-  decide +kernel
-
-def restFull (mid : List Gate) (s : Nat) : List Gate :=
-  sidePop s ++ (tailE0_20 s ++ (topMake s ++ (mid ++ (topPop s ++ tailE1_20 s))))
-
-def restFullT (mid tl : List Gate) (s : Nat) : List Gate :=
-  sidePop s ++ (tailE0_20 s ++ (topMake s ++ (mid ++ (topPop s ++ tl))))
-
-def restWithT (lead mid tl : List Gate) (s : Nat) : List Gate :=
-  lead ++ [.cx (e0P20 s + 4) 1559] ++ tailE0_20 s ++
-    [.cx (topWire s) 1559] ++ mid ++ [.cx (topWire s) 1559] ++ tl
-
-theorem afterRestPairG (j : Fin 10) (lead mid tl : List Gate) (joined : State)
-    (valid : CRTBarrel.LeaveSplice.Valid joined (lead ++ restFullT mid tl (start20 j)))
-    (side : let s := start20 j
-      let u := run (GateMirror.forward lead) [] joined
-      u.basis 1559 = u.basis (e0P20 s + 4))
-    (seed : let s := start20 j
-      let u := run (GateMirror.forward (lead ++ (sidePop s ++ tailE0_20 s))) [] joined
-      u.basis 1558 = true)
-    (top : let s := start20 j
-      let u := run (GateMirror.forward (lead ++
-        (sidePop s ++ (tailE0_20 s ++ (topMake s ++ mid))))) [] joined
-      u.basis 1559 = u.basis (topWire s)) :
-    let s := start20 j
-    (∀ m, run (GateMirror.forward (restWithT lead mid tl s)) m joined =
-      run (GateMirror.forward (lead ++ restFullT mid tl s)) [] joined) ∧
-    (∀ m n, run (inverse (restWithT lead mid tl s)) n (run (GateMirror.forward (restWithT lead mid tl s)) m joined) =
-      joined) := by
-  let s := start20 j
-  let t := topWire s
-  obtain ⟨sideDiff, topDiff⟩ := tailDistinct j
-  have expanded : CRTBarrel.LeaveSplice.Valid joined
-      (lead ++ (sidePop s ++ (tailE0_20 s ++ (topMake s ++
-        (mid ++ (topPop s ++ (tl ++ ([] ++ [])))))))) := by
-    simpa only [restFullT, List.nil_append, List.append_nil, List.append_assoc] using valid
-  have routed := CRTBarrel.FlagCut4.replace4
-    lead (sidePop s) (tailE0_20 s) (topMake s) mid (topPop s) tl [] []
-    [.CX (e0P20 s + 4) 1559] [.CX (e0P20 s + 4) 1559]
-    [.CX t 1559] [.CX t 1559] [.CX t 1559] [.CX t 1559] [] [] joined expanded
-    (fun tape => CRTBarrel.FlagCut.erase_cx _ _ _ _ side tape)
-    (fun tape => CRTBarrel.FlagCut.erase_cx_back _ _ _ _ sideDiff side tape)
-    (fun tape => CRTBarrel.FlagCut.ccx_cx 1558 t 1559 _ (fun _ => seed) tape)
-    (fun tape => CRTBarrel.FlagCut.ccx_cx_back 1558 t 1559 _ topDiff (fun _ => seed) tape)
-    (fun tape => CRTBarrel.FlagCut.erase_cx 1558 t 1559 _ top tape)
-    (fun tape => CRTBarrel.FlagCut.erase_cx_back 1558 t 1559 _ topDiff top tape)
-    (fun _ => rfl) (fun _ => rfl)
-  have emptyForward : GateMirror.forward ([] : List Gate) = [] := rfl
-  have emptyInverse : inverse ([] : List Gate) = [] := rfl
-  have fwd : GateMirror.forward (restWithT lead mid tl s) =
-      GateMirror.forward lead ++ [.CX (e0P20 s + 4) 1559] ++ GateMirror.forward (tailE0_20 s) ++
-        [.CX t 1559] ++ GateMirror.forward mid ++ [.CX t 1559] ++
-        GateMirror.forward tl := by
-    simp only [restWithT, t, forward_app, fwd_cons, front, emptyForward, List.append_assoc,
-      List.cons_append, List.nil_append]
-  have rev : inverse (restWithT lead mid tl s) =
-      inverse tl ++ [.CX t 1559] ++ inverse mid ++ [.CX t 1559] ++
-        inverse (tailE0_20 s) ++ [.CX (e0P20 s + 4) 1559] ++ inverse lead := by
-    simp only [restWithT, t, inv_app, inv_cons, GateMirror.back, emptyInverse,
-      List.append_assoc, List.cons_append, List.nil_append, List.append_nil]
-  dsimp only
-  rw [fwd, rev]
-  refine ⟨fun m => ?_, fun m n => ?_⟩
-  · simpa only [restFullT, emptyForward, List.append_nil, List.nil_append,
-      List.append_assoc] using (routed.1 m).trans (expanded.default_run m)
-  · simpa only [emptyForward, emptyInverse, List.nil_append, List.append_nil] using routed.2 m n
-
-theorem runNilAppendS (x y : List Gate) (t : State) :
-    run (GateMirror.forward (x ++ y)) [] t = run (GateMirror.forward y) [] (run (GateMirror.forward x) [] t) := by
-  simp only [forward_app, run_append, List.drop_nil, List.take_nil]
-
-theorem linkRun (x y t u : Wire) (w : State) (ht : w.basis t = false) (hu : w.basis u = false)
-    (tu : t ≠ u) :
-    run (GateMirror.forward [.make x y u, .x u]) [] w =
-      run (GateMirror.forward [.make x y t, .cx t u, .x u, .pop x y t]) [] w := by
-  obtain ⟨ph, f⟩ := w
-  simp only at ht hu
-  simp only [GateMirror.forward, List.map_cons, List.map_nil, front, erase, run, measureAndCorrect,
-    writeBit, List.headD]
-  show _ = (⟨_, _⟩ : State)
-  congr 1
-  simp [ht, hu, tu, Ne.symm tu]
-  funext q
-  by_cases h1 : q = t <;> by_cases h2 : q = u <;> simp_all [Function.update_apply]
-
-/-- Chain top: replace `make x y t, cx t u, x u, pop x y t` by `make x y u, x u` on a clean `u`. -/
-theorem rawReplaceLink (a b : List Gate) (x y t u : Wire) (s : State)
-    (v : DeadJoin.RawValid s (a ++ ([.make x y t, .cx t u, .x u, .pop x y t] ++ b)))
-    (hu : (run (GateMirror.forward a) [] s).basis u = false)
-    (xu : x ≠ u) (yu : y ≠ u) (tu : t ≠ u) :
-    DeadJoin.RawValid s (a ++ ([.make x y u, .x u] ++ b)) ∧
-    run (GateMirror.forward [.make x y u, .x u]) [] (run (GateMirror.forward a) [] s) =
-      run (GateMirror.forward [.make x y t, .cx t u, .x u, .pop x y t]) [] (run (GateMirror.forward a) [] s) := by
-  obtain ⟨va, vrest⟩ := v.parts
-  obtain ⟨vold, vb⟩ := vrest.parts
-  have ht : (run (GateMirror.forward a) [] s).basis t = false := vold.ready.1
-  have e := linkRun x y t u _ ht hu tu
-  have vnew : DeadJoin.RawValid (run (GateMirror.forward a) [] s) [.make x y u, .x u] :=
-    ⟨fun g hg => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hg
-      rcases hg with rfl | rfl <;> simp [proper, xu, yu],
-     ⟨trivial, trivial, trivial⟩, ⟨hu, trivial, trivial⟩⟩
-  rw [← e] at vb
-  exact ⟨DeadJoin.raw_append va (DeadJoin.raw_append vnew vb), e⟩
-
-def tailLeadS (s : Nat) : List Gate :=
-  leaveFix11_20 s ++ leaveFix12S s ++ [.cx (e0P20 s + 3) 1560, .cx 1559 1560]
-
-/-- The state in front of the selector pop. -/
-def selPoint (s : Nat) : List Gate := leaveFix11_20 s ++ (leaveFix12_20 s).take 21
-
-def sel20Expr (s : Nat) : DI7Affine.Expr := (false, 1570 :: sel20Sources s)
-
-/-- The state in front of the innermost chain link. -/
-def linkPoint (s : Nat) : List Gate :=
-  tailLeadS s ++ (sidePop s ++ (tailE0_20 s ++ (topMake s ++ chainHead20 s)))
-
-theorem afterRestPair (j : Fin 10) (joined : State)
-    (valid : CRTBarrel.LeaveSplice.Valid joined (fullAfterRest (start20 j)))
-    (side : let s := start20 j
-      let u := run (GateMirror.forward (tailLead s)) [] joined
-      u.basis 1559 = u.basis (e0P20 s + 4))
-    (seed : let s := start20 j
-      let u := run (GateMirror.forward (tailLead s ++ (sidePop s ++ tailE0_20 s))) [] joined
-      u.basis 1558 = true)
-    (top : let s := start20 j
-      let u := run (GateMirror.forward (tailLead s ++
-        (sidePop s ++ (tailE0_20 s ++ (topMake s ++ chainMid20 s))))) [] joined
-      u.basis 1559 = u.basis (topWire s))
-    (sel : DI7Affine.eval (sel20Expr (start20 j))
-      (run (GateMirror.forward (selPoint (start20 j))) [] joined).basis = false)
-    (link : (run (GateMirror.forward (linkPoint (start20 j))) [] joined).basis 1557 = false)
-    (low : (run (GateMirror.forward (tailLead (start20 j) ++ (sidePop (start20 j) ++ (tailE0_20 (start20 j) ++
-      (topMake (start20 j) ++ (chainMid20 (start20 j) ++ (topPop (start20 j) ++ (lowPre20 (start20 j) ++
-        (lowOld20 (start20 j) ++ lowPost20 (start20 j)))))))))) [] joined).basis 1556 = false) :
-    let s := start20 j
-    (∀ m, run (GateMirror.forward (afterRest s)) m joined =
-      run (GateMirror.forward (fullAfterRest s)) [] joined) ∧
-    (∀ m n, run (inverse (afterRest s)) n (run (GateMirror.forward (afterRest s)) m joined) =
-      joined) := by
-  dsimp only at side seed top ⊢
-  have split := sel20_split j
-  have away := sel20_away j
-  have split2 := chain20_split j
-  have dist := link20_distinct j
-  dsimp only at dist
-  have split3 := tailE1_20_low_split j
-  have keep3 := lowPost20_keeps j
-  have dist3 := low20_dist j
-  generalize hs : start20 j = s at *
-  let C : List Gate := (leaveFix12_20 s).drop 22 ++ [.cx (e0P20 s + 3) 1560, .cx 1559 1560]
-  have fullShape : fullAfterRest s = tailLead s ++ restFull (chainMid20 s) s := by
-    simp only [fullAfterRest, restFull, List.append_assoc]
-  have leadShape : tailLead s = selPoint s ++ (sel20Pop s :: C) := by
-    show leaveFix11_20 s ++ leaveFix12_20 s ++ [.cx (e0P20 s + 3) 1560, .cx 1559 1560] = _
-    conv_lhs => rw [split]
-    simp only [selPoint, C, List.append_assoc, List.cons_append]
-  have leadSShape : tailLeadS s = selPoint s ++ (DI7Affine.clear false (sel20Sources s) 1570 ++ C) := by
-    simp only [tailLeadS, leaveFix12S, sel20Recv, selPoint, C, List.append_assoc]
-  rw [fullShape] at valid
-  obtain ⟨vLead, vRest⟩ := valid.parts
-  have raw : DeadJoin.RawValid joined (selPoint s ++ (Gate.pop 1560 (OB5.sig (s + 19) (s + 1044 + 9)) 1570 :: C)) := by
-    have v := vLead
-    rw [leadShape] at v
-    exact ⟨v.physical, v.prepared, v.ready⟩
-  obtain ⟨vS, sameS⟩ := DI7Affine.raw_replace_pop _ _ _ _ _ false (sel20Sources s) joined raw
-    (fun q hq => of_decide_eq_true (List.all_eq_true.mp away q hq)) sel
-  have leadEq : run (GateMirror.forward (tailLeadS s)) [] joined = run (GateMirror.forward (tailLead s)) [] joined := by
-    rw [leadSShape, leadShape]; exact sameS []
-  have vLeadS : DeadJoin.RawValid joined (tailLeadS s) := by rw [leadSShape]; exact vS
-  have vRestS : DeadJoin.RawValid (run (GateMirror.forward (tailLeadS s)) [] joined) (restFull (chainMid20 s) s) := by
-    rw [leadEq]; exact ⟨vRest.physical, vRest.prepared, vRest.ready⟩
-  have vAll := DeadJoin.raw_append vLeadS vRestS
-  -- chain top: the innermost link of the store chain computes straight into the clean wire 1557
-  let B2 : List Gate := chainTail20 s ++ (topPop s ++ tailE1_20 s)
-  have shapeL : tailLeadS s ++ restFull (chainMid20 s) s = linkPoint s ++ (linkOld20 s ++ B2) := by
-    rw [split2]; simp only [restFull, linkPoint, B2, List.append_assoc]
-  have shapeN : tailLeadS s ++ restFull (chainMidS s) s = linkPoint s ++ (linkNew20 s ++ B2) := by
-    simp only [restFull, chainMidS, linkPoint, B2, List.append_assoc]
-  have rawO : DeadJoin.RawValid joined (linkPoint s ++
-      ([.make (storeWire20 s (chainH20 s)) (chainSeq20 s (chainH20 s)) (storeWire20 s (chainH20 s + 1)),
-        .cx (storeWire20 s (chainH20 s + 1)) 1557, .x 1557,
-        .pop (storeWire20 s (chainH20 s)) (chainSeq20 s (chainH20 s)) (storeWire20 s (chainH20 s + 1))] ++ B2)) := by
-    have v := vAll
-    rw [shapeL] at v
-    exact v
-  obtain ⟨vN, eqN⟩ := rawReplaceLink _ _ _ _ _ _ joined rawO link dist.2.2.1 dist.2.2.2.1 dist.2.2.2.2
-  have midEq : run (GateMirror.forward (linkPoint s ++ linkNew20 s)) [] joined =
-      run (GateMirror.forward (linkPoint s ++ linkOld20 s)) [] joined := by
-    rw [runNilAppendS, runNilAppendS]; exact eqN
-  have validS : CRTBarrel.LeaveSplice.Valid joined (tailLeadS s ++ restFull (chainMidS s) s) := by
-    rw [shapeN]; exact ⟨vN.physical, vN.prepared, vN.ready⟩
-  have side' : (run (GateMirror.forward (tailLeadS s)) [] joined).basis 1559 =
-      (run (GateMirror.forward (tailLeadS s)) [] joined).basis (e0P20 s + 4) := by
-    rw [leadEq]; exact side
-  have seed' : (run (GateMirror.forward (tailLeadS s ++ (sidePop s ++ tailE0_20 s))) [] joined).basis 1558 = true := by
-    rw [runNilAppendS, leadEq, ← runNilAppendS]; exact seed
-  have top' : (run (GateMirror.forward (tailLeadS s ++
-      (sidePop s ++ (tailE0_20 s ++ (topMake s ++ chainMid20 s))))) [] joined).basis 1559 =
-      (run (GateMirror.forward (tailLeadS s ++
-      (sidePop s ++ (tailE0_20 s ++ (topMake s ++ chainMid20 s))))) [] joined).basis (topWire s) := by
-    rw [runNilAppendS, leadEq, ← runNilAppendS]; exact top
-  have pN : tailLeadS s ++ (sidePop s ++ (tailE0_20 s ++ (topMake s ++ chainMidS s))) =
-      (linkPoint s ++ linkNew20 s) ++ chainTail20 s := by
-    simp only [chainMidS, linkPoint, List.append_assoc]
-  have pO : tailLeadS s ++ (sidePop s ++ (tailE0_20 s ++ (topMake s ++ chainMid20 s))) =
-      (linkPoint s ++ linkOld20 s) ++ chainTail20 s := by
-    rw [split2]; simp only [linkPoint, List.append_assoc]
-  have top'' : (run (GateMirror.forward (tailLeadS s ++
-      (sidePop s ++ (tailE0_20 s ++ (topMake s ++ chainMidS s))))) [] joined).basis 1559 =
-      (run (GateMirror.forward (tailLeadS s ++
-      (sidePop s ++ (tailE0_20 s ++ (topMake s ++ chainMidS s))))) [] joined).basis (topWire s) := by
-    rw [pN, runNilAppendS, midEq, ← runNilAppendS, ← pO]; exact top'
-  have e1 : run (GateMirror.forward (tailLeadS s ++ restFull (chainMidS s) s)) [] joined =
-      run (GateMirror.forward (tailLeadS s ++ restFull (chainMid20 s) s)) [] joined := by
-    rw [shapeN, shapeL, show linkPoint s ++ (linkNew20 s ++ B2) = (linkPoint s ++ linkNew20 s) ++ B2 from
-      (List.append_assoc _ _ _).symm, show linkPoint s ++ (linkOld20 s ++ B2) = (linkPoint s ++ linkOld20 s) ++ B2 from
-      (List.append_assoc _ _ _).symm, runNilAppendS (linkPoint s ++ linkNew20 s), midEq, ← runNilAppendS]
-  have endEq : run (GateMirror.forward (tailLeadS s ++ restFull (chainMidS s) s)) [] joined =
-      run (GateMirror.forward (fullAfterRest s)) [] joined := by
-    rw [e1, fullShape, runNilAppendS, leadEq, ← runNilAppendS]
-  -- low chain top: the innermost link of the low chain computes straight into the clean wire 1556
-  let P : List Gate := tailLeadS s ++ (sidePop s ++ (tailE0_20 s ++ (topMake s ++ (chainMidS s ++ topPop s))))
-  let Pr : List Gate := tailLead s ++ (sidePop s ++ (tailE0_20 s ++ (topMake s ++ (chainMid20 s ++ topPop s))))
-  let T : List Gate := leaveLowClose20 s ++ leaveClose20 s
-  have prefEq : run (GateMirror.forward P) [] joined = run (GateMirror.forward Pr) [] joined := by
-    have eP : P = (tailLeadS s ++ (sidePop s ++ (tailE0_20 s ++ (topMake s ++ chainMidS s)))) ++ topPop s := by
-      simp only [P, List.append_assoc]
-    have eR : Pr = tailLead s ++ (sidePop s ++ (tailE0_20 s ++ (topMake s ++ (chainMid20 s ++ topPop s)))) := rfl
-    have eO : tailLeadS s ++ (sidePop s ++ (tailE0_20 s ++ (topMake s ++ (chainMid20 s ++ topPop s)))) =
-        (tailLeadS s ++ (sidePop s ++ (tailE0_20 s ++ (topMake s ++ chainMid20 s)))) ++ topPop s := by
-      simp only [List.append_assoc]
-    rw [eP, runNilAppendS _ (topPop s), pN, runNilAppendS (linkPoint s ++ linkNew20 s), midEq,
-      ← runNilAppendS (linkPoint s ++ linkOld20 s), ← pO, ← runNilAppendS _ (topPop s), ← eO, eR,
-      runNilAppendS (tailLeadS s), leadEq, ← runNilAppendS]
-  have vOld : CRTBarrel.LeaveSplice.Valid joined (P ++ (lowPre20 s ++ (lowOld20 s ++ (lowPost20 s ++ T)))) := by
-    have e : P ++ (lowPre20 s ++ (lowOld20 s ++ (lowPost20 s ++ T))) = tailLeadS s ++ restFull (chainMidS s) s := by
-      simp only [P, T, restFull, split3, List.append_assoc]
-    rw [e]; exact validS
-  have hcleanQ : (run (GateMirror.forward (Pr ++ (lowPre20 s ++ (lowOld20 s ++ lowPost20 s)))) [] joined).basis 1556 = false := by
-    have e : Pr ++ (lowPre20 s ++ (lowOld20 s ++ lowPost20 s)) = tailLead s ++ (sidePop s ++ (tailE0_20 s ++
-        (topMake s ++ (chainMid20 s ++ (topPop s ++ (lowPre20 s ++ (lowOld20 s ++ lowPost20 s))))))) := by
-      simp only [Pr, List.append_assoc]
-    rw [e]; exact low
-  obtain ⟨vL, eqL⟩ := Trans150.lowLinkSplice P Pr (lowPre20 s) (lowPost20 s) T
-    (Pr ++ (lowPre20 s ++ (lowOld20 s ++ lowPost20 s)))
-    (1558 + (lowsP20 s - 2)) (b0P20 s - 1 + (lowsP20 s - 2)) (1558 + (lowsP20 s - 1)) 1556 joined
-    vOld prefEq rfl hcleanQ keep3 dist3.1 dist3.2.1 dist3.2.2.1 dist3.2.2.2.1 dist3.2.2.2.2
-  have eNew : tailLeadS s ++ restFullT (chainMidS s) (tailE1_20S s) s =
-      P ++ (lowPre20 s ++ (lowNew20 s ++ (lowPost20 s ++ T))) := by
-    simp only [P, T, restFullT, tailE1_20S, List.append_assoc]
-  have validL : CRTBarrel.LeaveSplice.Valid joined (tailLeadS s ++ restFullT (chainMidS s) (tailE1_20S s) s) := by
-    rw [eNew]; exact vL
-  have endL : run (GateMirror.forward (tailLeadS s ++ restFullT (chainMidS s) (tailE1_20S s) s)) [] joined =
-      run (GateMirror.forward (fullAfterRest s)) [] joined := by
-    have e2 : tailLeadS s ++ restFull (chainMidS s) s = P ++ (lowPre20 s ++ (lowOld20 s ++ (lowPost20 s ++ T))) := by
-      simp only [P, T, restFull, split3, List.append_assoc]
-    rw [eNew, ← endEq, e2]; exact eqL
-  have restEq : afterRest s = restWithT (tailLeadS s) (chainMidS s) (tailE1_20S s) s := by
-    simp only [afterRest, restWithT, tailLeadS, topWire, List.append_assoc, List.cons_append, List.nil_append]
-  rw [restEq]
-  subst hs
-  have pair := afterRestPairG j (tailLeadS (start20 j)) (chainMidS (start20 j)) (tailE1_20S (start20 j)) joined
-    validL side' seed' top''
-  exact ⟨fun m => (pair.1 m).trans endL, pair.2⟩
-
-private theorem replaceRecordedCenter (oldEntry newEntry oldMiddle newMiddle tail : Program)
-    (m : List Bool) (s : State)
-    (entryEq : ∀ t u, run oldEntry t u = run newEntry t u)
-    (entryCount : measurementCount oldEntry = measurementCount newEntry)
-    (middleCount : measurementCount newMiddle = measurementCount oldMiddle)
-    (middleEq : let rest := m.drop (measurementCount oldEntry)
-      let first := run oldEntry (m.take (measurementCount oldEntry)) s
-      run newMiddle rest first = run oldMiddle rest first) :
-    run (newEntry ++ (newMiddle ++ tail)) m s = run (oldEntry ++ (oldMiddle ++ tail)) m s := by
-  simp only [run_append newEntry _ m s, run_append oldEntry _ m s,
-    run_append newMiddle tail, run_append oldMiddle tail, ← entryCount, ← entryEq, run_take]
-  rw [middleCount]
-  apply congrArg (run tail _)
-  simpa only [run_take] using middleEq
-
-attribute [local irreducible] run in
-theorem normalizedForwardAny (j : Fin 10) (s : State) (m : List Bool)
-    (atJoin : reducedJoinCondition j s m) (tail : Program) :
-    run (GateMirror.forward (beforeEntryG2 (start20 j)) ++
-      (([.CX (a0P20 (start20 j) - 1) (b0P20 (start20 j) - 1)] ++ beforeJoin (start20 j) ++
-        GateMirror.forward (joinCore (start20 j)) ++ [.CX (a0P20 (start20 j) - 1) (b0P20 (start20 j) - 1)]) ++ tail)) m s =
-    run (GateMirror.forward (beforeEntry (start20 j)) ++
-      ((beforeJoin (start20 j) ++ GateMirror.forward (glueG3_20 (start20 j)) ++
-        GateMirror.forward (joinCore (start20 j))) ++ tail)) m s := by
-  let start := start20 j
-  let a := a0P20 start - 1
-  let b := b0P20 start - 1
-  let oldEntry := GateMirror.forward (beforeEntry start)
-  let newEntry := GateMirror.forward (beforeEntryG2 start)
-  let oldGlue := GateMirror.forward (glueG3_20 start)
-  let mid := beforeJoin start
-  let rows := GateMirror.forward (joinCore start)
-  let copy : Program := [.CX a b]
-  let rest := m.drop (measurementCount oldEntry)
-  let first := run oldEntry (m.take (measurementCount oldEntry)) s
-  have countGlue : measurementCount oldGlue = 0 := rfl
-  have countCopy : measurementCount copy = 0 := rfl
-  have countMiddle :
-      measurementCount (copy ++ mid ++ rows ++ copy) = measurementCount (mid ++ oldGlue ++ rows) := by
-    simp only [measurementCount_append, countGlue, countCopy, Nat.zero_add, Nat.add_zero]
-  obtain ⟨entry, countEntry⟩ := sameEntry j
-  obtain ⟨freeP, _, freeQ, _⟩ := companionOff j
-  have middleEq :
-      run (copy ++ mid ++ rows ++ copy) rest first = run (mid ++ oldGlue ++ rows) rest first := by
-    exact moveRecordedXor mid oldGlue rows rest first _ a b (lowDistinct j) freeP freeQ countGlue
-      (runOldGlue j _ []) atJoin
-  exact replaceRecordedCenter oldEntry newEntry (mid ++ oldGlue ++ rows) (copy ++ mid ++ rows ++ copy)
-    tail m s entry countEntry countMiddle middleEq
-
-theorem normalizedLeaveShape (j : Fin 10) :
-    normalizedLeave j = GateMirror.forward (beforeEntryG2 (start20 j)) ++
-      (([.CX (a0P20 (start20 j) - 1) (b0P20 (start20 j) - 1)] ++ beforeJoin (start20 j) ++
-        GateMirror.forward (joinCore (start20 j)) ++ [.CX (a0P20 (start20 j) - 1) (b0P20 (start20 j) - 1)]) ++
-        GateMirror.forward (afterRest (start20 j))) := by
-  have copyF : GateMirror.forward (copyCompanion (start20 j)) =
-      [.CX (a0P20 (start20 j) - 1) (b0P20 (start20 j) - 1)] := rfl
-  simpa only [copyF, List.append_assoc] using normalizedLeaveParts j
-
--- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Shadow20.WideSelectorAssembly.originalUnleaveParts
-private theorem restoreRecordedCenter (tail middle entry : Program) (tape : List Bool)
-    (finished output first initial : State)
-    (undoTail : ∀ n, run tail n finished = output)
-    (undoMiddle : run middle (tape.drop (measurementCount tail)) output = first)
-    (undoEntry : ∀ n, run entry n first = initial) :
-    run (tail ++ (middle ++ entry)) tape finished = initial := by
-  rw [run_append tail, undoTail, run_append middle, run_take middle, undoMiddle, undoEntry]
-
-attribute [local irreducible] run in
-theorem normalizedReturn (j : Fin 10) (initial first finished : State) (tape undoTape : List Bool)
-    (value : Bool)
-    (undoEntry : let s := start20 j
-      ∀ n, run (inverse (beforeEntryG2 s)) n first = initial)
-    (undoMiddle : let s := start20 j
-      ∀ m n, run (beforeJoinInv s) n (run (beforeJoin s) m first) = first)
-    (undoRows : let s := start20 j
-      ∀ l m n, run (inverse (joinCore s)) n
-        (run (GateMirror.forward (joinCore s)) m (run (beforeJoin s) l first)) =
-          run (beforeJoin s) l first)
-    (undoTail : let s := start20 j
-      let p := beforeJoin s
-      let q := GateMirror.forward (joinCore s)
-      let b := b0P20 s - 1
-      let edge := run p (tape.take (measurementCount p)) first
-      let output := run q ((tape.drop (measurementCount p)).take (measurementCount q))
-        (xorBit b value edge)
-      ∀ n, run (inverse (afterRest s)) n finished = output)
-    (atJoin : let s := start20 j
-      let p := beforeJoin s
-      let q := GateMirror.forward (joinCore s)
-      let a := a0P20 s - 1
-      let edge := run p (tape.take (measurementCount p)) first
-      let joined := run q ((tape.drop (measurementCount p)).take (measurementCount q)) edge
-      (first.basis a ^^ joined.basis a) = value) :
-    run (normalizedUnleave j) undoTape finished = initial := by
-  let s := start20 j
-  let a := a0P20 s - 1
-  let b := b0P20 s - 1
-  let entry := inverse (beforeEntryG2 s)
-  let after := inverse (afterRest s)
-  let copy : Program := [.CX a b]
-  let middle := copy ++ inverse (joinCore s) ++ beforeJoinInv s ++ copy
-  have copyR : inverse (copyCompanion (start20 j)) = copy := rfl
-  have shape : normalizedUnleave j = after ++ (middle ++ entry) := by
-    simpa only [after, middle, entry, copyR, List.append_assoc] using normalizedUnleaveParts j
-  obtain ⟨_, freeP, freeQ, freeQInv⟩ := companionOff j
-  have undoCenter := undoRecordedXor (beforeJoin s) (GateMirror.forward (joinCore s))
-    (beforeJoinInv s) (inverse (joinCore s)) tape (undoTape.drop (measurementCount after))
-    first value a b (lowDistinct j) freeQ freeQInv freeP undoMiddle undoRows atJoin
-  have undoFirst (n : List Bool) : run entry n first = initial := undoEntry n
-  rw [shape]
-  exact restoreRecordedCenter after middle entry undoTape finished _ first initial undoTail undoCenter undoFirst
-
-end ECDSAAdd.Entrant.StairPacket.Shadow20.WideSelectorAssembly
-
-namespace ECDSAAdd.Entrant.StairPacket.Shadow20.LeaveCut20
-open Arithmetic Arithmetic.MappedCompressed
-open ECDSAAdd.Entrant.IntegerPacket ECDSAAdd.Entrant.StairPacket
-open Partial GateMirror Shadow Shadow20 SkywalkNat IntegerHigh
-open CRTBarrel.LeaveSplice CRTBarrel.FlagCut CRTBarrel.FlagCut4 CRTBarrel.FlagCut5 CRTBarrel.FlagCut6
-open WideSelectorNormalized WideSelectorTransport WideSelectorAssembly
-set_option maxRecDepth 30000
-set_option maxHeartbeats 16000000
-set_option linter.unusedSimpArgs false
-set_option linter.unusedVariables false
-
-def AdjustPremises (j : Fin 10) (s : State) : Prop :=
-  (∀ q ∈ carries20 j, s.basis q = false) ∧
-  regValue (ys20 j) s.basis + 1 < 2 ^ (wpP20 (start20 j) - 1) ∧
-  (s.basis (e0P20 (start20 j) + 3) = true → 1 ≤ regValue (ys20 j) s.basis)
-
-attribute [local irreducible] run in
-theorem restTrimPair (j : Fin 10) (entered : State)
-    (valid : DeadJoin.RawValid entered
-      (restBeforeAdjust (start20 j) ++ leaveAdjustCore20 (start20 j)))
-    (fit : TrimHigh.selected (start20 j) = true →
-      AdjustPremises j (run (GateMirror.forward (restBeforeAdjust (start20 j))) [] entered)) :
-    (∀ m, run (GateMirror.forward (restTrim (start20 j))) m entered =
-      run (GateMirror.forward (restBeforeAdjust (start20 j) ++ leaveAdjustCore20 (start20 j))) [] entered) ∧
-    (∀ m n, run (inverse (restTrim (start20 j))) n
-      (run (GateMirror.forward (restTrim (start20 j))) m entered) = entered) := by
-  let s := start20 j
-  let p := restBeforeAdjust s
-  let b := leaveAdjustCore20 s
-  have coreOk : DeadJoin.RawValid (run (GateMirror.forward p) [] entered) b := valid.parts.2
-  obtain ⟨same, back⟩ := TrimHigh.core_pair j _ coreOk fit
-  have raw : DeadJoin.RawValid entered (p ++ (b ++ [])) := by
-    simpa only [List.append_nil] using valid
-  obtain ⟨fwd, rev⟩ := DeadJoin.raw_replace p b [] _ _ entered raw same back
-  have fNil : GateMirror.forward [] = [] := rfl
-  have rNil : inverse [] = [] := rfl
-  refine ⟨fun m => ?_, ?_⟩
-  · have sameDefault := (fwd m).trans (raw.default_run m)
-    simpa only [restTrim, forward_app, fNil, List.append_nil] using sameDefault
-  · simpa only [restTrim, forward_app, DeadJoin.inverse_append, fNil, rNil,
-      List.append_nil, List.nil_append] using rev
-
-
-attribute [local irreducible] run in
-theorem admittedRestTrimPair (j : Fin 10) (initial : State)
-    (z : SkywalkNat.State) (g sg : Bool) (h : LeaveCut20.Inputs20 j initial z g sg)
-    (stockQuiet : ∀ m, (run (GateMirror.forward (beforeRow20 (start20 j))) m initial).phase = initial.phase) :
-    let s := start20 j
-    let entered := run (GateMirror.forward (beforeEntry s)) [] initial
-    (∀ m, run (GateMirror.forward (restTrim s)) m entered =
-      run (GateMirror.forward (restBeforeAdjust s ++ leaveAdjustCore20 s)) [] entered) ∧
-    (∀ m n, run (inverse (restTrim s)) n
-      (run (GateMirror.forward (restTrim s)) m entered) = entered) := by
-  let s := start20 j
-  let entered := run (GateMirror.forward (beforeEntry s)) [] initial
-  have good : Proper (beforeRow20 s) := (leave20Red_ok j).1
-  have full : DeadJoin.RawValid initial (beforeRow20 s) :=
-    ⟨good, all_prepared _ _ good stockQuiet, LeaveCut20.TrimAdmission.reducedReady j initial z g sg h⟩
-  have split : beforeRow20 s = beforeEntry s ++ (restBeforeAdjust s ++ leaveAdjustCore20 s) := by
-    rw [TrimHigh.before_split, oldCoreBoundary, List.append_assoc]
-  rw [split] at full
-  have fit (chosen : TrimHigh.selected s = true) :
-      AdjustPremises j (run (GateMirror.forward (restBeforeAdjust s)) [] entered) := by
-    have ready := LeaveCut20.TrimAdmission.widePremises j initial z g sg h (h.shortRoom chosen)
-    dsimp only at ready
-    rw [oldCoreBoundary, Partial.run_forward_append] at ready
-    exact ready
-  exact restTrimPair j entered full.parts.2 fit
-def leaveBeforeCore20 (s : Nat) : List Gate :=
-  fix0P20 s (sbP20 s) ++ leaveFix1_20 s ++ fix2P20 s (sbP20 s) ++ leaveFix3_20 (sbP20 s) ++
-  leaveFix4_20 s ++ leaveFix5Move20 s
-
-theorem leaveBefore20_core (s : Nat) : leaveBefore20 s = leaveBeforeCore20 s ++ leaveAdjust20 s := rfl
-
-/-- A wire the adjust segment never writes. -/
-def adjustSafe (s q : Nat) : Bool := decide (1043 < q ∧ (q < 1601 ∨ q = e0P20 s + 7))
-
-/-- Selector receiver (20-tick): the selector relation pulls back through the join, avoids the bank words
-(the barrel's frame), avoids the adjust targets, and pulls back through the rest of `leaveBefore20` to the
-clean wire `e0P20+7`. -/
-def sel20Check (j : Fin 10) : Bool :=
-  let s := start20 j
-  match DI7Affine.pull (fix8P20 s ++ glueG3_20 s ++ fullJoinThroughClear s ++ selPoint s) (sel20Expr s) with
-  | none => false
-  | some e1 => e1.2.all (fun q => (List.range (liveW20 s)).all (fun i => q != bankW20 s i)) &&
-      e1.2.all (adjustSafe s) &&
-      decide (DI7Affine.pull (leaveBeforeCore20 s) e1 = some (false, [e0P20 s + 7]))
-
-theorem sel20Check_ok : ∀ j : Fin 10, sel20Check j = true := by
-  decide +kernel
-
-/-- Chain top (20-tick): `1557` is clean in front of the innermost store-chain link. -/
-def link20Check (j : Fin 10) : Bool :=
-  let s := start20 j
-  match DI7Affine.pull (fix8P20 s ++ glueG3_20 s ++ fullJoinThroughClear s ++ linkPoint s) (false, [1557]) with
-  | none => false
-  | some e1 => e1.2.all (fun q => (List.range (liveW20 s)).all (fun i => q != bankW20 s i)) &&
-      e1.2.all (adjustSafe s) &&
-      decide (DI7Affine.pull (leaveBeforeCore20 s) e1 = some (false, []))
-
-theorem link20Check_ok : ∀ j : Fin 10, link20Check j = true := by
-  decide +kernel
-
-attribute [local irreducible] run SkywalkNat.step barrel20 leaveBefore20 leaveAfter20 beforeRow20 afterRow20
-  fix0P20 leaveFix1_20 fix2P20 leaveFix3_20 leaveFix4_20 leaveFix5Pre20 leaveFix5Post20 leaveFix5Move20 leaveAdjust20
-  firstRows20 headEnd20 headA1_20 headC0_20 headC1_20 tailD0_20 tailD1_20 lowRest20_pub storeHead20 tailE0_20 chainMid20 tailE1_20 pairGM in
-theorem leaveP20Red_pair (j : Fin 10) (s : State) (z : SkywalkNat.State) (g0 s0 : Bool)
-    (h : Inputs20 j s z g0 s0) :
-    (∀ m, run (leaveP20Red j) m s = run (leaveP20 j) m s) ∧
-    (∀ m n, run (leaveInvP20Red j) n (run (leaveP20Red j) m s) = s) := by
-  change (∀ m, run (normalizedLeave j) m s = run (leaveP20 j) m s) ∧
-    (∀ m n, run (normalizedUnleave j) n (run (normalizedLeave j) m s) = s)
-  let sc := start20 j; let b := sbP20 sc; let top := a0P20 sc + lowsP20 sc - 2
-  have hg := geom20_facts j; dsimp only at hg
-  have hsc_eq : sc = start20 j := rfl
-  have hb_eq : b = sbP20 (start20 j) := rfl
-  have ha0 : a0P20 sc = sc + b + 37 := rfl
-  have hb0 : b0P20 sc = 787 + b := rfl
-  have he0 : e0P20 sc = 1579 + b := rfl
-  have htags0 : tagsP20.getD 0 0 = 1581 := rfl
-  have hL : lowsP20 sc ≤ 21 := by
-    have : ∀ k : Fin 10, lowsP20 (start20 k) ≤ 21 := by decide
-    exact this j
-  -- 1. Valid for leaveBefore20 and leaveAfter20
-  obtain ⟨hbf_ready, hbf_phase, hbf_prep⟩ := leaveBefore20_valid j s z g0 s0 h
-  have vBef : Valid s (leaveBefore20 sc) := ⟨(leaveBefore20_ok j).1, hbf_prep, hbf_ready⟩
-  let uB := run (GateMirror.forward (leaveBefore20 sc)) [] s
-  have hbar := barrel20_mid_rt j s [] z g0 s0 h
-  simp only [List.drop_nil] at hbar
-  have hbar_def (t : List Bool) : run (barrel20 sc false) t uB = run (barrel20 sc false) [] uB :=
-    state_eq_of_phase_basis ((hbar t).2.1.trans (hbar []).2.1.symm) (run_basis_any20 _ t [] uB uB rfl)
-  let uA := run (barrel20 sc false) [] uB
-  obtain ⟨haf_prep, haf_ready⟩ := leaveAfter20_valid j s [] z g0 s0 h
-  simp only [List.drop_nil] at haf_prep haf_ready
-  have vAft : Valid uA (leaveAfter20 sc) := ⟨(leaveAfter20_ok j).1, haf_prep, haf_ready⟩
-  have haf_clean : (run (GateMirror.forward (afterHead20 sc ++ (lowRest20 sc ++ leaveStoreMapped20 sc))) [] uA).basis 1556 = false := by
-    obtain ⟨_, hc⟩ := leaveAfter20_validC j s [] z g0 s0 h
-    simp only [List.drop_nil] at hc
-    exact hc
-  -- 2. Scan facts from inputScan20_result + inputTight22 + inputRow20
-  let u := flags20 z g0 s0
-  have hflag := recordedFlag20 j s z g0 s0 h.small h.odd h.record h.far h.side
-  have hscan := inputScan20_result j s [] _ _ u.1 u.2 h.ready h.fresh
-  have htight := inputTight21 b z h.small.1
-  have hrow20 := inputRow19 b z h.small.1
-  have htb := red20_targets_before j; dsimp only at htb
-  have hta := red20_targets_after j; dsimp only at hta
-  -- Row 21 companion = sign (for ScanRow21)
-  have h21_zero : (run (GateMirror.forward (fix0P20 sc b)) [] s).basis (b + 806) = false := by
-    have hbit := (hscan.2.2.1 20 (by decide)).2
-    rw [show b0P20 sc - 1 + 20 = b + 806 by unfold b0P20; omega] at hbit
-    rw [hbit]; apply Nat.testBit_lt_two_pow
-    exact (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos b)).mpr (lt_of_le_of_lt (Nat.sub_le _ _) hrow20.1)
-  have hcomp21 :
-      (run (GateMirror.forward (cell21_20 sc b)) [] (run (GateMirror.forward (firstRows20 sc b)) [] s)).basis (b + 806) =
-        (run (GateMirror.forward (firstRows20 sc b)) [] s).basis (b + 1584) := by
-    rw [fix0P20_scanSplit, run_nil_append, run_nil_append, run_nil_append] at h21_zero
-    have hlt := lastTwo20_zero b _ h21_zero
-    have ks1 := keeps_of_targets (suffix21_20 sc b) (b + 806)
-      (fun g hg' => (of_decide_eq_true (List.all_eq_true.mp htb.1 g hg')).1) []
-    have ks2 := keeps_of_targets (suffix21_20 sc b) (b + 1584)
-      (fun g hg' => (of_decide_eq_true (List.all_eq_true.mp htb.1 g hg')).2) []
-    have kc := keeps_of_targets (cell21_20 sc b) (b + 1584)
-      (fun g hg' => of_decide_eq_true (List.all_eq_true.mp htb.2.1 g hg')) []
-    exact (ks1 _).symm.trans (hlt.trans ((ks2 _).trans (kc _)))
-  have oldPlaced21 : renameProgram (scanPort20 sc b) (GateMirror.forward ScanRow16.oldRow) = GateMirror.forward (cell21_20 sc b) := by
-    unfold cell21_20; rfl
-  have newPlaced21 : renameProgram (scanPort20 sc b) (GateMirror.forward ScanRow16.newRow) = GateMirror.forward (shortCell20 sc b) := by
-    unfold shortCell20; rfl
-  have invPlaced21 : renameProgram (scanPort20 sc b) (GateMirror.inverse ScanRow16.newRow) = inverse (shortCell20 sc b) := by
-    unfold shortCell20; rfl
-  have hphys21 : (run (renameProgram (scanPort20 sc b) (GateMirror.forward ScanRow16.oldRow)) [] (run (GateMirror.forward (firstRows20 sc b)) [] s)).basis (scanPort20 sc b 2) =
-      (run (GateMirror.forward (firstRows20 sc b)) [] s).basis (scanPort20 sc b 3) := by
-    rw [oldPlaced21]; exact hcomp21
-  obtain ⟨hscan21_f, hscan21_r⟩ := ScanRow16.placed_pair (scanPort20 sc b)
-    (fun a ha b' hb' e => congrArg Fin.val (scanPort20_inj j ⟨a, Finset.mem_range.mp ha⟩ ⟨b', Finset.mem_range.mp hb'⟩ e))
-    (run (GateMirror.forward (firstRows20 sc b)) [] s) hphys21
-  rw [oldPlaced21, newPlaced21] at hscan21_f
-  rw [oldPlaced21, invPlaced21] at hscan21_r
-  -- Row 22 zero after fix0P20 (for beforeC4_20 & afterPartC2_20)
-  have h22_zero : (run (GateMirror.forward (fix0P20 sc b)) [] s).basis (sc + b + 57) = false := by
-    have hbit := (hscan.2.2.1 21 (by decide)).1
-    rw [show a0P20 sc - 1 + 21 = sc + b + 57 by unfold a0P20; omega] at hbit
-    rw [hbit]; exact Nat.testBit_eq_false_of_lt htight
-  have hv22 :
-      let u1 := run (GateMirror.forward (firstRows20 sc b ++ (cell21_20 sc b ++ headEnd20 sc b))) [] s
-      u1.basis (sc + b + 57) = (u1.basis (sc + 35) && u1.basis (b + 807)) := by
-    have h0 := h22_zero
-    rw [fix0P20_split5, show firstRows20 sc b ++ (cell21_20 sc b ++ (headEnd20 sc b ++
-        ([.ccx (sc + 35) (b + 807) (sc + b + 57)] ++ (fix0P20 sc b).drop 67))) =
-      (firstRows20 sc b ++ (cell21_20 sc b ++ headEnd20 sc b)) ++
-        ([.ccx (sc + 35) (b + 807) (sc + b + 57)] ++ (fix0P20 sc b).drop 67) by simp [List.append_assoc],
-      run_nil_append, run_nil_append] at h0
-    rw [keeps_of_targets _ _ (fun g hg' => of_decide_eq_true (List.all_eq_true.mp htb.2.2.1 g hg'))] at h0
-    change (run [.CCX (sc + 35) (b + 807) (sc + b + 57)] [] _).basis _ = false at h0
-    exact ccx_basis_false _ _ _ _ h0
-  -- Flag implication (side -> far) for beforeC_20 & make_flag
-  have imp0 : s.basis (b + 1583) = true → s.basis (b + 1582) = true := by
-    rw [show b + 1583 = e0P20 sc + 4 by unfold e0P20; omega,
-        show b + 1582 = e0P20 sc + 3 by unfold e0P20; omega, h.side, h.far]
-    intro hs'; exact ((Bool.and_eq_true _ _).mp hs').1
-  have hpreFlag_eq := red20_preFlag_eq sc
-  have imp1 : (run (GateMirror.forward (entryLeave20 sc)) [] s).basis (b + 1583) = true →
-      (run (GateMirror.forward (entryLeave20 sc)) [] s).basis (b + 1582) = true := by
-    rw [keeps_of_targets _ _ (fun g hg' => (of_decide_eq_true (List.all_eq_true.mp htb.2.2.2.1 g hg')).2),
-        keeps_of_targets _ _ (fun g hg' => (of_decide_eq_true (List.all_eq_true.mp htb.2.2.2.1 g hg')).1)]
-    exact imp0
-  -- Row 0 partner e0P20+6 is 0 before moveRows20 (for beforeC5_20)
-  have hpreRow0_eq := red20_preRow0_eq sc
-  have hyR : (run (GateMirror.forward (entryLeave20 sc ++ leaveFix3_20 b ++ leaveFix4_20 sc ++ leaveFix5Pre20 sc)) [] s).basis (e0P20 sc + 6) = false :=
-    (keeps_of_targets _ _ (fun g hg' => of_decide_eq_true (List.all_eq_true.mp htb.2.2.2.2 g hg')) [] s).trans
-      (h.zero _ (by simp [watched20]))
-  -- 3. Apply FlagCut4.replace4 to leaveBefore20 -> beforeRow20!
-  have vBef4 : Valid s (firstRows20 sc b ++ (cell21_20 sc b ++ (headEnd20 sc b ++
-      ([.ccx (sc + 35) (b + 807) (sc + b + 57)] ++ (headA1_20 sc ++
-        ([.make (b + 1582) (b + 1583) 1559] ++ (headC0_20 sc ++
-          ([.cx (a0P20 sc - 1 + 0) (e0P20 sc + 6), .ccx (tagsP20.getD 0 0) (e0P20 sc + 6) (a0P20 sc - 1 + 0),
-            .cx (a0P20 sc - 1 + 0) (e0P20 sc + 6)] ++ headC1_20 sc)))))))) :=
-    leaveBefore20_split4 sc ▸ vBef
-  have hbef_rep := replace4
-    (firstRows20 sc b) (cell21_20 sc b) (headEnd20 sc b) [.ccx (sc + 35) (b + 807) (sc + b + 57)]
-    (headA1_20 sc) [.make (b + 1582) (b + 1583) 1559] (headC0_20 sc)
-    [.cx (a0P20 sc - 1 + 0) (e0P20 sc + 6), .ccx (tagsP20.getD 0 0) (e0P20 sc + 6) (a0P20 sc - 1 + 0),
-     .cx (a0P20 sc - 1 + 0) (e0P20 sc + 6)] (headC1_20 sc)
-    (GateMirror.forward (shortCell20 sc b)) (inverse (shortCell20 sc b))
-    [GateMirror.erase (sc + 35) (b + 807) (sc + b + 57)] [.CCX (sc + 35) (b + 807) (sc + b + 57)]
-    [.CX (b + 1583) 1559] [.CX (b + 1583) 1559]
-    [.CCX (tagsP20.getD 0 0) (a0P20 sc - 1) (e0P20 sc + 6), .CX (e0P20 sc + 6) (a0P20 sc - 1)]
-    [.CX (e0P20 sc + 6) (a0P20 sc - 1), GateMirror.erase (tagsP20.getD 0 0) (a0P20 sc - 1) (e0P20 sc + 6)]
-    s vBef4
-    hscan21_f hscan21_r
-    (fun t => erase_ccx _ _ _ _ (by unfold Wire; omega) (by unfold Wire; omega) hv22 t)
-    (fun t => ccx_twice _ _ _ _ (by unfold Wire; omega) (by unfold Wire; omega) t)
-    (fun t => by rw [hpreFlag_eq]; exact ccx_cx _ _ _ _ imp1 t)
-    (fun t => by rw [hpreFlag_eq]; exact ccx_cx_back _ _ _ _ (by unfold Wire; omega) imp1 t)
-    (fun t => by rw [hpreRow0_eq]; exact swap_make _ _ _ _ (by unfold Wire; omega) (by rw [htags0]; unfold Wire; omega) (by rw [htags0]; unfold Wire; omega) hyR t)
-    (fun t => by rw [hpreRow0_eq]; exact swap_make_back _ _ _ _ (by unfold Wire; omega) (by rw [htags0]; unfold Wire; omega) (by rw [htags0]; unfold Wire; omega) hyR t)
-  have hbef_fprog := red20_bef_fprog sc
-  have hbef_fwd (m : List Bool) : run (GateMirror.forward (beforeRow20 sc)) m s = uB := by
-    rw [hbef_fprog, hbef_rep.1 m, ← leaveBefore20_split4 sc]; exact vBef.default_run m
-  -- 4. Prepare the 3 invariants for afterRow20 (on uA)
-  -- (a) top cell a0P20+21 = 0 after tailD0_20
-  have huA_a21 : (run (GateMirror.forward (tailD0_20 sc)) [] uA).basis (a0P20 sc - 1 + 21) = false := by
-    have hsp := red20_bef_split_fix0 sc
-    rw [keeps_of_targets _ _ (fun g hg' => of_decide_eq_true (List.all_eq_true.mp hta.1 g (List.mem_append_right _ hg')))]
-    dsimp only [uA]
-    rw [run_preserves_outside _ _ _ _ (barrel20_away j _ (Or.inl rfl))]
-    dsimp only [uB]; rw [hsp, run_nil_append, run_nil_append]
-    rw [keeps_of_targets _ _ (fun g hg' => (adjust20_targets j g hg').1),
-        keeps_of_targets _ _ (fun g hg' => of_decide_eq_true (List.all_eq_true.mp hta.1 g (List.mem_append_left _ hg')))]
-    simpa only [show a0P20 sc - 1 + 21 = sc + b + 57 by unfold a0P20; omega] using h22_zero
-  have hne21 : a0P20 sc - 1 + 21 ≠ bankW20 sc 21 := by
-    have : ∀ k : Fin 10, a0P20 (start20 k) - 1 + 21 ≠ bankW20 (start20 k) 21 := by decide
-    exact this j
-  -- (b) flag 1559 = e0P20+4 before [.pop (e0+3) (e0+4) 1559]
-  have hv1559 :
-      let uMid := run (GateMirror.forward (tailD0_20 sc ++ (pairGM false 1624 (a0P20 sc - 1 + 21) (bankW20 sc 21) ++ tailD1_20 sc))) [] uA
-      uMid.basis 1559 = uMid.basis (e0P20 sc + 4) := by
-    have hbf_flag := red20_bef_split_flag sc
-    have vFl : Valid s (entryLeave20 sc ++ ([.make (b + 1582) (b + 1583) 1559] ++
-        (([.cx (b + 1582) 1560, .cx 1559 1560] ++ leaveFix4_20 sc ++ leaveFix5Move20 sc) ++ leaveAdjust20 sc))) :=
-      hbf_flag ▸ vBef
-    have hfresh59 : (run (GateMirror.forward (entryLeave20 sc)) [] s).basis 1559 = false := vFl.parts.2.parts.1.ready.1
-    have hmk := make_flag (b + 1582) (b + 1583) 1559 _ hfresh59 (by unfold Wire; omega) imp1
-    have hmid_keep (q : Wire) (hq : q = 1559 ∨ q = e0P20 sc + 4) :
-        (run (GateMirror.forward (tailD0_20 sc ++ (pairGM false 1624 (a0P20 sc - 1 + 21) (bankW20 sc 21) ++ tailD1_20 sc))) [] uA).basis q =
-        (run (GateMirror.forward [.make (b + 1582) (b + 1583) 1559]) [] (run (GateMirror.forward (entryLeave20 sc)) [] s)).basis q := by
-      have kA (g : Gate) (hg' : g ∈ tailD0_20 sc ++ (pairGM false 1624 (a0P20 sc - 1 + 21) (bankW20 sc 21) ++ tailD1_20 sc)) :
-          GateMirror.target g ≠ q := by
-        have hm : g ∈ [Gate.cx (b + 1582) 1560, Gate.cx 1559 1560] ++ leaveFix4_20 sc ++ leaveFix5Move20 sc ++
-            tailD0_20 sc ++ pairGM false 1624 (a0P20 sc - 1 + 21) (bankW20 sc 21) ++ tailD1_20 sc := by
-          rcases List.mem_append.mp hg' with h1 | h2
-          · exact List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h1))
-          · rcases List.mem_append.mp h2 with h2a | h2b
-            · exact List.mem_append_left _ (List.mem_append_right _ h2a)
-            · exact List.mem_append_right _ h2b
-        have ht := of_decide_eq_true (List.all_eq_true.mp hta.2.1 g hm)
-        rcases hq with rfl | rfl; exact ht.1; exact ht.2
-      have kB (g : Gate) (hg' : g ∈ [.cx (b + 1582) 1560, .cx 1559 1560] ++ leaveFix4_20 sc ++ leaveFix5Move20 sc) :
-          GateMirror.target g ≠ q := by
-        have hm : g ∈ [Gate.cx (b + 1582) 1560, Gate.cx 1559 1560] ++ leaveFix4_20 sc ++ leaveFix5Move20 sc ++
-            tailD0_20 sc ++ pairGM false 1624 (a0P20 sc - 1 + 21) (bankW20 sc 21) ++ tailD1_20 sc :=
-          List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ hg'))
-        have ht := of_decide_eq_true (List.all_eq_true.mp hta.2.1 g hm)
-        rcases hq with rfl | rfl; exact ht.1; exact ht.2
-      rw [keeps_of_targets _ q kA]
-      dsimp only [uA]
-      rw [run_preserves_outside _ _ _ q (barrel20_away j q (Or.inr hq))]
-      dsimp only [uB]; rw [hbf_flag, run_nil_append, run_nil_append, run_nil_append]
-      rw [keeps_of_targets _ q (fun g hg' => by rcases hq with rfl | rfl; exact (adjust20_targets j g hg').2.1; exact (adjust20_targets j g hg').2.2),
-          keeps_of_targets _ q kB]
-    dsimp only
-    rw [hmid_keep 1559 (Or.inl rfl), hmid_keep (e0P20 sc + 4) (Or.inr rfl), show e0P20 sc + 4 = b + 1583 by unfold e0P20; omega]
-    exact hmk
-  -- (c) carry-in 1558 = true at level-0 make & pop of leaveStoreMapped20
-  have h1558_make (t : State) : (run (GateMirror.forward (tailE0_20 sc)) [] t).basis 1558 = true :=
-    red20_1558_make j t
-  have vAft4 : Valid uA (tailD0_20 sc ++ (pairGM false 1624 (a0P20 sc - 1 + 21) (bankW20 sc 21) ++
-      (tailD1_20 sc ++ ([.pop (e0P20 sc + 3) (e0P20 sc + 4) 1559] ++ (tailE0_20 sc ++
-        ([.make 1558 top 1559] ++ (chainMid20 sc ++ ([.pop 1558 top 1559] ++ tailE1_20 sc)))))))) :=
-    leaveAfter20_split4_red sc hL ▸ vAft
-  have h1558_M : (run (GateMirror.forward (tailD0_20 sc ++ (pairGM false 1624 (a0P20 sc - 1 + 21) (bankW20 sc 21) ++
-      (tailD1_20 sc ++ ([.pop (e0P20 sc + 3) (e0P20 sc + 4) 1559] ++ tailE0_20 sc))))) [] uA).basis 1558 = true := by
-    simp only [run_nil_append]; exact h1558_make _
-  have h1558_P : (run (GateMirror.forward (tailD0_20 sc ++ (pairGM false 1624 (a0P20 sc - 1 + 21) (bankW20 sc 21) ++
-      (tailD1_20 sc ++ ([.pop (e0P20 sc + 3) (e0P20 sc + 4) 1559] ++ (tailE0_20 sc ++
-        ([.make 1558 top 1559] ++ chainMid20 sc))))))) [] uA).basis 1558 = true := by
-    simp only [run_nil_append]
-    rw [keeps_of_targets _ _ (fun g hg' => chainMid20_targets sc g hg'),
-        keeps_of_targets [.make 1558 top 1559] 1558 (fun g hg' => by simp at hg'; subst hg'; simp [GateMirror.target])]
-    exact h1558_make _
-  have hvPop59 :
-      let uP := run (GateMirror.forward (tailD0_20 sc ++ (pairGM false 1624 (a0P20 sc - 1 + 21) (bankW20 sc 21) ++
-        (tailD1_20 sc ++ ([.pop (e0P20 sc + 3) (e0P20 sc + 4) 1559] ++ (tailE0_20 sc ++
-          ([.make 1558 top 1559] ++ chainMid20 sc))))))) [] uA
-      uP.basis 1559 = uP.basis top := by
-    have vP : Valid uA ((tailD0_20 sc ++ (pairGM false 1624 (a0P20 sc - 1 + 21) (bankW20 sc 21) ++
-        (tailD1_20 sc ++ ([.pop (e0P20 sc + 3) (e0P20 sc + 4) 1559] ++ (tailE0_20 sc ++
-          ([.make 1558 top 1559] ++ chainMid20 sc)))))) ++ ([.pop 1558 top 1559] ++ tailE1_20 sc)) := by
-      simpa only [List.append_assoc] using vAft4
-    have val := vP.parts.2.parts.1.prepared.1
-    simp only [GateMirror.ValueOK] at val
-    dsimp only; rw [val, h1558_P, Bool.true_and]
-  have htop_ne : top ≠ 1559 := by unfold top a0P20; omega
-  -- 5. Apply FlagCut4.replace4 to leaveAfter20 -> afterRow20!
-  have haft_rep := replace4
-    (tailD0_20 sc) (pairGM false 1624 (a0P20 sc - 1 + 21) (bankW20 sc 21))
-    (tailD1_20 sc) [.pop (e0P20 sc + 3) (e0P20 sc + 4) 1559]
-    (tailE0_20 sc) [.make 1558 top 1559]
-    (chainMid20 sc) [.pop 1558 top 1559]
-    (tailE1_20 sc)
-    [] []
-    [.CX (e0P20 sc + 4) 1559] [.CX (e0P20 sc + 4) 1559]
-    [.CX top 1559] [.CX top 1559]
-    [.CX top 1559] [.CX top 1559]
-    uA vAft4
-    (fun t => (run_nil_any t _).trans (pair_high_id 1624 _ _ _ hne21 huA_a21).symm)
-    (fun t => (run_nil_any t _).trans (pair_high_id 1624 _ _ _ hne21 huA_a21))
-    (fun t => erase_cx _ _ _ _ hv1559 t)
-    (fun t => erase_cx_back _ _ _ _ (by unfold Wire; omega) hv1559 t)
-    (fun t => ccx_cx 1558 top 1559 _ (fun _ => h1558_M) t)
-    (fun t => ccx_cx_back 1558 top 1559 _ htop_ne (fun _ => h1558_M) t)
-    (fun t => erase_cx 1558 top 1559 _ hvPop59 t)
-    (fun t => erase_cx_back 1558 top 1559 _ htop_ne hvPop59 t)
-  have haft_fprog := red20_aft_fprog sc
-  have haft_rprog := red20_aft_rprog sc
-  have haft_fwd (m : List Bool) : run (GateMirror.forward (afterRow20 sc)) m uA =
-      run (GateMirror.forward (leaveAfter20 sc)) [] uA := by
-    rw [haft_fprog, haft_rep.1 m, ← leaveAfter20_split4_red sc hL]; exact vAft.default_run m
-  have haft_rev (n : List Bool) : run (inverse (afterRow20 sc)) n (run (GateMirror.forward (leaveAfter20 sc)) [] uA) = uA := by
-    rw [← haft_fwd [], haft_rprog, haft_fprog]; exact haft_rep.2 [] n
-  obtain ⟨shortForward, _⟩ :=
-    TrimAdmission.reducedBeforePair j s z g0 s0 uB h h.shortRoom hbef_fwd (hbf_phase [])
-  -- 6. Compose beforeRow20 + barrel20 + afterRow20
-  have hred_eq (m : List Bool) : run (leaveP20BaselineRed j) m s = run (GateMirror.forward (leaveAfter20 sc)) [] uA := by
-    unfold leaveP20BaselineRed; simp only [run_append, run_take]
-    rw [shortForward, hbar_def, haft_fwd]
-  have hold_eq (m : List Bool) : run (leaveP20 j) m s = run (GateMirror.forward (leaveAfter20 sc)) [] uA := by
-    unfold leaveP20; simp only [run_append, run_take]
-    rw [vBef.default_run, hbar_def, vAft.default_run]
-  have joinedInput (m : List Bool) : reducedJoinCondition j s m :=
-    admittedReducedJoin j s z g0 s0 h m uB uA shortForward (fun t => vBef.default_run t) hbar_def
-
-  let entered := run (GateMirror.forward (entryLeave20 sc)) [] s
-  have fullB : leaveBefore20 sc = entryLeave20 sc ++ fullBeforeRest sc := by
-    rw [leaveBefore20_split4 sc, ← red20_preFlag_eq sc]
-    simp only [fullBeforeRest, flagBuild, firstRowSwap, Nat.add_zero, List.append_assoc]
-  have validB : Valid s (entryLeave20 sc ++ fullBeforeRest sc) := fullB ▸ vBef
-  obtain ⟨entryValid, restValid⟩ := validB.parts
-  have firstValid : Valid s (fullBeforeEntry sc) := by
-    simpa only [fullBeforeEntryIsEntry] using entryValid
-  have firstPair := beforeEntryPair j s firstValid hscan21_f hscan21_r hv22
-  have firstForward (m : List Bool) : run (GateMirror.forward (beforeEntry sc)) m s = entered :=
-    firstPair.1 m
-  have restRowZero :
-      (run (GateMirror.forward (flagBuild sc ++ headC0_20 sc)) [] entered).basis (e0P20 sc + 6) = false := by
-    have shape : entryLeave20 sc ++ (flagBuild sc ++ headC0_20 sc) =
-        entryLeave20 sc ++ leaveFix3_20 b ++ leaveFix4_20 sc ++ leaveFix5Pre20 sc := by
-      simp only [b, flagBuild, leaveFix3_20, headC0_20, List.append_assoc, List.cons_append, List.nil_append]
-    rw [← shape, run_nil_append] at hyR
-    exact hyR
-  have referenceRest := beforeRestPair j entered restValid imp1 restRowZero
-  have stockQuiet (m : List Bool) :
-      (run (GateMirror.forward (beforeRow20 (start20 j))) m s).phase = s.phase :=
-    (congrArg State.phase (hbef_fwd m)).trans (hbf_phase [])
-  have actualRest := admittedRestTrimPair j s z g0 s0 h stockQuiet
-  have actualEntry : run (GateMirror.forward (beforeEntry (start20 j))) [] s = entered :=
-    firstForward []
-  dsimp only at actualRest
-  rw [actualEntry] at actualRest
-  have restForward (m : List Bool) :
-      run (GateMirror.forward (beforeRest sc)) m entered = uB := by
-    calc
-      _ = run (GateMirror.forward (beforeRestOriginal sc)) [] entered := by
-        rw [restTrimParts sc]
-        exact actualRest.1 m
-      _ = run (GateMirror.forward (fullBeforeRest sc)) [] entered := referenceRest.1 []
-      _ = uB := by simp only [uB, fullB, run_nil_append, entered]
-  have restReverse (m n : List Bool) :
-      run (inverse (beforeRest sc)) n (run (GateMirror.forward (beforeRest sc)) m entered) = entered :=
-    actualRest.2 m n
-
-  let edge := run (GateMirror.forward (fix8P20 sc)) [] uA
-  let glued := run (GateMirror.forward (glueG3_20 sc)) [] edge
-  let joined := run (GateMirror.forward (fullJoinThroughClear sc)) [] glued
-  have fullA : leaveAfter20 sc =
-    fix8P20 sc ++ (glueG3_20 sc ++ (fullJoinThroughClear sc ++ fullAfterRest sc)) := by
-    rw [leaveAfter20_split4_red sc hL]
-    simp only [tailD0_20, tailD1_20, fullJoinThroughClear, joinLead, highLast, joinTail, fullAfterRest,
-      tailLead, sidePop, topMake, topPop, topWire, top, List.append_assoc]
-  have validA : Valid uA (fix8P20 sc ++ (glueG3_20 sc ++ (fullJoinThroughClear sc ++ fullAfterRest sc))) :=
-    fullA ▸ vAft
-  obtain ⟨fix8Valid, after8Valid⟩ := validA.parts
-  obtain ⟨_, afterGlueValid⟩ := after8Valid.parts
-  obtain ⟨joinValid, tailValid⟩ := afterGlueValid.parts
-  have joinHighZero :
-      (run (GateMirror.forward (joinLead sc)) [] glued).basis (a0P20 sc - 1 + 21) = false := by
-    simpa only [tailD0_20, joinLead, glued, edge, List.append_assoc, run_nil_append] using huA_a21
-  have joinPair := joinCorePair j glued joinValid joinHighZero
-  have tailSide :
-      let u := run (GateMirror.forward (tailLead sc)) [] joined
-      u.basis 1559 = u.basis (e0P20 sc + 4) := by
-    simpa only [tailD0_20, tailD1_20, tailLead, fullJoinThroughClear, joinLead, highLast, joinTail,
-      joined, glued, edge, List.append_assoc, run_nil_append] using hv1559
-  have tailSeed :
-      (run (GateMirror.forward (tailLead sc ++ (sidePop sc ++ tailE0_20 sc))) [] joined).basis 1558 = true := by
-    simpa only [tailD0_20, tailD1_20, tailLead, sidePop, fullJoinThroughClear, joinLead, highLast, joinTail,
-      joined, glued, edge, List.append_assoc, run_nil_append] using h1558_M
-  have tailTop :
-      let u := run (GateMirror.forward (tailLead sc ++
-        (sidePop sc ++ (tailE0_20 sc ++ (topMake sc ++ chainMid20 sc))))) [] joined
-      u.basis 1559 = u.basis (topWire sc) := by
-    simpa only [tailD0_20, tailD1_20, tailLead, sidePop, topMake, topWire, top, fullJoinThroughClear,
-      joinLead, highLast, joinTail, joined, glued, edge, List.append_assoc, run_nil_append] using hvPop59
-  have selRel : DI7Affine.eval (sel20Expr sc) (run (GateMirror.forward (selPoint sc)) [] joined).basis = false := by
-    have hc := sel20Check_ok j
-    unfold sel20Check at hc
-    dsimp only at hc
-    split at hc
-    · exact absurd hc (by simp)
-    · rename_i e1 hp
-      rw [Bool.and_eq_true, Bool.and_eq_true] at hc
-      obtain ⟨⟨quiet, safe⟩, hbefore⟩ := hc
-      have hb := of_decide_eq_true hbefore
-      have p1 := DI7Affine.pull_sound _ _ _ hp uA
-      have p2 := DI7Affine.pull_sound _ _ _ hb s
-      have s3 : DI7Affine.eval e1 uB.basis =
-          DI7Affine.eval e1 (run (GateMirror.forward (leaveBeforeCore20 sc)) [] s).basis := by
-        unfold DI7Affine.eval; congr 1
-        apply DI7Affine.parity_congr
-        intro q hq
-        have hq' : 1043 < q ∧ (q < 1601 ∨ q = e0P20 (start20 j) + 7) :=
-          of_decide_eq_true (List.all_eq_true.mp safe q hq)
-        show (run (GateMirror.forward (leaveBefore20 (start20 j))) [] s).basis q = _
-        rw [leaveBefore20_core, run_nil_append]
-        apply keeps_of_targets
-        intro g hg eq
-        have := adjust20_safe j g hg
-        rw [eq] at this
-        unfold Wire at *
-        omega
-      have z : s.basis (e0P20 sc + 7) = false := h.zero _ (by simp [watched20, sc])
-      have s1 : run (GateMirror.forward (selPoint sc)) [] joined =
-          run (GateMirror.forward (fix8P20 sc ++ glueG3_20 sc ++ fullJoinThroughClear sc ++ selPoint sc)) [] uA := by
-        simp only [joined, glued, edge, run_nil_append]
-      have s2 : DI7Affine.eval e1 uA.basis = DI7Affine.eval e1 uB.basis := by
-        unfold DI7Affine.eval; congr 1
-        apply DI7Affine.parity_congr
-        intro q hq
-        have out : HighBankBarrel.outside (bankW20 sc) (liveW20 sc) q := by
-          intro i hi
-          have hb := List.all_eq_true.mp (List.all_eq_true.mp quiet q hq) i (List.mem_range.mpr hi)
-          simpa using hb
-        exact ((hbar []).2.2 q out)
-      calc DI7Affine.eval (sel20Expr sc) (run (GateMirror.forward (selPoint sc)) [] joined).basis
-          = DI7Affine.eval (sel20Expr sc) (run (GateMirror.forward
-              (fix8P20 sc ++ glueG3_20 sc ++ fullJoinThroughClear sc ++ selPoint sc)) [] uA).basis := by rw [s1]
-        _ = DI7Affine.eval e1 uA.basis := p1.symm
-        _ = DI7Affine.eval e1 uB.basis := s2
-        _ = DI7Affine.eval e1 (run (GateMirror.forward (leaveBeforeCore20 sc)) [] s).basis := s3
-        _ = DI7Affine.eval (false, [e0P20 sc + 7]) s.basis := p2.symm
-        _ = false := by simp [DI7Affine.eval, DI7Affine.parity, z]
-  have linkRel : (run (GateMirror.forward (linkPoint sc)) [] joined).basis 1557 = false := by
-    have hc := link20Check_ok j
-    unfold link20Check at hc
-    dsimp only at hc
-    split at hc
-    · exact absurd hc (by simp)
-    · rename_i e1 hp
-      rw [Bool.and_eq_true, Bool.and_eq_true] at hc
-      obtain ⟨⟨quiet, safe⟩, hbefore⟩ := hc
-      have hb := of_decide_eq_true hbefore
-      have p1 := DI7Affine.pull_sound _ _ _ hp uA
-      have p2 := DI7Affine.pull_sound _ _ _ hb s
-      have s3 : DI7Affine.eval e1 uB.basis =
-          DI7Affine.eval e1 (run (GateMirror.forward (leaveBeforeCore20 sc)) [] s).basis := by
-        unfold DI7Affine.eval; congr 1
-        apply DI7Affine.parity_congr
-        intro q hq
-        have hq' : 1043 < q ∧ (q < 1601 ∨ q = e0P20 (start20 j) + 7) :=
-          of_decide_eq_true (List.all_eq_true.mp safe q hq)
-        show (run (GateMirror.forward (leaveBefore20 (start20 j))) [] s).basis q = _
-        rw [leaveBefore20_core, run_nil_append]
-        apply keeps_of_targets
-        intro g hg eq
-        have := adjust20_safe j g hg
-        rw [eq] at this
-        unfold Wire at *
-        omega
-      have s1 : run (GateMirror.forward (linkPoint sc)) [] joined =
-          run (GateMirror.forward (fix8P20 sc ++ glueG3_20 sc ++ fullJoinThroughClear sc ++ linkPoint sc)) [] uA := by
-        simp only [joined, glued, edge, run_nil_append]
-      have s2 : DI7Affine.eval e1 uA.basis = DI7Affine.eval e1 uB.basis := by
-        unfold DI7Affine.eval; congr 1
-        apply DI7Affine.parity_congr
-        intro q hq
-        have out : HighBankBarrel.outside (bankW20 sc) (liveW20 sc) q := by
-          intro i hi
-          have hb := List.all_eq_true.mp (List.all_eq_true.mp quiet q hq) i (List.mem_range.mpr hi)
-          simpa using hb
-        exact ((hbar []).2.2 q out)
-      have chain : DI7Affine.eval (false, [1557]) (run (GateMirror.forward (linkPoint sc)) [] joined).basis = false :=
-        calc DI7Affine.eval (false, [1557]) (run (GateMirror.forward (linkPoint sc)) [] joined).basis
-            = DI7Affine.eval (false, [1557]) (run (GateMirror.forward
-                (fix8P20 sc ++ glueG3_20 sc ++ fullJoinThroughClear sc ++ linkPoint sc)) [] uA).basis := by rw [s1]
-          _ = DI7Affine.eval e1 uA.basis := p1.symm
-          _ = DI7Affine.eval e1 uB.basis := s2
-          _ = DI7Affine.eval e1 (run (GateMirror.forward (leaveBeforeCore20 sc)) [] s).basis := s3
-          _ = DI7Affine.eval (false, []) s.basis := p2.symm
-          _ = false := rfl
-      simpa [DI7Affine.eval, DI7Affine.parity] using chain
-  have lowRel : (run (GateMirror.forward (tailLead sc ++ (sidePop sc ++ (tailE0_20 sc ++ (topMake sc ++
-      (chainMid20 sc ++ (topPop sc ++ (lowPre20 sc ++ (lowOld20 sc ++ lowPost20 sc))))))))) [] joined).basis 1556 = false := by
-    have hsplit : tailE1_20 sc = lowPre20 sc ++ (lowOld20 sc ++ (lowPost20 sc ++ (leaveLowClose20 sc ++ leaveClose20 sc))) :=
-      tailE1_20_low_split j
-    have eL : fix8P20 sc ++ (glueG3_20 sc ++ (fullJoinThroughClear sc ++ (tailLead sc ++ (sidePop sc ++ (tailE0_20 sc ++
-        (topMake sc ++ (chainMid20 sc ++ (topPop sc ++ (lowPre20 sc ++ (lowOld20 sc ++ lowPost20 sc)))))))))) =
-        afterHead20 sc ++ (lowRest20 sc ++ leaveStoreMapped20 sc) := by
-      have e : (fix8P20 sc ++ (glueG3_20 sc ++ (fullJoinThroughClear sc ++ (tailLead sc ++ (sidePop sc ++ (tailE0_20 sc ++
-          (topMake sc ++ (chainMid20 sc ++ (topPop sc ++ (lowPre20 sc ++ (lowOld20 sc ++ lowPost20 sc))))))))))) ++
-          (leaveLowClose20 sc ++ leaveClose20 sc) =
-          (afterHead20 sc ++ (lowRest20 sc ++ leaveStoreMapped20 sc)) ++ (leaveLowClose20 sc ++ leaveClose20 sc) := by
-        have e1 := fullA
-        rw [leaveAfter20_split4, fullAfterRest, hsplit] at e1
-        simp only [List.append_assoc] at e1 ⊢
-        exact e1.symm
-      exact List.append_cancel_right e
-    have hc := haf_clean
-    rw [← eL] at hc
-    simpa only [joined, glued, edge, run_nil_append] using hc
-  have tailPair := afterRestPair j joined tailValid tailSide tailSeed tailTop selRel linkRel lowRel
-
-  have barrelDefault (t : List Bool) : run (barrel20 sc false) t uB = uA := hbar_def t
-  have fix8Default (t : List Bool) : run (GateMirror.forward (fix8P20 sc)) t uA = edge :=
-    fix8Valid.default_run t
-  have fixedEdge (m : List Bool) : run (beforeJoin sc) m entered = edge := by
-    simp only [beforeJoin, run_append, restForward, barrelDefault, fix8Default]
-  have undoBarrel (t : List Bool) : run (barrel20 sc true) t uA = uB := (hbar t).1
-  have undoBeforeJoin (m n : List Bool) :
-      run (beforeJoinInv sc) n (run (beforeJoin sc) m entered) = entered := by
-    rw [fixedEdge m]
-    simp only [beforeJoinInv, run_append, edge, fix8Valid.undo_run, undoBarrel]
-    rw [← restForward []]
-    exact restReverse [] _
-  have gluedEq : glued = xorBit (b0P20 sc - 1) (glueValue sc edge) edge :=
-    runOldGlue j edge []
-  obtain ⟨_, _, offJoin, offJoinInv⟩ := companionOff j
-  have undoJoin (l m n : List Bool) :
-      run (inverse (joinCore sc)) n
-        (run (GateMirror.forward (joinCore sc)) m (run (beforeJoin sc) l entered)) =
-          run (beforeJoin sc) l entered := by
-    rw [fixedEdge l]
-    apply undoIndependentOfBit _ _ _ _ _ (glueValue sc edge) _ offJoin offJoinInv
-    rw [← gluedEq]
-    exact joinPair.2 m n
-  have undoEntry (n : List Bool) : run (inverse (beforeEntry sc)) n entered = s := by
-    rw [← firstForward []]
-    exact firstPair.2 [] n
-  have clean1556 : s.basis 1556 = false := h.scratch 1556 (by simp)
-  have clean1576 : s.basis 1576 = false := by
-    have cl := native_carry20 j _ s h.ready h.top h.top2
-    have hlt : ∀ k : Fin 10, (1576 : Nat) < e0P20 (start20 k) := by decide
-    exact cl 1576 (by decide) (hlt j)
-  have undoEntryG2 (n : List Bool) : run (inverse (beforeEntryG2 sc)) n entered = s := by
-    have pair := beforeEntryPairG2 j s firstValid hscan21_f hscan21_r hv22 clean1556 clean1576
-    have fwdEq : run (GateMirror.forward (beforeEntryG2 sc)) [] s = entered := by
-      rw [← (sameEntry j).1 [] s]
-      exact firstForward []
-    rw [← fwdEq]
-    exact pair [] n
-
-  have endState : run (GateMirror.forward (fullAfterRest sc)) [] joined =
-      run (GateMirror.forward (leaveAfter20 sc)) [] uA := by
-    simp only [fullA, joined, glued, edge, run_nil_append]
-  have glueAny (t : List Bool) : run (GateMirror.forward (glueG3_20 sc)) t edge = glued := by
-    rw [← run_take]; rfl
-  have oldPrefix (t : List Bool) :
-      run (GateMirror.forward (beforeEntry sc) ++ (beforeJoin sc ++ GateMirror.forward (glueG3_20 sc) ++
-        GateMirror.forward (joinCore sc))) t s = joined := by
-    rw [run_append, firstForward, run_append, run_append, fixedEdge, glueAny]
-    exact joinPair.1 _
-  have movedForward (m : List Bool) :
-      run (normalizedLeave j) m s = run (GateMirror.forward (leaveAfter20 sc)) [] uA := by
-    rw [normalizedLeaveShape j, normalizedForwardAny j s m (joinedInput m), ← List.append_assoc, run_append,
-      oldPrefix, tailPair.1, endState]
-  refine ⟨fun m => (movedForward m).trans (hold_eq m).symm, ?_⟩
-  intro m n
-  let midTape := m.drop (measurementCount (GateMirror.forward (beforeEntry sc)))
-  have undoTail (l : List Bool) :
-      run (inverse (afterRest sc)) l (run (normalizedLeave j) m s) = joined := by
-    rw [movedForward m, ← endState, ← tailPair.1 []]
-    exact tailPair.2 [] l
-  let p := beforeJoin sc
-  let q := GateMirror.forward (joinCore sc)
-  let tp := midTape.take (measurementCount p)
-  let tq := (midTape.drop (measurementCount p)).take (measurementCount q)
-  have fixedJoin (t : List Bool) : run q t glued = joined := joinPair.1 t
-  have reached : run p tp entered = edge := fixedEdge tp
-  apply normalizedReturn j s entered (run (normalizedLeave j) m s) midTape n (glueValue sc edge)
-    undoEntryG2 undoBeforeJoin undoJoin
-  · change ∀ l, run (inverse (afterRest sc)) l (run (normalizedLeave j) m s) =
-      run q tq (xorBit (b0P20 sc - 1) (glueValue sc edge) (run p tp entered))
-    rw [reached, ← gluedEq, fixedJoin]
-    exact undoTail
-  · have cut := joinedInput m
-    let a := a0P20 sc - 1
-    let entry := GateMirror.forward (beforeEntry sc)
-    let first := run entry (m.take (measurementCount entry)) s
-    let atJoin (u : State) := run p tp u
-    let afterJoin (u : State) := run q tq (atJoin u)
-    change (first.basis a ^^ (afterJoin first).basis a) = glueValue sc (atJoin first) at cut
-    change (entered.basis a ^^ (afterJoin entered).basis a) = glueValue sc edge
-    have startEq : first = entered := firstForward _
-    have edgeEq : atJoin entered = edge := reached
-    simpa only [startEq, edgeEq] using cut
-
-end ECDSAAdd.Entrant.StairPacket.Shadow20.LeaveCut20
+end

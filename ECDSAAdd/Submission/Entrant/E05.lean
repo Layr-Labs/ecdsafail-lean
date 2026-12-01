@@ -1,4 +1,4 @@
-import ECDSAAdd.Submission.Entrant.QTop
+import ECDSAAdd.Submission.Entrant.E03
 import ECDSAAdd.Framework.WireRenamePool
 import ECDSAAdd.Framework.FiniteUnitary
 import ECDSAAdd.Challenge.Contract
@@ -21,8 +21,8 @@ import ECDSAAdd.Arithmetic.DisjointPrograms
 import ECDSAAdd.Arithmetic.PointSquarePhysical
 import ECDSAAdd.Framework.WireRenameComposition
 import ECDSAAdd.Framework.WireRenameEquivalence
-import ECDSAAdd.Submission.Entrant.DeadCarry
-import ECDSAAdd.Submission.Entrant.FullLogic
+import ECDSAAdd.Submission.Entrant.E02
+import ECDSAAdd.Submission.Entrant.E04
 import ECDSAAdd.Framework.CleanWireRebind
 import ECDSAAdd.Arithmetic.Copy
 import ECDSAAdd.Arithmetic.MappedSubtract
@@ -30,7 +30,7 @@ import ECDSAAdd.Arithmetic.SkywalkIntegerTick
 import ECDSAAdd.Arithmetic.ValueBodyPhysical
 import ECDSAAdd.Baselines.SlotSignedInteger
 import ECDSAAdd.Math.SkywalkNat
-import ECDSAAdd.Submission.Entrant.Prelude
+import ECDSAAdd.Submission.Entrant.E01
 import ECDSAAdd.Arithmetic.CompactWalkPhysical
 import ECDSAAdd.Arithmetic.Reduction
 import ECDSAAdd.Arithmetic.Registers
@@ -7634,6 +7634,93 @@ def rebindMany : List Wire → List Wire → Program → Program
   | r::rs, h::hs, P => renameProgram (Equiv.swap r h) (rebindMany rs hs P)
   | _, _, P => P
 
+/-! Fast form of `rebindMany` (P3, replay hunt 12/01). `rebindMany` sends every wire of the program through one
+`Equiv.swap` per (role, host) pair, so a kernel `decide` over a rebound window does 44 swaps per wire (about 8 s on
+`window760Odd0`). For disjoint roles / hosts the composite is one rename that first tests a bit mask:
+`rebindMany rs hs P = renameProgram (pairSwapM (maskOf (rs ++ hs)) rs hs) P`. Nothing existing is changed. -/
+
+/-- The block of transpositions `rᵢ ↔ hᵢ` as one Boolean scan. -/
+def pairLookup : List Wire → List Wire → Wire → Wire
+  | r::rs, h::hs, q => if q == r then h else if q == h then r else pairLookup rs hs q
+  | _, _, q => q
+
+/-- `pairLookup` behind a one-bit mask test, so wires outside the block skip the scan. -/
+def pairSwapM (M : Nat) (rs hs : List Wire) (q : Wire) : Wire :=
+  if M.testBit q then pairLookup rs hs q else q
+
+theorem pairLookup_cases : ∀ (rs hs : List Wire) (q : Wire),
+    pairLookup rs hs q = q ∨ pairLookup rs hs q ∈ rs ++ hs
+  | r::rs, h::hs, q => by
+      unfold pairLookup
+      by_cases h1 : q = r
+      · simp [h1]
+      · by_cases h2 : q = h
+        · simp [h2]
+        · simp only [beq_iff_eq, h1, h2, if_false]
+          rcases pairLookup_cases rs hs q with e | e
+          · exact Or.inl e
+          · right; simp only [List.mem_append, List.mem_cons] at e ⊢; tauto
+  | [], _, _ => Or.inl rfl
+  | _::_, [], _ => Or.inl rfl
+
+theorem pairLookup_out : ∀ (rs hs : List Wire) (q : Wire), q ∉ rs ++ hs → pairLookup rs hs q = q
+  | r::rs, h::hs, q, hq => by
+      simp only [List.mem_append, List.mem_cons, not_or] at hq
+      unfold pairLookup
+      simp only [beq_iff_eq, hq.1.1, hq.2.1, if_false]
+      exact pairLookup_out rs hs q (by simp only [List.mem_append, not_or]; exact ⟨hq.1.2, hq.2.2⟩)
+  | [], _, _, _ => rfl
+  | _::_, [], _, _ => rfl
+
+private theorem renameProgram_idR (P : Program) : renameProgram (fun q => q) P = P := by
+  induction P with
+  | nil => rfl
+  | cons i P ih =>
+      have hc : renameCorrection (fun q => q) = id := funext fun c => by cases c <;> rfl
+      have hi : renameInstr (fun q => q) i = i := by
+        cases i with
+        | X q => rfl
+        | CX a q => rfl
+        | CCX a b q => rfl
+        | measureX q c0 c1 => simp only [renameInstr, hc, List.map_id]
+      simp only [renameProgram, List.map_cons] at ih ⊢
+      rw [hi, ih]
+
+theorem rebindMany_eq_lookup : ∀ (rs hs : List Wire) (P : Program), (rs ++ hs).Nodup →
+    rebindMany rs hs P = renameProgram (pairLookup rs hs) P
+  | r::rs, h::hs, P, hnd => by
+      have h0 : (r :: (rs ++ h :: hs)).Nodup := hnd
+      rw [List.nodup_cons, List.nodup_middle, List.nodup_cons] at h0
+      obtain ⟨hr0, hh, hrest⟩ := h0
+      have hr : r ∉ rs ++ hs := fun m => hr0 (by simp only [List.mem_append, List.mem_cons] at m ⊢; tauto)
+      rw [rebindMany, rebindMany_eq_lookup rs hs P hrest, renameProgram_comp]
+      congr 1; funext q
+      simp only [Function.comp]
+      rw [pairLookup.eq_1]
+      by_cases h1 : q = r
+      · subst h1; simp [pairLookup_out rs hs q hr]
+      · by_cases h2 : q = h
+        · subst h2; simp [h1, pairLookup_out rs hs q hh]
+        · simp only [beq_iff_eq, h1, h2, if_false]
+          rcases pairLookup_cases rs hs q with e | e
+          · rw [e]; exact Equiv.swap_apply_of_ne_of_ne h1 h2
+          · exact Equiv.swap_apply_of_ne_of_ne (fun x : pairLookup rs hs q = r => hr (x ▸ e))
+              (fun x : pairLookup rs hs q = h => hh (x ▸ e))
+  | [], _, P, _ => (renameProgram_idR P).symm
+  | _::_, [], P, _ => (renameProgram_idR P).symm
+
+/-- `rebindMany` over disjoint roles / hosts as one masked rename (prove `(rs ++ hs).Nodup` by
+`nodup_of_mask _ (by decide +kernel)`). -/
+theorem rebindMany_eq_mask (rs hs : List Wire) (P : Program) (hnd : (rs ++ hs).Nodup) :
+    rebindMany rs hs P = renameProgram (pairSwapM (maskOf (rs ++ hs)) rs hs) P := by
+  rw [rebindMany_eq_lookup rs hs P hnd]
+  congr 1; funext q
+  unfold pairSwapM
+  rw [testBit_maskOf]
+  by_cases hq : q ∈ rs ++ hs
+  · simp [hq]
+  · simp [hq, pairLookup_out rs hs q hq]
+
 theorem rebindMany_counts (roles hosts : List Wire) (P : Program) :
     toffoliCount (rebindMany roles hosts P)=toffoliCount P ∧
       measurementCount (rebindMany roles hosts P)=measurementCount P := by
@@ -7806,6 +7893,46 @@ def emitLoan (d : Nat) (roles : List Wire) (ls : List CarryLayer)
     rebindMany (roles.take d) (layerHosts borrowed)
       (emitSweep (ls.drop (d+1)) top) ++
     emitUps borrowed ++ emitDowns boundary
+
+/-! Accumulator twins of `emitDowns` / `emitErases` (P3, replay hunt 12/01). Both append each level AFTER the recursive
+call, so a kernel `decide` that builds a 250-level sweep copies the partial result at every level (4.7 s; twins 0.46 s).
+Rewrite with `emitSweep_eq_acc` / `emitLoan_eq_acc` (or `emitDowns_eq_acc`) before `decide +kernel`. -/
+
+def emitDownsAcc : List CarryLayer → Program → Program
+  | [], acc => acc
+  | l::ls, acc => emitDownsAcc ls (l.down ++ acc)
+
+def emitErasesAcc : List CarryLayer → Program → Program
+  | [], acc => acc
+  | l::ls, acc => emitErasesAcc ls (l.erase ++ acc)
+
+theorem emitDownsAcc_eq (ls : List CarryLayer) (acc : Program) : emitDownsAcc ls acc = emitDowns ls ++ acc := by
+  induction ls generalizing acc with
+  | nil => rfl
+  | cons l ls ih => simp only [emitDownsAcc, emitDowns, ih, List.append_assoc]
+
+theorem emitErasesAcc_eq (ls : List CarryLayer) (acc : Program) : emitErasesAcc ls acc = emitErases ls ++ acc := by
+  induction ls generalizing acc with
+  | nil => rfl
+  | cons l ls ih => simp only [emitErasesAcc, emitErases, ih, List.append_assoc]
+
+theorem emitDowns_eq_acc (ls : List CarryLayer) : emitDowns ls = emitDownsAcc ls [] := by
+  rw [emitDownsAcc_eq, List.append_nil]
+
+theorem emitErases_eq_acc (ls : List CarryLayer) : emitErases ls = emitErasesAcc ls [] := by
+  rw [emitErasesAcc_eq, List.append_nil]
+
+theorem emitSweep_eq_acc (ls : List CarryLayer) (top : Program) :
+    emitSweep ls top = emitUps ls ++ top ++ emitDownsAcc ls [] := by
+  rw [emitSweep, emitDowns_eq_acc]
+
+theorem emitLoan_eq_acc (d : Nat) (roles : List Wire) (ls : List CarryLayer) (top : Program) :
+    emitLoan d roles ls top =
+      emitUps (ls.take (d+1)) ++ emitErasesAcc (ls.take d) [] ++
+        rebindMany (roles.take d) (layerHosts (ls.take d))
+          (emitUps (ls.drop (d+1)) ++ top ++ emitDownsAcc (ls.drop (d+1)) []) ++
+        emitUps (ls.take d) ++ emitDownsAcc (ls.take (d+1)) [] := by
+  simp only [emitLoan, emitSweep_eq_acc, emitErases_eq_acc, emitDowns_eq_acc]
 
 def LayerUnit (l : CarryLayer) : Prop :=
   toffoliCount l.up=1 ∧ measurementCount l.up=0 ∧
