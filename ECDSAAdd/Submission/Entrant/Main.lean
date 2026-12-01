@@ -18408,10 +18408,10 @@ theorem walkFalseB3_delta :
      cancel_eqB3 (f := fun n => toffoliCount (Stair44WalkRun.backward false n)) (by decide) h425b.2.1 h450b.2.1 rfl,
      cancel_eqB3 (f := fun n => measurementCount (Stair44WalkRun.backward false n)) (by decide) h425b.2.2.2 h450b.2.2.2 rfl⟩
 
-/-- Totals (late450+): `2004617 = 2006622 - (787 + 1469 - 1258) - (799 + 1449 - 1241)` with jungjipdo's stock (2006622 / 1445566),
+/-- Totals (late450+): `2004616 = 2006621 - (787 + 1469 - 1258) - (799 + 1449 - 1241)` with jungjipdo's stock (2006622 / 1445566),
     P3's merged walks (+21 per walk) and P4a's rows (1469 / 1449); `1445562 = 1445566 - (287 + 607 - 202 - 695) - (287 + 596 - 169 - 707)`. -/
 theorem totalsB3NC (C : Point) :
-    toffoliCount (programB3NC C) ≤ 2004617 ∧ measurementCount (programB3NC C) ≤ 1445562 := by
+    toffoliCount (programB3NC C) ≤ 2004616 ∧ measurementCount (programB3NC C) ≤ 1445562 := by
   have h0 := WindowParityCaller.metricsNC C
   cases C with
   | zero => simp [programB3NC, toffoliCount, measurementCount]
@@ -18441,7 +18441,7 @@ theorem totalsB3NC (C : Point) :
     exact ⟨by omega, by omega⟩
 
 theorem toffoliB3NC_normalized (C : Point) :
-    toffoliCount (normalizeProgram (programB3NC C)) ≤ 2004616 := by
+    toffoliCount (normalizeProgram (programB3NC C)) ≤ 2004615 := by
   have m := (totalsB3NC C).1
   cases C with
   | zero => exact Nat.zero_le _ |>.trans' (by simp [programB3NC, normalizeProgram, toffoliCount])
@@ -18843,7 +18843,7 @@ open ECDSAAdd.Entrant.StairPacket.TailB3
 open ECDSAAdd.Entrant.StairPacket.TailB1
 
 def entryB3NC : Challenge.Entry := fun C => normalizeProgram (programB3NC C)
-def boundsB3NC : Challenge.Bounds := ⟨2004616, 1445562, 1542, 68900000⟩
+def boundsB3NC : Challenge.Bounds := ⟨2004615, 1445562, 1542, 68900000⟩
 
 theorem certificateOfSemanticsB3NC
     (sem : ∀ C b R, Triple (encodes b R) (programB3NC C) (encodes b (if b then R + C else R))) :
