@@ -23213,13 +23213,402 @@ end ECDSAAdd.Entrant.StairPacket.SymPair
 end
 
 
+-- ==== absorbed controlled swaps: a swap whose pair is read only through x xor y, then measured out ====
+
+section
+set_option linter.all false
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+namespace ECDSAAdd.Entrant.StairPacket.Absorb
+open ECDSAAdd Arithmetic Challenge Baselines
+open ECDSAAdd.Entrant.StairPacket.HeldAnd (Sim Sim.triple)
+open ECDSAAdd.Entrant.StairPacket.SwapPair (Comm tgtW readW isU pass Cut)
+open ECDSAAdd.Entrant.StairPacket.SymPair (Away away_cx away_ccx run_pre run_cons_pre drop_gap)
+
+/-! ### Absorbed controlled swaps
+
+A controlled swap `[CX y x, CCX c x y, CX y x]` of `x` and `y` under `c` changes neither `x xor y` nor anything else
+that a symmetric read pair `CX x t; CX y t` sees. If the pair is next used by `CX y x` (which leaves `x xor y` in `x`
+in both cases) followed by the measurement `measureX y [] [CZ c x]`, the swap only changes the phase picked up by
+measuring `y`: by `c ∧ (x xor y)`, which is exactly what the `CZ c x` correction adds back. So the swap and that
+correction can both be removed: every basis bit, the phase and the use of the measurement record stay the same, one
+Toffoli and four gate slots fewer. The swap's gates may be separated from the read pair, and the read pair from the
+measurement, by windows of gates that never touch `x` or `y` and never write `c`. -/
+
+/-- A cut that may also introduce new (valid) instructions. -/
+structure CutV (P Q : Program) (n : Nat) : Prop where
+  sim : Sim P Q
+  cov : ∀ j ∈ P, j ∈ Q ∨ instructionValid j
+  wsub : wires P ⊆ wires Q
+  tof : toffoliCount P + n = toffoliCount Q
+  mcount : measurementCount P = measurementCount Q
+  slots : gateSlots P + n ≤ gateSlots Q
+
+theorem CutV.ofCut {P Q : Program} {n : Nat} (h : Cut P Q n) : CutV P Q n :=
+  ⟨h.sim, fun j hj => Or.inl (h.cov j hj), h.wsub, h.tof, h.mcount, h.slots⟩
+
+theorem CutV.refl (P : Program) : CutV P P 0 := CutV.ofCut (SwapPair.Cut.refl P)
+
+theorem CutV.app {A A' B B' : Program} {n1 n2 : Nat} (h1 : CutV A A' n1) (h2 : CutV B B' n2) :
+    CutV (A ++ B) (A' ++ B') (n1 + n2) where
+  sim := HeldAnd.Sim.append h1.sim h2.sim
+  cov := by
+    intro j hj
+    rcases List.mem_append.mp hj with h | h
+    · rcases h1.cov j h with h' | h'
+      · exact Or.inl (List.mem_append_left _ h')
+      · exact Or.inr h'
+    · rcases h2.cov j h with h' | h'
+      · exact Or.inl (List.mem_append_right _ h')
+      · exact Or.inr h'
+  wsub := by rw [OneCtl.wires_app, OneCtl.wires_app]; exact Finset.union_subset_union h1.wsub h2.wsub
+  tof := by have := h1.tof; have := h2.tof; simp only [toffoliCount_append]; omega
+  mcount := by simp only [measurementCount_append, h1.mcount, h2.mcount]
+  slots := by have := h1.slots; have := h2.slots; simp only [gateSlots_append]; omega
+
+theorem CutV.cast {P Q : Program} {n m : Nat} (h : CutV P Q n) (e : n = m) : CutV P Q m := e ▸ h
+
+/-- The swap commutes with a symmetric read pair. -/
+theorem swap_read (c x y t : Wire) (hxy : x ≠ y) (hcx : c ≠ x) (hcy : c ≠ y) (htx : t ≠ x) (hty : t ≠ y)
+    (htc : t ≠ c) (p : Program) (m : List Bool) (s : State) :
+    run (.CX y x :: .CCX c x y :: .CX y x :: .CX x t :: .CX y t :: p) m s =
+      run (.CX x t :: .CX y t :: .CX y x :: .CCX c x y :: .CX y x :: p) m s := by
+  obtain ⟨ph, B⟩ := s
+  simp only [run]
+  congr 2
+  funext w
+  have hyx := Ne.symm hxy
+  have hxc := Ne.symm hcx
+  have hyc := Ne.symm hcy
+  have hxt := Ne.symm htx
+  have hyt := Ne.symm hty
+  have hct := Ne.symm htc
+  simp only [writeBit, Function.update_apply]
+  by_cases h1 : w = x <;> by_cases h2 : w = y <;> by_cases h3 : w = t <;>
+    cases hBx : B x <;> cases hBy : B y <;> cases hBc : B c <;> cases hBt : B t <;>
+    simp_all
+
+/-- The swap followed by `CX y x` and the measurement of `y` with the `CZ c x` correction is `CX y x` and the
+plain measurement of `y`. -/
+theorem absorb_core (c x y : Wire) (hxy : x ≠ y) (hcx : c ≠ x) (hcy : c ≠ y) (p : Program) (m : List Bool)
+    (s : State) :
+    run (.CX y x :: .CCX c x y :: .CX y x :: .CX y x :: .measureX y [] [.CZ c x] :: p) m s =
+      run (.CX y x :: .measureX y [] [] :: p) m s := by
+  obtain ⟨ph, B⟩ := s
+  simp only [run, measureAndCorrect]
+  congr 1
+  have hyx := Ne.symm hxy
+  have hxc := Ne.symm hcx
+  have hyc := Ne.symm hcy
+  cases hm : m.headD false
+  · simp only [Bool.false_eq_true, ↓reduceIte, correct, State.mk.injEq]
+    refine ⟨?_, ?_⟩
+    · simp only [Bool.false_and]
+    · funext w
+      simp only [writeBit, Function.update_apply]
+      by_cases h1 : w = x <;> by_cases h2 : w = y <;>
+        cases hBx : B x <;> cases hBy : B y <;> cases hBc : B c <;> simp_all
+  · simp only [↓reduceIte, correct, State.mk.injEq]
+    refine ⟨?_, ?_⟩
+    · simp only [writeBit, Function.update_apply]
+      cases hBx : B x <;> cases hBy : B y <;> cases hBc : B c <;> cases ph <;> simp_all
+    · funext w
+      simp only [writeBit, Function.update_apply]
+      by_cases h1 : w = x <;> by_cases h2 : w = y <;>
+        cases hBx : B x <;> cases hBy : B y <;> cases hBc : B c <;> simp_all
+
+/-- Move the three gates of the swap forward past a window that never touches `x`, `y` and never writes `c`. -/
+theorem pass3 (c x y : Wire) (M X : Program) (hM : ∀ g ∈ M, Away c x y g) (m : List Bool) (s : State) :
+    run (.CX y x :: .CCX c x y :: .CX y x :: (M ++ X)) m s =
+      run (M ++ (.CX y x :: .CCX c x y :: .CX y x :: X)) m s := by
+  have e3 : ∀ m s, run (.CX y x :: (M ++ X)) m s = run (M ++ (.CX y x :: X)) m s :=
+    fun m s => pass (.CX y x) M X (fun g hg => away_cx c x y g (hM g hg)) m s
+  have e2 : ∀ m s, run (.CCX c x y :: (M ++ (.CX y x :: X))) m s =
+      run (M ++ (.CCX c x y :: .CX y x :: X)) m s :=
+    fun m s => pass (.CCX c x y) M _ (fun g hg => away_ccx c x y g (hM g hg)) m s
+  have e1 : ∀ m s, run (.CX y x :: (M ++ (.CCX c x y :: .CX y x :: X))) m s =
+      run (M ++ (.CX y x :: .CCX c x y :: .CX y x :: X)) m s :=
+    fun m s => pass (.CX y x) M _ (fun g hg => away_cx c x y g (hM g hg)) m s
+  calc run (.CX y x :: .CCX c x y :: .CX y x :: (M ++ X)) m s
+      = run (.CX y x :: .CCX c x y :: (M ++ (.CX y x :: X))) m s := by
+        apply run_cons_pre; intro m s; apply run_cons_pre; exact e3
+    _ = run (.CX y x :: (M ++ (.CCX c x y :: .CX y x :: X))) m s := by
+        apply run_cons_pre; exact e2
+    _ = run (M ++ (.CX y x :: .CCX c x y :: .CX y x :: X)) m s := e1 m s
+
+theorem tc_mx (t : Wire) (c0 c1 : List Correction) (R : Program) :
+    toffoliCount (.measureX t c0 c1 :: R) = toffoliCount R := rfl
+theorem mc_mx (t : Wire) (c0 c1 : List Correction) (R : Program) :
+    measurementCount (.measureX t c0 c1 :: R) = 1 + measurementCount R := rfl
+
+theorem wires_sub_mem (k : Instr) : ∀ (Q : Program), k ∈ Q → k.wires ⊆ wires Q
+  | [], h => by cases h
+  | q :: Q, h => by
+    rw [SymPair.wires_cons']
+    rcases List.mem_cons.mp h with e | e
+    · subst e; exact Finset.subset_union_left
+    · exact (wires_sub_mem k Q e).trans Finset.subset_union_right
+
+theorem wires_sub_of : ∀ (P Q : Program), (∀ j ∈ P, ∃ k ∈ Q, j.wires ⊆ k.wires) → wires P ⊆ wires Q
+  | [], Q, _ => by simp [wires]
+  | i :: P, Q, h => by
+    rw [SymPair.wires_cons']
+    obtain ⟨k, hk, hs⟩ := h i List.mem_cons_self
+    exact Finset.union_subset (hs.trans (wires_sub_mem k Q hk))
+      (wires_sub_of P Q (fun j hj => h j (List.mem_cons_of_mem _ hj)))
+
+/-- The window lemma. -/
+theorem absorb_cut (A M1 M2 B : Program) (c x y t : Wire) (hxy : x ≠ y) (hcx : c ≠ x) (hcy : c ≠ y)
+    (htx : t ≠ x) (hty : t ≠ y) (htc : t ≠ c)
+    (h1 : ∀ g ∈ M1, Away c x y g) (h2 : ∀ g ∈ M2, Away c x y g) :
+    CutV (A ++ (M1 ++ (.CX x t :: .CX y t :: (M2 ++ (.CX y x :: .measureX y [] [] :: B)))))
+      (A ++ (.CX y x :: .CCX c x y :: .CX y x :: (M1 ++ (.CX x t :: .CX y t :: (M2 ++
+        (.CX y x :: .measureX y [] [.CZ c x] :: B)))))) 1 where
+  sim := by
+    intro s m
+    refine ⟨m, ?_⟩
+    symm
+    apply run_pre A
+    intro m s
+    calc run (.CX y x :: .CCX c x y :: .CX y x :: (M1 ++ (.CX x t :: .CX y t :: (M2 ++
+          (.CX y x :: .measureX y [] [.CZ c x] :: B))))) m s
+        = run (M1 ++ (.CX y x :: .CCX c x y :: .CX y x :: .CX x t :: .CX y t :: (M2 ++
+          (.CX y x :: .measureX y [] [.CZ c x] :: B)))) m s := pass3 c x y M1 _ h1 m s
+      _ = run (M1 ++ (.CX x t :: .CX y t :: .CX y x :: .CCX c x y :: .CX y x :: (M2 ++
+          (.CX y x :: .measureX y [] [.CZ c x] :: B)))) m s := by
+          apply run_pre M1; intro m s; exact swap_read c x y t hxy hcx hcy htx hty htc _ m s
+      _ = run (M1 ++ (.CX x t :: .CX y t :: (M2 ++ (.CX y x :: .CCX c x y :: .CX y x ::
+          .CX y x :: .measureX y [] [.CZ c x] :: B)))) m s := by
+          apply run_pre M1; intro m s; apply run_cons_pre; intro m s; apply run_cons_pre; intro m s
+          exact pass3 c x y M2 _ h2 m s
+      _ = run (M1 ++ (.CX x t :: .CX y t :: (M2 ++ (.CX y x :: .measureX y [] [] :: B)))) m s := by
+          apply run_pre M1; intro m s; apply run_cons_pre; intro m s; apply run_cons_pre; intro m s
+          apply run_pre M2; intro m s; exact absorb_core c x y hxy hcx hcy B m s
+  cov := by
+    intro j hj
+    by_cases e : j = .measureX y [] []
+    · right; subst e; simp [instructionValid]
+    · left
+      simp only [List.mem_append, List.mem_cons] at hj ⊢
+      tauto
+  wsub := by
+    apply wires_sub_of
+    intro j hj
+    by_cases e : j = .measureX y [] []
+    · refine ⟨.CX y x, ?_, ?_⟩
+      · simp only [List.mem_append, List.mem_cons]; tauto
+      · subst e; intro w hw; simp [Instr.wires, correctionWires] at hw ⊢; simp [hw]
+    · refine ⟨j, ?_, Finset.Subset.refl _⟩
+      simp only [List.mem_append, List.mem_cons] at hj ⊢
+      tauto
+  tof := by
+    simp only [toffoliCount_append, OneCtl.tc_cons_cx, OneCtl.tc_cons_ccx, tc_mx]
+    omega
+  mcount := by
+    simp only [measurementCount_append, OneCtl.mc_cons_cx, OneCtl.mc_cons_ccx, mc_mx]
+  slots := by
+    simp only [gateSlots_append, OneCtl.gs_cons, instructionSlots, List.length_cons, List.length_nil]
+    omega
+
+/-! ### Locating an absorbed swap by literal indices -/
+
+/-- At `i`: the swap, `n1` away gates, the read pair into `t`, `n2` away gates, `CX y x` and the measurement of `y`
+with the `CZ c x` correction. -/
+def chkAbs (L : Program) (i n1 n2 : Nat) (c x y t : Wire) : Bool :=
+  decide ((L.drop i).take 3 = [.CX y x, .CCX c x y, .CX y x]) &&
+  (((L.drop (i + 3)).take n1).all (fun g => decide (Away c x y g)) &&
+  (decide ((L.drop (i + 3 + n1)).take 2 = [.CX x t, .CX y t]) &&
+  (((L.drop (i + 5 + n1)).take n2).all (fun g => decide (Away c x y g)) &&
+  decide ((L.drop (i + 5 + n1 + n2)).take 2 = [.CX y x, .measureX y [] [.CZ c x]]))))
+
+theorem chkAbs_split (L : Program) (i n1 n2 : Nat) (c x y t : Wire) (h : chkAbs L i n1 n2 c x y t = true) :
+    L = L.take i ++ (.CX y x :: .CCX c x y :: .CX y x :: ((L.drop (i + 3)).take n1 ++ (.CX x t :: .CX y t ::
+      ((L.drop (i + 5 + n1)).take n2 ++ (.CX y x :: .measureX y [] [.CZ c x] :: L.drop (i + 7 + n1 + n2)))))) ∧
+    (∀ g ∈ (L.drop (i + 3)).take n1, Away c x y g) ∧ (∀ g ∈ (L.drop (i + 5 + n1)).take n2, Away c x y g) := by
+  simp only [chkAbs, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
+  obtain ⟨hA, hM1, hR, hM2, hE⟩ := h
+  refine ⟨?_, hM1, hM2⟩
+  have e0 := drop_gap L i 3 (i + 3) rfl
+  have e1 := drop_gap L (i + 3) n1 (i + 3 + n1) rfl
+  have e2 := drop_gap L (i + 3 + n1) 2 (i + 5 + n1) (by omega)
+  have e3 := drop_gap L (i + 5 + n1) n2 (i + 5 + n1 + n2) rfl
+  have e4 := drop_gap L (i + 5 + n1 + n2) 2 (i + 7 + n1 + n2) (by omega)
+  rw [hA] at e0
+  rw [hR] at e2
+  rw [hE] at e4
+  conv_lhs => rw [← List.take_append_drop i L, e0, e1, e2, e3, e4]
+  simp only [List.cons_append, List.nil_append]
+
+/-- The program with the swap and the correction removed. -/
+def absP (L : Program) (i n1 n2 : Nat) (x y t : Wire) : Program :=
+  L.take i ++ ((L.drop (i + 3)).take n1 ++ (.CX x t :: .CX y t :: ((L.drop (i + 5 + n1)).take n2 ++
+    (.CX y x :: .measureX y [] [] :: L.drop (i + 7 + n1 + n2)))))
+
+theorem absP_cut (L : Program) (i n1 n2 : Nat) (c x y t : Wire) (h : chkAbs L i n1 n2 c x y t = true)
+    (hxy : x ≠ y) (hcx : c ≠ x) (hcy : c ≠ y) (htx : t ≠ x) (hty : t ≠ y) (htc : t ≠ c) :
+    CutV (absP L i n1 n2 x y t) L 1 := by
+  obtain ⟨e, h1, h2⟩ := chkAbs_split L i n1 n2 c x y t h
+  have k := absorb_cut (L.take i) ((L.drop (i + 3)).take n1) ((L.drop (i + 5 + n1)).take n2)
+    (L.drop (i + 7 + n1 + n2)) c x y t hxy hcx hcy htx hty htc h1 h2
+  rw [← e] at k
+  exact k
+
+/-! ### The two instances
+
+Division row-0 slice `SwapPair.SDc` (555 gates): the swap of `5595` / `4627` under `4564` at 446..448, the read pair
+into `5131` at 449 / 450, 102 away gates, then `CX 4627 5595; measureX 4627 [] [CZ 4564 5595]` at 553 / 554.
+Multiplication forward-walk tail `OneCtl.FB`: the swap of `64` / `4627` under `4564` at 475..477, 71 away gates,
+the read pair into `5446` at 549 / 550, then `CX 4627 64; measureX 4627 [] [CZ 4564 64]` at 551 / 552. -/
+
+set_option maxRecDepth 100000 in
+theorem chkSD : chkAbs SwapPair.SDc 446 0 102 4564 5595 4627 5131 = true := by decide +kernel
+
+def SDa : Program := absP SwapPair.SDc 446 0 102 5595 4627 5131
+
+theorem SD_abs : CutV SDa SwapPair.SDc 1 :=
+  absP_cut SwapPair.SDc 446 0 102 4564 5595 4627 5131 chkSD
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+
+set_option maxRecDepth 100000 in
+theorem chkFB : chkAbs OneCtl.FB 475 71 0 4564 64 4627 5446 = true := by decide +kernel
+
+def FBa : Program := absP OneCtl.FB 475 71 0 64 4627 5446
+
+theorem FB_abs : CutV FBa OneCtl.FB 1 :=
+  absP_cut OneCtl.FB 475 71 0 4564 64 4627 5446 chkFB
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+
+end ECDSAAdd.Entrant.StairPacket.Absorb
+end
+
+section
+set_option linter.all false
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+namespace ECDSAAdd.Entrant.StairPacket.OneCtl
+open ECDSAAdd Arithmetic Challenge Baselines
+open Arithmetic MappedCompressed Secp256k1 BalancedField Baselines DirectSkywalk OB5
+open StairConcreteAssembly Stair44Resources StairHostsSchedule Stair44Outer
+open ECDSAAdd.Entrant.StairPacket.WindowParityCaller
+open ECDSAAdd.Entrant.StairPacket.HeldAnd (Go Gk Go_app ren_app Sim Sim.triple)
+
+/-- `midGM` with the multiplication forward-walk tail `FB` replaced by `Absorb.FBa`. -/
+def midGA (cx : Fp) : Program :=
+  Go (phasePlace reverseEnd) ++ (GW (Rolling1588.reverse false 451 55) ++ (mrg LBp 5612 RLB ++ RB)) ++
+    Go (phasePlace (renameProgram Stair44WalkMap.first (FrontierEntry1591NativeH.inverse base))) ++
+    Go (squareNC (ReflectionE1.correction cx)) ++ (FA ++ (mrg LFp 81 RLF ++ Absorb.FBa)) ++ Go (phasePlace forwardEnd)
+
+theorem midGA_cut (cx : Fp) : Absorb.CutV (midGA cx) (midGM cx) 1 := by
+  have r := Absorb.CutV.refl
+  exact ((((((r _).app (r _)).app (r _)).app (r _)).app ((r _).app ((r _).app Absorb.FB_abs))).app (r _)).cast
+    (by omega)
+
+end ECDSAAdd.Entrant.StairPacket.OneCtl
+end
+
+section
+set_option linter.all false
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+namespace ECDSAAdd.Entrant.StairPacket.Absorb
+open ECDSAAdd Arithmetic Challenge Baselines
+open Arithmetic MappedCompressed Secp256k1 BalancedField Baselines DirectSkywalk OB5
+open StairConcreteAssembly Stair44Resources StairHostsSchedule Stair44Outer
+open ECDSAAdd.Entrant.StairPacket.WindowParityCaller
+open ECDSAAdd.Entrant.StairPacket.HeldAnd (Go Gk Gt Go_app Gk_app ren_app fr_app Sim Sim.triple)
+
+/-! ### Entry, bounds and certificate (on top of the parent entry `SymPair.entryN`) -/
+
+def W1A (C : Point) (cx cy : Fp) : Program :=
+  Gt (HeldAnd.encA C) ++ Go (HeldAnd.preG cx cy) ++
+    (Gk OneCtl.XDf ++ (OneCtl.mrg (OneCtl.KDp.take 2126) 81 OneCtl.RKD ++ (SDa ++ Gk SwapPair.YDfB))) ++
+    HeldAnd.Gd.take 1921
+
+theorem W1A_cut (C : Point) (cx cy : Fp) : CutV (W1A C cx cy) (ShareCtl.W1M C cx cy) 1 := by
+  have r := CutV.refl
+  exact ((((r _).app (r _)).app ((r _).app ((r _).app (SD_abs.app (r _))))).app (r _)).cast (by omega)
+
+def W2A (cx : Fp) : Program :=
+  HeldAnd.Gs.drop (3 + 1) ++ Gk HeldAnd.tailD ++ OneCtl.midGA cx ++ Gk HeldAnd.headM ++ Gk HeldAnd.Am ++
+    HeldAnd.GT.take (HeldAnd.GT.length - 4)
+
+theorem W2A_cut (cx : Fp) : CutV (W2A cx) (ShareCtl.W2M cx) 1 := by
+  have r := CutV.refl
+  exact ((((((r _).app (r _)).app (OneCtl.midGA_cut cx)).app (r _)).app (r _)).app (r _)).cast (by omega)
+
+def entryA : Challenge.Entry := fun C => match C with
+  | .zero => []
+  | @WeierstrassCurve.Affine.Point.some _ _ _ cx cy hc =>
+      W1A (.some hc) cx cy ++ (HeldAnd.M1 ++ (W2A cx ++ (HeldAnd.M2 ++ SymPair.Z2N (.some hc) cx cy)))
+
+theorem entryA_cut {cx cy : Fp} (hc : curve.toAffine.Nonsingular cx cy) :
+    CutV (entryA (.some hc)) (SymPair.entryN (.some hc)) 2 := by
+  have r := CutV.refl
+  exact ((W1A_cut _ cx cy).app ((r _).app ((W2A_cut cx).app ((r _).app (r _))))).cast (by omega)
+
+theorem entryA_cut0 : CutV (entryA .zero) (SymPair.entryN .zero) 0 := CutV.refl ([] : Program)
+
+def boundsA : Challenge.Bounds := ⟨2004487, 1445560, 1542, 68900000⟩
+
+theorem certificateA : Challenge.Certificate entryA boundsA where
+  correct C b R := by
+    cases C with
+    | zero => exact Sim.triple entryA_cut0.sim (SymPair.certificateN.correct _ b R)
+    | @some cx cy hc => exact Sim.triple (entryA_cut hc).sim (SymPair.certificateN.correct _ b R)
+  physical C i hi := by
+    cases C with
+    | zero => simp [entryA] at hi
+    | @some cx cy hc =>
+      rcases (entryA_cut hc).cov i hi with h | h
+      · exact SymPair.certificateN.physical _ i h
+      · exact h
+  toffoli_le C := by
+    cases C with
+    | zero => exact Nat.zero_le _
+    | @some cx cy hc =>
+      have h := SymPair.certificateN.toffoli_le (.some hc)
+      have e := (entryA_cut hc).tof
+      change toffoliCount _ ≤ 2004489 at h
+      change toffoliCount _ ≤ 2004487
+      omega
+  measurements_le C := by
+    cases C with
+    | zero => exact Nat.zero_le _
+    | @some cx cy hc =>
+      have h := SymPair.certificateN.measurements_le (.some hc)
+      have e := (entryA_cut hc).mcount
+      change measurementCount _ ≤ 1445560 at h
+      change measurementCount _ ≤ 1445560
+      omega
+  qubits_le C := by
+    have h := SymPair.certificateN.qubits_le C
+    change qubits _ ≤ 1542 at h
+    change qubits _ ≤ 1542
+    have hw : wires (entryA C) ⊆ wires (SymPair.entryN C) := by
+      cases C with
+      | zero => exact entryA_cut0.wsub
+      | @some cx cy hc => exact (entryA_cut hc).wsub
+    exact le_trans (Finset.card_le_card (Finset.union_subset_union (Finset.Subset.refl _) hw)) h
+  gateSlots_le C := by
+    cases C with
+    | zero => exact Nat.zero_le _
+    | @some cx cy hc =>
+      have h := SymPair.certificateN.gateSlots_le (.some hc)
+      have e := (entryA_cut hc).slots
+      change gateSlots _ ≤ 68900000 at h
+      change gateSlots _ ≤ 68900000
+      omega
+
+end ECDSAAdd.Entrant.StairPacket.Absorb
+end
+
 section
 
 namespace ECDSAAdd.Entrant
 
-def entry : Challenge.Entry := StairPacket.SymPair.entryN
-def bounds : Challenge.Bounds := StairPacket.SymPair.boundsN
-theorem certificate : Challenge.Certificate entry bounds := StairPacket.SymPair.certificateN
+def entry : Challenge.Entry := StairPacket.Absorb.entryA
+def bounds : Challenge.Bounds := StairPacket.Absorb.boundsA
+theorem certificate : Challenge.Certificate entry bounds := StairPacket.Absorb.certificateA
 
 end ECDSAAdd.Entrant
 
