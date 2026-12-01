@@ -22897,13 +22897,480 @@ end ECDSAAdd.Entrant.StairPacket.ShareCtl
 end
 
 
+-- ==== the mirrored symmetric-read swap pair in the division row-0 slice ====
+
+section
+set_option linter.all false
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+namespace ECDSAAdd.Entrant.StairPacket.SymPairD
+open ECDSAAdd Arithmetic Challenge Baselines
+open ECDSAAdd.Entrant.StairPacket.HeldAnd (Sim Sim.triple)
+open ECDSAAdd.Entrant.StairPacket.SwapPair (Comm tgtW readW isU pass Cut Cut.refl Cut.app Cut.cast drop_cons_of)
+
+/-! ### Local helpers (self-contained; the record tree has no shared symmetric-pair library) -/
+
+/-- A gate that never touches `x` or `y` and never writes `c`. -/
+def Away (c x y : Wire) (g : Instr) : Prop :=
+  x ∉ tgtW g :: readW g ∧ y ∉ tgtW g :: readW g ∧ tgtW g ≠ c
+
+instance (c x y : Wire) (g : Instr) : Decidable (Away c x y g) := by unfold Away; infer_instance
+
+theorem away_cx (c x y : Wire) (g : Instr) (h : Away c x y g) : Comm (.CX y x) g := by
+  obtain ⟨hx, hy, hc⟩ := h
+  refine ⟨rfl, ?_, ?_, ?_⟩
+  · intro hm; exact hx (List.mem_cons_of_mem _ hm)
+  · intro he; exact hx (by rw [show tgtW (.CX y x) = x from rfl] at he; rw [he]; exact List.mem_cons_self)
+  · intro hm
+    simp only [readW, List.mem_singleton] at hm
+    exact hy (by rw [hm]; exact List.mem_cons_self)
+
+theorem away_ccx (c x y : Wire) (g : Instr) (h : Away c x y g) : Comm (.CCX c x y) g := by
+  obtain ⟨hx, hy, hc⟩ := h
+  refine ⟨rfl, ?_, ?_, ?_⟩
+  · intro hm; exact hy (List.mem_cons_of_mem _ hm)
+  · intro he; exact hy (by rw [show tgtW (.CCX c x y) = y from rfl] at he; rw [he]; exact List.mem_cons_self)
+  · intro hm
+    simp only [readW, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hm
+    rcases hm with hm | hm
+    · exact hc hm
+    · exact hx (by rw [hm]; exact List.mem_cons_self)
+
+theorem run_pre (P : Program) {X Y : Program} (h : ∀ m s, run X m s = run Y m s) (m : List Bool) (s : State) :
+    run (P ++ X) m s = run (P ++ Y) m s := by
+  rw [run_append, run_append, h]
+
+theorem run_cons_pre (g : Instr) {X Y : Program} (h : ∀ m s, run X m s = run Y m s) (m : List Bool) (s : State) :
+    run (g :: X) m s = run (g :: Y) m s := by
+  have := run_pre [g] h m s
+  simpa using this
+
+theorem wiresD_cons (i : Instr) (p : Program) : wires (i :: p) = i.wires ∪ wires p := by
+  simp [wires]
+
+theorem wires_sub_of_mem : ∀ (P Q : Program), (∀ j ∈ P, j ∈ Q) → wires P ⊆ wires Q
+  | [], Q, _ => by simp [wires]
+  | i :: P, Q, h => by
+    rw [wiresD_cons]
+    refine Finset.union_subset ?_ (wires_sub_of_mem P Q (fun j hj => h j (List.mem_cons_of_mem _ hj)))
+    have hi : i ∈ Q := h i List.mem_cons_self
+    clear h
+    induction Q with
+    | nil => cases hi
+    | cons q Q ih =>
+      rw [wiresD_cons]
+      rcases List.mem_cons.mp hi with e | e
+      · subst e; exact Finset.subset_union_left
+      · exact (ih e).trans Finset.subset_union_right
+
+theorem drop_split (L : Program) (i j n j1 : Nat) (g : Instr) (hn : n = j - i) (hj : j1 = j + 1) (hij : i ≤ j)
+    (h : L[j]? = some g) : L.drop i = (L.drop i).take n ++ (g :: L.drop j1) := by
+  subst hn hj
+  conv_lhs => rw [← List.take_append_drop (j - i) (L.drop i)]
+  rw [List.drop_drop, show i + (j - i) = j by omega, drop_cons_of h]
+
+theorem drop_gap (L : Program) (i n k : Nat) (hk : k = i + n) : L.drop i = (L.drop i).take n ++ L.drop k := by
+  subst hk
+  conv_lhs => rw [← List.take_append_drop n (L.drop i)]
+  rw [List.drop_drop]
+
+/-! ### The mirror image of a controlled-swap pair around a symmetric read pair
+
+The division kernel runs the multiplication kernel's row-0 exit backwards: `portalInvC 450` is `portalC 450`
+inverted and `orient 450` mirrors `orientR 450`. So where the multiplication slice has a spread controlled swap,
+a symmetric read pair and a contiguous controlled swap, the division slice has a contiguous controlled swap, the
+read pair, and then a spread controlled swap. A controlled swap does not change `x xor y`, so the read pair commutes
+with it, and the two swaps cancel. Both swaps may be written with either orientation and the read pair in either
+order. -/
+
+theorem symD_core_yx_xy (c x y t : Wire) (hxy : x ≠ y) (hcx : c ≠ x) (hcy : c ≠ y) (htx : t ≠ x) (hty : t ≠ y)
+    (htc : t ≠ c) (p : Program) (m : List Bool) (s : State) :
+    run (.CX x y :: .CCX c y x :: .CX x y :: .CX y t :: .CX x t :: .CX y x :: .CCX c x y :: .CX y x :: p) m s =
+      run (.CX y t :: .CX x t :: p) m s := by
+  obtain ⟨ph, B⟩ := s
+  have hyx := Ne.symm hxy
+  have hxc := Ne.symm hcx
+  have hyc := Ne.symm hcy
+  have hxt := Ne.symm htx
+  have hyt := Ne.symm hty
+  have hct := Ne.symm htc
+  simp only [run]
+  congr 2
+  funext w
+  simp only [writeBit, Function.update_apply]
+  by_cases h1 : w = x <;> by_cases h2 : w = y <;> by_cases h3 : w = t <;>
+    cases hBx : B x <;> cases hBy : B y <;> cases hBc : B c <;> cases hBt : B t <;>
+    simp_all
+
+theorem symD_core_yx_yx (c x y t : Wire) (hxy : x ≠ y) (hcx : c ≠ x) (hcy : c ≠ y) (htx : t ≠ x) (hty : t ≠ y)
+    (htc : t ≠ c) (p : Program) (m : List Bool) (s : State) :
+    run (.CX x y :: .CCX c y x :: .CX x y :: .CX y t :: .CX x t :: .CX x y :: .CCX c y x :: .CX x y :: p) m s =
+      run (.CX y t :: .CX x t :: p) m s := by
+  obtain ⟨ph, B⟩ := s
+  have hyx := Ne.symm hxy
+  have hxc := Ne.symm hcx
+  have hyc := Ne.symm hcy
+  have hxt := Ne.symm htx
+  have hyt := Ne.symm hty
+  have hct := Ne.symm htc
+  simp only [run]
+  congr 2
+  funext w
+  simp only [writeBit, Function.update_apply]
+  by_cases h1 : w = x <;> by_cases h2 : w = y <;> by_cases h3 : w = t <;>
+    cases hBx : B x <;> cases hBy : B y <;> cases hBc : B c <;> cases hBt : B t <;>
+    simp_all
+
+theorem symD_core_xy_xy (c x y t : Wire) (hxy : x ≠ y) (hcx : c ≠ x) (hcy : c ≠ y) (htx : t ≠ x) (hty : t ≠ y)
+    (htc : t ≠ c) (p : Program) (m : List Bool) (s : State) :
+    run (.CX x y :: .CCX c y x :: .CX x y :: .CX x t :: .CX y t :: .CX y x :: .CCX c x y :: .CX y x :: p) m s =
+      run (.CX x t :: .CX y t :: p) m s := by
+  obtain ⟨ph, B⟩ := s
+  have hyx := Ne.symm hxy
+  have hxc := Ne.symm hcx
+  have hyc := Ne.symm hcy
+  have hxt := Ne.symm htx
+  have hyt := Ne.symm hty
+  have hct := Ne.symm htc
+  simp only [run]
+  congr 2
+  funext w
+  simp only [writeBit, Function.update_apply]
+  by_cases h1 : w = x <;> by_cases h2 : w = y <;> by_cases h3 : w = t <;>
+    cases hBx : B x <;> cases hBy : B y <;> cases hBc : B c <;> cases hBt : B t <;>
+    simp_all
+
+theorem symD_core_xy_yx (c x y t : Wire) (hxy : x ≠ y) (hcx : c ≠ x) (hcy : c ≠ y) (htx : t ≠ x) (hty : t ≠ y)
+    (htc : t ≠ c) (p : Program) (m : List Bool) (s : State) :
+    run (.CX x y :: .CCX c y x :: .CX x y :: .CX x t :: .CX y t :: .CX x y :: .CCX c y x :: .CX x y :: p) m s =
+      run (.CX x t :: .CX y t :: p) m s := by
+  obtain ⟨ph, B⟩ := s
+  have hyx := Ne.symm hxy
+  have hxc := Ne.symm hcx
+  have hyc := Ne.symm hcy
+  have hxt := Ne.symm htx
+  have hyt := Ne.symm hty
+  have hct := Ne.symm htc
+  simp only [run]
+  congr 2
+  funext w
+  simp only [writeBit, Function.update_apply]
+  by_cases h1 : w = x <;> by_cases h2 : w = y <;> by_cases h3 : w = t <;>
+    cases hBx : B x <;> cases hBy : B y <;> cases hBc : B c <;> cases hBt : B t <;>
+    simp_all
+
+theorem symD_core (c x y t u v a b : Wire) (hxy : x ≠ y) (hcx : c ≠ x) (hcy : c ≠ y) (htx : t ≠ x) (hty : t ≠ y)
+    (htc : t ≠ c) (huv : (u = y ∧ v = x) ∨ (u = x ∧ v = y)) (hab : (a = x ∧ b = y) ∨ (a = y ∧ b = x))
+    (p : Program) (m : List Bool) (s : State) :
+    run (.CX x y :: .CCX c y x :: .CX x y :: .CX u t :: .CX v t :: .CX b a :: .CCX c a b :: .CX b a :: p) m s =
+      run (.CX u t :: .CX v t :: p) m s := by
+  rcases huv with ⟨hu, hv⟩ | ⟨hu, hv⟩ <;> rcases hab with ⟨ha, hb⟩ | ⟨ha, hb⟩ <;> rw [hu, hv, ha, hb]
+  · exact symD_core_yx_xy c x y t hxy hcx hcy htx hty htc p m s
+  · exact symD_core_yx_yx c x y t hxy hcx hcy htx hty htc p m s
+  · exact symD_core_xy_xy c x y t hxy hcx hcy htx hty htc p m s
+  · exact symD_core_xy_yx c x y t hxy hcx hcy htx hty htc p m s
+
+theorem symD_sim (A M1 M2 M3 B : Program) (c x y t u v a b : Wire) (hxy : x ≠ y) (hcx : c ≠ x) (hcy : c ≠ y)
+    (htx : t ≠ x) (hty : t ≠ y) (htc : t ≠ c) (huv : (u = y ∧ v = x) ∨ (u = x ∧ v = y))
+    (hab : (a = x ∧ b = y) ∨ (a = y ∧ b = x))
+    (h1 : ∀ g ∈ M1, Away c a b g) (h2 : ∀ g ∈ M2, Away c a b g) (h3 : ∀ g ∈ M3, Away c a b g) :
+    Sim (A ++ (.CX u t :: .CX v t :: (M1 ++ (M2 ++ (M3 ++ B)))))
+      (A ++ (.CX x y :: .CCX c y x :: .CX x y :: .CX u t :: .CX v t :: (M1 ++ (.CX b a :: (M2 ++
+        (.CCX c a b :: (M3 ++ (.CX b a :: B)))))))) := by
+    intro s m
+    refine ⟨m, ?_⟩
+    symm
+    apply run_pre A
+    intro m s
+    have h12 : ∀ g ∈ M1 ++ M2, Away c a b g := by
+      intro g hg; rcases List.mem_append.mp hg with h | h; exact h1 g h; exact h2 g h
+    have h123 : ∀ g ∈ (M1 ++ M2) ++ M3, Away c a b g := by
+      intro g hg; rcases List.mem_append.mp hg with h | h; exact h12 g h; exact h3 g h
+    -- pull the first spread gate back over M1
+    have e1 : ∀ m s, run (M1 ++ (.CX b a :: (M2 ++ (.CCX c a b :: (M3 ++ (.CX b a :: B)))))) m s =
+        run (.CX b a :: (M1 ++ (M2 ++ (.CCX c a b :: (M3 ++ (.CX b a :: B)))))) m s :=
+      fun m s => (pass (.CX b a) M1 _ (fun g hg => away_cx c a b g (h1 g hg)) m s).symm
+    -- pull the middle gate back over M1 ++ M2
+    have e2 : ∀ m s, run (M1 ++ (M2 ++ (.CCX c a b :: (M3 ++ (.CX b a :: B))))) m s =
+        run (.CCX c a b :: ((M1 ++ M2) ++ (M3 ++ (.CX b a :: B)))) m s := by
+      intro m s
+      rw [← List.append_assoc]
+      exact (pass (.CCX c a b) (M1 ++ M2) _ (fun g hg => away_ccx c a b g (h12 g hg)) m s).symm
+    -- pull the last gate back over M1 ++ M2 ++ M3
+    have e3 : ∀ m s, run ((M1 ++ M2) ++ (M3 ++ (.CX b a :: B))) m s =
+        run (.CX b a :: (((M1 ++ M2) ++ M3) ++ B)) m s := by
+      intro m s
+      rw [← List.append_assoc]
+      exact (pass (.CX b a) ((M1 ++ M2) ++ M3) _ (fun g hg => away_cx c a b g (h123 g hg)) m s).symm
+    have pre5 : ∀ {X Y : Program}, (∀ m s, run X m s = run Y m s) → ∀ m s,
+        run (.CX x y :: .CCX c y x :: .CX x y :: .CX u t :: .CX v t :: X) m s =
+          run (.CX x y :: .CCX c y x :: .CX x y :: .CX u t :: .CX v t :: Y) m s := by
+      intro X Y h m s
+      apply run_cons_pre; intro m s; apply run_cons_pre; intro m s; apply run_cons_pre; intro m s
+      apply run_cons_pre; intro m s; apply run_cons_pre; intro m s; exact h m s
+    calc run (.CX x y :: .CCX c y x :: .CX x y :: .CX u t :: .CX v t :: (M1 ++ (.CX b a :: (M2 ++
+          (.CCX c a b :: (M3 ++ (.CX b a :: B))))))) m s
+        = run (.CX x y :: .CCX c y x :: .CX x y :: .CX u t :: .CX v t :: .CX b a :: (M1 ++ (M2 ++
+            (.CCX c a b :: (M3 ++ (.CX b a :: B)))))) m s := pre5 e1 m s
+      _ = run (.CX x y :: .CCX c y x :: .CX x y :: .CX u t :: .CX v t :: .CX b a :: .CCX c a b ::
+            ((M1 ++ M2) ++ (M3 ++ (.CX b a :: B)))) m s := by
+          apply pre5; intro m s; apply run_cons_pre; exact e2
+      _ = run (.CX x y :: .CCX c y x :: .CX x y :: .CX u t :: .CX v t :: .CX b a :: .CCX c a b :: .CX b a ::
+            (((M1 ++ M2) ++ M3) ++ B)) m s := by
+          apply pre5; intro m s; apply run_cons_pre; intro m s; apply run_cons_pre; exact e3
+      _ = run (.CX u t :: .CX v t :: (((M1 ++ M2) ++ M3) ++ B)) m s :=
+          symD_core c x y t u v a b hxy hcx hcy htx hty htc huv hab _ m s
+      _ = run (.CX u t :: .CX v t :: (M1 ++ (M2 ++ (M3 ++ B)))) m s := by
+          simp only [List.append_assoc]
+
+theorem symD_sub (A M1 M2 M3 B : Program) (c x y t u v a b : Wire) :
+    List.Sublist (A ++ (.CX u t :: .CX v t :: (M1 ++ (M2 ++ (M3 ++ B)))))
+      (A ++ (.CX x y :: .CCX c y x :: .CX x y :: .CX u t :: .CX v t :: (M1 ++ (.CX b a :: (M2 ++
+        (.CCX c a b :: (M3 ++ (.CX b a :: B)))))))) := by
+  apply List.Sublist.append_left
+  apply List.Sublist.cons; apply List.Sublist.cons; apply List.Sublist.cons
+  apply List.Sublist.cons₂; apply List.Sublist.cons₂
+  apply List.Sublist.append_left
+  apply List.Sublist.cons
+  apply List.Sublist.append_left
+  apply List.Sublist.cons
+  apply List.Sublist.append_left
+  apply List.Sublist.cons
+  exact List.Sublist.refl B
+
+/-- The window lemma: the contiguous swap, the read pair and the spread swap become the read pair. -/
+theorem symD_cut (A M1 M2 M3 B : Program) (c x y t u v a b : Wire) (hxy : x ≠ y) (hcx : c ≠ x) (hcy : c ≠ y)
+    (htx : t ≠ x) (hty : t ≠ y) (htc : t ≠ c) (huv : (u = y ∧ v = x) ∨ (u = x ∧ v = y))
+    (hab : (a = x ∧ b = y) ∨ (a = y ∧ b = x))
+    (h1 : ∀ g ∈ M1, Away c a b g) (h2 : ∀ g ∈ M2, Away c a b g) (h3 : ∀ g ∈ M3, Away c a b g) :
+    Cut (A ++ (.CX u t :: .CX v t :: (M1 ++ (M2 ++ (M3 ++ B)))))
+      (A ++ (.CX x y :: .CCX c y x :: .CX x y :: .CX u t :: .CX v t :: (M1 ++ (.CX b a :: (M2 ++
+        (.CCX c a b :: (M3 ++ (.CX b a :: B)))))))) 2 where
+  sim := symD_sim A M1 M2 M3 B c x y t u v a b hxy hcx hcy htx hty htc huv hab h1 h2 h3
+  cov := fun j hj => (symD_sub A M1 M2 M3 B c x y t u v a b).subset hj
+  wsub := wires_sub_of_mem _ _ (fun j hj => (symD_sub A M1 M2 M3 B c x y t u v a b).subset hj)
+  tof := by
+    simp only [toffoliCount_append, OneCtl.tc_cons_cx, OneCtl.tc_cons_ccx]
+    omega
+  mcount := by
+    simp only [measurementCount_append, OneCtl.mc_cons_cx, OneCtl.mc_cons_ccx]
+  slots := by
+    simp only [gateSlots_append, OneCtl.gs_cons, instructionSlots]
+    omega
+
+/-! ### Locating the pattern by computation
+
+`symDHeads` scans a slice for the first controlled swap under `c` (`CX x y; CCX c y x; CX x y`) followed at once by a
+symmetric read pair into a wire `t`; `symDHit` then gives the next three gates that are not `Away`. The positions and
+wires are computed by the kernel; `symDChk` re-checks every fact the window lemma needs. -/
+
+/-- A controlled swap under `c` followed by a symmetric read pair, at the symDHead of a program. -/
+def symDHead (c : Wire) : Program → Option (Wire × Wire × Wire × Wire × Wire)
+  | .CX x y :: .CCX c' y' x' :: .CX x2 y2 :: .CX u t :: .CX v t' :: _ =>
+      if decide (c' = c ∧ y' = y ∧ x' = x ∧ x2 = x ∧ y2 = y ∧ t' = t ∧ ((u = y ∧ v = x) ∨ (u = x ∧ v = y)))
+      then some (x, y, u, v, t) else none
+  | _ => none
+
+/-- Every position where `symDHead` matches. -/
+def symDHeads (c : Wire) : Program → Nat → List (Nat × Wire × Wire × Wire × Wire × Wire)
+  | [], _ => []
+  | g :: L, i =>
+    match symDHead c (g :: L) with
+    | some (x, y, u, v, t) => (i, x, y, u, v, t) :: symDHeads c L (i + 1)
+    | none => symDHeads c L (i + 1)
+
+/-- The index (counting from `i`) of the first gate that is not `Away c x y`. -/
+def symDHit (c x y : Wire) : Program → Nat → Nat
+  | [], i => i
+  | g :: L, i => if decide (Away c x y g) then symDHit c x y L (i + 1) else i
+
+structure SymDPos where
+  x : Wire
+  y : Wire
+  p : Nat
+  i1 : Nat
+  i2 : Nat
+  i3 : Nat
+  u : Wire
+  v : Wire
+  t : Wire
+  a : Wire
+  b : Wire
+
+def symDSpreadA : Option Instr → Wire
+  | some (.CX _ a) => a
+  | _ => 0
+
+def symDSpreadB : Option Instr → Wire
+  | some (.CX b _) => b
+  | _ => 0
+
+def symDChk (L : Program) (c : Wire) (q : SymDPos) : Bool :=
+  decide ((L.drop q.p).take 5 = [.CX q.x q.y, .CCX c q.y q.x, .CX q.x q.y, .CX q.u q.t, .CX q.v q.t]) &&
+  (decide (L[q.i1]? = some (.CX q.b q.a)) &&
+  (decide (L[q.i2]? = some (.CCX c q.a q.b)) &&
+  (decide (L[q.i3]? = some (.CX q.b q.a)) &&
+  (decide (q.p + 5 ≤ q.i1 ∧ q.i1 < q.i2 ∧ q.i2 < q.i3) &&
+  (decide (q.x ≠ q.y ∧ c ≠ q.x ∧ c ≠ q.y ∧ q.t ≠ q.x ∧ q.t ≠ q.y ∧ q.t ≠ c) &&
+  (decide ((q.u = q.y ∧ q.v = q.x) ∨ (q.u = q.x ∧ q.v = q.y)) &&
+  (decide ((q.a = q.x ∧ q.b = q.y) ∨ (q.a = q.y ∧ q.b = q.x)) &&
+  (((L.drop (q.p + 5)).take (q.i1 - (q.p + 5))).all (fun g => decide (Away c q.a q.b g)) &&
+  (((L.drop (q.i1 + 1)).take (q.i2 - (q.i1 + 1))).all (fun g => decide (Away c q.a q.b g)) &&
+  (((L.drop (q.i2 + 1)).take (q.i3 - (q.i2 + 1))).all (fun g => decide (Away c q.a q.b g))))))))))))
+
+def symDPosOf (L : Program) (c : Wire) : Nat × Wire × Wire × Wire × Wire × Wire → SymDPos
+  | (p, x, y, u, v, t) =>
+    let i1 := symDHit c x y (L.drop (p + 5)) (p + 5)
+    let i2 := symDHit c x y (L.drop (i1 + 1)) (i1 + 1)
+    let i3 := symDHit c x y (L.drop (i2 + 1)) (i2 + 1)
+    ⟨x, y, p, i1, i2, i3, u, v, t, symDSpreadA L[i1]?, symDSpreadB L[i1]?⟩
+
+/-- The first matching position whose windows pass `symDChk`. -/
+def symDLocate (L : Program) (c : Wire) : SymDPos :=
+  match ((symDHeads c L 0).map (symDPosOf L c)).find? (fun q => symDChk L c q) with
+  | some q => q
+  | none => ⟨0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0⟩
+
+/-- The slice with the pair removed. -/
+def symDCutP (L : Program) (q : SymDPos) : Program :=
+  L.take q.p ++ (.CX q.u q.t :: .CX q.v q.t :: ((L.drop (q.p + 5)).take (q.i1 - (q.p + 5)) ++
+    ((L.drop (q.i1 + 1)).take (q.i2 - (q.i1 + 1)) ++ ((L.drop (q.i2 + 1)).take (q.i3 - (q.i2 + 1)) ++
+      L.drop (q.i3 + 1)))))
+
+theorem symDCutP_cut (L : Program) (c : Wire) (q : SymDPos) (h : symDChk L c q = true) : Cut (symDCutP L q) L 2 := by
+  simp only [symDChk, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
+  obtain ⟨h5, hg1, hg2, hg3, ⟨hp1, h12, h23⟩, ⟨hxy, hcx, hcy, htx, hty, htc⟩, huv, hab, a1, a2, a3⟩ := h
+  have e0 := drop_gap L q.p 5 (q.p + 5) rfl
+  have e1 := drop_split L (q.p + 5) q.i1 (q.i1 - (q.p + 5)) (q.i1 + 1) _ rfl rfl hp1 hg1
+  have e2 := drop_split L (q.i1 + 1) q.i2 (q.i2 - (q.i1 + 1)) (q.i2 + 1) _ rfl rfl (by omega) hg2
+  have e3 := drop_split L (q.i2 + 1) q.i3 (q.i3 - (q.i2 + 1)) (q.i3 + 1) _ rfl rfl (by omega) hg3
+  have e0' : L.drop q.p = .CX q.x q.y :: .CCX c q.y q.x :: .CX q.x q.y :: .CX q.u q.t :: .CX q.v q.t ::
+      L.drop (q.p + 5) := by
+    rw [e0, h5]; rfl
+  have hL : L = L.take q.p ++ (.CX q.x q.y :: .CCX c q.y q.x :: .CX q.x q.y :: .CX q.u q.t :: .CX q.v q.t ::
+      ((L.drop (q.p + 5)).take (q.i1 - (q.p + 5)) ++ (.CX q.b q.a :: ((L.drop (q.i1 + 1)).take (q.i2 - (q.i1 + 1)) ++
+      (.CCX c q.a q.b :: ((L.drop (q.i2 + 1)).take (q.i3 - (q.i2 + 1)) ++ (.CX q.b q.a :: L.drop (q.i3 + 1)))))))) := by
+    rw [← e3, ← e2, ← e1, ← e0', List.take_append_drop]
+  have k := symD_cut (L.take q.p) ((L.drop (q.p + 5)).take (q.i1 - (q.p + 5)))
+    ((L.drop (q.i1 + 1)).take (q.i2 - (q.i1 + 1))) ((L.drop (q.i2 + 1)).take (q.i3 - (q.i2 + 1)))
+    (L.drop (q.i3 + 1)) c q.x q.y q.t q.u q.v q.a q.b hxy hcx hcy htx hty htc huv hab a1 a2 a3
+  rw [← hL] at k
+  exact k
+
+end ECDSAAdd.Entrant.StairPacket.SymPairD
+end
+
+section
+set_option linter.all false
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+namespace ECDSAAdd.Entrant.StairPacket.SymPairD
+open ECDSAAdd Arithmetic Challenge Baselines
+open Arithmetic MappedCompressed Secp256k1 BalancedField Baselines DirectSkywalk OB5
+open StairConcreteAssembly Stair44Resources StairHostsSchedule Stair44Outer
+open ECDSAAdd.Entrant.StairPacket.WindowParityCaller
+open ECDSAAdd.Entrant.StairPacket.HeldAnd (Go Gk Gt Go_app Gk_app ren_app fr_app Sim Sim.triple)
+open ECDSAAdd.Entrant.StairPacket.SwapPair (Cut Cut.refl Cut.app Cut.cast drop_cons_of)
+
+/-! ### The division row-0 slice: the mirrored pair
+
+`SwapPair.SDc` is the division slice (the tail of row 0's `leaveE5C`, `coreFTailOC = parkP450 ++ portalInvC 450` and
+`orient 450`) with the 28 swap pairs already removed. `portalInvC 450` swaps the pair back and reads it into the
+read target, and `orient 450` swaps it again: the mirror image of the multiplication slice `SwapPair.SMc`. `symDLocate` finds the positions and the
+wires, and `symDChk` re-checks all of them, by kernel evaluation. -/
+
+def QD : SymDPos := symDLocate SwapPair.SDc 4564
+
+set_option maxRecDepth 100000 in
+theorem QD_chk : symDChk SwapPair.SDc 4564 QD = true := by decide +kernel
+
+/-- The division slice with the mirrored pair removed. -/
+def SDn : Program := symDCutP SwapPair.SDc QD
+
+theorem SD_sym : Cut SDn SwapPair.SDc 2 := symDCutP_cut SwapPair.SDc 4564 QD QD_chk
+
+/-! ### Entry, bounds and certificate (on top of the shared-control entry `ShareCtl.entryM`) -/
+
+def W1N (C : Point) (cx cy : Fp) : Program :=
+  Gt (HeldAnd.encA C) ++ Go (HeldAnd.preG cx cy) ++
+    (Gk OneCtl.XDf ++ (OneCtl.mrg (OneCtl.KDp.take 2126) 81 OneCtl.RKD ++ (SDn ++ Gk SwapPair.YDfB))) ++
+    HeldAnd.Gd.take 1921
+
+theorem W1N_cut (C : Point) (cx cy : Fp) : Cut (W1N C cx cy) (ShareCtl.W1M C cx cy) 2 := by
+  have r := Cut.refl
+  exact ((((r _).app (r _)).app ((r _).app ((r _).app (SD_sym.app (r _))))).app (r _)).cast (by omega)
+
+def entryQ : Challenge.Entry := fun C => match C with
+  | .zero => []
+  | @WeierstrassCurve.Affine.Point.some _ _ _ cx cy hc =>
+      W1N (.some hc) cx cy ++ (HeldAnd.M1 ++ (ShareCtl.W2M cx ++ (HeldAnd.M2 ++ ShareCtl.Z2M (.some hc) cx cy)))
+
+theorem entryQ_cut {cx cy : Fp} (hc : curve.toAffine.Nonsingular cx cy) :
+    Cut (entryQ (.some hc)) (ShareCtl.entryM (.some hc)) 2 := by
+  have r := Cut.refl
+  exact ((W1N_cut _ cx cy).app ((r _).app ((r _).app ((r _).app (r _))))).cast (by omega)
+
+theorem entryQ_cut0 : Cut (entryQ .zero) (ShareCtl.entryM .zero) 0 := Cut.refl ([] : Program)
+
+def boundsQ : Challenge.Bounds := ⟨2004490, 1445560, 1542, 68900000⟩
+
+theorem certificateQ : Challenge.Certificate entryQ boundsQ where
+  correct C b R := by
+    cases C with
+    | zero => exact Sim.triple entryQ_cut0.sim (ShareCtl.certificateM.correct _ b R)
+    | @some cx cy hc => exact Sim.triple (entryQ_cut hc).sim (ShareCtl.certificateM.correct _ b R)
+  physical C i hi := by
+    cases C with
+    | zero => simp [entryQ] at hi
+    | @some cx cy hc => exact ShareCtl.certificateM.physical _ i ((entryQ_cut hc).cov i hi)
+  toffoli_le C := by
+    cases C with
+    | zero => exact Nat.zero_le _
+    | @some cx cy hc =>
+      have h := ShareCtl.certificateM.toffoli_le (.some hc)
+      have e := (entryQ_cut hc).tof
+      change toffoliCount _ ≤ 2004492 at h
+      change toffoliCount _ ≤ 2004490
+      omega
+  measurements_le C := by
+    cases C with
+    | zero => exact Nat.zero_le _
+    | @some cx cy hc =>
+      have h := ShareCtl.certificateM.measurements_le (.some hc)
+      have e := (entryQ_cut hc).mcount
+      change measurementCount _ ≤ 1445560 at h
+      change measurementCount _ ≤ 1445560
+      omega
+  qubits_le C := by
+    have h := ShareCtl.certificateM.qubits_le C
+    change qubits _ ≤ 1542 at h
+    change qubits _ ≤ 1542
+    have hw : wires (entryQ C) ⊆ wires (ShareCtl.entryM C) := by
+      cases C with
+      | zero => exact entryQ_cut0.wsub
+      | @some cx cy hc => exact (entryQ_cut hc).wsub
+    exact le_trans (Finset.card_le_card (Finset.union_subset_union (Finset.Subset.refl _) hw)) h
+  gateSlots_le C := by
+    cases C with
+    | zero => exact Nat.zero_le _
+    | @some cx cy hc =>
+      have h := ShareCtl.certificateM.gateSlots_le (.some hc)
+      have e := (entryQ_cut hc).slots
+      change gateSlots _ ≤ 68900000 at h
+      change gateSlots _ ≤ 68900000
+      omega
+
+end ECDSAAdd.Entrant.StairPacket.SymPairD
+end
+
+
 section
 
 namespace ECDSAAdd.Entrant
 
-def entry : Challenge.Entry := StairPacket.ShareCtl.entryM
-def bounds : Challenge.Bounds := StairPacket.ShareCtl.boundsM
-theorem certificate : Challenge.Certificate entry bounds := StairPacket.ShareCtl.certificateM
+def entry : Challenge.Entry := StairPacket.SymPairD.entryQ
+def bounds : Challenge.Bounds := StairPacket.SymPairD.boundsQ
+theorem certificate : Challenge.Certificate entry bounds := StairPacket.SymPairD.certificateQ
 
 end ECDSAAdd.Entrant
 
