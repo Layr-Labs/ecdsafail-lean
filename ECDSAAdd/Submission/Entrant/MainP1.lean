@@ -760,7 +760,7 @@ set_option linter.unusedSectionVars false
 open private cfgA_fast cfgC_fast from ECDSAAdd.Submission.Entrant.OddField
 
 
-/-! ## Branch B body (`keepB` = 19 carries, `efSwapB` = 20 swaps, avoids `workTB`, `hs`, `normFlag`) -/
+/-! ## Branch B body (`keepB` = 20 carries, `efSwapB` = 20 swaps, avoids `workTB`, `hs`, `normFlag`) -/
 
 section BodyB
 open ControlLoan1589BFFold ReorderedBPrefixResearch InverseCarryDevelop ThirdSavedCarryDevelop ManyACarryDevelop ControlledBorrowResearch
@@ -769,9 +769,11 @@ attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires ECDSAAdd.toffoliCount 
 private theorem lb_eq_K0 : StairSqBodyB.LB = K0 := rfl
 private theorem cb_eq_G0 : StairSqBodyB.cB = G0 := rfl
 
-def keepB : List Wire := (B95Research.keepK.filter (fun q => !workTB.contains q)).take 19
+/-- Work port 4507 has been cleared when the cache is filled. The inverse consumes its
+    carry before the second low-word clear. Keep the whole spill-disjoint list. -/
+def keepB : List Wire := B95Research.keepK.filter (fun q => !workTB.contains q)
 
-theorem keepB_geometry : keepB.Nodup ∧ keepB.length = 19 ∧
+theorem keepB_geometry : keepB.Nodup ∧ keepB.length = 20 ∧
     (∀ q ∈ keepB, q ∈ B95Research.hosts) ∧
     (∀ q ∈ workTB, q ∉ keepB) ∧
     (∀ i, i < 44 → LowAccCarryDevelop.hosts88.getD i 0 ∉ keepB) ∧
@@ -781,16 +783,16 @@ theorem keepB_geometry : keepB.Nodup ∧ keepB.length = 19 ∧
     sub_allowedWires _
       (StairSquareBChecks.LT48B.sub_of_maskL _ _ (by rw [keepB, keepKB_fast, workTB_lit, K0_eq, E0_eq, G0_eq, D0_eq]; decide +kernel))
       (StairSquareBChecks.LT48B.disj_of_maskL _ _ (by rw [keepB, keepKB_fast, workTB_lit, hs_lit]; decide +kernel))
-  have hr : keepB.Nodup ∧ keepB.length = 19 ∧
+  have hr : keepB.Nodup ∧ keepB.length = 20 ∧
       (∀ q ∈ keepB, q ∈ B95Research.hosts) ∧
       (∀ q ∈ workTB, q ∉ keepB) ∧
       (∀ i, i < 44 → LowAccCarryDevelop.hosts88.getD i 0 ∉ keepB) ∧
       (4761 : Wire) ∉ keepB := by rw [keepB, keepKB_fast, hostsB95_fast, hosts88_fast, workTB_lit]; decide +kernel
   exact ⟨hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2.1, hr.2.2.2.2.2, hall⟩
 
-def rawFB : Program := ReorderedGenericCache.cachedAdd 19 B95Research.xs B95Research.ys B95Research.cs keepB ReorderedBPrefixResearch.cin
+def rawFB : Program := ReorderedGenericCache.cachedAdd 20 B95Research.xs B95Research.ys B95Research.cs keepB ReorderedBPrefixResearch.cin
 def newFB : Program := B95Research.head ++ B95LowEraseResearch.clear ++ rawFB ++ B95Research.top
-def newIB : Program := B95Research.preInv ++ ReorderedConsumedSub.consumed 19 B95Research.xs B95Research.ys B95Research.cs keepB ReorderedBPrefixResearch.cin
+def newIB : Program := B95Research.preInv ++ ReorderedConsumedSub.consumed 20 B95Research.xs B95Research.ys B95Research.cs keepB ReorderedBPrefixResearch.cin
 def coreB : Program := (newFB ++ B95Research.M ++ newIB) ++ (B95LowEraseResearch.clear ++ B95Research.tail)
 def restB : Program := B95LowEraseResearch.clear ++ rawFB ++ B95Research.top ++ B95Research.M ++ newIB ++ B95LowEraseResearch.clear ++ B95Research.tail
 def loopPCB : Program := KnownBHeadResearch.output ++ restB
@@ -839,18 +841,18 @@ private theorem core_plainB (s : State) (m : List Bool)
     run coreB m s = run (B95Research.oldF ++ B95Research.oldM ++
       ReorderedAPlain.unbuild ReorderedBPrefixResearch.acc ReorderedBPrefixResearch.pad ReorderedBPrefixResearch.bank ReorderedBPrefixResearch.cin ReorderedBPrefixResearch.src) m s := by
   let H := regValue ReorderedBPrefixResearch.src s.basis
-  let vs := ReorderedCacheBits.values 4 19 H (976 * H / 1024)
+  let vs := ReorderedCacheBits.values 4 20 H (976 * H / 1024)
   have fwdM : measurementCount newFB = measurementCount B95Research.F := by
-    have h := (ReorderedGenericCache.count_balance 19 B95Research.xs B95Research.ys B95Research.cs keepB ReorderedBPrefixResearch.cin
+    have h := (ReorderedGenericCache.count_balance 20 B95Research.xs B95Research.ys B95Research.cs keepB ReorderedBPrefixResearch.cin
       (by rw [B95Research.raw_lengths.1]; decide) (by rw [B95Research.raw_lengths.2.1]; decide)
       (by rw [B95Research.raw_lengths.2.2]; decide)).2.1
     simp only [newFB, rawFB, B95Research.F, B95Research.rawF, measurementCount_append]; rw [h]
   have invM : measurementCount newIB = measurementCount B95Research.I := by
-    have h := ReorderedConsumedSub.measurement_eq 19 B95Research.xs B95Research.ys B95Research.cs keepB ReorderedBPrefixResearch.cin
+    have h := ReorderedConsumedSub.measurement_eq 20 B95Research.xs B95Research.ys B95Research.cs keepB ReorderedBPrefixResearch.cin
       (by rw [B95Research.raw_lengths.1]; decide) (by rw [B95Research.raw_lengths.2.1]; decide)
       (by rw [B95Research.raw_lengths.2.2]; decide)
     simp only [newIB, B95Research.I, B95Research.rawI, measurementCount_append]; rw [h]
-  have fwdVal : (((B95Research.cs.drop 4).take 19).map (run (carryPrefix (4 + 19) B95Research.xs B95Research.ys B95Research.cs ReorderedBPrefixResearch.cin) []
+  have fwdVal : (((B95Research.cs.drop 4).take 20).map (run (carryPrefix (4 + 20) B95Research.xs B95Research.ys B95Research.cs ReorderedBPrefixResearch.cin) []
       (run (B95Research.head ++ B95LowEraseResearch.clear)
         ((m.take (measurementCount B95Research.F)).take (measurementCount (B95Research.head ++ B95LowEraseResearch.clear))) s)).basis) = vs := by
     let m0 := (m.take (measurementCount B95Research.F)).take (measurementCount (B95Research.head ++ B95LowEraseResearch.clear))
@@ -864,7 +866,7 @@ private theorem core_plainB (s : State) (m : List Bool)
       rw [te]; exact B95LowEraseResearch.bit_same _ q (B95Research.domain_away_low q hq)
     have er (r : List Wire) (sub : ∀ q ∈ r, q ∈ B95Research.domain) : regValue r t.basis = regValue r u.basis :=
       regValue_congr _ _ _ (fun q hq => eb q (sub q hq))
-    exact ReorderedCacheBits.forward_values 4 19 H (((2 ^ 138 - 48 * H) % 2 ^ 138) / 1024) (976 * H / 1024)
+    exact ReorderedCacheBits.forward_values 4 20 H (((2 ^ 138 - 48 * H) % 2 ^ 138) / 1024) (976 * H / 1024)
       B95Research.xs B95Research.ys B95Research.cs ReorderedBPrefixResearch.cin t
       (by rw [B95Research.raw_lengths.1]; decide) (by rw [B95Research.raw_lengths.2.1]; decide)
       (by rw [B95Research.raw_lengths.2.2]; decide) B95Research.raw_nd
@@ -876,7 +878,7 @@ private theorem core_plainB (s : State) (m : List Bool)
   have forward : run newFB (m.take (measurementCount B95Research.F)) s =
       scatterState keepB vs (run B95Research.F (m.take (measurementCount B95Research.F)) s) := by
     have h := CacheBetweenFrameResearch.forward (B95Research.head ++ B95LowEraseResearch.clear) B95Research.top
-      19 B95Research.xs B95Research.ys B95Research.cs keepB ReorderedBPrefixResearch.cin
+      20 B95Research.xs B95Research.ys B95Research.cs keepB ReorderedBPrefixResearch.cin
       (by rw [B95Research.raw_lengths.1]; decide) (by rw [B95Research.raw_lengths.2.1]; decide)
       (by rw [B95Research.raw_lengths.2.2]; decide) keepB_geometry.1
       (fun q hq bad => B95Research.geometry.2.2 q (keepB_sub q hq) (by clear * - bad; simp only [B95Research.domain, List.mem_cons, List.mem_append] at bad ⊢; tauto))
@@ -910,7 +912,7 @@ private theorem core_plainB (s : State) (m : List Bool)
     have same : keepB.map (run B95Research.preInv mr t).basis = keepB.map t.basis :=
       List.map_congr_left (fun q hq => run_preserves_outside B95Research.preInv mr t q (B95Research.preInv_off q (keepB_sub q hq)))
     simp only [newIB, B95Research.I, B95Research.rawI, ControlledBorrowResearch.run_cat]
-    exact ReorderedConsumedSub.frame 19 B95Research.xs B95Research.ys B95Research.cs keepB ReorderedBPrefixResearch.cin
+    exact ReorderedConsumedSub.frame 20 B95Research.xs B95Research.ys B95Research.cs keepB ReorderedBPrefixResearch.cin
       (by rw [B95Research.raw_lengths.1]; decide) (by rw [B95Research.raw_lengths.2.1]; decide)
       (by rw [B95Research.raw_lengths.2.2]; decide)
       (by rw [B95Research.raw_lengths.1, B95Research.raw_lengths.2.1])
@@ -929,16 +931,16 @@ private theorem core_plainB (s : State) (m : List Bool)
   exact eq.trans ((congrArg (fun P => run P m s) shape).trans (B95Research.plain_loop s m hz hb hi ha after flag))
 
 private theorem keepB_cached_wires : wires rawFB ⊆ B95Research.domain.toFinset ∪ keepB.toFinset :=
-  (ReorderedSupport.cached 19 B95Research.xs B95Research.ys B95Research.cs keepB ReorderedBPrefixResearch.cin
+  (ReorderedSupport.cached 20 B95Research.xs B95Research.ys B95Research.cs keepB ReorderedBPrefixResearch.cin
     (by rw [B95Research.raw_lengths.1]; decide) (by rw [B95Research.raw_lengths.2.1]; decide)
     (by rw [B95Research.raw_lengths.2.2]; decide)
     (by rw [B95Research.raw_lengths.1, B95Research.raw_lengths.2.1])
     (by rw [B95Research.raw_lengths.2.1, B95Research.raw_lengths.2.2])).1
 
 private theorem keepB_consumed_wires :
-    wires (ReorderedConsumedSub.consumed 19 B95Research.xs B95Research.ys B95Research.cs keepB ReorderedBPrefixResearch.cin) ⊆
+    wires (ReorderedConsumedSub.consumed 20 B95Research.xs B95Research.ys B95Research.cs keepB ReorderedBPrefixResearch.cin) ⊆
       B95Research.domain.toFinset ∪ keepB.toFinset :=
-  ReorderedSupport.consumed 19 B95Research.xs B95Research.ys B95Research.cs keepB ReorderedBPrefixResearch.cin
+  ReorderedSupport.consumed 20 B95Research.xs B95Research.ys B95Research.cs keepB ReorderedBPrefixResearch.cin
     (by rw [B95Research.raw_lengths.1]; decide) (by rw [B95Research.raw_lengths.2.1]; decide)
     (by rw [B95Research.raw_lengths.2.2]; decide)
     (by rw [B95Research.raw_lengths.1, B95Research.raw_lengths.2.1])
@@ -976,7 +978,7 @@ theorem loopPCB_support : wires loopPCB ⊆ B95Research.S := by
       B95Research.clear_support⟩, B95Research.endpoint_support.2.2.2⟩⟩
 
 theorem loopPCB_physical : GatePhysical loopPCB := by
-  have f := ReorderedPhysical.cached 19 B95Research.xs B95Research.ys B95Research.cs keepB ReorderedBPrefixResearch.cin
+  have f := ReorderedPhysical.cached 20 B95Research.xs B95Research.ys B95Research.cs keepB ReorderedBPrefixResearch.cin
     (by rw [B95Research.raw_lengths.1]; decide) (by rw [B95Research.raw_lengths.2.1]; decide)
     (by rw [B95Research.raw_lengths.2.2]; decide)
     B95Research.raw_nd (fun q hq bad => B95Research.geometry.2.2 q (keepB_sub q hq) (B95Research.c_in q bad))
@@ -1050,12 +1052,12 @@ theorem loopB_normFlag : K0.core.normFlag ∉ wires loopB := by
     exact (by simp only [cfgA_fast, cfgB_fast, cfgC_fast, SplitCfg.bank_fast, SplitCfg.S_fast, SplitCfg.T_fast, SplitCfg.liveT_fast, SplitCfg.realAll_fast, SplitCfg.cleanScratch_fast, SplitCfg.R_fast, SplitCfg.R8_fast, SplitCfg.Q1_fast, SplitCfg.Q2_fast, SplitCfg.Q5_fast, workTA_lit, workTB_lit, workTC_lit, efSwapB_lit, K0_eq, E0_eq, G0_eq, D0_eq, allowedWires_eq, holesA_lit, hs_lit, hosts88_fast, hostsBSup_fast, hostsB95_fast, keepKB_fast, hsC_fast, hostsCFix_fast, hostsC105_fast, keepKC_fast]; decide +kernel : K0.core.normFlag ∉ LowAccCarryDevelop.hosts88) hm
 
 theorem loopB_counts :
-    toffoliCount loopB = toffoliCount B95Research.loop + 79 ∧
+    toffoliCount loopB = toffoliCount B95Research.loop + 78 ∧
     measurementCount loopB = measurementCount B95Research.loop := by
   have hr := hostRename_counts (StairSqLoopB.pairs hs) loopPCB
-  have rel : toffoliCount loopPCB + 19 = toffoliCount StairSqLoopB.loopNC ∧
+  have rel : toffoliCount loopPCB + 20 = toffoliCount StairSqLoopB.loopNC ∧
       measurementCount loopPCB = measurementCount StairSqLoopB.loopNC := by
-    have cb := ReorderedGenericCache.count_balance 19 B95Research.xs B95Research.ys B95Research.cs keepB ReorderedBPrefixResearch.cin
+    have cb := ReorderedGenericCache.count_balance 20 B95Research.xs B95Research.ys B95Research.cs keepB ReorderedBPrefixResearch.cin
       (by rw [B95Research.raw_lengths.1]; decide) (by rw [B95Research.raw_lengths.2.1]; decide) (by rw [B95Research.raw_lengths.2.2]; decide)
     rw [loopPCB, restB, rawFB, newIB, StairSqLoopB.loopNC, StairSqLoopB.restNC,
       B95Research.I, B95Research.rawI, B95Research.rawF, ReorderedConsumedSub.consumed, ReorderedConsumedSub.plain]
@@ -1065,10 +1067,10 @@ theorem loopB_counts :
   rw [loopB, hr.1, hr.2]
   exact ⟨by omega, by omega⟩
 
-theorem loopB_slots : Challenge.gateSlots loopB = Challenge.gateSlots B95Research.loop + 231 := by
+theorem loopB_slots : Challenge.gateSlots loopB = Challenge.gateSlots B95Research.loop + 228 := by
   have hr := hostRename_slots (StairSqLoopB.pairs hs) loopPCB
-  have rel : Challenge.gateSlots loopPCB + 57 = Challenge.gateSlots StairSqLoopB.loopNC := by
-    have sc := ReorderedSlots.cache 19 B95Research.xs B95Research.ys B95Research.cs keepB ReorderedBPrefixResearch.cin
+  have rel : Challenge.gateSlots loopPCB + 60 = Challenge.gateSlots StairSqLoopB.loopNC := by
+    have sc := ReorderedSlots.cache 20 B95Research.xs B95Research.ys B95Research.cs keepB ReorderedBPrefixResearch.cin
       (by rw [B95Research.raw_lengths.1]; decide) (by rw [B95Research.raw_lengths.2.1]; decide)
       (by rw [B95Research.raw_lengths.2.2]; decide) keepB_geometry.2.1
     rw [loopPCB, restB, rawFB, newIB, StairSqLoopB.loopNC, StairSqLoopB.restNC,
@@ -1532,7 +1534,7 @@ theorem bodyB_physical : GatePhysical bodyB := by
     hostRename_physical _ _ StairSquareBEFoldS.efoldS_physical, p0.1.2.2.2.2⟩, p0.2⟩
 
 theorem bodyB_counts :
-    toffoliCount bodyB = toffoliCount B95PaddedResearch.body + 81 ∧
+    toffoliCount bodyB = toffoliCount B95PaddedResearch.body + 80 ∧
     measurementCount bodyB = measurementCount B95PaddedResearch.body := by
   have c0 := StairSqBodyB.bodyB_counts hs
   have cl_old := StairSqLoopB.loopB_counts hs
@@ -1546,7 +1548,7 @@ theorem bodyB_counts :
     r1.1, r1.2, r2.1, r2.2, re.1, re.2] at c0 ⊢
   exact ⟨by linarith only [c0.1, cl_old.1, cl_new.1, es.1], by linarith only [c0.2, cl_old.2, cl_new.2, es.2]⟩
 
-theorem bodyB_slots : Challenge.gateSlots bodyB + 793 ≤ Challenge.gateSlots B95PaddedResearch.body := by
+theorem bodyB_slots : Challenge.gateSlots bodyB + 796 ≤ Challenge.gateSlots B95PaddedResearch.body := by
   have s0 := StairSqBodyB.bodyB_slots hs
   have sl_old := StairSqLoopB.loopB_slots hs
   have sl_new := loopB_slots
@@ -3507,7 +3509,7 @@ theorem brA_counts :
     by clear * - hk hb hc hc118m hc120m cr118 cr120 em118 em120 dm10 dm8 mv10 mv10b mv8 mv8b; omega⟩
 
 theorem brB_counts :
-    toffoliCount brB + 365 = toffoliCount (recBrB B95PaddedResearch.body) ∧
+    toffoliCount brB + 366 = toffoliCount (recBrB B95PaddedResearch.body) ∧
     measurementCount brB + 272 = measurementCount (recBrB B95PaddedResearch.body) := by
   have hk0 := cfg_counts_H cfgB cfgB_valid rfl K0.core.high (K0.core.product.take 256)
     (K0.core.high_length hwK.core) (by rw [List.length_take, hwK.core.product]; decide)
@@ -3585,7 +3587,7 @@ theorem brC_counts :
   exact ⟨by clear * - hk hb hcl; omega, by clear * - hk hb hcl; omega⟩
 
 theorem square_counts (k : Fp) :
-    toffoliCount (squareN brC brB brA k) + 1097 = toffoliCount (A161Generic.squareEntry L0 k) ∧
+    toffoliCount (squareN brC brB brA k) + 1098 = toffoliCount (A161Generic.squareEntry L0 k) ∧
     measurementCount (squareN brC brB brA k) + 814 = measurementCount (A161Generic.squareEntry L0 k) := by
   have cA := brA_counts; have cB := brB_counts; have cC := brC_counts
   have e1 : toffoliCount (StairSquareEntryR.entryRH (k - (C163Low4Offsets.delta : Fp))) =
@@ -3628,7 +3630,7 @@ theorem brA_slots_le :
   clear * - hk hb hc hs118 hs120 em118 em120 dm10 dm8 mv10 mv10b mv8 mv8b; omega
 
 theorem brB_slots_le :
-    Challenge.gateSlots brB ≤ Challenge.gateSlots (recBrB B95PaddedResearch.body) + 1830000 := by
+    Challenge.gateSlots brB ≤ Challenge.gateSlots (recBrB B95PaddedResearch.body) + 1829997 := by
   have hk := cfg_slots_bound cfgB cfgB_valid
   have hb := bodyB_slots
   have hbl : K0.core.high.length = 128 := K0.core.high_length hwK.core
@@ -3668,7 +3670,7 @@ theorem brC_slots_le :
   clear * - hk hb; omega
 
 theorem square_slots_le (k : Fp) :
-    Challenge.gateSlots (squareN brC brB brA k) ≤ Challenge.gateSlots (A161Generic.squareEntry L0 k) + 5490000 := by
+    Challenge.gateSlots (squareN brC brB brA k) ≤ Challenge.gateSlots (A161Generic.squareEntry L0 k) + 5489997 := by
   have sA := brA_slots_le; have sB := brB_slots_le; have sC := brC_slots_le
   have e := squareN_slots brC brB brA k
   have r : Challenge.gateSlots (A161Generic.squareEntry L0 k) =
@@ -33080,9 +33082,9 @@ theorem changingTail (P : Program) (k : Fp) :
     t,m,g,et,em,StairSquareEntryR.entryRH_slots,Nat.add_assoc,and_self]
 
 theorem metrics (k : Fp) :
-    toffoliCount (program k) + 1097 = toffoliCount (A161Generic.squareEntry L0 k) ∧
+    toffoliCount (program k) + 1098 = toffoliCount (A161Generic.squareEntry L0 k) ∧
     measurementCount (program k) + 814 = measurementCount (A161Generic.squareEntry L0 k) ∧
-    Challenge.gateSlots (program k) ≤ Challenge.gateSlots (A161Generic.squareEntry L0 k) + 5490126 := by
+    Challenge.gateSlots (program k) ≤ Challenge.gateSlots (A161Generic.squareEntry L0 k) + 5490123 := by
   have h : toffoliCount (program k) = toffoliCount (squareN PDSplitLeafSquare.brC PDSplitLeafSquare.brB PDSplitLeafSquare.brA k) ∧
       measurementCount (program k) = measurementCount (squareN PDSplitLeafSquare.brC PDSplitLeafSquare.brB PDSplitLeafSquare.brA k) ∧
       Challenge.gateSlots (program k) = Challenge.gateSlots (squareN PDSplitLeafSquare.brC PDSplitLeafSquare.brB PDSplitLeafSquare.brA k) + 3 :=
@@ -33278,31 +33280,31 @@ theorem finite_sub (c : Cost) (C : Point) (cx cy : Fp) (d : Nat)
     c.append,c.rename,divide_eq,multiply_eq]
   omega
 
-theorem totals (C : Point) : toffoliCount (program C) ≤ 2167575 ∧ measurementCount (program C) ≤ 1519523 := by
+theorem totals (C : Point) : toffoliCount (program C) ≤ 2167574 ∧ measurementCount (program C) ≤ 1519523 := by
   have h := StairCountsHosted.count_totals C
   change toffoliCount (concreteProgram C) ≤ 2168823 ∧ measurementCount (concreteProgram C) ≤ 1520337 at h
   cases C with
   | zero =>
-    change toffoliCount [] ≤ 2167575 ∧ measurementCount [] ≤ 1519523
+    change toffoliCount [] ≤ 2167574 ∧ measurementCount [] ≤ 1519523
     simp [toffoliCount, measurementCount]
   | @some cx cy hc =>
     let k := ReflectionE1.correction cx
     have old := StairSquareFinal.square_counts StairSqLoopA.holes k
     have new := Stair44Square.metrics k
-    have ft := finite_sub tc (.some hc) cx cy 1248 (by
-      change toffoliCount (Stair44Square.program k) + 1248 = toffoliCount (StairSquareFinal.squareEntryHL _ layout k)
+    have ft := finite_sub tc (.some hc) cx cy 1249 (by
+      change toffoliCount (Stair44Square.program k) + 1249 = toffoliCount (StairSquareFinal.squareEntryHL _ layout k)
       rw [StairSquareFinal.squareEntryHL_layout]; omega)
     have fm := finite_sub mc (.some hc) cx cy 814 (by
       change measurementCount (Stair44Square.program k) + 814 = measurementCount (StairSquareFinal.squareEntryHL _ layout k)
       rw [StairSquareFinal.squareEntryHL_layout]; omega)
-    change toffoliCount _ + 1248 = toffoliCount _ at ft
+    change toffoliCount _ + 1249 = toffoliCount _ at ft
     change measurementCount _ + 814 = measurementCount _ at fm
     simp only [program,concreteProgram,hostedWrapper,(renameProgram_counts _ _).1,
       (renameProgram_counts _ _).2] at h ⊢
     exact ⟨by omega, by omega⟩
 open StairSlotsPlan
 
-theorem slotBound (C : Point) : gateSlots (program C) ≤ 56351080 := by
+theorem slotBound (C : Point) : gateSlots (program C) ≤ 56351077 := by
   cases C with
   | zero => simp [program]
   | @some cx cy hc =>
@@ -33322,13 +33324,13 @@ theorem slotBound (C : Point) : gateSlots (program C) ≤ 56351080 := by
       exact exitRestOf_slots_le checkpointPrimitives hostPlan _ _ v3WalkFacts
         (v3GroupFacts _) (v3BoundaryFacts _) layout cx.val
     have sq : gateSlots (Stair44Square.program (ReflectionE1.correction cx)) ≤
-        gateSlots (A161Generic.squareEntry layout (ReflectionE1.correction cx)) + 5490126 :=
+        gateSlots (A161Generic.squareEntry layout (ReflectionE1.correction cx)) + 5490123 :=
       (Stair44Square.metrics (ReflectionE1.correction cx)).2.2
-    have gen : gateSlots (generic cx cy) ≤ gateSlots (FlagExit.genericN layout cx cy) + (dE + dX) + 5490126 := by
+    have gen : gateSlots (generic cx cy) ≤ gateSlots (FlagExit.genericN layout cx cy) + (dE + dX) + 5490123 := by
       simp only [generic,FlagExit.genericN,FlagExit.secondStageN,Stair44PointMap.encodeY,
         Stair44PointMap.switchX,gateSlots_append,rename_gateSlots]
       omega
-    have whole : gateSlots (program C) ≤ gateSlots (AboveFieldPointDevelop.programQ C) + (dE + dX) + 5490126 := by
+    have whole : gateSlots (program C) ≤ gateSlots (AboveFieldPointDevelop.programQ C) + (dE + dX) + 5490123 := by
       simp only [C,program,finite,borrowGeneric,Stair44PointMap.encode,AboveFieldPointDevelop.programQ,
         AboveFieldPointDevelop.wrapperBorrow,AboveFieldPointDevelop.finiteBorrow,AboveFieldPointDevelop.middle,
         ControlPointEncodingDevelop.borrowGeneric,ControlPointEncodingDevelop.genericBlock,
@@ -33336,7 +33338,7 @@ theorem slotBound (C : Point) : gateSlots (program C) ≤ 56351080 := by
       omega
     have sum : dE + dX = 335174 := v3_slotDelta_1806
     have old := AboveFieldPointDevelop.program_slots_Q C
-    change gateSlots (program C) ≤ 56351080
+    change gateSlots (program C) ≤ 56351077
     omega
 end ECDSAAdd.Entrant.Stair44Resources
 

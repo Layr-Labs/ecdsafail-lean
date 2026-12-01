@@ -18408,10 +18408,10 @@ theorem walkFalseB3_delta :
      cancel_eqB3 (f := fun n => toffoliCount (Stair44WalkRun.backward false n)) (by decide) h425b.2.1 h450b.2.1 rfl,
      cancel_eqB3 (f := fun n => measurementCount (Stair44WalkRun.backward false n)) (by decide) h425b.2.2.2 h450b.2.2.2 rfl⟩
 
-/-- Totals (late450+): `2004617 = 2006622 - (787 + 1469 - 1258) - (799 + 1449 - 1241)` with jungjipdo's stock (2006622 / 1445566),
+/-- Totals (late450+): `2004616 = 2006621 - (787 + 1469 - 1258) - (799 + 1449 - 1241)` with jungjipdo's stock (2006622 / 1445566),
     P3's merged walks (+21 per walk) and P4a's rows (1469 / 1449); `1445562 = 1445566 - (287 + 607 - 202 - 695) - (287 + 596 - 169 - 707)`. -/
 theorem totalsB3NC (C : Point) :
-    toffoliCount (programB3NC C) ≤ 2004617 ∧ measurementCount (programB3NC C) ≤ 1445562 := by
+    toffoliCount (programB3NC C) ≤ 2004616 ∧ measurementCount (programB3NC C) ≤ 1445562 := by
   have h0 := WindowParityCaller.metricsNC C
   cases C with
   | zero => simp [programB3NC, toffoliCount, measurementCount]
@@ -18441,7 +18441,7 @@ theorem totalsB3NC (C : Point) :
     exact ⟨by omega, by omega⟩
 
 theorem toffoliB3NC_normalized (C : Point) :
-    toffoliCount (normalizeProgram (programB3NC C)) ≤ 2004616 := by
+    toffoliCount (normalizeProgram (programB3NC C)) ≤ 2004615 := by
   have m := (totalsB3NC C).1
   cases C with
   | zero => exact Nat.zero_le _ |>.trans' (by simp [programB3NC, normalizeProgram, toffoliCount])
@@ -18843,7 +18843,7 @@ open ECDSAAdd.Entrant.StairPacket.TailB3
 open ECDSAAdd.Entrant.StairPacket.TailB1
 
 def entryB3NC : Challenge.Entry := fun C => normalizeProgram (programB3NC C)
-def boundsB3NC : Challenge.Bounds := ⟨2004616, 1445562, 1542, 68900000⟩
+def boundsB3NC : Challenge.Bounds := ⟨2004615, 1445562, 1542, 68900000⟩
 
 theorem certificateOfSemanticsB3NC
     (sem : ∀ C b R, Triple (encodes b R) (programB3NC C) (encodes b (if b then R + C else R))) :
@@ -20651,7 +20651,7 @@ theorem entryH_sim (C : Point) : Sim (entryH C) (TailB3Release.entryB3NC C) := b
 
 /-! ### Certificate of the entry with both helper loans dropped -/
 
-def boundsH : Challenge.Bounds := ⟨2004614, 1445560, 1542, 68900000⟩
+def boundsH : Challenge.Bounds := ⟨2004613, 1445560, 1542, 68900000⟩
 
 theorem entryH_sub (C : Point) : (entryH C).Sublist (TailB3Release.entryB3NC C) := by
   cases C with
@@ -20699,8 +20699,8 @@ theorem certificateH : Challenge.Certificate entryH boundsH where
     | @some cx cy hc =>
       have h := TailB3Release.certificateB3NC.toffoli_le (.some hc)
       have e := (entryH_counts hc).1
-      change toffoliCount _ ≤ 2004616 at h
-      change toffoliCount _ ≤ 2004614
+      change toffoliCount _ ≤ 2004615 at h
+      change toffoliCount _ ≤ 2004613
       omega
   measurements_le C := by
     cases C with
@@ -21286,7 +21286,7 @@ theorem entryO_pat {cx cy : Fp} (hc : curve.toAffine.Nonsingular cx cy) :
 
 theorem entryO_pat0 : Pat NC (entryO .zero) (HeldAnd.entryH .zero) 0 := Pat.refl NC []
 
-def boundsO : Challenge.Bounds := ⟨2004610, 1445560, 1542, 68900000⟩
+def boundsO : Challenge.Bounds := ⟨2004609, 1445560, 1542, 68900000⟩
 
 theorem certificateO : Challenge.Certificate entryO boundsO where
   correct C b R := by
@@ -21306,8 +21306,8 @@ theorem certificateO : Challenge.Certificate entryO boundsO where
     | @some cx cy hc =>
       have h := HeldAnd.certificateH.toffoli_le (.some hc)
       have e := (entryO_pat hc).tof
-      change toffoliCount _ ≤ 2004614 at h
-      change toffoliCount _ ≤ 2004610
+      change toffoliCount _ ≤ 2004613 at h
+      change toffoliCount _ ≤ 2004609
       omega
   measurements_le C := by
     cases C with
@@ -22369,7 +22369,7 @@ theorem entryP_cut {cx cy : Fp} (hc : curve.toAffine.Nonsingular cx cy) :
 
 theorem entryP_cut0 : Cut (entryP .zero) (OneCtl.entryO .zero) 0 := Cut.refl ([] : Program)
 
-def boundsP : Challenge.Bounds := ⟨2004498, 1445560, 1542, 68900000⟩
+def boundsP : Challenge.Bounds := ⟨2004497, 1445560, 1542, 68900000⟩
 
 theorem certificateP : Challenge.Certificate entryP boundsP where
   correct C b R := by
@@ -22386,8 +22386,8 @@ theorem certificateP : Challenge.Certificate entryP boundsP where
     | @some cx cy hc =>
       have h := OneCtl.certificateO.toffoli_le (.some hc)
       have e := (entryP_cut hc).tof
-      change toffoliCount _ ≤ 2004610 at h
-      change toffoliCount _ ≤ 2004498
+      change toffoliCount _ ≤ 2004609 at h
+      change toffoliCount _ ≤ 2004497
       omega
   measurements_le C := by
     cases C with
