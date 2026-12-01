@@ -39236,7 +39236,7 @@ theorem deltas (C : Point) (cx cy : Fp) :
   rw [htc] at h1; rw [hmc] at h2
   exact ⟨h1, h2⟩
 
-theorem totals (C : Point) : toffoliCount (program C) ≤ 2007140 ∧
+theorem totals (C : Point) : toffoliCount (program C) ≤ 2007139 ∧
     measurementCount (program C) ≤ 1446082 := by
   have h := Stair44Resources.totals C
   cases C with
@@ -44385,7 +44385,7 @@ theorem programOld_eq (C : Point) : programOld C = WindowCallerCosts.program C :
       WindowCallerCosts.entryFieldHostedCut, exitFieldHosted,
       WindowCallerCosts.exitFieldHosted, setup_eq]
 
-theorem metricsOld (C : Point) : toffoliCount (programOld C) ≤ 2007140 ∧
+theorem metricsOld (C : Point) : toffoliCount (programOld C) ≤ 2007139 ∧
     measurementCount (programOld C) ≤ 1446082 ∧ gateSlots (programOld C) ≤ 67994166 := by
   rw [programOld_eq]
   exact ⟨(WindowCallerCosts.totals C).1, (WindowCallerCosts.totals C).2, WindowSlots.slotBound C⟩
