@@ -1,252 +1,18 @@
-import ECDSAAdd.Submission.Entrant.StairSideA0
-import ECDSAAdd.Submission.Entrant.Fold98
+import ECDSAAdd.Submission.Entrant.E05
+import ECDSAAdd.Submission.Entrant.E07
 import ECDSAAdd.Arithmetic.Copy
 import ECDSAAdd.Arithmetic.SignedWord
 import ECDSAAdd.Arithmetic.SkywalkIntegerTick
 import ECDSAAdd.Framework.GateInverse
-import ECDSAAdd.Submission.Entrant.QTop
+import ECDSAAdd.Submission.Entrant.E03
 import ECDSAAdd.Arithmetic.SignedRecordProgram
 import ECDSAAdd.Framework.Cost
 import ECDSAAdd.Framework.MeasuredLocality
 import ECDSAAdd.Math.SkywalkTrace
--- Replay rebalance: original body of this module wrapped in a section so that its top-level options/opens do not leak into the appended module.
+import ECDSAAdd.Submission.Entrant.E09
 section
 section
-
 section
-
-namespace ECDSAAdd.Entrant.StairArchiveRaw
-open CodecBitSliceVerify StairArchiveGates
-
-def rawCol (q : Nat) := get integer_load0Trace0In q
-def page (word base width : Nat) := (word >>> base) % 2^width
-def pack (n : Nat) (f : Nat → Bool) := packBits ((List.range n).map f)
-def trit (q rank : Nat) : Bool :=
-  rank / 3^(4-q/2) % 3 == (if q%2=0 then 2 else 1)
-
-def nearTile (q high : Nat) : Nat :=
-  if q<10 then (if trit q high then 2^243-1 else 0)
-  else if q<20 then pack 243 (trit (q-10)) else 0
-
-def farBit (q group lo : Nat) : Bool :=
-  let mask := (group%16)*64+lo
-  let u := decide (32 ≤ group)
-  let c := decide (group/16%2 = 1)
-  if q<20 then
-    let i := q/2
-    if q%2=0 then !(mask.testBit i)
-    else !u && mask.testBit i && (mask % 2^i == 0)
-  else if q=20 then true else if q=21 then u else c
-
-def checks (q : Nat) : Bool :=
-  (List.range 243).all (fun high => page (rawCol q) (243*high) 243 == nearTile q high) &&
-  (List.range 64).all (fun group => page (rawCol q) (59049+64*group) 64 == pack 64 (farBit q group))
-
-theorem page_bit (word base width offset : Nat) (h : offset<width) :
-    (page word base width).testBit offset = word.testBit (base+offset) := by
-  simp only [page, Nat.testBit_mod_two_pow, decide_eq_true h, Bool.true_and, Nat.testBit_shiftRight]
-
-theorem pack_bit (n : Nat) (f : Nat→Bool) (i : Nat) (h : i<n) : (pack n f).testBit i=f i := by
-  rw [pack, pack_testBit]
-  simp [h]
-
-theorem near_bit (q hi lo : Nat) (hq : checks q = true) (hh : hi<243) (hl : lo<243) :
-    (rawCol q).testBit (243*hi+lo) =
-      (if q<10 then trit q hi else if q<20 then trit (q-10) lo else false) := by
-  have c : page (rawCol q) (243*hi) 243 = nearTile q hi := by
-    simp only [checks, Bool.and_eq_true] at hq
-    exact beq_iff_eq.mp (List.all_eq_true.mp hq.1 _ (List.mem_range.mpr hh))
-  rw [←page_bit _ _ _ _ hl, c]
-  unfold nearTile
-  split
-  · cases b : trit q hi
-    · exact Nat.zero_testBit lo
-    · change (2^243-1 : Nat).testBit lo = true
-      rw [Nat.testBit_two_pow_sub_one]; exact decide_eq_true hl
-  · split
-    · exact pack_bit _ _ _ hl
-    · exact Nat.zero_testBit lo
-
-theorem far_bit (q group lo : Nat) (hq : checks q = true) (hg : group<64) (hl : lo<64) :
-    (rawCol q).testBit (59049+64*group+lo) = farBit q group lo := by
-  have c : page (rawCol q) (59049+64*group) 64 = pack 64 (farBit q group) := by
-    simp only [checks, Bool.and_eq_true] at hq
-    exact beq_iff_eq.mp (List.all_eq_true.mp hq.2 _ (List.mem_range.mpr hg))
-  rw [←page_bit _ _ _ _ hl, c]
-  exact pack_bit _ _ _ hl
-
-end ECDSAAdd.Entrant.StairArchiveRaw
-
-end
-
-section
-
-namespace ECDSAAdd.Entrant.Stair44FieldSites
-open ECDSAAdd Arithmetic MappedCompressed Secp256k1 Baselines StairSiteAvoidance StairSiteEasy
-  StairConcreteAssembly
-set_option maxRecDepth 100000
-set_option maxHeartbeats 16000000
-set_option linter.unusedSimpArgs false
-
-/-- The 43 holes of the loan-720 tree: the 44 `physicalHoles` minus wire 4835, the site of the
-pool host `base 720` (`StairV3Primitives.poolHosts`), which every loaned tail group uses. -/
-abbrev holes : List Wire := List.range' 4836 39 ++ List.range' 4876 4
-theorem hsub (x : Wire) (h : x ∈ holes) : x ∈ StairPhysicalInventory.physicalHoles := by
-  rw [StairPhysicalLayout.physicalHoles_eq_nat]
-  simp only [holes,StairPhysicalLayout.newHolesNat,List.mem_append,List.mem_range'_1] at *
-  omega
-/-- The physical site of the pool host `base 720` (field-tail label 736). -/
-theorem tp736 : TP 736 = 4835 := by
-  have e : StairOuterPlacement.outerPlace 736 = 4835 := by
-    rw [StairPlaceFast.outerPlace_eqB]
-    decide +kernel
-  exact e
-theorem pool_free {x : Wire} (h : x = MappedCompressed.base 720) : TP x ∉ holes := by
-  have e : TP x = 4835 := by
-    rw [h]
-    exact tp736
-  rw [e]
-  decide
-private def extraFree (q : Wire) : Bool :=
-  let x := StairPlaceFast.outerPlaceB q
-  !(Nat.ble 4835 x && Nat.blt x 4840)
-private theorem complete1 {P : Program} (stock : PieceOK StairCertificate.holes39 TP P) {x : Wire}
-    (hx : x ∈ wires P) (h : extraFree x = true) : TP x ∉ holes := by
-  intro hbad
-  have hbad := hsub _ hbad
-  have rest := stock.2 x hx
-  change StairOuterPlacement.outerPlace x ∉ _ at rest
-  change StairOuterPlacement.outerPlace x ∈ StairPhysicalInventory.physicalHoles at hbad
-  rw [StairPlaceFast.outerPlace_eqB,StairPhysicalLayout.physicalHoles_eq_nat] at hbad
-  rw [StairPlaceFast.outerPlace_eqB] at rest
-  have lookup : ∀ v ∈ StairPhysicalLayout.newHolesNat,
-      v ∈ StairCertificate.holes39 ∨ (4835 ≤ v ∧ v < 4840) := by
-    rw [StairSquareEntryR.holes39_eq]
-    decide +kernel
-  rcases lookup _ hbad with old | ⟨lo,hi⟩
-  · exact rest old
-  · have l : Nat.ble 4835 (StairPlaceFast.outerPlaceB x) = true := by simpa only [Nat.ble_eq] using lo
-    have u : Nat.blt (StairPlaceFast.outerPlaceB x) 4840 = true := by simpa only [Nat.blt_eq] using hi
-    simp [extraFree,l,u] at h
-private theorem complete {P : Program} (stock : PieceOK StairCertificate.holes39 TP P)
-    (hf : ∀ q ∈ wires P, extraFree q = true) : PieceOK holes TP P :=
-  ⟨stock.1, fun x hx => complete1 stock hx (hf x hx)⟩
-
-/-- A converter loan that lends the 43 sites `canonRoles`: the one other role it may touch is the
-pool host `base 720`, whose site 4835 is not one of the 43 `holes`. -/
-private theorem converter {P Q : Program}
-    (env : wires P ⊆ wires Q ∪ StairBoundaryLoan.converterHosts.toFinset)
-    (rec : wires Q ⊆ StairBoundaryLoan.converterLayout760.wires.toFinset)
-    (avoid : ∀ q ∈ StairBoundaryLoan.canonRoles, q ∉ wires P)
-    (old : PieceOK StairCertificate.holes39 TP P) :
-    PieceOK holes TP P := by
-  refine ⟨old.1, fun x hx => ?_⟩
-  have mem : x ∈ StairBoundaryLoan.converterLayout760.wires ++
-      StairBoundaryLoan.converterHosts := by
-    rcases Finset.mem_union.mp (env hx) with h | h
-    · exact List.mem_append_left _ (List.mem_toFinset.mp (rec h))
-    · exact List.mem_append_right _ (List.mem_toFinset.mp h)
-  have table : (StairBoundaryLoan.converterLayout760.wires ++ StairBoundaryLoan.converterHosts).all
-      (fun y => decide (RoleI y) || extraFree y) = true := by decide +kernel
-  have t := List.all_eq_true.mp table x mem
-  simp only [Bool.or_eq_true, decide_eq_true_eq] at t
-  rcases t with m | t
-  · rcases StairBoundaryLoan.exclusiveHoles_cases (roleI_mem m) with h | h
-    · exact absurd hx (avoid x h)
-    · exact pool_free h
-  · exact complete1 old hx t
-
-theorem canon : PieceOK holes TP StairConcrete.bestLoans.canon :=
-  converter StairBoundaryLoan.canon760Loan_envelope
-    (by
-      rw [StairBoundaryLoan.canon760_eq]
-      exact (HalfConvert.support _ StairBoundaryLoan.converterLayout760_facts.widths).2)
-    StairBoundaryLoan.canon760Loan_avoids canon39
-
-theorem center : PieceOK holes TP StairConcrete.bestLoans.center :=
-  converter StairBoundaryLoan.center760Loan_envelope
-    (by
-      rw [StairBoundaryLoan.center760_eq]
-      exact (HalfConvert.support _ StairBoundaryLoan.converterLayout760_facts.widths).1)
-    StairBoundaryLoan.center760Loan_avoids center39
-
-private theorem de_tab : DecoderBiasReuse.fixedLayout.wires.all (fun w =>
-    decide (RoleI w) || (extraFree (OB5.sig 511 (Equiv.swap (base 760) (base 717)
-      (shifted Placement5.pi0 (Equiv.swap (base 719) (base 510) w)))))) = true := by
-  decide +kernel
-
-private theorem de_g : extraFree (OB5.sig 511 (Equiv.swap (base 760) (base 717)
-    (shifted Placement5.pi0 (base 510)))) = true := by
-  decide +kernel
-
-private theorem de_flag : extraFree (OB5.sig 511 (Equiv.swap (base 760) (base 717)
-    (shifted Placement5.pi0 (base 2409)))) = true := by
-  decide +kernel
-
-private theorem de_pad : extraFree (OB5.sig 511 (Equiv.swap (base 760) (base 717)
-    (shifted Placement5.pi0 (Equiv.swap (base 719) (base 510) (base 512))))) = true := by
-  decide +kernel
-
-attribute [local irreducible] ECDSAAdd.wires in
-private theorem de_tpi (y : Wire)
-    (hy : y ∈ wires CompareDecoder.BoundaryLoan.endPacket760DivLoan) : extraFree (OB5.sig 511 y) = true := by
-  unfold CompareDecoder.BoundaryLoan.endPacket760DivLoan at hy
-  rw [renameProgram_support] at hy
-  obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hy
-  rw [renameProgram_support] at ha
-  obtain ⟨b, hb, rfl⟩ := Finset.mem_image.mp ha
-  rcases Finset.mem_union.mp (ControlLoan1589.loanWindow_support _ _ _ _ hb) with h | h
-  · rw [Finset.mem_insert, Finset.mem_singleton] at h
-    rcases h with rfl | rfl
-    · exact de_g
-    · exact de_flag
-  · obtain ⟨z, hz, rfl⟩ := Finset.mem_image.mp h
-    rw [wires_append, Finset.mem_union] at hz
-    rcases hz with hz | hz
-    · have hl := List.mem_toFinset.mp
-        (CompareDecoder.support (CompareDecoder.BoundaryLoan.Inclusion.cellDecoderLoan_sub hz))
-      have t := List.all_eq_true.mp de_tab z hl
-      simp only [Bool.or_eq_true, decide_eq_true_eq] at t
-      exact t.resolve_left (fun m => k5_loan_avoids z (roleI_mem m) hz)
-    · have hc := (InverseEndpointWires.pad_facts 507 (base 512)).2.2.2.1 hz
-      rw [Finset.mem_singleton] at hc
-      rw [hc]
-      exact de_pad
-
-attribute [local irreducible] ECDSAAdd.wires in
-theorem endpointD : PieceOK holes TP
-    (renameProgram (OB5.sig 511) StairConcrete.bestLoans.divEndpoint) := by
-  apply complete endpointDiv39
-  intro x hx
-  rw [renameProgram_support, StairConcrete.bestLoans_divEndpoint] at hx
-  obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hx
-  exact de_tpi y hy
-
-attribute [local irreducible] ECDSAAdd.wires in
-theorem endpointM : PieceOK holes TP
-    (StairHostsSchedule.hostedEndpoint hp false 68) := by
-  apply complete endpointMult39
-  intro x hx
-  have e : StairConcrete.bestLoans.endPacket false 68 =
-      StairEndpointLoan44.endPacket760Loan44 false := by
-    simp only [StairConcrete.bestLoans, StairConcrete.endPacket, Bool.false_eq_true,
-      if_false, if_true]
-  rw [StairHostsSchedule.hostedEndpoint, StairSchedule.placedEndPacket, e,
-    renameProgram_support] at hx
-  obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hx
-  have notRole : ¬ RoleI y := fun m =>
-    StairEndpointLoan44.endPacket760Loan44_avoids y (roleI_mem m) hy
-  have table : multEndL.all (fun z => decide (RoleI z) || extraFree (OB5.sig 511 z)) = true := by decide +kernel
-  have t := List.all_eq_true.mp table y
-    (endPacket760_false_mem y (StairEndpointLoan44.endPacket760Loan44_support hy))
-  simp only [Bool.or_eq_true, decide_eq_true_eq] at t
-  exact t.resolve_left notRole
-end ECDSAAdd.Entrant.Stair44FieldSites
-
-end
-
-section
-
 namespace ECDSAAdd.Entrant.Stair44Groups
 open ECDSAAdd Arithmetic RecordedQuantum Challenge
 open MappedCompressed Secp256k1 BalancedField
@@ -17740,6 +17506,70 @@ def eventsG (a out : Wire) : List (Wire × Wire) → List Gate
   | (x,t)::ps => [.x x, .make a x t] ++ (eventsG t out ps ++ [.pop a x t, .x x])
 def swapG (p : Wire × Wire) : List Gate := [.cx p.1 p.2, .cx p.2 p.1, .cx p.1 p.2]
 def swapsG (ps : List (Wire × Wire)) : List Gate := ps.flatMap swapG
+
+/-! Accumulator twins of the ripple generators (P4a, replay hunt 12/01). `addG`, `chainG`, `wordG` and
+`eventsG` nest one `++` around each recursive call, so a kernel `decide` that evaluates them walks every gate
+once per enclosing level (quadratic in the width: a 140-wide `addG` costs ~1.4 s against ~0.04 s here).
+Each twin builds the same list in one pass; rewrite with `*_eq_fast` before `decide +kernel`, e.g.
+`simp only [leaveAdjust, adjustG_eq_fast]`. Nothing above is changed. -/
+
+def addGF : List Wire → List Wire → Wire → List Gate → List Gate
+  | y::y'::ys, c::cs, cin, k => .make y cin c :: addGF (y'::ys) cs c (.pop y cin c :: .cx cin y :: k)
+  | [y], _, cin, k => .cx cin y :: k
+  | _, _, _, k => k
+
+theorem addGF_eq : ∀ (ys cs : List Wire) (cin : Wire) (k : List Gate), addGF ys cs cin k = addG ys cs cin ++ k
+  | [], _, _, _ => by simp [addGF, addG]
+  | [y], _, _, _ => by simp [addGF, addG]
+  | _::_::_, [], _, _ => by simp [addGF, addG]
+  | y::y'::ys, c::cs, cin, k => by
+      rw [addGF, addG, addGF_eq (y'::ys) cs c]; simp
+
+theorem addG_eq_fast (ys cs : List Wire) (cin : Wire) : addG ys cs cin = addGF ys cs cin [] := by
+  rw [addGF_eq, List.append_nil]
+
+theorem adjustG_eq_fast (ys cs : List Wire) (cin neg : Wire) :
+    adjustG ys cs cin neg = cxsG neg ys ++ addGF ys cs cin (cxsG neg ys) := by
+  rw [adjustG, addGF_eq]
+
+def chainGF (c seq : Nat → Wire) (body : List Gate) : Nat → Nat → List Gate → List Gate
+  | _, 0, k => body ++ k
+  | i, n+1, k => .make (c i) (seq i) (c (i+1)) :: chainGF c seq body (i+1) n (.pop (c i) (seq i) (c (i+1)) :: k)
+
+theorem chainGF_eq (c seq : Nat → Wire) (body : List Gate) :
+    ∀ (i n : Nat) (k : List Gate), chainGF c seq body i n k = chainG c seq body i n ++ k
+  | _, 0, _ => by simp [chainGF, chainG]
+  | i, n+1, k => by
+      rw [chainGF, chainG, chainGF_eq c seq body (i+1) n]; simp
+
+theorem chainG_eq_fast (c seq : Nat → Wire) (body : List Gate) (i n : Nat) :
+    chainG c seq body i n = chainGF c seq body i n [] := by
+  rw [chainGF_eq, List.append_nil]
+
+def wordGF (a : Wire) : List HighBankJoin.Column → List Gate → List Gate
+  | [], k => k
+  | r::rs, k => toggleG a r.hot ++ (pairG r.low a r.shadow r.tube ++ wordGF a rs (toggleG a r.hot ++ k))
+
+theorem wordGF_eq (a : Wire) : ∀ (rs : List HighBankJoin.Column) (k : List Gate), wordGF a rs k = wordG a rs ++ k
+  | [], _ => by simp [wordGF, wordG]
+  | r::rs, k => by
+      rw [wordGF, wordG, wordGF_eq a rs]; simp
+
+theorem wordG_eq_fast (a : Wire) (rs : List HighBankJoin.Column) : wordG a rs = wordGF a rs [] := by
+  rw [wordGF_eq, List.append_nil]
+
+def eventsGF (a out : Wire) : List (Wire × Wire) → List Gate → List Gate
+  | [], k => .cx a out :: k
+  | (x,t)::ps, k => .x x :: .make a x t :: eventsGF t out ps (.pop a x t :: .x x :: k)
+
+theorem eventsGF_eq : ∀ (a out : Wire) (ps : List (Wire × Wire)) (k : List Gate),
+    eventsGF a out ps k = eventsG a out ps ++ k
+  | _, _, [], _ => by simp [eventsGF, eventsG]
+  | a, out, (x,t)::ps, k => by
+      rw [eventsGF, eventsG, eventsGF_eq t out ps]; simp
+
+theorem eventsG_eq_fast (a out : Wire) (ps : List (Wire × Wire)) : eventsG a out ps = eventsGF a out ps [] := by
+  rw [eventsGF_eq, List.append_nil]
 
 /-! Leave: 17 segments (cut points `cutsP`). -/
 

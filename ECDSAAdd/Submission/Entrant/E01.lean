@@ -123,8 +123,44 @@ import ECDSAAdd.Arithmetic.Reduction
 import ECDSAAdd.Arithmetic.NativeFirstDirectSupport
 import ECDSAAdd.Arithmetic.KnownOutputAdder
 
--- ==== assemble.py: piece Prelude [103..] ====
+-- ==== assemble.py: piece Prelude [102..] ====
 section
+namespace ECDSAAdd.Arithmetic
+
+/-! Accumulator twin of `addInPlace` (P4a, replay hunt 12/01). `addInPlace` nests its recursive call inside
+`(majority ++ rec) ++ eraseCarry ++ …`, so a kernel `decide` that evaluates it walks every gate once per
+enclosing level (quadratic: a 140-wide adder costs ~7.6 s, the twin ~0.1 s). Rewrite with
+`addInPlace_eq_fast` (or `subInPlace_eq_fast`) before `decide +kernel`. Nothing existing is changed. -/
+def addInPlaceAcc : List Wire → List Wire → List Wire → Wire → Program → Program
+  | a :: (a' :: as), b :: (b' :: bs), c :: cs, cin, k =>
+      majority a b cin c ++ addInPlaceAcc (a' :: as) (b' :: bs) cs c
+        (eraseCarry a b cin c ++ (Instr.CX a b :: Instr.CX cin b :: k))
+  | [a], [b], _, cin, k => Instr.CX a b :: Instr.CX cin b :: k
+  | _, _, _, _, k => k
+
+theorem addInPlaceAcc_eq : ∀ (x y carry : List Wire) (cin : Wire) (k : Program),
+    addInPlaceAcc x y carry cin k = addInPlace x y carry cin ++ k
+  | [], _, _, _, _ => by simp [addInPlaceAcc, addInPlace]
+  | [_], [], _, _, _ => by simp [addInPlaceAcc, addInPlace]
+  | [_], [_], _, _, _ => by simp [addInPlaceAcc, addInPlace]
+  | [_], _::_::_, _, _, _ => by simp [addInPlaceAcc, addInPlace]
+  | _::_::_, [], _, _, _ => by simp [addInPlaceAcc, addInPlace]
+  | _::_::_, [_], _, _, _ => by simp [addInPlaceAcc, addInPlace]
+  | _::_::_, _::_::_, [], _, _ => by simp [addInPlaceAcc, addInPlace]
+  | a::a'::as, b::b'::bs, c::cs, cin, k => by
+      rw [addInPlaceAcc, addInPlace, addInPlaceAcc_eq (a'::as) (b'::bs) cs c]; simp
+
+theorem addInPlace_eq_fast (x y carry : List Wire) (cin : Wire) :
+    addInPlace x y carry cin = addInPlaceAcc x y carry cin [] := by
+  rw [addInPlaceAcc_eq, List.append_nil]
+
+theorem subInPlace_eq_fast (x y carry : List Wire) (cin : Wire) :
+    subInPlace x y carry cin = notRegister y ++ addInPlaceAcc x y carry cin (notRegister y) := by
+  rw [subInPlace, addInPlaceAcc_eq, List.append_assoc]
+
+end ECDSAAdd.Arithmetic
+
+
 -- Consolidated source module: Prelude
 section
 -- Complete rolling Q1588 plus LowZero18; two approved unused proof cones are omitted.
@@ -92463,6 +92499,30 @@ end -- original EOF section
 end -- original module boundary
 
 end
+
+
+namespace ECDSAAdd.Arithmetic
+
+/-! Accumulator twin of `mappedAdd` (P3, replay hunt 12/01). `mappedAdd` appends to the right of its recursive call
+(`mappedMajority .. ++ mappedAdd .. ++ mappedEraseCarry .. ++ mappedSum ..`), so a kernel `decide` that has to build
+the program copies the partial result at every level (a 32-bit diagonal adder: 2.2 s; the twin: 0.19 s). Rewrite
+with `mappedAdd_eq_acc` before `decide +kernel`. Nothing existing is changed. -/
+def mappedAddAcc : List MappedBit → List Wire → List Wire → Wire → Program → Program
+  | b::b'::bits, y::y'::ys, c::cs, cin, acc =>
+      mappedMajority b y cin c ++
+        mappedAddAcc (b'::bits) (y'::ys) cs c (mappedEraseCarry b y cin c ++ (mappedSum b y cin ++ acc))
+  | [b], [y], _, cin, acc => mappedSum b y cin ++ acc
+  | _, _, _, _, acc => acc
+
+theorem mappedAddAcc_eq (bits : List MappedBit) (ys cs : List Wire) (cin : Wire) (acc : Program) :
+    mappedAddAcc bits ys cs cin acc = mappedAdd bits ys cs cin ++ acc := by
+  fun_induction mappedAddAcc bits ys cs cin acc <;> simp_all [mappedAdd, List.append_assoc]
+
+theorem mappedAdd_eq_acc (bits : List MappedBit) (ys cs : List Wire) (cin : Wire) :
+    mappedAdd bits ys cs cin = mappedAddAcc bits ys cs cin [] := by
+  rw [mappedAddAcc_eq, List.append_nil]
+
+end ECDSAAdd.Arithmetic
 end
 
 -- ==== assemble.py: piece DeadCarry [43..] ====
@@ -121891,36 +121951,6 @@ def exitHead : Program :=
   OwnQ5Endpoint.centerT ++ (HalfFieldOB5.copyN ++
     renameProgram (OB5.sig 511)
       (FrontierSW1591.endPacketS false ++ FrontierSW1591.groupsS false 1 101))
-
-def prefixProgram : Program := Prefix1590Codec.perm base
-def unprefix : Program := Prefix1590Codec.invPerm base
-
-def entryField : Program :=
-  placedFirstPacket true ++ (prefixProgram ++ (renameProgram borrow entryTail ++ unprefix))
-
-def exitField : Program :=
-  prefixProgram ++ (renameProgram borrow exitHead ++ (unprefix ++ placedFirstPacket false))
-
-def entryHosted : Program := FrontierEntry1591Field.hosted entryField
-def exitHosted : Program := FrontierEntry1591Field.hosted exitField
-
-def entry : Program := ParityField1591.program FrontierEntry1591Field.controls
-  FrontierEntry1591Field.work FrontierEntry1591Field.host entryHosted
-
-def exit : Program := ParityField1591.program FrontierEntry1591Field.controls
-  FrontierEntry1591Field.work FrontierEntry1591Field.host exitHosted
-
--- assemble.py: dropped ECDSAAdd.Entrant.Prefix1590.rawEntryKernel
-def entryKernel : Program := FrontierEntry1591Native.relocated
-  FrontierEntry1591Kernel.firstPhase entry FrontierEntry1591Kernel.lastPhase
-
-def exitKernel : Program := FrontierEntry1591Native.relocated
-  FrontierEntry1591Kernel.firstPhase exit FrontierEntry1591Kernel.lastPhase
-
-theorem firstPlacement_history (q : Fin 10) :
-    shifted (Placement5.pi 0) (History5.historyMap base 0 q)=
-      History5.historyMap base 0 q := by
-  fin_cases q <;> decide +kernel
 
 end ECDSAAdd.Entrant.Prefix1590
 end
