@@ -1,4 +1,4 @@
-import ECDSAAdd.Submission.Entrant.DeadCarry
+import ECDSAAdd.Submission.Entrant.E02
 import Mathlib.Data.Nat.Bitwise
 import ECDSAAdd.Arithmetic.KnownOutputAdder
 import ECDSAAdd.Arithmetic.KnownOutputAdderPhysical
@@ -20,2515 +20,12 @@ import Mathlib.Tactic
 import ECDSAAdd.Framework.Semantics
 import ECDSAAdd.Framework.Syntax
 
--- ==== assemble.py: piece QTop [32376..] ====
+-- ==== assemble.py: piece QTop [34994..] ====
 section
 section
 section
 section
 section
-set_option maxRecDepth 20000
-set_option maxHeartbeats 4000000
-set_option linter.unusedSimpArgs false
-namespace ECDSAAdd.Entrant.Rolling1588
-open Arithmetic MappedCompressed DirectSkywalk Secp256k1 BalancedField Baselines Challenge
-attribute [local irreducible] run wires toffoliCount measurementCount gateSlots
-
-private theorem firstCells_resources (divide : Bool) :
-    toffoliCount (firstCells divide)=4*1276+24 ∧
-    measurementCount (firstCells divide)=4*1023+4 ∧
-    gateSlots (firstCells divide)=4*
-      (gateSlots (Q6EndpointCell.half divide base (base 2409))+
-        gateSlots FrontierSW1591.swapBody+8+halfExtra divide)+896 := by
-  have path := firstCodec_counts divide
-  have a := cell_resources divide 0 1 4
-  have b := cell_resources divide 0 2 4
-  have c := cell_resources divide 0 3 2
-  have d := cell_resources divide 0 4 2
-  cases divide <;>
-    simp only [firstCells,firstCodec,triple,Bool.false_eq_true,if_false,if_true,
-      toffoliCount_append,measurementCount_append,gateSlots_append,
-      renameProgram_counts,rename_gateSlots] at path a b c d ⊢
-  all_goals exact ⟨by omega,by omega,by omega⟩
-
-open private selected_resources from ECDSAAdd.Submission.Entrant.DeadCarry in
-private theorem firstSwapMS_resources : toffoliCount FrontierSW1591.firstSwapMS=0 ∧
-    measurementCount FrontierSW1591.firstSwapMS=257 ∧ gateSlots FrontierSW1591.firstSwapMS=1027 := by
-  have sel := selected_resources (base 1028) (base 2409) FrontierSW1591.swapBodyM
-  have rl : (balancedSharedPorts base (base 2409)).r.length=256 := by
-    rw [balancedSharedPorts_r,wireBlock_length]
-  have yl : (balancedSharedPorts base (base 2409)).y.length=256 := by
-    rw [balancedSharedPorts_y,wireBlock_length]
-  have c := UncompSwap.mswap_counts (base 2409) _ _ (rl.trans yl.symm)
-  have sl := UncompSwap.mswap_slots (base 2409) _ _ (rl.trans yl.symm)
-  simp only [FrontierSW1591.swapBodyM] at sel
-  rw [c.1,c.2,sl,rl] at sel
-  exact ⟨sel.1,sel.2.1,sel.2.2⟩
-
-open private selected_resources from ECDSAAdd.Submission.Entrant.DeadCarry in
-private theorem firstSwapS_resources : toffoliCount FrontierSW1591.firstSwapS=256 ∧
-    measurementCount FrontierSW1591.firstSwapS=1 := by
-  have sel := selected_resources (base 1028) (base 2409) FrontierSW1591.swapBody
-  have sw := selected_resources (s 0 1) (base 2409) FrontierSW1591.swapBody
-  have c := cell_resources true 0 1 4
-  have half := halfWindow_counts true 0 1 4
-  simp only [cell,if_true,toffoliCount_append,measurementCount_append] at c
-  rw [FrontierSW1591.firstSwapS]
-  exact ⟨by omega,by omega⟩
-
-/-- The S1 body with the forward joint saves 504 Toffolis (two of them the dead parity-carry and measured parity clear) against the first selector swap and the
-generic first cells (255 of them are the comparator-free saving already in the record). -/
-private theorem firstCellsJ_resources :
-    toffoliCount firstCellsJ+504=toffoliCount FrontierSW1591.firstSwapS+toffoliCount (firstCells true) ∧
-    measurementCount firstCellsJ=
-      measurementCount FrontierSW1591.firstSwapS+measurementCount (firstCells true) ∧
-    gateSlots firstCellsJ≤gateSlots FrontierSW1591.firstSwapS+gateSlots (firstCells true)+8484 := by
-  have half := halfWindow_counts true 0 1 4
-  have halfS := halfWindow_slots true 0 1 4
-  have pc := JointForward1588.paddedGD_counts
-  have ps := JointForward1588.paddedGD_slots
-  have sw := firstSwapS_resources
-  rw [firstCells_true_split]
-  simp only [firstCellsJ,toffoliCount_append,measurementCount_append,gateSlots_append]
-  exact ⟨by omega,by omega,by omega⟩
-
-open private old_raw_resources from ECDSAAdd.Submission.Entrant.DeadCarry in
-/-- The S2 body saves 503 Toffolis (1020-T G1 half window -> 517-T joint inverse with the dead parity-carry Toffoli dropped,
-`JointInverse1588.savingD`), the S1 body 249 more than the comparator-free cell (first swap and
-G1 half -> 772-T forward joint, `JointForward1588.savingGD`); measurement record lengths are
-unchanged and syntax slots do not grow. -/
-private theorem firstBody_resource_delta (divide : Bool) :
-    toffoliCount (firstBody divide)+FirstZero.saving divide+JointInverse1588.savingD divide+
-      JointForward1588.savingGD divide=toffoliCount (ControlLoan1589.firstBody divide)+24 ∧
-    measurementCount (firstBody divide)=measurementCount (ControlLoan1589.firstBody divide)+4 ∧
-    gateSlots (firstBody divide)≤gateSlots (ControlLoan1589.firstBody divide)+(898+4*halfExtra divide+9500) := by
-  have old := old_raw_resources divide 0 Replay5.restLetters
-  have len : Replay5.restLetters.length=4 := by
-    simp only [Replay5.restLetters,List.length_map,List.length_range']
-  rw [len] at old
-  have fresh := firstCells_resources divide
-  have s1 : FirstZero.saving true=255 := rfl
-  have s0 : FirstZero.saving false=0 := rfl
-  have j1 : JointInverse1588.savingD true=0 := rfl
-  have j0 : JointInverse1588.savingD false=503 := rfl
-  have f1 : JointForward1588.savingGD true=249 := rfl
-  have f0 : JointForward1588.savingGD false=0 := rfl
-  cases divide
-  · have half := halfWindow_counts false 0 1 4
-    have halfS := halfWindow_slots false 0 1 4
-    have pc := JointInverse1588.paddedD_counts
-    have ps := JointInverse1588.paddedD_slots
-    have sw := firstSwapMS_resources
-    rw [firstCells_false_split] at fresh
-    simp only [firstBody,firstJoint,ControlLoan1589.firstBody,Bool.false_eq_true,if_false,
-      toffoliCount_append,measurementCount_append,gateSlots_append] at old fresh ⊢
-    exact ⟨by omega,by omega,by omega⟩
-  · have zj := firstCellsJ_resources
-    simp only [firstBody,ControlLoan1589.firstBody,if_true,
-      toffoliCount_append,measurementCount_append,gateSlots_append] at old fresh ⊢
-    exact ⟨by omega,by omega,by omega⟩
-
-theorem firstPacketModel_resource_delta (divide : Bool) :
-    toffoliCount (firstPacketModel divide)+FirstZero.saving divide+JointInverse1588.savingD divide+
-      JointForward1588.savingGD divide=toffoliCount (ControlLoan1589.firstPacket divide)+24 ∧
-    measurementCount (firstPacketModel divide)=measurementCount (ControlLoan1589.firstPacket divide)+4 ∧
-    gateSlots (firstPacketModel divide)≤gateSlots (ControlLoan1589.firstPacket divide)+(898+4*halfExtra divide+9500) := by
-  have fresh := G0CarryLoan5.counts (base 1028) (base 0) (base 768) (firstBody divide)
-  have old := G0CarryLoan5.counts (base 1028) (base 0) (base 768) (ControlLoan1589.firstBody divide)
-  have fs := G0CarryLoan5.slots (base 1028) (base 0) (base 768) (firstBody divide)
-  have os := G0CarryLoan5.slots (base 1028) (base 0) (base 768) (ControlLoan1589.firstBody divide)
-  have body := firstBody_resource_delta divide
-  simp only [firstPacketModel,firstCoreModel,ControlLoan1589.firstPacket,ControlLoan1589.firstBorrowedBody,
-    renameProgram_counts,rename_gateSlots,toffoliCount_append,measurementCount_append,
-    gateSlots_append]
-  exact ⟨by omega,by omega,by omega⟩
-
-theorem firstPacket_resource_delta (divide : Bool) :
-    toffoliCount (firstPacket divide)+FirstZero.saving divide+JointInverse1588.savingD divide+
-      JointForward1588.savingGD divide=toffoliCount (ControlLoan1589.firstPacket divide)+22 ∧
-    measurementCount (firstPacket divide)=measurementCount (ControlLoan1589.firstPacket divide)+4 ∧
-    gateSlots (firstPacket divide)≤gateSlots (ControlLoan1589.firstPacket divide)+(898+4*halfExtra divide+9500) := by
-  have old := firstPacketModel_resource_delta divide
-  have core := Rolling1588First.firstCore_resources divide
-  simp only [firstPacket,firstPacketModel,renameProgram_counts,rename_gateSlots] at old ⊢
-  exact ⟨by omega,by omega,by omega⟩
-
-end ECDSAAdd.Entrant.Rolling1588
-end -- original module boundary
-
--- ===== ECDSAAdd.Submission.Entrant.Rolling1588FieldResources =====
-section
--- consolidated import: import ECDSAAdd.Submission.Entrant.Rolling1588PacketResources
--- consolidated import: import ECDSAAdd.Submission.Entrant.Rolling1588FieldProgram
-
-/-! Exact field deltas against the fixed Q1589 field programs. -/
-set_option maxRecDepth 20000
-set_option maxHeartbeats 2000000
-set_option linter.unusedSimpArgs false
-namespace ECDSAAdd.Entrant.Rolling1588
-open Arithmetic MappedCompressed Challenge Baselines
-attribute [local irreducible] toffoliCount measurementCount gateSlots
-
-theorem groups_resource_delta (divide : Bool) (j n : Nat) :
-    toffoliCount (groups divide j n)=toffoliCount (ControlLoan1589.groups divide j n)+5*n ∧
-    measurementCount (groups divide j n)=measurementCount (ControlLoan1589.groups divide j n)+n ∧
-    gateSlots (groups divide j n)=gateSlots (ControlLoan1589.groups divide j n)+(247+5*halfExtra divide)*n := by
-  induction n generalizing j with
-  | zero => simp only [groups,ControlLoan1589.groups,PacketSequence.program,toffoliCount,
-      measurementCount,gateSlots_nil,Nat.mul_zero,Nat.add_zero,and_self]
-  | succ n ih =>
-    have head := packet_resource_delta divide j
-    have tail := ih (j+1)
-    cases divide <;> simp only [groups,ControlLoan1589.groups,PacketSequence.program,halfExtra,
-      Bool.false_eq_true,if_false,if_true,toffoliCount_append,measurementCount_append,
-      gateSlots_append] at head tail ⊢
-    all_goals exact ⟨by omega,by omega,by omega⟩
-
-theorem placedFirstPacket_resource_delta (divide : Bool) :
-    toffoliCount (placedFirstPacket divide)+FirstZero.saving divide+JointInverse1588.savingD divide+
-      JointForward1588.savingGD divide=toffoliCount (ControlLoan1589.placedFirstPacket divide)+22 ∧
-    measurementCount (placedFirstPacket divide)=measurementCount (ControlLoan1589.placedFirstPacket divide)+4 ∧
-    gateSlots (placedFirstPacket divide)≤gateSlots (ControlLoan1589.placedFirstPacket divide)+(898+4*halfExtra divide+9500) := by
-  simpa only [placedFirstPacket,ControlLoan1589.placedFirstPacket,renameProgram_counts,
-    rename_gateSlots] using firstPacket_resource_delta divide
-
-private theorem endpoint_resources :
-    toffoliCount Rolling1588Lifetime.canon=toffoliCount ControlLoan1589.canon ∧
-    measurementCount Rolling1588Lifetime.canon=measurementCount ControlLoan1589.canon ∧
-    gateSlots Rolling1588Lifetime.canon=gateSlots ControlLoan1589.canon ∧
-    toffoliCount Rolling1588Lifetime.center=toffoliCount ControlLoan1589.center ∧
-    measurementCount Rolling1588Lifetime.center=measurementCount ControlLoan1589.center ∧
-    gateSlots Rolling1588Lifetime.center=gateSlots ControlLoan1589.center := by
-  simp only [Rolling1588Lifetime.canon,Rolling1588Lifetime.center,ControlLoan1589.canon,
-    ControlLoan1589.center,renameProgram_counts,rename_gateSlots,and_self]
-
-theorem endPacket_resource_delta (divide : Bool) :
-    toffoliCount (Rolling1588Lifetime.endPacket divide)+(if divide then 509 else 254)=
-      toffoliCount (FrontierSW1591.endPacketS divide) ∧
-    measurementCount (Rolling1588Lifetime.endPacket divide)=measurementCount (FrontierSW1591.endPacketS divide) ∧
-    gateSlots (Rolling1588Lifetime.endPacket divide)≤gateSlots (FrontierSW1591.endPacketS divide)+2+
-      (if divide then 24155 else 25258) := by
-  simpa only [Rolling1588Lifetime.endPacket,FrontierSW1591.endPacketS,
-    renameProgram_counts,rename_gateSlots] using
-    And.intro (Rolling1588Lifetime.rawEnd_counts divide).1
-      (And.intro (Rolling1588Lifetime.rawEnd_counts divide).2 (Rolling1588Lifetime.rawEnd_slots divide))
-
-theorem endPacket_resource_true :
-    toffoliCount (Rolling1588Lifetime.endPacket true)+509=toffoliCount (FrontierSW1591.endPacketS true) ∧
-    measurementCount (Rolling1588Lifetime.endPacket true)=measurementCount (FrontierSW1591.endPacketS true) ∧
-    gateSlots (Rolling1588Lifetime.endPacket true)≤gateSlots (FrontierSW1591.endPacketS true)+2+24155 := by
-  have c:=Rolling1588Lifetime.rawEnd_counts true
-  have l:=renameProgram_counts (shifted Placement5.pi0) (Rolling1588Lifetime.rawEnd true)
-  have r:=renameProgram_counts (shifted Placement5.pi0) (FrontierSW1591.rawEndS true)
-  rw [Rolling1588Lifetime.endPacket,FrontierSW1591.endPacketS,l.1,l.2,r.1,r.2,rename_gateSlots,
-    rename_gateSlots]
-  exact ⟨c.1,c.2,Rolling1588Lifetime.rawEnd_slots_true⟩
-
-private theorem entryTail_resource_delta :
-    toffoliCount entryTail+4=toffoliCount ControlLoan1589.entryTail ∧
-    measurementCount entryTail=measurementCount ControlLoan1589.entryTail+101 ∧
-    gateSlots entryTail≤gateSlots ControlLoan1589.entryTail+(49104+505*halfExtra true) := by
-  have groups := groups_resource_delta true 1 101
-  have ending := endPacket_resource_true
-  have endpoint := endpoint_resources
-  have e760 := R2SqEp760.endPacket760_counts true
-  have s760 := R2SqEp760.endPacket760_slots true
-  have c760 := R2SqEp760.canon760_counts
-  have cs760 := R2SqEp760.canon760_slots
-  simp only [entryTail,ControlLoan1589.entryTail,toffoliCount_append,measurementCount_append,
-    gateSlots_append,renameProgram_counts,rename_gateSlots]
-  exact ⟨by omega,by omega,by omega⟩
-
-private theorem exitHead_resource_delta :
-    toffoliCount exitHead=toffoliCount ControlLoan1589.exitHead+251 ∧
-    measurementCount exitHead=measurementCount ControlLoan1589.exitHead+101 ∧
-    gateSlots exitHead≤gateSlots ControlLoan1589.exitHead+(50207+505*halfExtra false) := by
-  have groups := groups_resource_delta false 1 101
-  have ending := endPacket_resource_delta false
-  simp only [Bool.false_eq_true,if_false] at ending
-  have endpoint := endpoint_resources
-  have e760 := R2SqEp760.endPacket760_counts false
-  have s760 := R2SqEp760.endPacket760_slots false
-  have c760 := R2SqEp760.center760_counts
-  have cs760 := R2SqEp760.center760_slots
-  simp only [exitHead,ControlLoan1589.exitHead,toffoliCount_append,measurementCount_append,
-    gateSlots_append,renameProgram_counts,rename_gateSlots]
-  exact ⟨by omega,by omega,by omega⟩
-
-theorem entryField_resource_delta :
-    toffoliCount entryField+495=toffoliCount ControlLoan1589.entryField ∧
-    measurementCount entryField=measurementCount ControlLoan1589.entryField+106 ∧
-    gateSlots entryField≤gateSlots ControlLoan1589.entryField+(50196+509*halfExtra true+9969) := by
-  have pc := FourScratchWindow.counts
-  have slots : gateSlots FourScratchWindow.clearProgram=365 ∧ gateSlots FourScratchWindow.unprefix=402 := by
-    simp only [FourScratchWindow.clearProgram,FourScratchWindow.unprefix,rename_gateSlots]
-    decide +kernel
-  have ic : toffoliCount Prefix1590.unprefix=11 ∧ measurementCount Prefix1590.unprefix=5 ∧
-      gateSlots Prefix1590.unprefix=52 :=
-    ⟨(Prefix1590Codec.invPerm_counts base).1,(Prefix1590Codec.invPerm_counts base).2,Prefix1590Codec.invPerm_slots base⟩
-  have oc : toffoliCount Prefix1590.prefixProgram=11 ∧ measurementCount Prefix1590.prefixProgram=5 ∧
-      gateSlots Prefix1590.prefixProgram=52 :=
-    ⟨(Prefix1590Codec.perm_counts base).1,(Prefix1590Codec.perm_counts base).2,Prefix1590Codec.perm_slots base⟩
-  have first := placedFirstPacket_resource_delta true
-  have s1 : FirstZero.saving true=255 := rfl
-  have j1 : JointInverse1588.savingD true=0 := rfl
-  have f1 : JointForward1588.savingGD true=249 := rfl
-  have tail := entryTail_resource_delta
-  simp only [entryField,ControlLoan1589.entryField,toffoliCount_append,measurementCount_append,
-    gateSlots_append,renameProgram_counts,rename_gateSlots]
-  exact ⟨by omega,by omega,by omega⟩
-
-theorem exitField_resource_delta :
-    toffoliCount exitField+239=toffoliCount ControlLoan1589.exitField ∧
-    measurementCount exitField=measurementCount ControlLoan1589.exitField+106 ∧
-    gateSlots exitField≤gateSlots ControlLoan1589.exitField+(51299+509*halfExtra false+9969) := by
-  have pc := FourScratchWindow.counts
-  have slots : gateSlots FourScratchWindow.clearProgram=365 ∧ gateSlots FourScratchWindow.unprefix=402 := by
-    simp only [FourScratchWindow.clearProgram,FourScratchWindow.unprefix,rename_gateSlots]
-    decide +kernel
-  have ic : toffoliCount Prefix1590.unprefix=11 ∧ measurementCount Prefix1590.unprefix=5 ∧
-      gateSlots Prefix1590.unprefix=52 :=
-    ⟨(Prefix1590Codec.invPerm_counts base).1,(Prefix1590Codec.invPerm_counts base).2,Prefix1590Codec.invPerm_slots base⟩
-  have oc : toffoliCount Prefix1590.prefixProgram=11 ∧ measurementCount Prefix1590.prefixProgram=5 ∧
-      gateSlots Prefix1590.prefixProgram=52 :=
-    ⟨(Prefix1590Codec.perm_counts base).1,(Prefix1590Codec.perm_counts base).2,Prefix1590Codec.perm_slots base⟩
-  have first := placedFirstPacket_resource_delta false
-  have s0 : FirstZero.saving false=0 := rfl
-  have j0 : JointInverse1588.savingD false=503 := rfl
-  have f0 : JointForward1588.savingGD false=0 := rfl
-  have head := exitHead_resource_delta
-  simp only [exitField,ControlLoan1589.exitField,toffoliCount_append,measurementCount_append,
-    gateSlots_append,renameProgram_counts,rename_gateSlots]
-  exact ⟨by omega,by omega,by omega⟩
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-private theorem hosted_resource_sub (P Q HP HQ : Program) (t m sl : Nat)
-    (left : HP=ParityField1591.program FrontierEntry1591Field.controls
-      FrontierEntry1591Field.work FrontierEntry1591Field.host (FrontierEntry1591Field.hosted P))
-    (right : HQ=ParityField1591.program FrontierEntry1591Field.controls
-      FrontierEntry1591Field.work FrontierEntry1591Field.host (FrontierEntry1591Field.hosted Q))
-    (delta : toffoliCount P+t=toffoliCount Q ∧ measurementCount P=measurementCount Q+m ∧
-      gateSlots P≤gateSlots Q+sl) :
-    toffoliCount HP+t=toffoliCount HQ ∧ measurementCount HP=measurementCount HQ+m ∧
-      gateSlots HP≤gateSlots HQ+sl := by
-  rw [left,right]
-  have fresh := ParityField1591.counts FrontierEntry1591Field.controls FrontierEntry1591Field.work
-    FrontierEntry1591Field.host (FrontierEntry1591Field.hosted P)
-  have old := ParityField1591.counts FrontierEntry1591Field.controls FrontierEntry1591Field.work
-    FrontierEntry1591Field.host (FrontierEntry1591Field.hosted Q)
-  simp only [FrontierEntry1591Field.hosted,toffoliCount_append,measurementCount_append,
-    gateSlots_append,renameProgram_counts,rename_gateSlots,toffoliCount,measurementCount,
-    Nat.zero_add,Nat.add_zero] at fresh old ⊢
-  exact ⟨by omega,by omega,by omega⟩
-
-theorem entryFieldHosted_resource_delta :
-    toffoliCount entryFieldHosted+495=toffoliCount ControlLoan1589.entryFieldHosted ∧
-    measurementCount entryFieldHosted=measurementCount ControlLoan1589.entryFieldHosted+106 ∧
-    gateSlots entryFieldHosted≤gateSlots ControlLoan1589.entryFieldHosted+(50196+509*halfExtra true+9969) :=
-  hosted_resource_sub entryField ControlLoan1589.entryField entryFieldHosted ControlLoan1589.entryFieldHosted
-    495 106 (50196+509*halfExtra true+9969) rfl rfl entryField_resource_delta
-
-theorem exitFieldHosted_resource_delta :
-    toffoliCount exitFieldHosted+239=toffoliCount ControlLoan1589.exitFieldHosted ∧
-    measurementCount exitFieldHosted=measurementCount ControlLoan1589.exitFieldHosted+106 ∧
-    gateSlots exitFieldHosted≤gateSlots ControlLoan1589.exitFieldHosted+(51299+509*halfExtra false+9969) :=
-  hosted_resource_sub exitField ControlLoan1589.exitField exitFieldHosted ControlLoan1589.exitFieldHosted
-    239 106 (51299+509*halfExtra false+9969) rfl rfl exitField_resource_delta
-
-end ECDSAAdd.Entrant.Rolling1588
-end -- original module boundary
-
--- ===== ECDSAAdd.Submission.Entrant.Rolling1588PhaseResources =====
-section
--- consolidated import: import ECDSAAdd.Submission.Entrant.Rolling1588PacketResources
--- consolidated import: import ECDSAAdd.Submission.Entrant.Rolling1588Phases
-
-set_option maxRecDepth 20000
-set_option maxHeartbeats 3000000
-set_option linter.unusedSimpArgs false
-
-namespace ECDSAAdd.Entrant.Rolling1588
-open Arithmetic MappedCompressed DirectSkywalk Secp256k1 Challenge Baselines
-attribute [local irreducible] run wires toffoliCount measurementCount gateSlots
-
-private def slotBonus (isA : Bool) : Nat := if isA then 24 else 12
-private def ordinaryDue (i : Nat) : Nat := if i=5 then 0 else if History5.packDue i then 1 else 0
-private def ordinaryCount (i : Nat) : Nat→Nat
-  | 0 => 0
-  | n+1 => ordinaryDue i+ordinaryCount (i+1) n
-
-private theorem packAtTick_metrics (isA : Bool) (i : Nat) :
-    toffoliCount (packAtTick isA i)=toffoliCount (NewStackOB5.packFirst base i) ∧
-    measurementCount (packAtTick isA i)=measurementCount (NewStackOB5.packFirst base i) ∧
-    gateSlots (packAtTick isA i)=gateSlots (NewStackOB5.packFirst base i)+slotBonus isA*ordinaryDue i := by
-  by_cases first : i=5
-  · simp only [packAtTick,NewStackOB5.packFirst,if_pos first,ordinaryDue,if_pos first,
-      Nat.mul_zero,Nat.add_zero,and_self]
-  · cases due : History5.packDue i <;>
-      simp only [packAtTick,NewStackOB5.packFirst,if_neg first,NewHistory5.packAfter,
-        NewHistory5.packDue,due,Bool.false_eq_true,if_false,if_true,NewHistory5.encode,
-        ParityCodec5New.encodeAt,(renameProgram_counts _ _).1,(renameProgram_counts _ _).2,
-        rename_gateSlots,(code_counts isA).1,(code_counts isA).2.1,
-        ParityCodec5New.counts.1,ParityCodec5New.counts.2.1,(code_slots isA).1,
-        ParityCodec5New.slots.1,ordinaryDue,if_neg first,due,if_false,if_true,
-        Nat.mul_zero,Nat.mul_one,Nat.add_zero,slotBonus,and_self]
-
-private theorem unpackAtTick_metrics (isA : Bool) (i : Nat) :
-    toffoliCount (unpackAtTick isA i)=toffoliCount (NewStackOB5.unpackFirst base i) ∧
-    measurementCount (unpackAtTick isA i)=measurementCount (NewStackOB5.unpackFirst base i) ∧
-    gateSlots (unpackAtTick isA i)=gateSlots (NewStackOB5.unpackFirst base i)+slotBonus isA*ordinaryDue i := by
-  by_cases first : i=5
-  · simp only [unpackAtTick,NewStackOB5.unpackFirst,if_pos first,ordinaryDue,if_pos first,
-      Nat.mul_zero,Nat.add_zero,and_self]
-  · cases due : History5.packDue i <;>
-      simp only [unpackAtTick,NewStackOB5.unpackFirst,if_neg first,NewHistory5.decodeBefore,
-        NewHistory5.packDue,due,Bool.false_eq_true,if_false,if_true,NewHistory5.decode,
-        ParityCodec5New.decodeAt,(renameProgram_counts _ _).1,(renameProgram_counts _ _).2,
-        rename_gateSlots,(code_counts isA).2.2.1,(code_counts isA).2.2.2,
-        ParityCodec5New.counts.2.2.1,ParityCodec5New.counts.2.2.2,(code_slots isA).2,
-        ParityCodec5New.slots.2,ordinaryDue,if_neg first,due,if_false,if_true,
-        Nat.mul_zero,Nat.mul_one,Nat.add_zero,slotBonus,and_self]
-
-private theorem forward_metrics (isA : Bool) (i n : Nat) :
-    toffoliCount (forward isA i n)=toffoliCount (NewStackOB5.forward i n) ∧
-    measurementCount (forward isA i n)=measurementCount (NewStackOB5.forward i n) ∧
-    gateSlots (forward isA i n)=gateSlots (NewStackOB5.forward i n)+slotBonus isA*ordinaryCount i n := by
-  induction n generalizing i with
-  | zero => simp only [forward,NewStackOB5.forward,ordinaryCount,Nat.mul_zero,Nat.add_zero,and_self]
-  | succ n ih =>
-    have tail := ih (i+1)
-    have step := packAtTick_metrics isA i
-    simp only [forward,NewStackOB5.forward,toffoliCount_append,measurementCount_append,
-      gateSlots_append,(renameProgram_counts _ _).1,(renameProgram_counts _ _).2,
-      rename_gateSlots,ordinaryCount,Nat.mul_add]
-    exact ⟨by omega,by omega,by omega⟩
-
-private theorem reverse_metrics (isA : Bool) (i n : Nat) :
-    toffoliCount (reverse isA i n)=toffoliCount (NewStackOB5.reverse i n) ∧
-    measurementCount (reverse isA i n)=measurementCount (NewStackOB5.reverse i n) ∧
-    gateSlots (reverse isA i n)=gateSlots (NewStackOB5.reverse i n)+slotBonus isA*ordinaryCount i n := by
-  induction n generalizing i with
-  | zero => simp only [reverse,NewStackOB5.reverse,ordinaryCount,Nat.mul_zero,Nat.add_zero,and_self]
-  | succ n ih =>
-    have tail := ih (i+1)
-    have step := unpackAtTick_metrics isA i
-    simp only [reverse,NewStackOB5.reverse,toffoliCount_append,measurementCount_append,
-      gateSlots_append,(renameProgram_counts _ _).1,(renameProgram_counts _ _).2,
-      rename_gateSlots,ordinaryCount,Nat.mul_add]
-    exact ⟨by omega,by omega,by omega⟩
-
-theorem stackForward_metrics (isA : Bool) :
-    toffoliCount (stackForward isA)+1=toffoliCount NewStackOB5.stackForwardT ∧
-    measurementCount (stackForward isA)=measurementCount NewStackOB5.stackForwardT ∧
-    gateSlots (stackForward isA)=gateSlots NewStackOB5.stackForwardT+101*(if isA then 24 else 12)+5 := by
-  have head := forward_metrics isA 1 508
-  have p510 := packAtTick_metrics isA 510
-  have count : ordinaryCount 1 508=100 := by decide +kernel
-  rw [count] at head
-  simp only [NewStackOB5.packFirst,show ¬(510:Nat)=5 from by decide,if_false,
-    ordinaryDue,show History5.packDue 510=true from rfl,if_true,Nat.mul_one] at p510
-  have e509 : NewHistory5.packAfter base 509=[] := by decide +kernel
-  have tm : toffoliCount tickMF+1=toffoliCount tick509F+toffoliCount tick510F ∧
-      measurementCount tickMF=measurementCount tick509F+measurementCount tick510F ∧
-      gateSlots tickMF=gateSlots tick509F+gateSlots tick510F+5 := by decide +kernel
-  simp only [stackForward,NewStackOB5.stackForwardT,NewStackOB5.stackForward510,
-    NewStackOB5.stackForward509,e509,List.append_nil,toffoliCount_append,measurementCount_append,
-    gateSlots_append,(renameProgram_counts _ _).1,(renameProgram_counts _ _).2,rename_gateSlots]
-  simp only [slotBonus] at head p510
-  exact ⟨by omega,by omega,by omega⟩
-
-theorem stackReverse_metrics (isA : Bool) :
-    toffoliCount (stackReverse isA)+4=toffoliCount NewStackOB5.stackReverseT ∧
-    measurementCount (stackReverse isA)=measurementCount NewStackOB5.stackReverseT ∧
-    gateSlots (stackReverse isA)=gateSlots NewStackOB5.stackReverseT+101*(if isA then 24 else 12)+31 := by
-  have tail := reverse_metrics isA 1 507
-  have p510 := unpackAtTick_metrics isA 510
-  have count : ordinaryCount 1 507=100 := by decide +kernel
-  rw [count] at tail
-  simp only [NewStackOB5.unpackFirst,show ¬(510:Nat)=5 from by decide,if_false,
-    ordinaryDue,show History5.packDue 510=true from rfl,if_true,Nat.mul_one] at p510
-  have e509 : NewStackOB5.unpackFirst base 509=[] := by decide +kernel
-  have e508 : NewStackOB5.unpackFirst base 508=[] := by decide +kernel
-  have tm : toffoliCount tickMR8+4=toffoliCount tick510R+
-        toffoliCount (W.ReverseCarry.compactReceiverTick base 509)+
-        toffoliCount (W.ReverseCarry.compactReceiverTick base 508) ∧
-      measurementCount tickMR8=measurementCount tick510R+
-        measurementCount (W.ReverseCarry.compactReceiverTick base 509)+
-        measurementCount (W.ReverseCarry.compactReceiverTick base 508) ∧
-      gateSlots tickMR8=gateSlots tick510R+gateSlots (W.ReverseCarry.compactReceiverTick base 509)+
-        gateSlots (W.ReverseCarry.compactReceiverTick base 508)+31 := by
-    rw [tick509ExR_explicit,tick508ExR_explicit]
-    decide +kernel
-  rw [NewStackOB5.stackReverseT,NewStackOB5.stackReverse510,NewStackOB5.reverse_snoc 1 508,
-    show (1:Nat)+508=509 from rfl,e509,List.nil_append,NewStackOB5.reverse_snoc 1 507,
-    show (1:Nat)+507=508 from rfl,e508,List.nil_append]
-  simp only [stackReverse,toffoliCount_append,measurementCount_append,gateSlots_append,
-    (renameProgram_counts _ _).1,(renameProgram_counts _ _).2,rename_gateSlots]
-  simp only [slotBonus] at tail p510
-  exact ⟨by omega,by omega,by omega⟩
-
-private theorem mapped_code_physical (isA : Bool) (f : Fin 10→Wire) (hf : Function.Injective f) :
-    GatePhysical (renameProgram (MeasuredCodec5.label f) (codeEncode isA)) ∧
-    GatePhysical (renameProgram (MeasuredCodec5.label f) (codeDecode isA)) := by
-  have enc : wires (codeEncode isA)⊆Finset.range 10 := by
-    simpa only [(code_support isA).1] using (Finset.Subset.refl (Finset.range 10))
-  have dec : wires (codeDecode isA)⊆Finset.range 10 := by
-    simpa only [(code_support isA).2] using (Finset.Subset.refl (Finset.range 10))
-  exact ⟨gatePhysical_rename_support _ _
-    (fun a ha b hb e=>FirstNonzeroCodec.label_inj' f hf a (enc ha) b (enc hb) e) (code_physical isA).1,
-    gatePhysical_rename_support _ _
-    (fun a ha b hb e=>FirstNonzeroCodec.label_inj' f hf a (dec ha) b (dec hb) e) (code_physical isA).2⟩
-
-private theorem packAtTick_physical (isA : Bool) (i : Nat) (hi : i<512) :
-    GatePhysical (packAtTick isA i) := by
-  by_cases first : i=5
-  · simp only [packAtTick,if_pos first]
-    exact (ParityCodec5New.first_mapped_physical _
-      (History5.historyMap_injective base base_pool_nodup 0 (by decide))).1
-  · simp only [packAtTick,if_neg first]
-    split
-    · have due := History5.packDue_true i ‹History5.packDue i=true›
-      exact (mapped_code_physical isA _
-        (History5.historyMap_injective base base_pool_nodup (i-5) (by omega))).1
-    · simp [GatePhysical]
-
-private theorem unpackAtTick_physical (isA : Bool) (i : Nat) (hi : i<512) :
-    GatePhysical (unpackAtTick isA i) := by
-  by_cases first : i=5
-  · simp only [unpackAtTick,if_pos first]
-    exact (ParityCodec5New.first_mapped_physical _
-      (History5.historyMap_injective base base_pool_nodup 0 (by decide))).2
-  · simp only [unpackAtTick,if_neg first]
-    split
-    · have due := History5.packDue_true i ‹History5.packDue i=true›
-      exact (mapped_code_physical isA _
-        (History5.historyMap_injective base base_pool_nodup (i-5) (by omega))).2
-    · simp [GatePhysical]
-
-private theorem forward_physical (isA : Bool) (i n : Nat) (hi : i+n≤512) :
-    GatePhysical (forward isA i n) := by
-  induction n generalizing i with
-  | zero => simp [forward,GatePhysical]
-  | succ n ih =>
-    rw [forward,gatePhysical_append]
-    exact ⟨gatePhysical_rename _ (OB5.sig_injective i (by omega)) _
-      ((gatePhysical_append _ _).mpr ⟨W.repairedTick_physical base i (by omega) base_pool_nodup,
-        packAtTick_physical isA i (by omega)⟩),ih (i+1) (by omega)⟩
-
-private theorem reverse_physical (isA : Bool) (i n : Nat) (hi : i+n≤512) :
-    GatePhysical (reverse isA i n) := by
-  induction n generalizing i with
-  | zero => simp [reverse,GatePhysical]
-  | succ n ih =>
-    rw [reverse,gatePhysical_append]
-    exact ⟨ih (i+1) (by omega),gatePhysical_rename _ (OB5.sig_injective i (by omega)) _
-      ((gatePhysical_append _ _).mpr ⟨unpackAtTick_physical isA i (by omega),
-        W.ReverseCarry.compactReceiverTick_physical base i (by omega) base_pool_nodup⟩)⟩
-
-theorem stackForward_physical (isA : Bool) : GatePhysical (stackForward isA) := by
-  have tf : GatePhysical tickF := by simp [tickF,base,GatePhysical,RecordedQuantum.PhysicalInstr,ProperGate]
-  have bM := gatePhysical_rename _ (OB5.sig_injective 510 (by omega)) _
-    ((gatePhysical_append _ _).mpr ⟨tickM_physical.1,packAtTick_physical isA 510 (by omega)⟩)
-  simpa only [stackForward,gatePhysical_append] using
-    And.intro (And.intro (forward_physical isA 1 508 (by omega)) bM)
-      (gatePhysical_rename _ (OB5.sig_injective 511 (by omega)) _ tf)
-
-theorem stackReverse_physical (isA : Bool) : GatePhysical (stackReverse isA) := by
-  have tr : GatePhysical tickR := by simp [tickR,base,GatePhysical,RecordedQuantum.PhysicalInstr,ProperGate]
-  have bM := gatePhysical_rename _ (OB5.sig_injective 510 (by omega)) _
-    ((gatePhysical_append _ _).mpr ⟨unpackAtTick_physical isA 510 (by omega),tickN_physical⟩)
-  simpa only [stackReverse,gatePhysical_append] using
-    And.intro (And.intro (gatePhysical_rename _ (OB5.sig_injective 511 (by omega)) _ tr) bM)
-      (reverse_physical isA 1 507 (by omega))
-
-theorem firstPhase_metrics (isA : Bool) :
-    toffoliCount (firstPhase isA)+1=toffoliCount FrontierEntry1591Kernel.firstPhase ∧
-    measurementCount (firstPhase isA)=measurementCount FrontierEntry1591Kernel.firstPhase ∧
-    gateSlots (firstPhase isA)=gateSlots FrontierEntry1591Kernel.firstPhase+101*(if isA then 24 else 12)+5 := by
-  have stack := stackForward_metrics isA
-  simp only [firstPhase,FrontierEntry1591Kernel.firstPhase,toffoliCount_append,
-    measurementCount_append,gateSlots_append]
-  exact ⟨by omega,by omega,by omega⟩
-
-theorem lastPhase_metrics (isA : Bool) :
-    toffoliCount (lastPhase isA)+9=toffoliCount FrontierEntry1591Kernel.lastPhase ∧
-    measurementCount (lastPhase isA)=measurementCount FrontierEntry1591Kernel.lastPhase ∧
-    gateSlots (lastPhase isA)≤gateSlots FrontierEntry1591Kernel.lastPhase+101*(if isA then 24 else 12)+31+10000 := by
-  have stack := stackReverse_metrics isA
-  have old := FrontierEntry1591Native.counts base
-  have new := FrontierEntry1591NativeH.counts base
-  have sl := FrontierEntry1591NativeH.slots_le base
-  simp only [lastPhase,FrontierEntry1591Kernel.lastPhase,toffoliCount_append,
-    measurementCount_append,gateSlots_append]
-  exact ⟨by omega,by omega,by omega⟩
-
-theorem firstPhase_physical (isA : Bool) : GatePhysical (firstPhase isA) := by
-  simpa only [firstPhase,gatePhysical_append] using
-    And.intro (And.intro (FrontierEntry1591Native.physical base base_pool_nodup).1
-      (stackForward_physical isA)) mappedClear_physical
-
-theorem lastPhase_physical (isA : Bool) : GatePhysical (lastPhase isA) := by
-  simpa only [lastPhase,gatePhysical_append] using
-    And.intro (And.intro mappedClear_physical (stackReverse_physical isA))
-      (FrontierEntry1591NativeH.physical base base_pool_nodup)
-
-end ECDSAAdd.Entrant.Rolling1588
-end -- original module boundary
-
--- ===== ECDSAAdd.Submission.Entrant.Rolling1588PhaseSupport =====
-section
--- consolidated import: import ECDSAAdd.Submission.Entrant.Rolling1588Phases
-
-set_option maxRecDepth 20000
-set_option maxHeartbeats 2400000
-set_option linter.unusedSimpArgs false
-
-namespace ECDSAAdd.Entrant.Rolling1588Lifetime
-open Arithmetic MappedCompressed DirectSkywalk Secp256k1 FrontierEntry1591Callers
-attribute [local irreducible] wires run
-
-private theorem phase_support_subset_old (P : Program)
-    (oldFree : ∀q∈[base 718,base 719],q∉wires P)
-    (newFree : ∀q∈[base 721,base 722],q∉wires P) :
-    wires (renameProgram phaseHost P)⊆
-      wires (FrontierEntry1591Native.hosted P)∪{base 721,base 722} := by
-  intro q used
-  rw [renameProgram_support] at used
-  obtain ⟨a,ha,rfl⟩ := Finset.mem_image.mp used
-  by_cases a1026 : a=base 1026
-  · subst a
-    have mapped : phaseHost (base 1026)=base 721 := by decide +kernel
-    rw [mapped]
-    exact Finset.mem_union_right _ (by simp)
-  by_cases a1541 : a=base 1541
-  · subst a
-    have mapped : phaseHost (base 1541)=base 722 := by decide +kernel
-    rw [mapped]
-    exact Finset.mem_union_right _ (by simp)
-  by_cases a718 : a=base 718
-  · subst a
-    exact False.elim (oldFree _ (by simp) ha)
-  by_cases a719 : a=base 719
-  · subst a
-    exact False.elim (oldFree _ (by simp) ha)
-  by_cases a721 : a=base 721
-  · subst a
-    exact False.elim (newFree _ (by simp) ha)
-  by_cases a722 : a=base 722
-  · subst a
-    exact False.elim (newFree _ (by simp) ha)
-  have equal : phaseHost a=FrontierEntry1591Native.acceptedSwap a := by
-    change Equiv.swap (base 1542) (base 720)
-      (Equiv.swap (base 1541) (base 722) (Equiv.swap (base 1026) (base 721) a))=
-      Equiv.swap (base 1542) (base 720)
-        (Equiv.swap (base 1541) (base 719) (Equiv.swap (base 1026) (base 718) a))
-    rw [Equiv.swap_apply_of_ne_of_ne a1026 a721,
-      Equiv.swap_apply_of_ne_of_ne a1541 a722,
-      Equiv.swap_apply_of_ne_of_ne a1026 a718,
-      Equiv.swap_apply_of_ne_of_ne a1541 a719]
-  apply Finset.mem_union_left
-  rw [FrontierEntry1591Native.hosted_support]
-  exact Finset.mem_image.mpr ⟨a,ha,equal.symm⟩
-
-theorem first_hosted_support_subset_old (isA : Bool) :
-    wires (renameProgram phaseHost (firstPhase isA))⊆
-      wires (FrontierEntry1591Native.hosted FrontierEntry1591Kernel.firstPhase)∪
-        {base 721,base 722} := by
-  have oldFree : ∀q∈[base 718,base 719],q∉wires (firstPhase isA) := by
-    intro q hq
-    rw [first_support_eq]
-    exact FrontierEntry1591Kernel.first_host_free q (by
-      simp only [FrontierEntry1591Native.hostSites,List.mem_toFinset,List.mem_cons,
-        List.not_mem_nil,or_false]
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-      itauto)
-  have newFree : ∀q∈[base 721,base 722],q∉wires (firstPhase isA) :=
-    fun q hq=>first_hosts_free isA q (by
-      simp only [phaseHosts,List.mem_toFinset,List.mem_cons,List.not_mem_nil,or_false] at hq ⊢
-      itauto)
-  simpa only [FrontierEntry1591Native.hosted_support,first_support_eq] using
-    phase_support_subset_old (firstPhase isA) oldFree newFree
-
-theorem last_hosted_support_subset_old (isA : Bool) :
-    wires (renameProgram phaseHost (lastPhase isA))⊆
-      wires (FrontierEntry1591Native.hosted FrontierEntry1591Kernel.lastPhase)∪
-        {base 721,base 722} := by
-  have oldFree : ∀q∈[base 718,base 719],q∉wires (lastPhase isA) := by
-    intro q hq
-    apply last_free_of_old
-    exact FrontierEntry1591Kernel.last_host_free q (by
-      simp only [FrontierEntry1591Native.hostSites,List.mem_toFinset,List.mem_cons,
-        List.not_mem_nil,or_false]
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-      itauto)
-  have newFree : ∀q∈[base 721,base 722],q∉wires (lastPhase isA) :=
-    fun q hq=>last_hosts_free isA q (by
-      simp only [phaseHosts,List.mem_toFinset,List.mem_cons,List.not_mem_nil,or_false] at hq ⊢
-      itauto)
-  have h := phase_support_subset_old (lastPhase isA) oldFree newFree
-  rw [FrontierEntry1591Native.hosted_support] at h ⊢
-  exact h.trans (Finset.union_subset_union (Finset.image_subset_image (last_support_sub isA))
-    (Finset.Subset.refl _))
-
-private theorem extra_support : ({base 721,base 722} : Finset Wire)⊆OB5Support.logicalSites := by
-  have site (i : Nat) (hi : i=721 ∨ i=722) : base i∈OB5Support.logicalSites := by
-    apply List.mem_toFinset.mpr
-    apply List.mem_map.mpr
-    refine ⟨i,?_,rfl⟩
-    simp only [OB5Support.logicalIndices,List.mem_append,List.mem_range'_1,
-      List.mem_cons,List.not_mem_nil,or_false]
-    omega
-  intro q hq
-  rcases Finset.mem_insert.mp hq with rfl|hq
-  · exact site 721 (Or.inl rfl)
-  · have eq := Finset.mem_singleton.mp hq
-    subst q
-    exact site 722 (Or.inr rfl)
-
-theorem first_hosted_support (isA : Bool) :
-    wires (renameProgram phaseHost (firstPhase isA))⊆OB5Support.logicalSites :=
-  (first_hosted_support_subset_old isA).trans (Finset.union_subset
-    (FrontierEntry1591Native.hosted_support_logical _ FrontierEntry1591Kernel.first_support) extra_support)
-
-theorem last_hosted_support (isA : Bool) :
-    wires (renameProgram phaseHost (lastPhase isA))⊆OB5Support.logicalSites :=
-  (last_hosted_support_subset_old isA).trans (Finset.union_subset
-    (FrontierEntry1591Native.hosted_support_logical _ FrontierEntry1591Kernel.last_support) extra_support)
-
--- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588Lifetime.extra_free
--- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588Lifetime.first_hosted_free
--- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588Lifetime.last_hosted_free
-end ECDSAAdd.Entrant.Rolling1588Lifetime
-end -- original module boundary
-
--- ===== ECDSAAdd.Submission.Entrant.Rolling1588KernelResources =====
-section
--- consolidated import: import ECDSAAdd.Submission.Entrant.Rolling1588KernelProgram
--- consolidated import: import ECDSAAdd.Submission.Entrant.Rolling1588FieldResources
--- consolidated import: import ECDSAAdd.Submission.Entrant.Rolling1588FieldSupport
--- consolidated import: import ECDSAAdd.Submission.Entrant.Rolling1588PhaseResources
--- consolidated import: import ECDSAAdd.Submission.Entrant.Rolling1588PhaseSupport
--- consolidated import: import ECDSAAdd.Submission.Entrant.ControlLoan1589Resources
-
-set_option maxRecDepth 20000
-set_option maxHeartbeats 2400000
-set_option linter.unusedSimpArgs false
-
-namespace ECDSAAdd.Entrant.Rolling1588
-open Arithmetic MappedCompressed DirectSkywalk Secp256k1 Challenge Baselines
-  FrontierEntry1591Callers
-attribute [local irreducible] wires toffoliCount measurementCount gateSlots
-
-/-- R2 syntax-slot growth of the entry (divide) and exit kernels over the record kernels. -/
-def entrySlotGrowth : Nat := 509*halfExtra true+9969+203
-def exitSlotGrowth : Nat := 509*halfExtra false+9969+203
-def slotGrowth : Nat := entrySlotGrowth+exitSlotGrowth
-
-theorem entrySlotGrowth_eq : entrySlotGrowth=13226 := rfl
-theorem exitSlotGrowth_eq : exitSlotGrowth=11699 := rfl
-
-/- The deltas are proved with numerals (`omega` over the symbolic `halfExtra` atom makes the kernel
-recurse too deeply on these two goals) and restated with the named growth constants. -/
-private theorem entryKernel_resource_delta_num :
-    toffoliCount entryKernel+505=toffoliCount ControlLoan1589.entryKernel ∧
-    measurementCount entryKernel=measurementCount ControlLoan1589.entryKernel+106 ∧
-    gateSlots entryKernel≤gateSlots ControlLoan1589.entryKernel+(63762+13226) := by
-  have first := firstPhase_metrics true
-  have last := lastPhase_metrics false
-  have field := entryFieldHosted_resource_delta
-  have h6 : halfExtra true=6 := rfl
-  rw [h6] at field
-  simp only [if_true,Bool.false_eq_true,if_false] at first last
-  norm_num at field
-  simp only [entryKernel,ControlLoan1589.entryKernel,ControlLoan1589.kernel,
-    toffoliCount_append,measurementCount_append,gateSlots_append,renameProgram_counts,rename_gateSlots]
-  exact ⟨by omega,by omega,by omega⟩
-
-theorem entryKernel_resource_delta :
-    toffoliCount entryKernel+505=toffoliCount ControlLoan1589.entryKernel ∧
-    measurementCount entryKernel=measurementCount ControlLoan1589.entryKernel+106 ∧
-    gateSlots entryKernel≤gateSlots ControlLoan1589.entryKernel+(63762+entrySlotGrowth) := by
-  rw [entrySlotGrowth_eq]
-  exact entryKernel_resource_delta_num
-
-private theorem exitKernel_resource_delta_num :
-    toffoliCount exitKernel+249=toffoliCount ControlLoan1589.exitKernel ∧
-    measurementCount exitKernel=measurementCount ControlLoan1589.exitKernel+106 ∧
-    gateSlots exitKernel≤gateSlots ControlLoan1589.exitKernel+(64865+11699) := by
-  have first := firstPhase_metrics false
-  have last := lastPhase_metrics true
-  have field := exitFieldHosted_resource_delta
-  have h3 : halfExtra false=3 := rfl
-  rw [h3] at field
-  simp only [if_true,Bool.false_eq_true,if_false] at first last
-  norm_num at field
-  simp only [exitKernel,ControlLoan1589.exitKernel,ControlLoan1589.kernel,
-    toffoliCount_append,measurementCount_append,gateSlots_append,renameProgram_counts,rename_gateSlots]
-  exact ⟨by omega,by omega,by omega⟩
-
-theorem exitKernel_resource_delta :
-    toffoliCount exitKernel+249=toffoliCount ControlLoan1589.exitKernel ∧
-    measurementCount exitKernel=measurementCount ControlLoan1589.exitKernel+106 ∧
-    gateSlots exitKernel≤gateSlots ControlLoan1589.exitKernel+(64865+exitSlotGrowth) := by
-  rw [exitSlotGrowth_eq]
-  exact exitKernel_resource_delta_num
-
-theorem entryKernel_support : wires entryKernel⊆OB5Support.logicalSites := by
-  simpa only [entryKernel,wires_append,Finset.union_subset_iff] using
-    And.intro (Rolling1588Lifetime.first_hosted_support true)
-      (And.intro entryFieldHosted_support (Rolling1588Lifetime.last_hosted_support false))
-
-theorem exitKernel_support : wires exitKernel⊆OB5Support.logicalSites := by
-  simpa only [exitKernel,wires_append,Finset.union_subset_iff] using
-    And.intro (Rolling1588Lifetime.first_hosted_support false)
-      (And.intro exitFieldHosted_support (Rolling1588Lifetime.last_hosted_support true))
-
-theorem entryKernel_physical : GatePhysical entryKernel := by
-  simpa only [entryKernel,gatePhysical_append] using
-    And.intro (Rolling1588Lifetime.phase_physical _ (firstPhase_physical true))
-      (And.intro entryFieldHosted_physical
-        (Rolling1588Lifetime.phase_physical _ (lastPhase_physical false)))
-
-theorem exitKernel_physical : GatePhysical exitKernel := by
-  simpa only [exitKernel,gatePhysical_append] using
-    And.intro (Rolling1588Lifetime.phase_physical _ (firstPhase_physical false))
-      (And.intro exitFieldHosted_physical
-        (Rolling1588Lifetime.phase_physical _ (lastPhase_physical true)))
-
--- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588.entryKernel_free
--- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588.exitKernel_free
--- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588.raw_768_free
--- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588.phase_free_of_raw
--- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588.first_hosted_768_free
--- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588.last_hosted_768_free
--- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588.first_hosted_718_free
--- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588.last_hosted_718_free
--- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588.entryKernel_768_free
--- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588.exitKernel_768_free
--- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588.entryKernel_718_free
--- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588.exitKernel_718_free
--- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588.entryKernel_719_free
--- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588.exitKernel_719_free
--- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588.entryKernel_760_free
--- assemble.py: dropped ECDSAAdd.Entrant.Rolling1588.exitKernel_760_free
-end ECDSAAdd.Entrant.Rolling1588
-end -- original module boundary
-
--- ===== ECDSAAdd.Submission.Entrant.SquareCarryLoan719 =====
-section
--- consolidated import: import ECDSAAdd.Submission.Entrant.ControlLoan1589Square
-
-/-!
-Research definitions only; not compiled or proved here. Uses the attached old
-square (V142 snapshot). For the675T square, use its `kg` and KG `make`/`clear`
-in the three marked aliases; the register descriptors and proof argument are
-unchanged. The changes are three finite static permutations, not emitted SWAPs.
-
-Proposed square-local omission: pool719. This is the minimal one-pair variant. No whole-point Q claim follows
-until field/native/endpoint uses of the same physical site have been removed.
--/
-
-namespace ECDSAAdd.Entrant.SquareCarryLoan719
-open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout
-  ControlledPointLayout OwnDiagAll12Square
-
-def swaps : List (Wire × Wire) → Equiv.Perm Wire
-  | [] => Equiv.refl _
-  | (a,b)::rest => (Equiv.swap a b).trans (swaps rest)
-
-def targets (L : CuccaroStreamedSquareWideLayout) : List Wire :=
-  ((OwnDiagLowK.ktmp L).drop 67).take 1
-
-def earlyHosts (L : CuccaroStreamedSquareWideLayout) : List Wire :=
-  ((OwnDiagLowK.ktmp L).drop 1).take 1
-
-def foldHosts (ext : List Wire) : List Wire :=
-  [0].map (fun i => ext.getD i 0)
-
-def earlyPerm (L : CuccaroStreamedSquareWideLayout) : Equiv.Perm Wire :=
-  swaps ((targets L).zip (earlyHosts L))
-
-def foldPerm (L : CuccaroStreamedSquareWideLayout) (ext : List Wire) : Equiv.Perm Wire :=
-  swaps ((targets L).zip (foldHosts ext))
-
-/-- Only the low inner square's clean-sum producer and cleanup are renamed.
-Its input/output invariant is unchanged, since each block starts and ends with
-both the old inner-S bits and the borrowed outer-S bits zero. -/
-def patchKG (L : CuccaroStreamedSquareWideLayout) (K : KG) : KG :=
-  { K with Q1 := renameProgram (earlyPerm L) K.Q1,
-           Q1c := renameProgram (earlyPerm L) K.Q1c }
-
---675T variant: replace OwnDiagLowK.kg, KG.make, KG.clear with
---FrontierSumCleanup1591LowK.kg, FrontierSumCleanup1591KG.make/clear.
-def withLowK2 (L : CuccaroStreamedSquareWideLayout) (ext : List Wire)
-    (control : Wire) (src dst : List Wire) (body : Program) : Program :=
-  let K := patchKG L (OwnDiagLowK.kg L ext src dst)
-  copyRegister (some control) src (L.inputBank.take src.length) ++ K.make ++
-  eraseMask control src (L.inputBank.take src.length) ++
-  renameProgram (foldPerm L ext) body ++
-  copyRegister (some control) src (L.inputBank.take src.length) ++ K.clear ++
-  eraseMask control src (L.inputBank.take src.length)
-
-def accBranchAK (L : CuccaroStreamedSquareWideLayout) (ext : List Wire)
-    (control : Wire) : Program :=
-  withLowK2 L ext control L.core.low (L.core.product.take 256)
-    (mixFoldsQ L true (accAMixQ L))
-
-def accBranchBK (L : CuccaroStreamedSquareWideLayout) (ext : List Wire)
-    (control : Wire) : Program :=
-  withLowK2 L ext control L.core.high (L.core.product.take 256)
-    (mixFoldsQ L false (accBMixQ L))
-
-def accBranchCK (L : CuccaroStreamedSquareWideLayout) (ext : List Wire)
-    (control : Wire) : Program :=
-  gPrep L ++ withLowK2 L ext control L.core.sum L.core.product (bodyC L control) ++ gClear L
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-end ECDSAAdd.Entrant.SquareCarryLoan719
-end -- original module boundary
-
--- ===== ECDSAAdd.Submission.Entrant.SquareCarryLoan719Counts =====
-section
--- consolidated import: import ECDSAAdd.Submission.Entrant.SquareCarryLoan719
-
-set_option maxRecDepth 20000
-set_option maxHeartbeats 2400000
-set_option linter.unusedSimpArgs false
-
-namespace ECDSAAdd.Entrant.SquareCarryLoan719
-open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout ControlledPointLayout
-attribute [local irreducible] toffoliCount measurementCount Challenge.gateSlots
-
-                                                                       
-                                                         
-                                                                 
-                                                           
-                                                                       
-                                                                                  
-                                                                       
-
-                                                                      
-                                                                       
-                                                                             
-                                                                                                     
-
-                                                                                
-                                                             
-                                                        
-                                                                       
-                                                            
-                                                                               
-                                              
-                                                                                
-                                                                                   
-                                                                       
-
-                                                                               
-                                                             
-                                                               
-                                                                                  
-                                              
-                                                                                    
-                               
-
-                                                          
-                                                                                      
-                                                                                                  
-                                                                                          
-                                                                       
-                                                                  
-                                                                               
-                                                                               
-                     
-
-                                                         
-                                                                                                        
-                                                                                          
-                                                                       
-                                                                  
-                                                                              
-     
-
-                                               
-                                                                             
-                                                                                         
-                                                                            
-                                                                                               
-                                                                                 
-                                                       
-                                                                                            
-
-                                              
-                                                                                               
-                                                                            
-                                                                                               
-                                                                                 
-                                                                                                      
-
-end ECDSAAdd.Entrant.SquareCarryLoan719
-end -- original module boundary
-
--- ===== ECDSAAdd.Submission.Entrant.SquareCarryLoan719State =====
-section
--- consolidated import: import ECDSAAdd.Submission.Entrant.SquareCarryLoan719Counts
--- consolidated import: import ECDSAAdd.Submission.Entrant.NewFieldFrameOB5
-
-set_option maxRecDepth 20000
-set_option maxHeartbeats 2400000
-set_option linter.unusedSimpArgs false
-
-namespace ECDSAAdd.Entrant.SquareCarryLoan719
-open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout ControlledPointLayout
-attribute [local irreducible] run wires
-
-abbrev target (L : CuccaroStreamedSquareWideLayout) : Wire :=
-  (OwnDiagLowK.ktmp L).getD 67 0
-
-abbrev earlyHost (L : CuccaroStreamedSquareWideLayout) : Wire :=
-  (OwnDiagLowK.ktmp L).getD 1 0
-
-
-
-
-theorem earlyPerm_eq (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths) :
-    earlyPerm L=Equiv.swap (target L) (earlyHost L) := by
-  have h67 : 67<(OwnDiagLowK.ktmp L).length := by rw [OwnDiagLowK.ktmp_length L hw];omega
-  have h1 : 1<(OwnDiagLowK.ktmp L).length := by rw [OwnDiagLowK.ktmp_length L hw];omega
-  have ht : targets L=[target L] := by
-    rw [targets,List.take_one_drop_eq_of_lt_length h67]
-    simp only [target,List.getD_eq_getElem _ _ h67,List.get_eq_getElem]
-  have hh : earlyHosts L=[earlyHost L] := by
-    rw [earlyHosts,List.take_one_drop_eq_of_lt_length h1]
-    simp only [earlyHost,List.getD_eq_getElem _ _ h1,List.get_eq_getElem]
-  simp only [earlyPerm,ht,hh,List.zip_cons_cons,List.zip_nil_left,swaps,Equiv.trans_refl]
-
-theorem foldPerm_eq (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths) (ext : List Wire) :
-    foldPerm L ext=Equiv.swap (target L) (ext.getD 0 0) := by
-  have h67 : 67<(OwnDiagLowK.ktmp L).length := by rw [OwnDiagLowK.ktmp_length L hw];omega
-  have ht : targets L=[target L] := by
-    rw [targets,List.take_one_drop_eq_of_lt_length h67]
-    simp only [target,List.getD_eq_getElem _ _ h67,List.get_eq_getElem]
-  simp only [foldPerm,ht,foldHosts,List.map_cons,List.map_nil,List.zip_cons_cons,
-    List.zip_nil_left,swaps,Equiv.trans_refl]
-
-/-- This is a block-local equality. It does not rename the simultaneous
-Karatsuba register descriptor or weaken its distinctness condition. -/
-theorem q1_run_eq (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths) (K : KG)
-    (sp : K.Spec) (targetX1 : target L∈K.X1) (hostFree : earlyHost L∉wires K.Q1)
-    (innerZero : ∀v t,K.I1 v t → t (target L)=false) (s : State) (m : List Bool)
-    (hd0 : regValue K.R.dlo s.basis=0) (hX0 : regValue K.X1 s.basis=0)
-    (hp0 : regValue K.R.pad s.basis=0) (hc0 : regValue K.R.carry s.basis=0)
-    (hz0 : regValue K.R.z s.basis=0) (hi0 : s.basis K.R.cin=false)
-    (hostIn : s.basis (earlyHost L)=false) :
-    run (renameProgram (earlyPerm L) K.Q1) m s=run K.Q1 m s := by
-  have old := sp.mk1 s m hd0 hX0 hp0 hc0 hz0 hi0
-  rw [earlyPerm_eq L hw]
-  exact NewFieldFrameOB5.rebind_swap_run _ _ _ s m
-    ((regValue_zero _ _).mp hX0 _ targetX1) hostIn
-    (innerZero _ _ old.2.2.1)
-    ((run_preserves_outside _ m s _ hostFree).trans hostIn)
-
-                                                                                          
-                                                                        
-                                       
-                                                                                
-                                                                       
-                                                                   
-                                                                           
-                                   
-                                                   
-                                                                                
-                                                           
-                                                                            
-                                                                             
-                                                                                      
-                                                                           
-                                                                  
-                                                                                    
-                                                                                 
-                                                      
-                                                                       
-             
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-theorem cross_lsb_zero (r : List Wire) (s : BasisState) (a b : Nat)
-    (nonempty : 0<r.length) (value : regValue r s=2*a*b) :
-    s (r.getD 0 0)=false := by
-  have bit := regValue_bit r 0 0 s nonempty
-  rw [value] at bit
-  have even : (2*a*b)%2=0 := by simp only [Nat.mul_mod,Nat.mod_self,Nat.zero_mul,Nat.zero_mod]
-  simp only [Nat.pow_zero,Nat.div_one,even] at bit
-  cases same : s (r.getD 0 0) <;> simp_all
-
-/-- The fold callback keeps its old record count and restores its old
-carry. The retained cross-product low bit supplies the clean host. -/
-theorem fold_run_eq (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths)
-    (ext : List Wire) (body : Program) (s : State) (m : List Bool)
-    (carryIn : s.basis (target L)=false)
-    (carryOut : (run body m s).basis (target L)=false)
-    (hostIn : s.basis (ext.getD 0 0)=false)
-    (hostFree : ext.getD 0 0∉wires body) :
-    run (renameProgram (foldPerm L ext) body) m s=run body m s := by
-  rw [foldPerm_eq L hw]
-  exact NewFieldFrameOB5.rebind_swap_run _ _ _ s m carryIn hostIn carryOut
-    ((run_preserves_outside _ m s _ hostFree).trans hostIn)
-
-end ECDSAAdd.Entrant.SquareCarryLoan719
-end -- original module boundary
-
--- ===== ECDSAAdd.Submission.Entrant.SquareCarryLoan719Support =====
-section
--- consolidated import: import ECDSAAdd.Submission.Entrant.SquareCarryLoan719
-
-set_option maxRecDepth 8192
-set_option maxHeartbeats 4000000
-set_option linter.unusedSimpArgs false
-namespace ECDSAAdd.Entrant.SquareCarryLoan719Support
-open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout OwnDiagLowK
-attribute [local irreducible] wires
-
-abbrev target (L : CuccaroStreamedSquareWideLayout) : Wire := (OwnDiagLowK.ktmp L).getD 67 0
-abbrev earlyHost (L : CuccaroStreamedSquareWideLayout) : Wire := (OwnDiagLowK.ktmp L).getD 1 0
-
-def clearPrefix (K : KG) : Program :=
-  K.R.smk ++ K.R.c8 ++ K.R.c7 ++ K.R.c6 ++ K.Q5c ++ K.R.scl ++ K.Q2c
-
-private def common (L : CuccaroStreamedSquareWideLayout) (ext src dst : List Wire) : List Wire :=
-  L.core.cin::L.inputBank.take src.length++dst++L.leafPad++L.leafCarry++ext
-
-private theorem slice_mem (xs : List Wire) (a n k : Nat)
-    (hi : k<xs.length) (lo : a≤k) (bound : k<a+n) :
-    xs.getD k 0∈(xs.drop a).take n := by
-  apply List.mem_take_iff_getElem.mpr
-  refine ⟨k-a,by simp only [List.length_drop];omega,?_⟩
-  rw [List.getElem_drop,List.getD_eq_getElem _ _ hi]
-  congr 1
-  omega
-
-theorem target_mem_inner (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths)
-    (ext src dst : List Wire) : target L∈(OwnDiagLowK.iregs L ext src dst).S := by
-  have len := OwnDiagLowK.ktmp_length L hw
-  exact slice_mem (OwnDiagLowK.ktmp L) 66 33 67 (by omega) (by omega) (by omega)
-
-theorem target_mem_X1 (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths)
-    (ext src dst : List Wire) : target L∈(OwnDiagLowK.kg L ext src dst).X1 := by
-  have inner := target_mem_inner L hw ext src dst
-  unfold OwnDiagLowK.kg
-  split <;> exact List.mem_append_left _ inner
-
-theorem earlyHost_mem_outer (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths)
-    (ext src dst : List Wire) (h128 : 128≤src.length) :
-    earlyHost L∈(OwnDiagLowK.kg L ext src dst).R.S := by
-  rw [OwnDiagLowK.kg_R]
-  change (OwnDiagLowK.ktmp L).getD 1 0∈((OwnDiagLowK.ktmp L).take 66).take (src.length-63)
-  rw [List.take_take]
-  have len := OwnDiagLowK.ktmp_length L hw
-  apply List.mem_take_iff_getElem.mpr
-  refine ⟨1,by omega,?_⟩
-  exact (List.getD_eq_getElem _ _ (by omega)).symm
-
-private theorem common_tmp_nodup (L : CuccaroStreamedSquareWideLayout) (control : Wire)
-    (hn : (control::L.wires).Nodup) (ext src dst : List Wire)
-    (hs : ∀q,src.count q≤(L.core.y++[L.core.sumCarry]).count q)
-    (hd : ∀q,dst.count q≤L.core.product.count q)
-    (hx : ext.Nodup) (hdx : ∀q∈ext,q∉control::L.wires) :
-    (common L ext src dst++OwnDiagLowK.ktmp L).Nodup := by
-  apply knd (OwnDiagLowK.kbig2_nodup L control hn src dst hs hd ext hx hdx)
-  intro q
-  simp only [common,OwnDiagLowK.kbig2,List.count_append,List.count_cons,List.count_nil]
-  omega
-
-private theorem common_free (L : CuccaroStreamedSquareWideLayout) (control : Wire)
-    (hn : (control::L.wires).Nodup) (ext src dst : List Wire)
-    (hs : ∀q,src.count q≤(L.core.y++[L.core.sumCarry]).count q)
-    (hd : ∀q,dst.count q≤L.core.product.count q)
-    (hx : ext.Nodup) (hdx : ∀q∈ext,q∉control::L.wires)
-    (q : Wire) (member : q∈OwnDiagLowK.ktmp L) : q∉common L ext src dst := by
-  have nd := common_tmp_nodup L control hn ext src dst hs hd hx hdx
-  exact fun used => (List.nodup_append.mp nd).2.2 q used q member rfl
-
-private theorem r_all_support (L : CuccaroStreamedSquareWideLayout) (ext src dst : List Wire) :
-    (OwnDiagLowK.oregs L ext src dst).all.toFinset⊆
-      (common L ext src dst++(OwnDiagLowK.oregs L ext src dst).S).toFinset := by
-  intro q used
-  have h := List.mem_toFinset.mp used
-  simp only [KRegs.all,OwnDiagLowK.oregs,List.mem_cons,List.mem_append,or_assoc] at h
-  apply List.mem_toFinset.mpr
-  simp only [List.mem_append]
-  rcases h with h|h|h|h|h|h|h|h
-  · left
-    simp only [common,List.mem_cons,List.mem_append,or_assoc]
-    exact Or.inl h
-  · left
-    simp only [common,List.mem_cons,List.mem_append,or_assoc]
-    itauto
-  · left
-    simp only [common,List.mem_cons,List.mem_append,or_assoc]
-    itauto
-  · exact Or.inr h
-  · have x := List.mem_of_mem_take (List.mem_of_mem_take h)
-    left
-    simp only [common,List.mem_cons,List.mem_append,or_assoc]
-    itauto
-  · have x := List.mem_of_mem_drop (List.mem_of_mem_take h)
-    left
-    simp only [common,List.mem_cons,List.mem_append,or_assoc]
-    itauto
-  · left
-    simp only [common,List.mem_cons,List.mem_append,or_assoc]
-    itauto
-  · have x := List.mem_of_mem_take h
-    left
-    simp only [common,List.mem_cons,List.mem_append,or_assoc]
-    itauto
-
-private theorem i_all_support (L : CuccaroStreamedSquareWideLayout) (ext src dst : List Wire) :
-    (OwnDiagLowK.iregs L ext src dst).all.toFinset⊆
-      (common L ext src dst++(OwnDiagLowK.iregs L ext src dst).S).toFinset := by
-  intro q used
-  have h := List.mem_toFinset.mp used
-  simp only [KRegs.all,OwnDiagLowK.iregs,OwnDiagLowK.oregs,KRegs.lo,KRegs.dlo,List.mem_cons,List.mem_append,or_assoc] at h
-  apply List.mem_toFinset.mpr
-  simp only [List.mem_append]
-  rcases h with h|h|h|h|h|h|h|h
-  · left
-    simp only [common,List.mem_cons,List.mem_append,or_assoc]
-    exact Or.inl h
-  · have x := List.mem_of_mem_take h
-    left
-    simp only [common,List.mem_cons,List.mem_append,or_assoc]
-    itauto
-  · have x := List.mem_of_mem_take h
-    left
-    simp only [common,List.mem_cons,List.mem_append,or_assoc]
-    itauto
-  · exact Or.inr h
-  · have x := List.mem_of_mem_drop (List.mem_of_mem_take h)
-    left
-    simp only [common,List.mem_cons,List.mem_append,or_assoc]
-    itauto
-  · have x := List.mem_of_mem_drop (List.mem_of_mem_take (List.mem_of_mem_take h))
-    left
-    simp only [common,List.mem_cons,List.mem_append,or_assoc]
-    itauto
-  · left
-    simp only [common,List.mem_cons,List.mem_append,or_assoc]
-    itauto
-  · have x := List.mem_of_mem_take h
-    left
-    simp only [common,List.mem_cons,List.mem_append,or_assoc]
-    itauto
-
-private theorem jH_all_support (L : CuccaroStreamedSquareWideLayout) (ext src dst : List Wire) :
-    (OwnDiagLowK.jregsH L ext src dst).all.toFinset⊆
-      (common L ext src dst++(OwnDiagLowK.oregs L ext src dst).S).toFinset := by
-  intro q used
-  have h := List.mem_toFinset.mp used
-  simp only [KRegs.all,OwnDiagLowK.jregsH,OwnDiagLowK.oregs,KRegs.hi,KRegs.dhi,List.mem_cons,List.mem_append,or_assoc] at h
-  have x : q∈common L ext src dst := by
-    simp only [common,List.mem_cons,List.mem_append,or_assoc]
-    rcases h with h|h|h|h|h|h|h|h
-    · exact Or.inl h
-    · have x := List.mem_of_mem_drop h;itauto
-    · have x := List.mem_of_mem_drop h;itauto
-    · have x := List.mem_of_mem_drop (List.mem_of_mem_take (List.mem_of_mem_take h));itauto
-    · have x := List.mem_of_mem_drop (List.mem_of_mem_take h);itauto
-    · have x := List.mem_of_mem_drop (List.mem_of_mem_take (List.mem_of_mem_take h));itauto
-    · itauto
-    · have x := List.mem_of_mem_take h;itauto
-  exact List.mem_toFinset.mpr (List.mem_append_left _ x)
-
-private theorem jS_all_support (L : CuccaroStreamedSquareWideLayout) (ext src dst : List Wire) :
-    (OwnDiagLowK.jregsS L ext src dst).all.toFinset⊆
-      (common L ext src dst++(OwnDiagLowK.oregs L ext src dst).S).toFinset := by
-  intro q used
-  have h := List.mem_toFinset.mp used
-  simp only [KRegs.all,OwnDiagLowK.jregsS,OwnDiagLowK.oregs,List.mem_cons,List.mem_append,or_assoc] at h
-  have extIn (member : q∈ext) : q∈common L ext src dst := by
-    simp only [common,List.mem_cons,List.mem_append,or_assoc]
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr member))))
-  have carryIn (member : q∈L.leafCarry) : q∈common L ext src dst := by
-    simp only [common,List.mem_cons,List.mem_append,or_assoc]
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl member))))
-  apply List.mem_toFinset.mpr
-  rcases h with h|h|h|h|h|h|h|h
-  · exact List.mem_append_left _ (by
-      simp only [common,List.mem_cons,List.mem_append,or_assoc]
-      exact Or.inl h)
-  · exact List.mem_append_right _ h
-  · exact List.mem_append_left _ (extIn (List.mem_of_mem_take (List.mem_of_mem_take h)))
-  · exact List.mem_append_left _ (extIn (List.mem_of_mem_drop (List.mem_of_mem_take h)))
-  · exact List.mem_append_left _ (extIn (List.mem_of_mem_drop (List.mem_of_mem_take h)))
-  · exact List.mem_append_left _
-      (carryIn (List.mem_of_mem_drop (List.mem_of_mem_take (List.mem_of_mem_take h))))
-  · exact List.mem_append_left _ (by
-      simp only [common,List.mem_cons,List.mem_append,or_assoc]
-      exact Or.inr (Or.inr (Or.inr (Or.inl h))))
-  · exact List.mem_append_left _ (carryIn (List.mem_of_mem_take h))
-
-private theorem q1_support (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths)
-    (ext src dst : List Wire) (h128 : 128≤src.length) (hsmax : src.length≤129)
-    (hlen : dst.length=2*src.length) (he : 300≤ext.length) :
-    wires (OwnDiagLowK.kg L ext src dst).Q1⊆(OwnDiagLowK.iregs L ext src dst).all.toFinset ∧
-    wires (OwnDiagLowK.kg L ext src dst).Q1c⊆(OwnDiagLowK.iregs L ext src dst).all.toFinset := by
-  have wi := OwnDiagLowK.iregs_W L hw ext src dst h128 hsmax hlen he
-  have pieces := (OwnDiagLowK.iregs L ext src dst).piece_support wi
-  have steps := DiagSq.steps_support (OwnDiagLowK.iregs L ext src dst) wi
-  by_cases h : src.length=128
-  · simp only [OwnDiagLowK.kg,if_pos h,OwnDiagLowK.kgH,DiagSq.makeC,DiagSq.clearC,wires_append]
-    exact ⟨Finset.union_subset steps.1 pieces.2.1,
-      Finset.union_subset pieces.1 steps.2⟩
-  · simp only [OwnDiagLowK.kg,if_neg h,OwnDiagLowK.kgS,DiagSq.makeC,DiagSq.clearC,wires_append]
-    exact ⟨Finset.union_subset steps.1 pieces.2.1,
-      Finset.union_subset pieces.1 steps.2⟩
-
-private theorem clearPrefix_support (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths)
-    (ext src dst : List Wire) (h128 : 128≤src.length) (hsmax : src.length≤129)
-    (hlen : dst.length=2*src.length) (he : 300≤ext.length) :
-    wires (clearPrefix (OwnDiagLowK.kg L ext src dst))⊆
-      (common L ext src dst++(OwnDiagLowK.oregs L ext src dst).S).toFinset := by
-  have w := OwnDiagLowK.oregs_W L hw ext src dst h128 hsmax hlen he
-  have pieces := (OwnDiagLowK.oregs L ext src dst).piece_support w
-  have rs := r_all_support L ext src dst
-  have carry := pieces.2.2.2.1.trans rs
-  simp only [wires_append,Finset.union_subset_iff] at carry
-  have smk := pieces.1.trans rs
-  have scl := pieces.2.1.trans rs
-  by_cases h : src.length=128
-  · have wj := OwnDiagLowK.jregsH_W L hw ext src dst h hlen he
-    have jc := (DiagSq.steps_support (OwnDiagLowK.jregsH L ext src dst) wj).2.trans
-      (jH_all_support L ext src dst)
-    have c5 := pieces.2.2.2.2.2.2.2.trans rs
-    simp only [OwnDiagLowK.kg,if_pos h,clearPrefix,OwnDiagLowK.kgH,wires_append,Finset.union_subset_iff]
-    exact ⟨⟨⟨⟨⟨⟨smk,carry.1.1⟩,carry.1.2⟩,carry.2⟩,c5⟩,scl⟩,jc⟩
-  · have wj := OwnDiagLowK.jregsS_W L hw ext src dst (by omega) hlen he
-    have jc := (DiagSq.steps_support (OwnDiagLowK.jregsS L ext src dst) wj).2.trans
-      (jS_all_support L ext src dst)
-    have c2 := pieces.2.2.2.2.2.1.trans rs
-    simp only [OwnDiagLowK.kg,if_neg h,clearPrefix,OwnDiagLowK.kgS,wires_append,Finset.union_subset_iff]
-    exact ⟨⟨⟨⟨⟨⟨smk,carry.1.1⟩,carry.1.2⟩,carry.2⟩,jc⟩,scl⟩,c2⟩
-
-section Normal
-variable (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths) (control : Wire)
-  (hn : (control::L.wires).Nodup) (ext src dst : List Wire)
-  (hs : ∀q,src.count q≤(L.core.y++[L.core.sumCarry]).count q)
-  (hd : ∀q,dst.count q≤L.core.product.count q)
-  (h128 : 128≤src.length) (hsmax : src.length≤129) (hlen : dst.length=2*src.length)
-  (hx : ext.Nodup) (hdx : ∀q∈ext,q∉control::L.wires) (he : 300≤ext.length)
-
-include hw hn hs hd hx hdx in
-theorem earlyHost_not_inner : earlyHost L∉(OwnDiagLowK.iregs L ext src dst).S := by
-  have nd := (List.nodup_append.mp (common_tmp_nodup L control hn ext src dst hs hd hx hdx)).2.1
-  have len := OwnDiagLowK.ktmp_length L hw
-  intro used
-  obtain ⟨i,hi,eq⟩ := List.mem_drop_iff_getElem.mp (List.mem_of_mem_take used)
-  change (OwnDiagLowK.ktmp L)[66+i]=(OwnDiagLowK.ktmp L).getD 1 0 at eq
-  rw [List.getD_eq_getElem _ _ (by omega)] at eq
-  have same := nd.getElem_inj_iff.mp eq
-  omega
-
-include hw hn hs hd hx hdx in
-theorem target_not_outer : target L∉(OwnDiagLowK.oregs L ext src dst).S := by
-  have nd := (List.nodup_append.mp (common_tmp_nodup L control hn ext src dst hs hd hx hdx)).2.1
-  have len := OwnDiagLowK.ktmp_length L hw
-  intro used
-  obtain ⟨i,hi,eq⟩ := List.mem_take_iff_getElem.mp (List.mem_of_mem_take used)
-  change (OwnDiagLowK.ktmp L)[i]=(OwnDiagLowK.ktmp L).getD 67 0 at eq
-  rw [List.getD_eq_getElem _ _ (by omega)] at eq
-  have same := nd.getElem_inj_iff.mp eq
-  omega
-
-include hw hn hs hd h128 hsmax hlen hx hdx he in
-theorem earlyHost_Q1_free :
-    earlyHost L∉wires (OwnDiagLowK.kg L ext src dst).Q1 ∧
-    earlyHost L∉wires (OwnDiagLowK.kg L ext src dst).Q1c := by
-  have len := OwnDiagLowK.ktmp_length L hw
-  have commonOff := common_free L control hn ext src dst hs hd hx hdx (earlyHost L)
-    (DiagSq.getD_in _ 1 (by omega))
-  have innerOff := earlyHost_not_inner L hw control hn ext src dst hs hd hx hdx
-  have off : earlyHost L∉(OwnDiagLowK.iregs L ext src dst).all.toFinset := by
-    intro used
-    have h := List.mem_toFinset.mp (i_all_support L ext src dst used)
-    rcases List.mem_append.mp h with h|h
-    · exact commonOff h
-    · exact innerOff h
-  have support := q1_support L hw ext src dst h128 hsmax hlen he
-  exact ⟨fun used=>off (support.1 used),fun used=>off (support.2 used)⟩
-
-include hw hn hs hd h128 hsmax hlen hx hdx he in
-theorem target_clearPrefix_free : target L∉wires (clearPrefix (OwnDiagLowK.kg L ext src dst)) := by
-  have len := OwnDiagLowK.ktmp_length L hw
-  have commonOff := common_free L control hn ext src dst hs hd hx hdx (target L)
-    (DiagSq.getD_in _ 67 (by omega))
-  have outerOff := target_not_outer L hw control hn ext src dst hs hd hx hdx
-  intro used
-  have h := List.mem_toFinset.mp (clearPrefix_support L hw ext src dst h128 hsmax hlen he used)
-  rcases List.mem_append.mp h with h|h
-  · exact commonOff h
-  · exact outerOff h
-
-end Normal
-end ECDSAAdd.Entrant.SquareCarryLoan719Support
-end -- original module boundary
-
--- ===== ECDSAAdd.Submission.Entrant.SquareCarryLoan719Handoff =====
-section
--- consolidated import: import ECDSAAdd.Submission.Entrant.SquareCarryLoan719State
--- consolidated import: import ECDSAAdd.Submission.Entrant.SquareCarryLoan719Support
-
-set_option maxRecDepth 20000
-set_option maxHeartbeats 2400000
-set_option linter.unusedSimpArgs false
-
-namespace ECDSAAdd.Entrant.SquareCarryLoan719
-open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout OwnDiagLowK
-attribute [local irreducible] run wires
-
-                                                                                          
-                                                             
-                                                               
-                                                
-                                                                                     
-                                                                            
-                                                                          
-                                                                   
-                                                                 
-                                                               
-                                                                 
-                                                                   
-                                                                     
-                                                                
-                                                                                                             
-                                                          
-                                                               
-                                                                  
-                                                              
-                                                                                
-                                      
-               
-                               
-                                      
-                                                                 
-
-                                                                                        
-                                        
-                                                 
-                                        
-                                         
-                                                          
-                                                             
-                                                     
-                                                                                 
-                                                          
-                                                    
-                                                      
-                                                                                            
-                                                              
-                                                                                       
-                                                   
-                                                             
-                                  
-                                                    
-                                                                          
-                                                                                
-                                                      
-                                   
-                                              
-              
-
-private theorem take_head (r : List Wire) (n : Nat) (hr : 0<r.length) (hn : 0<n) :
-    (r.take n).getD 0 0=r.getD 0 0 := by
-  rw [List.getD_eq_getElem _ _ (by simp only [List.length_take];omega),
-    List.getD_eq_getElem _ _ hr,List.getElem_take]
-
-theorem cross_host_zero (L : CuccaroStreamedSquareWideLayout) (ext src dst : List Wire)
-    (h128 : 128≤src.length) (he : 300≤ext.length) (s : BasisState) (a b : Nat)
-    (value : regValue (OwnDiagLowK.oregs L ext src dst).T s=2*a*b) : s (ext.getD 0 0)=false := by
-  have nonempty : 0<(OwnDiagLowK.oregs L ext src dst).T.length := by
-    simp only [OwnDiagLowK.oregs,List.length_take]
-    omega
-  have bit := cross_lsb_zero _ s a b nonempty value
-  change s (((ext.take 132).take (2*(src.length-63))).getD 0 0)=false at bit
-  rw [take_head _ _ (by simp only [List.length_take];omega) (by omega),
-    take_head _ _ (by omega) (by omega)] at bit
-  exact bit
-
-end ECDSAAdd.Entrant.SquareCarryLoan719
-end -- original module boundary
-
--- ===== ECDSAAdd.Submission.Entrant.SquareCarryLoan719Correct =====
-section
--- consolidated import: import ECDSAAdd.Submission.Entrant.SquareCarryLoan719Handoff
-
-namespace ECDSAAdd.Entrant.SquareCarryLoan719
-open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout ControlledPointLayout
-
-
-
-
-                                                                                                    
-                                                                                                                                          
-
-end ECDSAAdd.Entrant.SquareCarryLoan719
-end -- original module boundary
-
--- ===== ECDSAAdd.Submission.Entrant.SquareCarryLoan719BFProgram =====
-section
--- consolidated import: import ECDSAAdd.Submission.Entrant.SquareCarryLoan719Correct
--- consolidated import: import ECDSAAdd.Submission.Entrant.ControlLoan1589BFSquare
-
-/-! The checked675/BF bodies with the local719 loans. No old program changes. -/
-namespace ECDSAAdd.Entrant.SquareCarryLoan719BF
-open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout ControlledPointLayout
-
-abbrev target := SquareCarryLoan719.target
-abbrev earlyHost := SquareCarryLoan719.earlyHost
-abbrev earlyPerm := SquareCarryLoan719.earlyPerm
-abbrev foldPerm := SquareCarryLoan719.foldPerm
-abbrev patchKG := SquareCarryLoan719.patchKG
-abbrev K : Nat := ControlLoan1589BFFold.K
-
-def make (L : CuccaroStreamedSquareWideLayout) (R : KG) : Program :=
-  FrontierSumCleanup1591KG.make (patchKG L R)
-
-def clear (L : CuccaroStreamedSquareWideLayout) (R : KG) : Program :=
-  FrontierSumCleanup1591KG.clear (patchKG L R)
-
-def clearPrefix (R : KG) : Program :=
-  R.R.smk++R.R.c8++R.R.c7++R.R.c6++R.Q5c++R.R.scl1591++R.Q2c
-
-def withLowK2 (L : CuccaroStreamedSquareWideLayout) (ext : List Wire)
-    (control : Wire) (src dst : List Wire) (body : Program) : Program :=
-  let R := FrontierSumCleanup1591LowK.kg L ext src dst
-  copyRegister (some control) src (L.inputBank.take src.length)++make L R++
-    eraseMask control src (L.inputBank.take src.length)++
-    renameProgram (foldPerm L ext) body++
-    copyRegister (some control) src (L.inputBank.take src.length)++clear L R++
-    eraseMask control src (L.inputBank.take src.length)
-
-def branchCK (L : CuccaroStreamedSquareWideLayout) (ext : List Wire) (control : Wire) : Program :=
-  OwnDiagAll12Square.gPrep L++
-    withLowK2 L ext control L.core.sum L.core.product (OwnDiagAll12Square.bodyC L control)++
-    OwnDiagAll12Square.gClear L
-
-def branchBF (L : CuccaroStreamedSquareWideLayout) (ext : List Wire) (control : Wire) : Program :=
-  withLowK2 L ext control L.core.high (L.core.product.take 256) (ControlLoan1589BFFold.bBody L control)
-
-def branchAF (L : CuccaroStreamedSquareWideLayout) (ext : List Wire) (control : Wire) : Program :=
-  withLowK2 L ext control L.core.low (L.core.product.take 256) (ControlLoan1589BFFold.aBody L control)
-
-def reflection (L : CuccaroStreamedSquareWideLayout) (ext : List Wire) : Program :=
-  renameProgram (foldPerm L ext) L.reflectOutput
-
-def raw (L : CuccaroStreamedSquareWideLayout) (ext : List Wire) (control : Wire) : Program :=
-  branchCK L ext control++branchBF L ext control++branchAF L ext control++reflection L ext
-
-def fastCandidate (L : ControlledPointLayout) : Program :=
-  raw L.dialogStreamedSquareWide (OwnDiagAll12Square.kext L) L.core.generic
-
-def place (L : ControlledPointLayout) (P : Program) : Program :=
-  let p0 := renameProgram (Square5Placement.blockPerm L 202) P
-  let p1 := renameProgram (OwnPlusSquare.swap L) p0
-  let p2 := renameProgram (OwnGuardSquare.swap L) p1
-  let p3 := renameProgram (OwnQ4Square.swap L) p2
-  let p4 := renameProgram (OwnQ5Square.swap L) p3
-  let p5 := renameProgram (OwnDiagAll12PlacedQ6.swap L) p4
-  let p6 := renameProgram (OwnDiagAll12PlacedQ7.swap L) p5
-  let p7 := renameProgram (PrefixFrontierSquare1591.swap L) p6
-  let p8 := renameProgram (Prefix1590Square.swap L) p7
-  renameProgram (ControlLoan1589Square.swap L) p8
-
-def program (L : ControlledPointLayout) : Program := place L (fastCandidate L)
-
-end ECDSAAdd.Entrant.SquareCarryLoan719BF
-end -- original module boundary
-
--- ===== ECDSAAdd.Submission.Entrant.SquareCarryLoan719Inventory =====
-section
--- consolidated import: import ECDSAAdd.Submission.Entrant.SquareCarryLoan719State
--- consolidated import: import ECDSAAdd.Submission.Entrant.SquareCarryLoan719Support
-
-set_option maxRecDepth 16000
-set_option maxHeartbeats 4000000
-set_option linter.unusedSimpArgs false
-namespace ECDSAAdd.Entrant.SquareCarryLoan719Inventory
-open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout ControlledPointLayout
-  OwnDiagLowK SquareCarryLoan719
-attribute [local irreducible] wires
-
-def makeSuffix (K : KG) : Program :=
-  K.Q2++K.R.smk++K.Q5++K.R.m6++K.R.m7++K.R.m8++K.R.scl
-
-private theorem jH_plus_X1 (L : CuccaroStreamedSquareWideLayout) (ext src dst : List Wire)
-    (q : Wire) : (OwnDiagLowK.jregsH L ext src dst).all.count q+(OwnDiagLowK.kgH L ext src dst).X1.count q≤
-      (OwnDiagLowK.kgH L ext src dst).all.count q := by
-  have c := (OwnDiagLowK.oregs L ext src dst).counts q
-  have e := kcnt_take (OwnDiagLowK.oregs L ext src dst).z 30 q
-  simp only [KG.all,KG.X,OwnDiagLowK.kgH,KRegs.all,OwnDiagLowK.jregsH,List.count_append,List.count_cons,List.count_nil] at c e ⊢
-  omega
-
-private theorem jS_plus_X1 (L : CuccaroStreamedSquareWideLayout) (ext src dst : List Wire)
-    (q : Wire) : (OwnDiagLowK.jregsS L ext src dst).all.count q+(OwnDiagLowK.kgS L ext src dst).X1.count q≤
-      (OwnDiagLowK.kgS L ext src dst).all.count q := by
-  have c := (OwnDiagLowK.oregs L ext src dst).counts q
-  have e := kcnt_take (OwnDiagLowK.oregs L ext src dst).z 31 q
-  simp only [KG.all,KG.X,OwnDiagLowK.kgS,KRegs.all,OwnDiagLowK.jregsS,List.count_append,List.count_cons,List.count_nil] at c e ⊢
-  omega
-
-private theorem extra_free (K : KG) (hn : K.all.Nodup) (ys : List Wire)
-    (sub : ∀q,ys.count q+K.X1.count q≤K.all.count q)
-    (q : Wire) (member : q∈K.X1) : q∉ys.toFinset := by
-  intro used
-  have a := List.count_pos_iff.mpr (List.mem_toFinset.mp used)
-  have b := List.count_pos_iff.mpr member
-  have c := sub q
-  have d := List.nodup_iff_count.mp hn q
-  omega
-
-private theorem base_free (K : KG) (hn : K.all.Nodup) (q : Wire)
-    (member : q∈K.X1) : q∉K.R.all.toFinset := by
-  intro used
-  have a := List.count_pos_iff.mpr (List.mem_toFinset.mp used)
-  have b := List.count_pos_iff.mpr member
-  have c := List.nodup_iff_count.mp hn q
-  simp only [KG.all,KG.X,List.count_append] at c
-  omega
-
-theorem target_makeSuffix_free (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths)
-    (control : Wire) (hn : (control::L.wires).Nodup) (ext src dst : List Wire)
-    (hs : ∀q,src.count q≤(L.core.y++[L.core.sumCarry]).count q)
-    (hd : ∀q,dst.count q≤L.core.product.count q)
-    (h128 : 128≤src.length) (hsmax : src.length≤129) (hlen : dst.length=2*src.length)
-    (hx : ext.Nodup) (hdx : ∀q∈ext,q∉control::L.wires) (he : 300≤ext.length) :
-    target L∉wires (makeSuffix (OwnDiagLowK.kg L ext src dst)) := by
-  have hall := OwnDiagLowK.kg_nodup L control hn ext src dst hs hd hx hdx
-  have mem := SquareCarryLoan719Support.target_mem_X1 L hw ext src dst
-  have off := base_free _ hall _ mem
-  have w := OwnDiagLowK.oregs_W L hw ext src dst h128 hsmax hlen he
-  have pieces := (OwnDiagLowK.oregs L ext src dst).piece_support w
-  have r : (OwnDiagLowK.kg L ext src dst).R=OwnDiagLowK.oregs L ext src dst := OwnDiagLowK.kg_R L ext src dst
-  rw [r] at off
-  have carry : target L∉wires
-      ((OwnDiagLowK.oregs L ext src dst).m6++(OwnDiagLowK.oregs L ext src dst).m7++(OwnDiagLowK.oregs L ext src dst).m8) :=
-    fun used=>off (pieces.2.2.1 used)
-  have smk : target L∉wires (OwnDiagLowK.oregs L ext src dst).smk := fun used=>off (pieces.1 used)
-  have scl : target L∉wires (OwnDiagLowK.oregs L ext src dst).scl := fun used=>off (pieces.2.1 used)
-  simp only [wires_append,Finset.mem_union,not_or] at carry
-  by_cases h : src.length=128
-  · rw [OwnDiagLowK.kg,if_pos h] at hall mem ⊢
-    have wj := OwnDiagLowK.jregsH_W L hw ext src dst h hlen he
-    have jo := extra_free _ hall _ (jH_plus_X1 L ext src dst) _ mem
-    have q2 : target L∉wires (DiagSq.make (OwnDiagLowK.jregsH L ext src dst)) :=
-      fun used=>jo ((DiagSq.steps_support _ wj).1 used)
-    have q5 : target L∉wires (OwnDiagLowK.oregs L ext src dst).m5 :=
-      fun used=>off (pieces.2.2.2.2.2.2.1 used)
-    simpa only [makeSuffix,OwnDiagLowK.kgH,wires_append,Finset.mem_union,not_or] using
-      And.intro (And.intro (And.intro (And.intro (And.intro (And.intro q2 smk) q5)
-        carry.1.1) carry.1.2) carry.2) scl
-  · rw [OwnDiagLowK.kg,if_neg h] at hall mem ⊢
-    have wj := OwnDiagLowK.jregsS_W L hw ext src dst (by omega) hlen he
-    have jo := extra_free _ hall _ (jS_plus_X1 L ext src dst) _ mem
-    have q5 : target L∉wires (DiagSq.make (OwnDiagLowK.jregsS L ext src dst)) :=
-      fun used=>jo ((DiagSq.steps_support _ wj).1 used)
-    have q2 : target L∉wires (OwnDiagLowK.oregs L ext src dst).m2 :=
-      fun used=>off (pieces.2.2.2.2.1 used)
-    simpa only [makeSuffix,OwnDiagLowK.kgS,wires_append,Finset.mem_union,not_or] using
-      And.intro (And.intro (And.intro (And.intro (And.intro (And.intro q2 smk) q5)
-        carry.1.1) carry.1.2) carry.2) scl
-
-theorem patchKG_target_free (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths)
-    (control : Wire) (hn : (control::L.wires).Nodup) (ext src dst : List Wire)
-    (hs : ∀q,src.count q≤(L.core.y++[L.core.sumCarry]).count q)
-    (hd : ∀q,dst.count q≤L.core.product.count q)
-    (h128 : 128≤src.length) (hsmax : src.length≤129) (hlen : dst.length=2*src.length)
-    (hx : ext.Nodup) (hdx : ∀q∈ext,q∉control::L.wires) (he : 300≤ext.length) :
-    target L∉wires (patchKG L (OwnDiagLowK.kg L ext src dst)).make ∧
-    target L∉wires (patchKG L (OwnDiagLowK.kg L ext src dst)).clear := by
-  have old := SquareCarryLoan719Support.earlyHost_Q1_free
-    L hw control hn ext src dst hs hd h128 hsmax hlen hx hdx he
-  have first : target L∉wires (renameProgram (earlyPerm L) (OwnDiagLowK.kg L ext src dst).Q1) := by
-    rw [earlyPerm_eq L hw]
-    exact OwnDiagAll12Placed.swap_target_free _ _ _ old.1
-  have last : target L∉wires (renameProgram (earlyPerm L) (OwnDiagLowK.kg L ext src dst).Q1c) := by
-    rw [earlyPerm_eq L hw]
-    exact OwnDiagAll12Placed.swap_target_free _ _ _ old.2
-  have suffix := target_makeSuffix_free L hw control hn ext src dst hs hd h128 hsmax hlen hx hdx he
-  have clearFree := SquareCarryLoan719Support.target_clearPrefix_free
-    L hw control hn ext src dst hs hd h128 hsmax hlen hx hdx he
-  have makeShape : (patchKG L (OwnDiagLowK.kg L ext src dst)).make=
-      renameProgram (earlyPerm L) (OwnDiagLowK.kg L ext src dst).Q1++makeSuffix (OwnDiagLowK.kg L ext src dst) := by
-    simp only [patchKG,KG.make,makeSuffix,List.append_assoc]
-  have clearShape : (patchKG L (OwnDiagLowK.kg L ext src dst)).clear=
-      SquareCarryLoan719Support.clearPrefix (OwnDiagLowK.kg L ext src dst)++
-        renameProgram (earlyPerm L) (OwnDiagLowK.kg L ext src dst).Q1c := rfl
-  constructor
-  · simpa only [makeShape,wires_append,Finset.mem_union,not_or] using And.intro first suffix
-  · simpa only [clearShape,wires_append,Finset.mem_union,not_or] using And.intro clearFree last
-
-theorem mask_target_free (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths)
-    (control : Wire) (hn : (control::L.wires).Nodup) (ext src dst : List Wire)
-    (hs : ∀q,src.count q≤(L.core.y++[L.core.sumCarry]).count q)
-    (hd : ∀q,dst.count q≤L.core.product.count q)
-    (hx : ext.Nodup) (hdx : ∀q∈ext,q∉control::L.wires) :
-    target L∉wires (copyRegister (some control) src (L.inputBank.take src.length)) ∧
-    target L∉wires (eraseMask control src (L.inputBank.take src.length)) := by
-  have big := OwnDiagLowK.kbig2_nodup L control hn src dst hs hd ext hx hdx
-  have len := OwnDiagLowK.ktmp_length L hw
-  have member : target L∈OwnDiagLowK.ktmp L := DiagSq.getD_in _ 67 (by omega)
-  have off : target L∉control::src++L.inputBank.take src.length := by
-    apply kdis big (r:=OwnDiagLowK.ktmp L) (t:=control::src++L.inputBank.take src.length) _ _ member
-    intro q
-    simp only [OwnDiagLowK.kbig2,List.count_append,List.count_cons,List.count_nil]
-    omega
-  constructor
-  · intro used
-    have h := copyRegister_wires_subset (some control) src (L.inputBank.take src.length) used
-    exact off (by simpa only [List.mem_toFinset,Option.toList_some,List.singleton_append] using h)
-  · intro used
-    exact off (List.mem_toFinset.mp
-      (eraseMask_wires_subset control src (L.inputBank.take src.length) used))
-
-/-- Raw single-target omission for one patched producer/fold/cleanup window. -/
-theorem withLowK2_target_free (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths)
-    (control : Wire) (hn : (control::L.wires).Nodup) (ext src dst : List Wire)
-    (hs : ∀q,src.count q≤(L.core.y++[L.core.sumCarry]).count q)
-    (hd : ∀q,dst.count q≤L.core.product.count q)
-    (h128 : 128≤src.length) (hsmax : src.length≤129) (hlen : dst.length=2*src.length)
-    (hx : ext.Nodup) (hdx : ∀q∈ext,q∉control::L.wires) (he : 300≤ext.length)
-    (body : Program) (bodyFree : ∀q∈ext,q∉wires body) :
-    target L∉wires (SquareCarryLoan719.withLowK2 L ext control src dst body) := by
-  have kernels := patchKG_target_free L hw control hn ext src dst hs hd h128 hsmax hlen hx hdx he
-  have masks := mask_target_free L hw control hn ext src dst hs hd hx hdx
-  have host : ext.getD 0 0∈ext := DiagSq.getD_in _ 0 (by omega)
-  have fold : target L∉wires (renameProgram (foldPerm L ext) body) := by
-    rw [foldPerm_eq L hw]
-    exact OwnDiagAll12Placed.swap_target_free _ _ _ (bodyFree _ host)
-  simp only [SquareCarryLoan719.withLowK2,wires_append,Finset.mem_union,not_or]
-  exact ⟨⟨⟨⟨⟨⟨masks.1,kernels.1⟩,masks.2⟩,fold⟩,masks.1⟩,kernels.2⟩,masks.2⟩
-
-private theorem gSum_core_support (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths) :
-    wires (OwnDiagAll12Square.gPrep L)⊆L.core.wires.toFinset ∧
-    wires (OwnDiagAll12Square.gClear L)⊆L.core.wires.toFinset := by
-  let M : CuccaroStreamedSquareWideLayout := ⟨L.core,L.core.pad.take 126⟩
-  have mhw : M.Widths := ⟨hw.core,by simp [M,hw.core.pad]⟩
-  have sub : (L.core.cin::M.wires).toFinset⊆L.core.wires.toFinset := by
-    intro q used
-    have h := List.mem_toFinset.mp used
-    rcases List.mem_cons.mp h with h|h
-    · subst q
-      simp [CuccaroStreamedSquareLayout.wires]
-    · change q∈L.core.wires++L.core.pad.take 126 at h
-      rcases List.mem_append.mp h with h|h
-      · exact List.mem_toFinset.mpr h
-      · have hp := List.mem_of_mem_take h
-        simp [CuccaroStreamedSquareLayout.wires,hp]
-  have support := OwnDiagAll12Square.gSum_support M mhw L.core.cin
-  exact ⟨support.1.trans sub,support.2.trans sub⟩
-
-private theorem target_core_free (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths)
-    (control : Wire) (hn : (control::L.wires).Nodup) : target L∉L.core.wires.toFinset := by
-  have len := OwnDiagLowK.ktmp_length L hw
-  have member : target L∈OwnDiagLowK.ktmp L := DiagSq.getD_in _ 67 (by omega)
-  change target L∈(L.core.pad++L.overflowPad).drop 131 at member
-  rw [List.drop_append,hw.core.pad] at member
-  rw [List.drop_eq_nil_of_le (by rw [hw.core.pad];omega),List.nil_append] at member
-  have overflow := List.mem_of_mem_drop member
-  have dis := (List.nodup_append.mp (List.nodup_cons.mp hn).2).2.2
-  exact fun used=>dis (target L) (List.mem_toFinset.mp used) (target L) overflow rfl
-
-theorem accPrefix_target_free (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths)
-    (control : Wire) (hn : (control::L.wires).Nodup) (ext : List Wire)
-    (he : OwnDiagAll12Square.ExtOK L control ext) :
-    target L∉wires (SquareCarryLoan719.accBranchCK L ext control++
-      SquareCarryLoan719.accBranchBK L ext control++SquareCarryLoan719.accBranchAK L ext control) := by
-  have nd := (List.nodup_cons.mp hn).2
-  have low := L.core.low_length hw.core
-  have high := L.core.high_length hw.core
-  have sum := L.core.sum_length hw.core
-  have p256 : (L.core.product.take 256).length=256 := by simp [hw.core.product]
-  have hl (q : Wire) : L.core.low.count q≤(L.core.y++[L.core.sumCarry]).count q := by
-    have h := (List.take_sublist 128 L.core.y).count_le q
-    simp only [CuccaroStreamedSquareLayout.low,List.count_append] at h ⊢
-    omega
-  have hh (q : Wire) : L.core.high.count q≤L.core.y.count q :=
-    ((List.take_sublist 128 (L.core.y.drop 128)).count_le q).trans
-      ((List.drop_sublist 128 L.core.y).count_le q)
-  have hb (q : Wire) : L.core.high.count q≤(L.core.y++[L.core.sumCarry]).count q := by
-    have h := hh q
-    simp only [List.count_append]
-    omega
-  have hs (q : Wire) : L.core.sum.count q≤(L.core.y++[L.core.sumCarry]).count q := by
-    have h := hh q
-    simp only [CuccaroStreamedSquareLayout.sum,List.count_append] at h ⊢
-    omega
-  have hp (q : Wire) : (L.core.product.take 256).count q≤L.core.product.count q :=
-    (List.take_sublist 256 L.core.product).count_le q
-  have st := OwnDiagAll12Square.accQ_static L hw
-  have a := mixFoldsQ_support L hw nd control true (OwnDiagAll12Square.accAMixQ L) st.1
-  have b := mixFoldsQ_support L hw nd control false (OwnDiagAll12Square.accBMixQ L) st.2
-  have c := OwnDiagAll12Square.bodyC_support L hw nd control
-  have offA : ∀q∈ext,q∉wires (mixFoldsQ L true (OwnDiagAll12Square.accAMixQ L)) :=
-    fun q hq used=>he.away q hq (List.mem_toFinset.mp (a used))
-  have offB : ∀q∈ext,q∉wires (mixFoldsQ L false (OwnDiagAll12Square.accBMixQ L)) :=
-    fun q hq used=>he.away q hq (List.mem_toFinset.mp (b used))
-  have offC : ∀q∈ext,q∉wires (OwnDiagAll12Square.bodyC L control) :=
-    fun q hq used=>he.away q hq (List.mem_toFinset.mp (c used))
-  have sa := withLowK2_target_free L hw control hn ext L.core.low (L.core.product.take 256)
-    hl hp (by omega) (by omega) (by omega) he.nodup he.away he.len _ offA
-  have sb := withLowK2_target_free L hw control hn ext L.core.high (L.core.product.take 256)
-    hb hp (by omega) (by omega) (by omega) he.nodup he.away he.len _ offB
-  have sc := withLowK2_target_free L hw control hn ext L.core.sum L.core.product
-    hs (fun _=>le_rfl) (by omega) (by omega) (by rw [hw.core.product,sum])
-    he.nodup he.away he.len _ offC
-  have coreOff := target_core_free L hw control hn
-  have gs := gSum_core_support L hw
-  have prep : target L∉wires (OwnDiagAll12Square.gPrep L) := fun used=>coreOff (gs.1 used)
-  have clear : target L∉wires (OwnDiagAll12Square.gClear L) := fun used=>coreOff (gs.2 used)
-  simpa only [SquareCarryLoan719.accBranchAK,SquareCarryLoan719.accBranchBK,
-    SquareCarryLoan719.accBranchCK,wires_append,Finset.mem_union,not_or] using
-    And.intro (And.intro (And.intro (And.intro prep sc) clear) sb) sa
-
-private theorem pool_getD (L : ControlledPointLayout) (hw : L.Widths) (i : Nat) (hi : i<2613) :
-    L.dialogPool.getD i 0=L.core.poolWire i := by
-  have shape := pool_block L hw 2613 (le_refl _)
-  rw [List.take_of_length_le (by rw [L.dialogPool_length hw])] at shape
-  rw [shape,List.getD_eq_getElem _ _ (by simp [wireBlock];omega)]
-  simp [wireBlock]
-
-theorem ktmp_layout (L : ControlledPointLayout) (hw : L.Widths) :
-    OwnDiagLowK.ktmp L.dialogStreamedSquareWide=(L.dialogPool.drop 652).take 123 := by
-  have plen : ((L.dialogPool.drop 258).take 128).length=128 :=
-    (L.dialogStreamedSquareWide_widths hw).core.pad
-  simp only [OwnDiagLowK.ktmp,ControlledPointLayout.dialogStreamedSquareWide,
-    ControlledPointLayout.dialogStreamedSquare,foldPad]
-  rw [List.drop_append,plen]
-  simp only [List.drop_take,List.drop_drop,Nat.reduceSub,Nat.reduceAdd,List.take_zero,List.nil_append]
-
-theorem target_pool719 (L : ControlledPointLayout) (hw : L.Widths) :
-    target L.dialogStreamedSquareWide=L.core.poolWire 719 := by
-  change (OwnDiagLowK.ktmp L.dialogStreamedSquareWide).getD 67 0=L.core.poolWire 719
-  rw [ktmp_layout L hw,List.getD_eq_getElem _ _ (by
-    simp only [List.length_take,List.length_drop,L.dialogPool_length hw]
-    omega)]
-  simp only [List.getElem_take,List.getElem_drop,Nat.reduceAdd]
-  have bound : 719<L.dialogPool.length := by rw [L.dialogPool_length hw];omega
-  have same := pool_getD L hw 719 (by omega)
-  rw [List.getD_eq_getElem L.dialogPool 0 bound] at same
-  exact same
-
-                                                                         
-                                                                                               
-                                                                                 
-                                                   
-                                  
-           
-                                          
-                                      
-         
-                                                                                                     
-                                                                                             
-                                                                             
-
-                                                                                            
-                                                                       
-                                                                                                      
-                                    
-            
-                                                      
-            
-                                                      
-
-                                                                                          
-                                                                  
-                                                                                                  
-                                                                            
-       
-                                                                                    
-                                           
-                                                                                 
-                                           
-                                                                                 
-                                           
-                                                                                 
-                                           
-                                                                                 
-                                           
-                                                                                  
-                                           
-                                                                                  
-                                           
-                                                                                 
-                                           
-                                                                                
-                                           
-                                                                                
-                                                                                
-                                                                                          
-                                                                 
-
-end ECDSAAdd.Entrant.SquareCarryLoan719Inventory
-end -- original module boundary
-
--- ===== ECDSAAdd.Submission.Entrant.SquareCarryLoan719Resources =====
-section
--- consolidated import: import ECDSAAdd.Submission.Entrant.SquareCarryLoan719Inventory
-
-set_option maxRecDepth 16000
-set_option maxHeartbeats 4000000
-set_option linter.unusedSimpArgs false
-namespace ECDSAAdd.Entrant.SquareCarryLoan719Resources
-open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout ControlledPointLayout
-  SquareCarryLoan719
-attribute [local irreducible] wires
-
-def rawExtra (L : CuccaroStreamedSquareWideLayout) (ext : List Wire) : Finset Wire :=
-  [target L,earlyHost L,ext.getD 0 0].toFinset
-
-def placedExtra (L : ControlledPointLayout) : Finset Wire :=
-  [L.core.poolWire 719,L.core.poolWire 914,L.core.poolWire 978].toFinset
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-private theorem pool_getD (L : ControlledPointLayout) (hw : L.Widths) (i : Nat) (hi : i<2613) :
-    L.dialogPool.getD i 0=L.core.poolWire i := by
-  have shape := pool_block L hw 2613 (le_refl _)
-  rw [List.take_of_length_le (by rw [L.dialogPool_length hw])] at shape
-  rw [shape,List.getD_eq_getElem _ _ (by simp [wireBlock];omega)]
-  simp [wireBlock]
-
-theorem earlyHost_pool653 (L : ControlledPointLayout) (hw : L.Widths) :
-    earlyHost L.dialogStreamedSquareWide=L.core.poolWire 653 := by
-  change (OwnDiagLowK.ktmp L.dialogStreamedSquareWide).getD 1 0=L.core.poolWire 653
-  rw [SquareCarryLoan719Inventory.ktmp_layout L hw,List.getD_eq_getElem _ _ (by
-    simp only [List.length_take,List.length_drop,L.dialogPool_length hw]
-    omega)]
-  simp only [List.getElem_take,List.getElem_drop,Nat.reduceAdd]
-  have bound : 653<L.dialogPool.length := by rw [L.dialogPool_length hw];omega
-  have same := pool_getD L hw 653 (by omega)
-  rw [List.getD_eq_getElem L.dialogPool 0 bound] at same
-  exact same
-
-theorem rawExtra_eq (L : ControlledPointLayout) (hw : L.Widths) :
-    rawExtra L.dialogStreamedSquareWide (OwnDiagAll12Square.kext L)=
-      [L.core.poolWire 719,L.core.poolWire 653,L.core.poolWire 978].toFinset := by
-  rw [rawExtra,SquareCarryLoan719Inventory.target_pool719 L hw,earlyHost_pool653 L hw]
-  rfl
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                                                                                          
-                                                               
-                                                     
-
-                                                                                    
-                                                                         
-                                                                
-                    
-           
-                                 
-                          
-                                                             
-       
-
-end ECDSAAdd.Entrant.SquareCarryLoan719Resources
-end -- original module boundary
-
--- ===== ECDSAAdd.Submission.Entrant.SquareCarryLoan719BFSupport =====
-section
--- consolidated import: import ECDSAAdd.Submission.Entrant.SquareCarryLoan719BFProgram
--- consolidated import: import ECDSAAdd.Submission.Entrant.SquareCarryLoan719Resources
-
-set_option maxRecDepth 20000
-set_option maxHeartbeats 4000000
-set_option linter.unusedSimpArgs false
-namespace ECDSAAdd.Entrant.SquareCarryLoan719BFSupport
-open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout SquareCarryLoan719BF
-attribute [local irreducible] wires
-
-theorem kg_X1_eq (L : CuccaroStreamedSquareWideLayout) (ext src dst : List Wire) :
-    (FrontierSumCleanup1591LowK.kg L ext src dst).X1=(OwnDiagLowK.kg L ext src dst).X1 := by
-  by_cases h : src.length=128 <;>
-    simp only [FrontierSumCleanup1591LowK.kg,OwnDiagLowK.kg,h,ite_true,ite_false,
-      FrontierSumCleanup1591LowK.kgH,FrontierSumCleanup1591LowK.kgS,
-      OwnDiagLowK.kgH,OwnDiagLowK.kgS]
-  all_goals rfl
-
-private theorem kg_Q2_eq (L : CuccaroStreamedSquareWideLayout) (ext src dst : List Wire) :
-    (FrontierSumCleanup1591LowK.kg L ext src dst).Q2=(OwnDiagLowK.kg L ext src dst).Q2 := by
-  by_cases h : src.length=128 <;>
-    simp only [FrontierSumCleanup1591LowK.kg,OwnDiagLowK.kg,h,ite_true,ite_false,
-      FrontierSumCleanup1591LowK.kgH,FrontierSumCleanup1591LowK.kgS,
-      OwnDiagLowK.kgH,OwnDiagLowK.kgS]
-  all_goals rfl
-
-private theorem kg_Q5_eq (L : CuccaroStreamedSquareWideLayout) (ext src dst : List Wire) :
-    (FrontierSumCleanup1591LowK.kg L ext src dst).Q5=(OwnDiagLowK.kg L ext src dst).Q5 := by
-  by_cases h : src.length=128 <;>
-    simp only [FrontierSumCleanup1591LowK.kg,OwnDiagLowK.kg,h,ite_true,ite_false,
-      FrontierSumCleanup1591LowK.kgH,FrontierSumCleanup1591LowK.kgS,
-      OwnDiagLowK.kgH,OwnDiagLowK.kgS]
-  all_goals rfl
-
-private theorem i_plus_outer (L : CuccaroStreamedSquareWideLayout) (ext src dst : List Wire)
-    (q : Wire) : (FrontierSumCleanup1591LowK.iregs L ext src dst).all.count q+
-      (FrontierSumCleanup1591LowK.oregs L ext src dst).S.count q≤
-      (FrontierSumCleanup1591LowK.kg L ext src dst).all.count q := by
-  have c := (FrontierSumCleanup1591LowK.oregs L ext src dst).counts q
-  have e := kcnt_take (FrontierSumCleanup1591LowK.oregs L ext src dst).z 30 q
-  by_cases h : src.length=128 <;>
-    simp only [FrontierSumCleanup1591LowK.kg,h,ite_true,ite_false,
-      FrontierSumCleanup1591LowK.kgH,FrontierSumCleanup1591LowK.kgS,KG.all,KG.X,KRegs.all,
-      FrontierSumCleanup1591LowK.iregs,List.count_append,List.count_cons,List.count_nil] at c e ⊢ <;>
-    omega
-
-private theorem jH_plus_X1 (L : CuccaroStreamedSquareWideLayout) (ext src dst : List Wire)
-    (q : Wire) : (FrontierSumCleanup1591LowK.jregsH L ext src dst).all.count q+
-      (FrontierSumCleanup1591LowK.kgH L ext src dst).X1.count q≤
-      (FrontierSumCleanup1591LowK.kgH L ext src dst).all.count q := by
-  have c := (FrontierSumCleanup1591LowK.oregs L ext src dst).counts q
-  have e := kcnt_take (FrontierSumCleanup1591LowK.oregs L ext src dst).z 30 q
-  simp only [KG.all,KG.X,FrontierSumCleanup1591LowK.kgH,KRegs.all,
-    FrontierSumCleanup1591LowK.jregsH,List.count_append,List.count_cons,List.count_nil] at c e ⊢
-  omega
-
-private theorem jS_plus_X1 (L : CuccaroStreamedSquareWideLayout) (ext src dst : List Wire)
-    (q : Wire) : (FrontierSumCleanup1591LowK.jregsS L ext src dst).all.count q+
-      (FrontierSumCleanup1591LowK.kgS L ext src dst).X1.count q≤
-      (FrontierSumCleanup1591LowK.kgS L ext src dst).all.count q := by
-  have c := (FrontierSumCleanup1591LowK.oregs L ext src dst).counts q
-  have e := kcnt_take (FrontierSumCleanup1591LowK.oregs L ext src dst).z 31 q
-  simp only [KG.all,KG.X,FrontierSumCleanup1591LowK.kgS,KRegs.all,
-    FrontierSumCleanup1591LowK.jregsS,List.count_append,List.count_cons,List.count_nil] at c e ⊢
-  omega
-
-private theorem extra_free (R : KG) (hn : R.all.Nodup) (ys : List Wire)
-    (sub : ∀q,ys.count q+R.X1.count q≤R.all.count q)
-    (q : Wire) (member : q∈R.X1) : q∉ys.toFinset := by
-  intro used
-  have a := List.count_pos_iff.mpr (List.mem_toFinset.mp used)
-  have b := List.count_pos_iff.mpr member
-  have c := sub q
-  have d := List.nodup_iff_count.mp hn q
-  omega
-
-private theorem base_free (R : KG) (hn : R.all.Nodup) (q : Wire)
-    (member : q∈R.X1) : q∉R.R.all.toFinset := by
-  intro used
-  have a := List.count_pos_iff.mpr (List.mem_toFinset.mp used)
-  have b := List.count_pos_iff.mpr member
-  have c := List.nodup_iff_count.mp hn q
-  simp only [KG.all,KG.X,List.count_append] at c
-  omega
-
-section Normal
-variable (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths) (control : Wire)
-  (hn : (control::L.wires).Nodup) (ext src dst : List Wire)
-  (hs : ∀q,src.count q≤(L.core.y++[L.core.sumCarry]).count q)
-  (hd : ∀q,dst.count q≤L.core.product.count q)
-  (h128 : 128≤src.length) (hsmax : src.length≤129) (hlen : dst.length=2*src.length)
-  (hx : ext.Nodup) (hdx : ∀q∈ext,q∉control::L.wires) (he : 300≤ext.length)
-
-include hw in
-theorem target_mem_X1 : target L∈(FrontierSumCleanup1591LowK.kg L ext src dst).X1 := by
-  rw [kg_X1_eq]
-  exact SquareCarryLoan719Support.target_mem_X1 L hw ext src dst
-
-include hw h128 in
-theorem earlyHost_mem_outer : earlyHost L∈(FrontierSumCleanup1591LowK.kg L ext src dst).R.S := by
-  rw [FrontierSumCleanup1591LowK.kg_R]
-  have h := SquareCarryLoan719Support.earlyHost_mem_outer L hw ext src dst h128
-  rw [OwnDiagLowK.kg_R] at h
-  exact h
-
-include hw hn hs hd h128 hsmax hlen hx hdx he in
-theorem earlyHost_Q1_free :
-    earlyHost L∉wires (FrontierSumCleanup1591LowK.kg L ext src dst).Q1 ∧
-    earlyHost L∉wires (FrontierSumCleanup1591LowK.kg L ext src dst).Q1c := by
-  have nd := FrontierSumCleanup1591LowK.kg_nodup L control hn ext src dst hs hd hx hdx
-  have member := earlyHost_mem_outer L hw ext src dst h128
-  rw [FrontierSumCleanup1591LowK.kg_R] at member
-  have off : earlyHost L∉(FrontierSumCleanup1591LowK.iregs L ext src dst).all.toFinset := by
-    intro used
-    exact kdis nd (r:=(FrontierSumCleanup1591LowK.oregs L ext src dst).S)
-      (fun q=>by have h := i_plus_outer L ext src dst q;omega) _ member (List.mem_toFinset.mp used)
-  have wi := FrontierSumCleanup1591LowK.iregs_W L hw ext src dst h128 hsmax hlen he
-  have a := FrontierSumCleanup1591Diagonal.makeC_support _ wi
-  have b := FrontierSumCleanup1591Diagonal.clearC_support _ wi
-  by_cases h : src.length=128 <;>
-    simp only [FrontierSumCleanup1591LowK.kg,h,ite_true,ite_false,
-      FrontierSumCleanup1591LowK.kgH,FrontierSumCleanup1591LowK.kgS]
-  all_goals exact ⟨fun used=>off (a used),fun used=>off (b used)⟩
-
-include hw hn hs hd h128 hsmax hlen hx hdx he in
-theorem target_clearPrefix_free :
-    target L∉wires (SquareCarryLoan719BF.clearPrefix (FrontierSumCleanup1591LowK.kg L ext src dst)) := by
-  have nd := FrontierSumCleanup1591LowK.kg_nodup L control hn ext src dst hs hd hx hdx
-  have member := target_mem_X1 L hw ext src dst
-  have off := base_free _ nd _ member
-  rw [FrontierSumCleanup1591LowK.kg_R] at off
-  have w := FrontierSumCleanup1591LowK.oregs_W L hw ext src dst h128 hsmax hlen he
-  have pieces := (FrontierSumCleanup1591LowK.oregs L ext src dst).piece_support w
-  have smk : target L∉wires (FrontierSumCleanup1591LowK.oregs L ext src dst).smk := fun h=>off (pieces.1 h)
-  have carry : target L∉wires ((FrontierSumCleanup1591LowK.oregs L ext src dst).c8++
-      (FrontierSumCleanup1591LowK.oregs L ext src dst).c7++(FrontierSumCleanup1591LowK.oregs L ext src dst).c6) :=
-    fun h=>off (pieces.2.2.2.1 h)
-  have scl : target L∉wires (FrontierSumCleanup1591LowK.oregs L ext src dst).scl1591 :=
-    fun h=>off ((FrontierSumCleanup1591LowK.oregs L ext src dst).scl1591_support w h)
-  simp only [wires_append,Finset.mem_union,not_or] at carry
-  by_cases h : src.length=128
-  · rw [FrontierSumCleanup1591LowK.kg,if_pos h] at nd member ⊢
-    have wj := FrontierSumCleanup1591LowK.jregsH_W L hw ext src dst h hlen he
-    have jo := extra_free _ nd _ (jH_plus_X1 L ext src dst) _ member
-    have jc : target L∉wires (FrontierSumCleanup1591Diagonal.clear (FrontierSumCleanup1591LowK.jregsH L ext src dst)) :=
-      fun used=>jo (FrontierSumCleanup1591Diagonal.clear_support _ wj used)
-    have c5 : target L∉wires (FrontierSumCleanup1591LowK.oregs L ext src dst).c5 :=
-      fun used=>off (pieces.2.2.2.2.2.2.2 used)
-    simp only [SquareCarryLoan719BF.clearPrefix,FrontierSumCleanup1591LowK.kgH,wires_append,Finset.mem_union,not_or]
-    exact ⟨⟨⟨⟨⟨⟨smk,carry.1.1⟩,carry.1.2⟩,carry.2⟩,c5⟩,scl⟩,jc⟩
-  · rw [FrontierSumCleanup1591LowK.kg,if_neg h] at nd member ⊢
-    have wj := FrontierSumCleanup1591LowK.jregsS_W L hw ext src dst (by omega) hlen he
-    have jo := extra_free _ nd _ (jS_plus_X1 L ext src dst) _ member
-    have jc : target L∉wires (FrontierSumCleanup1591Diagonal.clear (FrontierSumCleanup1591LowK.jregsS L ext src dst)) :=
-      fun used=>jo (FrontierSumCleanup1591Diagonal.clear_support _ wj used)
-    have c2 : target L∉wires (FrontierSumCleanup1591LowK.oregs L ext src dst).c2 :=
-      fun used=>off (pieces.2.2.2.2.2.1 used)
-    simp only [SquareCarryLoan719BF.clearPrefix,FrontierSumCleanup1591LowK.kgS,wires_append,Finset.mem_union,not_or]
-    exact ⟨⟨⟨⟨⟨⟨smk,carry.1.1⟩,carry.1.2⟩,carry.2⟩,jc⟩,scl⟩,c2⟩
-
-include hw hn hs hd h128 hsmax hlen hx hdx he in
-theorem make_tail_free :
-    target L∉wires ((FrontierSumCleanup1591LowK.kg L ext src dst).Q2++
-      (FrontierSumCleanup1591LowK.kg L ext src dst).R.smk++(FrontierSumCleanup1591LowK.kg L ext src dst).Q5++
-      (FrontierSumCleanup1591LowK.kg L ext src dst).R.m6++(FrontierSumCleanup1591LowK.kg L ext src dst).R.m7++
-      (FrontierSumCleanup1591LowK.kg L ext src dst).R.m8++(FrontierSumCleanup1591LowK.kg L ext src dst).R.scl1591) := by
-  have old := SquareCarryLoan719Inventory.target_makeSuffix_free
-    L hw control hn ext src dst hs hd h128 hsmax hlen hx hdx he
-  simp only [SquareCarryLoan719Inventory.makeSuffix,wires_append,Finset.mem_union,not_or] at old
-  simp only [OwnDiagLowK.kg_R] at old
-  have nd := FrontierSumCleanup1591LowK.kg_nodup L control hn ext src dst hs hd hx hdx
-  have off := base_free _ nd _ (target_mem_X1 L hw ext src dst)
-  rw [FrontierSumCleanup1591LowK.kg_R] at off
-  have w := FrontierSumCleanup1591LowK.oregs_W L hw ext src dst h128 hsmax hlen he
-  have scl : target L∉wires (FrontierSumCleanup1591LowK.oregs L ext src dst).scl1591 :=
-    fun h=>off ((FrontierSumCleanup1591LowK.oregs L ext src dst).scl1591_support w h)
-  rw [kg_Q2_eq,kg_Q5_eq,FrontierSumCleanup1591LowK.kg_R]
-  simp only [wires_append,Finset.mem_union,not_or]
-  exact ⟨old.1,scl⟩
-
-end Normal
-end ECDSAAdd.Entrant.SquareCarryLoan719BFSupport
-end -- original module boundary
-
--- ===== ECDSAAdd.Submission.Entrant.SquareCarryLoan719BFHandoff =====
-section
--- consolidated import: import ECDSAAdd.Submission.Entrant.SquareCarryLoan719BFSupport
-
-set_option maxRecDepth 20000
-set_option maxHeartbeats 4000000
-set_option linter.unusedSimpArgs false
-namespace ECDSAAdd.Entrant.SquareCarryLoan719BF
-open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout
-attribute [local irreducible] run wires
-
-abbrev fold_run_eq := SquareCarryLoan719.fold_run_eq
-
-theorem patchKG_make_run_eq (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths) (K : KG)
-    (sp : K.Spec) (targetX1 : target L∈K.X1) (hostS : earlyHost L∈K.R.S)
-    (hostFree : earlyHost L∉wires K.Q1)
-    (innerZero : ∀v t,K.I1 v t → t (target L)=false) (s : State) (m : List Bool)
-    (hd0 : regValue K.R.dst s.basis=0) (hS0 : regValue K.R.S s.basis=0)
-    (hX0 : regValue K.X s.basis=0) (hz0 : regValue K.R.z s.basis=0)
-    (hp0 : regValue K.R.pad s.basis=0) (hc0 : regValue K.R.carry s.basis=0)
-    (hi0 : s.basis K.R.cin=false) :
-    run (SquareCarryLoan719BF.make L K) m s=run (FrontierSumCleanup1591KG.make K) m s := by
-  have dlo0 : regValue K.R.dlo s.basis=0 := (regValue_zero _ _).mpr (fun q hq =>
-    (regValue_zero _ _).mp hd0 q (List.mem_of_mem_take hq))
-  have x10 : regValue K.X1 s.basis=0 := (regValue_zero _ _).mpr (fun q hq =>
-    (regValue_zero _ _).mp hX0 q (by simp only [KG.X,List.mem_append];itauto))
-  have headEq (records : List Bool) := SquareCarryLoan719.q1_run_eq L hw K sp targetX1 hostFree innerZero
-    s records dlo0 x10 hp0 hc0 hz0 hi0 ((regValue_zero _ _).mp hS0 _ hostS)
-  let tail := K.Q2++K.R.smk++K.Q5++K.R.m6++K.R.m7++K.R.m8++K.R.scl1591
-  have oldShape : FrontierSumCleanup1591KG.make K=K.Q1++tail := by simp only [FrontierSumCleanup1591KG.make,tail,List.append_assoc]
-  have newShape : SquareCarryLoan719BF.make L K=renameProgram (earlyPerm L) K.Q1++tail := by
-    simp only [SquareCarryLoan719BF.make,SquareCarryLoan719.patchKG,FrontierSumCleanup1591KG.make,tail,List.append_assoc]
-  simp only [newShape,oldShape,run_append,(renameProgram_counts _ _).2]
-  rw [headEq]
-
-theorem make_run_eq (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths) (control : Wire)
-    (hn : (control::L.wires).Nodup) (ext src dst : List Wire)
-    (hs : ∀q,src.count q≤(L.core.y++[L.core.sumCarry]).count q)
-    (hd : ∀q,dst.count q≤L.core.product.count q)
-    (h128 : 128≤src.length) (hsmax : src.length≤129) (hlen : dst.length=2*src.length)
-    (hx : ext.Nodup) (hdx : ∀q∈ext,q∉control::L.wires) (he : 300≤ext.length)
-    (sp : (FrontierSumCleanup1591LowK.kg L ext src dst).Spec) (s : State) (m : List Bool)
-    (hd0 : regValue (FrontierSumCleanup1591LowK.kg L ext src dst).R.dst s.basis=0)
-    (hS0 : regValue (FrontierSumCleanup1591LowK.kg L ext src dst).R.S s.basis=0)
-    (hX0 : regValue (FrontierSumCleanup1591LowK.kg L ext src dst).X s.basis=0)
-    (hz0 : regValue (FrontierSumCleanup1591LowK.kg L ext src dst).R.z s.basis=0)
-    (hp0 : regValue (FrontierSumCleanup1591LowK.kg L ext src dst).R.pad s.basis=0)
-    (hc0 : regValue (FrontierSumCleanup1591LowK.kg L ext src dst).R.carry s.basis=0)
-    (hi0 : s.basis (FrontierSumCleanup1591LowK.kg L ext src dst).R.cin=false) :
-    run (SquareCarryLoan719BF.make L (FrontierSumCleanup1591LowK.kg L ext src dst)) m s=
-      run (FrontierSumCleanup1591KG.make (FrontierSumCleanup1591LowK.kg L ext src dst)) m s := by
-  have free := SquareCarryLoan719BFSupport.earlyHost_Q1_free
-    L hw control hn ext src dst hs hd h128 hsmax hlen hx hdx he
-  apply patchKG_make_run_eq L hw (FrontierSumCleanup1591LowK.kg L ext src dst) sp
-    (SquareCarryLoan719BFSupport.target_mem_X1 L hw ext src dst)
-    (SquareCarryLoan719BFSupport.earlyHost_mem_outer L hw ext src dst h128) free.1
-    ?_ s m hd0 hS0 hX0 hz0 hp0 hc0 hi0
-  intro v t inv
-  rw [FrontierSumCleanup1591LowK.kg_I1] at inv
-  exact (regValue_zero _ _).mp inv.1 _
-    (SquareCarryLoan719Support.target_mem_inner L hw ext src dst)
-
-theorem clear_run_eq_of_boundaries (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths)
-    (K : KG) (s : State) (m : List Bool)
-    (prefixFree : target L∉wires (clearPrefix K))
-    (hostFree : earlyHost L∉wires K.Q1c)
-    (targetIn : s.basis (target L)=false)
-    (targetOut : (run (FrontierSumCleanup1591KG.clear K) m s).basis (target L)=false)
-    (hostOut : (run (FrontierSumCleanup1591KG.clear K) m s).basis (earlyHost L)=false) :
-    run (SquareCarryLoan719BF.clear L K) m s=run (FrontierSumCleanup1591KG.clear K) m s := by
-  let middle := run (clearPrefix K) (m.take (measurementCount (clearPrefix K))) s
-  let records := m.drop (measurementCount (clearPrefix K))
-  have oldShape : FrontierSumCleanup1591KG.clear K=clearPrefix K++K.Q1c := by
-    simp only [FrontierSumCleanup1591KG.clear,SquareCarryLoan719BF.clearPrefix,List.append_assoc]
-  have newShape : SquareCarryLoan719BF.clear L K=clearPrefix K++renameProgram (earlyPerm L) K.Q1c := by
-    simp only [SquareCarryLoan719BF.clear,SquareCarryLoan719.patchKG,FrontierSumCleanup1591KG.clear,SquareCarryLoan719BF.clearPrefix,List.append_assoc]
-  have oldRun : run (FrontierSumCleanup1591KG.clear K) m s=run K.Q1c records middle := by rw [oldShape,run_append]
-  have targetMid : middle.basis (target L)=false :=
-    (run_preserves_outside _ _ s _ prefixFree).trans targetIn
-  rw [oldRun] at targetOut hostOut
-  have hostMid : middle.basis (earlyHost L)=false :=
-    (run_preserves_outside _ records middle _ hostFree).symm.trans hostOut
-  have lastEq := NewFieldFrameOB5.rebind_swap_run (target L) (earlyHost L) K.Q1c
-    middle records targetMid hostMid targetOut hostOut
-  rw [←SquareCarryLoan719.earlyPerm_eq L hw] at lastEq
-  rw [newShape,oldShape,run_append,run_append]
-  exact lastEq
-
-theorem cross_host_zero (L : CuccaroStreamedSquareWideLayout) (ext src dst : List Wire)
-    (h128 : 128≤src.length) (he : 300≤ext.length) (s : BasisState) (a b : Nat)
-    (value : regValue (FrontierSumCleanup1591LowK.oregs L ext src dst).T s=2*a*b) :
-    s (ext.getD 0 0)=false :=
-  SquareCarryLoan719.cross_host_zero L ext src dst h128 he s a b value
-
-end ECDSAAdd.Entrant.SquareCarryLoan719BF
-end -- original module boundary
-
--- ===== ECDSAAdd.Submission.Entrant.SquareCarryLoan719BFProof =====
-section
--- consolidated import: import ECDSAAdd.Submission.Entrant.SquareCarryLoan719BFHandoff
-
-/-! The checked719 handoff proof with675 constructors and checked BF frames. -/
 set_option maxRecDepth 20000
 set_option maxHeartbeats 4000000
 set_option linter.unusedSimpArgs false
@@ -2536,9 +33,7 @@ namespace ECDSAAdd.Entrant.SquareCarryLoan719BF
 open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout ControlledPointLayout
 attribute [local irreducible] run wires
 
-private theorem k2_xor_false_eq {a b : Bool} (h : (a ^^ b)=false) : a=b := by
-  cases a <;> cases b <;> simp_all
-
+open private k2_xor_false_eq from ECDSAAdd.Submission.Entrant.E02 in
 theorem withLowK2_correct (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths)
     (control : Wire) (hn : (control::L.wires).Nodup) (src dst : List Wire)
     (hs : ∀q,src.count q≤(L.core.y++[L.core.sumCarry]).count q)
@@ -74084,6 +71579,1418 @@ theorem relation552 (b : BasisState) (hz : Clean b) : v552 b=((v361 b) ^^ (v106 
  have nw106 : noWriteBetween SixCarryPrefixData.program 0 105 4348=true := SixCarryMask.nwFast 0 105 4348 (by decide +kernel)
  rw [at_between SixCarryPrefixData.program 0 105 4348 (by decide +kernel) nw106 b] at h
  simpa only [v552,v361,v106] using h
+theorem relation554 (b : BasisState) (hz : Clean b) : v554 b=((v363 b) ^^ (v108 b)) := by
+ have hg : SixCarryPrefixData.program[107]?=some (.CX 4350 4612) := by
+  have h:=lookup_context SixCarryPrefixData.program before0 SixCarryPrefixData.chunk0 after0 0 107 shape0 before_len0 (by rw [len0];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 107 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4612
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ have nw363 : noWriteBetween SixCarryPrefixData.program 0 107 4612=true := SixCarryMask.nwFast 0 107 4612 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 0 107 4612 (by decide +kernel) nw363 b] at h
+ have nw108 : noWriteBetween SixCarryPrefixData.program 0 107 4350=true := SixCarryMask.nwFast 0 107 4350 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 0 107 4350 (by decide +kernel) nw108 b] at h
+ simpa only [v554,v363,v108] using h
+theorem relation555 (b : BasisState) (hz : Clean b) : v555 b=((v364 b) ^^ (v109 b)) := by
+ simpa only [v555,v364,v109] using step_108 b
+theorem relation556 (b : BasisState) (hz : Clean b) : v556 b=((v365 b) ^^ (v110 b)) := by
+ simpa only [v556,v365,v110] using step_109 b
+theorem relation557 (b : BasisState) (hz : Clean b) : v557 b=((v366 b) ^^ (v111 b)) := by
+ simpa only [v557,v366,v111] using step_110 b
+theorem relation558 (b : BasisState) (hz : Clean b) : v558 b=((v367 b) ^^ (v112 b)) := by
+ simpa only [v112,v558,v367] using step_111 b
+theorem relation559 (b : BasisState) (hz : Clean b) : v559 b=((v368 b) ^^ (v113 b)) := by
+ simpa only [v368,v113,v559] using step_112 b
+theorem relation560 (b : BasisState) (hz : Clean b) : v560 b=((v369 b) ^^ (v114 b)) := by
+ simpa only [v560,v369,v114] using step_113 b
+theorem relation561 (b : BasisState) (hz : Clean b) : v561 b=((v370 b) ^^ (v115 b)) := by
+ simpa only [v561,v370,v115] using step_114 b
+theorem relation562 (b : BasisState) (hz : Clean b) : v562 b=((v371 b) ^^ (v116 b)) := by
+ simpa only [v562,v371,v116] using step_115 b
+theorem relation563 (b : BasisState) (hz : Clean b) : v563 b=((v372 b) ^^ (v117 b)) := by
+ simpa only [v563,v372,v117] using step_116 b
+theorem relation564 (b : BasisState) (hz : Clean b) : v564 b=((v373 b) ^^ (v118 b)) := by
+ simpa only [v564,v373,v118] using step_117 b
+theorem relation565 (b : BasisState) (hz : Clean b) : v565 b=((v374 b) ^^ (v119 b)) := by
+ simpa only [v565,v374,v119] using step_118 b
+theorem relation566 (b : BasisState) (hz : Clean b) : v566 b=((v375 b) ^^ (v120 b)) := by
+ simpa only [v120,v566,v375] using step_119 b
+theorem relation567 (b : BasisState) (hz : Clean b) : v567 b=((v376 b) ^^ (v121 b)) := by
+ simpa only [v376,v121,v567] using step_120 b
+theorem relation568 (b : BasisState) (hz : Clean b) : v568 b=((v377 b) ^^ (v122 b)) := by
+ simpa only [v568,v377,v122] using step_121 b
+theorem relation569 (b : BasisState) (hz : Clean b) : v569 b=((v378 b) ^^ (v123 b)) := by
+ simpa only [v569,v378,v123] using step_122 b
+theorem relation570 (b : BasisState) (hz : Clean b) : v570 b=((v379 b) ^^ (v124 b)) := by
+ simpa only [v570,v379,v124] using step_123 b
+theorem relation571 (b : BasisState) (hz : Clean b) : v571 b=((v380 b) ^^ (v125 b)) := by
+ simpa only [v571,v380,v125] using step_124 b
+theorem relation572 (b : BasisState) (hz : Clean b) : v572 b=((v381 b) ^^ (v126 b)) := by
+ simpa only [v572,v381,v126] using step_125 b
+theorem relation604 (b : BasisState) (hz : Clean b) : v604 b=((v413 b) ^^ (v448 b)) := by
+ simpa only [v448,v604,v413] using step_157 b
+theorem relation606 (b : BasisState) (hz : Clean b) : v606 b=((v414 b) ^^ (v1 b)) := by
+ simpa only [v1,v414,v606] using step_160 b
+theorem relation609 (b : BasisState) (hz : Clean b) : v609 b=((v606 b) ^^ (v1 b)) := by
+ simpa only [v609,v606,v1] using step_163 b
+theorem relation769 (b : BasisState) (hz : Clean b) : v769 b=((v157 b) ^^ (v4599 b)) := by
+ have hg : SixCarryPrefixData.program[323]?=some (.CCX 4538 4399 4400) := by
+  have h:=lookup_context SixCarryPrefixData.program before2 SixCarryPrefixData.chunk2 after2 256 67 shape2 before_len2 (by rw [len2];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 323 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4400
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ have nw157 : noWriteBetween SixCarryPrefixData.program 0 323 4400=true := SixCarryMask.nwFast 0 323 4400 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 0 323 4400 (by decide +kernel) nw157 b] at h
+ have nw767 : noWriteBetween SixCarryPrefixData.program 322 323 4538=true := SixCarryMask.nwFast 322 323 4538 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 322 323 4538 (by decide +kernel) nw767 b] at h
+ simpa only [v769,v157,v4599] using h
+theorem relation770 (b : BasisState) (hz : Clean b) : v770 b=((v769 b) ^^ (v28 b)) := by
+ have hg : SixCarryPrefixData.program[324]?=some (.CX 4270 4400) := by
+  have h:=lookup_context SixCarryPrefixData.program before2 SixCarryPrefixData.chunk2 after2 256 68 shape2 before_len2 (by rw [len2];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 324 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4400
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ have nw28 : noWriteBetween SixCarryPrefixData.program 0 324 4270=true := SixCarryMask.nwFast 0 324 4270 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 0 324 4270 (by decide +kernel) nw28 b] at h
+ simpa only [v769,v770,v28] using h
+theorem relation771 (b : BasisState) (hz : Clean b) : v771 b=((v768 b) ^^ (v28 b)) := by
+ have hg : SixCarryPrefixData.program[325]?=some (.CX 4270 4399) := by
+  have h:=lookup_context SixCarryPrefixData.program before2 SixCarryPrefixData.chunk2 after2 256 69 shape2 before_len2 (by rw [len2];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 325 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4399
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ have nw768 : noWriteBetween SixCarryPrefixData.program 323 325 4399=true := SixCarryMask.nwFast 323 325 4399 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 323 325 4399 (by decide +kernel) nw768 b] at h
+ have nw28 : noWriteBetween SixCarryPrefixData.program 0 325 4270=true := SixCarryMask.nwFast 0 325 4270 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 0 325 4270 (by decide +kernel) nw28 b] at h
+ simpa only [v768,v771,v28] using h
+theorem relation772 (b : BasisState) (hz : Clean b) : v772 b=((v767 b) ^^ (v28 b)) := by
+ have hg : SixCarryPrefixData.program[326]?=some (.CX 4270 4538) := by
+  have h:=lookup_context SixCarryPrefixData.program before2 SixCarryPrefixData.chunk2 after2 256 70 shape2 before_len2 (by rw [len2];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 326 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4538
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ have nw28 : noWriteBetween SixCarryPrefixData.program 0 326 4270=true := SixCarryMask.nwFast 0 326 4270 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 0 326 4270 (by decide +kernel) nw28 b] at h
+ have nw767 : noWriteBetween SixCarryPrefixData.program 322 326 4538=true := SixCarryMask.nwFast 322 326 4538 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 322 326 4538 (by decide +kernel) nw767 b] at h
+ simpa only [v772,v28,v767] using h
+theorem relation773 (b : BasisState) (hz : Clean b) : v773 b=((v481 b) ^^ (v29 b)) := by
+ have hg : SixCarryPrefixData.program[327]?=some (.CX 4271 4539) := by
+  have h:=lookup_context SixCarryPrefixData.program before2 SixCarryPrefixData.chunk2 after2 256 71 shape2 before_len2 (by rw [len2];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 327 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4539
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ have nw481 : noWriteBetween SixCarryPrefixData.program 35 327 4539=true := SixCarryMask.nwFast 35 327 4539 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 35 327 4539 (by decide +kernel) nw481 b] at h
+ have nw29 : noWriteBetween SixCarryPrefixData.program 0 327 4271=true := SixCarryMask.nwFast 0 327 4271 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 0 327 4271 (by decide +kernel) nw29 b] at h
+ simpa only [v481,v29,v773] using h
+theorem relation774 (b : BasisState) (hz : Clean b) : v774 b=((v770 b) ^^ (v29 b)) := by
+ have hg : SixCarryPrefixData.program[328]?=some (.CX 4271 4400) := by
+  have h:=lookup_context SixCarryPrefixData.program before2 SixCarryPrefixData.chunk2 after2 256 72 shape2 before_len2 (by rw [len2];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 328 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4400
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ have nw770 : noWriteBetween SixCarryPrefixData.program 325 328 4400=true := SixCarryMask.nwFast 325 328 4400 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 325 328 4400 (by decide +kernel) nw770 b] at h
+ have nw29 : noWriteBetween SixCarryPrefixData.program 0 328 4271=true := SixCarryMask.nwFast 0 328 4271 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 0 328 4271 (by decide +kernel) nw29 b] at h
+ simpa only [v770,v29,v774] using h
+theorem relation777 (b : BasisState) (hz : Clean b) : v777 b=((v774 b) ^^ (v29 b)) := by
+ have hg : SixCarryPrefixData.program[331]?=some (.CX 4271 4400) := by
+  have h:=lookup_context SixCarryPrefixData.program before2 SixCarryPrefixData.chunk2 after2 256 75 shape2 before_len2 (by rw [len2];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 331 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4400
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ have nw29 : noWriteBetween SixCarryPrefixData.program 0 331 4271=true := SixCarryMask.nwFast 0 331 4271 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 0 331 4271 (by decide +kernel) nw29 b] at h
+ have nw774 : noWriteBetween SixCarryPrefixData.program 329 331 4400=true := SixCarryMask.nwFast 329 331 4400 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 329 331 4400 (by decide +kernel) nw774 b] at h
+ simpa only [v777,v29,v774] using h
+theorem relation778 (b : BasisState) (hz : Clean b) : v778 b=((v773 b) ^^ (v29 b)) := by
+ have hg : SixCarryPrefixData.program[332]?=some (.CX 4271 4539) := by
+  have h:=lookup_context SixCarryPrefixData.program before2 SixCarryPrefixData.chunk2 after2 256 76 shape2 before_len2 (by rw [len2];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 332 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4539
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ have nw29 : noWriteBetween SixCarryPrefixData.program 0 332 4271=true := SixCarryMask.nwFast 0 332 4271 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 0 332 4271 (by decide +kernel) nw29 b] at h
+ have nw773 : noWriteBetween SixCarryPrefixData.program 328 332 4539=true := SixCarryMask.nwFast 328 332 4539 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 328 332 4539 (by decide +kernel) nw773 b] at h
+ simpa only [v778,v29,v773] using h
+theorem relation1175 (b : BasisState) (hz : Clean b) : v1175 b=((v548 b) ^^ (v96 b)) := by
+ have hg : SixCarryPrefixData.program[729]?=some (.CX 4338 4606) := by
+  have h:=lookup_context SixCarryPrefixData.program before5 SixCarryPrefixData.chunk5 after5 640 89 shape5 before_len5 (by rw [len5];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 729 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4606
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ have nw96 : noWriteBetween SixCarryPrefixData.program 0 729 4338=true := SixCarryMask.nwFast 0 729 4338 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 0 729 4338 (by decide +kernel) nw96 b] at h
+ have nw548 : noWriteBetween SixCarryPrefixData.program 102 729 4606=true := SixCarryMask.nwFast 102 729 4606 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 102 729 4606 (by decide +kernel) nw548 b] at h
+ simpa only [v96,v548,v1175] using h
+theorem relation1177 (b : BasisState) (hz : Clean b) : v1177 b=((v225 b) ^^ (v4667 b)) := by
+ have hg : SixCarryPrefixData.program[731]?=some (.CCX 4606 4467 4468) := by
+  have h:=lookup_context SixCarryPrefixData.program before5 SixCarryPrefixData.chunk5 after5 640 91 shape5 before_len5 (by rw [len5];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 731 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4468
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ have nw225 : noWriteBetween SixCarryPrefixData.program 0 731 4468=true := SixCarryMask.nwFast 0 731 4468 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 0 731 4468 (by decide +kernel) nw225 b] at h
+ have nw1175 : noWriteBetween SixCarryPrefixData.program 730 731 4606=true := SixCarryMask.nwFast 730 731 4606 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 730 731 4606 (by decide +kernel) nw1175 b] at h
+ simpa only [v1177,v4667,v225] using h
+theorem relation1178 (b : BasisState) (hz : Clean b) : v1178 b=((v1177 b) ^^ (v96 b)) := by
+ have hg : SixCarryPrefixData.program[732]?=some (.CX 4338 4468) := by
+  have h:=lookup_context SixCarryPrefixData.program before5 SixCarryPrefixData.chunk5 after5 640 92 shape5 before_len5 (by rw [len5];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 732 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4468
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ have nw96 : noWriteBetween SixCarryPrefixData.program 0 732 4338=true := SixCarryMask.nwFast 0 732 4338 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 0 732 4338 (by decide +kernel) nw96 b] at h
+ simpa only [v96,v1177,v1178] using h
+theorem relation1181 (b : BasisState) (hz : Clean b) : v1181 b=((v549 b) ^^ (v97 b)) := by
+ simpa only [v97,v549,v1181] using step_735 b
+theorem relation1182 (b : BasisState) (hz : Clean b) : v1182 b=((v1178 b) ^^ (v97 b)) := by
+ have hg : SixCarryPrefixData.program[736]?=some (.CX 4339 4468) := by
+  have h:=lookup_context SixCarryPrefixData.program before5 SixCarryPrefixData.chunk5 after5 640 96 shape5 before_len5 (by rw [len5];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 736 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4468
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ have nw97 : noWriteBetween SixCarryPrefixData.program 0 736 4339=true := SixCarryMask.nwFast 0 736 4339 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 0 736 4339 (by decide +kernel) nw97 b] at h
+ have nw1178 : noWriteBetween SixCarryPrefixData.program 733 736 4468=true := SixCarryMask.nwFast 733 736 4468 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 733 736 4468 (by decide +kernel) nw1178 b] at h
+ simpa only [v97,v1178,v1182] using h
+theorem relation1183 (b : BasisState) (hz : Clean b) : v1183 b=((v226 b) ^^ (v4668 b)) := by
+ simpa only [v226,v4668,v1183] using step_737 b
+theorem relation1184 (b : BasisState) (hz : Clean b) : v1184 b=((v1183 b) ^^ (v97 b)) := by
+ simpa only [v1184,v97,v1183] using step_738 b
+theorem relation1185 (b : BasisState) (hz : Clean b) : v1185 b=((v1182 b) ^^ (v97 b)) := by
+ have hg : SixCarryPrefixData.program[739]?=some (.CX 4339 4468) := by
+  have h:=lookup_context SixCarryPrefixData.program before5 SixCarryPrefixData.chunk5 after5 640 99 shape5 before_len5 (by rw [len5];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 739 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4468
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ have nw97 : noWriteBetween SixCarryPrefixData.program 0 739 4339=true := SixCarryMask.nwFast 0 739 4339 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 0 739 4339 (by decide +kernel) nw97 b] at h
+ have nw1182 : noWriteBetween SixCarryPrefixData.program 737 739 4468=true := SixCarryMask.nwFast 737 739 4468 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 737 739 4468 (by decide +kernel) nw1182 b] at h
+ simpa only [v1185,v1182,v97] using h
+theorem relation1186 (b : BasisState) (hz : Clean b) : v1186 b=((v1181 b) ^^ (v97 b)) := by
+ have hg : SixCarryPrefixData.program[740]?=some (.CX 4339 4607) := by
+  have h:=lookup_context SixCarryPrefixData.program before5 SixCarryPrefixData.chunk5 after5 640 100 shape5 before_len5 (by rw [len5];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 740 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4607
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ have nw97 : noWriteBetween SixCarryPrefixData.program 0 740 4339=true := SixCarryMask.nwFast 0 740 4339 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 0 740 4339 (by decide +kernel) nw97 b] at h
+ have nw1181 : noWriteBetween SixCarryPrefixData.program 736 740 4607=true := SixCarryMask.nwFast 736 740 4607 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 736 740 4607 (by decide +kernel) nw1181 b] at h
+ simpa only [v97,v1186,v1181] using h
+theorem relation1187 (b : BasisState) (hz : Clean b) : v1187 b=((v550 b) ^^ (v98 b)) := by
+ simpa only [v98,v1187,v550] using step_741 b
+theorem relation1188 (b : BasisState) (hz : Clean b) : v1188 b=((v1184 b) ^^ (v98 b)) := by
+ simpa only [v1184,v98,v1188] using step_742 b
+theorem relation1189 (b : BasisState) (hz : Clean b) : v1189 b=((v227 b) ^^ (v4669 b)) := by
+ simpa only [v227,v4669,v1189] using step_743 b
+theorem relation1190 (b : BasisState) (hz : Clean b) : v1190 b=((v1189 b) ^^ (v98 b)) := by
+ simpa only [v98,v1189,v1190] using step_744 b
+theorem relation1191 (b : BasisState) (hz : Clean b) : v1191 b=((v1188 b) ^^ (v98 b)) := by
+ simpa only [v98,v1188,v1191] using step_745 b
+theorem relation1192 (b : BasisState) (hz : Clean b) : v1192 b=((v1187 b) ^^ (v98 b)) := by
+ simpa only [v1192,v98,v1187] using step_746 b
+theorem relation1193 (b : BasisState) (hz : Clean b) : v1193 b=((v551 b) ^^ (v99 b)) := by
+ simpa only [v1193,v99,v551] using step_747 b
+theorem relation1194 (b : BasisState) (hz : Clean b) : v1194 b=((v1190 b) ^^ (v99 b)) := by
+ simpa only [v1194,v99,v1190] using step_748 b
+theorem relation1195 (b : BasisState) (hz : Clean b) : v1195 b=((v228 b) ^^ (v4670 b)) := by
+ have hg : SixCarryPrefixData.program[749]?=some (.CCX 4609 4470 4471) := by
+  have h:=lookup_context SixCarryPrefixData.program before5 SixCarryPrefixData.chunk5 after5 640 109 shape5 before_len5 (by rw [len5];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 749 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4471
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ have nw1193 : noWriteBetween SixCarryPrefixData.program 748 749 4609=true := SixCarryMask.nwFast 748 749 4609 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 748 749 4609 (by decide +kernel) nw1193 b] at h
+ have nw228 : noWriteBetween SixCarryPrefixData.program 0 749 4471=true := SixCarryMask.nwFast 0 749 4471 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 0 749 4471 (by decide +kernel) nw228 b] at h
+ simpa only [v1195,v228,v4670] using h
+theorem relation1196 (b : BasisState) (hz : Clean b) : v1196 b=((v1195 b) ^^ (v99 b)) := by
+ have hg : SixCarryPrefixData.program[750]?=some (.CX 4341 4471) := by
+  have h:=lookup_context SixCarryPrefixData.program before5 SixCarryPrefixData.chunk5 after5 640 110 shape5 before_len5 (by rw [len5];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 750 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4471
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ have nw99 : noWriteBetween SixCarryPrefixData.program 0 750 4341=true := SixCarryMask.nwFast 0 750 4341 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 0 750 4341 (by decide +kernel) nw99 b] at h
+ simpa only [v99,v1195,v1196] using h
+theorem relation1197 (b : BasisState) (hz : Clean b) : v1197 b=((v1194 b) ^^ (v99 b)) := by
+ simpa only [v1194,v99,v1197] using step_751 b
+theorem relation1198 (b : BasisState) (hz : Clean b) : v1198 b=((v1193 b) ^^ (v99 b)) := by
+ simpa only [v1193,v99,v1198] using step_752 b
+theorem relation1199 (b : BasisState) (hz : Clean b) : v1199 b=((v552 b) ^^ (v100 b)) := by
+ have hg : SixCarryPrefixData.program[753]?=some (.CX 4342 4610) := by
+  have h:=lookup_context SixCarryPrefixData.program before5 SixCarryPrefixData.chunk5 after5 640 113 shape5 before_len5 (by rw [len5];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 753 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4610
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ have nw552 : noWriteBetween SixCarryPrefixData.program 106 753 4610=true := SixCarryMask.nwFast 106 753 4610 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 106 753 4610 (by decide +kernel) nw552 b] at h
+ have nw100 : noWriteBetween SixCarryPrefixData.program 0 753 4342=true := SixCarryMask.nwFast 0 753 4342 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 0 753 4342 (by decide +kernel) nw100 b] at h
+ simpa only [v552,v100,v1199] using h
+theorem relation1200 (b : BasisState) (hz : Clean b) : v1200 b=((v1196 b) ^^ (v100 b)) := by
+ have hg : SixCarryPrefixData.program[754]?=some (.CX 4342 4471) := by
+  have h:=lookup_context SixCarryPrefixData.program before5 SixCarryPrefixData.chunk5 after5 640 114 shape5 before_len5 (by rw [len5];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 754 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4471
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ have nw100 : noWriteBetween SixCarryPrefixData.program 0 754 4342=true := SixCarryMask.nwFast 0 754 4342 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 0 754 4342 (by decide +kernel) nw100 b] at h
+ have nw1196 : noWriteBetween SixCarryPrefixData.program 751 754 4471=true := SixCarryMask.nwFast 751 754 4471 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 751 754 4471 (by decide +kernel) nw1196 b] at h
+ simpa only [v1200,v100,v1196] using h
+theorem relation1203 (b : BasisState) (hz : Clean b) : v1203 b=((v1200 b) ^^ (v100 b)) := by
+ have hg : SixCarryPrefixData.program[757]?=some (.CX 4342 4471) := by
+  have h:=lookup_context SixCarryPrefixData.program before5 SixCarryPrefixData.chunk5 after5 640 117 shape5 before_len5 (by rw [len5];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 757 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4471
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ have nw1200 : noWriteBetween SixCarryPrefixData.program 755 757 4471=true := SixCarryMask.nwFast 755 757 4471 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 755 757 4471 (by decide +kernel) nw1200 b] at h
+ have nw100 : noWriteBetween SixCarryPrefixData.program 0 757 4342=true := SixCarryMask.nwFast 0 757 4342 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 0 757 4342 (by decide +kernel) nw100 b] at h
+ simpa only [v1200,v1203,v100] using h
+theorem relation1204 (b : BasisState) (hz : Clean b) : v1204 b=((v1199 b) ^^ (v100 b)) := by
+ have hg : SixCarryPrefixData.program[758]?=some (.CX 4342 4610) := by
+  have h:=lookup_context SixCarryPrefixData.program before5 SixCarryPrefixData.chunk5 after5 640 118 shape5 before_len5 (by rw [len5];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 758 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4610
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ have nw100 : noWriteBetween SixCarryPrefixData.program 0 758 4342=true := SixCarryMask.nwFast 0 758 4342 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 0 758 4342 (by decide +kernel) nw100 b] at h
+ have nw1199 : noWriteBetween SixCarryPrefixData.program 754 758 4610=true := SixCarryMask.nwFast 754 758 4610 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 754 758 4610 (by decide +kernel) nw1199 b] at h
+ simpa only [v100,v1204,v1199] using h
+theorem relation1207 (b : BasisState) (hz : Clean b) : v1207 b=((v230 b) ^^ (v4672 b)) := by
+ have hg : SixCarryPrefixData.program[761]?=some (.CCX 4611 4472 4473) := by
+  have h:=lookup_context SixCarryPrefixData.program before5 SixCarryPrefixData.chunk5 after5 640 121 shape5 before_len5 (by rw [len5];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 761 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4473
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ have nw1205 : noWriteBetween SixCarryPrefixData.program 760 761 4611=true := SixCarryMask.nwFast 760 761 4611 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 760 761 4611 (by decide +kernel) nw1205 b] at h
+ have nw230 : noWriteBetween SixCarryPrefixData.program 0 761 4473=true := SixCarryMask.nwFast 0 761 4473 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 0 761 4473 (by decide +kernel) nw230 b] at h
+ simpa only [v4672,v230,v1207] using h
+theorem relation1208 (b : BasisState) (hz : Clean b) : v1208 b=((v1207 b) ^^ (v101 b)) := by
+ have hg : SixCarryPrefixData.program[762]?=some (.CX 4343 4473) := by
+  have h:=lookup_context SixCarryPrefixData.program before5 SixCarryPrefixData.chunk5 after5 640 122 shape5 before_len5 (by rw [len5];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 762 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4473
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ have nw101 : noWriteBetween SixCarryPrefixData.program 0 762 4343=true := SixCarryMask.nwFast 0 762 4343 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 0 762 4343 (by decide +kernel) nw101 b] at h
+ simpa only [v1208,v101,v1207] using h
+theorem relation1209 (b : BasisState) (hz : Clean b) : v1209 b=((v1206 b) ^^ (v101 b)) := by
+ have hg : SixCarryPrefixData.program[763]?=some (.CX 4343 4472) := by
+  have h:=lookup_context SixCarryPrefixData.program before5 SixCarryPrefixData.chunk5 after5 640 123 shape5 before_len5 (by rw [len5];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 763 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4472
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ have nw101 : noWriteBetween SixCarryPrefixData.program 0 763 4343=true := SixCarryMask.nwFast 0 763 4343 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 0 763 4343 (by decide +kernel) nw101 b] at h
+ have nw1206 : noWriteBetween SixCarryPrefixData.program 761 763 4472=true := SixCarryMask.nwFast 761 763 4472 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 761 763 4472 (by decide +kernel) nw1206 b] at h
+ simpa only [v1209,v101,v1206] using h
+theorem relation1210 (b : BasisState) (hz : Clean b) : v1210 b=((v1205 b) ^^ (v101 b)) := by
+ have hg : SixCarryPrefixData.program[764]?=some (.CX 4343 4611) := by
+  have h:=lookup_context SixCarryPrefixData.program before5 SixCarryPrefixData.chunk5 after5 640 124 shape5 before_len5 (by rw [len5];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 764 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4611
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ have nw101 : noWriteBetween SixCarryPrefixData.program 0 764 4343=true := SixCarryMask.nwFast 0 764 4343 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 0 764 4343 (by decide +kernel) nw101 b] at h
+ have nw1205 : noWriteBetween SixCarryPrefixData.program 760 764 4611=true := SixCarryMask.nwFast 760 764 4611 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 760 764 4611 (by decide +kernel) nw1205 b] at h
+ simpa only [v1210,v101,v1205] using h
+theorem relation1211 (b : BasisState) (hz : Clean b) : v1211 b=((v554 b) ^^ (v102 b)) := by
+ have hg : SixCarryPrefixData.program[765]?=some (.CX 4344 4612) := by
+  have h:=lookup_context SixCarryPrefixData.program before5 SixCarryPrefixData.chunk5 after5 640 125 shape5 before_len5 (by rw [len5];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 765 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4612
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ have nw554 : noWriteBetween SixCarryPrefixData.program 108 765 4612=true := SixCarryMask.nwFast 108 765 4612 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 108 765 4612 (by decide +kernel) nw554 b] at h
+ have nw102 : noWriteBetween SixCarryPrefixData.program 0 765 4344=true := SixCarryMask.nwFast 0 765 4344 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 0 765 4344 (by decide +kernel) nw102 b] at h
+ simpa only [v554,v1211,v102] using h
+theorem relation1212 (b : BasisState) (hz : Clean b) : v1212 b=((v1208 b) ^^ (v102 b)) := by
+ have hg : SixCarryPrefixData.program[766]?=some (.CX 4344 4473) := by
+  have h:=lookup_context SixCarryPrefixData.program before5 SixCarryPrefixData.chunk5 after5 640 126 shape5 before_len5 (by rw [len5];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 766 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4473
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ have nw1208 : noWriteBetween SixCarryPrefixData.program 763 766 4473=true := SixCarryMask.nwFast 763 766 4473 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 763 766 4473 (by decide +kernel) nw1208 b] at h
+ have nw102 : noWriteBetween SixCarryPrefixData.program 0 766 4344=true := SixCarryMask.nwFast 0 766 4344 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 0 766 4344 (by decide +kernel) nw102 b] at h
+ simpa only [v1208,v1212,v102] using h
+theorem relation1213 (b : BasisState) (hz : Clean b) : v1213 b=((v231 b) ^^ (v4673 b)) := by
+ simpa only [v4673,v1213,v231] using step_767 b
+theorem relation1214 (b : BasisState) (hz : Clean b) : v1214 b=((v1213 b) ^^ (v102 b)) := by
+ simpa only [v102,v1213,v1214] using step_768 b
+theorem relation1215 (b : BasisState) (hz : Clean b) : v1215 b=((v1212 b) ^^ (v102 b)) := by
+ simpa only [v1212,v102,v1215] using step_769 b
+theorem relation1216 (b : BasisState) (hz : Clean b) : v1216 b=((v1211 b) ^^ (v102 b)) := by
+ simpa only [v1216,v1211,v102] using step_770 b
+theorem relation1217 (b : BasisState) (hz : Clean b) : v1217 b=((v555 b) ^^ (v103 b)) := by
+ simpa only [v1217,v555,v103] using step_771 b
+theorem relation1218 (b : BasisState) (hz : Clean b) : v1218 b=((v1214 b) ^^ (v103 b)) := by
+ simpa only [v1218,v1214,v103] using step_772 b
+theorem relation1219 (b : BasisState) (hz : Clean b) : v1219 b=((v232 b) ^^ (v4674 b)) := by
+ simpa only [v232,v4674,v1219] using step_773 b
+theorem relation1220 (b : BasisState) (hz : Clean b) : v1220 b=((v1219 b) ^^ (v103 b)) := by
+ simpa only [v1219,v1220,v103] using step_774 b
+theorem relation1221 (b : BasisState) (hz : Clean b) : v1221 b=((v1218 b) ^^ (v103 b)) := by
+ simpa only [v1218,v1221,v103] using step_775 b
+theorem relation1222 (b : BasisState) (hz : Clean b) : v1222 b=((v1217 b) ^^ (v103 b)) := by
+ simpa only [v1217,v1222,v103] using step_776 b
+theorem relation1223 (b : BasisState) (hz : Clean b) : v1223 b=((v556 b) ^^ (v104 b)) := by
+ simpa only [v104,v556,v1223] using step_777 b
+theorem relation1224 (b : BasisState) (hz : Clean b) : v1224 b=((v1220 b) ^^ (v104 b)) := by
+ simpa only [v1224,v1220,v104] using step_778 b
+theorem relation1225 (b : BasisState) (hz : Clean b) : v1225 b=((v233 b) ^^ (v4675 b)) := by
+ simpa only [v1225,v4675,v233] using step_779 b
+theorem relation1226 (b : BasisState) (hz : Clean b) : v1226 b=((v1225 b) ^^ (v104 b)) := by
+ simpa only [v104,v1225,v1226] using step_780 b
+theorem relation1227 (b : BasisState) (hz : Clean b) : v1227 b=((v1224 b) ^^ (v104 b)) := by
+ simpa only [v1224,v1227,v104] using step_781 b
+theorem relation1228 (b : BasisState) (hz : Clean b) : v1228 b=((v1223 b) ^^ (v104 b)) := by
+ simpa only [v104,v1228,v1223] using step_782 b
+theorem relation1229 (b : BasisState) (hz : Clean b) : v1229 b=((v557 b) ^^ (v105 b)) := by
+ simpa only [v105,v557,v1229] using step_783 b
+theorem relation1230 (b : BasisState) (hz : Clean b) : v1230 b=((v1226 b) ^^ (v105 b)) := by
+ simpa only [v105,v1226,v1230] using step_784 b
+theorem relation1231 (b : BasisState) (hz : Clean b) : v1231 b=((v234 b) ^^ (v4676 b)) := by
+ simpa only [v234,v4676,v1231] using step_785 b
+theorem relation1232 (b : BasisState) (hz : Clean b) : v1232 b=((v1231 b) ^^ (v105 b)) := by
+ simpa only [v1232,v105,v1231] using step_786 b
+theorem relation1233 (b : BasisState) (hz : Clean b) : v1233 b=((v1230 b) ^^ (v105 b)) := by
+ simpa only [v1233,v1230,v105] using step_787 b
+theorem relation1234 (b : BasisState) (hz : Clean b) : v1234 b=((v1229 b) ^^ (v105 b)) := by
+ simpa only [v105,v1234,v1229] using step_788 b
+theorem relation1235 (b : BasisState) (hz : Clean b) : v1235 b=((v558 b) ^^ (v106 b)) := by
+ simpa only [v106,v1235,v558] using step_789 b
+theorem relation1236 (b : BasisState) (hz : Clean b) : v1236 b=((v1232 b) ^^ (v106 b)) := by
+ simpa only [v1232,v106,v1236] using step_790 b
+theorem relation1237 (b : BasisState) (hz : Clean b) : v1237 b=((v235 b) ^^ (v4677 b)) := by
+ simpa only [v235,v4677,v1237] using step_791 b
+theorem relation1238 (b : BasisState) (hz : Clean b) : v1238 b=((v1237 b) ^^ (v106 b)) := by
+ simpa only [v106,v1237,v1238] using step_792 b
+theorem relation1239 (b : BasisState) (hz : Clean b) : v1239 b=((v1236 b) ^^ (v106 b)) := by
+ simpa only [v106,v1236,v1239] using step_793 b
+theorem relation1240 (b : BasisState) (hz : Clean b) : v1240 b=((v1235 b) ^^ (v106 b)) := by
+ simpa only [v1240,v106,v1235] using step_794 b
+theorem relation1241 (b : BasisState) (hz : Clean b) : v1241 b=((v559 b) ^^ (v107 b)) := by
+ simpa only [v1241,v107,v559] using step_795 b
+theorem relation1242 (b : BasisState) (hz : Clean b) : v1242 b=((v1238 b) ^^ (v107 b)) := by
+ simpa only [v1242,v107,v1238] using step_796 b
+theorem relation1243 (b : BasisState) (hz : Clean b) : v1243 b=((v236 b) ^^ (v4678 b)) := by
+ simpa only [v1243,v236,v4678] using step_797 b
+theorem relation1244 (b : BasisState) (hz : Clean b) : v1244 b=((v1243 b) ^^ (v107 b)) := by
+ simpa only [v107,v1243,v1244] using step_798 b
+theorem relation1245 (b : BasisState) (hz : Clean b) : v1245 b=((v1242 b) ^^ (v107 b)) := by
+ simpa only [v1242,v107,v1245] using step_799 b
+theorem relation1246 (b : BasisState) (hz : Clean b) : v1246 b=((v1241 b) ^^ (v107 b)) := by
+ simpa only [v1241,v107,v1246] using step_800 b
+theorem relation1247 (b : BasisState) (hz : Clean b) : v1247 b=((v560 b) ^^ (v108 b)) := by
+ simpa only [v560,v108,v1247] using step_801 b
+theorem relation1248 (b : BasisState) (hz : Clean b) : v1248 b=((v1244 b) ^^ (v108 b)) := by
+ simpa only [v1248,v108,v1244] using step_802 b
+theorem relation1249 (b : BasisState) (hz : Clean b) : v1249 b=((v237 b) ^^ (v4679 b)) := by
+ simpa only [v1249,v237,v4679] using step_803 b
+theorem relation1250 (b : BasisState) (hz : Clean b) : v1250 b=((v1249 b) ^^ (v108 b)) := by
+ simpa only [v1249,v1250,v108] using step_804 b
+theorem relation1251 (b : BasisState) (hz : Clean b) : v1251 b=((v1248 b) ^^ (v108 b)) := by
+ simpa only [v1248,v1251,v108] using step_805 b
+theorem relation1252 (b : BasisState) (hz : Clean b) : v1252 b=((v1247 b) ^^ (v108 b)) := by
+ simpa only [v108,v1252,v1247] using step_806 b
+theorem relation1253 (b : BasisState) (hz : Clean b) : v1253 b=((v561 b) ^^ (v109 b)) := by
+ simpa only [v561,v109,v1253] using step_807 b
+theorem relation1254 (b : BasisState) (hz : Clean b) : v1254 b=((v1250 b) ^^ (v109 b)) := by
+ simpa only [v1250,v109,v1254] using step_808 b
+theorem relation1255 (b : BasisState) (hz : Clean b) : v1255 b=((v238 b) ^^ (v4680 b)) := by
+ simpa only [v4680,v238,v1255] using step_809 b
+theorem relation1256 (b : BasisState) (hz : Clean b) : v1256 b=((v1255 b) ^^ (v109 b)) := by
+ simpa only [v1256,v109,v1255] using step_810 b
+theorem relation1257 (b : BasisState) (hz : Clean b) : v1257 b=((v1254 b) ^^ (v109 b)) := by
+ simpa only [v1257,v109,v1254] using step_811 b
+theorem relation1258 (b : BasisState) (hz : Clean b) : v1258 b=((v1253 b) ^^ (v109 b)) := by
+ simpa only [v1258,v109,v1253] using step_812 b
+theorem relation1259 (b : BasisState) (hz : Clean b) : v1259 b=((v562 b) ^^ (v110 b)) := by
+ simpa only [v562,v1259,v110] using step_813 b
+theorem relation1260 (b : BasisState) (hz : Clean b) : v1260 b=((v1256 b) ^^ (v110 b)) := by
+ simpa only [v1256,v1260,v110] using step_814 b
+theorem relation1261 (b : BasisState) (hz : Clean b) : v1261 b=((v239 b) ^^ (v4681 b)) := by
+ simpa only [v4681,v1261,v239] using step_815 b
+theorem relation1262 (b : BasisState) (hz : Clean b) : v1262 b=((v1261 b) ^^ (v110 b)) := by
+ simpa only [v110,v1261,v1262] using step_816 b
+theorem relation1263 (b : BasisState) (hz : Clean b) : v1263 b=((v1260 b) ^^ (v110 b)) := by
+ simpa only [v1260,v110,v1263] using step_817 b
+theorem relation1264 (b : BasisState) (hz : Clean b) : v1264 b=((v1259 b) ^^ (v110 b)) := by
+ simpa only [v1264,v1259,v110] using step_818 b
+theorem relation1265 (b : BasisState) (hz : Clean b) : v1265 b=((v563 b) ^^ (v111 b)) := by
+ simpa only [v1265,v563,v111] using step_819 b
+theorem relation1266 (b : BasisState) (hz : Clean b) : v1266 b=((v1262 b) ^^ (v111 b)) := by
+ simpa only [v1266,v1262,v111] using step_820 b
+theorem relation1267 (b : BasisState) (hz : Clean b) : v1267 b=((v240 b) ^^ (v4682 b)) := by
+ simpa only [v240,v4682,v1267] using step_821 b
+theorem relation1268 (b : BasisState) (hz : Clean b) : v1268 b=((v1267 b) ^^ (v111 b)) := by
+ simpa only [v1267,v1268,v111] using step_822 b
+theorem relation1269 (b : BasisState) (hz : Clean b) : v1269 b=((v1266 b) ^^ (v111 b)) := by
+ simpa only [v1266,v1269,v111] using step_823 b
+theorem relation1270 (b : BasisState) (hz : Clean b) : v1270 b=((v1265 b) ^^ (v111 b)) := by
+ simpa only [v1265,v1270,v111] using step_824 b
+theorem relation1271 (b : BasisState) (hz : Clean b) : v1271 b=((v564 b) ^^ (v112 b)) := by
+ simpa only [v112,v564,v1271] using step_825 b
+theorem relation1272 (b : BasisState) (hz : Clean b) : v1272 b=((v1268 b) ^^ (v112 b)) := by
+ simpa only [v1272,v1268,v112] using step_826 b
+theorem relation1273 (b : BasisState) (hz : Clean b) : v1273 b=((v241 b) ^^ (v4683 b)) := by
+ simpa only [v1273,v4683,v241] using step_827 b
+theorem relation1274 (b : BasisState) (hz : Clean b) : v1274 b=((v1273 b) ^^ (v112 b)) := by
+ simpa only [v112,v1273,v1274] using step_828 b
+theorem relation1275 (b : BasisState) (hz : Clean b) : v1275 b=((v1272 b) ^^ (v112 b)) := by
+ simpa only [v1272,v1275,v112] using step_829 b
+theorem relation1276 (b : BasisState) (hz : Clean b) : v1276 b=((v1271 b) ^^ (v112 b)) := by
+ simpa only [v112,v1276,v1271] using step_830 b
+theorem relation1277 (b : BasisState) (hz : Clean b) : v1277 b=((v565 b) ^^ (v113 b)) := by
+ simpa only [v113,v565,v1277] using step_831 b
+theorem relation1278 (b : BasisState) (hz : Clean b) : v1278 b=((v1274 b) ^^ (v113 b)) := by
+ simpa only [v113,v1274,v1278] using step_832 b
+theorem relation1279 (b : BasisState) (hz : Clean b) : v1279 b=((v242 b) ^^ (v4684 b)) := by
+ simpa only [v242,v4684,v1279] using step_833 b
+theorem relation1280 (b : BasisState) (hz : Clean b) : v1280 b=((v1279 b) ^^ (v113 b)) := by
+ simpa only [v1280,v113,v1279] using step_834 b
+theorem relation1281 (b : BasisState) (hz : Clean b) : v1281 b=((v1278 b) ^^ (v113 b)) := by
+ simpa only [v1281,v1278,v113] using step_835 b
+theorem relation1282 (b : BasisState) (hz : Clean b) : v1282 b=((v1277 b) ^^ (v113 b)) := by
+ simpa only [v113,v1282,v1277] using step_836 b
+theorem relation1283 (b : BasisState) (hz : Clean b) : v1283 b=((v566 b) ^^ (v114 b)) := by
+ simpa only [v114,v1283,v566] using step_837 b
+theorem relation1284 (b : BasisState) (hz : Clean b) : v1284 b=((v1280 b) ^^ (v114 b)) := by
+ simpa only [v1280,v114,v1284] using step_838 b
+theorem relation1285 (b : BasisState) (hz : Clean b) : v1285 b=((v243 b) ^^ (v4685 b)) := by
+ simpa only [v243,v4685,v1285] using step_839 b
+theorem relation1286 (b : BasisState) (hz : Clean b) : v1286 b=((v1285 b) ^^ (v114 b)) := by
+ simpa only [v114,v1285,v1286] using step_840 b
+theorem relation1287 (b : BasisState) (hz : Clean b) : v1287 b=((v1284 b) ^^ (v114 b)) := by
+ simpa only [v114,v1284,v1287] using step_841 b
+theorem relation1288 (b : BasisState) (hz : Clean b) : v1288 b=((v1283 b) ^^ (v114 b)) := by
+ simpa only [v1288,v114,v1283] using step_842 b
+theorem relation1289 (b : BasisState) (hz : Clean b) : v1289 b=((v567 b) ^^ (v115 b)) := by
+ simpa only [v1289,v115,v567] using step_843 b
+theorem relation1290 (b : BasisState) (hz : Clean b) : v1290 b=((v1286 b) ^^ (v115 b)) := by
+ simpa only [v1290,v115,v1286] using step_844 b
+theorem relation1291 (b : BasisState) (hz : Clean b) : v1291 b=((v244 b) ^^ (v4686 b)) := by
+ simpa only [v1291,v244,v4686] using step_845 b
+theorem relation1292 (b : BasisState) (hz : Clean b) : v1292 b=((v1291 b) ^^ (v115 b)) := by
+ simpa only [v115,v1291,v1292] using step_846 b
+theorem relation1293 (b : BasisState) (hz : Clean b) : v1293 b=((v1290 b) ^^ (v115 b)) := by
+ simpa only [v1290,v115,v1293] using step_847 b
+theorem relation1294 (b : BasisState) (hz : Clean b) : v1294 b=((v1289 b) ^^ (v115 b)) := by
+ simpa only [v1289,v115,v1294] using step_848 b
+theorem relation1295 (b : BasisState) (hz : Clean b) : v1295 b=((v568 b) ^^ (v116 b)) := by
+ simpa only [v568,v116,v1295] using step_849 b
+theorem relation1296 (b : BasisState) (hz : Clean b) : v1296 b=((v1292 b) ^^ (v116 b)) := by
+ simpa only [v1296,v116,v1292] using step_850 b
+theorem relation1297 (b : BasisState) (hz : Clean b) : v1297 b=((v245 b) ^^ (v4687 b)) := by
+ simpa only [v1297,v245,v4687] using step_851 b
+theorem relation1298 (b : BasisState) (hz : Clean b) : v1298 b=((v1297 b) ^^ (v116 b)) := by
+ simpa only [v1297,v1298,v116] using step_852 b
+theorem relation1299 (b : BasisState) (hz : Clean b) : v1299 b=((v1296 b) ^^ (v116 b)) := by
+ simpa only [v1296,v1299,v116] using step_853 b
+theorem relation1300 (b : BasisState) (hz : Clean b) : v1300 b=((v1295 b) ^^ (v116 b)) := by
+ simpa only [v116,v1300,v1295] using step_854 b
+theorem relation1301 (b : BasisState) (hz : Clean b) : v1301 b=((v569 b) ^^ (v117 b)) := by
+ simpa only [v569,v117,v1301] using step_855 b
+theorem relation1302 (b : BasisState) (hz : Clean b) : v1302 b=((v1298 b) ^^ (v117 b)) := by
+ simpa only [v1298,v117,v1302] using step_856 b
+theorem relation1303 (b : BasisState) (hz : Clean b) : v1303 b=((v246 b) ^^ (v4688 b)) := by
+ simpa only [v4688,v246,v1303] using step_857 b
+theorem relation1304 (b : BasisState) (hz : Clean b) : v1304 b=((v1303 b) ^^ (v117 b)) := by
+ simpa only [v1304,v117,v1303] using step_858 b
+theorem relation1305 (b : BasisState) (hz : Clean b) : v1305 b=((v1302 b) ^^ (v117 b)) := by
+ simpa only [v1305,v117,v1302] using step_859 b
+theorem relation1306 (b : BasisState) (hz : Clean b) : v1306 b=((v1301 b) ^^ (v117 b)) := by
+ simpa only [v1306,v117,v1301] using step_860 b
+theorem relation1307 (b : BasisState) (hz : Clean b) : v1307 b=((v570 b) ^^ (v118 b)) := by
+ simpa only [v570,v1307,v118] using step_861 b
+theorem relation1308 (b : BasisState) (hz : Clean b) : v1308 b=((v1304 b) ^^ (v118 b)) := by
+ simpa only [v1304,v1308,v118] using step_862 b
+theorem relation1309 (b : BasisState) (hz : Clean b) : v1309 b=((v247 b) ^^ (v4689 b)) := by
+ simpa only [v4689,v1309,v247] using step_863 b
+theorem relation1310 (b : BasisState) (hz : Clean b) : v1310 b=((v1309 b) ^^ (v118 b)) := by
+ simpa only [v118,v1309,v1310] using step_864 b
+theorem relation1311 (b : BasisState) (hz : Clean b) : v1311 b=((v1308 b) ^^ (v118 b)) := by
+ simpa only [v1308,v118,v1311] using step_865 b
+theorem relation1312 (b : BasisState) (hz : Clean b) : v1312 b=((v1307 b) ^^ (v118 b)) := by
+ simpa only [v1312,v1307,v118] using step_866 b
+theorem relation1313 (b : BasisState) (hz : Clean b) : v1313 b=((v571 b) ^^ (v119 b)) := by
+ simpa only [v1313,v571,v119] using step_867 b
+theorem relation1314 (b : BasisState) (hz : Clean b) : v1314 b=((v1310 b) ^^ (v119 b)) := by
+ simpa only [v1314,v1310,v119] using step_868 b
+theorem relation1315 (b : BasisState) (hz : Clean b) : v1315 b=((v248 b) ^^ (v4690 b)) := by
+ simpa only [v248,v4690,v1315] using step_869 b
+theorem relation1316 (b : BasisState) (hz : Clean b) : v1316 b=((v1315 b) ^^ (v119 b)) := by
+ simpa only [v1315,v1316,v119] using step_870 b
+theorem relation1317 (b : BasisState) (hz : Clean b) : v1317 b=((v1314 b) ^^ (v119 b)) := by
+ simpa only [v1314,v1317,v119] using step_871 b
+theorem relation1318 (b : BasisState) (hz : Clean b) : v1318 b=((v1313 b) ^^ (v119 b)) := by
+ simpa only [v1313,v1318,v119] using step_872 b
+theorem relation1319 (b : BasisState) (hz : Clean b) : v1319 b=((v572 b) ^^ (v120 b)) := by
+ simpa only [v120,v572,v1319] using step_873 b
+theorem relation1320 (b : BasisState) (hz : Clean b) : v1320 b=((v1316 b) ^^ (v120 b)) := by
+ simpa only [v1320,v1316,v120] using step_874 b
+theorem relation1323 (b : BasisState) (hz : Clean b) : v1323 b=((v1320 b) ^^ (v120 b)) := by
+ simpa only [v1320,v1323,v120] using step_877 b
+theorem relation1324 (b : BasisState) (hz : Clean b) : v1324 b=((v1319 b) ^^ (v120 b)) := by
+ simpa only [v120,v1324,v1319] using step_878 b
+theorem relation1390 (b : BasisState) (hz : Clean b) : v1390 b=false := by
+ simpa only [v1390] using step_944 b
+theorem relation1393 (b : BasisState) (hz : Clean b) : v1393 b=false := by
+ simpa only [v1393] using step_947 b
+theorem relation1396 (b : BasisState) (hz : Clean b) : v1396 b=false := by
+ simpa only [v1396] using step_950 b
+theorem relation1399 (b : BasisState) (hz : Clean b) : v1399 b=false := by
+ simpa only [v1399] using step_953 b
+theorem relation1400 (b : BasisState) (hz : Clean b) : v1400 b=((v1324 b) ^^ (v120 b)) := by
+ simpa only [v1400,v1324,v120] using step_954 b
+theorem relation1401 (b : BasisState) (hz : Clean b) : v1401 b=((v1400 b) ^^ (v1323 b)) := by
+ simpa only [v1400,v1401,v1323] using step_955 b
+theorem relation1402 (b : BasisState) (hz : Clean b) : v1402 b=false := by
+ simpa only [v1402] using step_956 b
+theorem relation1403 (b : BasisState) (hz : Clean b) : v1403 b=((v1318 b) ^^ (v119 b)) := by
+ simpa only [v1403,v1318,v119] using step_957 b
+theorem relation1404 (b : BasisState) (hz : Clean b) : v1404 b=((v1403 b) ^^ (v1317 b)) := by
+ simpa only [v1403,v1404,v1317] using step_958 b
+theorem relation1405 (b : BasisState) (hz : Clean b) : v1405 b=false := by
+ simpa only [v1405] using step_959 b
+theorem relation1406 (b : BasisState) (hz : Clean b) : v1406 b=((v1312 b) ^^ (v118 b)) := by
+ simpa only [v1312,v118,v1406] using step_960 b
+theorem relation1407 (b : BasisState) (hz : Clean b) : v1407 b=((v1406 b) ^^ (v1311 b)) := by
+ simpa only [v1311,v1406,v1407] using step_961 b
+theorem relation1408 (b : BasisState) (hz : Clean b) : v1408 b=false := by
+ simpa only [v1408] using step_962 b
+theorem relation1409 (b : BasisState) (hz : Clean b) : v1409 b=((v1306 b) ^^ (v117 b)) := by
+ simpa only [v1409,v1306,v117] using step_963 b
+theorem relation1410 (b : BasisState) (hz : Clean b) : v1410 b=((v1409 b) ^^ (v1305 b)) := by
+ simpa only [v1409,v1410,v1305] using step_964 b
+theorem relation1411 (b : BasisState) (hz : Clean b) : v1411 b=false := by
+ simpa only [v1411] using step_965 b
+theorem relation1412 (b : BasisState) (hz : Clean b) : v1412 b=((v1300 b) ^^ (v116 b)) := by
+ simpa only [v116,v1412,v1300] using step_966 b
+theorem relation1413 (b : BasisState) (hz : Clean b) : v1413 b=((v1412 b) ^^ (v1299 b)) := by
+ simpa only [v1299,v1412,v1413] using step_967 b
+theorem relation1414 (b : BasisState) (hz : Clean b) : v1414 b=false := by
+ simpa only [v1414] using step_968 b
+theorem relation1415 (b : BasisState) (hz : Clean b) : v1415 b=((v1294 b) ^^ (v115 b)) := by
+ simpa only [v115,v1294,v1415] using step_969 b
+theorem relation1416 (b : BasisState) (hz : Clean b) : v1416 b=((v1415 b) ^^ (v1293 b)) := by
+ simpa only [v1416,v1293,v1415] using step_970 b
+theorem relation1417 (b : BasisState) (hz : Clean b) : v1417 b=false := by
+ simpa only [v1417] using step_971 b
+theorem relation1418 (b : BasisState) (hz : Clean b) : v1418 b=((v1288 b) ^^ (v114 b)) := by
+ simpa only [v1288,v1418,v114] using step_972 b
+theorem relation1419 (b : BasisState) (hz : Clean b) : v1419 b=((v1418 b) ^^ (v1287 b)) := by
+ simpa only [v1418,v1419,v1287] using step_973 b
+theorem relation1420 (b : BasisState) (hz : Clean b) : v1420 b=false := by
+ simpa only [v1420] using step_974 b
+theorem relation1421 (b : BasisState) (hz : Clean b) : v1421 b=((v1282 b) ^^ (v113 b)) := by
+ simpa only [v113,v1282,v1421] using step_975 b
+theorem relation1422 (b : BasisState) (hz : Clean b) : v1422 b=((v1421 b) ^^ (v1281 b)) := by
+ simpa only [v1281,v1421,v1422] using step_976 b
+theorem relation1423 (b : BasisState) (hz : Clean b) : v1423 b=false := by
+ simpa only [v1423] using step_977 b
+theorem relation1424 (b : BasisState) (hz : Clean b) : v1424 b=((v1276 b) ^^ (v112 b)) := by
+ simpa only [v1424,v1276,v112] using step_978 b
+theorem relation1425 (b : BasisState) (hz : Clean b) : v1425 b=((v1424 b) ^^ (v1275 b)) := by
+ simpa only [v1424,v1425,v1275] using step_979 b
+theorem relation1426 (b : BasisState) (hz : Clean b) : v1426 b=false := by
+ simpa only [v1426] using step_980 b
+theorem relation1427 (b : BasisState) (hz : Clean b) : v1427 b=((v1270 b) ^^ (v111 b)) := by
+ simpa only [v1427,v1270,v111] using step_981 b
+theorem relation1428 (b : BasisState) (hz : Clean b) : v1428 b=((v1427 b) ^^ (v1269 b)) := by
+ simpa only [v1427,v1428,v1269] using step_982 b
+theorem relation1429 (b : BasisState) (hz : Clean b) : v1429 b=false := by
+ simpa only [v1429] using step_983 b
+theorem relation1430 (b : BasisState) (hz : Clean b) : v1430 b=((v1264 b) ^^ (v110 b)) := by
+ simpa only [v1264,v110,v1430] using step_984 b
+theorem relation1431 (b : BasisState) (hz : Clean b) : v1431 b=((v1430 b) ^^ (v1263 b)) := by
+ simpa only [v1263,v1430,v1431] using step_985 b
+theorem relation1432 (b : BasisState) (hz : Clean b) : v1432 b=false := by
+ simpa only [v1432] using step_986 b
+theorem relation1433 (b : BasisState) (hz : Clean b) : v1433 b=((v1258 b) ^^ (v109 b)) := by
+ simpa only [v1433,v1258,v109] using step_987 b
+theorem relation1434 (b : BasisState) (hz : Clean b) : v1434 b=((v1433 b) ^^ (v1257 b)) := by
+ simpa only [v1433,v1434,v1257] using step_988 b
+theorem relation1435 (b : BasisState) (hz : Clean b) : v1435 b=false := by
+ simpa only [v1435] using step_989 b
+theorem relation1436 (b : BasisState) (hz : Clean b) : v1436 b=((v1252 b) ^^ (v108 b)) := by
+ simpa only [v108,v1436,v1252] using step_990 b
+theorem relation1437 (b : BasisState) (hz : Clean b) : v1437 b=((v1436 b) ^^ (v1251 b)) := by
+ simpa only [v1251,v1436,v1437] using step_991 b
+theorem relation1438 (b : BasisState) (hz : Clean b) : v1438 b=false := by
+ simpa only [v1438] using step_992 b
+theorem relation1439 (b : BasisState) (hz : Clean b) : v1439 b=((v1246 b) ^^ (v107 b)) := by
+ simpa only [v107,v1246,v1439] using step_993 b
+theorem relation1440 (b : BasisState) (hz : Clean b) : v1440 b=((v1439 b) ^^ (v1245 b)) := by
+ simpa only [v1440,v1245,v1439] using step_994 b
+theorem relation1441 (b : BasisState) (hz : Clean b) : v1441 b=false := by
+ simpa only [v1441] using step_995 b
+theorem relation1442 (b : BasisState) (hz : Clean b) : v1442 b=((v1240 b) ^^ (v106 b)) := by
+ simpa only [v1240,v1442,v106] using step_996 b
+theorem relation1443 (b : BasisState) (hz : Clean b) : v1443 b=((v1442 b) ^^ (v1239 b)) := by
+ simpa only [v1442,v1443,v1239] using step_997 b
+theorem relation1444 (b : BasisState) (hz : Clean b) : v1444 b=false := by
+ simpa only [v1444] using step_998 b
+theorem relation1445 (b : BasisState) (hz : Clean b) : v1445 b=((v1234 b) ^^ (v105 b)) := by
+ simpa only [v105,v1234,v1445] using step_999 b
+theorem relation1446 (b : BasisState) (hz : Clean b) : v1446 b=((v1445 b) ^^ (v1233 b)) := by
+ simpa only [v1233,v1445,v1446] using step_1000 b
+theorem relation1447 (b : BasisState) (hz : Clean b) : v1447 b=false := by
+ simpa only [v1447] using step_1001 b
+theorem relation1448 (b : BasisState) (hz : Clean b) : v1448 b=((v1228 b) ^^ (v104 b)) := by
+ simpa only [v1448,v1228,v104] using step_1002 b
+theorem relation1449 (b : BasisState) (hz : Clean b) : v1449 b=((v1448 b) ^^ (v1227 b)) := by
+ simpa only [v1448,v1449,v1227] using step_1003 b
+theorem relation1450 (b : BasisState) (hz : Clean b) : v1450 b=false := by
+ simpa only [v1450] using step_1004 b
+theorem relation1451 (b : BasisState) (hz : Clean b) : v1451 b=((v1222 b) ^^ (v103 b)) := by
+ simpa only [v1451,v1222,v103] using step_1005 b
+theorem relation1452 (b : BasisState) (hz : Clean b) : v1452 b=((v1451 b) ^^ (v1221 b)) := by
+ simpa only [v1451,v1452,v1221] using step_1006 b
+theorem relation1453 (b : BasisState) (hz : Clean b) : v1453 b=false := by
+ simpa only [v1453] using step_1007 b
+theorem relation1454 (b : BasisState) (hz : Clean b) : v1454 b=((v1216 b) ^^ (v102 b)) := by
+ simpa only [v1216,v102,v1454] using step_1008 b
+theorem relation1455 (b : BasisState) (hz : Clean b) : v1455 b=((v1454 b) ^^ (v1215 b)) := by
+ simpa only [v1215,v1454,v1455] using step_1009 b
+theorem relation1456 (b : BasisState) (hz : Clean b) : v1456 b=false := by
+ have hg : SixCarryPrefixData.program[1010]?=some (.measureX 4473 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before7 SixCarryPrefixData.chunk7 after7 896 114 shape7 before_len7 (by rw [len7];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1010 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4473
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1456] using h
+theorem relation1457 (b : BasisState) (hz : Clean b) : v1457 b=((v1210 b) ^^ (v101 b)) := by
+ have hg : SixCarryPrefixData.program[1011]?=some (.CX 4343 4611) := by
+  have h:=lookup_context SixCarryPrefixData.program before7 SixCarryPrefixData.chunk7 after7 896 115 shape7 before_len7 (by rw [len7];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1011 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4611
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ have nw1210 : noWriteBetween SixCarryPrefixData.program 765 1011 4611=true := SixCarryMask.nwFast 765 1011 4611 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 765 1011 4611 (by decide +kernel) nw1210 b] at h
+ have nw101 : noWriteBetween SixCarryPrefixData.program 0 1011 4343=true := SixCarryMask.nwFast 0 1011 4343 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 0 1011 4343 (by decide +kernel) nw101 b] at h
+ simpa only [v1457,v1210,v101] using h
+theorem relation1458 (b : BasisState) (hz : Clean b) : v1458 b=((v1457 b) ^^ (v1209 b)) := by
+ have hg : SixCarryPrefixData.program[1012]?=some (.CX 4472 4611) := by
+  have h:=lookup_context SixCarryPrefixData.program before7 SixCarryPrefixData.chunk7 after7 896 116 shape7 before_len7 (by rw [len7];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1012 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4611
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ have nw1209 : noWriteBetween SixCarryPrefixData.program 764 1012 4472=true := SixCarryMask.nwFast 764 1012 4472 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 764 1012 4472 (by decide +kernel) nw1209 b] at h
+ simpa only [v1457,v1458,v1209] using h
+theorem relation1459 (b : BasisState) (hz : Clean b) : v1459 b=false := by
+ have hg : SixCarryPrefixData.program[1013]?=some (.measureX 4472 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before7 SixCarryPrefixData.chunk7 after7 896 117 shape7 before_len7 (by rw [len7];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1013 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4472
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1459] using h
+theorem relation1460 (b : BasisState) (hz : Clean b) : v1460 b=((v1204 b) ^^ (v100 b)) := by
+ have hg : SixCarryPrefixData.program[1014]?=some (.CX 4342 4610) := by
+  have h:=lookup_context SixCarryPrefixData.program before7 SixCarryPrefixData.chunk7 after7 896 118 shape7 before_len7 (by rw [len7];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1014 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4610
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ have nw100 : noWriteBetween SixCarryPrefixData.program 0 1014 4342=true := SixCarryMask.nwFast 0 1014 4342 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 0 1014 4342 (by decide +kernel) nw100 b] at h
+ have nw1204 : noWriteBetween SixCarryPrefixData.program 759 1014 4610=true := SixCarryMask.nwFast 759 1014 4610 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 759 1014 4610 (by decide +kernel) nw1204 b] at h
+ simpa only [v100,v1204,v1460] using h
+theorem relation1461 (b : BasisState) (hz : Clean b) : v1461 b=((v1460 b) ^^ (v1203 b)) := by
+ have hg : SixCarryPrefixData.program[1015]?=some (.CX 4471 4610) := by
+  have h:=lookup_context SixCarryPrefixData.program before7 SixCarryPrefixData.chunk7 after7 896 119 shape7 before_len7 (by rw [len7];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1015 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4610
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ have nw1203 : noWriteBetween SixCarryPrefixData.program 758 1015 4471=true := SixCarryMask.nwFast 758 1015 4471 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 758 1015 4471 (by decide +kernel) nw1203 b] at h
+ simpa only [v1203,v1460,v1461] using h
+theorem relation1462 (b : BasisState) (hz : Clean b) : v1462 b=false := by
+ have hg : SixCarryPrefixData.program[1016]?=some (.measureX 4471 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before7 SixCarryPrefixData.chunk7 after7 896 120 shape7 before_len7 (by rw [len7];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1016 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4471
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1462] using h
+theorem relation1463 (b : BasisState) (hz : Clean b) : v1463 b=((v1198 b) ^^ (v99 b)) := by
+ simpa only [v99,v1198,v1463] using step_1017 b
+theorem relation1464 (b : BasisState) (hz : Clean b) : v1464 b=((v1463 b) ^^ (v1197 b)) := by
+ simpa only [v1464,v1197,v1463] using step_1018 b
+theorem relation1465 (b : BasisState) (hz : Clean b) : v1465 b=false := by
+ have hg : SixCarryPrefixData.program[1019]?=some (.measureX 4470 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before7 SixCarryPrefixData.chunk7 after7 896 123 shape7 before_len7 (by rw [len7];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1019 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4470
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1465] using h
+theorem relation1466 (b : BasisState) (hz : Clean b) : v1466 b=((v1192 b) ^^ (v98 b)) := by
+ simpa only [v1192,v1466,v98] using step_1020 b
+theorem relation1467 (b : BasisState) (hz : Clean b) : v1467 b=((v1466 b) ^^ (v1191 b)) := by
+ simpa only [v1466,v1467,v1191] using step_1021 b
+theorem relation1468 (b : BasisState) (hz : Clean b) : v1468 b=false := by
+ have hg : SixCarryPrefixData.program[1022]?=some (.measureX 4469 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before7 SixCarryPrefixData.chunk7 after7 896 126 shape7 before_len7 (by rw [len7];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1022 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4469
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1468] using h
+theorem relation1469 (b : BasisState) (hz : Clean b) : v1469 b=((v1186 b) ^^ (v97 b)) := by
+ have hg : SixCarryPrefixData.program[1023]?=some (.CX 4339 4607) := by
+  have h:=lookup_context SixCarryPrefixData.program before7 SixCarryPrefixData.chunk7 after7 896 127 shape7 before_len7 (by rw [len7];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1023 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4607
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ have nw97 : noWriteBetween SixCarryPrefixData.program 0 1023 4339=true := SixCarryMask.nwFast 0 1023 4339 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 0 1023 4339 (by decide +kernel) nw97 b] at h
+ have nw1186 : noWriteBetween SixCarryPrefixData.program 741 1023 4607=true := SixCarryMask.nwFast 741 1023 4607 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 741 1023 4607 (by decide +kernel) nw1186 b] at h
+ simpa only [v97,v1186,v1469] using h
+theorem relation1470 (b : BasisState) (hz : Clean b) : v1470 b=((v1469 b) ^^ (v1185 b)) := by
+ have hg : SixCarryPrefixData.program[1024]?=some (.CX 4468 4607) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 0 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1024 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4607
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ have nw1185 : noWriteBetween SixCarryPrefixData.program 740 1024 4468=true := SixCarryMask.nwFast 740 1024 4468 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 740 1024 4468 (by decide +kernel) nw1185 b] at h
+ simpa only [v1185,v1469,v1470] using h
+theorem relation1471 (b : BasisState) (hz : Clean b) : v1471 b=false := by
+ have hg : SixCarryPrefixData.program[1025]?=some (.measureX 4468 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 1 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1025 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4468
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1471] using h
+theorem relation1474 (b : BasisState) (hz : Clean b) : v1474 b=false := by
+ have hg : SixCarryPrefixData.program[1028]?=some (.measureX 4467 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 4 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1028 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4467
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1474] using h
+theorem relation1477 (b : BasisState) (hz : Clean b) : v1477 b=false := by
+ have hg : SixCarryPrefixData.program[1031]?=some (.measureX 4466 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 7 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1031 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4466
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1477] using h
+theorem relation1480 (b : BasisState) (hz : Clean b) : v1480 b=false := by
+ have hg : SixCarryPrefixData.program[1034]?=some (.measureX 4465 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 10 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1034 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4465
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1480] using h
+theorem relation1483 (b : BasisState) (hz : Clean b) : v1483 b=false := by
+ have hg : SixCarryPrefixData.program[1037]?=some (.measureX 4464 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 13 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1037 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4464
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1483] using h
+theorem relation1486 (b : BasisState) (hz : Clean b) : v1486 b=false := by
+ have hg : SixCarryPrefixData.program[1040]?=some (.measureX 4463 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 16 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1040 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4463
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1486] using h
+theorem relation1489 (b : BasisState) (hz : Clean b) : v1489 b=false := by
+ have hg : SixCarryPrefixData.program[1043]?=some (.measureX 4462 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 19 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1043 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4462
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1489] using h
+theorem relation1492 (b : BasisState) (hz : Clean b) : v1492 b=false := by
+ have hg : SixCarryPrefixData.program[1046]?=some (.measureX 4461 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 22 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1046 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4461
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1492] using h
+theorem relation1495 (b : BasisState) (hz : Clean b) : v1495 b=false := by
+ have hg : SixCarryPrefixData.program[1049]?=some (.measureX 4460 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 25 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1049 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4460
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1495] using h
+theorem relation1498 (b : BasisState) (hz : Clean b) : v1498 b=false := by
+ have hg : SixCarryPrefixData.program[1052]?=some (.measureX 4459 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 28 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1052 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4459
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1498] using h
+theorem relation1501 (b : BasisState) (hz : Clean b) : v1501 b=false := by
+ have hg : SixCarryPrefixData.program[1055]?=some (.measureX 4458 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 31 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1055 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4458
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1501] using h
+theorem relation1504 (b : BasisState) (hz : Clean b) : v1504 b=false := by
+ have hg : SixCarryPrefixData.program[1058]?=some (.measureX 4457 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 34 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1058 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4457
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1504] using h
+theorem relation1507 (b : BasisState) (hz : Clean b) : v1507 b=false := by
+ have hg : SixCarryPrefixData.program[1061]?=some (.measureX 4456 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 37 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1061 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4456
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1507] using h
+theorem relation1510 (b : BasisState) (hz : Clean b) : v1510 b=false := by
+ have hg : SixCarryPrefixData.program[1064]?=some (.measureX 4455 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 40 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1064 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4455
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1510] using h
+theorem relation1513 (b : BasisState) (hz : Clean b) : v1513 b=false := by
+ have hg : SixCarryPrefixData.program[1067]?=some (.measureX 4454 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 43 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1067 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4454
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1513] using h
+theorem relation1516 (b : BasisState) (hz : Clean b) : v1516 b=false := by
+ have hg : SixCarryPrefixData.program[1070]?=some (.measureX 4453 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 46 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1070 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4453
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1516] using h
+theorem relation1519 (b : BasisState) (hz : Clean b) : v1519 b=false := by
+ have hg : SixCarryPrefixData.program[1073]?=some (.measureX 4452 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 49 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1073 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4452
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1519] using h
+theorem relation1522 (b : BasisState) (hz : Clean b) : v1522 b=false := by
+ have hg : SixCarryPrefixData.program[1076]?=some (.measureX 4451 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 52 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1076 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4451
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1522] using h
+theorem relation1525 (b : BasisState) (hz : Clean b) : v1525 b=false := by
+ have hg : SixCarryPrefixData.program[1079]?=some (.measureX 4450 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 55 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1079 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4450
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1525] using h
+theorem relation1528 (b : BasisState) (hz : Clean b) : v1528 b=false := by
+ have hg : SixCarryPrefixData.program[1082]?=some (.measureX 4449 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 58 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1082 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4449
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1528] using h
+theorem relation1531 (b : BasisState) (hz : Clean b) : v1531 b=false := by
+ have hg : SixCarryPrefixData.program[1085]?=some (.measureX 4448 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 61 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1085 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4448
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1531] using h
+theorem relation1534 (b : BasisState) (hz : Clean b) : v1534 b=false := by
+ have hg : SixCarryPrefixData.program[1088]?=some (.measureX 4447 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 64 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1088 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4447
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1534] using h
+theorem relation1537 (b : BasisState) (hz : Clean b) : v1537 b=false := by
+ have hg : SixCarryPrefixData.program[1091]?=some (.measureX 4446 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 67 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1091 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4446
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1537] using h
+theorem relation1540 (b : BasisState) (hz : Clean b) : v1540 b=false := by
+ have hg : SixCarryPrefixData.program[1094]?=some (.measureX 4445 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 70 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1094 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4445
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1540] using h
+theorem relation1543 (b : BasisState) (hz : Clean b) : v1543 b=false := by
+ have hg : SixCarryPrefixData.program[1097]?=some (.measureX 4444 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 73 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1097 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4444
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1543] using h
+theorem relation1546 (b : BasisState) (hz : Clean b) : v1546 b=false := by
+ have hg : SixCarryPrefixData.program[1100]?=some (.measureX 4443 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 76 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1100 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4443
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1546] using h
+theorem relation1549 (b : BasisState) (hz : Clean b) : v1549 b=false := by
+ have hg : SixCarryPrefixData.program[1103]?=some (.measureX 4442 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 79 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1103 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4442
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1549] using h
+theorem relation1552 (b : BasisState) (hz : Clean b) : v1552 b=false := by
+ have hg : SixCarryPrefixData.program[1106]?=some (.measureX 4441 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 82 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1106 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4441
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1552] using h
+theorem relation1555 (b : BasisState) (hz : Clean b) : v1555 b=false := by
+ have hg : SixCarryPrefixData.program[1109]?=some (.measureX 4440 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 85 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1109 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4440
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1555] using h
+theorem relation1558 (b : BasisState) (hz : Clean b) : v1558 b=false := by
+ have hg : SixCarryPrefixData.program[1112]?=some (.measureX 4439 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 88 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1112 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4439
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1558] using h
+theorem relation1561 (b : BasisState) (hz : Clean b) : v1561 b=false := by
+ have hg : SixCarryPrefixData.program[1115]?=some (.measureX 4438 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 91 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1115 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4438
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1561] using h
+theorem relation1564 (b : BasisState) (hz : Clean b) : v1564 b=false := by
+ have hg : SixCarryPrefixData.program[1118]?=some (.measureX 4437 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 94 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1118 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4437
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1564] using h
+theorem relation1567 (b : BasisState) (hz : Clean b) : v1567 b=false := by
+ have hg : SixCarryPrefixData.program[1121]?=some (.measureX 4436 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 97 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1121 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4436
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1567] using h
+theorem relation1570 (b : BasisState) (hz : Clean b) : v1570 b=false := by
+ have hg : SixCarryPrefixData.program[1124]?=some (.measureX 4435 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 100 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1124 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4435
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1570] using h
+theorem relation1573 (b : BasisState) (hz : Clean b) : v1573 b=false := by
+ have hg : SixCarryPrefixData.program[1127]?=some (.measureX 4434 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 103 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1127 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4434
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1573] using h
+theorem relation1576 (b : BasisState) (hz : Clean b) : v1576 b=false := by
+ have hg : SixCarryPrefixData.program[1130]?=some (.measureX 4433 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 106 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1130 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4433
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1576] using h
+theorem relation1579 (b : BasisState) (hz : Clean b) : v1579 b=false := by
+ have hg : SixCarryPrefixData.program[1133]?=some (.measureX 4432 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 109 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1133 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4432
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1579] using h
+theorem relation1582 (b : BasisState) (hz : Clean b) : v1582 b=false := by
+ have hg : SixCarryPrefixData.program[1136]?=some (.measureX 4431 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 112 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1136 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4431
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1582] using h
+theorem relation1585 (b : BasisState) (hz : Clean b) : v1585 b=false := by
+ have hg : SixCarryPrefixData.program[1139]?=some (.measureX 4430 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 115 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1139 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4430
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1585] using h
+theorem relation1588 (b : BasisState) (hz : Clean b) : v1588 b=false := by
+ have hg : SixCarryPrefixData.program[1142]?=some (.measureX 4429 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 118 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1142 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4429
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1588] using h
+theorem relation1591 (b : BasisState) (hz : Clean b) : v1591 b=false := by
+ have hg : SixCarryPrefixData.program[1145]?=some (.measureX 4428 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 121 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1145 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4428
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1591] using h
+theorem relation1594 (b : BasisState) (hz : Clean b) : v1594 b=false := by
+ have hg : SixCarryPrefixData.program[1148]?=some (.measureX 4427 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 124 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1148 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4427
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1594] using h
+theorem relation1597 (b : BasisState) (hz : Clean b) : v1597 b=false := by
+ have hg : SixCarryPrefixData.program[1151]?=some (.measureX 4426 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before8 SixCarryPrefixData.chunk8 after8 1024 127 shape8 before_len8 (by rw [len8];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1151 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4426
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1597] using h
+theorem relation1600 (b : BasisState) (hz : Clean b) : v1600 b=false := by
+ have hg : SixCarryPrefixData.program[1154]?=some (.measureX 4425 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before9 SixCarryPrefixData.chunk9 after9 1152 2 shape9 before_len9 (by rw [len9];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1154 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4425
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1600] using h
+theorem relation1603 (b : BasisState) (hz : Clean b) : v1603 b=false := by
+ have hg : SixCarryPrefixData.program[1157]?=some (.measureX 4424 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before9 SixCarryPrefixData.chunk9 after9 1152 5 shape9 before_len9 (by rw [len9];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1157 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4424
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1603] using h
+theorem relation1606 (b : BasisState) (hz : Clean b) : v1606 b=false := by
+ have hg : SixCarryPrefixData.program[1160]?=some (.measureX 4423 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before9 SixCarryPrefixData.chunk9 after9 1152 8 shape9 before_len9 (by rw [len9];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1160 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4423
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1606] using h
+theorem relation1609 (b : BasisState) (hz : Clean b) : v1609 b=false := by
+ have hg : SixCarryPrefixData.program[1163]?=some (.measureX 4422 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before9 SixCarryPrefixData.chunk9 after9 1152 11 shape9 before_len9 (by rw [len9];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1163 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4422
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1609] using h
+theorem relation1612 (b : BasisState) (hz : Clean b) : v1612 b=false := by
+ have hg : SixCarryPrefixData.program[1166]?=some (.measureX 4421 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before9 SixCarryPrefixData.chunk9 after9 1152 14 shape9 before_len9 (by rw [len9];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1166 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4421
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1612] using h
+theorem relation1615 (b : BasisState) (hz : Clean b) : v1615 b=false := by
+ have hg : SixCarryPrefixData.program[1169]?=some (.measureX 4420 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before9 SixCarryPrefixData.chunk9 after9 1152 17 shape9 before_len9 (by rw [len9];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1169 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4420
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1615] using h
+theorem relation1618 (b : BasisState) (hz : Clean b) : v1618 b=false := by
+ have hg : SixCarryPrefixData.program[1172]?=some (.measureX 4419 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before9 SixCarryPrefixData.chunk9 after9 1152 20 shape9 before_len9 (by rw [len9];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1172 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4419
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1618] using h
+theorem relation1621 (b : BasisState) (hz : Clean b) : v1621 b=false := by
+ have hg : SixCarryPrefixData.program[1175]?=some (.measureX 4418 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before9 SixCarryPrefixData.chunk9 after9 1152 23 shape9 before_len9 (by rw [len9];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1175 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4418
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1621] using h
+theorem relation1624 (b : BasisState) (hz : Clean b) : v1624 b=false := by
+ have hg : SixCarryPrefixData.program[1178]?=some (.measureX 4417 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before9 SixCarryPrefixData.chunk9 after9 1152 26 shape9 before_len9 (by rw [len9];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1178 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4417
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1624] using h
+theorem relation1627 (b : BasisState) (hz : Clean b) : v1627 b=false := by
+ have hg : SixCarryPrefixData.program[1181]?=some (.measureX 4416 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before9 SixCarryPrefixData.chunk9 after9 1152 29 shape9 before_len9 (by rw [len9];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1181 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4416
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1627] using h
+theorem relation1630 (b : BasisState) (hz : Clean b) : v1630 b=false := by
+ have hg : SixCarryPrefixData.program[1184]?=some (.measureX 4415 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before9 SixCarryPrefixData.chunk9 after9 1152 32 shape9 before_len9 (by rw [len9];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1184 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4415
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1630] using h
+theorem relation1633 (b : BasisState) (hz : Clean b) : v1633 b=false := by
+ have hg : SixCarryPrefixData.program[1187]?=some (.measureX 4414 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before9 SixCarryPrefixData.chunk9 after9 1152 35 shape9 before_len9 (by rw [len9];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1187 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4414
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1633] using h
+theorem relation1636 (b : BasisState) (hz : Clean b) : v1636 b=false := by
+ have hg : SixCarryPrefixData.program[1190]?=some (.measureX 4413 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before9 SixCarryPrefixData.chunk9 after9 1152 38 shape9 before_len9 (by rw [len9];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1190 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4413
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1636] using h
+theorem relation1639 (b : BasisState) (hz : Clean b) : v1639 b=false := by
+ have hg : SixCarryPrefixData.program[1193]?=some (.measureX 4412 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before9 SixCarryPrefixData.chunk9 after9 1152 41 shape9 before_len9 (by rw [len9];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1193 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4412
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1639] using h
+theorem relation1642 (b : BasisState) (hz : Clean b) : v1642 b=false := by
+ have hg : SixCarryPrefixData.program[1196]?=some (.measureX 4411 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before9 SixCarryPrefixData.chunk9 after9 1152 44 shape9 before_len9 (by rw [len9];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1196 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4411
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1642] using h
+theorem relation1645 (b : BasisState) (hz : Clean b) : v1645 b=false := by
+ have hg : SixCarryPrefixData.program[1199]?=some (.measureX 4410 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before9 SixCarryPrefixData.chunk9 after9 1152 47 shape9 before_len9 (by rw [len9];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1199 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4410
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1645] using h
+theorem relation1648 (b : BasisState) (hz : Clean b) : v1648 b=false := by
+ have hg : SixCarryPrefixData.program[1202]?=some (.measureX 4409 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before9 SixCarryPrefixData.chunk9 after9 1152 50 shape9 before_len9 (by rw [len9];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1202 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4409
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1648] using h
+theorem relation1651 (b : BasisState) (hz : Clean b) : v1651 b=false := by
+ have hg : SixCarryPrefixData.program[1205]?=some (.measureX 4408 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before9 SixCarryPrefixData.chunk9 after9 1152 53 shape9 before_len9 (by rw [len9];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1205 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4408
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1651] using h
+theorem relation1654 (b : BasisState) (hz : Clean b) : v1654 b=false := by
+ have hg : SixCarryPrefixData.program[1208]?=some (.measureX 4407 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before9 SixCarryPrefixData.chunk9 after9 1152 56 shape9 before_len9 (by rw [len9];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1208 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4407
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1654] using h
+theorem relation1657 (b : BasisState) (hz : Clean b) : v1657 b=false := by
+ have hg : SixCarryPrefixData.program[1211]?=some (.measureX 4406 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before9 SixCarryPrefixData.chunk9 after9 1152 59 shape9 before_len9 (by rw [len9];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1211 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4406
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1657] using h
+theorem relation1660 (b : BasisState) (hz : Clean b) : v1660 b=false := by
+ have hg : SixCarryPrefixData.program[1214]?=some (.measureX 4405 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before9 SixCarryPrefixData.chunk9 after9 1152 62 shape9 before_len9 (by rw [len9];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1214 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4405
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1660] using h
+theorem relation1663 (b : BasisState) (hz : Clean b) : v1663 b=false := by
+ have hg : SixCarryPrefixData.program[1217]?=some (.measureX 4404 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before9 SixCarryPrefixData.chunk9 after9 1152 65 shape9 before_len9 (by rw [len9];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1217 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4404
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1663] using h
+theorem relation1666 (b : BasisState) (hz : Clean b) : v1666 b=false := by
+ have hg : SixCarryPrefixData.program[1220]?=some (.measureX 4403 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before9 SixCarryPrefixData.chunk9 after9 1152 68 shape9 before_len9 (by rw [len9];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1220 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4403
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1666] using h
+theorem relation1669 (b : BasisState) (hz : Clean b) : v1669 b=false := by
+ have hg : SixCarryPrefixData.program[1223]?=some (.measureX 4402 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before9 SixCarryPrefixData.chunk9 after9 1152 71 shape9 before_len9 (by rw [len9];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1223 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4402
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1669] using h
+theorem relation1672 (b : BasisState) (hz : Clean b) : v1672 b=false := by
+ have hg : SixCarryPrefixData.program[1226]?=some (.measureX 4401 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before9 SixCarryPrefixData.chunk9 after9 1152 74 shape9 before_len9 (by rw [len9];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1226 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4401
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1672] using h
+theorem relation1673 (b : BasisState) (hz : Clean b) : v1673 b=((v778 b) ^^ (v29 b)) := by
+ have hg : SixCarryPrefixData.program[1227]?=some (.CX 4271 4539) := by
+  have h:=lookup_context SixCarryPrefixData.program before9 SixCarryPrefixData.chunk9 after9 1152 75 shape9 before_len9 (by rw [len9];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1227 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4539
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ have nw778 : noWriteBetween SixCarryPrefixData.program 333 1227 4539=true := SixCarryMask.nwFast 333 1227 4539 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 333 1227 4539 (by decide +kernel) nw778 b] at h
+ have nw29 : noWriteBetween SixCarryPrefixData.program 0 1227 4271=true := SixCarryMask.nwFast 0 1227 4271 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 0 1227 4271 (by decide +kernel) nw29 b] at h
+ simpa only [v1673,v778,v29] using h
+theorem relation1674 (b : BasisState) (hz : Clean b) : v1674 b=((v1673 b) ^^ (v777 b)) := by
+ have hg : SixCarryPrefixData.program[1228]?=some (.CX 4400 4539) := by
+  have h:=lookup_context SixCarryPrefixData.program before9 SixCarryPrefixData.chunk9 after9 1152 76 shape9 before_len9 (by rw [len9];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1228 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4539
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ have nw777 : noWriteBetween SixCarryPrefixData.program 332 1228 4400=true := SixCarryMask.nwFast 332 1228 4400 (by decide +kernel)
+ rw [at_between SixCarryPrefixData.program 332 1228 4400 (by decide +kernel) nw777 b] at h
+ simpa only [v1673,v1674,v777] using h
+theorem relation1675 (b : BasisState) (hz : Clean b) : v1675 b=false := by
+ have hg : SixCarryPrefixData.program[1229]?=some (.measureX 4400 [] []) := by
+  have h:=lookup_context SixCarryPrefixData.program before9 SixCarryPrefixData.chunk9 after9 1152 77 shape9 before_len9 (by rw [len9];decide +kernel)
+  exact h.trans (by decide +kernel)
+ have h:=congrFun (at_succ SixCarryPrefixData.program 1229 (by rw [SixCarryPrefixData.program_length];decide +kernel) b) 4400
+ rw [(List.getElem?_eq_some_iff.mp hg).2] at h
+ simp only [basisStep,writeBit,Function.update_self] at h
+ simpa only [v1675] using h
 end ECDSAAdd.Entrant.NewCarry4901
 end
 end

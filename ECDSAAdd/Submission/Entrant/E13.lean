@@ -1,16 +1,3162 @@
-import ECDSAAdd.Submission.Entrant.Prelude
+import ECDSAAdd.Framework.Syntax
+import ECDSAAdd.Submission.Entrant.E12
+import ECDSAAdd.Framework.Semantics
 import ECDSAAdd.Framework.WireRenamePool
+import ECDSAAdd.Framework.RecordedPaths
+import ECDSAAdd.Submission.Entrant.E01
 import ECDSAAdd.Framework.WireRenameEquivalence
 import ECDSAAdd.Framework.RunAppendAgreement
-import ECDSAAdd.Submission.Entrant.BOptimizations
-import ECDSAAdd.Submission.Entrant.StairSideA
-import ECDSAAdd.Submission.Entrant.QTop
-import ECDSAAdd.Submission.Entrant.Stair44Stock
+import ECDSAAdd.Submission.Entrant.E09
+import ECDSAAdd.Submission.Entrant.E10
+import ECDSAAdd.Submission.Entrant.E03
 import Mathlib.Tactic
-import ECDSAAdd.Framework.Syntax
-import ECDSAAdd.Framework.Semantics
 import ECDSAAdd.Framework.RecordPadding
 
+-- ==== assemble.py: piece CRT [24711..] ====
+section
+set_option linter.unnecessarySeqFocus false
+
+section
+namespace ECDSAAdd.Entrant.StairPacket.Shadow20
+open ECDSAAdd.Arithmetic ECDSAAdd.Arithmetic.MappedCompressed ECDSAAdd.Entrant.IntegerPacket
+open ECDSAAdd.Entrant.StairPacket ECDSAAdd.Entrant.StairPacket.Partial ECDSAAdd.Entrant.StairPacket.GateMirror
+open ECDSAAdd.Baselines ECDSAAdd.Challenge
+
+set_option maxHeartbeats 2500000
+set_option maxRecDepth 25000
+
+theorem ports20_dom {j : Fin 10} {a q : Nat} (ha : a < 20)
+    (hq : q ∈ (IntegerPacket.ports (shape20 j) a).wires) : WindowCovered.domainW (net20 j a q) = true := by
+  have hj := j.isLt
+  simp only [IntegerPacket.ports, shape20, smallBits20, sbP20, start20, SkywalkIntegerLayout.wires,
+    SkywalkIntegerLayout.ah, SkywalkIntegerLayout.bh, List.mem_append, List.mem_cons,
+    List.mem_range'_1, List.not_mem_nil, or_false] at hq
+  rw [WindowCovered.dom_iff]
+  unfold net20 OB5.sig start20
+  split
+  all_goals
+    repeat' first | cases_type And | cases_type Or
+    all_goals try simp only [Wire] at *
+    all_goals omega
+
+theorem routed20_cov (j : Fin 10) (a n : Nat) (bound : a + n ≤ 20) :
+    WindowCovered.CoveredW (routed20 j a n) ∧ WindowCovered.CoveredW (unrouted20 j a n) := by
+  induction n generalizing a with
+  | zero => constructor <;> intro q h <;> simp [routed20, unrouted20, wires] at h
+  | succ n ih =>
+    have ha : a < 20 := by omega
+    have step := skywalkIntegerTick_wires_subset _ (IntegerPacket.ok (shape20 j) ⟨a, ha⟩)
+    have hn : 0 < (IntegerPacket.ports (shape20 j) a).half.length := by simp [SkywalkIntegerLayout.half]
+    have ustep := ECDSAAdd.Entrant.W.ReverseCarry.receiverUntick_support (IntegerPacket.ports (shape20 j) a) _
+      (IntegerPacket.ok (shape20 j) ⟨a, ha⟩) hn le_rfl
+    have sub := ih (a + 1) (by omega)
+    have ok (P : Program) (hp : wires P ⊆ (IntegerPacket.ports (shape20 j) a).wires.toFinset) :
+        WindowCovered.CoveredW (renameProgram (net20 j a) P) := by
+      intro q hq
+      rw [renameProgram_support] at hq
+      obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hq
+      exact ports20_dom ha (List.mem_toFinset.mp (hp hx))
+    exact ⟨WindowCovered.appW (ok _ step.1) sub.1, WindowCovered.appW sub.2 (ok _ ustep)⟩
+
+theorem pull_routed20 (j : Fin 10) (i n : Nat) (bound : i + n ≤ 20) (m : List Bool) (s : State) :
+    pullState (windowNet20 j) (run (routed20 j i n) m s) =
+      run (IntegerPacket.seq (shape20 j) i n) m (pullState (windowNet20 j) s) := by
+  rw [(fixed_route20 j i n bound).1, run_rename _ (net20_injective j)]
+
+theorem route20_frame (j : Fin 10) (i n : Nat) (bound : i + n ≤ 20) (z : SkywalkRails.State)
+    (odd : (z.a + z.b) % 2 = 1) :
+    Triple (onRails20 j i z) (routed20 j i n) (onRails20 j (i + n) (SkywalkTrace.next^[n] z)) := by
+  intro s m hready
+  have h := IntegerPacket.semantic (shape20 j) i n bound z odd (pullState (windowNet20 j) s) m hready
+  rw [← pull_routed20 j i n bound m s] at h
+  exact h
+
+theorem route20_records (j : Fin 10) (i n : Nat) (bound : i + n ≤ 20) (z : SkywalkRails.State)
+    (odd : (z.a + z.b) % 2 = 1) (s : State) (m : List Bool) (h : onRails20 j i z s.basis) :
+    readCells (shape20 j) i n (mappedBasis20 j (run (routed20 j i n) m s).basis) = SkywalkTrace.trace n z ∧
+    ∀ d < i, cell (shape20 j) d (mappedBasis20 j (run (routed20 j i n) m s).basis) =
+      cell (shape20 j) d (mappedBasis20 j s.basis) := by
+  have hh := IntegerPacket.records (shape20 j) i n bound z odd (pullState (windowNet20 j) s) m h
+  rw [← pull_routed20 j i n bound m s] at hh
+  exact hh
+
+theorem route20_undo (j : Fin 10) (i n : Nat) (bound : i + n ≤ 20) (z : SkywalkRails.State)
+    (odd : (z.a + z.b) % 2 = 1) :
+    Restores (onRails20 j i z) (routed20 j i n) (unrouted20 j i n) := by
+  intro s m t hready
+  have forward := pull_routed20 j i n bound m s
+  let actual := run (routed20 j i n) m s
+  have bk : pullState (windowNet20 j) (run (unrouted20 j i n) t actual) =
+      run (IntegerPacket.backR (shape20 j) i n) t (pullState (windowNet20 j) actual) := by
+    rw [(fixed_route20 j i n bound).2, run_rename _ (net20_injective j)]
+  have fin := IntegerPacket.roundtripR (shape20 j) i n bound z odd (pullState (windowNet20 j) s) m t hready
+  change pullState (windowNet20 j) actual = _ at forward
+  rw [forward, fin] at bk
+  apply congrArg₂ State.mk (congrArg State.phase bk)
+  funext q
+  have h := congrArg (fun x : State => x.basis (windowNet20 j q)) bk
+  change (run (unrouted20 j i n) t actual).basis (windowNet20 j (windowNet20 j q)) =
+    s.basis (windowNet20 j (windowNet20 j q)) at h
+  rwa [net20_invol j q] at h
+
+end ECDSAAdd.Entrant.StairPacket.Shadow20
+end
+
+section
+
+/-! ### Section 2 (margin 21): fine limb `limb b k = 2^(b+k)`; the corner `far ∧ farKey20 = 0` is isolated. -/
+
+namespace ECDSAAdd.Entrant.StairPacket.Shadow20
+
+section ShadowMath
+set_option exponentiation.threshold 1024
+open SkywalkNat IntegerHigh Shadow HighBankSum
+
+def EndSmall20 (b : Nat) (z : SkywalkNat.State) : Prop :=
+  min (step^[20] z).u (step^[20] z).v < 2 ^ b
+
+def Small20 (b : Nat) (z : SkywalkNat.State) : Prop :=
+  Shadow7.SmallIfFar b 20 z ∧ EndSmall20 b z
+
+theorem inputs20 (x p t : Nat) (hx : x < 2 ^ 256) (hp : p < 2 ^ 256) (ht : t ≤ 492) :
+    Small20 (sbP20 t) (step^[t] (init x p)) := by
+  have hb : sbP20 t = (492 - t) / 2 := rfl
+  refine ⟨?_, ?_⟩
+  · intro hfar
+    have pos : 0 < limb (sbP20 t) 20 := by unfold limb; exact Nat.two_pow_pos _
+    have hf := (Nat.le_div_iff_mul_le pos).mp hfar
+    have he : limb (sbP20 t) 20 = 2 ^ (sbP20 t + 20) := rfl
+    rw [he] at hf
+    obtain ⟨a, c, hac, hu, hv⟩ := Shadow7.Envelope.budget x p hx hp t
+    have hbig : 2 ^ (sbP20 t + 20) ≤ (step^[t] (init x p)).u ∨
+        2 ^ (sbP20 t + 20) ≤ (step^[t] (init x p)).v := by omega
+    rcases hbig with h | h
+    · have ex : sbP20 t + 20 < 256 - a := (Nat.pow_lt_pow_iff_right (by decide)).mp (lt_of_le_of_lt h hu)
+      exact lt_of_le_of_lt (min_le_right _ _)
+        (lt_of_lt_of_le hv (Nat.pow_le_pow_right (by decide) (by omega)))
+    · have ex : sbP20 t + 20 < 256 - c := (Nat.pow_lt_pow_iff_right (by decide)).mp (lt_of_le_of_lt h hv)
+      exact lt_of_le_of_lt (min_le_left _ _)
+        (lt_of_lt_of_le hu (Nat.pow_le_pow_right (by decide) (by omega)))
+  · have h := Shadow7.Envelope.min_lt x p hx hp (20 + t)
+    rw [Function.iterate_add_apply] at h
+    have e : 256 - (20 + t + 1) / 2 ≤ sbP20 t := by omega
+    exact lt_of_lt_of_le h (Nat.pow_le_pow_right (by decide) e)
+
+theorem scale20 (b : Nat) : limb b 20 = 2 ^ 20 * 2 ^ b := by
+  rw [limb, show b + 20 = 20 + b by omega, pow_add]
+
+/-- The exact guard of a 20-tick block fits one fine limb. -/
+theorem guard_tight20 (b s : Nat) (hs : s < 2 ^ b) : guard 20 s + s ≤ limb b 20 :=
+  guard_limb b 20 s hs
+
+theorem rail20 (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2 ^ b) (hfar : far b 20 z) :
+    let r := reduced b 20 z
+    let D := 2 ^ b * (high b 20 z - 1)
+    (2 ^ b ≤ z.u → r.v = z.v ∧ z.u = r.u + 2 ^ 20 * D ∧ guard 20 r.v ≤ r.u) ∧
+    (z.u < 2 ^ b → r.u = z.u ∧ z.v = r.v + 2 ^ 20 * D ∧ guard 20 r.u ≤ r.v) := by
+  dsimp only
+  have hr := (represented b 20 z small hfar).2.1
+  have amount : gap b 20 z = 2 ^ 20 * (2 ^ b * (high b 20 z - 1)) := by rw [gap, scale20]; ring
+  have base : 2 ^ b ≤ limb b 20 := Nat.pow_le_pow_right (by decide) (by omega)
+  constructor
+  · intro h
+    have sh : z.v < 2 ^ b := by omega
+    rw [reduced, if_pos hfar, if_pos h] at hr ⊢
+    dsimp only at hr ⊢
+    exact ⟨rfl, by omega, by have t := guard_tight20 b z.v sh; omega⟩
+  · intro h
+    rw [reduced, if_pos hfar, if_neg (Nat.not_le.mpr h)] at hr ⊢
+    dsimp only at hr ⊢
+    exact ⟨rfl, by omega, by have t := guard_tight20 b z.u h; omega⟩
+
+theorem shadow_odd20 (b : Nat) (z : SkywalkNat.State) (small : Shadow7.SmallIfFar b 20 z)
+    (odd : z.v % 2 = 1) : (reduced b 20 z).v % 2 = 1 := by
+  by_cases f : far b 20 z
+  · have h := rail20 b z (small f) f
+    by_cases hu : 2 ^ b ≤ z.u
+    · rw [(h.1 hu).1]; exact odd
+    · have hv := (h.2 (Nat.lt_of_not_ge hu)).2.1
+      change z.v = (reduced b 20 z).v + 1048576 * _ at hv
+      omega
+  · simpa [reduced, f] using odd
+
+theorem true_records20 (b : Nat) (z : SkywalkNat.State) (small : Shadow7.SmallIfFar b 20 z)
+    (odd : z.v % 2 = 1) (G S : Bool) :
+    let T := reduced b 20 z
+    SkywalkTrace.trace 20 (SkywalkRails.encode G S T.u T.v) =
+      SkywalkTrace.trace 20 (SkywalkRails.encode G S z.u z.v) := by
+  by_cases f : far b 20 z
+  · have h := (represented b 20 z (small f) f).1
+    have o := shadow_odd20 b z small odd
+    exact (IntegerHigh.trace_eq h G S G S (by omega) odd (by omega) o).symm
+  · simp [reduced, f]
+
+/-- Every 20-tick block's 10-tick suffix plus its 3 shadow flags lands in the 63,145-row archive table. -/
+theorem interrupted_row20 (b : Nat) (z : SkywalkNat.State) (small : Shadow7.SmallIfFar b 20 z)
+    (odd : z.v % 2 = 1) (G S cross : Bool) (cells : List (Bool × Bool))
+    (records : let T := reduced b 20 z
+      cells = SkywalkTrace.trace 20 (SkywalkRails.encode G S T.u T.v)) :
+    let hfar := decide (far b 20 z)
+    let u := hfar && StairArchiveTrace.afterFlags (decide (z.v < z.u)) (cells.take 10)
+    ∃ row < 63145, ∀ q < 23,
+      (StairArchiveRaw.rawCol q).testBit row =
+        StairArchiveRaw.rawBit (StairArchiveRaw.read (cells.drop 10)) hfar u (hfar && cross) q := by
+  rw [records.trans (true_records20 b z small odd G S)]
+  by_cases f : far b 20 z
+  · simpa only [f, decide_true, Bool.true_and] using
+      StairArchiveTrace.far_suffix 10 (represented b 20 z (small f) f).1 G S cross (by omega) odd
+  · simpa only [f, decide_false, Bool.false_and] using
+      StairArchiveTrace.near_suffix 10 z G S (by omega) odd
+
+/-- Far endpoint law at unit `2^b` (margin 21): crossing digit and shifted high correction. -/
+theorem far_result20 (b w : Nat) (z : SkywalkNat.State) (small : Small20 b z)
+    (hfar : far b 20 z) (odd : z.v % 2 = 1) (enough : high b 20 z + 1 < 2 ^ w) :
+    let r := reduced b 20 z
+    let S := total (step^[20] r)
+    let F := total (step^[20] z)
+    let t := if 2 ^ b ≤ z.u then 0 else wait 20 z.u
+    let d := S / 2 ^ b / 2 ^ t
+    let neg := cross17 d && (!(decide (2 ^ b ≤ z.u)) && negative (oddBits (letters 20 r)))
+    d + 1 = (cross17 d).toNat + 2 * (!neg).toNat ∧
+      F / 2 ^ b = 2 ^ t * HighBankAdjust.adjusted (high b 20 z) w (cross17 d) neg +
+        S / 2 ^ b % 2 ^ t := by
+  let r := reduced b 20 z
+  let H := high b 20 z
+  let V := 2 ^ b
+  let D := V * (H - 1)
+  have hsm : min z.u z.v < 2 ^ b := small.1 hfar
+  have sides := rail20 b z hsm hfar
+  have bounds := (represented b 20 z hsm hfar).2
+  rw [scale20] at bounds
+  have hH : 2 ≤ H := hfar
+  dsimp only
+  by_cases h : 2 ^ b ≤ z.u
+  · obtain ⟨eqV, eqU, guarded⟩ := sides.1 h
+    have shape : z = ⟨r.u + 2 ^ 20 * D, r.v⟩ := SkywalkNat.State.ext eqU eqV.symm
+    have short : r.v < V := by dsimp [r]; omega
+    have rodd : r.v % 2 = 1 := eqV ▸ odd
+    have dcap := left_digit17 20 r.u r.v V guarded rodd short bounds.1 bounds.2
+    change total (step^[20] r) / V = 1 ∨ total (step^[20] r) / V = 2 at dcap
+    have room : H - 1 + total (step^[20] r) / V < 2 ^ w := by change H + 1 < 2 ^ w at enough; omega
+    have outcome := HighBankSum.left17 20 r.u r.v H w b guarded rodd short bounds.1 bounds.2 hH room
+    rw [← shape] at outcome
+    simpa only [if_pos h, decide_eq_true h, Bool.not_true, Bool.false_and, Bool.and_false,
+      Bool.not_false, Bool.toNat_true, Nat.mul_one, pow_zero, Nat.div_one, one_mul, Nat.mod_one,
+      Nat.add_zero] using outcome
+  · obtain ⟨eqU, eqV, guarded⟩ := sides.2 (Nat.lt_of_not_ge h)
+    have shape : z = ⟨r.u, r.v + 2 ^ 20 * D⟩ := SkywalkNat.State.ext eqU.symm eqV
+    have short : r.u < V := by dsimp [r]; omega
+    have rodd : r.v % 2 = 1 := by change z.v = r.v + 1048576 * D at eqV; omega
+    have dcap := (right_digit17 20 r.v r.u V guarded rodd short
+      (by simpa only [Nat.add_comm r.v r.u] using bounds.1)
+      (by simpa only [Nat.add_comm r.v r.u] using bounds.2)).1
+    change total (step^[20] r) / (2 ^ (wait 20 r.u) * V) = 0 ∨
+      total (step^[20] r) / (2 ^ (wait 20 r.u) * V) = 1 ∨
+      total (step^[20] r) / (2 ^ (wait 20 r.u) * V) = 2 at dcap
+    rw [Nat.mul_comm (2 ^ _) V, ← Nat.div_div_eq_div_mul] at dcap
+    have room : H - 1 + total (step^[20] r) / V / 2 ^ (wait 20 r.u) < 2 ^ w := by
+      change H + 1 < 2 ^ w at enough; omega
+    have outcome := HighBankSum.right17 20 r.v r.u H w b (by decide) guarded rodd short
+      (by simpa only [Nat.add_comm r.v r.u] using bounds.1)
+      (by simpa only [Nat.add_comm r.v r.u] using bounds.2) hH room
+    rw [← shape] at outcome
+    have waits : wait 20 z.u = wait 20 r.u := congrArg (wait 20) eqU.symm
+    simpa only [if_neg h, decide_eq_false h, Bool.not_false, Bool.true_and, waits] using outcome
+
+theorem near_result20 (b : Nat) (z : SkywalkNat.State) (close : ¬ far b 20 z) :
+    reduced b 20 z = z ∧ total (step^[20] z) / 2 ^ b < 2 ^ 21 := by
+  refine ⟨by simp [reduced, close], ?_⟩
+  have lt : (z.u + z.v) / limb b 20 < 2 := Nat.lt_of_not_ge close
+  have lim := (Nat.div_lt_iff_lt_mul (by unfold limb; positivity)).mp lt
+  rw [scale20] at lim
+  have noninc := iter_sum_nonincrease 20 z
+  apply (Nat.div_lt_iff_lt_mul (by positivity)).mpr
+  dsimp only [total]
+  omega
+
+/-- Margin-21 row bound: the reduced end total is below `2^(b+21)`. -/
+theorem inputTight21 (b : Nat) (z : SkywalkNat.State) (small : Shadow7.SmallIfFar b 20 z) :
+    let a := step^[20] (reduced b 20 z)
+    (a.u + a.v) / 2 ^ b < 2 ^ 21 := by
+  have upper : (reduced b 20 z).u + (reduced b 20 z).v < 2 * limb b 20 := by
+    by_cases f : far b 20 z
+    · exact (represented b 20 z (small f) f).2.2
+    · have low : (z.u + z.v) / limb b 20 < 2 := Nat.lt_of_not_ge f
+      simpa only [reduced, if_neg f] using (Nat.div_lt_iff_lt_mul (by unfold limb; positivity)).mp low
+  dsimp only
+  have noninc := iter_sum_nonincrease 20 (reduced b 20 z)
+  apply (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos b)).mpr
+  rw [scale20] at upper
+  have e20 : (2:Nat) ^ 20 = 1048576 := by norm_num
+  have e21 : (2:Nat) ^ 21 = 2097152 := by norm_num
+  rw [e20] at upper
+  rw [e21]
+  omega
+
+/-- Companion row (margin-21 form of `inputRow20`): after the block `a.u < 2^20*2^b`; and if `a.u ≥ 2^b`
+while `min a.u a.v < 2^b`, then `a.u+a.v < 2^20*2^b`. -/
+theorem inputRow19 (b : Nat) (z : SkywalkNat.State) (small : Shadow7.SmallIfFar b 20 z) :
+    let a := step^[20] (reduced b 20 z)
+    a.u < 2 ^ 20 * 2 ^ b ∧ (min a.u a.v < 2 ^ b → 2 ^ b ≤ a.u → a.u + a.v < 2 ^ 20 * 2 ^ b) := by
+  have hb := Nat.two_pow_pos b
+  have hS : (reduced b 20 z).u + (reduced b 20 z).v < 2 ^ 21 * 2 ^ b := by
+    by_cases f : far b 20 z
+    · have upper := (represented b 20 z (small f) f).2.2
+      rw [scale20] at upper
+      omega
+    · simp only [reduced, if_neg f]
+      have upper := (Nat.div_lt_iff_lt_mul (by unfold limb; positivity)).mp (Nat.lt_of_not_ge f)
+      rw [scale20] at upper
+      omega
+  dsimp only
+  rw [show (20 : Nat) = 18 + 1 + 1 from rfl, Function.iterate_succ_apply', Function.iterate_succ_apply']
+  have hc0 := iter_sum_nonincrease 18 (reduced b 20 z)
+  generalize step^[18] (reduced b 20 z) = c at hc0 ⊢
+  have h1 := LeaveShadowRails.step_u_half' c
+  have h2 := step_sum_nonincrease c
+  generalize step c = d at h1 h2 ⊢
+  have h3 := LeaveShadowRails.step_u_half' d
+  refine ⟨by omega, fun hmin hlong => ?_⟩
+  unfold step at hmin hlong ⊢
+  split_ifs at hmin hlong ⊢ <;> (try dsimp only at hmin hlong ⊢) <;> omega
+
+/-! ### The farKey-0 corner (20-tick copy of the 15-tick margin-16 block) -/
+
+/-- The farKey the leave reads: 0 when u is long at the start, else the number of even ticks of the short u. -/
+def farKey20 (b : Nat) (z : SkywalkNat.State) : Nat := if 2 ^ b ≤ z.u then 0 else wait 20 z.u
+
+theorem farKey20_le (b : Nat) (z : SkywalkNat.State) : farKey20 b z ≤ 20 := by
+  unfold farKey20; split
+  · omega
+  · exact wait_le 20 z.u
+
+/-- End states of a far block: the reduced walk plus the shifted gap on the rail that ends long. -/
+theorem gapShape20 (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2 ^ b) (f : far b 20 z) :
+    (farKey20 b z = 20 → (step^[20] z).u = (step^[20] (reduced b 20 z)).u ∧
+        (step^[20] z).v = (step^[20] (reduced b 20 z)).v + 2 ^ 20 * (2 ^ b * (high b 20 z - 1))) ∧
+    (farKey20 b z < 20 → (step^[20] z).u = (step^[20] (reduced b 20 z)).u +
+        2 ^ (farKey20 b z) * (2 ^ b * (high b 20 z - 1)) ∧
+        (step^[20] z).v = (step^[20] (reduced b 20 z)).v) := by
+  have side := rail20 b z small f
+  by_cases long : 2 ^ b ≤ z.u
+  · obtain ⟨rv, fullU, valid⟩ := side.1 long
+    have shape : z = ⟨(reduced b 20 z).u + 2 ^ 20 * (2 ^ b * (high b 20 z - 1)), (reduced b 20 z).v⟩ :=
+      SkywalkNat.State.ext fullU rv.symm
+    have result := long_u 20 (reduced b 20 z).u (reduced b 20 z).v (2 ^ b * (high b 20 z - 1)) valid
+    rw [← shape, show (⟨(reduced b 20 z).u, (reduced b 20 z).v⟩ : SkywalkNat.State) = reduced b 20 z
+      from rfl] at result
+    have k0 : farKey20 b z = 0 := by rw [farKey20, if_pos long]
+    rw [k0, pow_zero, one_mul]
+    exact ⟨fun h => absurd h (by decide), fun _ => ⟨by rw [result], by rw [result]⟩⟩
+  · obtain ⟨ru, fullV, valid⟩ := side.2 (Nat.lt_of_not_ge long)
+    have shape : z = ⟨(reduced b 20 z).u, (reduced b 20 z).v + 2 ^ 20 * (2 ^ b * (high b 20 z - 1))⟩ :=
+      SkywalkNat.State.ext ru.symm fullV
+    have result := long_v 20 (reduced b 20 z).v (reduced b 20 z).u (2 ^ b * (high b 20 z - 1)) valid
+    rw [← shape, show (⟨(reduced b 20 z).u, (reduced b 20 z).v⟩ : SkywalkNat.State) = reduced b 20 z
+      from rfl] at result
+    have result' : step^[20] z = (if wait 20 (reduced b 20 z).u = 20 then
+        (⟨(step^[20] (reduced b 20 z)).u,
+          (step^[20] (reduced b 20 z)).v + 2 ^ (wait 20 (reduced b 20 z).u) * (2 ^ b * (high b 20 z - 1))⟩ :
+          SkywalkNat.State)
+      else ⟨(step^[20] (reduced b 20 z)).u + 2 ^ (wait 20 (reduced b 20 z).u) * (2 ^ b * (high b 20 z - 1)),
+          (step^[20] (reduced b 20 z)).v⟩) := result
+    have kw : farKey20 b z = wait 20 (reduced b 20 z).u := by rw [farKey20, if_neg long, ru]
+    rw [kw]
+    constructor
+    · intro h
+      rw [result']
+      simp only [h, ite_true, and_self]
+    · intro h
+      have hc : (wait 20 (reduced b 20 z).u = 20) = False := eq_false (Nat.ne_of_lt h)
+      rw [result']
+      simp only [hc, ite_false, and_self]
+
+/-- Unit `2^b`: both rails keep their low `b` bits. -/
+theorem limbGaps21 (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2 ^ b) :
+    let F := step^[20] z
+    let r := step^[20] (reduced b 20 z)
+    ∃ a c : Nat, F.u = r.u + 2 ^ b * a ∧ F.v = r.v + 2 ^ b * c := by
+  by_cases f : far b 20 z
+  · obtain ⟨last, early⟩ := gapShape20 b z small f
+    try dsimp only at last early ⊢
+    by_cases h : farKey20 b z = 20
+    · obtain ⟨hu, hv⟩ := last h
+      exact ⟨0, 2 ^ 20 * (high b 20 z - 1), by rw [hu]; simp, by rw [hv]; ring⟩
+    · have lt : farKey20 b z < 20 := by have le := farKey20_le b z; omega
+      obtain ⟨hu, hv⟩ := early lt
+      exact ⟨2 ^ (farKey20 b z) * (high b 20 z - 1), 0, by rw [hu]; ring, by rw [hv]; simp⟩
+  · refine ⟨0, 0, ?_, ?_⟩ <;> simp [reduced, f]
+
+/-- For farKey ≥ 1 the gap is a multiple of `2^(b+1)`, as at margin 22. -/
+theorem evenGap20 (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2 ^ b) (f : far b 20 z)
+    (k1 : 1 ≤ farKey20 b z) :
+    let F := step^[20] z
+    let r := step^[20] (reduced b 20 z)
+    ∃ a c : Nat, F.u = r.u + 2 ^ (b + 1) * a ∧ F.v = r.v + 2 ^ (b + 1) * c := by
+  obtain ⟨last, early⟩ := gapShape20 b z small f
+  try dsimp only at last early ⊢
+  by_cases h : farKey20 b z = 20
+  · obtain ⟨hu, hv⟩ := last h
+    refine ⟨0, 2 ^ 19 * (high b 20 z - 1), by rw [hu]; simp, ?_⟩
+    rw [hv]
+    ring
+  · have le := farKey20_le b z
+    obtain ⟨hu, hv⟩ := early (by omega)
+    obtain ⟨m, hm⟩ : ∃ m, farKey20 b z = m + 1 := ⟨farKey20 b z - 1, by omega⟩
+    refine ⟨2 ^ m * (high b 20 z - 1), 0, ?_, by rw [hv]; simp⟩
+    rw [hu, hm]
+    ring
+
+/-- At farKey 0 the gap `2^b (H-1)` sits on the u rail, unshifted. -/
+theorem key0Shape20 (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2 ^ b) (f : far b 20 z)
+    (k0 : farKey20 b z = 0) :
+    let F := step^[20] z
+    let r := step^[20] (reduced b 20 z)
+    F.u = r.u + 2 ^ b * (high b 20 z - 1) ∧ F.v = r.v := by
+  obtain ⟨_, early⟩ := gapShape20 b z small f
+  try dsimp only at early ⊢
+  have h := early (by omega)
+  rw [k0, pow_zero, one_mul] at h
+  exact h
+
+/-- At farKey 0 the true u rail is long whatever the reduced one is. -/
+theorem key0Latch20 (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2 ^ b) (f : far b 20 z)
+    (k0 : farKey20 b z = 0) (e : Nat) (he : e ≤ (step^[20] (reduced b 20 z)).u) :
+    2 ^ b ≤ (step^[20] z).u - e := by
+  obtain ⟨hu, _⟩ := key0Shape20 b z small f k0
+  try dsimp only at hu
+  have hH : 2 ≤ high b 20 z := f
+  have big : 2 ^ b ≤ 2 ^ b * (high b 20 z - 1) := Nat.le_mul_of_pos_right _ (by omega)
+  omega
+
+/-- At farKey 0 bit `b` of `u - e` and of the total flip together with `(H-1) mod 2`. -/
+theorem key0Bits20 (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2 ^ b) (f : far b 20 z)
+    (k0 : farKey20 b z = 0) (e : Nat) (he : e ≤ (step^[20] (reduced b 20 z)).u) :
+    let F := step^[20] z
+    let r := step^[20] (reduced b 20 z)
+    let g := high b 20 z - 1
+    (F.u - e) / 2 ^ b % 2 = ((r.u - e) / 2 ^ b + g) % 2 ∧
+      (F.u + F.v) / 2 ^ b % 2 = ((r.u + r.v) / 2 ^ b + g) % 2 := by
+  obtain ⟨hu, hv⟩ := key0Shape20 b z small f k0
+  try dsimp only at hu hv ⊢
+  constructor
+  · rw [hu, show (step^[20] (reduced b 20 z)).u + 2 ^ b * (high b 20 z - 1) - e =
+      ((step^[20] (reduced b 20 z)).u - e) + 2 ^ b * (high b 20 z - 1) by omega]
+    exact LeaveShadowRails.bit_add _ _ _
+  · rw [hu, hv, show (step^[20] (reduced b 20 z)).u + 2 ^ b * (high b 20 z - 1) + (step^[20] (reduced b 20 z)).v =
+      ((step^[20] (reduced b 20 z)).u + (step^[20] (reduced b 20 z)).v) + 2 ^ b * (high b 20 z - 1) by omega]
+    exact LeaveShadowRails.bit_add _ _ _
+
+/-- Reduced sum of a far block: one limb at the start, so at least `2^b` after the 20 ticks. -/
+theorem endSum20 (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2 ^ b) (f : far b 20 z) :
+    2 ^ b ≤ (step^[20] (reduced b 20 z)).u + (step^[20] (reduced b 20 z)).v := by
+  have lo := (represented b 20 z small f).2.1
+  rw [scale20] at lo
+  exact LeaveShadowRails.sumLower 20 (2 ^ b) (reduced b 20 z) lo
+
+/-- At farKey 0 the reduced u rail ends positive. -/
+theorem key0Positive20 (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2 ^ b) (f : far b 20 z)
+    (k0 : farKey20 b z = 0) : 0 < (step^[20] (reduced b 20 z)).u := by
+  obtain ⟨hu, hv⟩ := key0Shape20 b z small f k0
+  try dsimp only at hu hv
+  have hH : 2 ≤ high b 20 z := f
+  have big : 2 ^ b ≤ 2 ^ b * (high b 20 z - 1) := Nat.le_mul_of_pos_right _ (by omega)
+  have mi := LeaveShadowRails.min_iter 20 z
+  have sum := endSum20 b z small f
+  omega
+
+/-- For `1 ≤ farKey < 20` the reduced u rail ends above `2^b` (the first tick halves the short word;
+`sumLower` over the other 19 ticks). -/
+theorem midKeyLong20 (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2 ^ b) (f : far b 20 z)
+    (k1 : 1 ≤ farKey20 b z) (k20 : farKey20 b z < 20) : 2 ^ b + 1 ≤ (step^[20] (reduced b 20 z)).u := by
+  have short : z.u < 2 ^ b := by
+    by_contra h
+    have : farKey20 b z = 0 := by rw [farKey20, if_pos (Nat.le_of_not_gt h)]
+    omega
+  have kw : farKey20 b z = wait 20 z.u := by rw [farKey20, if_neg (Nat.not_le.mpr short)]
+  have even : z.u % 2 = 0 := by
+    by_contra odd
+    have : wait 20 z.u = 0 := by
+      show (if z.u % 2 = 0 then wait 19 (z.u / 2) + 1 else 0) = 0
+      rw [if_neg odd]
+    omega
+  have side := (rail20 b z small f).2 short
+  obtain ⟨ru, fullV, valid⟩ := side
+  have lo := (represented b 20 z small f).2.1
+  rw [scale20] at lo
+  let r0 := reduced b 20 z
+  have r0u : r0.u = z.u := ru
+  have stepR : step r0 = ⟨z.u / 2, r0.v⟩ := by
+    by_cases zero : z.u = 0
+    · have : wait 20 z.u = 20 := by rw [zero]; decide
+      omega
+    · have e : r0 = ⟨z.u, r0.v⟩ := SkywalkNat.State.ext r0u rfl
+      rw [e]; simp [step, zero, even]
+  have stepZ : step z = ⟨z.u / 2, z.v⟩ := by
+    by_cases zero : z.u = 0
+    · have : wait 20 z.u = 20 := by rw [zero]; decide
+      omega
+    · have e : z = ⟨z.u, z.v⟩ := rfl
+      rw [e]; simp [step, zero, even]
+  have sum19 : 2 ^ b + 1 + z.u / 2 ≤ (step^[20] r0).u + (step^[20] r0).v := by
+    have h := LeaveShadowRails.sumLower 19 (2 ^ b + 1 + z.u / 2) (step r0) (by
+      rw [stepR]
+      change 2 ^ 19 * (2 ^ b + 1 + z.u / 2) ≤ z.u / 2 + r0.v
+      have tot : 2 ^ 20 * 2 ^ b ≤ z.u + r0.v := by rw [← r0u]; exact lo
+      have e20 : (2:Nat) ^ 20 = 1048576 := by norm_num
+      have e19 : (2:Nat) ^ 19 = 524288 := by norm_num
+      have pos := Nat.two_pow_pos b
+      rw [e20] at tot
+      rw [e19]
+      omega)
+    rw [Function.iterate_succ_apply]
+    exact h
+  obtain ⟨_, early⟩ := gapShape20 b z small f
+  try dsimp only at early
+  obtain ⟨hu, hv⟩ := early k20
+  have mi : min (step^[20] z).u (step^[20] z).v ≤ z.u / 2 := by
+    have m := LeaveShadowRails.min_iter 19 (step z)
+    rw [stepZ] at m
+    rw [Function.iterate_succ_apply, stepZ]
+    exact le_trans m (Nat.min_le_left _ _)
+  have hH : 2 ≤ high b 20 z := f
+  have gbig : 2 ^ b ≤ 2 ^ (farKey20 b z) * (2 ^ b * (high b 20 z - 1)) := by
+    have one : 1 ≤ 2 ^ (farKey20 b z) := Nat.one_le_two_pow
+    have g : 2 ^ b ≤ 2 ^ b * (high b 20 z - 1) := Nat.le_mul_of_pos_right _ (by omega)
+    calc 2 ^ b ≤ 2 ^ b * (high b 20 z - 1) := g
+      _ = 1 * (2 ^ b * (high b 20 z - 1)) := (Nat.one_mul _).symm
+      _ ≤ 2 ^ (farKey20 b z) * (2 ^ b * (high b 20 z - 1)) := Nat.mul_le_mul_right _ one
+  change 2 ^ b + 1 + z.u / 2 ≤ (step^[20] (reduced b 20 z)).u + (step^[20] (reduced b 20 z)).v at sum19
+  omega
+
+/-- Margin-21 form of `afterThreshold20`: the sign test always agrees; the latch agrees except in far blocks
+with farKey 0. -/
+theorem afterThreshold21 (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2 ^ b) (e : Nat) (en : e ≤ 1) :
+    let F := step^[20] z
+    let r := step^[20] (reduced b 20 z)
+    (0 < F.u ↔ 0 < r.u) ∧ (¬(far b 20 z ∧ farKey20 b z = 0) → (2 ^ b ≤ F.u - e ↔ 2 ^ b ≤ r.u - e)) := by
+  dsimp only
+  by_cases f : far b 20 z
+  · obtain ⟨last, early⟩ := gapShape20 b z small f
+    try dsimp only at last early
+    have le := farKey20_le b z
+    by_cases h20 : farKey20 b z = 20
+    · obtain ⟨hu, _⟩ := last h20
+      rw [hu]
+      exact ⟨Iff.rfl, fun _ => Iff.rfl⟩
+    · obtain ⟨hu, _⟩ := early (by omega)
+      by_cases h0 : farKey20 b z = 0
+      · have pos := key0Positive20 b z small f h0
+        exact ⟨⟨fun _ => pos, fun _ => by omega⟩, fun n => absurd ⟨f, h0⟩ n⟩
+      · have long := midKeyLong20 b z small f (by omega) (by omega)
+        exact ⟨⟨fun _ => by omega, fun _ => by omega⟩, fun _ => ⟨fun _ => by omega, fun _ => by omega⟩⟩
+  · have same : reduced b 20 z = z := by simp [reduced, f]
+    rw [same]
+    exact ⟨Iff.rfl, fun _ => Iff.rfl⟩
+
+/-- Margin-21 form of `retainedLow20`: the sign and the low `b` bits of the total and of `u - e` are those of
+the reduced walk. -/
+theorem retainedLow21 (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2 ^ b) (sg : Bool) :
+    let F := step^[20] z
+    let r := step^[20] (reduced b 20 z)
+    let e := PortalValues.negative sg r.u
+    PortalValues.negative sg F.u = e ∧ (F.u + F.v) % 2 ^ b = (r.u + r.v) % 2 ^ b ∧
+      (F.u - e.toNat) % 2 ^ b = (r.u - e.toNat) % 2 ^ b := by
+  obtain ⟨a, c, ahu, chv⟩ := limbGaps21 b z small
+  have at21 := afterThreshold21 b z small 0 (by decide)
+  try dsimp only at at21 ahu chv
+  exact LeaveShadowRails.retained_of_gaps (2 ^ b) _ _ sg at21.1 a c ahu chv
+
+/-- Outside far blocks with farKey 0 the margin-22 statement (mod `2^(b+1)`) still holds. -/
+theorem retainedLow22 (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2 ^ b) (sg : Bool)
+    (plain : ¬(far b 20 z ∧ farKey20 b z = 0)) :
+    let F := step^[20] z
+    let r := step^[20] (reduced b 20 z)
+    let e := PortalValues.negative sg r.u
+    PortalValues.negative sg F.u = e ∧ (F.u + F.v) % 2 ^ (b + 1) = (r.u + r.v) % 2 ^ (b + 1) ∧
+      (F.u - e.toNat) % 2 ^ (b + 1) = (r.u - e.toNat) % 2 ^ (b + 1) := by
+  have at21 := afterThreshold21 b z small 0 (by decide)
+  try dsimp only at at21
+  have same := at21.1
+  by_cases f : far b 20 z
+  · have k1 : 1 ≤ farKey20 b z := by
+      by_contra h
+      exact plain ⟨f, by omega⟩
+    obtain ⟨a, c, ahu, chv⟩ := evenGap20 b z small f k1
+    try dsimp only at ahu chv
+    exact LeaveShadowRails.retained_of_gaps (2 ^ (b + 1)) _ _ sg same a c ahu chv
+  · have eq : reduced b 20 z = z := by simp [reduced, f]
+    rw [eq] at same ⊢
+    exact LeaveShadowRails.retained_of_gaps (2 ^ (b + 1)) _ _ sg same 0 0 (by simp) (by simp)
+
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Shadow20.key0Borrow20
+/-- Key 0: the short word of the far block ends in v, below `2^b`, on both walks. -/
+theorem key0ShortV20 (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2 ^ b) (f : far b 20 z)
+    (k0 : farKey20 b z = 0) : (step^[20] (reduced b 20 z)).v < 2 ^ b := by
+  obtain ⟨hu, hv⟩ := key0Shape20 b z small f k0
+  try dsimp only at hu hv
+  have hH : 2 ≤ high b 20 z := f
+  have big : 2 ^ b ≤ 2 ^ b * (high b 20 z - 1) := Nat.le_mul_of_pos_right _ (by omega)
+  have mi := LeaveShadowRails.min_iter 20 z
+  omega
+
+/-- Latch, erase side: when the reduced u rail of a farKey-0 far block ends below the cutoff, the reduced total
+is below `2^(b+1)`. -/
+theorem key0EraseBound20 (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2 ^ b) (f : far b 20 z)
+    (k0 : farKey20 b z = 0) (e : Nat) (en : e ≤ 1) (low : ¬ 2 ^ b ≤ (step^[20] (reduced b 20 z)).u - e) :
+    (step^[20] (reduced b 20 z)).u + (step^[20] (reduced b 20 z)).v < 2 * 2 ^ b := by
+  have sv := key0ShortV20 b z small f k0
+  omega
+
+/-- The latch the margin-21 leave computes: reduced latch OR (far and farKey 0) is the TRUE latch. -/
+theorem latch21 (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2 ^ b) (e : Nat) (en : e ≤ 1)
+    (he : e ≤ (step^[20] (reduced b 20 z)).u) :
+    (2 ^ b ≤ (step^[20] (reduced b 20 z)).u - e ∨ (far b 20 z ∧ farKey20 b z = 0)) ↔
+      2 ^ b ≤ (step^[20] z).u - e := by
+  have at21 := afterThreshold21 b z small e en
+  try dsimp only at at21
+  by_cases k : far b 20 z ∧ farKey20 b z = 0
+  · have t := key0Latch20 b z small k.1 k.2 e he
+    exact ⟨fun _ => t, fun _ => Or.inr k⟩
+  · have same := at21.2 k
+    exact ⟨fun h => h.elim same.mpr (fun hk => absurd hk k), fun h => Or.inl (same.mp h)⟩
+
+/-- Sign, TRUE latch from the margin-21 latch, and the retained low `b` bits. -/
+theorem truth21 (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2 ^ b) (sg : Bool) :
+    let F := step^[20] z
+    let r := step^[20] (reduced b 20 z)
+    let e := (PortalValues.negative sg r.u).toNat
+    PortalValues.negative sg F.u = PortalValues.negative sg r.u ∧
+      (decide (2 ^ b ≤ r.u - e) || decide (far b 20 z ∧ farKey20 b z = 0)) = decide (2 ^ b ≤ F.u - e) ∧
+      (F.u - e) % 2 ^ b = (r.u - e) % 2 ^ b ∧ (F.u + F.v) % 2 ^ b = (r.u + r.v) % 2 ^ b := by
+  have low := retainedLow21 b z small sg
+  try dsimp only at low ⊢
+  have e1 : (PortalValues.negative sg (step^[20] (reduced b 20 z)).u).toNat ≤ 1 := by
+    cases PortalValues.negative sg (step^[20] (reduced b 20 z)).u <;> decide
+  have eu : (PortalValues.negative sg (step^[20] (reduced b 20 z)).u).toNat ≤ (step^[20] (reduced b 20 z)).u := by
+    by_cases p : 0 < (step^[20] (reduced b 20 z)).u
+    · omega
+    · have n0 : PortalValues.negative sg (step^[20] (reduced b 20 z)).u = false := by
+        simp only [PortalValues.negative, decide_eq_false p, Bool.and_false]
+      rw [n0]; exact Nat.zero_le _
+  have lt := latch21 b z small _ e1 eu
+  refine ⟨low.1, ?_, low.2.2, low.2.1⟩
+  apply Bool.eq_iff_iff.mpr
+  simp only [Bool.or_eq_true, decide_eq_true_eq]
+  exact lt
+
+/-- The restore runs on TRUE values (true latch, true borrow): `upper_restore` on the 20-tick end state. -/
+theorem restored21 (b k : Nat) (z : SkywalkNat.State) (endSmall : EndSmall20 b z) (sg : Bool) :
+    let F := step^[20] z
+    let e := (PortalValues.negative sg F.u).toNat
+    ((if 2 ^ b ≤ F.u - e then ((F.u + F.v) / 2 ^ (b + 1)) % 2 ^ k else 0) + 2 ^ k -
+        LeaveCompanion.upperBorrow (2 ^ b) F.u F.v e) % 2 ^ k = ((F.u - e) / 2 ^ (b + 1)) % 2 ^ k := by
+  dsimp only
+  have le : (PortalValues.negative sg (step^[20] z).u).toNat ≤ 1 := by
+    cases PortalValues.negative sg (step^[20] z).u <;> decide
+  have eu : (PortalValues.negative sg (step^[20] z).u).toNat ≤ (step^[20] z).u := by
+    by_cases p : 0 < (step^[20] z).u
+    · omega
+    · have n0 : PortalValues.negative sg (step^[20] z).u = false := by
+        simp only [PortalValues.negative, decide_eq_false p, Bool.and_false]
+      rw [n0]; exact Nat.zero_le _
+  have out := LeaveCompanion.upper_restore (2 ^ b) (step^[20] z).u (step^[20] z).v
+    (PortalValues.negative sg (step^[20] z).u).toNat (2 ^ k) (Nat.two_pow_pos _) le eu endSmall (Nat.two_pow_pos _)
+  have two : 2 * 2 ^ b = 2 ^ (b + 1) := (Nat.mul_comm _ _).trans (pow_succ 2 b).symm
+  simpa only [two] using out
+
+/-! ### `SmallIfFar` forms (near blocks supply no `min` bound; the near case is the identity reduction) -/
+
+theorem limbGaps21_shadow7 (b : Nat) (z : SkywalkNat.State) (small : Shadow7.SmallIfFar b 20 z) :
+    let F := step^[20] z
+    let r := step^[20] (reduced b 20 z)
+    ∃ a c : Nat, F.u = r.u + 2 ^ b * a ∧ F.v = r.v + 2 ^ b * c := by
+  by_cases f : far b 20 z
+  · exact limbGaps21 b z (small f)
+  · refine ⟨0, 0, ?_, ?_⟩ <;> simp [reduced, f]
+
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Shadow20.afterThreshold21_shadow7
+theorem retainedLow21_shadow7 (b : Nat) (z : SkywalkNat.State) (small : Shadow7.SmallIfFar b 20 z) (sg : Bool) :
+    let F := step^[20] z
+    let r := step^[20] (reduced b 20 z)
+    let e := PortalValues.negative sg r.u
+    PortalValues.negative sg F.u = e ∧ (F.u + F.v) % 2 ^ b = (r.u + r.v) % 2 ^ b ∧
+      (F.u - e.toNat) % 2 ^ b = (r.u - e.toNat) % 2 ^ b := by
+  by_cases f : far b 20 z
+  · exact retainedLow21 b z (small f) sg
+  · simp [reduced, f]
+
+theorem retainedLow22_shadow7 (b : Nat) (z : SkywalkNat.State) (small : Shadow7.SmallIfFar b 20 z) (sg : Bool)
+    (plain : ¬(far b 20 z ∧ farKey20 b z = 0)) :
+    let F := step^[20] z
+    let r := step^[20] (reduced b 20 z)
+    let e := PortalValues.negative sg r.u
+    PortalValues.negative sg F.u = e ∧ (F.u + F.v) % 2 ^ (b + 1) = (r.u + r.v) % 2 ^ (b + 1) ∧
+      (F.u - e.toNat) % 2 ^ (b + 1) = (r.u - e.toNat) % 2 ^ (b + 1) := by
+  by_cases f : far b 20 z
+  · exact retainedLow22 b z (small f) sg plain
+  · simp [reduced, f]
+
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Shadow20.latch21_shadow7
+theorem truth21_shadow7 (b : Nat) (z : SkywalkNat.State) (small : Shadow7.SmallIfFar b 20 z) (sg : Bool) :
+    let F := step^[20] z
+    let r := step^[20] (reduced b 20 z)
+    let e := (PortalValues.negative sg r.u).toNat
+    PortalValues.negative sg F.u = PortalValues.negative sg r.u ∧
+      (decide (2 ^ b ≤ r.u - e) || decide (far b 20 z ∧ farKey20 b z = 0)) = decide (2 ^ b ≤ F.u - e) ∧
+      (F.u - e) % 2 ^ b = (r.u - e) % 2 ^ b ∧ (F.u + F.v) % 2 ^ b = (r.u + r.v) % 2 ^ b := by
+  by_cases f : far b 20 z
+  · exact truth21 b z (small f) sg
+  · simp [reduced, f]
+
+/-! ### Trace history at 20 ticks -/
+
+theorem orient20m (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2 ^ b) (hfar : far b 20 z) :
+    decide (2 ^ b ≤ z.u) = decide (z.v < z.u) := by
+  have hr := rail20 b z small hfar
+  by_cases lhs : 2 ^ b ≤ z.u
+  · have hv : z.v < 2 ^ b := by omega
+    simp [lhs, show z.v < z.u by omega]
+  · obtain ⟨_, _, guarded⟩ := hr.2 (by omega)
+    have g : (reduced b 20 z).u < guard 20 (reduced b 20 z).u := guard_gt 19 _
+    simp [lhs, show ¬ z.v < z.u by omega]
+
+theorem orient20 (b : Nat) (z : SkywalkNat.State) (small : Small20 b z) (hfar : far b 20 z) :
+    decide (2 ^ b ≤ z.u) = decide (z.v < z.u) :=
+  orient20m b z (small.1 hfar) hfar
+
+theorem certifiedChain20m (b : Nat) (z : SkywalkNat.State) (g s : Bool)
+    (small : min z.u z.v < 2 ^ b) (odd : z.v % 2 = 1) (hfar : far b 20 z) :
+    StairArchiveTrace.chain (decide (2 ^ b ≤ z.u))
+      (SkywalkTrace.trace 20 (SkywalkRails.encode g s z.u z.v)) := by
+  rw [orient20m b z small hfar]
+  exact StairArchiveTrace.signed (represented b 20 z small hfar).1 g s (by omega) odd
+
+theorem certifiedChain20 (b : Nat) (z : SkywalkNat.State) (g s : Bool)
+    (small : Small20 b z) (odd : z.v % 2 = 1) (hfar : far b 20 z) :
+    StairArchiveTrace.chain (decide (2 ^ b ≤ z.u))
+      (SkywalkTrace.trace 20 (SkywalkRails.encode g s z.u z.v)) :=
+  certifiedChain20m b z g s (small.1 hfar) odd hfar
+
+private theorem raw_before_first20m (xs : List Nat) (i : Nat) (hi : i < xs.length) (early : i ≤ xs.idxOf 2) :
+    decide (xs[i] = 2) = decide (i = xs.idxOf 2) := by
+  induction xs generalizing i with
+  | nil => simp at hi
+  | cons x xs ih =>
+    by_cases hit : x = 2
+    · subst x
+      simp at early
+      subst i; simp
+    · cases i with
+      | zero => simp [hit]
+      | succ i =>
+        simp [hit] at early ⊢
+        have hh := ih i (by simpa using hi) early
+        simpa using hh
+
+private theorem letters_len20 (n : Nat) (z : SkywalkNat.State) : (letters n z).length = n := by
+  induction n generalizing z with
+  | zero => rfl
+  | succ n ih => simp [letters, ih]
+
+/-- 20-tick copy of `raw_exchange`: only the prefix through the selected swap is one-hot. -/
+theorem raw_exchange20m (B small : Nat) (ready : guard 20 small ≤ B)
+    (v : BasisState) (sw : Nat → Wire)
+    (records : ∀ i : Fin 20, v (sw i) =
+      decide ((letters 20 ⟨small, B⟩)[i.val]'(by rw [letters_len20]; exact i.isLt) = 2)) :
+    ∀ i < 20, i ≤ wait 20 small → v (sw i) = decide (i = wait 20 small) := by
+  intro i hi early
+  have h := first_exchange 20 B small ready
+  rw [← h] at early ⊢
+  exact (records ⟨i, hi⟩).trans (raw_before_first20m _ _ (by simpa only [letters_len20] using hi) early)
+
+theorem firstSwap20m (b : Nat) (z : SkywalkNat.State) (g s : Bool)
+    (small : min z.u z.v < 2 ^ b) (odd : z.v % 2 = 1) (hfar : far b 20 z)
+    (side : decide (2 ^ b ≤ z.u) = false) :
+    let xs := SkywalkTrace.trace 20 (SkywalkRails.encode g s z.u z.v)
+    ∀ i (hi : i < xs.length), i ≤ wait 20 z.u → xs[i].2 = decide (i = wait 20 z.u) := by
+  let xs := SkywalkTrace.trace 20 (SkywalkRails.encode g s z.u z.v)
+  let r := reduced b 20 z
+  have h := (rail20 b z small hfar).2 (Nat.lt_of_not_ge (of_decide_eq_false side))
+  have eq : r = ⟨z.u, r.v⟩ := SkywalkNat.State.ext h.1 rfl
+  have guard : IntegerHigh.guard 20 z.u ≤ r.v := h.1 ▸ h.2.2
+  have tape := LeaveTraceHistory.swapLetters (represented b 20 z small hfar).1 g s odd
+  change xs.map Prod.snd = (letters 20 r).map _ at tape
+  rw [eq] at tape
+  let v : BasisState := fun q => (xs[q]?.getD (false, false)).2
+  have raw := raw_exchange20m r.v z.u guard v id (by
+    intro i
+    have hi : i.val < xs.length := by simpa only [xs, SkywalkTrace.trace_length] using i.isLt
+    have bit := congrArg (fun a : List Bool => a[i.val]?) tape
+    have len := congrArg List.length tape
+    simp only [List.length_map] at len
+    have hi2 : i.val < (letters 20 ⟨z.u, r.v⟩).length := len ▸ hi
+    simpa [v, List.getElem?_eq_getElem hi, List.getElem?_eq_getElem hi2] using bit)
+  dsimp only
+  intro i hi early
+  change i < xs.length at hi
+  have idx : i < 20 := by simpa only [xs, SkywalkTrace.trace_length] using hi
+  simpa only [v, id_eq, List.getElem?_eq_getElem hi, Option.getD_some] using raw i idx early
+
+/-- In a far block "u long at the start" xor "the first tick's swap record" is exactly farKey 0. -/
+theorem key0Flag20 (b : Nat) (z : SkywalkNat.State) (g s : Bool) (small : min z.u z.v < 2 ^ b)
+    (odd : z.v % 2 = 1) (hfar : far b 20 z) :
+    (decide (2 ^ b ≤ z.u) ^^
+      ((SkywalkTrace.trace 20 (SkywalkRails.encode g s z.u z.v))[0]?.getD (false, false)).2) =
+      decide (farKey20 b z = 0) := by
+  by_cases long : 2 ^ b ≤ z.u
+  · have ch := certifiedChain20m b z g s small odd hfar
+    have k0 : farKey20 b z = 0 := by rw [farKey20, if_pos long]
+    rw [k0, decide_eq_true long]
+    generalize SkywalkTrace.trace 20 (SkywalkRails.encode g s z.u z.v) = xs at ch ⊢
+    cases xs with
+    | nil => simp
+    | cons v vs =>
+      have hv : v.2 = false := by
+        have h1 := ch.1
+        simpa [long] using h1
+      simp [hv]
+  · have fs := firstSwap20m b z g s small odd hfar (decide_eq_false long)
+    try dsimp only at fs
+    have hi : 0 < (SkywalkTrace.trace 20 (SkywalkRails.encode g s z.u z.v)).length := by
+      rw [SkywalkTrace.trace_length]; decide
+    have h0 := fs 0 hi (Nat.zero_le _)
+    have kw : farKey20 b z = wait 20 z.u := by rw [farKey20, if_neg long]
+    rw [List.getElem?_eq_getElem hi, Option.getD_some, h0, kw, decide_eq_false long]
+    by_cases w : wait 20 z.u = 0
+    · simp [w]
+    · have w' : ¬ 0 = wait 20 z.u := fun h => w h.symm
+      simp [w, w']
+
+end ShadowMath
+
+end ECDSAAdd.Entrant.StairPacket.Shadow20
+end
+
+section
+
+namespace ECDSAAdd.Entrant.StairPacket.Shadow20
+open ECDSAAdd.Arithmetic ECDSAAdd.Arithmetic.MappedCompressed ECDSAAdd.Entrant.IntegerPacket
+open ECDSAAdd.Entrant.StairPacket ECDSAAdd.Entrant.StairPacket.Partial ECDSAAdd.Entrant.StairPacket.GateMirror
+open ECDSAAdd.Baselines ECDSAAdd.Challenge
+
+set_option maxHeartbeats 2500000
+set_option maxRecDepth 25000
+
+
+/-! ### Section 3: Physical wire geometry for the 9 20-tick blocks (`s = 165..325`) -/
+
+def wpP20 (s : Nat) : Nat := railP s - sbP20 s - 20
+def e0P20 (s : Nat) : Nat := 1579 + sbP20 s
+def a0P20 (s : Nat) : Nat := s + sbP20 s + 37
+def b0P20 (s : Nat) : Nat := 787 + sbP20 s
+
+/-- Next block's cutoff: `sbP20 (s+20)` for `s < 325`, handing off to `Shadow7.sbP 345 = 76` at `s = 325`. -/
+def nextSb20 (s : Nat) : Nat := if s + 20 < 365 then sbP20 (s + 20) else Shadow7.sbP (s + 20)
+
+def lowsP20 (s : Nat) : Nat := (if s + 20 < 365 then 22 else 17) + nextSb20 s - sbP20 s
+
+def liveW20 (s : Nat) : Nat :=
+  (if 224 ≤ s + 20 ∧ s + 20 ≤ 286 then min 256 (511 - (s + 20))
+   else if 257 ≤ s + 20 then 512 - (s + 20)
+   else min 257 (railP (s + 20))) - sbP20 s
+
+/-- 21 one-hot barrel tags for shifts `0..20`: index 0 is `1581`, indices `1..19` are `1562..1580`, index 20 is `1560`. -/
+def tagsP20 : List Wire :=
+  [1581, 1562, 1563, 1564, 1565, 1566, 1567, 1568, 1569, 1570,
+   1571, 1572, 1573, 1574, 1575, 1576, 1577, 1578, 1579, 1580, 1560]
+
+def bankW20 (s i : Nat) : Wire :=
+  if i < 3 then e0P20 s + i
+  else if i < wpP20 s then bTopP s + 1 + i - wpP20 s
+  else 1603 + i - wpP20 s
+
+/-- Carry & barrel scratch pool for 20-tick blocks (`1603..`, skipping `e0P20 s .. e0P20 s + 9`). -/
+def poolW20 (s i : Nat) : Wire :=
+  if 1603 + i < e0P20 s then 1603 + i else 1613 + i
+
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Shadow20.storeW20
+theorem tagsP20_length : tagsP20.length = 21 := rfl
+
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Shadow20.tagsP20_nodup
+theorem tagsP20_range : ∀ q ∈ tagsP20, 1560 ≤ q ∧ q ≤ 1581 := by decide
+
+theorem geom20_facts : ∀ j : Fin 10,
+    let s := start20 j
+    165 ≤ s ∧ s ≤ 345 ∧
+    73 ≤ sbP20 s ∧ sbP20 s ≤ 163 ∧
+    1652 ≤ e0P20 s ∧ e0P20 s ≤ 1742 ∧
+    74 ≤ wpP20 s ∧ wpP20 s ≤ 115 ∧
+    10 ≤ lowsP20 s ∧ lowsP20 s ≤ 12 ∧
+    (liveW20 s = 74 ∨ CRTBarrel20.UsedWidth20 (liveW20 s)) ∧
+    liveW20 s ≤ wpP20 s + 20 ∧
+    lowsP20 s ≤ liveW20 s ∧
+    1613 + wpP20 s + s < 2050 := by
+  unfold CRTBarrel20.UsedWidth20
+  decide +kernel
+
+theorem bank20_cases (j : Fin 10) {i : Nat} (hi : i < wpP20 (start20 j) + 20) :
+    let s := start20 j
+    (i < 3 ∧ bankW20 s i = e0P20 s + i) ∨
+    (3 ≤ i ∧ i < wpP20 s ∧ bankW20 s i = bTopP s + 1 + i - wpP20 s ∧
+      b0P20 s + 22 ≤ bankW20 s i ∧ bankW20 s i ≤ bTopP s) ∨
+    (wpP20 s ≤ i ∧ bankW20 s i = 1603 + i - wpP20 s ∧ 1603 ≤ bankW20 s i ∧ bankW20 s i ≤ 1622) := by
+  have hg := geom20_facts j
+  have hbt : bTopP (start20 j) = 785 + railP (start20 j) := rfl
+  have hwp : wpP20 (start20 j) = railP (start20 j) - sbP20 (start20 j) - 20 := rfl
+  have hb0 : b0P20 (start20 j) = 787 + sbP20 (start20 j) := rfl
+  by_cases h1 : i < 3
+  · left; exact ⟨h1, by simp [bankW20, h1]⟩
+  · by_cases h2 : i < wpP20 (start20 j)
+    · right; left
+      refine ⟨by omega, h2, by simp [bankW20, h1, h2], ?_, ?_⟩ <;>
+        (simp only [bankW20, h1, h2, if_false, if_true]; unfold Wire; omega)
+    · right; right
+      refine ⟨by omega, by simp [bankW20, h1, h2], ?_, ?_⟩ <;>
+        (simp only [bankW20, h1, h2, if_false]; unfold Wire; omega)
+
+theorem bank20_inj (j : Fin 10) {a b : Nat} (ha : a < wpP20 (start20 j) + 20)
+    (hb : b < wpP20 (start20 j) + 20) (e : bankW20 (start20 j) a = bankW20 (start20 j) b) : a = b := by
+  have hg := geom20_facts j
+  have hbt : bTopP (start20 j) ≤ 1043 := by unfold bTopP railP; split_ifs <;> omega
+  have ca := bank20_cases j ha
+  have cb := bank20_cases j hb
+  rcases ca with ⟨_, ea⟩ | ⟨_, _, ea, _, _⟩ | ⟨_, ea, _, _⟩ <;>
+    rcases cb with ⟨_, eb⟩ | ⟨_, _, eb, _, _⟩ | ⟨_, eb, _, _⟩ <;>
+    (rw [ea, eb] at e; unfold Wire at *; omega)
+
+theorem pool20_cases (j : Fin 10) (i : Nat) :
+    let s := start20 j
+    (1603 + i < e0P20 s ∧ poolW20 s i = 1603 + i) ∨
+    (e0P20 s ≤ 1603 + i ∧ poolW20 s i = 1613 + i) := by
+  by_cases h : 1603 + i < e0P20 (start20 j)
+  · left; exact ⟨h, by simp [poolW20, h]⟩
+  · right; exact ⟨by omega, by simp [poolW20, h]⟩
+
+theorem tagsP20_inj {a b : Nat} (ha : a < 21) (hb : b < 21)
+    (e : tagsP20.getD a 0 = tagsP20.getD b 0) : a = b := by
+  have h : ∀ x y : Fin 21, tagsP20.getD x.val 0 = tagsP20.getD y.val 0 → x = y := by decide
+  exact congrArg Fin.val (h ⟨a, ha⟩ ⟨b, hb⟩ e)
+
+theorem tagsP20_getD_range {k : Nat} (hk : k < 21) :
+    1560 ≤ tagsP20.getD k 0 ∧ tagsP20.getD k 0 ≤ 1581 := by
+  rw [List.getD_eq_getElem _ _ (by rw [tagsP20_length]; exact hk)]
+  exact tagsP20_range _ (List.getElem_mem _)
+
+/-! ### Section 4: `CRTBarrel20` physical instantiation for all 9 20-tick blocks -/
+
+def place20 (s : Nat) (q : Nat) : Wire :=
+  let n := liveW20 s
+  if q < n then bankW20 s q
+  else if q < n + 21 then tagsP20.getD (q - n) 0
+  else poolW20 s (22 + (q - n - 21))
+
+end ECDSAAdd.Entrant.StairPacket.Shadow20
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+namespace ECDSAAdd.Entrant.StairPacket.CRTBarrel20.Packed20
+open Matrix20
+
+/-- Across a factor slice, all bank digits agree with the same cropped certified
+prototype20 in the applicable input or output orientation. -/
+def PrefixAligned (dim slot : Nat) (mir : Bool) (src dst : Nat) :
+    Nat → List (Nat × Nat) → Prop
+  | _, [] => True
+  | off, (p,m) :: tail =>
+    let len := fieldDegree p * m
+    let psize := 135 - (slot - 1)
+    UsedPrimary20 p m ∧
+      (∀ j < len, digit width src (off+j) =
+        clipShift dim 0 (digit width (prototypeWord20 p m psize (entryShift mir slot)) j)) ∧
+      (∀ j < len, digit width dst (off+j) =
+        clipShift dim 0 (digit width (prototypeWord20 p m psize (exitShift mir slot)) j)) ∧
+      PrefixAligned dim slot mir src dst (off+len) tail
+
+/-- Use the stock primary proofs for the residue prefix, while preserving every
+quotient digit from the source. This avoids running a bank for each selector in
+the kernel checker. -/
+theorem prefix_action (n dim : Nat) (slot : Fin 22) (mir : Bool) (src dst : Nat)
+    (parts : List (Nat × Nat)) (aligned : PrefixAligned dim slot.val mir src dst 0 parts) (q : Nat) :
+    digit width (componentWord20 n mir slot.val 0 parts src) q =
+      if q < extent20 parts then digit width dst q else digit width src q := by
+  let crop := clipShift dim 0
+  let D := extent20 parts
+  have run (ps : List (Nat × Nat)) (off bank : Nat) (last : off+extent20 ps = D)
+      (ok : PrefixAligned dim slot.val mir src dst off ps)
+      (inv : ∀ q, digit width bank q =
+        if q < off then digit width dst q else digit width src q) :
+      ∀ q, digit width (componentWord20 n mir slot.val off ps bank) q =
+        if q < D then digit width dst q else digit width src q := by
+    induction ps generalizing off bank with
+    | nil =>
+      intro q
+      change off+0 = D at last
+      simp only [Nat.add_zero] at last
+      simpa only [componentWord20,last] using inv q
+    | cons pair tail ih =>
+      obtain ⟨p,m⟩ := pair
+      let len := fieldDegree p*m
+      change off+(len+extent20 tail) = D at last
+      rcases ok with ⟨factor,inputRows,outputRows,next⟩
+      let pdim := 135 - (slot.val - 1)
+      let input := prototypeWord20 p m pdim (entryShift mir slot.val)
+      let output := prototypeWord20 p m pdim (exitShift mir slot.val)
+      have before : Slice crop off len bank bank input := by
+        refine ⟨?_,fun _ _ => rfl⟩
+        intro j hj
+        rw [inv,if_neg (by omega)]
+        exact inputRows j hj
+      have after := primary20_slice crop (clip_zero dim 0) (clip_xor dim 0)
+        n off p m slot.val bank bank input mir before
+      have action : primaryWord20 len input 0 p m slot.val mir = output :=
+        beq_iff_eq.mp (prototype_checked20 p m factor slot mir)
+      rw [action] at after
+      change ∀ q, digit width (componentWord20 n mir slot.val (off+len) tail _) q = _
+      apply ih _ _ (by omega) next
+      intro q
+      by_cases earlier : q < off
+      · rw [after.exterior q (Or.inl earlier),inv,if_pos earlier,if_pos (by omega)]
+      · by_cases contains : q < off+len
+        · have localIdx : q-off < len := by omega
+          have place : off+(q-off) = q := Nat.add_sub_of_le (Nat.le_of_not_lt earlier)
+          rw [if_pos contains,←place,after.same _ localIdx,outputRows _ localIdx]
+        · rw [after.exterior q (Or.inr (Nat.le_of_not_lt contains)),inv,if_neg earlier,if_neg contains]
+  exact run parts 0 src (Nat.zero_add _) aligned (by intro i; simp) q
+
+/-- The closed check visits the residue rows once. The quotient rows can be arbitrary. -/
+def residueTable (n : Nat) (rs : Rows) : Nat → List (Nat × Nat) → Bool
+  | _, [] => true
+  | off, (p,m) :: tail =>
+    (decide (UsedPrimary20 p m) &&
+      (List.range (fieldDegree p*m)).all (fun j =>
+        Matrix20.read rs (off+j) == (Matrix20.read (prototype20 p) j &&& (2^n-1)))) &&
+    residueTable n rs (off+fieldDegree p*m) tail
+
+def residueWord (rs : Rows) (dim k : Nat) : Nat :=
+  pack width (rs.toList.map (clipShift dim k))
+
+private theorem residue_clip_bound (dim k v : Nat) (room : dim ≤ width) :
+    clipShift dim k v < 2^width :=
+  lt_of_le_of_lt Nat.and_le_right
+    (lt_of_lt_of_le (Nat.sub_lt (Nat.two_pow_pos _) (by decide : 0<1))
+      (Nat.pow_le_pow_right (by decide) room))
+
+private theorem residue_word_digit (rs : Rows) (dim k q : Nat)
+    (room : dim ≤ width) (hq : q < rs.size) :
+    digit width (residueWord rs dim k) q = clipShift dim k (Matrix20.read rs q) := by
+  let xs := rs.toList.map (clipShift dim k)
+  have small : ∀ a ∈ xs, a < 2^width := by
+    intro a ha
+    obtain ⟨b,_,rfl⟩ := List.mem_map.mp ha
+    exact residue_clip_bound dim k b room
+  have h := digit_pack xs q (by simpa [xs] using hq) small
+  simpa [xs,residueWord,Matrix20.read,List.getElem?_map,hq] using h
+
+private theorem residue_prototype_digit (p m dim k : Nat)
+    (use : UsedPrimary20 p m) (room : dim ≤ width) (q : Nat) (hq : q < fieldDegree p*m) :
+    digit width (prototypeWord20 p m dim k) q = clipShift dim k (Matrix20.read (prototype20 p) q) := by
+  let xs := ((prototype20 p).toList.take (fieldDegree p*m)).map (clipShift dim k)
+  have small : ∀ a ∈ xs, a < 2^width := by
+    intro a ha
+    obtain ⟨b,_,rfl⟩ := List.mem_map.mp ha
+    exact residue_clip_bound dim k b room
+  have len : xs.length = fieldDegree p*m := by simp [xs,Nat.min_eq_left (prototype_size20 p m use)]
+  have h := digit_pack xs q (len ▸ hq) small
+  have inside : q < (prototype20 p).size := lt_of_lt_of_le hq (prototype_size20 p m use)
+  simpa [xs,prototypeWord20,Matrix20.read,List.getElem?_map,List.getElem?_take,hq,inside] using h
+
+private theorem residue_clip_factor (n sh dim k v : Nat)
+    (high : n ≤ 135) (fit : dim ≤ n-sh) (hk : k ≤ sh) :
+    clipShift dim k (v &&& (2^n-1)) = clipShift dim 0 (clipShift (135-sh) k v) := by
+  apply Nat.eq_of_testBit_eq
+  intro i
+  simp only [clipShift,Nat.testBit_and,Nat.testBit_two_pow_sub_one,Nat.testBit_shiftRight,Nat.zero_add]
+  by_cases h : i < dim
+  · simp [h,show k+i<n by omega,show i<135-sh by omega]
+  · simp [h]
+
+private theorem residue_table_aligned (n dim : Nat) (slot : Fin 22) (mir : Bool)
+    (rs : Rows) (size : rs.size = n) (high : n ≤ 135) (fit : dim ≤ n-(slot.val-1))
+    (parts : List (Nat × Nat)) (off : Nat) (endp : off+extent20 parts ≤ n)
+    (checked : residueTable n rs off parts = true) :
+    PrefixAligned dim slot.val mir
+      (residueWord rs dim (entryShift mir slot.val))
+      (residueWord rs dim (exitShift mir slot.val)) off parts := by
+  induction parts generalizing off with
+  | nil => trivial
+  | cons pair tail ih =>
+    obtain ⟨p,m⟩ := pair
+    let len := fieldDegree p*m
+    change off+(len+extent20 tail) ≤ n at endp
+    simp only [residueTable,Bool.and_eq_true] at checked
+    obtain ⟨⟨used,table⟩,rest⟩ := checked
+    have valid : UsedPrimary20 p m := of_decide_eq_true used
+    have word (k : Nat) (fits : k ≤ slot.val-1) (j : Nat) (hj : j < len) :
+        digit width (residueWord rs dim k) (off+j) =
+          clipShift dim 0 (digit width (prototypeWord20 p m (135-(slot.val-1)) k) j) := by
+      have rn : dim ≤ width := by unfold width; omega
+      have hn : 135-(slot.val-1) ≤ width := by unfold width; omega
+      have inside : off+j < rs.size := by rw [size]; omega
+      have row := beq_iff_eq.mp (List.all_eq_true.mp table j (List.mem_range.mpr hj))
+      rw [residue_word_digit rs dim k (off+j) rn inside, row,
+          residue_prototype_digit p m (135-(slot.val-1)) k valid hn j hj,
+          residue_clip_factor n (slot.val-1) dim k _ high fit fits]
+    have shifts : entryShift mir slot.val ≤ slot.val-1 ∧ exitShift mir slot.val ≤ slot.val-1 := by
+      cases mir <;> simp [entryShift,exitShift]
+    exact ⟨valid,word _ shifts.1,word _ shifts.2,ih (off+len) (by omega) rest⟩
+
+theorem residue_table_action (n dim : Nat) (slot : Fin 22) (mir : Bool) (rs : Rows)
+    (size : rs.size = n) (high : n ≤ 135) (fit : dim ≤ n-(slot.val-1))
+    (parts : List (Nat × Nat)) (extent_le : extent20 parts ≤ n)
+    (checked : residueTable n rs 0 parts = true) (q : Nat) :
+    digit width (componentWord20 n mir slot.val 0 parts
+      (residueWord rs dim (entryShift mir slot.val))) q =
+      if q < extent20 parts then digit width (residueWord rs dim (exitShift mir slot.val)) q
+      else digit width (residueWord rs dim (entryShift mir slot.val)) q :=
+  prefix_action n dim slot mir _ _ parts
+    (residue_table_aligned n dim slot mir rs size high fit parts 0 (by simpa only [Nat.zero_add] using extent_le) checked) q
+
+
+open Matrix20
+
+/-- The array kept between the scalar field circuit and the quotient correction. -/
+def keepPrefix (rs : Rows) (D : Nat) : Rows :=
+  Array.ofFn (fun q : Fin rs.size => if q.val < D then Matrix20.read rs q else 0)
+
+@[simp] theorem keepPrefix_size (rs : Rows) (D : Nat) : (keepPrefix rs D).size = rs.size := by
+  simp [keepPrefix]
+
+theorem read_keepPrefix (rs : Rows) (D q : Nat) (hq : q < rs.size) :
+    Matrix20.read (keepPrefix rs D) q = if q < D then Matrix20.read rs q else 0 := by
+  simp [Matrix20.read,keepPrefix,hq]
+
+def windowRows (rs : Rows) (d k : Nat) : Rows := rs.map (clipShift d k)
+
+@[simp] theorem windowRows_size (rs : Rows) (d k : Nat) : (windowRows rs d k).size = rs.size := by
+  simp [windowRows]
+
+theorem read_windowRows (rs : Rows) (dim k q : Nat) (hq : q < rs.size) :
+    Matrix20.read (windowRows rs dim k) q = clipShift dim k (Matrix20.read rs q) := by
+  simp [Matrix20.read,windowRows,hq]
+
+/-- Zeroing the quotient preserves the one check of the certified prototype prefix. -/
+theorem table_keepPrefix (n : Nat) (rs : Rows) (size : rs.size = n)
+    (D : Nat) (fits : D ≤ n) (parts : List (Nat × Nat)) (off : Nat)
+    (within : off+extent20 parts ≤ D) (tested : residueTable n rs off parts = true) :
+    residueTable n (keepPrefix rs D) off parts = true := by
+  induction parts generalizing off with
+  | nil => rfl
+  | cons pair tail ih =>
+    obtain ⟨p,m⟩ := pair
+    change off+(fieldDegree p*m+extent20 tail) ≤ D at within
+    simp only [residueTable,Bool.and_eq_true] at tested ⊢
+    refine ⟨⟨tested.1.1,?_⟩,ih (off+fieldDegree p*m) (by omega) tested.2⟩
+    apply List.all_eq_true.mpr
+    intro j hj
+    have bound := List.mem_range.mp hj
+    rw [read_keepPrefix rs D (off+j) (by omega),if_pos (by omega)]
+    exact List.all_eq_true.mp tested.1.2 j hj
+
+open private components20_match from ECDSAAdd.Submission.Entrant.E12 in
+/-- Lift the proved digit action to the array used by the circuit semantics. -/
+theorem componentRows_keepPrefix (n dim D : Nat) (slot : Fin 22) (mir : Bool)
+    (rs : Rows) (size : rs.size = n) (high : n ≤ 135) (fit : dim ≤ n-(slot.val-1))
+    (parts : List (Nat × Nat)) (extent_eq : extent20 parts = D) (bound : D ≤ n)
+    (test : residueTable n rs 0 parts = true) :
+    componentRows20 mir slot.val 0 parts (windowRows (keepPrefix rs D) dim (entryShift mir slot.val)) =
+      windowRows (keepPrefix rs D) dim (exitShift mir slot.val) := by
+  let core := keepPrefix rs D
+  have coreSize : core.size = n := (keepPrefix_size rs D).trans size
+  have accepted : residueTable n core 0 parts = true :=
+    table_keepPrefix n rs size D bound parts 0 (by omega) test
+  have room : dim ≤ width := by unfold width; omega
+  have matchRows (k : Nat) : Matches (residueWord core dim k) (windowRows core dim k) := by
+    intro q hq
+    have inCore : q < core.size := by simpa only [windowRows_size] using hq
+    rw [read_windowRows core dim k q inCore]
+    exact (residue_word_digit core dim k q room inCore).symm
+  let left := windowRows core dim (entryShift mir slot.val)
+  let right := windowRows core dim (exitShift mir slot.val)
+  let out := componentRows20 mir slot.val 0 parts left
+  have leftSize : left.size = n := (windowRows_size ..).trans coreSize
+  have rightSize : right.size = n := (windowRows_size ..).trans coreSize
+  have outSize : out.size = n := (componentRows20_size ..).trans leftSize
+  have agree := components20_match n _ 0 slot.val mir parts left leftSize (by omega)
+    (matchRows (entryShift mir slot.val))
+  change out = right
+  apply Array.ext (outSize.trans rightSize.symm)
+  intro q ho hr
+  have testBit := residue_table_action n dim slot mir core coreSize high fit parts (by omega) accepted q
+  have result : Matrix20.read out q = Matrix20.read right q := by
+    rw [agree q ho,testBit]
+    by_cases kept : q < D
+    · rw [if_pos (by omega)]
+      exact (matchRows (exitShift mir slot.val) q hr).symm
+    · have inside : q < core.size := coreSize ▸ (outSize ▸ ho)
+      have eq (k : Nat) : digit width (residueWord core dim k) q = 0 := by
+        rw [residue_word_digit core dim k q room inside]
+        change clipShift dim k (Matrix20.read (keepPrefix rs D) q) = 0
+        rw [read_keepPrefix rs D q (by omega),if_neg kept,clip_zero]
+      rw [if_neg (by omega),eq]
+      exact (matchRows (exitShift mir slot.val) q hr).trans (eq _) |>.symm
+  simpa only [Matrix20.read,Array.getElem?_eq_getElem ho,Array.getElem?_eq_getElem hr,Option.getD_some] using result
+
+-- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.CRTBarrel20.Packed20.componentRows20_zero
+end ECDSAAdd.Entrant.StairPacket.CRTBarrel20.Packed20
+end
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+namespace ECDSAAdd.Entrant.StairPacket.CRTBarrel20
+open private fieldPlace20_maps fits_nil pascalR8_20_fits used_degree20 from ECDSAAdd.Submission.Entrant.E12 in
+theorem fitsComponents (n : Nat) (mir : Bool) : ∀ (off : Nat) (parts : List (Nat × Nat)),
+    off + (parts.map (fun x => fieldDegree x.1 * x.2)).sum ≤ n →
+    (∀ pair ∈ parts, UsedField20 pair.1) →
+    Fits (· < n + 31) (components20 n mir off parts) := by
+  intro off parts
+  induction parts generalizing off with
+  | nil => intro _ _; exact fits_nil
+  | cons pair tail ih =>
+    intro hend huf
+    obtain ⟨p, m⟩ := pair
+    simp only [List.map_cons, List.sum_cons] at hend
+    have hp := huf (p, m) (List.mem_cons_self ..)
+    have hd := used_degree20 p hp
+    have hsc : ∀ (k : Nat) (o : Nat), o + fieldDegree p * k ≤ n →
+        Fits (· < n + 31) ((List.range k).flatMap fun j =>
+          renameProgram (fieldPlace20 n (o + fieldDegree p * j)) (fieldCore20 p mir)) := by
+      intro k; induction k with
+      | zero => intro _ _; exact fits_nil
+      | succ k ihk =>
+        intro o ho
+        rw [Nat.mul_succ] at ho
+        rw [List.range_succ, List.flatMap_append, List.flatMap_singleton]
+        refine fits_append (ihk o (by omega)) ?_
+        have hm := fieldPlace20_maps hd.2 (show o + fieldDegree p * k + fieldDegree p ≤ n by omega)
+        exact fits_rename (fits_core20 p hp mir) hm.1 hm.2
+    have hprim : Fits (· < n + 31) (primary20 n off p m mir) := by
+      unfold primary20
+      refine fits_append (hsc m off (by omega)) ?_
+      split_ifs with h8
+      · simp only [Bool.and_eq_true, beq_iff_eq] at h8
+        exact pascalR8_20_fits n off mir (by rw [h8.1, h8.2] at hend; omega)
+      · exact fits_nil
+    exact fits_append hprim (ih (off + fieldDegree p * m) (by omega)
+      (fun x hx => huf x (List.mem_cons_of_mem _ hx)))
+
+
+
+open CRTResidueEarlyLogic CRTResidueGroupedBasis
+
+theorem residueBasisPrice (n : Nat) (pivots : List (Nat × Nat)) :
+    count (basisProgram n pivots) = ⟨0, 0, (ops n pivots).length⟩ ∧
+    count (basisProgram n pivots).reverse = ⟨0, 0, (ops n pivots).length⟩ :=
+  ⟨count_map_cx Prod.fst Prod.snd (ops n pivots), count_map_cx_rev Prod.fst Prod.snd (ops n pivots)⟩
+
+open private components20_count from ECDSAAdd.Submission.Entrant.E12 in
+theorem residueFieldPrice (n : Nat) (mir : Bool) (parts : List (Nat × Nat))
+    (allowed : ∀ pair ∈ parts, UsedField20 pair.1) :
+    count (components20 n mir 0 parts) = partsPrice20 mir parts :=
+  components20_count n mir 0 parts (fun p hp => field20_count p.1 (allowed p hp) mir)
+
+private def correctionPulsePrice (tags : Nat) (sources : List (List Wire)) (mir : Bool)
+    (i : Nat) : Count :=
+  let len := tags - (i + 1) + (CRTResidueCorrection.paritySources sources i).tail.length
+  if mir then ⟨0, 1, len + (2 + len)⟩ else ⟨1, 0, len + (1 + len)⟩
+
+open private count_reverse_cxs from ECDSAAdd.Submission.Entrant.E12 in
+private theorem correctionPulse_count (width retained tags scratch : Nat)
+    (sources : List (List Wire)) (mir : Bool) (i : Nat) :
+    count (CRTResidueCorrection.pulseCorrection width retained tags scratch sources mir i) =
+      correctionPulsePrice tags sources mir i := by
+  let flags := CRTResidueThreshold.sites width tags i
+  let ps := CRTResidueCorrection.paritySources sources i
+  let a := ps.headD 0
+  let p : Program := flags.map (fun w => .CX w scratch) ++ ps.tail.map (fun w => .CX w a)
+  let len := tags - (i + 1) + ps.tail.length
+  have flagsLen : flags.length = tags - (i + 1) := by
+    simp only [flags, CRTResidueThreshold.sites, List.length_map, List.length_drop, List.length_range]
+  have prep : count p = ⟨0, 0, len⟩ := by
+    simp only [p, count_append, count_map_cx, cadd, Nat.zero_add, flagsLen, len]
+  have rev : count p.reverse = ⟨0, 0, len⟩ := by
+    apply (count_reverse_cxs p ?_).trans prep
+    intro op hop
+    rcases List.mem_append.mp hop with h | h
+    · obtain ⟨_, _, rfl⟩ := List.mem_map.mp h
+      trivial
+    · obtain ⟨_, _, rfl⟩ := List.mem_map.mp h
+      trivial
+  change count (p ++ [if mir then .measureX (retained + i) [] [.CZ scratch a]
+    else .CCX scratch a (retained + i)] ++ p.reverse) = _
+  simp only [count_append, prep, rev]
+  cases mir <;>
+    simp [correctionPulsePrice, len, ps, cadd, count, toffoliCount, measurementCount,
+      Challenge.gateSlots, Challenge.instructionSlots, Nat.add_assoc]
+
+open private count_flatMap from ECDSAAdd.Submission.Entrant.E12 in
+private theorem correctionProgram_count (width retained tags scratch : Nat)
+    (sources : List (List Wire)) (mir : Bool) :
+    count (CRTResidueCorrection.correctionProgram width retained tags scratch sources mir) =
+      csumBy (correctionPulsePrice tags sources mir) (List.range (width - retained)) := by
+  exact count_flatMap _ _ (correctionPulse_count width retained tags scratch sources mir) _
+
+
+open Matrix20
+
+theorem placed_from_rows20 (n : Nat) (P : Program) (dim : Nat) (fits : Fits (· < n+31) P) (mir : Bool) (slot : Fin 22)
+    (bank tagW scrW : Nat → Wire) (f : Wire → Wire)
+    (hf_bank : ∀ i < n, f i = bank i)
+    (hf_tag : ∀ k < 21, f (n + k) = tagW k)
+    (hf_scr : ∀ k < 10, f (n + 21 + k) = scrW k)
+    (hinj : ∀ a < n + 31, ∀ b < n + 31, f a = f b → a = b)
+    (v : Nat) (s : State) (tape : List Bool)
+    (small : v < 2 ^ dim)
+    (shift : run P tape (frame20 (plain20 n dim (entryShift mir slot.val)) v.testBit dim slot.val s.phase) =
+      frame20 (plain20 n dim (exitShift mir slot.val)) v.testBit dim slot.val s.phase)
+    (input : ∀ i < n, s.basis (bank i) = (v <<< entryShift mir slot.val).testBit i)
+    (tag : ∀ k < 21, s.basis (tagW k) = decide (slot.val = k + 1))
+    (scratch : ∀ k < 10, s.basis (scrW k) = false) :
+    let s' := run (renameProgram f P) tape s
+    (∀ i < n, s'.basis (bank i) = (v <<< exitShift mir slot.val).testBit i) ∧
+    s'.phase = s.phase ∧
+    (∀ q, (∀ i < n, q ≠ bank i) → s'.basis q = s.basis q) := by
+  let S := Finset.range (n + 31)
+  let before := entryShift mir slot.val
+  let after := exitShift mir slot.val
+  have scope : wires P ⊆ S := fun _ hw => Finset.mem_range.mpr (support fits _ hw)
+  have inj : ∀ a ∈ S, ∀ b ∈ S, f a = f b → a = b :=
+    fun a ha b hb => hinj a (Finset.mem_range.mp ha) b (Finset.mem_range.mp hb)
+  have bankBit (k i : Nat) (ik : i < n) :
+      (frame20 (plain20 n dim k) v.testBit dim slot.val s.phase).basis i = (v <<< k).testBit i := by
+    simpa only [frame20, Matrix20.basis, plain20_size, if_pos ik] using plain20_bits n dim k v i small ik
+  have other (k q : Nat) (qn : n ≤ q) (high : q < n + 31) :
+      (frame20 (plain20 n dim k) v.testBit dim slot.val s.phase).basis q = s.basis (f q) := by
+    have outside : ¬q < n := Nat.not_lt.mpr qn
+    simp only [frame20, Matrix20.basis, plain20_size, if_neg outside]
+    by_cases mid : q < n + 21
+    · have k21 : q - n < 21 := by omega
+      have hfq : f q = tagW (q - n) := by
+        simpa only [show n + (q - n) = q by omega] using hf_tag (q - n) k21
+      rw [hfq, tag (q - n) k21]
+      simp [flags20, qn, mid]
+    · have pos : q - n - 21 < 10 := by omega
+      have hfq : f q = scrW (q - n - 21) := by
+        simpa only [show n + 21 + (q - n - 21) = q by omega] using hf_scr (q - n - 21) pos
+      rw [hfq, scratch _ pos]
+      simp [flags20, mid]
+  have result := run_rename_pool f S inj P scope tape
+    (frame20 (plain20 n dim before) v.testBit dim slot.val s.phase) s rfl (by
+      intro q hq
+      by_cases low : q < n
+      · rw [bankBit before q low, hf_bank q low]; exact (input q low).symm
+      · exact other before q (Nat.le_of_not_lt low) (Finset.mem_range.mp hq))
+  change run P tape (frame20 (plain20 n dim before) _ _ _ _) = frame20 (plain20 n dim after) _ _ _ _ at shift
+  rw [shift] at result
+  refine ⟨?_, result.1, ?_⟩
+  · intro i bound
+    have hi : i ∈ S := Finset.mem_range.mpr (Nat.lt_of_lt_of_le bound (Nat.le_add_right _ _))
+    have bit := (result.2 i hi).trans (bankBit after i bound)
+    rwa [hf_bank i bound] at bit
+  · intro q free
+    by_cases hit : q ∈ S.image f
+    · obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hit
+      have above : n ≤ a := by
+        by_contra! low
+        exact free a low (hf_bank a low)
+      exact Eq.trans (result.2 a ha) (other after a above (Finset.mem_range.mp ha))
+    · exact run_rename_pool_outside f S P scope tape s q hit
+end ECDSAAdd.Entrant.StairPacket.CRTBarrel20
+end
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+namespace ECDSAAdd.Entrant.StairPacket.CRTResidueEarly165
+open CRTBarrel.Packed
+set_option maxRecDepth 30000
+set_option maxHeartbeats 2000000
+set_option profiler.threshold 10
+
+def encodedRows : Array Nat := #[
+  19807040628566084398385987583, 13204693752377389598923991722, 3961408125713216879677197516, 2640938750475477919784798344, 15146560480668182187001049328,
+  10097706987112121458000699552, 233024007394895110569246912, 155349338263263407046164608, 19498759840572837948605660928, 12999173227048558632403773952,
+  3714783495318619719852936192, 2476522330212413146568624128, 14856413856674538469560741888, 9904275904449692313040494592, 906708199980136617000960,
+  604472133320091078000640, 4522867545105641319316485353, 6082477043417931429425618234, 12164954086835862858851236468, 3587101846118267253251005625,
+  7174203692236534506502011250, 11697071237342175825818496604, 2375007252102302487296931217, 2772755985083548360710364850, 5545511970167096721420729700,
+  11091023940334193442841459400, 1571987351473498761776665681, 3143974702946997523553331362, 5344756995009895790040663316, 10689513990019791580081326632,
+  1498509284286487112753650417, 2997018568572974225507300834, 5994037137145948451014601668, 10652774956426285755569819000, 1916810383409621070811547185,
+  3194683972349368451352578642, 5750431150228863212434641556, 10861925505987852734598767384, 10815712122131713196007168065, 12098421377027728648916904130,
+  4389802125489372899447820676, 8779604250978745798895641352, 17559208501957491597791282704, 15311376375348898797196577824, 1395407950349078352919560769,
+  2790815900698156705839121538, 5581631801396313411678243076, 10077946308076676993307938888, 348851987587269588229890192, 697703975174539176459780384,
+  6221607471078794662103009601, 18625532305363925154733579202, 13703473486379114370184412868, 7599906344192144341982838152, 11458922182052740864718746192,
+  3110803735539397331051504800, 17808231146896237895334838081, 3287829035237489576941404610, 6575658070474979153882809220, 6175325984769244470195009608,
+  9403817943865580573430206416, 18807635887731161146860412832, 3714273520385484755941994497, 6190455867309141259903324162, 11142820561156454267825983492,
+  1240509320284995885285314568, 1242927467108163518589964304, 1247763760754498785199263776, 1257436348047169318417862720, 1276781522632510384855060608,
+  1315471871803192517729456384, 1392852570144556783478247936, 1547613966827285314975831040, 1857136760192742377970997248, 12489884879087020968410873856,
+  5172729129607957538435760128, 10345458259215915076871520256, 883875889865745755357052928, 1767751779731491510714105856, 3535503559462983021428211712,
+  7071007118925966042856423424, 14142014237851932085712846848, 8476987847137779773039706112, 16953975694275559546079412224, 14100910759985034693772836864,
+  8394780891403984989159686144, 16789561782807969978319372288, 13772082937049855558252756992, 7737125245533626718119526400, 15474250491067253436239052800,
+  11141460353568422474092118016, 2475880078570760549798248448, 4951760157141521099596496896, 9903520314283042199192993792
+]
+
+def factors : List (Nat × Nat) := [(257,2), (11,1), (13,1), (19,1), (21,1), (25,1), (31,1), (67,1), (73,1), (87,1), (91,1), (8191,1)]
+
+def paritySourcesTable : List (List Nat) := [[0, 3, 4, 5, 6, 7, 10, 11, 12, 14, 15, 16, 20, 21, 22, 25, 26, 28, 30, 32, 35, 36, 40, 41, 42, 44, 46, 47, 48, 49, 50, 52, 59, 60, 63, 66, 67, 68, 70, 73], [0, 4, 6, 8, 9, 10, 12, 15, 16, 17, 21, 23, 27, 29, 30, 31, 33, 36, 37, 41, 42, 43, 45, 47, 48, 49, 50, 51, 53, 56, 60, 61, 64, 67, 68, 69, 71], [1, 2, 3, 4, 7, 8, 10, 13, 14, 15, 16, 17, 18, 19, 24, 28, 30, 31, 32, 37, 38, 42, 43, 44, 46, 48, 49, 50, 51, 52, 54, 57, 61, 62, 65, 68, 69, 70, 72], [2, 4, 8, 11, 12, 13, 15, 17, 18, 20, 25, 29, 30, 31, 32, 33, 34, 39, 43, 45, 47, 49, 51, 52, 53, 55, 56, 58, 63, 66, 69, 70, 71, 73], [0, 1, 2, 5, 6, 7, 8, 12, 14, 15, 16, 18, 19, 21, 22, 26, 31, 32, 33, 34, 35, 38, 40, 44, 46, 48, 50, 52, 53, 54, 57, 59, 64, 67, 70, 71, 72], [1, 3, 4, 5, 7, 9, 10, 11, 12, 15, 17, 19, 20, 22, 23, 27, 32, 33, 35, 36, 38, 39, 41, 44, 45, 47, 49, 51, 53, 54, 55, 56, 58, 60, 62, 65, 68, 71, 72, 73], [2, 3, 5, 8, 9, 11, 13, 14, 15, 18, 19, 20, 21, 22, 23, 24, 26, 28, 33, 36, 37, 38, 39, 40, 42, 44, 45, 46, 48, 50, 52, 54, 55, 57, 59, 61, 63, 66, 69, 72, 73], [0, 1, 2, 4, 5, 9, 12, 13, 15, 16, 20, 21, 22, 23, 24, 25, 27, 29, 30, 37, 38, 39, 40, 41, 43, 44, 45, 46, 47, 49, 51, 53, 55, 58, 60, 62, 64, 67, 70, 73], [0, 2, 5, 10, 11, 12, 14, 15, 16, 17, 21, 23, 24, 25, 28, 31, 34, 39, 40, 41, 42, 45, 46, 47, 48, 50, 52, 54, 56, 59, 61, 62, 63, 65, 68, 71], [1, 2, 6, 7, 8, 9, 10, 12, 15, 16, 17, 18, 19, 22, 24, 25, 29, 32, 34, 35, 40, 41, 42, 43, 44, 46, 47, 48, 49, 50, 51, 53, 55, 56, 57, 60, 62, 63, 64, 66, 69, 72], [0, 1, 3, 4, 5, 6, 8, 10, 13, 14, 15, 17, 18, 20, 23, 25, 26, 30, 33, 35, 36, 38, 41, 42, 43, 45, 47, 48, 49, 51, 52, 54, 56, 57, 58, 61, 63, 64, 65, 67, 70, 73], [0, 2, 3, 5, 7, 8, 11, 12, 13, 15, 16, 18, 19, 21, 22, 24, 27, 30, 31, 36, 37, 39, 42, 43, 44, 46, 48, 49, 50, 52, 53, 55, 56, 57, 58, 59, 64, 65, 66, 68, 71], [1, 2, 4, 5, 8, 12, 14, 15, 17, 19, 20, 22, 23, 25, 26, 28, 31, 32, 37, 38, 40, 43, 45, 47, 49, 50, 51, 53, 54, 56, 57, 58, 59, 60, 62, 65, 66, 67, 69, 72], [2, 5, 9, 10, 11, 12, 15, 18, 19, 20, 21, 23, 24, 27, 29, 30, 32, 33, 34, 39, 41, 44, 46, 48, 50, 51, 52, 54, 55, 56, 57, 58, 59, 60, 61, 63, 66, 67, 68, 70, 73], [0, 1, 2, 6, 7, 8, 9, 11, 13, 14, 15, 16, 20, 21, 24, 25, 28, 31, 33, 34, 35, 40, 42, 44, 45, 47, 49, 50, 51, 52, 53, 55, 57, 58, 59, 60, 61, 64, 67, 68, 69, 71], [0, 2, 7, 9, 12, 13, 15, 16, 17, 21, 22, 25, 29, 30, 32, 35, 36, 41, 43, 44, 45, 46, 48, 51, 52, 53, 54, 56, 58, 59, 60, 61, 62, 65, 68, 69, 70, 72], [0, 3, 4, 5, 6, 7, 10, 11, 12, 14, 15, 16, 17, 18, 19, 23, 26, 30, 31, 33, 36, 37, 38, 42, 44, 45, 46, 47, 49, 52, 53, 54, 55, 57, 59, 60, 61, 63, 66, 69, 70, 71, 73], [0, 4, 6, 8, 9, 10, 12, 15, 17, 18, 20, 24, 27, 30, 31, 32, 37, 38, 39, 43, 45, 46, 47, 48, 53, 54, 55, 58, 60, 61, 64, 67, 70, 71, 72], [1, 2, 3, 4, 7, 8, 10, 13, 14, 15, 16, 18, 19, 21, 25, 26, 28, 30, 31, 32, 33, 34, 39, 40, 44, 46, 47, 48, 49, 54, 55, 59, 61, 62, 65, 68, 71, 72, 73], [2, 4, 8, 11, 12, 13, 15, 17, 19, 20, 22, 27, 29, 31, 32, 33, 34, 35, 40, 41, 45, 47, 48, 49, 50, 55, 60, 63, 66, 69, 72, 73]]
+
+def pivotPlan : List (Nat × Nat) := [(94,4684887397761613824), (94,14054662193284841473), (94,23424436988808069121), (94,70273310966416670727), (94,79643085699802398721), (94,238929256576487915539), (94,393004868451967565845), (94,1177284376178608111743), (94,1189106330468330700801), (94,3555716429702390153475), (94,5926271618660223418629), (94,17778465834551460955919), (94,17626950409699924246801), (94,15113733829689233249075), (94,12584377246621914174805), (94,33359116285536600063), (94,42823942211141107713), (18,128467252592013279235), (94,293255002893450936327), (21,383927355876732764171), (21,767853445940647428118), (94,1533039511848352481324), (23,4168774440569398034559), (94,8331135738501801050366), (94,16065128740984784617859), (94,5650748029694195925766), (94,3576603134086043731825), (94,5949002819705668569491), (94,11891784074848283005734), (94,13997986878097124501068), (94,689189211005350407589), (94,1378377154875089410890), (94,4626621800863189565563), (94,7571969939324654040601), (36,15851219117293010737885), (37,6075242594177318499770), (94,12150389486725116423028), (94,14520184272506161293121), (39,298917018577508859691), (40,594014017100775095894), (94,1771965720467383714554), (43,3249368938781910530085), (43,7379596372068383159491), (94,18004280031043596545295), (45,18003482885838992067517), (94,17405934208886482721991), (47,16216878627384892715571), (94,5932327828896741552924), (49,3796343848373809901677), (94,2207339228755986150609), (52,8141900777501982783765), (94,16283752015408064492074), (94,18022902370447535828843), (54,4693856690057528918935), (55,9383894327631047657262), (94,7254481206636804683983), (57,9028737474128300686203), (94,18054592644495084254966), (59,11237072696679741104225), (94,12070300133138267936341), (94,2403811262003557993675), (94,4807622524007115987350), (63,8091971686286241955621), (64,16183943372572483911242), (94,5398746909381603359892), (68,2691688199342470592583), (69,5383376398684941185166), (70,10766752797369882370332), (94,10902008330511615278764), (94,2384260428863089559335), (94,4768520857726179118670), (73,9572394238192653493467), (73,12182454279983698210645), (94,7995351882086649886793), (94,3779508594156541364963), (94,7559017188313082729926), (94,15118034376626165459852), (94,30236068753252330919704), (94,60472137506504661839408), (94,120944275013009323678816), (94,241888550026018647357632), (94,483777100052037294715264), (94,967554200104074589430528), (94,1935108400208149178861056), (94,3870216800416298357722112), (94,7740433600832596715444224), (94,15480867201665193430888448), (94,30961734403330386861776896), (94,61923468806660773723553792), (94,123846937613321547447107584), (94,247693875226643094894215168), (94,495387750453286189788430336), (94,990775500906572379576860672), (94,1981551001813144759153721344)]
+
+def packedEncoding : Nat := 0x2000000000000000000000000000000000001000000000000000000000000000000000000800000000000000000000000000000000002400000000000000000000000000000000003200000000000000000000000000000000001900000000000000000000000000000000002c80000000000000000000000000000000003640000000000000000000000000000000001b20000000000000000000000000000000002d900000000000000000000000000000000036c8000000000000000000000000000000001b64000000000000000000000000000000002db20000000000000000000000000000000016d9000000000000000000000000000000000b6c8000000000000000000000000000000005b64000000000000000000000000000000002db20000000000000000000000000000000216d9000000000000000000000000000000010b6c8000000000000000000000000000000285b6400000000000000000000000000000006003001800c00600300180000000000000005002801400a0050028014000000000000000480240120090048024012000000000000000440220110088044022011000000000000000420210108084042021010800000000000000410208104082041020810400000000000000408204102081040820410200000000000000404202101080840420210100000000000000402201100880440220110080000000000002401200900480240120090040000000000001400a005002801400a0050020000000000000c006003001800c0060030010000000000003cc54fd07091b2d7798a9fa00000000000001e62a7e83848d96bbcc54fd000000000000013f41c246cb5de62a7e83848000000000000153f41c246cb5de62a7e83840000000000000a9fa0e12365aef3153f41c2000000000000398a9fa0e12365aef3153f410000000000000a0d32506992834c941a64a00000000000002506992834c941a64a0d3250000000000000188e7ec473f6239fb11cfd880000000000002c473f6239fb11cfd88e7ec40000000000003c2eade1756f0bab785d5bc2000000000000141a64a0d32506992834c941000000000000024120904824120904824120000000000000012090482412090482412090000000000000209048241209048241209048000000000000120904824120904824120904000000000000090482412090482412090482000000000000048241209048241209048241000000000000317946107eacdda4e2f28c2000000000000038bca3083f566ed2717946100000000000001c5e51841fab376938bca3080000000000000e2f28c20fd59bb49c5e51840000000000002717946107eacdda4e2f28c200000000000022f28c20fd59bb49c5e518410000000000002318c6318c6318c6318c63180000000000001294a5294a5294a5294a52940000000000000a5294a5294a5294a5294a5200000000000006318c6318c6318c6318c631000000000000226bc4d789af135e26bc4d78000000000000135e26bc4d789af135e26bc400000000000009af135e26bc4d789af135e200000000000004d789af135e26bc4d789af1000000000000228a28a28a28a28a28a28a280000000000001145145145145145145145140000000000000a28a28a28a28a28a28a28a200000000000005145145145145145145145100000000000023d647ac8f591eb23d647ac800000000000011eb23d647ac8f591eb23d6400000000000008f591eb23d647ac8f591eb200000000000007ac8f591eb23d647ac8f59100000000000025cb972e5cb972e5cb972e5c000000000000172e5cb972e5cb972e5cb9720000000000000b972e5cb972e5cb972e5cb9000000000000274e9d3a74e9d3a74e9d3a7400000000000013a74e9d3a74e9d3a74e9d3a0000000000000e9d3a74e9d3a74e9d3a74e90000000000000000800080008000800080000000000000000000c000c000c000c000c0000000000000002000a000a000a000a000a0000000000000003000f000f000f000f000f0000000000000000800880088008800880088000000000000000c00cc00cc00cc00cc00cc000000000000002a00aa00aa00aa00aa00aa000000000000003f00ff00ff00ff00ff00ff0000000000000000808080808080808080808000000000000000c0c0c0c0c0c0c0c0c0c0c000000000000020a0a0a0a0a0a0a0a0a0a0a000000000000030f0f0f0f0f0f0f0f0f0f0f00000000000000888888888888888888888880000000000000ccccccccccccccccccccccc0000000000002aaaaaaaaaaaaaaaaaaaaaaa0000000000003fffffffffffffffffffffff
+
+theorem prefixTable :
+    CRTBarrel20.Packed20.residueTable 94 encodedRows 0 factors = true := by
+  decide +kernel
+
+private theorem quotientMasksCheck : ∀ i : Fin 20,
+    let sites := paritySourcesTable.getD i.val []
+    let q := CRTBarrel.Matrix.read encodedRows (74+i.val)
+    let mix := sites.foldl (fun x j => x ^^^ CRTBarrel.Matrix.read encodedRows j) 0
+    sites ≠ [] ∧ PeakNodup.nodupMask sites 0 = true ∧ (∀ j ∈ sites, j < 74) ∧
+      q &&& (2^(74+i.val)-1) = 0 ∧ q ^^^ mix < 2^(i.val+1) := by
+  decide +kernel
+
+theorem quotientMasks : ∀ i : Fin 20,
+    let sites := paritySourcesTable.getD i.val []
+    let q := CRTBarrel.Matrix.read encodedRows (74+i.val)
+    let mix := sites.foldl (fun x j => x ^^^ CRTBarrel.Matrix.read encodedRows j) 0
+    sites ≠ [] ∧ sites.Nodup ∧ (∀ j ∈ sites, j < 74) ∧
+      q &&& (2^(74+i.val)-1) = 0 ∧ q ^^^ mix < 2^(i.val+1) := by
+  intro i
+  have h := quotientMasksCheck i
+  exact ⟨h.1, PeakNodup.nodup_of_mask _ h.2.1, h.2.2⟩
+
+theorem basisShape : ∀ v ∈ pivotPlan.zipIdx,
+    v.2 < 94 ∧ (v.1.1 < 94 → v.1.1 ≠ v.2) ∧ v.1.2.testBit v.2 = false := by
+  decide +kernel
+
+theorem packedBasis :
+    pivotPlan.zipIdx.reverse.foldl (quickStep 94) (identityWord CRTBarrel.Packed.width 94) =
+      packedEncoding := by
+  decide +kernel
+
+theorem packedRows : ∀ j : Fin 94,
+    digit CRTBarrel.Packed.width packedEncoding j.val = CRTBarrel.Matrix.read encodedRows j.val := by
+  decide +kernel
+
+
+open CRTResidueEarlyLogic
+def field (mir : Bool) : Program := CRTBarrel20.components20 94 mir 0 factors
+def logicalProgram (mir : Bool) : Program :=
+  circuit 94 74 21 123 pivotPlan paritySourcesTable field mir
+def bounds (mir : Bool) : CRTBarrel20.Count :=
+  if mir then ⟨164, 52, 13912⟩ else ⟨184, 32, 13948⟩
+end ECDSAAdd.Entrant.StairPacket.CRTResidueEarly165
+end
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+namespace ECDSAAdd.Entrant.StairPacket.CRTResidueEarly165
+open Arithmetic CRTBarrel CRTBarrel.Matrix CRTBarrel.Packed CRTResidueCorrection CRTResidueGroupedBasis CRTResidueEarlyLogic
+private theorem encoded_size : encodedRows.size = 94 := rfl
+private theorem packed_room : 94 ≤ CRTBarrel.Packed.width := by decide
+
+
+section
+attribute [local irreducible] CRTBarrel.Matrix.applyOps ops CRTBarrel.Matrix.units pivotPlan packedEncoding encodedRows
+set_option maxHeartbeats 130000 in
+private theorem coordinates_from
+    (shape : CRTResidueGroupedBasis.Good 94 pivotPlan)
+    (basis : pivotPlan.zipIdx.reverse.foldl (quickStep 94) (identityWord CRTBarrel.Packed.width 94) = packedEncoding)
+    (rows : ∀ j : Fin 94, digit CRTBarrel.Packed.width packedEncoding j.val = CRTBarrel.Matrix.read encodedRows j.val) :
+    CRTBarrel.Matrix.applyOps (ops 94 pivotPlan) (CRTBarrel.Matrix.units 94) = encodedRows :=
+  @CRTResidueGroupedBasis.coordinates 94 pivotPlan shape encodedRows encoded_size packed_room packedEncoding basis rows
+end
+
+
+section
+attribute [local irreducible] CRTBarrel.Matrix.applyOps ops CRTBarrel.Matrix.units pivotPlan packedEncoding encodedRows
+set_option maxHeartbeats 130000 in
+theorem coordinates : CRTBarrel.Matrix.applyOps (ops 94 pivotPlan) (CRTBarrel.Matrix.units 94) = encodedRows :=
+  coordinates_from basisShape packedBasis packedRows
+end
+
+theorem parities : ∀ i : Fin 20, (paritySources paritySourcesTable i.val).Nodup ∧
+    paritySources paritySourcesTable i.val ≠ [] ∧ ∀ q ∈ paritySources paritySourcesTable i.val, q < 74 := by
+  intro i
+  have h := quotientMasks i
+  exact ⟨h.2.1,h.1,h.2.2.1⟩
+
+private theorem tested : MaskOK 94 74 paritySourcesTable encodedRows := by
+  intro i
+  have h := quotientMasks i
+  exact ⟨h.2.2.1,h.2.2.2.1,h.2.2.2.2⟩
+
+
+
+private theorem rowValue_agrees (x : Nat → Bool) (row dim : Nat) :
+    CRTBarrel.rowValue x row dim = CRTBarrel20.rowValue x row dim := by
+  induction dim with
+  | zero => rfl
+  | succ dim ih => simp only [CRTBarrel.rowValue, CRTBarrel20.rowValue, ih]
+
+private theorem frame21 (rs : Rows) (x : Nat → Bool) (dim slot : Nat) (ph : Bool) :
+    frameTagged 21 rs x dim slot ph = CRTBarrel20.frame20 rs x dim slot ph := by
+  change State.mk ph (CRTBarrel.Matrix.basis rs x dim _) =
+    State.mk ph (CRTBarrel20.Matrix20.basis rs x dim _)
+  apply congrArg (State.mk ph)
+  funext q
+  unfold CRTBarrel.Matrix.basis CRTBarrel20.Matrix20.basis
+  split
+  · exact rowValue_agrees x _ dim
+  · rfl
+
+private theorem field_extent : CRTBarrel20.extent20 factors = 74 := by decide +kernel
+
+private theorem field_allowed : ∀ pair ∈ factors, CRTBarrel20.UsedField20 pair.1 := by
+  intro pair hp
+  unfold CRTBarrel20.UsedField20
+  simp only [factors, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide +kernel
+
+attribute [local irreducible] run CRTBarrel20.components20 CRTBarrel20.componentRows20 encodedRows in
+set_option maxHeartbeats 180000 in
+private theorem fields_run (slot : Fin 22) (dim : Nat) (fit : dim ≤ 94-(slot.val-1))
+    (mir : Bool) (x : Nat → Bool) (phase : Bool) (tape : List Bool) :
+    run (field mir) tape (frameTagged 21
+      (windowRows (keepPrefix encodedRows 74) dim (entryShift mir slot.val)) x dim slot.val phase) =
+    frameTagged 21
+      (windowRows (keepPrefix encodedRows 74) dim (exitShift mir slot.val)) x dim slot.val phase := by
+  let rs := windowRows (keepPrefix encodedRows 74) dim (entryShift mir slot.val)
+  let dst := windowRows (keepPrefix encodedRows 74) dim (exitShift mir slot.val)
+  let S (rows : Rows) := CRTBarrel20.frame20 rows x dim slot.val phase
+  have size : rs.size = 94 := (windowRows_size ..).trans ((keepPrefix_size ..).trans encoded_size)
+  have shortSlot : slot.val < 32 := Nat.lt_trans slot.isLt (by decide)
+  have small : 0+CRTBarrel20.extent20 factors ≤ rs.size := by rw [size,field_extent]; decide
+  have fieldName : field mir = CRTBarrel20.components20 rs.size mir 0 factors :=
+    congrArg (fun n => CRTBarrel20.components20 n mir 0 factors) size.symm
+  have mapped : run (CRTBarrel20.components20 rs.size mir 0 factors) tape (S rs) =
+      S (CRTBarrel20.componentRows20 mir slot.val 0 factors rs) :=
+    CRTBarrel20.frame_components20 rs mir 0 slot.val dim factors shortSlot small field_allowed x phase tape
+  have result : CRTBarrel20.componentRows20 mir slot.val 0 factors rs = dst :=
+    CRTBarrel20.Packed20.componentRows_keepPrefix 94 dim 74 slot mir encodedRows encoded_size
+      (by decide) fit factors field_extent (by decide) prefixTable
+  have atField : run (field mir) tape (S rs) =
+      run (CRTBarrel20.components20 rs.size mir 0 factors) tape (S rs) :=
+    congrArg (fun p => run p tape (S rs)) fieldName
+  rw [frame21, frame21]
+  exact atField.trans (mapped.trans (congrArg S result))
+
+def liveDim (slot : Fin 22) : Nat := min 74 (94-(slot.val-1))
+
+attribute [local irreducible] run CRTBarrel20.components20 CRTBarrel.Matrix.applyOps ops pivotPlan encodedRows in
+set_option maxHeartbeats 180000 in
+theorem logical_run (slot : Fin 22) (mir : Bool) (x : Nat → Bool) (phase : Bool) (tape : List Bool) :
+    run (logicalProgram mir) tape
+      (CRTBarrel20.frame20 (CRTBarrel20.plain20 94 (liveDim slot) (CRTBarrel20.entryShift mir slot.val))
+        x (liveDim slot) slot.val phase) =
+    CRTBarrel20.frame20 (CRTBarrel20.plain20 94 (liveDim slot) (CRTBarrel20.exitShift mir slot.val))
+      x (liveDim slot) slot.val phase := by
+  let dim := liveDim slot
+  have inside : dim ≤ 74 := Nat.min_le_left ..
+  have fits : dim ≤ 94-(slot.val-1) := Nat.min_le_right ..
+  let inlet := frameTagged 21 (plain 94 dim (entryShift mir slot.val)) x dim slot.val phase
+  let outlet := frameTagged 21 (plain 94 dim (exitShift mir slot.val)) x dim slot.val phase
+  have typed : run (logicalProgram mir) tape inlet = outlet :=
+    run_circuit 94 74 21 123 pivotPlan paritySourcesTable encodedRows encoded_size (by decide) (by decide)
+      basisShape coordinates parities tested slot dim inside field x phase tape mir
+      (fun b m => fields_run slot dim fits b x phase m)
+  dsimp only [inlet, outlet] at typed
+  rw [frame21, frame21] at typed
+  exact typed
+end ECDSAAdd.Entrant.StairPacket.CRTResidueEarly165
+end
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+namespace ECDSAAdd.Entrant.StairPacket.CRTResidueEarly165
+open Arithmetic Challenge CRTBarrel CRTBarrel.Placement CRTBarrel.Resources
+open CRTResidueCorrection CRTResidueGroupedBasis CRTResidueEarlyLogic ECDSAAdd.RecordedQuantum
+
+private def correctionCheck (mir : Bool) : Bool :=
+  (correctionProgram 94 74 21 123 paritySourcesTable mir).all fun i =>
+    physicalBit i && decide (∀ q ∈ i.wires, q < 125)
+
+private theorem correction_checked (mir : Bool) : correctionCheck mir = true := by
+  -- replay budget: decide on operand lists, then lift to the `Finset` form (about 3x less kernel time)
+  have conv : ∀ (P : List Instr) (N : Nat),
+      P.all (fun i => physicalBit i && (StairRestSupport.instrList i).all (fun q => decide (q < N))) = true →
+      P.all (fun i => physicalBit i && decide (∀ q ∈ i.wires, q < N)) = true := by
+    intro P N h
+    refine List.all_eq_true.mpr fun i hi => ?_
+    have hi' := List.all_eq_true.mp h i hi
+    rw [Bool.and_eq_true] at hi' ⊢
+    exact ⟨hi'.1, decide_eq_true fun q hq =>
+      of_decide_eq_true (List.all_eq_true.mp hi'.2 q (StairRestSupport.mem_instrList q i hq))⟩
+  unfold correctionCheck
+  refine conv _ _ ?_
+  cases mir <;> decide +kernel
+
+private theorem correction_fits (mir : Bool) : Fits (· < 125)
+    (correctionProgram 94 74 21 123 paritySourcesTable mir) := by
+  intro i hi
+  have ok := List.all_eq_true.mp (correction_checked mir) i hi
+  simp only [Bool.and_eq_true] at ok
+  obtain ⟨physical,cover⟩ := ok
+  refine ⟨?_,of_decide_eq_true cover⟩
+  cases i <;> simp_all [physicalBit,PhysicalInstr,ProperGate]
+
+private theorem basis_fits : Fits (· < 125) (basisProgram 94 pivotPlan) := by
+  apply fits_map
+  intro pair hp
+  obtain ⟨a,b⟩ := pair
+  obtain ⟨ha,hb,separate⟩ := ops_bounds 94 pivotPlan basisShape (a,b) hp
+  refine ⟨separate,?_⟩
+  intro q hq
+  simp only [Instr.wires,Finset.mem_insert,Finset.mem_singleton] at hq
+  rcases hq with rfl | rfl <;> (unfold Wire at *; omega)
+
+private theorem field_fits (mir : Bool) : Fits (· < 125) (field mir) :=
+  CRTBarrel20.fitsComponents 94 mir 0 factors (by decide +kernel) field_allowed
+
+theorem program_fits (mir : Bool) : Fits (· < 125) (logicalProgram mir) := by
+  have b := basis_fits
+  have r := fits_reverse b
+  have c := correction_fits mir
+  have f := field_fits mir
+  cases mir
+  · exact fits_append b (fits_append f (fits_append c r))
+  · exact fits_append b (fits_append c (fits_append f r))
+end ECDSAAdd.Entrant.StairPacket.CRTResidueEarly165
+end
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+namespace ECDSAAdd.Entrant.StairPacket.CRTResidueEarly165
+open CRTBarrel20 CRTResidueGroupedBasis CRTResidueCorrection CRTResidueEarlyLogic
+
+private theorem correction_price (mir : Bool) :
+    count (correctionProgram 94 74 21 123 paritySourcesTable mir) =
+      (if mir then ⟨0, 20, 1978⟩ else ⟨20, 0, 1958⟩) := by
+  cases mir <;> rw [correctionProgram_count] <;> decide +kernel
+
+attribute [local irreducible] count in
+theorem costs (mir : Bool) : count (logicalProgram mir) = bounds mir := by
+  let P := basisProgram 94 pivotPlan
+  let c := correctionProgram 94 74 21 123 paritySourcesTable
+  have len : (ops 94 pivotPlan).length = 3422 := by decide +kernel
+  have basisPrice : count P = ⟨0, 0, 3422⟩ :=
+    (CRTBarrel20.residueBasisPrice 94 pivotPlan).1.trans
+      (congrArg (fun y => (⟨0, 0, y⟩ : CRTBarrel20.Count)) len)
+  have basisRevPrice : count P.reverse = ⟨0, 0, 3422⟩ :=
+    (CRTBarrel20.residueBasisPrice 94 pivotPlan).2.trans
+      (congrArg (fun y => (⟨0, 0, y⟩ : CRTBarrel20.Count)) len)
+  have fieldPrice : count (field mir) = partsPrice20 mir factors :=
+    CRTBarrel20.residueFieldPrice 94 mir factors field_allowed
+  cases mir
+  · change count (P ++ (field false ++ (c false ++ P.reverse))) = _
+    rw [count_append, count_append, count_append, basisPrice, basisRevPrice, fieldPrice, correction_price]
+    decide +kernel
+  · change count (P ++ (c true ++ (field true ++ P.reverse))) = _
+    rw [count_append, count_append, count_append, basisPrice, basisRevPrice, fieldPrice, correction_price]
+    decide +kernel
+
+open Shadow20
+theorem width_at_start : liveW20 165 = 94 := by decide +kernel
+end ECDSAAdd.Entrant.StairPacket.CRTResidueEarly165
+end
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+namespace ECDSAAdd.Entrant.StairPacket.CRTResidueEarly185
+open CRTBarrel.Packed
+set_option maxRecDepth 30000
+set_option maxHeartbeats 2000000
+set_option profiler.threshold 10
+
+def encodedRows : Array Nat := #[
+  13255433048055816103839542179049, 18525665464752706843920324009274, 16768921325853743263893396732532, 18206257439498349829369973595321, 16130105275345029234792695904626,
+  9103128719749174914684986797660, 16977008825933236631904088290705, 9728029704611030987968230268594, 19456059409222061975936460537188, 18629709214792453527925669788360,
+  6438860191635450928237222630481, 12877720383270901856474445260962, 1609715047908862732059305657620, 3219430095817725464118611315240, 8538333020196268862817114299121,
+  17076666040392537725634228598242, 13870922477133405027321205910468, 4269166510098134431408557149560, 1962813832611451976511024318001, 3271356387685753294185040530002,
+  5888441497834355929533072954004, 11122611718131561200229137802008, 13063655486347181331732372985921, 18789172937257675738318833133762, 17295936270863681052690414981508,
+  14309462938075691681433578677000, 8336516272499712938919906067984, 16673032544999425877839812135968, 714448870578728116694815113793, 1428897741157456233389630227586,
+  2857795482314912466779260455172, 5159908509735258620573664710728, 10319817019470517241147329421456, 357224435289364058347407556896, 6067176039812300620568215210305,
+  16933838229100800001376366975938, 18374830136167139351673994903236, 16467250668682608279400738520456, 16728601212691827973102492267088, 13174792821731985522257733248160,
+  17071670212342294904905670147905, 9629509574518354507192531370434, 19259019149036709014385062740868, 3908162329812287870952234563656, 14409122354911408938200043179984,
+  8535835106171147452452835073952, 20282409603651670423947251286015, 13521606402434446949298167524010, 16225927682921336339157801028812, 10817285121947557559438534019208,
+  19089326685789807457832707092720, 12726217790526538305221804728480, 15271461348631845966266165674176, 10180974232421230644177443782784, 78919881726271091143763623680,
+  52613254484180727429175749120, 63135905381016872915010898944, 42090603587344581943340599296, 74277535742372791664718704640, 49518357161581861109812469760,
+  59422028593898233331774963712, 39614685729265488887849975808, 951202404470229780507540851713, 1585337340783716300845901419522, 2853607213410689341522622555140,
+  5390146958664635422876064826376, 10463226449172527585582949368848, 326975826536641487049467167776, 336884184916539713929754051648, 356700901676336167690327819392,
+  396334335195929075211475354880, 475601202235114890253770425856, 10144919075346220696729567637505, 10147395257693144353233528967170, 10152347622386991666241451626500,
+  10162252351774686292257296945160, 10182061810550075544288987582480, 10221680728100854048352368857120, 10300918563202411056479131406400, 10459394233405525072732656504960,
+  10776345573811753105239706702080, 11410248254624209170253807096320, 12678053616249121300282007884800, 15213664339498945560338409461760, 6830546937701337841490666192896,
+  13661093875402675682981332385792, 7039778147153680942015413485568, 14079556294307361884030826971136, 7876702984963053344114402656256, 15753405969926106688228805312512,
+  11224402336200542952510359339008, 2166395068749415481073467392000, 4332790137498830962146934784000, 8665580274997661924293869568000, 17331160549995323848587739136000,
+  14379911496338977273228226985984, 8477413389026284122509202685952, 16954826778052568245018405371904, 13627243952453466066089559457792, 6972078301255261708231867629568,
+  13944156602510523416463735259136, 7605903601369376408980219232256, 15211807202738752817960438464512, 10141204801825835211973625643008
+]
+
+def factors : List (Nat × Nat) := [(11,1), (13,1), (19,1), (21,1), (25,1), (31,1), (67,1), (73,1), (87,1), (91,1), (257,2), (2047,1), (8191,1)]
+
+def paritySourcesTable : List (List Nat) := [[0, 1, 2, 5, 7, 8, 9, 11, 14, 15, 16, 19, 20, 24, 25, 28, 31, 33, 34, 35, 38, 42, 49, 50, 51, 54, 55, 56, 59, 61, 62, 64, 66, 70, 71, 75, 77, 78, 82, 83], [1, 2, 3, 6, 8, 9, 10, 12, 14, 15, 16, 17, 20, 21, 25, 26, 28, 29, 32, 35, 36, 39, 40, 43, 50, 52, 53, 54, 56, 60, 61, 62, 63, 65, 67, 71, 72, 76, 78, 79, 83], [0, 2, 4, 7, 9, 11, 13, 15, 16, 17, 21, 26, 27, 29, 30, 33, 36, 37, 41, 44, 46, 47, 48, 49, 50, 53, 55, 56, 61, 62, 63, 64, 66, 68, 72, 73, 77, 79, 80], [1, 3, 5, 6, 8, 12, 16, 17, 18, 22, 27, 30, 31, 34, 37, 38, 42, 45, 46, 48, 50, 54, 55, 57, 58, 59, 60, 61, 62, 63, 64, 65, 67, 69, 72, 73, 74, 78, 80, 81], [2, 3, 4, 6, 7, 9, 13, 17, 18, 19, 23, 28, 31, 32, 35, 38, 39, 43, 47, 48, 51, 52, 53, 54, 56, 57, 59, 61, 63, 64, 65, 66, 68, 70, 73, 74, 75, 79, 81, 82], [0, 3, 4, 5, 7, 8, 10, 14, 19, 20, 24, 29, 32, 33, 36, 39, 40, 44, 48, 52, 54, 57, 60, 61, 64, 65, 66, 67, 69, 71, 74, 75, 76, 80, 82, 83], [0, 1, 4, 5, 8, 9, 11, 15, 20, 21, 25, 28, 30, 33, 34, 37, 40, 41, 45, 49, 50, 51, 52, 55, 56, 57, 61, 65, 66, 67, 68, 70, 75, 76, 77, 81, 83], [0, 1, 2, 5, 6, 9, 10, 12, 16, 21, 26, 29, 31, 35, 38, 41, 42, 50, 52, 56, 58, 59, 60, 61, 62, 66, 67, 68, 69, 71, 72, 76, 77, 78, 82], [1, 2, 3, 7, 11, 13, 14, 17, 18, 27, 30, 32, 34, 36, 39, 40, 42, 43, 46, 47, 48, 49, 50, 53, 54, 55, 56, 59, 61, 63, 67, 68, 69, 70, 72, 73, 77, 78, 79, 83], [0, 2, 4, 8, 12, 14, 15, 18, 19, 22, 28, 31, 33, 35, 37, 40, 41, 43, 44, 46, 48, 50, 54, 56, 60, 61, 62, 64, 68, 69, 70, 71, 73, 74, 78, 79, 80], [1, 3, 5, 9, 13, 15, 16, 19, 20, 22, 23, 28, 29, 32, 36, 38, 41, 42, 44, 45, 46, 49, 50, 55, 56, 61, 63, 65, 69, 70, 71, 72, 74, 75, 79, 80, 81], [2, 3, 4, 6, 10, 14, 16, 17, 20, 21, 22, 23, 24, 29, 30, 33, 37, 39, 42, 43, 45, 47, 48, 49, 51, 52, 53, 54, 55, 57, 58, 59, 60, 61, 62, 64, 66, 70, 71, 73, 75, 76, 80, 81, 82], [0, 3, 4, 5, 6, 7, 11, 15, 17, 21, 22, 23, 24, 25, 30, 31, 38, 40, 43, 44, 46, 47, 49, 52, 54, 56, 57, 59, 61, 62, 63, 65, 67, 71, 74, 76, 77, 81, 82, 83], [0, 1, 4, 5, 6, 7, 8, 10, 12, 14, 16, 18, 22, 23, 24, 25, 26, 28, 31, 32, 39, 41, 44, 45, 46, 48, 49, 53, 54, 57, 60, 61, 62, 63, 64, 66, 68, 75, 77, 78, 82, 83], [0, 1, 2, 5, 6, 7, 8, 9, 11, 13, 14, 15, 17, 18, 19, 22, 23, 24, 25, 26, 27, 29, 32, 33, 34, 40, 42, 45, 47, 48, 50, 51, 52, 53, 55, 56, 57, 61, 62, 63, 64, 65, 67, 69, 72, 76, 78, 79, 83], [1, 2, 3, 7, 8, 9, 12, 14, 15, 16, 19, 20, 23, 24, 25, 26, 27, 28, 30, 33, 34, 35, 40, 41, 43, 48, 51, 53, 56, 58, 59, 60, 61, 63, 64, 65, 66, 68, 70, 72, 73, 77, 79, 80], [0, 2, 4, 6, 8, 9, 13, 14, 15, 16, 17, 20, 21, 22, 24, 25, 26, 27, 29, 31, 35, 36, 41, 42, 44, 49, 50, 51, 54, 55, 56, 59, 61, 64, 65, 66, 67, 69, 71, 72, 73, 74, 78, 80, 81], [1, 3, 5, 7, 9, 10, 15, 16, 17, 21, 23, 25, 26, 27, 30, 32, 34, 36, 37, 40, 42, 43, 45, 50, 52, 53, 54, 56, 60, 61, 65, 66, 67, 68, 70, 73, 74, 75, 79, 81, 82], [2, 3, 4, 6, 8, 11, 16, 17, 18, 22, 24, 26, 27, 28, 31, 33, 35, 37, 38, 41, 43, 44, 46, 47, 48, 49, 50, 53, 55, 56, 61, 62, 66, 67, 68, 69, 71, 74, 75, 76, 80, 82, 83], [0, 3, 4, 5, 6, 7, 9, 10, 12, 17, 18, 19, 23, 25, 27, 28, 29, 32, 36, 38, 39, 40, 42, 44, 45, 46, 48, 50, 54, 55, 57, 58, 59, 60, 61, 63, 67, 68, 69, 70, 75, 76, 77, 81, 83]]
+
+def pivotPlan : List (Nat × Nat) := [(104,4726978240373781185608), (104,9453956551116306548880), (104,18907913031863868920096), (4,51996760784849081396979), (104,137082368759733414339501), (104,184352152289371131425863), (7,600326236425900092327359), (8,1200652463996159600954238), (104,1219560385786697726236674), (104,3001631199825839679140987), (11,8996763143361639824186225), (12,17993526191092156307142370), (104,14095867712801211877819479), (104,19182424358273351347146719), (15,16502712866313166556147109), (104,10980714284771643384215279), (104,543491817670190642233467), (104,1086983627905176563089654), (104,6104132367971961073162973), (20,18229909190870557693210471), (21,2227382990632900415512270), (104,9017837605423389987617167), (104,4267126188424968866004779), (104,8532382394957041977589334), (104,17059057838388272991698092), (104,4570266242172037792790872), (104,9135028518779179724436144), (104,18270054649958949364688224), (104,6412988773176525996510141), (104,19125609822703323929894087), (33,6143844197813725495226931), (104,18606203152402508044611547), (104,5407262722295094727676939), (104,10469822173794320862646680), (104,3977246316045133676149013), (38,7094680667338579469011775), (39,14189359581510266495702654), (104,6872407030165251376007336), (39,17533129468636489082837615), (104,1622088025242278842419941), (104,17913661345438590034525051), (104,2860481913465110410065654), (44,12598468752535118700926615), (45,13493413120566961972555054), (104,7548409053171759338625694), (104,19015102477850845371939319), (104,3993660124605664638598949), (104,7060795634597660866445679), (104,17498489132887133166175153), (104,16266624724951633136256211), (104,10140216475568431481425269), (104,8891224080268542686599071), (104,12007242985073106748127393), (104,7013261037873457667066339), (104,17336518218813528099772965), (104,15746354193717236303687279), (104,10831866205089642212537009), (104,8312440127808780494297043), (104,13450753777300827895658613), (104,3172607327920691681855647), (104,9225328390934693955213729), (104,10745187378864450704812771), (104,8286022257903263255756581), (64,13818110108743017618080111), (65,11046546763164971600446174), (66,16591536573786806526936508), (67,5505283191474622456400760), (104,8330013136733006640311051), (69,13487910323121522167891691), (70,11708409807125481359904214), (71,15270737431300824726182828), (104,15868413480971360255371925), (74,15886983303816697828586211), (104,6896539975876104671421894), (104,4814921120610448514358441), (76,2053297914688732501983293), (77,4106595829377465003966586), (78,8213191658754930007933172), (79,16426383317509860015866344), (104,172138305955355182114347), (104,12388847168958951774621047), (104,7165182047820238633964617), (104,14330364095640477267929234), (104,7435624007708450179932035), (104,16767706734601928213967265), (104,33535413469203856427934530), (104,67070826938407712855869060), (104,134141653876815425711738120), (104,268283307753630851423476240), (104,536566615507261702846952480), (104,1073133231014523405693904960), (104,2146266462029046811387809920), (104,4292532924058093622775619840), (104,8585065848116187245551239680), (104,17170131696232374491102479360), (104,34340263392464748982204958720), (104,68680526784929497964409917440), (104,137361053569858995928819834880), (104,274722107139717991857639669760), (104,549444214279435983715279339520), (104,1098888428558871967430558679040), (104,2197776857117743934861117358080), (104,4395553714235487869722234716160), (104,8791107428470975739444469432320)]
+
+def packedEncoding : Nat := 0x800000000000000000000000000000000000c00000000000000000000000000000000000600000000000000000000000000000000000b00000000000000000000000000000000000580000000000000000000000000000000000ac0000000000000000000000000000000000d600000000000000000000000000000000006b0000000000000000000000000000000000b58000000000000000000000000000000000dac0000000000000000000000000000000006d600000000000000000000000000000000036b0000000000000000000000000000000001b58000000000000000000000000000000008dac00000000000000000000000000000000c6d600000000000000000000000000000000636b00000000000000000000000000000000b1b58000000000000000000000000000000058dac0000000000000000000000000000000ac6d600000000000000000000000000000005636b0000000000000000000000000000000c006003001800c0060030018000000000000a005002801400a0050028014000000000000900480240120090048024012000000000000880440220110088044022011000000000000840420210108084042021010800000000000820410208104082041020810400000000000810408204102081040820410200000000000808404202101080840420210100000000000804402201100880440220110080000000000802401200900480240120090040000000000801400a005002801400a0050020000000000800c006003001800c00600300100000000000600c0180300600c018030060000000000000500a0140280500a01402805000000000000048090120240480901202404800000000000044088110220440881102204400000000000042084108210420841082104200000000000841082104208410821042084100000000000440881102204408811022044080000000000240480901202404809012024040000000000140280500a0140280500a0140200000000000c0180300600c0180300600c01000000000000800080008000800080008000000000000000c000c000c000c000c000c000000000000000a000a000a000a000a000a000000000000000f000f000f000f000f000f000000000000000880088008800880088008800000000000000cc00cc00cc00cc00cc00cc00000000000000aa00aa00aa00aa00aa00aa00000000000000ff00ff00ff00ff00ff00ff000000000000808080808080808080808080800000000000c0c0c0c0c0c0c0c0c0c0c0c0c00000000000a0a0a0a0a0a0a0a0a0a0a0a0a00000000000f0f0f0f0f0f0f0f0f0f0f0f0f00000000000888888888888888888888888880000000000cccccccccccccccccccccccccc0000000000aaaaaaaaaaaaaaaaaaaaaaaaaa0000000000ffffffffffffffffffffffffff00000000006bbcc54fd07091b2d7798a9fa00000000000b5de62a7e83848d96bbcc54fd000000000003153f41c246cb5de62a7e838480000000000f3153f41c246cb5de62a7e83840000000000798a9fa0e12365aef3153f41c20000000000d7798a9fa0e12365aef3153f410000000000a64a0d32506992834c941a64a00000000000d32506992834c941a64a0d32500000000000cfd88e7ec473f6239fb11cfd880000000000e7ec473f6239fb11cfd88e7ec40000000000d5bc2eade1756f0bab785d5bc200000000004c941a64a0d32506992834c9410000000000048241209048241209048241200000000000824120904824120904824120900000000000412090482412090482412090480000000000241209048241209048241209040000000000120904824120904824120904820000000000090482412090482412090482410000000000d2717946107eacdda4e2f28c2000000000006938bca3083f566ed2717946100000000000b49c5e51841fab376938bca3080000000000da4e2f28c20fd59bb49c5e51840000000000ed2717946107eacdda4e2f28c20000000000a4e2f28c20fd59bb49c5e5184100000000008c6318c6318c6318c6318c631800000000004a5294a5294a5294a5294a52940000000000294a5294a5294a5294a5294a52000000000018c6318c6318c6318c6318c631000000000035e26bc4d789af135e26bc4d780000000000af135e26bc4d789af135e26bc40000000000d789af135e26bc4d789af135e200000000006bc4d789af135e26bc4d789af1000000000028a28a28a28a28a28a28a28a280000000000145145145145145145145145140000000000a28a28a28a28a28a28a28a28a20000000000514514514514514514514514510000000000eb23d647ac8f591eb23d647ac80000000000f591eb23d647ac8f591eb23d6400000000007ac8f591eb23d647ac8f591eb20000000000d647ac8f591eb23d647ac8f591000000000072e5cb972e5cb972e5cb972e5c0000000000cb972e5cb972e5cb972e5cb9720000000000e5cb972e5cb972e5cb972e5cb90000000000d3a74e9d3a74e9d3a74e9d3a740000000000e9d3a74e9d3a74e9d3a74e9d3a0000000000a74e9d3a74e9d3a74e9d3a74e9
+
+theorem prefixTable :
+    CRTBarrel20.Packed20.residueTable 104 encodedRows 0 factors = true := by
+  decide +kernel
+
+private theorem quotientMasksCheck : ∀ i : Fin 20,
+    let sites := paritySourcesTable.getD i.val []
+    let q := CRTBarrel.Matrix.read encodedRows (84+i.val)
+    let mix := sites.foldl (fun x j => x ^^^ CRTBarrel.Matrix.read encodedRows j) 0
+    sites ≠ [] ∧ PeakNodup.nodupMask sites 0 = true ∧ (∀ j ∈ sites, j < 84) ∧
+      q &&& (2^(84+i.val)-1) = 0 ∧ q ^^^ mix < 2^(i.val+1) := by
+  decide +kernel
+
+theorem quotientMasks : ∀ i : Fin 20,
+    let sites := paritySourcesTable.getD i.val []
+    let q := CRTBarrel.Matrix.read encodedRows (84+i.val)
+    let mix := sites.foldl (fun x j => x ^^^ CRTBarrel.Matrix.read encodedRows j) 0
+    sites ≠ [] ∧ sites.Nodup ∧ (∀ j ∈ sites, j < 84) ∧
+      q &&& (2^(84+i.val)-1) = 0 ∧ q ^^^ mix < 2^(i.val+1) := by
+  intro i
+  have h := quotientMasksCheck i
+  exact ⟨h.1, PeakNodup.nodup_of_mask _ h.2.1, h.2.2⟩
+
+theorem basisShape : ∀ v ∈ pivotPlan.zipIdx,
+    v.2 < 104 ∧ (v.1.1 < 104 → v.1.1 ≠ v.2) ∧ v.1.2.testBit v.2 = false := by
+  decide +kernel
+
+theorem packedBasis :
+    pivotPlan.zipIdx.reverse.foldl (quickStep 104) (identityWord CRTBarrel.Packed.width 104) =
+      packedEncoding := by
+  decide +kernel
+
+theorem packedRows : ∀ j : Fin 104,
+    digit CRTBarrel.Packed.width packedEncoding j.val = CRTBarrel.Matrix.read encodedRows j.val := by
+  decide +kernel
+
+
+open CRTResidueEarlyLogic
+def field (mir : Bool) : Program := CRTBarrel20.components20 104 mir 0 factors
+def logicalProgram (mir : Bool) : Program :=
+  circuit 104 84 21 133 pivotPlan paritySourcesTable field mir
+def bounds (mir : Bool) : CRTBarrel20.Count :=
+  if mir then ⟨189, 52, 16075⟩ else ⟨209, 32, 16111⟩
+end ECDSAAdd.Entrant.StairPacket.CRTResidueEarly185
+end
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+namespace ECDSAAdd.Entrant.StairPacket.CRTResidueEarly185
+open Arithmetic CRTBarrel CRTBarrel.Matrix CRTBarrel.Packed CRTResidueCorrection CRTResidueGroupedBasis CRTResidueEarlyLogic
+private theorem encoded_size : encodedRows.size = 104 := rfl
+private theorem packed_room : 104 ≤ CRTBarrel.Packed.width := by decide
+
+
+section
+attribute [local irreducible] CRTBarrel.Matrix.applyOps ops CRTBarrel.Matrix.units pivotPlan packedEncoding encodedRows
+set_option maxHeartbeats 130000 in
+private theorem coordinates_from
+    (shape : CRTResidueGroupedBasis.Good 104 pivotPlan)
+    (basis : pivotPlan.zipIdx.reverse.foldl (quickStep 104) (identityWord CRTBarrel.Packed.width 104) = packedEncoding)
+    (rows : ∀ j : Fin 104, digit CRTBarrel.Packed.width packedEncoding j.val = CRTBarrel.Matrix.read encodedRows j.val) :
+    CRTBarrel.Matrix.applyOps (ops 104 pivotPlan) (CRTBarrel.Matrix.units 104) = encodedRows :=
+  @CRTResidueGroupedBasis.coordinates 104 pivotPlan shape encodedRows encoded_size packed_room packedEncoding basis rows
+end
+
+
+section
+attribute [local irreducible] CRTBarrel.Matrix.applyOps ops CRTBarrel.Matrix.units pivotPlan packedEncoding encodedRows
+set_option maxHeartbeats 130000 in
+theorem coordinates : CRTBarrel.Matrix.applyOps (ops 104 pivotPlan) (CRTBarrel.Matrix.units 104) = encodedRows :=
+  coordinates_from basisShape packedBasis packedRows
+end
+
+theorem parities : ∀ i : Fin 20, (paritySources paritySourcesTable i.val).Nodup ∧
+    paritySources paritySourcesTable i.val ≠ [] ∧ ∀ q ∈ paritySources paritySourcesTable i.val, q < 84 := by
+  intro i
+  have h := quotientMasks i
+  exact ⟨h.2.1,h.1,h.2.2.1⟩
+
+private theorem tested : MaskOK 104 84 paritySourcesTable encodedRows := by
+  intro i
+  have h := quotientMasks i
+  exact ⟨h.2.2.1,h.2.2.2.1,h.2.2.2.2⟩
+
+
+
+private theorem rowValue_agrees (x : Nat → Bool) (row dim : Nat) :
+    CRTBarrel.rowValue x row dim = CRTBarrel20.rowValue x row dim := by
+  induction dim with
+  | zero => rfl
+  | succ dim ih => simp only [CRTBarrel.rowValue, CRTBarrel20.rowValue, ih]
+
+private theorem frame21 (rs : Rows) (x : Nat → Bool) (dim slot : Nat) (ph : Bool) :
+    frameTagged 21 rs x dim slot ph = CRTBarrel20.frame20 rs x dim slot ph := by
+  change State.mk ph (CRTBarrel.Matrix.basis rs x dim _) =
+    State.mk ph (CRTBarrel20.Matrix20.basis rs x dim _)
+  apply congrArg (State.mk ph)
+  funext q
+  unfold CRTBarrel.Matrix.basis CRTBarrel20.Matrix20.basis
+  split
+  · exact rowValue_agrees x _ dim
+  · rfl
+
+private theorem field_extent : CRTBarrel20.extent20 factors = 84 := by decide +kernel
+
+private theorem field_allowed : ∀ pair ∈ factors, CRTBarrel20.UsedField20 pair.1 := by
+  intro pair hp
+  unfold CRTBarrel20.UsedField20
+  simp only [factors, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide +kernel
+
+attribute [local irreducible] run CRTBarrel20.components20 CRTBarrel20.componentRows20 encodedRows in
+set_option maxHeartbeats 180000 in
+private theorem fields_run (slot : Fin 22) (dim : Nat) (fit : dim ≤ 104-(slot.val-1))
+    (mir : Bool) (x : Nat → Bool) (phase : Bool) (tape : List Bool) :
+    run (field mir) tape (frameTagged 21
+      (windowRows (keepPrefix encodedRows 84) dim (entryShift mir slot.val)) x dim slot.val phase) =
+    frameTagged 21
+      (windowRows (keepPrefix encodedRows 84) dim (exitShift mir slot.val)) x dim slot.val phase := by
+  let rs := windowRows (keepPrefix encodedRows 84) dim (entryShift mir slot.val)
+  let dst := windowRows (keepPrefix encodedRows 84) dim (exitShift mir slot.val)
+  let S (rows : Rows) := CRTBarrel20.frame20 rows x dim slot.val phase
+  have size : rs.size = 104 := (windowRows_size ..).trans ((keepPrefix_size ..).trans encoded_size)
+  have shortSlot : slot.val < 32 := Nat.lt_trans slot.isLt (by decide)
+  have small : 0+CRTBarrel20.extent20 factors ≤ rs.size := by rw [size,field_extent]; decide
+  have fieldName : field mir = CRTBarrel20.components20 rs.size mir 0 factors :=
+    congrArg (fun n => CRTBarrel20.components20 n mir 0 factors) size.symm
+  have mapped : run (CRTBarrel20.components20 rs.size mir 0 factors) tape (S rs) =
+      S (CRTBarrel20.componentRows20 mir slot.val 0 factors rs) :=
+    CRTBarrel20.frame_components20 rs mir 0 slot.val dim factors shortSlot small field_allowed x phase tape
+  have result : CRTBarrel20.componentRows20 mir slot.val 0 factors rs = dst :=
+    CRTBarrel20.Packed20.componentRows_keepPrefix 104 dim 84 slot mir encodedRows encoded_size
+      (by decide) fit factors field_extent (by decide) prefixTable
+  have atField : run (field mir) tape (S rs) =
+      run (CRTBarrel20.components20 rs.size mir 0 factors) tape (S rs) :=
+    congrArg (fun p => run p tape (S rs)) fieldName
+  rw [frame21, frame21]
+  exact atField.trans (mapped.trans (congrArg S result))
+
+def liveDim (slot : Fin 22) : Nat := min 84 (104-(slot.val-1))
+
+attribute [local irreducible] run CRTBarrel20.components20 CRTBarrel.Matrix.applyOps ops pivotPlan encodedRows in
+set_option maxHeartbeats 180000 in
+theorem logical_run (slot : Fin 22) (mir : Bool) (x : Nat → Bool) (phase : Bool) (tape : List Bool) :
+    run (logicalProgram mir) tape
+      (CRTBarrel20.frame20 (CRTBarrel20.plain20 104 (liveDim slot) (CRTBarrel20.entryShift mir slot.val))
+        x (liveDim slot) slot.val phase) =
+    CRTBarrel20.frame20 (CRTBarrel20.plain20 104 (liveDim slot) (CRTBarrel20.exitShift mir slot.val))
+      x (liveDim slot) slot.val phase := by
+  let dim := liveDim slot
+  have inside : dim ≤ 84 := Nat.min_le_left ..
+  have fits : dim ≤ 104-(slot.val-1) := Nat.min_le_right ..
+  let inlet := frameTagged 21 (plain 104 dim (entryShift mir slot.val)) x dim slot.val phase
+  let outlet := frameTagged 21 (plain 104 dim (exitShift mir slot.val)) x dim slot.val phase
+  have typed : run (logicalProgram mir) tape inlet = outlet :=
+    run_circuit 104 84 21 133 pivotPlan paritySourcesTable encodedRows encoded_size (by decide) (by decide)
+      basisShape coordinates parities tested slot dim inside field x phase tape mir
+      (fun b m => fields_run slot dim fits b x phase m)
+  dsimp only [inlet, outlet] at typed
+  rw [frame21, frame21] at typed
+  exact typed
+end ECDSAAdd.Entrant.StairPacket.CRTResidueEarly185
+end
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+namespace ECDSAAdd.Entrant.StairPacket.CRTResidueEarly185
+open Arithmetic Challenge CRTBarrel CRTBarrel.Placement CRTBarrel.Resources
+open CRTResidueCorrection CRTResidueGroupedBasis CRTResidueEarlyLogic ECDSAAdd.RecordedQuantum
+
+private def correctionCheck (mir : Bool) : Bool :=
+  (correctionProgram 104 84 21 133 paritySourcesTable mir).all fun i =>
+    physicalBit i && decide (∀ q ∈ i.wires, q < 135)
+
+private theorem correction_checked (mir : Bool) : correctionCheck mir = true := by
+  -- replay budget: decide on operand lists, then lift to the `Finset` form (about 3x less kernel time)
+  have conv : ∀ (P : List Instr) (N : Nat),
+      P.all (fun i => physicalBit i && (StairRestSupport.instrList i).all (fun q => decide (q < N))) = true →
+      P.all (fun i => physicalBit i && decide (∀ q ∈ i.wires, q < N)) = true := by
+    intro P N h
+    refine List.all_eq_true.mpr fun i hi => ?_
+    have hi' := List.all_eq_true.mp h i hi
+    rw [Bool.and_eq_true] at hi' ⊢
+    exact ⟨hi'.1, decide_eq_true fun q hq =>
+      of_decide_eq_true (List.all_eq_true.mp hi'.2 q (StairRestSupport.mem_instrList q i hq))⟩
+  unfold correctionCheck
+  refine conv _ _ ?_
+  cases mir <;> decide +kernel
+
+private theorem correction_fits (mir : Bool) : Fits (· < 135)
+    (correctionProgram 104 84 21 133 paritySourcesTable mir) := by
+  intro i hi
+  have ok := List.all_eq_true.mp (correction_checked mir) i hi
+  simp only [Bool.and_eq_true] at ok
+  obtain ⟨physical,cover⟩ := ok
+  refine ⟨?_,of_decide_eq_true cover⟩
+  cases i <;> simp_all [physicalBit,PhysicalInstr,ProperGate]
+
+private theorem basis_fits : Fits (· < 135) (basisProgram 104 pivotPlan) := by
+  apply fits_map
+  intro pair hp
+  obtain ⟨a,b⟩ := pair
+  obtain ⟨ha,hb,separate⟩ := ops_bounds 104 pivotPlan basisShape (a,b) hp
+  refine ⟨separate,?_⟩
+  intro q hq
+  simp only [Instr.wires,Finset.mem_insert,Finset.mem_singleton] at hq
+  rcases hq with rfl | rfl <;> (unfold Wire at *; omega)
+
+private theorem field_fits (mir : Bool) : Fits (· < 135) (field mir) :=
+  CRTBarrel20.fitsComponents 104 mir 0 factors (by decide +kernel) field_allowed
+
+theorem program_fits (mir : Bool) : Fits (· < 135) (logicalProgram mir) := by
+  have b := basis_fits
+  have r := fits_reverse b
+  have c := correction_fits mir
+  have f := field_fits mir
+  cases mir
+  · exact fits_append b (fits_append f (fits_append c r))
+  · exact fits_append b (fits_append c (fits_append f r))
+end ECDSAAdd.Entrant.StairPacket.CRTResidueEarly185
+end
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+namespace ECDSAAdd.Entrant.StairPacket.CRTResidueEarly185
+open CRTBarrel20 CRTResidueGroupedBasis CRTResidueCorrection CRTResidueEarlyLogic
+
+private theorem correction_price (mir : Bool) :
+    count (correctionProgram 104 84 21 133 paritySourcesTable mir) =
+      (if mir then ⟨0, 20, 2052⟩ else ⟨20, 0, 2032⟩) := by
+  cases mir <;> rw [correctionProgram_count] <;> decide +kernel
+
+attribute [local irreducible] count in
+theorem costs (mir : Bool) : count (logicalProgram mir) = bounds mir := by
+  let P := basisProgram 104 pivotPlan
+  let c := correctionProgram 104 84 21 133 paritySourcesTable
+  have len : (ops 104 pivotPlan).length = 4313 := by decide +kernel
+  have basisPrice : count P = ⟨0, 0, 4313⟩ :=
+    (CRTBarrel20.residueBasisPrice 104 pivotPlan).1.trans
+      (congrArg (fun y => (⟨0, 0, y⟩ : CRTBarrel20.Count)) len)
+  have basisRevPrice : count P.reverse = ⟨0, 0, 4313⟩ :=
+    (CRTBarrel20.residueBasisPrice 104 pivotPlan).2.trans
+      (congrArg (fun y => (⟨0, 0, y⟩ : CRTBarrel20.Count)) len)
+  have fieldPrice : count (field mir) = partsPrice20 mir factors :=
+    CRTBarrel20.residueFieldPrice 104 mir factors field_allowed
+  cases mir
+  · change count (P ++ (field false ++ (c false ++ P.reverse))) = _
+    rw [count_append, count_append, count_append, basisPrice, basisRevPrice, fieldPrice, correction_price]
+    decide +kernel
+  · change count (P ++ (c true ++ (field true ++ P.reverse))) = _
+    rw [count_append, count_append, count_append, basisPrice, basisRevPrice, fieldPrice, correction_price]
+    decide +kernel
+
+open Shadow20
+theorem width_at_start : liveW20 185 = 104 := by decide +kernel
+end ECDSAAdd.Entrant.StairPacket.CRTResidueEarly185
+end
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+namespace ECDSAAdd.Entrant.StairPacket.CRTResidueEarly205
+open CRTBarrel.Packed
+set_option maxRecDepth 30000
+set_option maxHeartbeats 2000000
+set_option profiler.threshold 10
+
+def encodedRows : Array Nat := #[
+  9485140717953385904087205892748521, 2371285179488346476021801473187130, 4742570358976692952043602946374260, 7522697810790616406689852949421241, 4660801904511577556318713240402290,
+  3761348905395308203344926474710620, 5919158203488569330000554212521361, 7230265848604605701913189688090290, 4075937980139556146765386717740388, 8151875960279112293530773435480776,
+  5604383910799496487937678577570897, 824174104529337718814364496701602, 6593392836234701750514915973612820, 2802191955399748243968839288785448, 9784659761980301413205392234158833,
+  9184725806890947569349791809877474, 7984857896712239881638590961314756, 4892329880990150706602696117079416, 2009921364594126823947288901633585, 3349868940990211373245481502722642,
+  6029764093782380471841866704900756, 1004960682297063411973644450816792, 4495476177893366345024074907195457, 7279891811044555687511434793527490, 4175189905019456117961876928614788,
+  8350379810038912235923753857229576, 6316165903008169214786515056018960, 2247738088946683172512037453597728, 365797821736308795747745338262081, 731595643472617591495490676524162,
+  1463191286945235182990981353048324, 2641873156984452413733716331892808, 5283746313968904827467432663785616, 182898910868154397873872669131040, 2663062834118181126157658133678401,
+  7906791174049600594916857117236162, 7969079394767621945538996499021508, 5553565072465588634017000339602824, 3261914137796959095804662698029648, 6523828275593918191609325396059296,
+  8819637438197167258898012728278849, 4370347574359627495655851557863874, 8740695148719254991311703115727748, 4851404057602561519194345291921480, 2204909359549291814724503182069712,
+  4409818719098583629449006364139424, 4957968333766236793544983779389377, 9915936667532473587089967558778754, 9447279617995291917118942459117316, 8509965518920928577176892259794440,
+  6635337320772201897292791861148688, 2478984166883118396772491889694688, 8759000614057692196492904017597377, 4876524254361052659036464514839618, 1602856980531272698322403114482500,
+  3205713961062545396644806228965000, 6411427922125090793289612457930000, 9571797165563673726776948338018784, 5718269370418425799433889439097281, 1051945023767196341806786219754370,
+  7754567737060582326701880985888452, 9842552905203109399559176531373128, 9300512093336563542057360404306064, 2859134685209212899716944719548640, 10384593717069655257060992658440191,
+  3461531239023218419020330886146730, 4153837486827862102824397063376076, 2769224991218574735216264708917384, 4886867631562190709205173015736560, 3257911754374793806136782010491040,
+  3909494105249752567364138412589248, 2606329403499835044909425608392832, 1948062524355030590479443664309249, 3246770873925050984132406107182082, 5844187573065091771438330992927748,
+  654427254275518088989188105978888, 659500333766025981151894990521360, 669646492747041765477308759606304, 689938810709073334128136297776192, 730523446633136471429791374115968,
+  811692718481262746033101526795520, 974031262177515295239721832154624, 30427328678997891120676818923521, 50712214464996485201128031539202, 91281986036993673362030456770564,
+  172421529180988049683835307233288, 334700615468976802327445008158736, 659258788044954307614664410009632, 1308375133196909318189103213711424, 2606607823500819339337980821115008,
+  5203073204108639381635736035922176, 11410248254624209170253807096320, 12678053616249121300282007884800, 15213664339498945560338409461760, 6063588768744821115131097537052672,
+  1742583820419986973201202415665152, 3485167640839973946402404831330304, 6970335281679947892804809662660608, 3556076846290240528548626666881024, 7112153692580481057097253333762048,
+  3839713668091306857133514009083904, 7679427336182613714267028018167808, 4974260955295572171473063377895424, 9948521910591144342946126755790848, 9512450104112633428831260853141504,
+  8640306491155611600601529047842816, 6896019265241567944142065437245440, 3407444813413480631223138216050688, 6814889626826961262446276432101376, 3245185536584267267831560205762560,
+  6490371073168534535663120411525120, 2596148429267413814265248164610048, 5192296858534827628530496329220096
+]
+
+def factors : List (Nat × Nat) := [(11,1), (13,1), (19,1), (21,1), (25,1), (31,1), (67,1), (73,1), (87,1), (91,1), (97,1), (103,1), (109,1), (257,1), (2047,1), (8191,1)]
+
+def paritySourcesTable : List (List Nat) := [[1, 2, 3, 6, 7, 8, 11, 13, 17, 19, 22, 27, 28, 29, 31, 33, 36, 37, 38, 42, 43, 44, 45, 47, 50, 51, 54, 57, 58, 59, 63, 64, 65, 66, 70, 71, 72, 74, 76, 77, 78, 79, 80, 83, 87, 90], [0, 2, 4, 6, 7, 8, 9, 12, 14, 18, 20, 23, 28, 29, 30, 32, 34, 37, 38, 39, 40, 43, 44, 45, 48, 51, 52, 55, 59, 60, 64, 66, 71, 72, 73, 75, 77, 78, 79, 80, 81, 82, 84, 88, 91], [1, 3, 5, 7, 8, 9, 13, 15, 19, 21, 24, 28, 29, 30, 31, 33, 34, 35, 38, 39, 40, 41, 44, 45, 46, 49, 52, 53, 56, 60, 61, 64, 67, 68, 69, 70, 71, 73, 74, 76, 78, 79, 80, 81, 83, 85, 89, 92], [2, 3, 4, 6, 8, 9, 10, 16, 20, 25, 29, 30, 31, 32, 34, 35, 36, 39, 41, 42, 45, 47, 50, 52, 53, 54, 57, 58, 61, 62, 65, 66, 67, 69, 71, 72, 74, 75, 77, 79, 80, 81, 84, 86, 90, 93], [0, 3, 4, 5, 7, 9, 11, 14, 17, 18, 21, 26, 28, 30, 31, 32, 33, 34, 35, 36, 37, 42, 43, 46, 48, 51, 52, 53, 54, 55, 58, 59, 62, 63, 64, 65, 67, 70, 71, 72, 73, 75, 76, 78, 80, 81, 85, 87, 91], [0, 1, 4, 5, 6, 8, 10, 12, 14, 15, 19, 27, 29, 31, 32, 33, 34, 35, 36, 37, 38, 43, 44, 46, 47, 49, 53, 54, 55, 56, 58, 59, 60, 63, 64, 66, 67, 71, 72, 73, 74, 76, 77, 79, 81, 82, 86, 88, 92], [0, 1, 2, 5, 6, 7, 9, 11, 13, 15, 16, 18, 20, 22, 28, 30, 32, 33, 34, 35, 36, 37, 38, 39, 40, 44, 45, 47, 48, 50, 54, 55, 56, 57, 58, 59, 60, 61, 65, 66, 68, 69, 70, 71, 72, 73, 74, 75, 77, 78, 80, 83, 87, 89, 93], [1, 2, 3, 7, 8, 12, 14, 16, 17, 19, 21, 22, 23, 29, 31, 33, 35, 36, 37, 38, 39, 41, 45, 46, 48, 49, 51, 55, 56, 57, 59, 60, 61, 62, 66, 69, 71, 72, 73, 74, 75, 76, 78, 79, 81, 84, 88, 90], [0, 2, 4, 8, 9, 13, 15, 17, 20, 22, 23, 24, 28, 30, 32, 34, 36, 37, 38, 39, 40, 42, 46, 47, 49, 50, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 70, 71, 73, 74, 75, 76, 77, 79, 80, 82, 85, 89, 91], [1, 3, 5, 6, 9, 10, 14, 16, 18, 21, 22, 23, 24, 25, 28, 29, 31, 33, 34, 35, 37, 38, 39, 41, 43, 46, 47, 48, 50, 51, 57, 58, 59, 61, 62, 63, 64, 66, 71, 72, 74, 75, 76, 77, 78, 80, 81, 83, 86, 90, 92], [2, 3, 4, 7, 11, 14, 15, 17, 19, 22, 23, 24, 25, 26, 28, 29, 30, 32, 35, 36, 38, 39, 40, 42, 44, 47, 48, 49, 51, 52, 58, 59, 60, 62, 63, 64, 67, 68, 69, 70, 71, 73, 75, 76, 77, 78, 79, 81, 84, 87, 91, 93], [0, 3, 4, 5, 8, 10, 12, 14, 15, 16, 18, 20, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 33, 36, 37, 39, 41, 43, 45, 46, 48, 49, 50, 52, 53, 59, 60, 61, 63, 65, 66, 67, 69, 71, 72, 74, 76, 77, 78, 79, 80, 85, 88, 92], [0, 1, 4, 5, 9, 11, 13, 14, 15, 16, 17, 19, 21, 23, 24, 25, 26, 27, 29, 30, 31, 32, 37, 38, 42, 44, 46, 47, 49, 50, 51, 53, 54, 58, 60, 61, 62, 64, 65, 67, 70, 71, 72, 73, 75, 77, 78, 79, 80, 81, 82, 86, 89, 93], [0, 1, 2, 5, 6, 12, 15, 16, 17, 20, 22, 24, 25, 26, 27, 28, 30, 31, 32, 33, 34, 38, 39, 40, 43, 45, 47, 48, 50, 51, 52, 54, 55, 59, 61, 62, 63, 64, 66, 67, 71, 73, 74, 76, 78, 79, 80, 81, 83, 87, 90], [1, 2, 3, 6, 7, 13, 16, 17, 18, 21, 23, 25, 26, 27, 29, 31, 32, 33, 35, 39, 40, 41, 44, 48, 49, 51, 52, 53, 55, 56, 58, 60, 62, 63, 65, 66, 68, 69, 70, 71, 72, 74, 75, 77, 79, 80, 81, 82, 84, 88, 91], [0, 2, 4, 6, 7, 8, 10, 17, 19, 22, 24, 26, 27, 28, 30, 32, 33, 36, 40, 41, 42, 45, 46, 49, 50, 52, 53, 54, 56, 57, 58, 59, 61, 63, 66, 69, 71, 72, 73, 75, 76, 78, 80, 81, 83, 85, 89, 92], [1, 3, 5, 6, 7, 8, 9, 11, 14, 18, 20, 23, 25, 27, 29, 31, 33, 37, 40, 41, 42, 43, 46, 47, 50, 51, 53, 54, 55, 57, 59, 60, 62, 64, 65, 66, 70, 71, 72, 73, 74, 76, 77, 79, 81, 84, 86, 90, 93], [2, 3, 4, 7, 8, 9, 10, 12, 15, 19, 21, 22, 24, 26, 28, 30, 32, 34, 38, 40, 41, 42, 43, 44, 47, 48, 51, 54, 55, 56, 58, 60, 61, 63, 64, 66, 71, 72, 73, 74, 75, 77, 78, 80, 85, 87, 91], [0, 3, 4, 5, 6, 8, 9, 11, 13, 16, 20, 22, 23, 25, 27, 28, 29, 31, 33, 34, 35, 39, 40, 41, 42, 43, 44, 45, 46, 48, 49, 52, 55, 56, 57, 59, 61, 62, 64, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 78, 79, 81, 82, 86, 88, 92]]
+
+def pivotPlan : List (Nat × Nat) := [(113,4840444384490921541256264), (113,9680907215725916792064144), (113,19361795984707759874576672), (4,53244925122888284372922099), (113,140372831810004503560266669), (113,188777570802818898324042823), (7,614736404942437935280326079), (8,1229470504041807109305207678), (113,1248829853826956262369859586), (113,3073672521285814102857413755), (11,9212687412275919482237442929), (12,18425373366856055343511041762), (113,14434169769447788548024304727), (113,19642803960736773685650198495), (15,16898779001599641296364023205), (113,11244248763311042903472420591), (113,556537886955126007304290427), (113,1113073836846773970122834166), (113,6250628230535460890934893277), (20,18667425109301801622309334887), (21,2280837089933141204613783246), (113,9234262255845925142480861583), (113,4369535666128332413580508971), (113,8737159493254121495521984086), (113,17468475297642564544543456428), (113,4679952728384355395007936856), (113,9354269454043461500440933040), (113,18708536380882926613793072480), (113,6566902207191433839787461565), (113,19584623120641052209540488391), (33,6291294370523166860957381171), (113,19052751355398864829384798171), (113,5537039512403456494325470219), (113,10721094420097875906640974232), (113,4072699822454288547873159445), (38,7264952182674309579880926015), (39,14529902821874954867345462910), (113,7037345978945703493034297512), (39,17953924948373160570373118575), (113,1661020047997194285629393637), (113,18343588943692461407281625979), (113,2929133244995181129745594102), (44,12900830909428396967168104087), (45,13817254075831739365350550830), (113,7729571843159761495189494430), (113,19471466077364798916608637431), (47,4089503945334830033245110053), (48,8175339294442001079412588106), (49,16348349632104464106805001364), (113,8485676832735874002198660621), (113,18539346122390592402447856447), (113,11624689156584445219030494313), (53,7850911175775004860098335429), (113,15701231883792217241539421578), (57,1182794254052162721894078929), (113,16432903167594389918129231400), (113,12212821390661504798641916378), (113,152583413301432757265838063), (113,15549679583508947035647956411), (113,8519563773435700419838454646), (113,9498237991657257517725919265), (113,18996476592057069467867041858), (63,5541563378355870179154038283), (113,17041730347023545530537095833), (113,11125376823272178509663893295), (113,8641597095063673565350140273), (113,13680788845274958086097152915), (113,3598431304314742432961887413), (113,8938305796615931536314828255), (113,11492926323715189447289114209), (113,5140600818073797962623324835), (113,15363465872140002406786709477), (74,13947245292040061306855348271), (75,11719063117636384256142061662), (76,16179735614306534947348242620), (113,7259375572455509397829763448), (113,10147784381062770786467445531), (78,9484954370490524791850011949), (79,18969908740981049583700023898), (113,3942578597689493036997867745), (81,2435191185279064122103168239), (113,3351422462174766985532394858), (113,9221151353638959711462596581), (113,18442302707277919422925193162), (88,6510923876264434706509586545), (89,13021847752528869413019173090), (88,10900789822099507541410709072), (88,15300028568523508923476312884), (113,1962021629397094238522508440), (113,19065135827280761846781645705), (113,114888182268549410255718459), (113,229776364537098820511436918), (113,459552729074197641022873836), (113,919105458148395282045747672), (113,5171132097505394868021029539), (113,10342264195010789736042059078), (113,20684528390021579472084118156), (113,41369056780043158944168236312), (113,82738113560086317888336472624), (113,165476227120172635776672945248), (113,330952454240345271553345890496), (113,661904908480690543106691780992), (113,1323809816961381086213383561984), (113,2647619633922762172426767123968), (113,5295239267845524344853534247936), (113,10590478535691048689707068495872), (113,21180957071382097379414136991744), (113,42361914142764194758828273983488), (113,84723828285528389517656547966976), (113,169447656571056779035313095933952), (113,338895313142113558070626191867904), (113,677790626284227116141252383735808), (113,1355581252568454232282504767471616)]
+
+def packedEncoding : Nat := 0x1000000000000000000000000000000000000800000000000000000000000000000000001400000000000000000000000000000000000a00000000000000000000000000000000001500000000000000000000000000000000000a80000000000000000000000000000000001540000000000000000000000000000000001aa0000000000000000000000000000000001d50000000000000000000000000000000001ea8000000000000000000000000000000000f540000000000000000000000000000000017aa000000000000000000000000000000000bd50000000000000000000000000000000015ea800000000000000000000000000000000af540000000000000000000000000000000157aa00000000000000000000000000000000abd50000000000000000000000000000000055ea800000000000000000000000000000012af54000000000000000000000000000000000c006003001800c0060030018000000000000a005002801400a0050028014000000000000900480240120090048024012000000000100880440220110088044022011000000000080840420210108084042021010800000000040820410208104082041020810400000000020810408204102081040820410200000000010808404202101080840420210100000000008804402201100880440220110080000000004802401200900480240120090040000000002801400a005002801400a0050020000000001800c006003001800c00600300100000000300600c0180300600c018030060000000000280500a0140280500a014028050000000000240480901202404809012024048000000000220440881102204408811022044000000000210420841082104208410821042000000000208410821042084108210420841000000000204408811022044088110220440800000001202404809012024048090120240400000000a0140280500a0140280500a0140200000000600c0180300600c0180300600c0100000000808080808080808080808080808000000000c0c0c0c0c0c0c0c0c0c0c0c0c0c000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a000000000f0f0f0f0f0f0f0f0f0f0f0f0f0f000000000888888888888888888888888888800000000cccccccccccccccccccccccccccc00000000aaaaaaaaaaaaaaaaaaaaaaaaaaaa00000001ffffffffffffffffffffffffffff000000008cf75a6c48705f9519eeb4d890e000000001ca8cf75a6c48705f9519eeb4d89000000001e5467bad3624382fca8cf75a6c48000000017e5467bad3624382fca8cf75a6c40000000033dd69b121c17e5467bad36243820000000119eeb4d890e0bf2a33dd69b121c100000001d7ed10b2a4f06e63afda216549e0000000013c1b98ebf6885952783731d7ed10000000009e0dcc75fb442ca93c1b98ebf688000000004f06e63afda216549e0dcc75fb4400000000f06e63afda216549e0dcc75fb44200000001afda216549e0dcc75fb442ca93c1000000007a392dd9abf04314f4725bb357e0000000014725bb357e08629e8e4b766afc1000000001a392dd9abf04314f4725bb357e0800000001d1c96ecd5f8218a7a392dd9abf0400000001e8e4b766afc10c53d1c96ecd5f8200000000f4725bb357e08629e8e4b766afc100000000d96bbcc54fd07091b2d7798a9fa0000000006cb5de62a7e83848d96bbcc54fd000000000ef3153f41c246cb5de62a7e8384800000001aef3153f41c246cb5de62a7e838400000000d7798a9fa0e12365aef3153f41c200000001b2d7798a9fa0e12365aef3153f410000000141a64a0d32506992834c941a64a000000000a0d32506992834c941a64a0d32500000000111cfd88e7ec473f6239fb11cfd880000000188e7ec473f6239fb11cfd88e7ec40000000185d5bc2eade1756f0bab785d5bc200000000834c941a64a0d32506992834c941000000000904824120904824120904824120000000010482412090482412090482412090000000008241209048241209048241209048000000004824120904824120904824120904000000002412090482412090482412090482000000001209048241209048241209048241000000006ed2717946107eacdda4e2f28c2000000001376938bca3083f566ed271794610000000019bb49c5e51841fab376938bca30800000000cdda4e2f28c20fd59bb49c5e51840000000166ed2717946107eacdda4e2f28c200000000dda4e2f28c20fd59bb49c5e5184100000000318c6318c6318c6318c6318c631800000001294a5294a5294a5294a5294a529400000000a5294a5294a5294a5294a5294a52000000006318c6318c6318c6318c6318c63100000000f135e26bc4d789af135e26bc4d780000000189af135e26bc4d789af135e26bc400000001c4d789af135e26bc4d789af135e200000001e26bc4d789af135e26bc4d789af1000000008a28a28a28a28a28a28a28a28a280000000145145145145145145145145145140000000028a28a28a28a28a28a28a28a28a20000000114514514514514514514514514510000000191eb23d647ac8f591eb23d647ac800000000c8f591eb23d647ac8f591eb23d6400000001647ac8f591eb23d647ac8f591eb20000000123d647ac8f591eb23d647ac8f59100000000b972e5cb972e5cb972e5cb972e5c00000000e5cb972e5cb972e5cb972e5cb9720000000172e5cb972e5cb972e5cb972e5cb900000000e9d3a74e9d3a74e9d3a74e9d3a740000000074e9d3a74e9d3a74e9d3a74e9d3a00000001d3a74e9d3a74e9d3a74e9d3a74e9
+
+theorem prefixTable :
+    CRTBarrel20.Packed20.residueTable 113 encodedRows 0 factors = true := by
+  decide +kernel
+
+private theorem quotientMasksCheck : ∀ i : Fin 19,
+    let sites := paritySourcesTable.getD i.val []
+    let q := CRTBarrel.Matrix.read encodedRows (94+i.val)
+    let mix := sites.foldl (fun x j => x ^^^ CRTBarrel.Matrix.read encodedRows j) 0
+    sites ≠ [] ∧ PeakNodup.nodupMask sites 0 = true ∧ (∀ j ∈ sites, j < 94) ∧
+      q &&& (2^(94+i.val)-1) = 0 ∧ q ^^^ mix < 2^(i.val+1) := by
+  decide +kernel
+
+theorem quotientMasks : ∀ i : Fin 19,
+    let sites := paritySourcesTable.getD i.val []
+    let q := CRTBarrel.Matrix.read encodedRows (94+i.val)
+    let mix := sites.foldl (fun x j => x ^^^ CRTBarrel.Matrix.read encodedRows j) 0
+    sites ≠ [] ∧ sites.Nodup ∧ (∀ j ∈ sites, j < 94) ∧
+      q &&& (2^(94+i.val)-1) = 0 ∧ q ^^^ mix < 2^(i.val+1) := by
+  intro i
+  have h := quotientMasksCheck i
+  exact ⟨h.1, PeakNodup.nodup_of_mask _ h.2.1, h.2.2⟩
+
+theorem basisShape : ∀ v ∈ pivotPlan.zipIdx,
+    v.2 < 113 ∧ (v.1.1 < 113 → v.1.1 ≠ v.2) ∧ v.1.2.testBit v.2 = false := by
+  decide +kernel
+
+theorem packedBasis :
+    pivotPlan.zipIdx.reverse.foldl (quickStep 113) (identityWord CRTBarrel.Packed.width 113) =
+      packedEncoding := by
+  decide +kernel
+
+theorem packedRows : ∀ j : Fin 113,
+    digit CRTBarrel.Packed.width packedEncoding j.val = CRTBarrel.Matrix.read encodedRows j.val := by
+  decide +kernel
+
+
+open CRTResidueEarlyLogic
+def field (mir : Bool) : Program := CRTBarrel20.components20 113 mir 0 factors
+def logicalProgram (mir : Bool) : Program :=
+  circuit 113 94 21 142 pivotPlan paritySourcesTable field mir
+def bounds (mir : Bool) : CRTBarrel20.Count :=
+  if mir then ⟨214, 69, 20766⟩ else ⟨233, 50, 20803⟩
+end ECDSAAdd.Entrant.StairPacket.CRTResidueEarly205
+end
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+namespace ECDSAAdd.Entrant.StairPacket.CRTResidueEarly205
+open Arithmetic CRTBarrel CRTBarrel.Matrix CRTBarrel.Packed CRTResidueCorrection CRTResidueGroupedBasis CRTResidueEarlyLogic
+private theorem encoded_size : encodedRows.size = 113 := rfl
+private theorem packed_room : 113 ≤ CRTBarrel.Packed.width := by decide
+
+
+section
+attribute [local irreducible] CRTBarrel.Matrix.applyOps ops CRTBarrel.Matrix.units pivotPlan packedEncoding encodedRows
+set_option maxHeartbeats 130000 in
+private theorem coordinates_from
+    (shape : CRTResidueGroupedBasis.Good 113 pivotPlan)
+    (basis : pivotPlan.zipIdx.reverse.foldl (quickStep 113) (identityWord CRTBarrel.Packed.width 113) = packedEncoding)
+    (rows : ∀ j : Fin 113, digit CRTBarrel.Packed.width packedEncoding j.val = CRTBarrel.Matrix.read encodedRows j.val) :
+    CRTBarrel.Matrix.applyOps (ops 113 pivotPlan) (CRTBarrel.Matrix.units 113) = encodedRows :=
+  @CRTResidueGroupedBasis.coordinates 113 pivotPlan shape encodedRows encoded_size packed_room packedEncoding basis rows
+end
+
+
+section
+attribute [local irreducible] CRTBarrel.Matrix.applyOps ops CRTBarrel.Matrix.units pivotPlan packedEncoding encodedRows
+set_option maxHeartbeats 130000 in
+theorem coordinates : CRTBarrel.Matrix.applyOps (ops 113 pivotPlan) (CRTBarrel.Matrix.units 113) = encodedRows :=
+  coordinates_from basisShape packedBasis packedRows
+end
+
+theorem parities : ∀ i : Fin 19, (paritySources paritySourcesTable i.val).Nodup ∧
+    paritySources paritySourcesTable i.val ≠ [] ∧ ∀ q ∈ paritySources paritySourcesTable i.val, q < 94 := by
+  intro i
+  have h := quotientMasks i
+  exact ⟨h.2.1,h.1,h.2.2.1⟩
+
+private theorem tested : MaskOK 113 94 paritySourcesTable encodedRows := by
+  intro i
+  have h := quotientMasks i
+  exact ⟨h.2.2.1,h.2.2.2.1,h.2.2.2.2⟩
+
+
+
+private theorem rowValue_agrees (x : Nat → Bool) (row dim : Nat) :
+    CRTBarrel.rowValue x row dim = CRTBarrel20.rowValue x row dim := by
+  induction dim with
+  | zero => rfl
+  | succ dim ih => simp only [CRTBarrel.rowValue, CRTBarrel20.rowValue, ih]
+
+private theorem frame21 (rs : Rows) (x : Nat → Bool) (dim slot : Nat) (ph : Bool) :
+    frameTagged 21 rs x dim slot ph = CRTBarrel20.frame20 rs x dim slot ph := by
+  change State.mk ph (CRTBarrel.Matrix.basis rs x dim _) =
+    State.mk ph (CRTBarrel20.Matrix20.basis rs x dim _)
+  apply congrArg (State.mk ph)
+  funext q
+  unfold CRTBarrel.Matrix.basis CRTBarrel20.Matrix20.basis
+  split
+  · exact rowValue_agrees x _ dim
+  · rfl
+
+private theorem field_extent : CRTBarrel20.extent20 factors = 94 := by decide +kernel
+
+private theorem field_allowed : ∀ pair ∈ factors, CRTBarrel20.UsedField20 pair.1 := by
+  intro pair hp
+  unfold CRTBarrel20.UsedField20
+  simp only [factors, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide +kernel
+
+attribute [local irreducible] run CRTBarrel20.components20 CRTBarrel20.componentRows20 encodedRows in
+set_option maxHeartbeats 180000 in
+private theorem fields_run (slot : Fin 22) (dim : Nat) (fit : dim ≤ 113-(slot.val-1))
+    (mir : Bool) (x : Nat → Bool) (phase : Bool) (tape : List Bool) :
+    run (field mir) tape (frameTagged 21
+      (windowRows (keepPrefix encodedRows 94) dim (entryShift mir slot.val)) x dim slot.val phase) =
+    frameTagged 21
+      (windowRows (keepPrefix encodedRows 94) dim (exitShift mir slot.val)) x dim slot.val phase := by
+  let rs := windowRows (keepPrefix encodedRows 94) dim (entryShift mir slot.val)
+  let dst := windowRows (keepPrefix encodedRows 94) dim (exitShift mir slot.val)
+  let S (rows : Rows) := CRTBarrel20.frame20 rows x dim slot.val phase
+  have size : rs.size = 113 := (windowRows_size ..).trans ((keepPrefix_size ..).trans encoded_size)
+  have shortSlot : slot.val < 32 := Nat.lt_trans slot.isLt (by decide)
+  have small : 0+CRTBarrel20.extent20 factors ≤ rs.size := by rw [size,field_extent]; decide
+  have fieldName : field mir = CRTBarrel20.components20 rs.size mir 0 factors :=
+    congrArg (fun n => CRTBarrel20.components20 n mir 0 factors) size.symm
+  have mapped : run (CRTBarrel20.components20 rs.size mir 0 factors) tape (S rs) =
+      S (CRTBarrel20.componentRows20 mir slot.val 0 factors rs) :=
+    CRTBarrel20.frame_components20 rs mir 0 slot.val dim factors shortSlot small field_allowed x phase tape
+  have result : CRTBarrel20.componentRows20 mir slot.val 0 factors rs = dst :=
+    CRTBarrel20.Packed20.componentRows_keepPrefix 113 dim 94 slot mir encodedRows encoded_size
+      (by decide) fit factors field_extent (by decide) prefixTable
+  have atField : run (field mir) tape (S rs) =
+      run (CRTBarrel20.components20 rs.size mir 0 factors) tape (S rs) :=
+    congrArg (fun p => run p tape (S rs)) fieldName
+  rw [frame21, frame21]
+  exact atField.trans (mapped.trans (congrArg S result))
+
+def liveDim (slot : Fin 22) : Nat := min 94 (113-(slot.val-1))
+
+attribute [local irreducible] run CRTBarrel20.components20 CRTBarrel.Matrix.applyOps ops pivotPlan encodedRows in
+set_option maxHeartbeats 180000 in
+theorem logical_run (slot : Fin 22) (mir : Bool) (x : Nat → Bool) (phase : Bool) (tape : List Bool) :
+    run (logicalProgram mir) tape
+      (CRTBarrel20.frame20 (CRTBarrel20.plain20 113 (liveDim slot) (CRTBarrel20.entryShift mir slot.val))
+        x (liveDim slot) slot.val phase) =
+    CRTBarrel20.frame20 (CRTBarrel20.plain20 113 (liveDim slot) (CRTBarrel20.exitShift mir slot.val))
+      x (liveDim slot) slot.val phase := by
+  let dim := liveDim slot
+  have inside : dim ≤ 94 := Nat.min_le_left ..
+  have fits : dim ≤ 113-(slot.val-1) := Nat.min_le_right ..
+  let inlet := frameTagged 21 (plain 113 dim (entryShift mir slot.val)) x dim slot.val phase
+  let outlet := frameTagged 21 (plain 113 dim (exitShift mir slot.val)) x dim slot.val phase
+  have typed : run (logicalProgram mir) tape inlet = outlet :=
+    run_circuit 113 94 21 142 pivotPlan paritySourcesTable encodedRows encoded_size (by decide) (by decide)
+      basisShape coordinates parities tested slot dim inside field x phase tape mir
+      (fun b m => fields_run slot dim fits b x phase m)
+  dsimp only [inlet, outlet] at typed
+  rw [frame21, frame21] at typed
+  exact typed
+end ECDSAAdd.Entrant.StairPacket.CRTResidueEarly205
+end
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+namespace ECDSAAdd.Entrant.StairPacket.CRTResidueEarly205
+open Arithmetic Challenge CRTBarrel CRTBarrel.Placement CRTBarrel.Resources
+open CRTResidueCorrection CRTResidueGroupedBasis CRTResidueEarlyLogic ECDSAAdd.RecordedQuantum
+
+private def correctionCheck (mir : Bool) : Bool :=
+  (correctionProgram 113 94 21 142 paritySourcesTable mir).all fun i =>
+    physicalBit i && decide (∀ q ∈ i.wires, q < 144)
+
+private theorem correction_checked (mir : Bool) : correctionCheck mir = true := by
+  -- replay budget: decide on operand lists, then lift to the `Finset` form (about 3x less kernel time)
+  have conv : ∀ (P : List Instr) (N : Nat),
+      P.all (fun i => physicalBit i && (StairRestSupport.instrList i).all (fun q => decide (q < N))) = true →
+      P.all (fun i => physicalBit i && decide (∀ q ∈ i.wires, q < N)) = true := by
+    intro P N h
+    refine List.all_eq_true.mpr fun i hi => ?_
+    have hi' := List.all_eq_true.mp h i hi
+    rw [Bool.and_eq_true] at hi' ⊢
+    exact ⟨hi'.1, decide_eq_true fun q hq =>
+      of_decide_eq_true (List.all_eq_true.mp hi'.2 q (StairRestSupport.mem_instrList q i hq))⟩
+  unfold correctionCheck
+  refine conv _ _ ?_
+  cases mir <;> decide +kernel
+
+private theorem correction_fits (mir : Bool) : Fits (· < 144)
+    (correctionProgram 113 94 21 142 paritySourcesTable mir) := by
+  intro i hi
+  have ok := List.all_eq_true.mp (correction_checked mir) i hi
+  simp only [Bool.and_eq_true] at ok
+  obtain ⟨physical,cover⟩ := ok
+  refine ⟨?_,of_decide_eq_true cover⟩
+  cases i <;> simp_all [physicalBit,PhysicalInstr,ProperGate]
+
+private theorem basis_fits : Fits (· < 144) (basisProgram 113 pivotPlan) := by
+  apply fits_map
+  intro pair hp
+  obtain ⟨a,b⟩ := pair
+  obtain ⟨ha,hb,separate⟩ := ops_bounds 113 pivotPlan basisShape (a,b) hp
+  refine ⟨separate,?_⟩
+  intro q hq
+  simp only [Instr.wires,Finset.mem_insert,Finset.mem_singleton] at hq
+  rcases hq with rfl | rfl <;> (unfold Wire at *; omega)
+
+private theorem field_fits (mir : Bool) : Fits (· < 144) (field mir) :=
+  CRTBarrel20.fitsComponents 113 mir 0 factors (by decide +kernel) field_allowed
+
+theorem program_fits (mir : Bool) : Fits (· < 144) (logicalProgram mir) := by
+  have b := basis_fits
+  have r := fits_reverse b
+  have c := correction_fits mir
+  have f := field_fits mir
+  cases mir
+  · exact fits_append b (fits_append f (fits_append c r))
+  · exact fits_append b (fits_append c (fits_append f r))
+end ECDSAAdd.Entrant.StairPacket.CRTResidueEarly205
+end
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+namespace ECDSAAdd.Entrant.StairPacket.CRTResidueEarly205
+open CRTBarrel20 CRTResidueGroupedBasis CRTResidueCorrection CRTResidueEarlyLogic
+
+private theorem correction_price (mir : Bool) :
+    count (correctionProgram 113 94 21 142 paritySourcesTable mir) =
+      (if mir then ⟨0, 19, 2314⟩ else ⟨19, 0, 2295⟩) := by
+  cases mir <;> rw [correctionProgram_count] <;> decide +kernel
+
+attribute [local irreducible] count in
+theorem costs (mir : Bool) : count (logicalProgram mir) = bounds mir := by
+  let P := basisProgram 113 pivotPlan
+  let c := correctionProgram 113 94 21 142 paritySourcesTable
+  have len : (ops 113 pivotPlan).length = 5409 := by decide +kernel
+  have basisPrice : count P = ⟨0, 0, 5409⟩ :=
+    (CRTBarrel20.residueBasisPrice 113 pivotPlan).1.trans
+      (congrArg (fun y => (⟨0, 0, y⟩ : CRTBarrel20.Count)) len)
+  have basisRevPrice : count P.reverse = ⟨0, 0, 5409⟩ :=
+    (CRTBarrel20.residueBasisPrice 113 pivotPlan).2.trans
+      (congrArg (fun y => (⟨0, 0, y⟩ : CRTBarrel20.Count)) len)
+  have fieldPrice : count (field mir) = partsPrice20 mir factors :=
+    CRTBarrel20.residueFieldPrice 113 mir factors field_allowed
+  cases mir
+  · change count (P ++ (field false ++ (c false ++ P.reverse))) = _
+    rw [count_append, count_append, count_append, basisPrice, basisRevPrice, fieldPrice, correction_price]
+    decide +kernel
+  · change count (P ++ (c true ++ (field true ++ P.reverse))) = _
+    rw [count_append, count_append, count_append, basisPrice, basisRevPrice, fieldPrice, correction_price]
+    decide +kernel
+
+open Shadow20
+theorem width_at_start : liveW20 205 = 113 := by decide +kernel
+end ECDSAAdd.Entrant.StairPacket.CRTResidueEarly205
+end
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+namespace ECDSAAdd.Entrant.StairPacket.CRTResidueEarly225
+open CRTBarrel.Packed
+set_option maxRecDepth 30000
+set_option maxHeartbeats 2000000
+set_option profiler.threshold 10
+
+def encodedRows : Array Nat := #[
+  6531009995037696887338390595393189097, 6949664481899087713449825889969675578, 3265504997518848443669195297696594548, 6279817302920862391671529418647297209, 1925810639562397800112602355051837810,
+  8456820634600094687450992950445026908, 2550144618885554107309943755530368401, 2977224068930526009221357090001985202, 5954448137861052018442714180003970404, 1275072309442777053654971877765184200,
+  1687908566076083648131818489244882001, 3375817132152167296263636978489764002, 5738889124658684403648182863432598804, 843954283038041824065909244622441000, 1609012092190707211000598261633948401,
+  3218024184381414422001196523267896802, 6436048368762828844002393046535793604, 804506046095353605500299130816974200, 2058159477344385867722023835272791601, 3430265795573976446203373058787986002,
+  6174478432033157603166071505818374804, 1029079738672192933861011917636395800, 8872938510555378955875111805215119425, 5261884312648290115760373719964264642, 10523768625296580231520747439928529284,
+  10413713284313833479811038397614301960, 10193602602348339976391620312985847312, 9753381238417352969552784143728938016, 187288484728990103422845613190185537, 374576969457980206845691226380371074,
+  749153938915960413691382452760742148, 1352639056376039635831662761929117768, 2705278112752079271663325523858235536, 5410556225504158543326651047716471072, 2089966399965118887795417182480156993,
+  3611360810997219974795081309595982786, 6633339870885207675950452312583864004, 2632855775491088368670448142924971400, 3180947591561111467756468416180728400, 6361895183122222935512936832361456800,
+  756510385067212345767289484135972673, 2257827184178474818277891258439385538, 4515654368356949636555782516878771076, 8447526096035232285509781376603797576, 5506039579406466578057050612155371472,
+  378255192533606172883644742067986336, 4096487892859210408075576091204825025, 8192975785718420816151152182409650050, 5752127605157514649071847882576543492, 870431244035702314913239282910330376,
+  1740862488071404629826478565820660752, 2048243946429605204037788045602412512, 8492972067459966037215323905963234241, 3514869200623904529545651983067624514, 4207363312393741651808024429782760260,
+  8414726624787483303616048859565520520, 6195629283295639624001641236888284432, 9563398016869646510222890194102995424, 10078774174927984025148596768126083521, 9523724383576641067066737054009410434,
+  2333903560360663359908364236476491460, 5440985066932632808842458336895593544, 248146167585938634454460191548430480, 10356299070603655504189526625184420064, 1549419360408718134643903987621351105,
+  4645661735905728779627553994884862786, 9291323471811457559255107989769725572, 7948822977343588135279759497296694536, 3819871425546263940714502619281904848, 6091621663344022558937180234932053856,
+  3185526347712456903667309887397376705, 6371052695424913807334619774794753410, 5252188247930528589418178452256586180, 10504376495861057178836356904513172360, 7537307015555483348642782459448972752,
+  1592763173856228451833654943698688352, 10633823966279326983230456482242756607, 3544607988759775661076818827414252202, 6380294379767596189938273889345653964, 708921597751955132215363765482850440,
+  1251038113679920821556524292028559600, 834025409119947214371016194685706400, 1000830490943936657245219433622847680, 667220327295957771496812955748565120, 9309768063863224012555847114803969792,
+  2661904053815707013960412582455060992, 5321049657834713813398586395394624512, 2758449796700214522238769515497472, 4867852582412143274539005027348480, 3245235054941428849692670018232320,
+  3894282065929714619631204021878784, 2596188043953143079754136014585856, 249260676538350724060584500621488129, 415434460897251206767640834369146882, 747782029615052172181753501864464388,
+  1412477167050654103009978836855099400, 2741867441921857964666429506836369424, 5400647991664265687979330846798909472, 84385124869754151374677044481232960, 85683357560058061395825922088636544,
+  88279822940665881438123677303443712, 93472753701881521522719187733058048, 103858615224312801691910208592286720, 124630338269175362030292250310744064, 1827992730348314100299093916654764032,
+  3655985460696628200598187833309528064, 7311970921393256401196375666619056128, 3990117876507185819162294850995355648, 7980235753014371638324589701990711296, 5326647539749416293418722921738665984,
+  19471113219505603606989361234575360, 38942226439011207213978722469150720, 77884452878022414427957444938301440, 155768905756044828855914889876602880, 311537811512089657711829779753205760,
+  623075623024179315423659559506411520, 1246151246048358630847319119012823040, 2492302492096717261694638238025646080, 4984604984193434523389276476051292160, 9969209968386869046778552952102584320,
+  9304595970494411110326649421962412032, 7975367974709495237422842361682067456, 5316911983139663491615228241121378304
+]
+
+def factors : List (Nat × Nat) := [(11,1), (13,1), (19,1), (21,1), (25,1), (31,1), (67,1), (73,1), (87,1), (91,1), (97,1), (103,1), (109,1), (115,1), (117,1), (257,2), (8191,1)]
+
+def paritySourcesTable : List (List Nat) := [[0, 1, 2, 4, 6, 9, 10, 12, 17, 18, 22, 24, 26, 27, 30, 31, 35, 36, 39, 41, 44, 45, 46, 47, 48, 52, 59, 61, 64, 65, 66, 68, 69, 71, 74, 76, 77, 79, 80, 82, 83, 85, 86, 88, 90, 91, 95, 97, 98, 99, 100, 102], [1, 2, 3, 5, 7, 11, 13, 14, 18, 19, 23, 25, 27, 28, 31, 32, 36, 37, 40, 42, 45, 47, 48, 49, 52, 53, 58, 60, 62, 64, 65, 66, 67, 69, 72, 75, 76, 78, 79, 81, 82, 84, 85, 87, 88, 91, 96, 98, 99, 100, 101, 103], [0, 2, 3, 4, 8, 12, 15, 19, 20, 22, 24, 26, 29, 32, 33, 34, 37, 38, 40, 41, 43, 48, 49, 50, 53, 54, 59, 61, 63, 64, 65, 66, 67, 68, 70, 73, 77, 78, 80, 81, 83, 84, 86, 87, 89, 90, 91, 97, 99, 100, 101, 102], [1, 3, 4, 5, 9, 13, 16, 20, 21, 22, 23, 25, 27, 28, 30, 33, 35, 38, 39, 41, 42, 44, 46, 49, 50, 51, 52, 54, 55, 60, 62, 64, 65, 66, 67, 68, 69, 70, 71, 74, 76, 77, 79, 80, 82, 83, 85, 86, 88, 89, 91, 92, 98, 100, 101, 102, 103], [2, 4, 5, 6, 10, 14, 17, 21, 23, 24, 26, 29, 31, 36, 39, 40, 42, 43, 45, 47, 50, 51, 52, 53, 55, 56, 61, 63, 65, 66, 67, 68, 69, 71, 72, 75, 76, 78, 79, 81, 82, 84, 85, 87, 88, 90, 91, 93, 99, 101, 102, 103], [0, 5, 6, 7, 11, 14, 15, 18, 24, 25, 27, 30, 32, 34, 37, 41, 43, 44, 48, 51, 52, 53, 54, 56, 57, 58, 62, 64, 66, 67, 68, 69, 72, 73, 76, 79, 82, 85, 88, 91, 92, 94, 100, 102, 103], [0, 1, 3, 6, 7, 8, 10, 12, 15, 16, 18, 19, 22, 25, 26, 28, 31, 33, 35, 38, 40, 42, 44, 45, 46, 49, 53, 54, 55, 57, 58, 59, 63, 65, 67, 68, 69, 70, 73, 74, 77, 78, 79, 83, 84, 85, 89, 90, 91, 92, 93, 95, 101, 103], [0, 1, 2, 4, 6, 7, 8, 9, 11, 13, 14, 16, 17, 19, 20, 22, 23, 26, 27, 28, 29, 32, 34, 36, 39, 40, 41, 43, 45, 47, 50, 54, 55, 56, 59, 60, 64, 66, 68, 69, 71, 74, 75, 76, 77, 79, 84, 86, 87, 88, 89, 91, 92, 93, 94, 96, 102], [1, 2, 3, 5, 7, 8, 9, 12, 15, 17, 20, 21, 23, 24, 27, 29, 30, 33, 35, 37, 40, 41, 42, 44, 46, 48, 51, 52, 55, 56, 57, 60, 61, 64, 65, 67, 69, 70, 72, 75, 76, 78, 79, 85, 86, 88, 90, 91, 92, 93, 94, 95, 97, 103], [0, 2, 3, 4, 6, 8, 9, 13, 14, 16, 21, 22, 24, 25, 30, 31, 36, 38, 41, 42, 43, 45, 46, 47, 49, 52, 53, 56, 57, 58, 61, 62, 64, 65, 66, 68, 70, 71, 73, 77, 78, 80, 81, 82, 83, 84, 85, 87, 88, 91, 93, 94, 95, 96, 98], [1, 3, 4, 5, 7, 9, 10, 14, 15, 17, 18, 22, 23, 25, 26, 28, 31, 32, 37, 39, 40, 42, 43, 44, 47, 48, 50, 53, 54, 57, 58, 59, 62, 63, 65, 66, 67, 69, 71, 72, 74, 76, 77, 79, 80, 82, 84, 86, 87, 89, 90, 91, 92, 94, 95, 96, 97, 99], [2, 4, 5, 6, 8, 11, 14, 15, 16, 18, 19, 22, 23, 24, 26, 27, 29, 32, 33, 38, 40, 41, 43, 44, 45, 46, 48, 49, 51, 54, 55, 58, 59, 60, 63, 66, 67, 68, 72, 73, 75, 76, 78, 79, 81, 82, 85, 86, 88, 89, 91, 93, 95, 96, 97, 98, 100], [0, 5, 6, 7, 9, 10, 12, 14, 15, 16, 17, 19, 20, 23, 24, 25, 27, 28, 30, 33, 39, 40, 41, 42, 44, 45, 46, 47, 49, 50, 55, 56, 58, 59, 60, 61, 67, 68, 69, 73, 74, 77, 78, 80, 81, 83, 84, 85, 87, 88, 90, 91, 94, 96, 97, 98, 99, 101], [0, 1, 3, 7, 8, 11, 13, 15, 16, 17, 20, 21, 22, 24, 25, 26, 29, 31, 34, 40, 41, 42, 43, 45, 46, 47, 48, 50, 51, 52, 56, 57, 59, 60, 61, 62, 64, 68, 69, 74, 75, 76, 77, 79, 80, 82, 83, 85, 88, 91, 95, 97, 98, 99, 100, 102], [0, 1, 2, 4, 8, 9, 12, 16, 17, 21, 22, 23, 25, 26, 27, 30, 32, 34, 35, 41, 42, 43, 44, 47, 48, 49, 51, 52, 53, 57, 58, 60, 61, 62, 63, 64, 65, 69, 75, 76, 78, 79, 81, 82, 84, 85, 89, 90, 91, 96, 98, 99, 100, 101, 103], [1, 2, 3, 5, 6, 9, 13, 17, 18, 23, 24, 26, 27, 28, 31, 33, 35, 36, 42, 43, 44, 45, 46, 48, 49, 50, 52, 53, 54, 58, 59, 61, 62, 63, 65, 66, 70, 77, 78, 80, 81, 83, 84, 86, 87, 88, 89, 91, 97, 99, 100, 101, 102], [0, 2, 3, 4, 7, 10, 14, 18, 19, 22, 24, 25, 27, 28, 29, 32, 34, 36, 37, 40, 43, 44, 45, 46, 47, 49, 50, 51, 53, 54, 55, 58, 59, 60, 62, 63, 66, 67, 71, 76, 77, 79, 80, 82, 83, 85, 86, 88, 90, 91, 92, 98, 100, 101, 102, 103], [1, 3, 4, 5, 8, 11, 15, 19, 20, 23, 25, 26, 29, 30, 33, 35, 37, 38, 40, 41, 44, 45, 47, 48, 50, 51, 52, 54, 55, 56, 59, 60, 61, 63, 64, 67, 68, 70, 72, 76, 78, 79, 81, 82, 84, 85, 87, 88, 91, 93, 99, 101, 102, 103], [2, 4, 5, 9, 10, 12, 16, 20, 21, 24, 26, 27, 30, 31, 36, 38, 39, 41, 42, 45, 48, 49, 51, 53, 55, 56, 57, 58, 60, 61, 62, 64, 65, 68, 69, 71, 73, 77, 78, 80, 81, 83, 84, 86, 87, 89, 90, 91, 92, 94, 100, 102, 103]]
+
+def pivotPlan : List (Nat × Nat) := [(123,4951836914336417266528437320), (123,9903749386536560447380293776), (123,19807423215209394980437168416), (4,54470357173428041760459648755), (123,143603043842164922986346914733), (123,193122621911348710280804381767), (7,628883147838241891334931383743), (8,1257756850943517983831873883006), (123,1277573686045259326022587455490), (123,3144434879861548553419060475003), (11,9433247076973146046229667339121), (12,18866391456402178451528738993890), (123,14776445754259224959793932141655), (123,20115201330478351268484341108703), (15,17303570864959424168726487018917), (123,11517084052203461094964397422319), (123,569461715272814498597980864635), (123,1138915496969782425887019892982), (123,6401214155840233748812783540957), (20,19115922428051869249919555891047), (21,2335722838243850366469635104462), (123,9456993217652101242477795654031), (123,4473899210570730464963013017387), (123,8945383516258916982235227029078), (123,17888301806097897757621485173932), (123,4790915694060455146873123240280), (123,9579443230697776678694539489968), (123,19156322844230289630453751080288), (123,6725837142497546160268715838397), (123,20057322325449823895832244772039), (33,6446425863288621692110533751347), (123,19510806079660543906107097919451), (123,5670746547974369223576863118347), (123,10981960503810816768677405757848), (123,4173438855524782326686051596565), (38,7440705625691149436560431778623), (39,14879528665472368140946192471678), (123,7208408329031820879613987375272), (39,18382974187003060533153626430063), (123,1699801526277812471447575677669), (123,18782568890264971695566283881339), (123,2996513040588986131381352953590), (44,13208514693444165101303132640919), (45,14149971145046670530603218742574), (123,7914392577736197257122190858910), (123,19936198920918084772826474854903), (47,4189172582830850665830260735781), (48,8368502469427717650491680882250), (49,16737020744376245792727667834004), (123,8690260965330275982580870219277), (123,18984801752034445438738651083583), (123,11903464239766209279722527714409), (53,8040732133904039884696751493829), (123,16075583321829334251900515755402), (57,1209475586212569371747458718161), (123,16829496951020454488704339580456), (123,12506318748208576211550499277274), (123,157581914521086154760518840303), (123,15924043087283817365328659535291), (123,8722502387660752817082027584374), (123,9726033194446788944389702821921), (123,19452842580420727085056730615874), (63,5671538883930793555018476260875), (123,17451236279770616881503193412249), (67,11393829623346075323491480958767), (68,17782262904385378472535246368350), (67,6391596682842902829255422952909), (123,16398373421736609617803440460523), (123,4016609413164667396289673945115), (123,15965372397946530261139700086539), (123,12233154502918226326011128006049), (123,6446853721766561957094291001059), (73,4497528732012581838890973583463), (74,8996368619634399469036239433934), (75,17986493666315535459785385402780), (123,778993966705193155288718348204), (123,10150282953225805398754180715861), (123,10124698884254230952328566964223), (123,10162662026207398637232340369409), (123,10080132589529668395093677146115), (123,10246841042221333273101019021317), (123,9827592217163221476141926154255), (123,10459761893385820686309227266065), (123,9188809112594908574474877632563), (123,11732350956214365146490732183637), (123,5370995988691265629058485944575), (123,15550074623075344495205603639553), (123,14199869505680994330884524049155), (123,3378417261471565692111788606725), (123,10134323329385233041129191477007), (123,10151190871624219381632651006225), (123,10108028069217433326930846397235), (123,10192373090857041440543651583317), (123,9992651694870911303293729734655), (123,19985303389741822606587459469310), (123,9751665832426982999442980459863), (123,19503331664853965998885960919726), (123,12128505267707171605513196590425), (102,5341289455262943603678429719223), (103,10682578910525887207356859438446), (123,8629234625865025777979340303065), (123,12577388892100118321136976559877), (123,10609886707014319613518497262525), (123,9012535042822598475032008360903), (123,12168950480392434215089350890291), (123,24337900960784868430178701780582), (123,48675801921569736860357403561164), (123,97351603843139473720714807122328), (123,194703207686278947441429614244656), (123,389406415372557894882859228489312), (123,778812830745115789765718456978624), (123,1557625661490231579531436913957248), (123,3115251322980463159062873827914496), (123,6230502645960926318125747655828992), (123,12461005291921852636251495311657984), (123,24922010583843705272502990623315968), (123,49844021167687410545005981246631936), (123,99688042335374821090011962493263872), (123,199376084670749642180023924986527744), (123,398752169341499284360047849973055488), (123,797504338682998568720095699946110976), (123,1595008677365997137440191399892221952), (123,3190017354731994274880382799784443904)]
+
+def packedEncoding : Nat := 0x4000000000000000000000000000000000006000000000000000000000000000000000007000000000000000000000000000000000007800000000000000000000000000000000003c00000000000000000000000000000000001e00000000000000000000000000000000000f000000000000000000000000000000000007800000000000000000000000000000000003c00000000000000000000000000000000001e00000000000000000000000000000000000f000000000000000000000000000000000007800000000000000000000000000000000003c00000000000000000000000000000000401e00000000000000000000000000000000600f000000000000000000000000000000003007800000000000000000000000000000005803c00000000000000000000000000000002c01e00000000000000000000000000000001600f000000000000000000000000000000001800c006003001800c0060030018000000001400a005002801400a0050028014000000001200900480240120090048024012000000001100880440220110088044022011000000001080840420210108084042021010800000001040820410208104082041020810400000041020810408204102081040820410200000021010808404202101080840420210100000011008804402201100880440220110080000009004802401200900480240120090040000005002801400a005002801400a0050020000003001800c006003001800c00600300100000000800080008000800080008000800000000000c000c000c000c000c000c000c00000000000a000a000a000a000a000a000a00000000000f000f000f000f000f000f000f00000000000880088008800880088008800880000000400cc00cc00cc00cc00cc00cc00cc0000000200aa00aa00aa00aa00aa00aa00aa0000000700ff00ff00ff00ff00ff00ff00ff00000000808080808080808080808080808080000000c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0000000f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0000000888888888888888888888888888888000004cccccccccccccccccccccccccccccc000002aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa000007ffffffffffffffffffffffffffffff00000132c149960a4cb0526582932c149960000005aba1ed5d0f6ae87b5743daba1ed5d0000007e711bf388df9c46fce237e711bf388000003f388df9c46fce237e711bf388df9c4000004cb0526582932c149960a4cb05265820000026582932c149960a4cb0526582932c1000004953422dfae33b0792a6845bf5c6760000002dfae33b0792a6845bf5c6760f254d0000005fae33b0792a6845bf5c6760f254d08000006fd719d83c953422dfae33b0792a6840000037eb8cec1e4a9a116fd719d83c953420000012a6845bf5c6760f254d08b7eb8cec1000007ca8cf75a6c48705f9519eeb4d890e00000002fca8cf75a6c48705f9519eeb4d89000000417e5467bad3624382fca8cf75a6c48000001c17e5467bad3624382fca8cf75a6c40000072a33dd69b121c17e5467bad36243820000079519eeb4d890e0bf2a33dd69b121c100000731d7ed10b2a4f06e63afda216549e0000004a93c1b98ebf6885952783731d7ed10000006549e0dcc75fb442ca93c1b98ebf6880000032a4f06e63afda216549e0dcc75fb44000002a4f06e63afda216549e0dcc75fb44200000663afda216549e0dcc75fb442ca93c10000018a7a392dd9abf04314f4725bb357e00000014f4725bb357e08629e8e4b766afc10000000a7a392dd9abf04314f4725bb357e0800000453d1c96ecd5f8218a7a392dd9abf0400000629e8e4b766afc10c53d1c96ecd5f8200000314f4725bb357e08629e8e4b766afc100000048d96bbcc54fd07091b2d7798a9fa0000004246cb5de62a7e83848d96bbcc54fd00000065aef3153f41c246cb5de62a7e8384800000365aef3153f41c246cb5de62a7e8384000001b2d7798a9fa0e12365aef3153f41c200000091b2d7798a9fa0e12365aef3153f41000004c941a64a0d32506992834c941a64a000000264a0d32506992834c941a64a0d3250000001fb11cfd88e7ec473f6239fb11cfd88000004fd88e7ec473f6239fb11cfd88e7ec4000002b785d5bc2eade1756f0bab785d5bc200000192834c941a64a0d32506992834c941000004120904824120904824120904824120000002090482412090482412090482412090000001048241209048241209048241209048000000904824120904824120904824120904000000482412090482412090482412090482000000241209048241209048241209048241000007566ed2717946107eacdda4e2f28c20000007ab376938bca3083f566ed271794610000007d59bb49c5e51841fab376938bca308000007eacdda4e2f28c20fd59bb49c5e5184000003f566ed2717946107eacdda4e2f28c2000006acdda4e2f28c20fd59bb49c5e51841000000c6318c6318c6318c6318c6318c6318000004a5294a5294a5294a5294a5294a529400000294a5294a5294a5294a5294a5294a520000018c6318c6318c6318c6318c6318c6310000009af135e26bc4d789af135e26bc4d78000004d789af135e26bc4d789af135e26bc40000026bc4d789af135e26bc4d789af135e200000135e26bc4d789af135e26bc4d789af1000000a28a28a28a28a28a28a28a28a28a280000045145145145145145145145145145140000028a28a28a28a28a28a28a28a28a28a2000001451451451451451451451451451451000000f591eb23d647ac8f591eb23d647ac80000047ac8f591eb23d647ac8f591eb23d640000023d647ac8f591eb23d647ac8f591eb2000001eb23d647ac8f591eb23d647ac8f5910000065cb972e5cb972e5cb972e5cb972e5c00000172e5cb972e5cb972e5cb972e5cb972000004b972e5cb972e5cb972e5cb972e5cb900000274e9d3a74e9d3a74e9d3a74e9d3a740000053a74e9d3a74e9d3a74e9d3a74e9d3a000004e9d3a74e9d3a74e9d3a74e9d3a74e9
+
+theorem prefixTable :
+    CRTBarrel20.Packed20.residueTable 123 encodedRows 0 factors = true := by
+  decide +kernel
+
+private theorem quotientMasksCheck : ∀ i : Fin 19,
+    let sites := paritySourcesTable.getD i.val []
+    let q := CRTBarrel.Matrix.read encodedRows (104+i.val)
+    let mix := sites.foldl (fun x j => x ^^^ CRTBarrel.Matrix.read encodedRows j) 0
+    sites ≠ [] ∧ PeakNodup.nodupMask sites 0 = true ∧ (∀ j ∈ sites, j < 104) ∧
+      q &&& (2^(104+i.val)-1) = 0 ∧ q ^^^ mix < 2^(i.val+1) := by
+  decide +kernel
+
+theorem quotientMasks : ∀ i : Fin 19,
+    let sites := paritySourcesTable.getD i.val []
+    let q := CRTBarrel.Matrix.read encodedRows (104+i.val)
+    let mix := sites.foldl (fun x j => x ^^^ CRTBarrel.Matrix.read encodedRows j) 0
+    sites ≠ [] ∧ sites.Nodup ∧ (∀ j ∈ sites, j < 104) ∧
+      q &&& (2^(104+i.val)-1) = 0 ∧ q ^^^ mix < 2^(i.val+1) := by
+  intro i
+  have h := quotientMasksCheck i
+  exact ⟨h.1, PeakNodup.nodup_of_mask _ h.2.1, h.2.2⟩
+
+theorem basisShape : ∀ v ∈ pivotPlan.zipIdx,
+    v.2 < 123 ∧ (v.1.1 < 123 → v.1.1 ≠ v.2) ∧ v.1.2.testBit v.2 = false := by
+  decide +kernel
+
+theorem packedBasis :
+    pivotPlan.zipIdx.reverse.foldl (quickStep 123) (identityWord CRTBarrel.Packed.width 123) =
+      packedEncoding := by
+  decide +kernel
+
+theorem packedRows : ∀ j : Fin 123,
+    digit CRTBarrel.Packed.width packedEncoding j.val = CRTBarrel.Matrix.read encodedRows j.val := by
+  decide +kernel
+
+
+open CRTResidueEarlyLogic
+def field (mir : Bool) : Program := CRTBarrel20.components20 123 mir 0 factors
+def logicalProgram (mir : Bool) : Program :=
+  circuit 123 104 21 152 pivotPlan paritySourcesTable field mir
+def bounds (mir : Bool) : CRTBarrel20.Count :=
+  if mir then ⟨239, 81, 23826⟩ else ⟨258, 62, 23855⟩
+end ECDSAAdd.Entrant.StairPacket.CRTResidueEarly225
+end
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+namespace ECDSAAdd.Entrant.StairPacket.CRTResidueEarly225
+open Arithmetic CRTBarrel CRTBarrel.Matrix CRTBarrel.Packed CRTResidueCorrection CRTResidueGroupedBasis CRTResidueEarlyLogic
+private theorem encoded_size : encodedRows.size = 123 := rfl
+private theorem packed_room : 123 ≤ CRTBarrel.Packed.width := by decide
+
+
+section
+attribute [local irreducible] CRTBarrel.Matrix.applyOps ops CRTBarrel.Matrix.units pivotPlan packedEncoding encodedRows
+set_option maxHeartbeats 130000 in
+private theorem coordinates_from
+    (shape : CRTResidueGroupedBasis.Good 123 pivotPlan)
+    (basis : pivotPlan.zipIdx.reverse.foldl (quickStep 123) (identityWord CRTBarrel.Packed.width 123) = packedEncoding)
+    (rows : ∀ j : Fin 123, digit CRTBarrel.Packed.width packedEncoding j.val = CRTBarrel.Matrix.read encodedRows j.val) :
+    CRTBarrel.Matrix.applyOps (ops 123 pivotPlan) (CRTBarrel.Matrix.units 123) = encodedRows :=
+  @CRTResidueGroupedBasis.coordinates 123 pivotPlan shape encodedRows encoded_size packed_room packedEncoding basis rows
+end
+
+
+section
+attribute [local irreducible] CRTBarrel.Matrix.applyOps ops CRTBarrel.Matrix.units pivotPlan packedEncoding encodedRows
+set_option maxHeartbeats 130000 in
+theorem coordinates : CRTBarrel.Matrix.applyOps (ops 123 pivotPlan) (CRTBarrel.Matrix.units 123) = encodedRows :=
+  coordinates_from basisShape packedBasis packedRows
+end
+
+theorem parities : ∀ i : Fin 19, (paritySources paritySourcesTable i.val).Nodup ∧
+    paritySources paritySourcesTable i.val ≠ [] ∧ ∀ q ∈ paritySources paritySourcesTable i.val, q < 104 := by
+  intro i
+  have h := quotientMasks i
+  exact ⟨h.2.1,h.1,h.2.2.1⟩
+
+private theorem tested : MaskOK 123 104 paritySourcesTable encodedRows := by
+  intro i
+  have h := quotientMasks i
+  exact ⟨h.2.2.1,h.2.2.2.1,h.2.2.2.2⟩
+
+
+
+private theorem rowValue_agrees (x : Nat → Bool) (row dim : Nat) :
+    CRTBarrel.rowValue x row dim = CRTBarrel20.rowValue x row dim := by
+  induction dim with
+  | zero => rfl
+  | succ dim ih => simp only [CRTBarrel.rowValue, CRTBarrel20.rowValue, ih]
+
+private theorem frame21 (rs : Rows) (x : Nat → Bool) (dim slot : Nat) (ph : Bool) :
+    frameTagged 21 rs x dim slot ph = CRTBarrel20.frame20 rs x dim slot ph := by
+  change State.mk ph (CRTBarrel.Matrix.basis rs x dim _) =
+    State.mk ph (CRTBarrel20.Matrix20.basis rs x dim _)
+  apply congrArg (State.mk ph)
+  funext q
+  unfold CRTBarrel.Matrix.basis CRTBarrel20.Matrix20.basis
+  split
+  · exact rowValue_agrees x _ dim
+  · rfl
+
+private theorem field_extent : CRTBarrel20.extent20 factors = 104 := by decide +kernel
+
+private theorem field_allowed : ∀ pair ∈ factors, CRTBarrel20.UsedField20 pair.1 := by
+  intro pair hp
+  unfold CRTBarrel20.UsedField20
+  simp only [factors, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide +kernel
+
+attribute [local irreducible] run CRTBarrel20.components20 CRTBarrel20.componentRows20 encodedRows in
+set_option maxHeartbeats 180000 in
+private theorem fields_run (slot : Fin 22) (dim : Nat) (fit : dim ≤ 123-(slot.val-1))
+    (mir : Bool) (x : Nat → Bool) (phase : Bool) (tape : List Bool) :
+    run (field mir) tape (frameTagged 21
+      (windowRows (keepPrefix encodedRows 104) dim (entryShift mir slot.val)) x dim slot.val phase) =
+    frameTagged 21
+      (windowRows (keepPrefix encodedRows 104) dim (exitShift mir slot.val)) x dim slot.val phase := by
+  let rs := windowRows (keepPrefix encodedRows 104) dim (entryShift mir slot.val)
+  let dst := windowRows (keepPrefix encodedRows 104) dim (exitShift mir slot.val)
+  let S (rows : Rows) := CRTBarrel20.frame20 rows x dim slot.val phase
+  have size : rs.size = 123 := (windowRows_size ..).trans ((keepPrefix_size ..).trans encoded_size)
+  have shortSlot : slot.val < 32 := Nat.lt_trans slot.isLt (by decide)
+  have small : 0+CRTBarrel20.extent20 factors ≤ rs.size := by rw [size,field_extent]; decide
+  have fieldName : field mir = CRTBarrel20.components20 rs.size mir 0 factors :=
+    congrArg (fun n => CRTBarrel20.components20 n mir 0 factors) size.symm
+  have mapped : run (CRTBarrel20.components20 rs.size mir 0 factors) tape (S rs) =
+      S (CRTBarrel20.componentRows20 mir slot.val 0 factors rs) :=
+    CRTBarrel20.frame_components20 rs mir 0 slot.val dim factors shortSlot small field_allowed x phase tape
+  have result : CRTBarrel20.componentRows20 mir slot.val 0 factors rs = dst :=
+    CRTBarrel20.Packed20.componentRows_keepPrefix 123 dim 104 slot mir encodedRows encoded_size
+      (by decide) fit factors field_extent (by decide) prefixTable
+  have atField : run (field mir) tape (S rs) =
+      run (CRTBarrel20.components20 rs.size mir 0 factors) tape (S rs) :=
+    congrArg (fun p => run p tape (S rs)) fieldName
+  rw [frame21, frame21]
+  exact atField.trans (mapped.trans (congrArg S result))
+
+def liveDim (slot : Fin 22) : Nat := min 104 (123-(slot.val-1))
+
+attribute [local irreducible] run CRTBarrel20.components20 CRTBarrel.Matrix.applyOps ops pivotPlan encodedRows in
+set_option maxHeartbeats 180000 in
+theorem logical_run (slot : Fin 22) (mir : Bool) (x : Nat → Bool) (phase : Bool) (tape : List Bool) :
+    run (logicalProgram mir) tape
+      (CRTBarrel20.frame20 (CRTBarrel20.plain20 123 (liveDim slot) (CRTBarrel20.entryShift mir slot.val))
+        x (liveDim slot) slot.val phase) =
+    CRTBarrel20.frame20 (CRTBarrel20.plain20 123 (liveDim slot) (CRTBarrel20.exitShift mir slot.val))
+      x (liveDim slot) slot.val phase := by
+  let dim := liveDim slot
+  have inside : dim ≤ 104 := Nat.min_le_left ..
+  have fits : dim ≤ 123-(slot.val-1) := Nat.min_le_right ..
+  let inlet := frameTagged 21 (plain 123 dim (entryShift mir slot.val)) x dim slot.val phase
+  let outlet := frameTagged 21 (plain 123 dim (exitShift mir slot.val)) x dim slot.val phase
+  have typed : run (logicalProgram mir) tape inlet = outlet :=
+    run_circuit 123 104 21 152 pivotPlan paritySourcesTable encodedRows encoded_size (by decide) (by decide)
+      basisShape coordinates parities tested slot dim inside field x phase tape mir
+      (fun b m => fields_run slot dim fits b x phase m)
+  dsimp only [inlet, outlet] at typed
+  rw [frame21, frame21] at typed
+  exact typed
+end ECDSAAdd.Entrant.StairPacket.CRTResidueEarly225
+end
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+namespace ECDSAAdd.Entrant.StairPacket.CRTResidueEarly225
+open Arithmetic Challenge CRTBarrel CRTBarrel.Placement CRTBarrel.Resources
+open CRTResidueCorrection CRTResidueGroupedBasis CRTResidueEarlyLogic ECDSAAdd.RecordedQuantum
+
+private def correctionCheck (mir : Bool) : Bool :=
+  (correctionProgram 123 104 21 152 paritySourcesTable mir).all fun i =>
+    physicalBit i && decide (∀ q ∈ i.wires, q < 154)
+
+private theorem correction_checked (mir : Bool) : correctionCheck mir = true := by
+  -- replay budget: decide on operand lists, then lift to the `Finset` form (about 3x less kernel time)
+  have conv : ∀ (P : List Instr) (N : Nat),
+      P.all (fun i => physicalBit i && (StairRestSupport.instrList i).all (fun q => decide (q < N))) = true →
+      P.all (fun i => physicalBit i && decide (∀ q ∈ i.wires, q < N)) = true := by
+    intro P N h
+    refine List.all_eq_true.mpr fun i hi => ?_
+    have hi' := List.all_eq_true.mp h i hi
+    rw [Bool.and_eq_true] at hi' ⊢
+    exact ⟨hi'.1, decide_eq_true fun q hq =>
+      of_decide_eq_true (List.all_eq_true.mp hi'.2 q (StairRestSupport.mem_instrList q i hq))⟩
+  unfold correctionCheck
+  refine conv _ _ ?_
+  cases mir <;> decide +kernel
+
+private theorem correction_fits (mir : Bool) : Fits (· < 154)
+    (correctionProgram 123 104 21 152 paritySourcesTable mir) := by
+  intro i hi
+  have ok := List.all_eq_true.mp (correction_checked mir) i hi
+  simp only [Bool.and_eq_true] at ok
+  obtain ⟨physical,cover⟩ := ok
+  refine ⟨?_,of_decide_eq_true cover⟩
+  cases i <;> simp_all [physicalBit,PhysicalInstr,ProperGate]
+
+private theorem basis_fits : Fits (· < 154) (basisProgram 123 pivotPlan) := by
+  apply fits_map
+  intro pair hp
+  obtain ⟨a,b⟩ := pair
+  obtain ⟨ha,hb,separate⟩ := ops_bounds 123 pivotPlan basisShape (a,b) hp
+  refine ⟨separate,?_⟩
+  intro q hq
+  simp only [Instr.wires,Finset.mem_insert,Finset.mem_singleton] at hq
+  rcases hq with rfl | rfl <;> (unfold Wire at *; omega)
+
+private theorem field_fits (mir : Bool) : Fits (· < 154) (field mir) :=
+  CRTBarrel20.fitsComponents 123 mir 0 factors (by decide +kernel) field_allowed
+
+theorem program_fits (mir : Bool) : Fits (· < 154) (logicalProgram mir) := by
+  have b := basis_fits
+  have r := fits_reverse b
+  have c := correction_fits mir
+  have f := field_fits mir
+  cases mir
+  · exact fits_append b (fits_append f (fits_append c r))
+  · exact fits_append b (fits_append c (fits_append f r))
+end ECDSAAdd.Entrant.StairPacket.CRTResidueEarly225
+end
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+namespace ECDSAAdd.Entrant.StairPacket.CRTResidueEarly225
+open CRTBarrel20 CRTResidueGroupedBasis CRTResidueCorrection CRTResidueEarlyLogic
+
+private theorem correction_price (mir : Bool) :
+    count (correctionProgram 123 104 21 152 paritySourcesTable mir) =
+      (if mir then ⟨0, 19, 2478⟩ else ⟨19, 0, 2459⟩) := by
+  cases mir <;> rw [correctionProgram_count] <;> decide +kernel
+
+attribute [local irreducible] count in
+theorem costs (mir : Bool) : count (logicalProgram mir) = bounds mir := by
+  let P := basisProgram 123 pivotPlan
+  let c := correctionProgram 123 104 21 152 paritySourcesTable
+  have len : (ops 123 pivotPlan).length = 5968 := by decide +kernel
+  have basisPrice : count P = ⟨0, 0, 5968⟩ :=
+    (CRTBarrel20.residueBasisPrice 123 pivotPlan).1.trans
+      (congrArg (fun y => (⟨0, 0, y⟩ : CRTBarrel20.Count)) len)
+  have basisRevPrice : count P.reverse = ⟨0, 0, 5968⟩ :=
+    (CRTBarrel20.residueBasisPrice 123 pivotPlan).2.trans
+      (congrArg (fun y => (⟨0, 0, y⟩ : CRTBarrel20.Count)) len)
+  have fieldPrice : count (field mir) = partsPrice20 mir factors :=
+    CRTBarrel20.residueFieldPrice 123 mir factors field_allowed
+  cases mir
+  · change count (P ++ (field false ++ (c false ++ P.reverse))) = _
+    rw [count_append, count_append, count_append, basisPrice, basisRevPrice, fieldPrice, correction_price]
+    decide +kernel
+  · change count (P ++ (c true ++ (field true ++ P.reverse))) = _
+    rw [count_append, count_append, count_append, basisPrice, basisRevPrice, fieldPrice, correction_price]
+    decide +kernel
+
+open Shadow20
+theorem width_at_start : liveW20 225 = 123 := by decide +kernel
+end ECDSAAdd.Entrant.StairPacket.CRTResidueEarly225
+end
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+namespace ECDSAAdd.Entrant.StairPacket.CRTResidueEarly245
+open CRTBarrel.Packed
+set_option maxRecDepth 30000
+set_option maxHeartbeats 2000000
+set_option profiler.threshold 10
+
+def encodedRows : Array Nat := #[
+  6531009995037696887338390595393189097, 6949664481899087713449825889969675578, 3265504997518848443669195297696594548, 6279817302920862391671529418647297209, 1925810639562397800112602355051837810,
+  8456820634600094687450992950445026908, 2550144618885554107309943755530368401, 2977224068930526009221357090001985202, 5954448137861052018442714180003970404, 1275072309442777053654971877765184200,
+  1687908566076083648131818489244882001, 3375817132152167296263636978489764002, 5738889124658684403648182863432598804, 843954283038041824065909244622441000, 1609012092190707211000598261633948401,
+  3218024184381414422001196523267896802, 6436048368762828844002393046535793604, 804506046095353605500299130816974200, 2058159477344385867722023835272791601, 3430265795573976446203373058787986002,
+  6174478432033157603166071505818374804, 1029079738672192933861011917636395800, 8872938510555378955875111805215119425, 5261884312648290115760373719964264642, 10523768625296580231520747439928529284,
+  10413713284313833479811038397614301960, 10193602602348339976391620312985847312, 9753381238417352969552784143728938016, 187288484728990103422845613190185537, 374576969457980206845691226380371074,
+  749153938915960413691382452760742148, 1352639056376039635831662761929117768, 2705278112752079271663325523858235536, 5410556225504158543326651047716471072, 2089966399965118887795417182480156993,
+  3611360810997219974795081309595982786, 6633339870885207675950452312583864004, 2632855775491088368670448142924971400, 3180947591561111467756468416180728400, 6361895183122222935512936832361456800,
+  756510385067212345767289484135972673, 2257827184178474818277891258439385538, 4515654368356949636555782516878771076, 8447526096035232285509781376603797576, 5506039579406466578057050612155371472,
+  378255192533606172883644742067986336, 4096487892859210408075576091204825025, 8192975785718420816151152182409650050, 5752127605157514649071847882576543492, 870431244035702314913239282910330376,
+  1740862488071404629826478565820660752, 2048243946429605204037788045602412512, 8492972067459966037215323905963234241, 3514869200623904529545651983067624514, 4207363312393741651808024429782760260,
+  8414726624787483303616048859565520520, 6195629283295639624001641236888284432, 9563398016869646510222890194102995424, 10078774174927984025148596768126083521, 9523724383576641067066737054009410434,
+  2333903560360663359908364236476491460, 5440985066932632808842458336895593544, 248146167585938634454460191548430480, 10356299070603655504189526625184420064, 1549419360408718134643903987621351105,
+  4645661735905728779627553994884862786, 9291323471811457559255107989769725572, 7948822977343588135279759497296694536, 3819871425546263940714502619281904848, 6091621663344022558937180234932053856,
+  3185526347712456903667309887397376705, 6371052695424913807334619774794753410, 5252188247930528589418178452256586180, 10504376495861057178836356904513172360, 7537307015555483348642782459448972752,
+  1592763173856228451833654943698688352, 10633823966279326983230456482242756607, 3544607988759775661076818827414252202, 6380294379767596189938273889345653964, 708921597751955132215363765482850440,
+  1251038113679920821556524292028559600, 834025409119947214371016194685706400, 1000830490943936657245219433622847680, 667220327295957771496812955748565120, 9309768063863224012555847114803969792,
+  2661904053815707013960412582455060992, 5321049657834713813398586395394624512, 2758449796700214522238769515497472, 4867852582412143274539005027348480, 3245235054941428849692670018232320,
+  3894282065929714619631204021878784, 2596188043953143079754136014585856, 3989632049879102649301900624505342977, 6649386749798504415503167707508904962, 1335072183357980964675245391273272324,
+  1340267016756261046249857241044763656, 1350656683552821209399080940587746320, 1371436017145941535697528339673711648, 1412994684332182188294423137845642304, 1496112018704663493488212734189503616,
+  1662346687449626103875791926877226240, 1994816024939551324650950312252671488, 249260676538350724060584500621488129, 415434460897251206767640834369146882, 747782029615052172181753501864464388,
+  1412477167050654103009978836855099400, 2741867441921857964666429506836369424, 5400647991664265687979330846798909472, 84385124869754151374677044481232960, 85683357560058061395825922088636544,
+  88279822940665881438123677303443712, 93472753701881521522719187733058048, 103858615224312801691910208592286720, 124630338269175362030292250310744064, 353076186380368278740073750386966528,
+  706152372760736557480147500773933056, 1412304745521473114960295001547866112, 2824609491042946229920590003095732224, 5649218982085892459841180006191464448, 664613997892457936451903530140172288,
+  1329227995784915872903807060280344576, 2658455991569831745807614120560689152, 5316911983139663491615228241121378304
+]
+
+def factors : List (Nat × Nat) := [(11,1), (13,1), (19,1), (21,1), (25,1), (31,1), (67,1), (73,1), (87,1), (91,1), (97,1), (103,1), (109,1), (115,1), (117,1), (257,2), (2047,1), (8191,1)]
+
+def paritySourcesTable : List (List Nat) := [[0, 2, 3, 5, 7, 8, 9, 11, 15, 18, 22, 25, 27, 28, 29, 30, 32, 33, 35, 36, 37, 40, 41, 42, 45, 46, 47, 48, 51, 52, 54, 57, 58, 59, 69, 72, 76, 79, 82, 83, 84, 87, 89, 91, 97, 98, 101, 102, 103, 106, 108, 111, 112, 113], [1, 3, 4, 6, 8, 9, 10, 12, 16, 18, 19, 23, 26, 29, 30, 31, 33, 36, 37, 38, 40, 41, 42, 43, 46, 47, 48, 49, 53, 55, 58, 59, 60, 64, 73, 77, 78, 79, 83, 85, 86, 87, 90, 91, 92, 98, 99, 102, 103, 104, 107, 109, 112, 113], [2, 3, 4, 5, 7, 9, 11, 13, 14, 17, 19, 20, 24, 27, 30, 31, 32, 34, 37, 38, 39, 40, 41, 42, 43, 44, 47, 48, 49, 50, 52, 54, 56, 59, 60, 61, 64, 65, 70, 74, 76, 77, 79, 84, 85, 87, 91, 92, 93, 99, 100, 102, 103, 104, 105, 108, 110, 113], [0, 4, 5, 6, 8, 12, 14, 15, 20, 21, 22, 25, 28, 31, 32, 33, 34, 35, 38, 39, 40, 41, 42, 43, 44, 45, 46, 48, 49, 50, 51, 53, 55, 57, 60, 61, 62, 64, 65, 66, 70, 71, 75, 76, 78, 79, 85, 88, 89, 90, 91, 93, 94, 100, 101, 102, 103, 104, 105, 106, 109, 111], [0, 1, 5, 6, 7, 9, 13, 15, 16, 21, 22, 23, 26, 28, 29, 32, 33, 34, 35, 36, 39, 41, 42, 43, 44, 45, 47, 49, 50, 51, 54, 56, 61, 62, 63, 64, 65, 66, 67, 71, 72, 77, 78, 80, 81, 82, 83, 84, 85, 89, 91, 94, 95, 101, 102, 103, 104, 105, 106, 107, 110, 112], [0, 1, 2, 3, 7, 8, 10, 14, 16, 17, 18, 22, 23, 24, 27, 28, 29, 30, 33, 34, 35, 36, 37, 40, 42, 43, 44, 45, 48, 50, 51, 52, 55, 57, 62, 63, 65, 66, 67, 68, 70, 72, 73, 78, 81, 83, 85, 90, 91, 92, 95, 96, 103, 104, 105, 106, 107, 108, 111, 113], [1, 2, 4, 8, 9, 11, 15, 17, 18, 19, 23, 24, 25, 29, 30, 31, 34, 35, 36, 37, 38, 41, 43, 44, 45, 49, 51, 53, 56, 63, 66, 67, 68, 69, 70, 71, 73, 74, 79, 80, 81, 84, 85, 91, 92, 93, 96, 97, 104, 105, 106, 107, 108, 109, 112], [0, 2, 3, 5, 6, 9, 10, 12, 14, 16, 19, 20, 24, 25, 26, 28, 30, 31, 32, 34, 35, 36, 37, 38, 39, 42, 44, 45, 46, 50, 54, 57, 58, 64, 67, 68, 69, 70, 71, 72, 74, 75, 80, 82, 83, 84, 86, 87, 88, 89, 90, 91, 93, 94, 97, 98, 102, 105, 106, 107, 108, 109, 110, 113], [1, 3, 4, 7, 11, 13, 14, 15, 17, 20, 21, 25, 26, 27, 28, 29, 31, 32, 33, 35, 36, 37, 38, 39, 43, 45, 46, 47, 51, 52, 55, 59, 65, 68, 69, 70, 71, 72, 73, 75, 81, 82, 84, 87, 89, 91, 94, 95, 98, 99, 103, 106, 107, 108, 109, 110, 111]]
+
+def pivotPlan : List (Nat × Nat) := [(123,5075554237827254023253341258824), (123,10151108551212371772421005936784), (123,20302217026866879818927688454432), (4,55831096767215521707615400685299), (123,147191072670316775496603918738349), (123,197946616257515135343766504420423), (7,644595388063778777851660159714751), (8,1289190766682824589904482330545022), (123,1309492993121578001670620295403522), (123,3222976959459564228355045202130043), (11,9660200867659040683752519468276593), (12,19320401632620537253864108340868834), (123,15135322708796893809054668958860375), (123,20596971319206255044361042122051551), (15,17719653013999768835903318626839973), (123,11790452184970553936985836634322671), (123,583569895576486942680691139412091), (123,1167139783219398038790073336987894), (123,6554262222748787829378248524028637), (20,19574215945958932815609536974319463), (21,2391634275061384903738273334877902), (123,9682829398917070682768425604921743), (123,4581791856789364287552172006735659), (123,9161575835810203715111316633222742), (123,18317023879079603432415583430900908), (123,4907286011032180561323484471621976), (123,9808662184039468154360098615456432), (123,19617321804461771044993261903013216), (123,6885894262569312894000407274146749), (123,20535967176187128675294556341918919), (33,6596902475327967581820275340538419), (123,19978258510580089724220432557322203), (123,5806004138298523656615726239192075), (123,11241885957790680586482806945190296), (123,4270535713846302238922533829736725), (38,7617855360498223484138512072706879), (39,15235708838410537037544849474328190), (123,7379190859875042773114894706264232), (39,18826054416078628529077476610382447), (123,1741703754904394053179760216460005), (123,19234647407575694590564026892958587), (123,3071419067295375375270645409019638), (44,13527502817962512134909066496235159), (45,14488442016079141335917139435564334), (123,8105042505055865782359513108191902), (123,20417310818140943204089409629305335), (47,4288159906692403556291843181838117), (48,8572462453046474167008131044998730), (49,17142483704140998374605905323097236), (123,8897877169379031868570929448551949), (123,19439916883825165877604788986114879), (123,12189371077885337727829419624295529), (53,8232280527845856471613729744147141), (123,16463936204726091507572516938950026), (57,1240248805626478261954982105029073), (123,17231148314278432971210364534822440), (123,12806071931145328149973043739658714), (123,159995448026892245728635842146287), (123,16305021330333274541190682199250363), (123,8933408579367909910168437892164470), (123,9959624533109276474756204284749857), (123,19919249842410080098708685894471746), (63,5810748716865021658160581296360971), (123,17869546858326696768188992995865241), (67,11665807017870058720122810610415407), (68,18211836537883190693875959931465310), (67,6544725418733450211863067503412685), (123,16791411884888024798946561220580075), (123,4113779469434341519217398237749275), (123,16352233126900867384081249469232907), (123,12526702709163070246350947013838241), (123,6599972994483873265167008925863651), (73,4607624060249827746897196909123687), (74,9211322685850651503353668088475854), (75,18420356366695907502002135098417564), (123,800770509674017917442799967375276), (123,10393441687101552842410552960472405), (123,10365507982786931655046801490214911), (123,10406239510900273843128189275111425), (123,10322744581616547189963347621675011), (123,10494405599591521155083680440549381), (123,10060231968041494361046466605580303), (123,10709277323254770582164396789235729), (123,9406460971970116556629121212973107), (123,12013075759332576261225739627167829), (123,5498987411845737594591101247783167), (123,15924471024044368644377938497667329), (123,14539539609899747600733161027371779), (123,3461895684935709845536488273642757), (123,10375579583871374228009982196420367), (123,10396185870147007659082607890043153), (123,10353453583029883819628284685693747), (93,10443293532659870639193183593616725), (123,20656845201069003265449488117246634), (123,10136226631575985282443646810204843), (123,20272453263151970564887293620409686), (123,989137196782270885471460420266668), (123,1978274393564541770942920840533336), (123,3956548787129083541885841681066672), (123,7913097574258167083771683362133344), (123,13052476594876029023864956272126671), (123,15431335135830366487127671554987422), (123,18206506094965958584254954221873971), (123,18115578161334338738130834098781525), (123,13065919230205017777214967068545433), (106,7545078037434701945882075925153793), (107,15090156074869403891764151850307586), (123,8445678180802441516452204547279671), (110,4032252348110195084547302934613613), (111,8064504696220390169094605869227226), (112,16129009392440780338189211738454452), (112,6669470100010132330230904331269634), (123,12199677650392110087099807617227270), (123,8730404571287042092559249420990935), (123,1397121663120908450193152086784273), (123,2794243326241816900386304173568546), (123,5588486652483633800772608347137092), (123,11176973304967267601545216694274184), (123,22353946609934535203090433388548368), (123,44707893219869070406180866777096736), (123,89415786439738140812361733554193472), (123,178831572879476281624723467108386944), (123,357663145758952563249446934216773888)]
+
+def packedEncoding : Nat := 0x40000000000000000000000000000000000020000000000000000000000000000000000010000000000000000000000000000000000008000000000000000000000000000000000044000000000000000000000000000000000022000000000000000000000000000000000011000000000000000000000000000000000008800000000000000000000000000000000004400000000000000000000000000000000001800c006003001800c0060030018000000001400a005002801400a0050028014000000001200900480240120090048024012000000001100880440220110088044022011000000001080840420210108084042021010800000001040820410208104082041020810400000041020810408204102081040820410200000021010808404202101080840420210100000011008804402201100880440220110080000009004802401200900480240120090040000005002801400a005002801400a0050020000003001800c006003001800c00600300100000180300600c0180300600c018030060000000140280500a0140280500a014028050000000120240480901202404809012024048000000110220440881102204408811022044000000108210420841082104208410821042000000104208410821042084108210420841000000102204408811022044088110220440800000101202404809012024048090120240400000500a0140280500a0140280500a0140200000300600c0180300600c0180300600c0100000000800080008000800080008000800000000000c000c000c000c000c000c000c00000000000a000a000a000a000a000a000a00000000000f000f000f000f000f000f000f00000000000880088008800880088008800880000000400cc00cc00cc00cc00cc00cc00cc0000000200aa00aa00aa00aa00aa00aa00aa0000000700ff00ff00ff00ff00ff00ff00ff00000000808080808080808080808080808080000000c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0000000f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0000000888888888888888888888888888888000004cccccccccccccccccccccccccccccc000002aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa000007ffffffffffffffffffffffffffffff00000132c149960a4cb0526582932c149960000005aba1ed5d0f6ae87b5743daba1ed5d0000007e711bf388df9c46fce237e711bf388000003f388df9c46fce237e711bf388df9c4000004cb0526582932c149960a4cb05265820000026582932c149960a4cb0526582932c1000004953422dfae33b0792a6845bf5c6760000002dfae33b0792a6845bf5c6760f254d0000005fae33b0792a6845bf5c6760f254d08000006fd719d83c953422dfae33b0792a6840000037eb8cec1e4a9a116fd719d83c953420000012a6845bf5c6760f254d08b7eb8cec1000007ca8cf75a6c48705f9519eeb4d890e00000002fca8cf75a6c48705f9519eeb4d89000000417e5467bad3624382fca8cf75a6c48000001c17e5467bad3624382fca8cf75a6c40000072a33dd69b121c17e5467bad36243820000079519eeb4d890e0bf2a33dd69b121c100000731d7ed10b2a4f06e63afda216549e0000004a93c1b98ebf6885952783731d7ed10000006549e0dcc75fb442ca93c1b98ebf6880000032a4f06e63afda216549e0dcc75fb44000002a4f06e63afda216549e0dcc75fb44200000663afda216549e0dcc75fb442ca93c10000018a7a392dd9abf04314f4725bb357e00000014f4725bb357e08629e8e4b766afc10000000a7a392dd9abf04314f4725bb357e0800000453d1c96ecd5f8218a7a392dd9abf0400000629e8e4b766afc10c53d1c96ecd5f8200000314f4725bb357e08629e8e4b766afc100000048d96bbcc54fd07091b2d7798a9fa0000004246cb5de62a7e83848d96bbcc54fd00000065aef3153f41c246cb5de62a7e8384800000365aef3153f41c246cb5de62a7e8384000001b2d7798a9fa0e12365aef3153f41c200000091b2d7798a9fa0e12365aef3153f41000004c941a64a0d32506992834c941a64a000000264a0d32506992834c941a64a0d3250000001fb11cfd88e7ec473f6239fb11cfd88000004fd88e7ec473f6239fb11cfd88e7ec4000002b785d5bc2eade1756f0bab785d5bc200000192834c941a64a0d32506992834c941000004120904824120904824120904824120000002090482412090482412090482412090000001048241209048241209048241209048000000904824120904824120904824120904000000482412090482412090482412090482000000241209048241209048241209048241000007566ed2717946107eacdda4e2f28c20000007ab376938bca3083f566ed271794610000007d59bb49c5e51841fab376938bca308000007eacdda4e2f28c20fd59bb49c5e5184000003f566ed2717946107eacdda4e2f28c2000006acdda4e2f28c20fd59bb49c5e51841000000c6318c6318c6318c6318c6318c6318000004a5294a5294a5294a5294a5294a529400000294a5294a5294a5294a5294a5294a520000018c6318c6318c6318c6318c6318c6310000009af135e26bc4d789af135e26bc4d78000004d789af135e26bc4d789af135e26bc40000026bc4d789af135e26bc4d789af135e200000135e26bc4d789af135e26bc4d789af1000000a28a28a28a28a28a28a28a28a28a280000045145145145145145145145145145140000028a28a28a28a28a28a28a28a28a28a2000001451451451451451451451451451451000000f591eb23d647ac8f591eb23d647ac80000047ac8f591eb23d647ac8f591eb23d640000023d647ac8f591eb23d647ac8f591eb2000001eb23d647ac8f591eb23d647ac8f5910000065cb972e5cb972e5cb972e5cb972e5c00000172e5cb972e5cb972e5cb972e5cb972000004b972e5cb972e5cb972e5cb972e5cb900000274e9d3a74e9d3a74e9d3a74e9d3a740000053a74e9d3a74e9d3a74e9d3a74e9d3a000004e9d3a74e9d3a74e9d3a74e9d3a74e9
+
+theorem prefixTable :
+    CRTBarrel20.Packed20.residueTable 123 encodedRows 0 factors = true := by
+  decide +kernel
+
+private theorem quotientMasksCheck : ∀ i : Fin 9,
+    let sites := paritySourcesTable.getD i.val []
+    let q := CRTBarrel.Matrix.read encodedRows (114+i.val)
+    let mix := sites.foldl (fun x j => x ^^^ CRTBarrel.Matrix.read encodedRows j) 0
+    sites ≠ [] ∧ PeakNodup.nodupMask sites 0 = true ∧ (∀ j ∈ sites, j < 114) ∧
+      q &&& (2^(114+i.val)-1) = 0 ∧ q ^^^ mix < 2^(i.val+1) := by
+  decide +kernel
+
+theorem quotientMasks : ∀ i : Fin 9,
+    let sites := paritySourcesTable.getD i.val []
+    let q := CRTBarrel.Matrix.read encodedRows (114+i.val)
+    let mix := sites.foldl (fun x j => x ^^^ CRTBarrel.Matrix.read encodedRows j) 0
+    sites ≠ [] ∧ sites.Nodup ∧ (∀ j ∈ sites, j < 114) ∧
+      q &&& (2^(114+i.val)-1) = 0 ∧ q ^^^ mix < 2^(i.val+1) := by
+  intro i
+  have h := quotientMasksCheck i
+  exact ⟨h.1, PeakNodup.nodup_of_mask _ h.2.1, h.2.2⟩
+
+theorem basisShape : ∀ v ∈ pivotPlan.zipIdx,
+    v.2 < 123 ∧ (v.1.1 < 123 → v.1.1 ≠ v.2) ∧ v.1.2.testBit v.2 = false := by
+  decide +kernel
+
+theorem packedBasis :
+    pivotPlan.zipIdx.reverse.foldl (quickStep 123) (identityWord CRTBarrel.Packed.width 123) =
+      packedEncoding := by
+  decide +kernel
+
+theorem packedRows : ∀ j : Fin 123,
+    digit CRTBarrel.Packed.width packedEncoding j.val = CRTBarrel.Matrix.read encodedRows j.val := by
+  decide +kernel
+
+
+open CRTResidueEarlyLogic
+def field (mir : Bool) : Program := CRTBarrel20.components20 123 mir 0 factors
+def logicalProgram (mir : Bool) : Program :=
+  circuit 123 114 21 152 pivotPlan paritySourcesTable field mir
+def bounds (mir : Bool) : CRTBarrel20.Count :=
+  if mir then ⟨264, 71, 23219⟩ else ⟨273, 62, 23258⟩
+end ECDSAAdd.Entrant.StairPacket.CRTResidueEarly245
+end
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+namespace ECDSAAdd.Entrant.StairPacket.CRTResidueEarly245
+open Arithmetic CRTBarrel CRTBarrel.Matrix CRTBarrel.Packed CRTResidueCorrection CRTResidueGroupedBasis CRTResidueEarlyLogic
+private theorem encoded_size : encodedRows.size = 123 := rfl
+private theorem packed_room : 123 ≤ CRTBarrel.Packed.width := by decide
+
+
+section
+attribute [local irreducible] CRTBarrel.Matrix.applyOps ops CRTBarrel.Matrix.units pivotPlan packedEncoding encodedRows
+set_option maxHeartbeats 130000 in
+private theorem coordinates_from
+    (shape : CRTResidueGroupedBasis.Good 123 pivotPlan)
+    (basis : pivotPlan.zipIdx.reverse.foldl (quickStep 123) (identityWord CRTBarrel.Packed.width 123) = packedEncoding)
+    (rows : ∀ j : Fin 123, digit CRTBarrel.Packed.width packedEncoding j.val = CRTBarrel.Matrix.read encodedRows j.val) :
+    CRTBarrel.Matrix.applyOps (ops 123 pivotPlan) (CRTBarrel.Matrix.units 123) = encodedRows :=
+  @CRTResidueGroupedBasis.coordinates 123 pivotPlan shape encodedRows encoded_size packed_room packedEncoding basis rows
+end
+
+
+section
+attribute [local irreducible] CRTBarrel.Matrix.applyOps ops CRTBarrel.Matrix.units pivotPlan packedEncoding encodedRows
+set_option maxHeartbeats 130000 in
+theorem coordinates : CRTBarrel.Matrix.applyOps (ops 123 pivotPlan) (CRTBarrel.Matrix.units 123) = encodedRows :=
+  coordinates_from basisShape packedBasis packedRows
+end
+
+theorem parities : ∀ i : Fin 9, (paritySources paritySourcesTable i.val).Nodup ∧
+    paritySources paritySourcesTable i.val ≠ [] ∧ ∀ q ∈ paritySources paritySourcesTable i.val, q < 114 := by
+  intro i
+  have h := quotientMasks i
+  exact ⟨h.2.1,h.1,h.2.2.1⟩
+
+private theorem tested : MaskOK 123 114 paritySourcesTable encodedRows := by
+  intro i
+  have h := quotientMasks i
+  exact ⟨h.2.2.1,h.2.2.2.1,h.2.2.2.2⟩
+
+
+
+private theorem rowValue_agrees (x : Nat → Bool) (row dim : Nat) :
+    CRTBarrel.rowValue x row dim = CRTBarrel20.rowValue x row dim := by
+  induction dim with
+  | zero => rfl
+  | succ dim ih => simp only [CRTBarrel.rowValue, CRTBarrel20.rowValue, ih]
+
+private theorem frame21 (rs : Rows) (x : Nat → Bool) (dim slot : Nat) (ph : Bool) :
+    frameTagged 21 rs x dim slot ph = CRTBarrel20.frame20 rs x dim slot ph := by
+  change State.mk ph (CRTBarrel.Matrix.basis rs x dim _) =
+    State.mk ph (CRTBarrel20.Matrix20.basis rs x dim _)
+  apply congrArg (State.mk ph)
+  funext q
+  unfold CRTBarrel.Matrix.basis CRTBarrel20.Matrix20.basis
+  split
+  · exact rowValue_agrees x _ dim
+  · rfl
+
+private theorem field_extent : CRTBarrel20.extent20 factors = 114 := by decide +kernel
+
+private theorem field_allowed : ∀ pair ∈ factors, CRTBarrel20.UsedField20 pair.1 := by
+  intro pair hp
+  unfold CRTBarrel20.UsedField20
+  simp only [factors, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide +kernel
+
+attribute [local irreducible] run CRTBarrel20.components20 CRTBarrel20.componentRows20 encodedRows in
+set_option maxHeartbeats 180000 in
+private theorem fields_run (slot : Fin 22) (dim : Nat) (fit : dim ≤ 123-(slot.val-1))
+    (mir : Bool) (x : Nat → Bool) (phase : Bool) (tape : List Bool) :
+    run (field mir) tape (frameTagged 21
+      (windowRows (keepPrefix encodedRows 114) dim (entryShift mir slot.val)) x dim slot.val phase) =
+    frameTagged 21
+      (windowRows (keepPrefix encodedRows 114) dim (exitShift mir slot.val)) x dim slot.val phase := by
+  let rs := windowRows (keepPrefix encodedRows 114) dim (entryShift mir slot.val)
+  let dst := windowRows (keepPrefix encodedRows 114) dim (exitShift mir slot.val)
+  let S (rows : Rows) := CRTBarrel20.frame20 rows x dim slot.val phase
+  have size : rs.size = 123 := (windowRows_size ..).trans ((keepPrefix_size ..).trans encoded_size)
+  have shortSlot : slot.val < 32 := Nat.lt_trans slot.isLt (by decide)
+  have small : 0+CRTBarrel20.extent20 factors ≤ rs.size := by rw [size,field_extent]; decide
+  have fieldName : field mir = CRTBarrel20.components20 rs.size mir 0 factors :=
+    congrArg (fun n => CRTBarrel20.components20 n mir 0 factors) size.symm
+  have mapped : run (CRTBarrel20.components20 rs.size mir 0 factors) tape (S rs) =
+      S (CRTBarrel20.componentRows20 mir slot.val 0 factors rs) :=
+    CRTBarrel20.frame_components20 rs mir 0 slot.val dim factors shortSlot small field_allowed x phase tape
+  have result : CRTBarrel20.componentRows20 mir slot.val 0 factors rs = dst :=
+    CRTBarrel20.Packed20.componentRows_keepPrefix 123 dim 114 slot mir encodedRows encoded_size
+      (by decide) fit factors field_extent (by decide) prefixTable
+  have atField : run (field mir) tape (S rs) =
+      run (CRTBarrel20.components20 rs.size mir 0 factors) tape (S rs) :=
+    congrArg (fun p => run p tape (S rs)) fieldName
+  rw [frame21, frame21]
+  exact atField.trans (mapped.trans (congrArg S result))
+
+def liveDim (slot : Fin 22) : Nat := min 114 (123-(slot.val-1))
+
+attribute [local irreducible] run CRTBarrel20.components20 CRTBarrel.Matrix.applyOps ops pivotPlan encodedRows in
+set_option maxHeartbeats 180000 in
+theorem logical_run (slot : Fin 22) (mir : Bool) (x : Nat → Bool) (phase : Bool) (tape : List Bool) :
+    run (logicalProgram mir) tape
+      (CRTBarrel20.frame20 (CRTBarrel20.plain20 123 (liveDim slot) (CRTBarrel20.entryShift mir slot.val))
+        x (liveDim slot) slot.val phase) =
+    CRTBarrel20.frame20 (CRTBarrel20.plain20 123 (liveDim slot) (CRTBarrel20.exitShift mir slot.val))
+      x (liveDim slot) slot.val phase := by
+  let dim := liveDim slot
+  have inside : dim ≤ 114 := Nat.min_le_left ..
+  have fits : dim ≤ 123-(slot.val-1) := Nat.min_le_right ..
+  let inlet := frameTagged 21 (plain 123 dim (entryShift mir slot.val)) x dim slot.val phase
+  let outlet := frameTagged 21 (plain 123 dim (exitShift mir slot.val)) x dim slot.val phase
+  have typed : run (logicalProgram mir) tape inlet = outlet :=
+    run_circuit 123 114 21 152 pivotPlan paritySourcesTable encodedRows encoded_size (by decide) (by decide)
+      basisShape coordinates parities tested slot dim inside field x phase tape mir
+      (fun b m => fields_run slot dim fits b x phase m)
+  dsimp only [inlet, outlet] at typed
+  rw [frame21, frame21] at typed
+  exact typed
+end ECDSAAdd.Entrant.StairPacket.CRTResidueEarly245
+end
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+namespace ECDSAAdd.Entrant.StairPacket.CRTResidueEarly245
+open Arithmetic Challenge CRTBarrel CRTBarrel.Placement CRTBarrel.Resources
+open CRTResidueCorrection CRTResidueGroupedBasis CRTResidueEarlyLogic ECDSAAdd.RecordedQuantum
+
+private def correctionCheck (mir : Bool) : Bool :=
+  (correctionProgram 123 114 21 152 paritySourcesTable mir).all fun i =>
+    physicalBit i && decide (∀ q ∈ i.wires, q < 154)
+
+private theorem correction_checked (mir : Bool) : correctionCheck mir = true := by
+  -- replay budget: decide on operand lists, then lift to the `Finset` form (about 3x less kernel time)
+  have conv : ∀ (P : List Instr) (N : Nat),
+      P.all (fun i => physicalBit i && (StairRestSupport.instrList i).all (fun q => decide (q < N))) = true →
+      P.all (fun i => physicalBit i && decide (∀ q ∈ i.wires, q < N)) = true := by
+    intro P N h
+    refine List.all_eq_true.mpr fun i hi => ?_
+    have hi' := List.all_eq_true.mp h i hi
+    rw [Bool.and_eq_true] at hi' ⊢
+    exact ⟨hi'.1, decide_eq_true fun q hq =>
+      of_decide_eq_true (List.all_eq_true.mp hi'.2 q (StairRestSupport.mem_instrList q i hq))⟩
+  unfold correctionCheck
+  refine conv _ _ ?_
+  cases mir <;> decide +kernel
+
+private theorem correction_fits (mir : Bool) : Fits (· < 154)
+    (correctionProgram 123 114 21 152 paritySourcesTable mir) := by
+  intro i hi
+  have ok := List.all_eq_true.mp (correction_checked mir) i hi
+  simp only [Bool.and_eq_true] at ok
+  obtain ⟨physical,cover⟩ := ok
+  refine ⟨?_,of_decide_eq_true cover⟩
+  cases i <;> simp_all [physicalBit,PhysicalInstr,ProperGate]
+
+private theorem basis_fits : Fits (· < 154) (basisProgram 123 pivotPlan) := by
+  apply fits_map
+  intro pair hp
+  obtain ⟨a,b⟩ := pair
+  obtain ⟨ha,hb,separate⟩ := ops_bounds 123 pivotPlan basisShape (a,b) hp
+  refine ⟨separate,?_⟩
+  intro q hq
+  simp only [Instr.wires,Finset.mem_insert,Finset.mem_singleton] at hq
+  rcases hq with rfl | rfl <;> (unfold Wire at *; omega)
+
+private theorem field_fits (mir : Bool) : Fits (· < 154) (field mir) :=
+  CRTBarrel20.fitsComponents 123 mir 0 factors (by decide +kernel) field_allowed
+
+theorem program_fits (mir : Bool) : Fits (· < 154) (logicalProgram mir) := by
+  have b := basis_fits
+  have r := fits_reverse b
+  have c := correction_fits mir
+  have f := field_fits mir
+  cases mir
+  · exact fits_append b (fits_append f (fits_append c r))
+  · exact fits_append b (fits_append c (fits_append f r))
+end ECDSAAdd.Entrant.StairPacket.CRTResidueEarly245
+end
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+namespace ECDSAAdd.Entrant.StairPacket.CRTResidueEarly245
+open CRTBarrel20 CRTResidueGroupedBasis CRTResidueCorrection CRTResidueEarlyLogic
+
+private theorem correction_price (mir : Bool) :
+    count (correctionProgram 123 114 21 152 paritySourcesTable mir) =
+      (if mir then ⟨0, 9, 1340⟩ else ⟨9, 0, 1331⟩) := by
+  cases mir <;> rw [correctionProgram_count] <;> decide +kernel
+
+attribute [local irreducible] count in
+theorem costs (mir : Bool) : count (logicalProgram mir) = bounds mir := by
+  let P := basisProgram 123 pivotPlan
+  let c := correctionProgram 123 114 21 152 paritySourcesTable
+  have len : (ops 123 pivotPlan).length = 6080 := by decide +kernel
+  have basisPrice : count P = ⟨0, 0, 6080⟩ :=
+    (CRTBarrel20.residueBasisPrice 123 pivotPlan).1.trans
+      (congrArg (fun y => (⟨0, 0, y⟩ : CRTBarrel20.Count)) len)
+  have basisRevPrice : count P.reverse = ⟨0, 0, 6080⟩ :=
+    (CRTBarrel20.residueBasisPrice 123 pivotPlan).2.trans
+      (congrArg (fun y => (⟨0, 0, y⟩ : CRTBarrel20.Count)) len)
+  have fieldPrice : count (field mir) = partsPrice20 mir factors :=
+    CRTBarrel20.residueFieldPrice 123 mir factors field_allowed
+  cases mir
+  · change count (P ++ (field false ++ (c false ++ P.reverse))) = _
+    rw [count_append, count_append, count_append, basisPrice, basisRevPrice, fieldPrice, correction_price]
+    decide +kernel
+  · change count (P ++ (c true ++ (field true ++ P.reverse))) = _
+    rw [count_append, count_append, count_append, basisPrice, basisRevPrice, fieldPrice, correction_price]
+    decide +kernel
+
+open Shadow20
+theorem width_at_start : liveW20 245 = 123 := by decide +kernel
+end ECDSAAdd.Entrant.StairPacket.CRTResidueEarly245
+end
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+end
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+end
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+end
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+end
+
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+end
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+end
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+end
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+end
+
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+end
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+end
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+end
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+end
+
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+end
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+end
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+end
+
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic ECDSAAdd.Entrant.StairPacket
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+end
+
+namespace ECDSAAdd.Entrant.StairPacket.Shadow20
+open ECDSAAdd.Arithmetic ECDSAAdd.Arithmetic.MappedCompressed ECDSAAdd.Entrant.IntegerPacket
+open ECDSAAdd.Entrant.StairPacket ECDSAAdd.Entrant.StairPacket.Partial ECDSAAdd.Entrant.StairPacket.GateMirror
+open ECDSAAdd.Baselines ECDSAAdd.Challenge
+
+theorem place20_inj (j : Fin 10) :
+    ∀ a < liveW20 (start20 j) + 31, ∀ b < liveW20 (start20 j) + 31,
+      place20 (start20 j) a = place20 (start20 j) b → a = b := by
+  have hg := geom20_facts j
+  have hbt : bTopP (start20 j) ≤ 1043 := by unfold bTopP railP; split_ifs <;> omega
+  have hscr : ∀ k < 10, poolW20 (start20 j) (22 + k) = 1625 + k := by
+    intro k hk; unfold poolW20; rw [if_pos (by omega)]; unfold Wire; omega
+  have hbank_rng : ∀ i < liveW20 (start20 j),
+      (1652 ≤ bankW20 (start20 j) i ∧ bankW20 (start20 j) i ≤ 1744) ∨
+      (860 ≤ bankW20 (start20 j) i ∧ bankW20 (start20 j) i ≤ 1043) ∨
+      (1603 ≤ bankW20 (start20 j) i ∧ bankW20 (start20 j) i ≤ 1622) := by
+    intro i hi
+    rcases bank20_cases j (i := i) (by omega) with ⟨_, e⟩ | ⟨_, _, e, _, _⟩ | ⟨_, e, _, _⟩
+    · left; rw [e]; unfold Wire at *; omega
+    · right; left; have hb0 : b0P20 (start20 j) = 787 + sbP20 (start20 j) := rfl; unfold Wire at *; omega
+    · right; right; unfold Wire at *; omega
+  intro a ha b hb eq
+  unfold place20 at eq
+  by_cases ha1 : a < liveW20 (start20 j) <;> by_cases hb1 : b < liveW20 (start20 j)
+  · simp only [ha1, hb1, if_true] at eq
+    exact bank20_inj j (by omega) (by omega) eq
+  · simp only [ha1, hb1, if_true, if_false] at eq
+    have ba := hbank_rng a ha1
+    by_cases hb2 : b < liveW20 (start20 j) + 21
+    · rw [if_pos hb2] at eq
+      have tb := tagsP20_getD_range (k := b - liveW20 (start20 j)) (by omega)
+      unfold Wire at *; omega
+    · rw [if_neg hb2, hscr (b - liveW20 (start20 j) - 21) (by omega)] at eq
+      unfold Wire at *; omega
+  · simp only [ha1, hb1, if_true, if_false] at eq
+    have bb := hbank_rng b hb1
+    by_cases ha2 : a < liveW20 (start20 j) + 21
+    · rw [if_pos ha2] at eq
+      have ta := tagsP20_getD_range (k := a - liveW20 (start20 j)) (by omega)
+      unfold Wire at *; omega
+    · rw [if_neg ha2, hscr (a - liveW20 (start20 j) - 21) (by omega)] at eq
+      unfold Wire at *; omega
+  · simp only [ha1, hb1, if_false] at eq
+    by_cases ha2 : a < liveW20 (start20 j) + 21 <;> by_cases hb2 : b < liveW20 (start20 j) + 21
+    · simp only [ha2, hb2, if_true] at eq
+      have := tagsP20_inj (a := a - liveW20 (start20 j)) (b := b - liveW20 (start20 j)) (by omega) (by omega) eq
+      omega
+    · simp only [ha2, hb2, if_true, if_false] at eq
+      have ta := tagsP20_getD_range (k := a - liveW20 (start20 j)) (by omega)
+      rw [hscr (b - liveW20 (start20 j) - 21) (by omega)] at eq
+      unfold Wire at *; omega
+    · simp only [ha2, hb2, if_true, if_false] at eq
+      have tb := tagsP20_getD_range (k := b - liveW20 (start20 j)) (by omega)
+      rw [hscr (a - liveW20 (start20 j) - 21) (by omega)] at eq
+      unfold Wire at *; omega
+    · simp only [ha2, hb2, if_false] at eq
+      rw [hscr (a - liveW20 (start20 j) - 21) (by omega), hscr (b - liveW20 (start20 j) - 21) (by omega)] at eq
+      unfold Wire at *; omega
+end ECDSAAdd.Entrant.StairPacket.Shadow20
+
+section
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+
+namespace ECDSAAdd.Entrant.StairPacket.CRTBarrel20.Packed20
+
+open Matrix20
+
+private theorem clip_twice (dim k value : Nat) :
+    clipShift dim 0 (clipShift dim k value) = clipShift dim k value := by
+  apply Nat.eq_of_testBit_eq
+  intro i
+  simp only [clipShift,Nat.testBit_shiftRight,Nat.zero_add,Nat.testBit_and]
+  cases (2^dim-1).testBit i <;> simp
+
+open private components20_match from ECDSAAdd.Submission.Entrant.E12 in
+/-- Apply the checked prototype prefix to split coordinates. The high rows use
+shift zero in both directions and are preserved by the scalar. -/
+theorem componentRows_split (n D dim : Nat) (slot : Fin 22) (mir : Bool)
+    (rs input output : Rows) (size : rs.size = n) (inputSize : input.size = n) (outputSize : output.size = n)
+    (high : n ≤ 135) (fit : dim ≤ n-(slot.val-1)) (bound : D ≤ n)
+    (parts : List (Nat × Nat)) (extent_eq : extent20 parts = D)
+    (table : residueTable n rs 0 parts = true)
+    (inputSpec : ∀ q < n, read input q = clipShift dim (if q < D then entryShift mir slot.val else 0) (read rs q))
+    (outputSpec : ∀ q < n, read output q = clipShift dim (if q < D then exitShift mir slot.val else 0) (read rs q)) :
+    componentRows20 mir slot.val 0 parts input = output := by
+  let src := residueWord input dim 0
+  let originalSrc := residueWord rs dim (entryShift mir slot.val)
+  let originalDst := residueWord rs dim (exitShift mir slot.val)
+  have room : dim ≤ width := by unfold width; omega
+  have matched : Matches src input := by
+    intro q hq
+    have inside : q < n := inputSize ▸ hq
+    change read input q = digit width (residueWord input dim 0) q
+    rw [residue_word_digit input dim 0 q room hq,inputSpec q inside,clip_twice]
+  have front (q : Nat) (low : q < D) : digit width src q = digit width originalSrc q := by
+    have inside : q < n := lt_of_lt_of_le low bound
+    have old := residue_word_digit rs dim (entryShift mir slot.val) q room (size.symm ▸ inside)
+    have current := matched q (inputSize.symm ▸ inside)
+    rw [inputSpec q inside,if_pos low] at current
+    exact current.symm.trans old.symm
+  have align (ps : List (Nat × Nat)) (off : Nat) (endp : off + extent20 ps ≤ D)
+      (old : PrefixAligned dim slot.val mir originalSrc originalDst off ps) :
+      PrefixAligned dim slot.val mir src originalDst off ps := by
+    induction ps generalizing off with
+    | nil => exact True.intro
+    | cons pair tail ih =>
+      obtain ⟨p,m⟩ := pair
+      change off+(fieldDegree p*m+extent20 tail) ≤ D at endp
+      obtain ⟨use,readIn,readOut,more⟩ := old
+      refine ⟨use,?_,readOut,ih (off+fieldDegree p*m) (by omega) more⟩
+      intro j hj
+      exact (front (off+j) (by omega)).trans (readIn j hj)
+  have original : PrefixAligned dim slot.val mir originalSrc originalDst 0 parts :=
+    residue_table_aligned n dim slot mir rs size high fit parts 0 (by rw [Nat.zero_add,extent_eq]; exact bound) table
+  have aligned := align parts 0
+    (by simpa only [Nat.zero_add,extent_eq] using (Nat.le_refl D)) original
+  let actual := componentRows20 mir slot.val 0 parts input
+  have actualSize : actual.size = n := (componentRows20_size ..).trans inputSize
+  have agree : Matches (componentWord20 n mir slot.val 0 parts src) actual :=
+    components20_match n src 0 slot.val mir parts input inputSize
+      (by rw [Nat.zero_add,extent_eq]; exact bound) matched
+  change actual = output
+  apply Array.ext (actualSize.trans outputSize.symm)
+  intro q ha ho
+  have inside : q < n := actualSize ▸ ha
+  have readEq : read actual q = read output q := by
+    rw [agree q ha,prefix_action n dim slot mir src originalDst parts aligned q,extent_eq,outputSpec q inside]
+    by_cases low : q < D
+    · simp only [if_pos low]
+      exact residue_word_digit rs dim (exitShift mir slot.val) q room (size.symm ▸ inside)
+    · simp only [if_neg low]
+      rw [← matched q (inputSize.symm ▸ inside),inputSpec q inside,if_neg low]
+  simpa only [Matrix20.read,Array.getElem?_eq_getElem ha,Array.getElem?_eq_getElem ho,Option.getD_some] using readEq
+
+end ECDSAAdd.Entrant.StairPacket.CRTBarrel20.Packed20
+
+
+namespace ECDSAAdd.Entrant.StairPacket.CRTBarrel20
+open ECDSAAdd.RecordedQuantum
+
+theorem lateResidueFits {bound : Nat} {program : Program}
+    (checked : (program.all fun i =>
+      CRTBarrel.Placement.physicalBit i && decide (∀ q ∈ i.wires, q < bound)) = true) :
+    Fits (· < bound) program := by
+  intro i hi
+  have ok := List.all_eq_true.mp checked i hi
+  simp only [Bool.and_eq_true] at ok
+  obtain ⟨physical, cover⟩ := ok
+  refine ⟨?_, of_decide_eq_true cover⟩
+  cases i <;> simp_all [CRTBarrel.Placement.physicalBit, PhysicalInstr, ProperGate]
+
+end ECDSAAdd.Entrant.StairPacket.CRTBarrel20
+
+end
+end
+end
+
+-- ==== assemble.py: piece OddField [14..] ====
+section
 -- ==== module OddField (folded into this module for the replay memory budget) ====
 section
 /-! # Odd-word field replay (port of dadon 078d2948 onto the release tree) -/
@@ -12376,8 +15522,8 @@ private theorem correctionLoan43_run_eq (s : State) (a b : List Bool)
   have yAway : L.ymsb ∉ L.r := InverseTailC.ysignAwayR hnL
   have first := signComplement_correct L.ymsb L.r rND yAway s []
   have hcr : ∀ q ∈ L.carry.take 255, q ∉ L.r := by
-    have hchk : (L.carry.take 255).all (fun q => decide (q ∉ L.r)) = true := by decide +kernel
-    exact fun q hq => of_decide_eq_true (List.all_eq_true.mp hchk q hq)
+    -- membership decided by bitmask (WSlimV3): the Bool scan `decide (q ∉ ..)` compared 255 x 256 wires
+    (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
   have cleanU : ∀ q ∈ L.carry.take 255, (run N [] s).basis q = false :=
     fun q hq => (first.2.1 q (hcr q hq)).trans (clean q hq)
   have nd : (L.one :: (L.r ++ L.carry.take 255)).Nodup := by
@@ -12679,8 +15825,8 @@ theorem tailProgramOddLoan44_run_eq
     have hchk : (L.carry.take 255).all (fun q => decide (q ≠ L.parity)) = true := by decide +kernel
     exact fun q hq => of_decide_eq_true (List.all_eq_true.mp hchk q hq)
   have hcr : ∀ q ∈ L.carry.take 255, q ∉ L.r := by
-    have hchk : (L.carry.take 255).all (fun q => decide (q ∉ L.r)) = true := by decide +kernel
-    exact fun q hq => of_decide_eq_true (List.all_eq_true.mp hchk q hq)
+    -- membership decided by bitmask (WSlimV3): the Bool scan `decide (q ∉ ..)` compared 255 x 256 wires
+    (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
   have dEq : ∀ a b, run (decisionOddLoan44 L) a s = run (decisionOdd L) b s := fun a b =>
     (decisionOddLoan44_correct L hw hn Y hy s a (hR.trans hY.symm) hY).trans
       (decisionOdd_correct L hw hn Y hy s b (hR.trans hY.symm) hY ho c0).symm
@@ -13399,7 +16545,8 @@ theorem endPacket760DivOddLoan_slots_le :
   obtain ⟨-, -, g, -⟩ := cellDecoderOddLoanX_facts
   obtain ⟨-, -, g0, -⟩ := cellDecoderLoan_facts
   rw [endPacket760DivOddLoan, endPacket760DivLoan_k5]
-  simpa only [Nat.add_zero] using k5Wrap_slots cellDecoderOddLoanX cellDecoderLoan 0 (by omega)
+  -- `simpa only [Nat.add_zero]` closed `_ + 0` by defeq, which made the kernel evaluate `gateSlots` of the program
+  exact (k5Wrap_slots cellDecoderOddLoanX cellDecoderLoan 0 (by omega)).trans_eq (Nat.add_zero _)
 
 theorem endPacket760DivOddLoan_physical : GatePhysical endPacket760DivOddLoan :=
   k5Wrap_physical cellDecoderOddLoanX cellDecoderOddLoanX_facts.2.2.2
@@ -15637,7 +18784,9 @@ theorem cellDecoderOddLoan_correct (Y : Fp) (sigma : Bool) (s : State) (m : List
       ⟨f.phase, writeBit (maskBasis L.r f.basis) L.h false⟩ := by
     have hmc : measurementCount (StairLoan.rebindMany StairBoundaryLoan.exclusiveHoles rHosts44 window760Odd0 ++ [.X L.sigma]) =
         measurementCount (StairLoan.rebindMany StairBoundaryLoan.exclusiveHoles rHosts44 window760Odd0) := by
-      simp [measurementCount_append, measurementCount]
+      -- `simp [measurementCount]` on the whole goal left the kernel to evaluate the big program's count;
+      -- only the one-gate tail is computed
+      rw [measurementCount_append, (by simp [measurementCount] : measurementCount [Instr.X L.sigma] = 0), Nat.add_zero]
     rw [hmc, run_append, run_take, hdrop]
     let mt := m2.take (measurementCount (StairLoan.rebindMany StairBoundaryLoan.exclusiveHoles rHosts44 window760Odd0))
     have hwin2 := window760Odd0_correct f.basis hbits hf_sc' hf_excl w hw_src hw_rs hw_carry hw_bias hw_quot mt
@@ -16080,6 +19229,27 @@ end ECDSAAdd.Entrant.LiteralTop
 
 end
 
+namespace ECDSAAdd.Entrant.StairLoanFast
+open StairLoan
+
+/-! `emitDowns` appends each level after its recursive call, so evaluating a 250-level sweep in the kernel copies the
+accumulated list at every level (about 4.7 s); `emitDownsA` passes the tail as an accumulator (about 0.46 s). -/
+
+private def emitDownsA : List CarryLayer → Program → Program
+  | [], acc => acc
+  | l::ls, acc => emitDownsA ls (l.down ++ acc)
+
+private theorem emitDownsA_eq (ls : List CarryLayer) (acc : Program) : emitDownsA ls acc = emitDowns ls ++ acc := by
+  induction ls generalizing acc with
+  | nil => rfl
+  | cons l ls ih => simp only [emitDownsA, emitDowns, ih, List.append_assoc]
+
+private theorem emitSweep_eqA (ls : List CarryLayer) (top : Program) :
+    emitSweep ls top = emitUps ls ++ top ++ emitDownsA ls [] := by
+  rw [emitSweep, emitDownsA_eq, List.append_nil]
+
+end ECDSAAdd.Entrant.StairLoanFast
+
 section
 namespace ECDSAAdd.Entrant.LiteralTop
 open Arithmetic MappedCompressed BalancedCircuit BalancedField StairLoan
@@ -16368,7 +19538,8 @@ theorem sourceCover (n : Nat) (hn : n ≤ 38) (dir : Bool) (q : Wire)
   have off := clearPrefix n hn dir q used
   have upper (w : Wire) (h : w ∈ wires (emitSweep (lower dir) (smallTop dir))) : w ∈ sources := by
     let usedBits := WireColumns.circuit (emitSweep (lower dir) (smallTop dir))
-    have cover : usedBits &&& maskOf sources = usedBits := by cases dir <;> decide +kernel
+    have cover : usedBits &&& maskOf sources = usedBits := by
+      simp only [usedBits, StairLoanFast.emitSweep_eqA]; cases dir <;> decide +kernel
     have bit := (WireColumns.circuit_bit _ _).mpr h
     have eq := congrArg (fun x : Nat => x.testBit w) cover
     apply mem_of_maskOf
@@ -16626,7 +19797,7 @@ set_option maxHeartbeats 6000000
 theorem corePhysical (n : Nat) (dir : Bool) : GatePhysical (core n dir) := by
   apply StairLoanSupport.emitLoan_physical
   have checked : (emitSweep (lower dir) (smallTop dir)).all (fun i => decide (RecordedQuantum.PhysicalInstr (.gate i))) = true := by
-    cases dir <;> decide +kernel
+    rw [StairLoanFast.emitSweep_eqA]; cases dir <;> decide +kernel
   exact fun i hi => of_decide_eq_true (List.all_eq_true.mp checked i hi)
 
 theorem shortPhysical (d : Nat) (dir : Bool) : GatePhysical (short d (constant dir)) := by
@@ -17096,7 +20267,7 @@ theorem physical (d : Nat) (sub : Bool) : GatePhysical (program d sub) := by
     apply StairLoanSupport.emitLoan_physical
     intro i hi
     refine of_decide_eq_true ((List.all_eq_true (p:=fun op => decide (RecordedQuantum.PhysicalInstr (.gate op)))).mp ?_ i hi)
-    decide +kernel
+    rw [StairLoanFast.emitSweep_eqA]; decide +kernel
   have rawOK : GatePhysical (raw d) := rebindMany_physical _ _ _ (coreOK _)
   have notOK : GatePhysical (notRegister L.low) := by
     intro i hi
@@ -19844,14 +23015,11 @@ theorem half760OddLoan_physical (d : Nat) (divide : Bool) :
       simp [eraseCarry, GatePhysical, PhysicalInstr, ProperGate]
     have hda : ∀ a ∈ L.r.drop 1,
         a ∉ ((Q6Structural.q6Carry L).take 255).getD 0 0 :: ((Q6Structural.q6Carry L).take 255).drop 1 := by
-      have hchk : (L.r.drop 1).all (fun a => decide (a ∉ ((Q6Structural.q6Carry L).take 255).getD 0 0 ::
-          ((Q6Structural.q6Carry L).take 255).drop 1)) = true := by decide +kernel
-      exact fun a ha => of_decide_eq_true (List.all_eq_true.mp hchk a ha)
+      -- membership decided by bitmask (WSlimV3): the Bool scan `decide (q ∉ ..)` compared 255 x 256 wires
+      (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
     have hdb : ∀ b ∈ L.y.drop 1,
         b ∉ ((Q6Structural.q6Carry L).take 255).getD 0 0 :: ((Q6Structural.q6Carry L).take 255).drop 1 := by
-      have hchk : (L.y.drop 1).all (fun b => decide (b ∉ ((Q6Structural.q6Carry L).take 255).getD 0 0 ::
-          ((Q6Structural.q6Carry L).take 255).drop 1)) = true := by decide +kernel
-      exact fun b hb => of_decide_eq_true (List.all_eq_true.mp hchk b hb)
+      (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
     have hcmL := compareLoan_phys_symm d retiredRoles fwd (L.r.drop 1) (L.y.drop 1)
       (((Q6Structural.q6Carry L).take 255).drop 1) (((Q6Structural.q6Carry L).take 255).getD 0 0)
       L.parity (by simp [w.2.1, w.2.2.1]) hda hdb hcmOld
@@ -20553,11 +23721,14 @@ theorem compareBlockLoan_760_run_eq (d : Nat) (hd : d ≤ 68) (fwd : Bool) (s : 
     (StairLoanForwardB.compareBlockLoan760_run_eq 0 (by decide) fwd (pullState swapRY s) n n hp_one hp_car hp_low hp_flag).symm
   rw [hmid] at h1
   have hpull_eq := h1.trans h0.symm
+  -- generic `pullState` field facts: matching `(pullState f X).phase` against `X.phase` directly made the kernel run `X`
+  have hph : ∀ t : State, (pullState swapRY t).phase = t.phase := fun _ => rfl
+  have hbs : ∀ (t : State) (x : Wire), (pullState swapRY t).basis x = t.basis (swapRY x) := fun _ _ => rfl
   apply State.extensionality
-  · exact congrArg (fun st => st.phase) hpull_eq
+  · exact (hph _).symm.trans ((congrArg (fun st => st.phase) hpull_eq).trans (hph _))
   · funext q
     have hq := congrFun (congrArg State.basis hpull_eq) (swapRY q)
-    simp only [pullState, swapRY_invol] at hq
+    rw [hbs, hbs, swapRY_invol] at hq
     exact hq
 
 end
@@ -22755,6 +25926,120 @@ theorem active_of_W_core (R : KRegs) (w : R.W) (hn : R.all.Nodup)
     (lo : CoreGeometry R.lo R.dlo R.carry R.cin)
     (hi : CoreGeometry R.hi R.dhi R.carry R.cin) : DI4Square.Active R :=
   active_of_W_geometry R w hn (geometry_of_core _ _ _ _ lo) (geometry_of_core _ _ _ _ hi)
+
+end ECDSAAdd.Entrant.DI5DiagonalGeometry
+
+namespace ECDSAAdd.Entrant.DI5DiagonalGeometry
+open ECDSAAdd Arithmetic DiagSq DI4Square
+set_option autoImplicit false
+set_option maxHeartbeats 10000000
+set_option maxRecDepth 8192
+
+/-! ### Fast kernel form of `CoreGeometry`
+
+`mappedAdd` appends to the right of its recursive call (`maj ++ rec ++ erase ++ sum`), so evaluating `dAddZ2` in the
+kernel rebuilds the list at every level (about 2.2 s for a 32-bit diagonal). `mappedAddA` carries the tail as an
+accumulator (about 0.2 s); `dAddZ2A = dAddZ2` is proved once for all inputs. The instruction-wise wire checks scan
+`WSlimMain.instrList` instead of each instruction's `Finset`. -/
+
+private def mappedAddA : List MappedBit → List Wire → List Wire → Wire → Program → Program
+  | b::b'::bits, y::y'::ys, c::cs, cin, acc =>
+      mappedMajority b y cin c ++ mappedAddA (b'::bits) (y'::ys) cs c (mappedEraseCarry b y cin c ++ (mappedSum b y cin ++ acc))
+  | [b], [y], _, cin, acc => mappedSum b y cin ++ acc
+  | _, _, _, _, acc => acc
+
+private theorem mappedAddA_eq (bits : List MappedBit) (ys cs : List Wire) (cin : Wire) (acc : Program) :
+    mappedAddA bits ys cs cin acc = mappedAdd bits ys cs cin ++ acc := by
+  fun_induction mappedAddA bits ys cs cin acc <;> simp_all [mappedAdd, List.append_assoc]
+
+private def addHead0A (bits : List MappedBit) (ys carry : List Wire) (cin : Wire) : Program :=
+  match bits, ys, carry with
+  | ⟨some a,false⟩::b'::bits', y::y'::ys', c::cs =>
+      maj0 a y cin c ++ mappedAddA (b'::bits') (y'::ys') cs c
+        (mappedEraseCarry ⟨some a,false⟩ y cin c ++ mappedSum ⟨some a,false⟩ y cin)
+  | bits, ys, carry => mappedAddA bits ys carry cin []
+
+private theorem addHead0A_eq (bits : List MappedBit) (ys carry : List Wire) (cin : Wire) :
+    addHead0A bits ys carry cin = addHead0 bits ys carry cin := by
+  unfold addHead0A addHead0
+  split <;> simp [mappedAddA_eq, List.append_assoc]
+
+private def addHead1A (bits : List MappedBit) (ys carry : List Wire) (cin : Wire) : Program :=
+  match bits, ys, carry with
+  | ⟨some a,false⟩::⟨some a1,false⟩::b''::b3::bits', y::y1::y2::y3::ys', c::c1::c2::cs =>
+      head1Pre a y cin c a1 y1 ++ (.CX y2 c1 :: ([.CX a1 c1,.CX a1 c,.CX a1 y1] ++
+        mappedAddA (b''::b3::bits') (y2::y3::ys') (c2::cs) c1
+          (mappedEraseCarry ⟨some a1,false⟩ y1 c c1 ++ (mappedSum ⟨some a1,false⟩ y1 c ++
+            (mappedEraseCarry ⟨some a,false⟩ y cin c ++ mappedSum ⟨some a,false⟩ y cin)))))
+  | bits, ys, carry => addHead0A bits ys carry cin
+
+private theorem addHead1A_eq (bits : List MappedBit) (ys carry : List Wire) (cin : Wire) :
+    addHead1A bits ys carry cin = addHead1 bits ys carry cin := by
+  unfold addHead1A addHead1
+  split
+  · simp [head1Post, mappedAddA_eq, List.append_assoc]
+  · next hne =>
+    split
+    · exfalso; apply hne <;> rfl
+    · exact addHead0A_eq _ _ _ _
+
+private def dAddZ2A (xs dst carry : List Wire) (cin : Wire) : Program :=
+  addHead1A (mappedDiagonal xs) dst (carry.take (dst.length-1)) cin
+
+private theorem dAddZ2A_eq (xs dst carry : List Wire) (cin : Wire) : dAddZ2A xs dst carry cin = dAddZ2 xs dst carry cin :=
+  addHead1A_eq _ _ _ _
+
+/-- `MajFrame.Good` as a Boolean (no `List.Nodup` / `Option` membership instances in the kernel). -/
+private def frameGoodB (a : MajFrame) : Bool :=
+  a.y != a.cin && a.y != a.c && a.cin != a.c && a.bit.wire.all (fun q => q != a.y && q != a.cin && q != a.c)
+
+private theorem frameGood_of_B (a : MajFrame) (h : frameGoodB a = true) : a.Good := by
+  unfold frameGoodB at h
+  cases hw : a.bit.wire <;> simp_all [MajFrame.Good, List.nodup_cons]
+
+/-- Bool form of `CoreGeometry` (one evaluation of the adder through `dAddZ2A`). -/
+private def coreGeometryB (xs dst carry : List Wire) (cin : Wire) : Bool :=
+  let n := xs.length
+  let c := carry.getD (2*n-2) 0
+  let top := dst.getD (2*n-1) 0
+  let label := xs.getD (n-1) 0
+  let bit : MappedBit := ⟨some (xs.getD (n-2) 0),true⟩
+  let y := dst.getD (2*n-2) 0
+  let ci := carry.getD (2*n-3) 0
+  let D := dAddZ2A xs dst carry cin
+  decide (D = diagP xs dst carry cin ++ mappedMajority bit y ci c ++ [.CX c top] ++ D.drop (14*n-8)) &&
+  decide ([y,ci,c].Nodup) && decide (∀q∈bit.wire,q∉[y,ci,c]) && decide (top≠c) &&
+  (diagPre xs dst carry cin).all (fun i => !(WSlimMain.instrList i).contains c) &&
+  (diagPre xs dst carry cin).all (fun i => !(WSlimMain.instrList i).contains top) &&
+  (diagPre xs dst carry cin).all (fun i => !(WSlimMain.instrList i).contains label) &&
+  (diagFrames xs dst carry).all frameGoodB &&
+  decide (∀a∈diagFrames xs dst carry,c≠a.c ∧ top≠a.c ∧ label≠a.c) &&
+  (D.drop (14*n-8)).all (fun i => !(WSlimMain.instrList i).contains top) &&
+  (diagP xs dst carry cin).any (fun i => (WSlimMain.instrList i).contains label) &&
+  decide (label≠c)
+
+private theorem notMem_of_allB (P : Program) (q : Wire)
+    (h : P.all (fun i => !(WSlimMain.instrList i).contains q) = true) : ∀ i ∈ P, q ∉ i.wires := by
+  intro i hi hq
+  have hb := List.all_eq_true.mp h i hi
+  rw [WSlimMain.mem_instr_wires_iff] at hq
+  simp [hq] at hb
+
+private theorem anyMem_of_anyB (P : Program) (q : Wire)
+    (h : P.any (fun i => (WSlimMain.instrList i).contains q) = true) :
+    P.any (fun i => decide (q ∈ i.wires)) = true := by
+  obtain ⟨i, hi, hq⟩ := List.any_eq_true.mp h
+  refine List.any_eq_true.mpr ⟨i, hi, ?_⟩
+  rw [decide_eq_true_eq, WSlimMain.mem_instr_wires_iff]
+  simpa using hq
+
+private theorem core_of_B (xs dst carry : List Wire) (cin : Wire) (h : coreGeometryB xs dst carry cin = true) :
+    CoreGeometry xs dst carry cin := by
+  simp only [coreGeometryB, dAddZ2A_eq, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩, h9⟩, h10⟩, h11⟩, h12⟩ := h
+  exact ⟨h1, h2, h3, h4, notMem_of_allB _ _ h5, notMem_of_allB _ _ h6, notMem_of_allB _ _ h7,
+    fun a ha => frameGood_of_B a (List.all_eq_true.mp h8 a ha), h9,
+    notMem_of_allB _ _ h10, anyMem_of_anyB _ _ h11, h12⟩
 
 end ECDSAAdd.Entrant.DI5DiagonalGeometry
 
@@ -29774,23 +33059,52 @@ private theorem clear_slots_le_clearRef (c : SplitCfg) (v : CfgValid c) :
   simp only [SplitCfg.clear, SplitCfg.clearRef, Challenge.gateSlots_append]
   omega
 
+/-! Accumulator twin of `addInPlace` (P4a, replay hunt 12/01). `addInPlace` nests its recursive call inside
+`(majority ++ rec) ++ eraseCarry ++ …`, so a kernel `decide` that evaluates it walks every gate once per
+enclosing level (quadratic: a 140-wide adder costs ~7.6 s, the twin ~0.1 s). Rewrite with
+`addInPlace_eq_fast7` before `decide +kernel`. Nothing existing is changed. -/
+def addInPlaceAcc7 : List Wire → List Wire → List Wire → Wire → Program → Program
+  | a :: (a' :: as), b :: (b' :: bs), c :: cs, cin, k =>
+      majority a b cin c ++ addInPlaceAcc7 (a' :: as) (b' :: bs) cs c
+        (eraseCarry a b cin c ++ (Instr.CX a b :: Instr.CX cin b :: k))
+  | [a], [b], _, cin, k => Instr.CX a b :: Instr.CX cin b :: k
+  | _, _, _, _, k => k
+
+theorem addInPlaceAcc7_eq : ∀ (x y carry : List Wire) (cin : Wire) (k : Program),
+    addInPlaceAcc7 x y carry cin k = addInPlace x y carry cin ++ k
+  | [], _, _, _, _ => by simp [addInPlaceAcc7, addInPlace]
+  | [_], [], _, _, _ => by simp [addInPlaceAcc7, addInPlace]
+  | [_], [_], _, _, _ => by simp [addInPlaceAcc7, addInPlace]
+  | [_], _::_::_, _, _, _ => by simp [addInPlaceAcc7, addInPlace]
+  | _::_::_, [], _, _, _ => by simp [addInPlaceAcc7, addInPlace]
+  | _::_::_, [_], _, _, _ => by simp [addInPlaceAcc7, addInPlace]
+  | _::_::_, _::_::_, [], _, _ => by simp [addInPlaceAcc7, addInPlace]
+  | a::a'::as, b::b'::bs, c::cs, cin, k => by
+      rw [addInPlaceAcc7, addInPlace, addInPlaceAcc7_eq (a'::as) (b'::bs) cs c]; simp
+
+theorem addInPlace_eq_fast7 (x y carry : List Wire) (cin : Wire) :
+    addInPlace x y carry cin = addInPlaceAcc7 x y carry cin [] := by
+  rw [addInPlaceAcc7_eq, List.append_nil]
+
 theorem cfgA_Q1_c7_active : DI4LastCarry.Active cfgA.Q1 :=
   DI4C7Fast.active_of_geometry cfgA.Q1 (cfg_Q1_W cfgA cfgA_valid).1 (cfg_nodups cfgA cfgA_valid).2.2.1
-    (by simp only [cfgA_fast, SplitCfg.Q1_fast]; decide +kernel)
+    (by simp only [cfgA_fast, SplitCfg.Q1_fast, DI4C7Fast.Geometry, DI4C7Fast.CoreData, DI4LastCarry.old,
+      DI4LastCarry.tail, LowZero.addLowNCG, LowZero.addLowNC, addInPlace_eq_fast7]; decide +kernel)
 
 theorem cfgA_Q2_c7_active : DI4LastCarry.Active cfgA.Q2 :=
   DI4C7Fast.active_of_geometry cfgA.Q2 (cfg_Q2_W128 cfgA cfgA_valid rfl).1 (cfg_nodups cfgA cfgA_valid).2.2.2.1
-    (by simp only [cfgA_fast, SplitCfg.Q2_fast]; decide +kernel)
+    (by simp only [cfgA_fast, SplitCfg.Q2_fast, DI4C7Fast.Geometry, DI4C7Fast.CoreData, DI4LastCarry.old,
+      DI4LastCarry.tail, LowZero.addLowNCG, LowZero.addLowNC, addInPlace_eq_fast7]; decide +kernel)
 
 theorem cfgA_Q1_active : DI4Square.Active cfgA.Q1 :=
   DI5DiagonalGeometry.active_of_W_core cfgA.Q1 (cfg_Q1_W cfgA cfgA_valid).1 (cfg_nodups cfgA cfgA_valid).2.2.1
-    (by simp only [cfgA_fast, SplitCfg.Q1_fast]; decide +kernel)
-    (by simp only [cfgA_fast, SplitCfg.Q1_fast]; decide +kernel)
+    (by simp only [cfgA_fast, SplitCfg.Q1_fast]; exact DI5DiagonalGeometry.core_of_B _ _ _ _ (by decide +kernel))
+    (by simp only [cfgA_fast, SplitCfg.Q1_fast]; exact DI5DiagonalGeometry.core_of_B _ _ _ _ (by decide +kernel))
 
 theorem cfgA_Q2_active : DI4Square.Active cfgA.Q2 :=
   DI5DiagonalGeometry.active_of_W_core cfgA.Q2 (cfg_Q2_W128 cfgA cfgA_valid rfl).1 (cfg_nodups cfgA cfgA_valid).2.2.2.1
-    (by simp only [cfgA_fast, SplitCfg.Q2_fast]; decide +kernel)
-    (by simp only [cfgA_fast, SplitCfg.Q2_fast]; decide +kernel)
+    (by simp only [cfgA_fast, SplitCfg.Q2_fast]; exact DI5DiagonalGeometry.core_of_B _ _ _ _ (by decide +kernel))
+    (by simp only [cfgA_fast, SplitCfg.Q2_fast]; exact DI5DiagonalGeometry.core_of_B _ _ _ _ (by decide +kernel))
 
 theorem cfgA_clear_delta :
     toffoliCount cfgA.clear + 12 = toffoliCount cfgA.clearRef ∧
@@ -29811,21 +33125,23 @@ theorem cfgA_clear_delta :
 
 theorem cfgB_Q1_c7_active : DI4LastCarry.Active cfgB.Q1 :=
   DI4C7Fast.active_of_geometry cfgB.Q1 (cfg_Q1_W cfgB cfgB_valid).1 (cfg_nodups cfgB cfgB_valid).2.2.1
-    (by simp only [cfgB_fast, SplitCfg.Q1_fast]; decide +kernel)
+    (by simp only [cfgB_fast, SplitCfg.Q1_fast, DI4C7Fast.Geometry, DI4C7Fast.CoreData, DI4LastCarry.old,
+      DI4LastCarry.tail, LowZero.addLowNCG, LowZero.addLowNC, addInPlace_eq_fast7]; decide +kernel)
 
 theorem cfgB_Q2_c7_active : DI4LastCarry.Active cfgB.Q2 :=
   DI4C7Fast.active_of_geometry cfgB.Q2 (cfg_Q2_W128 cfgB cfgB_valid rfl).1 (cfg_nodups cfgB cfgB_valid).2.2.2.1
-    (by simp only [cfgB_fast, SplitCfg.Q2_fast]; decide +kernel)
+    (by simp only [cfgB_fast, SplitCfg.Q2_fast, DI4C7Fast.Geometry, DI4C7Fast.CoreData, DI4LastCarry.old,
+      DI4LastCarry.tail, LowZero.addLowNCG, LowZero.addLowNC, addInPlace_eq_fast7]; decide +kernel)
 
 theorem cfgB_Q1_active : DI4Square.Active cfgB.Q1 :=
   DI5DiagonalGeometry.active_of_W_core cfgB.Q1 (cfg_Q1_W cfgB cfgB_valid).1 (cfg_nodups cfgB cfgB_valid).2.2.1
-    (by simp only [cfgB_fast, SplitCfg.Q1_fast]; decide +kernel)
-    (by simp only [cfgB_fast, SplitCfg.Q1_fast]; decide +kernel)
+    (by simp only [cfgB_fast, SplitCfg.Q1_fast]; exact DI5DiagonalGeometry.core_of_B _ _ _ _ (by decide +kernel))
+    (by simp only [cfgB_fast, SplitCfg.Q1_fast]; exact DI5DiagonalGeometry.core_of_B _ _ _ _ (by decide +kernel))
 
 theorem cfgB_Q2_active : DI4Square.Active cfgB.Q2 :=
   DI5DiagonalGeometry.active_of_W_core cfgB.Q2 (cfg_Q2_W128 cfgB cfgB_valid rfl).1 (cfg_nodups cfgB cfgB_valid).2.2.2.1
-    (by simp only [cfgB_fast, SplitCfg.Q2_fast]; decide +kernel)
-    (by simp only [cfgB_fast, SplitCfg.Q2_fast]; decide +kernel)
+    (by simp only [cfgB_fast, SplitCfg.Q2_fast]; exact DI5DiagonalGeometry.core_of_B _ _ _ _ (by decide +kernel))
+    (by simp only [cfgB_fast, SplitCfg.Q2_fast]; exact DI5DiagonalGeometry.core_of_B _ _ _ _ (by decide +kernel))
 
 theorem cfgB_clear_delta :
     toffoliCount cfgB.clear + 12 = toffoliCount cfgB.clearRef ∧
@@ -29846,629 +33162,11 @@ theorem cfgB_clear_delta :
 
 theorem cfgC_Q1_c7_active : DI4LastCarry.Active cfgC.Q1 :=
   DI4C7Fast.active_of_geometry cfgC.Q1 (cfg_Q1_W cfgC cfgC_valid).1 (cfg_nodups cfgC cfgC_valid).2.2.1
-    (by simp only [cfgC_fast, SplitCfg.Q1_fast]; decide +kernel)
-
-theorem cfgC_Q5_c7_active : DI4LastCarry.Active cfgC.Q5 :=
-  DI4C7Fast.active_of_geometry cfgC.Q5 (cfg_Q5_W129 cfgC cfgC_valid rfl).1 (cfg_nodups cfgC cfgC_valid).2.2.2.2
-    (by simp only [cfgC_fast, SplitCfg.Q5_fast]; decide +kernel)
-
-theorem cfgC_Q1_active : DI4Square.Active cfgC.Q1 :=
-  DI5DiagonalGeometry.active_of_W_core cfgC.Q1 (cfg_Q1_W cfgC cfgC_valid).1 (cfg_nodups cfgC cfgC_valid).2.2.1
-    (by simp only [cfgC_fast, SplitCfg.Q1_fast]; decide +kernel)
-    (by simp only [cfgC_fast, SplitCfg.Q1_fast]; decide +kernel)
-
-theorem cfgC_Q5_active : DI4Square.Active cfgC.Q5 :=
-  DI5DiagonalGeometry.active_of_W_core cfgC.Q5 (cfg_Q5_W129 cfgC cfgC_valid rfl).1 (cfg_nodups cfgC cfgC_valid).2.2.2.2
-    (by simp only [cfgC_fast, SplitCfg.Q5_fast]; decide +kernel)
-    (by simp only [cfgC_fast, SplitCfg.Q5_fast]; decide +kernel)
-
-theorem cfgC_clear_delta :
-    toffoliCount cfgC.clear + 12 = toffoliCount cfgC.clearRef ∧
-    measurementCount cfgC.clear = measurementCount cfgC.clearRef := by
-  have q1 := DI4Square.clearC_delta cfgC.Q1 cfgC_Q1_active
-    (DI4Merge.active_of_W cfgC.Q1 (cfg_Q1_W cfgC cfgC_valid).1 (cfg_nodups cfgC cfgC_valid).2.2.1) cfgC_Q1_c7_active
-  have q5 := DI4Square.clearC_delta cfgC.Q5 cfgC_Q5_active
-    (DI4Merge.active_of_W cfgC.Q5 (cfg_Q5_W129 cfgC cfgC_valid rfl).1 (cfg_nodups cfgC cfgC_valid).2.2.2.2) cfgC_Q5_c7_active
-  have cm := DI4Merge.safe_tc cfgC.R8 (DI4Merge.active_of_W cfgC.R8 (cfg_R8_W cfgC cfgC_valid) (cfg_nodups cfgC cfgC_valid).2.1)
-  have cmm := (DI4Merge.safe_resources cfgC.R8).2.2.1
-  rw [DI4Merge.c8g_eq_c8z cfgC.R8 (cfg_R8_W cfgC cfgC_valid)] at cm cmm
-  have m1 := DI4Square.clearC_measurements cfgC.Q1
-  have m5 := DI4Square.clearC_measurements cfgC.Q5
-  simp only [SplitCfg.clear, SplitCfg.clearRef, SplitCfg.leafQ2Clear, SplitCfg.leafQ2ClearRef,
-    SplitCfg.leafQ5Clear, SplitCfg.leafQ5ClearRef, show cfgC.n = 129 from rfl,
-    show (129 : Nat) ≠ 128 from by decide, if_false,
-    toffoliCount_append, measurementCount_append]
-  exact ⟨by omega, by omega⟩
-
-theorem cfg_slots_bound (c : SplitCfg) (v : CfgValid c) :
-    Challenge.gateSlots c.make + Challenge.gateSlots c.clear ≤ 1830000 := by
-  have hcl := clear_slots_le_clearRef c v
-  have wR := cfg_R_W c v; have wR8 := cfg_R8_W c v
-  have w1 := cfg_Q1_W c v
-  have q1 := diagC_slots_bound c.Q1 w1.1 w1.2 (by change 32 ≤ 33; decide)
-  have q2 : Challenge.gateSlots c.leafQ2Make + Challenge.gateSlots c.leafQ2ClearRef ≤ 601600 := by
-    rcases v.hn with hn | hn
-    · have w2 := cfg_Q2_W128 c v hn
-      simp only [SplitCfg.leafQ2Make, SplitCfg.leafQ2ClearRef, hn, if_true]
-      exact diagC_slots_bound c.Q2 w2.1 w2.2.1 (by omega)
-    · have hne : c.n ≠ 128 := by omega
-      simp only [SplitCfg.leafQ2Make, SplitCfg.leafQ2ClearRef, hne, if_false]
-      exact Diag65.diag65_slots_bound c.Q2 (cfg_Q2_W65 c v hn)
-  have q5 : Challenge.gateSlots c.leafQ5Make + Challenge.gateSlots c.leafQ5ClearRef ≤ 601600 := by
-    rcases v.hn with hn | hn
-    · simp only [SplitCfg.leafQ5Make, SplitCfg.leafQ5ClearRef, hn, if_true]
-      exact Diag65.diag65_slots_bound c.Q5 (cfg_Q5_W65 c v hn)
-    · have hne : c.n ≠ 128 := by omega
-      have w5 := cfg_Q5_W129 c v hn
-      simp only [SplitCfg.leafQ5Make, SplitCfg.leafQ5ClearRef, hne, if_false]
-      exact diagC_slots_bound c.Q5 w5.1 w5.2.1 (by omega)
-  have m8 := m8z_slots_eq c.R wR; have m8' := m8z_slots_eq c.R8 wR8
-  have c8 := c8z_slots_eq c.R wR; have c8' := c8z_slots_eq c.R8 wR8
-  have hd8 : c.R8.dmid.length = c.R.dmid.length := by simp [KRegs.dmid, SplitCfg.R8, SplitCfg.R]
-  have ad := c.R.adder_slots wR rfl (by simp only [SplitCfg.R, v.bankLen]; rcases v.hn with h | h <;> omega)
-  let K :=
-    { LowZero18LowK.kgH K0 E0 c.src c.dst with
-      R := c.R, X1 := [], X2 := [], X5 := [],
-      Q1 := LowZero18Diagonal.makeC c.Q1, Q1c := LowZero18Diagonal.clearC c.Q1,
-      Q2 := c.leafQ2Make, Q2c := c.leafQ2ClearRef,
-      Q5 := c.leafQ5Make, Q5c := c.leafQ5ClearRef,
-      I1 := fun _ _ => True, I2 := fun _ _ => True, I5 := fun _ _ => True }
-  have st := LowZero18KG.steps_slots2 K wR
-  have hM : Challenge.gateSlots c.make = Challenge.gateSlots (LowZero18KG.make K) := by
-    simp only [SplitCfg.make, LowZero18KG.make, K, Challenge.gateSlots_append, m8, m8', hd8]; ring
-  have hC : Challenge.gateSlots c.clearRef = Challenge.gateSlots (LowZero18KG.clear K) := by
-    simp only [SplitCfg.clearRef, LowZero18KG.clear, K, Challenge.gateSlots_append, c8, c8', hd8]; ring
-  dsimp only [K] at st hM hC
-  clear * - hcl q1 q2 q5 ad st hM hC; omega
+    (by simp only [cfgC_fast, SplitCfg.Q1_fast, DI4C7Fast.Geometry, DI4C7Fast.CoreData, DI4LastCarry.old,
+      DI4LastCarry.tail, LowZero.addLowNCG, LowZero.addLowNC, addInPlace_eq_fast7]; decide +kernel)
 
 end SplitSlots
-
-/-! ## Direct-fold renaming helper (moves `workT` onto `K0.core.pad.take workT.length`) -/
-
-section FoldMove
-attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires ECDSAAdd.toffoliCount ECDSAAdd.measurementCount Challenge.gateSlots GatePhysical directFoldQTq
-
-theorem directFold_rename_run (pairs : List (Wire × Wire)) (f : MeasuredSquareFold)
-    (hcnt : ∀ q, f.src.count q ≤ K0.core.product.count q)
-    (hlen : f.src.length = 256) (hcan : f.canonical = true) (hsh : f.shift = 0)
-    (hholes : ∀ ab ∈ pairs, ab.1 ∈ K0.core.work ∧ ab.1 ∉ K0.core.out)
-    (hhosts : ∀ ab ∈ pairs, ab.2 ∈ K0.core.pad ∧ ab.2 ∉ K0.core.out)
-    (base : BasisState) (hv : K0.MeasuredFoldView base f) (hc : K0.PairClean base)
-    (O : Nat) (hO : O < SquareReduction.p) (s : State) (m : List Bool)
-    (hf : SquareFrame K0.core.out base O s.basis) :
-    run (hostRename pairs (directFoldQTq K0 f)) m s = run (directFoldQTq K0 f) m s := by
-  have hn := (List.nodup_cons.mp controlND).2
-  have cleanIn := K0.squareFrame_clean hn base s.basis O hf hc
-  have frame := directFoldQ_frameTq K0 hwK hn base f hv hcan hc hlen hsh O hO s m hf
-  have cleanOut := K0.squareFrame_clean hn base (run (directFoldQTq K0 f) m s).basis
-    ((measuredFoldPayload base f + (SquareReduction.p - 1 - O)) % SquareReduction.p) frame.2 hc
-  apply hostRename_run_eq pairs (directFoldQTq K0 f) s m
-  · intro ab hab; exact (regValue_zero _ _).mp cleanIn.work ab.1 (hholes ab hab).1
-  · intro ab hab; exact (regValue_zero _ _).mp cleanIn.pad ab.2 (List.mem_append_left _ (hhosts ab hab).1)
-  · intro ab hab; exact (regValue_zero _ _).mp cleanOut.work ab.1 (hholes ab hab).1
-  · intro ab hab
-    exact directFoldQ_free K0 hn f hcnt ab.2 (by simp [directFree, (hhosts ab hab).1])
-
-theorem directFold_rename_support (pairs : List (Wire × Wire)) (f : MeasuredSquareFold)
-    (hcnt : ∀ q, f.src.count q ≤ K0.core.product.count q)
-    (hnd : (holesOf pairs ++ hostsOf pairs).Nodup)
-    (hhosts : ∀ ab ∈ pairs, ab.2 ∈ K0.core.pad) :
-    wires (hostRename pairs (directFoldQTq K0 f)) ⊆
-      (wires (directFoldQTq K0 f) \ (holesOf pairs).toFinset) ∪ (hostsOf pairs).toFinset := by
-  have hn := (List.nodup_cons.mp controlND).2
-  exact hostRename_support pairs (directFoldQTq K0 f) hnd (fun ab hab =>
-    directFoldQ_free K0 hn f hcnt ab.2 (by simp [directFree, hhosts ab hab]))
-
-end FoldMove
-
-/-! ## Branch A body (`keepA` = 33 carries, avoids `workTA` and `hs`) -/
-
-section BodyA
-open ReorderedBPrefixResearch InverseCarryDevelop ThirdSavedCarryDevelop ManyACarryDevelop ControlledBorrowResearch
-attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires ECDSAAdd.toffoliCount ECDSAAdd.measurementCount Challenge.gateSlots GatePhysical directFoldQTq
-
-private theorem la_eq_K0 : ReorderedAFixed.L = K0 := rfl
-
-def keepA : List Wire := A109Research.keepK.filter (fun q => !workTA.contains q)
-
-theorem keepA_geometry : keepA.Nodup ∧ keepA.length = 33 ∧
-    (∀ q ∈ keepA, q ∈ A109Research.hosts) ∧
-    (∀ q ∈ workTA, q ∉ keepA) ∧
-    (∀ i, i < 44 → ReorderedAFixed.hs.getD i 0 ∉ keepA) ∧
-    (∀ q ∈ keepA, q ∈ allowedWires) := by
-  have hall : ∀ q ∈ keepA, q ∈ allowedWires :=
-    sub_allowedWires _
-      (StairSquareBChecks.LT48B.sub_of_maskL _ _ (by rw [keepA, keepKA_fast, workTA_lit, K0_eq, E0_eq, G0_eq, D0_eq]; decide +kernel))
-      (StairSquareBChecks.LT48B.disj_of_maskL _ _ (by rw [keepA, keepKA_fast, workTA_lit, hs_lit]; decide +kernel))
-  have hr : keepA.Nodup ∧ keepA.length = 33 ∧
-      (∀ q ∈ keepA, q ∈ A109Research.hosts) ∧
-      (∀ q ∈ workTA, q ∉ keepA) ∧
-      (∀ i, i < 44 → ReorderedAFixed.hs.getD i 0 ∉ keepA) := by
-    rw [keepA, keepKA_fast, hostsA109_fast, hsA_fast, workTA_lit]; decide +kernel
-  exact ⟨hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2, hall⟩
-
-def rawFA : Program := ReorderedGenericCache.cachedAdd 33 A109Research.xs A109Research.ys A109Research.cs keepA ReorderedBPrefixResearch.cin
-def newFA : Program := A109Research.head ++ A109LowEraseResearch.clear ++ rawFA ++ A109Research.top
-def newIA : Program := A109Research.preInv ++ ReorderedConsumedSub.consumed 33 A109Research.xs A109Research.ys A109Research.cs keepA ReorderedBPrefixResearch.cin
-def coreA : Program := (newFA ++ A109Research.M ++ newIA) ++ (A109LowEraseResearch.clear ++ A109Research.tail)
-def restA : Program := A109LowEraseResearch.clear ++ rawFA ++ A109Research.top ++ A109Research.M ++ newIA ++ A109LowEraseResearch.clear ++ A109Research.tail
-def loopPCA : Program := SignAHead.head ++ restA
-def loopA : Program := hostRename (StairSqLoopA.pairs hs) loopPCA
-def foldPairsA : List (Wire × Wire) := workTA.zip (K0.core.pad.take 32)
-def dF1A : Program := hostRename foldPairsA (directFoldQTq K0 (negP K0))
-def dF2A : Program := hostRename foldPairsA (directFoldQTq K0 (rot128F K0))
-def bodyA : Program := (dF1A ++ (dF2A ++ loopA)) ++ ReorderedRecordPadding.program 7 K0.core.cin
-def bodyAPlain : Program := A109SignResearch.directBody loopA
-
-theorem foldPairsA_geom :
-    (holesOf foldPairsA ++ hostsOf foldPairsA).Nodup ∧
-    holesOf foldPairsA = workTA ∧
-    hostsOf foldPairsA = K0.core.pad.take 32 ∧
-    (∀ ab ∈ foldPairsA, ab.1 ∈ K0.core.work ∧ ab.1 ∉ K0.core.out ∧ ab.2 ∈ K0.core.pad ∧ ab.2 ∉ K0.core.out ∧ ab.2 ∈ allowedWires) ∧
-    (∀ q ∈ hostsOf foldPairsA, q ∉ hs ∧ q ≠ ControlLoan1589BFFold.eU K0 ∧ q ∈ K0.wires ∧ q ∈ allowedWires) := by
-  have hall : ∀ q ∈ hostsOf foldPairsA, q ∈ allowedWires :=
-    sub_allowedWires _
-      (StairSquareBChecks.LT48B.sub_of_maskL _ _ (by rw [foldPairsA, workTA_lit, K0_eq, E0_eq, G0_eq, D0_eq]; decide +kernel))
-      (StairSquareBChecks.LT48B.disj_of_maskL _ _ (by rw [foldPairsA, workTA_lit, K0_eq, hs_lit]; decide +kernel))
-  have hK : ∀ q ∈ hostsOf foldPairsA, q ∈ K0.wires :=
-    StairSquareBChecks.LT48B.sub_of_maskL _ _ (by rw [foldPairsA, workTA_lit, K0_eq]; decide +kernel)
-  have hr : (holesOf foldPairsA ++ hostsOf foldPairsA).Nodup ∧
-      holesOf foldPairsA = workTA ∧
-      hostsOf foldPairsA = K0.core.pad.take 32 ∧
-      (∀ ab ∈ foldPairsA, ab.1 ∈ K0.core.work ∧ ab.1 ∉ K0.core.out ∧ ab.2 ∈ K0.core.pad ∧ ab.2 ∉ K0.core.out) ∧
-      (∀ q ∈ hostsOf foldPairsA, q ∉ hs ∧ q ≠ ControlLoan1589BFFold.eU K0) := by
-    rw [foldPairsA, workTA_lit, K0_eq, hs_lit]; decide +kernel
-  refine ⟨hr.1, hr.2.1, hr.2.2.1, ?_, ?_⟩
-  · intro ab hab; have h := hr.2.2.2.1 ab hab
-    exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2, hall ab.2 (List.mem_map.mpr ⟨ab, hab, rfl⟩)⟩
-  · intro q hq; have h := hr.2.2.2.2 q hq
-    exact ⟨h.1, h.2, hK q hq, hall q hq⟩
-
-private theorem keepA_sub (q : Wire) (hq : q ∈ keepA) : q ∈ A109Research.hosts := keepA_geometry.2.2.1 q hq
-
-private theorem core_plainA (s : State) (m : List Bool)
-    (hz : ∀ q ∈ ReorderedBPrefixResearch.pad, s.basis q = false) (hb : ∀ q ∈ ReorderedBPrefixResearch.bank, s.basis q = false)
-    (hi : s.basis ReorderedBPrefixResearch.cin = false) (ha : regValue ReorderedBPrefixResearch.acc s.basis = 0)
-    (zero : ∀ q ∈ ReorderedAFixed.hosts, s.basis q = false)
-    (after : WReady ReorderedBPrefixResearch.acc ReorderedBPrefixResearch.pad ReorderedBPrefixResearch.bank ReorderedBPrefixResearch.cin ReorderedBPrefixResearch.src
-      (regValue ReorderedBPrefixResearch.src s.basis) (middleState A109Research.oldF A109Research.oldM s m))
-    (flag : (run A109Research.oldF (m.take (measurementCount A109Research.oldF)) s).basis 4762 = false) :
-    run coreA m s = run (A109Research.oldF ++ A109Research.oldM ++
-      ReorderedAPlain.unbuild ReorderedBPrefixResearch.acc ReorderedBPrefixResearch.pad ReorderedBPrefixResearch.bank ReorderedBPrefixResearch.cin ReorderedBPrefixResearch.src) m s := by
-  let H := regValue ReorderedBPrefixResearch.src s.basis
-  let vs := ReorderedCacheBits.values 4 33 H (976 * H / 1024)
-  have keepSubK (q : Wire) (hq : q ∈ keepA) : q ∈ A109Research.keepK := (List.mem_filter.mp hq).1
-  have fwdM : measurementCount newFA = measurementCount A109Research.F := by
-    have h := (ReorderedGenericCache.count_balance 33 A109Research.xs A109Research.ys A109Research.cs keepA ReorderedBPrefixResearch.cin
-      (by rw [A109Research.raw_lengths.1]; decide) (by rw [A109Research.raw_lengths.2.1]; decide)
-      (by rw [A109Research.raw_lengths.2.2]; decide)).2.1
-    simp only [newFA, rawFA, A109Research.F, A109Research.rawF, measurementCount_append]; rw [h]
-  have invM : measurementCount newIA = measurementCount A109Research.I := by
-    have h := ReorderedConsumedSub.measurement_eq 33 A109Research.xs A109Research.ys A109Research.cs keepA ReorderedBPrefixResearch.cin
-      (by rw [A109Research.raw_lengths.1]; decide) (by rw [A109Research.raw_lengths.2.1]; decide)
-      (by rw [A109Research.raw_lengths.2.2]; decide)
-    simp only [newIA, A109Research.I, A109Research.rawI, measurementCount_append]; rw [h]
-  have fwdVal : (((A109Research.cs.drop 4).take 33).map (run (carryPrefix (4 + 33) A109Research.xs A109Research.ys A109Research.cs ReorderedBPrefixResearch.cin) []
-      (run (A109Research.head ++ A109LowEraseResearch.clear)
-        ((m.take (measurementCount A109Research.F)).take (measurementCount (A109Research.head ++ A109LowEraseResearch.clear))) s)).basis) = vs := by
-    let m0 := (m.take (measurementCount A109Research.F)).take (measurementCount (A109Research.head ++ A109LowEraseResearch.clear))
-    let u := run A109Research.head m0 s
-    let t := run (A109Research.head ++ A109LowEraseResearch.clear) m0 s
-    have te : t = A109LowEraseResearch.erase u := A109Research.prefix_erased s m0 hz hb hi ha
-    have hH : H < 2 ^ 128 := by simpa only [H, ReorderedBPrefixResearch.source_length] using regValue_lt ReorderedBPrefixResearch.src s.basis
-    have ready := ReorderedHeadArithmeticResearch.ready ReorderedBPrefixResearch.acc ReorderedBPrefixResearch.pad ReorderedBPrefixResearch.bank
-      ReorderedBPrefixResearch.cin ReorderedBPrefixResearch.src ReorderedBPrefixResearch.acc_length ReorderedBPrefixResearch.source_length ReorderedBPrefixResearch.fits s m0 hz hb hi ha
-    have eb (q : Wire) (hq : q ∈ A109Research.domain) : t.basis q = u.basis q := by
-      rw [te]; exact A109LowEraseResearch.bit_same _ q (A109Research.domain_away_low q hq)
-    have er (r : List Wire) (sub : ∀ q ∈ r, q ∈ A109Research.domain) : regValue r t.basis = regValue r u.basis :=
-      regValue_congr _ _ _ (fun q hq => eb q (sub q hq))
-    exact ReorderedCacheBits.forward_values 4 33 H (((2 ^ 138 - 48 * H) % 2 ^ 138) / 1024) (976 * H / 1024)
-      A109Research.xs A109Research.ys A109Research.cs ReorderedBPrefixResearch.cin t
-      (by rw [A109Research.raw_lengths.1]; decide) (by rw [A109Research.raw_lengths.2.1]; decide)
-      (by rw [A109Research.raw_lengths.2.2]; decide) A109Research.raw_nd
-      (fun q hq => (eb q (A109Research.c_in q hq)).trans (ready.1 q hq))
-      ((eb _ A109Research.cin_in).trans ready.2.1)
-      ((er _ A109Research.x_in).trans ready.2.2.1)
-      ((er _ A109Research.y_in).trans ready.2.2.2)
-      (fun j hj => by simpa only [show 128 + 10 = 138 by decide] using ReorderedCacheArithmetic.high_add_low 128 (4 + j + 1) H (by omega) hH)
-  have forward : run newFA (m.take (measurementCount A109Research.F)) s =
-      scatterState keepA vs (run A109Research.F (m.take (measurementCount A109Research.F)) s) := by
-    have h := CacheBetweenFrameResearch.forward (A109Research.head ++ A109LowEraseResearch.clear) A109Research.top
-      33 A109Research.xs A109Research.ys A109Research.cs keepA ReorderedBPrefixResearch.cin
-      (by rw [A109Research.raw_lengths.1]; decide) (by rw [A109Research.raw_lengths.2.1]; decide)
-      (by rw [A109Research.raw_lengths.2.2]; decide) keepA_geometry.1
-      (fun q hq bad => A109Research.geometry.2.2 q (keepA_sub q hq) (by clear * - bad; simp only [A109Research.domain, List.mem_cons, List.mem_append] at bad ⊢; tauto))
-      (fun q hq => A109Research.rawF_off q (keepA_sub q hq)) (fun q hq => A109Research.top_off q (keepA_sub q hq))
-      s (m.take (measurementCount A109Research.F))
-      (fun q hq => A109Research.prefix_zeroK s _ hz hb hi ha zero q (keepSubK q hq))
-    rw [fwdVal] at h; exact h
-  have mid := A109Research.middle_erased s m hz hb hi ha after flag
-  have cacheEq : run (newFA ++ A109Research.M ++ newIA) m s = run (A109Research.F ++ A109Research.M ++ A109Research.I) m s := by
-    apply CacheFromCleanForwardResearch.equivalent A109Research.F newFA A109Research.M A109Research.I newIA keepA vs
-      fwdM (fun q hq => A109Research.middle_fresh q (keepA_sub q hq))
-      (fun q hq => A109Research.I_off q (keepA_sub q hq)) keepA_geometry.1 s m
-      (fun q hq => A109Research.forward_zeroK s _ hz hb hi ha zero q (keepSubK q hq)) forward
-    rw [mid]
-    let ms := middleState A109Research.oldF A109Research.oldM s m
-    let mr := m.drop (measurementCount A109Research.F + measurementCount A109Research.M)
-    let t := scatterState keepA vs (A109LowEraseResearch.erase ms)
-    have comm : run A109Research.preInv mr t = scatterState keepA vs (A109LowEraseResearch.erase (run A109Research.preInv mr ms)) := by
-      rw [show t = scatterState keepA vs (A109LowEraseResearch.erase ms) from rfl,
-        run_scatter A109Research.preInv keepA vs _ _ (fun q hq => A109Research.preInv_off q (keepA_sub q hq)),
-        A109LowEraseResearch.commute A109Research.preInv mr ms (fun q hq => A109Research.preInv_off q (A109Research.low_hosts q hq))]
-    have bits (q : Wire) (hq : q ∈ A109Research.domain) : (run A109Research.preInv mr t).basis q = (run A109Research.preInv mr ms).basis q := by
-      rw [comm, scatter_outside keepA vs _ q (fun bad => A109Research.geometry.2.2 q (keepA_sub q bad) hq)]
-      exact A109LowEraseResearch.bit_same _ q (A109Research.domain_away_low q hq)
-    have regs (r : List Wire) (sub : ∀ q ∈ r, q ∈ A109Research.domain) :
-        regValue r (run A109Research.preInv mr t).basis = regValue r (run A109Research.preInv mr ms).basis :=
-      regValue_congr _ _ _ (fun q hq => bits q (sub q hq))
-    have rr := A109Research.pre_raw_ready H ms mr after
-    have saved : keepA.map t.basis = vs := scatter_saved_map keepA vs _ keepA_geometry.1
-      (by simp only [vs, ReorderedCacheBits.values, List.length_map, keepA_geometry.2.1, List.length_range])
-    have same : keepA.map (run A109Research.preInv mr t).basis = keepA.map t.basis :=
-      List.map_congr_left (fun q hq => run_preserves_outside A109Research.preInv mr t q (A109Research.preInv_off q (keepA_sub q hq)))
-    simp only [newIA, A109Research.I, A109Research.rawI, ControlledBorrowResearch.run_cat]
-    exact ReorderedConsumedSub.frame 33 A109Research.xs A109Research.ys A109Research.cs keepA ReorderedBPrefixResearch.cin
-      (by rw [A109Research.raw_lengths.1]; decide) (by rw [A109Research.raw_lengths.2.1]; decide)
-      (by rw [A109Research.raw_lengths.2.2]; decide)
-      (by rw [A109Research.raw_lengths.1, A109Research.raw_lengths.2.1])
-      (by rw [A109Research.raw_lengths.2.1, A109Research.raw_lengths.2.2])
-      A109Research.raw_nd keepA_geometry.1 keepA_geometry.2.1 (fun q hq => A109Research.geometry.2.2 q (keepA_sub q hq))
-      (run A109Research.preInv mr t) _ (fun q hq => (bits q (A109Research.c_in q hq)).trans (rr.1 q hq))
-      ((bits _ A109Research.cin_in).trans rr.2.1) H (976 * H / 1024)
-      ((regs _ A109Research.x_in).trans rr.2.2.1) ((regs _ A109Research.y_in).trans rr.2.2.2) (same.trans saved)
-  have eq := ClearContextResearch.append_at (newFA ++ A109Research.M ++ newIA)
-    (A109Research.F ++ A109Research.M ++ A109Research.I) (A109LowEraseResearch.clear ++ A109Research.tail) s m
-    (by simp only [measurementCount_append, fwdM, invM]) cacheEq
-  have shape : (A109Research.F ++ A109Research.M ++ A109Research.I) ++ (A109LowEraseResearch.clear ++ A109Research.tail) =
-      A109Research.F ++ A109Research.M ++ (A109Research.I ++ A109LowEraseResearch.clear ++ A109Research.tail) := by
-    have g (A B C D E : Program) : (A ++ B ++ C) ++ (D ++ E) = A ++ B ++ (C ++ D ++ E) := by simp only [List.append_assoc]
-    exact g _ _ _ _ _
-  exact eq.trans ((congrArg (fun P => run P m s) shape).trans (A109Research.plain_loop s m hz hb hi ha after flag))
-
-private theorem coreA_frame (base : BasisState) (hc : ReorderedAFixed.L.PairClean base)
-    (hsum : base A161Low4FixedFold.q = false) (hV : base A161Low4FixedFold.r = false)
-    (hP : base A161Low4FixedFold.p = false) (hd : base ReorderedAFixed.d = false)
-    (O : Nat) (hO : O < SquareReduction.p) :
-    Triple (SquareFrame ReorderedAFixed.L.core.out base O) coreA
-      (SquareFrame ReorderedAFixed.L.core.out base
-        (((if base ReorderedAFixed.g then A161Low4Facts.Klow - 4294968272 * regValue ReorderedAFixed.src base
-           else 4294968272 * regValue ReorderedAFixed.src base) + (SquareReduction.p - 1 - O)) % SquareReduction.p)) := by
-  intro s m hf
-  have clean := ReorderedAFixed.L.squareFrame_clean ReorderedAFixed.hn base s.basis O hf hc
-  have hzFull : ∀ u ∈ accZ ReorderedAFixed.L, s.basis u = false := by
-    intro u hu; rcases accZ_mem ReorderedAFixed.L u hu with hu | hu
-    · exact (regValue_zero _ _).mp clean.pad u hu
-    · exact (regValue_zero _ _).mp clean.work u (List.mem_of_mem_drop hu)
-  have hz : ∀ u ∈ ReorderedAFixed.pad, s.basis u = false := fun u hu => hzFull u ((FullPadDevelop.pad_sublist ReorderedAFixed.L).subset hu)
-  have hb : ∀ u ∈ ReorderedAFixed.bank, s.basis u = false := fun u hu => (regValue_zero _ _).mp clean.pad u (List.mem_of_mem_take hu)
-  have ha : regValue ReorderedAFixed.acc s.basis = 0 := A161Low4Ghost.ghostAcc_zero ReorderedAFixed.L s.basis clean
-  have zeroU : ∀ u ∈ ReorderedAFixed.hs, s.basis u = false := fun u hu =>
-    (hf.2 u (A161Low4FixedFold.hostClean base hc hd u hu).1).trans (A161Low4FixedFold.hostClean base hc hd u hu).2
-  have zeroOld : ∀ u ∈ ReorderedAFixed.hosts, s.basis u = false := by
-    have qz : s.basis ReorderedAFixed.q = false := (hf.2 ReorderedAFixed.q (by decide)).trans hsum
-    have rz : s.basis ReorderedAFixed.r = false := (hf.2 ReorderedAFixed.r (by decide)).trans hV
-    have pz : s.basis ReorderedAFixed.p = false := (hf.2 ReorderedAFixed.p (by decide)).trans hP
-    change ∀ u ∈ ReorderedAFixed.q :: ReorderedAFixed.r :: ReorderedAFixed.p :: ReorderedAFixed.hs, s.basis u = false
-    rw [List.forall_mem_cons, List.forall_mem_cons, List.forall_mem_cons]
-    exact ⟨qz, rz, pz, zeroU⟩
-  have offHs : ∀ u ∈ ReorderedAFixed.hs, u ∉ wires (ReorderedAPlain.build ReorderedAFixed.acc ReorderedAFixed.pad ReorderedAFixed.bank ReorderedAFixed.L.core.cin ReorderedAFixed.src) :=
-    fun u hu => (ReorderedAFixed.off_plain u (StairSqLoopA.hosts_of_hs u hu)).1
-  have goodOriginal : WReady ReorderedAFixed.acc ReorderedAFixed.pad ReorderedAFixed.bank ReorderedAFixed.L.core.cin ReorderedAFixed.src
-      (regValue ReorderedAFixed.src s.basis)
-      (middleState (ReorderedAPlain.build ReorderedAFixed.acc ReorderedAFixed.pad ReorderedAFixed.bank ReorderedAFixed.L.core.cin ReorderedAFixed.src)
-        (A161Low4Fold.aMiddle ReorderedAFixed.L ReorderedAFixed.g) s m) := by
-    rw [ReorderedARetape.a_middle_eq ReorderedAFixed.acc ReorderedAFixed.pad ReorderedAFixed.bank ReorderedAFixed.L.core.cin ReorderedAFixed.src
-      (A161Low4Fold.aMiddle ReorderedAFixed.L ReorderedAFixed.g) ReorderedAFixed.lengths.1 ReorderedAFixed.lengths.2.2.2 ReorderedAFixed.fits s m hz hb clean.cin ha]
-    exact ReorderedAFixed.good_old base hc O hO s _ hf
-  have middleEq := A161Low4FixedFold.cert100.middle_eq ReorderedAFixed.hs (A161Low4Fold.aMiddle ReorderedAFixed.L ReorderedAFixed.g)
-    A161Low4FixedFold.checked.out (ReorderedAPlain.build ReorderedAFixed.acc ReorderedAFixed.pad ReorderedAFixed.bank ReorderedAFixed.L.core.cin ReorderedAFixed.src) s m zeroU offHs
-  have knownEq := AKnownMiddleResearch.middle_eq s m hz hb clean.cin ha
-  have goodKnown : WReady ReorderedAFixed.acc ReorderedAFixed.pad ReorderedAFixed.bank ReorderedAFixed.L.core.cin ReorderedAFixed.src
-      (regValue ReorderedAFixed.src s.basis)
-      (middleState (ReorderedAPlain.build ReorderedAFixed.acc ReorderedAFixed.pad ReorderedAFixed.bank ReorderedAFixed.L.core.cin ReorderedAFixed.src) KnownAMidStaged.body s m) := by
-    rw [knownEq, middleEq]; exact goodOriginal
-  have buildFrame := ReorderedAPlain.build_triple ReorderedAFixed.acc ReorderedAFixed.pad ReorderedAFixed.bank ReorderedAFixed.L.core.cin ReorderedAFixed.src
-    ReorderedAFixed.lengths.1 ReorderedAFixed.lengths.2.2.2 ReorderedAFixed.fits s.basis hz hb clean.cin s
-    (m.take (measurementCount (ReorderedAPlain.build ReorderedAFixed.acc ReorderedAFixed.pad ReorderedAFixed.bank ReorderedAFixed.L.core.cin ReorderedAFixed.src))) ⟨ha, fun _ _ => rfl⟩
-  have flag : (run (ReorderedAPlain.build ReorderedAFixed.acc ReorderedAFixed.pad ReorderedAFixed.bank ReorderedAFixed.L.core.cin ReorderedAFixed.src)
-      (m.take (measurementCount (ReorderedAPlain.build ReorderedAFixed.acc ReorderedAFixed.pad ReorderedAFixed.bank ReorderedAFixed.L.core.cin ReorderedAFixed.src))) s).basis 4762 = false :=
-    (buildFrame.2.2 4762 (by decide +kernel)).trans clean.modFlag
-  have plainNew := core_plainA s m hz hb clean.cin ha zeroOld goodKnown flag
-  have midEq : run KnownAMidStaged.body (m.drop (measurementCount (ReorderedAPlain.build ReorderedAFixed.acc ReorderedAFixed.pad ReorderedAFixed.bank ReorderedAFixed.L.core.cin ReorderedAFixed.src)))
-      (run (ReorderedAPlain.build ReorderedAFixed.acc ReorderedAFixed.pad ReorderedAFixed.bank ReorderedAFixed.L.core.cin ReorderedAFixed.src) m s) =
-      run A161Low4FixedFold.checked.out (m.drop (measurementCount (ReorderedAPlain.build ReorderedAFixed.acc ReorderedAFixed.pad ReorderedAFixed.bank ReorderedAFixed.L.core.cin ReorderedAFixed.src)))
-      (run (ReorderedAPlain.build ReorderedAFixed.acc ReorderedAFixed.pad ReorderedAFixed.bank ReorderedAFixed.L.core.cin ReorderedAFixed.src) m s) := by
-    simpa only [middleState, run_take] using knownEq
-  have ctxt := ReorderedKnownA.context_eq (ReorderedAPlain.build ReorderedAFixed.acc ReorderedAFixed.pad ReorderedAFixed.bank ReorderedAFixed.L.core.cin ReorderedAFixed.src)
-    A161Low4FixedFold.checked.out KnownAMidStaged.body (ReorderedAPlain.unbuild ReorderedAFixed.acc ReorderedAFixed.pad ReorderedAFixed.bank ReorderedAFixed.L.core.cin ReorderedAFixed.src)
-    s m AKnownMiddleResearch.measurements midEq
-  have middleReplace := A161Low4FixedFold.cert100.surround_eq ReorderedAFixed.hs (A161Low4Fold.aMiddle ReorderedAFixed.L ReorderedAFixed.g)
-    A161Low4FixedFold.checked.out (ReorderedAPlain.build ReorderedAFixed.acc ReorderedAFixed.pad ReorderedAFixed.bank ReorderedAFixed.L.core.cin ReorderedAFixed.src)
-    (ReorderedAPlain.unbuild ReorderedAFixed.acc ReorderedAFixed.pad ReorderedAFixed.bank ReorderedAFixed.L.core.cin ReorderedAFixed.src) s m zeroU offHs
-  exact ReorderedAFixed.transport _ s _ _ (plainNew.trans (ctxt.trans middleReplace)) (ReorderedAFixed.plain_frame base hc O hO s m hf)
-
-private theorem keepA_cached_wires : wires rawFA ⊆ A109Research.domain.toFinset ∪ keepA.toFinset :=
-  (ReorderedSupport.cached 33 A109Research.xs A109Research.ys A109Research.cs keepA ReorderedBPrefixResearch.cin
-    (by rw [A109Research.raw_lengths.1]; decide) (by rw [A109Research.raw_lengths.2.1]; decide)
-    (by rw [A109Research.raw_lengths.2.2]; decide)
-    (by rw [A109Research.raw_lengths.1, A109Research.raw_lengths.2.1])
-    (by rw [A109Research.raw_lengths.2.1, A109Research.raw_lengths.2.2])).1
-
-private theorem keepA_consumed_wires :
-    wires (ReorderedConsumedSub.consumed 33 A109Research.xs A109Research.ys A109Research.cs keepA ReorderedBPrefixResearch.cin) ⊆
-      A109Research.domain.toFinset ∪ keepA.toFinset :=
-  ReorderedSupport.consumed 33 A109Research.xs A109Research.ys A109Research.cs keepA ReorderedBPrefixResearch.cin
-    (by rw [A109Research.raw_lengths.1]; decide) (by rw [A109Research.raw_lengths.2.1]; decide)
-    (by rw [A109Research.raw_lengths.2.2]; decide)
-    (by rw [A109Research.raw_lengths.1, A109Research.raw_lengths.2.1])
-    (by rw [A109Research.raw_lengths.2.1, A109Research.raw_lengths.2.2])
-
-theorem loopPCA_off (h : Wire) (hh : h ∈ ReorderedAFixed.hosts) (hk : h ∉ keepA) : h ∉ wires loopPCA := by
-  have hA : h ∈ A109Research.hosts := List.mem_append.mpr (Or.inl hh)
-  have hb : h ∉ wires (ReorderedAPlain.build ReorderedBPrefixResearch.acc ReorderedBPrefixResearch.pad
-      ReorderedBPrefixResearch.bank ReorderedBPrefixResearch.cin ReorderedBPrefixResearch.src) := (ReorderedAFixed.off_plain h hh).1
-  rw [A109Research.plain_split] at hb
-  simp only [wires_append, Finset.mem_union, not_or] at hb
-  have ht : h ∉ wires (ReorderedAPlain.unbuild ReorderedBPrefixResearch.acc ReorderedBPrefixResearch.pad
-      ReorderedBPrefixResearch.bank ReorderedBPrefixResearch.cin ReorderedBPrefixResearch.src) := (ReorderedAFixed.off_plain h hh).2
-  rw [A109Research.unbuild_split] at ht
-  simp only [wires_append, Finset.mem_union, not_or] at ht
-  have clearOff : h ∉ wires A109LowEraseResearch.clear := by
-    rw [StairSqLoopA.clear_wires]; intro bad
-    exact A109Research.old_away h hh ((by decide : ([4243, 4505, 4244, 4506, 4245, 4507] : List Wire) ⊆ A109Research.ports) (List.mem_toFinset.mp bad))
-  have out : h ∉ A109Research.domain.toFinset ∪ keepA.toFinset := by
-    simp only [Finset.mem_union, List.mem_toFinset, not_or]; exact ⟨A109Research.geometry.2.2 h hA, hk⟩
-  simp only [loopPCA, restA, newIA, wires_append, Finset.mem_union, not_or, and_assoc]
-  exact ⟨fun bad => hb.1 (SignAHeadSupport.support bad), clearOff, fun bad => out (keepA_cached_wires bad),
-    A109Research.top_off h hA, A109Research.middle_fresh h hA, A109Research.preInv_off h hA,
-    fun bad => out (keepA_consumed_wires bad), clearOff, ht.2⟩
-
-theorem loopPCA_support : wires loopPCA ⊆ A109Research.S := by
-  have hh : wires SignAHead.head ⊆ A109Research.S := by
-    apply Finset.Subset.trans ?_ A109Research.old_prefix_support
-    rw [A109Research.oldPrefix, wires_append]
-    exact Finset.subset_union_left
-  have ks : A109Research.domain.toFinset ∪ keepA.toFinset ⊆ A109Research.S := by
-    intro q hq; apply A109Research.raw_domain_in
-    simp only [Finset.mem_union, List.mem_toFinset] at hq ⊢
-    rcases hq with h | h; exact Or.inl h; exact Or.inr (keepA_sub q h)
-  simp only [loopPCA, restA, newIA, wires_append, Finset.union_subset_iff]
-  exact ⟨hh,
-    ⟨⟨⟨⟨⟨⟨A109Research.clear_support, keepA_cached_wires.trans ks⟩, A109Research.endpoint_support.1⟩,
-      A109Research.middle_support⟩, ⟨A109Research.endpoint_support.2.1, keepA_consumed_wires.trans ks⟩⟩,
-      A109Research.clear_support⟩, A109Research.endpoint_support.2.2⟩⟩
-
-theorem loopPCA_physical : GatePhysical loopPCA := by
-  have f := ReorderedPhysical.cached 33 A109Research.xs A109Research.ys A109Research.cs keepA ReorderedBPrefixResearch.cin
-    (by rw [A109Research.raw_lengths.1]; decide) (by rw [A109Research.raw_lengths.2.1]; decide)
-    (by rw [A109Research.raw_lengths.2.2]; decide)
-    A109Research.raw_nd (fun q hq bad => A109Research.geometry.2.2 q (keepA_sub q hq) (A109Research.c_in q bad))
-  have n := notRegister_physical A109Research.ys
-  simp only [loopPCA, restA, newIA, ReorderedConsumedSub.consumed, gatePhysical_append]
-  exact ⟨SignAHeadResources.physical,
-    ⟨⟨⟨⟨⟨⟨A109LowEraseResearch.physical, f.1⟩, A109Research.endpoint_physical.2.1⟩,
-      AAliasesResearch.physical⟩, ⟨A109Research.endpoint_physical.2.2.1, ⟨⟨n, f.2⟩, n⟩⟩⟩,
-      A109LowEraseResearch.physical⟩, A109Research.endpoint_physical.2.2.2⟩⟩
-
-theorem loopA_pairs_free : ∀ ab ∈ StairSqLoopA.pairs hs, ab.2 ∉ wires loopPCA := by
-  intro ab hab; obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hab
-  apply loopPCA_off _ (StairSqLoopA.hosts_of_hs _ (StairSqLoopA.holes_geometry44.2.2 y hy))
-  have h := List.idxOf_lt_length_of_mem hy; rw [StairSqLoopA.hostDomain_length44] at h
-  exact keepA_geometry.2.2.2.2.1 _ h
-
-theorem loopA_support : wires loopA ⊆ A109Research.S := by
-  intro q hq
-  have sub := hostRename_support (StairSqLoopA.pairs hs) loopPCA (StairSqLoopA.pairs_nodup44 hs (List.Sublist.refl _)) loopA_pairs_free hq
-  rcases Finset.mem_union.mp sub with h | h
-  · exact loopPCA_support (Finset.mem_sdiff.mp h).1
-  · rw [StairSqLoopA.pairs_snd] at h
-    obtain ⟨y, hy, rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp h)
-    exact A109Research.raw_domain_in (Finset.mem_union_right _ (List.mem_toFinset.mpr (List.mem_append.mpr (Or.inl (StairSqLoopA.hosts_of_hs _ (StairSqLoopA.holes_geometry44.2.2 y hy))))))
-
-theorem loopA_avoids_hs : ∀ q ∈ hs, q ∉ wires loopA := by
-  intro q hq
-  have h := hostRename_avoids (StairSqLoopA.pairs hs) loopPCA (StairSqLoopA.pairs_nodup44 hs (List.Sublist.refl _)) loopA_pairs_free
-  rw [StairSqLoopA.pairs_fst] at h; exact h q hq
-
-theorem loopA_avoids_workTA : ∀ q ∈ workTA, q ∉ wires loopA := by
-  intro q hq bad
-  have sub := hostRename_support (StairSqLoopA.pairs hs) loopPCA (StairSqLoopA.pairs_nodup44 hs (List.Sublist.refl _)) loopA_pairs_free bad
-  rcases Finset.mem_union.mp sub with h | h
-  · have hm : ∀ x ∈ workTA, x ∈ ReorderedAFixed.hosts := by rw [workTA_lit, hostsAFix_fast]; decide +kernel
-    exact loopPCA_off q (hm q hq) (keepA_geometry.2.2.2.1 q hq) (Finset.mem_sdiff.mp h).1
-  · rw [StairSqLoopA.pairs_snd] at h
-    have dis : ∀ x ∈ workTA, x ∉ hs.map StairSqLoopA.hostOf := by simp only [workTA_lit, StairSqLoopA.hostOf, show StairSqLoopA.hostDomain = hs from rfl, hs_lit, hsA_fast]; decide +kernel
-    exact dis q hq (List.mem_toFinset.mp h)
-
-theorem loopA_counts :
-    toffoliCount loopA = toffoliCount A109SignResearch.loop + 79 ∧
-    measurementCount loopA = measurementCount A109SignResearch.loop := by
-  have hr := hostRename_counts (StairSqLoopA.pairs hs) loopPCA
-  have rel : toffoliCount loopPCA + 33 = toffoliCount StairSqLoopA.loopNC ∧
-      measurementCount loopPCA = measurementCount StairSqLoopA.loopNC := by
-    have cb := ReorderedGenericCache.count_balance 33 A109Research.xs A109Research.ys A109Research.cs keepA ReorderedBPrefixResearch.cin
-      (by rw [A109Research.raw_lengths.1]; decide) (by rw [A109Research.raw_lengths.2.1]; decide) (by rw [A109Research.raw_lengths.2.2]; decide)
-    rw [loopPCA, restA, rawFA, newIA, StairSqLoopA.loopNC, StairSqLoopA.suffixNC,
-      A109Research.I, A109Research.rawI, A109Research.rawF, ReorderedConsumedSub.consumed, ReorderedConsumedSub.plain]
-    simp only [toffoliCount_append, measurementCount_append]
-    exact ⟨by omega, by omega⟩
-  have nc := StairSqLoopA.loopNC_counts
-  rw [loopA, hr.1, hr.2]
-  exact ⟨by omega, by omega⟩
-
-theorem loopA_slots : Challenge.gateSlots loopA = Challenge.gateSlots A109SignResearch.loop + 231 := by
-  have hr := hostRename_slots (StairSqLoopA.pairs hs) loopPCA
-  have rel : Challenge.gateSlots loopPCA + 99 = Challenge.gateSlots StairSqLoopA.loopNC := by
-    have sc := ReorderedSlots.cache 33 A109Research.xs A109Research.ys A109Research.cs keepA ReorderedBPrefixResearch.cin
-      (by rw [A109Research.raw_lengths.1]; decide) (by rw [A109Research.raw_lengths.2.1]; decide)
-      (by rw [A109Research.raw_lengths.2.2]; decide) keepA_geometry.2.1
-    rw [loopPCA, restA, rawFA, newIA, StairSqLoopA.loopNC, StairSqLoopA.suffixNC,
-      A109Research.I, A109Research.rawI, A109Research.rawF, ReorderedConsumedSub.consumed, ReorderedConsumedSub.plain]
-    simp only [Challenge.gateSlots_append]
-    omega
-  have nc := StairSqLoopA.loopNC_slots
-  rw [loopA, hr]
-  omega
-
-theorem loopA_frame : A109SignResearch.DirectLoopFrame loopA := by
-  have pcFrame : A109SignResearch.DirectLoopFrame loopPCA := by
-    intro base hc hsum hV hP hd O hO s m hf
-    have clean := ReorderedAFixed.L.squareFrame_clean ReorderedAFixed.hn base s.basis O hf hc
-    have hz : ∀ u ∈ ReorderedAFixed.pad, s.basis u = false := by
-      intro u hu; rcases accZ_mem ReorderedAFixed.L u ((FullPadDevelop.pad_sublist ReorderedAFixed.L).subset hu) with hu' | hu'
-      · exact (regValue_zero _ _).mp clean.pad u hu'
-      · exact (regValue_zero _ _).mp clean.work u (List.mem_of_mem_drop hu')
-    have hb : ∀ u ∈ ReorderedAFixed.bank, s.basis u = false := fun u hu => (regValue_zero _ _).mp clean.pad u (List.mem_of_mem_take hu)
-    have ha : regValue ReorderedAFixed.acc s.basis = 0 := A161Low4Ghost.ghostAcc_zero ReorderedAFixed.L s.basis clean
-    have hhead : ∀ a b : List Bool, run SignAHead.head a s = run (ReorderedAHead.head ReorderedAFixed.acc ReorderedAFixed.pad ReorderedAFixed.bank ReorderedAFixed.L.core.cin ReorderedAFixed.src) b s :=
-      fun a b => ReorderedFrameUnique.program_eq ReorderedAFixed.acc s.basis 0 ((2 ^ 138 - 48 * regValue ReorderedAFixed.src s.basis) % 2 ^ 138) _ _
-        (SignAHead.frame s.basis hz hb clean.cin)
-        (ReorderedAHead.head_triple ReorderedAFixed.acc ReorderedAFixed.pad ReorderedAFixed.bank ReorderedAFixed.L.core.cin ReorderedAFixed.src ReorderedAFixed.lengths.1 ReorderedAFixed.lengths.2.2.2.le ReorderedAFixed.fits s.basis hz hb clean.cin)
-        s a b ⟨ha, fun _ _ => rfl⟩
-    have eq := SignRetape.replace SignAHead.head (ReorderedAHead.head ReorderedAFixed.acc ReorderedAFixed.pad ReorderedAFixed.bank ReorderedAFixed.L.core.cin ReorderedAFixed.src) restA s m hhead
-    have hheadEq : A109Research.head = ReorderedAHead.head ReorderedAFixed.acc ReorderedAFixed.pad ReorderedAFixed.bank ReorderedAFixed.L.core.cin ReorderedAFixed.src := rfl
-    have hcoreEq : coreA = ReorderedAHead.head ReorderedAFixed.acc ReorderedAFixed.pad ReorderedAFixed.bank ReorderedAFixed.L.core.cin ReorderedAFixed.src ++ restA := by
-      rw [coreA, newFA, restA, hheadEq]
-      have g (A B C D E F G H : Program) : (((A ++ B ++ C ++ D) ++ E ++ F) ++ (G ++ H)) = A ++ (B ++ C ++ D ++ E ++ F ++ G ++ H) := by simp only [List.append_assoc]
-      exact g _ _ _ _ _ _ _ _
-    have eq' : run loopPCA m s = run coreA (SignRetape.tape SignAHead.head (ReorderedAHead.head ReorderedAFixed.acc ReorderedAFixed.pad ReorderedAFixed.bank ReorderedAFixed.L.core.cin ReorderedAFixed.src) m) s := by
-      rw [loopPCA, hcoreEq]; exact eq
-    exact ReorderedAFixed.transport _ s _ _ eq' (coreA_frame base hc hsum hV hP hd O hO s _ hf)
-  intro base hc hsum hV hP hd O hO s m hf
-  have r := pcFrame base hc hsum hV hP hd O hO s m hf
-  have hEq : run loopA m s = run loopPCA m s := by
-    apply hostRename_run_eq (StairSqLoopA.pairs hs) loopPCA s m
-    · intro ab hab; obtain ⟨y, hy, hyab⟩ := List.mem_map.mp hab
-      have hfst : ab.1 = y := by rw [← hyab]
-      rw [hfst]
-      have hg := StairSqLoopA.holes_geometry44.2.1 y hy
-      exact (hf.2 y hg.2).trans ((regValue_zero _ _).mp hc.pad y hg.1)
-    · intro ab hab; obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hab
-      exact (hf.2 _ (A161Low4FixedFold.hostClean base hc hd _ (StairSqLoopA.holes_geometry44.2.2 y hy)).1).trans
-        (A161Low4FixedFold.hostClean base hc hd _ (StairSqLoopA.holes_geometry44.2.2 y hy)).2
-    · intro ab hab
-      obtain ⟨y, hy, e⟩ := List.mem_map.mp hab
-      have first : ab.1 = y := by rw [← e]
-      rw [first]
-      have hg := StairSqLoopA.holes_geometry44.2.1 y hy
-      exact (r.2.2 y hg.2).trans ((regValue_zero _ _).mp hc.pad y hg.1)
-    · exact loopA_pairs_free
-  rw [hEq]; exact r
-
-theorem bodyA_wires_plain : wires bodyA ⊆ wires bodyAPlain ∪ (K0.core.pad.take 32).toFinset := by
-  have sp1 := directFold_rename_support foldPairsA (negP K0) (negP_count K0) foldPairsA_geom.1 (fun ab hab => (foldPairsA_geom.2.2.2.1 ab hab).2.2.1)
-  have sp2 := directFold_rename_support foldPairsA (rot128F K0) (rot128F_count K0) foldPairsA_geom.1 (fun ab hab => (foldPairsA_geom.2.2.2.1 ab hab).2.2.1)
-  rw [foldPairsA_geom.2.2.1] at sp1 sp2
-  intro q hq
-  simp only [bodyA, wires_append, Finset.mem_union] at hq
-  rcases hq with (b | b | b) | b
-  · rcases Finset.mem_union.mp (sp1 b) with h | h
-    · exact Finset.mem_union_left _ (by simp only [bodyAPlain, A109SignResearch.directBody, A109SignResearch.directRawBody, wires_append, Finset.mem_union]; left; left; exact (Finset.mem_sdiff.mp h).1)
-    · exact Finset.mem_union_right _ h
-  · rcases Finset.mem_union.mp (sp2 b) with h | h
-    · exact Finset.mem_union_left _ (by simp only [bodyAPlain, A109SignResearch.directBody, A109SignResearch.directRawBody, wires_append, Finset.mem_union]; left; right; left; exact (Finset.mem_sdiff.mp h).1)
-    · exact Finset.mem_union_right _ h
-  · exact Finset.mem_union_left _ (by simp only [bodyAPlain, A109SignResearch.directBody, A109SignResearch.directRawBody, wires_append, Finset.mem_union]; left; right; right; exact b)
-  · exact Finset.mem_union_left _ (by simp only [bodyAPlain, A109SignResearch.directBody, wires_append, Finset.mem_union]; right; exact b)
-
-theorem bodyA_ok : BodyAOK bodyA := by
-  have s0 := A109SignResearch.direct_body_support_S loopA loopA_support
-  have e0 := A109SignResearch.direct_body_eU_free_S loopA loopA_support
-  refine ⟨?_, ?_, ?_⟩
-  · intro q hq; rcases Finset.mem_union.mp (bodyA_wires_plain hq) with h | h
-    · exact s0 h
-    · exact Finset.mem_insert_of_mem (List.mem_toFinset.mpr (List.mem_cons_of_mem _ (foldPairsA_geom.2.2.2.2 q (by rw [foldPairsA_geom.2.2.1]; exact List.mem_toFinset.mp h)).2.2.1))
-  · intro bad; rcases Finset.mem_union.mp (bodyA_wires_plain bad) with h | h
-    · exact e0 h
-    · exact (foldPairsA_geom.2.2.2.2 _ (by rw [foldPairsA_geom.2.2.1]; exact List.mem_toFinset.mp h)).2.1 rfl
-  · intro base M hM hP hc hsum O hO hg hd s m hf
-    have rawRef := A109SignResearch.direct_body_frame loopA loopA_frame base M hM hP hc hsum O hO hg hd s m hf
-    have views := accA_views K0 hwK base M hM hP
-    have hv1 : K0.MeasuredFoldView base (negP K0) := views (.inl (negP K0)) (by simp [accAMix])
-    have hv2 : K0.MeasuredFoldView base (rot128F K0) := views (.inl (rot128F K0)) (by simp [accAMix])
-    have mc1 : measurementCount dF1A = measurementCount (directFoldQTq K0 (negP K0)) := (hostRename_counts foldPairsA (directFoldQTq K0 (negP K0))).2
-    have mc2 : measurementCount dF2A = measurementCount (directFoldQTq K0 (rot128F K0)) := (hostRename_counts foldPairsA (directFoldQTq K0 (rot128F K0))).2
-    have eq1 : run dF1A m s = run (directFoldQTq K0 (negP K0)) m s :=
-      directFold_rename_run foldPairsA (negP K0) (negP_count K0) (negP_length K0 hwK) rfl rfl
-        (fun ab hab => ⟨(foldPairsA_geom.2.2.2.1 ab hab).1, (foldPairsA_geom.2.2.2.1 ab hab).2.1⟩)
-        (fun ab hab => ⟨(foldPairsA_geom.2.2.2.1 ab hab).2.2.1, (foldPairsA_geom.2.2.2.1 ab hab).2.2.2.1⟩)
-        base hv1 hc O hO s m hf
-    have hn := (List.nodup_cons.mp controlND).2
-    have f1 := directFoldQ_frameTq K0 hwK hn base (negP K0) hv1 rfl hc (negP_length K0 hwK) rfl O hO s m hf
-    have eq2 : run dF2A (m.drop (measurementCount (directFoldQTq K0 (negP K0)))) (run (directFoldQTq K0 (negP K0)) m s) =
-        run (directFoldQTq K0 (rot128F K0)) (m.drop (measurementCount (directFoldQTq K0 (negP K0)))) (run (directFoldQTq K0 (negP K0)) m s) :=
-      directFold_rename_run foldPairsA (rot128F K0) (rot128F_count K0) (rot128F_length K0 hwK) rfl rfl
-        (fun ab hab => ⟨(foldPairsA_geom.2.2.2.1 ab hab).1, (foldPairsA_geom.2.2.2.1 ab hab).2.1⟩)
-        (fun ab hab => ⟨(foldPairsA_geom.2.2.2.1 ab hab).2.2.1, (foldPairsA_geom.2.2.2.1 ab hab).2.2.2.1⟩)
-        base hv2 hc _ (Nat.mod_lt _ (by norm_num [SquareReduction.p, SquareReduction.B, SquareReduction.c])) _ _ f1.2
-    have bodyEq : run bodyA m s = run bodyAPlain m s := by
-      simp only [bodyA, bodyAPlain, A109SignResearch.directBody, A109SignResearch.directRawBody, la_eq_K0,
-        ControlledBorrowResearch.run_cat, measurementCount_append, mc1, mc2]
-      rw [eq1, eq2]
-    rw [bodyEq]; exact rawRef
-
-theorem bodyA_avoids_workTA : ∀ q ∈ workTA, q ∉ wires bodyA := by
-  intro q hq bad
-  have hn := (List.nodup_cons.mp controlND).2
-  have a1 := hostRename_avoids foldPairsA (directFoldQTq K0 (negP K0)) foldPairsA_geom.1
-    (fun ab hab => directFoldQ_free K0 hn (negP K0) (negP_count K0) ab.2 (by simp [directFree, (foldPairsA_geom.2.2.2.1 ab hab).2.2.1]))
-  have a2 := hostRename_avoids foldPairsA (directFoldQTq K0 (rot128F K0)) foldPairsA_geom.1
-    (fun ab hab => directFoldQ_free K0 hn (rot128F K0) (rot128F_count K0) ab.2 (by simp [directFree, (foldPairsA_geom.2.2.2.1 ab hab).2.2.1]))
-  rw [foldPairsA_geom.2.1] at a1 a2
-  simp only [bodyA, wires_append, Finset.mem_union] at bad
-  rcases bad with (b | b | b) | b
-  · exact a1 q hq b
-  · exact a2 q hq b
-  · exact loopA_avoids_workTA q hq b
-  · exact (by rw [workTA_lit, K0_eq]; decide +kernel : ∀ x ∈ workTA, x ≠ K0.core.cin) q hq (Finset.mem_singleton.mp (padding_wires 7 K0.core.cin b))
-
-theorem bodyA_avoids_hs : ∀ q ∈ hs, q ∉ wires bodyA := by
-  intro q hq bad
-  rcases Finset.mem_union.mp (bodyA_wires_plain bad) with h | h
-  · exact A109SignResearch.direct_body_holes loopA hs (fun x hx => (StairSqLoopA.holes_geometry44.2.1 x hx).1) loopA_avoids_hs q hq h
-  · exact (foldPairsA_geom.2.2.2.2 q (by rw [foldPairsA_geom.2.2.1]; exact List.mem_toFinset.mp h)).1 hq
-
-theorem bodyA_physical : GatePhysical bodyA := by
-  have p0 := A109SignResearch.direct_body_physical loopA (hostRename_physical _ _ loopPCA_physical)
-  simp only [A109SignResearch.directBody, A109SignResearch.directRawBody, gatePhysical_append] at p0
-  simp only [bodyA, dF1A, dF2A, gatePhysical_append]
-  exact ⟨⟨hostRename_physical _ _ p0.1.1, ⟨hostRename_physical _ _ p0.1.2.1, p0.1.2.2⟩⟩, p0.2⟩
-
-theorem bodyA_counts :
-    toffoliCount bodyA = toffoliCount A109SignResearch.body + 79 ∧
-    measurementCount bodyA = measurementCount A109SignResearch.body := by
-  have c0 := A109SignResearch.direct_body_counts loopA
-  have cl := loopA_counts
-  have r1 := hostRename_counts foldPairsA (directFoldQTq K0 (negP K0))
-  have r2 := hostRename_counts foldPairsA (directFoldQTq K0 (rot128F K0))
-  have eqT : toffoliCount bodyA = toffoliCount (A109SignResearch.directBody loopA) := by
-    simp only [bodyA, dF1A, dF2A, A109SignResearch.directBody, A109SignResearch.directRawBody, la_eq_K0,
-      toffoliCount_append, r1.1, r2.1]
-  have eqM : measurementCount bodyA = measurementCount (A109SignResearch.directBody loopA) := by
-    simp only [bodyA, dF1A, dF2A, A109SignResearch.directBody, A109SignResearch.directRawBody, la_eq_K0,
-      measurementCount_append, r1.2, r2.2]
-  rw [eqT, eqM]
-  exact ⟨by omega, by omega⟩
-
-theorem bodyA_slots : Challenge.gateSlots bodyA + 793 = Challenge.gateSlots A109SignResearch.body := by
-  have s0 := A109SignResearch.direct_body_slots loopA
-  have sl := loopA_slots
-  have r1 := hostRename_slots foldPairsA (directFoldQTq K0 (negP K0))
-  have r2 := hostRename_slots foldPairsA (directFoldQTq K0 (rot128F K0))
-  have eqS : Challenge.gateSlots bodyA = Challenge.gateSlots (A109SignResearch.directBody loopA) := by
-    simp only [bodyA, dF1A, dF2A, A109SignResearch.directBody, A109SignResearch.directRawBody, la_eq_K0,
-      Challenge.gateSlots_append, r1, r2]
-  rw [eqS]
-  omega
-
-theorem bodyAPlain_coarse :
-    wires bodyAPlain ⊆ insert D0 (G0 :: K0.wires).toFinset :=
-  A109SignResearch.direct_body_coarse_S loopA loopA_support
-
-theorem bodyAPlain_fine :
-    wires bodyAPlain ⊆ insert D0 (wires (InverseCarryDevelop.hostedADual K0
-      (LowZero18Square.foldPerm K0 E0) G0)) :=
-  A109SignResearch.direct_body_fine_S loopA loopA_support
-
-end BodyA
+end ECDSAAdd.Entrant.PDSplitLeafSquare
+end
+end
+end
