@@ -4786,7 +4786,7 @@ set_option maxRecDepth 25000
 def start15E (j : Fin 5) : Nat := 365 + 15 * j.val
 
 /-- Tight shadow cutoff for trailing 15-tick blocks (`365→66, 380→58, 395→51, 410→43, 425→36`). -/
-def sb15E (s : Nat) : Nat := (497 - s) / 2 + s / 440
+def sb15E (s : Nat) : Nat := (497 - s) / 2
 
 def smallBits15E (j : Fin 5) : Nat := sb15E (start15E j)
 
@@ -12732,10 +12732,10 @@ private theorem meas_flatten440 (ls : List Program) :
   induction ls with | nil => rfl | cons p ps ih => simp [measurementCount_append, ih]
 
 private theorem b15EF_e4_counts :
-    ((block15EF false ⟨3, by decide⟩ e4).map toffoliCount).sum = 1881 ∧
-    ((block15EF false ⟨3, by decide⟩ e4).map measurementCount).sum = 1018 ∧
-    ((block15ER false ⟨3, by decide⟩ e4).map toffoliCount).sum = 1884 ∧
-    ((block15ER false ⟨3, by decide⟩ e4).map measurementCount).sum = 1006 := by
+    ((block15EF false ⟨3, by decide⟩ e4).map toffoliCount).sum = 1878 ∧
+    ((block15EF false ⟨3, by decide⟩ e4).map measurementCount).sum = 1017 ∧
+    ((block15ER false ⟨3, by decide⟩ e4).map toffoliCount).sum = 1882 ∧
+    ((block15ER false ⟨3, by decide⟩ e4).map measurementCount).sum = 1004 := by
   have e := enter15E_counts e4
   have r0 := routed15E_counts e4 0 1 (by decide)
   have r1 := routed15E_counts e4 1 14 (by decide)
@@ -12747,7 +12747,7 @@ private theorem b15EF_e4_counts :
   have pk := packW_counts false 425 415 (by decide) (by decide)
   have ar := archive15E_counts ⟨3, by decide⟩ false
   have lv := leave15E_counts e4
-  have hv : smallBits15E e4 = 36 ∧ adjW15E 425 = 36 ∧ liveW15E 425 = 36 ∧ lows15E 425 = 10 ∧
+  have hv : smallBits15E e4 = 36 ∧ adjW15E 425 = 36 ∧ liveW15E 425 = 36 ∧ lows15E 425 = 9 ∧
       barrel15ET 425 false = 68 ∧ barrel15ET 425 true = 68 ∧
       barrel15EM 425 false = 14 ∧ barrel15EM 425 true = 14 := by decide +kernel
   have hs4 : start15E e4 = 425 := rfl
@@ -12828,10 +12828,10 @@ attribute [local irreducible] toffoliCount measurementCount
   EndTick425.physP EndTick425.physQ EndTick440.physP EndTick440.physQ
 
 theorem mixed440_counts :
-    toffoliCount forward440 = 129121 ∧
-    toffoliCount reverse440 = 128979 ∧
-    measurementCount forward440 = 66648 ∧
-    measurementCount reverse440 = 66532 := by
+    toffoliCount forward440 = 129118 ∧
+    toffoliCount reverse440 = 128977 ∧
+    measurementCount forward440 = 66647 ∧
+    measurementCount reverse440 = 66530 := by
   -- Each window = shared prefix ++ (e4 block ++) exit, summed with generic `rfl` list lemmas; the old proof's
   -- `sum_diff_*` + `simp only [List.map_cons ..]` over the concrete lists cost ~58 s of kernel time.
   have h425 := mixed425_counts false
@@ -12982,10 +12982,10 @@ theorem mixedCut440_run_eq :
    funext fun m => funext fun s => rev_mixed440_cut.run_eq m s⟩
 
 theorem mixedCut440_counts :
-    toffoliCount forward440Cut = 129029 ∧
-    toffoliCount reverse440Cut = 128887 ∧
-    measurementCount forward440Cut = 66648 ∧
-    measurementCount reverse440Cut = 66532 := by
+    toffoliCount forward440Cut = 129026 ∧
+    toffoliCount reverse440Cut = 128885 ∧
+    measurementCount forward440Cut = 66647 ∧
+    measurementCount reverse440Cut = 66530 := by
   have hmc := mixed440_counts
   have htf := fwd_mixed440_cut.tc_eq
   have htr := rev_mixed440_cut.tc_eq
@@ -13339,8 +13339,8 @@ attribute [local irreducible] Shadow7.portalP Shadow7.portalInvP
   enterP15E enterInvP15E leaveP15E leaveInvP15E
   routed15E unrouted15E TickCut15E.unrouted15EHigh in
 theorem coreCut_counts :
-    toffoliCount core425FC = 2114 ∧ measurementCount core425FC = 1188 ∧
-    toffoliCount core425RC = 2113 ∧ measurementCount core425RC = 1175 := by
+    toffoliCount core425FC = 2111 ∧ measurementCount core425FC = 1187 ∧
+    toffoliCount core425RC = 2111 ∧ measurementCount core425RC = 1173 := by
   have p425 := Shadow7.portal_counts 425 (by decide)
   have p440 := Shadow7.portal_counts 440 (by decide)
   have hwp : Shadow7.wpP 425 = 37 ∧ Shadow7.wpP 440 = 29 := by decide +kernel
@@ -13352,7 +13352,7 @@ theorem coreCut_counts :
   have tc15 := TickCut15E.tail15E_counts e4
   have lv := leave15E_counts e4
   have hv : start15E e4 = 425 ∧ smallBits15E e4 = 36 ∧ adjW15E 425 = 36 ∧ liveW15E 425 = 36 ∧
-      lows15E 425 = 10 ∧ barrel15ET 425 false = 68 ∧ barrel15ET 425 true = 68 ∧
+      lows15E 425 = 9 ∧ barrel15ET 425 false = 68 ∧ barrel15ET 425 true = 68 ∧
       barrel15EM 425 false = 14 ∧ barrel15EM 425 true = 14 := by decide +kernel
   dsimp only at lv
   rw [hv.1] at lv
@@ -13364,13 +13364,13 @@ theorem coreCut_counts :
   have hRdef : coreL425R.flatten = core425R := rfl
   rw [hFC, hFdef] at htf hmf
   rw [hRC, hRdef] at htr hmr
-  have hF0 : toffoliCount core425F = 2118 ∧ measurementCount core425F = 1188 := by
+  have hF0 : toffoliCount core425F = 2115 ∧ measurementCount core425F = 1187 := by
     simp only [core425F, coreL425F, List.flatten_cons, List.flatten_nil, List.append_nil,
       toffoliCount_append, measurementCount_append, p425.1, p425.2.2.1, p440.2.1, p440.2.2.2.1,
       pk440.1, pk440.2.2.1, e.1, e.2.2.1, r0.1, r0.2.1, r1.1, r1.2.1, lv.1, lv.2.2.1,
       hv.2.1, hv.2.2.1, hv.2.2.2.1, hv.2.2.2.2.1, hv.2.2.2.2.2.1, hv.2.2.2.2.2.2.2.1]
     exact ⟨trivial, trivial⟩
-  have hR0 : toffoliCount core425R = 2117 ∧ measurementCount core425R = 1175 := by
+  have hR0 : toffoliCount core425R = 2115 ∧ measurementCount core425R = 1173 := by
     simp only [core425R, coreL425R, List.flatten_cons, List.flatten_nil, List.append_nil,
       toffoliCount_append, measurementCount_append, p440.1, p440.2.2.1, p425.2.1, p425.2.2.2.1,
       pk440.2.1, pk440.2.2.2.1, e.2.1, e.2.2.2.1, r0.2.2.1, r0.2.2.2, lv.2.1, lv.2.2.2.1,
@@ -21863,9 +21863,9 @@ def archiveRestoreE5 (d : Bool) : Program :=
 def rawPortsList : List Wire :=
   [446, 1639, 447, 1638, 448, 1637, 449, 1636, 450, 1635,
    451, 1634, 452, 1633, 453, 1632, 454, 1631, 455, 1630,
-   1609, 1610, 1611] ++
-  (List.range 47).map (1556 + ·) ++
-  (List.range 15).map (1613 + ·) ++
+   1608, 1609, 1610] ++
+  (List.range 46).map (1556 + ·) ++
+  (List.range 16).map (1612 + ·) ++
   (List.range 72).map (862 + ·)
 
 def rawPorts (i : Fin 157) : Wire := rawPortsList.getD i 0
@@ -21873,19 +21873,19 @@ def rawPorts (i : Fin 157) : Wire := rawPortsList.getD i 0
 def codePortsList : List Wire :=
   [446, 1639, 447, 1638, 448, 449, 1636, 450,
    451, 1634, 452, 1633, 453, 454, 1631, 455] ++
-  (List.range 47).map (1556 + ·) ++
-  (List.range 15).map (1613 + ·) ++
+  (List.range 46).map (1556 + ·) ++
+  (List.range 16).map (1612 + ·) ++
   (List.range 72).map (862 + ·) ++
-  [1637, 1635, 1632, 1630, 1609, 1610, 1611]
+  [1637, 1635, 1632, 1630, 1608, 1609, 1610]
 
 def codePorts (i : Fin 157) : Wire := codePortsList.getD i 0
 
 def loadMapList : List Wire :=
   [446, 1639, 447, 1638, 448, 1637, 449, 1636, 450, 1635,
    451, 1634, 452, 1633, 453, 1632, 454, 1631, 455, 1630,
-   1609, 1610, 1611] ++
-  (List.range 47).map (1556 + ·) ++
-  (List.range 15).map (1613 + ·) ++
+   1608, 1609, 1610] ++
+  (List.range 46).map (1556 + ·) ++
+  (List.range 16).map (1612 + ·) ++
   (List.range 70).map (862 + ·)
 
 def loadMap (q : Wire) : Wire := loadPortsE5.getD q 0
@@ -21898,8 +21898,8 @@ def loadRoute (i : Fin 157) : Fin 157 := loadRouteList.getD i 0
 def restoreMapList : List Wire :=
   [446, 1639, 447, 1638, 448, 449, 1636, 450,
    451, 1634, 452, 1633, 453, 454, 1631, 455] ++
-  (List.range 47).map (1556 + ·) ++
-  (List.range 15).map (1613 + ·) ++
+  (List.range 46).map (1556 + ·) ++
+  (List.range 16).map (1612 + ·) ++
   (List.range 72).map (862 + ·)
 
 def restoreMap (q : Wire) : Wire := restorePortsE5.getD q 0
@@ -22169,7 +22169,7 @@ theorem bank86_list : codePortsList.take 16 = ArchiveBoundary440.codePortsList.t
   decide +kernel
 
 /-- The flag cells 1609..1611 sit at raw ports 20..22 (the e4 leave's pending cells). -/
-theorem flag_ports : rawPorts 20 = 1609 ∧ rawPorts 21 = 1610 ∧ rawPorts 22 = 1611 := by decide +kernel
+theorem flag_ports : rawPorts 20 = 1608 ∧ rawPorts 21 = 1609 ∧ rawPorts 22 = 1610 := by decide +kernel
 
 end ECDSAAdd.Entrant.StairPacket.ArchiveE5
 
@@ -22410,9 +22410,9 @@ end
 section
 /-
   LateResidue10E_440: CRT barrel table for the shadow-window block starting at tick 440
-  (bank width n = 28, residue extent E = 26, quotient bits q = 2).
+  (bank width n = 29, residue extent E = 27, quotient bits q = 2).
   Generated by (internal note) (pivot rule 'minpop'); same template as
-  dadon's LateResidue15E_425 block at 9928c3e. Toffoli 50 per direction, M 6.
+  dadon's LateResidue15E_425 block at 9928c3e. Toffoli 53 per direction, M 7.
   Needs `ECDSAAdd.Entrant.StairPacket.Late15EHelpers` (top of MainM0) in scope.
 -/
 section
@@ -22523,31 +22523,31 @@ theorem coherent_run (tags taps : List Wire) (a b target : Wire)
 /-! The data below is the selected option for window 440 in `shared.json`. -/
 
 def factors : List (Nat × Nat) :=
-  [(7,1), (11,1), (13,1), (31,1), (73,1), (257,1)]
+  [(7,1), (13,1), (19,1), (31,1), (73,1), (257,1)]
 
 def mask (i : Fin 2) : Nat :=
-  if i.val = 0 then 40559573
-  else 61982347
+  if i.val = 0 then 102065354
+  else 68873109
 
-def taps (i : Fin 2) : List Wire := selected 26 (mask i)
-def tags (i : Fin 2) : List Wire := List.range' (29 + i.val) (15 - i.val)
+def taps (i : Fin 2) : List Wire := selected 27 (mask i)
+def tags (i : Fin 2) : List Wire := List.range' (30 + i.val) (15 - i.val)
 def pivot (i : Fin 2) : Wire := (taps i).headD 0
-def dest (i : Fin 2) : Wire := 26 + i.val
+def dest (i : Fin 2) : Wire := 27 + i.val
 
-def correction (i : Fin 2) : Program := coherentStep (tags i) (taps i).tail 52 (pivot i) (dest i)
+def correction (i : Fin 2) : Program := coherentStep (tags i) (taps i).tail 53 (pivot i) (dest i)
 
 set_option maxRecDepth 4000 in
 private theorem separate : ∀ i : Fin 2,
-    (52 : Wire) ≠ pivot i ∧ dest i ≠ 52 ∧ dest i ≠ pivot i ∧
-    52 ∉ tags i ∧ pivot i ∉ (taps i).tail ∧ 52 ∉ (taps i).tail ∧
+    (53 : Wire) ≠ pivot i ∧ dest i ≠ 53 ∧ dest i ≠ pivot i ∧
+    53 ∉ tags i ∧ pivot i ∉ (taps i).tail ∧ 53 ∉ (taps i).tail ∧
     dest i ∉ tags i ∧ dest i ∉ (taps i).tail := by decide +kernel
 
 set_option maxRecDepth 4000 in
 private theorem correction_tags : ∀ (slot : Fin 17) (i : Fin 2),
-    CRTBarrel.xorAt (CRTBarrel.flags 28 slot.val) (tags i) = decide (i.val < slot.val - 1) := by decide +kernel
+    CRTBarrel.xorAt (CRTBarrel.flags 29 slot.val) (tags i) = decide (i.val < slot.val - 1) := by decide +kernel
 
 def Flags (slot : Fin 17) (s : State) : Prop :=
-  ∀ q, 28 ≤ q → s.basis q = CRTBarrel.flags 28 slot.val q
+  ∀ q, 29 ≤ q → s.basis q = CRTBarrel.flags 29 slot.val q
 
 def corrected (slot : Fin 17) (i : Fin 2) (s : State) : State :=
   ⟨s.phase, writeBit s.basis (dest i)
@@ -22560,13 +22560,13 @@ theorem correction_run (slot : Fin 17) (i : Fin 2) (s : State) (m : List Bool)
     rw [← correction_tags slot i]
     apply xorAt_agree
     intro q hq
-    change q ∈ List.range' (29 + i.val) (15 - i.val) at hq
-    have lower : 29 + i.val ≤ q := (List.mem_range'_1.mp hq).1
-    exact h q (le_trans (le_trans (by decide : 28 ≤ 29) (Nat.le_add_right 29 i.val)) lower)
+    change q ∈ List.range' (30 + i.val) (15 - i.val) at hq
+    have lower : 30 + i.val ≤ q := (List.mem_range'_1.mp hq).1
+    exact h q (le_trans (le_trans (by decide : 29 ≤ 30) (Nat.le_add_right 30 i.val)) lower)
   have size : ∀ j : Fin 2, taps j = pivot j :: (taps j).tail := by decide +kernel
   rw [correction, coherent_run _ _ _ _ _ ab ta tb atags btaps ataps ttags ttaps,
-    h 52 (by decide), hot]
-  have zero : CRTBarrel.flags 28 slot.val 52 = false := by simp [CRTBarrel.flags]
+    h 53 (by decide), hot]
+  have zero : CRTBarrel.flags 29 slot.val 53 = false := by simp [CRTBarrel.flags]
   have parity : CRTBarrel.xorAt s.basis (taps i) = (s.basis (pivot i) ^^ CRTBarrel.xorAt s.basis (taps i).tail) := by
     exact congrArg (CRTBarrel.xorAt s.basis) (size i)
   simp only [corrected, zero, Bool.false_xor, parity]
@@ -22577,17 +22577,17 @@ private theorem factors_used : ∀ pair ∈ factors, UsedField pair.1 := by
   simp only [factors, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> decide +kernel
 
-theorem factors_extent : extent factors = 26 := by decide +kernel
+theorem factors_extent : extent factors = 27 := by decide +kernel
 
-theorem scalar_run (r : Rows) (size : r.size = 28) (mirror : Bool) (slot : Fin 17)
+theorem scalar_run (r : Rows) (size : r.size = 29) (mirror : Bool) (slot : Fin 17)
     (x : Nat → Bool) (dim : Nat) (ph : Bool) (m : List Bool) :
-    run (components 28 mirror 0 factors) m (CRTBarrel.frame r x dim slot.val ph) =
+    run (components 29 mirror 0 factors) m (CRTBarrel.frame r x dim slot.val ph) =
       CRTBarrel.frame (componentRows mirror slot.val 0 factors r) x dim slot.val ph := by
   rw [← size]
   exact frame_components r mirror 0 slot.val dim factors
     (lt_trans slot.isLt (by decide)) (by simp [size, factors_extent]) factors_used x ph m
 
-def shiftPort (q : Wire) : Wire := [26,27,29,52][q]?.getD 0
+def shiftPort (q : Wire) : Wire := [27,28,30,53][q]?.getD 0
 
 def shiftProgram (mirror : Bool) : Program :=
   renameProgram shiftPort (LateQuotientShiftTwo.program false mirror)
@@ -22635,9 +22635,9 @@ theorem corrections_reverse : (corrections false).reverse = corrections true := 
 private theorem corrected_flags (slot : Fin 17) (i : Fin 2) (s : State) (h : Flags slot s) :
     Flags slot (corrected slot i s) := by
   intro q hq
-  have below : dest i < (28 : Nat) := by
-    change 26 + i.val < 28
-    exact Nat.add_lt_add_left i.isLt 26
+  have below : dest i < (29 : Nat) := by
+    change 27 + i.val < 29
+    exact Nat.add_lt_add_left i.isLt 27
   have ne : q ≠ dest i := Nat.ne_of_gt (lt_of_lt_of_le below hq)
   simpa [corrected, writeBit, Function.update_of_ne ne] using h q hq
 
@@ -22657,8 +22657,8 @@ theorem corrections_run (mirror : Bool) (slot : Fin 17) (s : State) (m : List Bo
 
 /-- The middle omits only the outer basis changes. The inverse uses the existing inverse scalar emitter. -/
 def middle (mirror : Bool) : Program :=
-  if mirror then corrections true ++ (shiftProgram true ++ components 28 true 0 factors)
-  else components 28 false 0 factors ++ (shiftProgram false ++ corrections false)
+  if mirror then corrections true ++ (shiftProgram true ++ components 29 true 0 factors)
+  else components 29 false 0 factors ++ (shiftProgram false ++ corrections false)
 
 end ECDSAAdd.Entrant.StairPacket.LateResidue10E_440
 
@@ -22666,33 +22666,33 @@ namespace ECDSAAdd.Entrant.StairPacket.LateResidue10E_440.Caller
 
 open ECDSAAdd CRTBarrel CRTBarrel.Matrix CRTBarrel.Placement
 
-/-- Exact coordinate rows of the fixed 374-CNOT window-440 plan. -/
+/-- Exact coordinate rows of the fixed 373-CNOT window-440 plan. -/
 def outerRows : Rows := #[
-  230087533, 115043766, 221934825, 122592570, 245185140,
-  120478905, 240957810, 194457180, 51955249, 86592082,
-  155865748, 25977624, 151290433, 34145410, 68290820,
-  18911304, 37822608, 75645216, 268435455, 178956970,
-  214748364, 143165576, 15790320, 10526880, 12632256,
-  8421504, 201326592, 134217728
+  230087533, 383479222, 388914361, 240957810, 194457180,
+  449377681, 257498802, 514997604, 493124296, 51955249,
+  86592082, 155865748, 294413080, 151290433, 302580866,
+  68290820, 18911304, 37822608, 75645216, 536870911,
+  178956970, 214748364, 143165576, 284225776, 10526880,
+  12632256, 8421504, 402653184, 268435456
 ]
 
-def pivotPlan : List (Nat × Nat) := [(0,266532), (1,795208), (2,1865723), (3,3709313), (4,4795810), (5,9379729), (6,18460179), (7,53166886), (8,32835709), (17,65602951), (10,64067721), (11,40838120), (12,18147915), (13,54383766), (25,442241), (15,44111273), (18,44057214), (18,32068395), (18,43115472), (25,12974040), (23,38133482), (24,46906836), (22,10327261), (23,53409616), (24,11439405), (25,28211671), (26,39619027), (27,79238054)]
+def pivotPlan : List (Nat × Nat) := [(13,533028), (14,1590344), (15,2648208), (13,7966992), (19,9109088), (14,32322504), (16,44623745), (17,132181250), (18,2652164), (10,1955841), (18,2570755), (13,4739589), (20,10693133), (24,1982993), (25,7121461), (26,122232912), (19,29551349), (17,82317576), (23,38399223), (23,124780546), (22,61742345), (22,130037267), (22,117545180), (25,83935296), (25,68971633), (25,18781070), (26,54584738), (27,132244747), (28,264489494)]
 
 private def reversePivot (row : Nat × Nat) (i : Nat) : List (Wire × Wire) :=
   (if row.1 = i then [] else [(i,row.1),(row.1,i),(i,row.1)]) ++
-    (selected 28 row.2).map (fun q => (i,q))
+    (selected 29 row.2).map (fun q => (i,q))
 
 def outerOps : List (Wire × Wire) :=
   (pivotPlan.zipIdx.flatMap (fun (row,i) => reversePivot row i)).reverse
 
 /-- Supply this equality from a packed receipt for the same gate order. -/
-abbrev BasisCertificate : Prop := applyOps outerOps (units 28) = outerRows
+abbrev BasisCertificate : Prop := applyOps outerOps (units 29) = outerRows
 
 abbrev BasisBounds : Prop :=
-  ∀ pair ∈ outerOps, pair.1 < 28 ∧ pair.2 < 28 ∧ pair.1 ≠ pair.2
+  ∀ pair ∈ outerOps, pair.1 < 29 ∧ pair.2 < 29 ∧ pair.1 ≠ pair.2
 
 private abbrev shift (slot : Fin 17) : Nat := slot.val - 1
-private abbrev dim (slot : Fin 17) : Nat := 28 - shift slot
+private abbrev dim (slot : Fin 17) : Nat := 29 - shift slot
 private abbrev clip (slot : Fin 17) (k q : Nat) : Nat :=
   clipShift (dim slot) k (read outerRows q)
 
@@ -22700,7 +22700,7 @@ private def coded (slot : Fin 17) (k : Nat) : Rows :=
   outerRows.map (clipShift (dim slot) k)
 
 private def scalarFrame (slot : Fin 17) : Rows :=
-  Array.ofFn (fun q : Fin 28 => clip slot (if q.val < 26 then shift slot else 0) q.val)
+  Array.ofFn (fun q : Fin 29 => clip slot (if q.val < 27 then shift slot else 0) q.val)
 
 /-- The shared wide primary action supplies these exact row equalities. -/
 abbrev ScalarAction : Prop := ∀ slot : Fin 17,
@@ -22713,18 +22713,18 @@ def logical (mirror : Bool) : Program :=
 abbrev CoordinateAction : Prop := BasisCertificate → BasisBounds → ScalarAction →
   ∀ (slot : Fin 17) (mirror : Bool) (x : Nat → Bool) (ph : Bool) (t : List Bool),
     run (logical mirror) t
-      (CRTBarrel.frame (CRTBarrel.plain 28 (dim slot) (entryShift mirror slot.val)) x (dim slot) slot.val ph) =
-      CRTBarrel.frame (CRTBarrel.plain 28 (dim slot) (exitShift mirror slot.val)) x (dim slot) slot.val ph
+      (CRTBarrel.frame (CRTBarrel.plain 29 (dim slot) (entryShift mirror slot.val)) x (dim slot) slot.val ph) =
+      CRTBarrel.frame (CRTBarrel.plain 29 (dim slot) (exitShift mirror slot.val)) x (dim slot) slot.val ph
 
 
-abbrev Scope (mirror : Bool) : Prop := wires (logical mirror) ⊆ Finset.range 54
+abbrev Scope (mirror : Bool) : Prop := wires (logical mirror) ⊆ Finset.range 55
 
 
-private def packedRowsWord : Nat := 0x800000000000000000000000000000000000c000000000000000000000000000000000000808080000000000000000000000000000000c0c0c0000000000000000000000000000000a0a0a0000000000000000000000000000000f0f0f000000000000000000000000000000888888800000000000000000000000000000ccccccc00000000000000000000000000000aaaaaaa00000000000000000000000000000fffffff0000000000000000000000000000048241200000000000000000000000000000024120900000000000000000000000000000012090480000000000000000000000000000041209040000000000000000000000000000020904820000000000000000000000000000090482410000000000000000000000000000018c63180000000000000000000000000000094a5294000000000000000000000000000005294a5200000000000000000000000000000318c63100000000000000000000000000000b972e5c00000000000000000000000000000e5cb9720000000000000000000000000000072e5cb900000000000000000000000000000e9d3a740000000000000000000000000000074e9d3a00000000000000000000000000000d3a74e9000000000000000000000000000006db6db600000000000000000000000000000db6db6d
+private def packedRowsWord : Nat := 0x10000000000000000000000000000000000018000000000000000000000000000000000000808080000000000000000000000000000000c0c0c0000000000000000000000000000000a0a0a0000000000000000000000000000010f0f0f000000000000000000000000000000888888800000000000000000000000000000ccccccc00000000000000000000000000000aaaaaaa00000000000000000000000000001fffffff0000000000000000000000000000048241200000000000000000000000000000024120900000000000000000000000000000012090480000000000000000000000000000041209040000000000000000000000000000120904820000000000000000000000000000090482410000000000000000000000000000118c63180000000000000000000000000000094a5294000000000000000000000000000005294a5200000000000000000000000000000318c63100000000000000000000000000001d647ac800000000000000000000000000001eb23d6400000000000000000000000000000f591eb200000000000000000000000000001ac8f59100000000000000000000000000000b972e5c00000000000000000000000000000e5cb9720000000000000000000000000000172e5cb9000000000000000000000000000016db6db600000000000000000000000000000db6db6d
 
 set_option maxRecDepth 5000 in
 private theorem pivot_bounds : ∀ v ∈ pivotPlan.zipIdx,
-    v.1.1 < 28 ∧ v.2 < 28 ∧ v.1.2.testBit v.2 = false := by
+    v.1.1 < 29 ∧ v.2 < 29 ∧ v.1.2.testBit v.2 = false := by
   decide +kernel
 
 namespace PackedBasis
@@ -22739,20 +22739,20 @@ private def steps (n : Nat) (v : (Nat × Nat) × Nat) : List ((Nat × Nat) × Na
 private def emit (n : Nat) (v : (Nat × Nat) × Nat) : List (Wire × Wire) :=
   (CRTBarrel.elimStep n v.2 v.1).reverse
 
-private def rowSteps : List ((Nat × Nat) × Nat) := pivotPlan.zipIdx.reverse.flatMap (steps 28)
+private def rowSteps : List ((Nat × Nat) × Nat) := pivotPlan.zipIdx.reverse.flatMap (steps 29)
 
-private theorem emit_pivot (j mask i : Nat) (hj : j < 28) (hi : i < 28) :
-    (steps 28 ((j,mask),i)).flatMap (emit 28) = (reversePivot (j,mask) i).reverse := by
+private theorem emit_pivot (j mask i : Nat) (hj : j < 29) (hi : i < 29) :
+    (steps 29 ((j,mask),i)).flatMap (emit 29) = (reversePivot (j,mask) i).reverse := by
   by_cases h : i = j
   · subst j
     simp [steps,emit,reversePivot,CRTBarrel.elimStep,CRTBarrel.selected]
   · simp [steps,emit,reversePivot,CRTBarrel.elimStep,CRTBarrel.selected,
       h,Ne.symm h,hj,hi,List.append_assoc]
 
-private theorem emit_rows : rowSteps.flatMap (emit 28) = outerOps := by
+private theorem emit_rows : rowSteps.flatMap (emit 29) = outerOps := by
   have fold (xs : List ((Nat × Nat) × Nat))
-      (bounds : ∀ v ∈ xs, v.1.1 < 28 ∧ v.2 < 28) :
-      (xs.flatMap (steps 28)).flatMap (emit 28) =
+      (bounds : ∀ v ∈ xs, v.1.1 < 29 ∧ v.2 < 29) :
+      (xs.flatMap (steps 29)).flatMap (emit 29) =
         xs.flatMap (fun (row,i) => (reversePivot row i).reverse) := by
     induction xs with
     | nil => rfl
@@ -22808,15 +22808,15 @@ private theorem coordinates_steps (n : Nat) (xs : List ((Nat × Nat) × Nat))
     Option.getD_some] using eq
 
 set_option maxRecDepth 5000 in
-private theorem step_shape : ∀ v ∈ rowSteps, v.2 < 28 ∧ v.1.2.testBit v.2 = false := by
+private theorem step_shape : ∀ v ∈ rowSteps, v.2 < 29 ∧ v.1.2.testBit v.2 = false := by
   decide +kernel
 
 set_option maxRecDepth 8000 in
-private theorem packed_receipt : rowSteps.foldl (step 28) (identityWord width 28) = packedRowsWord := by
+private theorem packed_receipt : rowSteps.foldl (step 29) (identityWord width 29) = packedRowsWord := by
   decide +kernel
 
 set_option maxRecDepth 8000 in
-private theorem packed_digits : ∀ q : Fin 28,
+private theorem packed_digits : ∀ q : Fin 29,
     digit width packedRowsWord q.val = CRTBarrel.Matrix.read outerRows q.val := by
   decide +kernel
 
@@ -22824,7 +22824,7 @@ end PackedBasis
 
 /-- Exact coordinates of the original swap and spill basis tape. -/
 theorem basis_certificate : BasisCertificate := by
-  have proved := PackedBasis.coordinates_steps 28 PackedBasis.rowSteps PackedBasis.step_shape outerRows
+  have proved := PackedBasis.coordinates_steps 29 PackedBasis.rowSteps PackedBasis.step_shape outerRows
     (by rfl) (by decide) packedRowsWord PackedBasis.packed_receipt PackedBasis.packed_digits
   rw [PackedBasis.emit_rows] at proved
   exact proved
@@ -22833,36 +22833,36 @@ namespace ScalarPremise
 
 open CRTBarrel.Packed
 
-private theorem outer_size : outerRows.size = 28 := rfl
+private theorem outer_size : outerRows.size = 29 := rfl
 
-private theorem coded_size (slot : Fin 17) : (coded slot 0).size = 28 := by
+private theorem coded_size (slot : Fin 17) : (coded slot 0).size = 29 := by
   simp [coded,outer_size]
 
-private theorem scalar_size (slot : Fin 17) : (scalarFrame slot).size = 28 := by
+private theorem scalar_size (slot : Fin 17) : (scalarFrame slot).size = 29 := by
   simp [scalarFrame]
 
-private theorem coded_read (slot : Fin 17) (q : Nat) (low : q < 28) :
+private theorem coded_read (slot : Fin 17) (q : Nat) (low : q < 29) :
     read (coded slot 0) q = clip slot 0 q := by
   simp [coded,clip,Matrix.read,outer_size,low]
 
-private theorem scalar_read (slot : Fin 17) (q : Nat) (low : q < 28) :
-    read (scalarFrame slot) q = clip slot (if q < 26 then shift slot else 0) q := by
+private theorem scalar_read (slot : Fin 17) (q : Nat) (low : q < 29) :
+    read (scalarFrame slot) q = clip slot (if q < 27 then shift slot else 0) q := by
   simp [scalarFrame,Matrix.read,low]
 
 set_option maxRecDepth 5000 in
-private theorem prefix_table : residueTable 28 outerRows 0 factors = true := by
+private theorem prefix_table : residueTable 29 outerRows 0 factors = true := by
   decide +kernel
 
-private theorem extent : extent factors = 26 := by decide +kernel
+private theorem extent : extent factors = 27 := by decide +kernel
 
 private theorem scalar_direction (slot : Fin 17) (mirror : Bool) :
     let input := if mirror then scalarFrame slot else coded slot 0
     let output := if mirror then coded slot 0 else scalarFrame slot
     componentRows mirror slot.val 0 factors input = output := by
   intro input output
-  have inputSize : input.size = 28 := by cases mirror <;> simp [input,coded_size,scalar_size]
-  have outputSize : output.size = 28 := by cases mirror <;> simp [output,coded_size,scalar_size]
-  apply componentRows_split 28 26 (dim slot) slot mirror outerRows input output outer_size
+  have inputSize : input.size = 29 := by cases mirror <;> simp [input,coded_size,scalar_size]
+  have outputSize : output.size = 29 := by cases mirror <;> simp [output,coded_size,scalar_size]
+  apply componentRows_split 29 27 (dim slot) slot mirror outerRows input output outer_size
     inputSize outputSize (by decide) (Nat.le_refl _) (by decide) factors extent prefix_table
   · intro q hq
     cases mirror
@@ -22883,7 +22883,7 @@ theorem basis_bounds : BasisBounds := by
   obtain ⟨⟨⟨j,mask⟩,i⟩,listed,step⟩ := List.mem_flatMap.mp (List.mem_reverse.mp hp)
   have ⟨hj,hi,clear⟩ := pivot_bounds _ listed
   change pair ∈ (if j = i then [] else [(i,j),(j,i),(i,j)]) ++
-    (selected 28 mask).map (fun q => (i,q)) at step
+    (selected 29 mask).map (fun q => (i,q)) at step
   rcases List.mem_append.mp step with swap | spill
   · by_cases same : j = i
     · simp [same] at swap
@@ -22893,7 +22893,7 @@ theorem basis_bounds : BasisBounds := by
       · exact ⟨hj,hi,same⟩
       · exact ⟨hi,hj,Ne.symm same⟩
   · obtain ⟨q,hq,rfl⟩ := List.mem_map.mp spill
-    change q ∈ (List.range 28).filter mask.testBit at hq
+    change q ∈ (List.range 29).filter mask.testBit at hq
     obtain ⟨within,bit⟩ := List.mem_filter.mp hq
     refine ⟨hi,List.mem_range.mp within,?_⟩
     intro eq
@@ -22903,15 +22903,15 @@ theorem basis_bounds : BasisBounds := by
     simp [clear] at bit
 
 private theorem append_scope {p q : Program}
-    (hp : wires p ⊆ Finset.range 54) (hq : wires q ⊆ Finset.range 54) :
-    wires (p ++ q) ⊆ Finset.range 54 := by
+    (hp : wires p ⊆ Finset.range 55) (hq : wires q ⊆ Finset.range 55) :
+    wires (p ++ q) ⊆ Finset.range 55 := by
   rw [wires_append]
   exact Finset.union_subset hp hq
 
 private theorem cnot_scope (pairs : List (Wire × Wire))
-    (bounds : ∀ pair ∈ pairs, pair.1 < 28 ∧ pair.2 < 28 ∧ pair.1 ≠ pair.2) :
-    wires (cnotProgram pairs) ⊆ Finset.range 54 := by
-  have fits : Fits (· < 54) (cnotProgram pairs) := by
+    (bounds : ∀ pair ∈ pairs, pair.1 < 29 ∧ pair.2 < 29 ∧ pair.1 ≠ pair.2) :
+    wires (cnotProgram pairs) ⊆ Finset.range 55 := by
+  have fits : Fits (· < 55) (cnotProgram pairs) := by
     intro gate hg
     obtain ⟨⟨a,b⟩,hpair,rfl⟩ := List.mem_map.mp hg
     obtain ⟨ha,hb,sep⟩ := bounds (a,b) hpair
@@ -22919,11 +22919,11 @@ private theorem cnot_scope (pairs : List (Wire × Wire))
     intro q hq
     simp only [Instr.wires,Finset.mem_insert,Finset.mem_singleton] at hq
     rcases hq with rfl | rfl
-    · exact Nat.lt_trans ha (by decide : 28 < 54)
-    · exact Nat.lt_trans hb (by decide : 28 < 54)
+    · exact Nat.lt_trans ha (by decide : 29 < 55)
+    · exact Nat.lt_trans hb (by decide : 29 < 55)
   exact fun q hq => Finset.mem_range.mpr (CRTBarrel.Placement.support fits q hq)
 
-private theorem basis_scope : wires (cnotProgram outerOps) ⊆ Finset.range 54 :=
+private theorem basis_scope : wires (cnotProgram outerOps) ⊆ Finset.range 55 :=
   cnot_scope outerOps basis_bounds
 
 private theorem factors_used : ∀ pair ∈ factors, UsedField pair.1 := by
@@ -22932,70 +22932,70 @@ private theorem factors_used : ∀ pair ∈ factors, UsedField pair.1 := by
   simp only [factors, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> decide +kernel
 
-private theorem scalar_scope (mirror : Bool) : wires (components 28 mirror 0 factors) ⊆ Finset.range 54 := by
-  have fits := CRTBarrel.components_fits 28 mirror 0 factors (by decide +kernel) factors_used
+private theorem scalar_scope (mirror : Bool) : wires (components 29 mirror 0 factors) ⊆ Finset.range 55 := by
+  have fits := CRTBarrel.components_fits 29 mirror 0 factors (by decide +kernel) factors_used
   exact fun q hq => Finset.mem_range.mpr (CRTBarrel.Placement.support fits q hq)
 
-private theorem shift_scope (mirror : Bool) : wires (shiftProgram mirror) ⊆ Finset.range 54 := by
+private theorem shift_scope (mirror : Bool) : wires (shiftProgram mirror) ⊆ Finset.range 55 := by
   cases mirror <;> decide +kernel
 
 set_option maxRecDepth 7000 in
-private theorem correction_scope_forward : wires (corrections false) ⊆ Finset.range 54 := by
+private theorem correction_scope_forward : wires (corrections false) ⊆ Finset.range 55 := by
   decide +kernel
 
-private theorem correction_scope (mirror : Bool) : wires (corrections mirror) ⊆ Finset.range 54 := by
+private theorem correction_scope (mirror : Bool) : wires (corrections mirror) ⊆ Finset.range 55 := by
   cases mirror
   · exact correction_scope_forward
   · simpa only [← corrections_reverse, wires_reverse] using correction_scope_forward
 
 /-- Scope of both emitted gate orders, including the scalar correction wires. -/
 theorem logical_scope (mirror : Bool) : Scope mirror := by
-  have rev : wires (cnotProgram outerOps).reverse ⊆ Finset.range 54 := by
+  have rev : wires (cnotProgram outerOps).reverse ⊆ Finset.range 55 := by
     rw [wires_reverse]
     exact basis_scope
-  have body : wires (middle mirror) ⊆ Finset.range 54 := by
+  have body : wires (middle mirror) ⊆ Finset.range 55 := by
     cases mirror
     · exact append_scope (scalar_scope false) (append_scope (shift_scope false) (correction_scope false))
     · exact append_scope (correction_scope true) (append_scope (shift_scope true) (scalar_scope true))
-  change wires ((cnotProgram outerOps ++ middle mirror) ++ (cnotProgram outerOps).reverse) ⊆ Finset.range 54
+  change wires ((cnotProgram outerOps ++ middle mirror) ++ (cnotProgram outerOps).reverse) ⊆ Finset.range 55
   exact append_scope (append_scope basis_scope body) rev
 
-private def parityRow (i : Fin 2) : Nat := [201326593,134217731][i.val]?.getD 0
+private def parityRow (i : Fin 2) : Nat := [402653185,268435459][i.val]?.getD 0
 
 private def raised (slot : Fin 17) (i : Nat) : Nat :=
-  if shift slot ≤ i then clip slot 0 (26 + (i - shift slot)) else 0
+  if shift slot ≤ i then clip slot 0 (27 + (i - shift slot)) else 0
 
 private def layer (slot : Fin 17) (done : Nat) : Rows :=
-  Array.ofFn (fun q : Fin 28 =>
-    if q.val < 26 ∨ q.val - 26 < done then clip slot (shift slot) q.val
-    else raised slot (q.val - 26))
+  Array.ofFn (fun q : Fin 29 =>
+    if q.val < 27 ∨ q.val - 27 < done then clip slot (shift slot) q.val
+    else raised slot (q.val - 27))
 
-private theorem rows_size : outerRows.size = 28 := rfl
-@[simp] private theorem coded_size (slot : Fin 17) (k : Nat) : (coded slot k).size = 28 := by
+private theorem rows_size : outerRows.size = 29 := rfl
+@[simp] private theorem coded_size (slot : Fin 17) (k : Nat) : (coded slot k).size = 29 := by
   simp [coded, rows_size]
-@[simp] private theorem scalar_size (slot : Fin 17) : (scalarFrame slot).size = 28 := by
+@[simp] private theorem scalar_size (slot : Fin 17) : (scalarFrame slot).size = 29 := by
   simp [scalarFrame]
-@[simp] private theorem layer_size (slot : Fin 17) (done : Nat) : (layer slot done).size = 28 := by
+@[simp] private theorem layer_size (slot : Fin 17) (done : Nat) : (layer slot done).size = 29 := by
   simp [layer]
 
-private theorem coded_read (slot : Fin 17) (k q : Nat) (h : q < 28) :
+private theorem coded_read (slot : Fin 17) (k q : Nat) (h : q < 29) :
     read (coded slot k) q = clip slot k q := by
   simp [coded, clip, Matrix.read, rows_size, h]
 
-private theorem scalar_read (slot : Fin 17) (q : Nat) (h : q < 28) :
-    read (scalarFrame slot) q = clip slot (if q < 26 then shift slot else 0) q := by
+private theorem scalar_read (slot : Fin 17) (q : Nat) (h : q < 29) :
+    read (scalarFrame slot) q = clip slot (if q < 27 then shift slot else 0) q := by
   simp [scalarFrame, Matrix.read, h]
 
-private theorem layer_read (slot : Fin 17) (done q : Nat) (h : q < 28) :
+private theorem layer_read (slot : Fin 17) (done q : Nat) (h : q < 29) :
     read (layer slot done) q =
-      if q < 26 ∨ q - 26 < done then clip slot (shift slot) q else raised slot (q - 26) := by
+      if q < 27 ∨ q - 27 < done then clip slot (shift slot) q else raised slot (q - 27) := by
   simp [layer, Matrix.read, h]
 
 private theorem layer_done (slot : Fin 17) : layer slot 2 = coded slot (shift slot) := by
   apply Array.ext (by simp)
   intro q hq hc
-  have inBank : q < 28 := by simpa only [layer_size] using hq
-  have done : q < 26 ∨ q - 26 < 2 := Or.inr (by omega)
+  have inBank : q < 29 := by simpa only [layer_size] using hq
+  have done : q < 27 ∨ q - 27 < 2 := Or.inr (by omega)
   have eq := (layer_read slot 2 q inBank).trans (by simp only [if_pos done]; exact (coded_read slot _ q inBank).symm)
   simpa only [Matrix.read, Array.getElem?_eq_getElem hq, Array.getElem?_eq_getElem hc, Option.getD_some] using eq
 
@@ -23006,39 +23006,39 @@ private theorem parity_certificate : ∀ i : Fin 2,
 
 set_option maxRecDepth 5000 in
 private theorem quotient_certificate : ∀ (slot : Fin 17) (i : Fin 2),
-    (2 - shift slot ≤ i.val → clip slot 0 (26 + i.val) = 0) ∧
-    clip slot (shift slot) (26 + i.val) = raised slot i.val ^^^
+    (2 - shift slot ≤ i.val → clip slot 0 (27 + i.val) = 0) ∧
+    clip slot (shift slot) (27 + i.val) = raised slot i.val ^^^
       (if i.val < shift slot then clipShift (dim slot) (shift slot) (parityRow i) else 0) := by
   decide +kernel
 
-private theorem flags (rs : Rows) (sz : rs.size = 28) (slot : Fin 17)
+private theorem flags (rs : Rows) (sz : rs.size = 29) (slot : Fin 17)
     (x : Nat → Bool) (ph : Bool) : Flags slot (CRTBarrel.frame rs x (dim slot) slot.val ph) := by
   intro q hq
   simp [CRTBarrel.frame, Matrix.basis, sz, Nat.not_lt_of_ge hq]
 
-private theorem taps_low (i : Fin 2) (q : Wire) (mem : q ∈ taps i) : q < 26 := by
-  change q ∈ (List.range 26).filter (fun q => (mask i).testBit q) at mem
+private theorem taps_low (i : Fin 2) (q : Wire) (mem : q ∈ taps i) : q < 27 := by
+  change q ∈ (List.range 27).filter (fun q => (mask i).testBit q) at mem
   exact List.mem_range.mp (List.mem_filter.mp mem).1
 
 private theorem layer_parity (slot : Fin 17) (x : Nat → Bool) (ph : Bool) (done : Nat) (i : Fin 2) :
     CRTBarrel.xorAt (CRTBarrel.frame (layer slot done) x (dim slot) slot.val ph).basis (taps i) =
       rowValue x (clipShift (dim slot) (shift slot) (parityRow i)) (dim slot) := by
-  have eval (xs : List Wire) (low : ∀ q ∈ xs, q < 26) :
+  have eval (xs : List Wire) (low : ∀ q ∈ xs, q < 27) :
       CRTBarrel.xorAt (CRTBarrel.frame (layer slot done) x (dim slot) slot.val ph).basis xs =
         rowValue x (clipShift (dim slot) (shift slot) (xs.foldr (fun q z => read outerRows q ^^^ z) 0)) (dim slot) := by
     induction xs with
     | nil => simp [CRTBarrel.xorAt, clip_zero, CRTBarrel.Field.rowValue_zero]
     | cons q qs ih =>
-      have hlow : q < (26 : Nat) := low q (by simp)
-      have hbank : q < (28 : Nat) := Nat.lt_trans hlow (by decide : 26 < 28)
+      have hlow : q < (27 : Nat) := low q (by simp)
+      have hbank : q < (29 : Nat) := Nat.lt_trans hlow (by decide : 27 < 29)
       rw [CRTBarrel.xorAt, List.foldr_cons, clip_xor, rowValue_xor, ih (fun r hr => low r (List.mem_cons_of_mem _ hr))]
       simp only [CRTBarrel.frame, Matrix.basis, layer_size, if_pos hbank, layer_read slot done q hbank,
         if_pos (Or.inl hlow)]
   exact (eval (taps i) (taps_low i)).trans
     (congrArg (fun z => rowValue x (clipShift (dim slot) (shift slot) z) (dim slot)) (parity_certificate i))
 
-private theorem adjacent_layers (q i : Nat) (apart : q ≠ 26 + i) :
-    (q < 26 ∨ q - 26 < i) ↔ (q < 26 ∨ q - 26 < i + 1) := by
+private theorem adjacent_layers (q i : Nat) (apart : q ≠ 27 + i) :
+    (q < 27 ∨ q - 27 < i) ↔ (q < 27 ∨ q - 27 < i + 1) := by
   omega
 
 private theorem layer_step (mirror : Bool) (slot : Fin 17) (i : Fin 2) (x : Nat → Bool) (ph : Bool) :
@@ -23046,15 +23046,15 @@ private theorem layer_step (mirror : Bool) (slot : Fin 17) (i : Fin 2) (x : Nat 
       CRTBarrel.frame (layer slot (if mirror then i.val else i.val + 1)) x (dim slot) slot.val ph := by
   let current := if mirror then i.val + 1 else i.val
   let next := if mirror then i.val else i.val + 1
-  have target : dest i = 26 + i.val := rfl
+  have target : dest i = 27 + i.val := rfl
   apply State.extensionality
   · rfl
   · funext q
     by_cases hit : q = dest i
     · subst q
-      have bank : dest i < 28 := Nat.add_lt_add_left i.isLt 26
-      have low : ¬ dest i < 26 := Nat.not_lt_of_ge (Nat.le_add_right 26 i.val)
-      have index : dest i - 26 = i.val := Nat.add_sub_cancel_left 26 i.val
+      have bank : dest i < 29 := Nat.add_lt_add_left i.isLt 27
+      have low : ¬ dest i < 27 := Nat.not_lt_of_ge (Nat.le_add_right 27 i.val)
+      have index : dest i - 27 = i.val := Nat.add_sub_cancel_left 27 i.val
       have bit (done : Nat) : (CRTBarrel.frame (layer slot done) x (dim slot) slot.val ph).basis (dest i) =
           rowValue x (if i.val < done then clip slot (shift slot) (dest i) else raised slot i.val) (dim slot) := by
         simp only [CRTBarrel.frame, Matrix.basis, layer_size, if_pos bank, layer_read slot done _ bank, low,
@@ -23071,10 +23071,10 @@ private theorem layer_step (mirror : Bool) (slot : Fin 17) (i : Fin 2) (x : Nat 
     · change writeBit (CRTBarrel.frame (layer slot current) x (dim slot) slot.val ph).basis (dest i) _ q =
         (CRTBarrel.frame (layer slot next) x (dim slot) slot.val ph).basis q
       rw [writeBit, Function.update_of_ne hit]
-      by_cases bank : q < 28
-      · have apart : q ≠ 26 + i.val := fun eq => hit (eq.trans target.symm)
+      by_cases bank : q < 29
+      · have apart : q ≠ 27 + i.val := fun eq => hit (eq.trans target.symm)
         have adjacent := adjacent_layers q i.val apart
-        have same : (q < 26 ∨ q - 26 < current) ↔ (q < 26 ∨ q - 26 < next) := by
+        have same : (q < 27 ∨ q - 27 < current) ↔ (q < 27 ∨ q - 27 < next) := by
           cases mirror
           · exact adjacent
           · exact adjacent.symm
@@ -23108,7 +23108,7 @@ private theorem correction_inverse (slot : Fin 17) (x : Nat → Bool) (ph : Bool
   rw [layer_step_inverse slot ⟨1, by decide⟩ x ph, layer_step_inverse slot ⟨0, by decide⟩ x ph]
 
 private def quotientWord (slot : Fin 17) (x : Nat → Bool) : Fin 16 :=
-  ⟨fieldWord (2 - shift slot) (fun i => rowValue x (clip slot 0 (26 + i)) (dim slot)),
+  ⟨fieldWord (2 - shift slot) (fun i => rowValue x (clip slot 0 (27 + i)) (dim slot)),
     lt_of_lt_of_le (fieldWord_small ..) (by
       simpa using Nat.pow_le_pow_right (by decide : 0 < 2) (show 2 - shift slot ≤ 4 by omega))⟩
 
@@ -23117,7 +23117,7 @@ private theorem word_small (slot : Fin 17) (x : Nat → Bool) :
   fieldWord_small ..
 
 private theorem word_bit (slot : Fin 17) (x : Nat → Bool) (i : Nat) (hi : i < 2) :
-    (quotientWord slot x).val.testBit i = rowValue x (clip slot 0 (26 + i)) (dim slot) := by
+    (quotientWord slot x).val.testBit i = rowValue x (clip slot 0 (27 + i)) (dim slot) := by
   by_cases low : i < 2 - shift slot
   · exact fieldWord_bit _ _ _ low
   · have high : 2 - shift slot ≤ i := Nat.le_of_not_lt low
@@ -23143,18 +23143,18 @@ private theorem word_raised (slot : Fin 17) (x : Nat → Bool) (i : Nat) (hi : i
     exact word_bit slot x _ (by omega)
   · simp [raised, moved, CRTBarrel.Field.rowValue_zero]
 
-private theorem shiftPort_low : ∀ i : Fin 2, shiftPort i.val = 26 + i.val := by decide
+private theorem shiftPort_low : ∀ i : Fin 2, shiftPort i.val = 27 + i.val := by decide
 
 private theorem selector_projection : ∀ (slot : Fin 17) (q : Fin 4), 2 ≤ q.val →
-    28 ≤ shiftPort q.val ∧
-    CRTBarrel.flags 28 slot.val (shiftPort q.val) =
+    29 ≤ shiftPort q.val ∧
+    CRTBarrel.flags 29 slot.val (shiftPort q.val) =
       LateQuotientShiftTwo.admittedBit false false (LateQuotientShiftTwo.capShift (shift slot)) 0 q.val := by
   decide +kernel
 
-private theorem quotient_admission (shifted : Bool) (slot : Fin 17) (rs : Rows) (sz : rs.size = 28)
+private theorem quotient_admission (shifted : Bool) (slot : Fin 17) (rs : Rows) (sz : rs.size = 29)
     (x : Nat → Bool) (ph : Bool)
-    (qRows : ∀ i : Fin 2, read rs (26 + i.val) =
-      if shifted then raised slot i.val else clip slot 0 (26 + i.val)) :
+    (qRows : ∀ i : Fin 2, read rs (27 + i.val) =
+      if shifted then raised slot i.val else clip slot 0 (27 + i.val)) :
     QuotientFrame shifted slot (quotientWord slot x) (CRTBarrel.frame rs x (dim slot) slot.val ph) := by
   have small : (quotientWord slot x).val <
       2 ^ (LateQuotientShiftTwo.quotientWidth false - (LateQuotientShiftTwo.capShift (shift slot)).val) := by
@@ -23164,7 +23164,7 @@ private theorem quotient_admission (shifted : Bool) (slot : Fin 17) (rs : Rows) 
   intro q hq
   have bound : q < 4 := Finset.mem_range.mp hq
   by_cases low : q < 2
-  · have bank : 26 + q < 28 := Nat.add_lt_add_left low 26
+  · have bank : 27 + q < 29 := Nat.add_lt_add_left low 27
     rw [shiftPort_low ⟨q,low⟩]
     simp only [CRTBarrel.frame, Matrix.basis, sz, if_pos bank, qRows ⟨q,low⟩,
       LateQuotientShiftTwo.admittedBit, show LateQuotientShiftTwo.quotientWidth false = 2 from rfl,
@@ -23188,26 +23188,26 @@ private theorem shift_pair (slot : Fin 17) (x : Nat → Bool) (ph : Bool) (t : L
   have l : QuotientFrame false slot (quotientWord slot x) left := by
     apply quotient_admission false slot _ (scalar_size slot)
     intro i
-    change read (scalarFrame slot) (26 + i.val) = clip slot 0 (26 + i.val)
-    rw [scalar_read slot _ (Nat.add_lt_add_left i.isLt 26),
-      if_neg (Nat.not_lt_of_ge (Nat.le_add_right 26 i.val))]
+    change read (scalarFrame slot) (27 + i.val) = clip slot 0 (27 + i.val)
+    rw [scalar_read slot _ (Nat.add_lt_add_left i.isLt 27),
+      if_neg (Nat.not_lt_of_ge (Nat.le_add_right 27 i.val))]
   have r : QuotientFrame true slot (quotientWord slot x) right := by
     apply quotient_admission true slot _ (layer_size slot 0)
     intro i
-    change read (layer slot 0) (26 + i.val) = raised slot i.val
-    have non : ¬ (26 + i.val < 26 ∨ 26 + i.val - 26 < 0) := by omega
-    rw [layer_read slot 0 _ (Nat.add_lt_add_left i.isLt 26), if_neg non, Nat.add_sub_cancel_left]
+    change read (layer slot 0) (27 + i.val) = raised slot i.val
+    have non : ¬ (27 + i.val < 27 ∨ 27 + i.val - 27 < 0) := by omega
+    rw [layer_read slot 0 _ (Nat.add_lt_add_left i.isLt 27), if_neg non, Nat.add_sub_cancel_left]
   have agree : ∀ q, q ∉ (LateQuotientShiftTwo.ports false).image shiftPort → right.basis q = left.basis q := by
     intro q free
-    by_cases known : q < 28
-    · have below : q < 26 := by
+    by_cases known : q < 29
+    · have below : q < 27 := by
         by_contra! above
-        have eq : 26 + (q - 26) = q := Nat.add_sub_of_le above
-        have within : 26 + (q - 26) < 26 + 2 := eq.symm ▸ known
-        have high : q - 26 < 2 := Nat.lt_of_add_lt_add_left within
-        have port : q - 26 ∈ LateQuotientShiftTwo.ports false :=
+        have eq : 27 + (q - 27) = q := Nat.add_sub_of_le above
+        have within : 27 + (q - 27) < 27 + 2 := eq.symm ▸ known
+        have high : q - 27 < 2 := Nat.lt_of_add_lt_add_left within
+        have port : q - 27 ∈ LateQuotientShiftTwo.ports false :=
           Finset.mem_range.mpr (Nat.lt_trans high (by decide : 2 < 4))
-        exact free (Finset.mem_image.mpr ⟨q - 26, port, (shiftPort_low ⟨q - 26,high⟩).trans eq⟩)
+        exact free (Finset.mem_image.mpr ⟨q - 27, port, (shiftPort_low ⟨q - 27,high⟩).trans eq⟩)
       simp only [right, left, CRTBarrel.frame, Matrix.basis, layer_size, scalar_size, if_pos known,
         layer_read slot 0 q known, scalar_read slot q known, if_pos below, if_pos (Or.inl below)]
     · have ge := Nat.le_of_not_lt known
@@ -23241,12 +23241,12 @@ private theorem middle_run (scalar : ScalarAction) (slot : Fin 17) (mirror : Boo
 
 private theorem encode_run (coordinates : BasisCertificate) (bounds : BasisBounds) (slot : Fin 17)
     (k : Nat) (x : Nat → Bool) (ph : Bool) (t : List Bool) :
-    run (cnotProgram outerOps) t (CRTBarrel.frame (CRTBarrel.plain 28 (dim slot) k) x (dim slot) slot.val ph) =
+    run (cnotProgram outerOps) t (CRTBarrel.frame (CRTBarrel.plain 29 (dim slot) k) x (dim slot) slot.val ph) =
       CRTBarrel.frame (coded slot k) x (dim slot) slot.val ph := by
-  have mapped : applyOps outerOps (CRTBarrel.plain 28 (dim slot) k) = coded slot k := by
+  have mapped : applyOps outerOps (CRTBarrel.plain 29 (dim slot) k) = coded slot k := by
     rw [CRTBarrel.plain, apply_map outerOps (clipShift (dim slot) k) (clip_zero (dim slot) k)
-      (clip_xor (dim slot) k) (units 28), coordinates, coded]
-  have step := run_ops outerOps (CRTBarrel.plain 28 (dim slot) k) x (dim slot) (CRTBarrel.flags 28 slot.val) ph t
+      (clip_xor (dim slot) k) (units 29), coordinates, coded]
+  have step := run_ops outerOps (CRTBarrel.plain 29 (dim slot) k) x (dim slot) (CRTBarrel.flags 29 slot.val) ph t
     (fun pair hp => by simpa only [plain_size] using ⟨(bounds pair hp).1,(bounds pair hp).2.1⟩)
   rw [mapped] at step
   simpa only [CRTBarrel.frame, plain_size, coded_size] using step
@@ -23254,36 +23254,36 @@ private theorem encode_run (coordinates : BasisCertificate) (bounds : BasisBound
 private theorem decode_run (coordinates : BasisCertificate) (bounds : BasisBounds) (slot : Fin 17)
     (k : Nat) (x : Nat → Bool) (ph : Bool) (t : List Bool) :
     run (cnotProgram outerOps).reverse t (CRTBarrel.frame (coded slot k) x (dim slot) slot.val ph) =
-      CRTBarrel.frame (CRTBarrel.plain 28 (dim slot) k) x (dim slot) slot.val ph := by
+      CRTBarrel.frame (CRTBarrel.plain 29 (dim slot) k) x (dim slot) slot.val ph := by
   have step := reverse_cnots outerOps (fun pair hp => (bounds pair hp).2.2)
-    (CRTBarrel.frame (CRTBarrel.plain 28 (dim slot) k) x (dim slot) slot.val ph) [] t
+    (CRTBarrel.frame (CRTBarrel.plain 29 (dim slot) k) x (dim slot) slot.val ph) [] t
   rw [show cnotProgram outerOps.reverse = (cnotProgram outerOps).reverse from List.map_reverse,
     encode_run coordinates bounds] at step
   exact step
 
-/-- All measurement outcomes are allowed. The outer basis is the exact original 374-gate model. -/
+/-- All measurement outcomes are allowed. The outer basis is the exact original 373-gate model. -/
 theorem logical_run (coordinates : BasisCertificate) (bounds : BasisBounds) (scalar : ScalarAction)
     (slot : Fin 17) (mirror : Bool) (x : Nat → Bool) (ph : Bool) (t : List Bool) :
     run (logical mirror) t
-      (CRTBarrel.frame (CRTBarrel.plain 28 (dim slot) (entryShift mirror slot.val)) x (dim slot) slot.val ph) =
-      CRTBarrel.frame (CRTBarrel.plain 28 (dim slot) (exitShift mirror slot.val)) x (dim slot) slot.val ph := by
+      (CRTBarrel.frame (CRTBarrel.plain 29 (dim slot) (entryShift mirror slot.val)) x (dim slot) slot.val ph) =
+      CRTBarrel.frame (CRTBarrel.plain 29 (dim slot) (exitShift mirror slot.val)) x (dim slot) slot.val ph := by
   rw [logical, run_append, run_append, encode_run coordinates bounds, middle_run scalar,
     decode_run coordinates bounds]
 
 
 def bounds (mir : Bool) : Nat × Nat × Nat :=
-  if mir then (50, 6, 1622) else (50, 6, 1626)
+  if mir then (53, 7, 1735) else (53, 7, 1739)
 
 private theorem shift_price (mir : Bool) : CRTBarrel.Resources.count (shiftProgram mir) = ⟨1, 0, 3⟩ := by
   cases mir <;> decide +kernel
 
-private theorem correction_price (mir : Bool) : CRTBarrel.Resources.count (corrections mir) = ⟨2, 0, 114⟩ := by
+private theorem correction_price (mir : Bool) : CRTBarrel.Resources.count (corrections mir) = ⟨2, 0, 108⟩ := by
   cases mir <;> decide +kernel
 
 private theorem basis_prices :
-    CRTBarrel.Resources.count (cnotProgram outerOps) = ⟨0, 0, 374⟩ ∧
-      CRTBarrel.Resources.count (cnotProgram outerOps).reverse = ⟨0, 0, 374⟩ := by
-  have len : outerOps.length = 374 := by decide +kernel
+    CRTBarrel.Resources.count (cnotProgram outerOps) = ⟨0, 0, 373⟩ ∧
+      CRTBarrel.Resources.count (cnotProgram outerOps).reverse = ⟨0, 0, 373⟩ := by
+  have len : outerOps.length = 373 := by decide +kernel
   have h1 := (CRTBarrel.Resources.cxMap outerOps Prod.fst Prod.snd).trans
     (congrArg (fun k => (⟨0, 0, k⟩ : CRTBarrel.Resources.Count)) len)
   have h2 := (CRTBarrel.Resources.reverse (cnotProgram outerOps)).trans h1
@@ -23299,7 +23299,7 @@ theorem costs (mir : Bool) :
     CRTBarrel.Resources.count (logical mir) = ⟨(bounds mir).1, (bounds mir).2.1, (bounds mir).2.2⟩ := by
   have b := basis_prices.1
   have r := basis_prices.2
-  have f := CRTBarrel.Resources.components_count 28 mir 0 factors
+  have f := CRTBarrel.Resources.components_count 29 mir 0 factors
     (fun pair hp => CRTBarrel.field_count pair.1 (factors_used pair hp) mir)
   have s := shift_price mir
   have c := correction_price mir
@@ -23309,7 +23309,7 @@ theorem costs (mir : Bool) :
   · unfold logical middle
     exact (append_price (append_price b (append_price c (append_price s f))) r).trans (by decide +kernel)
 
-private theorem basis_fits : CRTBarrel.Placement.Fits (· < 54) (cnotProgram outerOps) := by
+private theorem basis_fits : CRTBarrel.Placement.Fits (· < 55) (cnotProgram outerOps) := by
   intro instr h
   change instr ∈ outerOps.map (fun (a, b) => Instr.CX a b) at h
   obtain ⟨⟨a, b⟩, member, rfl⟩ := List.mem_map.mp h
@@ -23319,14 +23319,14 @@ private theorem basis_fits : CRTBarrel.Placement.Fits (· < 54) (cnotProgram out
   simp only [Instr.wires, Finset.mem_insert, Finset.mem_singleton] at hq
   rcases hq with rfl | rfl <;> (unfold Wire at *; omega)
 
-theorem program_fits (mir : Bool) : CRTBarrel.Placement.Fits (· < 54) (logical mir) := by
+theorem program_fits (mir : Bool) : CRTBarrel.Placement.Fits (· < 55) (logical mir) := by
   have b := basis_fits
   have r := CRTBarrel.Placement.fits_reverse b
-  have s : CRTBarrel.Placement.Fits (· < 54) (shiftProgram mir) := by
+  have s : CRTBarrel.Placement.Fits (· < 55) (shiftProgram mir) := by
     cases mir <;> exact Late15EHelpers.coherent_fits (by decide +kernel)
-  have c : CRTBarrel.Placement.Fits (· < 54) (corrections mir) := by
+  have c : CRTBarrel.Placement.Fits (· < 55) (corrections mir) := by
     cases mir <;> exact Late15EHelpers.coherent_fits (by decide +kernel)
-  have f := CRTBarrel.components_fits 28 mir 0 factors (by decide +kernel) factors_used
+  have f := CRTBarrel.components_fits 29 mir 0 factors (by decide +kernel) factors_used
   cases mir
   · exact CRTBarrel.Placement.fits_append (CRTBarrel.Placement.fits_append b
       (CRTBarrel.Placement.fits_append f (CRTBarrel.Placement.fits_append s c))) r
@@ -23372,9 +23372,9 @@ set_option maxRecDepth 25000
 /-- Start tick of `e5`. -/
 abbrev sE5 : Nat := 440
 /-- Native shadow cutoff (`k = 10`). -/
-abbrev hE5 : Nat := 34
+abbrev hE5 : Nat := 33
 /-- The 15-frame cutoff of the entry cut (`sb15E 440 = 29`): `far hEnterE5 15 = far hE5 10`. -/
-abbrev hEnterE5 : Nat := 29
+abbrev hEnterE5 : Nat := 28
 /-- The stock cutoff at the exit 450 (`Shadow7.sbP 450`). -/
 abbrev nextHE5 : Nat := 24
 
@@ -24994,7 +24994,7 @@ theorem netE5_invol (q : Wire) : windowNetE5 (windowNetE5 q) = q := OB5.sig_invo
 
 theorem shapeE5_start : shapeE5.start = 440 := rfl
 theorem shapeE5_length : shapeE5.length = 10 := rfl
-theorem shapeE5_mid : shapeE5.mid = 44 := rfl
+theorem shapeE5_mid : shapeE5.mid = 43 := rfl
 
 attribute [local irreducible] shapeE5
 
@@ -25318,8 +25318,8 @@ end TickCutE5
 theorem liveWE5_lt_wpE5 : liveWE5 < wpE5 := by decide
 
 theorem geomE5_facts :
-    sE5 = 440 ∧ hE5 = 34 ∧ e0E5 = 1603 ∧ a0E5 = 501 ∧ b0E5 = 821 ∧ wpE5 = 29 ∧ adjWE5 = 28 ∧ liveWE5 = 28 ∧
-    lowsE5 = 7 ∧ nextWpE5 = 24 ∧ nextE0E5 = 1598 ∧ scrAE5 = 1613 ∧ scrBE5 = 1614 ∧
+    sE5 = 440 ∧ hE5 = 33 ∧ e0E5 = 1602 ∧ a0E5 = 500 ∧ b0E5 = 820 ∧ wpE5 = 30 ∧ adjWE5 = 29 ∧ liveWE5 = 29 ∧
+    lowsE5 = 8 ∧ nextWpE5 = 24 ∧ nextE0E5 = 1598 ∧ scrAE5 = 1613 ∧ scrBE5 = 1614 ∧
     bTopP sE5 = 858 ∧ bTopP (sE5 + 10) = 848 ∧ railP sE5 = 73 ∧ railP (sE5 + 10) = 63 := by
   decide +kernel
 
@@ -25507,20 +25507,20 @@ theorem enterE5_cov : WindowCovered.CoveredW enterE5 ∧ WindowCovered.CoveredW 
 /-! ### Leave counts, physicality, coverage, frame (`leave15E_*`) -/
 
 theorem scrE5_facts :
-    scrAE5 = 1613 ∧ scrBE5 = 1614 ∧ (∀ k < 10, poolWE5 (12 + k) = 513 + k) ∧
+    scrAE5 = 1613 ∧ scrBE5 = 1614 ∧ (∀ k < 10, poolWE5 (12 + k) = 512 + k) ∧
     (∀ i < adjWE5 - 1, poolWE5 i ≠ scrAE5 ∧ poolWE5 i ≠ scrBE5 ∨ i = 10 ∨ i = 11) := by
   refine ⟨by decide, by decide, ?_, ?_⟩
-  · have h : ∀ k : Fin 10, poolWE5 (12 + k.val) = 513 + k.val := by decide +kernel
+  · have h : ∀ k : Fin 10, poolWE5 (12 + k.val) = 512 + k.val := by decide +kernel
     exact fun k hk => h ⟨k, hk⟩
   · have h : ∀ i : Fin (adjWE5 - 1), poolWE5 i.val ≠ scrAE5 ∧ poolWE5 i.val ≠ scrBE5 ∨ i.val = 10 ∨ i.val = 11 := by
       decide +kernel
     exact fun i hi => h ⟨i, hi⟩
 
 private theorem leaveE5_gate_counts :
-    beforeE5.countP isCCX + afterPartE5.countP isCCX = 38 ∧
-    beforeE5.countP isMake + afterPartE5.countP isMake = 107 ∧
-    beforeE5.countP isPop + afterPartE5.countP isPop = 122 ∧
-    beforeE5.length + afterPartE5.length = 758 := by
+    beforeE5.countP isCCX + afterPartE5.countP isCCX = 39 ∧
+    beforeE5.countP isMake + afterPartE5.countP isMake = 111 ∧
+    beforeE5.countP isPop + afterPartE5.countP isPop = 125 ∧
+    beforeE5.length + afterPartE5.length = 776 := by
   decide +kernel
 
 private theorem leaveE5_gates_ok :
@@ -25530,12 +25530,12 @@ private theorem leaveE5_gates_ok :
 
 attribute [local irreducible] barrelE5 GateMirror.forward inverse toffoliCount measurementCount gateSlots in
 theorem leaveE5_counts :
-    toffoliCount leaveE5 = 145 + barrelE5T false ∧
-    toffoliCount leaveInvE5 = 160 + barrelE5T true ∧
-    measurementCount leaveE5 = 122 + barrelE5M false ∧
-    measurementCount leaveInvE5 = 107 + barrelE5M true ∧
-    gateSlots leaveE5 = 880 + barrelE5Slots false ∧
-    gateSlots leaveInvE5 = 865 + barrelE5Slots true := by
+    toffoliCount leaveE5 = 150 + barrelE5T false ∧
+    toffoliCount leaveInvE5 = 164 + barrelE5T true ∧
+    measurementCount leaveE5 = 125 + barrelE5M false ∧
+    measurementCount leaveInvE5 = 111 + barrelE5M true ∧
+    gateSlots leaveE5 = 901 + barrelE5Slots false ∧
+    gateSlots leaveInvE5 = 887 + barrelE5Slots true := by
   have hs := leaveE5_gate_counts
   have cb : Counts beforeE5 (beforeE5.countP isCCX) (beforeE5.countP isMake) (beforeE5.countP isPop)
       beforeE5.length := ⟨rfl, rfl, rfl, rfl⟩
@@ -25600,8 +25600,8 @@ theorem leaveE5_keeps (q : Wire) (hq : ¬ leaveBoxE5 q) (m : List Bool) (s : Sta
 theorem leaveE5_keeps_mirror (q : Wire) (hq : 2070 ≤ (q : Nat) + sE5) (m : List Bool) (s : State) :
     (run leaveE5 m s).basis q = s.basis q := by
   apply leaveE5_keeps q _ m s
-  have h1 : a0E5 = 501 := rfl
-  have h2 : b0E5 = 821 := rfl
+  have h1 : a0E5 = 500 := rfl
+  have h2 : b0E5 = 820 := rfl
   have h3 : bTopP sE5 = 858 := by decide
   unfold leaveBoxE5
   rw [h1, h2, h3]
@@ -25635,8 +25635,8 @@ theorem cells_rangeG440 (t : Nat) (ht : t ≤ 440) (q : Nat) (h : q ∈ cellsRes
 theorem keep_leaveE5 (t : Nat) (ht0 : 60 ≤ t) (ht1 : t ≤ 440) (q : Wire) (hq : q ∈ cellsRestoreP t)
     (s : State) (m : List Bool) :
     (run leaveE5 m s).basis q = s.basis q := by
-  have h1 : a0E5 = 501 := rfl
-  have h2 : b0E5 = 821 := rfl
+  have h1 : a0E5 = 500 := rfl
+  have h2 : b0E5 = 820 := rfl
   have h3 : bTopP sE5 = 858 := by decide
   have c := cells_rangeG440 t ht1 q hq
   rcases c with c | c | c
@@ -25721,8 +25721,8 @@ theorem e5_scope :
     wires leaveInvE5 ⊆ e5DomList.toFinset := by
   have hboxDom : ∀ q, leaveBoxE5 q → q ∈ e5DomList := fun q hq => by
     apply mem_e5Dom
-    have h1 : a0E5 = 501 := rfl
-    have h2 : b0E5 = 821 := rfl
+    have h1 : a0E5 = 500 := rfl
+    have h2 : b0E5 = 820 := rfl
     have h3 : bTopP sE5 = 858 := by decide
     unfold leaveBoxE5 at hq; rw [h1, h2, h3] at hq; simp only [sE5, Wire] at *; omega
   have hboxW : ∀ ops : List GateMirror.Gate, AllW leaveBoxE5 ops →
@@ -25774,23 +25774,23 @@ theorem routedE5_slots (a n : Nat) (_bound : a + n ≤ 10) :
 theorem e5_counts :
     toffoliCount enterE5 = 6 ∧ measurementCount enterE5 = 2 ∧ gateSlots enterE5 = 35 ∧
     toffoliCount enterInvE5 = 6 ∧ measurementCount enterInvE5 = 3 ∧ gateSlots enterInvE5 = 36 ∧
-    toffoliCount (routedE5 0 1) = 90 ∧ measurementCount (routedE5 0 1) = 45 ∧
-    toffoliCount (routedE5 1 9) = 810 ∧ measurementCount (routedE5 1 9) = 405 ∧
-    toffoliCount (unroutedE5 0 1) = 89 ∧ measurementCount (unroutedE5 0 1) = 45 ∧
-    toffoliCount (unroutedE5High 1 9) = 792 ∧ measurementCount (unroutedE5High 1 9) = 414 ∧
-    toffoliCount leaveE5 = 195 ∧ measurementCount leaveE5 = 128 ∧ gateSlots leaveE5 = 2506 ∧
-    toffoliCount leaveInvE5 = 210 ∧ measurementCount leaveInvE5 = 113 ∧ gateSlots leaveInvE5 = 2487 := by
+    toffoliCount (routedE5 0 1) = 88 ∧ measurementCount (routedE5 0 1) = 44 ∧
+    toffoliCount (routedE5 1 9) = 792 ∧ measurementCount (routedE5 1 9) = 396 ∧
+    toffoliCount (unroutedE5 0 1) = 87 ∧ measurementCount (unroutedE5 0 1) = 44 ∧
+    toffoliCount (unroutedE5High 1 9) = 774 ∧ measurementCount (unroutedE5High 1 9) = 405 ∧
+    toffoliCount leaveE5 = 203 ∧ measurementCount leaveE5 = 132 ∧ gateSlots leaveE5 = 2640 ∧
+    toffoliCount leaveInvE5 = 217 ∧ measurementCount leaveInvE5 = 118 ∧ gateSlots leaveInvE5 = 2622 := by
   have e := enterE5_counts
   have r0 := routedE5_counts 0 1 (by decide)
   have r1 := routedE5_counts 1 9 (by decide)
   have tc := TickCutE5.tailE5_counts
   have lv := leaveE5_counts
-  have bt : barrelE5T false = 50 ∧ barrelE5T true = 50 ∧ barrelE5M false = 6 ∧ barrelE5M true = 6 ∧
-      barrelE5Slots false = 1626 ∧ barrelE5Slots true = 1622 := by decide +kernel
-  have hh : hE5 + 11 = 45 := rfl
+  have bt : barrelE5T false = 53 ∧ barrelE5T true = 53 ∧ barrelE5M false = 7 ∧ barrelE5M true = 7 ∧
+      barrelE5Slots false = 1739 ∧ barrelE5Slots true = 1735 := by decide +kernel
+  have hh : hE5 + 11 = 44 := rfl
   rw [hh] at r0 r1
-  have h1t : toffoliCount (unroutedE5High 1 9) = 792 := by have := tc.1; rw [r1.2.2.1] at this; omega
-  have h1m : measurementCount (unroutedE5High 1 9) = 414 := by rw [tc.2.1, r1.2.2.2]
+  have h1t : toffoliCount (unroutedE5High 1 9) = 774 := by have := tc.1; rw [r1.2.2.1] at this; omega
+  have h1m : measurementCount (unroutedE5High 1 9) = 405 := by rw [tc.2.1, r1.2.2.2]
   refine ⟨e.1, e.2.2.1, e.2.2.2.2.1, e.2.1, e.2.2.2.1, e.2.2.2.2.2, by omega, by omega, by omega, by omega,
     by omega, by omega, h1t, h1m, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> omega
 
@@ -25835,9 +25835,9 @@ private theorem enter17_bwd_sub : wires EnterProof17.backward ⊆ Finset.range 1
   rw [← sup, EnterProof17.forward_all]; exact Finset.Subset.rfl
 
 /-- The concrete frame of the e5 enter (`EnterJ15E.frame` at `(440, 29)`; note `2 * 29 + 440 = 498`). -/
-theorem frame : sE5 = 440 ∧ hE = 29 ∧ wpE5 = 29 := by decide
+theorem frame : sE5 = 440 ∧ hE = 28 ∧ wpE5 = 30 := by decide
 
-theorem wpE5_val : wpE5 = 29 := by decide
+theorem wpE5_val : wpE5 = 30 := by decide
 
 theorem upperSites {q : Wire} (h : q ∈ RailPair.sites upperPairs) :
     (sE5 + hE + 33 ≤ q ∧ q + 2 < sE5 + hE + 33 + wpE5) ∨
@@ -26566,10 +26566,10 @@ private theorem split_sum (P A : List Program) (f : Program → Nat) :
 
 /-- e4's block (MixedWindow440's private `b15EF_e4_counts`): 1881 / 1018 forward, 1884 / 1006 reverse. -/
 theorem e4block_counts :
-    ((block15EF false ⟨3, by decide⟩ e4).map toffoliCount).sum = 1881 ∧
-    ((block15EF false ⟨3, by decide⟩ e4).map measurementCount).sum = 1018 ∧
-    ((block15ER false ⟨3, by decide⟩ e4).map toffoliCount).sum = 1884 ∧
-    ((block15ER false ⟨3, by decide⟩ e4).map measurementCount).sum = 1006 := by
+    ((block15EF false ⟨3, by decide⟩ e4).map toffoliCount).sum = 1878 ∧
+    ((block15EF false ⟨3, by decide⟩ e4).map measurementCount).sum = 1017 ∧
+    ((block15ER false ⟨3, by decide⟩ e4).map toffoliCount).sum = 1882 ∧
+    ((block15ER false ⟨3, by decide⟩ e4).map measurementCount).sum = 1004 := by
   have e := enter15E_counts e4
   have r0 := routed15E_counts e4 0 1 (by decide)
   have r1 := routed15E_counts e4 1 14 (by decide)
@@ -26581,7 +26581,7 @@ theorem e4block_counts :
   have pk := packW_counts false 425 415 (by decide) (by decide)
   have ar := archive15E_counts ⟨3, by decide⟩ false
   have lv := leave15E_counts e4
-  have hv : smallBits15E e4 = 36 ∧ adjW15E 425 = 36 ∧ liveW15E 425 = 36 ∧ lows15E 425 = 10 ∧
+  have hv : smallBits15E e4 = 36 ∧ adjW15E 425 = 36 ∧ liveW15E 425 = 36 ∧ lows15E 425 = 9 ∧
       barrel15ET 425 false = 68 ∧ barrel15ET 425 true = 68 ∧
       barrel15EM 425 false = 14 ∧ barrel15EM 425 true = 14 := by decide +kernel
   have hs4 : start15E e4 = 425 := rfl
@@ -26603,10 +26603,10 @@ attribute [local irreducible] toffoliCount measurementCount
 /-- Exact counts (P1 leave 195 / 210 T included): uncut window = 129121 - 333 + 1151 + 279 forward,
     128979 - 318 + 1159 + 267 reverse. -/
 theorem mixed450_counts :
-    toffoliCount forward450 = 130218 ∧
-    toffoliCount reverse450 = 130087 ∧
-    measurementCount forward450 = 67252 ∧
-    measurementCount reverse450 = 67121 := by
+    toffoliCount forward450 = 130203 ∧
+    toffoliCount reverse450 = 130072 ∧
+    measurementCount forward450 = 67245 ∧
+    measurementCount reverse450 = 67114 := by
   have h425 := mixed425_counts false
   have he4 := e4block_counts
   have p425 := Shadow7.portal_counts 425 (by decide)
@@ -26807,10 +26807,10 @@ theorem mixedCut450_run_eq :
    funext fun m => funext fun s => rev_mixed450_cut.run_eq m s⟩
 
 theorem mixedCut450_counts :
-    toffoliCount forward450Cut = 130118 ∧
-    toffoliCount reverse450Cut = 129987 ∧
-    measurementCount forward450Cut = 67252 ∧
-    measurementCount reverse450Cut = 67121 := by
+    toffoliCount forward450Cut = 130103 ∧
+    toffoliCount reverse450Cut = 129972 ∧
+    measurementCount forward450Cut = 67245 ∧
+    measurementCount reverse450Cut = 67114 := by
   have hmc := mixed450_counts
   have htf := fwd_mixed450_cut.tc_eq
   have htr := rev_mixed450_cut.tc_eq
@@ -27232,10 +27232,10 @@ attribute [local irreducible] Shadow7.portalP Shadow7.portalInvP
   enterP15E enterInvP15E leaveP15E leaveInvP15E
   routed15E unrouted15E TickCut15E.unrouted15EHigh in
 theorem core450Cut_counts_rel :
-    toffoliCount core450FC + 141 = 2114 + toffoliCount coreE5F ∧
-    measurementCount core450FC + 82 = 1188 + measurementCount coreE5F ∧
-    toffoliCount core450RC + 114 = 2113 + toffoliCount coreE5R ∧
-    measurementCount core450RC + 109 = 1175 + measurementCount coreE5R := by
+    toffoliCount core450FC + 141 = 2111 + toffoliCount coreE5F ∧
+    measurementCount core450FC + 82 = 1187 + measurementCount coreE5F ∧
+    toffoliCount core450RC + 114 = 2111 + toffoliCount coreE5R ∧
+    measurementCount core450RC + 109 = 1173 + measurementCount coreE5R := by
   have hc := TailB1.coreCut_counts
   have hs := core425_split
   have hs5 := core450_split
@@ -27252,8 +27252,8 @@ theorem core450Cut_counts_rel :
 /-- Exact e5-part counts from P1's `e5_counts` (CRT barrel, B = 50), P2's `ArchiveE5.archiveE5_counts true`,
 `park450_counts` and `Shadow7.portal_counts 450` (`wpP 450 = 24`). -/
 theorem coreE5_counts :
-    toffoliCount coreE5F = 1258 ∧ measurementCount coreE5F = 695 ∧
-    toffoliCount coreE5R = 1241 ∧ measurementCount coreE5R = 707 := by
+    toffoliCount coreE5F = 1246 ∧ measurementCount coreE5F = 689 ∧
+    toffoliCount coreE5R = 1228 ∧ measurementCount coreE5R = 702 := by
   have e := e5_counts
   have a := ArchiveE5.archiveE5_counts true
   have pk := ParkEndpoint450.park450_counts
@@ -27280,8 +27280,8 @@ theorem coreE5_slots_le : gateSlots coreE5F ≤ 72000 ∧ gateSlots coreE5R ≤ 
   omega
 
 theorem core450Cut_counts :
-    toffoliCount core450FC = 3231 ∧ measurementCount core450FC = 1801 ∧
-    toffoliCount core450RC = 3240 ∧ measurementCount core450RC = 1773 := by
+    toffoliCount core450FC = 3216 ∧ measurementCount core450FC = 1794 ∧
+    toffoliCount core450RC = 3225 ∧ measurementCount core450RC = 1766 := by
   have h := core450Cut_counts_rel
   have e := coreE5_counts
   omega
@@ -27675,10 +27675,10 @@ theorem segCore450X_sound :
 
 /-- Counts of the X core against dadon's cut core: each X core is 8 T below the Cut-1 core. -/
 theorem core450X_counts_rel :
-    toffoliCount core450FX + 149 = 2114 + toffoliCount coreE5F ∧
-    measurementCount core450FX + 82 = 1188 + measurementCount coreE5F ∧
-    toffoliCount core450RX + 122 = 2113 + toffoliCount coreE5R ∧
-    measurementCount core450RX + 109 = 1175 + measurementCount coreE5R := by
+    toffoliCount core450FX + 149 = 2111 + toffoliCount coreE5F ∧
+    measurementCount core450FX + 82 = 1187 + measurementCount coreE5F ∧
+    toffoliCount core450RX + 122 = 2111 + toffoliCount coreE5R ∧
+    measurementCount core450RX + 109 = 1173 + measurementCount coreE5R := by
   have hc := core450Cut_counts_rel
   have a1 := coreF450X_cut.tc_eq
   have a2 := coreF450X_cut.mc_eq
@@ -27701,8 +27701,8 @@ theorem core450X_counts_rel :
   omega
 
 theorem core450X_counts :
-    toffoliCount core450FX = 3223 ∧ measurementCount core450FX = 1801 ∧
-    toffoliCount core450RX = 3232 ∧ measurementCount core450RX = 1773 := by
+    toffoliCount core450FX = 3208 ∧ measurementCount core450FX = 1794 ∧
+    toffoliCount core450RX = 3217 ∧ measurementCount core450RX = 1766 := by
   have h := core450X_counts_rel
   have e := coreE5_counts
   omega
@@ -38137,10 +38137,10 @@ theorem reverse_run_eq440 : run reverse440M = run MixedWindow440.reverse440 := b
   exact h1.trans MixedWindow440.mixedCut440_run_eq.2
 
 theorem mixed440_counts :
-    toffoliCount forward440M = 128801 ∧
-    toffoliCount reverse440M = 128659 ∧
-    measurementCount forward440M = 66648 ∧
-    measurementCount reverse440M = 66532 := by
+    toffoliCount forward440M = 128798 ∧
+    toffoliCount reverse440M = 128657 ∧
+    measurementCount forward440M = 66647 ∧
+    measurementCount reverse440M = 66530 := by
   have h0 := MixedWindow440.mixedCut440_counts
   have ft := fwdRel440.tc_eq; have fm := fwdRel440.mc_eq
   have rt := revRel440.tc_eq; have rm := revRel440.mc_eq
@@ -38615,20 +38615,20 @@ private theorem walkFalse440 (c : Cost) (tail f r : Nat)
 
 attribute [local irreducible] Shadow20.MergeCut.forward440M Shadow20.MergeCut.reverse440M forward440 backward440 in
 theorem exactWalksFalse440 (tail : Nat) :
-    toffoliCount (forward440 tail) + 40555 = toffoliCount (Stair44WalkRun.forward false (425 + tail)) ∧
-    toffoliCount (backward440 tail) + 40678 = toffoliCount (Stair44WalkRun.backward false (425 + tail)) ∧
-    measurementCount (forward440 tail) + 18209 = measurementCount (Stair44WalkRun.forward false (425 + tail)) ∧
-    measurementCount (backward440 tail) + 17978 = measurementCount (Stair44WalkRun.backward false (425 + tail)) := by
+    toffoliCount (forward440 tail) + 40558 = toffoliCount (Stair44WalkRun.forward false (425 + tail)) ∧
+    toffoliCount (backward440 tail) + 40680 = toffoliCount (Stair44WalkRun.backward false (425 + tail)) ∧
+    measurementCount (forward440 tail) + 18210 = measurementCount (Stair44WalkRun.forward false (425 + tail)) ∧
+    measurementCount (backward440 tail) + 17980 = measurementCount (Stair44WalkRun.backward false (425 + tail)) := by
   have sf := StockWindowCosts420.stock440from45 false
   have mcw := Shadow20.MergeCut.mixed440_counts
   have htc : tc.measure = toffoliCount := rfl
   have hmc : mc.measure = measurementCount := rfl
-  have t := walkFalse440 tc tail 40555 40678
-    (by rw [htc]; exact subEq 40555 mcw.1 sf.1 rfl)
-    (by rw [htc]; exact subEq 40678 mcw.2.1 sf.2.2.1 rfl)
-  have mv := walkFalse440 mc tail 18209 17978
-    (by rw [hmc]; exact subEq 18209 mcw.2.2.1 sf.2.1 rfl)
-    (by rw [hmc]; exact subEq 17978 mcw.2.2.2 sf.2.2.2 rfl)
+  have t := walkFalse440 tc tail 40558 40680
+    (by rw [htc]; exact subEq 40558 mcw.1 sf.1 rfl)
+    (by rw [htc]; exact subEq 40680 mcw.2.1 sf.2.2.1 rfl)
+  have mv := walkFalse440 mc tail 18210 17980
+    (by rw [hmc]; exact subEq 18210 mcw.2.2.1 sf.2.1 rfl)
+    (by rw [hmc]; exact subEq 17980 mcw.2.2.2 sf.2.2.2 rfl)
   rw [htc] at t; rw [hmc] at mv
   exact ⟨t.1, t.2, mv.1, mv.2⟩
 
@@ -40099,8 +40099,8 @@ theorem mixed440_slots :
   have ar3 := arch15E_slots_le ⟨3, by decide⟩ false
   have wp1 := packW_slots_le false 425 415 (by decide)
   have wp2 := packW_slots_le false 440 430 (by decide)
-  have hlvF : gateSlots (Shadow15End.leaveP15E Shadow20.MixedWindow425.e4) = 3951 := lv.2.2.2.2.1.trans (by decide)
-  have hlvR : gateSlots (Shadow15End.leaveInvP15E Shadow20.MixedWindow425.e4) = 3927 := lv.2.2.2.2.2.trans (by decide)
+  have hlvF : gateSlots (Shadow15End.leaveP15E Shadow20.MixedWindow425.e4) = 3944 := lv.2.2.2.2.1.trans (by decide)
+  have hlvR : gateSlots (Shadow15End.leaveInvP15E Shadow20.MixedWindow425.e4) = 3919 := lv.2.2.2.2.2.trans (by decide)
   have hp440F : gateSlots (Shadow7.portalInvP 440) = 602 := p440.2.2.2.2.2.trans (by decide)
   have hp440R : gateSlots (Shadow7.portalP 440) = 629 := p440.2.2.2.2.1.trans (by decide)
   have htailF : ((Shadow20.MixedWindow425.block15EF false ⟨3, by decide⟩ Shadow20.MixedWindow425.e4 ++
@@ -47473,7 +47473,7 @@ def swE5 : Program :=
       (ECDSAAdd.Entrant.IntegerPacket.ports Shadow10End.shapeE5 0).bh)
 
 /-- `port15E` at the enter frame `(s, h) = (440, 29)` (EnterJE5.ports order). -/
-def portE5 (q : Wire) : Wire := [455, 456, 500, 830, 501, 831, 1608, 832, 1605].getD q 0
+def portE5 (q : Wire) : Wire := [455, 456, 499, 829, 500, 830, 1607, 831, 1604].getD q 0
 
 def nPE5 : Nat := Shadow10End.hE5 + 11
 
@@ -47744,10 +47744,10 @@ theorem reverse_run_eq450 : run reverse450M = run MixedWindow450.reverse450 := b
 
 /-- Exact counts with merges (a), (b), (c): 130218 - 100 - 253 forward, 130087 - 100 - 254 reverse. -/
 theorem mixed450_counts :
-    toffoliCount forward450M = 129865 ∧
-    toffoliCount reverse450M = 129733 ∧
-    measurementCount forward450M = 67252 ∧
-    measurementCount reverse450M = 67121 := by
+    toffoliCount forward450M = 129850 ∧
+    toffoliCount reverse450M = 129718 ∧
+    measurementCount forward450M = 67245 ∧
+    measurementCount reverse450M = 67114 := by
   have h0 := MixedWindow450.mixedCut450_counts
   have ft := fwdRel450.tc_eq; have fm := fwdRel450.mc_eq
   have rt := revRel450.tc_eq; have rm := revRel450.mc_eq
@@ -47812,10 +47812,10 @@ private theorem walkFalse450 (c : Cost) (tail : Nat) :
 /-- Contract C4: exact d = false walk counts with the exit-450 window (shape of `exactWalksFalse440`).
     Against 440 (`+ 40555 / 40678 / 18209 / 17978`) the walks save 264 T / 258 T. -/
 theorem exactWalksFalse450 (tail : Nat) :
-    toffoliCount (forward450 tail) + 40819 = toffoliCount (Stair44WalkRun.forward false (435 + tail)) ∧
-    toffoliCount (backward450 tail) + 40936 = toffoliCount (Stair44WalkRun.backward false (435 + tail)) ∧
-    measurementCount (forward450 tail) + 18278 = measurementCount (Stair44WalkRun.forward false (435 + tail)) ∧
-    measurementCount (backward450 tail) + 18048 = measurementCount (Stair44WalkRun.backward false (435 + tail)) := by
+    toffoliCount (forward450 tail) + 40834 = toffoliCount (Stair44WalkRun.forward false (435 + tail)) ∧
+    toffoliCount (backward450 tail) + 40951 = toffoliCount (Stair44WalkRun.backward false (435 + tail)) ∧
+    measurementCount (forward450 tail) + 18285 = measurementCount (Stair44WalkRun.forward false (435 + tail)) ∧
+    measurementCount (backward450 tail) + 18055 = measurementCount (Stair44WalkRun.backward false (435 + tail)) := by
   have sf := StockWindowCosts420.stock450from45 false
   have mcw := Shadow20.MergeCut.mixed450_counts
   have t := walkFalse450 tc tail
@@ -47901,8 +47901,8 @@ private theorem e4block_slots :
   have lv4 := Shadow15End.leave15E_counts Shadow20.MixedWindow425.e4
   have ar3 := arch15E_slots_le ⟨3, by decide⟩ false
   have wp1 := packW_slots_le false 425 415 (by decide)
-  have hv : Shadow15End.adjW15E 425 = 36 ∧ Shadow15End.liveW15E 425 = 36 ∧ Shadow15End.lows15E 425 = 10 ∧
-      Shadow15End.nextWp15E 425 = 29 ∧ Shadow15End.barrel15ESlots 425 false = 2722 ∧
+  have hv : Shadow15End.adjW15E 425 = 36 ∧ Shadow15End.liveW15E 425 = 36 ∧ Shadow15End.lows15E 425 = 9 ∧
+      Shadow15End.nextWp15E 425 = 30 ∧ Shadow15End.barrel15ESlots 425 false = 2722 ∧
       Shadow15End.barrel15ESlots 425 true = 2718 := by decide +kernel
   have hs4 : Shadow15End.start15E Shadow20.MixedWindow425.e4 = 425 := rfl
   rw [hs4] at lv4
@@ -48326,7 +48326,7 @@ def edge34P : PEdge :=
     after the e5 pair merge has taken pairs 43, 44). -/
 def edge45P : PEdge :=
   ⟨MixedFredCut425.leave15EC e4, MixedFredCut425.unleave15EC e4, leaveClose15E (start15E e4),
-   eE5, iE5, rE5, uE5, 440, nPE5, 35, 8⟩
+   eE5, iE5, rE5, uE5, 440, nPE5, 35, 7⟩
 
 set_option maxRecDepth 100000 in
 theorem edge34_fwd : edge34P.FwdFacts := by unfold PEdge.FwdFacts; decide +kernel
@@ -48343,15 +48343,15 @@ theorem edge45_rev : edge45P.RevFacts := by unfold PEdge.RevFacts; decide +kerne
 
 theorem edge34_localF : LRel 8 edge34P.newF edge34P.oldF := edge34P.localF edge34_fwd edge34_cost
 theorem edge34_localR : LRel 8 edge34P.newR edge34P.oldR := edge34P.localR edge34_fwd edge34_rev
-theorem edge45_localF : LRel 8 edge45P.newF edge45P.oldF := edge45P.localF edge45_fwd edge45_cost
-theorem edge45_localR : LRel 8 edge45P.newR edge45P.oldR := edge45P.localR edge45_fwd edge45_rev
+theorem edge45_localF : LRel 7 edge45P.newF edge45P.oldF := edge45P.localF edge45_fwd edge45_cost
+theorem edge45_localR : LRel 7 edge45P.newR edge45P.oldR := edge45P.localR edge45_fwd edge45_rev
 
 /-- The `e4 → e5` edge on its own (walk frame), for the kernel cores (P4a). -/
 def newF45 : List Program := edge45P.newF
 def newR45 : List Program := edge45P.newR
 
-theorem edge45F : Rel 8 newF45.flatten [MixedFredCut425.leave15EC e4, eE5, rE5].flatten := edge45_localF
-theorem edge45R : Rel 8 newR45.flatten [uE5, iE5, MixedFredCut425.unleave15EC e4].flatten := edge45_localR
+theorem edge45F : Rel 7 newF45.flatten [MixedFredCut425.leave15EC e4, eE5, rE5].flatten := edge45_localF
+theorem edge45R : Rel 7 newR45.flatten [uE5, iE5, MixedFredCut425.unleave15EC e4].flatten := edge45_localR
 
 
 /-! ### (1+c) Lower-5 exit merge at 450 (5 T each way; the 450 form of merge440's lower-8 merge)
@@ -48623,8 +48623,8 @@ theorem exitF_relP : LRel 5 exitNew450F exitOld450F := by
 
 def forwardSuffix450P : List Program := edge34P.newF ++ (mid4F ++ (edge45P.newF ++ (mid5F ++ exitNew450F)))
 
-theorem suffixF_relP : LRel 21 forwardSuffix450P forwardSuffix450 := by
-  have hAll : LRel (8 + (0 + (8 + (0 + 5))))
+theorem suffixF_relP : LRel 20 forwardSuffix450P forwardSuffix450 := by
+  have hAll : LRel (8 + (0 + (7 + (0 + 5))))
       (edge34P.newF ++ (mid4F ++ (edge45P.newF ++ (mid5F ++ exitNew450F))))
       (edge34P.oldF ++ (mid4F ++ (edge45P.oldF ++ (mid5F ++ exitOld450F)))) :=
     edge34_localF.app ((LRel.refl mid4F).app (edge45_localF.app ((LRel.refl mid5F).app exitF_relP)))
@@ -48640,12 +48640,12 @@ def interiorFC450P : List Program :=
     exit merge. -/
 def forward450MP : Program := interiorFC450P.flatten
 
-theorem fwdRelMP : Rel 21 forward450MP forward450M := by
+theorem fwdRelMP : Rel 20 forward450MP forward450M := by
   have h := (LRel.refl (interiorPrefixF false)).app
     ((LRel.refl (interiorEdges.flatMap (fun e => e.newF ++ interiorBodyF false e.right))).app suffixF_relP)
-  exact (h.cast (by decide) : LRel 21 interiorFC450P interiorFC450)
+  exact (h.cast (by decide) : LRel 20 interiorFC450P interiorFC450)
 
-theorem fwdRel450P : Rel 274 forward450MP MixedWindow450.forward450Cut :=
+theorem fwdRel450P : Rel 273 forward450MP MixedWindow450.forward450Cut :=
   (Rel.trans fwdRelMP fwdRel450).cast (by decide)
 
 def headOld450R : List Program :=
@@ -48665,8 +48665,8 @@ theorem head_relP : LRel 5 headNew450R headOld450R := by
 
 def reversePrefix450P : List Program := headNew450R ++ (mid5R ++ (edge45P.newR ++ (mid4R ++ edge34P.newR)))
 
-theorem prefixR_relP : LRel 21 reversePrefix450P reversePrefix450 := by
-  have hAll : LRel (5 + (0 + (8 + (0 + 8))))
+theorem prefixR_relP : LRel 20 reversePrefix450P reversePrefix450 := by
+  have hAll : LRel (5 + (0 + (7 + (0 + 8))))
       (headNew450R ++ (mid5R ++ (edge45P.newR ++ (mid4R ++ edge34P.newR))))
       (headOld450R ++ (mid5R ++ (edge45P.oldR ++ (mid4R ++ edge34P.oldR)))) :=
     head_relP.app ((LRel.refl mid5R).app (edge45_localR.app ((LRel.refl mid4R).app edge34_localR)))
@@ -48682,16 +48682,16 @@ def interiorRC450P : List Program :=
 /-- The late450+ `d = false` reverse window. -/
 def reverse450MP : Program := interiorRC450P.flatten
 
-theorem interiorRP_rel : LRel 21 interiorRC450P interiorRC450 := by
+theorem interiorRP_rel : LRel 20 interiorRC450P interiorRC450 := by
   unfold interiorRC450P interiorRC450 interiorPrefixR450
   exact (prefixR_relP.app (LRel.refl
       [TickCut15E.unrouted15EHigh e3 1 14, archiveRestoreP15E ⟨2, by decide⟩ false,
        MixedWindow.unpackW false 410 400])).app
     (LRel.refl (interiorEdges.reverse.flatMap (fun e => InteriorEdge.newR e ++ interiorBodyR false e.left) ++ interiorSuffixR))
 
-theorem revRelMP : Rel 21 reverse450MP reverse450M := interiorRP_rel
+theorem revRelMP : Rel 20 reverse450MP reverse450M := interiorRP_rel
 
-theorem revRel450P : Rel 275 reverse450MP MixedWindow450.reverse450Cut :=
+theorem revRel450P : Rel 274 reverse450MP MixedWindow450.reverse450Cut :=
   (Rel.trans revRelMP revRel450).cast (by decide)
 
 theorem run_eq450P : run forward450MP = run MixedWindow450.forward450 :=
@@ -48702,10 +48702,10 @@ theorem reverse_run_eq450P : run reverse450MP = run MixedWindow450.reverse450 :=
 
 /-- Exact counts: late450's 129865 / 129733 T minus 8 (`edge34`) + 8 (`edge45`) + 5 (lower-5) each way. -/
 theorem mixed450P_counts :
-    toffoliCount forward450MP = 129844 ∧
-    toffoliCount reverse450MP = 129712 ∧
-    measurementCount forward450MP = 67252 ∧
-    measurementCount reverse450MP = 67121 := by
+    toffoliCount forward450MP = 129830 ∧
+    toffoliCount reverse450MP = 129698 ∧
+    measurementCount forward450MP = 67245 ∧
+    measurementCount reverse450MP = 67114 := by
   have h0 := mixed450_counts
   have ft := fwdRelMP.tc_eq; have fm := fwdRelMP.mc_eq
   have rt := revRelMP.tc_eq; have rm := revRelMP.mc_eq
@@ -48761,10 +48761,10 @@ private theorem walkFalse450P_add (c : Cost) (tail : Nat) :
 
 /-- late450+ walk counts: against `exactWalksFalse450` (`+ 40819 / 40936`) each walk saves 21 T. -/
 theorem exactWalksFalse450P (tail : Nat) :
-    toffoliCount (forward450P tail) + 40840 = toffoliCount (Stair44WalkRun.forward false (435 + tail)) ∧
-    toffoliCount (backward450P tail) + 40957 = toffoliCount (Stair44WalkRun.backward false (435 + tail)) ∧
-    measurementCount (forward450P tail) + 18278 = measurementCount (Stair44WalkRun.forward false (435 + tail)) ∧
-    measurementCount (backward450P tail) + 18048 = measurementCount (Stair44WalkRun.backward false (435 + tail)) := by
+    toffoliCount (forward450P tail) + 40854 = toffoliCount (Stair44WalkRun.forward false (435 + tail)) ∧
+    toffoliCount (backward450P tail) + 40971 = toffoliCount (Stair44WalkRun.backward false (435 + tail)) ∧
+    measurementCount (forward450P tail) + 18285 = measurementCount (Stair44WalkRun.forward false (435 + tail)) ∧
+    measurementCount (backward450P tail) + 18055 = measurementCount (Stair44WalkRun.backward false (435 + tail)) := by
   have sf := StockWindowCosts420.stock450from45 false
   have mcw := Shadow20.MergeCut.mixed450P_counts
   have t := walkFalse450P_add tc tail
@@ -49032,25 +49032,25 @@ theorem RY_split : core450RY = preRY ++ (dropCtl 440 (enterInv15EC e4) ++ dropCt
     List.append_nil, List.append_assoc]
 
 /-- The e4 -> e5 seam inside the forward core: P3's `edge45F` (Rel 8) on top of `pairFE5` (Rel 2). -/
-theorem seamF_rel : Shadow20.MergeCut.Rel 10 Shadow20.MergeCut.newF45.flatten (leave15EC e4 ++ (enterE5C ++ routedE5 0 1)) := by
+theorem seamF_rel : Shadow20.MergeCut.Rel 9 Shadow20.MergeCut.newF45.flatten (leave15EC e4 ++ (enterE5C ++ routedE5 0 1)) := by
   have h1 := Shadow20.MergeCut.edge45F
   have h2 := (Shadow20.MergeCut.Rel.refl (leave15EC e4)).app Shadow20.MergeCut.pairFE5
   simp only [List.flatten_cons, List.flatten_nil, List.append_nil] at h1
   exact (h1.trans h2).cast (by norm_num)
 
 /-- The e4 -> e5 seam inside the reverse core: P3's `edge45R` (Rel 8) on top of `pairRE5` (Rel 2). -/
-theorem seamR_rel : Shadow20.MergeCut.Rel 10 Shadow20.MergeCut.newR45.flatten ((unroutedE5 0 1 ++ enterInvE5C) ++ unleave15EC e4) := by
+theorem seamR_rel : Shadow20.MergeCut.Rel 9 Shadow20.MergeCut.newR45.flatten ((unroutedE5 0 1 ++ enterInvE5C) ++ unleave15EC e4) := by
   have h1 := Shadow20.MergeCut.edge45R
   have h2 := Shadow20.MergeCut.pairRE5.app (Shadow20.MergeCut.Rel.refl (unleave15EC e4))
   simp only [List.flatten_cons, List.flatten_nil, List.append_nil] at h1
   rw [List.append_assoc Shadow20.MergeCut.uE5] at h2
   exact (h1.trans h2).cast (by norm_num)
 
-theorem restF_rel : Shadow20.MergeCut.Rel 10 restFY restFX := by
+theorem restF_rel : Shadow20.MergeCut.Rel 9 restFY restFX := by
   unfold restFY restFX
   exact ((Shadow20.MergeCut.Rel.refl midF).app (seamF_rel.app (Shadow20.MergeCut.Rel.refl tailF))).cast (by norm_num)
 
-theorem preR_rel : Shadow20.MergeCut.Rel 10 preRY preRX := by
+theorem preR_rel : Shadow20.MergeCut.Rel 9 preRY preRX := by
   unfold preRY preRX
   exact ((Shadow20.MergeCut.Rel.refl headR).app (seamR_rel.app (Shadow20.MergeCut.Rel.refl midR))).cast (by norm_num)
 
@@ -49079,9 +49079,9 @@ theorem nw440 (P : Program) (h : P.all (fun i => decide (writeTarget i ≠ 440))
 
 /-- Exact: the Y cores are 49 / 48 T below the X cores; same measurements. -/
 theorem core450Y_counts_rel :
-    toffoliCount core450FY + 49 = toffoliCount TailB2.core450FX ∧
+    toffoliCount core450FY + 48 = toffoliCount TailB2.core450FX ∧
     measurementCount core450FY = measurementCount TailB2.core450FX ∧
-    toffoliCount core450RY + 48 = toffoliCount TailB2.core450RX ∧
+    toffoliCount core450RY + 47 = toffoliCount TailB2.core450RX ∧
     measurementCount core450RY = measurementCount TailB2.core450RX := by
   have t1 := restF_rel.tc_eq
   have m1 := restF_rel.mc_eq
@@ -49093,8 +49093,8 @@ theorem core450Y_counts_rel :
   refine ⟨by omega, by omega, by omega, by omega⟩
 
 theorem core450Y_counts :
-    toffoliCount core450FY = 3174 ∧ measurementCount core450FY = 1801 ∧
-    toffoliCount core450RY = 3184 ∧ measurementCount core450RY = 1773 := by
+    toffoliCount core450FY = 3160 ∧ measurementCount core450FY = 1794 ∧
+    toffoliCount core450RY = 3170 ∧ measurementCount core450RY = 1766 := by
   have h := core450Y_counts_rel
   have e := TailB2.core450X_counts
   omega
