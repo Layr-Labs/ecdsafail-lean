@@ -47,6 +47,44 @@ theorem zw_of_decoded (x : Nat) (good : WideReference.Bounds x ECDSAAdd.p) (u : 
   rw [h0, StairBridgeDomain.orient_realRails x ECDSAAdd.p _ good.positive good.odd, hg] at hp
   exact hp
 
+/-- In a `Decoded 87` state the sign wire of rail `a` (`u + v ≥ 0`, physical `528`) and carry
+wire `59` of the bank (physical `1765`) are clear. -/
+theorem z_of_decoded (x : Nat) (good : WideReference.Bounds x ECDSAAdd.p) (y : BasisState)
+    (hdec : StairFirstTickV3.Decoded 87 x ECDSAAdd.p y) : y 528 = false ∧ y 1765 = false := by
+  have hA := hdec.valueA
+  have hC := hdec.carry
+  have h0 : ∀ r : SkywalkRails.State, StairSegment.railAt r (startFor 87 - startFor 87) = r := by
+    intro r; rw [Nat.sub_self]; rfl
+  rw [h0, StairBridgeDomain.orient_realRails x ECDSAAdd.p _ good.positive good.odd] at hA
+  have hL : (W.compactSkywalkTickLayout (segmentMap 87) (startFor 87)).a =
+      ((segmentMap 87 (startFor 87)) :: (W.compactSkywalkTickLayout (segmentMap 87) (startFor 87)).aMid) ++ [528] := by
+    have hs : (W.compactSkywalkTickLayout (segmentMap 87) (startFor 87)).aSign = 528 := by decide +kernel
+    simp only [SkywalkIntegerLayout.a, SkywalkIntegerLayout.ah, hs, List.cons_append]
+    rfl
+  rw [hL] at hA
+  refine ⟨?_, ?_⟩
+  · cases h : y 528 with
+    | false => rfl
+    | true =>
+      have hneg := (signedRegValue_neg_iff (segmentMap 87 (startFor 87) ::
+        (W.compactSkywalkTickLayout (segmentMap 87) (startFor 87)).aMid) 528 y).mpr h
+      rw [hA] at hneg
+      simp only [SkywalkRails.encode, Bool.false_eq_true, if_false] at hneg
+      omega
+  · have hw : (1765 : Wire) ∈ wireBlock (segmentMap 87) 1540 257 := by decide +kernel
+    exact (regValue_zero _ _).mp hC _ hw
+
+theorem z528_low : (528 : Wire) < base 4000 := by decide
+theorem z1765_low : (1765 : Wire) < base 4000 := by decide
+theorem z528_not_arch : (528 : Wire) ∉ StockArchiveBanks.archives := by
+  have h : StockArchiveBanks.archives.contains 528 = false := by decide +kernel
+  intro hm; rw [List.contains_iff_mem.mpr hm] at h; exact Bool.noConfusion h
+theorem z1765_not_arch : (1765 : Wire) ∉ StockArchiveBanks.archives := by
+  have h : StockArchiveBanks.archives.contains 1765 = false := by decide +kernel
+  intro hm; rw [List.contains_iff_mem.mpr hm] at h; exact Bool.noConfusion h
+theorem fE_528 : ExteriorPorts.fieldEquiv 528 = 528 := by decide
+theorem fE_1765 : ExteriorPorts.fieldEquiv 1765 = 1765 := by decide
+
 theorem zw_low : zeroWire < base 4000 := by decide
 theorem zw_not_arch : zeroWire ∉ StockArchiveBanks.archives := by
   have h : StockArchiveBanks.archives.contains zeroWire = false := by decide +kernel
@@ -27247,6 +27285,402 @@ end ECDSAAdd.Entrant.StairPacket.TailB2_h31
 end Merge_W2A_TailB2
 
 -- ===== MERGED W2A_TailB3 =====
+
+/-! # Affine dead-Toffoli compiler
+
+A sound, kernel-checkable peephole pass.  Every tracked wire carries an optional GF(2)-affine
+form over the *initial* basis bits (`none` = unknown).  A `CCX` whose control is the constant-`false`
+form is deleted; one whose control is the constant-`true` form becomes a `CX`.  Unlike a pure
+constant propagation, XOR cancellations (`CX a t; …; CX a t` with `a` unchanged) are tracked
+exactly, because the forms are kept as duplicate-free wire lists. -/
+
+namespace ECDSAAdd.Entrant.AffineDead
+open ECDSAAdd
+
+/-- Parity of the initial bits over a wire list. -/
+def par (b : BasisState) : List Wire → Bool
+  | [] => false
+  | w :: l => b w ^^ par b l
+
+theorem par_erase (b : BasisState) (w : Wire) :
+    ∀ l : List Wire, w ∈ l → par b l = (b w ^^ par b (l.erase w))
+  | [], h => absurd h List.not_mem_nil
+  | x :: l, h => by
+    by_cases hx : x = w
+    · subst hx
+      simp [par]
+    · have hl : w ∈ l := by
+        rcases List.mem_cons.mp h with h | h
+        · exact absurd h.symm hx
+        · exact h
+      rw [List.erase_cons_tail (by simpa using hx)]
+      simp only [par]
+      rw [par_erase b w l hl]
+      cases b x <;> cases b w <;> simp
+
+def xorIns (w : Wire) (l : List Wire) : List Wire := if w ∈ l then l.erase w else w :: l
+
+theorem par_xorIns (b : BasisState) (w : Wire) (l : List Wire) :
+    par b (xorIns w l) = (b w ^^ par b l) := by
+  unfold xorIns
+  split
+  · rename_i h
+    rw [par_erase b w l h]
+    cases b w <;> simp
+  · simp [par]
+
+def xorList (g l : List Wire) : List Wire := g.foldr xorIns l
+
+theorem par_xorList (b : BasisState) : ∀ g l : List Wire, par b (xorList g l) = (par b g ^^ par b l)
+  | [], l => by simp [xorList, par]
+  | w :: g, l => by
+    have ih := par_xorList b g l
+    simp only [xorList, List.foldr_cons] at ih ⊢
+    rw [par_xorIns, ih]
+    simp only [par, Bool.xor_assoc]
+
+/-- An affine form: constant bit and the duplicate-free list of initial wires it XORs. -/
+abbrev Form := Bool × List Wire
+
+def eval (b : BasisState) (f : Form) : Bool := f.1 ^^ par b f.2
+
+def fxor (f g : Form) : Form := (f.1 ^^ g.1, xorList g.2 f.2)
+
+theorem eval_fxor (b : BasisState) (f g : Form) : eval b (fxor f g) = (eval b f ^^ eval b g) := by
+  unfold eval fxor
+  rw [par_xorList]
+  cases f.1 <;> cases g.1 <;> cases par b f.2 <;> cases par b g.2 <;> rfl
+
+/-- Tracked wires and their optional forms. -/
+abbrev Env := List (Wire × Option Form)
+
+def lookup (E : Env) (w : Wire) : Option Form :=
+  match E.find? (fun p => p.1 == w) with
+  | some p => p.2
+  | none => none
+
+def update (E : Env) (w : Wire) (v : Option Form) : Env :=
+  E.map (fun p => if p.1 == w then (p.1, v) else p)
+
+def Sound (b0 : BasisState) (E : Env) (s : BasisState) : Prop :=
+  ∀ p ∈ E, ∀ f, p.2 = some f → s p.1 = eval b0 f
+
+theorem lookup_sound {b0 : BasisState} {E : Env} {s : BasisState} (h : Sound b0 E s) (w : Wire)
+    (f : Form) (hf : lookup E w = some f) : s w = eval b0 f := by
+  unfold lookup at hf
+  split at hf
+  · rename_i p hp
+    have hmem := List.mem_of_find?_eq_some hp
+    have hk : p.1 = w := by simpa using List.find?_some hp
+    rw [← hk]
+    exact h p hmem f hf
+  · exact absurd hf (by simp)
+
+theorem update_sound {b0 : BasisState} {E : Env} {s s' : BasisState} (h : Sound b0 E s) (w : Wire)
+    (v : Option Form) (hv : ∀ f, v = some f → s' w = eval b0 f) (ho : ∀ q, q ≠ w → s' q = s q) :
+    Sound b0 (update E w v) s' := by
+  intro p hp f hf
+  unfold update at hp
+  obtain ⟨p0, hp0, rfl⟩ := List.mem_map.mp hp
+  by_cases hk : p0.1 = w
+  · have : (if p0.1 == w then (p0.1, v) else p0) = (p0.1, v) := by simp [hk]
+    rw [this] at hf ⊢
+    rw [hk]
+    exact hv f hf
+  · have : (if p0.1 == w then (p0.1, v) else p0) = p0 := by simp [hk]
+    rw [this] at hf ⊢
+    rw [ho p0.1 hk]
+    exact h p0 hp0 f hf
+
+def isZero : Option Form → Bool
+  | some (false, []) => true
+  | _ => false
+
+def isOne : Option Form → Bool
+  | some (true, []) => true
+  | _ => false
+
+theorem isZero_val {b0 : BasisState} {E : Env} {s : BasisState} (h : Sound b0 E s) (w : Wire)
+    (hz : isZero (lookup E w) = true) : s w = false := by
+  unfold isZero at hz
+  split at hz
+  · rename_i hl
+    rw [lookup_sound h w _ hl]; rfl
+  · exact absurd hz (by simp)
+
+theorem isOne_val {b0 : BasisState} {E : Env} {s : BasisState} (h : Sound b0 E s) (w : Wire)
+    (hz : isOne (lookup E w) = true) : s w = true := by
+  unfold isOne at hz
+  split at hz
+  · rename_i hl
+    rw [lookup_sound h w _ hl]; rfl
+  · exact absurd hz (by simp)
+
+def cxForm (E : Env) (a t : Wire) : Option Form :=
+  match lookup E t, lookup E a with
+  | some f, some g => some (fxor f g)
+  | _, _ => none
+
+def astep (E : Env) : Instr → Env
+  | .X t => update E t ((lookup E t).map fun f => (!f.1, f.2))
+  | .CX a t => update E t (cxForm E a t)
+  | .CCX a b t =>
+      if isZero (lookup E a) || isZero (lookup E b) then E
+      else if isOne (lookup E a) then update E t (cxForm E b t)
+      else if isOne (lookup E b) then update E t (cxForm E a t)
+      else update E t none
+  | .measureX t _ _ => update E t (some (false, []))
+
+def rewrite (E : Env) : Instr → Program
+  | .CCX a b t =>
+      if isZero (lookup E a) || isZero (lookup E b) then []
+      else if isOne (lookup E a) then [.CX b t]
+      else if isOne (lookup E b) then [.CX a t]
+      else [.CCX a b t]
+  | i => [i]
+
+def compile (E : Env) : Program → Program
+  | [] => []
+  | i :: p => rewrite E i ++ compile (astep E i) p
+
+theorem cx_sound {b0 : BasisState} {E : Env} {s : BasisState} (h : Sound b0 E s) (a t : Wire) :
+    ∀ f, cxForm E a t = some f → (s t ^^ s a) = eval b0 f := by
+  intro f hf
+  unfold cxForm at hf
+  split at hf
+  · rename_i f0 g0 ht ha
+    cases hf
+    rw [eval_fxor, ← lookup_sound h t f0 ht, ← lookup_sound h a g0 ha]
+  · exact absurd hf (by simp)
+
+set_option linter.unnecessarySeqFocus false in
+theorem rewrite_measurements (E : Env) (i : Instr) :
+    measurementCount (rewrite E i) = measurementCount [i] := by
+  cases i <;> simp only [rewrite] <;> (try split_ifs) <;> rfl
+
+/-- One step: the rewritten instruction runs like the original, and the abstract step stays sound. -/
+theorem step_ok (b0 : BasisState) (E : Env) (i : Instr) (s : State) (m : List Bool)
+    (h : Sound b0 E s.basis) :
+    run (rewrite E i) m s = run [i] m s ∧ Sound b0 (astep E i) (run [i] m s).basis := by
+  cases i with
+  | X t =>
+    refine ⟨rfl, ?_⟩
+    apply update_sound h
+    · intro f hf
+      obtain ⟨f0, hf0, rfl⟩ := Option.map_eq_some_iff.mp hf
+      simp [run, writeBit, eval, lookup_sound h t f0 hf0]
+    · intro q hq; simp [run, writeBit, Function.update_of_ne hq]
+  | CX a t =>
+    refine ⟨rfl, ?_⟩
+    apply update_sound h
+    · intro f hf
+      simp only [run, writeBit, Function.update_self]
+      exact cx_sound h a t f hf
+    · intro q hq; simp [run, writeBit, Function.update_of_ne hq]
+  | measureX t c0 c1 =>
+    refine ⟨rfl, ?_⟩
+    apply update_sound h
+    · intro f hf
+      cases hf
+      simp [run, measureAndCorrect, writeBit, eval, par]
+    · intro q hq; simp [run, measureAndCorrect, writeBit, Function.update_of_ne hq]
+  | CCX a b t =>
+    simp only [rewrite, astep]
+    by_cases hz : (isZero (lookup E a) || isZero (lookup E b)) = true
+    · rw [if_pos hz, if_pos hz]
+      have hp : (s.basis a && s.basis b) = false := by
+        rcases Bool.or_eq_true_iff.mp hz with hz | hz
+        · simp [isZero_val h a hz]
+        · simp [isZero_val h b hz]
+      have hs : run [.CCX a b t] m s = s := by
+        cases s with
+        | mk ph bs =>
+          simp only at hp
+          simp only [run, writeBit, hp, Bool.xor_false]
+          congr 1
+          funext q; by_cases hq : q = t <;> simp [hq, Function.update_apply]
+      rw [hs]
+      exact ⟨rfl, h⟩
+    · rw [if_neg hz, if_neg hz]
+      by_cases ha : isOne (lookup E a) = true
+      · rw [if_pos ha, if_pos ha]
+        have hav := isOne_val h a ha
+        have hrun : run [.CX b t] m s = run [.CCX a b t] m s := by
+          simp [run, hav]
+        refine ⟨hrun, ?_⟩
+        apply update_sound h
+        · intro f hf
+          simp only [run, writeBit, Function.update_self, hav, Bool.true_and]
+          exact cx_sound h b t f hf
+        · intro q hq; simp [run, writeBit, Function.update_of_ne hq]
+      · rw [if_neg ha, if_neg ha]
+        by_cases hb : isOne (lookup E b) = true
+        · rw [if_pos hb, if_pos hb]
+          have hbv := isOne_val h b hb
+          have hrun : run [.CX a t] m s = run [.CCX a b t] m s := by
+            simp [run, hbv]
+          refine ⟨hrun, ?_⟩
+          apply update_sound h
+          · intro f hf
+            simp only [run, writeBit, Function.update_self, hbv, Bool.and_true]
+            exact cx_sound h a t f hf
+          · intro q hq; simp [run, writeBit, Function.update_of_ne hq]
+        · rw [if_neg hb, if_neg hb]
+          refine ⟨rfl, ?_⟩
+          apply update_sound h
+          · intro f hf; cases hf
+          · intro q hq; simp [run, writeBit, Function.update_of_ne hq]
+
+theorem compile_run (b0 : BasisState) (E : Env) (p : Program) (s : State) (m : List Bool)
+    (h : Sound b0 E s.basis) : run (compile E p) m s = run p m s := by
+  induction p generalizing E s m with
+  | nil => rfl
+  | cons i p ih =>
+    obtain ⟨hr, hs⟩ := step_ok b0 E i s (m.take (measurementCount [i])) h
+    change run (rewrite E i ++ compile (astep E i) p) m s = run ([i] ++ p) m s
+    rw [run_append, run_append, rewrite_measurements, hr]
+    exact ih (astep E i) _ _ hs
+
+/-! ## Static facts of the compiled program -/
+
+theorem rewrite_sub (E : Env) (i : Instr) : ∀ j ∈ rewrite E i, j.wires ⊆ i.wires ∧
+    (ProperGate i → ProperGate j) ∧ (i = j ∨ ∃ a b t, i = .CCX a b t ∧ (j = .CX a t ∨ j = .CX b t)) := by
+  cases i with
+  | CCX a b t =>
+    intro j hj
+    simp only [rewrite] at hj
+    split_ifs at hj <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at hj <;> subst hj
+    · refine ⟨?_, fun h => h.2, Or.inr ⟨a, b, t, rfl, Or.inr rfl⟩⟩
+      intro q; simp [Instr.wires]; tauto
+    · refine ⟨?_, fun h => h.1, Or.inr ⟨a, b, t, rfl, Or.inl rfl⟩⟩
+      intro q; simp [Instr.wires]; tauto
+    · exact ⟨subset_refl _, id, Or.inl rfl⟩
+  | X t => intro j hj; simp [rewrite] at hj; subst hj; exact ⟨subset_refl _, id, Or.inl rfl⟩
+  | CX a t => intro j hj; simp [rewrite] at hj; subst hj; exact ⟨subset_refl _, id, Or.inl rfl⟩
+  | measureX t c0 c1 => intro j hj; simp [rewrite] at hj; subst hj; exact ⟨subset_refl _, id, Or.inl rfl⟩
+
+theorem mem_wires (p : Program) (q : Wire) : q ∈ wires p ↔ ∃ i ∈ p, q ∈ i.wires := by
+  induction p with
+  | nil => simp [wires]
+  | cons i p ih => simp [wires, ih]
+
+theorem compile_mem (E : Env) (p : Program) : ∀ j ∈ compile E p, ∃ i ∈ p, j.wires ⊆ i.wires ∧
+    (ProperGate i → ProperGate j) ∧ (i = j ∨ ∃ a b t, i = .CCX a b t ∧ (j = .CX a t ∨ j = .CX b t)) := by
+  induction p generalizing E with
+  | nil => intro j hj; simp [compile] at hj
+  | cons i p ih =>
+    intro j hj
+    simp only [compile, List.mem_append] at hj
+    rcases hj with hj | hj
+    · exact ⟨i, List.mem_cons_self, rewrite_sub E i j hj⟩
+    · obtain ⟨i', hi', r⟩ := ih (astep E i) j hj
+      exact ⟨i', List.mem_cons_of_mem _ hi', r⟩
+
+theorem compile_wires (E : Env) (p : Program) : wires (compile E p) ⊆ wires p := by
+  intro q hq
+  obtain ⟨j, hj, hq⟩ := (mem_wires _ q).mp hq
+  obtain ⟨i, hi, hsub, -⟩ := compile_mem E p j hj
+  exact (mem_wires p q).mpr ⟨i, hi, hsub hq⟩
+
+theorem compile_physical (E : Env) (p : Program) (h : Arithmetic.GatePhysical p) :
+    Arithmetic.GatePhysical (compile E p) := by
+  intro j hj
+  obtain ⟨i, hi, -, -, hij⟩ := compile_mem E p j hj
+  have hpi := h i hi
+  rcases hij with rfl | ⟨a, b, t, rfl, hj'⟩
+  · exact hpi
+  · change ProperGate (.CCX a b t) at hpi
+    rcases hj' with rfl | rfl
+    · exact hpi.1
+    · exact hpi.2
+
+theorem compile_measurements (E : Env) (p : Program) :
+    measurementCount (compile E p) = measurementCount p := by
+  induction p generalizing E with
+  | nil => rfl
+  | cons i p ih =>
+    change measurementCount (rewrite E i ++ compile (astep E i) p) = measurementCount ([i] ++ p)
+    rw [measurementCount_append, measurementCount_append, rewrite_measurements, ih]
+
+theorem rewrite_slots (E : Env) (i : Instr) :
+    Challenge.gateSlots (rewrite E i) ≤ Challenge.gateSlots [i] := by
+  cases i <;> simp only [rewrite] <;> (try split_ifs) <;> simp [Challenge.gateSlots, Challenge.instructionSlots]
+
+theorem compile_slots (E : Env) (p : Program) :
+    Challenge.gateSlots (compile E p) ≤ Challenge.gateSlots p := by
+  induction p generalizing E with
+  | nil => exact le_refl _
+  | cons i p ih =>
+    change Challenge.gateSlots (rewrite E i ++ compile (astep E i) p) ≤ Challenge.gateSlots ([i] ++ p)
+    rw [Challenge.gateSlots_append, Challenge.gateSlots_append]
+    exact Nat.add_le_add (rewrite_slots E i) (ih _)
+
+/-- Initial environment: every listed wire tracked; `zeros` start as the constant `false`,
+all others as their own initial bit. -/
+def initEnv (zeros tracked : List Wire) : Env :=
+  tracked.map (fun w => (w, some (if w ∈ zeros then (false, []) else (false, [w]))))
+
+theorem initEnv_sound (zeros tracked : List Wire) (b : BasisState) (hz : ∀ w ∈ zeros, b w = false) :
+    Sound b (initEnv zeros tracked) b := by
+  intro p hp f hf
+  obtain ⟨w, -, rfl⟩ := List.mem_map.mp hp
+  simp only [Option.some.injEq] at hf
+  subst hf
+  by_cases h : w ∈ zeros
+  · simp [h, eval, par, hz w h]
+  · simp [h, eval, par]
+
+
+end ECDSAAdd.Entrant.AffineDead
+
+/-! ## The seg-87 portal with two constant-`true` controls
+
+At the entry of `dropCtl 440 (portalC 425)` the gate `440`, the rail-`a` sign wire `528` and the carry
+wire `1615` are clear (`z_of_decoded`).  Then `CCX 1591 528 1592` (after `X 528`) and
+`CCX 1590 873 1591` (`873` = `¬ 528` there, by the affine forms) have a constant-`true` control: the
+sound affine compiler turns both into `CX` (-2 T). -/
+namespace ECDSAAdd.Entrant.StairPacket.PortalZ
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Entrant.StairPacket
+
+def trackedZ : List Wire :=
+  440 :: (List.range' 492 37 ++ List.range' 837 37 ++ List.range' 1556 37 ++ [1613, 1614, 1615])
+def E0 : AffineDead.Env := AffineDead.initEnv [440, 528, 1615] trackedZ
+def portalZ : Program := AffineDead.compile E0 (TailB3.dropCtl 440 (Shadow20.MixedFredCut425.portalC 425))
+
+set_option maxRecDepth 100000 in
+theorem portalZ_count :
+    toffoliCount portalZ + 2 = toffoliCount (TailB3.dropCtl 440 (Shadow20.MixedFredCut425.portalC 425)) := by
+  decide +kernel
+
+theorem portalZ_mc : measurementCount portalZ = measurementCount (Shadow20.MixedFredCut425.portalC 425) := by
+  unfold portalZ; rw [AffineDead.compile_measurements, TailB3.measurementCount_dropCtl]
+
+theorem portalZ_wires : wires portalZ ⊆ wires (Shadow20.MixedFredCut425.portalC 425) :=
+  (AffineDead.compile_wires _ _).trans (TailB3.wires_sublist (TailB3.dropCtl_sublist _ _))
+
+theorem portalZ_phys (h : Arithmetic.GatePhysical (Shadow20.MixedFredCut425.portalC 425)) :
+    Arithmetic.GatePhysical portalZ :=
+  AffineDead.compile_physical _ _ (TailB3.gatePhysical_sublist (TailB3.dropCtl_sublist _ _) h)
+
+theorem portalZ_slots : Challenge.gateSlots portalZ ≤ Challenge.gateSlots (Shadow20.MixedFredCut425.portalC 425) :=
+  (AffineDead.compile_slots _ _).trans (TailB3.gateSlots_sublist (TailB3.dropCtl_sublist _ _))
+
+theorem portalZ_run (m : List Bool) (s : State) (h440 : s.basis 440 = false) (h528 : s.basis 528 = false)
+    (h1615 : s.basis 1615 = false) :
+    run portalZ m s = run (TailB3.dropCtl 440 (Shadow20.MixedFredCut425.portalC 425)) m s :=
+  AffineDead.compile_run s.basis E0 _ s m (AffineDead.initEnv_sound _ _ _ (by
+    intro w hw
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl | rfl
+    · exact h440
+    · exact h528
+    · exact h1615))
+
+theorem phi528 : TailB2.phiSeg87' 528 = 528 := by decide +kernel
+theorem phi1615 : TailB2.phiSeg87' 1615 = 1765 := by decide +kernel
+
+end ECDSAAdd.Entrant.StairPacket.PortalZ
+
 section Merge_W2A_TailB3
 namespace ECDSAAdd.Entrant.StairPacket.TailB3_h31
 
@@ -27268,7 +27702,7 @@ set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
 
 def coreL450FY_h31 : List Program :=
-  [dropCtl 440 (portalC 425), dropCtl 440 (enter15EC e4), routed15E e4 0 1, routed15E e4 1 14] ++
+  [PortalZ.portalZ, dropCtl 440 (enter15EC e4), routed15E e4 0 1, routed15E e4 1 14] ++
   newF45_h31 ++
   [ArchiveE5_h31.archiveLoadE5 true, routedE5 1 9, leaveE5C_h31, ParkEndpoint450.parkP450, portalInvC 450]
 
@@ -27298,7 +27732,7 @@ theorem FX_h31_split : core450FX_h31 = portalC 425 ++ (enter15EC e4 ++ restFX_h3
   simp only [core450FX_h31, coreL450FX_h31, restFX_h31, TailB3.midF, tailF_h31,
     List.flatten_cons, List.flatten_nil, List.append_nil, List.append_assoc]
 
-theorem FY_h31_split : core450FY_h31 = dropCtl 440 (portalC 425) ++ (dropCtl 440 (enter15EC e4) ++ restFY_h31) := by
+theorem FY_h31_split : core450FY_h31 = PortalZ.portalZ ++ (dropCtl 440 (enter15EC e4) ++ restFY_h31) := by
   simp only [core450FY_h31, coreL450FY_h31, restFY_h31, TailB3.midF, tailF_h31,
     List.flatten_append, List.flatten_cons, List.flatten_nil, List.append_nil, List.append_assoc]
 
@@ -27332,7 +27766,7 @@ theorem preR_h31_rel : Shadow20.MergeCut.Rel 7 preRY_h31 preRX_h31 := by
   exact ((Shadow20.MergeCut.Rel.refl headR_h31).app (seamR_h31_rel.app (Shadow20.MergeCut.Rel.refl midR))).cast (by norm_num)
 
 theorem core450Y_h31_counts_rel :
-    toffoliCount core450FY_h31 + 46 = toffoliCount core450FX_h31 ∧
+    toffoliCount core450FY_h31 + 48 = toffoliCount core450FX_h31 ∧
     measurementCount core450FY_h31 = measurementCount core450FX_h31 ∧
     toffoliCount core450RY_h31 + 45 = toffoliCount core450RX_h31 ∧
     measurementCount core450RY_h31 = measurementCount core450RX_h31 := by
@@ -27341,12 +27775,13 @@ theorem core450Y_h31_counts_rel :
   have t2 := preR_h31_rel.tc_eq
   have m2 := preR_h31_rel.mc_eq
   obtain ⟨d1, d2⟩ := dead_counts
+  have d3 := PortalZ.portalZ_count
   rw [FY_h31_split, FX_h31_split, RY_h31_split, RX_h31_split]
-  simp only [toffoliCount_append, measurementCount_append, measurementCount_dropCtl]
+  simp only [toffoliCount_append, measurementCount_append, measurementCount_dropCtl, PortalZ.portalZ_mc]
   refine ⟨by omega, by omega, by omega, by omega⟩
 
 theorem core450Y_h31_counts :
-    toffoliCount core450FY_h31 = 3129 ∧ measurementCount core450FY_h31 = 1777 ∧
+    toffoliCount core450FY_h31 = 3127 ∧ measurementCount core450FY_h31 = 1777 ∧
     toffoliCount core450RY_h31 = 3139 ∧ measurementCount core450RY_h31 = 1749 := by
   have h := core450Y_h31_counts_rel
   have e := core450X_h31_counts
@@ -27357,7 +27792,7 @@ theorem core450Y_h31_wires_sub :
     wires core450FY_h31 ⊆ wires core450FX_h31 ∧ wires core450RY_h31 ⊆ wires core450RX_h31 := by
   rw [FY_h31_split, FX_h31_split, RY_h31_split, RX_h31_split]
   simp only [wires_append]
-  refine ⟨Finset.union_subset_union (wires_sublist (dropCtl_sublist _ _))
+  refine ⟨Finset.union_subset_union PortalZ.portalZ_wires
       (Finset.union_subset_union (wires_sublist (dropCtl_sublist _ _)) restF_h31_rel.wires_sub),
     Finset.union_subset_union preR_h31_rel.wires_sub
       (Finset.union_subset_union (wires_sublist (dropCtl_sublist _ _)) (wires_sublist (dropCtl_sublist _ _)))⟩
@@ -27375,7 +27810,7 @@ theorem core450Y_h31_phys : GatePhysical core450FY_h31 ∧ GatePhysical core450R
   rw [RX_h31_split] at hR
   rw [FY_h31_split, RY_h31_split]
   simp only [gatePhysical_append] at hF hR ⊢
-  exact ⟨⟨gatePhysical_sublist (dropCtl_sublist _ _) hF.1, gatePhysical_sublist (dropCtl_sublist _ _) hF.2.1,
+  exact ⟨⟨PortalZ.portalZ_phys hF.1, gatePhysical_sublist (dropCtl_sublist _ _) hF.2.1,
       restF_h31_rel.phys hF.2.2⟩,
     ⟨preR_h31_rel.phys hR.1, gatePhysical_sublist (dropCtl_sublist _ _) hR.2.1,
       gatePhysical_sublist (dropCtl_sublist _ _) hR.2.2⟩⟩
@@ -27383,7 +27818,7 @@ theorem core450Y_h31_phys : GatePhysical core450FY_h31 ∧ GatePhysical core450R
 theorem core450Y_h31_slots_le :
     gateSlots core450FY_h31 ≤ gateSlots core450FX_h31 ∧
     gateSlots core450RY_h31 ≤ gateSlots core450RX_h31 := by
-  have a1 := gateSlots_sublist (dropCtl_sublist 440 (portalC 425))
+  have a1 := PortalZ.portalZ_slots
   have a2 := gateSlots_sublist (dropCtl_sublist 440 (enter15EC e4))
   have a3 := gateSlots_sublist (dropCtl_sublist 440 (enterInv15EC e4))
   have a4 := gateSlots_sublist (dropCtl_sublist 440 (portalInvC 425))
@@ -27393,13 +27828,14 @@ theorem core450Y_h31_slots_le :
   simp only [gateSlots_append]
   exact ⟨by omega, by omega⟩
 
-theorem core450Y_h31_runF (m : List Bool) (s : State) (hz : s.basis 440 = false) :
+theorem core450Y_h31_runF (m : List Bool) (s : State) (hz : s.basis 440 = false)
+    (h528 : s.basis 528 = false) (h1615 : s.basis 1615 = false) :
     run core450FY_h31 m s = run core450FX_h31 m s := by
   have hwP := nw440 _ dead_no_write.1
   have hwE := nw440 _ dead_no_write.2.1
   rw [FY_h31_split, FX_h31_split]
-  simp only [run_append, measurementCount_dropCtl]
-  rw [run_dropCtl 440 (portalC 425) _ s hwP hz, run_dropCtl 440 (enter15EC e4) _ _ hwE
+  simp only [run_append, measurementCount_dropCtl, PortalZ.portalZ_mc]
+  rw [PortalZ.portalZ_run _ s hz h528 h1615, run_dropCtl 440 (portalC 425) _ s hwP hz, run_dropCtl 440 (enter15EC e4) _ _ hwE
     (by rw [ECDSAAdd.Entrant.OddFullPass.CompareDecoderOdd.run_basis_of_unwritten 440 _ _ s hwP]; exact hz)]
   exact restF_h31_rel.run_eq _ _
 
@@ -27415,13 +27851,16 @@ theorem core450Y_h31_runR (m : List Bool) (s : State) (hz : (run core450RX_h31 m
   rw [run_dropCtl 440 (enterInv15EC e4) _ _ hwEI hz, run_dropCtl 440 (portalInvC 425) _ _ hwPI
     (by rw [ECDSAAdd.Entrant.OddFullPass.CompareDecoderOdd.run_basis_of_unwritten 440 _ _ _ hwEI]; exact hz)]
 
-theorem core450Y_h31_rename_runF (m : List Bool) (u : State) (hz : u.basis StairPhysicalLayout.zeroWire = false) :
+theorem core450Y_h31_rename_runF (m : List Bool) (u : State) (hz : u.basis StairPhysicalLayout.zeroWire = false)
+    (h528 : u.basis 528 = false) (h1765 : u.basis 1765 = false) :
     run (renameProgram TailB2.phiSeg87' core450FY_h31) m u =
       run (renameProgram TailB2.phiSeg87' core450FX_h31) m u :=
   run_rename_congr_pool_at TailB2.phiSeg87' TailB2.coreDomList'.toFinset phiInjS
     core450FY_h31 core450FX_h31 core450Y_h31_scope.1 core450X_h31_scope.1 m u
     (core450Y_h31_runF m (pullState TailB2.phiSeg87' u) (by
-      show u.basis (TailB2.phiSeg87' 440) = false; rw [phiSeg87'_440]; exact hz))
+      show u.basis (TailB2.phiSeg87' 440) = false; rw [phiSeg87'_440]; exact hz)
+      (by show u.basis (TailB2.phiSeg87' 528) = false; rw [PortalZ.phi528]; exact h528)
+      (by show u.basis (TailB2.phiSeg87' 1615) = false; rw [PortalZ.phi1615]; exact h1765))
 
 theorem core450Y_h31_rename_runR (m : List Bool) (u : State)
     (hz : (run (renameProgram TailB2.phiSeg87' core450RX_h31) m u).basis StairPhysicalLayout.zeroWire = false) :
@@ -30679,7 +31118,11 @@ theorem cutRow0_B3_h31_sound_and_sites :
 
 theorem cutRow0_B3_h31_run (m : List Bool) (u : State)
     (hz : (run (checkpointPrimitives.unpack 87) (m.take (measurementCount (checkpointPrimitives.unpack 87))) u).basis
-      StairPhysicalLayout.zeroWire = false) :
+      StairPhysicalLayout.zeroWire = false)
+    (h528 : (run (checkpointPrimitives.unpack 87) (m.take (measurementCount (checkpointPrimitives.unpack 87))) u).basis
+      528 = false)
+    (h1765 : (run (checkpointPrimitives.unpack 87) (m.take (measurementCount (checkpointPrimitives.unpack 87))) u).basis
+      1765 = false) :
     run cutRow0_B3_h31 m u = run cutRow0_B2_h31 m u := by
   have hmc : measurementCount (renameProgram TailB2.phiSeg87' TailB3_h31.core450FY_h31) =
       measurementCount (renameProgram TailB2.phiSeg87' TailB2_h31.core450FX_h31) := by
@@ -30690,7 +31133,7 @@ theorem cutRow0_B3_h31_run (m : List Bool) (u : State)
   have h1 : cutRow0_B3_h31 = TailB2.rowDivOf TailB3_h31.core450FY_h31 := rfl
   have h2 : cutRow0_B2_h31 = TailB2.rowDivOf TailB2_h31.core450FX_h31 := rfl
   rw [h1, h2, TailB2.rowDivOf_split, TailB2.rowDivOf_split,
-      run_append, run_append, run_append, run_append, hmc, TailB3_h31.core450Y_h31_rename_runF _ _ hz]
+      run_append, run_append, run_append, run_append, hmc, TailB3_h31.core450Y_h31_rename_runF _ _ hz h528 h1765]
 
 theorem cutRow0Pk_B3_h31_run (m : List Bool) (u : State)
     (hz : (run cutRow0Pk_B2_h31 m u).basis StairPhysicalLayout.zeroWire = false) :
@@ -31433,7 +31876,14 @@ theorem cutRow0_div_step_B3_h31 {tOdd tStd : State} (FStd : EntryFrame tStd)
   have hza : (run (checkpointPrimitives.unpack 87) (mRow0.take (measurementCount (checkpointPrimitives.unpack 87)))
       (pullIn a)).basis zeroWire = false := by
     rw [hp_u0.equality.2 _ TailB3.zw_not_arch, hred.2.1 _ TailB3.zw_low]; exact hz0
-  rw [TailB3.run_fE_congr _ _ mRow0 a (cutRow0_B3_h31_run mRow0 _ hza)]
+  have hz2 := TailB3.z_of_decoded FStd.x good _ hdec_z
+  have hza528 : (run (checkpointPrimitives.unpack 87) (mRow0.take (measurementCount (checkpointPrimitives.unpack 87)))
+      (pullIn a)).basis 528 = false := by
+    rw [hp_u0.equality.2 _ TailB3.z528_not_arch, hred.2.1 _ TailB3.z528_low]; exact hz2.1
+  have hza1765 : (run (checkpointPrimitives.unpack 87) (mRow0.take (measurementCount (checkpointPrimitives.unpack 87)))
+      (pullIn a)).basis 1765 = false := by
+    rw [hp_u0.equality.2 _ TailB3.z1765_not_arch, hred.2.1 _ TailB3.z1765_low]; exact hz2.2
+  rw [TailB3.run_fE_congr _ _ mRow0 a (cutRow0_B3_h31_run mRow0 _ hza hza528 hza1765)]
   exact h
 
 
@@ -31612,7 +32062,7 @@ theorem cutRow0Pk_B3_h31_split : Seg88Core_h31.cutRow0Pk_B3_h31 = row0FieldMul_O
   simp only [TailB2.rowMulOf, row0FieldMul_Old, cutRow0PkPost_h31, List.append_assoc]
 
 theorem cutRow0_Sign_h31_delta :
-    toffoliCount cutRow0_Sign_h31 + 45 = toffoliCount SignLoanCore.cutRow0_Sign ∧
+    toffoliCount cutRow0_Sign_h31 + 47 = toffoliCount SignLoanCore.cutRow0_Sign ∧
     measurementCount cutRow0_Sign_h31 + 24 = measurementCount SignLoanCore.cutRow0_Sign := by
   have h1 : cutRow0_Sign_h31 = cutRow0Pre_h31 ++ row0Field_Sign := rfl
   have h2 : SignLoanCore.cutRow0_Sign = SignLoanCore.cutRow0Pre ++ row0Field_Sign := by unfold SignLoanCore.cutRow0_Sign; rfl
@@ -31752,6 +32202,11 @@ private theorem div_row0_entry_step_h31 {tOdd tStd : State} (FStd : EntryFrame t
   have hza : (run (checkpointPrimitives.unpack 87) mUnp (pullIn a)).basis zeroWire = false := by
     rw [hp_u0.equality.2 _ TailB3.zw_not_arch, hred_u.2.1 _ TailB3.zw_low]
     exact TailB3.zw_of_decoded FStd.x good _ hdec_z
+  have hz2 := TailB3.z_of_decoded FStd.x good _ hdec_z
+  have hza528 : (run (checkpointPrimitives.unpack 87) mUnp (pullIn a)).basis 528 = false := by
+    rw [hp_u0.equality.2 _ TailB3.z528_not_arch, hred_u.2.1 _ TailB3.z528_low]; exact hz2.1
+  have hza1765 : (run (checkpointPrimitives.unpack 87) mUnp (pullIn a)).basis 1765 = false := by
+    rw [hp_u0.equality.2 _ TailB3.z1765_not_arch, hred_u.2.1 _ TailB3.z1765_low]; exact hz2.2
   have hPb3_eq_Pb2 : run P_b3 mPb (run (checkpointPrimitives.unpack 87) mUnp (pullIn a)) =
       run P_b2 mPb (run (checkpointPrimitives.unpack 87) mUnp (pullIn a)) := by
     have hmcF : measurementCount (renameProgram TailB2.phiSeg87' TailB3_h31.core450FY_h31) =
@@ -31760,7 +32215,7 @@ private theorem div_row0_entry_step_h31 {tOdd tStd : State} (FStd : EntryFrame t
     have hmcF2 : measurementCount (renameProgram TailB2.phiSeg87' TailB3_h31.core450FY_h31 ++ checkpointPrimitives.orient 450) =
         measurementCount (renameProgram TailB2.phiSeg87' TailB2_h31.core450FX_h31 ++ checkpointPrimitives.orient 450) := by
       simp only [measurementCount_append, hmcF]
-    simp only [P_b3, P_b2, run_append, hmcF2, hmcF, TailB3_h31.core450Y_h31_rename_runF _ _ hza]
+    simp only [P_b3, P_b2, run_append, hmcF2, hmcF, TailB3_h31.core450Y_h31_rename_runF _ _ hza hza528 hza1765]
   have haPre_eq : aPre = run (checkpointPrimitives.pack 62 ++ E138') mPE
       (run P_b2 mPb (run (checkpointPrimitives.unpack 87) mUnp (pullIn a))) := by
     show run cutRow0Pre_h31 mPre (pullIn a) = _
@@ -33184,13 +33639,13 @@ theorem walk_h31_delta (tail : Nat) :
   omega
 
 theorem programSign_h31_counts_delta {cx cy : Fp} (hc : curve.toAffine.Nonsingular cx cy) :
-    toffoliCount (programSign_h31 (.some hc)) + 186 = toffoliCount (SignLoanCore.programSign (.some hc)) ∧
+    toffoliCount (programSign_h31 (.some hc)) + 188 = toffoliCount (SignLoanCore.programSign (.some hc)) ∧
     measurementCount (programSign_h31 (.some hc)) + 96 = measurementCount (SignLoanCore.programSign (.some hc)) := by
   have hrD := cutRow0_Sign_h31_delta
   have hrM := cutRow0Pk_Sign_h31_delta
   have hw54 := walk_h31_delta 54
   have hw55 := walk_h31_delta 55
-  have hEnt : toffoliCount entryFieldHostedCutNCSign_h31 + 45 = toffoliCount SignLoanCore.entryFieldHostedCutNCSign ∧
+  have hEnt : toffoliCount entryFieldHostedCutNCSign_h31 + 47 = toffoliCount SignLoanCore.entryFieldHostedCutNCSign ∧
       measurementCount entryFieldHostedCutNCSign_h31 + 24 = measurementCount SignLoanCore.entryFieldHostedCutNCSign := by
     simp only [entryFieldHostedCutNCSign_h31, entryLowPrefixCutUSign_h31, entryTailPrefixCutSign_h31,
       SignLoanCore.entryFieldHostedCutNCSign, SignLoanCore.entryLowPrefixCutUSign, SignLoanCore.entryTailPrefixCutSign,
@@ -33202,7 +33657,7 @@ theorem programSign_h31_counts_delta {cx cy : Fp} (hc : curve.toAffine.Nonsingul
       SignLoanCore.exitFieldHostedNCSign, SignLoanCore.exitLowSuffixUSign, SignLoanCore.exitHeadSuffixSign,
       StairSchedule.fieldRename, StairSchedule.parityRename, toffoliCount_append, measurementCount_append, (renameProgram_counts _ _).1, (renameProgram_counts _ _).2]
     omega
-  have hDiv : toffoliCount divideSign_h31 + 93 = toffoliCount SignLoanCore.divideSign ∧
+  have hDiv : toffoliCount divideSign_h31 + 95 = toffoliCount SignLoanCore.divideSign ∧
       measurementCount divideSign_h31 + 48 = measurementCount SignLoanCore.divideSign := by
     simp only [divideSign_h31, SignLoanCore.divideSign, Stair44Outer.phasePlace, Stair44Outer.kernelPlace,
       toffoliCount_append, measurementCount_append, (renameProgram_counts _ _).1, (renameProgram_counts _ _).2]
@@ -34626,7 +35081,7 @@ theorem reverse450MP_h31_splitOC :
   rw [h1, List.flatten_append]; rfl
 
 def coreFHeadOC_h31 : Program :=
-  ([TailB3.dropCtl 440 (Shadow20.MixedFredCut425.portalC 425), TailB3.dropCtl 440 (Shadow20.MixedFredCut425.enter15EC Shadow20.MixedWindow425.e4),
+  ([PortalZ.portalZ, TailB3.dropCtl 440 (Shadow20.MixedFredCut425.enter15EC Shadow20.MixedWindow425.e4),
     Shadow15End.routed15E Shadow20.MixedWindow425.e4 0 1, Shadow15End.routed15E Shadow20.MixedWindow425.e4 1 14] ++
     Shadow20.MergeCut_h31.newF45_h31 ++
     [ArchiveE5_h31.archiveLoadE5 true, Shadow10End_h31.routedE5 1 9]).flatten
@@ -35575,7 +36030,7 @@ theorem entryW2A_qubits_le (C : Point) : Challenge.qubits (entryW2A C) ≤ 1542 
   exact le_trans (Finset.card_le_card (Finset.union_subset_union (Finset.Subset.refl _) hw)) hq
 
 theorem entryW2A_bounds_le {cx cy : Fp} (hc : curve.toAffine.Nonsingular cx cy) :
-    toffoliCount (entryW2A (.some hc)) ≤ 2003739 ∧
+    toffoliCount (entryW2A (.some hc)) ≤ 2003737 ∧
     measurementCount (entryW2A (.some hc)) ≤ 1444874 := by
   have htot := TailB3.totalsB3NC (.some hc)
   have hdel1 := programSign_counts_delta hc
@@ -35875,9 +36330,9 @@ theorem entryW2A_slots_le (C : Point) : Challenge.gateSlots (entryW2A C) ≤ 729
     have hA := (entryW2A_cut hc).slots
     omega
 
-/-! ### 5. Final Wave 2A Certificate (`2,003,739 T / 1,444,874 M / 1,542 Q / ≤ 72,900,000 gateSlots`) -/
+/-! ### 5. Final Wave 2A Certificate (`2,003,737 T / 1,444,874 M / 1,542 Q / ≤ 72,900,000 gateSlots`) -/
 
-def boundsW2A : Challenge.Bounds := ⟨2003739, 1444874, 1542, 72900000⟩
+def boundsW2A : Challenge.Bounds := ⟨2003737, 1444874, 1542, 72900000⟩
 
 theorem certificateW2A : Challenge.Certificate entryW2A boundsW2A where
   correct C b R :=
