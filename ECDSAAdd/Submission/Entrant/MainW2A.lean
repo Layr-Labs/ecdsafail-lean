@@ -640,7 +640,7 @@ theorem walkFalseB3_delta :
 /-- Totals (late450+): `2004616 = 2006621 - (787 + 1469 - 1258) - (799 + 1449 - 1241)` with jungjipdo's stock (2006622 / 1445566),
     P3's merged walks (+21 per walk) and P4a's rows (1469 / 1449); `1445562 = 1445566 - (287 + 607 - 202 - 695) - (287 + 596 - 169 - 707)`. -/
 theorem totalsB3NC (C : Point) :
-    toffoliCount (programB3NC C) ≤ 2004616 ∧ measurementCount (programB3NC C) ≤ 1445562 := by
+    toffoliCount (programB3NC C) ≤ 2004615 ∧ measurementCount (programB3NC C) ≤ 1445562 := by
   have h0 := WindowParityCaller.metricsNC C
   cases C with
   | zero => simp [programB3NC, toffoliCount, measurementCount]
@@ -35575,7 +35575,7 @@ theorem entryW2A_qubits_le (C : Point) : Challenge.qubits (entryW2A C) ≤ 1542 
   exact le_trans (Finset.card_le_card (Finset.union_subset_union (Finset.Subset.refl _) hw)) hq
 
 theorem entryW2A_bounds_le {cx cy : Fp} (hc : curve.toAffine.Nonsingular cx cy) :
-    toffoliCount (entryW2A (.some hc)) ≤ 2003739 ∧
+    toffoliCount (entryW2A (.some hc)) ≤ 2003738 ∧
     measurementCount (entryW2A (.some hc)) ≤ 1444874 := by
   have htot := TailB3.totalsB3NC (.some hc)
   have hdel1 := programSign_counts_delta hc
@@ -35877,7 +35877,7 @@ theorem entryW2A_slots_le (C : Point) : Challenge.gateSlots (entryW2A C) ≤ 729
 
 /-! ### 5. Final Wave 2A Certificate (`2,003,739 T / 1,444,874 M / 1,542 Q / ≤ 72,900,000 gateSlots`) -/
 
-def boundsW2A : Challenge.Bounds := ⟨2003739, 1444874, 1542, 72900000⟩
+def boundsW2A : Challenge.Bounds := ⟨2003738, 1444874, 1542, 72900000⟩
 
 theorem certificateW2A : Challenge.Certificate entryW2A boundsW2A where
   correct C b R :=
@@ -37305,7 +37305,7 @@ theorem entryP4_cut {cx cy : Fp} (hc : curve.toAffine.Nonsingular cx cy) :
     ((((r _).app (r _)).app (XDf_cut.app (r _))).app (r _)).cast rfl
   exact (h1.app (r _)).cast rfl
 
-def boundsP4 : Challenge.Bounds := ⟨2003735, 1444874, 1542, 72900000⟩
+def boundsP4 : Challenge.Bounds := ⟨2003734, 1444874, 1542, 72900000⟩
 
 theorem certificateP4 : Challenge.Certificate entryP4 boundsP4 where
   correct C b R := by
@@ -37326,7 +37326,7 @@ theorem certificateP4 : Challenge.Certificate entryP4 boundsP4 where
       have h1 := (entryP4_cut hc).tof
       have h2 := certificateW2A.toffoli_le (.some hc)
       simp only [boundsW2A] at h2
-      show toffoliCount (entryP4 (.some hc)) ≤ 2003735
+      show toffoliCount (entryP4 (.some hc)) ≤ 2003734
       omega
   measurements_le C := by
     cases C with
@@ -38473,7 +38473,7 @@ theorem entryP12_cut {cx cy : Fp} (hc : curve.toAffine.Nonsingular cx cy) :
       ((((r (HeldAnd.GR.drop 1195)).app z).app (r (Go (HeldAnd.postG cx cy)))).app (r (Gt (HeldAnd.encB C))))
   exact (hW.app ((r _).app ((r _).app ((r _).app hZ)))).cast rfl
 
-def boundsP12 : Challenge.Bounds := ⟨2003727, 1444874, 1542, 72900000⟩
+def boundsP12 : Challenge.Bounds := ⟨2003726, 1444874, 1542, 72900000⟩
 
 theorem certificateP12 : Challenge.Certificate entryP12 boundsP12 where
   correct C b R := by
@@ -38494,7 +38494,7 @@ theorem certificateP12 : Challenge.Certificate entryP12 boundsP12 where
       have h1 := (entryP12_cut hc).tof
       have h2 := certificateP4.toffoli_le (.some hc)
       simp only [boundsP4] at h2
-      show toffoliCount (entryP12 (.some hc)) ≤ 2003727
+      show toffoliCount (entryP12 (.some hc)) ≤ 2003726
       omega
   measurements_le C := by
     cases C with

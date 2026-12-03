@@ -38830,7 +38830,7 @@ theorem field_delta_tc_div (n : Nat)
 
 theorem field_delta_tc_mul (n : Nat)
     (h : tc.measure (WindowFieldCosts.group84Sign false)=tc.measure (WindowFieldCosts.group false 1 84)+n) :
-    tc.measure (exitFieldHosted checkpointPrimitives)+737 =
+    tc.measure (exitFieldHosted checkpointPrimitives)+738 =
       tc.measure (StairHostsSchedule.exitFieldHosted checkpointPrimitives hostPlan)+n := by
   have g13 := (OddFullPass.P1LifeLoan.hostedGroup_counts_shift false 13 85 5 (by decide) (by decide)).1
   have g22 := (OddFullPass.P1LifeLoan.hostedGroup_counts_shift false 22 90 3 (by decide) (by decide)).1
@@ -38906,7 +38906,7 @@ theorem field_delta_mc_div (n : Nat)
 
 theorem field_delta_mc_mul (n : Nat)
     (h : mc.measure (WindowFieldCosts.group84Sign false)=mc.measure (WindowFieldCosts.group false 1 84)+n) :
-    mc.measure (exitFieldHosted checkpointPrimitives)+1715 =
+    mc.measure (exitFieldHosted checkpointPrimitives)+1716 =
       mc.measure (StairHostsSchedule.exitFieldHosted checkpointPrimitives hostPlan)+n := by
   have g13 := (OddFullPass.P1LifeLoan.hostedGroup_counts_shift false 13 85 5 (by decide) (by decide)).2
   have g22 := (OddFullPass.P1LifeLoan.hostedGroup_counts_shift false 22 90 3 (by decide) (by decide)).2
@@ -39196,9 +39196,9 @@ theorem tc_div : tc.measure divide+40087+40170+691=tc.measure Stair44Outer.divid
     rw [htc, PackCutCounts.tc_ep, PackCutCounts.tc_dp]
   omega
 
-theorem tc_mul (k : Nat) : tc.measure (multiply k)+40041+40237+737=tc.measure (Stair44Outer.multiply k)+720 := by
+theorem tc_mul (k : Nat) : tc.measure (multiply k)+40041+40237+738=tc.measure (Stair44Outer.multiply k)+720 := by
   have htc : tc.measure = toffoliCount := rfl
-  exact kernelsM tc k 40041 40237 737 720
+  exact kernelsM tc k 40041 40237 738 720
     (by rw [htc]; exact (WindowWalkCosts.exactWalksFalse 79).1)
     (by rw [htc]; exact WindowWalkCosts.exactWalksTrue.2.1)
     (field_delta_tc_mul 720 fieldTcMul)
@@ -39213,30 +39213,30 @@ theorem mc_div : mc.measure divide+18013+17761+1415=mc.measure Stair44Outer.divi
     rw [hmc]; exact PackCutCounts.mc_epdp
   omega
 
-theorem mc_mul (k : Nat) : mc.measure (multiply k)+17991+17783+1715=mc.measure (Stair44Outer.multiply k)+532 := by
+theorem mc_mul (k : Nat) : mc.measure (multiply k)+17991+17783+1716=mc.measure (Stair44Outer.multiply k)+532 := by
   have hmc : mc.measure = measurementCount := rfl
-  exact kernelsM mc k 17991 17783 1715 532
+  exact kernelsM mc k 17991 17783 1716 532
     (by rw [hmc]; exact (WindowWalkCosts.exactWalksFalse 79).2.2.1)
     (by rw [hmc]; exact WindowWalkCosts.exactWalksTrue.2.2.2)
     (field_delta_mc_mul 532 fieldMcMul)
 
 theorem deltas (C : Point) (cx cy : Fp) :
-    toffoliCount (finite C cx cy)+160435=toffoliCount (Stair44Outer.finite C cx cy) ∧
-    measurementCount (finite C cx cy)+73504=measurementCount (Stair44Outer.finite C cx cy) := by
+    toffoliCount (finite C cx cy)+160436=toffoliCount (Stair44Outer.finite C cx cy) ∧
+    measurementCount (finite C cx cy)+73505=measurementCount (Stair44Outer.finite C cx cy) := by
   have htc : tc.measure = toffoliCount := rfl
   have hmc : mc.measure = measurementCount := rfl
-  have h1 := finite_delta tc C cx cy 160435
+  have h1 := finite_delta tc C cx cy 160436
     (by rw [htc]; exact OddOuterBridge.entryYAllOdd_tc_eq layout layout_widths (-cy))
     (by rw [htc]; exact OddOuterBridge.exitYAllOdd_tc_eq layout layout_widths cy)
     (pair_delta2 tc_div (tc_mul _) rfl)
-  have h2 := finite_delta mc C cx cy 73504
+  have h2 := finite_delta mc C cx cy 73505
     (by rw [hmc]; exact OddOuterBridge.entryYAllOdd_mc_eq layout layout_widths (-cy))
     (by rw [hmc]; exact OddOuterBridge.exitYAllOdd_mc_eq layout layout_widths cy)
     (pair_delta2 mc_div (mc_mul _) rfl)
   rw [htc] at h1; rw [hmc] at h2
   exact ⟨h1, h2⟩
 
-theorem totals (C : Point) : toffoliCount (program C) ≤ 2007139 ∧
+theorem totals (C : Point) : toffoliCount (program C) ≤ 2007138 ∧
     measurementCount (program C) ≤ 1446082 := by
   have h := Stair44Resources.totals C
   cases C with
@@ -44385,7 +44385,7 @@ theorem programOld_eq (C : Point) : programOld C = WindowCallerCosts.program C :
       WindowCallerCosts.entryFieldHostedCut, exitFieldHosted,
       WindowCallerCosts.exitFieldHosted, setup_eq]
 
-theorem metricsOld (C : Point) : toffoliCount (programOld C) ≤ 2007139 ∧
+theorem metricsOld (C : Point) : toffoliCount (programOld C) ≤ 2007138 ∧
     measurementCount (programOld C) ≤ 1446082 ∧ gateSlots (programOld C) ≤ 67994166 := by
   rw [programOld_eq]
   exact ⟨(WindowCallerCosts.totals C).1, (WindowCallerCosts.totals C).2, WindowSlots.slotBound C⟩

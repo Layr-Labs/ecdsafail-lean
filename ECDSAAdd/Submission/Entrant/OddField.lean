@@ -9826,6 +9826,396 @@ end ECDSAAdd.Entrant.OddFullPass.HalfConvertOdd
 end
 
 -- ============================================================================
+-- Extra clean hosts for a carry loan (`emitLoanX`): the relocated upper sweep of `emitLoan`
+-- additionally rebinds the roles `xr` onto the hosts `xh`, wires that stay clean while the
+-- upper sweep runs (for example the carry-in of the erased low layer 0).
+-- ============================================================================
+section
+set_option autoImplicit false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 4000000
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+
+namespace ECDSAAdd.Entrant.StairLoan
+open Arithmetic Challenge MappedCompressed Secp256k1 BalancedField
+
+/-- `emitLoan` whose relocated upper sweep also rebinds the extra roles `xr` onto the extra
+    hosts `xh`. -/
+def emitLoanX (d : Nat) (roles xr xh : List Wire) (ls : List CarryLayer)
+    (top : Program) : Program :=
+  emitUps (ls.take (d+1)) ++ emitErases (ls.take d) ++
+    rebindMany (roles.take d) (layerHosts (ls.take d))
+      (rebindMany xr xh (emitSweep (ls.drop (d+1)) top)) ++
+    emitUps (ls.take d) ++ emitDowns (ls.take (d+1))
+
+def mappedAddLoanX (d : Nat) (roles xr xh : List Wire) (bits : List MappedBit)
+    (ys cs : List Wire) (cin : Wire) : Program :=
+  emitLoanX d roles xr xh (mappedLayers bits ys cs cin) (mappedTop bits ys cs cin)
+
+def mappedSubLoanX (d : Nat) (roles xr xh : List Wire) (bits : List MappedBit)
+    (ys carry : List Wire) (cin : Wire) : Program :=
+  notRegister ys++mappedAddLoanX d roles xr xh bits ys carry cin++notRegister ys
+
+theorem emitLoanX_counts_eq (d : Nat) (roles xr xh : List Wire) (ls : List CarryLayer)
+    (top : Program) :
+    toffoliCount (emitLoanX d roles xr xh ls top)=toffoliCount (emitLoan d roles ls top) ∧
+    measurementCount (emitLoanX d roles xr xh ls top)=measurementCount (emitLoan d roles ls top) := by
+  have inner := rebindMany_counts xr xh (emitSweep (ls.drop (d+1)) top)
+  have outerX := rebindMany_counts (roles.take d) (layerHosts (ls.take d))
+    (rebindMany xr xh (emitSweep (ls.drop (d+1)) top))
+  have outer := rebindMany_counts (roles.take d) (layerHosts (ls.take d))
+    (emitSweep (ls.drop (d+1)) top)
+  simp only [emitLoan,emitLoanX,toffoliCount_append,measurementCount_append]
+  omega
+
+theorem emitLoanX_slots_eq (d : Nat) (roles xr xh : List Wire) (ls : List CarryLayer)
+    (top : Program) :
+    gateSlots (emitLoanX d roles xr xh ls top)=gateSlots (emitLoan d roles ls top) := by
+  simp only [emitLoan,emitLoanX,gateSlots_append,OddFullPass.rebindMany_slots]
+
+theorem mappedSubLoanX_counts_eq (d : Nat) (roles xr xh : List Wire) (bits : List MappedBit)
+    (ys carry : List Wire) (cin : Wire) :
+    toffoliCount (mappedSubLoanX d roles xr xh bits ys carry cin)=
+        toffoliCount (mappedSubLoan d roles bits ys carry cin) ∧
+    measurementCount (mappedSubLoanX d roles xr xh bits ys carry cin)=
+        measurementCount (mappedSubLoan d roles bits ys carry cin) := by
+  have e := emitLoanX_counts_eq d roles xr xh (mappedLayers bits ys carry cin)
+    (mappedTop bits ys carry cin)
+  constructor <;>
+    simp only [mappedSubLoanX,mappedSubLoan,mappedAddLoanX,mappedAddLoan,toffoliCount_append,
+      measurementCount_append,e.1,e.2]
+
+theorem mappedSubLoanX_slots_eq (d : Nat) (roles xr xh : List Wire) (bits : List MappedBit)
+    (ys carry : List Wire) (cin : Wire) :
+    gateSlots (mappedSubLoanX d roles xr xh bits ys carry cin)=
+        gateSlots (mappedSubLoan d roles bits ys carry cin) := by
+  simp only [mappedSubLoanX,mappedSubLoan,mappedAddLoanX,mappedAddLoan,gateSlots_append,
+    emitLoanX_slots_eq]
+
+theorem emitLoanX_physical (d : Nat) (roles xr xh : List Wire) (ls : List CarryLayer)
+    (top : Program) (hp : GatePhysical (emitSweep ls top)) :
+    GatePhysical (emitLoanX d roles xr xh ls top) := by
+  have h := StairLoanSupport.emitLoan_physical d roles ls top hp
+  have upper : GatePhysical (emitSweep (ls.drop (d + 1)) top) := by
+    have split : GatePhysical (emitUps (ls.take (d + 1)) ++
+        emitSweep (ls.drop (d + 1)) top ++ emitDowns (ls.take (d + 1))) := by
+      rw [← emitSweep_split (d + 1) ls top]
+      exact hp
+    simp only [gatePhysical_append] at split
+    exact split.1.2
+  simp only [emitLoan,gatePhysical_append] at h
+  simp only [emitLoanX,gatePhysical_append]
+  exact ⟨⟨⟨⟨h.1.1.1.1,h.1.1.1.2⟩,rebindMany_physical _ _ _ (rebindMany_physical _ _ _ upper)⟩,
+    h.1.2⟩,h.2⟩
+
+/-- Tape-independent compositor for `emitLoanX` (as `emitLoan_run`). -/
+theorem emitLoanX_run (d : Nat) (roles xr xh : List Wire) (ls : List CarryLayer)
+    (top : Program) (s u uc vc v t : State) (m : List Bool)
+    (hprefix : ∀r,run (emitUps (ls.take (d+1))) r s=u)
+    (herase : ∀r,run (emitErases (ls.take d)) r u=uc)
+    (hmoved : ∀r,run (rebindMany (roles.take d) (layerHosts (ls.take d))
+      (rebindMany xr xh (emitSweep (ls.drop (d+1)) top))) r uc=vc)
+    (hrecompute : ∀r,run (emitUps (ls.take d)) r vc=v)
+    (hsuffix : ∀r,run (emitDowns (ls.take (d+1))) r v=t) :
+    run (emitLoanX d roles xr xh ls top) m s=t := by
+  simp only [emitLoanX,run_append]
+  rw [hprefix,herase,hmoved,hrecompute,hsuffix]
+
+theorem mappedSubLoanX_physical_of_zero (d : Nat) (roles xr xh : List Wire)
+    (bits : List MappedBit) (ys cs : List Wire) (cin : Wire)
+    (h0 : GatePhysical (mappedSub bits ys cs cin)) :
+    GatePhysical (mappedSubLoanX d roles xr xh bits ys cs cin) := by
+  simp only [mappedSub,gatePhysical_append] at h0
+  have sweep : GatePhysical (emitSweep (mappedLayers bits ys cs cin) (mappedTop bits ys cs cin)) := by
+    rw [← mappedAdd_as_sweep]; exact h0.1.2
+  simp only [mappedSubLoanX,mappedAddLoanX,gatePhysical_append]
+  exact ⟨⟨h0.1.1,emitLoanX_physical d roles xr xh _ _ sweep⟩,h0.2⟩
+
+/-- `mappedAddLoan_run_eq` with extra hosts: besides the borrowed low carries, the relocated
+    upper sweep may rebind the upper-carry roles `xr` onto hosts `xh` that are clean on entry and
+    lie outside the adder registers (they are untouched by every carry layer of the upper sweep). -/
+theorem mappedAddLoanX_run_eq (d : Nat) (roles xr xh : List Wire)
+    (bits : List MappedBit) (ys cs : List Wire) (cin : Wire)
+    (s : State) (m n : List Bool)
+    (hn : (cin::(ys++cs)).Nodup)
+    (ha : ∀q∈mappedWires bits,q∉cin::(ys++cs))
+    (hb : bits.length=ys.length) (hc : cs.length+1=ys.length)
+    (hd : d+1≤cs.length) (clean : ∀q∈cs,s.basis q=false)
+    (roleTail : ∀q∈roles.take d,q∈cs.drop (d+1))
+    (xrTail : ∀q∈xr,q∈cs.drop (d+1))
+    (xhAway : ∀q∈xh,q∉ys++cs)
+    (xhClean : ∀q∈xh,s.basis q=false) :
+    run (mappedAddLoanX d roles xr xh bits ys cs cin) m s=
+      run (mappedAdd bits ys cs cin) n s := by
+  let layers := mappedLayers bits ys cs cin
+  let P := emitUps (layers.take (d+1))
+  let U := emitSweep (layers.drop (d+1)) (mappedTop bits ys cs cin)
+  let S := emitDowns (layers.take (d+1))
+  let u := run P [] s
+  let v := run U [] u
+  let uc : State := ⟨u.phase,clearPrefix d cs u.basis⟩
+  let vc : State := ⟨v.phase,clearPrefix d cs v.basis⟩
+  let t := run (mappedAdd bits ys cs cin) n s
+  have csND : cs.Nodup :=
+    (List.nodup_append'.mp (List.nodup_cons.mp hn).2).2.1
+  have ysCs : List.Disjoint ys cs :=
+    (List.nodup_append'.mp (List.nodup_cons.mp hn).2).2.2
+  have pShape : P=carryPrefix (d+1) bits ys cs cin := by
+    exact emitUps_mapped_take (d+1) bits ys cs cin hb hc
+  have uFrame := carryPrefix_frame (d+1) bits ys cs cin s [] hn ha
+    (by omega) (by omega) hd (fun q hq => clean q (List.mem_of_mem_take hq))
+  rw [←pShape] at uFrame
+  change u.phase=s.phase ∧ PrefixReady (d+1) bits ys cs cin u.basis ∧
+    ∀q,q∉cs.take (d+1) → u.basis q=s.basis q at uFrame
+  have prefixRun (rec : List Bool) : run P rec s=u := by
+    change run P rec s=run P [] s
+    rw [pShape]
+    exact FifthCarry.no_records (carryPrefix (d+1) bits ys cs cin)
+      (carryPrefix_counts (d+1) bits ys cs cin (by omega) (by omega) hd).2
+      s rec []
+  have tailClean : ∀q∈cs.drop (d+1),u.basis q=false := by
+    intro q hq
+    have away : q∉cs.take (d+1) := by
+      intro low
+      exact List.disjoint_left.mp
+        (List.disjoint_take_drop csND (Nat.le_refl (d+1))) low hq
+    exact (uFrame.2.2 q away).trans (clean q (List.mem_of_mem_drop hq))
+  have geom := mapped_drop_geometry (d+1) bits ys cs cin hb hc hd hn ha
+  have hbU : (bits.drop (d+1)).length=(ys.drop (d+1)).length := by
+    simp only [List.length_drop]
+    omega
+  have hcU : (cs.drop (d+1)).length+1=(ys.drop (d+1)).length := by
+    simp only [List.length_drop]
+    omega
+  have uShape : U=mappedAdd (bits.drop (d+1)) (ys.drop (d+1))
+      (cs.drop (d+1)) (carryAfter (d+1) cs cin) := by
+    exact mapped_upper_sweep (d+1) bits ys cs cin hb hc hd
+  have upperRun (rec : List Bool) : run U rec u=v := by
+    change run U rec u=run U [] u
+    rw [uShape]
+    exact (mappedAdd_records (bits.drop (d+1)) (ys.drop (d+1))
+      (cs.drop (d+1)) (carryAfter (d+1) cs cin) geom.1 geom.2 hbU hcU
+      u rec [] tailClean)
+  have lowAwayUpper : ∀q∈wires U,q∉cs.take d := by
+    intro q hq qlow
+    rw [uShape] at hq
+    have pool := mappedAdd_wires_subset (bits.drop (d+1)) (ys.drop (d+1))
+      (cs.drop (d+1)) (carryAfter (d+1) cs cin) hq
+    simp only [List.mem_toFinset,List.mem_append,List.mem_cons,
+      List.not_mem_nil,or_false] at pool
+    rcases pool with ((source|target)|carry)|boundary
+    · exact ha q (mappedWires_drop_mem (d+1) bits q source) (by
+        simp only [List.mem_cons,List.mem_append]
+        exact Or.inr (Or.inr (List.mem_of_mem_take qlow)))
+    · exact List.disjoint_left.mp ysCs (List.mem_of_mem_drop target)
+        (List.mem_of_mem_take qlow)
+    · have lowBoundary : q∈cs.take (d+1) := by
+        rw [show cs.take d=(cs.take (d+1)).take d by
+          simp [List.take_take]] at qlow
+        exact List.mem_of_mem_take qlow
+      exact List.disjoint_left.mp
+        (List.disjoint_take_drop csND (Nat.le_refl (d+1))) lowBoundary carry
+    · have eq : q=carryAfter (d+1) cs cin := by simpa using boundary
+      subst q
+      exact carryAfter_succ_away d cs cin csND hd qlow
+  have eraseRun (rec : List Bool) :
+      run (emitErases (layers.take d)) rec u=uc := by
+    rw [emitErases_mapped_take d bits ys cs cin hb hc]
+    exact erasePrefix_run d bits ys cs cin u rec hn ha
+      (PrefixReady.pred d bits ys cs cin u.basis uFrame.2.1)
+  have commute (rec : List Bool) : run U rec uc=vc := by
+    have moved := run_clearPrefix_away U d cs u.phase u.basis rec lowAwayUpper
+    change run U rec uc=⟨(run U rec u).phase,
+      clearPrefix d cs (run U rec u).basis⟩ at moved
+    rw [upperRun rec] at moved
+    exact moved
+  have correctU := mappedAdd_correct (bits.drop (d+1)) (ys.drop (d+1))
+    (cs.drop (d+1)) (carryAfter (d+1) cs cin) geom.1 geom.2 hbU hcU
+    u [] tailClean
+  -- an upper-carry role is clean before and after the upper sweep (in `uc` and in `vc`)
+  have roleZero (q : Wire) (tail : q∈cs.drop (d+1)) :
+      uc.basis q=false ∧ vc.basis q=false := by
+    have notLow : q∉cs.take d := by
+      intro low
+      have lowBoundary : q∈cs.take (d+1) := by
+        rw [show cs.take d=(cs.take (d+1)).take d by
+          simp [List.take_take]] at low
+        exact List.mem_of_mem_take low
+      exact List.disjoint_left.mp
+        (List.disjoint_take_drop csND (Nat.le_refl (d+1))) lowBoundary tail
+    have notTarget : q∉ys.drop (d+1) := by
+      intro qy
+      exact List.disjoint_left.mp ysCs (List.mem_of_mem_drop qy)
+        (List.mem_of_mem_drop tail)
+    have vq : v.basis q=u.basis q := by
+      change (run U [] u).basis q=u.basis q
+      rw [uShape]
+      exact correctU.2.1 q notTarget
+    constructor
+    · change clearPrefix d cs u.basis q=false
+      rw [clearPrefix_outside d cs u.basis q notLow]
+      exact tailClean q tail
+    · change clearPrefix d cs v.basis q=false
+      rw [clearPrefix_outside d cs v.basis q notLow,vq]
+      exact tailClean q tail
+  -- an extra host is outside the adder registers: clean in `uc` and in `vc`
+  have hostZero (q : Wire) (hq : q∈xh) : uc.basis q=false ∧ vc.basis q=false := by
+    have away := xhAway q hq
+    have notC : q∉cs := fun h => away (List.mem_append_right ys h)
+    have notY : q∉ys := fun h => away (List.mem_append_left cs h)
+    have notLow : q∉cs.take d := fun h => notC (List.mem_of_mem_take h)
+    have notLow1 : q∉cs.take (d+1) := fun h => notC (List.mem_of_mem_take h)
+    have notTarget : q∉ys.drop (d+1) := fun h => notY (List.mem_of_mem_drop h)
+    have uq : u.basis q=s.basis q := uFrame.2.2 q notLow1
+    have vq : v.basis q=u.basis q := by
+      change (run U [] u).basis q=u.basis q
+      rw [uShape]
+      exact correctU.2.1 q notTarget
+    constructor
+    · change clearPrefix d cs u.basis q=false
+      rw [clearPrefix_outside d cs u.basis q notLow,uq]
+      exact xhClean q hq
+    · change clearPrefix d cs v.basis q=false
+      rw [clearPrefix_outside d cs v.basis q notLow,vq,uq]
+      exact xhClean q hq
+  have zeroBefore : ∀q∈roles.take d++cs.take d,uc.basis q=false := by
+    intro q hq
+    simp only [List.mem_append] at hq
+    rcases hq with role|host
+    · exact (roleZero q (roleTail q role)).1
+    · exact clearPrefix_zero d cs u.basis q host
+  have zeroAfter (rec : List Bool) :
+      ∀q∈roles.take d++cs.take d,(run U rec uc).basis q=false := by
+    rw [commute rec]
+    intro q hq
+    simp only [List.mem_append] at hq
+    rcases hq with role|host
+    · exact (roleZero q (roleTail q role)).2
+    · exact clearPrefix_zero d cs v.basis q host
+  have xZeroBefore : ∀q∈xr++xh,uc.basis q=false := by
+    intro q hq
+    simp only [List.mem_append] at hq
+    rcases hq with role|host
+    · exact (roleZero q (xrTail q role)).1
+    · exact (hostZero q host).1
+  have xZeroAfter (rec : List Bool) : ∀q∈xr++xh,(run U rec uc).basis q=false := by
+    rw [commute rec]
+    intro q hq
+    simp only [List.mem_append] at hq
+    rcases hq with role|host
+    · exact (roleZero q (xrTail q role)).2
+    · exact (hostZero q host).2
+  have innerRun (rec : List Bool) : run (rebindMany xr xh U) rec uc=run U rec uc :=
+    rebindMany_run xr xh U uc rec xZeroBefore (xZeroAfter rec)
+  have movedRun (rec : List Bool) :
+      run (rebindMany (roles.take d) (layerHosts (layers.take d)) (rebindMany xr xh U)) rec uc=vc := by
+    rw [layerHosts_mapped_take d bits ys cs cin hb hc]
+    refine (rebindMany_run (roles.take d) (cs.take d) (rebindMany xr xh U) uc rec zeroBefore ?_).trans
+      ((innerRun rec).trans (commute rec))
+    rw [innerRun rec]
+    exact zeroAfter rec
+  have readyV : PrefixReady d bits ys cs cin v.basis := by
+    apply PrefixReady.congr d bits ys cs cin u.basis v.basis
+      (PrefixReady.pred d bits ys cs cin u.basis uFrame.2.1)
+    intro q hq
+    have notTarget : q∉ys.drop (d+1) := by
+      intro tail
+      simp only [List.mem_append,List.mem_cons,List.mem_singleton] at hq
+      rcases hq with ((source|frontY)|frontC)|input
+      · exact ha q (mappedWires_take_mem d bits q source)
+          (by simp [List.mem_of_mem_drop tail])
+      · have dis := List.disjoint_take_drop
+          ((List.nodup_append'.mp (List.nodup_cons.mp hn).2).1)
+          (Nat.le_refl (d+1))
+        have frontBig : q∈ys.take (d+1) := by
+          rw [show ys.take d=(ys.take (d+1)).take d by simp [List.take_take]] at frontY
+          exact List.mem_of_mem_take frontY
+        exact List.disjoint_left.mp dis frontBig tail
+      · exact List.disjoint_left.mp ysCs (List.mem_of_mem_drop tail)
+          (List.mem_of_mem_take frontC)
+      · have eq : q=cin := by simpa using input
+        subst q
+        exact (List.nodup_cons.mp hn).1 (by
+          simp only [List.mem_append]
+          exact Or.inl (List.mem_of_mem_drop tail))
+    change (run U [] u).basis q=u.basis q
+    rw [uShape]
+    exact correctU.2.1 q notTarget
+  have recomputeRun (rec : List Bool) :
+      run (emitUps (layers.take d)) rec vc=v := by
+    rw [emitUps_mapped_take d bits ys cs cin hb hc]
+    exact carryPrefix_clear d bits ys cs cin v.phase v.basis rec hn ha readyV
+  have wholeRun (rec : List Bool) : run (P++(U++S)) rec s=t := by
+    change run (P++(U++S)) rec s=run (mappedAdd bits ys cs cin) n s
+    have shape : P++(U++S)=mappedAdd bits ys cs cin := by
+      rw [mappedAdd_as_sweep,emitSweep_split (d+1)]
+      simp only [P,U,S,layers,List.append_assoc]
+    rw [shape]
+    exact mappedAdd_records bits ys cs cin hn ha hb hc s rec n clean
+  have suffixRun : ∀rec,run S rec v=t :=
+    suffix_run_of_split P U S s u v t
+      (by rw [pShape]; exact (carryPrefix_counts (d+1) bits ys cs cin
+        (by omega) (by omega) hd).2)
+      prefixRun upperRun wholeRun
+  exact emitLoanX_run d roles xr xh layers (mappedTop bits ys cs cin) s u uc vc v t m
+    prefixRun eraseRun movedRun recomputeRun suffixRun
+
+theorem mappedSubLoanX_run_eq (d : Nat) (roles xr xh : List Wire)
+    (bits : List MappedBit) (ys cs : List Wire) (cin : Wire)
+    (s : State) (m n : List Bool)
+    (hn : (cin::(ys++cs)).Nodup)
+    (ha : ∀q∈mappedWires bits,q∉cin::(ys++cs))
+    (hb : bits.length=ys.length) (hc : cs.length+1=ys.length)
+    (hd : d+1≤cs.length) (clean : ∀q∈cs,s.basis q=false)
+    (roleTail : ∀q∈roles.take d,q∈cs.drop (d+1))
+    (xrTail : ∀q∈xr,q∈cs.drop (d+1))
+    (xhAway : ∀q∈xh,q∉ys++cs)
+    (xhClean : ∀q∈xh,s.basis q=false) :
+    run (mappedSubLoanX d roles xr xh bits ys cs cin) m s=
+      run (mappedSub bits ys cs cin) n s := by
+  let N := notRegister ys
+  let u := run N [] s
+  have ysND : ys.Nodup :=
+    (List.nodup_append'.mp (List.nodup_cons.mp hn).2).1
+  have ysCs : List.Disjoint ys cs :=
+    (List.nodup_append'.mp (List.nodup_cons.mp hn).2).2.2
+  have invert := notRegister_correct ys ysND s []
+  have cleanU : ∀q∈cs,u.basis q=false := by
+    intro q hq
+    have away : q∉ys := by
+      intro hy
+      exact List.disjoint_left.mp ysCs hy hq
+    change (run (notRegister ys) [] s).basis q=false
+    rw [invert]
+    simp only [if_neg away]
+    exact clean q hq
+  have hostU : ∀q∈xh,u.basis q=false := by
+    intro q hq
+    have away : q∉ys := fun hy => xhAway q hq (List.mem_append_left cs hy)
+    change (run (notRegister ys) [] s).basis q=false
+    rw [invert]
+    simp only [if_neg away]
+    exact xhClean q hq
+  have middle (a b : List Bool) :=
+    mappedAddLoanX_run_eq d roles xr xh bits ys cs cin u a b hn ha hb hc
+      hd cleanU roleTail xrTail xhAway hostU
+  have zero : measurementCount N=0 := notRegister_counts ys |>.2
+  rw [mappedSubLoanX,mappedSub,List.append_assoc,List.append_assoc,
+    run_append,run_append,run_append,run_append]
+  have first (r : List Bool) : run (notRegister ys) r s=u := by
+    change run N r s=run N [] s
+    exact FifthCarry.no_records N zero s r []
+  rw [first,first]
+  change run N _ (run (mappedAddLoanX d roles xr xh bits ys cs cin) _ u)=
+    run N _ (run (mappedAdd bits ys cs cin) _ u)
+  rw [middle]
+  exact FifthCarry.no_records N zero _ _ _
+
+end ECDSAAdd.Entrant.StairLoan
+end
+
+-- ============================================================================
 -- Section 3: Odd-word multiplication endpoint (`InverseTailCOdd`)
 -- ============================================================================
 section
@@ -9910,8 +10300,26 @@ def correctionOddLoan43 (L : BalancedCircuit.Layout) : Program :=
     renameProgram (Equiv.swap (base 764) y0) (correctionLoan43 L) ++
     [.CX L.r0 y0, .CX L.sign y0, .CX L.parity y0]
 
+/-- Depth-42 correction loan whose relocated upper sweep also hosts `roles44[42] = base 763` on
+    the carry-in `L.one`: the loan erases the low layer 0 (the only layer that reads `L.one`)
+    before the upper sweep runs, so `L.one` is clean and untouched there (-1 T, -1 M vs
+    `correctionLoan43`; `roles44[43] = base 764` stays un-loaned). -/
+def correctionLoan42 (L : BalancedCircuit.Layout) : Program :=
+  signComplement L.ymsb L.r ++
+    StairLoan.mappedSubLoanX 42 roles44 [base 763] [L.one] (mappedConstant (some L.parity) 256 p)
+      L.r (L.carry.take 255) L.one ++
+    signComplement L.ymsb L.r
+
+/-- Clean-`Y0` donor over `correctionLoan42`: as `correctionOddLoan43`, with the extra
+    `L.one` host inside the loan (-2 T, -2 M vs `correctionLoan44`). -/
+def correctionOddLoan42 (L : BalancedCircuit.Layout) : Program :=
+  let y0 := L.y.getD 0 0
+  [.CX L.r0 y0, .CX L.sign y0] ++
+    renameProgram (Equiv.swap (base 764) y0) (correctionLoan42 L) ++
+    [.CX L.r0 y0, .CX L.sign y0, .CX L.parity y0]
+
 def tailProgramOddLoan44 (L : BalancedCircuit.Layout) : Program :=
-  decisionOddLoan44 L ++ rawOddLoan44 L ++ correctionOddLoan43 L ++
+  decisionOddLoan44 L ++ rawOddLoan44 L ++ correctionOddLoan42 L ++
     [.CX L.r0 L.parity, .CX (L.ylow.headD L.ymsb) L.parity, .CX L.sign L.parity]
 
 def tailBorrowedOddLoan44 (L : BalancedCircuit.Layout) : Program :=
@@ -10091,9 +10499,30 @@ theorem correctionOddLoan43_counts (L : BalancedCircuit.Layout) (hw : L.Widths) 
     hpre.1, hpre.2, hpost.1, hpost.2]
   omega
 
+theorem correctionOddLoan42_counts (L : BalancedCircuit.Layout) (hw : L.Widths) :
+    toffoliCount (correctionOddLoan42 L) + 2 = toffoliCount (correctionLoan44 L) ∧
+    measurementCount (correctionOddLoan42 L) + 2 = measurementCount (correctionLoan44 L) := by
+  have w := BalancedCleanup.widths L.toLayout hw
+  have h42 := StairLoan.mappedSubLoan_counts 42 roles44 (mappedConstant (some L.parity) 256 p) L.r
+    (L.carry.take 255) L.one (by simp [mappedConstant_length, w.2.1])
+    (by simp [List.length_take, hw.2.2, w.2.1]) (by simp [List.length_take, hw.2.2])
+  have hx := StairLoan.mappedSubLoanX_counts_eq 42 roles44 [base 763] [L.one]
+    (mappedConstant (some L.parity) 256 p) L.r (L.carry.take 255) L.one
+  have h44 := StairLoan.mappedSubLoan_counts 44 roles44 (mappedConstant (some L.parity) 256 p) L.r
+    (L.carry.take 255) L.one (by simp [mappedConstant_length, w.2.1])
+    (by simp [List.length_take, hw.2.2, w.2.1]) (by simp [List.length_take, hw.2.2])
+  have hpre : toffoliCount ([Instr.CX L.r0 (L.y.getD 0 0), .CX L.sign (L.y.getD 0 0)] : Program) = 0 ∧
+      measurementCount ([Instr.CX L.r0 (L.y.getD 0 0), .CX L.sign (L.y.getD 0 0)] : Program) = 0 := ⟨rfl, rfl⟩
+  have hpost : toffoliCount ([Instr.CX L.r0 (L.y.getD 0 0), .CX L.sign (L.y.getD 0 0), .CX L.parity (L.y.getD 0 0)] : Program) = 0 ∧
+      measurementCount ([Instr.CX L.r0 (L.y.getD 0 0), .CX L.sign (L.y.getD 0 0), .CX L.parity (L.y.getD 0 0)] : Program) = 0 := ⟨rfl, rfl⟩
+  simp only [correctionOddLoan42, correctionLoan42, correctionLoan44, toffoliCount_append,
+    measurementCount_append, renameProgram_counts, hx.1, hx.2, h42.1, h42.2, h44.1, h44.2,
+    hpre.1, hpre.2, hpost.1, hpost.2]
+  omega
+
 theorem tailProgramOddLoan44_counts (L : BalancedCircuit.Layout) (hw : L.Widths) :
-    toffoliCount (tailProgramOddLoan44 L) + 91 = toffoliCount (tailProgramLoan44 L) ∧
-    measurementCount (tailProgramOddLoan44 L) + 345 = measurementCount (tailProgramLoan44 L) := by
+    toffoliCount (tailProgramOddLoan44 L) + 92 = toffoliCount (tailProgramLoan44 L) ∧
+    measurementCount (tailProgramOddLoan44 L) + 346 = measurementCount (tailProgramLoan44 L) := by
   have w := BalancedCleanup.widths L.toLayout hw
   have po := prepOddClean_counts L hw
   have ps := StairEndpointLoan44.prep_counts L hw
@@ -10123,7 +10552,7 @@ theorem tailProgramOddLoan44_counts (L : BalancedCircuit.Layout) (hw : L.Widths)
       measurementCount ([Instr.CX L.sign L.parity, Instr.CX (L.ylow.getD 0 0) (L.low.getD 0 0), Instr.X (L.low.getD 0 0)] : Program) = 0 := ⟨rfl, rfl⟩
   have hrawN := rawOddLoan44_counts L hw
   have hrawO := rawLoan44_counts L hw
-  obtain ⟨hcorrT, hcorrM⟩ := correctionOddLoan43_counts L hw
+  obtain ⟨hcorrT, hcorrM⟩ := correctionOddLoan42_counts L hw
   simp only [tailProgramOddLoan44, tailProgramLoan44, decisionOddLoan44, decisionLoan44,
     toffoliCount_append, measurementCount_append,
     toffoliCount_reverse, measurementCount_reverse, po.1, po.2, ps.1, ps.2,
@@ -10133,8 +10562,8 @@ theorem tailProgramOddLoan44_counts (L : BalancedCircuit.Layout) (hw : L.Widths)
   omega
 
 theorem endPacket760OddLoan44_counts :
-    toffoliCount endPacket760OddLoan44 + 91 = toffoliCount (endPacket760Loan44 false) ∧
-    measurementCount endPacket760OddLoan44 + 345 = measurementCount (endPacket760Loan44 false) := by
+    toffoliCount endPacket760OddLoan44 + 92 = toffoliCount (endPacket760Loan44 false) ∧
+    measurementCount endPacket760OddLoan44 + 346 = measurementCount (endPacket760Loan44 false) := by
   have hw := Q6EndpointCell.ports_widths base (base 2409)
   have hc := tailProgramOddLoan44_counts (Q6EndpointCell.ports base (base 2409)) hw
   simp only [endPacket760OddLoan44, endPacket760Loan44, endPacketLoan44, rawEndLoan44,
@@ -10342,6 +10771,48 @@ private theorem correctionOddLoan43_slots_le (L : BalancedCircuit.Layout) (hw : 
     _ + (_ + gateSlots (StairLoan.emitLoan 44 roles44 ls top) + _) + _
   omega
 
+private theorem emitLoan_slots_mono (d : Nat) (roles : List Wire) (ls : List StairLoan.CarryLayer)
+    (p : Program) (hd : d < ls.length) :
+    gateSlots (StairLoan.emitLoan d roles ls p) ≤ gateSlots (StairLoan.emitLoan (d + 1) roles ls p) := by
+  have htake : ls.take (d + 1) = ls.take d ++ [ls[d]'hd] := list_take_succ_append d ls hd
+  have hups : gateSlots (StairLoan.emitUps (ls.take (d + 1))) =
+      gateSlots (StairLoan.emitUps (ls.take d)) + gateSlots (StairLoan.emitUps [ls[d]'hd]) := by
+    rw [htake, StairLoan.emitUps_append, gateSlots_append]
+  have hers : gateSlots (StairLoan.emitErases (ls.take (d + 1))) =
+      gateSlots (StairLoan.emitErases [ls[d]'hd]) + gateSlots (StairLoan.emitErases (ls.take d)) := by
+    rw [htake, StairLoanSupport.emitErases_append, gateSlots_append]
+  have h0 := emitLoan_slots_eq d roles ls p
+  have h1 := emitLoan_slots_eq (d + 1) roles ls p
+  omega
+
+private theorem correctionOddLoan42_slots_le (L : BalancedCircuit.Layout) (hw : L.Widths) :
+    gateSlots (correctionOddLoan42 L) + 5 ≤ gateSlots (correctionLoan44 L) := by
+  have w := BalancedCleanup.widths L.toLayout hw
+  have h43 := correctionOddLoan43_slots_le L hw
+  have hb : (mappedConstant (some L.parity) 256 p).length = L.r.length := by
+    simp [mappedConstant_length, w.2.1]
+  have hc : (L.carry.take 255).length + 1 = L.r.length := by simp [List.length_take, hw.2.2, w.2.1]
+  have hllen : (StairLoan.mappedLayers (mappedConstant (some L.parity) 256 p) L.r (L.carry.take 255) L.one).length = 255 :=
+    (StairLoan.mappedLayers_length _ L.r (L.carry.take 255) L.one hb hc).trans (by simp [List.length_take, hw.2.2])
+  have hmono : gateSlots (StairLoan.emitLoan 42 roles44
+        (StairLoan.mappedLayers (mappedConstant (some L.parity) 256 p) L.r (L.carry.take 255) L.one)
+        (StairLoan.mappedTop (mappedConstant (some L.parity) 256 p) L.r (L.carry.take 255) L.one)) ≤
+      gateSlots (StairLoan.emitLoan 43 roles44
+        (StairLoan.mappedLayers (mappedConstant (some L.parity) 256 p) L.r (L.carry.take 255) L.one)
+        (StairLoan.mappedTop (mappedConstant (some L.parity) 256 p) L.r (L.carry.take 255) L.one)) :=
+    emitLoan_slots_mono 42 roles44
+      (StairLoan.mappedLayers (mappedConstant (some L.parity) 256 p) L.r (L.carry.take 255) L.one)
+      (StairLoan.mappedTop (mappedConstant (some L.parity) 256 p) L.r (L.carry.take 255) L.one) (by omega)
+  have hcl : gateSlots (correctionLoan42 L) ≤ gateSlots (correctionLoan43 L) := by
+    simp only [correctionLoan42, correctionLoan43, gateSlots_append, StairLoan.mappedSubLoanX_slots_eq,
+      StairLoan.mappedSubLoan, StairLoan.mappedAddLoan]
+    omega
+  have hodd : gateSlots (correctionOddLoan42 L) ≤ gateSlots (correctionOddLoan43 L) := by
+    simp only [correctionOddLoan42, correctionOddLoan43, gateSlots_append,
+      ECDSAAdd.Baselines.rename_gateSlots]
+    omega
+  omega
+
 theorem tailProgramOddLoan44_slots_le :
     gateSlots (tailProgramOddLoan44 endpointL) ≤ gateSlots (tailProgramLoan44 endpointL) + 2 := by
   let L := endpointL
@@ -10387,7 +10858,7 @@ theorem tailProgramOddLoan44_slots_le :
     have hsc := signComplement_slots L.sign L.y
     simp only [rawLoan44, signedAddLoan44, StairLoan.mappedAddLoan, gateSlots_append, hsc, w.2.2.1]
     omega
-  have hcorrS := correctionOddLoan43_slots_le L hw
+  have hcorrS := correctionOddLoan42_slots_le L hw
   simp only [tailProgramOddLoan44, tailProgramLoan44, decisionOddLoan44, decisionLoan44, gateSlots_append]
   have h3 : gateSlots ([Instr.CX L.r0 L.parity, Instr.CX (L.ylow.headD L.ymsb) L.parity, Instr.CX L.sign L.parity] : Program) = 3 := rfl
   have h4 : gateSlots ([Instr.CX L.r0 L.parity, Instr.CX (L.ylow.headD L.ymsb) L.parity] : Program) = 2 := rfl
@@ -10701,6 +11172,20 @@ private theorem y0_not_mem_correctionLoan43 :
       simp only [List.mem_cons, List.mem_append] at hs ⊢; tauto
   exact hnot hit
 
+private theorem one_mem_decisionLoan44 :
+    endpointL.one ∈ wires (decisionLoan44 endpointL) := by
+  have h : endpointL.one ∈ wires (notRegister (endpointL.one :: endpointL.low)) := by
+    rw [notRegister_wires]; exact List.mem_toFinset.mpr List.mem_cons_self
+  have hc : wires (notRegister (endpointL.one :: endpointL.low)) ⊆ wires (compareLtLoan44 endpointL) := by
+    intro q hq
+    simp only [compareLtLoan44, wires_append, Finset.mem_union]
+    exact Or.inl (Or.inl hq)
+  have hd : wires (compareLtLoan44 endpointL) ⊆ wires (decisionLoan44 endpointL) := by
+    intro q hq
+    simp only [decisionLoan44, wires_append, Finset.mem_union]
+    exact Or.inl (Or.inl (Or.inr hq))
+  exact hd (hc h)
+
 private theorem ep_disj44_chk :
     ([endpointL.parity, endpointL.r.getD 44 0,
       (endpointL.carry.take 255).getD 43 0, (endpointL.carry.take 255).getD 44 0] : List Wire).all
@@ -10834,6 +11319,208 @@ private theorem correctionLoan43_wires_sub :
   · exact Or.inl (Or.inl (Or.inr (Or.inr h4)))
   · exact Or.inl (Or.inr h5)
 
+private theorem rename_swap_wires_sub (a b c : Wire) (Q : Program)
+    (hb : b ∉ wires Q) (hc : c ∉ wires Q) :
+    wires (renameProgram (Equiv.swap a b) Q) ⊆ wires (renameProgram (Equiv.swap a c) Q) ∪ {b} := by
+  intro q hq
+  rw [renameProgram_support] at hq
+  obtain ⟨v, hv, rfl⟩ := Finset.mem_image.mp hq
+  by_cases hva : v = a
+  · subst hva; rw [Equiv.swap_apply_left]; exact Finset.mem_union_right _ (Finset.mem_singleton_self _)
+  · have hvb : v ≠ b := fun e => hb (e ▸ hv)
+    have hvc : v ≠ c := fun e => hc (e ▸ hv)
+    rw [Equiv.swap_apply_of_ne_of_ne hva hvb]
+    apply Finset.mem_union_left
+    rw [renameProgram_support]
+    exact Finset.mem_image.mpr ⟨v, hv, Equiv.swap_apply_of_ne_of_ne hva hvc⟩
+
+private theorem ep_disj43_chk :
+    ([endpointL.parity, endpointL.r.getD 43 0,
+      (endpointL.carry.take 255).getD 42 0, (endpointL.carry.take 255).getD 43 0] : List Wire).all
+      (fun q => decide (q ∉ roles44.take 42 ∧ q ∉ (endpointL.carry.take 255).take 42 ∧
+        q ≠ base 763 ∧ q ≠ endpointL.one)) = true := by
+  decide +kernel
+
+private theorem upper44_away_chk :
+    ([endpointL.one, base 554] : List Wire).all (fun q => decide (q ≠ endpointL.parity ∧
+      q ∉ endpointL.r.drop 44 ∧ q ∉ (endpointL.carry.take 255).drop 44 ∧
+      q ≠ StairLoan.carryAfter 44 (endpointL.carry.take 255) endpointL.one)) = true := by
+  decide +kernel
+
+/-- The extra `L.one` host only adds `L.one` to the support of `correctionLoan43`. -/
+private theorem correctionLoan42_wires_sub43 :
+    wires (correctionLoan42 endpointL) ⊆ wires (correctionLoan43 endpointL) ∪ {endpointL.one} := by
+  have hw : endpointL.Widths := Q6EndpointCell.ports_widths base (base 2409)
+  have w := BalancedCleanup.widths endpointL.toLayout hw
+  let bits := mappedConstant (some endpointL.parity) 256 p
+  let cs := endpointL.carry.take 255
+  let ls := StairLoan.mappedLayers bits endpointL.r cs endpointL.one
+  let top := StairLoan.mappedTop bits endpointL.r cs endpointL.one
+  have hb : bits.length = endpointL.r.length := by simp [bits, mappedConstant_length, w.2.1]
+  have hc : cs.length + 1 = endpointL.r.length := by simp [cs, List.length_take, hw.2.2, w.2.1]
+  have hclen : cs.length = 255 := by simp [cs, List.length_take, hw.2.2]
+  have hllen : ls.length = 255 := (StairLoan.mappedLayers_length bits endpointL.r cs endpointL.one hb hc).trans hclen
+  have hh42 : StairLoan.layerHosts (ls.take 42) = cs.take 42 :=
+    StairLoan.layerHosts_mapped_take 42 bits endpointL.r cs endpointL.one hb hc
+  have hh43 : StairLoan.layerHosts (ls.take 43) = cs.take 43 :=
+    StairLoan.layerHosts_mapped_take 43 bits endpointL.r cs endpointL.one hb hc
+  have hrs_eq : roles44.take 43 = roles44.take 42 ++ [base 763] := by decide +kernel
+  have hcs_eq : cs.take 43 = cs.take 42 ++ [base 554] := by decide +kernel
+  have hlen42 : (roles44.take 42).length = (cs.take 42).length := by decide +kernel
+  have h763_fresh : base 763 ∉ roles44.take 42 ++ cs.take 42 := by decide +kernel
+  have h554_fresh : base 554 ∉ roles44.take 42 ++ cs.take 42 := by decide +kernel
+  have hone_fresh : endpointL.one ∉ roles44.take 42 ++ cs.take 42 := by decide +kernel
+  -- the upper sweep above layer 43 touches neither `L.one` nor `carry[42] = base 554`
+  have hS_sub : wires (StairLoan.emitSweep (ls.drop 44) top) ⊆
+      (mappedWires (bits.drop 44) ++ endpointL.r.drop 44 ++ cs.drop 44 ++
+        [StairLoan.carryAfter 44 cs endpointL.one]).toFinset := by
+    rw [StairLoan.mapped_upper_sweep 44 bits endpointL.r cs endpointL.one hb hc (by omega)]
+    exact mappedAdd_wires_subset _ _ _ _
+  have hS_away : ∀ q ∈ ([endpointL.one, base 554] : List Wire),
+      q ∉ wires (StairLoan.emitSweep (ls.drop 44) top) := by
+    intro q hq hmem
+    have chk := of_decide_eq_true (List.all_eq_true.mp upper44_away_chk q hq)
+    have h2 := List.mem_toFinset.mp (hS_sub hmem)
+    simp only [List.mem_append, List.mem_singleton] at h2
+    rcases h2 with ((hbw | hr) | hcs') | hca
+    · have hp := mappedConstant_wires (some endpointL.parity) 256 p q
+        (StairLoan.mappedWires_drop_mem 44 bits q hbw)
+      simp only [Option.mem_some_iff] at hp
+      exact chk.1 hp.symm
+    · exact chk.2.1 hr
+    · exact chk.2.2.1 hcs'
+    · exact chk.2.2.2 hca
+  let Q := StairLoan.rebindMany (roles44.take 42) (cs.take 42) (StairLoan.emitSweep (ls.drop 44) top)
+  have hQone : endpointL.one ∉ wires Q :=
+    StairLoan.rebindMany_preserves_fresh _ _ _ _ hone_fresh (hS_away _ (by simp))
+  have hQ554 : base 554 ∉ wires Q :=
+    StairLoan.rebindMany_preserves_fresh _ _ _ _ h554_fresh (hS_away _ (by simp))
+  -- the two upper middles, as single swaps of `Q`
+  have hmidX : StairLoan.rebindMany (roles44.take 42) (cs.take 42)
+      (StairLoan.rebindMany [base 763] [endpointL.one] (StairLoan.emitSweep (ls.drop 44) top)) =
+      renameProgram (Equiv.swap (base 763) endpointL.one) Q := by
+    show StairLoan.rebindMany (roles44.take 42) (cs.take 42)
+      (renameProgram (Equiv.swap (base 763) endpointL.one) (StairLoan.emitSweep (ls.drop 44) top)) = _
+    exact rebindMany_comm_swap _ _ _ _ _ h763_fresh hone_fresh
+  have hmid43 : StairLoan.rebindMany (roles44.take 43) (cs.take 43) (StairLoan.emitSweep (ls.drop 44) top) =
+      renameProgram (Equiv.swap (base 763) (base 554)) Q := by
+    rw [hrs_eq, hcs_eq, rebindMany_snoc _ _ _ _ _ hlen42]
+    exact rebindMany_comm_swap _ _ _ _ _ h763_fresh h554_fresh
+  have hupper : wires (StairLoan.rebindMany (roles44.take 42) (cs.take 42)
+      (StairLoan.rebindMany [base 763] [endpointL.one] (StairLoan.emitSweep (ls.drop 44) top))) ⊆
+      wires (StairLoan.rebindMany (roles44.take 43) (cs.take 43) (StairLoan.emitSweep (ls.drop 44) top)) ∪
+        {endpointL.one} := by
+    rw [hmidX, hmid43]
+    exact rename_swap_wires_sub _ _ _ Q hQone hQ554
+  -- layer 43 is fixed by both rebindings
+  have hdrop43 : ls.drop 43 = ls[43]'(by omega) :: ls.drop 44 := list_drop_eq_cons 43 ls (by omega)
+  have htake44 : ls.take 44 = ls.take 43 ++ [ls[43]'(by omega)] := list_take_succ_append 43 ls (by omega)
+  have hl43 := mappedLayers_elem 43 bits endpointL.r cs endpointL.one hb hc (by omega)
+  have hb43 : bits[43]'(by omega) = { wire := some endpointL.parity, flip := false } := by
+    have hp43 : (p / 2 ^ 43) % 2 = 1 := by decide +kernel
+    simpa [bits, mappedConstantBit, hp43] using mappedConstant_getElem (some endpointL.parity) 43 256 p (by decide)
+  have hr43_eq : endpointL.r[43]'(by omega) = endpointL.r.getD 43 0 :=
+    (List.getD_eq_getElem endpointL.r 0 (by omega)).symm
+  have hc42_eq : cs[42]'(by omega) = cs.getD 42 0 :=
+    (List.getD_eq_getElem cs 0 (by omega)).symm
+  have hc43_eq : cs[43]'(by omega) = cs.getD 43 0 :=
+    (List.getD_eq_getElem cs 0 (by omega)).symm
+  have hdisj43 : ∀ q ∈ ([endpointL.parity, endpointL.r[43]'(by omega), cs[42]'(by omega), cs[43]'(by omega)] : List Wire),
+      q ∉ roles44.take 42 ∧ q ∉ cs.take 42 ∧ q ≠ base 763 ∧ q ≠ endpointL.one := by
+    rw [hr43_eq, hc42_eq, hc43_eq]
+    exact fun q hq => of_decide_eq_true (List.all_eq_true.mp ep_disj43_chk q hq)
+  have hl43_wires : ∀ q, q ∈ wires (ls[43]'(by omega)).up ∨ q ∈ wires (ls[43]'(by omega)).down →
+      q ∉ roles44.take 42 ∧ q ∉ cs.take 42 ∧ q ≠ base 763 ∧ q ≠ endpointL.one := by
+    intro q hq
+    have hmem : q ∈ ([endpointL.parity, endpointL.r[43]'(by omega), cs[42]'(by omega), cs[43]'(by omega)] : List Wire) := by
+      have heq : ls[43]'(by omega) = StairLoan.CarryLayer.mk (cs[43]'(by omega))
+          (mappedMajority { wire := some endpointL.parity, flip := false } (endpointL.r[43]'(by omega)) (cs[42]'(by omega)) (cs[43]'(by omega)))
+          (mappedEraseCarry { wire := some endpointL.parity, flip := false } (endpointL.r[43]'(by omega)) (cs[42]'(by omega)) (cs[43]'(by omega)))
+          (mappedSum { wire := some endpointL.parity, flip := false } (endpointL.r[43]'(by omega)) (cs[42]'(by omega))) := by
+        simpa only [hb43, show (43 : Nat) ≠ 0 by decide, dite_false] using hl43
+      have hbw := mappedBit_wires { wire := some endpointL.parity, flip := false } (endpointL.r[43]'(by omega)) (cs[42]'(by omega)) (cs[43]'(by omega))
+      rw [heq] at hq
+      rcases hq with hup | hdn
+      · exact List.mem_toFinset.mp (hbw.1 hup)
+      · simp only [StairLoan.CarryLayer.down, wires_append, Finset.mem_union] at hdn
+        rcases hdn with he | hf
+        · exact List.mem_toFinset.mp (hbw.2.1 he)
+        · have hs := List.mem_toFinset.mp (hbw.2.2 hf)
+          simp only [Option.toList, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hs ⊢
+          tauto
+    exact hdisj43 q hmem
+  have hfix : ∀ P : Program, (∀ q ∈ wires P, q ∉ roles44.take 42 ∧ q ∉ cs.take 42 ∧ q ≠ base 763 ∧ q ≠ endpointL.one) →
+      StairLoan.rebindMany (roles44.take 42) (cs.take 42) (StairLoan.rebindMany [base 763] [endpointL.one] P) = P := by
+    intro P hP
+    have hin : StairLoan.rebindMany [base 763] [endpointL.one] P = P :=
+      rebindMany_fixed_of_disjoint _ _ _ (fun q hq => by
+        have d := hP q hq
+        exact ⟨by simp [d.2.2.1], by simp [d.2.2.2]⟩)
+    rw [hin]
+    exact rebindMany_fixed_of_disjoint _ _ _ (fun q hq => ⟨(hP q hq).1, (hP q hq).2.1⟩)
+  have hup43_fix := hfix (ls[43]'(by omega)).up (fun q hq => hl43_wires q (Or.inl hq))
+  have hdn43_fix := hfix (ls[43]'(by omega)).down (fun q hq => hl43_wires q (Or.inr hq))
+  have hmid_eq : StairLoan.rebindMany (roles44.take 42) (cs.take 42)
+      (StairLoan.rebindMany [base 763] [endpointL.one] (StairLoan.emitSweep (ls.drop 43) top)) =
+      (ls[43]'(by omega)).up ++
+        StairLoan.rebindMany (roles44.take 42) (cs.take 42)
+          (StairLoan.rebindMany [base 763] [endpointL.one] (StairLoan.emitSweep (ls.drop 44) top)) ++
+        (ls[43]'(by omega)).down := by
+    have hsw : StairLoan.emitSweep (ls.drop 43) top =
+        (ls[43]'(by omega)).up ++ StairLoan.emitSweep (ls.drop 44) top ++ (ls[43]'(by omega)).down := by
+      rw [hdrop43]; simp only [StairLoan.emitSweep, StairLoan.emitUps, StairLoan.emitDowns, List.append_assoc]
+    rw [hsw, rebindMany_append_prog, rebindMany_append_prog, rebindMany_append_prog, rebindMany_append_prog,
+      hup43_fix, hdn43_fix]
+  have hup43_sub : wires (ls[43]'(by omega)).up ⊆ wires (StairLoan.emitUps (ls.take 44)) := by
+    rw [htake44, StairLoan.emitUps_append]; intro q hq
+    simp only [StairLoan.emitUps, List.append_nil, wires_append, Finset.mem_union]; exact Or.inr hq
+  have hdn43_sub : wires (ls[43]'(by omega)).down ⊆ wires (StairLoan.emitDowns (ls.take 44)) := by
+    rw [htake44, StairLoan.emitDowns_append]; intro q hq
+    simp only [StairLoan.emitDowns, List.nil_append, wires_append, Finset.mem_union]; exact Or.inl hq
+  have hel_sub : wires (StairLoan.emitLoanX 42 roles44 [base 763] [endpointL.one] ls top) ⊆
+      wires (StairLoan.emitLoan 43 roles44 ls top) ∪ {endpointL.one} := by
+    intro q hq
+    simp only [StairLoan.emitLoanX, StairLoan.emitLoan, hh42, hh43, wires_append, Finset.mem_union] at hq ⊢
+    rcases hq with (((h1 | h2) | h3) | h4) | h5
+    · left; left; left; left; left
+      have hs := StairLoanSupport.emitUps_take_support 43 (ls.take 44)
+      rw [List.take_take, Nat.min_eq_left (by decide : 43 ≤ 44)] at hs; exact hs h1
+    · left; left; left; left; right
+      have hs := StairLoanSupport.emitErases_take_support 42 (ls.take 43)
+      rw [List.take_take, Nat.min_eq_left (by decide : 42 ≤ 43)] at hs; exact hs h2
+    · rw [hmid_eq, wires_append, wires_append] at h3
+      simp only [Finset.mem_union] at h3
+      rcases h3 with (hu | hm) | hd
+      · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (hup43_sub hu)))))
+      · rcases Finset.mem_union.mp (hupper hm) with h43 | hone
+        · exact Or.inl (Or.inl (Or.inl (Or.inr h43)))
+        · exact Or.inr hone
+      · exact Or.inl (Or.inr (hdn43_sub hd))
+    · left; left; right
+      have hs := StairLoanSupport.emitUps_take_support 42 (ls.take 43)
+      rw [List.take_take, Nat.min_eq_left (by decide : 42 ≤ 43)] at hs; exact hs h4
+    · left; right
+      have hs := StairLoanSupport.emitDowns_take_support 43 (ls.take 44)
+      rw [List.take_take, Nat.min_eq_left (by decide : 43 ≤ 44)] at hs; exact hs h5
+  intro q hq
+  simp only [correctionLoan42, correctionLoan43, StairLoan.mappedSubLoanX, StairLoan.mappedAddLoanX,
+    StairLoan.mappedSubLoan, StairLoan.mappedAddLoan, wires_append, Finset.mem_union] at hq ⊢
+  rcases hq with (h1 | ((h2 | h3) | h4)) | h5
+  · exact Or.inl (Or.inl (Or.inl h1))
+  · exact Or.inl (Or.inl (Or.inr (Or.inl (Or.inl h2))))
+  · rcases Finset.mem_union.mp (hel_sub h3) with h43 | hone
+    · exact Or.inl (Or.inl (Or.inr (Or.inl (Or.inr h43))))
+    · exact Or.inr hone
+  · exact Or.inl (Or.inl (Or.inr (Or.inr h4)))
+  · exact Or.inl (Or.inr h5)
+
+private theorem y0_not_mem_correctionLoan42 :
+    endpointL.y.getD 0 0 ∉ wires (correctionLoan42 endpointL) := by
+  intro hmem
+  rcases Finset.mem_union.mp (correctionLoan42_wires_sub43 hmem) with h43 | hone
+  · exact y0_not_mem_correctionLoan43 h43
+  · exact (by decide +kernel : endpointL.y.getD 0 0 ≠ endpointL.one) (Finset.mem_singleton.mp hone)
+
 -- assemble.py: dropped ECDSAAdd.Entrant.OddFullPass.InverseTailCOdd.wire_mem_singleton
 -- assemble.py: dropped ECDSAAdd.Entrant.OddFullPass.InverseTailCOdd.mem_wires_cx
 -- assemble.py: dropped ECDSAAdd.Entrant.OddFullPass.InverseTailCOdd.mem_wires_x
@@ -10958,7 +11645,7 @@ theorem tailProgramOddLoan44_wires_sub :
         exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl hq))))))
       (fun q hq => hinDec q (Or.inl hq)) (fun q hq => hinDec q (Or.inr (Or.inl hq)))
       (hinDec _ (Or.inr (Or.inr (Or.inl rfl)))) hr
-  · simp only [correctionOddLoan43, wires_append, Finset.mem_union] at hc
+  · simp only [correctionOddLoan42, wires_append, Finset.mem_union] at hc
     rcases hc with (hpre | hmid) | hpost
     · left; left; left
       rcases mem_wires_cx2 hpre with (rfl | rfl) | (rfl | rfl)
@@ -10971,11 +11658,14 @@ theorem tailProgramOddLoan44_wires_sub :
       by_cases hv764 : v = base 764
       · subst hv764; rw [Equiv.swap_apply_left]
         exact Or.inl (Or.inl (Or.inl (hinDec _ (Or.inl hy0MemY))))
-      · have hvy0 : v ≠ endpointL.y.getD 0 0 := fun e => y0_not_mem_correctionLoan43 (e ▸ hv)
+      · have hvy0 : v ≠ endpointL.y.getD 0 0 := fun e => y0_not_mem_correctionLoan42 (e ▸ hv)
         rw [Equiv.swap_apply_of_ne_of_ne hv764 hvy0]
-        rcases Finset.mem_union.mp (correctionLoan43_wires_sub hv) with h44 | h764
-        · exact Or.inl (Or.inr h44)
-        · exact absurd (Finset.mem_singleton.mp h764) hv764
+        rcases Finset.mem_union.mp (correctionLoan42_wires_sub43 hv) with h43 | hone
+        · rcases Finset.mem_union.mp (correctionLoan43_wires_sub h43) with h44 | h764
+          · exact Or.inl (Or.inr h44)
+          · exact absurd (Finset.mem_singleton.mp h764) hv764
+        · rw [Finset.mem_singleton.mp hone]
+          exact Or.inl (Or.inl (Or.inl one_mem_decisionLoan44))
     · left; left; left
       rcases mem_wires_cx3 hpost with (rfl | rfl) | (rfl | rfl) | (rfl | rfl)
       · exact hinDec _ (Or.inr (Or.inl hr0Mem))
@@ -11142,18 +11832,17 @@ theorem endPacket760OddLoan44_physical : GatePhysical endPacket760OddLoan44 := b
       · trivial
       · exact hd3
       · exact hd4
-  have hcorrP : GatePhysical (correctionOddLoan43 L) := by
+  have hcorrP : GatePhysical (correctionOddLoan42 L) := by
     have hold := InverseTailC.physical L (Q6EndpointCell.ports_widths base (base 2409)) hn
     simp only [InverseTailC.program, InverseTailC.correction, gatePhysical_append] at hold
-    have hsub43 := StairLoanSupport.mappedSubLoan_physical_of_zero 43 roles44
-      (mappedConstant (some L.parity) 256 p) L.r (L.carry.take 255) L.one
-      (by rw [StairLoan.mappedSubLoan_zero]; exact hold.1.2.1.2)
-    have hcorr43 : GatePhysical (correctionLoan43 L) :=
+    have hsub43 := StairLoan.mappedSubLoanX_physical_of_zero 42 roles44 [base 763] [L.one]
+      (mappedConstant (some L.parity) 256 p) L.r (L.carry.take 255) L.one hold.1.2.1.2
+    have hcorr43 : GatePhysical (correctionLoan42 L) :=
       (gatePhysical_append _ _).mpr ⟨(gatePhysical_append _ _).mpr ⟨hold.1.2.1.1, hsub43⟩, hold.1.2.2⟩
     have hr0y0 : L.r0 ≠ L.y.getD 0 0 := by decide +kernel
     have hsy0 : L.sign ≠ L.y.getD 0 0 := by decide +kernel
     have hpy0 : L.parity ≠ L.y.getD 0 0 := by decide +kernel
-    simp only [correctionOddLoan43, gatePhysical_append]
+    simp only [correctionOddLoan42, gatePhysical_append]
     refine ⟨⟨?_, gatePhysical_rename _ (Equiv.injective _) _ hcorr43⟩, ?_⟩
     · intro g hg; simp only [List.mem_cons, List.not_mem_nil, or_false] at hg
       rcases hg with rfl | rfl
@@ -12417,6 +13106,88 @@ private theorem correctionLoan43_run_eq (s : State) (a b : List Bool)
     fun x y => FifthCarry.no_records N zero _ x y
   exact StairLoan.run_sandwich_independent N _ _ N s a b zero middle tail
 
+private theorem roleTail42 :
+    ∀ q ∈ roles44.take 42, q ∈ (endpointL.carry.take 255).drop (42 + 1) := by
+  have h : (roles44.take 42).all
+      (fun q => (StairLoan.maskOf ((endpointL.carry.take 255).drop (42 + 1))).testBit q) = true := by
+    decide +kernel
+  exact fun q hq => StairLoan.mem_of_maskOf (List.all_eq_true.mp h q hq)
+
+private theorem role763Tail :
+    ∀ q ∈ ([base 763] : List Wire), q ∈ (endpointL.carry.take 255).drop (42 + 1) := by
+  have h : ([base 763] : List Wire).all
+      (fun q => (StairLoan.maskOf ((endpointL.carry.take 255).drop (42 + 1))).testBit q) = true := by
+    decide +kernel
+  exact fun q hq => StairLoan.mem_of_maskOf (List.all_eq_true.mp h q hq)
+
+private theorem correctionLoan42_run_eq (s : State) (a b : List Bool)
+    (hone : s.basis endpointL.one = false)
+    (clean : ∀ q ∈ endpointL.carry.take 255, s.basis q = false) :
+    run (correctionLoan42 endpointL) a s = run (InverseTailC.correction endpointL) b s := by
+  let L := endpointL
+  have hw : L.Widths := Q6EndpointCell.ports_widths base (base 2409)
+  have widths := BalancedCleanup.widths L.toLayout hw
+  have hnL : L.wires.Nodup := Rolling1588Lifetime.half_ports_nodup
+  let N := signComplement L.ymsb L.r
+  have rND : L.r.Nodup := (List.nodup_append'.mp (InverseTailC.yrND hnL)).2.1
+  have yAway : L.ymsb ∉ L.r := InverseTailC.ysignAwayR hnL
+  have first := signComplement_correct L.ymsb L.r rND yAway s []
+  have hcr : ∀ q ∈ L.carry.take 255, q ∉ L.r := by
+    have hchk : (L.carry.take 255).all (fun q => decide (q ∉ L.r)) = true := by decide +kernel
+    exact fun q hq => of_decide_eq_true (List.all_eq_true.mp hchk q hq)
+  have cleanU : ∀ q ∈ L.carry.take 255, (run N [] s).basis q = false :=
+    fun q hq => (first.2.1 q (hcr q hq)).trans (clean q hq)
+  have nd : (L.one :: (L.r ++ L.carry.take 255)).Nodup := by
+    apply List.nodup_iff_count.mpr
+    intro q
+    have h := List.nodup_iff_count.mp (InverseTailC.inventoryND hnL) q
+    simp only [List.count_cons, List.count_append] at h ⊢
+    omega
+  have oneAway : ∀ q ∈ ([L.one] : List Wire), q ∉ L.r ++ L.carry.take 255 := by
+    intro q hq
+    simp only [List.mem_singleton] at hq
+    subst hq
+    exact (List.nodup_cons.mp nd).1
+  have hor : L.one ∉ L.r := fun h => oneAway L.one (by simp) (List.mem_append_left _ h)
+  have oneU : ∀ q ∈ ([L.one] : List Wire), (run N [] s).basis q = false := by
+    intro q hq
+    simp only [List.mem_singleton] at hq
+    subst hq
+    exact (first.2.1 L.one hor).trans hone
+  have away : ∀ q ∈ mappedWires (mappedConstant (some L.parity) 256 p),
+      q ∉ L.one :: (L.r ++ L.carry.take 255) := by
+    intro q hq
+    have parity := mappedConstant_wires (some L.parity) 256 p q hq
+    simp only [Option.mem_some_iff] at parity
+    subst q
+    intro bad
+    have h := List.nodup_iff_count.mp (InverseTailC.inventoryND hnL) L.parity
+    have positive := List.count_pos_iff.mpr bad
+    simp only [List.count_cons, List.count_append, beq_self_eq_true, if_true] at h positive
+    omega
+  have zero : measurementCount N = 0 := (signComplement_counts L.ymsb L.r).2
+  have middle : ∀ x y,
+      run (StairLoan.mappedSubLoanX 42 roles44 [base 763] [L.one] (mappedConstant (some L.parity) 256 p) L.r
+          (L.carry.take 255) L.one) x (run N [] s) =
+        run (mappedSub (mappedConstant (some L.parity) 256 p) L.r (L.carry.take 255) L.one)
+          y (run N [] s) := by
+    intro x y
+    exact StairLoan.mappedSubLoanX_run_eq 42 roles44 [base 763] [L.one]
+      (mappedConstant (some L.parity) 256 p) L.r
+      (L.carry.take 255) L.one (run N [] s) x y nd away
+      (by rw [mappedConstant_length, widths.2.1])
+      (by simp [List.length_take, hw.2.2, widths.2.1]) (by simp [List.length_take, hw.2.2])
+      cleanU roleTail42 role763Tail oneAway oneU
+  have tail : ∀ x y,
+      run N x (run (StairLoan.mappedSubLoanX 42 roles44 [base 763] [L.one]
+        (mappedConstant (some L.parity) 256 p) L.r
+        (L.carry.take 255) L.one) [] (run N [] s)) =
+      run N y (run (StairLoan.mappedSubLoanX 42 roles44 [base 763] [L.one]
+        (mappedConstant (some L.parity) 256 p) L.r
+        (L.carry.take 255) L.one) [] (run N [] s)) :=
+    fun x y => FifthCarry.no_records N zero _ x y
+  exact StairLoan.run_sandwich_independent N _ _ N s a b zero middle tail
+
 private theorem mod_add_sub_eq (x k M : Nat) (hx : x < M) (hk : k < M) :
     (x + M - k) % M = if k ≤ x then x - k else x + M - k := by
   split_ifs with h
@@ -12444,7 +13215,7 @@ private theorem regValue_head_mod2 (x : Wire) (xs : List Wire) (b : BasisState) 
 
 private theorem tailProgramOddLoan44_eq (X : Layout) :
     tailProgramOddLoan44 X =
-      decisionOddLoan44 X ++ rawOddLoan44 X ++ correctionOddLoan43 X ++
+      decisionOddLoan44 X ++ rawOddLoan44 X ++ correctionOddLoan42 X ++
         [.CX X.r0 X.parity, .CX (X.ylow.headD X.ymsb) X.parity, .CX X.sign X.parity] := rfl
 
 private theorem programOdd_eq (X : Layout) :
@@ -12476,10 +13247,10 @@ private theorem loanWindow_eq (g flag c : Wire) (P : Program) :
   unfold ControlLoan1589.loanWindow; simp only [List.append_assoc, List.cons_append, List.nil_append]
 
 -- assemble.py: dropped ECDSAAdd.Entrant.OddFullPass.InverseTailCOdd.loanWindow_run_eq
-private theorem correctionOddLoan43_eq (X : Layout) :
-    correctionOddLoan43 X =
+private theorem correctionOddLoan42_eq (X : Layout) :
+    correctionOddLoan42 X =
       [.CX X.r0 (X.y.getD 0 0), .CX X.sign (X.y.getD 0 0)] ++
-        renameProgram (Equiv.swap (base 764) (X.y.getD 0 0)) (correctionLoan43 X) ++
+        renameProgram (Equiv.swap (base 764) (X.y.getD 0 0)) (correctionLoan42 X) ++
         [.CX X.r0 (X.y.getD 0 0), .CX X.sign (X.y.getD 0 0), .CX X.parity (X.y.getD 0 0)] := rfl
 
 private theorem run_cx2_clear (r0 sg y0 : Wire) (s : State)
@@ -12542,26 +13313,26 @@ private theorem run_cx3_restore (r0 sg par y0 : Wire) (v : State) (y0_val : Bool
 private theorem mc_cx2 (a b c d : Wire) : measurementCount ([.CX a b, .CX c d] : Program) = 0 := rfl
 private theorem mc_cx3 (a b c d e f : Wire) : measurementCount ([.CX a b, .CX c d, .CX e f] : Program) = 0 := rfl
 
-private theorem correctionOddLoan43_assoc (X : Layout) :
-    correctionOddLoan43 X =
+private theorem correctionOddLoan42_assoc (X : Layout) :
+    correctionOddLoan42 X =
       [.CX X.r0 (X.y.getD 0 0), .CX X.sign (X.y.getD 0 0)] ++
-        (renameProgram (Equiv.swap (base 764) (X.y.getD 0 0)) (correctionLoan43 X) ++
+        (renameProgram (Equiv.swap (base 764) (X.y.getD 0 0)) (correctionLoan42 X) ++
           [.CX X.r0 (X.y.getD 0 0), .CX X.sign (X.y.getD 0 0), .CX X.parity (X.y.getD 0 0)]) := by
-  rw [correctionOddLoan43_eq, List.append_assoc]
+  rw [correctionOddLoan42_eq, List.append_assoc]
 
 private theorem ep_r_split : endpointL.r = endpointL.r0 :: (endpointL.rtail ++ [endpointL.rmsb]) := rfl
 
 attribute [local irreducible] tailBorrowedOddLoan44 ControlLoan1589.loanWindow
-attribute [local irreducible] run measurementCount tailProgramOddLoan44 programOdd halfOddLoan44 paddedOddLoan44 endPacket760OddLoan44 decisionOddLoan44 decisionOdd rawOddLoan44 rawOdd correctionLoan44 correctionLoan43 correctionOddLoan43 InverseTailC.correction
+attribute [local irreducible] run measurementCount tailProgramOddLoan44 programOdd halfOddLoan44 paddedOddLoan44 endPacket760OddLoan44 decisionOddLoan44 decisionOdd rawOddLoan44 rawOdd correctionLoan44 correctionLoan43 correctionOddLoan43 correctionLoan42 correctionOddLoan42 InverseTailC.correction
 
 section FastCorr43
 attribute [local irreducible] Q6EndpointCell.ports
 
-private theorem correctionOddLoan43_run_eq (s : State) (a b : List Bool)
+private theorem correctionOddLoan42_run_eq (s : State) (a b : List Bool)
     (hone : s.basis endpointL.one = false)
     (clean : ∀ q ∈ endpointL.carry.take 255, s.basis q = false)
     (hr0 : s.basis endpointL.r0 = (s.basis (endpointL.y.getD 0 0) ^^ s.basis endpointL.sign)) :
-    run (correctionOddLoan43 endpointL) a s = run (InverseTailC.correction endpointL) b s := by
+    run (correctionOddLoan42 endpointL) a s = run (InverseTailC.correction endpointL) b s := by
   have hw : endpointL.Widths := Q6EndpointCell.ports_widths base (base 2409)
   have w := BalancedCleanup.widths endpointL.toLayout hw
   have hn : endpointL.wires.Nodup := Rolling1588Lifetime.half_ports_nodup
@@ -12587,15 +13358,15 @@ private theorem correctionOddLoan43_run_eq (s : State) (a b : List Bool)
   have hu_764 : u.basis (base 764) = false := hu_clean (base 764) h764_car
   have hu_y0 : u.basis (endpointL.y.getD 0 0) = false := by rw [hu_eq]; simp [writeBit]
   obtain ⟨v, hv⟩ : ∃ v : State, v = run (InverseTailC.correction endpointL) [] u := ⟨_, rfl⟩
-  have hv_eq : run (correctionLoan43 endpointL) a u = v := (correctionLoan43_run_eq u a [] hu_clean).trans hv.symm
+  have hv_eq : run (correctionLoan42 endpointL) a u = v := (correctionLoan42_run_eq u a [] hu_one hu_clean).trans hv.symm
   have hv_spec := InverseTailC.correction_correct endpointL hw hn u [] hu_one hu_clean
   have ht_spec := InverseTailC.correction_correct endpointL hw hn s b hone clean
-  have hv_764 : (run (correctionLoan43 endpointL) a u).basis (base 764) = false := by
+  have hv_764 : (run (correctionLoan42 endpointL) a u).basis (base 764) = false := by
     rw [hv_eq, hv]; exact (hv_spec.2.2 (base 764) h764_notR).trans hu_764
-  have hv_y0 : (run (correctionLoan43 endpointL) a u).basis (endpointL.y.getD 0 0) = false := by
+  have hv_y0 : (run (correctionLoan42 endpointL) a u).basis (endpointL.y.getD 0 0) = false := by
     rw [hv_eq, hv]; exact (hv_spec.2.2 _ hy0_notR).trans hu_y0
-  have hmid : run (renameProgram (Equiv.swap (base 764) (endpointL.y.getD 0 0)) (correctionLoan43 endpointL)) a u = v :=
-    (FieldFrameOB5.rebind_swap_run (base 764) (endpointL.y.getD 0 0) (correctionLoan43 endpointL) u a hu_764 hu_y0 hv_764 hv_y0).trans hv_eq
+  have hmid : run (renameProgram (Equiv.swap (base 764) (endpointL.y.getD 0 0)) (correctionLoan42 endpointL)) a u = v :=
+    (FieldFrameOB5.rebind_swap_run (base 764) (endpointL.y.getD 0 0) (correctionLoan42 endpointL) u a hu_764 hu_y0 hv_764 hv_y0).trans hv_eq
   have hur : regValue endpointL.r u.basis = regValue endpointL.r s.basis :=
     regValue_congr endpointL.r u.basis s.basis (fun q hq => by
       have hqy : q ≠ endpointL.y.getD 0 0 := fun e => hy0_notR (e ▸ hq)
@@ -12633,7 +13404,7 @@ private theorem correctionOddLoan43_run_eq (s : State) (a b : List Bool)
       cases hv0 : v.basis endpointL.r0 <;> cases hs0 : s.basis endpointL.r0 <;> cases hsp : s.basis endpointL.parity <;>
         (rw [hv0, hs0, hsp] at hmod2; simp at hmod2 ⊢)
     rw [hx, hr0, hv_s, hv_p]
-  rw [correctionOddLoan43_assoc, run_append, mc_cx2, List.take_zero, List.drop_zero, ← hu,
+  rw [correctionOddLoan42_assoc, run_append, mc_cx2, List.take_zero, List.drop_zero, ← hu,
     run_append, run_take, hmid, FifthCarry.no_records _ (mc_cx3 _ _ _ _ _ _) v _ [],
     run_cx3_restore _ _ _ _ v (s.basis (endpointL.y.getD 0 0)) hne_r0_y0 hne_s_y0 hne_p_y0 hv_y0' hv_r0]
   apply State.extensionality
@@ -12740,12 +13511,12 @@ theorem tailProgramOddLoan44_run_eq
     rw [hs2_y0, hs2_s]
     cases hr : s2.basis L.r0 <;> cases hy0 : st1.basis (L.y.getD 0 0) <;> cases hs : st1.basis L.sign <;>
       (rw [hr, hy0, hs] at hmod_y; simp at hmod_y ⊢)
-  have corrEq : ∀ a b, run (correctionOddLoan43 L) a s2 = run (InverseTailC.correction L) b s2 :=
-    fun a b => correctionOddLoan43_run_eq s2 a b h2_one c2 h2_r0
+  have corrEq : ∀ a b, run (correctionOddLoan42 L) a s2 = run (InverseTailC.correction L) b s2 :=
+    fun a b => correctionOddLoan42_run_eq s2 a b h2_one c2 h2_r0
   let E : Program := [.CX L.r0 L.parity, .CX (L.ylow.headD L.ymsb) L.parity, .CX L.sign L.parity]
   have hE0 : measurementCount E = 0 := by simp [E, measurementCount]
   have hsh1 : tailProgramOddLoan44 endpointL =
-      decisionOddLoan44 endpointL ++ rawOddLoan44 endpointL ++ correctionOddLoan43 endpointL ++ E :=
+      decisionOddLoan44 endpointL ++ rawOddLoan44 endpointL ++ correctionOddLoan42 endpointL ++ E :=
     tailProgramOddLoan44_eq endpointL
   have hsh2 : programOdd endpointL =
       decisionOdd endpointL ++ rawOdd endpointL ++ InverseTailC.correction endpointL ++ E :=
@@ -12761,7 +13532,7 @@ theorem tailProgramOddLoan44_run_eq
   have hs2_old : run (rawOdd endpointL) (old.drop (measurementCount (decisionOdd endpointL))) st1 = s2 :=
     (rEq [] _).symm.trans ((rEq [] []).trans hs2.symm)
   rw [hs2_new, hs2_old]
-  have hs3 : run (correctionOddLoan43 endpointL)
+  have hs3 : run (correctionOddLoan42 endpointL)
       (fresh.drop (measurementCount (decisionOddLoan44 endpointL ++ rawOddLoan44 endpointL))) s2 =
       run (InverseTailC.correction endpointL)
       (old.drop (measurementCount (decisionOdd endpointL ++ rawOdd endpointL))) s2 := corrEq _ _
