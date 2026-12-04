@@ -1,574 +1,320 @@
-import ECDSAAdd.Submission.Entrant.MainW2A
+import ECDSAAdd.Submission.Entrant.ReadoutS3
+import ECDSAAdd.Submission.Entrant.ReadoutS5
+import ECDSAAdd.Submission.Entrant.ReadoutS6
+import ECDSAAdd.Submission.Entrant.ReadoutS7
+import ECDSAAdd.Submission.Entrant.ReadoutS8
 open ECDSAAdd
 
-/-! Entry module. Four more constant-control Toffolis at the head of the backward walk of `postG`
-(section `PostCut`), on top of the certificate `PortalCut.A2.certificateP12` of `MainW2A`. -/
+/-! Entry module. 99 readout moves: 23 in the placed forward walk of `preG`, 24 in the forward walk
+after the square (`W2_Final`), 22 X-readouts (`readout_localX`) in the backward walk of `postG`, 23 in
+the backward walk before the square plus one in `unleaveXE5_h31`, two in `mrgKM`/`ktEdits`, and four isolated ones: the `edge45P_h31` head in `XDf_P4` and the `mrg` pieces `mrgKD`,
+`mrg LBHp_h31`, `mrg LFp_h31`.  Library in `ReadoutLib`, kernel `ReadoutLibX`, checks in `ReadoutS1`..`ReadoutS7`,
+on top of `PostCut.certificateP16` (module `Cut16`). -/
 
-namespace ECDSAAdd.Entrant.StairPacket.PostCut
-open ECDSAAdd Arithmetic Challenge Baselines MappedCompressed Secp256k1 BalancedField DirectSkywalk OB5
-open StairConcreteAssembly Stair44Resources StairHostsSchedule Stair44Outer
+namespace ECDSAAdd.Entrant.StairPacket.Readout
+open ECDSAAdd Arithmetic Challenge Baselines Secp256k1
 open ECDSAAdd.Entrant ECDSAAdd.Entrant.StairPacket
 open WindowParityCaller WindowFieldCosts W2A_Peephole W2A_Cert SignLoanCore SignLoanCore_h31
-open ECDSAAdd.Entrant.StairPacket.HeldAnd (Gk Go Gt Fk Gk_app Go_app fr_app ren_app)
-open PortalCut PortalCut.A2
+open ECDSAAdd.Entrant.StairPacket.HeldAnd (Gk Go Gt)
+open PortalCut PortalCut.A2 PostCut
 open ECDSAAdd.Entrant.StairPacket.OneCtl (mrg)
+open MappedCompressed BalancedField DirectSkywalk OB5
+open StairConcreteAssembly Stair44Resources StairHostsSchedule Stair44Outer
 set_option maxRecDepth 100000
-set_option maxHeartbeats 0
-set_option linter.unusedSimpArgs false
 
-/-! ### Kernel-fast helpers -/
-
-/-- Accumulator form of `shiftZeroLeft` (linear kernel unfolding). -/
-def szlOnto : List Wire → Program → Program
-  | a :: b :: bs, acc => szlOnto (b :: bs) ([.CX a b, .CX b a] ++ acc)
-  | _, acc => acc
-
-theorem szlOnto_eq (xs : List Wire) (acc : Program) :
-    szlOnto xs acc = JointOdd1588.shiftZeroLeft xs ++ acc := by
-  induction xs generalizing acc with
-  | nil => rfl
-  | cons a xs ih =>
-    cases xs with
-    | nil => rfl
-    | cons b bs => simp only [szlOnto, JointOdd1588.shiftZeroLeft, ih, List.append_assoc]
-
-theorem get4 {f : Aff → Option Aff} {a b c d a' b' c' d' : Aff}
-    (h : [a, b, c, d].mapM f = some [a', b', c', d']) :
-    f a = some a' ∧ f b = some b' ∧ f c = some c' ∧ f d = some d' := by
-  simp only [List.mapM_cons, List.mapM_nil] at h
-  cases ha : f a <;> cases hb : f b <;> cases hc : f c <;> cases hd : f d <;> simp_all
-
-/-- A decidable sufficient test for membership in the caller domain. -/
-def inC (q : Nat) : Bool :=
-  (Nat.ble 16 q && Nat.blt q 2330) || Nat.beq q 2416 || Nat.beq q 2425 || Nat.beq q 2426 || Nat.beq q 2427
-
-theorem inC_sound {q : Wire} (h : inC q = true) : q ∈ StairSemanticFinal.callerDomain := by
-  simp only [inC, Bool.or_eq_true, Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq, Nat.beq_eq] at h
-  rcases h with (((⟨h1, h2⟩ | h) | h) | h) | h
-  · exact SwapPair.caller_of_range h1 h2
-  · subst h; exact StairSemanticFinal.base_mem_caller 2400 (by decide)
-  · subst h; exact StairSemanticFinal.base_mem_caller 2409 (by decide)
-  · subst h; exact StairSemanticFinal.base_mem_caller 2410 (by decide)
-  · subst h; exact StairSemanticFinal.base_mem_caller 2411 (by decide)
-
-def corrOK : List Correction → Bool
-  | [] => true
-  | .Z t :: cs => inC t && corrOK cs
-  | .CZ a b :: cs => inC a && inC b && corrOK cs
-
-def instrOK : Instr → Bool
-  | .X t => inC t
-  | .CX c t => inC c && inC t
-  | .CCX a b t => inC a && inC b && inC t
-  | .measureX t c0 c1 => inC t && corrOK c0 && corrOK c1
-
-theorem corr_sound : ∀ (cs : List Correction), corrOK cs = true →
-    correctionWires cs ⊆ StairSemanticFinal.callerDomain
-  | [], _ => by intro q hq; simp [correctionWires] at hq
-  | .Z t :: cs, h => by
-    simp only [corrOK, Bool.and_eq_true] at h
-    intro q hq
-    simp only [correctionWires, Finset.mem_union, Finset.mem_singleton] at hq
-    rcases hq with hq | hq
-    · subst hq; exact inC_sound h.1
-    · exact corr_sound cs h.2 hq
-  | .CZ a b :: cs, h => by
-    simp only [corrOK, Bool.and_eq_true] at h
-    intro q hq
-    simp only [correctionWires, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton] at hq
-    rcases hq with (hq | hq) | hq
-    · subst hq; exact inC_sound h.1.1
-    · subst hq; exact inC_sound h.1.2
-    · exact corr_sound cs h.2 hq
-
-theorem instr_sound (i : Instr) (h : instrOK i = true) : i.wires ⊆ StairSemanticFinal.callerDomain := by
-  intro q hq
-  cases i with
-  | X t =>
-    simp only [Instr.wires, Finset.mem_singleton] at hq; subst hq; exact inC_sound h
-  | CX c t =>
-    simp only [instrOK, Bool.and_eq_true] at h
-    simp only [Instr.wires, Finset.mem_insert, Finset.mem_singleton] at hq
-    rcases hq with hq | hq <;> subst hq
-    · exact inC_sound h.1
-    · exact inC_sound h.2
-  | CCX a b t =>
-    simp only [instrOK, Bool.and_eq_true] at h
-    simp only [Instr.wires, Finset.mem_insert, Finset.mem_singleton] at hq
-    rcases hq with hq | hq | hq <;> subst hq
-    · exact inC_sound h.1.1
-    · exact inC_sound h.1.2
-    · exact inC_sound h.2
-  | measureX t c0 c1 =>
-    simp only [instrOK, Bool.and_eq_true] at h
-    simp only [Instr.wires, Finset.mem_union, Finset.mem_singleton] at hq
-    rcases hq with (hq | hq) | hq
-    · subst hq; exact inC_sound h.1.1
-    · exact corr_sound c0 h.1.2 hq
-    · exact corr_sound c1 h.2 hq
-
-theorem prog_sound : ∀ (P : Program), P.all instrOK = true → wires P ⊆ StairSemanticFinal.callerDomain
-  | [], _ => by intro q hq; simp [wires] at hq
-  | i :: P, h => by
-    simp only [List.all_cons, Bool.and_eq_true] at h
-    intro q hq
-    simp only [wires, Finset.mem_union] at hq
-    rcases hq with hq | hq
-    · exact instr_sound i h.1 hq
-    · exact prog_sound P h.2 hq
-
-/-! ### The tail of `YMf`: the raw window, its kernel check and its placement -/
-
-open ECDSAAdd.Entrant.JointOdd1588 MappedCompressed OffsetBorrowedCanonical Rolling1588 StairWireCheck
-  StairFirstPacketKernel StairFirstPacketHosted BalancedCircuit JointInverse1588 in
-/-- The raw tail of the first packet core (`firstCoreOdd _ false`), from `unshiftHalfOdd` of the
-padded `D` row on: rest of the row, last `d3` triple, carry-loan restore and the first encode. -/
-def Bt : Program :=
-  renameProgram (Equiv.swap (base 768) (base 0))
-    (renameProgram (Equiv.swap (base 719) (base 1032))
-      (unshiftHalfOdd portsJ ++ ([.CCX (base 1028) (base 1) portsJ.lower] ++
-        (signComplement portsJ.lower portsJ.r ++ ([.measureX portsJ.lower [] [.CZ (base 1028) (base 1)]] ++
-          eraseCopy (base 1028) portsJ.r portsJ.y))) ++ [.X (base 1)]) ++ triple 2 3 4 d3) ++
-    (G0CarryLoan5.restore (base 1028) (base 0) ++ Prefix1590.firstEncode)
-
-def place (P : Program) : Program :=
-  Gk (StairSchedule.fieldRename (StairLoan.rebindMany StairSchedule.exclusiveRoles
-    (StairConcreteAssembly.hostPlan.firstPacket false)
-    (renameProgram (OB5.sig 511) (renameProgram (shifted (Placement5.pi 0)) P))))
-
-/-- The placed tail of `YMf`. -/
-def Tk : Program := place Bt
-
-theorem rebindMany_app : ∀ (rs hs : List Wire) (a b : Program),
-    StairLoan.rebindMany rs hs (a ++ b) = StairLoan.rebindMany rs hs a ++ StairLoan.rebindMany rs hs b
-  | r :: rs, h :: hs, a, b => by
-    simp only [StairLoan.rebindMany, rebindMany_app rs hs a b, ren_app]
-  | [], _, a, b => by simp only [StairLoan.rebindMany]
-  | _ :: _, [], a, b => by simp only [StairLoan.rebindMany]
-
-theorem place_app (a b : Program) : place (a ++ b) = place a ++ place b := by
-  simp only [place, ren_app, rebindMany_app, fr_app, Gk_app]
-
-open ECDSAAdd.Entrant.JointOdd1588 MappedCompressed OffsetBorrowedCanonical Rolling1588 StairWireCheck
-  StairFirstPacketKernel StairFirstPacketHosted in
-theorem core_suffix : Bt <:+ firstCoreOdd WindowCallerCosts.oddFirstHalf false := by
-  simp only [firstCoreOdd, firstBodyShortOdd, firstJointBackOdd, G0CarryLoan5.program, Bt, paddedD_odd,
-    jointD_odd, programD_odd, Bool.false_eq_true, ↓reduceIte, ren_app, List.append_assoc]
-  repeat first | with_reducible exact List.suffix_refl _ |
-    with_reducible refine List.IsSuffix.trans ?_ (List.suffix_append _ _)
-
-theorem ymf_suffix : Tk <:+ Gk OneCtl.YMf := by
-  obtain ⟨X, hX⟩ := core_suffix
-  have h : Gk (StairSchedule.fieldRename (StairLoan.rebindMany StairSchedule.exclusiveRoles
-      (StairConcreteAssembly.hostPlan.firstPacket false)
-      (JointOdd1588.placedFirstPacketOdd WindowCallerCosts.oddFirstHalf false))) = place X ++ Tk := by
-    rw [Tk, ← place_app, hX]; rfl
-  simp only [OneCtl.YMf, Gk_app, List.append_assoc, h]
-  repeat first | with_reducible exact List.suffix_refl _ |
-    with_reducible refine List.IsSuffix.trans ?_ (List.suffix_append _ _)
-
-open ECDSAAdd.Entrant.JointOdd1588 BalancedCircuit in
-/-- Raw check: the four forms are constants at the end of the raw tail (wire `528` is reset 1288
-gates back, `734` 1918, `780` 2053, `872`/`873` 427/426). -/
-theorem bt_pull : pullSM Bt.reverse [(true, [528]), (true, [734, 734, 780, 528, 873, 872]),
-    (true, [528, 873, 873]), (false, [734, 734, 780, 528, 873, 872])] =
-    some [(true, []), (true, []), (true, []), (false, [])] := by
-  simp only [Bt, unshiftHalfOdd, addHalfOdd, List.append_assoc]
-  simp only [← ParkAInputFast.mappedAddTail_eq, ← szlOnto_eq]
-  decide +kernel
-
-open ECDSAAdd.Entrant.JointOdd1588 BalancedCircuit in
-theorem bt_dom : wires Bt ⊆ StairSemanticFinal.callerDomain := by
-  apply prog_sound
-  simp only [Bt, unshiftHalfOdd, addHalfOdd, List.append_assoc]
-  simp only [← ParkAInputFast.mappedAddTail_eq, ← szlOnto_eq]
-  decide +kernel
-
-theorem roles_ok : ∀ r ∈ StairSchedule.exclusiveRoles, r ∈ StairSemanticFinal.callerDomain := by
-  have h : StairSchedule.exclusiveRoles.all inC = true := by decide +kernel
-  exact fun r hr => inC_sound (List.all_eq_true.mp h r hr)
-
-theorem hosts_ok : ∀ r ∈ StairConcreteAssembly.hostPlan.firstPacket false, r ∈ StairSemanticFinal.callerDomain := by
-  have h : (StairConcreteAssembly.hostPlan.firstPacket false).all inC = true := by decide +kernel
-  exact fun r hr => inC_sound (List.all_eq_true.mp h r hr)
-
-def RB : Equiv.Perm Wire :=
-  StairArchiveInactive.rebinder StairSchedule.exclusiveRoles (StairConcreteAssembly.hostPlan.firstPacket false)
-
-/-- The renaming of a raw form into `Gk`'s input coordinates. -/
-def fIn (e : Aff) : Aff :=
-  Aff.rename (Equiv.swap FrontierEntry1591Field.work FrontierEntry1591Field.host)
-    (Aff.rename HostOB5.hostSwap (Aff.rename RB
-      (Aff.rename (OB5.sig 511) (Aff.rename (shifted (Placement5.pi 0)) e))))
-
-def BtIn : Program :=
-  renameProgram (Equiv.swap FrontierEntry1591Field.work FrontierEntry1591Field.host)
-    (renameProgram HostOB5.hostSwap (renameProgram RB
-      (renameProgram (OB5.sig 511) (renameProgram (shifted (Placement5.pi 0)) Bt))))
-
-theorem tk_eq : Tk = Gk BtIn := by
-  rw [Tk, place, StairSchedule.fieldRename, StairSchedule.parityRename, StairArchiveInactive.hosts_eq]
-  rfl
-
-theorem btIn_dom : wires BtIn ⊆ StairSemanticFinal.callerDomain := by
-  have h := StairSemanticFinal.fieldRename_caller _ (StairSemanticFinal.rebindMany_caller _ _ _ roles_ok hosts_ok
-    (StairSemanticFinal.rename_caller _ (StairSemanticFinal.preserves_sig 511 (by decide)) _
-      (StairSemanticFinal.rename_caller _ (StairSemanticFinal.preserves_shifted_pi 0 (by decide)) _ bt_dom)))
-  rw [StairSchedule.fieldRename, StairSchedule.parityRename, StairArchiveInactive.hosts_eq] at h
-  exact h
-
-theorem tk_tr {e e' : Aff} (h : pullP Bt e = some e') (hd : (fIn e).2.all inC = true) :
-    pullP Tk ((fIn e).rename Fk) = some ((fIn e').rename Fk) := by
-  have h1 := pullP_rename (Equiv.injective (shifted (Placement5.pi 0))) h
-  have h2 := pullP_rename (OB5.sig_injective 511 (by decide)) h1
-  have h3 := pullP_rename (Equiv.injective RB) h2
-  have h4 := pullP_rename (Equiv.injective (Equiv.swap FrontierEntry1591Field.work FrontierEntry1591Field.host))
-    (pullP_rename HostOB5.hostSwap_injective h3)
-  rw [tk_eq]
-  exact pullP_Gk btIn_dom (fun q hq => inC_sound (List.all_eq_true.mp hd q hq)) h4
-
-theorem tk_all : pullP Tk (true, [4627]) = some (true, []) ∧
-    pullP Tk (true, [5403, 5403, 5404, 4627, 89, 88]) = some (true, []) ∧
-    pullP Tk (true, [4627, 89, 89]) = some (true, []) ∧
-    pullP Tk (false, [5403, 5403, 5404, 4627, 89, 88]) = some (false, []) := by
-  have h := bt_pull
-  rw [pullSM_rev] at h
-  obtain ⟨h1, h2, h3, h4⟩ := get4 h
-  have m1 := tk_tr h1 (by decide +kernel)
-  have m2 := tk_tr h2 (by decide +kernel)
-  have m3 := tk_tr h3 (by decide +kernel)
-  have m4 := tk_tr h4 (by decide +kernel)
-  have r1 : (fIn (true, [528])).rename Fk = (true, [4627]) := by decide +kernel
-  have r2 : (fIn (true, [734, 734, 780, 528, 873, 872])).rename Fk = (true, [5403, 5403, 5404, 4627, 89, 88]) := by
-    decide +kernel
-  have r3 : (fIn (true, [528, 873, 873])).rename Fk = (true, [4627, 89, 89]) := by decide +kernel
-  have r4 : (fIn (false, [734, 734, 780, 528, 873, 872])).rename Fk = (false, [5403, 5403, 5404, 4627, 89, 88]) := by
-    decide +kernel
-  rw [r1] at m1; rw [r2] at m2; rw [r3] at m3; rw [r4] at m4
-  exact ⟨m1, m2, m3, m4⟩
-
-/-! ### The head of `postG`: `firstUnpackHead` and the head of the backward walk -/
-
-/-- `firstUnpackHead` as placed in `postG`. -/
-def UH : Program := Go (Stair44Outer.phasePlace WindowWalkCosts.firstUnpackHead)
-
-def MC : Program := Shadow20.MergeCut.reverse true
-
-/-- The head of the backward walk as placed in `postG`. -/
-def MR : Program := Go (Stair44Outer.phasePlace (renameProgram Stair44WalkMap.rest MC))
-
-def Wh : Program := Shadow7.exitRestoreP 425 true ++ (Shadow20.MixedWindow.unpackW true 425 415 ++ Shadow20.MergeCut.headT)
-
-abbrev PD : Program := Shadow20.MergeCut.portD
-
-open Shadow20.MergeCut in
-theorem mc_split : ∃ R, MC = Wh ++ (PD ++ R) := by
-  have s1 : MC = (interiorRC true).flatten := rfl
-  have s2 : ∃ T, interiorRC true = interiorPrefixR true ++ T := ⟨_, rfl⟩
-  have s3 : ∃ T, interiorPrefixR true = reversePrefixX true ++ T := ⟨_, rfl⟩
-  have s4 : reversePrefixX true = [Shadow7.exitRestoreP 425 true, Shadow20.MixedWindow.unpackW true 425 415, headT,
-     portD, ParkEndpoint425.parkInvP425, unleaveX] := by
-    simp only [reversePrefixX, ↓reduceIte]
-  obtain ⟨T2, h2⟩ := s2
-  obtain ⟨T3, h3⟩ := s3
-  rw [s1, h2, h3, s4]
-  refine ⟨[ParkEndpoint425.parkInvP425, unleaveX].flatten ++ (T3 ++ T2).flatten, ?_⟩
-  simp only [Wh, PD, List.cons_append, List.flatten_cons, List.flatten_append, List.append_assoc]
-
-theorem pp_app (a b : Program) :
-    Stair44Outer.phasePlace (a ++ b) = Stair44Outer.phasePlace a ++ Stair44Outer.phasePlace b := by
-  simp only [Stair44Outer.phasePlace, Stair44Outer.kernelPlace, ren_app]
-
-theorem gp (X : Program) : Go (Stair44Outer.phasePlace X) = Gk (renameProgram Rolling1588Lifetime.phaseHost X) := rfl
-
-theorem relabel_fast : StairPhysicalLayout.phaseRelabel =
-    fun q => StairPlaceFast.phaseHostB (StairPlaceFast.fieldPlaceB q) := by
-  funext q
-  rw [StairPhysicalLayout.phaseRelabel, StairPlaceFast.phaseHost_eqB, StairPlaceFast.fieldPlace_eqB]
-
-/-- Raw check through `firstUnpackHead` (with its relabelling in kernel-fast form). -/
-theorem fuh_checks : WindowWalkCosts.firstUnpackHead.length = 2731 ∧
-    pullSM WindowWalkCosts.firstUnpackHead.reverse [(true, [528]), (true, [528, 873, 872]), (true, [528, 873, 873]),
-      (false, [528, 873, 872])] =
-    some [(true, [528]), (true, [1560, 1560, 1561, 528, 873, 872]), (true, [528, 873, 873]),
-      (false, [1560, 1560, 1561, 528, 873, 872])] := by
-  simp only [WindowWalkCosts.firstUnpackHead, relabel_fast]
-  decide +kernel
-
-/-- Raw check through the first three pieces of the backward walk. -/
-theorem wh_checks : Wh.length = 2601 ∧
-    pullSM Wh.reverse [(true, [528]), (true, [1615, 872]), (true, [1615, 873]), (false, [1615, 872])] =
-    some [(true, [528]), (true, [528, 873, 872]), (true, [528, 873, 873]), (false, [528, 873, 872])] := by
-  decide +kernel
-
-/-- Raw checks in the portal piece: the four Toffolis and the pulls from them back to its start. -/
-theorem pd_checks :
-    pullP (PD.take 107) (false, [528]) = some (true, [528]) ∧
-    pullP (PD.take 254) (false, [872]) = some (true, [1615, 872]) ∧
-    pullP (PD.take 255) (false, [873]) = some (true, [1615, 873]) ∧
-    pullP (PD.take 366) (false, [872]) = some (false, [1615, 872]) ∧
-    PD[107]? = some (.CCX 1591 528 1592) ∧ PD[254]? = some (.CCX 1589 872 1590) ∧
-    PD[255]? = some (.CCX 1590 873 1591) ∧ PD[366]? = some (.CCX 872 1589 1590) := by
-  simp only [← pullS_rev]
-  decide +kernel
-
-theorem uh_len : UH.length = 2731 := by
-  simp only [UH, Go, Stair44Outer.phasePlace, Stair44Outer.kernelPlace, renameProgram, normalizeProgram,
-    List.length_map]
-  exact fuh_checks.1
-
-theorem pd_len : 367 ≤ PD.length := lt_of_get pd_checks.2.2.2.2.2.2.2
-
-theorem mc_take {k : Nat} (hk : k ≤ PD.length) : MC.take (2601 + k) = Wh ++ PD.take k := by
-  obtain ⟨R, hR⟩ := mc_split
-  rw [hR, ← wh_checks.1, List.take_append, List.take_of_length_le (by omega), Nat.add_sub_cancel_left,
-    List.take_append_of_le_length hk]
-
-theorem mc_drop {k : Nat} {x : Instr} (hx : PD[k]? = some x) : ∃ T, MC.drop (2601 + k) = [x] ++ T := by
-  obtain ⟨R, hR⟩ := mc_split
-  obtain ⟨hk, hx'⟩ := List.getElem?_eq_some_iff.mp hx
-  refine ⟨PD.drop (k + 1) ++ R, ?_⟩
-  rw [hR, ← wh_checks.1, List.drop_append, List.drop_of_length_le (by omega), List.nil_append,
-    Nat.add_sub_cancel_left, List.drop_append_of_le_length (by omega), List.drop_eq_getElem_cons hk, hx']
-  rfl
-
-theorem mr_take (j : Nat) : MR.take j = Go (Stair44Outer.phasePlace (renameProgram Stair44WalkMap.rest (MC.take j))) := by
-  simp only [MR, Go, Stair44Outer.phasePlace, Stair44Outer.kernelPlace, renameProgram, normalizeProgram, List.map_take]
-
-theorem mr_drop (j : Nat) : MR.drop j = Go (Stair44Outer.phasePlace (renameProgram Stair44WalkMap.rest (MC.drop j))) := by
-  simp only [MR, Go, Stair44Outer.phasePlace, Stair44Outer.kernelPlace, renameProgram, normalizeProgram, List.map_drop]
-
-theorem mr_get {k : Nat} {x y : Instr} (hx : PD[k]? = some x)
-    (hy : Go (Stair44Outer.phasePlace (renameProgram Stair44WalkMap.rest [x])) = [y]) : MR[2601 + k]? = some y := by
-  obtain ⟨T, hT⟩ := mc_drop hx
-  rw [← List.head?_drop, mr_drop, hT, ren_app, pp_app, Go_app, hy]
-  rfl
-
-theorem mc_dom (j : Nat) : wires (MC.take j) ⊆ StairSemanticFinal.callerDomain :=
-  (TailB3.wires_sublist (List.take_sublist j MC)).trans (WindowIntegerSites.part true).2
-
-theorem uh_dom : wires (renameProgram Rolling1588Lifetime.phaseHost WindowWalkCosts.firstUnpackHead) ⊆
-    StairSemanticFinal.callerDomain := by
-  intro q hq
-  apply SignLoanCore_h31.mulSitesSign_h31 0
-  simp only [SignLoanCore_h31.multiplicationSign_h31, SignLoanCore_h31.mulBeforeSign_h31, wires_append,
-    Finset.mem_union, hq, or_true, true_or]
-
-theorem head_tr {k : Nat} (hk : k ≤ PD.length) {e y u v : Aff}
-    (h : pullP (WindowWalkCosts.firstUnpackHead ++ renameProgram Stair44WalkMap.rest (Wh ++ PD.take k)) e = some y)
-    (hd : (e.rename Rolling1588Lifetime.phaseHost).2.all inC = true)
-    (hu : (e.rename Rolling1588Lifetime.phaseHost).rename Fk = u)
-    (hv : (y.rename Rolling1588Lifetime.phaseHost).rename Fk = v) :
-    pullP (UH ++ MR.take (2601 + k)) u = some v := by
-  have h1 := pullP_rename (Equiv.injective Rolling1588Lifetime.phaseHost) h
-  have hdom : wires (renameProgram Rolling1588Lifetime.phaseHost
-      (WindowWalkCosts.firstUnpackHead ++ renameProgram Stair44WalkMap.rest (Wh ++ PD.take k))) ⊆
-      StairSemanticFinal.callerDomain := by
-    rw [ren_app, wires_append]
-    refine Finset.union_subset uh_dom ?_
-    rw [← mc_take hk]
-    exact StairSemanticFinal.rename_caller _ StairSemanticFinal.preserves_phaseHost _
-      (StairSemanticFinal.rename_caller _ WindowIntegerSites.restOK _ (mc_dom _))
-  have h2 := pullP_Gk hdom (fun q hq => inC_sound (List.all_eq_true.mp hd q hq)) h1
-  rw [← hu, ← hv, UH, mr_take, mc_take hk, gp, gp, ← Gk_app, ← ren_app]
-  exact h2
-
-theorem head_raw {k : Nat} {e m n y : Aff} (hp : pullP (PD.take k) e = some m) (hw : pullP Wh m = some n)
-    (hf : pullP WindowWalkCosts.firstUnpackHead n = some y)
-    (he : e.rename Stair44WalkMap.rest = e) (hn : n.rename Stair44WalkMap.rest = n) :
-    pullP (WindowWalkCosts.firstUnpackHead ++ renameProgram Stair44WalkMap.rest (Wh ++ PD.take k)) e = some y := by
-  have a := pullP_rename (Equiv.injective Stair44WalkMap.rest) (pullP_append_of hp hw)
-  rw [he, hn] at a
-  exact pullP_append_of a hf
-
-theorem head_all :
-    pullP (UH ++ MR.take 2708) (false, [4627]) = some (true, [4627]) ∧
-    pullP (UH ++ MR.take 2855) (false, [88]) = some (true, [5403, 5403, 5404, 4627, 89, 88]) ∧
-    pullP (UH ++ MR.take 2856) (false, [89]) = some (true, [4627, 89, 89]) ∧
-    pullP (UH ++ MR.take 2967) (false, [88]) = some (false, [5403, 5403, 5404, 4627, 89, 88]) := by
-  obtain ⟨p1, p2, p3, p4, -⟩ := pd_checks
-  have hw := wh_checks.2
-  rw [pullSM_rev] at hw
-  obtain ⟨w1, w2, w3, w4⟩ := get4 hw
-  have hf := fuh_checks.2
-  rw [pullSM_rev] at hf
-  obtain ⟨f1, f2, f3, f4⟩ := get4 hf
-  have l := pd_len
-  refine ⟨head_tr (k := 107) (by omega) (head_raw p1 w1 f1 (by decide +kernel) (by decide +kernel))
-      (by decide +kernel) (by decide +kernel) (by decide +kernel),
-    head_tr (k := 254) (by omega) (head_raw p2 w2 f2 (by decide +kernel) (by decide +kernel))
-      (by decide +kernel) (by decide +kernel) (by decide +kernel),
-    head_tr (k := 255) (by omega) (head_raw p3 w3 f3 (by decide +kernel) (by decide +kernel))
-      (by decide +kernel) (by decide +kernel) (by decide +kernel),
-    head_tr (k := 366) (by omega) (head_raw p4 w4 f4 (by decide +kernel) (by decide +kernel))
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)⟩
-
-theorem mr_gets : MR[2708]? = some (.CCX 5434 4627 5435) ∧ MR[2855]? = some (.CCX 5432 88 5433) ∧
-    MR[2856]? = some (.CCX 5433 89 5434) ∧ MR[2967]? = some (.CCX 88 5432 5433) := by
-  obtain ⟨-, -, -, -, g1, g2, g3, g4⟩ := pd_checks
-  exact ⟨mr_get (k := 107) g1 (by decide +kernel), mr_get (k := 254) g2 (by decide +kernel),
-    mr_get (k := 255) g3 (by decide +kernel), mr_get (k := 366) g4 (by decide +kernel)⟩
-
-theorem mr_len : 2968 ≤ MR.length := lt_of_get mr_gets.2.2.2
-
-/-! ### `postG` begins with the window -/
-
-theorem bwd_split : Stair44Outer.phasePlace (WindowWalkCosts.backward true 0) =
-    Stair44Outer.phasePlace (renameProgram Stair44WalkMap.rest (Shadow20.MergeCut.reverse true)) ++
-    Stair44Outer.phasePlace (renameProgram Stair44WalkMap.rest (Rolling1588.reverse true 16 29) ++
-      renameProgram Stair44WalkMap.first (Rolling1588.reverse true 1 15)) := by
-  rw [← pp_app]
-  congr 1
-  unfold WindowWalkCosts.backward
-  rw [WindowWalkCosts.rev_zero, List.nil_append]
-  simp only [ren_app, List.append_assoc]
-
-theorem postG_prefix (cx cy : Fp) : UH ++ MR <+: Go (HeldAnd.postG cx cy) := by
-  unfold HeldAnd.postG
-  rw [Go_app, Go_app, Go_app, bwd_split, Go_app]
-  refine List.IsPrefix.trans ?_ (List.prefix_append _ _)
-  refine List.IsPrefix.trans ?_ (List.prefix_append _ _)
-  exact (List.prefix_append_right_inj _).mpr (List.prefix_append _ _)
-
-/-! ### The four cuts -/
-
-def pgEdits (Y : Program) : Program :=
-  cutAt (cutAt (cutAt (cutAt Y 5698 []) 5587 [.CX 5433 5434]) 5586 [.CX 5432 5433]) 5439 [.CX 5434 5435]
-
-theorem take_win (cx cy : Fp) (j : Nat) (hj : j ≤ MR.length) :
-    (Go (HeldAnd.postG cx cy)).take (2731 + j) = UH ++ MR.take j := by
-  obtain ⟨R, hR⟩ := postG_prefix cx cy
-  rw [← hR, ← uh_len, List.append_assoc, List.take_append, List.take_of_length_le (by omega),
-    Nat.add_sub_cancel_left, List.take_append_of_le_length hj]
-
-theorem get_win (cx cy : Fp) (j : Nat) (x : Instr) (h : MR[j]? = some x) :
-    (Go (HeldAnd.postG cx cy))[2731 + j]? = some x := by
-  obtain ⟨R, hR⟩ := postG_prefix cx cy
-  rw [← hR, ← uh_len, List.append_assoc, List.getElem?_append_right (by omega),
-    Nat.add_sub_cancel_left, List.getElem?_append_left (lt_of_get h), h]
-
-theorem c5439 (cx cy : Fp) : constOK (Tk ++ (Go (HeldAnd.postG cx cy)).take 5439) 4627 true = true := by
-  rw [show (5439 : Nat) = 2731 + 2708 from rfl, take_win cx cy 2708 (by have := mr_len; omega)]
-  exact constOK_of_empty (pullP_append_of head_all.1 tk_all.1)
-
-theorem c5586 (cx cy : Fp) : constOK (Tk ++ (Go (HeldAnd.postG cx cy)).take 5586) 88 true = true := by
-  rw [show (5586 : Nat) = 2731 + 2855 from rfl, take_win cx cy 2855 (by have := mr_len; omega)]
-  exact constOK_of_empty (pullP_append_of head_all.2.1 tk_all.2.1)
-
-theorem c5587 (cx cy : Fp) : constOK (Tk ++ (Go (HeldAnd.postG cx cy)).take 5587) 89 true = true := by
-  rw [show (5587 : Nat) = 2731 + 2856 from rfl, take_win cx cy 2856 (by have := mr_len; omega)]
-  exact constOK_of_empty (pullP_append_of head_all.2.2.1 tk_all.2.2.1)
-
-theorem c5698 (cx cy : Fp) : constOK (Tk ++ (Go (HeldAnd.postG cx cy)).take 5698) 88 false = true := by
-  rw [show (5698 : Nat) = 2731 + 2967 from rfl, take_win cx cy 2967 (by have := mr_len; omega)]
-  exact constOK_of_empty (pullP_append_of head_all.2.2.2 tk_all.2.2.2)
-
-theorem pg_window_cut (cx cy : Fp) :
-    CutW (Tk ++ pgEdits (Go (HeldAnd.postG cx cy))) (Tk ++ Go (HeldAnd.postG cx cy)) 4 := by
-  let Y := Go (HeldAnd.postG cx cy)
-  have g4 : Y[5698]? = some (.CCX 88 5432 5433) := get_win cx cy 2967 _ mr_gets.2.2.2
-  have g3 : Y[5587]? = some (.CCX 5433 89 5434) := get_win cx cy 2856 _ mr_gets.2.2.1
-  have g2 : Y[5586]? = some (.CCX 5432 88 5433) := get_win cx cy 2855 _ mr_gets.2.1
-  have g1 : Y[5439]? = some (.CCX 5434 4627 5435) := get_win cx cy 2708 _ mr_gets.1
-  let Y1 := cutAt Y 5698 []
-  let Y2 := cutAt Y1 5587 [.CX 5433 5434]
-  let Y3 := cutAt Y2 5586 [.CX 5432 5433]
-  have l := lt_of_get g4
-  have l1 : Y1.length = Y.length - 1 := by
-    simp only [Y1, cutAt, List.length_append, List.length_take, List.length_drop, List.length_nil]; omega
-  have l2 : Y2.length = Y1.length := length_cutAt1 (by omega)
-  have h4 := cutW_del Tk Y 5698 88 5432 5433 g4 (c5698 cx cy)
-  have h3 := cutW_cx Tk Y1 5587 5433 89 5434
-    ((getElem?_cutAt (by decide) l).trans g3) (by decide)
-    (by rw [show Y1.take 5587 = Y.take 5587 from take_cutAt (by decide) l]; exact c5587 cx cy)
-  have h2 := cutW_cx Tk Y2 5586 5432 88 5433
-    ((getElem?_cutAt (by decide) (show 5587 < Y1.length by omega)).trans ((getElem?_cutAt (by decide) l).trans g2))
-    (by decide)
-    (by simp only [Y2, Y1, take_cutAt (show 5586 ≤ 5587 by decide) (show 5587 < Y1.length by omega),
-          take_cutAt (show 5586 ≤ 5698 by decide) l]; exact c5586 cx cy)
-  have h1 := cutW_cx Tk Y3 5439 5434 4627 5435
-    ((getElem?_cutAt (by decide) (show 5586 < Y2.length by omega)).trans
-      ((getElem?_cutAt (by decide) (show 5587 < Y1.length by omega)).trans ((getElem?_cutAt (by decide) l).trans g1)))
-    (by decide)
-    (by simp only [Y3, Y2, Y1, take_cutAt (show 5439 ≤ 5586 by decide) (show 5586 < Y2.length by omega),
-          take_cutAt (show 5439 ≤ 5587 by decide) (show 5587 < Y1.length by omega),
-          take_cutAt (show 5439 ≤ 5698 by decide) l]; exact c5439 cx cy)
-  exact (h1.trans (h2.trans (h3.trans h4))).cast rfl
-
-/-! ### The entry -/
-
-def Z2_P16 (C : Point) (cx cy : Fp) : Program :=
+theorem lp_len : LP.length = 147 := by
+  simp only [LP, List.length_map]; decide +kernel
+
+theorem sites_ok : ∀ s ∈ sitesF, s.k < LP.length ∧ s.ok (LP.getD s.k []) = true := by
+  have hl := lp_len
+  intro s hs
+  simp only [sitesF, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
+  · subst h; exact ⟨by rw [hl]; decide, ok0⟩
+  · subst h; exact ⟨by rw [hl]; decide, ok5⟩
+  · subst h; exact ⟨by rw [hl]; decide, ok11⟩
+  · subst h; exact ⟨by rw [hl]; decide, ok17⟩
+  · subst h; exact ⟨by rw [hl]; decide, ok23⟩
+  · subst h; exact ⟨by rw [hl]; decide, ok29⟩
+  · subst h; exact ⟨by rw [hl]; decide, ok35⟩
+  · subst h; exact ⟨by rw [hl]; decide, ok41⟩
+  · subst h; exact ⟨by rw [hl]; decide, ok47⟩
+  · subst h; exact ⟨by rw [hl]; decide, ok53⟩
+  · subst h; exact ⟨by rw [hl]; decide, ok60⟩
+  · subst h; exact ⟨by rw [hl]; decide, ok67⟩
+  · subst h; exact ⟨by rw [hl]; decide, ok74⟩
+  · subst h; exact ⟨by rw [hl]; decide, ok81⟩
+  · subst h; exact ⟨by rw [hl]; decide, ok88⟩
+  · subst h; exact ⟨by rw [hl]; decide, ok95⟩
+  · subst h; exact ⟨by rw [hl]; decide, ok102⟩
+  · subst h; exact ⟨by rw [hl]; decide, ok109⟩
+  · subst h; exact ⟨by rw [hl]; decide, ok116⟩
+  · subst h; exact ⟨by rw [hl]; decide, ok123⟩
+  · subst h; exact ⟨by rw [hl]; decide, ok129⟩
+  · subst h; exact ⟨by rw [hl]; decide, ok135⟩
+  · subst h; exact ⟨by rw [hl]; decide, ok141⟩
+
+theorem walk_cut : CutM (editAll LP sitesF).flatten LP.flatten 23 :=
+  editAll_cut sitesF LP (by decide) sites_ok
+
+theorem lq_len : LQ.length = 153 := by
+  simp only [LQ, List.length_map]; decide +kernel
+
+theorem sitesW_ok : ∀ s ∈ sitesW, s.k < LQ.length ∧ s.ok (LQ.getD s.k []) = true := by
+  have hl := lq_len
+  intro s hs
+  simp only [sitesW, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
+  · subst h; exact ⟨by rw [hl]; decide, okQ0⟩
+  · subst h; exact ⟨by rw [hl]; decide, okQ5⟩
+  · subst h; exact ⟨by rw [hl]; decide, okQ11⟩
+  · subst h; exact ⟨by rw [hl]; decide, okQ17⟩
+  · subst h; exact ⟨by rw [hl]; decide, okQ23⟩
+  · subst h; exact ⟨by rw [hl]; decide, okQ29⟩
+  · subst h; exact ⟨by rw [hl]; decide, okQ35⟩
+  · subst h; exact ⟨by rw [hl]; decide, okQ41⟩
+  · subst h; exact ⟨by rw [hl]; decide, okQ47⟩
+  · subst h; exact ⟨by rw [hl]; decide, okQ53⟩
+  · subst h; exact ⟨by rw [hl]; decide, okQ60⟩
+  · subst h; exact ⟨by rw [hl]; decide, okQ67⟩
+  · subst h; exact ⟨by rw [hl]; decide, okQ74⟩
+  · subst h; exact ⟨by rw [hl]; decide, okQ81⟩
+  · subst h; exact ⟨by rw [hl]; decide, okQ88⟩
+  · subst h; exact ⟨by rw [hl]; decide, okQ95⟩
+  · subst h; exact ⟨by rw [hl]; decide, okQ102⟩
+  · subst h; exact ⟨by rw [hl]; decide, okQ109⟩
+  · subst h; exact ⟨by rw [hl]; decide, okQ116⟩
+  · subst h; exact ⟨by rw [hl]; decide, okQ123⟩
+  · subst h; exact ⟨by rw [hl]; decide, okQ129⟩
+  · subst h; exact ⟨by rw [hl]; decide, okQ135⟩
+  · subst h; exact ⟨by rw [hl]; decide, okQ141⟩
+  · subst h; exact ⟨by rw [hl]; decide, okQ147⟩
+
+theorem walkW_cut : CutM (editAll LQ sitesW).flatten LQ.flatten 24 :=
+  editAll_cut sitesW LQ (by decide) sitesW_ok
+
+theorem lr5_len : LR5.length = 142 := by
+  simp only [LR5, List.length_map, List.length_drop]; decide +kernel
+
+def sitesR : List SiteX := [
+  ⟨0, 373, 383, 392, 53, 5408, 5409, 54, 5399, 4592⟩,
+  ⟨6, 421, 430, 438, 60, 5407, 5408, 61, 5399, 4584⟩,
+  ⟨12, 478, 488, 497, 68, 5408, 5409, 69, 5399, 4577⟩,
+  ⟨18, 526, 535, 543, 75, 5407, 5408, 76, 5399, 4569⟩,
+  ⟨25, 594, 604, 613, 83, 5408, 5409, 84, 5399, 4562⟩,
+  ⟨32, 666, 678, 689, 95, 5410, 5411, 96, 5399, 4554⟩,
+  ⟨39, 736, 748, 759, 105, 5410, 5411, 106, 5399, 4544⟩,
+  ⟨46, 806, 818, 829, 115, 5410, 5411, 116, 5399, 4534⟩,
+  ⟨53, 872, 884, 895, 125, 5410, 5411, 126, 5399, 4524⟩,
+  ⟨60, 942, 954, 965, 135, 5410, 5411, 136, 5399, 4514⟩,
+  ⟨67, 939, 951, 962, 145, 5410, 5411, 146, 5399, 4504⟩,
+  ⟨74, 869, 881, 892, 155, 5410, 5411, 156, 5399, 4494⟩,
+  ⟨81, 806, 818, 829, 165, 5410, 5411, 166, 5399, 4484⟩,
+  ⟨88, 736, 748, 759, 175, 5410, 5411, 176, 5399, 4474⟩,
+  ⟨94, 651, 663, 674, 185, 5410, 5411, 186, 5399, 4464⟩,
+  ⟨100, 592, 601, 609, 190, 5407, 5408, 191, 5399, 4454⟩,
+  ⟨106, 544, 554, 563, 198, 5408, 5409, 199, 5399, 4447⟩,
+  ⟨112, 487, 496, 504, 205, 5407, 5408, 206, 5399, 4439⟩,
+  ⟨118, 439, 449, 458, 213, 5408, 5409, 214, 5399, 4432⟩,
+  ⟨124, 382, 391, 399, 220, 5407, 5408, 221, 5399, 4424⟩,
+  ⟨130, 334, 344, 353, 228, 5408, 5409, 229, 5399, 4417⟩,
+  ⟨136, 277, 286, 294, 235, 5407, 5408, 236, 5399, 4409⟩]
+
+theorem sitesR_ok : ∀ s ∈ sitesR, s.k < LR5.length ∧ s.ok (LR5.getD s.k []) = true := by
+  have hl := lr5_len
+  intro s hs
+  simp only [sitesR, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
+  · subst h; exact ⟨by rw [hl]; decide, okR0⟩
+  · subst h; exact ⟨by rw [hl]; decide, okR6⟩
+  · subst h; exact ⟨by rw [hl]; decide, okR12⟩
+  · subst h; exact ⟨by rw [hl]; decide, okR18⟩
+  · subst h; exact ⟨by rw [hl]; decide, okR25⟩
+  · subst h; exact ⟨by rw [hl]; decide, okR32⟩
+  · subst h; exact ⟨by rw [hl]; decide, okR39⟩
+  · subst h; exact ⟨by rw [hl]; decide, okR46⟩
+  · subst h; exact ⟨by rw [hl]; decide, okR53⟩
+  · subst h; exact ⟨by rw [hl]; decide, okR60⟩
+  · subst h; exact ⟨by rw [hl]; decide, okR67⟩
+  · subst h; exact ⟨by rw [hl]; decide, okR74⟩
+  · subst h; exact ⟨by rw [hl]; decide, okR81⟩
+  · subst h; exact ⟨by rw [hl]; decide, okR88⟩
+  · subst h; exact ⟨by rw [hl]; decide, okR94⟩
+  · subst h; exact ⟨by rw [hl]; decide, okR100⟩
+  · subst h; exact ⟨by rw [hl]; decide, okR106⟩
+  · subst h; exact ⟨by rw [hl]; decide, okR112⟩
+  · subst h; exact ⟨by rw [hl]; decide, okR118⟩
+  · subst h; exact ⟨by rw [hl]; decide, okR124⟩
+  · subst h; exact ⟨by rw [hl]; decide, okR130⟩
+  · subst h; exact ⟨by rw [hl]; decide, okR136⟩
+
+theorem walkR_cut : CutM (editAllX LR5 sitesR).flatten LR5.flatten 22 :=
+  editAllX_cut sitesR LR5 (by decide) sitesR_ok
+
+theorem lrw_len : LRW.length = 153 := by
+  simp only [LRW, List.length_map, List.length_drop]; decide +kernel
+
+def sitesRW : List SiteX := [
+  ⟨5, 314, 321, 327, 43, 5405, 5406, 44, 5399, 4597⟩,
+  ⟨11, 373, 383, 392, 53, 5408, 5409, 54, 5399, 4592⟩,
+  ⟨17, 421, 430, 438, 60, 5407, 5408, 61, 5399, 4584⟩,
+  ⟨23, 478, 488, 497, 68, 5408, 5409, 69, 5399, 4577⟩,
+  ⟨29, 526, 535, 543, 75, 5407, 5408, 76, 5399, 4569⟩,
+  ⟨36, 594, 604, 613, 83, 5408, 5409, 84, 5399, 4562⟩,
+  ⟨43, 666, 678, 689, 95, 5410, 5411, 96, 5399, 4554⟩,
+  ⟨50, 736, 748, 759, 105, 5410, 5411, 106, 5399, 4544⟩,
+  ⟨57, 806, 818, 829, 115, 5410, 5411, 116, 5399, 4534⟩,
+  ⟨64, 872, 884, 895, 125, 5410, 5411, 126, 5399, 4524⟩,
+  ⟨71, 942, 954, 965, 135, 5410, 5411, 136, 5399, 4514⟩,
+  ⟨78, 939, 951, 962, 145, 5410, 5411, 146, 5399, 4504⟩,
+  ⟨85, 869, 881, 892, 155, 5410, 5411, 156, 5399, 4494⟩,
+  ⟨92, 806, 818, 829, 165, 5410, 5411, 166, 5399, 4484⟩,
+  ⟨99, 736, 748, 759, 175, 5410, 5411, 176, 5399, 4474⟩,
+  ⟨105, 651, 663, 674, 185, 5410, 5411, 186, 5399, 4464⟩,
+  ⟨111, 592, 601, 609, 190, 5407, 5408, 191, 5399, 4454⟩,
+  ⟨117, 544, 554, 563, 198, 5408, 5409, 199, 5399, 4447⟩,
+  ⟨123, 487, 496, 504, 205, 5407, 5408, 206, 5399, 4439⟩,
+  ⟨129, 439, 449, 458, 213, 5408, 5409, 214, 5399, 4432⟩,
+  ⟨135, 382, 391, 399, 220, 5407, 5408, 221, 5399, 4424⟩,
+  ⟨141, 334, 344, 353, 228, 5408, 5409, 229, 5399, 4417⟩,
+  ⟨147, 277, 286, 294, 235, 5407, 5408, 236, 5399, 4409⟩]
+
+theorem sitesRW_ok : ∀ s ∈ sitesRW, s.k < LRW.length ∧ s.ok (LRW.getD s.k []) = true := by
+  have hl := lrw_len
+  intro s hs
+  simp only [sitesRW, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
+  · subst h; exact ⟨by rw [hl]; decide, okW5⟩
+  · subst h; exact ⟨by rw [hl]; decide, okW11⟩
+  · subst h; exact ⟨by rw [hl]; decide, okW17⟩
+  · subst h; exact ⟨by rw [hl]; decide, okW23⟩
+  · subst h; exact ⟨by rw [hl]; decide, okW29⟩
+  · subst h; exact ⟨by rw [hl]; decide, okW36⟩
+  · subst h; exact ⟨by rw [hl]; decide, okW43⟩
+  · subst h; exact ⟨by rw [hl]; decide, okW50⟩
+  · subst h; exact ⟨by rw [hl]; decide, okW57⟩
+  · subst h; exact ⟨by rw [hl]; decide, okW64⟩
+  · subst h; exact ⟨by rw [hl]; decide, okW71⟩
+  · subst h; exact ⟨by rw [hl]; decide, okW78⟩
+  · subst h; exact ⟨by rw [hl]; decide, okW85⟩
+  · subst h; exact ⟨by rw [hl]; decide, okW92⟩
+  · subst h; exact ⟨by rw [hl]; decide, okW99⟩
+  · subst h; exact ⟨by rw [hl]; decide, okW105⟩
+  · subst h; exact ⟨by rw [hl]; decide, okW111⟩
+  · subst h; exact ⟨by rw [hl]; decide, okW117⟩
+  · subst h; exact ⟨by rw [hl]; decide, okW123⟩
+  · subst h; exact ⟨by rw [hl]; decide, okW129⟩
+  · subst h; exact ⟨by rw [hl]; decide, okW135⟩
+  · subst h; exact ⟨by rw [hl]; decide, okW141⟩
+  · subst h; exact ⟨by rw [hl]; decide, okW147⟩
+
+theorem walkRW_cut : CutM (editAllX LRW sitesRW).flatten LRW.flatten 23 :=
+  editAllX_cut sitesRW LRW (by decide) sitesRW_ok
+
+def Z2_R (C : Point) (cx cy : Fp) : Program :=
   HeldAnd.GR.drop (1194 + 1) ++
-    (Gk XMf0_Sign ++ (smEdits SMn_h31 ++ (mrg (KMHp_h31.drop 541) 2341 RKM_h31 ++
-      (ktEdits ++ Gk OneCtl.YMf)))) ++
-    pgEdits (Go (HeldAnd.postG cx cy)) ++ Gt (HeldAnd.encB C)
+    (Gk XMf0_Sign ++ (smEdits SMn_h31 ++ (kmX ++ (ktX ++ Gk OneCtl.YMf)))) ++
+    (pgEdits (UH ++ LRh.flatten) ++ ((editAllX LR5 sitesR).flatten ++ postT cx cy)) ++ Gt (HeldAnd.encB C)
 
-def entryP16 : Challenge.Entry := fun C => match C with
+theorem z2_cutR (C : Point) (cx cy : Fp) : CutM (Z2_R C cx cy) (Z2_P16 C cx cy) 24 := by
+  have hp := pgEdits_append (A := UH ++ LRh.flatten) (B := LR5.flatten ++ postT cx cy) (by rw [lrh_len]; decide)
+  rw [Z2_R, Z2_P16, postG_split, hp]
+  exact ((((CutM.refl _).app ((CutM.refl _).app ((CutM.refl _).app (cutKMX.app (cutKTX.app (CutM.refl _)))))).app
+    ((CutM.refl _).app (walkR_cut.app (CutM.refl _)))).app (CutM.refl _)).cast (by omega)
+
+def FA_R : Program :=
+  Go (Stair44Outer.phasePlace (renameProgram Stair44WalkMap.first (Rolling1588TickGap.forward false 1 15))) ++
+    (OneCtl.GW (Rolling1588TickGap.forward false 16 29) ++ (editAll LQ sitesW).flatten)
+
+theorem fa_cut : CutM FA_R FA_h31 24 := by
+  rw [FA_R, FA_h31, fwdHead_eq]
+  exact ((CutM.refl _).app ((CutM.refl _).app walkW_cut)).cast rfl
+
+def midGA_R (cx : Fp) : Program :=
+  Go (Stair44Outer.phasePlace Stair44Outer.reverseEnd) ++ (OneCtl.GW (Rolling1588.reverse false 451 55) ++
+    (lbX ++ ((editAllX LRW sitesRW).flatten ++ OneCtl.RB))) ++
+    Go (Stair44Outer.phasePlace (renameProgram Stair44WalkMap.first (FrontierEntry1591NativeH.inverse base))) ++
+    Go (squareNC (ReflectionE1.correction cx)) ++ (FA_R ++ (lfR ++ FBa_h31)) ++
+    Go (Stair44Outer.phasePlace Stair44Outer.forwardEnd)
+
+theorem mid_cut (cx : Fp) : CutM (midGA_R cx) (midGA_W2A cx) 50 := by
+  rw [midGA_R, midGA_W2A, rb_eq]
+  exact ((((((CutM.refl _).app ((CutM.refl _).app ((cutLBX.trans cutLB).app (walkRW_cut.app (CutM.refl _))))).app
+    (CutM.refl _)).app (CutM.refl _)).app (fa_cut.app (cutLF.app (CutM.refl _)))).app (CutM.refl _)).cast rfl
+
+def W2_R (cx : Fp) : Program :=
+  HeldAnd.Gs.drop (3 + 1) ++ Gk HeldAnd.tailD ++ midGA_R cx ++ Gk HeldAnd.headM ++ Gk HeldAnd.Am ++
+    HeldAnd.GT.take (HeldAnd.GT.length - 4)
+
+theorem w2_cut (cx : Fp) : CutM (W2_R cx) (W2_Final cx) 50 := by
+  rw [W2_R, W2_Final]
+  exact (((((CutM.refl _).app (CutM.refl _)).app (mid_cut cx)).app (CutM.refl _)).app (CutM.refl _)).app
+    (CutM.refl _)
+
+def W1_R (C : Point) (cx cy : Fp) : Program :=
+  Gt (HeldAnd.encA C) ++ (preA cx cy ++ ((editAll LP sitesF).flatten ++ preB)) ++
+    (xA ++ (xdR ++ xB) ++ (kdR ++ (sdEdits SDa_h31 ++ Gk YDfB_Sign))) ++
+    HeldAnd.Gd.take 1921
+
+theorem w1_cut (C : Point) (cx cy : Fp) : CutM (W1_R C cx cy) (W1_P12 C cx cy) 25 := by
+  rw [W1_R, W1_P12, preG_split, xdf_split]
+  exact ((((CutM.refl _).app ((CutM.refl _).app (walk_cut.app (CutM.refl _)))).app
+    (((CutM.refl _).app (cutXD.app (CutM.refl _))).app (cutKD.app (CutM.refl _)))).app (CutM.refl _)).cast rfl
+
+def entryR : Challenge.Entry := fun C => match C with
   | .zero => []
   | @WeierstrassCurve.Affine.Point.some _ _ _ cx cy hc =>
-      W1_P12 (.some hc) cx cy ++ (HeldAnd.M1 ++ (W2_Final cx ++ (HeldAnd.M2 ++ Z2_P16 (.some hc) cx cy)))
+      W1_R (.some hc) cx cy ++ (HeldAnd.M1 ++ (W2_R cx ++ (HeldAnd.M2 ++ Z2_R (.some hc) cx cy)))
 
-theorem z2_cut (C : Point) (cx cy : Fp) : CutW (Z2_P16 C cx cy) (Z2_P12 C cx cy) 4 := by
-  obtain ⟨X, hX⟩ := ymf_suffix
-  let A := HeldAnd.GR.drop (1194 + 1) ++
-    (Gk XMf0_Sign ++ (smEdits SMn_h31 ++ (mrg (KMHp_h31.drop 541) 2341 RKM_h31 ++ (ktEdits ++ X))))
-  have e1 : Z2_P16 C cx cy = A ++ (Tk ++ pgEdits (Go (HeldAnd.postG cx cy))) ++ Gt (HeldAnd.encB C) := by
-    simp only [Z2_P16, A, ← hX, List.append_assoc]
-  have e2 : Z2_P12 C cx cy = A ++ (Tk ++ Go (HeldAnd.postG cx cy)) ++ Gt (HeldAnd.encB C) := by
-    simp only [Z2_P12, A, ← hX, List.append_assoc]
-  rw [e1, e2]
-  exact ((CutW.refl A).app (pg_window_cut cx cy)).app (CutW.refl _)
+theorem entryR_cut {cx cy : Fp} (hc : curve.toAffine.Nonsingular cx cy) :
+    CutM (entryR (.some hc)) (entryP16 (.some hc)) 99 :=
+  ((w1_cut (.some hc) cx cy).app ((CutM.refl _).app ((w2_cut cx).app ((CutM.refl _).app
+    (z2_cutR (.some hc) cx cy))))).cast rfl
 
-theorem entryP16_cut {cx cy : Fp} (hc : curve.toAffine.Nonsingular cx cy) :
-    CutW (entryP16 (.some hc)) (entryP12 (.some hc)) 4 := by
-  have r := CutW.refl
-  exact ((r _).app ((r _).app ((r _).app ((r _).app (z2_cut (.some hc) cx cy))))).cast rfl
+def boundsR : Challenge.Bounds := ⟨2003723 - 99, 1444874, 1542, 72900000⟩
 
-def boundsP16 : Challenge.Bounds := ⟨2003723, 1444874, 1542, 72900000⟩
-
-theorem certificateP16 : Challenge.Certificate entryP16 boundsP16 where
+theorem certificateR : Challenge.Certificate entryR boundsR where
   correct C b R := by
     cases C with
-    | zero => exact certificateP12.correct .zero b R
-    | @some cx cy hc => exact HeldAnd.Sim.triple (entryP16_cut hc).sim (certificateP12.correct _ b R)
+    | zero => exact certificateP16.correct .zero b R
+    | @some cx cy hc => exact HeldAnd.Sim.triple (entryR_cut hc).sim (certificateP16.correct _ b R)
   physical C i hi := by
     cases C with
-    | zero => simp [entryP16] at hi
+    | zero => simp [entryR] at hi
     | @some cx cy hc =>
-      rcases (entryP16_cut hc).cov i hi with h | h
-      · exact certificateP12.physical _ i h
+      rcases (entryR_cut hc).cov i hi with h | h
+      · exact certificateP16.physical _ i h
       · exact h
   toffoli_le C := by
     cases C with
     | zero => change toffoliCount [] ≤ _; unfold toffoliCount; exact Nat.zero_le _
     | @some cx cy hc =>
-      have h1 := (entryP16_cut hc).tof
-      have h2 := certificateP12.toffoli_le (.some hc)
-      simp only [boundsP12] at h2
-      show toffoliCount (entryP16 (.some hc)) ≤ 2003723
+      have h1 := (entryR_cut hc).tof
+      have h2 := certificateP16.toffoli_le (.some hc)
+      simp only [boundsP16] at h2
+      show toffoliCount (entryR (.some hc)) ≤ 2003723 - 99
       omega
   measurements_le C := by
     cases C with
     | zero => change measurementCount [] ≤ _; unfold measurementCount; exact Nat.zero_le _
     | @some cx cy hc =>
-      rw [(entryP16_cut hc).mcount]
-      exact certificateP12.measurements_le (.some hc)
+      exact le_trans (entryR_cut hc).mle (certificateP16.measurements_le (.some hc))
   qubits_le C := by
     cases C with
-    | zero => exact certificateP12.qubits_le .zero
+    | zero => exact certificateP16.qubits_le .zero
     | @some cx cy hc =>
-      have h2 := certificateP12.qubits_le (.some hc)
-      exact le_trans (Finset.card_le_card (Finset.union_subset_union (Finset.Subset.refl _) (entryP16_cut hc).wsub)) h2
+      have h2 := certificateP16.qubits_le (.some hc)
+      exact le_trans (Finset.card_le_card (Finset.union_subset_union (Finset.Subset.refl _) (entryR_cut hc).wsub)) h2
   gateSlots_le C := by
     cases C with
-    | zero => exact certificateP12.gateSlots_le .zero
+    | zero => exact certificateP16.gateSlots_le .zero
     | @some cx cy hc =>
-      exact le_trans (entryP16_cut hc).slots (certificateP12.gateSlots_le (.some hc))
+      exact le_trans (entryR_cut hc).slots (certificateP16.gateSlots_le (.some hc))
 
-end ECDSAAdd.Entrant.StairPacket.PostCut
+end ECDSAAdd.Entrant.StairPacket.Readout
 
 namespace ECDSAAdd.Entrant
-def entry : Challenge.Entry := StairPacket.PostCut.entryP16
-def bounds : Challenge.Bounds := StairPacket.PostCut.boundsP16
-theorem certificate : Challenge.Certificate entry bounds := StairPacket.PostCut.certificateP16
+def entry : Challenge.Entry := StairPacket.Readout.entryR
+def bounds : Challenge.Bounds := StairPacket.Readout.boundsR
+theorem certificate : Challenge.Certificate entry bounds := StairPacket.Readout.certificateR
 end ECDSAAdd.Entrant
