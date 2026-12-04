@@ -28,7 +28,7 @@ import ECDSAAdd.Arithmetic.SwapRegisters
 import ECDSAAdd.Arithmetic.RecordedRailVentedProof
 import ECDSAAdd.Framework.WireRenameEquivalence
 import ECDSAAdd.Framework.WireRenameComposition
-import ECDSAAdd.Submission.Entrant.StairSideA0
+import ECDSAAdd.Submission.Entrant.FullLogic
 
 -- Rebalanced closed source chunks; all ordinary declarations and circuit literals retained.
 section
@@ -1483,7 +1483,47 @@ def domainSelected396 : Program := [
 ]
 
  theorem domainSelectedSublist396 : domainSelected396.Sublist oldPrefix := by decide +kernel
- theorem domainSelectedCovers396 : (domain++hosts++ports).all (fun q=>decide (q=4762)||C163Touch.touched domainSelected396 q)=true := by decide +kernel
+/-- replay relief (helper-field): correction wires as a list, for the program wire mask. -/
+private def fieldHB1_cw : List Correction → List Wire
+  | [] => []
+  | .Z a :: cs => a :: fieldHB1_cw cs
+  | .CZ a b :: cs => a :: b :: fieldHB1_cw cs
+
+/-- replay relief (helper-field): instruction wires as a list. -/
+private def fieldHB1_iw : Instr → List Wire
+  | .X a => [a]
+  | .CX a b => [a, b]
+  | .CCX a b d => [a, b, d]
+  | .measureX a cs ds => a :: (fieldHB1_cw cs ++ fieldHB1_cw ds)
+
+/-- replay relief (helper-field): all wires of a program as one bit mask. -/
+private def fieldHB1_pm : Program → Nat
+  | [] => 0
+  | i :: P => StairLoan.maskOf (fieldHB1_iw i) ||| fieldHB1_pm P
+
+private theorem fieldHB1_cw_mem (q : Wire) (cs : List Correction) : q ∈ fieldHB1_cw cs ↔ q ∈ correctionWires cs := by
+  induction cs with
+  | nil => simp [fieldHB1_cw, correctionWires]
+  | cons c cs ih => cases c <;> simp [fieldHB1_cw, correctionWires, ih, or_assoc]
+
+private theorem fieldHB1_iw_mem (q : Wire) (i : Instr) : q ∈ fieldHB1_iw i ↔ q ∈ i.wires := by
+  cases i <;> simp [fieldHB1_iw, Instr.wires, fieldHB1_cw_mem, or_assoc]
+
+private theorem fieldHB1_pm_mem (q : Wire) (P : Program) : (fieldHB1_pm P).testBit q = true ↔ q ∈ wires P := by
+  induction P with
+  | nil => simp [fieldHB1_pm, wires]
+  | cons i P ih => simp [fieldHB1_pm, wires, Nat.testBit_or, StairLoan.testBit_maskOf, fieldHB1_iw_mem, ih]
+
+/-- replay relief (helper-field): `C163Touch.touched P q` as one bit test of the wire mask of `P`. -/
+private theorem fieldHB1_touched_mask (P : Program) (q : Wire) : C163Touch.touched P q = (fieldHB1_pm P).testBit q := by
+  apply Bool.eq_iff_iff.mpr
+  rw [C163Touch.touched_spec, fieldHB1_pm_mem]
+
+/-- replay relief (helper-field): `C163Touch.touched P` as a bit-test function of the wire mask of `P`. -/
+private theorem fieldHB1_touched_fun (P : Program) : C163Touch.touched P = fun q => (fieldHB1_pm P).testBit q := by
+  funext q; exact fieldHB1_touched_mask P q
+
+theorem domainSelectedCovers396 : (domain++hosts++ports).all (fun q=>decide (q=4762)||C163Touch.touched domainSelected396 q)=true := by simp only [fieldHB1_touched_fun, fieldHB1_touched_mask]; decide +kernel
  theorem checked : (domain++hosts++ports).all (fun q=>decide (q=4762)||C163Touch.touched oldPrefix q)=true := by
  apply List.all_eq_true.mpr
  intro q hq
@@ -1681,15 +1721,249 @@ set_option linter.unusedSimpArgs false
 def newBuild:Program:=ReorderedABuild.build 89 acc pad bank cin src hosts
 def newInv:Program:=ReorderedAUnbuild.unbuild 89 acc pad bank cin src hosts
 
+/-- replay relief (helper-field): after helper-main's `aip_flat`, `Arithmetic.addInPlace` nests its recursive call in
+left-associated appends, so the kernel pushes each emitted gate through O(width) appends; `fieldHA_aip_flat` restates
+it as three linear `flatMap`s. Majority quadruples: -/
+private def fieldHA_aipQ : List Wire → List Wire → List Wire → Wire → List (Wire × Wire × Wire × Wire)
+  | a :: (a' :: as), b :: (b' :: bs), c :: cs, cin => (a, b, cin, c) :: fieldHA_aipQ (a' :: as) (b' :: bs) cs c
+  | _, _, _, _ => []
+
+private def fieldHA_aipM : List Wire → List Wire → List Wire → Wire → Program
+  | _ :: (a' :: as), _ :: (b' :: bs), c :: cs, _ => fieldHA_aipM (a' :: as) (b' :: bs) cs c
+  | [a], [b], _, cin => [Instr.CX a b, Instr.CX cin b]
+  | _, _, _, _ => []
+
+private def fieldHA_aipFlat (x y c : List Wire) (cin : Wire) : Program :=
+  (fieldHA_aipQ x y c cin).flatMap (fun q => Arithmetic.majority q.1 q.2.1 q.2.2.1 q.2.2.2) ++
+    (fieldHA_aipM x y c cin ++ (fieldHA_aipQ x y c cin).reverse.flatMap
+      (fun q => Arithmetic.eraseCarry q.1 q.2.1 q.2.2.1 q.2.2.2 ++ [Instr.CX q.1 q.2.1, Instr.CX q.2.2.1 q.2.1]))
+
+private theorem fieldHA_aip_flat (x y c : List Wire) (cin : Wire) : Arithmetic.addInPlace x y c cin = fieldHA_aipFlat x y c cin := by
+  induction x generalizing y c cin with
+  | nil => rfl
+  | cons a as ih =>
+    rcases as with _ | ⟨a', as⟩
+    · rcases y with _ | ⟨b, _ | ⟨b', bs⟩⟩ <;> rfl
+    · rcases y with _ | ⟨b, _ | ⟨b', bs⟩⟩
+      · rfl
+      · rfl
+      · rcases c with _ | ⟨k, cs⟩
+        · rfl
+        · rw [Arithmetic.addInPlace, ih]
+          simp only [fieldHA_aipFlat, fieldHA_aipQ, fieldHA_aipM, List.flatMap_cons, List.reverse_cons, List.flatMap_append,
+            List.flatMap_nil, List.append_nil, List.append_assoc]
+
 theorem cnt_newBuild:(toffoliCount newBuild,measurementCount newBuild,Challenge.gateSlots newBuild)=(386,386,5148):=by
+ simp only [newBuild, ReorderedABuild.build, ReorderedAHead.head, A161Carry.buildPost, Acc.op, Acc.seedOp,
+  Bool.false_eq_true, ↓reduceIte, Arithmetic.subInPlace, fieldHA_aip_flat]
  decide +kernel
+/-- replay relief (helper-field): `CodexKnownOnesTail.addTail` in accumulator style (one append per gate). -/
+private def fieldHA_atAcc : Nat → List Wire → List Wire → List Wire → Wire → Program → Program
+  | low, a :: (a' :: as), b :: (b' :: bs), c :: cs, cin, tl =>
+      CodexKnownOnesTail.head low a a' b b' cin c ++
+        fieldHA_atAcc (low - 1) (a' :: as) (b' :: bs) cs c
+          (Arithmetic.eraseCarry a b cin c ++ (Instr.CX a b :: Instr.CX cin b :: tl))
+  | _, [a], [b], _, cin, tl => Instr.CX a b :: Instr.CX cin b :: tl
+  | _, _, _, _, _, tl => tl
+
+private theorem fieldHA_atAcc_eq (low : Nat) (x y c : List Wire) (cin : Wire) (tl : Program) :
+    fieldHA_atAcc low x y c cin tl = CodexKnownOnesTail.addTail low x y c cin ++ tl := by
+  induction x generalizing low y c cin tl with
+  | nil => rfl
+  | cons a as ih =>
+    rcases as with _ | ⟨a', as⟩
+    · rcases y with _ | ⟨b, _ | ⟨b', bs⟩⟩ <;> rfl
+    · rcases y with _ | ⟨b, _ | ⟨b', bs⟩⟩
+      · rfl
+      · rfl
+      · rcases c with _ | ⟨k, cs⟩
+        · rfl
+        · rw [fieldHA_atAcc, CodexKnownOnesTail.addTail, ih]
+          simp only [List.append_assoc, List.cons_append, List.nil_append]
+
+private theorem fieldHA_at_nil (low : Nat) (x y c : List Wire) (cin : Wire) :
+    CodexKnownOnesTail.addTail low x y c cin = fieldHA_atAcc low x y c cin [] := by
+  rw [fieldHA_atAcc_eq, List.append_nil]
+
+/-- replay relief (helper-field): `Arithmetic.mappedAdd` in accumulator style (one append per gate). -/
+private def fieldHA_maAcc : List MappedBit → List Wire → List Wire → Wire → Program → Program
+  | b :: b' :: bits, y :: y' :: ys, c :: cs, cin, tl =>
+      Arithmetic.mappedMajority b y cin c ++
+        fieldHA_maAcc (b' :: bits) (y' :: ys) cs c (Arithmetic.mappedEraseCarry b y cin c ++ (Arithmetic.mappedSum b y cin ++ tl))
+  | [b], [y], _, cin, tl => Arithmetic.mappedSum b y cin ++ tl
+  | _, _, _, _, tl => tl
+
+private theorem fieldHA_maAcc_eq (bits : List MappedBit) (ys c : List Wire) (cin : Wire) (tl : Program) :
+    fieldHA_maAcc bits ys c cin tl = Arithmetic.mappedAdd bits ys c cin ++ tl := by
+  induction bits generalizing ys c cin tl with
+  | nil => rfl
+  | cons b bs ih =>
+    rcases bs with _ | ⟨b', bs⟩
+    · rcases ys with _ | ⟨y, _ | ⟨y', ys⟩⟩ <;> simp only [fieldHA_maAcc, Arithmetic.mappedAdd, List.nil_append]
+    · rcases ys with _ | ⟨y, _ | ⟨y', ys⟩⟩
+      · rfl
+      · rfl
+      · rcases c with _ | ⟨k, cs⟩
+        · rfl
+        · rw [fieldHA_maAcc, Arithmetic.mappedAdd, ih]
+          simp only [List.append_assoc]
+
+/-- replay relief (helper-field): `KnownOutputAdder.program` in accumulator style (one append per gate). -/
+private def fieldHA_koAcc : List MappedBit → List Wire → List MappedBit → List Wire → Wire → Program → Program
+  | b :: b' :: bs, y :: y' :: ys, _d :: d' :: ds, c :: cs, cin, tl =>
+      Arithmetic.KnownOutputAdder.prepare b' d' y' c ++
+        fieldHA_koAcc (b' :: bs) (y' :: ys) (d' :: ds) cs c
+          (Arithmetic.mappedEraseCarry b y cin c ++ (Arithmetic.mappedSum b y cin ++ tl))
+  | [b], [y], [_], _, cin, tl => Arithmetic.mappedSum b y cin ++ tl
+  | _, _, _, _, _, tl => tl
+
+private theorem fieldHA_koAcc_eq (bits : List MappedBit) (ys : List Wire) (ds : List MappedBit) (c : List Wire)
+    (cin : Wire) (tl : Program) :
+    fieldHA_koAcc bits ys ds c cin tl = Arithmetic.KnownOutputAdder.program bits ys ds c cin ++ tl := by
+  induction bits generalizing ys ds c cin tl with
+  | nil => rfl
+  | cons b bs ih =>
+    rcases bs with _ | ⟨b', bs⟩
+    · rcases ys with _ | ⟨y, _ | ⟨y', ys⟩⟩ <;> rcases ds with _ | ⟨d, _ | ⟨d', ds⟩⟩ <;>
+        simp only [fieldHA_koAcc, Arithmetic.KnownOutputAdder.program, List.nil_append]
+    · rcases ys with _ | ⟨y, _ | ⟨y', ys⟩⟩
+      · rfl
+      · rfl
+      · rcases ds with _ | ⟨d, _ | ⟨d', ds⟩⟩
+        · rfl
+        · rfl
+        · rcases c with _ | ⟨k, cs⟩
+          · rfl
+          · rw [fieldHA_koAcc, Arithmetic.KnownOutputAdder.program, ih]
+            simp only [List.append_assoc]
+
+private theorem fieldHA_ko_nil (bits : List MappedBit) (ys : List Wire) (ds : List MappedBit) (c : List Wire)
+    (cin : Wire) :
+    Arithmetic.KnownOutputAdder.program bits ys ds c cin = fieldHA_koAcc bits ys ds c cin [] := by
+  rw [fieldHA_koAcc_eq, List.append_nil]
+
+/-- replay relief (helper-field): `InverseCarryDevelop.knownSuffix` in accumulator style. -/
+private def fieldHA_ksAcc (extra : Wire) :
+    List MappedBit → List Wire → List MappedBit → List Wire → Wire → Program → Program
+  | b :: b' :: bs, y :: y' :: ys, _d :: d' :: ds, c :: cs, cin, tl =>
+      fieldHA_ksAcc extra (b' :: bs) (y' :: ys) (d' :: ds) cs c
+        (Arithmetic.mappedEraseCarry b y cin c ++ (Arithmetic.mappedSum b y cin ++ tl))
+  | bits, ys, _, carry, cin, tl => fieldHA_maAcc bits ys carry cin tl
+
+private theorem fieldHA_ksAcc_eq (extra : Wire) (bits : List MappedBit) (ys : List Wire) (ds : List MappedBit)
+    (cs : List Wire) (cin : Wire) (tl : Program) :
+    fieldHA_ksAcc extra bits ys ds cs cin tl = InverseCarryDevelop.knownSuffix extra bits ys ds cs cin ++ tl := by
+  induction bits generalizing ys ds cs cin tl with
+  | nil => simp only [fieldHA_ksAcc, InverseCarryDevelop.knownSuffix, fieldHA_maAcc_eq]
+  | cons b bits ih =>
+    rcases bits with _ | ⟨b', bs⟩
+    · simp only [fieldHA_ksAcc, InverseCarryDevelop.knownSuffix, fieldHA_maAcc_eq]
+    · rcases ys with _ | ⟨y, _ | ⟨y', ys⟩⟩
+      · simp only [fieldHA_ksAcc, InverseCarryDevelop.knownSuffix, fieldHA_maAcc_eq]
+      · simp only [fieldHA_ksAcc, InverseCarryDevelop.knownSuffix, fieldHA_maAcc_eq]
+      · rcases ds with _ | ⟨d, _ | ⟨d', ds⟩⟩
+        · simp only [fieldHA_ksAcc, InverseCarryDevelop.knownSuffix, fieldHA_maAcc_eq]
+        · simp only [fieldHA_ksAcc, InverseCarryDevelop.knownSuffix, fieldHA_maAcc_eq]
+        · rcases cs with _ | ⟨c, cs⟩
+          · simp only [fieldHA_ksAcc, InverseCarryDevelop.knownSuffix, fieldHA_maAcc_eq]
+          · rw [fieldHA_ksAcc, InverseCarryDevelop.knownSuffix, ih]
+            simp only [List.append_assoc]
+
+private theorem fieldHA_ks_nil (extra : Wire) (bits : List MappedBit) (ys : List Wire) (ds : List MappedBit)
+    (cs : List Wire) (cin : Wire) :
+    InverseCarryDevelop.knownSuffix extra bits ys ds cs cin = fieldHA_ksAcc extra bits ys ds cs cin [] := by
+  rw [fieldHA_ksAcc_eq, List.append_nil]
+
+/-- replay relief (helper-field): `ManyACarryDevelop.mappedSuffix` in accumulator style. -/
+private def fieldHA_msAcc : Nat → List Wire → List Wire → List Wire → Wire → Program → Program
+  | n + 1, a :: as, b :: bs, c :: cs, cin, tl =>
+      fieldHA_msAcc n as bs cs c
+        (Arithmetic.mappedEraseCarry ⟨some a, false⟩ b cin c ++ (Arithmetic.mappedSum ⟨some a, false⟩ b cin ++ tl))
+  | _, xs, ys, cs, cin, tl => fieldHA_maAcc (Arithmetic.mappedRead xs false) ys cs cin tl
+
+private theorem fieldHA_msAcc_eq (n : Nat) (xs ys cs : List Wire) (cin : Wire) (tl : Program) :
+    fieldHA_msAcc n xs ys cs cin tl = ManyACarryDevelop.mappedSuffix n xs ys cs cin ++ tl := by
+  induction n generalizing xs ys cs cin tl with
+  | zero => simp only [fieldHA_msAcc, ManyACarryDevelop.mappedSuffix, fieldHA_maAcc_eq]
+  | succ n ih =>
+    rcases xs with _ | ⟨a, as⟩
+    · simp only [fieldHA_msAcc, ManyACarryDevelop.mappedSuffix, fieldHA_maAcc_eq]
+    · rcases ys with _ | ⟨b, bs⟩
+      · simp only [fieldHA_msAcc, ManyACarryDevelop.mappedSuffix, fieldHA_maAcc_eq]
+      · rcases cs with _ | ⟨c, cs⟩
+        · simp only [fieldHA_msAcc, ManyACarryDevelop.mappedSuffix, fieldHA_maAcc_eq]
+        · rw [fieldHA_msAcc, ManyACarryDevelop.mappedSuffix, ih]
+          simp only [List.append_assoc]
+
+private theorem fieldHA_ms_nil (n : Nat) (xs ys cs : List Wire) (cin : Wire) :
+    ManyACarryDevelop.mappedSuffix n xs ys cs cin = fieldHA_msAcc n xs ys cs cin [] := by
+  rw [fieldHA_msAcc_eq, List.append_nil]
+
 theorem cnt_newInv:(toffoliCount newInv,measurementCount newInv,Challenge.gateSlots newInv)=(143,386,4485):=by
+ simp only [newInv, ReorderedAUnbuild.unbuild, A161Carry.unbuildPre, CodexKnownOnesTail.accSub,
+  CodexKnownOnesTail.program, fieldHA_at_nil, ReorderedConsumedSub.consumed, ReorderedGenericCache.consumedAdd,
+  fieldHA_ms_nil, ReorderedAUnbuild.after, ReorderedATail.tail, ReorderedKnownTail.program,
+  fieldHA_ko_nil]
  decide +kernel
+/-- replay relief (helper-field): after helper-main's ktAcc/ktsAcc, `addKT`/`addKTSuffix` in accumulator style (one append per gate). -/
+private def fieldHA_ktAcc (r : Bool) : List Wire → List Wire → List Wire → Wire → Program → Program
+  | a :: (a' :: as), b :: (b' :: bs), c :: cs, cin, tl =>
+      (if as = [] then ([Instr.CX a' c, Instr.CX b' c] ++ (if r then [Instr.X c] else []))
+        else Arithmetic.majority a b cin c) ++
+        fieldHA_ktAcc r (a' :: as) (b' :: bs) cs c (Arithmetic.eraseCarry a b cin c ++ (Instr.CX a b :: Instr.CX cin b :: tl))
+  | [a], [b], _, cin, tl => Instr.CX a b :: Instr.CX cin b :: tl
+  | _, _, _, _, tl => tl
+
+private def fieldHA_ktsAcc (r : Bool) : Nat → List Wire → List Wire → List Wire → Wire → Program → Program
+  | n+1, a :: as, b :: bs, c :: cs, cin, tl =>
+      fieldHA_ktsAcc r n as bs cs c (Arithmetic.eraseCarry a b cin c ++ (Instr.CX a b :: Instr.CX cin b :: tl))
+  | _, x, y, cs, cin, tl => fieldHA_ktAcc r x y cs cin tl
+
+private theorem fieldHA_ktAcc_eq (r : Bool) (x y c : List Wire) (cin : Wire) (tl : Program) :
+    fieldHA_ktAcc r x y c cin tl = CodexNarrowKnownTop.addKT r x y c cin ++ tl := by
+  induction x generalizing y c cin tl with
+  | nil => rfl
+  | cons a as ih =>
+    rcases as with _ | ⟨a', as⟩
+    · rcases y with _ | ⟨b, _ | ⟨b', bs⟩⟩ <;> rfl
+    · rcases y with _ | ⟨b, _ | ⟨b', bs⟩⟩
+      · rfl
+      · rfl
+      · rcases c with _ | ⟨k, cs⟩
+        · rfl
+        · rw [fieldHA_ktAcc, CodexNarrowKnownTop.addKT, ih]
+          simp only [List.append_assoc, List.cons_append, List.nil_append]
+
+private theorem fieldHA_ktsAcc_eq (r : Bool) (n : Nat) (x y c : List Wire) (cin : Wire) (tl : Program) :
+    fieldHA_ktsAcc r n x y c cin tl = InverseCarryDevelop.addKTSuffix r n x y c cin ++ tl := by
+  induction n generalizing x y c cin tl with
+  | zero => exact fieldHA_ktAcc_eq r x y c cin tl
+  | succ n ih =>
+    rcases x with _ | ⟨a, as⟩
+    · exact fieldHA_ktAcc_eq r _ y c cin tl
+    · rcases y with _ | ⟨b, bs⟩
+      · exact fieldHA_ktAcc_eq r _ _ c cin tl
+      · rcases c with _ | ⟨k, cs⟩
+        · exact fieldHA_ktAcc_eq r _ _ _ cin tl
+        · rw [fieldHA_ktsAcc, InverseCarryDevelop.addKTSuffix, ih]
+          simp only [List.append_assoc, List.cons_append, List.nil_append]
+
+private theorem fieldHA_kts_nil (r : Bool) (n : Nat) (x y c : List Wire) (cin : Wire) :
+    InverseCarryDevelop.addKTSuffix r n x y c cin = fieldHA_ktsAcc r n x y c cin [] := by
+  rw [fieldHA_ktsAcc_eq, List.append_nil]
+
 theorem cnt_build:(toffoliCount SixCarryLoopAnchor.build,measurementCount SixCarryLoopAnchor.build,
   Challenge.gateSlots SixCarryLoopAnchor.build)=(387,388,5173):=by
+ simp only [SixCarryLoopAnchor.build, ManyACarryDevelop.buildMany, InverseCarryDevelop.buildPre,
+  InverseCarryDevelop.buildPost, ManyACarryDevelop.cachedSubMany, ManyACarryDevelop.subPostN, fieldHA_kts_nil,
+  Acc.op, Bool.false_eq_true, ↓reduceIte, Arithmetic.subInPlace, fieldHA_aip_flat]
  decide +kernel
 theorem cnt_unbuild:(toffoliCount LocalEightLoop.unbuild,measurementCount LocalEightLoop.unbuild,
   Challenge.gateSlots LocalEightLoop.unbuild)=(144,388,4638):=by
+ simp only [LocalEightLoop.unbuild, ManyACarryDevelop.unbuildMany, InverseCarryDevelop.unbuildPre,
+  InverseCarryDevelop.unbuildPost, CodexKnownOnesTail.accSub, CodexKnownOnesTail.program, fieldHA_at_nil,
+  ManyACarryDevelop.consumedAddMany, ManyACarryDevelop.inversePostN, fieldHA_ks_nil,
+  SourceTailDevelop.tail, SourceTailDevelop.program, KnownSubDevelop.knownSub, fieldHA_ko_nil]
  decide +kernel
 
 theorem counts:
@@ -2474,7 +2748,47 @@ theorem selected_sublist : selected.Sublist LocalEightBody99.body := by
  rw [e]
  exact (selected_high.trans (List.take_sublist _ _)).trans (List.sublist_append_left _ _)
 
-theorem selected_covers : domain.all (C163Touch.touched selected)=true := by decide +kernel
+/-- replay relief (helper-field): correction wires as a list, for the program wire mask. -/
+private def fieldHB2_cw : List Correction → List Wire
+  | [] => []
+  | .Z a :: cs => a :: fieldHB2_cw cs
+  | .CZ a b :: cs => a :: b :: fieldHB2_cw cs
+
+/-- replay relief (helper-field): instruction wires as a list. -/
+private def fieldHB2_iw : Instr → List Wire
+  | .X a => [a]
+  | .CX a b => [a, b]
+  | .CCX a b d => [a, b, d]
+  | .measureX a cs ds => a :: (fieldHB2_cw cs ++ fieldHB2_cw ds)
+
+/-- replay relief (helper-field): all wires of a program as one bit mask. -/
+private def fieldHB2_pm : Program → Nat
+  | [] => 0
+  | i :: P => StairLoan.maskOf (fieldHB2_iw i) ||| fieldHB2_pm P
+
+private theorem fieldHB2_cw_mem (q : Wire) (cs : List Correction) : q ∈ fieldHB2_cw cs ↔ q ∈ correctionWires cs := by
+  induction cs with
+  | nil => simp [fieldHB2_cw, correctionWires]
+  | cons c cs ih => cases c <;> simp [fieldHB2_cw, correctionWires, ih]
+
+private theorem fieldHB2_iw_mem (q : Wire) (i : Instr) : q ∈ fieldHB2_iw i ↔ q ∈ i.wires := by
+  cases i <;> simp [fieldHB2_iw, Instr.wires, fieldHB2_cw_mem]
+
+private theorem fieldHB2_pm_mem (q : Wire) (P : Program) : (fieldHB2_pm P).testBit q = true ↔ q ∈ wires P := by
+  induction P with
+  | nil => simp [fieldHB2_pm, wires]
+  | cons i P ih => simp [fieldHB2_pm, wires, Nat.testBit_or, StairLoan.testBit_maskOf, fieldHB2_iw_mem, ih]
+
+/-- replay relief (helper-field): `C163Touch.touched P q` as one bit test of the wire mask of `P`. -/
+private theorem fieldHB2_touched_mask (P : Program) (q : Wire) : C163Touch.touched P q = (fieldHB2_pm P).testBit q := by
+  apply Bool.eq_iff_iff.mpr
+  rw [C163Touch.touched_spec, fieldHB2_pm_mem]
+
+/-- replay relief (helper-field): `C163Touch.touched P` as a bit-test function of the wire mask of `P`. -/
+private theorem fieldHB2_touched_fun (P : Program) : C163Touch.touched P = fun q => (fieldHB2_pm P).testBit q := by
+  funext q; exact fieldHB2_touched_mask P q
+
+theorem selected_covers : domain.all (C163Touch.touched selected)=true := by simp only [fieldHB2_touched_fun]; decide +kernel
 
 theorem sublist_support (A P : Program) (h : A.Sublist P) : wires A ⊆ wires P := by
  intro q hq
