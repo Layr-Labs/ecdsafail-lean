@@ -28,7 +28,7 @@ import ECDSAAdd.Framework.PacketSequenceFrame
 import ECDSAAdd.Arithmetic.MappedCompressedAllocationSites
 import ECDSAAdd.Arithmetic.SwapRegisters
 import ECDSAAdd.Framework.WireRenameEquivalence
-import ECDSAAdd.Submission.Entrant.StairSideA0
+import ECDSAAdd.Submission.Entrant.FullLogic
 import ECDSAAdd.Submission.Entrant.StairSideA
 
 namespace ECDSAAdd.Entrant.StairPacket
@@ -261,6 +261,27 @@ theorem rest_off(q:Wire)(hq:q∈B95LowEraseResearch.low):q∉wires (rawF++top):=
  simp only [wires_append,Finset.mem_union,not_or]
  exact ⟨rawF_off q (low_hosts q hq),top_off q (low_hosts q hq)⟩
 
+/-- replay relief (helper-field): `decide (q ∈ l)` as one bit test of a cached mask. -/
+private theorem fieldHS1_mem_mask (l : List Wire) (q : Wire) :
+    decide (q ∈ l) = (StairLoan.maskOf l).testBit q :=
+  (StairLoan.testBit_maskOf l q).symm
+
+/-- replay relief (helper-field): a list avoids `L`, checked against the mask of `L`. -/
+private theorem fieldHS1_forall_not_mem (A L : List Wire)
+    (h : A.all (fun x => !(StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∉ L := by
+  intro x hx hm
+  have hb := List.all_eq_true.mp h x hx
+  rw [StairLoan.testBit_maskOf] at hb
+  simp [hm] at hb
+
+/-- replay relief (helper-field): a list lies inside `L`, checked against the mask of `L`. -/
+private theorem fieldHS1_forall_mem (A L : List Wire)
+    (h : A.all (fun x => (StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∈ L := by
+  intro x hx
+  have hb := List.all_eq_true.mp h x hx
+  rw [StairLoan.testBit_maskOf] at hb
+  simpa using hb
+
 theorem head_copies(s:State)(m:List Bool)
  (hz:∀q∈pad,s.basis q=false)(hb:∀q∈bank,s.basis q=false)(hi:s.basis cin=false)
  (ha:regValue acc s.basis=0):
@@ -277,7 +298,8 @@ theorem head_copies(s:State)(m:List Bool)
   exact run_preserves_outside _ _ _ q (rest_off q hq)
  have frame:=ReorderedAHead.head_triple acc pad bank cin src acc_length (by have h:=source_length;omega)
   fits s.basis hz hb hi s m ⟨ha,fun _ _=>rfl⟩
- have away:∀q∈src,q∉acc:=by decide +kernel
+ rw [show run (ReorderedAHead.head acc pad bank cin src) m s = run head m s from rfl] at frame
+ have away:∀q∈src,q∉acc:=fieldHS1_forall_not_mem _ _ (by decide +kernel)
  have source(q:Wire)(hq:q∈src):u.basis q=(run head m s).basis q:=by
   have h:= (regValue_eq_iff src _ _).mp ready.2.1 q hq
   exact h.trans (frame.2.2 q (away q hq)).symm
@@ -753,6 +775,8 @@ set_option maxHeartbeats 5000000
 set_option linter.unusedSimpArgs false
 attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires
 
+-- Replacement for `core_eq` in Stair44Stock (frozen wave3 source). Statement byte-identical.
+-- Change: one line before flag rewrites f's run (ReorderedAPlain.build ...) to run oldF by rfl, so f.2.2 4762 matches flag syntactically; otherwise the kernel whnf's run under .basis.
 theorem core_eq(s:State)(m:List Bool)(hc:ExtraCarryDomain.Clean s.basis)
  (hz:∀q∈pad,s.basis q=false)(hb:∀q∈bank,s.basis q=false)(hi:s.basis cin=false)
  (ha:regValue ga s.basis=0)(zero:∀q∈ReorderedBSupportResearch.hosts,s.basis q=false)
@@ -766,6 +790,7 @@ theorem core_eq(s:State)(m:List Bool)(hc:ExtraCarryDomain.Clean s.basis)
   BRelocatedReadyResearch.patched_after s m hc hz hb hi ha zero good
  have f:=ReorderedAPlain.build_triple acc pad bank cin src acc_length source_length fits s.basis hz hb hi s
   (m.take (measurementCount oldF)) ⟨small,fun _ _=>rfl⟩
+ rw [show run (ReorderedAPlain.build acc pad bank cin src) (m.take (measurementCount oldF)) s = run oldF (m.take (measurementCount oldF)) s from rfl] at f
  have flag:(run oldF (m.take (measurementCount oldF)) s).basis 4762=false:=
   (f.2.2 4762 (by decide +kernel)).trans hc.1.modFlag
  have one:=core_plain s m hz hb hi small zero ready flag
@@ -46759,6 +46784,8 @@ def eraseB : Program :=
 def loadB : Program :=
  prep++ControlMarkerDevelop.loadControl layout.control layout.genericSelect markerLast markerHead markerBits++prep
 
+-- Replacement for `eraseB_run` in Stair44Stock (frozen wave3 source). Statement byte-identical.
+-- Change: simp (config := { implicitDefEqProofs := false }) only [...] on the prep_M/measurementCount line; the default rfl-step proof made the kernel re-evaluate run under the goal (6 s).
 theorem eraseB_run (s : State) (m : List Bool) (X Y : Nat)
  (hx:regValue layout.point.x s.basis=X) (hy:regValue layout.point.y s.basis=Y)
  (hf:s.basis layout.point.finite=false) (hz:∀q∈markerBits,s.basis q.work=false)
@@ -46775,11 +46802,13 @@ theorem eraseB_run (s : State) (m : List Bool) (X Y : Nat)
   (by decide +kernel) (by decide +kernel) (by decide +kernel) markerBits marker_nd marker_disjoint marker_off_head a records pred az
  unfold eraseB
  rw [run_append,run_append]
- simp only [prep_M,measurementCount_append,List.drop_zero,List.take_zero,Nat.zero_add]
+ simp (config := { implicitDefEqProofs := false }) only [prep_M,measurementCount_append,List.drop_zero,List.take_zero,Nat.zero_add]
  change run prep _ (run (ControlMarkerDevelop.eraseControl layout.control layout.genericSelect markerLast markerHead markerBits) records a)=_
  rw [inner]
  exact undo_prep s false _
 
+-- Replacement for `loadB_run` in Stair44Stock (frozen wave3 source). Statement byte-identical.
+-- Change: simp (config := { implicitDefEqProofs := false }) only [...] on the prep_M/measurementCount line; the default rfl-step proof made the kernel re-evaluate run under the goal (6 s).
 theorem loadB_run (s : State) (m : List Bool) (X Y : Nat)
  (hx:regValue layout.point.x s.basis=X) (hy:regValue layout.point.y s.basis=Y)
  (hf:s.basis layout.point.finite=false) (hz:∀q∈markerBits,s.basis q.work=false)
@@ -46798,7 +46827,7 @@ theorem loadB_run (s : State) (m : List Bool) (X Y : Nat)
  rw [val] at inner
  unfold loadB
  rw [run_append,run_append]
- simp only [prep_M,measurementCount_append,List.drop_zero,List.take_zero,Nat.zero_add]
+ simp (config := { implicitDefEqProofs := false }) only [prep_M,measurementCount_append,List.drop_zero,List.take_zero,Nat.zero_add]
  change run prep _ (run (ControlMarkerDevelop.loadControl layout.control layout.genericSelect markerLast markerHead markerBits) records a)=_
  rw [inner]
  exact undo_prep s _ _
@@ -46872,9 +46901,11 @@ theorem marker_slots : gateSlots eraseB≤2216 ∧ gateSlots loadB≤2216 := by
  simp only [eraseB,loadB,gateSlots_append]
  omega
 
+-- Replacement for `marker_physical` in Stair44Stock (frozen wave3 source). Statement byte-identical.
+-- markerHead::markerBits Nodup via StairLoan.nodup_of_mask (bitmask) instead of O(n^2) decide
 theorem marker_physical : GatePhysical eraseB ∧ GatePhysical loadB := by
  have pre : GatePhysical prep := XParityGadget.prep_physical
- have nd:(markerHead::markerBits.map ZeroBit.work).Nodup := by decide +kernel
+ have nd:(markerHead::markerBits.map ZeroBit.work).Nodup := StairLoan.nodup_of_mask _ (by decide +kernel)
  have hi:∀q∈markerBits,q.input≠q.work := by decide +kernel
  have he:=eraseControl_physical layout.control layout.genericSelect markerLast markerHead (by decide +kernel) markerBits nd hi
  have hl:=loadControl_physical layout.control layout.genericSelect markerLast markerHead (by decide +kernel) (by decide +kernel) markerBits nd hi (by decide +kernel)
@@ -80336,7 +80367,11 @@ open Arithmetic ArchivePortAction StairArchiveIntegerHook
 set_option maxRecDepth 20000
 set_option maxHeartbeats 2500000
 namespace ArchiveBoundary4207
+-- Replacement for `load_cover` in Stair44Stock (frozen wave3 source). Statement byte-identical.
+-- wires P ⊆ L.toFinset bullet decided via allSites over StairLoan.maskOf L instead of the WSlimV3 Finset-subset decide (ArchiveBoundary4207)
 theorem load_cover (d:Bool) : wires ((Shadow7.exitLoadP 420) d) ⊆ rawPortsList.toFinset := by
+  have subL : ∀ P : Program, ECDSAAdd.Entrant.StairSiteAvoidance.allSites (fun q => (StairLoan.maskOf rawPortsList).testBit q) P = true → wires P ⊆ rawPortsList.toFinset :=
+    fun P h q hq => List.mem_toFinset.mpr (StairLoan.mem_of_maskOf (ECDSAAdd.Entrant.StairSiteAvoidance.allSites_sound h q hq))
   rw [load_program,wires_append,Finset.union_subset_iff]
   constructor
   · rw [placed,renameProgram_support]
@@ -80346,7 +80381,7 @@ theorem load_cover (d:Bool) : wires ((Shadow7.exitLoadP 420) d) ⊆ rawPortsList
     have small:w<155:=by cases d <;> exact bound
     have inside:∀j:Fin 155,loadMap j∈rawPortsList:=by (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
     exact List.mem_toFinset.mpr (inside ⟨w,small⟩)
-  · (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+  · exact subL _ (by decide +kernel)
 end ArchiveBoundary4207
 end ECDSAAdd.Entrant.StairPacket
 
@@ -80426,8 +80461,15 @@ theorem carry_member (i:Nat) (q:Wire) (mem:q∈(W.compactSkywalkTickLayout base 
 theorem previous_member (i:Nat) : (W.compactSkywalkTickLayout base i).previous∈(W.compactSkywalkTickLayout base i).wires.toFinset :=
   List.mem_toFinset.mpr (by simp [SkywalkIntegerLayout.wires])
 theorem scratch_lanes : ∀k:Fin 134,k.val+420<512 → 1556+k.val∈L.carry ∧ 1556+k.val∈wireBlock base 1540 257 := by (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
-/-- window405: the scratch hosts `790+k` (the ports beyond the stock carry) are no wires of the end tick. -/
-theorem host_lanes : ∀k:Fin 134,512≤k.val+420 → (790+k.val:Wire)∉L.wires.toFinset := by (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+-- Replacement for `host_lanes` in Stair44Stock (frozen wave3 source). Statement byte-identical.
+-- toFinset non-membership via maskOf.testBit all-check, then List.mem_toFinset
+theorem host_lanes : ∀k:Fin 134,512≤k.val+420 → (790+k.val:Wire)∉L.wires.toFinset := by
+  have h : ∀k:Fin 134,512≤k.val+420 → (StairLoan.maskOf L.wires).testBit (790+k.val) = false := by
+    (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+  intro k hk hm
+  have h2 := h k hk
+  rw [StairLoan.testBit_maskOf, decide_eq_false_iff_not] at h2
+  exact h2 (List.mem_toFinset.mp hm)
 theorem after_cells (d:Bool) (x:Nat) (hx0:0<x) (hx:x<p) (raw original:State) (read:Reads raw original)
     (stage:Rolling1588.Integer.Stage base d x p 420 original.basis)
     (hosts:∀k:Fin 134,512≤k.val+420 → raw.basis (790+k.val)=false) :

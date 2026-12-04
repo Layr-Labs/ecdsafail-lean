@@ -805,6 +805,18 @@ def bodyB : Program :=
   StairSquareBBody.bodyG K0 dF1B dF2B loopB efoldB LocalRebuild.improved ++
     ReorderedRecordPadding.program 4 K0.core.cin
 
+/-- Replay relief (helper-main): membership tests on wire lists inside a Prop-level `decide +kernel` go through the
+generic `List` membership instance. These three restate negated membership, and membership of a pair component,
+as one bit test of `StairLoan.maskOf l`. They do not match bounded binders such as `∀ ab ∈ l`. -/
+theorem fpNotMem_mask (q : Nat) (l : List Nat) : (¬ q ∈ l) = ((StairLoan.maskOf l).testBit q = false) := by
+  rw [StairLoan.testBit_maskOf, decide_eq_false_iff_not]
+
+theorem fpFstMem_mask (ab : Nat × Nat) (l : List Nat) : (ab.1 ∈ l) = ((StairLoan.maskOf l).testBit ab.1 = true) := by
+  rw [StairLoan.testBit_maskOf, decide_eq_true_iff]
+
+theorem fpSndMem_mask (ab : Nat × Nat) (l : List Nat) : (ab.2 ∈ l) = ((StairLoan.maskOf l).testBit ab.2 = true) := by
+  rw [StairLoan.testBit_maskOf, decide_eq_true_iff]
+
 theorem foldPairsB_geom :
     (holesOf foldPairsB ++ hostsOf foldPairsB).Nodup ∧
     holesOf foldPairsB = workTB.take 31 ∧
@@ -822,7 +834,9 @@ theorem foldPairsB_geom :
       hostsOf foldPairsB = K0.core.pad.take 31 ∧
       (∀ ab ∈ foldPairsB, ab.1 ∈ K0.core.work ∧ ab.1 ∉ K0.core.out ∧ ab.2 ∈ K0.core.pad ∧ ab.2 ∉ K0.core.out) ∧
       (∀ q ∈ hostsOf foldPairsB, q ∉ hs ∧ q ≠ K0.core.normFlag) := by
-    rw [foldPairsB, workTB_lit, K0_eq, hs_lit]; decide +kernel
+    rw [foldPairsB, workTB_lit, K0_eq, hs_lit]
+    simp only [fpNotMem_mask, fpFstMem_mask, fpSndMem_mask]
+    decide +kernel
   refine ⟨hr.1, hr.2.1, hr.2.2.1, ?_, ?_⟩
   · intro ab hab; have h := hr.2.2.2.1 ab hab
     exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2, hall ab.2 (List.mem_map.mpr ⟨ab, hab, rfl⟩)⟩
@@ -831,6 +845,8 @@ theorem foldPairsB_geom :
 
 private theorem keepB_sub (q : Wire) (hq : q ∈ keepB) : q ∈ B95Research.hosts := keepB_geometry.2.2.1 q hq
 
+-- Replacement for `core_plainB` in MainP1 (frozen wave3 source). Statement byte-identical.
+-- restate ready about the let u (have hXu : run (Reordered?Head.head ...) m0 s = u := rfl; rw [hXu] at ready), same fix as MainW3 core_plainB3/C7
 private theorem core_plainB (s : State) (m : List Bool)
     (hz : ∀ q ∈ ReorderedBPrefixResearch.pad, s.basis q = false) (hb : ∀ q ∈ ReorderedBPrefixResearch.bank, s.basis q = false)
     (hi : s.basis ReorderedBPrefixResearch.cin = false) (ha : regValue ReorderedBPrefixResearch.acc s.basis = 0)
@@ -862,6 +878,8 @@ private theorem core_plainB (s : State) (m : List Bool)
     have hH : H < 2 ^ 128 := by simpa only [H, ReorderedBPrefixResearch.source_length] using regValue_lt ReorderedBPrefixResearch.src s.basis
     have ready := ReorderedHeadArithmeticResearch.ready ReorderedBPrefixResearch.acc ReorderedBPrefixResearch.pad ReorderedBPrefixResearch.bank
       ReorderedBPrefixResearch.cin ReorderedBPrefixResearch.src ReorderedBPrefixResearch.acc_length ReorderedBPrefixResearch.source_length ReorderedBPrefixResearch.fits s m0 hz hb hi ha
+    have hXu : run (ReorderedAHead.head ReorderedBPrefixResearch.acc ReorderedBPrefixResearch.pad ReorderedBPrefixResearch.bank ReorderedBPrefixResearch.cin ReorderedBPrefixResearch.src) m0 s = u := rfl
+    rw [hXu] at ready
     have eb (q : Wire) (hq : q ∈ B95Research.domain) : t.basis q = u.basis q := by
       rw [te]; exact B95LowEraseResearch.bit_same _ q (B95Research.domain_away_low q hq)
     have er (r : List Wire) (sub : ∀ q ∈ r, q ∈ B95Research.domain) : regValue r t.basis = regValue r u.basis :=
@@ -1009,6 +1027,34 @@ theorem loopB_avoids_hs : ∀ q ∈ hs, q ∉ wires loopB := by
   have h := hostRename_avoids (StairSqLoopB.pairs hs) loopPCB (StairSqLoopB.pairs_nodup44 hs (List.Sublist.refl _)) loopB_pairs_free
   rw [StairSqLoopB.pairs_fst] at h; exact h q hq
 
+/-- Replay relief (helper-main): `l.map (fun q => r.getD (l.idxOf q) 0)` on a duplicate-free `l` is a prefix of `r`.
+The kernel otherwise runs one `idxOf` scan per element of the 44-hole domain. -/
+theorem mainMap_getD_idxOf : ∀ (l r : List Nat), l.Nodup → l.length ≤ r.length →
+    l.map (fun q => r.getD (l.idxOf q) 0) = r.take l.length
+  | [], r, _, _ => by simp
+  | a :: t, r, hn, hlen => by
+    cases r with
+    | nil => simp at hlen
+    | cons b r' =>
+      have hn' := List.nodup_cons.mp hn
+      have ih := mainMap_getD_idxOf t r' hn'.2 (by simp at hlen; omega)
+      simp only [List.map_cons, List.idxOf_cons_self, List.getD_cons_zero, List.length_cons, List.take_succ_cons]
+      congr 1
+      rw [← ih]
+      apply List.map_congr_left
+      intro q hq
+      have hqa : q ≠ a := fun h => hn'.1 (h ▸ hq)
+      simp [Ne.symm hqa]
+
+theorem lbHosts_eq : hs.map StairSqLoopB.hostOf = LowAccCarryDevelop.hosts88.take hs.length := by
+  have hn : hs.Nodup := (List.nodup_append.mp StairSqLoopB.holes_geometry44.1).1
+  have hl : hs.length ≤ LowAccCarryDevelop.hosts88.length := by rw [hs_lit, hosts88_fast]; decide +kernel
+  exact mainMap_getD_idxOf hs _ hn hl
+
+theorem memBSup_mask (q : Nat) :
+    (q ∈ ReorderedBSupportResearch.hosts) = ((StairLoan.maskOf ReorderedBSupportResearch.hosts).testBit q = true) := by
+  rw [StairLoan.testBit_maskOf, decide_eq_true_iff]
+
 theorem loopB_avoids_workTB : ∀ q ∈ workTB, q ∉ wires loopB := by
   intro q hq bad
   by_cases hD : q = D0
@@ -1019,10 +1065,12 @@ theorem loopB_avoids_workTB : ∀ q ∈ workTB, q ∉ wires loopB := by
     exact (B3CarryPort.pool1540_facts L0 hw0 hn0).1 (List.mem_toFinset.mp hsup)
   · have sub := hostRename_support (StairSqLoopB.pairs hs) loopPCB (StairSqLoopB.pairs_nodup44 hs (List.Sublist.refl _)) loopB_pairs_free bad
     rcases Finset.mem_union.mp sub with h | h
-    · have hm : ∀ x ∈ workTB, x ≠ D0 → x ∈ ReorderedBSupportResearch.hosts := by rw [workTB_lit, D0_eq, hostsBSup_fast]; decide +kernel
+    · have hm : ∀ x ∈ workTB, x ≠ D0 → x ∈ ReorderedBSupportResearch.hosts := by
+        simp only [memBSup_mask]; rw [workTB_lit, D0_eq, hostsBSup_fast]; decide +kernel
       exact loopPCB_off q (hm q hq hD) (keepB_geometry.2.2.2.1 q hq) (Finset.mem_sdiff.mp h).1
     · rw [StairSqLoopB.pairs_snd] at h
-      have dis : ∀ x ∈ workTB, x ∉ hs.map StairSqLoopB.hostOf := by simp only [workTB_lit, StairSqLoopB.hostOf, show StairSqLoopA.hostDomain = hs from rfl, hs_lit, hosts88_fast]; decide +kernel
+      have dis : ∀ x ∈ workTB, x ∉ hs.map StairSqLoopB.hostOf := by
+        rw [lbHosts_eq]; simp only [workTB_lit, hs_lit, hosts88_fast, fpNotMem_mask]; decide +kernel
       exact dis q hq (List.mem_toFinset.mp h)
 
 theorem loopB_normFlag : K0.core.normFlag ∉ wires loopB := by
@@ -1616,7 +1664,10 @@ theorem foldPairsC_geom :
       holesOf foldPairsC = workTC ∧
       hostsOf foldPairsC = K0.core.pad.take 34 ∧
       (∀ ab ∈ foldPairsC, ab.1 ∈ K0.core.work ∧ ab.1 ∉ K0.core.out ∧ ab.2 ∈ K0.core.pad ∧ ab.2 ∉ K0.core.out) ∧
-      (∀ q ∈ hostsOf foldPairsC, q ∉ hs) := by rw [foldPairsC, workTC_lit, K0_eq, hs_lit]; decide +kernel
+      (∀ q ∈ hostsOf foldPairsC, q ∉ hs) := by
+    rw [foldPairsC, workTC_lit, K0_eq, hs_lit]
+    simp only [fpNotMem_mask, fpFstMem_mask, fpSndMem_mask]
+    decide +kernel
   refine ⟨hr.1, hr.2.1, hr.2.2.1, ?_, ?_⟩
   · intro ab hab; have h := hr.2.2.2.1 ab hab
     exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2, hall ab.2 (List.mem_map.mpr ⟨ab, hab, rfl⟩)⟩
@@ -1624,6 +1675,8 @@ theorem foldPairsC_geom :
 
 private theorem keepC_sub (q : Wire) (hq : q ∈ keepC) : q ∈ C105Research.hosts := keepC_geometry.2.2.1 q hq
 
+-- Replacement for `core_plainC` in MainP1 (frozen wave3 source). Statement byte-identical.
+-- restate ready about the let u (have hXu : run (Reordered?Head.head ...) m0 s = u := rfl; rw [hXu] at ready), same fix as MainW3 core_plainB3/C7
 private theorem core_plainC (s : State) (m : List Bool)
     (hz : ∀ q ∈ C105PrefixResearch.pad, s.basis q = false) (hb : ∀ q ∈ C105PrefixResearch.bank, s.basis q = false)
     (hi : s.basis C105PrefixResearch.cin = false) (ha : regValue C105PrefixResearch.acc s.basis = 0)
@@ -1656,6 +1709,8 @@ private theorem core_plainC (s : State) (m : List Bool)
     have hH : H < 2 ^ 130 := by simpa only [H, C105PrefixResearch.source_length] using regValue_lt C105PrefixResearch.src s.basis
     have ready := CHeadArithmeticResearch.ready C105PrefixResearch.acc C105PrefixResearch.pad C105PrefixResearch.bank
       C105PrefixResearch.cin C105PrefixResearch.src C105PrefixResearch.acc_length C105PrefixResearch.source_length C105PrefixResearch.fits s m0 hz hb hi ha
+    have hXu : run (ReorderedCHead.head C105PrefixResearch.acc C105PrefixResearch.pad C105PrefixResearch.bank C105PrefixResearch.cin C105PrefixResearch.src) m0 s = u := rfl
+    rw [hXu] at ready
     have eb (q : Wire) (hq : q ∈ C105Research.domain) : t.basis q = u.basis q := by
       rw [te]; exact C105LowEraseResearch.bit_same _ q (C105Research.domain_away_low q hq)
     have er (r : List Wire) (sub : ∀ q ∈ r, q ∈ C105Research.domain) : regValue r t.basis = regValue r u.basis :=
@@ -1868,14 +1923,26 @@ theorem loopC_avoids_hs : ∀ q ∈ hs, q ∉ wires loopC := by
   have h := hostRename_avoids (StairSqLoopC.pairs hs) loopPCC (StairSqLoopC.pairs_nodup44 hs (List.Sublist.refl _)) loopC_pairs_free
   rw [StairSqLoopC.pairs_fst] at h; exact h q hq
 
+/-- Replay relief (helper-main): the C-side twins of `lbHosts_eq` / `memBSup_mask`. -/
+theorem lcHosts_eq : hs.map StairSqLoopC.hostOf = C163Low4Middle.hs.take hs.length := by
+  have hn : hs.Nodup := (List.nodup_append.mp StairSqLoopC.holes_geometry44.1).1
+  have hl : hs.length ≤ C163Low4Middle.hs.length := by rw [hs_lit, hsC_fast]; decide +kernel
+  exact mainMap_getD_idxOf hs _ hn hl
+
+theorem memCFix_mask (q : Nat) :
+    (q ∈ ReorderedCFixed.hosts) = ((StairLoan.maskOf ReorderedCFixed.hosts).testBit q = true) := by
+  rw [StairLoan.testBit_maskOf, decide_eq_true_iff]
+
 theorem loopC_avoids_workTC : ∀ q ∈ workTC, q ∉ wires loopC := by
   intro q hq bad
   have sub := hostRename_support (StairSqLoopC.pairs hs) loopPCC (StairSqLoopC.pairs_nodup44 hs (List.Sublist.refl _)) loopC_pairs_free bad
   rcases Finset.mem_union.mp sub with h | h
-  · have hm : ∀ x ∈ workTC, x ∈ ReorderedCFixed.hosts := by rw [workTC_lit, hostsCFix_fast]; decide +kernel
+  · have hm : ∀ x ∈ workTC, x ∈ ReorderedCFixed.hosts := by
+      simp only [memCFix_mask]; rw [workTC_lit, hostsCFix_fast]; decide +kernel
     exact loopPCC_off q (hm q hq) (keepC_geometry.2.2.2.1 q hq) (Finset.mem_sdiff.mp h).1
   · rw [StairSqLoopC.pairs_snd] at h
-    have dis : ∀ x ∈ workTC, x ∉ hs.map StairSqLoopC.hostOf := by simp only [workTC_lit, StairSqLoopC.hostOf, show StairSqLoopA.hostDomain = hs from rfl, hs_lit, hsC_fast]; decide +kernel
+    have dis : ∀ x ∈ workTC, x ∉ hs.map StairSqLoopC.hostOf := by
+      rw [lcHosts_eq]; simp only [workTC_lit, hs_lit, hsC_fast, fpNotMem_mask]; decide +kernel
     exact dis q hq (List.mem_toFinset.mp h)
 
 theorem loopC_counts :
@@ -2780,20 +2847,42 @@ private theorem memory_cfgA_geom_hLS : ∀ q ∈ cfgA.liveT, q ∉ cfgA.src :=
 private theorem memory_cfgA_geom_hLO : ∀ q ∈ cfgA.liveT, q ∉ K0.core.out :=
   StairSquareBChecks.LT48B.disj_of_maskL cfgA.liveT K0.core.out (by simp only [cfgA_fast, cfgB_fast, cfgC_fast, SplitCfg.bank_fast, SplitCfg.S_fast, SplitCfg.T_fast, SplitCfg.liveT_fast, SplitCfg.realAll_fast, SplitCfg.cleanScratch_fast, SplitCfg.R_fast, SplitCfg.R8_fast, SplitCfg.Q1_fast, SplitCfg.Q2_fast, SplitCfg.Q5_fast, workTA_lit, workTB_lit, workTC_lit, efSwapB_lit, K0_eq, E0_eq, G0_eq, D0_eq, allowedWires_eq, holesA_lit, hs_lit, hosts88_fast, hostsBSup_fast, hostsB95_fast, keepKB_fast, hsC_fast, hostsCFix_fast, hostsC105_fast, keepKC_fast]; decide +kernel)
 
+/-- Replay relief (helper-main): weaken a `List.all` receipt pointwise. -/
+private theorem mainAll_imp {α : Type} (l : List α) (f g : α → Bool) (H : l.all f = true)
+    (hfg : ∀ x, f x = true → g x = true) : l.all g = true := by
+  simp only [List.all_eq_true] at H ⊢
+  exact fun x hx => hfg x (H x hx)
+
+/-- Replay relief (helper-main): build `cfgA.cleanScratch` (266 wires, about 0.47 s under the kernel) once for the five
+scratch receipts hSU/hSB/hSS/hSO/hSP, which then project their `List.all` hypotheses from this one. -/
+private theorem memory_cfgA_scratch : cfgA.cleanScratch.all (fun q =>
+      ((StairSquareBChecks.LT48B.maskL K0.foldPad).testBit q || (StairSquareBChecks.LT48B.maskL K0.core.work).testBit q) &&
+      !(StairSquareBChecks.LT48B.maskL cfgA.bank).testBit q &&
+      !(StairSquareBChecks.LT48B.maskL cfgA.src).testBit q &&
+      !(StairSquareBChecks.LT48B.maskL K0.core.out).testBit q &&
+      !(StairSquareBChecks.LT48B.maskL (ParkCopy10.hosts10 E0 (ControlLoan1589BFFold.eU K0))).testBit q) = true := by
+  simp only [cfgA_fast, cfgB_fast, cfgC_fast, SplitCfg.bank_fast, SplitCfg.S_fast, SplitCfg.T_fast, SplitCfg.liveT_fast, SplitCfg.realAll_fast, SplitCfg.cleanScratch_fast, SplitCfg.R_fast, SplitCfg.R8_fast, SplitCfg.Q1_fast, SplitCfg.Q2_fast, SplitCfg.Q5_fast, workTA_lit, workTB_lit, workTC_lit, efSwapB_lit, K0_eq, E0_eq, G0_eq, D0_eq, allowedWires_eq, holesA_lit, hs_lit, hosts88_fast, hostsBSup_fast, hostsB95_fast, keepKB_fast, hsC_fast, hostsCFix_fast, hostsC105_fast, keepKC_fast]
+  decide +kernel
+
 private theorem memory_cfgA_geom_hSU : ∀ q ∈ cfgA.cleanScratch, q ∈ K0.foldPad ∨ q ∈ K0.core.work :=
-  mask_union_mem cfgA.cleanScratch K0.foldPad K0.core.work (by simp only [cfgA_fast, cfgB_fast, cfgC_fast, SplitCfg.bank_fast, SplitCfg.S_fast, SplitCfg.T_fast, SplitCfg.liveT_fast, SplitCfg.realAll_fast, SplitCfg.cleanScratch_fast, SplitCfg.R_fast, SplitCfg.R8_fast, SplitCfg.Q1_fast, SplitCfg.Q2_fast, SplitCfg.Q5_fast, workTA_lit, workTB_lit, workTC_lit, efSwapB_lit, K0_eq, E0_eq, G0_eq, D0_eq, allowedWires_eq, holesA_lit, hs_lit, hosts88_fast, hostsBSup_fast, hostsB95_fast, keepKB_fast, hsC_fast, hostsCFix_fast, hostsC105_fast, keepKC_fast]; decide +kernel)
+  mask_union_mem cfgA.cleanScratch K0.foldPad K0.core.work (mainAll_imp _ _ _ memory_cfgA_scratch fun _ hx => by
+    simp only [Bool.and_eq_true] at hx; exact hx.1.1.1.1)
 
 private theorem memory_cfgA_geom_hSB : ∀ q ∈ cfgA.cleanScratch, q ∉ cfgA.bank :=
-  StairSquareBChecks.LT48B.disj_of_maskL cfgA.cleanScratch cfgA.bank (by simp only [cfgA_fast, cfgB_fast, cfgC_fast, SplitCfg.bank_fast, SplitCfg.S_fast, SplitCfg.T_fast, SplitCfg.liveT_fast, SplitCfg.realAll_fast, SplitCfg.cleanScratch_fast, SplitCfg.R_fast, SplitCfg.R8_fast, SplitCfg.Q1_fast, SplitCfg.Q2_fast, SplitCfg.Q5_fast, workTA_lit, workTB_lit, workTC_lit, efSwapB_lit, K0_eq, E0_eq, G0_eq, D0_eq, allowedWires_eq, holesA_lit, hs_lit, hosts88_fast, hostsBSup_fast, hostsB95_fast, keepKB_fast, hsC_fast, hostsCFix_fast, hostsC105_fast, keepKC_fast]; decide +kernel)
+  StairSquareBChecks.LT48B.disj_of_maskL cfgA.cleanScratch cfgA.bank (mainAll_imp _ _ _ memory_cfgA_scratch fun _ hx => by
+    simp only [Bool.and_eq_true] at hx; exact hx.1.1.1.2)
 
 private theorem memory_cfgA_geom_hSS : ∀ q ∈ cfgA.cleanScratch, q ∉ cfgA.src :=
-  StairSquareBChecks.LT48B.disj_of_maskL cfgA.cleanScratch cfgA.src (by simp only [cfgA_fast, cfgB_fast, cfgC_fast, SplitCfg.bank_fast, SplitCfg.S_fast, SplitCfg.T_fast, SplitCfg.liveT_fast, SplitCfg.realAll_fast, SplitCfg.cleanScratch_fast, SplitCfg.R_fast, SplitCfg.R8_fast, SplitCfg.Q1_fast, SplitCfg.Q2_fast, SplitCfg.Q5_fast, workTA_lit, workTB_lit, workTC_lit, efSwapB_lit, K0_eq, E0_eq, G0_eq, D0_eq, allowedWires_eq, holesA_lit, hs_lit, hosts88_fast, hostsBSup_fast, hostsB95_fast, keepKB_fast, hsC_fast, hostsCFix_fast, hostsC105_fast, keepKC_fast]; decide +kernel)
+  StairSquareBChecks.LT48B.disj_of_maskL cfgA.cleanScratch cfgA.src (mainAll_imp _ _ _ memory_cfgA_scratch fun _ hx => by
+    simp only [Bool.and_eq_true] at hx; exact hx.1.1.2)
 
 private theorem memory_cfgA_geom_hSO : ∀ q ∈ cfgA.cleanScratch, q ∉ K0.core.out :=
-  StairSquareBChecks.LT48B.disj_of_maskL cfgA.cleanScratch K0.core.out (by simp only [cfgA_fast, cfgB_fast, cfgC_fast, SplitCfg.bank_fast, SplitCfg.S_fast, SplitCfg.T_fast, SplitCfg.liveT_fast, SplitCfg.realAll_fast, SplitCfg.cleanScratch_fast, SplitCfg.R_fast, SplitCfg.R8_fast, SplitCfg.Q1_fast, SplitCfg.Q2_fast, SplitCfg.Q5_fast, workTA_lit, workTB_lit, workTC_lit, efSwapB_lit, K0_eq, E0_eq, G0_eq, D0_eq, allowedWires_eq, holesA_lit, hs_lit, hosts88_fast, hostsBSup_fast, hostsB95_fast, keepKB_fast, hsC_fast, hostsCFix_fast, hostsC105_fast, keepKC_fast]; decide +kernel)
+  StairSquareBChecks.LT48B.disj_of_maskL cfgA.cleanScratch K0.core.out (mainAll_imp _ _ _ memory_cfgA_scratch fun _ hx => by
+    simp only [Bool.and_eq_true] at hx; exact hx.1.2)
 
 private theorem memory_cfgA_geom_hSP : ∀ q ∈ cfgA.cleanScratch, q ∉ (ParkCopy10.hosts10 E0 (ControlLoan1589BFFold.eU K0)) :=
-  StairSquareBChecks.LT48B.disj_of_maskL cfgA.cleanScratch (ParkCopy10.hosts10 E0 (ControlLoan1589BFFold.eU K0)) (by simp only [cfgA_fast, cfgB_fast, cfgC_fast, SplitCfg.bank_fast, SplitCfg.S_fast, SplitCfg.T_fast, SplitCfg.liveT_fast, SplitCfg.realAll_fast, SplitCfg.cleanScratch_fast, SplitCfg.R_fast, SplitCfg.R8_fast, SplitCfg.Q1_fast, SplitCfg.Q2_fast, SplitCfg.Q5_fast, workTA_lit, workTB_lit, workTC_lit, efSwapB_lit, K0_eq, E0_eq, G0_eq, D0_eq, allowedWires_eq, holesA_lit, hs_lit, hosts88_fast, hostsBSup_fast, hostsB95_fast, keepKB_fast, hsC_fast, hostsCFix_fast, hostsC105_fast, keepKC_fast]; decide +kernel)
+  StairSquareBChecks.LT48B.disj_of_maskL cfgA.cleanScratch (ParkCopy10.hosts10 E0 (ControlLoan1589BFFold.eU K0)) (mainAll_imp _ _ _ memory_cfgA_scratch fun _ hx => by
+    simp only [Bool.and_eq_true] at hx; exact hx.2)
 
 private theorem memory_cfgA_geom_hDB : ∀ q ∈ cfgA.dst, q ∉ cfgA.bank :=
   StairSquareBChecks.LT48B.disj_of_maskL cfgA.dst cfgA.bank (by simp only [cfgA_fast, cfgB_fast, cfgC_fast, SplitCfg.bank_fast, SplitCfg.S_fast, SplitCfg.T_fast, SplitCfg.liveT_fast, SplitCfg.realAll_fast, SplitCfg.cleanScratch_fast, SplitCfg.R_fast, SplitCfg.R8_fast, SplitCfg.Q1_fast, SplitCfg.Q2_fast, SplitCfg.Q5_fast, workTA_lit, workTB_lit, workTC_lit, efSwapB_lit, K0_eq, E0_eq, G0_eq, D0_eq, allowedWires_eq, holesA_lit, hs_lit, hosts88_fast, hostsBSup_fast, hostsB95_fast, keepKB_fast, hsC_fast, hostsCFix_fast, hostsC105_fast, keepKC_fast]; decide +kernel)
@@ -2910,20 +2999,36 @@ private theorem memory_cfgB_geom_hLS : ∀ q ∈ cfgB.liveT, q ∉ cfgB.src :=
 private theorem memory_cfgB_geom_hLO : ∀ q ∈ cfgB.liveT, q ∉ K0.core.out :=
   StairSquareBChecks.LT48B.disj_of_maskL cfgB.liveT K0.core.out (by simp only [cfgA_fast, cfgB_fast, cfgC_fast, SplitCfg.bank_fast, SplitCfg.S_fast, SplitCfg.T_fast, SplitCfg.liveT_fast, SplitCfg.realAll_fast, SplitCfg.cleanScratch_fast, SplitCfg.R_fast, SplitCfg.R8_fast, SplitCfg.Q1_fast, SplitCfg.Q2_fast, SplitCfg.Q5_fast, workTA_lit, workTB_lit, workTC_lit, efSwapB_lit, K0_eq, E0_eq, G0_eq, D0_eq, allowedWires_eq, holesA_lit, hs_lit, hosts88_fast, hostsBSup_fast, hostsB95_fast, keepKB_fast, hsC_fast, hostsCFix_fast, hostsC105_fast, keepKC_fast]; decide +kernel)
 
+/-- Replay relief (helper-main): build `cfgB.cleanScratch` (266 wires, about 0.47 s under the kernel) once for the five
+scratch receipts hSU/hSB/hSS/hSO/hSP, which then project their `List.all` hypotheses from this one. -/
+private theorem memory_cfgB_scratch : cfgB.cleanScratch.all (fun q =>
+      ((StairSquareBChecks.LT48B.maskL K0.foldPad).testBit q || (StairSquareBChecks.LT48B.maskL K0.core.work).testBit q) &&
+      !(StairSquareBChecks.LT48B.maskL cfgB.bank).testBit q &&
+      !(StairSquareBChecks.LT48B.maskL cfgB.src).testBit q &&
+      !(StairSquareBChecks.LT48B.maskL K0.core.out).testBit q &&
+      !(StairSquareBChecks.LT48B.maskL (ParkCopy.hosts E0)).testBit q) = true := by
+  simp only [cfgA_fast, cfgB_fast, cfgC_fast, SplitCfg.bank_fast, SplitCfg.S_fast, SplitCfg.T_fast, SplitCfg.liveT_fast, SplitCfg.realAll_fast, SplitCfg.cleanScratch_fast, SplitCfg.R_fast, SplitCfg.R8_fast, SplitCfg.Q1_fast, SplitCfg.Q2_fast, SplitCfg.Q5_fast, workTA_lit, workTB_lit, workTC_lit, efSwapB_lit, K0_eq, E0_eq, G0_eq, D0_eq, allowedWires_eq, holesA_lit, hs_lit, hosts88_fast, hostsBSup_fast, hostsB95_fast, keepKB_fast, hsC_fast, hostsCFix_fast, hostsC105_fast, keepKC_fast]
+  decide +kernel
+
 private theorem memory_cfgB_geom_hSU : ∀ q ∈ cfgB.cleanScratch, q ∈ K0.foldPad ∨ q ∈ K0.core.work :=
-  mask_union_mem cfgB.cleanScratch K0.foldPad K0.core.work (by simp only [cfgA_fast, cfgB_fast, cfgC_fast, SplitCfg.bank_fast, SplitCfg.S_fast, SplitCfg.T_fast, SplitCfg.liveT_fast, SplitCfg.realAll_fast, SplitCfg.cleanScratch_fast, SplitCfg.R_fast, SplitCfg.R8_fast, SplitCfg.Q1_fast, SplitCfg.Q2_fast, SplitCfg.Q5_fast, workTA_lit, workTB_lit, workTC_lit, efSwapB_lit, K0_eq, E0_eq, G0_eq, D0_eq, allowedWires_eq, holesA_lit, hs_lit, hosts88_fast, hostsBSup_fast, hostsB95_fast, keepKB_fast, hsC_fast, hostsCFix_fast, hostsC105_fast, keepKC_fast]; decide +kernel)
+  mask_union_mem cfgB.cleanScratch K0.foldPad K0.core.work (mainAll_imp _ _ _ memory_cfgB_scratch fun _ hx => by
+    simp only [Bool.and_eq_true] at hx; exact hx.1.1.1.1)
 
 private theorem memory_cfgB_geom_hSB : ∀ q ∈ cfgB.cleanScratch, q ∉ cfgB.bank :=
-  StairSquareBChecks.LT48B.disj_of_maskL cfgB.cleanScratch cfgB.bank (by simp only [cfgA_fast, cfgB_fast, cfgC_fast, SplitCfg.bank_fast, SplitCfg.S_fast, SplitCfg.T_fast, SplitCfg.liveT_fast, SplitCfg.realAll_fast, SplitCfg.cleanScratch_fast, SplitCfg.R_fast, SplitCfg.R8_fast, SplitCfg.Q1_fast, SplitCfg.Q2_fast, SplitCfg.Q5_fast, workTA_lit, workTB_lit, workTC_lit, efSwapB_lit, K0_eq, E0_eq, G0_eq, D0_eq, allowedWires_eq, holesA_lit, hs_lit, hosts88_fast, hostsBSup_fast, hostsB95_fast, keepKB_fast, hsC_fast, hostsCFix_fast, hostsC105_fast, keepKC_fast]; decide +kernel)
+  StairSquareBChecks.LT48B.disj_of_maskL cfgB.cleanScratch cfgB.bank (mainAll_imp _ _ _ memory_cfgB_scratch fun _ hx => by
+    simp only [Bool.and_eq_true] at hx; exact hx.1.1.1.2)
 
 private theorem memory_cfgB_geom_hSS : ∀ q ∈ cfgB.cleanScratch, q ∉ cfgB.src :=
-  StairSquareBChecks.LT48B.disj_of_maskL cfgB.cleanScratch cfgB.src (by simp only [cfgA_fast, cfgB_fast, cfgC_fast, SplitCfg.bank_fast, SplitCfg.S_fast, SplitCfg.T_fast, SplitCfg.liveT_fast, SplitCfg.realAll_fast, SplitCfg.cleanScratch_fast, SplitCfg.R_fast, SplitCfg.R8_fast, SplitCfg.Q1_fast, SplitCfg.Q2_fast, SplitCfg.Q5_fast, workTA_lit, workTB_lit, workTC_lit, efSwapB_lit, K0_eq, E0_eq, G0_eq, D0_eq, allowedWires_eq, holesA_lit, hs_lit, hosts88_fast, hostsBSup_fast, hostsB95_fast, keepKB_fast, hsC_fast, hostsCFix_fast, hostsC105_fast, keepKC_fast]; decide +kernel)
+  StairSquareBChecks.LT48B.disj_of_maskL cfgB.cleanScratch cfgB.src (mainAll_imp _ _ _ memory_cfgB_scratch fun _ hx => by
+    simp only [Bool.and_eq_true] at hx; exact hx.1.1.2)
 
 private theorem memory_cfgB_geom_hSO : ∀ q ∈ cfgB.cleanScratch, q ∉ K0.core.out :=
-  StairSquareBChecks.LT48B.disj_of_maskL cfgB.cleanScratch K0.core.out (by simp only [cfgA_fast, cfgB_fast, cfgC_fast, SplitCfg.bank_fast, SplitCfg.S_fast, SplitCfg.T_fast, SplitCfg.liveT_fast, SplitCfg.realAll_fast, SplitCfg.cleanScratch_fast, SplitCfg.R_fast, SplitCfg.R8_fast, SplitCfg.Q1_fast, SplitCfg.Q2_fast, SplitCfg.Q5_fast, workTA_lit, workTB_lit, workTC_lit, efSwapB_lit, K0_eq, E0_eq, G0_eq, D0_eq, allowedWires_eq, holesA_lit, hs_lit, hosts88_fast, hostsBSup_fast, hostsB95_fast, keepKB_fast, hsC_fast, hostsCFix_fast, hostsC105_fast, keepKC_fast]; decide +kernel)
+  StairSquareBChecks.LT48B.disj_of_maskL cfgB.cleanScratch K0.core.out (mainAll_imp _ _ _ memory_cfgB_scratch fun _ hx => by
+    simp only [Bool.and_eq_true] at hx; exact hx.1.2)
 
 private theorem memory_cfgB_geom_hSP : ∀ q ∈ cfgB.cleanScratch, q ∉ (ParkCopy.hosts E0) :=
-  StairSquareBChecks.LT48B.disj_of_maskL cfgB.cleanScratch (ParkCopy.hosts E0) (by simp only [cfgA_fast, cfgB_fast, cfgC_fast, SplitCfg.bank_fast, SplitCfg.S_fast, SplitCfg.T_fast, SplitCfg.liveT_fast, SplitCfg.realAll_fast, SplitCfg.cleanScratch_fast, SplitCfg.R_fast, SplitCfg.R8_fast, SplitCfg.Q1_fast, SplitCfg.Q2_fast, SplitCfg.Q5_fast, workTA_lit, workTB_lit, workTC_lit, efSwapB_lit, K0_eq, E0_eq, G0_eq, D0_eq, allowedWires_eq, holesA_lit, hs_lit, hosts88_fast, hostsBSup_fast, hostsB95_fast, keepKB_fast, hsC_fast, hostsCFix_fast, hostsC105_fast, keepKC_fast]; decide +kernel)
+  StairSquareBChecks.LT48B.disj_of_maskL cfgB.cleanScratch (ParkCopy.hosts E0) (mainAll_imp _ _ _ memory_cfgB_scratch fun _ hx => by
+    simp only [Bool.and_eq_true] at hx; exact hx.2)
 
 private theorem memory_cfgB_geom_hDB : ∀ q ∈ cfgB.dst, q ∉ cfgB.bank :=
   StairSquareBChecks.LT48B.disj_of_maskL cfgB.dst cfgB.bank (by simp only [cfgA_fast, cfgB_fast, cfgC_fast, SplitCfg.bank_fast, SplitCfg.S_fast, SplitCfg.T_fast, SplitCfg.liveT_fast, SplitCfg.realAll_fast, SplitCfg.cleanScratch_fast, SplitCfg.R_fast, SplitCfg.R8_fast, SplitCfg.Q1_fast, SplitCfg.Q2_fast, SplitCfg.Q5_fast, workTA_lit, workTB_lit, workTC_lit, efSwapB_lit, K0_eq, E0_eq, G0_eq, D0_eq, allowedWires_eq, holesA_lit, hs_lit, hosts88_fast, hostsBSup_fast, hostsB95_fast, keepKB_fast, hsC_fast, hostsCFix_fast, hostsC105_fast, keepKC_fast]; decide +kernel)
@@ -3037,20 +3142,36 @@ private theorem memory_cfgC_geom_hLS : ∀ q ∈ cfgC.liveT, q ∉ cfgC.src :=
 private theorem memory_cfgC_geom_hLO : ∀ q ∈ cfgC.liveT, q ∉ K0.core.out :=
   StairSquareBChecks.LT48B.disj_of_maskL cfgC.liveT K0.core.out (by simp only [cfgA_fast, cfgB_fast, cfgC_fast, SplitCfg.bank_fast, SplitCfg.S_fast, SplitCfg.T_fast, SplitCfg.liveT_fast, SplitCfg.realAll_fast, SplitCfg.cleanScratch_fast, SplitCfg.R_fast, SplitCfg.R8_fast, SplitCfg.Q1_fast, SplitCfg.Q2_fast, SplitCfg.Q5_fast, workTA_lit, workTB_lit, workTC_lit, efSwapB_lit, K0_eq, E0_eq, G0_eq, D0_eq, allowedWires_eq, holesA_lit, hs_lit, hosts88_fast, hostsBSup_fast, hostsB95_fast, keepKB_fast, hsC_fast, hostsCFix_fast, hostsC105_fast, keepKC_fast]; decide +kernel)
 
+/-- Replay relief (helper-main): build `cfgC.cleanScratch` (266 wires, about 0.47 s under the kernel) once for the five
+scratch receipts hSU/hSB/hSS/hSO/hSP, which then project their `List.all` hypotheses from this one. -/
+private theorem memory_cfgC_scratch : cfgC.cleanScratch.all (fun q =>
+      ((StairSquareBChecks.LT48B.maskL K0.foldPad).testBit q || (StairSquareBChecks.LT48B.maskL K0.core.work).testBit q) &&
+      !(StairSquareBChecks.LT48B.maskL cfgC.bank).testBit q &&
+      !(StairSquareBChecks.LT48B.maskL cfgC.src).testBit q &&
+      !(StairSquareBChecks.LT48B.maskL K0.core.out).testBit q &&
+      !(StairSquareBChecks.LT48B.maskL (ParkCopyS.hostsS E0)).testBit q) = true := by
+  simp only [cfgA_fast, cfgB_fast, cfgC_fast, SplitCfg.bank_fast, SplitCfg.S_fast, SplitCfg.T_fast, SplitCfg.liveT_fast, SplitCfg.realAll_fast, SplitCfg.cleanScratch_fast, SplitCfg.R_fast, SplitCfg.R8_fast, SplitCfg.Q1_fast, SplitCfg.Q2_fast, SplitCfg.Q5_fast, workTA_lit, workTB_lit, workTC_lit, efSwapB_lit, K0_eq, E0_eq, G0_eq, D0_eq, allowedWires_eq, holesA_lit, hs_lit, hosts88_fast, hostsBSup_fast, hostsB95_fast, keepKB_fast, hsC_fast, hostsCFix_fast, hostsC105_fast, keepKC_fast]
+  decide +kernel
+
 private theorem memory_cfgC_geom_hSU : ∀ q ∈ cfgC.cleanScratch, q ∈ K0.foldPad ∨ q ∈ K0.core.work :=
-  mask_union_mem cfgC.cleanScratch K0.foldPad K0.core.work (by simp only [cfgA_fast, cfgB_fast, cfgC_fast, SplitCfg.bank_fast, SplitCfg.S_fast, SplitCfg.T_fast, SplitCfg.liveT_fast, SplitCfg.realAll_fast, SplitCfg.cleanScratch_fast, SplitCfg.R_fast, SplitCfg.R8_fast, SplitCfg.Q1_fast, SplitCfg.Q2_fast, SplitCfg.Q5_fast, workTA_lit, workTB_lit, workTC_lit, efSwapB_lit, K0_eq, E0_eq, G0_eq, D0_eq, allowedWires_eq, holesA_lit, hs_lit, hosts88_fast, hostsBSup_fast, hostsB95_fast, keepKB_fast, hsC_fast, hostsCFix_fast, hostsC105_fast, keepKC_fast]; decide +kernel)
+  mask_union_mem cfgC.cleanScratch K0.foldPad K0.core.work (mainAll_imp _ _ _ memory_cfgC_scratch fun _ hx => by
+    simp only [Bool.and_eq_true] at hx; exact hx.1.1.1.1)
 
 private theorem memory_cfgC_geom_hSB : ∀ q ∈ cfgC.cleanScratch, q ∉ cfgC.bank :=
-  StairSquareBChecks.LT48B.disj_of_maskL cfgC.cleanScratch cfgC.bank (by simp only [cfgA_fast, cfgB_fast, cfgC_fast, SplitCfg.bank_fast, SplitCfg.S_fast, SplitCfg.T_fast, SplitCfg.liveT_fast, SplitCfg.realAll_fast, SplitCfg.cleanScratch_fast, SplitCfg.R_fast, SplitCfg.R8_fast, SplitCfg.Q1_fast, SplitCfg.Q2_fast, SplitCfg.Q5_fast, workTA_lit, workTB_lit, workTC_lit, efSwapB_lit, K0_eq, E0_eq, G0_eq, D0_eq, allowedWires_eq, holesA_lit, hs_lit, hosts88_fast, hostsBSup_fast, hostsB95_fast, keepKB_fast, hsC_fast, hostsCFix_fast, hostsC105_fast, keepKC_fast]; decide +kernel)
+  StairSquareBChecks.LT48B.disj_of_maskL cfgC.cleanScratch cfgC.bank (mainAll_imp _ _ _ memory_cfgC_scratch fun _ hx => by
+    simp only [Bool.and_eq_true] at hx; exact hx.1.1.1.2)
 
 private theorem memory_cfgC_geom_hSS : ∀ q ∈ cfgC.cleanScratch, q ∉ cfgC.src :=
-  StairSquareBChecks.LT48B.disj_of_maskL cfgC.cleanScratch cfgC.src (by simp only [cfgA_fast, cfgB_fast, cfgC_fast, SplitCfg.bank_fast, SplitCfg.S_fast, SplitCfg.T_fast, SplitCfg.liveT_fast, SplitCfg.realAll_fast, SplitCfg.cleanScratch_fast, SplitCfg.R_fast, SplitCfg.R8_fast, SplitCfg.Q1_fast, SplitCfg.Q2_fast, SplitCfg.Q5_fast, workTA_lit, workTB_lit, workTC_lit, efSwapB_lit, K0_eq, E0_eq, G0_eq, D0_eq, allowedWires_eq, holesA_lit, hs_lit, hosts88_fast, hostsBSup_fast, hostsB95_fast, keepKB_fast, hsC_fast, hostsCFix_fast, hostsC105_fast, keepKC_fast]; decide +kernel)
+  StairSquareBChecks.LT48B.disj_of_maskL cfgC.cleanScratch cfgC.src (mainAll_imp _ _ _ memory_cfgC_scratch fun _ hx => by
+    simp only [Bool.and_eq_true] at hx; exact hx.1.1.2)
 
 private theorem memory_cfgC_geom_hSO : ∀ q ∈ cfgC.cleanScratch, q ∉ K0.core.out :=
-  StairSquareBChecks.LT48B.disj_of_maskL cfgC.cleanScratch K0.core.out (by simp only [cfgA_fast, cfgB_fast, cfgC_fast, SplitCfg.bank_fast, SplitCfg.S_fast, SplitCfg.T_fast, SplitCfg.liveT_fast, SplitCfg.realAll_fast, SplitCfg.cleanScratch_fast, SplitCfg.R_fast, SplitCfg.R8_fast, SplitCfg.Q1_fast, SplitCfg.Q2_fast, SplitCfg.Q5_fast, workTA_lit, workTB_lit, workTC_lit, efSwapB_lit, K0_eq, E0_eq, G0_eq, D0_eq, allowedWires_eq, holesA_lit, hs_lit, hosts88_fast, hostsBSup_fast, hostsB95_fast, keepKB_fast, hsC_fast, hostsCFix_fast, hostsC105_fast, keepKC_fast]; decide +kernel)
+  StairSquareBChecks.LT48B.disj_of_maskL cfgC.cleanScratch K0.core.out (mainAll_imp _ _ _ memory_cfgC_scratch fun _ hx => by
+    simp only [Bool.and_eq_true] at hx; exact hx.1.2)
 
 private theorem memory_cfgC_geom_hSP : ∀ q ∈ cfgC.cleanScratch, q ∉ (ParkCopyS.hostsS E0) :=
-  StairSquareBChecks.LT48B.disj_of_maskL cfgC.cleanScratch (ParkCopyS.hostsS E0) (by simp only [cfgA_fast, cfgB_fast, cfgC_fast, SplitCfg.bank_fast, SplitCfg.S_fast, SplitCfg.T_fast, SplitCfg.liveT_fast, SplitCfg.realAll_fast, SplitCfg.cleanScratch_fast, SplitCfg.R_fast, SplitCfg.R8_fast, SplitCfg.Q1_fast, SplitCfg.Q2_fast, SplitCfg.Q5_fast, workTA_lit, workTB_lit, workTC_lit, efSwapB_lit, K0_eq, E0_eq, G0_eq, D0_eq, allowedWires_eq, holesA_lit, hs_lit, hosts88_fast, hostsBSup_fast, hostsB95_fast, keepKB_fast, hsC_fast, hostsCFix_fast, hostsC105_fast, keepKC_fast]; decide +kernel)
+  StairSquareBChecks.LT48B.disj_of_maskL cfgC.cleanScratch (ParkCopyS.hostsS E0) (mainAll_imp _ _ _ memory_cfgC_scratch fun _ hx => by
+    simp only [Bool.and_eq_true] at hx; exact hx.2)
 
 private theorem memory_cfgC_geom_hDB : ∀ q ∈ cfgC.dst, q ∉ cfgC.bank :=
   StairSquareBChecks.LT48B.disj_of_maskL cfgC.dst cfgC.bank (by simp only [cfgA_fast, cfgB_fast, cfgC_fast, SplitCfg.bank_fast, SplitCfg.S_fast, SplitCfg.T_fast, SplitCfg.liveT_fast, SplitCfg.realAll_fast, SplitCfg.cleanScratch_fast, SplitCfg.R_fast, SplitCfg.R8_fast, SplitCfg.Q1_fast, SplitCfg.Q2_fast, SplitCfg.Q5_fast, workTA_lit, workTB_lit, workTC_lit, efSwapB_lit, K0_eq, E0_eq, G0_eq, D0_eq, allowedWires_eq, holesA_lit, hs_lit, hosts88_fast, hostsBSup_fast, hostsB95_fast, keepKB_fast, hsC_fast, hostsCFix_fast, hostsC105_fast, keepKC_fast]; decide +kernel)
@@ -4008,12 +4129,51 @@ namespace ECDSAAdd.Entrant.PDSplitLeafSquare
 set_option maxRecDepth 100000
 set_option maxHeartbeats 12000000
 
+/-! Replay relief for `allowedPlacedGood` (helper lemmas only, no new defs). The filter in `allowedWires_eq` rebuilds
+the 44-wire exclusion list `range' 4840 35 ++ range' 4876 4 ++ range' 4835 5` for every wire. `apgAllowed_fast`
+states the same filter as two interval tests. `apgPlace_fun` restates `LT48K.placeF` with the 18 constant `pwF`
+calls evaluated and `swF`/`blockF` in `cond`/`Nat.beq` form. -/
+theorem apgKeep_eq (q : Nat) : (!((List.range' 4840 35 ++ List.range' 4876 4) ++ List.range' 4835 5).contains q &&
+    q != 4761 && q != 4834 && q != 4875) = (!(Nat.ble 4834 q && Nat.blt q 4880) && !Nat.beq q 4761) := by
+  cases h1 : Nat.ble 4834 q <;> cases h2 : Nat.blt q 4880 <;> cases h3 : Nat.beq q 4761 <;>
+    simp only [← Bool.not_eq_true, Nat.ble_eq, Nat.blt_eq, Nat.beq_eq] at h1 h2 h3 <;>
+    simp [List.mem_range'_1] <;> omega
+
+theorem apgAllowed_fast : allowedWires = (StairSquareBChecks.K4DQ.LBF.wires ++ E0F ++ [4113, 5655]).filter
+      (fun q => !(Nat.ble 4834 q && Nat.blt q 4880) && !Nat.beq q 4761) := by
+  rw [allowedWires_eq]
+  congr 1
+  funext q
+  exact apgKeep_eq q
+
+theorem apgSw (a b x : Nat) : StairSquareSites.LT48K.swF a b x = StairPlaceFast.swB a b x := by
+  rw [StairPlaceFast.swB_eq]; rfl
+
+theorem apgBlock (x : Nat) : StairSquareSites.LT48K.blockF 202 x =
+    cond (Nat.ble 4630 x && Nat.blt x 4832) (x + 261) (cond (Nat.ble 4891 x && Nat.blt x 5093) (x - 261) x) := by
+  unfold StairSquareSites.LT48K.blockF
+  cases h1 : Nat.ble 4630 x <;> cases h2 : Nat.blt x 4832 <;> cases h3 : Nat.ble 4891 x <;>
+    cases h4 : Nat.blt x 5093 <;>
+    simp only [← Bool.not_eq_true, Nat.ble_eq, Nat.blt_eq] at h1 h2 h3 h4 <;>
+    simp only [Bool.and_true, Bool.and_false, cond_true, cond_false] <;>
+    split_ifs <;> omega
+
+theorem apgPlace_fun : StairSquareSites.LT48K.placeF = fun x =>
+    StairPlaceFast.swB 4833 5022 (StairPlaceFast.swB 4883 4890 (StairPlaceFast.swB 4884 5654
+      (StairPlaceFast.swB 5401 5653 (StairPlaceFast.swB 5400 5652 (StairPlaceFast.swB 4885 5651
+        (StairPlaceFast.swB 4882 5647 (StairPlaceFast.swB 4880 5646 (StairPlaceFast.swB 4881 5645
+          (cond (Nat.ble 4630 x && Nat.blt x 4832) (x + 261)
+            (cond (Nat.ble 4891 x && Nat.blt x 5093) (x - 261) x)))))))))) := by
+  funext x
+  simp only [StairSquareSites.LT48K.placeF, apgSw, apgBlock, StairSquareSites.LT48K.pwF, Nat.reduceLT, ite_true,
+    Nat.reduceAdd]
+
 theorem allowedPlacedGood : allowedWires.all (fun w =>
     let q := StairPlaceFast.ugB (StairSquareSites.LT48K.placeF w)
     (Nat.ble q 513 || Nat.beq q 4112 || (Nat.ble 4115 q && Nat.blt q 4630) ||
       (Nat.ble 4886 q && Nat.blt q 5144) || (Nat.ble 5399 q && Nat.blt q 5656) || Nat.beq q 9814) &&
     !(Nat.beq q 5515 || Nat.beq q 5655 || Nat.beq q 5400 || Nat.beq q 5401)) = true := by
-  rw [allowedWires_eq]
+  rw [apgAllowed_fast, apgPlace_fun]
   decide +kernel
 
 end ECDSAAdd.Entrant.PDSplitLeafSquare
@@ -4572,6 +4732,26 @@ theorem rest7_eq : WindowParams7.rest7 = ([⟨1, by decide⟩, ⟨2, by decide�
   decide
 
 set_option maxHeartbeats 4000000 in
+/-- replay relief (helper-field): `avoid_of_check` decided against the bit mask of `wl M`. -/
+private theorem fieldHFW_avoid_mask (E M : Program)
+    (h : (wl E).all (fun q => !(StairLoan.maskOf (wl M)).testBit q) = true) :
+    ∀ q ∈ wires E, q ∉ wires M := by
+  intro q hq hm
+  rw [mem_wl] at hq hm
+  have h1 := List.all_eq_true.mp h q hq
+  rw [StairLoan.testBit_maskOf] at h1
+  simp [hm] at h1
+
+/-- replay relief (helper-field): `sub_of_check` decided against the bit mask of `wl E`. -/
+private theorem fieldHFW_sub_mask (D E : Program)
+    (h : (wl D).all (fun q => (StairLoan.maskOf (wl E)).testBit q) = true) :
+    wires D ⊆ wires E := by
+  intro q hq
+  rw [mem_wl] at hq ⊢
+  have h1 := List.all_eq_true.mp h q hq
+  rw [StairLoan.testBit_maskOf] at h1
+  simpa using h1
+
 theorem fwd_cut (d : Bool) :
     Cut 26 (WindowFold.forwardL P d WindowParams.first WindowParams7.rest7)
       (WindowFold.forwardL Pcut d WindowParams.first WindowParams7.rest7) := by
@@ -4582,85 +4762,105 @@ theorem fwd_cut (d : Bool) :
     (inv_of_eq _ (start WindowParams.first + 15) (801 + Shadow7.sbP (start WindowParams.first)) (Shadow7.a0P (start WindowParams.first) - 1) (801 + Shadow7.sbP (start WindowParams.first) + 1) (Shadow7.a0P (start WindowParams.first) - 1 + 1) (by decide +kernel) (by decide +kernel))
     (S2_measure0 _ (start WindowParams.first + 15) (801 + Shadow7.sbP (start WindowParams.first)) (Shadow7.a0P (start WindowParams.first) - 1) (801 + Shadow7.sbP (start WindowParams.first) + 1) (Shadow7.a0P (start WindowParams.first) - 1 + 1) (by decide +kernel)) (by decide +kernel)
   apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_fwd 0 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_fwd 0 (by decide) (by decide +kernel) (by decide +kernel) (fieldHFW_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Eblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_fwd 1 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_fwd 1 (by decide) (by decide +kernel) (by decide +kernel) (fieldHFW_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Eblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_fwd 2 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_fwd 2 (by decide) (by decide +kernel) (by decide +kernel) (fieldHFW_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Eblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_fwd 3 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_fwd 3 (by decide) (by decide +kernel) (by decide +kernel) (fieldHFW_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Eblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_fwd 4 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_fwd 4 (by decide) (by decide +kernel) (by decide +kernel) (fieldHFW_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Eblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_fwd 5 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_fwd 5 (by decide) (by decide +kernel) (by decide +kernel) (fieldHFW_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Eblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_fwd 6 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_fwd 6 (by decide) (by decide +kernel) (by decide +kernel) (fieldHFW_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Eblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_fwd 7 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_fwd 7 (by decide) (by decide +kernel) (by decide +kernel) (fieldHFW_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Eblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_fwd 8 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_fwd 8 (by decide) (by decide +kernel) (by decide +kernel) (fieldHFW_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Eblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_fwd 9 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_fwd 9 (by decide) (by decide +kernel) (by decide +kernel) (fieldHFW_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Eblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_fwd 10 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_fwd 10 (by decide) (by decide +kernel) (by decide +kernel) (fieldHFW_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Eblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_fwd 11 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_fwd 11 (by decide) (by decide +kernel) (by decide +kernel) (fieldHFW_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Eblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_fwd 12 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_fwd 12 (by decide) (by decide +kernel) (by decide +kernel) (fieldHFW_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Eblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_fwd 13 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_fwd 13 (by decide) (by decide +kernel) (by decide +kernel) (fieldHFW_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Eblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_fwd 14 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_fwd 14 (by decide) (by decide +kernel) (by decide +kernel) (fieldHFW_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Eblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_fwd 15 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_fwd 15 (by decide) (by decide +kernel) (by decide +kernel) (fieldHFW_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Eblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_fwd 16 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_fwd 16 (by decide) (by decide +kernel) (by decide +kernel) (fieldHFW_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Eblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_fwd 17 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_fwd 17 (by decide) (by decide +kernel) (by decide +kernel) (fieldHFW_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Eblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_fwd 18 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_fwd 18 (by decide) (by decide +kernel) (by decide +kernel) (fieldHFW_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Eblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_fwd 19 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_fwd 19 (by decide) (by decide +kernel) (by decide +kernel) (fieldHFW_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Eblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_fwd 20 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_fwd 20 (by decide) (by decide +kernel) (by decide +kernel) (fieldHFW_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Eblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_fwd 21 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_fwd 21 (by decide) (by decide +kernel) (by decide +kernel) (fieldHFW_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Eblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_fwd 22 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_fwd 22 (by decide) (by decide +kernel) (by decide +kernel) (fieldHFW_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Eblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_fwd 23 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_fwd 23 (by decide) (by decide +kernel) (by decide +kernel) (fieldHFW_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Eblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_exit 24 (by decide) _ (by decide +kernel) (avoid_of_check _ _ (by decide +kernel)) (sub_of_check _ _ (by decide +kernel))
+  apply bnd_exit 24 (by decide) _ (by decide +kernel) (fieldHFW_avoid_mask _ _ (by decide +kernel)) (fieldHFW_sub_mask _ _ (by decide +kernel))
     (inv_swap_of_eq _ _ _ _ _ _ _ (Eblk_S2 _) (by decide +kernel) (by decide +kernel))
     (by decide +kernel) (by decide +kernel)
   apply Cut.keep; apply Cut.keep; apply Cut.keep
   exact Cut.nil
 
 set_option maxHeartbeats 4000000 in
+/-- replay relief (helper-field): `avoid_of_check` decided against the bit mask of `wl M`. -/
+private theorem fieldHRV_avoid_mask (E M : Program)
+    (h : (wl E).all (fun q => !(StairLoan.maskOf (wl M)).testBit q) = true) :
+    ∀ q ∈ wires E, q ∉ wires M := by
+  intro q hq hm
+  rw [mem_wl] at hq hm
+  have h1 := List.all_eq_true.mp h q hq
+  rw [StairLoan.testBit_maskOf] at h1
+  simp [hm] at h1
+
+/-- replay relief (helper-field): `sub_of_check` decided against the bit mask of `wl E`. -/
+private theorem fieldHRV_sub_mask (D E : Program)
+    (h : (wl D).all (fun q => (StairLoan.maskOf (wl E)).testBit q) = true) :
+    wires D ⊆ wires E := by
+  intro q hq
+  rw [mem_wl] at hq ⊢
+  have h1 := List.all_eq_true.mp h q hq
+  rw [StairLoan.testBit_maskOf] at h1
+  simpa using h1
+
 theorem rev_cut (d : Bool) :
     Cut 26 (WindowFold.reverseL P d WindowParams.first WindowParams7.rest7)
       (WindowFold.reverseL Pcut d WindowParams.first WindowParams7.rest7) := by
@@ -4669,78 +4869,78 @@ theorem rev_cut (d : Bool) :
     List.cons_append, List.nil_append, List.append_assoc]
   apply Cut.keep; apply Cut.keep; apply Cut.keep
   apply bnd_rev_exit 24 (by decide) _ (by decide +kernel) (by decide +kernel)
-    (avoid_of_check _ _ (by decide +kernel)) (sub_of_check _ _ (by decide +kernel)) (inv_swap_of_eq _ _ _ _ _ _ _ (Eblk_S2 _) (Dblk_S2 _) (by decide +kernel))
+    (fieldHRV_avoid_mask _ _ (by decide +kernel)) (fieldHRV_sub_mask _ _ (by decide +kernel)) (inv_swap_of_eq _ _ _ _ _ _ _ (Eblk_S2 _) (Dblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_rev 23 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_rev 23 (by decide) (by decide +kernel) (by decide +kernel) (fieldHRV_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Dblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_rev 22 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_rev 22 (by decide) (by decide +kernel) (by decide +kernel) (fieldHRV_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Dblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_rev 21 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_rev 21 (by decide) (by decide +kernel) (by decide +kernel) (fieldHRV_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Dblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_rev 20 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_rev 20 (by decide) (by decide +kernel) (by decide +kernel) (fieldHRV_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Dblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_rev 19 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_rev 19 (by decide) (by decide +kernel) (by decide +kernel) (fieldHRV_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Dblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_rev 18 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_rev 18 (by decide) (by decide +kernel) (by decide +kernel) (fieldHRV_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Dblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_rev 17 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_rev 17 (by decide) (by decide +kernel) (by decide +kernel) (fieldHRV_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Dblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_rev 16 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_rev 16 (by decide) (by decide +kernel) (by decide +kernel) (fieldHRV_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Dblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_rev 15 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_rev 15 (by decide) (by decide +kernel) (by decide +kernel) (fieldHRV_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Dblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_rev 14 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_rev 14 (by decide) (by decide +kernel) (by decide +kernel) (fieldHRV_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Dblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_rev 13 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_rev 13 (by decide) (by decide +kernel) (by decide +kernel) (fieldHRV_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Dblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_rev 12 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_rev 12 (by decide) (by decide +kernel) (by decide +kernel) (fieldHRV_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Dblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_rev 11 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_rev 11 (by decide) (by decide +kernel) (by decide +kernel) (fieldHRV_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Dblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_rev 10 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_rev 10 (by decide) (by decide +kernel) (by decide +kernel) (fieldHRV_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Dblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_rev 9 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_rev 9 (by decide) (by decide +kernel) (by decide +kernel) (fieldHRV_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Dblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_rev 8 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_rev 8 (by decide) (by decide +kernel) (by decide +kernel) (fieldHRV_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Dblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_rev 7 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_rev 7 (by decide) (by decide +kernel) (by decide +kernel) (fieldHRV_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Dblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_rev 6 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_rev 6 (by decide) (by decide +kernel) (by decide +kernel) (fieldHRV_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Dblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_rev 5 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_rev 5 (by decide) (by decide +kernel) (by decide +kernel) (fieldHRV_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Dblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_rev 4 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_rev 4 (by decide) (by decide +kernel) (by decide +kernel) (fieldHRV_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Dblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_rev 3 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_rev 3 (by decide) (by decide +kernel) (by decide +kernel) (fieldHRV_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Dblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_rev 2 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_rev 2 (by decide) (by decide +kernel) (by decide +kernel) (fieldHRV_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Dblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_rev 1 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_rev 1 (by decide) (by decide +kernel) (by decide +kernel) (fieldHRV_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Dblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep; apply Cut.keep
-  apply bnd_rev 0 (by decide) (by decide +kernel) (by decide +kernel) (avoid_of_check _ _ (by decide +kernel))
+  apply bnd_rev 0 (by decide) (by decide +kernel) (by decide +kernel) (fieldHRV_avoid_mask _ _ (by decide +kernel))
     (inv_of_eq _ _ _ _ _ _ (Dblk_S2 _) (by decide +kernel))
   apply Cut.keep; apply Cut.keep; apply Cut.keep
   apply bnd_rev_end WindowParams.first (start WindowParams.first) (by decide +kernel)
@@ -5541,12 +5741,27 @@ theorem hF1 : Function.Injective (History5.historyMap
 
 -- assemble.py: dropped ECDSAAdd.Entrant.PackCutRows.hdp1
 set_option maxRecDepth 200000 in
+/-- replay relief (helper-field): `avoid10` decided against the bit mask of `wl P`. -/
+private theorem fieldHT1_avoid10_mask (F : Fin 10 → Wire) (P : Program)
+    (h : ((List.finRange 10).map (MeasuredCodec5.label F ∘ Fin.val)).all
+      (fun q => !(StairLoan.maskOf (wl P)).testBit q) = true) :
+    ∀ q ∈ (Finset.range 10).image (MeasuredCodec5.label F), q ∉ wires P := by
+  intro q hq hm
+  simp only [Finset.mem_image, Finset.mem_range] at hq
+  obtain ⟨k, hk, rfl⟩ := hq
+  have hmem : MeasuredCodec5.label F k ∈ (List.finRange 10).map (MeasuredCodec5.label F ∘ Fin.val) :=
+    List.mem_map.mpr ⟨⟨k, hk⟩, List.mem_finRange _, rfl⟩
+  have h1 := List.all_eq_true.mp h _ hmem
+  rw [mem_wl] at hm
+  rw [StairLoan.testBit_maskOf] at h1
+  simp [hm] at h1
+
 theorem tail1 : ∀ q ∈ (Finset.range 10).image (MeasuredCodec5.label (History5.historyMap
       (StairPhysicalPrimitives.midSegmentMap (StairPhysicalPrimitives.segmentOf (425 + 1))) (5 * 85))),
     q ∉ wires (StairConcreteAssembly.checkpointPrimitives.orient 450 ++
       renameProgram (OB5.sig 450) (Rolling1588.Integer.packFirst base true 450) ++
       StairConcreteAssembly.checkpointPrimitives.pack 62) :=
-  avoid10 _ _ (by decide +kernel)
+  fieldHT1_avoid10_mask _ _ (by decide +kernel)
 
 theorem hdisj1 : ∀ q ∈ (Finset.range 10).image (MeasuredCodec5.label (History5.historyMap
       (StairPhysicalPrimitives.midSegmentMap (StairPhysicalPrimitives.segmentOf (425 + 1))) (5 * 85))),
@@ -5585,9 +5800,19 @@ theorem hvirt2 : ∀ j : Fin 10, ¬ StairFirstTickV3.virtualSites 62 (History5.h
   split_ifs <;> omega
 
 set_option maxRecDepth 100000 in
+/-- replay relief (helper-field): tick targets avoid ten history wires, checked against one mask of the ten. -/
+private theorem fieldHN2_ntgt (T : List Instr) (H : Fin 10 → Wire)
+    (h : T.all (fun ins => !(StairLoan.maskOf ((List.finRange 10).map H)).testBit (tgtW ins)) = true) :
+    ∀ j : Fin 10, ∀ ins ∈ T, tgtW ins ≠ H j := by
+  intro j ins hins heq
+  have h1 := List.all_eq_true.mp h ins hins
+  have hm : H j ∈ (List.finRange 10).map H := List.mem_map.mpr ⟨j, List.mem_finRange j, rfl⟩
+  rw [StairLoan.testBit_maskOf, heq] at h1
+  simp [hm] at h1
+
 theorem hntgt2 : ∀ j : Fin 10, ∀ ins ∈ TickRanges.tick w62 (startFor 62 + 1 + 4),
     tgtW ins ≠ History5.historyMap w62 (startFor 62 + 1 + 4 - 5) j := by
-  decide +kernel
+  exact fieldHN2_ntgt _ _ (by decide +kernel)
 
 set_option maxRecDepth 100000 in
 theorem hpk2 : ∀ j : Fin 10, History5.historyMap w62 (startFor 62 + 1 + 4 - 5) j < base 4000 := by
@@ -5627,12 +5852,27 @@ theorem hF2 : Function.Injective (History5.historyMap
 
 -- assemble.py: dropped ECDSAAdd.Entrant.PackCutRows.hdp2
 set_option maxRecDepth 200000 in
+/-- replay relief (helper-field): `avoid10` decided against the bit mask of `wl P`. -/
+private theorem fieldHT2_avoid10_mask (F : Fin 10 → Wire) (P : Program)
+    (h : ((List.finRange 10).map (MeasuredCodec5.label F ∘ Fin.val)).all
+      (fun q => !(StairLoan.maskOf (wl P)).testBit q) = true) :
+    ∀ q ∈ (Finset.range 10).image (MeasuredCodec5.label F), q ∉ wires P := by
+  intro q hq hm
+  simp only [Finset.mem_image, Finset.mem_range] at hq
+  obtain ⟨k, hk, rfl⟩ := hq
+  have hmem : MeasuredCodec5.label F k ∈ (List.finRange 10).map (MeasuredCodec5.label F ∘ Fin.val) :=
+    List.mem_map.mpr ⟨⟨k, hk⟩, List.mem_finRange _, rfl⟩
+  have h1 := List.all_eq_true.mp h _ hmem
+  rw [mem_wl] at hm
+  rw [StairLoan.testBit_maskOf] at h1
+  simp [hm] at h1
+
 theorem tail2 : ∀ q ∈ (Finset.range 10).image (MeasuredCodec5.label (History5.historyMap
       (StairPhysicalPrimitives.midSegmentMap (StairPhysicalPrimitives.segmentOf (450 + 1))) (5 * 90))),
     q ∉ wires (StairConcreteAssembly.checkpointPrimitives.orient 465 ++
       renameProgram (OB5.sig 465) (Rolling1588.Integer.packFirst base true 465) ++
       StairConcreteAssembly.checkpointPrimitives.pack 47) :=
-  avoid10 _ _ (by decide +kernel)
+  fieldHT2_avoid10_mask _ _ (by decide +kernel)
 
 theorem hdisj2 : ∀ q ∈ (Finset.range 10).image (MeasuredCodec5.label (History5.historyMap
       (StairPhysicalPrimitives.midSegmentMap (StairPhysicalPrimitives.segmentOf (450 + 1))) (5 * 90))),
@@ -5671,9 +5911,19 @@ theorem hvirt3 : ∀ j : Fin 10, ¬ StairFirstTickV3.virtualSites 47 (History5.h
   split_ifs <;> omega
 
 set_option maxRecDepth 100000 in
+/-- replay relief (helper-field): tick targets avoid ten history wires, checked against one mask of the ten. -/
+private theorem fieldHN3_ntgt (T : List Instr) (H : Fin 10 → Wire)
+    (h : T.all (fun ins => !(StairLoan.maskOf ((List.finRange 10).map H)).testBit (tgtW ins)) = true) :
+    ∀ j : Fin 10, ∀ ins ∈ T, tgtW ins ≠ H j := by
+  intro j ins hins heq
+  have h1 := List.all_eq_true.mp h ins hins
+  have hm : H j ∈ (List.finRange 10).map H := List.mem_map.mpr ⟨j, List.mem_finRange j, rfl⟩
+  rw [StairLoan.testBit_maskOf, heq] at h1
+  simp [hm] at h1
+
 theorem hntgt3 : ∀ j : Fin 10, ∀ ins ∈ TickRanges.tick w47 (startFor 47 + 1 + 4),
     tgtW ins ≠ History5.historyMap w47 (startFor 47 + 1 + 4 - 5) j := by
-  decide +kernel
+  exact fieldHN3_ntgt _ _ (by decide +kernel)
 
 set_option maxRecDepth 100000 in
 theorem hpk3 : ∀ j : Fin 10, History5.historyMap w47 (startFor 47 + 1 + 4 - 5) j < base 4000 := by
@@ -5713,12 +5963,27 @@ theorem hF3 : Function.Injective (History5.historyMap
 
 -- assemble.py: dropped ECDSAAdd.Entrant.PackCutRows.hdp3
 set_option maxRecDepth 200000 in
+/-- replay relief (helper-field): `avoid10` decided against the bit mask of `wl P`. -/
+private theorem fieldHT3_avoid10_mask (F : Fin 10 → Wire) (P : Program)
+    (h : ((List.finRange 10).map (MeasuredCodec5.label F ∘ Fin.val)).all
+      (fun q => !(StairLoan.maskOf (wl P)).testBit q) = true) :
+    ∀ q ∈ (Finset.range 10).image (MeasuredCodec5.label F), q ∉ wires P := by
+  intro q hq hm
+  simp only [Finset.mem_image, Finset.mem_range] at hq
+  obtain ⟨k, hk, rfl⟩ := hq
+  have hmem : MeasuredCodec5.label F k ∈ (List.finRange 10).map (MeasuredCodec5.label F ∘ Fin.val) :=
+    List.mem_map.mpr ⟨⟨k, hk⟩, List.mem_finRange _, rfl⟩
+  have h1 := List.all_eq_true.mp h _ hmem
+  rw [mem_wl] at hm
+  rw [StairLoan.testBit_maskOf] at h1
+  simp [hm] at h1
+
 theorem tail3 : ∀ q ∈ (Finset.range 10).image (MeasuredCodec5.label (History5.historyMap
       (StairPhysicalPrimitives.midSegmentMap (StairPhysicalPrimitives.segmentOf (465 + 1))) (5 * 93))),
     q ∉ wires (StairConcreteAssembly.checkpointPrimitives.orient 480 ++
       renameProgram (OB5.sig 480) (Rolling1588.Integer.packFirst base true 480) ++
       StairConcreteAssembly.checkpointPrimitives.pack 32) :=
-  avoid10 _ _ (by decide +kernel)
+  fieldHT3_avoid10_mask _ _ (by decide +kernel)
 
 theorem hdisj3 : ∀ q ∈ (Finset.range 10).image (MeasuredCodec5.label (History5.historyMap
       (StairPhysicalPrimitives.midSegmentMap (StairPhysicalPrimitives.segmentOf (465 + 1))) (5 * 93))),
@@ -5757,9 +6022,10 @@ theorem hvirt4 : ∀ j : Fin 10, ¬ StairFirstTickV3.virtualSites 32 (History5.h
   split_ifs <;> omega
 
 set_option maxRecDepth 100000 in
+set_option maxRecDepth 100000 in
 theorem hntgt4 : ∀ j : Fin 10, ∀ ins ∈ TickRanges.tick w32 (startFor 32 + 1 + 4),
     tgtW ins ≠ History5.historyMap w32 (startFor 32 + 1 + 4 - 5) j := by
-  decide +kernel
+  exact fieldHN2_ntgt _ _ (by decide +kernel)
 
 set_option maxRecDepth 100000 in
 theorem hpk4 : ∀ j : Fin 10, History5.historyMap w32 (startFor 32 + 1 + 4 - 5) j < base 4000 := by
@@ -5799,12 +6065,27 @@ theorem hF4 : Function.Injective (History5.historyMap
 
 -- assemble.py: dropped ECDSAAdd.Entrant.PackCutRows.hdp4
 set_option maxRecDepth 200000 in
+/-- replay relief (helper-field): `avoid10` decided against the bit mask of `wl P`. -/
+private theorem fieldHT4_avoid10_mask (F : Fin 10 → Wire) (P : Program)
+    (h : ((List.finRange 10).map (MeasuredCodec5.label F ∘ Fin.val)).all
+      (fun q => !(StairLoan.maskOf (wl P)).testBit q) = true) :
+    ∀ q ∈ (Finset.range 10).image (MeasuredCodec5.label F), q ∉ wires P := by
+  intro q hq hm
+  simp only [Finset.mem_image, Finset.mem_range] at hq
+  obtain ⟨k, hk, rfl⟩ := hq
+  have hmem : MeasuredCodec5.label F k ∈ (List.finRange 10).map (MeasuredCodec5.label F ∘ Fin.val) :=
+    List.mem_map.mpr ⟨⟨k, hk⟩, List.mem_finRange _, rfl⟩
+  have h1 := List.all_eq_true.mp h _ hmem
+  rw [mem_wl] at hm
+  rw [StairLoan.testBit_maskOf] at h1
+  simp [hm] at h1
+
 theorem tail4 : ∀ q ∈ (Finset.range 10).image (MeasuredCodec5.label (History5.historyMap
       (StairPhysicalPrimitives.midSegmentMap (StairPhysicalPrimitives.segmentOf (480 + 1))) (5 * 96))),
     q ∉ wires (StairConcreteAssembly.checkpointPrimitives.orient 490 ++
       renameProgram (OB5.sig 490) (Rolling1588.Integer.packFirst base true 490) ++
       StairConcreteAssembly.checkpointPrimitives.pack 22) :=
-  avoid10 _ _ (by decide +kernel)
+  fieldHT4_avoid10_mask _ _ (by decide +kernel)
 
 theorem hdisj4 : ∀ q ∈ (Finset.range 10).image (MeasuredCodec5.label (History5.historyMap
       (StairPhysicalPrimitives.midSegmentMap (StairPhysicalPrimitives.segmentOf (480 + 1))) (5 * 96))),
@@ -5843,9 +6124,10 @@ theorem hvirt5 : ∀ j : Fin 10, ¬ StairFirstTickV3.virtualSites 22 (History5.h
   split_ifs <;> omega
 
 set_option maxRecDepth 100000 in
+set_option maxRecDepth 100000 in
 theorem hntgt5 : ∀ j : Fin 10, ∀ ins ∈ TickRanges.tick w22 (startFor 22 + 1 + 4),
     tgtW ins ≠ History5.historyMap w22 (startFor 22 + 1 + 4 - 5) j := by
-  decide +kernel
+  exact fieldHN2_ntgt _ _ (by decide +kernel)
 
 set_option maxRecDepth 100000 in
 theorem hpk5 : ∀ j : Fin 10, History5.historyMap w22 (startFor 22 + 1 + 4 - 5) j < base 4000 := by
@@ -5885,12 +6167,13 @@ theorem hF5 : Function.Injective (History5.historyMap
 
 -- assemble.py: dropped ECDSAAdd.Entrant.PackCutRows.hdp5
 set_option maxRecDepth 200000 in
+set_option maxRecDepth 200000 in
 theorem tail5 : ∀ q ∈ (Finset.range 10).image (MeasuredCodec5.label (History5.historyMap
       (StairPhysicalPrimitives.midSegmentMap (StairPhysicalPrimitives.segmentOf (490 + 1))) (5 * 98))),
     q ∉ wires (StairConcreteAssembly.checkpointPrimitives.orient 500 ++
       renameProgram (OB5.sig 500) (Rolling1588.Integer.packFirst base true 500) ++
       StairConcreteAssembly.checkpointPrimitives.pack 12) :=
-  avoid10 _ _ (by decide +kernel)
+  fieldHT1_avoid10_mask _ _ (by decide +kernel)
 
 theorem hdisj5 : ∀ q ∈ (Finset.range 10).image (MeasuredCodec5.label (History5.historyMap
       (StairPhysicalPrimitives.midSegmentMap (StairPhysicalPrimitives.segmentOf (490 + 1))) (5 * 98))),
@@ -12748,9 +13031,28 @@ theorem move_shape (s : Nat) :
     Shadow7.leaveMoveOps s = CRTBarrel.beforeReference s ++ (Shadow7.leaveBarrel s ++ afterReference s) := by
   simp only [Shadow7.leaveMoveOps,CRTBarrel.beforeReference,afterReference,List.append_assoc]
 
+/-- Replay relief (helper-main): generate `head (start j)` once for both target bounds, `head_targets` and
+`head_up` (generation is about two thirds of each check). -/
+private theorem mainHead_both : ∀ j : Fin 26, 0 ≤ j.val → j.val ≤ 24 →
+    (head (start j)).all (fun g => decide (target g < 1598 ∨
+      (Shadow7.e0P (start j) ≤ target g ∧ target g < Shadow7.e0P (start j)+10)) &&
+      decide (target g < Shadow7.a0P (start j)+17 ∨ Shadow7.a0P (start j)+21 ≤ target g)) = true := by
+  decide +kernel
+
+private theorem mainAll_left {α : Type} (l : List α) (f h : α → Bool) (H : (l.all fun g => f g && h g) = true) :
+    l.all f = true := by
+  simp only [List.all_eq_true, Bool.and_eq_true] at H ⊢
+  exact fun g hg => (H g hg).1
+
+private theorem mainAll_right {α : Type} (l : List α) (f h : α → Bool) (H : (l.all fun g => f g && h g) = true) :
+    l.all h = true := by
+  simp only [List.all_eq_true, Bool.and_eq_true] at H ⊢
+  exact fun g hg => (H g hg).2
+
 private theorem head_targets : ∀ j : Fin 26, 0 ≤ j.val → j.val ≤ 24 →
     (head (start j)).all (fun g => decide (target g < 1598 ∨
-      (Shadow7.e0P (start j) ≤ target g ∧ target g < Shadow7.e0P (start j)+10))) = true := by decide +kernel
+      (Shadow7.e0P (start j) ≤ target g ∧ target g < Shadow7.e0P (start j)+10))) = true :=
+  fun j h0 h1 => mainAll_left _ _ _ (mainHead_both j h0 h1)
 
 private theorem tail_targets : ∀ j : Fin 26, 0 ≤ j.val → j.val ≤ 24 →
     (selectorTail (start j)).all (fun g => decide (target g < 1559 ∨ 1576 < target g)) = true := by decide +kernel
@@ -12778,10 +13080,10 @@ private theorem tail_keeps (j : Fin 26) (lo : 0≤j.val) (hi : j.val≤24) (s : 
   unfold Wire at *
   omega
 
-/-- The head never targets the high A columns `a0P+17 .. a0P+20` (block 22's relocated carries). -/
 private theorem head_up : ∀ j : Fin 26, 0 ≤ j.val → j.val ≤ 24 →
     (head (start j)).all (fun g => decide (target g < Shadow7.a0P (start j)+17 ∨
-      Shadow7.a0P (start j)+21 ≤ target g)) = true := by decide +kernel
+      Shadow7.a0P (start j)+21 ≤ target g)) = true :=
+  fun j h0 h1 => mainAll_right _ _ _ (mainHead_both j h0 h1)
 
 private theorem head_up_keeps (j : Fin 26) (lo : 0≤j.val) (hi : j.val≤24) (s : State) (q : Wire)
     (low : Shadow7.a0P (start j)+17 ≤ q) (high : q < Shadow7.a0P (start j)+21) :
@@ -13690,33 +13992,93 @@ theorem codes (j : Fin 26) (h : 1≤j.val) (d:Bool) :
     exact history_mem j ⟨w,lt⟩
   exact ⟨img,img⟩
 
-/-- `watchFree_all` per block (one kernel decide each, so the evaluation state is per block). -/
-private theorem watchFree_b0 : (Shadow7.watch (0 : Fin 26)).all (fun q=>decide (q∉support (0 : Fin 26))) := by decide +kernel
-private theorem watchFree_b1 : (Shadow7.watch (1 : Fin 26)).all (fun q=>decide (q∉support (1 : Fin 26))) := by decide +kernel
-private theorem watchFree_b2 : (Shadow7.watch (2 : Fin 26)).all (fun q=>decide (q∉support (2 : Fin 26))) := by decide +kernel
-private theorem watchFree_b3 : (Shadow7.watch (3 : Fin 26)).all (fun q=>decide (q∉support (3 : Fin 26))) := by decide +kernel
-private theorem watchFree_b4 : (Shadow7.watch (4 : Fin 26)).all (fun q=>decide (q∉support (4 : Fin 26))) := by decide +kernel
-private theorem watchFree_b5 : (Shadow7.watch (5 : Fin 26)).all (fun q=>decide (q∉support (5 : Fin 26))) := by decide +kernel
-private theorem watchFree_b6 : (Shadow7.watch (6 : Fin 26)).all (fun q=>decide (q∉support (6 : Fin 26))) := by decide +kernel
-private theorem watchFree_b7 : (Shadow7.watch (7 : Fin 26)).all (fun q=>decide (q∉support (7 : Fin 26))) := by decide +kernel
-private theorem watchFree_b8 : (Shadow7.watch (8 : Fin 26)).all (fun q=>decide (q∉support (8 : Fin 26))) := by decide +kernel
-private theorem watchFree_b9 : (Shadow7.watch (9 : Fin 26)).all (fun q=>decide (q∉support (9 : Fin 26))) := by decide +kernel
-private theorem watchFree_b10 : (Shadow7.watch (10 : Fin 26)).all (fun q=>decide (q∉support (10 : Fin 26))) := by decide +kernel
-private theorem watchFree_b11 : (Shadow7.watch (11 : Fin 26)).all (fun q=>decide (q∉support (11 : Fin 26))) := by decide +kernel
-private theorem watchFree_b12 : (Shadow7.watch (12 : Fin 26)).all (fun q=>decide (q∉support (12 : Fin 26))) := by decide +kernel
-private theorem watchFree_b13 : (Shadow7.watch (13 : Fin 26)).all (fun q=>decide (q∉support (13 : Fin 26))) := by decide +kernel
-private theorem watchFree_b14 : (Shadow7.watch (14 : Fin 26)).all (fun q=>decide (q∉support (14 : Fin 26))) := by decide +kernel
-private theorem watchFree_b15 : (Shadow7.watch (15 : Fin 26)).all (fun q=>decide (q∉support (15 : Fin 26))) := by decide +kernel
-private theorem watchFree_b16 : (Shadow7.watch (16 : Fin 26)).all (fun q=>decide (q∉support (16 : Fin 26))) := by decide +kernel
-private theorem watchFree_b17 : (Shadow7.watch (17 : Fin 26)).all (fun q=>decide (q∉support (17 : Fin 26))) := by decide +kernel
-private theorem watchFree_b18 : (Shadow7.watch (18 : Fin 26)).all (fun q=>decide (q∉support (18 : Fin 26))) := by decide +kernel
-private theorem watchFree_b19 : (Shadow7.watch (19 : Fin 26)).all (fun q=>decide (q∉support (19 : Fin 26))) := by decide +kernel
-private theorem watchFree_b20 : (Shadow7.watch (20 : Fin 26)).all (fun q=>decide (q∉support (20 : Fin 26))) := by decide +kernel
-private theorem watchFree_b21 : (Shadow7.watch (21 : Fin 26)).all (fun q=>decide (q∉support (21 : Fin 26))) := by decide +kernel
-private theorem watchFree_b22 : (Shadow7.watch (22 : Fin 26)).all (fun q=>decide (q∉support (22 : Fin 26))) := by decide +kernel
-private theorem watchFree_b23 : (Shadow7.watch (23 : Fin 26)).all (fun q=>decide (q∉support (23 : Fin 26))) := by decide +kernel
-private theorem watchFree_b24 : (Shadow7.watch (24 : Fin 26)).all (fun q=>decide (q∉support (24 : Fin 26))) := by decide +kernel
-private theorem watchFree_b25 : (Shadow7.watch (25 : Fin 26)).all (fun q=>decide (q∉support (25 : Fin 26))) := by decide +kernel
+/-! Replay relief: `decide (q ∉ R)` per element runs the generic `List` membership instance (about 10 `Nat`
+comparisons through `Decidable` wrappers per `q`). `all_notMem_mask` restates the check as bit tests of
+`StairLoan.maskOf R`, so the kernel computes the watch list once and tests each wire with one `testBit`. -/
+theorem all_notMem_mask (L R : List Wire) :
+    (L.all fun q => decide (q ∉ R)) = L.all fun q => !(StairLoan.maskOf R).testBit q := by
+  congr 1
+  funext q
+  rw [StairLoan.testBit_maskOf, decide_not]
+
+private theorem watchFree_b0 : (Shadow7.watch (0 : Fin 26)).all (fun q=>decide (q∉support (0 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b1 : (Shadow7.watch (1 : Fin 26)).all (fun q=>decide (q∉support (1 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b2 : (Shadow7.watch (2 : Fin 26)).all (fun q=>decide (q∉support (2 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b3 : (Shadow7.watch (3 : Fin 26)).all (fun q=>decide (q∉support (3 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b4 : (Shadow7.watch (4 : Fin 26)).all (fun q=>decide (q∉support (4 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b5 : (Shadow7.watch (5 : Fin 26)).all (fun q=>decide (q∉support (5 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b6 : (Shadow7.watch (6 : Fin 26)).all (fun q=>decide (q∉support (6 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b7 : (Shadow7.watch (7 : Fin 26)).all (fun q=>decide (q∉support (7 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b8 : (Shadow7.watch (8 : Fin 26)).all (fun q=>decide (q∉support (8 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b9 : (Shadow7.watch (9 : Fin 26)).all (fun q=>decide (q∉support (9 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b10 : (Shadow7.watch (10 : Fin 26)).all (fun q=>decide (q∉support (10 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b11 : (Shadow7.watch (11 : Fin 26)).all (fun q=>decide (q∉support (11 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b12 : (Shadow7.watch (12 : Fin 26)).all (fun q=>decide (q∉support (12 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b13 : (Shadow7.watch (13 : Fin 26)).all (fun q=>decide (q∉support (13 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b14 : (Shadow7.watch (14 : Fin 26)).all (fun q=>decide (q∉support (14 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b15 : (Shadow7.watch (15 : Fin 26)).all (fun q=>decide (q∉support (15 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b16 : (Shadow7.watch (16 : Fin 26)).all (fun q=>decide (q∉support (16 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b17 : (Shadow7.watch (17 : Fin 26)).all (fun q=>decide (q∉support (17 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b18 : (Shadow7.watch (18 : Fin 26)).all (fun q=>decide (q∉support (18 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b19 : (Shadow7.watch (19 : Fin 26)).all (fun q=>decide (q∉support (19 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b20 : (Shadow7.watch (20 : Fin 26)).all (fun q=>decide (q∉support (20 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b21 : (Shadow7.watch (21 : Fin 26)).all (fun q=>decide (q∉support (21 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b22 : (Shadow7.watch (22 : Fin 26)).all (fun q=>decide (q∉support (22 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b23 : (Shadow7.watch (23 : Fin 26)).all (fun q=>decide (q∉support (23 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b24 : (Shadow7.watch (24 : Fin 26)).all (fun q=>decide (q∉support (24 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b25 : (Shadow7.watch (25 : Fin 26)).all (fun q=>decide (q∉support (25 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
 theorem watchFree_all : ∀ j : Fin 26, (Shadow7.watch j).all (fun q=>decide (q∉support j)) := by
   intro j
   fin_cases j
@@ -13850,33 +14212,84 @@ theorem codes (j : Fin 26) (h : 0≤j.val) (d:Bool) :
     exact history_mem j ⟨w,lt⟩
   exact ⟨img,img⟩
 
-/-- `watchFree_all` per block (one kernel decide each, so the evaluation state is per block). -/
-private theorem watchFree_b0 : (Shadow7.watch (0 : Fin 26)).all (fun q=>decide (q∉support (0 : Fin 26))) := by decide +kernel
-private theorem watchFree_b1 : (Shadow7.watch (1 : Fin 26)).all (fun q=>decide (q∉support (1 : Fin 26))) := by decide +kernel
-private theorem watchFree_b2 : (Shadow7.watch (2 : Fin 26)).all (fun q=>decide (q∉support (2 : Fin 26))) := by decide +kernel
-private theorem watchFree_b3 : (Shadow7.watch (3 : Fin 26)).all (fun q=>decide (q∉support (3 : Fin 26))) := by decide +kernel
-private theorem watchFree_b4 : (Shadow7.watch (4 : Fin 26)).all (fun q=>decide (q∉support (4 : Fin 26))) := by decide +kernel
-private theorem watchFree_b5 : (Shadow7.watch (5 : Fin 26)).all (fun q=>decide (q∉support (5 : Fin 26))) := by decide +kernel
-private theorem watchFree_b6 : (Shadow7.watch (6 : Fin 26)).all (fun q=>decide (q∉support (6 : Fin 26))) := by decide +kernel
-private theorem watchFree_b7 : (Shadow7.watch (7 : Fin 26)).all (fun q=>decide (q∉support (7 : Fin 26))) := by decide +kernel
-private theorem watchFree_b8 : (Shadow7.watch (8 : Fin 26)).all (fun q=>decide (q∉support (8 : Fin 26))) := by decide +kernel
-private theorem watchFree_b9 : (Shadow7.watch (9 : Fin 26)).all (fun q=>decide (q∉support (9 : Fin 26))) := by decide +kernel
-private theorem watchFree_b10 : (Shadow7.watch (10 : Fin 26)).all (fun q=>decide (q∉support (10 : Fin 26))) := by decide +kernel
-private theorem watchFree_b11 : (Shadow7.watch (11 : Fin 26)).all (fun q=>decide (q∉support (11 : Fin 26))) := by decide +kernel
-private theorem watchFree_b12 : (Shadow7.watch (12 : Fin 26)).all (fun q=>decide (q∉support (12 : Fin 26))) := by decide +kernel
-private theorem watchFree_b13 : (Shadow7.watch (13 : Fin 26)).all (fun q=>decide (q∉support (13 : Fin 26))) := by decide +kernel
-private theorem watchFree_b14 : (Shadow7.watch (14 : Fin 26)).all (fun q=>decide (q∉support (14 : Fin 26))) := by decide +kernel
-private theorem watchFree_b15 : (Shadow7.watch (15 : Fin 26)).all (fun q=>decide (q∉support (15 : Fin 26))) := by decide +kernel
-private theorem watchFree_b16 : (Shadow7.watch (16 : Fin 26)).all (fun q=>decide (q∉support (16 : Fin 26))) := by decide +kernel
-private theorem watchFree_b17 : (Shadow7.watch (17 : Fin 26)).all (fun q=>decide (q∉support (17 : Fin 26))) := by decide +kernel
-private theorem watchFree_b18 : (Shadow7.watch (18 : Fin 26)).all (fun q=>decide (q∉support (18 : Fin 26))) := by decide +kernel
-private theorem watchFree_b19 : (Shadow7.watch (19 : Fin 26)).all (fun q=>decide (q∉support (19 : Fin 26))) := by decide +kernel
-private theorem watchFree_b20 : (Shadow7.watch (20 : Fin 26)).all (fun q=>decide (q∉support (20 : Fin 26))) := by decide +kernel
-private theorem watchFree_b21 : (Shadow7.watch (21 : Fin 26)).all (fun q=>decide (q∉support (21 : Fin 26))) := by decide +kernel
-private theorem watchFree_b22 : (Shadow7.watch (22 : Fin 26)).all (fun q=>decide (q∉support (22 : Fin 26))) := by decide +kernel
-private theorem watchFree_b23 : (Shadow7.watch (23 : Fin 26)).all (fun q=>decide (q∉support (23 : Fin 26))) := by decide +kernel
-private theorem watchFree_b24 : (Shadow7.watch (24 : Fin 26)).all (fun q=>decide (q∉support (24 : Fin 26))) := by decide +kernel
-private theorem watchFree_b25 : (Shadow7.watch (25 : Fin 26)).all (fun q=>decide (q∉support (25 : Fin 26))) := by decide +kernel
+private theorem watchFree_b0 : (Shadow7.watch (0 : Fin 26)).all (fun q=>decide (q∉support (0 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b1 : (Shadow7.watch (1 : Fin 26)).all (fun q=>decide (q∉support (1 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b2 : (Shadow7.watch (2 : Fin 26)).all (fun q=>decide (q∉support (2 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b3 : (Shadow7.watch (3 : Fin 26)).all (fun q=>decide (q∉support (3 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b4 : (Shadow7.watch (4 : Fin 26)).all (fun q=>decide (q∉support (4 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b5 : (Shadow7.watch (5 : Fin 26)).all (fun q=>decide (q∉support (5 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b6 : (Shadow7.watch (6 : Fin 26)).all (fun q=>decide (q∉support (6 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b7 : (Shadow7.watch (7 : Fin 26)).all (fun q=>decide (q∉support (7 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b8 : (Shadow7.watch (8 : Fin 26)).all (fun q=>decide (q∉support (8 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b9 : (Shadow7.watch (9 : Fin 26)).all (fun q=>decide (q∉support (9 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b10 : (Shadow7.watch (10 : Fin 26)).all (fun q=>decide (q∉support (10 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b11 : (Shadow7.watch (11 : Fin 26)).all (fun q=>decide (q∉support (11 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b12 : (Shadow7.watch (12 : Fin 26)).all (fun q=>decide (q∉support (12 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b13 : (Shadow7.watch (13 : Fin 26)).all (fun q=>decide (q∉support (13 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b14 : (Shadow7.watch (14 : Fin 26)).all (fun q=>decide (q∉support (14 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b15 : (Shadow7.watch (15 : Fin 26)).all (fun q=>decide (q∉support (15 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b16 : (Shadow7.watch (16 : Fin 26)).all (fun q=>decide (q∉support (16 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b17 : (Shadow7.watch (17 : Fin 26)).all (fun q=>decide (q∉support (17 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b18 : (Shadow7.watch (18 : Fin 26)).all (fun q=>decide (q∉support (18 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b19 : (Shadow7.watch (19 : Fin 26)).all (fun q=>decide (q∉support (19 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b20 : (Shadow7.watch (20 : Fin 26)).all (fun q=>decide (q∉support (20 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b21 : (Shadow7.watch (21 : Fin 26)).all (fun q=>decide (q∉support (21 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b22 : (Shadow7.watch (22 : Fin 26)).all (fun q=>decide (q∉support (22 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b23 : (Shadow7.watch (23 : Fin 26)).all (fun q=>decide (q∉support (23 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b24 : (Shadow7.watch (24 : Fin 26)).all (fun q=>decide (q∉support (24 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
+private theorem watchFree_b25 : (Shadow7.watch (25 : Fin 26)).all (fun q=>decide (q∉support (25 : Fin 26))) := by
+  rw [NativeJ7.all_notMem_mask]
+  decide +kernel
 theorem watchFree_all : ∀ j : Fin 26, (Shadow7.watch j).all (fun q=>decide (q∉support j)) := by
   intro j
   fin_cases j
@@ -13950,58 +14363,83 @@ theorem scratch_code (i : Fin 26) (k : Fin 157) (h : 23≤k.val) : rawPorts i k=
   rw [show 23+(k.val-23)=k.val by omega] at a
   rw [show 16+(k.val-23)=k.val-7 by omega] at b
   exact a.trans b.symm
-/-- `pastFree_all` per block (one kernel decide each, so the evaluation state is per block). -/
 private theorem pastFree_b0 : (if hi : (0 : Fin 26).val≤24 then (Shadow7.watch (next (0 : Fin 26) hi)).all (fun q=>decide (q∉rawHead (0 : Fin 26))) else true)=true := by
+  simp only [NativeJ7.all_notMem_mask]
   decide +kernel
 private theorem pastFree_b1 : (if hi : (1 : Fin 26).val≤24 then (Shadow7.watch (next (1 : Fin 26) hi)).all (fun q=>decide (q∉rawHead (1 : Fin 26))) else true)=true := by
+  simp only [NativeJ7.all_notMem_mask]
   decide +kernel
 private theorem pastFree_b2 : (if hi : (2 : Fin 26).val≤24 then (Shadow7.watch (next (2 : Fin 26) hi)).all (fun q=>decide (q∉rawHead (2 : Fin 26))) else true)=true := by
+  simp only [NativeJ7.all_notMem_mask]
   decide +kernel
 private theorem pastFree_b3 : (if hi : (3 : Fin 26).val≤24 then (Shadow7.watch (next (3 : Fin 26) hi)).all (fun q=>decide (q∉rawHead (3 : Fin 26))) else true)=true := by
+  simp only [NativeJ7.all_notMem_mask]
   decide +kernel
 private theorem pastFree_b4 : (if hi : (4 : Fin 26).val≤24 then (Shadow7.watch (next (4 : Fin 26) hi)).all (fun q=>decide (q∉rawHead (4 : Fin 26))) else true)=true := by
+  simp only [NativeJ7.all_notMem_mask]
   decide +kernel
 private theorem pastFree_b5 : (if hi : (5 : Fin 26).val≤24 then (Shadow7.watch (next (5 : Fin 26) hi)).all (fun q=>decide (q∉rawHead (5 : Fin 26))) else true)=true := by
+  simp only [NativeJ7.all_notMem_mask]
   decide +kernel
 private theorem pastFree_b6 : (if hi : (6 : Fin 26).val≤24 then (Shadow7.watch (next (6 : Fin 26) hi)).all (fun q=>decide (q∉rawHead (6 : Fin 26))) else true)=true := by
+  simp only [NativeJ7.all_notMem_mask]
   decide +kernel
 private theorem pastFree_b7 : (if hi : (7 : Fin 26).val≤24 then (Shadow7.watch (next (7 : Fin 26) hi)).all (fun q=>decide (q∉rawHead (7 : Fin 26))) else true)=true := by
+  simp only [NativeJ7.all_notMem_mask]
   decide +kernel
 private theorem pastFree_b8 : (if hi : (8 : Fin 26).val≤24 then (Shadow7.watch (next (8 : Fin 26) hi)).all (fun q=>decide (q∉rawHead (8 : Fin 26))) else true)=true := by
+  simp only [NativeJ7.all_notMem_mask]
   decide +kernel
 private theorem pastFree_b9 : (if hi : (9 : Fin 26).val≤24 then (Shadow7.watch (next (9 : Fin 26) hi)).all (fun q=>decide (q∉rawHead (9 : Fin 26))) else true)=true := by
+  simp only [NativeJ7.all_notMem_mask]
   decide +kernel
 private theorem pastFree_b10 : (if hi : (10 : Fin 26).val≤24 then (Shadow7.watch (next (10 : Fin 26) hi)).all (fun q=>decide (q∉rawHead (10 : Fin 26))) else true)=true := by
+  simp only [NativeJ7.all_notMem_mask]
   decide +kernel
 private theorem pastFree_b11 : (if hi : (11 : Fin 26).val≤24 then (Shadow7.watch (next (11 : Fin 26) hi)).all (fun q=>decide (q∉rawHead (11 : Fin 26))) else true)=true := by
+  simp only [NativeJ7.all_notMem_mask]
   decide +kernel
 private theorem pastFree_b12 : (if hi : (12 : Fin 26).val≤24 then (Shadow7.watch (next (12 : Fin 26) hi)).all (fun q=>decide (q∉rawHead (12 : Fin 26))) else true)=true := by
+  simp only [NativeJ7.all_notMem_mask]
   decide +kernel
 private theorem pastFree_b13 : (if hi : (13 : Fin 26).val≤24 then (Shadow7.watch (next (13 : Fin 26) hi)).all (fun q=>decide (q∉rawHead (13 : Fin 26))) else true)=true := by
+  simp only [NativeJ7.all_notMem_mask]
   decide +kernel
 private theorem pastFree_b14 : (if hi : (14 : Fin 26).val≤24 then (Shadow7.watch (next (14 : Fin 26) hi)).all (fun q=>decide (q∉rawHead (14 : Fin 26))) else true)=true := by
+  simp only [NativeJ7.all_notMem_mask]
   decide +kernel
 private theorem pastFree_b15 : (if hi : (15 : Fin 26).val≤24 then (Shadow7.watch (next (15 : Fin 26) hi)).all (fun q=>decide (q∉rawHead (15 : Fin 26))) else true)=true := by
+  simp only [NativeJ7.all_notMem_mask]
   decide +kernel
 private theorem pastFree_b16 : (if hi : (16 : Fin 26).val≤24 then (Shadow7.watch (next (16 : Fin 26) hi)).all (fun q=>decide (q∉rawHead (16 : Fin 26))) else true)=true := by
+  simp only [NativeJ7.all_notMem_mask]
   decide +kernel
 private theorem pastFree_b17 : (if hi : (17 : Fin 26).val≤24 then (Shadow7.watch (next (17 : Fin 26) hi)).all (fun q=>decide (q∉rawHead (17 : Fin 26))) else true)=true := by
+  simp only [NativeJ7.all_notMem_mask]
   decide +kernel
 private theorem pastFree_b18 : (if hi : (18 : Fin 26).val≤24 then (Shadow7.watch (next (18 : Fin 26) hi)).all (fun q=>decide (q∉rawHead (18 : Fin 26))) else true)=true := by
+  simp only [NativeJ7.all_notMem_mask]
   decide +kernel
 private theorem pastFree_b19 : (if hi : (19 : Fin 26).val≤24 then (Shadow7.watch (next (19 : Fin 26) hi)).all (fun q=>decide (q∉rawHead (19 : Fin 26))) else true)=true := by
+  simp only [NativeJ7.all_notMem_mask]
   decide +kernel
 private theorem pastFree_b20 : (if hi : (20 : Fin 26).val≤24 then (Shadow7.watch (next (20 : Fin 26) hi)).all (fun q=>decide (q∉rawHead (20 : Fin 26))) else true)=true := by
+  simp only [NativeJ7.all_notMem_mask]
   decide +kernel
 private theorem pastFree_b21 : (if hi : (21 : Fin 26).val≤24 then (Shadow7.watch (next (21 : Fin 26) hi)).all (fun q=>decide (q∉rawHead (21 : Fin 26))) else true)=true := by
+  simp only [NativeJ7.all_notMem_mask]
   decide +kernel
 private theorem pastFree_b22 : (if hi : (22 : Fin 26).val≤24 then (Shadow7.watch (next (22 : Fin 26) hi)).all (fun q=>decide (q∉rawHead (22 : Fin 26))) else true)=true := by
+  simp only [NativeJ7.all_notMem_mask]
   decide +kernel
 private theorem pastFree_b23 : (if hi : (23 : Fin 26).val≤24 then (Shadow7.watch (next (23 : Fin 26) hi)).all (fun q=>decide (q∉rawHead (23 : Fin 26))) else true)=true := by
+  simp only [NativeJ7.all_notMem_mask]
   decide +kernel
 private theorem pastFree_b24 : (if hi : (24 : Fin 26).val≤24 then (Shadow7.watch (next (24 : Fin 26) hi)).all (fun q=>decide (q∉rawHead (24 : Fin 26))) else true)=true := by
+  simp only [NativeJ7.all_notMem_mask]
   decide +kernel
 private theorem pastFree_b25 : (if hi : (25 : Fin 26).val≤24 then (Shadow7.watch (next (25 : Fin 26) hi)).all (fun q=>decide (q∉rawHead (25 : Fin 26))) else true)=true := by
+  simp only [NativeJ7.all_notMem_mask]
   decide +kernel
 theorem pastFree_all : ∀ i : Fin 26,
     (if hi : i.val≤24 then (Shadow7.watch (next i hi)).all (fun q=>decide (q∉rawHead i)) else true)=true := by
@@ -14250,11 +14688,17 @@ theorem firstFree (j : Fin 26) {q : Wire} (h : FirstFree j (windowNet j q)) : Sh
       simp only [Shadow7.sbP,Wire] at *
       omega
 
+/-- Replay relief (helper-main): `q ∉ l` decided through the generic `List` membership instance is slow under
+`decide +kernel`; `mainNotMem_mask` restates it as one bit test of `StairLoan.maskOf l`. -/
+theorem mainNotMem_mask (q : Nat) (l : List Nat) : (¬ q ∈ l) = ((StairLoan.maskOf l).testBit q = false) := by
+  rw [StairLoan.testBit_maskOf, decide_eq_false_iff_not]
+
 theorem heads_all : ∀ j : Fin 26, 1≤j.val → j.val≤24 →
     (∀r:Fin 5,history j ⟨2*r.val,by omega⟩=windowNet (prev j) (IntegerPacket.ports (Shadow7.shape (prev j)) r).a0 ∧
       history j ⟨2*r.val+1,by omega⟩=windowNet (prev j) (IntegerPacket.ports (Shadow7.shape (prev j)) r).history) ∧
     (∀i:Fin 10,FirstFree j (windowNet j (history j i)) ∧ history j i∉EnterJ7.ports j) ∧
     (∀q∈ArchiveJ7.rawHead (prev j),FirstFree j (windowNet j q) ∧ (q∉EnterJ7.ports j ∨ q=EnterJ7.gate j) ∧ q∉support j) := by
+  simp only [mainNotMem_mask]
   decide +kernel
 
 theorem legal_prefix (j : Fin 26) (h2 : 1≤j.val) (h19 : j.val≤24) (s t:State)
@@ -14447,6 +14891,7 @@ theorem headF_all : ∀ j : Fin 26, 0≤j.val → j.val≤24 → ∀i:Fin 10,
     NativeJ7.FirstFree j (windowNet j (history j i)) ∧ (history j i∉EnterJ7.ports j ∨ history j i=EnterJ7.gate j) ∧
     history j i≠EnterJ7.flagN j ∧ history j i≠EnterJ7.flagF j ∧ history j i≠EnterJ7.flagU j ∧
     history j i∉RailPair.sites (EnterJ7.upperPairs j) ∧ EnterJ7.pull j (history j i)=History5.historyMap base (start j-5) i := by
+  simp only [NativeJ7.mainNotMem_mask]
   decide +kernel
 theorem history_from_stock (j : Fin 26) (h1 : 0≤j.val) (h21 : j.val≤24) (raw cut t:State) {neg far long:Bool}
     (frame:PackedCut (EnterJ7.lowerPairs j) (EnterJ7.upperPairs j) (EnterJ7.gate j) (EnterJ7.flagN j) (EnterJ7.flagF j)
@@ -32040,8 +32485,30 @@ private theorem ppiList {q : Nat} (h : PPI q) : q ∈ ppList := by
   omega
 
 private def rawReady (q : Wire) : Bool := decide (q ∈ Stair44WalkSites.retired) || valid q
-private theorem firstTable : ppList.all (fun x => rawReady (Stair44WalkMap.first x)) = true := by decide +kernel
-private theorem restTable : ppList.all (fun x => rawReady (Stair44WalkMap.rest x)) = true := by decide +kernel
+/-- Replay relief for `firstTable`: `Stair44WalkMap.first` as three `StairPlaceFast.swB` swaps on literal wires
+(`base n = n + 16`), so the kernel does no `Equiv.swap` / `base` unfolding per wire. -/
+theorem ptFirst_fun : ⇑Stair44WalkMap.first = fun x => StairPlaceFast.swB 1042 530 (StairPlaceFast.swB 1557 517
+    (StairPlaceFast.swB 1558 516 x)) := by
+  funext x
+  simp only [Stair44WalkMap.first, Stair44WalkMap.shared, Equiv.trans_apply, StairPlaceFast.swB_eq, base]
+  rfl
+
+private theorem firstTable : ppList.all (fun x => rawReady (Stair44WalkMap.first x)) = true := by
+  simp only [rawReady, valid, Stair44OuterSites.fit, decide_not, ← StairLoan.testBit_maskOf]
+  rw [ptFirst_fun]
+  decide +kernel
+/-- Replay relief for `restTable`: `Stair44WalkMap.rest` as three `StairPlaceFast.swB` swaps on literal wires
+(`base n = n + 16`, `Placement5.H 0 = 1030`, `Placement5.H 1 = 1032`). -/
+theorem ptRest_fun : ⇑Stair44WalkMap.rest = fun x => StairPlaceFast.swB 1042 530 (StairPlaceFast.swB 1557 1048
+    (StairPlaceFast.swB 1558 1046 x)) := by
+  funext x
+  simp only [Stair44WalkMap.rest, Stair44WalkMap.shared, Equiv.trans_apply, StairPlaceFast.swB_eq, base]
+  rfl
+
+private theorem restTable : ppList.all (fun x => rawReady (Stair44WalkMap.rest x)) = true := by
+  simp only [rawReady, valid, Stair44OuterSites.fit, decide_not, ← StairLoan.testBit_maskOf]
+  rw [ptRest_fun]
+  decide +kernel
 
 private theorem rebased {P : Program} (c : Equiv.Perm Wire)
     (table : ppList.all (fun x => rawReady (c x)) = true) (seen : ∀ q ∈ wires P, PPI q) :
@@ -33110,7 +33577,10 @@ set_option autoImplicit false
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
 attribute [local irreducible] run wires
-theorem hs_eq : hs = (List.range' 4840 35 ++ List.range' 4876 4) ++ List.range' 4835 5 := by decide +kernel
+/-- Replay relief (helper-main): `hs` is `StairSqLoopA.hostDomain`, whose last five wires are `poolWire` lookups (a
+`List.getD` walk each). OddField's `PDSplitLeafSquare.hs_lit` proves the same literal by rewriting, so no kernel
+evaluation is needed. -/
+theorem hs_eq : hs = (List.range' 4840 35 ++ List.range' 4876 4) ++ List.range' 4835 5 := PDSplitLeafSquare.hs_lit
 theorem good_sites (q : Wire) (h : Stair44TailBounds.good q = true) :
     q ∈ StairHoleSupport.recordArena ∧ q ∉ StairHoleSupport.oldHoles ∧ q ∉ hs := by
   have old : ∀ v ∈ StairPhysicalLayout.oldHolesNat, Stair44TailBounds.good v = false := by decide +kernel
