@@ -12,8 +12,4589 @@ import ECDSAAdd.Arithmetic.DisjointPrograms
 import ECDSAAdd.Challenge.Contract
 import Mathlib.Tactic.FinCases
 import ECDSAAdd.Arithmetic.CuccaroStreamedSquareProof
-import ECDSAAdd.Submission.Entrant.KnownZeroArithmetic
+import ECDSAAdd.Submission.Entrant.StairSideA
 
+section
+-- ==== BOptimizationsCore: reopened scopes at the cut (split4.py) ====
+section
+section
+open ECDSAAdd
+section
+section
+open ECDSAAdd ECDSAAdd.Entrant
+namespace ECDSAAdd.Entrant.Ghost3CFine
+open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout InverseCarryDevelop ThirdSavedCarryDevelop
+ ManyACarryDevelop C163Low4Middle OwnDiagAll12Square
+set_option autoImplicit false
+set_option maxHeartbeats 100000000
+set_option maxRecDepth 100000
+set_option linter.unusedSimpArgs false
+attribute [local irreducible] RelocateThreeGhosts.program
+attribute [local irreducible] ECDSAAdd.wires specialChecked bankChecked List.toFinset
+theorem padding_support:wires (ReorderedRecordPadding.program 4 L.core.cin)⊆C163Middle.ambient.toFinset:=by
+ have sub:wires (ReorderedRecordPadding.program 4 L.core.cin)⊆[L.core.cin].toFinset:=by decide +kernel
+ exact sub.trans (list_support _ _ (by decide +kernel))
+
+theorem body_fine:wires Ghost3KnownC.body⊆insert d (wires (bodyCKTq L g)):=by
+ intro u hu
+ simp only [Ghost3KnownC.body,Ghost3KnownC.rawBody,C163Low4Body.bodyProgram,wires_append,Finset.mem_union] at hu
+ rcases hu with (hu|hu)|hu
+ · apply Finset.mem_insert_of_mem
+   simp only [bodyCKTq,wires_append,Finset.mem_union]
+   exact Or.inl hu
+ · exact C163FineFast.ambient_fine (loop_support hu)
+ · exact C163FineFast.ambient_fine (padding_support hu)
+
+theorem body_coarse:wires Ghost3KnownC.body⊆insert d (g::L.wires).toFinset:=
+ body_fine.trans (Finset.insert_subset_insert d (bodyCK_supportTq L hw hn g))
+
+
+end ECDSAAdd.Entrant.Ghost3CFine
+
+end
+
+end
+
+
+end
+
+-- First original Front segment, current namespace and five original anonymous contexts closed after public old64.
+section
+
+-- A foundations relocated from the prior ancestor module.
+section
+-- Verified component RelocatedKnownA
+section
+open ECDSAAdd ECDSAAdd.Entrant
+namespace ECDSAAdd.Entrant.GhostRelocatedKnown
+open Arithmetic InverseCarryDevelop
+set_option autoImplicit false
+
+set_option maxRecDepth 100000
+set_option maxHeartbeats 50000000
+set_option linter.unusedSimpArgs false
+attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires A161Low4FixedFold.checked C163Low4Middle.bankChecked
+ ECDSAAdd.toffoliCount ECDSAAdd.measurementCount RelocateThreeGhosts.program RelocateThreeGhosts.first RelocateThreeGhosts.second ClearCopyBorrow.program ClearXorBorrow.program
+namespace A
+
+
+
+abbrev original:Program:=KnownAMidStaged.body
+def program:Program:=RelocateThreeGhosts.program ports original
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+end A
+end ECDSAAdd.Entrant.GhostRelocatedKnown
+
+namespace ECDSAAdd.Entrant.GhostRelocatedKnown
+attribute [local irreducible] ECDSAAdd.wires ECDSAAdd.toffoliCount ECDSAAdd.measurementCount RelocateThreeGhosts.program
+namespace A
+theorem counts:toffoliCount program=toffoliCount original ∧ measurementCount program=measurementCount original:=RelocateThreeGhosts.counts ports original
+
+
+
+
+
+
+end A
+end ECDSAAdd.Entrant.GhostRelocatedKnown
+
+end
+
+-- Verified component Ghost3CacheASetup
+section
+open ECDSAAdd ECDSAAdd.Entrant
+namespace ECDSAAdd.Entrant.Ghost3CacheA
+open Arithmetic ReorderedAFixed InverseCarryDevelop
+set_option autoImplicit false
+
+set_option maxRecDepth 100000
+set_option maxHeartbeats 50000000
+set_option linter.unusedSimpArgs false
+def spares:List Wire:=[4757,4758,4759]
+
+def viewPerm:Wire→Wire:=fun q=>Equiv.swap 4757 100000 (Equiv.swap 4758 100001 (Equiv.swap 4759 100002 q))
+def viewAcc:List Wire:=acc.map viewPerm
+def hosts : List Wire := ReorderedAFixed.hosts++spares
+
+/-- replay relief (helper-field): `decide (q ∈ l)` as one bit test of a cached mask. -/
+private theorem fieldHGA_mem_mask (l : List Wire) (q : Wire) :
+    decide (q ∈ l) = (StairLoan.maskOf l).testBit q :=
+  (StairLoan.testBit_maskOf l q).symm
+
+/-- replay relief (helper-field): a list avoids `L`, checked against the mask of `L`. -/
+private theorem fieldHGA_forall_not_mem (A L : List Wire)
+    (h : A.all (fun x => !(StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∉ L := by
+  intro x hx hm
+  have hb := List.all_eq_true.mp h x hx
+  rw [StairLoan.testBit_maskOf] at hb
+  simp [hm] at hb
+
+/-- replay relief (helper-field): a list lies inside `L`, checked against the mask of `L`. -/
+private theorem fieldHGA_forall_mem (A L : List Wire)
+    (h : A.all (fun x => (StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∈ L := by
+  intro x hx
+  have hb := List.all_eq_true.mp h x hx
+  rw [StairLoan.testBit_maskOf] at hb
+  simpa using hb
+
+theorem geometry : hosts.Nodup ∧ hosts.length=106 ∧ viewAcc.length=161 ∧
+ (∀h∈hosts,h∉L.core.cin::(src++viewAcc++pad++bank)):=by
+ refine ⟨StairLoan.nodup_of_mask _ (by decide +kernel), by decide +kernel, by decide +kernel, fieldHGA_forall_not_mem _ _ (by decide +kernel)⟩
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+end ECDSAAdd.Entrant.Ghost3CacheA
+
+end
+
+-- Verified component Ghost3CacheAState
+section
+open ECDSAAdd ECDSAAdd.Entrant
+namespace ECDSAAdd.Entrant.Ghost3CacheA
+open Arithmetic ReorderedAFixed InverseCarryDevelop ControlledBorrowResearch
+set_option autoImplicit false
+
+set_option maxRecDepth 100000
+set_option maxHeartbeats 50000000
+set_option linter.unusedSimpArgs false
+attribute [local irreducible] ECDSAAdd.run
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+end ECDSAAdd.Entrant.Ghost3CacheA
+
+end
+
+-- Verified component Ghost3CacheAPlainSupport
+section
+open ECDSAAdd ECDSAAdd.Entrant
+namespace ECDSAAdd.Entrant.Ghost3CacheA
+open Arithmetic ReorderedAFixed InverseCarryDevelop
+set_option autoImplicit false
+
+set_option maxRecDepth 100000
+set_option maxHeartbeats 50000000
+set_option linter.unusedSimpArgs false
+attribute [local irreducible] ECDSAAdd.wires List.toFinset
+
+theorem plain_support(A:List Wire)(len:A.length=161)
+ (fit:∀f∈earlyHTerms src,Acc.Fits A pad bank L.core.cin 161 f):
+ wires (ReorderedAPlain.build A pad bank L.core.cin src)⊆(L.core.cin::(src++A++pad++bank)).toFinset ∧
+ wires (ReorderedAPlain.unbuild A pad bank L.core.cin src)⊆(L.core.cin::(src++A++pad++bank)).toFinset:=by
+ have seed:=Acc.seed_support A pad bank L.core.cin 161 (Acc.earlyTerm src false 4) len
+  (fit _ (A161NarrowAcc.terms_mem src).1)
+ have op6:=Acc.op_prefix_support A pad bank L.core.cin 161 138 (Acc.earlyTerm src true 6)
+  len (by decide) (fit _ (A161NarrowAcc.terms_mem src).2.2.1) (by decide) true
+ have op10(neg:Bool):wires (Acc.op (A.take 138) pad bank L.core.cin 138 neg (Acc.earlyTerm src false 10))⊆
+  (L.core.cin::(src++A++pad++bank)).toFinset:=by
+  have ff:=ReorderedAcc.fits_prefix A pad bank L.core.cin 161 138 (Acc.earlyTerm src false 10)
+   (by decide) (fit _ (A161NarrowAcc.terms_mem src).2.1) (by decide) (by decide)
+  rw [ReorderedAcc.op_wires (A.take 138) pad bank L.core.cin 138 neg (Acc.earlyTerm src false 10) (by simp [len]) ff]
+  intro q hq
+  have h:=List.mem_toFinset.mp hq
+  apply List.mem_toFinset.mpr
+  simp only [Acc.tx,Acc.ty,Acc.tc,Acc.earlyTerm,if_true,List.mem_cons,List.mem_append] at h ⊢
+  have pa:∀k,q∈pad.take k→q∈pad:=fun _=>List.mem_of_mem_take
+  have aa:q∈(A.take 138).drop 10→q∈A:=fun hh=>List.mem_of_mem_take (List.mem_of_mem_drop hh)
+  have bb:∀k,q∈bank.take k→q∈bank:=fun _=>List.mem_of_mem_take
+  tauto
+ have top(neg:Bool):wires (Acc.op (A.take 161) pad bank L.core.cin 161 neg (Acc.earlyTerm src false 32))⊆
+  (L.core.cin::(src++A++pad++bank)).toFinset:=
+  Acc.op_prefix_support A pad bank L.core.cin 161 161 (Acc.earlyTerm src false 32)
+   len (by decide) (fit _ (A161NarrowAcc.terms_mem src).2.2.2) (by decide) neg
+ have f32:=Acc.fits_prefix A pad bank L.core.cin 161 161 (Acc.earlyTerm src false 32)
+  (by decide) (fit _ (A161NarrowAcc.terms_mem src).2.2.2) (by decide)
+ have preInv:wires (A161Carry.unbuildPre A pad bank L.core.cin src)⊆(L.core.cin::(src++A++pad++bank)).toFinset:=
+  (CodexNarrowTailResource.accSub_support 106 (A.take 161) pad bank L.core.cin 161 (Acc.earlyTerm src false 32)
+   (by simp [len]) f32.toFitsLen (by decide)).trans (top true)
+ have tail:=KnownOutputAdder.program_support (mappedRead (src++pad.take 4) false) (ReorderedKnownTail.desired src)
+  ((A.take 138).drop 6) (bank.take 131) L.core.cin
+ rw [mappedRead_wires,ReorderedKnownTail.desired_wires] at tail
+ have td:((src++pad.take 4)++src.drop 2++(A.take 138).drop 6++bank.take 131++[L.core.cin]).toFinset⊆
+  (L.core.cin::(src++A++pad++bank)).toFinset:=by
+  intro q hq
+  have h:=List.mem_toFinset.mp hq
+  apply List.mem_toFinset.mpr
+  simp only [List.mem_append,List.mem_singleton] at h
+  have pp:q∈pad.take 4→q∈pad:=List.mem_of_mem_take
+  have ss:q∈src.drop 2→q∈src:=List.mem_of_mem_drop
+  have aa:q∈(A.take 138).drop 6→q∈A:=fun hh=>List.mem_of_mem_take (List.mem_of_mem_drop hh)
+  have bb:q∈bank.take 131→q∈bank:=List.mem_of_mem_take
+  simp only [List.mem_cons,List.mem_append]
+  tauto
+ have tailSupport:wires (ReorderedATail.tail A pad bank L.core.cin src)⊆(L.core.cin::(src++A++pad++bank)).toFinset:=tail.trans td
+ constructor
+ · simp only [ReorderedAPlain.build,ReorderedAPre.pre,A161Carry.buildPost,wires_append]
+   exact Finset.union_subset (Finset.union_subset (Finset.union_subset seed op6) (op10 false)) (top false)
+ · simp only [ReorderedAPlain.unbuild,wires_append]
+   exact Finset.union_subset (Finset.union_subset (Finset.union_subset preInv (op10 true)) tailSupport) seed
+
+end ECDSAAdd.Entrant.Ghost3CacheA
+
+end
+
+-- Verified component Ghost3CacheACachedSupport
+section
+open ECDSAAdd ECDSAAdd.Entrant
+namespace ECDSAAdd.Entrant.Ghost3CacheA
+open Arithmetic ReorderedAFixed InverseCarryDevelop
+set_option autoImplicit false
+
+set_option maxRecDepth 100000
+set_option maxHeartbeats 50000000
+set_option linter.unusedSimpArgs false
+attribute [local irreducible] ECDSAAdd.wires List.toFinset
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+end ECDSAAdd.Entrant.Ghost3CacheA
+
+end
+
+-- Verified component Ghost3CacheAPrograms
+section
+open ECDSAAdd ECDSAAdd.Entrant
+namespace ECDSAAdd.Entrant.Ghost3CacheA
+open Arithmetic ReorderedAFixed InverseCarryDevelop ThirdSavedCarryDevelop ManyACarryDevelop FourthASavedCarryDevelop ControlledBorrowResearch
+set_option autoImplicit false
+
+set_option maxRecDepth 100000
+set_option maxHeartbeats 50000000
+set_option linter.unusedSimpArgs false
+attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires
+
+def build:Program:=ReorderedABuild.build 106 acc pad bank L.core.cin src hosts
+def unbuild:Program:=ReorderedAUnbuild.unbuild 106 acc pad bank L.core.cin src hosts
+abbrev middle:Program:=GhostRelocatedKnown.A.program
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+end ECDSAAdd.Entrant.Ghost3CacheA
+
+end
+
+-- Verified component Ghost3CacheALoop
+section
+open ECDSAAdd ECDSAAdd.Entrant
+namespace ECDSAAdd.Entrant.Ghost3CacheA
+open Arithmetic ReorderedAFixed InverseCarryDevelop ControlledBorrowResearch
+set_option autoImplicit false
+
+set_option maxRecDepth 100000
+set_option maxHeartbeats 50000000
+set_option linter.unusedSimpArgs false
+attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires A161Low4FixedFold.checked C163Low4Middle.bankChecked
+ ReorderedAPlain.build ReorderedAPlain.unbuild ReorderedABuild.build ReorderedAUnbuild.unbuild
+ RelocateThreeGhosts.program
+
+def loop:Program:=build++middle++unbuild
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+end ECDSAAdd.Entrant.Ghost3CacheA
+
+end
+
+-- Verified component Ghost3CacheAMiddleFrames
+section
+open ECDSAAdd ECDSAAdd.Entrant
+namespace ECDSAAdd.Entrant.Ghost3CacheA
+open Arithmetic ReorderedAFixed InverseCarryDevelop
+set_option autoImplicit false
+
+set_option maxRecDepth 100000
+set_option maxHeartbeats 50000000
+set_option linter.unusedSimpArgs false
+attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires A161Low4FixedFold.checked C163Low4Middle.bankChecked
+
+/-- replay relief (helper-field): `decide (q ∈ l)` as one bit test of a cached mask. -/
+private theorem fieldHPA_mem_mask (l : List Wire) (q : Wire) :
+    decide (q ∈ l) = (StairLoan.maskOf l).testBit q :=
+  (StairLoan.testBit_maskOf l q).symm
+
+/-- replay relief (helper-field): a list avoids `L`, checked against the mask of `L`. -/
+private theorem fieldHPA_forall_not_mem (A L : List Wire)
+    (h : A.all (fun x => !(StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∉ L := by
+  intro x hx hm
+  have hb := List.all_eq_true.mp h x hx
+  rw [StairLoan.testBit_maskOf] at hb
+  simp [hm] at hb
+
+/-- replay relief (helper-field): a list lies inside `L`, checked against the mask of `L`. -/
+private theorem fieldHPA_forall_mem (A L : List Wire)
+    (h : A.all (fun x => (StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∈ L := by
+  intro x hx
+  have hb := List.all_eq_true.mp h x hx
+  rw [StairLoan.testBit_maskOf] at hb
+  simpa using hb
+
+theorem plain_ready(s:State)(m:List Bool)
+ (hz:∀q∈pad,s.basis q=false)(hb:∀q∈bank,s.basis q=false)(hi:s.basis L.core.cin=false)(ha:regValue acc s.basis=0):
+ WReady acc pad bank L.core.cin src (regValue src s.basis) (run (ReorderedAPlain.build acc pad bank L.core.cin src) m s):=by
+ have f:=ReorderedAPlain.build_triple acc pad bank L.core.cin src lengths.1 lengths.2.2.2 fits s.basis hz hb hi s m ⟨ha,fun _ _=>rfl⟩
+ have away:∀q∈src++pad++bank++[L.core.cin],q∉acc:=fieldHPA_forall_not_mem _ _ (by decide +kernel)
+ refine ⟨f.2.1,?_,?_,?_,?_⟩
+ · exact regValue_congr _ _ _ (fun q hq=>f.2.2 q (away q (by simp [hq])))
+ · intro q hq
+   exact (f.2.2 q (away q (by simp [hq]))).trans (hz q hq)
+ · intro q hq
+   exact (f.2.2 q (away q (by simp [hq]))).trans (hb q hq)
+ · exact (f.2.2 _ (away _ (by simp))).trans hi
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+end ECDSAAdd.Entrant.Ghost3CacheA
+
+end
+
+-- Verified component Ghost3CacheAFrame
+section
+open ECDSAAdd ECDSAAdd.Entrant
+namespace ECDSAAdd.Entrant.Ghost3CacheA
+open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout ReorderedAFixed A161Low4Ghost
+ ControlLoan1589BFFold InverseCarryDevelop ThirdSavedCarryDevelop ManyACarryDevelop
+set_option autoImplicit false
+
+set_option maxRecDepth 100000
+set_option maxHeartbeats 50000000
+set_option linter.unusedSimpArgs false
+attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires A161Low4FixedFold.checked
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+end ECDSAAdd.Entrant.Ghost3CacheA
+
+end
+
+-- Verified component Ghost3KnownA
+section
+open ECDSAAdd ECDSAAdd.Entrant
+namespace ECDSAAdd.Entrant.Ghost3KnownA
+open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout ReorderedAFixed A161Low4Ghost ControlLoan1589BFFold InverseCarryDevelop ThirdSavedCarryDevelop
+set_option autoImplicit false
+
+set_option maxRecDepth 100000
+set_option maxHeartbeats 50000000
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires
+
+abbrev hosts:=Ghost3CacheA.hosts
+abbrev loop:=Ghost3CacheA.loop
+
+def fold:Program:=loop
+
+def rawBody:Program:=measuredFoldQTq L (negP L)++(measuredFoldQTq L (rot128F L)++fold)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def body:Program:=rawBody++ReorderedRecordPadding.program 4 L.core.cin
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+end ECDSAAdd.Entrant.Ghost3KnownA
+
+end
+
+-- Verified component Ghost3SignA
+section
+open ECDSAAdd ECDSAAdd.Entrant
+namespace ECDSAAdd.Entrant.Ghost3SignA
+open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout ReorderedAFixed A161Low4Ghost
+ ControlLoan1589BFFold InverseCarryDevelop ThirdSavedCarryDevelop
+set_option autoImplicit false
+set_option linter.unusedVariables false
+
+set_option maxRecDepth 100000
+set_option maxHeartbeats 50000000
+set_option linter.unusedSimpArgs false
+attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires
+abbrev hosts:=Ghost3CacheA.hosts
+
+
+def suffix:Program:=ReorderedGenericCache.cachedAdd 106 src ((acc.take 138).drop 10) (bank.take 127) hosts L.core.cin++
+ A161Carry.buildPost acc pad bank L.core.cin src++Ghost3CacheA.middle++
+ ReorderedAUnbuild.unbuild 106 acc pad bank L.core.cin src hosts
+
+def loop:Program:=SignAHead.head++suffix
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def fold:Program:=loop
+
+def rawBody:Program:=measuredFoldQTq L (negP L)++(measuredFoldQTq L (rot128F L)++fold)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def body:Program:=rawBody++ReorderedRecordPadding.program 7 L.core.cin
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+end ECDSAAdd.Entrant.Ghost3SignA
+
+end
+
+-- Verified component Ghost3ACounts
+section
+open ECDSAAdd ECDSAAdd.Entrant
+namespace ECDSAAdd.Entrant.Ghost3ACounts
+open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout InverseCarryDevelop ThirdSavedCarryDevelop
+ ManyACarryDevelop ReorderedAFixed ControlLoan1589BFFold
+set_option autoImplicit false
+
+set_option maxHeartbeats 50000000
+set_option maxRecDepth 100000
+attribute [local irreducible] ECDSAAdd.toffoliCount ECDSAAdd.measurementCount
+
+abbrev hosts:=Ghost3CacheA.hosts
+
+theorem cache_counts:
+ toffoliCount (ReorderedGenericCache.cachedAdd 106 src ((acc.take 138).drop 10) (bank.take 127) hosts L.core.cin)=127 ∧
+ measurementCount (ReorderedGenericCache.cachedAdd 106 src ((acc.take 138).drop 10) (bank.take 127) hosts L.core.cin)=127 ∧
+ toffoliCount (ReorderedGenericCache.consumedAdd 106 src ((acc.take 138).drop 10) (bank.take 127) hosts L.core.cin)=21 ∧
+ measurementCount (ReorderedGenericCache.consumedAdd 106 src ((acc.take 138).drop 10) (bank.take 127) hosts L.core.cin)=127:=by
+ have old:=addInPlace_counts src ((acc.take 138).drop 10) (bank.take 127) L.core.cin (by decide) (by decide)
+ rw [←MixedLiteralAdderDevelop.read_add_eq] at old
+ have bal:=ReorderedGenericCache.count_balance 106 src ((acc.take 138).drop 10) (bank.take 127) hosts L.core.cin
+  (by decide) (by decide) (by decide)
+ change toffoliCount (mappedAdd (mappedRead src false) ((acc.take 138).drop 10) (bank.take 127) L.core.cin)=127 ∧
+  measurementCount (mappedAdd (mappedRead src false) ((acc.take 138).drop 10) (bank.take 127) L.core.cin)=127 at old
+ omega
+
+theorem pieces:
+ toffoliCount (ReorderedABuild.build 106 acc pad bank L.core.cin src hosts)=386 ∧
+ measurementCount (ReorderedABuild.build 106 acc pad bank L.core.cin src hosts)=386 ∧
+ toffoliCount (ReorderedAUnbuild.unbuild 106 acc pad bank L.core.cin src hosts)=126 ∧
+ measurementCount (ReorderedAUnbuild.unbuild 106 acc pad bank L.core.cin src hosts)=386:=by
+ have f6:=Acc.fits_prefix acc pad bank L.core.cin 161 138 (Acc.earlyTerm src true 6)
+  (by decide) (fits _ (A161NarrowAcc.terms_mem src).2.2.1) (by decide)
+ have f32:=Acc.fits_prefix acc pad bank L.core.cin 161 161 (Acc.earlyTerm src false 32)
+  (by decide) (fits _ (A161NarrowAcc.terms_mem src).2.2.2) (by decide)
+ have seed:=Acc.seed_counts acc pad bank L.core.cin 161 (Acc.earlyTerm src false 4)
+  lengths.1 (fits _ (A161NarrowAcc.terms_mem src).1).toFitsLen
+ have sub:=Acc.op_counts (acc.take 138) pad bank L.core.cin 138 true (Acc.earlyTerm src true 6) (by decide) f6.toFitsLen
+ have top:=Acc.op_counts (acc.take 161) pad bank L.core.cin 161 false (Acc.earlyTerm src false 32) (by decide) f32.toFitsLen
+ have preInv:=CodexNarrowTailResource.accSub_counts 106 (acc.take 161) pad bank L.core.cin 161 (Acc.earlyTerm src false 32)
+  (by decide) f32.toFitsLen (by decide)
+ have tail:=ReorderedKnownTail.counts src pad ((acc.take 138).drop 6) (bank.take 131) L.core.cin
+  (by decide) (by decide) (by decide) (by decide)
+ have notC:=notRegister_counts ((acc.take 138).drop 10)
+ have cache:=cache_counts
+ change toffoliCount (ReorderedATail.tail acc pad bank L.core.cin src)=0 ∧
+  measurementCount (ReorderedATail.tail acc pad bank L.core.cin src)=131 at tail
+ change toffoliCount (Acc.op (acc.take 138) pad bank L.core.cin 138 true (Acc.earlyTerm src true 6))=131 ∧
+  measurementCount (Acc.op (acc.take 138) pad bank L.core.cin 138 true (Acc.earlyTerm src true 6))=131 at sub
+ change toffoliCount (Acc.op (acc.take 161) pad bank L.core.cin 161 false (Acc.earlyTerm src false 32))=128 ∧
+  measurementCount (Acc.op (acc.take 161) pad bank L.core.cin 161 false (Acc.earlyTerm src false 32))=128 at top
+ change toffoliCount (CodexKnownOnesTail.accSub 106 (acc.take 161) pad bank L.core.cin 161 (Acc.earlyTerm src false 32))=105 ∧
+  measurementCount (CodexKnownOnesTail.accSub 106 (acc.take 161) pad bank L.core.cin 161 (Acc.earlyTerm src false 32))=128 at preInv
+ simp only [ReorderedABuild.build,ReorderedAHead.head,A161Carry.buildPost,
+  ReorderedAUnbuild.unbuild,ReorderedAUnbuild.after,ReorderedConsumedSub.consumed,A161Carry.unbuildPre,
+  toffoliCount_append,measurementCount_append]
+ omega
+
+
+
+end ECDSAAdd.Entrant.Ghost3ACounts
+
+end
+
+-- Verified component Ghost3APhysical
+section
+open ECDSAAdd ECDSAAdd.Entrant
+namespace ECDSAAdd.Entrant.Ghost3APhysical
+open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout InverseCarryDevelop ThirdSavedCarryDevelop
+ ManyACarryDevelop ReorderedAFixed
+set_option autoImplicit false
+
+set_option maxHeartbeats 100000000
+set_option maxRecDepth 100000
+set_option linter.unusedSimpArgs false
+attribute [local irreducible] ECDSAAdd.wires A161Low4FixedFold.checked
+abbrev hosts:=Ghost3CacheA.hosts
+
+/-- replay relief (helper-field): `decide (q ∈ l)` as one bit test of a cached mask. -/
+private theorem fieldHBA_mem_mask (l : List Wire) (q : Wire) :
+    decide (q ∈ l) = (StairLoan.maskOf l).testBit q :=
+  (StairLoan.testBit_maskOf l q).symm
+
+/-- replay relief (helper-field): a list avoids `L`, checked against the mask of `L`. -/
+private theorem fieldHBA_forall_not_mem (A L : List Wire)
+    (h : A.all (fun x => !(StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∉ L := by
+  intro x hx hm
+  have hb := List.all_eq_true.mp h x hx
+  rw [StairLoan.testBit_maskOf] at hb
+  simp [hm] at hb
+
+/-- replay relief (helper-field): a list lies inside `L`, checked against the mask of `L`. -/
+private theorem fieldHBA_forall_mem (A L : List Wire)
+    (h : A.all (fun x => (StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∈ L := by
+  intro x hx
+  have hb := List.all_eq_true.mp h x hx
+  rw [StairLoan.testBit_maskOf] at hb
+  simpa using hb
+
+/-- replay relief (helper-field): mapped bits avoid `L`, checked against the mask of `L`. -/
+private theorem fieldHBA_mapped_not_mem (B : List Arithmetic.MappedBit) (L : List Wire)
+    (h : B.all (fun b => b.wire.all (fun q => !(StairLoan.maskOf L).testBit q)) = true) :
+    ∀ b ∈ B, ∀ q ∈ b.wire, q ∉ L := by
+  intro b hb q hq hm
+  have h1 := List.all_eq_true.mp h b hb
+  rw [Option.mem_def] at hq
+  rw [hq] at h1
+  simp [Option.all, StairLoan.testBit_maskOf, hm] at h1
+
+theorem body_physical:GatePhysical Ghost3KnownA.body:=by
+ have f6:=ReorderedAcc.fits_prefix acc pad bank L.core.cin 161 138 (Acc.earlyTerm src true 6)
+  (by decide) (fits _ (A161NarrowAcc.terms_mem src).2.2.1) (by decide) (by decide)
+ have subP:=ReorderedPhysical.op (acc.take 138) pad bank L.core.cin 138 true (Acc.earlyTerm src true 6) f6
+ have seedP:GatePhysical (Acc.seedOp acc pad 161 (Acc.earlyTerm src false 4)):=by
+  have nd:=Acc.fits_nodup acc pad bank L.core.cin 161 (Acc.earlyTerm src false 4)
+   (fits _ (A161NarrowAcc.terms_mem src).1)
+  exact copyRegister_physical none _ _
+   ((List.nodup_cons.mp nd).2.sublist (List.sublist_append_left _ _)) (by simp)
+ have topP:=Acc.op_prefix_physical acc pad bank L.core.cin 161 161 (Acc.earlyTerm src false 32)
+  (by decide) (fits _ (A161NarrowAcc.terms_mem src).2.2.2) (by decide) false
+ have nd:(L.core.cin::(src++(acc.take 138).drop 10++bank.take 127)).Nodup:=StairLoan.nodup_of_mask _ (by decide +kernel)
+ have cacheP:=ReorderedPhysical.cached 106 src ((acc.take 138).drop 10) (bank.take 127) hosts L.core.cin
+  (by decide) (by decide) (by decide) nd (by
+   intro h hh bad
+   exact (fieldHBA_forall_not_mem _ _ (by decide +kernel) : ∀h∈hosts,h∉bank) h hh (List.mem_of_mem_take bad))
+ have buildP:GatePhysical (ReorderedABuild.build 106 acc pad bank L.core.cin src hosts):=by
+  simp only [ReorderedABuild.build,ReorderedAHead.head,A161Carry.buildPost,gatePhysical_append]
+  exact ⟨⟨⟨seedP,subP⟩,cacheP.1⟩,topP⟩
+ have notP:=notRegister_physical ((acc.take 138).drop 10)
+ have inverseP:GatePhysical (ReorderedConsumedSub.consumed 106 src ((acc.take 138).drop 10) (bank.take 127) hosts L.core.cin):=by
+  simp only [ReorderedConsumedSub.consumed,gatePhysical_append]
+  exact ⟨⟨notP,cacheP.2⟩,notP⟩
+ have tailP:GatePhysical (ReorderedATail.tail acc pad bank L.core.cin src):=by
+  apply KnownOutputAdder.program_physical (mappedRead (src++pad.take 4) false) (ReorderedKnownTail.desired src)
+   ((acc.take 138).drop 6) (bank.take 131) L.core.cin
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · exact StairLoan.nodup_of_mask _ (by decide +kernel)
+  · exact fieldHBA_mapped_not_mem _ _ (by decide +kernel)
+  · exact fieldHBA_mapped_not_mem _ _ (by decide +kernel)
+ have oldInv:=(A161KnownTail.build8_physical acc pad bank L.core.cin src lengths.1 (by decide) fits).2
+ simp only [A161KnownTail.unbuild8,gatePhysical_append] at oldInv
+ have preInv:GatePhysical (A161Carry.unbuildPre acc pad bank L.core.cin src):=oldInv.1.1.1
+ have unbuildP:GatePhysical (ReorderedAUnbuild.unbuild 106 acc pad bank L.core.cin src hosts):=by
+  simp only [ReorderedAUnbuild.unbuild,ReorderedAUnbuild.after,gatePhysical_append]
+  exact ⟨⟨preInv,inverseP⟩,⟨tailP,seedP⟩⟩
+ -- GM: split/join with `gatePhysical_append` only (the `simp … at old` steps cost 25.7 s of kernel time).
+ have base:=aBodyTriple_physical L hw g (List.nodup_cons.mpr ⟨A161Low4FixedFold.ready.1,hn⟩)
+ have b1:=(gatePhysical_append _ _).mp base
+ have b2:=(gatePhysical_append _ _).mp b1.2
+ have f1:=(gatePhysical_append _ _).mp A161Low4FixedFold.fold_physical
+ have f2:=(gatePhysical_append _ _).mp f1.1
+ have midOld:GatePhysical KnownAMidStaged.body:=by
+  unfold GatePhysical
+  intro i hi
+  exact f2.2 i ((KnownSparseFold.Cert.sublist _ _ _ _ _ KnownAMidStaged.cert).subset hi)
+ have midP:GatePhysical Ghost3CacheA.middle:=
+  RelocateResources.physical GhostRelocatedKnown.ports GhostRelocatedKnown.ports_inj KnownAMidStaged.body midOld
+ exact (gatePhysical_append _ _).mpr ⟨(gatePhysical_append _ _).mpr ⟨b1.1,
+  (gatePhysical_append _ _).mpr ⟨b2.1,(gatePhysical_append _ _).mpr ⟨(gatePhysical_append _ _).mpr ⟨buildP,midP⟩,unbuildP⟩⟩⟩,
+  ReorderedPhysical.padding 4 L.core.cin⟩
+
+
+end ECDSAAdd.Entrant.Ghost3APhysical
+
+end
+
+
+end
+
+
+-- Verified relocation of A resources and the high inverse bodies.
+-- Verified component Ghost3ABalance
+section
+open ECDSAAdd ECDSAAdd.Entrant
+namespace ECDSAAdd.Entrant.Ghost3ABalance
+open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout ReorderedAFixed Challenge
+set_option autoImplicit false
+
+set_option maxRecDepth 100000
+set_option maxHeartbeats 50000000
+set_option linter.unusedSimpArgs false
+attribute [local irreducible] ECDSAAdd.toffoliCount ECDSAAdd.measurementCount Challenge.gateSlots
+
+theorem counts:toffoliCount Ghost3SignA.body+3=toffoliCount SignKnownA.body ∧
+ measurementCount Ghost3SignA.body=measurementCount SignKnownA.body:=by
+ have nc:=Ghost3ACounts.cache_counts
+ have oc:=ReorderedACounts.cache_counts
+ have np:=Ghost3ACounts.pieces
+ have op:=ReorderedACounts.pieces
+ have mid:=GhostRelocatedKnown.A.counts
+ change toffoliCount GhostRelocatedKnown.A.program=toffoliCount KnownAMidStaged.body ∧
+  measurementCount GhostRelocatedKnown.A.program=measurementCount KnownAMidStaged.body at mid
+ simp only [Ghost3ACounts.hosts] at nc np
+ simp only [ReorderedACounts.hosts] at oc op
+ simp only [Ghost3SignA.body,Ghost3SignA.rawBody,Ghost3SignA.fold,Ghost3SignA.loop,Ghost3SignA.suffix,Ghost3SignA.hosts,Ghost3CacheA.middle,
+  SignKnownA.body,SignKnownA.rawBody,SignKnownA.fold,SignKnownA.loop,SignKnownA.suffix,toffoliCount_append,measurementCount_append]
+ exact ⟨by omega,by omega⟩
+
+theorem slots:gateSlots Ghost3SignA.body+1=gateSlots SignKnownA.body:=by
+ have nc:=ReorderedSlots.cache 106 src ((acc.take 138).drop 10) (bank.take 127) Ghost3CacheA.hosts L.core.cin
+  (by decide) (by decide) (by decide) Ghost3CacheA.geometry.2.1
+ have oc:=ReorderedSlots.cache 103 src ((acc.take 138).drop 10) (bank.take 127) ReorderedAFixed.hosts L.core.cin
+  (by decide) (by decide) (by decide) ReorderedAFixed.host_geometry.2.1
+ have mid:=RelocateResources.slots GhostRelocatedKnown.ports KnownAMidStaged.body
+ simp only [Ghost3SignA.body,Ghost3SignA.rawBody,Ghost3SignA.fold,Ghost3SignA.loop,Ghost3SignA.suffix,Ghost3SignA.hosts,Ghost3CacheA.middle,
+  SignKnownA.body,SignKnownA.rawBody,SignKnownA.fold,SignKnownA.loop,SignKnownA.suffix,
+  ReorderedAUnbuild.unbuild,ReorderedConsumedSub.consumed,gateSlots_append]
+ change gateSlots GhostRelocatedKnown.A.program=gateSlots KnownAMidStaged.body+8 at mid
+ omega
+
+end ECDSAAdd.Entrant.Ghost3ABalance
+
+end
+
+-- Verified component SignedBodySupportA
+section
+open ECDSAAdd ECDSAAdd.Entrant
+namespace ECDSAAdd.Entrant.Ghost3BodyResources
+open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout Challenge
+set_option autoImplicit false
+
+set_option maxRecDepth 100000
+set_option maxHeartbeats 50000000
+set_option linter.unusedSimpArgs false
+attribute [local irreducible] ECDSAAdd.toffoliCount ECDSAAdd.measurementCount ECDSAAdd.wires Challenge.gateSlots List.toFinset
+
+open ReorderedAFixed in
+theorem a_support:wires Ghost3SignA.body⊆wires Ghost3KnownA.body:=by
+ have loop:wires Ghost3SignA.loop⊆wires Ghost3KnownA.loop:=by
+  have eq:Ghost3KnownA.loop=ReorderedAHead.head acc pad bank L.core.cin src++Ghost3SignA.suffix:=by
+   simp only [Ghost3KnownA.loop,Ghost3CacheA.loop,Ghost3CacheA.build,Ghost3CacheA.unbuild,ReorderedABuild.build,Ghost3KnownA.hosts,Ghost3SignA.suffix,Ghost3SignA.hosts,List.append_assoc]
+  rw [Ghost3SignA.loop,eq,wires_append,wires_append]
+  exact Finset.union_subset_union SignAHeadSupport.support (Finset.Subset.refl _)
+ have pad:wires (ReorderedRecordPadding.program 7 L.core.cin)=wires (ReorderedRecordPadding.program 4 L.core.cin):=by
+  simp [ReorderedRecordPadding.program,List.replicate_succ,wires,Instr.wires,correctionWires]
+ simp only [Ghost3SignA.body,Ghost3SignA.rawBody,Ghost3SignA.fold,Ghost3KnownA.body,Ghost3KnownA.rawBody,
+  Ghost3KnownA.fold,wires_append]
+ rw [pad]
+ repeat' first
+  | exact loop
+  | exact Finset.Subset.refl _
+  | apply Finset.union_subset_union
+
+open ReorderedAFixed in
+theorem a_physical:GatePhysical Ghost3SignA.body:=by
+ -- GM: split/join with `gatePhysical_append` only; `simp … at old ⊢` + `tauto` cost 25 s of kernel time.
+ have old:=Ghost3APhysical.body_physical
+ have head:=SignAHeadResources.physical
+ have pad:=ReorderedPhysical.padding 7 L.core.cin
+ have k1:=(gatePhysical_append _ _).mp old
+ have k2:=(gatePhysical_append _ _).mp k1.1
+ have k3:=(gatePhysical_append _ _).mp k2.2
+ have k4:=(gatePhysical_append _ _).mp k3.2
+ have k5:=(gatePhysical_append _ _).mp k4.1
+ have k6:=(gatePhysical_append _ _).mp k5.1
+ have k7:=(gatePhysical_append _ _).mp k6.1
+ exact (gatePhysical_append _ _).mpr ⟨(gatePhysical_append _ _).mpr ⟨k2.1,
+  (gatePhysical_append _ _).mpr ⟨k3.1,(gatePhysical_append _ _).mpr ⟨head,
+   (gatePhysical_append _ _).mpr ⟨(gatePhysical_append _ _).mpr ⟨(gatePhysical_append _ _).mpr ⟨k7.2,k6.2⟩,k5.2⟩,k4.2⟩⟩⟩⟩,pad⟩
+
+end ECDSAAdd.Entrant.Ghost3BodyResources
+
+end
+
+
+section
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant
+set_option autoImplicit false
+
+set_option maxRecDepth 10000
+set_option maxHeartbeats 5000000
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+
+namespace ECDSAAdd.Entrant.HighUnbuildAResearch
+open ReorderedAFixed InverseCarryDevelop ThirdSavedCarryDevelop ManyACarryDevelop
+attribute [local irreducible] ECDSAAdd.run HighConsumedAResearch.sub
+
+def unbuild(acc:List Wire):Program:=A161Carry.unbuildPre acc pad bank L.core.cin src++
+ HighConsumedAResearch.sub++ReorderedAUnbuild.after acc pad bank L.core.cin src
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+end ECDSAAdd.Entrant.HighUnbuildAResearch
+
+namespace ECDSAAdd.Entrant.HighUnbuildCResearch
+open C163Low4Middle InverseCarryDevelop ThirdSavedCarryDevelop ManyACarryDevelop
+attribute [local irreducible] ECDSAAdd.run HighConsumedCResearch.sub
+
+def unbuild(acc:List Wire):Program:=C163Carry.unbuildPre acc pad bank L.core.cin src++
+ HighConsumedCResearch.sub++ReorderedCUnbuild.after acc pad bank L.core.cin src
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+end ECDSAAdd.Entrant.HighUnbuildCResearch
+
+end
+
+section
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant
+set_option autoImplicit false
+
+set_option maxRecDepth 10000
+set_option maxHeartbeats 5000000
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+
+namespace ECDSAAdd.Entrant.HighCachedLoopAResearch
+open ReorderedAFixed InverseCarryDevelop ThirdSavedCarryDevelop ManyACarryDevelop
+attribute [local irreducible] ECDSAAdd.run
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+end ECDSAAdd.Entrant.HighCachedLoopAResearch
+
+namespace ECDSAAdd.Entrant.HighCachedLoopCResearch
+open C163Low4Middle InverseCarryDevelop ThirdSavedCarryDevelop ManyACarryDevelop
+attribute [local irreducible] ECDSAAdd.run
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+end ECDSAAdd.Entrant.HighCachedLoopCResearch
+
+end
+
+section
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant ECDSAAdd.Baselines
+set_option autoImplicit false
+
+set_option maxRecDepth 10000
+set_option maxHeartbeats 2000000
+set_option linter.unusedSimpArgs false
+namespace ECDSAAdd.Entrant.HighBorrowResourceResearch
+
+theorem quad_support:wires FiniteUniformAdder4Research.fast⊆wires FiniteUniformAdder4Research.original:=by decide +kernel
+
+theorem quad_physical:GatePhysical FiniteUniformAdder4Research.fast:=
+ physicalGateCheck_correct _ (by decide +kernel)
+
+theorem quad_slots:Challenge.gateSlots FiniteUniformAdder4Research.fast+3=
+ Challenge.gateSlots FiniteUniformAdder4Research.original:=by decide +kernel
+
+theorem placed_support(f:Fin 12→Wire):wires (PlacedUniformAdder4Research.fastAt f)⊆
+ wires (PlacedUniformAdder4Research.originalAt f):=by
+ simp only [PlacedUniformAdder4Research.fastAt,PlacedUniformAdder4Research.originalAt,renameProgram_support]
+ exact Finset.image_mono (PlacedUniformAdder4Research.label f) quad_support
+
+theorem placed_physical(f:Fin 12→Wire)(hf:Function.Injective f):GatePhysical (PlacedUniformAdder4Research.fastAt f):=by
+ apply gatePhysical_rename_support _ _ _ quad_physical
+ intro a ha b hb eq
+ exact PlacedUniformAdder4Research.label_inj f hf a (FiniteUniformAdder4Research.support.1 ha)
+  b (FiniteUniformAdder4Research.support.1 hb) eq
+
+theorem placed_slots(f:Fin 12→Wire):Challenge.gateSlots (PlacedUniformAdder4Research.fastAt f)+3=
+ Challenge.gateSlots (PlacedUniformAdder4Research.originalAt f):=by
+ simpa only [PlacedUniformAdder4Research.fastAt,PlacedUniformAdder4Research.originalAt,rename_gateSlots] using quad_slots
+end ECDSAAdd.Entrant.HighBorrowResourceResearch
+
+namespace ECDSAAdd.Entrant.HighConsumedAResearch
+
+theorem support:wires fast⊆wires old:=by
+ have q:=HighBorrowResourceResearch.placed_support ports
+ have e:=congrArg wires shape
+ simp only [wires_append] at e
+ rw [fast,wires_append,wires_append,e]
+ exact Finset.union_subset_union (Finset.union_subset_union (Finset.Subset.refl _) q) (Finset.Subset.refl _)
+
+theorem physical(h:GatePhysical old):GatePhysical fast:=by
+ rw [shape] at h
+ simp only [gatePhysical_append] at h
+ change GatePhysical (pre++PlacedUniformAdder4Research.fastAt ports++post)
+ simp only [gatePhysical_append]
+ exact ⟨⟨h.1.1,HighBorrowResourceResearch.placed_physical ports ports_inj⟩,h.2⟩
+
+theorem slots:Challenge.gateSlots fast+3=Challenge.gateSlots old:=by
+ have h:=congrArg Challenge.gateSlots shape
+ have q:=HighBorrowResourceResearch.placed_slots ports
+ simp only [Challenge.gateSlots_append] at h
+ have g:Challenge.gateSlots fast=Challenge.gateSlots pre+Challenge.gateSlots (PlacedUniformAdder4Research.fastAt ports)+Challenge.gateSlots post:=by
+  simp only [fast,Challenge.gateSlots_append]
+ omega
+
+theorem sub_support:wires sub⊆wires (ReorderedConsumedSub.consumed 106 xs ys cs hs cin):=by
+ have q:wires fast⊆wires (ReorderedGenericCache.consumedAdd 106 xs ys cs hs cin):=by simpa only [old] using support
+ simp only [sub,ReorderedConsumedSub.consumed,wires_append]
+ exact Finset.union_subset_union (Finset.union_subset_union (Finset.Subset.refl _) q) (Finset.Subset.refl _)
+
+theorem sub_physical(h:GatePhysical (ReorderedConsumedSub.consumed 106 xs ys cs hs cin)):GatePhysical sub:=by
+ simp only [ReorderedConsumedSub.consumed,gatePhysical_append] at h
+ change GatePhysical (notRegister ys++fast++notRegister ys)
+ simp only [gatePhysical_append]
+ exact ⟨⟨h.1.1,physical h.1.2⟩,h.2⟩
+
+theorem sub_toffoli:toffoliCount sub+3=toffoliCount (ReorderedConsumedSub.consumed 106 xs ys cs hs cin):=by
+ have q:=toffoli
+ simp only [old] at q
+ simp only [sub,ReorderedConsumedSub.consumed,toffoliCount_append]
+ omega
+
+theorem sub_slots:Challenge.gateSlots sub+3=Challenge.gateSlots (ReorderedConsumedSub.consumed 106 xs ys cs hs cin):=by
+ have q:=slots
+ simp only [old] at q
+ simp only [sub,ReorderedConsumedSub.consumed,Challenge.gateSlots_append]
+ omega
+end ECDSAAdd.Entrant.HighConsumedAResearch
+
+namespace ECDSAAdd.Entrant.HighUnbuildAResearch
+open ReorderedAFixed
+
+theorem support(acc:List Wire)(targetEq:(acc.take 138).drop 10=HighConsumedAResearch.ys):
+ wires (unbuild acc)⊆wires (ReorderedAUnbuild.unbuild 106 acc pad bank L.core.cin src Ghost3CacheA.hosts):=by
+ have q:wires HighConsumedAResearch.sub⊆wires (ReorderedConsumedSub.consumed 106 src ((acc.take 138).drop 10) (bank.take 127) Ghost3CacheA.hosts L.core.cin):=by
+  simpa only [targetEq] using HighConsumedAResearch.sub_support
+ simp only [unbuild,ReorderedAUnbuild.unbuild,wires_append]
+ exact Finset.union_subset_union (Finset.union_subset_union (Finset.Subset.refl _) q) (Finset.Subset.refl _)
+
+theorem physical(acc:List Wire)(targetEq:(acc.take 138).drop 10=HighConsumedAResearch.ys)
+ (h:GatePhysical (ReorderedAUnbuild.unbuild 106 acc pad bank L.core.cin src Ghost3CacheA.hosts)):
+ GatePhysical (unbuild acc):=by
+ simp only [ReorderedAUnbuild.unbuild,gatePhysical_append] at h
+ have oldSub:GatePhysical (ReorderedConsumedSub.consumed 106 HighConsumedAResearch.xs HighConsumedAResearch.ys
+  HighConsumedAResearch.cs HighConsumedAResearch.hs HighConsumedAResearch.cin):=by
+  simpa only [targetEq] using h.1.2
+ have newSub:=HighConsumedAResearch.sub_physical oldSub
+ simp only [unbuild,gatePhysical_append]
+ exact ⟨⟨h.1.1,newSub⟩,h.2⟩
+
+theorem toffoli(acc:List Wire)(targetEq:(acc.take 138).drop 10=HighConsumedAResearch.ys):
+ toffoliCount (unbuild acc)+3=toffoliCount (ReorderedAUnbuild.unbuild 106 acc pad bank L.core.cin src Ghost3CacheA.hosts):=by
+ have q:toffoliCount HighConsumedAResearch.sub+3=toffoliCount (ReorderedConsumedSub.consumed 106 src ((acc.take 138).drop 10) (bank.take 127) Ghost3CacheA.hosts L.core.cin):=by
+  simpa only [targetEq] using HighConsumedAResearch.sub_toffoli
+ simp only [unbuild,ReorderedAUnbuild.unbuild,toffoliCount_append]
+ omega
+
+theorem measurements(acc:List Wire)(targetEq:(acc.take 138).drop 10=HighConsumedAResearch.ys):
+ measurementCount (unbuild acc)=measurementCount (ReorderedAUnbuild.unbuild 106 acc pad bank L.core.cin src Ghost3CacheA.hosts):=by
+ have q:measurementCount HighConsumedAResearch.sub=measurementCount (ReorderedConsumedSub.consumed 106 src ((acc.take 138).drop 10) (bank.take 127) Ghost3CacheA.hosts L.core.cin):=by
+  simpa only [targetEq] using HighConsumedAResearch.sub_measurements
+ simp only [unbuild,ReorderedAUnbuild.unbuild,measurementCount_append]
+ omega
+
+theorem slots(acc:List Wire)(targetEq:(acc.take 138).drop 10=HighConsumedAResearch.ys):
+ Challenge.gateSlots (unbuild acc)+3=Challenge.gateSlots (ReorderedAUnbuild.unbuild 106 acc pad bank L.core.cin src Ghost3CacheA.hosts):=by
+ have q:Challenge.gateSlots HighConsumedAResearch.sub+3=Challenge.gateSlots (ReorderedConsumedSub.consumed 106 src ((acc.take 138).drop 10) (bank.take 127) Ghost3CacheA.hosts L.core.cin):=by
+  simpa only [targetEq] using HighConsumedAResearch.sub_slots
+ simp only [unbuild,ReorderedAUnbuild.unbuild,Challenge.gateSlots_append]
+ omega
+
+
+
+end ECDSAAdd.Entrant.HighUnbuildAResearch
+
+namespace ECDSAAdd.Entrant.HighConsumedCResearch
+
+theorem support:wires fast⊆wires old:=by
+ have q:=HighBorrowResourceResearch.placed_support ports
+ have e:=congrArg wires shape
+ simp only [wires_append] at e
+ rw [fast,wires_append,wires_append,e]
+ exact Finset.union_subset_union (Finset.union_subset_union (Finset.Subset.refl _) q) (Finset.Subset.refl _)
+
+theorem physical(h:GatePhysical old):GatePhysical fast:=by
+ rw [shape] at h
+ simp only [gatePhysical_append] at h
+ change GatePhysical (pre++PlacedUniformAdder4Research.fastAt ports++post)
+ simp only [gatePhysical_append]
+ exact ⟨⟨h.1.1,HighBorrowResourceResearch.placed_physical ports ports_inj⟩,h.2⟩
+
+theorem slots:Challenge.gateSlots fast+3=Challenge.gateSlots old:=by
+ have h:=congrArg Challenge.gateSlots shape
+ have q:=HighBorrowResourceResearch.placed_slots ports
+ simp only [Challenge.gateSlots_append] at h
+ have g:Challenge.gateSlots fast=Challenge.gateSlots pre+Challenge.gateSlots (PlacedUniformAdder4Research.fastAt ports)+Challenge.gateSlots post:=by
+  simp only [fast,Challenge.gateSlots_append]
+ omega
+
+theorem sub_support:wires sub⊆wires (ReorderedConsumedSub.consumed 102 xs ys cs hs cin):=by
+ have q:wires fast⊆wires (ReorderedGenericCache.consumedAdd 102 xs ys cs hs cin):=by simpa only [old] using support
+ simp only [sub,ReorderedConsumedSub.consumed,wires_append]
+ exact Finset.union_subset_union (Finset.union_subset_union (Finset.Subset.refl _) q) (Finset.Subset.refl _)
+
+theorem sub_physical(h:GatePhysical (ReorderedConsumedSub.consumed 102 xs ys cs hs cin)):GatePhysical sub:=by
+ simp only [ReorderedConsumedSub.consumed,gatePhysical_append] at h
+ change GatePhysical (notRegister ys++fast++notRegister ys)
+ simp only [gatePhysical_append]
+ exact ⟨⟨h.1.1,physical h.1.2⟩,h.2⟩
+
+theorem sub_toffoli:toffoliCount sub+3=toffoliCount (ReorderedConsumedSub.consumed 102 xs ys cs hs cin):=by
+ have q:=toffoli
+ simp only [old] at q
+ simp only [sub,ReorderedConsumedSub.consumed,toffoliCount_append]
+ omega
+
+theorem sub_slots:Challenge.gateSlots sub+3=Challenge.gateSlots (ReorderedConsumedSub.consumed 102 xs ys cs hs cin):=by
+ have q:=slots
+ simp only [old] at q
+ simp only [sub,ReorderedConsumedSub.consumed,Challenge.gateSlots_append]
+ omega
+end ECDSAAdd.Entrant.HighConsumedCResearch
+
+namespace ECDSAAdd.Entrant.HighUnbuildCResearch
+open C163Low4Middle
+
+theorem support(acc:List Wire)(targetEq:(acc.take 140).drop 10=HighConsumedCResearch.ys):
+ wires (unbuild acc)⊆wires (ReorderedCUnbuild.unbuild 102 acc pad bank L.core.cin src Ghost3CacheC.hosts):=by
+ have q:wires HighConsumedCResearch.sub⊆wires (ReorderedConsumedSub.consumed 102 src ((acc.take 140).drop 10) (bank.take 129) Ghost3CacheC.hosts L.core.cin):=by
+  simpa only [targetEq] using HighConsumedCResearch.sub_support
+ simp only [unbuild,ReorderedCUnbuild.unbuild,wires_append]
+ exact Finset.union_subset_union (Finset.union_subset_union (Finset.Subset.refl _) q) (Finset.Subset.refl _)
+
+theorem physical(acc:List Wire)(targetEq:(acc.take 140).drop 10=HighConsumedCResearch.ys)
+ (h:GatePhysical (ReorderedCUnbuild.unbuild 102 acc pad bank L.core.cin src Ghost3CacheC.hosts)):
+ GatePhysical (unbuild acc):=by
+ simp only [ReorderedCUnbuild.unbuild,gatePhysical_append] at h
+ have oldSub:GatePhysical (ReorderedConsumedSub.consumed 102 HighConsumedCResearch.xs HighConsumedCResearch.ys
+  HighConsumedCResearch.cs HighConsumedCResearch.hs HighConsumedCResearch.cin):=by
+  simpa only [targetEq] using h.1.2
+ have newSub:=HighConsumedCResearch.sub_physical oldSub
+ simp only [unbuild,gatePhysical_append]
+ exact ⟨⟨h.1.1,newSub⟩,h.2⟩
+
+theorem toffoli(acc:List Wire)(targetEq:(acc.take 140).drop 10=HighConsumedCResearch.ys):
+ toffoliCount (unbuild acc)+3=toffoliCount (ReorderedCUnbuild.unbuild 102 acc pad bank L.core.cin src Ghost3CacheC.hosts):=by
+ have q:toffoliCount HighConsumedCResearch.sub+3=toffoliCount (ReorderedConsumedSub.consumed 102 src ((acc.take 140).drop 10) (bank.take 129) Ghost3CacheC.hosts L.core.cin):=by
+  simpa only [targetEq] using HighConsumedCResearch.sub_toffoli
+ simp only [unbuild,ReorderedCUnbuild.unbuild,toffoliCount_append]
+ omega
+
+theorem measurements(acc:List Wire)(targetEq:(acc.take 140).drop 10=HighConsumedCResearch.ys):
+ measurementCount (unbuild acc)=measurementCount (ReorderedCUnbuild.unbuild 102 acc pad bank L.core.cin src Ghost3CacheC.hosts):=by
+ have q:measurementCount HighConsumedCResearch.sub=measurementCount (ReorderedConsumedSub.consumed 102 src ((acc.take 140).drop 10) (bank.take 129) Ghost3CacheC.hosts L.core.cin):=by
+  simpa only [targetEq] using HighConsumedCResearch.sub_measurements
+ simp only [unbuild,ReorderedCUnbuild.unbuild,measurementCount_append]
+ omega
+
+theorem slots(acc:List Wire)(targetEq:(acc.take 140).drop 10=HighConsumedCResearch.ys):
+ Challenge.gateSlots (unbuild acc)+3=Challenge.gateSlots (ReorderedCUnbuild.unbuild 102 acc pad bank L.core.cin src Ghost3CacheC.hosts):=by
+ have q:Challenge.gateSlots HighConsumedCResearch.sub+3=Challenge.gateSlots (ReorderedConsumedSub.consumed 102 src ((acc.take 140).drop 10) (bank.take 129) Ghost3CacheC.hosts L.core.cin):=by
+  simpa only [targetEq] using HighConsumedCResearch.sub_slots
+ simp only [unbuild,ReorderedCUnbuild.unbuild,Challenge.gateSlots_append]
+ omega
+
+
+
+end ECDSAAdd.Entrant.HighUnbuildCResearch
+
+end
+
+section
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant
+set_option autoImplicit false
+
+set_option maxRecDepth 10000
+set_option maxHeartbeats 5000000
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires A161Low4FixedFold.checked C163Low4Middle.bankChecked
+ ReorderedAPlain.build ReorderedAPlain.unbuild ReorderedABuild.build ReorderedAUnbuild.unbuild
+ ReorderedCPlain.build ReorderedCPlain.unbuild ReorderedCBuild.build ReorderedCUnbuild.unbuild
+ RelocateThreeGhosts.program HighUnbuildAResearch.unbuild HighUnbuildCResearch.unbuild
+ HighConsumedAResearch.sub HighConsumedCResearch.sub
+
+namespace ECDSAAdd.Entrant.HighGhostAResearch
+open ReorderedAFixed A161Low4Ghost Ghost3CacheA InverseCarryDevelop ThirdSavedCarryDevelop ManyACarryDevelop
+open Arithmetic.CuccaroStreamedSquareWideLayout ControlLoan1589BFFold
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+end ECDSAAdd.Entrant.HighGhostAResearch
+
+namespace ECDSAAdd.Entrant.HighGhostCResearch
+open ReorderedCFixed C163Low4Middle Ghost3CacheC InverseCarryDevelop ThirdSavedCarryDevelop ManyACarryDevelop
+open Arithmetic.CuccaroStreamedSquareWideLayout ControlLoan1589BFFold
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+end ECDSAAdd.Entrant.HighGhostCResearch
+
+end
+
+
+end
+end
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic
+set_option maxRecDepth 20000
+set_option maxHeartbeats 4000000
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+namespace ECDSAAdd.Entrant.R2SqEp760
+open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout ControlledPointLayout
+attribute [local irreducible] run wires
+def sqRet (L : CuccaroStreamedSquareWideLayout) : Wire := L.foldPad.getD 239 0
+/-- Its body host: extension wire 130 (physically `poolWire 1363`). -/
+def sqHost (ext : List Wire) : Wire := ext.getD 130 0
+def sqSwap (L : CuccaroStreamedSquareWideLayout) (ext : List Wire) : Equiv.Perm Wire :=
+  Equiv.swap (sqRet L) (sqHost ext)
+def bodySwap (L : CuccaroStreamedSquareWideLayout) (ext : List Wire) (B : Program) : Program :=
+  renameProgram (sqSwap L ext) B
+
+end ECDSAAdd.Entrant.R2SqEp760
+end
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic
+namespace ECDSAAdd.Entrant.C163Low4Branch
+open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout R2SqEp760
+set_option autoImplicit false
+
+set_option maxRecDepth 100000
+set_option maxHeartbeats 50000000
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires
+def branch (L:CuccaroStreamedSquareWideLayout) (ext:List Wire) (control:Wire) (bodyProgram:Program):Program:=
+ OwnDiagAll12Square.gPrep L++ParkCopyS.withLowK2S L ext control L.core.sum L.core.product
+  (bodySwap L ext bodyProgram)++OwnDiagAll12Square.gClear L
+
+end ECDSAAdd.Entrant.C163Low4Branch
+end
+section
+
+
+
+-- Program suffix and public entry share one replay module; original scopes are retained.
+section
+section
+section
+section
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Arithmetic
+-- Verified component KnownStage
+section
+
+-- Two retained inner-sum witnesses replace outer carry producers32 and33.
+-- Exact support, phase, record, T/M/S and physicality proofs checked separately.
+section
+
+-- Verified sum-inner carry component AffineProductReplacement
+section
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.RecordedQuantum
+namespace ECDSAAdd.Entrant.AffineProductReplacementResearch
+set_option autoImplicit false
+set_option maxHeartbeats 2000000
+set_option linter.unusedSimpArgs false
+
+def parity : List Wire → BasisState → Bool
+ | [],_=>false
+ | q::qs,s=>s q ^^ parity qs s
+
+def load (xs:List Wire) (t:Wire):Program:=xs.map (fun q=>Instr.CX q t)
+
+theorem parity_write (xs:List Wire) (t:Wire) (s:BasisState) (v:Bool)
+ (off:∀q∈xs,q≠t):parity xs (writeBit s t v)=parity xs s:=by
+ induction xs with
+ | nil=>rfl
+ | cons q qs ih=>
+  have hq:q≠t:=off q (by simp)
+  have hqs:∀a∈qs,a≠t:=fun a ha=>off a (by simp [ha])
+  simp only [parity]
+  rw [ih hqs]
+  simp [writeBit,Function.update,hq]
+
+theorem load_run (xs:List Wire) (t:Wire) (s:State) (m:List Bool)
+ (off:∀q∈xs,q≠t):
+ run (load xs t) m s=⟨s.phase,writeBit s.basis t (s.basis t ^^ parity xs s.basis)⟩:=by
+ induction xs generalizing s with
+ | nil=>
+  apply State.extensionality
+  · rfl
+  · funext q;simp [load,run,parity,writeBit]
+ | cons q qs ih=>
+  have hq:q≠t:=off q (by simp)
+  have hqs:∀a∈qs,a≠t:=fun a ha=>off a (by simp [ha])
+  simp only [load,List.map_cons,run]
+  rw [show run (List.map (fun q=>Instr.CX q t) qs) m _=_ from ih _ hqs]
+  rw [parity_write qs t s.basis _ hqs]
+  simp [parity,writeBit,Function.update_idem,
+   Bool.xor_assoc]
+
+theorem equivalent (xs:List Wire) (a b t:Wire) (s:State) (m n:List Bool)
+ (off:∀q∈xs,q≠t) (h:parity xs s.basis=(s.basis a && s.basis b)):
+ run (load xs t) m s=run [.CCX a b t] n s:=by
+ rw [load_run xs t s m off,h]
+ rfl
+
+theorem counts (xs:List Wire) (t:Wire):
+ toffoliCount (load xs t)=0 ∧ measurementCount (load xs t)=0:=by
+ induction xs with
+ | nil=>simp [load,toffoliCount,measurementCount]
+ | cons q qs ih=>simpa [load,toffoliCount,measurementCount] using ih
+
+theorem physical (xs:List Wire) (t:Wire) (off:∀q∈xs,q≠t):GatePhysical (load xs t):=by
+ intro i hi
+ obtain ⟨q,hq,rfl⟩:=List.mem_map.mp hi
+ simpa [PhysicalInstr,ProperGate] using off q hq
+
+
+
+
+end ECDSAAdd.Entrant.AffineProductReplacementResearch
+end
+
+-- Verified sum-inner carry component SumInnerCarryRelations
+section
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant
+set_option maxHeartbeats 2000000
+namespace ECDSAAdd.Entrant.SumInnerCarryRelations
+/-- The retained 33-bit inner split exposes two affine relations in the rebuilt outer sum. -/
+theorem invF_bits33 (R : KRegs)(hh : R.h=33)(hs : 1<R.S.length)(ht : 1<R.T.length)
+ (v : Nat)(st : BasisState)(inv : R.invF v st) :
+ st (R.S.getD 0 0)=(v.testBit 0 ^^ v.testBit 33) ∧
+ (st (R.S.getD 1 0) ^^ st (R.T.getD 1 0))=(v.testBit 1 ^^ v.testBit 34) := by
+ have k:=InnerLinearCopy.lower_two_identities (v%2^33) (v/2^33)
+ have ss:=inv.1;have tt:=inv.2
+ change regValue R.S st=v%2^R.h+v/2^R.h at ss
+ change regValue R.T st=2*(v%2^R.h)*(v/2^R.h) at tt
+ rw [hh]at ss tt
+ rw [InnerLinearCopy.register_testBit R.S 0 st (by omega),
+  InnerLinearCopy.register_testBit R.S 1 st hs,InnerLinearCopy.register_testBit R.T 1 st ht,ss,tt]
+ simpa only [Nat.testBit_mod_two_pow,Nat.testBit_div_two_pow,Nat.reduceLT,
+  decide_true,Bool.true_and,Nat.reduceAdd]using k
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+end ECDSAAdd.Entrant.SumInnerCarryRelations
+end
+
+-- Verified sum-inner carry component SparseAffineCarryAdder
+section
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant
+namespace ECDSAAdd.Entrant.SparseAffineCarryAdder
+open AffineProductReplacementResearch
+set_option maxHeartbeats 4000000
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+
+def carries : List Wire → List Wire → Bool → BasisState → List Bool
+ | a::as,b::bs,c,s =>
+   let k:=carryBit (s a) (s b) c
+   k::carries as bs k s
+ | _,_,_,_=>[]
+
+def witnesses : List (Option (List Wire)) → List Wire
+ | []=>[]
+ | none::ps=>witnesses ps
+ | some qs::ps=>qs++witnesses ps
+
+def Ready : List (Option (List Wire)) → List Bool → BasisState → Prop
+ | [],_,_=>True
+ | none::ps,_::ks,s=>Ready ps ks s
+ | some qs::ps,k::ks,s=>parity qs s=k ∧ Ready ps ks s
+ | _::_,[],_=>False
+
+def head (p:Option (List Wire)) (a b cin c:Wire):Program:=
+ match p with | none=>majority a b cin c | some qs=>load qs c
+
+def program : List (Option (List Wire)) → List Wire → List Wire → List Wire → Wire → Program
+ | p::ps,a::a'::as,b::b'::bs,c::cs,cin=>
+   head p a b cin c++program ps (a'::as) (b'::bs) cs c++eraseCarry a b cin c++[.CX a b,.CX cin b]
+ | _,xs,ys,cs,cin=>addInPlace xs ys cs cin
+
+theorem carries_congr (xs ys:List Wire)(c:Bool)(s t:BasisState)
+ (hx:∀q∈xs,s q=t q)(hy:∀q∈ys,s q=t q):carries xs ys c s=carries xs ys c t:=by
+ induction xs generalizing ys c with
+ | nil=>rfl
+ | cons x xs ih=>
+  cases ys with
+  | nil=>rfl
+  | cons y ys=>
+   simp only [carries,hx x (by simp),hy y (by simp)]
+   rw [ih ys _ (fun q hq=>hx q (by simp [hq])) (fun q hq=>hy q (by simp [hq]))]
+
+theorem parity_congr (qs:List Wire)(s t:BasisState)(h:∀q∈qs,s q=t q):parity qs s=parity qs t:=by
+ induction qs with
+ | nil=>rfl
+ | cons q qs ih=>
+  simp only [parity,h q (by simp)]
+  rw [ih (fun a ha=>h a (by simp [ha]))]
+
+theorem ready_congr (ps:List (Option (List Wire)))(ks:List Bool)(s t:BasisState)
+ (h:∀q∈witnesses ps,s q=t q)(r:Ready ps ks s):Ready ps ks t:=by
+ induction ps generalizing ks with
+ | nil=>trivial
+ | cons p ps ih=>
+  cases ks with
+  | nil=>simp [Ready] at r
+  | cons k ks=>
+   cases p with
+   | none=>exact ih ks (fun q hq=>h q hq) r
+   | some qs=>
+    refine ⟨?_,ih ks (fun q hq=>h q (by simp [witnesses,hq])) r.2⟩
+    rw [←parity_congr qs s t (fun q hq=>h q (by simp [witnesses,hq]))]
+    exact r.1
+
+theorem head_measurements (p:Option (List Wire))(a b cin c:Wire):measurementCount (head p a b cin c)=0:=by
+ cases p with
+ | none=>simp [head,majority,measurementCount]
+ | some qs=>exact (counts qs c).2
+
+theorem head_run (p:Option (List Wire))(a b cin c:Wire)(s:State)(m:List Bool)
+ (nd:[a,b,cin,c].Nodup)(off:∀qs,p=some qs→∀q∈qs,q≠c)
+ (h:∀qs,p=some qs→parity qs s.basis=carryBit (s.basis a) (s.basis b) (s.basis cin)):
+ run (head p a b cin c) m s=run (majority a b cin c) m s:=by
+ cases p with
+ | none=>rfl
+ | some qs=>
+  rw [head,load_run qs c s m (off qs rfl),majority_correct a b cin c nd s m,h qs rfl]
+
+theorem measurement_eq (ps:List (Option (List Wire)))(xs ys cs:List Wire)(cin:Wire):
+ measurementCount (program ps xs ys cs cin)=measurementCount (addInPlace xs ys cs cin):=by
+ induction ps generalizing xs ys cs cin with
+ | nil=>rfl
+ | cons p ps ih=>
+  cases xs with
+  | nil=>rfl
+  | cons a xs=>
+   cases xs with
+   | nil=>rfl
+   | cons a' xs=>
+    cases ys with
+    | nil=>rfl
+    | cons b ys=>
+     cases ys with
+     | nil=>rfl
+     | cons b' ys=>
+      cases cs with
+      | nil=>rfl
+      | cons c cs=>
+       simp only [program,addInPlace,measurementCount_append,head_measurements,
+        KnownSumCarry.majority_mc,ih]
+
+ theorem equivalent (ps:List (Option (List Wire)))(xs ys cs:List Wire)(cin:Wire)
+ (nd:(cin::(xs++ys++cs)).Nodup)(hl:xs.length=ys.length)(hc:cs.length+1=ys.length)
+ (off:∀q∈witnesses ps,q∉cs)
+ (s:State)(m:List Bool)(clean:∀q∈cs,s.basis q=false)
+ (ready:Ready ps (carries xs ys (s.basis cin) s.basis) s.basis):
+ run (program ps xs ys cs cin) m s=run (addInPlace xs ys cs cin) m s:=by
+ induction ps generalizing xs ys cs cin s m with
+ | nil=>rfl
+ | cons p ps ih=>
+  cases xs with
+  | nil=>rfl
+  | cons a xs=>
+   cases xs with
+   | nil=>rfl
+   | cons a' xs=>
+    cases ys with
+    | nil=>simp at hl
+    | cons b ys=>
+     cases ys with
+     | nil=>simp at hl
+     | cons b' ys=>
+      cases cs with
+      | nil=>rfl
+      | cons c cs=>
+       have cnt:=List.nodup_iff_count.mp nd
+       have h4:[a,b,cin,c].Nodup:=by
+        apply List.nodup_iff_count.mpr
+        intro q;have h:=cnt q
+        simp only [List.count_cons,List.count_append,List.count_nil] at h ⊢
+        omega
+       have nt:(c::((a'::xs)++(b'::ys)++cs)).Nodup:=by
+        apply List.nodup_iff_count.mpr
+        intro q;have h:=cnt q
+        simp only [List.count_cons,List.count_append] at h ⊢
+        omega
+       have nexs:∀q∈a'::xs,q≠c:=by
+        intro q hq bad
+        have h:=cnt c;subst q
+        have pos:=List.count_pos_iff.mpr hq
+        simp only [List.count_cons,List.count_append,beq_self_eq_true,if_true] at h pos
+        omega
+       have neys:∀q∈b'::ys,q≠c:=by
+        intro q hq bad
+        have h:=cnt c;subst q
+        have pos:=List.count_pos_iff.mpr hq
+        simp only [List.count_cons,List.count_append,beq_self_eq_true,if_true] at h pos
+        omega
+       have necs:∀q∈cs,q≠c:=by
+        intro q hq bad
+        have h:=cnt c;subst q
+        have pos:=List.count_pos_iff.mpr hq
+        simp only [List.count_cons,List.count_append,beq_self_eq_true,if_true] at h pos
+        omega
+       have sub:∀q∈witnesses ps,q∈witnesses (p::ps):=by
+        intro q hq
+        cases p with
+        | none=>exact hq
+        | some qs=>exact List.mem_append_right qs hq
+       have woff:∀qs,p=some qs→∀q∈qs,q≠c:=by
+        intro qs hp q hq bad
+        exact off q (by simp [hp,witnesses,hq]) (by simp [bad])
+       let K:=carryBit (s.basis a) (s.basis b) (s.basis cin)
+       let u:State:=⟨s.phase,writeBit s.basis c K⟩
+       have keep(q:Wire)(hq:q≠c):u.basis q=s.basis q:=by simp [u,writeBit,hq]
+       have uc:u.basis c=K:=by simp [u,writeBit]
+       have tailReady:Ready ps (carries (a'::xs) (b'::ys) K s.basis) s.basis:=by
+        cases p with
+        | none=>exact ready
+        | some qs=>exact ready.2
+       have pre(mm:List Bool):run (head p a b cin c) mm s=u:=by
+        rw [head_run p a b cin c s mm h4 woff]
+        · rw [majority_correct a b cin c h4 s mm]
+          simp [u,K,clean c (by simp)]
+        · intro qs hp
+          cases p with
+          | none=>simp at hp
+          | some ws=>
+           have eq:ws=qs:=Option.some.inj hp
+           subst qs
+           exact ready.1
+       have old(mm:List Bool):run (majority a b cin c) mm s=u:=by
+        rw [majority_correct a b cin c h4 s mm]
+        simp [u,K,clean c (by simp)]
+       have readyU:Ready ps (carries (a'::xs) (b'::ys) (u.basis c) u.basis) u.basis:=by
+        rw [uc,←carries_congr (a'::xs) (b'::ys) K s.basis u.basis
+          (fun q hq=>(keep q (nexs q hq)).symm) (fun q hq=>(keep q (neys q hq)).symm)]
+        apply ready_congr ps _ s.basis u.basis _ tailReady
+        intro q hq
+        exact (keep q (fun bad=>off q (sub q hq) (by simp [bad]))).symm
+       have cl:∀q∈cs,u.basis q=false:=by
+        intro q hq
+        rw [keep q (necs q hq)]
+        exact clean q (by simp [hq])
+       have tail(mm:List Bool):=ih (a'::xs) (b'::ys) cs c nt
+        (by simpa using hl) (by simpa using hc)
+        (fun q hq hcs=>off q (sub q hq) (by simp [hcs])) u mm cl readyU
+       simp only [program,addInPlace,List.append_assoc,run_append,run_take,
+        head_measurements,KnownSumCarry.majority_mc,List.take_zero,List.drop_zero,
+        measurement_eq]
+       rw [pre,old,tail]
+       rw [run_take]
+
+def removed : List (Option (List Wire)) → List Wire → List Wire → List Wire → Nat
+ | p::ps,_a::a'::as,_b::b'::bs,_c::cs=>(if p.isSome then 1 else 0)+removed ps (a'::as) (b'::bs) cs
+ | _,_,_,_=>0
+
+theorem head_toffoli (p:Option (List Wire))(a b cin c:Wire):
+ toffoliCount (head p a b cin c)+(if p.isSome then 1 else 0)=1:=by
+ cases p with
+ | none=>simp [head,majority,toffoliCount]
+ | some qs=>simp [head,(counts qs c).1]
+
+theorem toffoli_eq (ps:List (Option (List Wire)))(xs ys cs:List Wire)(cin:Wire):
+ toffoliCount (program ps xs ys cs cin)+removed ps xs ys cs=toffoliCount (addInPlace xs ys cs cin):=by
+ induction ps generalizing xs ys cs cin with
+ | nil=>simp [program,removed]
+ | cons p ps ih=>
+  cases xs with
+  | nil=>simp [program,removed]
+  | cons a xs=>
+   cases xs with
+   | nil=>simp [program,removed]
+   | cons a' xs=>
+    cases ys with
+    | nil=>simp [program,removed]
+    | cons b ys=>
+     cases ys with
+     | nil=>simp [program,removed]
+     | cons b' ys=>
+      cases cs with
+      | nil=>simp [program,removed]
+      | cons c cs=>
+       have h:=head_toffoli p a b cin c
+       have t:=ih (a'::xs) (b'::ys) cs c
+       have old:toffoliCount (majority a b cin c)=1:=by simp [majority,toffoliCount]
+       simp only [program,removed,addInPlace,toffoliCount_append,old]
+       omega
+
+
+
+
+end ECDSAAdd.Entrant.SparseAffineCarryAdder
+end
+
+-- Verified sum-inner carry component SparseAffineCarryFacts
+section
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant
+namespace ECDSAAdd.Entrant.SparseAffineCarryAdder
+open Arithmetic.KnownOutputAdder
+open AffineProductReplacementResearch
+set_option maxHeartbeats 4000000
+set_option linter.unusedSimpArgs false
+
+theorem next_sum (xs ys:List Wire)(c:Bool)(st:BasisState)(i:Nat)
+ (hl:xs.length=ys.length)(hi:i+1<ys.length):
+ (sumBits (mappedRead xs false) ys c st).getD (i+1) false=
+ sumBit (st (xs.getD (i+1) 0)) (st (ys.getD (i+1) 0)) ((carries xs ys c st).getD i false):=by
+ induction i generalizing xs ys c with
+ | zero=>
+  cases xs with
+  | nil=>simp only [List.length_cons,List.length_nil] at hl hi;omega
+  | cons x xs=>
+   cases ys with
+   | nil=>simp at hi
+   | cons y ys=>
+    cases xs with
+    | nil=>simp only [List.length_cons,List.length_nil] at hl hi;omega
+    | cons x' xs=>
+     cases ys with
+     | nil=>simp at hi
+     | cons y' ys=>simp [sumBits,mappedRead,MappedBit.value,carries]
+ | succ i ih=>
+  cases xs with
+  | nil=>simp only [List.length_cons,List.length_nil] at hl hi;omega
+  | cons x xs=>
+   cases ys with
+   | nil=>simp at hi
+   | cons y ys=>
+    simpa [sumBits,mappedRead,MappedBit.value,carries,Nat.add_assoc] using
+     ih xs ys (carryBit (st x) (st y) c) (by simpa using hl) (by simp at hi;omega)
+
+theorem carry_from_next_sum (xs ys:List Wire)(c:Bool)(st:BasisState)(i:Nat)
+ (hl:xs.length=ys.length)(hi:i+1<ys.length):
+ (carries xs ys c st).getD i false=
+ ((((regValue xs st+regValue ys st+c.toNat).testBit (i+1)) ^^ st (xs.getD (i+1) 0)) ^^ st (ys.getD (i+1) 0)):=by
+ have k:=next_sum xs ys c st i hl hi
+ have full:(sumBits (mappedRead xs false) ys c st).getD (i+1) false=
+  (regValue xs st+regValue ys st+c.toNat).testBit (i+1):=by
+  rw [←MixedLiteralAdderDevelop.boolValue_bit,sumBits_value _ _ _ _ (by simp [mappedRead,hl]),mappedRead_value]
+  rw [Nat.testBit_mod_two_pow]
+  simp [hi]
+ rw [full]at k
+ rw [k]
+ unfold sumBit
+ cases st (xs.getD (i+1) 0) <;> cases st (ys.getD (i+1) 0) <;>
+  cases (carries xs ys c st).getD i false <;> rfl
+theorem carries_length (xs ys:List Wire)(c:Bool)(st:BasisState)(hl:xs.length=ys.length):
+ (carries xs ys c st).length=ys.length:=by
+ induction xs generalizing ys c with
+ | nil=>have e:ys=[]:=List.eq_nil_of_length_eq_zero hl.symm;subst ys;rfl
+ | cons x xs ih=>
+  cases ys with
+  | nil=>simp at hl
+  | cons y ys=>simp [carries,ih ys _ (by simpa using hl)]
+
+theorem ready_of_getD (ps:List (Option (List Wire)))(ks:List Bool)(st:BasisState)
+ (hl:ps.length≤ks.length)
+ (h:∀i qs,ps.getD i none=some qs→parity qs st=ks.getD i false):Ready ps ks st:=by
+ induction ps generalizing ks with
+ | nil=>trivial
+ | cons p ps ih=>
+  cases ks with
+  | nil=>simp at hl
+  | cons k ks=>
+   have t:Ready ps ks st:=ih ks (by simp only [List.length_cons] at hl;omega)
+    (fun i qs hi=>by simpa using h (i+1) qs (by simpa using hi))
+   cases p with
+   | none=>exact t
+   | some qs=>exact ⟨by simpa using h 0 qs rfl,t⟩
+
+
+
+end ECDSAAdd.Entrant.SparseAffineCarryAdder
+end
+
+-- Verified sum-inner carry component SparseAffineCarryResources
+section
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant
+namespace ECDSAAdd.Entrant.SparseAffineCarryAdder
+set_option maxHeartbeats 4000000
+set_option linter.unusedSimpArgs false
+
+theorem removed_eq_count (ps:List (Option (List Wire)))(xs ys cs:List Wire)
+ (hl:xs.length=ys.length)(hc:cs.length+1=ys.length)(hp:ps.length<ys.length):
+ removed ps xs ys cs=ps.countP Option.isSome:=by
+ induction ps generalizing xs ys cs with
+ | nil=>simp [removed]
+ | cons p ps ih=>
+  cases xs with
+  | nil=>simp only [List.length_nil] at hl;omega
+  | cons a xs=>
+   cases ys with
+   | nil=>simp at hl
+   | cons b ys=>
+    cases xs with
+    | nil=>simp only [List.length_cons,List.length_nil] at hl hp;omega
+    | cons a' xs=>
+     cases ys with
+     | nil=>simp only [List.length_cons,List.length_nil] at hl hp;omega
+     | cons b' ys=>
+      cases cs with
+      | nil=>simp only [List.length_cons,List.length_nil] at hc;omega
+      | cons c cs=>
+       rw [removed,ih (a'::xs) (b'::ys) cs (by simpa using hl) (by simpa using hc)
+        (by simp only [List.length_cons] at hp ⊢;omega)]
+       simp [List.countP_cons,Nat.add_comm]
+
+ theorem savings (ps:List (Option (List Wire)))(xs ys cs:List Wire)(cin:Wire)
+ (hl:xs.length=ys.length)(hc:cs.length+1=ys.length)(hp:ps.length<ys.length):
+ toffoliCount (program ps xs ys cs cin)+ps.countP Option.isSome=toffoliCount (addInPlace xs ys cs cin):=by
+ rw [←removed_eq_count ps xs ys cs hl hc hp]
+ exact toffoli_eq ps xs ys cs cin
+
+end ECDSAAdd.Entrant.SparseAffineCarryAdder
+end
+
+-- Verified sum-inner carry component SparseAffineCarryGeometry
+section
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant
+namespace ECDSAAdd.Entrant.SparseAffineCarryAdder
+set_option maxHeartbeats 4000000
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+
+theorem physical (ps:List (Option (List Wire)))(xs ys cs:List Wire)(cin:Wire)
+ (off:∀q∈witnesses ps,q∉cs)(old:GatePhysical (addInPlace xs ys cs cin)):
+ GatePhysical (program ps xs ys cs cin):=by
+ induction ps generalizing xs ys cs cin with
+ | nil=>exact old
+ | cons p ps ih=>
+  cases xs with
+  | nil=>exact old
+  | cons a xs=>
+   cases xs with
+   | nil=>exact old
+   | cons a' xs=>
+    cases ys with
+    | nil=>exact old
+    | cons b ys=>
+     cases ys with
+     | nil=>exact old
+     | cons b' ys=>
+      cases cs with
+      | nil=>exact old
+      | cons c cs=>
+       simp only [addInPlace,gatePhysical_append] at old
+       have sub:∀q∈witnesses ps,q∈witnesses (p::ps):=by
+        intro q hq
+        cases p with
+        | none=>exact hq
+        | some qs=>exact List.mem_append_right qs hq
+       have hp:GatePhysical (head p a b cin c):=by
+        cases p with
+        | none=>exact old.1.1.1
+        | some qs=>
+         exact AffineProductReplacementResearch.physical qs c (fun q hq bad=>
+          off q (by simp [witnesses,hq]) (by simp [bad]))
+       simp only [program,gatePhysical_append]
+       exact ⟨⟨⟨hp,ih (a'::xs) (b'::ys) cs c
+        (fun q hq hcs=>off q (sub q hq) (by simp [hcs])) old.1.1.2⟩,old.1.2⟩,old.2⟩
+theorem load_support (qs:List Wire)(c:Wire):
+ wires (AffineProductReplacementResearch.load qs c)⊆insert c qs.toFinset:=by
+ induction qs with
+ | nil=>simp [AffineProductReplacementResearch.load,wires]
+ | cons q qs ih=>
+  intro v hv
+  simp only [AffineProductReplacementResearch.load,List.map_cons,wires,Instr.wires,
+   Finset.mem_union,Finset.mem_insert,Finset.mem_singleton] at hv
+  rcases hv with h|h
+  · rcases h with rfl|rfl <;> simp
+  · have h:=ih h
+    simpa only [Finset.mem_insert,List.mem_toFinset,List.mem_cons] using
+     (show v=c ∨ v=q ∨ v∈qs from by
+      simp only [Finset.mem_insert,List.mem_toFinset]at h
+      tauto)
+
+theorem head_support (p:Option (List Wire))(a b cin c:Wire):
+ wires (head p a b cin c)⊆wires (majority a b cin c)∪(p.getD []).toFinset:=by
+ cases p with
+ | none=>exact Finset.subset_union_left
+ | some qs=>
+  intro q hq
+  have h:=load_support qs c hq
+  simp only [Finset.mem_insert,List.mem_toFinset] at h
+  rcases h with rfl|h
+  · simp [majority,wires,Instr.wires]
+  · exact Finset.mem_union_right _ (by simpa using h)
+
+theorem support (ps:List (Option (List Wire)))(xs ys cs:List Wire)(cin:Wire):
+ wires (program ps xs ys cs cin)⊆wires (addInPlace xs ys cs cin)∪(witnesses ps).toFinset:=by
+ induction ps generalizing xs ys cs cin with
+ | nil=>exact Finset.subset_union_left
+ | cons p ps ih=>
+  cases xs with
+  | nil=>exact Finset.subset_union_left
+  | cons a xs=>
+   cases xs with
+   | nil=>exact Finset.subset_union_left
+   | cons a' xs=>
+    cases ys with
+    | nil=>exact Finset.subset_union_left
+    | cons b ys=>
+     cases ys with
+     | nil=>exact Finset.subset_union_left
+     | cons b' ys=>
+      cases cs with
+      | nil=>exact Finset.subset_union_left
+      | cons c cs=>
+       have hd:=head_support p a b cin c
+       have ht:=ih (a'::xs) (b'::ys) cs c
+       have we:witnesses (p::ps)=p.getD []++witnesses ps:=by cases p <;> rfl
+       intro q hq
+       have h1:=@hd q;have h2:=@ht q
+       simp only [program,addInPlace,wires_append,Finset.mem_union,we,List.toFinset_append] at hq ⊢
+       simp only [Finset.mem_union] at h1 h2
+       tauto
+
+
+end ECDSAAdd.Entrant.SparseAffineCarryAdder
+end
+
+-- Verified sum-inner carry component SumInnerSparseCertificate
+section
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant
+namespace ECDSAAdd.Entrant.SumInnerSparseCertificate
+open SparseAffineCarryAdder AffineProductReplacementResearch
+set_option maxHeartbeats 4000000
+set_option linter.unusedSimpArgs false
+
+def w32 (xs ys:List Wire)(saved:Wire):List Wire:=
+ [saved,ys.getD 0 0,xs.getD 0 0,ys.getD 33 0,xs.getD 33 0]
+def w33 (xs ys:List Wire)(saved cross tq:Wire):List Wire:=
+ [saved,cross,ys.getD 1 0,xs.getD 1 0,tq,ys.getD 34 0,xs.getD 34 0]
+def patches (xs ys:List Wire)(s0 s1 t1 tq:Wire):List (Option (List Wire)):=
+ [some [tq]]++List.replicate 31 none++[some (w32 xs ys s0),some (w33 xs ys s1 t1 tq)]
+
+theorem xor_resolve (a b c:Bool)(h:a=(b ^^ c)):c=(a ^^ b):=by
+ rw [h]
+ cases b <;> cases c <;> rfl
+
+theorem witness32 (xs ys:List Wire)(saved:Wire)(st:BasisState)(A B:Nat)
+ (hv:st saved=((A+B).testBit 0 ^^ (A+B).testBit 33))
+ (xb:∀i,i<xs.length→st (xs.getD i 0)=B.testBit i)
+ (yb:∀i,i<ys.length→st (ys.getD i 0)=A.testBit i)
+ (xl:34≤xs.length)(yl:34≤ys.length):
+ parity (w32 xs ys saved) st=(((A+B).testBit 33 ^^ B.testBit 33) ^^ A.testBit 33):=by
+ simp only [w32,parity,Bool.xor_false]
+ rw [hv,yb 0 (by omega),xb 0 (by omega),yb 33 (by omega),xb 33 (by omega),
+  (InnerLinearCopy.lower_two_identities A B).1]
+ simp [Bool.xor_assoc,Bool.xor_comm,Bool.xor_left_comm]
+
+theorem witness33 (xs ys:List Wire)(saved cross tq:Wire)(st:BasisState)(A B:Nat)
+ (hv:(st saved ^^ st cross)=((A+B).testBit 1 ^^ (A+B).testBit 34))
+ (ht:st tq=(2*A*B).testBit 1)
+ (xb:∀i,i<xs.length→st (xs.getD i 0)=B.testBit i)
+ (yb:∀i,i<ys.length→st (ys.getD i 0)=A.testBit i)
+ (xl:35≤xs.length)(yl:35≤ys.length):
+ parity (w33 xs ys saved cross tq) st=(((A+B).testBit 34 ^^ B.testBit 34) ^^ A.testBit 34):=by
+ have bit: (A+B).testBit 1=((A.testBit 1 ^^ B.testBit 1) ^^ st tq):=by
+  apply xor_resolve _ _ _
+  simpa only [ht,Bool.xor_comm] using (InnerLinearCopy.lower_two_identities A B).2.symm
+ have top:=xor_resolve _ _ _ hv
+ simp only [w33,parity,Bool.xor_false]
+ rw [top,bit,yb 1 (by omega),xb 1 (by omega),yb 34 (by omega),xb 34 (by omega)]
+ simp [Bool.xor_assoc,Bool.xor_comm,Bool.xor_left_comm]
+theorem cross_low_carry (A B:Nat):
+ (2*A*B).testBit 1=carryBit (B.testBit 0) (A.testBit 0) false:=by
+ rw [show 2*A*B=(A*B)*2 by ring]
+ simp only [Nat.testBit_eq_decide_div_mod_eq,Nat.reducePow,Nat.mul_div_cancel,
+  Nat.div_one,carryBit,Bool.and_false,Bool.xor_false]
+ have div : A*B*2/2=A*B := by omega
+ rw [div,Nat.mul_mod]
+ have ha:A%2=0 ∨ A%2=1:=by omega
+ have hb:B%2=0 ∨ B%2=1:=by omega
+ rcases ha with ha|ha <;> rcases hb with hb|hb <;> simp [ha,hb]
+
+theorem ready (xs ys:List Wire)(s0 s1 t1 tq:Wire)(st:BasisState)(A B:Nat)
+ (hl:xs.length=ys.length)(yl:35≤ys.length)
+ (xv:regValue xs st=B)(yv:regValue ys st=A)
+ (hs0:st s0=((A+B).testBit 0 ^^ (A+B).testBit 33))
+ (hs1:(st s1 ^^ st t1)=((A+B).testBit 1 ^^ (A+B).testBit 34))
+ (htq:st tq=(2*A*B).testBit 1):
+ Ready (patches xs ys s0 s1 t1 tq) (carries xs ys false st) st:=by
+ have xb(i:Nat)(hi:i<xs.length):st (xs.getD i 0)=B.testBit i:=by
+  rw [InnerLinearCopy.register_testBit xs i st hi,xv]
+ have yb(i:Nat)(hi:i<ys.length):st (ys.getD i 0)=A.testBit i:=by
+  rw [InnerLinearCopy.register_testBit ys i st hi,yv]
+ apply ready_of_getD
+ · simp [patches,carries_length xs ys false st hl];omega
+ · intro i qs hi
+   have bound:i<34:=by
+    by_contra bad
+    have outOfRange : (patches xs ys s0 s1 t1 tq).length ≤ i :=by simp [patches];omega
+    simp only [List.getD_eq_getElem?_getD,List.getElem?_eq_none outOfRange,Option.getD_none] at hi
+    contradiction
+   interval_cases i <;> simp [patches,w32,w33] at hi
+   · subst qs
+     simp only [parity,Bool.xor_false,carries,List.getD_cons_zero]
+     cases xs with
+     | nil=>simp at hl;omega
+     | cons x xs=>
+      cases ys with
+      | nil=>simp at yl
+      | cons y ys=>
+       simpa [carries,htq,←xb 0 (by simp),←yb 0 (by simp)] using cross_low_carry A B
+   · subst qs
+     rw [carry_from_next_sum xs ys false st 32 hl (by omega),xv,yv,
+      Bool.toNat_false,Nat.add_zero,Nat.add_comm B A]
+     simp only [Nat.reduceAdd]
+     rw [xb 33 (by omega),yb 33 (by omega)]
+     simpa only [w32] using witness32 xs ys s0 st A B hs0 xb yb (by omega) (by omega)
+   · subst qs
+     rw [carry_from_next_sum xs ys false st 33 hl (by omega),xv,yv,
+      Bool.toNat_false,Nat.add_zero,Nat.add_comm B A]
+     simp only [Nat.reduceAdd]
+     rw [xb 34 (by omega),yb 34 (by omega)]
+     simpa only [w33] using witness33 xs ys s1 t1 tq st A B hs1 htq xb yb (by omega) (by omega)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+end ECDSAAdd.Entrant.SumInnerSparseCertificate
+end
+
+-- Verified sum-inner carry component SumInnerSparseRebuild
+section
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant
+namespace ECDSAAdd.Entrant.SumInnerSparseRebuild
+open KRegs
+set_option maxHeartbeats 4000000
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+
+theorem copy_frame (R:KRegs)(w:R.W)(hn:R.all.Nodup)(s:State)(m:List Bool)
+ (hS0:regValue R.S s.basis=0):
+ (run R.m3 m s).phase=s.phase ∧
+ regValue R.S (run R.m3 m s).basis=regValue R.lo s.basis ∧
+ ∀q,q∉R.S→(run R.m3 m s).basis q=s.basis q:=by
+ obtain ⟨L0,L1,L2,L3,L4,L5,L6,L7,L8,L9,L10⟩:=R.lens w
+ have h4:=w.h4;have hh:=w.hh;have h5:=w.h5;have hSl:=w.S
+ have mt {q:Wire}(h:q∈R.S.take R.h):q∈R.S:=List.mem_of_mem_take h
+ have md {q:Wire}(h:q∈R.S.drop R.h):q∈R.S:=List.mem_of_mem_drop h
+ have ns:R.S.Nodup:=knd hn (fun q=>by simp only [all,List.count_cons,List.count_append];omega)
+ obtain ⟨p,f,v⟩:=copyRegister_correct none R.lo (R.S.take R.h) (by omega)
+  (knd hn (fun q=>by have c:=R.counts q;simp only [all,List.count_cons,List.count_append];omega))
+  (by intro c hc;simp at hc) s m
+ have val:regValue (R.S.take R.h) (run R.m3 m s).basis=regValue R.lo s.basis:=by
+  change regValue (R.S.take R.h) (run (copyRegister none R.lo (R.S.take R.h)) m s).basis=_
+  rw [v,show regValue (R.S.take R.h) s.basis=0 from
+   (regValue_zero _ _).mpr (fun q h=>(regValue_zero _ _).mp hS0 q (mt h)),Nat.zero_xor]
+  rfl
+ have ff:∀q,q∉R.S.take R.h→(run R.m3 m s).basis q=s.basis q:=f
+ have high:regValue (R.S.drop R.h) (run R.m3 m s).basis=0:=by
+  rw [(kkeep ff (by
+   intro q hq hx
+   have c1:=List.count_pos_iff.mpr hq;have c2:=List.count_pos_iff.mpr hx
+   have c3:=kcnt_split R.S R.h q;have c4:=List.nodup_iff_count_le_one.mp ns q
+   omega)),show regValue (R.S.drop R.h) s.basis=0 from
+   (regValue_zero _ _).mpr (fun q h=>(regValue_zero _ _).mp hS0 q (md h))]
+ have allval:=regValue_append (R.S.take R.h) (R.S.drop R.h) (run R.m3 m s).basis
+ rw [List.take_append_drop,val,high,Nat.mul_zero,Nat.add_zero] at allval
+ exact ⟨p,allval,fun q h=>ff q (fun x=>h (mt x))⟩
+open SparseAffineCarryAdder SumInnerSparseCertificate
+
+def add (R inner:KRegs):Program:=
+ SparseAffineCarryAdder.program
+  (patches (R.hi++R.zS) R.S (inner.S.getD 0 0) (inner.S.getD 1 0) (inner.T.getD 1 0) R.tq)
+  (R.hi++R.zS) R.S (R.carry.take (R.S.length-1)) R.cin
+
+def rebuild (R inner:KRegs):Program:=R.m3++add R inner
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+end ECDSAAdd.Entrant.SumInnerSparseRebuild
+end
+
+-- Verified sum-inner carry component SumInnerSparseSquare
+section
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant
+namespace ECDSAAdd.Entrant.SumInnerSparseSquare
+open KRegs KG SparseAffineCarryAdder SumInnerSparseCertificate
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 100000
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+abbrev K (L:CuccaroStreamedSquareWideLayout)(ext src dst:List Wire):KG:=
+ LowZero18Square.patchKG L (LowZero18LowK.kg L ext src dst)
+abbrev inner (L:CuccaroStreamedSquareWideLayout)(ext src dst:List Wire):KRegs:=
+ LowZero18LowK.jregsS L ext src dst
+
+def clear (L:CuccaroStreamedSquareWideLayout)(ext src dst:List Wire):Program:=
+ let k:=K L ext src dst
+ SumInnerSparseRebuild.rebuild k.R (inner L ext src dst)++
+  k.R.c8z++k.R.c7t++k.R.c6h++k.Q5c++k.R.scl1591++k.Q2c++k.Q1c
+
+theorem geometry (L:CuccaroStreamedSquareWideLayout)(hw:L.Widths)(ext src dst:List Wire)
+ (he:300≤ext.length)(hs:src.length=129)
+ (hall:(LowZero18LowK.kg L ext src dst).all.Nodup):
+ (K L ext src dst).R.h=64 ∧ (K L ext src dst).R.bank.length=129 ∧
+ (inner L ext src dst).h=33 ∧ 1 < (inner L ext src dst).S.length ∧ 1 < (inner L ext src dst).T.length ∧
+ (∀q∈(inner L ext src dst).S++(inner L ext src dst).T,q∉(K L ext src dst).R.all):=by
+ have sizes:=L.measured_bank_widths hw
+ have kr:(K L ext src dst).R=LowZero18LowK.oregs L ext src dst:=LowZero18LowK.kg_R L ext src dst
+ have x5:(K L ext src dst).X5=(inner L ext src dst).S++(inner L ext src dst).T:=by
+  simp only [K,LowZero18Square.patchKG,SquareCarryLoan719.patchKG,LowZero18LowK.kg,hs,
+   show ¬(129:Nat)=128 by decide,if_false,LowZero18LowK.kgS,inner]
+ refine ⟨?_,?_,rfl,?_,?_,?_⟩
+ · rw [kr];rfl
+ · rw [kr];simp [LowZero18LowK.oregs,sizes.1,hs]
+ · simp only [inner,LowZero18LowK.jregsS,List.length_take,List.length_drop];omega
+ · simp only [inner,LowZero18LowK.jregsS,List.length_take,List.length_drop];omega
+ · intro q hq bad
+   have hX:q∈(K L ext src dst).X:=by
+    simp only [KG.X,List.mem_append,x5]
+    have h:=List.mem_append.mp hq
+    tauto
+   exact (K L ext src dst).rX hall q bad hX
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+end ECDSAAdd.Entrant.SumInnerSparseSquare
+end
+
+-- Verified sum-inner carry component SumInnerSparsePark
+section
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant
+namespace ECDSAAdd.Entrant.SumInnerSparsePark
+open ParkCopy ParkCopySumDevelop ParkCopyS LowZero18Square
+open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout ControlledPointLayout
+set_option maxRecDepth 100000
+set_option maxHeartbeats 50000000
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+attribute [local irreducible] run wires
+
+
+
+def pCL (L:CuccaroStreamedSquareWideLayout)(ext src dst:List Wire):Program:=
+ SumInnerSparseSquare.clear L ext src dst
+
+def withLowK2S (L:CuccaroStreamedSquareWideLayout)(ext:List Wire)(control:Wire)(src dst:List Wire)(body:Program):Program:=
+ ParkCopyS.pA L control src++ParkCopyS.pM L ext src dst++ParkCopyS.pE1 L control src++ParkCopyS.pD ext++ParkCopyS.pMI L ext src++ParkCopyS.pB L ext body++
+  ParkCopyS.pC1 L control src dst++ParkCopyS.pMO L ext src++pCL L ext src dst++ParkCopyS.pE L control src
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+end ECDSAAdd.Entrant.SumInnerSparsePark
+end
+
+-- Verified sum-inner carry component SumInnerSparseSupport
+section
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant
+namespace ECDSAAdd.Entrant.SumInnerSparseSupport
+open KRegs KG SparseAffineCarryAdder SumInnerSparseCertificate
+set_option maxHeartbeats 4000000
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+
+-- Prepared while native mandatory replay runs. Not checked until that replay ends.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+end ECDSAAdd.Entrant.SumInnerSparseSupport
+end
+
+-- Verified sum-inner carry component SumInnerSparseSwap
+section
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant
+namespace ECDSAAdd.Entrant.SumInnerSparseSwap
+open Arithmetic.CuccaroStreamedSquareWideLayout R2SqEp760
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 100000
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+attribute [local irreducible] run wires
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+end ECDSAAdd.Entrant.SumInnerSparseSwap
+end
+
+-- Verified sum-inner carry component SumInnerSparseCBranch
+section
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant
+namespace ECDSAAdd.Entrant.SumInnerSparseCBranch
+open Arithmetic Arithmetic.CuccaroStreamedSquareWideLayout R2SqEp760
+set_option autoImplicit false
+
+set_option maxRecDepth 100000
+set_option maxHeartbeats 50000000
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def branch (L:CuccaroStreamedSquareWideLayout) (ext:List Wire) (control:Wire) (bodyProgram:Program):Program:=
+ OwnDiagAll12Square.gPrep L++SumInnerSparsePark.withLowK2S L ext control L.core.sum L.core.product
+  (bodySwap L ext bodyProgram)++OwnDiagAll12Square.gClear L
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+end ECDSAAdd.Entrant.SumInnerSparseCBranch
+end
+
+-- Verified sum-inner carry component SparseAffineCarrySlots
+section
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant
+namespace ECDSAAdd.Entrant.SparseAffineCarryAdder
+open Challenge AffineProductReplacementResearch
+set_option maxHeartbeats 4000000
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+attribute [local irreducible] run wires
+
+theorem load_slots (qs:List Wire)(c:Wire):gateSlots (load qs c)=qs.length:=by
+ induction qs with
+ | nil=>simp [load,gateSlots]
+ | cons q qs ih=>simpa [load,gateSlots,instructionSlots,Nat.add_comm] using congrArg (fun n:Nat=>1+n) ih
+
+theorem head_slots (p:Option (List Wire))(a b cin c:Wire):
+ gateSlots (head p a b cin c)+6*(if p.isSome then 1 else 0)=6+(p.getD []).length:=by
+ cases p with
+ | none=>simp [head,majority,gateSlots,instructionSlots]
+ | some qs=>simp [head,load_slots,Nat.add_comm]
+
+theorem slots (ps:List (Option (List Wire)))(xs ys cs:List Wire)(cin:Wire)
+ (hl:xs.length=ys.length)(hc:cs.length+1=ys.length)(hp:ps.length<ys.length):
+ gateSlots (program ps xs ys cs cin)+6*ps.countP Option.isSome=
+ gateSlots (addInPlace xs ys cs cin)+(ps.map (fun p=>(p.getD []).length)).sum:=by
+ induction ps generalizing xs ys cs cin with
+ | nil=>simp [program]
+ | cons p ps ih=>
+  cases xs with
+  | nil=>simp only [List.length_nil] at hl;omega
+  | cons a xs=>
+   cases ys with
+   | nil=>simp at hl
+   | cons b ys=>
+    cases xs with
+    | nil=>simp only [List.length_cons,List.length_nil] at hl hp;omega
+    | cons a' xs=>
+     cases ys with
+     | nil=>simp only [List.length_cons,List.length_nil] at hl hp;omega
+     | cons b' ys=>
+      cases cs with
+      | nil=>simp only [List.length_cons,List.length_nil] at hc;omega
+      | cons c cs=>
+       have t:=ih (a'::xs) (b'::ys) cs c (by simpa using hl) (by simpa using hc)
+        (by simp only [List.length_cons]at hp ⊢;omega)
+       have h:=head_slots p a b cin c
+       have old:gateSlots (majority a b cin c)=6:=by simp [majority,gateSlots,instructionSlots]
+       simp only [program,addInPlace,gateSlots_append,List.countP_cons,List.map_cons,List.sum_cons,old]
+       cases hp:p.isSome <;> simp only [hp,Bool.false_eq_true,if_false,if_true] at h ⊢ <;> omega
+
+
+
+
+
+
+
+
+
+
+
+
+
+end ECDSAAdd.Entrant.SparseAffineCarryAdder
+end
+
+-- Verified sum-inner carry component SumInnerSparseSlotLedger
+section
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant
+namespace ECDSAAdd.Entrant.SumInnerSparseSlotLedger
+open Challenge KRegs
+set_option maxHeartbeats 4000000
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+attribute [local irreducible] run wires
+
+theorem old_slots (R:KRegs)(w:R.W):gateSlots R.smkT+5=gateSlots R.smk:=by
+ obtain ⟨a,a',as,b,b',bs,c,cs,t0,ts,e1,e2,e3,e4,-,-⟩:=R.m4_shape w
+ simp only [smkT,smk,m4T,m4,gateSlots_append]
+ rw [e3,e1,e2]
+ simp only [KnownSumCarry.addFirst,addInPlace,gateSlots_append]
+ have cp:gateSlots [.CX R.tq c]=1:=rfl
+ have maj:gateSlots (majority a b R.cin c)=6:=rfl
+ rw [cp,maj]
+ omega
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+end ECDSAAdd.Entrant.SumInnerSparseSlotLedger
+end
+
+-- Verified sum-inner carry component SumInnerSparsePhysical
+section
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant
+namespace ECDSAAdd.Entrant.SumInnerSparsePhysical
+open KRegs KG SparseAffineCarryAdder SumInnerSparseCertificate SumInnerSparseSquare
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 100000
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+attribute [local irreducible] run wires
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+end ECDSAAdd.Entrant.SumInnerSparsePhysical
+end
+
+-- Verified sum-inner carry component SumInnerSparseExactSupport
+section
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant
+namespace ECDSAAdd.Entrant.SumInnerSparseExactSupport
+open KRegs SparseAffineCarryAdder SumInnerSparseCertificate
+set_option maxHeartbeats 4000000
+
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+attribute [local irreducible] run wires
+
+theorem majority_subset_erase (a b cin c:Wire):wires (majority a b cin c)⊆wires (eraseCarry a b cin c):=by
+ intro q hq
+ simp only [majority,wires,Instr.wires,eraseCarry,correctionWires,Finset.mem_union,
+  Finset.mem_insert,Finset.mem_singleton,or_false] at hq ⊢
+ tauto
+
+theorem smk_subset_smkT (R:KRegs)(w:R.W):wires R.smk⊆wires R.smkT:=by
+ obtain ⟨a,a',as,b,b',bs,c,cs,t0,ts,e1,e2,e3,e4,-,-⟩:=R.m4_shape w
+ simp only [smk,smkT,m4,m4T,wires_append]
+ rw [e3,e1,e2]
+ simp only [addInPlace,KnownSumCarry.addFirst,wires_append]
+ intro q hq
+ have h:=@majority_subset_erase a b R.cin c q
+ simp only [Finset.mem_union] at hq ⊢
+ tauto
+
+def extra (R inner:KRegs):Finset Wire:=
+ (witnesses (patches (R.hi++R.zS) R.S (inner.S.getD 0 0) (inner.S.getD 1 0) (inner.T.getD 1 0) R.tq)).toFinset
+
+theorem rebuild_support (R inner:KRegs)(w:R.W):
+ wires (SumInnerSparseRebuild.rebuild R inner)⊆wires R.smkT∪extra R inner:=by
+ have sparse:=SparseAffineCarryAdder.support
+  (patches (R.hi++R.zS) R.S (inner.S.getD 0 0) (inner.S.getD 1 0) (inner.T.getD 1 0) R.tq)
+  (R.hi++R.zS) R.S (R.carry.take (R.S.length-1)) R.cin
+ have old:=smk_subset_smkT R w
+ have pair:wires R.m3∪wires R.m4⊆wires R.smkT:=by
+  simpa only [KRegs.smk,wires_append] using old
+ intro q hq
+ simp only [SumInnerSparseRebuild.rebuild,wires_append] at hq
+ rcases Finset.mem_union.mp hq with hm3|hnew
+ · exact Finset.mem_union_left _ (pair (Finset.mem_union_left _ hm3))
+ · have h:=sparse hnew
+   rcases Finset.mem_union.mp h with hbase|hextra
+   · exact Finset.mem_union_left _ (pair (Finset.mem_union_right _ hbase))
+   · exact Finset.mem_union_right _ hextra
+
+
+
+theorem context_support (P Q tail:Program)(extra:Finset Wire)(h:wires P⊆wires Q∪extra):
+ wires (P++tail)⊆wires (Q++tail)∪extra:=by
+ intro q hq
+ have hh:=@h q
+ simp only [wires_append,Finset.mem_union]at hq hh ⊢
+ tauto
+
+theorem clear_support (L:CuccaroStreamedSquareWideLayout)(ext src dst:List Wire)
+ (sp:(LowZero18LowK.kg L ext src dst).Spec):
+ wires (SumInnerSparseSquare.clear L ext src dst)⊆
+ wires (LowZero18Square.clear L (LowZero18LowK.kg L ext src dst))∪
+ extra (SumInnerSparseSquare.K L ext src dst).R (SumInnerSparseSquare.inner L ext src dst):=by
+ let k:=SumInnerSparseSquare.K L ext src dst
+ let j:=SumInnerSparseSquare.inner L ext src dst
+ have h:=rebuild_support k.R j sp.w
+ simp only [SumInnerSparseSquare.clear,LowZero18Square.clear,LowZero18KG.clear,List.append_assoc]
+ simpa only [List.append_assoc] using context_support (SumInnerSparseRebuild.rebuild k.R j) k.R.smkT
+  (k.R.c8z++k.R.c7t++k.R.c6h++k.Q5c++k.R.scl1591++k.Q2c++k.Q1c) (extra k.R j) h
+
+
+theorem sandwich_support (pre P Q post:Program)(E:Finset Wire)(h:wires P⊆wires Q∪E):
+ wires (pre++P++post)⊆wires (pre++Q++post)∪E:=by
+ intro q hq
+ have hc:=@h q
+ simp only [wires_append,Finset.mem_union]at hq hc ⊢
+ tauto
+
+abbrev extraL (L:CuccaroStreamedSquareWideLayout)(ext src dst:List Wire):Finset Wire:=
+ extra (SumInnerSparseSquare.K L ext src dst).R (SumInnerSparseSquare.inner L ext src dst)
+
+theorem park_support (L:CuccaroStreamedSquareWideLayout)(ext src dst:List Wire)(control:Wire)(body:Program)
+ (sp:(LowZero18LowK.kg L ext src dst).Spec):
+ wires (SumInnerSparsePark.withLowK2S L ext control src dst body)⊆
+ wires (ParkCopyS.withLowK2S L ext control src dst body)∪extraL L ext src dst:=by
+ let pre:=ParkCopyS.pA L control src++ParkCopyS.pM L ext src dst++ParkCopyS.pE1 L control src++
+  ParkCopyS.pD ext++ParkCopyS.pMI L ext src++ParkCopyS.pB L ext body++ParkCopyS.pC1 L control src dst++ParkCopyS.pMO L ext src
+ have h:=sandwich_support pre (SumInnerSparseSquare.clear L ext src dst)
+  (LowZero18Square.clear L (LowZero18LowK.kg L ext src dst)) (ParkCopyS.pE L control src)
+  (extraL L ext src dst) (clear_support L ext src dst sp)
+ simpa only [SumInnerSparsePark.withLowK2S,ParkCopyS.withLowK2S,SumInnerSparsePark.pCL,ParkCopyS.pCL,
+  pre,List.append_assoc] using h
+
+theorem branch_support (L:CuccaroStreamedSquareWideLayout)(hw:L.Widths)(ext:List Wire)(control:Wire)
+ (hn:(control::L.wires).Nodup)(he:ECDSAAdd.Entrant.ExtOK L control ext)(body:Program):
+ wires (SumInnerSparseCBranch.branch L ext control body)⊆
+ wires (C163Low4Branch.branch L ext control body)∪extraL L ext L.core.sum L.core.product:=by
+ have srcCount(q:Wire):L.core.sum.count q≤(L.core.y++[L.core.sumCarry]).count q:=by
+  have h:=(List.take_sublist 128 (L.core.y.drop 128)).count_le q
+  have d:=(List.drop_sublist 128 L.core.y).count_le q
+  simp only [CuccaroStreamedSquareLayout.sum,CuccaroStreamedSquareLayout.high,List.count_append]at h ⊢
+  omega
+ have hall:=LowZero18LowK.kg_nodup L control hn ext L.core.sum L.core.product srcCount (fun _=>le_rfl) he.nodup he.away
+ have sp:=LowZero18LowK.kg_spec L hw ext L.core.sum L.core.product
+  (by simp [L.core.sum_length hw.core]) (by simp [L.core.sum_length hw.core])
+  (by simp [hw.core.product,L.core.sum_length hw.core]) he.len hall
+ have cl:=park_support L ext L.core.sum L.core.product control (R2SqEp760.bodySwap L ext body) sp
+ have h:=sandwich_support (OwnDiagAll12Square.gPrep L)
+  (SumInnerSparsePark.withLowK2S L ext control L.core.sum L.core.product (R2SqEp760.bodySwap L ext body))
+  (ParkCopyS.withLowK2S L ext control L.core.sum L.core.product (R2SqEp760.bodySwap L ext body))
+  (OwnDiagAll12Square.gClear L) (extraL L ext L.core.sum L.core.product) cl
+ simpa only [SumInnerSparseCBranch.branch,C163Low4Branch.branch] using h
+
+
+
+def extraProgram (R inner:KRegs):Program:=
+ (witnesses (patches (R.hi++R.zS) R.S (inner.S.getD 0 0) (inner.S.getD 1 0) (inner.T.getD 1 0) R.tq)).map Instr.X
+
+theorem x_wires (xs:List Wire):wires (xs.map Instr.X)=xs.toFinset:=by
+ induction xs with
+ | nil=>simp [wires]
+ | cons x xs ih=>simp [wires,Instr.wires,ih]
+
+theorem extraProgram_wires (R inner:KRegs):wires (extraProgram R inner)=extra R inner:=x_wires _
+
+theorem place_support (L:ControlledPointLayout)(P Q E:Program)(h:wires P⊆wires Q∪wires E):
+ wires (SquareCarryLoan719BF.place L P)⊆wires (SquareCarryLoan719BF.place L Q)∪wires (SquareCarryLoan719BF.place L E):=by
+ simp only [SquareCarryLoan719BF.place,renameProgram_support]
+ simpa only [Finset.image_union] using Finset.image_mono (ControlLoan1589Square.swap L) (Finset.image_mono (Prefix1590Square.swap L) (Finset.image_mono (PrefixFrontierSquare1591.swap L) (Finset.image_mono (OwnDiagAll12PlacedQ7.swap L) (Finset.image_mono (OwnDiagAll12PlacedQ6.swap L) (Finset.image_mono (OwnQ5Square.swap L) (Finset.image_mono (OwnQ4Square.swap L) (Finset.image_mono (OwnGuardSquare.swap L) (Finset.image_mono (OwnPlusSquare.swap L) (Finset.image_mono (Square5Placement.blockPerm L 202) (h))))))))))
+
+
+
+
+
+
+
+end ECDSAAdd.Entrant.SumInnerSparseExactSupport
+end
+
+-- Verified sum-inner carry component SumInnerSparseExtraFacts
+section
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant ECDSAAdd.Baselines
+namespace ECDSAAdd.Entrant.SumInnerSparseExtraFacts
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+attribute [local irreducible] run wires
+
+def program (L:ControlledPointLayout):Program:=
+ let K:=L.dialogStreamedSquareWide
+ let ext:=OwnDiagAll12Square.kext L
+ SquareCarryLoan719BF.place L (SumInnerSparseExactSupport.extraProgram
+  (SumInnerSparseSquare.K K ext K.core.sum K.core.product).R
+  (SumInnerSparseSquare.inner K ext K.core.sum K.core.product))
+
+def addresses:List Wire:=[5094,5546,5028,4565,5061,4598,5547,5581,5029,4566,5094,5062,4599]
+def retired:List Nat:=[1800,766,765,767,770,1285,1286,769,768,718,719,760]
+
+-- BOptimizationsCore, namespace ECDSAAdd.Entrant.SumInnerSparseExtraFacts: replace the one-line
+-- `theorem program_eq:program layout=addresses.map Instr.X:=by decide +kernel` with the block below.
+-- Uses the accepted closed form StairSquareSites.LT48K.placeFn_eq (Fold98, imported via StairSideA).
+private theorem sumInnerSparse_place_eq (P : Program) :
+    SquareCarryLoan719BF.place layout P = renameProgram StairSquareSites.LT48K.placeF P := by
+  have h : SquareCarryLoan719BF.place layout P = renameProgram StairSquareAssembly.placeFn P := by
+    simp only [SquareCarryLoan719BF.place, renameProgram_comp]
+    rfl
+  rw [h]
+  exact congrArg (fun f => renameProgram f P) (funext StairSquareSites.LT48K.placeFn_eq)
+
+theorem program_eq:program layout=addresses.map Instr.X:=by
+ show SquareCarryLoan719BF.place layout _ = _
+ rw [sumInnerSparse_place_eq]
+ decide +kernel
+
+theorem program_wires:wires (program layout)=addresses.toFinset:=by
+ rw [program_eq]
+ exact SumInnerSparseExactSupport.x_wires addresses
+
+theorem pool_eq(i:Nat)(hi:i<5699):layout.core.poolWire i=4115+i:=by
+ simp only [PointAddLayout.poolWire,layout]
+ rw [List.getD_eq_getElem _ _ (by simp;omega)]
+ simp
+
+theorem pool_site(i:Nat)(good:i<515 ∨ (717 ≤ i ∧ i<1029) ∨ (1284 ≤ i ∧ i<1541) ∨ i=1800):
+ 4115+i∈(OB5Support.sites layout).toFinset:=by
+ have bound:i<5699:=by rcases good with h|h|h|h <;> omega
+ have mem:=OB5Support.pool_mem layout i good
+ rw [pool_eq i bound]at mem
+ exact List.mem_toFinset.mpr (OB5Support.pool_in_sites layout _ mem)
+
+theorem within_sites:wires (program layout)⊆(OB5Support.sites layout).toFinset:=by
+ rw [program_wires]
+ intro q hq
+ have h:=List.mem_toFinset.mp hq
+ simp only [addresses,List.mem_cons,List.not_mem_nil,or_false]at h
+ rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+ · exact pool_site 979 (by omega)
+ · exact pool_site 1431 (by omega)
+ · exact pool_site 913 (by omega)
+ · exact pool_site 450 (by omega)
+ · exact pool_site 946 (by omega)
+ · exact pool_site 483 (by omega)
+ · exact pool_site 1432 (by omega)
+ · exact pool_site 1466 (by omega)
+ · exact pool_site 914 (by omega)
+ · exact pool_site 451 (by omega)
+ · exact pool_site 979 (by omega)
+ · exact pool_site 947 (by omega)
+ · exact pool_site 484 (by omega)
+
+theorem retired_map:retired.map layout.core.poolWire=retired.map (fun i=>4115+i):=by
+ simp only [retired,List.map_cons,List.map_nil]
+ rw [pool_eq 1800 (by decide),pool_eq 766 (by decide),pool_eq 765 (by decide),pool_eq 767 (by decide),pool_eq 770 (by decide),pool_eq 1285 (by decide),pool_eq 1286 (by decide),pool_eq 769 (by decide),pool_eq 768 (by decide),pool_eq 718 (by decide),pool_eq 719 (by decide),pool_eq 760 (by decide)]
+
+theorem disjoint_retired:Disjoint (wires (program layout)) ((retired.map layout.core.poolWire).toFinset):=by
+ rw [program_wires,retired_map]
+ decide +kernel
+
+theorem free (i:Nat)(hi:i∈retired):layout.core.poolWire i∉wires (program layout):=by
+ intro bad
+ exact Finset.disjoint_left.mp disjoint_retired bad
+  (List.mem_toFinset.mpr (List.mem_map.mpr ⟨i,hi,rfl⟩))
+
+
+
+end ECDSAAdd.Entrant.SumInnerSparseExtraFacts
+end
+
+end
+end
+end
+end
+end
+end
+end
+end
+
+section
 -- BOptimizationsCore = BOptimizationsCore ++ ACCache
 -- ==== begin BOptimizationsCore ====
 section
@@ -8279,7 +12860,31 @@ def encodedInput (g s : Bool) (uv : Nat×Nat) : Nat :=
 def checkInput (uv : Nat×Nat) : Bool :=
  [false,true].all fun g=>[false,true].all fun s=>
   if Forward11Width.legal uv g then decide (encodedInput g s uv∈rowInputs) else true
-theorem inputTable : MorningFour.pairs.all checkInput=true := by decide +kernel
+-- BOptimizationsCore, namespace ECDSAAdd.Entrant.CompactInverse14: replace the one-line
+-- `theorem inputTable : MorningFour.pairs.all checkInput=true := by decide +kernel` with the block below.
+-- Uses the accepted DeadCarry FastTickReplay.{tb_enc_t8, run_sim_t8} (Nat-bitmask run) and MorningFour.pre_supp.
+private theorem inputTable_post (g s : Bool) (uv : Nat×Nat) :
+    postBasis g s uv = FastTickReplay.tbN_t8 (FastTickReplay.runN_t8 (MorningFour.tick507++tripF) []
+      (false, FastTickReplay.encN_t8 (MorningFour.pre507 g s uv.1 uv.2) MorningFour.sites)).2 := by
+  unfold postBasis
+  have h := FastTickReplay.tb_enc_t8 (MorningFour.pre507 g s uv.1 uv.2) MorningFour.sites
+    (fun q hq => by
+      by_contra hn
+      rw [MorningFour.pre_supp g s uv.1 uv.2 q hn] at hq
+      exact Bool.false_ne_true hq)
+  generalize FastTickReplay.encN_t8 (MorningFour.pre507 g s uv.1 uv.2) MorningFour.sites = b at h ⊢
+  rw [h, FastTickReplay.run_sim_t8]
+
+theorem inputTable : MorningFour.pairs.all checkInput=true := by
+  have e : checkInput = fun uv => [false,true].all fun g=>[false,true].all fun s=>
+      if Forward11Width.legal uv g then decide (encN_t8 (fun q => FastTickReplay.tbN_t8
+        (FastTickReplay.runN_t8 (MorningFour.tick507++tripF) []
+          (false, FastTickReplay.encN_t8 (MorningFour.pre507 g s uv.1 uv.2) MorningFour.sites)).2 (perm q))
+        localSites ∈ rowInputs) else true := by
+    funext uv
+    simp only [checkInput, encodedInput, inputTable_post]
+  rw [e]
+  decide +kernel
 theorem sitesTable : sites.all (fun q=>decide (perm.symm q < 23))=true := by decide +kernel
 theorem sample_run (g s : Bool) (uv : Nat×Nat) (h : uv∈MorningFour.pairs)
  (hl : Forward11Width.legal uv g=true) (m n : List Bool) :
@@ -15541,8 +20146,50 @@ theorem list_support(A B:List Wire)(h:∀q∈A,q∈B):A.toFinset⊆B.toFinset:=b
  intro q hq
  exact List.mem_toFinset.mpr (h q (List.mem_toFinset.mp hq))
 
+/-- replay relief (helper-field): `decide (q ∈ l)` as one bit test of a cached mask. -/
+private theorem fieldHDA_mem_mask (l : List Wire) (q : Wire) :
+    decide (q ∈ l) = (StairLoan.maskOf l).testBit q :=
+  (StairLoan.testBit_maskOf l q).symm
+
+/-- replay relief (helper-field): a list avoids `L`, checked against the mask of `L`. -/
+private theorem fieldHDA_forall_not_mem (A L : List Wire)
+    (h : A.all (fun x => !(StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∉ L := by
+  intro x hx hm
+  have hb := List.all_eq_true.mp h x hx
+  rw [StairLoan.testBit_maskOf] at hb
+  simp [hm] at hb
+
+/-- replay relief (helper-field): a list lies inside `L`, checked against the mask of `L`. -/
+private theorem fieldHDA_forall_mem (A L : List Wire)
+    (h : A.all (fun x => (StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∈ L := by
+  intro x hx
+  have hb := List.all_eq_true.mp h x hx
+  rw [StairLoan.testBit_maskOf] at hb
+  simpa using hb
+
 theorem domain_in:domain⊆ambient.toFinset:=
- list_support (L.core.cin::(src++realAcc++pad++bank)) ambient (by decide +kernel)
+ list_support (L.core.cin::(src++realAcc++pad++bank)) ambient (fieldHDA_forall_mem _ _ (by decide +kernel))
+
+/-- replay relief (helper-field): `decide (q ∈ l)` as one bit test of a cached mask. -/
+private theorem fieldHLA_mem_mask (l : List Wire) (q : Wire) :
+    decide (q ∈ l) = (StairLoan.maskOf l).testBit q :=
+  (StairLoan.testBit_maskOf l q).symm
+
+/-- replay relief (helper-field): a list avoids `L`, checked against the mask of `L`. -/
+private theorem fieldHLA_forall_not_mem (A L : List Wire)
+    (h : A.all (fun x => !(StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∉ L := by
+  intro x hx hm
+  have hb := List.all_eq_true.mp h x hx
+  rw [StairLoan.testBit_maskOf] at hb
+  simp [hm] at hb
+
+/-- replay relief (helper-field): a list lies inside `L`, checked against the mask of `L`. -/
+private theorem fieldHLA_forall_mem (A L : List Wire)
+    (h : A.all (fun x => (StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∈ L := by
+  intro x hx
+  have hb := List.all_eq_true.mp h x hx
+  rw [StairLoan.testBit_maskOf] at hb
+  simpa using hb
 
 theorem loop_support:wires Ghost3KnownA.loop⊆ambient.toFinset:=by
  have fit:=A161GenericFold.smallFit L hw hn
@@ -15556,7 +20203,7 @@ theorem loop_support:wires Ghost3KnownA.loop⊆ambient.toFinset:=by
    len.1 (by decide) (fit _ (A161NarrowAcc.terms_mem src).2.2.2) (by decide) neg).trans domain_in
  have cacheDomain:(L.core.cin::(src++(realAcc.take 138).drop 10++bank.take 127)).toFinset∪hosts.toFinset⊆
   ambient.toFinset:=Finset.union_subset
-   (list_support _ _ (by decide +kernel)) (list_support _ _ (by decide +kernel))
+   (list_support _ _ (fieldHLA_forall_mem _ _ (by decide +kernel))) (list_support _ _ (fieldHLA_forall_mem _ _ (by decide +kernel)))
  have cached:=ReorderedSupport.cached 106 src ((realAcc.take 138).drop 10) (bank.take 127) hosts L.core.cin
   (by decide) (by decide) (by decide) (by decide) (by decide)
  have build:wires (ReorderedABuild.build 106 realAcc pad bank L.core.cin src hosts)⊆ambient.toFinset:=by
@@ -15573,7 +20220,7 @@ theorem loop_support:wires Ghost3KnownA.loop⊆ambient.toFinset:=by
   ((realAcc.take 138).drop 6) (bank.take 131) L.core.cin
  rw [mappedRead_wires,ReorderedKnownTail.desired_wires] at tail
  have tailDomain:((src++pad.take 4)++src.drop 2++(realAcc.take 138).drop 6++bank.take 131++[L.core.cin]).toFinset⊆
-  ambient.toFinset:=list_support _ _ (by decide +kernel)
+  ambient.toFinset:=list_support _ _ (fieldHLA_forall_mem _ _ (by decide +kernel))
  have unbuild:wires (ReorderedAUnbuild.unbuild 106 realAcc pad bank L.core.cin src hosts)⊆ambient.toFinset:=by
   simp only [ReorderedAUnbuild.unbuild,ReorderedAUnbuild.after,wires_append]
   exact Finset.union_subset (Finset.union_subset preInv consumed) (Finset.union_subset (tail.trans tailDomain) seed)
@@ -16550,6 +21197,58 @@ theorem chunk_step {l c : Program} {m m' : Nat} (h : (l.drop m).take 400 = c) (h
 
 theorem replay_p0_eq : p0 = LowAccMiddleLiteral.output := LowAccMiddleLiteral.compiler_output_eq
 
+-- BOptimizationsCore, namespace ECDSAAdd.Entrant.ReorderedBMiddlePatchesResearch: replace the whole
+-- `theorem output_chunks ... := by have e ... rw [e]; decide +kernel` with the block below (statement and `e`
+-- unchanged). Nested drops let the kernel reuse each 400-step prefix (linear instead of quadratic), and `rfl`
+-- (structural defeq) replaces the `Decidable` list/Instr equality.
+private theorem outputChunks_nest (X : Program)
+    (h : X.take 400 = outC0 ∧
+      (X.drop 400).take 400 = outC1 ∧
+      ((X.drop 400).drop 400).take 400 = outC2 ∧
+      (((X.drop 400).drop 400).drop 400).take 400 = outC3 ∧
+      ((((X.drop 400).drop 400).drop 400).drop 400).take 400 = outC4 ∧
+      (((((X.drop 400).drop 400).drop 400).drop 400).drop 400).take 400 = outC5 ∧
+      ((((((X.drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).take 400 = outC6 ∧
+      (((((((X.drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).take 400 = outC7 ∧
+      ((((((((X.drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).take 400 = outC8 ∧
+      (((((((((X.drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).take 400 = outC9 ∧
+      ((((((((((X.drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).take 400 = outC10 ∧
+      (((((((((((X.drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).take 400 = outC11 ∧
+      ((((((((((((X.drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).take 400 = outC12 ∧
+      (((((((((((((X.drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).take 400 = outC13 ∧
+      ((((((((((((((X.drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).take 400 = outC14 ∧
+      (((((((((((((((X.drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).take 400 = outC15 ∧
+      ((((((((((((((((X.drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).take 400 = outC16 ∧
+      (((((((((((((((((X.drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).take 400 = outC17 ∧
+      ((((((((((((((((((X.drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).take 400 = outC18 ∧
+      (((((((((((((((((((X.drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).take 400 = outC19 ∧
+      ((((((((((((((((((((X.drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).take 400 = outC20 ∧
+      ((((((((((((((((((((X.drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400).drop 400 = outC21) :
+    X.take 400 = outC0 ∧
+    (X.drop 400).take 400 = outC1 ∧
+    (X.drop 800).take 400 = outC2 ∧
+    (X.drop 1200).take 400 = outC3 ∧
+    (X.drop 1600).take 400 = outC4 ∧
+    (X.drop 2000).take 400 = outC5 ∧
+    (X.drop 2400).take 400 = outC6 ∧
+    (X.drop 2800).take 400 = outC7 ∧
+    (X.drop 3200).take 400 = outC8 ∧
+    (X.drop 3600).take 400 = outC9 ∧
+    (X.drop 4000).take 400 = outC10 ∧
+    (X.drop 4400).take 400 = outC11 ∧
+    (X.drop 4800).take 400 = outC12 ∧
+    (X.drop 5200).take 400 = outC13 ∧
+    (X.drop 5600).take 400 = outC14 ∧
+    (X.drop 6000).take 400 = outC15 ∧
+    (X.drop 6400).take 400 = outC16 ∧
+    (X.drop 6800).take 400 = outC17 ∧
+    (X.drop 7200).take 400 = outC18 ∧
+    (X.drop 7600).take 400 = outC19 ∧
+    (X.drop 8000).take 400 = outC20 ∧
+    X.drop 8400 = outC21 := by
+  simp only [List.drop_drop, Nat.reduceAdd] at h
+  exact h
+
 theorem output_chunks :
   output.take 400 = outC0 ∧
   (output.drop 400).take 400 = outC1 ∧
@@ -16576,7 +21275,7 @@ theorem output_chunks :
   have e : output = SixCarryPatchGeneric.patch (SixCarryPatchGeneric.patch (SixCarryPatchGeneric.patch (SixCarryPatchGeneric.patch (SixCarryPatchGeneric.patch (SixCarryPatchGeneric.patch (SixCarryPatchGeneric.patch (SixCarryPatchGeneric.patch (LowAccMiddleLiteral.output) 7950 SixCarryGateRepairs.repair11959) 7944 SixCarryGateRepairs.repair11953) 7938 SixCarryGateRepairs.repair11947) 7932 SixCarryGateRepairs.repair11941) 7926 SixCarryGateRepairs.repair11935) 904 SixCarryGateRepairs.repair4913) 898 ExtraCarryGateRepairs.repair4907) 892 EightCarryPrefix.repair :=
     congrArg (fun x : Program => SixCarryPatchGeneric.patch (SixCarryPatchGeneric.patch (SixCarryPatchGeneric.patch (SixCarryPatchGeneric.patch (SixCarryPatchGeneric.patch (SixCarryPatchGeneric.patch (SixCarryPatchGeneric.patch (SixCarryPatchGeneric.patch (x) 7950 SixCarryGateRepairs.repair11959) 7944 SixCarryGateRepairs.repair11953) 7938 SixCarryGateRepairs.repair11947) 7932 SixCarryGateRepairs.repair11941) 7926 SixCarryGateRepairs.repair11935) 904 SixCarryGateRepairs.repair4913) 898 ExtraCarryGateRepairs.repair4907) 892 EightCarryPrefix.repair) replay_p0_eq
   rw [e]
-  decide +kernel
+  exact outputChunks_nest _ ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem chunk_first {l c : Program} (h : l.take 400 = c) : l = c ++ l.drop 400 := by
   rw [← h]
@@ -17486,7 +22185,83 @@ theorem initial_sound(s:State)(hz:∀q∈clean,s.basis q=false):Sound initial s:
 theorem run_eq(s:State)(m:List Bool)(hz:∀q∈clean,s.basis q=false):
  run output m s=run original m s:=compile_run initial original s m (initial_sound s hz)
 
-theorem savings_exact:savings initial original=3:=by decide +kernel
+/-! Replay relief: `savings_exact` by `decide` looked every wire up through a chain of `Function.update`s
+ending in a `List` membership test (quadratic). The same scan over a bitmask environment (known mask, value
+mask) is equal by a generic induction, and the kernel decides it with `Nat` bit operations. -/
+
+private def knownBHead_setBit (n t : Nat) (b : Bool) : Nat :=
+  if n.testBit t = b then n else n ^^^ 2 ^ t
+
+private theorem knownBHead_testBit_setBit (n t q : Nat) (b : Bool) :
+    (knownBHead_setBit n t b).testBit q = if q = t then b else n.testBit q := by
+  unfold knownBHead_setBit
+  by_cases hq : q = t
+  · subst hq
+    by_cases h : n.testBit q = b
+    · simp [h]
+    · simp only [h, if_false, Nat.testBit_xor, Nat.testBit_two_pow_self, if_true]
+      cases b <;> simp_all
+  · by_cases h : n.testBit t = b
+    · simp [h, hq]
+    · simp [h, hq, Nat.testBit_xor, Nat.testBit_two_pow, Ne.symm hq]
+
+private def knownBHead_get (F : Nat × Nat) (q : Wire) : Option Bool :=
+  if F.1.testBit q then some (F.2.testBit q) else none
+
+private def knownBHead_set (F : Nat × Nat) (t : Wire) : Option Bool → Nat × Nat
+  | none => (knownBHead_setBit F.1 t false, F.2)
+  | some b => (knownBHead_setBit F.1 t true, knownBHead_setBit F.2 t b)
+
+private theorem knownBHead_get_set (F : Nat × Nat) (t : Wire) (v : Option Bool) (q : Wire) :
+    knownBHead_get (knownBHead_set F t v) q = Function.update (knownBHead_get F) t v q := by
+  rcases v with _ | b <;>
+  · simp only [knownBHead_get, knownBHead_set, knownBHead_testBit_setBit, Function.update_apply]
+    by_cases hq : q = t <;> simp [hq]
+
+private def knownBHead_next (F : Nat × Nat) : Instr → Nat × Nat
+  | .X t => knownBHead_set F t ((knownBHead_get F t).map (! ·))
+  | .CX a t => knownBHead_set F t (bxor (knownBHead_get F t) (knownBHead_get F a))
+  | .CCX a b t =>
+      knownBHead_set F t (bxor (knownBHead_get F t) (band (knownBHead_get F a) (knownBHead_get F b)))
+  | .measureX t _ _ => knownBHead_set F t (some false)
+
+private theorem knownBHead_next_get (F : Nat × Nat) (i : Instr) :
+    next (knownBHead_get F) i = knownBHead_get (knownBHead_next F i) := by
+  funext q
+  cases i <;> simp only [next, knownBHead_next, knownBHead_get_set]
+
+private def knownBHead_savings (F : Nat × Nat) : Program → Nat
+  | [] => 0
+  | i :: p => saved (knownBHead_get F) i + knownBHead_savings (knownBHead_next F i) p
+
+private theorem knownBHead_savings_eq : ∀ (p : Program) (F : Nat × Nat),
+    savings (knownBHead_get F) p = knownBHead_savings F p
+  | [], _ => rfl
+  | i :: p, F => by
+    simp only [savings, knownBHead_savings, knownBHead_next_get, knownBHead_savings_eq p]
+
+private def knownBHead_mask : List Wire → Nat
+  | [] => 0
+  | q :: l => knownBHead_mask l ||| 2 ^ q
+
+private theorem knownBHead_testBit_mask (l : List Wire) (q : Wire) :
+    (knownBHead_mask l).testBit q = decide (q ∈ l) := by
+  induction l with
+  | nil => simp [knownBHead_mask]
+  | cons a l ih =>
+    simp only [knownBHead_mask, Nat.testBit_or, ih, Nat.testBit_two_pow, List.mem_cons]
+    by_cases h : q = a
+    · subst h; simp
+    · simp [h, Ne.symm h]
+
+private theorem knownBHead_initial_eq : initial = knownBHead_get (knownBHead_mask clean, 0) := by
+  funext q
+  simp only [initial, knownBHead_get, knownBHead_testBit_mask, Nat.zero_testBit]
+  by_cases h : q ∈ clean <;> simp [h]
+
+theorem savings_exact:savings initial original=3:=by
+ rw [knownBHead_initial_eq, knownBHead_savings_eq]
+ decide +kernel
 
 theorem toffoli:toffoliCount output+3=toffoliCount original:=by
  have h:=compile_toffoli initial original
@@ -18137,6 +22912,37 @@ set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
 attribute [local irreducible] ECDSAAdd.wires GatePhysical LocalEFoldOptimize.improved LocalRebuild.improved
 
+/-- replay relief (helper-field): `decide (q ∈ l)` as one bit test of a cached mask. -/
+private theorem fieldHEP_mem_mask (l : List Wire) (q : Wire) :
+    decide (q ∈ l) = (StairLoan.maskOf l).testBit q :=
+  (StairLoan.testBit_maskOf l q).symm
+
+/-- replay relief (helper-field): a list avoids `L`, checked against the mask of `L`. -/
+private theorem fieldHEP_forall_not_mem (A L : List Wire)
+    (h : A.all (fun x => !(StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∉ L := by
+  intro x hx hm
+  have hb := List.all_eq_true.mp h x hx
+  rw [StairLoan.testBit_maskOf] at hb
+  simp [hm] at hb
+
+/-- replay relief (helper-field): a list lies inside `L`, checked against the mask of `L`. -/
+private theorem fieldHEP_forall_mem (A L : List Wire)
+    (h : A.all (fun x => (StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∈ L := by
+  intro x hx
+  have hb := List.all_eq_true.mp h x hx
+  rw [StairLoan.testBit_maskOf] at hb
+  simpa using hb
+
+/-- replay relief (helper-field): mapped bits avoid `L`, checked against the mask of `L`. -/
+private theorem fieldHEP_mapped_not_mem (B : List Arithmetic.MappedBit) (L : List Wire)
+    (h : B.all (fun b => b.wire.all (fun q => !(StairLoan.maskOf L).testBit q)) = true) :
+    ∀ b ∈ B, ∀ q ∈ b.wire, q ∉ L := by
+  intro b hb q hq hm
+  have h1 := List.all_eq_true.mp h b hb
+  rw [Option.mem_def] at hq
+  rw [hq] at h1
+  simp [Option.all, StairLoan.testBit_maskOf, hm] at h1
+
 theorem endpoints:GatePhysical (ReorderedABuild.build 89 acc pad bank cin src hosts) ∧
  GatePhysical (ReorderedAUnbuild.unbuild 89 acc pad bank cin src hosts):=by
  have f6:=ReorderedAcc.fits_prefix acc pad bank L.core.cin 161 138 (Acc.earlyTerm src true 6)
@@ -18149,7 +22955,7 @@ theorem endpoints:GatePhysical (ReorderedABuild.build 89 acc pad bank cin src ho
    ((List.nodup_cons.mp nd).2.sublist (List.sublist_append_left _ _)) (by simp)
  have topP:=Acc.op_prefix_physical acc pad bank L.core.cin 161 161 (Acc.earlyTerm src false 32)
   (by decide) (fits _ (A161NarrowAcc.terms_mem src).2.2.2) (by decide) false
- have nd:(L.core.cin::(src++(acc.take 138).drop 10++bank.take 127)).Nodup:=by decide +kernel
+ have nd:(L.core.cin::(src++(acc.take 138).drop 10++bank.take 127)).Nodup:=StairLoan.nodup_of_mask _ (by decide +kernel)
  have cacheP:=ReorderedPhysical.cached 89 src ((acc.take 138).drop 10) (bank.take 127) hosts L.core.cin
   (by decide) (by decide) (by decide) nd (by
    intro h hh bad
@@ -18167,9 +22973,9 @@ theorem endpoints:GatePhysical (ReorderedABuild.build 89 acc pad bank cin src ho
   · decide +kernel
   · decide +kernel
   · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
+  · exact StairLoan.nodup_of_mask _ (by decide +kernel)
+  · exact fieldHEP_mapped_not_mem _ _ (by decide +kernel)
+  · exact fieldHEP_mapped_not_mem _ _ (by decide +kernel)
  have oldInv:=(A161KnownTail.build8_physical acc pad bank L.core.cin src acc_length (by decide) fits).2
  simp only [A161KnownTail.unbuild8,gatePhysical_append] at oldInv
  have preInv:GatePhysical (A161Carry.unbuildPre acc pad bank L.core.cin src):=oldInv.1.1.1
@@ -19423,8 +24229,30 @@ attribute [local irreducible] ECDSAAdd.wires
 def hosts:List Wire:=ReorderedBSupportResearch.hosts++[4757,4758,4759,4505,4506,4507]
 def ports:List Wire:=[4757,4760,4759,4762,4758,4244,4506,4505,4243,4507,4245]
 
+/-- replay relief (helper-field): `decide (q ∈ l)` as one bit test of a cached mask. -/
+private theorem fieldHGB_mem_mask (l : List Wire) (q : Wire) :
+    decide (q ∈ l) = (StairLoan.maskOf l).testBit q :=
+  (StairLoan.testBit_maskOf l q).symm
+
+/-- replay relief (helper-field): a list avoids `L`, checked against the mask of `L`. -/
+private theorem fieldHGB_forall_not_mem (A L : List Wire)
+    (h : A.all (fun x => !(StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∉ L := by
+  intro x hx hm
+  have hb := List.all_eq_true.mp h x hx
+  rw [StairLoan.testBit_maskOf] at hb
+  simp [hm] at hb
+
+/-- replay relief (helper-field): a list lies inside `L`, checked against the mask of `L`. -/
+private theorem fieldHGB_forall_mem (A L : List Wire)
+    (h : A.all (fun x => (StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∈ L := by
+  intro x hx
+  have hb := List.all_eq_true.mp h x hx
+  rw [StairLoan.testBit_maskOf] at hb
+  simpa using hb
+
 theorem geometry:hosts.Nodup ∧ hosts.length=95 ∧
- (∀q∈hosts,q∉cin::(src++(acc.take 138).drop 10++bank.take 127)):=by decide +kernel
+ (∀q∈hosts,q∉cin::(src++(acc.take 138).drop 10++bank.take 127)):=by
+ refine ⟨StairLoan.nodup_of_mask _ (by decide +kernel), by decide +kernel, fieldHGB_forall_not_mem _ _ (by decide +kernel)⟩
 
 theorem old_away:∀q∈ReorderedBSupportResearch.hosts,q∉ports:=by decide +kernel
 
@@ -21547,8 +26375,30 @@ attribute [local irreducible] ECDSAAdd.wires
 def hosts:List Wire:=ReorderedAFixed.hosts++[4757,4758,4759,4505,4506,4507]
 def ports:List Wire:=[4757,4760,4759,4762,4758,4244,4506,4505,4243,4507,4245]
 
+/-- replay relief (helper-field): `decide (q ∈ l)` as one bit test of a cached mask. -/
+private theorem fieldHG9_mem_mask (l : List Wire) (q : Wire) :
+    decide (q ∈ l) = (StairLoan.maskOf l).testBit q :=
+  (StairLoan.testBit_maskOf l q).symm
+
+/-- replay relief (helper-field): a list avoids `L`, checked against the mask of `L`. -/
+private theorem fieldHG9_forall_not_mem (A L : List Wire)
+    (h : A.all (fun x => !(StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∉ L := by
+  intro x hx hm
+  have hb := List.all_eq_true.mp h x hx
+  rw [StairLoan.testBit_maskOf] at hb
+  simp [hm] at hb
+
+/-- replay relief (helper-field): a list lies inside `L`, checked against the mask of `L`. -/
+private theorem fieldHG9_forall_mem (A L : List Wire)
+    (h : A.all (fun x => (StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∈ L := by
+  intro x hx
+  have hb := List.all_eq_true.mp h x hx
+  rw [StairLoan.testBit_maskOf] at hb
+  simpa using hb
+
 theorem geometry:hosts.Nodup ∧ hosts.length=109 ∧
- (∀q∈hosts,q∉cin::(src++(acc.take 138).drop 10++bank.take 127)):=by decide +kernel
+ (∀q∈hosts,q∉cin::(src++(acc.take 138).drop 10++bank.take 127)):=by
+ refine ⟨StairLoan.nodup_of_mask _ (by decide +kernel), by decide +kernel, fieldHG9_forall_not_mem _ _ (by decide +kernel)⟩
 
 theorem old_away:∀q∈ReorderedAFixed.hosts,q∉ports:=by decide +kernel
 
@@ -21973,7 +26823,29 @@ theorem rawI_off(q:Wire)(hq:q∈hosts):q∉wires rawI:=by
   exact Finset.union_subset (Finset.union_subset ysSub (Finset.Subset.refl _)) ysSub
  exact fun bad=>geometry.2.2 q hq (List.mem_toFinset.mp (support bad))
 
-theorem top_away:∀q∈hosts,q∉topDomain:=by decide +kernel
+/-- replay relief (helper-field): `decide (q ∈ l)` as one bit test of a cached mask. -/
+private theorem fieldHT9_mem_mask (l : List Wire) (q : Wire) :
+    decide (q ∈ l) = (StairLoan.maskOf l).testBit q :=
+  (StairLoan.testBit_maskOf l q).symm
+
+/-- replay relief (helper-field): a list avoids `L`, checked against the mask of `L`. -/
+private theorem fieldHT9_forall_not_mem (A L : List Wire)
+    (h : A.all (fun x => !(StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∉ L := by
+  intro x hx hm
+  have hb := List.all_eq_true.mp h x hx
+  rw [StairLoan.testBit_maskOf] at hb
+  simp [hm] at hb
+
+/-- replay relief (helper-field): a list lies inside `L`, checked against the mask of `L`. -/
+private theorem fieldHT9_forall_mem (A L : List Wire)
+    (h : A.all (fun x => (StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∈ L := by
+  intro x hx
+  have hb := List.all_eq_true.mp h x hx
+  rw [StairLoan.testBit_maskOf] at hb
+  simpa using hb
+
+theorem top_away:∀q∈hosts,q∉topDomain:=by
+ exact fieldHT9_forall_not_mem _ _ (by decide +kernel)
 
 theorem top_wires:wires top=topDomain.toFinset:=by
  have take:acc.take 161=acc:=by rw [←acc_length];exact List.take_length
@@ -23400,7 +28272,45 @@ def domainSelected396 : Program := [
 ]
 
  theorem domainSelectedSublist396 : domainSelected396.Sublist oldPrefix := by decide +kernel
- theorem domainSelectedCovers396 : (domain++hosts++ports).all (fun q=>decide (q=4762)||C163Touch.touched domainSelected396 q)=true := by decide +kernel
+/-- replay relief (helper-field): correction wires as a list, for the program wire mask. -/
+private def fieldHSC_cw : List Correction → List Wire
+  | [] => []
+  | .Z a :: cs => a :: fieldHSC_cw cs
+  | .CZ a b :: cs => a :: b :: fieldHSC_cw cs
+
+/-- replay relief (helper-field): instruction wires as a list. -/
+private def fieldHSC_iw : Instr → List Wire
+  | .X a => [a]
+  | .CX a b => [a, b]
+  | .CCX a b d => [a, b, d]
+  | .measureX a cs ds => a :: (fieldHSC_cw cs ++ fieldHSC_cw ds)
+
+/-- replay relief (helper-field): all wires of a program as one bit mask. -/
+private def fieldHSC_pm : Program → Nat
+  | [] => 0
+  | i :: P => StairLoan.maskOf (fieldHSC_iw i) ||| fieldHSC_pm P
+
+private theorem fieldHSC_cw_mem (q : Wire) (cs : List Correction) : q ∈ fieldHSC_cw cs ↔ q ∈ correctionWires cs := by
+  induction cs with
+  | nil => simp [fieldHSC_cw, correctionWires]
+  | cons c cs ih => cases c <;> simp [fieldHSC_cw, correctionWires, ih, or_assoc]
+
+private theorem fieldHSC_iw_mem (q : Wire) (i : Instr) : q ∈ fieldHSC_iw i ↔ q ∈ i.wires := by
+  cases i <;> simp [fieldHSC_iw, Instr.wires, fieldHSC_cw_mem, or_assoc]
+
+private theorem fieldHSC_pm_mem (q : Wire) (P : Program) : (fieldHSC_pm P).testBit q = true ↔ q ∈ wires P := by
+  induction P with
+  | nil => simp [fieldHSC_pm, wires]
+  | cons i P ih => simp [fieldHSC_pm, wires, Nat.testBit_or, StairLoan.testBit_maskOf, fieldHSC_iw_mem, ih]
+
+/-- replay relief (helper-field): `C163Touch.touched P q` as one bit test of the wire mask of `P`. -/
+private theorem fieldHSC_touched_mask (P : Program) (q : Wire) : C163Touch.touched P q = (fieldHSC_pm P).testBit q := by
+  apply Bool.eq_iff_iff.mpr
+  rw [C163Touch.touched_spec, fieldHSC_pm_mem]
+
+theorem domainSelectedCovers396 : (domain++hosts++ports).all (fun q=>decide (q=4762)||C163Touch.touched domainSelected396 q)=true := by
+  simp only [fieldHSC_touched_mask]
+  decide +kernel
  theorem checked : (domain++hosts++ports).all (fun q=>decide (q=4762)||C163Touch.touched oldPrefix q)=true := by
  apply List.all_eq_true.mpr
  intro q hq
@@ -23617,8 +28527,30 @@ attribute [local irreducible] ECDSAAdd.wires
 def hosts:List Wire:=ReorderedCFixed.hosts++[4757,4758,4759,4505,4506,4507]
 def ports:List Wire:=[4757,4760,4759,4762,4758,4244,4506,4505,4243,4507,4245]
 
+/-- replay relief (helper-field): `decide (q ∈ l)` as one bit test of a cached mask. -/
+private theorem fieldHGC_mem_mask (l : List Wire) (q : Wire) :
+    decide (q ∈ l) = (StairLoan.maskOf l).testBit q :=
+  (StairLoan.testBit_maskOf l q).symm
+
+/-- replay relief (helper-field): a list avoids `L`, checked against the mask of `L`. -/
+private theorem fieldHGC_forall_not_mem (A L : List Wire)
+    (h : A.all (fun x => !(StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∉ L := by
+  intro x hx hm
+  have hb := List.all_eq_true.mp h x hx
+  rw [StairLoan.testBit_maskOf] at hb
+  simp [hm] at hb
+
+/-- replay relief (helper-field): a list lies inside `L`, checked against the mask of `L`. -/
+private theorem fieldHGC_forall_mem (A L : List Wire)
+    (h : A.all (fun x => (StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∈ L := by
+  intro x hx
+  have hb := List.all_eq_true.mp h x hx
+  rw [StairLoan.testBit_maskOf] at hb
+  simpa using hb
+
 theorem geometry:hosts.Nodup ∧ hosts.length=105 ∧
- (∀q∈hosts,q∉cin::(src++(acc.take 140).drop 10++bank.take 129)):=by decide +kernel
+ (∀q∈hosts,q∉cin::(src++(acc.take 140).drop 10++bank.take 129)):=by
+ refine ⟨StairLoan.nodup_of_mask _ (by decide +kernel), by decide +kernel, fieldHGC_forall_not_mem _ _ (by decide +kernel)⟩
 
 theorem old_away:∀q∈ReorderedCFixed.hosts,q∉ports:=by decide +kernel
 
@@ -24045,7 +28977,29 @@ theorem rawI_off(q:Wire)(hq:q∈hosts):q∉wires rawI:=by
   exact Finset.union_subset (Finset.union_subset ysSub (Finset.Subset.refl _)) ysSub
  exact fun bad=>geometry.2.2 q hq (List.mem_toFinset.mp (support bad))
 
-theorem top_away:∀q∈hosts,q∉topDomain:=by decide +kernel
+/-- replay relief (helper-field): `decide (q ∈ l)` as one bit test of a cached mask. -/
+private theorem fieldHTC_mem_mask (l : List Wire) (q : Wire) :
+    decide (q ∈ l) = (StairLoan.maskOf l).testBit q :=
+  (StairLoan.testBit_maskOf l q).symm
+
+/-- replay relief (helper-field): a list avoids `L`, checked against the mask of `L`. -/
+private theorem fieldHTC_forall_not_mem (A L : List Wire)
+    (h : A.all (fun x => !(StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∉ L := by
+  intro x hx hm
+  have hb := List.all_eq_true.mp h x hx
+  rw [StairLoan.testBit_maskOf] at hb
+  simp [hm] at hb
+
+/-- replay relief (helper-field): a list lies inside `L`, checked against the mask of `L`. -/
+private theorem fieldHTC_forall_mem (A L : List Wire)
+    (h : A.all (fun x => (StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∈ L := by
+  intro x hx
+  have hb := List.all_eq_true.mp h x hx
+  rw [StairLoan.testBit_maskOf] at hb
+  simpa using hb
+
+theorem top_away:∀q∈hosts,q∉topDomain:=by
+ exact fieldHTC_forall_not_mem _ _ (by decide +kernel)
 
 theorem top_wires:wires top=topDomain.toFinset:=by
  have take:acc.take 163=acc:=by rw [←acc_length];exact List.take_length
@@ -24087,3 +29041,4 @@ end
 end
 end
 -- ==== end ACCache ====
+end
