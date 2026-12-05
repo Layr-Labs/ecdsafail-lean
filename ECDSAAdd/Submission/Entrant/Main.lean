@@ -1,4 +1,5 @@
 import ECDSAAdd.Submission.Entrant.MainW2A
+import ECDSAAdd.Submission.Entrant.PairCarry
 open ECDSAAdd
 
 /-! Entry module. Four more constant-control Toffolis at the head of the backward walk of `postG`
@@ -567,8 +568,298 @@ theorem certificateP16 : Challenge.Certificate entryP16 boundsP16 where
 
 end ECDSAAdd.Entrant.StairPacket.PostCut
 
+namespace ECDSAAdd.Entrant.StairPacket.DivCarryPair
+open ECDSAAdd Arithmetic Challenge Baselines MappedCompressed Secp256k1 BalancedField DirectSkywalk OB5
+open StairConcreteAssembly Stair44Resources StairHostsSchedule Stair44Outer
+open ECDSAAdd.Entrant ECDSAAdd.Entrant.StairPacket
+open WindowParityCaller WindowFieldCosts W2A_Peephole W2A_Cert SignLoanCore SignLoanCore_h31
+open ECDSAAdd.Entrant.StairPacket.HeldAnd (Gk Go Gt Fk Gk_app Go_app fr_app ren_app)
+open PortalCut PortalCut.A2 PostCut
+open ECDSAAdd.Entrant.StairPacket.OneCtl (mrg)
+
+open ECDSAAdd.Entrant.PairCarry
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+def rawPorts : PairCarry.Ports := ![870,1587,1588,871,1589,1590,873,872,1614,526,527]
+def physical : PairCarry.Ports := ![4629,5051,5056,4886,5061,5066,5404,5403,5613,4625,4626]
+
+def before : Program := portalCut.take 440
+def betweenReads : Program := (portalCut.drop 448).take 95
+def afterReads : Program := portalCut.drop 545
+
+def pairedPortal : Program := before ++ (early rawPorts ++ (betweenReads ++ afterReads))
+
+theorem splitPortal : portalCut =
+    before ++ (headGates rawPorts ++ (betweenReads ++ ([late0 rawPorts,late1 rawPorts] ++ afterReads))) := by
+  decide +kernel
+
+/-- Evaluate the placement with its proven arithmetic form. -/
+theorem fastPlace (P : Program) : PhiP P =
+    normalizeProgram (renameProgram (StairPlaceFast.outerPlaceB ∘ TailB2.phiSeg87') P) := by
+  have eqMap : (fun q => Fk (WindowFieldCosts.gPor q)) =
+      StairPlaceFast.outerPlaceB ∘ TailB2.phiSeg87' := by
+    funext q
+    exact StairPlaceFast.outerPlace_eqB (TailB2.phiSeg87' q)
+  rw [← eqMap]
+  simp only [PhiP, HeldAnd.Gk_eq, StairSchedule.fieldRename, StairSchedule.parityRename, renameProgram_comp]
+  rfl
+
+
+theorem headPlaced : PhiP (headGates rawPorts) = headGates physical := by
+  rw [fastPlace]; decide +kernel
+
+theorem latePlaced : PhiP [late0 rawPorts, late1 rawPorts] = [late0 physical,late1 physical] := by
+  rw [fastPlace]; decide +kernel
+
+theorem earlyPlaced : PhiP (early rawPorts) = early physical := by
+  rw [fastPlace]; decide +kernel
+
+theorem middleOK : PairCarry.Middle physical (PhiP betweenReads) := by
+  rw [fastPlace]; unfold PairCarry.Middle; decide +kernel
+
+theorem cleanBefore (m : List Bool) (s : State) :
+    PairCarry.Clean physical (run (Wp ++ PhiP before) m s) := by
+  have scratchZero :
+      constOK (PhiP before) 5056 false = true ∧ constOK (PhiP before) 5061 false = true ∧
+      constOK (PhiP before) 5066 false = true := by
+    rw [fastPlace]; decide +kernel
+  have heq : pullP (PhiP before) (false, [5403]) =
+      pullP ((PhiP PortalCut.portalRaw).take 442) (false, [5403]) := by
+    rw [← PhiP_take, fastPlace, fastPlace]
+    simp only [← pullS_rev]
+    decide +kernel
+  have hd : constOK (Wp ++ PhiP before) 5403 false = true := by
+    have old := PortalCut.c442
+    simp only [constOK, pullS_rev, pullP_append] at old ⊢
+    rwa [heq]
+  refine ⟨?_, ?_, ?_, constOK_sound _ 5403 false hd m s⟩
+  · rw [run_append]; exact constOK_sound _ 5056 false scratchZero.1 _ _
+  · rw [run_append]; exact constOK_sound _ 5061 false scratchZero.2.1 _ _
+  · rw [run_append]; exact constOK_sound _ 5066 false scratchZero.2.2 _ _
+
+theorem portalPair : Reduction (Wp ++ PhiP pairedPortal) (Wp ++ PhiP portalCut) 2 := by
+  have inj : Function.Injective physical := by intro i j; fin_cases i <;> fin_cases j <;> decide
+  have h := PairCarry.window (Wp ++ PhiP before) (PhiP betweenReads) physical inj middleOK cleanBefore
+  have framed := h.frame [] (PhiP afterReads)
+  have old : PhiP portalCut = PhiP before ++ (headGates physical ++ (PhiP betweenReads ++
+      ([late0 physical,late1 physical] ++ PhiP afterReads))) := by
+    conv_lhs => rw [splitPortal]
+    simp only [PhiP_append, headPlaced, latePlaced]
+  rw [old]
+  simp only [pairedPortal, PhiP_append, earlyPlaced]
+  simpa only [List.nil_append, List.append_assoc] using framed
+
+def coreFHeadOC_R : Program := pairedPortal ++ coreRest
+
+def XDf_R : Program :=
+  StairSchedule.fieldRename (StairLoan.rebindMany StairSchedule.exclusiveRoles (hostPlan.firstPacket true)
+      (JointOdd1588.placedFirstPacketOdd WindowCallerCosts.oddFirstHalf true)) ++
+    (StairSchedule.fieldRename FourScratchWindow.clearProgram ++
+      StairSchedule.fieldRename (renameProgram Prefix1590.borrow (WindowFieldCosts.group84Sign true ++
+        (checkpointPrimitives.unpack 87 ++ renameProgram TailB2.phiSeg87' coreFHeadOC_R))))
+
+theorem xdfPair : Reduction (Gk XDf_R) (Gk XDf_P4) 2 := by
+  obtain ⟨G0, hG0⟩ := WindowFieldCosts.group_suffix
+  let P0 := Gk (StairSchedule.fieldRename (StairLoan.rebindMany StairSchedule.exclusiveRoles
+      (hostPlan.firstPacket true) (JointOdd1588.placedFirstPacketOdd WindowCallerCosts.oddFirstHalf true))) ++
+    (Gk (StairSchedule.fieldRename FourScratchWindow.clearProgram) ++
+      Gk (StairSchedule.fieldRename (renameProgram Prefix1590.borrow G0)))
+  have eOld : Gk XDf_P4 = P0 ++ ((Wp ++ PhiP portalCut) ++ PhiP coreRest) := by
+    rw [XDf_P4, ← hG0, coreFHeadOC_P4]
+    simp only [P0, Wp, PhiP, fr_app, ren_app, Gk_app, List.append_assoc]
+  have eNew : Gk XDf_R = P0 ++ ((Wp ++ PhiP pairedPortal) ++ PhiP coreRest) := by
+    rw [XDf_R, ← hG0, coreFHeadOC_R]
+    simp only [P0, Wp, PhiP, fr_app, ren_app, Gk_app, List.append_assoc]
+  rw [eNew, eOld]
+  exact portalPair.frame P0 (PhiP coreRest)
+
+def w1Pair (C : Point) (cx cy : Fp) : Program :=
+  Gt (HeldAnd.encA C) ++ Go (HeldAnd.preG cx cy) ++
+    (Gk XDf_R ++ (mrg (KDp_h31.take 2429) 81 RKD_h31 ++ (sdEdits SDa_h31 ++ Gk YDfB_Sign))) ++
+    HeldAnd.Gd.take 1921
+
+theorem w1Cut (C : Point) (cx cy : Fp) : Reduction (w1Pair C cx cy) (W1_P12 C cx cy) 2 := by
+  let pre := Gt (HeldAnd.encA C) ++ Go (HeldAnd.preG cx cy)
+  let post := (mrg (KDp_h31.take 2429) 81 RKD_h31 ++ (sdEdits SDa_h31 ++ Gk YDfB_Sign)) ++
+    HeldAnd.Gd.take 1921
+  simpa only [w1Pair, W1_P12, pre, post, List.append_assoc] using xdfPair.frame pre post
+
+
+/-! ### The unused multiplication carry column -/
+
+namespace MulColumn
+
+def port : Fin 6 → Wire := ![5605,4991,4996,5001,5595,5600]
+def late : Instr := .measureX 5600 [] [.CZ 5126 4626]
+def original := smEdits SMn_h31
+def mid : Program := (original.drop 473).take 59
+def shorter : Program := original.take 468 ++ (mid ++ original.drop 533)
+
+/-- Use closed arithmetic for the physical names when checking small windows. -/
+theorem sourceFast : SMn_h31 = normalizeProgram (renameProgram StairPlaceFast.kernelPlaceB smK) := by
+  rw [← sm_shape, HeldAnd.Gk_eq]
+  have he : Fk = StairPlaceFast.kernelPlaceB := funext StairPlaceFast.kernelPlace_eqB
+  rw [he]
+
+theorem containsHead : (original.drop 468).take 5 = DeadColumn.head port := by
+  rw [original, sourceFast]; decide +kernel
+
+theorem containsLate : original[532]? = some late := by
+  rw [original, sourceFast]; decide +kernel
+
+theorem middleAvoids : port 5 ∉ wires mid := by
+  rw [mid, original, sourceFast]; decide +kernel
+
+theorem sameStart : original.take 236 = SMn_h31.take 236 := by
+  let y1 := cutAt SMn_h31 469 []
+  let y2 := cutAt y1 397 [.CX 5001 5006]
+  let y3 := cutAt y2 396 [.CX 4996 5001]
+  have l := lt_of_get smG469
+  have l1 : y1.length = SMn_h31.length - 1 := by
+    simp only [y1, cutAt, List.length_append, List.length_take, List.length_drop, List.length_nil]
+    omega
+  have l2 : y2.length = y1.length := length_cutAt1 (by omega)
+  have l3 : y3.length = y2.length := length_cutAt1 (by omega)
+  change (cutAt y3 301 [.CX 5006 5011]).take 236 = _
+  rw [take_cutAt (by decide) (by omega), show y3 = cutAt y2 396 [.CX 4996 5001] from rfl,
+      take_cutAt (by decide) (by omega), show y2 = cutAt y1 397 [.CX 5001 5006] from rfl,
+      take_cutAt (by decide) (by omega), show y1 = cutAt SMn_h31 469 [] from rfl,
+      take_cutAt (by decide) l]
+
+-- All three computations inspect a suffix starting after the common prefix.
+-- The measured scratch wires reset locally. For the column, the two pulled
+-- expressions agree and the existing caller fact supplies its value.
+theorem scratchZeros :
+    constOK ((original.drop 236).take 232) 4996 false = true ∧
+    constOK ((original.drop 236).take 232) 5001 false = true := by
+  rw [original, sourceFast]; decide +kernel
+
+theorem matchingColumn :
+    pullP ((original.drop 236).take 232) (false,[5600]) =
+    pullP ((SMn_h31.drop 236).take 233) (false,[5600]) := by
+  rw [original, sourceFast]
+  simp only [← pullS_rev]
+  decide +kernel
+
+theorem cleanStart (m : List Bool) (s : State) :
+    DeadColumn.clean port (run (Gk xmTail ++ original.take 468) m s) := by
+  have short := @List.take_add Instr original 236 232
+  have long := @List.take_add Instr SMn_h31 236 233
+  have hc : constOK (Gk xmTail ++ original.take 468) 5600 false = true := by
+    have old := smC469
+    have eqn : pullP (original.take 468) (false,[5600]) =
+        pullP (SMn_h31.take 469) (false,[5600]) := by
+      rw [short, long, pullP_append, pullP_append, sameStart, matchingColumn]
+    simp only [constOK, pullS_rev, pullP_append] at old ⊢
+    rwa [eqn]
+  refine ⟨?_, ?_, constOK_sound _ 5600 false hc m s⟩
+  · rw [short, ← List.append_assoc, run_append]
+    exact constOK_sound _ 4996 false scratchZeros.1 _ _
+  · rw [short, ← List.append_assoc, run_append]
+    exact constOK_sound _ 5001 false scratchZeros.2 _ _
+
+theorem split : original = original.take 468 ++
+    (DeadColumn.head port ++ (mid ++ ([late] ++ original.drop 533))) := by
+  have h0 : original.take 473 = original.take 468 ++ DeadColumn.head port := by
+    rw [show 473 = 468 + 5 from rfl, List.take_add, containsHead]
+  have h1 : original.take 532 = original.take 473 ++ mid := @List.take_add Instr original 473 59
+  have h2 : original.take 533 = original.take 532 ++ [late] := by
+    rw [show 533 = 532 + 1 from rfl, List.take_add_one, containsLate]; rfl
+  calc
+    original = original.take 533 ++ original.drop 533 := (List.take_append_drop ..).symm
+    _ = _ := by rw [h2,h1,h0]; simp only [List.append_assoc]
+
+theorem cutTail : Reduction (Gk xmTail ++ shorter) (Gk xmTail ++ original) 1 3 9 := by
+  have inj : Function.Injective port := by intro i j; fin_cases i <;> fin_cases j <;> decide
+  have h := DeadColumn.window (Gk xmTail ++ original.take 468) mid port inj middleAvoids cleanStart 5126 4626
+  have framed := h.frame [] (original.drop 533)
+  have old : Gk xmTail ++ original = Gk xmTail ++ (original.take 468 ++
+      (DeadColumn.head port ++ (mid ++ ([late] ++ original.drop 533)))) := congrArg (Gk xmTail ++ ·) split
+  rw [old]
+  simpa only [shorter, late, List.nil_append, List.append_assoc] using framed
+
+theorem cut : Reduction (Gk XMf0_Sign ++ shorter) (Gk XMf0_Sign ++ original) 1 3 9 := by
+  obtain ⟨front, eqn⟩ := xm_suffix
+  rw [← eqn, Gk_app]
+  simpa only [List.append_nil, List.append_assoc] using cutTail.frame (Gk front) []
+
+end MulColumn
+
+def z2Pair (C : Point) (cx cy : Fp) : Program :=
+  HeldAnd.GR.drop (1194 + 1) ++
+    (Gk XMf0_Sign ++ (MulColumn.shorter ++ (mrg (KMHp_h31.drop 541) 2341 RKM_h31 ++
+      (ktEdits ++ Gk OneCtl.YMf)))) ++
+    pgEdits (Go (HeldAnd.postG cx cy)) ++ Gt (HeldAnd.encB C)
+
+theorem z2Cut (C : Point) (cx cy : Fp) : Reduction (z2Pair C cx cy) (Z2_P16 C cx cy) 1 3 9 := by
+  let lastPart := (mrg (KMHp_h31.drop 541) 2341 RKM_h31 ++ (ktEdits ++ Gk OneCtl.YMf)) ++
+    (pgEdits (Go (HeldAnd.postG cx cy)) ++ Gt (HeldAnd.encB C))
+  simpa only [z2Pair, Z2_P16, MulColumn.original, lastPart, List.append_assoc] using
+    MulColumn.cut.frame (HeldAnd.GR.drop (1194 + 1)) lastPart
+
+def entryPair : Challenge.Entry := fun C => match C with
+  | .zero => []
+  | @WeierstrassCurve.Affine.Point.some _ _ _ cx cy hc =>
+      w1Pair (.some hc) cx cy ++ (HeldAnd.M1 ++ (W2_Final cx ++ (HeldAnd.M2 ++ z2Pair (.some hc) cx cy)))
+
+theorem entryCut {cx cy : Fp} (hc : curve.toAffine.Nonsingular cx cy) :
+    Reduction (entryPair (.some hc)) (entryP16 (.some hc)) 3 7 21 :=
+  (w1Cut (.some hc) cx cy).app ((Reduction.refl _).app ((Reduction.refl _).app
+    ((Reduction.refl _).app (z2Cut (.some hc) cx cy))))
+
+def boundsPair : Challenge.Bounds := ⟨2003720, 1444867, 1542, 72899979⟩
+
+theorem certificatePair : Challenge.Certificate entryPair boundsPair where
+  correct C b R := by
+    cases C with
+    | zero => exact certificateP16.correct .zero b R
+    | @some cx cy hc => exact HeldAnd.Sim.triple (entryCut hc).sim (certificateP16.correct _ b R)
+  physical C i hi := by
+    cases C with
+    | zero => simp [entryPair] at hi
+    | @some cx cy hc =>
+      rcases (entryCut hc).cov i hi with h | h
+      · exact certificateP16.physical _ i h
+      · exact h
+  toffoli_le C := by
+    cases C with
+    | zero => change toffoliCount [] ≤ _; unfold toffoliCount; exact Nat.zero_le _
+    | @some cx cy hc =>
+      have h1 := (entryCut hc).tof
+      have h2 := certificateP16.toffoli_le (.some hc)
+      simp only [boundsP16] at h2
+      show toffoliCount (entryPair (.some hc)) ≤ 2003720
+      omega
+  measurements_le C := by
+    cases C with
+    | zero => change measurementCount [] ≤ _; unfold measurementCount; exact Nat.zero_le _
+    | @some cx cy hc =>
+      have h1 := (entryCut hc).mcount
+      have h2 := certificateP16.measurements_le (.some hc)
+      simp only [boundsP16] at h2
+      show measurementCount (entryPair (.some hc)) ≤ 1444867
+      omega
+  qubits_le C := by
+    cases C with
+    | zero => exact certificateP16.qubits_le .zero
+    | @some cx cy hc =>
+      have h2 := certificateP16.qubits_le (.some hc)
+      exact le_trans (Finset.card_le_card (Finset.union_subset_union (Finset.Subset.refl _) (entryCut hc).wsub)) h2
+  gateSlots_le C := by
+    cases C with
+    | zero => change 0 ≤ 72899979; exact Nat.zero_le _
+    | @some cx cy hc =>
+      have h1 := (entryCut hc).slots
+      have h2 := certificateP16.gateSlots_le (.some hc)
+      simp only [boundsP16] at h2
+      show gateSlots (entryPair (.some hc)) ≤ 72899979
+      omega
+
+end ECDSAAdd.Entrant.StairPacket.DivCarryPair
+
 namespace ECDSAAdd.Entrant
-def entry : Challenge.Entry := StairPacket.PostCut.entryP16
-def bounds : Challenge.Bounds := StairPacket.PostCut.boundsP16
-theorem certificate : Challenge.Certificate entry bounds := StairPacket.PostCut.certificateP16
+def entry : Challenge.Entry := StairPacket.DivCarryPair.entryPair
+def bounds : Challenge.Bounds := StairPacket.DivCarryPair.boundsPair
+theorem certificate : Challenge.Certificate entry bounds := StairPacket.DivCarryPair.certificatePair
 end ECDSAAdd.Entrant
