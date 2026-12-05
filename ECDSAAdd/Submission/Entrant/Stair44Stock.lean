@@ -28,8 +28,9 @@ import ECDSAAdd.Framework.PacketSequenceFrame
 import ECDSAAdd.Arithmetic.MappedCompressedAllocationSites
 import ECDSAAdd.Arithmetic.SwapRegisters
 import ECDSAAdd.Framework.WireRenameEquivalence
-import ECDSAAdd.Submission.Entrant.StairSideA0
+import ECDSAAdd.Submission.Entrant.FullLogic
 import ECDSAAdd.Submission.Entrant.StairSideA
+set_option linter.constructorNameAsVariable false
 
 namespace ECDSAAdd.Entrant.StairPacket
 /-- The shadow window's blocks 1..22 start between ticks 90 and 405. -/
@@ -261,6 +262,27 @@ theorem rest_off(q:Wire)(hq:q∈B95LowEraseResearch.low):q∉wires (rawF++top):=
  simp only [wires_append,Finset.mem_union,not_or]
  exact ⟨rawF_off q (low_hosts q hq),top_off q (low_hosts q hq)⟩
 
+/-- replay relief (helper-field): `decide (q ∈ l)` as one bit test of a cached mask. -/
+private theorem fieldHS1_mem_mask (l : List Wire) (q : Wire) :
+    decide (q ∈ l) = (StairLoan.maskOf l).testBit q :=
+  (StairLoan.testBit_maskOf l q).symm
+
+/-- replay relief (helper-field): a list avoids `L`, checked against the mask of `L`. -/
+private theorem fieldHS1_forall_not_mem (A L : List Wire)
+    (h : A.all (fun x => !(StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∉ L := by
+  intro x hx hm
+  have hb := List.all_eq_true.mp h x hx
+  rw [StairLoan.testBit_maskOf] at hb
+  simp [hm] at hb
+
+/-- replay relief (helper-field): a list lies inside `L`, checked against the mask of `L`. -/
+private theorem fieldHS1_forall_mem (A L : List Wire)
+    (h : A.all (fun x => (StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∈ L := by
+  intro x hx
+  have hb := List.all_eq_true.mp h x hx
+  rw [StairLoan.testBit_maskOf] at hb
+  simpa using hb
+
 theorem head_copies(s:State)(m:List Bool)
  (hz:∀q∈pad,s.basis q=false)(hb:∀q∈bank,s.basis q=false)(hi:s.basis cin=false)
  (ha:regValue acc s.basis=0):
@@ -277,7 +299,8 @@ theorem head_copies(s:State)(m:List Bool)
   exact run_preserves_outside _ _ _ q (rest_off q hq)
  have frame:=ReorderedAHead.head_triple acc pad bank cin src acc_length (by have h:=source_length;omega)
   fits s.basis hz hb hi s m ⟨ha,fun _ _=>rfl⟩
- have away:∀q∈src,q∉acc:=by decide +kernel
+ rw [show run (ReorderedAHead.head acc pad bank cin src) m s = run head m s from rfl] at frame
+ have away:∀q∈src,q∉acc:=fieldHS1_forall_not_mem _ _ (by decide +kernel)
  have source(q:Wire)(hq:q∈src):u.basis q=(run head m s).basis q:=by
   have h:= (regValue_eq_iff src _ _).mp ready.2.1 q hq
   exact h.trans (frame.2.2 q (away q hq)).symm
@@ -753,6 +776,8 @@ set_option maxHeartbeats 5000000
 set_option linter.unusedSimpArgs false
 attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires
 
+-- Replacement for `core_eq` in Stair44Stock (frozen wave3 source). Statement byte-identical.
+-- Change: one line before flag rewrites f's run (ReorderedAPlain.build ...) to run oldF by rfl, so f.2.2 4762 matches flag syntactically; otherwise the kernel whnf's run under .basis.
 theorem core_eq(s:State)(m:List Bool)(hc:ExtraCarryDomain.Clean s.basis)
  (hz:∀q∈pad,s.basis q=false)(hb:∀q∈bank,s.basis q=false)(hi:s.basis cin=false)
  (ha:regValue ga s.basis=0)(zero:∀q∈ReorderedBSupportResearch.hosts,s.basis q=false)
@@ -766,6 +791,7 @@ theorem core_eq(s:State)(m:List Bool)(hc:ExtraCarryDomain.Clean s.basis)
   BRelocatedReadyResearch.patched_after s m hc hz hb hi ha zero good
  have f:=ReorderedAPlain.build_triple acc pad bank cin src acc_length source_length fits s.basis hz hb hi s
   (m.take (measurementCount oldF)) ⟨small,fun _ _=>rfl⟩
+ rw [show run (ReorderedAPlain.build acc pad bank cin src) (m.take (measurementCount oldF)) s = run oldF (m.take (measurementCount oldF)) s from rfl] at f
  have flag:(run oldF (m.take (measurementCount oldF)) s).basis 4762=false:=
   (f.2.2 4762 (by decide +kernel)).trans hc.1.modFlag
  have one:=core_plain s m hz hb hi small zero ready flag
@@ -13515,69 +13541,352 @@ def cols31 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.Cols := [99464647281957
 
 def cols32 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.Cols := [99464647281957328431076449629364168020091230159469543488092795378631899402506675106610, 95076501078341563941456251743665864721425170258734966316367825689191288079458281665329, 38702197385975614175444587687085260967989897047162148289419652374774381774827546357292, 34724676592019525985287351315762914326367559854563553342150324648370824342571564805856, 34709017780041493489635644136962725979688490050998893813123061737566461249758233027104, 34709017541099692789473318764879263241120841526243071127774609908608548153630094664224, 89621791561346967805084509301458338893103035508272036580416945835968619415522234212896, 66309764854638218954050966419576112013394153439646362325395196919087932935004450071072, 0, 0, 29254308024105096597389310293039345303688867440601963043748168534098586173675062217934, 15480878954390245669892443133220456212073215377583513181174317297588596212678396524728, 14509086897714452290771486099545838071593910473195087012697822050706809974516422851464, 14505261120330622039436086648887253733785247248633811521409444242751134171239645153416, 14505261061952110410108126352394384530699961481233217430294576136454881632834055342216, 109825548040494550142646913132422935522184066634414287601435794897294729155822249085064, 16577441213659554738512741604894028003348538359911590581348799229771983233751112517768, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 
-theorem checked0 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block0 cols0=(true,cols1) := by decide +kernel
+/-- replay relief (helper-m0): the 40 bit-slice columns packed into one word, column `q` at bits `q*K ..`;
+every CodecBitSliceVerify.step below is a kernel-native `Nat` operation. -/
+def m0iget (W q K mask : Nat) : Nat := (W >>> (q * K)) &&& mask
 
-theorem checked1 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block1 cols1=(true,cols2) := by decide +kernel
+def m0istep (mask K : Nat) (i : Instr) (W : Nat) : Nat :=
+  match i with
+  | .X t => W ^^^ (mask <<< (t * K))
+  | .CX c t => W ^^^ (m0iget W c K mask <<< (t * K))
+  | .CCX a b t => W ^^^ ((m0iget W a K mask &&& m0iget W b K mask) <<< (t * K))
+  | .measureX t _ _ => W ^^^ (m0iget W t K mask <<< (t * K))
 
-theorem checked2 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block2 cols2=(true,cols3) := by decide +kernel
+def m0icorr (W K mask : Nat) : List Correction → Nat
+  | [] => 0
+  | .Z t :: cs => m0iget W t K mask ^^^ m0icorr W K mask cs
+  | .CZ a b :: cs => (m0iget W a K mask &&& m0iget W b K mask) ^^^ m0icorr W K mask cs
 
-theorem checked3 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block3 cols3=(true,cols4) := by decide +kernel
+def m0isafe (mask K : Nat) (i : Instr) (W : Nat) : Bool :=
+  match i with
+  | .measureX t c0 c1 =>
+      let z := W ^^^ (m0iget W t K mask <<< (t * K))
+      (m0icorr z K mask c0 == 0) && (m0icorr z K mask c1 == m0iget W t K mask)
+  | _ => true
 
-theorem checked4 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block4 cols4=(true,cols5) := by decide +kernel
+def m0ieval (mask K : Nat) : Program → Nat → Bool × Nat
+  | [], W => (true, W)
+  | i :: p, W => let r := m0ieval mask K p (m0istep mask K i W); (m0isafe mask K i W && r.1, r.2)
 
-theorem checked5 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block5 cols5=(true,cols6) := by decide +kernel
+def m0ipack (K : Nat) : CodecBitSliceVerify.Cols → Nat
+  | [] => 0
+  | c :: cs => c ||| (m0ipack K cs <<< K)
 
-theorem checked6 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block6 cols6=(true,cols7) := by decide +kernel
+theorem m0iget_lt (W q K : Nat) : m0iget W q K (2 ^ K - 1) < 2 ^ K :=
+  Nat.lt_of_le_of_lt Nat.and_le_right (Nat.sub_lt (Nat.two_pow_pos K) Nat.one_pos)
 
-theorem checked7 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block7 cols7=(true,cols8) := by decide +kernel
+theorem m0iget_xor_shift (W y K t q : Nat) (hy : y < 2 ^ K) :
+    m0iget (W ^^^ (y <<< (t * K))) q K (2 ^ K - 1) =
+      if q = t then m0iget W q K (2 ^ K - 1) ^^^ y else m0iget W q K (2 ^ K - 1) := by
+  have hyb : ∀ b, K ≤ b → y.testBit b = false := fun b hb =>
+    Nat.testBit_eq_false_of_lt (Nat.lt_of_lt_of_le hy (Nat.pow_le_pow_right (by decide) hb))
+  by_cases hq : q = t
+  · subst hq
+    rw [if_pos rfl]
+    apply Nat.eq_of_testBit_eq
+    intro b
+    simp only [m0iget, Nat.testBit_and, Nat.testBit_shiftRight, Nat.testBit_xor, Nat.testBit_shiftLeft,
+      Nat.testBit_two_pow_sub_one, Nat.add_sub_cancel_left, Nat.le_add_right, decide_true, Bool.true_and]
+    by_cases hb : b < K
+    · simp only [hb, decide_true, Bool.and_true]
+    · simp only [hb, decide_false, Bool.and_false, hyb b (Nat.le_of_not_lt hb), Bool.xor_false]
+  · rw [if_neg hq]
+    apply Nat.eq_of_testBit_eq
+    intro b
+    simp only [m0iget, Nat.testBit_and, Nat.testBit_shiftRight, Nat.testBit_xor, Nat.testBit_shiftLeft,
+      Nat.testBit_two_pow_sub_one]
+    by_cases hb : b < K
+    · have hz : (decide (q * K + b ≥ t * K) && y.testBit (q * K + b - t * K)) = false := by
+        rcases Nat.lt_or_gt_of_ne hq with hlt | hgt
+        · have h1 : (q + 1) * K ≤ t * K := Nat.mul_le_mul_right K hlt
+          rw [Nat.add_mul, Nat.one_mul] at h1
+          have h2 : ¬ (q * K + b ≥ t * K) := by omega
+          simp only [h2, decide_false, Bool.false_and]
+        · have h1 : (t + 1) * K ≤ q * K := Nat.mul_le_mul_right K hgt
+          rw [Nat.add_mul, Nat.one_mul] at h1
+          rw [hyb _ (by omega), Bool.and_false]
+      rw [hz, Bool.xor_false]
+    · simp only [hb, decide_false, Bool.and_false]
 
-theorem checked8 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block8 cols8=(true,cols9) := by decide +kernel
+theorem m0i_inv_set (s : CodecBitSliceVerify.Cols) (W y K t : Nat) (hinv : ∀ q, CodecBitSliceVerify.get s q = m0iget W q K (2 ^ K - 1))
+    (ht : t < s.length) (hy : y < 2 ^ K) :
+    ∀ q, CodecBitSliceVerify.get (s.set t (CodecBitSliceVerify.get s t ^^^ y)) q = m0iget (W ^^^ (y <<< (t * K))) q K (2 ^ K - 1) := by
+  intro q
+  rw [CodecBitSliceVerify.get_set s t _ ht q, m0iget_xor_shift W y K t q hy]
+  by_cases h : q = t
+  · subst h
+    rw [if_pos rfl, if_pos rfl, hinv q]
+  · rw [if_neg h, if_neg h, hinv q]
 
-theorem checked9 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block9 cols9=(true,cols10) := by decide +kernel
+theorem m0i_inv_step (K : Nat) (i : Instr) (s : CodecBitSliceVerify.Cols) (W : Nat)
+    (hinv : ∀ q, CodecBitSliceVerify.get s q = m0iget W q K (2 ^ K - 1)) (ht : CodecBitSliceVerify.target i < s.length) :
+    ∀ q, CodecBitSliceVerify.get (CodecBitSliceVerify.step (2 ^ K - 1) i s) q = m0iget (m0istep (2 ^ K - 1) K i W) q K (2 ^ K - 1) := by
+  cases i with
+  | X t => exact m0i_inv_set s W (2 ^ K - 1) K t hinv ht (Nat.sub_lt (Nat.two_pow_pos K) Nat.one_pos)
+  | CX c t =>
+    simp only [CodecBitSliceVerify.step, m0istep]
+    rw [hinv c]
+    exact m0i_inv_set s W _ K t hinv ht (m0iget_lt W c K)
+  | CCX a b t =>
+    simp only [CodecBitSliceVerify.step, m0istep]
+    rw [hinv a, hinv b]
+    exact m0i_inv_set s W _ K t hinv ht (Nat.lt_of_le_of_lt Nat.and_le_right (m0iget_lt W b K))
+  | measureX t c0 c1 =>
+    simp only [CodecBitSliceVerify.step, m0istep]
+    have h0 : CodecBitSliceVerify.get s t ^^^ m0iget W t K (2 ^ K - 1) = 0 := by rw [hinv t, Nat.xor_self]
+    rw [← h0]
+    exact m0i_inv_set s W _ K t hinv ht (m0iget_lt W t K)
 
-theorem checked10 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block10 cols10=(true,cols11) := by decide +kernel
+theorem m0i_corr (s : CodecBitSliceVerify.Cols) (W K : Nat) (hinv : ∀ q, CodecBitSliceVerify.get s q = m0iget W q K (2 ^ K - 1)) :
+    ∀ cs : List Correction, CodecBitSliceVerify.corr cs s = m0icorr W K (2 ^ K - 1) cs
+  | [] => rfl
+  | .Z t :: cs => by simp only [CodecBitSliceVerify.corr, m0icorr, hinv t, m0i_corr s W K hinv cs]
+  | .CZ a b :: cs => by simp only [CodecBitSliceVerify.corr, m0icorr, hinv a, hinv b, m0i_corr s W K hinv cs]
 
-theorem checked11 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block11 cols11=(true,cols12) := by decide +kernel
+theorem m0i_safe (K : Nat) (i : Instr) (s : CodecBitSliceVerify.Cols) (W : Nat)
+    (hinv : ∀ q, CodecBitSliceVerify.get s q = m0iget W q K (2 ^ K - 1)) (ht : CodecBitSliceVerify.target i < s.length) :
+    CodecBitSliceVerify.safeStep i s = m0isafe (2 ^ K - 1) K i W := by
+  cases i with
+  | X t => rfl
+  | CX c t => rfl
+  | CCX a b t => rfl
+  | measureX t c0 c1 =>
+    have hz : ∀ q, CodecBitSliceVerify.get (s.set t 0) q =
+        m0iget (W ^^^ (m0iget W t K (2 ^ K - 1) <<< (t * K))) q K (2 ^ K - 1) :=
+      m0i_inv_step K (.measureX t c0 c1) s W hinv ht
+    simp only [CodecBitSliceVerify.safeStep, m0isafe, m0i_corr _ _ K hz, hinv t]
 
-theorem checked12 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block12 cols12=(true,cols13) := by decide +kernel
+theorem m0i_eval (K : Nat) : ∀ (P : Program) (s : CodecBitSliceVerify.Cols) (W : Nat), (∀ i ∈ P, CodecBitSliceVerify.target i < s.length) →
+    (∀ q, CodecBitSliceVerify.get s q = m0iget W q K (2 ^ K - 1)) →
+    (CodecBitSliceVerify.eval (2 ^ K - 1) P s).1 = (m0ieval (2 ^ K - 1) K P W).1 ∧
+      ∀ q, CodecBitSliceVerify.get (CodecBitSliceVerify.eval (2 ^ K - 1) P s).2 q = m0iget (m0ieval (2 ^ K - 1) K P W).2 q K (2 ^ K - 1)
+  | [], _, _, _, h => ⟨rfl, h⟩
+  | i :: p, s, W, hb, h => by
+    have hi := hb i List.mem_cons_self
+    have hb' : ∀ j ∈ p, CodecBitSliceVerify.target j < (CodecBitSliceVerify.step (2 ^ K - 1) i s).length := fun j hj =>
+      (CodecBitSliceVerify.length_step _ i s).symm ▸ hb j (List.mem_cons_of_mem _ hj)
+    obtain ⟨h1, h2⟩ := m0i_eval K p _ _ hb' (m0i_inv_step K i s W h hi)
+    have e1 : (CodecBitSliceVerify.eval (2 ^ K - 1) (i :: p) s).1 =
+        (CodecBitSliceVerify.safeStep i s && (CodecBitSliceVerify.eval (2 ^ K - 1) p (CodecBitSliceVerify.step (2 ^ K - 1) i s)).1) := rfl
+    have e2 : (m0ieval (2 ^ K - 1) K (i :: p) W).1 =
+        (m0isafe (2 ^ K - 1) K i W && (m0ieval (2 ^ K - 1) K p (m0istep (2 ^ K - 1) K i W)).1) := rfl
+    exact ⟨by rw [e1, e2, h1, m0i_safe K i s W h hi], h2⟩
 
-theorem checked13 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block13 cols13=(true,cols14) := by decide +kernel
+theorem m0i_eval_length (mask : Nat) : ∀ (P : Program) (s : CodecBitSliceVerify.Cols), (CodecBitSliceVerify.eval mask P s).2.length = s.length
+  | [], _ => rfl
+  | i :: p, s => (m0i_eval_length mask p (CodecBitSliceVerify.step mask i s)).trans (CodecBitSliceVerify.length_step mask i s)
 
-theorem checked14 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block14 cols14=(true,cols15) := by decide +kernel
+theorem m0iget_pack (K : Nat) : ∀ (s : CodecBitSliceVerify.Cols), (s.all fun c => decide (c < 2 ^ K)) = true →
+    ∀ q, m0iget (m0ipack K s) q K (2 ^ K - 1) = CodecBitSliceVerify.get s q
+  | [], _, q => by simp only [m0iget, m0ipack, Nat.zero_shiftRight, Nat.zero_and, CodecBitSliceVerify.get,
+      List.getElem?_nil, Option.getD_none]
+  | c :: cs, h, q => by
+    simp only [List.all_cons, Bool.and_eq_true, decide_eq_true_eq] at h
+    have hc : ∀ b, K ≤ b → c.testBit b = false := fun b hb =>
+      Nat.testBit_eq_false_of_lt (Nat.lt_of_lt_of_le h.1 (Nat.pow_le_pow_right (by decide) hb))
+    cases q with
+    | zero =>
+      have hg : CodecBitSliceVerify.get (c :: cs) 0 = c := rfl
+      rw [hg]
+      apply Nat.eq_of_testBit_eq
+      intro b
+      simp only [m0iget, m0ipack, Nat.zero_mul, Nat.shiftRight_zero, Nat.testBit_and, Nat.testBit_or,
+        Nat.testBit_shiftLeft, Nat.testBit_two_pow_sub_one]
+      by_cases hb : b < K
+      · have hk : ¬ (b ≥ K) := Nat.not_le_of_lt hb
+        simp only [hb, hk, decide_false, decide_true, Bool.false_and, Bool.or_false, Bool.and_true]
+      · simp only [hb, decide_false, Bool.and_false, hc b (Nat.le_of_not_lt hb)]
+    | succ q =>
+      have hg : CodecBitSliceVerify.get (c :: cs) (q + 1) = CodecBitSliceVerify.get cs q := rfl
+      rw [hg, ← m0iget_pack K cs h.2 q]
+      apply Nat.eq_of_testBit_eq
+      intro b
+      simp only [m0iget, m0ipack, Nat.testBit_and, Nat.testBit_or, Nat.testBit_shiftRight,
+        Nat.testBit_shiftLeft, Nat.testBit_two_pow_sub_one]
+      have e : (q + 1) * K = q * K + K := by rw [Nat.add_mul, Nat.one_mul]
+      rw [e, hc _ (by omega), Bool.false_or]
+      have e2 : q * K + K + b - K = q * K + b := by omega
+      have e3 : (q * K + K + b ≥ K) = True := by simp only [ge_iff_le, eq_iff_iff, iff_true]; omega
+      simp only [e2, e3, decide_true, Bool.true_and]
 
-theorem checked15 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block15 cols15=(true,cols16) := by decide +kernel
+/-- replay relief (helper-m0): the packed-word form of a `CodecBitSliceVerify.eval` column test. -/
+def m0icheckK (K n : Nat) (P : Program) (input output : CodecBitSliceVerify.Cols) : Bool :=
+  let r := m0ieval (2 ^ K - 1) K P (m0ipack K input)
+  (P.all fun i => decide (CodecBitSliceVerify.target i < n)) && (input.length == n) && (output.length == n) &&
+    (input.all fun c => decide (c < 2 ^ K)) && r.1 && (output.all fun c => decide (c < 2 ^ K)) &&
+    (r.2 == m0ipack K output)
 
-theorem checked16 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block16 cols16=(true,cols17) := by decide +kernel
+theorem m0i_ext (K : Nat) (a b : CodecBitSliceVerify.Cols) (W : Nat) (hl : a.length = b.length)
+    (ha : ∀ q, CodecBitSliceVerify.get a q = m0iget W q K (2 ^ K - 1))
+    (hb : ∀ q, CodecBitSliceVerify.get b q = m0iget W q K (2 ^ K - 1)) : a = b := by
+  apply List.ext_getElem hl
+  intro k hk1 hk2
+  have h := (ha k).trans (hb k).symm
+  simp only [CodecBitSliceVerify.get, List.getElem?_eq_getElem hk1, List.getElem?_eq_getElem hk2,
+    Option.getD_some] at h
+  exact h
 
-theorem checked17 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block17 cols17=(true,cols18) := by decide +kernel
+theorem m0i_test_ofK (K n : Nat) (P : Program) (input output : CodecBitSliceVerify.Cols)
+    (h : m0icheckK K n P input output = true) :
+    (P.all fun i => decide (CodecBitSliceVerify.target i < n)) = true ∧
+      CodecBitSliceVerify.eval (2 ^ K - 1) P input = (true, output) := by
+  simp only [m0icheckK, Bool.and_eq_true, beq_iff_eq] at h
+  obtain ⟨⟨⟨⟨⟨⟨hb, hI⟩, hO⟩, hin⟩, h1⟩, hout⟩, h2⟩ := h
+  have hbound : ∀ i ∈ P, CodecBitSliceVerify.target i < input.length := fun i hi => by
+    rw [hI]; exact of_decide_eq_true (List.all_eq_true.mp hb i hi)
+  obtain ⟨e1, e2⟩ := m0i_eval K P input _ hbound fun q => (m0iget_pack K input hin q).symm
+  refine ⟨hb, Prod.ext (e1.trans h1) (m0i_ext K _ _ _ (by rw [m0i_eval_length, hI, hO]) e2 ?_)⟩
+  intro q
+  rw [h2, m0iget_pack K output hout q]
 
-theorem checked18 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block18 cols18=(true,cols19) := by decide +kernel
+/-- replay relief (helper-m0): two column programs agree on one input (packed-word check). -/
+def m0icheckPair (K : Nat) (P1 P2 : Program) (s : CodecBitSliceVerify.Cols) : Bool :=
+  let W := m0ipack K s
+  let r1 := m0ieval (2 ^ K - 1) K P1 W
+  (P1.all fun i => decide (CodecBitSliceVerify.target i < s.length)) &&
+    (P2.all fun i => decide (CodecBitSliceVerify.target i < s.length)) &&
+    (s.all fun c => decide (c < 2 ^ K)) && r1.1 && (r1.2 == (m0ieval (2 ^ K - 1) K P2 W).2)
 
-theorem checked19 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block19 cols19=(true,cols20) := by decide +kernel
+theorem m0i_pair (K : Nat) (P1 P2 : Program) (s : CodecBitSliceVerify.Cols) (h : m0icheckPair K P1 P2 s = true) :
+    (CodecBitSliceVerify.eval (2 ^ K - 1) P1 s).1 = true ∧
+      (CodecBitSliceVerify.eval (2 ^ K - 1) P1 s).2 = (CodecBitSliceVerify.eval (2 ^ K - 1) P2 s).2 := by
+  simp only [m0icheckPair, Bool.and_eq_true, beq_iff_eq] at h
+  obtain ⟨⟨⟨⟨hb1, hb2⟩, hin⟩, h1⟩, h2⟩ := h
+  have hinv : ∀ q, CodecBitSliceVerify.get s q = m0iget (m0ipack K s) q K (2 ^ K - 1) := fun q =>
+    (m0iget_pack K s hin q).symm
+  obtain ⟨e1, e2⟩ := m0i_eval K P1 s _ (fun i hi => of_decide_eq_true (List.all_eq_true.mp hb1 i hi)) hinv
+  obtain ⟨_, f2⟩ := m0i_eval K P2 s _ (fun i hi => of_decide_eq_true (List.all_eq_true.mp hb2 i hi)) hinv
+  refine ⟨e1.trans h1, m0i_ext K _ _ _ (by rw [m0i_eval_length, m0i_eval_length]) e2 ?_⟩
+  intro q
+  rw [f2 q, h2]
 
-theorem checked20 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block20 cols20=(true,cols21) := by decide +kernel
+theorem checked0 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block0 cols0=(true,cols1) :=
+  (m0i_test_ofK 286 40 block0 cols0 cols1 (by decide +kernel)).2
 
-theorem checked21 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block21 cols21=(true,cols22) := by decide +kernel
 
-theorem checked22 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block22 cols22=(true,cols23) := by decide +kernel
+theorem checked1 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block1 cols1=(true,cols2) :=
+  (m0i_test_ofK 286 40 block1 cols1 cols2 (by decide +kernel)).2
 
-theorem checked23 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block23 cols23=(true,cols24) := by decide +kernel
 
-theorem checked24 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block24 cols24=(true,cols25) := by decide +kernel
+theorem checked2 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block2 cols2=(true,cols3) :=
+  (m0i_test_ofK 286 40 block2 cols2 cols3 (by decide +kernel)).2
 
-theorem checked25 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block25 cols25=(true,cols26) := by decide +kernel
 
-theorem checked26 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block26 cols26=(true,cols27) := by decide +kernel
+theorem checked3 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block3 cols3=(true,cols4) :=
+  (m0i_test_ofK 286 40 block3 cols3 cols4 (by decide +kernel)).2
 
-theorem checked27 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block27 cols27=(true,cols28) := by decide +kernel
 
-theorem checked28 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block28 cols28=(true,cols29) := by decide +kernel
+theorem checked4 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block4 cols4=(true,cols5) :=
+  (m0i_test_ofK 286 40 block4 cols4 cols5 (by decide +kernel)).2
 
-theorem checked29 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block29 cols29=(true,cols30) := by decide +kernel
 
-theorem checked30 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block30 cols30=(true,cols31) := by decide +kernel
+theorem checked5 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block5 cols5=(true,cols6) :=
+  (m0i_test_ofK 286 40 block5 cols5 cols6 (by decide +kernel)).2
 
-theorem checked31 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block31 cols31=(true,cols32) := by decide +kernel
+
+theorem checked6 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block6 cols6=(true,cols7) :=
+  (m0i_test_ofK 286 40 block6 cols6 cols7 (by decide +kernel)).2
+
+
+theorem checked7 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block7 cols7=(true,cols8) :=
+  (m0i_test_ofK 286 40 block7 cols7 cols8 (by decide +kernel)).2
+
+
+theorem checked8 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block8 cols8=(true,cols9) :=
+  (m0i_test_ofK 286 40 block8 cols8 cols9 (by decide +kernel)).2
+
+
+theorem checked9 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block9 cols9=(true,cols10) :=
+  (m0i_test_ofK 286 40 block9 cols9 cols10 (by decide +kernel)).2
+
+
+theorem checked10 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block10 cols10=(true,cols11) :=
+  (m0i_test_ofK 286 40 block10 cols10 cols11 (by decide +kernel)).2
+
+
+theorem checked11 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block11 cols11=(true,cols12) :=
+  (m0i_test_ofK 286 40 block11 cols11 cols12 (by decide +kernel)).2
+
+
+theorem checked12 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block12 cols12=(true,cols13) :=
+  (m0i_test_ofK 286 40 block12 cols12 cols13 (by decide +kernel)).2
+
+
+theorem checked13 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block13 cols13=(true,cols14) :=
+  (m0i_test_ofK 286 40 block13 cols13 cols14 (by decide +kernel)).2
+
+
+theorem checked14 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block14 cols14=(true,cols15) :=
+  (m0i_test_ofK 286 40 block14 cols14 cols15 (by decide +kernel)).2
+
+
+theorem checked15 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block15 cols15=(true,cols16) :=
+  (m0i_test_ofK 286 40 block15 cols15 cols16 (by decide +kernel)).2
+
+
+theorem checked16 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block16 cols16=(true,cols17) :=
+  (m0i_test_ofK 286 40 block16 cols16 cols17 (by decide +kernel)).2
+
+
+theorem checked17 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block17 cols17=(true,cols18) :=
+  (m0i_test_ofK 286 40 block17 cols17 cols18 (by decide +kernel)).2
+
+
+theorem checked18 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block18 cols18=(true,cols19) :=
+  (m0i_test_ofK 286 40 block18 cols18 cols19 (by decide +kernel)).2
+
+
+theorem checked19 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block19 cols19=(true,cols20) :=
+  (m0i_test_ofK 286 40 block19 cols19 cols20 (by decide +kernel)).2
+
+
+theorem checked20 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block20 cols20=(true,cols21) :=
+  (m0i_test_ofK 286 40 block20 cols20 cols21 (by decide +kernel)).2
+
+
+theorem checked21 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block21 cols21=(true,cols22) :=
+  (m0i_test_ofK 286 40 block21 cols21 cols22 (by decide +kernel)).2
+
+
+theorem checked22 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block22 cols22=(true,cols23) :=
+  (m0i_test_ofK 286 40 block22 cols22 cols23 (by decide +kernel)).2
+
+
+theorem checked23 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block23 cols23=(true,cols24) :=
+  (m0i_test_ofK 286 40 block23 cols23 cols24 (by decide +kernel)).2
+
+
+theorem checked24 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block24 cols24=(true,cols25) :=
+  (m0i_test_ofK 286 40 block24 cols24 cols25 (by decide +kernel)).2
+
+
+theorem checked25 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block25 cols25=(true,cols26) :=
+  (m0i_test_ofK 286 40 block25 cols25 cols26 (by decide +kernel)).2
+
+
+theorem checked26 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block26 cols26=(true,cols27) :=
+  (m0i_test_ofK 286 40 block26 cols26 cols27 (by decide +kernel)).2
+
+
+theorem checked27 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block27 cols27=(true,cols28) :=
+  (m0i_test_ofK 286 40 block27 cols27 cols28 (by decide +kernel)).2
+
+
+theorem checked28 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block28 cols28=(true,cols29) :=
+  (m0i_test_ofK 286 40 block28 cols28 cols29 (by decide +kernel)).2
+
+
+theorem checked29 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block29 cols29=(true,cols30) :=
+  (m0i_test_ofK 286 40 block29 cols29 cols30 (by decide +kernel)).2
+
+
+theorem checked30 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block30 cols30=(true,cols31) :=
+  (m0i_test_ofK 286 40 block30 cols30 cols31 (by decide +kernel)).2
+
+
+theorem checked31 : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) block31 cols31=(true,cols32) :=
+  (m0i_test_ofK 286 40 block31 cols31 cols32 (by decide +kernel)).2
+
 
 def traceColumns : List _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.Cols := [cols0,cols1,cols2,cols3,cols4,cols5,cols6,cols7,cols8,cols9,cols10,cols11,cols12,cols13,cols14,cols15,cols16,cols17,cols18,cols19,cols20,cols21,cols22,cols23,cols24,cols25,cols26,cols27,cols28,cols29,cols30,cols31,cols32]
 theorem trace_checked : _root_.ECDSAAdd.Entrant.TerminalBitSlice104.checkTrace (2^286-1) blocks traceColumns=true := by
@@ -13588,7 +13897,8 @@ theorem fast_checked : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1
  have h:=_root_.ECDSAAdd.Entrant.TerminalBitSlice104.trace_sound (2^286-1) blocks cols0 [cols1,cols2,cols3,cols4,cols5,cols6,cols7,cols8,cols9,cols10,cols11,cols12,cols13,cols14,cols15,cols16,cols17,cols18,cols19,cols20,cols21,cols22,cols23,cols24,cols25,cols26,cols27,cols28,cols29,cols30,cols31,cols32] trace_checked
  simpa only [program,cols0,_root_.ECDSAAdd.Entrant.TerminalBitSlice104.lastCols,finalCols] using h
 
-theorem reference_checked : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) reference inputColumns=(true,finalCols) := by decide +kernel
+theorem reference_checked : _root_.ECDSAAdd.Entrant.CodecBitSliceVerify.eval (2^286-1) reference inputColumns=(true,finalCols) :=
+  (m0i_test_ofK 286 40 reference inputColumns finalCols (by decide +kernel)).2
 
 theorem program_targets : ∀i∈program,_root_.ECDSAAdd.Entrant.CodecBitSliceVerify.target i < inputColumns.length := by
  rw [input_length]
@@ -14159,7 +14469,37 @@ private theorem initial_eq : (TerminalFiveDomain.pairs.flatMap fun uv =>
     [preDense false false uv, preDense false true uv, preDense true false uv, preDense true true uv]) =
     (List.finRange 288).map (columnWord initialColumns) := by decide +kernel
 
-private theorem final_mem : ∀ r : Fin 288, columnWord finalColumns r ∈ rowInputs := by decide +kernel
+/-- replay relief (helper-m0): key of a row word: high part above bit 30 times 2048 plus the low 30 bits (injective when the low part is < 2048). -/
+def m0fkey (x : Nat) : Nat := x / 1073741824 * 2048 + x % 1073741824
+
+/-- bit set of the keys of a list. -/
+def m0fmask : List Nat → Nat
+  | [] => 0
+  | x :: l => m0fmask l ||| 2 ^ m0fkey x
+
+theorem m0fmask_mem : ∀ (l : List Nat) (k : Nat), (m0fmask l).testBit k = true → ∃ y ∈ l, m0fkey y = k
+  | [], k, h => by simp [m0fmask] at h
+  | x :: l, k, h => by
+    rw [m0fmask, Nat.testBit_or, Bool.or_eq_true, Nat.testBit_two_pow] at h
+    rcases h with h | h
+    · obtain ⟨y, hy, e⟩ := m0fmask_mem l k h
+      exact ⟨y, List.mem_cons_of_mem x hy, e⟩
+    · exact ⟨x, List.mem_cons_self, of_decide_eq_true h⟩
+
+def m0fok (M w : Nat) : Bool := decide (w % 1073741824 < 2048) && M.testBit (m0fkey w)
+
+private theorem final_mem : ∀ r : Fin 288, columnWord finalColumns r ∈ rowInputs := by
+  have hw : ∀ r : Fin 288, m0fok (m0fmask rowInputs) (columnWord finalColumns r) = true := by decide +kernel
+  have hl : rowInputs.all (fun y => decide (y % 1073741824 < 2048)) = true := by decide +kernel
+  intro r
+  have h := hw r
+  simp only [m0fok, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨y, hy, e⟩ := m0fmask_mem _ _ h.2
+  have hy2 := of_decide_eq_true (List.all_eq_true.mp hl y hy)
+  have hxy : y = columnWord finalColumns r := by
+    simp only [m0fkey] at e
+    omega
+  exact hxy ▸ hy
 
 private theorem dense_checked : CodecBitSliceVerify.eval (2^288-1) forwardDense initialColumns =
     (true, finalColumns) := by decide +kernel
@@ -15477,8 +15817,227 @@ theorem targets : ∀i∈reference,target i < TerminalInverse23.inputColumns.len
 
 def resultS := CodecBitSliceVerify.eval (2^286-1) reference TerminalInverse23.inputColumns
 
-theorem checked : resultS.1=true ∧ resultS.2=TerminalInverse23.resultQ.2 := by
-  decide +kernel
+/-- replay relief (helper-m0): the 43 bit-slice columns packed into one word, column `q` at bits `q*K ..`;
+every CodecBitSliceVerify.step below is a kernel-native `Nat` operation. -/
+def m0sget (W q K mask : Nat) : Nat := (W >>> (q * K)) &&& mask
+
+def m0sstep (mask K : Nat) (i : Instr) (W : Nat) : Nat :=
+  match i with
+  | .X t => W ^^^ (mask <<< (t * K))
+  | .CX c t => W ^^^ (m0sget W c K mask <<< (t * K))
+  | .CCX a b t => W ^^^ ((m0sget W a K mask &&& m0sget W b K mask) <<< (t * K))
+  | .measureX t _ _ => W ^^^ (m0sget W t K mask <<< (t * K))
+
+def m0scorr (W K mask : Nat) : List Correction → Nat
+  | [] => 0
+  | .Z t :: cs => m0sget W t K mask ^^^ m0scorr W K mask cs
+  | .CZ a b :: cs => (m0sget W a K mask &&& m0sget W b K mask) ^^^ m0scorr W K mask cs
+
+def m0ssafe (mask K : Nat) (i : Instr) (W : Nat) : Bool :=
+  match i with
+  | .measureX t c0 c1 =>
+      let z := W ^^^ (m0sget W t K mask <<< (t * K))
+      (m0scorr z K mask c0 == 0) && (m0scorr z K mask c1 == m0sget W t K mask)
+  | _ => true
+
+def m0seval (mask K : Nat) : Program → Nat → Bool × Nat
+  | [], W => (true, W)
+  | i :: p, W => let r := m0seval mask K p (m0sstep mask K i W); (m0ssafe mask K i W && r.1, r.2)
+
+def m0spack (K : Nat) : CodecBitSliceVerify.Cols → Nat
+  | [] => 0
+  | c :: cs => c ||| (m0spack K cs <<< K)
+
+theorem m0sget_lt (W q K : Nat) : m0sget W q K (2 ^ K - 1) < 2 ^ K :=
+  Nat.lt_of_le_of_lt Nat.and_le_right (Nat.sub_lt (Nat.two_pow_pos K) Nat.one_pos)
+
+theorem m0sget_xor_shift (W y K t q : Nat) (hy : y < 2 ^ K) :
+    m0sget (W ^^^ (y <<< (t * K))) q K (2 ^ K - 1) =
+      if q = t then m0sget W q K (2 ^ K - 1) ^^^ y else m0sget W q K (2 ^ K - 1) := by
+  have hyb : ∀ b, K ≤ b → y.testBit b = false := fun b hb =>
+    Nat.testBit_eq_false_of_lt (Nat.lt_of_lt_of_le hy (Nat.pow_le_pow_right (by decide) hb))
+  by_cases hq : q = t
+  · subst hq
+    rw [if_pos rfl]
+    apply Nat.eq_of_testBit_eq
+    intro b
+    simp only [m0sget, Nat.testBit_and, Nat.testBit_shiftRight, Nat.testBit_xor, Nat.testBit_shiftLeft,
+      Nat.testBit_two_pow_sub_one, Nat.add_sub_cancel_left, Nat.le_add_right, decide_true, Bool.true_and]
+    by_cases hb : b < K
+    · simp only [hb, decide_true, Bool.and_true]
+    · simp only [hb, decide_false, Bool.and_false, hyb b (Nat.le_of_not_lt hb), Bool.xor_false]
+  · rw [if_neg hq]
+    apply Nat.eq_of_testBit_eq
+    intro b
+    simp only [m0sget, Nat.testBit_and, Nat.testBit_shiftRight, Nat.testBit_xor, Nat.testBit_shiftLeft,
+      Nat.testBit_two_pow_sub_one]
+    by_cases hb : b < K
+    · have hz : (decide (q * K + b ≥ t * K) && y.testBit (q * K + b - t * K)) = false := by
+        rcases Nat.lt_or_gt_of_ne hq with hlt | hgt
+        · have h1 : (q + 1) * K ≤ t * K := Nat.mul_le_mul_right K hlt
+          rw [Nat.add_mul, Nat.one_mul] at h1
+          have h2 : ¬ (q * K + b ≥ t * K) := by omega
+          simp only [h2, decide_false, Bool.false_and]
+        · have h1 : (t + 1) * K ≤ q * K := Nat.mul_le_mul_right K hgt
+          rw [Nat.add_mul, Nat.one_mul] at h1
+          rw [hyb _ (by omega), Bool.and_false]
+      rw [hz, Bool.xor_false]
+    · simp only [hb, decide_false, Bool.and_false]
+
+theorem m0s_inv_set (s : CodecBitSliceVerify.Cols) (W y K t : Nat) (hinv : ∀ q, CodecBitSliceVerify.get s q = m0sget W q K (2 ^ K - 1))
+    (ht : t < s.length) (hy : y < 2 ^ K) :
+    ∀ q, CodecBitSliceVerify.get (s.set t (CodecBitSliceVerify.get s t ^^^ y)) q = m0sget (W ^^^ (y <<< (t * K))) q K (2 ^ K - 1) := by
+  intro q
+  rw [CodecBitSliceVerify.get_set s t _ ht q, m0sget_xor_shift W y K t q hy]
+  by_cases h : q = t
+  · subst h
+    rw [if_pos rfl, if_pos rfl, hinv q]
+  · rw [if_neg h, if_neg h, hinv q]
+
+theorem m0s_inv_step (K : Nat) (i : Instr) (s : CodecBitSliceVerify.Cols) (W : Nat)
+    (hinv : ∀ q, CodecBitSliceVerify.get s q = m0sget W q K (2 ^ K - 1)) (ht : CodecBitSliceVerify.target i < s.length) :
+    ∀ q, CodecBitSliceVerify.get (CodecBitSliceVerify.step (2 ^ K - 1) i s) q = m0sget (m0sstep (2 ^ K - 1) K i W) q K (2 ^ K - 1) := by
+  cases i with
+  | X t => exact m0s_inv_set s W (2 ^ K - 1) K t hinv ht (Nat.sub_lt (Nat.two_pow_pos K) Nat.one_pos)
+  | CX c t =>
+    simp only [CodecBitSliceVerify.step, m0sstep]
+    rw [hinv c]
+    exact m0s_inv_set s W _ K t hinv ht (m0sget_lt W c K)
+  | CCX a b t =>
+    simp only [CodecBitSliceVerify.step, m0sstep]
+    rw [hinv a, hinv b]
+    exact m0s_inv_set s W _ K t hinv ht (Nat.lt_of_le_of_lt Nat.and_le_right (m0sget_lt W b K))
+  | measureX t c0 c1 =>
+    simp only [CodecBitSliceVerify.step, m0sstep]
+    have h0 : CodecBitSliceVerify.get s t ^^^ m0sget W t K (2 ^ K - 1) = 0 := by rw [hinv t, Nat.xor_self]
+    rw [← h0]
+    exact m0s_inv_set s W _ K t hinv ht (m0sget_lt W t K)
+
+theorem m0s_corr (s : CodecBitSliceVerify.Cols) (W K : Nat) (hinv : ∀ q, CodecBitSliceVerify.get s q = m0sget W q K (2 ^ K - 1)) :
+    ∀ cs : List Correction, CodecBitSliceVerify.corr cs s = m0scorr W K (2 ^ K - 1) cs
+  | [] => rfl
+  | .Z t :: cs => by simp only [CodecBitSliceVerify.corr, m0scorr, hinv t, m0s_corr s W K hinv cs]
+  | .CZ a b :: cs => by simp only [CodecBitSliceVerify.corr, m0scorr, hinv a, hinv b, m0s_corr s W K hinv cs]
+
+theorem m0s_safe (K : Nat) (i : Instr) (s : CodecBitSliceVerify.Cols) (W : Nat)
+    (hinv : ∀ q, CodecBitSliceVerify.get s q = m0sget W q K (2 ^ K - 1)) (ht : CodecBitSliceVerify.target i < s.length) :
+    CodecBitSliceVerify.safeStep i s = m0ssafe (2 ^ K - 1) K i W := by
+  cases i with
+  | X t => rfl
+  | CX c t => rfl
+  | CCX a b t => rfl
+  | measureX t c0 c1 =>
+    have hz : ∀ q, CodecBitSliceVerify.get (s.set t 0) q =
+        m0sget (W ^^^ (m0sget W t K (2 ^ K - 1) <<< (t * K))) q K (2 ^ K - 1) :=
+      m0s_inv_step K (.measureX t c0 c1) s W hinv ht
+    simp only [CodecBitSliceVerify.safeStep, m0ssafe, m0s_corr _ _ K hz, hinv t]
+
+theorem m0s_eval (K : Nat) : ∀ (P : Program) (s : CodecBitSliceVerify.Cols) (W : Nat), (∀ i ∈ P, CodecBitSliceVerify.target i < s.length) →
+    (∀ q, CodecBitSliceVerify.get s q = m0sget W q K (2 ^ K - 1)) →
+    (CodecBitSliceVerify.eval (2 ^ K - 1) P s).1 = (m0seval (2 ^ K - 1) K P W).1 ∧
+      ∀ q, CodecBitSliceVerify.get (CodecBitSliceVerify.eval (2 ^ K - 1) P s).2 q = m0sget (m0seval (2 ^ K - 1) K P W).2 q K (2 ^ K - 1)
+  | [], _, _, _, h => ⟨rfl, h⟩
+  | i :: p, s, W, hb, h => by
+    have hi := hb i List.mem_cons_self
+    have hb' : ∀ j ∈ p, CodecBitSliceVerify.target j < (CodecBitSliceVerify.step (2 ^ K - 1) i s).length := fun j hj =>
+      (CodecBitSliceVerify.length_step _ i s).symm ▸ hb j (List.mem_cons_of_mem _ hj)
+    obtain ⟨h1, h2⟩ := m0s_eval K p _ _ hb' (m0s_inv_step K i s W h hi)
+    have e1 : (CodecBitSliceVerify.eval (2 ^ K - 1) (i :: p) s).1 =
+        (CodecBitSliceVerify.safeStep i s && (CodecBitSliceVerify.eval (2 ^ K - 1) p (CodecBitSliceVerify.step (2 ^ K - 1) i s)).1) := rfl
+    have e2 : (m0seval (2 ^ K - 1) K (i :: p) W).1 =
+        (m0ssafe (2 ^ K - 1) K i W && (m0seval (2 ^ K - 1) K p (m0sstep (2 ^ K - 1) K i W)).1) := rfl
+    exact ⟨by rw [e1, e2, h1, m0s_safe K i s W h hi], h2⟩
+
+theorem m0s_eval_length (mask : Nat) : ∀ (P : Program) (s : CodecBitSliceVerify.Cols), (CodecBitSliceVerify.eval mask P s).2.length = s.length
+  | [], _ => rfl
+  | i :: p, s => (m0s_eval_length mask p (CodecBitSliceVerify.step mask i s)).trans (CodecBitSliceVerify.length_step mask i s)
+
+theorem m0sget_pack (K : Nat) : ∀ (s : CodecBitSliceVerify.Cols), (s.all fun c => decide (c < 2 ^ K)) = true →
+    ∀ q, m0sget (m0spack K s) q K (2 ^ K - 1) = CodecBitSliceVerify.get s q
+  | [], _, q => by simp only [m0sget, m0spack, Nat.zero_shiftRight, Nat.zero_and, CodecBitSliceVerify.get,
+      List.getElem?_nil, Option.getD_none]
+  | c :: cs, h, q => by
+    simp only [List.all_cons, Bool.and_eq_true, decide_eq_true_eq] at h
+    have hc : ∀ b, K ≤ b → c.testBit b = false := fun b hb =>
+      Nat.testBit_eq_false_of_lt (Nat.lt_of_lt_of_le h.1 (Nat.pow_le_pow_right (by decide) hb))
+    cases q with
+    | zero =>
+      have hg : CodecBitSliceVerify.get (c :: cs) 0 = c := rfl
+      rw [hg]
+      apply Nat.eq_of_testBit_eq
+      intro b
+      simp only [m0sget, m0spack, Nat.zero_mul, Nat.shiftRight_zero, Nat.testBit_and, Nat.testBit_or,
+        Nat.testBit_shiftLeft, Nat.testBit_two_pow_sub_one]
+      by_cases hb : b < K
+      · have hk : ¬ (b ≥ K) := Nat.not_le_of_lt hb
+        simp only [hb, hk, decide_false, decide_true, Bool.false_and, Bool.or_false, Bool.and_true]
+      · simp only [hb, decide_false, Bool.and_false, hc b (Nat.le_of_not_lt hb)]
+    | succ q =>
+      have hg : CodecBitSliceVerify.get (c :: cs) (q + 1) = CodecBitSliceVerify.get cs q := rfl
+      rw [hg, ← m0sget_pack K cs h.2 q]
+      apply Nat.eq_of_testBit_eq
+      intro b
+      simp only [m0sget, m0spack, Nat.testBit_and, Nat.testBit_or, Nat.testBit_shiftRight,
+        Nat.testBit_shiftLeft, Nat.testBit_two_pow_sub_one]
+      have e : (q + 1) * K = q * K + K := by rw [Nat.add_mul, Nat.one_mul]
+      rw [e, hc _ (by omega), Bool.false_or]
+      have e2 : q * K + K + b - K = q * K + b := by omega
+      have e3 : (q * K + K + b ≥ K) = True := by simp only [ge_iff_le, eq_iff_iff, iff_true]; omega
+      simp only [e2, e3, decide_true, Bool.true_and]
+
+/-- replay relief (helper-m0): the packed-word form of a `CodecBitSliceVerify.eval` column test. -/
+def m0scheckK (K n : Nat) (P : Program) (input output : CodecBitSliceVerify.Cols) : Bool :=
+  let r := m0seval (2 ^ K - 1) K P (m0spack K input)
+  (P.all fun i => decide (CodecBitSliceVerify.target i < n)) && (input.length == n) && (output.length == n) &&
+    (input.all fun c => decide (c < 2 ^ K)) && r.1 && (output.all fun c => decide (c < 2 ^ K)) &&
+    (r.2 == m0spack K output)
+
+theorem m0s_ext (K : Nat) (a b : CodecBitSliceVerify.Cols) (W : Nat) (hl : a.length = b.length)
+    (ha : ∀ q, CodecBitSliceVerify.get a q = m0sget W q K (2 ^ K - 1))
+    (hb : ∀ q, CodecBitSliceVerify.get b q = m0sget W q K (2 ^ K - 1)) : a = b := by
+  apply List.ext_getElem hl
+  intro k hk1 hk2
+  have h := (ha k).trans (hb k).symm
+  simp only [CodecBitSliceVerify.get, List.getElem?_eq_getElem hk1, List.getElem?_eq_getElem hk2,
+    Option.getD_some] at h
+  exact h
+
+theorem m0s_test_ofK (K n : Nat) (P : Program) (input output : CodecBitSliceVerify.Cols)
+    (h : m0scheckK K n P input output = true) :
+    (P.all fun i => decide (CodecBitSliceVerify.target i < n)) = true ∧
+      CodecBitSliceVerify.eval (2 ^ K - 1) P input = (true, output) := by
+  simp only [m0scheckK, Bool.and_eq_true, beq_iff_eq] at h
+  obtain ⟨⟨⟨⟨⟨⟨hb, hI⟩, hO⟩, hin⟩, h1⟩, hout⟩, h2⟩ := h
+  have hbound : ∀ i ∈ P, CodecBitSliceVerify.target i < input.length := fun i hi => by
+    rw [hI]; exact of_decide_eq_true (List.all_eq_true.mp hb i hi)
+  obtain ⟨e1, e2⟩ := m0s_eval K P input _ hbound fun q => (m0sget_pack K input hin q).symm
+  refine ⟨hb, Prod.ext (e1.trans h1) (m0s_ext K _ _ _ (by rw [m0s_eval_length, hI, hO]) e2 ?_)⟩
+  intro q
+  rw [h2, m0sget_pack K output hout q]
+
+/-- replay relief (helper-m0): two column programs agree on one input (packed-word check). -/
+def m0scheckPair (K : Nat) (P1 P2 : Program) (s : CodecBitSliceVerify.Cols) : Bool :=
+  let W := m0spack K s
+  let r1 := m0seval (2 ^ K - 1) K P1 W
+  (P1.all fun i => decide (CodecBitSliceVerify.target i < s.length)) &&
+    (P2.all fun i => decide (CodecBitSliceVerify.target i < s.length)) &&
+    (s.all fun c => decide (c < 2 ^ K)) && r1.1 && (r1.2 == (m0seval (2 ^ K - 1) K P2 W).2)
+
+theorem m0s_pair (K : Nat) (P1 P2 : Program) (s : CodecBitSliceVerify.Cols) (h : m0scheckPair K P1 P2 s = true) :
+    (CodecBitSliceVerify.eval (2 ^ K - 1) P1 s).1 = true ∧
+      (CodecBitSliceVerify.eval (2 ^ K - 1) P1 s).2 = (CodecBitSliceVerify.eval (2 ^ K - 1) P2 s).2 := by
+  simp only [m0scheckPair, Bool.and_eq_true, beq_iff_eq] at h
+  obtain ⟨⟨⟨⟨hb1, hb2⟩, hin⟩, h1⟩, h2⟩ := h
+  have hinv : ∀ q, CodecBitSliceVerify.get s q = m0sget (m0spack K s) q K (2 ^ K - 1) := fun q =>
+    (m0sget_pack K s hin q).symm
+  obtain ⟨e1, e2⟩ := m0s_eval K P1 s _ (fun i hi => of_decide_eq_true (List.all_eq_true.mp hb1 i hi)) hinv
+  obtain ⟨_, f2⟩ := m0s_eval K P2 s _ (fun i hi => of_decide_eq_true (List.all_eq_true.mp hb2 i hi)) hinv
+  refine ⟨e1.trans h1, m0s_ext K _ _ _ (by rw [m0s_eval_length, m0s_eval_length]) e2 ?_⟩
+  intro q
+  rw [f2 q, h2]
+
+theorem checked : resultS.1=true ∧ resultS.2=TerminalInverse23.resultQ.2 :=
+  m0s_pair 286 reference TerminalInverse23.reference TerminalInverse23.inputColumns (by decide +kernel)
 
 theorem row_all (r : Fin 286) : safe reference (TerminalInverse23.rowInput r)=true ∧
     bitRun reference (TerminalInverse23.rowInput r)=
@@ -24224,7 +24783,11 @@ private theorem tailColumns_checked : ∀ role a s b yc y2c e : Bool,
     let cols := sourceColumns role a s b yc y2c e
     p.all (fun i => decide (target i < cols.length)) = true ∧
       CodecBitSliceVerify.eval (CertificateBits.mask 5) p cols = (true, resultColumns role a s b) := by
-  decide +kernel
+  have h : ∀ role a s b yc y2c e : Bool, TerminalFiveShifted.m0scheckK 32 (sourceColumns role a s b yc y2c e).length
+      (tailProgram role a s b yc y2c e) (sourceColumns role a s b yc y2c e) (resultColumns role a s b) = true := by
+    decide +kernel
+  intro role a s b yc y2c e
+  exact TerminalFiveShifted.m0s_test_ofK _ _ _ _ _ (h role a s b yc y2c e)
 
 private theorem scalar_tail (role a s b yc y2c e : Bool) (v : Fin 32) :
     let p := tailProgram role a s b yc y2c e
@@ -46759,6 +47322,8 @@ def eraseB : Program :=
 def loadB : Program :=
  prep++ControlMarkerDevelop.loadControl layout.control layout.genericSelect markerLast markerHead markerBits++prep
 
+-- Replacement for `eraseB_run` in Stair44Stock (frozen wave3 source). Statement byte-identical.
+-- Change: simp (config := { implicitDefEqProofs := false }) only [...] on the prep_M/measurementCount line; the default rfl-step proof made the kernel re-evaluate run under the goal (6 s).
 theorem eraseB_run (s : State) (m : List Bool) (X Y : Nat)
  (hx:regValue layout.point.x s.basis=X) (hy:regValue layout.point.y s.basis=Y)
  (hf:s.basis layout.point.finite=false) (hz:∀q∈markerBits,s.basis q.work=false)
@@ -46775,11 +47340,13 @@ theorem eraseB_run (s : State) (m : List Bool) (X Y : Nat)
   (by decide +kernel) (by decide +kernel) (by decide +kernel) markerBits marker_nd marker_disjoint marker_off_head a records pred az
  unfold eraseB
  rw [run_append,run_append]
- simp only [prep_M,measurementCount_append,List.drop_zero,List.take_zero,Nat.zero_add]
+ simp (config := { implicitDefEqProofs := false }) only [prep_M,measurementCount_append,List.drop_zero,List.take_zero,Nat.zero_add]
  change run prep _ (run (ControlMarkerDevelop.eraseControl layout.control layout.genericSelect markerLast markerHead markerBits) records a)=_
  rw [inner]
  exact undo_prep s false _
 
+-- Replacement for `loadB_run` in Stair44Stock (frozen wave3 source). Statement byte-identical.
+-- Change: simp (config := { implicitDefEqProofs := false }) only [...] on the prep_M/measurementCount line; the default rfl-step proof made the kernel re-evaluate run under the goal (6 s).
 theorem loadB_run (s : State) (m : List Bool) (X Y : Nat)
  (hx:regValue layout.point.x s.basis=X) (hy:regValue layout.point.y s.basis=Y)
  (hf:s.basis layout.point.finite=false) (hz:∀q∈markerBits,s.basis q.work=false)
@@ -46798,7 +47365,7 @@ theorem loadB_run (s : State) (m : List Bool) (X Y : Nat)
  rw [val] at inner
  unfold loadB
  rw [run_append,run_append]
- simp only [prep_M,measurementCount_append,List.drop_zero,List.take_zero,Nat.zero_add]
+ simp (config := { implicitDefEqProofs := false }) only [prep_M,measurementCount_append,List.drop_zero,List.take_zero,Nat.zero_add]
  change run prep _ (run (ControlMarkerDevelop.loadControl layout.control layout.genericSelect markerLast markerHead markerBits) records a)=_
  rw [inner]
  exact undo_prep s _ _
@@ -46872,9 +47439,11 @@ theorem marker_slots : gateSlots eraseB≤2216 ∧ gateSlots loadB≤2216 := by
  simp only [eraseB,loadB,gateSlots_append]
  omega
 
+-- Replacement for `marker_physical` in Stair44Stock (frozen wave3 source). Statement byte-identical.
+-- markerHead::markerBits Nodup via StairLoan.nodup_of_mask (bitmask) instead of O(n^2) decide
 theorem marker_physical : GatePhysical eraseB ∧ GatePhysical loadB := by
  have pre : GatePhysical prep := XParityGadget.prep_physical
- have nd:(markerHead::markerBits.map ZeroBit.work).Nodup := by decide +kernel
+ have nd:(markerHead::markerBits.map ZeroBit.work).Nodup := StairLoan.nodup_of_mask _ (by decide +kernel)
  have hi:∀q∈markerBits,q.input≠q.work := by decide +kernel
  have he:=eraseControl_physical layout.control layout.genericSelect markerLast markerHead (by decide +kernel) markerBits nd hi
  have hl:=loadControl_physical layout.control layout.genericSelect markerLast markerHead (by decide +kernel) (by decide +kernel) markerBits nd hi (by decide +kernel)
@@ -80336,7 +80905,11 @@ open Arithmetic ArchivePortAction StairArchiveIntegerHook
 set_option maxRecDepth 20000
 set_option maxHeartbeats 2500000
 namespace ArchiveBoundary4207
+-- Replacement for `load_cover` in Stair44Stock (frozen wave3 source). Statement byte-identical.
+-- wires P ⊆ L.toFinset bullet decided via allSites over StairLoan.maskOf L instead of the WSlimV3 Finset-subset decide (ArchiveBoundary4207)
 theorem load_cover (d:Bool) : wires ((Shadow7.exitLoadP 420) d) ⊆ rawPortsList.toFinset := by
+  have subL : ∀ P : Program, ECDSAAdd.Entrant.StairSiteAvoidance.allSites (fun q => (StairLoan.maskOf rawPortsList).testBit q) P = true → wires P ⊆ rawPortsList.toFinset :=
+    fun P h q hq => List.mem_toFinset.mpr (StairLoan.mem_of_maskOf (ECDSAAdd.Entrant.StairSiteAvoidance.allSites_sound h q hq))
   rw [load_program,wires_append,Finset.union_subset_iff]
   constructor
   · rw [placed,renameProgram_support]
@@ -80346,7 +80919,7 @@ theorem load_cover (d:Bool) : wires ((Shadow7.exitLoadP 420) d) ⊆ rawPortsList
     have small:w<155:=by cases d <;> exact bound
     have inside:∀j:Fin 155,loadMap j∈rawPortsList:=by (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
     exact List.mem_toFinset.mpr (inside ⟨w,small⟩)
-  · (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+  · exact subL _ (by decide +kernel)
 end ArchiveBoundary4207
 end ECDSAAdd.Entrant.StairPacket
 
@@ -80426,8 +80999,15 @@ theorem carry_member (i:Nat) (q:Wire) (mem:q∈(W.compactSkywalkTickLayout base 
 theorem previous_member (i:Nat) : (W.compactSkywalkTickLayout base i).previous∈(W.compactSkywalkTickLayout base i).wires.toFinset :=
   List.mem_toFinset.mpr (by simp [SkywalkIntegerLayout.wires])
 theorem scratch_lanes : ∀k:Fin 134,k.val+420<512 → 1556+k.val∈L.carry ∧ 1556+k.val∈wireBlock base 1540 257 := by (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
-/-- window405: the scratch hosts `790+k` (the ports beyond the stock carry) are no wires of the end tick. -/
-theorem host_lanes : ∀k:Fin 134,512≤k.val+420 → (790+k.val:Wire)∉L.wires.toFinset := by (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+-- Replacement for `host_lanes` in Stair44Stock (frozen wave3 source). Statement byte-identical.
+-- toFinset non-membership via maskOf.testBit all-check, then List.mem_toFinset
+theorem host_lanes : ∀k:Fin 134,512≤k.val+420 → (790+k.val:Wire)∉L.wires.toFinset := by
+  have h : ∀k:Fin 134,512≤k.val+420 → (StairLoan.maskOf L.wires).testBit (790+k.val) = false := by
+    (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+  intro k hk hm
+  have h2 := h k hk
+  rw [StairLoan.testBit_maskOf, decide_eq_false_iff_not] at h2
+  exact h2 (List.mem_toFinset.mp hm)
 theorem after_cells (d:Bool) (x:Nat) (hx0:0<x) (hx:x<p) (raw original:State) (read:Reads raw original)
     (stage:Rolling1588.Integer.Stage base d x p 420 original.basis)
     (hosts:∀k:Fin 134,512≤k.val+420 → raw.basis (790+k.val)=false) :

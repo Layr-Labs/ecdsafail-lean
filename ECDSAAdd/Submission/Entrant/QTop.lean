@@ -217,6 +217,8 @@ theorem endPacket_resource_true :
     measurementCount (Rolling1588Lifetime.endPacket true)=measurementCount (FrontierSW1591.endPacketS true) ∧
     gateSlots (Rolling1588Lifetime.endPacket true)≤gateSlots (FrontierSW1591.endPacketS true)+2+24155 := by
   have c:=Rolling1588Lifetime.rawEnd_counts true
+  -- replay relief (helper-m0): reduce the `if true` first, so `exact c.1` does not make the kernel evaluate both counts.
+  simp only [↓reduceIte] at c
   have l:=renameProgram_counts (shifted Placement5.pi0) (Rolling1588Lifetime.rawEnd true)
   have r:=renameProgram_counts (shifted Placement5.pi0) (FrontierSW1591.rawEndS true)
   rw [Rolling1588Lifetime.endPacket,FrontierSW1591.endPacketS,l.1,l.2,r.1,r.2,rename_gateSlots,
@@ -28848,6 +28850,15 @@ theorem odd_width (z : SkywalkNat.State) (ho : z.u%2≠0) (hv : z.v%2=1)
   · refine ⟨a,b,rfl,hu,?_⟩
     dsimp; omega
 
+/-- replay relief (helper-field): the parity step of `orientation_width` over an abstract state, so the kernel's
+defeq check of `code` against `SkywalkRails.step` never unfolds the 506-fold iterate (12 s). -/
+private theorem fieldHO1_odd (G S g : Bool) (z : SkywalkNat.State)
+    (hc1 : (SkywalkTrace.code (SkywalkRails.encode G S (z.u : Int) (z.v : Int))).1 = decide (z.u % 2 = 0))
+    (hge : (SkywalkRails.step (SkywalkRails.encode G S (z.u : Int) (z.v : Int))).g = g) (hg : g = false) :
+    z.u % 2 ≠ 0 := by
+  have hh : decide (z.u % 2 = 0) = false := hc1.symm.trans (hge.trans hg)
+  simpa using hh
+
 theorem orientation_width (x : Nat) (hx0 : 0<x) (hx : x<p) (g s : Bool)
     (henc : SkywalkTrace.next^[507] (SkywalkRails.encode false false (x:Int) (p:Int)) =
       SkywalkRails.encode g s ((SkywalkNat.step^[507] (SkywalkNat.init x p)).u:Int)
@@ -28868,10 +28879,7 @@ theorem orientation_width (x : Nat) (hx0 : 0<x) (hx : x<p) (g s : Bool)
   change (SkywalkRails.step (SkywalkRails.encode G S
     ((SkywalkNat.step^[506] (SkywalkNat.init x p)).u:Int)
     ((SkywalkNat.step^[506] (SkywalkNat.init x p)).v:Int))).g=g at hge
-  have ho : (SkywalkNat.step^[506] (SkywalkNat.init x p)).u%2≠0 := by
-    have hh : decide ((SkywalkNat.step^[506] (SkywalkNat.init x p)).u%2=0)=false := by
-      exact hc.1.symm.trans (hge.trans hg)
-    simpa using hh
+  have ho : (SkywalkNat.step^[506] (SkywalkNat.init x p)).u%2≠0 := fieldHO1_odd G S g _ hc.1 hge hg
   have hp : p<2^256 := by norm_num [p]
   have cop := (StackOB5.prime_facts x hx0 hx).2.2.2
   obtain ⟨a,b,h,ha,hb⟩:=iter_budget 506 256 256 (SkywalkNat.init x p) hp0 hpo cop (hx.trans hp) hp (by omega)
@@ -33897,11 +33905,271 @@ private theorem row_compat (r : Fin 288) (q : Fin 37) :
   simp only [bitsOf, rowInput, pack_testBit, List.getElem?_map, List.getElem?_range q.isLt,
     Option.map_some, Option.getD_some, input]
 
+/-- replay relief (helper-m0): the bit-slice columns packed into one word, column `q` at bits `q*K ..`;
+every CodecBitSliceVerify.step below is a kernel-native `Nat` operation. -/
+def m0qget (W q K mask : Nat) : Nat := (W >>> (q * K)) &&& mask
+
+def m0qstep (mask K : Nat) (i : Instr) (W : Nat) : Nat :=
+  match i with
+  | .X t => W ^^^ (mask <<< (t * K))
+  | .CX c t => W ^^^ (m0qget W c K mask <<< (t * K))
+  | .CCX a b t => W ^^^ ((m0qget W a K mask &&& m0qget W b K mask) <<< (t * K))
+  | .measureX t _ _ => W ^^^ (m0qget W t K mask <<< (t * K))
+
+def m0qcorr (W K mask : Nat) : List Correction → Nat
+  | [] => 0
+  | .Z t :: cs => m0qget W t K mask ^^^ m0qcorr W K mask cs
+  | .CZ a b :: cs => (m0qget W a K mask &&& m0qget W b K mask) ^^^ m0qcorr W K mask cs
+
+def m0qsafe (mask K : Nat) (i : Instr) (W : Nat) : Bool :=
+  match i with
+  | .measureX t c0 c1 =>
+      let z := W ^^^ (m0qget W t K mask <<< (t * K))
+      (m0qcorr z K mask c0 == 0) && (m0qcorr z K mask c1 == m0qget W t K mask)
+  | _ => true
+
+def m0qeval (mask K : Nat) : Program → Nat → Bool × Nat
+  | [], W => (true, W)
+  | i :: p, W => let r := m0qeval mask K p (m0qstep mask K i W); (m0qsafe mask K i W && r.1, r.2)
+
+def m0qpack (K : Nat) : CodecBitSliceVerify.Cols → Nat
+  | [] => 0
+  | c :: cs => c ||| (m0qpack K cs <<< K)
+
+theorem m0qget_lt (W q K : Nat) : m0qget W q K (2 ^ K - 1) < 2 ^ K :=
+  Nat.lt_of_le_of_lt Nat.and_le_right (Nat.sub_lt (Nat.two_pow_pos K) Nat.one_pos)
+
+theorem m0qget_xor_shift (W y K t q : Nat) (hy : y < 2 ^ K) :
+    m0qget (W ^^^ (y <<< (t * K))) q K (2 ^ K - 1) =
+      if q = t then m0qget W q K (2 ^ K - 1) ^^^ y else m0qget W q K (2 ^ K - 1) := by
+  have hyb : ∀ b, K ≤ b → y.testBit b = false := fun b hb =>
+    Nat.testBit_eq_false_of_lt (Nat.lt_of_lt_of_le hy (Nat.pow_le_pow_right (by decide) hb))
+  by_cases hq : q = t
+  · subst hq
+    rw [if_pos rfl]
+    apply Nat.eq_of_testBit_eq
+    intro b
+    simp only [m0qget, Nat.testBit_and, Nat.testBit_shiftRight, Nat.testBit_xor, Nat.testBit_shiftLeft,
+      Nat.testBit_two_pow_sub_one, Nat.add_sub_cancel_left, Nat.le_add_right, decide_true, Bool.true_and]
+    by_cases hb : b < K
+    · simp only [hb, decide_true, Bool.and_true]
+    · simp only [hb, decide_false, Bool.and_false, hyb b (Nat.le_of_not_lt hb), Bool.xor_false]
+  · rw [if_neg hq]
+    apply Nat.eq_of_testBit_eq
+    intro b
+    simp only [m0qget, Nat.testBit_and, Nat.testBit_shiftRight, Nat.testBit_xor, Nat.testBit_shiftLeft,
+      Nat.testBit_two_pow_sub_one]
+    by_cases hb : b < K
+    · have hz : (decide (q * K + b ≥ t * K) && y.testBit (q * K + b - t * K)) = false := by
+        rcases Nat.lt_or_gt_of_ne hq with hlt | hgt
+        · have h1 : (q + 1) * K ≤ t * K := Nat.mul_le_mul_right K hlt
+          rw [Nat.add_mul, Nat.one_mul] at h1
+          have h2 : ¬ (q * K + b ≥ t * K) := by omega
+          simp only [h2, decide_false, Bool.false_and]
+        · have h1 : (t + 1) * K ≤ q * K := Nat.mul_le_mul_right K hgt
+          rw [Nat.add_mul, Nat.one_mul] at h1
+          rw [hyb _ (by omega), Bool.and_false]
+      rw [hz, Bool.xor_false]
+    · simp only [hb, decide_false, Bool.and_false]
+
+theorem m0q_inv_set (s : CodecBitSliceVerify.Cols) (W y K t : Nat) (hinv : ∀ q, CodecBitSliceVerify.get s q = m0qget W q K (2 ^ K - 1))
+    (ht : t < s.length) (hy : y < 2 ^ K) :
+    ∀ q, CodecBitSliceVerify.get (s.set t (CodecBitSliceVerify.get s t ^^^ y)) q = m0qget (W ^^^ (y <<< (t * K))) q K (2 ^ K - 1) := by
+  intro q
+  rw [CodecBitSliceVerify.get_set s t _ ht q, m0qget_xor_shift W y K t q hy]
+  by_cases h : q = t
+  · subst h
+    rw [if_pos rfl, if_pos rfl, hinv q]
+  · rw [if_neg h, if_neg h, hinv q]
+
+theorem m0q_inv_step (K : Nat) (i : Instr) (s : CodecBitSliceVerify.Cols) (W : Nat)
+    (hinv : ∀ q, CodecBitSliceVerify.get s q = m0qget W q K (2 ^ K - 1)) (ht : CodecBitSliceVerify.target i < s.length) :
+    ∀ q, CodecBitSliceVerify.get (CodecBitSliceVerify.step (2 ^ K - 1) i s) q = m0qget (m0qstep (2 ^ K - 1) K i W) q K (2 ^ K - 1) := by
+  cases i with
+  | X t => exact m0q_inv_set s W (2 ^ K - 1) K t hinv ht (Nat.sub_lt (Nat.two_pow_pos K) Nat.one_pos)
+  | CX c t =>
+    simp only [CodecBitSliceVerify.step, m0qstep]
+    rw [hinv c]
+    exact m0q_inv_set s W _ K t hinv ht (m0qget_lt W c K)
+  | CCX a b t =>
+    simp only [CodecBitSliceVerify.step, m0qstep]
+    rw [hinv a, hinv b]
+    exact m0q_inv_set s W _ K t hinv ht (Nat.lt_of_le_of_lt Nat.and_le_right (m0qget_lt W b K))
+  | measureX t c0 c1 =>
+    simp only [CodecBitSliceVerify.step, m0qstep]
+    have h0 : CodecBitSliceVerify.get s t ^^^ m0qget W t K (2 ^ K - 1) = 0 := by rw [hinv t, Nat.xor_self]
+    rw [← h0]
+    exact m0q_inv_set s W _ K t hinv ht (m0qget_lt W t K)
+
+theorem m0q_corr (s : CodecBitSliceVerify.Cols) (W K : Nat) (hinv : ∀ q, CodecBitSliceVerify.get s q = m0qget W q K (2 ^ K - 1)) :
+    ∀ cs : List Correction, CodecBitSliceVerify.corr cs s = m0qcorr W K (2 ^ K - 1) cs
+  | [] => rfl
+  | .Z t :: cs => by simp only [CodecBitSliceVerify.corr, m0qcorr, hinv t, m0q_corr s W K hinv cs]
+  | .CZ a b :: cs => by simp only [CodecBitSliceVerify.corr, m0qcorr, hinv a, hinv b, m0q_corr s W K hinv cs]
+
+theorem m0q_safe (K : Nat) (i : Instr) (s : CodecBitSliceVerify.Cols) (W : Nat)
+    (hinv : ∀ q, CodecBitSliceVerify.get s q = m0qget W q K (2 ^ K - 1)) (ht : CodecBitSliceVerify.target i < s.length) :
+    CodecBitSliceVerify.safeStep i s = m0qsafe (2 ^ K - 1) K i W := by
+  cases i with
+  | X t => rfl
+  | CX c t => rfl
+  | CCX a b t => rfl
+  | measureX t c0 c1 =>
+    have hz : ∀ q, CodecBitSliceVerify.get (s.set t 0) q =
+        m0qget (W ^^^ (m0qget W t K (2 ^ K - 1) <<< (t * K))) q K (2 ^ K - 1) :=
+      m0q_inv_step K (.measureX t c0 c1) s W hinv ht
+    simp only [CodecBitSliceVerify.safeStep, m0qsafe, m0q_corr _ _ K hz, hinv t]
+
+theorem m0q_eval (K : Nat) : ∀ (P : Program) (s : CodecBitSliceVerify.Cols) (W : Nat), (∀ i ∈ P, CodecBitSliceVerify.target i < s.length) →
+    (∀ q, CodecBitSliceVerify.get s q = m0qget W q K (2 ^ K - 1)) →
+    (CodecBitSliceVerify.eval (2 ^ K - 1) P s).1 = (m0qeval (2 ^ K - 1) K P W).1 ∧
+      ∀ q, CodecBitSliceVerify.get (CodecBitSliceVerify.eval (2 ^ K - 1) P s).2 q = m0qget (m0qeval (2 ^ K - 1) K P W).2 q K (2 ^ K - 1)
+  | [], _, _, _, h => ⟨rfl, h⟩
+  | i :: p, s, W, hb, h => by
+    have hi := hb i List.mem_cons_self
+    have hb' : ∀ j ∈ p, CodecBitSliceVerify.target j < (CodecBitSliceVerify.step (2 ^ K - 1) i s).length := fun j hj =>
+      (CodecBitSliceVerify.length_step _ i s).symm ▸ hb j (List.mem_cons_of_mem _ hj)
+    obtain ⟨h1, h2⟩ := m0q_eval K p _ _ hb' (m0q_inv_step K i s W h hi)
+    have e1 : (CodecBitSliceVerify.eval (2 ^ K - 1) (i :: p) s).1 =
+        (CodecBitSliceVerify.safeStep i s && (CodecBitSliceVerify.eval (2 ^ K - 1) p (CodecBitSliceVerify.step (2 ^ K - 1) i s)).1) := rfl
+    have e2 : (m0qeval (2 ^ K - 1) K (i :: p) W).1 =
+        (m0qsafe (2 ^ K - 1) K i W && (m0qeval (2 ^ K - 1) K p (m0qstep (2 ^ K - 1) K i W)).1) := rfl
+    exact ⟨by rw [e1, e2, h1, m0q_safe K i s W h hi], h2⟩
+
+theorem m0q_eval_length (mask : Nat) : ∀ (P : Program) (s : CodecBitSliceVerify.Cols), (CodecBitSliceVerify.eval mask P s).2.length = s.length
+  | [], _ => rfl
+  | i :: p, s => (m0q_eval_length mask p (CodecBitSliceVerify.step mask i s)).trans (CodecBitSliceVerify.length_step mask i s)
+
+theorem m0qget_pack (K : Nat) : ∀ (s : CodecBitSliceVerify.Cols), (s.all fun c => decide (c < 2 ^ K)) = true →
+    ∀ q, m0qget (m0qpack K s) q K (2 ^ K - 1) = CodecBitSliceVerify.get s q
+  | [], _, q => by simp only [m0qget, m0qpack, Nat.zero_shiftRight, Nat.zero_and, CodecBitSliceVerify.get,
+      List.getElem?_nil, Option.getD_none]
+  | c :: cs, h, q => by
+    simp only [List.all_cons, Bool.and_eq_true, decide_eq_true_eq] at h
+    have hc : ∀ b, K ≤ b → c.testBit b = false := fun b hb =>
+      Nat.testBit_eq_false_of_lt (Nat.lt_of_lt_of_le h.1 (Nat.pow_le_pow_right (by decide) hb))
+    cases q with
+    | zero =>
+      have hg : CodecBitSliceVerify.get (c :: cs) 0 = c := rfl
+      rw [hg]
+      apply Nat.eq_of_testBit_eq
+      intro b
+      simp only [m0qget, m0qpack, Nat.zero_mul, Nat.shiftRight_zero, Nat.testBit_and, Nat.testBit_or,
+        Nat.testBit_shiftLeft, Nat.testBit_two_pow_sub_one]
+      by_cases hb : b < K
+      · have hk : ¬ (b ≥ K) := Nat.not_le_of_lt hb
+        simp only [hb, hk, decide_false, decide_true, Bool.false_and, Bool.or_false, Bool.and_true]
+      · simp only [hb, decide_false, Bool.and_false, hc b (Nat.le_of_not_lt hb)]
+    | succ q =>
+      have hg : CodecBitSliceVerify.get (c :: cs) (q + 1) = CodecBitSliceVerify.get cs q := rfl
+      rw [hg, ← m0qget_pack K cs h.2 q]
+      apply Nat.eq_of_testBit_eq
+      intro b
+      simp only [m0qget, m0qpack, Nat.testBit_and, Nat.testBit_or, Nat.testBit_shiftRight,
+        Nat.testBit_shiftLeft, Nat.testBit_two_pow_sub_one]
+      have e : (q + 1) * K = q * K + K := by rw [Nat.add_mul, Nat.one_mul]
+      rw [e, hc _ (by omega), Bool.false_or]
+      have e2 : q * K + K + b - K = q * K + b := by omega
+      have e3 : (q * K + K + b ≥ K) = True := by simp only [ge_iff_le, eq_iff_iff, iff_true]; omega
+      simp only [e2, e3, decide_true, Bool.true_and]
+
+/-- replay relief (helper-m0): the packed-word form of a `CodecBitSliceVerify.eval` column test. -/
+def m0qcheckK (K n : Nat) (P : Program) (input output : CodecBitSliceVerify.Cols) : Bool :=
+  let r := m0qeval (2 ^ K - 1) K P (m0qpack K input)
+  (P.all fun i => decide (CodecBitSliceVerify.target i < n)) && (input.length == n) && (output.length == n) &&
+    (input.all fun c => decide (c < 2 ^ K)) && r.1 && (output.all fun c => decide (c < 2 ^ K)) &&
+    (r.2 == m0qpack K output)
+
+theorem m0q_ext (K : Nat) (a b : CodecBitSliceVerify.Cols) (W : Nat) (hl : a.length = b.length)
+    (ha : ∀ q, CodecBitSliceVerify.get a q = m0qget W q K (2 ^ K - 1))
+    (hb : ∀ q, CodecBitSliceVerify.get b q = m0qget W q K (2 ^ K - 1)) : a = b := by
+  apply List.ext_getElem hl
+  intro k hk1 hk2
+  have h := (ha k).trans (hb k).symm
+  simp only [CodecBitSliceVerify.get, List.getElem?_eq_getElem hk1, List.getElem?_eq_getElem hk2,
+    Option.getD_some] at h
+  exact h
+
+theorem m0q_test_ofK (K n : Nat) (P : Program) (input output : CodecBitSliceVerify.Cols)
+    (h : m0qcheckK K n P input output = true) :
+    (P.all fun i => decide (CodecBitSliceVerify.target i < n)) = true ∧
+      CodecBitSliceVerify.eval (2 ^ K - 1) P input = (true, output) := by
+  simp only [m0qcheckK, Bool.and_eq_true, beq_iff_eq] at h
+  obtain ⟨⟨⟨⟨⟨⟨hb, hI⟩, hO⟩, hin⟩, h1⟩, hout⟩, h2⟩ := h
+  have hbound : ∀ i ∈ P, CodecBitSliceVerify.target i < input.length := fun i hi => by
+    rw [hI]; exact of_decide_eq_true (List.all_eq_true.mp hb i hi)
+  obtain ⟨e1, e2⟩ := m0q_eval K P input _ hbound fun q => (m0qget_pack K input hin q).symm
+  refine ⟨hb, Prod.ext (e1.trans h1) (m0q_ext K _ _ _ (by rw [m0q_eval_length, hI, hO]) e2 ?_)⟩
+  intro q
+  rw [h2, m0qget_pack K output hout q]
+
+/-- replay relief (helper-m0): two column programs agree on one input (packed-word check). -/
+def m0qcheckTriple (K : Nat) (P1 P2 : Program) (s : CodecBitSliceVerify.Cols) : Bool :=
+  let W := m0qpack K s
+  let r1 := m0qeval (2 ^ K - 1) K P1 W
+  let r2 := m0qeval (2 ^ K - 1) K P2 W
+  (P1.all fun i => decide (CodecBitSliceVerify.target i < s.length)) &&
+    (P2.all fun i => decide (CodecBitSliceVerify.target i < s.length)) &&
+    (s.all fun c => decide (c < 2 ^ K)) && r1.1 && r2.1 && (r1.2 == r2.2)
+
+theorem m0q_triple (K : Nat) (P1 P2 : Program) (s : CodecBitSliceVerify.Cols) (h : m0qcheckTriple K P1 P2 s = true) :
+    (CodecBitSliceVerify.eval (2 ^ K - 1) P1 s).1 = true ∧ (CodecBitSliceVerify.eval (2 ^ K - 1) P2 s).1 = true ∧
+      (CodecBitSliceVerify.eval (2 ^ K - 1) P1 s).2 = (CodecBitSliceVerify.eval (2 ^ K - 1) P2 s).2 := by
+  simp only [m0qcheckTriple, Bool.and_eq_true, beq_iff_eq] at h
+  obtain ⟨⟨⟨⟨⟨hb1, hb2⟩, hin⟩, h1⟩, h1'⟩, h2⟩ := h
+  have hinv : ∀ q, CodecBitSliceVerify.get s q = m0qget (m0qpack K s) q K (2 ^ K - 1) := fun q =>
+    (m0qget_pack K s hin q).symm
+  obtain ⟨e1, e2⟩ := m0q_eval K P1 s _ (fun i hi => of_decide_eq_true (List.all_eq_true.mp hb1 i hi)) hinv
+  obtain ⟨f1, f2⟩ := m0q_eval K P2 s _ (fun i hi => of_decide_eq_true (List.all_eq_true.mp hb2 i hi)) hinv
+  refine ⟨e1.trans h1, f1.trans h1', m0q_ext K _ _ _ (by rw [m0q_eval_length, m0q_eval_length]) e2 ?_⟩
+  intro q
+  rw [f2 q, h2]
+
+/-- replay relief (helper-m0): `Correction` wire bound as a plain Bool scan. -/
+def m0qcw (n : Nat) : List Correction → Bool
+  | [] => true
+  | .Z t :: cs => decide (t < n) && m0qcw n cs
+  | .CZ a b :: cs => decide (a < n) && decide (b < n) && m0qcw n cs
+
+/-- replay relief (helper-m0): `∀ q ∈ i.wires, q < n` without building the `Finset`. -/
+def m0qwl (n : Nat) : Instr → Bool
+  | .X t => decide (t < n)
+  | .CX c t => decide (c < n) && decide (t < n)
+  | .CCX a b t => decide (a < n) && decide (b < n) && decide (t < n)
+  | .measureX t c0 c1 => decide (t < n) && m0qcw n c0 && m0qcw n c1
+
+theorem m0qcw_iff (n : Nat) : ∀ cs : List Correction, m0qcw n cs = true ↔ ∀ q ∈ correctionWires cs, q < n
+  | [] => by simp only [m0qcw, correctionWires, Finset.notMem_empty, IsEmpty.forall_iff, implies_true]
+  | .Z t :: cs => by
+    simp only [m0qcw, correctionWires, Bool.and_eq_true, decide_eq_true_eq, m0qcw_iff n cs, Finset.mem_union,
+      Finset.mem_singleton, forall_eq_or_imp]
+  | .CZ a b :: cs => by
+    simp only [m0qcw, correctionWires, Bool.and_eq_true, decide_eq_true_eq, m0qcw_iff n cs, Finset.mem_union,
+      Finset.mem_insert, Finset.mem_singleton, or_assoc, forall_eq_or_imp, and_assoc]
+
+theorem m0q_wires_lt (n : Nat) (i : Instr) : decide (∀ q ∈ i.wires, q < n) = m0qwl n i := by
+  rw [Bool.eq_iff_iff, decide_eq_true_iff]
+  cases i with
+  | X t => simp only [m0qwl, Instr.wires, Finset.mem_singleton, forall_eq, decide_eq_true_eq]
+  | CX c t => simp only [m0qwl, Instr.wires, Finset.mem_insert, Finset.mem_singleton, forall_eq_or_imp, forall_eq,
+      Bool.and_eq_true, decide_eq_true_eq]
+  | CCX a b t => simp only [m0qwl, Instr.wires, Finset.mem_insert, Finset.mem_singleton, forall_eq_or_imp, forall_eq,
+      Bool.and_eq_true, decide_eq_true_eq, and_assoc]
+  | measureX t c0 c1 => simp only [m0qwl, Instr.wires, Finset.mem_union, Finset.mem_singleton, or_imp, forall_and,
+      forall_eq, Bool.and_eq_true, decide_eq_true_eq, m0qcw_iff, and_assoc]
+
+
+theorem m0q_boundF (n : Nat) : boundCheck n = m0qwl n := by
+  funext i
+  rw [boundCheck, ← m0q_wires_lt, Bool.eq_iff_iff, decide_eq_true_iff, decide_eq_true_iff]
+  exact ⟨fun h q hq => Finset.mem_range.mp (h hq), fun h q hq => Finset.mem_range.mpr (h q hq)⟩
+
 private theorem packed_checked :
     (eval (2^288-1) candidate inputColumns).1 = true ∧
     (eval (2^288-1) reference inputColumns).1 = true ∧
-    (eval (2^288-1) candidate inputColumns).2 = (eval (2^288-1) reference inputColumns).2 := by
-  decide +kernel
+    (eval (2^288-1) candidate inputColumns).2 = (eval (2^288-1) reference inputColumns).2 :=
+  m0q_triple 288 candidate reference inputColumns (by decide +kernel)
+
 
 private theorem mask_bits (r : Fin 288) : (2^288-1 : Nat).testBit r.val = true := by
   rw [Nat.testBit_two_pow_sub_one]
@@ -33944,9 +34212,9 @@ theorem compact_run (r : Fin 288) (m n : List Bool) (ph : Bool) :
     run_sim reference n ph (rowInput r),sim_safe reference _ h.2.1 n ph,h.2.2]
 
 theorem candidate_support : wires candidate ⊆ Finset.range 37 :=
-  support_of_check candidate 37 (by decide +kernel)
+  support_of_check candidate 37 (by rw [m0q_boundF]; decide +kernel)
 theorem reference_support : wires reference ⊆ Finset.range 37 :=
-  support_of_check reference 37 (by decide +kernel)
+  support_of_check reference 37 (by rw [m0q_boundF]; decide +kernel)
 
 theorem sample_index (r : Fin 288) (m n : List Bool) :
     run cand m ⟨false,pre506 (rowAt r).1 (rowAt r).2.1 (rowAt r).2.2.1 (rowAt r).2.2.2⟩ =
@@ -37011,7 +37279,9 @@ def reference : Program := [
   .CX 6 10
 ]
 def inputColumns : Cols := [7687697232696013035490465480201479025983241823794691621558168976140934720122093268938148043346259333988919315645138393722043075239520827405922921108820848699737596665296647163816890855116005321601037974542306666142059861077617469832735753659129776181086257152, 7687693444969798610225496304158821400708122504356994246980073964815325161122547994963453903686419572156266242316155632044893319270650594152013676455409665369284014353948719836278436196598767349558260011127447564076499449696980932221760431985646535725922211157, 7687570989258518260848503419482384060892570186258236921537857733078060865979460122305646562430345564690692890957731022735801617519845131398343767129053081556091044886656106855883903757608657520005498534800008974590319464627359369218329919711974682975684421222, 7687564318618085346893361155983968470840702082542828120351972706243520859993519543409479851814405092427351393623521902213472796425810131612535484983690821266781441552039493228518433746721910635786954383589876554349398075053395232858025509914993015967654115448, 7687563845155104729096125524269777101194669702261881560883682148729693808007580113746667686208031269839622601100956829044149790003904517006453324832863491559485916422083889125254268048482832209418189708642477445829693758314596404740617793743953183992082104192, 7687563844229426400087998931319142450322735007812069512944884169228649357566823494905712458764146858388571015333834246530484725596723843960642318145831451773221772707408320916826540832685066061970518941258910009437930750020522231981702737642365386167347544064, 7687667906458400517130192155366730942948627322040589738471325719625336754827307075402676926256222079025717486028236377843628622611013872699693109608377023408939648161348312699491851879903799206168904423175957973793127504681346074600356323082581164247662723072, 7687697232696013035490465480201479025983241823794691621558168975848938520594272774945113060581440689195752691181230558164974754098126274130226293881697966204865095256301381237030878015541622630014758410785170366351469207732794556661856873263851022886685900800, 7687697232696013035490465480201479025983241823794691621558168975848938520594272774945113060581440689195752691181230558164974754096739886398688383232020842959568910782899976426482665362402407800047631250459761964719812559133629388771070007815229399706277773312, 0, 3787726214425264969176042657625275119319437697374578095011325609558999545273974694139659839761832653073328982761677149755971642902948030059512989597514596666014784364402914271233687717552657399271220484725105534817484776115708366532634886812284138203818, 2562475493849743322258892205756881238440584416097480280624262648208194110254684494465049183924325191393643873308194485240904198041169633721519549563137515725085778739745633342100320321150899346085544043680704660343638998736013523881086824759232733358660046028, 3075047749822264710590014924108783748365819663208989839638716514134456934352795695657918033866520241036147153651205792621437216639312525786172065127833369752007126320739733155311046795807439812455786156045419836515498944643554375484760030678932091600054055152, 3617700921716651650625838055609890982863552438764501905270582984329976160679735076708896726144158471853286210883173920811193482893521682168145803119297452203018931823557974725539871587219197428860499329300269705280157748735596174128910340635811641888476299008, 3828849849557027999397302021314396687460832022256993153521997923249744699269492304076510815774163002927893964445235590945668516478638328403956149983210792760246515106921336005516620117843370172268992205093477327086457709127921104230603898872303647664763764736, 3843701801778695869095367431450915297023044404544162786053369364238857060987013524116617848837676361317516036440051371107275385926239474904361890044742244049754772082941849559873941964721013288653806434909047851571784042737764443389975708941910246693565104128, 3843995247536069109546599364274479928164693408548502115316418846219638437300781882389401982410724228128310277247567221354226201544494863060514412462212551730001967037866149177501520338734683961116786926398314151518586328436938787081741617562018009544287846400, 2772669694120814859578414184143083703436437075375816575170479580509309016137068436342056378420469145778496115560854460574663180288, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-theorem packed_checked : (eval (2^860-1) candidate inputColumns).1=true ∧ (eval (2^860-1) reference inputColumns).1=true ∧ (eval (2^860-1) candidate inputColumns).2=(eval (2^860-1) reference inputColumns).2 := by decide +kernel
+theorem packed_checked : (eval (2^860-1) candidate inputColumns).1=true ∧ (eval (2^860-1) reference inputColumns).1=true ∧ (eval (2^860-1) candidate inputColumns).2=(eval (2^860-1) reference inputColumns).2 :=
+  Five506.Packed.m0q_triple 860 candidate reference inputColumns (by decide +kernel)
+
 
 open ECDSAAdd.Entrant.MeasuredCodec5
 def rowInputs : List Nat := [2, 1028, 2054, 3080, 4106, 5132, 6158, 7184, 8210, 9236, 10262, 11288, 12314, 13340, 14366, 15392, 16418, 17444, 18470, 19496, 20522, 21548, 22574, 23600, 24626, 25652, 26678, 27704, 28730, 29756, 30782, 31808, 32834, 33860, 34886, 35912, 36938, 37964, 38990, 40016, 41042, 42068, 43094, 44120, 45146, 46172, 47198, 48224, 49250, 50276, 51302, 52328, 53354, 54380, 55406, 56432, 57458, 58484, 59510, 60536, 61562, 62588, 63614, 64640, 1032, 2058, 4110, 5136, 7188, 8214, 10266, 11292, 13344, 14370, 16422, 17448, 19500, 20526, 22578, 23604, 25656, 26682, 28734, 29760, 31812, 1036, 2062, 3088, 4114, 6166, 7192, 8218, 9244, 11296, 12322, 13348, 14374, 17452, 19504, 1040, 2066, 3092, 4118, 5144, 6170, 8222, 9248, 10274, 11300, 12326, 13352, 15404, 17456, 19508, 1044, 2070, 4122, 5148, 7200, 11304, 13356, 1048, 2074, 3100, 4126, 5152, 6178, 7204, 9256, 13360, 15412, 17464, 1052, 2078, 3104, 4130, 5156, 6182, 7208, 9260, 11312, 15416, 17468, 19520, 1056, 2082, 4134, 7212, 11316, 13368, 17472, 19524, 1060, 2086, 3112, 5164, 7216, 11320, 13372, 15424, 19528, 1064, 2090, 3116, 5168, 7220, 13376, 15428, 17480, 21584, 1068, 2094, 19536, 23640, 1072, 2098, 3124, 21592, 25696, 1076, 2102, 3128, 23648, 27752, 1080, 2106, 25704, 29808, 1084, 2110, 3136, 27760, 31864, 1088, 2114, 3140, 29816, 33920, 1092, 31872, 1096, 1100, 1104, 1108, 1112, 1116, 1120, 1124, 1128, 1132, 1136, 1140, 1144, 1148, 1152, 2, 261124, 260102, 259080, 258058, 257036, 256014, 254992, 253970, 252948, 251926, 250904, 249882, 248860, 247838, 246816, 245794, 244772, 243750, 242728, 241706, 240684, 239662, 238640, 237618, 236596, 235574, 234552, 233530, 232508, 231486, 230464, 229442, 228420, 227398, 226376, 225354, 224332, 223310, 222288, 221266, 220244, 219222, 218200, 217178, 216156, 215134, 214112, 213090, 212068, 211046, 210024, 209002, 207980, 206958, 205936, 204914, 203892, 202870, 201848, 200826, 199804, 198782, 197760, 261128, 260106, 258062, 257040, 254996, 253974, 251930, 250908, 248864, 247842, 245798, 244776, 242732, 241710, 239666, 238644, 236600, 235578, 233534, 232512, 230468, 261132, 260110, 259088, 258066, 256022, 255000, 253978, 252956, 250912, 249890, 248868, 247846, 244780, 242736, 261136, 260114, 259092, 258070, 257048, 256026, 253982, 252960, 251938, 250916, 249894, 248872, 246828, 244784, 242740, 261140, 260118, 258074, 257052, 255008, 250920, 248876, 261144, 260122, 259100, 258078, 257056, 256034, 255012, 252968, 248880, 246836, 244792, 261148, 260126, 259104, 258082, 257060, 256038, 255016, 252972, 250928, 246840, 244796, 242752, 261152, 260130, 258086, 255020, 250932, 248888, 244800, 242756, 261156, 260134, 259112, 257068, 255024, 250936, 248892, 246848, 242760, 261160, 260138, 259116, 257072, 255028, 248896, 246852, 244808, 240720, 261164, 260142, 242768, 238680, 261168, 260146, 259124, 240728, 236640, 261172, 260150, 259128, 238688, 234600, 261176, 260154, 236648, 232560, 261180, 260158, 259136, 234608, 230520, 261184, 260162, 259140, 232568, 228480, 261188, 230528, 261192, 261196, 261200, 261204, 261208, 261212, 261216, 261220, 261224, 261228, 261232, 261236, 261240, 261244, 261248, 1025, 2051, 3077, 4103, 5129, 6155, 7181, 8207, 9233, 10259, 11285, 12311, 13337, 14363, 15389, 16415, 17441, 18467, 19493, 20519, 21545, 22571, 23597, 24623, 25649, 26675, 27701, 28727, 29753, 30779, 31805, 32831, 33857, 34883, 35909, 36935, 37961, 38987, 40013, 41039, 42065, 43091, 44117, 45143, 46169, 47195, 48221, 49247, 50273, 51299, 52325, 53351, 54377, 55403, 56429, 57455, 58481, 59507, 60533, 61559, 62585, 63611, 64637, 65663, 4099, 5125, 7177, 8203, 10255, 11281, 13333, 14359, 16411, 17437, 19489, 20515, 22567, 23593, 25645, 26671, 28723, 29749, 31801, 32827, 34879, 6147, 7173, 8199, 9225, 11277, 12303, 13329, 14355, 16407, 17433, 18459, 19485, 22563, 24615, 8195, 9221, 10247, 11273, 12299, 13325, 15377, 16403, 17429, 18455, 19481, 20507, 22559, 24611, 26663, 10243, 11269, 13321, 14347, 16399, 20503, 22555, 12291, 13317, 14343, 15369, 16395, 17421, 18447, 20499, 24603, 26655, 28707, 14339, 15365, 16391, 17417, 18443, 19469, 20495, 22547, 24599, 28703, 30755, 32807, 16387, 17413, 19465, 22543, 26647, 28699, 32803, 34855, 18435, 19461, 20487, 22539, 24591, 28695, 30747, 32799, 36903, 20483, 21509, 22535, 24587, 26639, 32795, 34847, 36899, 41003, 22531, 23557, 40999, 45103, 24579, 25605, 26631, 45099, 49203, 26627, 27653, 28679, 49199, 53303, 28675, 29701, 53299, 57403, 30723, 31749, 32775, 57399, 61503, 32771, 33797, 34823, 61499, 65603, 34819, 65599, 36867, 38915, 40963, 43011, 45059, 47107, 49155, 51203, 53251, 55299, 57347, 59395, 61443, 63491, 65539, 1025, 2559, 3581, 4603, 5625, 6647, 7669, 8691, 9713, 10735, 11757, 12779, 13801, 14823, 15845, 16867, 17889, 18911, 19933, 20955, 21977, 22999, 24021, 25043, 26065, 27087, 28109, 29131, 30153, 31175, 32197, 33219, 34241, 35263, 36285, 37307, 38329, 39351, 40373, 41395, 42417, 43439, 44461, 45483, 46505, 47527, 48549, 49571, 50593, 51615, 52637, 53659, 54681, 55703, 56725, 57747, 58769, 59791, 60813, 61835, 62857, 63879, 64901, 65923, 4607, 5629, 7673, 8695, 10739, 11761, 13805, 14827, 16871, 17893, 19937, 20959, 23003, 24025, 26069, 27091, 29135, 30157, 32201, 33223, 35267, 6655, 7677, 8699, 9721, 11765, 12787, 13809, 14831, 16875, 17897, 18919, 19941, 23007, 25051, 8703, 9725, 10747, 11769, 12791, 13813, 15857, 16879, 17901, 18923, 19945, 20967, 23011, 25055, 27099, 10751, 11773, 13817, 14839, 16883, 20971, 23015, 12799, 13821, 14843, 15865, 16887, 17909, 18931, 20975, 25063, 27107, 29151, 14847, 15869, 16891, 17913, 18935, 19957, 20979, 23023, 25067, 29155, 31199, 33243, 16895, 17917, 19961, 23027, 27115, 29159, 33247, 35291, 18943, 19965, 20987, 23031, 25075, 29163, 31207, 33251, 37339, 20991, 22013, 23035, 25079, 27123, 33255, 35299, 37343, 41431, 23039, 24061, 41435, 45523, 25087, 26109, 27131, 45527, 49615, 27135, 28157, 29179, 49619, 53707, 29183, 30205, 53711, 57799, 31231, 32253, 33275, 57803, 61891, 33279, 34301, 35323, 61895, 65983, 35327, 65987, 37375, 39423, 41471, 43519, 45567, 47615, 49663, 51711, 53759, 55807, 57855, 59903, 61951, 63999, 66047]
@@ -37119,9 +37389,9 @@ theorem row_compat : ∀r : Fin 860, ∀q : Fin 40,
   exact of_decide_eq_true h2
 
 theorem candidate_support : wires candidate ⊆ Finset.range 40 :=
-  support_of_check candidate 40 (by decide +kernel)
+  support_of_check candidate 40 (by rw [Five506.Packed.m0q_boundF]; decide +kernel)
 theorem reference_support : wires reference ⊆ Finset.range 40 :=
-  support_of_check reference 40 (by decide +kernel)
+  support_of_check reference 40 (by rw [Five506.Packed.m0q_boundF]; decide +kernel)
 
 theorem sample_index (r : Fin 860) (m n : List Bool) :
     run cand6 m ⟨false,pre505 (rowAt r).1 (rowAt r).2.1 (rowAt r).2.2.1 (rowAt r).2.2.2⟩ =
@@ -37468,7 +37738,100 @@ private def fastGood (r : CoverageBits.Row) : Bool :=
   legalFingerprint ((runN_t8 tick505 [] (false, enc r)).2 &&& siteWord)
 private theorem fastGood_eq (r : CoverageBits.Row) : fastGood r = goodRow r := by
   simp only [fastGood, goodRow, projected]
-private theorem rows_indexed : rows.all rowFast = true := by decide +kernel
+/-- replay relief (helper-m0): each `rowsK` block only needs its key range; membership is structural. -/
+private theorem rows_indexed : rows.all rowFast = true := by
+  have h0 : rows0.all (fun r => decide (1 ≤ rowKey r) && decide (rowKey r ≤ 1)) = true := by decide +kernel
+  have h1 : rows1.all (fun r => decide (1 ≤ rowKey r) && decide (rowKey r ≤ 3)) = true := by decide +kernel
+  have h2 : rows2.all (fun r => decide (3 ≤ rowKey r) && decide (rowKey r ≤ 9)) = true := by decide +kernel
+  have h3 : rows3.all (fun r => decide (9 ≤ rowKey r) && decide (rowKey r ≤ 17)) = true := by decide +kernel
+  have h4 : rows4.all (fun r => decide (17 ≤ rowKey r) && decide (rowKey r ≤ 33)) = true := by decide +kernel
+  have h5 : rows5.all (fun r => decide (35 ≤ rowKey r) && decide (rowKey r ≤ 66)) = true := by decide +kernel
+  have h6 : rows6.all (fun r => decide (66 ≤ rowKey r) && decide (rowKey r ≤ 68)) = true := by decide +kernel
+  have h7 : rows7.all (fun r => decide (68 ≤ rowKey r) && decide (rowKey r ≤ 72)) = true := by decide +kernel
+  have h8 : rows8.all (fun r => decide (72 ≤ rowKey r) && decide (rowKey r ≤ 80)) = true := by decide +kernel
+  have h9 : rows9.all (fun r => decide (80 ≤ rowKey r) && decide (rowKey r ≤ 92)) = true := by decide +kernel
+  have h10 : rows10.all (fun r => decide (92 ≤ rowKey r) && decide (rowKey r ≤ 131)) = true := by decide +kernel
+  have h11 : rows11.all (fun r => decide (131 ≤ rowKey r) && decide (rowKey r ≤ 131)) = true := by decide +kernel
+  have h12 : rows12.all (fun r => decide (131 ≤ rowKey r) && decide (rowKey r ≤ 135)) = true := by decide +kernel
+  have h13 : rows13.all (fun r => decide (135 ≤ rowKey r) && decide (rowKey r ≤ 141)) = true := by decide +kernel
+  have h14 : rows14.all (fun r => decide (141 ≤ rowKey r) && decide (rowKey r ≤ 149)) = true := by decide +kernel
+  have h15 : rows15.all (fun r => decide (151 ≤ rowKey r) && decide (rowKey r ≤ 183)) = true := by decide +kernel
+  have h16 : rows16.all (fun r => decide (185 ≤ rowKey r) && decide (rowKey r ≤ 196)) = true := by decide +kernel
+  have h17 : rows17.all (fun r => decide (196 ≤ rowKey r) && decide (rowKey r ≤ 198)) = true := by decide +kernel
+  have h18 : rows18.all (fun r => decide (198 ≤ rowKey r) && decide (rowKey r ≤ 204)) = true := by decide +kernel
+  have h19 : rows19.all (fun r => decide (204 ≤ rowKey r) && decide (rowKey r ≤ 212)) = true := by decide +kernel
+  have h20 : rows20.all (fun r => decide (212 ≤ rowKey r) && decide (rowKey r ≤ 226)) = true := by decide +kernel
+  have h21 : rows21.all (fun r => decide (226 ≤ rowKey r) && decide (rowKey r ≤ 258)) = true := by decide +kernel
+  rw [List.all_eq_true]
+  intro r hr
+  simp only [rows, List.mem_append] at hr
+  rcases hr with (((((((((((((((((((((h | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h)
+  · have hk : (decide (1 ≤ rowKey r) && decide (rowKey r ≤ 1)) = true := List.all_eq_true.mp h0 r h
+    have hm : decide (r ∈ rows0) = true := decide_eq_true h
+    simp only [rowFast, hk, hm, Bool.and_self, Bool.true_or]
+  · have hk : (decide (1 ≤ rowKey r) && decide (rowKey r ≤ 3)) = true := List.all_eq_true.mp h1 r h
+    have hm : decide (r ∈ rows1) = true := decide_eq_true h
+    simp only [rowFast, hk, hm, Bool.and_self, Bool.or_true, Bool.true_or]
+  · have hk : (decide (3 ≤ rowKey r) && decide (rowKey r ≤ 9)) = true := List.all_eq_true.mp h2 r h
+    have hm : decide (r ∈ rows2) = true := decide_eq_true h
+    simp only [rowFast, hk, hm, Bool.and_self, Bool.or_true, Bool.true_or]
+  · have hk : (decide (9 ≤ rowKey r) && decide (rowKey r ≤ 17)) = true := List.all_eq_true.mp h3 r h
+    have hm : decide (r ∈ rows3) = true := decide_eq_true h
+    simp only [rowFast, hk, hm, Bool.and_self, Bool.or_true, Bool.true_or]
+  · have hk : (decide (17 ≤ rowKey r) && decide (rowKey r ≤ 33)) = true := List.all_eq_true.mp h4 r h
+    have hm : decide (r ∈ rows4) = true := decide_eq_true h
+    simp only [rowFast, hk, hm, Bool.and_self, Bool.or_true, Bool.true_or]
+  · have hk : (decide (35 ≤ rowKey r) && decide (rowKey r ≤ 66)) = true := List.all_eq_true.mp h5 r h
+    have hm : decide (r ∈ rows5) = true := decide_eq_true h
+    simp only [rowFast, hk, hm, Bool.and_self, Bool.or_true, Bool.true_or]
+  · have hk : (decide (66 ≤ rowKey r) && decide (rowKey r ≤ 68)) = true := List.all_eq_true.mp h6 r h
+    have hm : decide (r ∈ rows6) = true := decide_eq_true h
+    simp only [rowFast, hk, hm, Bool.and_self, Bool.or_true, Bool.true_or]
+  · have hk : (decide (68 ≤ rowKey r) && decide (rowKey r ≤ 72)) = true := List.all_eq_true.mp h7 r h
+    have hm : decide (r ∈ rows7) = true := decide_eq_true h
+    simp only [rowFast, hk, hm, Bool.and_self, Bool.or_true, Bool.true_or]
+  · have hk : (decide (72 ≤ rowKey r) && decide (rowKey r ≤ 80)) = true := List.all_eq_true.mp h8 r h
+    have hm : decide (r ∈ rows8) = true := decide_eq_true h
+    simp only [rowFast, hk, hm, Bool.and_self, Bool.or_true, Bool.true_or]
+  · have hk : (decide (80 ≤ rowKey r) && decide (rowKey r ≤ 92)) = true := List.all_eq_true.mp h9 r h
+    have hm : decide (r ∈ rows9) = true := decide_eq_true h
+    simp only [rowFast, hk, hm, Bool.and_self, Bool.or_true, Bool.true_or]
+  · have hk : (decide (92 ≤ rowKey r) && decide (rowKey r ≤ 131)) = true := List.all_eq_true.mp h10 r h
+    have hm : decide (r ∈ rows10) = true := decide_eq_true h
+    simp only [rowFast, hk, hm, Bool.and_self, Bool.or_true, Bool.true_or]
+  · have hk : (decide (131 ≤ rowKey r) && decide (rowKey r ≤ 131)) = true := List.all_eq_true.mp h11 r h
+    have hm : decide (r ∈ rows11) = true := decide_eq_true h
+    simp only [rowFast, hk, hm, Bool.and_self, Bool.or_true, Bool.true_or]
+  · have hk : (decide (131 ≤ rowKey r) && decide (rowKey r ≤ 135)) = true := List.all_eq_true.mp h12 r h
+    have hm : decide (r ∈ rows12) = true := decide_eq_true h
+    simp only [rowFast, hk, hm, Bool.and_self, Bool.or_true, Bool.true_or]
+  · have hk : (decide (135 ≤ rowKey r) && decide (rowKey r ≤ 141)) = true := List.all_eq_true.mp h13 r h
+    have hm : decide (r ∈ rows13) = true := decide_eq_true h
+    simp only [rowFast, hk, hm, Bool.and_self, Bool.or_true, Bool.true_or]
+  · have hk : (decide (141 ≤ rowKey r) && decide (rowKey r ≤ 149)) = true := List.all_eq_true.mp h14 r h
+    have hm : decide (r ∈ rows14) = true := decide_eq_true h
+    simp only [rowFast, hk, hm, Bool.and_self, Bool.or_true, Bool.true_or]
+  · have hk : (decide (151 ≤ rowKey r) && decide (rowKey r ≤ 183)) = true := List.all_eq_true.mp h15 r h
+    have hm : decide (r ∈ rows15) = true := decide_eq_true h
+    simp only [rowFast, hk, hm, Bool.and_self, Bool.or_true, Bool.true_or]
+  · have hk : (decide (185 ≤ rowKey r) && decide (rowKey r ≤ 196)) = true := List.all_eq_true.mp h16 r h
+    have hm : decide (r ∈ rows16) = true := decide_eq_true h
+    simp only [rowFast, hk, hm, Bool.and_self, Bool.or_true, Bool.true_or]
+  · have hk : (decide (196 ≤ rowKey r) && decide (rowKey r ≤ 198)) = true := List.all_eq_true.mp h17 r h
+    have hm : decide (r ∈ rows17) = true := decide_eq_true h
+    simp only [rowFast, hk, hm, Bool.and_self, Bool.or_true, Bool.true_or]
+  · have hk : (decide (198 ≤ rowKey r) && decide (rowKey r ≤ 204)) = true := List.all_eq_true.mp h18 r h
+    have hm : decide (r ∈ rows18) = true := decide_eq_true h
+    simp only [rowFast, hk, hm, Bool.and_self, Bool.or_true, Bool.true_or]
+  · have hk : (decide (204 ≤ rowKey r) && decide (rowKey r ≤ 212)) = true := List.all_eq_true.mp h19 r h
+    have hm : decide (r ∈ rows19) = true := decide_eq_true h
+    simp only [rowFast, hk, hm, Bool.and_self, Bool.or_true, Bool.true_or]
+  · have hk : (decide (212 ≤ rowKey r) && decide (rowKey r ≤ 226)) = true := List.all_eq_true.mp h20 r h
+    have hm : decide (r ∈ rows20) = true := decide_eq_true h
+    simp only [rowFast, hk, hm, Bool.and_self, Bool.or_true, Bool.true_or]
+  · have hk : (decide (226 ≤ rowKey r) && decide (rowKey r ≤ 258)) = true := List.all_eq_true.mp h21 r h
+    have hm : decide (r ∈ rows21) = true := decide_eq_true h
+    simp only [rowFast, hk, hm, Bool.and_self, Bool.or_true]
 private theorem hit_sound (r : CoverageBits.Row)
     (h : rowWordMask.testBit (CoverageBits.index r) = true) : rowFast r = true := by
   rw [← rowWordMask_eq] at h

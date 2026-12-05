@@ -3,6 +3,7 @@ import ECDSAAdd.Submission.Entrant.Stair44Stock
 import ECDSAAdd.Framework.Semantics
 import ECDSAAdd.Framework.WireRenamePool
 import ECDSAAdd.Framework.RecordedPaths
+set_option linter.constructorNameAsVariable false
 
 set_option linter.unnecessarySeqFocus false
 
@@ -4234,8 +4235,14 @@ def placed (s : Nat) : List Gate := [.cx (port s 0) (port s 9),
 
 theorem physical : ∀ j : Fin 26, j.val ≤ 24 → (placed (start j)).all proper = true := by decide +kernel
 
+/-- replay relief (helper-field): list membership as one bit test of a cached mask. -/
+private theorem fieldHwcv_contains_mask (l : List Wire) (q : Wire) :
+    l.contains q = (StairLoan.maskOf l).testBit q := by
+  rw [StairLoan.testBit_maskOf]
+  cases h : l.contains q <;> simp_all
+
 theorem wiresCovered : ∀ j : Fin 26, j.val ≤ 24 → (placed (start j)).all (fun g =>
-    g.wires.all (fun q => ((Shadow7.moveKept (start j)).flatMap Gate.wires).contains q)) = true := by decide +kernel
+    g.wires.all (fun q => ((Shadow7.moveKept (start j)).flatMap Gate.wires).contains q)) = true := by (simp only [fieldHwcv_contains_mask]; decide +kernel)
 
 theorem counts : toffoliCount (GateMirror.forward replacement) + 1 = toffoliCount (GateMirror.forward old) ∧
     toffoliCount (inverse replacement) + 1 = toffoliCount (inverse old) ∧
@@ -6777,8 +6784,45 @@ private def correctionCheck (mir : Bool) : Bool :=
   (correctionProgram 31 16 16 55 paritySourcesTable mir).all fun i =>
     physicalBit i && decide (∀ q ∈ i.wires, q < 57)
 
+/-- replay relief (helper-m0): `Correction` wire bound as a plain Bool scan. -/
+def m0cw (n : Nat) : List Correction → Bool
+  | [] => true
+  | .Z t :: cs => decide (t < n) && m0cw n cs
+  | .CZ a b :: cs => decide (a < n) && decide (b < n) && m0cw n cs
+
+/-- replay relief (helper-m0): `∀ q ∈ i.wires, q < n` without building the `Finset`. -/
+def m0wl (n : Nat) : Instr → Bool
+  | .X t => decide (t < n)
+  | .CX c t => decide (c < n) && decide (t < n)
+  | .CCX a b t => decide (a < n) && decide (b < n) && decide (t < n)
+  | .measureX t c0 c1 => decide (t < n) && m0cw n c0 && m0cw n c1
+
+theorem m0cw_iff (n : Nat) : ∀ cs : List Correction, m0cw n cs = true ↔ ∀ q ∈ correctionWires cs, q < n
+  | [] => by simp only [m0cw, correctionWires, Finset.notMem_empty, IsEmpty.forall_iff, implies_true]
+  | .Z t :: cs => by
+    simp only [m0cw, correctionWires, Bool.and_eq_true, decide_eq_true_eq, m0cw_iff n cs, Finset.mem_union,
+      Finset.mem_singleton, forall_eq_or_imp]
+  | .CZ a b :: cs => by
+    simp only [m0cw, correctionWires, Bool.and_eq_true, decide_eq_true_eq, m0cw_iff n cs, Finset.mem_union,
+      Finset.mem_insert, Finset.mem_singleton, or_assoc, forall_eq_or_imp, and_assoc]
+
+theorem m0_wires_lt (n : Nat) (i : Instr) : decide (∀ q ∈ i.wires, q < n) = m0wl n i := by
+  rw [Bool.eq_iff_iff, decide_eq_true_iff]
+  cases i with
+  | X t => simp only [m0wl, Instr.wires, Finset.mem_singleton, forall_eq, decide_eq_true_eq]
+  | CX c t => simp only [m0wl, Instr.wires, Finset.mem_insert, Finset.mem_singleton, forall_eq_or_imp, forall_eq,
+      Bool.and_eq_true, decide_eq_true_eq]
+  | CCX a b t => simp only [m0wl, Instr.wires, Finset.mem_insert, Finset.mem_singleton, forall_eq_or_imp, forall_eq,
+      Bool.and_eq_true, decide_eq_true_eq, and_assoc]
+  | measureX t c0 c1 => simp only [m0wl, Instr.wires, Finset.mem_union, Finset.mem_singleton, or_imp, forall_and,
+      forall_eq, Bool.and_eq_true, decide_eq_true_eq, m0cw_iff, and_assoc]
+
 private theorem correction_checked (mir : Bool) : correctionCheck mir = true := by
-  cases mir <;> decide +kernel
+  cases mir
+  · simp only [correctionCheck, m0_wires_lt]
+    decide +kernel
+  · simp only [correctionCheck, m0_wires_lt]
+    decide +kernel
 
 private theorem correction_fits (mir : Bool) : Fits (· < 57)
     (correctionProgram 31 16 16 55 paritySourcesTable mir) := by
@@ -6823,7 +6867,11 @@ private def correctionCheck (mir : Bool) : Bool :=
     physicalBit i && decide (∀ q ∈ i.wires, q < 65)
 
 private theorem correction_checked (mir : Bool) : correctionCheck mir = true := by
-  cases mir <;> decide +kernel
+  cases mir
+  · simp only [correctionCheck, CRTResidueEarly45.m0_wires_lt]
+    decide +kernel
+  · simp only [correctionCheck, CRTResidueEarly45.m0_wires_lt]
+    decide +kernel
 
 private theorem correction_fits (mir : Bool) : Fits (· < 65)
     (correctionProgram 39 24 16 63 paritySourcesTable mir) := by
@@ -6869,7 +6917,11 @@ private def correctionCheck (mir : Bool) : Bool :=
     physicalBit i && decide (∀ q ∈ i.wires, q < 72)
 
 private theorem correction_checked (mir : Bool) : correctionCheck mir = true := by
-  cases mir <;> decide +kernel
+  cases mir
+  · simp only [correctionCheck, CRTResidueEarly45.m0_wires_lt]
+    decide +kernel
+  · simp only [correctionCheck, CRTResidueEarly45.m0_wires_lt]
+    decide +kernel
 
 private theorem correction_fits (mir : Bool) : Fits (· < 72)
     (correctionProgram 46 31 16 70 paritySourcesTable mir) := by
@@ -6915,7 +6967,11 @@ private def correctionCheck (mir : Bool) : Bool :=
     physicalBit i && decide (∀ q ∈ i.wires, q < 80)
 
 private theorem correction_checked (mir : Bool) : correctionCheck mir = true := by
-  cases mir <;> decide +kernel
+  cases mir
+  · simp only [correctionCheck, CRTResidueEarly45.m0_wires_lt]
+    decide +kernel
+  · simp only [correctionCheck, CRTResidueEarly45.m0_wires_lt]
+    decide +kernel
 
 private theorem correction_fits (mir : Bool) : Fits (· < 80)
     (correctionProgram 54 39 16 78 paritySourcesTable mir) := by
@@ -6961,7 +7017,11 @@ private def correctionCheck (mir : Bool) : Bool :=
     physicalBit i && decide (∀ q ∈ i.wires, q < 87)
 
 private theorem correction_checked (mir : Bool) : correctionCheck mir = true := by
-  cases mir <;> decide +kernel
+  cases mir
+  · simp only [correctionCheck, CRTResidueEarly45.m0_wires_lt]
+    decide +kernel
+  · simp only [correctionCheck, CRTResidueEarly45.m0_wires_lt]
+    decide +kernel
 
 private theorem correction_fits (mir : Bool) : Fits (· < 87)
     (correctionProgram 61 46 16 85 paritySourcesTable mir) := by
@@ -7007,7 +7067,11 @@ private def correctionCheck (mir : Bool) : Bool :=
     physicalBit i && decide (∀ q ∈ i.wires, q < 95)
 
 private theorem correction_checked (mir : Bool) : correctionCheck mir = true := by
-  cases mir <;> decide +kernel
+  cases mir
+  · simp only [correctionCheck, CRTResidueEarly45.m0_wires_lt]
+    decide +kernel
+  · simp only [correctionCheck, CRTResidueEarly45.m0_wires_lt]
+    decide +kernel
 
 private theorem correction_fits (mir : Bool) : Fits (· < 95)
     (correctionProgram 69 54 16 93 paritySourcesTable mir) := by
@@ -7053,7 +7117,11 @@ private def correctionCheck (mir : Bool) : Bool :=
     physicalBit i && decide (∀ q ∈ i.wires, q < 102)
 
 private theorem correction_checked (mir : Bool) : correctionCheck mir = true := by
-  cases mir <;> decide +kernel
+  cases mir
+  · simp only [correctionCheck, CRTResidueEarly45.m0_wires_lt]
+    decide +kernel
+  · simp only [correctionCheck, CRTResidueEarly45.m0_wires_lt]
+    decide +kernel
 
 private theorem correction_fits (mir : Bool) : Fits (· < 102)
     (correctionProgram 76 61 16 100 paritySourcesTable mir) := by
@@ -7099,7 +7167,11 @@ private def correctionCheck (mir : Bool) : Bool :=
     physicalBit i && decide (∀ q ∈ i.wires, q < 110)
 
 private theorem correction_checked (mir : Bool) : correctionCheck mir = true := by
-  cases mir <;> decide +kernel
+  cases mir
+  · simp only [correctionCheck, CRTResidueEarly45.m0_wires_lt]
+    decide +kernel
+  · simp only [correctionCheck, CRTResidueEarly45.m0_wires_lt]
+    decide +kernel
 
 private theorem correction_fits (mir : Bool) : Fits (· < 110)
     (correctionProgram 84 69 16 108 paritySourcesTable mir) := by
@@ -7511,54 +7583,299 @@ namespace ECDSAAdd.Entrant.StairPacket.CRTBarrel.Field
 set_option maxRecDepth 50000
 set_option maxHeartbeats 4000000
 
-private theorem field_tested_257_f : fieldTest 257 false = true := by decide +kernel
+/-- replay relief (helper-m0): the 43 bit-slice columns packed into one word, column `q` at bits `q*K ..`;
+every CodecBitSliceVerify.step below is a kernel-native `Nat` operation. -/
+def m0get (W q K mask : Nat) : Nat := (W >>> (q * K)) &&& mask
 
-private theorem field_tested_257_t : fieldTest 257 true = true := by decide +kernel
+def m0step (mask K : Nat) (i : Instr) (W : Nat) : Nat :=
+  match i with
+  | .X t => W ^^^ (mask <<< (t * K))
+  | .CX c t => W ^^^ (m0get W c K mask <<< (t * K))
+  | .CCX a b t => W ^^^ ((m0get W a K mask &&& m0get W b K mask) <<< (t * K))
+  | .measureX t _ _ => W ^^^ (m0get W t K mask <<< (t * K))
 
-private theorem field_tested_313_f : fieldTest 313 false = true := by decide +kernel
+def m0corr (W K mask : Nat) : List Correction → Nat
+  | [] => 0
+  | .Z t :: cs => m0get W t K mask ^^^ m0corr W K mask cs
+  | .CZ a b :: cs => (m0get W a K mask &&& m0get W b K mask) ^^^ m0corr W K mask cs
 
-private theorem field_tested_313_t : fieldTest 313 true = true := by decide +kernel
+def m0safe (mask K : Nat) (i : Instr) (W : Nat) : Bool :=
+  match i with
+  | .measureX t c0 c1 =>
+      let z := W ^^^ (m0get W t K mask <<< (t * K))
+      (m0corr z K mask c0 == 0) && (m0corr z K mask c1 == m0get W t K mask)
+  | _ => true
 
-private theorem field_tested_471_f : fieldTest 471 false = true := by decide +kernel
+def m0eval (mask K : Nat) : Program → Nat → Bool × Nat
+  | [], W => (true, W)
+  | i :: p, W => let r := m0eval mask K p (m0step mask K i W); (m0safe mask K i W && r.1, r.2)
 
-private theorem field_tested_471_t : fieldTest 471 true = true := by decide +kernel
+def m0pack (K : Nat) : CodecBitSliceVerify.Cols → Nat
+  | [] => 0
+  | c :: cs => c ||| (m0pack K cs <<< K)
 
-private theorem field_tested_1193_f : fieldTest 1193 false = true := by decide +kernel
+theorem m0get_lt (W q K : Nat) : m0get W q K (2 ^ K - 1) < 2 ^ K :=
+  Nat.lt_of_le_of_lt Nat.and_le_right (Nat.sub_lt (Nat.two_pow_pos K) Nat.one_pos)
 
-private theorem field_tested_1193_t : fieldTest 1193 true = true := by decide +kernel
+theorem m0get_xor_shift (W y K t q : Nat) (hy : y < 2 ^ K) :
+    m0get (W ^^^ (y <<< (t * K))) q K (2 ^ K - 1) =
+      if q = t then m0get W q K (2 ^ K - 1) ^^^ y else m0get W q K (2 ^ K - 1) := by
+  have hyb : ∀ b, K ≤ b → y.testBit b = false := fun b hb =>
+    Nat.testBit_eq_false_of_lt (Nat.lt_of_lt_of_le hy (Nat.pow_le_pow_right (by decide) hb))
+  by_cases hq : q = t
+  · subst hq
+    rw [if_pos rfl]
+    apply Nat.eq_of_testBit_eq
+    intro b
+    simp only [m0get, Nat.testBit_and, Nat.testBit_shiftRight, Nat.testBit_xor, Nat.testBit_shiftLeft,
+      Nat.testBit_two_pow_sub_one, Nat.add_sub_cancel_left, Nat.le_add_right, decide_true, Bool.true_and]
+    by_cases hb : b < K
+    · simp only [hb, decide_true, Bool.and_true]
+    · simp only [hb, decide_false, Bool.and_false, hyb b (Nat.le_of_not_lt hb), Bool.xor_false]
+  · rw [if_neg hq]
+    apply Nat.eq_of_testBit_eq
+    intro b
+    simp only [m0get, Nat.testBit_and, Nat.testBit_shiftRight, Nat.testBit_xor, Nat.testBit_shiftLeft,
+      Nat.testBit_two_pow_sub_one]
+    by_cases hb : b < K
+    · have hz : (decide (q * K + b ≥ t * K) && y.testBit (q * K + b - t * K)) = false := by
+        rcases Nat.lt_or_gt_of_ne hq with hlt | hgt
+        · have h1 : (q + 1) * K ≤ t * K := Nat.mul_le_mul_right K hlt
+          rw [Nat.add_mul, Nat.one_mul] at h1
+          have h2 : ¬ (q * K + b ≥ t * K) := by omega
+          simp only [h2, decide_false, Bool.false_and]
+        · have h1 : (t + 1) * K ≤ q * K := Nat.mul_le_mul_right K hgt
+          rw [Nat.add_mul, Nat.one_mul] at h1
+          rw [hyb _ (by omega), Bool.and_false]
+      rw [hz, Bool.xor_false]
+    · simp only [hb, decide_false, Bool.and_false]
 
-private theorem field_tested_1571_f : fieldTest 1571 false = true := by decide +kernel
+theorem m0_inv_set (s : CodecBitSliceVerify.Cols) (W y K t : Nat) (hinv : ∀ q, CodecBitSliceVerify.get s q = m0get W q K (2 ^ K - 1))
+    (ht : t < s.length) (hy : y < 2 ^ K) :
+    ∀ q, CodecBitSliceVerify.get (s.set t (CodecBitSliceVerify.get s t ^^^ y)) q = m0get (W ^^^ (y <<< (t * K))) q K (2 ^ K - 1) := by
+  intro q
+  rw [CodecBitSliceVerify.get_set s t _ ht q, m0get_xor_shift W y K t q hy]
+  by_cases h : q = t
+  · subst h
+    rw [if_pos rfl, if_pos rfl, hinv q]
+  · rw [if_neg h, if_neg h, hinv q]
 
-private theorem field_tested_1571_t : fieldTest 1571 true = true := by decide +kernel
+theorem m0_inv_step (K : Nat) (i : Instr) (s : CodecBitSliceVerify.Cols) (W : Nat)
+    (hinv : ∀ q, CodecBitSliceVerify.get s q = m0get W q K (2 ^ K - 1)) (ht : CodecBitSliceVerify.target i < s.length) :
+    ∀ q, CodecBitSliceVerify.get (CodecBitSliceVerify.step (2 ^ K - 1) i s) q = m0get (m0step (2 ^ K - 1) K i W) q K (2 ^ K - 1) := by
+  cases i with
+  | X t => exact m0_inv_set s W (2 ^ K - 1) K t hinv ht (Nat.sub_lt (Nat.two_pow_pos K) Nat.one_pos)
+  | CX c t =>
+    simp only [CodecBitSliceVerify.step, m0step]
+    rw [hinv c]
+    exact m0_inv_set s W _ K t hinv ht (m0get_lt W c K)
+  | CCX a b t =>
+    simp only [CodecBitSliceVerify.step, m0step]
+    rw [hinv a, hinv b]
+    exact m0_inv_set s W _ K t hinv ht (Nat.lt_of_le_of_lt Nat.and_le_right (m0get_lt W b K))
+  | measureX t c0 c1 =>
+    simp only [CodecBitSliceVerify.step, m0step]
+    have h0 : CodecBitSliceVerify.get s t ^^^ m0get W t K (2 ^ K - 1) = 0 := by rw [hinv t, Nat.xor_self]
+    rw [← h0]
+    exact m0_inv_set s W _ K t hinv ht (m0get_lt W t K)
 
-private theorem field_tested_4593_f : fieldTest 4593 false = true := by decide +kernel
+theorem m0_corr (s : CodecBitSliceVerify.Cols) (W K : Nat) (hinv : ∀ q, CodecBitSliceVerify.get s q = m0get W q K (2 ^ K - 1)) :
+    ∀ cs : List Correction, CodecBitSliceVerify.corr cs s = m0corr W K (2 ^ K - 1) cs
+  | [] => rfl
+  | .Z t :: cs => by simp only [CodecBitSliceVerify.corr, m0corr, hinv t, m0_corr s W K hinv cs]
+  | .CZ a b :: cs => by simp only [CodecBitSliceVerify.corr, m0corr, hinv a, hinv b, m0_corr s W K hinv cs]
 
-private theorem field_tested_4593_t : fieldTest 4593 true = true := by decide +kernel
+theorem m0_safe (K : Nat) (i : Instr) (s : CodecBitSliceVerify.Cols) (W : Nat)
+    (hinv : ∀ q, CodecBitSliceVerify.get s q = m0get W q K (2 ^ K - 1)) (ht : CodecBitSliceVerify.target i < s.length) :
+    CodecBitSliceVerify.safeStep i s = m0safe (2 ^ K - 1) K i W := by
+  cases i with
+  | X t => rfl
+  | CX c t => rfl
+  | CCX a b t => rfl
+  | measureX t c0 c1 =>
+    have hz : ∀ q, CodecBitSliceVerify.get (s.set t 0) q =
+        m0get (W ^^^ (m0get W t K (2 ^ K - 1) <<< (t * K))) q K (2 ^ K - 1) :=
+      m0_inv_step K (.measureX t c0 c1) s W hinv ht
+    simp only [CodecBitSliceVerify.safeStep, m0safe, m0_corr _ _ K hz, hinv t]
 
-private theorem field_tested_5349_f : fieldTest 5349 false = true := by decide +kernel
+theorem m0_eval (K : Nat) : ∀ (P : Program) (s : CodecBitSliceVerify.Cols) (W : Nat), (∀ i ∈ P, CodecBitSliceVerify.target i < s.length) →
+    (∀ q, CodecBitSliceVerify.get s q = m0get W q K (2 ^ K - 1)) →
+    (CodecBitSliceVerify.eval (2 ^ K - 1) P s).1 = (m0eval (2 ^ K - 1) K P W).1 ∧
+      ∀ q, CodecBitSliceVerify.get (CodecBitSliceVerify.eval (2 ^ K - 1) P s).2 q = m0get (m0eval (2 ^ K - 1) K P W).2 q K (2 ^ K - 1)
+  | [], _, _, _, h => ⟨rfl, h⟩
+  | i :: p, s, W, hb, h => by
+    have hi := hb i List.mem_cons_self
+    have hb' : ∀ j ∈ p, CodecBitSliceVerify.target j < (CodecBitSliceVerify.step (2 ^ K - 1) i s).length := fun j hj =>
+      (CodecBitSliceVerify.length_step _ i s).symm ▸ hb j (List.mem_cons_of_mem _ hj)
+    obtain ⟨h1, h2⟩ := m0_eval K p _ _ hb' (m0_inv_step K i s W h hi)
+    have e1 : (CodecBitSliceVerify.eval (2 ^ K - 1) (i :: p) s).1 =
+        (CodecBitSliceVerify.safeStep i s && (CodecBitSliceVerify.eval (2 ^ K - 1) p (CodecBitSliceVerify.step (2 ^ K - 1) i s)).1) := rfl
+    have e2 : (m0eval (2 ^ K - 1) K (i :: p) W).1 =
+        (m0safe (2 ^ K - 1) K i W && (m0eval (2 ^ K - 1) K p (m0step (2 ^ K - 1) K i W)).1) := rfl
+    exact ⟨by rw [e1, e2, h1, m0_safe K i s W h hi], h2⟩
 
-private theorem field_tested_5349_t : fieldTest 5349 true = true := by decide +kernel
+theorem m0_eval_length (mask : Nat) : ∀ (P : Program) (s : CodecBitSliceVerify.Cols), (CodecBitSliceVerify.eval mask P s).2.length = s.length
+  | [], _ => rfl
+  | i :: p, s => (m0_eval_length mask p (CodecBitSliceVerify.step mask i s)).trans (CodecBitSliceVerify.length_step mask i s)
 
-private theorem field_tested_5981_f : fieldTest 5981 false = true := by decide +kernel
+theorem m0get_pack (K : Nat) : ∀ (s : CodecBitSliceVerify.Cols), (s.all fun c => decide (c < 2 ^ K)) = true →
+    ∀ q, m0get (m0pack K s) q K (2 ^ K - 1) = CodecBitSliceVerify.get s q
+  | [], _, q => by simp only [m0get, m0pack, Nat.zero_shiftRight, Nat.zero_and, CodecBitSliceVerify.get,
+      List.getElem?_nil, Option.getD_none]
+  | c :: cs, h, q => by
+    simp only [List.all_cons, Bool.and_eq_true, decide_eq_true_eq] at h
+    have hc : ∀ b, K ≤ b → c.testBit b = false := fun b hb =>
+      Nat.testBit_eq_false_of_lt (Nat.lt_of_lt_of_le h.1 (Nat.pow_le_pow_right (by decide) hb))
+    cases q with
+    | zero =>
+      have hg : CodecBitSliceVerify.get (c :: cs) 0 = c := rfl
+      rw [hg]
+      apply Nat.eq_of_testBit_eq
+      intro b
+      simp only [m0get, m0pack, Nat.zero_mul, Nat.shiftRight_zero, Nat.testBit_and, Nat.testBit_or,
+        Nat.testBit_shiftLeft, Nat.testBit_two_pow_sub_one]
+      by_cases hb : b < K
+      · have hk : ¬ (b ≥ K) := Nat.not_le_of_lt hb
+        simp only [hb, hk, decide_false, decide_true, Bool.false_and, Bool.or_false, Bool.and_true]
+      · simp only [hb, decide_false, Bool.and_false, hc b (Nat.le_of_not_lt hb)]
+    | succ q =>
+      have hg : CodecBitSliceVerify.get (c :: cs) (q + 1) = CodecBitSliceVerify.get cs q := rfl
+      rw [hg, ← m0get_pack K cs h.2 q]
+      apply Nat.eq_of_testBit_eq
+      intro b
+      simp only [m0get, m0pack, Nat.testBit_and, Nat.testBit_or, Nat.testBit_shiftRight,
+        Nat.testBit_shiftLeft, Nat.testBit_two_pow_sub_one]
+      have e : (q + 1) * K = q * K + K := by rw [Nat.add_mul, Nat.one_mul]
+      rw [e, hc _ (by omega), Bool.false_or]
+      have e2 : q * K + K + b - K = q * K + b := by omega
+      have e3 : (q * K + K + b ≥ K) = True := by simp only [ge_iff_le, eq_iff_iff, iff_true]; omega
+      simp only [e2, e3, decide_true, Bool.true_and]
 
-private theorem field_tested_5981_t : fieldTest 5981 true = true := by decide +kernel
+/-- replay relief (helper-m0): the packed-word form of a `CodecBitSliceVerify.eval` column test. -/
+def m0checkK (K n : Nat) (P : Program) (input output : CodecBitSliceVerify.Cols) : Bool :=
+  let r := m0eval (2 ^ K - 1) K P (m0pack K input)
+  (P.all fun i => decide (CodecBitSliceVerify.target i < n)) && (input.length == n) && (output.length == n) &&
+    (input.all fun c => decide (c < 2 ^ K)) && r.1 && (output.all fun c => decide (c < 2 ^ K)) &&
+    (r.2 == m0pack K output)
 
-private theorem field_tested_6891_f : fieldTest 6891 false = true := by decide +kernel
+theorem m0_ext (K : Nat) (a b : CodecBitSliceVerify.Cols) (W : Nat) (hl : a.length = b.length)
+    (ha : ∀ q, CodecBitSliceVerify.get a q = m0get W q K (2 ^ K - 1))
+    (hb : ∀ q, CodecBitSliceVerify.get b q = m0get W q K (2 ^ K - 1)) : a = b := by
+  apply List.ext_getElem hl
+  intro k hk1 hk2
+  have h := (ha k).trans (hb k).symm
+  simp only [CodecBitSliceVerify.get, List.getElem?_eq_getElem hk1, List.getElem?_eq_getElem hk2,
+    Option.getD_some] at h
+  exact h
 
-private theorem field_tested_6891_t : fieldTest 6891 true = true := by decide +kernel
+theorem m0_test_ofK (K n : Nat) (P : Program) (input output : CodecBitSliceVerify.Cols)
+    (h : m0checkK K n P input output = true) :
+    (P.all fun i => decide (CodecBitSliceVerify.target i < n)) = true ∧
+      CodecBitSliceVerify.eval (2 ^ K - 1) P input = (true, output) := by
+  simp only [m0checkK, Bool.and_eq_true, beq_iff_eq] at h
+  obtain ⟨⟨⟨⟨⟨⟨hb, hI⟩, hO⟩, hin⟩, h1⟩, hout⟩, h2⟩ := h
+  have hbound : ∀ i ∈ P, CodecBitSliceVerify.target i < input.length := fun i hi => by
+    rw [hI]; exact of_decide_eq_true (List.all_eq_true.mp hb i hi)
+  obtain ⟨e1, e2⟩ := m0_eval K P input _ hbound fun q => (m0get_pack K input hin q).symm
+  refine ⟨hb, Prod.ext (e1.trans h1) (m0_ext K _ _ _ (by rw [m0_eval_length, hI, hO]) e2 ?_)⟩
+  intro q
+  rw [h2, m0get_pack K output hout q]
+
+/-- replay relief (helper-m0): two column programs agree on one input (packed-word check). -/
+def m0checkPair (K : Nat) (P1 P2 : Program) (s : CodecBitSliceVerify.Cols) : Bool :=
+  let W := m0pack K s
+  let r1 := m0eval (2 ^ K - 1) K P1 W
+  (P1.all fun i => decide (CodecBitSliceVerify.target i < s.length)) &&
+    (P2.all fun i => decide (CodecBitSliceVerify.target i < s.length)) &&
+    (s.all fun c => decide (c < 2 ^ K)) && r1.1 && (r1.2 == (m0eval (2 ^ K - 1) K P2 W).2)
+
+theorem m0_pair (K : Nat) (P1 P2 : Program) (s : CodecBitSliceVerify.Cols) (h : m0checkPair K P1 P2 s = true) :
+    (CodecBitSliceVerify.eval (2 ^ K - 1) P1 s).1 = true ∧
+      (CodecBitSliceVerify.eval (2 ^ K - 1) P1 s).2 = (CodecBitSliceVerify.eval (2 ^ K - 1) P2 s).2 := by
+  simp only [m0checkPair, Bool.and_eq_true, beq_iff_eq] at h
+  obtain ⟨⟨⟨⟨hb1, hb2⟩, hin⟩, h1⟩, h2⟩ := h
+  have hinv : ∀ q, CodecBitSliceVerify.get s q = m0get (m0pack K s) q K (2 ^ K - 1) := fun q =>
+    (m0get_pack K s hin q).symm
+  obtain ⟨e1, e2⟩ := m0_eval K P1 s _ (fun i hi => of_decide_eq_true (List.all_eq_true.mp hb1 i hi)) hinv
+  obtain ⟨_, f2⟩ := m0_eval K P2 s _ (fun i hi => of_decide_eq_true (List.all_eq_true.mp hb2 i hi)) hinv
+  refine ⟨e1.trans h1, m0_ext K _ _ _ (by rw [m0_eval_length, m0_eval_length]) e2 ?_⟩
+  intro q
+  rw [f2 q, h2]
+
+/-- replay relief (helper-m0): `fieldTest` from the packed-word check. -/
+theorem m0_ft (p : Nat) (mir : Bool)
+    (h : m0checkK (2 ^ (fieldDegree p + 5)) 38 (fieldCore p mir) (inputCols (fieldDegree p)) (outputCols p mir) = true) :
+    fieldTest p mir = true := by
+  obtain ⟨h1, h2⟩ := m0_test_ofK _ _ _ _ _ h
+  simp only [fieldTest, Bool.and_eq_true, beq_iff_eq]
+  exact ⟨h1, h2⟩
+
+private theorem field_tested_257_f : fieldTest 257 false = true := m0_ft 257 false (by decide +kernel)
+
+
+private theorem field_tested_257_t : fieldTest 257 true = true := m0_ft 257 true (by decide +kernel)
+
+
+private theorem field_tested_313_f : fieldTest 313 false = true := m0_ft 313 false (by decide +kernel)
+
+
+private theorem field_tested_313_t : fieldTest 313 true = true := m0_ft 313 true (by decide +kernel)
+
+
+private theorem field_tested_471_f : fieldTest 471 false = true := m0_ft 471 false (by decide +kernel)
+
+
+private theorem field_tested_471_t : fieldTest 471 true = true := m0_ft 471 true (by decide +kernel)
+
+
+private theorem field_tested_1193_f : fieldTest 1193 false = true := m0_ft 1193 false (by decide +kernel)
+
+
+private theorem field_tested_1193_t : fieldTest 1193 true = true := m0_ft 1193 true (by decide +kernel)
+
+
+private theorem field_tested_1571_f : fieldTest 1571 false = true := m0_ft 1571 false (by decide +kernel)
+
+
+private theorem field_tested_1571_t : fieldTest 1571 true = true := m0_ft 1571 true (by decide +kernel)
+
+
+private theorem field_tested_4593_f : fieldTest 4593 false = true := m0_ft 4593 false (by decide +kernel)
+
+
+private theorem field_tested_4593_t : fieldTest 4593 true = true := m0_ft 4593 true (by decide +kernel)
+
+
+private theorem field_tested_5349_f : fieldTest 5349 false = true := m0_ft 5349 false (by decide +kernel)
+
+
+private theorem field_tested_5349_t : fieldTest 5349 true = true := m0_ft 5349 true (by decide +kernel)
+
+
+private theorem field_tested_5981_f : fieldTest 5981 false = true := m0_ft 5981 false (by decide +kernel)
+
+
+private theorem field_tested_5981_t : fieldTest 5981 true = true := m0_ft 5981 true (by decide +kernel)
+
+
+private theorem field_tested_6891_f : fieldTest 6891 false = true := m0_ft 6891 false (by decide +kernel)
+
+
+private theorem field_tested_6891_t : fieldTest 6891 true = true := m0_ft 6891 true (by decide +kernel)
+
 
 theorem field_tested (p : Nat) (hp : UsedField p) (mir : Bool) : fieldTest p mir = true := by
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · cases mir <;> decide +kernel
-  · cases mir <;> decide +kernel
-  · cases mir <;> decide +kernel
-  · cases mir <;> decide +kernel
-  · cases mir <;> decide +kernel
-  · cases mir <;> decide +kernel
-  · cases mir <;> decide +kernel
-  · cases mir <;> decide +kernel
-  · cases mir <;> decide +kernel
-  · cases mir <;> decide +kernel
+  · cases mir <;> exact m0_ft _ _ (by decide +kernel)
+  · cases mir <;> exact m0_ft _ _ (by decide +kernel)
+  · cases mir <;> exact m0_ft _ _ (by decide +kernel)
+  · cases mir <;> exact m0_ft _ _ (by decide +kernel)
+  · cases mir <;> exact m0_ft _ _ (by decide +kernel)
+  · cases mir <;> exact m0_ft _ _ (by decide +kernel)
+  · cases mir <;> exact m0_ft _ _ (by decide +kernel)
+  · cases mir <;> exact m0_ft _ _ (by decide +kernel)
+  · cases mir <;> exact m0_ft _ _ (by decide +kernel)
+  · cases mir <;> exact m0_ft _ _ (by decide +kernel)
   · cases mir
     · exact field_tested_257_f
     · exact field_tested_257_t
@@ -17507,9 +17824,15 @@ theorem sel_before_pull : ∀ j : Fin 26, j.val ≤ 24 →
   exact (congrArg (fun p => pull p e) shape).trans
     ((pull_append_of_some _ _ _ _ suffixPull).trans prefixPull)
 
+/-- replay relief (helper-field): list membership as one bit test of a cached mask. -/
+private theorem fieldHsbq_contains_mask (l : List Wire) (q : Wire) :
+    l.contains q = (StairLoan.maskOf l).testBit q := by
+  rw [StairLoan.testBit_maskOf]
+  cases h : l.contains q <;> simp_all
+
 theorem sel_barrel_quiet : ∀ j : Fin 26, j.val ≤ 24 →
     (Shadow7.leaveBarrel (start j)).all (fun g => !(selectorExpr (start j)).2.contains (target g)) = true := by
-  decide +kernel
+  (simp only [fieldHsbq_contains_mask]; decide +kernel)
 
 theorem sel_away : ∀ j : Fin 26, j.val ≤ 24 → (selectorSources (start j)).all (fun q => decide (q ≠ 1565)) = true := by
   decide +kernel
@@ -21424,61 +21747,135 @@ theorem run_field_of_test20 (p : Nat) (mir : Bool) (tested : fieldTest20 p mir =
 
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 4000000 in
-private theorem ft20_257_f : fieldTest20 257 false = true := by decide +kernel
+/-- replay relief (helper-m0): `fieldTest20` from the packed-word check (`CRTBarrel.Field.m0checkK`). -/
+theorem m0_ft20 (p : Nat) (mir : Bool)
+    (h : CRTBarrel.Field.m0checkK (2 ^ (fieldDegree p + 5)) 43 (fieldCore20 p mir) (inputCols20 (fieldDegree p))
+      (outputCols20 p mir) = true) :
+    fieldTest20 p mir = true := by
+  obtain ⟨h1, h2⟩ := CRTBarrel.Field.m0_test_ofK _ _ _ _ _ h
+  simp only [fieldTest20, Bool.and_eq_true, beq_iff_eq]
+  exact ⟨h1, h2⟩
+
+private theorem ft20_257_f : fieldTest20 257 false = true := m0_ft20 257 false (by decide +kernel)
+
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 4000000 in
-private theorem ft20_257_t : fieldTest20 257 true = true := by decide +kernel
+private theorem ft20_257_t : fieldTest20 257 true = true := m0_ft20 257 true (by decide +kernel)
+
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 4000000 in
-private theorem ft20_2047_f : fieldTest20 2047 false = true := by decide +kernel
+private theorem ft20_2047_f : fieldTest20 2047 false = true := m0_ft20 2047 false (by decide +kernel)
+
 
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 8000000 in
-private theorem ft20_8191_f : fieldTest20 8191 false = true := by decide +kernel
+private theorem ft20_8191_f : fieldTest20 8191 false = true := m0_ft20 8191 false (by decide +kernel)
+
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 4000000 in
-private theorem ft20_2047_t : fieldTest20 2047 true = true := by decide +kernel
+private theorem ft20_2047_t : fieldTest20 2047 true = true := m0_ft20 2047 true (by decide +kernel)
+
 
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 8000000 in
-private theorem ft20_8191_t : fieldTest20 8191 true = true := by decide +kernel
+private theorem ft20_8191_t : fieldTest20 8191 true = true := m0_ft20 8191 true (by decide +kernel)
 
-private theorem ft20_11 : ∀ mir : Bool, fieldTest20 11 mir = true := by decide +kernel
-private theorem ft20_13 : ∀ mir : Bool, fieldTest20 13 mir = true := by decide +kernel
-private theorem ft20_19 : ∀ mir : Bool, fieldTest20 19 mir = true := by decide +kernel
-private theorem ft20_21 : ∀ mir : Bool, fieldTest20 21 mir = true := by decide +kernel
-private theorem ft20_25 : ∀ mir : Bool, fieldTest20 25 mir = true := by decide +kernel
-private theorem ft20_31 : ∀ mir : Bool, fieldTest20 31 mir = true := by decide +kernel
-private theorem ft20_37_f : fieldTest20 37 false = true := by decide +kernel
-private theorem ft20_37_t : fieldTest20 37 true = true := by decide +kernel
-private theorem ft20_41_f : fieldTest20 41 false = true := by decide +kernel
-private theorem ft20_41_t : fieldTest20 41 true = true := by decide +kernel
-private theorem ft20_47_f : fieldTest20 47 false = true := by decide +kernel
-private theorem ft20_47_t : fieldTest20 47 true = true := by decide +kernel
-private theorem ft20_55_f : fieldTest20 55 false = true := by decide +kernel
-private theorem ft20_55_t : fieldTest20 55 true = true := by decide +kernel
-private theorem ft20_59_f : fieldTest20 59 false = true := by decide +kernel
-private theorem ft20_59_t : fieldTest20 59 true = true := by decide +kernel
-private theorem ft20_61_f : fieldTest20 61 false = true := by decide +kernel
-private theorem ft20_61_t : fieldTest20 61 true = true := by decide +kernel
-private theorem ft20_67_f : fieldTest20 67 false = true := by decide +kernel
-private theorem ft20_67_t : fieldTest20 67 true = true := by decide +kernel
-private theorem ft20_73_f : fieldTest20 73 false = true := by decide +kernel
-private theorem ft20_73_t : fieldTest20 73 true = true := by decide +kernel
-private theorem ft20_87_f : fieldTest20 87 false = true := by decide +kernel
-private theorem ft20_87_t : fieldTest20 87 true = true := by decide +kernel
-private theorem ft20_91_f : fieldTest20 91 false = true := by decide +kernel
-private theorem ft20_91_t : fieldTest20 91 true = true := by decide +kernel
-private theorem ft20_97_f : fieldTest20 97 false = true := by decide +kernel
-private theorem ft20_97_t : fieldTest20 97 true = true := by decide +kernel
-private theorem ft20_103_f : fieldTest20 103 false = true := by decide +kernel
-private theorem ft20_103_t : fieldTest20 103 true = true := by decide +kernel
-private theorem ft20_109_f : fieldTest20 109 false = true := by decide +kernel
-private theorem ft20_109_t : fieldTest20 109 true = true := by decide +kernel
-private theorem ft20_115_f : fieldTest20 115 false = true := by decide +kernel
-private theorem ft20_115_t : fieldTest20 115 true = true := by decide +kernel
-private theorem ft20_117_f : fieldTest20 117 false = true := by decide +kernel
-private theorem ft20_117_t : fieldTest20 117 true = true := by decide +kernel
+
+private theorem ft20_11 : ∀ mir : Bool, fieldTest20 11 mir = true := by
+  intro mir
+  cases mir
+  · exact m0_ft20 11 false (by decide +kernel)
+  · exact m0_ft20 11 true (by decide +kernel)
+
+private theorem ft20_13 : ∀ mir : Bool, fieldTest20 13 mir = true := by
+  intro mir
+  cases mir
+  · exact m0_ft20 13 false (by decide +kernel)
+  · exact m0_ft20 13 true (by decide +kernel)
+
+private theorem ft20_19 : ∀ mir : Bool, fieldTest20 19 mir = true := by
+  intro mir
+  cases mir
+  · exact m0_ft20 19 false (by decide +kernel)
+  · exact m0_ft20 19 true (by decide +kernel)
+
+private theorem ft20_21 : ∀ mir : Bool, fieldTest20 21 mir = true := by
+  intro mir
+  cases mir
+  · exact m0_ft20 21 false (by decide +kernel)
+  · exact m0_ft20 21 true (by decide +kernel)
+
+private theorem ft20_25 : ∀ mir : Bool, fieldTest20 25 mir = true := by
+  intro mir
+  cases mir
+  · exact m0_ft20 25 false (by decide +kernel)
+  · exact m0_ft20 25 true (by decide +kernel)
+
+private theorem ft20_31 : ∀ mir : Bool, fieldTest20 31 mir = true := by
+  intro mir
+  cases mir
+  · exact m0_ft20 31 false (by decide +kernel)
+  · exact m0_ft20 31 true (by decide +kernel)
+
+private theorem ft20_37_f : fieldTest20 37 false = true := m0_ft20 37 false (by decide +kernel)
+
+private theorem ft20_37_t : fieldTest20 37 true = true := m0_ft20 37 true (by decide +kernel)
+
+private theorem ft20_41_f : fieldTest20 41 false = true := m0_ft20 41 false (by decide +kernel)
+
+private theorem ft20_41_t : fieldTest20 41 true = true := m0_ft20 41 true (by decide +kernel)
+
+private theorem ft20_47_f : fieldTest20 47 false = true := m0_ft20 47 false (by decide +kernel)
+
+private theorem ft20_47_t : fieldTest20 47 true = true := m0_ft20 47 true (by decide +kernel)
+
+private theorem ft20_55_f : fieldTest20 55 false = true := m0_ft20 55 false (by decide +kernel)
+
+private theorem ft20_55_t : fieldTest20 55 true = true := m0_ft20 55 true (by decide +kernel)
+
+private theorem ft20_59_f : fieldTest20 59 false = true := m0_ft20 59 false (by decide +kernel)
+
+private theorem ft20_59_t : fieldTest20 59 true = true := m0_ft20 59 true (by decide +kernel)
+
+private theorem ft20_61_f : fieldTest20 61 false = true := m0_ft20 61 false (by decide +kernel)
+
+private theorem ft20_61_t : fieldTest20 61 true = true := m0_ft20 61 true (by decide +kernel)
+
+private theorem ft20_67_f : fieldTest20 67 false = true := m0_ft20 67 false (by decide +kernel)
+
+private theorem ft20_67_t : fieldTest20 67 true = true := m0_ft20 67 true (by decide +kernel)
+
+private theorem ft20_73_f : fieldTest20 73 false = true := m0_ft20 73 false (by decide +kernel)
+
+private theorem ft20_73_t : fieldTest20 73 true = true := m0_ft20 73 true (by decide +kernel)
+
+private theorem ft20_87_f : fieldTest20 87 false = true := m0_ft20 87 false (by decide +kernel)
+
+private theorem ft20_87_t : fieldTest20 87 true = true := m0_ft20 87 true (by decide +kernel)
+
+private theorem ft20_91_f : fieldTest20 91 false = true := m0_ft20 91 false (by decide +kernel)
+
+private theorem ft20_91_t : fieldTest20 91 true = true := m0_ft20 91 true (by decide +kernel)
+
+private theorem ft20_97_f : fieldTest20 97 false = true := m0_ft20 97 false (by decide +kernel)
+
+private theorem ft20_97_t : fieldTest20 97 true = true := m0_ft20 97 true (by decide +kernel)
+
+private theorem ft20_103_f : fieldTest20 103 false = true := m0_ft20 103 false (by decide +kernel)
+
+private theorem ft20_103_t : fieldTest20 103 true = true := m0_ft20 103 true (by decide +kernel)
+
+private theorem ft20_109_f : fieldTest20 109 false = true := m0_ft20 109 false (by decide +kernel)
+
+private theorem ft20_109_t : fieldTest20 109 true = true := m0_ft20 109 true (by decide +kernel)
+
+private theorem ft20_115_f : fieldTest20 115 false = true := m0_ft20 115 false (by decide +kernel)
+
+private theorem ft20_115_t : fieldTest20 115 true = true := m0_ft20 115 true (by decide +kernel)
+
+private theorem ft20_117_f : fieldTest20 117 false = true := m0_ft20 117 false (by decide +kernel)
+
+private theorem ft20_117_t : fieldTest20 117 true = true := m0_ft20 117 true (by decide +kernel)
 
 theorem field_tested20 (p : Nat) (hp : UsedField20 p) (mir : Bool) : fieldTest20 p mir = true := by
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -24570,7 +24967,11 @@ private def correctionCheck (mir : Bool) : Bool :=
     physicalBit i && decide (∀ q ∈ i.wires, q < 125)
 
 private theorem correction_checked (mir : Bool) : correctionCheck mir = true := by
-  cases mir <;> decide +kernel
+  cases mir
+  · simp only [correctionCheck, CRTResidueEarly45.m0_wires_lt]
+    decide +kernel
+  · simp only [correctionCheck, CRTResidueEarly45.m0_wires_lt]
+    decide +kernel
 
 private theorem correction_fits (mir : Bool) : Fits (· < 125)
     (correctionProgram 94 74 21 123 paritySourcesTable mir) := by
@@ -24863,7 +25264,11 @@ private def correctionCheck (mir : Bool) : Bool :=
     physicalBit i && decide (∀ q ∈ i.wires, q < 135)
 
 private theorem correction_checked (mir : Bool) : correctionCheck mir = true := by
-  cases mir <;> decide +kernel
+  cases mir
+  · simp only [correctionCheck, CRTResidueEarly45.m0_wires_lt]
+    decide +kernel
+  · simp only [correctionCheck, CRTResidueEarly45.m0_wires_lt]
+    decide +kernel
 
 private theorem correction_fits (mir : Bool) : Fits (· < 135)
     (correctionProgram 104 84 21 133 paritySourcesTable mir) := by
@@ -25158,7 +25563,11 @@ private def correctionCheck (mir : Bool) : Bool :=
     physicalBit i && decide (∀ q ∈ i.wires, q < 144)
 
 private theorem correction_checked (mir : Bool) : correctionCheck mir = true := by
-  cases mir <;> decide +kernel
+  cases mir
+  · simp only [correctionCheck, CRTResidueEarly45.m0_wires_lt]
+    decide +kernel
+  · simp only [correctionCheck, CRTResidueEarly45.m0_wires_lt]
+    decide +kernel
 
 private theorem correction_fits (mir : Bool) : Fits (· < 144)
     (correctionProgram 113 94 21 142 paritySourcesTable mir) := by
@@ -25455,7 +25864,11 @@ private def correctionCheck (mir : Bool) : Bool :=
     physicalBit i && decide (∀ q ∈ i.wires, q < 154)
 
 private theorem correction_checked (mir : Bool) : correctionCheck mir = true := by
-  cases mir <;> decide +kernel
+  cases mir
+  · simp only [correctionCheck, CRTResidueEarly45.m0_wires_lt]
+    decide +kernel
+  · simp only [correctionCheck, CRTResidueEarly45.m0_wires_lt]
+    decide +kernel
 
 private theorem correction_fits (mir : Bool) : Fits (· < 154)
     (correctionProgram 123 104 21 152 paritySourcesTable mir) := by
@@ -25752,7 +26165,11 @@ private def correctionCheck (mir : Bool) : Bool :=
     physicalBit i && decide (∀ q ∈ i.wires, q < 154)
 
 private theorem correction_checked (mir : Bool) : correctionCheck mir = true := by
-  cases mir <;> decide +kernel
+  cases mir
+  · simp only [correctionCheck, CRTResidueEarly45.m0_wires_lt]
+    decide +kernel
+  · simp only [correctionCheck, CRTResidueEarly45.m0_wires_lt]
+    decide +kernel
 
 private theorem correction_fits (mir : Bool) : Fits (· < 154)
     (correctionProgram 123 114 21 152 paritySourcesTable mir) := by

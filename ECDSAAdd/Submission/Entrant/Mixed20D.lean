@@ -8,6 +8,7 @@ import ECDSAAdd.Framework.WireRenamePool
 import ECDSAAdd.Submission.Entrant.CRT
 import ECDSAAdd.Framework.RecordedPaths
 import ECDSAAdd.Framework.MeasuredLocality
+set_option linter.constructorNameAsVariable false
 
 -- ==== begin: declarations continued from module CRT ====
 section
@@ -6714,9 +6715,30 @@ private theorem moves20_ok : ∀ j : Fin 10,
       decide (p.1 ≠ p.2) && WindowCovered.domainW p.1 && WindowCovered.domainW p.2) = true := by
   decide +kernel
 
+/-- replay relief (helper-field): `Partial.chainG` in accumulator form (its recursive call sits left of `++`, so
+    the kernel peels one append per link for every gate: quadratic in the chain length). -/
+private def fieldHM2_chainAcc (c seq : Nat → Wire) (body : List GateMirror.Gate) :
+    Nat → Nat → List GateMirror.Gate → List GateMirror.Gate
+  | _, 0, acc => body ++ acc
+  | i, n + 1, acc => .make (c i) (seq i) (c (i + 1)) ::
+      fieldHM2_chainAcc c seq body (i + 1) n (.pop (c i) (seq i) (c (i + 1)) :: acc)
+
+private theorem fieldHM2_chainAcc_eq (c seq : Nat → Wire) (body : List GateMirror.Gate) :
+    ∀ (n i : Nat) (acc : List GateMirror.Gate),
+      fieldHM2_chainAcc c seq body i n acc = Partial.chainG c seq body i n ++ acc
+  | 0, i, acc => by rw [fieldHM2_chainAcc, Partial.chainG]
+  | n + 1, i, acc => by
+      rw [fieldHM2_chainAcc, fieldHM2_chainAcc_eq c seq body n (i + 1), Partial.chainG]
+      simp only [List.cons_append, List.append_assoc, List.nil_append]
+
+private theorem fieldHM2_chainG_eq (c seq : Nat → Wire) (body : List GateMirror.Gate) (i n : Nat) :
+    Partial.chainG c seq body i n = fieldHM2_chainAcc c seq body i n [] := by
+  rw [fieldHM2_chainAcc_eq, List.append_nil]
+
 private theorem after20_tail_ok : ∀ j : Fin 10,
     (glueG3_20 (start20 j) ++ leaveLowStore20 (start20 j) ++ leaveStoreMapped20 (start20 j) ++
       leaveLowClose20 (start20 j)).all (fun g => proper g && g.wires.all WindowCovered.domainW) = true := by
+  simp only [leaveStoreMapped20, fieldHM2_chainG_eq]
   decide +kernel
 
 theorem leaveAfter20_ok (j : Fin 10) :
@@ -7589,10 +7611,15 @@ theorem link20_distinct : ∀ j : Fin 10,
 def tailWitness20 (s : Nat) : List Gate :=
   leaveFix11_20 s ++ leaveFix12_20 s ++ linkOld20 s ++ lowOld20 s ++ closeFlag20 s
 
-/-- Every new wire already occurs in the original tail. -/
+/-- replay relief (helper-field): list membership as one bit test of a cached mask. -/
+private theorem fieldHs20w_contains_mask (l : List Wire) (q : Wire) :
+    l.contains q = (StairLoan.maskOf l).testBit q := by
+  rw [StairLoan.testBit_maskOf]
+  cases h : l.contains q <;> simp_all
+
 theorem sel20_wires : ∀ j : Fin 10, (tailNew20 (start20 j)).all (fun g =>
     g.wires.all (fun q => ((tailWitness20 (start20 j)).flatMap Gate.wires).contains q)) = true := by
-  decide +kernel
+  (simp only [fieldHs20w_contains_mask]; decide +kernel)
 
 theorem normalizedAfterParts (s : Nat) :
     afterRow s = fix8P20 s ++ joinCore s ++ copyCompanion s ++ afterRest s := by
@@ -14635,7 +14662,6 @@ private theorem adjusted_lt_short (x w : Nat) (cin neg : Bool)
     omega
 
 set_option maxHeartbeats 16000000 in
-/-- Master core theorem for 20-tick block leave (`entry ++ selPrefix ++ work20Prog`). -/
 theorem core20_result (j : Fin 10) (s : State) (m : List Bool) (z : SkywalkNat.State)
     (G sg : Bool) (small : Small20 (sbP20 (start20 j)) z) (odd : z.v % 2 = 1)
     (room : high (sbP20 (start20 j)) 20 z + 1 < 2 ^ wpP20 (start20 j))
@@ -14687,6 +14713,11 @@ theorem core20_result (j : Fin 10) (s : State) (m : List Bool) (z : SkywalkNat.S
       (∀ r ∈ columnsP20 (start20 j), q ≠ r.shadow ∧ q ≠ r.tube) →
       q ≠ b0P20 (start20 j) - 1 →
       out.basis q = en.basis q) := by
+  replace odd : id (z.v % 2 = 1) := odd
+  replace room : id (high (sbP20 (start20 j)) 20 z + 1 < 2 ^ wpP20 (start20 j)) := room
+  replace fit : id (TrueMiddle20.F j z < 2 ^ liveW20 (start20 j)) := fit
+  replace bank : id (regValue (ys20 j) s.basis =
+    if far (sbP20 (start20 j)) 20 z then high (sbP20 (start20 j)) 20 z else 0) := bank
   obtain ⟨hs1, hs2, hsb1, hsb2, he1, he2, hwp1, hwp2, hlo1, hlo2, huw, hlw1, hlw2, htop⟩ := geom20_facts j
   have hbt : bTopP (start20 j) ≤ 1043 := by unfold bTopP railP; split_ifs <;> omega
   have ha0 : a0P20 (start20 j) = start20 j + sbP20 (start20 j) + 37 := rfl
@@ -14861,6 +14892,7 @@ theorem core20_result (j : Fin 10) (s : State) (m : List Bool) (z : SkywalkNat.S
   have hcar_len : (carries20 j).length + 1 = (ys20 j).length := by simp [carries20, ys20]; omega
   have hAdj := HighBankAdjust.correct (ys20 j) (carries20 j) (e0P20 (start20 j) + 3) 1601
     (middle20_adjust_nodup j) habsent_1601 hcar_len uPre n2 hclean_uPre
+  clear hcar_len
   have huAdj_eq : run (GateMirror.forward (leaveAdjust20 (start20 j))) n2 uSel =
       run (HighBankAdjust.adjust (ys20 j) (carries20 j) (e0P20 (start20 j) + 3) 1601) n2 uPre := by
     have hsplit : GateMirror.forward (leaveAdjust20 (start20 j)) =
@@ -14880,6 +14912,7 @@ theorem core20_result (j : Fin 10) (s : State) (m : List Bool) (z : SkywalkNat.S
     obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hq; rw [List.mem_range] at hi
     rcases bank20_cases j (i := i) (by omega) with ⟨_, e⟩ | ⟨_, _, e, _, _⟩ | ⟨_, e, _, _⟩ <;>
       (rw [e]; exact hAdjPre_q _ (by (try unfold Wire at *); omega))
+  clear hbank_uSel
   let H := HighBankAdjust.adjusted (regValue (ys20 j) s.basis) (wpP20 (start20 j))
     (uSel.basis (e0P20 (start20 j) + 3) ^^ uSel.basis (e0P20 (start20 j) + 6)) (uSel.basis 1601)
   have hH_val : regValue (ys20 j) uAdj.basis = H := by
@@ -14888,6 +14921,8 @@ theorem core20_result (j : Fin 10) (s : State) (m : List Bool) (z : SkywalkNat.S
       simp [uPre, writeBit]
     have h1601 : uPre.basis 1601 = uSel.basis 1601 := hAdjPre_q 1601 (by (try unfold Wire at *); omega)
     rw [h3, h1601] at h; exact h
+  clear hys_uPre
+  replace hAdj := And.intro hAdj.1 (And.intro hAdj.2.1 trivial)
   have hAdj_frame (q : Nat) (hq : q ∉ ys20 j) (hq3 : q ≠ e0P20 (start20 j) + 3) :
       uAdj.basis q = uSel.basis q := (hAdj.2.1 q hq).trans (hAdjPre_q q hq3)
   have hnotYs : ∀ q : Nat, (q ≤ 785 ∨ (1556 ≤ q ∧ q ≤ 1635) ∨ e0P20 (start20 j) + 3 ≤ q) → q ∉ ys20 j := by
@@ -14915,13 +14950,14 @@ theorem core20_result (j : Fin 10) (s : State) (m : List Bool) (z : SkywalkNat.S
       (¬ far (sbP20 (start20 j)) 20 z → H = 0) := by
     constructor
     · intro hf
-      simp only [H, bank, if_pos hf, hu3, decide_eq_true hf, hu6, Bool.true_xor, Bool.not_not, hu1601]
+      simp only [H, (show regValue (ys20 j) s.basis = (if far (sbP20 (start20 j)) 20 z then high (sbP20 (start20 j)) 20 z else 0) from bank), if_pos hf, hu3, decide_eq_true hf, hu6, Bool.true_xor, Bool.not_not, hu1601]
       rw [show sym20 j k en.basis 1601 = (!decide (2 ^ sbP20 (start20 j) ≤ z.u) && IntegerHigh.negative (oddBits (letters 20 (TrueMiddle20.r j z)))) from htc.2.2.1 hf]
       unfold TrueMiddle20.neg
       exact (HighBankSum.adjusted_gate (high (sbP20 (start20 j)) 20 z) (wpP20 (start20 j))
-        (cross17 (TrueMiddle20.d j z)) _ (by omega)).symm
+        (cross17 (TrueMiddle20.d j z)) _
+        (by have r : high (sbP20 (start20 j)) 20 z + 1 < 2 ^ wpP20 (start20 j) := room; omega)).symm
     · intro hnf
-      simp only [H, bank, if_neg hnf, hu3, decide_eq_false hnf, hu6, Bool.false_xor]
+      simp only [H, (show regValue (ys20 j) s.basis = (if far (sbP20 (start20 j)) 20 z then high (sbP20 (start20 j)) 20 z else 0) from bank), if_neg hnf, hu3, decide_eq_false hnf, hu6, Bool.false_xor]
       unfold HighBankAdjust.adjusted; cases uSel.basis 1601 <;> simp
   -- Step B: `barrel20 (start20 j) false`
   let slot : Fin 22 := if far (sbP20 (start20 j)) 20 z then ⟨(TrueMiddle20.key j z).val + 1, by omega⟩ else 0
@@ -15026,6 +15062,7 @@ theorem core20_result (j : Fin 10) (s : State) (m : List Bool) (z : SkywalkNat.S
       · omega
       · rw [href_out _ (by unfold Wire at *; omega) (by unfold Wire at *; omega) (by unfold Wire at *; omega)]
         exact (keptE _ (by (try unfold Wire at *); omega)).trans (padding i (by omega) hhi)
+  clear hH_val hys_len hH_narrow hH_lt_wp
   have hBar_bits : ∀ i < wpP20 (start20 j) + 20,
       uBar.basis (bankW20 (start20 j) i) = (2 ^ (slot.val - 1) * H).testBit i := by
     intro i hi
@@ -16273,6 +16310,11 @@ theorem beforeStore20_result (j : Fin 10) (s : State) (m : List Bool) (z : Skywa
       out.basis (b0P20 (start20 j) - 1 + i.val) = mag.testBit (sbP20 (start20 j) + i.val)) ∧
     (∀ q, q ≠ 1556 → q ≠ 1557 → q ≠ 1558 → out.basis q = f.basis q) ∧
     (∀ q, q ≠ 1557 → q ≠ 1558 → q ∉ smallM20 j → f.basis q = c.basis q) := by
+  replace odd : id (z.v % 2 = 1) := odd
+  replace room : id (high (sbP20 (start20 j)) 20 z + 1 < 2 ^ wpP20 (start20 j)) := room
+  replace fit : id (TrueMiddle20.F j z < 2 ^ liveW20 (start20 j)) := fit
+  replace bank : id (regValue (ys20 j) s.basis =
+    if far (sbP20 (start20 j)) 20 z then high (sbP20 (start20 j)) 20 z else 0) := bank
   have hg := geom20_facts j; dsimp only at hg
   have ha0 : a0P20 (start20 j) = start20 j + sbP20 (start20 j) + 37 := rfl
   have hb0 : b0P20 (start20 j) = 787 + sbP20 (start20 j) := rfl
@@ -16293,6 +16335,13 @@ theorem beforeStore20_result (j : Fin 10) (s : State) (m : List Bool) (z : Skywa
     (cross17 (TrueMiddle20.d j z)) (TrueMiddle20.neg j z)
   have hrest := restored21 (sbP20 (start20 j)) (lowsP20 (start20 j) - 1) z small.2 sg
   dsimp only at hc hfront htr hrest
+  replace hc : id _ := hc
+  replace hfront : id _ := hfront
+  replace hbm1 : id _ := hbm1
+  replace hpar : id _ := hpar
+  replace htr : id _ := htr
+  replace hg3 : id _ := hg3
+  replace hrest : id _ := hrest
   let a := step^[20] z
   let sign := PortalValues.negative sg a.u
   let mag := a.u - sign.toNat
@@ -16325,6 +16374,7 @@ theorem beforeStore20_result (j : Fin 10) (s : State) (m : List Bool) (z : Skywa
   have hb58 : (g.basis 1558).toNat = LeaveCompanion.upperBorrow (2 ^ sbP20 (start20 j)) a.u a.v sign.toNat := by
     rw [g58, cB, cA]
     exact LeaveCompanion.borrowBit _ _ _ _ (Nat.two_pow_pos _)
+  replace hb58 : id _ := hb58
   -- Companion restore on the small register
   let f := run (fullProg20 j) m s
   have hf_eq : f = run (Companion.restore (smallA20 j) (smallM20 j) (smallC20 j) 1556 1558)
@@ -16343,6 +16393,7 @@ theorem beforeStore20_result (j : Fin 10) (s : State) (m : List Bool) (z : Skywa
   have hcomp := Companion.write (smallA20 j) (smallM20 j) (smallC20 j) 1556 1558
     (small20_geometry j) g (m1.drop (measurementCount (borrowG4_20 j))) hsc hsm0
   rw [← hf_eq] at hcomp
+  replace hcomp : id _ := hcomp
   have hsmA : regValue (smallA20 j) g.basis =
       ((a.u + a.v) / 2 ^ (sbP20 (start20 j) + 1)) % 2 ^ (lowsP20 (start20 j) - 1) := by
     have hlen : (smallA20 j).length = lowsP20 (start20 j) - 1 := by simp [smallA20]
@@ -16360,11 +16411,14 @@ theorem beforeStore20_result (j : Fin 10) (s : State) (m : List Bool) (z : Skywa
       change ((a.u + a.v) / 2 ^ sbP20 (start20 j)).testBit (i + 1) = _
       rw [Nat.testBit_div_two_pow, Nat.testBit_div_two_pow]; congr 1; omega)
     rw [hv, hlen]
+  replace hsmA : id _ := hsmA
+  replace hsm0 : id _ := hsm0
   have hsmM_val : regValue (smallM20 j) f.basis = (mag / 2 ^ (sbP20 (start20 j) + 1)) % 2 ^ (lowsP20 (start20 j) - 1) := by
     have hlen : (smallM20 j).length = lowsP20 (start20 j) - 1 := by simp [smallM20]
     rw [hcomp.2.2, hlen, hsmA, hb58]
     simp only [copyValue, g56, decide_eq_true_eq]
     exact hrest
+  replace hsmM_val : id _ := hsmM_val
   -- Release mask on f
   have notInSmallM (q : Wire) (hq : q < b0P20 (start20 j) ∨ b0P20 (start20 j) + (lowsP20 (start20 j) - 1) ≤ q) :
       q ∉ smallM20 j := by
@@ -16637,7 +16691,6 @@ theorem lowClose20_result (j : Fin 10) (s v : State) (m : List Bool) (G sign : B
     exact l
 
 attribute [local irreducible] run SkywalkNat.step barrel20 core20Prog fullProg20 beforeStore20 storeMapped20 leaveP20 in
-/-- Master forward semantics of the entire 20-tick leave `leaveP20 j`. -/
 theorem whole20_result (j : Fin 10) (s : State) (m : List Bool) (z : SkywalkNat.State)
     (G sg : Bool) (small : Small20 (sbP20 (start20 j)) z) (odd : z.v % 2 = 1)
     (room : high (sbP20 (start20 j)) 20 z + 1 < 2 ^ wpP20 (start20 j))
@@ -16695,8 +16748,14 @@ theorem whole20_result (j : Fin 10) (s : State) (m : List Bool) (z : SkywalkNat.
         (a.u + a.v).testBit (sbP20 (start20 j) + lowsP20 (start20 j) + i.val)) ∧
     (∀ q, out.basis q = writeBit v.basis (e0P20 (start20 j) + 4) false
       (LeaveRelocation.source (movesP20 (start20 j)) q)) := by
+  replace odd : id (z.v % 2 = 1) := odd
+  replace room : id (high (sbP20 (start20 j)) 20 z + 1 < 2 ^ wpP20 (start20 j)) := room
+  replace fit : id (TrueMiddle20.F j z < 2 ^ liveW20 (start20 j)) := fit
+  replace bank : id (regValue (ys20 j) s.basis =
+    if far (sbP20 (start20 j)) 20 z then high (sbP20 (start20 j)) 20 z else 0) := bank
   have hg := geom20_facts j; dsimp only at hg
   have tg := tail20_geom j; dsimp only at tg
+  replace tg : id _ := tg
   have ha0 : a0P20 (start20 j) = start20 j + sbP20 (start20 j) + 37 := rfl
   have hb0 : b0P20 (start20 j) = 787 + sbP20 (start20 j) := rfl
   have he0 : e0P20 (start20 j) = 1579 + sbP20 (start20 j) := rfl
@@ -16710,6 +16769,8 @@ theorem whole20_result (j : Fin 10) (s : State) (m : List Bool) (z : SkywalkNat.
   have hbs := beforeStore20_result j s m z G sg small odd room shortRoom fit nextSmall ready fresh scratch temp clean
     cPool padding bank zero par farBit sideBit events flag
   dsimp only at hc hbs
+  replace hc : id _ := hc
+  replace hbs : id _ := hbs
   have hprev : s.basis (start20 j + 35) = G := by
     have h := ready.2.2.1
     have hp : start20 j + 35 = windowNet20 j (IntegerPacket.ports (shape20 j) 20).previous := by
@@ -16722,6 +16783,7 @@ theorem whole20_result (j : Fin 10) (s : State) (m : List Bool) (z : SkywalkNat.
     ((step^[20] z).u + (step^[20] z).v) ((step^[20] z).u - (PortalValues.negative sg (step^[20] z).u).toNat)
     hprev hbs.2.2.2.2.2.2.2.1 hbs.2.2.2.2.2.2.1 hbs.2.2.2.2.2.2.2.2.1
   dsimp only at hlc
+  replace hlc : id _ := hlc
   let v := run (storeMapped20 j) m s
   have hv_eq : v = run (GateMirror.forward (leaveLowClose20 (start20 j)))
       (m.drop (measurementCount (beforeStore20 j))) (run (beforeStore20 j) m s) := by
@@ -16855,6 +16917,7 @@ theorem whole20_result (j : Fin 10) (s : State) (m : List Bool) (z : SkywalkNat.
       closeFlag20, Shadow7.parity_run _ _ _ _ v _ hpg.1 hpg.2.1 hpg.2.2.1 hpg.2.2.2.1 hpg.2.2.2.2 hc56 hval4,
       LeaveRelocation.actual _ (moves20_diff j)]
   have hrf := reloc20_flags j; dsimp only at hrf
+  replace hrf : id _ := hrf
   have hru := reloc20_upper j
   have hrl := reloc20_low_untouched j
   have wb_ne (q : Wire) (hq : q ≠ e0P20 (start20 j) + 4) :
@@ -16880,7 +16943,8 @@ theorem whole20_result (j : Fin 10) (s : State) (m : List Bool) (z : SkywalkNat.
     exact hlc.2.2.1 i
   · intro i
     rw [hclose]; dsimp only; rw [(hru i).1]
-    have hidx : lowsP20 (start20 j) + i.val < wpP20 (start20 j) + 20 := by have := i.isLt; omega
+    have hidx : lowsP20 (start20 j) + i.val < wpP20 (start20 j) + 20 := by
+      have := i.isLt; have tg' := tg; dsimp only [id] at tg'; omega
     have hbc := bank20_cases j hidx
     have hneq : bankW20 (start20 j) (lowsP20 (start20 j) + i.val) ≠ e0P20 (start20 j) + 4 ∧
         bankW20 (start20 j) (lowsP20 (start20 j) + i.val) ≠ 1556 ∧
@@ -17946,23 +18010,29 @@ theorem archiveCut20 (j : Fin 10) (s : State) (m : List Bool) (z : SkywalkNat.St
   have tg := tail20_geom j; dsimp only at tg
   have ha0 : a0P20 (start20 j) = start20 j + sbP20 (start20 j) + 37 := rfl
   have hb0 : b0P20 (start20 j) = 787 + sbP20 (start20 j) := rfl
+  replace tg : id _ := tg
   have hbt : bTopP (start20 j) ≤ 1043 := by unfold bTopP railP; split_ifs <;> omega
   let u := flags20 z g0 s0
   let xs := SkywalkTrace.trace 20 (SkywalkRails.encode g0 s0 z.u z.v)
   have par := recordedParity20 j s z g0 s0 h.small h.odd h.record
+  replace par : id _ := par
   have ev := recordedEvents20 j s z g0 s0 h.small h.odd h.record
+  replace ev : id _ := ev
   have w := whole20_result j s m z u.1 u.2 h.small h.odd h.room h.toNumeric20.earlyRoom h.fit h.nextFarSmall h.ready
     h.fresh h.scratch h.temp h.clean h.cPool h.padding h.bank h.zero par h.far h.side ev.2
     xs (SkywalkTrace.trace_length _ _) (certifiedChain20 _ _ _ _ h.small h.odd)
     (firstSwap20 _ _ _ _ h.small h.odd) ev.1 (recordedFlag20 j s z g0 s0 h.small h.odd h.record h.far h.side)
+  replace w : id _ := w
   have hcrt : ∀ k < 10, s.basis (poolW20 (start20 j) (22 + k)) = false := fun k hk => by
     have hp : poolW20 (start20 j) (22 + k) = 1625 + k := by unfold poolW20; rw [if_pos (by omega)]; unfold Wire; omega
     rw [hp]; exact h.cPool _ (by omega) (by omega)
   have hc := core20_result j s m z u.1 u.2 h.small h.odd h.room h.toNumeric20.earlyRoom h.fit h.ready
     h.fresh h.scratch h.temp h.clean (h.cPool 1623 (by decide) (by omega)) (h.cPool 1624 (by decide) (by omega)) hcrt
     h.padding h.bank h.zero par h.far h.side ev.2 (recordedFlag20 j s z g0 s0 h.small h.odd h.record h.far h.side)
+  replace hc : id _ := hc
   have hbs := beforeStore20_result j s m z u.1 u.2 h.small h.odd h.room h.toNumeric20.earlyRoom h.fit h.nextFarSmall h.ready
     h.fresh h.scratch h.temp h.clean h.cPool h.padding h.bank h.zero par h.far h.side ev.2 (recordedFlag20 j s z g0 s0 h.small h.odd h.record h.far h.side)
+  replace hbs : id _ := hbs
   have hprev : s.basis (start20 j + 35) = u.1 := by
     have hr := h.ready.2.2.1
     have hp : start20 j + 35 = windowNet20 j (IntegerPacket.ports (shape20 j) 20).previous := by
@@ -17976,6 +18046,7 @@ theorem archiveCut20 (j : Fin 10) (s : State) (m : List Bool) (z : SkywalkNat.St
     (m.drop (measurementCount (beforeStore20 j))) u.1 (PortalValues.negative u.2 (step^[20] z).u)
     ((step^[20] z).u + (step^[20] z).v) ((step^[20] z).u - (PortalValues.negative u.2 (step^[20] z).u).toNat)
     hprev hbs.2.2.2.2.2.2.2.1 hbs.2.2.2.2.2.2.1 hbs.2.2.2.2.2.2.2.2.1
+  replace hlc : id _ := hlc
   have hkept : physicalCells20 j (run (leaveP20 j) m s) = xs := by
     unfold physicalCells20
     rw [cells20_eq j, show xs = readCells (shape20 j) 0 20 (mappedBasis20 j s.basis) from h.record.symm, cells20_eq j]
@@ -18198,23 +18269,29 @@ theorem highZero20 (j : Fin 10) (s : State) (m : List Bool) (z : SkywalkNat.Stat
   have tg := tail20_geom j; dsimp only at tg
   have ha0 : a0P20 (start20 j) = start20 j + sbP20 (start20 j) + 37 := rfl
   have hb0 : b0P20 (start20 j) = 787 + sbP20 (start20 j) := rfl
+  replace tg : id _ := tg
   have hbt : bTopP (start20 j) ≤ 1043 := by unfold bTopP railP; split_ifs <;> omega
   let u := flags20 z g0 s0
   let xs := SkywalkTrace.trace 20 (SkywalkRails.encode g0 s0 z.u z.v)
   have par := recordedParity20 j s z g0 s0 h.small h.odd h.record
+  replace par : id _ := par
   have ev := recordedEvents20 j s z g0 s0 h.small h.odd h.record
+  replace ev : id _ := ev
   have w := whole20_result j s m z u.1 u.2 h.small h.odd h.room h.toNumeric20.earlyRoom h.fit h.nextFarSmall h.ready
     h.fresh h.scratch h.temp h.clean h.cPool h.padding h.bank h.zero par h.far h.side ev.2
     xs (SkywalkTrace.trace_length _ _) (certifiedChain20 _ _ _ _ h.small h.odd)
     (firstSwap20 _ _ _ _ h.small h.odd) ev.1 (recordedFlag20 j s z g0 s0 h.small h.odd h.record h.far h.side)
+  replace w : id _ := w
   have hcrt : ∀ k < 10, s.basis (poolW20 (start20 j) (22 + k)) = false := fun k hk => by
     have hp : poolW20 (start20 j) (22 + k) = 1625 + k := by unfold poolW20; rw [if_pos (by omega)]; unfold Wire; omega
     rw [hp]; exact h.cPool _ (by omega) (by omega)
   have hc := core20_result j s m z u.1 u.2 h.small h.odd h.room h.toNumeric20.earlyRoom h.fit h.ready
     h.fresh h.scratch h.temp h.clean (h.cPool 1623 (by decide) (by omega)) (h.cPool 1624 (by decide) (by omega)) hcrt
     h.padding h.bank h.zero par h.far h.side ev.2 (recordedFlag20 j s z g0 s0 h.small h.odd h.record h.far h.side)
+  replace hc : id _ := hc
   have hbs := beforeStore20_result j s m z u.1 u.2 h.small h.odd h.room h.toNumeric20.earlyRoom h.fit h.nextFarSmall h.ready
     h.fresh h.scratch h.temp h.clean h.cPool h.padding h.bank h.zero par h.far h.side ev.2 (recordedFlag20 j s z g0 s0 h.small h.odd h.record h.far h.side)
+  replace hbs : id _ := hbs
   have hprev : s.basis (start20 j + 35) = u.1 := by
     have hr := h.ready.2.2.1
     have hp : start20 j + 35 = windowNet20 j (IntegerPacket.ports (shape20 j) 20).previous := by
@@ -18227,6 +18304,7 @@ theorem highZero20 (j : Fin 10) (s : State) (m : List Bool) (z : SkywalkNat.Stat
     (m.drop (measurementCount (beforeStore20 j))) u.1 (PortalValues.negative u.2 (step^[20] z).u)
     ((step^[20] z).u + (step^[20] z).v) ((step^[20] z).u - (PortalValues.negative u.2 (step^[20] z).u).toNat)
     hprev hbs.2.2.2.2.2.2.2.1 hbs.2.2.2.2.2.2.1 hbs.2.2.2.2.2.2.2.2.1
+  replace hlc : id _ := hlc
   intro i
   have hi := i.isLt
   by_cases h22 : lowsP20 (start20 j) + i.val < 22
@@ -18255,9 +18333,9 @@ theorem highZero20 (j : Fin 10) (s : State) (m : List Bool) (z : SkywalkNat.Stat
     dsimp only at hcf
     rw [hfr] at hcf; exact hcf
   · have hout : ¬ leaveBox20 (start20 j) (a0P20 (start20 j) + lowsP20 (start20 j) - 1 + i.val) := by
-      unfold leaveBox20; unfold Wire; omega
+      unfold leaveBox20; unfold Wire; (have tg' := tg; dsimp only [id] at tg'; omega)
     rw [leave20_keeps j _ hout m s]
-    exact top _ (by omega) (by omega)
+    exact top _ (by omega) (by (have tg' := tg; dsimp only [id] at tg'; omega))
 
 attribute [local irreducible] run SkywalkNat.step leaveP20 in
 theorem boundaryRails20 (j : Fin 10) (s : State) (m : List Bool) (z : SkywalkNat.State) (g0 s0 : Bool)
@@ -18281,17 +18359,21 @@ theorem boundaryRails20 (j : Fin 10) (s : State) (m : List Bool) (z : SkywalkNat
   have tg := tail20_geom j; dsimp only at tg
   have ha0 : a0P20 (start20 j) = start20 j + sbP20 (start20 j) + 37 := rfl
   have hb0 : b0P20 (start20 j) = 787 + sbP20 (start20 j) := rfl
+  replace tg : id _ := tg
   let a := step^[20] z
   let r20 := step^[20] (TrueMiddle20.r j z)
   let u := flags20 z g0 s0
   let xs := SkywalkTrace.trace 20 (SkywalkRails.encode g0 s0 z.u z.v)
   let o := pullState (OB5.sig (start20 j + 19)) raw
   have par := recordedParity20 j s z g0 s0 h.small h.odd h.record
+  replace par : id _ := par
   have ev := recordedEvents20 j s z g0 s0 h.small h.odd h.record
+  replace ev : id _ := ev
   have w := whole20_result j s m z u.1 u.2 h.small h.odd h.room h.toNumeric20.earlyRoom h.fit h.nextFarSmall h.ready
     h.fresh h.scratch h.temp h.clean h.cPool h.padding h.bank h.zero par h.far h.side ev.2
     xs (SkywalkTrace.trace_length _ _) (certifiedChain20 _ _ _ _ h.small h.odd)
     (firstSwap20 _ _ _ _ h.small h.odd) ev.1 (recordedFlag20 j s z g0 s0 h.small h.odd h.record h.far h.side)
+  replace w : id _ := w
   have hz := highZero20 j s m z g0 s0 h top
   have orient : o.basis (start20 j + 35) = u.1 := by
     have geo : (L20 j).previous = OB5.sig (start20 j + 19) (start20 j + 35) := by
@@ -18304,7 +18386,7 @@ theorem boundaryRails20 (j : Fin 10) (s : State) (m : List Bool) (z : SkywalkNat
   dsimp only
   constructor
   · intro i
-    have fit : i.val < railP (start20 j + 20) := by have := i.isLt; omega
+    have fit : i.val < railP (start20 j + 20) := by have := i.isLt; (have tg' := tg; dsimp only [id] at tg'; omega)
     have ref := wide20 j a u.1 u.2 raw input ⟨i.val, fit⟩
     by_cases low : i.val < sbP20 (start20 j)
     · have hw := short20 j r20 u.1 u.2 s h.ready ⟨i.val, low⟩
@@ -18326,7 +18408,7 @@ theorem boundaryRails20 (j : Fin 10) (s : State) (m : List Bool) (z : SkywalkNat
       exact ⟨vals.1.trans ref.1.symm, vals.2.trans ref.2.symm⟩
   · intro i
     have hi := i.isLt
-    have ref := wide20 j a u.1 u.2 raw input ⟨sbP20 (start20 j) + lowsP20 (start20 j) + i.val, by omega⟩
+    have ref := wide20 j a u.1 u.2 raw input ⟨sbP20 (start20 j) + lowsP20 (start20 j) + i.val, by (have tg' := tg; dsimp only [id] at tg'; omega)⟩
     dsimp only at ref
     rw [show start20 j + 36 + (sbP20 (start20 j) + lowsP20 (start20 j) + i.val) =
           a0P20 (start20 j) + lowsP20 (start20 j) - 1 + i.val by omega,
@@ -18538,24 +18620,42 @@ theorem boundaryClean20 (j : Fin 10) (s : State) (m : List Bool) (z : SkywalkNat
   have hg := geom20_facts j; dsimp only at hg
   have tg := tail20_geom j; dsimp only at tg
   obtain ⟨hd, hB, hP, g1, g2, g3, g4, g5, g6, g7, g8, g9, g10, g11, g12⟩ := chain20_geo j
+  replace tg : id _ := tg
+  replace g1 : id _ := g1
+  replace g2 : id _ := g2
+  replace g3 : id _ := g3
+  replace g4 : id _ := g4
+  replace g5 : id _ := g5
+  replace g6 : id _ := g6
+  replace g7 : id _ := g7
+  replace g8 : id _ := g8
+  replace g9 : id _ := g9
+  replace g10 : id _ := g10
+  replace g11 : id _ := g11
+  replace g12 : id _ := g12
   have ha0 : a0P20 (start20 j) = start20 j + sbP20 (start20 j) + 37 := rfl
   have hb0 : b0P20 (start20 j) = 787 + sbP20 (start20 j) := rfl
   let u := flags20 z g0 s0
   let xs := SkywalkTrace.trace 20 (SkywalkRails.encode g0 s0 z.u z.v)
   have par := recordedParity20 j s z g0 s0 h.small h.odd h.record
+  replace par : id _ := par
   have ev := recordedEvents20 j s z g0 s0 h.small h.odd h.record
+  replace ev : id _ := ev
   have w := whole20_result j s m z u.1 u.2 h.small h.odd h.room h.toNumeric20.earlyRoom h.fit h.nextFarSmall h.ready
     h.fresh h.scratch h.temp h.clean h.cPool h.padding h.bank h.zero par h.far h.side ev.2
     xs (SkywalkTrace.trace_length _ _) (certifiedChain20 _ _ _ _ h.small h.odd)
     (firstSwap20 _ _ _ _ h.small h.odd) ev.1 (recordedFlag20 j s z g0 s0 h.small h.odd h.record h.far h.side)
+  replace w : id _ := w
   have hcrt : ∀ k < 10, s.basis (poolW20 (start20 j) (22 + k)) = false := fun k hk => by
     have hp : poolW20 (start20 j) (22 + k) = 1625 + k := by unfold poolW20; rw [if_pos (by omega)]; unfold Wire; omega
     rw [hp]; exact h.cPool _ (by omega) (by omega)
   have hc := core20_result j s m z u.1 u.2 h.small h.odd h.room h.toNumeric20.earlyRoom h.fit h.ready
     h.fresh h.scratch h.temp h.clean (h.cPool 1623 (by decide) (by omega)) (h.cPool 1624 (by decide) (by omega)) hcrt
     h.padding h.bank h.zero par h.far h.side ev.2 (recordedFlag20 j s z g0 s0 h.small h.odd h.record h.far h.side)
+  replace hc : id _ := hc
   have hbs := beforeStore20_result j s m z u.1 u.2 h.small h.odd h.room h.toNumeric20.earlyRoom h.fit h.nextFarSmall h.ready
     h.fresh h.scratch h.temp h.clean h.cPool h.padding h.bank h.zero par h.far h.side ev.2 (recordedFlag20 j s z g0 s0 h.small h.odd h.record h.far h.side)
+  replace hbs : id _ := hbs
   have hprev : s.basis (start20 j + 35) = u.1 := by
     have hr := h.ready.2.2.1
     have hp : start20 j + 35 = windowNet20 j (IntegerPacket.ports (shape20 j) 20).previous := by
@@ -18568,6 +18668,7 @@ theorem boundaryClean20 (j : Fin 10) (s : State) (m : List Bool) (z : SkywalkNat
     (m.drop (measurementCount (beforeStore20 j))) u.1 (PortalValues.negative u.2 (step^[20] z).u)
     ((step^[20] z).u + (step^[20] z).v) ((step^[20] z).u - (PortalValues.negative u.2 (step^[20] z).u).toNat)
     hprev hbs.2.2.2.2.2.2.2.1 hbs.2.2.2.2.2.2.1 hbs.2.2.2.2.2.2.2.2.1
+  replace hlc : id _ := hlc
   let v := run (storeMapped20 j) m s
   have hv_eq : v = run (GateMirror.forward (leaveLowClose20 (start20 j)))
       (m.drop (measurementCount (beforeStore20 j))) (run (beforeStore20 j) m s) := by
@@ -18596,10 +18697,10 @@ theorem boundaryClean20 (j : Fin 10) (s : State) (m : List Bool) (z : SkywalkNat
       · have hout : HighBankBarrel.outside (bankW20 (start20 j)) (wpP20 (start20 j) + 20) p ∧
             (∀ r ∈ columnsP20 (start20 j), p ≠ r.shadow ∧ p ≠ r.tube) := by
           refine ⟨fun t ht e => ?_, fun r hr => ?_⟩
-          · rcases bank20_cases j ht with ⟨_, eb⟩ | ⟨_, _, eb, _, _⟩ | ⟨_, eb, _, _⟩ <;> (rw [eb] at e; unfold Wire at *; omega)
+          · rcases bank20_cases j ht with ⟨_, eb⟩ | ⟨_, _, eb, _, _⟩ | ⟨_, eb, _, _⟩ <;> (rw [eb] at e; unfold Wire at *; (have tg' := tg; have g4' := g4; dsimp only [id] at tg' g4'; omega))
           · obtain ⟨t, ht, rfl⟩ := List.mem_map.mp hr; rw [List.mem_range] at ht
             rcases bank20_cases j (i := t) (by omega) with ⟨_, eb⟩ | ⟨_, _, eb, _, _⟩ | ⟨_, eb, _, _⟩ <;>
-              (dsimp only; rw [eb]; unfold Wire at *; omega)
+              (dsimp only; rw [eb]; unfold Wire at *; (have tg' := tg; have g4' := g4; dsimp only [id] at tg' g4'; omega))
         rw [hc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2 p (by omega) (by omega) (by omega) hout.1 hout.2 (by omega)]
         exact (entry20_keep j p (by omega) s m).trans (h.cPool p h1 hlt)
       · have hk : p - e0P20 (start20 j) < 22 := by omega
@@ -18610,10 +18711,10 @@ theorem boundaryClean20 (j : Fin 10) (s : State) (m : List Bool) (z : SkywalkNat
     · have hout : HighBankBarrel.outside (bankW20 (start20 j)) (wpP20 (start20 j) + 20) p ∧
           (∀ r ∈ columnsP20 (start20 j), p ≠ r.shadow ∧ p ≠ r.tube) := by
         refine ⟨fun t ht e => ?_, fun r hr => ?_⟩
-        · rcases bank20_cases j ht with ⟨_, eb⟩ | ⟨_, _, eb, _, _⟩ | ⟨_, eb, _, _⟩ <;> (rw [eb] at e; unfold Wire at *; omega)
+        · rcases bank20_cases j ht with ⟨_, eb⟩ | ⟨_, _, eb, _, _⟩ | ⟨_, eb, _, _⟩ <;> (rw [eb] at e; unfold Wire at *; (have tg' := tg; have g4' := g4; dsimp only [id] at tg' g4'; omega))
         · obtain ⟨t, ht, rfl⟩ := List.mem_map.mp hr; rw [List.mem_range] at ht
           rcases bank20_cases j (i := t) (by omega) with ⟨_, eb⟩ | ⟨_, _, eb, _, _⟩ | ⟨_, eb, _, _⟩ <;>
-            (dsimp only; rw [eb]; unfold Wire at *; omega)
+            (dsimp only; rw [eb]; unfold Wire at *; (have tg' := tg; have g4' := g4; dsimp only [id] at tg' g4'; omega))
       rw [hc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2 p (by omega) (by omega) (by omega) hout.1 hout.2 (by omega)]
       exact (entry20_keep j p (by omega) s m).trans (quiet p h1 h2)
     · by_cases h22 : p < b0P20 (start20 j) + 21
@@ -18633,7 +18734,7 @@ theorem boundaryClean20 (j : Fin 10) (s : State) (m : List Bool) (z : SkywalkNat
         · have hk : p - (b0P20 (start20 j) + 19) < lowsP20 (start20 j) := by omega
           have hfr : ((columnsP20 (start20 j))[p - (b0P20 (start20 j) + 19)]'(by simp [columnsP20]; omega)).free = p := by
             simp only [columnsP20, List.getElem_map, List.getElem_range, HighBankJoin.Column.free, decide_eq_true_eq]
-            rw [if_pos hk]; unfold bankW20; rw [if_neg (by omega), if_pos (by omega)]; unfold Wire; omega
+            rw [if_pos hk]; unfold bankW20; rw [if_neg (by omega), if_pos (by omega)]; unfold Wire; (have g4' := g4; dsimp only [id] at g4'; omega)
           have hcf := hc.2.2.1 ⟨p - (b0P20 (start20 j) + 19), by omega⟩; dsimp only at hcf; rwa [hfr] at hcf
   have hfl := src20_flags_back j; dsimp only at hfl
   have hR : railP (start20 j + 20) ≤ railP (start20 j) ∧ railP (start20 j) ≤ railP (start20 j + 20) + 20 := by
@@ -18644,18 +18745,18 @@ theorem boundaryClean20 (j : Fin 10) (s : State) (m : List Bool) (z : SkywalkNat
   rcases hq with (⟨lo, hi⟩ | ⟨lo, hi⟩) | ⟨lo, hi⟩
   · by_cases q56 : q = 1556
     · subst q56
-      rw [src20_out j 1556 (Or.inr (Or.inl ⟨by unfold Wire; omega, by unfold Wire; omega⟩))
+      rw [src20_out j 1556 (Or.inr (Or.inl ⟨by unfold Wire; (have g4' := g4; dsimp only [id] at g4'; omega), by unfold Wire; omega⟩))
         ⟨by decide, by decide, by unfold Wire; omega, by unfold Wire; omega, by unfold Wire; omega, by unfold Wire; omega, Or.inl (by unfold Wire; omega)⟩,
         writeBit, Function.update_of_ne (by unfold Wire; omega)]
       change v.basis 1556 = false
       rw [hv_eq, hlc.2.2.2 1556 (notLow 1556 (by unfold Wire; omega)) (notHist 1556 (by unfold Wire; omega))]
       exact hbs.2.1
     by_cases q57 : q = 1557
-    · subst q57; rw [hfl.1, writeBit, Function.update_of_ne (by unfold Wire; omega)]
-      exact clean_core _ (Or.inr (Or.inl ⟨by omega, by omega⟩))
+    · subst q57; rw [hfl.1, writeBit, Function.update_of_ne (by unfold Wire; (have g9' := g9; dsimp only [id] at g9'; omega))]
+      exact clean_core _ (Or.inr (Or.inl ⟨by (have tg' := tg; dsimp only [id] at tg'; omega), by (have g9' := g9; dsimp only [id] at g9'; omega)⟩))
     by_cases q58 : q = 1558
-    · subst q58; rw [hfl.2.1, writeBit, Function.update_of_ne (by unfold Wire; omega)]
-      exact clean_core _ (Or.inr (Or.inl ⟨by omega, by omega⟩))
+    · subst q58; rw [hfl.2.1, writeBit, Function.update_of_ne (by unfold Wire; (have g9' := g9; dsimp only [id] at g9'; omega))]
+      exact clean_core _ (Or.inr (Or.inl ⟨by (have tg' := tg; dsimp only [id] at tg'; omega), by (have g9' := g9; dsimp only [id] at g9'; omega)⟩))
     by_cases pool : 1603 ≤ q ∧ q < 1603 + (nextWp20 (start20 j) - 2) - (wpP20 (start20 j) - lowsP20 (start20 j))
     · let idx := q - 1603 + (wpP20 (start20 j) - lowsP20 (start20 j))
       have hqe : (q : Wire) = bankW20 (start20 j) (lowsP20 (start20 j) + idx) := by
@@ -18663,9 +18764,9 @@ theorem boundaryClean20 (j : Fin 10) (s : State) (m : List Bool) (z : SkywalkNat
         rw [hP idx (by omega)]; unfold Wire; omega
       rw [hqe, src20_top j idx (by omega) (fun h' => by omega), writeBit, Function.update_of_ne (by unfold Wire; omega)]
       exact clean_core _ (Or.inr (Or.inr (Or.inr ⟨by omega, by omega⟩)))
-    rw [src20_out j q (Or.inr (by unfold Wire; omega))
-      ⟨q57, q58, by unfold Wire; omega, by unfold Wire; omega, by unfold Wire; omega, by unfold Wire; omega, Or.inl (by unfold Wire; omega)⟩,
-      writeBit, Function.update_of_ne (by unfold Wire; omega)]
+    rw [src20_out j q (Or.inr (by unfold Wire; (have g4' := g4; dsimp only [id] at g4'; omega)))
+      ⟨q57, q58, by unfold Wire; (have g9' := g9; dsimp only [id] at g9'; omega), by unfold Wire; (have g9' := g9; dsimp only [id] at g9'; omega), by unfold Wire; (have g9' := g9; dsimp only [id] at g9'; omega), by unfold Wire; (have g9' := g9; dsimp only [id] at g9'; omega), Or.inl (by unfold Wire; omega)⟩,
+      writeBit, Function.update_of_ne (by unfold Wire; (have g9' := g9; dsimp only [id] at g9'; omega))]
     by_cases live : 1603 ≤ q ∧ q < 1623
     · let k := q - 1603 + wpP20 (start20 j)
       have hql : (q : Wire) = live20 j k := by
@@ -18674,31 +18775,31 @@ theorem boundaryClean20 (j : Fin 10) (s : State) (m : List Bool) (z : SkywalkNat
       rw [hql, hv_eq, hlc.2.2.2 _ (notLow _ (by rw [← hql]; unfold Wire; omega)) (notHist _ (by rw [← hql]; unfold Wire; omega)),
         hbs.2.2.2.2.2.1 k (by omega)]
       apply Nat.testBit_lt_two_pow
-      exact lt_of_lt_of_le h.narrow (Nat.pow_le_pow_right (by decide) (by omega))
-    · exact clean_core q (by omega)
+      exact lt_of_lt_of_le h.narrow (Nat.pow_le_pow_right (by decide) (by (have tg' := tg; dsimp only [id] at tg'; omega)))
+    · exact clean_core q (by (have g9' := g9; dsimp only [id] at g9'; omega))
   · by_cases f3 : q = e0P20 (start20 j) + 3
     · subst f3; rw [hfl.2.2.2.1, writeBit, Function.update_of_ne (by unfold Wire; omega)]
-      exact clean_core _ (Or.inr (Or.inl ⟨by omega, by omega⟩))
+      exact clean_core _ (Or.inr (Or.inl ⟨by (have tg' := tg; dsimp only [id] at tg'; omega), by omega⟩))
     by_cases f5 : q = e0P20 (start20 j) + 5
     · subst f5; rw [hfl.2.2.1, writeBit, Function.update_of_ne (by unfold Wire; omega)]
-      exact clean_core _ (Or.inr (Or.inl ⟨by omega, by omega⟩))
+      exact clean_core _ (Or.inr (Or.inl ⟨by (have tg' := tg; dsimp only [id] at tg'; omega), by omega⟩))
     by_cases f6 : q = e0P20 (start20 j) + 6
-    · subst f6; rw [hfl.2.2.2.2.2, writeBit, Function.update_of_ne (by unfold Wire; omega)]
-      exact clean_core _ (Or.inr (Or.inl ⟨by omega, by omega⟩))
+    · subst f6; rw [hfl.2.2.2.2.2, writeBit, Function.update_of_ne (by unfold Wire; (have g9' := g9; dsimp only [id] at g9'; omega))]
+      exact clean_core _ (Or.inr (Or.inl ⟨by (have tg' := tg; dsimp only [id] at tg'; omega), by (have g9' := g9; dsimp only [id] at g9'; omega)⟩))
     by_cases f7 : q = e0P20 (start20 j) + 7
-    · subst f7; rw [hfl.2.2.2.2.1, writeBit, Function.update_of_ne (by unfold Wire; omega)]
-      exact clean_core _ (Or.inr (Or.inl ⟨by omega, by omega⟩))
-    rw [src20_out j q (Or.inr (Or.inr (by omega)))
-      ⟨by unfold Wire; omega, by unfold Wire; omega, f3, f5, f6, f7, Or.inr (by omega)⟩]
+    · subst f7; rw [hfl.2.2.2.2.1, writeBit, Function.update_of_ne (by unfold Wire; (have g9' := g9; dsimp only [id] at g9'; omega))]
+      exact clean_core _ (Or.inr (Or.inl ⟨by (have tg' := tg; dsimp only [id] at tg'; omega), by (have g9' := g9; dsimp only [id] at g9'; omega)⟩))
+    rw [src20_out j q (Or.inr (Or.inr (by (have tg' := tg; dsimp only [id] at tg'; omega))))
+      ⟨by unfold Wire; (have tg' := tg; dsimp only [id] at tg'; omega), by unfold Wire; (have tg' := tg; dsimp only [id] at tg'; omega), f3, f5, f6, f7, Or.inr (by omega)⟩]
     by_cases f4 : q = e0P20 (start20 j) + 4
     · subst f4; simp [writeBit]
     · rw [writeBit, Function.update_of_ne f4]
-      exact clean_core q (by omega)
+      exact clean_core q (by (have tg' := tg; dsimp only [id] at tg'; omega))
   · let idx := q - (b0P20 (start20 j) + lowsP20 (start20 j) + 19)
     have hqe : (q : Wire) = bankW20 (start20 j) (lowsP20 (start20 j) + idx) := by
       show (q : Wire) = (bankPair20 (start20 j) idx).1
-      rw [hB idx (by omega)]; unfold Wire; omega
-    rw [hqe, src20_top j idx (by omega) (fun _ => by omega), writeBit, Function.update_of_ne (by unfold Wire; omega)]
+      rw [hB idx (by (have g4' := g4; dsimp only [id] at g4'; omega))]; unfold Wire; (have tg' := tg; have g1' := g1; dsimp only [id] at tg' g1'; omega)
+    rw [hqe, src20_top j idx (by (have g1' := g1; have g4' := g4; dsimp only [id] at g1' g4'; omega)) (fun _ => by (have tg' := tg; dsimp only [id] at tg'; omega)), writeBit, Function.update_of_ne (by unfold Wire; omega)]
     exact clean_core _ (Or.inr (Or.inr (Or.inr ⟨by omega, by omega⟩)))
 
 /-! ### Section 3: Released Origin & Frame History -/
@@ -20265,8 +20366,29 @@ private def storePart2_20 (s : Nat) : List Gate :=
 private def storeAllow1_20 (s : Nat) : Nat :=
   GateMirror.interval 1559 44 ||| GateMirror.interval 1623 (e0P20 s - 1623)
 
+/-- replay relief (helper-field): `Partial.chainG` in accumulator form (its recursive call sits left of `++`, so
+    the kernel peels one append per link for every gate: quadratic in the chain length). -/
+private def fieldHM3_chainAcc (c seq : Nat → Wire) (body : List GateMirror.Gate) :
+    Nat → Nat → List GateMirror.Gate → List GateMirror.Gate
+  | _, 0, acc => body ++ acc
+  | i, n + 1, acc => .make (c i) (seq i) (c (i + 1)) ::
+      fieldHM3_chainAcc c seq body (i + 1) n (.pop (c i) (seq i) (c (i + 1)) :: acc)
+
+private theorem fieldHM3_chainAcc_eq (c seq : Nat → Wire) (body : List GateMirror.Gate) :
+    ∀ (n i : Nat) (acc : List GateMirror.Gate),
+      fieldHM3_chainAcc c seq body i n acc = Partial.chainG c seq body i n ++ acc
+  | 0, i, acc => by rw [fieldHM3_chainAcc, Partial.chainG]
+  | n + 1, i, acc => by
+      rw [fieldHM3_chainAcc, fieldHM3_chainAcc_eq c seq body n (i + 1), Partial.chainG]
+      simp only [List.cons_append, List.append_assoc, List.nil_append]
+
+private theorem fieldHM3_chainG_eq (c seq : Nat → Wire) (body : List GateMirror.Gate) (i n : Nat) :
+    Partial.chainG c seq body i n = fieldHM3_chainAcc c seq body i n [] := by
+  rw [fieldHM3_chainAcc_eq, List.append_nil]
+
 private theorem storePart1_check : ∀ j : Fin 10,
     checkMask (storePart1_20 (start20 j)) (GateMirror.interval 1559 44) (storeAllow1_20 (start20 j)) = true := by
+  simp only [storePart1_20, storePart1Mid20, fieldHM3_chainG_eq]
   decide +kernel
 
 private theorem storePart1Mid_no1558 : ∀ j : Fin 10,
@@ -21953,8 +22075,49 @@ private def hasTargets (j : Fin 10) : Prop :=
   (tail sc).all (fun i => decide (destination i ≠ A)) = true ∧
   (tail sc).all (fun i => decide (destination i ≠ B)) = true
 
+private theorem mainAddG_consNe (y : ECDSAAdd.Wire) (ys : List ECDSAAdd.Wire) (c : ECDSAAdd.Wire)
+    (cs : List ECDSAAdd.Wire) (cin : ECDSAAdd.Wire) (h : ys ≠ []) :
+    Partial.addG (y :: ys) (c :: cs) cin = .make y cin c :: (Partial.addG ys cs c ++ [.pop y cin c, .cx cin y]) := by
+  cases ys with
+  | nil => exact absurd rfl h
+  | cons y' ys => rfl
+
+/-- replay relief (helper-main): closed form of `Partial.addG` over `List.range` maps (no left-nested `++`). -/
+private theorem mainAddG_rangeMap : ∀ (w k : Nat) (f g : Nat → ECDSAAdd.Wire) (cin : ECDSAAdd.Wire),
+    Partial.addG ((List.range w).map f) ((List.range k).map g) cin =
+      if w = 0 then [] else
+      (List.range (min k (w - 1))).map
+          (fun i => GateMirror.Gate.make (f i) (if i = 0 then cin else g (i - 1)) (g i)) ++
+        ((if w - 1 ≤ k then [GateMirror.Gate.cx (if w - 1 = 0 then cin else g (w - 2)) (f (w - 1))] else []) ++
+        (List.range (min k (w - 1))).reverse.flatMap (fun i =>
+          [GateMirror.Gate.pop (f i) (if i = 0 then cin else g (i - 1)) (g i),
+            GateMirror.Gate.cx (if i = 0 then cin else g (i - 1)) (f i)])) := by
+  intro w
+  induction w with
+  | zero => intro k f g cin; simp [Partial.addG]
+  | succ n ih =>
+    intro k f g cin
+    cases n with
+    | zero => simp [Partial.addG]
+    | succ n =>
+      cases k with
+      | zero => simp [List.range_succ_eq_map, Partial.addG]
+      | succ k =>
+        have hr : List.range (n + 1 + 1) = 0 :: (List.range (n + 1)).map Nat.succ := List.range_succ_eq_map
+        have hk : List.range (k + 1) = 0 :: (List.range k).map Nat.succ := List.range_succ_eq_map
+        have hc : ∀ i, (if i = 0 then g 0 else (g ∘ Nat.succ) (i - 1)) = g i := by
+          intro i; cases i <;> simp
+        rw [hr, hk, List.map_cons, List.map_cons, List.map_map, List.map_map,
+          mainAddG_consNe _ _ _ _ _ (by simp), ih k (f ∘ Nat.succ) (g ∘ Nat.succ) (g 0)]
+        simp only [hc]
+        cases n with
+        | zero => simp
+        | succ n => simp [Nat.succ_min_succ, List.range_succ_eq_map, Function.comp_def, ← List.map_reverse,
+            List.flatMap_map]
+
 private theorem targets : ∀ j : Fin 10, hasTargets j := by
   unfold hasTargets
+  simp only [leaveAdjust20, leaveAdjustCore20, Partial.adjustG, mainAddG_rangeMap]
   decide +kernel
 
 private theorem joinOffB : ∀ j : Fin 10,
@@ -22184,9 +22347,30 @@ theorem reducedEntryA (j : Fin 10) (s : State) (reducedTape fullTape : List Bool
 private def middleGates (s : Nat) : List Gate :=
   beforeRest s ++ fix8P20 s ++ joinCore s
 
+/-- replay relief (helper-field): `Partial.addG` in accumulator form (its recursive call sits left of `++`, so
+    the kernel peels one append per carry for every gate: quadratic in the register width). -/
+private def fieldHM1_addAcc : List Wire → List Wire → Wire → List GateMirror.Gate → List GateMirror.Gate
+  | y :: y' :: ys, c :: cs, cin, acc => .make y cin c :: fieldHM1_addAcc (y' :: ys) cs c (.pop y cin c :: .cx cin y :: acc)
+  | [y], _, cin, acc => .cx cin y :: acc
+  | _, _, _, acc => acc
+
+private theorem fieldHM1_addAcc_eq : ∀ (ys cs : List Wire) (cin : Wire) (acc : List GateMirror.Gate),
+    fieldHM1_addAcc ys cs cin acc = Partial.addG ys cs cin ++ acc
+  | y :: y' :: ys, c :: cs, cin, acc => by
+      rw [fieldHM1_addAcc, fieldHM1_addAcc_eq (y' :: ys) cs c, Partial.addG]
+      simp only [List.cons_append, List.append_assoc, List.nil_append]
+  | [y], cs, cin, acc => by cases cs <;> rfl
+  | [], cs, cin, acc => by cases cs <;> rfl
+  | _ :: _ :: _, [], cin, acc => rfl
+
+private theorem fieldHM1_addG_eq (ys cs : List Wire) (cin : Wire) :
+    Partial.addG ys cs cin = fieldHM1_addAcc ys cs cin [] := by
+  rw [fieldHM1_addAcc_eq, List.append_nil]
+
 private theorem noCompanion : ∀ j : Fin 10,
     let s := start20 j
     (middleGates s).all (fun g => !(g.wires.contains (b0P20 s - 1))) = true := by
+  simp only [middleGates, beforeRest, restTrim, TrimHigh.core, TrimHigh.short, leaveAdjustCore20, adjustG, fieldHM1_addG_eq]
   decide +kernel
 
 theorem middleGatesAvoidCompanion (j : Fin 10) :
