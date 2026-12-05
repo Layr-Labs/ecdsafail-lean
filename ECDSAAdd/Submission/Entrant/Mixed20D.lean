@@ -8,6 +8,7 @@ import ECDSAAdd.Framework.WireRenamePool
 import ECDSAAdd.Submission.Entrant.CRT
 import ECDSAAdd.Framework.RecordedPaths
 import ECDSAAdd.Framework.MeasuredLocality
+set_option linter.constructorNameAsVariable false
 
 -- ==== begin: declarations continued from module CRT ====
 section
@@ -6714,9 +6715,30 @@ private theorem moves20_ok : ∀ j : Fin 10,
       decide (p.1 ≠ p.2) && WindowCovered.domainW p.1 && WindowCovered.domainW p.2) = true := by
   decide +kernel
 
+/-- replay relief (helper-field): `Partial.chainG` in accumulator form (its recursive call sits left of `++`, so
+    the kernel peels one append per link for every gate: quadratic in the chain length). -/
+private def fieldHM2_chainAcc (c seq : Nat → Wire) (body : List GateMirror.Gate) :
+    Nat → Nat → List GateMirror.Gate → List GateMirror.Gate
+  | _, 0, acc => body ++ acc
+  | i, n + 1, acc => .make (c i) (seq i) (c (i + 1)) ::
+      fieldHM2_chainAcc c seq body (i + 1) n (.pop (c i) (seq i) (c (i + 1)) :: acc)
+
+private theorem fieldHM2_chainAcc_eq (c seq : Nat → Wire) (body : List GateMirror.Gate) :
+    ∀ (n i : Nat) (acc : List GateMirror.Gate),
+      fieldHM2_chainAcc c seq body i n acc = Partial.chainG c seq body i n ++ acc
+  | 0, i, acc => by rw [fieldHM2_chainAcc, Partial.chainG]
+  | n + 1, i, acc => by
+      rw [fieldHM2_chainAcc, fieldHM2_chainAcc_eq c seq body n (i + 1), Partial.chainG]
+      simp only [List.cons_append, List.append_assoc, List.nil_append]
+
+private theorem fieldHM2_chainG_eq (c seq : Nat → Wire) (body : List GateMirror.Gate) (i n : Nat) :
+    Partial.chainG c seq body i n = fieldHM2_chainAcc c seq body i n [] := by
+  rw [fieldHM2_chainAcc_eq, List.append_nil]
+
 private theorem after20_tail_ok : ∀ j : Fin 10,
     (glueG3_20 (start20 j) ++ leaveLowStore20 (start20 j) ++ leaveStoreMapped20 (start20 j) ++
       leaveLowClose20 (start20 j)).all (fun g => proper g && g.wires.all WindowCovered.domainW) = true := by
+  simp only [leaveStoreMapped20, fieldHM2_chainG_eq]
   decide +kernel
 
 theorem leaveAfter20_ok (j : Fin 10) :
@@ -7589,10 +7611,15 @@ theorem link20_distinct : ∀ j : Fin 10,
 def tailWitness20 (s : Nat) : List Gate :=
   leaveFix11_20 s ++ leaveFix12_20 s ++ linkOld20 s ++ lowOld20 s ++ closeFlag20 s
 
-/-- Every new wire already occurs in the original tail. -/
+/-- replay relief (helper-field): list membership as one bit test of a cached mask. -/
+private theorem fieldHs20w_contains_mask (l : List Wire) (q : Wire) :
+    l.contains q = (StairLoan.maskOf l).testBit q := by
+  rw [StairLoan.testBit_maskOf]
+  cases h : l.contains q <;> simp_all
+
 theorem sel20_wires : ∀ j : Fin 10, (tailNew20 (start20 j)).all (fun g =>
     g.wires.all (fun q => ((tailWitness20 (start20 j)).flatMap Gate.wires).contains q)) = true := by
-  decide +kernel
+  (simp only [fieldHs20w_contains_mask]; decide +kernel)
 
 theorem normalizedAfterParts (s : Nat) :
     afterRow s = fix8P20 s ++ joinCore s ++ copyCompanion s ++ afterRest s := by
@@ -20265,8 +20292,29 @@ private def storePart2_20 (s : Nat) : List Gate :=
 private def storeAllow1_20 (s : Nat) : Nat :=
   GateMirror.interval 1559 44 ||| GateMirror.interval 1623 (e0P20 s - 1623)
 
+/-- replay relief (helper-field): `Partial.chainG` in accumulator form (its recursive call sits left of `++`, so
+    the kernel peels one append per link for every gate: quadratic in the chain length). -/
+private def fieldHM3_chainAcc (c seq : Nat → Wire) (body : List GateMirror.Gate) :
+    Nat → Nat → List GateMirror.Gate → List GateMirror.Gate
+  | _, 0, acc => body ++ acc
+  | i, n + 1, acc => .make (c i) (seq i) (c (i + 1)) ::
+      fieldHM3_chainAcc c seq body (i + 1) n (.pop (c i) (seq i) (c (i + 1)) :: acc)
+
+private theorem fieldHM3_chainAcc_eq (c seq : Nat → Wire) (body : List GateMirror.Gate) :
+    ∀ (n i : Nat) (acc : List GateMirror.Gate),
+      fieldHM3_chainAcc c seq body i n acc = Partial.chainG c seq body i n ++ acc
+  | 0, i, acc => by rw [fieldHM3_chainAcc, Partial.chainG]
+  | n + 1, i, acc => by
+      rw [fieldHM3_chainAcc, fieldHM3_chainAcc_eq c seq body n (i + 1), Partial.chainG]
+      simp only [List.cons_append, List.append_assoc, List.nil_append]
+
+private theorem fieldHM3_chainG_eq (c seq : Nat → Wire) (body : List GateMirror.Gate) (i n : Nat) :
+    Partial.chainG c seq body i n = fieldHM3_chainAcc c seq body i n [] := by
+  rw [fieldHM3_chainAcc_eq, List.append_nil]
+
 private theorem storePart1_check : ∀ j : Fin 10,
     checkMask (storePart1_20 (start20 j)) (GateMirror.interval 1559 44) (storeAllow1_20 (start20 j)) = true := by
+  simp only [storePart1_20, storePart1Mid20, fieldHM3_chainG_eq]
   decide +kernel
 
 private theorem storePart1Mid_no1558 : ∀ j : Fin 10,
@@ -22184,9 +22232,30 @@ theorem reducedEntryA (j : Fin 10) (s : State) (reducedTape fullTape : List Bool
 private def middleGates (s : Nat) : List Gate :=
   beforeRest s ++ fix8P20 s ++ joinCore s
 
+/-- replay relief (helper-field): `Partial.addG` in accumulator form (its recursive call sits left of `++`, so
+    the kernel peels one append per carry for every gate: quadratic in the register width). -/
+private def fieldHM1_addAcc : List Wire → List Wire → Wire → List GateMirror.Gate → List GateMirror.Gate
+  | y :: y' :: ys, c :: cs, cin, acc => .make y cin c :: fieldHM1_addAcc (y' :: ys) cs c (.pop y cin c :: .cx cin y :: acc)
+  | [y], _, cin, acc => .cx cin y :: acc
+  | _, _, _, acc => acc
+
+private theorem fieldHM1_addAcc_eq : ∀ (ys cs : List Wire) (cin : Wire) (acc : List GateMirror.Gate),
+    fieldHM1_addAcc ys cs cin acc = Partial.addG ys cs cin ++ acc
+  | y :: y' :: ys, c :: cs, cin, acc => by
+      rw [fieldHM1_addAcc, fieldHM1_addAcc_eq (y' :: ys) cs c, Partial.addG]
+      simp only [List.cons_append, List.append_assoc, List.nil_append]
+  | [y], cs, cin, acc => by cases cs <;> rfl
+  | [], cs, cin, acc => by cases cs <;> rfl
+  | _ :: _ :: _, [], cin, acc => rfl
+
+private theorem fieldHM1_addG_eq (ys cs : List Wire) (cin : Wire) :
+    Partial.addG ys cs cin = fieldHM1_addAcc ys cs cin [] := by
+  rw [fieldHM1_addAcc_eq, List.append_nil]
+
 private theorem noCompanion : ∀ j : Fin 10,
     let s := start20 j
     (middleGates s).all (fun g => !(g.wires.contains (b0P20 s - 1))) = true := by
+  simp only [middleGates, beforeRest, restTrim, TrimHigh.core, TrimHigh.short, leaveAdjustCore20, adjustG, fieldHM1_addG_eq]
   decide +kernel
 
 theorem middleGatesAvoidCompanion (j : Fin 10) :
