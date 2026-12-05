@@ -3,6 +3,7 @@ import ECDSAAdd.Submission.Entrant.Stair44Stock
 import ECDSAAdd.Framework.Semantics
 import ECDSAAdd.Framework.WireRenamePool
 import ECDSAAdd.Framework.RecordedPaths
+set_option linter.constructorNameAsVariable false
 
 set_option linter.unnecessarySeqFocus false
 
@@ -4234,8 +4235,14 @@ def placed (s : Nat) : List Gate := [.cx (port s 0) (port s 9),
 
 theorem physical : ∀ j : Fin 26, j.val ≤ 24 → (placed (start j)).all proper = true := by decide +kernel
 
+/-- replay relief (helper-field): list membership as one bit test of a cached mask. -/
+private theorem fieldHwcv_contains_mask (l : List Wire) (q : Wire) :
+    l.contains q = (StairLoan.maskOf l).testBit q := by
+  rw [StairLoan.testBit_maskOf]
+  cases h : l.contains q <;> simp_all
+
 theorem wiresCovered : ∀ j : Fin 26, j.val ≤ 24 → (placed (start j)).all (fun g =>
-    g.wires.all (fun q => ((Shadow7.moveKept (start j)).flatMap Gate.wires).contains q)) = true := by decide +kernel
+    g.wires.all (fun q => ((Shadow7.moveKept (start j)).flatMap Gate.wires).contains q)) = true := by (simp only [fieldHwcv_contains_mask]; decide +kernel)
 
 theorem counts : toffoliCount (GateMirror.forward replacement) + 1 = toffoliCount (GateMirror.forward old) ∧
     toffoliCount (inverse replacement) + 1 = toffoliCount (inverse old) ∧
@@ -17507,9 +17514,15 @@ theorem sel_before_pull : ∀ j : Fin 26, j.val ≤ 24 →
   exact (congrArg (fun p => pull p e) shape).trans
     ((pull_append_of_some _ _ _ _ suffixPull).trans prefixPull)
 
+/-- replay relief (helper-field): list membership as one bit test of a cached mask. -/
+private theorem fieldHsbq_contains_mask (l : List Wire) (q : Wire) :
+    l.contains q = (StairLoan.maskOf l).testBit q := by
+  rw [StairLoan.testBit_maskOf]
+  cases h : l.contains q <;> simp_all
+
 theorem sel_barrel_quiet : ∀ j : Fin 26, j.val ≤ 24 →
     (Shadow7.leaveBarrel (start j)).all (fun g => !(selectorExpr (start j)).2.contains (target g)) = true := by
-  decide +kernel
+  (simp only [fieldHsbq_contains_mask]; decide +kernel)
 
 theorem sel_away : ∀ j : Fin 26, j.val ≤ 24 → (selectorSources (start j)).all (fun q => decide (q ≠ 1565)) = true := by
   decide +kernel
