@@ -27842,6 +27842,822 @@ end
 end
 
 section
+-- Exit395Cancel
+/-!
+# Exit-395 orient cancel (`d = true`, 60 + 60 swap pairs per walk, 120 T + 120 T)
+
+The true walks end at tick 395. The forward exit runs `leave15EC e1`, `parkP395`, `portalInvC 395` and then
+`orient395Phys = flipSwap 410 (411 + i) (786 + i)` (`i < 118`). The portal's tail swaps the pairs
+`topV :: sharedV.reverse` (`(528, 903)`, `(477 + k, 852 + k)`, `k < 51`) under control 410, and `leave15EC e1`
+holds the swaps `fE 410 ps8V` (`(469 + k, 844 + k)`, `k < 8`), also under control 410. All 60 pairs are orient
+pairs (`i = 58..117`) and meet their twins with only commuting or wire-disjoint code in between, so each pair of
+swaps cancels outright (2 T). The orient keeps its low bit and pairs `1..57` (`orientOV`). The reverse walk is the
+mirror image (`WrV`, `portalC 395`, `unleave15EC e1`). This is the 395 twin of the 425 cancel
+(`Shadow20.MergeCut.exitT_rel` / `rexitT_rel`).
+-/
+
+set_option autoImplicit false
+set_option linter.unusedSimpArgs false
+set_option linter.unnecessarySeqFocus false
+set_option linter.unusedVariables false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 30000
+
+namespace ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.Exit395
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Challenge
+open ECDSAAdd.Entrant ECDSAAdd.Entrant.StairPacket ECDSAAdd.Entrant.StairPacket.Shadow20
+open ECDSAAdd.Entrant.StairPacket.Shadow15End ECDSAAdd.Entrant.StairPacket.Shadow15End.EnterJ15E
+open ECDSAAdd.Entrant.StairPacket.Shadow20.MixedWindow425
+
+private theorem drop_tail_appendV {α : Type} (A B : List α) (n : Nat) (h : n ≤ B.length) :
+    (A ++ B).drop ((A ++ B).length - n) = B.drop (B.length - n) := by
+  rw [List.length_append, show A.length + B.length - n = A.length + (B.length - n) by omega,
+    ← List.drop_drop, List.drop_left' rfl]
+
+private theorem take_tail_appendV {α : Type} (A B : List α) (n : Nat) (h : n ≤ B.length) :
+    (A ++ B).take ((A ++ B).length - n) = A ++ B.take (B.length - n) := by
+  rw [List.length_append, show A.length + B.length - n = A.length + (B.length - n) by omega,
+    List.take_length_add_append]
+
+/-- A program equivalent to the empty one can be dropped from the front. -/
+private theorem eqv_drop_front {P : Program} (k : Eqv P []) (hP : GateOnly P) (X : Program) :
+    Eqv (P ++ X) X := by
+  have a := Eqv.appL (Q := X) k hP (by intro k hk; simp at hk)
+  rwa [List.nil_append] at a
+
+/-! ### The pairs and the cut pieces -/
+
+def sharedV : List (Wire × Wire) := (List.range 51).map fun k => (477 + k, 852 + k)
+def topV : Wire × Wire := (528, 903)
+def ps8V : List (Wire × Wire) := (List.range 8).map fun k => (469 + k, 844 + k)
+def WxV : Program := [.CX 903 1630, .CX 528 1630]
+def WrV : Program := [.CX 528 1630, .CX 903 1630]
+
+def tlFV : Program := fE 410 (topV :: sharedV.reverse) ++ WxV
+def tlRV : Program := WrV ++ fE 410 (sharedV ++ [topV])
+def portalInvMV : Program :=
+  (MixedFredCut425.portalInvC 395).take ((MixedFredCut425.portalInvC 395).length - 158)
+def portDV : Program := (MixedFredCut425.portalC 395).drop 158
+
+theorem pf1V : (MixedFredCut425.portalInvC 395).drop ((MixedFredCut425.portalInvC 395).length - 158) = tlFV := by
+  decide +kernel
+theorem pr2V : (MixedFredCut425.portalC 395).take 158 = tlRV := by decide +kernel
+
+theorem portalInv_splitV : MixedFredCut425.portalInvC 395 = portalInvMV ++ tlFV := by
+  rw [← pf1V]; exact (List.take_append_drop _ _).symm
+
+theorem portal_splitTV : MixedFredCut425.portalC 395 = tlRV ++ portDV := by
+  rw [← pr2V]; exact (List.take_append_drop _ _).symm
+
+/-! ### `leave15EC e1` = head ++ `fE 410 ps8V` ++ close -/
+
+def leaveA_lenV : Nat := (MixedFredCut425.leave15EC e1).length - MixedFredCut425.K15E e1 - 24
+def leaveAV : Program := (MixedFredCut425.leave15EC e1).take leaveA_lenV
+def leaveBV : Program := (MixedFredCut425.leave15EC e1).drop (leaveA_lenV + 24)
+def leaveXV : Program := leaveAV ++ leaveBV
+def midZV : Program := leaveBV ++ (W3_Walk395.ParkEndpoint395.parkP395 ++ portalInvMV)
+
+theorem leave_split_ofV (h : ((MixedFredCut425.leave15EC e1).drop leaveA_lenV).take 24 = fE 410 ps8V) :
+    MixedFredCut425.leave15EC e1 = leaveAV ++ (fE 410 ps8V ++ leaveBV) := by
+  have h3 : ((MixedFredCut425.leave15EC e1).drop leaveA_lenV).drop 24 = leaveBV := by
+    simp only [leaveBV, List.drop_drop, Nat.add_comm]
+  have e : (MixedFredCut425.leave15EC e1).drop leaveA_lenV = fE 410 ps8V ++ leaveBV := by
+    rw [← List.take_append_drop 24 ((MixedFredCut425.leave15EC e1).drop leaveA_lenV), h, h3]
+  conv_lhs => rw [← List.take_append_drop leaveA_lenV (MixedFredCut425.leave15EC e1)]
+  rw [e]; rfl
+
+/-- `leave15EC e1` is an opaque head followed by the short close (low swaps, then `leaveClose15E`). -/
+private def leaveTV : Program :=
+  GateMirror.forward (leaveLowClose15E (start15E e1) ++ leaveClose15E (start15E e1))
+private def leaveTCV : Program :=
+  leaveTV.take (leaveTV.length - MixedFredCut425.K15E e1 - 6) ++ leaveTV.drop (leaveTV.length - MixedFredCut425.K15E e1)
+
+private theorem leave_after_suffixV (s : Nat) :
+    ∃ Z, Z ++ (leaveLowClose15E s ++ leaveClose15E s) = afterRow15E s := by
+  refine ⟨tailD0_15E s ++ tailD1_15ESel s ++ [.cx (e015E s + 4) 1559] ++ tailE0_15E s ++
+    [.cx (a015E s + lows15E s - 2) 1559] ++ chainMid15E s ++ [.cx (a015E s + lows15E s - 2) 1559] ++
+    (let L := lows15E s; let top := a015E s + L - 2; let H := liveW15E s - L
+     let hi := (List.range H).map fun i => bankW15E s (L + i)
+     let seq2 := (List.range (L - 1)).map (b015E s - 1 + ·)
+     Partial.xsG hi.reverse ++ [.x top, .x 1558, .make 1556 1557 1558, .x 1558] ++ Partial.xsG seq2 ++
+     Partial.chainG (1558 + ·) (b015E s - 1 + ·) [.cx (1558 + (L - 1)) 1556, .x 1556] 0 (L - 1) ++
+     Partial.xsG seq2.reverse ++ [.x 1558]), ?_⟩
+  unfold afterRow15E tailE1_15E; simp only [List.append_assoc]
+
+private theorem leave_tailV : ∃ Y : Program, MixedFredCut425.leave15EC e1 = Y ++ leaveTCV := by
+  obtain ⟨Z, hZ⟩ := leave_after_suffixV (start15E e1)
+  have hP : leaveP15E e1 = (GateMirror.forward (beforeRow15E (start15E e1)) ++ barrel15E (start15E e1) false ++
+      GateMirror.forward Z) ++ leaveTV := by
+    unfold leaveP15E leaveTV
+    rw [← hZ]
+    simp only [GateMirror.forward, List.map_append, List.append_assoc]
+  generalize GateMirror.forward (beforeRow15E (start15E e1)) ++ barrel15E (start15E e1) false ++
+      GateMirror.forward Z = Y at hP
+  refine ⟨Y, ?_⟩
+  have hK : MixedFredCut425.K15E e1 + 6 ≤ leaveTV.length := by decide +kernel
+  unfold MixedFredCut425.leave15EC leaveTCV
+  rw [hP, drop_tail_appendV Y leaveTV _ (by omega), Nat.sub_sub, Nat.sub_sub,
+    take_tail_appendV Y leaveTV _ hK, List.append_assoc]
+
+/-- `24`, with a dummy argument: below it keeps a free variable in the term, so the kernel compares the two
+subtractions argument by argument instead of evaluating the closed `List.length`. -/
+private def const24V (_ : Nat) : Nat := 24
+private def tailIdxV (L : Program) (K x : Nat) : Nat := L.length - K - const24V x
+
+private theorem leaveA_len_eqV (x : Nat) :
+    leaveA_lenV = tailIdxV (MixedFredCut425.leave15EC e1) (MixedFredCut425.K15E e1) x := rfl
+
+private theorem leaveB_tail_ofV (L Y T : Program) (K : Nat) (hL : L = Y ++ T) (hK : K + 24 ≤ T.length) :
+    (L.drop (tailIdxV L K 0)).take 24 = (T.drop (T.length - (K + 24))).take 24 ∧
+    L.drop (tailIdxV L K 0 + 24) = T.drop (T.length - K) := by
+  subst hL
+  unfold tailIdxV const24V
+  refine ⟨?_, ?_⟩
+  · rw [Nat.sub_sub, drop_tail_appendV Y T _ hK]
+  · have e : (Y ++ T).length - K - 24 + 24 = (Y ++ T).length - K := by
+      rw [List.length_append]; omega
+    rw [e, drop_tail_appendV Y T _ (by omega)]
+
+private theorem leaveB_tailV : ((MixedFredCut425.leave15EC e1).drop leaveA_lenV).take 24 =
+      (leaveTCV.drop (leaveTCV.length - (MixedFredCut425.K15E e1 + 24))).take 24 ∧
+    leaveBV = leaveTCV.drop (leaveTCV.length - MixedFredCut425.K15E e1) := by
+  obtain ⟨Y, hY⟩ := leave_tailV
+  have hK : MixedFredCut425.K15E e1 + 24 ≤ leaveTCV.length := by decide +kernel
+  have h := leaveB_tail_ofV _ Y leaveTCV _ hY hK
+  rw [← leaveA_len_eqV 0] at h
+  exact h
+
+theorem leave_factsV : ((MixedFredCut425.leave15EC e1).drop leaveA_lenV).take 24 = fE 410 ps8V ∧
+    (MixedFredCut425.wl (fE 410 ps8V)).all (fun q => !(StairLoan.maskOf (MixedFredCut425.wl midZV)).testBit q) = true := by
+  rw [leaveB_tailV.1, midZV, leaveB_tailV.2]
+  decide +kernel
+
+theorem leave_splitV : MixedFredCut425.leave15EC e1 = leaveAV ++ (fE 410 ps8V ++ leaveBV) :=
+  leave_split_ofV leave_factsV.1
+
+theorem midZ_disjV : Disjoint (wires (fE 410 ps8V)) (wires midZV) := disj_mask _ _ leave_factsV.2
+theorem mc_L8V : measurementCount (fE 410 ps8V) = 0 := by decide
+theorem tc_L8V : toffoliCount (fE 410 ps8V) = 8 := by decide
+
+/-! ### `unleave15EC e1` = head ++ `fE 410 ps8V.reverse` ++ rest -/
+
+def unAV : Program := (MixedFredCut425.unleave15EC e1).take (MixedFredCut425.K15E e1)
+def unBV : Program := (MixedFredCut425.unleave15EC e1).drop (MixedFredCut425.K15E e1 + 24)
+def unleaveXV : Program := unAV ++ unBV
+def midRTV : Program := portDV ++ (W3_Walk395.ParkEndpoint395.parkInvP395 ++ unAV)
+
+theorem unleave_factsV :
+    ((MixedFredCut425.unleave15EC e1).drop (MixedFredCut425.K15E e1)).take 24 = fE 410 ps8V.reverse ∧
+    (MixedFredCut425.wl (fE 410 ps8V.reverse)).all
+      (fun q => !(StairLoan.maskOf (MixedFredCut425.wl midRTV)).testBit q) = true := by
+  decide +kernel
+
+theorem unleave_splitV : MixedFredCut425.unleave15EC e1 = unAV ++ (fE 410 ps8V.reverse ++ unBV) := by
+  have h1 := (List.take_append_drop (MixedFredCut425.K15E e1) (MixedFredCut425.unleave15EC e1)).symm
+  have h2 := (List.take_append_drop 24 ((MixedFredCut425.unleave15EC e1).drop (MixedFredCut425.K15E e1))).symm
+  rw [unleave_factsV.1, List.drop_drop] at h2
+  rw [h2] at h1; exact h1
+
+theorem midRT_disjV : Disjoint (wires (fE 410 ps8V.reverse)) (wires midRTV) := disj_mask _ _ unleave_factsV.2
+
+/-! ### The orient: kept part and the 60 cancelled swaps -/
+
+def orientOV : Program :=
+  FlipSwap.flipSwap 410 ((List.range 58).map (411 + ·)) ((List.range 58).map (786 + ·))
+def restOV : List (Wire × Wire) := ps8V ++ (sharedV ++ [topV])
+def oHV : Program := orientOV.take 58
+def oM1V : Program := (orientOV.drop 58).take 58
+def oM2V : Program := orientOV.drop 116
+def oxV : Program := restOV.map fun p => Instr.CX p.2 p.1
+def oyV : Program := restOV.map fun p => Instr.CCX 410 p.1 p.2
+def F8V : Program := ps8V.flatMap (fR 410)
+def FSV : Program := sharedV.flatMap (fR 410)
+def FTV : Program := fR 410 topV
+def FGV : Program := F8V ++ (FSV ++ FTV)
+
+theorem orient_flipV : W3_Walk395.orient395Phys =
+    FlipSwap.flipSwap 410 ((List.range 118).map (411 + ·)) ((List.range 118).map (786 + ·)) := by
+  decide +kernel
+
+theorem orient_factsV :
+    FlipSwap.flipSwap 410 ((List.range 118).map (411 + ·)) ((List.range 118).map (786 + ·)) =
+      oHV ++ (oxV ++ (oM1V ++ (oyV ++ (oM2V ++ oxV)))) ∧
+    niMask oxV oM1V = true ∧ niMask (oxV ++ oyV) oM2V = true ∧ orientOV.all isGate = true ∧
+    niMask orientOV FGV = true ∧ niMask WxV (F8V ++ FSV) = true ∧
+    niMask (fE 410 (topV :: sharedV.reverse)) F8V = true ∧
+    niMask (orientOV ++ (F8V ++ FSV)) WrV = true ∧ niMask FTV (fE 410 sharedV) = true := by
+  decide +kernel
+
+theorem goodOV : Good [410] restOV ∧ Good [410] ps8V ∧ Good [410] sharedV := by
+  unfold Good
+  exact ⟨StairLoan.nodup_of_mask _ (by decide +kernel), StairLoan.nodup_of_mask _ (by decide +kernel),
+    StairLoan.nodup_of_mask _ (by decide +kernel)⟩
+
+theorem orient_gateV : GateOnly orientOV := fun i hi => List.all_eq_true.mp orient_factsV.2.2.2.1 i hi
+
+theorem physOV : Eqv W3_Walk395.orient395Phys (orientOV ++ FGV) := by
+  obtain ⟨hP, n1, n2, _, _, _, _, _, _⟩ := orient_factsV
+  have gX : GateOnly oxV := gate_map _ _ (fun _ => rfl)
+  have gY : GateOnly oyV := gate_map _ _ (fun _ => rfl)
+  have gO : GateOnly orientOV := orient_gateV
+  have gM1 : GateOnly oM1V := fun i hi => gO i (List.mem_of_mem_drop (List.mem_of_mem_take hi))
+  have gM2 : GateOnly oM2V := fun i hi => gO i (List.mem_of_mem_drop hi)
+  have c1 := commP oxV oM1V gX gM1 (niMask_sound _ _ n1)
+  have c2 := commP (oxV ++ oyV) oM2V (gate_app.mpr ⟨gX, gY⟩) gM2 (niMask_sound _ _ n2)
+  have hT : passT 410 restOV = oxV ++ oyV ++ oxV := rfl
+  have hs := passT_seq 410 restOV goodOV.1
+  have hF : restOV.flatMap (fR 410) = FGV := by
+    simp only [restOV, FGV, F8V, FSV, FTV, List.flatMap_append, List.flatMap_cons, List.flatMap_nil,
+      List.append_nil]
+  have hO : orientOV = oHV ++ (oM1V ++ oM2V) := by
+    unfold oHV oM1V oM2V
+    rw [show (116 : Nat) = 58 + 58 from rfl, ← List.drop_drop, List.take_append_drop,
+      List.take_append_drop]
+  rw [orient_flipV, hP]
+  have s1 : Eqv (oHV ++ (oxV ++ (oM1V ++ (oyV ++ (oM2V ++ oxV)))))
+      (oHV ++ (oM1V ++ ((oxV ++ oyV) ++ (oM2V ++ oxV)))) := by
+    have e : oxV ++ (oM1V ++ (oyV ++ (oM2V ++ oxV))) = (oxV ++ oM1V) ++ (oyV ++ (oM2V ++ oxV)) := by
+      simp only [List.append_assoc]
+    have e' : oM1V ++ ((oxV ++ oyV) ++ (oM2V ++ oxV)) = (oM1V ++ oxV) ++ (oyV ++ (oM2V ++ oxV)) := by
+      simp only [List.append_assoc]
+    rw [e, e']
+    exact Eqv.appR (Eqv.appL c1 (gate_app.mpr ⟨gX, gM1⟩) (gate_app.mpr ⟨gM1, gX⟩))
+  have s2 : Eqv (oHV ++ (oM1V ++ ((oxV ++ oyV) ++ (oM2V ++ oxV))))
+      (oHV ++ (oM1V ++ (oM2V ++ passT 410 restOV))) := by
+    have e : (oxV ++ oyV) ++ (oM2V ++ oxV) = ((oxV ++ oyV) ++ oM2V) ++ oxV := by
+      simp only [List.append_assoc]
+    have e' : oM2V ++ passT 410 restOV = (oM2V ++ (oxV ++ oyV)) ++ oxV := by
+      rw [hT]; simp only [List.append_assoc]
+    rw [e, e']
+    exact Eqv.appR (Eqv.appR (Eqv.appL c2 (gate_app.mpr ⟨gate_app.mpr ⟨gX, gY⟩, gM2⟩)
+      (gate_app.mpr ⟨gM2, gate_app.mpr ⟨gX, gY⟩⟩)))
+  have s3 : Eqv (oHV ++ (oM1V ++ (oM2V ++ passT 410 restOV))) (orientOV ++ FGV) := by
+    have e : oHV ++ (oM1V ++ (oM2V ++ passT 410 restOV)) = orientOV ++ passT 410 restOV := by
+      rw [hO]; simp only [List.append_assoc]
+    rw [e, ← hF]
+    exact Eqv.appR hs
+  exact s1.trans (s2.trans s3)
+
+theorem physO_mcV : measurementCount W3_Walk395.orient395Phys = measurementCount (orientOV ++ FGV) := by
+  rw [W3_Walk395.orient395_counts.2.1]
+  exact (gate_mc (P := orientOV ++ FGV) (gate_app.mpr ⟨orient_gateV, gate_app.mpr ⟨gate_csl _ _,
+    gate_app.mpr ⟨gate_csl _ _, gate_cs _ _⟩⟩⟩)).symm
+
+theorem gFGV : GateOnly FGV := gate_app.mpr ⟨gate_csl _ _, gate_app.mpr ⟨gate_csl _ _, gate_cs _ _⟩⟩
+
+/-- `WxV` (the parity copy of the top pair) commutes with all 60 cancelled swaps. -/
+theorem wxFGV : Eqv (WxV ++ FGV) (FGV ++ WxV) := by
+  have n := orient_factsV.2.2.2.2.2.1
+  have gW : GateOnly WxV := by intro k hk; simp [WxV] at hk; rcases hk with rfl | rfl <;> rfl
+  have g8S : GateOnly (F8V ++ FSV) := gate_app.mpr ⟨gate_csl _ _, gate_csl _ _⟩
+  have c1 := commP WxV (F8V ++ FSV) gW g8S (niMask_sound _ _ n)
+  have c2 : Eqv (WxV ++ FTV) (FTV ++ WxV) :=
+    wswapX 410 528 903 1630 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  have e1 : WxV ++ FGV = (WxV ++ (F8V ++ FSV)) ++ FTV := by simp only [FGV, List.append_assoc]
+  have e2 : FGV ++ WxV = (F8V ++ FSV) ++ (FTV ++ WxV) := by simp only [FGV, List.append_assoc]
+  rw [e1, e2]
+  refine (Eqv.appL c1 (gate_app.mpr ⟨gW, g8S⟩) (gate_app.mpr ⟨g8S, gW⟩)).trans ?_
+  have e3 : ((F8V ++ FSV) ++ WxV) ++ FTV = (F8V ++ FSV) ++ (WxV ++ FTV) := by simp only [List.append_assoc]
+  rw [e3]
+  exact Eqv.appR c2
+
+/-! ### Forward exit -/
+
+def tailTV : Program := WxV ++ orientOV
+
+theorem exitT_factsV :
+    True ∧
+    toffoliCount tailTV = 57 ∧ measurementCount tailTV = 0 ∧ toffoliCount tlFV = 52 ∧ measurementCount tlFV = 0 ∧
+    gateSlots tailTV ≤ gateSlots tlFV + 354 ∧
+    (MixedFredCut425.wl tailTV).all (fun q =>
+      (StairLoan.maskOf (MixedFredCut425.wl (tlFV ++
+        FlipSwap.flipSwap 410 ((List.range 118).map (411 + ·)) ((List.range 118).map (786 + ·))))).testBit q) = true ∧
+    tailTV.all physicalGateCheck = true := by
+  decide +kernel
+
+theorem exitT_eqvV (R : Program) :
+    Eqv (leaveXV ++ (W3_Walk395.ParkEndpoint395.parkP395 ++ (portalInvMV ++ (tailTV ++ R))))
+      (MixedFredCut425.leave15EC e1 ++ (W3_Walk395.ParkEndpoint395.parkP395 ++
+        (MixedFredCut425.portalInvC 395 ++ (W3_Walk395.orient395Phys ++ R)))) := by
+  have g8 : GateOnly F8V := gate_csl _ _
+  have gS : GateOnly FSV := gate_csl _ _
+  have gT : GateOnly FTV := gate_cs _ _
+  have gO : GateOnly orientOV := orient_gateV
+  have gL : GateOnly (fE 410 ps8V) := gate_ce _ _
+  have gL' : GateOnly (fE 410 ps8V.reverse) := gate_ce _ _
+  have gT1 : GateOnly (fE 410 [topV]) := gate_ce _ _
+  have gT2 : GateOnly (fE 410 sharedV.reverse) := gate_ce _ _
+  have hTS : fE 410 (topV :: sharedV.reverse) = fE 410 [topV] ++ fE 410 sharedV.reverse :=
+    fE_cons 410 topV sharedV.reverse
+  have hR : MixedFredCut425.leave15EC e1 ++ (W3_Walk395.ParkEndpoint395.parkP395 ++
+        (MixedFredCut425.portalInvC 395 ++ (W3_Walk395.orient395Phys ++ R))) =
+      leaveAV ++ (fE 410 ps8V ++ (midZV ++ (fE 410 [topV] ++ (fE 410 sharedV.reverse ++
+        (WxV ++ (W3_Walk395.orient395Phys ++ R)))))) := by
+    rw [leave_splitV, portalInv_splitV]; unfold tlFV; rw [hTS]; simp only [midZV, List.append_assoc]
+  have hL : leaveXV ++ (W3_Walk395.ParkEndpoint395.parkP395 ++ (portalInvMV ++ (tailTV ++ R))) =
+      leaveAV ++ (midZV ++ (WxV ++ (orientOV ++ R))) := by
+    simp only [leaveXV, midZV, tailTV, List.append_assoc]
+  rw [hR, hL]
+  apply Eqv.symm
+  -- 1. the orient splits into the kept part and the 60 cancelled swaps
+  have s1 : Eqv (WxV ++ (W3_Walk395.orient395Phys ++ R)) (FGV ++ (WxV ++ (orientOV ++ R))) := by
+    have a := Eqv.appR (P := WxV) (Eqv.appLm (Q := R) physOV physO_mcV)
+    refine a.trans ?_
+    have c := commP orientOV FGV gO gFGV (niMask_sound _ _ orient_factsV.2.2.2.2.1)
+    have b : Eqv (WxV ++ ((orientOV ++ FGV) ++ R)) (WxV ++ ((FGV ++ orientOV) ++ R)) :=
+      Eqv.appR (Eqv.appL c (gate_app.mpr ⟨gO, gFGV⟩) (gate_app.mpr ⟨gFGV, gO⟩))
+    refine b.trans ?_
+    have gW : GateOnly WxV := by intro k hk; simp [WxV] at hk; rcases hk with rfl | rfl <;> rfl
+    have e1 : WxV ++ ((FGV ++ orientOV) ++ R) = (WxV ++ FGV) ++ (orientOV ++ R) := by
+      simp only [List.append_assoc]
+    have e2 : FGV ++ (WxV ++ (orientOV ++ R)) = (FGV ++ WxV) ++ (orientOV ++ R) := by
+      simp only [List.append_assoc]
+    rw [e1, e2]
+    exact Eqv.appL wxFGV (gate_app.mpr ⟨gW, gFGV⟩) (gate_app.mpr ⟨gFGV, gW⟩)
+  refine (Eqv.appR (Eqv.appR (Eqv.appR (Eqv.appR (Eqv.appR s1))))).trans ?_
+  -- 2. the lower-8 swaps travel left to `leave15EC e1`'s twins
+  set Q := WxV ++ (orientOV ++ R)
+  have s2 : Eqv (fE 410 [topV] ++ (fE 410 sharedV.reverse ++ (FGV ++ Q)))
+      (F8V ++ (fE 410 [topV] ++ (fE 410 sharedV.reverse ++ (FSV ++ (FTV ++ Q))))) := by
+    have c := commP (fE 410 (topV :: sharedV.reverse)) F8V (gate_ce _ _) g8
+      (niMask_sound _ _ orient_factsV.2.2.2.2.2.2.1)
+    rw [hTS] at c
+    have e1 : fE 410 [topV] ++ (fE 410 sharedV.reverse ++ (FGV ++ Q)) =
+        ((fE 410 [topV] ++ fE 410 sharedV.reverse) ++ F8V) ++ (FSV ++ (FTV ++ Q)) := by
+      simp only [FGV, List.append_assoc]
+    have e2 : F8V ++ (fE 410 [topV] ++ (fE 410 sharedV.reverse ++ (FSV ++ (FTV ++ Q)))) =
+        (F8V ++ (fE 410 [topV] ++ fE 410 sharedV.reverse)) ++ (FSV ++ (FTV ++ Q)) := by
+      simp only [List.append_assoc]
+    rw [e1, e2]
+    exact Eqv.appL c (gate_app.mpr ⟨gate_app.mpr ⟨gT1, gT2⟩, g8⟩) (gate_app.mpr ⟨g8, gate_app.mpr ⟨gT1, gT2⟩⟩)
+  refine (Eqv.appR (Eqv.appR (Eqv.appR s2))).trans ?_
+  set W := fE 410 [topV] ++ (fE 410 sharedV.reverse ++ (FSV ++ (FTV ++ Q)))
+  have hd : Disjoint (wires F8V) (wires midZV) := by
+    have h1 : wires F8V ⊆ wires (fE 410 ps8V) := sub_mask _ _ (by decide +kernel)
+    exact Finset.disjoint_of_subset_left h1 midZ_disjV
+  have s3 : Eqv (midZV ++ (F8V ++ W)) (F8V ++ (midZV ++ W)) := by
+    have c := (eqv_comm_disj F8V midZV (gate_mc g8) hd).symm
+    have hm : measurementCount (midZV ++ F8V) = measurementCount (F8V ++ midZV) := by
+      rw [measurementCount_append, measurementCount_append, Nat.add_comm]
+    have a := Eqv.appLm (Q := W) c hm
+    simpa only [List.append_assoc] using a
+  refine (Eqv.appR (Eqv.appR s3)).trans ?_
+  -- 3. cancel: lower 8, then the 51 shared pairs, then the top pair
+  have s4 : Eqv (fE 410 ps8V ++ (F8V ++ (midZV ++ W))) (midZV ++ W) := by
+    have r := fE_rev 410 ps8V goodOV.2.1
+    have k : Eqv (fE 410 ps8V ++ F8V) [] :=
+      (Eqv.appL r.symm gL gL').trans (cancel_rev 410 ps8V goodOV.2.1)
+    have a := eqv_drop_front k (gate_app.mpr ⟨gL, g8⟩) (midZV ++ W)
+    rwa [List.append_assoc] at a
+  refine (Eqv.appR s4).trans ?_
+  have s5 : Eqv W Q := by
+    have k1 := cancel_rev 410 sharedV goodOV.2.2
+    have k2 : Eqv (fE 410 [topV] ++ FTV) [] := cswap_cancel 410 528 903 (by decide) (by decide) (by decide)
+    have a1 : Eqv (fE 410 sharedV.reverse ++ (FSV ++ (FTV ++ Q))) (FTV ++ Q) := by
+      have a := eqv_drop_front k1 (gate_app.mpr ⟨gT2, gS⟩) (FTV ++ Q)
+      rwa [List.append_assoc] at a
+    have a2 : Eqv (fE 410 [topV] ++ (FTV ++ Q)) Q := by
+      have a := eqv_drop_front k2 (gate_app.mpr ⟨gT1, gT⟩) Q
+      rwa [List.append_assoc] at a
+    exact (Eqv.appR a1).trans a2
+  exact Eqv.appR (Eqv.appR s5)
+
+theorem exitT_relV (R : Program) :
+    Rel 120 (leaveXV ++ (W3_Walk395.ParkEndpoint395.parkP395 ++ (portalInvMV ++ (tailTV ++ R))))
+      (MixedFredCut425.leave15EC e1 ++ (W3_Walk395.ParkEndpoint395.parkP395 ++
+        (MixedFredCut425.portalInvC 395 ++ (W3_Walk395.orient395Phys ++ R)))) where
+  run_eq := exitT_eqvV R
+  mc_eq := by
+    have hl : measurementCount (MixedFredCut425.leave15EC e1) = measurementCount leaveXV := by
+      rw [leave_splitV, measurementCount_append, measurementCount_append, mc_L8V, Nat.zero_add, leaveXV,
+        measurementCount_append]
+    have h1 := exitT_factsV.2.2.1
+    have h2 := exitT_factsV.2.2.2.2.1
+    have h3 := W3_Walk395.orient395_counts.2.1
+    rw [portalInv_splitV]
+    simp only [measurementCount_append]; omega
+  tc_eq := by
+    have hl : toffoliCount (MixedFredCut425.leave15EC e1) = toffoliCount leaveXV + 8 := by
+      rw [leave_splitV]; simp [leaveXV, toffoliCount_append, tc_L8V]; omega
+    have h1 := exitT_factsV.2.1
+    have h2 := exitT_factsV.2.2.2.1
+    have h3 := W3_Walk395.orient395_counts.1
+    rw [portalInv_splitV]
+    simp only [toffoliCount_append]; omega
+  wires_sub := by
+    have hlw : wires leaveXV ⊆ wires (MixedFredCut425.leave15EC e1) := by
+      rw [leave_splitV]; intro q hq; simp [leaveXV, wires_append] at hq ⊢; tauto
+    have htw : wires tailTV ⊆ wires (tlFV ++ W3_Walk395.orient395Phys) := by
+      rw [orient_flipV]; exact sub_mask _ _ exitT_factsV.2.2.2.2.2.2.1
+    rw [portalInv_splitV]
+    intro q hq; simp only [wires_append, Finset.mem_union] at hq htw ⊢
+    rcases hq with h | h | h | h | h
+    · exact Or.inl (hlw h)
+    · exact Or.inr (Or.inl h)
+    · exact Or.inr (Or.inr (Or.inl (Or.inl h)))
+    · rcases Finset.mem_union.mp (htw h) with h' | h'
+      · exact Or.inr (Or.inr (Or.inl (Or.inr h')))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl h')))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr h)))
+  slots_le := by
+    have hlg : gateSlots leaveXV + gateSlots (fE 410 ps8V) = gateSlots (MixedFredCut425.leave15EC e1) := by
+      rw [leave_splitV]; simp [leaveXV, gateSlots_append]; omega
+    have hts := exitT_factsV.2.2.2.2.2.1
+    have hps := W3_Walk395.orient395_counts.2.2.1
+    rw [portalInv_splitV]
+    simp only [gateSlots_append]; omega
+  phys h := by
+    have hlp : GatePhysical (MixedFredCut425.leave15EC e1) → GatePhysical leaveXV := by
+      rw [leave_splitV]; intro hp; simp only [gatePhysical_append, leaveXV] at hp ⊢; exact ⟨hp.1, hp.2.2⟩
+    have htp : GatePhysical tailTV := physicalGateCheck_correct _ exitT_factsV.2.2.2.2.2.2.2
+    rw [portalInv_splitV] at h
+    simp only [gatePhysical_append] at h ⊢
+    exact ⟨hlp h.1, h.2.1, h.2.2.1.1, htp, h.2.2.2.2⟩
+
+/-! ### Reverse exit -/
+
+def headTV : Program := WrV ++ orientOV
+
+theorem rexitT_factsV :
+    True ∧
+    toffoliCount headTV = 57 ∧ measurementCount headTV = 0 ∧ toffoliCount tlRV = 52 ∧ measurementCount tlRV = 0 ∧
+    gateSlots headTV ≤ 354 + gateSlots tlRV ∧
+    (MixedFredCut425.wl headTV).all (fun q =>
+      (StairLoan.maskOf (MixedFredCut425.wl
+        (FlipSwap.flipSwap 410 ((List.range 118).map (411 + ·)) ((List.range 118).map (786 + ·)) ++ tlRV))).testBit q) = true ∧
+    headTV.all physicalGateCheck = true := by
+  decide +kernel
+
+theorem rexitT_eqvV (R : Program) :
+    Eqv (headTV ++ (portDV ++ (W3_Walk395.ParkEndpoint395.parkInvP395 ++ (unleaveXV ++ R))))
+      (W3_Walk395.orient395Phys ++ (MixedFredCut425.portalC 395 ++
+        (W3_Walk395.ParkEndpoint395.parkInvP395 ++ (MixedFredCut425.unleave15EC e1 ++ R)))) := by
+  have g8 : GateOnly F8V := gate_csl _ _
+  have gS : GateOnly FSV := gate_csl _ _
+  have gT : GateOnly FTV := gate_cs _ _
+  have gO : GateOnly orientOV := orient_gateV
+  have gW : GateOnly WrV := by intro k hk; simp [WrV] at hk; rcases hk with rfl | rfl <;> rfl
+  have gL' : GateOnly (fE 410 ps8V.reverse) := gate_ce _ _
+  have gT3 : GateOnly (fE 410 sharedV) := gate_ce _ _
+  have gT4 : GateOnly (fE 410 [topV]) := gate_ce _ _
+  have hR : W3_Walk395.orient395Phys ++ (MixedFredCut425.portalC 395 ++
+        (W3_Walk395.ParkEndpoint395.parkInvP395 ++ (MixedFredCut425.unleave15EC e1 ++ R))) =
+      W3_Walk395.orient395Phys ++ (WrV ++ (fE 410 sharedV ++ (fE 410 [topV] ++
+        (midRTV ++ (fE 410 ps8V.reverse ++ (unBV ++ R)))))) := by
+    rw [portal_splitTV, unleave_splitV]; unfold tlRV; rw [fE_app]
+    simp only [midRTV, List.append_assoc]
+  have hL : headTV ++ (portDV ++ (W3_Walk395.ParkEndpoint395.parkInvP395 ++ (unleaveXV ++ R))) =
+      WrV ++ (orientOV ++ (midRTV ++ (unBV ++ R))) := by
+    simp only [headTV, midRTV, unleaveXV, List.append_assoc]
+  rw [hR, hL]
+  apply Eqv.symm
+  set X := fE 410 sharedV ++ (fE 410 [topV] ++ (midRTV ++ (fE 410 ps8V.reverse ++ (unBV ++ R))))
+  -- 1. split the orient, move `WrV` to the front
+  have s1 : Eqv (W3_Walk395.orient395Phys ++ (WrV ++ X)) (WrV ++ (orientOV ++ (F8V ++ (FSV ++ (FTV ++ X))))) := by
+    have a := Eqv.appLm (Q := WrV ++ X) physOV physO_mcV
+    refine a.trans ?_
+    have wt : Eqv (FTV ++ WrV) (WrV ++ FTV) :=
+      wswap 410 528 903 1630 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    have gK : GateOnly (orientOV ++ (F8V ++ FSV)) := gate_app.mpr ⟨gO, gate_app.mpr ⟨g8, gS⟩⟩
+    have c := commP (orientOV ++ (F8V ++ FSV)) WrV gK gW (niMask_sound _ _ orient_factsV.2.2.2.2.2.2.2.1)
+    have e1 : (orientOV ++ FGV) ++ (WrV ++ X) = (orientOV ++ (F8V ++ FSV)) ++ ((FTV ++ WrV) ++ X) := by
+      simp only [FGV, List.append_assoc]
+    rw [e1]
+    have b := Eqv.appR (P := orientOV ++ (F8V ++ FSV))
+      (Eqv.appL (Q := X) wt (gate_app.mpr ⟨gT, gW⟩) (gate_app.mpr ⟨gW, gT⟩))
+    refine b.trans ?_
+    have e2 : (orientOV ++ (F8V ++ FSV)) ++ ((WrV ++ FTV) ++ X) = ((orientOV ++ (F8V ++ FSV)) ++ WrV) ++ (FTV ++ X) := by
+      simp only [List.append_assoc]
+    have e3 : WrV ++ (orientOV ++ (F8V ++ (FSV ++ (FTV ++ X)))) = (WrV ++ (orientOV ++ (F8V ++ FSV))) ++ (FTV ++ X) := by
+      simp only [List.append_assoc]
+    rw [e2, e3]
+    exact Eqv.appL c (gate_app.mpr ⟨gK, gW⟩) (gate_app.mpr ⟨gW, gK⟩)
+  refine s1.trans ?_
+  -- 2. cancel the 51 shared pairs and the top pair against the portal head
+  set Y := midRTV ++ (fE 410 ps8V.reverse ++ (unBV ++ R))
+  have s2 : Eqv (FSV ++ (FTV ++ (fE 410 sharedV ++ (fE 410 [topV] ++ Y)))) Y := by
+    have c := commP FTV (fE 410 sharedV) gT gT3 (niMask_sound _ _ orient_factsV.2.2.2.2.2.2.2.2)
+    have a1 : Eqv (FSV ++ (FTV ++ (fE 410 sharedV ++ (fE 410 [topV] ++ Y))))
+        (FSV ++ (fE 410 sharedV ++ (FTV ++ (fE 410 [topV] ++ Y)))) := by
+      have e1 : FTV ++ (fE 410 sharedV ++ (fE 410 [topV] ++ Y)) =
+          (FTV ++ fE 410 sharedV) ++ (fE 410 [topV] ++ Y) := by simp only [List.append_assoc]
+      have e2 : fE 410 sharedV ++ (FTV ++ (fE 410 [topV] ++ Y)) =
+          (fE 410 sharedV ++ FTV) ++ (fE 410 [topV] ++ Y) := by simp only [List.append_assoc]
+      rw [e1, e2]
+      exact Eqv.appR (Eqv.appL c (gate_app.mpr ⟨gT, gT3⟩) (gate_app.mpr ⟨gT3, gT⟩))
+    have k1 : Eqv (FSV ++ fE 410 sharedV) [] :=
+      (Eqv.appR (fE_rev 410 sharedV goodOV.2.2).symm).trans (cancel_fwd 410 sharedV goodOV.2.2)
+    have a2 : Eqv (FSV ++ (fE 410 sharedV ++ (FTV ++ (fE 410 [topV] ++ Y)))) (FTV ++ (fE 410 [topV] ++ Y)) := by
+      have a := eqv_drop_front k1 (gate_app.mpr ⟨gS, gT3⟩) (FTV ++ (fE 410 [topV] ++ Y))
+      rwa [List.append_assoc] at a
+    have k2 : Eqv (FTV ++ fE 410 [topV]) [] := cswap_cancel' 410 528 903 (by decide) (by decide) (by decide)
+    have a3 : Eqv (FTV ++ (fE 410 [topV] ++ Y)) Y := by
+      have a := eqv_drop_front k2 (gate_app.mpr ⟨gT, gT4⟩) Y
+      rwa [List.append_assoc] at a
+    exact a1.trans (a2.trans a3)
+  refine (Eqv.appR (Eqv.appR (Eqv.appR s2))).trans ?_
+  -- 3. the lower-8 swaps travel right to `unleave15EC e1`'s twins
+  have hd : Disjoint (wires F8V) (wires midRTV) := by
+    have h1 : wires F8V ⊆ wires (fE 410 ps8V.reverse) := sub_mask _ _ (by decide +kernel)
+    exact Finset.disjoint_of_subset_left h1 midRT_disjV
+  have s3 : Eqv (F8V ++ Y) (midRTV ++ (unBV ++ R)) := by
+    have c := eqv_comm_disj F8V midRTV (gate_mc g8) hd
+    have hm : measurementCount (F8V ++ midRTV) = measurementCount (midRTV ++ F8V) := by
+      rw [measurementCount_append, measurementCount_append, Nat.add_comm]
+    have a := Eqv.appLm (Q := fE 410 ps8V.reverse ++ (unBV ++ R)) c hm
+    have k := cancel_fwd 410 ps8V goodOV.2.1
+    have b : Eqv (midRTV ++ (F8V ++ (fE 410 ps8V.reverse ++ (unBV ++ R)))) (midRTV ++ (unBV ++ R)) := by
+      have a' := eqv_drop_front k (gate_app.mpr ⟨g8, gL'⟩) (unBV ++ R)
+      rw [List.append_assoc] at a'
+      exact Eqv.appR a'
+    have e1 : F8V ++ Y = (F8V ++ midRTV) ++ (fE 410 ps8V.reverse ++ (unBV ++ R)) := by
+      simp only [Y, List.append_assoc]
+    rw [e1]
+    refine a.trans ?_
+    simpa only [List.append_assoc] using b
+  exact Eqv.appR (Eqv.appR s3)
+
+theorem rexitT_relV (R : Program) :
+    Rel 120 (headTV ++ (portDV ++ (W3_Walk395.ParkEndpoint395.parkInvP395 ++ (unleaveXV ++ R))))
+      (W3_Walk395.orient395Phys ++ (MixedFredCut425.portalC 395 ++
+        (W3_Walk395.ParkEndpoint395.parkInvP395 ++ (MixedFredCut425.unleave15EC e1 ++ R)))) where
+  run_eq := rexitT_eqvV R
+  mc_eq := by
+    have gL : GateOnly (fE 410 ps8V.reverse) := gate_ce _ _
+    have h0 := gate_mc gL
+    have h1 := rexitT_factsV.2.2.1
+    have h2 := rexitT_factsV.2.2.2.2.1
+    have h3 := W3_Walk395.orient395_counts.2.1
+    rw [portal_splitTV, unleave_splitV]
+    simp only [unleaveXV, measurementCount_append]; omega
+  tc_eq := by
+    have h0 : toffoliCount (fE 410 ps8V.reverse) = 8 := by decide
+    have h1 := rexitT_factsV.2.1
+    have h2 := rexitT_factsV.2.2.2.1
+    have h3 := W3_Walk395.orient395_counts.1
+    rw [portal_splitTV, unleave_splitV]
+    simp only [unleaveXV, toffoliCount_append]; omega
+  wires_sub := by
+    have hhw : wires headTV ⊆ wires (W3_Walk395.orient395Phys ++ tlRV) := by
+      rw [orient_flipV]; exact sub_mask _ _ rexitT_factsV.2.2.2.2.2.2.1
+    rw [portal_splitTV, unleave_splitV]
+    intro q hq
+    simp only [unleaveXV, wires_append, Finset.mem_union] at hq hhw ⊢
+    rcases hq with h | h | h | (h | h) | h
+    · rcases Finset.mem_union.mp (hhw h) with h' | h'
+      · exact Or.inl h'
+      · exact Or.inr (Or.inl (Or.inl h'))
+    · exact Or.inr (Or.inl (Or.inr h))
+    · exact Or.inr (Or.inr (Or.inl h))
+    · exact Or.inr (Or.inr (Or.inr (Or.inl (Or.inl h))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inl (Or.inr (Or.inr h)))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr h)))
+  slots_le := by
+    have h1 := rexitT_factsV.2.2.2.2.2.1
+    have h2 := W3_Walk395.orient395_counts.2.2.1
+    rw [portal_splitTV, unleave_splitV]
+    simp only [unleaveXV, gateSlots_append]; omega
+  phys h := by
+    have hp : GatePhysical headTV := physicalGateCheck_correct _ rexitT_factsV.2.2.2.2.2.2.2
+    rw [portal_splitTV, unleave_splitV] at h
+    simp only [unleaveXV, gatePhysical_append] at h ⊢
+    exact ⟨hp, h.2.1.2, h.2.2.1, ⟨h.2.2.2.1.1, h.2.2.2.1.2.2⟩, h.2.2.2.2⟩
+
+end ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.Exit395
+end
+
+section
+-- Exit395Lift
+/-!
+# The exit-395 cancel in the entry (`-240 T`)
+
+`mixedTrue395FX` / `mixedTrue395RX` are `mixedTrue395F` / `mixedTrue395R` with the exit-395 orient cancel
+(`Exit395.exitT_relV` / `Exit395.rexitT_relV`, 120 T each). Each true walk enters the entry once (`divideQ1524X`,
+`multiplyQ1524X`), so `programQ1524X` runs exactly like `programQ1524` with 240 fewer Toffolis, the same
+measurements, a subset of its wires, no more slots, and is physical whenever `programQ1524` is
+(`programQ1524X_rel`). `rel395_renameOn` carries `Rel` through a rename that is injective on the larger
+program's wires; `phasePlace` is such a rename on sound programs (`rel395_phasePlace`).
+-/
+
+set_option autoImplicit false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 30000
+
+open private ECDSAAdd.Entrant.W3_ContractsA.sound_walkTrue395 from ECDSAAdd.Submission.Entrant.Wave3Initial
+open private ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR
+  from ECDSAAdd.Submission.Entrant.MainM0
+
+namespace ECDSAAdd.Entrant.W3_Assembly
+open ECDSAAdd Arithmetic Challenge RecordedQuantum MappedCompressed Secp256k1 BalancedField
+open Baselines ControlledPointLayout CompressedPointDialog
+open StairPhysicalLayout StairSiteAvoidance Stair44PointMap Stair44Outer
+open StairConcreteAssembly StairPacket
+open W3_Roles W3_Walk395 W3_OuterSquare
+
+/-- `Rel` survives a rename that is injective on the wires of the larger program. -/
+theorem rel395_renameOn {k : Nat} {P Q : Program} (f : Wire → Wire) (h : Shadow20.MergeCut.Rel k P Q)
+    (hf : ∀ a ∈ wires Q, ∀ b ∈ wires Q, f a = f b → a = b) :
+    Shadow20.MergeCut.Rel k (renameProgram f P) (renameProgram f Q) where
+  run_eq m s := ECDSAAdd.run_rename_eq_of_eq f (wires Q) hf P Q h.wires_sub (Finset.Subset.refl _) m m
+    (pullState f s) s rfl (fun _ _ => rfl) (h.run_eq m (pullState f s))
+  mc_eq := by rw [(renameProgram_counts f P).2, (renameProgram_counts f Q).2, h.mc_eq]
+  tc_eq := by rw [(renameProgram_counts f P).1, (renameProgram_counts f Q).1, h.tc_eq]
+  wires_sub := by
+    rw [renameProgram_support, renameProgram_support]
+    exact Finset.image_subset_image h.wires_sub
+  slots_le := by rw [Baselines.rename_gateSlots, Baselines.rename_gateSlots]; exact h.slots_le
+  phys hq := gatePhysical_rename_support f P
+    (fun a ha b hb => hf a (h.wires_sub ha) b (h.wires_sub hb))
+    (h.phys (StairPhysicalV3.unrename_physical f Q hq))
+
+theorem rel395_rename {k : Nat} {P Q : Program} (f : Wire → Wire) (hf : Function.Injective f)
+    (h : Shadow20.MergeCut.Rel k P Q) : Shadow20.MergeCut.Rel k (renameProgram f P) (renameProgram f Q) :=
+  rel395_renameOn f h (fun _ _ _ _ e => hf e)
+
+theorem rel395_phasePlace {k : Nat} {P Q : Program} (h : Shadow20.MergeCut.Rel k P Q)
+    (hQ : StairPhysicalV3.Sound Q) : Shadow20.MergeCut.Rel k (phasePlace P) (phasePlace Q) := by
+  have hw := StairRestSupport.placed_of_good (StairPhysicalV3.sound_phaseHost hQ).good
+  unfold phasePlace kernelPlace
+  exact rel395_renameOn _ (rel395_rename _ Rolling1588Lifetime.phaseHost.injective h)
+    (fun a ha b hb => StairPlacedDomain.wireFn2_injOn _ Baselines.layout_widths Baselines.layout_nodup
+      a (hw ha) b (hw hb))
+
+/-! ### The two true walks -/
+
+/-- `mixedTrue395F` up to its exit (`leave15EC e1 + parkP395 + portalInvC 395 + orient395Phys + ...`). -/
+def mixedTrue395Pre : Program :=
+  (Shadow20.MergeCut.interiorPrefixF true ++
+    edgesPreMid.flatMap (fun e => e.newF ++ Shadow20.MergeCut.interiorBodyF true e.right)).flatten ++
+  rebindShadow7Mid (midSpanRawF true) ++
+  ([Shadow7.routed ⟨5, by decide⟩ 1 14] ++
+    edgesPostMidTo395.flatMap (fun e => e.newF ++ Shadow20.MergeCut.interiorBodyF true e.right)).flatten
+
+/-- `mixedTrue395R` after its exit (`... + parkInvP395 + unleave15EC e1`). -/
+def mixedTrue395RSuf : Program :=
+  (Shadow20.MergeCut.interiorBodyR true (.end15 1) ++
+    edgesPostMidTo395Tail.reverse.flatMap (fun e => e.newR ++ Shadow20.MergeCut.interiorBodyR true e.left) ++
+    edge56.newR ++ [StairPacket.TickCut.Hosted.unroutedHigh ⟨5, by decide⟩ 1 14]).flatten ++
+  rebindShadow7Mid (midSpanRawR_exact true) ++
+  (Shadow20.MergeCut.interiorBodyR true (.short 1) ++
+    edgesPreMid.reverse.flatMap (fun e => e.newR ++ Shadow20.MergeCut.interiorBodyR true e.left) ++
+    Shadow20.MergeCut.interiorSuffixR).flatten
+
+/-- `mixedTrue395F` with the exit-395 orient cancel (`-120 T`). -/
+def mixedTrue395FX : Program :=
+  mixedTrue395Pre ++ (Shadow20.MergeCut.Exit395.leaveXV ++ (ParkEndpoint395.parkP395 ++
+    (Shadow20.MergeCut.Exit395.portalInvMV ++ (Shadow20.MergeCut.Exit395.tailTV ++
+      (Shadow20.MixedWindow.packW true 395 385 ++ Shadow7.exitLoadP 395 true)))))
+
+/-- `mixedTrue395R` with the exit-395 orient cancel (`-120 T`). -/
+def mixedTrue395RX : Program :=
+  Shadow7.exitRestoreP 395 true ++ (Shadow20.MixedWindow.unpackW true 395 385 ++
+    (Shadow20.MergeCut.Exit395.headTV ++ (Shadow20.MergeCut.Exit395.portDV ++
+      (ParkEndpoint395.parkInvP395 ++ (Shadow20.MergeCut.Exit395.unleaveXV ++ mixedTrue395RSuf)))))
+
+theorem mixedTrue395F_split : mixedTrue395F = mixedTrue395Pre ++
+    (Shadow20.MixedFredCut425.leave15EC Shadow20.MixedWindow425.e1 ++ (ParkEndpoint395.parkP395 ++
+      (Shadow20.MixedFredCut425.portalInvC 395 ++ (orient395Phys ++
+        (Shadow20.MixedWindow.packW true 395 385 ++ Shadow7.exitLoadP 395 true))))) := by
+  unfold mixedTrue395F mixedTrue395Pre
+  simp only [List.flatten_append, List.flatten_cons, List.flatten_nil, List.append_nil, List.append_assoc]
+
+theorem mixedTrue395R_split : mixedTrue395R = Shadow7.exitRestoreP 395 true ++
+    (Shadow20.MixedWindow.unpackW true 395 385 ++ (orient395Phys ++ (Shadow20.MixedFredCut425.portalC 395 ++
+      (ParkEndpoint395.parkInvP395 ++ (Shadow20.MixedFredCut425.unleave15EC Shadow20.MixedWindow425.e1 ++
+        mixedTrue395RSuf))))) := by
+  unfold mixedTrue395R mixedTrue395RSuf
+  simp only [List.flatten_append, List.flatten_cons, List.flatten_nil, List.append_nil, List.append_assoc]
+
+theorem mixedTrue395FX_rel : Shadow20.MergeCut.Rel 120 mixedTrue395FX mixedTrue395F := by
+  unfold mixedTrue395FX
+  rw [mixedTrue395F_split]
+  exact (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.refl _)
+    (Shadow20.MergeCut.Exit395.exitT_relV _)).cast (by omega)
+
+theorem mixedTrue395RX_rel : Shadow20.MergeCut.Rel 120 mixedTrue395RX mixedTrue395R := by
+  unfold mixedTrue395RX
+  rw [mixedTrue395R_split]
+  exact (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.refl _) (Shadow20.MergeCut.Rel.app
+    (Shadow20.MergeCut.Rel.refl _) (Shadow20.MergeCut.Exit395.rexitT_relV _))).cast (by omega)
+
+def walkTrue395FX : Program :=
+  renameProgram Stair44WalkMap.first (Rolling1588TickGap.forward true 1 15) ++
+  renameProgram Stair44WalkMap.rest (Rolling1588TickGap.forward true 16 29 ++ mixedTrue395FX)
+
+def walkTrue395RX : Program :=
+  renameProgram Stair44WalkMap.rest (mixedTrue395RX ++ Rolling1588.reverse true 16 29) ++
+  renameProgram Stair44WalkMap.first (Rolling1588.reverse true 1 15)
+
+theorem walkTrue395FX_rel : Shadow20.MergeCut.Rel 120 walkTrue395FX walkTrue395F := by
+  unfold walkTrue395FX walkTrue395F
+  exact (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.refl _)
+    (rel395_rename _ Stair44WalkMap.rest.injective
+      (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.refl _) mixedTrue395FX_rel))).cast (by omega)
+
+theorem walkTrue395RX_rel : Shadow20.MergeCut.Rel 120 walkTrue395RX walkTrue395R := by
+  unfold walkTrue395RX walkTrue395R
+  exact (Shadow20.MergeCut.Rel.app
+    (rel395_rename _ Stair44WalkMap.rest.injective
+      (Shadow20.MergeCut.Rel.app mixedTrue395RX_rel (Shadow20.MergeCut.Rel.refl _)))
+    (Shadow20.MergeCut.Rel.refl _)).cast (by omega)
+
+/-! ### The entry -/
+
+/-- `divideQ1524` with the forward exit-395 cancel (`-120 T`). -/
+def divideQ1524X : Program :=
+  phasePlace walkTrue395FX ++ phasePlace firstPack395Tail ++
+    kernelPlace entryFieldHostedQ1524 ++
+    phasePlace reverseEnd ++ phasePlace (walkFalse425ExtR 80) ++
+    phasePlace (renameProgram Stair44WalkMap.first (FrontierEntry1591NativeH.inverse base))
+
+/-- `multiplyQ1524` with the reverse exit-395 cancel (`-120 T`). -/
+def multiplyQ1524X (k : Nat) : Program :=
+  phasePlace (walkFalse425ExtF 79) ++ phasePlace forwardEnd ++
+    kernelPlace exitFieldHostedQ1524 ++
+    phasePlace firstUnpack395Head ++ phasePlace walkTrue395RX ++
+    exitX1524 k
+
+def genericQ1524X (sq : SquareStage) (cx cy : Fp) : Program :=
+  encodeY (EntryFuseOdd.entryYAllOdd layout (-cy)) ++
+    entryX1524 (-cx) ++
+    divideQ1524X ++ sq.sqProg (ReflectionE1.correction cx) ++ multiplyQ1524X cx.val ++
+    encodeY (EntryFuseOdd.exitYAllOdd layout cy)
+
+def borrowGenericQ1524X (sq : SquareStage) (cx cy : Fp) : Program :=
+  renameProgram (Equiv.swap layout.doubleSelect layout.control)
+    (renameProgram (FlagTop.rho layout) (genericQ1524X sq cx cy))
+
+def finiteQ1524X (sq : SquareStage) (C : Point) (cx cy : Fp) : Program :=
+  encode (FlagTop.stageNew layout C (FlagEntry.pkW layout) ++
+    AboveFieldPointDevelop.encode C ++ AboveFieldPointDevelop.eraseB) ++
+    borrowGenericQ1524X sq cx cy ++
+    encode (AboveFieldPointDevelop.loadB ++ AboveFieldPointDevelop.decode C ++
+      ControlPointEncodingDevelop.borrowOut C)
+
+def programQ1524X (sq : SquareStage) (C : Point) : Program :=
+  match C with
+  | .zero => []
+  | @WeierstrassCurve.Affine.Point.some _ _ _ cx cy hc =>
+      renameProgram (Wrapper5.U layout) (finiteQ1524X sq (.some hc) cx cy)
+
+/-- The Wave 3 entry with the exit-395 orient cancel (`programQ1524` minus 240 Toffolis). -/
+def entryQ1524X (sq : SquareStage) : Challenge.Entry :=
+  fun C => normalizeProgram (programQ1524X sq C)
+
+theorem divideQ1524X_rel : Shadow20.MergeCut.Rel 120 divideQ1524X divideQ1524 := by
+  unfold divideQ1524X divideQ1524
+  exact (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app
+    (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app
+      (rel395_phasePlace walkTrue395FX_rel ECDSAAdd.Entrant.W3_ContractsA.sound_walkTrue395.1)
+      (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _))
+    (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _)).cast (by omega)
+
+theorem multiplyQ1524X_rel (k : Nat) : Shadow20.MergeCut.Rel 120 (multiplyQ1524X k) (multiplyQ1524 k) := by
+  unfold multiplyQ1524X multiplyQ1524
+  exact (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.refl _)
+    (rel395_phasePlace walkTrue395RX_rel ECDSAAdd.Entrant.W3_ContractsA.sound_walkTrue395.2.1))
+    (Shadow20.MergeCut.Rel.refl _)).cast (by omega)
+
+theorem genericQ1524X_rel (sq : SquareStage) (cx cy : Fp) :
+    Shadow20.MergeCut.Rel 240 (genericQ1524X sq cx cy) (genericQ1524 sq cx cy) := by
+  unfold genericQ1524X genericQ1524
+  exact (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app
+    (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.refl _) divideQ1524X_rel)
+    (Shadow20.MergeCut.Rel.refl _)) (multiplyQ1524X_rel cx.val)) (Shadow20.MergeCut.Rel.refl _)).cast
+    (by omega)
+
+theorem programQ1524X_rel (sq : SquareStage) {cx cy : Fp} (hc : curve.toAffine.Nonsingular cx cy) :
+    Shadow20.MergeCut.Rel 240 (programQ1524X sq (.some hc)) (programQ1524 sq (.some hc)) := by
+  have hb : Shadow20.MergeCut.Rel 240 (borrowGenericQ1524X sq cx cy) (borrowGenericQ1524 sq cx cy) :=
+    rel395_rename _ (Equiv.swap _ _).injective (rel395_rename _ FlagTop.rho_injective (genericQ1524X_rel sq cx cy))
+  have hf : Shadow20.MergeCut.Rel 240 (finiteQ1524X sq (.some hc) cx cy) (finiteQ1524 sq (.some hc) cx cy) := by
+    unfold finiteQ1524X finiteQ1524
+    exact (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.refl _) hb)
+      (Shadow20.MergeCut.Rel.refl _)).cast (by omega)
+  exact rel395_rename _ (Wrapper5.U layout).injective hf
+
+theorem programQ1524X_run (sq : SquareStage) (C : Point) (m : List Bool) (s : State) :
+    run (programQ1524X sq C) m s = run (programQ1524 sq C) m s := by
+  cases C with
+  | zero => rfl
+  | @some cx cy hc => exact (programQ1524X_rel sq hc).run_eq m s
+
+theorem programQ1524X_wires (sq : SquareStage) (C : Point) :
+    wires (programQ1524X sq C) ⊆ wires (programQ1524 sq C) := by
+  cases C with
+  | zero => exact Finset.Subset.refl _
+  | @some cx cy hc => exact (programQ1524X_rel sq hc).wires_sub
+
+theorem programQ1524X_slots (sq : SquareStage) (C : Point) :
+    Challenge.gateSlots (programQ1524X sq C) ≤ Challenge.gateSlots (programQ1524 sq C) := by
+  cases C with
+  | zero => exact le_refl _
+  | @some cx cy hc => exact (programQ1524X_rel sq hc).slots_le
+
+end ECDSAAdd.Entrant.W3_Assembly
+end
+
+section
 -- ConditionalCertificate
 open private ECDSAAdd.Entrant.Stair44TailBounds.pmB
   ECDSAAdd.Entrant.Stair44TailBounds.pmapR_fast from ECDSAAdd.Submission.Entrant.MainP1
@@ -27851,10 +28667,12 @@ open private ECDSAAdd.Entrant.Stair44TailBounds.pmB
 # Wave 3 conditional correctness
 
 The two premises in `RequiredKernels` describe the division and multiplication stages.
-The resource bounds for `entryQ1524 sqBStage` are 2,024,902 Toffolis, 1,462,946 measurements,
-1,524 qubits and 72,000,000 slots. Their Q × T product is 3,085,950,648.
-The program has 2,024,903 `CCX` slots; the square's one repeated-control `CCX G0 G0 _`
-(`squareQ1524B_rc`) is turned into a `CX` by the entry's normalization.
+The resource bounds for `entryQ1524X sqBStage` are 2,024,662 Toffolis, 1,462,946 measurements,
+1,524 qubits and 72,000,000 slots. Their Q × T product is 3,085,584,888.
+`entryQ1524X` is `entryQ1524` with the exit-395 orient cancel: `programQ1524X_rel` relates the two programs
+(same run and measurements, 240 fewer `CCX`, a wire subset, no more slots).
+`programQ1524 sqBStage` has at most 2,024,903 `CCX` slots, so `programQ1524X` has at most 2,024,663; the square's
+one repeated-control `CCX G0 G0 _` (`squareQ1524B_rc`) is turned into a `CX` by the entry's normalization.
 -/
 
 section
@@ -28635,10 +29453,10 @@ theorem semanticQ1524B (C : Point) (b : Bool) (R : Point) :
 
 omit kernels
 
-/-- Exact Wave 3 Stage 2 `SqB` bounds (`Q = 1,524`, `T ≤ 2,024,902`, `M ≤ 1,462,946`, `S ≤ 72,000,000`):
-    **`Q × T = 3,085,950,648`** (`-3,814,890 Q × T` below promoted Wave 2A #1 `3,089,765,538`).
+/-- Exact Wave 3 Stage 2 `SqB` bounds with the exit-395 orient cancel (`Q = 1,524`, `T ≤ 2,024,662`,
+    `M ≤ 1,462,946`, `S ≤ 72,000,000`): **`Q × T = 3,085,584,888`** (`-365,760` below `3,085,950,648`).
     The Toffoli bound counts the normalized entry: one repeated-control `CCX` of the square becomes a `CX`. -/
-def boundsQ1524B72 : Challenge.Bounds := ⟨2024902, 1462946, 1524, 72000000⟩
+def boundsQ1524B72 : Challenge.Bounds := ⟨2024662, 1462946, 1524, 72000000⟩
 
 private theorem programQ1524B_pieceOK (C : Point) :
     PieceOK holes62 id (programQ1524 sqBStage C) := by
@@ -28659,12 +29477,13 @@ private theorem entryQ1524B_qubits_le (C : Point) :
   rw [Baselines.normalize_qubits]
   exact qubits_le_1524 (programQ1524B_pieceOK C)
 
-private theorem entryQ1524B_physical (C : Point) :
-    ∀ i ∈ entryQ1524 sqBStage C, Challenge.instructionValid i := by
-  have hGP : GatePhysical (programQ1524 sqBStage C) := by
+private theorem entryQ1524BX_physical (C : Point) :
+    ∀ i ∈ entryQ1524X sqBStage C, Challenge.instructionValid i := by
+  have hGP : GatePhysical (programQ1524X sqBStage C) := by
     cases C with
-    | zero => unfold programQ1524 GatePhysical; exact fun _ h => nomatch h
+    | zero => unfold programQ1524X GatePhysical; exact fun _ h => nomatch h
     | @some cx cy hc =>
+      refine (programQ1524X_rel sqBStage hc).phys ?_
       let C' : Point := .some hc
       have m := AboveFieldPointDevelop.middle_physical C' cx cy
       simp only [AboveFieldPointDevelop.middle, gatePhysical_append] at m
@@ -28688,11 +29507,11 @@ private theorem entryQ1524B_physical (C : Point) :
           (gatePhysical_rename _ FlagTop.rho_injective _ hgenP)
       · simp only [gatePhysical_append]
         exact ⟨⟨m.1.2, m.2⟩, ControlPointEncodingDevelop.borrowOut_physical hc⟩
-  exact Baselines.normalize_physical (programQ1524 sqBStage C) (by unfold GatePhysical at hGP; exact hGP)
+  exact Baselines.normalize_physical (programQ1524X sqBStage C) (by unfold GatePhysical at hGP; exact hGP)
 
-private theorem entryQ1524B_tm_le (C : Point) :
-    toffoliCount (entryQ1524 sqBStage C) ≤ 2024902 ∧
-    measurementCount (entryQ1524 sqBStage C) ≤ 1462946 := by
+private theorem entryQ1524BX_tm_le (C : Point) :
+    toffoliCount (entryQ1524X sqBStage C) ≤ 2024662 ∧
+    measurementCount (entryQ1524X sqBStage C) ≤ 1462946 := by
   have h0 := StairPacket.WindowParityCaller.metricsNC C
   cases C with
   | zero =>
@@ -28700,26 +29519,28 @@ private theorem entryQ1524B_tm_le (C : Point) :
     exact ⟨le_trans (Baselines.normalize_toffoli []) (by unfold toffoliCount; decide),
       by rw [Baselines.normalize_measurements]; unfold measurementCount; decide⟩
   | @some cx cy hc =>
-    change toffoliCount (normalizeProgram (programQ1524 sqBStage (.some hc))) ≤ 2024902 ∧
-      measurementCount (normalizeProgram (programQ1524 sqBStage (.some hc))) ≤ 1462946
-    have hne := Baselines.normalize_toffoli_exact (programQ1524 sqBStage (.some hc))
-    have hnm := Baselines.normalize_measurements (programQ1524 sqBStage (.some hc))
+    change toffoliCount (normalizeProgram (programQ1524X sqBStage (.some hc))) ≤ 2024662 ∧
+      measurementCount (normalizeProgram (programQ1524X sqBStage (.some hc))) ≤ 1462946
+    have hne := Baselines.normalize_toffoli_exact (programQ1524X sqBStage (.some hc))
+    have hnm := Baselines.normalize_measurements (programQ1524X sqBStage (.some hc))
+    have hX := programQ1524X_rel sqBStage hc
+    have htc := hX.tc_eq
     have hsq := sqBStage.counts (ReflectionE1.correction cx)
     have hdm := W3_ContractsA.div_mul_counts cx.val
     have hex := entryX1524_counts (-cx)
     have hT0 := h0.1
     have hM0 := h0.2.1
     -- The square's `CCX G0 G0 _` survives every rename, so normalization removes one Toffoli.
-    have hrc : 1 ≤ Baselines.repeatedControls (programQ1524 sqBStage (.some hc)) := by
+    have hrc : 1 ≤ Baselines.repeatedControls (programQ1524X sqBStage (.some hc)) := by
       have s := W3_SquareB.squareQ1524B_rc (ReflectionE1.correction cx)
-      have hg : 1 ≤ Baselines.repeatedControls (genericQ1524 sqBStage cx cy) := by
-        simp only [genericQ1524, SquareOdd.rc_append]
+      have hg : 1 ≤ Baselines.repeatedControls (genericQ1524X sqBStage cx cy) := by
+        simp only [genericQ1524X, SquareOdd.rc_append]
         dsimp only [sqBStage]
         omega
-      have hb : 1 ≤ Baselines.repeatedControls (borrowGenericQ1524 sqBStage cx cy) :=
+      have hb : 1 ≤ Baselines.repeatedControls (borrowGenericQ1524X sqBStage cx cy) :=
         hg.trans ((SquareOdd.rc_rename _ _).trans (SquareOdd.rc_rename _ _))
-      have hf : 1 ≤ Baselines.repeatedControls (finiteQ1524 sqBStage (.some hc) cx cy) := by
-        simp only [finiteQ1524, SquareOdd.rc_append]
+      have hf : 1 ≤ Baselines.repeatedControls (finiteQ1524X sqBStage (.some hc) cx cy) := by
+        simp only [finiteQ1524X, SquareOdd.rc_append]
         omega
       exact hf.trans (SquareOdd.rc_rename _ _)
     have hT : toffoliCount (programQ1524 sqBStage (.some hc)) ≤ 2024903 := by
@@ -28729,7 +29550,7 @@ private theorem entryQ1524B_tm_le (C : Point) :
         toffoliCount_append, (renameProgram_counts _ _).1, hex.1] at hT0 ⊢
       dsimp only [sqBStage] at hsq ⊢
       omega
-    rw [hnm]
+    rw [hnm, hX.mc_eq]
     refine ⟨by omega, ?_⟩
     · simp only [programQ1524, finiteQ1524, borrowGenericQ1524, genericQ1524,
         StairPacket.WindowParityCaller.programNC, StairPacket.WindowParityCaller.finiteNC,
@@ -28786,15 +29607,34 @@ private theorem entryQ1524B_slots_le (C : Point) :
       Challenge.gateSlots_append, Baselines.rename_gateSlots, hex] at hA161 hy ⊢
     omega
 
+private theorem entryQ1524BX_qubits_le (C : Point) :
+    Challenge.qubits (entryQ1524X sqBStage C) ≤ 1524 := by
+  change Challenge.qubits (normalizeProgram (programQ1524X sqBStage C)) ≤ 1524
+  rw [Baselines.normalize_qubits]
+  exact le_trans (Finset.card_le_card (Finset.union_subset_union (Finset.Subset.refl _)
+    (programQ1524X_wires sqBStage C))) (qubits_le_1524 (programQ1524B_pieceOK C))
+
+private theorem entryQ1524BX_slots_le (C : Point) :
+    Challenge.gateSlots (entryQ1524X sqBStage C) ≤ 72000000 := by
+  have h := entryQ1524B_slots_le C
+  change Challenge.gateSlots (normalizeProgram (programQ1524 sqBStage C)) ≤ 72000000 at h
+  change Challenge.gateSlots (normalizeProgram (programQ1524X sqBStage C)) ≤ 72000000
+  rw [Baselines.normalize_slots] at h ⊢
+  exact le_trans (programQ1524X_slots sqBStage C) h
+
 include kernels
 
-theorem certificateQ1524B : Challenge.Certificate (entryQ1524 sqBStage) boundsQ1524B72 where
-  correct C b R := (Baselines.normalize_triple _ _ _).mpr (semanticQ1524B C b R)
-  physical C := entryQ1524B_physical C
-  toffoli_le C := (entryQ1524B_tm_le C).1
-  measurements_le C := (entryQ1524B_tm_le C).2
-  qubits_le C := entryQ1524B_qubits_le C
-  gateSlots_le C := entryQ1524B_slots_le C
+theorem certificateQ1524B : Challenge.Certificate (entryQ1524X sqBStage) boundsQ1524B72 where
+  correct C b R := by
+    refine (Baselines.normalize_triple _ _ _).mpr ?_
+    intro s m hs
+    rw [programQ1524X_run]
+    exact semanticQ1524B C b R s m hs
+  physical C := entryQ1524BX_physical C
+  toffoli_le C := (entryQ1524BX_tm_le C).1
+  measurements_le C := (entryQ1524BX_tm_le C).2
+  qubits_le C := entryQ1524BX_qubits_le C
+  gateSlots_le C := entryQ1524BX_slots_le C
 
 
 
@@ -28812,7 +29652,7 @@ private instance checkedKernels : RequiredKernels where
   division := actualDivisionKernel
   multiplication := actualMultiplicationKernel
 
-def entry : Challenge.Entry := entryQ1524 sqBStage
+def entry : Challenge.Entry := entryQ1524X sqBStage
 def bounds : Challenge.Bounds := boundsQ1524B72
 theorem certificate : Challenge.Certificate entry bounds := certificateQ1524B
 
