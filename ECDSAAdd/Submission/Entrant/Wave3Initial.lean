@@ -5733,7 +5733,7 @@ theorem mul_physical (k : Nat) : GatePhysical (multiplyQ1524 k) := by
     WindowPhysical.phase sound_walkTrue395.2.1⟩,
     exitX1524_physical k (WindowPhysical.phase (StairPhysicalV3.sound_x1N k))⟩
 
-/-! ## 4. Exact `div_mul_counts` (`T ≤ +18,264`, `M ≤ +17,380`, `gateSlots ≤ +20,500,000`) -/
+/-! ## 4. Exact `div_mul_counts` (`T ≤ +18,254`, `M ≤ +17,380`, `gateSlots ≤ +20,500,000`) -/
 
 attribute [local irreducible] Shadow20.MergeCut.forward Shadow20.MergeCut.reverse
   Rolling1588TickGap.forward Rolling1588.reverse
@@ -6284,7 +6284,7 @@ theorem early84_counts (d : Bool) :
 theorem div_mul_counts (k : Nat) :
     toffoliCount divideQ1524 + toffoliCount (multiplyQ1524 k) + 54 ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 18264 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 18254 ∧
     measurementCount divideQ1524 + measurementCount (multiplyQ1524 k) + 0 ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
         measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 17380 ∧
