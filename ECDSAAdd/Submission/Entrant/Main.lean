@@ -1,4 +1,5 @@
 import ECDSAAdd.Challenge.Contract
+import ECDSAAdd.Submission.Entrant.ExtensionParity
 import ECDSAAdd.Framework.Semantics
 import ECDSAAdd.Framework.WireRename
 import ECDSAAdd.Submission.Entrant.FullLogic
@@ -22192,7 +22193,7 @@ theorem certificateQ1524Y450 : Challenge.Certificate (entryQ1524Y450 sqBStage450
 end ECDSAAdd.Entrant.W3_ContractsC
 end
 
-/-! ## Archive-row junction merge at the 450 kernel exit (-114 T)
+/-! ## Archive-row junction merge and extension readout at the 450 kernel exit (-115 T)
 
 `archiveRow450Div` runs `phiSeg87' core450FY` straight into `cp.orient 450`. The core ends with 28 controlled
 swaps on control 465: `leaveE5C`'s `fE 465 ps55`, and the 23-pair tail of `portalInvC 450`. `cp.orient 450` is a
@@ -22444,17 +22445,58 @@ theorem rename28 : renameProgram TailB2.phiSeg87' (fE 465 ps28u.reverse) = fE 46
   decide +kernel
 
 /-- The division junction without the 28 pairs. -/
-def JDivNew : Program := renameProgram TailB2.phiSeg87' core450FYJ ++ orientJ450
+def JDivSwapped : Program := renameProgram TailB2.phiSeg87' core450FYJ ++ orientJ450
 
-theorem jDiv_rel : Rel 56 JDivNew (renameProgram TailB2.phiSeg87' TailB3.core450FY ++ (StairConcreteAssembly.checkpointPrimitives.orient 450)) := by
+private theorem jDivSwapped_rel : Rel 56 JDivSwapped (renameProgram TailB2.phiSeg87' TailB3.core450FY ++ (StairConcreteAssembly.checkpointPrimitives.orient 450)) := by
   have hA := W3_Assembly.rel395_renameOn TailB2.phiSeg87' coreFY_relJ phi_injFY
   rw [rename_appJ, rename28] at hA
-  have h1 : Rel 56 JDivNew (renameProgram TailB2.phiSeg87' core450FYJ ++ (fE 465 ps28.reverse ++ (StairConcreteAssembly.checkpointPrimitives.orient 450))) :=
+  have h1 : Rel 56 JDivSwapped (renameProgram TailB2.phiSeg87' core450FYJ ++ (fE 465 ps28.reverse ++ (StairConcreteAssembly.checkpointPrimitives.orient 450))) :=
     (Rel.app (Rel.refl _) orient_relJ).cast (by omega)
   have h2 : Rel 0 (renameProgram TailB2.phiSeg87' core450FYJ ++ (fE 465 ps28.reverse ++ (StairConcreteAssembly.checkpointPrimitives.orient 450)))
       (renameProgram TailB2.phiSeg87' TailB3.core450FY ++ (StairConcreteAssembly.checkpointPrimitives.orient 450)) := by
     simpa only [List.append_assoc, Nat.add_zero] using Rel.app hA (Rel.refl (StairConcreteAssembly.checkpointPrimitives.orient 450))
   exact (h1.trans h2).cast (by omega)
+
+private def divPrefix : Program := renameProgram TailB2.phiSeg87'
+  (headFJ ++ (leaveAE5 ++ (leaveBE5 ++ (ParkEndpoint450.parkP450 ++ pAF))))
+
+private def lowOrient : Program := oH ++ (oM1 ++ oM2)
+
+set_option maxRecDepth 30000 in
+private theorem extension_layout :
+    renameProgram TailB2.phiSeg87' s528 = ExtensionParity.swap ∧
+    renameProgram TailB2.phiSeg87' pZF = ExtensionParity.parityTap ∧ oT = ExtensionParity.corrected := by
+  decide +kernel
+
+private theorem divSwapped_split : JDivSwapped = divPrefix ++
+    (ExtensionParity.swap ++ (ExtensionParity.parityTap ++ (lowOrient ++ ExtensionParity.corrected))) := by
+  rw [JDivSwapped, core450FYJ_split, divPrefix, lowOrient, orientJ450]
+  simp only [rename_appJ, extension_layout.1, extension_layout.2.1, extension_layout.2.2, List.append_assoc]
+
+set_option maxRecDepth 30000 in
+/-- The retained low-rail gates may read the letter. None writes it or accesses
+    either extension rail. The only other reader is the symmetric parity tap. -/
+private theorem extension_rel : Rel 1
+    (ExtensionParity.parityTap ++ (lowOrient ++ ExtensionParity.direct))
+    (ExtensionParity.swap ++ (ExtensionParity.parityTap ++ (lowOrient ++ ExtensionParity.corrected))) where
+  run_eq := ExtensionParity.splice lowOrient
+    (commP _ _ (fun i hi => List.all_eq_true.mp (by decide +kernel : ExtensionParity.swap.all isGate = true) i hi)
+      (fun i hi => List.all_eq_true.mp (by decide +kernel : lowOrient.all isGate = true) i hi)
+      (allNI_sound _ _ (by decide +kernel)))
+  mc_eq := by decide +kernel
+  tc_eq := by decide +kernel
+  wires_sub := by decide +kernel
+  slots_le := by decide +kernel
+  phys _ := physicalGateCheck_correct _ (by decide +kernel)
+
+def JDivNew : Program := divPrefix ++ (ExtensionParity.parityTap ++ (lowOrient ++ ExtensionParity.direct))
+
+theorem jDiv_rel : Rel 57 JDivNew (renameProgram TailB2.phiSeg87' TailB3.core450FY ++
+    (StairConcreteAssembly.checkpointPrimitives.orient 450)) := by
+  have h : Rel 1 JDivNew JDivSwapped := by
+    rw [divSwapped_split, JDivNew]
+    exact Rel.app (Rel.refl divPrefix) extension_rel
+  exact h.trans jDivSwapped_rel
 
 /-! ### Multiplication core: the 29 swaps move to the front of `core450RY` -/
 
@@ -22715,9 +22757,9 @@ def archiveRow450MulJ : Program :=
         cp.pack 87)
 
 theorem archiveRow450DivJ_rel :
-    Shadow20.MergeCut.Rel 56 archiveRow450DivJ W4_Q1524Cut450Hosted.archiveRow450Div := by
+    Shadow20.MergeCut.Rel 57 archiveRow450DivJ W4_Q1524Cut450Hosted.archiveRow450Div := by
   simp only [archiveRow450DivJ, W4_Q1524Cut450Hosted.archiveRow450Div]
-  have hin : Shadow20.MergeCut.Rel 56
+  have hin : Shadow20.MergeCut.Rel 57
       (checkpointPrimitives.unpack 87 ++ JDivNew ++ TailB2.ArchiveSeg88.loadP)
       (checkpointPrimitives.unpack 87 ++ renameProgram TailB2.phiSeg87' TailB3.core450FY ++
         checkpointPrimitives.orient 450 ++ TailB2.ArchiveSeg88.loadP) := by
@@ -22757,7 +22799,7 @@ end
 
 section
 /-! The junction merge in the 450 fields: `entryFieldZ` / `exitFieldZ` with the merged archive rows of
-    `W4_Junction450` (the core-end swap pairs cancel against the orient swaps: 56 + 58 Toffolis). -/
+    `W4_Junction450` (the core-end swap pairs cancel against the orient swaps: 56 + 58 Toffolis, plus one at the forward extension readout). -/
 
 set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
@@ -22816,9 +22858,9 @@ private theorem fieldRename_relJ {k : Nat} {P Q : Program} (h : Shadow20.MergeCu
     Shadow20.MergeCut.Rel k (StairSchedule.fieldRename P) (StairSchedule.fieldRename Q) :=
   rel395_rename _ (Equiv.injective _) (rel395_rename _ HostOB5.hostSwap_injective h)
 
-/-- The merged entry field against `entryFieldZ`: the 56 Toffolis of the division archive row. -/
-theorem zj_entryRel450 : Shadow20.MergeCut.Rel 56 entryFieldJ entryFieldZ := by
-  have hT : Shadow20.MergeCut.Rel 56 entryTailPrefixJ entryTailPrefixZ := by
+/-- The merged entry field against `entryFieldZ`: the 57 Toffolis of the division archive row. -/
+theorem zj_entryRel450 : Shadow20.MergeCut.Rel 57 entryFieldJ entryFieldZ := by
+  have hT : Shadow20.MergeCut.Rel 57 entryTailPrefixJ entryTailPrefixZ := by
     unfold entryTailPrefixJ entryTailPrefixZ
     exact (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app
       (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app
@@ -22856,7 +22898,7 @@ end ECDSAAdd.Entrant.W4_L12Twin450
 end
 
 section
-/-! The junction merge lifted to the readout-cut entry (`programQ1524Y450` minus 114 Toffolis). -/
+/-! The junction merge lifted to the readout-cut entry (`programQ1524Y450` minus 115 Toffolis). -/
 
 set_option autoImplicit false
 set_option maxHeartbeats 4000000
@@ -22922,7 +22964,7 @@ theorem kernelPlace_relJ {k : Nat} {A B : Program} (h : Shadow20.MergeCut.Rel k 
   intro a ha b hb
   exact StairPlacedDomain.wireFn2_injOn _ Baselines.layout_widths Baselines.layout_nodup a (hw ha) b (hw hb)
 
-theorem divideQ1524J450_rel : Shadow20.MergeCut.Rel 56 divideQ1524J450 divideQ1524Y450 := by
+theorem divideQ1524J450_rel : Shadow20.MergeCut.Rel 57 divideQ1524J450 divideQ1524Y450 := by
   unfold divideQ1524J450 divideQ1524Y450
   exact (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app
     (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.refl _)
@@ -22938,7 +22980,7 @@ theorem multiplyQ1524J450_rel (k : Nat) :
     (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _)).cast (by omega)
 
 theorem genericQ1524J450_rel (sq : SquareStage) (cx cy : Fp) :
-    Shadow20.MergeCut.Rel 114 (genericQ1524J450 sq cx cy) (genericQ1524Y450 sq cx cy) := by
+    Shadow20.MergeCut.Rel 115 (genericQ1524J450 sq cx cy) (genericQ1524Y450 sq cx cy) := by
   unfold genericQ1524J450 genericQ1524Y450
   exact (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app
     (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.refl _) divideQ1524J450_rel)
@@ -22946,18 +22988,18 @@ theorem genericQ1524J450_rel (sq : SquareStage) (cx cy : Fp) :
     (Shadow20.MergeCut.Rel.refl _)).cast (by omega)
 
 theorem programQ1524J450_rel (sq : SquareStage) {cx cy : Fp} (hc : curve.toAffine.Nonsingular cx cy) :
-    Shadow20.MergeCut.Rel 114 (programQ1524J450 sq (.some hc)) (programQ1524Y450 sq (.some hc)) := by
-  have hb : Shadow20.MergeCut.Rel 114 (borrowGenericQ1524J450 sq cx cy) (borrowGenericQ1524Y450 sq cx cy) :=
+    Shadow20.MergeCut.Rel 115 (programQ1524J450 sq (.some hc)) (programQ1524Y450 sq (.some hc)) := by
+  have hb : Shadow20.MergeCut.Rel 115 (borrowGenericQ1524J450 sq cx cy) (borrowGenericQ1524Y450 sq cx cy) :=
     rel395_rename _ (Equiv.swap _ _).injective (rel395_rename _ FlagTop.rho_injective (genericQ1524J450_rel sq cx cy))
-  have hf : Shadow20.MergeCut.Rel 114 (finiteQ1524J450 sq (.some hc) cx cy) (finiteQ1524Y450 sq (.some hc) cx cy) := by
+  have hf : Shadow20.MergeCut.Rel 115 (finiteQ1524J450 sq (.some hc) cx cy) (finiteQ1524Y450 sq (.some hc) cx cy) := by
     unfold finiteQ1524J450 finiteQ1524Y450
     exact (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.refl _) hb)
       (Shadow20.MergeCut.Rel.refl _)).cast (by omega)
   exact rel395_rename _ (Wrapper5.U layout).injective hf
 
-/-- The junction cut against the base program `programQ1524450`: 114 + the readout cuts + 355. -/
+/-- The junction cut against the base program `programQ1524450`: 115 + the readout cuts + 355. -/
 theorem programQ1524J450_cutB (sq : SquareStage) {cx cy : Fp} (hc : curve.toAffine.Nonsingular cx cy) :
-    CutM (programQ1524J450 sq (.some hc)) (programQ1524450 sq (.some hc)) (114 + (nAll450 + 355)) :=
+    CutM (programQ1524J450 sq (.some hc)) (programQ1524450 sq (.some hc)) (115 + (nAll450 + 355)) :=
   (cutM_ofRel (programQ1524J450_rel sq hc)).trans (programQ1524Y450_cutB sq hc)
 
 theorem programQ1524J450_sim (sq : SquareStage) (C : Point) :
@@ -23012,9 +23054,9 @@ open W3_Readout ECDSAAdd.Entrant.ReadoutCut
 
 attribute [local irreducible] run toffoliCount measurementCount Challenge.gateSlots wires renameProgram fastConstAdd fusedY W3_SquareB.squareQ1524B
 
-/-- Bounds with the readout cuts and the junction merge (`Q = 1,524`, `T ≤ 2,022,261`, `M ≤ 1,462,946`,
-    `S ≤ 72,000,000`): `Q × T = 3,081,925,764`. -/
-def boundsQ1524J450 : Challenge.Bounds := ⟨2022261, 1462946, 1524, 72000000⟩
+/-- Bounds with the readout cuts and the junction merge (`Q = 1,524`, `T ≤ 2,022,260`, `M ≤ 1,462,946`,
+    `S ≤ 72,000,000`): `Q × T = 3,081,924,240`. -/
+def boundsQ1524J450 : Challenge.Bounds := ⟨2022260, 1462946, 1524, 72000000⟩
 
 private theorem entryQ1524J450_physical (C : Point) :
     ∀ i ∈ entryQ1524J450 sqBStage450 C, Challenge.instructionValid i := by
@@ -23049,7 +23091,7 @@ private theorem entryQ1524J450_physical (C : Point) :
   exact Baselines.normalize_physical (programQ1524J450 sqBStage450 C) (by unfold GatePhysical at hGP; exact hGP)
 
 private theorem entryQ1524J450_tm_le (C : Point) :
-    toffoliCount (entryQ1524J450 sqBStage450 C) ≤ 2022261 ∧
+    toffoliCount (entryQ1524J450 sqBStage450 C) ≤ 2022260 ∧
     measurementCount (entryQ1524J450 sqBStage450 C) ≤ 1462946 := by
   have h0 := StairPacket.WindowParityCaller.metricsNC C
   cases C with
@@ -23058,7 +23100,7 @@ private theorem entryQ1524J450_tm_le (C : Point) :
     exact ⟨le_trans (Baselines.normalize_toffoli []) (by unfold toffoliCount; decide),
       by rw [Baselines.normalize_measurements]; unfold measurementCount; decide⟩
   | @some cx cy hc =>
-    change toffoliCount (normalizeProgram (programQ1524J450 sqBStage450 (.some hc))) ≤ 2022261 ∧
+    change toffoliCount (normalizeProgram (programQ1524J450 sqBStage450 (.some hc))) ≤ 2022260 ∧
       measurementCount (normalizeProgram (programQ1524J450 sqBStage450 (.some hc))) ≤ 1462946
     have hne := Baselines.normalize_toffoli_exact (programQ1524J450 sqBStage450 (.some hc))
     have hnm := Baselines.normalize_measurements (programQ1524J450 sqBStage450 (.some hc))
