@@ -6673,962 +6673,6 @@ section
 
 -/
 
-
-/-! # MicroCut_C3_9e — CutC3 (`unpack117Full_C3`, `-44 T, 0 M`) verified against `9e7924d`
-    NOTE: When splicing into `Wave3Initial.lean`, drop the `import` line above and keep `section ... end`.
--/
-section
-set_option Elab.async false
-set_option autoImplicit false
-set_option maxRecDepth 30000
-set_option maxHeartbeats 8000000
-set_option linter.unusedSimpArgs false
-set_option linter.unusedVariables false
-
-namespace ECDSAAdd.Entrant.CutC3
-
-open ECDSAAdd Arithmetic Challenge RecordedQuantum MappedCompressed
-open StairCodec W3_Roles W3_Walk395
-
-open private
-  ECDSAAdd.Entrant.W3_ContractsB1.d117Lit
-  ECDSAAdd.Entrant.W3_ContractsB1.c117Lit
-  ECDSAAdd.Entrant.W3_ContractsB1.dSite117_eq_lit
-  ECDSAAdd.Entrant.W3_ContractsB1.cSite117_eq_lit
-  ECDSAAdd.Entrant.W3_ContractsB1.reg_D117_eq_lit
-  ECDSAAdd.Entrant.W3_ContractsB1.reg_C115_eq_lit
-  ECDSAAdd.Entrant.W3_ContractsB1.decHosts117_eq_lit
-  ECDSAAdd.Entrant.W3_ContractsB1.relPairs117Lit
-  ECDSAAdd.Entrant.W3_ContractsB1.unrelPairs117Lit
-  ECDSAAdd.Entrant.W3_ContractsB1.swapPerm_mem_left
-  ECDSAAdd.Entrant.W3_ContractsB1.swapPerm_cancel_of_rev
-  from ECDSAAdd.Submission.Entrant.MainA
-
-/-! ### 1. Pruned 4-bit high decoder for `k ∈ 0..14` (`10 T` vs `11 T`, `-1 T`, `-3` slots) -/
-
-def dec117Pruned : Program :=
-  [.CX 32 0,
-   .X 0,
-   .CCX 31 0 1,
-   .CX 31 2,
-   .CX 1 2,
-   .CX 0 3,
-   .CX 1 3,
-   .CX 32 4,
-   .CX 2 4,
-   .CCX 30 3 5,
-   .CCX 30 1 6,
-   .CCX 30 4 7,
-   .CX 30 8,
-   .CX 5 8,
-   .CX 6 8,
-   .CX 7 8,
-   .CX 3 9,
-   .CX 5 9,
-   .CX 1 10,
-   .CX 6 10,
-   .CX 4 11,
-   .CX 7 11,
-   .CX 2 12,
-   .CX 8 12,
-   .CCX 29 9 13,
-   .CCX 29 5 14,
-   .CCX 29 10 15,
-   .CCX 29 6 16,
-   .CCX 29 11 17,
-   .CCX 29 7 18,
-   .CX 29 19,
-   .CX 13 19,
-   .CX 14 19,
-   .CX 15 19,
-   .CX 16 19,
-   .CX 17 19,
-   .CX 18 19,
-   .CX 9 21,
-   .CX 13 21,
-   .CX 5 22,
-   .CX 14 22,
-   .CX 10 23,
-   .CX 15 23,
-   .CX 6 24,
-   .CX 16 24,
-   .CX 11 25,
-   .CX 17 25,
-   .CX 7 26,
-   .CX 18 26,
-   .CX 12 27,
-   .CX 19 27,
-   .CX 8 28]
-
-theorem dec117_support : wires dec117Pruned ⊆ Finset.range 33 := by decide +kernel
-theorem dec117_proper : ProperProgram dec117Pruned := by simp [ProperProgram, dec117Pruned, ProperGate]
-theorem dec117_wires : wires dec117Pruned ⊆ wires Decoder87.full := by decide +kernel
-theorem dec117_counts :
-    toffoliCount dec117Pruned + 1 = toffoliCount Decoder87.full ∧
-    measurementCount dec117Pruned = 0 ∧ measurementCount Decoder87.full = 0 ∧
-    gateSlots dec117Pruned + 3 = gateSlots Decoder87.full := by decide +kernel
-
-theorem dec117_checked :
-    ∀ k : Fin 15, ∀ q : Fin 33,
-      (run dec117Pruned [] ⟨false, Decoder87.input k⟩).basis q =
-        (run Decoder87.full [] ⟨false, Decoder87.input k⟩).basis q := by
-  decide +kernel
-
-private theorem state_eq (s t : State) (hp : s.phase = t.phase) (hb : s.basis = t.basis) : s = t := by
-  cases s; cases t; simp_all
-
-theorem dec117_model_run (k : Nat) (hk : k < 15) (phase : Bool) :
-    run dec117Pruned [] ⟨phase, Decoder87.input k⟩ = run Decoder87.full [] ⟨phase, Decoder87.input k⟩ := by
-  apply state_eq
-  · exact (FiniteUnitary.run_phase dec117Pruned dec117_proper _ _).trans
-      (FiniteUnitary.run_phase Decoder87.full Decoder87.proper_full _ _).symm
-  · funext q
-    rw [congrFun (FiniteUnitary.run_basis_phase dec117Pruned dec117_proper (Decoder87.input k) phase false []) q,
-        congrFun (FiniteUnitary.run_basis_phase Decoder87.full Decoder87.proper_full (Decoder87.input k) phase false []) q]
-    by_cases hq : q < 33
-    · exact dec117_checked ⟨k, hk⟩ ⟨q, hq⟩
-    · rw [run_preserves_outside dec117Pruned _ _ q (fun h => hq (Finset.mem_range.mp (dec117_support h))),
-          run_preserves_outside Decoder87.full _ _ q (fun h => hq (Finset.mem_range.mp (Decoder87.support_full h)))]
-
-theorem dec117_placed_run (f : Wire → Wire)
-    (hf : ∀ a ∈ Finset.range 33, ∀ b ∈ Finset.range 33, f a = f b → a = b)
-    (k : Nat) (hk : k < 15) (s : State) (m : List Bool)
-    (hb : ∀ q ∈ Finset.range 33, s.basis (f q) = Decoder87.input k q) :
-    run (renameProgram f dec117Pruned) m s = run (renameProgram f Decoder87.full) m s := by
-  let t : State := ⟨s.phase, Decoder87.input k⟩
-  have hp := run_rename_pool f (Finset.range 33) hf dec117Pruned dec117_support m t s rfl
-    (fun q hq => (hb q hq).symm)
-  have hr := run_rename_pool f (Finset.range 33) hf Decoder87.full Decoder87.support_full m t s rfl
-    (fun q hq => (hb q hq).symm)
-  have eq : run dec117Pruned m t = run Decoder87.full m t := by
-    apply state_eq
-    · exact (FiniteUnitary.run_phase dec117Pruned dec117_proper _ _).trans
-        (FiniteUnitary.run_phase Decoder87.full Decoder87.proper_full _ _).symm
-    · change (run dec117Pruned m ⟨s.phase, Decoder87.input k⟩).basis =
-        (run Decoder87.full m ⟨s.phase, Decoder87.input k⟩).basis
-      rw [FiniteUnitary.run_basis_phase dec117Pruned dec117_proper (Decoder87.input k) s.phase s.phase m,
-          FiniteUnitary.run_basis_phase Decoder87.full Decoder87.proper_full (Decoder87.input k) s.phase s.phase m,
-          dec117_model_run k hk s.phase]
-  apply state_eq
-  · exact hp.1.trans ((congrArg State.phase eq).trans hr.1.symm)
-  · funext q
-    by_cases hq : q ∈ (Finset.range 33).image f
-    · obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hq
-      exact (hp.2 a ha).trans ((congrFun (congrArg State.basis eq) a).trans (hr.2 a ha).symm)
-    · exact (run_rename_pool_outside f (Finset.range 33) dec117Pruned dec117_support m s q hq).trans
-        (run_rename_pool_outside f (Finset.range 33) Decoder87.full Decoder87.support_full m s q hq).symm
-
-def high117Program (L : Layout) : Program :=
-  renameProgram (high87Map L) dec117Pruned
-
-private theorem highDecoder_117_eq_87 (L : Layout) : highDecoder L 117 = highDecoder L 87 := by
-  simp only [highDecoder, highBits, show bitWidth 117 = bitWidth 87 by decide]
-
-theorem high117_full (L : Layout) :
-    renameProgram (high87Map L) Decoder87.full = (highDecoder L 117).program := by
-  rw [highDecoder_117_eq_87]
-  exact high87_full L
-
-theorem high117_sites (L : Layout) : (highDecoder L 117).sites = reg L.highWork 29 := by
-  rw [highDecoder_117_eq_87]
-  exact high87_sites L
-
-theorem high117_pool (L : Layout) :
-    reg (high87Map L) 33 = (highDecoder L 117).sites ++ highBits L 117 := by
-  simp [high87Map, high117_sites, highBits, reg,
-    show bitWidth 117 = 7 by decide +kernel, List.range_succ]
-
-theorem high117_wires (L : Layout) :
-    wires (high117Program L) ⊆ wires (highDecoder L 117).program := by
-  rw [high117Program, ← high117_full, renameProgram_support, renameProgram_support]
-  exact Finset.image_subset_image dec117_wires
-
-theorem high117_counts (L : Layout) :
-    toffoliCount (high117Program L) + 1 = toffoliCount (highDecoder L 117).program ∧
-    measurementCount (high117Program L) = measurementCount (highDecoder L 117).program ∧
-    gateSlots (high117Program L) + 3 = gateSlots (highDecoder L 117).program := by
-  rw [high117Program, ← high117_full, (renameProgram_counts _ _).1, (renameProgram_counts _ _).1,
-      (renameProgram_counts _ _).2, (renameProgram_counts _ _).2,
-      Baselines.rename_gateSlots, Baselines.rename_gateSlots]
-  exact ⟨dec117_counts.1, by rw [dec117_counts.2.1, dec117_counts.2.2.1], dec117_counts.2.2.2⟩
-
-theorem high117_physical (L : Layout) (hn : L.Nodup 117) : GatePhysical (high117Program L) := by
-  have hreg : (reg (high87Map L) 33).Nodup := by
-    rw [high117_pool, List.nodup_append_comm]
-    exact highDecoder_nodup L 117 hn
-  have hdp : GatePhysical dec117Pruned := W3_Roles.gatePhysical_of_physBool (by decide +kernel)
-  refine gatePhysical_rename_support (high87Map L) dec117Pruned ?_ hdp
-  intro a ha b hb hab
-  by_contra hne
-  exact reg_ne (high87Map L) 33 a b hreg
-    (Finset.mem_range.mp (dec117_support ha)) (Finset.mem_range.mp (dec117_support hb)) hne hab
-
-theorem high117_run (L : Layout) (hn : L.Nodup 117) (k : Nat) (hk : k < 15)
-    (s : State) (m : List Bool)
-    (hbits : ∀ i, i < 4 → s.basis (L.A (3 + i)) = k.testBit i)
-    (hclean : ∀ q ∈ (highDecoder L 117).sites, s.basis q = false) :
-    run (high117Program L) m s = run (highDecoder L 117).program m s := by
-  have hreg : (reg (high87Map L) 33).Nodup := by
-    rw [high117_pool, List.nodup_append_comm]
-    exact highDecoder_nodup L 117 hn
-  rw [← high117_full]
-  refine dec117_placed_run (high87Map L) ?_ k hk s m ?_
-  · intro a ha b hb hab
-    by_contra hne
-    exact reg_ne (high87Map L) 33 a b hreg
-      (Finset.mem_range.mp ha) (Finset.mem_range.mp hb) hne hab
-  · intro q hq
-    have hq' := Finset.mem_range.mp hq
-    by_cases hs : q < 29
-    · simp only [high87Map, if_pos hs, Decoder87.input]
-      apply hclean
-      rw [high117_sites]
-      exact reg_mem _ _ _ hs
-    · have hi : q - 29 < 4 := by omega
-      simpa only [high87Map, if_neg hs, Decoder87.input,
-        show q - 26 = 3 + (q - 29) by omega] using hbits (q - 29) hi
-
-/-! ### 2. 21 sweep cuts for `B = 117` (20 standard kinds `1..4` + 1 GF(2) kind `7` at `j = 107`) -/
-
-def cutKind117 (j : Nat) : Nat :=
-  if j = 6 then 2
-  else if j = 14 ∨ j = 22 ∨ j = 30 ∨ j = 38 ∨ j = 46 ∨ j = 54 ∨ j = 62 ∨ j = 70 ∨
-          j = 78 ∨ j = 86 ∨ j = 94 ∨ j = 102 ∨ j = 110 then 1
-  else if j = 107 then 7
-  else if j = 108 ∨ j = 109 ∨ j = 112 ∨ j = 113 ∨ j = 114 then 3
-  else if j = 111 then 4
-  else 0
-
-def cutEval117 (kind : Nat) (h l z l2 l3 l4 : Bool) : Bool :=
-  if kind = 1 then h
-  else if kind = 2 then h ^^ z
-  else if kind = 3 then l
-  else if kind = 4 then l ^^ z
-  else if kind = 7 then h ^^ l2 ^^ l3 ^^ l4
-  else h && l
-
-def cutOK117 (j : Nat) : Bool :=
-  (List.range 117).all (fun a =>
-    (a != 0 && !decide (j + 1 ≤ a)) ||
-      (cutEval117 (cutKind117 j)
-        (decide ((j + 1) / 8 = a / 8))
-        (decide ((j + 1) % 8 = a % 8))
-        (decide (a = 0))
-        (decide ((j + 2) % 8 = a % 8))
-        (decide ((j + 3) % 8 = a % 8))
-        (decide ((j + 4) % 8 = a % 8)) == decide (j + 1 = a)))
-
-theorem cutOK117_all : (List.range 115).all cutOK117 = true := by decide +kernel
-
-def cutFront117 (L : Layout) (j : Nat) : Program :=
-  let kind := cutKind117 j
-  let hd := highDecoder L 117
-  let ld := lowDecoder L 117
-  if kind = 1 then [.CX (outAt hd ((j + 1) / 8) L.z) L.t]
-  else if kind = 2 then [.CX (outAt hd ((j + 1) / 8) L.z) L.t, .CX L.z L.t]
-  else if kind = 3 then [.CX (outAt ld ((j + 1) % 8) L.z) L.t]
-  else if kind = 4 then [.CX (outAt ld ((j + 1) % 8) L.z) L.t, .CX L.z L.t]
-  else if kind = 7 then
-    [.CX (outAt hd ((j + 1) / 8) L.z) L.t,
-     .CX (outAt ld ((j + 2) % 8) L.z) L.t,
-     .CX (outAt ld ((j + 3) % 8) L.z) L.t,
-     .CX (outAt ld ((j + 4) % 8) L.z) L.t]
-  else [.CCX (outAt hd ((j + 1) / 8) L.z) (outAt ld ((j + 1) % 8) L.z) L.t]
-
-def unpackStep117C3 (L : Layout) (j : Nat) : Program :=
-  cutFront117 L j ++ (unpackStep L 117 j).tail
-
-theorem cutFront117_run (L : Layout) (j : Nat) (rest : Program) (m : List Bool) (s : State)
-    (hzt : L.z ≠ L.t)
-    (h2 : outAt (lowDecoder L 117) ((j + 2) % 8) L.z ≠ L.t)
-    (h3 : outAt (lowDecoder L 117) ((j + 3) % 8) L.z ≠ L.t)
-    (h4 : outAt (lowDecoder L 117) ((j + 4) % 8) L.z ≠ L.t) :
-    run (cutFront117 L j ++ rest) m s =
-      run rest m ⟨s.phase, writeBit s.basis L.t (s.basis L.t ^^
-        cutEval117 (cutKind117 j)
-          (s.basis (outAt (highDecoder L 117) ((j + 1) / 8) L.z))
-          (s.basis (outAt (lowDecoder L 117) ((j + 1) % 8) L.z))
-          (s.basis L.z)
-          (s.basis (outAt (lowDecoder L 117) ((j + 2) % 8) L.z))
-          (s.basis (outAt (lowDecoder L 117) ((j + 3) % 8) L.z))
-          (s.basis (outAt (lowDecoder L 117) ((j + 4) % 8) L.z)))⟩ := by
-  unfold cutFront117 cutEval117
-  dsimp only
-  split_ifs <;>
-    (simp only [List.cons_append, List.nil_append, run];
-     try (apply congrArg (run rest m);
-          refine State.extensionality _ _ rfl (funext fun q => ?_);
-          by_cases hq : q = L.t <;>
-            simp [writeBit, Function.update, hq, hzt, h2, h3, h4, Bool.xor_assoc]))
-
-theorem unpackStep117C3_run (L : Layout) (u v j : Nat) (sigma : Bool)
-    (hd : CodecDomain 117 u v sigma) (hn : L.Nodup 117) (hj : j < 115)
-    (st : SweepState) (s : State) (m : List Bool)
-    (hinv : UnpackSweepInvariant 117 u v sigma j st)
-    (hr : RealizesUnpackSweep L 117 st s.basis) :
-    run (unpackStep117C3 L j) m s = run (unpackStep L 117 j) m s := by
-  obtain ⟨haB, hreach, hzst⟩ := unpackCut_reach 117 u v j sigma hd (by omega) st hinv
-  rcases hr with ⟨ha, hz, ht, hdrail, hsrail, hlow, hhigh⟩
-  have hrad : 2 ^ (bitWidth 117 / 2) = 8 := by decide
-  have haBound : st.a < 2 ^ bitWidth 117 := by
-    rw [← ha]; simpa [reg] using regValue_lt (reg L.A (bitWidth 117)) s.basis
-  have hk : j + 1 < 2 ^ bitWidth 117 := lt_of_lt_of_le (by omega) (bitWidth_bound 117 (by decide))
-  obtain ⟨hH, hL⟩ := pairDecoder_parts_of_sites L 117 st.a (j + 1) hn s.basis ha haBound hk hlow hhigh
-  have hsel := pairDecoder_selected_of_sites L 117 st.a (j + 1) hn s.basis ha haBound hk hlow hhigh
-  have hok := List.all_eq_true.mp (List.all_eq_true.mp cutOK117_all j (List.mem_range.mpr hj))
-    st.a (List.mem_range.mpr haB)
-  have hpre : (st.a != 0 && !decide (j + 1 ≤ st.a)) = false := by
-    rcases hreach with h0 | h0 <;> simp [h0]
-  rw [hpre, Bool.false_or, beq_iff_eq] at hok
-  have neighbor (x : Nat) :
-      s.basis (outAt (lowDecoder L 117) (x % 8) L.z) = decide (x % 8 = st.a % 8) := by
-    have small : x % 8 < 2 ^ bitWidth 117 := by
-      have : bitWidth 117 = 7 := by decide
-      rw [this]; omega
-    have h0 := (pairDecoder_parts_of_sites L 117 st.a (x % 8) hn s.basis ha haBound small hlow hhigh).2
-    simpa only [hrad, Nat.mod_mod] using h0
-  have hkey : cutEval117 (cutKind117 j)
-      (s.basis (outAt (highDecoder L 117) ((j + 1) / 8) L.z))
-      (s.basis (outAt (lowDecoder L 117) ((j + 1) % 8) L.z))
-      (s.basis L.z)
-      (s.basis (outAt (lowDecoder L 117) ((j + 2) % 8) L.z))
-      (s.basis (outAt (lowDecoder L 117) ((j + 3) % 8) L.z))
-      (s.basis (outAt (lowDecoder L 117) ((j + 4) % 8) L.z)) =
-      (s.basis (outAt (highDecoder L 117) ((j + 1) / 8) L.z) &&
-        s.basis (outAt (lowDecoder L 117) ((j + 1) % 8) L.z)) := by
-    rw [hrad] at hsel hH hL
-    rw [hsel, hH, hL, hz, hzst, neighbor (j + 2), neighbor (j + 3), neighbor (j + 4)]
-    exact hok
-  have hne (x : Nat) : outAt (lowDecoder L 117) (x % 8) L.z ≠ L.t := by
-    simpa only [hrad] using unpack_neighbor_ne L 117 x hn
-  rw [unpackStep117C3, cutFront117_run L j _ m s (sep_z_t L 117 hn) (hne (j + 2)) (hne (j + 3)) (hne (j + 4)), hkey]
-  conv_rhs => rw [unpackStep_cons1]
-  simp only [hrad]
-  rfl
-
-/-! ### 3. Full `unpack117Dec_C3`, `unpack117Reuse_C3`, `unpack117Full_C3` -/
-
-def unpack117Sweep_C3 (L : Layout) : Program :=
-  let ld := lowDecoder L 117
-  let hd := highDecoder L 117
-  ld.program ++ high117Program L ++
-  [.CCX (outAt hd 0 L.z) (outAt ld 0 L.z) L.z] ++
-  (List.range 115).flatMap (unpackStep117C3 L) ++
-  unpackLastStep L 117
-
-def unpack117Dec_C3 : Program :=
-  unpack117Sweep_C3 layout117Virt ++ unpackCleanup layout117Virt 117
-
-def unpack117Reuse_C3 : Program :=
-  StairLoan.rebindMany decVirt117 decHosts117 unpack117Dec_C3 ++ unpack117Add
-
-def unpack117Full_C3 : Program :=
-  unrelocate117 ++ unpack117Reuse_C3 ++ signExt117
-
-private def deltaT117 (j : Nat) : Nat :=
-  let k := cutKind117 j
-  if k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 7 then 1 else 0
-
-private def deltaS117 (j : Nat) : Nat :=
-  let k := cutKind117 j
-  if k = 2 ∨ k = 4 then 1
-  else if k = 7 then 3
-  else 0
-
-private theorem unpackStep117C3_step_counts (L : Layout) (j : Nat) :
-    toffoliCount (unpackStep117C3 L j) + deltaT117 j = toffoliCount (unpackStepX L 117 j) ∧
-    measurementCount (unpackStep117C3 L j) = measurementCount (unpackStepX L 117 j) ∧
-    gateSlots (unpackStep117C3 L j) = gateSlots (unpackStepX L 117 j) + deltaS117 j := by
-  have hk0 : unpackCutKind 117 j = 0 := by simp [unpackCutKind, unpackCutTable]
-  rw [unpackStepX_of_kind_zero L 117 j hk0, unpackStep117C3]
-  have h1 : toffoliCount (cutFront117 L j) + deltaT117 j = 1 ∧
-      measurementCount (cutFront117 L j) = 0 ∧
-      gateSlots (cutFront117 L j) = 1 + deltaS117 j := by
-    have hk : cutKind117 j = 0 ∨ cutKind117 j = 1 ∨ cutKind117 j = 2 ∨ cutKind117 j = 3 ∨
-        cutKind117 j = 4 ∨ cutKind117 j = 7 := by
-      unfold cutKind117; split_ifs <;> simp
-    rcases hk with h | h | h | h | h | h <;>
-      simp [cutFront117, deltaT117, deltaS117, h, toffoliCount, measurementCount, gateSlots, instructionSlots]
-  have hc := unpackStep_cons1 L 117 j
-  have htc : toffoliCount (unpackStep L 117 j) = 1 + toffoliCount (unpackStep L 117 j).tail := by
-    conv_lhs => rw [hc]
-    rfl
-  have hmc : measurementCount (unpackStep L 117 j) = measurementCount (unpackStep L 117 j).tail := by
-    conv_lhs => rw [hc]
-    simp [measurementCount]
-  have hsc : gateSlots (unpackStep L 117 j) = 1 + gateSlots (unpackStep L 117 j).tail := by
-    conv_lhs => rw [hc]
-    simp [gateSlots, instructionSlots]
-  simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append, htc, hmc, hsc]
-  exact ⟨by omega, by omega, by omega⟩
-
-private theorem flatMap_step_counts (L : Layout) (js : List Nat) :
-    toffoliCount (js.flatMap (unpackStep117C3 L)) + (js.map deltaT117).sum =
-      toffoliCount (js.flatMap (unpackStepX L 117)) ∧
-    measurementCount (js.flatMap (unpackStep117C3 L)) =
-      measurementCount (js.flatMap (unpackStepX L 117)) ∧
-    gateSlots (js.flatMap (unpackStep117C3 L)) =
-      gateSlots (js.flatMap (unpackStepX L 117)) + (js.map deltaS117).sum := by
-  induction js with
-  | nil => exact ⟨rfl, rfl, rfl⟩
-  | cons j js ih =>
-    have hs := unpackStep117C3_step_counts L j
-    simp only [List.flatMap_cons, List.map_cons, List.sum_cons,
-      toffoliCount_append, measurementCount_append, Challenge.gateSlots_append]
-    exact ⟨by omega, by omega, by omega⟩
-
-theorem unpack117Step_counts_gen (L : Layout) :
-    toffoliCount ((List.range 115).flatMap (unpackStep117C3 L)) + 21 =
-      toffoliCount ((List.range 115).flatMap (unpackStepX L 117)) ∧
-    measurementCount ((List.range 115).flatMap (unpackStep117C3 L)) =
-      measurementCount ((List.range 115).flatMap (unpackStepX L 117)) ∧
-    gateSlots ((List.range 115).flatMap (unpackStep117C3 L)) =
-      gateSlots ((List.range 115).flatMap (unpackStepX L 117)) + 5 := by
-  have h := flatMap_step_counts L (List.range 115)
-  have ht : ((List.range 115).map deltaT117).sum = 21 := by decide
-  have hs : ((List.range 115).map deltaS117).sum = 5 := by decide
-  rw [ht, hs] at h
-  exact h
-
-theorem unpack117Step_counts :
-    toffoliCount ((List.range 115).flatMap (unpackStep117C3 layout117Virt)) + 21 =
-      toffoliCount ((List.range 115).flatMap (unpackStepX layout117Virt 117)) ∧
-    measurementCount ((List.range 115).flatMap (unpackStep117C3 layout117Virt)) =
-      measurementCount ((List.range 115).flatMap (unpackStepX layout117Virt 117)) ∧
-    gateSlots ((List.range 115).flatMap (unpackStep117C3 layout117Virt)) =
-      gateSlots ((List.range 115).flatMap (unpackStepX layout117Virt 117)) + 5 :=
-  unpack117Step_counts_gen layout117Virt
-
-private theorem unpack117Full_C3_eq : unpack117Full_C3 = unrelocate117 ++ unpack117Reuse_C3 ++ signExt117 := rfl
-private theorem unpack117Full_eq : unpack117Full = unrelocate117 ++ unpack117Reuse ++ signExt117 := rfl
-private theorem unpack117Reuse_C3_eq :
-    unpack117Reuse_C3 = StairLoan.rebindMany decVirt117 decHosts117 unpack117Dec_C3 ++ unpack117Add := rfl
-private theorem unpack117Reuse_eq :
-    unpack117Reuse = StairLoan.rebindMany decVirt117 decHosts117 unpack117Dec ++ unpack117Add := rfl
-private theorem unpack117Dec_C3_eq :
-    unpack117Dec_C3 = unpack117Sweep_C3 layout117Virt ++ unpackCleanup layout117Virt 117 := rfl
-private theorem unpack117Dec_eq :
-    unpack117Dec = unpackSweepPrefix layout117Virt 117 ++ unpackCleanup layout117Virt 117 := rfl
-private theorem unpack117Sweep_C3_eq (L : Layout) :
-    unpack117Sweep_C3 L = (lowDecoder L 117).program ++ high117Program L ++
-      [.CCX (outAt (highDecoder L 117) 0 L.z) (outAt (lowDecoder L 117) 0 L.z) L.z] ++
-      (List.range 115).flatMap (unpackStep117C3 L) ++ unpackLastStep L 117 := rfl
-private theorem unpackSweepPrefix_117_eq (L : Layout) :
-    unpackSweepPrefix L 117 = (lowDecoder L 117).program ++ (highDecoder L 117).program ++
-      [.CCX (outAt (highDecoder L 117) 0 L.z) (outAt (lowDecoder L 117) 0 L.z) L.z] ++
-      (List.range 115).flatMap (unpackStepX L 117) ++ unpackLastStep L 117 := by
-  unfold unpackSweepPrefix; rw [show (117 : Nat) - 2 = 115 from rfl]
-
-section
-attribute [local irreducible] toffoliCount measurementCount Challenge.gateSlots
-
-theorem unpack117Full_C3_counts :
-    toffoliCount unpack117Full_C3 + 22 = toffoliCount unpack117Full ∧
-    measurementCount unpack117Full_C3 = measurementCount unpack117Full ∧
-    gateSlots unpack117Full_C3 = gateSlots unpack117Full + 2 := by
-  have h1 := high117_counts layout117Virt
-  have h2 := unpack117Step_counts
-  rw [unpack117Full_C3_eq, unpack117Full_eq, unpack117Reuse_C3_eq, unpack117Reuse_eq,
-      unpack117Dec_C3_eq, unpack117Dec_eq, unpack117Sweep_C3_eq, unpackSweepPrefix_117_eq]
-  simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append,
-    (StairLoan.rebindMany_counts _ _ _).1, (StairLoan.rebindMany_counts _ _ _).2,
-    StairSlotsLib.rebindMany_slots]
-  exact ⟨by omega, by omega, by omega⟩
-
-end
-
-private theorem wires_flatMap_mem {α : Type} (f : α → Program) (l : List α) {a : α} (ha : a ∈ l) :
-    wires (f a) ⊆ wires (l.flatMap f) := by
-  induction l with
-  | nil => cases ha
-  | cons x xs ih =>
-    simp only [List.flatMap_cons, wires_append]
-    rcases List.mem_cons.mp ha with rfl | hxs
-    · exact Finset.subset_union_left
-    · exact (ih hxs).trans Finset.subset_union_right
-
-private theorem wires_flatMap_subset {α : Type} (f : α → Program) (l : List α) (S : Finset Wire)
-    (h : ∀ a ∈ l, wires (f a) ⊆ S) : wires (l.flatMap f) ⊆ S := by
-  induction l with
-  | nil => exact Finset.empty_subset _
-  | cons x xs ih =>
-    simp only [List.flatMap_cons, wires_append, Finset.union_subset_iff]
-    exact ⟨h x List.mem_cons_self, ih (fun a ha => h a (List.mem_cons_of_mem _ ha))⟩
-
-private theorem unpackStepX_ccx_wires (L : Layout) (j : Nat) :
-    outAt (highDecoder L 117) ((j + 1) / 8) L.z ∈ wires (unpackStepX L 117 j) ∧
-    outAt (lowDecoder L 117) ((j + 1) % 8) L.z ∈ wires (unpackStepX L 117 j) ∧
-    L.t ∈ wires (unpackStepX L 117 j) := by
-  have hk0 : unpackCutKind 117 j = 0 := by simp [unpackCutKind, unpackCutTable]
-  rw [unpackStepX_of_kind_zero L 117 j hk0, unpackStep_cons1]
-  have hrad : 2 ^ (bitWidth 117 / 2) = 8 := by decide
-  rw [hrad]
-  simp [wires, Instr.wires]
-
-theorem unpack117Full_C3_wires_sub :
-    wires unpack117Full_C3 ⊆ wires unpack117Full := by
-  have hdec : wires unpack117Dec_C3 ⊆ wires unpack117Dec := by
-    let L := layout117Virt
-    let S := wires unpack117Dec
-    have hpre : wires (unpackSweepPrefix L 117) ⊆ S := by
-      change wires (unpackSweepPrefix L 117) ⊆ wires unpack117Dec
-      rw [unpack117Dec_eq, wires_append]; exact Finset.subset_union_left
-    have hcln : wires (unpackCleanup L 117) ⊆ S := by
-      change wires (unpackCleanup L 117) ⊆ wires unpack117Dec
-      rw [unpack117Dec_eq, wires_append]; exact Finset.subset_union_right
-    have hld : wires (lowDecoder L 117).program ⊆ S := by
-      refine Finset.Subset.trans ?_ hpre
-      rw [unpackSweepPrefix_117_eq]; simp only [wires_append]
-      exact Finset.subset_union_left.trans (Finset.subset_union_left.trans
-        (Finset.subset_union_left.trans (Finset.subset_union_left)))
-    have hhd : wires (highDecoder L 117).program ⊆ S := by
-      refine Finset.Subset.trans ?_ hpre
-      rw [unpackSweepPrefix_117_eq]; simp only [wires_append]
-      exact Finset.subset_union_right.trans (Finset.subset_union_left.trans
-        (Finset.subset_union_left.trans Finset.subset_union_left))
-    have hz : L.z ∈ S := by
-      apply hpre
-      rw [unpackSweepPrefix_117_eq]; simp only [wires_append, Finset.mem_union]
-      exact Or.inl (Or.inl (Or.inr (by simp [wires, Instr.wires])))
-    have hsteps_old : wires ((List.range 115).flatMap (unpackStepX L 117)) ⊆ S := by
-      refine Finset.Subset.trans ?_ hpre
-      rw [unpackSweepPrefix_117_eq]; simp only [wires_append]
-      exact Finset.subset_union_right.trans Finset.subset_union_left
-    have hlast : wires (unpackLastStep L 117) ⊆ S := by
-      refine Finset.Subset.trans ?_ hpre
-      rw [unpackSweepPrefix_117_eq]; simp only [wires_append]; exact Finset.subset_union_right
-    have hsteps_new : wires ((List.range 115).flatMap (unpackStep117C3 L)) ⊆ S := by
-      apply wires_flatMap_subset
-      intro j hj
-      have hj' : j < 115 := List.mem_range.mp hj
-      have holdj : wires (unpackStepX L 117 j) ⊆ S :=
-        (wires_flatMap_mem (unpackStepX L 117) (List.range 115) hj).trans hsteps_old
-      have hccx := unpackStepX_ccx_wires L j
-      have htail : wires (unpackStep L 117 j).tail ⊆ S := by
-        have hk0 : unpackCutKind 117 j = 0 := by simp [unpackCutKind, unpackCutTable]
-        intro q hq; apply holdj
-        rw [unpackStepX_of_kind_zero L 117 j hk0, unpackStep_cons1]
-        simp only [wires, Finset.mem_union]; exact Or.inr hq
-      have hlo_all (r : Nat) (hr : r < 8) : outAt (lowDecoder L 117) r L.z ∈ S := by
-        by_cases hr0 : r = 0
-        · subst hr0
-          apply hpre; rw [unpackSweepPrefix_117_eq]; simp only [wires_append, Finset.mem_union]
-          exact Or.inl (Or.inl (Or.inr (by simp [wires, Instr.wires])))
-        · have hmem : r - 1 ∈ List.range 115 := List.mem_range.mpr (by omega)
-          have h0 := (unpackStepX_ccx_wires L (r - 1)).2.1
-          rw [show (r - 1 + 1) % 8 = r by omega] at h0
-          exact (wires_flatMap_mem (unpackStepX L 117) (List.range 115) hmem |>.trans hsteps_old) h0
-      rw [unpackStep117C3, wires_append, Finset.union_subset_iff]
-      refine ⟨?_, htail⟩
-      intro q hq
-      unfold cutFront117 at hq; dsimp only at hq
-      have hHmem : outAt (highDecoder L 117) ((j + 1) / 8) L.z ∈ S := holdj hccx.1
-      have hLmem : outAt (lowDecoder L 117) ((j + 1) % 8) L.z ∈ S := holdj hccx.2.1
-      have hTmem : L.t ∈ S := holdj hccx.2.2
-      have hL2 : outAt (lowDecoder L 117) ((j + 2) % 8) L.z ∈ S := hlo_all _ (Nat.mod_lt _ (by decide))
-      have hL3 : outAt (lowDecoder L 117) ((j + 3) % 8) L.z ∈ S := hlo_all _ (Nat.mod_lt _ (by decide))
-      have hL4 : outAt (lowDecoder L 117) ((j + 4) % 8) L.z ∈ S := hlo_all _ (Nat.mod_lt _ (by decide))
-      split_ifs at hq
-      · simp only [wires, Instr.wires, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton,
-          Finset.notMem_empty, or_false] at hq
-        rcases hq with rfl | rfl <;> assumption
-      · simp only [wires, Instr.wires, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton,
-          Finset.notMem_empty, or_false, or_assoc] at hq
-        rcases hq with rfl | rfl | rfl | rfl <;> assumption
-      · simp only [wires, Instr.wires, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton,
-          Finset.notMem_empty, or_false] at hq
-        rcases hq with rfl | rfl <;> assumption
-      · simp only [wires, Instr.wires, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton,
-          Finset.notMem_empty, or_false, or_assoc] at hq
-        rcases hq with rfl | rfl | rfl | rfl <;> assumption
-      · simp only [wires, Instr.wires, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton,
-          Finset.notMem_empty, or_false, or_assoc] at hq
-        rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> assumption
-      · simp only [wires, Instr.wires, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton,
-          Finset.notMem_empty, or_false, or_assoc] at hq
-        rcases hq with rfl | rfl | rfl <;> assumption
-    rw [unpack117Dec_C3_eq, unpack117Sweep_C3_eq]
-    simp only [wires_append, Finset.union_subset_iff]
-    refine ⟨⟨⟨⟨⟨hld, (high117_wires L).trans hhd⟩, ?_⟩, hsteps_new⟩, hlast⟩, hcln⟩
-    refine Finset.Subset.trans ?_ hpre
-    rw [unpackSweepPrefix_117_eq]; simp only [wires_append]
-    exact Finset.subset_union_right.trans (Finset.subset_union_left.trans Finset.subset_union_left)
-  intro q hq
-  rw [unpack117Full_C3_eq, unpack117Reuse_C3_eq] at hq
-  rw [unpack117Full_eq, unpack117Reuse_eq]
-  simp only [wires_append, Finset.mem_union] at hq ⊢
-  rcases hq with (h | (h | h)) | h
-  · exact Or.inl (Or.inl h)
-  · rw [StairArchiveInactive.hosts_eq, renameProgram_support] at h ⊢
-    exact Or.inl (Or.inr (Or.inl (Finset.image_subset_image hdec h)))
-  · exact Or.inl (Or.inr (Or.inr h))
-  · exact Or.inr h
-
-private theorem gatePhysical_flatMap {α : Type} (f : α → Program) (l : List α)
-    (h : ∀ a ∈ l, GatePhysical (f a)) : GatePhysical (l.flatMap f) := by
-  induction l with
-  | nil => intro _ hi; cases hi
-  | cons x xs ih =>
-    simp only [List.flatMap_cons, gatePhysical_append]
-    exact ⟨h x List.mem_cons_self, ih (fun a ha => h a (List.mem_cons_of_mem _ ha))⟩
-
-theorem unpack117Full_C3_physical : GatePhysical unpack117Full_C3 := by
-  let L := layout117Virt
-  have hn := layout117Virt_nodup
-  have hu := codec117_physical.2
-  rw [unpack117Reuse, gatePhysical_append] at hu
-  have hdecOrig : GatePhysical unpack117Dec := by
-    have hrb := hu.1
-    rw [StairArchiveInactive.hosts_eq] at hrb
-    exact StairPhysicalV3.unrename_physical _ unpack117Dec hrb
-  rw [unpack117Dec, gatePhysical_append, unpackSweepPrefix,
-      show (117 : Nat) - 2 = 115 from rfl] at hdecOrig
-  simp only [gatePhysical_append] at hdecOrig
-  have hstepsOrig : ∀ j ∈ List.range 115, GatePhysical (unpackStepX L 117 j) := by
-    intro j hj i hi
-    exact hdecOrig.1.1.2 i (List.mem_flatMap.mpr ⟨j, hj, hi⟩)
-  have hstepsNew : GatePhysical ((List.range 115).flatMap (unpackStep117C3 L)) := by
-    apply gatePhysical_flatMap
-    intro j hj
-    have hold := hstepsOrig j hj
-    have hk0 : unpackCutKind 117 j = 0 := by simp [unpackCutKind, unpackCutTable]
-    rw [unpackStepX_of_kind_zero L 117 j hk0, unpackStep_cons1] at hold
-    have htail : GatePhysical (unpackStep L 117 j).tail := fun i hi => hold i (List.mem_cons_of_mem _ hi)
-    have hccx_phys : RecordedQuantum.PhysicalInstr (.gate
-        (.CCX (outAt (highDecoder L 117) ((j + 1) / 8) L.z)
-          (outAt (lowDecoder L 117) ((j + 1) % 8) L.z) L.t)) := by
-      have h0 := hold _ List.mem_cons_self
-      have hrad : 2 ^ (bitWidth 117 / 2) = 8 := by decide
-      rwa [hrad] at h0
-    have hht : outAt (highDecoder L 117) ((j + 1) / 8) L.z ≠ L.t := hccx_phys.1
-    have hlt : outAt (lowDecoder L 117) ((j + 1) % 8) L.z ≠ L.t := hccx_phys.2
-    have hzt : L.z ≠ L.t := sep_z_t L 117 hn
-    have hne (x : Nat) : outAt (lowDecoder L 117) (x % 8) L.z ≠ L.t := by
-      have hrad : 2 ^ (bitWidth 117 / 2) = 8 := by decide
-      simpa only [hrad] using unpack_neighbor_ne L 117 x hn
-    rw [unpackStep117C3, gatePhysical_append]
-    refine ⟨?_, htail⟩
-    intro i hi
-    unfold cutFront117 at hi; dsimp only at hi
-    split_ifs at hi
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hi; subst hi; exact hht
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl
-      · exact hht
-      · exact hzt
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hi; subst hi; exact hlt
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl
-      · exact hlt
-      · exact hzt
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl | rfl | rfl
-      · exact hht
-      · exact hne (j + 2)
-      · exact hne (j + 3)
-      · exact hne (j + 4)
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hi; subst hi; exact hccx_phys
-  have hdecP : GatePhysical unpack117Dec_C3 := by
-    rw [unpack117Dec_C3_eq, unpack117Sweep_C3_eq]
-    simp only [gatePhysical_append]
-    exact ⟨⟨⟨⟨⟨hdecOrig.1.1.1.1.1, high117_physical L hn⟩, hdecOrig.1.1.1.2⟩,
-      hstepsNew⟩, hdecOrig.1.2⟩, hdecOrig.2⟩
-  rw [unpack117Full_C3_eq, unpack117Reuse_C3_eq]
-  simp only [gatePhysical_append]
-  exact ⟨⟨relocate117_physical.2,
-    ⟨StairLoan.rebindMany_physical _ _ _ hdecP, hu.2⟩⟩, signExt117_physical⟩
-
-/-! ### 4. Functional equivalence on `CompactCode layout117Virt 117` -/
-
-private theorem mc_single_ccx (a b c : Wire) : measurementCount [.CCX a b c] = 0 := rfl
-
-section
-attribute [local irreducible] run wires measurementCount toffoliCount Challenge.gateSlots renameProgram
-
-private theorem unpack117Steps_run (L : Layout) (u v : Nat) (sigma : Bool)
-    (hd : CodecDomain 117 u v sigma) (hn : L.Nodup 117) :
-    ∀ (n j : Nat), j + n ≤ 115 → ∀ (st : SweepState) (s : State) (m : List Bool),
-      UnpackSweepInvariant 117 u v sigma j st →
-      RealizesUnpackSweep L 117 st s.basis →
-      run ((List.range' j n).flatMap (unpackStep117C3 L)) m s =
-        run ((List.range' j n).flatMap (unpackStepX L 117)) m s
-  | 0, _, _, _, _, _, _, _ => rfl
-  | n + 1, j, hjn, st, s, m, hinv, hr => by
-      have hj : j < 115 := by omega
-      have hkind0 : unpackCutKind 117 j = 0 := by simp [unpackCutKind, unpackCutTable]
-      have hstepX : unpackStepX L 117 j = unpackStep L 117 j := unpackStepX_of_kind_zero L 117 j hkind0
-      have hmc : measurementCount (unpackStep117C3 L j) = measurementCount (unpackStepX L 117 j) :=
-        (unpackStep117C3_step_counts L j).2.1
-      have hfirst : run (unpackStep117C3 L j) (m.take (measurementCount (unpackStep117C3 L j))) s =
-          run (unpackStepX L 117 j) (m.take (measurementCount (unpackStepX L 117 j))) s := by
-        rw [hmc, hstepX]
-        exact unpackStep117C3_run L u v j sigma hd hn hj st s _ hinv hr
-      have hcor := unpackStepX_correct L 117 u v j sigma hd hn (by omega) st s
-        (m.take (measurementCount (unpackStepX L 117 j))) hinv hr
-      have hinvN := unpackSweepStep_invariant 117 u v sigma j hd (by omega) st hinv
-      simp only [List.range'_succ, List.flatMap_cons, run_append]
-      rw [hfirst, hmc]
-      exact unpack117Steps_run L u v sigma hd hn n (j + 1) (by omega)
-        (unpackSweepStep 117 j st) _ (m.drop (measurementCount (unpackStepX L 117 j))) hinvN hcor.2
-
-private theorem unpack117Dec_C3_run_gen (L : Layout) (hn : L.Nodup 117)
-    (u v : Nat) (sigma : Bool) (hd : CodecDomain 117 u v sigma) (s : State) (m : List Bool)
-    (hc : CompactCode L 117 u v sigma s.basis) :
-    run (unpack117Sweep_C3 L ++ unpackCleanup L 117) m s =
-      run (unpackSweepPrefix L 117 ++ unpackCleanup L 117) m s := by
-  rcases hc with ⟨hvalue, hD, hDTop, hsig, hS, hclean⟩
-  have hlen := domain_w_bitLength_le 117 u v sigma hd
-  change natBitLength (u - sigma.toNat) ≤ 116 at hlen
-  have hbound : natBitLength (u - sigma.toNat) < 2 ^ bitWidth 117 := by
-    change natBitLength (u - sigma.toNat) < 128; omega
-  have hlo := lowDecoder_output L 117 (natBitLength (u - sigma.toNat)) hn s []
-    hvalue hbound (fun q hq => hclean q (by simp [hq]))
-  have hhi := high117_run L hn (natBitLength (u - sigma.toNat) / 8) (by omega)
-    (run (lowDecoder L 117).program [] s) [] (by
-      intro i hi
-      rw [hlo.2.1 (L.A (3 + i)) (by
-        intro hq
-        exact sep_A_rest L 117 hn (reg_mem _ _ (3 + i) (by change 3 + i < 7; omega))
-          (by simp [hq]) rfl)]
-      have hh := highBits_read L 117 (natBitLength (u - sigma.toNat)) i s.basis
-        hvalue (by change i < 4; exact hi)
-      have hw : (highBits L 117).getD i 0 = L.A (3 + i) := by
-        interval_cases i <;> rfl
-      rw [hw] at hh; exact hh) (by
-      intro q hq
-      rw [hlo.2.1 q (fun hlq => sep_low_high L 117 hn hlq hq rfl)]
-      exact hclean q (by simp [hq]))
-  have hlm : measurementCount (lowDecoder L 117).program = 0 := oneHot_program_measurements _ _
-  have hhm : measurementCount (highDecoder L 117).program = 0 := oneHot_program_measurements _ _
-  have hpm : measurementCount (high117Program L) = 0 := (high117_counts L).2.1.trans hhm
-  have hzm : measurementCount [.CCX (outAt (highDecoder L 117) 0 L.z)
-      (outAt (lowDecoder L 117) 0 L.z) L.z] = 0 :=
-    mc_single_ccx _ _ _
-  have hsm : measurementCount ((List.range 115).flatMap (unpackStep117C3 L)) =
-      measurementCount ((List.range 115).flatMap (unpackStepX L 117)) := (unpack117Step_counts_gen L).2.1
-  have hc' : CompactCode L 117 u v sigma s.basis := ⟨hvalue, hD, hDTop, hsig, hS, hclean⟩
-  have hinit := compact_unpack_sweep_n L 117 u v sigma hd hn s [] hc' 0 (by omega)
-  have hsp0 : unpackSweepProgram L 117 0 0 = [] := rfl
-  have hsr0 : unpackSweepRun 117 0 0 (initialUnpackSweepState 117 (u - sigma.toNat) v) =
-      initialUnpackSweepState 117 (u - sigma.toNat) v := rfl
-  rw [hsp0, hsr0, List.append_nil] at hinit
-  simp only [run_append, measurementCount_append, hlm, hhm, hzm, Nat.zero_add,
-    List.take_zero, List.drop_zero] at hinit
-  have hinv0 := initialUnpackSweepState_invariant 117 u v sigma hd
-  rw [unpack117Sweep_C3_eq, unpackSweepPrefix_117_eq]
-  simp only [run_append, measurementCount_append, hlm, hhm, hpm, hzm, hsm,
-    Nat.zero_add, Nat.add_zero, List.take_zero, List.drop_zero, hhi]
-  apply congrArg (run (unpackCleanup L 117) _)
-  apply congrArg (run (unpackLastStep L 117) _)
-  have hr : List.range 115 = List.range' 0 115 := List.range_eq_range'
-  rw [hr]
-  exact unpack117Steps_run L u v sigma hd hn 115 0 (by decide) _ _ _ hinv0 hinit.2
-
-theorem unpack117Dec_C3_run (u v : Nat) (sigma : Bool)
-    (hd : CodecDomain 117 u v sigma) (s : State) (m : List Bool)
-    (hc : CompactCode layout117Virt 117 u v sigma s.basis) :
-    run unpack117Dec_C3 m s = run unpack117Dec m s := by
-  rw [unpack117Dec_C3_eq, unpack117Dec_eq]
-  exact unpack117Dec_C3_run_gen layout117Virt layout117Virt_nodup u v sigma hd s m hc
-
-private theorem c3_hse_ne : dSite117 116 ≠ dSite117 117 := by
-  rw [ECDSAAdd.Entrant.W3_ContractsB1.dSite117_eq_lit, ECDSAAdd.Entrant.W3_ContractsB1.dSite117_eq_lit]
-  decide +kernel
-
-private theorem c3_hse_not_decl : dSite117 117 ∉ declaredSites layout117Virt 117 := by
-  simp only [declaredSites, workSites,
-    ECDSAAdd.Entrant.W3_ContractsB1.reg_D117_eq_lit,
-    ECDSAAdd.Entrant.W3_ContractsB1.reg_C115_eq_lit,
-    ECDSAAdd.Entrant.W3_ContractsB1.dSite117_eq_lit]
-  decide +kernel
-
-private theorem c3_hnd1 : (ECDSAAdd.Entrant.W3_ContractsB1.relPairs117Lit.flatMap fun p => [p.1, p.2]).Nodup :=
-  PeakNodup.nodup_of_mask _ (by decide +kernel)
-
-private theorem c3_hnd2 : (ECDSAAdd.Entrant.W3_ContractsB1.unrelPairs117Lit.flatMap fun p => [p.1, p.2]).Nodup :=
-  PeakNodup.nodup_of_mask _ (by decide +kernel)
-
-private theorem c3_hr1 : relocate117 = ECDSAAdd.Entrant.W3_ContractsB1.relPairs117Lit.flatMap
-    (fun p => StairPhysicalLayout.moveWire p.1 p.2) := by
-  delta relocate117; unfold ECDSAAdd.Entrant.W3_ContractsB1.relPairs117Lit
-  simp only [List.flatMap_append, List.flatMap_map, List.flatMap_cons, List.flatMap_nil,
-    List.append_nil, ECDSAAdd.Entrant.W3_ContractsB1.dSite117_eq_lit]
-
-private theorem c3_hr2 : unrelocate117 = ECDSAAdd.Entrant.W3_ContractsB1.unrelPairs117Lit.flatMap
-    (fun p => StairPhysicalLayout.moveWire p.1 p.2) := by
-  delta unrelocate117; unfold ECDSAAdd.Entrant.W3_ContractsB1.unrelPairs117Lit
-  simp only [List.flatMap_cons, List.flatMap_map, ECDSAAdd.Entrant.W3_ContractsB1.dSite117_eq_lit]
-
-private theorem c3_hiff (a b : Wire) :
-    (a, b) ∈ ECDSAAdd.Entrant.W3_ContractsB1.relPairs117Lit ↔
-      (b, a) ∈ ECDSAAdd.Entrant.W3_ContractsB1.unrelPairs117Lit := by
-  simp only [ECDSAAdd.Entrant.W3_ContractsB1.relPairs117Lit,
-    ECDSAAdd.Entrant.W3_ContractsB1.unrelPairs117Lit, List.mem_append, List.mem_cons,
-    List.not_mem_nil, or_false, List.mem_map, Prod.mk.injEq]
-  constructor
-  · rintro (⟨i, hi, rfl, rfl⟩ | ⟨rfl, rfl⟩)
-    · exact Or.inr ⟨i, hi, rfl, rfl⟩
-    · exact Or.inl ⟨rfl, rfl⟩
-  · rintro (⟨rfl, rfl⟩ | ⟨i, hi, rfl, rfl⟩)
-    · exact Or.inr ⟨rfl, rfl⟩
-    · exact Or.inl ⟨i, hi, rfl, rfl⟩
-
-private theorem c3_hrel_inv_gen (ps qs : List (Wire × Wire))
-    (hnd1 : (ps.flatMap fun p => [p.1, p.2]).Nodup)
-    (hnd2 : (qs.flatMap fun p => [p.1, p.2]).Nodup)
-    (hiff : ∀ a b, (a, b) ∈ ps ↔ (b, a) ∈ qs)
-    (st : State) (m'1 m'2 : List Bool)
-    (hdst1 : ∀ p ∈ ps, st.basis p.2 = false) :
-    run (qs.flatMap fun p => StairPhysicalLayout.moveWire p.1 p.2) m'2
-      (run (ps.flatMap fun p => StairPhysicalLayout.moveWire p.1 p.2) m'1 st) = st := by
-  rw [W3_ContractsB1.moveWireList_eq_pull_swapPerm ps hnd1 st m'1 hdst1]
-  have hdst2 : ∀ p ∈ qs, (pullState (swapPerm ps) st).basis p.2 = false := by
-    intro p hp
-    have hp' : (p.2, p.1) ∈ ps := (hiff p.2 p.1).mpr hp
-    change st.basis (swapPerm ps p.2) = false
-    rw [ECDSAAdd.Entrant.W3_ContractsB1.swapPerm_mem_left ps hnd1 hp']
-    exact hdst1 (p.2, p.1) hp'
-  rw [W3_ContractsB1.moveWireList_eq_pull_swapPerm qs hnd2 _ m'2 hdst2]
-  refine State.extensionality _ st rfl (funext fun q => ?_)
-  change st.basis (swapPerm ps (swapPerm qs q)) = st.basis q
-  rw [ECDSAAdd.Entrant.W3_ContractsB1.swapPerm_cancel_of_rev ps qs hnd1 hnd2 hiff q]
-
-private theorem c3_hrel_inv (st : State) (m'1 m'2 : List Bool)
-    (hS0 : ∀ i < 116, st.basis (layout117Virt.S i) = false) :
-    run unrelocate117 m'2 (run relocate117 m'1 st) = st := by
-  have hdst1 : ∀ p ∈ ECDSAAdd.Entrant.W3_ContractsB1.relPairs117Lit, st.basis p.2 = false := by
-    intro p hp; unfold ECDSAAdd.Entrant.W3_ContractsB1.relPairs117Lit at hp
-    rcases List.mem_append.mp hp with h1 | h2
-    · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp h1; exact hS0 i (by have := List.mem_range.mp hi; omega)
-    · rw [List.mem_singleton] at h2; subst h2; exact hS0 115 (by decide)
-  rw [c3_hr1, c3_hr2]
-  exact c3_hrel_inv_gen _ _ c3_hnd1 c3_hnd2 c3_hiff st m'1 m'2 hdst1
-
-private theorem c3_hdh_sub : ∀ q ∈ decVirt117 ++ decHosts117,
-    q ∈ reg layout117Virt.C (117 - 2) ++ [layout117Virt.z, layout117Virt.t] ++
-      (lowDecoder layout117Virt 117).sites ++ (highDecoder layout117Virt 117).sites := by
-  intro q hq
-  simp only [decVirt117, decHosts117, show (117 : Nat) - 2 = 115 from rfl,
-    List.mem_append] at hq ⊢
-  rcases hq with ((hz | hl) | hh) | hc
-  · exact Or.inl (Or.inl (Or.inr hz))
-  · exact Or.inl (Or.inr hl)
-  · exact Or.inr hh
-  · exact Or.inl (Or.inl (Or.inl (List.mem_of_mem_take hc)))
-
-private theorem c3_hwk_sub : ∀ q ∈ decVirt117 ++ decHosts117, q ∈ workSites layout117Virt 117 := by
-  intro q hq
-  have hm := c3_hdh_sub q hq
-  simp only [workSites, List.mem_append, List.append_assoc] at hm ⊢
-  exact Or.inr hm
-
-private theorem c3_hpack_eq (u v : Nat) (sigma : Bool) (hdom : CodecDomain 117 u v sigma)
-    (s1 : State) (mP : List Bool) (hs1_c : CodecInput layout117Virt 117 u v sigma s1.basis) :
-    run pack117Reuse mP s1 = run (StairCodec.pack layout117Virt 117) mP s1 := by
-  have hpr_eq : pack117Reuse = pack117Add ++ StairLoan.rebindMany decVirt117 decHosts117 pack117Dec := rfl
-  rw [pack117_split, hpr_eq, run_append, run_append]
-  have hmid_clean : ∀ q ∈ decVirt117 ++ decHosts117,
-      (run pack117Add (mP.take (measurementCount pack117Add)) s1).basis q = false := by
-    have hpa_def : pack117Add = StairCodec.PackA.packArithmeticA layout117Virt 117 := by delta pack117Add; rfl
-    rw [hpa_def]
-    have hpa := StairCodec.PackA.packArithmetic_correctA layout117Virt 117 u v sigma hdom layout117Virt_nodup s1
-      (mP.take (measurementCount (StairCodec.PackA.packArithmeticA layout117Virt 117))) hs1_c
-    exact fun q hq => hpa.2.2.2.2.2 q (c3_hwk_sub q hq)
-  have hout_clean : ∀ q ∈ decVirt117 ++ decHosts117,
-      (run pack117Dec (mP.drop (measurementCount pack117Add))
-        (run pack117Add (mP.take (measurementCount pack117Add)) s1)).basis q = false := by
-    have hspec := StairCodec.PackA.pack_spec layout117Virt 117 u v sigma hdom layout117Virt_nodup s1 mP hs1_c
-    rw [pack117_split, run_append] at hspec
-    exact fun q hq => hspec.2.2.2.2.2.2 q (c3_hdh_sub q hq)
-  exact StairLoan.rebindMany_run decVirt117 decHosts117 pack117Dec _ _ hmid_clean hout_clean
-
-private theorem c3_hreuse_eq (u v : Nat) (sigma : Bool) (hdom : CodecDomain 117 u v sigma)
-    (st : State) (mU : List Bool) (hcc : CompactCode layout117Virt 117 u v sigma st.basis) :
-    run unpack117Reuse_C3 mU st = run unpack117Reuse mU st := by
-  have hmD : measurementCount unpack117Dec_C3 = measurementCount unpack117Dec := by
-    have hc3 := unpack117Full_C3_counts.2.1
-    rw [unpack117Full_C3_eq, unpack117Full_eq, unpack117Reuse_C3_eq, unpack117Reuse_eq] at hc3
-    simp only [measurementCount_append, (StairLoan.rebindMany_counts _ _ _).2] at hc3; omega
-  rw [unpack117Reuse_C3_eq, unpack117Reuse_eq]
-  rw [run_append, run_append, (StairLoan.rebindMany_counts _ _ _).2,
-      (StairLoan.rebindMany_counts _ _ _).2, hmD]
-  apply congrArg (run unpack117Add _)
-  have hclean_in : ∀ q ∈ decVirt117 ++ decHosts117, st.basis q = false :=
-    fun q hq => hcc.2.2.2.2.2 q (c3_hdh_sub q hq)
-  have hclean_out : ∀ q ∈ decVirt117 ++ decHosts117,
-      (run unpack117Dec (mU.take (measurementCount unpack117Dec)) st).basis q = false := by
-    rw [unpack117Dec_eq, run_append]
-    have hcl := compact_unpack_cleanup layout117Virt 117 u v sigma hdom layout117Virt_nodup st
-      ((mU.take (measurementCount (unpackSweepPrefix layout117Virt 117 ++ unpackCleanup layout117Virt 117))).take
-        (measurementCount (unpackSweepPrefix layout117Virt 117)))
-      ((mU.take (measurementCount (unpackSweepPrefix layout117Virt 117 ++ unpackCleanup layout117Virt 117))).drop
-        (measurementCount (unpackSweepPrefix layout117Virt 117)))
-      hcc
-    exact fun q hq => hcl.2.2.2.2.2.2 q (c3_hwk_sub q hq)
-  have hdec_eq := unpack117Dec_C3_run u v sigma hdom st (mU.take (measurementCount unpack117Dec)) hcc
-  rw [StairLoan.rebindMany_run decVirt117 decHosts117 unpack117Dec_C3 _ _ hclean_in
-        (by intro q hq; rw [hdec_eq]; exact hclean_out q hq),
-      StairLoan.rebindMany_run decVirt117 decHosts117 unpack117Dec _ _ hclean_in hclean_out,
-      hdec_eq]
-
-theorem pack117Full_unpack117Full_C3_id (u v : Nat) (sigma : Bool)
-    (hdom : CodecDomain 117 u v sigma) (s : State) (m1 m2 : List Bool)
-    (hc : CodecInput layout117Virt 117 u v sigma s.basis)
-    (hext : s.basis (dSite117 117) = s.basis (dSite117 116)) :
-    run unpack117Full_C3 m2 (run pack117Full m1 s) = s := by
-  have hse_def : signExt117 = StairBridgeSign.signExtend (dSite117 116) (dSite117 117) := by
-    delta signExt117; rfl
-  let s1 := run signExt117 (m1.take (measurementCount signExt117)) s
-  have hs1_eq : s1 = ⟨s.phase, writeBit s.basis (dSite117 117) false⟩ := by
-    have h0 := StairBridgeSign.signExtend_run (dSite117 116) (dSite117 117) s
-      (m1.take (measurementCount (StairBridgeSign.signExtend (dSite117 116) (dSite117 117))))
-    dsimp only [s1]; rw [hse_def]
-    refine State.extensionality _ ⟨s.phase, writeBit s.basis (dSite117 117) false⟩ h0.1 ?_
-    funext q
-    by_cases hq : q = dSite117 117
-    · rw [hq, h0.2.1, hext, Bool.xor_self]; simp [writeBit]
-    · rw [h0.2.2 q hq]; simp [writeBit, hq]
-  have hs1_c : CodecInput layout117Virt 117 u v sigma s1.basis := by
-    have hag : ∀ q ∈ declaredSites layout117Virt 117, s1.basis q = s.basis q := fun q hq => by
-      rw [hs1_eq]; simp [writeBit, show q ≠ dSite117 117 from fun e => c3_hse_not_decl (e ▸ hq)]
-    refine ⟨(regValue_congr _ _ _ (fun q hq => hag q (by simp [declaredSites, hq]))).trans hc.1,
-            (regValue_congr _ _ _ (fun q hq => hag q (by simp [declaredSites, hq]))).trans hc.2.1,
-            fun q hq => (hag q (by simp [declaredSites, hq])).trans (hc.2.2 q hq)⟩
-  let mP := (m1.drop (measurementCount signExt117)).take (measurementCount pack117Reuse)
-  let mR := (m1.drop (measurementCount signExt117)).drop (measurementCount pack117Reuse)
-  have hspecP := StairCodec.PackA.pack_spec layout117Virt 117 u v sigma hdom layout117Virt_nodup s1 mP hs1_c
-  have hmR_eq : measurementCount unpack117Reuse_C3 = measurementCount unpack117Reuse := by
-    have hc3 := unpack117Full_C3_counts.2.1
-    rw [unpack117Full_C3_eq, unpack117Full_eq] at hc3
-    simp only [measurementCount_append] at hc3; omega
-  have hpFull : pack117Full = signExt117 ++ (pack117Reuse ++ relocate117) := by
-    delta pack117Full; simp only [List.append_assoc]
-  have hu1 : unpack117Full_C3 = unrelocate117 ++ (unpack117Reuse_C3 ++ signExt117) := by
-    rw [unpack117Full_C3_eq, List.append_assoc]
-  have hu2 : unpack117Full = unrelocate117 ++ (unpack117Reuse ++ signExt117) := by
-    rw [unpack117Full_eq, List.append_assoc]
-  have hS0 : ∀ i < 116, (run (StairCodec.pack layout117Virt 117) mP s1).basis (layout117Virt.S i) = false := by
-    intro i hi
-    have hzero := (regValue_zero _ _).mp hspecP.2.2.2.2.2.1
-    exact hzero (layout117Virt.S i) (reg_mem layout117Virt.S 117 i (by omega))
-  have hsame : run unpack117Full_C3 m2 (run pack117Full m1 s) =
-      run unpack117Full m2 (run pack117Full m1 s) := by
-    rw [hu1, hu2, hpFull, run_append signExt117, run_append pack117Reuse,
-        run_append unrelocate117, run_append unrelocate117]
-    change run (unpack117Reuse_C3 ++ signExt117) _ (run unrelocate117 _ (run relocate117 mR (run pack117Reuse mP s1))) =
-      run (unpack117Reuse ++ signExt117) _ (run unrelocate117 _ (run relocate117 mR (run pack117Reuse mP s1)))
-    rw [c3_hpack_eq u v sigma hdom s1 mP hs1_c, c3_hrel_inv _ mR _ hS0,
-        run_append unpack117Reuse_C3, run_append unpack117Reuse, hmR_eq,
-        c3_hreuse_eq u v sigma hdom _ _ hspecP.2]
-  rw [hsame]
-  exact W3_ContractsB1.pack117Full_unpack117Full_id u v sigma hdom s m1 m2 hc hext
-
-end
-
-end ECDSAAdd.Entrant.CutC3
-end
-
-
 section
 set_option autoImplicit false
 set_option maxRecDepth 80000
@@ -13870,36 +12914,20 @@ private theorem pack117_transfer_b2 (s t : State) (phase : Bool) (sign : Bool)
     (output : ∀ m, (run pack117Full m t).phase = t.phase ∧
       (run pack117Full m t).basis WindowFieldCosts.signHost = sign ∧
       ∀ w ∈ d117List ++ c117List ++ [base 2409], (run pack117Full m t).basis w = false)
-    (undo : ∀ m n, run unpack117Full n (run pack117Full m t) = t)
-    (undoC3 : ∀ m n, run CutC3.unpack117Full_C3 n (run pack117Full m t) = t) :
+    (undo : ∀ m n, run unpack117Full n (run pack117Full m t) = t) :
     (∀ mP, let u := run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s
         u.phase = phase ∧
         u.basis (StairPhysicalLayout.phaseRelabel WindowFieldCosts.signHost) = sign ∧
         (∀ q ∈ d117List ++ c117List ++ [base 2409], u.basis (StairPhysicalLayout.phaseRelabel q) = false)) ∧
-      ((∀ mP mU, run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU
-        (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s) = s) ∧
-       (∀ mP mU, run (renameProgram StairPhysicalLayout.phaseRelabel CutC3.unpack117Full_C3) mU
-        (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s) = s)) := by
+      (∀ mP mU, run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU
+        (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s) = s) := by
   have hsign : WindowFieldCosts.signHost ∈ realSites117 ++ [dSite117 117] := by decide +kernel
   have cert : (d117List ++ c117List ++ [base 2409]).all
       (fun w => (realSites117 ++ [dSite117 117]).contains w) = true := by (simp only [ECDSAAdd.Entrant.W3_ContractsB2.fieldHo18_contains_mask]; decide +kernel)
-  have hbase := pack_transfer_on_scope_b2 pack117Full unpack117Full (realSites117 ++ [dSite117 117])
+  exact pack_transfer_on_scope_b2 pack117Full unpack117Full (realSites117 ++ [dSite117 117])
     (d117List ++ c117List ++ [base 2409]) WindowFieldCosts.signHost s t phase sign hsign
     (fun q hq => List.contains_iff_mem.mp (List.all_eq_true.mp cert q hq))
     hphase agree support output undo
-  have hsupC3 : wires (pack117Full ++ CutC3.unpack117Full_C3) ⊆ (realSites117 ++ [dSite117 117]).toFinset := by
-    intro q hq
-    rw [wires_append, Finset.mem_union] at hq
-    apply support
-    rw [wires_append, Finset.mem_union]
-    rcases hq with h1 | h2
-    · exact Or.inl h1
-    · exact Or.inr (CutC3.unpack117Full_C3_wires_sub h2)
-  have hc3 := pack_transfer_on_scope_b2 pack117Full CutC3.unpack117Full_C3 (realSites117 ++ [dSite117 117])
-    (d117List ++ c117List ++ [base 2409]) WindowFieldCosts.signHost s t phase sign hsign
-    (fun q hq => List.contains_iff_mem.mp (List.all_eq_true.mp cert q hq))
-    hphase agree hsupC3 output undoC3
-  exact ⟨hbase.1, hbase.2, hc3.2⟩
 
 private theorem core395_first_state_b2 (x : Nat) (good : WideReference.Bounds x p)
     (raw395 s395 : State) (g395 sg395 pg395 ps395 : Bool)
@@ -14575,7 +13603,7 @@ private theorem s395_exit_from_prefix_b2_hne411_94 :
                                               u.phase = start0.phase ∧
                                                 u.basis (phaseRelabel WindowFieldCosts.signHost) = StairBridgeDomain.realSign x p 395 ∧
                                                   ∀ q ∈ d117List ++ c117List ++ [base 2409], u.basis (phaseRelabel q) = false) ∧
-                                            ((∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧ (∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel CutC3.unpack117Full_C3) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm))) →
+                                            ∀ (mP mU : List Bool), run (renameProgram phaseRelabel unpack117Full) mU (run (renameProgram phaseRelabel pack117Full) mP s_bm) = s_bm) →
                                           (∀ (mC : List Bool), run (renameProgram (⇑pi395) core395To425F) mC s_bm = run phaseBMove117 [] s_ref425) →
                                             (∀ (mC mR : List Bool), run (renameProgram (⇑pi395) core395To425R) mR (run (renameProgram (⇑pi395) core395To425F) mC s_bm) = s_bm) →
                                               ((s_exit395.phase = start0.phase ∧ s_bm.phase = start0.phase) ∧
@@ -14585,7 +13613,7 @@ private theorem s395_exit_from_prefix_b2_hne411_94 :
                                                         u.basis (phaseRelabel WindowFieldCosts.signHost) = StairBridgeDomain.realSign x p 395 ∧
                                                           ∀ q ∈ d117List ++ c117List ++ [base 2409], u.basis (phaseRelabel q) = false) ∧
                                                     ∀ q ∈ pool246 ++ List.range' 531 30 ++ [zeroWire, 528, 529] ++ List.range' 1556 89 ++ List.range' 1645 30, s_exit395.basis q = false) ∧
-                                                (((∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧ (∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel CutC3.unpack117Full_C3) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm))) ∧
+                                                (∀ (mP mU : List Bool), run (renameProgram phaseRelabel unpack117Full) mU (run (renameProgram phaseRelabel pack117Full) mP s_bm) = s_bm) ∧
                                                   (∀ (mC : List Bool), run (renameProgram (⇑pi395) core395To425F) mC s_bm = run phaseBMove117 [] s_ref425) ∧
                                                     (∀ (mC mR : List Bool), run (renameProgram (⇑pi395) core395To425R) mR (run (renameProgram (⇑pi395) core395To425F) mC s_bm) = s_bm) ∧
                                                       ∀ (t : List Bool), run mixedTrue395R_raw t s_exit395 = start0 := by
@@ -15271,7 +14299,7 @@ private theorem s395_exit_from_prefix_b2_hcore_rt_92 :
                                                                     u.phase = start0.phase ∧
                                                                       u.basis (phaseRelabel WindowFieldCosts.signHost) = StairBridgeDomain.realSign x p 395 ∧
                                                                         ∀ q ∈ d117List ++ c117List ++ [base 2409], u.basis (phaseRelabel q) = false) ∧
-                                                                  ((∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧ (∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel CutC3.unpack117Full_C3) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm))) →
+                                                                  ∀ (mP mU : List Bool), run (renameProgram phaseRelabel unpack117Full) mU (run (renameProgram phaseRelabel pack117Full) mP s_bm) = s_bm) →
                                                                 (∀ {w : Wire}, w ∈ coreDomList117.erase 410 → w ≠ 410) →
                                                                   run core395RefHead_b2
                                                                         (List.drop (measurementCount (origPre395L true ++ [Shadow15End.leaveP15E Shadow20.MixedWindow425.e1]).flatten) m1) s395 =
@@ -15324,7 +14352,8 @@ private theorem s395_exit_from_prefix_b2_hcore_rt_92 :
                                                                                     ∀ q ∈ d117List ++ c117List ++ [base 2409], u.basis (phaseRelabel q) = false) ∧
                                                                               ∀ q ∈ pool246 ++ List.range' 531 30 ++ [zeroWire, 528, 529] ++ List.range' 1556 89 ++ List.range' 1645 30,
                                                                                 s_exit395.basis q = false) ∧
-                                                                          (((∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧ (∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel CutC3.unpack117Full_C3) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm))) ∧
+                                                                          (∀ (mP mU : List Bool),
+                                                                              run (renameProgram phaseRelabel unpack117Full) mU (run (renameProgram phaseRelabel pack117Full) mP s_bm) = s_bm) ∧
                                                                             (∀ (mC : List Bool), run (renameProgram (⇑pi395) core395To425F) mC s_bm = run phaseBMove117 [] s_ref425) ∧
                                                                               (∀ (mC mR : List Bool),
                                                                                   run (renameProgram (⇑pi395) core395To425R) mR (run (renameProgram (⇑pi395) core395To425F) mC s_bm) = s_bm) ∧
@@ -15544,7 +14573,8 @@ private theorem s395_exit_from_prefix_b2_hpi_s_ref425_91 :
                                                                       u.phase = start0.phase ∧
                                                                         u.basis (phaseRelabel WindowFieldCosts.signHost) = StairBridgeDomain.realSign x p 395 ∧
                                                                           ∀ q ∈ d117List ++ c117List ++ [base 2409], u.basis (phaseRelabel q) = false) ∧
-                                                                    ((∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧ (∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel CutC3.unpack117Full_C3) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm))) →
+                                                                    ∀ (mP mU : List Bool),
+                                                                      run (renameProgram phaseRelabel unpack117Full) mU (run (renameProgram phaseRelabel pack117Full) mP s_bm) = s_bm) →
                                                                   (∀ {w : Wire}, w ∈ coreDomList117.erase 410 → w ≠ 410) →
                                                                     run core395RefHead_b2
                                                                           (List.drop (measurementCount (origPre395L true ++ [Shadow15End.leaveP15E Shadow20.MixedWindow425.e1]).flatten) m1) s395 =
@@ -15696,7 +14726,8 @@ private theorem s395_exit_from_prefix_b2_hpi_s_ref425_91 :
                                                                                                 ∀ q ∈ d117List ++ c117List ++ [base 2409], u.basis (phaseRelabel q) = false) ∧
                                                                                           ∀ q ∈ pool246 ++ List.range' 531 30 ++ [zeroWire, 528, 529] ++ List.range' 1556 89 ++ List.range' 1645 30,
                                                                                             s_exit395.basis q = false) ∧
-                                                                                      (((∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧ (∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel CutC3.unpack117Full_C3) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm))) ∧
+                                                                                      (∀ (mP mU : List Bool),
+                                                                                          run (renameProgram phaseRelabel unpack117Full) mU (run (renameProgram phaseRelabel pack117Full) mP s_bm) = s_bm) ∧
                                                                                         (∀ (mC : List Bool), run (renameProgram (⇑pi395) core395To425F) mC s_bm = run phaseBMove117 [] s_ref425) ∧
                                                                                           (∀ (mC mR : List Bool),
                                                                                               run (renameProgram (⇑pi395) core395To425R) mR (run (renameProgram (⇑pi395) core395To425F) mC s_bm) = s_bm) ∧
@@ -15909,7 +14940,8 @@ private theorem s395_exit_from_prefix_b2_hRefMoved_90 :
                                                                                         u.phase = start0.phase ∧
                                                                                           u.basis (phaseRelabel WindowFieldCosts.signHost) = StairBridgeDomain.realSign x p 395 ∧
                                                                                             ∀ q ∈ d117List ++ c117List ++ [base 2409], u.basis (phaseRelabel q) = false) ∧
-                                                                                      ((∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧ (∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel CutC3.unpack117Full_C3) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm))) →
+                                                                                      ∀ (mP mU : List Bool),
+                                                                                        run (renameProgram phaseRelabel unpack117Full) mU (run (renameProgram phaseRelabel pack117Full) mP s_bm) = s_bm) →
                                                                                     (∀ {w : Wire}, w ∈ coreDomList117.erase 410 → w ≠ 410) →
                                                                                       run core395RefHead_b2
                                                                                             (List.drop (measurementCount (origPre395L true ++ [Shadow15End.leaveP15E Shadow20.MixedWindow425.e1]).flatten)
@@ -16055,7 +15087,10 @@ private theorem s395_exit_from_prefix_b2_hRefMoved_90 :
                                                                                                             pool246 ++ List.range' 531 30 ++ [zeroWire, 528, 529] ++ List.range' 1556 89 ++
                                                                                                               List.range' 1645 30,
                                                                                                           s_exit395.basis q = false) ∧
-                                                                                                    (((∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧ (∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel CutC3.unpack117Full_C3) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm))) ∧
+                                                                                                    (∀ (mP mU : List Bool),
+                                                                                                        run (renameProgram phaseRelabel unpack117Full) mU
+                                                                                                            (run (renameProgram phaseRelabel pack117Full) mP s_bm) =
+                                                                                                          s_bm) ∧
                                                                                                       (∀ (mC : List Bool),
                                                                                                           run (renameProgram (⇑pi395) core395To425F) mC s_bm = run phaseBMove117 [] s_ref425) ∧
                                                                                                         (∀ (mC mR : List Bool),
@@ -17013,7 +16048,10 @@ private theorem s395_exit_from_prefix_b2_mCD_77 :
                                                                                                       u.phase = start0.phase ∧
                                                                                                         u.basis (phaseRelabel WindowFieldCosts.signHost) = StairBridgeDomain.realSign x p 395 ∧
                                                                                                           ∀ q ∈ d117List ++ c117List ++ [base 2409], u.basis (phaseRelabel q) = false) ∧
-                                                                                                    ((∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧ (∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel CutC3.unpack117Full_C3) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm))) →
+                                                                                                    ∀ (mP mU : List Bool),
+                                                                                                      run (renameProgram phaseRelabel unpack117Full) mU
+                                                                                                          (run (renameProgram phaseRelabel pack117Full) mP s_bm) =
+                                                                                                        s_bm) →
                                                                                                   (∀ {w : Wire}, w ∈ coreDomList117.erase 410 → w ≠ 410) →
                                                                                                     run core395RefHead_b2
                                                                                                           (List.drop
@@ -17182,7 +16220,10 @@ private theorem s395_exit_from_prefix_b2_mCD_77 :
                                                                                                                       pool246 ++ List.range' 531 30 ++ [zeroWire, 528, 529] ++ List.range' 1556 89 ++
                                                                                                                         List.range' 1645 30,
                                                                                                                     s_exit395.basis q = false) ∧
-                                                                                                              (((∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧ (∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel CutC3.unpack117Full_C3) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm))) ∧
+                                                                                                              (∀ (mP mU : List Bool),
+                                                                                                                  run (renameProgram phaseRelabel unpack117Full) mU
+                                                                                                                      (run (renameProgram phaseRelabel pack117Full) mP s_bm) =
+                                                                                                                    s_bm) ∧
                                                                                                                 (∀ (mC : List Bool),
                                                                                                                     run (renameProgram (⇑pi395) core395To425F) mC s_bm = run phaseBMove117 [] s_ref425) ∧
                                                                                                                   (∀ (mC mR : List Bool),
@@ -17800,7 +16841,10 @@ private theorem s395_exit_from_prefix_b2_hcore_nodup_71 :
                                                                                                           u.phase = start0.phase ∧
                                                                                                             u.basis (phaseRelabel WindowFieldCosts.signHost) = StairBridgeDomain.realSign x p 395 ∧
                                                                                                               ∀ q ∈ d117List ++ c117List ++ [base 2409], u.basis (phaseRelabel q) = false) ∧
-                                                                                                        ((∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧ (∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel CutC3.unpack117Full_C3) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm))) →
+                                                                                                        ∀ (mP mU : List Bool),
+                                                                                                          run (renameProgram phaseRelabel unpack117Full) mU
+                                                                                                              (run (renameProgram phaseRelabel pack117Full) mP s_bm) =
+                                                                                                            s_bm) →
                                                                                                       ((s_exit395.phase = start0.phase ∧ s_bm.phase = start0.phase) ∧
                                                                                                           (∀ (mP : List Bool),
                                                                                                               let u := run (renameProgram phaseRelabel pack117Full) mP s_bm;
@@ -17812,7 +16856,10 @@ private theorem s395_exit_from_prefix_b2_hcore_nodup_71 :
                                                                                                                 pool246 ++ List.range' 531 30 ++ [zeroWire, 528, 529] ++ List.range' 1556 89 ++
                                                                                                                   List.range' 1645 30,
                                                                                                               s_exit395.basis q = false) ∧
-                                                                                                        (((∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧ (∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel CutC3.unpack117Full_C3) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm))) ∧
+                                                                                                        (∀ (mP mU : List Bool),
+                                                                                                            run (renameProgram phaseRelabel unpack117Full) mU
+                                                                                                                (run (renameProgram phaseRelabel pack117Full) mP s_bm) =
+                                                                                                              s_bm) ∧
                                                                                                           (∀ (mC : List Bool),
                                                                                                               run (renameProgram (⇑pi395) core395To425F) mC s_bm = run phaseBMove117 [] s_ref425) ∧
                                                                                                             (∀ (mC mR : List Bool),
@@ -17977,7 +17024,7 @@ private theorem s395_exit_from_prefix_b2_st_real_56 :
                                           u.phase = start0.phase ∧
                                             u.basis (phaseRelabel WindowFieldCosts.signHost) = StairBridgeDomain.realSign x p 395 ∧
                                               ∀ q ∈ d117List ++ c117List ++ [base 2409], u.basis (phaseRelabel q) = false) ∧
-                                        ((∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧ (∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel CutC3.unpack117Full_C3) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm)) := by
+                                        ∀ (mP mU : List Bool), run (renameProgram phaseRelabel unpack117Full) mU (run (renameProgram phaseRelabel pack117Full) mP s_bm) = s_bm := by
   intro x good start0 s_exit395 s_bm s395 raw395 g395 sg395 pg395 ps395 hpre395 hp0 hodd hcap hcop hor395 row hm246 mem_clean_pool hexit_zero hph_bm hbm_read hist395_clean hsbm_pi_s1z
   let s1 : State := run orient395Phys [] (pullState (OB5.sig 394) raw395)
   let s1z : State := ({ phase := s1.phase, basis := writeBit s1.basis 410 false } : State)
@@ -18131,7 +17178,6 @@ private theorem s395_exit_from_prefix_b2_st_real_56 :
     hsub_pu
     (fun m => pack117Full_output_facts _ _ _ hdom117 st_virt m hci_virt hext_virt)
     (fun m n => pack117Full_unpack117Full_id _ _ _ hdom117 st_virt m n hci_virt hext_virt)
-    (fun m n => CutC3.pack117Full_unpack117Full_C3_id _ _ _ hdom117 st_virt m n hci_virt hext_virt)
 
 private theorem s395_exit_from_prefix_b2_hpk117_both_55 :
     ∀ (x : ℕ),
@@ -18526,7 +17572,10 @@ private theorem s395_exit_from_prefix_b2_hpk117_both_55 :
                                                                                                                         pool246 ++ List.range' 531 30 ++ [zeroWire, 528, 529] ++ List.range' 1556 89 ++
                                                                                                                           List.range' 1645 30,
                                                                                                                       s_exit395.basis q = false) ∧
-                                                                                                                (((∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧ (∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel CutC3.unpack117Full_C3) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm))) ∧
+                                                                                                                (∀ (mP mU : List Bool),
+                                                                                                                    run (renameProgram phaseRelabel unpack117Full) mU
+                                                                                                                        (run (renameProgram phaseRelabel pack117Full) mP s_bm) =
+                                                                                                                      s_bm) ∧
                                                                                                                   (∀ (mC : List Bool),
                                                                                                                       run (renameProgram (⇑pi395) core395To425F) mC s_bm = run phaseBMove117 [] s_ref425) ∧
                                                                                                                     (∀ (mC mR : List Bool),
@@ -18631,7 +17680,8 @@ private theorem s395_exit_from_prefix_b2_hpk117_both_55 :
         u.phase = start0.phase ∧
         u.basis (StairPhysicalLayout.phaseRelabel WindowFieldCosts.signHost) = StairBridgeDomain.realSign x p 395 ∧
         (∀ q ∈ d117List ++ c117List ++ [base 2409], u.basis (StairPhysicalLayout.phaseRelabel q) = false)) ∧
-      (((∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧ (∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel CutC3.unpack117Full_C3) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm))) := by
+      (∀ mP mU, run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU
+        (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) := by
     exact s395_exit_from_prefix_b2_st_real_56 x good start0 s_exit395 s_bm s395 raw395 g395 sg395 pg395 ps395 hpre395 hp0 hodd hcap hcop hor395 row hm246 mem_clean_pool hexit_zero hph_bm hbm_read hist395_clean hsbm_pi_s1z
   exact s395_exit_from_prefix_b2_hcore_nodup_71 x good raw stage norm hclear01 m1 start0 s_exit395 s_bm s_ref425 hstart0_def hs_ref425_def s395 raw395 g395 sg395 pg395 ps395 hs395_def hph395 hpre395 hsaved19 hundo395 hnums395 hinp395 hor395 hpark hst_ori_eq hs_exit_eq hparG hparF hs_ref425_eq hrdy_ref hscr_ref hprev_nums hclean_pk hleg_pk row hrow_lt hfr_pk harch_ref hst_ori_ag_rref hpw_rt hst_pk_frame hexit_load hsexit_pull pullBasis mem_core_enter_route hph_exit hm246 hexit_zero hbm_eq hnd_bm hph_bm hbm_read hist395_clean hsbm_pi_s1z hpk117_both
 
@@ -19249,7 +18299,10 @@ private theorem s395_exit_from_prefix_b2_hsbm_pi_s1z_45 :
                                                                                                                           pool246 ++ List.range' 531 30 ++ [zeroWire, 528, 529] ++ List.range' 1556 89 ++
                                                                                                                             List.range' 1645 30,
                                                                                                                         s_exit395.basis q = false) ∧
-                                                                                                                  (((∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧ (∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel CutC3.unpack117Full_C3) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm))) ∧
+                                                                                                                  (∀ (mP mU : List Bool),
+                                                                                                                      run (renameProgram phaseRelabel unpack117Full) mU
+                                                                                                                          (run (renameProgram phaseRelabel pack117Full) mP s_bm) =
+                                                                                                                        s_bm) ∧
                                                                                                                     (∀ (mC : List Bool),
                                                                                                                         run (renameProgram (⇑pi395) core395To425F) mC s_bm =
                                                                                                                           run phaseBMove117 [] s_ref425) ∧
@@ -20111,7 +19164,10 @@ private theorem s395_exit_from_prefix_b2_hexit_load_31 :
                                                                                                             pool246 ++ List.range' 531 30 ++ [zeroWire, 528, 529] ++ List.range' 1556 89 ++
                                                                                                               List.range' 1645 30,
                                                                                                           s_exit395.basis q = false) ∧
-                                                                                                    (((∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧ (∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel CutC3.unpack117Full_C3) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm))) ∧
+                                                                                                    (∀ (mP mU : List Bool),
+                                                                                                        run (renameProgram phaseRelabel unpack117Full) mU
+                                                                                                            (run (renameProgram phaseRelabel pack117Full) mP s_bm) =
+                                                                                                          s_bm) ∧
                                                                                                       (∀ (mC : List Bool),
                                                                                                           run (renameProgram (⇑pi395) core395To425F) mC s_bm = run phaseBMove117 [] s_ref425) ∧
                                                                                                         (∀ (mC mR : List Bool),
@@ -20945,7 +20001,10 @@ private theorem s395_exit_from_prefix_b2_hst_pk_frame_22 :
                                                                                                           pool246 ++ List.range' 531 30 ++ [zeroWire, 528, 529] ++ List.range' 1556 89 ++
                                                                                                             List.range' 1645 30,
                                                                                                         s_exit395.basis q = false) ∧
-                                                                                                  (((∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧ (∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel CutC3.unpack117Full_C3) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm))) ∧
+                                                                                                  (∀ (mP mU : List Bool),
+                                                                                                      run (renameProgram phaseRelabel unpack117Full) mU
+                                                                                                          (run (renameProgram phaseRelabel pack117Full) mP s_bm) =
+                                                                                                        s_bm) ∧
                                                                                                     (∀ (mC : List Bool),
                                                                                                         run (renameProgram (⇑pi395) core395To425F) mC s_bm = run phaseBMove117 [] s_ref425) ∧
                                                                                                       (∀ (mC mR : List Bool),
@@ -21301,7 +20360,10 @@ private theorem s395_exit_from_prefix_b2_hraw_clear_21 :
                                                                                                       q ∈
                                                                                                         pool246 ++ List.range' 531 30 ++ [zeroWire, 528, 529] ++ List.range' 1556 89 ++ List.range' 1645 30,
                                                                                                       s_exit395.basis q = false) ∧
-                                                                                                (((∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧ (∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel CutC3.unpack117Full_C3) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm))) ∧
+                                                                                                (∀ (mP mU : List Bool),
+                                                                                                    run (renameProgram phaseRelabel unpack117Full) mU
+                                                                                                        (run (renameProgram phaseRelabel pack117Full) mP s_bm) =
+                                                                                                      s_bm) ∧
                                                                                                   (∀ (mC : List Bool), run (renameProgram (⇑pi395) core395To425F) mC s_bm = run phaseBMove117 [] s_ref425) ∧
                                                                                                     (∀ (mC mR : List Bool),
                                                                                                         run (renameProgram (⇑pi395) core395To425R) mR (run (renameProgram (⇑pi395) core395To425F) mC s_bm) =
@@ -21722,7 +20784,9 @@ private theorem s395_exit_from_prefix_b2_hpack395_20 :
                                                                                                         ∀ q ∈ d117List ++ c117List ++ [base 2409], u.basis (phaseRelabel q) = false) ∧
                                                                                                   ∀ q ∈ pool246 ++ List.range' 531 30 ++ [zeroWire, 528, 529] ++ List.range' 1556 89 ++ List.range' 1645 30,
                                                                                                     s_exit395.basis q = false) ∧
-                                                                                              (((∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧ (∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel CutC3.unpack117Full_C3) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm))) ∧
+                                                                                              (∀ (mP mU : List Bool),
+                                                                                                  run (renameProgram phaseRelabel unpack117Full) mU (run (renameProgram phaseRelabel pack117Full) mP s_bm) =
+                                                                                                    s_bm) ∧
                                                                                                 (∀ (mC : List Bool), run (renameProgram (⇑pi395) core395To425F) mC s_bm = run phaseBMove117 [] s_ref425) ∧
                                                                                                   (∀ (mC mR : List Bool),
                                                                                                       run (renameProgram (⇑pi395) core395To425R) mR (run (renameProgram (⇑pi395) core395To425F) mC s_bm) =
@@ -22155,7 +21219,9 @@ private theorem s395_exit_from_prefix_b2_hleg_st_ori_18 :
                                                                                                       ∀ q ∈ d117List ++ c117List ++ [base 2409], u.basis (phaseRelabel q) = false) ∧
                                                                                                 ∀ q ∈ pool246 ++ List.range' 531 30 ++ [zeroWire, 528, 529] ++ List.range' 1556 89 ++ List.range' 1645 30,
                                                                                                   s_exit395.basis q = false) ∧
-                                                                                            (((∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧ (∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel CutC3.unpack117Full_C3) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm))) ∧
+                                                                                            (∀ (mP mU : List Bool),
+                                                                                                run (renameProgram phaseRelabel unpack117Full) mU (run (renameProgram phaseRelabel pack117Full) mP s_bm) =
+                                                                                                  s_bm) ∧
                                                                                               (∀ (mC : List Bool), run (renameProgram (⇑pi395) core395To425F) mC s_bm = run phaseBMove117 [] s_ref425) ∧
                                                                                                 (∀ (mC mR : List Bool),
                                                                                                     run (renameProgram (⇑pi395) core395To425R) mR (run (renameProgram (⇑pi395) core395To425F) mC s_bm) =
@@ -22683,7 +21749,9 @@ private theorem s395_exit_from_prefix_b2_hst_ori_ag_rref_12 :
                                                                                                     ∀ q ∈ d117List ++ c117List ++ [base 2409], u.basis (phaseRelabel q) = false) ∧
                                                                                               ∀ q ∈ pool246 ++ List.range' 531 30 ++ [zeroWire, 528, 529] ++ List.range' 1556 89 ++ List.range' 1645 30,
                                                                                                 s_exit395.basis q = false) ∧
-                                                                                          (((∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧ (∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel CutC3.unpack117Full_C3) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm))) ∧
+                                                                                          (∀ (mP mU : List Bool),
+                                                                                              run (renameProgram phaseRelabel unpack117Full) mU (run (renameProgram phaseRelabel pack117Full) mP s_bm) =
+                                                                                                s_bm) ∧
                                                                                             (∀ (mC : List Bool), run (renameProgram (⇑pi395) core395To425F) mC s_bm = run phaseBMove117 [] s_ref425) ∧
                                                                                               (∀ (mC mR : List Bool),
                                                                                                   run (renameProgram (⇑pi395) core395To425R) mR (run (renameProgram (⇑pi395) core395To425F) mC s_bm) =
@@ -22901,7 +21969,8 @@ private theorem s395_exit_from_prefix_b2_harch_ref_11 :
                                                                                               ∀ q ∈ d117List ++ c117List ++ [base 2409], u.basis (phaseRelabel q) = false) ∧
                                                                                         ∀ q ∈ pool246 ++ List.range' 531 30 ++ [zeroWire, 528, 529] ++ List.range' 1556 89 ++ List.range' 1645 30,
                                                                                           s_exit395.basis q = false) ∧
-                                                                                    (((∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧ (∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel CutC3.unpack117Full_C3) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm))) ∧
+                                                                                    (∀ (mP mU : List Bool),
+                                                                                        run (renameProgram phaseRelabel unpack117Full) mU (run (renameProgram phaseRelabel pack117Full) mP s_bm) = s_bm) ∧
                                                                                       (∀ (mC : List Bool), run (renameProgram (⇑pi395) core395To425F) mC s_bm = run phaseBMove117 [] s_ref425) ∧
                                                                                         (∀ (mC mR : List Bool),
                                                                                             run (renameProgram (⇑pi395) core395To425R) mR (run (renameProgram (⇑pi395) core395To425F) mC s_bm) = s_bm) ∧
@@ -23179,7 +22248,8 @@ private theorem s395_exit_from_prefix_b2_hrdy_ref_10 :
                                                                                   ∀ q ∈ d117List ++ c117List ++ [base 2409], u.basis (phaseRelabel q) = false) ∧
                                                                             ∀ q ∈ pool246 ++ List.range' 531 30 ++ [zeroWire, 528, 529] ++ List.range' 1556 89 ++ List.range' 1645 30,
                                                                               s_exit395.basis q = false) ∧
-                                                                        (((∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧ (∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel CutC3.unpack117Full_C3) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm))) ∧
+                                                                        (∀ (mP mU : List Bool),
+                                                                            run (renameProgram phaseRelabel unpack117Full) mU (run (renameProgram phaseRelabel pack117Full) mP s_bm) = s_bm) ∧
                                                                           (∀ (mC : List Bool), run (renameProgram (⇑pi395) core395To425F) mC s_bm = run phaseBMove117 [] s_ref425) ∧
                                                                             (∀ (mC mR : List Bool),
                                                                                 run (renameProgram (⇑pi395) core395To425R) mR (run (renameProgram (⇑pi395) core395To425F) mC s_bm) = s_bm) ∧
@@ -23316,7 +22386,7 @@ private theorem s395_exit_from_prefix_b2_T_8 :
                                                                             ∀ q ∈ d117List ++ c117List ++ [base 2409], u.basis (phaseRelabel q) = false) ∧
                                                                       ∀ q ∈ pool246 ++ List.range' 531 30 ++ [zeroWire, 528, 529] ++ List.range' 1556 89 ++ List.range' 1645 30,
                                                                         s_exit395.basis q = false) ∧
-                                                                  (((∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧ (∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel CutC3.unpack117Full_C3) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm))) ∧
+                                                                  (∀ (mP mU : List Bool), run (renameProgram phaseRelabel unpack117Full) mU (run (renameProgram phaseRelabel pack117Full) mP s_bm) = s_bm) ∧
                                                                     (∀ (mC : List Bool), run (renameProgram (⇑pi395) core395To425F) mC s_bm = run phaseBMove117 [] s_ref425) ∧
                                                                       (∀ (mC mR : List Bool), run (renameProgram (⇑pi395) core395To425R) mR (run (renameProgram (⇑pi395) core395To425F) mC s_bm) = s_bm) ∧
                                                                         ∀ (t : List Bool), run mixedTrue395R_raw t s_exit395 = start0 := by
@@ -23418,7 +22488,7 @@ private theorem s395_exit_from_prefix_b2_hnums395_5 :
                                                             u.basis (phaseRelabel WindowFieldCosts.signHost) = StairBridgeDomain.realSign x p 395 ∧
                                                               ∀ q ∈ d117List ++ c117List ++ [base 2409], u.basis (phaseRelabel q) = false) ∧
                                                         ∀ q ∈ pool246 ++ List.range' 531 30 ++ [zeroWire, 528, 529] ++ List.range' 1556 89 ++ List.range' 1645 30, s_exit395.basis q = false) ∧
-                                                    (((∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧ (∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel CutC3.unpack117Full_C3) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm))) ∧
+                                                    (∀ (mP mU : List Bool), run (renameProgram phaseRelabel unpack117Full) mU (run (renameProgram phaseRelabel pack117Full) mP s_bm) = s_bm) ∧
                                                       (∀ (mC : List Bool), run (renameProgram (⇑pi395) core395To425F) mC s_bm = run phaseBMove117 [] s_ref425) ∧
                                                         (∀ (mC mR : List Bool), run (renameProgram (⇑pi395) core395To425R) mR (run (renameProgram (⇑pi395) core395To425F) mC s_bm) = s_bm) ∧
                                                           ∀ (t : List Bool), run mixedTrue395R_raw t s_exit395 = start0 := by
@@ -23541,7 +22611,8 @@ private theorem s395_exit_from_prefix_b2 (x : Nat) (good : WideReference.Bounds 
        (∀ q ∈ d117List ++ c117List ++ [base 2409], u.basis (StairPhysicalLayout.phaseRelabel q) = false)) ∧
      (∀ q ∈ pool246 ++ List.range' 531 30 ++ [StairPhysicalLayout.zeroWire, 528, 529] ++
          List.range' 1556 89 ++ List.range' 1645 30, s_exit395.basis q = false)) ∧
-    (((∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧ (∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel CutC3.unpack117Full_C3) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm))) ∧
+    (∀ mP mU, run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU
+        (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧
     (∀ mC, run (renameProgram pi395 core395To425F) mC s_bm = run phaseBMove117 [] s_ref425) ∧
     (∀ mC mR, run (renameProgram pi395 core395To425R) mR (run (renameProgram pi395 core395To425F) mC s_bm) = s_bm) ∧
     (∀ t, run mixedTrue395R_raw t s_exit395 = start0) := by
@@ -23583,7 +22654,8 @@ private theorem s395_exit_states_b2 (x : Nat) (good : WideReference.Bounds x p) 
        (∀ q ∈ d117List ++ c117List ++ [base 2409], u.basis (StairPhysicalLayout.phaseRelabel q) = false)) ∧
      (∀ q ∈ pool246 ++ List.range' 531 30 ++ [StairPhysicalLayout.zeroWire, 528, 529] ++
          List.range' 1556 89 ++ List.range' 1645 30, s_exit395.basis q = false)) ∧
-    (((∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧ (∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel CutC3.unpack117Full_C3) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm))) ∧
+    (∀ mP mU, run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU
+        (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧
     (∀ mC, run (renameProgram pi395 core395To425F) mC s_bm = run phaseBMove117 [] s_ref425) ∧
     (∀ mC mR, run (renameProgram pi395 core395To425R) mR (run (renameProgram pi395 core395To425F) mC s_bm) = s_bm) ∧
     (∀ t, run mixedTrue395R_raw t s_exit395 = start0) := by
@@ -23613,32 +22685,13 @@ private theorem s395_exit_facts (x : Nat) (good : WideReference.Bounds x p) (raw
        (∀ q ∈ d117List ++ c117List ++ [base 2409], u.basis (StairPhysicalLayout.phaseRelabel q) = false)) ∧
      (∀ q ∈ pool246 ++ List.range' 531 30 ++ [StairPhysicalLayout.zeroWire, 528, 529] ++
          List.range' 1556 89 ++ List.range' 1645 30, s_exit395.basis q = false)) ∧
-    (((∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧ (∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel CutC3.unpack117Full_C3) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm))) ∧
+    (∀ mP mU, run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU
+        (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧
     (∀ mC, run (renameProgram pi395 core395To425F) mC s_bm = run phaseBMove117 [] s_ref425) ∧
     (∀ mC mR, run (renameProgram pi395 core395To425R) mR (run (renameProgram pi395 core395To425F) mC s_bm) = s_bm) ∧
     (∀ t, run mixedTrue395R_raw t s_exit395 = start0) := by
   intro start0 s_exit395 s_bm s_ref425
   exact s395_exit_states_b2 x good raw stage norm hclear01 m1 start0 s_exit395 s_bm s_ref425 rfl rfl rfl rfl
-
-theorem s395_unp_old_w3i (x : Nat) (good : WideReference.Bounds x p) (raw : State)
-    (stage : Rolling1588.Integer.Stage base true x p 45 raw.basis)
-    (norm : StockWalkWindow.NewNormalized true x)
-    (hclear01 : raw.basis (base (Placement5.H 0)) = false ∧ raw.basis (base (Placement5.H 1)) = false)
-    (m1 mP mU : List Bool) :
-    let s_bm := run phaseBMove117 [] (run mixedTrue395F m1 (pullState (OB5.sig 44) raw))
-    run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU
-      (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm :=
-  (s395_exit_facts x good raw stage norm hclear01 m1).2.1.1 mP mU
-
-theorem s395_unp_C3_w3i (x : Nat) (good : WideReference.Bounds x p) (raw : State)
-    (stage : Rolling1588.Integer.Stage base true x p 45 raw.basis)
-    (norm : StockWalkWindow.NewNormalized true x)
-    (hclear01 : raw.basis (base (Placement5.H 0)) = false ∧ raw.basis (base (Placement5.H 1)) = false)
-    (m1 mP mU : List Bool) :
-    let s_bm := run phaseBMove117 [] (run mixedTrue395F m1 (pullState (OB5.sig 44) raw))
-    run (renameProgram StairPhysicalLayout.phaseRelabel CutC3.unpack117Full_C3) mU
-      (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm :=
-  (s395_exit_facts x good raw stage norm hclear01 m1).2.1.2 mP mU
 
 private theorem swapPermB_fix_m0r : ∀ (ps : List (Wire × Wire)) (q : Nat),
     q ∉ ps.map Prod.fst → q ∉ ps.map Prod.snd → swapPermB ps q = q
@@ -23727,7 +22780,7 @@ theorem mixedTrue395_cut395Walk_eq_425 (x : Nat) (good : WideReference.Bounds x 
   rw [run_append (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full),
       run_append (renameProgram pi395 core395To425F),
       run_append (renameProgram StairPhysicalLayout.phaseRelabel move117To87),
-      hsf.2.1.1 _ _, hsf.2.2.1 _]
+      hsf.2.1 _ _, hsf.2.2.1 _]
   have hcl := ref425_clean_for_move117 x good raw stage norm hclear01 m1a
   have hmove := ref425_moveTargets_zero_b2 x good raw stage norm hclear01 m1a
   rw [← hstart0_def, ← hs_ref425_def] at hcl hmove
@@ -24308,7 +23361,7 @@ theorem cut395WalkR_mixedTrue395R_eq_425 (x : Nat) (good : WideReference.Bounds 
       run_append (renameProgram StairPhysicalLayout.phaseRelabel move87To117), run_append (renameProgram pi395 core395To425R),
       hunp87_step, run_no_measurements_b2 _ hmc_m87, hm87_step, hsref_eq,
       ← hsf.2.2.1 [], hsf.2.2.2.1 [] _, run_append firstUnpack395Head, firstUnpack395Head,
-      run_append (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full), hsf.2.1.1 _ _,
+      run_append (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full), hsf.2.1 _ _,
       run_no_measurements_b2 _ hmc_br117]
   -- `phaseBReturn117` undoes `phaseBMove117` on `s_exit395`:
   have hbr117 : run phaseBReturn117 [] s_bm = s_exit395 := by
@@ -24699,7 +23752,7 @@ private theorem mixedTrue395_pack_state_hav_146 :
                                   (run (renameProgram phaseRelabel pack117Full) mP s_bm).basis (phaseRelabel WindowFieldCosts.signHost) = StairBridgeDomain.realSign x p 395 ∧
                                     ∀ q ∈ d117List ++ c117List ++ [base 2409], (run (renameProgram phaseRelabel pack117Full) mP s_bm).basis (phaseRelabel q) = false) ∧
                               ∀ q ∈ pool246 ++ List.range' 531 30 ++ [zeroWire, 528, 529] ++ List.range' 1556 89 ++ List.range' 1645 30, s_exit395.basis q = false) ∧
-                          (((∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧ (∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel CutC3.unpack117Full_C3) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm))) ∧
+                          (∀ (mP mU : List Bool), run (renameProgram phaseRelabel unpack117Full) mU (run (renameProgram phaseRelabel pack117Full) mP s_bm) = s_bm) ∧
                             (∀ (mC : List Bool),
                                 run (renameProgram (⇑pi395) core395To425F) mC s_bm =
                                   run phaseBMove117 [] (run (Shadow20.MixedWindow425.forward425 true) (List.take (measurementCount mixedTrue395F) m1) start0)) ∧
@@ -24718,7 +23771,7 @@ private theorem mixedTrue395_pack_state_hav_146 :
             (run (renameProgram phaseRelabel pack117Full) mP s_bm).basis (phaseRelabel WindowFieldCosts.signHost) = StairBridgeDomain.realSign x p 395 ∧
               ∀ q ∈ d117List ++ c117List ++ [base 2409], (run (renameProgram phaseRelabel pack117Full) mP s_bm).basis (phaseRelabel q) = false) ∧
         ∀ q ∈ pool246 ++ List.range' 531 30 ++ [zeroWire, 528, 529] ++ List.range' 1556 89 ++ List.range' 1645 30, s_exit395.basis q = false) ∧
-    (((∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧ (∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel CutC3.unpack117Full_C3) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm))) ∧
+    (∀ (mP mU : List Bool), run (renameProgram phaseRelabel unpack117Full) mU (run (renameProgram phaseRelabel pack117Full) mP s_bm) = s_bm) ∧
       (∀ (mC : List Bool), run (renameProgram (⇑pi395) core395To425F) mC s_bm = run phaseBMove117 [] (run (Shadow20.MixedWindow425.forward425 true) m1a start0)) ∧
         (∀ (mC mR : List Bool), run (renameProgram (⇑pi395) core395To425R) mR (run (renameProgram (⇑pi395) core395To425F) mC s_bm) = s_bm) ∧ ∀ (t : List Bool), run mixedTrue395R_raw t s_exit395 = start0 at hsf
   change u395 = run (renameProgram phaseRelabel pack117Full) m1b s_bm at hu395_eq
@@ -24813,7 +23866,7 @@ private theorem mixedTrue395_pack_state_hmc_unp_142 :
                                       (run (renameProgram phaseRelabel pack117Full) mP s_bm).basis (phaseRelabel WindowFieldCosts.signHost) = StairBridgeDomain.realSign x p 395 ∧
                                         ∀ q ∈ d117List ++ c117List ++ [base 2409], (run (renameProgram phaseRelabel pack117Full) mP s_bm).basis (phaseRelabel q) = false) ∧
                                   ∀ q ∈ pool246 ++ List.range' 531 30 ++ [zeroWire, 528, 529] ++ List.range' 1556 89 ++ List.range' 1645 30, s_exit395.basis q = false) ∧
-                              (((∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧ (∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel CutC3.unpack117Full_C3) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm))) ∧
+                              (∀ (mP mU : List Bool), run (renameProgram phaseRelabel unpack117Full) mU (run (renameProgram phaseRelabel pack117Full) mP s_bm) = s_bm) ∧
                                 (∀ (mC : List Bool),
                                     run (renameProgram (⇑pi395) core395To425F) mC s_bm =
                                       run phaseBMove117 [] (run (Shadow20.MixedWindow425.forward425 true) (List.take (measurementCount mixedTrue395F) m1) start0)) ∧
@@ -24838,7 +23891,7 @@ private theorem mixedTrue395_pack_state_hmc_unp_142 :
             (run (renameProgram phaseRelabel pack117Full) mP s_bm).basis (phaseRelabel WindowFieldCosts.signHost) = StairBridgeDomain.realSign x p 395 ∧
               ∀ q ∈ d117List ++ c117List ++ [base 2409], (run (renameProgram phaseRelabel pack117Full) mP s_bm).basis (phaseRelabel q) = false) ∧
         ∀ q ∈ pool246 ++ List.range' 531 30 ++ [zeroWire, 528, 529] ++ List.range' 1556 89 ++ List.range' 1645 30, s_exit395.basis q = false) ∧
-    (((∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel unpack117Full) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm) ∧ (∀ (mP mU : List Bool), run (renameProgram StairPhysicalLayout.phaseRelabel CutC3.unpack117Full_C3) mU (run (renameProgram StairPhysicalLayout.phaseRelabel pack117Full) mP s_bm) = s_bm))) ∧
+    (∀ (mP mU : List Bool), run (renameProgram phaseRelabel unpack117Full) mU (run (renameProgram phaseRelabel pack117Full) mP s_bm) = s_bm) ∧
       (∀ (mC : List Bool), run (renameProgram (⇑pi395) core395To425F) mC s_bm = run phaseBMove117 [] (run (Shadow20.MixedWindow425.forward425 true) m1a start0)) ∧
         (∀ (mC mR : List Bool), run (renameProgram (⇑pi395) core395To425R) mR (run (renameProgram (⇑pi395) core395To425F) mC s_bm) = s_bm) ∧ ∀ (t : List Bool), run mixedTrue395R_raw t s_exit395 = start0 at hsf
   change s_ref425 = run (Shadow20.MixedWindow425.forward425 true) m3a start0 at hs_ref425_def
@@ -25359,33 +24412,6 @@ private theorem lateSegment_transition (rows : Nat → Nat) (code : Nat → Code
   rw [restore]
   refine ⟨fitStock, relStock, fun q hq => ?_⟩
   rw [StairField2V3RecScratch.pullIn_liftF, run_preserves_outside P m _ q (avoidsBanks q hq)]
-
-theorem hook_swapClean_of_record {swapBudget B x packet : Nat} {b record : State}
-    (budgets : (swapBudget, B) ∈ [(62, 62), (62, 47), (47, 47), (47, 32), (32, 32), (32, 22), (22, 22), (22, 12)])
-    (frame : FrameAt x packet record) (agree : AgreeOutside (Δv B) b record) (cv : CvX x B b.basis record.basis) :
-    ∀ q ∈ rowOmit18 ++ rowTargets18 swapBudget, (pullIn b).basis q = false :=
-  swapClean_of_record budgets frame agree cv
-
-theorem hook_lateStock_cover (d : Bool) {B k depth j n x : Nat}
-    (spec : (B, k, depth, j, n) ∈ rowSpecs) (m : List Bool) (b record : State)
-    (cv : CvX x B b.basis record.basis) :
-    CvX x B (run (stockLateGroup d depth j n) m b).basis (run (stockLateGroup d depth j n) m record).basis :=
-  lateStock_cover d spec m b record cv
-
-theorem hook_lateSegment_step (d : Bool) {B N s f : Nat} (rows : Nat → Nat) (code : Nat → CodecBitSliceVerify.Cols)
-    (spec : (B, N, s, f) ∈ [(62, 47, 450, 465), (47, 32, 465, 480), (32, 22, 480, 490), (22, 12, 490, 500)])
-    (a r b : State) (m : List Bool)
-    (hfit : Fits rows code (pullIn a) (pullIn r))
-    (hrel : OddRel P1Life.oddWord P1Life.oddWord r b)
-    (hb : ∀ q ∈ rowOmit18 ++ rowTargets18 B, (pullIn b).basis q = false)
-    (ha : ∀ q ∈ rowOmit18 ++ rowTargets18 B, (pullIn (run (liftF (lateRawSegment d B N s f)) m b)).basis q = false) :
-    Fits rows code (pullIn (run (liftF (renameProgram (rowSwapPerm B) (lateRawSegment d B N s f))) m a))
-      (pullIn (run (liftF (lateRawSegment d B N s f)) m r)) ∧
-    OddRel P1Life.oddWord P1Life.oddWord (run (liftF (lateRawSegment d B N s f)) m r)
-      (run (liftF (lateRawSegment d B N s f)) m b) ∧
-    (∀ q ∈ allBanks, (pullIn (run (liftF (lateRawSegment d B N s f)) m r)).basis q = (pullIn r).basis q) := by
-  obtain ⟨clear, notRY, swapSupport⟩ := lateSegment_support d spec
-  exact lateSegment_transition rows code B (lateRawSegment d B N s f) a r b m hfit hrel clear notRY swapSupport hb ha
 
 private theorem latePiece_transition (d : Bool) (x : Nat) (piece : LatePiece) (spec : piece.Valid)
     (rows : Nat → Nat) (code : Nat → CodecBitSliceVerify.Cols)
@@ -26241,9 +25267,6 @@ private theorem openingFieldCoordinate (s : State) :
   apply State.extensionality
   · rfl
   · exact funext (pullIn_basis_eq_phaseHost_relabel s)
-
-theorem hook_openingFieldCoordinate (s : State) :
-    pullIn s = pullState phaseRelabel (pullState phaseHost s) := openingFieldCoordinate s
 
 
 private theorem fieldRunFromPacked (P : Program) (t : List Bool) (u v a b : State)
@@ -27441,8 +26464,6 @@ private theorem noEarlyBankInCut : ∀ q ∈ wires cut395WalkF, q ∉ banks78Wir
   rw [StairLoan.testBit_maskOf] at bit
   exact of_decide_eq_false bit
     (ECDSAAdd.Entrant.W3_ContractsB3.firstBankIncludes hb)
-
-theorem hook_noEarlyBankInCut : ∀ q ∈ wires cut395WalkF, q ∉ banks78Wires := noEarlyBankInCut
 
 private theorem phase_eq_from_zero_increment {a b c : Bool} (e : (a ^^ b) = (c ^^ c)) : a = b := by
   cases a <;> cases b <;> cases c <;> first | rfl | contradiction
