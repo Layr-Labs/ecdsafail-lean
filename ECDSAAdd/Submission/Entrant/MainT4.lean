@@ -2107,18 +2107,19 @@ def buildToom4Core (out M : List Wire) (G : Wire) (pool : Pool)
     pts.foldRev ++ pts.cascadeRev ++ pts.interpRev ++ pts.leavesClearFull,
    pts.finalPool)
 
-/-! ## Section 8: Concrete `good1518B` `WirePool` (`1,002` Clean Ancillas) & `squareToom4` / `squareToom4_flip0` -/
+/-! ## Section 8: Concrete `good1524B` `WirePool` (`1,008` Clean Ancillas) & `squareToom4` / `squareToom4_flip0` -/
 
-/-- Exact 34 non-omitted C3 wires inside `4965..5020` (`good1518B \ omit24Phys`). -/
-def cleanPool1002Mid : List Wire :=
-  (List.range 11).flatMap (fun j => [4965 + 5 * j, 4967 + 5 * j, 4968 + 5 * j]) ++ [5020]
+/-- Exact 40 C3 wires inside `4965..5021`: the 34 of `good1518B \ omit24Phys` plus the six wires
+    5009, 5011, 5014, 5016, 5019, 5021 of `omit24Phys \ omit18Phys` (live at `Q = 1,524`, `holes62`). -/
+def cleanPool1008Mid : List Wire :=
+  (List.range 9).flatMap (fun j => [4965 + 5 * j, 4967 + 5 * j, 4968 + 5 * j]) ++ List.range' 5009 13
 
-/-- Exact `1,002` clean ancillas `L0.dialogPool ∩ good1518B` (strictly increasing,
+/-- Exact `1,009` clean ancillas (`1,008` plus wire 4832, physical image 4112) `L0.dialogPool ∩ good1524B` (strictly increasing,
     fixed by both `StairSiteAvoidance.UG` and `SquareOdd.rotY`). -/
-def cleanPool1002 : List Wire :=
+def cleanPool1009 : List Wire :=
   List.range' 4115 515 ++
-  List.range' 4886 78 ++
-  cleanPool1002Mid ++
+  (4832 :: List.range' 4886 78) ++
+  cleanPool1008Mid ++
   List.range' 5022 122 ++
   [5399] ++
   List.range' 5402 113 ++
@@ -2133,14 +2134,14 @@ def toom4M   : List Wire := List.range' 259 255
 def toom4G   : Wire      := 4113
 
 def coreO24_Toom4_parts : Toom4CoreParts :=
-  buildToom4CoreParts toom4Out toom4M toom4G cleanPool1002 2 true
+  buildToom4CoreParts toom4Out toom4M toom4G cleanPool1009 4 true
 
 def coreO24_Toom4 : Program :=
-  (buildToom4Core toom4Out toom4M toom4G cleanPool1002 2 true).1
+  (buildToom4Core toom4Out toom4M toom4G cleanPool1009 4 true).1
 
 def placedToom4 : Program := coreO24_Toom4
 
-/-- Full `Q = 1,518` Toom-4 odd-word square for `N+1 Stack` (`47,187 T`, `-1,389 T`, `46,105 M`, `rc = 0`).
+/-- Full `Q = 1,524` Toom-4 odd-word square (`46,839 T`, `45,809 M`; pool 1,008, `propBanks = 4`).
     Since `coreO24_Toom4` sets `squareK = 0`, we pass `k + ControlLoan1589BFFold.K = 3 * cx` to `routed24`. -/
 def squareToom4 (k : Fp) : Program :=
   SquareOdd.fanY ++
@@ -2150,7 +2151,7 @@ def squareToom4 (k : Fp) : Program :=
 
 end ECDSAAdd.Entrant.W4_Toom4_Square
 section
--- pasted module W4_Toom4_Leaves.lean (gem-l450-toom4@66a9654:dev/W4_Toom4_Leaves.lean 32f0f498, real)
+-- pasted module W4_Toom4_Leaves.lean (/home/kaansp/yukon-campaign/ecdsafail-lean/helpers/toom4-pool1008/deliver/pb4/W4_Toom4_Leaves.lean 4d980b40, real + pool1008 pb4)
 
 set_option linter.constructorNameAsVariable false
 set_option autoImplicit false
@@ -2171,79 +2172,48 @@ namespace ECDSAAdd.Entrant.W4_Toom4_Square
 open ECDSAAdd ECDSAAdd.Secp256k1 ECDSAAdd.Entrant ECDSAAdd.Arithmetic
 open ControlledPointLayout StairSiteAvoidance W4_Q1518_SquareB
 
-/-! ## Section 1: Zero-Sorry Static Wire-Table `Nodup`, `dialogPool`, `rotY`, and `good1518B` Proofs -/
+/-! ## Section 1: Zero-Sorry Static Wire-Table `Nodup`, `dialogPool`, `rotY`, and `good1524B` Proofs -/
 
-theorem cleanPool1002Mid_length : cleanPool1002Mid.length = 34 := by
-  simp [cleanPool1002Mid]
+theorem cleanPool1008Mid_length : cleanPool1008Mid.length = 40 := by
+  simp [cleanPool1008Mid]
 
-theorem cleanPool1002_length : cleanPool1002.length = 1002 := by
-  simp [cleanPool1002, cleanPool1002Mid_length]
+theorem cleanPool1009_length : cleanPool1009.length = 1009 := by
+  simp [cleanPool1009, cleanPool1008Mid_length]
 
 theorem toom4Out_length : toom4Out.length = 256 := by simp [toom4Out]
 theorem toom4M_length   : toom4M.length = 255   := by simp [toom4M]
 
-theorem mem_cleanPool1002Mid_iff (q : Nat) :
-    q ∈ cleanPool1002Mid ↔
-      (∃ j < 11, q = 4965 + 5 * j ∨ q = 4967 + 5 * j ∨ q = 4968 + 5 * j) ∨ q = 5020 := by
-  simp [cleanPool1002Mid, List.mem_flatMap, List.mem_range]
+theorem mem_cleanPool1008Mid_iff (q : Nat) :
+    q ∈ cleanPool1008Mid ↔
+      (∃ j < 9, q = 4965 + 5 * j ∨ q = 4967 + 5 * j ∨ q = 4968 + 5 * j) ∨ (5009 ≤ q ∧ q < 5022) := by
+  simp only [cleanPool1008Mid, List.mem_append, List.mem_flatMap, List.mem_range, List.mem_cons,
+    List.not_mem_nil, or_false, List.mem_range'_1]
 
-theorem cleanPool1002Mid_bounds {q : Nat} (hq : q ∈ cleanPool1002Mid) :
-    4965 ≤ q ∧ q ≤ 5020 ∧ (q - 4964) % 5 ≠ 0 ∧ (q - 4964) % 5 ≠ 2 := by
-  rw [mem_cleanPool1002Mid_iff] at hq
-  rcases hq with ⟨j, hj, rfl | rfl | rfl⟩ | rfl
-  · refine ⟨by omega, by omega, ?_, ?_⟩ <;>
+theorem cleanPool1008Mid_bounds {q : Nat} (hq : q ∈ cleanPool1008Mid) :
+    4965 ≤ q ∧ q ≤ 5021 ∧ ((q - 4964) % 5 ≠ 0 ∧ (q - 4964) % 5 ≠ 2 ∨ 5009 ≤ q) := by
+  rw [mem_cleanPool1008Mid_iff] at hq
+  rcases hq with ⟨j, hj, rfl | rfl | rfl⟩ | h
+  · refine ⟨by omega, by omega, Or.inl ⟨?_, ?_⟩⟩ <;>
       · rw [show 4965 + 5 * j - 4964 = 5 * j + 1 by omega]; omega
-  · refine ⟨by omega, by omega, ?_, ?_⟩ <;>
+  · refine ⟨by omega, by omega, Or.inl ⟨?_, ?_⟩⟩ <;>
       · rw [show 4967 + 5 * j - 4964 = 5 * j + 3 by omega]; omega
-  · refine ⟨by omega, by omega, ?_, ?_⟩ <;>
+  · refine ⟨by omega, by omega, Or.inl ⟨?_, ?_⟩⟩ <;>
       · rw [show 4968 + 5 * j - 4964 = 5 * j + 4 by omega]; omega
-  · refine ⟨by omega, by omega, by omega, by omega⟩
+  · exact ⟨by omega, by omega, Or.inr h.1⟩
 
-theorem cleanPool1002Mid_pairwise_lt : List.Pairwise (· < ·) (cleanPool1002Mid : List Nat) := by
-  unfold cleanPool1002Mid
-  rw [List.pairwise_append]
-  refine ⟨?_, by simp, ?_⟩
-  · have hflat : ∀ n : Nat,
-        List.Pairwise (· < ·)
-          ((List.range n).flatMap (fun j => [4965 + 5 * j, 4967 + 5 * j, 4968 + 5 * j])) := by
-      intro n
-      induction n with
-      | zero => simp
-      | succ k ih =>
-        rw [List.range_succ, List.flatMap_append, List.pairwise_append]
-        refine ⟨ih, ?_, ?_⟩
-        · simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil, List.pairwise_cons,
-            List.mem_cons, List.not_mem_nil, or_false, List.Pairwise.nil, and_true]
-          refine ⟨?_, ?_, ?_⟩
-          · intro b hb; rcases hb with rfl | rfl <;> omega
-          · intro b hb; subst hb; omega
-          · intro _ h; exact False.elim h
-        · intro a ha b hb
-          simp only [List.mem_flatMap, List.mem_range, List.mem_cons, List.not_mem_nil, or_false] at ha hb
-          rcases ha with ⟨j, hj, rfl | rfl | rfl⟩ <;>
-            rcases hb with ⟨m, hm, rfl | rfl | rfl⟩ <;> omega
-    exact hflat 11
-  · intro a ha b hb
-    simp only [List.mem_flatMap, List.mem_range, List.mem_cons, List.not_mem_nil, or_false] at ha hb
-    subst hb
-    rcases ha with ⟨j, hj, rfl | rfl | rfl⟩ <;> dsimp only [Wire] at * <;> omega
-
-theorem cleanPool1002Mid_nodup : cleanPool1002Mid.Nodup :=
-  cleanPool1002Mid_pairwise_lt.imp (fun h => Nat.ne_of_lt h)
-
-theorem mem_cleanPool1002_bounds {q : Nat} (hq : q ∈ cleanPool1002) :
+theorem mem_cleanPool1009_bounds {q : Nat} (hq : q ∈ cleanPool1009) :
     (4115 ≤ q ∧ q < 4630) ∨
-    (4886 ≤ q ∧ q < 4964) ∨
-    (4965 ≤ q ∧ q ≤ 5020 ∧ (q - 4964) % 5 ≠ 0 ∧ (q - 4964) % 5 ≠ 2) ∨
+    (q = 4832 ∨ 4886 ≤ q ∧ q < 4964) ∨
+    (4965 ≤ q ∧ q ≤ 5021 ∧ ((q - 4964) % 5 ≠ 0 ∧ (q - 4964) % 5 ≠ 2 ∨ 5009 ≤ q)) ∨
     (5022 ≤ q ∧ q < 5144) ∨
     q = 5399 ∨
     (5402 ≤ q ∧ q < 5515) ∨
     (5516 ≤ q ∧ q < 5655) := by
-  simp only [cleanPool1002, List.mem_append, List.mem_range'_1, List.mem_singleton] at hq
+  simp only [cleanPool1009, List.mem_append, List.mem_range'_1, List.mem_singleton, List.mem_cons, List.not_mem_nil, or_false] at hq
   rcases hq with (((((h | h) | h) | h) | h) | h) | h
   · exact Or.inl h
   · exact Or.inr (Or.inl h)
-  · exact Or.inr (Or.inr (Or.inl (cleanPool1002Mid_bounds h)))
+  · exact Or.inr (Or.inr (Or.inl (cleanPool1008Mid_bounds h)))
   · exact Or.inr (Or.inr (Or.inr (Or.inl h)))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h)))))
@@ -2266,63 +2236,96 @@ private theorem pairwise_lt_append_of_bound {l1 l2 : List Nat} {hi lo : Nat}
   rw [List.pairwise_append]
   exact ⟨h1, h2, fun a ha b hb => Nat.lt_of_lt_of_le (hb1 a ha) (Nat.le_trans hord (hb2 b hb))⟩
 
-theorem cleanPool1002_pairwise_lt : List.Pairwise (· < ·) (cleanPool1002 : List Nat) := by
-  unfold cleanPool1002
+theorem cleanPool1008Mid_pairwise_lt : List.Pairwise (· < ·) (cleanPool1008Mid : List Nat) := by
+  unfold cleanPool1008Mid
+  refine pairwise_lt_append_of_bound (hi := 5009) (lo := 5009) ?_ (pairwise_lt_range' 5009 13) ?_ ?_ (le_refl _)
+  · have hflat : ∀ n : Nat,
+        List.Pairwise (· < ·)
+          ((List.range n).flatMap (fun j => [4965 + 5 * j, 4967 + 5 * j, 4968 + 5 * j])) := by
+      intro n
+      induction n with
+      | zero => simp
+      | succ k ih =>
+        rw [List.range_succ, List.flatMap_append, List.pairwise_append]
+        refine ⟨ih, ?_, ?_⟩
+        · simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil, List.pairwise_cons,
+            List.mem_cons, List.not_mem_nil, or_false, List.Pairwise.nil, and_true]
+          refine ⟨?_, ?_, ?_⟩
+          · intro b hb; rcases hb with rfl | rfl <;> omega
+          · intro b hb; subst hb; omega
+          · intro _ h; exact False.elim h
+        · intro a ha b hb
+          simp only [List.mem_flatMap, List.mem_range, List.mem_cons, List.not_mem_nil, or_false] at ha hb
+          rcases ha with ⟨j, hj, rfl | rfl | rfl⟩ <;>
+            rcases hb with ⟨m, hm, rfl | rfl | rfl⟩ <;> omega
+    exact hflat 9
+  · intro a ha
+    simp only [List.mem_flatMap, List.mem_range, List.mem_cons, List.not_mem_nil, or_false] at ha
+    rcases ha with ⟨j, hj, rfl | rfl | rfl⟩ <;> omega
+  · intro b hb; rw [List.mem_range'_1] at hb; omega
+
+theorem cleanPool1008Mid_nodup : cleanPool1008Mid.Nodup :=
+  cleanPool1008Mid_pairwise_lt.imp (fun h => Nat.ne_of_lt h)
+
+theorem cleanPool1009_pairwise_lt : List.Pairwise (· < ·) (cleanPool1009 : List Nat) := by
+  unfold cleanPool1009
   refine pairwise_lt_append_of_bound (hi := 5516) (lo := 5516) ?_ (pairwise_lt_range' 5516 139) ?_ ?_ (le_refl _)
   · refine pairwise_lt_append_of_bound (hi := 5402) (lo := 5402) ?_ (pairwise_lt_range' 5402 113) ?_ ?_ (le_refl _)
     · refine pairwise_lt_append_of_bound (hi := 5399) (lo := 5399) ?_ (by simp) ?_ ?_ (le_refl _)
       · refine pairwise_lt_append_of_bound (hi := 5022) (lo := 5022) ?_ (pairwise_lt_range' 5022 122) ?_ ?_ (le_refl _)
-        · refine pairwise_lt_append_of_bound (hi := 4965) (lo := 4965) ?_ cleanPool1002Mid_pairwise_lt ?_ ?_ (le_refl _)
-          · refine pairwise_lt_append_of_bound (hi := 4886) (lo := 4886)
-              (pairwise_lt_range' 4115 515) (pairwise_lt_range' 4886 78) ?_ ?_ (le_refl _)
+        · refine pairwise_lt_append_of_bound (hi := 4965) (lo := 4965) ?_ cleanPool1008Mid_pairwise_lt ?_ ?_ (le_refl _)
+          · refine pairwise_lt_append_of_bound (hi := 4832) (lo := 4832)
+              (pairwise_lt_range' 4115 515)
+              (List.pairwise_cons.2 ⟨fun b hb => by rw [List.mem_range'_1] at hb; omega, pairwise_lt_range' 4886 78⟩)
+              ?_ ?_ (le_refl _)
             · intro a ha; rw [List.mem_range'_1] at ha; omega
-            · intro b hb; rw [List.mem_range'_1] at hb; omega
-          · intro a ha; simp only [List.mem_append, List.mem_range'_1] at ha; omega
-          · intro b hb; exact (cleanPool1002Mid_bounds hb).1
+            · intro b hb; simp only [List.mem_cons, List.mem_range'_1] at hb; omega
+          · intro a ha; simp only [List.mem_append, List.mem_range'_1, List.mem_cons] at ha; omega
+          · intro b hb; exact (cleanPool1008Mid_bounds hb).1
         · intro a ha
-          simp only [List.mem_append, List.mem_range'_1] at ha
+          simp only [List.mem_append, List.mem_range'_1, List.mem_cons] at ha
           rcases ha with (h | h) | h
           · omega
           · omega
-          · have := cleanPool1002Mid_bounds h; omega
+          · have := cleanPool1008Mid_bounds h; omega
         · intro b hb; rw [List.mem_range'_1] at hb; omega
       · intro a ha
-        simp only [List.mem_append, List.mem_range'_1] at ha
+        simp only [List.mem_append, List.mem_range'_1, List.mem_cons] at ha
         rcases ha with ((h | h) | h) | h
         · omega
         · omega
-        · have := cleanPool1002Mid_bounds h; omega
+        · have := cleanPool1008Mid_bounds h; omega
         · omega
       · intro b hb; simp only [List.mem_singleton] at hb; omega
     · intro a ha
-      simp only [List.mem_append, List.mem_range'_1, List.mem_singleton] at ha
+      simp only [List.mem_append, List.mem_range'_1, List.mem_singleton, List.mem_cons, List.not_mem_nil, or_false] at ha
       rcases ha with (((h | h) | h) | h) | h
       · omega
       · omega
-      · have := cleanPool1002Mid_bounds h; omega
+      · have := cleanPool1008Mid_bounds h; omega
       · omega
       · omega
     · intro b hb; rw [List.mem_range'_1] at hb; omega
   · intro a ha
-    simp only [List.mem_append, List.mem_range'_1, List.mem_singleton] at ha
+    simp only [List.mem_append, List.mem_range'_1, List.mem_singleton, List.mem_cons, List.not_mem_nil, or_false] at ha
     rcases ha with ((((h | h) | h) | h) | h) | h
     · omega
     · omega
-    · have := cleanPool1002Mid_bounds h; omega
+    · have := cleanPool1008Mid_bounds h; omega
     · omega
     · omega
     · omega
   · intro b hb; rw [List.mem_range'_1] at hb; omega
 
-theorem cleanPool1002_nodup : cleanPool1002.Nodup :=
-  cleanPool1002_pairwise_lt.imp (fun h => Nat.ne_of_lt h)
+theorem cleanPool1009_nodup : cleanPool1009.Nodup :=
+  cleanPool1009_pairwise_lt.imp (fun h => Nat.ne_of_lt h)
 
 def toom4AllWires : List Wire :=
-  toom4Out ++ toom4M ++ [toom4G] ++ cleanPool1002
+  toom4Out ++ toom4M ++ [toom4G] ++ cleanPool1009
 
 theorem toom4AllWires_pairwise_lt : List.Pairwise (· < ·) (toom4AllWires : List Nat) := by
   unfold toom4AllWires toom4Out toom4M toom4G
-  refine pairwise_lt_append_of_bound (hi := 4115) (lo := 4115) ?_ cleanPool1002_pairwise_lt ?_ ?_ (le_refl _)
+  refine pairwise_lt_append_of_bound (hi := 4115) (lo := 4115) ?_ cleanPool1009_pairwise_lt ?_ ?_ (le_refl _)
   · refine pairwise_lt_append_of_bound (hi := 4113) (lo := 4113) ?_ (by simp) ?_ ?_ (le_refl _)
     · refine pairwise_lt_append_of_bound (hi := 259) (lo := 259)
         (pairwise_lt_range' 2 256) (pairwise_lt_range' 259 255) ?_ ?_ (le_refl _)
@@ -2334,7 +2337,7 @@ theorem toom4AllWires_pairwise_lt : List.Pairwise (· < ·) (toom4AllWires : Lis
     simp only [List.mem_append, List.mem_range'_1, List.mem_singleton] at ha
     rcases ha with (h | h) | h <;> omega
   · intro b hb
-    have hb' := mem_cleanPool1002_bounds hb
+    have hb' := mem_cleanPool1009_bounds hb
     rcases hb' with h | h | h | h | h | h | h <;> omega
 
 theorem toom4AllWires_nodup : toom4AllWires.Nodup :=
@@ -2347,16 +2350,16 @@ private theorem mem_take_range' {s n k q : Nat} (hk : k ≤ n) (hq : s ≤ q ∧
   · simp only [List.length_take, List.length_range']; omega
   · simp only [List.getElem_take, List.getElem_range']; omega
 
-theorem cleanPool1002_sub_dialogPool {q : Nat} (hq : q ∈ cleanPool1002) :
+theorem cleanPool1009_sub_dialogPool {q : Nat} (hq : q ∈ cleanPool1009) :
     q ∈ Baselines.layout.dialogPool := by
-  have hb := mem_cleanPool1002_bounds hq
+  have hb := mem_cleanPool1009_bounds hq
   change q ∈ (List.range' 4115 5699).take 2613
   apply mem_take_range' (by omega)
   rcases hb with h | h | h | h | h | h | h <;> omega
 
-theorem cleanPool1002_rotY_fix {q : Nat} (hq : q ∈ cleanPool1002) :
+theorem cleanPool1009_rotY_fix {q : Nat} (hq : q ∈ cleanPool1009) :
     SquareOdd.rotY q = q := by
-  have hb := mem_cleanPool1002_bounds hq
+  have hb := mem_cleanPool1009_bounds hq
   rw [SquareOdd.rotY_apply]
   apply SquareOdd.rotF_fix
   rcases hb with h | h | h | h | h | h | h <;> omega
@@ -2410,40 +2413,55 @@ private theorem ugB_4113 : StairPlaceFast.ugB 4113 = 9814 := by
   unfold StairPlaceFast.ugB StairPlaceFast.rhoB StairPlaceFast.swB
   rfl
 
-private theorem good1518B_of_bounds {v : Nat}
+private theorem ugB_4832 : StairPlaceFast.ugB 4832 = 4112 := by
+  unfold StairPlaceFast.ugB StairPlaceFast.rhoB StairPlaceFast.swB
+  rfl
+
+private theorem good1524B_4112 : W3_Roles.good1524B 4112 = true := by
+  rfl
+
+/-- `Q = 1,524` live-wire test (`W3_Roles.good1524B`, `holes62`): the six pool wires
+    5009, 5011, 5014, 5016, 5019, 5021 are in `omit24Phys` but not in `omit18Phys`. -/
+private theorem good1524B_of_bounds {v : Nat}
     (h : (2 ≤ v ∧ v < 514) ∨ v = 9814 ∨
          (4115 ≤ v ∧ v < 4630) ∨ (4886 ≤ v ∧ v < 4964) ∨
-         (4965 ≤ v ∧ v ≤ 5020 ∧ (v - 4964) % 5 ≠ 0 ∧ (v - 4964) % 5 ≠ 2) ∨
+         (4965 ≤ v ∧ v ≤ 5021 ∧ ((v - 4964) % 5 ≠ 0 ∧ (v - 4964) % 5 ≠ 2 ∨ 5009 ≤ v)) ∨
          (5022 ≤ v ∧ v < 5144) ∨ v = 5399 ∨
          (5402 ≤ v ∧ v < 5515) ∨ (5516 ≤ v ∧ v < 5655)) :
-    good1518B v = true := by
-  simp only [good1518B, StairPhysicalLayout.arenaB, oldB, StairPhysicalLayout.newB, omit24B,
+    W3_Roles.good1524B v = true := by
+  simp only [W3_Roles.good1524B, StairPhysicalLayout.arenaB, W3_Roles.oldB, StairPhysicalLayout.newB,
+    W3_Roles.omit18B,
     Bool.and_eq_true, Bool.not_eq_true', Bool.or_eq_true, Bool.or_eq_false_iff,
     Bool.and_eq_false_iff, decide_eq_true_eq, decide_eq_false_iff_not, beq_iff_eq,
     beq_eq_false_iff_ne]
   rcases h with h | rfl | h | h | h | h | rfl | h | h <;> omega
 
-theorem toom4AllWires_good1518B {q : Nat} (hq : q ∈ toom4AllWires) :
-    good1518B (StairPlaceFast.ugB (SquareOdd.rotY q)) = true := by
+theorem toom4AllWires_good1524B {q : Nat} (hq : q ∈ toom4AllWires) :
+    W3_Roles.good1524B (StairPlaceFast.ugB (SquareOdd.rotY q)) = true := by
   simp only [toom4AllWires, List.mem_append, List.mem_singleton] at hq
   rcases hq with ((hOut | hM) | hG) | hPool
   · rw [toom4Out_rotY_fix hOut]
     simp only [toom4Out, List.mem_range'_1] at hOut
     rw [ugB_id_of_bounds (by omega) (by omega) (by omega) (by omega) (by omega)
           (by omega) (by omega) (by omega) (by omega) (by omega)]
-    exact good1518B_of_bounds (Or.inl (by omega))
+    exact good1524B_of_bounds (Or.inl (by omega))
   · obtain ⟨hm1, hm2⟩ := toom4M_rotY_range hM
     have hneq : ∀ v : Nat, 258 ≤ v → v < 513 →
-        good1518B (StairPlaceFast.ugB v) = true := by
+        W3_Roles.good1524B (StairPlaceFast.ugB v) = true := by
       intro v hv1 hv2
       rw [ugB_id_of_bounds (by omega) (by omega) (by omega) (by omega) (by omega)
             (by omega) (by omega) (by omega) (by omega) (by omega)]
-      exact good1518B_of_bounds (Or.inl (by omega))
+      exact good1524B_of_bounds (Or.inl (by omega))
     exact hneq (SquareOdd.rotY q) hm1 hm2
   · rw [hG, toom4G_rotY_fix, toom4G, ugB_4113]
-    exact good1518B_of_bounds (Or.inr (Or.inl rfl))
-  · rw [cleanPool1002_rotY_fix hPool]
-    have hb := mem_cleanPool1002_bounds hPool
+    exact good1524B_of_bounds (Or.inr (Or.inl rfl))
+  · rw [cleanPool1009_rotY_fix hPool]
+    have hb := mem_cleanPool1009_bounds hPool
+    by_cases h4832 : q = 4832
+    · subst h4832
+      rw [ugB_4832]
+      exact good1524B_4112
+    replace hb := hb.imp_right (Or.imp_left (fun h => h.resolve_left h4832))
     have hneq : q ≠ 1 ∧ q ≠ 5515 ∧ q ≠ 4799 ∧ q ≠ 4832 ∧ q ≠ 4113 ∧
         q ≠ 9814 ∧ q ≠ 4112 ∧ q ≠ 9815 ∧ q ≠ 5655 ∧ q ≠ 0 := by
       rcases hb with h | h | h | h | h | h | h <;> refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> omega
@@ -2451,8 +2469,7 @@ theorem toom4AllWires_good1518B {q : Nat} (hq : q ∈ toom4AllWires) :
       ugB_id_of_bounds hneq.1 hneq.2.1 hneq.2.2.1 hneq.2.2.2.1 hneq.2.2.2.2.1
         hneq.2.2.2.2.2.1 hneq.2.2.2.2.2.2.1 hneq.2.2.2.2.2.2.2.1 hneq.2.2.2.2.2.2.2.2.1 hneq.2.2.2.2.2.2.2.2.2
     rw [hug]
-    exact good1518B_of_bounds (Or.inr (Or.inr hb))
-
+    exact good1524B_of_bounds (Or.inr (Or.inr hb))
 /-! ## Section 2: Zero-Sorry Quantum `measureX` Carry-Peeling Lemmas (`2·maj ≡ 2xy + 2xz + 2yz mod 4`) -/
 
 /-- Boolean 3-input majority (`(a && b) ^^ (a && c) ^^ (b && c)`). -/
@@ -3651,7 +3668,7 @@ end ECDSAAdd.Entrant.W4_Toom4_Sem
 end
 
 section
--- pasted module W4_Toom4_Outer.lean (gem-l450-toom4@66a9654:dev/W4_Toom4_Outer.lean 74562f81, real)
+-- pasted module W4_Toom4_Outer.lean (/home/kaansp/yukon-campaign/ecdsafail-lean/helpers/toom4-pool1008/deliver/pb4/W4_Toom4_Outer.lean 5687e74f, real + pool1008 pb4)
 
 /-!
 # `W4_Toom4_Outer`: Complete Zero-`sorry` Outer `SquareOddNC` Wrapper on `late450` (`774dc02`)
@@ -3676,14 +3693,14 @@ open W4_Q1518_SquareB W4_Toom4_Square
 
 /-- Exact 3-conjunct register-level Hoare specification of `coreO24_Toom4`
     in the `L0` frame (`toom4Out = L0.point.x`, `toom4M = [259..513]`, `toom4G = L0.core.generic`,
-    `cleanPool1002 = L0.dialogPool ∩ good1518B`). -/
+    `cleanPool1009 = L0.dialogPool ∩ good1524B`). -/
 def CoreToom4Spec (coreP : Program) : Prop :=
   ∀ (X M : Nat) (Bc : Bool) (hX : X < p) (hM : M < 2 ^ 255)
     (s : State) (m : List Bool),
     s.basis toom4G = Bc →
     regValue toom4Out s.basis = X →
     regValue toom4M s.basis = M →
-    (∀ q ∈ cleanPool1002, s.basis q = false) →
+    (∀ q ∈ cleanPool1009, s.basis q = false) →
     (run coreP m s).phase = s.phase ∧
     regValue toom4Out (run coreP m s).basis =
       p - 1 - ((X + p - (if Bc then ((2 * M + 1) * (2 * M + 1)) % p else 0)) % p) ∧
@@ -3712,8 +3729,8 @@ private theorem regValue_map_local (r : List Wire) (f : Wire → Wire) (b : Basi
       (if b (f w) then 1 else 0) + 2 * regValue ws (fun q => b (f q))
     rw [ih]
 
-private theorem cleanPool1002_sub_dialogPool : ∀ q ∈ cleanPool1002, q ∈ L0.dialogPool :=
-  fun _ hq => W4_Toom4_Square.cleanPool1002_sub_dialogPool hq
+private theorem cleanPool1009_sub_dialogPool : ∀ q ∈ cleanPool1009, q ∈ L0.dialogPool :=
+  fun _ hq => W4_Toom4_Square.cleanPool1009_sub_dialogPool hq
 
 private theorem k_eq_K : (ControlLoan1589BFFold.K : Fp) = (SquareCarryLoan719BF.K : Fp) := rfl
 
@@ -3781,9 +3798,9 @@ private theorem squareToom4_oddNC_gen (coreP : Program) (hCore : CoreToom4Spec c
   have w0_x : regValue toom4Out w0.basis = X.val := by
     rw [toom4Out_eq_x]
     exact (regValue_congr _ _ _ (fun q hq => w0_off q (SquareOdd.x_not_y q hq))).trans v.x
-  have w0_pool0 : ∀ q ∈ cleanPool1002, w0.basis q = false := by
+  have w0_pool0 : ∀ q ∈ cleanPool1009, w0.basis q = false := by
     intro q hq
-    have hdp := cleanPool1002_sub_dialogPool q hq
+    have hdp := cleanPool1009_sub_dialogPool q hq
     have hy' := (SquareOdd.pool_off q hdp).2
     rw [w0_off q hy']
     exact (regValue_zero L0.dialogPool s.basis).mp v.clean q hdp
@@ -31522,7 +31539,7 @@ end ECDSAAdd.Entrant.W4_Toom4_Sem7a
 end
 
 section
--- pasted module W4_Toom4_Sem7b_Base.lean (gem2-toom4-sem7b@07e52dc:dev/W4_Toom4_Sem7b_Base.lean f5a04bd7, real)
+-- pasted module W4_Toom4_Sem7b_Base.lean (/home/kaansp/yukon-campaign/ecdsafail-lean/helpers/toom4-pool1008/deliver/pb4/W4_Toom4_Sem7b_Base.lean ce308d0e, real + pool1008 pb4)
 
 set_option linter.constructorNameAsVariable false
 set_option autoImplicit false
@@ -33906,7 +33923,7 @@ def F1RevReady (Whi H : List Wire) (o : F1Out) (pIn pOut : Pool) (s0 s1 : State)
 
 /-- Simultaneous forward & reverse specification for Fold Stage F1. -/
 theorem foldF1_spec (Whi H : List Wire) (pool : Pool)
-    (hWhi : Whi.length = 253) (hH : H.length = 256) (hpoolLen : 74 ≤ pool.length)
+    (hWhi : Whi.length = 253) (hH : H.length = 256) (hpoolLen : 76 ≤ pool.length)
     (hnd : (Whi ++ H ++ pool).Nodup)
     (s0 : State) (mF : List Bool) (hpool : AllZero pool s0.basis) :
     let res := foldF1Fwd Whi H pool
@@ -33920,7 +33937,7 @@ theorem foldF1_spec (Whi H : List Wire) (pool : Pool)
                        ((vH / 2 ^ 250 : Nat) : Int) + ((vH / 2 ^ 252 : Nat) : Int) +
                        ((s1.basis o.b1).toNat : Int) + (s1.basis o.b2).toNat +
                        (s1.basis o.b4).toNat + (s1.basis o.b5).toNat - (s1.basis o.b3).toNat
-    49 ≤ p11.length ∧
+    51 ≤ p11.length ∧
     List.Perm (o.wires ++ p11) pool ∧
     s1.phase = s0.phase ∧
     AllZero p11 s1.basis ∧
@@ -33955,7 +33972,7 @@ theorem foldF1_spec (Whi H : List Wire) (pool : Pool)
         have h1 := count_slice_le H 0 224 w; simp only [List.count_append, count_cons_eq, List.count_nil]; clear * - h1; omega))
       s0 [] hb1_0 hp1_0
     rw [hWhi, hl2] at h; exact h.2.2.2.2.2.1
-  have hp2_len : 70 ≤ p2.length := by
+  have hp2_len : 72 ≤ p2.length := by
     have := hK1_len.length_eq; rw [List.length_append, keptWires_length] at this; omega
   have ha2 := alloc1_perm p2 (by (clear * - hp2_len; omega))
   rcases hl3 : alloc1 p2 with ⟨b2, p3⟩
@@ -33977,7 +33994,7 @@ theorem foldF1_spec (Whi H : List Wire) (pool : Pool)
         have h1 := count_slice_le H 0 246 w; simp only [List.count_append, count_cons_eq, List.count_nil]; clear * - h1; omega))
       ⟨s0.phase, fun _ => false⟩ [] rfl (fun _ _ => rfl)
     rw [hWhi, hl4] at h; exact h.2.2.2.2.2.1
-  have hp4_len : 66 ≤ p4.length := by
+  have hp4_len : 68 ≤ p4.length := by
     have := hK2_len.length_eq; rw [List.length_append, keptWires_length] at this; omega
   have ha3 := alloc1_perm p4 (by (clear * - hp4_len; omega))
   rcases hl5 : alloc1 p4 with ⟨b3, p5⟩
@@ -34004,7 +34021,7 @@ theorem foldF1_spec (Whi H : List Wire) (pool : Pool)
         have h1 := count_slice_le H 0 250 w; simp only [List.count_append, count_cons_eq, List.count_nil]; clear * - h1; omega))
       ⟨s0.phase, fun _ => false⟩ [] rfl (fun _ _ => rfl)
     rw [hWhi, hl6] at h; exact h.2.2.2.2.2.1
-  have hp6_len : 62 ≤ p6.length := by
+  have hp6_len : 64 ≤ p6.length := by
     have := hK3_len.length_eq; rw [List.length_append, keptWires_length] at this; omega
   have ha4 := alloc1_perm p6 (by (clear * - hp6_len; omega))
   rcases hl7 : alloc1 p6 with ⟨b4, p7⟩
@@ -34031,7 +34048,7 @@ theorem foldF1_spec (Whi H : List Wire) (pool : Pool)
         have h1 := count_slice_le H 0 252 w; simp only [List.count_append, count_cons_eq, List.count_nil]; clear * - h1; omega))
       ⟨s0.phase, fun _ => false⟩ [] rfl (fun _ _ => rfl)
     rw [hWhi, hl8] at h; exact h.2.2.2.2.2.1
-  have hp8_len : 57 ≤ p8.length := by
+  have hp8_len : 59 ≤ p8.length := by
     have := hK4_len.length_eq; rw [List.length_append, keptWires_length] at this; omega
   have ha5 := alloc3_perm p8 (by (clear * - hp8_len; omega))
   rcases hl9 : alloc3 p8 with ⟨w0, w1l, w2l, p9⟩
@@ -34177,10 +34194,10 @@ theorem foldF1_spec (Whi H : List Wire) (pool : Pool)
     have hp : List.Perm (Whi ++ H ++ o.wires ++ p11) (Whi ++ H ++ pool) := by
       simpa [List.append_assoc] using hperm_all.append_left (Whi ++ H)
     exact hp.nodup_iff.mpr hnd
-  have hp11_len : 49 ≤ p11.length := by
+  have hp11_len : 51 ≤ p11.length := by
     have hle := hK5.2.2.2.2.2.1.length_eq
     rw [List.length_append, keptWires_length] at hle
-    have hp10_len : 53 ≤ p10.length := by have h5 := ha5.1; have h6 := ha6.1; clear * - h5 h6 hp8_len; omega
+    have hp10_len : 55 ≤ p10.length := by have h5 := ha5.1; have h6 := ha6.1; clear * - h5 h6 hp8_len; omega
     clear * - hle hk5_le hp10_len; omega
   -- Frame outside Whi ++ o.wires
   have hfr_all : ∀ q, q ∉ Whi ++ o.wires → s6.basis q = s0.basis q := fun q hq => by
@@ -34612,7 +34629,7 @@ end ECDSAAdd.Entrant.W4_Toom4_Sem7b
 end
 
 section
--- pasted module W4_Toom4_Sem7b_Fold.lean (gem2-toom4-sem7b@675f287:dev/W4_Toom4_Sem7b_Fold.lean 9e381b6b, real)
+-- pasted module W4_Toom4_Sem7b_Fold.lean (/home/kaansp/yukon-campaign/ecdsafail-lean/helpers/toom4-pool1008/deliver/pb4/W4_Toom4_Sem7b_Fold.lean d13612bd, real + pool1008 pb4)
 
 set_option linter.constructorNameAsVariable false
 set_option autoImplicit false
@@ -34783,7 +34800,7 @@ def F2RevReady (H : List Wire) (b1 b2 b3 b4 b5 : Wire) (o : F2Out)
 
 /-- Simultaneous forward & reverse specification for Fold Stage F2. -/
 theorem foldF2_spec (H : List Wire) (b1 b2 b3 b4 b5 : Wire) (pool : Pool)
-    (hH : H.length = 256) (hpoolLen : 49 ≤ pool.length)
+    (hH : H.length = 256) (hpoolLen : 51 ≤ pool.length)
     (hnd : (H ++ [b1, b2, b3, b4, b5] ++ pool).Nodup)
     (s0 : State) (mF : List Bool) (hpool : AllZero pool s0.basis)
     (hQnonneg : 0 ≤ ((regValue H s0.basis / 2 ^ 224 : Nat) : Int) +
@@ -34797,7 +34814,7 @@ theorem foldF2_spec (H : List Wire) (b1 b2 b3 b4 b5 : Wire) (pool : Pool)
     let p22 := res.2.2
     let Q := slice H 224 256 ++ [o.q32]
     let s1 := run res.1 mF s0
-    46 ≤ p22.length ∧
+    48 ≤ p22.length ∧
     List.Perm (o.wires ++ p22) pool ∧
     s1.phase = s0.phase ∧
     AllZero p22 s1.basis ∧
@@ -34843,11 +34860,11 @@ theorem foldF2_spec (H : List Wire) (b1 b2 b3 b4 b5 : Wire) (pool : Pool)
   have hSpB_meta := buildSPos_spec H b1 b2 b4 b5 pool hH (by clear * - hpoolLen; omega) hSpB_nd s0 [] hpool
   rcases h1 : buildSPos H b1 b2 b4 b5 pool with ⟨pSpB, stSp, p12⟩
   rw [h1] at hSpB_meta; dsimp (config := { etaStruct := .none }) only at hSpB_meta ⊢
-  have hp12_len : 36 ≤ p12.length := by have h := hSpB_meta.2.2.2.2.2.1; clear * - h hpoolLen; omega
+  have hp12_len : 38 ≤ p12.length := by have h := hSpB_meta.2.2.2.2.2.1; clear * - h hpoolLen; omega
   have ha1 := alloc1_perm p12 (by clear * - hp12_len; omega)
   rcases h2 : alloc1 p12 with ⟨c22p, p13⟩
   rw [h2] at ha1; dsimp (config := { etaStruct := .none }) only at ha1 ⊢; clear h2
-  have hp13_len : 35 ≤ p13.length := by have h := ha1.1; clear * - h hp12_len; omega
+  have hp13_len : 37 ≤ p13.length := by have h := ha1.1; clear * - h hp12_len; omega
   have ha2 := alloc_perm 21 p13 (by clear * - hp13_len; omega)
   rcases h3 : alloc 21 p13 with ⟨cs21a, p14⟩
   rw [h3] at ha2; dsimp (config := { etaStruct := .none }) only at ha2 ⊢; clear h3
@@ -34874,11 +34891,11 @@ theorem foldF2_spec (H : List Wire) (b1 b2 b3 b4 b5 : Wire) (pool : Pool)
     have h0' : List.Perm (c22p :: (stSp.bs ++ stSp.sp ++ p15)) (stSp.bs ++ stSp.sp ++ [c22p] ++ p15) :=
       List.perm_iff_count.mpr (fun w => by simp only [List.count_append, count_cons_eq, List.count_nil]; clear * -; omega)
     exact (h0.trans h0').trans hperm_p15
-  have hp16_len : 48 ≤ p16.length := by have h := hSpU_meta.1; clear * - h hp15_len hp13_len; omega
+  have hp16_len : 50 ≤ p16.length := by have h := hSpU_meta.1; clear * - h hp15_len hp13_len; omega
   have ha3 := alloc1_perm p16 (by clear * - hp16_len; omega)
   rcases h5 : alloc1 p16 with ⟨c22m, p17⟩
   rw [h5] at ha3; dsimp (config := { etaStruct := .none }) only at ha3 ⊢; clear h5
-  have hp17_len : 47 ≤ p17.length := by have h := ha3.1; clear * - h hp16_len; omega
+  have hp17_len : 49 ≤ p17.length := by have h := ha3.1; clear * - h hp16_len; omega
   have ha4 := alloc_perm 21 p17 (by clear * - hp17_len; omega)
   rcases h6 : alloc 21 p17 with ⟨cs21b, p18⟩
   rw [h6] at ha4; dsimp (config := { etaStruct := .none }) only at ha4 ⊢; clear h6
@@ -34888,13 +34905,13 @@ theorem foldF2_spec (H : List Wire) (b1 b2 b3 b4 b5 : Wire) (pool : Pool)
   have ha5 := alloc1_perm p19 (by clear * - hp19_len hp17_len; omega)
   rcases h7 : alloc1 p19 with ⟨q32, p20⟩
   rw [h7] at ha5; dsimp (config := { etaStruct := .none }) only at ha5 ⊢; clear h7
-  have hp20_len : 46 ≤ p20.length := by have h := ha5.1; clear * - h hp19_len hp17_len; omega
+  have hp20_len : 48 ≤ p20.length := by have h := ha5.1; clear * - h hp19_len hp17_len; omega
   have ha6 := alloc_perm 10 p20 (by clear * - hp20_len; omega)
   rcases h8 : alloc 10 p20 with ⟨cs10, p21⟩
   rw [h8] at ha6; dsimp (config := { etaStruct := .none }) only at ha6 ⊢; clear h8
   set p22 := release cs10 p21
   have hp22_perm : List.Perm p22 p20 := (release_perm cs10 p21).2.trans ha6.2.2
-  have hp22_len : 46 ≤ p22.length := by rw [hp22_perm.length_eq]; exact hp20_len
+  have hp22_len : 48 ≤ p22.length := by rw [hp22_perm.length_eq]; exact hp20_len
   set o : F2Out := ⟨c22p, c22m, q32⟩
   set Q : List Wire := slice H 224 256 ++ [q32]
   have hperm_all : List.Perm (o.wires ++ p22) pool := by
@@ -35209,21 +35226,21 @@ theorem foldF2_spec (H : List Wire) (b1 b2 b3 b4 b5 : Wire) (pool : Pool)
   intro pRev sR0 mR hpermR hzR0 hagr
   unfold foldF2Rev
   dsimp (config := { etaStruct := .none }) only
-  have hpRev_len : 46 ≤ pRev.length := by rw [hpermR.length_eq]; exact hp22_len
+  have hpRev_len : 46 ≤ pRev.length := by rw [hpermR.length_eq]; clear * - hp22_len; omega
   have hra1 := alloc_perm 10 pRev (by clear * - hpRev_len; omega)
   rcases hr1 : alloc 10 pRev with ⟨cs10R, p20R⟩
   rw [hr1] at hra1; dsimp (config := { etaStruct := .none }) only at hra1 ⊢; clear hr1
   set p21R := release1 q32 (release cs10R p20R)
   have hp21R_perm : List.Perm p21R (q32 :: p22) :=
     ((release1_perm q32 _).2.trans (((release_perm cs10R p20R).2.trans hra1.2.2).cons q32)).trans (hpermR.cons q32)
-  have hp21R_len : 47 ≤ p21R.length := by rw [hp21R_perm.length_eq]; simp; exact hp22_len
+  have hp21R_len : 47 ≤ p21R.length := by rw [hp21R_perm.length_eq]; simp; clear * - hp22_len; omega
   have hra2 := alloc_perm 21 p21R (by clear * - hp21R_len; omega)
   rcases hr2 : alloc 21 p21R with ⟨cs21aR, p22R⟩
   rw [hr2] at hra2; dsimp (config := { etaStruct := .none }) only at hra2 ⊢; clear hr2
   set p23R := release1 c22m (release cs21aR p22R)
   have hp23R_perm : List.Perm p23R (c22m :: q32 :: p22) :=
     ((release1_perm c22m _).2.trans (((release_perm cs21aR p22R).2.trans hra2.2.2).cons c22m)).trans (hp21R_perm.cons c22m)
-  have hp23R_len : 48 ≤ p23R.length := by rw [hp23R_perm.length_eq]; simp; exact hp22_len
+  have hp23R_len : 48 ≤ p23R.length := by rw [hp23R_perm.length_eq]; simp; clear * - hp22_len; omega
   have hnd_p23R : (H ++ [b1, b2, b3, b4, b5] ++ [c22p] ++ p23R).Nodup := by
     have h0 : List.Perm ([c22p] ++ p23R) (o.wires ++ p22) := by
       simpa only [o, F2Out.wires, List.cons_append, List.nil_append] using hp23R_perm.cons c22p
@@ -35677,7 +35694,7 @@ def F3aRevReady (Wlo Q : List Wire) (o : F3aOut) (pIn pOut : Pool) (s0 s1 : Stat
 
 /-- Simultaneous forward & reverse specification for Fold Stage F3a. -/
 theorem foldF3a_spec (Wlo Q : List Wire) (pool : Pool)
-    (hWlo : Wlo.length = 256) (hQ : Q.length = 33) (hpoolLen : 46 ≤ pool.length)
+    (hWlo : Wlo.length = 256) (hQ : Q.length = 33) (hpoolLen : 48 ≤ pool.length)
     (hnd : (Wlo ++ Q ++ pool).Nodup)
     (s0 : State) (mF : List Bool) (hpool : AllZero pool s0.basis)
     (hQle : regValue Q s0.basis ≤ secpC) :
@@ -35687,7 +35704,7 @@ theorem foldF3a_spec (Wlo Q : List Wire) (pool : Pool)
     let s1 := run res.1 mF s0
     let Uval := (s1.basis o.u1).toNat + (s1.basis o.u2).toNat + (s1.basis o.u4).toNat +
                 (s1.basis o.u5).toNat - (s1.basis o.u3).toNat
-    35 ≤ p33.length ∧
+    37 ≤ p33.length ∧
     List.Perm (o.wires ++ p33) pool ∧
     s1.phase = s0.phase ∧
     AllZero p33 s1.basis ∧
@@ -35713,28 +35730,28 @@ theorem foldF3a_spec (Wlo Q : List Wire) (pool : Pool)
   have ha5 := alloc5_perm pool (by clear * - hpoolLen; omega)
   rcases h1 : alloc5 pool with ⟨u1, u2, u3, u4, u5, p23⟩
   rw [h1] at ha5; dsimp (config := { etaStruct := .none }) only at ha5 ⊢; clear h1
-  have hp23_len : 41 ≤ p23.length := by have h := ha5.1; clear * - h hpoolLen; omega
+  have hp23_len : 43 ≤ p23.length := by have h := ha5.1; clear * - h hpoolLen; omega
   have hnd_p23 : (Wlo ++ Q ++ ([u1, u2, u3, u4, u5] ++ p23)).Nodup := by
     have hp : List.Perm ([u1, u2, u3, u4, u5] ++ p23) pool := ha5.2
     exact (hp.append_left (Wlo ++ Q)).nodup_iff.mpr hnd
   have hku1_le := addKBC_kept_le 0 Q (slice Wlo 32 66) none (some u1) p23
     (by rw [slice_length_of_le Wlo 32 66 (by rw [hWlo]; decide)]
-        exact Nat.le_trans (by decide : 34 ≤ kbcCov 41 0) (kbcCov_mono hp23_len 0))
+        exact Nat.le_trans (by decide : 34 ≤ kbcCov 43 0) (kbcCov_mono hp23_len 0))
   rcases h2 : addKBC Q (slice Wlo 32 66) none (some u1) p23 with ⟨pu1, ku1, p24⟩
   rw [h2] at hku1_le; dsimp (config := { etaStruct := .none }) only at hku1_le ⊢
   have hK1_perm : List.Perm (keptWires ku1 ++ p24) p23 := by
     have h := addKBC_top_spec Q W66 32 u1 p23 (by rw [hW66_len]; decide)
       (by rw [hQ, hW66_len]; decide)
-      (by rw [hW66_len]; exact Nat.le_trans (by decide : 34 ≤ kbcCap 41) (kbcCap_mono hp23_len))
+      (by rw [hW66_len]; exact Nat.le_trans (by decide : 34 ≤ kbcCap 43) (kbcCap_mono hp23_len))
       (nodup_of_count_le hnd_p23 (fun w => by
         have h1 := count_slice_le Wlo 0 66 w; simp only [W66, List.count_append, count_cons_eq, List.count_nil]; clear * - h1; omega))
       ⟨s0.phase, fun _ => false⟩ [] rfl (fun _ _ => rfl)
     rw [← hsl32, h2] at h; exact h.2.2.2.2.2.1
-  have hp24_len : 41 ≤ p24.length := by
+  have hp24_len : 43 ≤ p24.length := by
     have h := hK1_perm.length_eq; rw [List.length_append, keptWires_length] at h; clear * - h hku1_le hp23_len; omega
   have hku2_le := addKBC_kept_le 1 Q (slice Wlo 10 66) none (some u2) p24
     (by rw [slice_length_of_le Wlo 10 66 (by rw [hWlo]; decide)]
-        exact Nat.le_trans (by decide : 56 ≤ kbcCov 41 1) (kbcCov_mono hp24_len 1))
+        exact Nat.le_trans (by decide : 56 ≤ kbcCov 43 1) (kbcCov_mono hp24_len 1))
   rcases h3 : addKBC Q (slice Wlo 10 66) none (some u2) p24 with ⟨pu2, ku2, p25⟩
   rw [h3] at hku2_le; dsimp (config := { etaStruct := .none }) only at hku2_le ⊢
   have hperm_p24 : List.Perm ([u1, u2, u3, u4, u5] ++ keptWires ku1 ++ p24) pool := by
@@ -35745,16 +35762,16 @@ theorem foldF3a_spec (Wlo Q : List Wire) (pool : Pool)
   have hK2_perm : List.Perm (keptWires ku2 ++ p25) p24 := by
     have h := addKBC_top_spec Q W66 10 u2 p24 (by rw [hW66_len]; decide)
       (by rw [hQ, hW66_len]; decide)
-      (by rw [hW66_len]; exact Nat.le_trans (by decide : 56 ≤ kbcCap 41) (kbcCap_mono hp24_len))
+      (by rw [hW66_len]; exact Nat.le_trans (by decide : 56 ≤ kbcCap 43) (kbcCap_mono hp24_len))
       (nodup_of_count_le hnd_p24 (fun w => by
         have h1 := count_slice_le Wlo 0 66 w; simp only [W66, List.count_append, count_cons_eq, List.count_nil]; clear * - h1; omega))
       ⟨s0.phase, fun _ => false⟩ [] rfl (fun _ _ => rfl)
     rw [← hsl10, h3] at h; exact h.2.2.2.2.2.1
-  have hp25_len : 40 ≤ p25.length := by
+  have hp25_len : 42 ≤ p25.length := by
     have h := hK2_perm.length_eq; rw [List.length_append, keptWires_length] at h; clear * - h hku2_le hp24_len; omega
   have hku3_le := subKBC_kept_le 1 Q (slice Wlo 6 66) none (some u3) p25
     (by rw [slice_length_of_le Wlo 6 66 (by rw [hWlo]; decide)]
-        exact Nat.le_trans (by decide : 60 ≤ kbcCov 40 1) (kbcCov_mono hp25_len 1))
+        exact Nat.le_trans (by decide : 60 ≤ kbcCov 42 1) (kbcCov_mono hp25_len 1))
   rcases h4 : subKBC Q (slice Wlo 6 66) none (some u3) p25 with ⟨pu3, ku3, p26⟩
   rw [h4] at hku3_le; dsimp (config := { etaStruct := .none }) only at hku3_le ⊢
   have hperm_p25 : List.Perm ([u1, u2, u3, u4, u5] ++ keptWires ku1 ++ keptWires ku2 ++ p25) pool := by
@@ -35765,16 +35782,16 @@ theorem foldF3a_spec (Wlo Q : List Wire) (pool : Pool)
   have hK3_perm : List.Perm (keptWires ku3 ++ p26) p25 := by
     have h := subKBC_top_spec Q W66 6 u3 p25 (by rw [hW66_len]; decide)
       (by rw [hQ, hW66_len]; decide)
-      (by rw [hW66_len]; exact Nat.le_trans (by decide : 60 ≤ kbcCap 40) (kbcCap_mono hp25_len))
+      (by rw [hW66_len]; exact Nat.le_trans (by decide : 60 ≤ kbcCap 42) (kbcCap_mono hp25_len))
       (nodup_of_count_le hnd_p25 (fun w => by
         have h1 := count_slice_le Wlo 0 66 w; simp only [W66, List.count_append, count_cons_eq, List.count_nil]; clear * - h1; omega))
       ⟨s0.phase, fun _ => false⟩ [] rfl (fun _ _ => rfl)
     rw [← hsl6, h4] at h; exact h.2.2.2.2.2.1
-  have hp26_len : 39 ≤ p26.length := by
+  have hp26_len : 41 ≤ p26.length := by
     have h := hK3_perm.length_eq; rw [List.length_append, keptWires_length] at h; clear * - h hku3_le hp25_len; omega
   have hku4_le := addKBC_kept_le 1 Q (slice Wlo 4 66) none (some u4) p26
     (by rw [slice_length_of_le Wlo 4 66 (by rw [hWlo]; decide)]
-        exact Nat.le_trans (by decide : 62 ≤ kbcCov 39 1) (kbcCov_mono hp26_len 1))
+        exact Nat.le_trans (by decide : 62 ≤ kbcCov 41 1) (kbcCov_mono hp26_len 1))
   rcases h5 : addKBC Q (slice Wlo 4 66) none (some u4) p26 with ⟨pu4, ku4, p27⟩
   rw [h5] at hku4_le; dsimp (config := { etaStruct := .none }) only at hku4_le ⊢
   have hperm_p26 : List.Perm ([u1, u2, u3, u4, u5] ++ keptWires ku1 ++ keptWires ku2 ++ keptWires ku3 ++ p26) pool := by
@@ -35785,16 +35802,16 @@ theorem foldF3a_spec (Wlo Q : List Wire) (pool : Pool)
   have hK4_perm : List.Perm (keptWires ku4 ++ p27) p26 := by
     have h := addKBC_top_spec Q W66 4 u4 p26 (by rw [hW66_len]; decide)
       (by rw [hQ, hW66_len]; decide)
-      (by rw [hW66_len]; exact Nat.le_trans (by decide : 62 ≤ kbcCap 39) (kbcCap_mono hp26_len))
+      (by rw [hW66_len]; exact Nat.le_trans (by decide : 62 ≤ kbcCap 41) (kbcCap_mono hp26_len))
       (nodup_of_count_le hnd_p26 (fun w => by
         have h1 := count_slice_le Wlo 0 66 w; simp only [W66, List.count_append, count_cons_eq, List.count_nil]; clear * - h1; omega))
       ⟨s0.phase, fun _ => false⟩ [] rfl (fun _ _ => rfl)
     rw [← hsl4, h5] at h; exact h.2.2.2.2.2.1
-  have hp27_len : 38 ≤ p27.length := by
+  have hp27_len : 40 ≤ p27.length := by
     have h := hK4_perm.length_eq; rw [List.length_append, keptWires_length] at h; clear * - h hku4_le hp26_len; omega
   have hku5_le := addKBC_kept_le 1 Q (slice Wlo 0 66) none (some u5) p27
     (by rw [slice_length_of_le Wlo 0 66 (by rw [hWlo]; decide)]
-        exact Nat.le_trans (by decide : 66 ≤ kbcCov 38 1) (kbcCov_mono hp27_len 1))
+        exact Nat.le_trans (by decide : 66 ≤ kbcCov 40 1) (kbcCov_mono hp27_len 1))
   rcases h6 : addKBC Q (slice Wlo 0 66) none (some u5) p27 with ⟨pu5, ku5, p28⟩
   rw [h6] at hku5_le; dsimp (config := { etaStruct := .none }) only at hku5_le ⊢
   have hperm_p27 : List.Perm ([u1, u2, u3, u4, u5] ++ keptWires ku1 ++ keptWires ku2 ++ keptWires ku3 ++ keptWires ku4 ++ p27) pool := by
@@ -35805,12 +35822,12 @@ theorem foldF3a_spec (Wlo Q : List Wire) (pool : Pool)
   have hK5_perm : List.Perm (keptWires ku5 ++ p28) p27 := by
     have h := addKBC_top_spec Q W66 0 u5 p27 (by rw [hW66_len]; decide)
       (by rw [hQ, hW66_len]; decide)
-      (by rw [hW66_len]; exact Nat.le_trans (by decide : 66 ≤ kbcCap 38) (kbcCap_mono hp27_len))
+      (by rw [hW66_len]; exact Nat.le_trans (by decide : 66 ≤ kbcCap 40) (kbcCap_mono hp27_len))
       (nodup_of_count_le hnd_p27 (fun w => by
         have h1 := count_slice_le Wlo 0 66 w; simp only [W66, List.count_append, count_cons_eq, List.count_nil]; clear * - h1; omega))
       ⟨s0.phase, fun _ => false⟩ [] rfl (fun _ _ => rfl)
     rw [← hsl0, h6] at h; exact h.2.2.2.2.2.1
-  have hp28_len : 37 ≤ p28.length := by
+  have hp28_len : 39 ≤ p28.length := by
     have h := hK5_perm.length_eq; rw [List.length_append, keptWires_length] at h; clear * - h hku5_le hp27_len; omega
   have hperm_p28 : List.Perm ([u1, u2, u3, u4, u5] ++ keptWires ku1 ++ keptWires ku2 ++ keptWires ku3 ++ keptWires ku4 ++ keptWires ku5 ++ p28) pool := by
     have h0 := (hK5_perm.append_left ([u1, u2, u3, u4, u5] ++ keptWires ku1 ++ keptWires ku2 ++ keptWires ku3 ++ keptWires ku4)).trans hperm_p27
@@ -35822,17 +35839,17 @@ theorem foldF3a_spec (Wlo Q : List Wire) (pool : Pool)
     ⟨s0.phase, fun _ => false⟩ [] (fun _ _ => rfl)
   rcases h7 : buildU u1 u2 u3 u4 u5 p28 with ⟨pUB, U, p29⟩
   rw [h7] at hUB_meta; dsimp (config := { etaStruct := .none }) only at hUB_meta ⊢
-  have hp29_len : 34 ≤ p29.length := by have h := hUB_meta.2.1; clear * - h hp28_len; omega
+  have hp29_len : 36 ≤ p29.length := by have h := hUB_meta.2.1; clear * - h hp28_len; omega
   have ha2 := alloc2_perm p29 (by clear * - hp29_len; omega)
   rcases h8 : alloc2 p29 with ⟨bHi, uC69, p30⟩
   rw [h8] at ha2; dsimp (config := { etaStruct := .none }) only at ha2 ⊢; clear h8
-  have hp30_len : 32 ≤ p30.length := by have h := ha2.1; clear * - h hp29_len; omega
+  have hp30_len : 34 ≤ p30.length := by have h := ha2.1; clear * - h hp29_len; omega
   have ha_cs := alloc_perm 2 p30 (by clear * - hp30_len; omega)
   rcases h9 : alloc 2 p30 with ⟨cs2a, p31⟩
   rw [h9] at ha_cs; dsimp (config := { etaStruct := .none }) only at ha_cs ⊢; clear h9
   set p32 := release cs2a p31
   have hp32_perm : List.Perm p32 p30 := (release_perm cs2a p31).2.trans ha_cs.2.2
-  have hp32_len : 32 ≤ p32.length := by rw [hp32_perm.length_eq]; exact hp30_len
+  have hp32_len : 34 ≤ p32.length := by rw [hp32_perm.length_eq]; exact hp30_len
   have hperm_p32 : List.Perm (U ++ [bHi, uC69] ++ p32) p28 := by
     have h0 : List.Perm (bHi :: uC69 :: p32) p29 := ((hp32_perm.cons uC69).cons bHi).trans ha2.2.2
     simpa only [List.append_assoc, List.cons_append, List.nil_append] using (h0.append_left U).trans hUB_meta.2.2.1
@@ -35843,7 +35860,7 @@ theorem foldF3a_spec (Wlo Q : List Wire) (pool : Pool)
     ⟨s0.phase, fun _ => false⟩ [] (fun _ _ => rfl) (by simp [(regValue_zero _ _).mpr (fun _ _ => rfl)])
   rcases h10 : unbuildU u1 u2 u3 u4 u5 U p32 with ⟨pUU, p33⟩
   rw [h10] at hUU_meta; dsimp (config := { etaStruct := .none }) only at hUU_meta ⊢
-  have hp33_len : 35 ≤ p33.length := by have h := hUU_meta.1; clear * - h hp32_len; omega
+  have hp33_len : 37 ≤ p33.length := by have h := hUU_meta.1; clear * - h hp32_len; omega
   set o : F3aOut := ⟨u1, u2, u3, u4, u5, ku1, ku2, ku3, ku4, ku5, bHi, uC69⟩
   have hperm_p33 : List.Perm ([bHi, uC69] ++ p33) p28 := by
     have h0 : List.Perm ([bHi, uC69] ++ p33) (U ++ [bHi, uC69] ++ p32) :=
@@ -35870,7 +35887,7 @@ theorem foldF3a_spec (Wlo Q : List Wire) (pool : Pool)
     hpool x (ha5.2.subset (List.mem_append_left _ hx))
   have hp23_zero0 : AllZero p23 s0.basis := hpool.of_subset (fun w hw => ha5.2.subset (List.mem_append_right [u1, u2, u3, u4, u5] hw))
   have hK1 := addKBC_top_spec Q W66 32 u1 p23 (by rw [hW66_len]; decide) (by rw [hQ, hW66_len]; decide)
-    (by rw [hW66_len]; exact Nat.le_trans (by decide : 34 ≤ kbcCap 41) (kbcCap_mono hp23_len))
+    (by rw [hW66_len]; exact Nat.le_trans (by decide : 34 ≤ kbcCap 43) (kbcCap_mono hp23_len))
     (nodup_of_count_le hnd_p23 (fun w => by
       have h1 := count_slice_le Wlo 0 66 w; simp only [W66, List.count_append, count_cons_eq, List.count_nil]; clear * - h1; omega))
     s0 m1 (hu_zero0 u1 (by simp)) hp23_zero0
@@ -35880,7 +35897,7 @@ theorem foldF3a_spec (Wlo Q : List Wire) (pool : Pool)
     hK1.2.2.2.2.2.2.2 q (not_mem_of_nodup_count_two hnd_p24 (fun w => by
       have h1 := count_slice_le Wlo 32 66 w; simp only [List.count_append, count_cons_eq, List.count_nil]; clear * - h1; omega) hq)
   have hK2 := addKBC_top_spec Q W66 10 u2 p24 (by rw [hW66_len]; decide) (by rw [hQ, hW66_len]; decide)
-    (by rw [hW66_len]; exact Nat.le_trans (by decide : 56 ≤ kbcCap 41) (kbcCap_mono hp24_len))
+    (by rw [hW66_len]; exact Nat.le_trans (by decide : 56 ≤ kbcCap 43) (kbcCap_mono hp24_len))
     (nodup_of_count_le hnd_p24 (fun w => by
       have h1 := count_slice_le Wlo 0 66 w; simp only [W66, List.count_append, count_cons_eq, List.count_nil]; clear * - h1; omega))
     s1 m2 (by rw [hfr1_not u2 (by simp), hu_zero0 u2 (by simp)]) hK1.2.2.2.2.2.2.1
@@ -35890,7 +35907,7 @@ theorem foldF3a_spec (Wlo Q : List Wire) (pool : Pool)
     hK2.2.2.2.2.2.2.2 q (not_mem_of_nodup_count_two hnd_p25 (fun w => by
       have h1 := count_slice_le Wlo 10 66 w; simp only [List.count_append, count_cons_eq, List.count_nil]; clear * - h1; omega) hq)
   have hK3 := subKBC_top_spec Q W66 6 u3 p25 (by rw [hW66_len]; decide) (by rw [hQ, hW66_len]; decide)
-    (by rw [hW66_len]; exact Nat.le_trans (by decide : 60 ≤ kbcCap 40) (kbcCap_mono hp25_len))
+    (by rw [hW66_len]; exact Nat.le_trans (by decide : 60 ≤ kbcCap 42) (kbcCap_mono hp25_len))
     (nodup_of_count_le hnd_p25 (fun w => by
       have h1 := count_slice_le Wlo 0 66 w; simp only [W66, List.count_append, count_cons_eq, List.count_nil]; clear * - h1; omega))
     s2 m3 (by rw [hfr2_not u3 (by simp), hfr1_not u3 (by simp), hu_zero0 u3 (by simp)]) hK2.2.2.2.2.2.2.1
@@ -35900,7 +35917,7 @@ theorem foldF3a_spec (Wlo Q : List Wire) (pool : Pool)
     hK3.2.2.2.2.2.2.2 q (not_mem_of_nodup_count_two hnd_p26 (fun w => by
       have h1 := count_slice_le Wlo 6 66 w; simp only [List.count_append, count_cons_eq, List.count_nil]; clear * - h1; omega) hq)
   have hK4 := addKBC_top_spec Q W66 4 u4 p26 (by rw [hW66_len]; decide) (by rw [hQ, hW66_len]; decide)
-    (by rw [hW66_len]; exact Nat.le_trans (by decide : 62 ≤ kbcCap 39) (kbcCap_mono hp26_len))
+    (by rw [hW66_len]; exact Nat.le_trans (by decide : 62 ≤ kbcCap 41) (kbcCap_mono hp26_len))
     (nodup_of_count_le hnd_p26 (fun w => by
       have h1 := count_slice_le Wlo 0 66 w; simp only [W66, List.count_append, count_cons_eq, List.count_nil]; clear * - h1; omega))
     s3 m4 (by rw [hfr3_not u4 (by simp), hfr2_not u4 (by simp), hfr1_not u4 (by simp), hu_zero0 u4 (by simp)]) hK3.2.2.2.2.2.2.1
@@ -35910,7 +35927,7 @@ theorem foldF3a_spec (Wlo Q : List Wire) (pool : Pool)
     hK4.2.2.2.2.2.2.2 q (not_mem_of_nodup_count_two hnd_p27 (fun w => by
       have h1 := count_slice_le Wlo 4 66 w; simp only [List.count_append, count_cons_eq, List.count_nil]; clear * - h1; omega) hq)
   have hK5 := addKBC_top_spec Q W66 0 u5 p27 (by rw [hW66_len]; decide) (by rw [hQ, hW66_len]; decide)
-    (by rw [hW66_len]; exact Nat.le_trans (by decide : 66 ≤ kbcCap 38) (kbcCap_mono hp27_len))
+    (by rw [hW66_len]; exact Nat.le_trans (by decide : 66 ≤ kbcCap 40) (kbcCap_mono hp27_len))
     (nodup_of_count_le hnd_p27 (fun w => by
       have h1 := count_slice_le Wlo 0 66 w; simp only [W66, List.count_append, count_cons_eq, List.count_nil]; clear * - h1; omega))
     s4 m5 (by rw [hfr4_not u5 (by simp), hfr3_not u5 (by simp), hfr2_not u5 (by simp), hfr1_not u5 (by simp), hu_zero0 u5 (by simp)]) hK4.2.2.2.2.2.2.1
@@ -36553,7 +36570,7 @@ end ECDSAAdd.Entrant.W4_Toom4_Sem7b
 end
 
 section
--- pasted module W4_Toom4_Sem7b_Fold2.lean (gem2-toom4-sem7b@675f287:dev/W4_Toom4_Sem7b_Fold2.lean 0f928e4c, real)
+-- pasted module W4_Toom4_Sem7b_Fold2.lean (/home/kaansp/yukon-campaign/ecdsafail-lean/helpers/toom4-pool1008/deliver/pb4/W4_Toom4_Sem7b_Fold2.lean bca28502, real + pool1008 pb4)
 
 set_option linter.constructorNameAsVariable false
 set_option autoImplicit false
@@ -36650,10 +36667,10 @@ private theorem dec1_cap_187 {n p : Nat} (hn : n ≤ 187) (hp : 33 ≤ p) :
   have h2 : 33 * 34 / 2 ≤ p * (p + 1) / 2 := Nat.div_le_div_right h1
   clear * - hn h2; omega
 
-/-- Simultaneous forward & reverse specification for Fold Stage F3b (`propBanks ≤ 2`). -/
+/-- Simultaneous forward & reverse specification for Fold Stage F3b (`propBanks ≤ 4`). -/
 theorem foldF3b_spec [Sem56Iface] (Wlo : List Wire) (u1 u2 u3 u4 u5 bHi uC69 : Wire)
     (propBanks : Nat) (pool : Pool)
-    (hWlo : Wlo.length = 256) (hpb : propBanks ≤ 2) (hpoolLen : 35 ≤ pool.length)
+    (hWlo : Wlo.length = 256) (hpb : propBanks ≤ 4) (hpoolLen : 37 ≤ pool.length)
     (hnd : (Wlo ++ [u1, u2, u3, u4, u5, bHi, uC69] ++ pool).Nodup)
     (s0 : State) (mF : List Bool) (hpool : AllZero pool s0.basis)
     (hbHi0 : s0.basis bHi = false)
@@ -36699,7 +36716,7 @@ theorem foldF3b_spec [Sem56Iface] (Wlo : List Wire) (u1 u2 u3 u4 u5 bHi uC69 : W
         simp only [List.count_append, count_cons_eq, optL_some, List.count_nil]; clear * - h1; omega))
       s0 [] hpool
     rw [hd] at hD_meta; dsimp only at hD_meta
-    have hp35_len : 35 ≤ p35.length := by rw [hD_meta.1]; exact hpoolLen
+    have hp35_len : 35 ≤ p35.length := by rw [hD_meta.1]; clear * - hpoolLen; omega
     have hnd_p35 : (Wlo ++ [u1, u2, u3, u4, u5, bHi, uC69] ++ p35).Nodup :=
       (hD_meta.2.1.append_left _).nodup_iff.mpr hnd
     have hUB2_meta := buildU_spec u1 u2 u3 u4 u5 p35 (by clear * - hp35_len; omega)
@@ -36846,7 +36863,7 @@ theorem foldF3b_spec [Sem56Iface] (Wlo : List Wire) (u1 u2 u3 u4 u5 bHi uC69 : W
     intro pRev sR0 mR hpermR hzR0 hagr
     unfold foldF3bRev
     simp only [↓reduceIte]
-    have hpRev_len : 36 ≤ pRev.length := by rw [hpermR.length_eq, hp36_perm.length_eq]; simp; exact hpoolLen
+    have hpRev_len : 36 ≤ pRev.length := by rw [hpermR.length_eq, hp36_perm.length_eq]; simp; clear * - hpoolLen; omega
     have hra1 := alloc1_perm pRev (by clear * - hpRev_len; omega)
     rcases hr1 : alloc1 pRev with ⟨uC69', p8a⟩
     rw [hr1] at hra1; dsimp (config := { etaStruct := .none }) only at hra1 ⊢; clear hr1
@@ -37936,7 +37953,7 @@ end ECDSAAdd.Entrant.W4_Toom4_Sem7b
 end
 
 section
--- pasted module W4_Toom4_Sem7b.lean (gem2-toom4-sem7b@211ba10:dev/W4_Toom4_Sem7b.lean 7993b328, real)
+-- pasted module W4_Toom4_Sem7b.lean (/home/kaansp/yukon-campaign/ecdsafail-lean/helpers/toom4-pool1008/deliver/pb4/W4_Toom4_Sem7b.lean 0100e193, real + pool1008 pb4)
 set_option linter.unusedTactic false
 set_option linter.unreachableTactic false
 
@@ -38213,7 +38230,7 @@ theorem toom4FoldFwd_spec [Sem56Iface] (I : InterpRegs) (C : CascadeState)
              slice I.c1Hi 0 63 ++ slice I.c2 0 64 ++ slice I.c3 0 64).length = 253)
     (hH : (slice I.c4 0 64 ++ [((I.c4.drop 64).headD 0)] ++
            slice I.c5Hi 0 63 ++ slice C.c6 0 128).length = 256)
-    (hpb : propBanks ≤ 2) (hpoolLen : 74 ≤ pool.length)
+    (hpb : propBanks ≤ 4) (hpoolLen : 76 ≤ pool.length)
     (hnd : ((slice I.r0Hi 0 61 ++ [((I.r0Hi.drop 61).headD 0)] ++
              slice I.c1Hi 0 63 ++ slice I.c2 0 64 ++ slice I.c3 0 64) ++
             (slice I.c4 0 64 ++ [((I.c4.drop 64).headD 0)] ++
@@ -38862,7 +38879,7 @@ theorem fold_qprog_roundtrip [Sem56Iface] (I : InterpRegs) (C : CascadeState)
              slice I.c1Hi 0 63 ++ slice I.c2 0 64 ++ slice I.c3 0 64).length = 253)
     (hH : (slice I.c4 0 64 ++ [((I.c4.drop 64).headD 0)] ++
            slice I.c5Hi 0 63 ++ slice C.c6 0 128).length = 256)
-    (hpb : propBanks ≤ 2) (hpoolLen : 74 ≤ pool.length)
+    (hpb : propBanks ≤ 4) (hpoolLen : 76 ≤ pool.length)
     (hnd : (out ++ [G] ++
             (slice I.r0Hi 0 61 ++ [((I.r0Hi.drop 61).headD 0)] ++
              slice I.c1Hi 0 63 ++ slice I.c2 0 64 ++ slice I.c3 0 64) ++
@@ -38963,7 +38980,7 @@ theorem buildToom4Core_spec [Sem56Iface] [Sem7aIface]
     (propBanks : Nat) (keepBlocks : Bool)
     (hnd : (out ++ M ++ [G] ++ pool).Nodup)
     (hout : out.length = 256) (hM : M.length = 255)
-    (hpb : propBanks ≤ 2) (hpoolLen : 1002 ≤ pool.length)
+    (hpb : propBanks ≤ 4) (hpoolLen : 1004 ≤ pool.length)
     (s0 : State) (m : List Bool)
     (hpool : AllZero pool s0.basis)
     (hXlt : regValue out s0.basis < p) :
@@ -39018,7 +39035,7 @@ theorem buildToom4Core_spec [Sem56Iface] [Sem7aIface]
     not_mem_of_nodup_count_two hnd (fun w => by simp only [List.count_append, count_cons_eq, List.count_nil]; clear * -; omega) (by simp : G ∈ [G])
   have hG_s3 : s3.basis G = s0.basis G := hS3.2.2.2.1 G hG_not_pool
   have hXlt_s3 : regValue out s3.basis < p := by rw [regValue_congr out _ _ hout_s3]; exact hXlt
-  have hp39_len : 74 ≤ p39.length := by have h := hOut.2.2.1; clear * - h hpoolLen; omega
+  have hp39_len : 76 ≤ p39.length := by have h := hOut.2.2.1; clear * - h hpoolLen; omega
   have hMid := fold_qprog_roundtrip iRegs cSt out G propBanks keepBlocks p39 hout hOut.1 hOut.2.1 hpb hp39_len
     hOut.2.2.2.1 s3 mMid hS3.2.2.1 hXlt_s3
   dsimp (config := { etaStruct := .none }) only at hMid
@@ -39048,15 +39065,15 @@ theorem buildToom4Core_spec [Sem56Iface] [Sem7aIface]
       rw [hS8.2.2.2 q hqp, hs5_s3, hS3.2.2.2.1 q hqp]
 
 /-- Concrete `W4_Toom4_Outer.CoreToom4Spec coreO24_Toom4` instantiation
-    on `(toom4Out, toom4M, toom4G, cleanPool1002, propBanks = 2, keepBlocks = true)`,
+    on `(toom4Out, toom4M, toom4G, cleanPool1009, propBanks = 4, keepBlocks = true)`,
     parameterized ONLY by `[Sem56Iface] [Sem7aIface]`. -/
 theorem coreO24_Toom4_spec [Sem56Iface] [Sem7aIface] :
     W4_Toom4_Outer.CoreToom4Spec coreO24_Toom4 := by
   intro X M Bc hX _hM s m hG hOut hMval hPool
-  have hCore := buildToom4Core_spec toom4Out toom4M toom4G cleanPool1002 2 true
+  have hCore := buildToom4Core_spec toom4Out toom4M toom4G cleanPool1009 4 true
     toom4AllWires_nodup toom4Out_length toom4M_length (by decide)
-    (by rw [cleanPool1002_length]) s m hPool (by rw [hOut]; exact hX)
-  change (run (buildToom4Core toom4Out toom4M toom4G cleanPool1002 2 true).1 m s).phase = s.phase ∧ _
+    (by have h := cleanPool1009_length; omega) s m hPool (by rw [hOut]; exact hX)
+  change (run (buildToom4Core toom4Out toom4M toom4G cleanPool1009 4 true).1 m s).phase = s.phase ∧ _
   rw [hG, hOut, hMval] at hCore
   exact ⟨hCore.1, hCore.2.2.2.1, hCore.2.2.2.2⟩
 
@@ -48951,7 +48968,7 @@ end ECDSAAdd.Entrant.W4_Toom4_Square
 end
 
 section
--- pasted module W4_Toom4_StaticD3.lean (gem-l450-toom4-static@985b172:dev/W4_Toom4_StaticD3.lean 2c99ca0c, real)
+-- pasted module W4_Toom4_StaticD3.lean (/home/kaansp/yukon-campaign/ecdsafail-lean/helpers/toom4-pool1008/deliver/pb4/W4_Toom4_StaticD3.lean a97dc774, real + pool1008 pb4)
 
 set_option linter.constructorNameAsVariable false
 set_option autoImplicit false
@@ -50637,30 +50654,30 @@ end Proofs
 
 /-! ## Concrete Pure-`Nat` Evaluation & Target Theorem `coreToom4_static` (Stub 2) -/
 
-/-- Pure-`Nat` shadow evaluation (ZERO gate lists!) proving exact `(T, M, slots) = (46165, 45078, 616182)`. -/
-theorem buildToom4CoreCnt_1002 :
-    buildToom4CoreCnt 1002 2 true = (true, ⟨46165, 45078, 616182⟩, 1002) := by
+/-- Pure-`Nat` shadow evaluation (ZERO gate lists!) proving exact `(T, M, slots) = (45791, 44762, 614590)`. -/
+theorem buildToom4CoreCnt_1009 :
+    buildToom4CoreCnt 1009 4 true = (true, ⟨45791, 44762, 614590⟩, 1009) := by
   decide
 
 def toom4U : List Wire :=
-  toom4Out ++ toom4M ++ [toom4G] ++ cleanPool1002
+  toom4Out ++ toom4M ++ [toom4G] ++ cleanPool1009
 
-theorem toom4U_ctxOK : CtxOK toom4U (toom4Out ++ toom4M ++ [toom4G] ++ cleanPool1002) :=
+theorem toom4U_ctxOK : CtxOK toom4U (toom4Out ++ toom4M ++ [toom4G] ++ cleanPool1009) :=
   ⟨toom4AllWires_nodup, fun _ h => h⟩
 
 theorem coreO24_Toom4_stat :
-    ProgStat toom4U coreO24_Toom4 ⟨46165, 45078, 616182⟩ := by
-  have h := buildToom4Core_stat toom4Out toom4M toom4G cleanPool1002 2 true
+    ProgStat toom4U coreO24_Toom4 ⟨45791, 44762, 614590⟩ := by
+  have h := buildToom4Core_stat toom4Out toom4M toom4G cleanPool1009 4 true
     toom4U_ctxOK toom4Out_length toom4M_length
-    (by rw [cleanPool1002_length, buildToom4CoreCnt_1002])
-  rw [cleanPool1002_length, buildToom4CoreCnt_1002] at h
+    (by rw [cleanPool1009_length, buildToom4CoreCnt_1009])
+  rw [cleanPool1009_length, buildToom4CoreCnt_1009] at h
   exact h.1
 
 theorem coreToom4_static :
     (∀ w ∈ wires coreO24_Toom4, w ∈ toom4U) ∧
     (∀ i ∈ coreO24_Toom4, Challenge.instructionValid i) ∧
-    toffoliCount coreO24_Toom4 = 46165 ∧ measurementCount coreO24_Toom4 = 45078 ∧
-    Challenge.gateSlots coreO24_Toom4 = 616182 :=
+    toffoliCount coreO24_Toom4 = 45791 ∧ measurementCount coreO24_Toom4 = 44762 ∧
+    Challenge.gateSlots coreO24_Toom4 = 614590 :=
   ⟨coreO24_Toom4_stat.sub, coreO24_Toom4_stat.phys,
    coreO24_Toom4_stat.tc, coreO24_Toom4_stat.mc, coreO24_Toom4_stat.sl⟩
 
