@@ -1,4 +1,4 @@
-import ECDSAAdd.Submission.Entrant.Fold98Head
+import ECDSAAdd.Submission.Entrant.FullLogic
 set_option linter.constructorNameAsVariable false
 section
 section

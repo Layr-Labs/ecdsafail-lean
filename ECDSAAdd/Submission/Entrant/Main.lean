@@ -11,6 +11,7 @@ import ECDSAAdd.Submission.Entrant.MainM0
 import ECDSAAdd.Submission.Entrant.MainA
 import ECDSAAdd.Submission.Entrant.Wave3Initial
 import ECDSAAdd.Framework.WireRenamePool
+import ECDSAAdd.Submission.Entrant.MainT4
 set_option linter.constructorNameAsVariable false
 
 -- ==== room: Main lines 29609..29629 ====
@@ -3556,6 +3557,7 @@ private theorem extra_disjoint (q : Wire) (old : q ∈ StockArchiveBanks.archive
     List.mem_toFinset] at hq
   exact hq.elim a b
 
+set_option linter.unusedSimpArgs false in
 theorem canonical_values (x : Nat) (good : Bounds x p) : ∃ ghost : State, mixedFinal450 x p ghost := by
   obtain ⟨start, hstart⟩ := StairField2V3LastStage.stage1_exists x good.nonzero good.small
   have h1 : Rolling1588.Integer.Stage base false x p 1 start.basis :=
@@ -19250,6 +19252,143 @@ end ECDSAAdd.Entrant.W3_Assembly
 end
 
 section
+-- W4_Toom4_Wire (stub plugs; the Toom-4 proof modules live in MainT4)
+set_option linter.constructorNameAsVariable false
+set_option autoImplicit false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 8000000
+set_option linter.unusedVariables false
+set_option linter.unusedSimpArgs false
+
+namespace ECDSAAdd.Entrant.W4_Toom4_Wire
+open ECDSAAdd ECDSAAdd.Secp256k1 ECDSAAdd.Entrant ECDSAAdd.Arithmetic
+open StairSiteAvoidance W4_Toom4_Square
+
+/-- The 1,514 wires the Toom-4 core touches (L0 frame, before `SquareOdd.rotY`). -/
+def toom4U : List Wire := toom4Out ++ toom4M ++ [toom4G] ++ cleanPool1002
+
+/-- STUB (Neon `ProgStat toom4U coreO24_Toom4 ⟨46165, 45078, 616182⟩`). -/
+theorem coreToom4_static :
+    (∀ w ∈ wires coreO24_Toom4, w ∈ toom4U) ∧
+    (∀ i ∈ coreO24_Toom4, Challenge.instructionValid i) ∧
+    toffoliCount coreO24_Toom4 = 46165 ∧ measurementCount coreO24_Toom4 = 45078 ∧
+    Challenge.gateSlots coreO24_Toom4 = 616182 :=
+  W4_Toom4_Square.coreToom4_static
+
+/-- STUB (Neon): the Toom-4 square meets the late450 `SquareStage.odd_ok` contract. -/
+theorem squareToom4_oddNC (k : Fp) : SqOddContract.SquareOddNC (squareToom4 k) k :=
+  W4_Toom4_Sem7b.squareToom4_oddNC k
+
+/-- STUB: absolute Toffoli count of the stock square (late450 only relates it to `squareNC`, +72). -/
+theorem stockSquare_tc_ge (k : Fp) :
+    48504 ≤ toffoliCount (StairPacket.WindowParityCaller.squareNC k) :=
+  W4_Toom4_Stub3Chain.stockSquare_tc_ge k
+
+theorem toom4U_good :
+    toom4U.all (fun w => W4_Q1518_SquareB.good1518B (StairPlaceFast.ugB (SquareOdd.rotF w))) = true := by
+  decide +kernel
+
+attribute [local irreducible] coreO24_Toom4 W4_Q1518_SquareB.routed24 in
+theorem coreToom4_physical : GatePhysical coreO24_Toom4 := by
+  intro i hi
+  have h := coreToom4_static.2.1 i hi
+  cases i with
+  | X t => exact trivial
+  | CX c t => exact h
+  | CCX a b t => exact ⟨h.2.1, h.2.2⟩
+  | measureX t c0 c1 => exact trivial
+
+private theorem fanY_slots : Challenge.gateSlots SquareOdd.fanY = 255 := by
+  show Challenge.gateSlots ((List.range' 258 255).map (fun q => Instr.CX 513 q)) = 255
+  have h : ∀ l : List Wire, Challenge.gateSlots (l.map (fun q => Instr.CX 513 q)) = l.length := by
+    intro l
+    induction l with
+    | nil => rfl
+    | cons a l ih =>
+      simp only [List.map_cons, List.length_cons]
+      rw [show (Instr.CX 513 a :: l.map (fun q => Instr.CX 513 q)) = [Instr.CX 513 a] ++ l.map (fun q => Instr.CX 513 q)
+        from rfl, Challenge.gateSlots_append, ih]
+      simp only [Challenge.gateSlots, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
+        Challenge.instructionSlots]
+      omega
+  rw [h, List.length_range']
+
+attribute [local irreducible] coreO24_Toom4 W4_Q1518_SquareB.routed24 in
+theorem squareToom4_physical (k : Fp) : GatePhysical (squareToom4 k) := by
+  rw [squareToom4, gatePhysical_append, gatePhysical_append, gatePhysical_append]
+  exact ⟨⟨⟨SquareOdd.fanY_physical, gatePhysical_rename _ SquareOdd.rotY.injective _ coreToom4_physical⟩,
+    SquareOdd.fanY_physical⟩, W4_Q1518_SquareB.routed24_physical _⟩
+
+private theorem UG_eq_ugB4 (q : Wire) : UG q = StairPlaceFast.ugB q := StairPlaceFast.ug_eqB q
+
+attribute [local irreducible] coreO24_Toom4 W4_Q1518_SquareB.routed24 in
+theorem squareToom4_sites68 (k : Fp) :
+    PieceOK W4_Q1518_SquareB.holes68 UG (squareToom4 k) := by
+  have hyGood : ∀ q ∈ StairSquareContract.L0.point.y,
+      W4_Q1518_SquareB.good1518B (StairPlaceFast.ugB q) = true := by
+    have h : (List.range' 258 256).all (fun q => W4_Q1518_SquareB.good1518B (StairPlaceFast.ugB q)) = true := by
+      decide +kernel
+    intro q hq; rw [SquareOdd.y_eq] at hq; exact List.all_eq_true.mp h q hq
+  have hFanOK : PieceOK W4_Q1518_SquareB.holes68 UG SquareOdd.fanY :=
+    W4_Q1518_SquareB.pieceOK_of_good1518 (fun x hx => by
+      rw [UG_eq_ugB4]; exact hyGood x (SquareOdd.wires_fanY x hx))
+  have hCore : PieceOK W4_Q1518_SquareB.holes68 UG (renameProgram SquareOdd.rotY placedToom4) := by
+    apply W4_Q1518_SquareB.pieceOK_of_good1518
+    intro x hx
+    rw [UG_eq_ugB4]
+    rw [renameProgram_support, Finset.mem_image] at hx
+    obtain ⟨y, hy, rfl⟩ := hx
+    have hyU : y ∈ toom4U := coreToom4_static.1 y hy
+    rw [SquareOdd.rotY_apply]
+    exact List.all_eq_true.mp toom4U_good y hyU
+  rw [squareToom4]
+  exact ((hFanOK.append hCore).append hFanOK).append (W4_Q1518_SquareB.routed24_pieceOK _)
+
+attribute [local irreducible] squareToom4 coreO24_Toom4 placedToom4 in
+theorem squareToom4_sites (k : Fp) : PieceOK W3_Roles.holes62 UG (squareToom4 k) := by
+  have h68 := squareToom4_sites68 k
+  exact ⟨h68.1, fun x hx hh => h68.2 x hx (W3_SquareB.holes62_sub_holes68 _ hh)⟩
+
+attribute [local irreducible] coreO24_Toom4 W4_Q1518_SquareB.routed24 in
+theorem squareToom4_counts (k : Fp) :
+    toffoliCount (squareToom4 k) = 47187 ∧ measurementCount (squareToom4 k) = 46105 ∧
+    Challenge.gateSlots (squareToom4 k) ≤ 641695 := by
+  obtain ⟨_, _, hT, hM, hS⟩ := coreToom4_static
+  have hr := W4_Q1518_SquareB.routed24_counts (k + (ControlLoan1589BFFold.K : Fp))
+  have hm := Stair44Square.routedMetrics (k + (ControlLoan1589BFFold.K : Fp))
+  have he := E1ReflectedPlacement.entryR_counts StairSquareContract.L0 (k + (ControlLoan1589BFFold.K : Fp))
+  have hs := E1ReflectedPlacement.entryR_slots StairSquareContract.L0 (k + (ControlLoan1589BFFold.K : Fp))
+  have hrot := renameProgram_counts SquareOdd.rotY coreO24_Toom4
+  have hrs := Baselines.rename_gateSlots SquareOdd.rotY coreO24_Toom4
+  have hfan := SquareOdd.fanY_counts
+  have hfs := fanY_slots
+  have hpl : placedToom4 = coreO24_Toom4 := rfl
+  rw [squareToom4, hpl]
+  simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append]
+  refine ⟨by omega, by omega, by omega⟩
+
+attribute [local irreducible] squareToom4 coreO24_Toom4 placedToom4 in
+theorem squareToom4_stage_counts (k : Fp) :
+    toffoliCount (squareToom4 k) ≤ toffoliCount (StairPacket.WindowParityCaller.squareNC k) + 47187 ∧
+    measurementCount (squareToom4 k) ≤ measurementCount (StairPacket.WindowParityCaller.squareNC k) + 46105 ∧
+    Challenge.gateSlots (squareToom4 k) ≤
+      Challenge.gateSlots (A161Generic.squareEntry StairSquareContract.L0 k) + 641695 := by
+  obtain ⟨hT, hM, hS⟩ := squareToom4_counts k
+  exact ⟨by omega, by omega, by omega⟩
+
+attribute [local irreducible] squareToom4 coreO24_Toom4 placedToom4 in
+/-- Exact Toom-4 saving against the stock square, for the certificate literal. -/
+theorem squareToom4_tc_le (k : Fp) :
+    toffoliCount (squareToom4 k) + (48504 - 47187) ≤ toffoliCount (StairPacket.WindowParityCaller.squareNC k) := by
+  have h := (squareToom4_counts k).1
+  have g := stockSquare_tc_ge k
+  omega
+
+end ECDSAAdd.Entrant.W4_Toom4_Wire
+
+end
+
+section
 -- ConditionalCertificate
 open private ECDSAAdd.Entrant.Stair44TailBounds.pmB ECDSAAdd.Entrant.Stair44TailBounds.pmapR_fast from ECDSAAdd.Submission.Entrant.MainP1
 
@@ -19289,24 +19428,17 @@ open W3_Roles W3_Walk395 W3_OuterSquare W3_SquareB W3_Assembly
 open W3_ContractsA W3_ContractsB1 W3_ContractsB3a
 
 attribute [local irreducible] run toffoliCount measurementCount Challenge.gateSlots wires renameProgram fastConstAdd fusedY W3_SquareB.squareQ1524B
+attribute [local irreducible] W4_Toom4_Square.squareToom4 W4_Toom4_Square.coreO24_Toom4 W4_Toom4_Square.placedToom4
 
-private theorem sqBStage_counts450 : ∀ k : Fp,
-    toffoliCount (W3_SquareB.squareQ1524B k) ≤ toffoliCount (StairPacket.WindowParityCaller.squareNC k) + 72 ∧
-    measurementCount (W3_SquareB.squareQ1524B k) ≤ measurementCount (StairPacket.WindowParityCaller.squareNC k) + 0 ∧
-    Challenge.gateSlots (W3_SquareB.squareQ1524B k) ≤ Challenge.gateSlots (A161Generic.squareEntry StairSquareContract.L0 k) + 5490550 :=
-  fun k =>
-    ⟨Nat.le_of_eq (W3_SquareB.squareQ1524B_counts k).1,
-     by rw [(W3_SquareB.squareQ1524B_counts k).2]; exact Nat.le_add_right _ 0,
-     W3_SquareB.squareQ1524B_slots_le k⟩
 
 /-- Exact Stage 2 `SquareStage` wiring `W3_SquareB.squareQ1524B` (`Q = 1,524`, `+72 T`, `+0 M`,
     `gateSlots ≤ squareEntry L0 k + 5,490,550`). -/
 def sqBStage450 : SquareStage :=
-  SquareStage.mk W3_SquareB.squareQ1524B 72 0 5490550
-    W3_SquareB.squareQ1524B_correct
-    W3_SquareB.squareQ1524B_physical
-    W3_SquareB.squareQ1524B_sites
-    sqBStage_counts450
+  SquareStage.mk W4_Toom4_Square.squareToom4 47187 46105 641695
+    W4_Toom4_Wire.squareToom4_oddNC
+    W4_Toom4_Wire.squareToom4_physical
+    W4_Toom4_Wire.squareToom4_sites
+    W4_Toom4_Wire.squareToom4_stage_counts
 
 private def partQ1524450 (cx cy : Fp) : Program :=
   encodeY (EntryFuseOdd.entryYAllOdd layout (-cy)) ++ entryX1524 (-cx) ++ W4_Q1524Cut450Hosted.divide
@@ -20031,7 +20163,7 @@ omit kernels
 /-- Exact Wave 3 Stage 2 `SqB` bounds450 with the exit-395 orient cancel (`Q = 1,524`, `T ≤ 2,022,476`,
     `M ≤ 1,462,946`, `S ≤ 72,000,000`): **`Q × T = 3,082,253,424`** (`-3,697,224` below `3,085,950,648`).
     The Toffoli bound counts the normalized entry450: one repeated-control `CCX` of the square becomes a `CX`. -/
-def boundsQ1524B72450 : Challenge.Bounds := ⟨2022466, 1462946, 1524, 72000000⟩
+def boundsQ1524B72450 : Challenge.Bounds := ⟨2021078, 1509051, 1524, 72000000⟩
 
 private theorem programQ1524B_pieceOK450 (C : Point) :
     PieceOK holes62 id (programQ1524450 sqBStage450 C) := by
@@ -20079,8 +20211,8 @@ private theorem entryQ1524BX_physical450 (C : Point) :
   exact Baselines.normalize_physical (programQ1524X450 sqBStage450 C) (by unfold GatePhysical at hGP; exact hGP)
 
 private theorem entryQ1524BX_tm_le450 (C : Point) :
-    toffoliCount (entryQ1524X450 sqBStage450 C) ≤ 2022466 ∧
-    measurementCount (entryQ1524X450 sqBStage450 C) ≤ 1462946 := by
+    toffoliCount (entryQ1524X450 sqBStage450 C) ≤ 2021078 ∧
+    measurementCount (entryQ1524X450 sqBStage450 C) ≤ 1509051 := by
   have h0 := StairPacket.WindowParityCaller.metricsNC C
   cases C with
   | zero =>
@@ -20088,8 +20220,8 @@ private theorem entryQ1524BX_tm_le450 (C : Point) :
     exact ⟨le_trans (Baselines.normalize_toffoli []) (by unfold toffoliCount; decide),
       by rw [Baselines.normalize_measurements]; unfold measurementCount; decide⟩
   | @some cx cy hc =>
-    change toffoliCount (normalizeProgram (programQ1524X450 sqBStage450 (.some hc))) ≤ 2022466 ∧
-      measurementCount (normalizeProgram (programQ1524X450 sqBStage450 (.some hc))) ≤ 1462946
+    change toffoliCount (normalizeProgram (programQ1524X450 sqBStage450 (.some hc))) ≤ 2021078 ∧
+      measurementCount (normalizeProgram (programQ1524X450 sqBStage450 (.some hc))) ≤ 1509051
     have hne := Baselines.normalize_toffoli_exact (programQ1524X450 sqBStage450 (.some hc))
     have hnm := Baselines.normalize_measurements (programQ1524X450 sqBStage450 (.some hc))
     have hX := programQ1524X_rel450 sqBStage450 hc
@@ -20099,25 +20231,14 @@ private theorem entryQ1524BX_tm_le450 (C : Point) :
     have hex := entryX1524_counts (-cx)
     have hT0 := h0.1
     have hM0 := h0.2.1
-    -- The square's `CCX G0 G0 _` survives every rename, so normalization removes one Toffoli.
-    have hrc : 1 ≤ Baselines.repeatedControls (programQ1524X450 sqBStage450 (.some hc)) := by
-      have s := W3_SquareB.squareQ1524B_rc (ReflectionE1.correction cx)
-      have hg : 1 ≤ Baselines.repeatedControls (genericQ1524X450 sqBStage450 cx cy) := by
-        simp only [genericQ1524X450, SquareOdd.rc_append]
-        dsimp only [sqBStage450]
-        omega
-      have hb : 1 ≤ Baselines.repeatedControls (borrowGenericQ1524X450 sqBStage450 cx cy) :=
-        hg.trans ((SquareOdd.rc_rename _ _).trans (SquareOdd.rc_rename _ _))
-      have hf : 1 ≤ Baselines.repeatedControls (finiteQ1524X450 sqBStage450 (.some hc) cx cy) := by
-        simp only [finiteQ1524X450, SquareOdd.rc_append]
-        omega
-      exact hf.trans (SquareOdd.rc_rename _ _)
-    have hT : toffoliCount (programQ1524450 sqBStage450 (.some hc)) ≤ 2022822 := by
+    have hsq' := W4_Toom4_Wire.squareToom4_tc_le (ReflectionE1.correction cx)
+    have hsqM := (W4_Toom4_Wire.squareToom4_counts (ReflectionE1.correction cx)).2.1
+    have hT : toffoliCount (programQ1524450 sqBStage450 (.some hc)) ≤ 2021433 := by
       simp only [programQ1524450, finiteQ1524450, borrowGenericQ1524450, genericQ1524450,
         StairPacket.WindowParityCaller.programNC, StairPacket.WindowParityCaller.finiteNC,
         StairPacket.WindowParityCaller.borrowGenericNC, StairPacket.WindowParityCaller.genericNC,
         toffoliCount_append, (renameProgram_counts _ _).1, hex.1] at hT0 ⊢
-      dsimp only [sqBStage450] at hsq ⊢
+      dsimp only [sqBStage450] at hsq hsq' ⊢
       omega
     rw [hnm, hX.mc_eq]
     refine ⟨by omega, ?_⟩
@@ -20125,7 +20246,7 @@ private theorem entryQ1524BX_tm_le450 (C : Point) :
         StairPacket.WindowParityCaller.programNC, StairPacket.WindowParityCaller.finiteNC,
         StairPacket.WindowParityCaller.borrowGenericNC, StairPacket.WindowParityCaller.genericNC,
         measurementCount_append, (renameProgram_counts _ _).2, hex.2.1] at hM0 ⊢
-      dsimp only [sqBStage450] at hsq ⊢
+      dsimp only [sqBStage450] at hsq hsqM ⊢
       omega
 
 private theorem entryQ1524B_slots_le450 (C : Point) :
@@ -20211,6 +20332,2932 @@ theorem certificateQ1524B450 : Challenge.Certificate (entryQ1524X450 sqBStage450
 end ECDSAAdd.Entrant.W3_ContractsC
 end
 end
+
+/-! ## Readout-moving cut (port of the parent lineage's `Sim`/`CutM` readout cut to the W3 walks)
+
+The pattern `CCX a b u; CX u d; measureX u [] [CZ a b] ... measureX d [] [CZ f g]` (with `u = 0` before
+and `d`, `f`, `g` untouched in between) is replaced by the single readout `measureX d [] [CZ f g, CZ a b]`
+(`-1 T` per site). Sites are checked once per MergeCut interior edge (`newF` / `newR` do not depend on `d`). -/
+
+section
+/-! Generic simulation / readout-moving infrastructure (ported from the parent lineage's
+`HeldAnd.Sim`, `PortalCut` affine pullback and `Readout` layers). -/
+
+set_option autoImplicit false
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+
+namespace ECDSAAdd.Entrant.ReadoutCut
+open ECDSAAdd Challenge Baselines
+open ECDSAAdd.RecordedQuantum (shiftPhase run_shift PhysicalInstr)
+open ECDSAAdd.Arithmetic (GatePhysical gatePhysical_append gatePhysical_rename_support)
+
+/-! ### Simulation -/
+
+/-- `P2` simulates `P`: every run of `P2` on a record is a run of `P` on some record. -/
+def Sim (P2 P : Program) : Prop := ∀ (s : State) (m : List Bool), ∃ m', run P2 m s = run P m' s
+
+theorem Sim.refl (P : Program) : Sim P P := fun _ m => ⟨m, rfl⟩
+
+theorem Sim.trans {P3 P2 P : Program} (h1 : Sim P3 P2) (h2 : Sim P2 P) : Sim P3 P := by
+  intro s m
+  obtain ⟨m2, e2⟩ := h1 s m
+  obtain ⟨m1, e1⟩ := h2 s m2
+  exact ⟨m1, e2.trans e1⟩
+
+theorem Sim.append {A2 A B2 B : Program} (hA : Sim A2 A) (hB : Sim B2 B) : Sim (A2 ++ B2) (A ++ B) := by
+  intro s m
+  obtain ⟨mA, eA⟩ := hA s (m.take (measurementCount A2))
+  obtain ⟨mB, eB⟩ := hB (run A2 (m.take (measurementCount A2)) s) (m.drop (measurementCount A2))
+  let X : List Bool := mA.take (measurementCount A) ++ List.replicate (measurementCount A - mA.length) false
+  have hlen : X.length = measurementCount A := by
+    simp only [X, List.length_append, List.length_take, List.length_replicate]
+    omega
+  refine ⟨X ++ mB, ?_⟩
+  rw [run_append, run_append, List.take_left' hlen, List.drop_left' hlen]
+  have hX : run A X s = run A2 (m.take (measurementCount A2)) s := by
+    simp only [X]
+    rw [run_pad_false, run_take, ← eA]
+  rw [hX, eB]
+
+theorem Sim.renameOn {P2 P : Program} (f : Wire → Wire)
+    (hf : ∀ a ∈ wires P, ∀ b ∈ wires P, f a = f b → a = b) (hw : wires P2 ⊆ wires P) (h : Sim P2 P) :
+    Sim (renameProgram f P2) (renameProgram f P) := by
+  intro s m
+  obtain ⟨m', hm⟩ := h (pullState f s) m
+  exact ⟨m', run_rename_eq_of_eq f (wires P) hf P2 P hw (Finset.Subset.refl _) m m'
+    (pullState f s) s rfl (fun _ _ => rfl) hm⟩
+
+theorem Sim.normalize {P2 P : Program} (h : Sim P2 P) : Sim (normalizeProgram P2) (normalizeProgram P) := by
+  intro s m
+  obtain ⟨m', e⟩ := h s m
+  exact ⟨m', by rw [normalize_run, normalize_run, e]⟩
+
+theorem Sim.triple {P2 P : Program} (h : Sim P2 P) {Pre Post : BasisState → Prop}
+    (t : Triple Pre P Post) : Triple Pre P2 Post := by
+  intro s m hp
+  obtain ⟨m', e⟩ := h s m
+  rw [e]
+  exact t s m' hp
+
+/-! ### Affine backward pullback -/
+
+abbrev Aff := Bool × List Wire
+
+def parity (qs : List Wire) (b : BasisState) : Bool := qs.foldr (fun q x => b q ^^ x) false
+
+def Aff.eval (e : Aff) (b : BasisState) : Bool := e.1 ^^ parity e.2 b
+
+def odd (t : Wire) (qs : List Wire) : Bool := qs.count t % 2 == 1
+
+def pullI : Instr → Aff → Option Aff
+  | .X t, e => some (e.1 ^^ odd t e.2, e.2)
+  | .CX c t, e => some (if odd t e.2 then (e.1, c :: e.2) else e)
+  | .CCX _ _ t, e => if odd t e.2 then none else some e
+  | .measureX t _ _, e => some (e.1, e.2.filter (· != t))
+
+def pullP : Program → Aff → Option Aff
+  | [], e => some e
+  | i :: p, e => (pullP p e).bind (pullI i)
+
+theorem odd_cons_self (t : Wire) (qs : List Wire) : odd t (t :: qs) = !odd t qs := by
+  unfold odd
+  rw [List.count_cons_self]
+  rcases Nat.mod_two_eq_zero_or_one (qs.count t) with h | h <;> simp [Nat.add_mod, h]
+
+theorem odd_cons_ne (t q : Wire) (qs : List Wire) (h : q ≠ t) : odd t (q :: qs) = odd t qs := by
+  unfold odd
+  rw [List.count_cons_of_ne h]
+
+theorem parity_update (t : Wire) (v : Bool) (b : BasisState) :
+    ∀ qs : List Wire, parity qs (Function.update b t v) = (parity qs b ^^ (odd t qs && (v ^^ b t)))
+  | [] => by simp [parity, odd]
+  | q :: qs => by
+    have ih := parity_update t v b qs
+    simp only [parity, List.foldr_cons] at ih ⊢
+    by_cases hq : q = t
+    · subst hq
+      rw [ih, odd_cons_self, Function.update_self]
+      cases v <;> cases (b q) <;> cases (List.foldr (fun q x => b q ^^ x) false qs) <;> cases (odd q qs) <;> rfl
+    · rw [ih, odd_cons_ne t q qs hq, Function.update_of_ne hq]
+      cases (b q) <;> cases (List.foldr (fun q x => b q ^^ x) false qs) <;> cases (odd t qs && (v ^^ b t)) <;> rfl
+
+theorem parity_filter_ne (t : Wire) (b : BasisState) :
+    ∀ qs : List Wire, parity (qs.filter (· != t)) b = (parity qs b ^^ (odd t qs && b t))
+  | [] => by simp [parity, odd]
+  | q :: qs => by
+    have ih := parity_filter_ne t b qs
+    by_cases hq : q = t
+    · subst hq
+      rw [List.filter_cons_of_neg (by simp), ih, odd_cons_self]
+      simp only [parity, List.foldr_cons]
+      cases (b q) <;> cases (List.foldr (fun q x => b q ^^ x) false qs) <;> cases (odd q qs) <;> rfl
+    · rw [List.filter_cons_of_pos (by simpa using hq), odd_cons_ne t q qs hq]
+      simp only [parity, List.foldr_cons] at ih ⊢
+      rw [ih]
+      cases (b q) <;> cases (List.foldr (fun q x => b q ^^ x) false qs) <;> cases (odd t qs && b t) <;> rfl
+
+theorem pullI_sound (i : Instr) (e e' : Aff) (h : pullI i e = some e') (m : List Bool) (s : State) :
+    e.eval (run [i] m s).basis = e'.eval s.basis := by
+  obtain ⟨c, qs⟩ := e
+  cases i with
+  | X t =>
+    simp only [pullI, Option.some.injEq] at h; subst h
+    simp only [run, Aff.eval, writeBit]
+    rw [parity_update]
+    cases (s.basis t) <;> cases (parity qs s.basis) <;> cases (odd t qs) <;> cases c <;> rfl
+  | CX a t =>
+    simp only [pullI, Option.some.injEq] at h; subst h
+    simp only [run, Aff.eval, writeBit]
+    rw [parity_update]
+    by_cases ho : odd t qs = true
+    · rw [if_pos ho]; simp only [parity, List.foldr_cons, ho]
+      cases (s.basis t) <;> cases (s.basis a) <;> cases (List.foldr (fun q x => s.basis q ^^ x) false qs) <;> cases c <;> rfl
+    · have ho' : odd t qs = false := by simpa using ho
+      rw [if_neg ho, ho']; simp
+  | CCX a b t =>
+    simp only [pullI] at h
+    by_cases ho : odd t qs = true
+    · rw [if_pos ho] at h; exact absurd h (by simp)
+    · have ho' : odd t qs = false := by simpa using ho
+      rw [if_neg ho, Option.some.injEq] at h; subst h
+      simp only [run, Aff.eval, writeBit]
+      rw [parity_update, ho']; simp
+  | measureX t c₀ c₁ =>
+    simp only [pullI, Option.some.injEq] at h; subst h
+    simp only [run, Aff.eval, measureAndCorrect, correct_basis, writeBit]
+    rw [parity_update, parity_filter_ne]
+    cases (s.basis t) <;> cases (parity qs s.basis) <;> cases (odd t qs) <;> cases c <;> rfl
+
+theorem pullP_sound : ∀ (P : Program) (e e' : Aff), pullP P e = some e' →
+    ∀ m s, e.eval (run P m s).basis = e'.eval s.basis
+  | [], e, e', h, m, s => by simp only [pullP, Option.some.injEq] at h; subst h; rfl
+  | i :: P, e, e', h, m, s => by
+    simp only [pullP] at h
+    cases hp : pullP P e with
+    | none => rw [hp] at h; exact absurd h (by simp)
+    | some e1 =>
+      rw [hp, Option.bind_some] at h
+      have h1 := pullP_sound P e e1 hp
+      have e2 : run (i :: P) m s = run P (m.drop (measurementCount [i])) (run [i] (m.take (measurementCount [i])) s) := by
+        have := run_append [i] P m s; simpa using this
+      rw [e2, h1, pullI_sound i e1 e' h]
+
+theorem count_filter_ne (q r : Wire) (qs : List Wire) (h : r ≠ q) :
+    (qs.filter (· != q)).count r = qs.count r := by
+  rw [List.count_filter]; simp [h]
+
+theorem parity_even : ∀ (n : Nat) (qs : List Wire), qs.length ≤ n → (∀ q ∈ qs, odd q qs = false) →
+    ∀ b, parity qs b = false
+  | 0, qs, hl, _, b => by
+    have : qs = [] := List.eq_nil_of_length_eq_zero (Nat.le_zero.mp hl); subst this; rfl
+  | n + 1, [], _, _, b => rfl
+  | n + 1, q :: rest, hl, he, b => by
+    have hpf := parity_filter_ne q b (q :: rest)
+    rw [he q List.mem_cons_self, Bool.false_and, Bool.xor_false] at hpf
+    rw [← hpf]
+    apply parity_even n
+    · have h1 : ((q :: rest).filter (· != q)).length ≤ rest.length := by
+        rw [List.filter_cons_of_neg (by simp)]; exact List.length_filter_le _ _
+      simp only [List.length_cons] at hl; omega
+    · intro r hr
+      have hrq : r ≠ q := by
+        have := (List.mem_filter.mp hr).2; simpa using this
+      have hr' : r ∈ q :: rest := (List.mem_filter.mp hr).1
+      unfold odd at he ⊢
+      rw [count_filter_ne q r _ hrq]
+      exact he r hr'
+
+/-- Decide each gate's effect before returning the next form. -/
+def stepS (i : Instr) (b : Bool) (qs : List Wire) : Option Aff :=
+  match i with
+  | .X t =>
+    if odd t qs then
+      if b then some (false, qs) else some (true, qs)
+    else some (b, qs)
+  | .CX c t => if odd t qs then some (b, c :: qs) else some (b, qs)
+  | .CCX _ _ t => if odd t qs then none else some (b, qs)
+  | .measureX t _ _ =>
+    if t ∈ qs then
+      match qs.filterTR (· != t) with
+      | [] => some (b, [])
+      | q :: rest => some (b, q :: rest)
+    else some (b, qs)
+
+/-- Process gates in reverse execution order. -/
+def pullS : Program → Bool → List Wire → Option Aff
+  | [], b, qs => some (b, qs)
+  | i :: r, b, qs =>
+    match stepS i b qs with
+    | none => none
+    | some (b', qs') => pullS r b' qs'
+
+theorem stepS_eq (i : Instr) (b : Bool) (qs : List Wire) :
+    stepS i b qs = pullI i (b, qs) := by
+  cases i with
+  | X t => cases h : odd t qs <;> cases b <;> simp [stepS, pullI, h]
+  | CX c t => cases h : odd t qs <;> simp [stepS, pullI, h]
+  | CCX a c t => rfl
+  | measureX t l r =>
+    by_cases ht : t ∈ qs
+    · simp only [stepS, if_pos ht, pullI, ← List.filter_eq_filterTR]
+      cases qs.filter (· != t) <;> rfl
+    · have he : qs.filter (· != t) = qs := List.filter_eq_self.mpr
+        (fun q hq => by simpa using (show q ≠ t from fun eq => ht (eq ▸ hq)))
+      simp [stepS, pullI, ht, he]
+
+theorem pullP_append (P Q : Program) (e : Aff) :
+    pullP (P ++ Q) e = (pullP Q e).bind (pullP P) := by
+  induction P with
+  | nil => simp only [List.nil_append]; cases pullP Q e <;> rfl
+  | cons i P ih => simp only [List.cons_append, pullP, ih, Option.bind_assoc]
+
+private theorem pullS_eq (r : Program) (e : Aff) :
+    pullS r e.1 e.2 = pullP r.reverse e := by
+  induction r generalizing e with
+  | nil => rfl
+  | cons i r ih =>
+    obtain ⟨b, qs⟩ := e
+    simp only [List.reverse_cons, pullP_append, pullP, Option.bind_some, pullS, stepS_eq]
+    cases h : pullI i (b, qs) with
+    | none => rfl
+    | some e' => obtain ⟨b', qs'⟩ := e'; exact ih (b', qs')
+
+theorem pullS_rev (P : Program) (b : Bool) (qs : List Wire) :
+    pullS P.reverse b qs = pullP P (b, qs) := by
+  simpa only [List.reverse_reverse] using pullS_eq P.reverse (b, qs)
+
+/-- `w` holds the constant `c` after `P`, from every start state (decidable certificate). -/
+def constOK (P : Program) (w : Wire) (c : Bool) : Bool :=
+  match pullS P.reverse false [w] with
+  | some (c', qs) => (c' == c) && qs.all (fun q => !odd q qs)
+  | none => false
+
+theorem constOK_sound (P : Program) (w : Wire) (c : Bool) (h : constOK P w c = true) (m : List Bool) (s : State) :
+    (run P m s).basis w = c := by
+  simp only [constOK, pullS_rev] at h
+  cases hp : pullP P (false, [w]) with
+  | none => rw [hp] at h; exact absurd h (by simp)
+  | some e =>
+    obtain ⟨c', qs⟩ := e
+    rw [hp] at h
+    simp only [Bool.and_eq_true, beq_iff_eq, List.all_eq_true, Bool.not_eq_true'] at h
+    have := pullP_sound P (false, [w]) (c', qs) hp m s
+    simp only [Aff.eval, parity, List.foldr_cons, List.foldr_nil, Bool.xor_false, Bool.false_xor] at this
+    rw [this, h.1]
+    have hz := parity_even qs.length qs (le_refl _) h.2 s.basis
+    simp only [parity] at hz
+    rw [hz, Bool.xor_false]
+
+/-- A wire whose pull through `P` is itself is never changed by `P`. -/
+theorem keep_of_pull {P : Program} {q : Wire} (h : pullP P (false,[q]) = some (false,[q]))
+    (m : List Bool) (s : State) : (run P m s).basis q = s.basis q := by
+  have := pullP_sound P (false,[q]) (false,[q]) h m s
+  simpa [Aff.eval, parity] using this
+
+/-! ### Cut relation with a measurement inequality -/
+
+structure CutM (P Q : Program) (n : Nat) : Prop where
+  sim : Sim P Q
+  phys : GatePhysical Q → GatePhysical P
+  wsub : wires P ⊆ wires Q
+  tof : toffoliCount P + n = toffoliCount Q
+  mle : measurementCount P ≤ measurementCount Q
+  slots : gateSlots P ≤ gateSlots Q
+
+theorem CutM.refl (P : Program) : CutM P P 0 :=
+  ⟨Sim.refl P, id, Finset.Subset.refl _, by omega, le_refl _, le_refl _⟩
+
+theorem CutM.app {A A' B B' : Program} {n1 n2 : Nat} (h1 : CutM A A' n1) (h2 : CutM B B' n2) :
+    CutM (A ++ B) (A' ++ B') (n1 + n2) where
+  sim := Sim.append h1.sim h2.sim
+  phys hq := by
+    rw [gatePhysical_append] at hq ⊢
+    exact ⟨h1.phys hq.1, h2.phys hq.2⟩
+  wsub := by rw [wires_append, wires_append]; exact Finset.union_subset_union h1.wsub h2.wsub
+  tof := by have := h1.tof; have := h2.tof; simp only [toffoliCount_append]; omega
+  mle := by have := h1.mle; have := h2.mle; simp only [measurementCount_append]; omega
+  slots := by have := h1.slots; have := h2.slots; simp only [gateSlots_append]; omega
+
+theorem CutM.trans {P Q R : Program} {n m : Nat} (h1 : CutM P Q n) (h2 : CutM Q R m) : CutM P R (n + m) where
+  sim := Sim.trans h1.sim h2.sim
+  phys hq := h1.phys (h2.phys hq)
+  wsub := Finset.Subset.trans h1.wsub h2.wsub
+  tof := by have := h1.tof; have := h2.tof; omega
+  mle := le_trans h1.mle h2.mle
+  slots := le_trans h1.slots h2.slots
+
+theorem CutM.cast {P Q : Program} {n m : Nat} (h : CutM P Q n) (e : n = m) : CutM P Q m := e ▸ h
+
+theorem unrename_physical' (f : Wire → Wire) (P : Program)
+    (hp : GatePhysical (renameProgram f P)) : GatePhysical P := by
+  intro i hi
+  have h := hp (renameInstr f i) (List.mem_map.mpr ⟨i, hi, rfl⟩)
+  cases i with
+  | X _ => trivial
+  | CX _ _ => exact fun e => h (congrArg f e)
+  | CCX _ _ _ =>
+      exact ⟨fun e => h.1 (congrArg f e),
+        fun e => h.2 (congrArg f e)⟩
+  | measureX _ _ _ => trivial
+
+theorem mem_wires_of_mem {P : Program} {i : Instr} (hi : i ∈ P) : i.wires ⊆ wires P := by
+  induction P with
+  | nil => simp at hi
+  | cons j P ih =>
+    rcases List.mem_cons.mp hi with h | h
+    · subst h; exact Finset.subset_union_left
+    · exact Finset.Subset.trans (ih h) Finset.subset_union_right
+
+/-- `CutM` survives a rename that is injective on the wires of the larger program. -/
+theorem CutM.renameOn {P Q : Program} {n : Nat} (f : Wire → Wire) (h : CutM P Q n)
+    (hf : ∀ a ∈ wires Q, ∀ b ∈ wires Q, f a = f b → a = b) :
+    CutM (renameProgram f P) (renameProgram f Q) n where
+  sim := Sim.renameOn f hf h.wsub h.sim
+  phys hq := gatePhysical_rename_support f P (fun a ha b hb => hf a (h.wsub ha) b (h.wsub hb))
+    (h.phys (unrename_physical' f Q hq))
+  wsub := by
+    rw [renameProgram_support, renameProgram_support]
+    exact Finset.image_subset_image h.wsub
+  tof := by rw [(renameProgram_counts f P).1, (renameProgram_counts f Q).1]; exact h.tof
+  mle := by rw [(renameProgram_counts f P).2, (renameProgram_counts f Q).2]; exact h.mle
+  slots := by rw [rename_gateSlots, rename_gateSlots]; exact h.slots
+
+theorem CutM.rename {P Q : Program} {n : Nat} (f : Wire → Wire) (hf : Function.Injective f)
+    (h : CutM P Q n) : CutM (renameProgram f P) (renameProgram f Q) n :=
+  CutM.renameOn f h (fun _ _ _ _ e => hf e)
+
+/-! ### Cheap wire-avoidance test -/
+
+def corrHas (w : Wire) : List Correction → Bool
+  | [] => false
+  | .Z t :: cs => t == w || corrHas w cs
+  | .CZ a b :: cs => a == w || b == w || corrHas w cs
+
+def instrHas (w : Wire) : Instr → Bool
+  | .X t => t == w
+  | .CX c t => c == w || t == w
+  | .CCX a b t => a == w || b == w || t == w
+  | .measureX t c0 c1 => t == w || corrHas w c0 || corrHas w c1
+
+def avoids (w : Wire) (P : Program) : Bool := P.all (fun i => !instrHas w i)
+
+theorem not_mem_corr (w : Wire) : ∀ cs : List Correction, corrHas w cs = false → w ∉ correctionWires cs
+  | [], _ => by simp [correctionWires]
+  | .Z t :: cs, h => by
+    simp only [corrHas, Bool.or_eq_false_iff, beq_eq_false_iff_ne] at h
+    simp only [correctionWires, Finset.mem_union, Finset.mem_singleton, not_or]
+    exact ⟨fun e => h.1 e.symm, not_mem_corr w cs h.2⟩
+  | .CZ a b :: cs, h => by
+    simp only [corrHas, Bool.or_eq_false_iff, beq_eq_false_iff_ne] at h
+    simp only [correctionWires, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton, not_or]
+    exact ⟨⟨fun e => h.1.1 e.symm, fun e => h.1.2 e.symm⟩, not_mem_corr w cs h.2⟩
+
+theorem not_mem_instr (w : Wire) (i : Instr) (h : instrHas w i = false) : w ∉ i.wires := by
+  cases i with
+  | X t =>
+    simp only [instrHas, beq_eq_false_iff_ne] at h
+    simp only [Instr.wires, Finset.mem_singleton]; exact fun e => h e.symm
+  | CX c t =>
+    simp only [instrHas, Bool.or_eq_false_iff, beq_eq_false_iff_ne] at h
+    simp only [Instr.wires, Finset.mem_insert, Finset.mem_singleton, not_or]
+    exact ⟨fun e => h.1 e.symm, fun e => h.2 e.symm⟩
+  | CCX a b t =>
+    simp only [instrHas, Bool.or_eq_false_iff, beq_eq_false_iff_ne] at h
+    simp only [Instr.wires, Finset.mem_insert, Finset.mem_singleton, not_or]
+    exact ⟨fun e => h.1.1 e.symm, fun e => h.1.2 e.symm, fun e => h.2 e.symm⟩
+  | measureX t c0 c1 =>
+    simp only [instrHas, Bool.or_eq_false_iff, beq_eq_false_iff_ne] at h
+    simp only [Instr.wires, Finset.mem_union, Finset.mem_singleton, not_or]
+    exact ⟨⟨fun e => h.1.1 e.symm, not_mem_corr w c0 h.1.2⟩, not_mem_corr w c1 h.2⟩
+
+theorem not_mem_of_avoids {w : Wire} : ∀ {P : Program}, avoids w P = true → w ∉ wires P
+  | [], _ => by simp [wires]
+  | i :: P, h => by
+    simp only [avoids, List.all_cons, Bool.and_eq_true, Bool.not_eq_true'] at h
+    simp only [wires, Finset.mem_union, not_or]
+    exact ⟨not_mem_instr w i h.1, not_mem_of_avoids (P := P) h.2⟩
+
+/-! ### Readout moving -/
+
+def oldW (a b u d f g : Wire) (Mid : Program) : Program :=
+  [.CCX a b u, .CX u d, .measureX u [] [.CZ a b]] ++ (Mid ++ [.measureX d [] [.CZ f g]])
+
+def newW (a b d f g : Wire) (Mid : Program) : Program :=
+  .measureX d [] [.CZ f g, .CZ a b] :: Mid
+
+theorem readout_local (a b u d f g : Wire) (Mid : Program)
+    (hau : a ≠ u) (hbu : b ≠ u) (hdu : d ≠ u) (had : a ≠ d) (hbd : b ≠ d)
+    (hfd : f ≠ d) (hgd : g ≠ d)
+    (hd : d ∉ wires Mid)
+    (hf : pullP Mid (false,[f]) = some (false,[f])) (hg : pullP Mid (false,[g]) = some (false,[g]))
+    (s : State) (hu : s.basis u = false) (m : List Bool) :
+    ∃ m', run (newW a b d f g Mid) m s = run (oldW a b u d f g Mid) m' s := by
+  let n := measurementCount Mid
+  let m2 := m.headD false
+  let X : List Bool := m.tail.take n ++ List.replicate (n - m.tail.length) false
+  have hX : X.length = n := by
+    simp only [X, List.length_append, List.length_take, List.length_replicate]; omega
+  refine ⟨false :: (X ++ m2 :: m.tail.drop n), ?_⟩
+  let ab := s.basis a && s.basis b
+  let d0 := s.basis d
+  let s3 : State := ⟨s.phase, writeBit s.basis d (d0 ^^ ab)⟩
+  let s1' : State := ⟨s.phase, writeBit s.basis d false⟩
+  have hpre : run [.CCX a b u, .CX u d, .measureX u [] [.CZ a b]] [false] s = s3 := by
+    simp only [run, measureAndCorrect, List.headD_cons]
+    apply State.extensionality
+    · simp [correct, s3]
+    · funext w
+      simp only [correct, writeBit, Function.update, s3, d0, ab]
+      by_cases hwu : w = u
+      · subst hwu; simp [hdu.symm, hu, hau, hbu]
+      · by_cases hwd : w = d
+        · subst hwd; simp [hwu, hdu, had, hbd, hu]
+        · simp [hwu, hwd]
+  have hold : run (oldW a b u d f g Mid) (false :: (X ++ m2 :: m.tail.drop n)) s =
+      measureAndCorrect d [] [.CZ f g] m2 (run Mid X s3) := by
+    rw [oldW, run_append]
+    have h1 : measurementCount [Instr.CCX a b u, .CX u d, .measureX u [] [.CZ a b]] = 1 := rfl
+    rw [h1]
+    simp only [List.take_succ_cons, List.take_zero, List.drop_succ_cons, List.drop_zero]
+    rw [hpre, run_append]
+    simp only [n] at hX
+    rw [List.take_left' hX, List.drop_left' hX]
+    rfl
+  have hX' : ∀ t, run Mid X t = run Mid m.tail t := by
+    intro t
+    simp only [X]
+    rw [run_pad_false, ← run_take Mid m.tail]
+  have hnew : run (newW a b d f g Mid) m s = run Mid X (measureAndCorrect d [] [.CZ f g, .CZ a b] m2 s) := by
+    rw [hX']; rfl
+  rw [hnew, hold]
+  let S := wires Mid
+  have hagree : ∀ w ∈ S, s3.basis w = s1'.basis w := by
+    intro w hw
+    have : w ≠ d := fun h => hd (h ▸ hw)
+    simp [s3, s1', writeBit, Function.update, this]
+  obtain ⟨hph, hbs⟩ := run_measured_locality Mid S (subset_refl _) s3 s1' X rfl hagree
+  have hfA := keep_of_pull hf X s3
+  have hgA := keep_of_pull hg X s3
+  have hdA := run_preserves_outside Mid X s3 d hd
+  have hdB := run_preserves_outside Mid X s1' d hd
+  have hshift : measureAndCorrect d [] [.CZ f g, .CZ a b] m2 s =
+      shiftPhase ((m2 && d0) ^^ ((m2 && (s.basis f && s.basis g)) ^^ (m2 && ab))) s1' := by
+    apply State.extensionality
+    · simp only [measureAndCorrect, shiftPhase, s1', ab, d0, writeBit]
+      cases m2 <;> simp only [correct, Bool.false_eq_true, ↓reduceIte, if_true, if_false, Bool.true_and, Bool.false_and,
+        Function.update_of_ne hfd, Function.update_of_ne hgd, Function.update_of_ne had,
+        Function.update_of_ne hbd] <;>
+      generalize s.phase = p <;> generalize s.basis d = x <;> generalize s.basis f = xf <;>
+      generalize s.basis g = xg <;> generalize s.basis a = xa <;> generalize s.basis b = xb <;>
+      revert p x xf xg xa xb <;> decide
+    · cases m2 <;> simp only [measureAndCorrect, correct, shiftPhase, s1', Bool.false_eq_true, ↓reduceIte, if_true, if_false]
+  rw [hshift, run_shift]
+  have e1 : (run Mid X s3).basis d = (d0 ^^ ab) := by
+    rw [hdA]; simp only [s3, writeBit, Function.update_self]
+  have e2 : (run Mid X s3).basis f = s.basis f := by
+    rw [hfA]; simp only [s3, writeBit, Function.update_of_ne hfd]
+  have e3 : (run Mid X s3).basis g = s.basis g := by
+    rw [hgA]; simp only [s3, writeBit, Function.update_of_ne hgd]
+  apply State.extensionality
+  · simp only [measureAndCorrect, shiftPhase, writeBit]
+    rw [hph]
+    cases m2 <;> simp only [correct, Bool.false_eq_true, ↓reduceIte, if_true, if_false, Bool.true_and, Bool.false_and,
+        Function.update_of_ne hfd, Function.update_of_ne hgd, e1, e2, e3] <;>
+      generalize (run Mid X s1').phase = p <;> generalize d0 = x <;> generalize s.basis f = xf <;>
+      generalize s.basis g = xg <;> generalize ab = xa <;>
+      revert p x xf xg xa <;> decide
+  · funext w
+    have key : (writeBit (run Mid X s3).basis d false) w = (run Mid X s1').basis w := by
+      simp only [writeBit]
+      by_cases hwd : w = d
+      · rw [hwd, Function.update_self, hdB]; simp [s1', writeBit]
+      · rw [Function.update_of_ne hwd]
+        by_cases hwS : w ∈ S
+        · exact hbs w hwS
+        · rw [run_preserves_outside Mid X s3 w hwS, run_preserves_outside Mid X s1' w hwS]
+          simp only [s3, s1', writeBit, Function.update_of_ne hwd]
+    cases m2 <;> simpa only [measureAndCorrect, correct, shiftPhase, Bool.false_eq_true, ↓reduceIte, if_true, if_false] using key.symm
+
+theorem pad_len (m : List Bool) (n : Nat) :
+    (m.take n ++ List.replicate (n - m.length) false).length = n := by
+  simp only [List.length_append, List.length_take, List.length_replicate]; omega
+
+/-- simulation of a middle piece under a precondition established by the prefix -/
+theorem sim_cond (A B2 B C : Program) (Pre : State → Prop) (hA : ∀ m s, Pre (run A m s))
+    (hB : ∀ t, Pre t → ∀ m, ∃ m', run B2 m t = run B m' t) :
+    Sim (A ++ (B2 ++ C)) (A ++ (B ++ C)) := by
+  intro s m
+  obtain ⟨m', h⟩ := hB (run A (m.take (measurementCount A)) s) (hA _ s)
+    ((m.drop (measurementCount A)).take (measurementCount B2))
+  refine ⟨(m.take (measurementCount A) ++ List.replicate (measurementCount A - m.length) false) ++
+    ((m'.take (measurementCount B) ++ List.replicate (measurementCount B - m'.length) false) ++
+      (m.drop (measurementCount A)).drop (measurementCount B2)), ?_⟩
+  have hmA := pad_len m (measurementCount A)
+  have hX := pad_len m' (measurementCount B)
+  rw [run_append, run_append, run_append, run_append]
+  rw [List.take_left' hmA, List.drop_left' hmA, List.take_left' hX, List.drop_left' hX]
+  rw [run_pad_false, h, run_pad_false]
+  simp only [run_take]
+
+def midOf (Y : Program) (i j : Nat) : Program := (Y.drop (i + 3)).take (j - (i + 3))
+
+def readAt (Y : Program) (i j : Nat) (a b d f g : Wire) : Program :=
+  Y.take i ++ (.measureX d [] [.CZ f g, .CZ a b] :: (midOf Y i j ++ Y.drop (j + 1)))
+
+def siteOK (Y : Program) (i j : Nat) (a b u d f g : Wire) : Bool :=
+  decide (Y[i]? = some (.CCX a b u)) && decide (Y[i+1]? = some (.CX u d)) &&
+  decide (Y[i+2]? = some (.measureX u [] [.CZ a b])) && decide (Y[j]? = some (.measureX d [] [.CZ f g])) &&
+  decide (i + 3 ≤ j) &&
+  decide (a ≠ u ∧ b ≠ u ∧ d ≠ u ∧ a ≠ d ∧ b ≠ d ∧ f ≠ d ∧ g ≠ d ∧ a ≠ b ∧ f ≠ g) &&
+  avoids d (midOf Y i j) &&
+  decide (pullP (midOf Y i j) (false,[f]) = some (false,[f])) &&
+  decide (pullP (midOf Y i j) (false,[g]) = some (false,[g])) &&
+  constOK (Y.take i) u false
+
+theorem split_site {Y : Program} {i j : Nat} {x0 x1 x2 xj : Instr}
+    (h0 : Y[i]? = some x0) (h1 : Y[i+1]? = some x1) (h2 : Y[i+2]? = some x2) (hj : Y[j]? = some xj)
+    (hij : i + 3 ≤ j) :
+    Y = Y.take i ++ ([x0, x1, x2] ++ (midOf Y i j ++ [xj])) ++ Y.drop (j + 1) := by
+  obtain ⟨l0, e0⟩ := List.getElem?_eq_some_iff.mp h0
+  obtain ⟨l1, e1⟩ := List.getElem?_eq_some_iff.mp h1
+  obtain ⟨l2, e2⟩ := List.getElem?_eq_some_iff.mp h2
+  obtain ⟨lj, ej⟩ := List.getElem?_eq_some_iff.mp hj
+  have d0 : Y.drop i = x0 :: x1 :: x2 :: Y.drop (i + 3) := by
+    rw [List.drop_eq_getElem_cons l0, List.drop_eq_getElem_cons l1, List.drop_eq_getElem_cons l2, e0, e1, e2]
+  have dj : Y.drop j = xj :: Y.drop (j + 1) := by rw [List.drop_eq_getElem_cons lj, ej]
+  have dm : Y.drop (i + 3) = midOf Y i j ++ Y.drop j := by
+    have := List.take_append_drop (j - (i + 3)) (Y.drop (i + 3))
+    rw [List.drop_drop, show i + 3 + (j - (i + 3)) = j by omega] at this
+    exact this.symm
+  conv_lhs => rw [← List.take_append_drop i Y, d0, dm, dj]
+  simp only [List.cons_append, List.nil_append, List.append_assoc]
+
+theorem cutM_readout {Y : Program} {i j : Nat} {a b u d f g : Wire}
+    (h : siteOK Y i j a b u d f g = true) : CutM (readAt Y i j a b d f g) Y 1 := by
+  simp only [siteOK, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨h0, h1⟩, h2⟩, hj⟩, hij⟩, ⟨hau, hbu, hdu, had, hbd, hfd, hgd, hab, hfg⟩⟩, hd⟩, hf⟩, hg⟩, hc⟩ := h
+  replace hd := not_mem_of_avoids hd
+  have eY := split_site h0 h1 h2 hj hij
+  have eN : readAt Y i j a b d f g =
+      Y.take i ++ ([.measureX d [] [.CZ f g, .CZ a b]] ++ midOf Y i j) ++ Y.drop (j + 1) := by
+    simp only [readAt, List.cons_append, List.nil_append, List.append_assoc]
+  rw [eN]
+  suffices hs : CutM (Y.take i ++ ([.measureX d [] [.CZ f g, .CZ a b]] ++ midOf Y i j) ++ Y.drop (j + 1))
+      (Y.take i ++ ([.CCX a b u, .CX u d, .measureX u [] [.CZ a b]] ++
+      (midOf Y i j ++ [.measureX d [] [.CZ f g]])) ++ Y.drop (j + 1)) 1 by
+    rw [← eY] at hs; exact hs
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · have := sim_cond (Y.take i) ([.measureX d [] [.CZ f g, .CZ a b]] ++ midOf Y i j)
+      ([.CCX a b u, .CX u d, .measureX u [] [.CZ a b]] ++ (midOf Y i j ++ [.measureX d [] [.CZ f g]]))
+      (Y.drop (j + 1)) (fun t => t.basis u = false)
+      (fun m s => constOK_sound _ _ _ hc m s)
+      (fun t ht m => readout_local a b u d f g (midOf Y i j) hau hbu hdu had hbd hfd hgd hd hf hg t ht m)
+    simpa only [List.append_assoc] using this
+  · intro hQ x hx
+    by_cases hxn : x = .measureX d [] [.CZ f g, .CZ a b]
+    · subst hxn; trivial
+    · apply hQ
+      simp only [List.mem_append, List.mem_cons, List.mem_nil_iff, or_false] at hx ⊢
+      tauto
+  · have hM : ∀ q ∈ wires [Instr.measureX d [] [.CZ f g, .CZ a b]],
+        q ∈ wires [Instr.CCX a b u, .CX u d, .measureX u [] [.CZ a b]] ∨ q ∈ wires [Instr.measureX d [] [.CZ f g]] := by
+      intro q hq
+      simp only [wires, Instr.wires, correctionWires, Finset.mem_union, Finset.mem_insert,
+        Finset.mem_singleton, Finset.notMem_empty, List.foldr] at hq ⊢
+      tauto
+    intro q hq
+    simp only [wires_append, Finset.mem_union] at hq ⊢
+    rcases hq with (h | (h | h)) | h
+    · exact Or.inl (Or.inl h)
+    · rcases hM q h with h' | h'
+      · exact Or.inl (Or.inr (Or.inl h'))
+      · exact Or.inl (Or.inr (Or.inr (Or.inr h')))
+    · exact Or.inl (Or.inr (Or.inr (Or.inl h)))
+    · exact Or.inr h
+  · simp only [toffoliCount_append, toffoliCount]; omega
+  · simp only [measurementCount_append, measurementCount]; omega
+  · simp only [gateSlots_append]
+    simp only [gateSlots, instructionSlots, List.map_cons, List.map_nil, List.sum_cons,
+      List.sum_nil, List.length_cons, List.length_nil, List.map_append, List.sum_append]; omega
+
+theorem midOf_take (Y : Program) (i j : Nat) : midOf (Y.take (j + 1)) i j = midOf Y i j := by
+  unfold midOf
+  rw [List.drop_take, List.take_take, Nat.min_eq_left (by omega)]
+
+/-- A site check only reads the first `j + 1` instructions. -/
+theorem siteOK_of_take {Y : Program} {i j : Nat} {a b u d f g : Wire}
+    (h : siteOK (Y.take (j + 1)) i j a b u d f g = true) : siteOK Y i j a b u d f g = true := by
+  simp only [siteOK, Bool.and_eq_true, decide_eq_true_eq] at h ⊢
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨h0, h1⟩, h2⟩, hj⟩, hij⟩, hne⟩, hd⟩, hf⟩, hg⟩, hc⟩ := h
+  have e0 : (Y.take (j + 1))[i]? = Y[i]? := List.getElem?_take_of_lt (by omega)
+  have e1 : (Y.take (j + 1))[i + 1]? = Y[i + 1]? := List.getElem?_take_of_lt (by omega)
+  have e2 : (Y.take (j + 1))[i + 2]? = Y[i + 2]? := List.getElem?_take_of_lt (by omega)
+  have ej : (Y.take (j + 1))[j]? = Y[j]? := List.getElem?_take_of_lt (by omega)
+  have et : (Y.take (j + 1)).take i = Y.take i := by rw [List.take_take, Nat.min_eq_left (by omega)]
+  rw [e0] at h0
+  rw [e1] at h1
+  rw [e2] at h2
+  rw [ej] at hj
+  rw [midOf_take] at hd hf hg
+  rw [et] at hc
+  exact ⟨⟨⟨⟨⟨⟨⟨⟨⟨h0, h1⟩, h2⟩, hj⟩, hij⟩, hne⟩, hd⟩, hf⟩, hg⟩, hc⟩
+
+
+/-! ### X variant: a NOT on the readout register in between -/
+
+def flipD (d : Wire) (t : State) : State := ⟨t.phase, writeBit t.basis d (!t.basis d)⟩
+
+theorem run_flip (P : Program) (d : Wire) (hd : d ∉ wires P) (m : List Bool) (t : State) :
+    run P m (flipD d t) = flipD d (run P m t) := by
+  have hag : ∀ w ∈ wires P, (flipD d t).basis w = t.basis w := by
+    intro w hw
+    have : w ≠ d := fun h => hd (h ▸ hw)
+    simp [flipD, writeBit, Function.update, this]
+  obtain ⟨hph, hbs⟩ := run_measured_locality P (wires P) (subset_refl _) (flipD d t) t m rfl hag
+  apply State.extensionality
+  · simpa [flipD] using hph
+  · funext w
+    by_cases hw : w ∈ wires P
+    · rw [hbs w hw]
+      have : w ≠ d := fun h => hd (h ▸ hw)
+      simp [flipD, writeBit, Function.update, this]
+    · rw [run_preserves_outside P m _ w hw]
+      by_cases hwd : w = d
+      · subst hwd; simp [flipD, writeBit, run_preserves_outside P m t w hw]
+      · simp [flipD, writeBit, Function.update, hwd, run_preserves_outside P m t w hw]
+
+theorem pre_flip (a b u d : Wire) (hau : a ≠ u) (hbu : b ≠ u) (hdu : d ≠ u) (had : a ≠ d) (hbd : b ≠ d)
+    (m : List Bool) (t : State) :
+    run [.CCX a b u, .CX u d, .measureX u [] [.CZ a b]] m (flipD d t) =
+      flipD d (run [.CCX a b u, .CX u d, .measureX u [] [.CZ a b]] m t) := by
+  simp only [run, measureAndCorrect, flipD]
+  apply State.extensionality
+  · cases m.headD false <;> simp [correct, writeBit, Function.update, had, hbd, hdu, hdu.symm, hau, hbu]
+  · funext w
+    cases m.headD false <;>
+    · simp only [correct, writeBit, Function.update, Bool.false_eq_true, ↓reduceIte]
+      by_cases hwu : w = u
+      · subst hwu; simp [hdu.symm, hau, hbu, had, hbd]
+      · by_cases hwd : w = d
+        · subst hwd; simp [hwu, had, hbd, hdu, Ne.symm hdu]
+        · simp [hwu, hwd, had, hbd]
+
+def oldX (a b u d f g : Wire) (M1 M2 : Program) : Program :=
+  [.CCX a b u, .CX u d, .measureX u [] [.CZ a b]] ++ (M1 ++ (.X d :: (M2 ++ [.measureX d [] [.CZ f g]])))
+
+def newX (a b d f g : Wire) (M1 M2 : Program) : Program :=
+  .X d :: .measureX d [] [.CZ f g, .CZ a b] :: (M1 ++ M2)
+
+theorem mid_flip (d : Wire) (M1 M2 T : Program) (hd1 : d ∉ wires M1) (τ : List Bool) (t : State) :
+    run ((M1 ++ M2) ++ T) τ (flipD d t) = run (M1 ++ (.X d :: (M2 ++ T))) τ t := by
+  conv_lhs => rw [List.append_assoc, run_append, run_flip M1 d hd1]
+  conv_rhs => rw [run_append]
+  rfl
+
+theorem readout_localX (a b u d f g : Wire) (M1 M2 : Program)
+    (hau : a ≠ u) (hbu : b ≠ u) (hdu : d ≠ u) (had : a ≠ d) (hbd : b ≠ d)
+    (hfd : f ≠ d) (hgd : g ≠ d)
+    (hd1 : d ∉ wires M1) (hd2 : d ∉ wires M2)
+    (hf : pullP (M1 ++ M2) (false,[f]) = some (false,[f])) (hg : pullP (M1 ++ M2) (false,[g]) = some (false,[g]))
+    (s : State) (hu : s.basis u = false) (m : List Bool) :
+    ∃ m', run (newX a b d f g M1 M2) m s = run (oldX a b u d f g M1 M2) m' s := by
+  have hd : d ∉ wires (M1 ++ M2) := by rw [wires_append, Finset.mem_union]; tauto
+  have hu' : (flipD d s).basis u = false := by simp [flipD, writeBit, Function.update, hdu.symm, hu]
+  obtain ⟨m', hm⟩ := readout_local a b u d f g (M1 ++ M2) hau hbu hdu had hbd hfd hgd hd hf hg (flipD d s) hu' m
+  refine ⟨m', ?_⟩
+  have e1 : run (newX a b d f g M1 M2) m s = run (newW a b d f g (M1 ++ M2)) m (flipD d s) := rfl
+  rw [e1, hm]
+  conv_lhs => rw [oldW, run_append, pre_flip a b u d hau hbu hdu had hbd, mid_flip d M1 M2 _ hd1]
+  conv_rhs => rw [oldX, run_append]
+
+def mid1Of (Y : Program) (i p : Nat) : Program := (Y.drop (i + 3)).take (p - (i + 3))
+def mid2Of (Y : Program) (p j : Nat) : Program := (Y.drop (p + 1)).take (j - (p + 1))
+
+def readAtX (Y : Program) (i p j : Nat) (a b d f g : Wire) : Program :=
+  Y.take i ++ (.X d :: .measureX d [] [.CZ f g, .CZ a b] :: (mid1Of Y i p ++ (mid2Of Y p j ++ Y.drop (j + 1))))
+
+def siteOKX (Y : Program) (i p j : Nat) (a b u d f g : Wire) : Bool :=
+  decide (Y[i]? = some (.CCX a b u)) && decide (Y[i+1]? = some (.CX u d)) &&
+  decide (Y[i+2]? = some (.measureX u [] [.CZ a b])) && decide (Y[p]? = some (.X d)) &&
+  decide (Y[j]? = some (.measureX d [] [.CZ f g])) &&
+  decide (i + 3 ≤ p) && decide (p + 1 ≤ j) &&
+  decide (a ≠ u ∧ b ≠ u ∧ d ≠ u ∧ a ≠ d ∧ b ≠ d ∧ f ≠ d ∧ g ≠ d ∧ a ≠ b ∧ f ≠ g) &&
+  avoids d (mid1Of Y i p) && avoids d (mid2Of Y p j) &&
+  decide (pullP (mid1Of Y i p ++ mid2Of Y p j) (false,[f]) = some (false,[f])) &&
+  decide (pullP (mid1Of Y i p ++ mid2Of Y p j) (false,[g]) = some (false,[g])) &&
+  constOK (Y.take i) u false
+
+theorem split_siteX {Y : Program} {i p j : Nat} {x0 x1 x2 xp xj : Instr}
+    (h0 : Y[i]? = some x0) (h1 : Y[i+1]? = some x1) (h2 : Y[i+2]? = some x2) (hp : Y[p]? = some xp)
+    (hj : Y[j]? = some xj) (hip : i + 3 ≤ p) (hpj : p + 1 ≤ j) :
+    Y = Y.take i ++ ([x0, x1, x2] ++ (mid1Of Y i p ++ ([xp] ++ (mid2Of Y p j ++ [xj])))) ++ Y.drop (j + 1) := by
+  obtain ⟨l0, e0⟩ := List.getElem?_eq_some_iff.mp h0
+  obtain ⟨l1, e1⟩ := List.getElem?_eq_some_iff.mp h1
+  obtain ⟨l2, e2⟩ := List.getElem?_eq_some_iff.mp h2
+  obtain ⟨lp, ep⟩ := List.getElem?_eq_some_iff.mp hp
+  obtain ⟨lj, ej⟩ := List.getElem?_eq_some_iff.mp hj
+  have d0 : Y.drop i = x0 :: x1 :: x2 :: Y.drop (i + 3) := by
+    rw [List.drop_eq_getElem_cons l0, List.drop_eq_getElem_cons l1, List.drop_eq_getElem_cons l2, e0, e1, e2]
+  have dp : Y.drop p = xp :: Y.drop (p + 1) := by rw [List.drop_eq_getElem_cons lp, ep]
+  have dj : Y.drop j = xj :: Y.drop (j + 1) := by rw [List.drop_eq_getElem_cons lj, ej]
+  have dm1 : Y.drop (i + 3) = mid1Of Y i p ++ Y.drop p := by
+    have := List.take_append_drop (p - (i + 3)) (Y.drop (i + 3))
+    rw [List.drop_drop, show i + 3 + (p - (i + 3)) = p by omega] at this
+    exact this.symm
+  have dm2 : Y.drop (p + 1) = mid2Of Y p j ++ Y.drop j := by
+    have := List.take_append_drop (j - (p + 1)) (Y.drop (p + 1))
+    rw [List.drop_drop, show p + 1 + (j - (p + 1)) = j by omega] at this
+    exact this.symm
+  conv_lhs => rw [← List.take_append_drop i Y, d0, dm1, dp, dm2, dj]
+  simp only [List.cons_append, List.nil_append, List.append_assoc]
+
+theorem wires_newX_sub (a b u d f g : Wire) : ∀ q ∈ wires [Instr.X d, Instr.measureX d [] [.CZ f g, .CZ a b]],
+    q ∈ wires [Instr.CCX a b u, .CX u d, .measureX u [] [.CZ a b]] ∨ q ∈ wires [Instr.measureX d [] [.CZ f g]] := by
+  intro q hq
+  simp only [wires, Instr.wires, correctionWires, Finset.mem_union, Finset.mem_insert,
+    Finset.mem_singleton, Finset.notMem_empty, List.foldr] at hq ⊢
+  tauto
+
+theorem cutM_readoutX {Y : Program} {i p j : Nat} {a b u d f g : Wire}
+    (h : siteOKX Y i p j a b u d f g = true) : CutM (readAtX Y i p j a b d f g) Y 1 := by
+  simp only [siteOKX, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h0, h1⟩, h2⟩, hp⟩, hj⟩, hip⟩, hpj⟩, ⟨hau, hbu, hdu, had, hbd, hfd, hgd, hab, hfg⟩⟩, hd1⟩,
+    hd2⟩, hf⟩, hg⟩, hc⟩ := h
+  replace hd1 := not_mem_of_avoids hd1
+  replace hd2 := not_mem_of_avoids hd2
+  have eY := split_siteX h0 h1 h2 hp hj hip hpj
+  have eN : readAtX Y i p j a b d f g =
+      Y.take i ++ ([.X d, .measureX d [] [.CZ f g, .CZ a b]] ++ (mid1Of Y i p ++ mid2Of Y p j)) ++ Y.drop (j + 1) := by
+    simp only [readAtX, List.cons_append, List.nil_append, List.append_assoc]
+  rw [eN]
+  suffices hs : CutM (Y.take i ++ ([.X d, .measureX d [] [.CZ f g, .CZ a b]] ++ (mid1Of Y i p ++ mid2Of Y p j)) ++
+      Y.drop (j + 1))
+      (Y.take i ++ ([.CCX a b u, .CX u d, .measureX u [] [.CZ a b]] ++
+      (mid1Of Y i p ++ ([.X d] ++ (mid2Of Y p j ++ [.measureX d [] [.CZ f g]])))) ++ Y.drop (j + 1)) 1 by
+    rw [← eY] at hs; exact hs
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · have := sim_cond (Y.take i) ([.X d, .measureX d [] [.CZ f g, .CZ a b]] ++ (mid1Of Y i p ++ mid2Of Y p j))
+      ([.CCX a b u, .CX u d, .measureX u [] [.CZ a b]] ++
+        (mid1Of Y i p ++ (.X d :: (mid2Of Y p j ++ [.measureX d [] [.CZ f g]]))))
+      (Y.drop (j + 1)) (fun t => t.basis u = false)
+      (fun m s => constOK_sound _ _ _ hc m s)
+      (fun t ht m => readout_localX a b u d f g (mid1Of Y i p) (mid2Of Y p j) hau hbu hdu had hbd hfd hgd
+        hd1 hd2 hf hg t ht m)
+    simpa only [List.append_assoc, List.singleton_append] using this
+  · intro hQ x hx
+    by_cases hxn : x = .measureX d [] [.CZ f g, .CZ a b]
+    · subst hxn; trivial
+    · apply hQ
+      simp only [List.mem_append, List.mem_cons, List.mem_nil_iff, or_false] at hx ⊢
+      tauto
+  · have hM := wires_newX_sub a b u d f g
+    intro q hq
+    simp only [wires_append, Finset.mem_union] at hq ⊢
+    rcases hq with (h | (h | (h | h))) | h
+    · exact Or.inl (Or.inl h)
+    · rcases hM q h with h' | h'
+      · exact Or.inl (Or.inr (Or.inl h'))
+      · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h')))))
+    · exact Or.inl (Or.inr (Or.inr (Or.inl h)))
+    · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h)))))
+    · exact Or.inr h
+  · simp only [toffoliCount_append, toffoliCount]; omega
+  · simp only [measurementCount_append, measurementCount]; omega
+  · simp only [gateSlots_append]
+    simp only [gateSlots, instructionSlots, List.map_cons, List.map_nil, List.sum_cons,
+      List.sum_nil, List.length_cons, List.length_nil, List.map_append, List.sum_append]; omega
+
+/-! ### Edit lists of pieces -/
+
+structure Site where
+  k : Nat
+  i : Nat
+  j : Nat
+  a : Wire
+  b : Wire
+  u : Wire
+  d : Wire
+  f : Wire
+  g : Wire
+  deriving DecidableEq, Repr, Inhabited
+
+def Site.ok (s : Site) (Y : Program) : Bool := siteOK Y s.i s.j s.a s.b s.u s.d s.f s.g
+def Site.edit (s : Site) (Y : Program) : Program := readAt Y s.i s.j s.a s.b s.d s.f s.g
+
+structure SiteX where
+  k : Nat
+  i : Nat
+  p : Nat
+  j : Nat
+  a : Wire
+  b : Wire
+  u : Wire
+  d : Wire
+  f : Wire
+  g : Wire
+  deriving DecidableEq, Repr, Inhabited
+
+def SiteX.ok (s : SiteX) (Y : Program) : Bool := siteOKX Y s.i s.p s.j s.a s.b s.u s.d s.f s.g
+def SiteX.edit (s : SiteX) (Y : Program) : Program := readAtX Y s.i s.p s.j s.a s.b s.d s.f s.g
+
+theorem flatten_set {L : List Program} {k : Nat} (hk : k < L.length) (Y : Program) :
+    (L.set k Y).flatten = (L.take k).flatten ++ (Y ++ (L.drop (k + 1)).flatten) := by
+  rw [List.set_eq_take_append_cons_drop, if_pos hk]
+  simp only [List.flatten_append, List.flatten_cons]
+
+theorem flatten_split {L : List Program} {k : Nat} (hk : k < L.length) :
+    L.flatten = (L.take k).flatten ++ (L.getD k [] ++ (L.drop (k + 1)).flatten) := by
+  conv_lhs => rw [← List.take_append_drop k L, List.drop_eq_getElem_cons hk]
+  simp only [List.flatten_append, List.flatten_cons, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk,
+    Option.getD_some]
+
+theorem cutM_set {L : List Program} {k : Nat} (hk : k < L.length) {Y : Program} {n : Nat}
+    (h : CutM Y (L.getD k []) n) : CutM (L.set k Y).flatten L.flatten n := by
+  rw [flatten_set hk, flatten_split hk]
+  exact ((CutM.refl _).app (h.app (CutM.refl _))).cast (by omega)
+
+/-! ### Sequential edits of a list of pieces (each checked on the current list) -/
+
+inductive Ed where
+  | p (s : Site)
+  | x (s : SiteX)
+  deriving DecidableEq, Repr, Inhabited
+
+def Ed.k : Ed → Nat
+  | .p s => s.k
+  | .x s => s.k
+
+def Ed.ok : Ed → Program → Bool
+  | .p s, Y => s.ok Y
+  | .x s, Y => s.ok Y
+
+def Ed.edit : Ed → Program → Program
+  | .p s, Y => s.edit Y
+  | .x s, Y => s.edit Y
+
+theorem Ed.cut (e : Ed) (Y : Program) (h : e.ok Y = true) : CutM (e.edit Y) Y 1 := by
+  cases e with
+  | p s => exact cutM_readout h
+  | x s => exact cutM_readoutX h
+
+def applyEd (L : List Program) (e : Ed) : List Program := L.set e.k (e.edit (L.getD e.k []))
+
+def edits : List Program → List Ed → List Program
+  | L, [] => L
+  | L, e :: es => edits (applyEd L e) es
+
+def editsOK : List Program → List Ed → Bool
+  | _, [] => true
+  | L, e :: es => decide (e.k < L.length) && e.ok (L.getD e.k []) && editsOK (applyEd L e) es
+
+theorem edits_cut : ∀ (es : List Ed) (L : List Program), editsOK L es = true →
+    CutM (edits L es).flatten L.flatten es.length
+  | [], L, _ => CutM.refl _
+  | e :: es, L, h => by
+    simp only [editsOK, Bool.and_eq_true, decide_eq_true_eq] at h
+    obtain ⟨⟨hk, hok⟩, hrest⟩ := h
+    have h1 : CutM (applyEd L e).flatten L.flatten 1 := cutM_set hk (Ed.cut e _ hok)
+    have h2 := edits_cut es (applyEd L e) hrest
+    exact (h2.trans h1).cast (by simp only [List.length_cons])
+
+/-! ### Cheaper kernel checks (replay relief)
+
+A site is checked on the window `[k, j]` of its block (`rpSiteOK_window`, `rpSiteOKX_window`): the pullback of the
+constant ancilla only needs the gates after the last reset of `u`, so the kernel no longer copies and reverses the
+whole prefix `[0, i)`. A prefix of a cut leave program is a prefix of the uncut one (`rpTake_cut`); its cut index is
+stated through `rpCutIdx`, whose free argument keeps the kernel from evaluating a closed `List.length`. -/
+
+theorem rpOdd_filter (t s : Wire) (qs : List Wire) (h : odd s qs = false) :
+    odd s (qs.filter (· != t)) = false := by
+  unfold odd at h ⊢
+  by_cases hs : s = t
+  · subst hs
+    have : List.count s (qs.filter (· != s)) = 0 := List.count_eq_zero.mpr (by simp)
+    simp [this]
+  · rw [List.count_filter (by simpa using hs)]; exact h
+
+theorem rpPullP_even : ∀ (P : Program) (c : Bool) (qs : List Wire), (∀ t, odd t qs = false) →
+    ∃ qs', pullP P (c, qs) = some (c, qs') ∧ ∀ t, odd t qs' = false
+  | [], c, qs, h => ⟨qs, rfl, h⟩
+  | i :: P, c, qs, h => by
+    obtain ⟨q1, e1, h1⟩ := rpPullP_even P c qs h
+    simp only [pullP, e1, Option.bind_some]
+    cases i with
+    | X t => exact ⟨q1, by simp [pullI, h1 t], h1⟩
+    | CX a t => exact ⟨q1, by simp [pullI, h1 t], h1⟩
+    | CCX a b t => exact ⟨q1, by simp [pullI, h1 t], h1⟩
+    | measureX t c0 c1 => exact ⟨q1.filter (· != t), rfl, fun s => rpOdd_filter t s q1 (h1 s)⟩
+
+theorem rpAllEven {qs : List Wire} (h : qs.all (fun q => !odd q qs) = true) : ∀ t, odd t qs = false := by
+  intro t
+  by_cases ht : t ∈ qs
+  · simpa using (List.all_eq_true.mp h) t ht
+  · unfold odd; rw [List.count_eq_zero.mpr ht]; rfl
+
+/-- A constant certified after `B` stays certified after `A ++ B`. -/
+theorem rpConstOK_append (A B : Program) (w : Wire) (c : Bool) (h : constOK B w c = true) :
+    constOK (A ++ B) w c = true := by
+  unfold constOK at h ⊢
+  rw [pullS_rev] at h ⊢
+  rw [pullP_append]
+  cases hB : pullP B (false, [w]) with
+  | none => rw [hB] at h; exact absurd h (by simp)
+  | some e =>
+    obtain ⟨c', qs⟩ := e
+    rw [hB] at h
+    simp only [Bool.and_eq_true, beq_iff_eq] at h
+    obtain ⟨q1, e1, h1⟩ := rpPullP_even A c' qs (rpAllEven h.2)
+    simp only [Option.bind_some, e1, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, Bool.not_eq_true']
+    exact ⟨h.1, fun t _ => h1 t⟩
+
+theorem rpConstOK_window (Y : Program) (k i : Nat) (u : Wire) (hk : k ≤ i)
+    (h : constOK ((Y.drop k).take (i - k)) u false = true) : constOK (Y.take i) u false = true := by
+  have e : Y.take i = Y.take k ++ (Y.drop k).take (i - k) := by
+    rw [← List.take_add]; congr 1; omega
+  rw [e]; exact rpConstOK_append _ _ u false h
+
+theorem rpGet_window {Y : Program} {k n m : Nat} (hn : n < m) :
+    ((Y.drop k).take m)[n]? = Y[k + n]? := by
+  rw [List.getElem?_take_of_lt hn, List.getElem?_drop]
+
+theorem rpSeg_window (Y : Program) (k s t m : Nat) (hs : k ≤ s) (ht : t ≤ m + k) :
+    (((Y.drop k).take m).drop (s - k)).take (t - s) = (Y.drop s).take (t - s) := by
+  rw [List.drop_take, List.drop_drop, show k + (s - k) = s by omega, List.take_take]
+  congr 1; omega
+
+theorem rpSiteOKX_window {Y : Program} {i p j k : Nat} {a b u d f g : Wire} (hk : k ≤ i)
+    (h : siteOKX ((Y.drop k).take (j + 1 - k)) (i - k) (p - k) (j - k) a b u d f g = true) :
+    siteOKX Y i p j a b u d f g = true := by
+  simp only [siteOKX, Bool.and_eq_true, decide_eq_true_eq] at h ⊢
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h0, h1⟩, h2⟩, hp⟩, hj⟩, hip⟩, hpj⟩, hne⟩, hd1⟩, hd2⟩, hf⟩, hg⟩, hc⟩ := h
+  have m1 : mid1Of ((Y.drop k).take (j + 1 - k)) (i - k) (p - k) = mid1Of Y i p := by
+    unfold mid1Of
+    rw [show p - k - (i - k + 3) = p - (i + 3) by omega, show i - k + 3 = (i + 3) - k by omega,
+      rpSeg_window Y k (i + 3) p _ (by omega) (by omega)]
+  have m2 : mid2Of ((Y.drop k).take (j + 1 - k)) (p - k) (j - k) = mid2Of Y p j := by
+    unfold mid2Of
+    rw [show j - k - (p - k + 1) = j - (p + 1) by omega, show p - k + 1 = (p + 1) - k by omega,
+      rpSeg_window Y k (p + 1) j _ (by omega) (by omega)]
+  have ec : ((Y.drop k).take (j + 1 - k)).take (i - k) = (Y.drop k).take (i - k) := by
+    rw [List.take_take]; congr 1; omega
+  rw [rpGet_window (by omega), show k + (i - k) = i by omega] at h0
+  rw [rpGet_window (by omega), show k + (i - k + 1) = i + 1 by omega] at h1
+  rw [rpGet_window (by omega), show k + (i - k + 2) = i + 2 by omega] at h2
+  rw [rpGet_window (by omega), show k + (p - k) = p by omega] at hp
+  rw [rpGet_window (by omega), show k + (j - k) = j by omega] at hj
+  rw [m1] at hd1 hf hg
+  rw [m2] at hd2 hf hg
+  rw [ec] at hc
+  exact ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h0, h1⟩, h2⟩, hp⟩, hj⟩, by omega⟩, by omega⟩, hne⟩, hd1⟩, hd2⟩, hf⟩, hg⟩,
+    rpConstOK_window Y k i u hk hc⟩
+
+theorem rpSiteOK_window {Y : Program} {i j k : Nat} {a b u d f g : Wire} (hk : k ≤ i)
+    (h : siteOK ((Y.drop k).take (j + 1 - k)) (i - k) (j - k) a b u d f g = true) :
+    siteOK Y i j a b u d f g = true := by
+  simp only [siteOK, Bool.and_eq_true, decide_eq_true_eq] at h ⊢
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨h0, h1⟩, h2⟩, hj⟩, hij⟩, hne⟩, hd⟩, hf⟩, hg⟩, hc⟩ := h
+  have m : midOf ((Y.drop k).take (j + 1 - k)) (i - k) (j - k) = midOf Y i j := by
+    unfold midOf
+    rw [show j - k - (i - k + 3) = j - (i + 3) by omega, show i - k + 3 = (i + 3) - k by omega,
+      rpSeg_window Y k (i + 3) j _ (by omega) (by omega)]
+  have ec : ((Y.drop k).take (j + 1 - k)).take (i - k) = (Y.drop k).take (i - k) := by
+    rw [List.take_take]; congr 1; omega
+  rw [rpGet_window (by omega), show k + (i - k) = i by omega] at h0
+  rw [rpGet_window (by omega), show k + (i - k + 1) = i + 1 by omega] at h1
+  rw [rpGet_window (by omega), show k + (i - k + 2) = i + 2 by omega] at h2
+  rw [rpGet_window (by omega), show k + (j - k) = j by omega] at hj
+  rw [m] at hd hf hg
+  rw [ec] at hc
+  exact ⟨⟨⟨⟨⟨⟨⟨⟨⟨h0, h1⟩, h2⟩, hj⟩, by omega⟩, hne⟩, hd⟩, hf⟩, hg⟩, rpConstOK_window Y k i u hk hc⟩
+
+/-- A site checked on `Y.take (j + 1)` certifies that this prefix is complete. -/
+theorem rpLen_of_siteOK {Y : Program} {i j : Nat} {a b u d f g : Wire}
+    (h : siteOK (Y.take (j + 1)) i j a b u d f g = true) : (Y.take (j + 1)).length = j + 1 := by
+  simp only [siteOK, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨_, _⟩, _⟩, hj⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩ := h
+  obtain ⟨hlt, _⟩ := List.getElem?_eq_some_iff.mp hj
+  rw [List.length_take] at hlt ⊢
+  omega
+
+theorem rpEditsOK_p (L : List Program) (s : Site) (k : Nat) (hk : s.k < L.length) (hki : k ≤ s.i)
+    (h : siteOK (((L.getD s.k []).drop k).take (s.j + 1 - k)) (s.i - k) (s.j - k) s.a s.b s.u s.d s.f s.g = true) :
+    editsOK L [Ed.p s] = true := by
+  simp only [editsOK, Ed.k, Ed.ok, Site.ok, Bool.and_true, Bool.and_eq_true, decide_eq_true_eq]
+  exact ⟨hk, rpSiteOK_window hki h⟩
+
+theorem rpEditsOK_x (L : List Program) (s : SiteX) (k : Nat) (hk : s.k < L.length) (hki : k ≤ s.i)
+    (h : siteOKX (((L.getD s.k []).drop k).take (s.j + 1 - k)) (s.i - k) (s.p - k) (s.j - k)
+      s.a s.b s.u s.d s.f s.g = true) :
+    editsOK L [Ed.x s] = true := by
+  simp only [editsOK, Ed.k, Ed.ok, SiteX.ok, Bool.and_true, Bool.and_eq_true, decide_eq_true_eq]
+  exact ⟨hk, rpSiteOKX_window hki h⟩
+
+/-- Two sites in two different blocks. -/
+theorem rpEditsOK_px (L : List Program) (s1 : Site) (s2 : SiteX) (k1 k2 : Nat) (hne : s1.k ≠ s2.k)
+    (hk1 : s1.k < L.length) (hk2 : s2.k < L.length) (hki1 : k1 ≤ s1.i) (hki2 : k2 ≤ s2.i)
+    (h1 : siteOK (((L.getD s1.k []).drop k1).take (s1.j + 1 - k1)) (s1.i - k1) (s1.j - k1)
+      s1.a s1.b s1.u s1.d s1.f s1.g = true)
+    (h2 : siteOKX (((L.getD s2.k []).drop k2).take (s2.j + 1 - k2)) (s2.i - k2) (s2.p - k2) (s2.j - k2)
+      s2.a s2.b s2.u s2.d s2.f s2.g = true) :
+    editsOK L [Ed.p s1, Ed.x s2] = true := by
+  have e2 : (applyEd L (Ed.p s1)).getD s2.k [] = L.getD s2.k [] := by
+    simp only [applyEd, Ed.k, List.getD_eq_getElem?_getD]
+    rw [List.getElem?_set_ne hne]
+  have l2 : s2.k < (applyEd L (Ed.p s1)).length := by
+    simp only [applyEd, Ed.k, List.length_set]; exact hk2
+  simp only [editsOK, Ed.k, Ed.ok, Site.ok, SiteX.ok, Bool.and_true, Bool.and_eq_true, decide_eq_true_eq]
+  refine ⟨⟨hk1, rpSiteOK_window hki1 h1⟩, l2, ?_⟩
+  rw [e2]
+  exact rpSiteOKX_window hki2 h2
+
+theorem rpLe_of_take {α : Type} {A : List α} {N : Nat} (h : (A.take N).length = N) : N ≤ A.length := by
+  rw [List.length_take] at h; omega
+
+/-- `m`, with a dummy argument (see `rpCutIdx`). -/
+def rpConst (m _x : Nat) : Nat := m
+/-- `L.length - K - m`; the free `x` in `rpConst m x` stops the kernel from evaluating `L.length` when a closed cut
+    length is unfolded against it. -/
+def rpCutIdx {α : Type} (L : List α) (K m x : Nat) : Nat := L.length - K - rpConst m x
+
+/-- The first `n` gates of a twice-cut program (`L` = `A` without the 6 gates before its last `K1`; then `L`
+    without its last `K2 + m`; then anything) are the first `n` gates of `A`. -/
+theorem rpTake_cut {α : Type} (A L B : List α) (K1 K2 m n x : Nat)
+    (hL : L = A.take (A.length - K1 - 6) ++ A.drop (A.length - K1)) (hK : K2 = K1)
+    (hA : n + K1 + m + 6 ≤ A.length) :
+    (L.take (rpCutIdx L K2 m x) ++ B).take n = A.take n := by
+  subst hK
+  have hLl : L.length = A.length - 6 := by
+    rw [hL, List.length_append, List.length_take, List.length_drop]; omega
+  unfold rpCutIdx rpConst
+  rw [List.take_append_of_le_length (by rw [List.length_take]; omega), List.take_take,
+    Nat.min_eq_left (by omega), hL, List.take_append_of_le_length (by rw [List.length_take]; omega),
+    List.take_take, Nat.min_eq_left (by omega)]
+
+end ECDSAAdd.Entrant.ReadoutCut
+
+end
+
+section
+/-! The block lists of the four W3 walks, stated with `MainM0` definitions only. -/
+
+set_option autoImplicit false
+
+open private ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR
+  from ECDSAAdd.Submission.Entrant.MainM0
+
+namespace ECDSAAdd.Entrant.W3_Readout
+open ECDSAAdd Arithmetic Challenge
+open ECDSAAdd.Entrant.StairPacket
+open ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut (InteriorEdge interiorEdges interiorPrefixF interiorBodyF
+  interiorPrefixR interiorBodyR interiorSuffixR forwardSuffixX)
+
+def ePre : List InteriorEdge := interiorEdges.take 1
+def eMid : List InteriorEdge := (interiorEdges.drop 1).take 3
+def e45 : InteriorEdge := ⟨.short 4, .short 5, 195, 7⟩
+def e56 : InteriorEdge := ⟨.short 5, .short 6, 187, 8⟩
+def eTo395 : List InteriorEdge := (interiorEdges.drop 5).take 14
+def eTo395Tail : List InteriorEdge := (interiorEdges.drop 6).take 13
+def eTo425 : List InteriorEdge := interiorEdges.drop 5
+def eTo425Tail : List InteriorEdge := interiorEdges.drop 6
+
+def t395F_L1 : List Program :=
+  interiorPrefixF true ++ ePre.flatMap (fun e => e.newF ++ interiorBodyF true e.right)
+
+def t395F_L2 : List Program :=
+  [Shadow7.routed ⟨5, by decide⟩ 1 14] ++ eTo395.flatMap (fun e => e.newF ++ interiorBodyF true e.right)
+
+def t395R_L1 : List Program :=
+  interiorBodyR true (.end15 1) ++
+    eTo395Tail.reverse.flatMap (fun e => e.newR ++ interiorBodyR true e.left) ++
+    e56.newR ++ [TickCut.Hosted.unroutedHigh ⟨5, by decide⟩ 1 14]
+
+def t395R_L2 : List Program :=
+  interiorBodyR true (.short 1) ++ ePre.reverse.flatMap (fun e => e.newR ++ interiorBodyR true e.left) ++
+    interiorSuffixR
+
+def f425F_L1 : List Program :=
+  interiorPrefixF false ++ ePre.flatMap (fun e => e.newF ++ interiorBodyF false e.right)
+
+def f425F_L2 : List Program :=
+  [Shadow7.routed ⟨5, by decide⟩ 1 14] ++ eTo425.flatMap (fun e => e.newF ++ interiorBodyF false e.right) ++
+    forwardSuffixX false
+
+def f425R_L1 : List Program :=
+  interiorPrefixR false ++ eTo425Tail.reverse.flatMap (fun e => e.newR ++ interiorBodyR false e.left) ++
+    e56.newR ++ [TickCut.Hosted.unroutedHigh ⟨5, by decide⟩ 1 14]
+
+def f425R_L2 : List Program :=
+  interiorBodyR false (.short 1) ++ ePre.reverse.flatMap (fun e => e.newR ++ interiorBodyR false e.left) ++
+    interiorSuffixR
+
+/-- the blocks of `midSpanRawF d` -/
+def midF_L (d : Bool) : List Program :=
+  eMid.flatMap (fun e => e.newF ++ interiorBodyF d e.right) ++ e45.newF ++
+    [Shadow20.MixedWindow.packW d 120 110, Shadow7.archiveLoadP ⟨4, by decide⟩ d]
+
+/-- the blocks of `midSpanRawR_exact d` -/
+def midR_L (d : Bool) : List Program :=
+  [Shadow7.archiveRestoreP ⟨4, by decide⟩ d, Shadow20.MixedWindow.unpackW d 120 110] ++
+    e45.newR ++ interiorBodyR d (.short 4) ++
+    (⟨.short 3, .short 4, 202, 8⟩ : InteriorEdge).newR ++ interiorBodyR d (.short 3) ++
+    (⟨.short 2, .short 3, 210, 7⟩ : InteriorEdge).newR ++ interiorBodyR d (.short 2) ++
+    (⟨.short 1, .short 2, 217, 8⟩ : InteriorEdge).newR
+
+end ECDSAAdd.Entrant.W3_Readout
+
+end
+
+section
+/-! Readout cuts in the W3 walks, checked once per interior edge (the edge pieces do not depend on `d`). -/
+
+set_option autoImplicit false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 100000
+
+open private ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR
+  from ECDSAAdd.Submission.Entrant.MainM0
+
+namespace ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Challenge
+open ECDSAAdd.Entrant ECDSAAdd.Entrant.StairPacket ECDSAAdd.Entrant.StairPacket.Shadow20
+open ECDSAAdd.Entrant.StairPacket.Shadow15End ECDSAAdd.Entrant.StairPacket.Shadow15End.EnterJ15E
+open ECDSAAdd.Entrant.StairPacket.Shadow20.MixedWindow425
+open ECDSAAdd.Entrant.ReadoutCut
+open private fPreCRT fPostCRT fDiscard fRawMatches fApplyCut fLowProgram fPostHasLow
+  fLowCut fLowFacts fLowChecked fCut fHead fFused fClose from ECDSAAdd.Submission.Entrant.MainM0
+
+/-- `fLowTransfer` with the CRT prefix of the cut head exposed. -/
+theorem rcLowTransferPre (e : InteriorEdge) (h : fLowFacts e) :
+    ∃ X : Program, e.left.leaveF = (fPreCRT e.left ++ X) ++ (fE e.c e.loPairs ++ fClose e) := by
+  obtain ⟨ok, _, _, low⟩ := h
+  obtain ⟨postPrefix, post⟩ := fPostHasLow e.left
+  let p := fPreCRT e.left ++ (postPrefix ++ (fLowProgram e.left).take (fLowCut e))
+  have lowSplit : fLowProgram e.left =
+      (fLowProgram e.left).take (fLowCut e) ++ (fE e.c e.loPairs ++ fDiscard e.left) := by
+    have cut := List.take_append_drop (fLowCut e) (fLowProgram e.left)
+    rw [low] at cut
+    exact cut.symm
+  have before : fPreCRT e.left ++ fPostCRT e.left =
+      (p ++ fE e.c e.loPairs) ++ (fDiscard e.left ++ fClose e) := by
+    rw [post, lowSplit]
+    simp only [p, fClose, List.append_assoc]
+  have hRaw := (fRawMatches e.left ok).symm.trans before
+  refine ⟨postPrefix ++ (fLowProgram e.left).take (fLowCut e),
+    (fApplyCut e.left ok (p ++ fE e.c e.loPairs) hRaw).trans ?_⟩
+  exact List.append_assoc p (fE e.c e.loPairs) (fClose e)
+
+/-- Block `0` of `newF` starts with the CRT prefix of the left window's leave program. -/
+theorem rcNewF_blk0 (e : InteriorEdge) (he : e ∈ interiorEdges) :
+    ∃ X : Program, e.newF.getD 0 [] = fPreCRT e.left ++ X := by
+  have facts : fLowFacts e := of_decide_eq_true (List.all_eq_true.mp fLowChecked e he)
+  have keptLen := facts.2.1
+  obtain ⟨X, shape⟩ := rcLowTransferPre e facts
+  have cut : fCut e = (fPreCRT e.left ++ X).length := by
+    simp only [fCut, shape, List.length_append, keptLen]
+    omega
+  have hHead : fHead e = fPreCRT e.left ++ X := by
+    unfold fHead
+    rw [cut, shape]
+    exact List.take_left' rfl
+  refine ⟨X ++ (fFused e ++ fClose e), ?_⟩
+  show fHead e ++ (fFused e ++ fClose e) = _
+  rw [hHead, List.append_assoc]
+
+theorem rcNewF_blk0_take (e : InteriorEdge) (he : e ∈ interiorEdges) (n : Nat)
+    (hn : ((fPreCRT e.left).take n).length = n) :
+    (e.newF.getD 0 []).take n = (fPreCRT e.left).take n := by
+  obtain ⟨X, hX⟩ := rcNewF_blk0 e he
+  rw [hX]
+  apply List.take_append_of_le_length
+  rw [List.length_take] at hn
+  omega
+
+/-- The CRT prefix of the left window's leave program (a public name for the kernel checks). -/
+def rcPreF (e : InteriorEdge) : Program := fPreCRT e.left
+
+/-- The single readout site of `newF e` (block `0`), checked on the CRT prefix only. -/
+theorem rcEditsOK_newF (e : InteriorEdge) (he : e ∈ interiorEdges) (s : Site) (hk : s.k = 0)
+    (hlen : ((rcPreF e).take (s.j + 1)).length = s.j + 1)
+    (hok : siteOK ((rcPreF e).take (s.j + 1)) s.i s.j s.a s.b s.u s.d s.f s.g = true) :
+    editsOK e.newF [Ed.p s] = true := by
+  have h0 : siteOK (e.newF.getD 0 []) s.i s.j s.a s.b s.u s.d s.f s.g = true := by
+    apply siteOK_of_take
+    rw [rcNewF_blk0_take e he _ hlen]
+    exact hok
+  simp only [editsOK, Ed.k, Ed.ok, Site.ok, hk, Bool.and_true, Bool.and_eq_true, decide_eq_true_eq]
+  exact ⟨by simp [InteriorEdge.newF], h0⟩
+
+/-- `rcEditsOK_newF`, checked on the window `[k, j]` of the CRT prefix (the length fact follows from the check). -/
+theorem rpEditsOK_newF (e : InteriorEdge) (he : e ∈ interiorEdges) (s : Site) (k : Nat) (hk : s.k = 0)
+    (hki : k ≤ s.i)
+    (h : siteOK ((((rcPreF e).take (s.j + 1)).drop k).take (s.j + 1 - k)) (s.i - k) (s.j - k)
+      s.a s.b s.u s.d s.f s.g = true) :
+    editsOK e.newF [Ed.p s] = true :=
+  have hok := rpSiteOK_window hki h
+  rcEditsOK_newF e he s hk (rpLen_of_siteOK hok) hok
+
+end ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut
+
+namespace ECDSAAdd.Entrant.W3_Readout
+open ECDSAAdd Arithmetic Challenge
+open ECDSAAdd.Entrant.StairPacket
+open ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut (InteriorEdge interiorEdges interiorPrefixF interiorBodyF
+  interiorPrefixR interiorBodyR interiorSuffixR forwardSuffixX)
+open ECDSAAdd.Entrant.ReadoutCut
+
+/-! ### Generic composition -/
+
+theorem cutM_flatMap {α : Type} (f g : α → List Program) (n : α → Nat) :
+    ∀ (xs : List α), (∀ x ∈ xs, CutM (f x).flatten (g x).flatten (n x)) →
+      CutM (xs.flatMap f).flatten (xs.flatMap g).flatten (xs.map n).sum
+  | [], _ => by simpa using CutM.refl ([] : Program)
+  | x :: xs, h => by
+    simp only [List.flatMap_cons, List.flatten_append, List.map_cons, List.sum_cons]
+    exact (h x List.mem_cons_self).app (cutM_flatMap f g n xs (fun y hy => h y (List.mem_cons_of_mem _ hy)))
+
+theorem cutM_appL {A A' B B' : List Program} {n m : Nat} (h1 : CutM A.flatten A'.flatten n)
+    (h2 : CutM B.flatten B'.flatten m) : CutM (A ++ B).flatten (A' ++ B').flatten (n + m) := by
+  rw [List.flatten_append, List.flatten_append]
+  exact h1.app h2
+
+theorem cutM_reflL (A : List Program) : CutM A.flatten A.flatten 0 := CutM.refl _
+
+/-! ### Site tables (block indices relative to the edge's piece list) -/
+
+def tabF : List (InteriorEdge × List Ed) :=
+  [((⟨.short 0, .short 1, 225, 7⟩ : InteriorEdge), [Ed.p ⟨0, 169, 210, 1025, 1570, 1571, 1026, 1556, 316⟩]),
+   ((⟨.short 1, .short 2, 217, 8⟩ : InteriorEdge), [Ed.p ⟨0, 169, 210, 1017, 1570, 1571, 1018, 1556, 323⟩]),
+   ((⟨.short 2, .short 3, 210, 7⟩ : InteriorEdge), [Ed.p ⟨0, 169, 210, 1010, 1570, 1571, 1011, 1556, 331⟩]),
+   ((⟨.short 3, .short 4, 202, 8⟩ : InteriorEdge), [Ed.p ⟨0, 169, 210, 1002, 1570, 1571, 1003, 1556, 338⟩]),
+   ((⟨.short 4, .short 5, 195, 7⟩ : InteriorEdge), [Ed.p ⟨0, 169, 210, 995, 1570, 1571, 996, 1556, 346⟩]),
+   ((⟨.short 5, .short 6, 187, 8⟩ : InteriorEdge), [Ed.p ⟨0, 169, 210, 987, 1570, 1571, 988, 1556, 353⟩]),
+   ((⟨.short 6, .short 7, 180, 7⟩ : InteriorEdge), [Ed.p ⟨0, 169, 210, 980, 1570, 1571, 981, 1556, 361⟩]),
+   ((⟨.short 7, .wide 0, 172, 10⟩ : InteriorEdge), [Ed.p ⟨0, 169, 210, 972, 1570, 1571, 973, 1556, 368⟩]),
+   ((⟨.wide 0, .wide 1, 162, 10⟩ : InteriorEdge), [Ed.p ⟨0, 219, 275, 967, 1575, 1576, 968, 1556, 383⟩]),
+   ((⟨.wide 1, .wide 2, 152, 10⟩ : InteriorEdge), [Ed.p ⟨0, 219, 275, 957, 1575, 1576, 958, 1556, 393⟩]),
+   ((⟨.wide 2, .wide 3, 142, 10⟩ : InteriorEdge), [Ed.p ⟨0, 219, 275, 947, 1575, 1576, 948, 1556, 403⟩]),
+   ((⟨.wide 3, .wide 4, 132, 10⟩ : InteriorEdge), [Ed.p ⟨0, 219, 275, 937, 1575, 1576, 938, 1556, 413⟩]),
+   ((⟨.wide 4, .wide 5, 122, 10⟩ : InteriorEdge), [Ed.p ⟨0, 219, 275, 927, 1575, 1576, 928, 1556, 423⟩]),
+   ((⟨.wide 5, .wide 6, 112, 10⟩ : InteriorEdge), [Ed.p ⟨0, 219, 275, 917, 1575, 1576, 918, 1556, 433⟩]),
+   ((⟨.wide 6, .wide 7, 102, 10⟩ : InteriorEdge), [Ed.p ⟨0, 219, 275, 907, 1575, 1576, 908, 1556, 443⟩]),
+   ((⟨.wide 7, .wide 8, 92, 10⟩ : InteriorEdge), [Ed.p ⟨0, 219, 275, 897, 1575, 1576, 898, 1556, 453⟩]),
+   ((⟨.wide 8, .wide 9, 82, 10⟩ : InteriorEdge), [Ed.p ⟨0, 219, 275, 887, 1575, 1576, 888, 1556, 463⟩]),
+   ((⟨.wide 9, .end15 0, 72, 8⟩ : InteriorEdge), [Ed.p ⟨0, 219, 275, 877, 1575, 1576, 878, 1556, 473⟩]),
+   ((⟨.end15 0, .end15 1, 65, 7⟩ : InteriorEdge), [Ed.p ⟨0, 169, 210, 865, 1570, 1571, 866, 1556, 476⟩]),
+   ((⟨.end15 1, .end15 2, 57, 8⟩ : InteriorEdge), [Ed.p ⟨0, 169, 210, 857, 1570, 1571, 858, 1556, 483⟩]),
+   ((⟨.end15 2, .end15 3, 50, 7⟩ : InteriorEdge), [Ed.p ⟨0, 169, 210, 850, 1570, 1571, 851, 1556, 491⟩])]
+/-- sites in `interiorPrefixF d` (its block `0` is `portalC 45`, independent of `d`) -/
+def sP : List Ed := [Ed.p ⟨0, 219, 263, 1042, 1569, 1570, 1043, 1804, 318⟩]
+
+def sF (e : InteriorEdge) : List Ed := ((tabF.find? (fun p => p.1 == e)).map Prod.snd).getD []
+def newFY (e : InteriorEdge) : List Program := edits e.newF (sF e)
+theorem okF_0 : editsOK (⟨.short 0, .short 1, 225, 7⟩ : InteriorEdge).newF (sF ⟨.short 0, .short 1, 225, 7⟩) = true := by
+  rw [show sF ⟨.short 0, .short 1, 225, 7⟩ = [Ed.p ⟨0, 169, 210, 1025, 1570, 1571, 1026, 1556, 316⟩] from rfl]
+  exact Shadow20.MergeCut.rpEditsOK_newF _ (by decide) _ 122 rfl (by decide) (by decide +kernel)
+theorem okF_1 : editsOK (⟨.short 1, .short 2, 217, 8⟩ : InteriorEdge).newF (sF ⟨.short 1, .short 2, 217, 8⟩) = true := by
+  rw [show sF ⟨.short 1, .short 2, 217, 8⟩ = [Ed.p ⟨0, 169, 210, 1017, 1570, 1571, 1018, 1556, 323⟩] from rfl]
+  exact Shadow20.MergeCut.rpEditsOK_newF _ (by decide) _ 122 rfl (by decide) (by decide +kernel)
+theorem okF_2 : editsOK (⟨.short 2, .short 3, 210, 7⟩ : InteriorEdge).newF (sF ⟨.short 2, .short 3, 210, 7⟩) = true := by
+  rw [show sF ⟨.short 2, .short 3, 210, 7⟩ = [Ed.p ⟨0, 169, 210, 1010, 1570, 1571, 1011, 1556, 331⟩] from rfl]
+  exact Shadow20.MergeCut.rpEditsOK_newF _ (by decide) _ 122 rfl (by decide) (by decide +kernel)
+theorem okF_3 : editsOK (⟨.short 3, .short 4, 202, 8⟩ : InteriorEdge).newF (sF ⟨.short 3, .short 4, 202, 8⟩) = true := by
+  rw [show sF ⟨.short 3, .short 4, 202, 8⟩ = [Ed.p ⟨0, 169, 210, 1002, 1570, 1571, 1003, 1556, 338⟩] from rfl]
+  exact Shadow20.MergeCut.rpEditsOK_newF _ (by decide) _ 122 rfl (by decide) (by decide +kernel)
+theorem okF_4 : editsOK (⟨.short 4, .short 5, 195, 7⟩ : InteriorEdge).newF (sF ⟨.short 4, .short 5, 195, 7⟩) = true := by
+  rw [show sF ⟨.short 4, .short 5, 195, 7⟩ = [Ed.p ⟨0, 169, 210, 995, 1570, 1571, 996, 1556, 346⟩] from rfl]
+  exact Shadow20.MergeCut.rpEditsOK_newF _ (by decide) _ 122 rfl (by decide) (by decide +kernel)
+theorem okF_5 : editsOK (⟨.short 5, .short 6, 187, 8⟩ : InteriorEdge).newF (sF ⟨.short 5, .short 6, 187, 8⟩) = true := by
+  rw [show sF ⟨.short 5, .short 6, 187, 8⟩ = [Ed.p ⟨0, 169, 210, 987, 1570, 1571, 988, 1556, 353⟩] from rfl]
+  exact Shadow20.MergeCut.rpEditsOK_newF _ (by decide) _ 122 rfl (by decide) (by decide +kernel)
+theorem okF_6 : editsOK (⟨.short 6, .short 7, 180, 7⟩ : InteriorEdge).newF (sF ⟨.short 6, .short 7, 180, 7⟩) = true := by
+  rw [show sF ⟨.short 6, .short 7, 180, 7⟩ = [Ed.p ⟨0, 169, 210, 980, 1570, 1571, 981, 1556, 361⟩] from rfl]
+  exact Shadow20.MergeCut.rpEditsOK_newF _ (by decide) _ 122 rfl (by decide) (by decide +kernel)
+theorem okF_7 : editsOK (⟨.short 7, .wide 0, 172, 10⟩ : InteriorEdge).newF (sF ⟨.short 7, .wide 0, 172, 10⟩) = true := by
+  rw [show sF ⟨.short 7, .wide 0, 172, 10⟩ = [Ed.p ⟨0, 169, 210, 972, 1570, 1571, 973, 1556, 368⟩] from rfl]
+  exact Shadow20.MergeCut.rpEditsOK_newF _ (by decide) _ 122 rfl (by decide) (by decide +kernel)
+theorem okF_8 : editsOK (⟨.wide 0, .wide 1, 162, 10⟩ : InteriorEdge).newF (sF ⟨.wide 0, .wide 1, 162, 10⟩) = true := by
+  rw [show sF ⟨.wide 0, .wide 1, 162, 10⟩ = [Ed.p ⟨0, 219, 275, 967, 1575, 1576, 968, 1556, 383⟩] from rfl]
+  exact Shadow20.MergeCut.rpEditsOK_newF _ (by decide) _ 157 rfl (by decide) (by decide +kernel)
+theorem okF_9 : editsOK (⟨.wide 1, .wide 2, 152, 10⟩ : InteriorEdge).newF (sF ⟨.wide 1, .wide 2, 152, 10⟩) = true := by
+  rw [show sF ⟨.wide 1, .wide 2, 152, 10⟩ = [Ed.p ⟨0, 219, 275, 957, 1575, 1576, 958, 1556, 393⟩] from rfl]
+  exact Shadow20.MergeCut.rpEditsOK_newF _ (by decide) _ 157 rfl (by decide) (by decide +kernel)
+theorem okF_10 : editsOK (⟨.wide 2, .wide 3, 142, 10⟩ : InteriorEdge).newF (sF ⟨.wide 2, .wide 3, 142, 10⟩) = true := by
+  rw [show sF ⟨.wide 2, .wide 3, 142, 10⟩ = [Ed.p ⟨0, 219, 275, 947, 1575, 1576, 948, 1556, 403⟩] from rfl]
+  exact Shadow20.MergeCut.rpEditsOK_newF _ (by decide) _ 157 rfl (by decide) (by decide +kernel)
+theorem okF_11 : editsOK (⟨.wide 3, .wide 4, 132, 10⟩ : InteriorEdge).newF (sF ⟨.wide 3, .wide 4, 132, 10⟩) = true := by
+  rw [show sF ⟨.wide 3, .wide 4, 132, 10⟩ = [Ed.p ⟨0, 219, 275, 937, 1575, 1576, 938, 1556, 413⟩] from rfl]
+  exact Shadow20.MergeCut.rpEditsOK_newF _ (by decide) _ 157 rfl (by decide) (by decide +kernel)
+theorem okF_12 : editsOK (⟨.wide 4, .wide 5, 122, 10⟩ : InteriorEdge).newF (sF ⟨.wide 4, .wide 5, 122, 10⟩) = true := by
+  rw [show sF ⟨.wide 4, .wide 5, 122, 10⟩ = [Ed.p ⟨0, 219, 275, 927, 1575, 1576, 928, 1556, 423⟩] from rfl]
+  exact Shadow20.MergeCut.rpEditsOK_newF _ (by decide) _ 157 rfl (by decide) (by decide +kernel)
+theorem okF_13 : editsOK (⟨.wide 5, .wide 6, 112, 10⟩ : InteriorEdge).newF (sF ⟨.wide 5, .wide 6, 112, 10⟩) = true := by
+  rw [show sF ⟨.wide 5, .wide 6, 112, 10⟩ = [Ed.p ⟨0, 219, 275, 917, 1575, 1576, 918, 1556, 433⟩] from rfl]
+  exact Shadow20.MergeCut.rpEditsOK_newF _ (by decide) _ 157 rfl (by decide) (by decide +kernel)
+theorem okF_14 : editsOK (⟨.wide 6, .wide 7, 102, 10⟩ : InteriorEdge).newF (sF ⟨.wide 6, .wide 7, 102, 10⟩) = true := by
+  rw [show sF ⟨.wide 6, .wide 7, 102, 10⟩ = [Ed.p ⟨0, 219, 275, 907, 1575, 1576, 908, 1556, 443⟩] from rfl]
+  exact Shadow20.MergeCut.rpEditsOK_newF _ (by decide) _ 157 rfl (by decide) (by decide +kernel)
+theorem okF_15 : editsOK (⟨.wide 7, .wide 8, 92, 10⟩ : InteriorEdge).newF (sF ⟨.wide 7, .wide 8, 92, 10⟩) = true := by
+  rw [show sF ⟨.wide 7, .wide 8, 92, 10⟩ = [Ed.p ⟨0, 219, 275, 897, 1575, 1576, 898, 1556, 453⟩] from rfl]
+  exact Shadow20.MergeCut.rpEditsOK_newF _ (by decide) _ 157 rfl (by decide) (by decide +kernel)
+theorem okF_16 : editsOK (⟨.wide 8, .wide 9, 82, 10⟩ : InteriorEdge).newF (sF ⟨.wide 8, .wide 9, 82, 10⟩) = true := by
+  rw [show sF ⟨.wide 8, .wide 9, 82, 10⟩ = [Ed.p ⟨0, 219, 275, 887, 1575, 1576, 888, 1556, 463⟩] from rfl]
+  exact Shadow20.MergeCut.rpEditsOK_newF _ (by decide) _ 157 rfl (by decide) (by decide +kernel)
+theorem okF_17 : editsOK (⟨.wide 9, .end15 0, 72, 8⟩ : InteriorEdge).newF (sF ⟨.wide 9, .end15 0, 72, 8⟩) = true := by
+  rw [show sF ⟨.wide 9, .end15 0, 72, 8⟩ = [Ed.p ⟨0, 219, 275, 877, 1575, 1576, 878, 1556, 473⟩] from rfl]
+  exact Shadow20.MergeCut.rpEditsOK_newF _ (by decide) _ 157 rfl (by decide) (by decide +kernel)
+theorem okF_18 : editsOK (⟨.end15 0, .end15 1, 65, 7⟩ : InteriorEdge).newF (sF ⟨.end15 0, .end15 1, 65, 7⟩) = true := by
+  rw [show sF ⟨.end15 0, .end15 1, 65, 7⟩ = [Ed.p ⟨0, 169, 210, 865, 1570, 1571, 866, 1556, 476⟩] from rfl]
+  exact Shadow20.MergeCut.rpEditsOK_newF _ (by decide) _ 122 rfl (by decide) (by decide +kernel)
+theorem okF_19 : editsOK (⟨.end15 1, .end15 2, 57, 8⟩ : InteriorEdge).newF (sF ⟨.end15 1, .end15 2, 57, 8⟩) = true := by
+  rw [show sF ⟨.end15 1, .end15 2, 57, 8⟩ = [Ed.p ⟨0, 169, 210, 857, 1570, 1571, 858, 1556, 483⟩] from rfl]
+  exact Shadow20.MergeCut.rpEditsOK_newF _ (by decide) _ 122 rfl (by decide) (by decide +kernel)
+theorem okF_20 : editsOK (⟨.end15 2, .end15 3, 50, 7⟩ : InteriorEdge).newF (sF ⟨.end15 2, .end15 3, 50, 7⟩) = true := by
+  rw [show sF ⟨.end15 2, .end15 3, 50, 7⟩ = [Ed.p ⟨0, 169, 210, 850, 1570, 1571, 851, 1556, 491⟩] from rfl]
+  exact Shadow20.MergeCut.rpEditsOK_newF _ (by decide) _ 122 rfl (by decide) (by decide +kernel)
+theorem okF : ∀ e ∈ interiorEdges, editsOK e.newF (sF e) = true := by
+  intro e he
+  simp only [interiorEdges, List.mem_cons, List.not_mem_nil, or_false] at he
+  rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  exacts [okF_0, okF_1, okF_2, okF_3, okF_4, okF_5, okF_6, okF_7, okF_8, okF_9, okF_10, okF_11, okF_12, okF_13, okF_14, okF_15, okF_16, okF_17, okF_18, okF_19, okF_20]
+theorem okP (d : Bool) : editsOK (interiorPrefixF d) sP = true := by
+  cases d <;> exact rpEditsOK_p _ _ 172 (by decide) (by decide) (by decide +kernel)
+
+theorem newFY_cut (e : InteriorEdge) (he : e ∈ interiorEdges) :
+    CutM (newFY e).flatten e.newF.flatten (sF e).length := edits_cut _ _ (okF e he)
+
+def edgesFY (d : Bool) (es : List InteriorEdge) : List Program :=
+  es.flatMap (fun e => newFY e ++ interiorBodyF d e.right)
+
+def nF (es : List InteriorEdge) : Nat := (es.map (fun e => (sF e).length)).sum
+theorem edgesFY_cut (d : Bool) (es : List InteriorEdge) (hs : ∀ e ∈ es, e ∈ interiorEdges) :
+    CutM (edgesFY d es).flatten (es.flatMap (fun e => e.newF ++ interiorBodyF d e.right)).flatten (nF es) :=
+  cutM_flatMap _ _ _ es (fun e he => ((cutM_appL (newFY_cut e (hs e he)) (cutM_reflL _))).cast (by omega))
+
+/-! ### Membership of the walk edge lists -/
+
+theorem mem_pre : ∀ e ∈ ePre, e ∈ interiorEdges := fun _ h => List.mem_of_mem_take h
+theorem mem_mid : ∀ e ∈ eMid, e ∈ interiorEdges := fun _ h => List.mem_of_mem_drop (List.mem_of_mem_take h)
+theorem mem_to395 : ∀ e ∈ eTo395, e ∈ interiorEdges :=
+  fun _ h => List.mem_of_mem_drop (List.mem_of_mem_take h)
+theorem mem_to395TailR : ∀ e ∈ eTo395Tail.reverse, e ∈ interiorEdges :=
+  fun _ h => List.mem_of_mem_drop (List.mem_of_mem_take (List.mem_reverse.mp h))
+theorem mem_to425 : ∀ e ∈ eTo425, e ∈ interiorEdges := fun _ h => List.mem_of_mem_drop h
+theorem mem_to425TailR : ∀ e ∈ eTo425Tail.reverse, e ∈ interiorEdges :=
+  fun _ h => List.mem_of_mem_drop (List.mem_reverse.mp h)
+theorem mem_preR : ∀ e ∈ ePre.reverse, e ∈ interiorEdges :=
+  fun _ h => List.mem_of_mem_take (List.mem_reverse.mp h)
+theorem mem_e45 : e45 ∈ interiorEdges := by decide
+theorem mem_e56 : e56 ∈ interiorEdges := by decide
+theorem mem_e34 : (⟨.short 3, .short 4, 202, 8⟩ : InteriorEdge) ∈ interiorEdges := by decide
+theorem mem_e23 : (⟨.short 2, .short 3, 210, 7⟩ : InteriorEdge) ∈ interiorEdges := by decide
+theorem mem_e12 : (⟨.short 1, .short 2, 217, 8⟩ : InteriorEdge) ∈ interiorEdges := by decide
+
+/-! ### The edited walk block lists -/
+
+def t395F_L1Y : List Program := edits (interiorPrefixF true) sP ++ edgesFY true ePre
+def t395F_L2Y : List Program := [Shadow7.routed ⟨5, by decide⟩ 1 14] ++ edgesFY true eTo395
+def f425F_L1Y : List Program := edits (interiorPrefixF false) sP ++ edgesFY false ePre
+def f425F_L2Y : List Program :=
+  [Shadow7.routed ⟨5, by decide⟩ 1 14] ++ edgesFY false eTo425 ++ forwardSuffixX false
+def midF_LY (d : Bool) : List Program :=
+  edgesFY d eMid ++ newFY e45 ++ [Shadow20.MixedWindow.packW d 120 110, Shadow7.archiveLoadP ⟨4, by decide⟩ d]
+
+/-! ### Cuts of the edited lists -/
+
+theorem t395F_L1Y_cut : CutM t395F_L1Y.flatten t395F_L1.flatten (sP.length + nF ePre) :=
+  cutM_appL (edits_cut _ _ (okP true)) (edgesFY_cut true ePre mem_pre)
+
+theorem t395F_L2Y_cut : CutM t395F_L2Y.flatten t395F_L2.flatten (0 + nF eTo395) :=
+  cutM_appL (cutM_reflL _) (edgesFY_cut true eTo395 mem_to395)
+
+theorem f425F_L1Y_cut : CutM f425F_L1Y.flatten f425F_L1.flatten (sP.length + nF ePre) :=
+  cutM_appL (edits_cut _ _ (okP false)) (edgesFY_cut false ePre mem_pre)
+
+theorem f425F_L2Y_cut : CutM f425F_L2Y.flatten f425F_L2.flatten (0 + nF eTo425 + 0) :=
+  cutM_appL (cutM_appL (cutM_reflL _) (edgesFY_cut false eTo425 mem_to425)) (cutM_reflL _)
+
+theorem midF_LY_cut (d : Bool) : CutM (midF_LY d).flatten (midF_L d).flatten (nF eMid + (sF e45).length + 0) :=
+  cutM_appL (cutM_appL (edgesFY_cut d eMid mem_mid) (newFY_cut e45 mem_e45)) (cutM_reflL _)
+
+end ECDSAAdd.Entrant.W3_Readout
+
+end
+
+/-! ## Readout-moving cut: the `newR` sites of the 21 MergeCut interior edges -/
+
+section
+/-! Readout cuts in the W3 walks, checked once per interior edge (the edge pieces do not depend on `d`). -/
+
+set_option autoImplicit false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 100000
+
+open private ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR
+  from ECDSAAdd.Submission.Entrant.MainM0
+
+namespace ECDSAAdd.Entrant.W3_Readout
+open ECDSAAdd Arithmetic Challenge
+open ECDSAAdd.Entrant.StairPacket
+open ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut (InteriorEdge interiorEdges interiorPrefixF interiorBodyF
+  interiorPrefixR interiorBodyR interiorSuffixR forwardSuffixX)
+open ECDSAAdd.Entrant.ReadoutCut
+
+def tabR : List (InteriorEdge × List Ed) :=
+  [((⟨.short 0, .short 1, 225, 7⟩ : InteriorEdge), [Ed.x ⟨2, 277, 286, 294, 1019, 1564, 1565, 1020, 1556, 310⟩]),
+   ((⟨.short 1, .short 2, 217, 8⟩ : InteriorEdge), [Ed.x ⟨2, 334, 344, 353, 1012, 1565, 1566, 1013, 1556, 318⟩]),
+   ((⟨.short 2, .short 3, 210, 7⟩ : InteriorEdge), [Ed.x ⟨2, 382, 391, 399, 1004, 1564, 1565, 1005, 1556, 325⟩]),
+   ((⟨.short 3, .short 4, 202, 8⟩ : InteriorEdge), [Ed.x ⟨2, 439, 449, 458, 997, 1565, 1566, 998, 1556, 333⟩]),
+   ((⟨.short 4, .short 5, 195, 7⟩ : InteriorEdge), [Ed.x ⟨2, 487, 496, 504, 989, 1564, 1565, 990, 1556, 340⟩]),
+   ((⟨.short 5, .short 6, 187, 8⟩ : InteriorEdge), [Ed.x ⟨2, 544, 554, 563, 982, 1565, 1566, 983, 1556, 348⟩]),
+   ((⟨.short 6, .short 7, 180, 7⟩ : InteriorEdge), [Ed.x ⟨2, 592, 601, 609, 974, 1564, 1565, 975, 1556, 355⟩]),
+   ((⟨.short 7, .wide 0, 172, 10⟩ : InteriorEdge), [Ed.x ⟨2, 651, 663, 674, 969, 1567, 1568, 970, 1556, 365⟩]),
+   ((⟨.wide 0, .wide 1, 162, 10⟩ : InteriorEdge), [Ed.x ⟨2, 736, 748, 759, 959, 1567, 1568, 960, 1556, 375⟩]),
+   ((⟨.wide 1, .wide 2, 152, 10⟩ : InteriorEdge), [Ed.x ⟨2, 806, 818, 829, 949, 1567, 1568, 950, 1556, 385⟩]),
+   ((⟨.wide 2, .wide 3, 142, 10⟩ : InteriorEdge), [Ed.x ⟨2, 869, 881, 892, 939, 1567, 1568, 940, 1556, 395⟩]),
+   ((⟨.wide 3, .wide 4, 132, 10⟩ : InteriorEdge), [Ed.x ⟨2, 939, 951, 962, 929, 1567, 1568, 930, 1556, 405⟩]),
+   ((⟨.wide 4, .wide 5, 122, 10⟩ : InteriorEdge), [Ed.x ⟨2, 942, 954, 965, 919, 1567, 1568, 920, 1556, 415⟩]),
+   ((⟨.wide 5, .wide 6, 112, 10⟩ : InteriorEdge), [Ed.x ⟨2, 872, 884, 895, 909, 1567, 1568, 910, 1556, 425⟩]),
+   ((⟨.wide 6, .wide 7, 102, 10⟩ : InteriorEdge), [Ed.x ⟨2, 806, 818, 829, 899, 1567, 1568, 900, 1556, 435⟩]),
+   ((⟨.wide 7, .wide 8, 92, 10⟩ : InteriorEdge), [Ed.x ⟨2, 736, 748, 759, 889, 1567, 1568, 890, 1556, 445⟩]),
+   ((⟨.wide 8, .wide 9, 82, 10⟩ : InteriorEdge), [Ed.x ⟨2, 666, 678, 689, 879, 1567, 1568, 880, 1556, 455⟩]),
+   ((⟨.wide 9, .end15 0, 72, 8⟩ : InteriorEdge), [Ed.x ⟨2, 594, 604, 613, 867, 1565, 1566, 868, 1556, 463⟩]),
+   ((⟨.end15 0, .end15 1, 65, 7⟩ : InteriorEdge), [Ed.x ⟨2, 526, 535, 543, 859, 1564, 1565, 860, 1556, 470⟩]),
+   ((⟨.end15 1, .end15 2, 57, 8⟩ : InteriorEdge), [Ed.x ⟨2, 478, 488, 497, 852, 1565, 1566, 853, 1556, 478⟩]),
+   ((⟨.end15 2, .end15 3, 50, 7⟩ : InteriorEdge), [Ed.x ⟨2, 421, 430, 438, 844, 1564, 1565, 845, 1556, 485⟩])]
+def sR (e : InteriorEdge) : List Ed := ((tabR.find? (fun p => p.1 == e)).map Prod.snd).getD []
+
+def newRY (e : InteriorEdge) : List Program := edits e.newR (sR e)
+
+theorem okR_0 : editsOK (⟨.short 0, .short 1, 225, 7⟩ : InteriorEdge).newR (sR ⟨.short 0, .short 1, 225, 7⟩) = true :=
+  rpEditsOK_x _ _ 222 (by decide) (by decide) (by decide +kernel)
+theorem okR_1 : editsOK (⟨.short 1, .short 2, 217, 8⟩ : InteriorEdge).newR (sR ⟨.short 1, .short 2, 217, 8⟩) = true :=
+  rpEditsOK_x _ _ 268 (by decide) (by decide) (by decide +kernel)
+theorem okR_2 : editsOK (⟨.short 2, .short 3, 210, 7⟩ : InteriorEdge).newR (sR ⟨.short 2, .short 3, 210, 7⟩) = true :=
+  rpEditsOK_x _ _ 312 (by decide) (by decide) (by decide +kernel)
+theorem okR_3 : editsOK (⟨.short 3, .short 4, 202, 8⟩ : InteriorEdge).newR (sR ⟨.short 3, .short 4, 202, 8⟩) = true :=
+  rpEditsOK_x _ _ 358 (by decide) (by decide) (by decide +kernel)
+theorem okR_4 : editsOK (⟨.short 4, .short 5, 195, 7⟩ : InteriorEdge).newR (sR ⟨.short 4, .short 5, 195, 7⟩) = true :=
+  rpEditsOK_x _ _ 402 (by decide) (by decide) (by decide +kernel)
+theorem okR_5 : editsOK (⟨.short 5, .short 6, 187, 8⟩ : InteriorEdge).newR (sR ⟨.short 5, .short 6, 187, 8⟩) = true :=
+  rpEditsOK_x _ _ 448 (by decide) (by decide) (by decide +kernel)
+theorem okR_6 : editsOK (⟨.short 6, .short 7, 180, 7⟩ : InteriorEdge).newR (sR ⟨.short 6, .short 7, 180, 7⟩) = true :=
+  rpEditsOK_x _ _ 492 (by decide) (by decide) (by decide +kernel)
+theorem okR_7 : editsOK (⟨.short 7, .wide 0, 172, 10⟩ : InteriorEdge).newR (sR ⟨.short 7, .wide 0, 172, 10⟩) = true :=
+  rpEditsOK_x _ _ 534 (by decide) (by decide) (by decide +kernel)
+theorem okR_8 : editsOK (⟨.wide 0, .wide 1, 162, 10⟩ : InteriorEdge).newR (sR ⟨.wide 0, .wide 1, 162, 10⟩) = true :=
+  rpEditsOK_x _ _ 609 (by decide) (by decide) (by decide +kernel)
+theorem okR_9 : editsOK (⟨.wide 1, .wide 2, 152, 10⟩ : InteriorEdge).newR (sR ⟨.wide 1, .wide 2, 152, 10⟩) = true :=
+  rpEditsOK_x _ _ 669 (by decide) (by decide) (by decide +kernel)
+theorem okR_10 : editsOK (⟨.wide 2, .wide 3, 142, 10⟩ : InteriorEdge).newR (sR ⟨.wide 2, .wide 3, 142, 10⟩) = true :=
+  rpEditsOK_x _ _ 723 (by decide) (by decide) (by decide +kernel)
+theorem okR_11 : editsOK (⟨.wide 3, .wide 4, 132, 10⟩ : InteriorEdge).newR (sR ⟨.wide 3, .wide 4, 132, 10⟩) = true :=
+  rpEditsOK_x _ _ 783 (by decide) (by decide) (by decide +kernel)
+theorem okR_12 : editsOK (⟨.wide 4, .wide 5, 122, 10⟩ : InteriorEdge).newR (sR ⟨.wide 4, .wide 5, 122, 10⟩) = true :=
+  rpEditsOK_x _ _ 786 (by decide) (by decide) (by decide +kernel)
+theorem okR_13 : editsOK (⟨.wide 5, .wide 6, 112, 10⟩ : InteriorEdge).newR (sR ⟨.wide 5, .wide 6, 112, 10⟩) = true :=
+  rpEditsOK_x _ _ 726 (by decide) (by decide) (by decide +kernel)
+theorem okR_14 : editsOK (⟨.wide 6, .wide 7, 102, 10⟩ : InteriorEdge).newR (sR ⟨.wide 6, .wide 7, 102, 10⟩) = true :=
+  rpEditsOK_x _ _ 669 (by decide) (by decide) (by decide +kernel)
+theorem okR_15 : editsOK (⟨.wide 7, .wide 8, 92, 10⟩ : InteriorEdge).newR (sR ⟨.wide 7, .wide 8, 92, 10⟩) = true :=
+  rpEditsOK_x _ _ 609 (by decide) (by decide) (by decide +kernel)
+theorem okR_16 : editsOK (⟨.wide 8, .wide 9, 82, 10⟩ : InteriorEdge).newR (sR ⟨.wide 8, .wide 9, 82, 10⟩) = true :=
+  rpEditsOK_x _ _ 549 (by decide) (by decide) (by decide +kernel)
+theorem okR_17 : editsOK (⟨.wide 9, .end15 0, 72, 8⟩ : InteriorEdge).newR (sR ⟨.wide 9, .end15 0, 72, 8⟩) = true :=
+  rpEditsOK_x _ _ 493 (by decide) (by decide) (by decide +kernel)
+theorem okR_18 : editsOK (⟨.end15 0, .end15 1, 65, 7⟩ : InteriorEdge).newR (sR ⟨.end15 0, .end15 1, 65, 7⟩) = true :=
+  rpEditsOK_x _ _ 436 (by decide) (by decide) (by decide +kernel)
+theorem okR_19 : editsOK (⟨.end15 1, .end15 2, 57, 8⟩ : InteriorEdge).newR (sR ⟨.end15 1, .end15 2, 57, 8⟩) = true :=
+  rpEditsOK_x _ _ 392 (by decide) (by decide) (by decide +kernel)
+theorem okR_20 : editsOK (⟨.end15 2, .end15 3, 50, 7⟩ : InteriorEdge).newR (sR ⟨.end15 2, .end15 3, 50, 7⟩) = true :=
+  rpEditsOK_x _ _ 346 (by decide) (by decide) (by decide +kernel)
+theorem okR : ∀ e ∈ interiorEdges, editsOK e.newR (sR e) = true := by
+  intro e he
+  simp only [interiorEdges, List.mem_cons, List.not_mem_nil, or_false] at he
+  rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  exacts [okR_0, okR_1, okR_2, okR_3, okR_4, okR_5, okR_6, okR_7, okR_8, okR_9, okR_10, okR_11, okR_12, okR_13, okR_14, okR_15, okR_16, okR_17, okR_18, okR_19, okR_20]
+theorem newRY_cut (e : InteriorEdge) (he : e ∈ interiorEdges) :
+    CutM (newRY e).flatten e.newR.flatten (sR e).length := edits_cut _ _ (okR e he)
+
+def edgesRY (d : Bool) (es : List InteriorEdge) : List Program :=
+  es.flatMap (fun e => newRY e ++ interiorBodyR d e.left)
+
+def nR (es : List InteriorEdge) : Nat := (es.map (fun e => (sR e).length)).sum
+
+theorem edgesRY_cut (d : Bool) (es : List InteriorEdge) (hs : ∀ e ∈ es, e ∈ interiorEdges) :
+    CutM (edgesRY d es).flatten (es.flatMap (fun e => e.newR ++ interiorBodyR d e.left)).flatten (nR es) :=
+  cutM_flatMap _ _ _ es (fun e he => ((cutM_appL (newRY_cut e (hs e he)) (cutM_reflL _))).cast (by omega))
+
+def t395R_L1Y : List Program :=
+  interiorBodyR true (.end15 1) ++ edgesRY true eTo395Tail.reverse ++ newRY e56 ++
+    [TickCut.Hosted.unroutedHigh ⟨5, by decide⟩ 1 14]
+def t395R_L2Y : List Program := interiorBodyR true (.short 1) ++ edgesRY true ePre.reverse ++ interiorSuffixR
+def f425R_L1Y : List Program :=
+  interiorPrefixR false ++ edgesRY false eTo425Tail.reverse ++ newRY e56 ++
+    [TickCut.Hosted.unroutedHigh ⟨5, by decide⟩ 1 14]
+def f425R_L2Y : List Program := interiorBodyR false (.short 1) ++ edgesRY false ePre.reverse ++ interiorSuffixR
+def midR_LY (d : Bool) : List Program :=
+  [Shadow7.archiveRestoreP ⟨4, by decide⟩ d, Shadow20.MixedWindow.unpackW d 120 110] ++
+    newRY e45 ++ interiorBodyR d (.short 4) ++
+    newRY ⟨.short 3, .short 4, 202, 8⟩ ++ interiorBodyR d (.short 3) ++
+    newRY ⟨.short 2, .short 3, 210, 7⟩ ++ interiorBodyR d (.short 2) ++
+    newRY ⟨.short 1, .short 2, 217, 8⟩
+
+theorem t395R_L1Y_cut :
+    CutM t395R_L1Y.flatten t395R_L1.flatten (0 + nR eTo395Tail.reverse + (sR e56).length + 0) :=
+  cutM_appL (cutM_appL (cutM_appL (cutM_reflL _) (edgesRY_cut true _ mem_to395TailR)) (newRY_cut e56 mem_e56))
+    (cutM_reflL _)
+
+theorem t395R_L2Y_cut : CutM t395R_L2Y.flatten t395R_L2.flatten (0 + nR ePre.reverse + 0) :=
+  cutM_appL (cutM_appL (cutM_reflL _) (edgesRY_cut true _ mem_preR)) (cutM_reflL _)
+
+theorem f425R_L1Y_cut :
+    CutM f425R_L1Y.flatten f425R_L1.flatten (0 + nR eTo425Tail.reverse + (sR e56).length + 0) :=
+  cutM_appL (cutM_appL (cutM_appL (cutM_reflL _) (edgesRY_cut false _ mem_to425TailR)) (newRY_cut e56 mem_e56))
+    (cutM_reflL _)
+
+theorem f425R_L2Y_cut : CutM f425R_L2Y.flatten f425R_L2.flatten (0 + nR ePre.reverse + 0) :=
+  cutM_appL (cutM_appL (cutM_reflL _) (edgesRY_cut false _ mem_preR)) (cutM_reflL _)
+
+theorem midR_LY_cut (d : Bool) : CutM (midR_LY d).flatten (midR_L d).flatten
+    (0 + (sR e45).length + 0 + (sR ⟨.short 3, .short 4, 202, 8⟩).length + 0 +
+      (sR ⟨.short 2, .short 3, 210, 7⟩).length + 0 + (sR ⟨.short 1, .short 2, 217, 8⟩).length) :=
+  cutM_appL (cutM_appL (cutM_appL (cutM_appL (cutM_appL (cutM_appL (cutM_appL (cutM_reflL _)
+    (newRY_cut e45 mem_e45)) (cutM_reflL _)) (newRY_cut _ mem_e34)) (cutM_reflL _)) (newRY_cut _ mem_e23))
+    (cutM_reflL _)) (newRY_cut _ mem_e12)
+
+end ECDSAAdd.Entrant.W3_Readout
+
+end
+
+/-! Readout cuts in the exit-450-only blocks of the false walk (edge34P / edge45P / leaveXE5 / headNew450R). -/
+
+section
+set_option autoImplicit false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 100000
+
+open private ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR
+  from ECDSAAdd.Submission.Entrant.MainM0
+
+namespace ECDSAAdd.Entrant.W3_Readout
+open ECDSAAdd Arithmetic Challenge
+open ECDSAAdd.Entrant.StairPacket
+open ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut (edge34P edge45P exitNew450F headNew450R PEdge.newF PEdge.newR)
+open ECDSAAdd.Entrant.ReadoutCut
+
+def sE34F : List Ed := [Ed.p ⟨0, 169, 210, 842, 1570, 1571, 843, 1556, 498⟩]
+def sE45F : List Ed := [Ed.p ⟨0, 169, 210, 835, 1570, 1571, 836, 1556, 506⟩]
+def sExitF : List Ed := [Ed.p ⟨0, 114, 140, 828, 1565, 1566, 829, 1556, 509⟩]
+def sHeadR : List Ed :=
+  [Ed.p ⟨2, 312, 377, 847, 1576, 1577, 848, 1602, 528⟩, Ed.x ⟨4, 243, 250, 256, 825, 1562, 1563, 826, 1556, 506⟩]
+def sE45R : List Ed := [Ed.x ⟨2, 317, 327, 336, 830, 1565, 1566, 831, 1556, 501⟩]
+def sE34R : List Ed := [Ed.x ⟨2, 373, 383, 392, 837, 1565, 1566, 838, 1556, 493⟩]
+
+/-- Block `0` of a `PEdge`'s `newF`, its cut index through `rpCutIdx` (`e`, `x` free: no closed length). -/
+theorem rpPEdge_blk0 (e : Shadow20.MergeCut.PEdge) (x : Nat) : e.newF.getD 0 [] =
+    e.leaveF.take (rpCutIdx e.leaveF e.fClose.length (3 * e.count) x) ++ (e.fFused ++ e.fClose) := rfl
+
+theorem rpE34F_take : (edge34P.newF.getD 0 []).take 211 =
+    (Shadow15End.leaveP15E Shadow20.MixedWindow425.e3).take 211 := by
+  rw [rpPEdge_blk0 edge34P 0]
+  exact rpTake_cut _ _ _ (Shadow20.MixedFredCut425.K15E Shadow20.MixedWindow425.e3) _ _ _ _
+    ((show edge34P.leaveF = Shadow20.MixedFredCut425.leave15EC Shadow20.MixedWindow425.e3 from rfl).trans
+      (by unfold Shadow20.MixedFredCut425.leave15EC; rfl)) rfl (rpLe_of_take (by decide +kernel))
+
+theorem rpE45F_take : (edge45P.newF.getD 0 []).take 211 =
+    (Shadow15End.leaveP15E Shadow20.MixedWindow425.e4).take 211 := by
+  rw [rpPEdge_blk0 edge45P 0]
+  exact rpTake_cut _ _ _ (Shadow20.MixedFredCut425.K15E Shadow20.MixedWindow425.e4) _ _ _ _
+    ((show edge45P.leaveF = Shadow20.MixedFredCut425.leave15EC Shadow20.MixedWindow425.e4 from rfl).trans
+      (by unfold Shadow20.MixedFredCut425.leave15EC; rfl)) rfl (rpLe_of_take (by decide +kernel))
+
+theorem rpLenE5 (x : Nat) : Shadow20.MergeCut.leaveA_lenE5 =
+    rpCutIdx Shadow20.MixedWindow450.leaveE5C Shadow20.MixedWindow450.KE5 15 x := rfl
+
+theorem rpExitF_take : (exitNew450F.getD 0 []).take 141 = Shadow10End.leaveE5.take 141 := by
+  unfold exitNew450F
+  rw [List.getD_cons_zero]
+  unfold Shadow20.MergeCut.leaveXE5 Shadow20.MergeCut.leaveAE5
+  rw [rpLenE5 0]
+  exact rpTake_cut _ _ _ _ _ _ _ _ (by unfold Shadow20.MixedWindow450.leaveE5C; rfl) rfl
+    (rpLe_of_take (by decide +kernel))
+
+theorem okHeadR : editsOK headNew450R sHeadR = true :=
+  rpEditsOK_px _ _ _ 244 197 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide +kernel)
+    (by decide +kernel)
+theorem okE45R : editsOK edge45P.newR sE45R = true :=
+  rpEditsOK_x _ _ 254 (by decide) (by decide) (by decide +kernel)
+theorem okE34R : editsOK edge34P.newR sE34R = true :=
+  rpEditsOK_x _ _ 302 (by decide) (by decide) (by decide +kernel)
+theorem okExitF : editsOK exitNew450F sExitF = true := by
+  have h0 : siteOK (exitNew450F.getD 0 []) 114 140 828 1565 1566 829 1556 509 = true := by
+    apply siteOK_of_take
+    rw [rpExitF_take]
+    exact rpSiteOK_window (k := 84) (by decide) (by decide +kernel)
+  simp only [editsOK, sExitF, Ed.k, Ed.ok, Site.ok, Bool.and_true, Bool.and_eq_true, decide_eq_true_eq]
+  exact ⟨by simp [exitNew450F], h0⟩
+theorem okE45F : editsOK edge45P.newF sE45F = true := by
+  have h0 : siteOK (edge45P.newF.getD 0 []) 169 210 835 1570 1571 836 1556 506 = true := by
+    apply siteOK_of_take
+    rw [rpE45F_take]
+    exact rpSiteOK_window (k := 122) (by decide) (by decide +kernel)
+  simp only [editsOK, sE45F, Ed.k, Ed.ok, Site.ok, Bool.and_true, Bool.and_eq_true, decide_eq_true_eq]
+  exact ⟨by simp [Shadow20.MergeCut.PEdge.newF], h0⟩
+theorem okE34F : editsOK edge34P.newF sE34F = true := by
+  have h0 : siteOK (edge34P.newF.getD 0 []) 169 210 842 1570 1571 843 1556 498 = true := by
+    apply siteOK_of_take
+    rw [rpE34F_take]
+    exact rpSiteOK_window (k := 122) (by decide) (by decide +kernel)
+  simp only [editsOK, sE34F, Ed.k, Ed.ok, Site.ok, Bool.and_true, Bool.and_eq_true, decide_eq_true_eq]
+  exact ⟨by simp [Shadow20.MergeCut.PEdge.newF], h0⟩
+
+end ECDSAAdd.Entrant.W3_Readout
+
+end
+
+/-! ## Readout-moving cut: lift to the walks and the entry -/
+
+section
+/-! The readout cuts lifted through the exit-395 true walks (`walkTrue395FX` / `walkTrue395RX`):
+    39 sites in the merged walks plus one site each in `leaveXV` and `unleaveXV`. -/
+
+set_option autoImplicit false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 100000
+
+open private ECDSAAdd.Entrant.W3_ContractsA.sound_walkTrue395 from ECDSAAdd.Submission.Entrant.MainA
+
+namespace ECDSAAdd.Entrant.W3_Readout
+open ECDSAAdd Arithmetic Challenge RecordedQuantum MappedCompressed Secp256k1 BalancedField
+open Baselines ControlledPointLayout CompressedPointDialog
+open StairPhysicalLayout StairSiteAvoidance Stair44PointMap Stair44Outer
+open StairConcreteAssembly StairPacket
+open W3_Roles W3_Walk395 W3_OuterSquare W3_Assembly
+open ECDSAAdd.Entrant.ReadoutCut
+
+theorem cutM_ofRel {k : Nat} {P Q : Program} (h : Shadow20.MergeCut.Rel k P Q) : CutM P Q k where
+  sim s m := ⟨m, h.run_eq m s⟩
+  phys := h.phys
+  wsub := h.wires_sub
+  tof := h.tc_eq
+  mle := le_of_eq h.mc_eq
+  slots := h.slots_le
+
+theorem cutM_phasePlace {n : Nat} {P Q : Program} (h : CutM P Q n)
+    (hQ : StairPhysicalV3.Sound Q) : CutM (phasePlace P) (phasePlace Q) n := by
+  have hw := StairRestSupport.placed_of_good (StairPhysicalV3.sound_phaseHost hQ).good
+  unfold phasePlace kernelPlace
+  exact CutM.renameOn _ (CutM.rename _ Rolling1588Lifetime.phaseHost.injective h)
+    (fun a ha b hb => StairPlacedDomain.wireFn2_injOn _ Baselines.layout_widths Baselines.layout_nodup
+      a (hw ha) b (hw hb))
+
+theorem cutM_rebind {P Q : Program} {n : Nat} (h : CutM P Q n) :
+    CutM (rebindShadow7Mid P) (rebindShadow7Mid Q) n := by
+  unfold rebindShadow7Mid
+  rw [StairArchiveInactive.hosts_eq, StairArchiveInactive.hosts_eq]
+  exact CutM.rename _ (StairArchiveInactive.rebinder _ _).injective h
+
+/-! ### The true walks -/
+
+theorem mixedTrue395Pre_eq :
+    mixedTrue395Pre = t395F_L1.flatten ++ rebindShadow7Mid (midF_L true).flatten ++ t395F_L2.flatten := rfl
+
+theorem mixedTrue395RSuf_eq :
+    mixedTrue395RSuf = t395R_L1.flatten ++ rebindShadow7Mid (midR_L true).flatten ++ t395R_L2.flatten := rfl
+
+def preT395FY : Program :=
+  t395F_L1Y.flatten ++ rebindShadow7Mid (midF_LY true).flatten ++ t395F_L2Y.flatten
+
+def sufT395RY : Program :=
+  t395R_L1Y.flatten ++ rebindShadow7Mid (midR_LY true).flatten ++ t395R_L2Y.flatten
+
+def nTF : Nat := (sP.length + nF ePre) + (nF eMid + (sF e45).length + 0) + (0 + nF eTo395)
+def nTR : Nat := (0 + nR eTo395Tail.reverse + (sR e56).length + 0) +
+  (0 + (sR e45).length + 0 + (sR ⟨.short 3, .short 4, 202, 8⟩).length + 0 +
+      (sR ⟨.short 2, .short 3, 210, 7⟩).length + 0 + (sR ⟨.short 1, .short 2, 217, 8⟩).length) +
+  (0 + nR ePre.reverse + 0)
+
+theorem preT395FY_cut : CutM preT395FY mixedTrue395Pre nTF := by
+  rw [mixedTrue395Pre_eq]
+  exact (t395F_L1Y_cut.app (cutM_rebind (midF_LY_cut true))).app t395F_L2Y_cut
+
+theorem sufT395RY_cut : CutM sufT395RY mixedTrue395RSuf nTR := by
+  rw [mixedTrue395RSuf_eq]
+  exact (t395R_L1Y_cut.app (cutM_rebind (midR_LY_cut true))).app t395R_L2Y_cut
+
+/-! ### The exit-395 pieces: one plain site in `leaveXV`, one X-variant site in `unleaveXV` -/
+
+theorem rpLenV (x : Nat) : Shadow20.MergeCut.Exit395.leaveA_lenV =
+    rpCutIdx (Shadow20.MixedFredCut425.leave15EC Shadow20.MixedWindow425.e1)
+      (Shadow20.MixedFredCut425.K15E Shadow20.MixedWindow425.e1) 24 x := rfl
+
+theorem rpLeaveXV_take : Shadow20.MergeCut.Exit395.leaveXV.take 211 =
+    (Shadow15End.leaveP15E Shadow20.MixedWindow425.e1).take 211 := by
+  unfold Shadow20.MergeCut.Exit395.leaveXV Shadow20.MergeCut.Exit395.leaveAV
+  rw [rpLenV 0]
+  exact rpTake_cut _ _ _ _ _ _ _ _ (by unfold Shadow20.MixedFredCut425.leave15EC; rfl) rfl
+    (rpLe_of_take (by decide +kernel))
+
+theorem okLeaveXV : siteOK Shadow20.MergeCut.Exit395.leaveXV 169 210 857 1570 1571 858 1556 483 = true := by
+  apply siteOK_of_take
+  rw [rpLeaveXV_take]
+  exact rpSiteOK_window (k := 122) (by decide) (by decide +kernel)
+
+theorem okUnleaveXV :
+    siteOKX Shadow20.MergeCut.Exit395.unleaveXV 478 488 497 852 1565 1566 853 1556 478 = true :=
+  rpSiteOKX_window (k := 392) (by decide) (by decide +kernel)
+
+def mixedTrue395FY : Program :=
+  preT395FY ++ (readAt Shadow20.MergeCut.Exit395.leaveXV 169 210 857 1570 858 1556 483 ++
+    (ParkEndpoint395.parkP395 ++
+    (Shadow20.MergeCut.Exit395.portalInvMV ++ (Shadow20.MergeCut.Exit395.tailTV ++
+      (Shadow20.MixedWindow.packW true 395 385 ++ Shadow7.exitLoadP 395 true)))))
+
+def mixedTrue395RY : Program :=
+  Shadow7.exitRestoreP 395 true ++ (Shadow20.MixedWindow.unpackW true 395 385 ++
+    (Shadow20.MergeCut.Exit395.headTV ++ (Shadow20.MergeCut.Exit395.portDV ++
+      (ParkEndpoint395.parkInvP395 ++
+        (readAtX Shadow20.MergeCut.Exit395.unleaveXV 478 488 497 852 1565 853 1556 478 ++ sufT395RY)))))
+
+theorem mixedTrue395FY_cut : CutM mixedTrue395FY mixedTrue395FX (nTF + 1) := by
+  unfold mixedTrue395FY mixedTrue395FX
+  exact (preT395FY_cut.app ((cutM_readout okLeaveXV).app (CutM.refl _))).cast (by omega)
+
+theorem mixedTrue395RY_cut : CutM mixedTrue395RY mixedTrue395RX (nTR + 1) := by
+  unfold mixedTrue395RY mixedTrue395RX
+  exact ((CutM.refl _).app ((CutM.refl _).app ((CutM.refl _).app ((CutM.refl _).app
+    ((CutM.refl _).app ((cutM_readoutX okUnleaveXV).app sufT395RY_cut)))))).cast (by omega)
+
+def walkTrue395FY : Program :=
+  renameProgram Stair44WalkMap.first (Rolling1588TickGap.forward true 1 15) ++
+  renameProgram Stair44WalkMap.rest (Rolling1588TickGap.forward true 16 29 ++ mixedTrue395FY)
+
+def walkTrue395RY : Program :=
+  renameProgram Stair44WalkMap.rest (mixedTrue395RY ++ Rolling1588.reverse true 16 29) ++
+  renameProgram Stair44WalkMap.first (Rolling1588.reverse true 1 15)
+
+theorem walkTrue395FY_cutX : CutM walkTrue395FY walkTrue395FX (nTF + 1) := by
+  unfold walkTrue395FY walkTrue395FX
+  exact ((CutM.refl _).app (CutM.rename _ Stair44WalkMap.rest.injective
+    ((CutM.refl _).app mixedTrue395FY_cut))).cast (by omega)
+
+theorem walkTrue395RY_cutX : CutM walkTrue395RY walkTrue395RX (nTR + 1) := by
+  unfold walkTrue395RY walkTrue395RX
+  exact ((CutM.rename _ Stair44WalkMap.rest.injective
+    (mixedTrue395RY_cut.app (CutM.refl _))).app (CutM.refl _)).cast (by omega)
+
+/-- `walkTrue395FX` is sound (it is `Rel`-below the sound `walkTrue395F`). -/
+theorem sound_of_relSR {k : Nat} {A B : Program} (h : Shadow20.MergeCut.Rel k A B)
+    (hB : StairPhysicalV3.Sound B) : StairPhysicalV3.Sound A :=
+  ⟨h.phys hB.physical, fun q hq => hB.good q (h.wires_sub hq)⟩
+
+theorem sound_walkTrue395FX : StairPhysicalV3.Sound walkTrue395FX :=
+  sound_of_relSR walkTrue395FX_rel ECDSAAdd.Entrant.W3_ContractsA.sound_walkTrue395.1
+
+/-- `walkTrue395RX` is sound (it is `Rel`-below the sound `walkTrue395R`). -/
+theorem sound_walkTrue395RX : StairPhysicalV3.Sound walkTrue395RX :=
+  sound_of_relSR walkTrue395RX_rel ECDSAAdd.Entrant.W3_ContractsA.sound_walkTrue395.2.1
+
+end ECDSAAdd.Entrant.W3_Readout
+
+end
+
+/-! ## Readout-moving cut on the exit-450 false walks
+
+`walkFalse450ExtF`: 25 sites (`interiorPrefixF`, the 21 interior edges' `newF`, `edge34P.newF[0]`,
+`edge45P.newF[0]`, `exitNew450F[0]`). `walkFalse450ExtR`: 25 sites (the 21 interior edges' `newR`,
+`headNew450R[2]`, `headNew450R[4]`, `edge45P.newR[2]`, `edge34P.newR[2]`). The reverse window is split at
+the same take/drop points as `W4_LateWalk480A` (`interiorRC450P_split4`). -/
+
+section
+set_option autoImplicit false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 100000
+
+open private ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR
+  from ECDSAAdd.Submission.Entrant.MainM0
+
+namespace ECDSAAdd.Entrant.W3_Readout
+open ECDSAAdd Arithmetic Challenge
+open ECDSAAdd.Entrant.StairPacket ECDSAAdd.Entrant.StairPacket.Shadow20
+open ECDSAAdd.Entrant.StairPacket.Shadow15End
+open ECDSAAdd.Entrant.StairPacket.Shadow20.MixedWindow425 (e3)
+open ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut (InteriorEdge interiorEdges interiorPrefixF interiorBodyF
+  interiorBodyR interiorSuffixR interiorRC450P reversePrefix450P headNew450R mid5R mid4R edge34P edge45P
+  mid4F mid5F exitNew450F)
+open ECDSAAdd.Entrant.W3_Walk395 (rebindShadow7Mid)
+open ECDSAAdd.Entrant.ReadoutCut
+
+attribute [local irreducible] ECDSAAdd.Entrant.StairPacket.Shadow20.MixedWindow450.leaveE5C
+  ECDSAAdd.Entrant.StairPacket.Shadow20.MixedWindow450.unleaveE5C
+
+/-! ### Forward: `forward450MPExt` = W3's 425 forward lists with the 450 suffix -/
+
+/-- `postOmit18F` with `edgesPost` written as `eTo425`. -/
+def post450F : List Program :=
+  [Shadow7.routed ⟨5, by decide⟩ 1 14] ++
+    eTo425.flatMap (fun e => e.newF ++ interiorBodyF false e.right) ++
+    (edge34P.newF ++ (mid4F ++ (edge45P.newF ++ mid5F))) ++ exitNew450F
+
+def post450FY : List Program :=
+  [Shadow7.routed ⟨5, by decide⟩ 1 14] ++ edgesFY false eTo425 ++
+    (edits edge34P.newF sE34F ++ (mid4F ++ (edits edge45P.newF sE45F ++ mid5F))) ++ edits exitNew450F sExitF
+
+theorem forward450MPExt_eqR :
+    W4_LateWalk480A.forward450MPExt =
+      f425F_L1.flatten ++ rebindShadow7Mid (midF_L false).flatten ++ post450F.flatten := rfl
+
+theorem post450FY_cut : CutM post450FY.flatten post450F.flatten
+    (0 + nF eTo425 + (sE34F.length + (0 + (sE45F.length + 0))) + sExitF.length) :=
+  cutM_appL (cutM_appL (cutM_appL (cutM_reflL _) (edgesFY_cut false eTo425 mem_to425))
+    (cutM_appL (edits_cut _ _ okE34F) (cutM_appL (cutM_reflL mid4F) (cutM_appL (edits_cut _ _ okE45F)
+      (cutM_reflL mid5F))))) (edits_cut _ _ okExitF)
+
+def forward450MPExtY : Program :=
+  f425F_L1Y.flatten ++ rebindShadow7Mid (midF_LY false).flatten ++ post450FY.flatten
+
+def nFF450 : Nat := (sP.length + nF ePre) + (nF eMid + (sF e45).length + 0) +
+  (0 + nF eTo425 + (sE34F.length + (0 + (sE45F.length + 0))) + sExitF.length)
+
+theorem nFF450_eq : nFF450 = 25 := by decide
+
+theorem forward450MPExtY_cut : CutM forward450MPExtY W4_LateWalk480A.forward450MPExt nFF450 := by
+  rw [forward450MPExt_eqR]
+  exact (f425F_L1Y_cut.app (cutM_rebind (midF_LY_cut false))).app post450FY_cut
+
+/-! ### Reverse: the take/drop slices of `interiorRC450P` -/
+
+/-- The three `e3` blocks after `reversePrefix450P`. -/
+def e3R : List Program :=
+  [TickCut15E.unrouted15EHigh e3 1 14, archiveRestoreP15E ⟨2, by decide⟩ false,
+   MixedWindow.unpackW false 410 400]
+
+def e34 : InteriorEdge := ⟨.short 3, .short 4, 202, 8⟩
+def e23 : InteriorEdge := ⟨.short 2, .short 3, 210, 7⟩
+def e12 : InteriorEdge := ⟨.short 1, .short 2, 217, 8⟩
+
+/-- `interiorRC450P[5..124)`: the 450 reverse head blocks, the `e3` blocks, edges 20..6, edge 5 and the
+    first block of `interiorBodyR false (.short 5)`. -/
+def x450R : List Program :=
+  (mid5R ++ (edge45P.newR ++ (mid4R ++ edge34P.newR))) ++ e3R ++
+    eTo425Tail.reverse.flatMap (fun e => e.newR ++ interiorBodyR false e.left) ++
+    e56.newR ++ [TickCut.Hosted.unroutedHigh ⟨5, by decide⟩ 1 14]
+
+def x450RY : List Program :=
+  (mid5R ++ (edits edge45P.newR sE45R ++ (mid4R ++ edits edge34P.newR sE34R))) ++ e3R ++
+    edgesRY false eTo425Tail.reverse ++ newRY e56 ++ [TickCut.Hosted.unroutedHigh ⟨5, by decide⟩ 1 14]
+
+theorem interiorRC450P_eqR : interiorRC450P =
+    (reversePrefix450P ++ e3R) ++
+      (interiorEdges.reverse.flatMap (fun e => e.newR ++ interiorBodyR false e.left) ++ interiorSuffixR) := rfl
+
+theorem reversePrefix450P_eqR :
+    reversePrefix450P = headNew450R ++ (mid5R ++ (edge45P.newR ++ (mid4R ++ edge34P.newR))) := rfl
+
+theorem edgesRev_split :
+    interiorEdges.reverse = eTo425Tail.reverse ++ (e56 :: e45 :: e34 :: e23 :: e12 :: ePre.reverse) := by
+  decide
+
+theorem bodyR_e56 : interiorBodyR false e56.left =
+    TickCut.Hosted.unroutedHigh ⟨5, by decide⟩ 1 14 ::
+      [Shadow7.archiveRestoreP ⟨4, by decide⟩ false, MixedWindow.unpackW false 120 110] := rfl
+
+theorem left_e45 : e45.left = .short 4 := rfl
+
+/-- `interiorRC450P` in four parts: `headNew450R`, `x450R`, W3's `midR_L false`, W3's `f425R_L2`.
+    (`e34`/`e23`/`e12` unfold to literals, so their `.left` reduce in `simp`.) -/
+theorem interiorRC450P_split4 :
+    interiorRC450P = headNew450R ++ (x450R ++ (midR_L false ++ f425R_L2)) := by
+  rw [interiorRC450P_eqR, reversePrefix450P_eqR, edgesRev_split]
+  simp only [List.flatMap_append, List.flatMap_cons, bodyR_e56, left_e45,
+    x450R, midR_L, f425R_L2, e34, e23, e12, List.append_assoc, List.cons_append, List.nil_append]
+
+theorem headNew450R_length : headNew450R.length = 5 := rfl
+
+theorem x450R_length : x450R.length = 119 := by decide +kernel
+
+theorem midR_L_length : (midR_L false).length = 23 := by decide +kernel
+
+theorem preOmit18R_eqR : W4_LateWalk480A.preOmit18R = headNew450R ++ x450R := by
+  unfold W4_LateWalk480A.preOmit18R W4_LateWalk480A.postExit450PreOmit18R
+  rw [interiorRC450P_split4, List.drop_left' headNew450R_length, List.take_left' x450R_length]
+
+theorem midOmit18R_eqR : W4_LateWalk480A.midOmit18R = midR_L false := by
+  have h : interiorRC450P = (headNew450R ++ x450R) ++ (midR_L false ++ f425R_L2) := by
+    rw [interiorRC450P_split4, List.append_assoc]
+  unfold W4_LateWalk480A.midOmit18R
+  rw [h, List.drop_left' (by rw [List.length_append, headNew450R_length, x450R_length]),
+    List.take_left' midR_L_length]
+
+theorem postOmit18R_eqR : W4_LateWalk480A.postOmit18R = f425R_L2 := by
+  have h : interiorRC450P = ((headNew450R ++ x450R) ++ midR_L false) ++ f425R_L2 := by
+    rw [interiorRC450P_split4, List.append_assoc, List.append_assoc]
+  unfold W4_LateWalk480A.postOmit18R
+  rw [h, List.drop_left' (by rw [List.length_append, List.length_append, headNew450R_length, x450R_length,
+    midR_L_length])]
+
+theorem reverse450MPExt_eqR :
+    W4_LateWalk480A.reverse450MPExt =
+      (headNew450R ++ x450R).flatten ++ rebindShadow7Mid (midR_L false).flatten ++ f425R_L2.flatten := by
+  unfold W4_LateWalk480A.reverse450MPExt
+  rw [preOmit18R_eqR, midOmit18R_eqR, postOmit18R_eqR]
+
+theorem x450RY_cut : CutM x450RY.flatten x450R.flatten
+    ((0 + (sE45R.length + (0 + sE34R.length))) + 0 + nR eTo425Tail.reverse + (sR e56).length + 0) :=
+  cutM_appL (cutM_appL (cutM_appL (cutM_appL
+    (cutM_appL (cutM_reflL mid5R) (cutM_appL (edits_cut _ _ okE45R) (cutM_appL (cutM_reflL mid4R)
+      (edits_cut _ _ okE34R)))) (cutM_reflL e3R))
+    (edgesRY_cut false _ mem_to425TailR)) (newRY_cut e56 mem_e56)) (cutM_reflL _)
+
+def reverse450MPExtY : Program :=
+  (edits headNew450R sHeadR ++ x450RY).flatten ++ rebindShadow7Mid (midR_LY false).flatten ++ f425R_L2Y.flatten
+
+def nFR450 : Nat :=
+  (sHeadR.length + ((0 + (sE45R.length + (0 + sE34R.length))) + 0 + nR eTo425Tail.reverse + (sR e56).length + 0)) +
+  (0 + (sR e45).length + 0 + (sR ⟨.short 3, .short 4, 202, 8⟩).length + 0 +
+      (sR ⟨.short 2, .short 3, 210, 7⟩).length + 0 + (sR ⟨.short 1, .short 2, 217, 8⟩).length) +
+  (0 + nR ePre.reverse + 0)
+
+theorem nFR450_eq : nFR450 = 25 := by decide
+
+theorem reverse450MPExtY_cut : CutM reverse450MPExtY W4_LateWalk480A.reverse450MPExt nFR450 := by
+  rw [reverse450MPExt_eqR]
+  exact ((cutM_appL (edits_cut _ _ okHeadR) x450RY_cut).app (cutM_rebind (midR_LY_cut false))).app f425R_L2Y_cut
+
+/-! ### The walks -/
+
+def walkFalse450ExtFY (tail : Nat) : Program :=
+  renameProgram Stair44WalkMap.first (Rolling1588TickGap.forward false 1 15) ++
+  renameProgram Stair44WalkMap.rest (Rolling1588TickGap.forward false 16 29 ++
+    forward450MPExtY ++ Rolling1588TickGap.forward false 451 tail)
+
+def walkFalse450ExtRY (tail : Nat) : Program :=
+  renameProgram Stair44WalkMap.rest (Rolling1588.reverse false 451 tail ++
+    reverse450MPExtY ++ Rolling1588.reverse false 16 29) ++
+  renameProgram Stair44WalkMap.first (Rolling1588.reverse false 1 15)
+
+theorem walkFalse450ExtFY_cut (tail : Nat) :
+    CutM (walkFalse450ExtFY tail) (W4_LateWalk480A.walkFalse450ExtF tail) nFF450 := by
+  unfold walkFalse450ExtFY W4_LateWalk480A.walkFalse450ExtF
+  exact ((CutM.refl _).app (CutM.rename _ Stair44WalkMap.rest.injective
+    (((CutM.refl _).app forward450MPExtY_cut).app (CutM.refl _)))).cast (by omega)
+
+theorem walkFalse450ExtRY_cut (tail : Nat) :
+    CutM (walkFalse450ExtRY tail) (W4_LateWalk480A.walkFalse450ExtR tail) nFR450 := by
+  unfold walkFalse450ExtRY W4_LateWalk480A.walkFalse450ExtR
+  exact ((CutM.rename _ Stair44WalkMap.rest.injective
+    (((CutM.refl _).app reverse450MPExtY_cut).app (CutM.refl _))).app (CutM.refl _)).cast (by omega)
+
+end ECDSAAdd.Entrant.W3_Readout
+end
+
+section
+/-! The readout cuts lifted to the exit-450 entry (`divideQ1524X450` / `multiplyQ1524X450`). -/
+
+set_option autoImplicit false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 100000
+
+namespace ECDSAAdd.Entrant.W3_Readout
+open ECDSAAdd Arithmetic Challenge RecordedQuantum MappedCompressed Secp256k1 BalancedField
+open Baselines ControlledPointLayout CompressedPointDialog
+open StairPhysicalLayout StairSiteAvoidance Stair44PointMap Stair44Outer
+open StairConcreteAssembly StairPacket
+open W3_Roles W3_Walk395 W3_OuterSquare W3_Assembly
+open ECDSAAdd.Entrant.ReadoutCut
+
+/-! ### The entry -/
+
+/-- `divideQ1524X450` with the readout cuts in its two walks. -/
+def divideQ1524Y450 : Program :=
+  phasePlace walkTrue395FY ++ phasePlace firstPack395Tail ++
+    kernelPlace W4_L12Twin450.entryFieldZ ++
+    phasePlace reverseEnd ++ phasePlace (walkFalse450ExtRY 55) ++
+    phasePlace (renameProgram Stair44WalkMap.first (FrontierEntry1591NativeH.inverse base))
+
+/-- `multiplyQ1524X450` with the readout cuts in its two walks. -/
+def multiplyQ1524Y450 (k : Nat) : Program :=
+  phasePlace (walkFalse450ExtFY 54) ++ phasePlace forwardEnd ++
+    kernelPlace W4_L12Twin450.exitFieldZ ++
+    phasePlace firstUnpack395Head ++ phasePlace walkTrue395RY ++
+    exitX1524 k
+
+def genericQ1524Y450 (sq : SquareStage) (cx cy : Fp) : Program :=
+  encodeY (EntryFuseOdd.entryYAllOdd layout (-cy)) ++
+    entryX1524 (-cx) ++
+    divideQ1524Y450 ++ sq.sqProg (ReflectionE1.correction cx) ++ multiplyQ1524Y450 cx.val ++
+    encodeY (EntryFuseOdd.exitYAllOdd layout cy)
+
+def borrowGenericQ1524Y450 (sq : SquareStage) (cx cy : Fp) : Program :=
+  renameProgram (Equiv.swap layout.doubleSelect layout.control)
+    (renameProgram (FlagTop.rho layout) (genericQ1524Y450 sq cx cy))
+
+def finiteQ1524Y450 (sq : SquareStage) (C : Point) (cx cy : Fp) : Program :=
+  encode (FlagTop.stageNew layout C (FlagEntry.pkW layout) ++
+    AboveFieldPointDevelop.encode C ++ AboveFieldPointDevelop.eraseB) ++
+    borrowGenericQ1524Y450 sq cx cy ++
+    encode (AboveFieldPointDevelop.loadB ++ AboveFieldPointDevelop.decode C ++
+      ControlPointEncodingDevelop.borrowOut C)
+
+def programQ1524Y450 (sq : SquareStage) (C : Point) : Program :=
+  match C with
+  | .zero => []
+  | @WeierstrassCurve.Affine.Point.some _ _ _ cx cy hc =>
+      renameProgram (Wrapper5.U layout) (finiteQ1524Y450 sq (.some hc) cx cy)
+
+/-- The exit-450 entry with the exit-395 orient cancel, the zero-wire cuts and the readout cuts. -/
+def entryQ1524Y450 (sq : SquareStage) : Challenge.Entry :=
+  fun C => normalizeProgram (programQ1524Y450 sq C)
+
+def nDiv450 : Nat := (nTF + 1) + nFR450
+def nMul450 : Nat := nFF450 + (nTR + 1)
+def nAll450 : Nat := nDiv450 + nMul450
+
+theorem divideQ1524Y450_cut : CutM divideQ1524Y450 divideQ1524X450 nDiv450 := by
+  unfold divideQ1524Y450 divideQ1524X450
+  exact ((((((cutM_phasePlace walkTrue395FY_cutX sound_walkTrue395FX).app
+    (CutM.refl _)).app (CutM.refl _)).app (CutM.refl _)).app
+    (cutM_phasePlace (walkFalse450ExtRY_cut 55) W4_Swap450.walk450R_sound)).app
+    (CutM.refl _)).cast (by unfold nDiv450; omega)
+
+theorem multiplyQ1524Y450_cut (k : Nat) : CutM (multiplyQ1524Y450 k) (multiplyQ1524X450 k) nMul450 := by
+  unfold multiplyQ1524Y450 multiplyQ1524X450
+  exact ((((((cutM_phasePlace (walkFalse450ExtFY_cut 54) W4_Swap450.walk450F_sound).app
+    (CutM.refl _)).app (CutM.refl _)).app (CutM.refl _)).app
+    (cutM_phasePlace walkTrue395RY_cutX sound_walkTrue395RX)).app
+    (CutM.refl _)).cast (by unfold nMul450; omega)
+
+theorem genericQ1524Y450_cut (sq : SquareStage) (cx cy : Fp) :
+    CutM (genericQ1524Y450 sq cx cy) (genericQ1524X450 sq cx cy) nAll450 := by
+  unfold genericQ1524Y450 genericQ1524X450
+  exact (((((CutM.refl _).app divideQ1524Y450_cut).app (CutM.refl _)).app (multiplyQ1524Y450_cut cx.val)).app
+    (CutM.refl _)).cast (by unfold nAll450; omega)
+
+theorem programQ1524Y450_cut (sq : SquareStage) {cx cy : Fp} (hc : curve.toAffine.Nonsingular cx cy) :
+    CutM (programQ1524Y450 sq (.some hc)) (programQ1524X450 sq (.some hc)) nAll450 := by
+  have hb : CutM (borrowGenericQ1524Y450 sq cx cy) (borrowGenericQ1524X450 sq cx cy) nAll450 :=
+    CutM.rename _ (Equiv.swap _ _).injective (CutM.rename _ FlagTop.rho_injective (genericQ1524Y450_cut sq cx cy))
+  have hf : CutM (finiteQ1524Y450 sq (.some hc) cx cy) (finiteQ1524X450 sq (.some hc) cx cy) nAll450 := by
+    unfold finiteQ1524Y450 finiteQ1524X450
+    exact (((CutM.refl _).app hb).app (CutM.refl _)).cast (by omega)
+  exact CutM.rename _ (Wrapper5.U layout).injective hf
+
+/-- The same cut against the base program `programQ1524450` (adds `programQ1524X_rel450`, 355 T). -/
+theorem programQ1524Y450_cutB (sq : SquareStage) {cx cy : Fp} (hc : curve.toAffine.Nonsingular cx cy) :
+    CutM (programQ1524Y450 sq (.some hc)) (programQ1524450 sq (.some hc)) (nAll450 + 355) :=
+  (programQ1524Y450_cut sq hc).trans (cutM_ofRel (programQ1524X_rel450 sq hc))
+
+theorem programQ1524Y450_sim (sq : SquareStage) (C : Point) :
+    Sim (programQ1524Y450 sq C) (programQ1524450 sq C) := by
+  cases C with
+  | zero => exact Sim.refl _
+  | @some cx cy hc => exact (programQ1524Y450_cutB sq hc).sim
+
+theorem programQ1524Y450_wires (sq : SquareStage) (C : Point) :
+    wires (programQ1524Y450 sq C) ⊆ wires (programQ1524450 sq C) := by
+  cases C with
+  | zero => exact Finset.Subset.refl _
+  | @some cx cy hc => exact (programQ1524Y450_cutB sq hc).wsub
+
+theorem programQ1524Y450_slotsX (sq : SquareStage) (C : Point) :
+    Challenge.gateSlots (programQ1524Y450 sq C) ≤ Challenge.gateSlots (programQ1524X450 sq C) := by
+  cases C with
+  | zero => exact le_refl _
+  | @some cx cy hc => exact (programQ1524Y450_cut sq hc).slots
+
+end ECDSAAdd.Entrant.W3_Readout
+
+end
+
+section
+/-! Bounds and certificate of the exit-450 entry with the readout cuts. -/
+
+set_option autoImplicit false
+set_option maxRecDepth 80000
+set_option maxHeartbeats 12000000
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+
+
+namespace ECDSAAdd.Entrant.W3_ContractsC
+
+open ECDSAAdd Arithmetic RecordedQuantum MeasuredCodec5 Baselines Secp256k1 ControlledPointLayout
+  InputSentinel CompressedPointDialog CompressedAllocation CompressedFieldSupport
+  EntryFuse EntryFuseFinite ExitFusionResearch FrontierEntry1591Callers BalancedField
+  Challenge ParityCarry FlagEntry ParityFinalBothInverse23Out ParityEven ParityUniform
+open FlagExit FlagTop FlagTop2 ControlPointEncodingDevelop ControlGenericPointDevelop
+open ParityXExitInverse23Kernel ParityStageBothInverse23 A161Generic ParityXEntry
+open MappedCompressed Stair44PointMap StairSiteAvoidance StairSiteEasy
+open Stair44Kernel Stair44PlacedHead Stair44PointDivision Stair44PointSecond
+open StairSemanticFinal StairConcreteAssembly
+open AboveFieldTagDevelop.LT11Final AboveFieldPointDevelop.LT11Final
+open W3_Roles W3_Walk395 W3_OuterSquare W3_SquareB W3_Assembly
+open W3_ContractsA W3_ContractsB1 W3_ContractsB3a
+open W3_Readout ECDSAAdd.Entrant.ReadoutCut
+
+attribute [local irreducible] run toffoliCount measurementCount Challenge.gateSlots wires renameProgram fastConstAdd fusedY W3_SquareB.squareQ1524B
+
+/-- The number of readout cuts in the four walks. -/
+theorem nAll450_val : nAll450 = 91 := by decide +kernel
+
+
+end ECDSAAdd.Entrant.W3_ContractsC
+end
+
+/-! ## Archive-row junction merge at the 450 kernel exit (-114 T)
+
+`archiveRow450Div` runs `phiSeg87' core450FY` straight into `cp.orient 450`. The core ends with 28 controlled
+swaps on control 465: `leaveE5C`'s `fE 465 ps55`, and the 23-pair tail of `portalInvC 450`. `cp.orient 450` is a
+batched swap on control 465 whose last 28 pairs are the same pairs (after the kernel rename). The core swaps move
+to the end of the core, the orient's swaps move to its front, and the two copies cancel (`cancel_rev`): 56 T.
+
+The mirror junction in `archiveRow450Mul` (`cp.orientR 450`, then `D26`, then `phiSeg87' core450RY`) cancels 29
+pairs the same way (`cancel_fwd`): 58 T. The 29th pair, (528, 848), sits behind `portalC 450`'s two parity CXs,
+which commute with that swap (`wswapX`). -/
+
+section
+set_option autoImplicit false
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+set_option linter.constructorNameAsVariable false
+set_option maxHeartbeats 4000000
+
+namespace ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.Junction450
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Challenge
+open ECDSAAdd.Entrant ECDSAAdd.Entrant.StairPacket ECDSAAdd.Entrant.StairPacket.Shadow20
+
+attribute [local irreducible] MixedWindow450.leaveE5C MixedWindow450.unleaveE5C
+
+
+/-- A program equivalent to the empty one can be dropped from the front. -/
+theorem eqv_drop_frontJ {P : Program} (k : Eqv P []) (hP : GateOnly P) (X : Program) :
+    Eqv (P ++ X) X := by
+  have a := Eqv.appL (Q := X) k hP (by intro k hk; simp at hk)
+  rwa [List.nil_append] at a
+
+theorem rename_appJ (f : Wire → Wire) (p q : Program) :
+    renameProgram f (p ++ q) = renameProgram f p ++ renameProgram f q := by
+  simp [renameProgram]
+
+/-- Wire bookkeeping for the two core reorders, on abstract pieces (no wire set is ever evaluated). -/
+theorem wires_permFY (H LA S LB PK pA s5 SQ pZ S' : Program) (hS : wires S' ⊆ wires S) :
+    wires (H ++ (LA ++ (LB ++ (PK ++ (pA ++ (s5 ++ (pZ ++ (SQ ++ S')))))))) ⊆
+      wires (H ++ (LA ++ (S ++ (LB ++ (PK ++ (pA ++ (s5 ++ (SQ ++ pZ)))))))) := by
+  intro q hq
+  have hS' : q ∈ wires S' → q ∈ wires S := fun h => hS h
+  simp only [wires_append, Finset.mem_union] at hq ⊢
+  tauto
+
+theorem wires_permRY (Q' S5 pZ pB PK uA uB RR Q : Program) (hS : wires Q' ⊆ wires Q) :
+    wires (Q' ++ (S5 ++ (pZ ++ (pB ++ (PK ++ (uA ++ (uB ++ RR))))))) ⊆
+      wires (pZ ++ (Q ++ (pB ++ (PK ++ (uA ++ (S5 ++ (uB ++ RR))))))) := by
+  intro q hq
+  have hS' : q ∈ wires Q' → q ∈ wires Q := fun h => hS h
+  simp only [wires_append, Finset.mem_union] at hq ⊢
+  tauto
+
+/-! ### The cancelled pairs -/
+
+/-- Kernel image of a pair. -/
+def phiP (p : Wire × Wire) : Wire × Wire := (TailB2.phiSeg87' p.1, TailB2.phiSeg87' p.2)
+
+/-- Division: the 28 cancelled pairs before the kernel rename. -/
+def ps28u : List (Wire × Wire) := (List.range 28).map fun k => (500 + k, 820 + k)
+/-- Multiplication: the 29 cancelled pairs before the kernel rename. -/
+def ps29u : List (Wire × Wire) := (List.range 29).map fun k => (500 + k, 820 + k)
+/-- The same pairs in the kernel (`cp.orient 450` / `cp.orientR 450` pairs 34..61 / 34..62). -/
+def ps28 : List (Wire × Wire) := ps28u.map phiP
+def ps29 : List (Wire × Wire) := ps29u.map phiP
+/-- `portalInvC 450`'s 23 tail swaps (descending). -/
+def q23 : List (Wire × Wire) := (List.range 23).map fun k => (527 - k, 847 - k)
+/-- `portalC 450`'s 24 head swaps (ascending): 23 pairs, then (528, 848). -/
+def q23a : List (Wire × Wire) := (List.range 23).map fun k => (505 + k, 825 + k)
+def q24 : List (Wire × Wire) := q23a ++ [(528, 848)]
+
+theorem good28 : Good [465] ps28 := by unfold Good; decide +kernel
+theorem good29 : Good [465] ps29 := by unfold Good; decide +kernel
+theorem good24 : Good [465] q24 := by unfold Good; decide +kernel
+
+/-! ### Division core: the 28 swaps move to the end of `core450FY` -/
+
+/-- `portalInvC 450` up to its (528, 848) swap. -/
+def pAF : Program := (MixedFredCut425.portalInvC 450).take 350
+def s528 : Program := fE 465 [(528, 848)]
+/-- `portalInvC 450`'s two closing parity CXs. -/
+def pZF : Program := [.CX 848 1603, .CX 528 1603]
+
+theorem portalInv_factsJ :
+    (MixedFredCut425.portalInvC 450).drop 350 = s528 ++ (fE 465 q23 ++ pZF) ∧
+    avoidP (fE 465 ps55) pAF = true ∧ niMask (fE 465 q23) pZF = true ∧
+    niMask (fE 465 ps55) (s528 ++ (pZF ++ fE 465 q23)) = true ∧
+    ps28u.reverse = q23 ++ ps55.reverse ∧
+    toffoliCount (fE 465 q23) = 23 ∧ toffoliCount (fE 465 ps55.reverse) = 5 ∧
+    gateSlots (fE 465 ps55.reverse) = gateSlots (fE 465 ps55) ∧
+    insideP (fE 465 ps55.reverse) (fE 465 ps55) = true ∧
+    (fE 465 ps55.reverse).all physicalGateCheck = true := by
+  decide +kernel
+
+theorem portalInv_splitJ : MixedFredCut425.portalInvC 450 = pAF ++ (s528 ++ (fE 465 q23 ++ pZF)) := by
+  rw [← portalInv_factsJ.1]; exact (List.take_append_drop 350 _).symm
+
+/-- Everything in `core450FY` before `leaveE5C`. -/
+def headFJ : Program := TailB3.coreL450FY.dropLast.dropLast.dropLast.flatten
+
+theorem coreL450FY_split : TailB3.coreL450FY = TailB3.coreL450FY.dropLast.dropLast.dropLast ++
+    [MixedWindow450.leaveE5C, ParkEndpoint450.parkP450, MixedFredCut425.portalInvC 450] := rfl
+
+theorem core450FY_splitJ : TailB3.core450FY = headFJ ++ (leaveAE5 ++ (fE 465 ps55 ++ (leaveBE5 ++
+    (ParkEndpoint450.parkP450 ++ (pAF ++ (s528 ++ (fE 465 q23 ++ pZF))))))) := by
+  conv_lhs => rw [TailB3.core450FY, coreL450FY_split]
+  simp only [List.flatten_append, List.flatten_cons, List.flatten_nil, List.append_nil]
+  rw [leave_splitE5, portalInv_splitJ]
+  simp only [headFJ, List.append_assoc]
+
+/-- `core450FY` without its 28 cancelled swaps. -/
+def coreL450FYJ : List Program := TailB3.coreL450FY.dropLast.dropLast.dropLast ++
+  [leaveXE5, ParkEndpoint450.parkP450, pAF ++ (s528 ++ pZF)]
+def core450FYJ : Program := coreL450FYJ.flatten
+
+theorem core450FYJ_split : core450FYJ = headFJ ++ (leaveAE5 ++ (leaveBE5 ++
+    (ParkEndpoint450.parkP450 ++ (pAF ++ (s528 ++ pZF))))) := by
+  simp only [core450FYJ, coreL450FYJ, headFJ, leaveXE5, List.flatten_append, List.flatten_cons,
+    List.flatten_nil, List.append_nil, List.append_assoc]
+
+theorem hC28 : fE 465 ps28u.reverse = fE 465 q23 ++ fE 465 ps55.reverse := by
+  rw [portalInv_factsJ.2.2.2.2.1]; simp only [fE, List.flatMap_append]
+
+theorem coreFY_eqvJ : Eqv TailB3.core450FY (core450FYJ ++ fE 465 ps28u.reverse) := by
+  have gZ : GateOnly pZF := by
+    intro i hi; simp only [pZF, List.mem_cons, List.not_mem_nil, or_false] at hi
+    rcases hi with rfl | rfl <;> rfl
+  have gG : GateOnly (s528 ++ (pZF ++ fE 465 q23)) := gate_app.mpr ⟨gate_ce _ _, gate_app.mpr ⟨gZ, gate_ce _ _⟩⟩
+  have c1 : Eqv (fE 465 q23 ++ pZF) (pZF ++ fE 465 q23) :=
+    commP _ _ (gate_ce _ _) gZ (niMask_sound _ _ portalInv_factsJ.2.2.1)
+  have hd : Disjoint (wires (fE 465 ps55)) (wires (leaveBE5 ++ (ParkEndpoint450.parkP450 ++ pAF))) := by
+    have h1 : wires leaveBE5 ⊆ wires midYE5 := by
+      unfold midYE5; rw [wires_append]; exact Finset.subset_union_left
+    have h2 : wires ParkEndpoint450.parkP450 ⊆ wires midYE5 := by
+      unfold midYE5; rw [wires_append, wires_append]
+      exact Finset.subset_union_left.trans Finset.subset_union_right
+    rw [wires_append, wires_append]
+    exact Finset.disjoint_union_right.mpr ⟨Finset.disjoint_of_subset_right h1 midY_disjE5,
+      Finset.disjoint_union_right.mpr ⟨Finset.disjoint_of_subset_right h2 midY_disjE5,
+        disj_mask _ _ portalInv_factsJ.2.1⟩⟩
+  have c2 := eqv_comm_disj _ _ mc_L55 hd
+  have c3 : Eqv (fE 465 ps55 ++ (s528 ++ (pZF ++ fE 465 q23))) ((s528 ++ (pZF ++ fE 465 q23)) ++ fE 465 ps55) :=
+    commP _ _ (gate_ce _ _) gG (niMask_sound _ _ portalInv_factsJ.2.2.2.1)
+  have c4 : Eqv (fE 465 ps55) (fE 465 ps55.reverse) := (fE_rev 465 ps55 good55a).symm
+  rw [core450FY_splitJ, core450FYJ_split, hC28]
+  -- 1. the 23 portal swaps pass the two parity CXs
+  refine (Eqv.appR (Eqv.appR (Eqv.appR (Eqv.appR (Eqv.appR (Eqv.appR (Eqv.appR c1))))))).trans ?_
+  -- 2. the 5 leave swaps pass `leaveBE5`, `parkP450`, `pAF` (disjoint) and the portal tail (non-interfering)
+  have hm : measurementCount (fE 465 ps55 ++ (leaveBE5 ++ (ParkEndpoint450.parkP450 ++ pAF))) =
+      measurementCount ((leaveBE5 ++ (ParkEndpoint450.parkP450 ++ pAF)) ++ fE 465 ps55) := by
+    simp only [measurementCount_append]; omega
+  have s2 := Eqv.appLm (Q := s528 ++ (pZF ++ fE 465 q23)) c2 hm
+  have a : Eqv ((fE 465 ps55 ++ (leaveBE5 ++ (ParkEndpoint450.parkP450 ++ pAF))) ++ (s528 ++ (pZF ++ fE 465 q23)))
+      ((leaveBE5 ++ (ParkEndpoint450.parkP450 ++ pAF)) ++ ((s528 ++ (pZF ++ fE 465 q23)) ++ fE 465 ps55.reverse)) := by
+    refine s2.trans ?_
+    simpa only [List.append_assoc] using
+      Eqv.appR (P := leaveBE5 ++ (ParkEndpoint450.parkP450 ++ pAF)) (c3.trans (Eqv.appR c4))
+  have b := Eqv.appR (P := headFJ) (Eqv.appR (P := leaveAE5) a)
+  simpa only [List.append_assoc] using b
+
+theorem coreFY_relJ : Rel 0 (core450FYJ ++ fE 465 ps28u.reverse) TailB3.core450FY := by
+  obtain ⟨-, -, -, -, -, t23, t5r, sl, ins, ph⟩ := portalInv_factsJ
+  have m23 : measurementCount (fE 465 q23) = 0 := gate_mc (gate_ce _ _)
+  have m5r : measurementCount (fE 465 ps55.reverse) = 0 := gate_mc (gate_ce _ _)
+  refine ⟨coreFY_eqvJ.symm, ?_, ?_, ?_, ?_, ?_⟩ <;> rw [core450FY_splitJ, core450FYJ_split, hC28]
+  · simp only [measurementCount_append, List.append_assoc, m23, m5r, mc_L55]; omega
+  · simp only [toffoliCount_append, List.append_assoc, t23, t5r, tc_L55]; omega
+  · have hS : wires (fE 465 ps55.reverse) ⊆ wires (fE 465 ps55) := sub_mask _ _ ins
+    simp only [List.append_assoc]
+    exact wires_permFY _ _ _ _ _ _ _ _ _ _ hS
+  · simp only [gateSlots_append, List.append_assoc, sl]; omega
+  · intro h
+    simp only [gatePhysical_append, List.append_assoc] at h ⊢
+    obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9⟩ := h
+    exact ⟨a1, a2, a4, a5, a6, a7, a9, a8, physicalGateCheck_correct _ ph⟩
+
+/-! ### Division: `cp.orient 450` = kept part + the 28 swaps -/
+
+def oH : Program := List.take 34 (StairConcreteAssembly.checkpointPrimitives.orient 450)
+def oM1 : Program := List.take 34 (List.drop 62 (StairConcreteAssembly.checkpointPrimitives.orient 450))
+def oM2 : Program := List.take 34 (List.drop 124 (StairConcreteAssembly.checkpointPrimitives.orient 450))
+def oT : Program := List.drop 186 (StairConcreteAssembly.checkpointPrimitives.orient 450)
+def ox : Program := ps28.map fun p => Instr.CX p.2 p.1
+def oy : Program := ps28.map fun p => Instr.CCX 465 p.1 p.2
+/-- `cp.orient 450` without its last 28 pairs. -/
+def orientJ450 : Program := oH ++ (oM1 ++ (oM2 ++ oT))
+
+theorem orient_factsJ :
+    (StairConcreteAssembly.checkpointPrimitives.orient 450) = oH ++ (ox ++ (oM1 ++ (oy ++ (oM2 ++ (ox ++ oT))))) ∧
+    niMask oH ox = true ∧ niMask (oH ++ oM1) oy = true ∧ niMask (oH ++ (oM1 ++ oM2)) ox = true ∧
+    (oH ++ (oM1 ++ oM2)).all isGate = true ∧
+    toffoliCount orientJ450 + 56 = toffoliCount (fE 465 ps28.reverse ++ (StairConcreteAssembly.checkpointPrimitives.orient 450)) ∧
+    measurementCount orientJ450 = measurementCount (fE 465 ps28.reverse ++ (StairConcreteAssembly.checkpointPrimitives.orient 450)) ∧
+    gateSlots orientJ450 ≤ gateSlots (fE 465 ps28.reverse ++ (StairConcreteAssembly.checkpointPrimitives.orient 450)) ∧
+    insideP orientJ450 (fE 465 ps28.reverse ++ (StairConcreteAssembly.checkpointPrimitives.orient 450)) = true ∧
+    orientJ450.all physicalGateCheck = true := by
+  decide +kernel
+
+theorem orient_eqvJ : Eqv (fE 465 ps28.reverse ++ (StairConcreteAssembly.checkpointPrimitives.orient 450)) orientJ450 := by
+  obtain ⟨hO, n1, n2, n3, gk, -⟩ := orient_factsJ
+  have gX : GateOnly ox := gate_map _ _ (fun _ => rfl)
+  have gY : GateOnly oy := gate_map _ _ (fun _ => rfl)
+  have gK : GateOnly (oH ++ (oM1 ++ oM2)) := fun i hi => List.all_eq_true.mp gk i hi
+  have gH : GateOnly oH := fun i hi => gK i (List.mem_append_left _ hi)
+  have gHM : GateOnly (oH ++ oM1) := fun i hi => by
+    rcases List.mem_append.mp hi with h | h
+    · exact gK i (List.mem_append_left _ h)
+    · exact gK i (List.mem_append_right _ (List.mem_append_left _ h))
+  have c1 := commP oH ox gH gX (niMask_sound _ _ n1)
+  have c2 := commP (oH ++ oM1) oy gHM gY (niMask_sound _ _ n2)
+  have c3 := commP (oH ++ (oM1 ++ oM2)) ox gK gX (niMask_sound _ _ n3)
+  have s1 : Eqv (oH ++ (ox ++ (oM1 ++ (oy ++ (oM2 ++ (ox ++ oT))))))
+      (ox ++ (oH ++ (oM1 ++ (oy ++ (oM2 ++ (ox ++ oT)))))) := by
+    simpa only [List.append_assoc] using
+      Eqv.appL (Q := oM1 ++ (oy ++ (oM2 ++ (ox ++ oT)))) c1 (gate_app.mpr ⟨gH, gX⟩) (gate_app.mpr ⟨gX, gH⟩)
+  have s2 : Eqv (ox ++ (oH ++ (oM1 ++ (oy ++ (oM2 ++ (ox ++ oT))))))
+      (ox ++ (oy ++ (oH ++ (oM1 ++ (oM2 ++ (ox ++ oT)))))) := by
+    simpa only [List.append_assoc] using Eqv.appR (P := ox)
+      (Eqv.appL (Q := oM2 ++ (ox ++ oT)) c2 (gate_app.mpr ⟨gHM, gY⟩) (gate_app.mpr ⟨gY, gHM⟩))
+  have s3 : Eqv (ox ++ (oy ++ (oH ++ (oM1 ++ (oM2 ++ (ox ++ oT))))))
+      (ox ++ (oy ++ (ox ++ (oH ++ (oM1 ++ (oM2 ++ oT)))))) := by
+    simpa only [List.append_assoc] using Eqv.appR (P := ox) (Eqv.appR (P := oy)
+      (Eqv.appL (Q := oT) c3 (gate_app.mpr ⟨gK, gX⟩) (gate_app.mpr ⟨gX, gK⟩)))
+  have s4 : Eqv (ox ++ (oy ++ (ox ++ (oH ++ (oM1 ++ (oM2 ++ oT)))))) (ps28.flatMap (fR 465) ++ orientJ450) := by
+    have hP : ox ++ (oy ++ (ox ++ (oH ++ (oM1 ++ (oM2 ++ oT))))) = passT 465 ps28 ++ orientJ450 := by
+      simp only [passT, ox, oy, orientJ450, List.append_assoc]
+    rw [hP]
+    exact Eqv.appL (passT_seq 465 ps28 good28) (gate_passT _ _) (gate_csl _ _)
+  have s5 : Eqv (fE 465 ps28.reverse ++ (ps28.flatMap (fR 465) ++ orientJ450)) orientJ450 := by
+    simpa only [List.append_assoc] using
+      eqv_drop_frontJ (cancel_rev 465 ps28 good28) (gate_app.mpr ⟨gate_ce _ _, gate_csl _ _⟩) orientJ450
+  rw [hO]
+  exact (Eqv.appR (s1.trans (s2.trans (s3.trans s4)))).trans s5
+
+theorem orient_relJ : Rel 56 orientJ450 (fE 465 ps28.reverse ++ (StairConcreteAssembly.checkpointPrimitives.orient 450)) where
+  run_eq := orient_eqvJ.symm
+  mc_eq := orient_factsJ.2.2.2.2.2.2.1
+  tc_eq := orient_factsJ.2.2.2.2.2.1
+  wires_sub := sub_mask _ _ orient_factsJ.2.2.2.2.2.2.2.2.1
+  slots_le := orient_factsJ.2.2.2.2.2.2.2.1
+  phys _ := physicalGateCheck_correct _ orient_factsJ.2.2.2.2.2.2.2.2.2
+
+/-! ### Division junction -/
+
+theorem phi_injFY : ∀ a ∈ wires TailB3.core450FY, ∀ b ∈ wires TailB3.core450FY,
+    TailB2.phiSeg87' a = TailB2.phiSeg87' b → a = b := fun a ha b hb e =>
+  TailB2.phiSeg87'_inj a (List.mem_toFinset.mp (TailB3.core450Y_scope.1 ha)) b
+    (List.mem_toFinset.mp (TailB3.core450Y_scope.1 hb)) e
+
+theorem rename28 : renameProgram TailB2.phiSeg87' (fE 465 ps28u.reverse) = fE 465 ps28.reverse := by
+  decide +kernel
+
+/-- The division junction without the 28 pairs. -/
+def JDivNew : Program := renameProgram TailB2.phiSeg87' core450FYJ ++ orientJ450
+
+theorem jDiv_rel : Rel 56 JDivNew (renameProgram TailB2.phiSeg87' TailB3.core450FY ++ (StairConcreteAssembly.checkpointPrimitives.orient 450)) := by
+  have hA := W3_Assembly.rel395_renameOn TailB2.phiSeg87' coreFY_relJ phi_injFY
+  rw [rename_appJ, rename28] at hA
+  have h1 : Rel 56 JDivNew (renameProgram TailB2.phiSeg87' core450FYJ ++ (fE 465 ps28.reverse ++ (StairConcreteAssembly.checkpointPrimitives.orient 450))) :=
+    (Rel.app (Rel.refl _) orient_relJ).cast (by omega)
+  have h2 : Rel 0 (renameProgram TailB2.phiSeg87' core450FYJ ++ (fE 465 ps28.reverse ++ (StairConcreteAssembly.checkpointPrimitives.orient 450)))
+      (renameProgram TailB2.phiSeg87' TailB3.core450FY ++ (StairConcreteAssembly.checkpointPrimitives.orient 450)) := by
+    simpa only [List.append_assoc, Nat.add_zero] using Rel.app hA (Rel.refl (StairConcreteAssembly.checkpointPrimitives.orient 450))
+  exact (h1.trans h2).cast (by omega)
+
+/-! ### Multiplication core: the 29 swaps move to the front of `core450RY` -/
+
+/-- `portalC 450`'s two opening parity CXs. -/
+def pZR : Program := [.CX 528 1603, .CX 848 1603]
+/-- `portalC 450` after its 24 head swaps. -/
+def pBR : Program := (MixedFredCut425.portalC 450).drop 74
+
+theorem portal_factsJ :
+    (MixedFredCut425.portalC 450).take 74 = pZR ++ fE 465 q24 ∧
+    avoidP (fE 465 ps55.reverse) pBR = true ∧
+    niMask pZR (fE 465 q23a) = true ∧ niMask pZR (fE 465 ps55.reverse) = true ∧
+    s528 = fR 465 (848, 528) ∧
+    ps29u.reverse = q24.reverse ++ ps55.reverse ∧
+    toffoliCount (fE 465 q24) = 24 ∧ toffoliCount (fE 465 q24.reverse) = 24 ∧
+    gateSlots (fE 465 q24.reverse) = gateSlots (fE 465 q24) ∧
+    insideP (fE 465 q24.reverse) (fE 465 q24) = true ∧
+    (fE 465 q24.reverse).all physicalGateCheck = true := by
+  decide +kernel
+
+theorem portal_splitJ : MixedFredCut425.portalC 450 = pZR ++ (fE 465 q24 ++ pBR) := by
+  rw [← List.append_assoc, ← portal_factsJ.1]; exact (List.take_append_drop 74 _).symm
+
+theorem coreL450RY_split : TailB3.coreL450RY = MixedFredCut425.portalC 450 :: ParkEndpoint450.parkInvP450 ::
+    MixedWindow450.unleaveE5C :: TailB3.coreL450RY.drop 3 := rfl
+
+/-- `core450RY` without its 29 cancelled swaps. -/
+def coreL450RYJ : List Program :=
+  (pZR ++ pBR) :: ParkEndpoint450.parkInvP450 :: unleaveXE5 :: TailB3.coreL450RY.drop 3
+def core450RYJ : Program := coreL450RYJ.flatten
+
+theorem core450RY_splitJ : TailB3.core450RY = pZR ++ (fE 465 q24 ++ (pBR ++ (ParkEndpoint450.parkInvP450 ++
+    (unAE5 ++ (fE 465 ps55.reverse ++ (unBE5 ++ (TailB3.coreL450RY.drop 3).flatten)))))) := by
+  conv_lhs => rw [TailB3.core450RY, coreL450RY_split]
+  simp only [List.flatten_cons]
+  rw [portal_splitJ, unleave_splitE5]
+  simp only [List.append_assoc]
+
+theorem core450RYJ_split : core450RYJ = pZR ++ (pBR ++ (ParkEndpoint450.parkInvP450 ++
+    (unAE5 ++ (unBE5 ++ (TailB3.coreL450RY.drop 3).flatten)))) := by
+  simp only [core450RYJ, coreL450RYJ, unleaveXE5, List.flatten_cons, List.append_assoc]
+
+theorem hC29 : fE 465 ps29u.reverse = fE 465 q24.reverse ++ fE 465 ps55.reverse := by
+  rw [portal_factsJ.2.2.2.2.2.1]; simp only [fE, List.flatMap_append]
+
+theorem hQ24 : fE 465 q24 = fE 465 q23a ++ s528 := by
+  simp only [q24, s528, fE, List.flatMap_append]
+
+theorem coreRY_eqvJ : Eqv TailB3.core450RY (fE 465 ps29u.reverse ++ core450RYJ) := by
+  have gZ : GateOnly pZR := by
+    intro i hi; simp only [pZR, List.mem_cons, List.not_mem_nil, or_false] at hi
+    rcases hi with rfl | rfl <;> rfl
+  have g5 : GateOnly (fE 465 ps55.reverse) := gate_ce _ _
+  -- 1. the 5 unleave swaps pass `unAE5`, `parkInvP450`, `pBR` to the left (disjoint)
+  have hd : Disjoint (wires (fE 465 ps55.reverse)) (wires (pBR ++ (ParkEndpoint450.parkInvP450 ++ unAE5))) := by
+    have hm := disj_mask _ _ rexit_factsE5.2.2.1
+    have h1 : wires (ParkEndpoint450.parkInvP450 ++ unAE5) ⊆ wires midRE5 := by
+      simp only [midRE5, wires_append]; exact Finset.subset_union_right
+    rw [wires_append]
+    exact Finset.disjoint_union_right.mpr ⟨disj_mask _ _ portal_factsJ.2.1, Finset.disjoint_of_subset_right h1 hm⟩
+  have c1 := (eqv_comm_disj _ _ (gate_mc g5) hd).symm
+  have hm : measurementCount ((pBR ++ (ParkEndpoint450.parkInvP450 ++ unAE5)) ++ fE 465 ps55.reverse) =
+      measurementCount (fE 465 ps55.reverse ++ (pBR ++ (ParkEndpoint450.parkInvP450 ++ unAE5))) := by
+    simp only [measurementCount_append]; omega
+  have t1 := Eqv.appLm (Q := unBE5 ++ (TailB3.coreL450RY.drop 3).flatten) c1 hm
+  -- 2. the two parity CXs pass the head swaps (`wswapX` for the (528, 848) pair) and the unleave swaps
+  have g1 : Eqv (pZR ++ fE 465 q23a) (fE 465 q23a ++ pZR) :=
+    commP _ _ gZ (gate_ce _ _) (niMask_sound _ _ portal_factsJ.2.2.1)
+  have g2 : Eqv (pZR ++ s528) (s528 ++ pZR) := by
+    rw [portal_factsJ.2.2.2.2.1]
+    exact wswapX 465 848 528 1603 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  have g3 : Eqv (pZR ++ fE 465 ps55.reverse) (fE 465 ps55.reverse ++ pZR) :=
+    commP _ _ gZ g5 (niMask_sound _ _ portal_factsJ.2.2.2.1)
+  have g528 : GateOnly s528 := gate_ce _ _
+  have t2 (Z : Program) : Eqv (pZR ++ (fE 465 q23a ++ (s528 ++ (fE 465 ps55.reverse ++ Z))))
+      (fE 465 q23a ++ (s528 ++ (fE 465 ps55.reverse ++ (pZR ++ Z)))) := by
+    have a1 := Eqv.appL (Q := s528 ++ (fE 465 ps55.reverse ++ Z)) g1 (gate_app.mpr ⟨gZ, gate_ce _ _⟩)
+      (gate_app.mpr ⟨gate_ce _ _, gZ⟩)
+    have a2 := Eqv.appR (P := fE 465 q23a) (Eqv.appL (Q := fE 465 ps55.reverse ++ Z) g2
+      (gate_app.mpr ⟨gZ, g528⟩) (gate_app.mpr ⟨g528, gZ⟩))
+    have a3 := Eqv.appR (P := fE 465 q23a) (Eqv.appR (P := s528) (Eqv.appL (Q := Z) g3
+      (gate_app.mpr ⟨gZ, g5⟩) (gate_app.mpr ⟨g5, gZ⟩)))
+    simp only [List.append_assoc] at a1 a2 a3
+    exact a1.trans (a2.trans a3)
+  -- 3. the 24 head swaps reverse
+  have t3 (Z : Program) : Eqv (fE 465 q24 ++ Z) (fE 465 q24.reverse ++ Z) :=
+    Eqv.appL (fE_rev 465 q24 good24).symm (gate_ce _ _) (gate_ce _ _)
+  rw [core450RY_splitJ, core450RYJ_split, hC29]
+  have b1 := Eqv.appR (P := pZR) (Eqv.appR (P := fE 465 q24) t1)
+  simp only [List.append_assoc] at b1
+  refine b1.trans ?_
+  have b2 := t2 (pBR ++ (ParkEndpoint450.parkInvP450 ++ (unAE5 ++ (unBE5 ++ (TailB3.coreL450RY.drop 3).flatten))))
+  have b3 := t3 (fE 465 ps55.reverse ++ (pZR ++ (pBR ++ (ParkEndpoint450.parkInvP450 ++
+    (unAE5 ++ (unBE5 ++ (TailB3.coreL450RY.drop 3).flatten))))))
+  rw [hQ24] at b3 ⊢
+  simp only [List.append_assoc] at b2 b3 ⊢
+  exact b2.trans b3
+
+theorem coreRY_relJ : Rel 0 (fE 465 ps29u.reverse ++ core450RYJ) TailB3.core450RY := by
+  obtain ⟨-, -, -, -, -, -, t24, t24r, sl, ins, ph⟩ := portal_factsJ
+  have m24 : measurementCount (fE 465 q24) = 0 := gate_mc (gate_ce _ _)
+  have m24r : measurementCount (fE 465 q24.reverse) = 0 := gate_mc (gate_ce _ _)
+  have m5r : measurementCount (fE 465 ps55.reverse) = 0 := gate_mc (gate_ce _ _)
+  refine ⟨coreRY_eqvJ.symm, ?_, ?_, ?_, ?_, ?_⟩ <;> rw [core450RY_splitJ, core450RYJ_split, hC29]
+  · simp only [measurementCount_append, List.append_assoc, m24, m24r, m5r]; omega
+  · simp only [toffoliCount_append, List.append_assoc, t24, t24r]; omega
+  · have hS : wires (fE 465 q24.reverse) ⊆ wires (fE 465 q24) := sub_mask _ _ ins
+    simp only [List.append_assoc]
+    exact wires_permRY _ _ _ _ _ _ _ _ _ hS
+  · simp only [gateSlots_append, List.append_assoc, sl]; omega
+  · intro h
+    simp only [gatePhysical_append, List.append_assoc] at h ⊢
+    obtain ⟨b1, b2, b3, b4, b5, b6, b7, b8⟩ := h
+    exact ⟨physicalGateCheck_correct _ ph, b6, b1, b3, b4, b5, b7, b8⟩
+
+/-! ### Multiplication: `cp.orientR 450` = kept part + the 29 swaps -/
+
+def rH : Program := List.take 34 (StairConcreteAssembly.checkpointPrimitives.orientR 450)
+def rM1 : Program := List.take 34 (List.drop 63 (StairConcreteAssembly.checkpointPrimitives.orientR 450))
+def rM2 : Program := List.take 34 (List.drop 126 (StairConcreteAssembly.checkpointPrimitives.orientR 450))
+def rx : Program := ps29.map fun p => Instr.CX p.2 p.1
+def ry : Program := ps29.map fun p => Instr.CCX 465 p.1 p.2
+/-- `cp.orientR 450` without its last 29 pairs. -/
+def orientRJ450 : Program := rH ++ (rM1 ++ rM2)
+
+theorem orientR_factsJ :
+    (StairConcreteAssembly.checkpointPrimitives.orientR 450) = rH ++ (rx ++ (rM1 ++ (ry ++ (rM2 ++ rx)))) ∧
+    niMask rx rM1 = true ∧ niMask (rx ++ ry) rM2 = true ∧ orientRJ450.all isGate = true ∧
+    toffoliCount orientRJ450 + 29 = toffoliCount (StairConcreteAssembly.checkpointPrimitives.orientR 450) ∧ measurementCount (StairConcreteAssembly.checkpointPrimitives.orientR 450) = 0 ∧
+    toffoliCount (fE 465 ps29.reverse) = 29 ∧
+    gateSlots orientRJ450 ≤ gateSlots (StairConcreteAssembly.checkpointPrimitives.orientR 450) ∧ insideP orientRJ450 (StairConcreteAssembly.checkpointPrimitives.orientR 450) = true ∧
+    orientRJ450.all physicalGateCheck = true := by
+  decide +kernel
+
+theorem orientR_eqvJ (X R : Program) (hX : Disjoint (wires (ps29.flatMap (fR 465))) (wires X)) :
+    Eqv ((StairConcreteAssembly.checkpointPrimitives.orientR 450) ++ (X ++ (fE 465 ps29.reverse ++ R))) (orientRJ450 ++ (X ++ R)) := by
+  obtain ⟨hO, n1, n2, gk, -⟩ := orientR_factsJ
+  have gX : GateOnly rx := gate_map _ _ (fun _ => rfl)
+  have gY : GateOnly ry := gate_map _ _ (fun _ => rfl)
+  have gK : GateOnly orientRJ450 := fun i hi => List.all_eq_true.mp gk i hi
+  have gH : GateOnly rH := fun i hi => gK i (List.mem_append_left _ hi)
+  have gM1 : GateOnly rM1 := fun i hi => gK i (List.mem_append_right _ (List.mem_append_left _ hi))
+  have gM2 : GateOnly rM2 := fun i hi => gK i (List.mem_append_right _ (List.mem_append_right _ hi))
+  have gF : GateOnly (ps29.flatMap (fR 465)) := gate_csl _ _
+  have c1 := commP rx rM1 gX gM1 (niMask_sound _ _ n1)
+  have c2 := commP (rx ++ ry) rM2 (gate_app.mpr ⟨gX, gY⟩) gM2 (niMask_sound _ _ n2)
+  have s1 : Eqv (rH ++ (rx ++ (rM1 ++ (ry ++ (rM2 ++ rx))))) (rH ++ (rM1 ++ (rx ++ (ry ++ (rM2 ++ rx))))) := by
+    simpa only [List.append_assoc] using Eqv.appR (P := rH)
+      (Eqv.appL (Q := ry ++ (rM2 ++ rx)) c1 (gate_app.mpr ⟨gX, gM1⟩) (gate_app.mpr ⟨gM1, gX⟩))
+  have s2 : Eqv (rH ++ (rM1 ++ (rx ++ (ry ++ (rM2 ++ rx))))) (rH ++ (rM1 ++ (rM2 ++ (rx ++ (ry ++ rx))))) := by
+    simpa only [List.append_assoc] using Eqv.appR (P := rH) (Eqv.appR (P := rM1) (Eqv.appL (Q := rx) c2
+      (gate_app.mpr ⟨gate_app.mpr ⟨gX, gY⟩, gM2⟩) (gate_app.mpr ⟨gM2, gate_app.mpr ⟨gX, gY⟩⟩)))
+  have s3 : Eqv (rH ++ (rM1 ++ (rM2 ++ (rx ++ (ry ++ rx))))) (orientRJ450 ++ ps29.flatMap (fR 465)) := by
+    have hP : rH ++ (rM1 ++ (rM2 ++ (rx ++ (ry ++ rx)))) = orientRJ450 ++ passT 465 ps29 := by
+      simp only [passT, rx, ry, orientRJ450, List.append_assoc]
+    rw [hP]
+    exact Eqv.appR (passT_seq 465 ps29 good29)
+  have gOR : GateOnly (StairConcreteAssembly.checkpointPrimitives.orientR 450) := by
+    rw [hO]
+    exact gate_app.mpr ⟨gH, gate_app.mpr ⟨gX, gate_app.mpr ⟨gM1, gate_app.mpr ⟨gY,
+      gate_app.mpr ⟨gM2, gX⟩⟩⟩⟩⟩
+  have sO : Eqv (StairConcreteAssembly.checkpointPrimitives.orientR 450) (orientRJ450 ++ ps29.flatMap (fR 465)) := by
+    rw [hO]; exact s1.trans (s2.trans s3)
+  have t1 : Eqv ((StairConcreteAssembly.checkpointPrimitives.orientR 450) ++ (X ++ (fE 465 ps29.reverse ++ R)))
+      ((orientRJ450 ++ ps29.flatMap (fR 465)) ++ (X ++ (fE 465 ps29.reverse ++ R))) :=
+    Eqv.appL sO gOR (gate_app.mpr ⟨gK, gF⟩)
+  have cX := eqv_comm_disj _ _ (gate_mc gF) hX
+  have hm : measurementCount (ps29.flatMap (fR 465) ++ X) = measurementCount (X ++ ps29.flatMap (fR 465)) := by
+    simp only [measurementCount_append]; omega
+  have t2 := Eqv.appR (P := orientRJ450) (Eqv.appLm (Q := fE 465 ps29.reverse ++ R) cX hm)
+  have t3 : Eqv (ps29.flatMap (fR 465) ++ (fE 465 ps29.reverse ++ R)) R := by
+    simpa only [List.append_assoc] using
+      eqv_drop_frontJ (cancel_fwd 465 ps29 good29) (gate_app.mpr ⟨gF, gate_ce _ _⟩) R
+  have t4 := Eqv.appR (P := orientRJ450) (Eqv.appR (P := X) t3)
+  simp only [List.append_assoc] at t1 t2 t4
+  exact t1.trans (t2.trans t4)
+
+theorem orientR_relJ (X R : Program) (hX : Disjoint (wires (ps29.flatMap (fR 465))) (wires X)) :
+    Rel 58 (orientRJ450 ++ (X ++ R)) ((StairConcreteAssembly.checkpointPrimitives.orientR 450) ++ (X ++ (fE 465 ps29.reverse ++ R))) where
+  run_eq := (orientR_eqvJ X R hX).symm
+  mc_eq := by
+    have h1 : measurementCount orientRJ450 = 0 :=
+      gate_mc (fun i hi => List.all_eq_true.mp orientR_factsJ.2.2.2.1 i hi)
+    have h2 := orientR_factsJ.2.2.2.2.2.1
+    have h3 : measurementCount (fE 465 ps29.reverse) = 0 := gate_mc (gate_ce _ _)
+    simp only [measurementCount_append, h1, h2, h3, Nat.zero_add]
+  tc_eq := by
+    have h1 := orientR_factsJ.2.2.2.2.1
+    have h2 := orientR_factsJ.2.2.2.2.2.2.1
+    simp only [toffoliCount_append]; omega
+  wires_sub := by
+    have h1 : wires orientRJ450 ⊆ wires (StairConcreteAssembly.checkpointPrimitives.orientR 450) := sub_mask _ _ orientR_factsJ.2.2.2.2.2.2.2.2.1
+    simp only [wires_append]
+    exact Finset.union_subset_union h1 (Finset.union_subset_union (Finset.Subset.refl _) Finset.subset_union_right)
+  slots_le := by
+    have h1 := orientR_factsJ.2.2.2.2.2.2.2.1
+    simp only [gateSlots_append]; omega
+  phys h := by
+    simp only [gatePhysical_append] at h ⊢
+    exact ⟨physicalGateCheck_correct _ orientR_factsJ.2.2.2.2.2.2.2.2.2, h.2.1, h.2.2.2⟩
+
+/-! ### Multiplication junction (`X` is the renamed `D26`) -/
+
+theorem phi_injRY : ∀ a ∈ wires TailB3.core450RY, ∀ b ∈ wires TailB3.core450RY,
+    TailB2.phiSeg87' a = TailB2.phiSeg87' b → a = b := fun a ha b hb e =>
+  TailB2.phiSeg87'_inj a (List.mem_toFinset.mp (TailB3.core450Y_scope.2 ha)) b
+    (List.mem_toFinset.mp (TailB3.core450Y_scope.2 hb)) e
+
+theorem rename29 : renameProgram TailB2.phiSeg87' (fE 465 ps29u.reverse) = fE 465 ps29.reverse := by
+  decide +kernel
+
+/-- The multiplication junction without the 29 pairs. -/
+def JMulNew (X : Program) : Program := orientRJ450 ++ (X ++ renameProgram TailB2.phiSeg87' core450RYJ)
+
+theorem jMul_rel (X : Program) (hX : Disjoint (wires (ps29.flatMap (fR 465))) (wires X)) :
+    Rel 58 (JMulNew X) ((StairConcreteAssembly.checkpointPrimitives.orientR 450) ++ (X ++ renameProgram TailB2.phiSeg87' TailB3.core450RY)) := by
+  have hA := W3_Assembly.rel395_renameOn TailB2.phiSeg87' coreRY_relJ phi_injRY
+  rw [rename_appJ, rename29] at hA
+  have h1 := orientR_relJ X (renameProgram TailB2.phiSeg87' core450RYJ) hX
+  have h2 : Rel 0 ((StairConcreteAssembly.checkpointPrimitives.orientR 450) ++ (X ++ (fE 465 ps29.reverse ++ renameProgram TailB2.phiSeg87' core450RYJ)))
+      ((StairConcreteAssembly.checkpointPrimitives.orientR 450) ++ (X ++ renameProgram TailB2.phiSeg87' TailB3.core450RY)) :=
+    (Rel.app (Rel.refl _) (Rel.app (Rel.refl _) hA)).cast rfl
+  exact (h1.trans h2).cast rfl
+
+end ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.Junction450
+
+/-! ### The archive rows -/
+
+namespace ECDSAAdd.Entrant.W4_Junction450
+
+open ECDSAAdd Arithmetic RecordedQuantum MappedCompressed Secp256k1 BalancedField
+open Baselines ControlledPointLayout CompressedPointDialog
+open StairPhysicalLayout StairSiteAvoidance Stair44PointMap Stair44Outer
+open StairConcreteAssembly StairPacket
+open W3_Roles W3_Walk395 W3_OuterSquare W3_Assembly W4_LateWalk480A
+open W4_Q1524Cut450Hosted
+open StairPacket.Shadow20.MergeCut.Junction450 (JDivNew JMulNew jDiv_rel jMul_rel ps29)
+
+/-- `archiveRow450Div` without the 28 junction pairs. -/
+def archiveRow450DivJ : Program :=
+  let cp := checkpointPrimitives
+  let w := StairPhysicalPrimitives.midSegmentMap (StairPhysicalPrimitives.segmentOf 426)
+  let f := History5.historyMap w 425
+  renameProgram (rowSwapPerm 87) (cp.unpack 87 ++ JDivNew ++ TailB2.ArchiveSeg88.loadP) ++
+    move9_87_62 ++
+    renameProgram (rowSwapPerm 62) (cp.pack 62) ++
+    renameProgram (MeasuredCodec5.label f) PackCutTrip.E138 ++ archivePacketsF
+
+/-- `archiveRow450Mul` without the 29 junction pairs. -/
+def archiveRow450MulJ : Program :=
+  let cp := checkpointPrimitives
+  let w := PackCutExitRows.segW 425
+  let f := History5.historyMap w 425
+  archivePacketsR ++ renameProgram (rowSwapPerm 62) (cp.unpack 62) ++
+    move9_62_87 ++
+    renameProgram (rowSwapPerm 87)
+      (TailB2.ArchiveSeg88.restoreP ++ JMulNew (renameProgram (MeasuredCodec5.label f) PackCutExit.D26) ++
+        cp.pack 87)
+
+theorem archiveRow450DivJ_rel :
+    Shadow20.MergeCut.Rel 56 archiveRow450DivJ W4_Q1524Cut450Hosted.archiveRow450Div := by
+  simp only [archiveRow450DivJ, W4_Q1524Cut450Hosted.archiveRow450Div]
+  have hin : Shadow20.MergeCut.Rel 56
+      (checkpointPrimitives.unpack 87 ++ JDivNew ++ TailB2.ArchiveSeg88.loadP)
+      (checkpointPrimitives.unpack 87 ++ renameProgram TailB2.phiSeg87' TailB3.core450FY ++
+        checkpointPrimitives.orient 450 ++ TailB2.ArchiveSeg88.loadP) := by
+    simpa only [List.append_assoc, Nat.zero_add, Nat.add_zero] using
+      Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app
+        (Shadow20.MergeCut.Rel.refl (checkpointPrimitives.unpack 87)) jDiv_rel)
+        (Shadow20.MergeCut.Rel.refl TailB2.ArchiveSeg88.loadP)
+  have hr := rel395_rename (rowSwapPerm 87) (Equiv.injective _) hin
+  exact (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app
+    (Shadow20.MergeCut.Rel.app hr (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _))
+    (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _)).cast rfl
+
+theorem d26_disjJ : Disjoint (wires (ps29.flatMap (Shadow20.MergeCut.fR 465)))
+    (wires (renameProgram (MeasuredCodec5.label (History5.historyMap (PackCutExitRows.segW 425) 425))
+      PackCutExit.D26)) :=
+  Shadow20.MergeCut.disj_mask _ _ (by decide +kernel)
+
+theorem archiveRow450MulJ_rel :
+    Shadow20.MergeCut.Rel 58 archiveRow450MulJ W4_Q1524Cut450Hosted.archiveRow450Mul := by
+  simp only [archiveRow450MulJ, W4_Q1524Cut450Hosted.archiveRow450Mul]
+  have hin : Shadow20.MergeCut.Rel 58
+      (TailB2.ArchiveSeg88.restoreP ++ JMulNew (renameProgram (MeasuredCodec5.label
+        (History5.historyMap (PackCutExitRows.segW 425) 425)) PackCutExit.D26) ++ checkpointPrimitives.pack 87)
+      (TailB2.ArchiveSeg88.restoreP ++ checkpointPrimitives.orientR 450 ++
+        renameProgram (MeasuredCodec5.label (History5.historyMap (PackCutExitRows.segW 425) 425)) PackCutExit.D26 ++
+        renameProgram TailB2.phiSeg87' TailB3.core450RY ++ checkpointPrimitives.pack 87) := by
+    simpa only [List.append_assoc, Nat.zero_add, Nat.add_zero] using
+      Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app
+        (Shadow20.MergeCut.Rel.refl TailB2.ArchiveSeg88.restoreP) (jMul_rel _ d26_disjJ))
+        (Shadow20.MergeCut.Rel.refl (checkpointPrimitives.pack 87))
+  have hr := rel395_rename (rowSwapPerm 87) (Equiv.injective _) hin
+  exact (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.refl _) hr).cast rfl
+
+end ECDSAAdd.Entrant.W4_Junction450
+
+end
+
+section
+/-! The junction merge in the 450 fields: `entryFieldZ` / `exitFieldZ` with the merged archive rows of
+    `W4_Junction450` (the core-end swap pairs cancel against the orient swaps: 56 + 58 Toffolis). -/
+
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+set_option linter.unusedTactic false
+set_option autoImplicit false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 80000
+
+namespace ECDSAAdd.Entrant.W4_L12Twin450
+
+open ECDSAAdd Arithmetic Challenge RecordedQuantum MappedCompressed Secp256k1 BalancedField
+open Baselines ControlledPointLayout CompressedPointDialog
+open StairPhysicalLayout StairSiteAvoidance Stair44PointMap Stair44Outer
+open StairConcreteAssembly StairPacket
+open W3_Roles W3_Walk395 W3_OuterSquare W3_Assembly
+open W4_Q1524Cut450Hosted W4_Hosted450Rows
+
+/-! ## J fields: the Z fields with the merged 450 archive rows. -/
+
+def entryTailPrefixJ : Program :=
+  group78SignExt true ++
+    cutRow395DivZ row395PacketsDiv ++
+    W4_Junction450.archiveRow450DivJ ++
+    cutRowHighDiv 62 47 450 465 90 3 ++
+    cutRowHighDiv 47 32 465 480 93 3 ++
+    cutRowHighDiv 32 22 480 490 96 2 ++
+    cutRowHighDiv 22 12 490 500 98 2 ++
+    forwardLastExt
+
+def entryFieldJ : Program :=
+  StairSchedule.fieldRename
+    (firstPacketQ1524 true ++ FourScratchWindow.clearProgram ++
+      renameProgram Prefix1590.borrow entryTailPrefixJ) ++
+    WindowFieldParity.setup ++ StairSchedule.hostedX ++ WindowParityCaller.signWin ++
+    StairSchedule.fieldRename entryLowSuffixQ1524 ++ StairSchedule.hostedX ++ WindowFieldParity.setup
+
+def exitHeadSuffixJ : Program :=
+  reverseLastExt ++
+    cutRowHighMul 22 12 490 500 98 2 ++
+    cutRowHighMul 32 22 480 490 96 2 ++
+    cutRowHighMul 47 32 465 480 93 3 ++
+    cutRowHighMul 62 47 450 465 90 3 ++
+    W4_Junction450.archiveRow450MulJ ++
+    cutRow395MulZ row395PacketsMul ++
+    group78SignExt false
+
+def exitFieldJ : Program :=
+  WindowFieldParity.setup ++ StairSchedule.hostedX ++
+    StairSchedule.fieldRename exitLowPrefixQ1524 ++
+    WindowFieldParity.setup ++ StairSchedule.hostedX ++ WindowParityCaller.signWin ++
+    StairSchedule.fieldRename
+      (renameProgram Prefix1590.borrow exitHeadSuffixJ ++ FourScratchWindow.unprefix ++
+        firstPacketQ1524 false)
+
+private theorem fieldRename_relJ {k : Nat} {P Q : Program} (h : Shadow20.MergeCut.Rel k P Q) :
+    Shadow20.MergeCut.Rel k (StairSchedule.fieldRename P) (StairSchedule.fieldRename Q) :=
+  rel395_rename _ (Equiv.injective _) (rel395_rename _ HostOB5.hostSwap_injective h)
+
+/-- The merged entry field against `entryFieldZ`: the 56 Toffolis of the division archive row. -/
+theorem zj_entryRel450 : Shadow20.MergeCut.Rel 56 entryFieldJ entryFieldZ := by
+  have hT : Shadow20.MergeCut.Rel 56 entryTailPrefixJ entryTailPrefixZ := by
+    unfold entryTailPrefixJ entryTailPrefixZ
+    exact (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app
+      (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app
+      (Shadow20.MergeCut.Rel.refl _) W4_Junction450.archiveRow450DivJ_rel)
+      (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _))
+      (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _)).cast (by omega)
+  unfold entryFieldJ entryFieldZ
+  exact (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app
+    (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app
+    (fieldRename_relJ (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.refl _)
+      (rel395_rename _ (Equiv.injective _) hT)))
+    (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _))
+    (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _)).cast (by omega)
+
+/-- The merged exit field against `exitFieldZ`: the 58 Toffolis of the multiplication archive row. -/
+theorem zj_exitRel450 : Shadow20.MergeCut.Rel 58 exitFieldJ exitFieldZ := by
+  have hT : Shadow20.MergeCut.Rel 58 exitHeadSuffixJ exitHeadSuffixZ := by
+    unfold exitHeadSuffixJ exitHeadSuffixZ
+    exact (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app
+      (Shadow20.MergeCut.Rel.refl _) W4_Junction450.archiveRow450MulJ_rel)
+      (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _)).cast (by omega)
+  unfold exitFieldJ exitFieldZ
+  exact (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.refl _)
+    (fieldRename_relJ (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app
+      (rel395_rename _ (Equiv.injective _) hT) (Shadow20.MergeCut.Rel.refl _))
+      (Shadow20.MergeCut.Rel.refl _)))).cast (by omega)
+
+theorem entryFieldZ_placed : wires entryFieldZ ⊆ StairPlacedDomain.placedDomain :=
+  Finset.Subset.trans zc_entryRel450.wires_sub entryField_placed
+
+theorem exitFieldZ_placed : wires exitFieldZ ⊆ StairPlacedDomain.placedDomain :=
+  Finset.Subset.trans zc_exitRel450.wires_sub exitField_placed
+
+end ECDSAAdd.Entrant.W4_L12Twin450
+end
+
+section
+/-! The junction merge lifted to the readout-cut entry (`programQ1524Y450` minus 114 Toffolis). -/
+
+set_option autoImplicit false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 100000
+
+namespace ECDSAAdd.Entrant.W3_Readout
+open ECDSAAdd Arithmetic Challenge RecordedQuantum MappedCompressed Secp256k1 BalancedField
+open Baselines ControlledPointLayout CompressedPointDialog
+open StairPhysicalLayout StairSiteAvoidance Stair44PointMap Stair44Outer
+open StairConcreteAssembly StairPacket
+open W3_Roles W3_Walk395 W3_OuterSquare W3_Assembly
+open ECDSAAdd.Entrant.ReadoutCut
+
+/-! ### The entry -/
+
+/-- `divideQ1524Y450` with the merged division field. -/
+def divideQ1524J450 : Program :=
+  phasePlace walkTrue395FY ++ phasePlace firstPack395Tail ++
+    kernelPlace W4_L12Twin450.entryFieldJ ++
+    phasePlace reverseEnd ++ phasePlace (walkFalse450ExtRY 55) ++
+    phasePlace (renameProgram Stair44WalkMap.first (FrontierEntry1591NativeH.inverse base))
+
+/-- `multiplyQ1524Y450` with the merged multiplication field. -/
+def multiplyQ1524J450 (k : Nat) : Program :=
+  phasePlace (walkFalse450ExtFY 54) ++ phasePlace forwardEnd ++
+    kernelPlace W4_L12Twin450.exitFieldJ ++
+    phasePlace firstUnpack395Head ++ phasePlace walkTrue395RY ++
+    exitX1524 k
+
+def genericQ1524J450 (sq : SquareStage) (cx cy : Fp) : Program :=
+  encodeY (EntryFuseOdd.entryYAllOdd layout (-cy)) ++
+    entryX1524 (-cx) ++
+    divideQ1524J450 ++ sq.sqProg (ReflectionE1.correction cx) ++ multiplyQ1524J450 cx.val ++
+    encodeY (EntryFuseOdd.exitYAllOdd layout cy)
+
+def borrowGenericQ1524J450 (sq : SquareStage) (cx cy : Fp) : Program :=
+  renameProgram (Equiv.swap layout.doubleSelect layout.control)
+    (renameProgram (FlagTop.rho layout) (genericQ1524J450 sq cx cy))
+
+def finiteQ1524J450 (sq : SquareStage) (C : Point) (cx cy : Fp) : Program :=
+  encode (FlagTop.stageNew layout C (FlagEntry.pkW layout) ++
+    AboveFieldPointDevelop.encode C ++ AboveFieldPointDevelop.eraseB) ++
+    borrowGenericQ1524J450 sq cx cy ++
+    encode (AboveFieldPointDevelop.loadB ++ AboveFieldPointDevelop.decode C ++
+      ControlPointEncodingDevelop.borrowOut C)
+
+def programQ1524J450 (sq : SquareStage) (C : Point) : Program :=
+  match C with
+  | .zero => []
+  | @WeierstrassCurve.Affine.Point.some _ _ _ cx cy hc =>
+      renameProgram (Wrapper5.U layout) (finiteQ1524J450 sq (.some hc) cx cy)
+
+/-- The readout-cut entry with the junction merge. -/
+def entryQ1524J450 (sq : SquareStage) : Challenge.Entry :=
+  fun C => normalizeProgram (programQ1524J450 sq C)
+
+/-- `Rel` through `kernelPlace`, for a reference program inside the placed domain. -/
+theorem kernelPlace_relJ {k : Nat} {A B : Program} (h : Shadow20.MergeCut.Rel k A B)
+    (hw : wires B ⊆ StairPlacedDomain.placedDomain) :
+    Shadow20.MergeCut.Rel k (kernelPlace A) (kernelPlace B) := by
+  unfold kernelPlace
+  refine rel395_renameOn _ h ?_
+  intro a ha b hb
+  exact StairPlacedDomain.wireFn2_injOn _ Baselines.layout_widths Baselines.layout_nodup a (hw ha) b (hw hb)
+
+theorem divideQ1524J450_rel : Shadow20.MergeCut.Rel 56 divideQ1524J450 divideQ1524Y450 := by
+  unfold divideQ1524J450 divideQ1524Y450
+  exact (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app
+    (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.refl _)
+      (kernelPlace_relJ W4_L12Twin450.zj_entryRel450 W4_L12Twin450.entryFieldZ_placed))
+    (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _)).cast (by omega)
+
+theorem multiplyQ1524J450_rel (k : Nat) :
+    Shadow20.MergeCut.Rel 58 (multiplyQ1524J450 k) (multiplyQ1524Y450 k) := by
+  unfold multiplyQ1524J450 multiplyQ1524Y450
+  exact (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app
+    (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.refl _)
+      (kernelPlace_relJ W4_L12Twin450.zj_exitRel450 W4_L12Twin450.exitFieldZ_placed))
+    (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _)).cast (by omega)
+
+theorem genericQ1524J450_rel (sq : SquareStage) (cx cy : Fp) :
+    Shadow20.MergeCut.Rel 114 (genericQ1524J450 sq cx cy) (genericQ1524Y450 sq cx cy) := by
+  unfold genericQ1524J450 genericQ1524Y450
+  exact (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app
+    (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.refl _) divideQ1524J450_rel)
+    (Shadow20.MergeCut.Rel.refl _)) (multiplyQ1524J450_rel cx.val))
+    (Shadow20.MergeCut.Rel.refl _)).cast (by omega)
+
+theorem programQ1524J450_rel (sq : SquareStage) {cx cy : Fp} (hc : curve.toAffine.Nonsingular cx cy) :
+    Shadow20.MergeCut.Rel 114 (programQ1524J450 sq (.some hc)) (programQ1524Y450 sq (.some hc)) := by
+  have hb : Shadow20.MergeCut.Rel 114 (borrowGenericQ1524J450 sq cx cy) (borrowGenericQ1524Y450 sq cx cy) :=
+    rel395_rename _ (Equiv.swap _ _).injective (rel395_rename _ FlagTop.rho_injective (genericQ1524J450_rel sq cx cy))
+  have hf : Shadow20.MergeCut.Rel 114 (finiteQ1524J450 sq (.some hc) cx cy) (finiteQ1524Y450 sq (.some hc) cx cy) := by
+    unfold finiteQ1524J450 finiteQ1524Y450
+    exact (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.refl _) hb)
+      (Shadow20.MergeCut.Rel.refl _)).cast (by omega)
+  exact rel395_rename _ (Wrapper5.U layout).injective hf
+
+/-- The junction cut against the base program `programQ1524450`: 114 + the readout cuts + 355. -/
+theorem programQ1524J450_cutB (sq : SquareStage) {cx cy : Fp} (hc : curve.toAffine.Nonsingular cx cy) :
+    CutM (programQ1524J450 sq (.some hc)) (programQ1524450 sq (.some hc)) (114 + (nAll450 + 355)) :=
+  (cutM_ofRel (programQ1524J450_rel sq hc)).trans (programQ1524Y450_cutB sq hc)
+
+theorem programQ1524J450_sim (sq : SquareStage) (C : Point) :
+    Sim (programQ1524J450 sq C) (programQ1524450 sq C) := by
+  cases C with
+  | zero => exact Sim.refl _
+  | @some cx cy hc => exact (programQ1524J450_cutB sq hc).sim
+
+theorem programQ1524J450_wires (sq : SquareStage) (C : Point) :
+    wires (programQ1524J450 sq C) ⊆ wires (programQ1524450 sq C) := by
+  cases C with
+  | zero => exact Finset.Subset.refl _
+  | @some cx cy hc => exact (programQ1524J450_cutB sq hc).wsub
+
+theorem programQ1524J450_slotsX (sq : SquareStage) (C : Point) :
+    Challenge.gateSlots (programQ1524J450 sq C) ≤ Challenge.gateSlots (programQ1524X450 sq C) := by
+  cases C with
+  | zero => exact le_refl _
+  | @some cx cy hc =>
+    exact le_trans (programQ1524J450_rel sq hc).slots_le (programQ1524Y450_cut sq hc).slots
+
+end ECDSAAdd.Entrant.W3_Readout
+
+end
+
 
 section
 -- Wave3Certificate
@@ -25827,63 +28874,15 @@ def unpack395BodyG0 : Program :=
 def relocate87_1524 : Program := renameProgram (rowSwapPerm 87) (StairPhysicalLayout.relocate 87)
 def unrelocate87_1524 : Program := renameProgram (rowSwapPerm 87) (StairPhysicalLayout.unrelocate 87)
 
-/-- Packed lengths at checkpoint 425 are at most 86. The bit of weight 64
-    and the lower-six-bit threshold 53 cannot both be set on that domain. -/
-def lengthGe53 : Program :=
-  W4_ShadowCodecBridge.constGeUncond layout425Field 64 51 f4_425F ++
-    [.CX (layout425Field.A 6) f4_425F]
-
-theorem lengthGe53_run (s : State) (m : List Bool)
-    (hclean : ∀ q ∈ W4_ShadowCodec.reg layout425Field.C 7, s.basis q = false)
-    (hbound : W4_ShadowCodec.regValue (W4_ShadowCodec.reg layout425Field.A 7) s.basis ≤ 86) :
-    let out := run lengthGe53 m s
-    out.phase = s.phase ∧
-    out.basis f4_425F = (s.basis f4_425F ^^ decide (53 ≤
-      W4_ShadowCodec.regValue (W4_ShadowCodec.reg layout425Field.A (W4_ShadowCodec.bitWidth 87)) s.basis)) ∧
-    (∀ q, q ≠ f4_425F → out.basis q = s.basis q) := by
-  have hsub : ∀ q ∈ W4_ShadowCodec.reg layout425Field.C 6,
-      q ∈ W4_ShadowCodec.reg layout425Field.C 7 := by decide +kernel
-  have hc := W4_ShadowCodecBridge.constGeUncond_run layout425Field 64 51 f4_425F s m
-    (by decide) (by decide +kernel) (fun q hq => hclean q (hsub q hq))
-  let lo := W4_ShadowCodec.regValue (W4_ShadowCodec.reg layout425Field.A 6) s.basis
-  let hi := s.basis (layout425Field.A 6)
-  have he : W4_ShadowCodec.regValue (W4_ShadowCodec.reg layout425Field.A 7) s.basis =
-      lo + 64 * hi.toNat := by
-    rw [show W4_ShadowCodec.reg layout425Field.A 7 =
-        W4_ShadowCodec.reg layout425Field.A 6 ++ [layout425Field.A 6] from rfl,
-      W4_ShadowCodec.regValue_append, W4_ShadowCodec.reg_length]
-    simp [lo, hi, W4_ShadowCodec.regValue]
-  have hbit : (decide (53 ≤ lo) ^^ hi) = decide (53 ≤ lo + 64 * hi.toNat) := by
-    rw [he] at hbound
-    cases h : hi <;> simp_all
-    omega
-  let mid := run (W4_ShadowCodecBridge.constGeUncond layout425Field 64 51 f4_425F) m s
-  change mid.phase = s.phase ∧ mid.basis f4_425F = (s.basis f4_425F ^^ decide (53 ≤ lo)) ∧
-    (∀ q, q ≠ f4_425F → mid.basis q = s.basis q) at hc
-  dsimp only
-  rw [lengthGe53, ECDSAAdd.run_append, ECDSAAdd.run_take]
-  change mid.phase = s.phase ∧
-    (writeBit mid.basis f4_425F (mid.basis f4_425F ^^ mid.basis (layout425Field.A 6))) f4_425F =
-      (s.basis f4_425F ^^ decide (53 ≤ W4_ShadowCodec.regValue (W4_ShadowCodec.reg layout425Field.A 7) s.basis)) ∧ _
-  refine ⟨hc.1, ?_, ?_⟩
-  · rw [writeBit, Function.update_self, hc.2.1, hc.2.2 (layout425Field.A 6) (by decide +kernel),
-        he, Bool.xor_assoc]
-    exact congrArg (fun b => s.basis f4_425F ^^ b) hbit
-  · intro q hq
-    exact (Function.update_of_ne hq _ _).trans (hc.2.2 q hq)
-
-theorem lengthGe53_wires : wires lengthGe53 ⊆
-    wires (W4_ShadowCodecBridge.constGeUncond layout425Field 87 51 f4_425F) := by decide +kernel
-
 def pack425BodyG0 : Program :=
   shadowPack0bPreG0 layout425Field 87 51 f3_425F f4_425F sgn_425F ++
   packDec codecLayout425 87 ++
-  lengthGe53 ++
+  W4_ShadowCodecBridge.constGeUncond layout425Field 87 51 f4_425F ++
   relocate87_1524
 
 def unpack425BodyG0 : Program :=
   unrelocate87_1524 ++
-  lengthGe53 ++
+  W4_ShadowCodecBridge.constGeUncond layout425Field 87 51 f4_425F ++
   unpackDecOptWithHigh codecLayout425 87 (StairCodec.high87Program codecLayout425) ++
   W4_ShadowCodecBridge.shadowUnpack0bPostG0 layout425Field 87 51 f3_425F f4_425F sgn_425F
 
@@ -36180,22 +39179,19 @@ theorem pack425BodyG0_spec (u v : Nat) (σ : Bool) (h : SkywalkAny 87 51 u v σ)
   rw [hs2] at hp2 ⊢
   clear hs2 m2
   rw [run_append]
-  set m3 := mR2.take (measurementCount lengthGe53)
-  set m4 := mR2.drop (measurementCount lengthGe53)
+  set m3 := mR2.take (measurementCount (W4_ShadowCodecBridge.constGeUncond layout425Field 87 51 f4_425F))
+  set m4 := mR2.drop (measurementCount (W4_ShadowCodecBridge.constGeUncond layout425Field 87 51 f4_425F))
   have hdec_C7 : ∀ q ∈ W4_ShadowCodec.reg layout425Field.C 7, s2.basis q = false :=
     fun q hq => hp2.2.1.2.2.2.2.2 q (dec_C7_425 q hq)
+  have hp3 := W4_ShadowCodecBridge.constGeUncond_run layout425Field 87 51 f4_425F s2 m3
+    (by decide) sites425_sub_nodup.2.1 hdec_C7
+  obtain ⟨s3, hs3⟩ : ∃ z, run (W4_ShadowCodecBridge.constGeUncond layout425Field 87 51 f4_425F) m3 s2 = z := ⟨_, rfl⟩
+  rw [hs3] at hp3 ⊢
+  clear hs3 m3
   have hs2_A : W4_ShadowCodec.regValue (W4_ShadowCodec.reg layout425Field.A 7) s2.basis =
       W4_ShadowCodec.bitLen (u - σ.toNat) := by
     rw [shadow_reg_eq_codec_reg, shadow_regValue_eq_codec]
     exact hp2.2.1.1.trans (natBitLength_eq_bitLen _)
-  have hp3 := lengthGe53_run s2 m3 hdec_C7 (by
-      have hlen := StairCodec.domain_w_bitLength_le 87 u v σ h.toCodecDomain
-      change StairCodec.natBitLength (u - σ.toNat) ≤ 86 at hlen
-      rw [hs2_A, ← natBitLength_eq_bitLen]
-      exact hlen)
-  obtain ⟨s3, hs3⟩ : ∃ z, run lengthGe53 m3 s2 = z := ⟨_, rfl⟩
-  rw [hs3] at hp3 ⊢
-  clear hs3 m3
   have hs3_F4 : s3.basis f4_425F = false := by
     have hbw : W4_ShadowCodec.bitWidth 87 = 7 := by decide
     rw [hp3.2.1, hbw, hp2.2.2 f4_425F hflags_not_dec.2.1, hp1.2.2.2.1, hs2_A, Bool.xor_self]
@@ -36299,22 +39295,15 @@ theorem unpack425BodyG0_spec (u v : Nat) (σ : Bool) (h : SkywalkAny 87 51 u v �
   rw [hs1] at hp1 ⊢
   clear hs1
   rw [run_append]
-  set m2 := m.take (measurementCount lengthGe53)
-  set mR2 := m.drop (measurementCount lengthGe53)
+  set m2 := m.take (measurementCount (W4_ShadowCodecBridge.constGeUncond layout425Field 87 51 f4_425F))
+  set mR2 := m.drop (measurementCount (W4_ShadowCodecBridge.constGeUncond layout425Field 87 51 f4_425F))
   have hs1_C0 : ∀ q ∈ W4_ShadowCodec.reg layout425Field.C 53, s1.basis q = false := fun q hq => by
     obtain ⟨_, _, _, hS, hD⟩ := parts425_sep q (List.mem_append_right _ hq)
     rw [hp1.2.2 q (not_mem_rel87 hS hD).2, hrest.hC0 q hq]
-  have hs1_A : W4_ShadowCodec.regValue (W4_ShadowCodec.reg layout425Field.A 7) s1.basis = W4_ShadowCodec.bitLen (u - σ.toNat) := by
-    rw [W4_ShadowCodec.regValue_congr _ (fun q hq => by
-      obtain ⟨_, _, _, hS, hD⟩ := parts425_sep q (List.mem_append_left _ hq)
-      exact hp1.2.2 q (not_mem_rel87 hS hD).2), shadow_reg_eq_codec_reg, shadow_regValue_eq_codec, hrest.hA]
-  have hp2 := lengthGe53_run s1 m2 (fun q hq => hs1_C0 q (by
-      rw [reg_split_at layout425Field.C 53 7 (by decide)]; exact List.mem_append_left _ hq)) (by
-      have hlen := StairCodec.domain_w_bitLength_le 87 u v σ h.toCodecDomain
-      change StairCodec.natBitLength (u - σ.toNat) ≤ 86 at hlen
-      rw [hs1_A, ← natBitLength_eq_bitLen]
-      exact hlen)
-  obtain ⟨s2, hs2⟩ : ∃ z, run lengthGe53 m2 s1 = z := ⟨_, rfl⟩
+  have hp2 := W4_ShadowCodecBridge.constGeUncond_run layout425Field 87 51 f4_425F s1 m2
+    (by decide) sites425_sub_nodup.2.1 (fun q hq => hs1_C0 q (by
+      rw [reg_split_at layout425Field.C 53 7 (by decide)]; exact List.mem_append_left _ hq))
+  obtain ⟨s2, hs2⟩ : ∃ z, run (W4_ShadowCodecBridge.constGeUncond layout425Field 87 51 f4_425F) m2 s1 = z := ⟨_, rfl⟩
   rw [hs2] at hp2 ⊢
   clear hs2 m2
   have hs2_cc : CompactCodeDec codecLayout425 87 u v σ s2.basis := by
@@ -36385,6 +39374,10 @@ theorem unpack425BodyG0_spec (u v : Nat) (σ : Bool) (h : SkywalkAny 87 51 u v �
     rw [hp3.2.2.2.2.2 f3_425F hflags_not_dec.1, hp2.2.2 f3_425F flags425_sep.1,
         hp1.2.2 f3_425F (not_mem_rel87 flags425_sep.2.2.2.1 flags425_sep.2.2.2.2.1).2, hrest.hF3]
   have hs3_F4 : s3.basis f4_425F = decide (53 ≤ W4_ShadowCodec.bitLen (u - σ.toNat)) := by
+    have hs1_A : W4_ShadowCodec.regValue (W4_ShadowCodec.reg layout425Field.A 7) s1.basis = W4_ShadowCodec.bitLen (u - σ.toNat) := by
+      rw [W4_ShadowCodec.regValue_congr _ (fun q hq => by
+        obtain ⟨_, _, _, hS, hD⟩ := parts425_sep q (List.mem_append_left _ hq)
+        exact hp1.2.2 q (not_mem_rel87 hS hD).2), shadow_reg_eq_codec_reg, shadow_regValue_eq_codec, hrest.hA]
     have hbw : W4_ShadowCodec.bitWidth 87 = 7 := by decide
     rw [hp3.2.2.2.2.2 f4_425F hflags_not_dec.2.1, hp2.2.1, hbw,
         hp1.2.2 f4_425F (not_mem_rel87 flags425_sep.2.2.2.2.2.1 flags425_sep.2.2.2.2.2.2.1).2,
@@ -42744,7 +45737,7 @@ set_option linter.constructorNameAsVariable false
 # Conditional `Challenge.Certificate`, and Seam-395 / Seam-425 Operational Bridge
 
 Self-contained certification module for `entryQ1524Seam450` on accepted `late450` (`774dc02`, `Q = 1,524`).
-- `boundsQ1524Seam450 := ⟨2021768, 1462290, 1524, 72000000⟩` (`Score = 3,081,174,432`, `-698 T, -656 M` vs `late450`).
+- `boundsQ1524Seam450 := ⟨2021772, 1462294, 1524, 72000000⟩` (`Score = 3,081,180,528`, `-694 T, -652 M` vs `late450`).
 - Parameterized by `sq : SquareStage` (`certificateOfSq`) so BOTH `sqBStage450` (`rc_credit = 1`) and
   `sqToom4Stage450` (`rc_credit = 0`) instantiate cleanly.
 - Operational proofs are parameterized cleanly by `SeamKernels450` (and bridged with `0 sorry` from
@@ -42830,9 +45823,9 @@ def mulBodySeam : Program :=
 def multiplySeamRaw (k : Nat) : Program :=
   mulBodySeam ++ Stair44PointMap.switchX (phasePlace (ParityXExitInverse23Kernel.x1N k))
 
-/-- Final `l450-seam` resource bounds (`Q = 1,524`, `T ≤ 2,021,768`, `M ≤ 1,462,290`, `S ≤ 72,000,000`):
-    `Q × T = 3,081,174,432` (`-698 T`, `-656 M` vs accepted `late450`). -/
-def boundsQ1524Seam450 : Challenge.Bounds := ⟨2021768, 1462290, 1524, 72000000⟩
+/-- Final `l450-seam` resource bounds (`Q = 1,524`, `T ≤ 2,021,772`, `M ≤ 1,462,294`, `S ≤ 72,000,000`):
+    `Q × T = 3,081,180,528` (`-694 T`, `-652 M` vs accepted `late450`). -/
+def boundsQ1524Seam450 : Challenge.Bounds := ⟨2021772, 1462294, 1524, 72000000⟩
 
 /-- Master locality transfer: if `P` and `Q` have wires inside `S`, states `a` and `u` agree on `S`,
     and `run P mP u = run Q mQ u`, then `run P mP a = run Q mQ a` bit-for-bit on every wire and phase. -/
@@ -43482,7 +46475,7 @@ private theorem pack425BodyG0_static :
   have hpre_c := checked_of_list_sub hpre_w bodySites_mask_checks.2.2.2.1 hpre_p
   have hdec_c := checked_of_list_sub (packDec_wires_sub codecLayout425 87 (by decide) decSites425_nodup_cert)
     bodySites_mask_checks.2.2.2.2 (packDec_physical codecLayout425 87 (by decide) decSites425_nodup_cert)
-  have hge_c : W4_Hosted450Primitives.Checked lengthGe53 :=
+  have hge_c : W4_Hosted450Primitives.Checked (constGeUncond layout425Field 87 51 f4_425F) :=
     checked_of_physBool_seam (by decide +kernel) (by decide +kernel)
   unfold pack425BodyG0
   exact ((hpre_c.append hdec_c).append hge_c).append relocate87_1524_checked.1
@@ -43532,7 +46525,7 @@ private theorem unpack425BodyG0_static :
     (unpackDecOptWithHigh_wires_sub codecLayout425 87 _ (by decide) (StairCodec.high87_wires codecLayout425))
     bodySites_mask_checks.2.2.2.2
     (unpackDecOptWithHigh_physical codecLayout425 87 _ (by decide) decSites425_nodup_cert hhi_p)
-  have hge_c : W4_Hosted450Primitives.Checked lengthGe53 :=
+  have hge_c : W4_Hosted450Primitives.Checked (constGeUncond layout425Field 87 51 f4_425F) :=
     checked_of_physBool_seam (by decide +kernel) (by decide +kernel)
   unfold unpack425BodyG0
   exact ((relocate87_1524_checked.2.append hge_c).append hdec_c).append hpost_c
@@ -44839,8 +47832,8 @@ private theorem unpackDecOpt_cost_395_425 :
 private theorem bodies_395_425_cost :
     cost pack395BodyG0 = (334, 417, 4236) ∧
     cost unpack395BodyG0 = (396, 334, 3919) ∧
-    cost pack425BodyG0 = (245, 313, 3110) ∧
-    cost unpack425BodyG0 = (291, 245, 2854) := by
+    cost pack425BodyG0 = (246, 314, 3122) ∧
+    cost unpack425BodyG0 = (292, 246, 2866) := by
   have hpre3 := shadowPack0bPreG0_cost layout395Field 117 66 f3_395F f4_395F sgn_395F (by decide)
   have hpost3 := shadowUnpack0bPostG0_cost layout395Field 117 66 f3_395F f4_395F sgn_395F (by decide)
   have hpre4 := shadowPack0bPreG0_cost layout425Field 87 51 f3_425F f4_425F sgn_425F (by decide)
@@ -44856,7 +47849,7 @@ private theorem bodies_395_425_cost :
   have hud4 := cost_eq_triple hud.2
   have hge3 : cost (constGeUncond layout395Field 117 66 f4_395F) = (4, 4, 43) := by
     rw [← count_eq_cost]; decide +kernel
-  have hge4 : cost lengthGe53 = (5, 5, 37) := by
+  have hge4 : cost (constGeUncond layout425Field 87 51 f4_425F) = (6, 6, 49) := by
     rw [← count_eq_cost]; decide +kernel
   have hge3' := cost_eq_triple hge3
   have hge4' := cost_eq_triple hge4
@@ -44966,8 +47959,8 @@ private theorem seam_leaf_costs_425 :
     cost move87To117 = (0, 0, 20) ∧
     cost move117To87Full = (0, 0, 26) ∧
     cost move87To117Full = (0, 0, 26) ∧
-    cost pack425BodyG0 = (245, 313, 3110) ∧
-    cost unpack425BodyG0 = (291, 245, 2854) ∧
+    cost pack425BodyG0 = (246, 314, 3122) ∧
+    cost unpack425BodyG0 = (292, 246, 2866) ∧
     cost (TailB3.dropCtl 440 (Shadow20.MixedFredCut425.portalC 425)) = (107, 141, 762) ∧
     cost (TailB3.dropCtl 440 (Shadow20.MixedFredCut425.portalInvC 425)) = (142, 106, 727) := by
   have hb := leafBatch_SC
@@ -45100,9 +48093,9 @@ attribute [local irreducible] toffoliCount measurementCount Challenge.gateSlots 
   pack117Full unpack117Full pack395BodyG0 unpack395BodyG0 pack425BodyG0 unpack425BodyG0
   StairPhysicalPrimitives.pack StairPhysicalPrimitives.unpack in
 private theorem cutRow395Div_Seam_counts (P : Program) :
-    toffoliCount (cutRow395Div_Seam P) + 243 = toffoliCount (cutRow395Div P) ∧
-    measurementCount (cutRow395Div_Seam P) + 164 = measurementCount (cutRow395Div P) ∧
-    Challenge.gateSlots (cutRow395Div_Seam P) + 1525 = Challenge.gateSlots (cutRow395Div P) := by
+    toffoliCount (cutRow395Div_Seam P) + 242 = toffoliCount (cutRow395Div P) ∧
+    measurementCount (cutRow395Div_Seam P) + 163 = measurementCount (cutRow395Div P) ∧
+    Challenge.gateSlots (cutRow395Div_Seam P) + 1513 = Challenge.gateSlots (cutRow395Div P) := by
   obtain ⟨_, _, _, _, _, _, _, _, _, c_un0, _, c_unS⟩ := seam_leaf_costs_395
   obtain ⟨c_p395, _, c_e2, _, c_d410, _, c_piM, c_tT, _, _, c_o42, c_pf, _, c_m0, _, c_mS, _, c_pk425, _, _, _⟩ :=
     seam_leaf_costs_425
@@ -45152,9 +48145,9 @@ attribute [local irreducible] toffoliCount measurementCount Challenge.gateSlots 
   pack117Full unpack117Full pack395BodyG0 unpack395BodyG0 pack425BodyG0 unpack425BodyG0
   StairPhysicalPrimitives.pack StairPhysicalPrimitives.unpack in
 private theorem cutRow395Mul_Seam_counts (P : Program) :
-    toffoliCount (cutRow395Mul_Seam P) + 221 = toffoliCount (cutRow395Mul P) ∧
-    measurementCount (cutRow395Mul_Seam P) + 164 = measurementCount (cutRow395Mul P) ∧
-    Challenge.gateSlots (cutRow395Mul_Seam P) + 1523 = Challenge.gateSlots (cutRow395Mul P) := by
+    toffoliCount (cutRow395Mul_Seam P) + 220 = toffoliCount (cutRow395Mul P) ∧
+    measurementCount (cutRow395Mul_Seam P) + 163 = measurementCount (cutRow395Mul P) ∧
+    Challenge.gateSlots (cutRow395Mul_Seam P) + 1511 = Challenge.gateSlots (cutRow395Mul P) := by
   obtain ⟨_, _, _, _, _, _, _, _, c_pk0, _, c_pkS, _⟩ := seam_leaf_costs_395
   obtain ⟨_, c_pi395, _, c_e2i, _, c_d410i, _, _, c_hT, c_pD, c_o42, _, c_upf, _, c_m0, _, c_mS, _, c_un425, _, _⟩ :=
     seam_leaf_costs_425
@@ -45199,9 +48192,9 @@ attribute [local irreducible] toffoliCount measurementCount Challenge.gateSlots 
   PackCutTrip.E138 PackCutExit.D26 archivePacketsF archivePacketsR
   pack425BodyG0 unpack425BodyG0 StairPhysicalPrimitives.pack StairPhysicalPrimitives.unpack in
 private theorem archiveRow450Div_Seam_counts :
-    toffoliCount archiveRow450Div_Seam + 66 = toffoliCount archiveRow450Div ∧
-    measurementCount archiveRow450Div_Seam + 67 = measurementCount archiveRow450Div ∧
-    Challenge.gateSlots archiveRow450Div_Seam + 634 = Challenge.gateSlots archiveRow450Div := by
+    toffoliCount archiveRow450Div_Seam + 65 = toffoliCount archiveRow450Div ∧
+    measurementCount archiveRow450Div_Seam + 66 = measurementCount archiveRow450Div ∧
+    Challenge.gateSlots archiveRow450Div_Seam + 622 = Challenge.gateSlots archiveRow450Div := by
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, c_un425, c_p425, _⟩ := seam_leaf_costs_425
   have hchk := W4_Hosted450CoreCosts.checkpoint_costs
   have hun87 := cost_eq_triple hchk.1
@@ -45219,9 +48212,9 @@ attribute [local irreducible] toffoliCount measurementCount Challenge.gateSlots 
   PackCutTrip.E138 PackCutExit.D26 archivePacketsF archivePacketsR
   pack425BodyG0 unpack425BodyG0 StairPhysicalPrimitives.pack StairPhysicalPrimitives.unpack in
 private theorem archiveRow450Mul_Seam_counts :
-    toffoliCount archiveRow450Mul_Seam + 67 = toffoliCount archiveRow450Mul ∧
-    measurementCount archiveRow450Mul_Seam + 66 = measurementCount archiveRow450Mul ∧
-    Challenge.gateSlots archiveRow450Mul_Seam + 635 = Challenge.gateSlots archiveRow450Mul := by
+    toffoliCount archiveRow450Mul_Seam + 66 = toffoliCount archiveRow450Mul ∧
+    measurementCount archiveRow450Mul_Seam + 65 = measurementCount archiveRow450Mul ∧
+    Challenge.gateSlots archiveRow450Mul_Seam + 623 = Challenge.gateSlots archiveRow450Mul := by
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, c_pk425, _, _, c_pi425⟩ := seam_leaf_costs_425
   have hchk := W4_Hosted450CoreCosts.checkpoint_costs
   have hpk87 := cost_eq_triple hchk.2.1
@@ -45245,9 +48238,9 @@ attribute [local irreducible] toffoliCount measurementCount Challenge.gateSlots 
   walkFalse450ExtR walkFalse450ExtF FrontierEntry1591NativeH.inverse exitX1524
   row395PacketsDiv row395PacketsMul in
 theorem divide_replace_Seam :
-    toffoliCount divideQ1524Seam450 + 527 = toffoliCount W4_Q1524Cut450Hosted.divide ∧
-    measurementCount divideQ1524Seam450 + 328 = measurementCount W4_Q1524Cut450Hosted.divide ∧
-    Challenge.gateSlots divideQ1524Seam450 + 3319 = Challenge.gateSlots W4_Q1524Cut450Hosted.divide := by
+    toffoliCount divideQ1524Seam450 + 525 = toffoliCount W4_Q1524Cut450Hosted.divide ∧
+    measurementCount divideQ1524Seam450 + 326 = measurementCount W4_Q1524Cut450Hosted.divide ∧
+    Challenge.gateSlots divideQ1524Seam450 + 3295 = Challenge.gateSlots W4_Q1524Cut450Hosted.divide := by
   have h1 := walkTrue395F_Seam_counts_cert
   have h2 := firstPack395Tail_Seam_counts_cert
   have h3 := cutRow395Div_Seam_counts row395PacketsDiv
@@ -45272,9 +48265,9 @@ attribute [local irreducible] toffoliCount measurementCount Challenge.gateSlots 
   walkFalse450ExtR walkFalse450ExtF FrontierEntry1591NativeH.inverse exitX1524
   row395PacketsDiv row395PacketsMul in
 theorem multiply_replace_Seam (k : Nat) :
-    toffoliCount (multiplyQ1524Seam450 k) + 526 = toffoliCount (W4_Q1524Cut450Hosted.multiply k) ∧
-    measurementCount (multiplyQ1524Seam450 k) + 328 = measurementCount (W4_Q1524Cut450Hosted.multiply k) ∧
-    Challenge.gateSlots (multiplyQ1524Seam450 k) + 3318 = Challenge.gateSlots (W4_Q1524Cut450Hosted.multiply k) := by
+    toffoliCount (multiplyQ1524Seam450 k) + 524 = toffoliCount (W4_Q1524Cut450Hosted.multiply k) ∧
+    measurementCount (multiplyQ1524Seam450 k) + 326 = measurementCount (W4_Q1524Cut450Hosted.multiply k) ∧
+    Challenge.gateSlots (multiplyQ1524Seam450 k) + 3294 = Challenge.gateSlots (W4_Q1524Cut450Hosted.multiply k) := by
   have h1 := walkTrue395R_Seam_counts_cert
   have h2 := firstUnpack395Head_Seam_counts_cert
   have h3 := cutRow395Mul_Seam_counts row395PacketsMul
@@ -45288,10 +48281,10 @@ theorem multiply_replace_Seam (k : Nat) :
   exact ⟨by omega, by omega, by omega⟩
 
 theorem div_mul_counts_Seam (k : Nat) :
-    toffoliCount divideQ1524Seam450 + toffoliCount (multiplyQ1524Seam450 k) + 1107 ≤
+    toffoliCount divideQ1524Seam450 + toffoliCount (multiplyQ1524Seam450 k) + 1103 ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
         toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 16183 ∧
-    measurementCount divideQ1524Seam450 + measurementCount (multiplyQ1524Seam450 k) + 656 ≤
+    measurementCount divideQ1524Seam450 + measurementCount (multiplyQ1524Seam450 k) + 652 ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
         measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 17286 ∧
     Challenge.gateSlots divideQ1524Seam450 + Challenge.gateSlots (multiplyQ1524Seam450 k) +
@@ -46104,8 +49097,8 @@ private theorem entryQ1524Seam_physical_cert (sq : SquareStage) (C : Point) :
 
 private theorem entryQ1524Seam_tm_le_cert (sq : SquareStage) (rc_credit Tbound Mbound : Nat)
     (hrc : ∀ k : Fp, rc_credit ≤ Baselines.repeatedControls (sq.sqProg k))
-    (hT : 2022822 - 72 + sq.deltaT - 1053 - rc_credit ≤ Tbound)
-    (hM : 1462946 + sq.deltaM - 656 ≤ Mbound) (C : Point) :
+    (hT : 2022822 - 72 + sq.deltaT - 1049 - rc_credit ≤ Tbound)
+    (hM : 1462946 + sq.deltaM - 652 ≤ Mbound) (C : Point) :
     toffoliCount (entryQ1524Seam450 sq C) ≤ Tbound ∧
     measurementCount (entryQ1524Seam450 sq C) ≤ Mbound := by
   have h0 := StairPacket.WindowParityCaller.metricsNC C
@@ -46135,7 +49128,7 @@ private theorem entryQ1524Seam_tm_le_cert (sq : SquareStage) (rc_credit Tbound M
         simp only [finiteQ1524Seam450, SquareOdd.rc_append]
         omega
       exact hf.trans (SquareOdd.rc_rename _ _)
-    have hT_raw : toffoliCount (programQ1524Seam450 sq (.some hc)) ≤ 2022822 - 72 + sq.deltaT - 1053 := by
+    have hT_raw : toffoliCount (programQ1524Seam450 sq (.some hc)) ≤ 2022822 - 72 + sq.deltaT - 1049 := by
       simp only [programQ1524Seam450, finiteQ1524Seam450, borrowGenericQ1524Seam450, genericQ1524Seam450,
         StairPacket.WindowParityCaller.programNC, StairPacket.WindowParityCaller.finiteNC,
         StairPacket.WindowParityCaller.borrowGenericNC, StairPacket.WindowParityCaller.genericNC,
@@ -46208,8 +49201,8 @@ include kernels
     and `sqToom4Stage450` cleanly). -/
 theorem certificateOfSq (sq : SquareStage) (rc_credit Tbound Mbound : Nat)
     (hrc : ∀ k : Fp, rc_credit ≤ Baselines.repeatedControls (sq.sqProg k))
-    (hT : 2022822 - 72 + sq.deltaT - 1053 - rc_credit ≤ Tbound)
-    (hM : 1462946 + sq.deltaM - 656 ≤ Mbound)
+    (hT : 2022822 - 72 + sq.deltaT - 1049 - rc_credit ≤ Tbound)
+    (hM : 1462946 + sq.deltaM - 652 ≤ Mbound)
     (hS : sq.deltaSlots ≤ 5490550 + 6589) :
     Challenge.Certificate (entryQ1524Seam450 sq) ⟨Tbound, Mbound, 1524, 72000000⟩ where
   correct C b R := (Baselines.normalize_triple _ _ _).mpr (semanticQ1524Seam_cert sq C b R)
@@ -46219,12 +49212,7 @@ theorem certificateOfSq (sq : SquareStage) (rc_credit Tbound Mbound : Nat)
   qubits_le C := entryQ1524Seam_qubits_le_cert sq C
   gateSlots_le C := entryQ1524Seam_slots_le_cert sq hS C
 
-/-- Final `l450-seam` certificate with `sqBStage450`:
-    `Q = 1,524, T ≤ 2,021,768, M ≤ 1,462,290, S ≤ 72,000,000` (`Score = 3,081,174,432`, `-698 T`). -/
-theorem certificateQ1524Seam450 :
-    Challenge.Certificate (entryQ1524Seam450 W3_ContractsC.sqBStage450) boundsQ1524Seam450 :=
-  certificateOfSq W3_ContractsC.sqBStage450 1 2021768 1462290
-    W3_SquareB.squareQ1524B_rc (by decide) (by decide) (by decide)
+-- (rung 2c: stock-square certificateQ1524Seam450 dropped; Toom-4 certificate in the stack facts)
 
 end CertAssembly
 
@@ -46393,7 +49381,7 @@ private def coverTargets_SC : List Wire :=
 
 /-- The small seam pieces whose wires are checked directly. -/
 private def coverProg_SC : Program :=
-  lengthGe53 ++
+  W4_ShadowCodecBridge.constGeUncond layout425Field 87 51 f4_425F ++
     (moveWire (dSite117 91) f3_425F ++ (moveWire (dSite117 92) f4_425F ++
       (moveWire (dSite117 93) sgn_425F ++ renameProgram phiSeg117 parkFlags425Seg)))
 
@@ -46530,7 +49518,7 @@ private theorem seamCover_SC :
     List.mem_append_right _ (List.mem_append_right _ (List.mem_append_left _ hi))
   have inCover3 : ∀ i ∈ moveWire (dSite117 93) sgn_425F, i ∈ coverProg_SC := fun i hi =>
     List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _ (List.mem_append_left _ hi)))
-  have inCoverG : ∀ i ∈ lengthGe53, i ∈ coverProg_SC :=
+  have inCoverG : ∀ i ∈ W4_ShadowCodecBridge.constGeUncond layout425Field 87 51 f4_425F, i ∈ coverProg_SC :=
     fun i hi => List.mem_append_left _ hi
   have inCoverP : ∀ i ∈ renameProgram phiSeg117 parkFlags425Seg, i ∈ coverProg_SC := fun i hi =>
     List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _ hi)))
@@ -47144,10 +50132,10 @@ private theorem constGeUncond_wires_bounded (L : W4_ShadowCodec.Layout) (B m : N
 
 attribute [local irreducible] wires W4_ShadowCodec.reg W4_L450_Seam.preSites425 in
 private theorem constGe425_wires_sub (q : Wire)
-    (hq : q ∈ wires lengthGe53) :
+    (hq : q ∈ wires (W4_ShadowCodecBridge.constGeUncond layout425Field 87 51 f4_425F)) :
     q ∈ W4_L450_Seam.preSites425 ∨ q ∈ W4_ShadowCodec.reg layout425Field.A 7 := by
   have hbw : W4_ShadowCodec.bitWidth 87 = 7 := by decide
-  have h := constGeUncond_wires_bounded layout425Field 87 51 f4_425F q (lengthGe53_wires hq)
+  have h := constGeUncond_wires_bounded layout425Field 87 51 f4_425F q hq
   rw [hbw] at h
   rcases h with rfl | hA | hC
   · exact Or.inl (by unfold W4_L450_Seam.preSites425; simp)
@@ -48576,7 +51564,7 @@ end
 end
 
 section
--- pasted module glue.lean
+-- pasted module glue2c.lean
 section
 -- Rolling dry integration glue: every class field filled BY NAME from the pasted modules (no sorry here).
 namespace ECDSAAdd.Entrant.W4_L450_Seam
@@ -48615,15 +51603,930 @@ instance seamKernels_of_ops [Seam395Ops] [Seam425Ops] [Seam395Eq] : SeamKernels4
 
 end ECDSAAdd.Entrant.W4_L450_Seam
 end
+
+section
+namespace ECDSAAdd.Entrant.W4_L450_Seam
+/-- rung 2c: seam on the Toom-4 square (certificate: stack-rivals seam_facts_t4.lean). -/
+def boundsQ1524SeamT4450 : Challenge.Bounds := ⟨2020384, 1508399, 1524, 72000000⟩
+end ECDSAAdd.Entrant.W4_L450_Seam
+end
+end
+
+/-! ## stack-rivals: seam (`W4_L450_Seam`) + terrapin 6ae80b23 (readout moving + 450 junction pairs)
+
+`entryQ1524ST450 = entryQ1524Seam450` with terrapin's two cuts re-targeted onto seam's programs:
+- readout moving in the 395 walks (seam keeps `mixedTrue395Pre`, `leaveXV`, `unleaveXV`, `mixedTrue395RSuf` verbatim)
+  and in the 450 false walks (seam keeps `walkFalse450ExtF/R` verbatim);
+- the 450 junction pairs at the end of `core450FY_Seam` / start of `core450RY_Seam` (seam drops only the first /
+  last core piece, which the junction proof treats as an opaque prefix / suffix).
+The certificate is transported from seam's certificate along one `CutM` per point (`SR_Transfer.certificate_ofCutM`).
+-/
+
+/-! ### 1. seam versions of the junction theorems -/
+section
+set_option autoImplicit false
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+set_option linter.constructorNameAsVariable false
+set_option maxHeartbeats 4000000
+
+namespace ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.Junction450
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Challenge
+open ECDSAAdd.Entrant ECDSAAdd.Entrant.StairPacket ECDSAAdd.Entrant.StairPacket.Shadow20
+
+attribute [local irreducible] MixedWindow450.leaveE5C MixedWindow450.unleaveE5C
+
+/-- seam's division core: `coreL450FY` without its first piece. -/
+def core450FYS : Program := (TailB3.coreL450FY.drop 1).flatten
+/-- seam's multiplication core: `coreL450RY` without its last piece. -/
+def core450RYS : Program := (TailB3.coreL450RY.take (TailB3.coreL450RY.length - 1)).flatten
+def headFJS : Program := (TailB3.coreL450FY.dropLast.dropLast.dropLast.drop 1).flatten
+def core450FYJS : Program := (coreL450FYJ.drop 1).flatten
+def core450RYJS : Program := (coreL450RYJ.take (coreL450RYJ.length - 1)).flatten
+
+/-- seam's multiplication core after its first three pieces. -/
+abbrev RRS : Program := ((TailB3.coreL450RY.take (TailB3.coreL450RY.length - 1)).drop 3).flatten
+
+theorem core450FYS_eq : W4_L450_Seam.core450FY_Seam = core450FYS := rfl
+theorem core450RYS_eq : W4_L450_Seam.core450RY_Seam = core450RYS := rfl
+
+theorem coreL450FY_splitS : TailB3.coreL450FY.drop 1 = TailB3.coreL450FY.dropLast.dropLast.dropLast.drop 1 ++
+    [MixedWindow450.leaveE5C, ParkEndpoint450.parkP450, MixedFredCut425.portalInvC 450] := rfl
+
+theorem coreL450RY_splitS : TailB3.coreL450RY.take (TailB3.coreL450RY.length - 1) =
+    MixedFredCut425.portalC 450 :: ParkEndpoint450.parkInvP450 :: MixedWindow450.unleaveE5C ::
+      (TailB3.coreL450RY.take (TailB3.coreL450RY.length - 1)).drop 3 := rfl
+
+theorem coreL450FYJ_dropS : coreL450FYJ.drop 1 = TailB3.coreL450FY.dropLast.dropLast.dropLast.drop 1 ++
+    [leaveXE5, ParkEndpoint450.parkP450, pAF ++ (s528 ++ pZF)] := rfl
+
+theorem coreL450RYJ_takeS : coreL450RYJ.take (coreL450RYJ.length - 1) =
+    (pZR ++ pBR) :: ParkEndpoint450.parkInvP450 :: unleaveXE5 ::
+      (TailB3.coreL450RY.take (TailB3.coreL450RY.length - 1)).drop 3 := rfl
+
+theorem core450FYJS_split : core450FYJS = headFJS ++ (leaveAE5 ++ (leaveBE5 ++
+    (ParkEndpoint450.parkP450 ++ (pAF ++ (s528 ++ pZF))))) := by
+  rw [core450FYJS, coreL450FYJ_dropS]
+  simp only [headFJS, leaveXE5, List.flatten_append, List.flatten_cons,
+    List.flatten_nil, List.append_nil, List.append_assoc]
+
+theorem core450RYJS_split : core450RYJS = pZR ++ (pBR ++ (ParkEndpoint450.parkInvP450 ++
+    (unAE5 ++ (unBE5 ++ RRS)))) := by
+  rw [core450RYJS, coreL450RYJ_takeS]
+  simp only [unleaveXE5, List.flatten_cons, List.append_assoc]
+
+theorem core450FY_seam_split : TailB3.core450FY = (TailB3.coreL450FY.take 1).flatten ++ core450FYS := by
+  rw [core450FYS, ← List.flatten_append, List.take_append_drop]; rfl
+
+theorem core450RY_seam_split : TailB3.core450RY =
+    core450RYS ++ (TailB3.coreL450RY.drop (TailB3.coreL450RY.length - 1)).flatten := by
+  rw [core450RYS, ← List.flatten_append, List.take_append_drop]; rfl
+
+theorem phi_injFYS : ∀ a ∈ wires core450FYS, ∀ b ∈ wires core450FYS,
+    TailB2.phiSeg87' a = TailB2.phiSeg87' b → a = b := by
+  have hs : wires core450FYS ⊆ wires TailB3.core450FY := by
+    rw [core450FY_seam_split, wires_append]; exact Finset.subset_union_right
+  exact fun a ha b hb e => phi_injFY a (hs ha) b (hs hb) e
+
+theorem phi_injRYS : ∀ a ∈ wires core450RYS, ∀ b ∈ wires core450RYS,
+    TailB2.phiSeg87' a = TailB2.phiSeg87' b → a = b := by
+  have hs : wires core450RYS ⊆ wires TailB3.core450RY := by
+    rw [core450RY_seam_split, wires_append]; exact Finset.subset_union_left
+  exact fun a ha b hb e => phi_injRY a (hs ha) b (hs hb) e
+
+def JDivNewS : Program := renameProgram TailB2.phiSeg87' core450FYJS ++ orientJ450
+def JMulNewS (X : Program) : Program := orientRJ450 ++ (X ++ renameProgram TailB2.phiSeg87' core450RYJS)
+
+theorem core450FY_splitJS : core450FYS = headFJS ++ (leaveAE5 ++ (fE 465 ps55 ++ (leaveBE5 ++
+    (ParkEndpoint450.parkP450 ++ (pAF ++ (s528 ++ (fE 465 q23 ++ pZF))))))) := by
+  conv_lhs => rw [core450FYS, coreL450FY_splitS]
+  simp only [List.flatten_append, List.flatten_cons, List.flatten_nil, List.append_nil]
+  rw [leave_splitE5, portalInv_splitJ]
+  simp only [headFJS, List.append_assoc]
+
+theorem coreFY_eqvJS : Eqv core450FYS (core450FYJS ++ fE 465 ps28u.reverse) := by
+  have gZ : GateOnly pZF := by
+    intro i hi; simp only [pZF, List.mem_cons, List.not_mem_nil, or_false] at hi
+    rcases hi with rfl | rfl <;> rfl
+  have gG : GateOnly (s528 ++ (pZF ++ fE 465 q23)) := gate_app.mpr ⟨gate_ce _ _, gate_app.mpr ⟨gZ, gate_ce _ _⟩⟩
+  have c1 : Eqv (fE 465 q23 ++ pZF) (pZF ++ fE 465 q23) :=
+    commP _ _ (gate_ce _ _) gZ (niMask_sound _ _ portalInv_factsJ.2.2.1)
+  have hd : Disjoint (wires (fE 465 ps55)) (wires (leaveBE5 ++ (ParkEndpoint450.parkP450 ++ pAF))) := by
+    have h1 : wires leaveBE5 ⊆ wires midYE5 := by
+      unfold midYE5; rw [wires_append]; exact Finset.subset_union_left
+    have h2 : wires ParkEndpoint450.parkP450 ⊆ wires midYE5 := by
+      unfold midYE5; rw [wires_append, wires_append]
+      exact Finset.subset_union_left.trans Finset.subset_union_right
+    rw [wires_append, wires_append]
+    exact Finset.disjoint_union_right.mpr ⟨Finset.disjoint_of_subset_right h1 midY_disjE5,
+      Finset.disjoint_union_right.mpr ⟨Finset.disjoint_of_subset_right h2 midY_disjE5,
+        disj_mask _ _ portalInv_factsJ.2.1⟩⟩
+  have c2 := eqv_comm_disj _ _ mc_L55 hd
+  have c3 : Eqv (fE 465 ps55 ++ (s528 ++ (pZF ++ fE 465 q23))) ((s528 ++ (pZF ++ fE 465 q23)) ++ fE 465 ps55) :=
+    commP _ _ (gate_ce _ _) gG (niMask_sound _ _ portalInv_factsJ.2.2.2.1)
+  have c4 : Eqv (fE 465 ps55) (fE 465 ps55.reverse) := (fE_rev 465 ps55 good55a).symm
+  rw [core450FY_splitJS, core450FYJS_split, hC28]
+  -- 1. the 23 portal swaps pass the two parity CXs
+  refine (Eqv.appR (Eqv.appR (Eqv.appR (Eqv.appR (Eqv.appR (Eqv.appR (Eqv.appR c1))))))).trans ?_
+  -- 2. the 5 leave swaps pass `leaveBE5`, `parkP450`, `pAF` (disjoint) and the portal tail (non-interfering)
+  have hm : measurementCount (fE 465 ps55 ++ (leaveBE5 ++ (ParkEndpoint450.parkP450 ++ pAF))) =
+      measurementCount ((leaveBE5 ++ (ParkEndpoint450.parkP450 ++ pAF)) ++ fE 465 ps55) := by
+    simp only [measurementCount_append]; omega
+  have s2 := Eqv.appLm (Q := s528 ++ (pZF ++ fE 465 q23)) c2 hm
+  have a : Eqv ((fE 465 ps55 ++ (leaveBE5 ++ (ParkEndpoint450.parkP450 ++ pAF))) ++ (s528 ++ (pZF ++ fE 465 q23)))
+      ((leaveBE5 ++ (ParkEndpoint450.parkP450 ++ pAF)) ++ ((s528 ++ (pZF ++ fE 465 q23)) ++ fE 465 ps55.reverse)) := by
+    refine s2.trans ?_
+    simpa only [List.append_assoc] using
+      Eqv.appR (P := leaveBE5 ++ (ParkEndpoint450.parkP450 ++ pAF)) (c3.trans (Eqv.appR c4))
+  have b := Eqv.appR (P := headFJS) (Eqv.appR (P := leaveAE5) a)
+  simpa only [List.append_assoc] using b
+
+theorem coreFY_relJS : Rel 0 (core450FYJS ++ fE 465 ps28u.reverse) core450FYS := by
+  obtain ⟨-, -, -, -, -, t23, t5r, sl, ins, ph⟩ := portalInv_factsJ
+  have m23 : measurementCount (fE 465 q23) = 0 := gate_mc (gate_ce _ _)
+  have m5r : measurementCount (fE 465 ps55.reverse) = 0 := gate_mc (gate_ce _ _)
+  refine ⟨coreFY_eqvJS.symm, ?_, ?_, ?_, ?_, ?_⟩ <;> rw [core450FY_splitJS, core450FYJS_split, hC28]
+  · simp only [measurementCount_append, List.append_assoc, m23, m5r, mc_L55]; omega
+  · simp only [toffoliCount_append, List.append_assoc, t23, t5r, tc_L55]; omega
+  · have hS : wires (fE 465 ps55.reverse) ⊆ wires (fE 465 ps55) := sub_mask _ _ ins
+    simp only [List.append_assoc]
+    exact wires_permFY _ _ _ _ _ _ _ _ _ _ hS
+  · simp only [gateSlots_append, List.append_assoc, sl]; omega
+  · intro h
+    simp only [gatePhysical_append, List.append_assoc] at h ⊢
+    obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9⟩ := h
+    exact ⟨a1, a2, a4, a5, a6, a7, a9, a8, physicalGateCheck_correct _ ph⟩
+
+theorem jDiv_relS : Rel 56 JDivNewS (renameProgram TailB2.phiSeg87' core450FYS ++ (StairConcreteAssembly.checkpointPrimitives.orient 450)) := by
+  have hA := W3_Assembly.rel395_renameOn TailB2.phiSeg87' coreFY_relJS phi_injFYS
+  rw [rename_appJ, rename28] at hA
+  have h1 : Rel 56 JDivNewS (renameProgram TailB2.phiSeg87' core450FYJS ++ (fE 465 ps28.reverse ++ (StairConcreteAssembly.checkpointPrimitives.orient 450))) :=
+    (Rel.app (Rel.refl _) orient_relJ).cast (by omega)
+  have h2 : Rel 0 (renameProgram TailB2.phiSeg87' core450FYJS ++ (fE 465 ps28.reverse ++ (StairConcreteAssembly.checkpointPrimitives.orient 450)))
+      (renameProgram TailB2.phiSeg87' core450FYS ++ (StairConcreteAssembly.checkpointPrimitives.orient 450)) := by
+    simpa only [List.append_assoc, Nat.add_zero] using Rel.app hA (Rel.refl (StairConcreteAssembly.checkpointPrimitives.orient 450))
+  exact (h1.trans h2).cast (by omega)
+
+theorem core450RY_splitJS : core450RYS = pZR ++ (fE 465 q24 ++ (pBR ++ (ParkEndpoint450.parkInvP450 ++
+    (unAE5 ++ (fE 465 ps55.reverse ++ (unBE5 ++ RRS)))))) := by
+  conv_lhs => rw [core450RYS, coreL450RY_splitS]
+  simp only [List.flatten_cons]
+  rw [portal_splitJ, unleave_splitE5]
+  simp only [List.append_assoc]
+
+theorem coreRY_eqvJS : Eqv core450RYS (fE 465 ps29u.reverse ++ core450RYJS) := by
+  have gZ : GateOnly pZR := by
+    intro i hi; simp only [pZR, List.mem_cons, List.not_mem_nil, or_false] at hi
+    rcases hi with rfl | rfl <;> rfl
+  have g5 : GateOnly (fE 465 ps55.reverse) := gate_ce _ _
+  -- 1. the 5 unleave swaps pass `unAE5`, `parkInvP450`, `pBR` to the left (disjoint)
+  have hd : Disjoint (wires (fE 465 ps55.reverse)) (wires (pBR ++ (ParkEndpoint450.parkInvP450 ++ unAE5))) := by
+    have hm := disj_mask _ _ rexit_factsE5.2.2.1
+    have h1 : wires (ParkEndpoint450.parkInvP450 ++ unAE5) ⊆ wires midRE5 := by
+      simp only [midRE5, wires_append]; exact Finset.subset_union_right
+    rw [wires_append]
+    exact Finset.disjoint_union_right.mpr ⟨disj_mask _ _ portal_factsJ.2.1, Finset.disjoint_of_subset_right h1 hm⟩
+  have c1 := (eqv_comm_disj _ _ (gate_mc g5) hd).symm
+  have hm : measurementCount ((pBR ++ (ParkEndpoint450.parkInvP450 ++ unAE5)) ++ fE 465 ps55.reverse) =
+      measurementCount (fE 465 ps55.reverse ++ (pBR ++ (ParkEndpoint450.parkInvP450 ++ unAE5))) := by
+    simp only [measurementCount_append]; omega
+  have t1 := Eqv.appLm (Q := unBE5 ++ RRS) c1 hm
+  -- 2. the two parity CXs pass the head swaps (`wswapX` for the (528, 848) pair) and the unleave swaps
+  have g1 : Eqv (pZR ++ fE 465 q23a) (fE 465 q23a ++ pZR) :=
+    commP _ _ gZ (gate_ce _ _) (niMask_sound _ _ portal_factsJ.2.2.1)
+  have g2 : Eqv (pZR ++ s528) (s528 ++ pZR) := by
+    rw [portal_factsJ.2.2.2.2.1]
+    exact wswapX 465 848 528 1603 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  have g3 : Eqv (pZR ++ fE 465 ps55.reverse) (fE 465 ps55.reverse ++ pZR) :=
+    commP _ _ gZ g5 (niMask_sound _ _ portal_factsJ.2.2.2.1)
+  have g528 : GateOnly s528 := gate_ce _ _
+  have t2 (Z : Program) : Eqv (pZR ++ (fE 465 q23a ++ (s528 ++ (fE 465 ps55.reverse ++ Z))))
+      (fE 465 q23a ++ (s528 ++ (fE 465 ps55.reverse ++ (pZR ++ Z)))) := by
+    have a1 := Eqv.appL (Q := s528 ++ (fE 465 ps55.reverse ++ Z)) g1 (gate_app.mpr ⟨gZ, gate_ce _ _⟩)
+      (gate_app.mpr ⟨gate_ce _ _, gZ⟩)
+    have a2 := Eqv.appR (P := fE 465 q23a) (Eqv.appL (Q := fE 465 ps55.reverse ++ Z) g2
+      (gate_app.mpr ⟨gZ, g528⟩) (gate_app.mpr ⟨g528, gZ⟩))
+    have a3 := Eqv.appR (P := fE 465 q23a) (Eqv.appR (P := s528) (Eqv.appL (Q := Z) g3
+      (gate_app.mpr ⟨gZ, g5⟩) (gate_app.mpr ⟨g5, gZ⟩)))
+    simp only [List.append_assoc] at a1 a2 a3
+    exact a1.trans (a2.trans a3)
+  -- 3. the 24 head swaps reverse
+  have t3 (Z : Program) : Eqv (fE 465 q24 ++ Z) (fE 465 q24.reverse ++ Z) :=
+    Eqv.appL (fE_rev 465 q24 good24).symm (gate_ce _ _) (gate_ce _ _)
+  rw [core450RY_splitJS, core450RYJS_split, hC29]
+  have b1 := Eqv.appR (P := pZR) (Eqv.appR (P := fE 465 q24) t1)
+  simp only [List.append_assoc] at b1
+  refine b1.trans ?_
+  have b2 := t2 (pBR ++ (ParkEndpoint450.parkInvP450 ++ (unAE5 ++ (unBE5 ++ RRS))))
+  have b3 := t3 (fE 465 ps55.reverse ++ (pZR ++ (pBR ++ (ParkEndpoint450.parkInvP450 ++
+    (unAE5 ++ (unBE5 ++ RRS))))))
+  rw [hQ24] at b3 ⊢
+  simp only [List.append_assoc] at b2 b3 ⊢
+  exact b2.trans b3
+
+theorem coreRY_relJS : Rel 0 (fE 465 ps29u.reverse ++ core450RYJS) core450RYS := by
+  obtain ⟨-, -, -, -, -, -, t24, t24r, sl, ins, ph⟩ := portal_factsJ
+  have m24 : measurementCount (fE 465 q24) = 0 := gate_mc (gate_ce _ _)
+  have m24r : measurementCount (fE 465 q24.reverse) = 0 := gate_mc (gate_ce _ _)
+  have m5r : measurementCount (fE 465 ps55.reverse) = 0 := gate_mc (gate_ce _ _)
+  refine ⟨coreRY_eqvJS.symm, ?_, ?_, ?_, ?_, ?_⟩ <;> rw [core450RY_splitJS, core450RYJS_split, hC29]
+  · simp only [measurementCount_append, List.append_assoc, m24, m24r, m5r]; omega
+  · simp only [toffoliCount_append, List.append_assoc, t24, t24r]; omega
+  · have hS : wires (fE 465 q24.reverse) ⊆ wires (fE 465 q24) := sub_mask _ _ ins
+    simp only [List.append_assoc]
+    exact wires_permRY _ _ _ _ _ _ _ _ _ hS
+  · simp only [gateSlots_append, List.append_assoc, sl]; omega
+  · intro h
+    simp only [gatePhysical_append, List.append_assoc] at h ⊢
+    obtain ⟨b1, b2, b3, b4, b5, b6, b7, b8⟩ := h
+    exact ⟨physicalGateCheck_correct _ ph, b6, b1, b3, b4, b5, b7, b8⟩
+
+theorem jMul_relS (X : Program) (hX : Disjoint (wires (ps29.flatMap (fR 465))) (wires X)) :
+    Rel 58 (JMulNewS X) ((StairConcreteAssembly.checkpointPrimitives.orientR 450) ++ (X ++ renameProgram TailB2.phiSeg87' core450RYS)) := by
+  have hA := W3_Assembly.rel395_renameOn TailB2.phiSeg87' coreRY_relJS phi_injRYS
+  rw [rename_appJ, rename29] at hA
+  have h1 := orientR_relJ X (renameProgram TailB2.phiSeg87' core450RYJS) hX
+  have h2 : Rel 0 ((StairConcreteAssembly.checkpointPrimitives.orientR 450) ++ (X ++ (fE 465 ps29.reverse ++ renameProgram TailB2.phiSeg87' core450RYJS)))
+      ((StairConcreteAssembly.checkpointPrimitives.orientR 450) ++ (X ++ renameProgram TailB2.phiSeg87' core450RYS)) :=
+    (Rel.app (Rel.refl _) (Rel.app (Rel.refl _) hA)).cast rfl
+  exact (h1.trans h2).cast rfl
+
+end ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.Junction450
+end
+
+/-! ### 2. certificate transfer along a `CutM` (generic) -/
+section
+set_option autoImplicit false
+namespace ECDSAAdd.Entrant.SR_Transfer
+open ECDSAAdd Challenge Baselines Secp256k1 ECDSAAdd.Entrant.ReadoutCut
+open ECDSAAdd.Arithmetic (GatePhysical)
+
+theorem certificate_ofCutM {P P' : Point → Program} {B : Challenge.Bounds} (n : Nat)
+    (hc : Challenge.Certificate (fun C => normalizeProgram (P C)) B)
+    (hphys : ∀ C, GatePhysical (P C))
+    (htof : ∀ C, toffoliCount (P C) ≤ B.toffoli + repeatedControls (P' C))
+    (hcut : ∀ C, ∃ k, CutM (P' C) (P C) k ∧ (n ≤ k ∨ P C = [])) :
+    Challenge.Certificate (fun C => normalizeProgram (P' C))
+      ⟨B.toffoli - n, B.measurements, B.qubits, B.gateSlots⟩ where
+  correct C b R := by
+    obtain ⟨k, h, -⟩ := hcut C
+    refine (normalize_triple _ _ _).mpr ?_
+    exact h.sim.triple ((normalize_triple _ _ _).mp (hc.correct C b R))
+  physical C := by
+    obtain ⟨k, h, -⟩ := hcut C
+    exact normalize_physical _ (h.phys (hphys C))
+  toffoli_le C := by
+    obtain ⟨k, h, hk⟩ := hcut C
+    have h1 := normalize_toffoli_exact (P' C)
+    have h2 := h.tof
+    have h3 := htof C
+    show toffoliCount (normalizeProgram (P' C)) ≤ B.toffoli - n
+    rcases hk with hk | hk
+    · omega
+    · rw [hk] at h2; simp only [toffoliCount] at h2; omega
+  measurements_le C := by
+    obtain ⟨k, h, -⟩ := hcut C
+    have h1 := hc.measurements_le C
+    simp only [normalize_measurements] at h1 ⊢
+    exact le_trans h.mle h1
+  qubits_le C := by
+    obtain ⟨k, h, -⟩ := hcut C
+    have h1 := hc.qubits_le C
+    simp only [normalize_qubits] at h1 ⊢
+    exact le_trans (Finset.card_le_card (Finset.union_subset_union (Finset.Subset.refl _) h.wsub)) h1
+  gateSlots_le C := by
+    obtain ⟨k, h, -⟩ := hcut C
+    have h1 := hc.gateSlots_le C
+    simp only [normalize_slots] at h1 ⊢
+    exact le_trans h.slots h1
+
+end ECDSAAdd.Entrant.SR_Transfer
+end
+
+/-! ### 3. the stacked programs and their cuts against seam -/
+section
+set_option autoImplicit false
+set_option maxRecDepth 60000
+set_option maxHeartbeats 4000000
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+
+open private ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR
+  from ECDSAAdd.Submission.Entrant.MainM0
+
+namespace ECDSAAdd.Entrant.SR_Stack
+open ECDSAAdd ECDSAAdd.Entrant Arithmetic Challenge RecordedQuantum MappedCompressed Secp256k1 BalancedField
+open Baselines ControlledPointLayout CompressedPointDialog
+open StairPhysicalLayout StairSiteAvoidance Stair44PointMap Stair44Outer
+open StairConcreteAssembly StairPacket
+open W3_Roles W3_Walk395 W3_OuterSquare W3_Assembly W3_SquareB
+open W4_LateWalk480A W4_Q1524Cut450Hosted W4_L12Twin450
+open W4_ShadowCodec W4_ShadowCodecBridge W4_L450_Seam
+open ECDSAAdd.Entrant.ReadoutCut
+open ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.Junction450 (core450FYJS core450RYJS core450FYS core450RYS core450FYS_eq
+  core450RYS_eq JDivNewS JMulNewS jDiv_relS jMul_relS orientJ450 orientRJ450)
+
+/-! #### 3a. programs -/
+def mixedTrue395F_ST : Program :=
+  W3_Readout.preT395FY ++
+    (readAt Shadow20.MergeCut.Exit395.leaveXV 169 210 857 1570 858 1556 483 ++
+      (ParkEndpoint395.parkP395 ++
+        (lowOrientCutWalk395_57 ++
+          (parkFlags395Walk ++
+            (Shadow20.MixedWindow.packW true 395 385 ++ Shadow7.exitLoadP 395 true)))))
+
+def mixedTrue395R_ST : Program :=
+  Shadow7.exitRestoreP 395 true ++
+    (Shadow20.MixedWindow.unpackW true 395 385 ++
+      (unparkFlags395Walk ++
+        (lowOrientCutWalk395_57 ++
+          (ParkEndpoint395.parkInvP395 ++
+            (readAtX Shadow20.MergeCut.Exit395.unleaveXV 478 488 497 852 1565 853 1556 478 ++
+              W3_Readout.sufT395RY)))))
+
+def walkTrue395F_ST : Program :=
+  renameProgram Stair44WalkMap.first (Rolling1588TickGap.forward true 1 15) ++
+  renameProgram Stair44WalkMap.rest (Rolling1588TickGap.forward true 16 29 ++ mixedTrue395F_ST)
+
+def walkTrue395R_ST : Program :=
+  renameProgram Stair44WalkMap.rest (mixedTrue395R_ST ++ Rolling1588.reverse true 16 29) ++
+  renameProgram Stair44WalkMap.first (Rolling1588.reverse true 1 15)
+
+def archiveRow450Div_ST : Program :=
+  let cp := checkpointPrimitives
+  let w := StairPhysicalPrimitives.midSegmentMap (StairPhysicalPrimitives.segmentOf 426)
+  let f := History5.historyMap w 425
+  unpack425BodyG0 ++
+    renameProgram (rowSwapPerm 87) (JDivNewS ++ TailB2.ArchiveSeg88.loadP) ++
+    move9_87_62 ++
+    renameProgram (rowSwapPerm 62) (cp.pack 62) ++
+    renameProgram (MeasuredCodec5.label f) PackCutTrip.E138 ++ archivePacketsF
+
+def archiveRow450Mul_ST : Program :=
+  let cp := checkpointPrimitives
+  let w := PackCutExitRows.segW 425
+  let f := History5.historyMap w 425
+  archivePacketsR ++ renameProgram (rowSwapPerm 62) (cp.unpack 62) ++
+    move9_62_87 ++
+    renameProgram (rowSwapPerm 87)
+      (TailB2.ArchiveSeg88.restoreP ++ JMulNewS (renameProgram (MeasuredCodec5.label f) PackCutExit.D26)) ++
+    pack425BodyG0
+
+def entryTailPrefix_ST : Program :=
+  group78SignExt true ++
+    cutRow395Div_Seam row395PacketsDiv ++
+    archiveRow450Div_ST ++
+    cutRowHighDiv 62 47 450 465 90 3 ++
+    cutRowHighDiv 47 32 465 480 93 3 ++
+    cutRowHighDiv 32 22 480 490 96 2 ++
+    cutRowHighDiv 22 12 490 500 98 2 ++
+    forwardLastExt
+
+def entryField_ST : Program :=
+  StairSchedule.fieldRename
+    (firstPacketQ1524 true ++ FourScratchWindow.clearProgram ++
+      renameProgram Prefix1590.borrow entryTailPrefix_ST) ++
+    WindowFieldParity.setup ++ StairSchedule.hostedX ++ WindowParityCaller.signWin ++
+    StairSchedule.fieldRename entryLowSuffixQ1524 ++ StairSchedule.hostedX ++ WindowFieldParity.setup
+
+def exitHeadSuffix_ST : Program :=
+  reverseLastExt ++
+    cutRowHighMul 22 12 490 500 98 2 ++
+    cutRowHighMul 32 22 480 490 96 2 ++
+    cutRowHighMul 47 32 465 480 93 3 ++
+    cutRowHighMul 62 47 450 465 90 3 ++
+    archiveRow450Mul_ST ++
+    cutRow395Mul_Seam row395PacketsMul ++
+    group78SignExt false
+
+def exitField_ST : Program :=
+  WindowFieldParity.setup ++ StairSchedule.hostedX ++
+    StairSchedule.fieldRename exitLowPrefixQ1524 ++
+    WindowFieldParity.setup ++ StairSchedule.hostedX ++ WindowParityCaller.signWin ++
+    StairSchedule.fieldRename
+      (renameProgram Prefix1590.borrow exitHeadSuffix_ST ++
+        FourScratchWindow.unprefix ++ firstPacketQ1524 false)
+
+def divide_ST : Program :=
+  phasePlace walkTrue395F_ST ++
+    phasePlace firstPack395Tail_Seam ++
+    kernelPlace entryField_ST ++
+    phasePlace reverseEnd ++
+    phasePlace (W3_Readout.walkFalse450ExtRY 55) ++
+    phasePlace (renameProgram Stair44WalkMap.first (FrontierEntry1591NativeH.inverse base))
+
+def multiply_ST (k : Nat) : Program :=
+  phasePlace (W3_Readout.walkFalse450ExtFY 54) ++
+    phasePlace forwardEnd ++
+    kernelPlace exitField_ST ++
+    phasePlace firstUnpack395Head_Seam ++
+    phasePlace walkTrue395R_ST ++
+    exitX1524 k
+
+def genericST (sq : SquareStage) (cx cy : Fp) : Program :=
+  encodeY (EntryFuseOdd.entryYAllOdd layout (-cy)) ++
+    entryX1524 (-cx) ++
+    divide_ST ++ sq.sqProg (ReflectionE1.correction cx) ++ multiply_ST cx.val ++
+    encodeY (EntryFuseOdd.exitYAllOdd layout cy)
+
+def borrowGenericST (sq : SquareStage) (cx cy : Fp) : Program :=
+  renameProgram (Equiv.swap layout.doubleSelect layout.control)
+    (renameProgram (FlagTop.rho layout) (genericST sq cx cy))
+
+def finiteST (sq : SquareStage) (C : Point) (cx cy : Fp) : Program :=
+  encode (FlagTop.stageNew layout C (FlagEntry.pkW layout) ++
+    AboveFieldPointDevelop.encode C ++ AboveFieldPointDevelop.eraseB) ++
+    borrowGenericST sq cx cy ++
+    encode (AboveFieldPointDevelop.loadB ++ AboveFieldPointDevelop.decode C ++
+      ControlPointEncodingDevelop.borrowOut C)
+
+def programST (sq : SquareStage) (C : Point) : Program :=
+  match C with
+  | .zero => []
+  | @WeierstrassCurve.Affine.Point.some _ _ _ cx cy hc =>
+      renameProgram (Wrapper5.U layout) (finiteST sq (.some hc) cx cy)
+
+def entryST (sq : SquareStage) : Challenge.Entry :=
+  fun C => normalizeProgram (programST sq C)
+
+/-- Toffolis cut from seam: terrapin's 91 readout sites + 114 junction pairs. -/
+def nDivST : Nat := (W3_Readout.nTF + 1) + 56 + W3_Readout.nFR450
+def nMulST : Nat := W3_Readout.nFF450 + 58 + (W3_Readout.nTR + 1)
+def nAllST : Nat := nDivST + nMulST
+
+theorem nAllST_val : nAllST = 205 := by
+  have h := W3_ContractsC.nAll450_val
+  unfold W3_Readout.nAll450 W3_Readout.nDiv450 W3_Readout.nMul450 at h
+  unfold nAllST nDivST nMulST
+  omega
+
+/-! #### 3b. the cuts -/
+theorem mixedTrue395F_ST_cut : CutM mixedTrue395F_ST mixedTrue395F_Seam (W3_Readout.nTF + 1) := by
+  unfold mixedTrue395F_ST mixedTrue395F_Seam
+  exact (W3_Readout.preT395FY_cut.app ((cutM_readout W3_Readout.okLeaveXV).app (CutM.refl _))).cast (by omega)
+
+theorem mixedTrue395R_ST_cut : CutM mixedTrue395R_ST mixedTrue395R_Seam (W3_Readout.nTR + 1) := by
+  unfold mixedTrue395R_ST mixedTrue395R_Seam
+  exact ((CutM.refl _).app ((CutM.refl _).app ((CutM.refl _).app ((CutM.refl _).app
+    ((CutM.refl _).app ((cutM_readoutX W3_Readout.okUnleaveXV).app W3_Readout.sufT395RY_cut)))))).cast (by omega)
+
+theorem walkTrue395F_ST_cut : CutM walkTrue395F_ST walkTrue395F_Seam (W3_Readout.nTF + 1) := by
+  unfold walkTrue395F_ST walkTrue395F_Seam
+  exact ((CutM.refl _).app (CutM.rename _ Stair44WalkMap.rest.injective
+    ((CutM.refl _).app mixedTrue395F_ST_cut))).cast (by omega)
+
+theorem walkTrue395R_ST_cut : CutM walkTrue395R_ST walkTrue395R_Seam (W3_Readout.nTR + 1) := by
+  unfold walkTrue395R_ST walkTrue395R_Seam
+  exact ((CutM.rename _ Stair44WalkMap.rest.injective
+    (mixedTrue395R_ST_cut.app (CutM.refl _))).app (CutM.refl _)).cast (by omega)
+
+theorem archiveRow450Div_ST_rel : Shadow20.MergeCut.Rel 56 archiveRow450Div_ST archiveRow450Div_Seam := by
+  simp only [archiveRow450Div_ST, archiveRow450Div_Seam]
+  rw [core450FYS_eq]
+  have hin : Shadow20.MergeCut.Rel 56 (JDivNewS ++ TailB2.ArchiveSeg88.loadP)
+      (renameProgram TailB2.phiSeg87' core450FYS ++ checkpointPrimitives.orient 450 ++
+        TailB2.ArchiveSeg88.loadP) :=
+    (Shadow20.MergeCut.Rel.app jDiv_relS (Shadow20.MergeCut.Rel.refl TailB2.ArchiveSeg88.loadP)).cast rfl
+  have hr := rel395_rename (rowSwapPerm 87) (Equiv.injective _) hin
+  exact (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app
+    (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.refl _) hr)
+      (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _))
+    (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _)).cast rfl
+
+theorem archiveRow450Mul_ST_rel : Shadow20.MergeCut.Rel 58 archiveRow450Mul_ST archiveRow450Mul_Seam := by
+  simp only [archiveRow450Mul_ST, archiveRow450Mul_Seam]
+  rw [core450RYS_eq]
+  have hin : Shadow20.MergeCut.Rel 58
+      (TailB2.ArchiveSeg88.restoreP ++ JMulNewS (renameProgram (MeasuredCodec5.label
+        (History5.historyMap (PackCutExitRows.segW 425) 425)) PackCutExit.D26))
+      (TailB2.ArchiveSeg88.restoreP ++ checkpointPrimitives.orientR 450 ++
+        renameProgram (MeasuredCodec5.label (History5.historyMap (PackCutExitRows.segW 425) 425)) PackCutExit.D26 ++
+        renameProgram TailB2.phiSeg87' core450RYS) := by
+    simpa only [List.append_assoc, Nat.zero_add] using
+      Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.refl TailB2.ArchiveSeg88.restoreP)
+        (jMul_relS _ W4_Junction450.d26_disjJ)
+  have hr := rel395_rename (rowSwapPerm 87) (Equiv.injective _) hin
+  exact (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.refl _) hr)
+    (Shadow20.MergeCut.Rel.refl _)).cast rfl
+
+theorem fieldRename_relST {k : Nat} {P Q : Program} (h : Shadow20.MergeCut.Rel k P Q) :
+    Shadow20.MergeCut.Rel k (StairSchedule.fieldRename P) (StairSchedule.fieldRename Q) :=
+  rel395_rename _ (Equiv.injective _) (rel395_rename _ HostOB5.hostSwap_injective h)
+
+theorem entryField_ST_rel : Shadow20.MergeCut.Rel 56 entryField_ST entryField_Seam := by
+  have hT : Shadow20.MergeCut.Rel 56 entryTailPrefix_ST entryTailPrefix_Seam := by
+    unfold entryTailPrefix_ST entryTailPrefix_Seam
+    exact (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app
+      (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app
+      (Shadow20.MergeCut.Rel.refl _) archiveRow450Div_ST_rel)
+      (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _))
+      (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _)).cast (by omega)
+  unfold entryField_ST entryField_Seam
+  exact (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app
+    (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app
+    (fieldRename_relST (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.refl _)
+      (rel395_rename _ (Equiv.injective _) hT)))
+    (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _))
+    (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _)).cast (by omega)
+
+theorem exitField_ST_rel : Shadow20.MergeCut.Rel 58 exitField_ST exitField_Seam := by
+  have hT : Shadow20.MergeCut.Rel 58 exitHeadSuffix_ST exitHeadSuffix_Seam := by
+    unfold exitHeadSuffix_ST exitHeadSuffix_Seam
+    exact (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app
+      (Shadow20.MergeCut.Rel.refl _) archiveRow450Mul_ST_rel)
+      (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _)).cast (by omega)
+  unfold exitField_ST exitField_Seam
+  exact (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.refl _)
+    (fieldRename_relST (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app
+      (rel395_rename _ (Equiv.injective _) hT) (Shadow20.MergeCut.Rel.refl _))
+      (Shadow20.MergeCut.Rel.refl _)))).cast (by omega)
+
+/-! #### 3c. what the stack needs from seam's certificate layer (`W4_L450_SeamCert`) -/
+structure SeamFacts (sq : SquareStage) (B : Challenge.Bounds) : Prop where
+  walkF_sound : StairPhysicalV3.Sound walkTrue395F_Seam
+  walkR_sound : StairPhysicalV3.Sound walkTrue395R_Seam
+  entry_placed : wires entryField_Seam ⊆ StairPlacedDomain.placedDomain
+  exit_placed : wires exitField_Seam ⊆ StairPlacedDomain.placedDomain
+  physical : ∀ C, GatePhysical (programQ1524Seam450 sq C)
+  /-- raw seam Toffolis, with credit for the stacked program's repeated-control CCX (normalization drops them;
+      seam's normalized bound is tight with the stock square's one, see `rc_programST`). -/
+  tof : ∀ C, toffoliCount (programQ1524Seam450 sq C) ≤ B.toffoli + Baselines.repeatedControls (programST sq C)
+  cert : Challenge.Certificate (entryQ1524Seam450 sq) B
+
+variable {sq : SquareStage} {B : Challenge.Bounds}
+
+/-- The square's repeated-control CCX survive into the stacked program (helper for `SeamFacts.tof`). -/
+theorem rc_programST (sq : SquareStage) {cx cy : Fp} (hc : curve.toAffine.Nonsingular cx cy) :
+    Baselines.repeatedControls (sq.sqProg (ReflectionE1.correction cx)) ≤
+      Baselines.repeatedControls (programST sq (.some hc)) := by
+  have hg : Baselines.repeatedControls (sq.sqProg (ReflectionE1.correction cx)) ≤
+      Baselines.repeatedControls (genericST sq cx cy) := by
+    simp only [genericST, SquareOdd.rc_append]
+    omega
+  have hb : Baselines.repeatedControls (sq.sqProg (ReflectionE1.correction cx)) ≤
+      Baselines.repeatedControls (borrowGenericST sq cx cy) :=
+    hg.trans ((SquareOdd.rc_rename _ _).trans (SquareOdd.rc_rename _ _))
+  have hf : Baselines.repeatedControls (sq.sqProg (ReflectionE1.correction cx)) ≤
+      Baselines.repeatedControls (finiteST sq (.some hc) cx cy) := by
+    simp only [finiteST, SquareOdd.rc_append]
+    omega
+  exact hf.trans (SquareOdd.rc_rename _ _)
+
+theorem divide_ST_cut (F : SeamFacts sq B) : CutM divide_ST divideQ1524Seam450 nDivST := by
+  unfold divide_ST divideQ1524Seam450
+  exact ((((((W3_Readout.cutM_phasePlace walkTrue395F_ST_cut F.walkF_sound).app
+    (CutM.refl _)).app (W3_Readout.cutM_ofRel (W3_Readout.kernelPlace_relJ entryField_ST_rel F.entry_placed))).app
+    (CutM.refl _)).app
+    (W3_Readout.cutM_phasePlace (W3_Readout.walkFalse450ExtRY_cut 55) W4_Swap450.walk450R_sound)).app
+    (CutM.refl _)).cast (by unfold nDivST; omega)
+
+theorem multiply_ST_cut (F : SeamFacts sq B) (k : Nat) : CutM (multiply_ST k) (multiplyQ1524Seam450 k) nMulST := by
+  unfold multiply_ST multiplyQ1524Seam450
+  exact ((((((W3_Readout.cutM_phasePlace (W3_Readout.walkFalse450ExtFY_cut 54) W4_Swap450.walk450F_sound).app
+    (CutM.refl _)).app (W3_Readout.cutM_ofRel (W3_Readout.kernelPlace_relJ exitField_ST_rel F.exit_placed))).app
+    (CutM.refl _)).app (W3_Readout.cutM_phasePlace walkTrue395R_ST_cut F.walkR_sound)).app
+    (CutM.refl _)).cast (by unfold nMulST; omega)
+
+theorem programST_cut (F : SeamFacts sq B) (C : Point) :
+    ∃ k, CutM (programST sq C) (programQ1524Seam450 sq C) k ∧
+      (nAllST ≤ k ∨ programQ1524Seam450 sq C = []) := by
+  cases C with
+  | zero => exact ⟨0, CutM.refl _, Or.inr rfl⟩
+  | @some cx cy hc =>
+    refine ⟨nAllST, ?_, Or.inl (le_refl _)⟩
+    have hg : CutM (genericST sq cx cy)
+        (genericQ1524Seam450 sq cx cy) nAllST := by
+      unfold genericST genericQ1524Seam450
+      exact (((((CutM.refl _).app (divide_ST_cut F)).app (CutM.refl _)).app (multiply_ST_cut F cx.val)).app
+        (CutM.refl _)).cast (by unfold nAllST; omega)
+    have hb : CutM (borrowGenericST sq cx cy)
+        (borrowGenericQ1524Seam450 sq cx cy) nAllST :=
+      CutM.rename _ (Equiv.swap _ _).injective (CutM.rename _ FlagTop.rho_injective hg)
+    have hf : CutM (finiteST sq (.some hc) cx cy)
+        (finiteQ1524Seam450 sq (.some hc) cx cy) nAllST := by
+      unfold finiteST finiteQ1524Seam450
+      exact (((CutM.refl _).app hb).app (CutM.refl _)).cast (by omega)
+    exact CutM.rename _ (Wrapper5.U layout).injective hf
+
+theorem certificateST_of (F : SeamFacts sq B) :
+    Challenge.Certificate (entryST sq)
+      ⟨B.toffoli - nAllST, B.measurements, B.qubits, B.gateSlots⟩ :=
+  SR_Transfer.certificate_ofCutM nAllST F.cert F.physical F.tof (programST_cut F)
+
+end ECDSAAdd.Entrant.SR_Stack
+end
+
+section
+-- stack-rivals seam facts (facts.lean)
+/-! ### stack-rivals: `SR_Stack.SeamFacts` for the rung-2a bundle (seam + terrapin 6ae80b23)
+
+Hypothesis form: everything that lives in the (not yet frozen) `W4_L450_SeamCert` enters as a hypothesis with
+the exact statement of the seam lemma; everything about the frozen `W4_L450_SeamDef` pieces is proved here.
+At the freeze `seam_facts_glue.lean` instantiates `seamFacts_of` with the seam names. -/
+section
+set_option autoImplicit false
+set_option maxRecDepth 40000
+set_option maxHeartbeats 16000000
+set_option linter.unusedVariables false
+
+open private
+  ECDSAAdd.Entrant.StairPacket.WindowPhysical.restDom
+  from ECDSAAdd.Submission.Entrant.MainM0
+
+open private
+  ECDSAAdd.Entrant.W3_ContractsA.domainW_indom
+  ECDSAAdd.Entrant.W3_ContractsA.sound_walkTrue395
+  ECDSAAdd.Entrant.W3_ContractsA.inDomB
+  from ECDSAAdd.Submission.Entrant.MainA
+
+namespace ECDSAAdd.Entrant.SR_StackFacts
+open ECDSAAdd ECDSAAdd.Entrant Arithmetic Challenge RecordedQuantum MappedCompressed Secp256k1 BalancedField
+open Baselines ControlledPointLayout CompressedPointDialog
+open StairPhysicalLayout StairSiteAvoidance Stair44PointMap Stair44Outer
+open StairConcreteAssembly StairPacket
+open W3_Roles W3_Walk395 W3_OuterSquare W3_Assembly W3_SquareB
+open W4_LateWalk480A W4_Q1524Cut450Hosted W4_L12Twin450
+open W4_ShadowCodec W4_ShadowCodecBridge W4_L450_Seam
+
+/-! #### generic `Sound` / `Good` helpers -/
+theorem sound_leftF {P Q : Program} (h : StairPhysicalV3.Sound (P ++ Q)) : StairPhysicalV3.Sound P :=
+  ⟨StairPhysicalV3.gp_left h.physical, (StairRestSupport.good_append.mp h.good).1⟩
+
+theorem sound_rightF {P Q : Program} (h : StairPhysicalV3.Sound (P ++ Q)) : StairPhysicalV3.Sound Q :=
+  ⟨StairPhysicalV3.gp_right h.physical, (StairRestSupport.good_append.mp h.good).2⟩
+
+theorem sound_sublistF {P Q : Program} (hs : P.Sublist Q) (h : StairPhysicalV3.Sound Q) :
+    StairPhysicalV3.Sound P :=
+  ⟨fun i hi => h.physical i (hs.subset hi), fun q hq => h.good q (TailB3.wires_sublist hs hq)⟩
+
+theorem sound_rest_of {P : Program} (hP : GatePhysical P)
+    (hdom : ∀ q ∈ wires P, WindowCovered.domainW q = true ∧ q ∉ omit18PreWalk) :
+    StairPhysicalV3.Sound (renameProgram Stair44WalkMap.rest P) :=
+  StairPhysicalV3.sound_rename _ Stair44WalkMap.rest.injective
+    ECDSAAdd.Entrant.StairPacket.WindowPhysical.restDom
+    ⟨hP, fun q hq => ECDSAAdd.Entrant.W3_ContractsA.domainW_indom q (hdom q hq).1⟩
+
+/-! #### static facts on the frozen seam walk pieces (same checks as the seam cert, own names) -/
+theorem walkPiecesF :
+    (GatePhysical lowOrientCutWalk395_57 ∧
+      ∀ q ∈ wires lowOrientCutWalk395_57, WindowCovered.domainW q = true ∧ q ∉ omit18PreWalk) ∧
+    (GatePhysical parkFlags395Walk ∧
+      ∀ q ∈ wires parkFlags395Walk, WindowCovered.domainW q = true ∧ q ∉ omit18PreWalk) ∧
+    (GatePhysical unparkFlags395Walk ∧
+      ∀ q ∈ wires unparkFlags395Walk, WindowCovered.domainW q = true ∧ q ∉ omit18PreWalk) := by
+  have mk : ∀ (P : Program), P.all physBool = true →
+      StairWireCheck.allSites (fun q => WindowCovered.domainW q && !(omit18PreWalk.contains q)) P = true →
+      GatePhysical P ∧ ∀ q ∈ wires P, WindowCovered.domainW q = true ∧ q ∉ omit18PreWalk := by
+    intro P hp hs
+    refine ⟨gatePhysical_of_physBool hp, fun q hq => ?_⟩
+    have h0 := StairWireCheck.allSites_sound _ _ hs q hq
+    simp only [Bool.and_eq_true, Bool.not_eq_true'] at h0
+    exact ⟨h0.1, fun hm => Bool.false_ne_true (h0.2.symm.trans (List.contains_iff_mem.mpr hm))⟩
+  exact ⟨mk _ (by decide +kernel) (by decide +kernel),
+         mk _ (by decide +kernel) (by decide +kernel),
+         mk _ (by decide +kernel) (by decide +kernel)⟩
+
+theorem leaveXV_subF :
+    Shadow20.MergeCut.Exit395.leaveXV.Sublist (Shadow20.MixedFredCut425.leave15EC Shadow20.MixedWindow425.e1) ∧
+    Shadow20.MergeCut.Exit395.unleaveXV.Sublist (Shadow20.MixedFredCut425.unleave15EC Shadow20.MixedWindow425.e1) := by
+  constructor
+  · rw [Shadow20.MergeCut.Exit395.leave_splitV, Shadow20.MergeCut.Exit395.leaveXV]
+    exact (List.Sublist.refl _).append (List.sublist_append_right _ _)
+  · rw [Shadow20.MergeCut.Exit395.unleave_splitV, Shadow20.MergeCut.Exit395.unleaveXV]
+    exact (List.Sublist.refl _).append (List.sublist_append_right _ _)
+
+/-! #### the two seam walks are sound (unconditional) -/
+theorem sound_walkTrue395F_SeamF : StairPhysicalV3.Sound walkTrue395F_Seam := by
+  have h0 := ECDSAAdd.Entrant.W3_ContractsA.sound_walkTrue395.1
+  rw [walkTrue395F, mixedTrue395F_split] at h0
+  simp only [Six505.rename_append] at h0
+  rw [walkTrue395F_Seam, mixedTrue395F_Seam]
+  simp only [Six505.rename_append]
+  have a1 := sound_rightF h0
+  have a2 := sound_rightF a1
+  have a3 := sound_rightF a2
+  have a4 := sound_rightF a3
+  have a5 := sound_rightF a4
+  have a6 := sound_rightF a5
+  have a7 := sound_rightF a6
+  have hLv : StairPhysicalV3.Sound (renameProgram Stair44WalkMap.rest Shadow20.MergeCut.Exit395.leaveXV) :=
+    sound_sublistF (leaveXV_subF.1.map _) (sound_leftF a3)
+  exact StairPhysicalV3.sound_append (sound_leftF h0) (StairPhysicalV3.sound_append (sound_leftF a1)
+    (StairPhysicalV3.sound_append (sound_leftF a2) (StairPhysicalV3.sound_append hLv
+      (StairPhysicalV3.sound_append (sound_leftF a4)
+        (StairPhysicalV3.sound_append (sound_rest_of walkPiecesF.1.1 walkPiecesF.1.2)
+          (StairPhysicalV3.sound_append (sound_rest_of walkPiecesF.2.1.1 walkPiecesF.2.1.2) a7))))))
+
+theorem sound_walkTrue395R_SeamF : StairPhysicalV3.Sound walkTrue395R_Seam := by
+  have h0 := ECDSAAdd.Entrant.W3_ContractsA.sound_walkTrue395.2.1
+  rw [walkTrue395R, mixedTrue395R_split] at h0
+  simp only [Six505.rename_append, List.append_assoc] at h0
+  rw [walkTrue395R_Seam, mixedTrue395R_Seam]
+  simp only [Six505.rename_append, List.append_assoc]
+  have a1 := sound_rightF h0
+  have a2 := sound_rightF a1
+  have a3 := sound_rightF a2
+  have a4 := sound_rightF a3
+  have a5 := sound_rightF a4
+  have a6 := sound_rightF a5
+  have hUl : StairPhysicalV3.Sound (renameProgram Stair44WalkMap.rest Shadow20.MergeCut.Exit395.unleaveXV) :=
+    sound_sublistF (leaveXV_subF.2.map _) (sound_leftF a5)
+  exact StairPhysicalV3.sound_append (sound_leftF h0) (StairPhysicalV3.sound_append (sound_leftF a1)
+    (StairPhysicalV3.sound_append (sound_rest_of walkPiecesF.2.2.1 walkPiecesF.2.2.2)
+      (StairPhysicalV3.sound_append (sound_rest_of walkPiecesF.1.1 walkPiecesF.1.2)
+        (StairPhysicalV3.sound_append (sound_leftF a4)
+          (StairPhysicalV3.sound_append hUl a6)))))
+
+/-! #### placed fields from the seam's wire covers (hypothesis form) -/
+theorem placed_of_cover {A H E : Program} (hH : wires H ⊆ StairPlacedDomain.placedDomain)
+    (hw : wires A ⊆ wires H ∪ wires E) (hE : StairRestSupport.Good E) :
+    wires A ⊆ StairPlacedDomain.placedDomain := fun q hq => by
+  rcases Finset.mem_union.mp (hw hq) with h | h
+  · exact hH h
+  · exact StairRestSupport.placed_of_good hE h
+
+/-! #### raw program: physical and Toffoli count (hypothesis form over the seam's static/count lemmas) -/
+theorem programSeam_physicalF (sq : SquareStage)
+    (hdiv : GatePhysical divideQ1524Seam450) (hmul : ∀ k, GatePhysical (multiplyQ1524Seam450 k)) (C : Point) :
+    GatePhysical (programQ1524Seam450 sq C) := by
+  cases C with
+  | zero => unfold programQ1524Seam450 GatePhysical; exact fun _ h => nomatch h
+  | @some cx cy hc =>
+    let C' : Point := .some hc
+    have m := AboveFieldPointDevelop.middle_physical C' cx cy
+    simp only [AboveFieldPointDevelop.middle, gatePhysical_append] at m
+    have hgenP : GatePhysical (genericQ1524Seam450 sq cx cy) := by
+      simp only [genericQ1524Seam450, gatePhysical_append]
+      exact ⟨⟨⟨⟨⟨gatePhysical_rename _ Stair44PointMap.duringY.injective _
+            (EntryFuseOdd.entryYAllOdd_physical layout layout_widths layout_nodup (-cy)),
+          entryX1524_physical (-cx)
+            (FlagTop.entryXNew_physical layout layout_widths layout_nodup (FlagEntry.pkW layout) (-cx)
+              (FlagEntry.pk_ne_flag layout layout_widths layout_nodup))⟩, hdiv⟩,
+        sq.phys (ReflectionE1.correction cx)⟩, hmul cx.val⟩,
+        gatePhysical_rename _ Stair44PointMap.duringY.injective _
+          (EntryFuseOdd.exitYAllOdd_physical layout layout_widths layout_nodup cy)⟩
+    apply gatePhysical_rename _ (Wrapper5.U layout).injective
+    simp only [finiteQ1524Seam450, gatePhysical_append]
+    refine ⟨⟨gatePhysical_rename _ Stair44PointMap.outer.injective _ ?_, ?_⟩,
+      gatePhysical_rename _ Stair44PointMap.outer.injective _ ?_⟩
+    · simp only [gatePhysical_append]
+      exact ⟨⟨FlagTop.stageNew_physical hc, m.1.1.1.1⟩, m.1.1.1.2⟩
+    · exact gatePhysical_rename _ (Equiv.swap _ _).injective _
+        (gatePhysical_rename _ FlagTop.rho_injective _ hgenP)
+    · simp only [gatePhysical_append]
+      exact ⟨⟨m.1.2, m.2⟩, ControlPointEncodingDevelop.borrowOut_physical hc⟩
+
+theorem programSeam_tofF (sq : SquareStage)
+    (hdm : ∀ k : Nat, toffoliCount divideQ1524Seam450 + toffoliCount (multiplyQ1524Seam450 k) + 1103 ≤
+      toffoliCount StairPacket.WindowParityCaller.divideNC +
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 16183)
+    {cx cy : Fp} (hc : curve.toAffine.Nonsingular cx cy) :
+    toffoliCount (programQ1524Seam450 sq (.some hc)) ≤ 2022822 - 72 + sq.deltaT - 1049 := by
+  have h0 := StairPacket.WindowParityCaller.metricsNC (.some hc)
+  have hsq := sq.counts (ReflectionE1.correction cx)
+  have hd := hdm cx.val
+  have hex := entryX1524_counts (-cx)
+  have hT0 := h0.1
+  simp only [programQ1524Seam450, finiteQ1524Seam450, borrowGenericQ1524Seam450, genericQ1524Seam450,
+    StairPacket.WindowParityCaller.programNC, StairPacket.WindowParityCaller.finiteNC,
+    StairPacket.WindowParityCaller.borrowGenericNC, StairPacket.WindowParityCaller.genericNC,
+    toffoliCount_append, (renameProgram_counts _ _).1, hex.1] at hT0 ⊢
+  omega
+
+-- (2c: stock-square seamFacts_of dropped; see seam_facts_t4.lean)
+
+end ECDSAAdd.Entrant.SR_StackFacts
+end
+
+/-! ### stack-rivals rung 2c: seam + terrapin + Toom-4 (vehicle 227f07b redefines `W3_ContractsC.sqBStage450`).
+The vehicle's `SquareStage` deltas (47187 T, 46105 M) are vacuous against `squareNC`; its saving lives in
+`W4_Toom4_Wire.squareToom4_tc_le : T(squareToom4 k) + (48504 - 47187) ≤ T(squareNC k)`. Seam's generic
+`certificateOfSq` reads T only through `sq.deltaT`, so it gives 2,068,888 here. This file re-derives the seam
+program's RAW Toffoli bound from a square that SAVES `d` Toffolis against `squareNC` (no repeated-control credit
+needed: rc_credit 0), and builds the Toom-4 seam certificate from `certificateOfSq` (correct / physical /
+measurements / qubits / slots reused at a loose T, `toffoli_le` re-proved) plus `SeamFacts` for the stack layer.
+Needs (pasted earlier): seam_facts.lean (`programSeam_physicalF`, `sound_walkTrue395F_SeamF`, ...), the roll glue
+(`seamKernels_of_ops`) and `boundsQ1524SeamT4450` (in the 2c GLUE, so build_bundle/port_stack read its literal). -/
+section
+set_option autoImplicit false
+set_option maxRecDepth 40000
+set_option maxHeartbeats 16000000
+set_option linter.unusedVariables false
+
+open private
+  ECDSAAdd.Entrant.W3_ContractsA.tailOK_good
+  from ECDSAAdd.Submission.Entrant.MainA
+
+namespace ECDSAAdd.Entrant.SR_StackFacts
+open ECDSAAdd ECDSAAdd.Entrant Arithmetic Challenge RecordedQuantum MappedCompressed Secp256k1 BalancedField
+open Baselines ControlledPointLayout CompressedPointDialog
+open StairPhysicalLayout StairSiteAvoidance Stair44PointMap Stair44Outer
+open StairConcreteAssembly StairPacket
+open W3_Roles W3_Walk395 W3_OuterSquare W3_Assembly W3_SquareB
+open W4_LateWalk480A W4_Q1524Cut450Hosted W4_L12Twin450
+open W4_ShadowCodec W4_ShadowCodecBridge W4_L450_Seam
+
+theorem good_rowExtra (P : Program) (h : W4_Hosted450Primitives.Checked P) :
+    StairRestSupport.Good (StairSchedule.fieldRename (renameProgram Prefix1590.borrow P)) :=
+  StairRestSupport.good_fieldRename (StairRestSupport.good_rename _ StairRestSupport.indom_borrow
+    (ECDSAAdd.Entrant.W3_ContractsA.tailOK_good h.1))
+
+/-- Raw seam-program Toffolis with a square that saves `d` against `squareNC`. -/
+theorem programSeam_tofF_sv (sq : SquareStage) (d : Nat)
+    (hsv : ∀ k : Fp, toffoliCount (sq.sqProg k) + d ≤ toffoliCount (StairPacket.WindowParityCaller.squareNC k))
+    (hdm : ∀ k : Nat, toffoliCount divideQ1524Seam450 + toffoliCount (multiplyQ1524Seam450 k) + 1103 ≤
+      toffoliCount StairPacket.WindowParityCaller.divideNC +
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 16183)
+    {cx cy : Fp} (hc : curve.toAffine.Nonsingular cx cy) :
+    toffoliCount (programQ1524Seam450 sq (.some hc)) + d ≤ 2022822 - 72 - 1049 := by
+  have h0 := StairPacket.WindowParityCaller.metricsNC (.some hc)
+  have hsq := hsv (ReflectionE1.correction cx)
+  have hd := hdm cx.val
+  have hex := entryX1524_counts (-cx)
+  have hT0 := h0.1
+  simp only [programQ1524Seam450, finiteQ1524Seam450, borrowGenericQ1524Seam450, genericQ1524Seam450,
+    StairPacket.WindowParityCaller.programNC, StairPacket.WindowParityCaller.finiteNC,
+    StairPacket.WindowParityCaller.borrowGenericNC, StairPacket.WindowParityCaller.genericNC,
+    toffoliCount_append, (renameProgram_counts _ _).1, hex.1] at hT0 ⊢
+  omega
+
+/-- `SeamFacts` for a square that saves `d` Toffolis against `squareNC` (Toom-4: d = 48504 - 47187). -/
+theorem seamFacts_of_sv {B : Challenge.Bounds} (sq : SquareStage) (d : Nat)
+    (hsv : ∀ k : Fp, toffoliCount (sq.sqProg k) + d ≤ toffoliCount (StairPacket.WindowParityCaller.squareNC k))
+    (hdiv : GatePhysical divideQ1524Seam450) (hmul : ∀ k, GatePhysical (multiplyQ1524Seam450 k))
+    (hdm : ∀ k : Nat, toffoliCount divideQ1524Seam450 + toffoliCount (multiplyQ1524Seam450 k) + 1103 ≤
+      toffoliCount StairPacket.WindowParityCaller.divideNC +
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 16183)
+    {EF EM : Program}
+    (hEw : wires entryField_Seam ⊆ wires W4_Q1524Cut450Hosted.entryField ∪ wires EF)
+    (hEF : StairRestSupport.Good EF)
+    (hMw : wires exitField_Seam ⊆ wires W4_Q1524Cut450Hosted.exitField ∪ wires EM)
+    (hEM : StairRestSupport.Good EM)
+    (hT : 2022822 - 72 - 1049 - d ≤ B.toffoli)
+    (hcert : Challenge.Certificate (entryQ1524Seam450 sq) B) :
+    SR_Stack.SeamFacts sq B where
+  walkF_sound := sound_walkTrue395F_SeamF
+  walkR_sound := sound_walkTrue395R_SeamF
+  entry_placed := placed_of_cover W4_L12Twin450.entryField_placed hEw hEF
+  exit_placed := placed_of_cover W4_L12Twin450.exitField_placed hMw hEM
+  physical := programSeam_physicalF _ hdiv hmul
+  tof C := by
+    cases C with
+    | zero => show toffoliCount ([] : Program) ≤ _; exact Nat.zero_le _
+    | @some cx cy hc =>
+      have h1 := programSeam_tofF_sv sq d hsv hdm hc
+      omega
+  cert := hcert
+
+/-- The Toom-4 square saves 48504 - 47187 Toffolis against `squareNC` (vehicle lemma). -/
+theorem toom4_sv (k : Fp) :
+    toffoliCount (W3_ContractsC.sqBStage450.sqProg k) + (48504 - 47187) ≤
+      toffoliCount (StairPacket.WindowParityCaller.squareNC k) :=
+  W4_Toom4_Wire.squareToom4_tc_le k
+
+/-- Seam certificate on the Toom-4 square: `⟨2020384, 1508399, 1524, 72000000⟩`. Five fields come from seam's
+`certificateOfSq` at the loose T 2,068,888 (`2022822 - 72 + 47187 - 1049`); `toffoli_le` is re-proved from the raw
+bound (normalization never adds Toffolis). -/
+theorem certificateQ1524SeamT4450 [SeamKernels450] :
+    Challenge.Certificate (entryQ1524Seam450 W3_ContractsC.sqBStage450) boundsQ1524SeamT4450 := by
+  have c := certificateOfSq W3_ContractsC.sqBStage450 0 2068888 1508399 (fun _ => Nat.zero_le _)
+    (by decide) (by decide) (by decide)
+  refine ⟨c.correct, c.physical, ?_, c.measurements_le, c.qubits_le, c.gateSlots_le⟩
+  intro C
+  cases C with
+  | zero =>
+    change toffoliCount (normalizeProgram []) ≤ _
+    exact le_trans (Baselines.normalize_toffoli []) (by unfold toffoliCount; exact Nat.zero_le _)
+  | @some cx cy hc =>
+    change toffoliCount (normalizeProgram (programQ1524Seam450 W3_ContractsC.sqBStage450 (.some hc))) ≤ 2020384
+    have h := programSeam_tofF_sv W3_ContractsC.sqBStage450 (48504 - 47187) toom4_sv
+      (fun k => (div_mul_counts_Seam k).1) hc
+    exact le_trans (Baselines.normalize_toffoli _) (by omega)
+
+theorem seamFactsT4 [SeamKernels450] :
+    SR_Stack.SeamFacts W3_ContractsC.sqBStage450 boundsQ1524SeamT4450 :=
+  seamFacts_of_sv W3_ContractsC.sqBStage450 (48504 - 47187) toom4_sv
+    divSeam_physical mulSeam_physical (fun k => (div_mul_counts_Seam k).1)
+    ECDSAAdd.Entrant.W4_L450_Seam.entryField_Seam_wires
+      (good_rowExtra _ ECDSAAdd.Entrant.W4_L450_Seam.divRowExtra_checked)
+    ECDSAAdd.Entrant.W4_L450_Seam.exitField_Seam_wires
+      (good_rowExtra _ ECDSAAdd.Entrant.W4_L450_Seam.mulRowExtra_checked)
+    (by decide) certificateQ1524SeamT4450
+
+end ECDSAAdd.Entrant.SR_StackFacts
+end
 end
 
 section
 -- Wave3Certificate (late450)
 namespace ECDSAAdd.Entrant
 
-def entry : Challenge.Entry := ECDSAAdd.Entrant.W4_L450_Seam.entryQ1524Seam450 ECDSAAdd.Entrant.W3_ContractsC.sqBStage450
-def bounds : Challenge.Bounds := ECDSAAdd.Entrant.W4_L450_Seam.boundsQ1524Seam450
-theorem certificate : Challenge.Certificate entry bounds := ECDSAAdd.Entrant.W4_L450_Seam.certificateQ1524Seam450
+def entry : Challenge.Entry := ECDSAAdd.Entrant.SR_Stack.entryST ECDSAAdd.Entrant.W3_ContractsC.sqBStage450
+def bounds : Challenge.Bounds := ⟨2020179, 1508399, 1524, 72000000⟩
+theorem certificate : Challenge.Certificate entry bounds := by
+  have h := ECDSAAdd.Entrant.SR_Stack.certificateST_of ECDSAAdd.Entrant.SR_StackFacts.seamFactsT4
+  rw [ECDSAAdd.Entrant.SR_Stack.nAllST_val] at h
+  exact h
 
 end ECDSAAdd.Entrant
 end
