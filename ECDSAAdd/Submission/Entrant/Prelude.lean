@@ -16088,18 +16088,18 @@ theorem make_counts (w : R.W) :
   obtain ⟨L0,L1,L2,L3,L4,L5,L6,L7,L8,L9,L10⟩ := R.lens w
   have h4 := w.h4; have hh := w.hh; have h5 := w.h5; have hdl := w.dst; have hSl := w.S
   have hTl := w.T; have hzl := w.z; have hpl := w.pad; have hcl := w.carry
-  have q1 := ECDSAAdd.Entrant.TrimSquare.tsq2_counts R.lo R.dlo R.pad R.carry R.cin (by omega) (by omega) hpl (by omega)
-  have q2 := ECDSAAdd.Entrant.TrimSquare.tsq2_counts R.hi R.dhi R.pad R.carry R.cin (by omega) (by omega) hpl (by omega)
-  have q5 := ECDSAAdd.Entrant.TrimSquare.tsq2_counts R.S R.T R.pad R.carry R.cin (by omega) (by omega) hpl (by omega)
-  have q3 := copyRegister_counts none R.lo (R.S.take R.h) (by omega)
+  have q1 := ECDSAAdd.Entrant.TrimSquare.tsq2_counts R.lo R.dlo R.pad R.carry R.cin (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) hpl (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
+  have q2 := ECDSAAdd.Entrant.TrimSquare.tsq2_counts R.hi R.dhi R.pad R.carry R.cin (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) hpl (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
+  have q5 := ECDSAAdd.Entrant.TrimSquare.tsq2_counts R.S R.T R.pad R.carry R.cin (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) hpl (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
+  have q3 := copyRegister_counts none R.lo (R.S.take R.h) (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
   have q4 := addInPlace_counts (R.hi++R.zS) R.S (R.carry.take (R.S.length-1)) R.cin
-    (by simp only [List.length_append]; omega) (by simp only [List.length_take]; omega)
+    (by simp only [List.length_append]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by simp only [List.length_take]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
   have q6 := subInPlace_counts (R.dlo++R.zA) R.T (R.carry.take (R.T.length-1)) R.cin
-    (by simp only [List.length_append]; omega) (by simp only [List.length_take]; omega)
+    (by simp only [List.length_append]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by simp only [List.length_take]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
   have q7 := subInPlace_counts (R.dhi++R.zB) R.T (R.carry.take (R.T.length-1)) R.cin
-    (by simp only [List.length_append]; omega) (by simp only [List.length_take]; omega)
+    (by simp only [List.length_append]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by simp only [List.length_take]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
   have q8 := addInPlace_counts (R.T++R.zM) R.dmid (R.carry.take (R.dmid.length-1)) R.cin
-    (by simp only [List.length_append]; omega) (by simp only [List.length_take]; omega)
+    (by simp only [List.length_append]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by simp only [List.length_take]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
   simp only [make,m1,m2,m3,m4,m5,m6,m7,m8,toffoliCount_append,measurementCount_append,
     q1.1.1,q1.1.2,q2.1.1,q2.1.2,q5.1.1,q5.1.2,q3.1,q3.2,q4.1,q4.2,q6.1,q6.2,q7.1,q7.2,q8.1,q8.2]
   simp only [L0,L1,L2,L3,L4,hTl,hSl,kcost,ksq,Option.isSome_none,Bool.false_eq_true,if_false]
@@ -16110,18 +16110,18 @@ theorem clear_counts (w : R.W) :
   obtain ⟨L0,L1,L2,L3,L4,L5,L6,L7,L8,L9,L10⟩ := R.lens w
   have h4 := w.h4; have hh := w.hh; have h5 := w.h5; have hdl := w.dst; have hSl := w.S
   have hTl := w.T; have hzl := w.z; have hpl := w.pad; have hcl := w.carry
-  have q1 := ECDSAAdd.Entrant.TrimSquare.tsq2_counts R.lo R.dlo R.pad R.carry R.cin (by omega) (by omega) hpl (by omega)
-  have q2 := ECDSAAdd.Entrant.TrimSquare.tsq2_counts R.hi R.dhi R.pad R.carry R.cin (by omega) (by omega) hpl (by omega)
-  have q5 := ECDSAAdd.Entrant.TrimSquare.tsq2_counts R.S R.T R.pad R.carry R.cin (by omega) (by omega) hpl (by omega)
-  have q3 := copyRegister_counts none R.lo (R.S.take R.h) (by omega)
+  have q1 := ECDSAAdd.Entrant.TrimSquare.tsq2_counts R.lo R.dlo R.pad R.carry R.cin (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) hpl (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
+  have q2 := ECDSAAdd.Entrant.TrimSquare.tsq2_counts R.hi R.dhi R.pad R.carry R.cin (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) hpl (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
+  have q5 := ECDSAAdd.Entrant.TrimSquare.tsq2_counts R.S R.T R.pad R.carry R.cin (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) hpl (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
+  have q3 := copyRegister_counts none R.lo (R.S.take R.h) (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
   have q4 := subInPlace_counts (R.hi++R.zS) R.S (R.carry.take (R.S.length-1)) R.cin
-    (by simp only [List.length_append]; omega) (by simp only [List.length_take]; omega)
+    (by simp only [List.length_append]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by simp only [List.length_take]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
   have q6 := addInPlace_counts (R.dlo++R.zA) R.T (R.carry.take (R.T.length-1)) R.cin
-    (by simp only [List.length_append]; omega) (by simp only [List.length_take]; omega)
+    (by simp only [List.length_append]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by simp only [List.length_take]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
   have q7 := addInPlace_counts (R.dhi++R.zB) R.T (R.carry.take (R.T.length-1)) R.cin
-    (by simp only [List.length_append]; omega) (by simp only [List.length_take]; omega)
+    (by simp only [List.length_append]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by simp only [List.length_take]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
   have q8 := subInPlace_counts (R.T++R.zM) R.dmid (R.carry.take (R.dmid.length-1)) R.cin
-    (by simp only [List.length_append]; omega) (by simp only [List.length_take]; omega)
+    (by simp only [List.length_append]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by simp only [List.length_take]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
   simp only [clear,c1,c2,m3,c4,c5,c6,c7,c8,toffoliCount_append,measurementCount_append,
     q1.2.1,q1.2.2,q2.2.1,q2.2.2,q5.2.1,q5.2.2,q3.1,q3.2,q4.1,q4.2,q6.1,q6.2,q7.1,q7.2,q8.1,q8.2]
   simp only [L0,L1,L2,L3,L4,hTl,hSl,kcost,ksq,Option.isSome_none,Bool.false_eq_true,if_false]
@@ -16210,18 +16210,18 @@ theorem steps_support (w : R.W) :
 
 theorem steps_physical (hn : R.all.Nodup) :
     GatePhysical R.make ∧ GatePhysical R.clear := by
-  have p1 := ECDSAAdd.Entrant.TrimSquare.tsq2_physical R.lo R.dlo R.pad R.carry R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; omega))
-  have p2 := ECDSAAdd.Entrant.TrimSquare.tsq2_physical R.hi R.dhi R.pad R.carry R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; omega))
-  have p5 := ECDSAAdd.Entrant.TrimSquare.tsq2_physical R.S R.T R.pad R.carry R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; omega))
-  have p3 := copyRegister_physical none R.lo (R.S.take R.h) (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; omega)) (by intro c hc; simp at hc)
-  have a4 := addInPlace_physical (R.hi++R.zS) R.S (R.carry.take (R.S.length-1)) R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; omega))
-  have a6 := addInPlace_physical (R.dlo++R.zA) R.T (R.carry.take (R.T.length-1)) R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; omega))
-  have a7 := addInPlace_physical (R.dhi++R.zB) R.T (R.carry.take (R.T.length-1)) R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; omega))
-  have a8 := addInPlace_physical (R.T++R.zM) R.dmid (R.carry.take (R.dmid.length-1)) R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; omega))
-  have s4 := subInPlace_physical (R.hi++R.zS) R.S (R.carry.take (R.S.length-1)) R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; omega))
-  have s6 := subInPlace_physical (R.dlo++R.zA) R.T (R.carry.take (R.T.length-1)) R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; omega))
-  have s7 := subInPlace_physical (R.dhi++R.zB) R.T (R.carry.take (R.T.length-1)) R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; omega))
-  have s8 := subInPlace_physical (R.T++R.zM) R.dmid (R.carry.take (R.dmid.length-1)) R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; omega))
+  have p1 := ECDSAAdd.Entrant.TrimSquare.tsq2_physical R.lo R.dlo R.pad R.carry R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; clear * - c; omega))
+  have p2 := ECDSAAdd.Entrant.TrimSquare.tsq2_physical R.hi R.dhi R.pad R.carry R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; clear * - c; omega))
+  have p5 := ECDSAAdd.Entrant.TrimSquare.tsq2_physical R.S R.T R.pad R.carry R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; clear * - c; omega))
+  have p3 := copyRegister_physical none R.lo (R.S.take R.h) (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; clear * - c; omega)) (by intro c hc; simp at hc)
+  have a4 := addInPlace_physical (R.hi++R.zS) R.S (R.carry.take (R.S.length-1)) R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; clear * - c; omega))
+  have a6 := addInPlace_physical (R.dlo++R.zA) R.T (R.carry.take (R.T.length-1)) R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; clear * - c; omega))
+  have a7 := addInPlace_physical (R.dhi++R.zB) R.T (R.carry.take (R.T.length-1)) R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; clear * - c; omega))
+  have a8 := addInPlace_physical (R.T++R.zM) R.dmid (R.carry.take (R.dmid.length-1)) R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; clear * - c; omega))
+  have s4 := subInPlace_physical (R.hi++R.zS) R.S (R.carry.take (R.S.length-1)) R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; clear * - c; omega))
+  have s6 := subInPlace_physical (R.dlo++R.zA) R.T (R.carry.take (R.T.length-1)) R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; clear * - c; omega))
+  have s7 := subInPlace_physical (R.dhi++R.zB) R.T (R.carry.take (R.T.length-1)) R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; clear * - c; omega))
+  have s8 := subInPlace_physical (R.T++R.zM) R.dmid (R.carry.take (R.dmid.length-1)) R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; clear * - c; omega))
   constructor
   · simp only [make,m1,m2,m3,m4,m5,m6,m7,m8,gatePhysical_append]
     exact ⟨⟨⟨⟨⟨⟨⟨p1.1,p2.1⟩,p3⟩,a4⟩,p5.1⟩,s6⟩,s7⟩,a8⟩
@@ -17849,7 +17849,7 @@ theorem smk_correct (w : R.W) (hn : R.all.Nodup) (s : State) (m : List Bool)
   have st3 : (run R.m3 r3 s).phase=s.phase ∧ regValue (R.S.take R.h) (run R.m3 r3 s).basis=a ∧
       ∀q,q∉R.S.take R.h → (run R.m3 r3 s).basis q=s.basis q := by
     unfold m3
-    obtain ⟨p,f,v⟩ := copyRegister_correct none R.lo (R.S.take R.h) (by omega) (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; omega))
+    obtain ⟨p,f,v⟩ := copyRegister_correct none R.lo (R.S.take R.h) (by omega) (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; clear * - c; omega))
       (by intro c hc; simp at hc) s r3
     refine ⟨p,?_,f⟩
     rw [v,show regValue (R.S.take R.h) s.basis=0 from
@@ -17872,7 +17872,7 @@ theorem smk_correct (w : R.W) (hn : R.all.Nodup) (s : State) (m : List Bool)
       ∀q,q∉R.S → (run R.m4 r4 s3).basis q=s3.basis q := by
     unfold m4
     obtain ⟨p,f,v⟩ := addInPlace_correct (R.hi++R.zS) R.S (R.carry.take (R.S.length-1)) R.cin
-      (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; omega)) (by simp only [List.length_append]; omega) (by simp only [List.length_take]; omega) s3 r4
+      (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; clear * - c; omega)) (by simp only [List.length_append]; omega) (by simp only [List.length_take]; omega) s3 r4
       (fun q hq => by
         rw [G3 q (kdis hn (fun q => by simp only [all,List.count_cons,List.count_append]; omega) q (mt hq))]
         exact (regValue_zero _ _).mp hc0 q (mt hq))
@@ -17913,7 +17913,7 @@ theorem scl_correct (w : R.W) (hn : R.all.Nodup) (s : State) (m : List Bool)
       ∀q,q∉R.S → (run R.c4 r5 s).basis q=s.basis q := by
     unfold c4
     obtain ⟨p,f,v⟩ := BalancedInverse.subInPlace_any_correct (R.hi++R.zS) R.S
-      (R.carry.take (R.S.length-1)) R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; omega)) (by simp only [List.length_append]; omega)
+      (R.carry.take (R.S.length-1)) R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; clear * - c; omega)) (by simp only [List.length_append]; omega)
       (by simp only [List.length_take]; omega) s r5 (fun q hq => (regValue_zero _ _).mp hc0 q (mt hq))
     refine ⟨p,?_,f⟩
     have zV : regValue R.zS s.basis=0 := (regValue_zero _ _).mpr (fun q hq =>
@@ -17926,7 +17926,7 @@ theorem scl_correct (w : R.W) (hn : R.all.Nodup) (s : State) (m : List Bool)
   have st6 : (run R.m3 r6 s5).phase=s5.phase ∧ regValue (R.S.take R.h) (run R.m3 r6 s5).basis=0 ∧
       ∀q,q∉R.S.take R.h → (run R.m3 r6 s5).basis q=s5.basis q := by
     unfold m3
-    obtain ⟨p,f,v⟩ := copyRegister_correct none R.lo (R.S.take R.h) (by omega) (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; omega))
+    obtain ⟨p,f,v⟩ := copyRegister_correct none R.lo (R.S.take R.h) (by omega) (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; clear * - c; omega))
       (by intro c hc; simp at hc) s5 r6
     refine ⟨p,?_,f⟩
     rw [v,split5.1]
@@ -18211,9 +18211,9 @@ theorem make_correct (sp : K.Spec) (hn : K.all.Nodup) (s : State) (m : List Bool
     fun q h _ _ x => st1.2.2.2 q (fun y => h (mt y)) (fun y => x (x1 y))
   -- Q2: b^2 into dhi
   have dhi1 : regValue K.R.dhi s1.basis=0 := (regValue_congr _ _ _ (fun q hq =>
-    st1.2.2.2 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans (zero _ _ hd0 (fun q h => md h))
+    st1.2.2.2 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans (zero _ _ hd0 (fun q h => md h))
   have X21 : regValue K.X2 s1.basis=0 := (regValue_congr _ _ _ (fun q hq =>
-    st1.2.2.2 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans (zero _ _ hX0 (fun q h => x2 h))
+    st1.2.2.2 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans (zero _ _ hX0 (fun q h => x2 h))
   have hi1 : regValue K.R.hi s1.basis=b := (outV s1 G1 _ (fun q h => Or.inl (md h))).trans hb
   have st2 := sp.mk2 s1 r2 dhi1 X21 ((outV s1 G1 K.R.pad (by intro q h; simp [h])).trans hp0)
     ((outV s1 G1 K.R.carry (by intro q h; simp [h])).trans hc0) ((outV s1 G1 K.R.z (by intro q h; simp [h])).trans hz0)
@@ -18223,11 +18223,11 @@ theorem make_correct (sp : K.Spec) (hn : K.all.Nodup) (s : State) (m : List Bool
   have F2 : ∀q,q∉K.R.dhi → q∉K.X2 → s2.basis q=s1.basis q := st2.2.2.2
   have G2 : ∀q,q∉K.R.dst → q∉K.R.S → q∉K.R.T → q∉K.X → s2.basis q=s.basis q :=
     fun q h hS hT x => (F2 q (fun y => h (md y)) (fun y => x (x2 y))).trans (G1 q h hS hT x)
-  have dlo2 : regValue K.R.dlo s2.basis=a^2 := (regValue_congr _ _ _ (fun q hq => F2 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans st1.2.1
-  have I12 : K.I1 a s2.basis := sp.lc1 a s1.basis s2.basis (fun q hq => (F2 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq)).symm) st1.2.2.1
+  have dlo2 : regValue K.R.dlo s2.basis=a^2 := (regValue_congr _ _ _ (fun q hq => F2 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans st1.2.1
+  have I12 : K.I1 a s2.basis := sp.lc1 a s1.basis s2.basis (fun q hq => (F2 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq)).symm) st1.2.2.1
   -- sum register
   have S2 : regValue K.R.S s2.basis=0 := (regValue_congr _ _ _ (fun q hq =>
-    (F2 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq)).trans (st1.2.2.2 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq)))).trans hS0
+    (F2 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq)).trans (st1.2.2.2 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq)))).trans hS0
   have st3 := K.R.smk_correct w hR s2 r3 S2 ((outV s2 G2 K.R.z (by intro q h; simp [h])).trans hz0)
     ((outV s2 G2 K.R.carry (by intro q h; simp [h])).trans hc0) ((G2 _ cinO.1 cinO.2.1 cinO.2.2 cinX).trans hi0)
   have lo2 : regValue K.R.lo s2.basis=a := (outV s2 G2 K.R.lo (fun q h => Or.inl (mt h))).trans ha
@@ -18237,18 +18237,18 @@ theorem make_correct (sp : K.Spec) (hn : K.all.Nodup) (s : State) (m : List Bool
   have F3 := st3.2.2
   have G3 : ∀q,q∉K.R.dst → q∉K.R.S → q∉K.R.T → q∉K.X → s3.basis q=s.basis q :=
     fun q h hS hT x => (F3 q hS).trans (G2 q h hS hT x)
-  have dlo3 : regValue K.R.dlo s3.basis=a^2 := (regValue_congr _ _ _ (fun q hq => F3 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans dlo2
-  have dhi3 : regValue K.R.dhi s3.basis=b^2 := (regValue_congr _ _ _ (fun q hq => F3 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans st2.2.1
-  have I13 : K.I1 a s3.basis := sp.lc1 a s2.basis s3.basis (fun q hq => (F3 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq)).symm) I12
-  have I23 : K.I2 b s3.basis := sp.lc2 b s2.basis s3.basis (fun q hq => (F3 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq)).symm) st2.2.2.1
+  have dlo3 : regValue K.R.dlo s3.basis=a^2 := (regValue_congr _ _ _ (fun q hq => F3 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans dlo2
+  have dhi3 : regValue K.R.dhi s3.basis=b^2 := (regValue_congr _ _ _ (fun q hq => F3 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans st2.2.1
+  have I13 : K.I1 a s3.basis := sp.lc1 a s2.basis s3.basis (fun q hq => (F3 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq)).symm) I12
+  have I23 : K.I2 b s3.basis := sp.lc2 b s2.basis s3.basis (fun q hq => (F3 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq)).symm) st2.2.2.1
   -- Q5: T = (a+b)^2
   have back3 (q : Wire) (h1 : q∉K.R.dlo) (h2 : q∉K.X1) (h3 : q∉K.R.dhi) (h4 : q∉K.X2) (h5 : q∉K.R.S) :
       s3.basis q=s.basis q :=
     (F3 q h5).trans ((F2 q h3 h4).trans (st1.2.2.2 q h1 h2))
   have T3 : regValue K.R.T s3.basis=0 := (regValue_congr _ _ _ (fun q hq =>
-    back3 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans hT0
+    back3 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans hT0
   have X53 : regValue K.X5 s3.basis=0 := (regValue_congr _ _ _ (fun q hq =>
-    back3 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans (zero _ _ hX0 (fun q h => x5 h))
+    back3 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans (zero _ _ hX0 (fun q h => x5 h))
   have st5 := sp.mk5 s3 r4 T3 X53 ((outV s3 G3 K.R.pad (by intro q h; simp [h])).trans hp0)
     ((outV s3 G3 K.R.carry (by intro q h; simp [h])).trans hc0) ((outV s3 G3 K.R.z (by intro q h; simp [h])).trans hz0)
     ((G3 _ cinO.1 cinO.2.1 cinO.2.2 cinX).trans hi0)
@@ -18257,13 +18257,13 @@ theorem make_correct (sp : K.Spec) (hn : K.all.Nodup) (s : State) (m : List Bool
   have F5 : ∀q,q∉K.R.T → q∉K.X5 → s5.basis q=s3.basis q := st5.2.2.2
   have G5 : ∀q,q∉K.R.dst → q∉K.R.S → q∉K.R.T → q∉K.X → s5.basis q=s.basis q :=
     fun q h hS hT x => (F5 q hT (fun y => x (x5 y))).trans (G3 q h hS hT x)
-  have dlo5 : regValue K.R.dlo s5.basis=a^2 := (regValue_congr _ _ _ (fun q hq => F5 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans dlo3
-  have dhi5 : regValue K.R.dhi s5.basis=b^2 := (regValue_congr _ _ _ (fun q hq => F5 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans dhi3
-  have S5 : regValue K.R.S s5.basis=a+b := (regValue_congr _ _ _ (fun q hq => F5 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans st3.2.1
-  have I15 : K.I1 a s5.basis := sp.lc1 a s3.basis s5.basis (fun q hq => (F5 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq)).symm) I13
-  have I25 : K.I2 b s5.basis := sp.lc2 b s3.basis s5.basis (fun q hq => (F5 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq)).symm) I23
+  have dlo5 : regValue K.R.dlo s5.basis=a^2 := (regValue_congr _ _ _ (fun q hq => F5 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans dlo3
+  have dhi5 : regValue K.R.dhi s5.basis=b^2 := (regValue_congr _ _ _ (fun q hq => F5 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans dhi3
+  have S5 : regValue K.R.S s5.basis=a+b := (regValue_congr _ _ _ (fun q hq => F5 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans st3.2.1
+  have I15 : K.I1 a s5.basis := sp.lc1 a s3.basis s5.basis (fun q hq => (F5 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq)).symm) I13
+  have I25 : K.I2 b s5.basis := sp.lc2 b s3.basis s5.basis (fun q hq => (F5 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq)).symm) I23
   have sumLt : a+b<2^K.R.S.length := by
-    have hp : 2^K.R.h≤2^(K.R.bank.length-K.R.h) := Nat.pow_le_pow_right (by norm_num) (by omega)
+    have hp : 2^K.R.h≤2^(K.R.bank.length-K.R.h) := Nat.pow_le_pow_right (by norm_num) (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
     have hq : 2^K.R.S.length=2*2^(K.R.bank.length-K.R.h) := by rw [hSl,pow_succ]; ring
     omega
   have sqLt : (a+b)^2<2^K.R.T.length := by rw [hTl]; exact square_bound _ _ sumLt
@@ -18273,8 +18273,8 @@ theorem make_correct (sp : K.Spec) (hn : K.all.Nodup) (s : State) (m : List Bool
       ∀q,q∉K.R.T → (run K.R.m6 r5 s5).basis q=s5.basis q := by
     unfold KRegs.m6
     obtain ⟨p,f,v⟩ := BalancedInverse.subInPlace_any_correct (K.R.dlo++K.R.zA) K.R.T
-      (K.R.carry.take (K.R.T.length-1)) K.R.cin (knd hR (fun q => by have c := K.R.counts q; simp only [KRegs.all,List.count_cons,List.count_append]; omega)) (by simp only [List.length_append]; omega)
-      (by simp only [List.length_take]; omega) s5 r5
+      (K.R.carry.take (K.R.T.length-1)) K.R.cin (knd hR (fun q => by have c := K.R.counts q; simp only [KRegs.all,List.count_cons,List.count_append]; clear * - c; omega)) (by simp only [List.length_append]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
+      (by simp only [List.length_take]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) s5 r5
       (fun q hq => (regValue_zero _ _).mp ((outV s5 G5 _ (by intro q h; simp [mt h])).trans
         (zero _ _ hc0 (fun q h => mt h))) q hq)
     refine ⟨p,?_,f⟩
@@ -18285,27 +18285,27 @@ theorem make_correct (sp : K.Spec) (hn : K.all.Nodup) (s : State) (m : List Bool
   generalize run K.R.m6 r5 s5=s6 at st6 ⊢
   have G6 : ∀q,q∉K.R.dst → q∉K.R.S → q∉K.R.T → q∉K.X → s6.basis q=s.basis q :=
     fun q h hS hT x => (st6.2.2 q hT).trans (G5 q h hS hT x)
-  have dlo6 : regValue K.R.dlo s6.basis=a^2 := (regValue_congr _ _ _ (fun q hq => st6.2.2 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans dlo5
-  have dhi6 : regValue K.R.dhi s6.basis=b^2 := (regValue_congr _ _ _ (fun q hq => st6.2.2 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans dhi5
+  have dlo6 : regValue K.R.dlo s6.basis=a^2 := (regValue_congr _ _ _ (fun q hq => st6.2.2 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans dlo5
+  have dhi6 : regValue K.R.dhi s6.basis=b^2 := (regValue_congr _ _ _ (fun q hq => st6.2.2 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans dhi5
   -- T -= b^2
   have st7 : (run K.R.m7 r6 s6).phase=s6.phase ∧ regValue K.R.T (run K.R.m7 r6 s6).basis=2*a*b ∧
       ∀q,q∉K.R.T → (run K.R.m7 r6 s6).basis q=s6.basis q := by
     unfold KRegs.m7
     obtain ⟨p,f,v⟩ := BalancedInverse.subInPlace_any_correct (K.R.dhi++K.R.zB) K.R.T
-      (K.R.carry.take (K.R.T.length-1)) K.R.cin (knd hR (fun q => by have c := K.R.counts q; simp only [KRegs.all,List.count_cons,List.count_append]; omega)) (by simp only [List.length_append]; omega)
-      (by simp only [List.length_take]; omega) s6 r6
+      (K.R.carry.take (K.R.T.length-1)) K.R.cin (knd hR (fun q => by have c := K.R.counts q; simp only [KRegs.all,List.count_cons,List.count_append]; clear * - c; omega)) (by simp only [List.length_append]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
+      (by simp only [List.length_take]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) s6 r6
       (fun q hq => (regValue_zero _ _).mp ((outV s6 G6 _ (by intro q h; simp [mt h])).trans
         (zero _ _ hc0 (fun q h => mt h))) q hq)
     refine ⟨p,?_,f⟩
     rw [v,regValue_append,dhi6,outV s6 G6 K.R.zB (by intro q h; simp [mt h]),zero K.R.zB K.R.z hz0 (fun q h => List.mem_of_mem_take (show q∈K.R.z.take 2 from h)),
       st6.2.1,G6 _ cinO.1 cinO.2.1 cinO.2.2 cinX,hi0]
     simp only [Nat.mul_zero,Nat.add_zero,Bool.toNat_false,Nat.sub_zero]
-    rw [ksubmod _ _ _ (by omega) (by rw [ex] at sqLt; omega)]; omega
+    rw [ksubmod _ _ _ (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by rw [ex] at sqLt; omega)]; omega
   generalize run K.R.m7 r6 s6=s7 at st7 ⊢
   have G7 : ∀q,q∉K.R.dst → q∉K.R.S → q∉K.R.T → q∉K.X → s7.basis q=s.basis q :=
     fun q h hS hT x => (st7.2.2 q hT).trans (G6 q h hS hT x)
-  have dlo7 : regValue K.R.dlo s7.basis=a^2 := (regValue_congr _ _ _ (fun q hq => st7.2.2 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans dlo6
-  have dhi7 : regValue K.R.dhi s7.basis=b^2 := (regValue_congr _ _ _ (fun q hq => st7.2.2 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans dhi6
+  have dlo7 : regValue K.R.dlo s7.basis=a^2 := (regValue_congr _ _ _ (fun q hq => st7.2.2 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans dlo6
+  have dhi7 : regValue K.R.dhi s7.basis=b^2 := (regValue_congr _ _ _ (fun q hq => st7.2.2 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans dhi6
   have D7 : regValue K.R.dst s7.basis=a^2+2^(2*K.R.h)*b^2 := by rw [K.R.dst_value w,dlo7,dhi7]
   -- dst += 2^h * 2ab
   have st8 : (run K.R.m8 r7 s7).phase=s7.phase ∧
@@ -18313,13 +18313,13 @@ theorem make_correct (sp : K.Spec) (hn : K.all.Nodup) (s : State) (m : List Bool
       ∀q,q∉K.R.dmid → (run K.R.m8 r7 s7).basis q=s7.basis q := by
     unfold KRegs.m8
     obtain ⟨p,f,v⟩ := addInPlace_correct (K.R.T++K.R.zM) K.R.dmid (K.R.carry.take (K.R.dmid.length-1)) K.R.cin
-      (knd hR (fun q => by have c := K.R.counts q; simp only [KRegs.all,List.count_cons,List.count_append]; omega)) (by simp only [List.length_append]; omega) (by simp only [List.length_take]; omega) s7 r7
+      (knd hR (fun q => by have c := K.R.counts q; simp only [KRegs.all,List.count_cons,List.count_append]; clear * - c; omega)) (by simp only [List.length_append]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by simp only [List.length_take]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) s7 r7
       (fun q hq => (regValue_zero _ _).mp ((outV s7 G7 _ (by intro q h; simp [mt h])).trans
         (zero _ _ hc0 (fun q h => mt h))) q hq)
     refine ⟨p,?_,f⟩
     rw [v,regValue_append,st7.2.1,outV s7 G7 K.R.zM (by intro q h; simp [mt h]),zero K.R.zM K.R.z hz0 (fun q h => List.mem_of_mem_take (show q∈K.R.z.take (K.R.dmid.length-K.R.T.length) from h)),
       show regValue K.R.dmid s7.basis=regValue K.R.dst s7.basis/2^K.R.h from
-        CuccaroStreamedSquareWideLayout.regValue_drop_div K.R.dst K.R.h (by omega) s7.basis,D7,
+        CuccaroStreamedSquareWideLayout.regValue_drop_div K.R.dst K.R.h (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) s7.basis,D7,
       G7 _ cinO.1 cinO.2.1 cinO.2.2 cinX,hi0,L4]
     simp
   generalize run K.R.m8 r7 s7=s8 at st8 ⊢
@@ -18331,16 +18331,16 @@ theorem make_correct (sp : K.Spec) (hn : K.all.Nodup) (s : State) (m : List Bool
       have c1 := List.count_pos_iff.mpr hq; have c2 := List.count_pos_iff.mpr hx
       have c3 := (K.R.counts q).2.2.1
       have c4 := List.nodup_iff_count_le_one.mp nD q
-      omega),CuccaroStreamedSquareWideLayout.regValue_take_mod K.R.dst K.R.h (by omega),D7]
-    exact KRegs.kfinal a b K.R.h K.R.bank.length aLt bLt (by omega)
+      omega),CuccaroStreamedSquareWideLayout.regValue_take_mod K.R.dst K.R.h (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega),D7]
+    exact KRegs.kfinal a b K.R.h K.R.bank.length aLt bLt (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
   -- facts between s5 and s8: only T and dmid changed
   have back8 (q : Wire) (hT : q∉K.R.T) (hd : q∉K.R.dst) : s8.basis q=s5.basis q :=
     (st8.2.2 q (fun y => hd (md y))).trans ((st7.2.2 q hT).trans (st6.2.2 q hT))
-  have S8 : regValue K.R.S s8.basis=a+b := (regValue_congr _ _ _ (fun q hq => back8 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans S5
-  have T8 : regValue K.R.T s8.basis=2*a*b := (regValue_congr _ _ _ (fun q hq => st8.2.2 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans st7.2.1
-  have I18 : K.I1 a s8.basis := sp.lc1 a s5.basis s8.basis (fun q hq => (back8 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq)).symm) I15
-  have I28 : K.I2 b s8.basis := sp.lc2 b s5.basis s8.basis (fun q hq => (back8 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq)).symm) I25
-  have I58 : K.I5 (a+b) s8.basis := sp.lc5 (a+b) s5.basis s8.basis (fun q hq => (back8 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq)).symm) st5.2.2.1
+  have S8 : regValue K.R.S s8.basis=a+b := (regValue_congr _ _ _ (fun q hq => back8 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans S5
+  have T8 : regValue K.R.T s8.basis=2*a*b := (regValue_congr _ _ _ (fun q hq => st8.2.2 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans st7.2.1
+  have I18 : K.I1 a s8.basis := sp.lc1 a s5.basis s8.basis (fun q hq => (back8 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq)).symm) I15
+  have I28 : K.I2 b s8.basis := sp.lc2 b s5.basis s8.basis (fun q hq => (back8 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq)).symm) I25
+  have I58 : K.I5 (a+b) s8.basis := sp.lc5 (a+b) s5.basis s8.basis (fun q hq => (back8 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq)).symm) st5.2.2.1
   -- clean the sum register
   have st9 := K.R.scl_correct w hR s8 r8
     (by rw [S8,(outV s8 G8 K.R.lo (fun q h => Or.inl (mt h))).trans ha,(outV s8 G8 K.R.hi (fun q h => Or.inl (md h))).trans hb])
@@ -18349,11 +18349,11 @@ theorem make_correct (sp : K.Spec) (hn : K.all.Nodup) (s : State) (m : List Bool
   generalize run K.R.scl r8 s8=s9 at st9 ⊢
   refine ⟨st9.1.trans (st8.1.trans (st7.1.trans (st6.1.trans (st5.1.trans (st3.1.trans
     (st2.1.trans st1.1)))))),?_,st9.2.1,?_,?_,?_,?_,?_⟩
-  · rw [←D8]; exact regValue_congr _ _ _ (fun q hq => st9.2.2 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))
-  · rw [←T8]; exact regValue_congr _ _ _ (fun q hq => st9.2.2 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))
-  · exact sp.lc1 a s8.basis s9.basis (fun q hq => (st9.2.2 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq)).symm) I18
-  · exact sp.lc2 b s8.basis s9.basis (fun q hq => (st9.2.2 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq)).symm) I28
-  · exact sp.lc5 (a+b) s8.basis s9.basis (fun q hq => (st9.2.2 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq)).symm) I58
+  · rw [←D8]; exact regValue_congr _ _ _ (fun q hq => st9.2.2 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))
+  · rw [←T8]; exact regValue_congr _ _ _ (fun q hq => st9.2.2 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))
+  · exact sp.lc1 a s8.basis s9.basis (fun q hq => (st9.2.2 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq)).symm) I18
+  · exact sp.lc2 b s8.basis s9.basis (fun q hq => (st9.2.2 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq)).symm) I28
+  · exact sp.lc5 (a+b) s8.basis s9.basis (fun q hq => (st9.2.2 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq)).symm) I58
   · intro q hd hT hx
     by_cases hS : q∈K.R.S
     · exact ((regValue_zero _ _).mp st9.2.1 q hS).trans ((regValue_zero _ _).mp hS0 q hS).symm
@@ -18408,7 +18408,7 @@ theorem clear_correct (sp : K.Spec) (hn : K.all.Nodup) (s : State) (m : List Boo
   have nD : K.R.dst.Nodup := knd hR (fun q => by simp only [KRegs.all,List.count_cons,List.count_append]; omega)
   have cinO : K.R.cin∉K.R.dst ∧ K.R.cin∉K.R.S ∧ K.R.cin∉K.R.T := K.R.outside hR K.R.cin (by simp)
   have cinX : K.R.cin∉K.X := xo _ (by simp)
-  have hp2 : 2^K.R.h≤2^(K.R.bank.length-K.R.h) := Nat.pow_le_pow_right (by norm_num) (by omega)
+  have hp2 : 2^K.R.h≤2^(K.R.bank.length-K.R.h) := Nat.pow_le_pow_right (by norm_num) (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
   have hq2 : 2^K.R.S.length=2*2^(K.R.bank.length-K.R.h) := by rw [hSl,pow_succ]; ring
   have sumLt : a+b<2^K.R.S.length := by omega
   have sqLt : (a+b)^2<2^K.R.T.length := by rw [hTl]; exact square_bound _ _ sumLt
@@ -18419,7 +18419,7 @@ theorem clear_correct (sp : K.Spec) (hn : K.all.Nodup) (s : State) (m : List Boo
     have hsplit : 2^K.R.bank.length=2^K.R.h*2^(K.R.bank.length-K.R.h) := by rw [←pow_add]; congr 1; omega
     have hm := Nat.mul_le_mul_left (2^K.R.h) (show b+1≤2^(K.R.bank.length-K.R.h) by omega)
     rw [Nat.mul_add,Nat.mul_one,←hsplit] at hm
-    exact square_bound _ _ (by omega)
+    exact square_bound _ _ (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
   have aSq : a^2<2^(2*K.R.h) := square_bound _ _ aLt
   obtain ⟨a7,r8,e8⟩ := kseq (K.R.smk++K.R.c8++K.R.c7++K.R.c6++K.Q5c++K.R.scl++K.Q2c) K.Q1c m s
   obtain ⟨a6,r7,e7⟩ := kseq (K.R.smk++K.R.c8++K.R.c7++K.R.c6++K.Q5c++K.R.scl) K.Q2c a7 s
@@ -18434,16 +18434,16 @@ theorem clear_correct (sp : K.Spec) (hn : K.all.Nodup) (s : State) (m : List Boo
   rw [ha,hb] at st1
   generalize run K.R.smk r1 s=t1 at st1 ⊢
   have G1 : ∀q,q∉K.R.dst → q∉K.R.S → q∉K.R.T → q∉K.X → t1.basis q=s.basis q := fun q _ h _ _ => st1.2.2 q h
-  have T1 : regValue K.R.T t1.basis=2*a*b := (regValue_congr _ _ _ (fun q hq => st1.2.2 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans hT0
-  have D1 : regValue K.R.dst t1.basis=(a+2^K.R.h*b)^2 := (regValue_congr _ _ _ (fun q hq => st1.2.2 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans hd0
+  have T1 : regValue K.R.T t1.basis=2*a*b := (regValue_congr _ _ _ (fun q hq => st1.2.2 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans hT0
+  have D1 : regValue K.R.dst t1.basis=(a+2^K.R.h*b)^2 := (regValue_congr _ _ _ (fun q hq => st1.2.2 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans hd0
   -- dst -= 2^h * 2ab
   have st2 : (run K.R.c8 r2 t1).phase=t1.phase ∧
       regValue K.R.dst (run K.R.c8 r2 t1).basis=a^2+2^(2*K.R.h)*b^2 ∧
       ∀q,q∉K.R.dmid → (run K.R.c8 r2 t1).basis q=t1.basis q := by
     unfold KRegs.c8
     obtain ⟨p,f,v⟩ := BalancedInverse.subInPlace_any_correct (K.R.T++K.R.zM) K.R.dmid
-      (K.R.carry.take (K.R.dmid.length-1)) K.R.cin (knd hR (fun q => by have c := K.R.counts q; simp only [KRegs.all,List.count_cons,List.count_append]; omega)) (by simp only [List.length_append]; omega)
-      (by simp only [List.length_take]; omega) t1 r2
+      (K.R.carry.take (K.R.dmid.length-1)) K.R.cin (knd hR (fun q => by have c := K.R.counts q; simp only [KRegs.all,List.count_cons,List.count_append]; clear * - c; omega)) (by simp only [List.length_append]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
+      (by simp only [List.length_take]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) t1 r2
       (fun q hq => (regValue_zero _ _).mp ((outV t1 G1 _ (by intro q h; simp [mt h])).trans
         (zero _ _ hc0 (fun q h => mt h))) q hq)
     refine ⟨p,?_,f⟩
@@ -18454,9 +18454,9 @@ theorem clear_correct (sp : K.Spec) (hn : K.all.Nodup) (s : State) (m : List Boo
       have c4 := List.nodup_iff_count_le_one.mp nD q
       omega),regValue_append,T1,outV t1 G1 K.R.zM (by intro q h; simp [mt h]),zero K.R.zM K.R.z hz0 (fun q h => List.mem_of_mem_take (show q∈K.R.z.take (K.R.dmid.length-K.R.T.length) from h)),
       G1 _ cinO.1 cinO.2.1 cinO.2.2 cinX,hi0,
-      CuccaroStreamedSquareWideLayout.regValue_take_mod K.R.dst K.R.h (by omega),
+      CuccaroStreamedSquareWideLayout.regValue_take_mod K.R.dst K.R.h (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega),
       show regValue K.R.dmid t1.basis=regValue K.R.dst t1.basis/2^K.R.h from
-        CuccaroStreamedSquareWideLayout.regValue_drop_div K.R.dst K.R.h (by omega) t1.basis,D1,L4]
+        CuccaroStreamedSquareWideLayout.regValue_drop_div K.R.dst K.R.h (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) t1.basis,D1,L4]
     have hdiv : (a+2^K.R.h*b)^2/2^K.R.h=(a^2+2^(2*K.R.h)*b^2)/2^K.R.h+2*a*b := by
       rw [hX,Nat.add_mul_div_left _ _ hpos]
     have hmod : (a+2^K.R.h*b)^2%2^K.R.h=(a^2+2^(2*K.R.h)*b^2)%2^K.R.h := by
@@ -18471,20 +18471,20 @@ theorem clear_correct (sp : K.Spec) (hn : K.all.Nodup) (s : State) (m : List Boo
     fun q h hS hT x => (st2.2.2 q (fun y => h (md y))).trans (G1 q h hS hT x)
   have dlo2 : regValue K.R.dlo t2.basis=a^2 := by
     rw [show regValue K.R.dlo t2.basis=regValue K.R.dst t2.basis%2^(2*K.R.h) from
-      CuccaroStreamedSquareWideLayout.regValue_take_mod K.R.dst (2*K.R.h) (by omega) t2.basis,st2.2.1,
+      CuccaroStreamedSquareWideLayout.regValue_take_mod K.R.dst (2*K.R.h) (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) t2.basis,st2.2.1,
       Nat.add_mul_mod_self_left,Nat.mod_eq_of_lt aSq]
   have dhi2 : regValue K.R.dhi t2.basis=b^2 := by
     rw [show regValue K.R.dhi t2.basis=regValue K.R.dst t2.basis/2^(2*K.R.h) from
-      CuccaroStreamedSquareWideLayout.regValue_drop_div K.R.dst (2*K.R.h) (by omega) t2.basis,st2.2.1,
+      CuccaroStreamedSquareWideLayout.regValue_drop_div K.R.dst (2*K.R.h) (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) t2.basis,st2.2.1,
       Nat.add_mul_div_left _ _ (Nat.two_pow_pos _),Nat.div_eq_of_lt aSq,Nat.zero_add]
-  have S2 : regValue K.R.S t2.basis=a+b := (regValue_congr _ _ _ (fun q hq => st2.2.2 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans st1.2.1
-  have T2 : regValue K.R.T t2.basis=2*a*b := (regValue_congr _ _ _ (fun q hq => st2.2.2 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans T1
+  have S2 : regValue K.R.S t2.basis=a+b := (regValue_congr _ _ _ (fun q hq => st2.2.2 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans st1.2.1
+  have T2 : regValue K.R.T t2.basis=2*a*b := (regValue_congr _ _ _ (fun q hq => st2.2.2 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans T1
   -- T += b^2
   have st3 : (run K.R.c7 r3 t2).phase=t2.phase ∧ regValue K.R.T (run K.R.c7 r3 t2).basis=2*a*b+b^2 ∧
       ∀q,q∉K.R.T → (run K.R.c7 r3 t2).basis q=t2.basis q := by
     unfold KRegs.c7
     obtain ⟨p,f,v⟩ := addInPlace_correct (K.R.dhi++K.R.zB) K.R.T (K.R.carry.take (K.R.T.length-1)) K.R.cin
-      (knd hR (fun q => by have c := K.R.counts q; simp only [KRegs.all,List.count_cons,List.count_append]; omega)) (by simp only [List.length_append]; omega) (by simp only [List.length_take]; omega) t2 r3
+      (knd hR (fun q => by have c := K.R.counts q; simp only [KRegs.all,List.count_cons,List.count_append]; clear * - c; omega)) (by simp only [List.length_append]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by simp only [List.length_take]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) t2 r3
       (fun q hq => (regValue_zero _ _).mp ((outV t2 G2 _ (by intro q h; simp [mt h])).trans
         (zero _ _ hc0 (fun q h => mt h))) q hq)
     refine ⟨p,?_,f⟩
@@ -18495,15 +18495,15 @@ theorem clear_correct (sp : K.Spec) (hn : K.all.Nodup) (s : State) (m : List Boo
   generalize run K.R.c7 r3 t2=t3 at st3 ⊢
   have G3 : ∀q,q∉K.R.dst → q∉K.R.S → q∉K.R.T → q∉K.X → t3.basis q=s.basis q :=
     fun q h hS hT x => (st3.2.2 q hT).trans (G2 q h hS hT x)
-  have dlo3 : regValue K.R.dlo t3.basis=a^2 := (regValue_congr _ _ _ (fun q hq => st3.2.2 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans dlo2
-  have dhi3 : regValue K.R.dhi t3.basis=b^2 := (regValue_congr _ _ _ (fun q hq => st3.2.2 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans dhi2
-  have S3 : regValue K.R.S t3.basis=a+b := (regValue_congr _ _ _ (fun q hq => st3.2.2 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans S2
+  have dlo3 : regValue K.R.dlo t3.basis=a^2 := (regValue_congr _ _ _ (fun q hq => st3.2.2 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans dlo2
+  have dhi3 : regValue K.R.dhi t3.basis=b^2 := (regValue_congr _ _ _ (fun q hq => st3.2.2 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans dhi2
+  have S3 : regValue K.R.S t3.basis=a+b := (regValue_congr _ _ _ (fun q hq => st3.2.2 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans S2
   -- T += a^2
   have st4 : (run K.R.c6 r4 t3).phase=t3.phase ∧ regValue K.R.T (run K.R.c6 r4 t3).basis=(a+b)^2 ∧
       ∀q,q∉K.R.T → (run K.R.c6 r4 t3).basis q=t3.basis q := by
     unfold KRegs.c6
     obtain ⟨p,f,v⟩ := addInPlace_correct (K.R.dlo++K.R.zA) K.R.T (K.R.carry.take (K.R.T.length-1)) K.R.cin
-      (knd hR (fun q => by have c := K.R.counts q; simp only [KRegs.all,List.count_cons,List.count_append]; omega)) (by simp only [List.length_append]; omega) (by simp only [List.length_take]; omega) t3 r4
+      (knd hR (fun q => by have c := K.R.counts q; simp only [KRegs.all,List.count_cons,List.count_append]; clear * - c; omega)) (by simp only [List.length_append]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by simp only [List.length_take]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) t3 r4
       (fun q hq => (regValue_zero _ _).mp ((outV t3 G3 _ (by intro q h; simp [mt h])).trans
         (zero _ _ hc0 (fun q h => mt h))) q hq)
     refine ⟨p,?_,f⟩
@@ -18514,14 +18514,14 @@ theorem clear_correct (sp : K.Spec) (hn : K.all.Nodup) (s : State) (m : List Boo
   generalize run K.R.c6 r4 t3=t4 at st4 ⊢
   have G4 : ∀q,q∉K.R.dst → q∉K.R.S → q∉K.R.T → q∉K.X → t4.basis q=s.basis q :=
     fun q h hS hT x => (st4.2.2 q hT).trans (G3 q h hS hT x)
-  have dlo4 : regValue K.R.dlo t4.basis=a^2 := (regValue_congr _ _ _ (fun q hq => st4.2.2 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans dlo3
-  have dhi4 : regValue K.R.dhi t4.basis=b^2 := (regValue_congr _ _ _ (fun q hq => st4.2.2 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans dhi3
-  have S4 : regValue K.R.S t4.basis=a+b := (regValue_congr _ _ _ (fun q hq => st4.2.2 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans S3
+  have dlo4 : regValue K.R.dlo t4.basis=a^2 := (regValue_congr _ _ _ (fun q hq => st4.2.2 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans dlo3
+  have dhi4 : regValue K.R.dhi t4.basis=b^2 := (regValue_congr _ _ _ (fun q hq => st4.2.2 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans dhi3
+  have S4 : regValue K.R.S t4.basis=a+b := (regValue_congr _ _ _ (fun q hq => st4.2.2 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans S3
   have back4 (q : Wire) (h1 : q∉K.R.S) (h2 : q∉K.R.dst) (h3 : q∉K.R.T) : t4.basis q=s.basis q :=
     (st4.2.2 q h3).trans ((st3.2.2 q h3).trans ((st2.2.2 q (fun y => h2 (md y))).trans (st1.2.2 q h1)))
   -- clear T with the S-square cleanup
   have st5 := sp.cl5 t4 r5 (by rw [st4.2.1,S4])
-    (by rw [S4]; exact sp.lc5 (a+b) s.basis t4.basis (fun q hq => (back4 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq)).symm) hI5)
+    (by rw [S4]; exact sp.lc5 (a+b) s.basis t4.basis (fun q hq => (back4 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq)).symm) hI5)
     ((outV t4 G4 K.R.pad (by intro q h; simp [h])).trans hp0)
     ((outV t4 G4 K.R.carry (by intro q h; simp [h])).trans hc0) ((outV t4 G4 K.R.z (by intro q h; simp [h])).trans hz0)
     ((G4 _ cinO.1 cinO.2.1 cinO.2.2 cinX).trans hi0)
@@ -18529,9 +18529,9 @@ theorem clear_correct (sp : K.Spec) (hn : K.all.Nodup) (s : State) (m : List Boo
   have F5 : ∀q,q∉K.R.T → q∉K.X5 → t5.basis q=t4.basis q := st5.2.2.2
   have G5 : ∀q,q∉K.R.dst → q∉K.R.S → q∉K.R.T → q∉K.X → t5.basis q=s.basis q :=
     fun q h hS hT x => (F5 q hT (fun y => x (x5 y))).trans (G4 q h hS hT x)
-  have dlo5 : regValue K.R.dlo t5.basis=a^2 := (regValue_congr _ _ _ (fun q hq => F5 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans dlo4
-  have dhi5 : regValue K.R.dhi t5.basis=b^2 := (regValue_congr _ _ _ (fun q hq => F5 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans dhi4
-  have S5 : regValue K.R.S t5.basis=a+b := (regValue_congr _ _ _ (fun q hq => F5 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans S4
+  have dlo5 : regValue K.R.dlo t5.basis=a^2 := (regValue_congr _ _ _ (fun q hq => F5 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans dlo4
+  have dhi5 : regValue K.R.dhi t5.basis=b^2 := (regValue_congr _ _ _ (fun q hq => F5 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans dhi4
+  have S5 : regValue K.R.S t5.basis=a+b := (regValue_congr _ _ _ (fun q hq => F5 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans S4
   -- clean S
   have st6 := K.R.scl_correct w hR t5 r6
     (by rw [S5,(outV t5 G5 K.R.lo (fun q h => Or.inl (mt h))).trans ha,(outV t5 G5 K.R.hi (fun q h => Or.inl (md h))).trans hb])
@@ -18540,17 +18540,17 @@ theorem clear_correct (sp : K.Spec) (hn : K.all.Nodup) (s : State) (m : List Boo
   generalize run K.R.scl r6 t5=t6 at st6 ⊢
   have G6 : ∀q,q∉K.R.dst → q∉K.R.S → q∉K.R.T → q∉K.X → t6.basis q=s.basis q :=
     fun q h hS hT x => (st6.2.2 q hS).trans (G5 q h hS hT x)
-  have dlo6 : regValue K.R.dlo t6.basis=a^2 := (regValue_congr _ _ _ (fun q hq => st6.2.2 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans dlo5
-  have dhi6 : regValue K.R.dhi t6.basis=b^2 := (regValue_congr _ _ _ (fun q hq => st6.2.2 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans dhi5
-  have T6 : regValue K.R.T t6.basis=0 := (regValue_congr _ _ _ (fun q hq => st6.2.2 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans st5.2.1
-  have X56 : regValue K.X5 t6.basis=0 := (regValue_congr _ _ _ (fun q hq => st6.2.2 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans st5.2.2.1
+  have dlo6 : regValue K.R.dlo t6.basis=a^2 := (regValue_congr _ _ _ (fun q hq => st6.2.2 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans dlo5
+  have dhi6 : regValue K.R.dhi t6.basis=b^2 := (regValue_congr _ _ _ (fun q hq => st6.2.2 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans dhi5
+  have T6 : regValue K.R.T t6.basis=0 := (regValue_congr _ _ _ (fun q hq => st6.2.2 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans st5.2.1
+  have X56 : regValue K.X5 t6.basis=0 := (regValue_congr _ _ _ (fun q hq => st6.2.2 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans st5.2.2.1
   have back6 (q : Wire) (h1 : q∉K.R.S) (h2 : q∉K.R.dst) (h3 : q∉K.R.T) (h4 : q∉K.X5) : t6.basis q=s.basis q :=
     (st6.2.2 q h1).trans ((F5 q h3 h4).trans (back4 q h1 h2 h3))
   -- clear b^2
   have st7 := sp.cl2 t6 r7
     (by rw [dhi6,(outV t6 G6 K.R.hi (fun q h => Or.inl (md h))).trans hb])
     (by rw [(outV t6 G6 K.R.hi (fun q h => Or.inl (md h))).trans hb]
-        exact sp.lc2 b s.basis t6.basis (fun q hq => (back6 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq)).symm) hI2)
+        exact sp.lc2 b s.basis t6.basis (fun q hq => (back6 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq)).symm) hI2)
     ((outV t6 G6 K.R.pad (by intro q h; simp [h])).trans hp0)
     ((outV t6 G6 K.R.carry (by intro q h; simp [h])).trans hc0) ((outV t6 G6 K.R.z (by intro q h; simp [h])).trans hz0)
     ((G6 _ cinO.1 cinO.2.1 cinO.2.2 cinX).trans hi0)
@@ -18558,12 +18558,12 @@ theorem clear_correct (sp : K.Spec) (hn : K.all.Nodup) (s : State) (m : List Boo
   have F7 : ∀q,q∉K.R.dhi → q∉K.X2 → t7.basis q=t6.basis q := st7.2.2.2
   have G7 : ∀q,q∉K.R.dst → q∉K.R.S → q∉K.R.T → q∉K.X → t7.basis q=s.basis q :=
     fun q h hS hT x => (F7 q (fun y => h (md y)) (fun y => x (x2 y))).trans (G6 q h hS hT x)
-  have dlo7 : regValue K.R.dlo t7.basis=a^2 := (regValue_congr _ _ _ (fun q hq => F7 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans dlo6
+  have dlo7 : regValue K.R.dlo t7.basis=a^2 := (regValue_congr _ _ _ (fun q hq => F7 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans dlo6
   -- clear a^2
   have st8 := sp.cl1 t7 r8
     (by rw [dlo7,(outV t7 G7 K.R.lo (fun q h => Or.inl (mt h))).trans ha])
     (by rw [(outV t7 G7 K.R.lo (fun q h => Or.inl (mt h))).trans ha]
-        exact sp.lc1 a s.basis t7.basis (fun q hq => ((F7 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq)).trans (back6 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).symm) hI1)
+        exact sp.lc1 a s.basis t7.basis (fun q hq => ((F7 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq)).trans (back6 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).symm) hI1)
     ((outV t7 G7 K.R.pad (by intro q h; simp [h])).trans hp0)
     ((outV t7 G7 K.R.carry (by intro q h; simp [h])).trans hc0) ((outV t7 G7 K.R.z (by intro q h; simp [h])).trans hz0)
     ((G7 _ cinO.1 cinO.2.1 cinO.2.2 cinX).trans hi0)
@@ -18574,17 +18574,17 @@ theorem clear_correct (sp : K.Spec) (hn : K.all.Nodup) (s : State) (m : List Boo
     regValue_congr _ _ _ (fun q hq => (F8 q (h q hq).1 (h q hq).2.1).trans (F7 q (h q hq).2.2.1 (h q hq).2.2.2))
   refine ⟨st8.1.trans (st7.1.trans (st6.1.trans (st5.1.trans (st4.1.trans (st3.1.trans
     (st2.1.trans st1.1)))))),?_,?_,?_,?_,?_⟩
-  · rw [K.R.dst_value w,st8.2.1,(regValue_congr _ _ _ (fun q hq => F8 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans st7.2.1]; simp
-  · rw [k78 _ (fun q hq => ⟨kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq,kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq,kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq,kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq⟩)]; exact st6.2.1
-  · rw [k78 _ (fun q hq => ⟨kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq,kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq,kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq,kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq⟩)]; exact T6
+  · rw [K.R.dst_value w,st8.2.1,(regValue_congr _ _ _ (fun q hq => F8 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans st7.2.1]; simp
+  · rw [k78 _ (fun q hq => ⟨kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq,kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq,kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq,kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq⟩)]; exact st6.2.1
+  · rw [k78 _ (fun q hq => ⟨kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq,kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq,kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq,kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq⟩)]; exact T6
   · rw [X,regValue_append,regValue_append,st8.2.2.1,
-      (regValue_congr _ _ _ (fun q hq => F8 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq))).trans st7.2.2.1,
-      k78 _ (fun q hq => ⟨kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq,kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq,kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq,kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hq⟩),X56]; simp
+      (regValue_congr _ _ _ (fun q hq => F8 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq))).trans st7.2.2.1,
+      k78 _ (fun q hq => ⟨kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq,kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq,kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq,kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hq⟩),X56]; simp
   · intro q hd hT hx
     by_cases hS : q∈K.R.S
     · have a1 := (regValue_zero _ _).mp st6.2.1 q hS
       have a2 := (regValue_zero _ _).mp hS0 q hS
-      rw [F8 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hS) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hS),F7 q (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hS) (kdis hn (fun q => by have c := K.R.counts q; simp only [all,X,KRegs.all,List.count_cons,List.count_append]; omega) q hS),a1,a2]
+      rw [F8 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hS) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hS),F7 q (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hS) (kdis hn (fun q => by simp only [all,X,KRegs.all,List.count_cons,List.count_append]; first | (clear * -; omega) | (have c := (K.R.counts q).1; clear * - c; omega) | (have c := (K.R.counts q).2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.1; clear * - c; omega) | (have c := (K.R.counts q).2.2.2.1; clear * - c; omega) | (have c := K.R.counts q; clear * - c; omega)) q hS),a1,a2]
     · exact (F8 q (fun y => hd (mt y)) (fun y => hx (x1 y))).trans (G7 q hd hS hT hx)
 
 end KG
@@ -18608,23 +18608,23 @@ theorem piece_counts (w : R.W) :
   obtain ⟨L0,L1,L2,L3,L4,L5,L6,L7,L8,L9,L10⟩ := R.lens w
   have h4 := w.h4; have hh := w.hh; have h5 := w.h5; have hdl := w.dst; have hSl := w.S
   have hTl := w.T; have hzl := w.z; have hpl := w.pad; have hcl := w.carry
-  have q3 := copyRegister_counts none R.lo (R.S.take R.h) (by omega)
+  have q3 := copyRegister_counts none R.lo (R.S.take R.h) (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
   have q4 := addInPlace_counts (R.hi++R.zS) R.S (R.carry.take (R.S.length-1)) R.cin
-    (by simp only [List.length_append]; omega) (by simp only [List.length_take]; omega)
+    (by simp only [List.length_append]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by simp only [List.length_take]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
   have q4s := subInPlace_counts (R.hi++R.zS) R.S (R.carry.take (R.S.length-1)) R.cin
-    (by simp only [List.length_append]; omega) (by simp only [List.length_take]; omega)
+    (by simp only [List.length_append]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by simp only [List.length_take]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
   have q6 := subInPlace_counts (R.dlo++R.zA) R.T (R.carry.take (R.T.length-1)) R.cin
-    (by simp only [List.length_append]; omega) (by simp only [List.length_take]; omega)
+    (by simp only [List.length_append]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by simp only [List.length_take]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
   have q7 := subInPlace_counts (R.dhi++R.zB) R.T (R.carry.take (R.T.length-1)) R.cin
-    (by simp only [List.length_append]; omega) (by simp only [List.length_take]; omega)
+    (by simp only [List.length_append]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by simp only [List.length_take]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
   have q8 := addInPlace_counts (R.T++R.zM) R.dmid (R.carry.take (R.dmid.length-1)) R.cin
-    (by simp only [List.length_append]; omega) (by simp only [List.length_take]; omega)
+    (by simp only [List.length_append]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by simp only [List.length_take]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
   have q6a := addInPlace_counts (R.dlo++R.zA) R.T (R.carry.take (R.T.length-1)) R.cin
-    (by simp only [List.length_append]; omega) (by simp only [List.length_take]; omega)
+    (by simp only [List.length_append]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by simp only [List.length_take]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
   have q7a := addInPlace_counts (R.dhi++R.zB) R.T (R.carry.take (R.T.length-1)) R.cin
-    (by simp only [List.length_append]; omega) (by simp only [List.length_take]; omega)
+    (by simp only [List.length_append]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by simp only [List.length_take]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
   have q8s := subInPlace_counts (R.T++R.zM) R.dmid (R.carry.take (R.dmid.length-1)) R.cin
-    (by simp only [List.length_append]; omega) (by simp only [List.length_take]; omega)
+    (by simp only [List.length_append]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by simp only [List.length_take]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
   simp only [smk,scl,m3,m4,c4,m6,m7,m8,c6,c7,c8,toffoliCount_append,measurementCount_append,
     q3.1,q3.2,q4.1,q4.2,q4s.1,q4s.2,q6.1,q6.2,q7.1,q7.2,q8.1,q8.2,q6a.1,q6a.2,q7a.1,q7a.2,q8s.1,q8s.2,
     Option.isSome_none,Bool.false_eq_true,if_false]
@@ -103632,7 +103632,7 @@ theorem vec3 (a b s t x : Int) : Function.update (vec a b s t) 3 x=vec a b s x :
 theorem reg_disjoint (R : KRegs) (hn : R.all.Nodup) (i j : Fin 4) (hij : i≠j)
     (q : Wire) (hq : q∈reg R i) : q∉reg R j := by
   fin_cases i <;> fin_cases j <;> simp [reg] at *
-  all_goals exact kdis hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; omega) q hq
+  all_goals exact kdis hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; clear * - c; omega) q hq
 
 theorem reg_member (R : KRegs) (i : Fin 4) (q : Wire) (hq : q∈reg R i) :
     q∈R.dst ∨ q∈R.S ∨ q∈R.T := by
@@ -103742,7 +103742,7 @@ theorem seeds_shape (R : KRegs) (w : R.W) (he : R.bank.length=2*R.h) (hn : R.all
     intro t rec ht
     have lt := ht.keep hn R.lo (fun q h => Or.inl (List.mem_of_mem_take h))
     have r := rawMake_correct R.lo R.dlo R.pad R.carry
-      (knd hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; omega))
+      (knd hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; clear * - c; omega))
       (by omega) (by omega) hpl (by omega) t rec
       (ht.exact 0 0 rfl (by norm_num))
       ((ht.keep hn R.pad (by intro q h; simp [h])).trans hp0)
@@ -103757,7 +103757,7 @@ theorem seeds_shape (R : KRegs) (w : R.W) (he : R.bank.length=2*R.h) (hn : R.all
     intro t rec ht
     have ht0 := ht.keep hn R.hi (fun q h => Or.inl (List.mem_of_mem_drop h))
     have r := rawMake_correct R.hi R.dhi R.pad R.carry
-      (knd hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; omega))
+      (knd hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; clear * - c; omega))
       (by omega) (by omega) hpl (by omega) t rec
       (ht.exact 1 0 rfl (by norm_num))
       ((ht.keep hn R.pad (by intro q h; simp [h])).trans hp0)
@@ -103821,7 +103821,7 @@ theorem sublo_transition (R : KRegs) (w : R.W) (hn : R.all.Nodup) (base : State)
     (KRegs.xz (r:=R.zA) hz0 (fun q h => List.mem_of_mem_take h))
   have cv := (ht.keep hn R.carry (by intro q h; simp [h])).trans hc0
   have r := plain_sub_update (R.dlo++R.zA) R.T (R.carry.take (R.T.length-1)) R.cin
-    (knd hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; omega))
+    (knd hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; clear * - c; omega))
     (by simp only [List.length_append]; omega) (by simp only [List.length_take]; omega) t rec
     (fun q h => (regValue_zero _ _).mp cv q (List.mem_of_mem_take h)) ((ht.cin hn).trans hi0)
   rw [regValue_append,xv,zv,Nat.mul_zero,Nat.add_zero] at r
@@ -103841,7 +103841,7 @@ theorem addlo_transition (R : KRegs) (w : R.W) (hn : R.all.Nodup) (base : State)
     (KRegs.xz (r:=R.zA) hz0 (fun q h => List.mem_of_mem_take h))
   have cv := (ht.keep hn R.carry (by intro q h; simp [h])).trans hc0
   have r := plain_add_update (R.dlo++R.zA) R.T (R.carry.take (R.T.length-1)) R.cin
-    (knd hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; omega))
+    (knd hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; clear * - c; omega))
     (by simp only [List.length_append]; omega) (by simp only [List.length_take]; omega) t rec
     (fun q h => (regValue_zero _ _).mp cv q (List.mem_of_mem_take h)) ((ht.cin hn).trans hi0)
   rw [regValue_append,xv,zv,Nat.mul_zero,Nat.add_zero] at r
@@ -103861,7 +103861,7 @@ theorem subhi_transition (R : KRegs) (w : R.W) (hn : R.all.Nodup) (base : State)
     (KRegs.xz (r:=R.zB) hz0 (fun q h => List.mem_of_mem_take h))
   have cv := (ht.keep hn R.carry (by intro q h; simp [h])).trans hc0
   have r := plain_sub_update (R.dhi++R.zB) R.T (R.carry.take (R.T.length-1)) R.cin
-    (knd hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; omega))
+    (knd hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; clear * - c; omega))
     (by simp only [List.length_append]; omega) (by simp only [List.length_take]; omega) t rec
     (fun q h => (regValue_zero _ _).mp cv q (List.mem_of_mem_take h)) ((ht.cin hn).trans hi0)
   rw [regValue_append,xv,zv,Nat.mul_zero,Nat.add_zero] at r
@@ -103881,7 +103881,7 @@ theorem addhi_transition (R : KRegs) (w : R.W) (hn : R.all.Nodup) (base : State)
     (KRegs.xz (r:=R.zB) hz0 (fun q h => List.mem_of_mem_take h))
   have cv := (ht.keep hn R.carry (by intro q h; simp [h])).trans hc0
   have r := plain_add_update (R.dhi++R.zB) R.T (R.carry.take (R.T.length-1)) R.cin
-    (knd hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; omega))
+    (knd hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; clear * - c; omega))
     (by simp only [List.length_append]; omega) (by simp only [List.length_take]; omega) t rec
     (fun q h => (regValue_zero _ _).mp cv q (List.mem_of_mem_take h)) ((ht.cin hn).trans hi0)
   rw [regValue_append,xv,zv,Nat.mul_zero,Nat.add_zero] at r
@@ -103899,7 +103899,7 @@ theorem diagsublo_transition (R : KRegs) (w : R.W) (he : R.bank.length=2*R.h)
   have xv := ht.keep hn R.lo (fun q h => Or.inl (List.mem_of_mem_take h))
   have cv := (ht.keep hn R.carry (by intro q h; simp [h])).trans hc0
   have r := diag_sub_update R.lo R.dlo R.carry R.cin
-    (knd hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; omega))
+    (knd hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; clear * - c; omega))
     (by omega) (by omega) (by omega) t rec cv ((ht.cin hn).trans hi0)
   rw [xv,hlen] at r
   have act := ht.advance hn 0 (-(signedDiagValue (regValue R.lo base.basis) R.h : Int)) r
@@ -103916,7 +103916,7 @@ theorem diagaddlo_transition (R : KRegs) (w : R.W) (he : R.bank.length=2*R.h)
   have xv := ht.keep hn R.lo (fun q h => Or.inl (List.mem_of_mem_take h))
   have cv := (ht.keep hn R.carry (by intro q h; simp [h])).trans hc0
   have r := diag_add_update R.lo R.dlo R.carry R.cin
-    (knd hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; omega))
+    (knd hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; clear * - c; omega))
     (by omega) (by omega) (by omega) t rec cv ((ht.cin hn).trans hi0)
   rw [xv,hlen] at r
   have act := ht.advance hn 0 ((signedDiagValue (regValue R.lo base.basis) R.h : Int)) r
@@ -103933,7 +103933,7 @@ theorem diagsubhi_transition (R : KRegs) (w : R.W) (he : R.bank.length=2*R.h)
   have xv := ht.keep hn R.hi (fun q h => Or.inl (List.mem_of_mem_drop h))
   have cv := (ht.keep hn R.carry (by intro q h; simp [h])).trans hc0
   have r := diag_sub_update R.hi R.dhi R.carry R.cin
-    (knd hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; omega))
+    (knd hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; clear * - c; omega))
     (by omega) (by omega) (by omega) t rec cv ((ht.cin hn).trans hi0)
   rw [xv,hlen] at r
   have act := ht.advance hn 1 (-(signedDiagValue (regValue R.hi base.basis) R.h : Int)) r
@@ -103950,7 +103950,7 @@ theorem diagaddhi_transition (R : KRegs) (w : R.W) (he : R.bank.length=2*R.h)
   have xv := ht.keep hn R.hi (fun q h => Or.inl (List.mem_of_mem_drop h))
   have cv := (ht.keep hn R.carry (by intro q h; simp [h])).trans hc0
   have r := diag_add_update R.hi R.dhi R.carry R.cin
-    (knd hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; omega))
+    (knd hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; clear * - c; omega))
     (by omega) (by omega) (by omega) t rec cv ((ht.cin hn).trans hi0)
   rw [xv,hlen] at r
   have act := ht.advance hn 1 ((signedDiagValue (regValue R.hi base.basis) R.h : Int)) r
@@ -104128,7 +104128,7 @@ theorem make_correct (R : KRegs) (w : R.W) (he : R.bank.length=2*R.h) (hh : R.h=
   have zv := (h.keep hn R.zM (fun q hq => Or.inr (Or.inl (List.mem_of_mem_take hq)))).trans
     (KRegs.xz (r:=R.zM) hz0 (fun q hq => List.mem_of_mem_take hq))
   have ni : (R.cin::(R.T++R.zM)++R.dmid++R.carry.take (R.dmid.length-1)).Nodup :=
-    knd hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; omega)
+    knd hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; clear * - c; omega)
   have r := addInPlace_correct (R.T++R.zM) R.dmid (R.carry.take (R.dmid.length-1)) R.cin ni
     (by simp only [List.length_append]; omega) (by simp only [List.length_take]; omega) u g
     (fun q hq => (regValue_zero _ _).mp cv q (List.mem_of_mem_take hq))
@@ -104141,7 +104141,7 @@ theorem make_correct (R : KRegs) (w : R.W) (he : R.bank.length=2*R.h) (hh : R.h=
     simp
   have frame : ∀q,q∉R.dmid → (run R.m8 g u).basis q=u.basis q := r.2.1
   have keepLow : regValue (R.dst.take R.h) (run R.m8 g u).basis=regValue (R.dst.take R.h) u.basis :=
-    kkeep frame (fun q hq => kdis hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; omega) q hq)
+    kkeep frame (fun q hq => kdis hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; clear * - c; omega) q hq)
   have dfin : regValue R.dst (run R.m8 g u).basis=(regValue R.bank s.basis)^2 := by
     rw [R.bank_value w s.basis,R.dst_value_mid w,rv,keepLow,
       CuccaroStreamedSquareWideLayout.regValue_take_mod R.dst R.h (by have := w.dst; omega),dv]
@@ -104150,8 +104150,8 @@ theorem make_correct (R : KRegs) (w : R.W) (he : R.bank.length=2*R.h) (hh : R.h=
       regValue R.S (run R.m8 g u).basis=a+b ∧ regValue R.T (run R.m8 g u).basis=2*a*b ∧
       ∀q,q∉R.dst → q∉R.S → q∉R.T → (run R.m8 g u).basis q=s.basis q := by
     refine ⟨r.1.trans h.phase,dfin,?_,?_,?_⟩
-    · exact (kkeep frame (fun q hq => kdis hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; omega) q hq)).trans sv
-    · exact (kkeep frame (fun q hq => kdis hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; omega) q hq)).trans tv
+    · exact (kkeep frame (fun q hq => kdis hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; clear * - c; omega) q hq)).trans sv
+    · exact (kkeep frame (fun q hq => kdis hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; clear * - c; omega) q hq)).trans tv
     · intro q hd hs ht
       exact (frame q (fun bad => hd (List.mem_of_mem_drop bad))).trans (h.rest q hd hs ht)
   simpa only [make,run_append,u,f,g,a,b] using result
@@ -104172,7 +104172,7 @@ theorem rawclearlo_transition (R : KRegs) (w : R.W) (he : R.bank.length=2*R.h)
     (by change _<2^R.dlo.length; rw [hdlen]; exact rb)
   change regValue R.dlo t.basis=_ at dv
   have r := rawClear_correct R.lo R.dlo R.pad R.carry
-    (knd hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; omega))
+    (knd hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; clear * - c; omega))
     (by omega) (by omega) hpl (by omega) t rec (by rw [xv,hlen]; exact dv)
     ((ht.keep hn R.pad (by intro q h; simp [h])).trans hp0)
     ((ht.keep hn R.carry (by intro q h; simp [h])).trans hc0)
@@ -104198,7 +104198,7 @@ theorem rawclearhi_transition (R : KRegs) (w : R.W) (he : R.bank.length=2*R.h)
     (by change _<2^R.dhi.length; rw [hdlen]; exact rb)
   change regValue R.dhi t.basis=_ at dv
   have r := rawClear_correct R.hi R.dhi R.pad R.carry
-    (knd hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; omega))
+    (knd hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; clear * - c; omega))
     (by omega) (by omega) hpl (by omega) t rec (by rw [xv,hlen]; exact dv)
     ((ht.keep hn R.pad (by intro q h; simp [h])).trans hp0)
     ((ht.keep hn R.carry (by intro q h; simp [h])).trans hc0)
@@ -104288,11 +104288,11 @@ theorem clear_start_shape (R : KRegs) (w : R.W) (he : R.bank.length=2*R.h) (hn :
     exact XLt
   have r := BalancedInverse.subInPlace_any_correct (R.T++R.zM) R.dmid
     (R.carry.take (R.dmid.length-1)) R.cin
-    (knd hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; omega))
+    (knd hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; clear * - c; omega))
     (by simp only [List.length_append]; omega) (by simp only [List.length_take]; omega) s m
     (fun q hq => (regValue_zero _ _).mp hc0 q (List.mem_of_mem_take hq))
   have frame : ∀q,q∉R.dmid → (run R.c8 m s).basis q=s.basis q := r.2.1
-  have low : regValue (R.dst.take R.h) (run R.c8 m s).basis=regValue (R.dst.take R.h) s.basis := kkeep frame (fun q hq => kdis hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; omega) q hq)
+  have low : regValue (R.dst.take R.h) (run R.c8 m s).basis=regValue (R.dst.take R.h) s.basis := kkeep frame (fun q hq => kdis hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; clear * - c; omega) q hq)
   have zm : regValue R.zM s.basis=0 := KRegs.xz hz0 (fun q h => List.mem_of_mem_take h)
   have dv : regValue R.dst (run R.c8 m s).basis=a^2+2^(2*R.h)*b^2 := by
     rw [R.dst_value_mid w,show regValue R.dmid (run R.c8 m s).basis=
@@ -104311,8 +104311,8 @@ theorem clear_start_shape (R : KRegs) (w : R.W) (he : R.bank.length=2*R.h) (hn :
     rw [show regValue R.dhi (run R.c8 m s).basis=regValue R.dst (run R.c8 m s).basis/2^(2*R.h) from
       CuccaroStreamedSquareWideLayout.regValue_drop_div R.dst (2*R.h) (by omega) _,dv,
       Nat.add_mul_div_left _ _ (Nat.two_pow_pos _),Nat.div_eq_of_lt av,Nat.zero_add]
-  have sv := (kkeep frame (fun q hq => kdis hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; omega) q hq)).trans hS0
-  have tv := (kkeep frame (fun q hq => kdis hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; omega) q hq)).trans hT0
+  have sv := (kkeep frame (fun q hq => kdis hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; clear * - c; omega) q hq)).trans hS0
+  have tv := (kkeep frame (fun q hq => kdis hn (fun q => by have c := R.counts q; simp only [KRegs.all,List.count_cons,List.count_append] at c ⊢; clear * - c; omega) q hq)).trans hT0
   refine ⟨r.1,?_,fun q hd _ _ => frame q (fun bad => hd (List.mem_of_mem_drop bad))⟩
   intro i; fin_cases i
   · change (regValue R.dlo _ : Int) ≡ _ [ZMOD _]
@@ -104533,18 +104533,18 @@ theorem raw_make_counts (w : R.W) :
   obtain ⟨L0,L1,L2,L3,L4,L5,L6,L7,L8,L9,L10⟩ := R.lens w
   have h4 := w.h4; have hh := w.hh; have h5 := w.h5; have hdl := w.dst; have hSl := w.S
   have hTl := w.T; have hzl := w.z; have hpl := w.pad; have hcl := w.carry
-  have q1 := mappedSignedSquare_counts R.lo R.dlo R.pad R.carry R.cin (by omega) (by omega) hpl (by omega)
-  have q2 := mappedSignedSquare_counts R.hi R.dhi R.pad R.carry R.cin (by omega) (by omega) hpl (by omega)
-  have q5 := mappedSignedSquare_counts R.S R.T R.pad R.carry R.cin (by omega) (by omega) hpl (by omega)
-  have q3 := copyRegister_counts none R.lo (R.S.take R.h) (by omega)
+  have q1 := mappedSignedSquare_counts R.lo R.dlo R.pad R.carry R.cin (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) hpl (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
+  have q2 := mappedSignedSquare_counts R.hi R.dhi R.pad R.carry R.cin (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) hpl (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
+  have q5 := mappedSignedSquare_counts R.S R.T R.pad R.carry R.cin (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) hpl (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
+  have q3 := copyRegister_counts none R.lo (R.S.take R.h) (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
   have q4 := addInPlace_counts (R.hi++R.zS) R.S (R.carry.take (R.S.length-1)) R.cin
-    (by simp only [List.length_append]; omega) (by simp only [List.length_take]; omega)
+    (by simp only [List.length_append]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by simp only [List.length_take]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
   have q6 := subInPlace_counts (R.dlo++R.zA) R.T (R.carry.take (R.T.length-1)) R.cin
-    (by simp only [List.length_append]; omega) (by simp only [List.length_take]; omega)
+    (by simp only [List.length_append]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by simp only [List.length_take]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
   have q7 := subInPlace_counts (R.dhi++R.zB) R.T (R.carry.take (R.T.length-1)) R.cin
-    (by simp only [List.length_append]; omega) (by simp only [List.length_take]; omega)
+    (by simp only [List.length_append]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by simp only [List.length_take]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
   have q8 := addInPlace_counts (R.T++R.zM) R.dmid (R.carry.take (R.dmid.length-1)) R.cin
-    (by simp only [List.length_append]; omega) (by simp only [List.length_take]; omega)
+    (by simp only [List.length_append]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by simp only [List.length_take]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
   simp only [raw_make,raw_m1,raw_m2,m3,m4,raw_m5,m6,m7,m8,toffoliCount_append,measurementCount_append,
     q1.1.1,q1.1.2,q2.1.1,q2.1.2,q5.1.1,q5.1.2,q3.1,q3.2,q4.1,q4.2,q6.1,q6.2,q7.1,q7.2,q8.1,q8.2]
   simp only [L0,L1,L2,L3,L4,hTl,hSl,raw_kcost,raw_ksq,Option.isSome_none,Bool.false_eq_true,if_false]
@@ -104555,18 +104555,18 @@ theorem raw_clear_counts (w : R.W) :
   obtain ⟨L0,L1,L2,L3,L4,L5,L6,L7,L8,L9,L10⟩ := R.lens w
   have h4 := w.h4; have hh := w.hh; have h5 := w.h5; have hdl := w.dst; have hSl := w.S
   have hTl := w.T; have hzl := w.z; have hpl := w.pad; have hcl := w.carry
-  have q1 := mappedSignedSquare_counts R.lo R.dlo R.pad R.carry R.cin (by omega) (by omega) hpl (by omega)
-  have q2 := mappedSignedSquare_counts R.hi R.dhi R.pad R.carry R.cin (by omega) (by omega) hpl (by omega)
-  have q5 := mappedSignedSquare_counts R.S R.T R.pad R.carry R.cin (by omega) (by omega) hpl (by omega)
-  have q3 := copyRegister_counts none R.lo (R.S.take R.h) (by omega)
+  have q1 := mappedSignedSquare_counts R.lo R.dlo R.pad R.carry R.cin (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) hpl (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
+  have q2 := mappedSignedSquare_counts R.hi R.dhi R.pad R.carry R.cin (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) hpl (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
+  have q5 := mappedSignedSquare_counts R.S R.T R.pad R.carry R.cin (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) hpl (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
+  have q3 := copyRegister_counts none R.lo (R.S.take R.h) (by first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
   have q4 := subInPlace_counts (R.hi++R.zS) R.S (R.carry.take (R.S.length-1)) R.cin
-    (by simp only [List.length_append]; omega) (by simp only [List.length_take]; omega)
+    (by simp only [List.length_append]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by simp only [List.length_take]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
   have q6 := addInPlace_counts (R.dlo++R.zA) R.T (R.carry.take (R.T.length-1)) R.cin
-    (by simp only [List.length_append]; omega) (by simp only [List.length_take]; omega)
+    (by simp only [List.length_append]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by simp only [List.length_take]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
   have q7 := addInPlace_counts (R.dhi++R.zB) R.T (R.carry.take (R.T.length-1)) R.cin
-    (by simp only [List.length_append]; omega) (by simp only [List.length_take]; omega)
+    (by simp only [List.length_append]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by simp only [List.length_take]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
   have q8 := subInPlace_counts (R.T++R.zM) R.dmid (R.carry.take (R.dmid.length-1)) R.cin
-    (by simp only [List.length_append]; omega) (by simp only [List.length_take]; omega)
+    (by simp only [List.length_append]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega) (by simp only [List.length_take]; first | (clear * - L0 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 h4 hh h5 hdl hSl hTl hzl hpl hcl; omega) | omega)
   simp only [raw_clear,raw_c1,raw_c2,m3,c4,raw_c5,c6,c7,c8,toffoliCount_append,measurementCount_append,
     q1.2.1,q1.2.2,q2.2.1,q2.2.2,q5.2.1,q5.2.2,q3.1,q3.2,q4.1,q4.2,q6.1,q6.2,q7.1,q7.2,q8.1,q8.2]
   simp only [L0,L1,L2,L3,L4,hTl,hSl,raw_kcost,raw_ksq,Option.isSome_none,Bool.false_eq_true,if_false]
@@ -104636,18 +104636,18 @@ theorem raw_steps_support (w : R.W) :
 
 theorem raw_steps_physical (hn : R.all.Nodup) :
     GatePhysical R.raw_make ∧ GatePhysical R.raw_clear := by
-  have p1 := mappedSignedSquare_physical R.lo R.dlo R.pad R.carry R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; omega))
-  have p2 := mappedSignedSquare_physical R.hi R.dhi R.pad R.carry R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; omega))
-  have p5 := mappedSignedSquare_physical R.S R.T R.pad R.carry R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; omega))
-  have p3 := copyRegister_physical none R.lo (R.S.take R.h) (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; omega)) (by intro c hc; simp at hc)
-  have a4 := addInPlace_physical (R.hi++R.zS) R.S (R.carry.take (R.S.length-1)) R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; omega))
-  have a6 := addInPlace_physical (R.dlo++R.zA) R.T (R.carry.take (R.T.length-1)) R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; omega))
-  have a7 := addInPlace_physical (R.dhi++R.zB) R.T (R.carry.take (R.T.length-1)) R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; omega))
-  have a8 := addInPlace_physical (R.T++R.zM) R.dmid (R.carry.take (R.dmid.length-1)) R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; omega))
-  have s4 := subInPlace_physical (R.hi++R.zS) R.S (R.carry.take (R.S.length-1)) R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; omega))
-  have s6 := subInPlace_physical (R.dlo++R.zA) R.T (R.carry.take (R.T.length-1)) R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; omega))
-  have s7 := subInPlace_physical (R.dhi++R.zB) R.T (R.carry.take (R.T.length-1)) R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; omega))
-  have s8 := subInPlace_physical (R.T++R.zM) R.dmid (R.carry.take (R.dmid.length-1)) R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; omega))
+  have p1 := mappedSignedSquare_physical R.lo R.dlo R.pad R.carry R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; clear * - c; omega))
+  have p2 := mappedSignedSquare_physical R.hi R.dhi R.pad R.carry R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; clear * - c; omega))
+  have p5 := mappedSignedSquare_physical R.S R.T R.pad R.carry R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; clear * - c; omega))
+  have p3 := copyRegister_physical none R.lo (R.S.take R.h) (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; clear * - c; omega)) (by intro c hc; simp at hc)
+  have a4 := addInPlace_physical (R.hi++R.zS) R.S (R.carry.take (R.S.length-1)) R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; clear * - c; omega))
+  have a6 := addInPlace_physical (R.dlo++R.zA) R.T (R.carry.take (R.T.length-1)) R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; clear * - c; omega))
+  have a7 := addInPlace_physical (R.dhi++R.zB) R.T (R.carry.take (R.T.length-1)) R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; clear * - c; omega))
+  have a8 := addInPlace_physical (R.T++R.zM) R.dmid (R.carry.take (R.dmid.length-1)) R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; clear * - c; omega))
+  have s4 := subInPlace_physical (R.hi++R.zS) R.S (R.carry.take (R.S.length-1)) R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; clear * - c; omega))
+  have s6 := subInPlace_physical (R.dlo++R.zA) R.T (R.carry.take (R.T.length-1)) R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; clear * - c; omega))
+  have s7 := subInPlace_physical (R.dhi++R.zB) R.T (R.carry.take (R.T.length-1)) R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; clear * - c; omega))
+  have s8 := subInPlace_physical (R.T++R.zM) R.dmid (R.carry.take (R.dmid.length-1)) R.cin (knd hn (fun q => by have c := R.counts q; simp only [all,List.count_cons,List.count_append]; clear * - c; omega))
   constructor
   · simp only [raw_make,raw_m1,raw_m2,m3,m4,raw_m5,m6,m7,m8,gatePhysical_append]
     exact ⟨⟨⟨⟨⟨⟨⟨p1.1,p2.1⟩,p3⟩,a4⟩,p5.1⟩,s6⟩,s7⟩,a8⟩

@@ -75953,12 +75953,28 @@ set_option linter.unusedSimpArgs false
 set_option linter.unnecessarySeqFocus false
 set_option linter.unreachableTactic false
 set_option linter.unusedTactic false
+-- replay relief: the head segments of `fixed_box`, `fixed_box2` and `fixed_targets` generated and checked once.
+private theorem rr_fixed_all : ∀ j : Fin 26, 0 ≤ j.val → j.val ≤ 24 →
+    (Shadow7.fix0P (start j) (sbP (start j)) ++ leaveFix1 (start j) (sbP (start j)) ++
+      Shadow7.fix2P (start j) (sbP (start j)) ++ leaveFix3 (start j) (sbP (start j)) ++ leaveFix4 (start j) (sbP (start j)) ++
+      Shadow7.fix5P (start j) (sbP (start j)) ++ Shadow7.fix8P (start j) (sbP (start j)) ++ Shadow7.fix10P (start j) (sbP (start j)) ++
+      leaveFix11 (start j) (sbP (start j)) ++ leaveFix12 (start j) (sbP (start j)) ++ lowSign (start j)).all (fun g => g.wires.all (fun q => leaveBoxB (start j) q && ((Nat.ble 1556 q && (Nat.ble q 1812 && Nat.ble (q + start j) 2069)) ||
+  ((Nat.ble (Shadow7.a0P (start j)) (q + 1) && Nat.ble q (Shadow7.a0P (start j) + 15)) ||
+  ((Nat.ble (Shadow7.b0P (start j)) (q + 1) && Nat.ble q (785 + railP (start j))) ||
+  ((Nat.ble (start j + 16) q && Nat.ble q (start j + 30)) ||
+  (Nat.ble (1044 + start j) q && (Nat.ble q (1058 + start j) && Nat.ble q 1300))))))) &&
+      tgtOK (start j) (CodecBitSliceVerify.target (front g))) = true := by
+  decide +kernel
+
 theorem fixed_box : ∀ j : Fin 26, 0 ≤ j.val → j.val ≤ 24 →
     segBox (start j) (Shadow7.fix0P (start j) (sbP (start j)) ++ leaveFix1 (start j) (sbP (start j)) ++
       Shadow7.fix2P (start j) (sbP (start j)) ++ leaveFix3 (start j) (sbP (start j)) ++ leaveFix4 (start j) (sbP (start j)) ++
       Shadow7.fix5P (start j) (sbP (start j)) ++ Shadow7.fix8P (start j) (sbP (start j)) ++ Shadow7.fix10P (start j) (sbP (start j)) ++
       leaveFix11 (start j) (sbP (start j)) ++ leaveFix12 (start j) (sbP (start j)) ++ lowSign (start j)) = true := by
-  decide +kernel
+  intro j h0 h1
+  have h := List.all_eq_true.mp (rr_fixed_all j h0 h1)
+  refine List.all_eq_true.mpr (fun g hg => List.all_eq_true.mpr (fun q hq => ?_))
+  exact (Bool.and_eq_true_iff.mp (List.all_eq_true.mp (Bool.and_eq_true_iff.mp (h g hg)).1 q hq)).1
 
 /-- `Partial.sig_box` on the shadow window, through block 22 (start 405). -/
 theorem sig_box7 {s c : Nat} (h1 : 45 ≤ s) (h2 : s ≤ 405) (hc1 : 1044 ≤ c) (hc2 : c ≤ 1058) :
@@ -76755,7 +76771,7 @@ theorem box2_C {s : Nat} (h1 : 45 ≤ s) (h2 : s ≤ 405) (q : Nat) (a : 1044 + 
   have r := Shadow7.rail_win h1 h2
   unfold Shadow7.leaveBox2; omega
 
-/-- Boolean test of the five intervals (scratch first: most wires of the fixed segments are there). -/
+-- Boolean test of the five intervals (scratch first: most wires of the fixed segments are there).
 def inBox2B (s q : Nat) : Bool :=
   (Nat.ble 1556 q && (Nat.ble q 1812 && Nat.ble (q + s) 2069)) ||
   ((Nat.ble (Shadow7.a0P s) (q + 1) && Nat.ble q (Shadow7.a0P s + 15)) ||
@@ -76794,7 +76810,10 @@ theorem fixed_box2 : ∀ j : Fin 26, 0 ≤ j.val → j.val ≤ 24 →
       Shadow7.fix2P (start j) (Shadow7.sbP (start j)) ++ leaveFix3 (start j) (Shadow7.sbP (start j)) ++ leaveFix4 (start j) (Shadow7.sbP (start j)) ++
       Shadow7.fix5P (start j) (Shadow7.sbP (start j)) ++ Shadow7.fix8P (start j) (Shadow7.sbP (start j)) ++ Shadow7.fix10P (start j) (Shadow7.sbP (start j)) ++
       leaveFix11 (start j) (Shadow7.sbP (start j)) ++ leaveFix12 (start j) (Shadow7.sbP (start j)) ++ Shadow7.lowSign (start j)) = true := by
-  decide +kernel
+  intro j h0 h1
+  have h := List.all_eq_true.mp (rr_fixed_all j h0 h1)
+  refine List.all_eq_true.mpr (fun g hg => List.all_eq_true.mpr (fun q hq => ?_))
+  exact (Bool.and_eq_true_iff.mp (List.all_eq_true.mp (Bool.and_eq_true_iff.mp (h g hg)).1 q hq)).2
 
 section Main
 attribute [local irreducible] Shadow7.leaveBox2
@@ -77118,7 +77137,9 @@ theorem fixed_targets : ∀ j : Fin 26, 0 ≤ j.val → j.val ≤ 24 →
       Shadow7.fix2P (start j) (Shadow7.sbP (start j)) ++ leaveFix3 (start j) (Shadow7.sbP (start j)) ++ leaveFix4 (start j) (Shadow7.sbP (start j)) ++
       Shadow7.fix5P (start j) (Shadow7.sbP (start j)) ++ Shadow7.fix8P (start j) (Shadow7.sbP (start j)) ++ Shadow7.fix10P (start j) (Shadow7.sbP (start j)) ++
       leaveFix11 (start j) (Shadow7.sbP (start j)) ++ leaveFix12 (start j) (Shadow7.sbP (start j)) ++ Shadow7.lowSign (start j)) = true := by
-  decide +kernel
+  intro j h0 h1
+  have h := List.all_eq_true.mp (rr_fixed_all j h0 h1)
+  exact List.all_eq_true.mpr (fun g hg => (Bool.and_eq_true_iff.mp (h g hg)).2)
 
 /-- The flag gadget of the close only reads the first five swap cells (fable-cuts: parity). -/
 theorem events_parity : ∀ j : Fin 26, 0 ≤ j.val → j.val ≤ 24 → ∀ i : Fin 15,

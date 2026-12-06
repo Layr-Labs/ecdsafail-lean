@@ -581,7 +581,9 @@ private theorem shift_scope (mirror : Bool) : wires (shiftProgram mirror) ⊆ Fi
 
 set_option maxRecDepth 7000 in
 private theorem correction_scope_forward : wires (corrections false) ⊆ Finset.range 144 := by
-  decide +kernel
+  intro q hq
+  exact Finset.mem_range.mpr (of_decide_eq_true
+    (StairWireCheck.allSites_sound (fun w => decide (w < 144)) _ (by decide +kernel) q hq))
 
 private theorem correction_scope (mirror : Bool) : wires (corrections mirror) ⊆ Finset.range 144 := by
   cases mirror
@@ -1646,7 +1648,9 @@ private theorem shift_scope (mirror : Bool) : wires (shiftProgram mirror) ⊆ Fi
 
 set_option maxRecDepth 7000 in
 private theorem correction_scope_forward : wires (corrections false) ⊆ Finset.range 135 := by
-  decide +kernel
+  intro q hq
+  exact Finset.mem_range.mpr (of_decide_eq_true
+    (StairWireCheck.allSites_sound (fun w => decide (w < 135)) _ (by decide +kernel) q hq))
 
 private theorem correction_scope (mirror : Bool) : wires (corrections mirror) ⊆ Finset.range 135 := by
   cases mirror
@@ -2710,7 +2714,9 @@ private theorem shift_scope (mirror : Bool) : wires (shiftProgram mirror) ⊆ Fi
 
 set_option maxRecDepth 7000 in
 private theorem correction_scope_forward : wires (corrections false) ⊆ Finset.range 125 := by
-  decide +kernel
+  intro q hq
+  exact Finset.mem_range.mpr (of_decide_eq_true
+    (StairWireCheck.allSites_sound (fun w => decide (w < 125)) _ (by decide +kernel) q hq))
 
 private theorem correction_scope (mirror : Bool) : wires (corrections mirror) ⊆ Finset.range 125 := by
   cases mirror
@@ -3769,7 +3775,9 @@ private theorem shift_scope (mirror : Bool) : wires (shiftProgram mirror) ⊆ Fi
 
 set_option maxRecDepth 7000 in
 private theorem correction_scope_forward : wires (corrections false) ⊆ Finset.range 115 := by
-  decide +kernel
+  intro q hq
+  exact Finset.mem_range.mpr (of_decide_eq_true
+    (StairWireCheck.allSites_sound (fun w => decide (w < 115)) _ (by decide +kernel) q hq))
 
 private theorem correction_scope (mirror : Bool) : wires (corrections mirror) ⊆ Finset.range 115 := by
   cases mirror
@@ -4824,7 +4832,9 @@ private theorem shift_scope (mirror : Bool) : wires (shiftProgram mirror) ⊆ Fi
 
 set_option maxRecDepth 7000 in
 private theorem correction_scope_forward : wires (corrections false) ⊆ Finset.range 105 := by
-  decide +kernel
+  intro q hq
+  exact Finset.mem_range.mpr (of_decide_eq_true
+    (StairWireCheck.allSites_sound (fun w => decide (w < 105)) _ (by decide +kernel) q hq))
 
 private theorem correction_scope (mirror : Bool) : wires (corrections mirror) ⊆ Finset.range 105 := by
   cases mirror
@@ -22122,8 +22132,8 @@ private theorem targets : ∀ j : Fin 10, hasTargets j := by
 
 private theorem joinOffB : ∀ j : Fin 10,
     (GateMirror.forward (leaveJoinMove20 (start20 j))).all
-      (fun i => decide ((b0P20 (start20 j) - 1 : Wire) ∉ i.wires)) = true := by
-  decide +kernel
+      (fun i => decide ((b0P20 (start20 j) - 1 : Wire) ∉ i.wires)) = true :=
+  ECDSAAdd.Entrant.StairPacket.Shadow20.LeaveCut20.g3_off_join_all
 
 private def barrelSites (sc : Nat) : List Wire :=
   ((List.range (liveW20 sc)).map (bankW20 sc) ++
