@@ -23825,8 +23825,6 @@ theorem checked:
  ([((ReorderedBMiddlePatchesResearch.output).take 2420),fastWindow,(((ReorderedBMiddlePatchesResearch.output).drop 2435).take 676),(((ReorderedBMiddlePatchesResearch.output).drop 3112).take 1497++renameProgram (Equiv.swap 4757 4760) (((ReorderedBMiddlePatchesResearch.output).drop 4609).take 7)++((ReorderedBMiddlePatchesResearch.output).drop 4616).take 758),(((ReorderedBMiddlePatchesResearch.output).drop 5376).take 1596++renameProgram (Equiv.swap 4757 4760) (((ReorderedBMiddlePatchesResearch.output).drop 6972).take 10)++(ReorderedBMiddlePatchesResearch.output).drop 6982)]:List Program).all (fun P=>
   ([4757,4758,4759,4243,4244,4245]:List Wire).all (fun q=>!C163Touch.touched P q))=true
  rw [ReorderedBMiddlePatchesResearch.output_eq]
- have tm:∀ (P:Program) (q:Wire),C163Touch.touched P q=(WireColumns.circuit P).testBit q:=fun P q=>Bool.eq_iff_iff.mpr ((C163Touch.touched_spec P q).trans (WireColumns.circuit_bit P q).symm)
- simp only [tm]
  decide +kernel
 
 end ECDSAAdd.Entrant.B95FactsResearch
@@ -25016,10 +25014,7 @@ theorem checked:
  C163Touch.touched gap 4758=false ∧ C163Touch.touched gap 4762=false ∧
  C163Touch.touched center 4758=false ∧ C163Touch.touched suffix 4758=false ∧
  ([a,fastWindow,gap,center,suffix]:List Program).all (fun P=>
-  ([4757,4758,4759,4243,4244,4245]:List Wire).all (fun q=>!C163Touch.touched P q))=true:=by
- have tm:∀ (P:Program) (q:Wire),C163Touch.touched P q=(WireColumns.circuit P).testBit q:=fun P q=>Bool.eq_iff_iff.mpr ((C163Touch.touched_spec P q).trans (WireColumns.circuit_bit P q).symm)
- simp only [tm]
- decide +kernel
+  ([4757,4758,4759,4243,4244,4245]:List Wire).all (fun q=>!C163Touch.touched P q))=true:=by decide +kernel
 
 end ECDSAAdd.Entrant.ARetimeFactsResearch
 
@@ -25826,10 +25821,7 @@ theorem checked:
  C163Touch.touched gap 4758=false ∧ C163Touch.touched gap 4762=false ∧
  C163Touch.touched center 4758=false ∧ C163Touch.touched suffix 4758=false ∧
  ([a,fastWindow,gap,center,suffix]:List Program).all (fun P=>
-  ([4757,4758,4759,4243,4244,4245]:List Wire).all (fun q=>!C163Touch.touched P q))=true:=by
- have tm:∀ (P:Program) (q:Wire),C163Touch.touched P q=(WireColumns.circuit P).testBit q:=fun P q=>Bool.eq_iff_iff.mpr ((C163Touch.touched_spec P q).trans (WireColumns.circuit_bit P q).symm)
- simp only [tm]
- decide +kernel
+  ([4757,4758,4759,4243,4244,4245]:List Wire).all (fun q=>!C163Touch.touched P q))=true:=by decide +kernel
 
 end ECDSAAdd.Entrant.CKRetimeFactsResearch
 
@@ -27180,9 +27172,8 @@ theorem forward_values(s:State)(m:List Bool)
  have hH:H<2^128:=by simpa only [H,source_length] using regValue_lt src s.basis
  have ready:(∀q∈cs,u.basis q=false) ∧ u.basis cin=false ∧ regValue xs u.basis=H ∧
   regValue ys u.basis=((2^138-48*H)%2^138)/1024:=by
-  have h:=ReorderedHeadArithmeticResearch.ready acc pad bank cin src acc_length source_length fits s m hz hb hi ha
-  rw [show ReorderedAHead.head acc pad bank cin src=head from rfl] at h
-  exact h
+  simpa only [cs,xs,ys,u,head,H] using
+   ReorderedHeadArithmeticResearch.ready acc pad bank cin src acc_length source_length fits s m hz hb hi ha
  have eraseBit(q:Wire)(hq:q∈domain):t.basis q=u.basis q:=by
   rw [te]
   exact A109LowEraseResearch.bit_same _ q (domain_away_low q hq)
@@ -27224,8 +27215,7 @@ theorem pre_raw_ready(H:Nat)(s:State)(m:List Bool)(ready:WReady acc pad bank cin
  regValue xs (run preInv m s).basis=H ∧ regValue ys (run preInv m s).basis=976*H/1024:=by
  have h:=ReorderedPreInverseArithmeticResearch.ready acc pad bank cin src acc_length source_length fits s m
   ready.2.2.1 ready.2.2.2.1 ready.2.2.2.2 (by rw [ready.2.1];exact ready.1)
- rw [show A161Carry.unbuildPre acc pad bank cin src=preInv from rfl,ready.2.1] at h
- exact h
+ simpa only [preInv,xs,ys,cs,ready.2.1] using h
 
 theorem scattered_erased_domain(s:State)(vs:List Bool)(q:Wire)(hq:q∈domain):
  (scatterState hosts vs (A109LowEraseResearch.erase s)).basis q=s.basis q:=by
@@ -29392,9 +29382,8 @@ theorem forward_values(s:State)(m:List Bool)
  have hH:H<2^130:=by simpa only [H,source_length] using regValue_lt src s.basis
  have ready:(∀q∈cs,u.basis q=false) ∧ u.basis cin=false ∧ regValue xs u.basis=H ∧
   regValue ys u.basis=((2^140-48*H)%2^140)/1024:=by
-  have h:=CHeadArithmeticResearch.ready acc pad bank cin src acc_length source_length fits s m hz hb hi ha
-  rw [show ReorderedCHead.head acc pad bank cin src=head from rfl] at h
-  exact h
+  simpa only [cs,xs,ys,u,head,H] using
+   CHeadArithmeticResearch.ready acc pad bank cin src acc_length source_length fits s m hz hb hi ha
  have eraseBit(q:Wire)(hq:q∈domain):t.basis q=u.basis q:=by
   rw [te]
   exact C105LowEraseResearch.bit_same _ q (domain_away_low q hq)
@@ -29488,8 +29477,7 @@ theorem pre_raw_ready(H:Nat)(s:State)(m:List Bool)(ready:WReady acc pad bank cin
  regValue xs (run preInv m s).basis=H ∧ regValue ys (run preInv m s).basis=976*H/1024:=by
  have h:=CPreInverseArithmeticResearch.ready acc pad bank cin src acc_length source_length fits s m
   ready.2.2.1 ready.2.2.2.1 ready.2.2.2.2 (by rw [ready.2.1];exact ready.1)
- rw [show C163Carry.unbuildPre acc pad bank cin src=preInv from rfl,ready.2.1] at h
- exact h
+ simpa only [preInv,xs,ys,cs,ready.2.1] using h
 
 theorem scattered_erased_domain(s:State)(vs:List Bool)(q:Wire)(hq:q∈domain):
  (scatterState hosts vs (C105LowEraseResearch.erase s)).basis q=s.basis q:=by
@@ -37298,9 +37286,8 @@ theorem forward_valuesK(s:State)(m:List Bool)
  have hH:H<2^128:=by simpa only [H,source_length] using regValue_lt src s.basis
  have ready:(∀q∈cs,u.basis q=false) ∧ u.basis cin=false ∧ regValue xs u.basis=H ∧
   regValue ys u.basis=((2^138-48*H)%2^138)/1024:=by
-  have h:=ReorderedHeadArithmeticResearch.ready acc pad bank cin src acc_length source_length fits s m hz hb hi ha
-  rw [show ReorderedAHead.head acc pad bank cin src=head from rfl] at h
-  exact h
+  simpa only [cs,xs,ys,u,head,H] using
+   ReorderedHeadArithmeticResearch.ready acc pad bank cin src acc_length source_length fits s m hz hb hi ha
  have eraseBit(q:Wire)(hq:q∈domain):t.basis q=u.basis q:=by
   rw [te]
   exact A109LowEraseResearch.bit_same _ q (domain_away_low q hq)
@@ -37715,25 +37702,11 @@ def pairs(hl:List Wire):List (Wire×Wire):=hl.map (fun q=>(q,hostOf q))
 def loopA(hl:List Wire):Program:=StairSquareHolesCore.hostRename (pairs hl) loopPC
 
 theorem holes_geometry:(holes++holes.map hostOf).Nodup ∧ (∀q∈holes,q∈L.foldPad ∧ q∉L.core.out) ∧
- (∀q∈holes,hostOf q∈ReorderedAFixed.hs):=by
- have h:StairLoan.nodupMask (holes++holes.map hostOf) 0=true ∧ holes.all (fun q=>(StairLoan.maskOf L.foldPad).testBit q && !(StairLoan.maskOf L.core.out).testBit q)=true ∧
-  holes.all (fun q=>(StairLoan.maskOf ReorderedAFixed.hs).testBit (hostOf q))=true:=by decide +kernel
- refine ⟨StairLoan.nodup_of_mask _ h.1,fun q hq=>?_,fun q hq=>?_⟩
- · have t:=List.all_eq_true.mp h.2.1 q hq
-   simpa only [StairLoan.testBit_maskOf,Bool.and_eq_true,Bool.not_eq_true',decide_eq_true_eq,decide_eq_false_iff_not] using t
- · have t:=List.all_eq_true.mp h.2.2 q hq
-   simpa only [StairLoan.testBit_maskOf,decide_eq_true_eq] using t
+ (∀q∈holes,hostOf q∈ReorderedAFixed.hs):=by decide +kernel
 
 
 theorem holes_geometry44:(StairSqLoopA.hostDomain++StairSqLoopA.hostDomain.map hostOf).Nodup ∧ (∀q∈StairSqLoopA.hostDomain,q∈L.foldPad ∧ q∉L.core.out) ∧
- (∀q∈StairSqLoopA.hostDomain,hostOf q∈ReorderedAFixed.hs):=by
- have h:StairLoan.nodupMask (StairSqLoopA.hostDomain++StairSqLoopA.hostDomain.map hostOf) 0=true ∧ StairSqLoopA.hostDomain.all (fun q=>(StairLoan.maskOf L.foldPad).testBit q && !(StairLoan.maskOf L.core.out).testBit q)=true ∧
-  StairSqLoopA.hostDomain.all (fun q=>(StairLoan.maskOf ReorderedAFixed.hs).testBit (hostOf q))=true:=by decide +kernel
- refine ⟨StairLoan.nodup_of_mask _ h.1,fun q hq=>?_,fun q hq=>?_⟩
- · have t:=List.all_eq_true.mp h.2.1 q hq
-   simpa only [StairLoan.testBit_maskOf,Bool.and_eq_true,Bool.not_eq_true',decide_eq_true_eq,decide_eq_false_iff_not] using t
- · have t:=List.all_eq_true.mp h.2.2 q hq
-   simpa only [StairLoan.testBit_maskOf,decide_eq_true_eq] using t
+ (∀q∈StairSqLoopA.hostDomain,hostOf q∈ReorderedAFixed.hs):=by decide +kernel
 
 theorem pairs_fst(hl:List Wire):StairSquareHolesCore.holesOf (pairs hl)=hl:=by
  induction hl with
@@ -38147,26 +38120,12 @@ def pairs(hl:List Wire):List (Wire×Wire):=hl.map (fun q=>(q,hostOf q))
 
 
 theorem holes_geometry:(holes++holes.map hostOf).Nodup ∧ (∀q∈holes,q∈L.foldPad) ∧
- (∀q∈holes,hostOf q∈LowAccCarryDevelop.hosts88):=by
- have h:StairLoan.nodupMask (holes++holes.map hostOf) 0=true ∧ holes.all (fun q=>(StairLoan.maskOf L.foldPad).testBit q)=true ∧
-  holes.all (fun q=>(StairLoan.maskOf LowAccCarryDevelop.hosts88).testBit (hostOf q))=true:=by decide +kernel
- refine ⟨StairLoan.nodup_of_mask _ h.1,fun q hq=>?_,fun q hq=>?_⟩
- · have t:=List.all_eq_true.mp h.2.1 q hq
-   simpa only [StairLoan.testBit_maskOf,decide_eq_true_eq] using t
- · have t:=List.all_eq_true.mp h.2.2 q hq
-   simpa only [StairLoan.testBit_maskOf,decide_eq_true_eq] using t
+ (∀q∈holes,hostOf q∈LowAccCarryDevelop.hosts88):=by decide +kernel
 
 
 
 theorem holes_geometry44:(StairSqLoopA.hostDomain++StairSqLoopA.hostDomain.map hostOf).Nodup ∧ (∀q∈StairSqLoopA.hostDomain,q∈L.foldPad) ∧
- (∀q∈StairSqLoopA.hostDomain,hostOf q∈LowAccCarryDevelop.hosts88):=by
- have h:StairLoan.nodupMask (StairSqLoopA.hostDomain++StairSqLoopA.hostDomain.map hostOf) 0=true ∧ StairSqLoopA.hostDomain.all (fun q=>(StairLoan.maskOf L.foldPad).testBit q)=true ∧
-  StairSqLoopA.hostDomain.all (fun q=>(StairLoan.maskOf LowAccCarryDevelop.hosts88).testBit (hostOf q))=true:=by decide +kernel
- refine ⟨StairLoan.nodup_of_mask _ h.1,fun q hq=>?_,fun q hq=>?_⟩
- · have t:=List.all_eq_true.mp h.2.1 q hq
-   simpa only [StairLoan.testBit_maskOf,decide_eq_true_eq] using t
- · have t:=List.all_eq_true.mp h.2.2 q hq
-   simpa only [StairLoan.testBit_maskOf,decide_eq_true_eq] using t
+ (∀q∈StairSqLoopA.hostDomain,hostOf q∈LowAccCarryDevelop.hosts88):=by decide +kernel
 
 theorem pairs_fst(hl:List Wire):StairSquareHolesCore.holesOf (pairs hl)=hl:=by
  induction hl with
@@ -38847,20 +38806,14 @@ theorem forward_zeroK(s:State)(m:List Bool)
  · simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
    rcases hq with rfl|rfl|rfl|rfl|rfl|rfl
    · rw [C105LowEraseResearch.bit_same _ _ (by decide)]
-     have h:=LowWordRecovery.low_register_zero acc u.basis _ 0 (by decide)
+     exact LowWordRecovery.low_register_zero acc u.basis _ 0 (by decide)
       (by rw [acc_length];decide) ready.1
-     rw [show acc.getD 0 0=4757 from rfl] at h
-     exact h
    · rw [C105LowEraseResearch.bit_same _ _ (by decide)]
-     have h:=LowWordRecovery.low_register_zero acc u.basis _ 1 (by decide)
+     exact LowWordRecovery.low_register_zero acc u.basis _ 1 (by decide)
       (by rw [acc_length];decide) ready.1
-     rw [show acc.getD 1 0=4758 from rfl] at h
-     exact h
    · rw [C105LowEraseResearch.bit_same _ _ (by decide)]
-     have h:=LowWordRecovery.low_register_zero acc u.basis _ 2 (by decide)
+     exact LowWordRecovery.low_register_zero acc u.basis _ 2 (by decide)
       (by rw [acc_length];decide) ready.1
-     rw [show acc.getD 2 0=4759 from rfl] at h
-     exact h
    · exact C105LowEraseResearch.zero _ _ (by decide)
    · exact C105LowEraseResearch.zero _ _ (by decide)
    · exact C105LowEraseResearch.zero _ _ (by decide)
@@ -38893,9 +38846,8 @@ theorem forward_valuesK(s:State)(m:List Bool)
  have hH:H<2^130:=by simpa only [H,source_length] using regValue_lt src s.basis
  have ready:(∀q∈cs,u.basis q=false) ∧ u.basis cin=false ∧ regValue xs u.basis=H ∧
   regValue ys u.basis=((2^140-48*H)%2^140)/1024:=by
-  have h:=CHeadArithmeticResearch.ready acc pad bank cin src acc_length source_length fits s m hz hb hi ha
-  rw [show ReorderedCHead.head acc pad bank cin src=head from rfl] at h
-  exact h
+  simpa only [cs,xs,ys,u,head,H] using
+   CHeadArithmeticResearch.ready acc pad bank cin src acc_length source_length fits s m hz hb hi ha
  have eraseBit(q:Wire)(hq:q∈domain):t.basis q=u.basis q:=by
   rw [te]
   exact C105LowEraseResearch.bit_same _ q (domain_away_low q hq)
@@ -39329,25 +39281,11 @@ def pairs(hl:List Wire):List (Wire×Wire):=hl.map (fun q=>(q,hostOf q))
 def loopC(hl:List Wire):Program:=StairSquareHolesCore.hostRename (pairs hl) loopPC
 
 theorem holes_geometry:(holes++holes.map hostOf).Nodup ∧ (∀q∈holes,q∈L.foldPad ∧ q∉L.core.out) ∧
- (∀q∈holes,hostOf q∈C163Low4Middle.hs):=by
- have h:StairLoan.nodupMask (holes++holes.map hostOf) 0=true ∧ holes.all (fun q=>(StairLoan.maskOf L.foldPad).testBit q && !(StairLoan.maskOf L.core.out).testBit q)=true ∧
-  holes.all (fun q=>(StairLoan.maskOf C163Low4Middle.hs).testBit (hostOf q))=true:=by decide +kernel
- refine ⟨StairLoan.nodup_of_mask _ h.1,fun q hq=>?_,fun q hq=>?_⟩
- · have t:=List.all_eq_true.mp h.2.1 q hq
-   simpa only [StairLoan.testBit_maskOf,Bool.and_eq_true,Bool.not_eq_true',decide_eq_true_eq,decide_eq_false_iff_not] using t
- · have t:=List.all_eq_true.mp h.2.2 q hq
-   simpa only [StairLoan.testBit_maskOf,decide_eq_true_eq] using t
+ (∀q∈holes,hostOf q∈C163Low4Middle.hs):=by decide +kernel
 
 
 theorem holes_geometry44:(StairSqLoopA.hostDomain++StairSqLoopA.hostDomain.map hostOf).Nodup ∧ (∀q∈StairSqLoopA.hostDomain,q∈L.foldPad ∧ q∉L.core.out) ∧
- (∀q∈StairSqLoopA.hostDomain,hostOf q∈C163Low4Middle.hs):=by
- have h:StairLoan.nodupMask (StairSqLoopA.hostDomain++StairSqLoopA.hostDomain.map hostOf) 0=true ∧ StairSqLoopA.hostDomain.all (fun q=>(StairLoan.maskOf L.foldPad).testBit q && !(StairLoan.maskOf L.core.out).testBit q)=true ∧
-  StairSqLoopA.hostDomain.all (fun q=>(StairLoan.maskOf C163Low4Middle.hs).testBit (hostOf q))=true:=by decide +kernel
- refine ⟨StairLoan.nodup_of_mask _ h.1,fun q hq=>?_,fun q hq=>?_⟩
- · have t:=List.all_eq_true.mp h.2.1 q hq
-   simpa only [StairLoan.testBit_maskOf,Bool.and_eq_true,Bool.not_eq_true',decide_eq_true_eq,decide_eq_false_iff_not] using t
- · have t:=List.all_eq_true.mp h.2.2 q hq
-   simpa only [StairLoan.testBit_maskOf,decide_eq_true_eq] using t
+ (∀q∈StairSqLoopA.hostDomain,hostOf q∈C163Low4Middle.hs):=by decide +kernel
 
 theorem pairs_fst(hl:List Wire):StairSquareHolesCore.holesOf (pairs hl)=hl:=by
  induction hl with
