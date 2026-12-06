@@ -18792,3 +18792,813 @@ theorem divisionRecordedOpening {tOdd tStd : State} (F : EntryFrame tStd) (hag :
 end ECDSAAdd.Entrant.W3_ContractsB3
 end
 end
+
+/-! # Readout sites of the Wave 3 walks
+
+The generic readout move (`ReadoutSwap`: one Toffoli fewer per site) and the site checks of the walk pieces it is
+applied to: one row per interior edge for the forward and for the reverse pieces, plus the window of the walk
+prefix. Each edge is checked by its own `decide +kernel`, so each kernel check stays small; `ReadoutSwap.all_chunk`
+glues the per-edge checks back into one statement per table. The root module uses these facts to carry the cut to
+the entry. They sit in this module (already imported by the root module) so that their kernel work is replayed
+alongside the other modules instead of at the end of the root module, without adding a module.
+-/
+
+section
+-- ReadoutSwap
+/-!
+# Moving a carry readout in front of its window (`-1 T` per site)
+
+A window `CCX a b u ; CX u d ; measureX u [] [CZ a b] ; M ; measureX d [] [CZ f g]` computes a carry product
+into a scratch wire, copies it into a column `d` that is only read out, and erases the scratch wire. When `M`
+touches `d` only through constant `X d` flips and never writes `f` or `g`, the column can be read out first, with
+the carry product as a second phase correction: `CX u d ; measureX d [] [CZ f g, CZ a b] ; measureX u [] [] ; M`.
+The Toffoli is gone. The two programs agree on every input state once the tape entry of the moved readout is
+moved with it (`readout_run`), so the relation `RelT` asks for *some* tape of the old program rather than the
+same one. `siteOK` is the Boolean check of one site and `site_relT` turns it into a `RelT 1`.
+-/
+
+set_option autoImplicit false
+set_option linter.unusedVariables false
+set_option linter.unnecessarySeqFocus false
+set_option linter.unusedTactic false
+set_option linter.unreachableTactic false
+
+namespace ECDSAAdd.Entrant.ReadoutSwap
+open ECDSAAdd.Arithmetic
+
+def cAvoid (d : Wire) : List Correction → Bool
+  | [] => true
+  | .Z t :: cs => (t != d) && cAvoid d cs
+  | .CZ a b :: cs => (a != d) && (b != d) && cAvoid d cs
+
+/-- The instruction does not mention `d`, or it is `X d`. -/
+def okI (d : Wire) : Instr → Bool
+  | .X _ => true
+  | .CX c t => (c != d) && (t != d)
+  | .CCX a b t => (a != d) && (b != d) && (t != d)
+  | .measureX t c0 c1 => (t != d) && cAvoid d c0 && cAvoid d c1
+
+/-- The instruction does not write `f`. -/
+def keepI (f : Wire) : Instr → Bool
+  | .X t => t != f
+  | .CX _ t => t != f
+  | .CCX _ _ t => t != f
+  | .measureX t _ _ => t != f
+
+/-- Parity of the `X d` instructions. -/
+def flipPar (d : Wire) : Program → Bool
+  | [] => false
+  | .X t :: p => (t == d) ^^ flipPar d p
+  | _ :: p => flipPar d p
+
+/-- The program without its `X d` instructions. -/
+def strip (d : Wire) : Program → Program
+  | [] => []
+  | .X t :: p => if t = d then strip d p else .X t :: strip d p
+  | i :: p => i :: strip d p
+
+def cpar : List Correction → BasisState → Bool
+  | [], _ => false
+  | .Z t :: cs, β => β t ^^ cpar cs β
+  | .CZ a b :: cs, β => (β a && β b) ^^ cpar cs β
+
+theorem correct_eq (cs : List Correction) (s : State) :
+    correct cs s = ⟨s.phase ^^ cpar cs s.basis, s.basis⟩ := by
+  induction cs generalizing s with
+  | nil => simp [correct, cpar]
+  | cons c cs ih =>
+    cases c <;> simp [correct, cpar, ih]
+
+theorem wb_ne (β : BasisState) {d t : Wire} (v : Bool) (h : t ≠ d) : writeBit β d v t = β t := by
+  simp [writeBit, Function.update, h]
+
+theorem wb_same (β : BasisState) (d : Wire) (v : Bool) : writeBit β d v d = v := by
+  simp [writeBit, Function.update]
+
+theorem wb_comm (β : BasisState) {d t : Wire} (v w : Bool) (h : t ≠ d) :
+    writeBit (writeBit β d v) t w = writeBit (writeBit β t w) d v := by
+  funext q
+  simp only [writeBit, Function.update]
+  by_cases h1 : q = t <;> by_cases h2 : q = d <;> simp_all
+
+theorem wb_over (β : BasisState) (d : Wire) (v w : Bool) :
+    writeBit (writeBit β d v) d w = writeBit β d w := by
+  funext q
+  simp only [writeBit, Function.update]
+  by_cases h2 : q = d <;> simp_all
+
+theorem cpar_avoid (d : Wire) (cs : List Correction) (h : cAvoid d cs = true) (β : BasisState) (v : Bool) :
+    cpar cs (writeBit β d v) = cpar cs β := by
+  induction cs with
+  | nil => rfl
+  | cons c cs ih =>
+    cases c with
+    | Z t =>
+      simp only [cAvoid, Bool.and_eq_true, bne_iff_ne, ne_eq] at h
+      simp only [cpar, ih h.2, wb_ne β v h.1]
+    | CZ a b =>
+      simp only [cAvoid, Bool.and_eq_true, bne_iff_ne, ne_eq] at h
+      simp only [cpar, ih h.2, wb_ne β v h.1.1, wb_ne β v h.1.2]
+
+/-- Running the stripped program from `d := v` is the full run with `d` overwritten and the phase offset. -/
+theorem strip_run (d : Wire) (M : Program) (hM : M.all (okI d) = true) :
+    ∀ (m : List Bool) (ph ph0 : Bool) (β : BasisState) (v : Bool),
+      run (strip d M) m ⟨ph, writeBit β d v⟩ =
+        ⟨(run M m ⟨ph0, β⟩).phase ^^ (ph0 ^^ ph), writeBit (run M m ⟨ph0, β⟩).basis d v⟩ := by
+  induction M with
+  | nil =>
+    intro m ph ph0 β v
+    simp [strip, run]
+  | cons i M ih =>
+    rw [List.all_cons, Bool.and_eq_true] at hM
+    have ih' := ih hM.2
+    intro m ph ph0 β v
+    cases i with
+    | X t =>
+      by_cases htd : t = d
+      · subst htd
+        simp only [strip, if_true, run]
+        have := ih' m ph ph0 (writeBit β t (!β t)) v
+        rw [wb_over] at this
+        exact this
+      · simp only [strip, if_neg htd, run]
+        rw [wb_ne β v htd, wb_comm β v _ htd]
+        exact ih' m ph ph0 _ v
+    | CX c t =>
+      have h := hM.1
+      simp only [okI, Bool.and_eq_true, bne_iff_ne, ne_eq] at h
+      simp only [strip, run]
+      rw [wb_ne β v h.1, wb_ne β v h.2, wb_comm β v _ h.2]
+      exact ih' m ph ph0 _ v
+    | CCX a b t =>
+      have h := hM.1
+      simp only [okI, Bool.and_eq_true, bne_iff_ne, ne_eq] at h
+      simp only [strip, run]
+      rw [wb_ne β v h.1.1, wb_ne β v h.1.2, wb_ne β v h.2, wb_comm β v _ h.2]
+      exact ih' m ph ph0 _ v
+    | measureX t c0 c1 =>
+      have h := hM.1
+      simp only [okI, Bool.and_eq_true, bne_iff_ne, ne_eq] at h
+      simp only [strip, run, measureAndCorrect, correct_eq]
+      rw [wb_ne β v h.1.1, wb_comm β v _ h.1.1]
+      have e : cpar (if m.headD false = true then c1 else c0) (writeBit (writeBit β t false) d v) =
+          cpar (if m.headD false = true then c1 else c0) (writeBit β t false) := by
+        split
+        · exact cpar_avoid d c1 h.2 _ _
+        · exact cpar_avoid d c0 h.1.2 _ _
+      rw [e, ih' m.tail _ (ph0 ^^ (m.headD false && β t) ^^
+        cpar (if m.headD false = true then c1 else c0) (writeBit β t false)) _ v]
+      congr 1
+      generalize (run M m.tail _).phase = x
+      generalize cpar _ _ = y
+      generalize (m.headD false && β t) = z
+      cases x <;> cases y <;> cases z <;> cases ph <;> cases ph0 <;> rfl
+
+theorem flip_run (d : Wire) (M : Program) (hM : M.all (okI d) = true) :
+    ∀ (m : List Bool) (s : State), (run M m s).basis d = (s.basis d ^^ flipPar d M) := by
+  induction M with
+  | nil => intro m s; simp [run, flipPar]
+  | cons i M ih =>
+    rw [List.all_cons, Bool.and_eq_true] at hM
+    have ih' := ih hM.2
+    intro m s
+    cases i with
+    | X t =>
+      simp only [run, flipPar, ih']
+      by_cases htd : t = d
+      · subst htd; simp only [wb_same, beq_self_eq_true]
+        cases s.basis t <;> cases flipPar t M <;> rfl
+      · rw [wb_ne _ _ (Ne.symm htd)]
+        have : (t == d) = false := by simpa using htd
+        rw [this]; simp
+    | CX c t =>
+      have h := hM.1
+      simp only [okI, Bool.and_eq_true, bne_iff_ne, ne_eq] at h
+      simp only [run, flipPar, ih']
+      rw [wb_ne _ _ (Ne.symm h.2)]
+    | CCX a b t =>
+      have h := hM.1
+      simp only [okI, Bool.and_eq_true, bne_iff_ne, ne_eq] at h
+      simp only [run, flipPar, ih']
+      rw [wb_ne _ _ (Ne.symm h.2)]
+    | measureX t c0 c1 =>
+      have h := hM.1
+      simp only [okI, Bool.and_eq_true, bne_iff_ne, ne_eq] at h
+      simp only [run, flipPar, ih', measureAndCorrect, correct_eq]
+      rw [wb_ne _ _ (Ne.symm h.1.1)]
+
+theorem keep_run (f : Wire) (M : Program) (hM : M.all (keepI f) = true) :
+    ∀ (m : List Bool) (s : State), (run M m s).basis f = s.basis f := by
+  induction M with
+  | nil => intro m s; rfl
+  | cons i M ih =>
+    rw [List.all_cons, Bool.and_eq_true] at hM
+    have ih' := ih hM.2
+    have h := hM.1
+    intro m s
+    cases i <;> simp only [keepI, bne_iff_ne, ne_eq] at h <;>
+      simp only [run, ih', measureAndCorrect, correct_eq] <;> rw [wb_ne _ _ (Ne.symm h)]
+
+theorem strip_mc (d : Wire) (M : Program) : measurementCount (strip d M) = measurementCount M := by
+  induction M with
+  | nil => rfl
+  | cons i M ih =>
+    cases i with
+    | X t => by_cases h : t = d <;> simp [strip, h, measurementCount, ih]
+    | CX c t => simp [strip, measurementCount, ih]
+    | CCX a b t => simp [strip, measurementCount, ih]
+    | measureX t c0 c1 => simp [strip, measurementCount, ih]
+
+/-- The old window: carry Toffoli into the clean `u`, copy into the readout column `d`, erase `u`,
+    run `M` (which only flips `d` by constants), then read `d` out. -/
+def oldW (a b u d f g : Wire) (M : Program) : Program :=
+  .CCX a b u :: .CX u d :: .measureX u [] [.CZ a b] :: (M ++ [.measureX d [] [.CZ f g]])
+
+/-- The new window: the readout of `d` moves to the front and takes the carry product as a second
+    phase correction; the Toffoli is gone. -/
+def newW (a b u d f g : Wire) (M : Program) : Program :=
+  .CX u d :: ((if flipPar d M then [Instr.X d] else []) ++
+    (.measureX d [] [.CZ f g, .CZ a b] :: .measureX u [] [] :: strip d M))
+
+theorem readout_run' (a b u d f g : Wire) (M : Program)
+    (hud : u ≠ d) (had : a ≠ d) (hbd : b ≠ d) (hau : a ≠ u) (hbu : b ≠ u)
+    (hfd : f ≠ d) (hgd : g ≠ d) (hfu : f ≠ u) (hgu : g ≠ u)
+    (hM : M.all (okI d) = true) (hf : M.all (keepI f) = true) (hg : M.all (keepI g) = true)
+    (md mu : Bool) (r : List Bool) (s : State) :
+    run (newW a b u d f g M) (md :: mu :: r) s =
+      run (oldW a b u d f g M) (mu :: ((r.take (measurementCount M) ++
+        List.replicate (measurementCount M - r.length) false) ++ [md])) s := by
+  obtain ⟨φ, β⟩ := s
+  generalize hj : measurementCount M = j
+  generalize hTT : r.take j ++ List.replicate (j - r.length) false = T
+  have hT : T.length = j := by rw [← hTT]; simp; omega
+  -- old side
+  have hold : run (oldW a b u d f g M) (mu :: (T ++ [md])) ⟨φ, β⟩ =
+      measureAndCorrect d [] [.CZ f g] md
+        (run M r (measureAndCorrect u [] [.CZ a b] mu
+          ⟨φ, writeBit (writeBit β u (β u ^^ (β a && β b))) d
+            (writeBit β u (β u ^^ (β a && β b)) d ^^ writeBit β u (β u ^^ (β a && β b)) u)⟩)) := by
+    simp only [oldW, run, List.headD_cons, List.tail_cons]
+    rw [run_append, hj, List.take_left' hT, List.drop_left' hT]
+    simp only [run, List.headD_cons]
+    rw [← hTT, run_pad_false, ← hj, run_take]
+  rw [hold]
+  -- the state before `M` on the old side
+  set sQ : State := measureAndCorrect u [] [.CZ a b] mu
+    ⟨φ, writeBit (writeBit β u (β u ^^ (β a && β b))) d
+      (writeBit β u (β u ^^ (β a && β b)) d ^^ writeBit β u (β u ^^ (β a && β b)) u)⟩ with hsQ
+  have hQd : sQ.basis d = (β d ^^ (β u ^^ (β a && β b))) := by
+    simp [hsQ, measureAndCorrect, correct_eq, writeBit, Function.update, hud, hud.symm]
+  have hQf : ∀ q, q ≠ u → q ≠ d → sQ.basis q = β q := by
+    intro q h1 h2
+    simp [hsQ, measureAndCorrect, correct_eq, writeBit, Function.update, h1, h2]
+  have hQp : sQ.phase = (φ ^^ (mu && β u)) := by
+    cases mu <;>
+      simp [hsQ, measureAndCorrect, correct_eq, cpar, writeBit, Function.update, hud, hud.symm, hau, hbu,
+        had, hbd]
+  -- the state before `strip d M` on the new side
+  have hb2 : writeBit (writeBit β d false) u false = writeBit sQ.basis d false := by
+    funext q
+    by_cases h1 : q = d <;> by_cases h2 : q = u <;>
+      simp [hsQ, measureAndCorrect, correct_eq, writeBit, Function.update, h1, h2, hud, hud.symm]
+  have hnew : run (newW a b u d f g M) (md :: mu :: r) ⟨φ, β⟩ =
+      run (strip d M) r ⟨φ ^^ (mu && β u) ^^ (md && (β d ^^ β u ^^ flipPar d M)) ^^
+        (md && ((β f && β g) ^^ (β a && β b))), writeBit sQ.basis d false⟩ := by
+    rw [← hb2]
+    simp only [newW]
+    cases hx : flipPar d M
+    · simp only [Bool.false_eq_true, if_false, List.nil_append, run, measureAndCorrect, correct_eq,
+        List.headD_cons, List.tail_cons]
+      rw [wb_same, wb_over]
+      congr 2
+      cases md <;> cases mu <;>
+        simp [cpar, writeBit, Function.update, hud, hfd, hgd, had, hbd] <;>
+        (cases φ <;> cases β d <;> cases β u <;> cases β f <;> cases β g <;> cases β a <;> cases β b <;> rfl)
+    · simp only [if_true, List.cons_append, List.nil_append, run, measureAndCorrect, correct_eq,
+        List.headD_cons, List.tail_cons]
+      rw [wb_over, wb_same, wb_over]
+      congr 2
+      cases md <;> cases mu <;>
+        simp [cpar, writeBit, Function.update, hud, hfd, hgd, had, hbd] <;>
+        (cases φ <;> cases β d <;> cases β u <;> cases β f <;> cases β g <;> cases β a <;> cases β b <;> rfl)
+  rw [hnew, strip_run d M hM r _ sQ.phase sQ.basis false]
+  change (⟨(run M r sQ).phase ^^ (sQ.phase ^^ _), writeBit (run M r sQ).basis d false⟩ : State) = _
+  have hrd := flip_run d M hM r sQ
+  have hrf := keep_run f M hf r sQ
+  have hrg := keep_run g M hg r sQ
+  rw [hQf f hfu hfd] at hrf
+  rw [hQf g hgu hgd] at hrg
+  rw [hQd] at hrd
+  simp only [measureAndCorrect, correct_eq]
+  rw [hrd, hQp]
+  congr 1
+  cases md
+  · simp only [Bool.false_eq_true, if_false, cpar, Bool.false_and, Bool.xor_false]
+    generalize (run M r sQ).phase = x0
+    cases φ <;> cases mu <;> cases x0 <;> cases β u <;> rfl
+  · simp only [if_true, cpar, Bool.true_and, Bool.xor_false]
+    rw [wb_ne _ _ hfd, wb_ne _ _ hgd, hrf, hrg]
+    generalize (run M r sQ).phase = x0
+    generalize β d = x1; generalize β u = x2; generalize (β f && β g) = x3
+    generalize (β a && β b) = x4; generalize flipPar d M = x5
+    cases φ <;> cases mu <;> cases x0 <;> cases x1 <;> cases x2 <;> cases x3 <;> cases x4 <;> cases x5 <;> rfl
+
+/-- Every tape of the new window is matched by a tape of the old window. -/
+theorem readout_run (a b u d f g : Wire) (M : Program)
+    (hud : u ≠ d) (had : a ≠ d) (hbd : b ≠ d) (hau : a ≠ u) (hbu : b ≠ u)
+    (hfd : f ≠ d) (hgd : g ≠ d) (hfu : f ≠ u) (hgu : g ≠ u)
+    (hM : M.all (okI d) = true) (hf : M.all (keepI f) = true) (hg : M.all (keepI g) = true)
+    (m : List Bool) (s : State) :
+    ∃ m' : List Bool, run (newW a b u d f g M) m s = run (oldW a b u d f g M) m' s := by
+  have key := readout_run' a b u d f g M hud had hbd hau hbu hfd hgd hfu hgu hM hf hg
+  rw [← run_pad_false (newW a b u d f g M) m 2 s]
+  match m with
+  | [] => exact ⟨_, key false false [] s⟩
+  | [x] => exact ⟨_, key x false [false] s⟩
+  | x :: y :: r => exact ⟨_, key x y (r ++ [false, false]) s⟩
+
+theorem strip_mem (d : Wire) (M : Program) : ∀ i ∈ strip d M, i ∈ M := by
+  induction M with
+  | nil => intro i hi; simp [strip] at hi
+  | cons j M ih =>
+    intro i hi
+    cases j with
+    | X t =>
+      by_cases h : t = d
+      · simp only [strip, if_pos h] at hi
+        exact List.mem_cons_of_mem _ (ih i hi)
+      · simp only [strip, if_neg h] at hi
+        rcases List.mem_cons.mp hi with e | hi
+        · exact e ▸ List.mem_cons_self
+        · exact List.mem_cons_of_mem _ (ih i hi)
+    | CX c t =>
+      simp only [strip] at hi
+      rcases List.mem_cons.mp hi with e | hi
+      · exact e ▸ List.mem_cons_self
+      · exact List.mem_cons_of_mem _ (ih i hi)
+    | CCX a b t =>
+      simp only [strip] at hi
+      rcases List.mem_cons.mp hi with e | hi
+      · exact e ▸ List.mem_cons_self
+      · exact List.mem_cons_of_mem _ (ih i hi)
+    | measureX t c0 c1 =>
+      simp only [strip] at hi
+      rcases List.mem_cons.mp hi with e | hi
+      · exact e ▸ List.mem_cons_self
+      · exact List.mem_cons_of_mem _ (ih i hi)
+
+theorem strip_tc (d : Wire) (M : Program) : toffoliCount (strip d M) = toffoliCount M := by
+  induction M with
+  | nil => rfl
+  | cons i M ih =>
+    cases i with
+    | X t => by_cases h : t = d <;> simp [strip, h, toffoliCount, ih]
+    | CX c t => simp [strip, toffoliCount, ih]
+    | CCX a b t => simp [strip, toffoliCount, ih]
+    | measureX t c0 c1 => simp [strip, toffoliCount, ih]
+
+theorem strip_slots (d : Wire) (M : Program) :
+    Challenge.gateSlots (strip d M) + (if flipPar d M then 1 else 0) ≤ Challenge.gateSlots M := by
+  induction M with
+  | nil => simp [strip, flipPar, Challenge.gateSlots]
+  | cons i M ih =>
+    have hc : ∀ (j : Instr) (P : Program), Challenge.gateSlots (j :: P) =
+        Challenge.instructionSlots j + Challenge.gateSlots P := by
+      intro j P; simp [Challenge.gateSlots]
+    cases i with
+    | X t =>
+      by_cases h : t = d
+      · simp only [strip, flipPar, hc, Challenge.instructionSlots, h, beq_self_eq_true]
+        cases hx : flipPar d M <;> simp [hx] at ih ⊢ <;> omega
+      · have hb : (t == d) = false := by simpa using h
+        simp only [strip, if_neg h, flipPar, hc, Challenge.instructionSlots, hb, Bool.false_xor]
+        omega
+    | CX c t => simp only [strip, flipPar, hc]; omega
+    | CCX a b t => simp only [strip, flipPar, hc]; omega
+    | measureX t c0 c1 => simp only [strip, flipPar, hc]; omega
+
+theorem wires_of_mem {P Q : Program} (h : ∀ i ∈ P, i ∈ Q) : wires P ⊆ wires Q := by
+  have key : ∀ (Q : Program) (i : Instr), i ∈ Q → i.wires ⊆ wires Q := by
+    intro Q
+    induction Q with
+    | nil => intro i hi; simp at hi
+    | cons j Q ih =>
+      intro i hi
+      rcases List.mem_cons.mp hi with e | hi
+      · subst e; exact Finset.subset_union_left
+      · exact (ih i hi).trans Finset.subset_union_right
+  induction P with
+  | nil => simp [wires]
+  | cons i P ih =>
+    simp only [wires]
+    exact Finset.union_subset (key Q i (h i List.mem_cons_self))
+      (ih (fun j hj => h j (List.mem_cons_of_mem _ hj)))
+
+/-! ### A resource-tracking simulation that may reorder the measurement tape -/
+
+structure RelT (k : Nat) (P Q : Program) : Prop where
+  run_ex : ∀ m s, ∃ m', run P m s = run Q m' s
+  mc_eq : measurementCount P = measurementCount Q
+  tc_eq : toffoliCount P + k = toffoliCount Q
+  wires_sub : wires P ⊆ wires Q
+  slots_le : Challenge.gateSlots P ≤ Challenge.gateSlots Q
+  phys : GatePhysical Q → GatePhysical P
+
+theorem RelT.refl (P : Program) : RelT 0 P P :=
+  ⟨fun m _ => ⟨m, rfl⟩, rfl, rfl, Finset.Subset.refl _, le_refl _, id⟩
+
+theorem RelT.cast {a b : Nat} {P Q : Program} (h : RelT a P Q) (e : a = b) : RelT b P Q := e ▸ h
+
+theorem RelT.app {a b : Nat} {P Q P' Q' : Program} (h1 : RelT a P Q) (h2 : RelT b P' Q') :
+    RelT (a + b) (P ++ P') (Q ++ Q') where
+  run_ex m s := by
+    obtain ⟨m1, e1⟩ := h1.run_ex (m.take (measurementCount P)) s
+    obtain ⟨m2, e2⟩ := h2.run_ex (m.drop (measurementCount P)) (run P (m.take (measurementCount P)) s)
+    have hT : (m1.take (measurementCount Q) ++
+        List.replicate (measurementCount Q - m1.length) false).length = measurementCount Q := by
+      simp; omega
+    refine ⟨(m1.take (measurementCount Q) ++
+        List.replicate (measurementCount Q - m1.length) false) ++ m2, ?_⟩
+    rw [run_append, run_append, List.take_left' hT, List.drop_left' hT, run_pad_false, e2, e1, run_take Q m1 s]
+  mc_eq := by rw [measurementCount_append, measurementCount_append, h1.mc_eq, h2.mc_eq]
+  tc_eq := by
+    have := h1.tc_eq; have := h2.tc_eq
+    rw [toffoliCount_append, toffoliCount_append]; omega
+  wires_sub := by
+    rw [wires_append, wires_append]; exact Finset.union_subset_union h1.wires_sub h2.wires_sub
+  slots_le := by
+    rw [Challenge.gateSlots_append, Challenge.gateSlots_append]; exact Nat.add_le_add h1.slots_le h2.slots_le
+  phys h := by
+    rw [gatePhysical_append] at h ⊢; exact ⟨h1.phys h.1, h2.phys h.2⟩
+
+theorem RelT.trans {a b : Nat} {P Q R : Program} (h1 : RelT a P Q) (h2 : RelT b Q R) : RelT (a + b) P R where
+  run_ex m s := by
+    obtain ⟨m1, e1⟩ := h1.run_ex m s
+    obtain ⟨m2, e2⟩ := h2.run_ex m1 s
+    exact ⟨m2, e1.trans e2⟩
+  mc_eq := h1.mc_eq.trans h2.mc_eq
+  tc_eq := by have := h1.tc_eq; have := h2.tc_eq; omega
+  wires_sub := h1.wires_sub.trans h2.wires_sub
+  slots_le := le_trans h1.slots_le h2.slots_le
+  phys h := h1.phys (h2.phys h)
+
+/-- `RelT` over a `flatMap`, with one weight per element. -/
+theorem RelT.flatMap {α : Type} (xs : List α) (w : α → Nat) (F' F : α → Program)
+    (h : ∀ e ∈ xs, RelT (w e) (F' e) (F e)) : RelT (xs.map w).sum (xs.flatMap F') (xs.flatMap F) := by
+  induction xs with
+  | nil => exact RelT.refl []
+  | cons x xs ih =>
+    simp only [List.flatMap_cons, List.map_cons, List.sum_cons]
+    exact (h x List.mem_cons_self).app (ih (fun e he => h e (List.mem_cons_of_mem _ he)))
+
+theorem flatten_flatMap_pair {α : Type} (xs : List α) (f g : α → List Program) :
+    (xs.flatMap (fun e => f e ++ g e)).flatten = xs.flatMap (fun e => (f e).flatten ++ (g e).flatten) := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih => simp only [List.flatMap_cons, List.flatten_append, ih]
+
+/-- The window itself. -/
+theorem window_relT (a b u d f g : Wire) (M : Program)
+    (hud : u ≠ d) (had : a ≠ d) (hbd : b ≠ d) (hau : a ≠ u) (hbu : b ≠ u)
+    (hfd : f ≠ d) (hgd : g ≠ d) (hfu : f ≠ u) (hgu : g ≠ u)
+    (hM : M.all (okI d) = true) (hf : M.all (keepI f) = true) (hg : M.all (keepI g) = true) :
+    RelT 1 (newW a b u d f g M) (oldW a b u d f g M) where
+  run_ex := readout_run a b u d f g M hud had hbd hau hbu hfd hgd hfu hgu hM hf hg
+  mc_eq := by
+    unfold newW oldW
+    cases flipPar d M <;>
+      simp [measurementCount, measurementCount_append, strip_mc] <;> omega
+  tc_eq := by
+    unfold newW oldW
+    cases flipPar d M <;>
+      simp [toffoliCount, toffoliCount_append, strip_tc] <;> omega
+  wires_sub := by
+    have hs := wires_of_mem (strip_mem d M)
+    intro q hq
+    unfold newW at hq
+    unfold oldW
+    cases hx : flipPar d M <;> rw [hx] at hq <;>
+      simp only [Bool.false_eq_true, if_false, if_true, List.nil_append, List.cons_append, wires, Instr.wires,
+        correctionWires, wires_append, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton,
+        Finset.notMem_empty, or_false] at hq ⊢ <;>
+      (have := @hs q; tauto)
+  slots_le := by
+    have hs := strip_slots d M
+    have hc : ∀ (j : Instr) (P : Program), Challenge.gateSlots (j :: P) =
+        Challenge.instructionSlots j + Challenge.gateSlots P := by
+      intro j P; simp [Challenge.gateSlots]
+    unfold newW oldW
+    cases hx : flipPar d M <;> rw [hx] at hs <;>
+      simp only [Bool.false_eq_true, if_false, if_true, List.nil_append, List.cons_append, hc,
+        Challenge.gateSlots_append, Challenge.instructionSlots, List.length_cons, List.length_nil] at hs ⊢ <;>
+      omega
+  phys h := by
+    intro i hi
+    have hMp : GatePhysical M := fun j hj => h j (by unfold oldW; simp [hj])
+    have hX : GatePhysical [Instr.X d] := physicalGateCheck_correct _ rfl
+    have hC : GatePhysical [Instr.CX u d] :=
+      physicalGateCheck_correct _ (by simp [physicalGateCheck, hud])
+    have hm1 : GatePhysical [Instr.measureX d [] [.CZ f g, .CZ a b]] := physicalGateCheck_correct _ rfl
+    have hm2 : GatePhysical [Instr.measureX u [] []] := physicalGateCheck_correct _ rfl
+    unfold newW at hi
+    cases hx : flipPar d M <;> rw [hx] at hi <;>
+      simp only [Bool.false_eq_true, if_false, if_true, List.nil_append, List.cons_append, List.mem_cons] at hi
+    · rcases hi with rfl | rfl | rfl | hi
+      · exact hC _ (List.mem_singleton.mpr rfl)
+      · exact hm1 _ (List.mem_singleton.mpr rfl)
+      · exact hm2 _ (List.mem_singleton.mpr rfl)
+      · exact hMp i (strip_mem d M i hi)
+    · rcases hi with rfl | rfl | rfl | rfl | hi
+      · exact hC _ (List.mem_singleton.mpr rfl)
+      · exact hX _ (List.mem_singleton.mpr rfl)
+      · exact hm1 _ (List.mem_singleton.mpr rfl)
+      · exact hm2 _ (List.mem_singleton.mpr rfl)
+      · exact hMp i (strip_mem d M i hi)
+
+/-- One Boolean check per site: the window at `[i, i + L)` of `Z` and its side conditions. -/
+def siteOK (Z : Program) (i L : Nat) (a b u d f g : Wire) : Bool :=
+  ((Z.drop i).take L == oldW a b u d f g ((Z.drop (i + 3)).take (L - 4))) &&
+  (u != d) && (a != d) && (b != d) && (a != u) && (b != u) && (f != d) && (g != d) && (f != u) && (g != u) &&
+  ((Z.drop (i + 3)).take (L - 4)).all (okI d) && ((Z.drop (i + 3)).take (L - 4)).all (keepI f) &&
+  ((Z.drop (i + 3)).take (L - 4)).all (keepI g)
+
+/-- `Z` with the window at `[i, i + L)` replaced. -/
+def cutAt (Z : Program) (i L : Nat) (a b u d f g : Wire) : Program :=
+  Z.take i ++ (newW a b u d f g ((Z.drop (i + 3)).take (L - 4)) ++ Z.drop (i + L))
+
+theorem site_relT (Z : Program) (i L : Nat) (a b u d f g : Wire)
+    (h : siteOK Z i L a b u d f g = true) : RelT 1 (cutAt Z i L a b u d f g) Z := by
+  simp only [siteOK, Bool.and_eq_true, bne_iff_ne, ne_eq, beq_iff_eq] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hW, hud⟩, had⟩, hbd⟩, hau⟩, hbu⟩, hfd⟩, hgd⟩, hfu⟩, hgu⟩, hM⟩, hf⟩, hg⟩ := h
+  have hwin := window_relT a b u d f g _ hud had hbd hau hbu hfd hgd hfu hgu hM hf hg
+  have hall := (RelT.refl (Z.take i)).app (hwin.app (RelT.refl (Z.drop (i + L))))
+  rw [← hW] at hall
+  have e : Z.take i ++ ((Z.drop i).take L ++ Z.drop (i + L)) = Z := by
+    have e2 : Z.drop (i + L) = (Z.drop i).drop L := by rw [List.drop_drop]
+    rw [e2, List.take_append_drop, List.take_append_drop]
+  rw [e] at hall
+  exact hall.cast (by omega)
+
+/-! ### Table-driven sites (one optional site per piece; `L = 0` means no site) -/
+
+abbrev SiteTab := Nat → Nat × Nat × Wire × Wire × Wire × Wire × Wire × Wire
+
+def edgeW (tab : SiteTab) (k : Nat) : Nat := if (tab k).2.1 = 0 then 0 else 1
+
+def edgeCut (tab : SiteTab) (Z : Program) (k : Nat) : Program :=
+  if (tab k).2.1 = 0 then Z else
+    cutAt Z (tab k).1 (tab k).2.1 (tab k).2.2.1 (tab k).2.2.2.1 (tab k).2.2.2.2.1 (tab k).2.2.2.2.2.1
+      (tab k).2.2.2.2.2.2.1 (tab k).2.2.2.2.2.2.2
+
+def edgeOK (tab : SiteTab) (Z : Program) (k : Nat) : Bool :=
+  ((tab k).2.1 == 0) ||
+    siteOK Z (tab k).1 (tab k).2.1 (tab k).2.2.1 (tab k).2.2.2.1 (tab k).2.2.2.2.1 (tab k).2.2.2.2.2.1
+      (tab k).2.2.2.2.2.2.1 (tab k).2.2.2.2.2.2.2
+
+theorem edgeCut_rel (tab : SiteTab) (Z : Program) (k : Nat) (h : edgeOK tab Z k = true) :
+    RelT (edgeW tab k) (edgeCut tab Z k) Z := by
+  unfold edgeCut edgeW
+  by_cases h0 : (tab k).2.1 = 0
+  · rw [if_pos h0, if_pos h0]; exact RelT.refl _
+  · rw [if_neg h0, if_neg h0]
+    unfold edgeOK at h
+    rw [Bool.or_eq_true] at h
+    rcases h with h | h
+    · exact absurd (beq_iff_eq.mp h) h0
+    · exact site_relT _ _ _ _ _ _ _ _ _ h
+
+/-- The cut piece followed by an untouched block. -/
+theorem edgeCut_app (tab : SiteTab) (Z : Program) (k : Nat) (h : edgeOK tab Z k = true) (B : Program) :
+    RelT (edgeW tab k) (edgeCut tab Z k ++ B) (Z ++ B) :=
+  ((edgeCut_rel tab Z k h).app (RelT.refl B)).cast (Nat.add_zero _)
+
+theorem flatten3 (l : List Program) (h : l.length = 3) : l.flatten = (l.take 2).flatten ++ l.getD 2 [] := by
+  match l, h with
+  | [a, b, c], _ => simp
+
+/-- An `all` check split at `n`: the two halves give the whole list (used to keep each kernel check small). -/
+theorem all_chunk {α : Type} (l : List α) (p : α → Bool) (n : Nat)
+    (h1 : (l.take n).all p = true) (h2 : (l.drop n).all p = true) : l.all p = true := by
+  rw [← List.take_append_drop n l, List.all_append, h1, h2]
+  rfl
+
+end ECDSAAdd.Entrant.ReadoutSwap
+
+end
+
+section
+set_option autoImplicit false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 30000
+
+open private ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR
+  from ECDSAAdd.Submission.Entrant.MainM0
+
+namespace ECDSAAdd.Entrant.W3_Assembly
+open ECDSAAdd Arithmetic Challenge StairPacket
+
+/-- Readout sites of the forward edge pieces, keyed by `InteriorEdge.first`:
+    `(offset, length, a, b, u, d, f, g)`; length `0` means that the piece is left alone. -/
+def roSiteTabF : ReadoutSwap.SiteTab
+  | 225 => (169, 42, 1025, 1570, 1571, 1026, 1556, 316)
+  | 217 => (169, 42, 1017, 1570, 1571, 1018, 1556, 323)
+  | 210 => (169, 42, 1010, 1570, 1571, 1011, 1556, 331)
+  | 202 => (169, 42, 1002, 1570, 1571, 1003, 1556, 338)
+  | 195 => (169, 42, 995, 1570, 1571, 996, 1556, 346)
+  | 187 => (169, 42, 987, 1570, 1571, 988, 1556, 353)
+  | 180 => (169, 42, 980, 1570, 1571, 981, 1556, 361)
+  | 172 => (169, 42, 972, 1570, 1571, 973, 1556, 368)
+  | 162 => (219, 57, 967, 1575, 1576, 968, 1556, 383)
+  | 152 => (219, 57, 957, 1575, 1576, 958, 1556, 393)
+  | 142 => (219, 57, 947, 1575, 1576, 948, 1556, 403)
+  | 132 => (219, 57, 937, 1575, 1576, 938, 1556, 413)
+  | 122 => (219, 57, 927, 1575, 1576, 928, 1556, 423)
+  | 112 => (219, 57, 917, 1575, 1576, 918, 1556, 433)
+  | 102 => (219, 57, 907, 1575, 1576, 908, 1556, 443)
+  | 92 => (219, 57, 897, 1575, 1576, 898, 1556, 453)
+  | 82 => (219, 57, 887, 1575, 1576, 888, 1556, 463)
+  | 72 => (219, 57, 877, 1575, 1576, 878, 1556, 473)
+  | 65 => (169, 42, 865, 1570, 1571, 866, 1556, 476)
+  | 57 => (169, 42, 857, 1570, 1571, 858, 1556, 483)
+  | 50 => (169, 42, 850, 1570, 1571, 851, 1556, 491)
+  | _ => (0, 0, 0, 0, 0, 0, 0, 0)
+
+/-- Readout sites of the reverse edge pieces, keyed by `InteriorEdge.first`:
+    `(offset, length, a, b, u, d, f, g)`; length `0` means that the piece is left alone. -/
+def roSiteTabR : ReadoutSwap.SiteTab
+  | 225 => (277, 18, 1019, 1564, 1565, 1020, 1556, 310)
+  | 217 => (334, 20, 1012, 1565, 1566, 1013, 1556, 318)
+  | 210 => (382, 18, 1004, 1564, 1565, 1005, 1556, 325)
+  | 202 => (439, 20, 997, 1565, 1566, 998, 1556, 333)
+  | 195 => (487, 18, 989, 1564, 1565, 990, 1556, 340)
+  | 187 => (544, 20, 982, 1565, 1566, 983, 1556, 348)
+  | 180 => (592, 18, 974, 1564, 1565, 975, 1556, 355)
+  | 172 => (651, 24, 969, 1567, 1568, 970, 1556, 365)
+  | 162 => (736, 24, 959, 1567, 1568, 960, 1556, 375)
+  | 152 => (806, 24, 949, 1567, 1568, 950, 1556, 385)
+  | 142 => (869, 24, 939, 1567, 1568, 940, 1556, 395)
+  | 132 => (939, 24, 929, 1567, 1568, 930, 1556, 405)
+  | 122 => (942, 24, 919, 1567, 1568, 920, 1556, 415)
+  | 112 => (872, 24, 909, 1567, 1568, 910, 1556, 425)
+  | 102 => (806, 24, 899, 1567, 1568, 900, 1556, 435)
+  | 92 => (736, 24, 889, 1567, 1568, 890, 1556, 445)
+  | 82 => (666, 24, 879, 1567, 1568, 880, 1556, 455)
+  | 72 => (594, 20, 867, 1565, 1566, 868, 1556, 463)
+  | 65 => (526, 18, 859, 1564, 1565, 860, 1556, 470)
+  | 57 => (478, 20, 852, 1565, 1566, 853, 1556, 478)
+  | 50 => (421, 18, 844, 1564, 1565, 845, 1556, 485)
+  | _ => (0, 0, 0, 0, 0, 0, 0, 0)
+
+theorem roOkF_0 : (Shadow20.MergeCut.interiorEdges.take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabF e.newF.flatten e.first) = true := by decide +kernel
+
+theorem roOkF_1 : ((Shadow20.MergeCut.interiorEdges.drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabF e.newF.flatten e.first) = true := by decide +kernel
+
+theorem roOkF_2 : (((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabF e.newF.flatten e.first) = true := by decide +kernel
+
+theorem roOkF_3 : ((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabF e.newF.flatten e.first) = true := by decide +kernel
+
+theorem roOkF_4 : (((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabF e.newF.flatten e.first) = true := by decide +kernel
+
+theorem roOkF_5 : ((((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabF e.newF.flatten e.first) = true := by decide +kernel
+
+theorem roOkF_6 : (((((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabF e.newF.flatten e.first) = true := by decide +kernel
+
+theorem roOkF_7 : ((((((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabF e.newF.flatten e.first) = true := by decide +kernel
+
+theorem roOkF_8 : (((((((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabF e.newF.flatten e.first) = true := by decide +kernel
+
+theorem roOkF_9 : ((((((((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabF e.newF.flatten e.first) = true := by decide +kernel
+
+theorem roOkF_10 : (((((((((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabF e.newF.flatten e.first) = true := by decide +kernel
+
+theorem roOkF_11 : ((((((((((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabF e.newF.flatten e.first) = true := by decide +kernel
+
+theorem roOkF_12 : (((((((((((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabF e.newF.flatten e.first) = true := by decide +kernel
+
+theorem roOkF_13 : ((((((((((((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabF e.newF.flatten e.first) = true := by decide +kernel
+
+theorem roOkF_14 : (((((((((((((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabF e.newF.flatten e.first) = true := by decide +kernel
+
+theorem roOkF_15 : ((((((((((((((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabF e.newF.flatten e.first) = true := by decide +kernel
+
+theorem roOkF_16 : (((((((((((((((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabF e.newF.flatten e.first) = true := by decide +kernel
+
+theorem roOkF_17 : ((((((((((((((((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabF e.newF.flatten e.first) = true := by decide +kernel
+
+theorem roOkF_18 : (((((((((((((((((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabF e.newF.flatten e.first) = true := by decide +kernel
+
+theorem roOkF_19 : ((((((((((((((((((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabF e.newF.flatten e.first) = true := by decide +kernel
+
+theorem roOkF_20 : ((((((((((((((((((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabF e.newF.flatten e.first) = true := by decide +kernel
+
+theorem roOkF_all : Shadow20.MergeCut.interiorEdges.all
+    (fun e => ReadoutSwap.edgeOK roSiteTabF e.newF.flatten e.first) = true :=
+  (ReadoutSwap.all_chunk _ _ 1 roOkF_0 (ReadoutSwap.all_chunk _ _ 1 roOkF_1 (ReadoutSwap.all_chunk _ _ 1 roOkF_2 (ReadoutSwap.all_chunk _ _ 1 roOkF_3 (ReadoutSwap.all_chunk _ _ 1 roOkF_4 (ReadoutSwap.all_chunk _ _ 1 roOkF_5 (ReadoutSwap.all_chunk _ _ 1 roOkF_6 (ReadoutSwap.all_chunk _ _ 1 roOkF_7 (ReadoutSwap.all_chunk _ _ 1 roOkF_8 (ReadoutSwap.all_chunk _ _ 1 roOkF_9 (ReadoutSwap.all_chunk _ _ 1 roOkF_10 (ReadoutSwap.all_chunk _ _ 1 roOkF_11 (ReadoutSwap.all_chunk _ _ 1 roOkF_12 (ReadoutSwap.all_chunk _ _ 1 roOkF_13 (ReadoutSwap.all_chunk _ _ 1 roOkF_14 (ReadoutSwap.all_chunk _ _ 1 roOkF_15 (ReadoutSwap.all_chunk _ _ 1 roOkF_16 (ReadoutSwap.all_chunk _ _ 1 roOkF_17 (ReadoutSwap.all_chunk _ _ 1 roOkF_18 (ReadoutSwap.all_chunk _ _ 1 roOkF_19 roOkF_20))))))))))))))))))))
+
+/-- The last program of a reverse edge piece (it holds the readout window) and the two before it. -/
+def roPieceR (e : Shadow20.MergeCut.InteriorEdge) : Program := e.newR.getD 2 []
+def roHeadR (e : Shadow20.MergeCut.InteriorEdge) : Program := (e.newR.take 2).flatten
+
+theorem roNewR_split (e : Shadow20.MergeCut.InteriorEdge) : e.newR.flatten = roHeadR e ++ roPieceR e :=
+  ReadoutSwap.flatten3 _ rfl
+
+theorem roOkR_0 : (Shadow20.MergeCut.interiorEdges.take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabR (roPieceR e) e.first) = true := by decide +kernel
+
+theorem roOkR_1 : ((Shadow20.MergeCut.interiorEdges.drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabR (roPieceR e) e.first) = true := by decide +kernel
+
+theorem roOkR_2 : (((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabR (roPieceR e) e.first) = true := by decide +kernel
+
+theorem roOkR_3 : ((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabR (roPieceR e) e.first) = true := by decide +kernel
+
+theorem roOkR_4 : (((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabR (roPieceR e) e.first) = true := by decide +kernel
+
+theorem roOkR_5 : ((((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabR (roPieceR e) e.first) = true := by decide +kernel
+
+theorem roOkR_6 : (((((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabR (roPieceR e) e.first) = true := by decide +kernel
+
+theorem roOkR_7 : ((((((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabR (roPieceR e) e.first) = true := by decide +kernel
+
+theorem roOkR_8 : (((((((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabR (roPieceR e) e.first) = true := by decide +kernel
+
+theorem roOkR_9 : ((((((((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabR (roPieceR e) e.first) = true := by decide +kernel
+
+theorem roOkR_10 : (((((((((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabR (roPieceR e) e.first) = true := by decide +kernel
+
+theorem roOkR_11 : ((((((((((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabR (roPieceR e) e.first) = true := by decide +kernel
+
+theorem roOkR_12 : (((((((((((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabR (roPieceR e) e.first) = true := by decide +kernel
+
+theorem roOkR_13 : ((((((((((((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabR (roPieceR e) e.first) = true := by decide +kernel
+
+theorem roOkR_14 : (((((((((((((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabR (roPieceR e) e.first) = true := by decide +kernel
+
+theorem roOkR_15 : ((((((((((((((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabR (roPieceR e) e.first) = true := by decide +kernel
+
+theorem roOkR_16 : (((((((((((((((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabR (roPieceR e) e.first) = true := by decide +kernel
+
+theorem roOkR_17 : ((((((((((((((((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabR (roPieceR e) e.first) = true := by decide +kernel
+
+theorem roOkR_18 : (((((((((((((((((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabR (roPieceR e) e.first) = true := by decide +kernel
+
+theorem roOkR_19 : ((((((((((((((((((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).take 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabR (roPieceR e) e.first) = true := by decide +kernel
+
+theorem roOkR_20 : ((((((((((((((((((((Shadow20.MergeCut.interiorEdges.drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).drop 1).all
+    (fun e => ReadoutSwap.edgeOK roSiteTabR (roPieceR e) e.first) = true := by decide +kernel
+
+theorem roOkR_all : Shadow20.MergeCut.interiorEdges.all
+    (fun e => ReadoutSwap.edgeOK roSiteTabR (roPieceR e) e.first) = true :=
+  (ReadoutSwap.all_chunk _ _ 1 roOkR_0 (ReadoutSwap.all_chunk _ _ 1 roOkR_1 (ReadoutSwap.all_chunk _ _ 1 roOkR_2 (ReadoutSwap.all_chunk _ _ 1 roOkR_3 (ReadoutSwap.all_chunk _ _ 1 roOkR_4 (ReadoutSwap.all_chunk _ _ 1 roOkR_5 (ReadoutSwap.all_chunk _ _ 1 roOkR_6 (ReadoutSwap.all_chunk _ _ 1 roOkR_7 (ReadoutSwap.all_chunk _ _ 1 roOkR_8 (ReadoutSwap.all_chunk _ _ 1 roOkR_9 (ReadoutSwap.all_chunk _ _ 1 roOkR_10 (ReadoutSwap.all_chunk _ _ 1 roOkR_11 (ReadoutSwap.all_chunk _ _ 1 roOkR_12 (ReadoutSwap.all_chunk _ _ 1 roOkR_13 (ReadoutSwap.all_chunk _ _ 1 roOkR_14 (ReadoutSwap.all_chunk _ _ 1 roOkR_15 (ReadoutSwap.all_chunk _ _ 1 roOkR_16 (ReadoutSwap.all_chunk _ _ 1 roOkR_17 (ReadoutSwap.all_chunk _ _ 1 roOkR_18 (ReadoutSwap.all_chunk _ _ 1 roOkR_19 roOkR_20))))))))))))))))))))
+
+/-- The walk prefix with the readout window of `portalC 45` at `[219, 264)` moved (`-1 T`). -/
+def roCutPrefixF (dd : Bool) : Program :=
+  ReadoutSwap.cutAt (Shadow20.MergeCut.interiorPrefixF dd).flatten 219 45 1042 1569 1570 1043 1804 318
+
+theorem roCutPrefixF_rel (dd : Bool) : ReadoutSwap.RelT 1 (roCutPrefixF dd) (Shadow20.MergeCut.interiorPrefixF dd).flatten := by
+  cases dd
+  · exact ReadoutSwap.site_relT _ _ _ _ _ _ _ _ _ (by decide +kernel)
+  · exact ReadoutSwap.site_relT _ _ _ _ _ _ _ _ _ (by decide +kernel)
+
+end ECDSAAdd.Entrant.W3_Assembly
+
+end
