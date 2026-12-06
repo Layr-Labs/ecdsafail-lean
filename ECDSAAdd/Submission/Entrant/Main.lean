@@ -25827,15 +25827,63 @@ def unpack395BodyG0 : Program :=
 def relocate87_1524 : Program := renameProgram (rowSwapPerm 87) (StairPhysicalLayout.relocate 87)
 def unrelocate87_1524 : Program := renameProgram (rowSwapPerm 87) (StairPhysicalLayout.unrelocate 87)
 
+/-- Packed lengths at checkpoint 425 are at most 86. The bit of weight 64
+    and the lower-six-bit threshold 53 cannot both be set on that domain. -/
+def lengthGe53 : Program :=
+  W4_ShadowCodecBridge.constGeUncond layout425Field 64 51 f4_425F ++
+    [.CX (layout425Field.A 6) f4_425F]
+
+theorem lengthGe53_run (s : State) (m : List Bool)
+    (hclean : ∀ q ∈ W4_ShadowCodec.reg layout425Field.C 7, s.basis q = false)
+    (hbound : W4_ShadowCodec.regValue (W4_ShadowCodec.reg layout425Field.A 7) s.basis ≤ 86) :
+    let out := run lengthGe53 m s
+    out.phase = s.phase ∧
+    out.basis f4_425F = (s.basis f4_425F ^^ decide (53 ≤
+      W4_ShadowCodec.regValue (W4_ShadowCodec.reg layout425Field.A (W4_ShadowCodec.bitWidth 87)) s.basis)) ∧
+    (∀ q, q ≠ f4_425F → out.basis q = s.basis q) := by
+  have hsub : ∀ q ∈ W4_ShadowCodec.reg layout425Field.C 6,
+      q ∈ W4_ShadowCodec.reg layout425Field.C 7 := by decide +kernel
+  have hc := W4_ShadowCodecBridge.constGeUncond_run layout425Field 64 51 f4_425F s m
+    (by decide) (by decide +kernel) (fun q hq => hclean q (hsub q hq))
+  let lo := W4_ShadowCodec.regValue (W4_ShadowCodec.reg layout425Field.A 6) s.basis
+  let hi := s.basis (layout425Field.A 6)
+  have he : W4_ShadowCodec.regValue (W4_ShadowCodec.reg layout425Field.A 7) s.basis =
+      lo + 64 * hi.toNat := by
+    rw [show W4_ShadowCodec.reg layout425Field.A 7 =
+        W4_ShadowCodec.reg layout425Field.A 6 ++ [layout425Field.A 6] from rfl,
+      W4_ShadowCodec.regValue_append, W4_ShadowCodec.reg_length]
+    simp [lo, hi, W4_ShadowCodec.regValue]
+  have hbit : (decide (53 ≤ lo) ^^ hi) = decide (53 ≤ lo + 64 * hi.toNat) := by
+    rw [he] at hbound
+    cases h : hi <;> simp_all
+    omega
+  let mid := run (W4_ShadowCodecBridge.constGeUncond layout425Field 64 51 f4_425F) m s
+  change mid.phase = s.phase ∧ mid.basis f4_425F = (s.basis f4_425F ^^ decide (53 ≤ lo)) ∧
+    (∀ q, q ≠ f4_425F → mid.basis q = s.basis q) at hc
+  dsimp only
+  rw [lengthGe53, ECDSAAdd.run_append, ECDSAAdd.run_take]
+  change mid.phase = s.phase ∧
+    (writeBit mid.basis f4_425F (mid.basis f4_425F ^^ mid.basis (layout425Field.A 6))) f4_425F =
+      (s.basis f4_425F ^^ decide (53 ≤ W4_ShadowCodec.regValue (W4_ShadowCodec.reg layout425Field.A 7) s.basis)) ∧ _
+  refine ⟨hc.1, ?_, ?_⟩
+  · rw [writeBit, Function.update_self, hc.2.1, hc.2.2 (layout425Field.A 6) (by decide +kernel),
+        he, Bool.xor_assoc]
+    exact congrArg (fun b => s.basis f4_425F ^^ b) hbit
+  · intro q hq
+    exact (Function.update_of_ne hq _ _).trans (hc.2.2 q hq)
+
+theorem lengthGe53_wires : wires lengthGe53 ⊆
+    wires (W4_ShadowCodecBridge.constGeUncond layout425Field 87 51 f4_425F) := by decide +kernel
+
 def pack425BodyG0 : Program :=
   shadowPack0bPreG0 layout425Field 87 51 f3_425F f4_425F sgn_425F ++
   packDec codecLayout425 87 ++
-  W4_ShadowCodecBridge.constGeUncond layout425Field 87 51 f4_425F ++
+  lengthGe53 ++
   relocate87_1524
 
 def unpack425BodyG0 : Program :=
   unrelocate87_1524 ++
-  W4_ShadowCodecBridge.constGeUncond layout425Field 87 51 f4_425F ++
+  lengthGe53 ++
   unpackDecOptWithHigh codecLayout425 87 (StairCodec.high87Program codecLayout425) ++
   W4_ShadowCodecBridge.shadowUnpack0bPostG0 layout425Field 87 51 f3_425F f4_425F sgn_425F
 
@@ -36132,19 +36180,22 @@ theorem pack425BodyG0_spec (u v : Nat) (σ : Bool) (h : SkywalkAny 87 51 u v σ)
   rw [hs2] at hp2 ⊢
   clear hs2 m2
   rw [run_append]
-  set m3 := mR2.take (measurementCount (W4_ShadowCodecBridge.constGeUncond layout425Field 87 51 f4_425F))
-  set m4 := mR2.drop (measurementCount (W4_ShadowCodecBridge.constGeUncond layout425Field 87 51 f4_425F))
+  set m3 := mR2.take (measurementCount lengthGe53)
+  set m4 := mR2.drop (measurementCount lengthGe53)
   have hdec_C7 : ∀ q ∈ W4_ShadowCodec.reg layout425Field.C 7, s2.basis q = false :=
     fun q hq => hp2.2.1.2.2.2.2.2 q (dec_C7_425 q hq)
-  have hp3 := W4_ShadowCodecBridge.constGeUncond_run layout425Field 87 51 f4_425F s2 m3
-    (by decide) sites425_sub_nodup.2.1 hdec_C7
-  obtain ⟨s3, hs3⟩ : ∃ z, run (W4_ShadowCodecBridge.constGeUncond layout425Field 87 51 f4_425F) m3 s2 = z := ⟨_, rfl⟩
-  rw [hs3] at hp3 ⊢
-  clear hs3 m3
   have hs2_A : W4_ShadowCodec.regValue (W4_ShadowCodec.reg layout425Field.A 7) s2.basis =
       W4_ShadowCodec.bitLen (u - σ.toNat) := by
     rw [shadow_reg_eq_codec_reg, shadow_regValue_eq_codec]
     exact hp2.2.1.1.trans (natBitLength_eq_bitLen _)
+  have hp3 := lengthGe53_run s2 m3 hdec_C7 (by
+      have hlen := StairCodec.domain_w_bitLength_le 87 u v σ h.toCodecDomain
+      change StairCodec.natBitLength (u - σ.toNat) ≤ 86 at hlen
+      rw [hs2_A, ← natBitLength_eq_bitLen]
+      exact hlen)
+  obtain ⟨s3, hs3⟩ : ∃ z, run lengthGe53 m3 s2 = z := ⟨_, rfl⟩
+  rw [hs3] at hp3 ⊢
+  clear hs3 m3
   have hs3_F4 : s3.basis f4_425F = false := by
     have hbw : W4_ShadowCodec.bitWidth 87 = 7 := by decide
     rw [hp3.2.1, hbw, hp2.2.2 f4_425F hflags_not_dec.2.1, hp1.2.2.2.1, hs2_A, Bool.xor_self]
@@ -36248,15 +36299,22 @@ theorem unpack425BodyG0_spec (u v : Nat) (σ : Bool) (h : SkywalkAny 87 51 u v �
   rw [hs1] at hp1 ⊢
   clear hs1
   rw [run_append]
-  set m2 := m.take (measurementCount (W4_ShadowCodecBridge.constGeUncond layout425Field 87 51 f4_425F))
-  set mR2 := m.drop (measurementCount (W4_ShadowCodecBridge.constGeUncond layout425Field 87 51 f4_425F))
+  set m2 := m.take (measurementCount lengthGe53)
+  set mR2 := m.drop (measurementCount lengthGe53)
   have hs1_C0 : ∀ q ∈ W4_ShadowCodec.reg layout425Field.C 53, s1.basis q = false := fun q hq => by
     obtain ⟨_, _, _, hS, hD⟩ := parts425_sep q (List.mem_append_right _ hq)
     rw [hp1.2.2 q (not_mem_rel87 hS hD).2, hrest.hC0 q hq]
-  have hp2 := W4_ShadowCodecBridge.constGeUncond_run layout425Field 87 51 f4_425F s1 m2
-    (by decide) sites425_sub_nodup.2.1 (fun q hq => hs1_C0 q (by
-      rw [reg_split_at layout425Field.C 53 7 (by decide)]; exact List.mem_append_left _ hq))
-  obtain ⟨s2, hs2⟩ : ∃ z, run (W4_ShadowCodecBridge.constGeUncond layout425Field 87 51 f4_425F) m2 s1 = z := ⟨_, rfl⟩
+  have hs1_A : W4_ShadowCodec.regValue (W4_ShadowCodec.reg layout425Field.A 7) s1.basis = W4_ShadowCodec.bitLen (u - σ.toNat) := by
+    rw [W4_ShadowCodec.regValue_congr _ (fun q hq => by
+      obtain ⟨_, _, _, hS, hD⟩ := parts425_sep q (List.mem_append_left _ hq)
+      exact hp1.2.2 q (not_mem_rel87 hS hD).2), shadow_reg_eq_codec_reg, shadow_regValue_eq_codec, hrest.hA]
+  have hp2 := lengthGe53_run s1 m2 (fun q hq => hs1_C0 q (by
+      rw [reg_split_at layout425Field.C 53 7 (by decide)]; exact List.mem_append_left _ hq)) (by
+      have hlen := StairCodec.domain_w_bitLength_le 87 u v σ h.toCodecDomain
+      change StairCodec.natBitLength (u - σ.toNat) ≤ 86 at hlen
+      rw [hs1_A, ← natBitLength_eq_bitLen]
+      exact hlen)
+  obtain ⟨s2, hs2⟩ : ∃ z, run lengthGe53 m2 s1 = z := ⟨_, rfl⟩
   rw [hs2] at hp2 ⊢
   clear hs2 m2
   have hs2_cc : CompactCodeDec codecLayout425 87 u v σ s2.basis := by
@@ -36327,10 +36385,6 @@ theorem unpack425BodyG0_spec (u v : Nat) (σ : Bool) (h : SkywalkAny 87 51 u v �
     rw [hp3.2.2.2.2.2 f3_425F hflags_not_dec.1, hp2.2.2 f3_425F flags425_sep.1,
         hp1.2.2 f3_425F (not_mem_rel87 flags425_sep.2.2.2.1 flags425_sep.2.2.2.2.1).2, hrest.hF3]
   have hs3_F4 : s3.basis f4_425F = decide (53 ≤ W4_ShadowCodec.bitLen (u - σ.toNat)) := by
-    have hs1_A : W4_ShadowCodec.regValue (W4_ShadowCodec.reg layout425Field.A 7) s1.basis = W4_ShadowCodec.bitLen (u - σ.toNat) := by
-      rw [W4_ShadowCodec.regValue_congr _ (fun q hq => by
-        obtain ⟨_, _, _, hS, hD⟩ := parts425_sep q (List.mem_append_left _ hq)
-        exact hp1.2.2 q (not_mem_rel87 hS hD).2), shadow_reg_eq_codec_reg, shadow_regValue_eq_codec, hrest.hA]
     have hbw : W4_ShadowCodec.bitWidth 87 = 7 := by decide
     rw [hp3.2.2.2.2.2 f4_425F hflags_not_dec.2.1, hp2.2.1, hbw,
         hp1.2.2 f4_425F (not_mem_rel87 flags425_sep.2.2.2.2.2.1 flags425_sep.2.2.2.2.2.2.1).2,
@@ -42690,7 +42744,7 @@ set_option linter.constructorNameAsVariable false
 # Conditional `Challenge.Certificate`, and Seam-395 / Seam-425 Operational Bridge
 
 Self-contained certification module for `entryQ1524Seam450` on accepted `late450` (`774dc02`, `Q = 1,524`).
-- `boundsQ1524Seam450 := ⟨2021772, 1462294, 1524, 72000000⟩` (`Score = 3,081,180,528`, `-694 T, -652 M` vs `late450`).
+- `boundsQ1524Seam450 := ⟨2021768, 1462290, 1524, 72000000⟩` (`Score = 3,081,174,432`, `-698 T, -656 M` vs `late450`).
 - Parameterized by `sq : SquareStage` (`certificateOfSq`) so BOTH `sqBStage450` (`rc_credit = 1`) and
   `sqToom4Stage450` (`rc_credit = 0`) instantiate cleanly.
 - Operational proofs are parameterized cleanly by `SeamKernels450` (and bridged with `0 sorry` from
@@ -42776,9 +42830,9 @@ def mulBodySeam : Program :=
 def multiplySeamRaw (k : Nat) : Program :=
   mulBodySeam ++ Stair44PointMap.switchX (phasePlace (ParityXExitInverse23Kernel.x1N k))
 
-/-- Final `l450-seam` resource bounds (`Q = 1,524`, `T ≤ 2,021,772`, `M ≤ 1,462,294`, `S ≤ 72,000,000`):
-    `Q × T = 3,081,180,528` (`-694 T`, `-652 M` vs accepted `late450`). -/
-def boundsQ1524Seam450 : Challenge.Bounds := ⟨2021772, 1462294, 1524, 72000000⟩
+/-- Final `l450-seam` resource bounds (`Q = 1,524`, `T ≤ 2,021,768`, `M ≤ 1,462,290`, `S ≤ 72,000,000`):
+    `Q × T = 3,081,174,432` (`-698 T`, `-656 M` vs accepted `late450`). -/
+def boundsQ1524Seam450 : Challenge.Bounds := ⟨2021768, 1462290, 1524, 72000000⟩
 
 /-- Master locality transfer: if `P` and `Q` have wires inside `S`, states `a` and `u` agree on `S`,
     and `run P mP u = run Q mQ u`, then `run P mP a = run Q mQ a` bit-for-bit on every wire and phase. -/
@@ -43428,7 +43482,7 @@ private theorem pack425BodyG0_static :
   have hpre_c := checked_of_list_sub hpre_w bodySites_mask_checks.2.2.2.1 hpre_p
   have hdec_c := checked_of_list_sub (packDec_wires_sub codecLayout425 87 (by decide) decSites425_nodup_cert)
     bodySites_mask_checks.2.2.2.2 (packDec_physical codecLayout425 87 (by decide) decSites425_nodup_cert)
-  have hge_c : W4_Hosted450Primitives.Checked (constGeUncond layout425Field 87 51 f4_425F) :=
+  have hge_c : W4_Hosted450Primitives.Checked lengthGe53 :=
     checked_of_physBool_seam (by decide +kernel) (by decide +kernel)
   unfold pack425BodyG0
   exact ((hpre_c.append hdec_c).append hge_c).append relocate87_1524_checked.1
@@ -43478,7 +43532,7 @@ private theorem unpack425BodyG0_static :
     (unpackDecOptWithHigh_wires_sub codecLayout425 87 _ (by decide) (StairCodec.high87_wires codecLayout425))
     bodySites_mask_checks.2.2.2.2
     (unpackDecOptWithHigh_physical codecLayout425 87 _ (by decide) decSites425_nodup_cert hhi_p)
-  have hge_c : W4_Hosted450Primitives.Checked (constGeUncond layout425Field 87 51 f4_425F) :=
+  have hge_c : W4_Hosted450Primitives.Checked lengthGe53 :=
     checked_of_physBool_seam (by decide +kernel) (by decide +kernel)
   unfold unpack425BodyG0
   exact ((relocate87_1524_checked.2.append hge_c).append hdec_c).append hpost_c
@@ -44785,8 +44839,8 @@ private theorem unpackDecOpt_cost_395_425 :
 private theorem bodies_395_425_cost :
     cost pack395BodyG0 = (334, 417, 4236) ∧
     cost unpack395BodyG0 = (396, 334, 3919) ∧
-    cost pack425BodyG0 = (246, 314, 3122) ∧
-    cost unpack425BodyG0 = (292, 246, 2866) := by
+    cost pack425BodyG0 = (245, 313, 3110) ∧
+    cost unpack425BodyG0 = (291, 245, 2854) := by
   have hpre3 := shadowPack0bPreG0_cost layout395Field 117 66 f3_395F f4_395F sgn_395F (by decide)
   have hpost3 := shadowUnpack0bPostG0_cost layout395Field 117 66 f3_395F f4_395F sgn_395F (by decide)
   have hpre4 := shadowPack0bPreG0_cost layout425Field 87 51 f3_425F f4_425F sgn_425F (by decide)
@@ -44802,7 +44856,7 @@ private theorem bodies_395_425_cost :
   have hud4 := cost_eq_triple hud.2
   have hge3 : cost (constGeUncond layout395Field 117 66 f4_395F) = (4, 4, 43) := by
     rw [← count_eq_cost]; decide +kernel
-  have hge4 : cost (constGeUncond layout425Field 87 51 f4_425F) = (6, 6, 49) := by
+  have hge4 : cost lengthGe53 = (5, 5, 37) := by
     rw [← count_eq_cost]; decide +kernel
   have hge3' := cost_eq_triple hge3
   have hge4' := cost_eq_triple hge4
@@ -44912,8 +44966,8 @@ private theorem seam_leaf_costs_425 :
     cost move87To117 = (0, 0, 20) ∧
     cost move117To87Full = (0, 0, 26) ∧
     cost move87To117Full = (0, 0, 26) ∧
-    cost pack425BodyG0 = (246, 314, 3122) ∧
-    cost unpack425BodyG0 = (292, 246, 2866) ∧
+    cost pack425BodyG0 = (245, 313, 3110) ∧
+    cost unpack425BodyG0 = (291, 245, 2854) ∧
     cost (TailB3.dropCtl 440 (Shadow20.MixedFredCut425.portalC 425)) = (107, 141, 762) ∧
     cost (TailB3.dropCtl 440 (Shadow20.MixedFredCut425.portalInvC 425)) = (142, 106, 727) := by
   have hb := leafBatch_SC
@@ -45046,9 +45100,9 @@ attribute [local irreducible] toffoliCount measurementCount Challenge.gateSlots 
   pack117Full unpack117Full pack395BodyG0 unpack395BodyG0 pack425BodyG0 unpack425BodyG0
   StairPhysicalPrimitives.pack StairPhysicalPrimitives.unpack in
 private theorem cutRow395Div_Seam_counts (P : Program) :
-    toffoliCount (cutRow395Div_Seam P) + 242 = toffoliCount (cutRow395Div P) ∧
-    measurementCount (cutRow395Div_Seam P) + 163 = measurementCount (cutRow395Div P) ∧
-    Challenge.gateSlots (cutRow395Div_Seam P) + 1513 = Challenge.gateSlots (cutRow395Div P) := by
+    toffoliCount (cutRow395Div_Seam P) + 243 = toffoliCount (cutRow395Div P) ∧
+    measurementCount (cutRow395Div_Seam P) + 164 = measurementCount (cutRow395Div P) ∧
+    Challenge.gateSlots (cutRow395Div_Seam P) + 1525 = Challenge.gateSlots (cutRow395Div P) := by
   obtain ⟨_, _, _, _, _, _, _, _, _, c_un0, _, c_unS⟩ := seam_leaf_costs_395
   obtain ⟨c_p395, _, c_e2, _, c_d410, _, c_piM, c_tT, _, _, c_o42, c_pf, _, c_m0, _, c_mS, _, c_pk425, _, _, _⟩ :=
     seam_leaf_costs_425
@@ -45098,9 +45152,9 @@ attribute [local irreducible] toffoliCount measurementCount Challenge.gateSlots 
   pack117Full unpack117Full pack395BodyG0 unpack395BodyG0 pack425BodyG0 unpack425BodyG0
   StairPhysicalPrimitives.pack StairPhysicalPrimitives.unpack in
 private theorem cutRow395Mul_Seam_counts (P : Program) :
-    toffoliCount (cutRow395Mul_Seam P) + 220 = toffoliCount (cutRow395Mul P) ∧
-    measurementCount (cutRow395Mul_Seam P) + 163 = measurementCount (cutRow395Mul P) ∧
-    Challenge.gateSlots (cutRow395Mul_Seam P) + 1511 = Challenge.gateSlots (cutRow395Mul P) := by
+    toffoliCount (cutRow395Mul_Seam P) + 221 = toffoliCount (cutRow395Mul P) ∧
+    measurementCount (cutRow395Mul_Seam P) + 164 = measurementCount (cutRow395Mul P) ∧
+    Challenge.gateSlots (cutRow395Mul_Seam P) + 1523 = Challenge.gateSlots (cutRow395Mul P) := by
   obtain ⟨_, _, _, _, _, _, _, _, c_pk0, _, c_pkS, _⟩ := seam_leaf_costs_395
   obtain ⟨_, c_pi395, _, c_e2i, _, c_d410i, _, _, c_hT, c_pD, c_o42, _, c_upf, _, c_m0, _, c_mS, _, c_un425, _, _⟩ :=
     seam_leaf_costs_425
@@ -45145,9 +45199,9 @@ attribute [local irreducible] toffoliCount measurementCount Challenge.gateSlots 
   PackCutTrip.E138 PackCutExit.D26 archivePacketsF archivePacketsR
   pack425BodyG0 unpack425BodyG0 StairPhysicalPrimitives.pack StairPhysicalPrimitives.unpack in
 private theorem archiveRow450Div_Seam_counts :
-    toffoliCount archiveRow450Div_Seam + 65 = toffoliCount archiveRow450Div ∧
-    measurementCount archiveRow450Div_Seam + 66 = measurementCount archiveRow450Div ∧
-    Challenge.gateSlots archiveRow450Div_Seam + 622 = Challenge.gateSlots archiveRow450Div := by
+    toffoliCount archiveRow450Div_Seam + 66 = toffoliCount archiveRow450Div ∧
+    measurementCount archiveRow450Div_Seam + 67 = measurementCount archiveRow450Div ∧
+    Challenge.gateSlots archiveRow450Div_Seam + 634 = Challenge.gateSlots archiveRow450Div := by
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, c_un425, c_p425, _⟩ := seam_leaf_costs_425
   have hchk := W4_Hosted450CoreCosts.checkpoint_costs
   have hun87 := cost_eq_triple hchk.1
@@ -45165,9 +45219,9 @@ attribute [local irreducible] toffoliCount measurementCount Challenge.gateSlots 
   PackCutTrip.E138 PackCutExit.D26 archivePacketsF archivePacketsR
   pack425BodyG0 unpack425BodyG0 StairPhysicalPrimitives.pack StairPhysicalPrimitives.unpack in
 private theorem archiveRow450Mul_Seam_counts :
-    toffoliCount archiveRow450Mul_Seam + 66 = toffoliCount archiveRow450Mul ∧
-    measurementCount archiveRow450Mul_Seam + 65 = measurementCount archiveRow450Mul ∧
-    Challenge.gateSlots archiveRow450Mul_Seam + 623 = Challenge.gateSlots archiveRow450Mul := by
+    toffoliCount archiveRow450Mul_Seam + 67 = toffoliCount archiveRow450Mul ∧
+    measurementCount archiveRow450Mul_Seam + 66 = measurementCount archiveRow450Mul ∧
+    Challenge.gateSlots archiveRow450Mul_Seam + 635 = Challenge.gateSlots archiveRow450Mul := by
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, c_pk425, _, _, c_pi425⟩ := seam_leaf_costs_425
   have hchk := W4_Hosted450CoreCosts.checkpoint_costs
   have hpk87 := cost_eq_triple hchk.2.1
@@ -45191,9 +45245,9 @@ attribute [local irreducible] toffoliCount measurementCount Challenge.gateSlots 
   walkFalse450ExtR walkFalse450ExtF FrontierEntry1591NativeH.inverse exitX1524
   row395PacketsDiv row395PacketsMul in
 theorem divide_replace_Seam :
-    toffoliCount divideQ1524Seam450 + 525 = toffoliCount W4_Q1524Cut450Hosted.divide ∧
-    measurementCount divideQ1524Seam450 + 326 = measurementCount W4_Q1524Cut450Hosted.divide ∧
-    Challenge.gateSlots divideQ1524Seam450 + 3295 = Challenge.gateSlots W4_Q1524Cut450Hosted.divide := by
+    toffoliCount divideQ1524Seam450 + 527 = toffoliCount W4_Q1524Cut450Hosted.divide ∧
+    measurementCount divideQ1524Seam450 + 328 = measurementCount W4_Q1524Cut450Hosted.divide ∧
+    Challenge.gateSlots divideQ1524Seam450 + 3319 = Challenge.gateSlots W4_Q1524Cut450Hosted.divide := by
   have h1 := walkTrue395F_Seam_counts_cert
   have h2 := firstPack395Tail_Seam_counts_cert
   have h3 := cutRow395Div_Seam_counts row395PacketsDiv
@@ -45218,9 +45272,9 @@ attribute [local irreducible] toffoliCount measurementCount Challenge.gateSlots 
   walkFalse450ExtR walkFalse450ExtF FrontierEntry1591NativeH.inverse exitX1524
   row395PacketsDiv row395PacketsMul in
 theorem multiply_replace_Seam (k : Nat) :
-    toffoliCount (multiplyQ1524Seam450 k) + 524 = toffoliCount (W4_Q1524Cut450Hosted.multiply k) ∧
-    measurementCount (multiplyQ1524Seam450 k) + 326 = measurementCount (W4_Q1524Cut450Hosted.multiply k) ∧
-    Challenge.gateSlots (multiplyQ1524Seam450 k) + 3294 = Challenge.gateSlots (W4_Q1524Cut450Hosted.multiply k) := by
+    toffoliCount (multiplyQ1524Seam450 k) + 526 = toffoliCount (W4_Q1524Cut450Hosted.multiply k) ∧
+    measurementCount (multiplyQ1524Seam450 k) + 328 = measurementCount (W4_Q1524Cut450Hosted.multiply k) ∧
+    Challenge.gateSlots (multiplyQ1524Seam450 k) + 3318 = Challenge.gateSlots (W4_Q1524Cut450Hosted.multiply k) := by
   have h1 := walkTrue395R_Seam_counts_cert
   have h2 := firstUnpack395Head_Seam_counts_cert
   have h3 := cutRow395Mul_Seam_counts row395PacketsMul
@@ -45234,10 +45288,10 @@ theorem multiply_replace_Seam (k : Nat) :
   exact ⟨by omega, by omega, by omega⟩
 
 theorem div_mul_counts_Seam (k : Nat) :
-    toffoliCount divideQ1524Seam450 + toffoliCount (multiplyQ1524Seam450 k) + 1103 ≤
+    toffoliCount divideQ1524Seam450 + toffoliCount (multiplyQ1524Seam450 k) + 1107 ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
         toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 16183 ∧
-    measurementCount divideQ1524Seam450 + measurementCount (multiplyQ1524Seam450 k) + 652 ≤
+    measurementCount divideQ1524Seam450 + measurementCount (multiplyQ1524Seam450 k) + 656 ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
         measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 17286 ∧
     Challenge.gateSlots divideQ1524Seam450 + Challenge.gateSlots (multiplyQ1524Seam450 k) +
@@ -46050,8 +46104,8 @@ private theorem entryQ1524Seam_physical_cert (sq : SquareStage) (C : Point) :
 
 private theorem entryQ1524Seam_tm_le_cert (sq : SquareStage) (rc_credit Tbound Mbound : Nat)
     (hrc : ∀ k : Fp, rc_credit ≤ Baselines.repeatedControls (sq.sqProg k))
-    (hT : 2022822 - 72 + sq.deltaT - 1049 - rc_credit ≤ Tbound)
-    (hM : 1462946 + sq.deltaM - 652 ≤ Mbound) (C : Point) :
+    (hT : 2022822 - 72 + sq.deltaT - 1053 - rc_credit ≤ Tbound)
+    (hM : 1462946 + sq.deltaM - 656 ≤ Mbound) (C : Point) :
     toffoliCount (entryQ1524Seam450 sq C) ≤ Tbound ∧
     measurementCount (entryQ1524Seam450 sq C) ≤ Mbound := by
   have h0 := StairPacket.WindowParityCaller.metricsNC C
@@ -46081,7 +46135,7 @@ private theorem entryQ1524Seam_tm_le_cert (sq : SquareStage) (rc_credit Tbound M
         simp only [finiteQ1524Seam450, SquareOdd.rc_append]
         omega
       exact hf.trans (SquareOdd.rc_rename _ _)
-    have hT_raw : toffoliCount (programQ1524Seam450 sq (.some hc)) ≤ 2022822 - 72 + sq.deltaT - 1049 := by
+    have hT_raw : toffoliCount (programQ1524Seam450 sq (.some hc)) ≤ 2022822 - 72 + sq.deltaT - 1053 := by
       simp only [programQ1524Seam450, finiteQ1524Seam450, borrowGenericQ1524Seam450, genericQ1524Seam450,
         StairPacket.WindowParityCaller.programNC, StairPacket.WindowParityCaller.finiteNC,
         StairPacket.WindowParityCaller.borrowGenericNC, StairPacket.WindowParityCaller.genericNC,
@@ -46154,8 +46208,8 @@ include kernels
     and `sqToom4Stage450` cleanly). -/
 theorem certificateOfSq (sq : SquareStage) (rc_credit Tbound Mbound : Nat)
     (hrc : ∀ k : Fp, rc_credit ≤ Baselines.repeatedControls (sq.sqProg k))
-    (hT : 2022822 - 72 + sq.deltaT - 1049 - rc_credit ≤ Tbound)
-    (hM : 1462946 + sq.deltaM - 652 ≤ Mbound)
+    (hT : 2022822 - 72 + sq.deltaT - 1053 - rc_credit ≤ Tbound)
+    (hM : 1462946 + sq.deltaM - 656 ≤ Mbound)
     (hS : sq.deltaSlots ≤ 5490550 + 6589) :
     Challenge.Certificate (entryQ1524Seam450 sq) ⟨Tbound, Mbound, 1524, 72000000⟩ where
   correct C b R := (Baselines.normalize_triple _ _ _).mpr (semanticQ1524Seam_cert sq C b R)
@@ -46166,10 +46220,10 @@ theorem certificateOfSq (sq : SquareStage) (rc_credit Tbound Mbound : Nat)
   gateSlots_le C := entryQ1524Seam_slots_le_cert sq hS C
 
 /-- Final `l450-seam` certificate with `sqBStage450`:
-    `Q = 1,524, T ≤ 2,021,772, M ≤ 1,462,294, S ≤ 72,000,000` (`Score = 3,081,180,528`, `-694 T`). -/
+    `Q = 1,524, T ≤ 2,021,768, M ≤ 1,462,290, S ≤ 72,000,000` (`Score = 3,081,174,432`, `-698 T`). -/
 theorem certificateQ1524Seam450 :
     Challenge.Certificate (entryQ1524Seam450 W3_ContractsC.sqBStage450) boundsQ1524Seam450 :=
-  certificateOfSq W3_ContractsC.sqBStage450 1 2021772 1462294
+  certificateOfSq W3_ContractsC.sqBStage450 1 2021768 1462290
     W3_SquareB.squareQ1524B_rc (by decide) (by decide) (by decide)
 
 end CertAssembly
@@ -46339,7 +46393,7 @@ private def coverTargets_SC : List Wire :=
 
 /-- The small seam pieces whose wires are checked directly. -/
 private def coverProg_SC : Program :=
-  W4_ShadowCodecBridge.constGeUncond layout425Field 87 51 f4_425F ++
+  lengthGe53 ++
     (moveWire (dSite117 91) f3_425F ++ (moveWire (dSite117 92) f4_425F ++
       (moveWire (dSite117 93) sgn_425F ++ renameProgram phiSeg117 parkFlags425Seg)))
 
@@ -46476,7 +46530,7 @@ private theorem seamCover_SC :
     List.mem_append_right _ (List.mem_append_right _ (List.mem_append_left _ hi))
   have inCover3 : ∀ i ∈ moveWire (dSite117 93) sgn_425F, i ∈ coverProg_SC := fun i hi =>
     List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _ (List.mem_append_left _ hi)))
-  have inCoverG : ∀ i ∈ W4_ShadowCodecBridge.constGeUncond layout425Field 87 51 f4_425F, i ∈ coverProg_SC :=
+  have inCoverG : ∀ i ∈ lengthGe53, i ∈ coverProg_SC :=
     fun i hi => List.mem_append_left _ hi
   have inCoverP : ∀ i ∈ renameProgram phiSeg117 parkFlags425Seg, i ∈ coverProg_SC := fun i hi =>
     List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _ hi)))
@@ -47090,10 +47144,10 @@ private theorem constGeUncond_wires_bounded (L : W4_ShadowCodec.Layout) (B m : N
 
 attribute [local irreducible] wires W4_ShadowCodec.reg W4_L450_Seam.preSites425 in
 private theorem constGe425_wires_sub (q : Wire)
-    (hq : q ∈ wires (W4_ShadowCodecBridge.constGeUncond layout425Field 87 51 f4_425F)) :
+    (hq : q ∈ wires lengthGe53) :
     q ∈ W4_L450_Seam.preSites425 ∨ q ∈ W4_ShadowCodec.reg layout425Field.A 7 := by
   have hbw : W4_ShadowCodec.bitWidth 87 = 7 := by decide
-  have h := constGeUncond_wires_bounded layout425Field 87 51 f4_425F q hq
+  have h := constGeUncond_wires_bounded layout425Field 87 51 f4_425F q (lengthGe53_wires hq)
   rw [hbw] at h
   rcases h with rfl | hA | hC
   · exact Or.inl (by unfold W4_L450_Seam.preSites425; simp)
