@@ -48254,3 +48254,128 @@ end ECDSAAdd.Entrant.W3_Assembly
 end
 end
 
+/-! ## Readout-moving cut: the `newR` sites of the 21 MergeCut interior edges -/
+
+section
+/-! Readout cuts in the W3 walks, checked once per interior edge (the edge pieces do not depend on `d`). -/
+
+set_option autoImplicit false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 100000
+
+open private ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR
+  from ECDSAAdd.Submission.Entrant.MainM0
+
+namespace ECDSAAdd.Entrant.W3_Readout
+open ECDSAAdd Arithmetic Challenge
+open ECDSAAdd.Entrant.StairPacket
+open ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut (InteriorEdge interiorEdges interiorPrefixF interiorBodyF
+  interiorPrefixR interiorBodyR interiorSuffixR forwardSuffixX)
+open ECDSAAdd.Entrant.ReadoutCut
+
+def tabR : List (InteriorEdge × List Ed) :=
+  [((⟨.short 0, .short 1, 225, 7⟩ : InteriorEdge), [Ed.x ⟨2, 277, 286, 294, 1019, 1564, 1565, 1020, 1556, 310⟩]),
+   ((⟨.short 1, .short 2, 217, 8⟩ : InteriorEdge), [Ed.x ⟨2, 334, 344, 353, 1012, 1565, 1566, 1013, 1556, 318⟩]),
+   ((⟨.short 2, .short 3, 210, 7⟩ : InteriorEdge), [Ed.x ⟨2, 382, 391, 399, 1004, 1564, 1565, 1005, 1556, 325⟩]),
+   ((⟨.short 3, .short 4, 202, 8⟩ : InteriorEdge), [Ed.x ⟨2, 439, 449, 458, 997, 1565, 1566, 998, 1556, 333⟩]),
+   ((⟨.short 4, .short 5, 195, 7⟩ : InteriorEdge), [Ed.x ⟨2, 487, 496, 504, 989, 1564, 1565, 990, 1556, 340⟩]),
+   ((⟨.short 5, .short 6, 187, 8⟩ : InteriorEdge), [Ed.x ⟨2, 544, 554, 563, 982, 1565, 1566, 983, 1556, 348⟩]),
+   ((⟨.short 6, .short 7, 180, 7⟩ : InteriorEdge), [Ed.x ⟨2, 592, 601, 609, 974, 1564, 1565, 975, 1556, 355⟩]),
+   ((⟨.short 7, .wide 0, 172, 10⟩ : InteriorEdge), [Ed.x ⟨2, 651, 663, 674, 969, 1567, 1568, 970, 1556, 365⟩]),
+   ((⟨.wide 0, .wide 1, 162, 10⟩ : InteriorEdge), [Ed.x ⟨2, 736, 748, 759, 959, 1567, 1568, 960, 1556, 375⟩]),
+   ((⟨.wide 1, .wide 2, 152, 10⟩ : InteriorEdge), [Ed.x ⟨2, 806, 818, 829, 949, 1567, 1568, 950, 1556, 385⟩]),
+   ((⟨.wide 2, .wide 3, 142, 10⟩ : InteriorEdge), [Ed.x ⟨2, 869, 881, 892, 939, 1567, 1568, 940, 1556, 395⟩]),
+   ((⟨.wide 3, .wide 4, 132, 10⟩ : InteriorEdge), [Ed.x ⟨2, 939, 951, 962, 929, 1567, 1568, 930, 1556, 405⟩]),
+   ((⟨.wide 4, .wide 5, 122, 10⟩ : InteriorEdge), [Ed.x ⟨2, 942, 954, 965, 919, 1567, 1568, 920, 1556, 415⟩]),
+   ((⟨.wide 5, .wide 6, 112, 10⟩ : InteriorEdge), [Ed.x ⟨2, 872, 884, 895, 909, 1567, 1568, 910, 1556, 425⟩]),
+   ((⟨.wide 6, .wide 7, 102, 10⟩ : InteriorEdge), [Ed.x ⟨2, 806, 818, 829, 899, 1567, 1568, 900, 1556, 435⟩]),
+   ((⟨.wide 7, .wide 8, 92, 10⟩ : InteriorEdge), [Ed.x ⟨2, 736, 748, 759, 889, 1567, 1568, 890, 1556, 445⟩]),
+   ((⟨.wide 8, .wide 9, 82, 10⟩ : InteriorEdge), [Ed.x ⟨2, 666, 678, 689, 879, 1567, 1568, 880, 1556, 455⟩]),
+   ((⟨.wide 9, .end15 0, 72, 8⟩ : InteriorEdge), [Ed.x ⟨2, 594, 604, 613, 867, 1565, 1566, 868, 1556, 463⟩]),
+   ((⟨.end15 0, .end15 1, 65, 7⟩ : InteriorEdge), [Ed.x ⟨2, 526, 535, 543, 859, 1564, 1565, 860, 1556, 470⟩]),
+   ((⟨.end15 1, .end15 2, 57, 8⟩ : InteriorEdge), [Ed.x ⟨2, 478, 488, 497, 852, 1565, 1566, 853, 1556, 478⟩]),
+   ((⟨.end15 2, .end15 3, 50, 7⟩ : InteriorEdge), [Ed.x ⟨2, 421, 430, 438, 844, 1564, 1565, 845, 1556, 485⟩])]
+def sR (e : InteriorEdge) : List Ed := ((tabR.find? (fun p => p.1 == e)).map Prod.snd).getD []
+
+def newRY (e : InteriorEdge) : List Program := edits e.newR (sR e)
+
+theorem okR_0 : editsOK (⟨.short 0, .short 1, 225, 7⟩ : InteriorEdge).newR (sR ⟨.short 0, .short 1, 225, 7⟩) = true := by decide +kernel
+theorem okR_1 : editsOK (⟨.short 1, .short 2, 217, 8⟩ : InteriorEdge).newR (sR ⟨.short 1, .short 2, 217, 8⟩) = true := by decide +kernel
+theorem okR_2 : editsOK (⟨.short 2, .short 3, 210, 7⟩ : InteriorEdge).newR (sR ⟨.short 2, .short 3, 210, 7⟩) = true := by decide +kernel
+theorem okR_3 : editsOK (⟨.short 3, .short 4, 202, 8⟩ : InteriorEdge).newR (sR ⟨.short 3, .short 4, 202, 8⟩) = true := by decide +kernel
+theorem okR_4 : editsOK (⟨.short 4, .short 5, 195, 7⟩ : InteriorEdge).newR (sR ⟨.short 4, .short 5, 195, 7⟩) = true := by decide +kernel
+theorem okR_5 : editsOK (⟨.short 5, .short 6, 187, 8⟩ : InteriorEdge).newR (sR ⟨.short 5, .short 6, 187, 8⟩) = true := by decide +kernel
+theorem okR_6 : editsOK (⟨.short 6, .short 7, 180, 7⟩ : InteriorEdge).newR (sR ⟨.short 6, .short 7, 180, 7⟩) = true := by decide +kernel
+theorem okR_7 : editsOK (⟨.short 7, .wide 0, 172, 10⟩ : InteriorEdge).newR (sR ⟨.short 7, .wide 0, 172, 10⟩) = true := by decide +kernel
+theorem okR_8 : editsOK (⟨.wide 0, .wide 1, 162, 10⟩ : InteriorEdge).newR (sR ⟨.wide 0, .wide 1, 162, 10⟩) = true := by decide +kernel
+theorem okR_9 : editsOK (⟨.wide 1, .wide 2, 152, 10⟩ : InteriorEdge).newR (sR ⟨.wide 1, .wide 2, 152, 10⟩) = true := by decide +kernel
+theorem okR_10 : editsOK (⟨.wide 2, .wide 3, 142, 10⟩ : InteriorEdge).newR (sR ⟨.wide 2, .wide 3, 142, 10⟩) = true := by decide +kernel
+theorem okR_11 : editsOK (⟨.wide 3, .wide 4, 132, 10⟩ : InteriorEdge).newR (sR ⟨.wide 3, .wide 4, 132, 10⟩) = true := by decide +kernel
+theorem okR_12 : editsOK (⟨.wide 4, .wide 5, 122, 10⟩ : InteriorEdge).newR (sR ⟨.wide 4, .wide 5, 122, 10⟩) = true := by decide +kernel
+theorem okR_13 : editsOK (⟨.wide 5, .wide 6, 112, 10⟩ : InteriorEdge).newR (sR ⟨.wide 5, .wide 6, 112, 10⟩) = true := by decide +kernel
+theorem okR_14 : editsOK (⟨.wide 6, .wide 7, 102, 10⟩ : InteriorEdge).newR (sR ⟨.wide 6, .wide 7, 102, 10⟩) = true := by decide +kernel
+theorem okR_15 : editsOK (⟨.wide 7, .wide 8, 92, 10⟩ : InteriorEdge).newR (sR ⟨.wide 7, .wide 8, 92, 10⟩) = true := by decide +kernel
+theorem okR_16 : editsOK (⟨.wide 8, .wide 9, 82, 10⟩ : InteriorEdge).newR (sR ⟨.wide 8, .wide 9, 82, 10⟩) = true := by decide +kernel
+theorem okR_17 : editsOK (⟨.wide 9, .end15 0, 72, 8⟩ : InteriorEdge).newR (sR ⟨.wide 9, .end15 0, 72, 8⟩) = true := by decide +kernel
+theorem okR_18 : editsOK (⟨.end15 0, .end15 1, 65, 7⟩ : InteriorEdge).newR (sR ⟨.end15 0, .end15 1, 65, 7⟩) = true := by decide +kernel
+theorem okR_19 : editsOK (⟨.end15 1, .end15 2, 57, 8⟩ : InteriorEdge).newR (sR ⟨.end15 1, .end15 2, 57, 8⟩) = true := by decide +kernel
+theorem okR_20 : editsOK (⟨.end15 2, .end15 3, 50, 7⟩ : InteriorEdge).newR (sR ⟨.end15 2, .end15 3, 50, 7⟩) = true := by decide +kernel
+theorem okR : ∀ e ∈ interiorEdges, editsOK e.newR (sR e) = true := by
+  intro e he
+  simp only [interiorEdges, List.mem_cons, List.not_mem_nil, or_false] at he
+  rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  exacts [okR_0, okR_1, okR_2, okR_3, okR_4, okR_5, okR_6, okR_7, okR_8, okR_9, okR_10, okR_11, okR_12, okR_13, okR_14, okR_15, okR_16, okR_17, okR_18, okR_19, okR_20]
+theorem newRY_cut (e : InteriorEdge) (he : e ∈ interiorEdges) :
+    CutM (newRY e).flatten e.newR.flatten (sR e).length := edits_cut _ _ (okR e he)
+
+def edgesRY (d : Bool) (es : List InteriorEdge) : List Program :=
+  es.flatMap (fun e => newRY e ++ interiorBodyR d e.left)
+
+def nR (es : List InteriorEdge) : Nat := (es.map (fun e => (sR e).length)).sum
+
+theorem edgesRY_cut (d : Bool) (es : List InteriorEdge) (hs : ∀ e ∈ es, e ∈ interiorEdges) :
+    CutM (edgesRY d es).flatten (es.flatMap (fun e => e.newR ++ interiorBodyR d e.left)).flatten (nR es) :=
+  cutM_flatMap _ _ _ es (fun e he => ((cutM_appL (newRY_cut e (hs e he)) (cutM_reflL _))).cast (by omega))
+
+def t395R_L1Y : List Program :=
+  interiorBodyR true (.end15 1) ++ edgesRY true eTo395Tail.reverse ++ newRY e56 ++
+    [TickCut.Hosted.unroutedHigh ⟨5, by decide⟩ 1 14]
+def t395R_L2Y : List Program := interiorBodyR true (.short 1) ++ edgesRY true ePre.reverse ++ interiorSuffixR
+def f425R_L1Y : List Program :=
+  interiorPrefixR false ++ edgesRY false eTo425Tail.reverse ++ newRY e56 ++
+    [TickCut.Hosted.unroutedHigh ⟨5, by decide⟩ 1 14]
+def f425R_L2Y : List Program := interiorBodyR false (.short 1) ++ edgesRY false ePre.reverse ++ interiorSuffixR
+def midR_LY (d : Bool) : List Program :=
+  [Shadow7.archiveRestoreP ⟨4, by decide⟩ d, Shadow20.MixedWindow.unpackW d 120 110] ++
+    newRY e45 ++ interiorBodyR d (.short 4) ++
+    newRY ⟨.short 3, .short 4, 202, 8⟩ ++ interiorBodyR d (.short 3) ++
+    newRY ⟨.short 2, .short 3, 210, 7⟩ ++ interiorBodyR d (.short 2) ++
+    newRY ⟨.short 1, .short 2, 217, 8⟩
+
+theorem t395R_L1Y_cut :
+    CutM t395R_L1Y.flatten t395R_L1.flatten (0 + nR eTo395Tail.reverse + (sR e56).length + 0) :=
+  cutM_appL (cutM_appL (cutM_appL (cutM_reflL _) (edgesRY_cut true _ mem_to395TailR)) (newRY_cut e56 mem_e56))
+    (cutM_reflL _)
+
+theorem t395R_L2Y_cut : CutM t395R_L2Y.flatten t395R_L2.flatten (0 + nR ePre.reverse + 0) :=
+  cutM_appL (cutM_appL (cutM_reflL _) (edgesRY_cut true _ mem_preR)) (cutM_reflL _)
+
+theorem f425R_L1Y_cut :
+    CutM f425R_L1Y.flatten f425R_L1.flatten (0 + nR eTo425Tail.reverse + (sR e56).length + 0) :=
+  cutM_appL (cutM_appL (cutM_appL (cutM_reflL _) (edgesRY_cut false _ mem_to425TailR)) (newRY_cut e56 mem_e56))
+    (cutM_reflL _)
+
+theorem f425R_L2Y_cut : CutM f425R_L2Y.flatten f425R_L2.flatten (0 + nR ePre.reverse + 0) :=
+  cutM_appL (cutM_appL (cutM_reflL _) (edgesRY_cut false _ mem_preR)) (cutM_reflL _)
+
+theorem midR_LY_cut (d : Bool) : CutM (midR_LY d).flatten (midR_L d).flatten
+    (0 + (sR e45).length + 0 + (sR ⟨.short 3, .short 4, 202, 8⟩).length + 0 +
+      (sR ⟨.short 2, .short 3, 210, 7⟩).length + 0 + (sR ⟨.short 1, .short 2, 217, 8⟩).length) :=
+  cutM_appL (cutM_appL (cutM_appL (cutM_appL (cutM_appL (cutM_appL (cutM_appL (cutM_reflL _)
+    (newRY_cut e45 mem_e45)) (cutM_reflL _)) (newRY_cut _ mem_e34)) (cutM_reflL _)) (newRY_cut _ mem_e23))
+    (cutM_reflL _)) (newRY_cut _ mem_e12)
+
+end ECDSAAdd.Entrant.W3_Readout
+
+end
