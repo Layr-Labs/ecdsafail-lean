@@ -28858,9 +28858,11 @@ def coreRestF : Program :=
   ([Shadow15End.routed15E Shadow20.MixedWindow425.e2 0 1, Shadow15End.routed15E Shadow20.MixedWindow425.e2 1 14] ++
     edge23.newF ++ Shadow20.MergeCut.interiorBodyF true (.end15 3) ++ Shadow20.MergeCut.forwardSuffixX true).flatten
 
-def cutRow395DivZ (P : Program) : Program :=
-  unpack117Full ++ (zcDrop 733 zcWF ++ (renameProgram phiSeg117 coreRestF ++ (move117To87 ++
+private def cutRow395Around (window P : Program) : Program :=
+  unpack117Full ++ (window ++ (renameProgram phiSeg117 coreRestF ++ (move117To87 ++
     (renameProgram (rowSwapPerm 87) (StairPhysicalPrimitives.pack 87) ++ P))))
+
+def cutRow395DivZ (P : Program) : Program := cutRow395Around (zcDrop 733 zcWF) P
 
 theorem zc_c395 (P : Program) :
     Shadow20.MergeCut.Rel 58 (group78SignExt true ++ cutRow395DivZ P) (group78SignExt true ++ cutRow395Div P) := by
@@ -28875,13 +28877,12 @@ theorem zc_c395 (P : Program) :
     simp only [cutRow395Div, zcWF, coreRestF, core395To425F, core395To425FL, renameProgram, List.flatten_append,
       List.flatten_cons, List.flatten_nil, List.append_nil, List.map_append, List.append_assoc]
   rw [e]
-  unfold cutRow395DivZ
+  unfold cutRow395DivZ cutRow395Around
   rw [← List.append_assoc (group78SignExt true) unpack117Full, ← List.append_assoc (group78SignExt true) unpack117Full]
   exact zc_rel ((zc_basics 733).2.2.2.1 _ _ zc_g78 zc_unpack) zcWF_facts.1 zcWF_facts.2
 
-def entryTailPrefixQ1524Z : Program :=
-  group78SignExt true ++
-    cutRow395DivZ row395PacketsDiv ++
+private def entryTailWith395 (row : Program) : Program :=
+  group78SignExt true ++ row ++
     cutRow425Div ++
     cutRowHighDiv 62 47 450 465 90 3 ++
     cutRowHighDiv 47 32 465 480 93 3 ++
@@ -28889,12 +28890,16 @@ def entryTailPrefixQ1524Z : Program :=
     cutRowHighDiv 22 12 490 500 98 2 ++
     forwardLastExt
 
-def entryFieldHostedQ1524Z : Program :=
+def entryTailPrefixQ1524Z : Program := entryTailWith395 (cutRow395DivZ row395PacketsDiv)
+
+private def entryFieldWithTail (tail : Program) : Program :=
   StairSchedule.fieldRename (firstPacketQ1524 true ++ FourScratchWindow.clearProgram ++
-      renameProgram Prefix1590.borrow entryTailPrefixQ1524Z) ++
+      renameProgram Prefix1590.borrow tail) ++
     WindowFieldParity.setup ++ StairSchedule.hostedX ++ WindowParityCaller.signWin ++
     StairSchedule.fieldRename entryLowSuffixQ1524 ++
     StairSchedule.hostedX ++ WindowFieldParity.setup
+
+def entryFieldHostedQ1524Z : Program := entryFieldWithTail entryTailPrefixQ1524Z
 
 /-- `divideQ1524` with the forward exit-395 cancel and the 395 cut-row zero-wire cut (`-178 T`). -/
 def divideQ1524X : Program :=
@@ -28937,24 +28942,25 @@ def programQ1524X (sq : SquareStage) (C : Point) : Program :=
 def entryQ1524X (sq : SquareStage) : Challenge.Entry :=
   fun C => normalizeProgram (programQ1524X sq C)
 
-theorem divideQ1524X_rel : Shadow20.MergeCut.Rel 178 divideQ1524X divideQ1524 := by
+private theorem entryFieldHostedZ_rel : Shadow20.MergeCut.Rel 58 entryFieldHostedQ1524Z entryFieldHostedQ1524 := by
   have hT : Shadow20.MergeCut.Rel 58 entryTailPrefixQ1524Z entryTailPrefixQ1524 := by
-    unfold entryTailPrefixQ1524Z entryTailPrefixQ1524
+    unfold entryTailPrefixQ1524Z entryTailWith395 entryTailPrefixQ1524
     exact (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app
       (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app (zc_c395 _)
       (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _))
       (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _)).cast (by omega)
-  have hF : Shadow20.MergeCut.Rel 58 entryFieldHostedQ1524Z entryFieldHostedQ1524 := by
-    have hfr : ∀ {k : Nat} {P Q : Program}, Shadow20.MergeCut.Rel k P Q →
+  have hfr : ∀ {k : Nat} {P Q : Program}, Shadow20.MergeCut.Rel k P Q →
         Shadow20.MergeCut.Rel k (StairSchedule.fieldRename P) (StairSchedule.fieldRename Q) := fun h =>
       rel395_rename _ (Equiv.injective _) (rel395_rename _ HostOB5.hostSwap_injective h)
-    unfold entryFieldHostedQ1524Z entryFieldHostedQ1524 entryLowPrefixQ1524
-    exact (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app
+  unfold entryFieldHostedQ1524Z entryFieldWithTail entryFieldHostedQ1524 entryLowPrefixQ1524
+  exact (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app
       (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app
       (hfr (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.refl _)
         (rel395_rename _ (Equiv.injective _) hT)))
       (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _))
       (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _)).cast (by omega)
+
+theorem divideQ1524X_rel : Shadow20.MergeCut.Rel 178 divideQ1524X divideQ1524 := by
   have hK : ∀ {k : Nat} {A B : Program}, Shadow20.MergeCut.Rel k A B →
       wires B ⊆ StairPlacedDomain.placedDomain → Shadow20.MergeCut.Rel k (kernelPlace A) (kernelPlace B) := by
     intro k A B h hw
@@ -28967,7 +28973,7 @@ theorem divideQ1524X_rel : Shadow20.MergeCut.Rel 178 divideQ1524X divideQ1524 :=
     (Shadow20.MergeCut.Rel.app (Shadow20.MergeCut.Rel.app
       (rel395_phasePlace walkTrue395FX_rel ECDSAAdd.Entrant.W3_ContractsA.sound_walkTrue395.1)
       (Shadow20.MergeCut.Rel.refl _))
-      (hK hF (StairRestSupport.placed_of_good W3_ContractsA.fieldHostedQ1524_pieceOK_good.1.2)))
+      (hK entryFieldHostedZ_rel (StairRestSupport.placed_of_good W3_ContractsA.fieldHostedQ1524_pieceOK_good.1.2)))
     (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _)) (Shadow20.MergeCut.Rel.refl _)).cast (by omega)
 
 theorem multiplyQ1524X_rel (k : Nat) : Shadow20.MergeCut.Rel 120 (multiplyQ1524X k) (multiplyQ1524 k) := by
@@ -29303,10 +29309,50 @@ theorem walkFalse425ExtRY_rel (tail : Nat) :
   exact ((ReadoutSwap.RelT.app (relT_rename _ Stair44WalkMap.rest.injective (ReadoutSwap.RelT.app (ReadoutSwap.RelT.app (ReadoutSwap.RelT.refl _) mixedFalse425ExtRY_rel0) (ReadoutSwap.RelT.refl _))) (ReadoutSwap.RelT.refl _))).cast
     (by omega)
 
-/-- `divideQ1524X` with its moved readouts (`-41 T`). -/
+/-- After filtering zero-controlled gates, the top column is read out at offset 771.
+    Its carry can be accounted for in the phase correction at offset 622. -/
+private def hosted395Readout : Program :=
+  ReadoutSwap.cutAt (zcDrop 733 zcWF) 622 150 (phiSeg117 902) (phiSeg117 1604)
+    (phiSeg117 1605) (phiSeg117 903) (phiSeg117 1629) (phiSeg117 528)
+
+private theorem hosted395Readout_rel : ReadoutSwap.RelT 1 hosted395Readout (zcDrop 733 zcWF) :=
+  ReadoutSwap.site_relT (zcDrop 733 zcWF) 622 150 (phiSeg117 902) (phiSeg117 1604)
+    (phiSeg117 1605) (phiSeg117 903) (phiSeg117 1629) (phiSeg117 528) (by decide +kernel)
+
+private def entryFieldHostedY : Program := entryFieldWithTail
+  (entryTailWith395 (cutRow395Around hosted395Readout row395PacketsDiv))
+
+private theorem hostedAppendSame {P Q : Program} (suffix : Program) (h : ReadoutSwap.RelT 1 P Q) :
+    ReadoutSwap.RelT 1 (P ++ suffix) (Q ++ suffix) :=
+  h.app (ReadoutSwap.RelT.refl suffix)
+
+private theorem hosted395Placed_rel :
+    ReadoutSwap.RelT 1 (kernelPlace entryFieldHostedY) (kernelPlace entryFieldHostedQ1524Z) := by
+  have row : ReadoutSwap.RelT 1 (cutRow395Around hosted395Readout row395PacketsDiv)
+      (cutRow395DivZ row395PacketsDiv) :=
+    ((ReadoutSwap.RelT.refl unpack117Full).app
+      (hosted395Readout_rel.app (ReadoutSwap.RelT.refl _))).cast (by omega)
+  have tail : ReadoutSwap.RelT 1 (entryTailWith395 (cutRow395Around hosted395Readout row395PacketsDiv))
+      entryTailPrefixQ1524Z := by
+    unfold entryTailPrefixQ1524Z entryTailWith395
+    iterate 6 apply hostedAppendSame
+    exact (ReadoutSwap.RelT.refl _).app row
+  have field : ReadoutSwap.RelT 1 entryFieldHostedY entryFieldHostedQ1524Z := by
+    unfold entryFieldHostedY entryFieldHostedQ1524Z entryFieldWithTail
+    iterate 6 apply hostedAppendSame
+    apply relT_rename _ (Equiv.swap FrontierEntry1591Field.work FrontierEntry1591Field.host).injective
+    apply relT_rename _ HostOB5.hostSwap_injective
+    exact (ReadoutSwap.RelT.refl _).app (relT_rename _ Prefix1590.borrow.injective tail)
+  have dom := entryFieldHostedZ_rel.wires_sub.trans
+    (StairRestSupport.placed_of_good W3_ContractsA.fieldHostedQ1524_pieceOK_good.1.2)
+  unfold kernelPlace
+  exact relT_renameOn _ field (fun a ha b hb =>
+    StairPlacedDomain.wireFn2_injOn _ Baselines.layout_widths Baselines.layout_nodup a (dom ha) b (dom hb))
+
+/-- `divideQ1524X` with its moved readouts (`-42 T`). -/
 def divideQ1524Y : Program :=
   phasePlace walkTrue395FY ++ phasePlace firstPack395Tail ++
-    kernelPlace entryFieldHostedQ1524Z ++
+    kernelPlace entryFieldHostedY ++
     phasePlace reverseEnd ++ phasePlace (walkFalse425ExtRY 80) ++
     phasePlace (renameProgram Stair44WalkMap.first (FrontierEntry1591NativeH.inverse base))
 
@@ -29340,28 +29386,28 @@ def programQ1524Y (sq : SquareStage) (C : Point) : Program :=
   | @WeierstrassCurve.Affine.Point.some _ _ _ cx cy hc =>
       renameProgram (Wrapper5.U layout) (finiteQ1524Y sq (.some hc) cx cy)
 
-/-- The Wave 3 entry with the exit-395 orient cancel and the moved readouts (`programQ1524X` minus 82 Toffolis). -/
+/-- The Wave 3 entry with the exit-395 orient cancel and the moved readouts (`programQ1524X` minus 83 Toffolis). -/
 def entryQ1524Y (sq : SquareStage) : Challenge.Entry :=
   fun C => normalizeProgram (programQ1524Y sq C)
 
-theorem divideQ1524Y_rel : ReadoutSwap.RelT 41 divideQ1524Y divideQ1524X := by
+theorem divideQ1524Y_rel : ReadoutSwap.RelT 42 divideQ1524Y divideQ1524X := by
   unfold divideQ1524Y divideQ1524X
-  exact ((ReadoutSwap.RelT.app (ReadoutSwap.RelT.app (ReadoutSwap.RelT.app (ReadoutSwap.RelT.app (ReadoutSwap.RelT.app (relT_phasePlace walkTrue395FY_rel walkTrue395FX_rel.wires_sub ECDSAAdd.Entrant.W3_ContractsA.sound_walkTrue395.1) (ReadoutSwap.RelT.refl _)) (ReadoutSwap.RelT.refl _)) (ReadoutSwap.RelT.refl _)) (relT_phasePlace (walkFalse425ExtRY_rel 80) (Finset.Subset.refl _) ECDSAAdd.Entrant.W3_ContractsA.sound_walkFalse425Ext.2)) (ReadoutSwap.RelT.refl _))).cast (by omega)
+  exact ((ReadoutSwap.RelT.app (ReadoutSwap.RelT.app (ReadoutSwap.RelT.app (ReadoutSwap.RelT.app (ReadoutSwap.RelT.app (relT_phasePlace walkTrue395FY_rel walkTrue395FX_rel.wires_sub ECDSAAdd.Entrant.W3_ContractsA.sound_walkTrue395.1) (ReadoutSwap.RelT.refl _)) hosted395Placed_rel) (ReadoutSwap.RelT.refl _)) (relT_phasePlace (walkFalse425ExtRY_rel 80) (Finset.Subset.refl _) ECDSAAdd.Entrant.W3_ContractsA.sound_walkFalse425Ext.2)) (ReadoutSwap.RelT.refl _))).cast (by omega)
 
 theorem multiplyQ1524Y_rel (k : Nat) : ReadoutSwap.RelT 41 (multiplyQ1524Y k) (multiplyQ1524X k) := by
   unfold multiplyQ1524Y multiplyQ1524X
   exact ((ReadoutSwap.RelT.app (ReadoutSwap.RelT.app (ReadoutSwap.RelT.app (ReadoutSwap.RelT.app (ReadoutSwap.RelT.app (relT_phasePlace (walkFalse425ExtFY_rel 79) (Finset.Subset.refl _) ECDSAAdd.Entrant.W3_ContractsA.sound_walkFalse425Ext.1) (ReadoutSwap.RelT.refl _)) (ReadoutSwap.RelT.refl _)) (ReadoutSwap.RelT.refl _)) (relT_phasePlace walkTrue395RY_rel walkTrue395RX_rel.wires_sub ECDSAAdd.Entrant.W3_ContractsA.sound_walkTrue395.2.1)) (ReadoutSwap.RelT.refl _))).cast (by omega)
 
 theorem genericQ1524Y_rel (sq : SquareStage) (cx cy : Fp) :
-    ReadoutSwap.RelT 82 (genericQ1524Y sq cx cy) (genericQ1524X sq cx cy) := by
+    ReadoutSwap.RelT 83 (genericQ1524Y sq cx cy) (genericQ1524X sq cx cy) := by
   unfold genericQ1524Y genericQ1524X
   exact ((ReadoutSwap.RelT.app (ReadoutSwap.RelT.app (ReadoutSwap.RelT.app (ReadoutSwap.RelT.app (ReadoutSwap.RelT.refl _) divideQ1524Y_rel) (ReadoutSwap.RelT.refl _)) (multiplyQ1524Y_rel cx.val)) (ReadoutSwap.RelT.refl _))).cast (by omega)
 
 theorem programQ1524Y_rel (sq : SquareStage) {cx cy : Fp} (hc : curve.toAffine.Nonsingular cx cy) :
-    ReadoutSwap.RelT 82 (programQ1524Y sq (.some hc)) (programQ1524X sq (.some hc)) := by
-  have hb : ReadoutSwap.RelT 82 (borrowGenericQ1524Y sq cx cy) (borrowGenericQ1524X sq cx cy) :=
+    ReadoutSwap.RelT 83 (programQ1524Y sq (.some hc)) (programQ1524X sq (.some hc)) := by
+  have hb : ReadoutSwap.RelT 83 (borrowGenericQ1524Y sq cx cy) (borrowGenericQ1524X sq cx cy) :=
     relT_rename _ (Equiv.swap _ _).injective (relT_rename _ FlagTop.rho_injective (genericQ1524Y_rel sq cx cy))
-  have hf : ReadoutSwap.RelT 82 (finiteQ1524Y sq (.some hc) cx cy) (finiteQ1524X sq (.some hc) cx cy) := by
+  have hf : ReadoutSwap.RelT 83 (finiteQ1524Y sq (.some hc) cx cy) (finiteQ1524X sq (.some hc) cx cy) := by
     unfold finiteQ1524Y finiteQ1524X
     exact ((ReadoutSwap.RelT.app (ReadoutSwap.RelT.app (ReadoutSwap.RelT.refl _) hb) (ReadoutSwap.RelT.refl _))).cast (by omega)
   exact relT_rename _ (Wrapper5.U layout).injective hf
@@ -30183,11 +30229,11 @@ theorem semanticQ1524B (C : Point) (b : Bool) (R : Point) :
 
 omit kernels
 
-/-- Exact Wave 3 Stage 2 `SqB` bounds with the exit-395 orient cancel and 82 moved readouts (`Q = 1,524`,
-    `T ≤ 2,024,512`, `M ≤ 1,462,946`, `S ≤ 72,000,000`): **`Q × T = 3,085,356,288`** (`-124,968` below
+/-- Exact Wave 3 Stage 2 `SqB` bounds with the exit-395 orient cancel and 83 moved readouts (`Q = 1,524`,
+    `T ≤ 2,024,511`, `M ≤ 1,462,946`, `S ≤ 72,000,000`): **`Q × T = 3,085,354,764`** (`-126,492` below
     `3,085,481,256`).
     The Toffoli bound counts the normalized entry: one repeated-control `CCX` of the square becomes a `CX`. -/
-def boundsQ1524B72 : Challenge.Bounds := ⟨2024512, 1462946, 1524, 72000000⟩
+def boundsQ1524B72 : Challenge.Bounds := ⟨2024511, 1462946, 1524, 72000000⟩
 
 private theorem programQ1524B_pieceOK (C : Point) :
     PieceOK holes62 id (programQ1524 sqBStage C) := by
@@ -30246,7 +30292,7 @@ private theorem entryQ1524BY_physical (C : Point) :
   exact Baselines.normalize_physical (programQ1524Y sqBStage C) (by unfold GatePhysical at hGP; exact hGP)
 
 private theorem entryQ1524BY_tm_le (C : Point) :
-    toffoliCount (entryQ1524Y sqBStage C) ≤ 2024512 ∧
+    toffoliCount (entryQ1524Y sqBStage C) ≤ 2024511 ∧
     measurementCount (entryQ1524Y sqBStage C) ≤ 1462946 := by
   have h0 := StairPacket.WindowParityCaller.metricsNC C
   cases C with
@@ -30255,7 +30301,7 @@ private theorem entryQ1524BY_tm_le (C : Point) :
     exact ⟨le_trans (Baselines.normalize_toffoli []) (by unfold toffoliCount; decide),
       by rw [Baselines.normalize_measurements]; unfold measurementCount; decide⟩
   | @some cx cy hc =>
-    change toffoliCount (normalizeProgram (programQ1524Y sqBStage (.some hc))) ≤ 2024512 ∧
+    change toffoliCount (normalizeProgram (programQ1524Y sqBStage (.some hc))) ≤ 2024511 ∧
       measurementCount (normalizeProgram (programQ1524Y sqBStage (.some hc))) ≤ 1462946
     have hne := Baselines.normalize_toffoli_exact (programQ1524Y sqBStage (.some hc))
     have hnm := Baselines.normalize_measurements (programQ1524Y sqBStage (.some hc))
