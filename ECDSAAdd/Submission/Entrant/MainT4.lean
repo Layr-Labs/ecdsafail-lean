@@ -1,3 +1,4 @@
+import ECDSAAdd.Submission.Entrant.FoldMajority
 import ECDSAAdd.Challenge.Contract
 import ECDSAAdd.Framework.Semantics
 import ECDSAAdd.Framework.WireRename
@@ -8,7 +9,8 @@ import ECDSAAdd.Submission.Entrant.MainW3
 License 2.0. Changed (Dec 7, 2026): kaankolcu's Q1518 1,005-wire clean pool (ef719e7a: `cleanPool1005Mid` /
 `cleanPool1005` and their wire-table lemmas, verbatim); the core runs on `cleanPool1005` with `propBanks = 5`;
 jungjipdo's last-bank split (67b7eb07: `dec1Kbank1LvlFwd` / `dec1Kbank1LvlFwdCnt` and their spec proofs);
-the core count literals restated (45,221 T, 44,324 M, 612,285 slots). -/
+the core count literals restated (45,221 T, 44,324 M, 612,285 slots).
+Factoring the three-flag carry in both fold directions changes those counts to 45,217 T, 44,324 M, 612,293 slots. -/
 
 set_option linter.constructorNameAsVariable false
 
@@ -1688,7 +1690,7 @@ def buildSPos (H : List Wire) (b1 b2 b4 b5 : Wire) (pool : Pool) : Program × SP
   let bs1 := (bs.drop 1).headD 0
   let (cs2, p2) := alloc 2 p1
   let pBs :=
-    [.CX b1 bs0, .CCX b2 bs0 bs1, .CX b2 bs0, .CCX b4 bs0 bs1, .CX b4 bs0] ++
+    (FoldMajority.forward b1 b2 b4 bs0 bs1) ++
     addGidney [b5] bs cs2 none none
   let p3 := release cs2 p2
   let (sp, p4) := alloc 10 p3
@@ -1714,7 +1716,7 @@ def unbuildSPos (H : List Wire) (b1 b2 b4 b5 : Wire) (st : SPosState) (pool : Po
   let bs1 := (st.bs.drop 1).headD 0
   let pBs :=
     subGidney [b5] st.bs cs2 none none ++
-    [.CX b4 bs0, .CCX b4 bs0 bs1, .CX b2 bs0, .CCX b2 bs0 bs1, .CX b1 bs0]
+    (FoldMajority.backward b1 b2 b4 bs0 bs1)
   let p5 := release cs2 p4
   (pSub3 ++ pAdd2 ++ pSub1 ++ pCp ++ pBs, release st.bs p5)
 
@@ -2209,7 +2211,7 @@ def coreO24_Toom4 : Program :=
 
 def placedToom4 : Program := coreO24_Toom4
 
-/-- Full `Q = 1,518` Toom-4 odd-word square for `N+1 Stack` (`46,243 T`, `45,351 M`; dadon's core on pool 1,005, `propBanks = 5`, last-bank split).
+/-- Full `Q = 1,518` Toom-4 odd-word square for `N+1 Stack` (`46,239 T`, `45,351 M`; dadon's core on pool 1,005, `propBanks = 5`, last-bank split).
     Since `coreO24_Toom4` sets `squareK = 0`, we pass `k + ControlLoan1589BFFold.K = 3 * cx` to `routed24`. -/
 def squareToom4 (k : Fp) : Program :=
   SquareOdd.fanY ++
@@ -33416,10 +33418,12 @@ private theorem regValue_slice_split_b (R : List Wire) (a m c : Nat) (ham : a �
 private theorem bs3_add_run (b1 b2 b4 bs0 bs1 bs2 : Wire)
     (hnd : [b1, b2, b4, bs0, bs1, bs2].Nodup)
     (s : State) (m : List Bool) (h0 : AllZero [bs0, bs1, bs2] s.basis) :
-    let s' := run [.CX b1 bs0, .CCX b2 bs0 bs1, .CX b2 bs0, .CCX b4 bs0 bs1, .CX b4 bs0] m s
+    let s' := run (FoldMajority.forward b1 b2 b4 bs0 bs1) m s
     s'.phase = s.phase ∧
     regValue [bs0, bs1, bs2] s'.basis = (s.basis b1).toNat + (s.basis b2).toNat + (s.basis b4).toNat ∧
     ∀ q, q ∉ [bs0, bs1, bs2] → s'.basis q = s.basis q := by
+  dsimp only
+  rw [FoldMajority.forward_eq b1 b2 b4 bs0 bs1 bs2 hnd m s]
   have h1s0 : b1 ≠ bs0 := ne_of_nodup_count hnd (fun w => by simp [count_cons_eq]; try omega)
   have h1s1 : b1 ≠ bs1 := ne_of_nodup_count hnd (fun w => by simp [count_cons_eq]; try omega)
   have h2s0 : b2 ≠ bs0 := ne_of_nodup_count hnd (fun w => by simp [count_cons_eq]; try omega)
@@ -33450,10 +33454,12 @@ private theorem bs3_unadd_run (b1 b2 b4 bs0 bs1 bs2 : Wire)
     (hnd : [b1, b2, b4, bs0, bs1, bs2].Nodup)
     (s : State) (m : List Bool)
     (hv : regValue [bs0, bs1, bs2] s.basis = (s.basis b1).toNat + (s.basis b2).toNat + (s.basis b4).toNat) :
-    let s' := run [.CX b4 bs0, .CCX b4 bs0 bs1, .CX b2 bs0, .CCX b2 bs0 bs1, .CX b1 bs0] m s
+    let s' := run (FoldMajority.backward b1 b2 b4 bs0 bs1) m s
     s'.phase = s.phase ∧
     AllZero [bs0, bs1, bs2] s'.basis ∧
     ∀ q, q ∉ [bs0, bs1, bs2] → s'.basis q = s.basis q := by
+  dsimp only
+  rw [FoldMajority.backward_eq b1 b2 b4 bs0 bs1 bs2 hnd m s]
   have h1s0 : b1 ≠ bs0 := ne_of_nodup_count hnd (fun w => by simp [count_cons_eq]; try omega)
   have h1s1 : b1 ≠ bs1 := ne_of_nodup_count hnd (fun w => by simp [count_cons_eq]; try omega)
   have h2s0 : b2 ≠ bs0 := ne_of_nodup_count hnd (fun w => by simp [count_cons_eq]; try omega)
@@ -33605,20 +33611,20 @@ theorem buildSPos_spec (H : List Wire) (b1 b2 b4 b5 : Wire) (pool : Pool)
   have hsp0 : AllZero sp s.basis := AllZero.of_subset (fun w hw => hp_bsp4.subset (List.mem_append_left _ (List.mem_append_right _ hw))) hpool
   have hcs9_0 : AllZero cs9 s.basis := AllZero.of_subset (fun w hw => hp_bsp4.subset (List.mem_append_right _ (ha5.2.2.subset (List.mem_append_left _ hw)))) hpool
   obtain ⟨mBs, mCp, mA1, mS2, mA3, hrun5⟩ := run_append5
-    ([.CX b1 bs0, .CCX b2 bs0 bs1, .CX b2 bs0, .CCX b4 bs0 bs1, .CX b4 bs0] ++ addGidney [b5] [bs0, bs1, bs2] cs2 none none)
+    ((FoldMajority.forward b1 b2 b4 bs0 bs1) ++ addGidney [b5] [bs0, bs1, bs2] cs2 none none)
     (copyReg (slice H 252 256) (slice sp 0 4))
     (addGidney [bs0, bs1, bs2] (slice sp 0 5) (cs9.take 4) none none)
     (subGidney (slice H 250 256) sp cs9 none none)
     (addGidney (slice H 246 256) sp cs9 none none) m s
   obtain ⟨mB1, mB2, hrunB⟩ := run_append2
-    [.CX b1 bs0, .CCX b2 bs0 bs1, .CX b2 bs0, .CCX b4 bs0 bs1, .CX b4 bs0]
+    (FoldMajority.forward b1 b2 b4 bs0 bs1)
     (addGidney [b5] [bs0, bs1, bs2] cs2 none none) mBs s
   rw [hrun5, hrunB]
   -- Step 1: pBs
   have hB1 := bs3_add_run b1 b2 b4 bs0 bs1 bs2
     (nodup_of_count_le hnd_bscs (fun w => by simp only [List.count_append, count_cons_eq, List.count_nil]; clear * -; omega))
     s mB1 hbs0
-  set sB1 := run [.CX b1 bs0, .CCX b2 bs0 bs1, .CX b2 bs0, .CCX b4 bs0 bs1, .CX b4 bs0] mB1 s; clear_value sB1
+  set sB1 := run (FoldMajority.forward b1 b2 b4 bs0 bs1) mB1 s; clear_value sB1
   have hcs2_1 : AllZero cs2 sB1.basis := hcs2_0.congr (fun w hw => hB1.2.2 w (not_mem_of_nodup_count_two hnd_bscs (fun q => by simp only [List.count_append, count_cons_eq, List.count_nil]; clear * -; omega) hw))
   have hB2 := addGidney_spec [b5] [bs0, bs1, bs2] cs2 none none
     (nodup_of_count_le hnd_bscs (fun w => by simp only [List.count_append, count_cons_eq, optL_none, List.count_nil]; clear * -; omega))
@@ -33791,10 +33797,10 @@ theorem unbuildSPos_spec (H : List Wire) (b1 b2 b4 b5 : Wire) (st : SPosState) (
     (subGidney [bs0, bs1, bs2] (slice sp 0 5) (cs9.take 4) none none)
     (copyReg (slice H 252 256) (slice sp 0 4))
     (subGidney [b5] [bs0, bs1, bs2] cs2 none none ++
-     [.CX b4 bs0, .CCX b4 bs0 bs1, .CX b2 bs0, .CCX b2 bs0 bs1, .CX b1 bs0]) m s
+     (FoldMajority.backward b1 b2 b4 bs0 bs1)) m s
   obtain ⟨mB1, mB2, hrunB⟩ := run_append2
     (subGidney [b5] [bs0, bs1, bs2] cs2 none none)
-    [.CX b4 bs0, .CCX b4 bs0 bs1, .CX b2 bs0, .CCX b2 bs0 bs1, .CX b1 bs0] mBs s
+    (FoldMajority.backward b1 b2 b4 bs0 bs1) mBs s
   -- Wait: mB1, mB2 must be split on s4, not s! We'll split after s4 below.
   clear mB1 mB2 hrunB
   rw [hrun5]
@@ -33902,7 +33908,7 @@ theorem unbuildSPos_spec (H : List Wire) (b1 b2 b4 b5 : Wire) (st : SPosState) (
   -- R5: pBs
   obtain ⟨mB1, mB2, hrunB⟩ := run_append2
     (subGidney [b5] [bs0, bs1, bs2] cs2 none none)
-    [.CX b4 bs0, .CCX b4 bs0 bs1, .CX b2 bs0, .CCX b2 bs0 bs1, .CX b1 bs0] mBs s4
+    (FoldMajority.backward b1 b2 b4 bs0 bs1) mBs s4
   rw [hrunB]
   have hp4_zero : AllZero (sp ++ pool) s4.basis :=
     hsp_zero4.append (hpool.congr (fun w hw => hs4_fr w (hp_sp w hw)))
@@ -33928,7 +33934,7 @@ theorem unbuildSPos_spec (H : List Wire) (b1 b2 b4 b5 : Wire) (st : SPosState) (
   have hB2 := bs3_unadd_run b1 b2 b4 bs0 bs1 bs2
     (nodup_of_count_le hnd (fun w => by simp only [List.count_append, count_cons_eq, List.count_nil]; clear * -; omega))
     s5 mB2 hbs_s5
-  set s6 := run [.CX b4 bs0, .CCX b4 bs0 bs1, .CX b2 bs0, .CCX b2 bs0 bs1, .CX b1 bs0] mB2 s5; clear_value s6
+  set s6 := run (FoldMajority.backward b1 b2 b4 bs0 bs1) mB2 s5; clear_value s6
   have hfr_bs : ∀ q, q ∉ [bs0, bs1, bs2] → s6.basis q = s4.basis q := fun q hq => by
     rw [hB2.2.2 q hq, hB1.2.2.2 q (by simpa [optL_none] using hq)]
   have hfr_all : ∀ q, q ∉ [bs0, bs1, bs2] ++ sp → s6.basis q = s.basis q := fun q hq => by
@@ -46850,7 +46856,7 @@ def sPosStateWires (st : SPosState) : List Wire := st.bs ++ st.sp
 def buildSPosCnt (av : Nat) : Bool × Counts × Nat :=
   if av < 22 then (false, Counts.zero, 0)
   else
-    let cBs : Counts := (⟨2, 0, 5⟩ : Counts) +ᶜ addGidneyCnt 1 3 false false
+    let cBs : Counts := (⟨1, 0, 7⟩ : Counts) +ᶜ addGidneyCnt 1 3 false false
     let cCp : Counts := ⟨0, 0, 4⟩
     let c1 := addGidneyCnt 3 5 false false
     let c2 := subGidneyCnt 6 10 false false
@@ -46864,7 +46870,7 @@ def unbuildSPosCnt (av : Nat) : Bool × Counts × Nat :=
     let c2 := addGidneyCnt 6 10 false false
     let c1 := subGidneyCnt 3 5 false false
     let cCp : Counts := ⟨0, 0, 4⟩
-    let cBs : Counts := subGidneyCnt 1 3 false false +ᶜ ⟨2, 0, 5⟩
+    let cBs : Counts := subGidneyCnt 1 3 false false +ᶜ ⟨1, 0, 7⟩
     (true, c3 +ᶜ c2 +ᶜ c1 +ᶜ cCp +ᶜ cBs, av + 13)
 
 theorem buildSPos_stat {U : List Wire} (H : List Wire) (b1 b2 b4 b5 : Wire) (pool : Pool)
@@ -46909,10 +46915,15 @@ theorem buildSPos_stat {U : List Wire} (H : List Wire) (b1 b2 b4 b5 : Wire) (poo
   have h4s0 : b4 ≠ bs0 := CtxOK.ne_of_count_le hctxB (fun w => by simp [count_cons_eq]; try omega)
   have h4s1 : b4 ≠ bs1 := CtxOK.ne_of_count_le hctxB (fun w => by simp [count_cons_eq]; try omega)
   have hs01 : bs0 ≠ bs1 := CtxOK.ne_of_count_le hctxB (fun w => by simp [count_cons_eq]; try omega)
-  have hP0 : ProgStat U [.CX b1 bs0, .CCX b2 bs0 bs1, .CX b2 bs0, .CCX b4 bs0 bs1, .CX b4 bs0] ⟨2, 0, 5⟩ :=
-    (ProgStat.CX hb1U hbs0U h1s0 ++ˢ ProgStat.CCX hb2U hbs0U hbs1U h2s0 h2s1 hs01 ++ˢ
-     ProgStat.CX hb2U hbs0U h2s0 ++ˢ ProgStat.CCX hb4U hbs0U hbs1U h4s0 h4s1 hs01 ++ˢ
-     ProgStat.CX hb4U hbs0U h4s0).of_eq rfl
+  have h42 : b4 ≠ b2 := CtxOK.ne_of_count_le hctxB (fun w => by simp [count_cons_eq]; try omega)
+  have hP0 : ProgStat U (FoldMajority.forward b1 b2 b4 bs0 bs1) ⟨1, 0, 7⟩ :=
+    (ProgStat.CX hb1U hbs0U h1s0 ++ˢ
+     ProgStat.CX hb4U hbs0U h4s0 ++ˢ
+     ProgStat.CX hb4U hb2U h42 ++ˢ
+     ProgStat.CCX hb2U hbs0U hbs1U h2s0 h2s1 hs01 ++ˢ
+     ProgStat.CX hb4U hbs1U h4s1 ++ˢ
+     ProgStat.CX hb4U hb2U h42 ++ˢ
+     ProgStat.CX hb2U hbs0U h2s0).of_eq rfl
   have hG5 := addGidney_stat [b5] bs cs2 none none (CtxOK.of_count_le hctx (fun w => by
     have h1 := ha3.2.2 w; have h2 := ha2.2.2 w
     simp only [List.count_append, optL_none, count_cons_eq, List.count_nil]; omega)) (by omega)
@@ -47021,9 +47032,14 @@ theorem unbuildSPos_stat {U : List Wire} (H : List Wire) (b1 b2 b4 b5 : Wire)
   have h4s0 : b4 ≠ bs0 := CtxOK.ne_of_count_le hctxB (fun w => by simp [count_cons_eq]; try omega)
   have h4s1 : b4 ≠ bs1 := CtxOK.ne_of_count_le hctxB (fun w => by simp [count_cons_eq]; try omega)
   have hs01 : bs0 ≠ bs1 := CtxOK.ne_of_count_le hctxB (fun w => by simp [count_cons_eq]; try omega)
-  have hP0 : ProgStat U [.CX b4 bs0, .CCX b4 bs0 bs1, .CX b2 bs0, .CCX b2 bs0 bs1, .CX b1 bs0] ⟨2, 0, 5⟩ :=
-    (ProgStat.CX hb4U hbs0U h4s0 ++ˢ ProgStat.CCX hb4U hbs0U hbs1U h4s0 h4s1 hs01 ++ˢ
-     ProgStat.CX hb2U hbs0U h2s0 ++ˢ ProgStat.CCX hb2U hbs0U hbs1U h2s0 h2s1 hs01 ++ˢ
+  have h42 : b4 ≠ b2 := CtxOK.ne_of_count_le hctxB (fun w => by simp [count_cons_eq]; try omega)
+  have hP0 : ProgStat U (FoldMajority.backward b1 b2 b4 bs0 bs1) ⟨1, 0, 7⟩ :=
+    (ProgStat.CX hb2U hbs0U h2s0 ++ˢ
+     ProgStat.CX hb4U hb2U h42 ++ˢ
+     ProgStat.CX hb4U hbs1U h4s1 ++ˢ
+     ProgStat.CCX hb2U hbs0U hbs1U h2s0 h2s1 hs01 ++ˢ
+     ProgStat.CX hb4U hb2U h42 ++ˢ
+     ProgStat.CX hb4U hbs0U h4s0 ++ˢ
      ProgStat.CX hb1U hbs0U h1s0).of_eq rfl
   have hr5 := release_spec cs2 p4
   have hr6 := release_spec st.bs (release cs2 p4)
@@ -51196,9 +51212,9 @@ end Proofs
 
 /-! ## Concrete Pure-`Nat` Evaluation & Target Theorem `coreToom4_static` (Stub 2) -/
 
-/-- Pure-`Nat` shadow evaluation (ZERO gate lists!) proving exact `(T, M, slots) = (45221, 44324, 612285)`. -/
+/-- Pure-`Nat` shadow evaluation (ZERO gate lists!) proving exact `(T, M, slots) = (45217, 44324, 612293)`. -/
 theorem buildToom4CoreCnt_1005 :
-    buildToom4CoreCnt 1005 5 true = (true, ⟨45221, 44324, 612285⟩, 1005) := by
+    buildToom4CoreCnt 1005 5 true = (true, ⟨45217, 44324, 612293⟩, 1005) := by
   decide
 
 def toom4U : List Wire :=
@@ -51208,7 +51224,7 @@ theorem toom4U_ctxOK : CtxOK toom4U (toom4Out ++ toom4M ++ [toom4G] ++ cleanPool
   ⟨toom4AllWires_nodup, fun _ h => h⟩
 
 theorem coreO24_Toom4_stat :
-    ProgStat toom4U coreO24_Toom4 ⟨45221, 44324, 612285⟩ := by
+    ProgStat toom4U coreO24_Toom4 ⟨45217, 44324, 612293⟩ := by
   have h := buildToom4Core_stat toom4Out toom4M toom4G cleanPool1005 5 true
     toom4U_ctxOK toom4Out_length toom4M_length
     (by rw [cleanPool1005_length, buildToom4CoreCnt_1005])
@@ -51218,8 +51234,8 @@ theorem coreO24_Toom4_stat :
 theorem coreToom4_static :
     (∀ w ∈ wires coreO24_Toom4, w ∈ toom4U) ∧
     (∀ i ∈ coreO24_Toom4, Challenge.instructionValid i) ∧
-    toffoliCount coreO24_Toom4 = 45221 ∧ measurementCount coreO24_Toom4 = 44324 ∧
-    Challenge.gateSlots coreO24_Toom4 = 612285 :=
+    toffoliCount coreO24_Toom4 = 45217 ∧ measurementCount coreO24_Toom4 = 44324 ∧
+    Challenge.gateSlots coreO24_Toom4 = 612293 :=
   ⟨coreO24_Toom4_stat.sub, coreO24_Toom4_stat.phys,
    coreO24_Toom4_stat.tc, coreO24_Toom4_stat.mc, coreO24_Toom4_stat.sl⟩
 
