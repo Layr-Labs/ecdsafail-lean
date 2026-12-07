@@ -4,9 +4,11 @@ import ECDSAAdd.Framework.WireRename
 import ECDSAAdd.Framework.WireRenamePool
 import ECDSAAdd.Submission.Entrant.MainW3
 
-/- Derived from submission 64ac5eb0's `ECDSAAdd/Submission/Entrant/MainT4.lean` (dadon; Toom-4 odd-word squaring core on
-`cleanPool1002`), licensed under the Apache License 2.0. Changed by terrapinelf (Dec 7, 2026): this notice only; the
-module is otherwise byte-identical to 64ac5eb0's. -/
+/- Derived from submission 64ac5eb0's `ECDSAAdd/Submission/Entrant/MainT4.lean` (dadon; Toom-4 odd-word squaring core),
+licensed under the Apache License 2.0. Changed for this entry (Dec 7, 2026): kaankolcu's 1,009-wire clean pool
+(5012de3b: `cleanPool1008Mid` / `cleanPool1009` and their lemmas; the core runs on `cleanPool1009` with `propBanks = 5`)
+and jungjipdo's last-bank split (67b7eb07: `dec1Kbank1LvlFwd` / `dec1Kbank1LvlFwdCnt` and their spec proofs);
+the core count literals restated (45,201 T, 44,336 M, 612,349 slots). -/
 
 set_option linter.constructorNameAsVariable false
 
@@ -1089,7 +1091,8 @@ def dec1Kbank1LvlFwd : Nat → List Wire → Nat → Wire → Option Wire → Po
           let (p, p') := dec1BankFwd (slice reg pos n) curB bout pool
           (p, [], p')
         else
-          let bsz := av
+          -- Leave the last bank as wide as its remaining workspace permits.
+          let bsz := min av (rem - av)
           let (kb, p1) := alloc1 pool
           let (p, p2) := dec1BankFwd (slice reg pos (pos + bsz)) curB (some kb) p1
           let (restP, restB, p3) := dec1Kbank1LvlFwd fuel reg (pos + bsz) kb bout p2
@@ -2172,18 +2175,19 @@ def buildToom4Core (out M : List Wire) (G : Wire) (pool : Pool)
     pts.foldRev ++ pts.cascadeRev ++ pts.interpRev ++ pts.leavesClearFull,
    pts.finalPool)
 
-/-! ## Section 8: Concrete `good1518B` `WirePool` (`1,002` Clean Ancillas) & `squareToom4` / `squareToom4_flip0` -/
+/-! ## Section 8: Concrete `good1524B` `WirePool` (`1,008` Clean Ancillas) & `squareToom4` / `squareToom4_flip0` -/
 
-/-- Exact 34 non-omitted C3 wires inside `4965..5020` (`good1518B \ omit24Phys`). -/
-def cleanPool1002Mid : List Wire :=
-  (List.range 11).flatMap (fun j => [4965 + 5 * j, 4967 + 5 * j, 4968 + 5 * j]) ++ [5020]
+/-- Exact 40 C3 wires inside `4965..5021`: the 34 of `good1518B \ omit24Phys` plus the six wires
+    5009, 5011, 5014, 5016, 5019, 5021 of `omit24Phys \ omit18Phys` (live at `Q = 1,524`, `holes62`). -/
+def cleanPool1008Mid : List Wire :=
+  (List.range 9).flatMap (fun j => [4965 + 5 * j, 4967 + 5 * j, 4968 + 5 * j]) ++ List.range' 5009 13
 
-/-- Exact `1,002` clean ancillas `L0.dialogPool ∩ good1518B` (strictly increasing,
+/-- Exact `1,009` clean ancillas (`1,008` plus wire 4832, physical image 4112) `L0.dialogPool ∩ good1524B` (strictly increasing,
     fixed by both `StairSiteAvoidance.UG` and `SquareOdd.rotY`). -/
-def cleanPool1002 : List Wire :=
+def cleanPool1009 : List Wire :=
   List.range' 4115 515 ++
-  List.range' 4886 78 ++
-  cleanPool1002Mid ++
+  (4832 :: List.range' 4886 78) ++
+  cleanPool1008Mid ++
   List.range' 5022 122 ++
   [5399] ++
   List.range' 5402 113 ++
@@ -2198,14 +2202,14 @@ def toom4M   : List Wire := List.range' 259 255
 def toom4G   : Wire      := 4113
 
 def coreO24_Toom4_parts : Toom4CoreParts :=
-  buildToom4CoreParts toom4Out toom4M toom4G cleanPool1002 5 true
+  buildToom4CoreParts toom4Out toom4M toom4G cleanPool1009 5 true
 
 def coreO24_Toom4 : Program :=
-  (buildToom4Core toom4Out toom4M toom4G cleanPool1002 5 true).1
+  (buildToom4Core toom4Out toom4M toom4G cleanPool1009 5 true).1
 
 def placedToom4 : Program := coreO24_Toom4
 
-/-- Full `Q = 1,518` Toom-4 odd-word square for `N+1 Stack` (`47,187 T`, `-1,389 T`, `46,105 M`, `rc = 0`).
+/-- Full `Q = 1,524` Toom-4 odd-word square (`46,223 T`, `45,363 M`; pool 1,009, `propBanks = 5`, last-bank split).
     Since `coreO24_Toom4` sets `squareK = 0`, we pass `k + ControlLoan1589BFFold.K = 3 * cx` to `routed24`. -/
 def squareToom4 (k : Fp) : Program :=
   SquareOdd.fanY ++
@@ -2215,7 +2219,7 @@ def squareToom4 (k : Fp) : Program :=
 
 end ECDSAAdd.Entrant.W4_Toom4_Square
 section
--- pasted module W4_Toom4_Leaves.lean (gem-l450-toom4@66a9654:dev/W4_Toom4_Leaves.lean 32f0f498, real)
+-- pasted module W4_Toom4_Leaves.lean (/home/kaansp/yukon-campaign/ecdsafail-lean/helpers/toom4-pool1008/deliver/pb4/W4_Toom4_Leaves.lean 4d980b40, real + pool1008 pb4)
 
 set_option linter.constructorNameAsVariable false
 set_option autoImplicit false
@@ -2236,79 +2240,48 @@ namespace ECDSAAdd.Entrant.W4_Toom4_Square
 open ECDSAAdd ECDSAAdd.Secp256k1 ECDSAAdd.Entrant ECDSAAdd.Arithmetic
 open ControlledPointLayout StairSiteAvoidance W4_Q1518_SquareB
 
-/-! ## Section 1: Zero-Sorry Static Wire-Table `Nodup`, `dialogPool`, `rotY`, and `good1518B` Proofs -/
+/-! ## Section 1: Zero-Sorry Static Wire-Table `Nodup`, `dialogPool`, `rotY`, and `good1524B` Proofs -/
 
-theorem cleanPool1002Mid_length : cleanPool1002Mid.length = 34 := by
-  simp [cleanPool1002Mid]
+theorem cleanPool1008Mid_length : cleanPool1008Mid.length = 40 := by
+  simp [cleanPool1008Mid]
 
-theorem cleanPool1002_length : cleanPool1002.length = 1002 := by
-  simp [cleanPool1002, cleanPool1002Mid_length]
+theorem cleanPool1009_length : cleanPool1009.length = 1009 := by
+  simp [cleanPool1009, cleanPool1008Mid_length]
 
 theorem toom4Out_length : toom4Out.length = 256 := by simp [toom4Out]
 theorem toom4M_length   : toom4M.length = 255   := by simp [toom4M]
 
-theorem mem_cleanPool1002Mid_iff (q : Nat) :
-    q ∈ cleanPool1002Mid ↔
-      (∃ j < 11, q = 4965 + 5 * j ∨ q = 4967 + 5 * j ∨ q = 4968 + 5 * j) ∨ q = 5020 := by
-  simp [cleanPool1002Mid, List.mem_flatMap, List.mem_range]
+theorem mem_cleanPool1008Mid_iff (q : Nat) :
+    q ∈ cleanPool1008Mid ↔
+      (∃ j < 9, q = 4965 + 5 * j ∨ q = 4967 + 5 * j ∨ q = 4968 + 5 * j) ∨ (5009 ≤ q ∧ q < 5022) := by
+  simp only [cleanPool1008Mid, List.mem_append, List.mem_flatMap, List.mem_range, List.mem_cons,
+    List.not_mem_nil, or_false, List.mem_range'_1]
 
-theorem cleanPool1002Mid_bounds {q : Nat} (hq : q ∈ cleanPool1002Mid) :
-    4965 ≤ q ∧ q ≤ 5020 ∧ (q - 4964) % 5 ≠ 0 ∧ (q - 4964) % 5 ≠ 2 := by
-  rw [mem_cleanPool1002Mid_iff] at hq
-  rcases hq with ⟨j, hj, rfl | rfl | rfl⟩ | rfl
-  · refine ⟨by omega, by omega, ?_, ?_⟩ <;>
+theorem cleanPool1008Mid_bounds {q : Nat} (hq : q ∈ cleanPool1008Mid) :
+    4965 ≤ q ∧ q ≤ 5021 ∧ ((q - 4964) % 5 ≠ 0 ∧ (q - 4964) % 5 ≠ 2 ∨ 5009 ≤ q) := by
+  rw [mem_cleanPool1008Mid_iff] at hq
+  rcases hq with ⟨j, hj, rfl | rfl | rfl⟩ | h
+  · refine ⟨by omega, by omega, Or.inl ⟨?_, ?_⟩⟩ <;>
       · rw [show 4965 + 5 * j - 4964 = 5 * j + 1 by omega]; omega
-  · refine ⟨by omega, by omega, ?_, ?_⟩ <;>
+  · refine ⟨by omega, by omega, Or.inl ⟨?_, ?_⟩⟩ <;>
       · rw [show 4967 + 5 * j - 4964 = 5 * j + 3 by omega]; omega
-  · refine ⟨by omega, by omega, ?_, ?_⟩ <;>
+  · refine ⟨by omega, by omega, Or.inl ⟨?_, ?_⟩⟩ <;>
       · rw [show 4968 + 5 * j - 4964 = 5 * j + 4 by omega]; omega
-  · refine ⟨by omega, by omega, by omega, by omega⟩
+  · exact ⟨by omega, by omega, Or.inr h.1⟩
 
-theorem cleanPool1002Mid_pairwise_lt : List.Pairwise (· < ·) (cleanPool1002Mid : List Nat) := by
-  unfold cleanPool1002Mid
-  rw [List.pairwise_append]
-  refine ⟨?_, by simp, ?_⟩
-  · have hflat : ∀ n : Nat,
-        List.Pairwise (· < ·)
-          ((List.range n).flatMap (fun j => [4965 + 5 * j, 4967 + 5 * j, 4968 + 5 * j])) := by
-      intro n
-      induction n with
-      | zero => simp
-      | succ k ih =>
-        rw [List.range_succ, List.flatMap_append, List.pairwise_append]
-        refine ⟨ih, ?_, ?_⟩
-        · simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil, List.pairwise_cons,
-            List.mem_cons, List.not_mem_nil, or_false, List.Pairwise.nil, and_true]
-          refine ⟨?_, ?_, ?_⟩
-          · intro b hb; rcases hb with rfl | rfl <;> omega
-          · intro b hb; subst hb; omega
-          · intro _ h; exact False.elim h
-        · intro a ha b hb
-          simp only [List.mem_flatMap, List.mem_range, List.mem_cons, List.not_mem_nil, or_false] at ha hb
-          rcases ha with ⟨j, hj, rfl | rfl | rfl⟩ <;>
-            rcases hb with ⟨m, hm, rfl | rfl | rfl⟩ <;> omega
-    exact hflat 11
-  · intro a ha b hb
-    simp only [List.mem_flatMap, List.mem_range, List.mem_cons, List.not_mem_nil, or_false] at ha hb
-    subst hb
-    rcases ha with ⟨j, hj, rfl | rfl | rfl⟩ <;> dsimp only [Wire] at * <;> omega
-
-theorem cleanPool1002Mid_nodup : cleanPool1002Mid.Nodup :=
-  cleanPool1002Mid_pairwise_lt.imp (fun h => Nat.ne_of_lt h)
-
-theorem mem_cleanPool1002_bounds {q : Nat} (hq : q ∈ cleanPool1002) :
+theorem mem_cleanPool1009_bounds {q : Nat} (hq : q ∈ cleanPool1009) :
     (4115 ≤ q ∧ q < 4630) ∨
-    (4886 ≤ q ∧ q < 4964) ∨
-    (4965 ≤ q ∧ q ≤ 5020 ∧ (q - 4964) % 5 ≠ 0 ∧ (q - 4964) % 5 ≠ 2) ∨
+    (q = 4832 ∨ 4886 ≤ q ∧ q < 4964) ∨
+    (4965 ≤ q ∧ q ≤ 5021 ∧ ((q - 4964) % 5 ≠ 0 ∧ (q - 4964) % 5 ≠ 2 ∨ 5009 ≤ q)) ∨
     (5022 ≤ q ∧ q < 5144) ∨
     q = 5399 ∨
     (5402 ≤ q ∧ q < 5515) ∨
     (5516 ≤ q ∧ q < 5655) := by
-  simp only [cleanPool1002, List.mem_append, List.mem_range'_1, List.mem_singleton] at hq
+  simp only [cleanPool1009, List.mem_append, List.mem_range'_1, List.mem_singleton, List.mem_cons, List.not_mem_nil, or_false] at hq
   rcases hq with (((((h | h) | h) | h) | h) | h) | h
   · exact Or.inl h
   · exact Or.inr (Or.inl h)
-  · exact Or.inr (Or.inr (Or.inl (cleanPool1002Mid_bounds h)))
+  · exact Or.inr (Or.inr (Or.inl (cleanPool1008Mid_bounds h)))
   · exact Or.inr (Or.inr (Or.inr (Or.inl h)))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h)))))
@@ -2331,63 +2304,96 @@ private theorem pairwise_lt_append_of_bound {l1 l2 : List Nat} {hi lo : Nat}
   rw [List.pairwise_append]
   exact ⟨h1, h2, fun a ha b hb => Nat.lt_of_lt_of_le (hb1 a ha) (Nat.le_trans hord (hb2 b hb))⟩
 
-theorem cleanPool1002_pairwise_lt : List.Pairwise (· < ·) (cleanPool1002 : List Nat) := by
-  unfold cleanPool1002
+theorem cleanPool1008Mid_pairwise_lt : List.Pairwise (· < ·) (cleanPool1008Mid : List Nat) := by
+  unfold cleanPool1008Mid
+  refine pairwise_lt_append_of_bound (hi := 5009) (lo := 5009) ?_ (pairwise_lt_range' 5009 13) ?_ ?_ (le_refl _)
+  · have hflat : ∀ n : Nat,
+        List.Pairwise (· < ·)
+          ((List.range n).flatMap (fun j => [4965 + 5 * j, 4967 + 5 * j, 4968 + 5 * j])) := by
+      intro n
+      induction n with
+      | zero => simp
+      | succ k ih =>
+        rw [List.range_succ, List.flatMap_append, List.pairwise_append]
+        refine ⟨ih, ?_, ?_⟩
+        · simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil, List.pairwise_cons,
+            List.mem_cons, List.not_mem_nil, or_false, List.Pairwise.nil, and_true]
+          refine ⟨?_, ?_, ?_⟩
+          · intro b hb; rcases hb with rfl | rfl <;> omega
+          · intro b hb; subst hb; omega
+          · intro _ h; exact False.elim h
+        · intro a ha b hb
+          simp only [List.mem_flatMap, List.mem_range, List.mem_cons, List.not_mem_nil, or_false] at ha hb
+          rcases ha with ⟨j, hj, rfl | rfl | rfl⟩ <;>
+            rcases hb with ⟨m, hm, rfl | rfl | rfl⟩ <;> omega
+    exact hflat 9
+  · intro a ha
+    simp only [List.mem_flatMap, List.mem_range, List.mem_cons, List.not_mem_nil, or_false] at ha
+    rcases ha with ⟨j, hj, rfl | rfl | rfl⟩ <;> omega
+  · intro b hb; rw [List.mem_range'_1] at hb; omega
+
+theorem cleanPool1008Mid_nodup : cleanPool1008Mid.Nodup :=
+  cleanPool1008Mid_pairwise_lt.imp (fun h => Nat.ne_of_lt h)
+
+theorem cleanPool1009_pairwise_lt : List.Pairwise (· < ·) (cleanPool1009 : List Nat) := by
+  unfold cleanPool1009
   refine pairwise_lt_append_of_bound (hi := 5516) (lo := 5516) ?_ (pairwise_lt_range' 5516 139) ?_ ?_ (le_refl _)
   · refine pairwise_lt_append_of_bound (hi := 5402) (lo := 5402) ?_ (pairwise_lt_range' 5402 113) ?_ ?_ (le_refl _)
     · refine pairwise_lt_append_of_bound (hi := 5399) (lo := 5399) ?_ (by simp) ?_ ?_ (le_refl _)
       · refine pairwise_lt_append_of_bound (hi := 5022) (lo := 5022) ?_ (pairwise_lt_range' 5022 122) ?_ ?_ (le_refl _)
-        · refine pairwise_lt_append_of_bound (hi := 4965) (lo := 4965) ?_ cleanPool1002Mid_pairwise_lt ?_ ?_ (le_refl _)
-          · refine pairwise_lt_append_of_bound (hi := 4886) (lo := 4886)
-              (pairwise_lt_range' 4115 515) (pairwise_lt_range' 4886 78) ?_ ?_ (le_refl _)
+        · refine pairwise_lt_append_of_bound (hi := 4965) (lo := 4965) ?_ cleanPool1008Mid_pairwise_lt ?_ ?_ (le_refl _)
+          · refine pairwise_lt_append_of_bound (hi := 4832) (lo := 4832)
+              (pairwise_lt_range' 4115 515)
+              (List.pairwise_cons.2 ⟨fun b hb => by rw [List.mem_range'_1] at hb; omega, pairwise_lt_range' 4886 78⟩)
+              ?_ ?_ (le_refl _)
             · intro a ha; rw [List.mem_range'_1] at ha; omega
-            · intro b hb; rw [List.mem_range'_1] at hb; omega
-          · intro a ha; simp only [List.mem_append, List.mem_range'_1] at ha; omega
-          · intro b hb; exact (cleanPool1002Mid_bounds hb).1
+            · intro b hb; simp only [List.mem_cons, List.mem_range'_1] at hb; omega
+          · intro a ha; simp only [List.mem_append, List.mem_range'_1, List.mem_cons] at ha; omega
+          · intro b hb; exact (cleanPool1008Mid_bounds hb).1
         · intro a ha
-          simp only [List.mem_append, List.mem_range'_1] at ha
+          simp only [List.mem_append, List.mem_range'_1, List.mem_cons] at ha
           rcases ha with (h | h) | h
           · omega
           · omega
-          · have := cleanPool1002Mid_bounds h; omega
+          · have := cleanPool1008Mid_bounds h; omega
         · intro b hb; rw [List.mem_range'_1] at hb; omega
       · intro a ha
-        simp only [List.mem_append, List.mem_range'_1] at ha
+        simp only [List.mem_append, List.mem_range'_1, List.mem_cons] at ha
         rcases ha with ((h | h) | h) | h
         · omega
         · omega
-        · have := cleanPool1002Mid_bounds h; omega
+        · have := cleanPool1008Mid_bounds h; omega
         · omega
       · intro b hb; simp only [List.mem_singleton] at hb; omega
     · intro a ha
-      simp only [List.mem_append, List.mem_range'_1, List.mem_singleton] at ha
+      simp only [List.mem_append, List.mem_range'_1, List.mem_singleton, List.mem_cons, List.not_mem_nil, or_false] at ha
       rcases ha with (((h | h) | h) | h) | h
       · omega
       · omega
-      · have := cleanPool1002Mid_bounds h; omega
+      · have := cleanPool1008Mid_bounds h; omega
       · omega
       · omega
     · intro b hb; rw [List.mem_range'_1] at hb; omega
   · intro a ha
-    simp only [List.mem_append, List.mem_range'_1, List.mem_singleton] at ha
+    simp only [List.mem_append, List.mem_range'_1, List.mem_singleton, List.mem_cons, List.not_mem_nil, or_false] at ha
     rcases ha with ((((h | h) | h) | h) | h) | h
     · omega
     · omega
-    · have := cleanPool1002Mid_bounds h; omega
+    · have := cleanPool1008Mid_bounds h; omega
     · omega
     · omega
     · omega
   · intro b hb; rw [List.mem_range'_1] at hb; omega
 
-theorem cleanPool1002_nodup : cleanPool1002.Nodup :=
-  cleanPool1002_pairwise_lt.imp (fun h => Nat.ne_of_lt h)
+theorem cleanPool1009_nodup : cleanPool1009.Nodup :=
+  cleanPool1009_pairwise_lt.imp (fun h => Nat.ne_of_lt h)
 
 def toom4AllWires : List Wire :=
-  toom4Out ++ toom4M ++ [toom4G] ++ cleanPool1002
+  toom4Out ++ toom4M ++ [toom4G] ++ cleanPool1009
 
 theorem toom4AllWires_pairwise_lt : List.Pairwise (· < ·) (toom4AllWires : List Nat) := by
   unfold toom4AllWires toom4Out toom4M toom4G
-  refine pairwise_lt_append_of_bound (hi := 4115) (lo := 4115) ?_ cleanPool1002_pairwise_lt ?_ ?_ (le_refl _)
+  refine pairwise_lt_append_of_bound (hi := 4115) (lo := 4115) ?_ cleanPool1009_pairwise_lt ?_ ?_ (le_refl _)
   · refine pairwise_lt_append_of_bound (hi := 4113) (lo := 4113) ?_ (by simp) ?_ ?_ (le_refl _)
     · refine pairwise_lt_append_of_bound (hi := 259) (lo := 259)
         (pairwise_lt_range' 2 256) (pairwise_lt_range' 259 255) ?_ ?_ (le_refl _)
@@ -2399,7 +2405,7 @@ theorem toom4AllWires_pairwise_lt : List.Pairwise (· < ·) (toom4AllWires : Lis
     simp only [List.mem_append, List.mem_range'_1, List.mem_singleton] at ha
     rcases ha with (h | h) | h <;> omega
   · intro b hb
-    have hb' := mem_cleanPool1002_bounds hb
+    have hb' := mem_cleanPool1009_bounds hb
     rcases hb' with h | h | h | h | h | h | h <;> omega
 
 theorem toom4AllWires_nodup : toom4AllWires.Nodup :=
@@ -2412,16 +2418,16 @@ private theorem mem_take_range' {s n k q : Nat} (hk : k ≤ n) (hq : s ≤ q ∧
   · simp only [List.length_take, List.length_range']; omega
   · simp only [List.getElem_take, List.getElem_range']; omega
 
-theorem cleanPool1002_sub_dialogPool {q : Nat} (hq : q ∈ cleanPool1002) :
+theorem cleanPool1009_sub_dialogPool {q : Nat} (hq : q ∈ cleanPool1009) :
     q ∈ Baselines.layout.dialogPool := by
-  have hb := mem_cleanPool1002_bounds hq
+  have hb := mem_cleanPool1009_bounds hq
   change q ∈ (List.range' 4115 5699).take 2613
   apply mem_take_range' (by omega)
   rcases hb with h | h | h | h | h | h | h <;> omega
 
-theorem cleanPool1002_rotY_fix {q : Nat} (hq : q ∈ cleanPool1002) :
+theorem cleanPool1009_rotY_fix {q : Nat} (hq : q ∈ cleanPool1009) :
     SquareOdd.rotY q = q := by
-  have hb := mem_cleanPool1002_bounds hq
+  have hb := mem_cleanPool1009_bounds hq
   rw [SquareOdd.rotY_apply]
   apply SquareOdd.rotF_fix
   rcases hb with h | h | h | h | h | h | h <;> omega
@@ -2475,40 +2481,55 @@ private theorem ugB_4113 : StairPlaceFast.ugB 4113 = 9814 := by
   unfold StairPlaceFast.ugB StairPlaceFast.rhoB StairPlaceFast.swB
   rfl
 
-private theorem good1518B_of_bounds {v : Nat}
+private theorem ugB_4832 : StairPlaceFast.ugB 4832 = 4112 := by
+  unfold StairPlaceFast.ugB StairPlaceFast.rhoB StairPlaceFast.swB
+  rfl
+
+private theorem good1524B_4112 : W3_Roles.good1524B 4112 = true := by
+  rfl
+
+/-- `Q = 1,524` live-wire test (`W3_Roles.good1524B`, `holes62`): the six pool wires
+    5009, 5011, 5014, 5016, 5019, 5021 are in `omit24Phys` but not in `omit18Phys`. -/
+private theorem good1524B_of_bounds {v : Nat}
     (h : (2 ≤ v ∧ v < 514) ∨ v = 9814 ∨
          (4115 ≤ v ∧ v < 4630) ∨ (4886 ≤ v ∧ v < 4964) ∨
-         (4965 ≤ v ∧ v ≤ 5020 ∧ (v - 4964) % 5 ≠ 0 ∧ (v - 4964) % 5 ≠ 2) ∨
+         (4965 ≤ v ∧ v ≤ 5021 ∧ ((v - 4964) % 5 ≠ 0 ∧ (v - 4964) % 5 ≠ 2 ∨ 5009 ≤ v)) ∨
          (5022 ≤ v ∧ v < 5144) ∨ v = 5399 ∨
          (5402 ≤ v ∧ v < 5515) ∨ (5516 ≤ v ∧ v < 5655)) :
-    good1518B v = true := by
-  simp only [good1518B, StairPhysicalLayout.arenaB, oldB, StairPhysicalLayout.newB, omit24B,
+    W3_Roles.good1524B v = true := by
+  simp only [W3_Roles.good1524B, StairPhysicalLayout.arenaB, W3_Roles.oldB, StairPhysicalLayout.newB,
+    W3_Roles.omit18B,
     Bool.and_eq_true, Bool.not_eq_true', Bool.or_eq_true, Bool.or_eq_false_iff,
     Bool.and_eq_false_iff, decide_eq_true_eq, decide_eq_false_iff_not, beq_iff_eq,
     beq_eq_false_iff_ne]
   rcases h with h | rfl | h | h | h | h | rfl | h | h <;> omega
 
-theorem toom4AllWires_good1518B {q : Nat} (hq : q ∈ toom4AllWires) :
-    good1518B (StairPlaceFast.ugB (SquareOdd.rotY q)) = true := by
+theorem toom4AllWires_good1524B {q : Nat} (hq : q ∈ toom4AllWires) :
+    W3_Roles.good1524B (StairPlaceFast.ugB (SquareOdd.rotY q)) = true := by
   simp only [toom4AllWires, List.mem_append, List.mem_singleton] at hq
   rcases hq with ((hOut | hM) | hG) | hPool
   · rw [toom4Out_rotY_fix hOut]
     simp only [toom4Out, List.mem_range'_1] at hOut
     rw [ugB_id_of_bounds (by omega) (by omega) (by omega) (by omega) (by omega)
           (by omega) (by omega) (by omega) (by omega) (by omega)]
-    exact good1518B_of_bounds (Or.inl (by omega))
+    exact good1524B_of_bounds (Or.inl (by omega))
   · obtain ⟨hm1, hm2⟩ := toom4M_rotY_range hM
     have hneq : ∀ v : Nat, 258 ≤ v → v < 513 →
-        good1518B (StairPlaceFast.ugB v) = true := by
+        W3_Roles.good1524B (StairPlaceFast.ugB v) = true := by
       intro v hv1 hv2
       rw [ugB_id_of_bounds (by omega) (by omega) (by omega) (by omega) (by omega)
             (by omega) (by omega) (by omega) (by omega) (by omega)]
-      exact good1518B_of_bounds (Or.inl (by omega))
+      exact good1524B_of_bounds (Or.inl (by omega))
     exact hneq (SquareOdd.rotY q) hm1 hm2
   · rw [hG, toom4G_rotY_fix, toom4G, ugB_4113]
-    exact good1518B_of_bounds (Or.inr (Or.inl rfl))
-  · rw [cleanPool1002_rotY_fix hPool]
-    have hb := mem_cleanPool1002_bounds hPool
+    exact good1524B_of_bounds (Or.inr (Or.inl rfl))
+  · rw [cleanPool1009_rotY_fix hPool]
+    have hb := mem_cleanPool1009_bounds hPool
+    by_cases h4832 : q = 4832
+    · subst h4832
+      rw [ugB_4832]
+      exact good1524B_4112
+    replace hb := hb.imp_right (Or.imp_left (fun h => h.resolve_left h4832))
     have hneq : q ≠ 1 ∧ q ≠ 5515 ∧ q ≠ 4799 ∧ q ≠ 4832 ∧ q ≠ 4113 ∧
         q ≠ 9814 ∧ q ≠ 4112 ∧ q ≠ 9815 ∧ q ≠ 5655 ∧ q ≠ 0 := by
       rcases hb with h | h | h | h | h | h | h <;> refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> omega
@@ -2516,8 +2537,7 @@ theorem toom4AllWires_good1518B {q : Nat} (hq : q ∈ toom4AllWires) :
       ugB_id_of_bounds hneq.1 hneq.2.1 hneq.2.2.1 hneq.2.2.2.1 hneq.2.2.2.2.1
         hneq.2.2.2.2.2.1 hneq.2.2.2.2.2.2.1 hneq.2.2.2.2.2.2.2.1 hneq.2.2.2.2.2.2.2.2.1 hneq.2.2.2.2.2.2.2.2.2
     rw [hug]
-    exact good1518B_of_bounds (Or.inr (Or.inr hb))
-
+    exact good1524B_of_bounds (Or.inr (Or.inr hb))
 /-! ## Section 2: Zero-Sorry Quantum `measureX` Carry-Peeling Lemmas (`2·maj ≡ 2xy + 2xz + 2yz mod 4`) -/
 
 /-- Boolean 3-input majority (`(a && b) ^^ (a && c) ^^ (b && c)`). -/
@@ -3716,7 +3736,7 @@ end ECDSAAdd.Entrant.W4_Toom4_Sem
 end
 
 section
--- pasted module W4_Toom4_Outer.lean (gem-l450-toom4@66a9654:dev/W4_Toom4_Outer.lean 74562f81, real)
+-- pasted module W4_Toom4_Outer.lean (/home/kaansp/yukon-campaign/ecdsafail-lean/helpers/toom4-pool1008/deliver/pb4/W4_Toom4_Outer.lean 5687e74f, real + pool1008 pb4)
 
 /-!
 # `W4_Toom4_Outer`: Complete Zero-`sorry` Outer `SquareOddNC` Wrapper on `late450` (`774dc02`)
@@ -3741,14 +3761,14 @@ open W4_Q1518_SquareB W4_Toom4_Square
 
 /-- Exact 3-conjunct register-level Hoare specification of `coreO24_Toom4`
     in the `L0` frame (`toom4Out = L0.point.x`, `toom4M = [259..513]`, `toom4G = L0.core.generic`,
-    `cleanPool1002 = L0.dialogPool ∩ good1518B`). -/
+    `cleanPool1009 = L0.dialogPool ∩ good1524B`). -/
 def CoreToom4Spec (coreP : Program) : Prop :=
   ∀ (X M : Nat) (Bc : Bool) (hX : X < p) (hM : M < 2 ^ 255)
     (s : State) (m : List Bool),
     s.basis toom4G = Bc →
     regValue toom4Out s.basis = X →
     regValue toom4M s.basis = M →
-    (∀ q ∈ cleanPool1002, s.basis q = false) →
+    (∀ q ∈ cleanPool1009, s.basis q = false) →
     (run coreP m s).phase = s.phase ∧
     regValue toom4Out (run coreP m s).basis =
       p - 1 - ((X + p - (if Bc then ((2 * M + 1) * (2 * M + 1)) % p else 0)) % p) ∧
@@ -3777,8 +3797,8 @@ private theorem regValue_map_local (r : List Wire) (f : Wire → Wire) (b : Basi
       (if b (f w) then 1 else 0) + 2 * regValue ws (fun q => b (f q))
     rw [ih]
 
-private theorem cleanPool1002_sub_dialogPool : ∀ q ∈ cleanPool1002, q ∈ L0.dialogPool :=
-  fun _ hq => W4_Toom4_Square.cleanPool1002_sub_dialogPool hq
+private theorem cleanPool1009_sub_dialogPool : ∀ q ∈ cleanPool1009, q ∈ L0.dialogPool :=
+  fun _ hq => W4_Toom4_Square.cleanPool1009_sub_dialogPool hq
 
 private theorem k_eq_K : (ControlLoan1589BFFold.K : Fp) = (SquareCarryLoan719BF.K : Fp) := rfl
 
@@ -3846,9 +3866,9 @@ private theorem squareToom4_oddNC_gen (coreP : Program) (hCore : CoreToom4Spec c
   have w0_x : regValue toom4Out w0.basis = X.val := by
     rw [toom4Out_eq_x]
     exact (regValue_congr _ _ _ (fun q hq => w0_off q (SquareOdd.x_not_y q hq))).trans v.x
-  have w0_pool0 : ∀ q ∈ cleanPool1002, w0.basis q = false := by
+  have w0_pool0 : ∀ q ∈ cleanPool1009, w0.basis q = false := by
     intro q hq
-    have hdp := cleanPool1002_sub_dialogPool q hq
+    have hdp := cleanPool1009_sub_dialogPool q hq
     have hy' := (SquareOdd.pool_off q hdp).2
     rw [w0_off q hy']
     exact (regValue_zero L0.dialogPool s.basis).mp v.clean q hdp
@@ -17998,6 +18018,13 @@ private theorem dec1_split_arith (lo hi M1 M2 : Nat) (bin : Bool) (hlo : lo < M1
       rw [hlo', hhi', htot]
       exact ⟨by (clear * - h0; omega), by symm; exact decide_eq_false (by (clear * - h0; omega))⟩
 
+private theorem kbcCap_last (n : Nat) : n + 1 ≤ kbcCap n := by
+  induction n with
+  | zero => decide
+  | succ n ih =>
+    rw [kbcCap_step (n + 1) (by omega), Nat.add_sub_cancel]
+    omega
+
 theorem dec1Kbank1LvlFwd_spec (fuel : Nat) (reg : List Wire) (pos : Nat)
     (curB : Wire) (bout : Option Wire) (pool : Pool)
     (hpos : pos < reg.length)
@@ -18040,17 +18067,19 @@ theorem dec1Kbank1LvlFwd_spec (fuel : Nat) (reg : List Wire) (pos : Nat)
         by_contra h0; push_neg at h0
         have : pool.length = 0 := by (clear * - h0; omega)
         rw [this, kbcCap_zero] at hcap; (clear * - hbase hcap; omega)
-      set bsz := pool.length
-      have hrem_gt : bsz + 1 < reg.length - pos := by (clear * - hbase; omega)
+      set bsz := min pool.length (reg.length - pos - pool.length)
+      have hsz : bsz ≤ pool.length := Nat.min_le_left _ _
+      have hszpos : 1 ≤ bsz := by dsimp only [bsz]; omega
+      have hrem_gt : bsz + 1 < reg.length - pos := by (clear * - hbase hsz; omega)
       obtain ⟨hp1_len, hp1_perm⟩ := alloc1_perm pool hpool_pos
       set kb := (alloc1 pool).1
       set p1 := (alloc1 pool).2
       set sl1 := slice reg pos (pos + bsz)
       set sl2 := slice reg (pos + bsz) reg.length
       have hsl1_len : sl1.length = bsz := by
-        dsimp only [sl1]; rw [slice_length_of_le reg pos (pos + bsz) (by (clear * - hbase; omega))]; (clear * -; omega)
+        dsimp only [sl1]; rw [slice_length_of_le reg pos (pos + bsz) (by (clear * - hbase hsz; omega))]; (clear * -; omega)
       have hsl2_len : sl2.length = reg.length - (pos + bsz) := slice_length_of_le reg (pos + bsz) reg.length (le_refl _)
-      have hsl_split : sl = sl1 ++ sl2 := slice_split reg pos (pos + bsz) reg.length (by (clear * -; omega)) (by (clear * - hbase; omega))
+      have hsl_split : sl = sl1 ++ sl2 := slice_split reg pos (pos + bsz) reg.length (by (clear * -; omega)) (by (clear * - hbase hsz; omega))
       have hnd_p1 : (curB :: (reg ++ (kb :: p1) ++ optL bout)).Nodup :=
         (((hp1_perm.append_left reg).append_right (optL bout)).cons curB).nodup_iff.mpr hnd
       have hnd_d1 : (curB :: (sl1 ++ p1 ++ optL (some kb))).Nodup :=
@@ -18062,7 +18091,7 @@ theorem dec1Kbank1LvlFwd_spec (fuel : Nat) (reg : List Wire) (pos : Nat)
         (dec1Kbank1LvlFwd f reg (pos + bsz) kb bout (dec1BankFwd sl1 curB (some kb) p1).2).1 m s
       rw [hrun]
       obtain ⟨hp2_len, hp2_perm, hs1p, hs1fr, hs1val, hs1kb, hs1pool⟩ :=
-        dec1BankFwd_spec sl1 curB (some kb) p1 (by (clear * - hp1_len hsl1_len; omega)) hnd_d1 s m1 hz_p1
+        dec1BankFwd_spec sl1 curB (some kb) p1 (by (clear * - hp1_len hsl1_len hsz; omega)) hnd_d1 s m1 hz_p1
       set p2 := (dec1BankFwd sl1 curB (some kb) p1).2
       set s1 := run (dec1BankFwd sl1 curB (some kb) p1).1 m1 s
       have hs1kb_eq : s1.basis kb = (s.basis curB && decide (regValue sl1 s.basis = 0)) := by
@@ -18070,8 +18099,10 @@ theorem dec1Kbank1LvlFwd_spec (fuel : Nat) (reg : List Wire) (pos : Nat)
       have hcap_next : reg.length - (pos + bsz) ≤ kbcCap p2.length := by
         rw [hp2_len, hp1_len]
         have hstep := kbcCap_step pool.length hpool_pos
-        dsimp only [bsz] at hcap ⊢
-        (clear * - hcap hstep; omega)
+        have hlast := kbcCap_last (pool.length - 1)
+        dsimp only [bsz]
+        clear * - hcap hstep hlast hpool_pos
+        omega
       have hnd_next : (kb :: (reg ++ p2 ++ optL bout)).Nodup := by
         have hperm_kb : List.Perm (kb :: (reg ++ p2 ++ optL bout)) (reg ++ (kb :: p1) ++ optL bout) := by
           have h1 : List.Perm (kb :: (reg ++ (p2 ++ optL bout))) (reg ++ (kb :: (p2 ++ optL bout))) :=
@@ -18081,7 +18112,7 @@ theorem dec1Kbank1LvlFwd_spec (fuel : Nat) (reg : List Wire) (pos : Nat)
           exact h1'.trans (((hp2_perm.cons kb).append_left reg).append_right (optL bout))
         exact hperm_kb.nodup_iff.mpr (nodup_of_count_le hnd_p1 (fun w => by simp [count_cons_eq]))
       obtain ⟨hperm_r, hs2p, hs2fr, hs2val, hs2bo, hs2pool, hs2rev⟩ :=
-        ih (pos + bsz) kb p2 (by (clear * - hbase; omega)) (by (clear * - hfuel hpool_pos; omega)) hcap_next hnd_next s1 m2 hs1pool
+        ih (pos + bsz) kb p2 (by (clear * - hbase hsz; omega)) (by (clear * - hfuel hszpos; omega)) hcap_next hnd_next s1 m2 hs1pool
       set restB := (dec1Kbank1LvlFwd f reg (pos + bsz) kb bout p2).2.1
       set p3 := (dec1Kbank1LvlFwd f reg (pos + bsz) kb bout p2).2.2
       set s2 := run (dec1Kbank1LvlFwd f reg (pos + bsz) kb bout p2).1 m2 s1
@@ -18091,7 +18122,7 @@ theorem dec1Kbank1LvlFwd_spec (fuel : Nat) (reg : List Wire) (pos : Nat)
       have hsl1_disj_s2 : ∀ w ∈ sl1, w ∉ sl2 ++ restB.map Dec1Bank.kb ++ optL bout := by
         intro w hw hm
         have hcnt : sl1.count w + sl2.count w = (slice reg pos reg.length).count w :=
-          count_slice_split reg pos (pos + bsz) reg.length (by (clear * -; omega)) (by (clear * - hbase; omega)) w
+          count_slice_split reg pos (pos + bsz) reg.length (by (clear * -; omega)) (by (clear * - hbase hsz; omega)) w
         have hle : (slice reg pos reg.length).count w ≤ reg.count w := count_slice_le reg pos reg.length w
         have hpos1 : 0 < sl1.count w := List.count_pos_iff.mpr hw
         have hnd_all : (reg ++ (kb :: (restB.map Dec1Bank.kb ++ p3)) ++ optL bout).Nodup := by
@@ -18106,7 +18137,7 @@ theorem dec1Kbank1LvlFwd_spec (fuel : Nat) (reg : List Wire) (pos : Nat)
       have hsl2_disj_s1 : ∀ w ∈ sl2, w ∉ sl1 ++ optL (some kb) := by
         intro w hw hm
         have hcnt : sl1.count w + sl2.count w = (slice reg pos reg.length).count w :=
-          count_slice_split reg pos (pos + bsz) reg.length (by (clear * -; omega)) (by (clear * - hbase; omega)) w
+          count_slice_split reg pos (pos + bsz) reg.length (by (clear * -; omega)) (by (clear * - hbase hsz; omega)) w
         have hle : (slice reg pos reg.length).count w ≤ reg.count w := count_slice_le reg pos reg.length w
         have hpos2 : 0 < sl2.count w := List.count_pos_iff.mpr hw
         have hc := List.nodup_iff_count.mp hnd_p1 w
@@ -18139,7 +18170,7 @@ theorem dec1Kbank1LvlFwd_spec (fuel : Nat) (reg : List Wire) (pos : Nat)
       have hcurB_not_s1 : curB ∉ sl1 ++ optL (some kb) :=
         not_mem_of_nodup_count hnd_d1 (fun w => by simp [count_cons_eq])
       have hpow_split : 2 ^ (reg.length - pos) = 2 ^ bsz * 2 ^ (reg.length - (pos + bsz)) := by
-        rw [← Nat.pow_add]; congr 1; (clear * - hbase; omega)
+        rw [← Nat.pow_add]; congr 1; (clear * - hbase hsz; omega)
       have harith := dec1_split_arith (regValue sl1 s.basis) (regValue sl2 s.basis)
         (2 ^ bsz) (2 ^ (reg.length - (pos + bsz))) (s.basis curB)
         (by simpa [hsl1_len] using regValue_lt sl1 s.basis)
@@ -18186,13 +18217,13 @@ theorem dec1Kbank1LvlFwd_spec (fuel : Nat) (reg : List Wire) (pos : Nat)
             · right; simp [heq, h5]
             · right; simp [hm]
         have hrev_len : restB.reverse.length = restB.length := List.length_reverse
-        have hlen_p3 : p3.length + restB.length = bsz - 1 := by
+        have hlen_p3 : p3.length + restB.length = pool.length - 1 := by
           have := hperm_r.length_eq
           simp only [List.length_append, List.length_map] at this
           omega
         rw [List.reverse_cons]
         refine hrev_app restB.reverse ⟨pos, bsz, curB, kb⟩ p3.length s2.basis hs2rev
-          (by dsimp only; (clear * - hbase; omega)) (by dsimp only; rw [hrev_len]; (clear * - hlen_p3; omega)) rfl ?_ rfl
+          (by dsimp only; (clear * - hbase hsz; omega)) (by dsimp only; rw [hrev_len]; (clear * - hlen_p3 hsz; omega)) rfl ?_ rfl
         have hs2kb : s2.basis kb = (s.basis curB && decide (regValue sl1 s.basis = 0)) := by
           rw [hs2fr kb hkb_not_s2, hs1kb_eq]
         have hs2curB : s2.basis curB = s.basis curB := by
@@ -39573,15 +39604,15 @@ theorem buildToom4Core_spec [Sem56Iface] [Sem7aIface]
       rw [hS8.2.2.2 q hqp, hs5_s3, hS3.2.2.2.1 q hqp]
 
 /-- Concrete `W4_Toom4_Outer.CoreToom4Spec coreO24_Toom4` instantiation
-    on `(toom4Out, toom4M, toom4G, cleanPool1002, propBanks = 2, keepBlocks = true)`,
+    on `(toom4Out, toom4M, toom4G, cleanPool1009, propBanks = 5, keepBlocks = true)`,
     parameterized ONLY by `[Sem56Iface] [Sem7aIface]`. -/
 theorem coreO24_Toom4_spec [Sem56Iface] [Sem7aIface] :
     W4_Toom4_Outer.CoreToom4Spec coreO24_Toom4 := by
   intro X M Bc hX _hM s m hG hOut hMval hPool
-  have hCore := buildToom4Core_spec toom4Out toom4M toom4G cleanPool1002 5 true
+  have hCore := buildToom4Core_spec toom4Out toom4M toom4G cleanPool1009 5 true
     toom4AllWires_nodup toom4Out_length toom4M_length (by decide)
-    (by rw [cleanPool1002_length]) s m hPool (by rw [hOut]; exact hX)
-  change (run (buildToom4Core toom4Out toom4M toom4G cleanPool1002 5 true).1 m s).phase = s.phase ∧ _
+    (by have h := cleanPool1009_length; omega) s m hPool (by rw [hOut]; exact hX)
+  change (run (buildToom4Core toom4Out toom4M toom4G cleanPool1009 5 true).1 m s).phase = s.phase ∧ _
   rw [hG, hOut, hMval] at hCore
   exact ⟨hCore.1, hCore.2.2.2.1, hCore.2.2.2.2⟩
 
@@ -44783,7 +44814,8 @@ def dec1Kbank1LvlFwdCnt : Nat → Nat → Nat → Bool → Nat → Bool × Count
         else
           if av = 0 then (false, Counts.zero, [], 0)
           else
-            let bsz := av
+            -- Leave the last bank as wide as its remaining workspace permits.
+            let bsz := min av (rem - av)
             let c1 := dec1BankFwdAuxCnt bsz true
             let (ok2, c2, bs, av') := dec1Kbank1LvlFwdCnt fuel n (pos + bsz) hasBout (av - 1)
             (ok2, c1.add c2, (pos, bsz) :: bs, av')
@@ -44822,19 +44854,20 @@ theorem dec1Kbank1LvlFwd_stat {U : List Wire} (fuel : Nat) (reg : List Wire) (po
       · simp only [hrem, ↓reduceIte] at hok ⊢
         have hav : pool.length ≠ 0 := by intro h0; simp [h0] at hok
         simp only [hav, ↓reduceIte] at hok ⊢
-        set bsz := pool.length
+        set bsz := min pool.length (reg.length - pos - pool.length)
+        have hsz : bsz ≤ pool.length := Nat.min_le_left _ _
         have ha1 := alloc1_spec pool (by (clear * - hav; omega))
         set kb := (alloc1 pool).1; set p1 := (alloc1 pool).2
         have hctxF : CtxOK U (slice reg pos (pos + bsz) ++ [curB] ++ optL (some kb) ++ p1) :=
           CtxOK.of_count_le hctx (fun w => by
             have h1 := count_slice_le reg pos (pos + bsz) w; have h2 := ha1.2 w
             simp only [List.count_append, optL_some]; (clear * - h1 h2; omega))
-        have hSlen : (slice reg pos (pos + bsz)).length = bsz := by rw [slice_length]; (clear * - hrem; omega)
+        have hSlen : (slice reg pos (pos + bsz)).length = bsz := by rw [slice_length]; (clear * - hrem hsz; omega)
         have hF := dec1BankFwd_stat (slice reg pos (pos + bsz)) curB (some kb) p1 hctxF
-          (by rw [hSlen, ha1.1])
+          (by rw [hSlen, ha1.1]; omega)
         rw [hSlen] at hF
         set p2 := (dec1BankFwd (slice reg pos (pos + bsz)) curB (some kb) p1).2
-        have hp2len : p2.length = bsz - 1 := by rw [hF.2.1, ha1.1]
+        have hp2len : p2.length = pool.length - 1 := by rw [hF.2.1, ha1.1]
         have hp2cnt : ∀ w, [kb].count w + p2.count w = pool.count w := fun w => by
           rw [hF.2.2 w, ha1.2 w]
         have hctxRec : CtxOK U (reg ++ [kb] ++ optL bout ++ p2) := CtxOK.of_count_le hctx (fun w => by
@@ -51167,30 +51200,30 @@ end Proofs
 
 /-! ## Concrete Pure-`Nat` Evaluation & Target Theorem `coreToom4_static` (Stub 2) -/
 
-/-- Pure-`Nat` shadow evaluation (ZERO gate lists!) proving exact `(T, M, slots) = (45267, 44326, 612457)`. -/
-theorem buildToom4CoreCnt_1002 :
-    buildToom4CoreCnt 1002 5 true = (true, ⟨45267, 44326, 612457⟩, 1002) := by
+/-- Pure-`Nat` shadow evaluation (ZERO gate lists!) proving exact `(T, M, slots) = (45201, 44336, 612349)`. -/
+theorem buildToom4CoreCnt_1009 :
+    buildToom4CoreCnt 1009 5 true = (true, ⟨45201, 44336, 612349⟩, 1009) := by
   decide
 
 def toom4U : List Wire :=
-  toom4Out ++ toom4M ++ [toom4G] ++ cleanPool1002
+  toom4Out ++ toom4M ++ [toom4G] ++ cleanPool1009
 
-theorem toom4U_ctxOK : CtxOK toom4U (toom4Out ++ toom4M ++ [toom4G] ++ cleanPool1002) :=
+theorem toom4U_ctxOK : CtxOK toom4U (toom4Out ++ toom4M ++ [toom4G] ++ cleanPool1009) :=
   ⟨toom4AllWires_nodup, fun _ h => h⟩
 
 theorem coreO24_Toom4_stat :
-    ProgStat toom4U coreO24_Toom4 ⟨45267, 44326, 612457⟩ := by
-  have h := buildToom4Core_stat toom4Out toom4M toom4G cleanPool1002 5 true
+    ProgStat toom4U coreO24_Toom4 ⟨45201, 44336, 612349⟩ := by
+  have h := buildToom4Core_stat toom4Out toom4M toom4G cleanPool1009 5 true
     toom4U_ctxOK toom4Out_length toom4M_length
-    (by rw [cleanPool1002_length, buildToom4CoreCnt_1002])
-  rw [cleanPool1002_length, buildToom4CoreCnt_1002] at h
+    (by rw [cleanPool1009_length, buildToom4CoreCnt_1009])
+  rw [cleanPool1009_length, buildToom4CoreCnt_1009] at h
   exact h.1
 
 theorem coreToom4_static :
     (∀ w ∈ wires coreO24_Toom4, w ∈ toom4U) ∧
     (∀ i ∈ coreO24_Toom4, Challenge.instructionValid i) ∧
-    toffoliCount coreO24_Toom4 = 45267 ∧ measurementCount coreO24_Toom4 = 44326 ∧
-    Challenge.gateSlots coreO24_Toom4 = 612457 :=
+    toffoliCount coreO24_Toom4 = 45201 ∧ measurementCount coreO24_Toom4 = 44336 ∧
+    Challenge.gateSlots coreO24_Toom4 = 612349 :=
   ⟨coreO24_Toom4_stat.sub, coreO24_Toom4_stat.phys,
    coreO24_Toom4_stat.tc, coreO24_Toom4_stat.mc, coreO24_Toom4_stat.sl⟩
 
