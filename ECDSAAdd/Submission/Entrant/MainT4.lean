@@ -1699,6 +1699,13 @@ def buildSPos (H : List Wire) (b1 b2 b4 b5 : Wire) (pool : Pool) : Program × SP
   let p6 := release cs9 p5
   (pBs ++ pCp ++ pAdd1 ++ pSub2 ++ pAdd3, ⟨bs, sp⟩, p6)
 
+/-- Erase the four-flag population count using its low bit as a temporary pair product. -/
+def eraseFlagCount (a b c d lo mid hi : Wire) : Program :=
+  [.CX a lo, .CX b lo, .CX c lo, .CX d lo, .CCX a b lo] ++
+  [.measureX hi [] [.Z lo, .CZ lo mid]] ++
+  [.measureX lo [] [.CZ a b]] ++
+  [.measureX mid [] [.CZ a b, .CZ a c, .CZ a d, .CZ b c, .CZ b d, .CZ c d]]
+
 def unbuildSPos (H : List Wire) (b1 b2 b4 b5 : Wire) (st : SPosState) (pool : Pool) :
     Program × Pool :=
   let (cs9, p1) := alloc 9 pool
@@ -1711,9 +1718,8 @@ def unbuildSPos (H : List Wire) (b1 b2 b4 b5 : Wire) (st : SPosState) (pool : Po
   let (cs2, p4) := alloc 2 p3
   let bs0 := st.bs.headD 0
   let bs1 := (st.bs.drop 1).headD 0
-  let pBs :=
-    subGidney [b5] st.bs cs2 none none ++
-    [.CX b4 bs0, .CCX b4 bs0 bs1, .CX b2 bs0, .CCX b2 bs0 bs1, .CX b1 bs0]
+  let bs2 := (st.bs.drop 2).headD 0
+  let pBs := eraseFlagCount b1 b2 b4 b5 bs0 bs1 bs2
   let p5 := release cs2 p4
   (pSub3 ++ pAdd2 ++ pSub1 ++ pCp ++ pBs, release st.bs p5)
 
@@ -33445,47 +33451,61 @@ private theorem bs3_add_run (b1 b2 b4 bs0 bs1 bs2 : Wire)
     have hq1 : q ≠ bs1 := fun h => hq (by simp [h])
     simp only [run, writeBit_of_ne _ _ hq0, writeBit_of_ne _ _ hq1]
 
-private theorem bs3_unadd_run (b1 b2 b4 bs0 bs1 bs2 : Wire)
-    (hnd : [b1, b2, b4, bs0, bs1, bs2].Nodup)
-    (s : State) (m : List Bool)
-    (hv : regValue [bs0, bs1, bs2] s.basis = (s.basis b1).toNat + (s.basis b2).toNat + (s.basis b4).toNat) :
-    let s' := run [.CX b4 bs0, .CCX b4 bs0 bs1, .CX b2 bs0, .CCX b2 bs0 bs1, .CX b1 bs0] m s
-    s'.phase = s.phase ∧
-    AllZero [bs0, bs1, bs2] s'.basis ∧
-    ∀ q, q ∉ [bs0, bs1, bs2] → s'.basis q = s.basis q := by
-  have h1s0 : b1 ≠ bs0 := ne_of_nodup_count hnd (fun w => by simp [count_cons_eq]; try omega)
-  have h1s1 : b1 ≠ bs1 := ne_of_nodup_count hnd (fun w => by simp [count_cons_eq]; try omega)
-  have h2s0 : b2 ≠ bs0 := ne_of_nodup_count hnd (fun w => by simp [count_cons_eq]; try omega)
-  have h2s1 : b2 ≠ bs1 := ne_of_nodup_count hnd (fun w => by simp [count_cons_eq]; try omega)
-  have h4s0 : b4 ≠ bs0 := ne_of_nodup_count hnd (fun w => by simp [count_cons_eq]; try omega)
-  have h4s1 : b4 ≠ bs1 := ne_of_nodup_count hnd (fun w => by simp [count_cons_eq]; try omega)
-  have hs01 : bs0 ≠ bs1 := ne_of_nodup_count hnd (fun w => by simp [count_cons_eq]; try omega)
-  have hs02 : bs0 ≠ bs2 := ne_of_nodup_count hnd (fun w => by simp [count_cons_eq]; try omega)
-  have hs12 : bs1 ≠ bs2 := ne_of_nodup_count hnd (fun w => by simp [count_cons_eq]; try omega)
-  simp only [regValue_cons_eq, regValue_nil_eq] at hv
-  refine ⟨by simp [run], ?_, ?_⟩
+private theorem fourFlagBits : ∀ a b c d lo mid hi : Bool,
+    lo.toNat + 2 * (mid.toNat + 2 * hi.toNat) = a.toNat + b.toNat + c.toNat + d.toNat →
+    (lo ^^ a ^^ b ^^ c ^^ d) = false ∧
+    hi = ((a && b) ^^ ((a && b) && mid)) ∧
+    mid = ((a && b) ^^ ((a && c) ^^ ((a && d) ^^ ((b && c) ^^ ((b && d) ^^ (c && d)))))) := by decide
+
+private theorem eraseFlagCount_spec (a b c d lo mid hi : Wire)
+    (nd : [a,b,c,d,lo,mid,hi].Nodup) (s : State) (tape : List Bool)
+    (hv : regValue [lo,mid,hi] s.basis =
+      (s.basis a).toNat + (s.basis b).toNat + (s.basis c).toNat + (s.basis d).toNat) :
+    let z := run (eraseFlagCount a b c d lo mid hi) tape s
+    z.phase = s.phase ∧ AllZero [lo,mid,hi] z.basis ∧
+    ∀ q, q ∉ [lo,mid,hi] → z.basis q = s.basis q := by
+  have bits := fourFlagBits (s.basis a) (s.basis b) (s.basis c) (s.basis d)
+    (s.basis lo) (s.basis mid) (s.basis hi) (by simpa [regValue_cons_eq, regValue_nil_eq] using hv)
+  simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or] at nd
+  obtain ⟨⟨_,_,_,hal,ham,hah⟩, ⟨_,_,hbl,hbm,hbh⟩, ⟨_,hcl,hcm,hch⟩,
+    ⟨hdl,hdm,hdh⟩, ⟨hlm,hlh⟩, hmh, _⟩ := nd
+  let pre : Program := [.CX a lo, .CX b lo, .CX c lo, .CX d lo, .CCX a b lo]
+  obtain ⟨r1,r2,r3,r4,hr⟩ := W4_Toom4_Sem.run_append4 pre
+    [.measureX hi [] [.Z lo, .CZ lo mid]] [.measureX lo [] [.CZ a b]]
+    [.measureX mid [] [.CZ a b, .CZ a c, .CZ a d, .CZ b c, .CZ b d, .CZ c d]] tape s
+  let s1 := run pre r1 s
+  have phase1 : s1.phase = s.phase := rfl
+  have lo1 : s1.basis lo = (s.basis a && s.basis b) := by
+    simp only [s1, pre, run, writeBit_self, writeBit_of_ne _ _ hal, writeBit_of_ne _ _ hbl,
+      writeBit_of_ne _ _ hcl, writeBit_of_ne _ _ hdl, bits.1, Bool.false_xor]
+  have frame1 (q : Wire) (h : q ≠ lo) : s1.basis q = s.basis q := by
+    simp only [s1, pre, run, writeBit_of_ne _ _ h]
+  let s2 : State := ⟨s1.phase, writeBit s1.basis hi false⟩
+  have h2 : run [.measureX hi [] [.Z lo, .CZ lo mid]] r2 s1 = s2 := by
+    apply measureX_peel
+    simp only [corrEval, writeBit_of_ne _ _ hlh, writeBit_of_ne _ _ hmh, Bool.xor_false,
+      lo1, frame1 hi (Ne.symm hlh), frame1 mid (Ne.symm hlm), bits.2.1]
+  let s3 : State := ⟨s2.phase, writeBit s2.basis lo false⟩
+  have h3 : run [.measureX lo [] [.CZ a b]] r3 s2 = s3 := by
+    apply measureX_and_peel' a b lo hal hbl
+    simp only [s2, writeBit_of_ne _ _ hlh, writeBit_of_ne _ _ hah, writeBit_of_ne _ _ hbh,
+      lo1, frame1 a hal, frame1 b hbl]
+  have h4 := measureX_peel mid [.CZ a b, .CZ a c, .CZ a d, .CZ b c, .CZ b d, .CZ c d] s3 r4 (by
+    simp (disch := first | assumption | exact Ne.symm (by assumption)) only
+      [s3, s2, corrEval, writeBit_of_ne, frame1, Bool.xor_false, bits.2.2])
+  dsimp only
+  unfold eraseFlagCount
+  rw [hr]
+  simp only [show run pre r1 s = s1 from rfl, h2, h3, h4]
+  refine ⟨phase1, ?_, ?_⟩
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · simp only [run, writeBit_self, writeBit_of_ne _ _ h1s0, writeBit_of_ne _ _ h2s0, writeBit_of_ne _ _ h4s0,
-        writeBit_of_ne _ _ hs01, writeBit_of_ne _ _ h1s1, writeBit_of_ne _ _ h2s1, writeBit_of_ne _ _ h4s1]
-      cases hB1 : s.basis b1 <;> cases hB2 : s.basis b2 <;> cases hB4 : s.basis b4 <;>
-        cases hS0 : s.basis q <;> cases hS1 : s.basis bs1 <;> cases hS2 : s.basis bs2 <;>
-        simp [hB1, hB2, hB4, hS0, hS1, hS2] at hv ⊢
-    · simp only [run, writeBit_self, writeBit_of_ne _ _ h1s0, writeBit_of_ne _ _ h1s1,
-        writeBit_of_ne _ _ h2s0, writeBit_of_ne _ _ h2s1, writeBit_of_ne _ _ h4s0, writeBit_of_ne _ _ h4s1,
-        writeBit_of_ne _ _ hs01, writeBit_of_ne _ _ hs01.symm]
-      cases hB1 : s.basis b1 <;> cases hB2 : s.basis b2 <;> cases hB4 : s.basis b4 <;>
-        cases hS0 : s.basis bs0 <;> cases hS1 : s.basis q <;> cases hS2 : s.basis bs2 <;>
-        simp [hB1, hB2, hB4, hS0, hS1, hS2] at hv ⊢
-    · simp only [run, writeBit_of_ne _ _ hs02.symm, writeBit_of_ne _ _ hs12.symm]
-      cases hB1 : s.basis b1 <;> cases hB2 : s.basis b2 <;> cases hB4 : s.basis b4 <;>
-        cases hS0 : s.basis bs0 <;> cases hS1 : s.basis bs1 <;> cases hS2 : s.basis q <;>
-        simp [hB1, hB2, hB4, hS0, hS1, hS2] at hv ⊢
+    rcases hq with rfl | rfl | rfl <;>
+      simp (disch := first | assumption | exact Ne.symm (by assumption)) only [s3,s2,writeBit_self,writeBit_of_ne]
   · intro q hq
-    have hq0 : q ≠ bs0 := fun h => hq (by simp [h])
-    have hq1 : q ≠ bs1 := fun h => hq (by simp [h])
-    simp only [run, writeBit_of_ne _ _ hq0, writeBit_of_ne _ _ hq1]
+    simp only [List.mem_cons,List.not_mem_nil,or_false,not_or] at hq
+    simp only [s3,s2,writeBit_of_ne _ _ hq.2.1,writeBit_of_ne _ _ hq.1,
+      writeBit_of_ne _ _ hq.2.2,frame1 q hq.1]
 
 private theorem sp_arith_fwd (hVal bsVal : Nat) (hH : hVal < 2 ^ 256) (hbs : bsVal ≤ 4) :
     let v252 := hVal / 2 ^ 252
@@ -33779,23 +33799,12 @@ theorem unbuildSPos_spec (H : List Wire) (b1 b2 b4 b5 : Wire) (st : SPosState) (
         (H ++ [b1, b2, b4, b5] ++ [bs0, bs1, bs2] ++ sp ++ pool) := by
       simpa [List.append_assoc] using ha1.2.2.append_left (H ++ [b1, b2, b4, b5] ++ [bs0, bs1, bs2] ++ sp)
     exact hp.nodup_iff.mpr hnd
-  have hnd_cs2 : (H ++ [b1, b2, b4, b5] ++ [bs0, bs1, bs2] ++ cs2 ++ p4).Nodup := by
-    have hp : List.Perm (H ++ [b1, b2, b4, b5] ++ [bs0, bs1, bs2] ++ cs2 ++ p4)
-        (H ++ [b1, b2, b4, b5] ++ [bs0, bs1, bs2] ++ sp ++ pool) := by
-      simpa [List.append_assoc] using (ha4.2.2.trans hp3_perm).append_left (H ++ [b1, b2, b4, b5] ++ [bs0, bs1, bs2])
-    exact hp.nodup_iff.mpr hnd
   obtain ⟨mS3, mA2, mS1, mCp, mBs, hrun5⟩ := run_append5
     (subGidney (slice H 246 256) sp cs9 none none)
     (addGidney (slice H 250 256) sp cs9 none none)
     (subGidney [bs0, bs1, bs2] (slice sp 0 5) (cs9.take 4) none none)
     (copyReg (slice H 252 256) (slice sp 0 4))
-    (subGidney [b5] [bs0, bs1, bs2] cs2 none none ++
-     [.CX b4 bs0, .CCX b4 bs0 bs1, .CX b2 bs0, .CCX b2 bs0 bs1, .CX b1 bs0]) m s
-  obtain ⟨mB1, mB2, hrunB⟩ := run_append2
-    (subGidney [b5] [bs0, bs1, bs2] cs2 none none)
-    [.CX b4 bs0, .CCX b4 bs0 bs1, .CX b2 bs0, .CCX b2 bs0 bs1, .CX b1 bs0] mBs s
-  -- Wait: mB1, mB2 must be split on s4, not s! We'll split after s4 below.
-  clear mB1 mB2 hrunB
+    (eraseFlagCount b1 b2 b4 b5 bs0 bs1 bs2) m s
   rw [hrun5]
   have hcs9_0 : AllZero cs9 s.basis := hpool.of_subset (fun w hw => ha1.2.2.subset (List.mem_append_left _ hw))
   have hcs9_sp : ∀ q ∈ cs9, q ∉ sp := fun q hq => not_mem_of_nodup_count_two hnd_cs9 (fun w => by simp only [List.count_append, count_cons_eq, List.count_nil]; clear * -; omega) hq
@@ -33898,45 +33907,27 @@ theorem unbuildSPos_spec (H : List Wire) (b1 b2 b4 b5 : Wire) (st : SPosState) (
         have h00 : (slice sp 0 0).count w = 0 := by simp [slice]
         omega) hq
       rw [hCp.2.2 q hq4]; exact hsp_s3_04_45.2 q hq
-  -- R5: pBs
-  obtain ⟨mB1, mB2, hrunB⟩ := run_append2
-    (subGidney [b5] [bs0, bs1, bs2] cs2 none none)
-    [.CX b4 bs0, .CCX b4 bs0 bs1, .CX b2 bs0, .CCX b2 bs0 bs1, .CX b1 bs0] mBs s4
-  rw [hrunB]
   have hp4_zero : AllZero (sp ++ pool) s4.basis :=
     hsp_zero4.append (hpool.congr (fun w hw => hs4_fr w (hp_sp w hw)))
-  have hcs2_4 : AllZero cs2 s4.basis :=
-    hp4_zero.of_subset (fun w hw => hp3_perm.subset (ha4.2.2.subset (List.mem_append_left _ hw)))
-  have hB1 := subGidney_spec [b5] [bs0, bs1, bs2] cs2 none none
-    (nodup_of_count_le hnd_cs2 (fun w => by simp only [List.count_append, count_cons_eq, optL_none, List.count_nil]; clear * -; omega))
-    (by simp) (by simp) (by simp [ha4.1]) s4 mB1 hcs2_4
-  set s5 := run (subGidney [b5] [bs0, bs1, bs2] cs2 none none) mB1 s4; clear_value s5
   have hb_not_sp : ∀ x ∈ ([b1, b2, b4, b5] : List Wire), x ∉ sp := fun x hx =>
     not_mem_of_nodup_count_two hnd (fun w => by simp only [List.count_append, count_cons_eq, List.count_nil]; clear * -; omega) hx
-  have hb_not_bs : ∀ x ∈ ([b1, b2, b4, b5] : List Wire), x ∉ [bs0, bs1, bs2] := fun x hx =>
-    not_mem_of_nodup_count_two hnd (fun w => by simp only [List.count_append, count_cons_eq, List.count_nil]; clear * -; omega) hx
-  have hbs_s5 : regValue [bs0, bs1, bs2] s5.basis = (s5.basis b1).toNat + (s5.basis b2).toNat + (s5.basis b4).toNat := by
-    have hbs_4 : regValue [bs0, bs1, bs2] s4.basis = (s.basis b1).toNat + (s.basis b2).toNat + (s.basis b4).toNat + (s.basis b5).toNat := by
-      rw [regValue_congr [bs0, bs1, bs2] s4.basis s.basis (fun q hq => hs4_fr q (hbs_sp q hq)), hbsVal]
-    have hb5_4 : s4.basis b5 = s.basis b5 := hs4_fr b5 (hb_not_sp b5 (by simp))
-    have hb_5 : ∀ x ∈ ([b1, b2, b4] : List Wire), s5.basis x = s.basis x := fun x hx => by
-      have hx4 : x ∈ ([b1, b2, b4, b5] : List Wire) := by simp only [List.mem_cons, List.not_mem_nil, or_false] at hx ⊢; rcases hx with rfl | rfl | rfl <;> simp
-      rw [hB1.2.2.2 x (by simpa [optL_none] using hb_not_bs x hx4), hs4_fr x (hb_not_sp x hx4)]
-    rw [hB1.2.1, hbs_4, regValue_singleton_eq, hb5_4, optVal_none, hb_5 b1 (by simp), hb_5 b2 (by simp), hb_5 b4 (by simp)]
-    simp only [List.length_cons, List.length_nil]; omega
-  have hB2 := bs3_unadd_run b1 b2 b4 bs0 bs1 bs2
+  have hcount : regValue [bs0,bs1,bs2] s4.basis =
+      (s4.basis b1).toNat + (s4.basis b2).toNat + (s4.basis b4).toNat + (s4.basis b5).toNat := by
+    rw [regValue_congr [bs0,bs1,bs2] s4.basis s.basis (fun q hq => hs4_fr q (hbs_sp q hq)),
+      hbsVal, hs4_fr b1 (hb_not_sp b1 (by simp)), hs4_fr b2 (hb_not_sp b2 (by simp)),
+      hs4_fr b4 (hb_not_sp b4 (by simp)), hs4_fr b5 (hb_not_sp b5 (by simp))]
+  have hB2 := eraseFlagCount_spec b1 b2 b4 b5 bs0 bs1 bs2
     (nodup_of_count_le hnd (fun w => by simp only [List.count_append, count_cons_eq, List.count_nil]; clear * -; omega))
-    s5 mB2 hbs_s5
-  set s6 := run [.CX b4 bs0, .CCX b4 bs0 bs1, .CX b2 bs0, .CCX b2 bs0 bs1, .CX b1 bs0] mB2 s5; clear_value s6
-  have hfr_bs : ∀ q, q ∉ [bs0, bs1, bs2] → s6.basis q = s4.basis q := fun q hq => by
-    rw [hB2.2.2 q hq, hB1.2.2.2 q (by simpa [optL_none] using hq)]
+    s4 mBs hcount
+  set s6 := run (eraseFlagCount b1 b2 b4 b5 bs0 bs1 bs2) mBs s4
+  have hfr_bs : ∀ q, q ∉ [bs0, bs1, bs2] → s6.basis q = s4.basis q := hB2.2.2
   have hfr_all : ∀ q, q ∉ [bs0, bs1, bs2] ++ sp → s6.basis q = s.basis q := fun q hq => by
     rw [hfr_bs q (fun hm => hq (List.mem_append_left _ hm)), hs4_fr q (fun hm => hq (List.mem_append_right _ hm))]
   have hz_all : AllZero ([bs0, bs1, bs2] ++ sp ++ pool) s6.basis := by
     rw [List.append_assoc]
     exact hB2.2.1.append (hp4_zero.congr (fun q hq => hfr_bs q (not_mem_of_nodup_count_two hnd (fun w => by simp only [List.count_append, count_cons_eq, List.count_nil]; clear * -; omega) hq)))
   exact ⟨by rw [hperm_fin.length_eq]; simp [hsp]; omega, hperm_fin,
-    by rw [hB2.1, hB1.1, hCp.1, hS1.1, hA2.1, hS3.1], hz_all.of_perm hperm_fin, hfr_all⟩
+    by rw [hB2.1, hCp.1, hS1.1, hA2.1, hS3.1], hz_all.of_perm hperm_fin, hfr_all⟩
 end Mod2Base
 /-- Exact specification of `buildU`. -/
 theorem buildU_spec (u1 u2 u3 u4 u5 : Wire) (pool : Pool)
@@ -46863,7 +46854,7 @@ def unbuildSPosCnt (av : Nat) : Bool × Counts × Nat :=
     let c2 := addGidneyCnt 6 10 false false
     let c1 := subGidneyCnt 3 5 false false
     let cCp : Counts := ⟨0, 0, 4⟩
-    let cBs : Counts := subGidneyCnt 1 3 false false +ᶜ ⟨2, 0, 5⟩
+    let cBs : Counts := ⟨1, 3, 17⟩
     (true, c3 +ᶜ c2 +ᶜ c1 +ᶜ cCp +ᶜ cBs, av + 13)
 
 theorem buildSPos_stat {U : List Wire} (H : List Wire) (b1 b2 b4 b5 : Wire) (pool : Pool)
@@ -46951,6 +46942,32 @@ theorem buildSPos_stat {U : List Wire} (H : List Wire) (b1 b2 b4 b5 : Wire) (poo
   · simp only [sPosStateWires, List.count_append]
     rw [hrel6.2 w, ha9.2.2 w]; exact hp4cnt w
 
+private theorem eraseFlagCount_stat {U : List Wire} (a b c d lo mid hi : Wire)
+    (ctx : CtxOK U [a,b,c,d,lo,mid,hi]) :
+    ProgStat U (eraseFlagCount a b c d lo mid hi) ⟨1,3,17⟩ := by
+  have nd := ctx.nodup
+  simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or] at nd
+  obtain ⟨⟨hab,hac,had,hal,_,_⟩, ⟨hbc,hbd,hbl,_,_⟩, ⟨hcd,hcl,_,_⟩,
+    ⟨hdl,_,_⟩, ⟨hlm,_⟩, _, _⟩ := nd
+  have ha := ctx.sub a (by simp)
+  have hb := ctx.sub b (by simp)
+  have hc := ctx.sub c (by simp)
+  have hd := ctx.sub d (by simp)
+  have hl := ctx.sub lo (by simp)
+  have hm := ctx.sub mid (by simp)
+  have hh := ctx.sub hi (by simp)
+  have top : ProgStat U [.measureX hi [] [.Z lo,.CZ lo mid]] ⟨0,1,3⟩ :=
+    ProgStat.measureX hh (by simp [correctionWires])
+      (by intro w hw; simp [correctionWires] at hw; rcases hw with rfl | rfl | rfl <;> assumption)
+      (by simp) (by simp [Challenge.correctionValid, hlm])
+  have middle : ProgStat U [.measureX mid [] [.CZ a b,.CZ a c,.CZ a d,.CZ b c,.CZ b d,.CZ c d]] ⟨0,1,7⟩ :=
+    ProgStat.measureX hm (by simp [correctionWires])
+      (by intro w hw; simp [correctionWires] at hw; rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> assumption)
+      (by simp) (by simp [Challenge.correctionValid, hab, hac, had, hbc, hbd, hcd])
+  exact (ProgStat.CX ha hl hal ++ˢ ProgStat.CX hb hl hbl ++ˢ ProgStat.CX hc hl hcl ++ˢ
+    ProgStat.CX hd hl hdl ++ˢ ProgStat.CCX ha hb hl hab hal hbl ++ˢ top ++ˢ
+    ProgStat.measureX_CZ hl ha hb hab ++ˢ middle).of_eq rfl
+
 theorem unbuildSPos_stat {U : List Wire} (H : List Wire) (b1 b2 b4 b5 : Wire)
     (st : SPosState) (pool : Pool)
     (hctx : CtxOK U (H ++ [b1, b2, b4, b5] ++ sPosStateWires st ++ pool))
@@ -46996,37 +47013,17 @@ theorem unbuildSPos_stat {U : List Wire} (H : List Wire) (b1 b2 b4 b5 : Wire)
   have hp3_c : ∀ w, p3.count w = st.sp.count w + pool.count w := fun w => by rw [hr3.2 w, hp2_c w]
   have ha2 := alloc_spec 2 p3 (by omega)
   rcases he2 : alloc 2 p3 with ⟨cs2, p4⟩; rw [he2] at ha2; dsimp (config := { etaStruct := .none }) only at ha2 ⊢; clear he2
-  have hSub5 := subGidney_stat [b5] st.bs cs2 none none (CtxOK.of_count_le hctx (fun w => by
-    have h1 := ha2.2.2 w; have h2 := hp3_c w
-    simp only [sPosStateWires, List.count_append, optL, count_cons_eq, List.count_nil]; omega)) (by omega)
-  rw [hbs] at hSub5
-  set bs0 := st.bs.headD 0; set bs1 := (st.bs.drop 1).headD 0
-  have hbs01 : ∀ w, [bs0].count w + [bs1].count w ≤ st.bs.count w := fun w => by
-    have h1 := count_headD_add_tail (l := st.bs) (by omega) w
-    have htail : st.bs.tail = st.bs.drop 1 := by rw [← List.drop_one]
-    rw [htail] at h1
-    change [bs0].count w + (st.bs.drop 1).count w = st.bs.count w at h1
-    have h2 := count_headD_add_tail (l := st.bs.drop 1) (by simp [hbs]) w
-    change [bs1].count w + (st.bs.drop 1).tail.count w = (st.bs.drop 1).count w at h2
-    omega
-  have hctxB : CtxOK U [b1, b2, b4, bs0, bs1] := CtxOK.of_count_le hctx (fun w => by
-    have h1 := hbs01 w
-    simp only [sPosStateWires, List.count_append, count_cons_eq, List.count_nil] at h1 ⊢; omega)
-  have hb1U := hctxB.sub b1 (by simp); have hb2U := hctxB.sub b2 (by simp)
-  have hb4U := hctxB.sub b4 (by simp); have hbs0U := hctxB.sub bs0 (by simp); have hbs1U := hctxB.sub bs1 (by simp)
-  have h1s0 : b1 ≠ bs0 := CtxOK.ne_of_count_le hctxB (fun w => by simp [count_cons_eq]; try omega)
-  have h2s0 : b2 ≠ bs0 := CtxOK.ne_of_count_le hctxB (fun w => by simp [count_cons_eq]; try omega)
-  have h2s1 : b2 ≠ bs1 := CtxOK.ne_of_count_le hctxB (fun w => by simp [count_cons_eq]; try omega)
-  have h4s0 : b4 ≠ bs0 := CtxOK.ne_of_count_le hctxB (fun w => by simp [count_cons_eq]; try omega)
-  have h4s1 : b4 ≠ bs1 := CtxOK.ne_of_count_le hctxB (fun w => by simp [count_cons_eq]; try omega)
-  have hs01 : bs0 ≠ bs1 := CtxOK.ne_of_count_le hctxB (fun w => by simp [count_cons_eq]; try omega)
-  have hP0 : ProgStat U [.CX b4 bs0, .CCX b4 bs0 bs1, .CX b2 bs0, .CCX b2 bs0 bs1, .CX b1 bs0] ⟨2, 0, 5⟩ :=
-    (ProgStat.CX hb4U hbs0U h4s0 ++ˢ ProgStat.CCX hb4U hbs0U hbs1U h4s0 h4s1 hs01 ++ˢ
-     ProgStat.CX hb2U hbs0U h2s0 ++ˢ ProgStat.CCX hb2U hbs0U hbs1U h2s0 h2s1 hs01 ++ˢ
-     ProgStat.CX hb1U hbs0U h1s0).of_eq rfl
+  have hErase : ProgStat U (eraseFlagCount b1 b2 b4 b5 (st.bs.headD 0)
+      ((st.bs.drop 1).headD 0) ((st.bs.drop 2).headD 0)) ⟨1,3,17⟩ := by
+    rcases e : st.bs with _ | ⟨lo, _ | ⟨mid, _ | ⟨hi, _ | rest⟩⟩⟩ <;> try (simp [e] at hbs; done)
+    dsimp only [List.headD, List.drop]
+    apply eraseFlagCount_stat
+    apply CtxOK.of_count_le hctx
+    intro w
+    simp only [sPosStateWires, e, List.count_append, count_cons_eq, List.count_nil]; omega
   have hr5 := release_spec cs2 p4
   have hr6 := release_spec st.bs (release cs2 p4)
-  refine ⟨(((hSub3 ++ˢ hAdd2) ++ˢ hSub1) ++ˢ hCp) ++ˢ (hSub5 ++ˢ hP0), ?_, fun w => ?_⟩
+  refine ⟨(((hSub3 ++ˢ hAdd2) ++ˢ hSub1) ++ˢ hCp) ++ˢ hErase, ?_, fun w => ?_⟩
   · rw [hr6.1, hbs, hr5.1, ha2.1, ha2.2.1, hp3_l]; omega
   · rw [hr6.2 w, hr5.2 w, ha2.2.2 w, hp3_c w]; simp only [sPosStateWires, List.count_append]; omega
 end Mod2Stat
@@ -51195,9 +51192,9 @@ end Proofs
 
 /-! ## Concrete Pure-`Nat` Evaluation & Target Theorem `coreToom4_static` (Stub 2) -/
 
-/-- Pure-`Nat` shadow evaluation (ZERO gate lists!) proving exact `(T, M, slots) = (45221, 44324, 612285)`. -/
+/-- Pure-`Nat` shadow evaluation (ZERO gate lists!) proving exact `(T, M, slots) = (45215, 44326, 612279)`. -/
 theorem buildToom4CoreCnt_1005 :
-    buildToom4CoreCnt 1005 5 true = (true, ⟨45221, 44324, 612285⟩, 1005) := by
+    buildToom4CoreCnt 1005 5 true = (true, ⟨45215, 44326, 612279⟩, 1005) := by
   decide
 
 def toom4U : List Wire :=
@@ -51207,7 +51204,7 @@ theorem toom4U_ctxOK : CtxOK toom4U (toom4Out ++ toom4M ++ [toom4G] ++ cleanPool
   ⟨toom4AllWires_nodup, fun _ h => h⟩
 
 theorem coreO24_Toom4_stat :
-    ProgStat toom4U coreO24_Toom4 ⟨45221, 44324, 612285⟩ := by
+    ProgStat toom4U coreO24_Toom4 ⟨45215, 44326, 612279⟩ := by
   have h := buildToom4Core_stat toom4Out toom4M toom4G cleanPool1005 5 true
     toom4U_ctxOK toom4Out_length toom4M_length
     (by rw [cleanPool1005_length, buildToom4CoreCnt_1005])
@@ -51217,8 +51214,8 @@ theorem coreO24_Toom4_stat :
 theorem coreToom4_static :
     (∀ w ∈ wires coreO24_Toom4, w ∈ toom4U) ∧
     (∀ i ∈ coreO24_Toom4, Challenge.instructionValid i) ∧
-    toffoliCount coreO24_Toom4 = 45221 ∧ measurementCount coreO24_Toom4 = 44324 ∧
-    Challenge.gateSlots coreO24_Toom4 = 612285 :=
+    toffoliCount coreO24_Toom4 = 45215 ∧ measurementCount coreO24_Toom4 = 44326 ∧
+    Challenge.gateSlots coreO24_Toom4 = 612279 :=
   ⟨coreO24_Toom4_stat.sub, coreO24_Toom4_stat.phys,
    coreO24_Toom4_stat.tc, coreO24_Toom4_stat.mc, coreO24_Toom4_stat.sl⟩
 
