@@ -1628,6 +1628,18 @@ def unbuildU (u1 u2 u3 u4 u5 : Wire) (U : List Wire) (pool : Pool) : Program × 
     [.CX u1 (U.headD 0)]
   (prg, release U (release cs2 p1))
 
+/-- The signed sum of the five fold carries is either zero or one. Its
+    residue modulo two is the parity of the five bits, including the borrow. -/
+def foldParity (a b c d e z : Wire) : Program :=
+  [.CX a z, .CX b z, .CX c z, .CX d z, .CX e z]
+
+def buildFoldBit (a b c d e : Wire) (pool : Pool) : Program × List Wire × Pool :=
+  let (U, rest) := alloc 3 pool
+  (foldParity a b c d e (U.headD 0), U, rest)
+
+def unbuildFoldBit (a b c d e : Wire) (U : List Wire) (pool : Pool) : Program × Pool :=
+  (foldParity a b c d e (U.headD 0), release U pool)
+
 def carryOut3Bit (U W3 : List Wire) (cs2 : List Wire) (cout : Wire) : Program :=
   match U, W3, cs2 with
   | [u0, u1, u2], [w0, w1, w2], [c0, c1] =>
@@ -1755,12 +1767,12 @@ def toom4FoldFwd (I : InterpRegs) (C : CascadeState) (propBanks : Nat) (keepBloc
   let (pu3, ku3, p26) := subKBC Q (slice Wlo 6 66)  none (some u3) p25
   let (pu4, ku4, p27) := addKBC Q (slice Wlo 4 66)  none (some u4) p26
   let (pu5, ku5, p28) := addKBC Q (slice Wlo 0 66)  none (some u5) p27
-  let (pUB, U, p29) := buildU u1 u2 u3 u4 u5 p28
+  let (pUB, U, p29) := buildFoldBit u1 u2 u3 u4 u5 p28
   let (bHi, uC69, p30) := alloc2 p29
   let (cs2a, p31) := alloc 2 p30
   let pAddU := addGidney U (slice Wlo 66 69) cs2a none (some uC69)
   let p32 := release cs2a p31
-  let (pUU, p33) := unbuildU u1 u2 u3 u4 u5 U p32
+  let (pUU, p33) := unbuildFoldBit u1 u2 u3 u4 u5 U p32
   -- Hybrid Wlo[69:256] += uC69
   let (pProp1, kPropBanks, propPos, curPropC, p34) := propKbcLoop propBanks Wlo 69 uC69 bHi p33
   let (pProp2, p35) :=
@@ -1770,11 +1782,11 @@ def toom4FoldFwd (I : InterpRegs) (C : CascadeState) (propBanks : Nat) (keepBloc
     else ([], p34)
   let (pUnC69, uC69Opt, p36) :=
     if propBanks = 0 then
-      let (pUB2, U2, p35a) := buildU u1 u2 u3 u4 u5 p35
+      let (pUB2, U2, p35a) := buildFoldBit u1 u2 u3 u4 u5 p35
       let (cs2b, p35b) := alloc 2 p35a
       let pCo := carryOut3Bit U2 (slice Wlo 66 69) cs2b uC69
       let p35c := release cs2b p35b
-      let (pUU2, p35d) := unbuildU u1 u2 u3 u4 u5 U2 p35c
+      let (pUU2, p35d) := unbuildFoldBit u1 u2 u3 u4 u5 U2 p35c
       (pUB2 ++ notReg (slice Wlo 66 69) ++ pCo ++ notReg (slice Wlo 66 69) ++ pUU2,
        none, release1 uC69 p35d)
     else ([], some uC69, p35)
@@ -1830,11 +1842,11 @@ def toom4FoldRev (F : FoldState) (pool : Pool) : Program × Pool :=
   let (pPropR, uC69Final, p9) :=
     if F.propBanks = 0 then
       let (uC69', p8a) := alloc1 p8
-      let (pUB, U, p8b) := buildU F.u1 F.u2 F.u3 F.u4 F.u5 p8a
+      let (pUB, U, p8b) := buildFoldBit F.u1 F.u2 F.u3 F.u4 F.u5 p8a
       let (cs2, p8c) := alloc 2 p8b
       let pCo := carryOut3Bit U (slice Wlo 66 69) cs2 uC69'
       let p8d := release cs2 p8c
-      let (pUU, p8e) := unbuildU F.u1 F.u2 F.u3 F.u4 F.u5 U p8d
+      let (pUU, p8e) := unbuildFoldBit F.u1 F.u2 F.u3 F.u4 F.u5 U p8d
       let (pDec, p8f) := dec1Kbank (slice Wlo 69 256) uC69' (some F.bHi) p8e
       (pUB ++ notReg (slice Wlo 66 69) ++ pCo ++ notReg (slice Wlo 66 69) ++ pUU ++ pDec,
        uC69', p8f)
@@ -1844,11 +1856,11 @@ def toom4FoldRev (F : FoldState) (pool : Pool) : Program × Pool :=
         else ([], p8)
       let (pBkR, p8b) := propKbcRevLoop Wlo F.kPropBanks.reverse p8a
       (pDec ++ pBkR, F.uC69Opt.getD 0, p8b)
-  let (pUBr, Ur, p10) := buildU F.u1 F.u2 F.u3 F.u4 F.u5 p9
+  let (pUBr, Ur, p10) := buildFoldBit F.u1 F.u2 F.u3 F.u4 F.u5 p9
   let (cs2r, p11) := alloc 2 p10
   let pSubU := subGidney Ur (slice Wlo 66 69) cs2r none (some uC69Final)
   let p12 := release [uC69Final, F.bHi] (release cs2r p11)
-  let (pUUr, p13) := unbuildU F.u1 F.u2 F.u3 F.u4 F.u5 Ur p12
+  let (pUUr, p13) := unbuildFoldBit F.u1 F.u2 F.u3 F.u4 F.u5 Ur p12
   let (pu5R, p14) := addKBCRev Q (slice Wlo 0 66)  F.ku5 none (some F.u5) p13
   let (pu4R, p15) := addKBCRev Q (slice Wlo 4 66)  F.ku4 none (some F.u4) p14
   let (pu3R, p16) := subKBCRev Q (slice Wlo 6 66)  F.ku3 none (some F.u3) p15
@@ -2141,7 +2153,7 @@ def coreO24_Toom4 : Program :=
 
 def placedToom4 : Program := coreO24_Toom4
 
-/-- Full `Q = 1,524` Toom-4 odd-word square (`46,839 T`, `45,809 M`; pool 1,008, `propBanks = 4`).
+/-- Full `Q = 1,524` Toom-4 odd-word square (`46,781 T`, `45,757 M`; pool 1,009, `propBanks = 4`).
     Since `coreO24_Toom4` sets `squareK = 0`, we pass `k + ControlLoan1589BFFold.K = 3 * cx` to `routed24`. -/
 def squareToom4 (k : Fp) : Program :=
   SquareOdd.fanY ++
@@ -32447,6 +32459,111 @@ theorem unbuildSPos_spec (H : List Wire) (b1 b2 b4 b5 : Wire) (st : SPosState) (
     hz_all.of_perm hperm_fin,
     hfr_all⟩
 
+private theorem foldParity_run (a b c d e z : Wire) (hz : z ∉ [a,b,c,d,e])
+    (s : State) (m : List Bool) :
+    let out := run (foldParity a b c d e z) m s
+    let parity := s.basis a ^^ s.basis b ^^ s.basis c ^^ s.basis d ^^ s.basis e
+    out.phase = s.phase ∧ out.basis z = (s.basis z ^^ parity) ∧
+    ∀ q, q ≠ z → out.basis q = s.basis q := by
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hz
+  obtain ⟨ha,hb,hc,hd,he⟩ := hz
+  dsimp only
+  refine ⟨rfl, ?_, ?_⟩
+  · simp [foldParity, run, writeBit, Function.update_of_ne, Ne.symm ha, Ne.symm hb,
+      Ne.symm hc, Ne.symm hd, Ne.symm he, Bool.xor_assoc]
+  · intro q hq
+    simp [foldParity, run, writeBit, Function.update_of_ne hq]
+
+private theorem foldParity_nat (a b c d e : Bool) :
+    (a ^^ b ^^ c ^^ d ^^ e).toNat = (8 + a.toNat + b.toNat + d.toNat + e.toNat - c.toNat) % 2 := by
+  cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> decide
+
+theorem buildFoldBit_spec (u1 u2 u3 u4 u5 : Wire) (pool : Pool)
+    (hpoolLen : 5 ≤ pool.length)
+    (hnd : ([u1, u2, u3, u4, u5] ++ pool).Nodup)
+    (s : State) (m : List Bool) (hpool : AllZero pool s.basis) :
+    let res := buildFoldBit u1 u2 u3 u4 u5 pool
+    let U := res.2.1
+    let s' := run res.1 m s
+    U.length = 3 ∧
+    res.2.2.length = pool.length - 3 ∧
+    List.Perm (U ++ res.2.2) pool ∧
+    s'.phase = s.phase ∧
+    regValue U s'.basis =
+      (8 + (s.basis u1).toNat + (s.basis u2).toNat + (s.basis u4).toNat + (s.basis u5).toNat -
+        (s.basis u3).toNat) % 2 ∧
+    AllZero res.2.2 s'.basis ∧
+    ∀ q, q ∉ U → s'.basis q = s.basis q := by
+  rcases pool with _ | ⟨z, _ | ⟨x, _ | ⟨y, rest⟩⟩⟩ <;> try (simp at hpoolLen; done)
+  change (3 : Nat) = 3 ∧ rest.length = _ ∧ List.Perm ([z,x,y] ++ rest) _ ∧ _
+  refine ⟨rfl, by simp, List.Perm.refl _, ?_⟩
+  have hz : z ∉ [u1,u2,u3,u4,u5] := fun h =>
+    (List.nodup_append.mp hnd).2.2 z h z (by simp) rfl
+  have hzrest := (List.nodup_cons.mp (List.nodup_append.mp hnd).2.1).1
+  have h := foldParity_run u1 u2 u3 u4 u5 z hz s m
+  dsimp only at h
+  refine ⟨h.1, ?_, ?_, ?_⟩
+  · change regValue [z,x,y] (run (foldParity _ _ _ _ _ z) m s).basis = _
+    have hzx : x ≠ z := fun he => hzrest (by simp [← he])
+    have hzy : y ≠ z := fun he => hzrest (by simp [← he])
+    rw [regValue_cons_eq, regValue_cons_eq, regValue_cons_eq, regValue_nil_eq,
+      h.2.1, h.2.2 x hzx, h.2.2 y hzy, hpool z (by simp), hpool x (by simp),
+      hpool y (by simp), Bool.false_xor, foldParity_nat]
+    simp
+  · intro q hq
+    change q ∈ rest at hq
+    change (run (foldParity _ _ _ _ _ z) m s).basis q = false
+    rw [h.2.2 q (fun he => hzrest (by subst q; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hq)))]
+    exact hpool q (by simp [hq])
+  · intro q hq
+    change q ∉ [z,x,y] at hq
+    exact h.2.2 q (fun he => hq (by simp [he]))
+
+theorem unbuildFoldBit_spec (u1 u2 u3 u4 u5 : Wire) (U : List Wire) (pool : Pool)
+    (hU : U.length = 3) (hpoolLen : 2 ≤ pool.length)
+    (hnd : ([u1, u2, u3, u4, u5] ++ U ++ pool).Nodup)
+    (s : State) (m : List Bool) (hpool : AllZero pool s.basis)
+    (hUval : regValue U s.basis =
+      (8 + (s.basis u1).toNat + (s.basis u2).toNat + (s.basis u4).toNat + (s.basis u5).toNat -
+        (s.basis u3).toNat) % 2) :
+    let res := unbuildFoldBit u1 u2 u3 u4 u5 U pool
+    let s' := run res.1 m s
+    res.2.length = pool.length + 3 ∧
+    List.Perm res.2 (U ++ pool) ∧
+    s'.phase = s.phase ∧
+    AllZero res.2 s'.basis ∧
+    ∀ q, q ∉ U → s'.basis q = s.basis q := by
+  rcases U with _ | ⟨z, _ | ⟨x, _ | ⟨y, _ | _⟩⟩⟩ <;> try (simp at hU; done)
+  have hnd' : ([u1,u2,u3,u4,u5] ++ ([z,x,y] ++ pool)).Nodup := by
+    simpa only [List.append_assoc] using hnd
+  have hz : z ∉ [u1,u2,u3,u4,u5] := fun h =>
+    (List.nodup_append.mp hnd').2.2 z h z (by simp) rfl
+  have hrest := (List.nodup_cons.mp (List.nodup_append.mp hnd').2.1).1
+  have h := foldParity_run u1 u2 u3 u4 u5 z hz s m
+  dsimp only at h
+  have hv : s.basis z = (s.basis u1 ^^ s.basis u2 ^^ s.basis u3 ^^ s.basis u4 ^^ s.basis u5) ∧
+      s.basis x = false ∧ s.basis y = false := by
+    rw [← foldParity_nat, regValue_cons_eq, regValue_cons_eq, regValue_cons_eq, regValue_nil_eq] at hUval
+    generalize (s.basis u1 ^^ s.basis u2 ^^ s.basis u3 ^^ s.basis u4 ^^ s.basis u5) = v at *
+    cases he1 : s.basis z <;> cases he2 : s.basis x <;> cases he3 : s.basis y <;> cases v <;> simp_all
+  have hp := release_perm [z,x,y] pool
+  refine ⟨by simpa [unbuildFoldBit, Nat.add_comm] using hp.1, hp.2, h.1, ?_, ?_⟩
+  · intro q hq
+    change (run (foldParity _ _ _ _ _ z) m s).basis q = false
+    have hmem := hp.2.subset hq
+    change q ∈ z :: x :: y :: pool at hmem
+    rcases List.mem_cons.mp hmem with rfl | hr
+    · rw [h.2.1, hv.1, Bool.xor_self]
+    · rw [h.2.2 q (fun he => hrest (he ▸ hr))]
+      rcases List.mem_cons.mp hr with rfl | hr
+      · exact hv.2.1
+      rcases List.mem_cons.mp hr with rfl | hr
+      · exact hv.2.2
+      exact hpool _ hr
+  · intro q hq
+    change q ∉ [z,x,y] at hq
+    exact h.2.2 q (fun he => hq (by simp [he]))
+
 /-- Exact specification of `buildU`. -/
 theorem buildU_spec (u1 u2 u3 u4 u5 : Wire) (pool : Pool)
     (hpoolLen : 5 ≤ pool.length)
@@ -35653,22 +35770,22 @@ def foldF3aFwd (Wlo Q : List Wire) (pool : Pool) : Program × F3aOut × Pool :=
   let (pu3, ku3, p26) := subKBC Q (slice Wlo 6 66)  none (some u3) p25
   let (pu4, ku4, p27) := addKBC Q (slice Wlo 4 66)  none (some u4) p26
   let (pu5, ku5, p28) := addKBC Q (slice Wlo 0 66)  none (some u5) p27
-  let (pUB, U, p29) := buildU u1 u2 u3 u4 u5 p28
+  let (pUB, U, p29) := buildFoldBit u1 u2 u3 u4 u5 p28
   let (bHi, uC69, p30) := alloc2 p29
   let (cs2a, p31) := alloc 2 p30
   let pAddU := addGidney U (slice Wlo 66 69) cs2a none (some uC69)
   let p32 := release cs2a p31
-  let (pUU, p33) := unbuildU u1 u2 u3 u4 u5 U p32
+  let (pUU, p33) := unbuildFoldBit u1 u2 u3 u4 u5 U p32
   (pu1 ++ pu2 ++ pu3 ++ pu4 ++ pu5 ++ pUB ++ pAddU ++ pUU,
    ⟨u1, u2, u3, u4, u5, ku1, ku2, ku3, ku4, ku5, bHi, uC69⟩, p33)
 
 def foldF3aRev (Wlo Q : List Wire) (o : F3aOut) (uC69Final : Wire) (pool : Pool) :
     Program × Pool :=
-  let (pUBr, Ur, p10) := buildU o.u1 o.u2 o.u3 o.u4 o.u5 pool
+  let (pUBr, Ur, p10) := buildFoldBit o.u1 o.u2 o.u3 o.u4 o.u5 pool
   let (cs2r, p11) := alloc 2 p10
   let pSubU := subGidney Ur (slice Wlo 66 69) cs2r none (some uC69Final)
   let p12 := release [uC69Final, o.bHi] (release cs2r p11)
-  let (pUUr, p13) := unbuildU o.u1 o.u2 o.u3 o.u4 o.u5 Ur p12
+  let (pUUr, p13) := unbuildFoldBit o.u1 o.u2 o.u3 o.u4 o.u5 Ur p12
   let (pu5R, p14) := addKBCRev Q (slice Wlo 0 66)  o.ku5 none (some o.u5) p13
   let (pu4R, p15) := addKBCRev Q (slice Wlo 4 66)  o.ku4 none (some o.u4) p14
   let (pu3R, p16) := subKBCRev Q (slice Wlo 6 66)  o.ku3 none (some o.u3) p15
@@ -35834,10 +35951,10 @@ theorem foldF3a_spec (Wlo Q : List Wire) (pool : Pool)
     simpa only [List.append_assoc] using h0
   have hnd_p28 : (Wlo ++ Q ++ ([u1, u2, u3, u4, u5] ++ keptWires ku1 ++ keptWires ku2 ++ keptWires ku3 ++ keptWires ku4 ++ keptWires ku5 ++ p28)).Nodup :=
     (hperm_p28.append_left _).nodup_iff.mpr hnd
-  have hUB_meta := buildU_spec u1 u2 u3 u4 u5 p28 (by clear * - hp28_len; omega)
+  have hUB_meta := buildFoldBit_spec u1 u2 u3 u4 u5 p28 (by clear * - hp28_len; omega)
     (nodup_of_count_le hnd_p28 (fun w => by simp only [List.count_append, count_cons_eq, List.count_nil]; clear * -; omega))
     ⟨s0.phase, fun _ => false⟩ [] (fun _ _ => rfl)
-  rcases h7 : buildU u1 u2 u3 u4 u5 p28 with ⟨pUB, U, p29⟩
+  rcases h7 : buildFoldBit u1 u2 u3 u4 u5 p28 with ⟨pUB, U, p29⟩
   rw [h7] at hUB_meta; dsimp (config := { etaStruct := .none }) only at hUB_meta ⊢
   have hp29_len : 36 ≤ p29.length := by have h := hUB_meta.2.1; clear * - h hp28_len; omega
   have ha2 := alloc2_perm p29 (by clear * - hp29_len; omega)
@@ -35855,10 +35972,10 @@ theorem foldF3a_spec (Wlo Q : List Wire) (pool : Pool)
     simpa only [List.append_assoc, List.cons_append, List.nil_append] using (h0.append_left U).trans hUB_meta.2.2.1
   have hnd_p32 : (Wlo ++ Q ++ ([u1, u2, u3, u4, u5] ++ keptWires ku1 ++ keptWires ku2 ++ keptWires ku3 ++ keptWires ku4 ++ keptWires ku5 ++ (U ++ [bHi, uC69] ++ p32))).Nodup :=
     (((hperm_p32.append_left _).trans hperm_p28).append_left (Wlo ++ Q)).nodup_iff.mpr hnd
-  have hUU_meta := unbuildU_spec u1 u2 u3 u4 u5 U p32 hUB_meta.1 (by clear * - hp32_len; omega)
+  have hUU_meta := unbuildFoldBit_spec u1 u2 u3 u4 u5 U p32 hUB_meta.1 (by clear * - hp32_len; omega)
     (nodup_of_count_le hnd_p32 (fun w => by simp only [List.count_append, count_cons_eq, List.count_nil]; clear * -; omega))
     ⟨s0.phase, fun _ => false⟩ [] (fun _ _ => rfl) (by simp [(regValue_zero _ _).mpr (fun _ _ => rfl)])
-  rcases h10 : unbuildU u1 u2 u3 u4 u5 U p32 with ⟨pUU, p33⟩
+  rcases h10 : unbuildFoldBit u1 u2 u3 u4 u5 U p32 with ⟨pUU, p33⟩
   rw [h10] at hUU_meta; dsimp (config := { etaStruct := .none }) only at hUU_meta ⊢
   have hp33_len : 37 ≤ p33.length := by have h := hUU_meta.1; clear * - h hp32_len; omega
   set o : F3aOut := ⟨u1, u2, u3, u4, u5, ku1, ku2, ku3, ku4, ku5, bHi, uC69⟩
@@ -35984,10 +36101,10 @@ theorem foldF3a_spec (Wlo Q : List Wire) (pool : Pool)
   have hu3_le : (s5.basis u3).toNat ≤ (s5.basis u1).toNat + (s5.basis u2).toNat + (s5.basis u4).toNat + (s5.basis u5).toNat := hF3.2.2.2.2.2.2.1
   have hU_le : Uval ≤ 1 := hF3.2.2.2.2.2.2.2.1
   have hEq66 : regValue Wlo s0.basis % 2 ^ 66 + secpC * regValue Q s0.basis = regValue W66 s5.basis + 2 ^ 66 * Uval := hF3.2.2.2.2.2.2.2.2.2.1
-  have hU_mod8 : (8 + (s5.basis u1).toNat + (s5.basis u2).toNat + (s5.basis u4).toNat + (s5.basis u5).toNat - (s5.basis u3).toNat) % 8 = Uval := by
+  have hU_mod2 : (8 + (s5.basis u1).toNat + (s5.basis u2).toNat + (s5.basis u4).toNat + (s5.basis u5).toNat - (s5.basis u3).toNat) % 2 = Uval := by
     dsimp only [Uval]; clear * - hsum4 hu3_le hU_le; omega
   -- Steps 6, 7, 8: `pUB`, `pAddU`, `pUU`
-  have hUB := buildU_spec u1 u2 u3 u4 u5 p28 (by clear * - hp28_len; omega)
+  have hUB := buildFoldBit_spec u1 u2 u3 u4 u5 p28 (by clear * - hp28_len; omega)
     (nodup_of_count_le hnd_p28 (fun w => by simp only [List.count_append, count_cons_eq, List.count_nil]; clear * -; omega))
     s5 m6 hK5.2.2.2.2.2.2.1
   rw [h7] at hUB; dsimp only at hUB
@@ -36042,20 +36159,20 @@ theorem foldF3a_spec (Wlo Q : List Wire) (pool : Pool)
     have hv := hAddU.2.1
     rw [slice_length_of_le Wlo 66 69 (by rw [hWlo]; decide),
         regValue_congr (slice Wlo 66 69) s6.basis s0.basis hW66_69_s6,
-        hUB.2.2.2.2.1, hU_mod8, optVal_none, Nat.add_zero] at hv
+        hUB.2.2.2.2.1, hU_mod2, optVal_none, Nat.add_zero] at hv
     exact hv
   have huC69_s7 : s7.basis uC69 = decide (8 ≤ regValue (slice Wlo 66 69) s0.basis + Uval) := by
     have hc := hAddU.2.2.1 uC69 rfl
     rw [slice_length_of_le Wlo 66 69 (by rw [hWlo]; decide),
         regValue_congr (slice Wlo 66 69) s6.basis s0.basis hW66_69_s6,
-        hUB.2.2.2.2.1, hU_mod8, optVal_none, Nat.add_zero, huC69_zero6, Bool.false_xor] at hc
+        hUB.2.2.2.2.1, hU_mod2, optVal_none, Nat.add_zero, huC69_zero6, Bool.false_xor] at hc
     exact hc
   -- Step 8: `pUU`
   have hno_s7 : ∀ q ∈ [u1, u2, u3, u4, u5, bHi] ++ U ++ p32, s7.basis q = s6.basis q := fun q hq =>
     hAddU.2.2.2 q (not_mem_of_nodup_count_two hnd_p32 (fun w => by
       have h1 := count_slice_le Wlo 66 69 w
       simp only [List.count_append, count_cons_eq, optL_some, List.count_nil]; clear * - h1; omega) hq)
-  have hUU := unbuildU_spec u1 u2 u3 u4 u5 U p32 hUB.1 (by clear * - hp32_len; omega)
+  have hUU := unbuildFoldBit_spec u1 u2 u3 u4 u5 U p32 hUB.1 (by clear * - hp32_len; omega)
     (nodup_of_count_le hnd_p32 (fun w => by simp only [List.count_append, count_cons_eq, List.count_nil]; clear * -; omega))
     s7 m8
     ((hp29_zero6.of_subset (fun w hw => ha2.2.2.subset (List.mem_cons_of_mem bHi (List.mem_cons_of_mem uC69 (hp32_perm.subset hw))))).congr
@@ -36151,10 +36268,10 @@ theorem foldF3a_spec (Wlo Q : List Wire) (pool : Pool)
     have hp : List.Perm (Wlo ++ Q ++ o.keptCore ++ [bHi, uC69F] ++ pRev) (Wlo ++ Q ++ pool) := by
       simpa only [List.append_assoc] using hperm_rev_all.append_left (Wlo ++ Q)
     exact hp.nodup_iff.mpr hnd
-  have hUBr_meta := buildU_spec u1 u2 u3 u4 u5 pRev (by clear * - hpRev_len; omega)
+  have hUBr_meta := buildFoldBit_spec u1 u2 u3 u4 u5 pRev (by clear * - hpRev_len; omega)
     (nodup_of_count_le hnd_rev_all (fun w => by simp only [o, F3aOut.keptCore, List.count_append, count_cons_eq, List.count_nil]; clear * -; omega))
     ⟨sR0.phase, fun _ => false⟩ [] (fun _ _ => rfl)
-  rcases hr1 : buildU u1 u2 u3 u4 u5 pRev with ⟨pUBr, Ur, p10⟩
+  rcases hr1 : buildFoldBit u1 u2 u3 u4 u5 pRev with ⟨pUBr, Ur, p10⟩
   rw [hr1] at hUBr_meta; dsimp (config := { etaStruct := .none }) only at hUBr_meta ⊢
   have hp10_len : 32 ≤ p10.length := by have h := hUBr_meta.2.1; clear * - h hpRev_len; omega
   have hra_cs := alloc_perm 2 p10 (by clear * - hp10_len; omega)
@@ -36177,7 +36294,7 @@ theorem foldF3a_spec (Wlo Q : List Wire) (pool : Pool)
         (Wlo ++ Q ++ ([u1, u2, u3, u4, u5] ++ keptWires ku1 ++ keptWires ku2 ++ keptWires ku3 ++ keptWires ku4 ++ keptWires ku5 ++ p28)) := by
       simpa only [o, F3aOut.keptCore, List.append_assoc] using (hperm_Ur_p12.append_left (Wlo ++ Q ++ o.keptCore))
     exact hp.nodup_iff.mpr hnd_p28
-  rcases hr3 : unbuildU u1 u2 u3 u4 u5 Ur p12 with ⟨pUUr, p13⟩
+  rcases hr3 : unbuildFoldBit u1 u2 u3 u4 u5 Ur p12 with ⟨pUUr, p13⟩
   dsimp (config := { etaStruct := .none }) only
   rcases hr4 : addKBCRev Q (slice Wlo 0 66) ku5 none (some u5) p13 with ⟨pu5R, p14⟩
   dsimp (config := { etaStruct := .none }) only
@@ -36221,7 +36338,7 @@ theorem foldF3a_spec (Wlo Q : List Wire) (pool : Pool)
       apply List.mem_append_left; apply List.mem_append_left
       rw [slice_append_split Wlo 0 66 69 (by decide) (by decide)]; exact List.mem_append_right _ hq)), hW66_69_s8]
   -- Step R1: `pUBr`
-  have hUBr := buildU_spec u1 u2 u3 u4 u5 pRev (by clear * - hpRev_len; omega)
+  have hUBr := buildFoldBit_spec u1 u2 u3 u4 u5 pRev (by clear * - hpRev_len; omega)
     (nodup_of_count_le hnd_rev_all (fun w => by simp only [o, F3aOut.keptCore, List.count_append, count_cons_eq, List.count_nil]; clear * -; omega))
     sR0 mR1 hzR0
   rw [hr1] at hUBr; dsimp only at hUBr
@@ -36229,7 +36346,7 @@ theorem foldF3a_spec (Wlo Q : List Wire) (pool : Pool)
   have hUr_R1 : regValue Ur sR1.basis = Uval := by
     rw [hUBr.2.2.2.2.1, hR0_kept u1 (by simp [o, F3aOut.keptCore]), hR0_kept u2 (by simp [o, F3aOut.keptCore]),
         hR0_kept u3 (by simp [o, F3aOut.keptCore]), hR0_kept u4 (by simp [o, F3aOut.keptCore]),
-        hR0_kept u5 (by simp [o, F3aOut.keptCore]), hU_mod8]
+        hR0_kept u5 (by simp [o, F3aOut.keptCore]), hU_mod2]
   -- Step R2: `pSubU`
   have hnd_r2 : (Wlo ++ Q ++ o.keptCore ++ [bHi, uC69F] ++ Ur ++ cs2r ++ p11).Nodup := by
     have h0 : List.Perm (Ur ++ (cs2r ++ p11)) pRev := (hra_cs.2.2.append_left Ur).trans hUBr.2.2.1
@@ -36281,10 +36398,10 @@ theorem foldF3a_spec (Wlo Q : List Wire) (pool : Pool)
         hbHi_zeroR]
   have hp12_zero2 : AllZero p12 sR2.basis :=
     (AllZero.cons huC69F_R2 (AllZero.cons hbHi_R2 (hUBr.2.2.2.2.2.1.congr (fun w hw => hno_R2 w (by simp [hw]))))).of_perm hp12_perm
-  have hUUr := unbuildU_spec u1 u2 u3 u4 u5 Ur p12 hUBr.1 (by clear * - hp12_len; omega)
+  have hUUr := unbuildFoldBit_spec u1 u2 u3 u4 u5 Ur p12 hUBr.1 (by clear * - hp12_len; omega)
     (nodup_of_count_le hnd_rU (fun w => by simp only [o, F3aOut.keptCore, List.count_append, count_cons_eq, List.count_nil]; clear * -; omega))
     sR2 mR3 hp12_zero2
-    (by rw [regValue_congr Ur sR2.basis sR1.basis (fun q hq => hno_R2 q (by simp [hq])), hUr_R1, ← hU_mod8]
+    (by rw [regValue_congr Ur sR2.basis sR1.basis (fun q hq => hno_R2 q (by simp [hq])), hUr_R1, ← hU_mod2]
         have hu2 : ∀ x ∈ ([u1, u2, u3, u4, u5] : List Wire), sR2.basis x = s5.basis x := fun x hx => by
           rw [hno_R2 x (by simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hx ⊢
                            rcases hx with rfl | rfl | rfl | rfl | rfl <;> simp),
@@ -36613,11 +36730,11 @@ def foldF3bFwd (Wlo : List Wire) (u1 u2 u3 u4 u5 bHi uC69 : Wire) (propBanks : N
     else ([], p34)
   let (pUnC69, uC69Opt, p36) :=
     if propBanks = 0 then
-      let (pUB2, U2, p35a) := buildU u1 u2 u3 u4 u5 p35
+      let (pUB2, U2, p35a) := buildFoldBit u1 u2 u3 u4 u5 p35
       let (cs2b, p35b) := alloc 2 p35a
       let pCo := carryOut3Bit U2 (slice Wlo 66 69) cs2b uC69
       let p35c := release cs2b p35b
-      let (pUU2, p35d) := unbuildU u1 u2 u3 u4 u5 U2 p35c
+      let (pUU2, p35d) := unbuildFoldBit u1 u2 u3 u4 u5 U2 p35c
       (pUB2 ++ notReg (slice Wlo 66 69) ++ pCo ++ notReg (slice Wlo 66 69) ++ pUU2,
        none, release1 uC69 p35d)
     else ([], some uC69, p35)
@@ -36627,11 +36744,11 @@ def foldF3bRev (Wlo : List Wire) (u1 u2 u3 u4 u5 bHi : Wire) (propBanks : Nat)
     (o : F3bOut) (pool : Pool) : Program × Wire × Pool :=
   if propBanks = 0 then
     let (uC69', p8a) := alloc1 pool
-    let (pUB, U, p8b) := buildU u1 u2 u3 u4 u5 p8a
+    let (pUB, U, p8b) := buildFoldBit u1 u2 u3 u4 u5 p8a
     let (cs2, p8c) := alloc 2 p8b
     let pCo := carryOut3Bit U (slice Wlo 66 69) cs2 uC69'
     let p8d := release cs2 p8c
-    let (pUU, p8e) := unbuildU u1 u2 u3 u4 u5 U p8d
+    let (pUU, p8e) := unbuildFoldBit u1 u2 u3 u4 u5 U p8d
     let (pDec, p8f) := dec1Kbank (slice Wlo 69 256) uC69' (some bHi) p8e
     (pUB ++ notReg (slice Wlo 66 69) ++ pCo ++ notReg (slice Wlo 66 69) ++ pUU ++ pDec,
      uC69', p8f)
@@ -36699,7 +36816,7 @@ theorem foldF3b_spec [Sem56Iface] (Wlo : List Wire) (u1 u2 u3 u4 u5 bHi uC69 : W
   have hsum4 : (s0.basis u1).toNat + (s0.basis u2).toNat + (s0.basis u4).toNat + (s0.basis u5).toNat ≤ 4 := by
     have h1 := Bool.toNat_le (s0.basis u1); have h2 := Bool.toNat_le (s0.basis u2)
     have h4 := Bool.toNat_le (s0.basis u4); have h5 := Bool.toNat_le (s0.basis u5); clear * - h1 h2 h4 h5; omega
-  have hU_mod8 : (8 + (s0.basis u1).toNat + (s0.basis u2).toNat + (s0.basis u4).toNat + (s0.basis u5).toNat - (s0.basis u3).toNat) % 8 = Uval := by
+  have hU_mod2 : (8 + (s0.basis u1).toNat + (s0.basis u2).toNat + (s0.basis u4).toNat + (s0.basis u5).toNat - (s0.basis u3).toNat) % 2 = Uval := by
     dsimp only [Uval]; clear * - hsum4 hu3_le hU_le; omega
   have hnd_prop : (Wlo ++ [uC69, bHi] ++ pool).Nodup :=
     nodup_of_count_le hnd (fun w => by simp only [List.count_append, count_cons_eq, List.count_nil]; clear * -; omega)
@@ -36719,10 +36836,10 @@ theorem foldF3b_spec [Sem56Iface] (Wlo : List Wire) (u1 u2 u3 u4 u5 bHi uC69 : W
     have hp35_len : 35 ≤ p35.length := by rw [hD_meta.1]; clear * - hpoolLen; omega
     have hnd_p35 : (Wlo ++ [u1, u2, u3, u4, u5, bHi, uC69] ++ p35).Nodup :=
       (hD_meta.2.1.append_left _).nodup_iff.mpr hnd
-    have hUB2_meta := buildU_spec u1 u2 u3 u4 u5 p35 (by clear * - hp35_len; omega)
+    have hUB2_meta := buildFoldBit_spec u1 u2 u3 u4 u5 p35 (by clear * - hp35_len; omega)
       (nodup_of_count_le hnd_p35 (fun w => by simp only [List.count_append, count_cons_eq, List.count_nil]; clear * -; omega))
       ⟨s0.phase, fun _ => false⟩ [] (fun _ _ => rfl)
-    rcases hUb : buildU u1 u2 u3 u4 u5 p35 with ⟨pUB2, U2, p35a⟩
+    rcases hUb : buildFoldBit u1 u2 u3 u4 u5 p35 with ⟨pUB2, U2, p35a⟩
     rw [hUb] at hUB2_meta; dsimp (config := { etaStruct := .none }) only at hUB2_meta ⊢
     have hp35a_len : 32 ≤ p35a.length := by have h := hUB2_meta.2.1; clear * - h hp35_len; omega
     have ha_cs := alloc_perm 2 p35a (by clear * - hp35a_len; omega)
@@ -36736,10 +36853,10 @@ theorem foldF3b_spec [Sem56Iface] (Wlo : List Wire) (u1 u2 u3 u4 u5 bHi uC69 : W
           (Wlo ++ [u1, u2, u3, u4, u5, bHi, uC69] ++ p35) := by
         simpa only [List.append_assoc] using ((hp35c_perm.append_left U2).trans hUB2_meta.2.2.1).append_left (Wlo ++ [u1, u2, u3, u4, u5, bHi, uC69])
       exact hp.nodup_iff.mpr hnd_p35
-    have hUU2_meta := unbuildU_spec u1 u2 u3 u4 u5 U2 p35c hUB2_meta.1 (by clear * - hp35c_len; omega)
+    have hUU2_meta := unbuildFoldBit_spec u1 u2 u3 u4 u5 U2 p35c hUB2_meta.1 (by clear * - hp35c_len; omega)
       (nodup_of_count_le hnd_p35c (fun w => by simp only [List.count_append, count_cons_eq, List.count_nil]; clear * -; omega))
       ⟨s0.phase, fun _ => false⟩ [] (fun _ _ => rfl) (by simp [(regValue_zero _ _).mpr (fun _ _ => rfl)])
-    rcases hUu : unbuildU u1 u2 u3 u4 u5 U2 p35c with ⟨pUU2, p35d⟩
+    rcases hUu : unbuildFoldBit u1 u2 u3 u4 u5 U2 p35c with ⟨pUU2, p35d⟩
     rw [hUu] at hUU2_meta; dsimp (config := { etaStruct := .none }) only at hUU2_meta ⊢
     have hp35d_perm : List.Perm p35d pool :=
       (hUU2_meta.2.1.trans ((hp35c_perm.append_left U2).trans hUB2_meta.2.2.1)).trans hD_meta.2.1
@@ -36775,14 +36892,14 @@ theorem foldF3b_spec [Sem56Iface] (Wlo : List Wire) (u1 u2 u3 u4 u5 bHi uC69 : W
         have h3 := count_slice_split3 Wlo 66 69 256 (by decide) (by decide) hWlo w
         simp only [List.count_append, count_cons_eq, optL_some, List.count_nil]; clear * - h3; omega) hq)
     -- Step 2: `pUB2`
-    have hUB2 := buildU_spec u1 u2 u3 u4 u5 p35 (by clear * - hp35_len; omega)
+    have hUB2 := buildFoldBit_spec u1 u2 u3 u4 u5 p35 (by clear * - hp35_len; omega)
       (nodup_of_count_le hnd_p35 (fun w => by simp only [List.count_append, count_cons_eq, List.count_nil]; clear * -; omega))
       s1 m2 hD.2.2.2.2.2.2
     rw [hUb] at hUB2; dsimp only at hUB2
     set s2 := run pUB2 m2 s1
     have hU2_val : regValue U2 s2.basis = Uval := by
       rw [hUB2.2.2.2.2.1, hD_s1_66 u1 (by simp), hD_s1_66 u2 (by simp), hD_s1_66 u3 (by simp),
-          hD_s1_66 u4 (by simp), hD_s1_66 u5 (by simp), hU_mod8]
+          hD_s1_66 u4 (by simp), hD_s1_66 u5 (by simp), hU_mod2]
     -- Step 3: `not_carryOut3Bit_not`
     have hnd_s2 : (Wlo ++ [u1, u2, u3, u4, u5, bHi, uC69] ++ U2 ++ cs2b ++ p35b).Nodup := by
       have h0 : List.Perm (U2 ++ (cs2b ++ p35b)) p35 := (ha_cs.2.2.append_left U2).trans hUB2.2.2.1
@@ -36814,11 +36931,11 @@ theorem foldF3b_spec [Sem56Iface] (Wlo : List Wire) (u1 u2 u3 u4 u5 bHi uC69 : W
     have hno_s3 : ∀ q ∈ [u1, u2, u3, u4, u5] ++ U2 ++ p35c, s3.basis q = s2.basis q := fun q hq =>
       hCo.2.2 q (fun h => not_mem_of_nodup_count_two hnd_p35c (b := [uC69]) (fun w => by
         simp only [List.count_append, count_cons_eq, List.count_nil]; clear * -; omega) hq (by simp [h]))
-    have hUU2 := unbuildU_spec u1 u2 u3 u4 u5 U2 p35c hUB2.1 (by clear * - hp35c_len; omega)
+    have hUU2 := unbuildFoldBit_spec u1 u2 u3 u4 u5 U2 p35c hUB2.1 (by clear * - hp35c_len; omega)
       (nodup_of_count_le hnd_p35c (fun w => by simp only [List.count_append, count_cons_eq, List.count_nil]; clear * -; omega))
       s3 m4
       ((hUB2.2.2.2.2.2.1.of_perm hp35c_perm).congr (fun w hw => hno_s3 w (by simp [hw])))
-      (by rw [regValue_congr U2 s3.basis s2.basis (fun q hq => hno_s3 q (by simp [hq])), hU2_val, ← hU_mod8]
+      (by rw [regValue_congr U2 s3.basis s2.basis (fun q hq => hno_s3 q (by simp [hq])), hU2_val, ← hU_mod2]
           have hu3 : ∀ x ∈ ([u1, u2, u3, u4, u5] : List Wire), s3.basis x = s0.basis x := fun x hx => by
             rw [hno_s3 x (List.mem_append_left _ (List.mem_append_left _ hx)),
                 hUB2.2.2.2.2.2.2 x (not_mem_of_nodup_count_two hnd_p35c (fun w => by
@@ -36876,10 +36993,10 @@ theorem foldF3b_spec [Sem56Iface] (Wlo : List Wire) (u1 u2 u3 u4 u5 bHi uC69 : W
             (Wlo ++ [u1, u2, u3, u4, u5, bHi] ++ (uC69 :: pool)) := hperm_uC_p8a.append_left _
         simpa only [List.append_assoc, List.cons_append, List.nil_append] using h0
       exact hp.nodup_iff.mpr hnd
-    have hUBr_meta := buildU_spec u1 u2 u3 u4 u5 p8a (by clear * - hp8a_len; omega)
+    have hUBr_meta := buildFoldBit_spec u1 u2 u3 u4 u5 p8a (by clear * - hp8a_len; omega)
       (nodup_of_count_le hnd_r0 (fun w => by simp only [List.count_append, count_cons_eq, List.count_nil]; clear * -; omega))
       ⟨sR0.phase, fun _ => false⟩ [] (fun _ _ => rfl)
-    rcases hr2 : buildU u1 u2 u3 u4 u5 p8a with ⟨pUBr, Ur, p8b⟩
+    rcases hr2 : buildFoldBit u1 u2 u3 u4 u5 p8a with ⟨pUBr, Ur, p8b⟩
     rw [hr2] at hUBr_meta; dsimp (config := { etaStruct := .none }) only at hUBr_meta ⊢
     have hp8b_len : 32 ≤ p8b.length := by have h := hUBr_meta.2.1; clear * - h hp8a_len; omega
     have hra_cs := alloc_perm 2 p8b (by clear * - hp8b_len; omega)
@@ -36894,7 +37011,7 @@ theorem foldF3b_spec [Sem56Iface] (Wlo : List Wire) (u1 u2 u3 u4 u5 bHi uC69 : W
           (Wlo ++ [u1, u2, u3, u4, u5, bHi] ++ (uC69' :: p8a)) := by
         simpa only [List.append_assoc, List.cons_append, List.nil_append] using h0.append_left (Wlo ++ [u1, u2, u3, u4, u5, bHi])
       exact hp.nodup_iff.mpr hnd_r0
-    rcases hr4 : unbuildU u1 u2 u3 u4 u5 Ur p8d with ⟨pUUr, p8e⟩
+    rcases hr4 : unbuildFoldBit u1 u2 u3 u4 u5 Ur p8d with ⟨pUUr, p8e⟩
     dsimp (config := { etaStruct := .none }) only
     rcases hr5 : dec1Kbank (slice Wlo 69 256) uC69' (some bHi) p8e with ⟨pDec, p8f⟩
     dsimp (config := { etaStruct := .none }) only
@@ -36933,13 +37050,13 @@ theorem foldF3b_spec [Sem56Iface] (Wlo : List Wire) (u1 u2 u3 u4 u5 bHi uC69 : W
     have huC69'_zero0 : sR0.basis uC69' = false := hzR0 uC69' (hra1.2.subset (by simp))
     have hp8a_zero0 : AllZero p8a sR0.basis := hzR0.of_subset (fun w hw => hra1.2.subset (List.mem_cons_of_mem uC69' hw))
     -- R1: `pUBr`
-    have hUBr := buildU_spec u1 u2 u3 u4 u5 p8a (by clear * - hp8a_len; omega)
+    have hUBr := buildFoldBit_spec u1 u2 u3 u4 u5 p8a (by clear * - hp8a_len; omega)
       (nodup_of_count_le hnd_r0 (fun w => by simp only [List.count_append, count_cons_eq, List.count_nil]; clear * -; omega))
       sR0 mR1 hp8a_zero0
     rw [hr2] at hUBr; dsimp only at hUBr
     set sR1 := run pUBr mR1 sR0
     have hUr_R1 : regValue Ur sR1.basis = Uval := by
-      rw [hUBr.2.2.2.2.1, hR0_u u1 (by simp), hR0_u u2 (by simp), hR0_u u3 (by simp), hR0_u u4 (by simp), hR0_u u5 (by simp), hU_mod8]
+      rw [hUBr.2.2.2.2.1, hR0_u u1 (by simp), hR0_u u2 (by simp), hR0_u u3 (by simp), hR0_u u4 (by simp), hR0_u u5 (by simp), hU_mod2]
     -- R2: `not_carryOut3Bit_not`
     have hnd_r2 : (Wlo ++ [u1, u2, u3, u4, u5, bHi, uC69'] ++ Ur ++ cs2r ++ p8c).Nodup := by
       have h0 : List.Perm (Ur ++ (cs2r ++ p8c)) p8a := (hra_cs.2.2.append_left Ur).trans hUBr.2.2.1
@@ -36966,10 +37083,10 @@ theorem foldF3b_spec [Sem56Iface] (Wlo : List Wire) (u1 u2 u3 u4 u5 bHi uC69 : W
     have hno_R2 : ∀ q ∈ [u1, u2, u3, u4, u5] ++ Ur ++ p8d, sR2.basis q = sR1.basis q := fun q hq =>
       hCoR.2.2 q (fun h => not_mem_of_nodup_count_two hnd_p8d (b := [uC69']) (fun w => by
         simp only [List.count_append, count_cons_eq, List.count_nil]; clear * -; omega) hq (by simp [h]))
-    have hUUr := unbuildU_spec u1 u2 u3 u4 u5 Ur p8d hUBr.1 (by clear * - hp8d_len; omega)
+    have hUUr := unbuildFoldBit_spec u1 u2 u3 u4 u5 Ur p8d hUBr.1 (by clear * - hp8d_len; omega)
       (nodup_of_count_le hnd_p8d (fun w => by simp only [List.count_append, count_cons_eq, List.count_nil]; clear * -; omega))
       sR2 mR3 ((hUBr.2.2.2.2.2.1.of_perm hp8d_perm).congr (fun w hw => hno_R2 w (by simp [hw])))
-      (by rw [regValue_congr Ur sR2.basis sR1.basis (fun q hq => hno_R2 q (by simp [hq])), hUr_R1, ← hU_mod8]
+      (by rw [regValue_congr Ur sR2.basis sR1.basis (fun q hq => hno_R2 q (by simp [hq])), hUr_R1, ← hU_mod2]
           have hu2 : ∀ x ∈ ([u1, u2, u3, u4, u5] : List Wire), sR2.basis x = s0.basis x := fun x hx => by
             rw [hno_R2 x (List.mem_append_left _ (List.mem_append_left _ hx)),
                 hUBr.2.2.2.2.2.2 x (not_mem_of_nodup_count_two hnd_p8d (fun w => by
@@ -37982,7 +38099,7 @@ open W4_Toom4_Square W4_Toom4_Sem W4_Toom4_Arith7
 attribute [local irreducible]
   ECDSAAdd.run
   addKBC addKBCRev subKBC subKBCRev addGidney subGidney notReg
-  buildSPos unbuildSPos buildU unbuildU carryOut3Bit propKbcLoop propKbcRevLoop
+  buildSPos unbuildSPos buildFoldBit unbuildFoldBit carryOut3Bit propKbcLoop propKbcRevLoop
   dec1Kbank addFlagConstK subFlagConstK carryOutFlagConstK normalizeWloModP normalizeWloModPRev
   alloc alloc1 alloc2 alloc3 alloc5 release release1
   qprogTqCtrl toom4LeavesMake toom4LeavesClear toom4InterpFwd toom4InterpRev
@@ -38043,21 +38160,21 @@ theorem toom4FoldFwd_decomp (I : InterpRegs) (C : CascadeState) (propBanks : Nat
   (obtain ⟨_r, _h⟩ : ∃ z, (subKBC Q (slice Wlo 6 66) none (some u3) p25) = z := ⟨_, rfl⟩; rw [_h]; rcases _r with ⟨pu3, ku3, p26⟩; dsimp (config := { etaStruct := .none }) only; clear _h)
   (obtain ⟨_r, _h⟩ : ∃ z, (addKBC Q (slice Wlo 4 66) none (some u4) p26) = z := ⟨_, rfl⟩; rw [_h]; rcases _r with ⟨pu4, ku4, p27⟩; dsimp (config := { etaStruct := .none }) only; clear _h)
   (obtain ⟨_r, _h⟩ : ∃ z, (addKBC Q (slice Wlo 0 66) none (some u5) p27) = z := ⟨_, rfl⟩; rw [_h]; rcases _r with ⟨pu5, ku5, p28⟩; dsimp (config := { etaStruct := .none }) only; clear _h)
-  (obtain ⟨_r, _h⟩ : ∃ z, (buildU u1 u2 u3 u4 u5 p28) = z := ⟨_, rfl⟩; rw [_h]; rcases _r with ⟨pUB, U, p29⟩; dsimp (config := { etaStruct := .none }) only; clear _h)
+  (obtain ⟨_r, _h⟩ : ∃ z, (buildFoldBit u1 u2 u3 u4 u5 p28) = z := ⟨_, rfl⟩; rw [_h]; rcases _r with ⟨pUB, U, p29⟩; dsimp (config := { etaStruct := .none }) only; clear _h)
   (obtain ⟨_r, _h⟩ : ∃ z, (alloc2 p29) = z := ⟨_, rfl⟩; rw [_h]; rcases _r with ⟨bHi, uC69, p30⟩; dsimp (config := { etaStruct := .none }) only; clear _h)
   (obtain ⟨_r, _h⟩ : ∃ z, (alloc 2 p30) = z := ⟨_, rfl⟩; rw [_h]; rcases _r with ⟨cs2a, p31⟩; dsimp (config := { etaStruct := .none }) only; clear _h)
-  (obtain ⟨_r, _h⟩ : ∃ z, (unbuildU u1 u2 u3 u4 u5 U (release cs2a p31)) = z := ⟨_, rfl⟩; rw [_h]; rcases _r with ⟨pUU, p33⟩; dsimp (config := { etaStruct := .none }) only; clear _h)
+  (obtain ⟨_r, _h⟩ : ∃ z, (unbuildFoldBit u1 u2 u3 u4 u5 U (release cs2a p31)) = z := ⟨_, rfl⟩; rw [_h]; rcases _r with ⟨pUU, p33⟩; dsimp (config := { etaStruct := .none }) only; clear _h)
   (obtain ⟨_r, _h⟩ : ∃ z, (propKbcLoop propBanks Wlo 69 uC69 bHi p33) = z := ⟨_, rfl⟩; rw [_h]; rcases _r with ⟨pProp1, kPropBanks, propPos, curPropC, p34⟩; dsimp (config := { etaStruct := .none }) only; clear _h)
   (obtain ⟨_r, _h⟩ : ∃ z, (if propPos < 256 then
           let (pd, p34a) := dec1Kbank (slice Wlo propPos 256) curPropC (some bHi) p34
           (notReg (slice Wlo propPos 256) ++ pd ++ notReg (slice Wlo propPos 256), p34a)
         else ([], p34)) = z := ⟨_, rfl⟩; rw [_h]; rcases _r with ⟨pProp2, p35⟩; dsimp (config := { etaStruct := .none }) only; clear _h)
   (obtain ⟨_r, _h⟩ : ∃ z, (if propBanks = 0 then
-          let (pUB2, U2, p35a) := buildU u1 u2 u3 u4 u5 p35
+          let (pUB2, U2, p35a) := buildFoldBit u1 u2 u3 u4 u5 p35
           let (cs2b, p35b) := alloc 2 p35a
           let pCo := carryOut3Bit U2 (slice Wlo 66 69) cs2b uC69
           let p35c := release cs2b p35b
-          let (pUU2, p35d) := unbuildU u1 u2 u3 u4 u5 U2 p35c
+          let (pUU2, p35d) := unbuildFoldBit u1 u2 u3 u4 u5 U2 p35c
           (pUB2 ++ notReg (slice Wlo 66 69) ++ pCo ++ notReg (slice Wlo 66 69) ++ pUU2,
            none, release1 uC69 p35d)
         else ([], some uC69, p35)) = z := ⟨_, rfl⟩; rw [_h]; rcases _r with ⟨pUnC69, uC69Opt, p36⟩; dsimp (config := { etaStruct := .none }) only; clear _h)
@@ -38103,11 +38220,11 @@ theorem toom4FoldRev_decomp (F : FoldState) (pool : Pool)
   (obtain ⟨_r, _h⟩ : ∃ z, (alloc 9 p6) = z := ⟨_, rfl⟩; rw [_h]; rcases _r with ⟨cs9b, p7⟩; dsimp (config := { etaStruct := .none }) only; clear _h)
   (obtain ⟨_r, _h⟩ : ∃ z, (if F.propBanks = 0 then
           let (uC69', p8a) := alloc1 (release1 kbh1 (release cs9b p7))
-          let (pUB, U, p8b) := buildU F.u1 F.u2 F.u3 F.u4 F.u5 p8a
+          let (pUB, U, p8b) := buildFoldBit F.u1 F.u2 F.u3 F.u4 F.u5 p8a
           let (cs2, p8c) := alloc 2 p8b
           let pCo := carryOut3Bit U (slice F.W_lo 66 69) cs2 uC69'
           let p8d := release cs2 p8c
-          let (pUU, p8e) := unbuildU F.u1 F.u2 F.u3 F.u4 F.u5 U p8d
+          let (pUU, p8e) := unbuildFoldBit F.u1 F.u2 F.u3 F.u4 F.u5 U p8d
           let (pDec, p8f) := dec1Kbank (slice F.W_lo 69 256) uC69' (some F.bHi) p8e
           (pUB ++ notReg (slice F.W_lo 66 69) ++ pCo ++ notReg (slice F.W_lo 66 69) ++ pUU ++ pDec,
            uC69', p8f)
@@ -38117,9 +38234,9 @@ theorem toom4FoldRev_decomp (F : FoldState) (pool : Pool)
             else ([], release1 kbh1 (release cs9b p7))
           let (pBkR, p8b) := propKbcRevLoop F.W_lo F.kPropBanks.reverse p8a
           (pDec ++ pBkR, F.uC69Opt.getD 0, p8b)) = z := ⟨_, rfl⟩; rw [_h]; rcases _r with ⟨pPropR, uC69Final, p9⟩; dsimp (config := { etaStruct := .none }) only; clear _h)
-  (obtain ⟨_r, _h⟩ : ∃ z, (buildU F.u1 F.u2 F.u3 F.u4 F.u5 p9) = z := ⟨_, rfl⟩; rw [_h]; rcases _r with ⟨pUBr, Ur, p10⟩; dsimp (config := { etaStruct := .none }) only; clear _h)
+  (obtain ⟨_r, _h⟩ : ∃ z, (buildFoldBit F.u1 F.u2 F.u3 F.u4 F.u5 p9) = z := ⟨_, rfl⟩; rw [_h]; rcases _r with ⟨pUBr, Ur, p10⟩; dsimp (config := { etaStruct := .none }) only; clear _h)
   (obtain ⟨_r, _h⟩ : ∃ z, (alloc 2 p10) = z := ⟨_, rfl⟩; rw [_h]; rcases _r with ⟨cs2r, p11⟩; dsimp (config := { etaStruct := .none }) only; clear _h)
-  (obtain ⟨_r, _h⟩ : ∃ z, (unbuildU F.u1 F.u2 F.u3 F.u4 F.u5 Ur (release [uC69Final, F.bHi] (release cs2r p11))) = z := ⟨_, rfl⟩; rw [_h]; rcases _r with ⟨pUUr, p13⟩; dsimp (config := { etaStruct := .none }) only; clear _h)
+  (obtain ⟨_r, _h⟩ : ∃ z, (unbuildFoldBit F.u1 F.u2 F.u3 F.u4 F.u5 Ur (release [uC69Final, F.bHi] (release cs2r p11))) = z := ⟨_, rfl⟩; rw [_h]; rcases _r with ⟨pUUr, p13⟩; dsimp (config := { etaStruct := .none }) only; clear _h)
   (obtain ⟨_r, _h⟩ : ∃ z, (addKBCRev F.Q (slice F.W_lo 0 66) F.ku5 none (some F.u5) p13) = z := ⟨_, rfl⟩; rw [_h]; rcases _r with ⟨pu5R, p14⟩; dsimp (config := { etaStruct := .none }) only; clear _h)
   (obtain ⟨_r, _h⟩ : ∃ z, (addKBCRev F.Q (slice F.W_lo 4 66) F.ku4 none (some F.u4) p14) = z := ⟨_, rfl⟩; rw [_h]; rcases _r with ⟨pu4R, p15⟩; dsimp (config := { etaStruct := .none }) only; clear _h)
   (obtain ⟨_r, _h⟩ : ∃ z, (subKBCRev F.Q (slice F.W_lo 6 66) F.ku3 none (some F.u3) p15) = z := ⟨_, rfl⟩; rw [_h]; rcases _r with ⟨pu3R, p16⟩; dsimp (config := { etaStruct := .none }) only; clear _h)
@@ -46061,6 +46178,44 @@ theorem unbuildSPos_stat {U : List Wire} (H : List Wire) (b1 b2 b4 b5 : Wire)
   rw [hrel7.2 w, hrel6.2 w, ha2.2.2 w, hrel4.2 w, hK1.2.2 w, hK2.2.2 w, hK3.2.2 w]
   simp only [sPosStateWires, List.count_append]; (clear * -; omega)
 
+def buildFoldBitCnt : Counts := ⟨0, 0, 5⟩
+def unbuildFoldBitCnt : Counts := buildFoldBitCnt
+
+private theorem foldParity_stat {U : List Wire} (a b c d e z : Wire)
+    (hctx : CtxOK U [a,b,c,d,e,z]) : ProgStat U (foldParity a b c d e z) buildFoldBitCnt := by
+  have gate : ∀ w ∈ [a,b,c,d,e], ProgStat U [.CX w z] ⟨0,0,1⟩ := by
+    intro w hw
+    have hz : z ∉ [a,b,c,d,e] := by
+      have h : ([a,b,c,d,e] ++ [z]).Nodup := hctx.nodup
+      exact fun he => (List.nodup_append.mp h).2.2 z he z (by simp) rfl
+    exact ProgStat.CX (hctx.sub w (List.mem_append_left [z] hw)) (hctx.sub z (by simp))
+      (fun he => hz (he ▸ hw))
+  exact (ProgStat.append (gate a (by simp)) (ProgStat.append (gate b (by simp))
+    (ProgStat.append (gate c (by simp)) (ProgStat.append (gate d (by simp)) (gate e (by simp)))))).of_eq rfl
+
+theorem buildFoldBit_stat {U : List Wire} (u1 u2 u3 u4 u5 : Wire) (pool : Pool)
+    (hctx : CtxOK U ([u1, u2, u3, u4, u5] ++ pool)) (hp : 5 ≤ pool.length) :
+    ProgStat U (buildFoldBit u1 u2 u3 u4 u5 pool).1 buildFoldBitCnt ∧
+    (buildFoldBit u1 u2 u3 u4 u5 pool).2.1.length = 3 ∧
+    (buildFoldBit u1 u2 u3 u4 u5 pool).2.2.length = pool.length - 3 ∧
+    ∀ w, (buildFoldBit u1 u2 u3 u4 u5 pool).2.1.count w + (buildFoldBit u1 u2 u3 u4 u5 pool).2.2.count w = pool.count w := by
+  rcases pool with _ | ⟨z, _ | ⟨x, _ | ⟨y, rest⟩⟩⟩ <;> try (simp at hp; done)
+  refine ⟨foldParity_stat u1 u2 u3 u4 u5 z (hctx.of_count_le (fun w => by
+    simp only [List.count_append, count_cons_eq, List.count_nil]; omega)), rfl, by simp [buildFoldBit, alloc], ?_⟩
+  intro w
+  exact (List.count_append (l₁ := [z,x,y]) (l₂ := rest) (a := w)).symm
+
+theorem unbuildFoldBit_stat {U : List Wire} (u1 u2 u3 u4 u5 : Wire) (Ureg : List Wire) (pool : Pool)
+    (hctx : CtxOK U ([u1, u2, u3, u4, u5] ++ Ureg ++ pool)) (hU : Ureg.length = 3) (hp : 2 ≤ pool.length) :
+    ProgStat U (unbuildFoldBit u1 u2 u3 u4 u5 Ureg pool).1 unbuildFoldBitCnt ∧
+    (unbuildFoldBit u1 u2 u3 u4 u5 Ureg pool).2.length = pool.length + 3 ∧
+    ∀ w, (unbuildFoldBit u1 u2 u3 u4 u5 Ureg pool).2.count w = Ureg.count w + pool.count w := by
+  rcases Ureg with _ | ⟨z, _ | ⟨x, _ | ⟨y, _ | _⟩⟩⟩ <;> try (simp at hU; done)
+  have hp' := release_spec [z,x,y] pool
+  refine ⟨foldParity_stat u1 u2 u3 u4 u5 z (hctx.of_count_le (fun w => by
+    simp only [List.count_append, count_cons_eq, List.count_nil]; omega)), ?_, hp'.2⟩
+  simpa [unbuildFoldBit, Nat.add_comm] using hp'.1
+
 def buildUCnt : Counts :=
   ((((⟨0, 0, 1⟩ : Counts).add (addGidneyCnt 1 3 false false)).add
     (addGidneyCnt 1 3 false false)).add (addGidneyCnt 1 3 false false)).add (subGidneyCnt 1 3 false false)
@@ -49065,8 +49220,8 @@ def foldUnC69Cnt (propBanks av35 : Nat) : Bool × Counts × Nat :=
     let av35c := 2 + (av35a - 2)
     let okC := decide (2 ≤ av35c)
     let av35d := av35c + 3
-    let c := buildUCnt +ᶜ (⟨0, 0, 3⟩ : Counts) +ᶜ (⟨3, 2, 19⟩ : Counts) +ᶜ
-             (⟨0, 0, 3⟩ : Counts) +ᶜ unbuildUCnt
+    let c := buildFoldBitCnt +ᶜ (⟨0, 0, 3⟩ : Counts) +ᶜ (⟨3, 2, 19⟩ : Counts) +ᶜ
+             (⟨0, 0, 3⟩ : Counts) +ᶜ unbuildFoldBitCnt
     (okA && okB && okC, c, av35d + 1)
   else (true, Counts.zero, av35)
 
@@ -49091,8 +49246,8 @@ def foldPropRevCnt (propBanks propPos : Nat) (kPbShRev : List (Nat × Nat × Boo
     let okC := decide (2 ≤ av8b); let av8d := 2 + (av8b - 2)
     let okD := decide (2 ≤ av8d); let av8e := av8d + 3
     let (okDec, cDec, avDec) := dec1KbankCnt 187 true av8e
-    let c := buildUCnt +ᶜ (⟨0, 0, 3⟩ : Counts) +ᶜ (⟨3, 2, 19⟩ : Counts) +ᶜ
-             (⟨0, 0, 3⟩ : Counts) +ᶜ unbuildUCnt +ᶜ cDec
+    let c := buildFoldBitCnt +ᶜ (⟨0, 0, 3⟩ : Counts) +ᶜ (⟨3, 2, 19⟩ : Counts) +ᶜ
+             (⟨0, 0, 3⟩ : Counts) +ᶜ unbuildFoldBitCnt +ᶜ cDec
     (okA && okB && okC && okD && okDec, c, avDec)
   else
     let (okDec, cDec, av8a) :=
@@ -49143,7 +49298,7 @@ def toom4FoldFwdCnt (propBanks : Nat) (keepBlocks : Bool) (av : Nat) :
     cf1 +ᶜ cf2 +ᶜ cf3 +ᶜ cf4 +ᶜ (⟨0, 0, 1⟩ : Counts) +ᶜ cf5 +ᶜ
     cSpB +ᶜ addGidneyCnt 10 22 false true +ᶜ cSpU +ᶜ subGidneyCnt 1 22 false true +ᶜ
     (addGidneyCnt 1 11 false false +ᶜ subGidneyCnt 1 11 false false) +ᶜ
-    cu1 +ᶜ cu2 +ᶜ cu3 +ᶜ cu4 +ᶜ cu5 +ᶜ buildUCnt +ᶜ addGidneyCnt 3 3 false true +ᶜ unbuildUCnt +ᶜ
+    cu1 +ᶜ cu2 +ᶜ cu3 +ᶜ cu4 +ᶜ cu5 +ᶜ buildFoldBitCnt +ᶜ addGidneyCnt 3 3 false true +ᶜ unbuildFoldBitCnt +ᶜ
     cP1 +ᶜ cP2 +ᶜ cUnC +ᶜ
     addFlagConstKCnt 977 10 true +ᶜ (⟨0, 0, 56⟩ : Counts) +ᶜ cBh2 +ᶜ (⟨0, 0, 56⟩ : Counts) +ᶜ
     (⟨0, 0, 10⟩ : Counts) +ᶜ carryOutFlagConstKCnt 977 10 +ᶜ (⟨0, 0, 10⟩ : Counts) +ᶜ
@@ -49181,7 +49336,7 @@ def toom4FoldRevCnt (sh : FoldShape) (av : Nat) : Bool × Counts × Nat :=
   let cnt :=
     cNormR +ᶜ cBhHiR +ᶜ (⟨0, 0, 10⟩ : Counts) +ᶜ carryOutFlagConstKCnt 977 10 +ᶜ (⟨0, 0, 10⟩ : Counts) +ᶜ
     cBh2R +ᶜ subFlagConstKCnt 977 10 true +ᶜ cPropR +ᶜ
-    buildUCnt +ᶜ subGidneyCnt 3 3 false true +ᶜ unbuildUCnt +ᶜ
+    buildFoldBitCnt +ᶜ subGidneyCnt 3 3 false true +ᶜ unbuildFoldBitCnt +ᶜ
     cu5R +ᶜ cu4R +ᶜ cu3R +ᶜ cu2R +ᶜ cu1R +ᶜ
     (addGidneyCnt 1 11 false false +ᶜ subGidneyCnt 1 11 false false) +ᶜ
     addGidneyCnt 1 22 false true +ᶜ cSpB +ᶜ subGidneyCnt 10 22 false true +ᶜ cSpU +ᶜ
@@ -49209,12 +49364,12 @@ section Proofs
 
 attribute [local irreducible]
   addKBC addKBCRev subKBC subKBCRev addGidney subGidney notReg
-  buildSPos unbuildSPos buildU unbuildU carryOut3Bit propKbcLoop propKbcRevLoop
+  buildSPos unbuildSPos buildFoldBit unbuildFoldBit carryOut3Bit propKbcLoop propKbcRevLoop
   dec1Kbank addFlagConstK subFlagConstK carryOutFlagConstK normalizeWloModP normalizeWloModPRev
   qprogTqCtrl toom4LeavesMake toom4LeavesClear toom4InterpFwd toom4InterpRev
   toom4CascadeFwd toom4CascadeRev
   addKBCCnt addKBCRevCnt subKBCCnt subKBCRevCnt addGidneyCnt subGidneyCnt
-  buildSPosCnt unbuildSPosCnt buildUCnt unbuildUCnt propKbcLoopCnt propKbcRevLoopCnt
+  buildSPosCnt unbuildSPosCnt buildFoldBitCnt unbuildFoldBitCnt propKbcLoopCnt propKbcRevLoopCnt
   dec1KbankCnt addFlagConstKCnt subFlagConstKCnt carryOutFlagConstKCnt
   normalizeWloModPCnt normalizeWloModPRevCnt qprogTqCtrlCnt
   toom4LeavesMakeCnt toom4LeavesClearCnt toom4InterpFwdCnt toom4InterpRevCnt
@@ -49258,11 +49413,11 @@ private theorem foldUnC69_stat {U : List Wire} (propBanks : Nat)
     (hctx : CtxOK U (Wlo ++ [u1, u2, u3, u4, u5, uC69] ++ p35)) (hW : Wlo.length = 256)
     (hok : (foldUnC69Cnt propBanks p35.length).1 = true) :
     let r := if propBanks = 0 then
-        let (pUB2, U2, p35a) := buildU u1 u2 u3 u4 u5 p35
+        let (pUB2, U2, p35a) := buildFoldBit u1 u2 u3 u4 u5 p35
         let (cs2b, p35b) := alloc 2 p35a
         let pCo := carryOut3Bit U2 (slice Wlo 66 69) cs2b uC69
         let p35c := release cs2b p35b
-        let (pUU2, p35d) := unbuildU u1 u2 u3 u4 u5 U2 p35c
+        let (pUU2, p35d) := unbuildFoldBit u1 u2 u3 u4 u5 U2 p35c
         (pUB2 ++ notReg (slice Wlo 66 69) ++ pCo ++ notReg (slice Wlo 66 69) ++ pUU2,
          none, release1 uC69 p35d)
       else ([], some uC69, p35)
@@ -49275,10 +49430,10 @@ private theorem foldUnC69_stat {U : List Wire} (propBanks : Nat)
   · simp only [hpb, ↓reduceIte, Bool.and_eq_true] at hok ⊢
     obtain ⟨⟨okA, okB⟩, okC⟩ := hok
     have hS : (slice Wlo 66 69).length = 3 := by rw [slice_length_of_le Wlo 66 69 (by (clear * - hW; omega))]
-    have hUB := buildU_stat u1 u2 u3 u4 u5 p35
+    have hUB := buildFoldBit_stat u1 u2 u3 u4 u5 p35
       (hctx.of_count_le fun w => by simp only [List.count_append, List.count_cons, List.count_nil]; (clear * -; omega))
       (of_decide_eq_true okA)
-    rcases he1 : buildU u1 u2 u3 u4 u5 p35 with ⟨pUB2, U2, p35a⟩
+    rcases he1 : buildFoldBit u1 u2 u3 u4 u5 p35 with ⟨pUB2, U2, p35a⟩
     rw [he1] at hUB; dsimp (config := { etaStruct := .none }) only at hUB ⊢
     have ha2 := alloc_spec 2 p35a (by rw [hUB.2.2.1]; exact of_decide_eq_true okB)
     rcases he2 : alloc 2 p35a with ⟨cs2b, p35b⟩
@@ -49291,12 +49446,12 @@ private theorem foldUnC69_stat {U : List Wire} (propBanks : Nat)
     have hr := release_spec cs2b p35b
     obtain ⟨p35c, he3⟩ : ∃ z, release cs2b p35b = z := ⟨_, rfl⟩; rw [he3] at hr ⊢
     have hp35c_l : p35c.length = 2 + (p35.length - 3 - 2) := by rw [hr.1, ha2.1, ha2.2.1, hUB.2.2.1]
-    have hUU := unbuildU_stat u1 u2 u3 u4 u5 U2 p35c
+    have hUU := unbuildFoldBit_stat u1 u2 u3 u4 u5 U2 p35c
       (hctx.of_count_le fun w => by
         have hz5 := hUB.2.2.2 w; have hz6 := ha2.2.2 w; have hz7 := hr.2 w
         simp only [List.count_append, List.count_cons, List.count_nil]; (clear * - hz5 hz6 hz7; omega))
       hUB.2.1 (by rw [hp35c_l]; exact of_decide_eq_true okC)
-    rcases he4 : unbuildU u1 u2 u3 u4 u5 U2 p35c with ⟨pUU2, p35d⟩
+    rcases he4 : unbuildFoldBit u1 u2 u3 u4 u5 U2 p35c with ⟨pUU2, p35d⟩
     rw [he4] at hUU; dsimp (config := { etaStruct := .none }) only at hUU ⊢
     have hr1 := release1_spec uC69 p35d
     have hN := notReg_stat (slice Wlo 66 69) (fun w hw => hctx.sub w (by
@@ -49401,11 +49556,11 @@ private theorem foldPropRev_stat {U : List Wire} (Wlo : List Wire)
       (kPropBanks.map (fun b => (b.pos, b.bsz, b.isKept))).reverse p8.length).1 = true) :
     let r := if propBanks = 0 then
         let (uC69', p8a) := alloc1 p8
-        let (pUB, U, p8b) := buildU u1 u2 u3 u4 u5 p8a
+        let (pUB, U, p8b) := buildFoldBit u1 u2 u3 u4 u5 p8a
         let (cs2, p8c) := alloc 2 p8b
         let pCo := carryOut3Bit U (slice Wlo 66 69) cs2 uC69'
         let p8d := release cs2 p8c
-        let (pUU, p8e) := unbuildU u1 u2 u3 u4 u5 U p8d
+        let (pUU, p8e) := unbuildFoldBit u1 u2 u3 u4 u5 U p8d
         let (pDec, p8f) := dec1Kbank (slice Wlo 69 256) uC69' (some bHi) p8e
         (pUB ++ notReg (slice Wlo 66 69) ++ pCo ++ notReg (slice Wlo 66 69) ++ pUU ++ pDec,
          uC69', p8f)
@@ -49433,11 +49588,11 @@ private theorem foldPropRev_stat {U : List Wire} (Wlo : List Wire)
     have hS69 : (slice Wlo 69 256).length = 187 := by rw [slice_length_of_le Wlo 69 256 (by (clear * - hW; omega))]
     have ha8a := alloc1_spec p8 (of_decide_eq_true okA)
     rcases he1 : alloc1 p8 with ⟨uC69', p8a⟩; rw [he1] at ha8a; dsimp (config := { etaStruct := .none }) only at ha8a ⊢
-    have hUB := buildU_stat u1 u2 u3 u4 u5 p8a
+    have hUB := buildFoldBit_stat u1 u2 u3 u4 u5 p8a
       (hctx.of_count_le fun w => by
         have hz14 := ha8a.2 w; simp only [List.count_append, List.count_cons, List.count_nil]; (clear * - hz14; omega))
       (by rw [ha8a.1]; exact of_decide_eq_true okB)
-    rcases he2 : buildU u1 u2 u3 u4 u5 p8a with ⟨pUB, U2, p8b⟩; rw [he2] at hUB; dsimp (config := { etaStruct := .none }) only at hUB ⊢
+    rcases he2 : buildFoldBit u1 u2 u3 u4 u5 p8a with ⟨pUB, U2, p8b⟩; rw [he2] at hUB; dsimp (config := { etaStruct := .none }) only at hUB ⊢
     have ha8c := alloc_spec 2 p8b (by rw [hUB.2.2.1, ha8a.1]; exact of_decide_eq_true okC)
     rcases he3 : alloc 2 p8b with ⟨cs2, p8c⟩; rw [he3] at ha8c; dsimp (config := { etaStruct := .none }) only at ha8c ⊢
     have hCo := carryOut3Bit_stat U2 (slice Wlo 66 69) cs2 uC69'
@@ -49449,12 +49604,12 @@ private theorem foldPropRev_stat {U : List Wire} (Wlo : List Wire)
     obtain ⟨p8d, he4⟩ : ∃ z, release cs2 p8c = z := ⟨_, rfl⟩; rw [he4] at hr8d ⊢
     have hp8d_l : p8d.length = 2 + (p8.length - 1 - 3 - 2) := by
       rw [hr8d.1, ha8c.1, ha8c.2.1, hUB.2.2.1, ha8a.1]
-    have hUU := unbuildU_stat u1 u2 u3 u4 u5 U2 p8d
+    have hUU := unbuildFoldBit_stat u1 u2 u3 u4 u5 U2 p8d
       (hctx.of_count_le fun w => by
         have hz19 := ha8a.2 w; have hz20 := hUB.2.2.2 w; have hz21 := ha8c.2.2 w; have hz22 := hr8d.2 w
         simp only [List.count_append, List.count_cons, List.count_nil] at *; (clear * - hz19 hz20 hz21 hz22; omega))
       hUB.2.1 (by rw [hp8d_l]; exact of_decide_eq_true okD)
-    rcases he5 : unbuildU u1 u2 u3 u4 u5 U2 p8d with ⟨pUU, p8e⟩; rw [he5] at hUU; dsimp (config := { etaStruct := .none }) only at hUU ⊢
+    rcases he5 : unbuildFoldBit u1 u2 u3 u4 u5 U2 p8d with ⟨pUU, p8e⟩; rw [he5] at hUU; dsimp (config := { etaStruct := .none }) only at hUU ⊢
     have hDec := dec1Kbank_stat (slice Wlo 69 256) uC69' (some bHi) p8e
       (hctx.of_count_le fun w => by
         have hz23 := ha8a.2 w; have hz24 := hUB.2.2.2 w; have hz25 := ha8c.2.2 w; have hz26 := hr8d.2 w
@@ -49812,7 +49967,7 @@ theorem toom4FoldFwd_stat {U : List Wire} (I : InterpRegs) (C : CascadeState)
     have h1 := hp16_c w; have hz108 := ha17.2 w; have hz109 := ha18.2.2 w; have hz110 := hr19.2 w
     have hz111 := ha20.2 w; have hz112 := ha21.2.2 w; have hz113 := hr22.2 w; obtain ⟨K, hK⟩ : ∃ z, kwF w = z := ⟨_, rfl⟩; rw [hK] at h1 ⊢; clear hK; (clear * - h1 hz108 hz109 hz110 hz111 hz112 hz113; omega)
   clear hp16_c hp16_l ha17 ha18 hH224 hr19 hp19_l ha20 ha21 hQ22 hQ1 hQ2 hr22
-  -- Step F3a: u1..u5, ku1..ku5, buildU, bHi, uC69, pAddU, unbuildU
+  -- Step F3a: u1..u5, ku1..ku5, buildFoldBit, bHi, uC69, pAddU, unbuildFoldBit
   have ha23 := alloc5_spec p22 (by rw [hp22_l]; exact of_decide_eq_true ok23)
   rcases he : alloc5 p22 with ⟨u1, u2, u3, u4, u5, p23⟩; rw [he] at ha23; dsimp (config := { etaStruct := .none }) only at ha23 ⊢; clear he
   let kwFMU := fun w => kwF w + [c22p].count w + [c22m].count w + [q32].count w +
@@ -49886,13 +50041,13 @@ theorem toom4FoldFwd_stat {U : List Wire} (I : InterpRegs) (C : CascadeState)
   have hp28_c : ∀ w, kwFU0 w + p28.count w = pool.count w := fun w => by
     dsimp only [kwFU0]; have h1 := hp27_c w; rw [← hu5.2.2.2 w, ← Nat.add_assoc] at h1; exact h1
   obtain ⟨hPu5, hSu5, hp28_l, _⟩ := hu5; clear hp27_c hp27_l hS5 hsu5 hQ_l hQ_c
-  -- buildU, bHi, uC69, pAddU, unbuildU
-  have hUB := buildU_stat u1 u2 u3 u4 u5 p28
+  -- buildFoldBit, bHi, uC69, pAddU, unbuildFoldBit
+  have hUB := buildFoldBit_stat u1 u2 u3 u4 u5 p28
     (hctxWH.of_count_le fun w => by
       have hzB := hp28_c w; dsimp only [kwFU0, kwFMU] at hzB
       simp only [List.count_append, List.count_cons, List.count_nil] at *; (clear * - hzB; omega))
     (by rw [hp28_l]; exact of_decide_eq_true okUB)
-  rcases he : buildU u1 u2 u3 u4 u5 p28 with ⟨pUB, Ureg, p29⟩; rw [he] at hUB; dsimp (config := { etaStruct := .none }) only at hUB ⊢; clear he
+  rcases he : buildFoldBit u1 u2 u3 u4 u5 p28 with ⟨pUB, Ureg, p29⟩; rw [he] at hUB; dsimp (config := { etaStruct := .none }) only at hUB ⊢; clear he
   have ha30 := alloc2_spec p29 (by rw [hUB.2.2.1, hp28_l]; exact of_decide_eq_true ok30)
   rcases he : alloc2 p29 with ⟨bHi, uC69, p30⟩; rw [he] at ha30; dsimp (config := { etaStruct := .none }) only at ha30 ⊢; clear he
   have ha31 := alloc_spec 2 p30 (by rw [ha30.1, hUB.2.2.1, hp28_l]; exact of_decide_eq_true ok31)
@@ -49909,12 +50064,12 @@ theorem toom4FoldFwd_stat {U : List Wire} (I : InterpRegs) (C : CascadeState)
   obtain ⟨p32, he⟩ : ∃ z, release cs2a p31 = z := ⟨_, rfl⟩; rw [he] at hr32 ⊢; clear he
   have hp32_l : p32.length = 2 + (av28 - 3 - 2 - 2) := by
     rw [hr32.1, ha31.1, ha31.2.1, ha30.1, hUB.2.2.1, hp28_l]
-  have hUU := unbuildU_stat u1 u2 u3 u4 u5 Ureg p32
+  have hUU := unbuildFoldBit_stat u1 u2 u3 u4 u5 Ureg p32
     (hctxWH.of_count_le fun w => by
       have hz142 := hp28_c w; have hz143 := hUB.2.2.2 w; have hz144 := ha30.2 w; have hz145 := ha31.2.2 w; have hz146 := hr32.2 w
       dsimp only [kwFU0, kwFMU] at *; simp only [List.count_append, List.count_cons, List.count_nil] at *; (clear * - hz142 hz143 hz144 hz145 hz146; omega))
     hUB.2.1 (by rw [hp32_l]; exact of_decide_eq_true okUU)
-  rcases he : unbuildU u1 u2 u3 u4 u5 Ureg p32 with ⟨pUU, p33⟩; rw [he] at hUU; dsimp (config := { etaStruct := .none }) only at hUU ⊢; clear he
+  rcases he : unbuildFoldBit u1 u2 u3 u4 u5 Ureg p32 with ⟨pUU, p33⟩; rw [he] at hUU; dsimp (config := { etaStruct := .none }) only at hUU ⊢; clear he
   have hp33_l : p33.length = 2 + (av28 - 3 - 2 - 2) + 3 := by rw [hUU.2.1, hp32_l]
   have hp33_c : ∀ w, kwFU0 w + [bHi].count w + [uC69].count w + p33.count w = pool.count w := fun w => by
     have h1 := hp28_c w; have h2 := hUB.2.2.2 w; have h3 := ha30.2 w; have h4 := ha31.2.2 w
@@ -49959,11 +50114,11 @@ theorem toom4FoldFwd_stat {U : List Wire} (I : InterpRegs) (C : CascadeState)
   split
   rename_i pUnC69 uC69Opt p36 heS
   have he : (if propBanks = 0 then
-      let (pUB2, U2, p35a) := buildU u1 u2 u3 u4 u5 p35
+      let (pUB2, U2, p35a) := buildFoldBit u1 u2 u3 u4 u5 p35
       let (cs2b, p35b) := alloc 2 p35a
       let pCo := carryOut3Bit U2 (slice Wlo 66 69) cs2b uC69
       let p35c := release cs2b p35b
-      let (pUU2, p35d) := unbuildU u1 u2 u3 u4 u5 U2 p35c
+      let (pUU2, p35d) := unbuildFoldBit u1 u2 u3 u4 u5 U2 p35c
       (pUB2 ++ notReg (slice Wlo 66 69) ++ pCo ++ notReg (slice Wlo 66 69) ++ pUU2,
        none, release1 uC69 p35d)
     else ([], some uC69, p35)) = (pUnC69, uC69Opt, p36) := heS
@@ -50219,11 +50374,11 @@ theorem toom4FoldRev_stat {U : List Wire} (I : InterpRegs) (C : CascadeState)
   rename_i pPropR uC69Final p9 heS
   have he : (if F.propBanks = 0 then
       let (uC69', p8a) := alloc1 p8
-      let (pUB, U, p8b) := buildU F.u1 F.u2 F.u3 F.u4 F.u5 p8a
+      let (pUB, U, p8b) := buildFoldBit F.u1 F.u2 F.u3 F.u4 F.u5 p8a
       let (cs2, p8c) := alloc 2 p8b
       let pCo := carryOut3Bit U (slice F.W_lo 66 69) cs2 uC69'
       let p8d := release cs2 p8c
-      let (pUU, p8e) := unbuildU F.u1 F.u2 F.u3 F.u4 F.u5 U p8d
+      let (pUU, p8e) := unbuildFoldBit F.u1 F.u2 F.u3 F.u4 F.u5 U p8d
       let (pDec, p8f) := dec1Kbank (slice F.W_lo 69 256) uC69' (some F.bHi) p8e
       (pUB ++ notReg (slice F.W_lo 66 69) ++ pCo ++ notReg (slice F.W_lo 66 69) ++ pUU ++ pDec,
        uC69', p8f)
@@ -50240,12 +50395,12 @@ theorem toom4FoldRev_stat {U : List Wire} (I : InterpRegs) (C : CascadeState)
     have hz229 := hPropR.2.2 w; have hz230 := hp8_c w; (clear * - hz229 hz230; omega)
   obtain ⟨hPPropR, hp9_l, _⟩ := hPropR; clear hsPropR hp8_l hp8_c hPosLe hPbNe hPb0
   -- Step R3: pUBr, pSubU, pUUr, pu5R..pu1R
-  have hUBr := buildU_stat F.u1 F.u2 F.u3 F.u4 F.u5 p9
+  have hUBr := buildFoldBit_stat F.u1 F.u2 F.u3 F.u4 F.u5 p9
     (hctxBase.of_count_le fun w => by
       have hz231 := hFw w; have hz232 := hp9_c w; dsimp only [kwU0] at *
       simp only [List.count_append, List.count_cons, List.count_nil] at *; (clear * - hz231 hz232; omega))
     (by rw [hp9_l]; exact of_decide_eq_true okUBr)
-  rcases he : buildU F.u1 F.u2 F.u3 F.u4 F.u5 p9 with ⟨pUBr, Ur, p10⟩; rw [he] at hUBr; dsimp (config := { etaStruct := .none }) only at hUBr ⊢; clear he
+  rcases he : buildFoldBit F.u1 F.u2 F.u3 F.u4 F.u5 p9 with ⟨pUBr, Ur, p10⟩; rw [he] at hUBr; dsimp (config := { etaStruct := .none }) only at hUBr ⊢; clear he
   have ha11 := alloc_spec 2 p10 (by rw [hUBr.2.2.1, hp9_l]; exact of_decide_eq_true ok11)
   rcases he : alloc 2 p10 with ⟨cs2r, p11⟩; rw [he] at ha11; dsimp (config := { etaStruct := .none }) only at ha11 ⊢; clear he
   have hS66 : (slice F.W_lo 66 69).length = 3 := by rw [slice_length_of_le F.W_lo 66 69 (by (clear * - hWlo_l; omega))]
@@ -50261,13 +50416,13 @@ theorem toom4FoldRev_stat {U : List Wire} (I : InterpRegs) (C : CascadeState)
   obtain ⟨p12, he⟩ : ∃ z, release [uC69Final, F.bHi] (release cs2r p11) = z := ⟨_, rfl⟩; rw [he] at hr12b ⊢; clear he
   have hp12_l : p12.length = 2 + (2 + (av9 - 3 - 2)) := by
     rw [hr12b.1, hr12a.1, ha11.1, ha11.2.1, hUBr.2.2.1, hp9_l]; rfl
-  have hUUr := unbuildU_stat F.u1 F.u2 F.u3 F.u4 F.u5 Ur p12
+  have hUUr := unbuildFoldBit_stat F.u1 F.u2 F.u3 F.u4 F.u5 Ur p12
     (hctxBase.of_count_le fun w => by
       have hz239 := hFw w; have hz240 := hp9_c w; have hz241 := hUBr.2.2.2 w; have hz242 := ha11.2.2 w
       have hz243 := hr12a.2 w; have hz244 := hr12b.2 w; dsimp only [kwU0] at *
       simp only [List.count_append, List.count_cons, List.count_nil] at *; (clear * - hz239 hz240 hz241 hz242 hz243 hz244; omega))
     hUBr.2.1 (by rw [hp12_l]; exact of_decide_eq_true okUUr)
-  rcases he : unbuildU F.u1 F.u2 F.u3 F.u4 F.u5 Ur p12 with ⟨pUUr, p13⟩; rw [he] at hUUr; dsimp (config := { etaStruct := .none }) only at hUUr ⊢; clear he
+  rcases he : unbuildFoldBit F.u1 F.u2 F.u3 F.u4 F.u5 Ur p12 with ⟨pUUr, p13⟩; rw [he] at hUUr; dsimp (config := { etaStruct := .none }) only at hUUr ⊢; clear he
   have hp13_l : p13.length = 2 + (2 + (av9 - 3 - 2)) + 3 := by rw [hUUr.2.1, hp12_l]
   have hp13_c : ∀ w, kwF0 w + kwM0 w + kwU0 w + p13.count w = (foldStateWires F).count w + pool.count w := fun w => by
     have hz245 := hFw w; have hz246 := hp9_c w; have hz247 := hUBr.2.2.2 w; have hz248 := ha11.2.2 w
@@ -50654,9 +50809,9 @@ end Proofs
 
 /-! ## Concrete Pure-`Nat` Evaluation & Target Theorem `coreToom4_static` (Stub 2) -/
 
-/-- Pure-`Nat` shadow evaluation (ZERO gate lists!) proving exact `(T, M, slots) = (45791, 44762, 614590)`. -/
+/-- Pure-`Nat` shadow evaluation (ZERO gate lists!) proving exact `(T, M, slots) = (45759, 44730, 614414)`. -/
 theorem buildToom4CoreCnt_1009 :
-    buildToom4CoreCnt 1009 4 true = (true, ⟨45791, 44762, 614590⟩, 1009) := by
+    buildToom4CoreCnt 1009 4 true = (true, ⟨45759, 44730, 614414⟩, 1009) := by
   decide
 
 def toom4U : List Wire :=
@@ -50666,7 +50821,7 @@ theorem toom4U_ctxOK : CtxOK toom4U (toom4Out ++ toom4M ++ [toom4G] ++ cleanPool
   ⟨toom4AllWires_nodup, fun _ h => h⟩
 
 theorem coreO24_Toom4_stat :
-    ProgStat toom4U coreO24_Toom4 ⟨45791, 44762, 614590⟩ := by
+    ProgStat toom4U coreO24_Toom4 ⟨45759, 44730, 614414⟩ := by
   have h := buildToom4Core_stat toom4Out toom4M toom4G cleanPool1009 4 true
     toom4U_ctxOK toom4Out_length toom4M_length
     (by rw [cleanPool1009_length, buildToom4CoreCnt_1009])
@@ -50676,8 +50831,8 @@ theorem coreO24_Toom4_stat :
 theorem coreToom4_static :
     (∀ w ∈ wires coreO24_Toom4, w ∈ toom4U) ∧
     (∀ i ∈ coreO24_Toom4, Challenge.instructionValid i) ∧
-    toffoliCount coreO24_Toom4 = 45791 ∧ measurementCount coreO24_Toom4 = 44762 ∧
-    Challenge.gateSlots coreO24_Toom4 = 614590 :=
+    toffoliCount coreO24_Toom4 = 45759 ∧ measurementCount coreO24_Toom4 = 44730 ∧
+    Challenge.gateSlots coreO24_Toom4 = 614414 :=
   ⟨coreO24_Toom4_stat.sub, coreO24_Toom4_stat.phys,
    coreO24_Toom4_stat.tc, coreO24_Toom4_stat.mc, coreO24_Toom4_stat.sl⟩
 
