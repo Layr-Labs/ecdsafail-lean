@@ -4,6 +4,11 @@ import ECDSAAdd.Framework.WireRename
 import ECDSAAdd.Framework.WireRenamePool
 import ECDSAAdd.Submission.Entrant.MainW3
 
+/- Derived from submission 49924f52 / 64ac5eb0's `ECDSAAdd/Submission/Entrant/MainT4.lean` (Apache-2.0).
+Changed for this entry (Dec 7, 2026): integrated jungjipdo's last-bank split (`67b7eb07`: `dec1Kbank1LvlFwd` /
+`dec1Kbank1LvlFwdCnt` and their spec/stat proofs) on `cleanPool1005`; core counts tightened from
+(45,234 T, 44,337 M, 612,324 slots) to (45,221 T, 44,324 M, 612,285 slots) (-13 T, -13 M, -39 slots). -/
+
 set_option linter.constructorNameAsVariable false
 
 section
@@ -1085,7 +1090,8 @@ def dec1Kbank1LvlFwd : Nat → List Wire → Nat → Wire → Option Wire → Po
           let (p, p') := dec1BankFwd (slice reg pos n) curB bout pool
           (p, [], p')
         else
-          let bsz := av
+          -- Leave the last bank as wide as its remaining workspace permits.
+          let bsz := min av (rem - av)
           let (kb, p1) := alloc1 pool
           let (p, p2) := dec1BankFwd (slice reg pos (pos + bsz)) curB (some kb) p1
           let (restP, restB, p3) := dec1Kbank1LvlFwd fuel reg (pos + bsz) kb bout p2
@@ -18007,6 +18013,13 @@ private theorem dec1_split_arith (lo hi M1 M2 : Nat) (bin : Bool) (hlo : lo < M1
       rw [hlo', hhi', htot]
       exact ⟨by (clear * - h0; omega), by symm; exact decide_eq_false (by (clear * - h0; omega))⟩
 
+private theorem kbcCap_last (n : Nat) : n + 1 ≤ kbcCap n := by
+  induction n with
+  | zero => decide
+  | succ n ih =>
+    rw [kbcCap_step (n + 1) (by omega), Nat.add_sub_cancel]
+    omega
+
 theorem dec1Kbank1LvlFwd_spec (fuel : Nat) (reg : List Wire) (pos : Nat)
     (curB : Wire) (bout : Option Wire) (pool : Pool)
     (hpos : pos < reg.length)
@@ -18049,17 +18062,19 @@ theorem dec1Kbank1LvlFwd_spec (fuel : Nat) (reg : List Wire) (pos : Nat)
         by_contra h0; push_neg at h0
         have : pool.length = 0 := by (clear * - h0; omega)
         rw [this, kbcCap_zero] at hcap; (clear * - hbase hcap; omega)
-      set bsz := pool.length
-      have hrem_gt : bsz + 1 < reg.length - pos := by (clear * - hbase; omega)
+      set bsz := min pool.length (reg.length - pos - pool.length)
+      have hsz : bsz ≤ pool.length := Nat.min_le_left _ _
+      have hszpos : 1 ≤ bsz := by dsimp only [bsz]; omega
+      have hrem_gt : bsz + 1 < reg.length - pos := by (clear * - hbase hsz; omega)
       obtain ⟨hp1_len, hp1_perm⟩ := alloc1_perm pool hpool_pos
       set kb := (alloc1 pool).1
       set p1 := (alloc1 pool).2
       set sl1 := slice reg pos (pos + bsz)
       set sl2 := slice reg (pos + bsz) reg.length
       have hsl1_len : sl1.length = bsz := by
-        dsimp only [sl1]; rw [slice_length_of_le reg pos (pos + bsz) (by (clear * - hbase; omega))]; (clear * -; omega)
+        dsimp only [sl1]; rw [slice_length_of_le reg pos (pos + bsz) (by (clear * - hbase hsz; omega))]; (clear * -; omega)
       have hsl2_len : sl2.length = reg.length - (pos + bsz) := slice_length_of_le reg (pos + bsz) reg.length (le_refl _)
-      have hsl_split : sl = sl1 ++ sl2 := slice_split reg pos (pos + bsz) reg.length (by (clear * -; omega)) (by (clear * - hbase; omega))
+      have hsl_split : sl = sl1 ++ sl2 := slice_split reg pos (pos + bsz) reg.length (by (clear * -; omega)) (by (clear * - hbase hsz; omega))
       have hnd_p1 : (curB :: (reg ++ (kb :: p1) ++ optL bout)).Nodup :=
         (((hp1_perm.append_left reg).append_right (optL bout)).cons curB).nodup_iff.mpr hnd
       have hnd_d1 : (curB :: (sl1 ++ p1 ++ optL (some kb))).Nodup :=
@@ -18071,7 +18086,7 @@ theorem dec1Kbank1LvlFwd_spec (fuel : Nat) (reg : List Wire) (pos : Nat)
         (dec1Kbank1LvlFwd f reg (pos + bsz) kb bout (dec1BankFwd sl1 curB (some kb) p1).2).1 m s
       rw [hrun]
       obtain ⟨hp2_len, hp2_perm, hs1p, hs1fr, hs1val, hs1kb, hs1pool⟩ :=
-        dec1BankFwd_spec sl1 curB (some kb) p1 (by (clear * - hp1_len hsl1_len; omega)) hnd_d1 s m1 hz_p1
+        dec1BankFwd_spec sl1 curB (some kb) p1 (by (clear * - hp1_len hsl1_len hsz; omega)) hnd_d1 s m1 hz_p1
       set p2 := (dec1BankFwd sl1 curB (some kb) p1).2
       set s1 := run (dec1BankFwd sl1 curB (some kb) p1).1 m1 s
       have hs1kb_eq : s1.basis kb = (s.basis curB && decide (regValue sl1 s.basis = 0)) := by
@@ -18079,8 +18094,10 @@ theorem dec1Kbank1LvlFwd_spec (fuel : Nat) (reg : List Wire) (pos : Nat)
       have hcap_next : reg.length - (pos + bsz) ≤ kbcCap p2.length := by
         rw [hp2_len, hp1_len]
         have hstep := kbcCap_step pool.length hpool_pos
-        dsimp only [bsz] at hcap ⊢
-        (clear * - hcap hstep; omega)
+        have hlast := kbcCap_last (pool.length - 1)
+        dsimp only [bsz]
+        clear * - hcap hstep hlast hpool_pos
+        omega
       have hnd_next : (kb :: (reg ++ p2 ++ optL bout)).Nodup := by
         have hperm_kb : List.Perm (kb :: (reg ++ p2 ++ optL bout)) (reg ++ (kb :: p1) ++ optL bout) := by
           have h1 : List.Perm (kb :: (reg ++ (p2 ++ optL bout))) (reg ++ (kb :: (p2 ++ optL bout))) :=
@@ -18090,7 +18107,7 @@ theorem dec1Kbank1LvlFwd_spec (fuel : Nat) (reg : List Wire) (pos : Nat)
           exact h1'.trans (((hp2_perm.cons kb).append_left reg).append_right (optL bout))
         exact hperm_kb.nodup_iff.mpr (nodup_of_count_le hnd_p1 (fun w => by simp [count_cons_eq]))
       obtain ⟨hperm_r, hs2p, hs2fr, hs2val, hs2bo, hs2pool, hs2rev⟩ :=
-        ih (pos + bsz) kb p2 (by (clear * - hbase; omega)) (by (clear * - hfuel hpool_pos; omega)) hcap_next hnd_next s1 m2 hs1pool
+        ih (pos + bsz) kb p2 (by (clear * - hbase hsz; omega)) (by (clear * - hfuel hszpos; omega)) hcap_next hnd_next s1 m2 hs1pool
       set restB := (dec1Kbank1LvlFwd f reg (pos + bsz) kb bout p2).2.1
       set p3 := (dec1Kbank1LvlFwd f reg (pos + bsz) kb bout p2).2.2
       set s2 := run (dec1Kbank1LvlFwd f reg (pos + bsz) kb bout p2).1 m2 s1
@@ -18100,7 +18117,7 @@ theorem dec1Kbank1LvlFwd_spec (fuel : Nat) (reg : List Wire) (pos : Nat)
       have hsl1_disj_s2 : ∀ w ∈ sl1, w ∉ sl2 ++ restB.map Dec1Bank.kb ++ optL bout := by
         intro w hw hm
         have hcnt : sl1.count w + sl2.count w = (slice reg pos reg.length).count w :=
-          count_slice_split reg pos (pos + bsz) reg.length (by (clear * -; omega)) (by (clear * - hbase; omega)) w
+          count_slice_split reg pos (pos + bsz) reg.length (by (clear * -; omega)) (by (clear * - hbase hsz; omega)) w
         have hle : (slice reg pos reg.length).count w ≤ reg.count w := count_slice_le reg pos reg.length w
         have hpos1 : 0 < sl1.count w := List.count_pos_iff.mpr hw
         have hnd_all : (reg ++ (kb :: (restB.map Dec1Bank.kb ++ p3)) ++ optL bout).Nodup := by
@@ -18115,7 +18132,7 @@ theorem dec1Kbank1LvlFwd_spec (fuel : Nat) (reg : List Wire) (pos : Nat)
       have hsl2_disj_s1 : ∀ w ∈ sl2, w ∉ sl1 ++ optL (some kb) := by
         intro w hw hm
         have hcnt : sl1.count w + sl2.count w = (slice reg pos reg.length).count w :=
-          count_slice_split reg pos (pos + bsz) reg.length (by (clear * -; omega)) (by (clear * - hbase; omega)) w
+          count_slice_split reg pos (pos + bsz) reg.length (by (clear * -; omega)) (by (clear * - hbase hsz; omega)) w
         have hle : (slice reg pos reg.length).count w ≤ reg.count w := count_slice_le reg pos reg.length w
         have hpos2 : 0 < sl2.count w := List.count_pos_iff.mpr hw
         have hc := List.nodup_iff_count.mp hnd_p1 w
@@ -18148,7 +18165,7 @@ theorem dec1Kbank1LvlFwd_spec (fuel : Nat) (reg : List Wire) (pos : Nat)
       have hcurB_not_s1 : curB ∉ sl1 ++ optL (some kb) :=
         not_mem_of_nodup_count hnd_d1 (fun w => by simp [count_cons_eq])
       have hpow_split : 2 ^ (reg.length - pos) = 2 ^ bsz * 2 ^ (reg.length - (pos + bsz)) := by
-        rw [← Nat.pow_add]; congr 1; (clear * - hbase; omega)
+        rw [← Nat.pow_add]; congr 1; (clear * - hbase hsz; omega)
       have harith := dec1_split_arith (regValue sl1 s.basis) (regValue sl2 s.basis)
         (2 ^ bsz) (2 ^ (reg.length - (pos + bsz))) (s.basis curB)
         (by simpa [hsl1_len] using regValue_lt sl1 s.basis)
@@ -18195,13 +18212,13 @@ theorem dec1Kbank1LvlFwd_spec (fuel : Nat) (reg : List Wire) (pos : Nat)
             · right; simp [heq, h5]
             · right; simp [hm]
         have hrev_len : restB.reverse.length = restB.length := List.length_reverse
-        have hlen_p3 : p3.length + restB.length = bsz - 1 := by
+        have hlen_p3 : p3.length + restB.length = pool.length - 1 := by
           have := hperm_r.length_eq
           simp only [List.length_append, List.length_map] at this
           omega
         rw [List.reverse_cons]
         refine hrev_app restB.reverse ⟨pos, bsz, curB, kb⟩ p3.length s2.basis hs2rev
-          (by dsimp only; (clear * - hbase; omega)) (by dsimp only; rw [hrev_len]; (clear * - hlen_p3; omega)) rfl ?_ rfl
+          (by dsimp only; (clear * - hbase hsz; omega)) (by dsimp only; rw [hrev_len]; (clear * - hlen_p3 hsz; omega)) rfl ?_ rfl
         have hs2kb : s2.basis kb = (s.basis curB && decide (regValue sl1 s.basis = 0)) := by
           rw [hs2fr kb hkb_not_s2, hs1kb_eq]
         have hs2curB : s2.basis curB = s.basis curB := by
@@ -44792,7 +44809,8 @@ def dec1Kbank1LvlFwdCnt : Nat → Nat → Nat → Bool → Nat → Bool × Count
         else
           if av = 0 then (false, Counts.zero, [], 0)
           else
-            let bsz := av
+            -- Leave the last bank as wide as its remaining workspace permits.
+            let bsz := min av (rem - av)
             let c1 := dec1BankFwdAuxCnt bsz true
             let (ok2, c2, bs, av') := dec1Kbank1LvlFwdCnt fuel n (pos + bsz) hasBout (av - 1)
             (ok2, c1.add c2, (pos, bsz) :: bs, av')
@@ -44831,19 +44849,20 @@ theorem dec1Kbank1LvlFwd_stat {U : List Wire} (fuel : Nat) (reg : List Wire) (po
       · simp only [hrem, ↓reduceIte] at hok ⊢
         have hav : pool.length ≠ 0 := by intro h0; simp [h0] at hok
         simp only [hav, ↓reduceIte] at hok ⊢
-        set bsz := pool.length
+        set bsz := min pool.length (reg.length - pos - pool.length)
+        have hsz : bsz ≤ pool.length := Nat.min_le_left _ _
         have ha1 := alloc1_spec pool (by (clear * - hav; omega))
         set kb := (alloc1 pool).1; set p1 := (alloc1 pool).2
         have hctxF : CtxOK U (slice reg pos (pos + bsz) ++ [curB] ++ optL (some kb) ++ p1) :=
           CtxOK.of_count_le hctx (fun w => by
             have h1 := count_slice_le reg pos (pos + bsz) w; have h2 := ha1.2 w
             simp only [List.count_append, optL_some]; (clear * - h1 h2; omega))
-        have hSlen : (slice reg pos (pos + bsz)).length = bsz := by rw [slice_length]; (clear * - hrem; omega)
+        have hSlen : (slice reg pos (pos + bsz)).length = bsz := by rw [slice_length]; (clear * - hrem hsz; omega)
         have hF := dec1BankFwd_stat (slice reg pos (pos + bsz)) curB (some kb) p1 hctxF
-          (by rw [hSlen, ha1.1])
+          (by rw [hSlen, ha1.1]; omega)
         rw [hSlen] at hF
         set p2 := (dec1BankFwd (slice reg pos (pos + bsz)) curB (some kb) p1).2
-        have hp2len : p2.length = bsz - 1 := by rw [hF.2.1, ha1.1]
+        have hp2len : p2.length = pool.length - 1 := by rw [hF.2.1, ha1.1]
         have hp2cnt : ∀ w, [kb].count w + p2.count w = pool.count w := fun w => by
           rw [hF.2.2 w, ha1.2 w]
         have hctxRec : CtxOK U (reg ++ [kb] ++ optL bout ++ p2) := CtxOK.of_count_le hctx (fun w => by
@@ -51176,9 +51195,9 @@ end Proofs
 
 /-! ## Concrete Pure-`Nat` Evaluation & Target Theorem `coreToom4_static` (Stub 2) -/
 
-/-- Pure-`Nat` shadow evaluation (ZERO gate lists!) proving exact `(T, M, slots) = (45234, 44337, 612324)`. -/
+/-- Pure-`Nat` shadow evaluation (ZERO gate lists!) proving exact `(T, M, slots) = (45221, 44324, 612285)`. -/
 theorem buildToom4CoreCnt_1005 :
-    buildToom4CoreCnt 1005 5 true = (true, ⟨45234, 44337, 612324⟩, 1005) := by
+    buildToom4CoreCnt 1005 5 true = (true, ⟨45221, 44324, 612285⟩, 1005) := by
   decide
 
 def toom4U : List Wire :=
@@ -51188,7 +51207,7 @@ theorem toom4U_ctxOK : CtxOK toom4U (toom4Out ++ toom4M ++ [toom4G] ++ cleanPool
   ⟨toom4AllWires_nodup, fun _ h => h⟩
 
 theorem coreO24_Toom4_stat :
-    ProgStat toom4U coreO24_Toom4 ⟨45234, 44337, 612324⟩ := by
+    ProgStat toom4U coreO24_Toom4 ⟨45221, 44324, 612285⟩ := by
   have h := buildToom4Core_stat toom4Out toom4M toom4G cleanPool1005 5 true
     toom4U_ctxOK toom4Out_length toom4M_length
     (by rw [cleanPool1005_length, buildToom4CoreCnt_1005])
@@ -51198,8 +51217,8 @@ theorem coreO24_Toom4_stat :
 theorem coreToom4_static :
     (∀ w ∈ wires coreO24_Toom4, w ∈ toom4U) ∧
     (∀ i ∈ coreO24_Toom4, Challenge.instructionValid i) ∧
-    toffoliCount coreO24_Toom4 = 45234 ∧ measurementCount coreO24_Toom4 = 44337 ∧
-    Challenge.gateSlots coreO24_Toom4 = 612324 :=
+    toffoliCount coreO24_Toom4 = 45221 ∧ measurementCount coreO24_Toom4 = 44324 ∧
+    Challenge.gateSlots coreO24_Toom4 = 612285 :=
   ⟨coreO24_Toom4_stat.sub, coreO24_Toom4_stat.phys,
    coreO24_Toom4_stat.tc, coreO24_Toom4_stat.mc, coreO24_Toom4_stat.sl⟩
 
