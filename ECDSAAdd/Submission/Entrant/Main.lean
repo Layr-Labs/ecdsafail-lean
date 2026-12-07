@@ -116321,15 +116321,15 @@ set_option linter.unusedTactic false
 namespace ECDSAAdd.Entrant.W4_Toom4_Wire
 open ECDSAAdd ECDSAAdd.Secp256k1 ECDSAAdd.Entrant ECDSAAdd.Arithmetic StairSiteAvoidance W4_Toom4_Square
 
-/-- The 1,517 wires the Toom-4 core touches (L0 frame, before `SquareOdd.rotY`). -/
-def toom4U : List Wire := toom4Out ++ toom4M ++ [toom4G] ++ cleanPool1005
+/-- The 1,514 wires the Toom-4 core touches (L0 frame, before `SquareOdd.rotY`). -/
+def toom4U : List Wire := toom4Out ++ toom4M ++ [toom4G] ++ cleanPool1002
 
-/-- STUB (Neon `ProgStat toom4U coreO24_Toom4 ⟨45813, 44768, 614878⟩`). -/
+/-- Concrete `ProgStat toom4U coreO24_Toom4 ⟨45267, 44326, 612457⟩` from `MainT4`. -/
 theorem coreToom4_static :
     (∀ w ∈ wires coreO24_Toom4, w ∈ toom4U) ∧
     (∀ i ∈ coreO24_Toom4, Challenge.instructionValid i) ∧
-    toffoliCount coreO24_Toom4 = 45813 ∧ measurementCount coreO24_Toom4 = 44768 ∧
-    Challenge.gateSlots coreO24_Toom4 = 614878 :=
+    toffoliCount coreO24_Toom4 = 45267 ∧ measurementCount coreO24_Toom4 = 44326 ∧
+    Challenge.gateSlots coreO24_Toom4 = 612457 :=
   W4_Toom4_Square.coreToom4_static
 
 /-- STUB (Neon): the Toom-4 square meets the late450 `SquareStage.odd_ok` contract. -/
@@ -116403,8 +116403,8 @@ theorem squareToom4_sites68 (k : Fp) :
 
 attribute [local irreducible] coreO24_Toom4 W4_Q1518_SquareB.routed24 in
 theorem squareToom4_counts (k : Fp) :
-    toffoliCount (squareToom4 k) = 46835 ∧ measurementCount (squareToom4 k) = 45795 ∧
-    Challenge.gateSlots (squareToom4 k) ≤ 641695 := by
+    toffoliCount (squareToom4 k) = 46289 ∧ measurementCount (squareToom4 k) = 45353 ∧
+    Challenge.gateSlots (squareToom4 k) ≤ 637970 := by
   obtain ⟨_, _, hT, hM, hS⟩ := coreToom4_static
   have hr := W4_Q1518_SquareB.routed24_counts (k + (ControlLoan1589BFFold.K : Fp))
   have hm := Stair44Square.routedMetrics (k + (ControlLoan1589BFFold.K : Fp))
@@ -116421,17 +116421,17 @@ theorem squareToom4_counts (k : Fp) :
 
 attribute [local irreducible] squareToom4 coreO24_Toom4 placedToom4 in
 theorem squareToom4_stage_counts (k : Fp) :
-    toffoliCount (squareToom4 k) ≤ toffoliCount (StairPacket.WindowParityCaller.squareNC k) + 47187 ∧
-    measurementCount (squareToom4 k) ≤ measurementCount (StairPacket.WindowParityCaller.squareNC k) + 46105 ∧
+    toffoliCount (squareToom4 k) ≤ toffoliCount (StairPacket.WindowParityCaller.squareNC k) + 46289 ∧
+    measurementCount (squareToom4 k) ≤ measurementCount (StairPacket.WindowParityCaller.squareNC k) + 45353 ∧
     Challenge.gateSlots (squareToom4 k) ≤
-      Challenge.gateSlots (A161Generic.squareEntry StairSquareContract.L0 k) + 641695 := by
+      Challenge.gateSlots (A161Generic.squareEntry StairSquareContract.L0 k) + 637970 := by
   obtain ⟨hT, hM, hS⟩ := squareToom4_counts k
   exact ⟨by omega, by omega, by omega⟩
 
 attribute [local irreducible] squareToom4 coreO24_Toom4 placedToom4 in
 /-- Exact Toom-4 saving against the stock square, for the certificate literal. -/
 theorem squareToom4_tc_le (k : Fp) :
-    toffoliCount (squareToom4 k) + (48504 - 46835) ≤ toffoliCount (StairPacket.WindowParityCaller.squareNC k) := by
+    toffoliCount (squareToom4 k) + (48504 - 46289) ≤ toffoliCount (StairPacket.WindowParityCaller.squareNC k) := by
   have h := (squareToom4_counts k).1
   have g := stockSquare_tc_ge k
   omega
@@ -116520,16 +116520,16 @@ theorem contractsStackP (sqP : Fp → Program)
   div_mul_counts := div_mul_counts_StackP
   semantic := semanticStackP sqP hSq
 
-/-- Rung 4: Stack (`-304 T / -60 M`) + Toom-4 `pool1005` (`1,669` T credit, `+46,105` M, `+641,695` slots).
-    `T = 2006621 + 21708 - 1669 = 2,026,660`; `M = 1445566 + 23746 + 46105 = 1,515,417`;
-    `slots = 67,151,145 ≤ 72,000,000`. Score `1518 × 2,026,660 = 3,076,469,880`. -/
-def boundsStackT4 : Challenge.Bounds := ⟨2026660, 1515417, 1518, 72000000⟩
+/-- Rung 4: Stack (`-304 T / -60 M`) + Toom-4 `pool1002` (`2,215` T credit, `+45,353` M, `+637,970` slots).
+    `T = 2006621 + 21708 - 2215 = 2,026,114`; `M = 1445566 + 23746 + 45353 = 1,514,665`;
+    `slots = 67,147,420 ≤ 72,000,000`. Score `1518 × 2,026,114 = 3,075,641,052`. -/
+def boundsStackT4 : Challenge.Bounds := ⟨2026114, 1514665, 1518, 72000000⟩
 
 def entryStackP (sqP : Fp → Program) : Challenge.Entry :=
   entryOfP divide_Stack_v1a multiply_Stack sqP
 
 theorem certificateStackT4_of (sqP : Fp → Program)
-    (H : SquareP sqP 1669 46105 641695) :
+    (H : SquareP sqP 2215 45353 637970) :
     Challenge.Certificate (entryStackP sqP) boundsStackT4 :=
   certificateP_of divide_Stack_v1a multiply_Stack sqP H
     (contractsStackP sqP H.odd_ok) boundsStackT4
@@ -116557,9 +116557,9 @@ namespace ECDSAAdd.Entrant.N1CertRung4
 
 open ECDSAAdd Challenge
 
-/-- Toom-4 `pool1005` contract as a square family: I1 odd, I2 physical, I3 sites (`holes68`/`UG`),
-    I5 the `1,669` T credit (`48504 - 46835`), I4 the M and slot excess. -/
-theorem sqToom4 : N1CertV1aT4.SquareP W4_Toom4_Square.squareToom4 1669 46105 641695 where
+/-- Toom-4 `pool1002` contract as a square family: I1 odd, I2 physical, I3 sites (`holes68`/`UG`),
+    I5 the `2,215` T credit (`48504 - 46289`), I4 the M and slot excess. -/
+theorem sqToom4 : N1CertV1aT4.SquareP W4_Toom4_Square.squareToom4 2215 45353 637970 where
   odd_ok := W4_Toom4_Wire.squareToom4_oddNC
   phys := W4_Toom4_Wire.squareToom4_physical
   piece_ok := W4_Toom4_Wire.squareToom4_sites68
@@ -116571,9 +116571,9 @@ def entryRung4 : Challenge.Entry := N1CertStackT4.entryStackP W4_Toom4_Square.sq
 
 def boundsRung4 : Challenge.Bounds := N1CertStackT4.boundsStackT4
 
-theorem boundsRung4_eq : boundsRung4 = ⟨2026660, 1515417, 1518, 72000000⟩ := rfl
+theorem boundsRung4_eq : boundsRung4 = ⟨2026114, 1514665, 1518, 72000000⟩ := rfl
 
-theorem scoreRung4_eq : boundsRung4.qubits * boundsRung4.toffoli = 3076469880 := rfl
+theorem scoreRung4_eq : boundsRung4.qubits * boundsRung4.toffoli = 3075641052 := rfl
 
 theorem certificateRung4 : Challenge.Certificate entryRung4 boundsRung4 :=
   N1CertStackT4.certificateStackT4_of W4_Toom4_Square.squareToom4 sqToom4
