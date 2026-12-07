@@ -4,12 +4,6 @@ import ECDSAAdd.Framework.WireRename
 import ECDSAAdd.Framework.WireRenamePool
 import ECDSAAdd.Submission.Entrant.MainW3
 
-/- Derived from submission 64ac5eb0's `MainT4.lean` (dadon; Toom-4 odd-word squaring core), licensed under the Apache
-License 2.0. Changed (Dec 7, 2026): kaankolcu's Q1518 1,005-wire clean pool (ef719e7a: `cleanPool1005Mid` /
-`cleanPool1005` and their wire-table lemmas, verbatim); the core runs on `cleanPool1005` with `propBanks = 5`;
-jungjipdo's last-bank split (67b7eb07: `dec1Kbank1LvlFwd` / `dec1Kbank1LvlFwdCnt` and their spec proofs);
-the core count literals restated (45,221 T, 44,324 M, 612,285 slots). -/
-
 set_option linter.constructorNameAsVariable false
 
 section
@@ -1091,8 +1085,7 @@ def dec1Kbank1LvlFwd : Nat → List Wire → Nat → Wire → Option Wire → Po
           let (p, p') := dec1BankFwd (slice reg pos n) curB bout pool
           (p, [], p')
         else
-          -- Leave the last bank as wide as its remaining workspace permits.
-          let bsz := min av (rem - av)
+          let bsz := av
           let (kb, p1) := alloc1 pool
           let (p, p2) := dec1BankFwd (slice reg pos (pos + bsz)) curB (some kb) p1
           let (restP, restB, p3) := dec1Kbank1LvlFwd fuel reg (pos + bsz) kb bout p2
@@ -2209,7 +2202,7 @@ def coreO24_Toom4 : Program :=
 
 def placedToom4 : Program := coreO24_Toom4
 
-/-- Full `Q = 1,518` Toom-4 odd-word square for `N+1 Stack` (`46,243 T`, `45,351 M`; dadon's core on pool 1,005, `propBanks = 5`, last-bank split).
+/-- Full `Q = 1,518` Toom-4 odd-word square for `N+1 Stack` (`47,187 T`, `-1,389 T`, `46,105 M`, `rc = 0`).
     Since `coreO24_Toom4` sets `squareK = 0`, we pass `k + ControlLoan1589BFFold.K = 3 * cx` to `routed24`. -/
 def squareToom4 (k : Fp) : Program :=
   SquareOdd.fanY ++
@@ -18014,13 +18007,6 @@ private theorem dec1_split_arith (lo hi M1 M2 : Nat) (bin : Bool) (hlo : lo < M1
       rw [hlo', hhi', htot]
       exact ⟨by (clear * - h0; omega), by symm; exact decide_eq_false (by (clear * - h0; omega))⟩
 
-private theorem kbcCap_last (n : Nat) : n + 1 ≤ kbcCap n := by
-  induction n with
-  | zero => decide
-  | succ n ih =>
-    rw [kbcCap_step (n + 1) (by omega), Nat.add_sub_cancel]
-    omega
-
 theorem dec1Kbank1LvlFwd_spec (fuel : Nat) (reg : List Wire) (pos : Nat)
     (curB : Wire) (bout : Option Wire) (pool : Pool)
     (hpos : pos < reg.length)
@@ -18063,19 +18049,17 @@ theorem dec1Kbank1LvlFwd_spec (fuel : Nat) (reg : List Wire) (pos : Nat)
         by_contra h0; push_neg at h0
         have : pool.length = 0 := by (clear * - h0; omega)
         rw [this, kbcCap_zero] at hcap; (clear * - hbase hcap; omega)
-      set bsz := min pool.length (reg.length - pos - pool.length)
-      have hsz : bsz ≤ pool.length := Nat.min_le_left _ _
-      have hszpos : 1 ≤ bsz := by dsimp only [bsz]; omega
-      have hrem_gt : bsz + 1 < reg.length - pos := by (clear * - hbase hsz; omega)
+      set bsz := pool.length
+      have hrem_gt : bsz + 1 < reg.length - pos := by (clear * - hbase; omega)
       obtain ⟨hp1_len, hp1_perm⟩ := alloc1_perm pool hpool_pos
       set kb := (alloc1 pool).1
       set p1 := (alloc1 pool).2
       set sl1 := slice reg pos (pos + bsz)
       set sl2 := slice reg (pos + bsz) reg.length
       have hsl1_len : sl1.length = bsz := by
-        dsimp only [sl1]; rw [slice_length_of_le reg pos (pos + bsz) (by (clear * - hbase hsz; omega))]; (clear * -; omega)
+        dsimp only [sl1]; rw [slice_length_of_le reg pos (pos + bsz) (by (clear * - hbase; omega))]; (clear * -; omega)
       have hsl2_len : sl2.length = reg.length - (pos + bsz) := slice_length_of_le reg (pos + bsz) reg.length (le_refl _)
-      have hsl_split : sl = sl1 ++ sl2 := slice_split reg pos (pos + bsz) reg.length (by (clear * -; omega)) (by (clear * - hbase hsz; omega))
+      have hsl_split : sl = sl1 ++ sl2 := slice_split reg pos (pos + bsz) reg.length (by (clear * -; omega)) (by (clear * - hbase; omega))
       have hnd_p1 : (curB :: (reg ++ (kb :: p1) ++ optL bout)).Nodup :=
         (((hp1_perm.append_left reg).append_right (optL bout)).cons curB).nodup_iff.mpr hnd
       have hnd_d1 : (curB :: (sl1 ++ p1 ++ optL (some kb))).Nodup :=
@@ -18087,7 +18071,7 @@ theorem dec1Kbank1LvlFwd_spec (fuel : Nat) (reg : List Wire) (pos : Nat)
         (dec1Kbank1LvlFwd f reg (pos + bsz) kb bout (dec1BankFwd sl1 curB (some kb) p1).2).1 m s
       rw [hrun]
       obtain ⟨hp2_len, hp2_perm, hs1p, hs1fr, hs1val, hs1kb, hs1pool⟩ :=
-        dec1BankFwd_spec sl1 curB (some kb) p1 (by (clear * - hp1_len hsl1_len hsz; omega)) hnd_d1 s m1 hz_p1
+        dec1BankFwd_spec sl1 curB (some kb) p1 (by (clear * - hp1_len hsl1_len; omega)) hnd_d1 s m1 hz_p1
       set p2 := (dec1BankFwd sl1 curB (some kb) p1).2
       set s1 := run (dec1BankFwd sl1 curB (some kb) p1).1 m1 s
       have hs1kb_eq : s1.basis kb = (s.basis curB && decide (regValue sl1 s.basis = 0)) := by
@@ -18095,10 +18079,8 @@ theorem dec1Kbank1LvlFwd_spec (fuel : Nat) (reg : List Wire) (pos : Nat)
       have hcap_next : reg.length - (pos + bsz) ≤ kbcCap p2.length := by
         rw [hp2_len, hp1_len]
         have hstep := kbcCap_step pool.length hpool_pos
-        have hlast := kbcCap_last (pool.length - 1)
-        dsimp only [bsz]
-        clear * - hcap hstep hlast hpool_pos
-        omega
+        dsimp only [bsz] at hcap ⊢
+        (clear * - hcap hstep; omega)
       have hnd_next : (kb :: (reg ++ p2 ++ optL bout)).Nodup := by
         have hperm_kb : List.Perm (kb :: (reg ++ p2 ++ optL bout)) (reg ++ (kb :: p1) ++ optL bout) := by
           have h1 : List.Perm (kb :: (reg ++ (p2 ++ optL bout))) (reg ++ (kb :: (p2 ++ optL bout))) :=
@@ -18108,7 +18090,7 @@ theorem dec1Kbank1LvlFwd_spec (fuel : Nat) (reg : List Wire) (pos : Nat)
           exact h1'.trans (((hp2_perm.cons kb).append_left reg).append_right (optL bout))
         exact hperm_kb.nodup_iff.mpr (nodup_of_count_le hnd_p1 (fun w => by simp [count_cons_eq]))
       obtain ⟨hperm_r, hs2p, hs2fr, hs2val, hs2bo, hs2pool, hs2rev⟩ :=
-        ih (pos + bsz) kb p2 (by (clear * - hbase hsz; omega)) (by (clear * - hfuel hszpos; omega)) hcap_next hnd_next s1 m2 hs1pool
+        ih (pos + bsz) kb p2 (by (clear * - hbase; omega)) (by (clear * - hfuel hpool_pos; omega)) hcap_next hnd_next s1 m2 hs1pool
       set restB := (dec1Kbank1LvlFwd f reg (pos + bsz) kb bout p2).2.1
       set p3 := (dec1Kbank1LvlFwd f reg (pos + bsz) kb bout p2).2.2
       set s2 := run (dec1Kbank1LvlFwd f reg (pos + bsz) kb bout p2).1 m2 s1
@@ -18118,7 +18100,7 @@ theorem dec1Kbank1LvlFwd_spec (fuel : Nat) (reg : List Wire) (pos : Nat)
       have hsl1_disj_s2 : ∀ w ∈ sl1, w ∉ sl2 ++ restB.map Dec1Bank.kb ++ optL bout := by
         intro w hw hm
         have hcnt : sl1.count w + sl2.count w = (slice reg pos reg.length).count w :=
-          count_slice_split reg pos (pos + bsz) reg.length (by (clear * -; omega)) (by (clear * - hbase hsz; omega)) w
+          count_slice_split reg pos (pos + bsz) reg.length (by (clear * -; omega)) (by (clear * - hbase; omega)) w
         have hle : (slice reg pos reg.length).count w ≤ reg.count w := count_slice_le reg pos reg.length w
         have hpos1 : 0 < sl1.count w := List.count_pos_iff.mpr hw
         have hnd_all : (reg ++ (kb :: (restB.map Dec1Bank.kb ++ p3)) ++ optL bout).Nodup := by
@@ -18133,7 +18115,7 @@ theorem dec1Kbank1LvlFwd_spec (fuel : Nat) (reg : List Wire) (pos : Nat)
       have hsl2_disj_s1 : ∀ w ∈ sl2, w ∉ sl1 ++ optL (some kb) := by
         intro w hw hm
         have hcnt : sl1.count w + sl2.count w = (slice reg pos reg.length).count w :=
-          count_slice_split reg pos (pos + bsz) reg.length (by (clear * -; omega)) (by (clear * - hbase hsz; omega)) w
+          count_slice_split reg pos (pos + bsz) reg.length (by (clear * -; omega)) (by (clear * - hbase; omega)) w
         have hle : (slice reg pos reg.length).count w ≤ reg.count w := count_slice_le reg pos reg.length w
         have hpos2 : 0 < sl2.count w := List.count_pos_iff.mpr hw
         have hc := List.nodup_iff_count.mp hnd_p1 w
@@ -18166,7 +18148,7 @@ theorem dec1Kbank1LvlFwd_spec (fuel : Nat) (reg : List Wire) (pos : Nat)
       have hcurB_not_s1 : curB ∉ sl1 ++ optL (some kb) :=
         not_mem_of_nodup_count hnd_d1 (fun w => by simp [count_cons_eq])
       have hpow_split : 2 ^ (reg.length - pos) = 2 ^ bsz * 2 ^ (reg.length - (pos + bsz)) := by
-        rw [← Nat.pow_add]; congr 1; (clear * - hbase hsz; omega)
+        rw [← Nat.pow_add]; congr 1; (clear * - hbase; omega)
       have harith := dec1_split_arith (regValue sl1 s.basis) (regValue sl2 s.basis)
         (2 ^ bsz) (2 ^ (reg.length - (pos + bsz))) (s.basis curB)
         (by simpa [hsl1_len] using regValue_lt sl1 s.basis)
@@ -18213,13 +18195,13 @@ theorem dec1Kbank1LvlFwd_spec (fuel : Nat) (reg : List Wire) (pos : Nat)
             · right; simp [heq, h5]
             · right; simp [hm]
         have hrev_len : restB.reverse.length = restB.length := List.length_reverse
-        have hlen_p3 : p3.length + restB.length = pool.length - 1 := by
+        have hlen_p3 : p3.length + restB.length = bsz - 1 := by
           have := hperm_r.length_eq
           simp only [List.length_append, List.length_map] at this
           omega
         rw [List.reverse_cons]
         refine hrev_app restB.reverse ⟨pos, bsz, curB, kb⟩ p3.length s2.basis hs2rev
-          (by dsimp only; (clear * - hbase hsz; omega)) (by dsimp only; rw [hrev_len]; (clear * - hlen_p3 hsz; omega)) rfl ?_ rfl
+          (by dsimp only; (clear * - hbase; omega)) (by dsimp only; rw [hrev_len]; (clear * - hlen_p3; omega)) rfl ?_ rfl
         have hs2kb : s2.basis kb = (s.basis curB && decide (regValue sl1 s.basis = 0)) := by
           rw [hs2fr kb hkb_not_s2, hs1kb_eq]
         have hs2curB : s2.basis curB = s.basis curB := by
@@ -44810,8 +44792,7 @@ def dec1Kbank1LvlFwdCnt : Nat → Nat → Nat → Bool → Nat → Bool × Count
         else
           if av = 0 then (false, Counts.zero, [], 0)
           else
-            -- Leave the last bank as wide as its remaining workspace permits.
-            let bsz := min av (rem - av)
+            let bsz := av
             let c1 := dec1BankFwdAuxCnt bsz true
             let (ok2, c2, bs, av') := dec1Kbank1LvlFwdCnt fuel n (pos + bsz) hasBout (av - 1)
             (ok2, c1.add c2, (pos, bsz) :: bs, av')
@@ -44850,20 +44831,19 @@ theorem dec1Kbank1LvlFwd_stat {U : List Wire} (fuel : Nat) (reg : List Wire) (po
       · simp only [hrem, ↓reduceIte] at hok ⊢
         have hav : pool.length ≠ 0 := by intro h0; simp [h0] at hok
         simp only [hav, ↓reduceIte] at hok ⊢
-        set bsz := min pool.length (reg.length - pos - pool.length)
-        have hsz : bsz ≤ pool.length := Nat.min_le_left _ _
+        set bsz := pool.length
         have ha1 := alloc1_spec pool (by (clear * - hav; omega))
         set kb := (alloc1 pool).1; set p1 := (alloc1 pool).2
         have hctxF : CtxOK U (slice reg pos (pos + bsz) ++ [curB] ++ optL (some kb) ++ p1) :=
           CtxOK.of_count_le hctx (fun w => by
             have h1 := count_slice_le reg pos (pos + bsz) w; have h2 := ha1.2 w
             simp only [List.count_append, optL_some]; (clear * - h1 h2; omega))
-        have hSlen : (slice reg pos (pos + bsz)).length = bsz := by rw [slice_length]; (clear * - hrem hsz; omega)
+        have hSlen : (slice reg pos (pos + bsz)).length = bsz := by rw [slice_length]; (clear * - hrem; omega)
         have hF := dec1BankFwd_stat (slice reg pos (pos + bsz)) curB (some kb) p1 hctxF
-          (by rw [hSlen, ha1.1]; omega)
+          (by rw [hSlen, ha1.1])
         rw [hSlen] at hF
         set p2 := (dec1BankFwd (slice reg pos (pos + bsz)) curB (some kb) p1).2
-        have hp2len : p2.length = pool.length - 1 := by rw [hF.2.1, ha1.1]
+        have hp2len : p2.length = bsz - 1 := by rw [hF.2.1, ha1.1]
         have hp2cnt : ∀ w, [kb].count w + p2.count w = pool.count w := fun w => by
           rw [hF.2.2 w, ha1.2 w]
         have hctxRec : CtxOK U (reg ++ [kb] ++ optL bout ++ p2) := CtxOK.of_count_le hctx (fun w => by
@@ -51196,9 +51176,9 @@ end Proofs
 
 /-! ## Concrete Pure-`Nat` Evaluation & Target Theorem `coreToom4_static` (Stub 2) -/
 
-/-- Pure-`Nat` shadow evaluation (ZERO gate lists!) proving exact `(T, M, slots) = (45221, 44324, 612285)`. -/
+/-- Pure-`Nat` shadow evaluation (ZERO gate lists!) proving exact `(T, M, slots) = (45234, 44337, 612324)`. -/
 theorem buildToom4CoreCnt_1005 :
-    buildToom4CoreCnt 1005 5 true = (true, ⟨45221, 44324, 612285⟩, 1005) := by
+    buildToom4CoreCnt 1005 5 true = (true, ⟨45234, 44337, 612324⟩, 1005) := by
   decide
 
 def toom4U : List Wire :=
@@ -51208,7 +51188,7 @@ theorem toom4U_ctxOK : CtxOK toom4U (toom4Out ++ toom4M ++ [toom4G] ++ cleanPool
   ⟨toom4AllWires_nodup, fun _ h => h⟩
 
 theorem coreO24_Toom4_stat :
-    ProgStat toom4U coreO24_Toom4 ⟨45221, 44324, 612285⟩ := by
+    ProgStat toom4U coreO24_Toom4 ⟨45234, 44337, 612324⟩ := by
   have h := buildToom4Core_stat toom4Out toom4M toom4G cleanPool1005 5 true
     toom4U_ctxOK toom4Out_length toom4M_length
     (by rw [cleanPool1005_length, buildToom4CoreCnt_1005])
@@ -51218,8 +51198,8 @@ theorem coreO24_Toom4_stat :
 theorem coreToom4_static :
     (∀ w ∈ wires coreO24_Toom4, w ∈ toom4U) ∧
     (∀ i ∈ coreO24_Toom4, Challenge.instructionValid i) ∧
-    toffoliCount coreO24_Toom4 = 45221 ∧ measurementCount coreO24_Toom4 = 44324 ∧
-    Challenge.gateSlots coreO24_Toom4 = 612285 :=
+    toffoliCount coreO24_Toom4 = 45234 ∧ measurementCount coreO24_Toom4 = 44337 ∧
+    Challenge.gateSlots coreO24_Toom4 = 612324 :=
   ⟨coreO24_Toom4_stat.sub, coreO24_Toom4_stat.phys,
    coreO24_Toom4_stat.tc, coreO24_Toom4_stat.mc, coreO24_Toom4_stat.sl⟩
 
@@ -52019,4 +51999,2730 @@ end ECDSAAdd.Entrant.W4_Toom4_Stub3Chain
 end
 
 end
+end
+
+-- ===== FS-2g AHF: FrameD heavy checked theorems (MainT4) =====
+section
+set_option autoImplicit false
+set_option maxRecDepth 40000
+set_option maxHeartbeats 6000000
+set_option exponentiation.threshold 100000
+
+namespace ECDSAAdd.Entrant.FS2gFrame
+open ECDSAAdd Challenge StairPacket CodecBitSliceVerify StairArchiveGates
+
+theorem enter0F_checked : eval mask enter0F (pad ReducedWindowArchives.enter0StoredIn) = (true, patchD (eval mask headJ (pad enter0Trace3Out)).2) :=
+  WSlimTree.eval_of_checkSeq _ _ _ _ _ (by decide +kernel)
+
+theorem switch0FA_checked : eval mask switch0FA (patchD (eval mask headJ (pad switch0Trace0In)).2) = (true, (eval mask headJ1A (pad switch0Trace2Out)).2) :=
+  WSlimTree.eval_of_checkSeq _ _ _ _ _ (by decide +kernel)
+
+theorem switch0FB_checked : eval mask switch0FB (patchD (eval mask headJ (pad switch0Trace0In)).2) = (true, (eval mask headJ1B (pad switch0Trace2Out)).2) :=
+  WSlimTree.eval_of_checkSeq _ _ _ _ _ (by decide +kernel)
+
+
+private def col1024 (i : Nat) : Nat :=
+  (List.range 1024).foldl (fun acc x => if x.testBit i then acc ||| (1 <<< x) else acc) 0
+
+private def cols1024 : Cols := [
+  0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,
+  0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc,
+  0xf0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0,
+  0xff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00,
+  0xffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000,
+  0xffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000,
+  0xffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000,
+  0xffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffff00000000000000000000000000000000,
+  0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000000000000000000000000000000000000000000000,
+  0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+]
+
+private theorem cols1024_eq : (List.range 10).map col1024 = cols1024 := by decide +kernel
+
+private theorem col1024_testBit (i x : Nat) (hx : x < 1024) : (col1024 i).testBit x = x.testBit i := by
+  have haux : ∀ (n : Nat), n ≤ 1024 →
+      let v := (List.range n).foldl (fun acc k => if k.testBit i then acc ||| (1 <<< k) else acc) 0
+      v < 2 ^ n ∧ ∀ k, k < n → v.testBit k = k.testBit i := by
+    intro n hn
+    induction n with
+    | zero => exact ⟨by simp, fun k hk => absurd hk (Nat.not_lt_zero _)⟩
+    | succ m ih =>
+      obtain ⟨hlt, hbit⟩ := ih (by omega)
+      rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
+      set v := (List.range m).foldl (fun acc k => if k.testBit i then acc ||| (1 <<< k) else acc) 0
+      have hpow : 1 <<< m = 2 ^ m := by simp [Nat.shiftLeft_eq]
+      rw [hpow]
+      cases hm : m.testBit i
+      · simp only [Bool.false_eq_true, ↓reduceIte]
+        refine ⟨Nat.lt_of_lt_of_le hlt (Nat.pow_le_pow_right (by decide) (by omega)), fun k hk => ?_⟩
+        by_cases hkm : k < m
+        · exact hbit k hkm
+        · have hke : k = m := by omega
+          subst hke; rw [Nat.testBit_lt_two_pow hlt, hm]
+      · simp only [↓reduceIte]
+        have hlt' : v ||| 2 ^ m < 2 ^ (m + 1) :=
+          Nat.or_lt_two_pow (Nat.lt_of_lt_of_le hlt (Nat.pow_le_pow_right (by decide) (by omega)))
+            (Nat.pow_lt_pow_right (by decide) (by omega))
+        refine ⟨hlt', fun k hk => ?_⟩
+        rw [Nat.testBit_or, Nat.testBit_two_pow]
+        by_cases hkm : k < m
+        · rw [hbit k hkm, decide_eq_false (by omega), Bool.or_false]
+        · have hke : k = m := by omega
+          subst hke; rw [decide_eq_true rfl, Bool.or_true, hm]
+  exact (haux 1024 (le_refl 1024)).2 x hx
+
+private def mask1024 : Nat := 0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+private theorem mask1024_eq : mask1024 = 2 ^ 1024 - 1 := by decide +kernel
+
+private def safeMaskOf (mask : Nat) : Program → Cols → Nat × Cols
+  | [], s => (mask, s)
+  | i :: p, s =>
+      let ok := match i with
+        | .measureX t c0 c1 =>
+            let z := s.set t 0
+            mask &&& (mask ^^^ corr c0 z) &&& (mask ^^^ (corr c1 z ^^^ CodecBitSliceVerify.get s t))
+        | _ => mask
+      safeMaskOf ok p (step mask1024 i s)
+
+private theorem simd_tail_head_ok :
+    (let s0 := cols1024
+     let (mT, sT) := safeMaskOf mask1024 tailL s0
+     let (mH, sH) := safeMaskOf mT headL sT
+     let mClean := mask1024 &&& (mask1024 ^^^ CodecBitSliceVerify.get s0 5) &&& (mask1024 ^^^ CodecBitSliceVerify.get s0 9)
+     let (mHC, sHC) := safeMaskOf mClean headL s0
+     (mH == mT) &&
+     ((CodecBitSliceVerify.get sT 5 &&& mT) == 0) &&
+     ((CodecBitSliceVerify.get sT 9 &&& mT) == 0) &&
+     ((List.range 10).all fun i => ((CodecBitSliceVerify.get sH i ^^^ CodecBitSliceVerify.get s0 i) &&& mT) == 0) &&
+     (mHC == mClean) &&
+     ((CodecBitSliceVerify.get sHC 5 &&& mClean) == 0)) = true := by
+  decide +kernel
+
+private theorem cols1024_rel (x : Nat) (hx : x < 1024) : Rel cols1024 x x := by
+  intro q
+  by_cases hq : q < 10
+  · have hget : CodecBitSliceVerify.get cols1024 q = col1024 q := by
+      rw [← cols1024_eq]
+      unfold CodecBitSliceVerify.get
+      rw [List.getElem?_map, List.getElem?_range hq]; rfl
+    rw [hget, col1024_testBit q x hx]
+  · have h0 : x.testBit q = false :=
+      Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (show x < 2 ^ 10 from hx)
+        (Nat.pow_le_pow_right (by decide) (by dsimp only [Wire] at *; omega)))
+    have hg0 : CodecBitSliceVerify.get cols1024 q = 0 := by
+      unfold CodecBitSliceVerify.get; rw [List.getElem?_eq_none (by dsimp only [Wire, cols1024] at *; simp; omega)]; rfl
+    rw [h0, hg0, Nat.zero_testBit]
+
+private theorem safeMaskOf_sound (P : Program) (hsub : ∀ i ∈ P, target i < 10) :
+    ∀ (m : Nat) (s : Cols) (x row : Nat), row < 1024 → s.length = 10 → Rel s x row →
+      Rel (safeMaskOf m P s).2 (MeasuredCodec5.bitRun P x) row ∧
+      ((safeMaskOf m P s).1.testBit row = (m.testBit row && MeasuredCodec5.safe P x)) := by
+  induction P with
+  | nil => intro m s x row _ _ hr; exact ⟨hr, by simp [safeMaskOf, MeasuredCodec5.safe]⟩
+  | cons i p ih =>
+    intro m s x row hrow hlen hr
+    have hi : target i < s.length := by rw [hlen]; exact hsub i (by simp)
+    have hm1 : mask1024.testBit row = true := by
+      rw [mask1024_eq, Nat.testBit_two_pow_sub_one]; exact decide_eq_true hrow
+    have hr' := step_rel mask1024 row hm1 i s x hi hr
+    have hlen' : (step mask1024 i s).length = 10 := by rw [length_step]; exact hlen
+    let ok := match i with
+      | .measureX t c0 c1 =>
+          let z := s.set t 0
+          m &&& (m ^^^ corr c0 z) &&& (m ^^^ (corr c1 z ^^^ CodecBitSliceVerify.get s t))
+      | _ => m
+    have hrest := ih (fun j hj => hsub j (by simp [hj])) ok (step mask1024 i s)
+      (MeasuredCodec5.bitStep i x) row hrow hlen' hr'
+    refine ⟨hrest.1, ?_⟩
+    show (safeMaskOf ok p (step mask1024 i s)).1.testBit row = _
+    rw [hrest.2]
+    have hstep_ok : ok.testBit row = (m.testBit row && MeasuredCodec5.safeStep i x) := by
+      dsimp only [ok]
+      cases i with
+      | X t => simp [MeasuredCodec5.safeStep]
+      | CX a t => simp [MeasuredCodec5.safeStep]
+      | CCX a b t => simp [MeasuredCodec5.safeStep]
+      | measureX t c0 c1 =>
+        have hc := rel_clear s x row t hi hr
+        have h0 := corr_rel c0 (s.set t 0) (MeasuredCodec5.clear x t) row hc
+        have h1 := corr_rel c1 (s.set t 0) (MeasuredCodec5.clear x t) row hc
+        simp only [Nat.testBit_and, Nat.testBit_xor, h0, h1, ← hr t, MeasuredCodec5.safeStep]
+        cases m.testBit row <;> cases MeasuredCodec5.corrSim c0 false (MeasuredCodec5.clear x t) <;>
+          cases MeasuredCodec5.corrSim c1 false (MeasuredCodec5.clear x t) <;> cases x.testBit t <;> rfl
+    rw [hstep_ok, MeasuredCodec5.safe, Bool.and_assoc]
+
+private theorem target_lt_of_scope (P : Program) (hs : ∀ w ∈ wires P, w < 10) : ∀ i ∈ P, target i < 10 := by
+  intro i hi; apply hs
+  induction P with
+  | nil => exact absurd hi List.not_mem_nil
+  | cons g ps ih =>
+    simp only [wires, Finset.mem_union]
+    rcases List.mem_cons.mp hi with rfl | hmem
+    · left; cases i <;> simp [target, Instr.wires]
+    · right; exact ih (fun w hw => hs w (by simp [wires, hw])) hmem
+
+theorem tailSafe_clean (x : Nat) (hx : x < 1024) (hsafe : MeasuredCodec5.safe tailL x = true) :
+    MeasuredCodec5.safe headL (MeasuredCodec5.bitRun tailL x) = true ∧
+    MeasuredCodec5.bitRun headL (MeasuredCodec5.bitRun tailL x) = x ∧
+    (MeasuredCodec5.bitRun tailL x).testBit 5 = false ∧
+    (MeasuredCodec5.bitRun tailL x).testBit 9 = false := by
+  have hlen0 : cols1024.length = 10 := rfl
+  have hlenT : (safeMaskOf mask1024 tailL cols1024).2.length = 10 := by
+    have haux : ∀ (P : Program) (m : Nat) (s : Cols), (safeMaskOf m P s).2.length = s.length := by
+      intro P; induction P with
+      | nil => intro m s; rfl
+      | cons g ps ih => intro m s; simp only [safeMaskOf, ih, length_step]
+    rw [haux, hlen0]
+  have hrel0 := cols1024_rel x hx
+  have hT := safeMaskOf_sound tailL (target_lt_of_scope tailL tailL_scope) mask1024 cols1024 x x hx hlen0 hrel0
+  have hH := safeMaskOf_sound headL (target_lt_of_scope headL headL_scope)
+    (safeMaskOf mask1024 tailL cols1024).1 (safeMaskOf mask1024 tailL cols1024).2
+    (MeasuredCodec5.bitRun tailL x) x hx hlenT hT.1
+  have hm1 : mask1024.testBit x = true := by
+    rw [mask1024_eq, Nat.testBit_two_pow_sub_one]; exact decide_eq_true hx
+  have hmT : (safeMaskOf mask1024 tailL cols1024).1.testBit x = true := by
+    rw [hT.2, hm1, hsafe]; rfl
+  have hok := simd_tail_head_ok
+  dsimp only at hok
+  simp only [Bool.and_eq_true, beq_iff_eq] at hok
+  obtain ⟨⟨⟨⟨⟨hmH_eq, hT5⟩, hT9⟩, hrec⟩, _⟩, _⟩ := hok
+  have hsafeH : MeasuredCodec5.safe headL (MeasuredCodec5.bitRun tailL x) = true := by
+    have h1 := hH.2; rw [hmH_eq, hmT] at h1; simpa using h1.symm
+  have hbit5 : (MeasuredCodec5.bitRun tailL x).testBit 5 = false := by
+    have h1 := congrArg (fun n : Nat => n.testBit x) hT5
+    simp only [Nat.testBit_and, Nat.zero_testBit, hmT, Bool.and_true] at h1
+    rw [hT.1 5, h1]
+  have hbit9 : (MeasuredCodec5.bitRun tailL x).testBit 9 = false := by
+    have h1 := congrArg (fun n : Nat => n.testBit x) hT9
+    simp only [Nat.testBit_and, Nat.zero_testBit, hmT, Bool.and_true] at h1
+    rw [hT.1 9, h1]
+  have hbitRun_lt : ∀ (P : Program) (hs : ∀ w ∈ wires P, w < 10) (n : Nat), n < 1024 → MeasuredCodec5.bitRun P n < 1024 := by
+    intro P hs n hn
+    induction P generalizing n with
+    | nil => exact hn
+    | cons g ps ih =>
+      have hg : ∀ w ∈ Instr.wires g, w < 10 := fun w hw => hs w (by simp [wires, hw])
+      have hps : ∀ w ∈ wires ps, w < 10 := fun w hw => hs w (by simp [wires, hw])
+      apply ih hps
+      have hlt : ∀ t, t < 10 → n ^^^ 2 ^ t < 1024 := fun t ht =>
+        Nat.xor_lt_two_pow (n := 10) hn (Nat.pow_lt_pow_right (by decide) ht)
+      cases g with
+      | X t => exact hlt t (hg t (by simp [Instr.wires]))
+      | CX a t => simp only [MeasuredCodec5.bitStep]; split; exact hlt t (hg t (by simp [Instr.wires])); exact hn
+      | CCX a b t => simp only [MeasuredCodec5.bitStep]; split; exact hlt t (hg t (by simp [Instr.wires])); exact hn
+      | measureX t c0 c1 => simp only [MeasuredCodec5.bitStep, MeasuredCodec5.clear]; split; exact hlt t (hg t (by simp [Instr.wires])); exact hn
+  have hxeq : MeasuredCodec5.bitRun headL (MeasuredCodec5.bitRun tailL x) = x := by
+    apply Nat.eq_of_testBit_eq
+    intro q
+    by_cases hq : q < 10
+    · have h1 := congrArg (fun n : Nat => n.testBit x) (beq_iff_eq.mp (List.all_eq_true.mp hrec q (List.mem_range.mpr hq)))
+      simp only [Nat.testBit_and, Nat.testBit_xor, Nat.zero_testBit, hmT, Bool.and_true] at h1
+      rw [hH.1 q, hrel0 q]
+      revert h1; cases (CodecBitSliceVerify.get _ q).testBit x <;> cases (CodecBitSliceVerify.get cols1024 q).testBit x <;> decide
+    · have hL : MeasuredCodec5.bitRun headL (MeasuredCodec5.bitRun tailL x) < 1024 :=
+        hbitRun_lt headL headL_scope _ (hbitRun_lt tailL tailL_scope x hx)
+      rw [Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (show _ < 2 ^ 10 from hL) (Nat.pow_le_pow_right (by decide) (by omega))),
+          Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (show x < 2 ^ 10 from hx) (Nat.pow_le_pow_right (by decide) (by omega)))]
+  exact ⟨hsafeH, hxeq, hbit5, hbit9⟩
+
+theorem headL_safe_clean (y : Nat) (hy : y < 1024) (h5 : y.testBit 5 = false) (h9 : y.testBit 9 = false) :
+    MeasuredCodec5.safe headL y = true ∧ (MeasuredCodec5.bitRun headL y).testBit 5 = false := by
+  have hlen0 : cols1024.length = 10 := rfl
+  have hrel0 := cols1024_rel y hy
+  let mClean := mask1024 &&& (mask1024 ^^^ CodecBitSliceVerify.get cols1024 5) &&& (mask1024 ^^^ CodecBitSliceVerify.get cols1024 9)
+  have hm1 : mask1024.testBit y = true := by
+    rw [mask1024_eq, Nat.testBit_two_pow_sub_one]; exact decide_eq_true hy
+  have hmC : mClean.testBit y = true := by
+    dsimp only [mClean]
+    simp only [Nat.testBit_and, Nat.testBit_xor, hm1, ← hrel0 5, ← hrel0 9, h5, h9]
+    rfl
+  have hH := safeMaskOf_sound headL (target_lt_of_scope headL headL_scope) mClean cols1024 y y hy hlen0 hrel0
+  have hok := simd_tail_head_ok
+  dsimp only at hok
+  simp only [Bool.and_eq_true, beq_iff_eq] at hok
+  obtain ⟨⟨_, hmHC_eq⟩, hHC5⟩ := hok
+  have hsafeH : MeasuredCodec5.safe headL y = true := by
+    have h1 := hH.2
+    rw [show (safeMaskOf mClean headL cols1024).1 = mClean from hmHC_eq, hmC] at h1
+    simpa using h1.symm
+  have hbit5 : (MeasuredCodec5.bitRun headL y).testBit 5 = false := by
+    change (CodecBitSliceVerify.get (safeMaskOf mClean headL cols1024).2 5 &&& mClean) = 0 at hHC5
+    have h1 := congrArg (fun n : Nat => n.testBit y) hHC5
+    simp only [Nat.testBit_and, Nat.zero_testBit, hmC, Bool.and_true] at h1
+    rw [hH.1 5, h1]
+  exact ⟨hsafeH, hbit5⟩
+
+end ECDSAAdd.Entrant.FS2gFrame
+end
+
+-- ===== FS-2g AHF: FrameM heavy checked theorems (MainT4) =====
+section
+set_option autoImplicit false
+set_option maxRecDepth 40000
+set_option maxHeartbeats 6000000
+set_option exponentiation.threshold 100000
+
+namespace ECDSAAdd.Entrant.FS2gFrame
+open ECDSAAdd Challenge StairPacket CodecBitSliceVerify StairArchiveGates
+
+theorem switch1FA_checked : eval mask switch1FA ((eval mask headJ1A (pad switch1Trace0In)).2) = (true, patchM (eval mask headJ (pad switch1Trace2Out)).2) :=
+  WSlimTree.eval_of_checkSeq _ _ _ _ _ (by decide +kernel)
+
+theorem switch1FB_checked : eval mask switch1FB ((eval mask headJ1B (pad switch1Trace0In)).2) = (true, patchM (eval mask headJ (pad switch1Trace2Out)).2) :=
+  WSlimTree.eval_of_checkSeq _ _ _ _ _ (by decide +kernel)
+
+theorem leave1F_checked : eval mask leave1F (patchM (eval mask headJ (pad leave1Trace0In)).2) = (true, pad ReducedWindowArchives.leave1StoredOut) :=
+  WSlimTree.eval_of_checkSeq _ _ _ _ _ (by decide +kernel)
+
+end ECDSAAdd.Entrant.FS2gFrame
+end
+
+-- ===== FS-2g AHF: W4_FS2g_StepF =====
+/-!
+# `W4_FS2g_StepF`: FS-2g Stage 2 — universal fused-vs-stock equivalence & `oten_tag_conj_stepF`
+
+Covers `HANDOFF.md` §3 Stage 2 item **(c)** core:
+1. `mapped_on`: bit-sliced soundness on an arbitrary wire finset `S` (`run_rename_pool`).
+2. `tail_reconstruct`: zero-`decide` structural inversion `run H [] (run T [] s) = s` for any
+   tape-phase-independent run of `T = renameProgram g tailL` (via `tailL_c0_nil` + `tailSafe_clean`).
+3. `enter0F_eq_stock`, `switch0F_eq_stock`, `switch1F_eq_stock`, `leave1F_eq_stock`: exact full-state
+   equalities (phase + every wire) relating the 4 placed fused hooks to stock `fieldHookExt24` + `H`/`T`
+   (with the single-bit `extSite24 tag j 9` held-byte patch `deltaD` / `deltaM` absorbed cleanly).
+4. `otenF_run_eq_stock`: for ANY bank `j ∈ all22Banks` and either pass `rev ∈ {false, true}`,
+   `∃ m_stock, run (otenF ...) m a = run (stock_oten ...) m_stock a`.
+5. `oten_tag_conj_stepF`: reduces the fused ten-block `Fits` step directly to stock
+   `W3_ContractsB3a.oten_tag_conj_step` (with `fieldHookExt24 -> fieldHookExt` bridge).
+6. `oten24_tag_conj_stepF_of_stock`: generic 1-line reducer turning ANY stock `fieldHookExt24` step
+   (including `SemKernel`, `Sem380` with `tag ∉ bank j`, and `Sem410`) into its fused twin!
+-/
+
+section
+set_option autoImplicit false
+set_option maxRecDepth 40000
+set_option maxHeartbeats 6000000
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+
+namespace ECDSAAdd.Entrant.FS2gStepF
+
+open ECDSAAdd ECDSAAdd.Entrant Arithmetic Challenge RecordedQuantum MappedCompressed
+open StairPacket StairPhysicalLayout StairSiteAvoidance StairConcreteAssembly
+open W4_Q1518_Walk380 W4_Q1518_LoanDefs W4_Q1518_Assembly
+open FS2gFrame FS2gZero8
+
+attribute [local irreducible] enter0F switch0FA switch0FB switch1FA switch1FB leave1F
+
+/-! ## 1. Single-wire flip, `mapped_on`, and `eval_snd_rel` -/
+
+def flipWire (w : Wire) (b : Bool) (s : State) : State :=
+  ⟨s.phase, fun q => if q = w then s.basis q ^^ b else s.basis q⟩
+
+theorem flipWire_false (w : Wire) (s : State) : flipWire w false s = s := by
+  apply State.extensionality
+  · rfl
+  · funext q; dsimp only [flipWire]; split <;> simp
+
+theorem flipWire_comm_run (w : Wire) (b : Bool) (P : Program) (hw : w ∉ wires P)
+    (m : List Bool) (s : State) :
+    run P m (flipWire w b s) = flipWire w b (run P m s) := by
+  have hag : ∀ q ∈ wires P, (flipWire w b s).basis q = s.basis q := fun q hq => by
+    have hne : q ≠ w := fun e => hw (e ▸ hq)
+    dsimp only [flipWire]; rw [if_neg hne]
+  have hloc := run_measured_locality P (wires P) (Finset.Subset.refl _) (flipWire w b s) s m rfl hag
+  apply State.extensionality
+  · exact hloc.1
+  · funext q
+    by_cases hq : q ∈ wires P
+    · have hne : q ≠ w := fun e => hw (e ▸ hq)
+      simp only [flipWire, if_neg hne]
+      exact hloc.2 q hq
+    · have h1 := run_preserves_outside P m (flipWire w b s) q hq
+      have h2 := run_preserves_outside P m s q hq
+      rw [h1]; dsimp only [flipWire]; rw [h2]
+
+theorem eval_snd_length (mask : Nat) (P : Program) (s : CodecBitSliceVerify.Cols) :
+    (CodecBitSliceVerify.eval mask P s).2.length = s.length := by
+  induction P generalizing s with
+  | nil => rfl
+  | cons i p ih =>
+    simp only [CodecBitSliceVerify.eval, ih, CodecBitSliceVerify.length_step]
+
+theorem eval_snd_rel (mask row : Nat) (hm : mask.testBit row = true) (P : Program)
+    (s : CodecBitSliceVerify.Cols) (x : Nat)
+    (bound : ∀ i ∈ P, CodecBitSliceVerify.target i < s.length)
+    (hr : CodecBitSliceVerify.Rel s x row) :
+    CodecBitSliceVerify.Rel (CodecBitSliceVerify.eval mask P s).2 (MeasuredCodec5.bitRun P x) row := by
+  induction P generalizing s x with
+  | nil => exact hr
+  | cons i p ih =>
+    have hi := bound i (by simp)
+    have hr' := CodecBitSliceVerify.step_rel mask row hm i s x hi hr
+    have hb : ∀ j ∈ p, CodecBitSliceVerify.target j < (CodecBitSliceVerify.step mask i s).length := by
+      intro j hj; rw [CodecBitSliceVerify.length_step]; exact bound j (by simp [hj])
+    exact ih (CodecBitSliceVerify.step mask i s) (MeasuredCodec5.bitStep i x) hb hr'
+
+/-- Generalization of `StairArchiveAllPorts.mapped` to an arbitrary finite wire pool `S`. -/
+theorem mapped_on (p : Program) (f : Wire → Wire) (S : Finset Wire) (row : Nat) (m : List Bool)
+    (actual : State) (source dest : CodecBitSliceVerify.Cols) (mask : Nat)
+    (hm : mask.testBit row = true)
+    (checked : CodecBitSliceVerify.eval mask p source = (true, dest))
+    (bound : ∀ i ∈ p, CodecBitSliceVerify.target i < source.length)
+    (subp : wires p ⊆ S)
+    (inject : ∀ a ∈ S, ∀ b ∈ S, f a = f b → a = b)
+    (data : ∀ q ∈ S, actual.basis (f q) = (CodecBitSliceVerify.get source q).testBit row) :
+    (run (renameProgram f p) m actual).phase = actual.phase ∧
+    (∀ q ∈ S, (run (renameProgram f p) m actual).basis (f q) = (CodecBitSliceVerify.get dest q).testBit row) ∧
+    (∀ q ∉ S.image f, (run (renameProgram f p) m actual).basis q = actual.basis q) := by
+  let x := StairArchiveHandoff.value source row
+  have hr : CodecBitSliceVerify.Rel source x row := StairArchiveHandoff.value_rel _ _
+  have hEval : (CodecBitSliceVerify.eval mask p source).1 = true := by rw [checked]
+  obtain ⟨safe, result⟩ := CodecBitSliceVerify.eval_sound mask row hm p source x bound hr hEval
+  rw [checked] at result
+  have ref := MeasuredCodec5.run_sim p m actual.phase x
+  rw [MeasuredCodec5.sim_safe _ _ safe] at ref
+  have phys := run_rename_pool f S inject p subp m ⟨actual.phase, MeasuredCodec5.bitsOf x⟩
+    actual rfl (fun q hq => (hr q).trans (data q hq).symm)
+  rw [ref] at phys
+  exact ⟨phys.1, fun q hq => (phys.2 q hq).trans (result q),
+    fun q hq => run_rename_pool_outside f S p subp m actual q hq⟩
+
+private theorem target_mem_wires_of_mem : ∀ (P : Program) (i : Instr), i ∈ P → CodecBitSliceVerify.target i ∈ wires P
+  | [], _, hi => absurd hi List.not_mem_nil
+  | g :: ps, i, hi => by
+    simp only [wires, Finset.mem_union]
+    rcases List.mem_cons.mp hi with rfl | hmem
+    · left; cases i <;> simp [CodecBitSliceVerify.target, Instr.wires]
+    · right; exact target_mem_wires_of_mem ps i hmem
+
+/-! ## 2. Structural `tail_reconstruct` (`run H [] (run T [] s) = s` from tape-phase-independence) -/
+
+private theorem sim_phase_xor (P : Program) (m : List Bool) (ph : Bool) (x : Nat) :
+    (MeasuredCodec5.sim P m ph x).1 = (ph ^^ (MeasuredCodec5.sim P m false x).1) := by
+  induction P generalizing m ph x with
+  | nil => simp [MeasuredCodec5.sim]
+  | cons i p ih =>
+    cases i with
+    | X t => exact ih m ph (x ^^^ 2 ^ t)
+    | CX c t => exact ih m ph _
+    | CCX a b t => exact ih m ph _
+    | measureX t cs0 cs1 =>
+      simp only [MeasuredCodec5.sim]
+      rw [MeasuredCodec5.corrSim_xor, MeasuredCodec5.corrSim_xor (ph := false ^^ _),
+        ih m.tail _ (MeasuredCodec5.clear x t),
+        ih m.tail (false ^^ _ ^^ _) (MeasuredCodec5.clear x t)]
+      cases ph <;> cases (m.headD false && x.testBit t) <;>
+        cases MeasuredCodec5.corrSim (if m.headD false = true then cs1 else cs0) false (MeasuredCodec5.clear x t) <;>
+        cases (MeasuredCodec5.sim p m.tail false (MeasuredCodec5.clear x t)).1 <;> rfl
+
+private theorem safe_of_phase_indep (P : Program)
+    (hc0 : ∀ t c0 c1, Instr.measureX t c0 c1 ∈ P → c0 = []) :
+    ∀ (x : Nat),
+      (∀ m1 m2 : List Bool, (MeasuredCodec5.sim P m1 false x).1 = (MeasuredCodec5.sim P m2 false x).1) →
+      MeasuredCodec5.safe P x = true := by
+  induction P with
+  | nil => intro _ _; rfl
+  | cons i p ih =>
+    intro x hind
+    have hc0_p : ∀ t c0 c1, Instr.measureX t c0 c1 ∈ p → c0 = [] := fun t c0 c1 hm =>
+      hc0 t c0 c1 (List.mem_cons_of_mem _ hm)
+    cases i with
+    | X t => exact ih hc0_p (x ^^^ 2 ^ t) hind
+    | CX c t => exact ih hc0_p _ hind
+    | CCX a b t => exact ih hc0_p _ hind
+    | measureX t c0 c1 =>
+      have hnil : c0 = [] := hc0 t c0 c1 (by simp)
+      subst hnil
+      have hstep : MeasuredCodec5.corrSim c1 false (MeasuredCodec5.clear x t) = x.testBit t := by
+        have h01 := hind [false] [true]
+        simp only [MeasuredCodec5.sim, List.headD_cons, List.tail_cons, Bool.false_eq_true, ↓reduceIte,
+          Bool.false_and, Bool.true_and, Bool.false_xor, MeasuredCodec5.corrSim] at h01
+        rw [sim_phase_xor p [] (MeasuredCodec5.corrSim c1 (x.testBit t) (MeasuredCodec5.clear x t)),
+          MeasuredCodec5.corrSim_xor] at h01
+        cases hx : x.testBit t <;> cases hc : MeasuredCodec5.corrSim c1 false (MeasuredCodec5.clear x t) <;>
+          cases hr : (MeasuredCodec5.sim p [] false (MeasuredCodec5.clear x t)).1 <;>
+          simp_all
+      have hrest : MeasuredCodec5.safe p (MeasuredCodec5.clear x t) = true := by
+        apply ih hc0_p (MeasuredCodec5.clear x t)
+        intro m1 m2
+        have h := hind (false :: m1) (false :: m2)
+        simpa only [MeasuredCodec5.sim, List.headD_cons, List.tail_cons, Bool.false_eq_true, ↓reduceIte,
+          Bool.false_and, Bool.false_xor, MeasuredCodec5.corrSim] using h
+      simp only [MeasuredCodec5.safe, MeasuredCodec5.safeStep, MeasuredCodec5.bitStep,
+        MeasuredCodec5.corrSim, hstep, beq_self_eq_true, Bool.and_true, hrest]
+
+private def packBits10 (f : Nat → Bool) : Nat :=
+  (List.range 10).foldl (fun acc i => if f i then acc ||| (1 <<< i) else acc) 0
+
+private theorem packBits10_spec (f : Nat → Bool) :
+    packBits10 f < 1024 ∧ ∀ q, q < 10 → (packBits10 f).testBit q = f q := by
+  have haux : ∀ (n : Nat), n ≤ 10 →
+      let v := (List.range n).foldl (fun acc i => if f i then acc ||| (1 <<< i) else acc) 0
+      v < 2 ^ n ∧ ∀ q, q < n → v.testBit q = f q := by
+    intro n hn
+    induction n with
+    | zero => exact ⟨by simp, fun q hq => absurd hq (Nat.not_lt_zero _)⟩
+    | succ k ih =>
+      obtain ⟨hlt, hbit⟩ := ih (by omega)
+      rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
+      set v := (List.range k).foldl (fun acc i => if f i then acc ||| (1 <<< i) else acc) 0
+      have hpow : 1 <<< k = 2 ^ k := by simp [Nat.shiftLeft_eq]
+      rw [hpow]
+      cases hf : f k
+      · simp only [Bool.false_eq_true, ↓reduceIte]
+        refine ⟨Nat.lt_of_lt_of_le hlt (Nat.pow_le_pow_right (by decide) (by omega)), fun q hq => ?_⟩
+        by_cases hqk : q < k
+        · exact hbit q hqk
+        · have hqe : q = k := by omega
+          subst hqe
+          rw [Nat.testBit_lt_two_pow hlt, hf]
+      · simp only [↓reduceIte]
+        have hlt' : v ||| 2 ^ k < 2 ^ (k + 1) :=
+          Nat.or_lt_two_pow (Nat.lt_of_lt_of_le hlt (Nat.pow_le_pow_right (by decide) (by omega)))
+            (Nat.pow_lt_pow_right (by decide) (by omega))
+        refine ⟨hlt', fun q hq => ?_⟩
+        rw [Nat.testBit_or, Nat.testBit_two_pow]
+        by_cases hqk : q < k
+        · rw [hbit q hqk, decide_eq_false (by omega), Bool.or_false]
+        · have hqe : q = k := by omega
+          subst hqe
+          rw [decide_eq_true rfl, Bool.or_true, hf]
+  exact haux 10 (le_refl 10)
+
+/-- If `T = renameProgram g tailL` has tape-independent phase on `s` (for injective `g` on `0..9`),
+    then `run T [] s` preserves phase, clears `g 5` and `g 9`, and `H = renameProgram g headL`
+    exactly recovers `s`: `run H [] (run T [] s) = s`. -/
+theorem tail_reconstruct (g : Nat → Wire)
+    (hg : ∀ a ∈ Finset.range 10, ∀ b ∈ Finset.range 10, g a = g b → a = b)
+    (s : State) (hind : ∀ m1 m2 : List Bool, (run (renameProgram g tailL) m1 s).phase =
+      (run (renameProgram g tailL) m2 s).phase) :
+    (run (renameProgram g tailL) [] s).phase = s.phase ∧
+    (run (renameProgram g tailL) [] s).basis (g 5) = false ∧
+    (run (renameProgram g tailL) [] s).basis (g 9) = false ∧
+    run (renameProgram g headL) [] (run (renameProgram g tailL) [] s) = s := by
+  let x := packBits10 (fun q => s.basis (g q))
+  have ⟨hx_lt, hx_bit⟩ := packBits10_spec (fun q => s.basis (g q))
+  have hsubT : wires tailL ⊆ Finset.range 10 := fun q hq => Finset.mem_range.mpr (tailL_scope q hq)
+  have hsubH : wires headL ⊆ Finset.range 10 := fun q hq => Finset.mem_range.mpr (headL_scope q hq)
+  have hph_sim : ∀ m : List Bool, (run (renameProgram g tailL) m s).phase =
+      (s.phase ^^ (MeasuredCodec5.sim tailL m false x).1) := fun m => by
+    have hp := run_rename_pool g (Finset.range 10) hg tailL hsubT m
+      ⟨s.phase, MeasuredCodec5.bitsOf x⟩ s rfl (fun q hq => hx_bit q (Finset.mem_range.mp hq))
+    rw [hp.1, MeasuredCodec5.run_sim, sim_phase_xor]
+  have hsafeT : MeasuredCodec5.safe tailL x = true := by
+    apply safe_of_phase_indep tailL tailL_c0_nil x
+    intro m1 m2
+    have h := hind m1 m2
+    rw [hph_sim m1, hph_sim m2] at h
+    cases s.phase <;> simpa using h
+  obtain ⟨hsafeH, hrec, h5, h9⟩ := tailSafe_clean x hx_lt hsafeT
+  let y := MeasuredCodec5.bitRun tailL x
+  have hpT := run_rename_pool g (Finset.range 10) hg tailL hsubT []
+    ⟨s.phase, MeasuredCodec5.bitsOf x⟩ s rfl (fun q hq => hx_bit q (Finset.mem_range.mp hq))
+  rw [MeasuredCodec5.run_sim, MeasuredCodec5.sim_safe _ _ hsafeT] at hpT
+  have hpH := run_rename_pool g (Finset.range 10) hg headL hsubH []
+    ⟨(run (renameProgram g tailL) [] s).phase, MeasuredCodec5.bitsOf y⟩ (run (renameProgram g tailL) [] s)
+    rfl (fun q hq => (hpT.2 q hq).symm)
+  rw [MeasuredCodec5.run_sim, MeasuredCodec5.sim_safe _ _ hsafeH] at hpH
+  refine ⟨hpT.1, (hpT.2 5 (by decide)).trans h5, (hpT.2 9 (by decide)).trans h9, ?_⟩
+  apply State.extensionality
+  · exact hpH.1.trans hpT.1
+  · funext q
+    by_cases hq : q ∈ (Finset.range 10).image g
+    · obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hq
+      exact (hpH.2 i hi).trans (by dsimp only [MeasuredCodec5.bitsOf, y]; rw [hrec, hx_bit i (Finset.mem_range.mp hi)])
+    · rw [run_rename_pool_outside g (Finset.range 10) headL hsubH [] _ q hq,
+        run_rename_pool_outside g (Finset.range 10) tailL hsubT [] s q hq]
+
+/-! ## 3. `fieldHookExt24_run` and `head_eval_agree` -/
+
+private theorem run_rename2_fieldHook (σ₁ σ₂ : Equiv.Perm Wire) (j : Nat) (hj : j ∈ List.range' 1 83)
+    (op : StairArchiveRelease.Stage) (row : Nat) (hr : row < 63145) (m : List Bool) (s : State)
+    (data : ∀ c ∈ Finset.range 121, s.basis (σ₁ (σ₂ (StairArchiveRelease.fieldPort j c))) =
+      (CodecBitSliceVerify.get (StairArchiveRelease.inputCols op) c).testBit row) :
+    let P := renameProgram σ₁ (renameProgram σ₂ (StairArchiveRelease.fieldHook j op))
+    (run P m s).phase = s.phase ∧
+    (∀ c ∈ Finset.range 121, (run P m s).basis (σ₁ (σ₂ (StairArchiveRelease.fieldPort j c))) =
+      (CodecBitSliceVerify.get (StairArchiveRelease.outputCols op) c).testBit row) ∧
+    (∀ q ∉ (Finset.range 121).image (fun c => σ₁ (σ₂ (StairArchiveRelease.fieldPort j c))),
+      (run P m s).basis q = s.basis q) := by
+  intro P
+  have he1 := ECDSAAdd.run_rename σ₁ σ₁.injective (renameProgram σ₂ (StairArchiveRelease.fieldHook j op)) m s
+  have he2 := ECDSAAdd.run_rename σ₂ σ₂.injective (StairArchiveRelease.fieldHook j op) m (pullState σ₁ s)
+  have he : pullState σ₂ (pullState σ₁ (run P m s)) =
+      run (StairArchiveRelease.fieldHook j op) m (pullState σ₂ (pullState σ₁ s)) := by
+    rw [he1]; exact he2
+  have hfr := StairArchiveAllPorts.field_run j hj op row hr m (pullState σ₂ (pullState σ₁ s)) data
+  refine ⟨?_, ?_, ?_⟩
+  · exact (congrArg State.phase he).trans hfr.1
+  · intro c hc
+    exact (congrArg (fun st : State => st.basis (StairArchiveRelease.fieldPort j c)) he).trans (hfr.2.1 c hc)
+  · intro q hq
+    have hnot : σ₂.symm (σ₁.symm q) ∉ (Finset.range 121).image (StairArchiveRelease.fieldPort j) := by
+      intro hm
+      obtain ⟨c, hc, hce⟩ := Finset.mem_image.mp hm
+      apply hq
+      exact Finset.mem_image.mpr ⟨c, hc, by
+        have h1 := congrArg (fun x => σ₁ (σ₂ x)) hce
+        simpa only [Equiv.apply_symm_apply] using h1⟩
+    have hb := (congrArg (fun st : State => st.basis (σ₂.symm (σ₁.symm q))) he).trans
+      (hfr.2.2 (σ₂.symm (σ₁.symm q)) hnot)
+    simpa only [pullState, Equiv.apply_symm_apply] using hb
+
+theorem fieldHookExt24_run (tag : Wire) (j : Nat) (hj : j ∈ List.range' 1 83)
+    (op : StairArchiveRelease.Stage) (row : Nat) (hr : row < 63145) (m : List Bool) (s : State)
+    (data : ∀ c ∈ Finset.range 121, s.basis (extSite24 tag j c) =
+      (CodecBitSliceVerify.get (StairArchiveRelease.inputCols op) c).testBit row) :
+    (run (fieldHookExt24 tag j op) m s).phase = s.phase ∧
+    (∀ c ∈ Finset.range 121, (run (fieldHookExt24 tag j op) m s).basis (extSite24 tag j c) =
+      (CodecBitSliceVerify.get (StairArchiveRelease.outputCols op) c).testBit row) ∧
+    (∀ q ∉ (Finset.range 121).image (extSite24 tag j), (run (fieldHookExt24 tag j op) m s).basis q = s.basis q) :=
+  run_rename2_fieldHook (Equiv.swap (base 720) tag) archiveScratchPerm24 j hj op row hr m s data
+
+private theorem mask_eq : mask = 2 ^ 63145 - 1 := by decide +kernel
+
+private theorem mask_bit_row (row : Nat) (hr : row < 63145) : mask.testBit row = true := by
+  rw [mask_eq, Nat.testBit_two_pow_sub_one]; exact decide_eq_true hr
+
+/-- Running a frame-placed `headJ` / `headJ1A` / `headJ1B` on a state matching `tbl` (with `z1, z2, y1, y2 = false`)
+    preserves phase, matches `(eval mask headP (pad tbl)).2` on ALL `c < 125`, and preserves every wire outside
+    `f '' (pj '' 0..9)`. -/
+private theorem head_eval_agree (f : Nat → Wire) (pj : Nat → Nat) (headP : Program)
+    (hheadP : headP = renameProgram pj headL)
+    (hpj_lt : ∀ w, w < 10 → pj w < 125)
+    (hpj_inj : ∀ a ∈ Finset.range 10, ∀ b ∈ Finset.range 10, pj a = pj b → a = b)
+    (hpj_z : pj 5 ∈ ([123, 124] : List Nat) ∧ pj 9 ∈ ([121, 122] : List Nat))
+    (hf_inj : ∀ a ∈ Finset.range 10, ∀ b ∈ Finset.range 10, f (pj a) = f (pj b) → a = b)
+    (row : Nat) (hrow : row < 63145) (tbl : CodecBitSliceVerify.Cols) (htbl : tbl.length ≤ 121)
+    (s : State) (m : List Bool)
+    (hdata_pj : ∀ w, w < 10 → s.basis (f (pj w)) = (CodecBitSliceVerify.get (pad tbl) (pj w)).testBit row) :
+    (run (renameProgram f headP) m s).phase = s.phase ∧
+    (∀ w, w < 10 → (run (renameProgram f headP) m s).basis (f (pj w)) =
+      (CodecBitSliceVerify.get (CodecBitSliceVerify.eval mask headP (pad tbl)).2 (pj w)).testBit row) ∧
+    (∀ c, c < 125 → c ∉ (Finset.range 10).image pj →
+      CodecBitSliceVerify.get (CodecBitSliceVerify.eval mask headP (pad tbl)).2 c =
+        CodecBitSliceVerify.get (pad tbl) c) ∧
+    (∀ q ∉ (Finset.range 10).image (fun w => f (pj w)), (run (renameProgram f headP) m s).basis q = s.basis q) ∧
+    ((run (renameProgram f headP) m s).basis (f (pj 5)) = false ∧
+      (CodecBitSliceVerify.get (CodecBitSliceVerify.eval mask headP (pad tbl)).2 (pj 5)).testBit row = false) := by
+  have hm : mask.testBit row = true := mask_bit_row row hrow
+  have hpad_len : (pad tbl).length = 125 := by
+    unfold pad; rw [List.length_append, List.length_replicate]; omega
+  have hpad_hi : ∀ c : Nat, 121 ≤ c → CodecBitSliceVerify.get (pad tbl) c = 0 := by
+    intro c hc
+    unfold pad CodecBitSliceVerify.get
+    by_cases hlt : c < 125
+    · rw [List.getElem?_append_right (by omega), List.getElem?_replicate]
+      rw [if_pos (by omega)]; rfl
+    · rw [List.getElem?_eq_none (by rw [List.length_append, List.length_replicate]; omega)]; rfl
+  let x := StairArchiveHandoff.value (pad tbl) row
+  have hrel_x : CodecBitSliceVerify.Rel (pad tbl) x row := StairArchiveHandoff.value_rel _ _
+  have hsubH : wires headL ⊆ Finset.range 10 := fun w hw => Finset.mem_range.mpr (headL_scope w hw)
+  have hsubHP : wires headP ⊆ (Finset.range 10).image pj := by
+    rw [hheadP, renameProgram_support]; exact Finset.image_subset_image hsubH
+  have hboundHP : ∀ i ∈ headP, CodecBitSliceVerify.target i < (pad tbl).length := fun i hi => by
+    have hmem := hsubHP (target_mem_wires_of_mem headP i hi)
+    obtain ⟨w, hw, hwe⟩ := Finset.mem_image.mp hmem
+    rw [← hwe, hpad_len]; exact hpj_lt w (Finset.mem_range.mp hw)
+  have hrel_eval := eval_snd_rel mask row hm headP (pad tbl) x hboundHP hrel_x
+  -- Pack the 10 local bits `y` on `pj 0..9`
+  let y := packBits10 (fun w => x.testBit (pj w))
+  have ⟨hy_lt, hy_bit⟩ := packBits10_spec (fun w => x.testBit (pj w))
+  have hy5 : y.testBit 5 = false := by
+    rw [hy_bit 5 (by decide), hrel_x (pj 5), hpad_hi (pj 5) (by
+      have h := hpj_z.1; simp only [List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with h | h <;> omega), Nat.zero_testBit]
+  have hy9 : y.testBit 9 = false := by
+    rw [hy_bit 9 (by decide), hrel_x (pj 9), hpad_hi (pj 9) (by
+      have h := hpj_z.2; simp only [List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with h | h <;> omega), Nat.zero_testBit]
+  have ⟨hsafeH, hy5_out⟩ := headL_safe_clean y hy_lt hy5 hy9
+  -- Connect `bitRun headP x` to `bitRun headL y` via `run_rename_pool` on `pj`!
+  have hpool_pj := run_rename_pool pj (Finset.range 10) hpj_inj headL hsubH []
+    ⟨false, MeasuredCodec5.bitsOf y⟩ ⟨false, MeasuredCodec5.bitsOf x⟩ rfl
+    (fun w hw => hy_bit w (Finset.mem_range.mp hw))
+  rw [← hheadP, MeasuredCodec5.run_sim, MeasuredCodec5.run_sim, MeasuredCodec5.sim_safe _ _ hsafeH] at hpool_pj
+  have hsim_basis : ∀ (P : Program) (m0 : List Bool) (ph0 : Bool) (x0 : Nat),
+      (MeasuredCodec5.sim P m0 ph0 x0).2 = MeasuredCodec5.bitRun P x0 := by
+    intro P; induction P with
+    | nil => intro _ _ _; rfl
+    | cons i ps ih => intro m0 ph0 x0; cases i <;> exact ih _ _ _
+  -- Connect `run (renameProgram f headP) m s` to `bitRun headL y` via `run_rename_pool` on `f ∘ pj`!
+  have hren_eq : renameProgram f headP = renameProgram (fun w => f (pj w)) headL := by
+    rw [hheadP, StairExitLT24.rename_rename]
+  have hpool_f := run_rename_pool (fun w => f (pj w)) (Finset.range 10) hf_inj headL hsubH m
+    ⟨s.phase, MeasuredCodec5.bitsOf y⟩ s rfl
+    (fun w hw => (hy_bit w (Finset.mem_range.mp hw)).trans ((hrel_x (pj w)).trans (hdata_pj w (Finset.mem_range.mp hw)).symm))
+  rw [MeasuredCodec5.run_sim, MeasuredCodec5.sim_safe _ _ hsafeH] at hpool_f
+  have hagree : ∀ w, w < 10 → (run (renameProgram f headP) m s).basis (f (pj w)) =
+      (CodecBitSliceVerify.get (CodecBitSliceVerify.eval mask headP (pad tbl)).2 (pj w)).testBit row := by
+    intro w hw
+    rw [hren_eq, hpool_f.2 w (Finset.mem_range.mpr hw), ← hrel_eval (pj w)]
+    have hb := hpool_pj.2 w (Finset.mem_range.mpr hw)
+    dsimp only [MeasuredCodec5.bitsOf] at hb ⊢
+    rw [hsim_basis] at hb
+    exact hb.symm
+  have h5_zero : (run (renameProgram f headP) m s).basis (f (pj 5)) = false := by
+    rw [hren_eq, hpool_f.2 5 (by decide)]
+    exact hy5_out
+  refine ⟨by rw [hren_eq]; exact hpool_f.1, hagree, ?_, ?_, h5_zero, (hagree 5 (by decide)).symm.trans h5_zero⟩
+  · intro c hc hnc
+    have hnot : c ∉ wires headP := fun hm => hnc (hsubHP hm)
+    have hstep_pres : ∀ (P : Program) (s0 : CodecBitSliceVerify.Cols), c ∉ wires P →
+        CodecBitSliceVerify.get (CodecBitSliceVerify.eval mask P s0).2 c = CodecBitSliceVerify.get s0 c := by
+      intro P; induction P with
+      | nil => intro s0 _; rfl
+      | cons i ps ih =>
+        intro s0 hni
+        simp only [wires, Finset.mem_union, not_or] at hni
+        rw [CodecBitSliceVerify.eval, ih _ hni.2]
+        have hne : c ≠ CodecBitSliceVerify.target i := fun e => hni.1 (e ▸ (by cases i <;> simp [CodecBitSliceVerify.target, Instr.wires]))
+        cases i with
+        | X t =>
+          simp only [CodecBitSliceVerify.step, CodecBitSliceVerify.get]
+          exact congrArg (fun o => o.getD 0) (List.getElem?_set_ne (Ne.symm (by simpa [CodecBitSliceVerify.target] using hne)))
+        | CX a t =>
+          simp only [CodecBitSliceVerify.step, CodecBitSliceVerify.get]
+          exact congrArg (fun o => o.getD 0) (List.getElem?_set_ne (Ne.symm (by simpa [CodecBitSliceVerify.target] using hne)))
+        | CCX a b t =>
+          simp only [CodecBitSliceVerify.step, CodecBitSliceVerify.get]
+          exact congrArg (fun o => o.getD 0) (List.getElem?_set_ne (Ne.symm (by simpa [CodecBitSliceVerify.target] using hne)))
+        | measureX t c0 c1 =>
+          simp only [CodecBitSliceVerify.step, CodecBitSliceVerify.get]
+          exact congrArg (fun o => o.getD 0) (List.getElem?_set_ne (Ne.symm (by simpa [CodecBitSliceVerify.target] using hne)))
+    exact hstep_pres headP (pad tbl) hnot
+  · intro q hq
+    rw [hren_eq]
+    exact run_rename_pool_outside (fun w => f (pj w)) (Finset.range 10) headL hsubH m s q hq
+
+/-! ## 4. Exact 4-stage fused-hook equalities (`enter0F`, `switch0F`, `switch1F`, `leave1F`) -/
+
+attribute [local irreducible] CodecBitSliceVerify.eval StairArchiveColumns.col312 deltaD deltaM
+
+private theorem stock_tbl_facts :
+    StairArchiveRelease.inputCols .enter0 = ReducedWindowArchives.enter0StoredIn ∧
+    StairArchiveRelease.outputCols .enter0 = StairArchiveGates.enter0Trace3Out ∧
+    StairArchiveRelease.inputCols .switch0 = StairArchiveGates.switch0Trace0In ∧
+    StairArchiveRelease.outputCols .switch0 = StairArchiveGates.switch0Trace2Out ∧
+    StairArchiveRelease.inputCols .switch1 = StairArchiveGates.switch1Trace0In ∧
+    StairArchiveRelease.outputCols .switch1 = StairArchiveGates.switch1Trace2Out ∧
+    StairArchiveRelease.inputCols .leave1 = StairArchiveGates.leave1Trace0In ∧
+    StairArchiveRelease.outputCols .leave1 = ReducedWindowArchives.leave1StoredOut := by
+  exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+private theorem stock_io_len : ∀ (op : StairArchiveRelease.Stage),
+    (StairArchiveRelease.inputCols op).length ≤ 121 ∧ (StairArchiveRelease.outputCols op).length ≤ 121 := by
+  intro op; cases op <;> decide +kernel
+
+private theorem stock_io_hi_zero : ∀ (op : StairArchiveRelease.Stage),
+    ((StairArchiveRelease.inputCols op).drop 17).all (· == 0) = true ∧
+    ((StairArchiveRelease.outputCols op).drop 17).all (· == 0) = true := by
+  intro op; cases op <;> decide +kernel
+
+private theorem get_zero_of_drop_all (l : List Nat) (k : Nat) (h : (l.drop k).all (· == 0) = true)
+    (c : Nat) (hc : k ≤ c) : CodecBitSliceVerify.get l c = 0 := by
+  unfold CodecBitSliceVerify.get
+  by_cases hlt : c < l.length
+  · have hmem : l[c] ∈ l.drop k := by
+      rw [show l[c] = (l.drop k)[c - k]'(by rw [List.length_drop]; omega) by
+        rw [List.getElem_drop]; congr 1; omega]
+      exact List.getElem_mem _
+    rw [List.getElem?_eq_getElem hlt]
+    exact beq_iff_eq.mp (List.all_eq_true.mp h _ hmem)
+  · rw [List.getElem?_eq_none (by omega)]; rfl
+
+private theorem stock_in_hi_zero (op : StairArchiveRelease.Stage) (c : Nat) (h17 : 17 ≤ c) (_ : c < 121) :
+    CodecBitSliceVerify.get (StairArchiveRelease.inputCols op) c = 0 :=
+  get_zero_of_drop_all _ 17 (stock_io_hi_zero op).1 c h17
+
+private theorem stock_out_hi_zero (op : StairArchiveRelease.Stage) (c : Nat) (h17 : 17 ≤ c) (_ : c < 121) :
+    CodecBitSliceVerify.get (StairArchiveRelease.outputCols op) c = 0 :=
+  get_zero_of_drop_all _ 17 (stock_io_hi_zero op).2 c h17
+
+private theorem pad_get_lt (tbl : CodecBitSliceVerify.Cols) (htbl : tbl.length ≤ 121) (c : Nat) (hc : c < 121) :
+    CodecBitSliceVerify.get (pad tbl) c = CodecBitSliceVerify.get tbl c := by
+  unfold pad CodecBitSliceVerify.get
+  by_cases hlt : c < tbl.length
+  · rw [List.getElem?_append_left hlt]
+  · rw [List.getElem?_append_right (by omega), List.getElem?_replicate, if_pos (by omega),
+      List.getElem?_eq_none (by omega)]; rfl
+
+private theorem pad_get_ge (tbl : CodecBitSliceVerify.Cols) (htbl : tbl.length ≤ 121) (c : Nat) (hc : 121 ≤ c) :
+    CodecBitSliceVerify.get (pad tbl) c = 0 := by
+  unfold pad CodecBitSliceVerify.get
+  by_cases hlt : c < 125
+  · rw [List.getElem?_append_right (by omega), List.getElem?_replicate, if_pos (by omega)]; rfl
+  · rw [List.getElem?_eq_none (by rw [List.length_append, List.length_replicate]; omega)]; rfl
+
+private theorem patch_get (dl : Nat) (s : CodecBitSliceVerify.Cols) (hs : 10 ≤ s.length) (c : Nat) :
+    CodecBitSliceVerify.get (s.set 9 (CodecBitSliceVerify.get s 9 ^^^ dl)) c =
+      if c = 9 then CodecBitSliceVerify.get s 9 ^^^ dl else CodecBitSliceVerify.get s c :=
+  CodecBitSliceVerify.get_set s 9 _ (by omega) c
+
+private theorem usedCols_mem_0_16 : ∀ c, c < 17 → c ∈ usedColsL := by
+  have hc : (List.range 17).all (fun c => usedColsL.contains c) = true := by decide +kernel
+  intro c hlt; exact List.contains_iff_mem.mp (List.all_eq_true.mp hc c (List.mem_range.mpr hlt))
+
+private theorem pjJ_facts :
+    (∀ w, w < 10 → pjJ w < 125) ∧
+    (∀ a ∈ Finset.range 10, ∀ b ∈ Finset.range 10, pjJ a = pjJ b → a = b) ∧
+    (pjJ 5 ∈ ([123, 124] : List Nat) ∧ pjJ 9 ∈ ([121, 122] : List Nat)) ∧
+    (∀ w, w < 10 → pjJ w ∈ ([0, 1, 2, 3, 4, 5, 6, 7, 121, 123] : List Nat)) ∧
+    (∀ w, w < 10 → w ≠ 5 → pjJ w ∈ usedColsL ++ [121]) := by
+  decide +kernel
+
+private theorem pjJ1A_facts :
+    (∀ w, w < 10 → pjJ1A w < 125) ∧
+    (∀ a ∈ Finset.range 10, ∀ b ∈ Finset.range 10, pjJ1A a = pjJ1A b → a = b) ∧
+    (pjJ1A 5 ∈ ([123, 124] : List Nat) ∧ pjJ1A 9 ∈ ([121, 122] : List Nat)) ∧
+    (∀ w, w < 10 → pjJ1A w ∈ ([8, 9, 10, 11, 12, 13, 14, 15, 122, 124] : List Nat)) ∧
+    (∀ w, w < 10 → w ≠ 5 → pjJ1A w ∈ usedColsL ++ [121, 122]) := by
+  decide +kernel
+
+private theorem pjJ1B_facts :
+    (∀ w, w < 10 → pjJ1B w < 125) ∧
+    (∀ a ∈ Finset.range 10, ∀ b ∈ Finset.range 10, pjJ1B a = pjJ1B b → a = b) ∧
+    (pjJ1B 5 ∈ ([123, 124] : List Nat) ∧ pjJ1B 9 ∈ ([121, 122] : List Nat)) ∧
+    (∀ w, w < 10 → pjJ1B w ∈ ([8, 9, 10, 11, 12, 13, 14, 15, 121, 123] : List Nat)) ∧
+    (∀ w, w < 10 → w ≠ 5 → pjJ1B w ∈ usedColsL ++ [121]) := by
+  decide +kernel
+
+private theorem usedSetB_sub_used (j : Nat) :
+    (usedColsL ++ [121]).toFinset ⊆ (if sharedZ j then usedColsL ++ [121] else usedColsL ++ [121, 122]).toFinset := by
+  intro x hx; simp only [List.mem_toFinset] at hx ⊢
+  split
+  · exact hx
+  · simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hx ⊢; tauto
+
+private theorem portF_data_of_frame (tag : Wire) (j : Nat) (z1 z2 y1 y2 : Wire)
+    (tbl : CodecBitSliceVerify.Cols) (htbl : tbl.length ≤ 121) (row : Nat) (s : State)
+    (hfr : ∀ c ∈ Finset.range 121, s.basis (extSite24 tag j c) = (CodecBitSliceVerify.get tbl c).testBit row)
+    (hz : s.basis z1 = false ∧ s.basis z2 = false ∧ s.basis y1 = false ∧ s.basis y2 = false) :
+    ∀ c, c < 125 → s.basis (portF tag j z1 z2 y1 y2 c) = (CodecBitSliceVerify.get (pad tbl) c).testBit row := by
+  intro c hc
+  unfold portF
+  by_cases h1 : c < 121
+  · rw [if_pos h1, pad_get_lt tbl htbl c h1]; exact hfr c (Finset.mem_range.mpr h1)
+  · rw [if_neg h1, pad_get_ge tbl htbl c (by omega), Nat.zero_testBit]
+    by_cases h2 : c = 121
+    · rw [if_pos h2]; exact hz.1
+    · by_cases h3 : c = 122
+      · rw [if_neg h2, if_pos h3]; exact hz.2.1
+      · by_cases h4 : c = 123
+        · rw [if_neg h2, if_neg h3, if_pos h4]; exact hz.2.2.1
+        · have h5 : c = 124 := by omega
+          rw [if_neg h2, if_neg h3, if_neg h4, if_pos h5]; exact hz.2.2.2
+
+private theorem fieldHookExt24_preserves_z (tag : Wire) (j : Nat) (hj : j ∈ List.range' 1 83)
+    (z1 z2 y1 y2 : Wire) (hinj : PortInjF tag j z1 z2 y1 y2)
+    (op : StairArchiveRelease.Stage) (row : Nat) (hrow : row < 63145) (m : List Bool) (s : State)
+    (hfr : ∀ c ∈ Finset.range 121, s.basis (extSite24 tag j c) =
+      (CodecBitSliceVerify.get (StairArchiveRelease.inputCols op) c).testBit row)
+    (hz : s.basis z1 = false ∧ s.basis z2 = false ∧ s.basis y1 = false ∧ s.basis y2 = false) :
+    let s' := run (fieldHookExt24 tag j op) m s
+    s'.basis z1 = false ∧ s'.basis z2 = false ∧ s'.basis y1 = false ∧ s'.basis y2 = false := by
+  have hrun := fieldHookExt24_run tag j hj op row hrow m s hfr
+  have hone : ∀ q ∈ [z1, z2, y1, y2], s.basis q = false → (run (fieldHookExt24 tag j op) m s).basis q = false := by
+    intro q hq hs0
+    by_cases him : q ∈ (Finset.range 121).image (extSite24 tag j)
+    · obtain ⟨c, hc, rfl⟩ := Finset.mem_image.mp him
+      have hlt := Finset.mem_range.mp hc
+      have hge17 : 17 ≤ c := by
+        by_contra hlt17
+        exact hinj.z_not_col0_16 _ hq c (by omega) rfl
+      rw [hrun.2.1 c hc, stock_out_hi_zero op c hge17 hlt, Nat.zero_testBit]
+    · exact (hrun.2.2 q him).trans hs0
+  exact ⟨hone z1 (by simp) hz.1, hone z2 (by simp) hz.2.1, hone y1 (by simp) hz.2.2.1, hone y2 (by simp) hz.2.2.2⟩
+
+private theorem fieldHookExt24_preserves_outside_used (tag : Wire) (j : Nat) (hj : j ∈ List.range' 1 83)
+    (z1 z2 y1 y2 : Wire) (S : Finset Nat) (hS17 : ∀ c : Nat, c < 17 → c ∈ S)
+    (op : StairArchiveRelease.Stage) (row : Nat) (hrow : row < 63145) (m : List Bool) (s : State)
+    (hfr : ∀ c ∈ Finset.range 121, s.basis (extSite24 tag j c) =
+      (CodecBitSliceVerify.get (StairArchiveRelease.inputCols op) c).testBit row) :
+    ∀ q ∉ S.image (portF tag j z1 z2 y1 y2), (run (fieldHookExt24 tag j op) m s).basis q = s.basis q := by
+  have hrun := fieldHookExt24_run tag j hj op row hrow m s hfr
+  intro q hq
+  by_cases him : q ∈ (Finset.range 121).image (extSite24 tag j)
+  · obtain ⟨c, hc, rfl⟩ := Finset.mem_image.mp him
+    have hlt := Finset.mem_range.mp hc
+    have hge17 : 17 ≤ c := by
+      by_contra hlt17
+      apply hq
+      exact Finset.mem_image.mpr ⟨c, hS17 c (Nat.lt_of_not_ge hlt17), ahf_portF_lt tag j z1 z2 y1 y2 c hlt⟩
+    rw [hrun.2.1 c hc, hfr c hc, stock_out_hi_zero op c hge17 hlt, stock_in_hi_zero op c hge17 hlt]
+  · exact hrun.2.2 q him
+
+/-- Master bridge: running a placed packet head `renameProgram f headP` on a frame+clean-`z` state `s1`
+    matches `(eval mask headP (pad tbl)).2` on ALL `c ∈ S` and preserves EVERY `q ∉ S.image f`! -/
+private theorem head_state_matches_eval (tag : Wire) (j : Nat) (z1 z2 y1 y2 : Wire)
+    (hinj : PortInjF tag j z1 z2 y1 y2)
+    (S : Finset Nat) (hS_lt : ∀ c ∈ S, c < 123) (hinjS : ∀ a ∈ S, ∀ b ∈ S,
+      portF tag j z1 z2 y1 y2 a = portF tag j z1 z2 y1 y2 b → a = b)
+    (pj : Nat → Nat) (headP : Program) (hheadP : headP = renameProgram pj headL)
+    (hpj_lt : ∀ w, w < 10 → pj w < 125)
+    (hpj_inj : ∀ a ∈ Finset.range 10, ∀ b ∈ Finset.range 10, pj a = pj b → a = b)
+    (hpj_z : pj 5 ∈ ([123, 124] : List Nat) ∧ pj 9 ∈ ([121, 122] : List Nat))
+    (hpj_S : ∀ w, w < 10 → w ≠ 5 → pj w ∈ S)
+    (hpj5_z : portF tag j z1 z2 y1 y2 (pj 5) ∈ [z1, z2, y1, y2])
+    (hf_inj : ∀ a ∈ Finset.range 10, ∀ b ∈ Finset.range 10,
+      portF tag j z1 z2 y1 y2 (pj a) = portF tag j z1 z2 y1 y2 (pj b) → a = b)
+    (row : Nat) (hrow : row < 63145) (tbl : CodecBitSliceVerify.Cols) (htbl : tbl.length ≤ 121)
+    (htbl0 : ∀ c : Nat, 17 ≤ c → c < 121 → CodecBitSliceVerify.get tbl c = 0)
+    (s1 : State)
+    (hfr : ∀ c ∈ Finset.range 121, s1.basis (extSite24 tag j c) = (CodecBitSliceVerify.get tbl c).testBit row)
+    (hz : s1.basis z1 = false ∧ s1.basis z2 = false ∧ s1.basis y1 = false ∧ s1.basis y2 = false) :
+    let f := portF tag j z1 z2 y1 y2
+    let s2 := run (renameProgram f headP) [] s1
+    let destH := (CodecBitSliceVerify.eval mask headP (pad tbl)).2
+    s2.phase = s1.phase ∧
+    (∀ c ∈ S, s2.basis (f c) = (CodecBitSliceVerify.get destH c).testBit row) ∧
+    (∀ q ∉ S.image f, s2.basis q = s1.basis q) := by
+  intro f s2 destH
+  have hdata1 : ∀ c : Nat, c < 125 → s1.basis (f c) = (CodecBitSliceVerify.get (pad tbl) c).testBit row :=
+    portF_data_of_frame tag j z1 z2 y1 y2 tbl htbl row s1 hfr hz
+  have hH := head_eval_agree f pj headP hheadP hpj_lt hpj_inj hpj_z hf_inj row hrow tbl htbl s1 []
+    (fun w hw => hdata1 (pj w) (hpj_lt w hw))
+  have hz_mem : ∀ q ∈ [z1, z2, y1, y2], s1.basis q = false := by
+    intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+    rcases hq with rfl | rfl | rfl | rfl <;> [exact hz.1; exact hz.2.1; exact hz.2.2.1; exact hz.2.2.2]
+  refine ⟨hH.1, ?_, ?_⟩
+  · intro c hc
+    have hc123 : c < 123 := hS_lt c hc
+    by_cases him : c ∈ (Finset.range 10).image pj
+    · obtain ⟨w, hw, rfl⟩ := Finset.mem_image.mp him
+      exact hH.2.1 w (Finset.mem_range.mp hw)
+    · rw [hH.2.2.1 c (Nat.lt_trans hc123 (by decide)) him]
+      by_cases hfq : f c ∈ (Finset.range 10).image (fun w => f (pj w))
+      · obtain ⟨w, hw, hwe⟩ := Finset.mem_image.mp hfq
+        have hw10 := Finset.mem_range.mp hw
+        by_cases hw5 : w = 5
+        · subst hw5
+          rw [← hwe, hH.2.2.2.2.1]
+          have hcz : f c ∈ [z1, z2, y1, y2] := hwe ▸ hpj5_z
+          by_cases hc121 : c < 121
+          · rw [pad_get_lt tbl htbl c hc121]
+            have hge17 : 17 ≤ c := by
+              by_contra hlt17
+              exact hinj.z_not_col0_16 (f c) hcz c (Nat.lt_of_not_ge hlt17) (ahf_portF_lt tag j z1 z2 y1 y2 c hc121)
+            rw [htbl0 c hge17 hc121, Nat.zero_testBit]
+          · rw [pad_get_ge tbl htbl c (Nat.le_of_not_lt hc121), Nat.zero_testBit]
+        · exfalso
+          have heq := hinjS (pj w) (hpj_S w hw10 hw5) c hc hwe
+          exact him (Finset.mem_image.mpr ⟨w, hw, heq⟩)
+      · rw [hH.2.2.2.1 (f c) hfq, hdata1 c (Nat.lt_trans hc123 (by decide))]
+  · intro q hq
+    by_cases hfq : q ∈ (Finset.range 10).image (fun w => f (pj w))
+    · obtain ⟨w, hw, rfl⟩ := Finset.mem_image.mp hfq
+      have hw10 := Finset.mem_range.mp hw
+      by_cases hw5 : w = 5
+      · subst hw5; rw [hH.2.2.2.2.1, hz_mem _ hpj5_z]
+      · exact absurd (Finset.mem_image.mpr ⟨pj w, hpj_S w hw10 hw5, rfl⟩) hq
+    · exact hH.2.2.2.1 q hfq
+
+private theorem patch_flip_data (f : Wire → Wire) (S : Finset Nat) (h9S : 9 ∈ S)
+    (hinjS : ∀ a ∈ S, ∀ b ∈ S, f a = f b → a = b) (dl row : Nat)
+    (destH : CodecBitSliceVerify.Cols) (hlen : 10 ≤ destH.length) (s : State)
+    (hs : ∀ c ∈ S, s.basis (f c) = (CodecBitSliceVerify.get destH c).testBit row) :
+    ∀ c ∈ S, (flipWire (f 9) (dl.testBit row) s).basis (f c) =
+      (CodecBitSliceVerify.get (destH.set 9 (CodecBitSliceVerify.get destH 9 ^^^ dl)) c).testBit row := by
+  intro c hc
+  rw [patch_get dl destH hlen c]
+  dsimp only [flipWire]
+  by_cases h9 : c = 9
+  · subst h9; rw [if_pos rfl, if_pos rfl, hs 9 h9S, Nat.testBit_xor]
+  · have hne : f c ≠ f 9 := fun e => h9 (hinjS c hc 9 h9S e)
+    rw [if_neg hne, if_neg h9, hs c hc]
+
+attribute [local irreducible] fieldHookExt24 portF extSite24
+
+/-- Stage 1 (div): `enter0F` equals `flipWire w9 deltaD (run H1 [] (run enter0_24 [] a))`. -/
+theorem enter0F_eq_stock (tag : Wire) (j : Nat) (hj : j ∈ List.range' 1 83)
+    (z1 z2 y1 y2 : Wire) (hinj : PortInjF tag j z1 z2 y1 y2)
+    (row : Nat) (hrow : row < 63145) (mF : List Bool) (a : State)
+    (hfr : ∀ c ∈ Finset.range 121, a.basis (extSite24 tag j c) =
+      (CodecBitSliceVerify.get (StairArchiveRelease.inputCols .enter0) c).testBit row)
+    (hz : a.basis z1 = false ∧ a.basis z2 = false ∧ a.basis y1 = false ∧ a.basis y2 = false) :
+    let f := portF tag j z1 z2 y1 y2
+    run (renameProgram f enter0F) mF a =
+      flipWire (extSite24 tag j 9) (deltaD.testBit row)
+        (run (renameProgram f headJ) [] (run (fieldHookExt24 tag j .enter0) [] a)) := by
+  intro f
+  let SB : Finset Nat := (usedColsL ++ [121]).toFinset
+  have hSB_lt : ∀ c ∈ SB, c < 123 := fun c hc => by
+    have hm := List.mem_toFinset.mp hc
+    simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hm
+    rcases hm with hu | rfl
+    · exact Nat.lt_trans (usedColsL_lt_121 c hu) (by decide)
+    · decide
+  have hSB_17 : ∀ c : Nat, c < 17 → c ∈ SB := fun c hc =>
+    List.mem_toFinset.mpr (List.mem_append_left _ (usedCols_mem_0_16 c hc))
+  have hsubE : wires enter0F ⊆ SB := fun x hx => List.mem_toFinset.mpr (by
+    rcases enter0F_scope_used x hx with hu | rfl
+    · exact List.mem_append_left _ hu
+    · exact List.mem_append_right _ (by simp))
+  have hinjSB : ∀ x ∈ SB, ∀ y ∈ SB, f x = f y → x = y := fun x hx y hy heq =>
+    hinj.used_inj x (List.mem_toFinset.mp (usedSetB_sub_used j hx))
+      y (List.mem_toFinset.mp (usedSetB_sub_used j hy)) heq
+  have hlen0 : ReducedWindowArchives.enter0StoredIn.length ≤ 121 := (stock_io_len .enter0).1
+  have hpad_len : (pad ReducedWindowArchives.enter0StoredIn).length = 125 := by
+    unfold pad; rw [List.length_append, List.length_replicate]; omega
+  have hdataA := portF_data_of_frame tag j z1 z2 y1 y2 _ hlen0 row a (stock_tbl_facts.1 ▸ hfr) hz
+  let destH := (CodecBitSliceVerify.eval mask headJ (pad StairArchiveGates.enter0Trace3Out)).2
+  have hF := mapped_on enter0F f SB row mF a (pad ReducedWindowArchives.enter0StoredIn)
+    (patchD destH) mask
+    (mask_bit_row row hrow) enter0F_checked
+    (fun i hi => hpad_len.symm ▸ Nat.lt_trans (enter0F_scope _ (target_mem_wires_of_mem enter0F i hi)) (by decide))
+    hsubE hinjSB (fun c hc => hdataA c (Nat.lt_trans (hSB_lt c hc) (by decide)))
+  have hE0 := fieldHookExt24_run tag j hj .enter0 row hrow [] a hfr
+  have hz1 := fieldHookExt24_preserves_z tag j hj z1 z2 y1 y2 hinj .enter0 row hrow [] a hfr hz
+  have hout1 := fieldHookExt24_preserves_outside_used tag j hj z1 z2 y1 y2 SB hSB_17 .enter0 row hrow [] a hfr
+  have hlen1 : StairArchiveGates.enter0Trace3Out.length ≤ 121 := (stock_io_len .enter0).2
+  have hH := head_state_matches_eval tag j z1 z2 y1 y2 hinj SB hSB_lt hinjSB pjJ headJ headJ_eq_rename
+    pjJ_facts.1 pjJ_facts.2.1 pjJ_facts.2.2.1
+    (fun w hw hw5 => List.mem_toFinset.mpr (pjJ_facts.2.2.2.2 w hw hw5))
+    (by change portF tag j z1 z2 y1 y2 123 ∈ _; simp [ahf_portF_z])
+    (fun a ha b hb he => pjJ_facts.2.1 a ha b hb (hinj.headJ_inj _ (pjJ_facts.2.2.2.1 a (Finset.mem_range.mp ha))
+      _ (pjJ_facts.2.2.2.1 b (Finset.mem_range.mp hb)) he))
+    row hrow StairArchiveGates.enter0Trace3Out hlen1
+    (fun c h17 h121 => stock_out_hi_zero .enter0 c h17 h121)
+    (run (fieldHookExt24 tag j .enter0) [] a) (stock_tbl_facts.2.1 ▸ hE0.2.1) hz1
+  have hdest_len : 10 ≤ destH.length := by
+    dsimp only [destH]; rw [eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; omega
+  have hf9 : extSite24 tag j 9 = f 9 := (ahf_portF_lt tag j z1 z2 y1 y2 9 (by decide)).symm
+  apply State.extensionality
+  · exact hF.1.trans (hH.1.trans hE0.1).symm
+  · funext q
+    rw [hf9]
+    by_cases hq : q ∈ SB.image f
+    · obtain ⟨c, hc, rfl⟩ := Finset.mem_image.mp hq
+      exact (hF.2.1 c hc).trans (patch_flip_data f SB (hSB_17 9 (by decide)) hinjSB deltaD row destH hdest_len _ hH.2.1 c hc).symm
+    · have hne9 : q ≠ f 9 := fun e => hq (e ▸ Finset.mem_image.mpr ⟨9, hSB_17 9 (by decide), rfl⟩)
+      change (run (renameProgram f enter0F) mF a).basis q =
+        (if q = f 9 then _ else (run (renameProgram f headJ) [] (run (fieldHookExt24 tag j .enter0) [] a)).basis q)
+      rw [if_neg hne9, hF.2.2 q hq, hH.2.2 q hq, hout1 q hq]
+
+/-- Stage 2 (div): `switch0F` absorbs `deltaD` and equals `run H2 [] (run switch0_24 [] (run T1 [] s_mid))`. -/
+theorem switch0F_eq_stock (tag : Wire) (j : Nat) (hj : j ∈ List.range' 1 83)
+    (z1 z2 y1 y2 : Wire) (hinj : PortInjF tag j z1 z2 y1 y2)
+    (row : Nat) (hrow : row < 63145) (mF : List Bool) (s_mid : State)
+    (hind : ∀ m1 m2, (run (renameProgram (portF tag j z1 z2 y1 y2) tailJ) m1 s_mid).phase =
+      (run (renameProgram (portF tag j z1 z2 y1 y2) tailJ) m2 s_mid).phase)
+    (hfr : ∀ c ∈ Finset.range 121,
+      (run (renameProgram (portF tag j z1 z2 y1 y2) tailJ) [] s_mid).basis (extSite24 tag j c) =
+        (CodecBitSliceVerify.get (StairArchiveRelease.inputCols .switch0) c).testBit row)
+    (hz : (run (renameProgram (portF tag j z1 z2 y1 y2) tailJ) [] s_mid).basis z1 = false ∧
+      (run (renameProgram (portF tag j z1 z2 y1 y2) tailJ) [] s_mid).basis z2 = false ∧
+      (run (renameProgram (portF tag j z1 z2 y1 y2) tailJ) [] s_mid).basis y1 = false ∧
+      (run (renameProgram (portF tag j z1 z2 y1 y2) tailJ) [] s_mid).basis y2 = false) :
+    let f := portF tag j z1 z2 y1 y2
+    let sw0 := if sharedZ j then switch0FB else switch0FA
+    let H2 := if sharedZ j then headJ1B else headJ1A
+    run (renameProgram f sw0) mF (flipWire (extSite24 tag j 9) (deltaD.testBit row) s_mid) =
+      run (renameProgram f H2) []
+        (run (fieldHookExt24 tag j .switch0) []
+          (run (renameProgram f tailJ) [] s_mid)) := by
+  intro f sw0 H2
+  let S : Finset Nat := (if sharedZ j then usedColsL ++ [121] else usedColsL ++ [121, 122]).toFinset
+  have hS_lt : ∀ c ∈ S, c < 123 := fun c hc => by
+    have hm := List.mem_toFinset.mp hc
+    dsimp only [S] at hc; rw [List.mem_toFinset] at hc
+    split at hc
+    · simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hc
+      rcases hc with hu | rfl <;> [exact Nat.lt_trans (usedColsL_lt_121 c hu) (by decide); decide]
+    · simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hc
+      rcases hc with hu | rfl | rfl <;> [exact Nat.lt_trans (usedColsL_lt_121 c hu) (by decide); decide; decide]
+  have hS_17 : ∀ c : Nat, c < 17 → c ∈ S := fun c hc =>
+    usedSetB_sub_used j (List.mem_toFinset.mpr (List.mem_append_left _ (usedCols_mem_0_16 c hc)))
+  have hinjS : ∀ x ∈ S, ∀ y ∈ S, f x = f y → x = y := fun x hx y hy heq =>
+    hinj.used_inj x (List.mem_toFinset.mp hx) y (List.mem_toFinset.mp hy) heq
+  -- Step A: `tail_reconstruct` on `tailJ` gives `s_mid = run (renameProgram f headJ) [] s_sw0`
+  have hT1_ren : renameProgram f tailJ = renameProgram (fun w => f (pjJ w)) tailL := by
+    rw [tailJ, StairExitLT24.rename_rename]
+  have hH1_ren : renameProgram f headJ = renameProgram (fun w => f (pjJ w)) headL := by
+    rw [headJ_eq_rename, StairExitLT24.rename_rename]
+  have hfj1_inj : ∀ a ∈ Finset.range 10, ∀ b ∈ Finset.range 10, f (pjJ a) = f (pjJ b) → a = b :=
+    fun a ha b hb he => pjJ_facts.2.1 a ha b hb (hinj.headJ_inj _ (pjJ_facts.2.2.2.1 a (Finset.mem_range.mp ha))
+      _ (pjJ_facts.2.2.2.1 b (Finset.mem_range.mp hb)) he)
+  have hrec := tail_reconstruct (fun w => f (pjJ w)) hfj1_inj s_mid (by simpa only [← hT1_ren] using hind)
+  rw [← hT1_ren, ← hH1_ren] at hrec
+  let s_sw0 := run (renameProgram f tailJ) [] s_mid
+  have hH1 := head_state_matches_eval tag j z1 z2 y1 y2 hinj S hS_lt hinjS pjJ headJ headJ_eq_rename
+    pjJ_facts.1 pjJ_facts.2.1 pjJ_facts.2.2.1
+    (fun w hw hw5 => usedSetB_sub_used j (List.mem_toFinset.mpr (pjJ_facts.2.2.2.2 w hw hw5)))
+    (by change portF tag j z1 z2 y1 y2 123 ∈ _; simp [ahf_portF_z])
+    hfj1_inj row hrow StairArchiveGates.switch0Trace0In (stock_io_len .switch0).1
+    (fun c h17 h121 => stock_in_hi_zero .switch0 c h17 h121)
+    s_sw0 (stock_tbl_facts.2.2.1 ▸ hfr) hz
+  dsimp only [s_sw0] at hH1
+  rw [hrec.2.2.2] at hH1
+  -- Step B: `mapped_on` for `sw0` starting at `flipWire (f 9) (deltaD.testBit row) s_mid`
+  have hf9 : extSite24 tag j 9 = f 9 := (ahf_portF_lt tag j z1 z2 y1 y2 9 (by decide)).symm
+  let destH1 := (CodecBitSliceVerify.eval mask headJ (pad StairArchiveGates.switch0Trace0In)).2
+  have hlen0 : StairArchiveGates.switch0Trace0In.length ≤ 121 := (stock_io_len .switch0).1
+  have hsrc_len : (patchD destH1).length = 125 := by
+    unfold patchD; dsimp only [destH1]; rw [List.length_set, eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; omega
+  have hdest1_len : 10 ≤ destH1.length := by
+    dsimp only [destH1]; rw [eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; omega
+  have hsw0_sub : wires sw0 ⊆ S := by
+    intro x hx; dsimp only [sw0, S] at hx ⊢; rw [List.mem_toFinset]
+    cases hsh : sharedZ j
+    · simp only [hsh, Bool.false_eq_true, ↓reduceIte] at hx ⊢
+      rcases switch0FA_scope_used x hx with hu | rfl | rfl
+      · exact List.mem_append_left _ hu
+      · exact List.mem_append_right _ (by simp)
+      · exact List.mem_append_right _ (by simp)
+    · simp only [hsh, ↓reduceIte] at hx ⊢
+      rcases switch0FB_scope_used x hx with hu | rfl
+      · exact List.mem_append_left _ hu
+      · exact List.mem_append_right _ (by simp)
+  have hsw0_checked : CodecBitSliceVerify.eval mask sw0
+      (patchD destH1) =
+      (true, (CodecBitSliceVerify.eval mask H2 (pad StairArchiveGates.switch0Trace2Out)).2) := by
+    dsimp only [sw0, H2, destH1]; cases sharedZ j <;> [exact switch0FA_checked; exact switch0FB_checked]
+  have hsw0_bound : ∀ i ∈ sw0, CodecBitSliceVerify.target i <
+      (patchD destH1).length := fun i hi =>
+    hsrc_len.symm ▸ Nat.lt_trans (ahf_scope_sw0 j _ (target_mem_wires_of_mem sw0 i hi)) (by decide)
+  have hF := mapped_on sw0 f S row mF (flipWire (f 9) (deltaD.testBit row) s_mid)
+    (patchD destH1)
+    (CodecBitSliceVerify.eval mask H2 (pad StairArchiveGates.switch0Trace2Out)).2 mask
+    (mask_bit_row row hrow) hsw0_checked hsw0_bound hsw0_sub hinjS
+    (patch_flip_data f S (hS_17 9 (by decide)) hinjS deltaD row destH1 hdest1_len s_mid hH1.2.1)
+  -- Step C: stock `switch0` + `H2` on `s_sw0`
+  have hS0 := fieldHookExt24_run tag j hj .switch0 row hrow [] s_sw0 hfr
+  have hz2 := fieldHookExt24_preserves_z tag j hj z1 z2 y1 y2 hinj .switch0 row hrow [] s_sw0 hfr hz
+  have hout2 := fieldHookExt24_preserves_outside_used tag j hj z1 z2 y1 y2 S hS_17 .switch0 row hrow [] s_sw0 hfr
+  have hH2 : (run (renameProgram f H2) [] (run (fieldHookExt24 tag j .switch0) [] s_sw0)).phase =
+        (run (fieldHookExt24 tag j .switch0) [] s_sw0).phase ∧
+      (∀ c ∈ S, (run (renameProgram f H2) [] (run (fieldHookExt24 tag j .switch0) [] s_sw0)).basis (f c) =
+        (CodecBitSliceVerify.get (CodecBitSliceVerify.eval mask H2 (pad StairArchiveGates.switch0Trace2Out)).2 c).testBit row) ∧
+      (∀ q ∉ S.image f, (run (renameProgram f H2) [] (run (fieldHookExt24 tag j .switch0) [] s_sw0)).basis q =
+        (run (fieldHookExt24 tag j .switch0) [] s_sw0).basis q) := by
+    dsimp only [H2]
+    cases hsh : sharedZ j
+    · simp only [Bool.false_eq_true, ↓reduceIte]
+      exact head_state_matches_eval tag j z1 z2 y1 y2 hinj S hS_lt hinjS pjJ1A headJ1A headJ1A_eq_rename
+        pjJ1A_facts.1 pjJ1A_facts.2.1 pjJ1A_facts.2.2.1
+        (fun w hw hw5 => by dsimp only [S]; rw [hsh]; simp only [Bool.false_eq_true, ↓reduceIte, List.mem_toFinset]; exact pjJ1A_facts.2.2.2.2 w hw hw5)
+        (by change portF tag j z1 z2 y1 y2 124 ∈ _; simp [ahf_portF_z])
+        (fun a ha b hb he => pjJ1A_facts.2.1 a ha b hb (hinj.headJ1_inj _ (by rw [hsh]; exact pjJ1A_facts.2.2.2.1 a (Finset.mem_range.mp ha))
+          _ (by rw [hsh]; exact pjJ1A_facts.2.2.2.1 b (Finset.mem_range.mp hb)) he))
+        row hrow StairArchiveGates.switch0Trace2Out (stock_io_len .switch0).2
+        (fun c h17 h121 => stock_out_hi_zero .switch0 c h17 h121)
+        (run (fieldHookExt24 tag j .switch0) [] s_sw0) (stock_tbl_facts.2.2.2.1 ▸ hS0.2.1) hz2
+    · simp only [↓reduceIte]
+      exact head_state_matches_eval tag j z1 z2 y1 y2 hinj S hS_lt hinjS pjJ1B headJ1B headJ1B_eq_rename
+        pjJ1B_facts.1 pjJ1B_facts.2.1 pjJ1B_facts.2.2.1
+        (fun w hw hw5 => usedSetB_sub_used j (List.mem_toFinset.mpr (pjJ1B_facts.2.2.2.2 w hw hw5)))
+        (by change portF tag j z1 z2 y1 y2 123 ∈ _; simp [ahf_portF_z])
+        (fun a ha b hb he => pjJ1B_facts.2.1 a ha b hb (hinj.headJ1_inj _ (by rw [hsh]; exact pjJ1B_facts.2.2.2.1 a (Finset.mem_range.mp ha))
+          _ (by rw [hsh]; exact pjJ1B_facts.2.2.2.1 b (Finset.mem_range.mp hb)) he))
+        row hrow StairArchiveGates.switch0Trace2Out (stock_io_len .switch0).2
+        (fun c h17 h121 => stock_out_hi_zero .switch0 c h17 h121)
+        (run (fieldHookExt24 tag j .switch0) [] s_sw0) (stock_tbl_facts.2.2.2.1 ▸ hS0.2.1) hz2
+  rw [hf9]
+  apply State.extensionality
+  · exact hF.1.trans (hrec.1.symm.trans (hH2.1.trans hS0.1).symm)
+  · funext q
+    by_cases hq : q ∈ S.image f
+    · obtain ⟨c, hc, rfl⟩ := Finset.mem_image.mp hq
+      exact (hF.2.1 c hc).trans (hH2.2.1 c hc).symm
+    · have hne9 : q ≠ f 9 := fun e => hq (e ▸ Finset.mem_image.mpr ⟨9, hS_17 9 (by decide), rfl⟩)
+      rw [hF.2.2 q hq, show (flipWire (f 9) (deltaD.testBit row) s_mid).basis q = s_mid.basis q by simp [flipWire, hne9],
+        hH1.2.2 q hq, hH2.2.2 q hq, hout2 q hq]
+
+/-- Stage 3 (mul): `switch1F` emits `deltaM` and equals `flipWire w9 deltaM (run H2 [] (run switch1_24 [] (run T1 [] s_mid)))`. -/
+theorem switch1F_eq_stock (tag : Wire) (j : Nat) (hj : j ∈ List.range' 1 83)
+    (z1 z2 y1 y2 : Wire) (hinj : PortInjF tag j z1 z2 y1 y2)
+    (row : Nat) (hrow : row < 63145) (mF : List Bool) (s_mid : State)
+    (hind : ∀ m1 m2, (run (renameProgram (portF tag j z1 z2 y1 y2) (if sharedZ j then tailJ1B else tailJ1A)) m1 s_mid).phase =
+      (run (renameProgram (portF tag j z1 z2 y1 y2) (if sharedZ j then tailJ1B else tailJ1A)) m2 s_mid).phase)
+    (hfr : ∀ c ∈ Finset.range 121,
+      (run (renameProgram (portF tag j z1 z2 y1 y2) (if sharedZ j then tailJ1B else tailJ1A)) [] s_mid).basis (extSite24 tag j c) =
+        (CodecBitSliceVerify.get (StairArchiveRelease.inputCols .switch1) c).testBit row)
+    (hz : (run (renameProgram (portF tag j z1 z2 y1 y2) (if sharedZ j then tailJ1B else tailJ1A)) [] s_mid).basis z1 = false ∧
+      (run (renameProgram (portF tag j z1 z2 y1 y2) (if sharedZ j then tailJ1B else tailJ1A)) [] s_mid).basis z2 = false ∧
+      (run (renameProgram (portF tag j z1 z2 y1 y2) (if sharedZ j then tailJ1B else tailJ1A)) [] s_mid).basis y1 = false ∧
+      (run (renameProgram (portF tag j z1 z2 y1 y2) (if sharedZ j then tailJ1B else tailJ1A)) [] s_mid).basis y2 = false) :
+    let f := portF tag j z1 z2 y1 y2
+    let sw1 := if sharedZ j then switch1FB else switch1FA
+    let T1 := if sharedZ j then tailJ1B else tailJ1A
+    run (renameProgram f sw1) mF s_mid =
+      flipWire (extSite24 tag j 9) (deltaM.testBit row)
+        (run (renameProgram f headJ) []
+          (run (fieldHookExt24 tag j .switch1) []
+            (run (renameProgram f T1) [] s_mid))) := by
+  intro f sw1 T1
+  let S : Finset Nat := (if sharedZ j then usedColsL ++ [121] else usedColsL ++ [121, 122]).toFinset
+  have hS_lt : ∀ c ∈ S, c < 123 := fun c hc => by
+    dsimp only [S] at hc; rw [List.mem_toFinset] at hc
+    split at hc
+    · simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hc
+      rcases hc with hu | rfl <;> [exact Nat.lt_trans (usedColsL_lt_121 c hu) (by decide); decide]
+    · simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hc
+      rcases hc with hu | rfl | rfl <;> [exact Nat.lt_trans (usedColsL_lt_121 c hu) (by decide); decide; decide]
+  have hS_17 : ∀ c : Nat, c < 17 → c ∈ S := fun c hc =>
+    usedSetB_sub_used j (List.mem_toFinset.mpr (List.mem_append_left _ (usedCols_mem_0_16 c hc)))
+  have hinjS : ∀ x ∈ S, ∀ y ∈ S, f x = f y → x = y := fun x hx y hy heq =>
+    hinj.used_inj x (List.mem_toFinset.mp hx) y (List.mem_toFinset.mp hy) heq
+  let s_sw1 := run (renameProgram f T1) [] s_mid
+  let H1 := if sharedZ j then headJ1B else headJ1A
+  have hrec_H1 : s_sw1.phase = s_mid.phase ∧
+      (∀ c ∈ S, s_mid.basis (f c) =
+        (CodecBitSliceVerify.get (CodecBitSliceVerify.eval mask H1 (pad StairArchiveGates.switch1Trace0In)).2 c).testBit row) ∧
+      (∀ q ∉ S.image f, s_mid.basis q = s_sw1.basis q) := by
+    dsimp only [s_sw1, T1, H1] at *
+    cases hsh : sharedZ j
+    · simp only [hsh, Bool.false_eq_true, ↓reduceIte] at hind hfr hz ⊢
+      have hT : renameProgram f tailJ1A = renameProgram (fun w => f (pjJ1A w)) tailL := by
+        rw [tailJ1A, StairExitLT24.rename_rename]
+      have hH : renameProgram f headJ1A = renameProgram (fun w => f (pjJ1A w)) headL := by
+        rw [headJ1A_eq_rename, StairExitLT24.rename_rename]
+      have hfj : ∀ a ∈ Finset.range 10, ∀ b ∈ Finset.range 10, f (pjJ1A a) = f (pjJ1A b) → a = b :=
+        fun a ha b hb he => pjJ1A_facts.2.1 a ha b hb (hinj.headJ1_inj _ (by rw [hsh]; exact pjJ1A_facts.2.2.2.1 a (Finset.mem_range.mp ha))
+          _ (by rw [hsh]; exact pjJ1A_facts.2.2.2.1 b (Finset.mem_range.mp hb)) he)
+      have hr := tail_reconstruct (fun w => f (pjJ1A w)) hfj s_mid (by simpa only [← hT] using hind)
+      rw [← hT, ← hH] at hr
+      have hm := head_state_matches_eval tag j z1 z2 y1 y2 hinj S hS_lt hinjS pjJ1A headJ1A headJ1A_eq_rename
+        pjJ1A_facts.1 pjJ1A_facts.2.1 pjJ1A_facts.2.2.1
+        (fun w hw hw5 => by dsimp only [S]; rw [hsh]; simp only [Bool.false_eq_true, ↓reduceIte, List.mem_toFinset]; exact pjJ1A_facts.2.2.2.2 w hw hw5)
+        (by change portF tag j z1 z2 y1 y2 124 ∈ _; simp [ahf_portF_z])
+        hfj row hrow StairArchiveGates.switch1Trace0In (stock_io_len .switch1).1
+        (fun c h17 h121 => stock_in_hi_zero .switch1 c h17 h121)
+        (run (renameProgram f tailJ1A) [] s_mid) (stock_tbl_facts.2.2.2.2.1 ▸ hfr) hz
+      dsimp only at hm
+      rw [hr.2.2.2] at hm
+      exact ⟨hr.1, hm.2.1, hm.2.2⟩
+    · simp only [hsh, ↓reduceIte] at hind hfr hz ⊢
+      have hT : renameProgram f tailJ1B = renameProgram (fun w => f (pjJ1B w)) tailL := by
+        rw [tailJ1B, StairExitLT24.rename_rename]
+      have hH : renameProgram f headJ1B = renameProgram (fun w => f (pjJ1B w)) headL := by
+        rw [headJ1B_eq_rename, StairExitLT24.rename_rename]
+      have hfj : ∀ a ∈ Finset.range 10, ∀ b ∈ Finset.range 10, f (pjJ1B a) = f (pjJ1B b) → a = b :=
+        fun a ha b hb he => pjJ1B_facts.2.1 a ha b hb (hinj.headJ1_inj _ (by rw [hsh]; exact pjJ1B_facts.2.2.2.1 a (Finset.mem_range.mp ha))
+          _ (by rw [hsh]; exact pjJ1B_facts.2.2.2.1 b (Finset.mem_range.mp hb)) he)
+      have hr := tail_reconstruct (fun w => f (pjJ1B w)) hfj s_mid (by simpa only [← hT] using hind)
+      rw [← hT, ← hH] at hr
+      have hm := head_state_matches_eval tag j z1 z2 y1 y2 hinj S hS_lt hinjS pjJ1B headJ1B headJ1B_eq_rename
+        pjJ1B_facts.1 pjJ1B_facts.2.1 pjJ1B_facts.2.2.1
+        (fun w hw hw5 => usedSetB_sub_used j (List.mem_toFinset.mpr (pjJ1B_facts.2.2.2.2 w hw hw5)))
+        (by change portF tag j z1 z2 y1 y2 123 ∈ _; simp [ahf_portF_z])
+        hfj row hrow StairArchiveGates.switch1Trace0In (stock_io_len .switch1).1
+        (fun c h17 h121 => stock_in_hi_zero .switch1 c h17 h121)
+        (run (renameProgram f tailJ1B) [] s_mid) (stock_tbl_facts.2.2.2.2.1 ▸ hfr) hz
+      dsimp only at hm
+      rw [hr.2.2.2] at hm
+      exact ⟨hr.1, hm.2.1, hm.2.2⟩
+  let destH2 := (CodecBitSliceVerify.eval mask headJ (pad StairArchiveGates.switch1Trace2Out)).2
+  have hlen0 : StairArchiveGates.switch1Trace0In.length ≤ 121 := (stock_io_len .switch1).1
+  have hlen1 : StairArchiveGates.switch1Trace2Out.length ≤ 121 := (stock_io_len .switch1).2
+  have hsrc_len : (CodecBitSliceVerify.eval mask H1 (pad StairArchiveGates.switch1Trace0In)).2.length = 125 := by
+    rw [eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; omega
+  have hsw1_sub : wires sw1 ⊆ S := by
+    intro x hx; dsimp only [sw1, S] at hx ⊢; rw [List.mem_toFinset]
+    cases hsh : sharedZ j
+    · simp only [hsh, Bool.false_eq_true, ↓reduceIte] at hx ⊢
+      rcases switch1FA_scope_used x hx with hu | rfl | rfl
+      · exact List.mem_append_left _ hu
+      · exact List.mem_append_right _ (by simp)
+      · exact List.mem_append_right _ (by simp)
+    · simp only [hsh, ↓reduceIte] at hx ⊢
+      rcases switch1FB_scope_used x hx with hu | rfl
+      · exact List.mem_append_left _ hu
+      · exact List.mem_append_right _ (by simp)
+  have hsw1_checked : CodecBitSliceVerify.eval mask sw1
+      (CodecBitSliceVerify.eval mask H1 (pad StairArchiveGates.switch1Trace0In)).2 =
+      (true, patchM destH2) := by
+    dsimp only [sw1, H1, destH2]; cases sharedZ j <;> [exact switch1FA_checked; exact switch1FB_checked]
+  have hsw1_bound : ∀ i ∈ sw1, CodecBitSliceVerify.target i <
+      (CodecBitSliceVerify.eval mask H1 (pad StairArchiveGates.switch1Trace0In)).2.length := fun i hi =>
+    hsrc_len.symm ▸ Nat.lt_trans (ahf_scope_sw1 j _ (target_mem_wires_of_mem sw1 i hi)) (by decide)
+  have hF := mapped_on sw1 f S row mF s_mid
+    (CodecBitSliceVerify.eval mask H1 (pad StairArchiveGates.switch1Trace0In)).2
+    (patchM destH2) mask
+    (mask_bit_row row hrow) hsw1_checked hsw1_bound hsw1_sub hinjS hrec_H1.2.1
+  have hS1 := fieldHookExt24_run tag j hj .switch1 row hrow [] s_sw1 hfr
+  have hz2 := fieldHookExt24_preserves_z tag j hj z1 z2 y1 y2 hinj .switch1 row hrow [] s_sw1 hfr hz
+  have hout2 := fieldHookExt24_preserves_outside_used tag j hj z1 z2 y1 y2 S hS_17 .switch1 row hrow [] s_sw1 hfr
+  have hH2 := head_state_matches_eval tag j z1 z2 y1 y2 hinj S hS_lt hinjS pjJ headJ headJ_eq_rename
+    pjJ_facts.1 pjJ_facts.2.1 pjJ_facts.2.2.1
+    (fun w hw hw5 => usedSetB_sub_used j (List.mem_toFinset.mpr (pjJ_facts.2.2.2.2 w hw hw5)))
+    (by change portF tag j z1 z2 y1 y2 123 ∈ _; simp [ahf_portF_z])
+    (fun a ha b hb he => pjJ_facts.2.1 a ha b hb (hinj.headJ_inj _ (pjJ_facts.2.2.2.1 a (Finset.mem_range.mp ha))
+      _ (pjJ_facts.2.2.2.1 b (Finset.mem_range.mp hb)) he))
+    row hrow StairArchiveGates.switch1Trace2Out (stock_io_len .switch1).2
+    (fun c h17 h121 => stock_out_hi_zero .switch1 c h17 h121)
+    (run (fieldHookExt24 tag j .switch1) [] s_sw1) (stock_tbl_facts.2.2.2.2.2.1 ▸ hS1.2.1) hz2
+  have hdest_len : 10 ≤ destH2.length := by
+    dsimp only [destH2]; rw [eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; omega
+  have hf9 : extSite24 tag j 9 = f 9 := (ahf_portF_lt tag j z1 z2 y1 y2 9 (by decide)).symm
+  rw [hf9]
+  apply State.extensionality
+  · exact hF.1.trans (hrec_H1.1.symm.trans (hH2.1.trans hS1.1).symm)
+  · funext q
+    by_cases hq : q ∈ S.image f
+    · obtain ⟨c, hc, rfl⟩ := Finset.mem_image.mp hq
+      exact (hF.2.1 c hc).trans (patch_flip_data f S (hS_17 9 (by decide)) hinjS deltaM row destH2 hdest_len _ hH2.2.1 c hc).symm
+    · have hne9 : q ≠ f 9 := fun e => hq (e ▸ Finset.mem_image.mpr ⟨9, hS_17 9 (by decide), rfl⟩)
+      change (run (renameProgram f sw1) mF s_mid).basis q =
+        (if q = f 9 then _ else (run (renameProgram f headJ) [] (run (fieldHookExt24 tag j .switch1) [] s_sw1)).basis q)
+      rw [if_neg hne9, hF.2.2 q hq, hrec_H1.2.2 q hq, hH2.2.2 q hq, hout2 q hq]
+
+/-- Stage 4 (mul): `leave1F` absorbs `deltaM` and equals `run leave1_24 [] (run T2 [] s_end)`. -/
+theorem leave1F_eq_stock (tag : Wire) (j : Nat) (hj : j ∈ List.range' 1 83)
+    (z1 z2 y1 y2 : Wire) (hinj : PortInjF tag j z1 z2 y1 y2)
+    (row : Nat) (hrow : row < 63145) (mF : List Bool) (s_end : State)
+    (hind : ∀ m1 m2, (run (renameProgram (portF tag j z1 z2 y1 y2) tailJ) m1 s_end).phase =
+      (run (renameProgram (portF tag j z1 z2 y1 y2) tailJ) m2 s_end).phase)
+    (hfr : ∀ c ∈ Finset.range 121,
+      (run (renameProgram (portF tag j z1 z2 y1 y2) tailJ) [] s_end).basis (extSite24 tag j c) =
+        (CodecBitSliceVerify.get (StairArchiveRelease.inputCols .leave1) c).testBit row)
+    (hz : (run (renameProgram (portF tag j z1 z2 y1 y2) tailJ) [] s_end).basis z1 = false ∧
+      (run (renameProgram (portF tag j z1 z2 y1 y2) tailJ) [] s_end).basis z2 = false ∧
+      (run (renameProgram (portF tag j z1 z2 y1 y2) tailJ) [] s_end).basis y1 = false ∧
+      (run (renameProgram (portF tag j z1 z2 y1 y2) tailJ) [] s_end).basis y2 = false) :
+    let f := portF tag j z1 z2 y1 y2
+    run (renameProgram f leave1F) mF (flipWire (extSite24 tag j 9) (deltaM.testBit row) s_end) =
+      run (fieldHookExt24 tag j .leave1) []
+        (run (renameProgram f tailJ) [] s_end) := by
+  intro f
+  let SB : Finset Nat := (usedColsL ++ [121]).toFinset
+  have hSB_lt : ∀ c ∈ SB, c < 123 := fun c hc => by
+    have hm := List.mem_toFinset.mp hc
+    simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hm
+    rcases hm with hu | rfl <;> [exact Nat.lt_trans (usedColsL_lt_121 c hu) (by decide); decide]
+  have hSB_17 : ∀ c : Nat, c < 17 → c ∈ SB := fun c hc =>
+    List.mem_toFinset.mpr (List.mem_append_left _ (usedCols_mem_0_16 c hc))
+  have hsubL : wires leave1F ⊆ SB := fun x hx => List.mem_toFinset.mpr (by
+    rcases leave1F_scope_used x hx with hu | rfl
+    · exact List.mem_append_left _ hu
+    · exact List.mem_append_right _ (by simp))
+  have hinjSB : ∀ x ∈ SB, ∀ y ∈ SB, f x = f y → x = y := fun x hx y hy heq =>
+    hinj.used_inj x (List.mem_toFinset.mp (usedSetB_sub_used j hx))
+      y (List.mem_toFinset.mp (usedSetB_sub_used j hy)) heq
+  have hT2_ren : renameProgram f tailJ = renameProgram (fun w => f (pjJ w)) tailL := by
+    rw [tailJ, StairExitLT24.rename_rename]
+  have hH2_ren : renameProgram f headJ = renameProgram (fun w => f (pjJ w)) headL := by
+    rw [headJ_eq_rename, StairExitLT24.rename_rename]
+  have hfj : ∀ a ∈ Finset.range 10, ∀ b ∈ Finset.range 10, f (pjJ a) = f (pjJ b) → a = b :=
+    fun a ha b hb he => pjJ_facts.2.1 a ha b hb (hinj.headJ_inj _ (pjJ_facts.2.2.2.1 a (Finset.mem_range.mp ha))
+      _ (pjJ_facts.2.2.2.1 b (Finset.mem_range.mp hb)) he)
+  have hrec := tail_reconstruct (fun w => f (pjJ w)) hfj s_end (by simpa only [← hT2_ren] using hind)
+  rw [← hT2_ren, ← hH2_ren] at hrec
+  let s_lv1 := run (renameProgram f tailJ) [] s_end
+  have hH := head_state_matches_eval tag j z1 z2 y1 y2 hinj SB hSB_lt hinjSB pjJ headJ headJ_eq_rename
+    pjJ_facts.1 pjJ_facts.2.1 pjJ_facts.2.2.1
+    (fun w hw hw5 => List.mem_toFinset.mpr (pjJ_facts.2.2.2.2 w hw hw5))
+    (by change portF tag j z1 z2 y1 y2 123 ∈ _; simp [ahf_portF_z])
+    hfj row hrow StairArchiveGates.leave1Trace0In (stock_io_len .leave1).1
+    (fun c h17 h121 => stock_in_hi_zero .leave1 c h17 h121)
+    s_lv1 (stock_tbl_facts.2.2.2.2.2.2.1 ▸ hfr) hz
+  dsimp only [s_lv1] at hH
+  rw [hrec.2.2.2] at hH
+  have hf9 : extSite24 tag j 9 = f 9 := (ahf_portF_lt tag j z1 z2 y1 y2 9 (by decide)).symm
+  let destH1 := (CodecBitSliceVerify.eval mask headJ (pad StairArchiveGates.leave1Trace0In)).2
+  have hlen0 : StairArchiveGates.leave1Trace0In.length ≤ 121 := (stock_io_len .leave1).1
+  have hsrc_len : (patchM destH1).length = 125 := by
+    unfold patchM; dsimp only [destH1]; rw [List.length_set, eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; omega
+  have hdest1_len : 10 ≤ destH1.length := by
+    dsimp only [destH1]; rw [eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; omega
+  have hF := mapped_on leave1F f SB row mF (flipWire (f 9) (deltaM.testBit row) s_end)
+    (patchM destH1)
+    (pad ReducedWindowArchives.leave1StoredOut) mask
+    (mask_bit_row row hrow) leave1F_checked
+    (fun i hi => hsrc_len.symm ▸ Nat.lt_trans (leave1F_scope _ (target_mem_wires_of_mem leave1F i hi)) (by decide))
+    hsubL hinjSB (patch_flip_data f SB (hSB_17 9 (by decide)) hinjSB deltaM row destH1 hdest1_len s_end hH.2.1)
+  have hL1 := fieldHookExt24_run tag j hj .leave1 row hrow [] s_lv1 hfr
+  have hz2 := fieldHookExt24_preserves_z tag j hj z1 z2 y1 y2 hinj .leave1 row hrow [] s_lv1 hfr hz
+  have hout2 := fieldHookExt24_preserves_outside_used tag j hj z1 z2 y1 y2 SB hSB_17 .leave1 row hrow [] s_lv1 hfr
+  have hdataOut := portF_data_of_frame tag j z1 z2 y1 y2 _ (stock_io_len .leave1).2 row
+    (run (fieldHookExt24 tag j .leave1) [] s_lv1) (stock_tbl_facts.2.2.2.2.2.2.2 ▸ hL1.2.1) hz2
+  rw [hf9]
+  apply State.extensionality
+  · exact hF.1.trans (hrec.1.symm.trans hL1.1.symm)
+  · funext q
+    by_cases hq : q ∈ SB.image f
+    · obtain ⟨c, hc, rfl⟩ := Finset.mem_image.mp hq
+      exact (hF.2.1 c hc).trans (hdataOut c (Nat.lt_trans (hSB_lt c hc) (by decide))).symm
+    · have hne9 : q ≠ f 9 := fun e => hq (e ▸ Finset.mem_image.mpr ⟨9, hSB_17 9 (by decide), rfl⟩)
+      rw [hF.2.2 q hq, show (flipWire (f 9) (deltaM.testBit row) s_end).basis q = s_end.basis q by simp [flipWire, hne9],
+        hH.2.2 q hq, hout2 q hq]
+
+/-! ## 5. Tape splitting, `extFrame_of_pull_frame`, and universal `otenF_run_eq_stock` -/
+
+def padTape (P : Program) (m : List Bool) : List Bool :=
+  (m ++ List.replicate (measurementCount P) false).take (measurementCount P)
+
+theorem padTape_length (P : Program) (m : List Bool) :
+    (padTape P m).length = measurementCount P := by
+  unfold padTape
+  rw [List.length_take, List.length_append, List.length_replicate]
+  omega
+
+theorem run_padTape (P : Program) (m : List Bool) (s : State) :
+    run P (padTape P m) s = run P m s :=
+  TrimSquare.run_padTake P m (measurementCount P) s rfl
+
+theorem run_append_pad (A B : Program) (mA mB : List Bool) (s : State) :
+    run (A ++ B) (padTape A mA ++ mB) s = run B mB (run A mA s) := by
+  rw [run_append, List.take_left' (padTape_length A mA), run_padTape,
+    List.drop_left' (padTape_length A mA)]
+
+theorem run_split3_pad (A B C : Program) (mA mB mC : List Bool) (s : State) :
+    run (A ++ B ++ C) (padTape A mA ++ padTape B mB ++ mC) s =
+      run C mC (run B mB (run A mA s)) := by
+  rw [List.append_assoc A B C, List.append_assoc (padTape A mA) (padTape B mB) mC,
+    run_append_pad, run_append_pad]
+
+theorem run_split5_pad (p1 p2 p3 p4 p5 : Program) (m1 m2 m3 m4 m5 : List Bool) (s : State) :
+    run (p1 ++ (p2 ++ (p3 ++ (p4 ++ p5))))
+      (padTape p1 m1 ++ (padTape p2 m2 ++ (padTape p3 m3 ++ (padTape p4 m4 ++ m5)))) s =
+      run p5 m5 (run p4 m4 (run p3 m3 (run p2 m2 (run p1 m1 s)))) := by
+  rw [run_append_pad, run_append_pad, run_append_pad, run_append_pad]
+
+/-- Stock 24-pair archived ten-block `E ++ (P1 ++ (S ++ (P2 ++ L)))`. -/
+def stockTen24 (tag : Wire) (j : Nat) (rev : Bool) (P1 P2 : Program) : Program :=
+  fieldHookExt24 tag j (StairArchiveNativeCut.enter rev) ++
+    (P1 ++ (fieldHookExt24 tag j (StairArchiveNativeCut.shift rev) ++
+      (P2 ++ fieldHookExt24 tag j (StairArchiveNativeCut.leave rev))))
+
+private theorem swapPerm_mem_of_ne (ps : List (Wire × Wire)) (x : Wire)
+    (hne : swapPerm ps x ≠ x) : ∃ p ∈ ps, swapPerm ps x = p.1 ∨ swapPerm ps x = p.2 := by
+  induction ps with
+  | nil => exact absurd rfl hne
+  | cons p ps ih =>
+    rcases p with ⟨a, b⟩
+    change Equiv.swap a b (swapPerm ps x) ≠ x at hne
+    by_cases ha : swapPerm ps x = a
+    · refine ⟨(a, b), by simp, Or.inr ?_⟩
+      change Equiv.swap a b (swapPerm ps x) = b
+      rw [ha, Equiv.swap_apply_left]
+    · by_cases hb : swapPerm ps x = b
+      · refine ⟨(a, b), by simp, Or.inl ?_⟩
+        change Equiv.swap a b (swapPerm ps x) = a
+        rw [hb, Equiv.swap_apply_right]
+      · have hfix : Equiv.swap a b (swapPerm ps x) = swapPerm ps x := Equiv.swap_apply_of_ne_of_ne ha hb
+        have hne' : swapPerm ps x ≠ x := hfix ▸ hne
+        obtain ⟨q, hq, hqe⟩ := ih hne'
+        refine ⟨q, List.mem_cons_of_mem _ hq, ?_⟩
+        change Equiv.swap a b (swapPerm ps x) = q.1 ∨ Equiv.swap a b (swapPerm ps x) = q.2
+        rw [hfix]; exact hqe
+
+private theorem swapPerm_fix_of_not_mem (ps : List (Wire × Wire)) (x : Wire)
+    (h : ∀ p ∈ ps, x ≠ p.1 ∧ x ≠ p.2) : swapPerm ps x = x := by
+  induction ps with
+  | nil => rfl
+  | cons p ps ih =>
+    rcases p with ⟨a, b⟩
+    have h1 := h (a, b) (by simp)
+    have h2 : ∀ q ∈ ps, x ≠ q.1 ∧ x ≠ q.2 := fun q hq => h q (List.mem_cons_of_mem _ hq)
+    simp only [swapPerm, Equiv.trans_apply, ih h2]
+    exact Equiv.swap_apply_of_ne_of_ne h1.1 h1.2
+
+private theorem fieldPort_16_eq_720 (j : Nat) (hj : j ∈ WindowFieldMask.bankIds) :
+    StairArchiveRelease.fieldPort j 16 = base 720 := by
+  have hc : all22Banks.all (fun bk => StairArchiveRelease.fieldPort bk 16 == base 720) = true := by decide +kernel
+  exact beq_iff_eq.mp (List.all_eq_true.mp hc j ((all22Banks_eq_bankIds j).mp hj))
+
+theorem fieldPort9_mem_savedSites_false (j : Nat) (hj : j ∈ WindowFieldMask.bankIds) :
+    StairArchiveRelease.fieldPort j 9 ∈ StairArchiveInactive.savedSites j false := by
+  have hc : all22Banks.all (fun bk =>
+      (StairArchiveInactive.savedSites bk false).contains (StairArchiveRelease.fieldPort bk 9)) = true := by
+    decide +kernel
+  exact List.contains_iff_mem.mp (List.all_eq_true.mp hc j ((all22Banks_eq_bankIds j).mp hj))
+
+theorem zeroRegion_ne_base720 (q : Wire) (hq : ∃ u, Placement5.zeroRegion u ∧ q = OB5.sig 511 (base u)) :
+    q ≠ base 720 := by
+  obtain ⟨u, hu, rfl⟩ := hq
+  intro he
+  have hsig : OB5.sig 511 (base 720) = base 720 := by decide +kernel
+  have hb : base u = base 720 := OB5.sig_injective 511 (by decide) (he.trans hsig.symm)
+  have hu720 : u = 720 := Nat.add_right_cancel hb
+  subst hu720
+  have hno : ¬ (Placement5.workRegion 720 ∨ Placement5.holeRegion 720) := by decide +kernel
+  exact hno hu
+
+theorem extSite24_lt16_eq (tag : Wire) (j : Nat) (hj : j ∈ WindowFieldMask.bankIds)
+    (c : Nat) (hc : c < 16)
+    (htag_off : tag ∉ WindowFieldMask.bank j)
+    (hscr_not_banks : ∀ p ∈ archiveScratchSwapPairs24, p.1 ∉ WindowFieldMask.allBanks ∧ p.2 ∉ WindowFieldMask.allBanks) :
+    extSite24 tag j c = StairArchiveRelease.fieldPort j c := by
+  have hmem_b : StairArchiveRelease.fieldPort j c ∈ WindowFieldMask.bank j :=
+    Finset.mem_image.mpr ⟨c, Finset.mem_range.mpr hc, rfl⟩
+  have hmem_all : StairArchiveRelease.fieldPort j c ∈ WindowFieldMask.allBanks :=
+    Finset.mem_biUnion.mpr ⟨j, hj, hmem_b⟩
+  have hfix : archiveScratchPerm24 (StairArchiveRelease.fieldPort j c) = StairArchiveRelease.fieldPort j c :=
+    swapPerm_fix_of_not_mem archiveScratchSwapPairs24 _ (fun p hp =>
+      ⟨fun e => (hscr_not_banks p hp).1 (e ▸ hmem_all),
+       fun e => (hscr_not_banks p hp).2 (e ▸ hmem_all)⟩)
+  have hne720 : StairArchiveRelease.fieldPort j c ≠ base 720 := fun e =>
+    WindowFieldMask.tag_not_bank (e ▸ hmem_all)
+  have hnetag : StairArchiveRelease.fieldPort j c ≠ tag := fun e => htag_off (e ▸ hmem_b)
+  have heq : extSite24 tag j c = Equiv.swap (base 720) tag (archiveScratchPerm24 (StairArchiveRelease.fieldPort j c)) :=
+    by unfold extSite24; rfl
+  rw [heq, hfix, Equiv.swap_apply_of_ne_of_ne hne720 hnetag]
+
+/-- Bridge from stock `pullState (swap (base 720) tag) s` frame + clean 24-pair scratch to
+    the full 121-column `extSite24 tag j` frame needed by `enter0F/switch0F/switch1F/leave1F`! -/
+theorem extFrame_of_pull_frame (tag : Wire) (j : Nat) (hj : j ∈ WindowFieldMask.bankIds)
+    (op : StairArchiveRelease.Stage) (row : Nat) (s : State)
+    (hfr : StairArchiveNativeCut.frame j row (StairArchiveRelease.inputCols op)
+      (pullState (Equiv.swap (base 720) tag) s))
+    (hscr : ∀ p ∈ archiveScratchSwapPairs24,
+      (pullState (Equiv.swap (base 720) tag) s).basis p.1 = false ∧
+      (pullState (Equiv.swap (base 720) tag) s).basis p.2 = false)
+    (h720_not_scr : ∀ p ∈ archiveScratchSwapPairs24, base 720 ≠ p.1 ∧ base 720 ≠ p.2)
+    (hscr_not_banks : ∀ p ∈ archiveScratchSwapPairs24, p.1 ∉ WindowFieldMask.allBanks ∧ p.2 ∉ WindowFieldMask.allBanks) :
+    ∀ c ∈ Finset.range 121, s.basis (extSite24 tag j c) =
+      (CodecBitSliceVerify.get (StairArchiveRelease.inputCols op) c).testBit row := by
+  intro c hc
+  have hlt : c < 121 := Finset.mem_range.mp hc
+  have hext : extSite24 tag j c = Equiv.swap (base 720) tag (archiveScratchPerm24 (StairArchiveRelease.fieldPort j c)) :=
+    by unfold extSite24; rfl
+  rw [hext]
+  by_cases h16 : c < 16
+  · have hmem_all : StairArchiveRelease.fieldPort j c ∈ WindowFieldMask.allBanks :=
+      Finset.mem_biUnion.mpr ⟨j, hj, Finset.mem_image.mpr ⟨c, Finset.mem_range.mpr h16, rfl⟩⟩
+    have hfix : archiveScratchPerm24 (StairArchiveRelease.fieldPort j c) = StairArchiveRelease.fieldPort j c :=
+      swapPerm_fix_of_not_mem archiveScratchSwapPairs24 _ (fun p hp =>
+        ⟨fun e => (hscr_not_banks p hp).1 (e ▸ hmem_all),
+         fun e => (hscr_not_banks p hp).2 (e ▸ hmem_all)⟩)
+    rw [hfix]; exact hfr c hc
+  · by_cases he16 : c = 16
+    · subst he16
+      have h720 := fieldPort_16_eq_720 j hj
+      have hfix : archiveScratchPerm24 (StairArchiveRelease.fieldPort j 16) = StairArchiveRelease.fieldPort j 16 := by
+        rw [h720]
+        exact swapPerm_fix_of_not_mem archiveScratchSwapPairs24 (base 720) h720_not_scr
+      rw [hfix]; exact hfr 16 hc
+    · have hge17 : 17 ≤ c := by omega
+      rw [stock_in_hi_zero op c hge17 hlt, Nat.zero_testBit]
+      by_cases hfix : archiveScratchPerm24 (StairArchiveRelease.fieldPort j c) = StairArchiveRelease.fieldPort j c
+      · rw [hfix]; have h0 := hfr c hc; rw [stock_in_hi_zero op c hge17 hlt, Nat.zero_testBit] at h0; exact h0
+      · obtain ⟨p, hp, hpe⟩ := swapPerm_mem_of_ne archiveScratchSwapPairs24 (StairArchiveRelease.fieldPort j c) hfix
+        rcases hpe with h1 | h2
+        · change (pullState (Equiv.swap (base 720) tag) s).basis (swapPerm archiveScratchSwapPairs24 (StairArchiveRelease.fieldPort j c)) = false
+          rw [h1]; exact (hscr p hp).1
+        · change (pullState (Equiv.swap (base 720) tag) s).basis (swapPerm archiveScratchSwapPairs24 (StairArchiveRelease.fieldPort j c)) = false
+          rw [h2]; exact (hscr p hp).2
+
+/-- 24-pair generalization of `W3_ContractsB1.fieldHookExt_run_eq`:
+    when `pullState sw s` has the stock input frame and clean 24-pair scratch,
+    `pullState sw (run (fieldHookExt24 tag j op) m s) = run (fieldHook j op) m (pullState sw s)`. -/
+theorem fieldHookExt24_run_eq_stock (tag : Wire) (j : Nat) (hj : j ∈ WindowFieldMask.bankIds)
+    (op : StairArchiveRelease.Stage) (row : Nat) (hrow : row < 63145) (m : List Bool) (s : State)
+    (hfr : StairArchiveNativeCut.frame j row (StairArchiveRelease.inputCols op)
+      (pullState (Equiv.swap (base 720) tag) s))
+    (hscr : ∀ p ∈ archiveScratchSwapPairs24,
+      (pullState (Equiv.swap (base 720) tag) s).basis p.1 = false ∧
+      (pullState (Equiv.swap (base 720) tag) s).basis p.2 = false)
+    (h720_not_scr : ∀ p ∈ archiveScratchSwapPairs24, base 720 ≠ p.1 ∧ base 720 ≠ p.2)
+    (hscr_not_banks : ∀ p ∈ archiveScratchSwapPairs24, p.1 ∉ WindowFieldMask.allBanks ∧ p.2 ∉ WindowFieldMask.allBanks) :
+    let sw := Equiv.swap (base 720) tag
+    pullState sw (run (fieldHookExt24 tag j op) m s) =
+      run (StairArchiveRelease.fieldHook j op) m (pullState sw s) := by
+  intro sw
+  have hj83 : j ∈ List.range' 1 83 := (WindowFieldMask.geometry hj).2
+  have hext := extFrame_of_pull_frame tag j hj op row s hfr hscr h720_not_scr hscr_not_banks
+  have h24 := fieldHookExt24_run tag j hj83 op row hrow m s hext
+  have hst := StairArchiveAllPorts.field_run j hj83 op row hrow m (pullState sw s) hfr
+  apply State.extensionality
+  · exact h24.1.trans hst.1.symm
+  · funext q
+    change (run (fieldHookExt24 tag j op) m s).basis (sw q) = (run (StairArchiveRelease.fieldHook j op) m (pullState sw s)).basis q
+    by_cases hfix : archiveScratchPerm24 q = q
+    · by_cases him : q ∈ (Finset.range 121).image (StairArchiveRelease.fieldPort j)
+      · obtain ⟨c, hc, rfl⟩ := Finset.mem_image.mp him
+        have heq : sw (StairArchiveRelease.fieldPort j c) = extSite24 tag j c := by
+          unfold extSite24; rw [hfix]
+        rw [heq, h24.2.1 c hc, hst.2.1 c hc]
+      · have him24 : sw q ∉ (Finset.range 121).image (extSite24 tag j) := by
+          intro hm
+          obtain ⟨c, hc, hce⟩ := Finset.mem_image.mp hm
+          have h1 : archiveScratchPerm24 (StairArchiveRelease.fieldPort j c) = q := sw.injective (by unfold extSite24 at hce; exact hce)
+          have h2 : StairArchiveRelease.fieldPort j c = q := by
+            have := congrArg archiveScratchPerm24.symm h1
+            rw [Equiv.symm_apply_apply] at this
+            have hsym : archiveScratchPerm24.symm q = q := by
+              apply archiveScratchPerm24.injective; rw [Equiv.apply_symm_apply, hfix]
+            exact this.trans hsym
+          exact him (Finset.mem_image.mpr ⟨c, hc, h2⟩)
+        rw [h24.2.2 (sw q) him24, hst.2.2 q him]; rfl
+    · have hq_mem : ∃ p ∈ archiveScratchSwapPairs24, q = p.1 ∨ q = p.2 := by
+        have hne' : archiveScratchPerm24 (archiveScratchPerm24.symm q) ≠ archiveScratchPerm24.symm q := by
+          rw [Equiv.apply_symm_apply]
+          intro e
+          exact hfix (by have h1 := congrArg archiveScratchPerm24 e; rwa [Equiv.apply_symm_apply] at h1)
+        obtain ⟨p, hp, hpe⟩ := swapPerm_mem_of_ne archiveScratchSwapPairs24 (archiveScratchPerm24.symm q) hne'
+        change archiveScratchPerm24 (archiveScratchPerm24.symm q) = p.1 ∨
+          archiveScratchPerm24 (archiveScratchPerm24.symm q) = p.2 at hpe
+        rw [Equiv.apply_symm_apply] at hpe
+        exact ⟨p, hp, hpe⟩
+      obtain ⟨p, hp, hqp⟩ := hq_mem
+      have hq_zero : (pullState sw s).basis q = false := by
+        rcases hqp with rfl | rfl <;> [exact (hscr p hp).1; exact (hscr p hp).2]
+      have hq_nb : q ∉ WindowFieldMask.allBanks := by
+        rcases hqp with rfl | rfl <;> [exact (hscr_not_banks p hp).1; exact (hscr_not_banks p hp).2]
+      have hq_n720 : q ≠ base 720 := by
+        rcases hqp with rfl | rfl <;> [exact (h720_not_scr p hp).1.symm; exact (h720_not_scr p hp).2.symm]
+      have hrhs : (run (StairArchiveRelease.fieldHook j op) m (pullState sw s)).basis q = false := by
+        by_cases him : q ∈ (Finset.range 121).image (StairArchiveRelease.fieldPort j)
+        · obtain ⟨c, hc, rfl⟩ := Finset.mem_image.mp him
+          have hlt := Finset.mem_range.mp hc
+          have hge17 : 17 ≤ c := by
+            by_contra hlt17
+            by_cases h16 : c < 16
+            · exact hq_nb (Finset.mem_biUnion.mpr ⟨j, hj, Finset.mem_image.mpr ⟨c, Finset.mem_range.mpr h16, rfl⟩⟩)
+            · have : c = 16 := by omega
+              subst this; exact hq_n720 (fieldPort_16_eq_720 j hj)
+          rw [hst.2.1 c hc, stock_out_hi_zero op c hge17 hlt, Nat.zero_testBit]
+        · rw [hst.2.2 q him, hq_zero]
+      have hlhs : (run (fieldHookExt24 tag j op) m s).basis (sw q) = false := by
+        by_cases him24 : sw q ∈ (Finset.range 121).image (extSite24 tag j)
+        · obtain ⟨c, hc, hce⟩ := Finset.mem_image.mp him24
+          have hlt := Finset.mem_range.mp hc
+          have hge17 : 17 ≤ c := by
+            by_contra hlt17
+            have h1 : archiveScratchPerm24 (StairArchiveRelease.fieldPort j c) = q := sw.injective (by unfold extSite24 at hce; exact hce)
+            by_cases h16 : c < 16
+            · have hmem_all : StairArchiveRelease.fieldPort j c ∈ WindowFieldMask.allBanks :=
+                Finset.mem_biUnion.mpr ⟨j, hj, Finset.mem_image.mpr ⟨c, Finset.mem_range.mpr h16, rfl⟩⟩
+              have hf16 : archiveScratchPerm24 (StairArchiveRelease.fieldPort j c) = StairArchiveRelease.fieldPort j c :=
+                swapPerm_fix_of_not_mem archiveScratchSwapPairs24 _ (fun p' hp' =>
+                  ⟨fun e => (hscr_not_banks p' hp').1 (e ▸ hmem_all),
+                   fun e => (hscr_not_banks p' hp').2 (e ▸ hmem_all)⟩)
+              rw [hf16] at h1; exact hq_nb (h1 ▸ hmem_all)
+            · have : c = 16 := by omega
+              subst this
+              have hf16 : archiveScratchPerm24 (StairArchiveRelease.fieldPort j 16) = base 720 := by
+                rw [fieldPort_16_eq_720 j hj]
+                exact swapPerm_fix_of_not_mem archiveScratchSwapPairs24 (base 720) h720_not_scr
+              rw [hf16] at h1; exact hq_n720 h1.symm
+          rw [← hce, h24.2.1 c hc, stock_out_hi_zero op c hge17 hlt, Nat.zero_testBit]
+        · rw [h24.2.2 (sw q) him24]; exact hq_zero
+      rw [hlhs, hrhs]
+
+/-- Universal fused-vs-stock exact state equality for BOTH passes (`rev = false` div, `rev = true` mul):
+    `∃ m_stock, run (otenF tag j rev H1 C1 T1 H2 C2 T2) m a = run (stockTen24 tag j rev P1 P2) m_stock a`! -/
+theorem otenF_run_eq_stock (tag : Wire) (j : Nat) (hj : j ∈ List.range' 1 83) (rev : Bool)
+    (H1 C1 T1 H2 C2 T2 : Program) (row : Nat) (hrow : row < 63145) (m : List Bool) (a : State)
+    (hshape : ShapeF tag j (if rev then H2 else H1) (if rev then T2 else T1)
+      (if rev then H1 else H2) (if rev then T1 else T2))
+    (hinj : PortInjF tag j (zw (if rev then H2 else H1) 0) (zw (if rev then H1 else H2) 0)
+      (zw (if rev then H2 else H1) 3) (zw (if rev then H1 else H2) 3))
+    (hw9 : extSite24 tag j 9 ∉ wires (if rev then C2 else C1))
+    (hfrE : rev = false → ∀ c ∈ Finset.range 121, a.basis (extSite24 tag j c) =
+      (CodecBitSliceVerify.get (StairArchiveRelease.inputCols .enter0) c).testBit row)
+    (hzE : rev = false →
+      let Hj := if rev then H2 else H1; let Hj1 := if rev then H1 else H2
+      a.basis (zw Hj 0) = false ∧ a.basis (zw Hj1 0) = false ∧
+      a.basis (zw Hj 3) = false ∧ a.basis (zw Hj1 3) = false)
+    (hshift : ∀ (mE mH1 mC1 : List Bool),
+      let s1 := run (fieldHookExt24 tag j (StairArchiveNativeCut.enter rev)) mE a
+      let s_mid := run C1 mC1 (run H1 mH1 s1)
+      let s_sw := run T1 [] s_mid
+      let Hj := if rev then H2 else H1; let Hj1 := if rev then H1 else H2
+      (∀ m1 m2, (run T1 m1 s_mid).phase = (run T1 m2 s_mid).phase) ∧
+      (∀ c ∈ Finset.range 121, s_sw.basis (extSite24 tag j c) =
+        (CodecBitSliceVerify.get (StairArchiveRelease.inputCols (StairArchiveNativeCut.shift rev)) c).testBit row) ∧
+      (s_sw.basis (zw Hj 0) = false ∧ s_sw.basis (zw Hj1 0) = false ∧
+       s_sw.basis (zw Hj 3) = false ∧ s_sw.basis (zw Hj1 3) = false))
+    (hleave : rev = true → ∀ (mE mH1 mC1 mC2 : List Bool),
+      let s1 := run (fieldHookExt24 tag j .enter1) mE a
+      let s_sw := run T1 [] (run C1 mC1 (run H1 mH1 s1))
+      let s_end := run C2 mC2 (run H2 [] (run (fieldHookExt24 tag j .switch1) [] s_sw))
+      let s_lv := run T2 [] s_end
+      let Hj := H2; let Hj1 := H1
+      (∀ m1 m2, (run T2 m1 s_end).phase = (run T2 m2 s_end).phase) ∧
+      (∀ c ∈ Finset.range 121, s_lv.basis (extSite24 tag j c) =
+        (CodecBitSliceVerify.get (StairArchiveRelease.inputCols .leave1) c).testBit row) ∧
+      (s_lv.basis (zw Hj 0) = false ∧ s_lv.basis (zw Hj1 0) = false ∧
+       s_lv.basis (zw Hj 3) = false ∧ s_lv.basis (zw Hj1 3) = false)) :
+    ∃ m_stock : List Bool,
+      run (otenF tag j rev H1 C1 T1 H2 C2 T2) m a =
+        run (stockTen24 tag j rev (H1 ++ C1 ++ T1) (H2 ++ C2 ++ T2)) m_stock a := by
+  cases rev with
+  | false =>
+    simp only [Bool.false_eq_true, ↓reduceIte] at hshape hinj hw9 hfrE hzE hshift
+    let z1 := zw H1 0; let z2 := zw H2 0; let y1 := zw H1 3; let y2 := zw H2 3
+    let f := portF tag j z1 z2 y1 y2
+    let sw0 := if sharedZ j then switch0FB else switch0FA
+    let E0 := fieldHookExt24 tag j .enter0
+    let S0 := fieldHookExt24 tag j .switch0
+    let L0 := fieldHookExt24 tag j .leave0
+    let mE := m
+    let m1 := mE.drop (measurementCount (renameProgram f enter0F))
+    let m2 := m1.drop (measurementCount C1)
+    let m3 := m2.drop (measurementCount (renameProgram f sw0))
+    let m4 := m3.drop (measurementCount C2)
+    let mL := m4.drop (measurementCount T2)
+    refine ⟨padTape E0 [] ++ (padTape (H1 ++ C1 ++ T1) (padTape H1 [] ++ padTape C1 m1 ++ []) ++
+      (padTape S0 [] ++ (padTape (H2 ++ C2 ++ T2) (padTape H2 [] ++ padTape C2 m3 ++ m4) ++ mL))), ?_⟩
+    have hRHS : run (stockTen24 tag j false (H1 ++ C1 ++ T1) (H2 ++ C2 ++ T2))
+        (padTape E0 [] ++ (padTape (H1 ++ C1 ++ T1) (padTape H1 [] ++ padTape C1 m1 ++ []) ++
+          (padTape S0 [] ++ (padTape (H2 ++ C2 ++ T2) (padTape H2 [] ++ padTape C2 m3 ++ m4) ++ mL)))) a =
+        run L0 mL (run T2 m4 (run C2 m3 (run H2 [] (run S0 [] (run T1 [] (run C1 m1 (run H1 [] (run E0 [] a)))))))) := by
+      unfold stockTen24
+      change run (E0 ++ ((H1 ++ C1 ++ T1) ++ (S0 ++ ((H2 ++ C2 ++ T2) ++ L0)))) _ a = _
+      rw [run_split5_pad, run_split3_pad, run_split3_pad]
+    have hLHS : run (otenF tag j false H1 C1 T1 H2 C2 T2) m a =
+        run L0 mL (run T2 m4 (run C2 m3 (run (renameProgram f sw0) m2 (run C1 m1 (run (renameProgram f enter0F) mE a))))) := by
+      unfold otenF
+      simp only [Bool.false_eq_true, ↓reduceIte]
+      change run (renameProgram f enter0F ++ (C1 ++ (renameProgram f sw0 ++ (C2 ++ T2 ++ L0)))) mE a = _
+      simp only [run_append, List.append_assoc, run_take]; rfl
+    rw [hLHS, hRHS]
+    have hE := enter0F_eq_stock tag j hj z1 z2 y1 y2 hinj row hrow mE a (hfrE trivial) (hzE trivial)
+    dsimp only at hE
+    rw [← hshape.hJ] at hE
+    rw [hE]
+    rw [flipWire_comm_run (extSite24 tag j 9) (deltaD.testBit row) C1 hw9 m1]
+    obtain ⟨hind1, hfrS, hzS⟩ := hshift [] [] m1
+    have hS := switch0F_eq_stock tag j hj z1 z2 y1 y2 hinj row hrow m2
+      (run C1 m1 (run H1 [] (run E0 [] a)))
+      (by rw [← hshape.tJ]; exact hind1)
+      (by rw [← hshape.tJ]; exact hfrS)
+      (by rw [← hshape.tJ]; exact hzS)
+    dsimp only at hS
+    rw [← hshape.tJ, ← hshape.hJ1] at hS
+    rw [hS]
+  | true =>
+    simp only [↓reduceIte] at hshape hinj hw9 hshift hleave
+    let z1 := zw H2 0; let z2 := zw H1 0; let y1 := zw H2 3; let y2 := zw H1 3
+    let f := portF tag j z1 z2 y1 y2
+    let sw1 := if sharedZ j then switch1FB else switch1FA
+    let E1 := fieldHookExt24 tag j .enter1
+    let S1 := fieldHookExt24 tag j .switch1
+    let L1 := fieldHookExt24 tag j .leave1
+    let mE := m
+    let m1 := mE.drop (measurementCount E1)
+    let m2 := m1.drop (measurementCount H1)
+    let m3 := m2.drop (measurementCount C1)
+    let m4 := m3.drop (measurementCount (renameProgram f sw1))
+    let mL := m4.drop (measurementCount C2)
+    refine ⟨padTape E1 mE ++ (padTape (H1 ++ C1 ++ T1) (padTape H1 m1 ++ padTape C1 m2 ++ []) ++
+      (padTape S1 [] ++ (padTape (H2 ++ C2 ++ T2) (padTape H2 [] ++ padTape C2 m4 ++ []) ++ []))), ?_⟩
+    have hRHS : run (stockTen24 tag j true (H1 ++ C1 ++ T1) (H2 ++ C2 ++ T2))
+        (padTape E1 mE ++ (padTape (H1 ++ C1 ++ T1) (padTape H1 m1 ++ padTape C1 m2 ++ []) ++
+          (padTape S1 [] ++ (padTape (H2 ++ C2 ++ T2) (padTape H2 [] ++ padTape C2 m4 ++ []) ++ [])))) a =
+        run L1 [] (run T2 [] (run C2 m4 (run H2 [] (run S1 [] (run T1 [] (run C1 m2 (run H1 m1 (run E1 mE a)))))))) := by
+      unfold stockTen24
+      change run (E1 ++ ((H1 ++ C1 ++ T1) ++ (S1 ++ ((H2 ++ C2 ++ T2) ++ L1)))) _ a = _
+      rw [run_split5_pad, run_split3_pad, run_split3_pad]
+    have hLHS : run (otenF tag j true H1 C1 T1 H2 C2 T2) m a =
+        run (renameProgram f leave1F) mL (run C2 m4 (run (renameProgram f sw1) m3
+          (run C1 m2 (run H1 m1 (run E1 mE a))))) := by
+      unfold otenF
+      simp only [↓reduceIte]
+      change run (E1 ++ (H1 ++ C1 ++ (renameProgram f sw1 ++ (C2 ++ renameProgram f leave1F)))) mE a = _
+      simp only [run_append, List.append_assoc, run_take]; rfl
+    rw [hLHS, hRHS]
+    obtain ⟨hind1, hfrS, hzS⟩ := hshift mE m1 m2
+    have hS := switch1F_eq_stock tag j hj z1 z2 y1 y2 hinj row hrow m3
+      (run C1 m2 (run H1 m1 (run E1 mE a)))
+      (by rw [← hshape.tJ1]; exact hind1)
+      (by rw [← hshape.tJ1]; exact hfrS)
+      (by rw [← hshape.tJ1]; exact hzS)
+    dsimp only at hS
+    rw [← hshape.tJ1, ← hshape.hJ] at hS
+    rw [hS]
+    rw [flipWire_comm_run (extSite24 tag j 9) (deltaM.testBit row) C2 hw9 m4]
+    obtain ⟨hind2, hfrL, hzL⟩ := hleave trivial mE m1 m2 m4
+    have hL := leave1F_eq_stock tag j hj z1 z2 y1 y2 hinj row hrow mL
+      (run C2 m4 (run H2 [] (run S1 [] (run T1 [] (run C1 m2 (run H1 m1 (run E1 mE a)))))))
+      (by rw [← hshape.tJ]; exact hind2)
+      (by rw [← hshape.tJ]; exact hfrL)
+      (by rw [← hshape.tJ]; exact hzL)
+    dsimp only at hL
+    rw [← hshape.tJ] at hL
+    exact hL
+
+end ECDSAAdd.Entrant.FS2gStepF
+end
+
+-- ===== FS-2g AHF: W4_FS2g_Calls =====
+/-!
+# `W4_FS2g_Calls`: FS-2g Stage 3c — universal fused-vs-stock state equality & call-site bridges
+
+Builds on `t2c7`'s Stage 2 (`W4_FS2g_FrameD`, `W4_FS2g_FrameM`, `W4_FS2g_Zero8`, `W4_FS2g_StepF`) to
+prove the universal fused-vs-stock execution equivalence `otenF_run_eq_stock_of_fits` for ALL 22 Rung-3
+(`Q = 1,518`) banks and both passes (`rev ∈ {false, true}`):
+1. `padTape` / `run_append_pad` / `tail_phase_indep_of_pkt`: turns tape-phase-independence of a full
+   packet `P = H ++ C ++ T` into tape-phase-independence of its tail `T` (discharging `hind` of
+   `switch0F_eq_stock`, `switch1F_eq_stock`, `leave1F_eq_stock` automatically!).
+2. `otenF_run_eq_stock_div` / `otenF_run_eq_stock_mul`: stitches the 4 fused hook equalities with
+   `flipWire_comm_run` to produce `∃ mStock, run (otenF ...) mF s0 = run stock mStock s0`.
+3. `otenF_run_eq_stock_of_fits`: discharges all frame/zero/avoidance/phase hypotheses directly from
+   `WindowFieldMask.Fits` + the exact hypotheses already in scope at ALL call sites
+   (`W4_Q1518_SemKernel`, `W4_Q1518_Sem380`, `W4_Q1518_Sem410`, and Rung-4 `W4_N1_KMw`)!
+4. `eq_of_mask_eq`: 4-line bridge lifting `Fits` equality on masked `st_m` back to unmasked `st` in
+   `W4_Q1518_SemKernel.sten132_fits75_step`.
+-/
+
+section
+set_option autoImplicit false
+set_option maxRecDepth 40000
+set_option maxHeartbeats 6000000
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+
+namespace ECDSAAdd.Entrant.FS2gCalls
+
+open ECDSAAdd ECDSAAdd.Entrant Arithmetic Challenge RecordedQuantum MappedCompressed
+open StairPacket StairPhysicalLayout StairSiteAvoidance StairConcreteAssembly
+open W4_Q1518_Walk380 W4_Q1518_LoanDefs W4_Q1518_Assembly
+open FS2gFrame FS2gZero8 FS2gStepF
+
+attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires ECDSAAdd.toffoliCount
+  ECDSAAdd.measurementCount Challenge.gateSlots GatePhysical
+  enter0F switch0FA switch0FB switch1FA switch1FB leave1F
+
+/-! ## 1. Tape padding & automatic tail phase-independence -/
+
+def padTape (n : Nat) (m : List Bool) : List Bool :=
+  m.take n ++ List.replicate (n - (m.take n).length) false
+
+theorem padTape_length (n : Nat) (m : List Bool) : (padTape n m).length = n := by
+  unfold padTape
+  rw [List.length_append, List.length_replicate]
+  have hle : (m.take n).length ≤ n := by rw [List.length_take]; exact Nat.min_le_left _ _
+  omega
+
+theorem run_append_zeros (P : Program) (m : List Bool) (k : Nat) (s : State) :
+    run P (m ++ List.replicate k false) s = run P m s := by
+  induction P generalizing m k s with
+  | nil => simp [ECDSAAdd.run]
+  | cons g ps ih =>
+    cases g with
+    | X t => simp only [ECDSAAdd.run]; exact ih m k _
+    | CX a t => simp only [ECDSAAdd.run]; exact ih m k _
+    | CCX a b t => simp only [ECDSAAdd.run]; exact ih m k _
+    | measureX t c0 c1 =>
+      simp only [ECDSAAdd.run]
+      cases m with
+      | nil =>
+        cases k with
+        | zero => rfl
+        | succ k' =>
+          simp only [List.nil_append, List.replicate_succ, List.headD_cons, List.tail_cons,
+            List.headD_nil, List.tail_nil]
+          simpa only [List.nil_append] using ih [] k' _
+      | cons b bs =>
+        simp only [List.cons_append, List.headD_cons, List.tail_cons]
+        exact ih bs k _
+
+theorem run_padTape (P : Program) (m : List Bool) (s : State) :
+    run P (padTape (measurementCount P) m) s = run P m s := by
+  unfold padTape
+  rw [run_append_zeros, run_take]
+
+theorem run_append_pad (A B : Program) (mA mB : List Bool) (s : State) :
+    run (A ++ B) (padTape (measurementCount A) mA ++ mB) s =
+      run B mB (run A mA s) := by
+  rw [run_append, List.drop_left' (padTape_length _ _),
+    List.take_left' (padTape_length _ _), run_padTape]
+
+theorem tail_phase_indep_of_pkt (H C T : Program) (mH mC : List Bool) (s1 : State)
+    (hind : ∀ m1 m2 : List Bool, (run (H ++ C ++ T) m1 s1).phase = (run (H ++ C ++ T) m2 s1).phase) :
+    ∀ m1 m2 : List Bool,
+      (run T m1 (run C mC (run H mH s1))).phase =
+      (run T m2 (run C mC (run H mH s1))).phase := by
+  intro m1 m2
+  have h : ∀ mT : List Bool,
+      run T mT (run C mC (run H mH s1)) =
+      run (H ++ C ++ T) (padTape (measurementCount H) mH ++ (padTape (measurementCount C) mC ++ mT)) s1 := fun mT => by
+    rw [List.append_assoc, run_append_pad, run_append_pad]
+  rw [h m1, h m2]
+  exact hind _ _
+
+/-- Two states with identical `WindowFieldMask.mask S rf` and equal bits on `S` are identical. -/
+theorem eq_of_mask_eq (S : Finset Wire) (rf s1 s2 : State)
+    (hm : WindowFieldMask.mask S rf s1 = WindowFieldMask.mask S rf s2)
+    (hS : ∀ q ∈ S, s1.basis q = s2.basis q) : s1 = s2 := by
+  apply State.extensionality
+  · have hp := congrArg State.phase hm
+    simpa only [WindowFieldMask.mask] using hp
+  · funext q
+    by_cases hq : q ∈ S
+    · exact hS q hq
+    · have hb := congrArg (fun st : State => st.basis q) hm
+      simpa only [WindowFieldMask.mask, if_neg hq] using hb
+
+/-! ## 2. Direct fused-vs-stock stitching (`rev = false` and `rev = true`) -/
+
+theorem otenF_run_eq_stock_div (tag : Wire) (j : Nat) (hj : j ∈ List.range' 1 83)
+    (H1 C1 T1 H2 C2 T2 : Program)
+    (hsh : ShapeF tag j H1 T1 H2 T2)
+    (hinj : PortInjF tag j (zw H1 0) (zw H2 0) (zw H1 3) (zw H2 3))
+    (row : Nat) (hrow : row < 63145) (mF : List Bool) (s0 : State)
+    (hw9 : extSite24 tag j 9 ∉ wires C1)
+    (hfr0 : ∀ c ∈ Finset.range 121, s0.basis (extSite24 tag j c) =
+      (CodecBitSliceVerify.get (StairArchiveRelease.inputCols .enter0) c).testBit row)
+    (hz0 : s0.basis (zw H1 0) = false ∧ s0.basis (zw H2 0) = false ∧
+      s0.basis (zw H1 3) = false ∧ s0.basis (zw H2 3) = false)
+    (hP1_ind : ∀ m1 m2 : List Bool,
+      (run (H1 ++ C1 ++ T1) m1 (run (fieldHookExt24 tag j .enter0) [] s0)).phase =
+      (run (H1 ++ C1 ++ T1) m2 (run (fieldHookExt24 tag j .enter0) [] s0)).phase)
+    (hfr_mid : ∀ m1 : List Bool, ∀ c ∈ Finset.range 121,
+      (run (H1 ++ C1 ++ T1) m1 (run (fieldHookExt24 tag j .enter0) [] s0)).basis (extSite24 tag j c) =
+        (CodecBitSliceVerify.get (StairArchiveRelease.inputCols .switch0) c).testBit row)
+    (hz_mid : ∀ m1 : List Bool,
+      (run (H1 ++ C1 ++ T1) m1 (run (fieldHookExt24 tag j .enter0) [] s0)).basis (zw H1 0) = false ∧
+      (run (H1 ++ C1 ++ T1) m1 (run (fieldHookExt24 tag j .enter0) [] s0)).basis (zw H2 0) = false ∧
+      (run (H1 ++ C1 ++ T1) m1 (run (fieldHookExt24 tag j .enter0) [] s0)).basis (zw H1 3) = false ∧
+      (run (H1 ++ C1 ++ T1) m1 (run (fieldHookExt24 tag j .enter0) [] s0)).basis (zw H2 3) = false) :
+    ∃ mStock : List Bool,
+      run (otenF tag j false H1 C1 T1 H2 C2 T2) mF s0 =
+        run (fieldHookExt24 tag j (StairArchiveNativeCut.enter false) ++
+          ((H1 ++ C1 ++ T1) ++ (fieldHookExt24 tag j (StairArchiveNativeCut.shift false) ++
+            ((H2 ++ C2 ++ T2) ++ fieldHookExt24 tag j (StairArchiveNativeCut.leave false))))) mStock s0 := by
+  let f := portF tag j (zw H1 0) (zw H2 0) (zw H1 3) (zw H2 3)
+  let sw0 := if sharedZ j then switch0FB else switch0FA
+  let r0 := mF.drop (measurementCount (renameProgram f enter0F))
+  let r1 := r0.drop (measurementCount C1)
+  let mTail := r1.drop (measurementCount (renameProgram f sw0))
+  let mC1 := r0.take (measurementCount C1)
+  let s1 := run (fieldHookExt24 tag j .enter0) [] s0
+  let s_mid := run C1 mC1 (run H1 [] s1)
+  have h1 : run (renameProgram f enter0F) mF s0 =
+      flipWire (extSite24 tag j 9) (deltaD.testBit row) (run H1 [] s1) := by
+    rw [hsh.hJ]
+    exact enter0F_eq_stock tag j hj _ _ _ _ hinj row hrow mF s0 hfr0 hz0
+  have h2 : run C1 r0 (flipWire (extSite24 tag j 9) (deltaD.testBit row) (run H1 [] s1)) =
+      flipWire (extSite24 tag j 9) (deltaD.testBit row) s_mid := by
+    rw [← run_take C1 r0, flipWire_comm_run _ _ C1 hw9]
+  have hT1_eq : run T1 [] s_mid =
+      run (H1 ++ C1 ++ T1) (padTape (measurementCount H1) [] ++ (padTape (measurementCount C1) mC1 ++ [])) s1 := by
+    rw [List.append_assoc, run_append_pad, run_append_pad]
+  have hind1 : ∀ m1 m2 : List Bool, (run (renameProgram f tailJ) m1 s_mid).phase =
+      (run (renameProgram f tailJ) m2 s_mid).phase := by
+    rw [← hsh.tJ]
+    exact tail_phase_indep_of_pkt H1 C1 T1 [] mC1 s1 hP1_ind
+  have h3 : run (renameProgram f sw0) r1 (flipWire (extSite24 tag j 9) (deltaD.testBit row) s_mid) =
+      run H2 [] (run (fieldHookExt24 tag j .switch0) [] (run T1 [] s_mid)) := by
+    have hsw := switch0F_eq_stock tag j hj _ _ _ _ hinj row hrow r1 s_mid hind1
+      (by rw [← hsh.tJ, hT1_eq]; exact hfr_mid _)
+      (by rw [← hsh.tJ, hT1_eq]; exact hz_mid _)
+    dsimp only at hsw
+    rw [← hsh.hJ1, ← hsh.tJ] at hsw
+    exact hsw
+  let m1_pkt := padTape (measurementCount H1) [] ++ (padTape (measurementCount C1) mC1 ++ padTape (measurementCount T1) [])
+  let mStock := padTape (measurementCount (fieldHookExt24 tag j .enter0)) [] ++
+    (padTape (measurementCount (H1 ++ C1 ++ T1)) m1_pkt ++
+      (padTape (measurementCount (fieldHookExt24 tag j .switch0)) [] ++
+        (padTape (measurementCount H2) [] ++ mTail)))
+  refine ⟨mStock, ?_⟩
+  have hLHS : run (otenF tag j false H1 C1 T1 H2 C2 T2) mF s0 =
+      run (C2 ++ T2 ++ fieldHookExt24 tag j .leave0) mTail
+        (run H2 [] (run (fieldHookExt24 tag j .switch0) [] (run T1 [] s_mid))) := by
+    unfold otenF
+    simp only [Bool.false_eq_true, ↓reduceIte, StairArchiveNativeCut.leave]
+    rw [run_append, run_append, run_append, run_take, run_take, run_take]
+    change run (C2 ++ T2 ++ fieldHookExt24 tag j .leave0) mTail
+      (run (renameProgram f sw0) r1 (run C1 r0 (run (renameProgram f enter0F) mF s0))) = _
+    rw [h1, h2, h3]
+  have hRHS : run (fieldHookExt24 tag j (StairArchiveNativeCut.enter false) ++
+        ((H1 ++ C1 ++ T1) ++ (fieldHookExt24 tag j (StairArchiveNativeCut.shift false) ++
+          ((H2 ++ C2 ++ T2) ++ fieldHookExt24 tag j (StairArchiveNativeCut.leave false))))) mStock s0 =
+      run (C2 ++ T2 ++ fieldHookExt24 tag j .leave0) mTail
+        (run H2 [] (run (fieldHookExt24 tag j .switch0) [] (run T1 [] s_mid))) := by
+    simp only [StairArchiveNativeCut.enter, StairArchiveNativeCut.shift, StairArchiveNativeCut.leave,
+      Bool.false_eq_true, ↓reduceIte]
+    dsimp only [mStock]
+    rw [run_append_pad, run_append_pad, run_append_pad]
+    have hP2_assoc : (H2 ++ C2 ++ T2) ++ fieldHookExt24 tag j .leave0 =
+        H2 ++ (C2 ++ T2 ++ fieldHookExt24 tag j .leave0) := by
+      simp only [List.append_assoc]
+    rw [hP2_assoc, run_append_pad]
+    have hP1_run : run (H1 ++ C1 ++ T1) m1_pkt s1 = run T1 [] s_mid := by
+      dsimp only [m1_pkt]
+      rw [List.append_assoc, run_append_pad, run_append_pad, run_padTape]
+    rw [hP1_run]
+  exact hLHS.trans hRHS.symm
+
+theorem otenF_run_eq_stock_mul (tag : Wire) (j : Nat) (hj : j ∈ List.range' 1 83)
+    (H1 C1 T1 H2 C2 T2 : Program)
+    (hsh : ShapeF tag j H2 T2 H1 T1)
+    (hinj : PortInjF tag j (zw H2 0) (zw H1 0) (zw H2 3) (zw H1 3))
+    (row : Nat) (hrow : row < 63145) (mF : List Bool) (s0 : State)
+    (hw9 : extSite24 tag j 9 ∉ wires C2)
+    (hP1_ind : ∀ mE m1 m2 : List Bool,
+      (run (H1 ++ C1 ++ T1) m1 (run (fieldHookExt24 tag j .enter1) mE s0)).phase =
+      (run (H1 ++ C1 ++ T1) m2 (run (fieldHookExt24 tag j .enter1) mE s0)).phase)
+    (hfr_mid : ∀ mE m1 : List Bool, ∀ c ∈ Finset.range 121,
+      (run (H1 ++ C1 ++ T1) m1 (run (fieldHookExt24 tag j .enter1) mE s0)).basis (extSite24 tag j c) =
+        (CodecBitSliceVerify.get (StairArchiveRelease.inputCols .switch1) c).testBit row)
+    (hz_mid : ∀ mE m1 : List Bool,
+      (run (H1 ++ C1 ++ T1) m1 (run (fieldHookExt24 tag j .enter1) mE s0)).basis (zw H2 0) = false ∧
+      (run (H1 ++ C1 ++ T1) m1 (run (fieldHookExt24 tag j .enter1) mE s0)).basis (zw H1 0) = false ∧
+      (run (H1 ++ C1 ++ T1) m1 (run (fieldHookExt24 tag j .enter1) mE s0)).basis (zw H2 3) = false ∧
+      (run (H1 ++ C1 ++ T1) m1 (run (fieldHookExt24 tag j .enter1) mE s0)).basis (zw H1 3) = false)
+    (hP2_ind : ∀ mE m1 m2a m2b : List Bool,
+      let s2 := run (fieldHookExt24 tag j .switch1) [] (run (H1 ++ C1 ++ T1) m1 (run (fieldHookExt24 tag j .enter1) mE s0))
+      (run (H2 ++ C2 ++ T2) m2a s2).phase = (run (H2 ++ C2 ++ T2) m2b s2).phase)
+    (hfr_end : ∀ mE m1 m2 : List Bool, ∀ c ∈ Finset.range 121,
+      let s2 := run (fieldHookExt24 tag j .switch1) [] (run (H1 ++ C1 ++ T1) m1 (run (fieldHookExt24 tag j .enter1) mE s0))
+      (run (H2 ++ C2 ++ T2) m2 s2).basis (extSite24 tag j c) =
+        (CodecBitSliceVerify.get (StairArchiveRelease.inputCols .leave1) c).testBit row)
+    (hz_end : ∀ mE m1 m2 : List Bool,
+      let s2 := run (fieldHookExt24 tag j .switch1) [] (run (H1 ++ C1 ++ T1) m1 (run (fieldHookExt24 tag j .enter1) mE s0))
+      (run (H2 ++ C2 ++ T2) m2 s2).basis (zw H2 0) = false ∧
+      (run (H2 ++ C2 ++ T2) m2 s2).basis (zw H1 0) = false ∧
+      (run (H2 ++ C2 ++ T2) m2 s2).basis (zw H2 3) = false ∧
+      (run (H2 ++ C2 ++ T2) m2 s2).basis (zw H1 3) = false) :
+    ∃ mStock : List Bool,
+      run (otenF tag j true H1 C1 T1 H2 C2 T2) mF s0 =
+        run (fieldHookExt24 tag j (StairArchiveNativeCut.enter true) ++
+          ((H1 ++ C1 ++ T1) ++ (fieldHookExt24 tag j (StairArchiveNativeCut.shift true) ++
+            ((H2 ++ C2 ++ T2) ++ fieldHookExt24 tag j (StairArchiveNativeCut.leave true))))) mStock s0 := by
+  let f := portF tag j (zw H2 0) (zw H1 0) (zw H2 3) (zw H1 3)
+  let sw1 := if sharedZ j then switch1FB else switch1FA
+  let mE1 := mF.take (measurementCount (fieldHookExt24 tag j .enter1))
+  let r0 := mF.drop (measurementCount (fieldHookExt24 tag j .enter1))
+  let mH1 := r0.take (measurementCount H1)
+  let r1 := r0.drop (measurementCount H1)
+  let mC1 := r1.take (measurementCount C1)
+  let r2 := r1.drop (measurementCount C1)
+  let r3 := r2.drop (measurementCount (renameProgram f sw1))
+  let mC2 := r3.take (measurementCount C2)
+  let mL1 := r3.drop (measurementCount C2)
+  let s1 := run (fieldHookExt24 tag j .enter1) mE1 s0
+  let s_mid := run C1 mC1 (run H1 mH1 s1)
+  let m1_pkt := padTape (measurementCount H1) mH1 ++ (padTape (measurementCount C1) mC1 ++ padTape (measurementCount T1) [])
+  have hT1_eq : run T1 [] s_mid = run (H1 ++ C1 ++ T1) m1_pkt s1 := by
+    dsimp only [m1_pkt, s_mid]
+    rw [List.append_assoc, run_append_pad, run_append_pad, run_padTape]
+  have hind1 : ∀ ma mb : List Bool,
+      (run (renameProgram f (if sharedZ j then tailJ1B else tailJ1A)) ma s_mid).phase =
+      (run (renameProgram f (if sharedZ j then tailJ1B else tailJ1A)) mb s_mid).phase := by
+    rw [← hsh.tJ1]
+    exact tail_phase_indep_of_pkt H1 C1 T1 mH1 mC1 s1 (hP1_ind mE1)
+  let s2 := run (fieldHookExt24 tag j .switch1) [] (run T1 [] s_mid)
+  let s_end := run C2 mC2 (run H2 [] s2)
+  have h1 : run (renameProgram f sw1) r2 s_mid =
+      flipWire (extSite24 tag j 9) (deltaM.testBit row) (run H2 [] s2) := by
+    have hsw := switch1F_eq_stock tag j hj _ _ _ _ hinj row hrow r2 s_mid hind1
+      (by rw [← hsh.tJ1, hT1_eq]; exact hfr_mid mE1 m1_pkt)
+      (by rw [← hsh.tJ1, hT1_eq]; exact hz_mid mE1 m1_pkt)
+    dsimp only at hsw
+    rw [← hsh.hJ, ← hsh.tJ1] at hsw
+    exact hsw
+  have h2 : run C2 r3 (flipWire (extSite24 tag j 9) (deltaM.testBit row) (run H2 [] s2)) =
+      flipWire (extSite24 tag j 9) (deltaM.testBit row) s_end := by
+    rw [← run_take C2 r3, flipWire_comm_run _ _ C2 hw9]
+  let m2_pkt := padTape (measurementCount H2) [] ++ (padTape (measurementCount C2) mC2 ++ padTape (measurementCount T2) [])
+  have hT2_eq : run T2 [] s_end = run (H2 ++ C2 ++ T2) m2_pkt s2 := by
+    dsimp only [m2_pkt, s_end]
+    rw [List.append_assoc, run_append_pad, run_append_pad, run_padTape]
+  have hind2 : ∀ ma mb : List Bool, (run (renameProgram f tailJ) ma s_end).phase =
+      (run (renameProgram f tailJ) mb s_end).phase := by
+    rw [← hsh.tJ]
+    exact tail_phase_indep_of_pkt H2 C2 T2 [] mC2 s2 (by
+      intro ma mb; dsimp only [s2]; rw [hT1_eq]; exact hP2_ind mE1 m1_pkt ma mb)
+  have h3 : run (renameProgram f leave1F) mL1 (flipWire (extSite24 tag j 9) (deltaM.testBit row) s_end) =
+      run (fieldHookExt24 tag j .leave1) [] (run T2 [] s_end) := by
+    have hlv := leave1F_eq_stock tag j hj _ _ _ _ hinj row hrow mL1 s_end hind2
+      (by rw [← hsh.tJ, hT2_eq]; dsimp only [s2]; rw [hT1_eq]; exact hfr_end mE1 m1_pkt m2_pkt)
+      (by rw [← hsh.tJ, hT2_eq]; dsimp only [s2]; rw [hT1_eq]; exact hz_end mE1 m1_pkt m2_pkt)
+    dsimp only at hlv
+    rw [← hsh.tJ] at hlv
+    exact hlv
+  let mStock := padTape (measurementCount (fieldHookExt24 tag j .enter1)) mE1 ++
+    (padTape (measurementCount (H1 ++ C1 ++ T1)) m1_pkt ++
+      (padTape (measurementCount (fieldHookExt24 tag j .switch1)) [] ++
+        (padTape (measurementCount (H2 ++ C2 ++ T2)) m2_pkt ++ [])))
+  refine ⟨mStock, ?_⟩
+  have hLHS : run (otenF tag j true H1 C1 T1 H2 C2 T2) mF s0 =
+      run (fieldHookExt24 tag j .leave1) [] (run T2 [] s_end) := by
+    unfold otenF
+    simp only [↓reduceIte, StairArchiveNativeCut.enter]
+    rw [run_append, List.append_assoc H1 C1, run_append, run_append, run_append, run_append,
+      run_take, run_take, run_take, run_take, run_take]
+    have hE1 : run (fieldHookExt24 tag j .enter1) mF s0 = s1 := (run_take _ mF s0).symm
+    have hH1r : run H1 r0 s1 = run H1 mH1 s1 := (run_take _ r0 s1).symm
+    have hC1r : run C1 r1 (run H1 mH1 s1) = s_mid := (run_take _ r1 _).symm
+    change run (renameProgram f leave1F) mL1 (run C2 r3 (run (renameProgram f sw1) r2
+      (run C1 r1 (run H1 r0 (run (fieldHookExt24 tag j .enter1) mF s0))))) = _
+    rw [hE1, hH1r, hC1r, h1, h2, h3]
+  have hRHS : run (fieldHookExt24 tag j (StairArchiveNativeCut.enter true) ++
+        ((H1 ++ C1 ++ T1) ++ (fieldHookExt24 tag j (StairArchiveNativeCut.shift true) ++
+          ((H2 ++ C2 ++ T2) ++ fieldHookExt24 tag j (StairArchiveNativeCut.leave true))))) mStock s0 =
+      run (fieldHookExt24 tag j .leave1) [] (run T2 [] s_end) := by
+    simp only [StairArchiveNativeCut.enter, StairArchiveNativeCut.shift, StairArchiveNativeCut.leave, ↓reduceIte]
+    dsimp only [mStock]
+    rw [run_append_pad, run_append_pad, run_append_pad, run_append_pad]
+    dsimp only [s2] at hT2_eq
+    rw [← hT1_eq, ← hT2_eq]
+  exact hLHS.trans hRHS.symm
+
+/-! ## 3. Universal `Fits`-based drop-in (`otenF_run_eq_stock_of_fits`) for ALL 4 call sites -/
+
+private theorem fieldPort_len16 (j : Nat) : (ArchiveFieldScratch.packetSites j).length = 16 := by
+  unfold ArchiveFieldScratch.packetSites
+  simp only [show List.range 10 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] from rfl,
+    List.flatMap_cons, List.flatMap_nil, List.append_nil, List.length_append,
+    apply_ite List.length, List.length_cons, List.length_nil]
+  decide
+
+private theorem fieldPort_16_eq (j : Nat) : StairArchiveRelease.fieldPort j 16 = base 720 := by
+  have hlen := fieldPort_len16 j
+  unfold StairArchiveRelease.fieldPort StairArchiveRelease.fieldSites
+  rw [List.getElem?_append_right (Nat.le_of_eq hlen), hlen, Nat.sub_self]; rfl
+
+private theorem swapPerm_fix_or_mem (ps : List (Wire × Wire)) (x : Wire) :
+    swapPerm ps x = x ∨ ∃ p ∈ ps, swapPerm ps x = p.1 ∨ swapPerm ps x = p.2 := by
+  induction ps with
+  | nil => left; rfl
+  | cons ab rest ih =>
+    simp only [swapPerm, Equiv.trans_apply]
+    rcases ih with hfix | ⟨p, hp, hpe⟩
+    · rw [hfix]
+      by_cases h1 : x = ab.1
+      · right; exact ⟨ab, List.mem_cons_self, Or.inr (by rw [h1, Equiv.swap_apply_left])⟩
+      · by_cases h2 : x = ab.2
+        · right; exact ⟨ab, List.mem_cons_self, Or.inl (by rw [h2, Equiv.swap_apply_right])⟩
+        · left; exact Equiv.swap_apply_of_ne_of_ne h1 h2
+    · by_cases h1 : swapPerm rest x = ab.1
+      · right; exact ⟨ab, List.mem_cons_self, Or.inr (by rw [h1, Equiv.swap_apply_left])⟩
+      · by_cases h2 : swapPerm rest x = ab.2
+        · right; exact ⟨ab, List.mem_cons_self, Or.inl (by rw [h2, Equiv.swap_apply_right])⟩
+        · right; rw [Equiv.swap_apply_of_ne_of_ne h1 h2]; exact ⟨p, List.mem_cons_of_mem _ hp, hpe⟩
+
+private theorem swapPerm_fix_of_avoid (ps : List (Wire × Wire)) (x : Wire)
+    (h : ∀ p ∈ ps, x ≠ p.1 ∧ x ≠ p.2) : swapPerm ps x = x := by
+  induction ps with
+  | nil => rfl
+  | cons ab rest ih =>
+    simp only [swapPerm, Equiv.trans_apply]
+    rw [ih (fun p hp => h p (List.mem_cons_of_mem _ hp))]
+    have hab := h ab List.mem_cons_self
+    exact Equiv.swap_apply_of_ne_of_ne hab.1 hab.2
+
+private theorem fieldPort_hi_not_allBanks (j : Nat) (hj : j ∈ WindowFieldMask.bankIds)
+    (c : Nat) (h17 : 17 ≤ c) (h121 : c < 121) :
+    StairArchiveRelease.fieldPort j c ∉ WindowFieldMask.allBanks := by
+  have hlt : c - 17 < ArchiveFieldScratch.indices.length := by
+    have hl : ArchiveFieldScratch.indices.length = 104 := by decide +kernel
+    omega
+  have hlen := fieldPort_len16 j
+  have hmem : StairArchiveRelease.fieldPort j c ∈ ArchiveFieldScratch.indices.map ArchiveFieldScratch.hole := by
+    unfold StairArchiveRelease.fieldPort StairArchiveRelease.fieldSites
+    rw [List.getElem?_append_right (by omega : (ArchiveFieldScratch.packetSites j).length ≤ c), hlen]
+    have hc16 : c - 16 = (c - 17) + 1 := by omega
+    rw [hc16, List.getElem?_cons_succ, List.getElem?_eq_getElem (by rw [List.length_map]; exact hlt), Option.getD_some]
+    exact List.getElem_mem _
+  have hchk : (let m := StairLoan.maskOf (all22Banks.flatMap ArchiveFieldScratch.packetSites)
+      (ArchiveFieldScratch.indices.map ArchiveFieldScratch.hole).all (fun w => !m.testBit w)) = true := by
+    decide +kernel
+  intro hb
+  rw [WindowFieldMask.allBanks, Finset.mem_biUnion] at hb
+  obtain ⟨bk, hbk, hqb⟩ := hb
+  rw [WindowFieldMask.bank, Finset.mem_image] at hqb
+  obtain ⟨i, hi, heq⟩ := hqb
+  have hmem_flat : StairArchiveRelease.fieldPort j c ∈ all22Banks.flatMap ArchiveFieldScratch.packetSites := by
+    refine List.mem_flatMap.mpr ⟨bk, (all22Banks_eq_bankIds bk).mp hbk, ?_⟩
+    have hps_eq : StairArchiveRelease.fieldPort bk i ∈ ArchiveFieldScratch.packetSites bk := by
+      have hlen_bk := fieldPort_len16 bk
+      have hi16 : i < (ArchiveFieldScratch.packetSites bk).length := by rw [hlen_bk]; exact Finset.mem_range.mp hi
+      unfold StairArchiveRelease.fieldPort StairArchiveRelease.fieldSites
+      rw [List.getElem?_append_left hi16, List.getElem?_eq_getElem hi16, Option.getD_some]
+      exact List.getElem_mem hi16
+    exact heq ▸ hps_eq
+  have hnm := StairLoan.not_mem_of_maskOf ((Bool.not_eq_true' _).mp (List.all_eq_true.mp hchk _ hmem))
+  exact hnm hmem_flat
+
+private theorem tags_not_in_holes (tag : Wire) (htag : tag = archTag132 ∨ tag = tagHost102 ∨ tag = tagHost87)
+    (j c : Nat) (h17 : 17 ≤ c) (h121 : c < 121) :
+    StairArchiveRelease.fieldPort j c ≠ tag := by
+  have hlt : c - 17 < ArchiveFieldScratch.indices.length := by
+    have hl : ArchiveFieldScratch.indices.length = 104 := by decide +kernel
+    omega
+  have hlen := fieldPort_len16 j
+  have hmem : StairArchiveRelease.fieldPort j c ∈ ArchiveFieldScratch.indices.map ArchiveFieldScratch.hole := by
+    unfold StairArchiveRelease.fieldPort StairArchiveRelease.fieldSites
+    rw [List.getElem?_append_right (by omega : (ArchiveFieldScratch.packetSites j).length ≤ c), hlen]
+    have hc16 : c - 16 = (c - 17) + 1 := by omega
+    rw [hc16, List.getElem?_cons_succ, List.getElem?_eq_getElem (by rw [List.length_map]; exact hlt), Option.getD_some]
+    exact List.getElem_mem _
+  have htags : archTag132 = 1563 ∧ tagHost102 = 1648 ∧ tagHost87 = 1633 := by decide +kernel
+  have hchk : (ArchiveFieldScratch.indices.map ArchiveFieldScratch.hole).all
+      (fun w => w != 1563 && w != 1648 && w != 1633) = true := by
+    decide +kernel
+  have h0 := List.all_eq_true.mp hchk _ hmem
+  simp only [Bool.and_eq_true, bne_iff_ne] at h0
+  rcases htag with rfl | rfl | rfl
+  · rw [htags.1]; exact h0.1.1
+  · rw [htags.2.1]; exact h0.1.2
+  · rw [htags.2.2]; exact h0.2
+
+private theorem col_hi_zero_of_frame (cs : CodecBitSliceVerify.Cols) (hlen : cs.length ≤ 17)
+    (c : Nat) (h17 : 17 ≤ c) : CodecBitSliceVerify.get cs c = 0 := by
+  unfold CodecBitSliceVerify.get
+  rw [List.getElem?_eq_none (by omega)]
+  rfl
+
+private theorem canonical_len_le17 (b1 b2 : Bool) :
+    (StairArchiveNativeCut.canonical b1 b2).length ≤ 17 := by
+  cases b1 <;> cases b2 <;> decide +kernel
+
+private theorem inputCols_col16_enter (rev : Bool) :
+    CodecBitSliceVerify.get (StairArchiveRelease.inputCols (StairArchiveNativeCut.enter rev)) 16 = 0 := by
+  cases rev <;> decide +kernel
+
+private theorem get_zero_of_drop_all (l : List Nat) (k : Nat) (h : (l.drop k).all (· == 0) = true)
+    (c : Nat) (hc : k ≤ c) : CodecBitSliceVerify.get l c = 0 := by
+  unfold CodecBitSliceVerify.get
+  by_cases hlt : c < l.length
+  · have hmem : l[c] ∈ l.drop k := by
+      rw [show l[c] = (l.drop k)[c - k]'(by rw [List.length_drop]; omega) by
+        rw [List.getElem_drop]; congr 1; omega]
+      exact List.getElem_mem _
+    rw [List.getElem?_eq_getElem hlt, Option.getD_some]
+    exact beq_iff_eq.mp (List.all_eq_true.mp h _ hmem)
+  · rw [List.getElem?_eq_none (by omega)]; rfl
+
+private theorem stock_io_hi_zero (op : StairArchiveRelease.Stage) :
+    ((StairArchiveRelease.inputCols op).drop 17).all (· == 0) = true ∧
+    ((StairArchiveRelease.outputCols op).drop 17).all (· == 0) = true := by
+  cases op <;> decide +kernel
+
+private theorem stock_hi_zero_in (op : StairArchiveRelease.Stage) (c : Nat) (h17 : 17 ≤ c) (_ : c < 121) :
+    CodecBitSliceVerify.get (StairArchiveRelease.inputCols op) c = 0 :=
+  get_zero_of_drop_all _ 17 (stock_io_hi_zero op).1 c h17
+
+private theorem stock_hi_zero_out (op : StairArchiveRelease.Stage) (c : Nat) (h17 : 17 ≤ c) (_ : c < 121) :
+    CodecBitSliceVerify.get (StairArchiveRelease.outputCols op) c = 0 :=
+  get_zero_of_drop_all _ 17 (stock_io_hi_zero op).2 c h17
+
+private theorem run_agree_of_wires_eq (P : Program) (m : List Bool) (s r : State)
+    (hP : ∀ q ∈ wires P, s.basis q = r.basis q)
+    (q : Wire) (hq : s.basis q = r.basis q) :
+    (run P m s).basis q = (run P m r).basis q := by
+  by_cases hm : q ∈ wires P
+  · exact (Arithmetic.run_local_increment P s r m hP).2 q hm
+  · rw [run_preserves_outside P m s q hm, run_preserves_outside P m r q hm, hq]
+
+/-- **Universal FS-2g Stage-3c Call-Site Bridge:**
+    Given `WindowFieldMask.Fits rows code a r` and the exact stock hypotheses of `oten24_tag_conj_step`
+    plus `ShapeF`, `PortInjF`, and `zSet = false` on `r / r_mid / r_end`, proves:
+    `∃ mStock, run (otenF tag j rev H1 C1 T1 H2 C2 T2) m a = run stock mStock a`!
+    Drops straight into `W4_Q1518_SemKernel`, `W4_Q1518_Sem380`, `W4_Q1518_Sem410`, and Rung-4 `W4_N1_KMw`! -/
+theorem otenF_run_eq_stock_of_fits
+    (tag : Wire) (htag_3 : tag = archTag132 ∨ tag = tagHost102 ∨ tag = tagHost87)
+    (j : Nat) (hj : j ∈ WindowFieldMask.bankIds) (rev : Bool)
+    (H1 C1 T1 H2 C2 T2 : Program)
+    (rows : Nat → Nat) (code : Nat → CodecBitSliceVerify.Cols)
+    (bound : rows j < 63145) (m m_ref : List Bool) (a r : State)
+    (h : WindowFieldMask.Fits rows code a r)
+    (active : code j = StairArchiveRelease.inputCols (StairArchiveNativeCut.enter rev))
+    (before_ : StairArchiveNativeCut.frame j (rows j) (StairArchiveNativeCut.canonical (!rev) (!rev)) r)
+    (middle_ : StairArchiveNativeCut.frame j (rows j) StairArchiveNativeCut.middle
+      (StairArchiveTen.orefMiddle j rev m_ref r))
+    (after_ : StairArchiveNativeCut.frame j (rows j) (StairArchiveNativeCut.canonical rev rev)
+      (StairArchiveTen.orefExit j rev m_ref r))
+    (htag_ne : tag ≠ base 720)
+    (htag_off : tag ∉ WindowFieldMask.bank j)
+    (htag_not_scr : ∀ p ∈ archiveScratchSwapPairs24, tag ≠ p.1 ∧ tag ≠ p.2)
+    (h720_not_scr : ∀ p ∈ archiveScratchSwapPairs24, base 720 ≠ p.1 ∧ base 720 ≠ p.2)
+    (hscr_not_banks : ∀ p ∈ archiveScratchSwapPairs24,
+      p.1 ∉ WindowFieldMask.allBanks ∧ p.2 ∉ WindowFieldMask.allBanks)
+    (htag_zero_a : a.basis tag = false)
+    (hscr_zero_r : ∀ p ∈ archiveScratchSwapPairs24, r.basis p.1 = false ∧ r.basis p.2 = false)
+    (hP1_av : base 720 ∉ wires (H1 ++ C1 ++ T1) ∧ tag ∉ wires (H1 ++ C1 ++ T1))
+    (hP2_av : base 720 ∉ wires (H2 ++ C2 ++ T2) ∧ tag ∉ wires (H2 ++ C2 ++ T2))
+    (hP1_safe : ∀ q ∈ (StairArchiveInactive.savedSites j rev).toFinset, q ∉ wires (H1 ++ C1 ++ T1))
+    (hP2_safe : ∀ q ∈ (StairArchiveInactive.savedSites j (!rev)).toFinset, q ∉ wires (H2 ++ C2 ++ T2))
+    (hfoot1 : ∀ q ∈ WindowFieldMask.others j, q ∈ wires (H1 ++ C1 ++ T1) → a.basis q = false ∧ r.basis q = false)
+    (hfoot2 : ∀ q ∈ WindowFieldMask.others j, q ∈ wires (H2 ++ C2 ++ T2) → a.basis q = false ∧ r.basis q = false)
+    (hP1_r : ∀ m1 n1, run (H1 ++ C1 ++ T1) m1 r = run (WindowFieldCosts.ofirst j rev) n1 r)
+    (hP2_r : ∀ m2 n2, run (H2 ++ C2 ++ T2) m2 (StairArchiveTen.orefMiddle j rev m_ref r) =
+      run (WindowFieldCosts.osecond j rev) n2 (StairArchiveTen.orefMiddle j rev m_ref r))
+    (hmid_scr : ∀ p ∈ archiveScratchSwapPairs24,
+      (StairArchiveTen.orefMiddle j rev m_ref r).basis p.1 = false ∧
+      (StairArchiveTen.orefMiddle j rev m_ref r).basis p.2 = false)
+    (hend_scr : ∀ p ∈ archiveScratchSwapPairs24,
+      (StairArchiveTen.orefExit j rev m_ref r).basis p.1 = false ∧
+      (StairArchiveTen.orefExit j rev m_ref r).basis p.2 = false)
+    (hsh : if rev then ShapeF tag j H2 T2 H1 T1 else ShapeF tag j H1 T1 H2 T2)
+    (hinj : if rev then PortInjF tag j (zw H2 0) (zw H1 0) (zw H2 3) (zw H1 3)
+            else PortInjF tag j (zw H1 0) (zw H2 0) (zw H1 3) (zw H2 3))
+    (hz_r : ∀ q ∈ [zw H1 0, zw H2 0, zw H1 3, zw H2 3],
+      r.basis q = false ∧
+      (StairArchiveTen.orefMiddle j rev m_ref r).basis q = false ∧
+      (StairArchiveTen.orefExit j rev m_ref r).basis q = false) :
+    ∃ mStock : List Bool,
+      run (otenF tag j rev H1 C1 T1 H2 C2 T2) m a =
+        run (fieldHookExt24 tag j (StairArchiveNativeCut.enter rev) ++
+          ((H1 ++ C1 ++ T1) ++ (fieldHookExt24 tag j (StairArchiveNativeCut.shift rev) ++
+            ((H2 ++ C2 ++ T2) ++ fieldHookExt24 tag j (StairArchiveNativeCut.leave rev))))) mStock a := by
+  let P1 := H1 ++ C1 ++ T1
+  let P2 := H2 ++ C2 ++ T2
+  let r_mid := StairArchiveTen.orefMiddle j rev m_ref r
+  let r_end := StairArchiveTen.orefExit j rev m_ref r
+  have hjr : j ∈ List.range' 1 83 := by
+    have hj22 := (all22Banks_eq_bankIds j).mp hj
+    have hc : all22Banks.all (fun b => decide (1 ≤ b ∧ b < 84)) = true := by decide +kernel
+    have h0 := of_decide_eq_true (List.all_eq_true.mp hc j hj22)
+    exact List.mem_range'_1.mpr h0
+  -- Exact identity of `extSite24 tag j c` on `0..15`, `16`, and `17..120`:
+  have hext_lt16 : ∀ c, c < 16 → extSite24 tag j c = StairArchiveRelease.fieldPort j c := by
+    intro c hc
+    have hmem_b : StairArchiveRelease.fieldPort j c ∈ WindowFieldMask.bank j :=
+      Finset.mem_image.mpr ⟨c, Finset.mem_range.mpr hc, rfl⟩
+    have hmem_all : StairArchiveRelease.fieldPort j c ∈ WindowFieldMask.allBanks :=
+      Finset.mem_biUnion.mpr ⟨j, hj, hmem_b⟩
+    have hfix_scr : archiveScratchPerm24 (StairArchiveRelease.fieldPort j c) = StairArchiveRelease.fieldPort j c :=
+      swapPerm_fix_of_avoid archiveScratchSwapPairs24 _ (fun p hp =>
+        ⟨fun e => (hscr_not_banks p hp).1 (e ▸ hmem_all), fun e => (hscr_not_banks p hp).2 (e ▸ hmem_all)⟩)
+    have hne720 : StairArchiveRelease.fieldPort j c ≠ base 720 :=
+      fun e => WindowFieldMask.tag_not_bank (e ▸ hmem_all)
+    have hnetag : StairArchiveRelease.fieldPort j c ≠ tag := fun e => htag_off (e ▸ hmem_b)
+    unfold extSite24
+    rw [hfix_scr, Equiv.swap_apply_of_ne_of_ne hne720 hnetag]
+  have hext_16 : extSite24 tag j 16 = tag := by
+    unfold extSite24 archiveScratchPerm24
+    rw [fieldPort_16_eq j, swapPerm_fix_of_avoid archiveScratchSwapPairs24 _ h720_not_scr, Equiv.swap_apply_left]
+  have hext_hi_not_all : ∀ c, 17 ≤ c → c < 121 → extSite24 tag j c ∉ WindowFieldMask.allBanks := by
+    intro c h17 h121
+    have hfp_nb := fieldPort_hi_not_allBanks j hj c h17 h121
+    have hne_tag := tags_not_in_holes tag htag_3 j c h17 h121
+    have hne_720 : StairArchiveRelease.fieldPort j c ≠ base 720 := by
+      rw [← fieldPort_16_eq j]
+      intro e
+      have := StairArchiveRelease.field_inj j hjr c (Finset.mem_range.mpr h121) 16 (by decide) e
+      omega
+    unfold extSite24 archiveScratchPerm24
+    rcases swapPerm_fix_or_mem archiveScratchSwapPairs24 (StairArchiveRelease.fieldPort j c) with hfix | ⟨p, hp, hpe⟩
+    · rw [hfix, Equiv.swap_apply_of_ne_of_ne hne_720 hne_tag]; exact hfp_nb
+    · rcases hpe with h1 | h2
+      · rw [h1, Equiv.swap_apply_of_ne_of_ne (h720_not_scr p hp).1.symm (htag_not_scr p hp).1.symm]
+        exact (hscr_not_banks p hp).1
+      · rw [h2, Equiv.swap_apply_of_ne_of_ne (h720_not_scr p hp).2.symm (htag_not_scr p hp).2.symm]
+        exact (hscr_not_banks p hp).2
+  have hext_hi_zero : ∀ (st : State) (cs : CodecBitSliceVerify.Cols),
+      cs.length ≤ 17 →
+      StairArchiveNativeCut.frame j (rows j) cs st →
+      (∀ p ∈ archiveScratchSwapPairs24, st.basis p.1 = false ∧ st.basis p.2 = false) →
+      ∀ c, 17 ≤ c → c < 121 → st.basis (extSite24 tag j c) = false := by
+    intro st cs hlen hfr hscr c h17 h121
+    have hne_tag := tags_not_in_holes tag htag_3 j c h17 h121
+    have hne_720 : StairArchiveRelease.fieldPort j c ≠ base 720 := by
+      rw [← fieldPort_16_eq j]
+      intro e
+      have := StairArchiveRelease.field_inj j hjr c (Finset.mem_range.mpr h121) 16 (by decide) e
+      omega
+    unfold extSite24 archiveScratchPerm24
+    rcases swapPerm_fix_or_mem archiveScratchSwapPairs24 (StairArchiveRelease.fieldPort j c) with hfix | ⟨p, hp, hpe⟩
+    · rw [hfix, Equiv.swap_apply_of_ne_of_ne hne_720 hne_tag, hfr c (Finset.mem_range.mpr h121),
+        col_hi_zero_of_frame cs hlen c h17, Nat.zero_testBit]
+    · rcases hpe with h1 | h2
+      · rw [h1, Equiv.swap_apply_of_ne_of_ne (h720_not_scr p hp).1.symm (htag_not_scr p hp).1.symm]
+        exact (hscr p hp).1
+      · rw [h2, Equiv.swap_apply_of_ne_of_ne (h720_not_scr p hp).2.symm (htag_not_scr p hp).2.symm]
+        exact (hscr p hp).2
+  -- Input frame at `a` (for `enter rev`):
+  have hfr_a : ∀ c ∈ Finset.range 121,
+      a.basis (extSite24 tag j c) =
+        (CodecBitSliceVerify.get (StairArchiveRelease.inputCols (StairArchiveNativeCut.enter rev)) c).testBit (rows j) := by
+    intro c hc
+    have hc121 := Finset.mem_range.mp hc
+    by_cases h16 : c < 16
+    · rw [hext_lt16 c h16, h.bytes j hj c (Finset.mem_range.mpr h16), active]
+    · by_cases he16 : c = 16
+      · subst he16; rw [hext_16, htag_zero_a, inputCols_col16_enter rev, Nat.zero_testBit]
+      · have h17 : 17 ≤ c := by omega
+        rw [h.outside _ (hext_hi_not_all c h17 hc121),
+          hext_hi_zero r _ (canonical_len_le17 _ _) before_ hscr_zero_r c h17 hc121,
+          stock_hi_zero_in _ c h17 hc121, Nat.zero_testBit]
+  -- `zSet` properties from `PortInjF`:
+  have hz_nb : ∀ q ∈ [zw H1 0, zw H2 0, zw H1 3, zw H2 3], q ∉ WindowFieldMask.allBanks := by
+    intro q hq
+    cases rev
+    · simp only [Bool.false_eq_true, ↓reduceIte] at hinj
+      exact hinj.z_not_banks q hq
+    · simp only [↓reduceIte] at hinj
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+      exact hinj.z_not_banks q (by rcases hq with rfl | rfl | rfl | rfl <;> simp)
+  have hz_nc17 : ∀ q ∈ [zw H1 0, zw H2 0, zw H1 3, zw H2 3], ∀ c, c < 17 → q ≠ extSite24 tag j c := by
+    intro q hq c hc
+    cases rev
+    · simp only [Bool.false_eq_true, ↓reduceIte] at hinj
+      exact hinj.z_not_col0_16 q hq c hc
+    · simp only [↓reduceIte] at hinj
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+      exact hinj.z_not_col0_16 q (by rcases hq with rfl | rfl | rfl | rfl <;> simp) c hc
+  -- Helper: `savedSites j b` contains every `fieldPort j c` with `c < 16` and `c ∈ held b`:
+  have hsaved_of_held : ∀ (b : Bool) (c : Nat), c < 16 → c ∈ StairArchiveSlots.held b →
+      StairArchiveRelease.fieldPort j c ∈ (StairArchiveInactive.savedSites j b).toFinset := by
+    intro b c hc hheld
+    rw [List.mem_toFinset, StairArchiveInactive.savedSites]
+    apply List.mem_cons_of_mem
+    have hlen := fieldPort_len16 j
+    have hlt : c < (ArchiveFieldScratch.packetSites j).length := by rw [hlen]; exact hc
+    have hfp : StairArchiveRelease.fieldPort j c = (ArchiveFieldScratch.packetSites j)[c] := by
+      unfold StairArchiveRelease.fieldPort StairArchiveRelease.fieldSites
+      rw [List.getElem?_append_left hlt, List.getElem?_eq_getElem hlt, Option.getD_some]
+    rw [hfp]
+    unfold StairArchiveSlots.held at hheld
+    simp only [List.mem_cons] at hheld
+    rcases hheld with rfl | hmem
+    · omega
+    · cases b
+      · simp only [Bool.false_eq_true, ↓reduceIte, List.mem_range'_1] at hmem
+        have hidx : 8 + (c - 8) = c := by omega
+        have hdrop : (ArchiveFieldScratch.packetSites j)[c] =
+            ((ArchiveFieldScratch.packetSites j).drop 8)[c - 8]'(by rw [List.length_drop, hlen]; omega) := by
+          rw [List.getElem_drop]; simp only [hidx]
+        rw [hdrop]; exact List.getElem_mem _
+      · simp only [↓reduceIte, List.mem_range] at hmem
+        have htake : (ArchiveFieldScratch.packetSites j)[c] =
+            ((ArchiveFieldScratch.packetSites j).take 8)[c]'(by rw [List.length_take, hlen]; omega) := by
+          rw [List.getElem_take]
+        rw [htake]; exact List.getElem_mem _
+  -- Column agreement helper for `s1 := run (fieldHookExt24 tag j (enter rev)) mE a`:
+  have hstep_P1 : ∀ (mE : List Bool),
+      let s1 := run (fieldHookExt24 tag j (StairArchiveNativeCut.enter rev)) mE a
+      (∀ q ∈ wires P1, s1.basis q = r.basis q) ∧
+      (∀ c ∈ Finset.range 121, c ∉ StairArchiveSlots.held rev → s1.basis (extSite24 tag j c) = r.basis (extSite24 tag j c)) ∧
+      (∀ q ∈ [zw H1 0, zw H2 0, zw H1 3, zw H2 3], s1.basis q = r.basis q) ∧
+      (∀ c ∈ Finset.range 121, c ∈ StairArchiveSlots.held rev →
+        s1.basis (extSite24 tag j c) =
+          (CodecBitSliceVerify.get (StairArchiveRelease.inputCols (StairArchiveNativeCut.shift rev)) c).testBit (rows j)) := by
+    intro mE s1
+    have hE := fieldHookExt24_run tag j hjr (StairArchiveNativeCut.enter rev) (rows j) bound mE a hfr_a
+    have hchk := StairArchiveNativeCut.all_checks rev false
+    unfold StairArchiveNativeCut.checks StairArchiveNativeCut.fromStage StairArchiveNativeCut.toStage
+      StairArchiveNativeCut.before StairArchiveNativeCut.after at hchk
+    simp only [Bool.xor_false, Bool.false_eq_true, ↓reduceIte, Bool.and_eq_true] at hchk
+    have hs1_nonheld : ∀ c ∈ Finset.range 121, c ∉ StairArchiveSlots.held rev →
+        s1.basis (extSite24 tag j c) = r.basis (extSite24 tag j c) := by
+      intro c hc hnh
+      have hc121 := Finset.mem_range.mp hc
+      have hcol := StairArchiveNativeCut.column rev false _ _ hchk.1.1 c hc (decide_eq_false hnh)
+      rw [hE.2.1 c hc, hcol]
+      by_cases h16 : c < 16
+      · rw [hext_lt16 c h16, before_ c hc]
+      · have hne16 : c ≠ 16 := fun e => hnh (e ▸ by simp [StairArchiveSlots.held])
+        have h17 : 17 ≤ c := by omega
+        rw [hext_hi_zero r _ (canonical_len_le17 _ _) before_ hscr_zero_r c h17 hc121,
+          col_hi_zero_of_frame _ (canonical_len_le17 _ _) c h17, Nat.zero_testBit]
+    have hs1_held : ∀ c ∈ Finset.range 121, c ∈ StairArchiveSlots.held rev →
+        s1.basis (extSite24 tag j c) =
+          (CodecBitSliceVerify.get (StairArchiveRelease.inputCols (StairArchiveNativeCut.shift rev)) c).testBit (rows j) := by
+      intro c hc hhd
+      have hcol := StairArchiveNativeCut.column rev true _ _ hchk.2 c hc (decide_eq_true hhd)
+      rw [hE.2.1 c hc, hcol]
+    have hs1_eq_r : ∀ q, q ∉ WindowFieldMask.allBanks → q ≠ tag → s1.basis q = r.basis q := by
+      intro q hnb hnt
+      by_cases him : q ∈ (Finset.range 121).image (extSite24 tag j)
+      · obtain ⟨c, hc, rfl⟩ := Finset.mem_image.mp him
+        have hc121 := Finset.mem_range.mp hc
+        have hge17 : 17 ≤ c := by
+          by_contra hlt
+          by_cases h16 : c < 16
+          · exact hnb (Finset.mem_biUnion.mpr ⟨j, hj, hext_lt16 c h16 ▸ Finset.mem_image.mpr ⟨c, Finset.mem_range.mpr h16, rfl⟩⟩)
+          · have he16 : c = 16 := by omega
+            exact hnt (he16 ▸ hext_16)
+        have hnh : c ∉ StairArchiveSlots.held rev := by
+          unfold StairArchiveSlots.held; intro hm
+          simp only [List.mem_cons] at hm
+          rcases hm with rfl | hrest
+          · omega
+          · cases rev <;> simp only [Bool.false_eq_true, ↓reduceIte, List.mem_range'_1, List.mem_range] at hrest <;> omega
+        exact hs1_nonheld c hc hnh
+      · rw [hE.2.2 q him, h.outside q hnb]
+    refine ⟨?_, hs1_nonheld, ?_, hs1_held⟩
+    · intro q hqP1
+      by_cases hall : q ∈ WindowFieldMask.allBanks
+      · by_cases hbj : q ∈ WindowFieldMask.bank j
+        · obtain ⟨c, hc16, rfl⟩ := Finset.mem_image.mp hbj
+          have hc16' := Finset.mem_range.mp hc16
+          have hnh : c ∉ StairArchiveSlots.held rev :=
+            fun hhd => hP1_safe _ (hsaved_of_held rev c hc16' hhd) hqP1
+          have h1 := hs1_nonheld c (Finset.mem_range.mpr (by omega)) hnh
+          rwa [hext_lt16 c hc16'] at h1
+        · have hoth : q ∈ WindowFieldMask.others j := by
+            rw [WindowFieldMask.allBanks, Finset.mem_biUnion] at hall
+            obtain ⟨bk, hbk, hqbk⟩ := hall
+            have hne : bk ≠ j := fun e => hbj (e ▸ hqbk)
+            exact Finset.mem_biUnion.mpr ⟨bk, Finset.mem_erase.mpr ⟨hne, hbk⟩, hqbk⟩
+          have hnot_im : q ∉ (Finset.range 121).image (extSite24 tag j) := by
+            intro him
+            obtain ⟨c, hc, rfl⟩ := Finset.mem_image.mp him
+            have hc121 := Finset.mem_range.mp hc
+            by_cases h16 : c < 16
+            · exact hbj (hext_lt16 c h16 ▸ Finset.mem_image.mpr ⟨c, Finset.mem_range.mpr h16, rfl⟩)
+            · by_cases he16 : c = 16
+              · subst he16; exact hP1_av.2 (hext_16 ▸ hqP1)
+              · exact hext_hi_not_all c (by omega) hc121 hall
+          rw [hE.2.2 q hnot_im, (hfoot1 q hoth hqP1).1, (hfoot1 q hoth hqP1).2]
+      · exact hs1_eq_r q hall (fun e => hP1_av.2 (e ▸ hqP1))
+    · intro q hqz
+      exact hs1_eq_r q (hz_nb q hqz) (fun e => hz_nc17 q hqz 16 (by decide) (e.trans hext_16.symm))
+  -- Consequences at `run P1 m1 (run (enter rev) mE a)`:
+  have hP1_mid : ∀ (mE m1 : List Bool),
+      let s_p1 := run P1 m1 (run (fieldHookExt24 tag j (StairArchiveNativeCut.enter rev)) mE a)
+      (∀ m1a m1b, (run P1 m1a (run (fieldHookExt24 tag j (StairArchiveNativeCut.enter rev)) mE a)).phase =
+        (run P1 m1b (run (fieldHookExt24 tag j (StairArchiveNativeCut.enter rev)) mE a)).phase) ∧
+      (∀ c ∈ Finset.range 121, s_p1.basis (extSite24 tag j c) =
+        (CodecBitSliceVerify.get (StairArchiveRelease.inputCols (StairArchiveNativeCut.shift rev)) c).testBit (rows j)) ∧
+      (∀ q ∈ [zw H1 0, zw H2 0, zw H1 3, zw H2 3], s_p1.basis q = false) := by
+    intro mE m1
+    obtain ⟨hW1, hNH1, hZ1, hHD1⟩ := hstep_P1 mE
+    have hrmid_eq : ∀ m', run P1 m' r = r_mid := fun m' => hP1_r m' (StairArchiveTen.tapeA j rev m_ref)
+    have hchk := StairArchiveNativeCut.all_checks rev false
+    unfold StairArchiveNativeCut.checks StairArchiveNativeCut.fromStage StairArchiveNativeCut.toStage
+      StairArchiveNativeCut.before StairArchiveNativeCut.after at hchk
+    simp only [Bool.xor_false, Bool.false_eq_true, ↓reduceIte, Bool.and_eq_true] at hchk
+    refine ⟨fun ma mb => ?_, ?_, ?_⟩
+    · have h1 := (Arithmetic.run_local_increment P1 _ r ma hW1).1
+      have h2 := (Arithmetic.run_local_increment P1 _ r mb hW1).1
+      rw [hrmid_eq ma] at h1; rw [hrmid_eq mb] at h2
+      revert h1 h2
+      cases (run P1 ma (run (fieldHookExt24 tag j (StairArchiveNativeCut.enter rev)) mE a)).phase <;>
+      cases (run P1 mb (run (fieldHookExt24 tag j (StairArchiveNativeCut.enter rev)) mE a)).phase <;>
+      cases (run (fieldHookExt24 tag j (StairArchiveNativeCut.enter rev)) mE a).phase <;>
+      cases r.phase <;> cases r_mid.phase <;> decide
+    · intro c hc
+      have hc121 := Finset.mem_range.mp hc
+      by_cases hhd : c ∈ StairArchiveSlots.held rev
+      · have hnotP1 : extSite24 tag j c ∉ wires P1 := by
+          by_cases h16 : c < 16
+          · rw [hext_lt16 c h16]; exact hP1_safe _ (hsaved_of_held rev c h16 hhd)
+          · have he16 : c = 16 := by
+              unfold StairArchiveSlots.held at hhd; simp only [List.mem_cons] at hhd
+              rcases hhd with rfl | hr
+              · rfl
+              · cases rev <;> simp only [Bool.false_eq_true, ↓reduceIte, List.mem_range'_1, List.mem_range] at hr <;> omega
+            rw [he16, hext_16]; exact hP1_av.2
+        rw [run_preserves_outside P1 m1 _ _ hnotP1, hHD1 c hc hhd]
+      · rw [run_agree_of_wires_eq P1 m1 _ r hW1 _ (hNH1 c hc hhd), hrmid_eq m1]
+        have hcol := StairArchiveNativeCut.column rev false _ _ hchk.1.2 c hc (decide_eq_false hhd)
+        rw [hcol]
+        by_cases h16 : c < 16
+        · rw [hext_lt16 c h16, middle_ c hc]
+        · have hne16 : c ≠ 16 := fun e => hhd (e ▸ by simp [StairArchiveSlots.held])
+          have h17 : 17 ≤ c := by omega
+          rw [hext_hi_zero r_mid _ (canonical_len_le17 _ _) middle_ hmid_scr c h17 hc121,
+            col_hi_zero_of_frame StairArchiveNativeCut.middle (canonical_len_le17 false true) c h17, Nat.zero_testBit]
+    · intro q hqz
+      rw [run_agree_of_wires_eq P1 m1 _ r hW1 q (hZ1 q hqz), hrmid_eq m1]
+      exact (hz_r q hqz).2.1
+  -- Now split on `rev`!
+  cases rev
+  · -- Division (`rev = false`):
+    simp only [Bool.false_eq_true, ↓reduceIte] at hsh hinj
+    have hw9_P1 : extSite24 tag j 9 ∉ wires P1 := by
+      rw [hext_lt16 9 (by decide)]
+      exact hP1_safe _ (hsaved_of_held false 9 (by decide) (by decide))
+    have hw9_C1 : extSite24 tag j 9 ∉ wires C1 := fun hm =>
+      hw9_P1 (by simp only [P1, wires_append, Finset.mem_union]; exact Or.inl (Or.inr hm))
+    have hz0 : a.basis (zw H1 0) = false ∧ a.basis (zw H2 0) = false ∧
+        a.basis (zw H1 3) = false ∧ a.basis (zw H2 3) = false := by
+      refine ⟨(h.outside _ (hz_nb _ (by simp))).trans (hz_r _ (by simp)).1,
+        (h.outside _ (hz_nb _ (by simp))).trans (hz_r _ (by simp)).1,
+        (h.outside _ (hz_nb _ (by simp))).trans (hz_r _ (by simp)).1,
+        (h.outside _ (hz_nb _ (by simp))).trans (hz_r _ (by simp)).1⟩
+    exact otenF_run_eq_stock_div tag j hjr H1 C1 T1 H2 C2 T2 hsh hinj (rows j) bound m a
+      hw9_C1 hfr_a hz0 (hP1_mid [] []).1 (fun m1 => (hP1_mid [] m1).2.1)
+      (fun m1 => ⟨(hP1_mid [] m1).2.2 _ (by simp), (hP1_mid [] m1).2.2 _ (by simp),
+        (hP1_mid [] m1).2.2 _ (by simp), (hP1_mid [] m1).2.2 _ (by simp)⟩)
+  · -- Multiplication (`rev = true`):
+    simp only [↓reduceIte] at hsh hinj
+    have hw9_P2 : extSite24 tag j 9 ∉ wires P2 := by
+      rw [hext_lt16 9 (by decide)]
+      exact hP2_safe _ (hsaved_of_held false 9 (by decide) (by decide))
+    have hw9_C2 : extSite24 tag j 9 ∉ wires C2 := fun hm =>
+      hw9_P2 (by simp only [P2, wires_append, Finset.mem_union]; exact Or.inl (Or.inr hm))
+    -- Stage 2 (`switch1` -> `P2` -> `leave1`):
+    have hP2_end : ∀ (mE m1 : List Bool),
+        let s2 := run (fieldHookExt24 tag j .switch1) [] (run P1 m1 (run (fieldHookExt24 tag j .enter1) mE a))
+        (∀ ma mb, (run P2 ma s2).phase = (run P2 mb s2).phase) ∧
+        (∀ m2, ∀ c ∈ Finset.range 121, (run P2 m2 s2).basis (extSite24 tag j c) =
+          (CodecBitSliceVerify.get (StairArchiveRelease.inputCols .leave1) c).testBit (rows j)) ∧
+        (∀ m2, ∀ q ∈ [zw H1 0, zw H2 0, zw H1 3, zw H2 3], (run P2 m2 s2).basis q = false) := by
+      intro mE m1 s2
+      obtain ⟨hW1, hNH1, hZ1, hHD1⟩ := hstep_P1 mE
+      simp only [StairArchiveNativeCut.enter, StairArchiveNativeCut.shift, ↓reduceIte] at hW1 hNH1 hZ1 hHD1
+      have hrmid_eq : run P1 m1 r = r_mid := hP1_r m1 (StairArchiveTen.tapeA j true m_ref)
+      have hrend_eq : ∀ m', run P2 m' r_mid = r_end := fun m' => hP2_r m' (StairArchiveTen.otapeB j true m_ref)
+      have hS1 := fieldHookExt24_run tag j hjr .switch1 (rows j) bound [] _
+        (by simpa only [StairArchiveNativeCut.enter, StairArchiveNativeCut.shift, ↓reduceIte] using (hP1_mid mE m1).2.1)
+      have hchk := StairArchiveNativeCut.all_checks true true
+      unfold StairArchiveNativeCut.checks StairArchiveNativeCut.fromStage StairArchiveNativeCut.toStage
+        StairArchiveNativeCut.before StairArchiveNativeCut.after at hchk
+      simp only [Bool.xor_self, Bool.false_eq_true, ↓reduceIte, Bool.and_eq_true,
+        StairArchiveNativeCut.shift, StairArchiveNativeCut.leave] at hchk
+      have hs2_nonheld : ∀ c ∈ Finset.range 121, c ∉ StairArchiveSlots.held false →
+          s2.basis (extSite24 tag j c) = r_mid.basis (extSite24 tag j c) := by
+        intro c hc hnh
+        have hc121 := Finset.mem_range.mp hc
+        have hcol := StairArchiveNativeCut.column false false _ _ hchk.1.1 c hc (decide_eq_false hnh)
+        rw [hS1.2.1 c hc, hcol]
+        by_cases h16 : c < 16
+        · rw [hext_lt16 c h16, middle_ c hc]
+        · have hne16 : c ≠ 16 := fun e => hnh (e ▸ by simp [StairArchiveSlots.held])
+          have h17 : 17 ≤ c := by omega
+          rw [hext_hi_zero r_mid _ (canonical_len_le17 _ _) middle_ hmid_scr c h17 hc121,
+            col_hi_zero_of_frame StairArchiveNativeCut.middle (canonical_len_le17 false true) c h17, Nat.zero_testBit]
+      have hs2_held : ∀ c ∈ Finset.range 121, c ∈ StairArchiveSlots.held false →
+          s2.basis (extSite24 tag j c) =
+            (CodecBitSliceVerify.get (StairArchiveRelease.inputCols .leave1) c).testBit (rows j) := by
+        intro c hc hhd
+        have hcol := StairArchiveNativeCut.column false true _ _ hchk.2 c hc (decide_eq_true hhd)
+        rw [hS1.2.1 c hc, hcol]
+      have hs1_out : ∀ q, q ∉ WindowFieldMask.allBanks → q ≠ tag →
+          (run (fieldHookExt24 tag j .enter1) mE a).basis q = r.basis q := by
+        intro q hnb hnt
+        by_cases him : q ∈ (Finset.range 121).image (extSite24 tag j)
+        · obtain ⟨c, hc, rfl⟩ := Finset.mem_image.mp him
+          have hc121 := Finset.mem_range.mp hc
+          have hge17 : 17 ≤ c := by
+            by_contra hlt
+            by_cases h16 : c < 16
+            · exact hnb (Finset.mem_biUnion.mpr ⟨j, hj, hext_lt16 c h16 ▸ Finset.mem_image.mpr ⟨c, Finset.mem_range.mpr h16, rfl⟩⟩)
+            · have he16 : c = 16 := by omega
+              exact hnt (he16 ▸ hext_16)
+          have hnh : c ∉ StairArchiveSlots.held true := by
+            unfold StairArchiveSlots.held; intro hm; simp only [List.mem_cons, ↓reduceIte, List.mem_range] at hm; omega
+          exact hNH1 c hc hnh
+        · have hE := fieldHookExt24_run tag j hjr .enter1 (rows j) bound mE a hfr_a
+          rw [hE.2.2 q him, h.outside q hnb]
+      have hs2_eq_rmid : ∀ q, q ∉ WindowFieldMask.allBanks → q ≠ tag → s2.basis q = r_mid.basis q := by
+        intro q hnb hnt
+        by_cases him : q ∈ (Finset.range 121).image (extSite24 tag j)
+        · obtain ⟨c, hc, rfl⟩ := Finset.mem_image.mp him
+          have hc121 := Finset.mem_range.mp hc
+          have hge17 : 17 ≤ c := by
+            by_contra hlt
+            by_cases h16 : c < 16
+            · exact hnb (Finset.mem_biUnion.mpr ⟨j, hj, hext_lt16 c h16 ▸ Finset.mem_image.mpr ⟨c, Finset.mem_range.mpr h16, rfl⟩⟩)
+            · have he16 : c = 16 := by omega
+              exact hnt (he16 ▸ hext_16)
+          have hnh : c ∉ StairArchiveSlots.held false := by
+            unfold StairArchiveSlots.held; intro hm; simp only [List.mem_cons, Bool.false_eq_true, ↓reduceIte, List.mem_range'_1] at hm; omega
+          exact hs2_nonheld c hc hnh
+        · rw [hS1.2.2 q him, run_agree_of_wires_eq P1 m1 _ r hW1 q (hs1_out q hnb hnt), hrmid_eq]
+      have hW2 : ∀ q ∈ wires P2, s2.basis q = r_mid.basis q := by
+        intro q hqP2
+        by_cases hall : q ∈ WindowFieldMask.allBanks
+        · by_cases hbj : q ∈ WindowFieldMask.bank j
+          · obtain ⟨c, hc16, rfl⟩ := Finset.mem_image.mp hbj
+            have hc16' := Finset.mem_range.mp hc16
+            have hnh : c ∉ StairArchiveSlots.held false :=
+              fun hhd => hP2_safe _ (hsaved_of_held false c hc16' hhd) hqP2
+            have h1 := hs2_nonheld c (Finset.mem_range.mpr (by omega)) hnh
+            rwa [hext_lt16 c hc16'] at h1
+          · have hoth : q ∈ WindowFieldMask.others j := by
+              rw [WindowFieldMask.allBanks, Finset.mem_biUnion] at hall
+              obtain ⟨bk, hbk, hqbk⟩ := hall
+              have hne : bk ≠ j := fun e => hbj (e ▸ hqbk)
+              exact Finset.mem_biUnion.mpr ⟨bk, Finset.mem_erase.mpr ⟨hne, hbk⟩, hqbk⟩
+            have hnot_im : q ∉ (Finset.range 121).image (extSite24 tag j) := by
+              intro him
+              obtain ⟨c, hc, rfl⟩ := Finset.mem_image.mp him
+              have hc121 := Finset.mem_range.mp hc
+              by_cases h16 : c < 16
+              · exact hbj (hext_lt16 c h16 ▸ Finset.mem_image.mpr ⟨c, Finset.mem_range.mpr h16, rfl⟩)
+              · by_cases he16 : c = 16
+                · subst he16; exact hP2_av.2 (hext_16 ▸ hqP2)
+                · exact hext_hi_not_all c (by omega) hc121 hall
+            have hnot_im_E : q ∉ (Finset.range 121).image (extSite24 tag j) := hnot_im
+            have hE := fieldHookExt24_run tag j hjr .enter1 (rows j) bound mE a hfr_a
+            have hs1_q : (run (fieldHookExt24 tag j .enter1) mE a).basis q = r.basis q := by
+              rw [hE.2.2 q hnot_im_E, (hfoot2 q hoth hqP2).1, (hfoot2 q hoth hqP2).2]
+            rw [hS1.2.2 q hnot_im, run_agree_of_wires_eq P1 m1 _ r hW1 q hs1_q, hrmid_eq]
+        · exact hs2_eq_rmid q hall (fun e => hP2_av.2 (e ▸ hqP2))
+      have hZ2 : ∀ q ∈ [zw H1 0, zw H2 0, zw H1 3, zw H2 3], s2.basis q = r_mid.basis q :=
+        fun q hqz => hs2_eq_rmid q (hz_nb q hqz) (fun e => hz_nc17 q hqz 16 (by decide) (e.trans hext_16.symm))
+      refine ⟨fun ma mb => ?_, fun m2 c hc => ?_, fun m2 q hqz => ?_⟩
+      · have h1 := (Arithmetic.run_local_increment P2 s2 r_mid ma hW2).1
+        have h2 := (Arithmetic.run_local_increment P2 s2 r_mid mb hW2).1
+        rw [hrend_eq ma] at h1; rw [hrend_eq mb] at h2
+        revert h1 h2
+        cases (run P2 ma s2).phase <;> cases (run P2 mb s2).phase <;>
+        cases s2.phase <;> cases r_mid.phase <;> cases r_end.phase <;> decide
+      · have hc121 := Finset.mem_range.mp hc
+        by_cases hhd : c ∈ StairArchiveSlots.held false
+        · have hnotP2 : extSite24 tag j c ∉ wires P2 := by
+            by_cases h16 : c < 16
+            · rw [hext_lt16 c h16]; exact hP2_safe _ (hsaved_of_held false c h16 hhd)
+            · have he16 : c = 16 := by
+                unfold StairArchiveSlots.held at hhd
+                simp only [List.mem_cons, Bool.false_eq_true, ↓reduceIte, List.mem_range'_1] at hhd; omega
+              rw [he16, hext_16]; exact hP2_av.2
+          rw [run_preserves_outside P2 m2 s2 _ hnotP2, hs2_held c hc hhd]
+        · rw [run_agree_of_wires_eq P2 m2 s2 r_mid hW2 _ (hs2_nonheld c hc hhd), hrend_eq m2]
+          have hcol := StairArchiveNativeCut.column false false _ _ hchk.1.2 c hc (decide_eq_false hhd)
+          rw [hcol]
+          by_cases h16 : c < 16
+          · rw [hext_lt16 c h16, after_ c hc]
+          · have hne16 : c ≠ 16 := fun e => hhd (e ▸ by simp [StairArchiveSlots.held])
+            have h17 : 17 ≤ c := by omega
+            rw [hext_hi_zero r_end _ (canonical_len_le17 _ _) after_ hend_scr c h17 hc121,
+              col_hi_zero_of_frame _ (canonical_len_le17 _ _) c h17, Nat.zero_testBit]
+      · rw [run_agree_of_wires_eq P2 m2 s2 r_mid hW2 q (hZ2 q hqz), hrend_eq m2]
+        exact (hz_r q hqz).2.2
+    exact otenF_run_eq_stock_mul tag j hjr H1 C1 T1 H2 C2 T2 hsh hinj (rows j) bound m a
+      hw9_C2 (fun mE => (hP1_mid mE []).1) (fun mE m1 => (hP1_mid mE m1).2.1)
+      (fun mE m1 => ⟨(hP1_mid mE m1).2.2 _ (by simp), (hP1_mid mE m1).2.2 _ (by simp),
+        (hP1_mid mE m1).2.2 _ (by simp), (hP1_mid mE m1).2.2 _ (by simp)⟩)
+      (fun mE m1 => (hP2_end mE m1).1) (fun mE m1 m2 => (hP2_end mE m1).2.1 m2)
+      (fun mE m1 m2 => ⟨(hP2_end mE m1).2.2 m2 _ (by simp), (hP2_end mE m1).2.2 m2 _ (by simp),
+        (hP2_end mE m1).2.2 m2 _ (by simp), (hP2_end mE m1).2.2 m2 _ (by simp)⟩)
+
+/-! ## 4. Pull-frame helper for `W4_Q1518_SemKernel.sten132_fits75_step` -/
+
+/-- Lift a `pullState (Equiv.swap (base 720) tag) s` frame (already proved by
+    `fits75_pull_enter_frame`, `fits75_pull_shift_frame`, `fits75_pull_leave_frame` in `SemKernel`)
+    plus `archiveScratchSwapPairs24 = false` directly to the `extSite24` frame required by
+    `otenF_run_eq_stock_div` / `otenF_run_eq_stock_mul`. -/
+theorem frame_of_pull_and_zeroReg
+    (tag : Wire) (htag_3 : tag = archTag132 ∨ tag = tagHost102 ∨ tag = tagHost87)
+    (j : Nat) (hj : j ∈ WindowFieldMask.bankIds) (op : StairArchiveRelease.Stage)
+    (row : Nat) (s : State)
+    (htag_not_scr : ∀ p ∈ archiveScratchSwapPairs24, tag ≠ p.1 ∧ tag ≠ p.2)
+    (h720_not_scr : ∀ p ∈ archiveScratchSwapPairs24, base 720 ≠ p.1 ∧ base 720 ≠ p.2)
+    (hscr_not_banks : ∀ p ∈ archiveScratchSwapPairs24,
+      p.1 ∉ WindowFieldMask.allBanks ∧ p.2 ∉ WindowFieldMask.allBanks)
+    (hscr_zero : ∀ p ∈ archiveScratchSwapPairs24, s.basis p.1 = false ∧ s.basis p.2 = false)
+    (hpull : ∀ c ∈ Finset.range 121,
+      s.basis (Equiv.swap (base 720) tag (StairArchiveRelease.fieldPort j c)) =
+        (CodecBitSliceVerify.get (StairArchiveRelease.inputCols op) c).testBit row) :
+    ∀ c ∈ Finset.range 121,
+      s.basis (extSite24 tag j c) =
+        (CodecBitSliceVerify.get (StairArchiveRelease.inputCols op) c).testBit row := by
+  have hjr : j ∈ List.range' 1 83 := by
+    have hj22 := (all22Banks_eq_bankIds j).mp hj
+    have hc : all22Banks.all (fun b => decide (1 ≤ b ∧ b < 84)) = true := by decide +kernel
+    exact List.mem_range'_1.mpr (of_decide_eq_true (List.all_eq_true.mp hc j hj22))
+  intro c hc
+  have hc121 := Finset.mem_range.mp hc
+  by_cases h16 : c < 16
+  · have hmem_b : StairArchiveRelease.fieldPort j c ∈ WindowFieldMask.bank j :=
+      Finset.mem_image.mpr ⟨c, Finset.mem_range.mpr h16, rfl⟩
+    have hmem_all : StairArchiveRelease.fieldPort j c ∈ WindowFieldMask.allBanks :=
+      Finset.mem_biUnion.mpr ⟨j, hj, hmem_b⟩
+    have hfix : archiveScratchPerm24 (StairArchiveRelease.fieldPort j c) = StairArchiveRelease.fieldPort j c :=
+      swapPerm_fix_of_avoid archiveScratchSwapPairs24 _ (fun p hp =>
+        ⟨fun e => (hscr_not_banks p hp).1 (e ▸ hmem_all), fun e => (hscr_not_banks p hp).2 (e ▸ hmem_all)⟩)
+    unfold extSite24
+    rw [hfix]
+    exact hpull c hc
+  · by_cases he16 : c = 16
+    · subst he16
+      have hfix : archiveScratchPerm24 (StairArchiveRelease.fieldPort j 16) = StairArchiveRelease.fieldPort j 16 := by
+        rw [fieldPort_16_eq j]
+        exact swapPerm_fix_of_avoid archiveScratchSwapPairs24 _ h720_not_scr
+      unfold extSite24
+      rw [hfix]
+      exact hpull 16 hc
+    · have h17 : 17 ≤ c := by omega
+      unfold extSite24 archiveScratchPerm24
+      rcases swapPerm_fix_or_mem archiveScratchSwapPairs24 (StairArchiveRelease.fieldPort j c) with hfix | ⟨p, hp, hpe⟩
+      · rw [hfix]; exact hpull c hc
+      · rw [stock_hi_zero_in op c h17 hc121, Nat.zero_testBit]
+        rcases hpe with h1 | h2
+        · rw [h1, Equiv.swap_apply_of_ne_of_ne (h720_not_scr p hp).1.symm (htag_not_scr p hp).1.symm]
+          exact (hscr_zero p hp).1
+        · rw [h2, Equiv.swap_apply_of_ne_of_ne (h720_not_scr p hp).2.symm (htag_not_scr p hp).2.symm]
+          exact (hscr_zero p hp).2
+
+end ECDSAAdd.Entrant.FS2gCalls
 end
