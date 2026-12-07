@@ -23025,11 +23025,11 @@ theorem early84_1518_counts (d : Bool) :
     toffoliCount (group75SignExt24 d) +
       toffoliCount (if d then row380PacketsDiv else row380PacketsMul) +
       toffoliCount (if d then row410PacketsDiv else row410PacketsMul) =
-      toffoliCount (WindowFieldCosts.group84Sign d) + 2759 ∧
+      toffoliCount (WindowFieldCosts.group84Sign d) + (if d then 2495 else 2605) ∧
     measurementCount (group75SignExt24 d) +
       measurementCount (if d then row380PacketsDiv else row380PacketsMul) +
       measurementCount (if d then row410PacketsDiv else row410PacketsMul) =
-      measurementCount (WindowFieldCosts.group84Sign d) + 2737 := by
+      measurementCount (WindowFieldCosts.group84Sign d) + (if d then 2715 else 2847) := by
   have hpkTag := WindowFieldCosts.packTag_counts
   have hupTag := WindowFieldCosts.unpackTag_counts
   have hse0 := WindowFieldCosts.SignCounts.signErase_t
@@ -23082,11 +23082,11 @@ theorem early84_1518_counts (d : Bool) :
   have hn76 := nat_row_counts d 102 14 76 rfl (by decide) (by decide) (by decide) (by decide)
   have hn79 := nat_row_counts d 102 14 79 rfl (by decide) (by decide) (by decide) (by decide)
   have hn82 := nat_row_counts d 87 23 82 rfl (by decide) (by decide) (by decide) (by decide)
-  have ht77 := oten_row_counts d 102 15 77 tagHost102 rfl (by decide) (by decide) (by decide) (by decide)
-  have ht80 := oten_row_counts d 102 15 80 tagHost102 rfl (by decide) (by decide) (by decide) (by decide)
-  have ht83 := oten_row_counts d 87 24 83 tagHost87 rfl (by decide) (by decide) (by decide) (by decide)
+  have ht77 := otenF_row_counts d 102 15 77 tagHost102 rfl (by decide) (by decide) (by decide) (by decide)
+  have ht80 := otenF_row_counts d 102 15 80 tagHost102 rfl (by decide) (by decide) (by decide) (by decide)
+  have ht83 := otenF_row_counts d 87 24 83 tagHost87 rfl (by decide) (by decide) (by decide) (by decide)
   cases d <;>
-    simp (config := { implicitDefEqProofs := false }) only [Bool.not_false, Bool.not_true] at hs10 hs13 hs16 hs19 hs22 hs25 hs28 hs31 hs35 hs39 hs43 hs47 hs51 hs55 hs59 hs63 hs67 hs71 hs74 ht77 ht80 ht83 ⊢ <;>
+    simp (config := { implicitDefEqProofs := false }) only [Bool.false_eq_true, Bool.not_false, Bool.not_true, if_false, if_true] at hs10 hs13 hs16 hs19 hs22 hs25 hs28 hs31 hs35 hs39 hs43 hs47 hs51 hs55 hs59 hs63 hs67 hs71 hs74 ht77 ht80 ht83 ⊢ <;>
     simp (config := { implicitDefEqProofs := false }) only [group75SignExt24, group75Body24, row380PacketsDiv, row380PacketsMul,
       row410PacketsDiv, row410PacketsMul, oten102, oten87_24,
       WindowFieldCosts.group84Sign, WindowFieldCosts.group84SignBody, WindowFieldCosts.ordered,
@@ -23094,11 +23094,6 @@ theorem early84_1518_counts (d : Bool) :
       toffoliCount_append, measurementCount_append,
       (renameProgram_counts _ _).1, (renameProgram_counts _ _).2,
       heg_eq.1, heg_eq.2.1,
-      hs10.1, hs10.2.1, hs13.1, hs13.2.1, hs16.1, hs16.2.1, hs19.1, hs19.2.1,
-      hs22.1, hs22.2.1, hs25.1, hs25.2.1, hs28.1, hs28.2.1, hs31.1, hs31.2.1,
-      hs35.1, hs35.2.1, hs39.1, hs39.2.1, hs43.1, hs43.2.1, hs47.1, hs47.2.1,
-      hs51.1, hs51.2.1, hs55.1, hs55.2.1, hs59.1, hs59.2.1, hs63.1, hs63.2.1,
-      hs67.1, hs67.2.1, hs71.1, hs71.2.1, hs74.1, hs74.2.1,
       hr12.1, hr12.2.1, hr15.1, hr15.2.1, hr18.1, hr18.2.1, hr21.1, hr21.2.1,
       hr24.1, hr24.2.1, hr27.1, hr27.2.1, hr30.1, hr30.2.1, hr33.1, hr33.2.1,
       hr37.1, hr37.2.1, hr41.1, hr41.2.1, hr45.1, hr45.2.1, hr49.1, hr49.2.1,
@@ -23110,8 +23105,7 @@ theorem early84_1518_counts (d : Bool) :
       hcs.1, hcs.2.1,
       hpkTag.1, hpkTag.2, hupTag.1, hupTag.2,
       hse0, hse0m, hsb0, hsb0m] at ht77 ht80 ht83 ⊢ <;>
-    clear heg_eq hs10 hs13 hs16 hs19 hs22 hs25 hs28 hs31 hs35 hs39 hs43 hs47 hs51 hs55 hs59 hs63 hs67 hs71 hs74
-      hr12 hr15 hr18 hr21 hr24 hr27 hr30 hr33 hr37 hr41 hr45 hr49 hr53 hr57 hr61 hr65 hr69 hr73
+    clear heg_eq hr12 hr15 hr18 hr21 hr24 hr27 hr30 hr33 hr37 hr41 hr45 hr49 hr53 hr57 hr61 hr65 hr69 hr73
       hsp75 hsp81 hsp84 hcs hpkTag hupTag hse0 hse0m hsb0 hsb0m <;>
     omega
 
@@ -23121,7 +23115,7 @@ theorem early84_1518_counts (d : Bool) :
 theorem div_mul_T (k : Nat) :
     toffoliCount divideQ1518 + toffoliCount (multiplyQ1518 k) + sqB1518Stage.deltaT ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 24578 := by
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 24160 := by
   have hsq : sqB1518Stage.deltaT = 72 := rfl
   rw [hsq]
   have hwF := walkFalse425Ext24_counts 79
@@ -23185,7 +23179,7 @@ theorem div_mul_T (k : Nat) :
 theorem div_mul_M (k : Nat) :
     measurementCount divideQ1518 + measurementCount (multiplyQ1518 k) + sqB1518Stage.deltaM ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
-        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 24162 := by
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 24250 := by
   have hsq : sqB1518Stage.deltaM = 0 := rfl
   rw [hsq]
   have hwF := walkFalse425Ext24_counts 79
@@ -23435,9 +23429,9 @@ theorem early84_1518_slots (d : Bool) :
   have hn76 := nat_row_slots d 102 76 (by decide) (by decide) (by decide)
   have hn79 := nat_row_slots d 102 79 (by decide) (by decide) (by decide)
   have hn82 := nat_row_slots d 87 82 (by decide) (by decide) (by decide)
-  have ht77 := oten_row_slots d 102 77 tagHost102 (by decide) (by decide) (by decide)
-  have ht80 := oten_row_slots d 102 80 tagHost102 (by decide) (by decide) (by decide)
-  have ht83 := oten_row_slots d 87 83 tagHost87 (by decide) (by decide) (by decide)
+  have ht77 := otenF_row_slots d 102 77 tagHost102 (by decide) (by decide) (by decide)
+  have ht80 := otenF_row_slots d 102 80 tagHost102 (by decide) (by decide) (by decide)
+  have ht83 := otenF_row_slots d 87 83 tagHost87 (by decide) (by decide) (by decide)
   cases d <;>
     simp (config := { implicitDefEqProofs := false }) only [Bool.not_false, Bool.not_true] at hs10 hs13 hs16 hs19 hs22 hs25 hs28 hs31 hs35 hs39 hs43 hs47 hs51 hs55 hs59 hs63 hs67 hs71 hs74 ⊢ <;>
     simp (config := { implicitDefEqProofs := false }) only [group75SignExt24, group75Body24, row380PacketsDiv,

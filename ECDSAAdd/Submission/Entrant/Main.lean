@@ -15,13 +15,6 @@ import ECDSAAdd.Submission.Entrant.DeadCarry
 import ECDSAAdd.Framework.Cost
 import ECDSAAdd.Submission.Entrant.MainW3
 import ECDSAAdd.Submission.Entrant.MainT4
-
-/-!
-Modified (Dec 7, 2026; this project is licensed under the Apache License 2.0) for this entry, on kaankolcu's ef719e7a
-version of this file: the Rung-4 Toom-4 square runs dadon's 64ac5eb0 core with jungjipdo's last-bank split (in
-`MainT4.lean`) on kaankolcu's `cleanPool1005`; core 45,813 -> 45,221 T, square 46,835 -> 46,243 T (credit 1,669 -> 2,261);
-final bounds (2026660 -> 2026068, 1515417, 1518, 72000000).
--/
 set_option linter.constructorNameAsVariable false
 
 -- ==== room: Main lines 29609..29629 ====
@@ -14095,6 +14088,17 @@ private theorem pkt75_checks :
   refine ⟨by decide +kernel, by decide +kernel, by decide +kernel,
     by decide +kernel, by decide +kernel, by decide +kernel⟩
 
+private theorem otenF_false_basis_false (tag : Wire) (j : Nat) (H1 C1 T1 H2 C2 T2 : Program) (w : Wire)
+    (hfh : w ∉ wires (fieldHookExt24 tag j (StairArchiveNativeCut.leave false)))
+    (hct : ∀ m0 s0, (run (C2 ++ T2) m0 s0).basis w = false)
+    (m : List Bool) (s : State) :
+    (run (W4_Q1518_Walk380.AHF.otenF tag j false H1 C1 T1 H2 C2 T2) m s).basis w = false := by
+  rw [W4_Q1518_Walk380.AHF.otenF.eq_def, if_neg Bool.false_ne_true]
+  apply basis_false_of_append_right
+  apply basis_false_of_append_right
+  apply basis_false_of_append_right
+  exact basis_false_of_append_preserve hct (basis_false_preserved_of_not_mem w _ hfh)
+
 /-- Unconditional `basis 733 = false` immediately after `group75SignExt24 true`. -/
 theorem basis_733_false_after_group75 (m : List Bool) (s : State) :
     (run (group75SignExt24 true) m s).basis 733 = false := by
@@ -14172,19 +14176,54 @@ theorem basis_733_false_after_group75 (m : List Bool) (s : State) :
     exact h75_base m4 s4
   have h75_sten : ∀ m0 s0, (run (sten132 74 false) m0 s0).basis 733 = false := by
     intro m0 s0
-    have hsten_eq : sten132 74 false =
-        fieldHookExt24 archTag132 74 (StairArchiveNativeCut.enter false) ++
-        (rawPk132 (!false) (if false = true then 74 + 1 else 74) ++
-          (fieldHookExt24 archTag132 74 (StairArchiveNativeCut.shift false) ++
-            (rawPk132 (!false) (if false = true then 74 else 74 + 1) ++
-              fieldHookExt24 archTag132 74 (StairArchiveNativeCut.leave false)))) := by
-      rw [sten132.eq_def]
-    rw [hsten_eq]
-    apply basis_false_of_append_right; apply basis_false_of_append_right; apply basis_false_of_append_right
-    apply basis_false_of_append_preserve _
-      (basis_false_preserved_of_not_mem 733 _ (fieldHookExt24_not_mem_733 _ _ _ (by decide) pkt75_checks.2.2.2.1))
-    rw [show (!false) = true from rfl, show (if false = true then 74 else 74 + 1) = 75 from rfl]
-    exact h75_rawPk
+    have h75_midTail : ∀ ma sa, (run (W4_Q1518_Walk380.AHF.midRaw132 true 75 ++ Rolling1588.onPacket 75 FS2gFrame.tailL) ma sa).basis 681 = false := by
+      intro ma sa
+      have hclose : Rolling1588.onPacket 75 Rolling1588.e3 ++ Rolling1588.onPacket 75 FS2gFrame.tailL = Rolling1588.onPacket 75 Rolling1588.rawClose := by
+        simp only [Rolling1588.rawClose, Rolling1588.stageClose, FS2gFrame.tailL, Rolling1588.onPacket, renameProgram, List.map_append, List.append_assoc]
+      have hsplit : W4_Q1518_Walk380.AHF.midRaw132 true 75 ++ Rolling1588.onPacket 75 FS2gFrame.tailL =
+          ((Rolling1588.onPacket 75 Rolling1588.d3 ++
+            (RouteA.Rolling1588.rawCell true 75 3 ++ RouteA.Rolling1588.rawCell true 75 4 ++
+             Rolling1588.onPacket 75 (Rolling1588.rawTransition true 0) ++
+             RouteA.Rolling1588.rawCell true 75 4 ++ RouteA.Rolling1588.rawCell true 75 3 ++
+             Rolling1588.onPacket 75 (Rolling1588.rawTransition true 1))) ++
+           RouteA.Rolling1588.rawCell true 75 4) ++ Rolling1588.onPacket 75 Rolling1588.rawClose := by
+        rw [← hclose]; unfold W4_Q1518_Walk380.AHF.midRaw132; simp only [if_true, List.append_assoc]
+      rw [hsplit]
+      apply basis_false_of_append_preserve _ (fun m1 s1 h1 => basis_false_preserved_of_writesNot 681 _ m1 s1 h1 pkt75_checks.1) ma sa
+      apply basis_false_of_append_right
+      exact h75_cell
+    have h75_ct : ∀ ma sa, (run (W4_Q1518_Walk380.AHF.pkC132 true 75 ++ W4_Q1518_Walk380.AHF.pkT132 75) ma sa).basis 733 = false := by
+      intro ma sa
+      have hjoin : W4_Q1518_Walk380.AHF.pkC132 true 75 ++ W4_Q1518_Walk380.AHF.pkT132 75 =
+          W4_Q1518_Walk380.AHF.pkPiece132 75 (W4_Q1518_Walk380.AHF.midRaw132 true 75 ++ Rolling1588.onPacket 75 FS2gFrame.tailL) := by
+        simp only [W4_Q1518_Walk380.AHF.pkC132, W4_Q1518_Walk380.AHF.pkT132, W4_Q1518_Walk380.AHF.pkPiece132,
+          W4_Q1518_Walk380.AHF.pkI132, W4_Q1518_Walk380.AHF.rebindMany_app, renameProgram, List.map_append]
+      rw [hjoin]
+      unfold W4_Q1518_Walk380.AHF.pkPiece132 W4_Q1518_Walk380.AHF.pkI132
+      rw [rebindMany_eq_rename]
+      apply basis_false_of_rename_perm (Equiv.swap (base 760) WindowFieldCosts.signHost)
+      intro m1 s1
+      have hs0 : (Equiv.swap (base 760) WindowFieldCosts.signHost).symm 733 = 733 := by decide
+      rw [hs0]
+      apply basis_false_of_rename_perm (rebindPerm exclusiveRoles68 (hosts1518 132 false))
+      intro m2 s2
+      have hnotR : 733 ∉ exclusiveRoles68 := fun hm =>
+        (bne_iff_ne.mp (List.all_eq_true.mp pkt75_checks.2.1 733 hm)) rfl
+      have hnotH : 733 ∉ hosts1518 132 false := fun hm =>
+        (bne_iff_ne.mp (List.all_eq_true.mp pkt75_checks.2.2.1 733 hm)) rfl
+      rw [rebindPerm_symm_of_not_mem _ _ 733 hnotR hnotH]
+      apply basis_false_of_rename_inj (OB5.sig 511) (OB5.sig_injective 511 (by decide)) pkt75_checks.2.2.2.2.2
+      intro m3 s3
+      apply basis_false_of_rename_perm (shifted (rawPiExt24 75))
+      intro m4 s4
+      have hsPi : (shifted (rawPiExt24 75)).symm 733 = 681 :=
+        Equiv.symm_apply_eq _ |>.mpr pkt75_checks.2.2.2.2.1.symm
+      rw [hsPi]
+      exact h75_midTail m4 s4
+    rw [sten132.eq_def]
+    exact otenF_false_basis_false archTag132 74 _ _ _ _ _ _ 733
+      (fieldHookExt24_not_mem_733 _ _ _ (by decide) pkt75_checks.2.2.2.1)
+      (by rw [show (!false) = true from rfl, show (if false = true then 74 else 74 + 1) = 75 from rfl]; exact h75_ct) m0 s0
   have hord : ∀ A B, StairPacket.WindowFieldCosts.ordered true A B = A ++ B := fun A B => by
     rw [StairPacket.WindowFieldCosts.ordered.eq_def, if_pos rfl]
   rw [group75SignExt24.eq_def]
@@ -14405,20 +14444,106 @@ private theorem pkt84_checks :
     shifted (piExt24 84) 699 = 733 := by
   refine ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
 
+private theorem basis_733_false_of_ext24_midTail (d j : Nat) (hs : List Wire) (w0 : Nat)
+    (hlo : 6 ≤ d) (hhi : d ≤ 44)
+    (hlit : ∀ m s, (run (LiteralTop.program d (Q6EndpointCell.ports base (base 2409)) true) m s).basis w0 = false)
+    (hprep : writesNot w0 (BalancedCleanup.prepareSign (Q6EndpointCell.ports base (base 2409)).toLayout).reverse = true)
+    (hswap : writesNot w0 FrontierSW1591.swapBody = true)
+    (htwep : writesNot w0 (Rolling1588.onPacket j (ParityCodec5New.twist ++ Rolling1588.ep)) = true)
+    (hfix_mv : (Equiv.swap (base 760) (Q6EndpointCell.ports base (base 2409)).rmsb).symm w0 = w0)
+    (hfix_lw : (Equiv.swap (packetCarryExt24 j) (Rolling1588.g j 4)).symm w0 = w0)
+    (hfix_s2 : (Equiv.swap (base 719) (Rolling1588.s j 2)).symm w0 = w0)
+    (hne2409 : base 2409 ≠ w0) (hneg4 : Rolling1588.g j 4 ≠ w0)
+    (hpi : shifted (piExt24 j) w0 = 733)
+    (hnotR : 733 ∉ exclusiveRoles68.drop d) (hnotH : 733 ∉ hs)
+    (m : List Bool) (s : State) :
+    (run (W4_Q1518_Walk380.AHF.pkC24 (exclusiveRoles68.drop d) hs true d j ++
+      W4_Q1518_Walk380.AHF.pkT24 (exclusiveRoles68.drop d) hs j) m s).basis 733 = false := by
+  have hhalf : ∀ m0 s0, (run (half760OddLoan24 d true) m0 s0).basis w0 = false := by
+    intro m0 s0
+    have hhalf_eq : half760OddLoan24 d true =
+        ([Instr.X (base 2409)] ++ forwardLoan24 d (Q6EndpointCell.ports base (base 2409))) ++
+          [Instr.X (base 2409)] := by
+      rw [half760OddLoan24.eq_def]; dsimp only; rw [if_pos rfl]
+    rw [hhalf_eq, forwardLoan24.eq_def]
+    apply basis_false_of_append_preserve _
+      (fun m1 s1 h1 => basis_false_preserved_of_writesNot w0 _ m1 s1 h1
+        (by simp only [writesNot, Bool.and_true, bne_iff_ne]; exact hne2409)) m0 s0
+    apply basis_false_of_append_right
+    apply basis_false_of_append_preserve _
+      (fun m1 s1 h1 => basis_false_preserved_of_writesNot w0 _ m1 s1 h1 hprep)
+    apply basis_false_of_append_right
+    intro m1 s1
+    rw [Q6LifetimeResearch.move.eq_def, shortConstAddLoan24_eq_litTop d hlo hhi]
+    apply basis_false_of_rename_perm (Equiv.swap (base 760) (Q6EndpointCell.ports base (base 2409)).rmsb)
+    intro m2 s2
+    rw [hfix_mv]
+    exact hlit m2 s2
+  have hcell : ∀ m0 s0, (run (cellExt24 true d j 4 2) m0 s0).basis w0 = false := by
+    intro m0 s0
+    rw [cellExt24.eq_def, if_pos rfl]
+    apply basis_false_of_append_preserve _
+      (fun m1 s1 h1 => basis_false_preserved_of_writesNot w0 _ m1 s1 h1 (selW_writesNot _ _ _ _ hne2409 hswap)) m0 s0
+    intro m0' s0'
+    rw [halfWindowExt24.eq_def, ControlLoan1589.loanWindow.eq_def]
+    apply basis_false_of_append_preserve _
+      (fun m1 s1 h1 => basis_false_preserved_of_writesNot w0 _ m1 s1 h1
+        (by simp only [writesNot, Bool.and_true, bne_iff_ne]; exact hneg4)) m0' s0'
+    apply basis_false_of_append_right
+    apply basis_false_of_rename_perm (Equiv.swap (packetCarryExt24 j) (Rolling1588.g j 4))
+    intro m2 s2; rw [hfix_lw]
+    apply basis_false_of_rename_perm (Equiv.swap (base 719) (Rolling1588.s j 2))
+    intro m3 s3; rw [hfix_s2]
+    exact hhalf m3 s3
+  have hmidTail : ∀ m0 s0,
+      (run (W4_Q1518_Walk380.AHF.midExt24 true d j ++ Rolling1588.onPacket j FS2gFrame.tailL) m0 s0).basis w0 = false := by
+    intro m0 s0
+    have heq : W4_Q1518_Walk380.AHF.midExt24 true d j ++ Rolling1588.onPacket j FS2gFrame.tailL =
+        ((cellExt24 true d j 3 2 ++ cellExt24 true d j 4 2 ++ Rolling1588.onPacket j Rolling1588.bridge7 ++
+          cellExt24 true d j 4 2 ++ cellExt24 true d j 3 2 ++ Rolling1588.onPacket j Rolling1588.bridge5) ++
+         cellExt24 true d j 4 2) ++ Rolling1588.onPacket j (ParityCodec5New.twist ++ Rolling1588.ep) := by
+      unfold W4_Q1518_Walk380.AHF.midExt24 FS2gFrame.tailL
+      simp only [if_true, List.append_assoc]
+    rw [heq]
+    apply basis_false_of_append_preserve _
+      (fun m1 s1 h1 => basis_false_preserved_of_writesNot w0 _ m1 s1 h1 htwep) m0 s0
+    apply basis_false_of_append_right
+    exact hcell
+  have hjoin :
+      W4_Q1518_Walk380.AHF.pkC24 (exclusiveRoles68.drop d) hs true d j ++
+        W4_Q1518_Walk380.AHF.pkT24 (exclusiveRoles68.drop d) hs j =
+      StairLoan.rebindMany (exclusiveRoles68.drop d) hs
+        (renameProgram (OB5.sig 511) (renameProgram (shifted (piExt24 j))
+          (W4_Q1518_Walk380.AHF.midExt24 true d j ++ Rolling1588.onPacket j FS2gFrame.tailL))) := by
+    simp only [W4_Q1518_Walk380.AHF.pkC24, W4_Q1518_Walk380.AHF.pkT24,
+      W4_Q1518_Walk380.AHF.pkPiece24, W4_Q1518_Walk380.AHF.pkI24,
+      W4_Q1518_Walk380.AHF.rebindMany_app, renameProgram, List.map_append]
+  rw [hjoin, rebindMany_eq_rename]
+  apply basis_false_of_rename_perm (rebindPerm (exclusiveRoles68.drop d) hs)
+  intro m1 s1
+  rw [rebindPerm_symm_of_not_mem _ _ 733 hnotR hnotH]
+  apply basis_false_of_rename_inj (OB5.sig 511) (OB5.sig_injective 511 (by decide)) pkt75_checks.2.2.2.2.2
+  intro m2 s2
+  apply basis_false_of_rename_perm (shifted (piExt24 j))
+  intro m3 s3
+  have hsPi : (shifted (piExt24 j)).symm 733 = w0 := Equiv.symm_apply_eq _ |>.mpr hpi.symm
+  rw [hsPi]
+  exact hmidTail m3 s3
+
 /-- Unconditional `basis 733 = false` immediately after `row380PacketsDiv`. -/
 theorem basis_733_false_after_row380PacketsDiv (m : List Bool) (s : State) :
     (run row380PacketsDiv m s).basis 733 = false := by
-  have h81 : ∀ m0 s0, (run (rowGroupExt24 true 102 true 81 1) m0 s0).basis 733 = false := by
+  have h81 : ∀ m0 s0,
+      (run (W4_Q1518_Walk380.AHF.pkC24 (exclusiveRoles68.drop (depth1518 102 true)) (hosts1518 102 true) true (depth1518 102 true) 81 ++
+        W4_Q1518_Walk380.AHF.pkT24 (exclusiveRoles68.drop (depth1518 102 true)) (hosts1518 102 true) 81) m0 s0).basis 733 = false := by
     intro m0 s0
-    rw [rowGroupExt24.eq_def]
     have hd : depth1518 102 true = 15 := rfl
     rw [hd]
-    have hnotR : 733 ∉ exclusiveRoles68.drop 15 := fun hm => by
-      have hm0 := List.mem_of_mem_drop hm
-      exact (bne_iff_ne.mp (List.all_eq_true.mp pkt75_checks.2.1 733 hm0)) rfl
+    have hnotR : 733 ∉ exclusiveRoles68.drop 15 := fun hm =>
+      (bne_iff_ne.mp (List.all_eq_true.mp pkt75_checks.2.1 733 (List.mem_of_mem_drop hm))) rfl
     have hnotH : 733 ∉ hosts1518 102 true := fun hm =>
       (bne_iff_ne.mp (List.all_eq_true.mp pkt81_checks.2.1 733 hm)) rfl
-    exact basis_733_false_of_ext24_packet 15 81 (hosts1518 102 true) 693 (by decide) (by decide)
+    exact basis_733_false_of_ext24_midTail 15 81 (hosts1518 102 true) 693 (by decide) (by decide)
       litTop15_basis_693 shared_cell_suffix_writesNot.2.1 shared_cell_suffix_writesNot.2.2.2.2.1
       pkt81_checks.1 (by decide) (by decide) (by decide) (by decide) (by decide)
       pkt81_checks.2.2.2 hnotR hnotH m0 s0
@@ -14426,34 +14551,25 @@ theorem basis_733_false_after_row380PacketsDiv (m : List Bool) (s : State) :
   apply basis_false_of_append_preserve _ (basis_733_preserved_signBracketPay _) m s
   apply basis_false_of_append_right
   intro m0 s0
-  have hoten_eq : oten102 80 false =
-      fieldHookExt24 tagHost102 80 (StairArchiveNativeCut.enter false) ++
-      (rowGroupExt24 (!false) 102 true (if false = true then 80 + 1 else 80) 1 ++
-        (fieldHookExt24 tagHost102 80 (StairArchiveNativeCut.shift false) ++
-          (rowGroupExt24 (!false) 102 true (if false = true then 80 else 80 + 1) 1 ++
-            fieldHookExt24 tagHost102 80 (StairArchiveNativeCut.leave false)))) := by
-    rw [oten102.eq_def]
-  rw [hoten_eq]
-  apply basis_false_of_append_right; apply basis_false_of_append_right; apply basis_false_of_append_right
-  apply basis_false_of_append_preserve _
-    (basis_false_preserved_of_not_mem 733 _ (fieldHookExt24_not_mem_733 _ _ _ (by decide) pkt81_checks.2.2.1))
-  rw [show (!false) = true from rfl, show (if false = true then 80 else 80 + 1) = 81 from rfl]
-  exact h81
+  rw [oten102.eq_def, W4_Q1518_Walk380.AHF.otenP24.eq_def]
+  exact otenF_false_basis_false tagHost102 80 _ _ _ _ _ _ 733
+    (fieldHookExt24_not_mem_733 _ _ _ (by decide) pkt81_checks.2.2.1)
+    (by rw [show (!false) = true from rfl, show (if false = true then 80 else 80 + 1) = 81 from rfl]; exact h81) m0 s0
 
 /-- Unconditional `basis 733 = false` immediately after `row410PacketsDiv_PC`. -/
 theorem basis_733_false_after_row410PacketsDiv_PC (m : List Bool) (s : State) :
     (run row410PacketsDiv_PC m s).basis 733 = false := by
-  have h84 : ∀ m0 s0, (run (rowGroupExt24 true 87 true 84 1) m0 s0).basis 733 = false := by
+  have h84 : ∀ m0 s0,
+      (run (W4_Q1518_Walk380.AHF.pkC24 (exclusiveRoles68.drop (depth1518 87 true)) (hosts1518 87 true) true (depth1518 87 true) 84 ++
+        W4_Q1518_Walk380.AHF.pkT24 (exclusiveRoles68.drop (depth1518 87 true)) (hosts1518 87 true) 84) m0 s0).basis 733 = false := by
     intro m0 s0
-    rw [rowGroupExt24.eq_def]
     have hd : depth1518 87 true = 24 := rfl
     rw [hd]
-    have hnotR : 733 ∉ exclusiveRoles68.drop 24 := fun hm => by
-      have hm0 := List.mem_of_mem_drop hm
-      exact (bne_iff_ne.mp (List.all_eq_true.mp pkt75_checks.2.1 733 hm0)) rfl
+    have hnotR : 733 ∉ exclusiveRoles68.drop 24 := fun hm =>
+      (bne_iff_ne.mp (List.all_eq_true.mp pkt75_checks.2.1 733 (List.mem_of_mem_drop hm))) rfl
     have hnotH : 733 ∉ hosts1518 87 true := fun hm =>
       (bne_iff_ne.mp (List.all_eq_true.mp pkt84_checks.2.1 733 hm)) rfl
-    exact basis_733_false_of_ext24_packet 24 84 (hosts1518 87 true) 699 (by decide) (by decide)
+    exact basis_733_false_of_ext24_midTail 24 84 (hosts1518 87 true) 699 (by decide) (by decide)
       litTop24_basis_699 shared_cell_suffix_writesNot.2.2.1 shared_cell_suffix_writesNot.2.2.2.2.2
       pkt84_checks.1 (by decide) (by decide) (by decide) (by decide) (by decide)
       pkt84_checks.2.2.2 hnotR hnotH m0 s0
@@ -14461,19 +14577,10 @@ theorem basis_733_false_after_row410PacketsDiv_PC (m : List Bool) (s : State) :
   apply basis_false_of_append_preserve _ (basis_733_preserved_signBracketPay _) m s
   apply basis_false_of_append_right
   intro m0 s0
-  have hoten_eq : oten87_24 83 false =
-      fieldHookExt24 tagHost87 83 (StairArchiveNativeCut.enter false) ++
-      (rowGroupExt24 (!false) 87 true (if false = true then 83 + 1 else 83) 1 ++
-        (fieldHookExt24 tagHost87 83 (StairArchiveNativeCut.shift false) ++
-          (rowGroupExt24 (!false) 87 true (if false = true then 83 else 83 + 1) 1 ++
-            fieldHookExt24 tagHost87 83 (StairArchiveNativeCut.leave false)))) := by
-    rw [oten87_24.eq_def]
-  rw [hoten_eq]
-  apply basis_false_of_append_right; apply basis_false_of_append_right; apply basis_false_of_append_right
-  apply basis_false_of_append_preserve _
-    (basis_false_preserved_of_not_mem 733 _ (fieldHookExt24_not_mem_733 _ _ _ (by decide) pkt84_checks.2.2.1))
-  rw [show (!false) = true from rfl, show (if false = true then 83 else 83 + 1) = 84 from rfl]
-  exact h84
+  rw [oten87_24.eq_def, W4_Q1518_Walk380.AHF.otenP24.eq_def]
+  exact otenF_false_basis_false tagHost87 83 _ _ _ _ _ _ 733
+    (fieldHookExt24_not_mem_733 _ _ _ (by decide) pkt84_checks.2.2.1)
+    (by rw [show (!false) = true from rfl, show (if false = true then 83 else 83 + 1) = 84 from rfl]; exact h84) m0 s0
 
 /-! ### Structural `basis 733 = false` preservation through `unpack380BodyG0_S`, `unpack410BodyG0_S`, `unpack425BodyG0` -/
 
@@ -17199,13 +17306,13 @@ private theorem oten24_tag_conj_step (tag : Wire) (j : Nat) (hj : j ∈ bankIds)
 
 
 private theorem oten102_expand (j : Nat) (rev : Bool) :
-    oten102 j rev =
+    oten102Stock j rev =
       fieldHookExt24 tagHost102 j (StairArchiveNativeCut.enter rev) ++
         (rowGroupExt24 (!rev) 102 true (if rev then j + 1 else j) 1 ++
           (fieldHookExt24 tagHost102 j (StairArchiveNativeCut.shift rev) ++
             (rowGroupExt24 (!rev) 102 true (if rev then j else j + 1) 1 ++
               fieldHookExt24 tagHost102 j (StairArchiveNativeCut.leave rev)))) := by
-  unfold oten102
+  unfold oten102Stock
   rfl
 
 
@@ -18445,82 +18552,162 @@ private theorem hten_step380A
   have hkk2 : (if rev then j else j + 1) = 77 ∨ (if rev then j else j + 1) = 78 ∨
       (if rev then j else j + 1) = 80 ∨ (if rev then j else j + 1) = 81 := by
     rcases hj with rfl | rfl <;> cases rev <;> simp
-  have hstep0 := oten24_tag_conj_step tagHost102 j hjb rev P1 P2 rows code (rb j hjb) mt st
-    (patchW rf)
-    hft_p hcode
-    (frame_patchW j hj _ _ rf (by
-      rw [← hbefore]
-      exact WindowFieldView.osee j _ x (rows j) hjb (rb j hjb) origin ctx tr (history j hjb) rf hct.ocut))
-    (by
-      rw [orefMiddle_patchW j hj rev m_ten rf]
-      exact frame_patchW j hj _ _ _ (by
-        rw [← hmiddle]
-        exact WindowFieldView.osee j _ x (rows j) hjb (rb j hjb) origin ctx tr (history j hjb) _ hmid_cut.ocut))
-    (by
-      rw [orefExit_patchW j hj rev m_ten rf]
-      exact frame_patchW j hj _ _ _ (by
-        rw [← hafter]
-        exact WindowFieldView.osee j _ x (rows j) hjb (rb j hjb) origin ctx tr (history j hjb) _ hexit_cut.ocut))
-    htag_ne720 htag_off htag_not_scr h720_not_scr hscr_not_banks
-    (hfutA tagHost102 htag_mem)
-    (by rw [htag_eq]; exact patchW_1648 rf)
-    (patchW_false_of_false rf (base 720) hct.ocut.1)
-    (fun p hp =>
-      let ⟨u1, hu1, e1⟩ := (hscr_zr p hp).1
-      let ⟨u2, hu2, e2⟩ := (hscr_zr p hp).2
-      ⟨patchW_false_of_false rf p.1 (e1 ▸ hct.zeroReg u1 hu1),
-       patchW_false_of_false rf p.2 (e2 ▸ hct.zeroReg u2 hu2)⟩)
+  -- FS-2g AHF call-site bridge (`W4_Q1518_Sem380`, banks 77 & 80 × both passes)
+  have hP1_r_w : ∀ m1 n1, run P1 m1 (patchW rf) = run (WindowFieldCosts.ofirst j rev) n1 (patchW rf) :=
+    fun m1 n1 => rowPk102_run_eq_patchW (!rev) true _
+      (by rcases hj with rfl | rfl <;> cases rev <;> decide)
+      (by rcases hj with rfl | rfl <;> cases rev <;> decide)
+      origin ctx en rf m1 n1
+      (by cases rev <;> simpa [show j + 1 + 1 = j + 2 by omega] using hct) hrf0 hfut_p
+  have hP2_r_w : ∀ m2 n2, run P2 m2 (orefMiddle j rev m_ten (patchW rf)) =
+      run (WindowFieldCosts.osecond j rev) n2 (orefMiddle j rev m_ten (patchW rf)) := fun m2 n2 => by
+    rw [orefMiddle_patchW j hj rev m_ten rf]
+    exact rowPk102_run_eq_patchW (!rev) true _
+      (by rcases hj with rfl | rfl <;> cases rev <;> decide)
+      (by rcases hj with rfl | rfl <;> cases rev <;> decide)
+      origin ctx en _ m2 n2
+      (by cases rev <;> simpa [show j + 1 + 1 = j + 2 by omega] using hmid_cut)
+      hmid_sign0 hfut_mid_p
+  have hP1_av_w : base 720 ∉ wires P1 ∧ tagHost102 ∉ wires P1 :=
     ⟨rowPk102_avoids_720 (!rev) _ (by rcases hj with rfl | rfl <;> cases rev <;> decide)
        (by rcases hj with rfl | rfl <;> cases rev <;> decide),
      htag_one _ (by rcases hj with rfl | rfl <;> cases rev <;> decide)
        (by rcases hj with rfl | rfl <;> cases rev <;> decide) hkk1⟩
+  have hP2_av_w : base 720 ∉ wires P2 ∧ tagHost102 ∉ wires P2 :=
     ⟨rowPk102_avoids_720 (!rev) _ (by rcases hj with rfl | rfl <;> cases rev <;> decide)
        (by rcases hj with rfl | rfl <;> cases rev <;> decide),
      htag_one _ (by rcases hj with rfl | rfl <;> cases rev <;> decide)
        (by rcases hj with rfl | rfl <;> cases rev <;> decide) hkk2⟩
-    (fun q hs => saved_avoid_row102 rev j hj rev q hs)
-    (by
-      intro q hs
-      have h := saved_avoid_row102 rev j hj (!rev) q hs
-      cases rev <;> simpa using h)
+  have hP1_safe_w : ∀ q ∈ (StairArchiveInactive.savedSites j rev).toFinset, q ∉ wires P1 :=
+    fun q hs => saved_avoid_row102 rev j hj rev q hs
+  have hP2_safe_w : ∀ q ∈ (StairArchiveInactive.savedSites j (!rev)).toFinset, q ∉ wires P2 := by
+    intro q hs
+    have h := saved_avoid_row102 rev j hj (!rev) q hs
+    cases rev <;> simpa using h
+  have hscr0_w : ∀ p ∈ archiveScratchSwapPairs24, (patchW rf).basis p.1 = false ∧ (patchW rf).basis p.2 = false :=
+    fun p hp =>
+      let ⟨u1, hu1, e1⟩ := (hscr_zr p hp).1
+      let ⟨u2, hu2, e2⟩ := (hscr_zr p hp).2
+      ⟨patchW_false_of_false rf p.1 (e1 ▸ hct.zeroReg u1 hu1),
+       patchW_false_of_false rf p.2 (e2 ▸ hct.zeroReg u2 hu2)⟩
+  have hmid_scr_w : ∀ p ∈ archiveScratchSwapPairs24,
+      (orefMiddle j rev m_ten (patchW rf)).basis p.1 = false ∧
+      (orefMiddle j rev m_ten (patchW rf)).basis p.2 = false := fun p hp => by
+    rw [orefMiddle_patchW j hj rev m_ten rf]
+    let ⟨u1, hu1, e1⟩ := (hscr_zr p hp).1
+    let ⟨u2, hu2, e2⟩ := (hscr_zr p hp).2
+    exact ⟨patchW_false_of_false _ p.1 (e1 ▸ hmid_cut.zeroReg u1 hu1),
+           patchW_false_of_false _ p.2 (e2 ▸ hmid_cut.zeroReg u2 hu2)⟩
+  have hend_scr_w : ∀ p ∈ archiveScratchSwapPairs24,
+      (orefExit j rev m_ten (patchW rf)).basis p.1 = false ∧
+      (orefExit j rev m_ten (patchW rf)).basis p.2 = false := fun p hp => by
+    rw [orefExit_patchW j hj rev m_ten rf]
+    let ⟨u1, hu1, e1⟩ := (hscr_zr p hp).1
+    let ⟨u2, hu2, e2⟩ := (hscr_zr p hp).2
+    exact ⟨patchW_false_of_false _ p.1 (e1 ▸ hexit_cut.zeroReg u1 hu1),
+           patchW_false_of_false _ p.2 (e2 ▸ hexit_cut.zeroReg u2 hu2)⟩
+  have hfr_bef_w : StairArchiveNativeCut.frame j (rows j) (StairArchiveNativeCut.canonical (!rev) (!rev)) (patchW rf) :=
+    frame_patchW j hj _ _ rf (by
+      rw [← hbefore]
+      exact WindowFieldView.osee j _ x (rows j) hjb (rb j hjb) origin ctx tr (history j hjb) rf hct.ocut)
+  have hfr_mid_w : StairArchiveNativeCut.frame j (rows j) StairArchiveNativeCut.middle (orefMiddle j rev m_ten (patchW rf)) := by
+    rw [orefMiddle_patchW j hj rev m_ten rf]
+    exact frame_patchW j hj _ _ _ (by
+      rw [← hmiddle]
+      exact WindowFieldView.osee j _ x (rows j) hjb (rb j hjb) origin ctx tr (history j hjb) _ hmid_cut.ocut)
+  have hfr_aft_w : StairArchiveNativeCut.frame j (rows j) (StairArchiveNativeCut.canonical rev rev) (orefExit j rev m_ten (patchW rf)) := by
+    rw [orefExit_patchW j hj rev m_ten rf]
+    exact frame_patchW j hj _ _ _ (by
+      rw [← hafter]
+      exact WindowFieldView.osee j _ x (rows j) hjb (rb j hjb) origin ctx tr (history j hjb) _ hexit_cut.ocut)
+  have hfacts102 := FS2gZero8.ahf_facts_102 j hj
+  let R102 := exclusiveRoles68.drop (depth1518 102 true)
+  let H102 := hosts1518 102 true
+  let d102 := depth1518 102 true
+  have hsp102 : ∀ k, rowGroupExt24 (!rev) 102 true k 1 =
+      FS2gZero8.pkH24 R102 H102 k ++ FS2gZero8.pkC24 R102 H102 (!rev) d102 k ++ FS2gZero8.pkT24 R102 H102 k :=
+    fun k => (FS2gZero8.rowGroupExt24_one_eq (!rev) 102 true k).trans (FS2gZero8.packetExt24_split R102 H102 (!rev) d102 k)
+  obtain ⟨mStock, hrun_eq⟩ := FS2gCalls.otenF_run_eq_stock_of_fits tagHost102 (Or.inr (Or.inl rfl)) j hjb rev
+    (FS2gZero8.pkH24 R102 H102 (if rev then j + 1 else j))
+    (FS2gZero8.pkC24 R102 H102 (!rev) d102 (if rev then j + 1 else j))
+    (FS2gZero8.pkT24 R102 H102 (if rev then j + 1 else j))
+    (FS2gZero8.pkH24 R102 H102 (if rev then j else j + 1))
+    (FS2gZero8.pkC24 R102 H102 (!rev) d102 (if rev then j else j + 1))
+    (FS2gZero8.pkT24 R102 H102 (if rev then j else j + 1))
+    rows code (rb j hjb) mt m_ten st (patchW rf) hft_p hcode hfr_bef_w hfr_mid_w hfr_aft_w
+    htag_ne720 htag_off htag_not_scr h720_not_scr hscr_not_banks (hfutA tagHost102 htag_mem) hscr0_w
+    (by simpa only [P1, hsp102] using hP1_av_w)
+    (by simpa only [P2, hsp102] using hP2_av_w)
+    (by simpa only [P1, hsp102] using hP1_safe_w)
+    (by simpa only [P2, hsp102] using hP2_safe_w)
+    (by simpa only [← hsp102] using hfoot (if rev then j + 1 else j) (by cases rev <;> simp))
+    (by simpa only [← hsp102] using hfoot (if rev then j else j + 1) (by cases rev <;> simp))
+    (by simpa only [P1, hsp102] using hP1_r_w)
+    (by simpa only [P2, hsp102] using hP2_r_w)
+    hmid_scr_w hend_scr_w
+    (by cases rev <;> simpa only [Bool.false_eq_true, ↓reduceIte] using hfacts102.1)
+    (by cases rev <;> simpa only [Bool.false_eq_true, ↓reduceIte] using hfacts102.2.1)
+    (fun q hq => by
+      have hq' : q ∈ [FS2gZero8.zw (FS2gZero8.pkH24 R102 H102 j) 0, FS2gZero8.zw (FS2gZero8.pkH24 R102 H102 (j + 1)) 0,
+          FS2gZero8.zw (FS2gZero8.pkH24 R102 H102 j) 3, FS2gZero8.zw (FS2gZero8.pkH24 R102 H102 (j + 1)) 3] := by
+        cases rev
+        · simp only [Bool.false_eq_true, ↓reduceIte, List.mem_cons, List.not_mem_nil, or_false] at hq ⊢
+          rcases hq with rfl | rfl | rfl | rfl
+          · exact Or.inl rfl
+          · exact Or.inr (Or.inl rfl)
+          · exact Or.inr (Or.inr (Or.inl rfl))
+          · exact Or.inr (Or.inr (Or.inr rfl))
+        · simp only [↓reduceIte, List.mem_cons, List.not_mem_nil, or_false] at hq ⊢
+          rcases hq with rfl | rfl | rfl | rfl
+          · exact Or.inr (Or.inl rfl)
+          · exact Or.inl rfl
+          · exact Or.inr (Or.inr (Or.inr rfl))
+          · exact Or.inr (Or.inr (Or.inl rfl))
+      obtain ⟨u, hu, rfl⟩ := hfacts102.2.2 q hq'
+      refine ⟨patchW_false_of_false rf _ (hct.zeroReg u hu), ?_, ?_⟩
+      · rw [orefMiddle_patchW j hj rev m_ten rf]; exact patchW_false_of_false _ _ (hmid_cut.zeroReg u hu)
+      · rw [orefExit_patchW j hj rev m_ten rf]; exact patchW_false_of_false _ _ (hexit_cut.zeroReg u hu))
+  have hmid_tape_eq : orefMiddle j rev (otenRefTape tagHost102 j rev P1 P2 mStock) (patchW rf) =
+      orefMiddle j rev m_ten (patchW rf) := by
+    unfold StairArchiveTen.orefMiddle
+    exact (hP1_r_w [] _).symm.trans (hP1_r_w [] _)
+  have hexit_tape_eq : orefExit j rev (otenRefTape tagHost102 j rev P1 P2 mStock) (patchW rf) =
+      orefExit j rev m_ten (patchW rf) := by
+    unfold StairArchiveTen.orefExit
+    rw [hmid_tape_eq]
+    exact (hP2_r_w [] _).symm.trans (hP2_r_w [] _)
+  have hstep0 := oten24_tag_conj_step tagHost102 j hjb rev P1 P2 rows code (rb j hjb) mStock st
+    (patchW rf)
+    hft_p hcode hfr_bef_w (hmid_tape_eq.symm ▸ hfr_mid_w) (hexit_tape_eq.symm ▸ hfr_aft_w)
+    htag_ne720 htag_off htag_not_scr h720_not_scr hscr_not_banks
+    (hfutA tagHost102 htag_mem)
+    (by rw [htag_eq]; exact patchW_1648 rf)
+    (patchW_false_of_false rf (base 720) hct.ocut.1)
+    hscr0_w hP1_av_w hP2_av_w hP1_safe_w hP2_safe_w
     (hfoot (if rev then j + 1 else j) (by cases rev <;> simp))
     (hfoot (if rev then j else j + 1) (by cases rev <;> simp))
-    (fun m1 n1 => rowPk102_run_eq_patchW (!rev) true _
-      (by rcases hj with rfl | rfl <;> cases rev <;> decide)
-      (by rcases hj with rfl | rfl <;> cases rev <;> decide)
-      origin ctx en rf m1 n1
-      (by
-        cases rev
-        · simpa using hct
-        · simpa [show j + 1 + 1 = j + 2 by omega] using hct) hrf0 hfut_p)
-    (fun m2 n2 => by
-      rw [orefMiddle_patchW j hj rev m_ten rf]
-      exact rowPk102_run_eq_patchW (!rev) true _
-        (by rcases hj with rfl | rfl <;> cases rev <;> decide)
-        (by rcases hj with rfl | rfl <;> cases rev <;> decide)
-        origin ctx en _ m2 n2
-        (by cases rev <;> simpa [show j + 1 + 1 = j + 2 by omega] using hmid_cut)
-        hmid_sign0 hfut_mid_p)
-    (fun p hp => by
-      rw [orefMiddle_patchW j hj rev m_ten rf]
-      let ⟨u1, hu1, e1⟩ := (hscr_zr p hp).1
-      let ⟨u2, hu2, e2⟩ := (hscr_zr p hp).2
-      exact ⟨patchW_false_of_false _ p.1 (e1 ▸ hmid_cut.zeroReg u1 hu1),
-             patchW_false_of_false _ p.2 (e2 ▸ hmid_cut.zeroReg u2 hu2)⟩)
+    hP1_r_w (by rw [hmid_tape_eq]; exact hP2_r_w)
+    (by rw [hmid_tape_eq]; exact hmid_scr_w)
     (by
-      rw [orefExit_patchW j hj rev m_ten rf]
+      rw [hexit_tape_eq, orefExit_patchW j hj rev m_ten rf]
       refine ⟨by rw [htag_eq]; exact patchW_1648 _,
         patchW_false_of_false _ (base 720) hexit_cut.ocut.1,
-        fun p hp => ?_⟩
-      let ⟨u1, hu1, e1⟩ := (hscr_zr p hp).1
-      let ⟨u2, hu2, e2⟩ := (hscr_zr p hp).2
-      exact ⟨patchW_false_of_false _ p.1 (e1 ▸ hexit_cut.zeroReg u1 hu1),
-             patchW_false_of_false _ p.2 (e2 ▸ hexit_cut.zeroReg u2 hu2)⟩)
+        fun p hp => by rw [← orefExit_patchW j hj rev m_ten rf]; exact hend_scr_w p hp⟩)
   have hstep_p : Fits rows (WindowFieldMask.update code j
       (StairArchiveRelease.outputCols (StairArchiveNativeCut.leave rev)))
       (run (oten102 j rev) mt st) (patchW (orefExit j rev m_ten rf)) := by
-    rw [← orefExit_patchW j hj rev m_ten rf]
-    simpa [P1, P2, ← oten102_expand] using hstep0
+    rw [hexit_tape_eq, orefExit_patchW j hj rev m_ten rf] at hstep0
+    have hrun_eq' : run (oten102 j rev) mt st =
+        run (fieldHookExt24 tagHost102 j (StairArchiveNativeCut.enter rev) ++
+          (P1 ++ (fieldHookExt24 tagHost102 j (StairArchiveNativeCut.shift rev) ++
+            (P2 ++ fieldHookExt24 tagHost102 j (StairArchiveNativeCut.leave rev))))) mStock st := by
+      rw [FS2gZero8.oten102_eq_oten102F]
+      unfold FS2gZero8.oten102F FS2gZero8.otenP24
+      dsimp only [P1, P2]
+      rw [hsp102 (if rev then j + 1 else j), hsp102 (if rev then j else j + 1)]
+      exact hrun_eq
+    rw [hrun_eq']
+    exact hstep0
   have hstep : Fits rows (WindowFieldMask.update code j
       (StairArchiveRelease.outputCols (StairArchiveNativeCut.leave rev)))
       (run (oten102 j rev) mt st) (orefExit j rev m_ten rf) :=
@@ -21807,13 +21994,13 @@ private theorem oten24_tag_conj_step (tag : Wire) (j : Nat) (hj : j ∈ bankIds)
     rw [hsw_q]; exact hten.bytes bk hbk i hi
 
 private theorem oten87_24_expand (j : Nat) (rev : Bool) :
-    oten87_24 j rev =
+    oten87_24Stock j rev =
       fieldHookExt24 tagHost87 j (StairArchiveNativeCut.enter rev) ++
         (rowGroupExt24 (!rev) 87 true (if rev then j + 1 else j) 1 ++
           (fieldHookExt24 tagHost87 j (StairArchiveNativeCut.shift rev) ++
             (rowGroupExt24 (!rev) 87 true (if rev then j else j + 1) 1 ++
               fieldHookExt24 tagHost87 j (StairArchiveNativeCut.leave rev)))) := by
-  simp only [oten87_24]
+  simp only [oten87_24Stock]
 
 theorem row410_step_fits (d : Bool) (x : Nat) (rows : Nat → Nat)
     (rb : ∀ j ∈ WindowFieldMask.bankIds, rows j < 63145) (origin : BasisState)
@@ -22359,51 +22546,117 @@ theorem row410_step_fits (d : Bool) (x : Nat) (rows : Nat → Nat)
     have hafter : WindowFieldView.boundaryCols j (if !rev then j + 2 else j) =
         StairArchiveNativeCut.canonical rev rev := by
       cases rev <;> rfl
-    have hstep0 := oten24_tag_conj_step tagHost87 j hj rev P1 P2 rows code (rb j hj) mt st rf hft
-      hcode
-      (by rw [← hbefore]; exact (WindowFieldView.osee j _ x (rows j) hj (rb j hj) origin ctx tr
-        (history j hj) rf hct.ocut))
-      (by rw [← hmiddle]; exact (WindowFieldView.osee j _ x (rows j) hj (rb j hj) origin ctx tr
-        (history j hj) _ hmid_cut.ocut))
-      (by rw [← hafter]; exact (WindowFieldView.osee j _ x (rows j) hj (rb j hj) origin ctx tr
-        (history j hj) _ hexit_cut.ocut))
+    -- FS-2g AHF call-site bridge (`W4_Q1518_Sem410`, bank 83 × both passes)
+    have hfr_bef_w : StairArchiveNativeCut.frame j (rows j) (StairArchiveNativeCut.canonical (!rev) (!rev)) rf := by
+      rw [← hbefore]; exact WindowFieldView.osee j _ x (rows j) hj (rb j hj) origin ctx tr (history j hj) rf hct.ocut
+    have hfr_mid_w : StairArchiveNativeCut.frame j (rows j) StairArchiveNativeCut.middle (orefMiddle j rev m_ten rf) := by
+      rw [← hmiddle]; exact WindowFieldView.osee j _ x (rows j) hj (rb j hj) origin ctx tr (history j hj) _ hmid_cut.ocut
+    have hfr_aft_w : StairArchiveNativeCut.frame j (rows j) (StairArchiveNativeCut.canonical rev rev) (orefExit j rev m_ten rf) := by
+      rw [← hafter]; exact WindowFieldView.osee j _ x (rows j) hj (rb j hj) origin ctx tr (history j hj) _ hexit_cut.ocut
+    have hscr0_w : ∀ p ∈ archiveScratchSwapPairs24, rf.basis p.1 = false ∧ rf.basis p.2 = false := fun p hp =>
+      let ⟨u1, hu1, e1⟩ := (hscr_zr p hp).1; let ⟨u2, hu2, e2⟩ := (hscr_zr p hp).2
+      ⟨e1 ▸ hct.zeroReg u1 hu1, e2 ▸ hct.zeroReg u2 hu2⟩
+    have hmid_scr_w : ∀ p ∈ archiveScratchSwapPairs24,
+        (orefMiddle j rev m_ten rf).basis p.1 = false ∧ (orefMiddle j rev m_ten rf).basis p.2 = false := fun p hp =>
+      let ⟨u1, hu1, e1⟩ := (hscr_zr p hp).1; let ⟨u2, hu2, e2⟩ := (hscr_zr p hp).2
+      ⟨e1 ▸ hmid_cut.zeroReg u1 hu1, e2 ▸ hmid_cut.zeroReg u2 hu2⟩
+    have hend_scr_w : ∀ p ∈ archiveScratchSwapPairs24,
+        (orefExit j rev m_ten rf).basis p.1 = false ∧ (orefExit j rev m_ten rf).basis p.2 = false := fun p hp =>
+      let ⟨u1, hu1, e1⟩ := (hscr_zr p hp).1; let ⟨u2, hu2, e2⟩ := (hscr_zr p hp).2
+      ⟨e1 ▸ hexit_cut.zeroReg u1 hu1, e2 ▸ hexit_cut.zeroReg u2 hu2⟩
+    have hP1_av_w : base 720 ∉ wires P1 ∧ tagHost87 ∉ wires P1 :=
+      ⟨rowPk24_avoids_720 (!rev) _ (by cases rev <;> simp <;> omega) (by cases rev <;> simp <;> omega),
+       htag_av_pk (!rev) _ (by cases rev <;> simp <;> omega) (by cases rev <;> simp <;> omega)⟩
+    have hP2_av_w : base 720 ∉ wires P2 ∧ tagHost87 ∉ wires P2 :=
+      ⟨rowPk24_avoids_720 (!rev) _ (by cases rev <;> simp <;> omega) (by cases rev <;> simp <;> omega),
+       htag_av_pk (!rev) _ (by cases rev <;> simp <;> omega) (by cases rev <;> simp <;> omega)⟩
+    have hP2_safe_w : ∀ q ∈ others j ∪ (StairArchiveInactive.savedSites j (!rev)).toFinset, q ∉ wires P2 := by
+      dsimp only [P2]; have h := hP_safe (!rev); cases rev <;> simpa using h
+    have hP1_r_w : ∀ m1 n1, run P1 m1 rf = run (WindowFieldCosts.ofirst j rev) n1 rf := fun m1 n1 =>
+      rowGroupExt24_87_run_eq (!rev) true _ (by cases rev <;> simp <;> omega) (by cases rev <;> simp <;> omega)
+        origin ctx en rf m1 n1 (by cases rev <;> simpa [show j + 1 + 1 = j + 2 by omega] using hct) hrf0
+    have hP2_r_w : ∀ m2 n2, run P2 m2 (orefMiddle j rev m_ten rf) =
+        run (WindowFieldCosts.osecond j rev) n2 (orefMiddle j rev m_ten rf) := fun m2 n2 =>
+      rowGroupExt24_87_run_eq (!rev) true _ (by cases rev <;> simp <;> omega) (by cases rev <;> simp <;> omega)
+        origin ctx en _ m2 n2 (by cases rev <;> simpa [show j + 1 + 1 = j + 2 by omega] using hmid_cut) hmid_sign0
+    have hfacts87 := FS2gZero8.ahf_facts_87
+    let R87 := exclusiveRoles68.drop (depth1518 87 true)
+    let H87 := hosts1518 87 true
+    let d87 := depth1518 87 true
+    have hsp87 : ∀ k, rowGroupExt24 (!rev) 87 true k 1 =
+        FS2gZero8.pkH24 R87 H87 k ++ FS2gZero8.pkC24 R87 H87 (!rev) d87 k ++ FS2gZero8.pkT24 R87 H87 k :=
+      fun k => (FS2gZero8.rowGroupExt24_one_eq (!rev) 87 true k).trans (FS2gZero8.packetExt24_split R87 H87 (!rev) d87 k)
+    obtain ⟨mStock, hrun_eq⟩ := FS2gCalls.otenF_run_eq_stock_of_fits tagHost87 (Or.inr (Or.inr rfl)) j hj rev
+      (FS2gZero8.pkH24 R87 H87 (if rev then j + 1 else j))
+      (FS2gZero8.pkC24 R87 H87 (!rev) d87 (if rev then j + 1 else j))
+      (FS2gZero8.pkT24 R87 H87 (if rev then j + 1 else j))
+      (FS2gZero8.pkH24 R87 H87 (if rev then j else j + 1))
+      (FS2gZero8.pkC24 R87 H87 (!rev) d87 (if rev then j else j + 1))
+      (FS2gZero8.pkT24 R87 H87 (if rev then j else j + 1))
+      rows code (rb j hj) mt m_ten st rf hft hcode hfr_bef_w hfr_mid_w hfr_aft_w
+      htag_ne720 (fun hm => htag_not_banks (Finset.mem_biUnion.mpr ⟨j, hj, hm⟩))
+      htag_not_scr h720_not_scr hscr_not_banks
+      ((hft.outside tagHost87 htag_not_banks).trans (hct.hosts87 tagHost87 htag_in_h87))
+      hscr0_w
+      (by simpa only [P1, hsp87] using hP1_av_w)
+      (by simpa only [P2, hsp87] using hP2_av_w)
+      (fun q hq => by simpa only [P1, hsp87] using hP_safe rev q (Finset.mem_union_right _ hq))
+      (fun q hq => by simpa only [P2, hsp87] using hP2_safe_w q (Finset.mem_union_right _ hq))
+      (fun q hq hm => absurd hm (by simpa only [P1, hsp87] using hP_safe rev q (Finset.mem_union_left _ hq)))
+      (fun q hq hm => absurd hm (by simpa only [P2, hsp87] using hP2_safe_w q (Finset.mem_union_left _ hq)))
+      (by simpa only [P1, hsp87] using hP1_r_w)
+      (by simpa only [P2, hsp87] using hP2_r_w)
+      hmid_scr_w hend_scr_w
+      (by cases rev <;> simpa only [Bool.false_eq_true, ↓reduceIte] using hfacts87.1)
+      (by cases rev <;> simpa only [Bool.false_eq_true, ↓reduceIte] using hfacts87.2.1)
+      (fun q hq => by
+        have hq' : q ∈ [FS2gZero8.zw (FS2gZero8.pkH24 R87 H87 83) 0, FS2gZero8.zw (FS2gZero8.pkH24 R87 H87 84) 0,
+            FS2gZero8.zw (FS2gZero8.pkH24 R87 H87 83) 3, FS2gZero8.zw (FS2gZero8.pkH24 R87 H87 84) 3] := by
+          cases rev
+          · simp only [Bool.false_eq_true, ↓reduceIte, List.mem_cons, List.not_mem_nil, or_false] at hq ⊢
+            rcases hq with rfl | rfl | rfl | rfl
+            · exact Or.inl rfl
+            · exact Or.inr (Or.inl rfl)
+            · exact Or.inr (Or.inr (Or.inl rfl))
+            · exact Or.inr (Or.inr (Or.inr rfl))
+          · simp only [↓reduceIte, List.mem_cons, List.not_mem_nil, or_false] at hq ⊢
+            rcases hq with rfl | rfl | rfl | rfl
+            · exact Or.inr (Or.inl rfl)
+            · exact Or.inl rfl
+            · exact Or.inr (Or.inr (Or.inr rfl))
+            · exact Or.inr (Or.inr (Or.inl rfl))
+        obtain ⟨u, hu, rfl⟩ := hfacts87.2.2 q hq'
+        exact ⟨hct.zeroReg u hu, hmid_cut.zeroReg u hu, hexit_cut.zeroReg u hu⟩)
+    have hmid_tape_eq : orefMiddle j rev (otenRefTape tagHost87 j rev P1 P2 mStock) rf = orefMiddle j rev m_ten rf := by
+      unfold StairArchiveTen.orefMiddle
+      exact (hP1_r_w [] _).symm.trans (hP1_r_w [] _)
+    have hexit_tape_eq : orefExit j rev (otenRefTape tagHost87 j rev P1 P2 mStock) rf = orefExit j rev m_ten rf := by
+      unfold StairArchiveTen.orefExit; rw [hmid_tape_eq]
+      exact (hP2_r_w [] _).symm.trans (hP2_r_w [] _)
+    have hstep0 := oten24_tag_conj_step tagHost87 j hj rev P1 P2 rows code (rb j hj) mStock st rf hft
+      hcode hfr_bef_w (hmid_tape_eq.symm ▸ hfr_mid_w) (hexit_tape_eq.symm ▸ hfr_aft_w)
       htag_ne720 htag_not_banks htag_not_scr h720_not_scr hscr_not_banks
       ((hft.outside tagHost87 htag_not_banks).trans (hct.hosts87 tagHost87 htag_in_h87))
       (hct.hosts87 tagHost87 htag_in_h87) hct.ocut.1
-      (fun p hp =>
-        let ⟨u1, hu1, e1⟩ := (hscr_zr p hp).1
-        let ⟨u2, hu2, e2⟩ := (hscr_zr p hp).2
-        ⟨e1 ▸ hct.zeroReg u1 hu1, e2 ▸ hct.zeroReg u2 hu2⟩)
-      ⟨rowPk24_avoids_720 (!rev) _ (by cases rev <;> simp <;> omega) (by cases rev <;> simp <;> omega),
-       htag_av_pk (!rev) _ (by cases rev <;> simp <;> omega) (by cases rev <;> simp <;> omega)⟩
-      ⟨rowPk24_avoids_720 (!rev) _ (by cases rev <;> simp <;> omega) (by cases rev <;> simp <;> omega),
-       htag_av_pk (!rev) _ (by cases rev <;> simp <;> omega) (by cases rev <;> simp <;> omega)⟩
-      (hP_safe rev)
-      (by
-        dsimp only [P2]
-        have h := hP_safe (!rev)
-        cases rev <;> simpa using h)
-      (fun m1 n1 => rowGroupExt24_87_run_eq (!rev) true _
-        (by cases rev <;> simp <;> omega) (by cases rev <;> simp <;> omega)
-        origin ctx en rf m1 n1
-        (by cases rev <;> simpa [show j + 1 + 1 = j + 2 by omega] using hct) hrf0)
-      (fun m2 n2 => rowGroupExt24_87_run_eq (!rev) true _
-        (by cases rev <;> simp <;> omega) (by cases rev <;> simp <;> omega)
-        origin ctx en _ m2 n2
-        (by cases rev <;> simpa [show j + 1 + 1 = j + 2 by omega] using hmid_cut) hmid_sign0)
-      (fun p hp =>
-        let ⟨u1, hu1, e1⟩ := (hscr_zr p hp).1
-        let ⟨u2, hu2, e2⟩ := (hscr_zr p hp).2
-        ⟨e1 ▸ hmid_cut.zeroReg u1 hu1, e2 ▸ hmid_cut.zeroReg u2 hu2⟩)
-      ⟨hexit_cut.hosts87 tagHost87 htag_in_h87, hexit_cut.ocut.1,
-       fun p hp =>
-        let ⟨u1, hu1, e1⟩ := (hscr_zr p hp).1
-        let ⟨u2, hu2, e2⟩ := (hscr_zr p hp).2
-        ⟨e1 ▸ hexit_cut.zeroReg u1 hu1, e2 ▸ hexit_cut.zeroReg u2 hu2⟩⟩
+      hscr0_w hP1_av_w hP2_av_w (hP_safe rev) hP2_safe_w
+      hP1_r_w (by rw [hmid_tape_eq]; exact hP2_r_w)
+      (by rw [hmid_tape_eq]; exact hmid_scr_w)
+      (by rw [hexit_tape_eq]; exact ⟨hexit_cut.hosts87 tagHost87 htag_in_h87, hexit_cut.ocut.1, hend_scr_w⟩)
     have hstep : Fits rows (WindowFieldMask.update code j
         (StairArchiveRelease.outputCols (StairArchiveNativeCut.leave rev)))
         (run (oten87_24 j rev) mt st) (orefExit j rev m_ten rf) := by
-      simpa [P1, P2, j, ← oten87_24_expand] using hstep0
+      rw [hexit_tape_eq] at hstep0
+      have hrun_eq' : run (oten87_24 j rev) mt st =
+          run (fieldHookExt24 tagHost87 j (StairArchiveNativeCut.enter rev) ++
+            (P1 ++ (fieldHookExt24 tagHost87 j (StairArchiveNativeCut.shift rev) ++
+              (P2 ++ fieldHookExt24 tagHost87 j (StairArchiveNativeCut.leave rev))))) mStock st := by
+        rw [FS2gZero8.oten87_24_eq_oten87_24F]
+        unfold FS2gZero8.oten87_24F FS2gZero8.otenP24
+        dsimp only [P1, P2]
+        rw [hsp87 (if rev then j + 1 else j), hsp87 (if rev then j else j + 1)]
+        exact hrun_eq
+      rw [hrun_eq']
+      exact hstep0
     let n_ten := WindowFieldJourney.joinTapes (WindowFieldCosts.ofirst j rev)
       (StairArchiveTen.tapeA j rev m_ten) (StairArchiveTen.otapeB j rev m_ten)
     have hog : orefExit j rev m_ten rf =
@@ -24452,21 +24705,21 @@ private def stenP2 (j : Nat) (rev : Bool) : Program :=
 private def stenL (j : Nat) (rev : Bool) : Program :=
   fieldHookExt24 archTag132 j (StairArchiveNativeCut.leave rev)
 
-/-- Split `sten132` into enter hook, first packet, shift hook, second packet, leave hook. -/
+/-- Split `sten132Stock` into enter hook, first packet, shift hook, second packet, leave hook. -/
 theorem sten132_run_segments (j : Nat) (rev : Bool) (m : List Bool) (s : State) :
-    run (sten132 j rev) m s =
+    run (sten132Stock j rev) m s =
       sten132Run j rev (stenE j rev) (stenP1 j rev) (stenS j rev) (stenP2 j rev) (stenL j rev) m s := by
-  unfold sten132 sten132Run stenE stenP1 stenS stenP2 stenL
+  unfold sten132Stock sten132Run stenE stenP1 stenS stenP2 stenL
   dsimp only
   simp only [run_append]
 
-/-- The enter hook of `sten132` runs as the tag-swap of the stock hook. -/
+/-- The enter hook of `sten132Stock` runs as the tag-swap of the stock hook. -/
 theorem sten132_enter_hook (j : Nat) (hj : j ∈ bankIds) (rev : Bool)
     (row : Nat) (hrow : row < 63145) (m : List Bool) (s : State)
     (hz : ∀ u, Placement5.zeroRegion u → s.basis (OB5.sig 511 (base u)) = false)
     (hfr : StairArchiveNativeCut.frame j row (inputCols (StairArchiveNativeCut.enter rev))
       (pullState (Equiv.swap (base 720) archTag132) s)) :
-    run (sten132 j rev) m s =
+    run (sten132Stock j rev) m s =
       sten132Run j rev (renameProgram (Equiv.swap (base 720) archTag132)
           (fieldHook j (StairArchiveNativeCut.enter rev)))
         (stenP1 j rev) (stenS j rev) (stenP2 j rev) (stenL j rev) m s := by
@@ -24491,7 +24744,7 @@ theorem sten132_shift_hook (j : Nat) (hj : j ∈ bankIds) (rev : Bool)
       (sten132ShiftIn j rev m s).basis (OB5.sig 511 (base u)) = false)
     (hfr : StairArchiveNativeCut.frame j row (inputCols (StairArchiveNativeCut.shift rev))
       (pullState (Equiv.swap (base 720) archTag132) (sten132ShiftIn j rev m s))) :
-    run (sten132 j rev) m s =
+    run (sten132Stock j rev) m s =
       sten132Run j rev (stenE j rev) (stenP1 j rev)
         (renameProgram (Equiv.swap (base 720) archTag132)
           (fieldHook j (StairArchiveNativeCut.shift rev)))
@@ -24548,7 +24801,7 @@ theorem sten132_leave_hook (j : Nat) (hj : j ∈ bankIds) (rev : Bool)
       (sten132LeaveIn j rev m s).basis (OB5.sig 511 (base u)) = false)
     (hfr : StairArchiveNativeCut.frame j row (inputCols (StairArchiveNativeCut.leave rev))
       (pullState (Equiv.swap (base 720) archTag132) (sten132LeaveIn j rev m s))) :
-    run (sten132 j rev) m s =
+    run (sten132Stock j rev) m s =
       sten132Run j rev (stenE j rev) (stenP1 j rev) (stenS j rev) (stenP2 j rev)
         (renameProgram (Equiv.swap (base 720) archTag132)
           (fieldHook j (StairArchiveNativeCut.leave rev))) m s := by
@@ -24601,7 +24854,7 @@ theorem sten132_packet1 (j : Nat) (hlo : 10 ≤ j) (hhi : j ≤ 74) (rev : Bool)
       origin (sten132P1In j rev m s))
     (h132 : ∀ q ∈ hosts1518 132 false, (sten132P1In j rev m s).basis q = false)
     (hsign0 : (sten132P1In j rev m s).basis signHost = false) :
-    run (sten132 j rev) m s =
+    run (sten132Stock j rev) m s =
       sten132Run j rev (stenE j rev)
         (WindowFieldCosts.opk (!rev) (if rev then j + 1 else j))
         (stenS j rev) (stenP2 j rev) (stenL j rev) m s := by
@@ -24630,7 +24883,7 @@ theorem sten132_packet2 (j : Nat) (hlo : 10 ≤ j) (hhi : j ≤ 74) (rev : Bool)
       origin (sten132P2In j rev m s))
     (h132 : ∀ q ∈ hosts1518 132 false, (sten132P2In j rev m s).basis q = false)
     (hsign0 : (sten132P2In j rev m s).basis signHost = false) :
-    run (sten132 j rev) m s =
+    run (sten132Stock j rev) m s =
       sten132Run j rev (stenE j rev) (stenP1 j rev) (stenS j rev)
         (WindowFieldCosts.opk (!rev) (if rev then j else j + 1))
         (stenL j rev) m s := by
@@ -25107,7 +25360,7 @@ theorem rawGroup132_fits75 (d : Bool) (j n : Nat)
 
 /-! ## `fieldHookExt24 archTag132` runs as L11 `fieldHookExt archTag132`.
     Both erase to `rename (swap (base 720) archTag132) (fieldHook)` when their scratch
-    wires are clean, so a paired `sten132` hook can be fed to `oten_tag_conj_step`. -/
+    wires are clean, so a paired `sten132Stock` hook can be fed to `oten_tag_conj_step`. -/
 
 private theorem scratch18_surface :
     ∀ p ∈ W3_Walk395.archiveScratchSwapPairs,
@@ -25581,7 +25834,7 @@ theorem rawPkStar_run_eq (d : Bool) (k : Nat) (lo : 1 ≤ k) (hi : k ≤ 75)
     `starTen132` is the program `oten_tag_conj_step` sees: L11 `fieldHookExt archTag132`
     around `rawPkStar`. Banks `77` / `80` / `83` stay at `canonical true true` for every
     cut inside packets `1..75`, and they sit in `diff380`, so the masked state is a full
-    stock `Fits`. Equating this program with `sten132` (the `fieldHookExt24` / `rawPk132`
+    stock `Fits`. Equating this program with `sten132Stock` (the `fieldHookExt24` / `rawPk132`
     sandwich) is the next lemma. -/
 
 set_option maxHeartbeats 0 in
@@ -25820,7 +26073,7 @@ theorem starTen132_fits (d : Bool) (j : Nat) (hj : j ∈ bankIds75)
   refine ⟨?_, hend_cut⟩
   · simpa [hprog, tape, codeFull, st_m, P1, P2, k1, k2] using hconj
 
-/-! ## `sten132` packets run as `rawPkStar` on a clean actual state.
+/-! ## `sten132Stock` packets run as `rawPkStar` on a clean actual state.
     Both programs are a rebind-and-swap of `renameProgram (OB5.sig 511) (rawPacketExt24 d k)`.
     On a state whose rebind wires are false, and which agrees with an `OCutExt` reference on that
     inner packet, each rebind erases and the two runs match. `diff380` is off the inner packet,
@@ -26082,7 +26335,7 @@ theorem fits75_pull_enter_frame (rev : Bool) (j : Nat) (hj : j ∈ bankIds75)
         exact Bool.false_ne_true (((Bool.not_eq_true' _).mp h1.2).symm.trans ht)
       rw [Equiv.swap_apply_of_ne_of_ne hne720 hneTag, hf.outside _ hnb hnd, hbefore q hq, heqcol]
 
-/-- The enter hook of `sten132` runs as the L11 hook on a `Fits75` inlet. -/
+/-- The enter hook of `sten132Stock` runs as the L11 hook on a `Fits75` inlet. -/
 theorem fieldHookExt24_enter_on_fits75 (rev : Bool) (j : Nat) (hj : j ∈ bankIds75)
     (rows : Nat → Nat) (hrow : rows j < 63145)
     (c : Nat → Cols) (st rf : State) (m : List Bool)
@@ -26533,7 +26786,7 @@ theorem rawPk132_eq_rawPkStar_dirtyTag (d : Bool) (k : Nat) (lo : 1 ≤ k) (hi :
       exact congrArg (fun t : State => t.basis q) heq0
 
 set_option maxHeartbeats 0 in
-/-- Enter hook plus the first packet of `sten132 j (!d)` runs as the same prefix of
+/-- Enter hook plus the first packet of `sten132Stock j (!d)` runs as the same prefix of
     `starTen132 d j`. The inlet cut is `j` on a divide and `j + 2` on a multiply. -/
 theorem sten132_enter_packet_eq (d : Bool) (j : Nat) (hj : j ∈ bankIds75)
     (rows : Nat → Nat) (hrow : rows j < 63145)
@@ -27138,7 +27391,7 @@ theorem fits75_shiftIn_zeroReg (d : Bool) (j : Nat) (hj : j ∈ bankIds75)
     hf hc hactive hbefore hs0).1 u hu
 
 set_option maxHeartbeats 0 in
-/-- The shift hook of `sten132` runs as the L11 hook. The inlet is the state
+/-- The shift hook of `sten132Stock` runs as the L11 hook. The inlet is the state
     `fits75_pull_shift_frame` pulls, and `fits75_shiftIn_zeroReg` clears the images. -/
 theorem fieldHookExt24_shift_on_fits75 (d : Bool) (j : Nat) (hj : j ∈ bankIds75)
     (rows : Nat → Nat) (hrow : rows j < 63145)
@@ -27597,7 +27850,7 @@ theorem fieldHookExt24_shift_agrees_inner (d : Bool) (j : Nat) (hj : j ∈ bankI
       hf hc hactive hbefore hmiddle hs0 q hdiffq hsafe htag
 
 set_option maxHeartbeats 0 in
-/-- Shift hook plus the second packet of `sten132 j (!d)` runs as the same segment of
+/-- Shift hook plus the second packet of `sten132Stock j (!d)` runs as the same segment of
     `starTen132 d j`. The inlet of that packet is `OCutExt (j + 1)` on
     `run (ofirst j (!d)) [] rf`. -/
 theorem sten132_shift_packet_eq (d : Bool) (j : Nat) (hj : j ∈ bankIds75)
@@ -27709,7 +27962,7 @@ theorem sten132_shift_packet_eq (d : Bool) (j : Nat) (hj : j ∈ bankIds75)
 /-! ## Leave stage and the paired ten-block.
     `rawPk132_pack` is the packet step of `fits75_shiftIn_pack` for any inlet. The leave
     frame is stage `true` of `ot_stage_packet` on the reference `run (ofirst j (!d)) [] rf`.
-    With it the leave hook runs as the L11 hook, so `sten132 j (!d)` runs as
+    With it the leave hook runs as the L11 hook, so `sten132Stock j (!d)` runs as
     `starTen132 d j`, and `starTen132_fits` gives the `Fits75` step. -/
 
 theorem rawPk132_count_star (d : Bool) (k : Nat) :
@@ -28114,7 +28367,7 @@ theorem fits75_pull_leave_frame (d : Bool) (j : Nat) (hj : j ∈ bankIds75)
   simpa [StairArchiveNativeCut.fromStage, StairArchiveNativeCut.toStage, t1, hook, op] using h2
 
 set_option maxHeartbeats 0 in
-/-- The leave hook of `sten132` runs as the L11 hook on `sten132LeaveIn`. -/
+/-- The leave hook of `sten132Stock` runs as the L11 hook on `sten132LeaveIn`. -/
 theorem fieldHookExt24_leave_on_fits75 (d : Bool) (j : Nat) (hj : j ∈ bankIds75)
     (rows : Nat → Nat) (hrow : rows j < 63145)
     (c : Nat → Cols) (st rf : State) (m mL : List Bool)
@@ -28186,7 +28439,7 @@ private theorem run5_congr (E P S Q L E' P' S' Q' L' : Program) (m : List Bool) 
   exact h3 _
 
 set_option maxHeartbeats 0 in
-/-- `sten132 j (!d)` runs as `starTen132 d j` on a `Fits75` inlet. -/
+/-- `sten132Stock j (!d)` runs as `starTen132 d j` on a `Fits75` inlet. -/
 theorem sten132_eq_starTen132 (d : Bool) (j : Nat) (hj : j ∈ bankIds75)
     (rows : Nat → Nat) (hrow : rows j < 63145)
     (origin : BasisState) (ctx : FrontierReplay1591.Context origin)
@@ -28203,18 +28456,18 @@ theorem sten132_eq_starTen132 (d : Bool) (j : Nat) (hj : j ∈ bankIds75)
       (StairArchiveNativeCut.canonical (!d) (!d))
       (run (WindowFieldCosts.osecond j (!d)) [] (run (WindowFieldCosts.ofirst j (!d)) [] rf)))
     (hs0 : st.basis signHost = false) :
-    run (sten132 j (!d)) m st = run (starTen132 d j) m st := by
+    run (sten132Stock j (!d)) m st = run (starTen132 d j) m st := by
   have hcnt (op : Stage) : measurementCount (fieldHookExt24 archTag132 j op) =
       measurementCount (W3_Walk395.fieldHookExt archTag132 j op) := by
     rw [(fieldHookExt24_counts archTag132 j op).2.1,
       (W3_Walk395.fieldHookExt_counts archTag132 j op).2.1]
-  have hprog : sten132 j (!d) =
+  have hprog : sten132Stock j (!d) =
       fieldHookExt24 archTag132 j (StairArchiveNativeCut.enter (!d)) ++
         (rawPk132 d (if !d then j + 1 else j) ++
           (fieldHookExt24 archTag132 j (StairArchiveNativeCut.shift (!d)) ++
             (rawPk132 d (if !d then j else j + 1) ++
               fieldHookExt24 archTag132 j (StairArchiveNativeCut.leave (!d))))) := by
-    unfold sten132
+    unfold sten132Stock
     simp only [Bool.not_not]
   rw [hprog]
   unfold starTen132
@@ -28313,9 +28566,9 @@ theorem starTen132_avoids_diff380 (d : Bool) (j : Nat) (hj : j ∈ bankIds75)
     rawPkStar_avoids_diff380 d _ hk2.1 hk2.2 q hq,
     fieldHookExt_avoids_diff380 j hj _ q hq⟩
 
-/-- `sten132` ends with the leave hook on `sten132LeaveIn`. -/
+/-- `sten132Stock` ends with the leave hook on `sten132LeaveIn`. -/
 private theorem sten132_run_leave (d : Bool) (j : Nat) (m : List Bool) (st : State) :
-    run (sten132 j (!d)) m st =
+    run (sten132Stock j (!d)) m st =
       run (fieldHookExt24 archTag132 j (StairArchiveNativeCut.leave (!d)))
         ((((m.drop (measurementCount (fieldHookExt24 archTag132 j
             (StairArchiveNativeCut.enter (!d))))).drop
@@ -28323,7 +28576,7 @@ private theorem sten132_run_leave (d : Bool) (j : Nat) (m : List Bool) (st : Sta
           (measurementCount (fieldHookExt24 archTag132 j (StairArchiveNativeCut.shift (!d))))).drop
           (measurementCount (rawPk132 d (if !d then j else j + 1))))
         (sten132LeaveIn j (!d) m st) := by
-  unfold sten132 sten132LeaveIn
+  unfold sten132Stock sten132LeaveIn
   dsimp only
   simp only [Bool.not_not, run_append, run_take]
 
@@ -28345,9 +28598,9 @@ private theorem notAll_of_not75 {q : Wire} (h75 : q ∉ banks75Wires) (hd : q �
     exact hd (banksLater_sub_diff380 (Finset.mem_biUnion.mpr ⟨bk, h8083, hqb⟩))
 
 set_option maxHeartbeats 0 in
-/-- One paired ten-block `sten132 j (!d)` preserves `Fits75`; the reference is the stock
+/-- One paired ten-block `sten132Stock j (!d)` preserves `Fits75`; the reference is the stock
     ten-block exit `orefExit`. -/
-theorem sten132_fits75_step (d : Bool) (j : Nat) (hj : j ∈ bankIds75)
+theorem sten132Stock_fits75_step (d : Bool) (j : Nat) (hj : j ∈ bankIds75)
     (x : Nat) (rows : Nat → Nat)
     (rb : ∀ bk ∈ bankIds, rows bk < 63145)
     (origin : BasisState) (ctx : FrontierReplay1591.Context origin)
@@ -28365,8 +28618,8 @@ theorem sten132_fits75_step (d : Bool) (j : Nat) (hj : j ∈ bankIds75)
     let tape := otenRefTape archTag132 j (!d) (rawPkStar d k1) (rawPkStar d k2) m
     let rOut := StairArchiveTen.orefExit j (!d) tape rf
     Fits75 rows (update c j (outputCols (StairArchiveNativeCut.leave (!d))))
-        (run (sten132 j (!d)) m st) rOut ∧
-      (∀ q ∈ diff380, (run (sten132 j (!d)) m st).basis q = st.basis q) ∧
+        (run (sten132Stock j (!d)) m st) rOut ∧
+      (∀ q ∈ diff380, (run (sten132Stock j (!d)) m st).basis q = st.basis q) ∧
       rOut.basis signHost = false ∧
       OCutExt (if d then j + 2 else j) origin rOut := by
   dsimp only
@@ -28410,7 +28663,7 @@ theorem sten132_fits75_step (d : Bool) (j : Nat) (hj : j ∈ bankIds75)
   have hmask := WindowFieldMask.mask_run (starTen132 d j) (diff380.erase signHost) m rf st
     (fun q hq => hav q (Finset.mem_of_mem_erase hq))
   rw [hmask] at hF
-  have hpres : ∀ q ∈ diff380, (run (sten132 j (!d)) m st).basis q = st.basis q := by
+  have hpres : ∀ q ∈ diff380, (run (sten132Stock j (!d)) m st).basis q = st.basis q := by
     intro q hq
     rw [heq]
     exact run_preserves_outside _ m st q (hav q hq)
@@ -28418,7 +28671,7 @@ theorem sten132_fits75_step (d : Bool) (j : Nat) (hj : j ∈ bankIds75)
     hf hc hactive hbefore hmiddle hs0
   have hkeepL (q : Wire) (hq : q ∈ rebindKeep132) (hne : q ≠ archTag132)
       (h0 : (sten132LeaveIn j (!d) m st).basis q = false) :
-      (run (sten132 j (!d)) m st).basis q = false := by
+      (run (sten132Stock j (!d)) m st).basis q = false := by
     rw [sten132_run_leave, run_preserves_outside _ _ _ q
       (fieldHookExt24_misses_rebind132 j hj _ q hq hne)]
     exact h0
@@ -28468,6 +28721,497 @@ theorem sten132_fits75_step (d : Bool) (j : Nat) (hj : j ∈ bankIds75)
       run_preserves_outside _ m st _ (hav _ signHost_mem_diff380)]
     exact hs0
 
+-- FS-2g AHF call-site bridge for `W4_Q1518_SemKernel.sten132_fits75_step` (19 banks × both passes)
+-- Inserted right after `sten132Stock_fits75_step` in `W4_Q1518_SemKernel.lean`.
+
+section AHF_SemKernel_Bridge
+
+attribute [local irreducible] ECDSAAdd.toffoliCount
+  FS2gFrame.enter0F FS2gFrame.switch0FA FS2gFrame.switch0FB
+  FS2gFrame.switch1FA FS2gFrame.switch1FB FS2gFrame.leave1F
+  FS2gZero8.otenF FS2gZero8.sten132F sten132 sten132Stock
+  rawPk132 fieldHookExt24 FS2gZero8.zw
+  FS2gZero8.pkH132 FS2gZero8.pkC132 FS2gZero8.pkT132
+
+private theorem ahf_rebindMany_fix_of_avoid (roles hosts : List Wire) (P : Program) (q : Wire)
+    (hr : q ∉ roles) (hh : q ∉ hosts) :
+    q ∈ wires (StairLoan.rebindMany roles hosts P) ↔ q ∈ wires P := by
+  induction roles generalizing hosts with
+  | nil => rfl
+  | cons r rs ih =>
+    cases hosts with
+    | nil => rfl
+    | cons h hs =>
+      simp only [StairLoan.rebindMany, renameProgram_support, Finset.mem_image]
+      have hne1 : q ≠ r := fun e => hr (e ▸ List.mem_cons_self)
+      have hne2 : q ≠ h := fun e => hh (e ▸ List.mem_cons_self)
+      constructor
+      · rintro ⟨u, hu, heq⟩
+        have huq : u = q := by
+          have := congrArg (Equiv.swap r h) heq
+          rwa [Equiv.swap_apply_self, Equiv.swap_apply_of_ne_of_ne hne1 hne2] at this
+        exact (ih hs (fun hm => hr (List.mem_cons_of_mem _ hm)) (fun hm => hh (List.mem_cons_of_mem _ hm))).mp (huq ▸ hu)
+      · intro hqP
+        refine ⟨q, (ih hs (fun hm => hr (List.mem_cons_of_mem _ hm))
+          (fun hm => hh (List.mem_cons_of_mem _ hm))).mpr hqP, Equiv.swap_apply_of_ne_of_ne hne1 hne2⟩
+
+private theorem ahf_bank75_mem_tenBlocks132 (j : Nat) (hj : j ∈ bankIds75) :
+    j ∈ tenBlocks132 := by
+  have hchk : FS2gZero8.all22Banks.all (fun b => decide (b < 76 → b ∈ tenBlocks132)) = true := by decide +kernel
+  exact of_decide_eq_true
+    (List.all_eq_true.mp hchk j ((FS2gZero8.all22Banks_eq_bankIds j).mp (Finset.mem_filter.mp hj).1))
+    (Finset.mem_filter.mp hj).2
+
+private theorem ahf_extSite24_9_not_pkC132 (d : Bool) (j : Nat) (hj : j ∈ bankIds75) :
+    FS2gZero8.extSite24 archTag132 j 9 ∉ wires (FS2gZero8.pkC132 d j) := by
+  have hj19 := ahf_bank75_mem_tenBlocks132 j hj
+  obtain ⟨hj_ge, hj_le, hj_all⟩ := bank75_bounds hj
+  have hout := archTag132_outside
+  have htag_off : archTag132 ∉ WindowFieldMask.bank j := fun hm =>
+    hout.2.1 (Finset.mem_biUnion.mpr ⟨j, hj_all, hm⟩)
+  have hext9 : FS2gZero8.extSite24 archTag132 j 9 = StairArchiveRelease.fieldPort j 9 :=
+    FS2gStepF.extSite24_lt16_eq archTag132 j hj_all 9 (by decide) htag_off
+      (fun p hp => ⟨(hout.2.2 p hp).2.2.2.2.1, (hout.2.2 p hp).2.2.2.2.2⟩)
+  rw [hext9]
+  have harch_eq : archTag132 = 1563 := by decide +kernel
+  have hfp9_eq : ∀ b, StairArchiveRelease.fieldPort b 9 = (ArchiveFieldScratch.packetSites b)[9]?.getD 9 := fun b => by
+    have hlen : (ArchiveFieldScratch.packetSites b).length = 16 := by
+      unfold ArchiveFieldScratch.packetSites
+      simp only [show List.range 10 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] from rfl,
+        List.flatMap_cons, List.flatMap_nil, List.append_nil, List.length_append,
+        apply_ite List.length, List.length_cons, List.length_nil]
+      decide
+    unfold StairArchiveRelease.fieldPort StairArchiveRelease.fieldSites
+    rw [List.getElem?_append_left (by omega)]
+  have hp9_list : tenBlocks132.map (fun b => (ArchiveFieldScratch.packetSites b)[9]?.getD 9) =
+      [1099, 1114, 1129, 1144, 1159, 1174, 1189, 1204, 1224, 1244, 1264, 1284, 1809, 1789, 1769, 1749, 1729, 1709, 1694] := by
+    decide +kernel
+  have hp9_mem : StairArchiveRelease.fieldPort j 9 ∈
+      ([1099, 1114, 1129, 1144, 1159, 1174, 1189, 1204, 1224, 1244, 1264, 1284, 1809, 1789, 1769, 1749, 1729, 1709, 1694] : List Wire) := by
+    rw [hfp9_eq j, ← hp9_list]; exact List.mem_map.mpr ⟨j, hj19, rfl⟩
+  have hchk : ([1099, 1114, 1129, 1144, 1159, 1174, 1189, 1204, 1224, 1244, 1264, 1284, 1809, 1789, 1769, 1749, 1729, 1709, 1694] : List Wire).all
+      (fun w => w != base 760 && w != WindowFieldCosts.signHost && w != 1563 && w != base 763 &&
+        !exclusiveRoles68.contains w && !(StairPhysicalLayout.hosts 87).contains w) = true := by
+    decide +kernel
+  have hw0 := List.all_eq_true.mp hchk _ hp9_mem
+  simp only [Bool.and_eq_true, bne_iff_ne, Bool.not_eq_true'] at hw0
+  have hne760 : StairArchiveRelease.fieldPort j 9 ≠ base 760 := hw0.1.1.1.1.1
+  have hnesign : StairArchiveRelease.fieldPort j 9 ≠ WindowFieldCosts.signHost := hw0.1.1.1.1.2
+  have hnearch : StairArchiveRelease.fieldPort j 9 ≠ archTag132 := harch_eq ▸ hw0.1.1.1.2
+  have hne763 : StairArchiveRelease.fieldPort j 9 ≠ base 763 := hw0.1.1.2
+  have hneE68 : StairArchiveRelease.fieldPort j 9 ∉ exclusiveRoles68 := fun hm =>
+    Bool.false_ne_true (hw0.1.2.symm.trans (List.contains_iff_mem.mpr hm))
+  have hneE44 : StairArchiveRelease.fieldPort j 9 ∉ StairSchedule.exclusiveRoles := fun hm =>
+    hneE68 (List.mem_append_left _ hm)
+  have hneH87 : StairArchiveRelease.fieldPort j 9 ∉ StairPhysicalLayout.hosts 87 := fun hm =>
+    Bool.false_ne_true (hw0.2.symm.trans (List.contains_iff_mem.mpr hm))
+  have hneH132 : StairArchiveRelease.fieldPort j 9 ∉ hosts1518 132 false := fun hm => by
+    rcases hosts132_split_hosts87_diff380 _ hm with h87 | hd
+    · exact hneH87 h87
+    · exact banks75_disjoint_diff380 _
+        (Finset.mem_biUnion.mpr ⟨j, hj, Finset.mem_image.mpr ⟨9, by decide, rfl⟩⟩)
+        (Finset.mem_of_mem_erase hd)
+  intro hC
+  have hraw : StairArchiveRelease.fieldPort j 9 ∈ wires (rawPk132 d j) := by
+    rw [FS2gZero8.rawPk132_split]; simp only [wires_append, Finset.mem_union]; exact Or.inl (Or.inr hC)
+  unfold rawPk132 at hraw
+  rw [renameProgram_support, Finset.mem_image] at hraw
+  obtain ⟨u, hu, heq⟩ := hraw
+  have hu_eq : u = StairArchiveRelease.fieldPort j 9 := by
+    have := congrArg (Equiv.swap (base 760) WindowFieldCosts.signHost) heq
+    rwa [Equiv.swap_apply_self, Equiv.swap_apply_of_ne_of_ne hne760 hnesign] at this
+  have hinner : StairArchiveRelease.fieldPort j 9 ∈ wires (renameProgram (OB5.sig 511) (rawPacketExt24 d j)) :=
+    (ahf_rebindMany_fix_of_avoid exclusiveRoles68 (hosts1518 132 false) _ _ hneE68 hneH132).mp (hu_eq ▸ hu)
+  have hcore : StairArchiveRelease.fieldPort j 9 ∈ wires (rawPkCore d j) :=
+    (ahf_rebindMany_fix_of_avoid StairSchedule.exclusiveRoles (StairPhysicalLayout.hosts 87) _ _ hneE44 hneH87).mpr hinner
+  have hstar : StairArchiveRelease.fieldPort j 9 ∈ wires (rawPkStar d j) := by
+    unfold rawPkStar
+    rw [renameProgram_support, Finset.mem_image]
+    exact ⟨StairArchiveRelease.fieldPort j 9, hcore, Equiv.swap_apply_of_ne_of_ne hnearch hne763⟩
+  exact rawPkStar_avoids_safe d j j hj_all (by omega) (by omega) false rfl
+    (StairArchiveRelease.fieldPort j 9)
+    (Finset.mem_union_right _ (List.mem_toFinset.mpr (FS2gStepF.fieldPort9_mem_savedSites_false j hj_all))) hstar
+
+private theorem ahf_scratch24_zeroReg :
+    ∀ p ∈ archiveScratchSwapPairs24,
+      (∃ u1, Placement5.zeroRegion u1 ∧ p.1 = OB5.sig 511 (base u1)) ∧
+      (∃ u2, Placement5.zeroRegion u2 ∧ p.2 = OB5.sig 511 (base u2)) := by
+  intro p hp
+  have hc : archiveScratchSwapPairs24.all (fun q =>
+      let w1 := OB5.sig 511 q.1; let w2 := OB5.sig 511 q.2
+      decide (16 ≤ w1 ∧ 16 ≤ w2) &&
+      decide (Placement5.workRegion (w1 - 16) ∨ Placement5.holeRegion (w1 - 16)) &&
+      decide (Placement5.workRegion (w2 - 16) ∨ Placement5.holeRegion (w2 - 16))) = true := by
+    decide +kernel
+  have h0 := List.all_eq_true.mp hc p hp
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h0
+  have hinv : ∀ w, 16 ≤ OB5.sig 511 w → w = OB5.sig 511 (base (OB5.sig 511 w - 16)) := fun w h16 => by
+    have hb : base (OB5.sig 511 w - 16) = OB5.sig 511 w := Nat.sub_add_cancel h16
+    rw [hb, OB5.sig_invol 511 (by decide) w]
+  exact ⟨⟨OB5.sig 511 p.1 - 16, h0.1.2, hinv p.1 h0.1.1.1⟩,
+    ⟨OB5.sig 511 p.2 - 16, h0.2, hinv p.2 h0.1.1.2⟩⟩
+
+private theorem ahf_rawPk132_phase_indep (d : Bool) (k : Nat) (lo : 1 ≤ k) (hi : k ≤ 75)
+    (origin : BasisState) (ctx : FrontierReplay1591.Context origin) (en : origin (base 2400) = true)
+    (s r : State) (hc : W3_ContractsB3a.OCutExt (if d then k else k + 1) origin r)
+    (hag : ∀ q ∈ wires (renameProgram (OB5.sig 511) (rawPacketExt24 d k)), s.basis q = r.basis q)
+    (hexcl : ∀ q ∈ exclusiveRoles68, s.basis q = false)
+    (h132 : ∀ q ∈ hosts1518 132 false, s.basis q = false)
+    (h87 : ∀ q ∈ StairPhysicalLayout.hosts 87, q ≠ archTag132 → s.basis q = false)
+    (hsign : s.basis WindowFieldCosts.signHost = false)
+    (h760 : s.basis (base 760) = false) :
+    ∀ m1 m2 : List Bool, (run (rawPk132 d k) m1 s).phase = (run (rawPk132 d k) m2 s).phase := by
+  let inner := renameProgram (OB5.sig 511) (rawPacketExt24 d k)
+  let s0 : State := ⟨s.phase, fun q => if q = archTag132 then false else s.basis q⟩
+  have harch_not_raw : archTag132 ∉ wires (rawPk132 d k) := rawPk132_avoids_archTag d k lo hi
+  have harch_not_inner : archTag132 ∉ wires inner := by
+    intro hm
+    have harch_eq : archTag132 = 1563 := by decide +kernel
+    have hchk : (1563 != base 760 && 1563 != WindowFieldCosts.signHost &&
+        exclusiveRoles68.all (fun w => w != 1563) &&
+        (hosts1518 132 false).all (fun w => w != 1563)) = true := by decide +kernel
+    simp only [Bool.and_eq_true, bne_iff_ne] at hchk
+    have hneE68 : archTag132 ∉ exclusiveRoles68 := fun h =>
+      bne_iff_ne.mp (List.all_eq_true.mp hchk.1.2 _ h) harch_eq
+    have hneH132 : archTag132 ∉ hosts1518 132 false := fun h =>
+      bne_iff_ne.mp (List.all_eq_true.mp hchk.2 _ h) harch_eq
+    have hreb := (ahf_rebindMany_fix_of_avoid exclusiveRoles68 (hosts1518 132 false) inner archTag132 hneE68 hneH132).mpr hm
+    apply harch_not_raw
+    unfold rawPk132; rw [renameProgram_support, Finset.mem_image]
+    exact ⟨archTag132, hreb, Equiv.swap_apply_of_ne_of_ne (harch_eq ▸ hchk.1.1.1) (harch_eq ▸ hchk.1.1.2)⟩
+  have hraw_eq_s0 : ∀ m, (run (rawPk132 d k) m s).phase = (run (rawPk132 d k) m s0).phase := fun m => by
+    have hloc := (Arithmetic.run_local_increment (rawPk132 d k) s s0 m (fun q hq => by
+      have hne : q ≠ archTag132 := fun e => harch_not_raw (e ▸ hq)
+      simp [s0, hne])).1
+    change ((run (rawPk132 d k) m s).phase ^^ s.phase) = ((run (rawPk132 d k) m s0).phase ^^ s.phase) at hloc
+    revert hloc; cases (run (rawPk132 d k) m s).phase <;> cases (run (rawPk132 d k) m s0).phase <;> cases s.phase <;> decide
+  have hs0_ag : ∀ q ∈ wires inner, s0.basis q = r.basis q := fun q hq => by
+    have hne : q ≠ archTag132 := fun e => harch_not_inner (e ▸ hq)
+    simp [s0, hne, hag q hq]
+  have hs0_eq : ∀ m, run (rawPk132 d k) m s0 = run (rawPkStar d k) m s0 := fun m =>
+    rawPk132_eq_rawPkStar d k lo hi origin ctx en s0 r m hc hs0_ag
+      (fun q hq => by by_cases h : q = archTag132 <;> simp [s0, h, hexcl q hq])
+      (fun q hq => by by_cases h : q = archTag132 <;> simp [s0, h, h132 q hq])
+      (fun q hq => by by_cases h : q = archTag132 <;> simp [s0, h]; exact h87 q hq h)
+      (by by_cases h : WindowFieldCosts.signHost = archTag132 <;> simp [s0, h, hsign])
+      (by by_cases h : base 760 = archTag132 <;> simp [s0, h, h760])
+  have hstar_ag : ∀ q ∈ wires (rawPkStar d k), s0.basis q = r.basis q := by
+    intro q hq
+    by_cases hA : q = archTag132
+    · subst hA; exact absurd hq (rawPkStar_avoids_archTag d k lo hi)
+    · by_cases hE : q ∈ StairSchedule.exclusiveRoles
+      · have hE68 : q ∈ exclusiveRoles68 := List.mem_append_left _ hE
+        simp only [s0, hA, ↓reduceIte, hexcl q hE68, hc.excl44 q hE]
+      · by_cases hH : q ∈ StairPhysicalLayout.hosts 87
+        · simp only [s0, hA, ↓reduceIte, h87 q hH hA, hc.hosts87 q hH]
+        · have h763 : q ≠ base 763 := fun e => hE (e ▸ by decide +kernel)
+          unfold rawPkStar at hq
+          rw [renameProgram_support, Finset.mem_image] at hq
+          obtain ⟨u, hu, heq⟩ := hq
+          have huq : u = q := by
+            have := congrArg (Equiv.swap archTag132 (base 763)) heq
+            rwa [Equiv.swap_apply_self, Equiv.swap_apply_of_ne_of_ne hA h763] at this
+          have hin : q ∈ wires inner :=
+            (ahf_rebindMany_fix_of_avoid StairSchedule.exclusiveRoles (StairPhysicalLayout.hosts 87) inner q hE hH).mp (huq ▸ hu)
+          exact hs0_ag q hin
+  intro m1 m2
+  rw [hraw_eq_s0 m1, hraw_eq_s0 m2, hs0_eq m1, hs0_eq m2]
+  have h1 := (Arithmetic.run_local_increment (rawPkStar d k) s0 r m1 hstar_ag).1
+  have h2 := (Arithmetic.run_local_increment (rawPkStar d k) s0 r m2 hstar_ag).1
+  rw [rawPkStar_run_eq d k lo hi origin ctx en r m1 [] hc] at h1
+  rw [rawPkStar_run_eq d k lo hi origin ctx en r m2 [] hc] at h2
+  revert h1 h2
+  cases (run (rawPkStar d k) m1 s0).phase <;>
+  cases (run (rawPkStar d k) m2 s0).phase <;>
+  cases s0.phase <;> cases r.phase <;> cases (run (WindowFieldCosts.opk d k) [] r).phase <;> decide
+
+private theorem ahf_frame_pull_132 (j : Nat) (hj : j ∈ WindowFieldMask.bankIds)
+    (op : StairArchiveRelease.Stage) (row : Nat) (s : State)
+    (hz : ∀ u, Placement5.zeroRegion u → s.basis (OB5.sig 511 (base u)) = false)
+    (hpull : StairArchiveNativeCut.frame j row (StairArchiveRelease.inputCols op)
+      (pullState (Equiv.swap (base 720) archTag132) s)) :
+    ∀ c ∈ Finset.range 121,
+      s.basis (FS2gZero8.extSite24 archTag132 j c) =
+        (CodecBitSliceVerify.get (StairArchiveRelease.inputCols op) c).testBit row := by
+  have hout := archTag132_outside
+  exact FS2gCalls.frame_of_pull_and_zeroReg archTag132 (Or.inl rfl) j hj op row s
+    (fun p hp => ⟨(hout.2.2 p hp).1, (hout.2.2 p hp).2.1⟩)
+    (fun p hp => ⟨(hout.2.2 p hp).2.2.1, (hout.2.2 p hp).2.2.2.1⟩)
+    (fun p hp => ⟨(hout.2.2 p hp).2.2.2.2.1, (hout.2.2 p hp).2.2.2.2.2⟩)
+    (fun p hp =>
+      let ⟨⟨u1, hu1, e1⟩, ⟨u2, hu2, e2⟩⟩ := ahf_scratch24_zeroReg p hp
+      ⟨e1 ▸ hz u1 hu1, e2 ▸ hz u2 hu2⟩)
+    hpull
+
+private theorem ahf_sten132_eq_stock (d : Bool) (j : Nat) (hj : j ∈ bankIds75)
+    (x : Nat) (rows : Nat → Nat)
+    (rb : ∀ bk ∈ WindowFieldMask.bankIds, rows bk < 63145)
+    (origin : BasisState) (ctx : FrontierReplay1591.Context origin)
+    (en : origin (base 2400) = true)
+    (tr : StairField2V3Seg.TraceOK x origin)
+    (history : ∀ bk ∈ WindowFieldMask.bankIds,
+      ArchiveStockRows.Chronology (5 * bk - 5) x ECDSAAdd.p (rows bk))
+    (c : Nat → CodecBitSliceVerify.Cols)
+    (hactive : c j = StairArchiveRelease.inputCols (StairArchiveNativeCut.enter (!d)))
+    (m : List Bool) (st rf : State)
+    (hf : Fits75 rows c st rf)
+    (hc : W3_ContractsB3a.OCutExt (if d then j else j + 2) origin rf)
+    (hs0 : st.basis WindowFieldCosts.signHost = false) :
+    ∃ mStock : List Bool,
+      run (sten132 j (!d)) m st = run (sten132Stock j (!d)) mStock st := by
+  have hj19 := ahf_bank75_mem_tenBlocks132 j hj
+  obtain ⟨hj_ge, hj_le, hj_all⟩ := bank75_bounds hj
+  have hjr : j ∈ List.range' 1 83 := (WindowFieldMask.geometry hj_all).2
+  have hrow := rb j hj_all
+  have hfacts := FS2gZero8.ahf_facts_132 j hj19
+  have hpair := (WindowFieldView.opair_cuts d j x (rows j) hj_all hrow origin ctx en tr (history j hj_all) rf [] hc.ocut).1
+  have hmid_cut : W3_ContractsB3a.OCutExt (j + 1) origin (run (WindowFieldCosts.ofirst j (!d)) [] rf) := by
+    cases d
+    · simpa [WindowFieldCosts.ofirst] using
+        W3_ContractsB3a.ostep_ext false (j + 1) (by omega) (by omega) origin ctx en rf [] hc
+    · simpa [WindowFieldCosts.ofirst] using
+        W3_ContractsB3a.ostep_ext true j (by omega) (by omega) origin ctx en rf [] hc
+  have hmiddle : StairArchiveNativeCut.frame j (rows j) StairArchiveNativeCut.middle
+      (run (WindowFieldCosts.ofirst j (!d)) [] rf) := by
+    have h0 := hpair.2.1
+    unfold StairArchiveTen.orefMiddle at h0
+    have htf : run (WindowFieldCosts.ofirst j (!d)) (StairArchiveTen.tapeA j (!d) []) rf =
+        run (WindowFieldCosts.ofirst j (!d)) [] rf := by
+      cases d
+      · exact opk_tape_free false (j + 1) (by omega) (by omega) origin ctx en rf _ [] hc
+      · exact opk_tape_free true j (by omega) (by omega) origin ctx en rf _ [] hc
+    rwa [htf] at h0
+  have hafter : StairArchiveNativeCut.frame j (rows j) (StairArchiveNativeCut.canonical (!d) (!d))
+      (run (WindowFieldCosts.osecond j (!d)) [] (run (WindowFieldCosts.ofirst j (!d)) [] rf)) := by
+    have h0 := hpair.2.2
+    unfold StairArchiveTen.orefExit StairArchiveTen.orefMiddle at h0
+    have htf1 : run (WindowFieldCosts.ofirst j (!d)) (StairArchiveTen.tapeA j (!d) []) rf =
+        run (WindowFieldCosts.ofirst j (!d)) [] rf := by
+      cases d
+      · exact opk_tape_free false (j + 1) (by omega) (by omega) origin ctx en rf _ [] hc
+      · exact opk_tape_free true j (by omega) (by omega) origin ctx en rf _ [] hc
+    rw [htf1] at h0
+    have htf2 : run (WindowFieldCosts.osecond j (!d)) (StairArchiveTen.otapeB j (!d) [])
+        (run (WindowFieldCosts.ofirst j (!d)) [] rf) =
+        run (WindowFieldCosts.osecond j (!d)) [] (run (WindowFieldCosts.ofirst j (!d)) [] rf) := by
+      cases d
+      · exact opk_tape_free false j (by omega) (by omega) origin ctx en _ _ [] hmid_cut
+      · exact opk_tape_free true (j + 1) (by omega) (by omega) origin ctx en _ _ [] hmid_cut
+    rwa [htf2] at h0
+  have hbefore : StairArchiveNativeCut.frame j (rows j) (StairArchiveNativeCut.canonical d d) rf := by
+    simpa [Bool.not_not] using hpair.1
+  have hz4_of : ∀ (s : State), (∀ u, Placement5.zeroRegion u → s.basis (OB5.sig 511 (base u)) = false) →
+      s.basis (FS2gZero8.zw (FS2gZero8.pkH132 j) 0) = false ∧ s.basis (FS2gZero8.zw (FS2gZero8.pkH132 (j + 1)) 0) = false ∧
+      s.basis (FS2gZero8.zw (FS2gZero8.pkH132 j) 3) = false ∧ s.basis (FS2gZero8.zw (FS2gZero8.pkH132 (j + 1)) 3) = false := fun s hz => by
+    have hone : ∀ q ∈ [FS2gZero8.zw (FS2gZero8.pkH132 j) 0, FS2gZero8.zw (FS2gZero8.pkH132 (j + 1)) 0,
+        FS2gZero8.zw (FS2gZero8.pkH132 j) 3, FS2gZero8.zw (FS2gZero8.pkH132 (j + 1)) 3],
+        s.basis q = false := fun q hq => by
+      obtain ⟨u, hu, rfl⟩ := hfacts.2.2 q hq; exact hz u hu
+    exact ⟨hone _ List.mem_cons_self, hone _ (List.mem_cons_of_mem _ List.mem_cons_self),
+      hone _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)),
+      hone _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))⟩
+  cases d
+  · have hrun_ep1 : ∀ (m0 : List Bool),
+        run (fieldHookExt24 archTag132 j (StairArchiveNativeCut.enter true) ++ rawPk132 false (j + 1)) m0 st =
+          sten132ShiftIn j true m0 st := fun m0 => by
+      unfold sten132ShiftIn; dsimp only; simp only [Bool.not_true, ↓reduceIte]
+      rw [run_append, run_take, run_take]
+    have hshift_eq : ∀ (mE m1 : List Bool),
+        run (rawPk132 false (j + 1)) m1 (run (fieldHookExt24 archTag132 j .enter1) mE st) =
+          sten132ShiftIn j true
+            (FS2gCalls.padTape (measurementCount (fieldHookExt24 archTag132 j .enter1)) mE ++ m1) st := fun mE m1 => by
+      unfold sten132ShiftIn; dsimp only; simp only [Bool.not_true, ↓reduceIte, StairArchiveNativeCut.enter]
+      rw [List.drop_left' (FS2gCalls.padTape_length _ _), List.take_left' (FS2gCalls.padTape_length _ _),
+        FS2gCalls.run_padTape, run_take]
+    have hleave_eq : ∀ (mE m1 m2 : List Bool),
+        run (rawPk132 false j) m2 (run (fieldHookExt24 archTag132 j .switch1) []
+          (run (rawPk132 false (j + 1)) m1 (run (fieldHookExt24 archTag132 j .enter1) mE st))) =
+          sten132LeaveIn j true
+            (FS2gCalls.padTape (measurementCount (fieldHookExt24 archTag132 j .enter1)) mE ++
+              (FS2gCalls.padTape (measurementCount (rawPk132 false (j + 1))) m1 ++
+                (FS2gCalls.padTape (measurementCount (fieldHookExt24 archTag132 j .switch1)) [] ++ m2))) st := fun mE m1 m2 => by
+      unfold sten132LeaveIn; dsimp only
+      simp only [Bool.not_true, ↓reduceIte, StairArchiveNativeCut.enter, StairArchiveNativeCut.shift]
+      rw [List.drop_left' (FS2gCalls.padTape_length _ _), List.drop_left' (FS2gCalls.padTape_length _ _),
+        List.drop_left' (FS2gCalls.padTape_length _ _),
+        List.take_left' (FS2gCalls.padTape_length _ _), List.take_left' (FS2gCalls.padTape_length _ _),
+        List.take_left' (FS2gCalls.padTape_length _ _),
+        FS2gCalls.run_padTape, FS2gCalls.run_padTape, FS2gCalls.run_padTape, run_take]
+    have hmul := FS2gCalls.otenF_run_eq_stock_mul archTag132 j hjr
+      (FS2gZero8.pkH132 (j + 1)) (FS2gZero8.pkC132 false (j + 1)) (FS2gZero8.pkT132 (j + 1))
+      (FS2gZero8.pkH132 j) (FS2gZero8.pkC132 false j) (FS2gZero8.pkT132 j)
+      hfacts.1 hfacts.2.1 (rows j) hrow m st (ahf_extSite24_9_not_pkC132 false j hj)
+      (fun mE m1 m2 => by
+        rw [← FS2gZero8.rawPk132_split]
+        have hcl := fieldHookExt24_rebind_on_fits75 j hj .enter1 rows c st rf mE (j + 2) origin hf hc hs0
+        have hag := fieldHookExt24_enter_agrees_inner false j hj rows hrow c st rf mE origin (j + 2) hf hc hactive hbefore
+        exact ahf_rawPk132_phase_indep false (j + 1) (by omega) (by omega) origin ctx en _ rf hc hag
+          hcl.1 hcl.2.1 hcl.2.2.1 hcl.2.2.2.1 hcl.2.2.2.2 m1 m2)
+      (fun mE m1 => by
+        rw [← FS2gZero8.rawPk132_split, hshift_eq mE m1]
+        have hpf := fits75_pull_shift_frame false j hj rows hrow c st rf
+          (FS2gCalls.padTape (measurementCount (fieldHookExt24 archTag132 j .enter1)) mE ++ m1)
+          origin ctx en hf hc hactive hbefore hmiddle hs0
+        dsimp only at hpf
+        simp only [Bool.not_false, ↓reduceIte, StairArchiveNativeCut.shift] at hpf
+        rw [hrun_ep1] at hpf
+        have hzr := fits75_shiftIn_zeroReg false j hj rows hrow c st rf
+          (FS2gCalls.padTape (measurementCount (fieldHookExt24 archTag132 j .enter1)) mE ++ m1)
+          origin ctx en hf hc hactive hbefore hs0
+        simp only [Bool.not_false] at hzr
+        exact ahf_frame_pull_132 j hj_all .switch1 (rows j) _ hzr hpf)
+      (fun mE m1 => by
+        rw [← FS2gZero8.rawPk132_split, hshift_eq mE m1]
+        have hzr := fits75_shiftIn_zeroReg false j hj rows hrow c st rf
+          (FS2gCalls.padTape (measurementCount (fieldHookExt24 archTag132 j .enter1)) mE ++ m1)
+          origin ctx en hf hc hactive hbefore hs0
+        simp only [Bool.not_false] at hzr
+        exact hz4_of _ hzr)
+      (fun mE m1 m2a m2b => by
+        dsimp only; rw [← FS2gZero8.rawPk132_split, ← FS2gZero8.rawPk132_split]
+        let mFull := FS2gCalls.padTape (measurementCount (fieldHookExt24 archTag132 j .enter1)) mE ++
+          (FS2gCalls.padTape (measurementCount (rawPk132 false (j + 1))) m1 ++
+            FS2gCalls.padTape (measurementCount (fieldHookExt24 archTag132 j .switch1)) [])
+        have hp2_eq : run (fieldHookExt24 archTag132 j .switch1) []
+            (run (rawPk132 false (j + 1)) m1 (run (fieldHookExt24 archTag132 j .enter1) mE st)) =
+            sten132P2In j true mFull st := by
+          unfold sten132P2In; dsimp only [mFull]
+          simp only [Bool.not_true, ↓reduceIte, StairArchiveNativeCut.enter, StairArchiveNativeCut.shift]
+          rw [List.drop_left' (FS2gCalls.padTape_length _ _), List.drop_left' (FS2gCalls.padTape_length _ _),
+            List.take_left' (FS2gCalls.padTape_length _ _), List.take_left' (FS2gCalls.padTape_length _ _),
+            run_take, FS2gCalls.run_padTape, FS2gCalls.run_padTape, FS2gCalls.run_padTape]
+        rw [hp2_eq]
+        have hcl := fits75_p2In_rebind false j hj rows hrow c st rf mFull origin ctx en hf hc hactive hbefore hs0
+        have hag := fieldHookExt24_shift_agrees_inner false j hj rows hrow c st rf mFull origin ctx en hf hc hactive hbefore hmiddle hs0
+        simp only [Bool.not_false] at hcl hag
+        exact ahf_rawPk132_phase_indep false j (by omega) (by omega) origin ctx en _ _ hmid_cut hag
+          hcl.1 hcl.2.1 hcl.2.2.1 hcl.2.2.2.1 hcl.2.2.2.2 m2a m2b)
+      (fun mE m1 m2 => by
+        dsimp only; rw [← FS2gZero8.rawPk132_split, ← FS2gZero8.rawPk132_split, hleave_eq mE m1 m2]
+        have hpk := (fits75_leaveIn_pack false j hj rows hrow c st rf
+          (FS2gCalls.padTape (measurementCount (fieldHookExt24 archTag132 j .enter1)) mE ++
+            (FS2gCalls.padTape (measurementCount (rawPk132 false (j + 1))) m1 ++
+              (FS2gCalls.padTape (measurementCount (fieldHookExt24 archTag132 j .switch1)) [] ++ m2)))
+          origin ctx en hf hc hactive hbefore hmiddle hs0).1
+        have hpf := fits75_pull_leave_frame false j hj rows hrow c st rf
+          (FS2gCalls.padTape (measurementCount (fieldHookExt24 archTag132 j .enter1)) mE ++
+            (FS2gCalls.padTape (measurementCount (rawPk132 false (j + 1))) m1 ++
+              (FS2gCalls.padTape (measurementCount (fieldHookExt24 archTag132 j .switch1)) [] ++ m2)))
+          origin ctx en hf hc hactive hbefore hmiddle hafter hs0
+        simp only [Bool.not_false, StairArchiveNativeCut.leave] at hpk hpf
+        exact ahf_frame_pull_132 j hj_all .leave1 (rows j) _ hpk hpf)
+      (fun mE m1 m2 => by
+        dsimp only; rw [← FS2gZero8.rawPk132_split, ← FS2gZero8.rawPk132_split, hleave_eq mE m1 m2]
+        have hpk := (fits75_leaveIn_pack false j hj rows hrow c st rf
+          (FS2gCalls.padTape (measurementCount (fieldHookExt24 archTag132 j .enter1)) mE ++
+            (FS2gCalls.padTape (measurementCount (rawPk132 false (j + 1))) m1 ++
+              (FS2gCalls.padTape (measurementCount (fieldHookExt24 archTag132 j .switch1)) [] ++ m2)))
+          origin ctx en hf hc hactive hbefore hmiddle hs0).1
+        simp only [Bool.not_false] at hpk
+        exact hz4_of _ hpk)
+    obtain ⟨mStock, heq⟩ := hmul
+    refine ⟨mStock, ?_⟩
+    rw [FS2gZero8.sten132_eq_sten132F]
+    unfold FS2gZero8.sten132F sten132Stock; dsimp only
+    simp only [Bool.not_false, Bool.not_true, ↓reduceIte]
+    rw [FS2gZero8.rawPk132_split false (j + 1), FS2gZero8.rawPk132_split false j]
+    exact heq
+  · have hrun_ep0 : ∀ (m0 : List Bool),
+        run (fieldHookExt24 archTag132 j (StairArchiveNativeCut.enter false) ++ rawPk132 true j) m0 st =
+          sten132ShiftIn j false m0 st := fun m0 => by
+      unfold sten132ShiftIn; dsimp only; simp only [Bool.not_false, Bool.false_eq_true, ↓reduceIte]
+      rw [run_append, run_take, run_take]
+    have hshift_eq : ∀ (m1 : List Bool),
+        run (rawPk132 true j) m1 (run (fieldHookExt24 archTag132 j .enter0) [] st) =
+          sten132ShiftIn j false
+            (FS2gCalls.padTape (measurementCount (fieldHookExt24 archTag132 j .enter0)) [] ++ m1) st := fun m1 => by
+      unfold sten132ShiftIn; dsimp only
+      simp only [Bool.not_false, Bool.false_eq_true, ↓reduceIte, StairArchiveNativeCut.enter]
+      rw [List.drop_left' (FS2gCalls.padTape_length _ _), List.take_left' (FS2gCalls.padTape_length _ _),
+        FS2gCalls.run_padTape, run_take]
+    have hdiv := FS2gCalls.otenF_run_eq_stock_div archTag132 j hjr
+      (FS2gZero8.pkH132 j) (FS2gZero8.pkC132 true j) (FS2gZero8.pkT132 j)
+      (FS2gZero8.pkH132 (j + 1)) (FS2gZero8.pkC132 true (j + 1)) (FS2gZero8.pkT132 (j + 1))
+      hfacts.1 hfacts.2.1 (rows j) hrow m st (ahf_extSite24_9_not_pkC132 true j hj)
+      (ahf_frame_pull_132 j hj_all .enter0 (rows j) st
+        (fits75_zeroReg rows c st rf j origin hf hc)
+        (fits75_pull_enter_frame false j hj rows c st rf origin j hf hc hactive hbefore))
+      (hz4_of st (fits75_zeroReg rows c st rf j origin hf hc))
+      (fun m1 m2 => by
+        rw [← FS2gZero8.rawPk132_split]
+        have hcl := fieldHookExt24_rebind_on_fits75 j hj .enter0 rows c st rf [] j origin hf hc hs0
+        have hag := fieldHookExt24_enter_agrees_inner true j hj rows hrow c st rf [] origin j hf hc hactive hbefore
+        exact ahf_rawPk132_phase_indep true j (by omega) (by omega) origin ctx en _ rf hc hag
+          hcl.1 hcl.2.1 hcl.2.2.1 hcl.2.2.2.1 hcl.2.2.2.2 m1 m2)
+      (fun m1 => by
+        rw [← FS2gZero8.rawPk132_split, hshift_eq m1]
+        have hpf := fits75_pull_shift_frame true j hj rows hrow c st rf
+          (FS2gCalls.padTape (measurementCount (fieldHookExt24 archTag132 j .enter0)) [] ++ m1)
+          origin ctx en hf hc hactive hbefore hmiddle hs0
+        dsimp only at hpf
+        simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte, StairArchiveNativeCut.shift] at hpf
+        rw [hrun_ep0] at hpf
+        have hzr := fits75_shiftIn_zeroReg true j hj rows hrow c st rf
+          (FS2gCalls.padTape (measurementCount (fieldHookExt24 archTag132 j .enter0)) [] ++ m1)
+          origin ctx en hf hc hactive hbefore hs0
+        simp only [Bool.not_true] at hzr
+        exact ahf_frame_pull_132 j hj_all .switch0 (rows j) _ hzr hpf)
+      (fun m1 => by
+        rw [← FS2gZero8.rawPk132_split, hshift_eq m1]
+        have hzr := fits75_shiftIn_zeroReg true j hj rows hrow c st rf
+          (FS2gCalls.padTape (measurementCount (fieldHookExt24 archTag132 j .enter0)) [] ++ m1)
+          origin ctx en hf hc hactive hbefore hs0
+        simp only [Bool.not_true] at hzr
+        exact hz4_of _ hzr)
+    obtain ⟨mStock, heq⟩ := hdiv
+    refine ⟨mStock, ?_⟩
+    rw [FS2gZero8.sten132_eq_sten132F]
+    unfold FS2gZero8.sten132F sten132Stock; dsimp only
+    simp only [Bool.not_true, Bool.not_false, Bool.false_eq_true, ↓reduceIte]
+    rw [FS2gZero8.rawPk132_split true j, FS2gZero8.rawPk132_split true (j + 1)]
+    exact heq
+
+/-- One paired ten-block `sten132 j (!d)` (FS-2g AHF fused) preserves `Fits75`. -/
+theorem sten132_fits75_step (d : Bool) (j : Nat) (hj : j ∈ bankIds75)
+    (x : Nat) (rows : Nat → Nat)
+    (rb : ∀ bk ∈ bankIds, rows bk < 63145)
+    (origin : BasisState) (ctx : FrontierReplay1591.Context origin)
+    (en : origin (base 2400) = true)
+    (tr : StairField2V3Seg.TraceOK x origin)
+    (history : ∀ bk ∈ bankIds,
+      ArchiveStockRows.Chronology (5 * bk - 5) x ECDSAAdd.p (rows bk))
+    (c : Nat → Cols) (hactive : c j = inputCols (StairArchiveNativeCut.enter (!d)))
+    (m : List Bool) (st rf : State)
+    (hf : Fits75 rows c st rf)
+    (hc : OCutExt (if d then j else j + 2) origin rf)
+    (hs0 : st.basis signHost = false) (hr0 : rf.basis signHost = false) :
+    let k1 := if !d then j + 1 else j
+    let k2 := if !d then j else j + 1
+    let tape := otenRefTape archTag132 j (!d) (rawPkStar d k1) (rawPkStar d k2) m
+    let rOut := StairArchiveTen.orefExit j (!d) tape rf
+    Fits75 rows (update c j (outputCols (StairArchiveNativeCut.leave (!d))))
+        (run (sten132 j (!d)) m st) rOut ∧
+      (∀ q ∈ diff380, (run (sten132 j (!d)) m st).basis q = st.basis q) ∧
+      rOut.basis signHost = false ∧
+      OCutExt (if d then j + 2 else j) origin rOut := by
+  obtain ⟨mStock, hrun⟩ := ahf_sten132_eq_stock d j hj x rows rb origin ctx en tr history c hactive m st rf hf hc hs0
+  have hst := sten132Stock_fits75_step d j hj x rows rb origin ctx en tr history c hactive mStock st rf hf hc hs0 hr0
+  dsimp only at hst ⊢
+  obtain ⟨hk1, hk2, hsec, hc1, hmid, hc2, hof, hos⟩ := sten_bounds d j hj origin ctx en rf hc
+  have hrOut_eq : ∀ t1 t2, StairArchiveTen.orefExit j (!d) t1 rf = StairArchiveTen.orefExit j (!d) t2 rf := by
+    intro t1 t2
+    have hm : ∀ t, StairArchiveTen.orefMiddle j (!d) t rf = run (WindowFieldCosts.ofirst j (!d)) [] rf := fun t => by
+      unfold StairArchiveTen.orefMiddle; rw [hof]
+      exact opk_tape_free d _ hk1.1 hk1.2 origin ctx en rf _ [] hc1
+    have he : ∀ t, StairArchiveTen.orefExit j (!d) t rf =
+        run (WindowFieldCosts.osecond j (!d)) [] (run (WindowFieldCosts.ofirst j (!d)) [] rf) := fun t => by
+      unfold StairArchiveTen.orefExit; rw [hm t, hos]
+      exact opk_tape_free d _ hk2.1 hk2.2 origin ctx en _ _ [] hc2
+    rw [he t1, he t2]
+  rw [hrun, hrOut_eq _ (otenRefTape archTag132 j (!d) (rawPkStar d (if !d then j + 1 else j)) (rawPkStar d (if !d then j else j + 1)) mStock)]
+  exact hst
+
+end AHF_SemKernel_Bridge
 
 /-! ## Group 75 with `SignLoan`: packets `1..75` keep `Fits75` (port of L11 `group78_step_fits78`). -/
 
@@ -38476,11 +39220,16 @@ theorem group_off (arch : Bool) (j : Nat) (hj1 : 76 ≤ j) (hj2 : j < 82) :
 theorem oten102_off (j : Nat) (hj : j = 77 ∨ j = 80) : ∀ q ∈ X22, q ∉ wires (oten102 j true) := by
   have hj1 : 76 ≤ j := by omega
   have hj2 : j + 1 < 82 := by omega
-  simp only [oten102, Bool.not_true, if_true]
-  exact off_append (hook_off j hj _)
-    (off_append (group_off true (j + 1) (by omega) hj2)
-      (off_append (hook_off j hj _)
-        (off_append (group_off true j hj1 (by omega)) (hook_off j hj _))))
+  intro q hq hw
+  rw [FS2gZero8.oten102_eq_oten102F] at hw
+  rcases FS2gZero8.ahf_wires_sub_gen24 tagHost102 (exclusiveRoles68.drop (depth1518 102 true))
+      (hosts1518 102 true) (depth1518 102 true) j true q hw with ⟨i, hi, rfl⟩ | h1 | h2
+  · exact FS2gZero8.ahf_site_avoid24_fast tagHost102 X22 [77, 80] j
+      (by rcases hj with rfl | rfl <;> decide) (by decide +kernel) (by decide +kernel) i hi hq
+  · rw [← FS2gZero8.rowGroupExt24_one_eq (!true) 102 true] at h1
+    exact group_off true (j + 1) (by omega) hj2 q hq h1
+  · rw [← FS2gZero8.rowGroupExt24_one_eq (!true) 102 true] at h2
+    exact group_off true j hj1 (by omega) q hq h2
 
 theorem X22_off_row380PacketsMul : ∀ q ∈ X22, q ∉ wires row380PacketsMul := by
   unfold row380PacketsMul
@@ -42193,13 +42942,21 @@ theorem f3NotInRawPk132V3 (d : Bool) (k : Nat) (lo : 1 ≤ k) (hi : k ≤ 75) :
 
 theorem f3NotInSten132V3 (j : Nat) (rev : Bool) (hj : j ∈ W4_Q1518_SemKernel.bankIds75) (lo : 1 ≤ j)
     (hi : j + 1 ≤ 75) : W4_Q1518_Walk380.f3Host132 ∉ wires (W4_Q1518_Walk380.sten132 j rev) := by
-  have hk : W4_Q1518_Walk380.f3Host132 ∈ rebindKeep132 := by decide +kernel
-  have hne : W4_Q1518_Walk380.f3Host132 ≠ archTag132 := by decide +kernel
-  have hook := fun op => fieldHookExt24_misses_rebind132 j hj op _ hk hne
-  unfold W4_Q1518_Walk380.sten132
-  dsimp only
-  refine f3_append (hook _) (f3_append ?_ (f3_append (hook _) (f3_append ?_ (hook _)))) <;>
-    · apply f3NotInRawPk132V3 <;> split <;> omega
+  have hj19 : j ∈ W4_Q1518_Walk380.tenBlocks132 := by
+    have hchk : FS2gZero8.all22Banks.all (fun b => decide (b < 76 → b ∈ W4_Q1518_Walk380.tenBlocks132)) = true := by
+      decide +kernel
+    exact of_decide_eq_true
+      (List.all_eq_true.mp hchk j ((FS2gZero8.all22Banks_eq_bankIds j).mp (Finset.mem_filter.mp hj).1))
+      (Finset.mem_filter.mp hj).2
+  intro hw
+  rw [FS2gZero8.sten132_eq_sten132F] at hw
+  rcases FS2gZero8.ahf_wires_sub_sten132 j rev _ hw with ⟨c, hc, hce⟩ | h1 | h2
+  · have hne : FS2gZero8.extSite24 archTag132 j c ∉ [W4_Q1518_Walk380.f3Host132] :=
+      FS2gZero8.ahf_site_avoid24_fast archTag132 [W4_Q1518_Walk380.f3Host132] W4_Q1518_Walk380.tenBlocks132 j hj19
+        (by decide +kernel) (by decide +kernel) c hc
+    exact hne (by simp [hce])
+  · exact f3NotInRawPk132V3 (!rev) _ (by split <;> omega) (by split <;> omega) h1
+  · exact f3NotInRawPk132V3 (!rev) _ (by split <;> omega) (by split <;> omega) h2
 
 private theorem f3SignLoans :
     StairWireCheck.allSites (fun w => decide (w ≠ W4_Q1518_Walk380.f3Host132))
@@ -42841,13 +43598,21 @@ theorem f3NotInRawPk132 (d : Bool) (k : Nat) (lo : 1 ≤ k) (hi : k ≤ 75) :
 
 theorem f3NotInSten132 (j : Nat) (rev : Bool) (hj : j ∈ bankIds75) (lo : 1 ≤ j) (hi : j + 1 ≤ 75) :
     W4_Q1518_Walk380.f3Host132 ∉ wires (W4_Q1518_Walk380.sten132 j rev) := by
-  have hk : W4_Q1518_Walk380.f3Host132 ∈ rebindKeep132 := by decide +kernel
-  have hne : W4_Q1518_Walk380.f3Host132 ≠ archTag132 := by decide +kernel
-  have hook := fun op => fieldHookExt24_misses_rebind132 j hj op _ hk hne
-  unfold W4_Q1518_Walk380.sten132
-  dsimp only
-  refine f3_append (hook _) (f3_append ?_ (f3_append (hook _) (f3_append ?_ (hook _)))) <;>
-    · apply f3NotInRawPk132 <;> split <;> omega
+  have hj19 : j ∈ W4_Q1518_Walk380.tenBlocks132 := by
+    have hchk : FS2gZero8.all22Banks.all (fun b => decide (b < 76 → b ∈ W4_Q1518_Walk380.tenBlocks132)) = true := by
+      decide +kernel
+    exact of_decide_eq_true
+      (List.all_eq_true.mp hchk j ((FS2gZero8.all22Banks_eq_bankIds j).mp (Finset.mem_filter.mp hj).1))
+      (Finset.mem_filter.mp hj).2
+  intro hw
+  rw [FS2gZero8.sten132_eq_sten132F] at hw
+  rcases FS2gZero8.ahf_wires_sub_sten132 j rev _ hw with ⟨c, hc, hce⟩ | h1 | h2
+  · have hne : FS2gZero8.extSite24 archTag132 j c ∉ [W4_Q1518_Walk380.f3Host132] :=
+      FS2gZero8.ahf_site_avoid24_fast archTag132 [W4_Q1518_Walk380.f3Host132] W4_Q1518_Walk380.tenBlocks132 j hj19
+        (by decide +kernel) (by decide +kernel) c hc
+    exact hne (by simp [hce])
+  · exact f3NotInRawPk132 (!rev) _ (by split <;> omega) (by split <;> omega) h1
+  · exact f3NotInRawPk132 (!rev) _ (by split <;> omega) (by split <;> omega) h2
 
 private theorem f3SignLoans :
     StairWireCheck.allSites (fun w => decide (w ≠ W4_Q1518_Walk380.f3Host132))
@@ -52338,11 +53103,16 @@ theorem group_off (arch : Bool) (j : Nat) (hj1 : 76 ≤ j) (hj2 : j < 82) :
 theorem oten102_off (j : Nat) (hj : j = 77 ∨ j = 80) : ∀ q ∈ X22, q ∉ wires (oten102 j false) := by
   have hj1 : 76 ≤ j := by omega
   have hj2 : j + 1 < 82 := by omega
-  simp only [oten102, Bool.not_false, Bool.false_eq_true, if_false]
-  exact off_append (hook_off j hj _)
-    (off_append (group_off true j hj1 (by omega))
-      (off_append (hook_off j hj _)
-        (off_append (group_off true (j + 1) (by omega) hj2) (hook_off j hj _))))
+  intro q hq hw
+  rw [FS2gZero8.oten102_eq_oten102F] at hw
+  rcases FS2gZero8.ahf_wires_sub_gen24 tagHost102 (exclusiveRoles68.drop (depth1518 102 true))
+      (hosts1518 102 true) (depth1518 102 true) j false q hw with ⟨i, hi, rfl⟩ | h1 | h2
+  · exact FS2gZero8.ahf_site_avoid24_fast tagHost102 X22 [77, 80] j
+      (by rcases hj with rfl | rfl <;> decide) (by decide +kernel) (by decide +kernel) i hi hq
+  · rw [← FS2gZero8.rowGroupExt24_one_eq (!false) 102 true] at h1
+    exact group_off true j hj1 (by omega) q hq h1
+  · rw [← FS2gZero8.rowGroupExt24_one_eq (!false) 102 true] at h2
+    exact group_off true (j + 1) (by omega) hj2 q hq h2
 
 theorem X22_off_row380PacketsDiv : ∀ q ∈ X22, q ∉ wires row380PacketsDiv := by
   unfold row380PacketsDiv
@@ -79684,11 +80454,11 @@ open ECDSAAdd.Entrant.W4_Q1518_ContractsA3 in
 theorem div_mul_counts_N1 (k : Nat) :
     toffoliCount (divideQ1518_450 .v1b) + toffoliCount (multiplyQ1518_450 .v1b k) + sqB1518Stage.deltaT ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 22083 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 21665 ∧
     measurementCount (divideQ1518_450 .v1b) + measurementCount (multiplyQ1518_450 .v1b k) +
         sqB1518Stage.deltaM ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
-        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 23805 ∧
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 23893 ∧
     Challenge.gateSlots (divideQ1518_450 .v1b) + Challenge.gateSlots (multiplyQ1518_450 .v1b k) +
         sqB1518Stage.deltaSlots ≤
       Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 20934429 := by
@@ -79750,11 +80520,11 @@ open ECDSAAdd.Entrant.W4_Q1518_ContractsA3 in
 theorem div_mul_counts_N1_v1a (k : Nat) :
     toffoliCount (divideQ1518_450 .v1a) + toffoliCount (multiplyQ1518_450 .v1a k) + sqB1518Stage.deltaT ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 22084 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 21666 ∧
     measurementCount (divideQ1518_450 .v1a) + measurementCount (multiplyQ1518_450 .v1a k) +
         sqB1518Stage.deltaM ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
-        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 23806 ∧
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 23894 ∧
     Challenge.gateSlots (divideQ1518_450 .v1a) + Challenge.gateSlots (multiplyQ1518_450 .v1a k) +
         sqB1518Stage.deltaSlots ≤
       Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 20934429 := by
@@ -79819,11 +80589,11 @@ open ECDSAAdd.Entrant.W4_Q1518_ContractsA3 in
 theorem div_mul_counts_N1_v0 (k : Nat) :
     toffoliCount (divideQ1518_450 .v0) + toffoliCount (multiplyQ1518_450 .v0 k) + sqB1518Stage.deltaT ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 22507 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 22089 ∧
     measurementCount (divideQ1518_450 .v0) + measurementCount (multiplyQ1518_450 .v0 k) +
         sqB1518Stage.deltaM ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
-        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 24068 ∧
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 24156 ∧
     Challenge.gateSlots (divideQ1518_450 .v0) + Challenge.gateSlots (multiplyQ1518_450 .v0 k) +
         sqB1518Stage.deltaSlots ≤
       Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 20934429 := by
@@ -110967,34 +111737,108 @@ private theorem oten87_step_83 (x : Nat) (rows : Nat → Nat)
   have hbefore : WindowFieldView.boundaryCols 83 85 = StairArchiveNativeCut.canonical (!true) (!true) := by decide
   have hmiddle : WindowFieldView.boundaryCols 83 84 = StairArchiveNativeCut.middle := by decide
   have hafter : WindowFieldView.boundaryCols 83 83 = StairArchiveNativeCut.canonical true true := by decide
+  -- FS-2g AHF call-site bridge (`W4_N1_KMw.oten87_step_83`, Rung 4 bank 83 mul)
+  have hfr_bef_w : StairArchiveNativeCut.frame 83 (rows 83) (StairArchiveNativeCut.canonical (!true) (!true)) rf := by
+    rw [← hbefore]; exact WindowFieldView.osee 83 _ x (rows 83) hj (rb 83 hj) origin ctx tr (history 83 hj) rf hcut0.ocut
+  have hfr_mid_w : StairArchiveNativeCut.frame 83 (rows 83) StairArchiveNativeCut.middle (StairArchiveTen.orefMiddle 83 true m_ten rf) := by
+    rw [← hmiddle]; exact WindowFieldView.osee 83 _ x (rows 83) hj (rb 83 hj) origin ctx tr (history 83 hj) _ hmid_cut.ocut
+  have hfr_aft_w : StairArchiveNativeCut.frame 83 (rows 83) (StairArchiveNativeCut.canonical true true) (StairArchiveTen.orefExit 83 true m_ten rf) := by
+    rw [← hafter]; exact WindowFieldView.osee 83 _ x (rows 83) hj (rb 83 hj) origin ctx tr (history 83 hj) _ hexit_cut.ocut
+  have hscr0_w : ∀ p ∈ archiveScratchSwapPairs24, rf.basis p.1 = false ∧ rf.basis p.2 = false := fun p hp =>
+    let ⟨u1, hu1, e1⟩ := (hscr_zr p hp).1; let ⟨u2, hu2, e2⟩ := (hscr_zr p hp).2
+    ⟨e1 ▸ hcut0.zeroReg u1 hu1, e2 ▸ hcut0.zeroReg u2 hu2⟩
+  have hmid_scr_w : ∀ p ∈ archiveScratchSwapPairs24,
+      (StairArchiveTen.orefMiddle 83 true m_ten rf).basis p.1 = false ∧
+      (StairArchiveTen.orefMiddle 83 true m_ten rf).basis p.2 = false := fun p hp =>
+    let ⟨u1, hu1, e1⟩ := (hscr_zr p hp).1; let ⟨u2, hu2, e2⟩ := (hscr_zr p hp).2
+    ⟨e1 ▸ hmid_cut.zeroReg u1 hu1, e2 ▸ hmid_cut.zeroReg u2 hu2⟩
+  have hend_scr_w : ∀ p ∈ archiveScratchSwapPairs24,
+      (StairArchiveTen.orefExit 83 true m_ten rf).basis p.1 = false ∧
+      (StairArchiveTen.orefExit 83 true m_ten rf).basis p.2 = false := fun p hp =>
+    let ⟨u1, hu1, e1⟩ := (hscr_zr p hp).1; let ⟨u2, hu2, e2⟩ := (hscr_zr p hp).2
+    ⟨e1 ▸ hexit_cut.zeroReg u1 hu1, e2 ▸ hexit_cut.zeroReg u2 hu2⟩
+  have hP1_av_w : base 720 ∉ wires P1 ∧ tagHost87 ∉ wires P1 :=
+    ⟨W4_Q1518_Sem410.rowPk24_avoids_720 false 84 (by decide) (by decide), htag_av_pk 84 (by decide) (by decide)⟩
+  have hP2_av_w : base 720 ∉ wires P2 ∧ tagHost87 ∉ wires P2 :=
+    ⟨W4_Q1518_Sem410.rowPk24_avoids_720 false 83 (by decide) (by decide), htag_av_pk 83 (by decide) (by decide)⟩
+  have hP1_r_w : ∀ m1 n1, run P1 m1 rf = run (WindowFieldCosts.ofirst 83 true) n1 rf := fun m1 n1 =>
+    W4_Q1518_Sem410.rowGroupExt24_87_run_eq false true 84 (by decide) (by decide) origin ctx en rf m1 n1 hcut0 hrf0
+  have hP2_r_w : ∀ m2 n2, run P2 m2 (StairArchiveTen.orefMiddle 83 true m_ten rf) =
+      run (WindowFieldCosts.osecond 83 true) n2 (StairArchiveTen.orefMiddle 83 true m_ten rf) := fun m2 n2 =>
+    W4_Q1518_Sem410.rowGroupExt24_87_run_eq false true 83 (by decide) (by decide) origin ctx en _ m2 n2 hmid_cut hmid_sign0
+  have hfacts87 := FS2gZero8.ahf_facts_87
+  let R87 := exclusiveRoles68.drop (depth1518 87 true)
+  let H87 := hosts1518 87 true
+  let d87 := depth1518 87 true
+  have hsp87 : ∀ k, rowGroupExt24 false 87 true k 1 =
+      FS2gZero8.pkH24 R87 H87 k ++ FS2gZero8.pkC24 R87 H87 false d87 k ++ FS2gZero8.pkT24 R87 H87 k :=
+    fun k => (FS2gZero8.rowGroupExt24_one_eq false 87 true k).trans (FS2gZero8.packetExt24_split R87 H87 false d87 k)
+  obtain ⟨mStock, hrun_eq⟩ := FS2gCalls.otenF_run_eq_stock_of_fits tagHost87 (Or.inr (Or.inr rfl)) 83 hj true
+    (FS2gZero8.pkH24 R87 H87 84) (FS2gZero8.pkC24 R87 H87 false d87 84) (FS2gZero8.pkT24 R87 H87 84)
+    (FS2gZero8.pkH24 R87 H87 83) (FS2gZero8.pkC24 R87 H87 false d87 83) (FS2gZero8.pkT24 R87 H87 83)
+    rows (W3_ContractsB3.lateRowsCode false) (rb 83 hj) mt m_ten (W3_ContractsB1.signZero a) rf hfit0
+    (by unfold W3_ContractsB3.lateRowsCode; rfl) hfr_bef_w hfr_mid_w hfr_aft_w
+    htag_ne720 (fun hm => htag_not_banks (Finset.mem_biUnion.mpr ⟨83, hj, hm⟩))
+    htag_not_scr h720_not_scr hscr_not_banks
+    ((hfit0.outside _ htag_not_banks).trans (hcut0.hosts87 _ htag_in_h87))
+    hscr0_w
+    (by simpa only [P1, hsp87] using hP1_av_w)
+    (by simpa only [P2, hsp87] using hP2_av_w)
+    (fun q hq => by simpa only [P1, hsp87] using hP_safe true q (Finset.mem_union_right _ hq))
+    (fun q hq => by simpa only [P2, hsp87] using hP_safe false q (Finset.mem_union_right _ hq))
+    (fun q hq hm => absurd hm (by simpa only [P1, hsp87] using hP_safe true q (Finset.mem_union_left _ hq)))
+    (fun q hq hm => absurd hm (by simpa only [P2, hsp87] using hP_safe false q (Finset.mem_union_left _ hq)))
+    (by simpa only [P1, hsp87] using hP1_r_w)
+    (by simpa only [P2, hsp87] using hP2_r_w)
+    hmid_scr_w hend_scr_w hfacts87.1 hfacts87.2.1
+    (fun q hq => by
+      have hq' : q ∈ [FS2gZero8.zw (FS2gZero8.pkH24 R87 H87 83) 0, FS2gZero8.zw (FS2gZero8.pkH24 R87 H87 84) 0,
+          FS2gZero8.zw (FS2gZero8.pkH24 R87 H87 83) 3, FS2gZero8.zw (FS2gZero8.pkH24 R87 H87 84) 3] := by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hq ⊢
+        rcases hq with rfl | rfl | rfl | rfl
+        · exact Or.inr (Or.inl rfl)
+        · exact Or.inl rfl
+        · exact Or.inr (Or.inr (Or.inr rfl))
+        · exact Or.inr (Or.inr (Or.inl rfl))
+      obtain ⟨u, hu, rfl⟩ := hfacts87.2.2 q hq'
+      exact ⟨hcut0.zeroReg u hu, hmid_cut.zeroReg u hu, hexit_cut.zeroReg u hu⟩)
+  have hmid_tape_eq : StairArchiveTen.orefMiddle 83 true (W3_ContractsB3a.otenRefTape tagHost87 83 true P1 P2 mStock) rf =
+      StairArchiveTen.orefMiddle 83 true m_ten rf := by
+    unfold StairArchiveTen.orefMiddle
+    exact (hP1_r_w [] _).symm.trans (hP1_r_w [] _)
+  have hexit_tape_eq : StairArchiveTen.orefExit 83 true (W3_ContractsB3a.otenRefTape tagHost87 83 true P1 P2 mStock) rf =
+      StairArchiveTen.orefExit 83 true m_ten rf := by
+    unfold StairArchiveTen.orefExit; rw [hmid_tape_eq]
+    exact (hP2_r_w [] _).symm.trans (hP2_r_w [] _)
   have hstep0 := ECDSAAdd.Entrant.W4_Q1518_Sem410.oten24_tag_conj_step tagHost87 83 hj true P1 P2
-    rows (W3_ContractsB3.lateRowsCode false) (rb 83 hj) mt (W3_ContractsB1.signZero a) rf hfit0
+    rows (W3_ContractsB3.lateRowsCode false) (rb 83 hj) mStock (W3_ContractsB1.signZero a) rf hfit0
     (by unfold W3_ContractsB3.lateRowsCode; rfl)
-    (by rw [← hbefore]; exact WindowFieldView.osee 83 _ x (rows 83) hj (rb 83 hj) origin ctx tr (history 83 hj) rf hcut0.ocut)
-    (by rw [← hmiddle]; exact WindowFieldView.osee 83 _ x (rows 83) hj (rb 83 hj) origin ctx tr (history 83 hj) _ hmid_cut.ocut)
-    (by rw [← hafter]; exact WindowFieldView.osee 83 _ x (rows 83) hj (rb 83 hj) origin ctx tr (history 83 hj) _ hexit_cut.ocut)
+    hfr_bef_w (hmid_tape_eq.symm ▸ hfr_mid_w) (hexit_tape_eq.symm ▸ hfr_aft_w)
     htag_ne720 htag_not_banks htag_not_scr h720_not_scr hscr_not_banks
     ((hfit0.outside _ htag_not_banks).trans (hcut0.hosts87 _ htag_in_h87))
     (hcut0.hosts87 _ htag_in_h87) hcut0.ocut.1
-    (fun p hp => let ⟨u1, hu1, e1⟩ := (hscr_zr p hp).1; let ⟨u2, hu2, e2⟩ := (hscr_zr p hp).2
-      ⟨e1 ▸ hcut0.zeroReg u1 hu1, e2 ▸ hcut0.zeroReg u2 hu2⟩)
-    ⟨W4_Q1518_Sem410.rowPk24_avoids_720 false 84 (by decide) (by decide), htag_av_pk 84 (by decide) (by decide)⟩
-    ⟨W4_Q1518_Sem410.rowPk24_avoids_720 false 83 (by decide) (by decide), htag_av_pk 83 (by decide) (by decide)⟩
-    (hP_safe true) (hP_safe false)
-    (fun m1 n1 => W4_Q1518_Sem410.rowGroupExt24_87_run_eq false true 84 (by decide) (by decide)
-      origin ctx en rf m1 n1 hcut0 hrf0)
-    (fun m2 n2 => W4_Q1518_Sem410.rowGroupExt24_87_run_eq false true 83 (by decide) (by decide)
-      origin ctx en _ m2 n2 hmid_cut hmid_sign0)
-    (fun p hp => let ⟨u1, hu1, e1⟩ := (hscr_zr p hp).1; let ⟨u2, hu2, e2⟩ := (hscr_zr p hp).2
-      ⟨e1 ▸ hmid_cut.zeroReg u1 hu1, e2 ▸ hmid_cut.zeroReg u2 hu2⟩)
-    ⟨hexit_cut.hosts87 _ htag_in_h87, hexit_cut.ocut.1,
-     fun p hp => let ⟨u1, hu1, e1⟩ := (hscr_zr p hp).1; let ⟨u2, hu2, e2⟩ := (hscr_zr p hp).2
-      ⟨e1 ▸ hexit_cut.zeroReg u1 hu1, e2 ▸ hexit_cut.zeroReg u2 hu2⟩⟩
+    hscr0_w hP1_av_w hP2_av_w (hP_safe true) (hP_safe false)
+    hP1_r_w (by rw [hmid_tape_eq]; exact hP2_r_w)
+    (by rw [hmid_tape_eq]; exact hmid_scr_w)
+    (by rw [hexit_tape_eq]; exact ⟨hexit_cut.hosts87 _ htag_in_h87, hexit_cut.ocut.1, hend_scr_w⟩)
   have hstep : Fits rows (WindowFieldMask.update (W3_ContractsB3.lateRowsCode false) 83
       (StairArchiveRelease.outputCols (StairArchiveNativeCut.leave true)))
       (run (oten87_24 83 true) mt (W3_ContractsB1.signZero a))
       (StairArchiveTen.orefExit 83 true m_ten rf) := by
-    simpa [P1, P2, ← ECDSAAdd.Entrant.W4_Q1518_Sem410.oten87_24_expand] using hstep0
+    rw [hexit_tape_eq] at hstep0
+    have hrun_eq' : run (oten87_24 83 true) mt (W3_ContractsB1.signZero a) =
+        run (fieldHookExt24 tagHost87 83 (StairArchiveNativeCut.enter true) ++
+          (P1 ++ (fieldHookExt24 tagHost87 83 (StairArchiveNativeCut.shift true) ++
+            (P2 ++ fieldHookExt24 tagHost87 83 (StairArchiveNativeCut.leave true))))) mStock (W3_ContractsB1.signZero a) := by
+      rw [FS2gZero8.oten87_24_eq_oten87_24F]
+      unfold FS2gZero8.oten87_24F FS2gZero8.otenP24
+      dsimp only [P1, P2]
+      rw [show (if true then 83 + 1 else 83) = 84 from rfl,
+        show (if true then 83 else 83 + 1) = 83 from rfl,
+        show (!true) = false from rfl, hsp87 84, hsp87 83]
+      exact hrun_eq
+    rw [hrun_eq']
+    exact hstep0
   let n_ten := WindowFieldJourney.joinTapes (WindowFieldCosts.ofirst 83 true)
     (StairArchiveTen.tapeA 83 true m_ten) (StairArchiveTen.otapeB 83 true m_ten)
   have hog : StairArchiveTen.orefExit 83 true m_ten rf =
@@ -115204,14 +116048,14 @@ abbrev VS : Variant := .v1a
     2006620 + 22083 exactly; `.v1a` adds the 24th Fredkin pair and `measureX 528` (+1 T, +1 M), so `dT` 22084.
     `dM` 23806 (owner 11:50Z decision): n1-counts 22c9787 `div_mul_counts_N1_v1a` proves 23806 because A3's M constant
     is 4 loose; A3 is not tightened. M does not enter the score (Q x T). -/
-def dT : Nat := 22084
-def dM : Nat := 23806
+def dT : Nat := 21666
+def dM : Nat := 23894
 def dS : Nat := 20934429
 
 /-- N+1 = `.v1a` + stack: T `2028400 = 2006620 + 21780` (exact), M `1469312 = 1445566 + 23746` (dumped M 1,468,730;
     see `dM`), slots as V1b. The stack drops are variant-independent (aD/bD/aM/bM). -/
-def dTS : Nat := 21780
-def dMS : Nat := 23746
+def dTS : Nat := 21362
+def dMS : Nat := 23834
 
 
 /-! ## 1. Contract bundle and certificate (glue copied from Q18A `W4_Q1518_Assembly`, real)
@@ -116082,7 +116926,7 @@ theorem semanticN1 (C : Point) (b : Bool) (R : Point) :
 
 /-! ## 9. The VA/stack certificate (UNCONDITIONAL, 0 params, 0 sorry) -/
 
-def boundsVA : Challenge.Bounds := ⟨2028400, 1469312, 1518, 72000000⟩
+def boundsVA : Challenge.Bounds := ⟨2027982, 1469400, 1518, 72000000⟩
 
 theorem contractsVA :
     ContractsN1 divide_Stack_v1a multiply_Stack sqB1518Stage dTS dMS dS where
@@ -116331,12 +117175,12 @@ open ECDSAAdd ECDSAAdd.Secp256k1 ECDSAAdd.Entrant ECDSAAdd.Arithmetic StairSiteA
 /-- The 1,517 wires the Toom-4 core touches (L0 frame, before `SquareOdd.rotY`). -/
 def toom4U : List Wire := toom4Out ++ toom4M ++ [toom4G] ++ cleanPool1005
 
-/-- STUB (Neon `ProgStat toom4U coreO24_Toom4 ⟨45221, 44324, 612285⟩`). -/
+/-- STUB (Neon `ProgStat toom4U coreO24_Toom4 ⟨45813, 44768, 614878⟩`). -/
 theorem coreToom4_static :
     (∀ w ∈ wires coreO24_Toom4, w ∈ toom4U) ∧
     (∀ i ∈ coreO24_Toom4, Challenge.instructionValid i) ∧
-    toffoliCount coreO24_Toom4 = 45221 ∧ measurementCount coreO24_Toom4 = 44324 ∧
-    Challenge.gateSlots coreO24_Toom4 = 612285 :=
+    toffoliCount coreO24_Toom4 = 45234 ∧ measurementCount coreO24_Toom4 = 44337 ∧
+    Challenge.gateSlots coreO24_Toom4 = 612324 :=
   W4_Toom4_Square.coreToom4_static
 
 /-- STUB (Neon): the Toom-4 square meets the late450 `SquareStage.odd_ok` contract. -/
@@ -116410,7 +117254,7 @@ theorem squareToom4_sites68 (k : Fp) :
 
 attribute [local irreducible] coreO24_Toom4 W4_Q1518_SquareB.routed24 in
 theorem squareToom4_counts (k : Fp) :
-    toffoliCount (squareToom4 k) = 46243 ∧ measurementCount (squareToom4 k) = 45351 ∧
+    toffoliCount (squareToom4 k) = 46256 ∧ measurementCount (squareToom4 k) = 45364 ∧
     Challenge.gateSlots (squareToom4 k) ≤ 641695 := by
   obtain ⟨_, _, hT, hM, hS⟩ := coreToom4_static
   have hr := W4_Q1518_SquareB.routed24_counts (k + (ControlLoan1589BFFold.K : Fp))
@@ -116438,7 +117282,7 @@ theorem squareToom4_stage_counts (k : Fp) :
 attribute [local irreducible] squareToom4 coreO24_Toom4 placedToom4 in
 /-- Exact Toom-4 saving against the stock square, for the certificate literal. -/
 theorem squareToom4_tc_le (k : Fp) :
-    toffoliCount (squareToom4 k) + (48504 - 46243) ≤ toffoliCount (StairPacket.WindowParityCaller.squareNC k) := by
+    toffoliCount (squareToom4 k) + (48504 - 46256) ≤ toffoliCount (StairPacket.WindowParityCaller.squareNC k) := by
   have h := (squareToom4_counts k).1
   have g := stockSquare_tc_ge k
   omega
@@ -116455,7 +117299,7 @@ section
 # `N1_CertStackT4`: Rung-4 Stack certificate over a square family (Stack + Toom-4 `pool1005` on Q1518)
 
 Instantiates `N1CertV1aT4.certificateP_of` on the Rung-4 stack programs (`divide_Stack_v1a`, `multiply_Stack`)
-and ANY square family `H : N1CertV1aT4.SquareP sqP 2261 46105 641695` (credit 2,261 T from `pool1005`
+and ANY square family `H : N1CertV1aT4.SquareP sqP 1669 46105 641695` (credit 1,669 T from `pool1005`
 `W4_Toom4_Wire1518`), UNCONDITIONALLY (0 params, 0 sorry!).
 
 Exact Rung-4 arithmetic:
@@ -116463,13 +117307,13 @@ Exact Rung-4 arithmetic:
   * `dTS_P = 21780 - 72 = 21,708` (`22012 - 304`)
   * `dMS_P = 23,746` (`23806 - 60`)
   * `dS_P  = 20934429 - 5490550 = 15,443,879`
-- `pool1005` Toom-4 square (dadon's core): `sT = 2,261` (credit), `sM = 46,105` (excess bound), `sS = 641,695` (excess bound).
-- `boundsStackT4 = ⟨2026068, 1515417, 1518, 72000000⟩`:
-  * `T = 2006621 + 21708 - 2261 = 2,026,068`
+- `pool1005` Toom-4 square: `sT = 1,669` (credit), `sM = 46,105` (excess), `sS = 641,695` (excess).
+- `boundsStackT4 = ⟨2026660, 1515417, 1518, 72000000⟩`:
+  * `T = 2006621 + 21708 - 1669 = 2,026,660`
   * `M = 1445566 + 23746 + 46105 = 1,515,417`
   * `Q = 1,518`
   * `slots = 51065571 + 15443879 + 641695 = 67,151,145 ≤ 72,000,000`
-  * Score `Q × T = 1518 × 2,026,068 = 3,075,571,224`.
+  * Score `Q × T = 1518 × 2,026,660 = 3,076,469,880` (`-461,472` vs Rung 3+ `3,076,931,352`).
 -/
 
 section
@@ -116501,25 +117345,25 @@ theorem semanticStackP (sqP : Fp → Program)
 theorem div_mul_counts_StackP (k : Nat) :
     toffoliCount divide_Stack_v1a + toffoliCount (multiply_Stack k) ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 21708 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 21290 ∧
     measurementCount divide_Stack_v1a + measurementCount (multiply_Stack k) ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
-        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 23746 ∧
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 23834 ∧
     Challenge.gateSlots divide_Stack_v1a + Challenge.gateSlots (multiply_Stack k) ≤
       Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 15443879 := by
   have h := N1Skel.div_mul_counts_S k
   have e1 : sqB1518Stage.deltaT = 72 := rfl
   have e2 : sqB1518Stage.deltaM = 0 := rfl
   have e3 : sqB1518Stage.deltaSlots = 5490550 := rfl
-  have e4 : N1Skel.dTS = 21780 := rfl
-  have e5 : N1Skel.dMS = 23746 := rfl
+  have e4 : N1Skel.dTS = 21362 := rfl
+  have e5 : N1Skel.dMS = 23834 := rfl
   have e6 : N1Skel.dS = 20934429 := rfl
   rw [e1, e2, e3, e4, e5, e6] at h
   exact ⟨by omega, by omega, by omega⟩
 
 theorem contractsStackP (sqP : Fp → Program)
     (hSq : ∀ k : Fp, SqOddContract.SquareOddNC (sqP k) k) :
-    ContractsP divide_Stack_v1a multiply_Stack sqP 21708 23746 15443879 where
+    ContractsP divide_Stack_v1a multiply_Stack sqP 21290 23834 15443879 where
   div_pieceOK := N1RoutedStackP.div_pieceOK_S
   mul_pieceOK := N1RoutedStackP.mul_pieceOK_S
   div_physical := N1Skel.div_physical_S
@@ -116527,16 +117371,16 @@ theorem contractsStackP (sqP : Fp → Program)
   div_mul_counts := div_mul_counts_StackP
   semantic := semanticStackP sqP hSq
 
-/-- Rung 4: Stack (`-304 T / -60 M`) + Toom-4 `pool1005` with dadon's core (`2,261` T credit, `+46,105` M, `+641,695` slots).
-    `T = 2006621 + 21708 - 2261 = 2,026,068`; `M = 1445566 + 23746 + 46105 = 1,515,417`;
-    `slots = 67,151,145 ≤ 72,000,000`. Score `1518 × 2,026,068 = 3,075,571,224`. -/
-def boundsStackT4 : Challenge.Bounds := ⟨2026068, 1515417, 1518, 72000000⟩
+/-- Rung 4: Stack (`-304 T / -60 M`) + Toom-4 `pool1005` (`1,669` T credit, `+46,105` M, `+641,695` slots).
+    `T = 2006621 + 21708 - 1669 = 2,026,660`; `M = 1445566 + 23746 + 46105 = 1,515,417`;
+    `slots = 67,151,145 ≤ 72,000,000`. Score `1518 × 2,026,660 = 3,076,469,880`. -/
+def boundsStackT4 : Challenge.Bounds := ⟨2025663, 1515505, 1518, 72000000⟩
 
 def entryStackP (sqP : Fp → Program) : Challenge.Entry :=
   entryOfP divide_Stack_v1a multiply_Stack sqP
 
 theorem certificateStackT4_of (sqP : Fp → Program)
-    (H : SquareP sqP 2261 46105 641695) :
+    (H : SquareP sqP 2248 46105 641695) :
     Challenge.Certificate (entryStackP sqP) boundsStackT4 :=
   certificateP_of divide_Stack_v1a multiply_Stack sqP H
     (contractsStackP sqP H.odd_ok) boundsStackT4
@@ -116553,10 +117397,10 @@ section
 # `N1_CertRung4`: the Rung-4 certificate = Stack + Toom-4 `pool1005` on Q1518
 
 Instantiates `N1CertStackT4.certificateStackT4_of` at `W4_Toom4_Square.squareToom4` (`MainT4`),
-with `W4_Toom4_Wire1518` (`pool1005`, dadon's core, credit `2261 = 48504 - 46243`) supplying `SquareP`.
+with `W4_Toom4_Wire1518` (`pool1005`, credit `1669 = 48504 - 46835`) supplying `SquareP`.
 UNCONDITIONAL (`0` params, `0` sorry): `W4_N1_KMw` (`b2f7c27`) is plugged directly in `N1_Skel`.
 
-Bounds `⟨2026068, 1515417, 1518, 72000000⟩`: score `1518 × 2,026,068 = 3,075,571,224`.
+Bounds `⟨2026660, 1515417, 1518, 72000000⟩`: score `1518 × 2,026,660 = 3,076,469,880`.
 -/
 
 
@@ -116565,8 +117409,8 @@ namespace ECDSAAdd.Entrant.N1CertRung4
 open ECDSAAdd Challenge
 
 /-- Toom-4 `pool1005` contract as a square family: I1 odd, I2 physical, I3 sites (`holes68`/`UG`),
-    I5 the `2,261` T credit (`48504 - 46243`), I4 the M and slot excess. -/
-theorem sqToom4 : N1CertV1aT4.SquareP W4_Toom4_Square.squareToom4 2261 46105 641695 where
+    I5 the `1,669` T credit (`48504 - 46835`), I4 the M and slot excess. -/
+theorem sqToom4 : N1CertV1aT4.SquareP W4_Toom4_Square.squareToom4 2248 46105 641695 where
   odd_ok := W4_Toom4_Wire.squareToom4_oddNC
   phys := W4_Toom4_Wire.squareToom4_physical
   piece_ok := W4_Toom4_Wire.squareToom4_sites68
@@ -116578,9 +117422,9 @@ def entryRung4 : Challenge.Entry := N1CertStackT4.entryStackP W4_Toom4_Square.sq
 
 def boundsRung4 : Challenge.Bounds := N1CertStackT4.boundsStackT4
 
-theorem boundsRung4_eq : boundsRung4 = ⟨2026068, 1515417, 1518, 72000000⟩ := rfl
+theorem boundsRung4_eq : boundsRung4 = ⟨2025663, 1515505, 1518, 72000000⟩ := rfl
 
-theorem scoreRung4_eq : boundsRung4.qubits * boundsRung4.toffoli = 3075571224 := rfl
+theorem scoreRung4_eq : boundsRung4.qubits * boundsRung4.toffoli = 3074956434 := rfl
 
 theorem certificateRung4 : Challenge.Certificate entryRung4 boundsRung4 :=
   N1CertStackT4.certificateStackT4_of W4_Toom4_Square.squareToom4 sqToom4
