@@ -1195,16 +1195,18 @@ def subFlagC256 (flag : Wire) (B : List Wire) (pool : Pool) : Program × Pool :=
   let p11 := release [bw33, bw32, bw10Final] p10
   (pStep1 ++ pStep2 ++ pStep3 ++ pFree10 ++ pStep4 ++ pStep5 ++ pRe10 ++ pStep6 ++ pStep7, p11)
 
+/-- The controlled addition leaves its carry on the correction flag. Complement
+    it across the subtraction, then erase it with the final comparison. -/
 def qprogTqCtrl (G : Wire) (Wlo out : List Wire) (pool : Pool) : Program × Pool :=
-  let (high, flag, cin, p1) := alloc3 pool
-  let pA := notReg out ++ cuccaroAddCtrl G Wlo out cin (some high)
+  let (flag, cin, p1) := alloc2 pool
+  let pA := notReg out ++ cuccaroAddCtrl G Wlo out cin (some flag)
   let p2 := release1 cin p1
-  let pB : Program := [.CX high flag, .X flag]
+  let pB : Program := [.X flag]
   let (pC, p3) := subFlagC256 flag out p2
-  let pD : Program := [.CX flag high, .X high, .X flag]
+  let pD : Program := [.X flag]
   let (cin2, p4) := alloc1 p3
   let pE := cuccaroLtCtrl G out Wlo cin2 flag
-  let p5 := release [cin2, flag, high] p4
+  let p5 := release [cin2, flag] p4
   (pA ++ pB ++ pC ++ pD ++ pE, p5)
 
 /-! ## Section 6: All-1s `W_lo ≥ p` Normalization (`normalizeWloModP`) -/
@@ -2140,7 +2142,7 @@ def coreO24_Toom4 : Program :=
 
 def placedToom4 : Program := coreO24_Toom4
 
-/-- Full `Q = 1,518` Toom-4 odd-word square for `N+1 Stack` (`47,187 T`, `-1,389 T`, `46,105 M`, `rc = 0`).
+/-- Full `Q = 1,518` Toom-4 odd-word square for `N+1 Stack` (`47,149 T`, `46,073 M`, `rc = 0`).
     Since `coreO24_Toom4` sets `squareK = 0`, we pass `k + ControlLoan1589BFFold.K = 3 * cx` to `routed24`. -/
 def squareToom4 (k : Fp) : Program :=
   SquareOdd.fanY ++
@@ -19946,30 +19948,11 @@ theorem run_append6 (p1 p2 p3 p4 p5 p6 : Program) (m : List Bool) (s : State) :
   obtain ⟨m1, m2, m3, m4, m5, h2⟩ := run_append5 p1 p2 p3 p4 p5 m15 s
   exact ⟨m1, m2, m3, m4, m5, m6, by rw [h1, h2]⟩
 
-/-- `pB` of `qprogTqCtrl`. -/
-theorem qB_props (high flag : Wire) (h : high ≠ flag) (s : State) (m : List Bool) :
-    (run [.CX high flag, .X flag] m s).phase = s.phase ∧
-    (∀ w, w ≠ flag → (run [.CX high flag, .X flag] m s).basis w = s.basis w) ∧
-    (run [.CX high flag, .X flag] m s).basis flag = !(s.basis flag ^^ s.basis high) := by
-  refine ⟨rfl, fun w hw => ?_, ?_⟩
-  · simp only [run_CX_cons, run_X_cons, run_nil]
-    (simp (disch := first | assumption | exact Ne.symm (by assumption)) only [ECDSAAdd.Entrant.W4_Toom4_Sem.writeBit_self, ECDSAAdd.Entrant.W4_Toom4_Sem.writeBit_of_ne])
-  · simp only [run_CX_cons, run_X_cons, run_nil]
-    (simp (disch := first | assumption | exact Ne.symm (by assumption)) only [ECDSAAdd.Entrant.W4_Toom4_Sem.writeBit_self, ECDSAAdd.Entrant.W4_Toom4_Sem.writeBit_of_ne])
-
-/-- `pD` of `qprogTqCtrl`. -/
-theorem qD_props (flag high : Wire) (h : flag ≠ high) (s : State) (m : List Bool) :
-    (run [.CX flag high, .X high, .X flag] m s).phase = s.phase ∧
-    (∀ w, w ≠ high → w ≠ flag → (run [.CX flag high, .X high, .X flag] m s).basis w = s.basis w) ∧
-    (run [.CX flag high, .X high, .X flag] m s).basis high = !(s.basis high ^^ s.basis flag) ∧
-    (run [.CX flag high, .X high, .X flag] m s).basis flag = !s.basis flag := by
-  refine ⟨rfl, fun w hw1 hw2 => ?_, ?_, ?_⟩
-  · simp only [run_CX_cons, run_X_cons, run_nil]
-    (simp (disch := first | assumption | exact Ne.symm (by assumption)) only [ECDSAAdd.Entrant.W4_Toom4_Sem.writeBit_self, ECDSAAdd.Entrant.W4_Toom4_Sem.writeBit_of_ne])
-  · simp only [run_CX_cons, run_X_cons, run_nil]
-    (simp (disch := first | assumption | exact Ne.symm (by assumption)) only [ECDSAAdd.Entrant.W4_Toom4_Sem.writeBit_self, ECDSAAdd.Entrant.W4_Toom4_Sem.writeBit_of_ne])
-  · simp only [run_CX_cons, run_X_cons, run_nil]
-    (simp (disch := first | assumption | exact Ne.symm (by assumption)) only [ECDSAAdd.Entrant.W4_Toom4_Sem.writeBit_self, ECDSAAdd.Entrant.W4_Toom4_Sem.writeBit_of_ne])
+private theorem toggleFlag_props (flag : Wire) (s : State) (m : List Bool) :
+    (run [.X flag] m s).phase = s.phase ∧
+    (∀ w, w ≠ flag → (run [.X flag] m s).basis w = s.basis w) ∧
+    (run [.X flag] m s).basis flag = !s.basis flag := by
+  exact ⟨rfl, fun _ h => writeBit_of_ne _ _ h, writeBit_self _ _ _⟩
 
 set_option maxHeartbeats 3000000 in
 theorem qprogTqCtrl_spec
@@ -19988,39 +19971,32 @@ theorem qprogTqCtrl_spec
     AllZero res.2 s'.basis ∧
     ∀ q, q ∉ out ++ pool → s'.basis q = s.basis q := by
   dsimp only [qprogTqCtrl]
-  obtain ⟨hp1_len, hperm1⟩ := alloc3_perm pool (by (clear * - hpoolLen; omega))
-  set high := (alloc3 pool).1 with hhigh
-  set flag := (alloc3 pool).2.1 with hflag
-  set cin := (alloc3 pool).2.2.1 with hcin
-  set p1 := (alloc3 pool).2.2.2 with hp1
+  obtain ⟨hp1_len, _, hperm1⟩ := alloc2_perm pool (by omega)
+  set flag := (alloc2 pool).1
+  set cin := (alloc2 pool).2.1
+  set p1 := (alloc2 pool).2.2
   obtain ⟨hp2_len, hp2_perm⟩ := release1_perm cin p1
   set p2 := release1 cin p1 with hp2
   set C := subFlagC256 flag out p2 with hC
   set cin2 := (alloc1 C.2).1 with hcin2
   set p4 := (alloc1 C.2).2 with hp4
   obtain ⟨m1, m2, m3, m4, m5, m6, hrun⟩ := run_append6 (notReg out)
-    (cuccaroAddCtrl G Wlo out cin (some high)) [.CX high flag, .X flag] C.1
-    [.CX flag high, .X high, .X flag] (cuccaroLtCtrl G out Wlo cin2 flag) m s
+    (cuccaroAddCtrl G Wlo out cin (some flag)) [.X flag] C.1
+    [.X flag] (cuccaroLtCtrl G out Wlo cin2 flag) m s
   rw [hrun]
-  have hΩ : (G :: (Wlo ++ out ++ (high :: flag :: cin :: p1))).Nodup :=
+  have hΩ : (G :: (Wlo ++ out ++ (flag :: cin :: p1))).Nodup :=
     ((hperm1.append_left (Wlo ++ out)).cons G).nodup_iff.mpr hnd
-  have hzP : AllZero (high :: flag :: cin :: p1) s.basis := fun w hw => hpool w (hperm1.subset hw)
+  have hzP : AllZero (flag :: cin :: p1) s.basis := fun w hw => hpool w (hperm1.subset hw)
   have hne_of_not : ∀ {x y : Wire} {l : List Wire}, x ∈ l → y ∉ l → x ≠ y := fun hx hy h => hy (h ▸ hx)
   have hGO : G ∉ out := not_mem_of_nodup_count hΩ (fun q => by simp [count_cons_eq]; (clear * -; omega))
   have hGW : G ∉ Wlo := not_mem_of_nodup_count hΩ (fun q => by simp [count_cons_eq])
-  have hGh : G ≠ high := ne_of_nodup_count hΩ (fun q => by simp [count_cons_eq]; (clear * -; omega))
   have hGf : G ≠ flag := ne_of_nodup_count hΩ (fun q => by simp [count_cons_eq]; (clear * -; omega))
   have hGc : G ≠ cin := ne_of_nodup_count hΩ (fun q => by simp [count_cons_eq]; (clear * -; omega))
   have hGp1 : G ∉ p1 := not_mem_of_nodup_count hΩ (fun q => by simp [count_cons_eq]; (clear * -; omega))
-  have hhO : high ∉ out := not_mem_of_nodup_count hΩ (fun q => by simp [count_cons_eq]; (clear * -; omega))
   have hfO : flag ∉ out := not_mem_of_nodup_count hΩ (fun q => by simp [count_cons_eq]; (clear * -; omega))
   have hcO : cin ∉ out := not_mem_of_nodup_count hΩ (fun q => by simp [count_cons_eq]; (clear * -; omega))
-  have hhW : high ∉ Wlo := not_mem_of_nodup_count hΩ (fun q => by simp [count_cons_eq]; (clear * -; omega))
   have hfW : flag ∉ Wlo := not_mem_of_nodup_count hΩ (fun q => by simp [count_cons_eq]; (clear * -; omega))
-  have hhf : high ≠ flag := ne_of_nodup_count hΩ (fun q => by simp [count_cons_eq]; (clear * -; omega))
-  have hhc : high ≠ cin := ne_of_nodup_count hΩ (fun q => by simp [count_cons_eq]; (clear * -; omega))
   have hfc : flag ≠ cin := ne_of_nodup_count hΩ (fun q => by simp [count_cons_eq]; (clear * -; omega))
-  have hhp1 : high ∉ p1 := not_mem_of_nodup_count hΩ (fun q => by simp [count_cons_eq]; (clear * -; omega))
   have hfp1 : flag ∉ p1 := not_mem_of_nodup_count hΩ (fun q => by simp [count_cons_eq]; (clear * -; omega))
   have hWO : ∀ w ∈ Wlo, w ∉ out := fun w hw => mnm_nodup hΩ (fun q => by simp [count_cons_eq]; (clear * -; omega)) hw
   have hp1O : ∀ w ∈ p1, w ∉ out := fun w hw => mnm_nodup hΩ (fun q => by simp [count_cons_eq]; (clear * -; omega)) hw
@@ -20048,14 +20024,14 @@ theorem qprogTqCtrl_spec
     (regValue_eq_iff _ _ _).mpr (fun w hw => by rw [h1 w, if_neg (hWO w hw)])
   have hG1 : s1.basis G = g := by rw [h1 G, if_neg hGO]
   have hc1 : s1.basis cin = false := by rw [h1 cin, if_neg hcO]; exact hzP cin (by simp)
-  have hh1 : s1.basis high = false := by rw [h1 high, if_neg hhO]; exact hzP high (by simp)
+  have hf1 : s1.basis flag = false := by rw [h1 flag, if_neg hfO]; exact hzP flag (by simp)
   -- Step 2: controlled add
-  have hnd2 : (G :: cin :: (Wlo ++ out ++ optL (some high))).Nodup :=
+  have hnd2 : (G :: cin :: (Wlo ++ out ++ optL (some flag))).Nodup :=
     nodup_of_count_le hΩ (fun q => by simp [count_cons_eq]; (clear * -; omega))
   obtain ⟨h2p, h2fr, h2v, h2co⟩ :=
-    cuccaroAddCtrl_spec G Wlo out cin (some high) (by (clear * - hO hW; omega)) (by (clear * - hW; omega)) hnd2 s1 m2
-  set s2 := run (cuccaroAddCtrl G Wlo out cin (some high)) m2 s1 with hs2
-  have h2fr' : ∀ w, w ∉ out → w ≠ high → s2.basis w = s1.basis w := fun w h1' h2' =>
+    cuccaroAddCtrl_spec G Wlo out cin (some flag) (by (clear * - hO hW; omega)) (by (clear * - hW; omega)) hnd2 s1 m2
+  set s2 := run (cuccaroAddCtrl G Wlo out cin (some flag)) m2 s1 with hs2
+  have h2fr' : ∀ w, w ∉ out → w ≠ flag → s2.basis w = s1.basis w := fun w h1' h2' =>
     h2fr w (by simp [h1', h2'])
   rw [hO, hO1, hW1, hG1, hc1] at h2v
   have hO2 : regValue out s2.basis = (2 ^ 256 - 1 - X + (if g then W else 0)) % 2 ^ 256 := by
@@ -20064,18 +20040,16 @@ theorem qprogTqCtrl_spec
     · simp only [Bool.false_eq_true, if_false, Nat.add_zero]
       exact (Nat.mod_eq_of_lt (by (clear * -; omega))).symm
     · simp only [if_true, Bool.toNat_false, Nat.add_zero]
-  have hh2 : s2.basis high = (g && decide (2 ^ 256 ≤ 2 ^ 256 - 1 - X + W)) := by
-    rw [h2co high rfl, hh1, hG1, hO, hO1, hW1, hc1, Bool.false_xor, Bool.toNat_false, Nat.add_zero]
-  have hf2 : s2.basis flag = false := by
-    rw [h2fr' flag hfO hhf.symm, h1 flag, if_neg hfO]; exact hzP flag (by simp)
-  have hG2 : s2.basis G = g := by rw [h2fr' G hGO hGh, hG1]
+  have hf2 : s2.basis flag = (g && decide (2 ^ 256 ≤ 2 ^ 256 - 1 - X + W)) := by
+    rw [h2co flag rfl, hf1, hG1, hO, hO1, hW1, hc1, Bool.false_xor, Bool.toNat_false, Nat.add_zero]
+  have hG2 : s2.basis G = g := by rw [h2fr' G hGO hGf, hG1]
   have hW2 : regValue Wlo s2.basis = W := by
     rw [← hW1]
-    exact (regValue_eq_iff _ _ _).mpr (fun w hw => h2fr' w (hWO w hw) (hne_of_not hw hhW))
+    exact (regValue_eq_iff _ _ _).mpr (fun w hw => h2fr' w (hWO w hw) (hne_of_not hw hfW))
   -- Step 3: pB
-  obtain ⟨h3p, h3fr, h3f⟩ := qB_props high flag hhf s2 m3
-  set s3 := run [.CX high flag, .X flag] m3 s2 with hs3
-  rw [hf2, hh2, Bool.false_xor] at h3f
+  obtain ⟨h3p, h3fr, h3f⟩ := toggleFlag_props flag s2 m3
+  set s3 := run [.X flag] m3 s2 with hs3
+  rw [hf2] at h3f
   have hO3 : regValue out s3.basis = regValue out s2.basis :=
     (regValue_eq_iff _ _ _).mpr (fun w hw => h3fr w (hne_of_not hw hfO))
   -- Step 4: subFlagC256
@@ -20085,8 +20059,8 @@ theorem qprogTqCtrl_spec
     exact ((hp2_perm.append_left out).cons flag).nodup_iff.mpr h0
   have hz4 : AllZero p2 s3.basis := fun w hw => by
     rcases hp2m w hw with h | h
-    · rw [h, h3fr cin hfc.symm, h2fr' cin hcO hhc.symm, hc1]
-    · rw [h3fr w (fun h' => hfp1 (h' ▸ h)), h2fr' w (hp1O w h) (fun h' => hhp1 (h' ▸ h)),
+    · rw [h, h3fr cin hfc.symm, h2fr' cin hcO hfc.symm, hc1]
+    · rw [h3fr w (fun h' => hfp1 (h' ▸ h)), h2fr' w (hp1O w h) (fun h' => hfp1 (h' ▸ h)),
         h1 w, if_neg (hp1O w h)]
       exact hzP w (by simp [h])
   obtain ⟨h4len, h4perm, h4p, h4fr, h4v, h4z⟩ :=
@@ -20102,20 +20076,13 @@ theorem qprogTqCtrl_spec
     rcases hp2m flag h with h' | h'
     · exact hfc h'
     · exact hfp1 h'
-  have hhp2 : high ∉ p2 := fun h => by
-    rcases hp2m high h with h' | h'
-    · exact hhc h'
-    · exact hhp1 h'
   have hGp2 : G ∉ p2 := fun h => by
     rcases hp2m G h with h' | h'
     · exact hGc h'
     · exact hGp1 h'
   -- Step 5: pD
-  obtain ⟨h5p, h5fr, h5h, h5f⟩ := qD_props flag high hhf.symm s4 m5
-  set s5 := run [.CX flag high, .X high, .X flag] m5 s4 with hs5
-  have hh5 : s5.basis high = false := by
-    rw [h5h, h4fr' high hhO hhp2, h4fr' flag hfO hfp2, h3fr high hhf, h3f, hh2]
-    cases (g && decide (2 ^ 256 ≤ 2 ^ 256 - 1 - X + W)) <;> rfl
+  obtain ⟨h5p, h5fr, h5f⟩ := toggleFlag_props flag s4 m5
+  set s5 := run [.X flag] m5 s4 with hs5
   have hf5 : s5.basis flag = (g && decide (2 ^ 256 ≤ 2 ^ 256 - 1 - X + W)) := by
     rw [h5f, h4fr' flag hfO hfp2, h3f, Bool.not_not]
   -- Step 6: compare
@@ -20123,8 +20090,8 @@ theorem qprogTqCtrl_spec
   obtain ⟨-, hperm4⟩ := alloc1_perm C.2 hp4_len
   have hperm4' : List.Perm (cin2 :: p4) C.2 := hperm4
   have hp4P : List.Perm (cin2 :: p4) (cin :: p1) := (hperm4'.trans h4perm').trans hp2_perm
-  have hΩ2 : (G :: (Wlo ++ out ++ (high :: flag :: (cin2 :: p4)))).Nodup :=
-    ((((hp4P.cons flag).cons high).append_left (Wlo ++ out)).cons G).nodup_iff.mpr hΩ
+  have hΩ2 : (G :: (Wlo ++ out ++ (flag :: (cin2 :: p4)))).Nodup :=
+    (((hp4P.cons flag).append_left (Wlo ++ out)).cons G).nodup_iff.mpr hΩ
   have hnd6 : (G :: cin2 :: flag :: (out ++ Wlo)).Nodup :=
     nodup_of_count_le hΩ2 (fun q => by simp [count_cons_eq]; (clear * -; omega))
   have hC2_p2 : ∀ w ∈ C.2, w ∈ p2 := fun w hw => h4perm'.subset hw
@@ -20132,19 +20099,19 @@ theorem qprogTqCtrl_spec
   have hp4C : ∀ w ∈ p4, w ∈ C.2 := fun w hw => hperm4'.subset (by simp [hw])
   have hC2_5 : ∀ w ∈ C.2, s5.basis w = false := fun w hw => by
     have hwp := hC2_p2 w hw
-    rw [h5fr w (fun h => hhp2 (h ▸ hwp)) (fun h => hfp2 (h ▸ hwp))]
+    rw [h5fr w (fun h => hfp2 (h ▸ hwp))]
     exact h4z' w hw
   obtain ⟨h6p, h6fr, h6f⟩ :=
     cuccaroLtCtrl_spec G out Wlo cin2 flag (by (clear * - hO hW; omega)) (by (clear * - hO; omega)) hnd6 s5 m6 (hC2_5 cin2 hc2C)
   set s6 := run (cuccaroLtCtrl G out Wlo cin2 flag) m6 s5 with hs6
   have hG5 : s5.basis G = g := by
-    rw [h5fr G hGh hGf, h4fr' G hGO hGp2, h3fr G hGf, hG2]
+    rw [h5fr G hGf, h4fr' G hGO hGp2, h3fr G hGf, hG2]
   have hO5 : regValue out s5.basis = regValue out s4.basis :=
-    (regValue_eq_iff _ _ _).mpr (fun w hw => h5fr w (hne_of_not hw hhO) (hne_of_not hw hfO))
+    (regValue_eq_iff _ _ _).mpr (fun w hw => h5fr w (hne_of_not hw hfO))
   have hW5 : regValue Wlo s5.basis = W := by
     rw [← hW2]
     refine (regValue_eq_iff _ _ _).mpr (fun w hw => ?_)
-    rw [h5fr w (hne_of_not hw hhW) (hne_of_not hw hfW),
+    rw [h5fr w (hne_of_not hw hfW),
       h4fr' w (hWO w hw) (fun h => by
         rcases hp2m w h with h' | h'
         · exact (hne_of_not hw (show cin ∉ Wlo from
@@ -20155,18 +20122,17 @@ theorem qprogTqCtrl_spec
     rw [← hO5]
     exact (regValue_eq_iff _ _ _).mpr (fun w hw => h6fr w (hne_of_not hw hfO))
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · have hrel : release [cin2, flag, high] p4 = high :: flag :: (cin2 :: p4) := rfl
+  · have hrel : release [cin2, flag] p4 = flag :: (cin2 :: p4) := rfl
     rw [hrel]
-    exact (((hperm4'.trans (h4perm'.trans hp2_perm)).cons flag).cons high).trans hperm1
+    exact ((hperm4'.trans (h4perm'.trans hp2_perm)).cons flag).trans hperm1
   · rw [h6p, h5p, h4p, h3p, h2p, h1p]
   · rw [hO6, h4v]
     exact ha2
   · intro w hw
-    have hrel : release [cin2, flag, high] p4 = high :: flag :: (cin2 :: p4) := rfl
+    have hrel : release [cin2, flag] p4 = flag :: (cin2 :: p4) := rfl
     rw [hrel] at hw
     simp only [List.mem_cons] at hw
-    rcases hw with h | h | h | h
-    · rw [h, h6fr high hhf, hh5]
+    rcases hw with h | h | h
     · rw [h, h6f, hf5, hG5, hO5, h4v, hW5, ha3, Bool.xor_self]
     · rw [h, h6fr cin2 (ne_of_nodup_count hΩ2 (fun q => by simp [count_cons_eq]; (clear * -; omega)))]
       exact hC2_5 cin2 hc2C
@@ -20176,14 +20142,14 @@ theorem qprogTqCtrl_spec
       exact hC2_5 w hwC
   · intro q hq
     have hqO : q ∉ out := fun h => hq (List.mem_append_left _ h)
-    have hqP : q ∉ high :: flag :: cin :: p1 := fun h => hq (List.mem_append_right _ (hperm1.subset h))
+    have hqP : q ∉ flag :: cin :: p1 := fun h => hq (List.mem_append_right _ (hperm1.subset h))
     simp only [List.mem_cons, not_or] at hqP
-    obtain ⟨hqh, hqf, hqc, hqp1⟩ := hqP
+    obtain ⟨hqf, hqc, hqp1⟩ := hqP
     have hqp2 : q ∉ p2 := fun h => by
       rcases hp2m q h with h' | h'
       · exact hqc h'
       · exact hqp1 h'
-    rw [h6fr q hqf, h5fr q hqh hqf, h4fr' q hqO hqp2, h3fr q hqf, h2fr' q hqO hqh, h1 q, if_neg hqO]
+    rw [h6fr q hqf, h5fr q hqf, h4fr' q hqO hqp2, h3fr q hqf, h2fr' q hqO hqf, h1 q, if_neg hqO]
 
 end ECDSAAdd.Entrant.W4_Toom4_Sem56
 end
@@ -45057,12 +45023,12 @@ theorem subFlagC256_stat {U : List Wire} (flag : Wire) (B : List Wire) (pool : P
 end
 
 def qprogTqCtrlCnt (av : Nat) : Bool × Counts × Nat :=
-  if av < 3 then (false, Counts.zero, 0)
+  if av < 2 then (false, Counts.zero, 0)
   else
     let cA := (⟨0, 0, 256⟩ : Counts).add (cuccaroAddCtrlCnt 256 true)
-    let cB : Counts := ⟨0, 0, 2⟩
-    let (okC, cC, _) := subFlagC256Cnt (av - 2)
-    let cD : Counts := ⟨0, 0, 3⟩
+    let cB : Counts := ⟨0, 0, 1⟩
+    let (okC, cC, _) := subFlagC256Cnt (av - 1)
+    let cD : Counts := ⟨0, 0, 1⟩
     let cE := cuccaroLtCtrlCnt 256
     (okC, (((cA.add cB).add cC).add cD).add cE, av)
 
@@ -45078,50 +45044,44 @@ theorem qprogTqCtrl_stat {U : List Wire} (G : Wire) (Wlo out : List Wire) (pool 
     ∀ w, (qprogTqCtrl G Wlo out pool).2.count w = pool.count w := by
   unfold qprogTqCtrlCnt at hok ⊢
   unfold qprogTqCtrl
-  have hav3 : ¬ pool.length < 3 := by intro h; simp [h] at hok
-  simp only [hav3, ↓reduceIte] at hok ⊢
-  have ha3 := alloc3_spec pool (by (clear * - hav3; omega))
-  set high := (alloc3 pool).1; set flag := (alloc3 pool).2.1
-  set cin := (alloc3 pool).2.2.1; set p1 := (alloc3 pool).2.2.2
+  have hav2 : ¬ pool.length < 2 := by intro h; simp [h] at hok
+  simp only [hav2, ↓reduceIte] at hok ⊢
+  have ha2 := alloc2_spec pool (by (clear * - hav2; omega))
+  set flag := (alloc2 pool).1
+  set cin := (alloc2 pool).2.1
+  set p1 := (alloc2 pool).2.2
   have hrel2 := release1_spec cin p1
   set p2 := release1 cin p1
-  have hp2len : p2.length = pool.length - 2 := by rw [hrel2.1, ha3.1]; (clear * - hav3; omega)
-  have hp2cnt : ∀ w, [high].count w + [flag].count w + p2.count w = pool.count w := fun w => by
-    rw [hrel2.2 w]; have hz15 := ha3.2 w; (clear * - hz15; omega)
+  have hp2len : p2.length = pool.length - 1 := by rw [hrel2.1, ha2.1]; (clear * - hav2; omega)
+  have hp2cnt : ∀ w, [flag].count w + p2.count w = pool.count w := fun w => by
+    rw [hrel2.2 w]; have hz15 := ha2.2 w; (clear * - hz15; omega)
   have houtU : ∀ w ∈ out, w ∈ U := fun w hw => hctx.sub w (by simp [hw])
-  have hctxA : CtxOK U ([G, cin] ++ Wlo ++ out ++ optL (some high)) := CtxOK.of_count_le hctx (fun w => by
-    have := ha3.2 w; simp only [List.count_append, optL_some, count_cons_eq, List.count_nil] at this ⊢; omega)
+  have hctxA : CtxOK U ([G, cin] ++ Wlo ++ out ++ optL (some flag)) := CtxOK.of_count_le hctx (fun w => by
+    have := ha2.2 w; simp only [List.count_append, optL_some, count_cons_eq, List.count_nil] at this ⊢; omega)
   have hA := ProgStat.append (notReg_stat out houtU)
-    (cuccaroAddCtrl_stat G Wlo out cin (some high) hctxA (by (clear * - hO hW; omega)))
+    (cuccaroAddCtrl_stat G Wlo out cin (some flag) hctxA (by (clear * - hO hW; omega)))
   rw [hW, hO] at hA
-  have hctxHF : CtxOK U [high, flag] := CtxOK.of_count_le hctx (fun w => by
-    have := ha3.2 w; simp only [List.count_append, count_cons_eq, List.count_nil] at this ⊢; omega)
-  have hhU : high ∈ U := hctxHF.sub high (by simp)
-  have hfU : flag ∈ U := hctxHF.sub flag (by simp)
-  have hhf : high ≠ flag := CtxOK.ne_of_count_le hctxHF (fun w => by simp)
-  have hB : ProgStat U [.CX high flag, .X flag] ⟨0, 0, 2⟩ :=
-    (ProgStat.append (ProgStat.CX hhU hfU hhf) (ProgStat.X hfU)).of_eq rfl
+  have hfU : flag ∈ U := hctxA.sub flag (by simp [optL])
+  have hB := ProgStat.X hfU
   have hctxC : CtxOK U ([flag] ++ out ++ p2) := CtxOK.of_count_le hctx (fun w => by
     have hz16 := hp2cnt w; simp only [List.count_append]; (clear * - hz16; omega))
   have hC := subFlagC256_stat flag out p2 hctxC hO (by rw [hp2len]; exact hok)
   rw [hp2len] at hC
   set p3 := (subFlagC256 flag out p2).2
-  have hD : ProgStat U [.CX flag high, .X high, .X flag] ⟨0, 0, 3⟩ :=
-    (ProgStat.append (ProgStat.CX hfU hhU hhf.symm)
-      (ProgStat.append (ProgStat.X hhU) (ProgStat.X hfU))).of_eq rfl
-  have ha1 := alloc1_spec p3 (by rw [hC.2.1]; (clear * - hav3; omega))
+  have hD := ProgStat.X hfU
+  have ha1 := alloc1_spec p3 (by rw [hC.2.1]; (clear * - hav2; omega))
   set cin2 := (alloc1 p3).1; set p4 := (alloc1 p3).2
   have hctxE : CtxOK U ([G, cin2, flag] ++ out ++ Wlo) := CtxOK.of_count_le hctx (fun w => by
     have h1 := hp2cnt w; have h2 := hC.2.2 w; have h3 := ha1.2 w
     simp only [List.count_append, count_cons_eq, List.count_nil] at h1 h3 ⊢; (clear * - h1 h2 h3; omega))
   have hE := cuccaroLtCtrl_stat G out Wlo cin2 flag hctxE (by (clear * - hO hW; omega))
   rw [hO] at hE
-  have hrel5 := release_spec [cin2, flag, high] p4
-  have hFinCnt : ∀ w, (release [cin2, flag, high] p4).count w = pool.count w := fun w => by
+  have hrel5 := release_spec [cin2, flag] p4
+  have hFinCnt : ∀ w, (release [cin2, flag] p4).count w = pool.count w := fun w => by
     rw [hrel5.2 w]
     have h1 := hp2cnt w; have h2 := hC.2.2 w; have h3 := ha1.2 w
     simp only [count_cons_eq, List.count_nil] at h1 h3 ⊢; (clear * - h1 h2 h3; omega)
-  have hFinLen : (release [cin2, flag, high] p4).length = pool.length :=
+  have hFinLen : (release [cin2, flag] p4).length = pool.length :=
     (List.perm_iff_count.mpr hFinCnt).length_eq
   exact ⟨ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append hA hB) hC.1) hD) hE,
     hFinLen, hFinCnt⟩
@@ -50637,9 +50597,9 @@ end Proofs
 
 /-! ## Concrete Pure-`Nat` Evaluation & Target Theorem `coreToom4_static` (Stub 2) -/
 
-/-- Pure-`Nat` shadow evaluation (ZERO gate lists!) proving exact `(T, M, slots) = (46165, 45078, 616182)`. -/
+/-- Pure-`Nat` shadow evaluation (ZERO gate lists!) proving exact `(T, M, slots) = (46127, 45046, 616077)`. -/
 theorem buildToom4CoreCnt_1002 :
-    buildToom4CoreCnt 1002 2 true = (true, ⟨46165, 45078, 616182⟩, 1002) := by
+    buildToom4CoreCnt 1002 2 true = (true, ⟨46127, 45046, 616077⟩, 1002) := by
   decide
 
 def toom4U : List Wire :=
@@ -50649,7 +50609,7 @@ theorem toom4U_ctxOK : CtxOK toom4U (toom4Out ++ toom4M ++ [toom4G] ++ cleanPool
   ⟨toom4AllWires_nodup, fun _ h => h⟩
 
 theorem coreO24_Toom4_stat :
-    ProgStat toom4U coreO24_Toom4 ⟨46165, 45078, 616182⟩ := by
+    ProgStat toom4U coreO24_Toom4 ⟨46127, 45046, 616077⟩ := by
   have h := buildToom4Core_stat toom4Out toom4M toom4G cleanPool1002 2 true
     toom4U_ctxOK toom4Out_length toom4M_length
     (by rw [cleanPool1002_length, buildToom4CoreCnt_1002])
@@ -50659,8 +50619,8 @@ theorem coreO24_Toom4_stat :
 theorem coreToom4_static :
     (∀ w ∈ wires coreO24_Toom4, w ∈ toom4U) ∧
     (∀ i ∈ coreO24_Toom4, Challenge.instructionValid i) ∧
-    toffoliCount coreO24_Toom4 = 46165 ∧ measurementCount coreO24_Toom4 = 45078 ∧
-    Challenge.gateSlots coreO24_Toom4 = 616182 :=
+    toffoliCount coreO24_Toom4 = 46127 ∧ measurementCount coreO24_Toom4 = 45046 ∧
+    Challenge.gateSlots coreO24_Toom4 = 616077 :=
   ⟨coreO24_Toom4_stat.sub, coreO24_Toom4_stat.phys,
    coreO24_Toom4_stat.tc, coreO24_Toom4_stat.mc, coreO24_Toom4_stat.sl⟩
 

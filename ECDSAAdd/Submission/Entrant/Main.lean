@@ -19267,12 +19267,12 @@ open StairSiteAvoidance W4_Toom4_Square
 /-- The 1,514 wires the Toom-4 core touches (L0 frame, before `SquareOdd.rotY`). -/
 def toom4U : List Wire := toom4Out ++ toom4M ++ [toom4G] ++ cleanPool1002
 
-/-- STUB (Neon `ProgStat toom4U coreO24_Toom4 ⟨46165, 45078, 616182⟩`). -/
+/-- STUB (Neon `ProgStat toom4U coreO24_Toom4 ⟨46127, 45046, 616077⟩`). -/
 theorem coreToom4_static :
     (∀ w ∈ wires coreO24_Toom4, w ∈ toom4U) ∧
     (∀ i ∈ coreO24_Toom4, Challenge.instructionValid i) ∧
-    toffoliCount coreO24_Toom4 = 46165 ∧ measurementCount coreO24_Toom4 = 45078 ∧
-    Challenge.gateSlots coreO24_Toom4 = 616182 :=
+    toffoliCount coreO24_Toom4 = 46127 ∧ measurementCount coreO24_Toom4 = 45046 ∧
+    Challenge.gateSlots coreO24_Toom4 = 616077 :=
   W4_Toom4_Square.coreToom4_static
 
 /-- STUB (Neon): the Toom-4 square meets the late450 `SquareStage.odd_ok` contract. -/
@@ -19351,8 +19351,8 @@ theorem squareToom4_sites (k : Fp) : PieceOK W3_Roles.holes62 UG (squareToom4 k)
 
 attribute [local irreducible] coreO24_Toom4 W4_Q1518_SquareB.routed24 in
 theorem squareToom4_counts (k : Fp) :
-    toffoliCount (squareToom4 k) = 47187 ∧ measurementCount (squareToom4 k) = 46105 ∧
-    Challenge.gateSlots (squareToom4 k) ≤ 641695 := by
+    toffoliCount (squareToom4 k) = 47149 ∧ measurementCount (squareToom4 k) = 46073 ∧
+    Challenge.gateSlots (squareToom4 k) ≤ 641590 := by
   obtain ⟨_, _, hT, hM, hS⟩ := coreToom4_static
   have hr := W4_Q1518_SquareB.routed24_counts (k + (ControlLoan1589BFFold.K : Fp))
   have hm := Stair44Square.routedMetrics (k + (ControlLoan1589BFFold.K : Fp))
@@ -19369,17 +19369,17 @@ theorem squareToom4_counts (k : Fp) :
 
 attribute [local irreducible] squareToom4 coreO24_Toom4 placedToom4 in
 theorem squareToom4_stage_counts (k : Fp) :
-    toffoliCount (squareToom4 k) ≤ toffoliCount (StairPacket.WindowParityCaller.squareNC k) + 47187 ∧
-    measurementCount (squareToom4 k) ≤ measurementCount (StairPacket.WindowParityCaller.squareNC k) + 46105 ∧
+    toffoliCount (squareToom4 k) ≤ toffoliCount (StairPacket.WindowParityCaller.squareNC k) + 47149 ∧
+    measurementCount (squareToom4 k) ≤ measurementCount (StairPacket.WindowParityCaller.squareNC k) + 46073 ∧
     Challenge.gateSlots (squareToom4 k) ≤
-      Challenge.gateSlots (A161Generic.squareEntry StairSquareContract.L0 k) + 641695 := by
+      Challenge.gateSlots (A161Generic.squareEntry StairSquareContract.L0 k) + 641590 := by
   obtain ⟨hT, hM, hS⟩ := squareToom4_counts k
   exact ⟨by omega, by omega, by omega⟩
 
 attribute [local irreducible] squareToom4 coreO24_Toom4 placedToom4 in
 /-- Exact Toom-4 saving against the stock square, for the certificate literal. -/
 theorem squareToom4_tc_le (k : Fp) :
-    toffoliCount (squareToom4 k) + (48504 - 47187) ≤ toffoliCount (StairPacket.WindowParityCaller.squareNC k) := by
+    toffoliCount (squareToom4 k) + (48504 - 47149) ≤ toffoliCount (StairPacket.WindowParityCaller.squareNC k) := by
   have h := (squareToom4_counts k).1
   have g := stockSquare_tc_ge k
   omega
@@ -19434,7 +19434,7 @@ attribute [local irreducible] W4_Toom4_Square.squareToom4 W4_Toom4_Square.coreO2
 /-- Exact Stage 2 `SquareStage` wiring `W3_SquareB.squareQ1524B` (`Q = 1,524`, `+72 T`, `+0 M`,
     `gateSlots ≤ squareEntry L0 k + 5,490,550`). -/
 def sqBStage450 : SquareStage :=
-  SquareStage.mk W4_Toom4_Square.squareToom4 47187 46105 641695
+  SquareStage.mk W4_Toom4_Square.squareToom4 47149 46073 641590
     W4_Toom4_Wire.squareToom4_oddNC
     W4_Toom4_Wire.squareToom4_physical
     W4_Toom4_Wire.squareToom4_sites
@@ -51607,7 +51607,7 @@ end
 section
 namespace ECDSAAdd.Entrant.W4_L450_Seam
 /-- rung 2c: seam on the Toom-4 square (certificate: stack-rivals seam_facts_t4.lean). -/
-def boundsQ1524SeamT4450 : Challenge.Bounds := ⟨2020384, 1508399, 1524, 72000000⟩
+def boundsQ1524SeamT4450 : Challenge.Bounds := ⟨2020346, 1508367, 1524, 72000000⟩
 end ECDSAAdd.Entrant.W4_L450_Seam
 end
 end
@@ -52399,9 +52399,9 @@ end ECDSAAdd.Entrant.SR_StackFacts
 end
 
 /-! ### stack-rivals rung 2c: seam + terrapin + Toom-4 (vehicle 227f07b redefines `W3_ContractsC.sqBStage450`).
-The vehicle's `SquareStage` deltas (47187 T, 46105 M) are vacuous against `squareNC`; its saving lives in
-`W4_Toom4_Wire.squareToom4_tc_le : T(squareToom4 k) + (48504 - 47187) ≤ T(squareNC k)`. Seam's generic
-`certificateOfSq` reads T only through `sq.deltaT`, so it gives 2,068,888 here. This file re-derives the seam
+The vehicle's `SquareStage` deltas (47149 T, 46073 M) are vacuous against `squareNC`; its saving lives in
+`W4_Toom4_Wire.squareToom4_tc_le : T(squareToom4 k) + (48504 - 47149) ≤ T(squareNC k)`. Seam's generic
+`certificateOfSq` reads T only through `sq.deltaT`, so it gives 2,068,850 here. This file re-derives the seam
 program's RAW Toffoli bound from a square that SAVES `d` Toffolis against `squareNC` (no repeated-control credit
 needed: rc_credit 0), and builds the Toom-4 seam certificate from `certificateOfSq` (correct / physical /
 measurements / qubits / slots reused at a loose T, `toffoli_le` re-proved) plus `SeamFacts` for the stack layer.
@@ -52450,7 +52450,7 @@ theorem programSeam_tofF_sv (sq : SquareStage) (d : Nat)
     toffoliCount_append, (renameProgram_counts _ _).1, hex.1] at hT0 ⊢
   omega
 
-/-- `SeamFacts` for a square that saves `d` Toffolis against `squareNC` (Toom-4: d = 48504 - 47187). -/
+/-- `SeamFacts` for a square that saves `d` Toffolis against `squareNC` (Toom-4: d = 48504 - 47149). -/
 theorem seamFacts_of_sv {B : Challenge.Bounds} (sq : SquareStage) (d : Nat)
     (hsv : ∀ k : Fp, toffoliCount (sq.sqProg k) + d ≤ toffoliCount (StairPacket.WindowParityCaller.squareNC k))
     (hdiv : GatePhysical divideQ1524Seam450) (hmul : ∀ k, GatePhysical (multiplyQ1524Seam450 k))
@@ -52478,18 +52478,18 @@ theorem seamFacts_of_sv {B : Challenge.Bounds} (sq : SquareStage) (d : Nat)
       omega
   cert := hcert
 
-/-- The Toom-4 square saves 48504 - 47187 Toffolis against `squareNC` (vehicle lemma). -/
+/-- The Toom-4 square saves 48504 - 47149 Toffolis against `squareNC` (vehicle lemma). -/
 theorem toom4_sv (k : Fp) :
-    toffoliCount (W3_ContractsC.sqBStage450.sqProg k) + (48504 - 47187) ≤
+    toffoliCount (W3_ContractsC.sqBStage450.sqProg k) + (48504 - 47149) ≤
       toffoliCount (StairPacket.WindowParityCaller.squareNC k) :=
   W4_Toom4_Wire.squareToom4_tc_le k
 
-/-- Seam certificate on the Toom-4 square: `⟨2020384, 1508399, 1524, 72000000⟩`. Five fields come from seam's
-`certificateOfSq` at the loose T 2,068,888 (`2022822 - 72 + 47187 - 1049`); `toffoli_le` is re-proved from the raw
+/-- Seam certificate on the Toom-4 square: `⟨2020346, 1508367, 1524, 72000000⟩`. Five fields come from seam's
+`certificateOfSq` at the loose T 2,068,850 (`2022822 - 72 + 47149 - 1049`); `toffoli_le` is re-proved from the raw
 bound (normalization never adds Toffolis). -/
 theorem certificateQ1524SeamT4450 [SeamKernels450] :
     Challenge.Certificate (entryQ1524Seam450 W3_ContractsC.sqBStage450) boundsQ1524SeamT4450 := by
-  have c := certificateOfSq W3_ContractsC.sqBStage450 0 2068888 1508399 (fun _ => Nat.zero_le _)
+  have c := certificateOfSq W3_ContractsC.sqBStage450 0 2068850 1508367 (fun _ => Nat.zero_le _)
     (by decide) (by decide) (by decide)
   refine ⟨c.correct, c.physical, ?_, c.measurements_le, c.qubits_le, c.gateSlots_le⟩
   intro C
@@ -52498,14 +52498,14 @@ theorem certificateQ1524SeamT4450 [SeamKernels450] :
     change toffoliCount (normalizeProgram []) ≤ _
     exact le_trans (Baselines.normalize_toffoli []) (by unfold toffoliCount; exact Nat.zero_le _)
   | @some cx cy hc =>
-    change toffoliCount (normalizeProgram (programQ1524Seam450 W3_ContractsC.sqBStage450 (.some hc))) ≤ 2020384
-    have h := programSeam_tofF_sv W3_ContractsC.sqBStage450 (48504 - 47187) toom4_sv
+    change toffoliCount (normalizeProgram (programQ1524Seam450 W3_ContractsC.sqBStage450 (.some hc))) ≤ 2020346
+    have h := programSeam_tofF_sv W3_ContractsC.sqBStage450 (48504 - 47149) toom4_sv
       (fun k => (div_mul_counts_Seam k).1) hc
     exact le_trans (Baselines.normalize_toffoli _) (by omega)
 
 theorem seamFactsT4 [SeamKernels450] :
     SR_Stack.SeamFacts W3_ContractsC.sqBStage450 boundsQ1524SeamT4450 :=
-  seamFacts_of_sv W3_ContractsC.sqBStage450 (48504 - 47187) toom4_sv
+  seamFacts_of_sv W3_ContractsC.sqBStage450 (48504 - 47149) toom4_sv
     divSeam_physical mulSeam_physical (fun k => (div_mul_counts_Seam k).1)
     ECDSAAdd.Entrant.W4_L450_Seam.entryField_Seam_wires
       (good_rowExtra _ ECDSAAdd.Entrant.W4_L450_Seam.divRowExtra_checked)
@@ -52522,7 +52522,7 @@ section
 namespace ECDSAAdd.Entrant
 
 def entry : Challenge.Entry := ECDSAAdd.Entrant.SR_Stack.entryST ECDSAAdd.Entrant.W3_ContractsC.sqBStage450
-def bounds : Challenge.Bounds := ⟨2020179, 1508399, 1524, 72000000⟩
+def bounds : Challenge.Bounds := ⟨2020141, 1508367, 1524, 72000000⟩
 theorem certificate : Challenge.Certificate entry bounds := by
   have h := ECDSAAdd.Entrant.SR_Stack.certificateST_of ECDSAAdd.Entrant.SR_StackFacts.seamFactsT4
   rw [ECDSAAdd.Entrant.SR_Stack.nAllST_val] at h
