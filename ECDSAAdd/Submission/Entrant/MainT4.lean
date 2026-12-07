@@ -4,6 +4,10 @@ import ECDSAAdd.Framework.WireRename
 import ECDSAAdd.Framework.WireRenamePool
 import ECDSAAdd.Submission.Entrant.MainW3
 
+/- Derived from submission 64ac5eb0's `ECDSAAdd/Submission/Entrant/MainT4.lean` (dadon; Toom-4 odd-word squaring core on
+`cleanPool1002`), licensed under the Apache License 2.0. Changed by terrapinelf (Dec 7, 2026): this notice only; the
+module is otherwise byte-identical to 64ac5eb0's. -/
+
 set_option linter.constructorNameAsVariable false
 
 section
