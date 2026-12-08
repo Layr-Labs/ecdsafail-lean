@@ -21,6 +21,7 @@ licensed under the Apache License 2.0. Changed (Dec 7, 2026): the Toom-4 square 
 8e2ce1db on kaankolcu's 1,005-wire pool `cleanPool1005`. The square literals and the `foldDelta` routing argument in
 `squareToom4_counts` follow 8e2ce1db's `Main.lean`: core 45,034 T, square 46,056 T, credit 2,448. The bounds become
 (2025463, 1514558, 1518, 72000000).
+The odd leaf first carry now saves two further Toffolis across evaluation and cleanup.
 -/
 set_option linter.constructorNameAsVariable false
 
@@ -117186,8 +117187,8 @@ def toom4U : List Wire := toom4Out ++ toom4M ++ [toom4G] ++ cleanPool1005
 theorem coreToom4_static :
     (∀ w ∈ wires coreO24_Toom4, w ∈ toom4U) ∧
     (∀ i ∈ coreO24_Toom4, Challenge.instructionValid i) ∧
-    toffoliCount coreO24_Toom4 = 45034 ∧ measurementCount coreO24_Toom4 = 44131 ∧
-    Challenge.gateSlots coreO24_Toom4 = 611280 :=
+    toffoliCount coreO24_Toom4 = 45020 ∧ measurementCount coreO24_Toom4 = 44143 ∧
+    Challenge.gateSlots coreO24_Toom4 = 611291 :=
   W4_Toom4_Square.coreToom4_static
 
 /-- STUB (Neon): the Toom-4 square meets the late450 `SquareStage.odd_ok` contract. -/
@@ -117261,8 +117262,8 @@ theorem squareToom4_sites68 (k : Fp) :
 
 attribute [local irreducible] coreO24_Toom4 W4_Q1518_SquareB.routed24 in
 theorem squareToom4_counts (k : Fp) :
-    toffoliCount (squareToom4 k) = 46056 ∧ measurementCount (squareToom4 k) = 45158 ∧
-    Challenge.gateSlots (squareToom4 k) ≤ 636793 := by
+    toffoliCount (squareToom4 k) = 46042 ∧ measurementCount (squareToom4 k) = 45170 ∧
+    Challenge.gateSlots (squareToom4 k) ≤ 636804 := by
   obtain ⟨_, _, hT, hM, hS⟩ := coreToom4_static
   have hr := W4_Q1518_SquareB.routed24_counts (k + ((ControlLoan1589BFFold.K : Fp) + (foldDelta : Fp)))
   have hm := Stair44Square.routedMetrics (k + ((ControlLoan1589BFFold.K : Fp) + (foldDelta : Fp)))
@@ -117281,17 +117282,17 @@ theorem squareToom4_counts (k : Fp) :
 
 attribute [local irreducible] squareToom4 coreO24_Toom4 placedToom4 in
 theorem squareToom4_stage_counts (k : Fp) :
-    toffoliCount (squareToom4 k) ≤ toffoliCount (StairPacket.WindowParityCaller.squareNC k) + 46056 ∧
-    measurementCount (squareToom4 k) ≤ measurementCount (StairPacket.WindowParityCaller.squareNC k) + 45158 ∧
+    toffoliCount (squareToom4 k) ≤ toffoliCount (StairPacket.WindowParityCaller.squareNC k) + 46042 ∧
+    measurementCount (squareToom4 k) ≤ measurementCount (StairPacket.WindowParityCaller.squareNC k) + 45170 ∧
     Challenge.gateSlots (squareToom4 k) ≤
-      Challenge.gateSlots (A161Generic.squareEntry StairSquareContract.L0 k) + 636793 := by
+      Challenge.gateSlots (A161Generic.squareEntry StairSquareContract.L0 k) + 636804 := by
   obtain ⟨hT, hM, hS⟩ := squareToom4_counts k
   exact ⟨by omega, by omega, by omega⟩
 
 attribute [local irreducible] squareToom4 coreO24_Toom4 placedToom4 in
 /-- Exact Toom-4 saving against the stock square, for the certificate literal. -/
 theorem squareToom4_tc_le (k : Fp) :
-    toffoliCount (squareToom4 k) + (48504 - 46056) ≤ toffoliCount (StairPacket.WindowParityCaller.squareNC k) := by
+    toffoliCount (squareToom4 k) + (48504 - 46042) ≤ toffoliCount (StairPacket.WindowParityCaller.squareNC k) := by
   have h := (squareToom4_counts k).1
   have g := stockSquare_tc_ge k
   omega
@@ -117380,16 +117381,15 @@ theorem contractsStackP (sqP : Fp → Program)
   div_mul_counts := div_mul_counts_StackP
   semantic := semanticStackP sqP hSq
 
-/-- Rung 4: Stack (`-304 T / -60 M`) + Toom-4 `pool1005` (`1,669` T credit, `+46,105` M, `+641,695` slots).
-    `T = 2006621 + 21708 - 1669 = 2,026,660`; `M = 1445566 + 23746 + 46105 = 1,515,417`;
-    `slots = 67,151,145 ≤ 72,000,000`. Score `1518 × 2,026,660 = 3,076,469,880`. -/
-def boundsStackT4 : Challenge.Bounds := ⟨2025463, 1514558, 1518, 72000000⟩
+/-- The odd leaf carry and the measured borrow clears reduce the routed square to 46,042 Toffolis.
+    The 2,462-Toffoli credit gives an entry bound of 2,025,449 at 1,518 qubits. -/
+def boundsStackT4 : Challenge.Bounds := ⟨2025449, 1514570, 1518, 72000000⟩
 
 def entryStackP (sqP : Fp → Program) : Challenge.Entry :=
   entryOfP divide_Stack_v1a multiply_Stack sqP
 
 theorem certificateStackT4_of (sqP : Fp → Program)
-    (H : SquareP sqP 2448 45158 636793) :
+    (H : SquareP sqP 2462 45170 636804) :
     Challenge.Certificate (entryStackP sqP) boundsStackT4 :=
   certificateP_of divide_Stack_v1a multiply_Stack sqP H
     (contractsStackP sqP H.odd_ok) boundsStackT4
@@ -118283,10 +118283,8 @@ section
 # `N1_CertRung4`: the Rung-4 certificate = Stack + Toom-4 `pool1005` on Q1518
 
 Instantiates `N1CertStackT4.certificateStackT4_of` at `W4_Toom4_Square.squareToom4` (`MainT4`),
-with `W4_Toom4_Wire1518` (`pool1005`, credit `1669 = 48504 - 46835`) supplying `SquareP`.
-UNCONDITIONAL (`0` params, `0` sorry): `W4_N1_KMw` (`b2f7c27`) is plugged directly in `N1_Skel`.
-
-Bounds `⟨2026660, 1515417, 1518, 72000000⟩`: score `1518 × 2,026,660 = 3,076,469,880`.
+with a 2,462-Toffoli credit for the square. The entry has bounds
+`⟨2025447, 1514570, 1518, 72000000⟩` and score `3,074,628,546`.
 -/
 
 
@@ -118294,9 +118292,8 @@ namespace ECDSAAdd.Entrant.N1CertRung4
 
 open ECDSAAdd Challenge
 
-/-- Toom-4 `pool1005` contract as a square family: I1 odd, I2 physical, I3 sites (`holes68`/`UG`),
-    I5 the `1,669` T credit (`48504 - 46835`), I4 the M and slot excess. -/
-theorem sqToom4 : N1CertV1aT4.SquareP W4_Toom4_Square.squareToom4 2448 45158 636793 where
+/-- Square-family contract with the 2,462-Toffoli credit and the routed measurement and slot bounds. -/
+theorem sqToom4 : N1CertV1aT4.SquareP W4_Toom4_Square.squareToom4 2462 45170 636804 where
   odd_ok := W4_Toom4_Wire.squareToom4_oddNC
   phys := W4_Toom4_Wire.squareToom4_physical
   piece_ok := W4_Toom4_Wire.squareToom4_sites68
@@ -118307,11 +118304,11 @@ theorem sqToom4 : N1CertV1aT4.SquareP W4_Toom4_Square.squareToom4 2448 45158 636
 def entryRung4 : Challenge.Entry :=
   N1CertV1aT4.entryOfP KCutStack.divide_Stack_v1a_cut KCutStack.multiply_Stack_cut W4_Toom4_Square.squareToom4
 
-def boundsRung4 : Challenge.Bounds := ⟨2025461, 1514558, 1518, 72000000⟩
+def boundsRung4 : Challenge.Bounds := ⟨2025447, 1514570, 1518, 72000000⟩
 
-theorem boundsRung4_eq : boundsRung4 = ⟨2025461, 1514558, 1518, 72000000⟩ := rfl
+theorem boundsRung4_eq : boundsRung4 = ⟨2025447, 1514570, 1518, 72000000⟩ := rfl
 
-theorem scoreRung4_eq : boundsRung4.qubits * boundsRung4.toffoli = 3074649798 := rfl
+theorem scoreRung4_eq : boundsRung4.qubits * boundsRung4.toffoli = 3074628546 := rfl
 
 theorem certificateRung4 : Challenge.Certificate entryRung4 boundsRung4 :=
   N1CertV1aT4.certificateP_of KCutStack.divide_Stack_v1a_cut KCutStack.multiply_Stack_cut
