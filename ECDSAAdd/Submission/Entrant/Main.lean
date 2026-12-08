@@ -117458,15 +117458,15 @@ theorem contractsStackP (sqP : Fp → Program)
   semantic := semanticStackP sqP hSq
 
 /-- The measured core cleanups and the known-bit window splices reduce the routed square to 46,036 Toffolis
-    (credit 2,468). `T = 2006621 + 21092 - 2468 = 2,025,245`; `M = 1445566 + 23834 + 45170 = 1,514,570`;
+    (credit 2,475). `T = 2006621 + 21092 - 2475 = 2,025,238`; `M = 1445566 + 23834 + 45170 = 1,514,570`;
     `slots = 51065571 + 15443879 + 636804 = 67,146,254 ≤ 72,000,000`. -/
-def boundsStackT4 : Challenge.Bounds := ⟨2025245, 1514570, 1518, 72000000⟩
+def boundsStackT4 : Challenge.Bounds := ⟨2025238, 1514570, 1518, 72000000⟩
 
 def entryStackP (sqP : Fp → Program) : Challenge.Entry :=
   entryOfP divide_Stack_v1a multiply_Stack sqP
 
 theorem certificateStackT4_of (sqP : Fp → Program)
-    (H : SquareP sqP 2468 45170 636804) :
+    (H : SquareP sqP 2475 45170 636804) :
     Challenge.Certificate (entryStackP sqP) boundsStackT4 :=
   certificateP_of divide_Stack_v1a multiply_Stack sqP H
     (contractsStackP sqP H.odd_ok) boundsStackT4
@@ -117483,8 +117483,8 @@ section
 # `N1_CertRung4`: the Rung-4 certificate = Stack + Toom-4 `pool1005` on Q1518
 
 Instantiates `N1CertStackT4.certificateStackT4_of` at `W4_Toom4_Square.squareToom4` (`MainT4`),
-with a 2,468-Toffoli credit for the optimized square. The entry has bounds
-`⟨2025245, 1514570, 1518, 72000000⟩` and score `3,074,321,910`.
+with a 2,475-Toffoli credit for the optimized square. The entry has bounds
+`⟨2025238, 1514570, 1518, 72000000⟩` and score `3,074,311,284`.
 -/
 
 
@@ -117494,7 +117494,7 @@ open ECDSAAdd Challenge
 
 attribute [local irreducible] W4_Toom4_Square.squareToom4 W4_Toom4_Square.squareToom4Optimized in
 /-- The optimized 1,005-wire square retains the previous site, measurement, and slot bounds. -/
-theorem sqToom4 : N1CertV1aT4.SquareP W4_Toom4_Square.squareToom4Optimized 2468 45170 636804 where
+theorem sqToom4 : N1CertV1aT4.SquareP W4_Toom4_Square.squareToom4Optimized 2475 45170 636804 where
   odd_ok k := by
     intro X Y G origin s t m hv hp hb hy
     have h := W4_Toom4_Wire.squareToom4_oddNC k X Y G origin s t m hv hp hb hy
@@ -117521,9 +117521,9 @@ def entryRung4 : Challenge.Entry := N1CertStackT4.entryStackP W4_Toom4_Square.sq
 
 def boundsRung4 : Challenge.Bounds := N1CertStackT4.boundsStackT4
 
-theorem boundsRung4_eq : boundsRung4 = ⟨2025245, 1514570, 1518, 72000000⟩ := rfl
+theorem boundsRung4_eq : boundsRung4 = ⟨2025238, 1514570, 1518, 72000000⟩ := rfl
 
-theorem scoreRung4_eq : boundsRung4.qubits * boundsRung4.toffoli = 3074321910 := rfl
+theorem scoreRung4_eq : boundsRung4.qubits * boundsRung4.toffoli = 3074311284 := rfl
 
 theorem certificateRung4 : Challenge.Certificate entryRung4 boundsRung4 :=
   N1CertStackT4.certificateStackT4_of W4_Toom4_Square.squareToom4Optimized sqToom4
