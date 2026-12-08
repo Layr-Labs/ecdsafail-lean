@@ -117455,16 +117455,14 @@ theorem contractsStackP (sqP : Fp → Program)
   div_mul_counts := div_mul_counts_StackP
   semantic := semanticStackP sqP hSq
 
-/-- Rung 4: Stack (`-304 T / -60 M`) + Toom-4 `pool1005` (`1,669` T credit, `+46,105` M, `+641,695` slots).
-    `T = 2006621 + 21708 - 1669 = 2,026,660`; `M = 1445566 + 23746 + 46105 = 1,515,417`;
-    `slots = 67,151,145 ≤ 72,000,000`. Score `1518 × 2,026,660 = 3,076,469,880`. -/
-def boundsStackT4 : Challenge.Bounds := ⟨2025265, 1514558, 1518, 72000000⟩
+/-- Resource bounds for Stack with the optimized `pool1005` square. -/
+def boundsStackT4 : Challenge.Bounds := ⟨2025259, 1514558, 1518, 72000000⟩
 
 def entryStackP (sqP : Fp → Program) : Challenge.Entry :=
   entryOfP divide_Stack_v1a multiply_Stack sqP
 
 theorem certificateStackT4_of (sqP : Fp → Program)
-    (H : SquareP sqP 2448 45158 636793) :
+    (H : SquareP sqP 2454 45158 636793) :
     Challenge.Certificate (entryStackP sqP) boundsStackT4 :=
   certificateP_of divide_Stack_v1a multiply_Stack sqP H
     (contractsStackP sqP H.odd_ok) boundsStackT4
@@ -117492,26 +117490,41 @@ namespace ECDSAAdd.Entrant.N1CertRung4
 
 open ECDSAAdd Challenge
 
-/-- Toom-4 `pool1005` contract as a square family: I1 odd, I2 physical, I3 sites (`holes68`/`UG`),
-    I5 the `1,669` T credit (`48504 - 46835`), I4 the M and slot excess. -/
-theorem sqToom4 : N1CertV1aT4.SquareP W4_Toom4_Square.squareToom4 2448 45158 636793 where
-  odd_ok := W4_Toom4_Wire.squareToom4_oddNC
-  phys := W4_Toom4_Wire.squareToom4_physical
-  piece_ok := W4_Toom4_Wire.squareToom4_sites68
-  creditT k := by have h := W4_Toom4_Wire.squareToom4_tc_le k; omega
-  countM k := (W4_Toom4_Wire.squareToom4_stage_counts k).2.1
-  countS k := (W4_Toom4_Wire.squareToom4_stage_counts k).2.2
+attribute [local irreducible] W4_Toom4_Square.squareToom4 W4_Toom4_Square.squareToom4Optimized in
+/-- The optimized 1,005-wire square retains the previous site, measurement, and slot bounds. -/
+theorem sqToom4 : N1CertV1aT4.SquareP W4_Toom4_Square.squareToom4Optimized 2454 45158 636793 where
+  odd_ok k := by
+    intro X Y G origin s t m hv hp hb hy
+    have h := W4_Toom4_Wire.squareToom4_oddNC k X Y G origin s t m hv hp hb hy
+    change (run (W4_Toom4_Square.squareToom4Optimized k) m t).phase = _ ∧ _
+    rw [(W4_Toom4_Square.squareToom4_refinement k).sameRun]
+    exact h
+  phys k := (W4_Toom4_Square.squareToom4_refinement k).physical
+    (W4_Toom4_Wire.squareToom4_physical k)
+  piece_ok k := by
+    have hOld := W4_Toom4_Wire.squareToom4_sites68 k
+    have hsub := (W4_Toom4_Square.squareToom4_refinement k).support
+    exact ⟨fun x hx => hOld.1 x (hsub hx), fun x hx => hOld.2 x (hsub hx)⟩
+  creditT k := by
+    have hNew := (W4_Toom4_Square.squareToom4_refinement k).saveT
+    have hOld := W4_Toom4_Wire.squareToom4_tc_le k
+    omega
+  countM k := by
+    rw [(W4_Toom4_Square.squareToom4_refinement k).sameM]
+    exact (W4_Toom4_Wire.squareToom4_stage_counts k).2.1
+  countS k := le_trans (W4_Toom4_Square.squareToom4_refinement k).slots
+    (W4_Toom4_Wire.squareToom4_stage_counts k).2.2
 
-def entryRung4 : Challenge.Entry := N1CertStackT4.entryStackP W4_Toom4_Square.squareToom4
+def entryRung4 : Challenge.Entry := N1CertStackT4.entryStackP W4_Toom4_Square.squareToom4Optimized
 
 def boundsRung4 : Challenge.Bounds := N1CertStackT4.boundsStackT4
 
-theorem boundsRung4_eq : boundsRung4 = ⟨2025265, 1514558, 1518, 72000000⟩ := rfl
+theorem boundsRung4_eq : boundsRung4 = ⟨2025259, 1514558, 1518, 72000000⟩ := rfl
 
-theorem scoreRung4_eq : boundsRung4.qubits * boundsRung4.toffoli = 3074352270 := rfl
+theorem scoreRung4_eq : boundsRung4.qubits * boundsRung4.toffoli = 3074343162 := rfl
 
 theorem certificateRung4 : Challenge.Certificate entryRung4 boundsRung4 :=
-  N1CertStackT4.certificateStackT4_of W4_Toom4_Square.squareToom4 sqToom4
+  N1CertStackT4.certificateStackT4_of W4_Toom4_Square.squareToom4Optimized sqToom4
 
 end ECDSAAdd.Entrant.N1CertRung4
 end
