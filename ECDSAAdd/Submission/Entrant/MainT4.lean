@@ -4,22 +4,10 @@ import ECDSAAdd.Framework.WireRename
 import ECDSAAdd.Framework.WireRenamePool
 import ECDSAAdd.Submission.Entrant.MainW3
 
-/- Derived from submission 8e2ce1db's `MainT4.lean` (jungjipdo), licensed under the Apache License 2.0. Changed
-(Dec 7, 2026): the core runs on kaankolcu's 1,005-wire clean pool (49924f52: wires 5515 and 5655, `ugB` images 1 and 0,
-added back), so `cleanPool1005` replaces `cleanPool1003` in the pool definition and its bound / order / length lemmas,
-the spec instantiation takes `1003 ≤ 1005` by `omega`, and the core count literals are restated (45,034 T, 44,131 M,
-611,280 slots; `buildToom4CoreCnt_1005` by `decide`); `toom4AllWires_good1518B` handles 5515 and 5655 as
-kaankolcu's 49924f52 does. The five `set_option hygiene false` tactic macros (`ndc`, `ndF`, `ndR`, `ne11`, `ndS`) are
-inlined at their `by` use sites and their declarations removed, and `rawMakeSquare_unfold` sets
-`linter.unreachableTactic false` (its `all_goals rfl` does not run in a single-module build). -/
-
-/- Derived from submission 64ac5eb0's `MainT4.lean` (dadon; Toom-4 odd-word squaring core), licensed under the Apache
-License 2.0. Changed (Dec 8, 2026): the core runs on a 1,003-wire clean pool `cleanPool1003` (= `cleanPool1002Mid ++
-[4832]`) with `propBanks = 4`; fold step F2 v2 (0-T out-of-place `buildSPosV2`/`unbuildSPosV2_0T`, `~b3` fusion,
-10+12 split adder) and fused `bHi` + `W_lo >= p` normalization (`fusedBhiNormFwd/Rev`); the core now returns
-`X - (Y^2 + foldDelta)` (`foldDelta = 2^32 + 977`), compensated in `squareToom4` via `routed24 (k + (K + foldDelta))`.
-Kernel-proved core counts (45,090 T, 44,143 M, 611,366 slots). The FS-2g frame theorems at the end of this file
-(`FS2gFrame`, `FS2gStepF`, `FS2gCalls`) are taken verbatim from submission e35c272a's `MainT4.lean`. -/
+/- Derived from dadon's submission 64ac5eb0 and jungjipdo's submission 8e2ce1db under the Apache License 2.0.
+Ports ercumentyildirim's 786ace0d square integration using kaankolcu's 1,005-wire pool from 49924f52.
+Retains the strict proof compatibility changes of the 6ea3421c-derived base and the factored counter proof
+from commit 44c5ad5. The FS-2g frame theorems come from dadon's e35c272a. -/
 
 set_option linter.constructorNameAsVariable false
 
@@ -13670,14 +13658,12 @@ private def rawMakeRow0Pair (c0 : Wire) (rest dstFrom1 : List Wire) (pool : Pool
     let body := row0AndChain w0 rowMid rLast cs ++ [Instr.X w0]
     (pre ++ body, release cs p1')
 
-set_option linter.unreachableTactic false in
 private theorem rawMakeSquare_unfold (c0 : Wire) (rest dstFrom1 : List Wire) (pool : Pool) :
     rawMakeSquare (c0 :: rest) dstFrom1 pool =
       let r0 := rawMakeRow0Pair c0 rest dstFrom1 pool
       let r1 := rawMakeRows rest (dstFrom1.drop 2) r0.2
       (r0.1 ++ r1.1, r1.2) := by
   dsimp only [rawMakeSquare, rawMakeRow0Pair]
-  all_goals rfl  -- no-op in single-module build; closes cross-module matcher copies
 
 /-- **Exact `rawMakeSquare` Hoare / State-Run Spec**. -/
 theorem rawMakeSquare_spec (xs dstFrom1 : List Wire) (pool : Pool)
@@ -33226,6 +33212,89 @@ private theorem regValue_slice_split_b (R : List Wire) (a m c : Nat) (ham : a �
 
 /-! ### Step F2 v2: gate-level effect of `buildBs5` and its 0-T inverse `unbuildBs5_0T` -/
 
+private theorem buildBs5Stage1_run (b1 b2 b4 s0 c0 : Wire) (s : State) (m : List Bool)
+    (hnd : [b1, b2, b4, s0, c0].Nodup) (zs0 : s.basis s0 = false) (zc0 : s.basis c0 = false) :
+    run (buildBs5_1 b1 b2 b4 s0 c0) m s = ⟨s.phase, writeBit (writeBit (s.basis) s0 (s.basis b1 ^^ s.basis b2 ^^ s.basis b4)) c0 (maj3 (s.basis b1) (s.basis b2) (s.basis b4))⟩ := by
+  simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or, List.nodup_nil,
+    and_true, not_false_eq_true] at hnd
+  obtain ⟨⟨nb1b2, nb1b4, nb1s0, nb1c0⟩, ⟨nb2b4, nb2s0, nb2c0⟩, ⟨nb4s0, nb4c0⟩, ns0c0⟩ := hnd
+  simp only [buildBs5_1, run_X_cons, run_CX_cons, run_CCX_cons, run_nil]
+  congr 1
+  funext q
+  by_cases he : q = s0
+  · subst he
+    simp (disch := first | assumption | exact Ne.symm (by assumption)) only
+      [writeBit_self, writeBit_of_ne, Bool.false_xor, Bool.xor_false, zs0, zc0]
+    cases s.basis b1 <;> cases s.basis b2 <;> cases s.basis b4 <;> rfl
+  by_cases he : q = c0
+  · subst he
+    simp (disch := first | assumption | exact Ne.symm (by assumption)) only
+      [writeBit_self, writeBit_of_ne, Bool.false_xor, Bool.xor_false, zs0, zc0]
+    cases s.basis b1 <;> cases s.basis b2 <;> cases s.basis b4 <;> rfl
+  by_cases he : q = b2
+  · subst he
+    simp (disch := first | assumption | exact Ne.symm (by assumption)) only
+      [writeBit_self, writeBit_of_ne, Bool.false_xor, Bool.xor_false, zs0, zc0]
+    cases s.basis b1 <;> cases s.basis q <;> cases s.basis b4 <;> rfl
+  by_cases he : q = b4
+  · subst he
+    simp (disch := first | assumption | exact Ne.symm (by assumption)) only
+      [writeBit_self, writeBit_of_ne, Bool.false_xor, Bool.xor_false, zs0, zc0]
+    cases s.basis b1 <;> cases s.basis b2 <;> cases s.basis q <;> rfl
+  simp (disch := first | assumption | exact Ne.symm (by assumption)) only
+      [writeBit_self, writeBit_of_ne, Bool.false_xor, Bool.xor_false]
+
+private theorem buildBs5Stage2_run (s0 b5 b3 c1 bs0 : Wire) (s : State) (m : List Bool)
+    (hnd : [s0, b5, b3, c1, bs0].Nodup) (zc1 : s.basis c1 = false) (zbs0 : s.basis bs0 = false) :
+    run (buildBs5_2 s0 b5 b3 c1 bs0) m s = ⟨s.phase, writeBit (writeBit (s.basis) c1 (maj3 (s.basis s0) (s.basis b5) (!s.basis b3))) bs0 (s.basis s0 ^^ s.basis b5 ^^ !s.basis b3)⟩ := by
+  simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or, List.nodup_nil,
+    and_true, not_false_eq_true] at hnd
+  obtain ⟨⟨ns0b5, ns0b3, ns0c1, ns0bs0⟩, ⟨nb5b3, nb5c1, nb5bs0⟩, ⟨nb3c1, nb3bs0⟩, nc1bs0⟩ := hnd
+  simp only [buildBs5_2, run_X_cons, run_CX_cons, run_CCX_cons, run_nil]
+  congr 1
+  funext q
+  by_cases he : q = c1
+  · subst he
+    simp (disch := first | assumption | exact Ne.symm (by assumption)) only
+      [writeBit_self, writeBit_of_ne, Bool.false_xor, Bool.xor_false, zc1, zbs0]
+    cases s.basis s0 <;> cases s.basis b5 <;> cases s.basis b3 <;> rfl
+  by_cases he : q = bs0
+  · subst he
+    simp (disch := first | assumption | exact Ne.symm (by assumption)) only
+      [writeBit_self, writeBit_of_ne, Bool.false_xor, Bool.xor_false, zc1, zbs0]
+    cases s.basis s0 <;> cases s.basis b5 <;> cases s.basis b3 <;> rfl
+  by_cases he : q = b5
+  · subst he
+    simp (disch := first | assumption | exact Ne.symm (by assumption)) only
+      [writeBit_self, writeBit_of_ne, Bool.false_xor, Bool.xor_false, zc1, zbs0]
+    cases s.basis s0 <;> cases s.basis q <;> cases s.basis b3 <;> rfl
+  by_cases he : q = b3
+  · subst he
+    simp (disch := first | assumption | exact Ne.symm (by assumption)) only
+      [writeBit_self, writeBit_of_ne, Bool.false_xor, Bool.xor_false, zc1, zbs0]
+    cases s.basis s0 <;> cases s.basis b5 <;> cases s.basis q <;> rfl
+  simp (disch := first | assumption | exact Ne.symm (by assumption)) only
+      [writeBit_self, writeBit_of_ne, Bool.false_xor, Bool.xor_false]
+
+private theorem buildBs5Stage3_run (c0 c1 bs1 bs2 : Wire) (s : State) (m : List Bool)
+    (hnd : [c0, c1, bs1, bs2].Nodup) (zbs1 : s.basis bs1 = false) (zbs2 : s.basis bs2 = false) :
+    run (buildBs5_3 c0 c1 bs1 bs2) m s = ⟨s.phase, writeBit (writeBit (s.basis) bs1 (s.basis c0 ^^ s.basis c1)) bs2 (s.basis c0 && s.basis c1)⟩ := by
+  simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or, List.nodup_nil,
+    and_true, not_false_eq_true] at hnd
+  obtain ⟨⟨nc0c1, nc0bs1, nc0bs2⟩, ⟨nc1bs1, nc1bs2⟩, nbs1bs2⟩ := hnd
+  simp only [buildBs5_3, run_X_cons, run_CX_cons, run_CCX_cons, run_nil]
+  congr 1
+  funext q
+  by_cases he : q = bs1
+  · subst he
+    simp (disch := first | assumption | exact Ne.symm (by assumption)) only
+      [writeBit_self, writeBit_of_ne, Bool.false_xor, Bool.xor_false, zbs1, zbs2]
+  by_cases he : q = bs2
+  · subst he
+    simp (disch := first | assumption | exact Ne.symm (by assumption)) only
+      [writeBit_self, writeBit_of_ne, Bool.false_xor, Bool.xor_false, zbs1, zbs2]
+  simp (disch := first | assumption | exact Ne.symm (by assumption)) only
+      [writeBit_self, writeBit_of_ne, Bool.false_xor, Bool.xor_false]
 /-- Closed-form post-state of the 22-gate `buildBs5` (all 6 targets start at `|0⟩`):
     `s0 = b1⊕b2⊕b4`, `c0 = maj(b1,b2,b4)`, `c1 = maj(s0,b5,¬b3)`, `bs0 = s0⊕b5⊕¬b3`,
     `bs1 = c0⊕c1`, `bs2 = c0∧c1`; every other wire (incl. `b1..b5`) is restored. -/
@@ -33258,69 +33327,32 @@ theorem buildBs5_run (b1 b2 b3 b4 b5 bs0 bs1 bs2 s0 c0 c1 : Wire)
   have zs : s.basis s0 = false := h0 s0 (by simp)
   have zd : s.basis c0 = false := h0 c0 (by simp)
   have ze : s.basis c1 = false := h0 c1 (by simp)
-  unfold buildBs5 buildBs5_1 buildBs5_2 buildBs5_3
-  simp only [List.cons_append, List.nil_append, run_X_cons, run_CX_cons, run_CCX_cons, run_nil]
-  congr 1
-  funext q
-  by_cases eqs : q = s0
-  · subst eqs
-    simp (disch := first | assumption | exact Ne.symm (by assumption)) only
-      [writeBit_self, writeBit_of_ne, za, zb, zc, zs, zd, ze, Bool.false_xor]
-    cases s.basis b1 <;> cases s.basis b2 <;> cases s.basis b4 <;> rfl
-  by_cases eqd : q = c0
-  · subst eqd
-    simp (disch := first | assumption | exact Ne.symm (by assumption)) only
-      [writeBit_self, writeBit_of_ne, za, zb, zc, zs, zd, ze, Bool.false_xor]
-    cases s.basis b1 <;> cases s.basis b2 <;> cases s.basis b4 <;> rfl
-  by_cases eqe : q = c1
-  · subst eqe
-    simp (disch := first | assumption | exact Ne.symm (by assumption)) only
-      [writeBit_self, writeBit_of_ne, za, zb, zc, zs, zd, ze, Bool.false_xor]
-    cases s.basis b1 <;> cases s.basis b2 <;> cases s.basis b3 <;> cases s.basis b4 <;>
-      cases s.basis b5 <;> rfl
-  by_cases eqa : q = bs0
-  · subst eqa
-    simp (disch := first | assumption | exact Ne.symm (by assumption)) only
-      [writeBit_self, writeBit_of_ne, za, zb, zc, zs, zd, ze, Bool.false_xor]
-    cases s.basis b1 <;> cases s.basis b2 <;> cases s.basis b3 <;> cases s.basis b4 <;>
-      cases s.basis b5 <;> rfl
-  by_cases eqb : q = bs1
-  · subst eqb
-    simp (disch := first | assumption | exact Ne.symm (by assumption)) only
-      [writeBit_self, writeBit_of_ne, za, zb, zc, zs, zd, ze, Bool.false_xor]
-    cases s.basis b1 <;> cases s.basis b2 <;> cases s.basis b3 <;> cases s.basis b4 <;>
-      cases s.basis b5 <;> rfl
-  by_cases eqc : q = bs2
-  · subst eqc
-    simp (disch := first | assumption | exact Ne.symm (by assumption)) only
-      [writeBit_self, writeBit_of_ne, za, zb, zc, zs, zd, ze, Bool.false_xor]
-    cases s.basis b1 <;> cases s.basis b2 <;> cases s.basis b3 <;> cases s.basis b4 <;>
-      cases s.basis b5 <;> rfl
-  by_cases eq1 : q = b1
-  · subst eq1
-    simp (disch := first | assumption | exact Ne.symm (by assumption)) only
-      [writeBit_self, writeBit_of_ne, za, zb, zc, zs, zd, ze, Bool.false_xor, Bool.xor_false]
-  by_cases eq2 : q = b2
-  · subst eq2
-    simp (disch := first | assumption | exact Ne.symm (by assumption)) only
-      [writeBit_self, writeBit_of_ne, za, zb, zc, zs, zd, ze, Bool.false_xor, Bool.xor_false]
-    cases s.basis q <;> cases s.basis b1 <;> rfl
-  by_cases eq3 : q = b3
-  · subst eq3
-    simp (disch := first | assumption | exact Ne.symm (by assumption)) only
-      [writeBit_self, writeBit_of_ne, za, zb, zc, zs, zd, ze, Bool.false_xor, Bool.xor_false]
-    cases s.basis q <;> cases s.basis b1 <;> cases s.basis b2 <;> cases s.basis b4 <;> rfl
-  by_cases eq4 : q = b4
-  · subst eq4
-    simp (disch := first | assumption | exact Ne.symm (by assumption)) only
-      [writeBit_self, writeBit_of_ne, za, zb, zc, zs, zd, ze, Bool.false_xor, Bool.xor_false]
-    cases s.basis q <;> cases s.basis b1 <;> rfl
-  by_cases eq5 : q = b5
-  · subst eq5
-    simp (disch := first | assumption | exact Ne.symm (by assumption)) only
-      [writeBit_self, writeBit_of_ne, za, zb, zc, zs, zd, ze, Bool.false_xor, Bool.xor_false]
-    cases s.basis q <;> cases s.basis b1 <;> cases s.basis b2 <;> cases s.basis b4 <;> rfl
-  simp (disch := first | assumption | exact Ne.symm (by assumption)) only [writeBit_self, writeBit_of_ne]
+
+  have h1 : [b1, b2, b4, s0, c0].Nodup := by
+    simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or,
+      List.nodup_nil, and_true, not_false_eq_true]
+    exact ⟨⟨h12,h14,h1s,h1d⟩, ⟨h24,h2s,h2d⟩, ⟨h4s,h4d⟩, hsd⟩
+  have h2 : [s0, b5, b3, c1, bs0].Nodup := by
+    simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or,
+      List.nodup_nil, and_true, not_false_eq_true]
+    exact ⟨⟨(Ne.symm h5s),(Ne.symm h3s),hse,(Ne.symm has)⟩, ⟨(Ne.symm h35),h5e,h5a⟩, ⟨h3e,h3a⟩, (Ne.symm hae)⟩
+  have h3 : [c0, c1, bs1, bs2].Nodup := by
+    simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or,
+      List.nodup_nil, and_true, not_false_eq_true]
+    exact ⟨⟨hde,(Ne.symm hbd),(Ne.symm hcd)⟩, ⟨(Ne.symm hbe),(Ne.symm hce)⟩, hbc⟩
+  unfold buildBs5
+  simp only [run_append]
+  rw [buildBs5Stage1_run _ _ _ _ _ _ _ h1 zs zd]
+  rw [buildBs5Stage2_run _ _ _ _ _ _ _ h2 (by simp only [writeBit_of_ne _ _ ((Ne.symm hse)), writeBit_of_ne _ _ ((Ne.symm hde)), ze])
+    (by simp only [writeBit_of_ne _ _ (has), writeBit_of_ne _ _ (had), za])]
+  rw [buildBs5Stage3_run _ _ _ _ _ _ h3
+    (by simp only [writeBit_of_ne _ _ ((Ne.symm hab)), writeBit_of_ne _ _ (hbe), writeBit_of_ne _ _ (hbd),
+      writeBit_of_ne _ _ (hbs), zb])
+    (by simp only [writeBit_of_ne _ _ ((Ne.symm hac)), writeBit_of_ne _ _ (hce), writeBit_of_ne _ _ (hcd),
+      writeBit_of_ne _ _ (hcs), zc])]
+  simp only [writeBit_self, writeBit_of_ne _ _ (h5d), writeBit_of_ne _ _ (h5s),
+    writeBit_of_ne _ _ (h3d), writeBit_of_ne _ _ (h3s), writeBit_of_ne _ _ (hsd),
+    writeBit_of_ne _ _ ((Ne.symm had)), writeBit_of_ne _ _ (hde), writeBit_of_ne _ _ ((Ne.symm hae))]
 
 /-- `unbuildBs5_3`: clears `bs1 = c0⊕c1` (2 CX) and `bs2 = c0∧c1` (0-T `measureX`). -/
 theorem unbuildBs5_3_run (c0 c1 bs1 bs2 : Wire)
@@ -46455,28 +46487,28 @@ theorem buildBs5_stat {U : List Wire} (b1 b2 b3 b4 b5 bs0 bs1 bs2 s0 c0 c1 : Wir
   have u4 := h11.sub b4 (by simp); have u5 := h11.sub b5 (by simp); have v0 := h11.sub bs0 (by simp)
   have v1 := h11.sub bs1 (by simp); have v2 := h11.sub bs2 (by simp); have vs := h11.sub s0 (by simp)
   have vc0 := h11.sub c0 (by simp); have vc1 := h11.sub c1 (by simp)
-  have e12 : b1 ≠ b2 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
-  have e14 : b1 ≠ b4 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
-  have e24 : b2 ≠ b4 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
-  have e1c0 : b1 ≠ c0 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
-  have e2c0 : b2 ≠ c0 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
-  have e4c0 : b4 ≠ c0 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
-  have e2s : b2 ≠ s0 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
-  have e4s : b4 ≠ s0 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
-  have es5 : s0 ≠ b5 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
-  have es3 : s0 ≠ b3 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
-  have e53 : b5 ≠ b3 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
-  have e5c1 : b5 ≠ c1 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
-  have e3c1 : b3 ≠ c1 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
-  have esc1 : s0 ≠ c1 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
-  have esb0 : s0 ≠ bs0 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
-  have e5b0 : b5 ≠ bs0 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
-  have e3b0 : b3 ≠ bs0 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
-  have ec01 : c0 ≠ c1 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
-  have ec0b2 : c0 ≠ bs2 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
-  have ec1b2 : c1 ≠ bs2 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
-  have ec0b1 : c0 ≠ bs1 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
-  have ec1b1 : c1 ≠ bs1 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
+  have e12 : b1 ≠ b2 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
+  have e14 : b1 ≠ b4 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
+  have e24 : b2 ≠ b4 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
+  have e1c0 : b1 ≠ c0 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
+  have e2c0 : b2 ≠ c0 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
+  have e4c0 : b4 ≠ c0 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
+  have e2s : b2 ≠ s0 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
+  have e4s : b4 ≠ s0 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
+  have es5 : s0 ≠ b5 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
+  have es3 : s0 ≠ b3 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
+  have e53 : b5 ≠ b3 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
+  have e5c1 : b5 ≠ c1 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
+  have e3c1 : b3 ≠ c1 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
+  have esc1 : s0 ≠ c1 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
+  have esb0 : s0 ≠ bs0 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
+  have e5b0 : b5 ≠ bs0 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
+  have e3b0 : b3 ≠ bs0 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
+  have ec01 : c0 ≠ c1 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
+  have ec0b2 : c0 ≠ bs2 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
+  have ec1b2 : c1 ≠ bs2 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
+  have ec0b1 : c0 ≠ bs1 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
+  have ec1b1 : c1 ≠ bs1 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
   unfold buildBs5 buildBs5_1 buildBs5_2 buildBs5_3
   have hA : ProgStat U [.CX b1 b2, .CX b1 b4, .CCX b2 b4 c0, .CX b1 c0, .CX b1 b4, .CX b2 s0, .CX b4 s0, .CX b1 b2]
       ⟨1, 0, 8⟩ :=
@@ -46500,21 +46532,21 @@ theorem unbuildBs5_0T_stat {U : List Wire} (b1 b2 b3 b4 b5 bs0 bs1 bs2 s0 c0 c1 
   have u4 := h11.sub b4 (by simp); have u5 := h11.sub b5 (by simp); have v0 := h11.sub bs0 (by simp)
   have v1 := h11.sub bs1 (by simp); have v2 := h11.sub bs2 (by simp); have vs := h11.sub s0 (by simp)
   have vc0 := h11.sub c0 (by simp); have vc1 := h11.sub c1 (by simp)
-  have e12 : b1 ≠ b2 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
-  have e14 : b1 ≠ b4 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
-  have e24 : b2 ≠ b4 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
-  have e1s : b1 ≠ s0 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
-  have e2s : b2 ≠ s0 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
-  have e4s : b4 ≠ s0 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
-  have es5 : s0 ≠ b5 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
-  have es3 : s0 ≠ b3 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
-  have e53 : b5 ≠ b3 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
-  have esb0 : s0 ≠ bs0 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
-  have e5b0 : b5 ≠ bs0 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
-  have e3b0 : b3 ≠ bs0 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
-  have ec01 : c0 ≠ c1 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
-  have ec0b1 : c0 ≠ bs1 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
-  have ec1b1 : c1 ≠ bs1 := by (exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega))
+  have e12 : b1 ≠ b2 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
+  have e14 : b1 ≠ b4 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
+  have e24 : b2 ≠ b4 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
+  have e1s : b1 ≠ s0 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
+  have e2s : b2 ≠ s0 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
+  have e4s : b4 ≠ s0 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
+  have es5 : s0 ≠ b5 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
+  have es3 : s0 ≠ b3 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
+  have e53 : b5 ≠ b3 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
+  have esb0 : s0 ≠ bs0 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
+  have e5b0 : b5 ≠ bs0 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
+  have e3b0 : b3 ≠ bs0 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
+  have ec01 : c0 ≠ c1 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
+  have ec0b1 : c0 ≠ bs1 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
+  have ec1b1 : c1 ≠ bs1 := by exact CtxOK.ne_of_count_le h11 (fun w => by simp only [count_cons_eq, List.count_nil]; omega)
   unfold unbuildBs5_0T unbuildBs5_1 unbuildBs5_2 unbuildBs5_3
   have hA : ProgStat U [.CX c1 bs1, .CX c0 bs1, .measureX bs2 [] [.CZ c0 c1]] ⟨0, 1, 4⟩ :=
     (ProgStat.CX vc1 v1 ec1b1 ++ˢ (ProgStat.CX vc0 v1 ec0b1 ++ˢ ProgStat.measureX_CZ v2 vc0 vc1 ec01)).of_eq rfl
