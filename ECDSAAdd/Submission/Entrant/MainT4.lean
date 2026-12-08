@@ -55093,6 +55093,347 @@ theorem Refinement.rename {p q : Program} {n : Nat}
 
 end ECDSAAdd.Entrant.KnownBitWindowSplice
 
+namespace ECDSAAdd.Entrant.KnownBit4
+open ECDSAAdd Arithmetic Challenge KnownBitCompilerResearch KnownBitWindowSplice
+set_option autoImplicit false
+
+structure Env4 where
+  v0 : Option Bool
+  v1 : Option Bool
+  v2 : Option Bool
+  v3 : Option Bool
+deriving DecidableEq, Repr
+
+def empty4 : Env4 := ⟨none, none, none, none⟩
+
+def get4 (w0 w1 w2 w3 : Wire) (e : Env4) (w : Wire) : Option Bool :=
+  if w == w0 then e.v0
+  else if w == w1 then e.v1
+  else if w == w2 then e.v2
+  else if w == w3 then e.v3
+  else none
+
+def set4 (w0 w1 w2 w3 : Wire) (e : Env4) (w : Wire) (v : Option Bool) : Env4 :=
+  { v0 := if w == w0 then v else e.v0
+    v1 := if w == w1 then v else e.v1
+    v2 := if w == w2 then v else e.v2
+    v3 := if w == w3 then v else e.v3 }
+
+private theorem set4_noop (w0 w1 w2 w3 : Wire) (e : Env4) (w : Wire) (v : Option Bool)
+    (h0 : w ≠ w0) (h1 : w ≠ w1) (h2 : w ≠ w2) (h3 : w ≠ w3) :
+    set4 w0 w1 w2 w3 e w v = e := by
+  cases e
+  simp [set4, h0, h1, h2, h3]
+
+def next4 (w0 w1 w2 w3 : Wire) (e : Env4) : Instr → Env4
+  | .X t =>
+    if t != w0 && t != w1 && t != w2 && t != w3 then e
+    else set4 w0 w1 w2 w3 e t ((get4 w0 w1 w2 w3 e t).map (! ·))
+  | .CX a t =>
+    if t != w0 && t != w1 && t != w2 && t != w3 then e
+    else set4 w0 w1 w2 w3 e t (bxor (get4 w0 w1 w2 w3 e t) (get4 w0 w1 w2 w3 e a))
+  | .CCX a b t =>
+    if t != w0 && t != w1 && t != w2 && t != w3 then e
+    else set4 w0 w1 w2 w3 e t
+      (bxor (get4 w0 w1 w2 w3 e t) (band (get4 w0 w1 w2 w3 e a) (get4 w0 w1 w2 w3 e b)))
+  | .measureX t _ _ =>
+    if t != w0 && t != w1 && t != w2 && t != w3 then e
+    else set4 w0 w1 w2 w3 e t (some false)
+
+private theorem get4_set4_match (w0 w1 w2 w3 : Wire) (e : Env4) (w : Wire) (v : Option Bool)
+    (q : Wire) (b : Bool) (h : Matches (Function.update (get4 w0 w1 w2 w3 e) w v q) b) :
+    Matches (get4 w0 w1 w2 w3 (set4 w0 w1 w2 w3 e w v) q) b := by
+  by_cases hqw : q = w
+  · subst hqw
+    simp only [Function.update_self] at h
+    unfold get4 set4
+    split_ifs <;> first | exact h | exact trivial
+  · simp only [Function.update_of_ne hqw] at h
+    unfold get4 set4 at *
+    by_cases h0 : q = w0
+    · have hw0 : w ≠ w0 := fun hc => hqw (h0.trans hc.symm)
+      rw [if_pos (beq_iff_eq.mpr h0), if_neg (mt beq_iff_eq.mp hw0)]
+      rw [if_pos (beq_iff_eq.mpr h0)] at h; exact h
+    · rw [if_neg (mt beq_iff_eq.mp h0)]; rw [if_neg (mt beq_iff_eq.mp h0)] at h
+      by_cases h1 : q = w1
+      · have hw1 : w ≠ w1 := fun hc => hqw (h1.trans hc.symm)
+        rw [if_pos (beq_iff_eq.mpr h1), if_neg (mt beq_iff_eq.mp hw1)]
+        rw [if_pos (beq_iff_eq.mpr h1)] at h; exact h
+      · rw [if_neg (mt beq_iff_eq.mp h1)]; rw [if_neg (mt beq_iff_eq.mp h1)] at h
+        by_cases h2 : q = w2
+        · have hw2 : w ≠ w2 := fun hc => hqw (h2.trans hc.symm)
+          rw [if_pos (beq_iff_eq.mpr h2), if_neg (mt beq_iff_eq.mp hw2)]
+          rw [if_pos (beq_iff_eq.mpr h2)] at h; exact h
+        · rw [if_neg (mt beq_iff_eq.mp h2)]; rw [if_neg (mt beq_iff_eq.mp h2)] at h
+          by_cases h3 : q = w3
+          · have hw3 : w ≠ w3 := fun hc => hqw (h3.trans hc.symm)
+            rw [if_pos (beq_iff_eq.mpr h3), if_neg (mt beq_iff_eq.mp hw3)]
+            rw [if_pos (beq_iff_eq.mpr h3)] at h; exact h
+          · rw [if_neg (mt beq_iff_eq.mp h3)]; exact trivial
+
+private theorem next4_eq_set4 (w0 w1 w2 w3 : Wire) (e : Env4) (i : Instr) :
+    next4 w0 w1 w2 w3 e i =
+      match i with
+      | .X t => set4 w0 w1 w2 w3 e t ((get4 w0 w1 w2 w3 e t).map (! ·))
+      | .CX a t => set4 w0 w1 w2 w3 e t (bxor (get4 w0 w1 w2 w3 e t) (get4 w0 w1 w2 w3 e a))
+      | .CCX a b t => set4 w0 w1 w2 w3 e t
+          (bxor (get4 w0 w1 w2 w3 e t) (band (get4 w0 w1 w2 w3 e a) (get4 w0 w1 w2 w3 e b)))
+      | .measureX t _ _ => set4 w0 w1 w2 w3 e t (some false) := by
+  cases i with
+  | X t | CX a t | CCX a b t | measureX t _ _ =>
+    dsimp only [next4]
+    split_ifs with h
+    · simp only [Bool.and_eq_true, bne_iff_ne] at h
+      exact (set4_noop w0 w1 w2 w3 e t _ h.1.1.1 h.1.1.2 h.1.2 h.2).symm
+    · rfl
+
+theorem next4_sound (w0 w1 w2 w3 : Wire) (e : Env4) (i : Instr) (s : State) (m : List Bool)
+    (h : Sound (get4 w0 w1 w2 w3 e) s) :
+    Sound (get4 w0 w1 w2 w3 (next4 w0 w1 w2 w3 e i)) (run [i] m s) := by
+  have hn := next_sound (get4 w0 w1 w2 w3 e) i s m h
+  rw [next4_eq_set4]
+  intro q
+  cases i with
+  | X t => exact get4_set4_match w0 w1 w2 w3 e t _ q _ (hn q)
+  | CX a t => exact get4_set4_match w0 w1 w2 w3 e t _ q _ (hn q)
+  | CCX a b t => exact get4_set4_match w0 w1 w2 w3 e t _ q _ (hn q)
+  | measureX t c0 c1 => exact get4_set4_match w0 w1 w2 w3 e t _ q _ (hn q)
+
+def compile4 (w0 w1 w2 w3 : Wire) : Env4 → Program → Program
+  | _, [] => []
+  | e, i :: p =>
+    rewrite (get4 w0 w1 w2 w3 e) i ++ compile4 w0 w1 w2 w3 (next4 w0 w1 w2 w3 e i) p
+
+def saved4I (w0 w1 w2 w3 : Wire) (e : Env4) : Instr → Nat
+  | .CCX a b _ =>
+    match get4 w0 w1 w2 w3 e a, get4 w0 w1 w2 w3 e b with
+    | some _, _ => 1
+    | _, some _ => 1
+    | none, none => 0
+  | _ => 0
+
+private theorem saved4I_eq (w0 w1 w2 w3 : Wire) (e : Env4) (i : Instr) :
+    toffoliCount (rewrite (get4 w0 w1 w2 w3 e) i) + saved4I w0 w1 w2 w3 e i = toffoliCount [i] := by
+  cases i with
+  | X t | CX a t | measureX t _ _ => rfl
+  | CCX a b t =>
+    dsimp only [rewrite, saved4I]
+    cases ha : get4 w0 w1 w2 w3 e a with
+    | none =>
+      cases hb : get4 w0 w1 w2 w3 e b with
+      | none => simp [toffoliCount]
+      | some vb => cases vb <;> simp [toffoliCount]
+    | some va =>
+      cases va <;> cases hb : get4 w0 w1 w2 w3 e b with
+      | none => simp [toffoliCount]
+      | some vb => cases vb <;> simp [toffoliCount]
+
+private def forceOB {α : Type} : Option Bool → (Option Bool → α) → α
+  | none, k => k none
+  | some false, k => k (some false)
+  | some true, k => k (some true)
+
+private theorem forceOB_eq {α : Type} (x : Option Bool) (k : Option Bool → α) :
+    forceOB x k = k x := by
+  cases x with
+  | none => rfl
+  | some b => cases b <;> rfl
+
+private def forceEnv4 {α : Type} (e : Env4) (k : Env4 → α) : α :=
+  forceOB e.v0 fun v0 =>
+  forceOB e.v1 fun v1 =>
+  forceOB e.v2 fun v2 =>
+  forceOB e.v3 fun v3 =>
+    k ⟨v0, v1, v2, v3⟩
+
+private theorem forceEnv4_eq {α : Type} (e : Env4) (k : Env4 → α) :
+    forceEnv4 e k = k e := by
+  cases e
+  simp only [forceEnv4, forceOB_eq]
+
+def scan4Aux (w0 w1 w2 w3 : Wire) : Env4 → Nat → Program → Env4 × Nat
+  | e, acc, [] => (e, acc)
+  | e, acc, i :: p =>
+    forceEnv4 (next4 w0 w1 w2 w3 e i) fun e' =>
+      match saved4I w0 w1 w2 w3 e i with
+      | 0 => scan4Aux w0 w1 w2 w3 e' acc p
+      | s => scan4Aux w0 w1 w2 w3 e' (acc + s) p
+
+def scan4 (w0 w1 w2 w3 : Wire) (e : Env4) (p : Program) : Env4 × Nat :=
+  scan4Aux w0 w1 w2 w3 e 0 p
+
+private theorem scan4Aux_cons (w0 w1 w2 w3 : Wire) (e : Env4) (acc : Nat) (i : Instr) (p : Program) :
+    scan4Aux w0 w1 w2 w3 e acc (i :: p) =
+      scan4Aux w0 w1 w2 w3 (next4 w0 w1 w2 w3 e i) (acc + saved4I w0 w1 w2 w3 e i) p := by
+  simp only [scan4Aux, forceEnv4_eq]
+  cases saved4I w0 w1 w2 w3 e i with
+  | zero => simp
+  | succ n => rfl
+
+private theorem scan4Aux_shift (w0 w1 w2 w3 : Wire) (e : Env4) (acc : Nat) (p : Program) :
+    scan4Aux w0 w1 w2 w3 e acc p =
+      ((scan4Aux w0 w1 w2 w3 e 0 p).1, acc + (scan4Aux w0 w1 w2 w3 e 0 p).2) := by
+  induction p generalizing e acc with
+  | nil => simp [scan4Aux]
+  | cons i p ih =>
+    rw [scan4Aux_cons, scan4Aux_cons]
+    rw [ih (next4 w0 w1 w2 w3 e i) (acc + saved4I w0 w1 w2 w3 e i)]
+    rw [ih (next4 w0 w1 w2 w3 e i) (0 + saved4I w0 w1 w2 w3 e i)]
+    simp only [Nat.zero_add, Nat.add_assoc]
+
+private theorem scan4_cons (w0 w1 w2 w3 : Wire) (e : Env4) (i : Instr) (p : Program) :
+    scan4 w0 w1 w2 w3 e (i :: p) =
+      ((scan4 w0 w1 w2 w3 (next4 w0 w1 w2 w3 e i) p).1,
+       saved4I w0 w1 w2 w3 e i + (scan4 w0 w1 w2 w3 (next4 w0 w1 w2 w3 e i) p).2) := by
+  unfold scan4
+  rw [scan4Aux_cons, Nat.zero_add]
+  exact scan4Aux_shift w0 w1 w2 w3 (next4 w0 w1 w2 w3 e i) (saved4I w0 w1 w2 w3 e i) p
+
+theorem compile4_measurements (w0 w1 w2 w3 : Wire) (e : Env4) (p : Program) :
+    measurementCount (compile4 w0 w1 w2 w3 e p) = measurementCount p := by
+  induction p generalizing e with
+  | nil => rfl
+  | cons i p ih =>
+    simp only [compile4, measurementCount_append, rewrite_measurements, ih]
+    exact (measurementCount_append [i] p).symm
+
+theorem compile4_toffoli (w0 w1 w2 w3 : Wire) (e : Env4) (p : Program) :
+    toffoliCount (compile4 w0 w1 w2 w3 e p) + (scan4 w0 w1 w2 w3 e p).2 = toffoliCount p := by
+  induction p generalizing e with
+  | nil => rfl
+  | cons i p ih =>
+    have h1 := ih (next4 w0 w1 w2 w3 e i)
+    have h2 := saved4I_eq w0 w1 w2 w3 e i
+    have h3 : toffoliCount (i :: p) = toffoliCount [i] + toffoliCount p := toffoliCount_append [i] p
+    rw [compile4, toffoliCount_append, scan4_cons, h3]
+    dsimp only
+    omega
+
+theorem compile4_slots (w0 w1 w2 w3 : Wire) (e : Env4) (p : Program) :
+    gateSlots (compile4 w0 w1 w2 w3 e p) ≤ gateSlots p := by
+  induction p generalizing e with
+  | nil => exact Nat.le_refl _
+  | cons i p ih =>
+    have h1 := ih (next4 w0 w1 w2 w3 e i)
+    have h2 := rewrite_slots (get4 w0 w1 w2 w3 e) i
+    have h3 : gateSlots (i :: p) = gateSlots [i] + gateSlots p := gateSlots_append [i] p
+    rw [compile4, gateSlots_append, h3]
+    omega
+
+theorem compile4_support (w0 w1 w2 w3 : Wire) (e : Env4) (p : Program) :
+    wires (compile4 w0 w1 w2 w3 e p) ⊆ wires p := by
+  induction p generalizing e with
+  | nil => exact Finset.Subset.refl _
+  | cons i p ih =>
+    change wires (rewrite (get4 w0 w1 w2 w3 e) i ++ compile4 w0 w1 w2 w3 (next4 w0 w1 w2 w3 e i) p) ⊆
+      wires ([i] ++ p)
+    rw [wires_append, wires_append]
+    exact Finset.union_subset_union (rewrite_support _ i) (ih _)
+
+theorem compile4_physical (w0 w1 w2 w3 : Wire) (e : Env4) (p : Program) (h : GatePhysical p) :
+    GatePhysical (compile4 w0 w1 w2 w3 e p) := by
+  induction p generalizing e with
+  | nil => exact h
+  | cons i p ih =>
+    rw [compile4, gatePhysical_append]
+    refine ⟨rewrite_physical _ i (fun j hj => ?_), ih _ (fun j hj => h j (List.mem_cons_of_mem i hj))⟩
+    obtain rfl := List.mem_singleton.mp hj
+    exact h _ (by simp)
+
+theorem compile4_run_sound (w0 w1 w2 w3 : Wire) (e : Env4) (p : Program)
+    (s : State) (m : List Bool) (h : Sound (get4 w0 w1 w2 w3 e) s) :
+    run (compile4 w0 w1 w2 w3 e p) m s = run p m s ∧
+    Sound (get4 w0 w1 w2 w3 (scan4 w0 w1 w2 w3 e p).1) (run p m s) := by
+  induction p generalizing e s m with
+  | nil => exact ⟨rfl, h⟩
+  | cons i p ih =>
+    have hrw := rewrite_run (get4 w0 w1 w2 w3 e) i s (m.take (measurementCount [i])) h
+    have hns := next4_sound w0 w1 w2 w3 e i s (m.take (measurementCount [i])) h
+    have hrec := ih (next4 w0 w1 w2 w3 e i) (run [i] (m.take (measurementCount [i])) s)
+      (m.drop (measurementCount [i])) hns
+    constructor
+    · change run (rewrite (get4 w0 w1 w2 w3 e) i ++ compile4 w0 w1 w2 w3 (next4 w0 w1 w2 w3 e i) p) m s =
+        run ([i] ++ p) m s
+      rw [run_append, run_append, rewrite_measurements, hrw]
+      exact hrec.1
+    · change Sound (get4 w0 w1 w2 w3 (scan4 w0 w1 w2 w3 e (i :: p)).1) (run ([i] ++ p) m s)
+      rw [scan4_cons, run_append]
+      exact hrec.2
+
+structure Ref4 (w0 w1 w2 w3 : Wire) (eIn eOut : Env4) (old new : Program) (saved : Nat) : Prop where
+  sameRun : ∀ tape s, Sound (get4 w0 w1 w2 w3 eIn) s → run new tape s = run old tape s
+  postSound : ∀ tape s, Sound (get4 w0 w1 w2 w3 eIn) s → Sound (get4 w0 w1 w2 w3 eOut) (run old tape s)
+  sameM : measurementCount new = measurementCount old
+  saveT : toffoliCount new + saved = toffoliCount old
+  slots : gateSlots new ≤ gateSlots old
+  support : wires new ⊆ wires old
+  physical : GatePhysical old → GatePhysical new
+
+theorem Ref4.of_scan (w0 w1 w2 w3 : Wire) (eIn eOut : Env4) (p : Program) (saved : Nat)
+    (h : scan4 w0 w1 w2 w3 eIn p = (eOut, saved)) :
+    Ref4 w0 w1 w2 w3 eIn eOut p (compile4 w0 w1 w2 w3 eIn p) saved where
+  sameRun m s hs := (compile4_run_sound w0 w1 w2 w3 eIn p s m hs).1
+  postSound m s hs := by
+    have h2 := (compile4_run_sound w0 w1 w2 w3 eIn p s m hs).2
+    rw [h] at h2
+    exact h2
+  sameM := compile4_measurements w0 w1 w2 w3 eIn p
+  saveT := by
+    have ht := compile4_toffoli w0 w1 w2 w3 eIn p
+    rw [h] at ht
+    exact ht
+  slots := compile4_slots w0 w1 w2 w3 eIn p
+  support := compile4_support w0 w1 w2 w3 eIn p
+  physical := compile4_physical w0 w1 w2 w3 eIn p
+
+theorem Ref4.keep_of_scan (w0 w1 w2 w3 : Wire) (eIn eOut : Env4) (p : Program) (s0 : Nat)
+    (h : scan4 w0 w1 w2 w3 eIn p = (eOut, s0)) :
+    Ref4 w0 w1 w2 w3 eIn eOut p p 0 where
+  sameRun _ _ _ := rfl
+  postSound m s hs := by
+    have h2 := (compile4_run_sound w0 w1 w2 w3 eIn p s m hs).2
+    rw [h] at h2
+    exact h2
+  sameM := rfl
+  saveT := by omega
+  slots := le_rfl
+  support := Finset.Subset.refl _
+  physical := id
+
+theorem Ref4.append {w0 w1 w2 w3 : Wire} {e0 e1 e2 : Env4} {p q u v : Program} {a b : Nat}
+    (h1 : Ref4 w0 w1 w2 w3 e0 e1 p q a) (h2 : Ref4 w0 w1 w2 w3 e1 e2 u v b) :
+    Ref4 w0 w1 w2 w3 e0 e2 (p ++ u) (q ++ v) (a + b) where
+  sameRun m s hs := by
+    rw [run_append, run_append, h1.sameM, h1.sameRun _ s hs]
+    exact h2.sameRun _ _ (h1.postSound _ s hs)
+  postSound m s hs := by
+    rw [run_append]
+    exact h2.postSound _ _ (h1.postSound _ s hs)
+  sameM := by simp only [measurementCount_append, h1.sameM, h2.sameM]
+  saveT := by
+    simp only [toffoliCount_append]
+    have ha := h1.saveT
+    have hb := h2.saveT
+    omega
+  slots := by
+    simp only [gateSlots_append]
+    exact Nat.add_le_add h1.slots h2.slots
+  support := by
+    simp only [wires_append]
+    exact Finset.union_subset_union h1.support h2.support
+  physical hp := by
+    rw [gatePhysical_append] at hp ⊢
+    exact ⟨h1.physical hp.1, h2.physical hp.2⟩
+
+theorem Ref4.to_refinement {w0 w1 w2 w3 : Wire} {eOut : Env4} {p q : Program} {saved : Nat}
+    (h : Ref4 w0 w1 w2 w3 empty4 eOut p q saved) : Refinement p q saved :=
+  have hemp : ∀ s, Sound (get4 w0 w1 w2 w3 empty4) s := fun _ q => by
+    unfold get4 empty4
+    split_ifs <;> trivial
+  ⟨fun m s => h.sameRun m s (hemp s), h.sameM, h.saveT, h.slots, h.support, h.physical⟩
+
+end ECDSAAdd.Entrant.KnownBit4
+
 section
 namespace ECDSAAdd.Entrant.W4_Toom4_Square
 
@@ -57944,18 +58285,188 @@ private theorem actualCoreRefinement : Refinement placedToom4 (optimizedCore exa
     exactParts.cascadeRev exactParts.interpRev exactWindows.2.optimized exactParts.leavesClearFull
     hF foldSaved hR
 
+private structure RevLeadBlocks where
+  casPrefix : Program
+  casTail : Program
+  b23 : Program
+  b22 : Program
+  bRest : Program
+
+private def RevLeadBlocks.casOriginal (r : RevLeadBlocks) : Program :=
+  r.casPrefix ++ r.casTail
+
+private def RevLeadBlocks.beforeOriginal (r : RevLeadBlocks) : Program :=
+  r.b23 ++ r.b22 ++ r.bRest
+
+private def eAllF : KnownBit4.Env4 := ⟨some false, some false, some false, some false⟩
+private def eNo0 : KnownBit4.Env4 := ⟨none, some false, some false, some false⟩
+
+private def RevLeadBlocks.optimized (r : RevLeadBlocks) : Program :=
+  r.casPrefix ++ r.casTail ++
+    KnownBit4.compile4 4257 4442 5026 5530 eAllF r.b23 ++
+    KnownBit4.compile4 4257 4442 5026 5530 eAllF r.b22 ++
+    r.bRest
+
+private def revLeadBlocks (y3_0 : Wire) (I : InterpRegs) (C : CascadeState)
+    (K : InterpKept) (pool42 : Pool) : RevLeadBlocks :=
+  let (cp6, cp1) := addKBCRev (slice I.c5Hi 63 128) C.c6 C.kc6 none none pool42
+  let cp2 := release [C.c6_0, C.c6_1] cp1
+  let (cp5, cp3) := addKBCRev (slice I.c4 65 130) I.c5Hi C.kc5 none none cp2
+  let (cp4, cp4p) := addKBCRev (slice I.c3 64 130) I.c4 C.kc4 none none cp3
+  let (cp3g, cp5p) := addKBCRev (slice I.c2 64 130) I.c3 C.kc3 none none cp4p
+  let (cp2g, cp6p) := addKBCRev (slice I.c1Hi 63 128) I.c2 C.kc2 (some C.k1) none cp5p
+  let (cs62, cp6a) := alloc 62 cp6p
+  let cp1g := subGidney (slice I.r0Hi 62 125) (slice I.c1Hi 0 63) cs62 none (some C.k1)
+  let pool := release1 C.k1 (release cs62 cp6a)
+  let r0Hi := I.r0Hi; let r6Hi := I.r6Hi
+  let r4 := I.c1Hi; let r1 := I.c2; let r2 := I.c3; let r3 := I.c4; let r5 := I.c5Hi
+  let (r5, p1) := grow r5 2 pool
+  let (r5, p2) := lshiftAlloc r5 1 p1
+  let (z0, p3) := alloc1 p2
+  let (p23g, p4) := rsubKBCRev (z0 :: r4) r5 K.k23 p3
+  let p5 := release1 z0 p4
+  let (r4, p6) := grow r4 1 p5
+  let (r4, p7) := lshiftAlloc r4 2 p6
+  let (p22g, p8) := addKBCRev r5 r4 K.k22 none none p7
+  let (r4, p9) := shrinkTop r4 1 p8
+  let (r2, p10) := grow r2 1 p9
+  let (p21g, p11) := subKBCRev r4 r2 K.k21 none none p10
+  let (r4, p12) := grow r4 4 p11
+  let (p20g, p13) := exactMul9KBC r4 K.k20 p12
+  let (r4, p14) := grow r4 1 p13
+  let (p19g, p15) := subKBCRev r2 (r4.drop 3) K.k19 none none p14
+  let (r5, p16) := grow r5 4 p15
+  let r5_130 := (r5.drop 130).headD 0
+  let p18a := fanOut r5_130 (slice r5 131 135)
+  let (p18b, p17) := exactMul15KBC r5 K.k18 p16
+  let (p17g, p18) := subKBCRev r4 r5 K.k17 none none p17
+  let (r5, p19) := rshiftRelease r5 1 p18
+  let (p16g, p20) := addKBCRev r5 r4 K.k16 none none p19
+  let (_, p21) := shrinkTop r4 1 p20
+  let (r5, p22) := grow r5 1 p21
+  let (w1, z1, z2, p23p) := alloc3 p22
+  let (p15b, p24) := subKBCRev (w1 :: z1 :: z2 :: r0Hi) (r5.drop 5) K.k15 none none p23p
+  let p15g := [.X w1] ++ p15b ++ [.X w1]
+  let p25 := release [w1, z1, z2] p24
+  let (p14g, p26) := subKBCRev r1 (r5.drop 3) K.k14 none none p25
+  let (p13g, p27) := subKBCRev r3 (r5.drop 1) K.k13 none none p26
+  let (r5, p28) := lshiftAlloc r5 1 p27
+  let (z1b, p29) := alloc1 p28
+  let (p12g, _) := subKBCRev (y3_0 :: z1b :: r6Hi) r5 K.k12 none none p29
+  ⟨cp6 ++ [.CX y3_0 C.c6_0] ++ cp5 ++ cp4 ++ cp3g ++ cp2g, cp1g,
+   p23g, p22g, p21g ++ p20g ++ p19g ++ p18a ++ p18b ++ p17g ++ p16g ++ p15g ++ p14g ++ p13g ++ p12g⟩
+
+private theorem revLeadBlocks_shape (y : Wire) (I : InterpRegs) (C : CascadeState)
+    (K : InterpKept) (pool42 : Pool) :
+    let res := toom4CascadeRev y I C pool42
+    let r := revLeadBlocks y I C K pool42
+    res.1 = r.casOriginal ∧ (reverseWindowBlocks y I K res.2).before = r.beforeOriginal := by
+  simp only [toom4CascadeRev, reverseWindowBlocks, revLeadBlocks,
+    RevLeadBlocks.casOriginal, RevLeadBlocks.beforeOriginal, List.append_assoc]
+  exact ⟨trivial, trivial⟩
+
+private def exactRevLead : RevLeadBlocks :=
+  let y := (toom4M.drop 191).headD 0
+  let (_, _, L, p37) := toom4LeavesMake toom4M cleanPool1005
+  let (_, I, K, p38) := toom4InterpFwd y L p37
+  let (_, C, p39) := toom4CascadeFwd y I p38
+  let (_, F, p40) := toom4FoldFwd I C 4 true p39
+  let (_, p41) := qprogTqCtrl toom4G F.W_lo toom4Out p40
+  let (_, p42) := toom4FoldRev F p41
+  revLeadBlocks y I C K p42
+
+private theorem exactRevLead_shape :
+    exactParts.cascadeRev = exactRevLead.casOriginal ∧
+    exactWindows.2.before = exactRevLead.beforeOriginal := by
+  unfold exactParts coreO24_Toom4_parts exactWindows exactRevLead buildToom4CoreParts coreWindows
+  dsimp (config := { etaStruct := .none }) only
+  set y := (toom4M.drop 191).headD 0
+  rcases toom4LeavesMake toom4M cleanPool1005 with ⟨_, _, L, p37⟩
+  dsimp (config := { etaStruct := .none }) only
+  rcases toom4InterpFwd y L p37 with ⟨_, I, K, p38⟩
+  dsimp (config := { etaStruct := .none }) only
+  rcases toom4CascadeFwd y I p38 with ⟨_, C, p39⟩
+  dsimp (config := { etaStruct := .none }) only
+  rcases toom4FoldFwd I C 4 true p39 with ⟨_, F, p40⟩
+  dsimp (config := { etaStruct := .none }) only
+  rcases qprogTqCtrl toom4G F.W_lo toom4Out p40 with ⟨_, p41⟩
+  dsimp (config := { etaStruct := .none }) only
+  rcases toom4FoldRev F p41 with ⟨_, p42⟩
+  dsimp (config := { etaStruct := .none }) only
+  have hLead := revLeadBlocks_shape y I C K p42
+  rcases hCR : toom4CascadeRev y I C p42 with ⟨_, p43⟩
+  rw [hCR] at hLead
+  dsimp (config := { etaStruct := .none }) only at hLead ⊢
+  rcases toom4InterpRev y I K p43 with ⟨_, back, p44⟩
+  dsimp (config := { etaStruct := .none }) only
+  rcases toom4LeavesClear toom4M back p44 with ⟨_, _, _⟩
+  dsimp (config := { etaStruct := .none }) only
+  exact hLead
+
+private def revLeadCheck (r : RevLeadBlocks) : Bool :=
+  match r with
+  | ⟨_, casTail, b23, b22, _⟩ =>
+    decide (KnownBit4.scan4 4257 4442 5026 5530 KnownBit4.empty4 casTail = (eAllF, 0)) &&
+    decide (KnownBit4.scan4 4257 4442 5026 5530 eAllF b23 = (eAllF, 1)) &&
+    decide (KnownBit4.scan4 4257 4442 5026 5530 eAllF b22 = (eNo0, 1))
+
+private theorem revLead_ok : revLeadCheck exactRevLead = true := by
+  decide +kernel
+
+private theorem RevLeadBlocks.refinement (r : RevLeadBlocks) (h : revLeadCheck r = true) :
+    Refinement (r.casOriginal ++ r.beforeOriginal) r.optimized 2 := by
+  rcases r with ⟨casPrefix, casTail, b23, b22, bRest⟩
+  simp only [revLeadCheck, Bool.and_eq_true, decide_eq_true_eq] at h
+  rcases h with ⟨⟨h0, h23⟩, h22⟩
+  have hc :=
+    ((KnownBit4.Ref4.keep_of_scan 4257 4442 5026 5530 KnownBit4.empty4 eAllF casTail 0 h0).append
+      (KnownBit4.Ref4.of_scan 4257 4442 5026 5530 eAllF eAllF b23 1 h23)).append
+      (KnownBit4.Ref4.of_scan 4257 4442 5026 5530 eAllF eNo0 b22 1 h22)
+  have hChain : Refinement
+      (casTail ++ b23 ++ b22)
+      (casTail ++
+        KnownBit4.compile4 4257 4442 5026 5530 eAllF b23 ++
+        KnownBit4.compile4 4257 4442 5026 5530 eAllF b22) 2 := hc.to_refinement
+  have hFull := ((Refinement.refl casPrefix).append hChain).append (Refinement.refl bRest)
+  simpa only [RevLeadBlocks.casOriginal, RevLeadBlocks.beforeOriginal, RevLeadBlocks.optimized,
+    List.append_assoc] using hFull
+
+private def optimizedCore2 (p : Toom4CoreParts) : Program :=
+  p.leavesMakeFull ++ exactWindows.1.optimized ++ p.cascadeFwd ++
+    optimize p.foldFwd 8050 178 ++ p.qprogTq ++ p.foldRev ++
+    exactRevLead.optimized ++
+    optimize exactWindows.2.pair 1104 1189 ++ exactWindows.2.after ++
+    p.leavesClearFull
+
+private theorem actualCoreRefinement2 : Refinement placedToom4 (optimizedCore2 exactParts) 8 := by
+  have hLead := exactRevLead.refinement revLead_ok
+  have hShape := exactRevLead_shape
+  have hLead' : Refinement (exactParts.cascadeRev ++ exactWindows.2.before) exactRevLead.optimized 2 := by
+    rw [hShape.1, hShape.2]
+    exact hLead
+  have hPre := Refinement.refl
+    (exactParts.leavesMakeFull ++ exactWindows.1.optimized ++ exactParts.cascadeFwd ++
+      optimize exactParts.foldFwd 8050 178 ++ exactParts.qprogTq ++ exactParts.foldRev)
+  have hPost := Refinement.refl
+    (optimize exactWindows.2.pair 1104 1189 ++ exactWindows.2.after ++ exactParts.leavesClearFull)
+  have hStep := (hPre.append hLead').append hPost
+  have hStep' : Refinement (optimizedCore exactParts) (optimizedCore2 exactParts) 2 := by
+    unfold optimizedCore optimizedCore2 ReverseWindow.optimized
+    simpa only [List.append_assoc] using hStep
+  exact actualCoreRefinement.trans hStep'
+
 def squareToom4Optimized (k : Fp) : Program :=
   SquareOdd.fanY ++
-    renameProgram SquareOdd.rotY (optimizedCore exactParts) ++
+    renameProgram SquareOdd.rotY (optimizedCore2 exactParts) ++
     SquareOdd.fanY ++
     W4_Q1518_SquareB.routed24 (k + ((ControlLoan1589BFFold.K : Fp) + (foldDelta : Fp)))
 
-attribute [local irreducible] placedToom4 optimizedCore W4_Q1518_SquareB.routed24 in
+attribute [local irreducible] placedToom4 optimizedCore2 W4_Q1518_SquareB.routed24 in
 theorem squareToom4_refinement (k : Fp) :
-    Refinement (squareToom4 k) (squareToom4Optimized k) 6 := by
+    Refinement (squareToom4 k) (squareToom4Optimized k) 8 := by
   rw [squareToom4, squareToom4Optimized]
   exact (((Refinement.refl SquareOdd.fanY).append
-    (actualCoreRefinement.rename SquareOdd.rotY)).append (Refinement.refl SquareOdd.fanY)).append
+    (actualCoreRefinement2.rename SquareOdd.rotY)).append (Refinement.refl SquareOdd.fanY)).append
     (Refinement.refl (W4_Q1518_SquareB.routed24 (k + ((ControlLoan1589BFFold.K : Fp) + (foldDelta : Fp)))))
 
 end ECDSAAdd.Entrant.W4_Toom4_Square
