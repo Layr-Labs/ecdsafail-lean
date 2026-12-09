@@ -58300,12 +58300,13 @@ private def RevLeadBlocks.beforeOriginal (r : RevLeadBlocks) : Program :=
 
 private def eAllF : KnownBit4.Env4 := ⟨some false, some false, some false, some false⟩
 private def eNo0 : KnownBit4.Env4 := ⟨none, some false, some false, some false⟩
+private def eTail : KnownBit4.Env4 := ⟨none, none, none, some false⟩
 
 private def RevLeadBlocks.optimized (r : RevLeadBlocks) : Program :=
   r.casPrefix ++ r.casTail ++
     KnownBit4.compile4 4257 4442 5026 5530 eAllF r.b23 ++
     KnownBit4.compile4 4257 4442 5026 5530 eAllF r.b22 ++
-    r.bRest
+    KnownBit4.compile4 4257 4442 5026 5530 eNo0 r.bRest
 
 private def revLeadBlocks (y3_0 : Wire) (I : InterpRegs) (C : CascadeState)
     (K : InterpKept) (pool42 : Pool) : RevLeadBlocks :=
@@ -58405,29 +58406,32 @@ private theorem exactRevLead_shape :
 
 private def revLeadCheck (r : RevLeadBlocks) : Bool :=
   match r with
-  | ⟨_, casTail, b23, b22, _⟩ =>
+  | ⟨_, casTail, b23, b22, bRest⟩ =>
     decide (KnownBit4.scan4 4257 4442 5026 5530 KnownBit4.empty4 casTail = (eAllF, 0)) &&
     decide (KnownBit4.scan4 4257 4442 5026 5530 eAllF b23 = (eAllF, 1)) &&
-    decide (KnownBit4.scan4 4257 4442 5026 5530 eAllF b22 = (eNo0, 1))
+    decide (KnownBit4.scan4 4257 4442 5026 5530 eAllF b22 = (eNo0, 1)) &&
+    decide (KnownBit4.scan4 4257 4442 5026 5530 eNo0 bRest = (eTail, 5))
 
 private theorem revLead_ok : revLeadCheck exactRevLead = true := by
   decide +kernel
 
 private theorem RevLeadBlocks.refinement (r : RevLeadBlocks) (h : revLeadCheck r = true) :
-    Refinement (r.casOriginal ++ r.beforeOriginal) r.optimized 2 := by
+    Refinement (r.casOriginal ++ r.beforeOriginal) r.optimized 7 := by
   rcases r with ⟨casPrefix, casTail, b23, b22, bRest⟩
   simp only [revLeadCheck, Bool.and_eq_true, decide_eq_true_eq] at h
-  rcases h with ⟨⟨h0, h23⟩, h22⟩
+  rcases h with ⟨⟨⟨h0, h23⟩, h22⟩, hRest⟩
   have hc :=
-    ((KnownBit4.Ref4.keep_of_scan 4257 4442 5026 5530 KnownBit4.empty4 eAllF casTail 0 h0).append
+    (((KnownBit4.Ref4.keep_of_scan 4257 4442 5026 5530 KnownBit4.empty4 eAllF casTail 0 h0).append
       (KnownBit4.Ref4.of_scan 4257 4442 5026 5530 eAllF eAllF b23 1 h23)).append
-      (KnownBit4.Ref4.of_scan 4257 4442 5026 5530 eAllF eNo0 b22 1 h22)
+      (KnownBit4.Ref4.of_scan 4257 4442 5026 5530 eAllF eNo0 b22 1 h22)).append
+      (KnownBit4.Ref4.of_scan 4257 4442 5026 5530 eNo0 eTail bRest 5 hRest)
   have hChain : Refinement
-      (casTail ++ b23 ++ b22)
+      (casTail ++ b23 ++ b22 ++ bRest)
       (casTail ++
         KnownBit4.compile4 4257 4442 5026 5530 eAllF b23 ++
-        KnownBit4.compile4 4257 4442 5026 5530 eAllF b22) 2 := hc.to_refinement
-  have hFull := ((Refinement.refl casPrefix).append hChain).append (Refinement.refl bRest)
+        KnownBit4.compile4 4257 4442 5026 5530 eAllF b22 ++
+        KnownBit4.compile4 4257 4442 5026 5530 eNo0 bRest) 7 := hc.to_refinement
+  have hFull := (Refinement.refl casPrefix).append hChain
   simpa only [RevLeadBlocks.casOriginal, RevLeadBlocks.beforeOriginal, RevLeadBlocks.optimized,
     List.append_assoc] using hFull
 
@@ -58438,10 +58442,10 @@ private def optimizedCore2 (p : Toom4CoreParts) : Program :=
     optimize exactWindows.2.pair 1104 1189 ++ exactWindows.2.after ++
     p.leavesClearFull
 
-private theorem actualCoreRefinement2 : Refinement placedToom4 (optimizedCore2 exactParts) 8 := by
+private theorem actualCoreRefinement2 : Refinement placedToom4 (optimizedCore2 exactParts) 13 := by
   have hLead := exactRevLead.refinement revLead_ok
   have hShape := exactRevLead_shape
-  have hLead' : Refinement (exactParts.cascadeRev ++ exactWindows.2.before) exactRevLead.optimized 2 := by
+  have hLead' : Refinement (exactParts.cascadeRev ++ exactWindows.2.before) exactRevLead.optimized 7 := by
     rw [hShape.1, hShape.2]
     exact hLead
   have hPre := Refinement.refl
@@ -58450,7 +58454,7 @@ private theorem actualCoreRefinement2 : Refinement placedToom4 (optimizedCore2 e
   have hPost := Refinement.refl
     (optimize exactWindows.2.pair 1104 1189 ++ exactWindows.2.after ++ exactParts.leavesClearFull)
   have hStep := (hPre.append hLead').append hPost
-  have hStep' : Refinement (optimizedCore exactParts) (optimizedCore2 exactParts) 2 := by
+  have hStep' : Refinement (optimizedCore exactParts) (optimizedCore2 exactParts) 7 := by
     unfold optimizedCore optimizedCore2 ReverseWindow.optimized
     simpa only [List.append_assoc] using hStep
   exact actualCoreRefinement.trans hStep'
@@ -58463,7 +58467,7 @@ def squareToom4Optimized (k : Fp) : Program :=
 
 attribute [local irreducible] placedToom4 optimizedCore2 W4_Q1518_SquareB.routed24 in
 theorem squareToom4_refinement (k : Fp) :
-    Refinement (squareToom4 k) (squareToom4Optimized k) 8 := by
+    Refinement (squareToom4 k) (squareToom4Optimized k) 13 := by
   rw [squareToom4, squareToom4Optimized]
   exact (((Refinement.refl SquareOdd.fanY).append
     (actualCoreRefinement2.rename SquareOdd.rotY)).append (Refinement.refl SquareOdd.fanY)).append
