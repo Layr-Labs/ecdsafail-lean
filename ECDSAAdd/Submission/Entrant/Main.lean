@@ -117457,16 +117457,16 @@ theorem contractsStackP (sqP : Fp → Program)
   div_mul_counts := div_mul_counts_StackP
   semantic := semanticStackP sqP hSq
 
-/-- The measured core cleanups and the known-bit window splices reduce the routed square to 46,034 Toffolis
-    (credit 2,475). `T = 2006621 + 21092 - 2475 = 2,025,238`; `M = 1445566 + 23834 + 45170 = 1,514,570`;
+/-- The measured core cleanups and the known-bit window splices reduce the routed square to 46,028 Toffolis
+    (credit 2,476). `T = 2006621 + 21092 - 2476 = 2,025,237`; `M = 1445566 + 23834 + 45170 = 1,514,570`;
     `slots = 51065571 + 15443879 + 636804 = 67,146,254 ≤ 72,000,000`. -/
-def boundsStackT4 : Challenge.Bounds := ⟨2025238, 1514570, 1518, 72000000⟩
+def boundsStackT4 : Challenge.Bounds := ⟨2025237, 1514570, 1518, 72000000⟩
 
 def entryStackP (sqP : Fp → Program) : Challenge.Entry :=
   entryOfP divide_Stack_v1a multiply_Stack sqP
 
 theorem certificateStackT4_of (sqP : Fp → Program)
-    (H : SquareP sqP 2475 45170 636804) :
+    (H : SquareP sqP 2476 45170 636804) :
     Challenge.Certificate (entryStackP sqP) boundsStackT4 :=
   certificateP_of divide_Stack_v1a multiply_Stack sqP H
     (contractsStackP sqP H.odd_ok) boundsStackT4
@@ -118360,8 +118360,9 @@ section
 # `N1_CertRung4`: the Rung-4 certificate = Stack + Toom-4 `pool1005` on Q1518
 
 Instantiates `N1CertStackT4.certificateStackT4_of` at `W4_Toom4_Square.squareToom4` (`MainT4`),
-with a 2,475-Toffoli credit for the optimized square. The entry has bounds
-`⟨2025238, 1514570, 1518, 72000000⟩` and score `3,074,311,284`.
+with a 2,476-Toffoli credit for the optimized square; the rung-4 entry uses the stack programs with the two
+absorbed controlled swaps (`KCutStack`). The entry has bounds `⟨2025235, 1514570, 1518, 72000000⟩` and score
+`3,074,306,730`.
 -/
 
 
@@ -118371,7 +118372,7 @@ open ECDSAAdd Challenge
 
 attribute [local irreducible] W4_Toom4_Square.squareToom4 W4_Toom4_Square.squareToom4Optimized in
 /-- The optimized 1,005-wire square retains the previous site, measurement, and slot bounds. -/
-theorem sqToom4 : N1CertV1aT4.SquareP W4_Toom4_Square.squareToom4Optimized 2475 45170 636804 where
+theorem sqToom4 : N1CertV1aT4.SquareP W4_Toom4_Square.squareToom4Optimized 2476 45170 636804 where
   odd_ok k := by
     intro X Y G origin s t m hv hp hb hy
     have h := W4_Toom4_Wire.squareToom4_oddNC k X Y G origin s t m hv hp hb hy
@@ -118399,12 +118400,12 @@ def entryRung4 : Challenge.Entry :=
     W4_Toom4_Square.squareToom4Optimized
 
 /-- The two absorbed controlled swaps (jungjipdo's e4617a27, re-pointed to the h31 slices) cut the stack contract
-    from 21,092 to 21,090 Toffolis: `T = 2006621 + 21090 - 2475 = 2,025,236`. -/
-def boundsRung4 : Challenge.Bounds := ⟨2025236, 1514570, 1518, 72000000⟩
+    from 21,092 to 21,090 Toffolis, and the square credit is 2,476: `T = 2006621 + 21090 - 2476 = 2,025,235`. -/
+def boundsRung4 : Challenge.Bounds := ⟨2025235, 1514570, 1518, 72000000⟩
 
-theorem boundsRung4_eq : boundsRung4 = ⟨2025236, 1514570, 1518, 72000000⟩ := rfl
+theorem boundsRung4_eq : boundsRung4 = ⟨2025235, 1514570, 1518, 72000000⟩ := rfl
 
-theorem scoreRung4_eq : boundsRung4.qubits * boundsRung4.toffoli = 3074308248 := rfl
+theorem scoreRung4_eq : boundsRung4.qubits * boundsRung4.toffoli = 3074306730 := rfl
 
 theorem certificateRung4 : Challenge.Certificate entryRung4 boundsRung4 :=
   N1CertV1aT4.certificateP_of KCutStack.divide_Stack_v1a_cut KCutStack.multiply_Stack_cut
