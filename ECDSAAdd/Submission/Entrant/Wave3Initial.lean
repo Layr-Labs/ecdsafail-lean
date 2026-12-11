@@ -42765,6 +42765,7 @@ theorem extra_disjoint (q : Wire) (old : q ∈ StockArchiveBanks.archives) : q �
     List.mem_toFinset] at hq
   exact hq.elim a b
 
+set_option linter.unusedSimpArgs false in
 theorem canonical_values (x : Nat) (good : Bounds x p) : ∃ ghost : State, Shadow20.MixedChain425_h31.mixedFinal450_h31 x p ghost := by
   obtain ⟨start, hstart⟩ := StairField2V3LastStage.stage1_exists x good.nonzero good.small
   have h1 : Rolling1588.Integer.Stage base false x p 1 start.basis :=
