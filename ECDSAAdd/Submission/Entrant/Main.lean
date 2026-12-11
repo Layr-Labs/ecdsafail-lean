@@ -15,6 +15,7 @@ import ECDSAAdd.Submission.Entrant.DeadCarry
 import ECDSAAdd.Framework.Cost
 import ECDSAAdd.Submission.Entrant.MainW3
 import ECDSAAdd.Submission.Entrant.MainT4
+import ECDSAAdd.Submission.Entrant.MuCutW
 /-!
 Derived from submission 49924f52's `ECDSAAdd/Submission/Entrant/Main.lean` (kaankolcu; Q = 1,518 N1 / W4_Q1518 stack),
 licensed under the Apache License 2.0. Changed by terrapinelf (Dec 7, 2026) for kaankolcu's h31 e4/e5 frame
@@ -118300,11 +118301,167 @@ def tinyMulExit_cut : Program := absAt tinyMulExit 116 190 192 64 4627 5446
 theorem okTinyMul : absOK tinyMulExit 116 190 192 4564 64 4627 5446 = true := by
   decide +kernel
 
-def multiply_Stack_cut (k : Nat) : Program := mulBeforeExit ++ tinyMulExit_cut ++ mulAfterExit k
 
-theorem multiply_Stack_cut_spec (k : Nat) : CutM (multiply_Stack_cut k) (multiply_Stack k) 1 := by
+/-! ### Multiply exit: two Toffolis of `core450RY_S` act as CNOTs (`-2 T`)
+
+In the archive-row-450 core of `exitHeadSuffix_Stack`, `CCX 1576 847 1577; CCX 1577 848 1578` (offsets 165, 166 of
+`core450RY_S`) have controls that are provably `1` (affine pull back to the measurements of the last packet-85
+`rawSubLoan24`). They become `CX 1576 1577; CX 1577 1578`. The window certificate is `MuCut.refine_win`: the heavy
+half lives in `MuCutW` (replayed in parallel), the light tail (`orientR450_cut32` through the 165-gate core prefix)
+here. Claude Opus 5.5 (Claude Code), Dec 2026. -/
+
+theorem cutM_of_ref {P Q : Program} {n : Nat} (h : KnownBitWindowSplice.Refinement Q P n) : CutM P Q n :=
+  ⟨fun s m => ⟨m, h.sameRun m s⟩, h.physical, h.support, h.saveT, le_of_eq h.sameM, h.slots⟩
+
+theorem cutM_prefix (L : Program) {P Q : Program} {n : Nat} (h : CutM P Q n) : CutM (L ++ P) (L ++ Q) n :=
+  ((CutM.refl L).app h).cast (by omega)
+
+private theorem rbm_app : ∀ (rs hs : List Wire) (A B : Program),
+    StairLoan.rebindMany rs hs (A ++ B) = StairLoan.rebindMany rs hs A ++ StairLoan.rebindMany rs hs B
+  | r::rs, h::hs, A, B => by simp only [StairLoan.rebindMany, rbm_app rs hs A B, renameProgram, List.map_append]
+  | [], _, A, B => by simp only [StairLoan.rebindMany]
+  | _::_, [], A, B => by simp only [StairLoan.rebindMany]
+
+private theorem rp_app' (f : Wire → Wire) (A B : Program) :
+    renameProgram f (A ++ B) = renameProgram f A ++ renameProgram f B := List.map_append
+
+theorem foldR (f1 f2 f3 f4 : Wire → Wire) : ∀ (Ws : List Program) (X : Program),
+    Ws.foldr (fun w acc => renameProgram f1 (renameProgram f2 (renameProgram f3 (renameProgram f4 w))) ++ acc) X =
+      renameProgram (f1 ∘ f2 ∘ f3 ∘ f4) Ws.flatten ++ X
+  | [], X => rfl
+  | w :: Ws, X => by
+    simp only [List.foldr_cons]
+    rw [foldR f1 f2 f3 f4 Ws X, List.flatten_cons, rp_app', List.append_assoc]
+    congr 1
+    simp only [renameProgram_comp, Function.comp_assoc]
+
+theorem winCutM (f1 f2 f3 f4 : Wire → Wire) (Ws : List Program) (Sold Snew : Program)
+    (S : List MuCut.Site) (L : List Wire) (hg : MuCut.injOK (f1 ∘ f2 ∘ f3 ∘ f4) L = true)
+    (hSo : Sold = MuCut.oldS S) (hSn : Snew = MuCut.newS S) (hS : MuCut.SitesSem Ws.flatten S)
+    (hc : MuCut.coverOK (MuCut.mask L) (Ws.flatten ++ MuCut.oldS S) = true)
+    {C' C : Program} {n : Nat} (hC : CutM C' C n) :
+    CutM (Ws.foldr (fun w acc => renameProgram f1 (renameProgram f2 (renameProgram f3 (renameProgram f4 w))) ++ acc)
+        (renameProgram f1 (renameProgram f2 (renameProgram f3 (renameProgram f4 Snew))) ++ C'))
+      (Ws.foldr (fun w acc => renameProgram f1 (renameProgram f2 (renameProgram f3 (renameProgram f4 w))) ++ acc)
+        (renameProgram f1 (renameProgram f2 (renameProgram f3 (renameProgram f4 Sold))) ++ C)) (S.length + n) := by
+  rw [foldR, foldR]
+  simp only [renameProgram_comp]
+  have r := cutM_of_ref (MuCut.refine_win (f1 ∘ f2 ∘ f3 ∘ f4) Ws.flatten Sold Snew S L hg hSo hSn hS hc)
+  rw [rp_app', rp_app'] at r
+  have := r.app hC
+  simpa only [List.append_assoc] using this
+
+def c450pre : Program := (core450RY_S (clean450MulLogical.contains 528)).take 165
+def c450post : Program := (core450RY_S (clean450MulLogical.contains 528)).drop 167
+
+theorem core450_split : core450RY_S (clean450MulLogical.contains 528) =
+    c450pre ++ ([.CCX 1576 847 1577, .CCX 1577 848 1578] ++ c450post) := by
+  have h : (core450RY_S (clean450MulLogical.contains 528)).drop 165 =
+      [.CCX 1576 847 1577, .CCX 1577 848 1578] ++ c450post := by
+    have e : ((core450RY_S (clean450MulLogical.contains 528)).drop 165).take 2 =
+        [.CCX 1576 847 1577, .CCX 1577 848 1578] := by decide +kernel
+    have d : c450post = ((core450RY_S (clean450MulLogical.contains 528)).drop 165).drop 2 := by
+      rw [c450post, List.drop_drop]
+    rw [← e, d, List.take_append_drop]
+  rw [c450pre, ← h, List.take_append_drop]
+
+/-- The light tail of the window (pieces defined in `Main`). -/
+def light450 : List Program := [
+    renameProgram (⇑(rowSwapPerm24 87)) orientR450_cut32,
+    renameProgram (⇑(rowSwapPerm24 87)) (renameProgram (MeasuredCodec5.label (History5.historyMap (PackCutExitRows.segW 425) 425)) PackCutExit.D26),
+    renameProgram (⇑(rowSwapPerm24 87)) (renameProgram TailB2.phiSeg87' c450pre)]
+
+theorem light450_ok :
+    (decide (MuCut.pullS light450.flatten.reverse false [1757] = some (true, [528, 1752, 1288, 1757])) &&
+      decide (MuCut.pullS (light450.flatten ++ [Instr.CX 1577 1575]).reverse false [1752] =
+        some (true, [528, 1752, 1288, 1752])) &&
+      MuCut.coverOK (MuCut.mask MuCutW.wiresExit)
+        (light450.flatten ++ MuCut.oldS [(1577, 1757, 1575), (1575, 1752, 1572)])) = true := by
+  decide +kernel
+
+theorem sites450 :
+    MuCut.SitesSem (MuCutW.heavy450 ++ light450).flatten [(1577, 1757, 1575), (1575, 1752, 1572)] := by
+  have hl := light450_ok
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hl
+  have hh := MuCutW.heavy450_ok
+  simp only [Bool.and_eq_true] at hh
+  rw [List.flatten_append]
+  refine ⟨fun m s => MuCut.pull_split _ _ 1757 _ _ hl.1.1 hh.1.2 m s, fun m s => ?_, trivial⟩
+  rw [List.append_assoc]
+  exact MuCut.pull_split _ _ 1752 _ _ hl.1.2 hh.2 m s
+
+theorem cover450 : MuCut.coverOK (MuCut.mask MuCutW.wiresExit)
+    ((MuCutW.heavy450 ++ light450).flatten ++ MuCut.oldS [(1577, 1757, 1575), (1575, 1752, 1572)]) = true := by
+  have hl := light450_ok
+  simp only [Bool.and_eq_true] at hl
+  have hh := MuCutW.heavy450_ok
+  simp only [Bool.and_eq_true] at hh
+  rw [List.flatten_append, List.append_assoc, MuCut.coverOK_append, hh.1.1, hl.2]
+  rfl
+
+def archiveSeg450Mul_cut : Program :=
+  let cp := checkpointPrimitives
+  let w := PackCutExitRows.segW 425
+  let f := History5.historyMap w 425
+  renameProgram (rowSwapPerm24 62) (cp.unpack 62) ++
+    move12_62_87 ++
+    renameProgram (rowSwapPerm24 87)
+      (TailB2.ArchiveSeg88.restoreP ++ orientR450_cut32 ++
+        renameProgram (MeasuredCodec5.label f) PackCutExit.D26 ++
+        renameProgram TailB2.phiSeg87' (c450pre ++ ([.CX 1576 1577, .CX 1577 1578] ++ c450post))) ++
+    pack425BodyG0
+
+def archiveRow450Mul_cut : Program := archivePacketsExt24R ++ archiveSeg450Mul_cut
+
+def exitHeadSuffix_Stack_cut : Program :=
+  reverseLastExt24_PC ++
+    cutRowHighMul_PC 22 12 490 500 98 2 ++
+    cutRowHighMul_PC 32 22 480 490 96 2 ++
+    cutRowHighMul_PC 47 32 465 480 93 3 ++
+    cutRowHighMul_PC 62 47 450 465 90 3 ++
+    archiveRow450Mul_cut ++
+    cutRow410Mul_PC ++
+    cutRow380Mul_S ++
+    group75SignExt24 false
+
+def exitFieldHosted_Stack_cut : Program :=
+  WindowFieldParity.setup ++ StairSchedule.hostedX ++
+    StairSchedule.fieldRename exitLowPrefix_Stack ++
+    setupOpen100 ++ StairSchedule.hostedX ++ WindowParityCaller.signWin ++
+    StairSchedule.fieldRename
+      (renameProgram Prefix1590.borrow exitHeadSuffix_Stack_cut ++
+        FourScratchWindow.unprefix ++ firstPacketQ1518 false)
+
+theorem exitFieldHosted_cut_spec :
+    CutM (kernelPlace exitFieldHosted_Stack_cut) (kernelPlace exitFieldHosted_Stack) 2 := by
+  simp only [Stair44Outer.kernelPlace, exitFieldHosted_Stack, exitFieldHosted_Stack_cut, StairSchedule.fieldRename,
+    StairSchedule.parityRename, exitHeadSuffix_Stack, exitHeadSuffix_Stack_cut,
+    archiveRow450Ext24Mul_S, archiveRow450Mul_cut, archivePacketsExt24R, hostedPacket85Ext24, partialPacket85Ext24,
+    cellExt24, halfWindowExt24, ControlLoan1589.loanWindow, half760OddLoan24, inverseLoan24,
+    archiveSeg450Ext24Mul_S, archiveSeg450Mul_cut, core450_split,
+    Bool.false_eq_true, if_false, List.nil_append, List.append_nil, rbm_app, rp_app', List.append_assoc]
+  iterate 99 refine cutM_prefix _ ?_
+  exact winCutM (wireFn2 layout) (⇑(Equiv.swap FrontierEntry1591Field.work FrontierEntry1591Field.host))
+    HostOB5.hostSwap (⇑Prefix1590.borrow) (MuCutW.heavy450 ++ light450) _ _ [(1577, 1757, 1575), (1575, 1752, 1572)]
+    MuCutW.wiresExit MuCutW.injExit (by decide +kernel) (by decide +kernel) sites450 cover450 (CutM.refl _)
+
+def mulAfterExit_cut (k : Nat) : Program :=
+  phasePlace (renameProgram Stair44WalkMap.rest (Shadow7.exitLoadP 450 false ++ Rolling1588TickGap.forward false 451 54)) ++
+  phasePlace forwardEnd ++
+  kernelPlace exitFieldHosted_Stack_cut ++
+  phasePlace firstUnpack380Head_S ++
+  phasePlace walkTrue380R_S ++
+  exitX1518 k
+
+theorem mulAfterExit_cut_spec (k : Nat) : CutM (mulAfterExit_cut k) (mulAfterExit k) 2 :=
+  ((((((CutM.refl _).app (CutM.refl _)).app exitFieldHosted_cut_spec).app (CutM.refl _)).app
+    (CutM.refl _)).app (CutM.refl _)).cast (by omega)
+
+def multiply_Stack_cut (k : Nat) : Program := mulBeforeExit ++ tinyMulExit_cut ++ mulAfterExit_cut k
+
+theorem multiply_Stack_cut_spec (k : Nat) : CutM (multiply_Stack_cut k) (multiply_Stack k) 3 := by
   rw [multiply_Stack_split k]
-  exact (((CutM.refl _).app (cutM_absorb okTinyMul)).app (CutM.refl _)).cast (by omega)
+  exact (((CutM.refl _).app (cutM_absorb okTinyMul)).app (mulAfterExit_cut_spec k)).cast (by omega)
 
 
 /-! ### ContractsP transfer under `CutM` -/
@@ -118346,7 +118503,7 @@ theorem contractsP_of_cutM {D' D : Program} {Mu' Mu : Nat → Program} {sqP : Fp
 
 theorem contractsStackP_cut (sqP : Fp → Program)
     (hSq : ∀ k : Fp, SqOddContract.SquareOddNC (sqP k) k) :
-    N1CertV1aT4.ContractsP divide_Stack_v1a_cut multiply_Stack_cut sqP 21090 23834 15443879 :=
+    N1CertV1aT4.ContractsP divide_Stack_v1a_cut multiply_Stack_cut sqP 21088 23834 15443879 :=
   contractsP_of_cutM (by decide) (N1CertStackT4.contractsStackP sqP hSq)
     divide_Stack_v1a_cut_spec multiply_Stack_cut_spec
 
@@ -118361,8 +118518,8 @@ section
 
 Instantiates `N1CertStackT4.certificateStackT4_of` at `W4_Toom4_Square.squareToom4` (`MainT4`),
 with a 2,476-Toffoli credit for the optimized square; the rung-4 entry uses the stack programs with the two
-absorbed controlled swaps (`KCutStack`). The entry has bounds `⟨2025235, 1514570, 1518, 72000000⟩` and score
-`3,074,306,730`.
+absorbed controlled swaps plus two Mu constant-control CCX→CX cuts (`KCutStack`). The entry has bounds
+`⟨2025233, 1514570, 1518, 72000000⟩` and score `3,074,303,694`.
 -/
 
 
@@ -118400,12 +118557,13 @@ def entryRung4 : Challenge.Entry :=
     W4_Toom4_Square.squareToom4Optimized
 
 /-- The two absorbed controlled swaps (jungjipdo's e4617a27, re-pointed to the h31 slices) cut the stack contract
-    from 21,092 to 21,090 Toffolis, and the square credit is 2,476: `T = 2006621 + 21090 - 2476 = 2,025,235`. -/
-def boundsRung4 : Challenge.Bounds := ⟨2025235, 1514570, 1518, 72000000⟩
+    from 21,092 to 21,090 Toffolis; two Mu constant-control CCX→CX cuts (`MuCut`) take it to 21,088. The square
+    credit is 2,476: `T = 2006621 + 21088 - 2476 = 2,025,233`. -/
+def boundsRung4 : Challenge.Bounds := ⟨2025233, 1514570, 1518, 72000000⟩
 
-theorem boundsRung4_eq : boundsRung4 = ⟨2025235, 1514570, 1518, 72000000⟩ := rfl
+theorem boundsRung4_eq : boundsRung4 = ⟨2025233, 1514570, 1518, 72000000⟩ := rfl
 
-theorem scoreRung4_eq : boundsRung4.qubits * boundsRung4.toffoli = 3074306730 := rfl
+theorem scoreRung4_eq : boundsRung4.qubits * boundsRung4.toffoli = 3074303694 := rfl
 
 theorem certificateRung4 : Challenge.Certificate entryRung4 boundsRung4 :=
   N1CertV1aT4.certificateP_of KCutStack.divide_Stack_v1a_cut KCutStack.multiply_Stack_cut
