@@ -15,6 +15,7 @@ import ECDSAAdd.Submission.Entrant.DeadCarry
 import ECDSAAdd.Framework.Cost
 import ECDSAAdd.Submission.Entrant.MainW3
 import ECDSAAdd.Submission.Entrant.MainT4
+import ECDSAAdd.Submission.Entrant.OptSquare
 /-!
 Derived from submission 49924f52's `ECDSAAdd/Submission/Entrant/Main.lean` (kaankolcu; Q = 1,518 N1 / W4_Q1518 stack),
 licensed under the Apache License 2.0. Changed by terrapinelf (Dec 7, 2026) for kaankolcu's h31 e4/e5 frame
@@ -118355,62 +118356,117 @@ end
 
 section
 -- pasted module N1_CertRung4.lean
+set_option maxRecDepth 100000
 
 /-!
 # `N1_CertRung4`: the Rung-4 certificate = Stack + Toom-4 `pool1005` on Q1518
 
-Instantiates `N1CertStackT4.certificateStackT4_of` at `W4_Toom4_Square.squareToom4` (`MainT4`),
-with a 2,476-Toffoli credit for the optimized square; the rung-4 entry uses the stack programs with the two
-absorbed controlled swaps (`KCutStack`). The entry has bounds `⟨2025235, 1514570, 1518, 72000000⟩` and score
-`3,074,306,730`.
+Instantiates `N1CertV1aT4.certificateP_of` at `OptSquare.squareOpt` (`OptSquare`),
+with a 3,286-Toffoli credit for the optimized square; the rung-4 entry uses the stack programs with the two
+absorbed controlled swaps (`KCutStack`). The entry has bounds `⟨2024425, 1514570, 1518, 72000000⟩` and score
+`3,073,077,150`.
 -/
 
 
 namespace ECDSAAdd.Entrant.N1CertRung4
 
-open ECDSAAdd Challenge
+open ECDSAAdd Challenge ECDSAAdd.Secp256k1 ECDSAAdd.Arithmetic StairSiteAvoidance
 
-attribute [local irreducible] W4_Toom4_Square.squareToom4 W4_Toom4_Square.squareToom4Optimized in
-/-- The optimized 1,005-wire square retains the previous site, measurement, and slot bounds. -/
-theorem sqToom4 : N1CertV1aT4.SquareP W4_Toom4_Square.squareToom4Optimized 2476 45170 636804 where
-  odd_ok k := by
-    intro X Y G origin s t m hv hp hb hy
-    have h := W4_Toom4_Wire.squareToom4_oddNC k X Y G origin s t m hv hp hb hy
-    change (run (W4_Toom4_Square.squareToom4Optimized k) m t).phase = _ ∧ _
-    rw [(W4_Toom4_Square.squareToom4_refinement k).sameRun]
-    exact h
-  phys k := (W4_Toom4_Square.squareToom4_refinement k).physical
-    (W4_Toom4_Wire.squareToom4_physical k)
+private theorem fanY_slots_opt : Challenge.gateSlots SquareOdd.fanY = 255 := by
+  show Challenge.gateSlots ((List.range' 258 255).map (fun q => Instr.CX 513 q)) = 255
+  have h : ∀ l : List Wire, Challenge.gateSlots (l.map (fun q => Instr.CX 513 q)) = l.length := by
+    intro l
+    induction l with
+    | nil => rfl
+    | cons a l ih =>
+      simp only [List.map_cons, List.length_cons]
+      rw [show (Instr.CX 513 a :: l.map (fun q => Instr.CX 513 q)) = [Instr.CX 513 a] ++ l.map (fun q => Instr.CX 513 q)
+        from rfl, Challenge.gateSlots_append, ih]
+      simp only [Challenge.gateSlots, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
+        Challenge.instructionSlots]
+      omega
+  rw [h, List.length_range']
+
+attribute [local irreducible] OptSquare.coreO24_Opt W4_Q1518_SquareB.routed24 in
+private theorem squareOpt_counts (k : Fp) :
+    toffoliCount (OptSquare.squareOpt k) = 45218 ∧
+    measurementCount (OptSquare.squareOpt k) ≤ 45170 ∧
+    Challenge.gateSlots (OptSquare.squareOpt k) ≤ 716804 := by
+  obtain ⟨_, _, hT, hM, hS⟩ := OptSquare.coreO24_Opt_static
+  have hr := W4_Q1518_SquareB.routed24_counts (k + ((ControlLoan1589BFFold.K : Fp) + (W4_Toom4_Square.foldDelta : Fp)))
+  have hm := Stair44Square.routedMetrics (k + ((ControlLoan1589BFFold.K : Fp) + (W4_Toom4_Square.foldDelta : Fp)))
+  have he := E1ReflectedPlacement.entryR_counts StairSquareContract.L0
+    (k + ((ControlLoan1589BFFold.K : Fp) + (W4_Toom4_Square.foldDelta : Fp)))
+  have hs := E1ReflectedPlacement.entryR_slots StairSquareContract.L0
+    (k + ((ControlLoan1589BFFold.K : Fp) + (W4_Toom4_Square.foldDelta : Fp)))
+  have hrot := renameProgram_counts SquareOdd.rotY OptSquare.coreO24_Opt
+  have hrs := Baselines.rename_gateSlots SquareOdd.rotY OptSquare.coreO24_Opt
+  have hfan := SquareOdd.fanY_counts
+  have hfs := fanY_slots_opt
+  rw [OptSquare.squareOpt]
+  simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append]
+  refine ⟨by omega, by omega, by omega⟩
+
+private theorem UG_eq_ugB_opt (q : Wire) : UG q = StairPlaceFast.ugB q := StairPlaceFast.ug_eqB q
+
+attribute [local irreducible] OptSquare.coreO24_Opt W4_Q1518_SquareB.routed24 in
+/-- Optimized 1,005-wire Toom-4 square using held-carry Karatsuba leaves `R5` and `R6`
+    (credit `3,286 T`, `+810 T` over `squareToom4Optimized`). -/
+theorem sqOpt : N1CertV1aT4.SquareP OptSquare.squareOpt 3286 45170 716804 where
+  odd_ok k := OptSquare.squareOpt_oddNC k
+  phys k := by
+    rw [OptSquare.squareOpt, gatePhysical_append, gatePhysical_append, gatePhysical_append]
+    exact ⟨⟨⟨SquareOdd.fanY_physical,
+      gatePhysical_rename _ SquareOdd.rotY.injective _ OptSquare.coreO24_Opt_static.2.1⟩,
+      SquareOdd.fanY_physical⟩, W4_Q1518_SquareB.routed24_physical _⟩
   piece_ok k := by
-    have hOld := W4_Toom4_Wire.squareToom4_sites68 k
-    have hsub := (W4_Toom4_Square.squareToom4_refinement k).support
-    exact ⟨fun x hx => hOld.1 x (hsub hx), fun x hx => hOld.2 x (hsub hx)⟩
+    have hyGood : ∀ q ∈ StairSquareContract.L0.point.y,
+        W4_Q1518_SquareB.good1518B (StairPlaceFast.ugB q) = true := by
+      have h : (List.range' 258 256).all (fun q => W4_Q1518_SquareB.good1518B (StairPlaceFast.ugB q)) = true := by
+        decide +kernel
+      intro q hq; rw [SquareOdd.y_eq] at hq; exact List.all_eq_true.mp h q hq
+    have hFanOK : PieceOK W4_Q1518_SquareB.holes68 UG SquareOdd.fanY :=
+      W4_Q1518_SquareB.pieceOK_of_good1518 (fun x hx => by
+        rw [UG_eq_ugB_opt]; exact hyGood x (SquareOdd.wires_fanY x hx))
+    have hCore : PieceOK W4_Q1518_SquareB.holes68 UG
+        (renameProgram SquareOdd.rotY OptSquare.coreO24_Opt) := by
+      apply W4_Q1518_SquareB.pieceOK_of_good1518
+      intro x hx
+      rw [UG_eq_ugB_opt]
+      rw [renameProgram_support, Finset.mem_image] at hx
+      obtain ⟨y, hy, rfl⟩ := hx
+      have hyU : y ∈ W4_Toom4_Wire.toom4U := OptSquare.coreO24_Opt_static.1 y hy
+      rw [SquareOdd.rotY_apply]
+      exact List.all_eq_true.mp W4_Toom4_Wire.toom4U_good y hyU
+    rw [OptSquare.squareOpt]
+    exact ((hFanOK.append hCore).append hFanOK).append (W4_Q1518_SquareB.routed24_pieceOK _)
   creditT k := by
-    have hNew := (W4_Toom4_Square.squareToom4_refinement k).saveT
-    have hOld := W4_Toom4_Wire.squareToom4_tc_le k
+    have h := (squareOpt_counts k).1
+    have g := W4_Toom4_Wire.stockSquare_tc_ge k
     omega
   countM k := by
-    rw [(W4_Toom4_Square.squareToom4_refinement k).sameM]
-    exact (W4_Toom4_Wire.squareToom4_stage_counts k).2.1
-  countS k := le_trans (W4_Toom4_Square.squareToom4_refinement k).slots
-    (W4_Toom4_Wire.squareToom4_stage_counts k).2.2
+    have h := (squareOpt_counts k).2.1
+    omega
+  countS k := by
+    have h := (squareOpt_counts k).2.2
+    omega
 
 def entryRung4 : Challenge.Entry :=
   N1CertV1aT4.entryOfP KCutStack.divide_Stack_v1a_cut KCutStack.multiply_Stack_cut
-    W4_Toom4_Square.squareToom4Optimized
+    OptSquare.squareOpt
 
-/-- The two absorbed controlled swaps (jungjipdo's e4617a27, re-pointed to the h31 slices) cut the stack contract
-    from 21,092 to 21,090 Toffolis, and the square credit is 2,476: `T = 2006621 + 21090 - 2476 = 2,025,235`. -/
-def boundsRung4 : Challenge.Bounds := ⟨2025235, 1514570, 1518, 72000000⟩
+/-- Held-carry Karatsuba Toom-4 leaves (`OptSquare`, cryptography.consulting) raise the square credit
+    from 2,476 to 3,286 Toffolis: `T = 2006621 + 21090 - 3286 = 2,024,425`. -/
+def boundsRung4 : Challenge.Bounds := ⟨2024425, 1514570, 1518, 72000000⟩
 
-theorem boundsRung4_eq : boundsRung4 = ⟨2025235, 1514570, 1518, 72000000⟩ := rfl
+theorem boundsRung4_eq : boundsRung4 = ⟨2024425, 1514570, 1518, 72000000⟩ := rfl
 
-theorem scoreRung4_eq : boundsRung4.qubits * boundsRung4.toffoli = 3074306730 := rfl
+theorem scoreRung4_eq : boundsRung4.qubits * boundsRung4.toffoli = 3073077150 := rfl
 
 theorem certificateRung4 : Challenge.Certificate entryRung4 boundsRung4 :=
   N1CertV1aT4.certificateP_of KCutStack.divide_Stack_v1a_cut KCutStack.multiply_Stack_cut
-    W4_Toom4_Square.squareToom4Optimized sqToom4
-    (KCutStack.contractsStackP_cut W4_Toom4_Square.squareToom4Optimized sqToom4.odd_ok)
+    OptSquare.squareOpt sqOpt
+    (KCutStack.contractsStackP_cut OptSquare.squareOpt sqOpt.odd_ok)
     boundsRung4 (by decide) (by decide) (by decide) (by decide)
 
 end ECDSAAdd.Entrant.N1CertRung4

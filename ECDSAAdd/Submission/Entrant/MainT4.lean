@@ -3858,7 +3858,7 @@ attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires ECDSAAdd.toffoliCount 
   W4_Toom4_Square.coreO24_Toom4 W4_Toom4_Square.buildToom4Core W4_Toom4_Square.buildToom4CoreParts
 
 /-- Generic zero-`sorry` outer bridge for any core program satisfying `CoreToom4Spec`. -/
-private theorem squareToom4_oddNC_gen (coreP : Program) (hCore : CoreToom4Spec coreP) (k : Fp) :
+theorem squareToom4_oddNC_gen (coreP : Program) (hCore : CoreToom4Spec coreP) (k : Fp) :
     SqOddContract.SquareOddNC
       (SquareOdd.fanY ++ renameProgram SquareOdd.rotY coreP ++ SquareOdd.fanY ++
         W4_Q1518_SquareB.routed24 (k + ((ControlLoan1589BFFold.K : Fp) + (foldDelta : Fp)))) k := by
@@ -58942,6 +58942,83 @@ theorem squareToom4_refinement (k : Fp) :
   exact (((Refinement.refl SquareOdd.fanY).append
     (actualCoreRefinement3.rename SquareOdd.rotY)).append (Refinement.refl SquareOdd.fanY)).append
     (Refinement.refl (W4_Q1518_SquareB.routed24 (k + ((ControlLoan1589BFFold.K : Fp) + (foldDelta : Fp)))))
+
+def toom4MidOriginal : Program :=
+  coreO24_Toom4_parts.interpFwd ++ coreO24_Toom4_parts.cascadeFwd ++ coreO24_Toom4_parts.foldFwd ++
+    coreO24_Toom4_parts.qprogTq ++ coreO24_Toom4_parts.foldRev ++ coreO24_Toom4_parts.cascadeRev ++
+    coreO24_Toom4_parts.interpRev
+
+private def toom4MidStep2 : Program :=
+  exactWindows.1.optimized ++ exactParts.cascadeFwd ++
+    optimize exactParts.foldFwd 8050 178 ++ exactParts.qprogTq ++ exactParts.foldRev ++
+    exactRevLead.optimized ++
+    optimize exactWindows.2.pair 1104 1189 ++ exactWindows.2.after
+
+def toom4MidOptimized : Program :=
+  exactWindows.1.before ++ optimize exactWindows.1.first 1031 418 ++
+    exactWindows.1.between ++ optimize exactWindows.1.second 1020 413 ++ optimize exactWindows.1.third 902 300 ++
+    KnownRel2.compile2 4442 5127 (.rel false) exactWindows.1.after ++
+    exactParts.cascadeFwd ++ optimize exactParts.foldFwd 8050 178 ++ exactParts.qprogTq ++ exactParts.foldRev ++
+    exactRevLead.optimized ++
+    optimize exactWindows.2.pair 1104 1189 ++ exactWindows.2.after
+
+theorem toom4Mid_refinement : Refinement toom4MidOriginal toom4MidOptimized 14 := by
+  have hShape := coreWindows_shape toom4Out toom4M toom4G cleanPool1005 4 true
+  have hF : Refinement exactParts.interpFwd exactWindows.1.optimized 3 :=
+    Eq.mpr (congrArg (fun p => Refinement p exactWindows.1.optimized 3) hShape.1)
+      (exactWindows.1.refinement forward1Saved forward2Saved forward3Saved)
+  have hR : Refinement exactParts.interpRev exactWindows.2.optimized 2 :=
+    Eq.mpr (congrArg (fun p => Refinement p exactWindows.2.optimized 2) hShape.2)
+      (exactWindows.2.refinement reverseSaved)
+  have hMid1 : Refinement toom4MidOriginal
+      (exactWindows.1.optimized ++ exactParts.cascadeFwd ++
+        optimize exactParts.foldFwd 8050 178 ++ exactParts.qprogTq ++ exactParts.foldRev ++
+        exactParts.cascadeRev ++ exactWindows.2.optimized) 6 := by
+    have s1 := (hF.append (Refinement.refl exactParts.cascadeFwd)).append
+      (optimize_refinement exactParts.foldFwd 8050 178 1 foldSaved)
+    have s2 := ((s1.append (Refinement.refl exactParts.qprogTq)).append
+      (Refinement.refl exactParts.foldRev)).append (Refinement.refl exactParts.cascadeRev)
+    exact s2.append hR
+  have hLead := exactRevLead.refinement revLead_ok
+  have hLeadShape := exactRevLead_shape
+  have hLead' : Refinement (exactParts.cascadeRev ++ exactWindows.2.before) exactRevLead.optimized 7 := by
+    rw [hLeadShape.1, hLeadShape.2]
+    exact hLead
+  have hPre := Refinement.refl
+    (exactWindows.1.optimized ++ exactParts.cascadeFwd ++
+      optimize exactParts.foldFwd 8050 178 ++ exactParts.qprogTq ++ exactParts.foldRev)
+  have hPost := Refinement.refl
+    (optimize exactWindows.2.pair 1104 1189 ++ exactWindows.2.after)
+  have hStep := (hPre.append hLead').append hPost
+  have hStep' : Refinement
+      (exactWindows.1.optimized ++ exactParts.cascadeFwd ++
+        optimize exactParts.foldFwd 8050 178 ++ exactParts.qprogTq ++ exactParts.foldRev ++
+        exactParts.cascadeRev ++ exactWindows.2.optimized)
+      toom4MidStep2 7 := by
+    unfold toom4MidStep2 ReverseWindow.optimized
+    simpa only [List.append_assoc] using hStep
+  have hMid2 : Refinement toom4MidOriginal toom4MidStep2 13 := hMid1.trans hStep'
+  have hRelOk := relAfter_ok
+  simp only [relAfterCheck, Bool.and_eq_true, decide_eq_true_eq] at hRelOk
+  obtain ⟨hr0, hr1⟩ := hRelOk
+  have hne : (4442 : Wire) ≠ 5127 := by decide
+  have hRel : Refinement (optimize exactWindows.1.third 902 300 ++ exactWindows.1.after)
+      (optimize exactWindows.1.third 902 300 ++ KnownRel2.compile2 4442 5127 (.rel false) exactWindows.1.after)
+      1 :=
+    ((KnownRel2.Ref2.keep_of_scan 4442 5127 hne .unk (.rel false) _ 0 hr0).append
+      (KnownRel2.Ref2.of_scan 4442 5127 hne (.rel false) .unk _ 1 hr1)).to_refinement
+  have hPre3 := Refinement.refl
+    (exactWindows.1.before ++ optimize exactWindows.1.first 1031 418 ++
+      exactWindows.1.between ++ optimize exactWindows.1.second 1020 413)
+  have hPost3 := Refinement.refl
+    (exactParts.cascadeFwd ++ optimize exactParts.foldFwd 8050 178 ++ exactParts.qprogTq ++ exactParts.foldRev ++
+      exactRevLead.optimized ++
+      optimize exactWindows.2.pair 1104 1189 ++ exactWindows.2.after)
+  have hStep3 := (hPre3.append hRel).append hPost3
+  have hStep3' : Refinement toom4MidStep2 toom4MidOptimized 1 := by
+    unfold toom4MidStep2 toom4MidOptimized ForwardWindows.optimized
+    simpa only [List.append_assoc] using hStep3
+  exact hMid2.trans hStep3'
 
 end ECDSAAdd.Entrant.W4_Toom4_Square
 end
