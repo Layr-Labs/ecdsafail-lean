@@ -117668,9 +117668,9 @@ set_option maxRecDepth 100000
 # `N1_CertRung4`: the Rung-4 certificate = Stack + Toom-4 `pool1005` on Q1518
 
 Instantiates `N1CertV1aT4.certificateP_of` at `OptSquare.squareOpt` (`OptSquare`),
-with a 3,584-Toffoli credit for the optimized square; the rung-4 entry uses the stack programs with the two
-absorbed controlled swaps (`KCutStack`). The entry has bounds `⟨2024123, 1514570, 1518, 72000000⟩` and score
-`3,072,618,714`.
+with a 3,892-Toffoli credit for the optimized square; the rung-4 entry uses the stack programs with the two
+absorbed controlled swaps (`KCutStack`). The entry has bounds `⟨2023815, 1514570, 1518, 72000000⟩` and score
+`3,072,151,170`.
 -/
 
 
@@ -117695,7 +117695,7 @@ private theorem fanY_slots_opt : Challenge.gateSlots SquareOdd.fanY = 255 := by
 
 attribute [local irreducible] OptSquare.coreO24_Opt W4_Q1518_SquareB.routed24 in
 private theorem squareOpt_counts (k : Fp) :
-    toffoliCount (OptSquare.squareOpt k) = 44920 ∧
+    toffoliCount (OptSquare.squareOpt k) = 44612 ∧
     measurementCount (OptSquare.squareOpt k) ≤ 45170 ∧
     Challenge.gateSlots (OptSquare.squareOpt k) ≤ 736804 := by
   obtain ⟨_, _, hT, hM, hS⟩ := OptSquare.coreO24_Opt_static
@@ -117717,8 +117717,8 @@ private theorem UG_eq_ugB_opt (q : Wire) : UG q = StairPlaceFast.ugB q := StairP
 
 attribute [local irreducible] OptSquare.coreO24_Opt W4_Q1518_SquareB.routed24 in
 /-- Optimized 1,005-wire Toom-4 square using held-carry Karatsuba leaves `R5`, `R1`, and `R6`
-    (credit `3,584 T`, `+1,108 T` over `squareToom4Optimized`). -/
-theorem sqOpt : N1CertV1aT4.SquareP OptSquare.squareOpt 3584 45170 736804 where
+    and partial-spill no-top `R4` (credit `3,892 T`, `+1,416 T` over `squareToom4Optimized`). -/
+theorem sqOpt : N1CertV1aT4.SquareP OptSquare.squareOpt 3892 45170 736804 where
   odd_ok k := OptSquare.squareOpt_oddNC k
   phys k := by
     rw [OptSquare.squareOpt, gatePhysical_append, gatePhysical_append, gatePhysical_append]
@@ -117761,13 +117761,13 @@ def entryRung4 : Challenge.Entry :=
   N1CertV1aT4.entryOfP KCutStack.divide_Stack_v1a_cut KCutStack.multiply_Stack_cut
     OptSquare.squareOpt
 
-/-- Held-carry Karatsuba Toom-4 leaves (`OptSquare`, cryptography.consulting) raise the square credit
-    from 2,476 to 3,584 Toffolis: `T = 2006621 + 21086 - 3584 = 2,024,123`. -/
-def boundsRung4 : Challenge.Bounds := ⟨2024123, 1514570, 1518, 72000000⟩
+/-- Held-carry Karatsuba Toom-4 leaves and partial-spill no-top `R4` (`OptSquare`, cryptography.consulting)
+    raise the square credit from 2,476 to 3,892 Toffolis: `T = 2006621 + 21086 - 3892 = 2,023,815`. -/
+def boundsRung4 : Challenge.Bounds := ⟨2023815, 1514570, 1518, 72000000⟩
 
-theorem boundsRung4_eq : boundsRung4 = ⟨2024123, 1514570, 1518, 72000000⟩ := rfl
+theorem boundsRung4_eq : boundsRung4 = ⟨2023815, 1514570, 1518, 72000000⟩ := rfl
 
-theorem scoreRung4_eq : boundsRung4.qubits * boundsRung4.toffoli = 3072618714 := rfl
+theorem scoreRung4_eq : boundsRung4.qubits * boundsRung4.toffoli = 3072151170 := rfl
 
 theorem certificateRung4 : Challenge.Certificate entryRung4 boundsRung4 :=
   N1CertV1aT4.certificateP_of KCutStack.divide_Stack_v1a_cut KCutStack.multiply_Stack_cut
