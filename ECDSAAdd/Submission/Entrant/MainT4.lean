@@ -15091,8 +15091,8 @@ section
 /-!
 # `W4_Toom4_Stub3Chain`: Algebraic Reduction of Stub 3 (`stockSquare_tc_ge`) to 3 Small Body Bounds
 
-Reduces `48504 ≤ toffoliCount (StairPacket.WindowParityCaller.squareNC k)` (actually `= 48505`)
-to ONLY:
+The proof derives `48505 ≤ toffoliCount (StairPacket.WindowParityCaller.squareNC k)`
+from these bounds on the component bodies.
 - `2815 ≤ toffoliCount A161Low4FixedFold.body`
 - `2131 ≤ toffoliCount C163Low4Middle.body`
 - `4663 ≤ toffoliCount LocalEightBody99.body`
@@ -15856,7 +15856,7 @@ theorem recBr_tc_ge :
   omega
 
 theorem stockSquare_tc_ge (k : Fp) :
-    48504 ≤ toffoliCount (StairPacket.WindowParityCaller.squareNC k) := by
+    48505 ≤ toffoliCount (StairPacket.WindowParityCaller.squareNC k) := by
   let k0 := k - (C163Low4Offsets.delta : Fp)
   have hnc := (SquareOdd.program_counts k).1
   have h44 := (Stair44Square.metrics k).1
@@ -15871,7 +15871,7 @@ theorem stockSquare_tc_ge (k : Fp) :
     rw [recordSquare_eq, SumSavedB95Square.program, StairSquareAssembly.fastCore_eq, StairSquareFinal.branchBF760_rec]
     simp only [toffoliCount_append, hplRec]
     rfl
-  change 48504 ≤ toffoliCount (SquareOdd.program k)
+  change 48505 ≤ toffoliCount (SquareOdd.program k)
   omega
 
 end ECDSAAdd.Entrant.W4_Toom4_Stub3Chain
@@ -38779,7 +38779,7 @@ theorem coreO24_Opt_static :
     omega
 
 /-- Full `Q = 1,518` optimized odd-word square (`45,218 T`, `≤ 45,170 M`, `≤ 716,804` slots;
-    credit `+3,286 T` over stock `squareNC`, `+810 T` over `squareToom4Optimized`). -/
+    credit `+3,287 T` over stock `squareNC`, `+810 T` over `squareToom4Optimized`). -/
 def squareOpt (k : Fp) : Program :=
   SquareOdd.fanY ++
     renameProgram SquareOdd.rotY coreO24_Opt ++
