@@ -15856,7 +15856,7 @@ theorem recBr_tc_ge :
   omega
 
 theorem stockSquare_tc_ge (k : Fp) :
-    48504 ≤ toffoliCount (StairPacket.WindowParityCaller.squareNC k) := by
+    48505 ≤ toffoliCount (StairPacket.WindowParityCaller.squareNC k) := by
   let k0 := k - (C163Low4Offsets.delta : Fp)
   have hnc := (SquareOdd.program_counts k).1
   have h44 := (Stair44Square.metrics k).1
@@ -15871,7 +15871,7 @@ theorem stockSquare_tc_ge (k : Fp) :
     rw [recordSquare_eq, SumSavedB95Square.program, StairSquareAssembly.fastCore_eq, StairSquareFinal.branchBF760_rec]
     simp only [toffoliCount_append, hplRec]
     rfl
-  change 48504 ≤ toffoliCount (SquareOdd.program k)
+  change 48505 ≤ toffoliCount (SquareOdd.program k)
   omega
 
 end ECDSAAdd.Entrant.W4_Toom4_Stub3Chain

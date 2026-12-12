@@ -116233,7 +116233,7 @@ theorem squareToom4_oddNC (k : Fp) : SqOddContract.SquareOddNC (squareToom4 k) k
 
 /-- STUB: absolute Toffoli count of the stock square (late450 only relates it to `squareNC`, +72). -/
 theorem stockSquare_tc_ge (k : Fp) :
-    48504 ≤ toffoliCount (StairPacket.WindowParityCaller.squareNC k) :=
+    48505 ≤ toffoliCount (StairPacket.WindowParityCaller.squareNC k) :=
   W4_Toom4_Stub3Chain.stockSquare_tc_ge k
 
 theorem toom4U_good :
@@ -117661,16 +117661,186 @@ end
 
 
 section
+-- OptSquareHead: known-control Toffoli at the head of the optimized Toom-4 leaf schedule
+set_option autoImplicit false
+
+/-!
+# `OptSquareHead`: a known-control Toffoli at the head of the leaf schedule
+
+`OptSquare.leavesMakeOpt` starts with `X 4180; CX 386 4115; CX 387 4263; CCX 388 4180 4265`. Wire `4180` is in
+`cleanPool1005`, so under the `CoreToom4Spec` precondition it is `false` on entry and `true` after the leading
+`X`; neither `CX` writes it. The Toffoli is therefore `CX 388 4265`. `headCut` performs that replacement on any
+program of this shape (`headOK`), with the same run from every state in which the wire starts `false`, the same
+measurements and gate slots, a subset of the wires, and one Toffoli fewer.
+-/
+
+namespace ECDSAAdd.Entrant.OptSquareHead
+
+open ECDSAAdd Challenge ECDSAAdd.Arithmetic
+
+/-- The program starts with `X o`, two `CX` that do not write `o`, and a Toffoli whose right control is `o`. -/
+def headOK (o : Wire) : Program → Bool
+  | .X o' :: .CX _ t1 :: .CX _ t2 :: .CCX _ b _ :: _ => o' == o && b == o && t1 != o && t2 != o
+  | _ => false
+
+/-- Replace the Toffoli at index 3 by the `CX` from its left control. -/
+def headCut : Program → Program
+  | .X o :: .CX a1 t1 :: .CX a2 t2 :: .CCX a _ t :: rest =>
+      .X o :: .CX a1 t1 :: .CX a2 t2 :: .CX a t :: rest
+  | p => p
+
+theorem headOK_shape {o : Wire} {p : Program} (h : headOK o p = true) :
+    ∃ a1 t1 a2 t2 a t rest, t1 ≠ o ∧ t2 ≠ o ∧
+      p = .X o :: .CX a1 t1 :: .CX a2 t2 :: .CCX a o t :: rest ∧
+      headCut p = .X o :: .CX a1 t1 :: .CX a2 t2 :: .CX a t :: rest := by
+  unfold headOK at h
+  split at h
+  · next o' a1 t1 a2 t2 a b t rest =>
+    simp only [Bool.and_eq_true, beq_iff_eq, bne_iff_ne, ne_eq] at h
+    obtain ⟨⟨⟨rfl, rfl⟩, h1⟩, h2⟩ := h
+    exact ⟨a1, t1, a2, t2, a, t, rest, h1, h2, rfl, rfl⟩
+  · exact absurd h (by simp)
+
+theorem headCut_run {o : Wire} {p : Program} (h : headOK o p = true) (m : List Bool) (s : State)
+    (hs : s.basis o = false) : run (headCut p) m s = run p m s := by
+  obtain ⟨a1, t1, a2, t2, a, t, rest, h1, h2, rfl, hc⟩ := headOK_shape h
+  rw [hc]
+  simp only [run]
+  have ho : writeBit (writeBit (writeBit s.basis o (!s.basis o)) t1
+        (writeBit s.basis o (!s.basis o) t1 ^^ writeBit s.basis o (!s.basis o) a1)) t2
+        (writeBit (writeBit s.basis o (!s.basis o)) t1
+          (writeBit s.basis o (!s.basis o) t1 ^^ writeBit s.basis o (!s.basis o) a1) t2 ^^
+          writeBit (writeBit s.basis o (!s.basis o)) t1
+          (writeBit s.basis o (!s.basis o) t1 ^^ writeBit s.basis o (!s.basis o) a1) a2) o = true := by
+    simp only [writeBit, Function.update_of_ne (Ne.symm h1), Function.update_of_ne (Ne.symm h2),
+      Function.update_self, hs, Bool.not_false]
+  rw [ho, Bool.and_true]
+
+theorem headCut_measurements {o : Wire} {p : Program} (h : headOK o p = true) :
+    measurementCount (headCut p) = measurementCount p := by
+  obtain ⟨a1, t1, a2, t2, a, t, rest, -, -, rfl, hc⟩ := headOK_shape h
+  rw [hc]; rfl
+
+theorem headCut_toffoli {o : Wire} {p : Program} (h : headOK o p = true) :
+    toffoliCount (headCut p) + 1 = toffoliCount p := by
+  obtain ⟨a1, t1, a2, t2, a, t, rest, -, -, rfl, hc⟩ := headOK_shape h
+  rw [hc]; simp only [toffoliCount]; omega
+
+theorem headCut_slots {o : Wire} {p : Program} (h : headOK o p = true) :
+    gateSlots (headCut p) = gateSlots p := by
+  obtain ⟨a1, t1, a2, t2, a, t, rest, -, -, rfl, hc⟩ := headOK_shape h
+  rw [hc]; rfl
+
+theorem headCut_support {o : Wire} {p : Program} (h : headOK o p = true) :
+    wires (headCut p) ⊆ wires p := by
+  obtain ⟨a1, t1, a2, t2, a, t, rest, -, -, rfl, hc⟩ := headOK_shape h
+  rw [hc]
+  intro w hw
+  simp only [wires, Instr.wires, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton] at hw ⊢
+  tauto
+
+theorem headCut_physical {o : Wire} {p : Program} (h : headOK o p = true)
+    (hp : GatePhysical p) : GatePhysical (headCut p) := by
+  obtain ⟨a1, t1, a2, t2, a, t, rest, -, -, rfl, hc⟩ := headOK_shape h
+  rw [hc]
+  intro i hi
+  simp only [List.mem_cons] at hi
+  rcases hi with rfl | rfl | rfl | rfl | hi
+  · exact hp _ (by simp)
+  · exact hp _ (by simp)
+  · exact hp _ (by simp)
+  · have hccx := hp (.CCX a o t) (by simp)
+    change a ≠ t ∧ o ≠ t at hccx
+    change a ≠ t
+    exact hccx.1
+  · exact hp _ (by simp [hi])
+
+theorem headCut_run3 {o : Wire} {p : Program} (h : headOK o p = true) (q r : Program)
+    (m : List Bool) (s : State) (hs : s.basis o = false) :
+    run (headCut p ++ q ++ r) m s = run (p ++ q ++ r) m s := by
+  rw [List.append_assoc, List.append_assoc, run_append, run_append p, headCut_measurements h,
+    headCut_run h _ _ hs]
+
+theorem headCut_static3 {o : Wire} {p : Program} (h : headOK o p = true) (q r : Program)
+    (U : List Wire) (nT nM nS : Nat)
+    (hOld : (∀ w ∈ wires (p ++ q ++ r), w ∈ U) ∧
+      GatePhysical (p ++ q ++ r) ∧
+      toffoliCount (p ++ q ++ r) = nT + 1 ∧
+      measurementCount (p ++ q ++ r) ≤ nM ∧
+      Challenge.gateSlots (p ++ q ++ r) ≤ nS) :
+    (∀ w ∈ wires (headCut p ++ q ++ r), w ∈ U) ∧
+      GatePhysical (headCut p ++ q ++ r) ∧
+      toffoliCount (headCut p ++ q ++ r) = nT ∧
+      measurementCount (headCut p ++ q ++ r) ≤ nM ∧
+      Challenge.gateSlots (headCut p ++ q ++ r) ≤ nS := by
+  obtain ⟨hW, hP, hT, hM, hS⟩ := hOld
+  have hcT := headCut_toffoli h
+  have hcM := headCut_measurements h
+  have hcS := headCut_slots h
+  simp only [gatePhysical_append] at hP
+  simp only [toffoliCount_append] at hT
+  simp only [measurementCount_append] at hM
+  simp only [Challenge.gateSlots_append] at hS
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro w hw
+    apply hW w
+    simp only [wires_append, Finset.mem_union] at hw ⊢
+    rcases hw with (h1 | h2) | h3
+    · exact Or.inl (Or.inl (headCut_support h h1))
+    · exact Or.inl (Or.inr h2)
+    · exact Or.inr h3
+  · simp only [gatePhysical_append]
+    exact ⟨⟨headCut_physical h hP.1.1, hP.1.2⟩, hP.2⟩
+  · simp only [toffoliCount_append]; omega
+  · simp only [measurementCount_append]; omega
+  · simp only [Challenge.gateSlots_append]; omega
+
+set_option maxRecDepth 1000000 in
+/-- The optimized leaf schedule starts with `X 4180` and the Toffoli at index 3 reads `4180`. -/
+theorem leavesMakeOpt_headOK : headOK 4180 OptSquare.leavesMakeOpt = true := by decide +kernel
+
+/-- `OptSquare.coreO24_Opt` with the known-control Toffoli `CCX 388 4180 4265` replaced by `CX 388 4265`. -/
+def coreO24_Head : Program :=
+  headCut OptSquare.leavesMakeOpt ++ W4_Toom4_Square.toom4MidOptimized ++ OptSquare.leavesClearOpt
+
+theorem pool4180 : 4180 ∈ W4_Toom4_Square.cleanPool1005 := by decide +kernel
+
+attribute [local irreducible] OptSquare.leavesMakeOpt W4_Toom4_Square.toom4MidOptimized
+  OptSquare.leavesClearOpt W4_Toom4_Square.cleanPool1005 in
+theorem coreO24_Head_spec : W4_Toom4_Outer.CoreToom4Spec coreO24_Head := by
+  intro X M Bc hX hM s m hG hOut hMv hPool
+  have hrun : run coreO24_Head m s = run OptSquare.coreO24_Opt m s :=
+    headCut_run3 leavesMakeOpt_headOK _ _ m s (hPool 4180 pool4180)
+  rw [hrun]
+  exact OptSquare.coreO24_Opt_spec X M Bc hX hM s m hG hOut hMv hPool
+
+attribute [local irreducible] OptSquare.leavesMakeOpt W4_Toom4_Square.toom4MidOptimized
+  OptSquare.leavesClearOpt W4_Toom4_Square.cleanPool1005 in
+theorem coreO24_Head_static :
+    (∀ w ∈ wires coreO24_Head, w ∈ W4_Toom4_Square.toom4U) ∧
+    GatePhysical coreO24_Head ∧
+    toffoliCount coreO24_Head = 43979 ∧
+    measurementCount coreO24_Head ≤ 44143 ∧
+    Challenge.gateSlots coreO24_Head ≤ 711291 :=
+  headCut_static3 leavesMakeOpt_headOK _ _ _ 43979 44143 711291
+    OptSquare.coreO24_Opt_static
+
+end ECDSAAdd.Entrant.OptSquareHead
+
+end
+
+
+section
 -- pasted module N1_CertRung4.lean
 set_option maxRecDepth 100000
 
 /-!
 # `N1_CertRung4`: the Rung-4 certificate = Stack + Toom-4 `pool1005` on Q1518
 
-Instantiates `N1CertV1aT4.certificateP_of` at `OptSquare.squareOpt` (`OptSquare`),
-with a 3,502-Toffoli credit for the optimized square; the rung-4 entry uses the stack programs with the two
-absorbed controlled swaps (`KCutStack`). The entry has bounds `⟨2024205, 1514570, 1518, 72000000⟩` and score
-`3,072,743,190`.
+Instantiates `N1CertV1aT4.certificateP_of` at `squareHead` (the `OptSquare` core with the head cut of `OptSquareHead`), with a 3,504-Toffoli credit for the optimized square against the 48,505-Toffoli
+stock-square lower bound; the rung-4 entry uses the stack programs with the two
+absorbed controlled swaps (`KCutStack`). The entry has bounds `⟨2024203, 1514570, 1518, 72000000⟩` and score
+`3,072,740,154`.
 -/
 
 
@@ -117693,37 +117863,47 @@ private theorem fanY_slots_opt : Challenge.gateSlots SquareOdd.fanY = 255 := by
       omega
   rw [h, List.length_range']
 
-attribute [local irreducible] OptSquare.coreO24_Opt W4_Q1518_SquareB.routed24 in
+/-- The `squareHead` wrapper over the cut core `OptSquareHead.coreO24_Head`. -/
+def squareHead (k : Fp) : Program :=
+  SquareOdd.fanY ++
+    renameProgram SquareOdd.rotY OptSquareHead.coreO24_Head ++
+    SquareOdd.fanY ++
+    W4_Q1518_SquareB.routed24 (k + ((ControlLoan1589BFFold.K : Fp) + (W4_Toom4_Square.foldDelta : Fp)))
+
+theorem squareHead_oddNC (k : Fp) : SqOddContract.SquareOddNC (squareHead k) k :=
+  W4_Toom4_Outer.squareToom4_oddNC_gen OptSquareHead.coreO24_Head OptSquareHead.coreO24_Head_spec k
+
+attribute [local irreducible] OptSquareHead.coreO24_Head W4_Q1518_SquareB.routed24 in
 private theorem squareOpt_counts (k : Fp) :
-    toffoliCount (OptSquare.squareOpt k) = 45002 ∧
-    measurementCount (OptSquare.squareOpt k) ≤ 45170 ∧
-    Challenge.gateSlots (OptSquare.squareOpt k) ≤ 736804 := by
-  obtain ⟨_, _, hT, hM, hS⟩ := OptSquare.coreO24_Opt_static
+    toffoliCount (squareHead k) = 45001 ∧
+    measurementCount (squareHead k) ≤ 45170 ∧
+    Challenge.gateSlots (squareHead k) ≤ 736804 := by
+  obtain ⟨_, _, hT, hM, hS⟩ := OptSquareHead.coreO24_Head_static
   have hr := W4_Q1518_SquareB.routed24_counts (k + ((ControlLoan1589BFFold.K : Fp) + (W4_Toom4_Square.foldDelta : Fp)))
   have hm := Stair44Square.routedMetrics (k + ((ControlLoan1589BFFold.K : Fp) + (W4_Toom4_Square.foldDelta : Fp)))
   have he := E1ReflectedPlacement.entryR_counts StairSquareContract.L0
     (k + ((ControlLoan1589BFFold.K : Fp) + (W4_Toom4_Square.foldDelta : Fp)))
   have hs := E1ReflectedPlacement.entryR_slots StairSquareContract.L0
     (k + ((ControlLoan1589BFFold.K : Fp) + (W4_Toom4_Square.foldDelta : Fp)))
-  have hrot := renameProgram_counts SquareOdd.rotY OptSquare.coreO24_Opt
-  have hrs := Baselines.rename_gateSlots SquareOdd.rotY OptSquare.coreO24_Opt
+  have hrot := renameProgram_counts SquareOdd.rotY OptSquareHead.coreO24_Head
+  have hrs := Baselines.rename_gateSlots SquareOdd.rotY OptSquareHead.coreO24_Head
   have hfan := SquareOdd.fanY_counts
   have hfs := fanY_slots_opt
-  rw [OptSquare.squareOpt]
+  rw [squareHead]
   simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append]
   refine ⟨by omega, by omega, by omega⟩
 
 private theorem UG_eq_ugB_opt (q : Wire) : UG q = StairPlaceFast.ugB q := StairPlaceFast.ug_eqB q
 
-attribute [local irreducible] OptSquare.coreO24_Opt W4_Q1518_SquareB.routed24 in
+attribute [local irreducible] OptSquareHead.coreO24_Head W4_Q1518_SquareB.routed24 in
 /-- Optimized 1,005-wire Toom-4 square using held-carry Karatsuba leaves `R5`, `R1`, and `R6`
-    (credit `3,502 T`, `+1,026 T` over `squareToom4Optimized`). -/
-theorem sqOpt : N1CertV1aT4.SquareP OptSquare.squareOpt 3502 45170 736804 where
-  odd_ok k := OptSquare.squareOpt_oddNC k
+    (credit `3,504 T` with the head cut of `OptSquareHead` and the 48,505 stock-square lower bound). -/
+theorem sqOpt : N1CertV1aT4.SquareP squareHead 3504 45170 736804 where
+  odd_ok k := squareHead_oddNC k
   phys k := by
-    rw [OptSquare.squareOpt, gatePhysical_append, gatePhysical_append, gatePhysical_append]
+    rw [squareHead, gatePhysical_append, gatePhysical_append, gatePhysical_append]
     exact ⟨⟨⟨SquareOdd.fanY_physical,
-      gatePhysical_rename _ SquareOdd.rotY.injective _ OptSquare.coreO24_Opt_static.2.1⟩,
+      gatePhysical_rename _ SquareOdd.rotY.injective _ OptSquareHead.coreO24_Head_static.2.1⟩,
       SquareOdd.fanY_physical⟩, W4_Q1518_SquareB.routed24_physical _⟩
   piece_ok k := by
     have hyGood : ∀ q ∈ StairSquareContract.L0.point.y,
@@ -117735,16 +117915,16 @@ theorem sqOpt : N1CertV1aT4.SquareP OptSquare.squareOpt 3502 45170 736804 where
       W4_Q1518_SquareB.pieceOK_of_good1518 (fun x hx => by
         rw [UG_eq_ugB_opt]; exact hyGood x (SquareOdd.wires_fanY x hx))
     have hCore : PieceOK W4_Q1518_SquareB.holes68 UG
-        (renameProgram SquareOdd.rotY OptSquare.coreO24_Opt) := by
+        (renameProgram SquareOdd.rotY OptSquareHead.coreO24_Head) := by
       apply W4_Q1518_SquareB.pieceOK_of_good1518
       intro x hx
       rw [UG_eq_ugB_opt]
       rw [renameProgram_support, Finset.mem_image] at hx
       obtain ⟨y, hy, rfl⟩ := hx
-      have hyU : y ∈ W4_Toom4_Wire.toom4U := OptSquare.coreO24_Opt_static.1 y hy
+      have hyU : y ∈ W4_Toom4_Wire.toom4U := OptSquareHead.coreO24_Head_static.1 y hy
       rw [SquareOdd.rotY_apply]
       exact List.all_eq_true.mp W4_Toom4_Wire.toom4U_good y hyU
-    rw [OptSquare.squareOpt]
+    rw [squareHead]
     exact ((hFanOK.append hCore).append hFanOK).append (W4_Q1518_SquareB.routed24_pieceOK _)
   creditT k := by
     have h := (squareOpt_counts k).1
@@ -117759,20 +117939,21 @@ theorem sqOpt : N1CertV1aT4.SquareP OptSquare.squareOpt 3502 45170 736804 where
 
 def entryRung4 : Challenge.Entry :=
   N1CertV1aT4.entryOfP KCutStack.divide_Stack_v1a_cut KCutStack.multiply_Stack_cut
-    OptSquare.squareOpt
+    squareHead
 
 /-- Held-carry Karatsuba Toom-4 leaves (`OptSquare`, cryptography.consulting) raise the square credit
-    from 2,476 to 3,502 Toffolis: `T = 2006621 + 21086 - 3502 = 2,024,205`. -/
-def boundsRung4 : Challenge.Bounds := ⟨2024205, 1514570, 1518, 72000000⟩
+    from 2,476 to 3,502 Toffolis; the head cut of `OptSquareHead` and the 48,505 stock-square lower bound give
+    3,504: `T = 2006621 + 21086 - 3504 = 2,024,203`. -/
+def boundsRung4 : Challenge.Bounds := ⟨2024203, 1514570, 1518, 72000000⟩
 
-theorem boundsRung4_eq : boundsRung4 = ⟨2024205, 1514570, 1518, 72000000⟩ := rfl
+theorem boundsRung4_eq : boundsRung4 = ⟨2024203, 1514570, 1518, 72000000⟩ := rfl
 
-theorem scoreRung4_eq : boundsRung4.qubits * boundsRung4.toffoli = 3072743190 := rfl
+theorem scoreRung4_eq : boundsRung4.qubits * boundsRung4.toffoli = 3072740154 := rfl
 
 theorem certificateRung4 : Challenge.Certificate entryRung4 boundsRung4 :=
   N1CertV1aT4.certificateP_of KCutStack.divide_Stack_v1a_cut KCutStack.multiply_Stack_cut
-    OptSquare.squareOpt sqOpt
-    (KCutStack.contractsStackP_cut OptSquare.squareOpt sqOpt.odd_ok)
+    squareHead sqOpt
+    (KCutStack.contractsStackP_cut squareHead sqOpt.odd_ok)
     boundsRung4 (by decide) (by decide) (by decide) (by decide)
 
 end ECDSAAdd.Entrant.N1CertRung4
