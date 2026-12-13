@@ -111719,7 +111719,7 @@ private theorem fanY_slots_opt : Challenge.gateSlots SquareOdd.fanY = 255 := by
 
 attribute [local irreducible] OptSquare.coreO24_Opt W4_Q1518_SquareB.routed24 in
 private theorem squareOpt_counts (k : Fp) :
-    toffoliCount (OptSquare.squareOpt k) = 44412 ∧
+    toffoliCount (OptSquare.squareOpt k) = 44398 ∧
     measurementCount (OptSquare.squareOpt k) ≤ 45170 ∧
     Challenge.gateSlots (OptSquare.squareOpt k) ≤ 736804 := by
   obtain ⟨_, _, hT, hM, hS⟩ := OptSquare.coreO24_Opt_static
@@ -111742,7 +111742,7 @@ private theorem UG_eq_ugB_opt (q : Wire) : UG q = StairPlaceFast.ugB q := StairP
 attribute [local irreducible] OptSquare.coreO24_Opt W4_Q1518_SquareB.routed24 in
 /-- Optimized 1,005-wire Toom-4 square using 4-leaf held-carry Karatsuba (`R2`, `R1`, `R5`, `R6`)
     and partial-spill no-top `R4` (credit `4,093 T`, `+1,630 T` over stock Toom-4 leaves). -/
-theorem sqOpt : N1CertV1aT4.SquareP OptSquare.squareOpt 4093 45170 736804 where
+theorem sqOpt : N1CertV1aT4.SquareP OptSquare.squareOpt 4107 45170 736804 where
   odd_ok k := OptSquare.squareOpt_oddNC k
   phys k := by
     rw [OptSquare.squareOpt, gatePhysical_append, gatePhysical_append, gatePhysical_append]
@@ -111787,11 +111787,11 @@ def entryRung4 : Challenge.Entry :=
 
 /-- Held-carry Karatsuba Toom-4 leaves and partial-spill no-top `R4` (`OptSquare`, cryptography.consulting)
     raise the square credit from 2,476 to 4,093 Toffolis: `T = 2006621 + 21090 - 4093 = 2,023,618`. -/
-def boundsRung4 : Challenge.Bounds := ⟨2023618, 1514570, 1518, 72000000⟩
+def boundsRung4 : Challenge.Bounds := ⟨2023604, 1514570, 1518, 72000000⟩
 
-theorem boundsRung4_eq : boundsRung4 = ⟨2023618, 1514570, 1518, 72000000⟩ := rfl
+theorem boundsRung4_eq : boundsRung4 = ⟨2023604, 1514570, 1518, 72000000⟩ := rfl
 
-theorem scoreRung4_eq : boundsRung4.qubits * boundsRung4.toffoli = 3071852124 := rfl
+theorem scoreRung4_eq : boundsRung4.qubits * boundsRung4.toffoli = 3071830872 := rfl
 
 theorem certificateRung4 : Challenge.Certificate entryRung4 boundsRung4 :=
   N1CertV1aT4.certificateP_of KCutStack.divide_Stack_v1a_cut KCutStack.multiply_Stack_cut
