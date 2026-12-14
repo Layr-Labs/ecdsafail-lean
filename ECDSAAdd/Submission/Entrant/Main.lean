@@ -112483,7 +112483,7 @@ private theorem fanY_slots_opt : Challenge.gateSlots SquareOdd.fanY = 255 := by
 
 attribute [local irreducible] OptSquare.coreO24_Opt W4_Q1518_SquareB.routed24 in
 private theorem squareOpt_counts (k : Fp) :
-    toffoliCount (OptSquare.squareOpt k) = 44340 ∧
+    toffoliCount (OptSquare.squareOpt k) = 44286 ∧
     measurementCount (OptSquare.squareOpt k) ≤ 45096 ∧
     Challenge.gateSlots (OptSquare.squareOpt k) ≤ 735393 := by
   obtain ⟨_, _, hT, hM, hS⟩ := OptSquare.coreO24_Opt_static
@@ -112506,7 +112506,7 @@ private theorem UG_eq_ugB_opt (q : Wire) : UG q = StairPlaceFast.ugB q := StairP
 attribute [local irreducible] OptSquare.coreO24_Opt W4_Q1518_SquareB.routed24 in
 /-- Optimized 1,005-wire Toom-4 square using odd/even held-carry Karatsuba (`R2`, `R1`, `R5`, `R6`)
     and partial-spill no-top `R4` (credit `4,165 T`, `+1,702 T` over stock Toom-4 leaves). -/
-theorem sqOpt : N1CertV1aT4.SquareP OptSquare.squareOpt 4165 45096 735393 where
+theorem sqOpt : N1CertV1aT4.SquareP OptSquare.squareOpt 4219 45096 735393 where
   odd_ok k := OptSquare.squareOpt_oddNC k
   phys k := by
     rw [OptSquare.squareOpt, gatePhysical_append, gatePhysical_append, gatePhysical_append]
@@ -112552,7 +112552,7 @@ def entryRung4 : Challenge.Entry :=
 /-- Held-carry Karatsuba Toom-4 leaves (`k2OddHeld` on `R2` and `k2HeldV3` on `R1, R5, R6`),
     partial-spill no-top `R4` (`OptSquare`), and fused bank hooks `oten62_24` on banks `86` and `88`
     (`cryptography.consulting`): `T = 2006621 + 21052 - 4165 = 2,023,508`. -/
-def boundsRung4 : Challenge.Bounds := ⟨2023508, 1514570, 1518, 72000000⟩
+def boundsRung4 : Challenge.Bounds := ⟨2023454, 1514570, 1518, 72000000⟩
 
 
 
