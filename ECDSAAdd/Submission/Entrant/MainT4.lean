@@ -2377,18 +2377,6 @@ def foldF3cRev (Wlo : List Wire) (bHi kbh32 : Wire) (pool : Pool) : Program × P
   let p4 := release1 kbh32 (release cs31 p3)
   (pBh2R ++ pBh1R, p4)
 
-def F3cRevReady (Wlo : List Wire) (bHi kbh32 : Wire) (pIn pOut : Pool) (s0 s1 : State) : Prop :=
-  ∀ (pRev : Pool) (s2 : State) (mR : List Bool),
-    List.Perm pRev pOut →
-    AllZero pRev s2.basis →
-    (∀ q ∈ slice Wlo 0 65 ++ [bHi, kbh32], s2.basis q = s1.basis q) →
-    let resR := foldF3cRev Wlo bHi kbh32 pRev
-    let s3 := run resR.1 mR s2
-    s3.phase = s2.phase ∧
-    List.Perm resR.2 pIn ∧
-    AllZero resR.2 s3.basis ∧
-    (∀ q ∈ slice Wlo 0 65, s3.basis q = s0.basis q) ∧
-    ∀ q, q ∉ slice Wlo 0 65 ++ [kbh32] → s3.basis q = s2.basis q
 
 end ECDSAAdd.Entrant.W4_Toom4_Sem7b
 end
@@ -5175,9 +5163,6 @@ def borrowChainFwdCnt (aLen bLen : Nat) : Nat → Bool → Counts
       let nextBin := decide (0 < n)
       (prePost.add body).add (borrowChainFwdCnt (aLen - 1) (bLen - 1) n nextBin)
 
-private theorem match_cons_eq_head? (ds : List Wire) :
-    (match ds with | d' :: _ => some d' | [] => none) = ds.head? := by
-  cases ds <;> rfl
 
 private theorem borrowFwdStep_stat {U : List Wire} (A B : List Wire) (bin : Option Wire) (bOut : Wire) :
     CtxOK U (A ++ B ++ [bOut] ++ optL bin) →
@@ -9734,8 +9719,6 @@ def cuccaroLtCtrlHybridAuxCnt : Nat → Nat → Counts
       if n + 1 ≤ k then gidneyLtCtrlTopCnt (n + 1)
       else (⟨2, 0, 6⟩ : Counts).add (cuccaroLtCtrlHybridAuxCnt n k)
 
-def cuccaroLtCtrlHybridCnt (n k : Nat) : Counts :=
-  ((⟨0, 0, n⟩ : Counts).add (cuccaroLtCtrlHybridAuxCnt n k)).add ⟨0, 0, n⟩
 
 def cuccaroAddCtrlHybrid0Cnt : Nat → Nat → Counts
   | 0, _ => Counts.zero
@@ -22892,17 +22875,9 @@ def Form.eval (f : Form) (v1 v2 : Bool) : Bool := f.1 ^^ (f.2.1 && v1) ^^ (f.2.2
 def Form.xor (f g : Form) : Form := (f.1 ^^ g.1, f.2.1 ^^ g.2.1, f.2.2 ^^ g.2.2)
 def Form.flip (f : Form) : Form := (!f.1, f.2.1, f.2.2)
 def zeroF : Form := (false, false, false)
-def oneF : Form := (true, false, false)
 
-theorem Form.eval_xor (f g : Form) (v1 v2 : Bool) :
-    (Form.xor f g).eval v1 v2 = (f.eval v1 v2 ^^ g.eval v1 v2) := by
-  revert f g v1 v2; decide
 
-theorem Form.eval_flip (f : Form) (v1 v2 : Bool) : (Form.flip f).eval v1 v2 = !f.eval v1 v2 := by
-  revert f v1 v2; decide
 
-theorem zeroF_eval (v1 v2 : Bool) : zeroF.eval v1 v2 = false := by revert v1 v2; decide
-theorem oneF_eval (v1 v2 : Bool) : oneF.eval v1 v2 = true := by revert v1 v2; decide
 
 structure Env where
   k : Nat
@@ -22984,39 +22959,13 @@ def rk : Option Form → Option Form → RK
   | some fa, some fb => bif formEq fa fb then .copyA else bif formEq fa (Form.flip fb) then .zero else .keep
   | _, _ => .keep
 
-def compat : Option Form → Bool → Bool → Bool → Bool
-  | none, _, _, _ => true
-  | some f, v, v1, v2 => v == f.eval v1 v2
 
-theorem rk_zero_sem : ∀ (oa ob : Option (Bool × Bool × Bool)) (va vb v1 v2 : Bool), rk oa ob = .zero →
-    compat oa va v1 v2 = true → compat ob vb v1 v2 = true → (va && vb) = false := by
-  decide
 
-theorem rk_copyA_sem : ∀ (oa ob : Option (Bool × Bool × Bool)) (va vb v1 v2 : Bool), rk oa ob = .copyA →
-    compat oa va v1 v2 = true → compat ob vb v1 v2 = true → (va && vb) = va := by
-  decide
 
-theorem rk_copyB_sem : ∀ (oa ob : Option (Bool × Bool × Bool)) (va vb v1 v2 : Bool), rk oa ob = .copyB →
-    compat oa va v1 v2 = true → compat ob vb v1 v2 = true → (va && vb) = vb := by
-  decide
 
-theorem compat_of_sound {v1 v2 : Bool} {e : Env} {s : State} (h : Sound v1 v2 e s) (w : Wire) :
-    compat (e.get w) (s.basis w) v1 v2 = true := by
-  cases hg : e.get w with
-  | none => rfl
-  | some f => simp only [compat, h w f hg, beq_self_eq_true]
 
-theorem rk_zero {v1 v2 : Bool} {e : Env} {s : State} (h : Sound v1 v2 e s) {a b : Wire}
-    (hk : rk (e.get a) (e.get b) = .zero) : (s.basis a && s.basis b) = false :=
-  rk_zero_sem _ _ _ _ v1 v2 hk (compat_of_sound h a) (compat_of_sound h b)
 
-theorem rk_copyA {v1 v2 : Bool} {e : Env} {s : State} (h : Sound v1 v2 e s) {a b : Wire}
-    (hk : rk (e.get a) (e.get b) = .copyA) : (s.basis a && s.basis b) = s.basis a :=
-  rk_copyA_sem _ _ _ _ v1 v2 hk (compat_of_sound h a) (compat_of_sound h b)
 
-theorem rk_copyB {v1 v2 : Bool} {e : Env} {s : State} (h : Sound v1 v2 e s) {a b : Wire}
-    (hk : rk (e.get a) (e.get b) = .copyB) : (s.basis a && s.basis b) = s.basis b :=
-  rk_copyB_sem _ _ _ _ v1 v2 hk (compat_of_sound h a) (compat_of_sound h b)
 
 /-- Effect of `t ^= x` on the environment. -/
 def cxEff (e : Env) (x t : Wire) : Env :=
@@ -23042,91 +22991,8 @@ def next (e : Env) : Instr → Env
       | some _ => e.set t none
   | .measureX t _ _ => e.set t (some zeroF)
 
-private theorem sound_update (v1 v2 : Bool) (e e' : Env) (s : State) (t : Wire) (bv : Bool)
-    (h : Sound v1 v2 e s)
-    (hother : ∀ q, q ≠ t → e'.get q = e.get q)
-    (ht : ∀ f, e'.get t = some f → bv = f.eval v1 v2) :
-    Sound v1 v2 e' ⟨s.phase, writeBit s.basis t bv⟩ := by
-  intro q f hq
-  by_cases hqt : q = t
-  · subst hqt
-    simp only [writeBit, Function.update_self]
-    exact ht f hq
-  · simp only [writeBit, Function.update_of_ne hqt]
-    exact h q f (by rw [← hother q hqt]; exact hq)
 
-private theorem cxEff_sound (v1 v2 : Bool) (e : Env) (s : State) (x t : Wire)
-    (h : Sound v1 v2 e s) :
-    Sound v1 v2 (cxEff e x t) ⟨s.phase, writeBit s.basis t (s.basis t ^^ s.basis x)⟩ := by
-  unfold cxEff
-  split
-  · rename_i ft fx hft hfx
-    apply sound_update v1 v2 e _ s t _ h
-    · intro q hq; rw [Env.get_set, if_neg hq]
-    · intro f hf
-      rw [Env.get_set, if_pos rfl] at hf
-      cases hf
-      rw [Form.eval_xor, h t ft hft, h x fx hfx]
-  · rename_i hnone
-    apply sound_update v1 v2 e e s t _ h (fun _ _ => rfl)
-    intro f hf; rw [hnone] at hf; cases hf
-  · apply sound_update v1 v2 e _ s t _ h
-    · intro q hq; rw [Env.get_set, if_neg hq]
-    · intro f hf; rw [Env.get_set, if_pos rfl] at hf; cases hf
 
-theorem next_sound (v1 v2 : Bool) (e : Env) (i : Instr) (s : State) (m : List Bool)
-    (h : Sound v1 v2 e s) : Sound v1 v2 (next e i) (run [i] m s) := by
-  cases i with
-  | X t =>
-    simp only [run, next]
-    split
-    · rename_i f hf
-      apply sound_update v1 v2 e _ s t _ h
-      · intro q hq; rw [Env.get_set, if_neg hq]
-      · intro g hg
-        rw [Env.get_set, if_pos rfl] at hg
-        cases hg
-        rw [Form.eval_flip, h t f hf]
-    · rename_i hnone
-      apply sound_update v1 v2 e e s t _ h (fun _ _ => rfl)
-      intro g hg; rw [hnone] at hg; cases hg
-  | CX a t =>
-    simp only [run, next]
-    exact cxEff_sound v1 v2 e s a t h
-  | CCX a b t =>
-    simp only [run, next]
-    split
-    · rename_i hk
-      have h0 := rk_zero h hk
-      rw [h0, Bool.xor_false]
-      intro q f hq
-      simp only [writeBit, Function.update_eq_self]
-      exact h q f hq
-    · rename_i hk
-      rw [rk_copyA h hk]
-      exact cxEff_sound v1 v2 e s a t h
-    · rename_i hk
-      rw [rk_copyB h hk]
-      exact cxEff_sound v1 v2 e s b t h
-    · split
-      · rename_i hnone
-        apply sound_update v1 v2 e e s t _ h (fun _ _ => rfl)
-        intro g hg; rw [hnone] at hg; cases hg
-      · apply sound_update v1 v2 e _ s t _ h
-        · intro q hq; rw [Env.get_set, if_neg hq]
-        · intro g hg; rw [Env.get_set, if_pos rfl] at hg; cases hg
-  | measureX t c0 c1 =>
-    simp only [run]
-    intro q f hq
-    simp only [measureAndCorrect, correct_basis]
-    by_cases hqt : q = t
-    · subst hqt
-      simp only [next, Env.get_set, if_true] at hq
-      cases hq
-      simp only [writeBit, Function.update_self, zeroF_eval]
-    · simp only [next, Env.get_set, if_neg hqt] at hq
-      simp only [writeBit, Function.update_of_ne hqt]
-      exact h q f hq
 
 def rewrite (e : Env) : Instr → Program
   | .CCX a b t =>
@@ -23137,72 +23003,10 @@ def rewrite (e : Env) : Instr → Program
     | .keep => [.CCX a b t]
   | i => [i]
 
-theorem rewrite_run (v1 v2 : Bool) (e : Env) (i : Instr) (s : State) (m : List Bool)
-    (h : Sound v1 v2 e s) : run (rewrite e i) m s = run [i] m s := by
-  cases i with
-  | CCX a b t =>
-    simp only [rewrite]
-    split
-    · rename_i hk
-      simp only [run, rk_zero h hk, Bool.xor_false, writeBit, Function.update_eq_self]
-    · rename_i hk
-      simp only [run, rk_copyA h hk]
-    · rename_i hk
-      simp only [run, rk_copyB h hk]
-    · rfl
-  | X _ | CX _ _ | measureX _ _ _ => rfl
 
-theorem rewrite_measurements (e : Env) (i : Instr) :
-    measurementCount (rewrite e i) = measurementCount [i] := by
-  cases i with
-  | CCX a b t => simp only [rewrite]; split <;> rfl
-  | X _ | CX _ _ | measureX _ _ _ => rfl
 
-theorem rewrite_slots (e : Env) (i : Instr) :
-    gateSlots (rewrite e i) ≤ gateSlots [i] := by
-  cases i with
-  | CCX a b t =>
-    simp only [rewrite]
-    split <;> simp [gateSlots, instructionSlots]
-  | X _ | CX _ _ | measureX _ _ _ => exact Nat.le_refl _
 
-theorem rewrite_support (e : Env) (i : Instr) :
-    wires (rewrite e i) ⊆ wires [i] := by
-  cases i with
-  | CCX a b t =>
-    simp only [rewrite]
-    split
-    · simp [wires]
-    · intro q hq
-      simp only [wires, Instr.wires, Finset.union_empty, Finset.mem_insert, Finset.mem_singleton] at hq ⊢
-      rcases hq with hq | hq <;> simp [hq]
-    · intro q hq
-      simp only [wires, Instr.wires, Finset.union_empty, Finset.mem_insert, Finset.mem_singleton] at hq ⊢
-      rcases hq with hq | hq <;> simp [hq]
-    · exact Finset.Subset.refl _
-  | X _ | CX _ _ | measureX _ _ _ => exact Finset.Subset.refl _
 
-theorem rewrite_physical (e : Env) (i : Instr) (h : GatePhysical [i]) :
-    GatePhysical (rewrite e i) := by
-  cases i with
-  | CCX a b t =>
-    have hi := h (.CCX a b t) (by simp)
-    simp only [RecordedQuantum.PhysicalInstr, ProperGate] at hi
-    simp only [rewrite]
-    split
-    · intro j hj; simp at hj
-    · intro j hj
-      simp only [List.mem_singleton] at hj
-      subst hj
-      simp only [RecordedQuantum.PhysicalInstr, ProperGate]
-      exact hi.1
-    · intro j hj
-      simp only [List.mem_singleton] at hj
-      subst hj
-      simp only [RecordedQuantum.PhysicalInstr, ProperGate]
-      exact hi.2
-    · exact h
-  | X _ | CX _ _ | measureX _ _ _ => exact h
 
 def savedI (e : Env) : Instr → Nat
   | .CCX a b _ =>
@@ -23272,13 +23076,6 @@ private theorem scan_cons (e : Env) (i : Instr) (p : Program) :
   rw [scanAux_cons, Nat.zero_add]
   exact scanAux_shift (next e i) (savedI e i) p
 
-theorem compile_measurements (e : Env) (p : Program) :
-    measurementCount (compile e p) = measurementCount p := by
-  induction p generalizing e with
-  | nil => rfl
-  | cons i p ih =>
-    simp only [compile, measurementCount_append, rewrite_measurements, ih]
-    exact (measurementCount_append [i] p).symm
 
 theorem compile_toffoli (e : Env) (p : Program) :
     toffoliCount (compile e p) + (scan e p).2 = toffoliCount p := by
@@ -23292,81 +23089,14 @@ theorem compile_toffoli (e : Env) (p : Program) :
     dsimp only
     omega
 
-theorem compile_slots (e : Env) (p : Program) :
-    gateSlots (compile e p) ≤ gateSlots p := by
-  induction p generalizing e with
-  | nil => exact Nat.le_refl _
-  | cons i p ih =>
-    have h1 := ih (next e i)
-    have h2 := rewrite_slots e i
-    have h3 : gateSlots (i :: p) = gateSlots [i] + gateSlots p := gateSlots_append [i] p
-    rw [compile, gateSlots_append, h3]
-    omega
 
-theorem compile_support (e : Env) (p : Program) :
-    wires (compile e p) ⊆ wires p := by
-  induction p generalizing e with
-  | nil => exact Finset.Subset.refl _
-  | cons i p ih =>
-    change wires (rewrite e i ++ compile (next e i) p) ⊆ wires ([i] ++ p)
-    rw [wires_append, wires_append]
-    exact Finset.union_subset_union (rewrite_support e i) (ih _)
 
-theorem compile_physical (e : Env) (p : Program) (h : GatePhysical p) :
-    GatePhysical (compile e p) := by
-  induction p generalizing e with
-  | nil => exact h
-  | cons i p ih =>
-    rw [compile, gatePhysical_append]
-    refine ⟨rewrite_physical e i (fun j hj => ?_), ih _ (fun j hj => h j (List.mem_cons_of_mem i hj))⟩
-    obtain rfl := List.mem_singleton.mp hj
-    exact h _ (by simp)
 
-theorem compile_run_sound (v1 v2 : Bool) (e : Env) (p : Program)
-    (s : State) (m : List Bool) (h : Sound v1 v2 e s) :
-    run (compile e p) m s = run p m s ∧ Sound v1 v2 (scan e p).1 (run p m s) := by
-  induction p generalizing e s m with
-  | nil => exact ⟨rfl, h⟩
-  | cons i p ih =>
-    have hrw := rewrite_run v1 v2 e i s (m.take (measurementCount [i])) h
-    have hns := next_sound v1 v2 e i s (m.take (measurementCount [i])) h
-    have hrec := ih (next e i) (run [i] (m.take (measurementCount [i])) s)
-      (m.drop (measurementCount [i])) hns
-    constructor
-    · change run (rewrite e i ++ compile (next e i) p) m s = run ([i] ++ p) m s
-      rw [run_append, run_append, rewrite_measurements, hrw]
-      exact hrec.1
-    · change Sound v1 v2 (scan e (i :: p)).1 (run ([i] ++ p) m s)
-      rw [scan_cons, run_append]
-      exact hrec.2
 
-def emptyEnv : Env := ⟨0, 0, 0, 0⟩
 
-theorem emptyEnv_sound (v1 v2 : Bool) (s : State) : Sound v1 v2 emptyEnv s := by
-  intro w f hf
-  simp [emptyEnv, Env.get, tb_eq, Nat.zero_testBit] at hf
 
-def setMany : Env → List (Wire × Form) → Env
-  | e, [] => e
-  | e, (w, f) :: l => setMany (e.set w (some f)) l
 
-theorem set_sound (v1 v2 : Bool) (e : Env) (s : State) (w : Wire) (f : Form)
-    (h : Sound v1 v2 e s) (hw : s.basis w = f.eval v1 v2) : Sound v1 v2 (e.set w (some f)) s := by
-  intro q g hq
-  rw [Env.get_set] at hq
-  by_cases hqw : q = w
-  · subst hqw; rw [if_pos rfl] at hq; cases hq; exact hw
-  · rw [if_neg hqw] at hq; exact h q g hq
 
-theorem setMany_sound (v1 v2 : Bool) (l : List (Wire × Form)) (e : Env) (s : State)
-    (h : Sound v1 v2 e s) (hl : ∀ wf ∈ l, s.basis wf.1 = wf.2.eval v1 v2) :
-    Sound v1 v2 (setMany e l) s := by
-  induction l generalizing e with
-  | nil => exact h
-  | cons wf l ih =>
-    obtain ⟨w, f⟩ := wf
-    exact ih (e.set w (some f)) (set_sound v1 v2 e s w f h (hl (w, f) (by simp)))
-      (fun x hx => hl x (List.mem_cons_of_mem _ hx))
 
 /-- A refinement that holds on the states satisfying `Pre`. -/
 structure CRefinement (Pre : State → Prop) (old new : Program) (saved : Nat) : Prop where
@@ -23380,27 +23110,7 @@ structure CRefinement (Pre : State → Prop) (old new : Program) (saved : Nat) :
 theorem CRefinement.refl (Pre : State → Prop) (p : Program) : CRefinement Pre p p 0 :=
   ⟨fun _ _ _ => rfl, rfl, by omega, le_rfl, Finset.Subset.refl _, id⟩
 
-/-- Append an unconditional tail (`u`, kept unchanged) after a conditional head. -/
-theorem CRefinement.append_tail {Pre : State → Prop} {p q : Program} {a : Nat}
-    (h : CRefinement Pre p q a) (u : Program) : CRefinement Pre (p ++ u) (q ++ u) a where
-  sameRun m s hs := by rw [run_append, run_append, h.sameM, h.sameRun _ s hs]
-  sameM := by simp only [measurementCount_append, h.sameM]
-  saveT := by simp only [toffoliCount_append]; have := h.saveT; omega
-  slots := by simp only [gateSlots_append]; exact Nat.add_le_add h.slots le_rfl
-  support := by simp only [wires_append]; exact Finset.union_subset_union h.support (Finset.Subset.refl _)
-  physical hp := by
-    rw [gatePhysical_append] at hp ⊢
-    exact ⟨h.physical hp.1, hp.2⟩
 
-theorem CRefinement.of_scan (v1 v2 : State → Bool) (e : Env) (p : Program)
-    (Pre : State → Prop) (hpre : ∀ s, Pre s → Sound (v1 s) (v2 s) e s) (saved : Nat)
-    (hsave : (scan e p).2 = saved) : CRefinement Pre p (compile e p) saved where
-  sameRun m s hs := (compile_run_sound (v1 s) (v2 s) e p s m (hpre s hs)).1
-  sameM := compile_measurements e p
-  saveT := by have := compile_toffoli e p; rw [hsave] at this; exact this
-  slots := compile_slots e p
-  support := compile_support e p
-  physical := compile_physical e p
 
 /-- A refinement valid on states matching `eIn` (for any parameters), ending in states matching `eOut`. -/
 structure RefA (eIn eOut : Env) (old new : Program) (saved : Nat) : Prop where
@@ -23412,21 +23122,6 @@ structure RefA (eIn eOut : Env) (old new : Program) (saved : Nat) : Prop where
   support : wires new ⊆ wires old
   physical : GatePhysical old → GatePhysical new
 
-theorem RefA.of_scan (eIn eOut : Env) (p : Program) (saved : Nat) (h : scan eIn p = (eOut, saved)) :
-    RefA eIn eOut p (compile eIn p) saved where
-  sameRun v1 v2 m s hs := (compile_run_sound v1 v2 eIn p s m hs).1
-  postSound v1 v2 m s hs := by
-    have h2 := (compile_run_sound v1 v2 eIn p s m hs).2
-    rw [h] at h2
-    exact h2
-  sameM := compile_measurements eIn p
-  saveT := by
-    have ht := compile_toffoli eIn p
-    rw [h] at ht
-    exact ht
-  slots := compile_slots eIn p
-  support := compile_support eIn p
-  physical := compile_physical eIn p
 
 theorem RefA.append {e0 e1 e2 : Env} {p q u v : Program} {a b : Nat}
     (h1 : RefA e0 e1 p q a) (h2 : RefA e1 e2 u v b) : RefA e0 e2 (p ++ u) (q ++ v) (a + b) where
@@ -23452,10 +23147,6 @@ theorem RefA.append {e0 e1 e2 : Env} {p q u v : Program} {a b : Nat}
     rw [gatePhysical_append] at hp ⊢
     exact ⟨h1.physical hp.1, h2.physical hp.2⟩
 
-theorem RefA.to_cref {eIn eOut : Env} {p q : Program} {saved : Nat} (h : RefA eIn eOut p q saved)
-    (v1 v2 : State → Bool) (Pre : State → Prop) (hpre : ∀ s, Pre s → Sound (v1 s) (v2 s) eIn s) :
-    CRefinement Pre p q saved :=
-  ⟨fun m s hs => h.sameRun (v1 s) (v2 s) m s (hpre s hs), h.sameM, h.saveT, h.slots, h.support, h.physical⟩
 
 end ECDSAAdd.Entrant.KnownAff2
 
@@ -28544,7 +28235,6 @@ def ptriNoTopFullHeldClear (xs dstFrom1 pool : List Wire) : Program :=
       row0InitLoop c0 rest0 (dstFrom1.take k0)
   | _ => []
 
-def ptriNoTopFullHeld_poolUsed (k : Nat) : Nat := triCarryNeed (k - 2)
 
 theorem ptriNoTopFullHeldMake_counts (xs dstFrom1 pool : List Wire)
     (hge : 3 ≤ xs.length) (hdst : dstFrom1.length = 2 * xs.length - 2)
@@ -29905,104 +29595,6 @@ theorem addGidney_subGidney_cout_cancel (A B cs : List Wire) (co : Wire)
         · exact regValue_inj B _ _ hB2 w hw
         · rw [hout2 w (by simp [hw, hwc]), ht1_out w hwc, hout1 w (by simp [hw, hwc])]
 
-theorem addGidney_subGidney_cin_cout_cancel (A B cs : List Wire) (ci co : Wire)
-    (hnd : (A ++ B ++ cs ++ [ci, co]).Nodup)
-    (hBne : B ≠ []) (hAB : A.length ≤ B.length) (hcs : B.length - 1 ≤ cs.length)
-    (s : State) (m1 m2 : List Bool) (hcs0 : AllZero cs s.basis) (hco0 : s.basis co = false) :
-    run (subGidney A B cs (some ci) (some co)) m2 (run (addGidney A B cs (some ci) (some co)) m1 s) = s := by
-  have hnd' : (A ++ B ++ cs ++ (some ci).toList ++ (some co).toList).Nodup := by
-    simpa only [Option.toList_some, List.append_assoc, List.singleton_append] using hnd
-  have hdisj_Bco : ∀ w ∈ A ++ cs ++ [ci], w ∉ B ++ [co] := by
-    intro w hw hB
-    have hperm : List.Perm ((A ++ cs ++ [ci]) ++ (B ++ [co])) (A ++ B ++ cs ++ [ci, co]) := by
-      rw [List.perm_iff_count]; intro u; simp only [List.count_append, List.count_cons, List.count_nil]; omega
-    exact (List.nodup_append.mp (hperm.nodup_iff.mpr hnd)).2.2 w hw w hB rfl
-  set s1 := run (addGidney A B cs (some ci) (some co)) m1 s
-  obtain ⟨hp1, hval1, hout1⟩ := addGidney_spec A B cs (some ci) (some co) hnd' hBne hAB hcs s m1 hcs0
-    (fun c hc => by injection hc with hc; subst hc; exact hco0)
-  dsimp only at hval1
-  change regValue B s1.basis + 2 ^ B.length * b2n (s1.basis co) =
-    regValue B s.basis + regValue A s.basis + b2n (s.basis ci) at hval1
-  have hs1_cs0 : AllZero cs s1.basis := fun w hw =>
-    (hout1 w (by simpa using hdisj_Bco w (by simp [hw]))).trans (hcs0 w hw)
-  have hs1_A : regValue A s1.basis = regValue A s.basis :=
-    regValue_congr A _ _ (fun w hw => hout1 w (by simpa using hdisj_Bco w (by simp [hw])))
-  have hs1_ci : s1.basis ci = s.basis ci :=
-    hout1 ci (by simpa using hdisj_Bco ci (by simp))
-  have hot : OnlyTarget co (subGidney A B cs (some ci) (some co)) := subGidney_onlyTarget_cout A B cs (some ci) co hnd'
-  have hltA : regValue A s.basis < 2 ^ B.length :=
-    lt_of_lt_of_le (regValue_lt A s.basis) (Nat.pow_le_pow_right (by decide) hAB)
-  have hltB : regValue B s.basis < 2 ^ B.length := regValue_lt B s.basis
-  have hltB1 : regValue B s1.basis < 2 ^ B.length := regValue_lt B s1.basis
-  have hltCi : b2n (s.basis ci) ≤ 1 := by cases s.basis ci <;> simp [b2n]
-  cases hco1 : s1.basis co with
-  | false =>
-    obtain ⟨hp2, hval2, hout2⟩ := subGidney_spec A B cs (some ci) (some co) hnd' hBne hAB hcs s1 m2 hs1_cs0
-      (fun c hc => by injection hc with hc; subst hc; exact hco1)
-    dsimp only at hval2
-    change regValue B (run (subGidney A B cs (some ci) (some co)) m2 s1).basis + regValue A s1.basis + b2n (s1.basis ci) =
-      regValue B s1.basis + 2 ^ B.length * b2n ((run (subGidney A B cs (some ci) (some co)) m2 s1).basis co) at hval2
-    rw [hs1_A, hs1_ci] at hval2
-    simp only [hco1, b2n, Bool.false_eq_true, ↓reduceIte, Nat.mul_zero, Nat.add_zero] at hval1
-    have hco2 : (run (subGidney A B cs (some ci) (some co)) m2 s1).basis co = false := by
-      cases h : (run (subGidney A B cs (some ci) (some co)) m2 s1).basis co
-      · rfl
-      · simp [h, b2n] at hval2; have := regValue_lt B (run (subGidney A B cs (some ci) (some co)) m2 s1).basis; omega
-    have hB2 : regValue B (run (subGidney A B cs (some ci) (some co)) m2 s1).basis = regValue B s.basis := by
-      simp [hco2, b2n] at hval2; omega
-    apply OptSquareCore.state_ext
-    · exact hp2.trans hp1
-    · intro w
-      by_cases hw : w ∈ B
-      · exact regValue_inj B _ _ hB2 w hw
-      · by_cases hwc : w = co
-        · subst hwc; exact hco2.trans hco0.symm
-        · rw [hout2 w (by simp [hw, hwc]), hout1 w (by simp [hw, hwc])]
-  | true =>
-    set t1 := flipState co s1
-    have ht1_co : t1.basis co = false := by simp [t1, flipState, writeBit_self, hco1]
-    have hco_not_ABcsci : co ∉ A ++ B ++ cs ++ [ci] := by
-      intro hm
-      have hnd2 : ((A ++ B ++ cs ++ [ci]) ++ [co]).Nodup := by
-        simpa only [List.append_assoc, List.singleton_append] using hnd
-      exact (List.nodup_append.mp hnd2).2.2 co hm co (List.mem_singleton_self _) rfl
-    have ht1_out : ∀ w, w ≠ co → t1.basis w = s1.basis w := fun w hw => by
-      simp [t1, flipState, writeBit_ne _ hw]
-    have ht1_cs0 : AllZero cs t1.basis := fun w hw =>
-      (ht1_out w (fun he => hco_not_ABcsci (by rw [← he]; simp [hw]))).trans (hs1_cs0 w hw)
-    have ht1_A : regValue A t1.basis = regValue A s.basis :=
-      (regValue_congr A _ _ (fun w hw => ht1_out w (fun he => hco_not_ABcsci (by rw [← he]; simp [hw])))).trans hs1_A
-    have ht1_B : regValue B t1.basis = regValue B s1.basis :=
-      regValue_congr B _ _ (fun w hw => ht1_out w (fun he => hco_not_ABcsci (by rw [← he]; simp [hw])))
-    have ht1_ci : t1.basis ci = s.basis ci :=
-      (ht1_out ci (fun he => hco_not_ABcsci (by rw [← he]; simp))).trans hs1_ci
-    have hrun_eq : run (subGidney A B cs (some ci) (some co)) m2 s1 =
-        flipState co (run (subGidney A B cs (some ci) (some co)) m2 t1) := by
-      have := run_flip_onlyTarget co (subGidney A B cs (some ci) (some co)) hot m2 t1
-      rwa [flipState_inv co s1] at this
-    rw [hrun_eq]
-    obtain ⟨hp2, hval2, hout2⟩ := subGidney_spec A B cs (some ci) (some co) hnd' hBne hAB hcs t1 m2 ht1_cs0
-      (fun c hc => by injection hc with hc; subst hc; exact ht1_co)
-    dsimp only at hval2
-    change regValue B (run (subGidney A B cs (some ci) (some co)) m2 t1).basis + regValue A t1.basis + b2n (t1.basis ci) =
-      regValue B t1.basis + 2 ^ B.length * b2n ((run (subGidney A B cs (some ci) (some co)) m2 t1).basis co) at hval2
-    rw [ht1_A, ht1_B, ht1_ci] at hval2
-    simp only [hco1, b2n, ↓reduceIte, Nat.mul_one] at hval1
-    have hco2 : (run (subGidney A B cs (some ci) (some co)) m2 t1).basis co = true := by
-      cases h : (run (subGidney A B cs (some ci) (some co)) m2 t1).basis co
-      · simp [h, b2n] at hval2; omega
-      · rfl
-    have hB2 : regValue B (run (subGidney A B cs (some ci) (some co)) m2 t1).basis = regValue B s.basis := by
-      simp [hco2, b2n] at hval2; omega
-    apply OptSquareCore.state_ext
-    · exact hp2.trans hp1
-    · intro w
-      by_cases hwc : w = co
-      · subst hwc; simp [flipState, writeBit_self, hco2, hco0]
-      · simp only [flipState, writeBit_ne _ hwc]
-        by_cases hw : w ∈ B
-        · exact regValue_inj B _ _ hB2 w hw
-        · rw [hout2 w (by simp [hw, hwc]), ht1_out w hwc, hout1 w (by simp [hw, hwc])]
 
 /-! ### Single-Row Unheld Triangular Squarer (`triRowsSkipMake` / `ptriOptMake`) -/
 
@@ -49498,9 +49090,2275 @@ def squareOpt (k : Fp) : Program :=
     SquareOdd.fanY ++
     W4_Q1518_SquareB.routed24 (k + ((ControlLoan1589BFFold.K : Fp) + (foldDelta : Fp)))
 
-theorem squareOpt_oddNC (k : Fp) : SqOddContract.SquareOddNC (squareOpt k) k :=
-  W4_Toom4_Outer.squareToom4_oddNC_gen coreO24_Opt coreO24_Opt_spec k
 
 end ECDSAAdd.Entrant.OptSquare
 
+end
+
+
+section
+-- OptSquareKnown: known-control Toffolis at the start of the forward interpolation
+set_option autoImplicit false
+
+/-!
+# `OptSquareKnown`: known-control Toffolis at the start of the forward interpolation
+
+After `OptSquare.leavesMakeOpt` the free pool `OptSquare.toom4P37` is clean, `toom4LeafRegs.r3` and
+`toom4LeafRegs.r4` hold squares of odd numbers (low bits `true, false, false`), and `toom4LeafRegs.r1`,
+`toom4LeafRegs.r2` hold the squares of `y0 + y1 + y2 + y3` and `|y0 + y2 - y1 - y3|`: bit 1 of both is clear and
+their bits 0 are equal, because the two roots have the same parity (`OptSquare.toom4LeavesMakeOpt_spec`).
+`KnownTabL` tracks, for a list of wires, a truth table over the assignments of symbols (here one symbol, the
+common bit 0 of `r1` and `r2`), so that equal and complementary wires are known as such. A Toffoli is removed
+when the conjunction of its controls is identically false, and becomes a `CX` when one control is identically
+true or implies the other. From fourteen tables at the start of the middle stages this removes nine Toffolis
+among the first 3,845 instructions of `OptSquare.OptSquareMidCut.midOpt` (`cutK`): the run is the same from every
+state that satisfies the `CoreToom4Spec` precondition.
+-/
+
+namespace ECDSAAdd.Entrant.KnownTabL
+
+open ECDSAAdd Arithmetic Challenge
+
+/-- Table of `w` in a list of tracked wires with their tables: bit `j` of a table is the value of the wire
+    under the `j`-th assignment of the symbols. -/
+def getT : List Wire → List (Option Nat) → Wire → Option Nat
+  | t :: T, v :: vs, w => if w == t then v else getT T vs w
+  | _, _, _ => none
+
+def setT : List Wire → List (Option Nat) → Wire → Option Nat → List (Option Nat)
+  | t :: T, x :: vs, w, v => (if w == t then v else x) :: setT T vs w v
+  | _, vs, _, _ => vs
+
+def MatchesT (j : Nat) : Option Nat → Bool → Prop
+  | none, _ => True
+  | some tb, x => tb.testBit j = x
+
+def SoundT (j : Nat) (T : List Wire) (e : List (Option Nat)) (s : State) : Prop :=
+  ∀ q, MatchesT j (getT T e q) (s.basis q)
+
+theorem getT_setT_ne (T : List Wire) (vs : List (Option Nat)) (w q : Wire) (v : Option Nat)
+    (h : q ≠ w) : getT T (setT T vs w v) q = getT T vs q := by
+  induction T generalizing vs with
+  | nil => cases vs <;> rfl
+  | cons t T ih =>
+    cases vs with
+    | nil => rfl
+    | cons x vs =>
+      simp only [setT, getT]
+      by_cases hq : q = t
+      · subst hq
+        have hw : (w == q) = false := by simpa using Ne.symm h
+        simp only [hw, beq_self_eq_true, if_true]
+        rfl
+      · have hq' : (q == t) = false := by simpa using hq
+        simp only [hq']
+        exact ih vs
+
+theorem getT_setT_self (T : List Wire) (vs : List (Option Nat)) (w : Wire) (v : Option Nat) :
+    getT T (setT T vs w v) w = v ∨ getT T (setT T vs w v) w = none := by
+  induction T generalizing vs with
+  | nil => right; cases vs <;> rfl
+  | cons t T ih =>
+    cases vs with
+    | nil => right; rfl
+    | cons x vs =>
+      simp only [setT, getT]
+      by_cases hw : w = t
+      · subst hw
+        left
+        simp only [beq_self_eq_true, if_true]
+      · have hw' : (w == t) = false := by simpa using hw
+        simp only [hw']
+        exact ih vs
+
+theorem soundT_set (j : Nat) (T : List Wire) (e : List (Option Nat)) (t : Wire) (v : Option Nat)
+    (b : BasisState) (ph ph' : Bool) (x : Bool)
+    (h : SoundT j T e ⟨ph, b⟩) (hv : MatchesT j v x) :
+    SoundT j T (setT T e t v) ⟨ph', writeBit b t x⟩ := by
+  intro q
+  by_cases hqt : q = t
+  · subst hqt
+    have hx : writeBit b q x q = x := by simp [writeBit]
+    show MatchesT j (getT T (setT T e q v) q) (writeBit b q x q)
+    rw [hx]
+    rcases getT_setT_self T e q v with h1 | h1 <;> rw [h1]
+    · exact hv
+    · trivial
+  · have hx : writeBit b t x q = b q := by simp [writeBit, Function.update_of_ne hqt]
+    show MatchesT j (getT T (setT T e t v) q) (writeBit b t x q)
+    rw [hx, getT_setT_ne T e t q v hqt]
+    exact h q
+
+def txor : Option Nat → Option Nat → Option Nat
+  | some a, some b => some (a ^^^ b)
+  | _, _ => none
+
+def tand : Option Nat → Option Nat → Option Nat
+  | some a, some b => some (a &&& b)
+  | some a, none => if a == 0 then some 0 else none
+  | none, some b => if b == 0 then some 0 else none
+  | none, none => none
+
+def tnot (full : Nat) : Option Nat → Option Nat
+  | some a => some (a ^^^ full)
+  | none => none
+
+theorem txor_sound (j : Nat) (a b : Option Nat) (x y : Bool) (ha : MatchesT j a x) (hb : MatchesT j b y) :
+    MatchesT j (txor a b) (x ^^ y) := by
+  cases a with
+  | none => trivial
+  | some a =>
+    cases b with
+    | none => trivial
+    | some b =>
+      change (a ^^^ b).testBit j = (x ^^ y)
+      change a.testBit j = x at ha
+      change b.testBit j = y at hb
+      rw [Nat.testBit_xor, ha, hb]
+
+theorem tand_sound (j : Nat) (a b : Option Nat) (x y : Bool) (ha : MatchesT j a x) (hb : MatchesT j b y) :
+    MatchesT j (tand a b) (x && y) := by
+  cases a with
+  | none =>
+    cases b with
+    | none => trivial
+    | some b =>
+      change b.testBit j = y at hb
+      by_cases h0 : b = 0
+      · subst h0
+        have hy : y = false := by rw [← hb]; simp
+        subst hy
+        change (0 : Nat).testBit j = (x && false)
+        simp
+      · have h0' : (b == 0) = false := by simpa using h0
+        simp only [tand, h0']
+        trivial
+  | some a =>
+    change a.testBit j = x at ha
+    cases b with
+    | none =>
+      by_cases h0 : a = 0
+      · subst h0
+        have hx : x = false := by rw [← ha]; simp
+        subst hx
+        change (0 : Nat).testBit j = (false && y)
+        simp
+      · have h0' : (a == 0) = false := by simpa using h0
+        simp only [tand, h0']
+        trivial
+    | some b =>
+      change b.testBit j = y at hb
+      change (a &&& b).testBit j = (x && y)
+      rw [Nat.testBit_and, ha, hb]
+
+theorem tnot_sound (j full : Nat) (hf : full.testBit j = true) (a : Option Nat) (x : Bool)
+    (ha : MatchesT j a x) : MatchesT j (tnot full a) (!x) := by
+  cases a with
+  | none => trivial
+  | some a =>
+    change a.testBit j = x at ha
+    change (a ^^^ full).testBit j = !x
+    rw [Nat.testBit_xor, ha, hf]
+    cases x <;> rfl
+
+def nextT (full : Nat) (T : List Wire) (e : List (Option Nat)) : Instr → List (Option Nat)
+  | .X t => setT T e t (tnot full (getT T e t))
+  | .CX a t => setT T e t (txor (getT T e t) (getT T e a))
+  | .CCX a b t => setT T e t (txor (getT T e t) (tand (getT T e a) (getT T e b)))
+  | .measureX t _ _ => setT T e t (some 0)
+
+theorem nextT_sound (j full : Nat) (hf : full.testBit j = true) (T : List Wire) (e : List (Option Nat))
+    (i : Instr) (s : State) (m : List Bool) (h : SoundT j T e s) :
+    SoundT j T (nextT full T e i) (run [i] m s) := by
+  obtain ⟨ph, b⟩ := s
+  cases i with
+  | X t => exact soundT_set j T e t _ b ph ph _ h (tnot_sound j full hf _ _ (h t))
+  | CX a t => exact soundT_set j T e t _ b ph ph _ h (txor_sound j _ _ _ _ (h t) (h a))
+  | CCX a c t =>
+    exact soundT_set j T e t _ b ph ph _ h
+      (txor_sound j _ _ _ _ (h t) (tand_sound j _ _ _ _ (h a) (h c)))
+  | measureX t c0 c1 =>
+    simp only [run, measureAndCorrect]
+    have hb : (correct (if m.headD false then c1 else c0)
+        ⟨ph ^^ (m.headD false && b t), writeBit b t false⟩).basis = writeBit b t false := correct_basis _ _
+    intro q
+    have hq := soundT_set j T e t (some 0) b ph ph false h (by change (0 : Nat).testBit j = false; simp) q
+    change MatchesT j _ ((correct _ _).basis q)
+    rw [hb]
+    exact hq
+
+def isVal : Option Nat → Nat → Bool
+  | some x, y => x == y
+  | none, _ => false
+
+/-- A Toffoli under tables `oa`, `ob` of its controls: removed when the conjunction is identically false,
+    a `CX` when one control is identically true or implies the other. -/
+def rewT (full : Nat) (oa ob : Option Nat) (a b t : Wire) : Program :=
+  match tand oa ob with
+  | some r =>
+      if r == 0 then []
+      else if isVal oa full then [.CX b t]
+      else if isVal ob full then [.CX a t]
+      else if isVal oa r then [.CX a t]
+      else if isVal ob r then [.CX b t]
+      else [.CCX a b t]
+  | none =>
+      if isVal oa full then [.CX b t]
+      else if isVal ob full then [.CX a t]
+      else [.CCX a b t]
+
+def rewI (full : Nat) (T : List Wire) (e : List (Option Nat)) : Instr → Program
+  | .CCX a b t => rewT full (getT T e a) (getT T e b) a b t
+  | i => [i]
+
+theorem isVal_eq {o : Option Nat} {y : Nat} (h : isVal o y = true) : o = some y := by
+  cases o with
+  | none => exact absurd h (by simp [isVal])
+  | some x => simp only [isVal, beq_iff_eq] at h; rw [h]
+
+theorem rewT_cases (full : Nat) (oa ob : Option Nat) (a b t : Wire) :
+    (rewT full oa ob a b t = [] ∧ tand oa ob = some 0) ∨
+    (rewT full oa ob a b t = [.CX b t] ∧ oa = some full) ∨
+    (rewT full oa ob a b t = [.CX a t] ∧ ob = some full) ∨
+    (rewT full oa ob a b t = [.CX a t] ∧ tand oa ob = oa ∧ oa ≠ none) ∨
+    (rewT full oa ob a b t = [.CX b t] ∧ tand oa ob = ob ∧ ob ≠ none) ∨
+    rewT full oa ob a b t = [.CCX a b t] := by
+  unfold rewT
+  cases hr : tand oa ob with
+  | none =>
+    dsimp only
+    by_cases h1 : isVal oa full = true
+    · rw [if_pos h1]; exact Or.inr (Or.inl ⟨rfl, isVal_eq h1⟩)
+    · rw [if_neg h1]
+      by_cases h2 : isVal ob full = true
+      · rw [if_pos h2]; exact Or.inr (Or.inr (Or.inl ⟨rfl, isVal_eq h2⟩))
+      · rw [if_neg h2]; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
+  | some r =>
+    dsimp only
+    by_cases h0 : (r == 0) = true
+    · rw [if_pos h0]
+      left
+      rw [beq_iff_eq] at h0
+      rw [h0]; exact ⟨rfl, rfl⟩
+    · rw [if_neg h0]
+      by_cases h1 : isVal oa full = true
+      · rw [if_pos h1]; exact Or.inr (Or.inl ⟨rfl, isVal_eq h1⟩)
+      · rw [if_neg h1]
+        by_cases h2 : isVal ob full = true
+        · rw [if_pos h2]; exact Or.inr (Or.inr (Or.inl ⟨rfl, isVal_eq h2⟩))
+        · rw [if_neg h2]
+          by_cases h3 : isVal oa r = true
+          · rw [if_pos h3]
+            have h := isVal_eq h3
+            exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, h.symm, by rw [h]; exact Option.some_ne_none r⟩)))
+          · rw [if_neg h3]
+            by_cases h4 : isVal ob r = true
+            · rw [if_pos h4]
+              have h := isVal_eq h4
+              exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, h.symm, by rw [h]; exact Option.some_ne_none r⟩))))
+            · rw [if_neg h4]; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
+
+theorem rewT_run (j full : Nat) (hf : full.testBit j = true) (oa ob : Option Nat) (a b t : Wire)
+    (s : State) (m : List Bool) (ha : MatchesT j oa (s.basis a)) (hb : MatchesT j ob (s.basis b)) :
+    run (rewT full oa ob a b t) m s = run [.CCX a b t] m s := by
+  have hand := tand_sound j oa ob _ _ ha hb
+  obtain ⟨ph, bs⟩ := s
+  rcases rewT_cases full oa ob a b t with ⟨h, h0⟩ | ⟨h, h1⟩ | ⟨h, h1⟩ | ⟨h, h1, h2⟩ | ⟨h, h1, h2⟩ | h <;> rw [h]
+  · rw [h0] at hand
+    change (0 : Nat).testBit j = (bs a && bs b) at hand
+    simp only [Nat.zero_testBit] at hand
+    simp only [run, ← hand, Bool.xor_false, writeBit, Function.update_eq_self]
+  · rw [h1] at ha
+    change full.testBit j = bs a at ha
+    rw [hf] at ha
+    simp only [run, ← ha, Bool.true_and]
+  · rw [h1] at hb
+    change full.testBit j = bs b at hb
+    rw [hf] at hb
+    simp only [run, ← hb, Bool.and_true]
+  · rw [h1] at hand
+    cases oa with
+    | none => exact absurd rfl h2
+    | some ta =>
+      change ta.testBit j = bs a at ha
+      change ta.testBit j = (bs a && bs b) at hand
+      simp only [run, ← hand, ha]
+  · rw [h1] at hand
+    cases ob with
+    | none => exact absurd rfl h2
+    | some tb =>
+      change tb.testBit j = bs b at hb
+      change tb.testBit j = (bs a && bs b) at hand
+      simp only [run, ← hand, hb]
+
+theorem rewI_run (j full : Nat) (hf : full.testBit j = true) (T : List Wire) (e : List (Option Nat))
+    (i : Instr) (s : State) (m : List Bool) (h : SoundT j T e s) :
+    run (rewI full T e i) m s = run [i] m s := by
+  cases i with
+  | CCX a b t => exact rewT_run j full hf _ _ a b t s m (h a) (h b)
+  | X t | CX a t | measureX t _ _ => rfl
+
+theorem rewI_measurements (full : Nat) (T : List Wire) (e : List (Option Nat)) (i : Instr) :
+    measurementCount (rewI full T e i) = measurementCount [i] := by
+  cases i with
+  | CCX a b t =>
+    rcases rewT_cases full (getT T e a) (getT T e b) a b t with
+      ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | h <;> simp only [rewI, h] <;> rfl
+  | X t | CX a t | measureX t _ _ => rfl
+
+/-- Toffolis saved on one instruction. -/
+def savedTI (full : Nat) (T : List Wire) (e : List (Option Nat)) : Instr → Nat
+  | .CCX a b t =>
+    match rewT full (getT T e a) (getT T e b) a b t with
+    | [.CCX _ _ _] => 0
+    | _ => 1
+  | _ => 0
+
+theorem savedTI_eq (full : Nat) (T : List Wire) (e : List (Option Nat)) (i : Instr) :
+    toffoliCount (rewI full T e i) + savedTI full T e i = toffoliCount [i] := by
+  cases i with
+  | CCX a b t =>
+    rcases rewT_cases full (getT T e a) (getT T e b) a b t with
+      ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | h <;> simp only [rewI, savedTI, h] <;> rfl
+  | X t | CX a t | measureX t _ _ => rfl
+
+theorem rewI_slots (full : Nat) (T : List Wire) (e : List (Option Nat)) (i : Instr) :
+    gateSlots (rewI full T e i) ≤ gateSlots [i] := by
+  cases i with
+  | CCX a b t =>
+    rcases rewT_cases full (getT T e a) (getT T e b) a b t with
+      ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | h <;> simp only [rewI, h] <;>
+      simp [Challenge.gateSlots, Challenge.instructionSlots]
+  | X t | CX a t | measureX t _ _ => exact Nat.le_refl _
+
+theorem rewI_support (full : Nat) (T : List Wire) (e : List (Option Nat)) (i : Instr) :
+    wires (rewI full T e i) ⊆ wires [i] := by
+  cases i with
+  | CCX a b t =>
+    rcases rewT_cases full (getT T e a) (getT T e b) a b t with
+      ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | h <;> simp only [rewI, h] <;> intro w hw <;>
+      simp only [wires, Instr.wires, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton,
+        Finset.notMem_empty] at hw ⊢ <;> tauto
+  | X t | CX a t | measureX t _ _ => exact Finset.Subset.refl _
+
+theorem rewI_physical (full : Nat) (T : List Wire) (e : List (Option Nat)) (i : Instr)
+    (h : GatePhysical [i]) : GatePhysical (rewI full T e i) := by
+  cases i with
+  | CCX a b t =>
+    have hccx := h (.CCX a b t) (by simp)
+    change a ≠ t ∧ b ≠ t at hccx
+    rcases rewT_cases full (getT T e a) (getT T e b) a b t with
+      ⟨h', _⟩ | ⟨h', _⟩ | ⟨h', _⟩ | ⟨h', _⟩ | ⟨h', _⟩ | h' <;> simp only [rewI, h'] <;> intro i hi
+    · simp at hi
+    · obtain rfl := List.mem_singleton.mp hi; exact hccx.2
+    · obtain rfl := List.mem_singleton.mp hi; exact hccx.1
+    · obtain rfl := List.mem_singleton.mp hi; exact hccx.1
+    · obtain rfl := List.mem_singleton.mp hi; exact hccx.2
+    · exact h i hi
+  | X t | CX a t | measureX t _ _ => exact h
+
+def compileT (full : Nat) (T : List Wire) : List (Option Nat) → Program → Program
+  | _, [] => []
+  | e, i :: p => rewI full T e i ++ compileT full T (nextT full T e i) p
+
+/-- Evaluate every stored table before continuing, so that the kernel does not carry closures along. -/
+def forceT {α : Type} : List (Option Nat) → (List (Option Nat) → α) → α
+  | [], k => k []
+  | none :: vs, k => forceT vs fun vs' => k (none :: vs')
+  | some 0 :: vs, k => forceT vs fun vs' => k (some 0 :: vs')
+  | some (n + 1) :: vs, k => forceT vs fun vs' => k (some (n + 1) :: vs')
+
+theorem forceT_eq {α : Type} (vs : List (Option Nat)) (k : List (Option Nat) → α) :
+    forceT vs k = k vs := by
+  induction vs generalizing k with
+  | nil => rfl
+  | cons v vs ih =>
+    cases v with
+    | none => simp only [forceT, ih]
+    | some b => cases b <;> simp only [forceT, ih]
+
+/-- Number of Toffolis that `compileT` removes. -/
+def scanT (full : Nat) (T : List Wire) : List (Option Nat) → Nat → Program → Nat
+  | _, acc, [] => acc
+  | e, acc, i :: p =>
+    forceT (nextT full T e i) fun e' =>
+      match savedTI full T e i with
+      | 0 => scanT full T e' acc p
+      | s => scanT full T e' (acc + s) p
+
+theorem scanT_cons (full : Nat) (T : List Wire) (e : List (Option Nat)) (acc : Nat) (i : Instr) (p : Program) :
+    scanT full T e acc (i :: p) = scanT full T (nextT full T e i) (acc + savedTI full T e i) p := by
+  simp only [scanT, forceT_eq]
+  cases savedTI full T e i with
+  | zero => simp
+  | succ n => rfl
+
+theorem scanT_shift (full : Nat) (T : List Wire) (e : List (Option Nat)) (acc : Nat) (p : Program) :
+    scanT full T e acc p = acc + scanT full T e 0 p := by
+  induction p generalizing e acc with
+  | nil => simp [scanT]
+  | cons i p ih =>
+    rw [scanT_cons, scanT_cons, ih (nextT full T e i) (acc + savedTI full T e i),
+      ih (nextT full T e i) (0 + savedTI full T e i)]
+    omega
+
+theorem compileT_run (j full : Nat) (hf : full.testBit j = true) (T : List Wire) (e : List (Option Nat))
+    (p : Program) (s : State) (m : List Bool)
+    (h : SoundT j T e s) : run (compileT full T e p) m s = run p m s := by
+  induction p generalizing e s m with
+  | nil => rfl
+  | cons i p ih =>
+    have hrw := rewI_run j full hf T e i s (m.take (measurementCount [i])) h
+    have hns := nextT_sound j full hf T e i s (m.take (measurementCount [i])) h
+    change run (rewI full T e i ++ compileT full T (nextT full T e i) p) m s = run ([i] ++ p) m s
+    rw [run_append, run_append, rewI_measurements, hrw]
+    exact ih (nextT full T e i) _ _ hns
+
+theorem compileT_measurements (full : Nat) (T : List Wire) (e : List (Option Nat)) (p : Program) :
+    measurementCount (compileT full T e p) = measurementCount p := by
+  induction p generalizing e with
+  | nil => rfl
+  | cons i p ih =>
+    simp only [compileT, measurementCount_append, rewI_measurements, ih]
+    exact (measurementCount_append [i] p).symm
+
+theorem compileT_toffoli (full : Nat) (T : List Wire) (e : List (Option Nat)) (p : Program) :
+    toffoliCount (compileT full T e p) + scanT full T e 0 p = toffoliCount p := by
+  induction p generalizing e with
+  | nil => rfl
+  | cons i p ih =>
+    have h1 := ih (nextT full T e i)
+    have h2 := savedTI_eq full T e i
+    have h3 : toffoliCount (i :: p) = toffoliCount [i] + toffoliCount p := toffoliCount_append [i] p
+    have h4 := scanT_shift full T (nextT full T e i) (0 + savedTI full T e i) p
+    rw [compileT, toffoliCount_append, scanT_cons, h3, h4]
+    omega
+
+theorem compileT_slots (full : Nat) (T : List Wire) (e : List (Option Nat)) (p : Program) :
+    gateSlots (compileT full T e p) ≤ gateSlots p := by
+  induction p generalizing e with
+  | nil => exact Nat.le_refl _
+  | cons i p ih =>
+    have h1 := ih (nextT full T e i)
+    have h2 := rewI_slots full T e i
+    have h3 : gateSlots (i :: p) = gateSlots [i] + gateSlots p := gateSlots_append [i] p
+    rw [compileT, gateSlots_append, h3]
+    omega
+
+theorem compileT_support (full : Nat) (T : List Wire) (e : List (Option Nat)) (p : Program) :
+    wires (compileT full T e p) ⊆ wires p := by
+  induction p generalizing e with
+  | nil => exact Finset.Subset.refl _
+  | cons i p ih =>
+    change wires (rewI full T e i ++ compileT full T (nextT full T e i) p) ⊆ wires ([i] ++ p)
+    rw [wires_append, wires_append]
+    exact Finset.union_subset_union (rewI_support full T e i) (ih _)
+
+theorem compileT_physical (full : Nat) (T : List Wire) (e : List (Option Nat)) (p : Program)
+    (h : GatePhysical p) : GatePhysical (compileT full T e p) := by
+  induction p generalizing e with
+  | nil => exact h
+  | cons i p ih =>
+    rw [compileT, gatePhysical_append]
+    refine ⟨rewI_physical full T e i (fun j hj => ?_), ih _ (fun j hj => h j (List.mem_cons_of_mem i hj))⟩
+    obtain rfl := List.mem_singleton.mp hj
+    exact h _ (by simp)
+
+/-- Pointwise agreement of tracked tables with a state, as a conjunction. -/
+def okT (j : Nat) : List Wire → List (Option Nat) → State → Prop
+  | t :: T, v :: vs, s => MatchesT j v (s.basis t) ∧ okT j T vs s
+  | _, _, _ => True
+
+theorem sound_of_okT (j : Nat) (T : List Wire) (e : List (Option Nat)) (s : State)
+    (h : okT j T e s) : SoundT j T e s := by
+  intro q
+  induction T generalizing e with
+  | nil => cases e <;> trivial
+  | cons t T ih =>
+    cases e with
+    | nil => trivial
+    | cons v vs =>
+      obtain ⟨h1, h2⟩ := h
+      simp only [getT]
+      by_cases hq : q = t
+      · subst hq
+        simp only [beq_self_eq_true, if_true]
+        exact h1
+      · have hq' : (q == t) = false := by simpa using hq
+        simp only [hq']
+        exact ih vs h2
+
+end ECDSAAdd.Entrant.KnownTabL
+
+/-! ## `OptSquareKnownL2`: known-control pass over the head of the 21-operation interpolation -/
+
+section
+set_option maxRecDepth 100000
+set_option linter.unusedVariables false
+namespace ECDSAAdd.Entrant.W4_Toom4_L2
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant W4_Toom4_Square W4_Toom4_Sem W4_Toom4_Arith7 W4_Toom4_Sem7a
+
+/-- The 21 operation programs of `toom4InterpFwdL2`, as a list. -/
+def toom4InterpFwdL2Ops (y3_0 : Wire) (L : LeafRegs) (pool : Pool) :
+    List Program :=
+  let r0Hi := L.r0Hi; let r6Hi := L.r6Hi
+  -- 01: r2 = (r1 - r2) / 2                       -> O1 = c1 + c3 + c5
+  let (r2, p1) := grow L.r2 2 pool
+  let (q01, k01, p2) := rsubKBC L.r1 r2 p1
+  let (r2, p3) := rshiftRelease r2 1 p2                       -- r2 : 131
+  -- 02: r4 = (r3 - r4) / 4                       -> O2 = c1 + 4c3 + 16c5
+  let (r4, p4) := grow L.r4 1 p3
+  let (q02, k02, p5) := rsubKBC L.r3 r4 p4
+  let (r4, p6) := rshiftRelease r4 2 p5                       -- r4 : 134
+  -- 03: r1 = r1 - R0                             -> c2 + c4 + c6 + O1
+  let (w1, z1, z2, p7) := alloc3 p6
+  let (q03b, k03, p8) := subKBC (w1 :: z1 :: z2 :: r0Hi) L.r1 none none p7
+  let q03 := [.X w1] ++ q03b ++ [.X w1]
+  let p9 := release [w1, z1, z2] p8
+  -- 04: r1 = r1 - R6                             -> c2 + c4 + O1
+  let (z3, p10) := alloc1 p9
+  let (q04, k04, p11) := subKBC (y3_0 :: z3 :: r6Hi) L.r1 none none p10
+  let p12 := release1 z3 p11
+  -- 05: r5 = r5 - 16 r1   (r5 is signed mod 2^136 until op 10; not read before)
+  let (q05, k05, p13) := subKBC L.r1 (L.r5.drop 4) none none p12
+  -- 06: r1 = r1 - r2                             -> c2 + c4
+  let (q06, k06, p14) := subKBC r2 L.r1 none none p13
+  let (r1, p15) := shrinkTop L.r1 1 p14                       -- r1 : 131
+  -- 07: r3 = r3 - 4 r1                           -> c0 + 12c4 + 64c6 + 2 O2
+  let (q07, k07, p16) := subKBC r1 (L.r3.drop 2) none none p15
+  -- 08: r3 = r3 - 64 R6                          -> c0 + 12c4 + 2 O2
+  let (z4, p17) := alloc1 p16
+  let (q08, k08, p18) := subKBC (y3_0 :: z4 :: r6Hi) (L.r3.drop 6) none none p17
+  let p19 := release1 z4 p18
+  -- 09: r3 = (r3 - R0) / 4                       -> 3c4 + O2/2
+  let (w1b, z5, z6, p20) := alloc3 p19
+  let (q09b, k09, p21) := subKBC (w1b :: z5 :: z6 :: r0Hi) L.r3 none none p20
+  let q09 := [.X w1b] ++ q09b ++ [.X w1b]
+  let p22 := release [w1b, z5, z6] p21
+  let (r3, p23) := rshiftRelease L.r3 2 p22                   -- r3 : 134
+  -- 10: r5 = r5 + 4 r3                           -> 64c0 + c6 + 18 s   (s = c1 + c5; r5 back to >= 0)
+  let (q10, k10, p24) := addKBC r3 (L.r5.drop 2) none none p23
+  -- 11: r3 = (2 r3 - r4) / 2                     -> 3c4
+  let (r3, p25) := lshiftAlloc r3 1 p24                       -- r3 : 135
+  let (q11, k11, p26) := subKBC r4 r3 none none p25
+  let (r3, p27) := rshiftRelease r3 1 p26                     -- r3 : 134
+  let (r3, p28) := shrinkTop r3 2 p27                         -- r3 : 132
+  -- 12: r3 = r3 / 3                              -> c4 (final)
+  let (q12, k12, p29) := exactDiv3KBC r3 p28
+  let (r3, p30) := shrinkTop r3 2 p29                         -- r3 : 130
+  -- 13: r1 = r1 - r3                             -> c2 (final)
+  let (q13, k13, p31) := subKBC r3 r1 none none p30
+  let (r1, p32) := shrinkTop r1 1 p31                         -- r1 : 130
+  -- 14: r5 = r5 - R6                             -> 64c0 + 18 s
+  let (z7, p33) := alloc1 p32
+  let (q14, k14, p34) := subKBC (y3_0 :: z7 :: r6Hi) L.r5 none none p33
+  let p35 := release1 z7 p34
+  -- 15: r5 = (r5 - 64 R0) / 4                    -> 9 s / 2
+  let (w1c, z8, z9, p36) := alloc3 p35
+  let (q15b, k15, p37) := subKBC (w1c :: z8 :: z9 :: r0Hi) (L.r5.drop 6) none none p36
+  let q15 := [.X w1c] ++ q15b ++ [.X w1c]
+  let p38 := release [w1c, z8, z9] p37
+  let (r5, p39) := rshiftRelease L.r5 2 p38                   -- r5 : 134
+  let (r5, p40) := shrinkTop r5 1 p39                         -- r5 : 133
+  -- 16: r5 = r5 / 9                              -> s / 2
+  let (q16, k16, p41) := exactDiv9KBC r5 p40
+  let (r5, p42) := shrinkTop r5 4 p41                         -- r5 : 129
+  -- 17: r2 = r2 - 2 r5                           -> c3 (final)
+  let (q17, k17, p43) := subKBC r5 (r2.drop 1) none none p42
+  let (r2, p44) := shrinkTop r2 1 p43                         -- r2 : 130
+  -- 18: r4 = r4 - 4 r2                           -> c1 + 16c5
+  let (q18, k18, p45) := subKBC r2 (r4.drop 2) none none p44
+  -- 19: r5 = (r4 - 2 r5) / 2                     -> 15 c5 / 2   (>= 0)
+  let (r5, p46) := lshiftAlloc r5 1 p45                       -- r5 : 130
+  let (r5, p47) := grow r5 4 p46                              -- r5 : 134
+  let (q19, k19, p48) := rsubKBC r4 r5 p47
+  let (r5, p49) := rshiftRelease r5 1 p48                     -- r5 : 133
+  let (r5, p50) := shrinkTop r5 1 p49                         -- r5 : 132
+  -- 20: r5 = r5 / 15                             -> c5 / 2 (final, unsigned: the value is >= 0)
+  let (q20, k20, p51) := exactDiv15KBC r5 p50
+  let (r5, p52) := shrinkTop r5 4 p51                         -- r5 : 128
+  -- 21: r4 = (r4 - 32 r5) / 2                    -> c1 / 2 (final)
+  let (q21, k21, p53) := subKBC r5 (r4.drop 5) none none p52
+  let (r4, p54) := shrinkTop r4 5 p53                         -- r4 : 129
+  let (r4, p55) := rshiftRelease r4 1 p54                     -- r4 : 128
+  let prg :=
+    q01 ++ q02 ++ q03 ++ q04 ++ q05 ++ q06 ++ q07 ++ q08 ++ q09 ++ q10 ++ q11 ++ q12 ++ q13 ++ q14 ++
+    q15 ++ q16 ++ q17 ++ q18 ++ q19 ++ q20 ++ q21
+  [q01, q02, q03, q04, q05, q06, q07, q08, q09, q10, q11, q12, q13, q14, q15, q16, q17, q18, q19, q20, q21]
+
+/-- Concatenation of a list of programs. -/
+def joinOps : List Program → Program
+  | [] => []
+  | p :: ps => p ++ joinOps ps
+
+theorem toom4InterpFwdL2_ops (y3_0 : Wire) (L : LeafRegs) (pool : Pool) :
+    (toom4InterpFwdL2 y3_0 L pool).1 = joinOps (toom4InterpFwdL2Ops y3_0 L pool) := by
+  dsimp only [toom4InterpFwdL2, toom4InterpFwdL2Ops, joinOps]
+  simp only [List.append_nil, List.append_assoc]
+
+end ECDSAAdd.Entrant.W4_Toom4_L2
+end
+
+section
+namespace ECDSAAdd.Entrant.OptSquareKnownL2
+
+open ECDSAAdd Challenge ECDSAAdd.Arithmetic ECDSAAdd.Secp256k1
+
+
+
+
+/-- A register starting with wires `a`, `b`, `c` that holds the square of an odd number has `a` set and
+    `b`, `c` clear (odd squares are `1` modulo `8`). -/
+theorem low_bits_of_odd_square (a b c : Wire) (rest : List Wire) (bs : BasisState) (k : Nat)
+    (h : regValue (a :: b :: c :: rest) bs = (2 * k + 1) * (2 * k + 1)) :
+    bs a = true ∧ bs b = false ∧ bs c = false := by
+  rw [W4_Toom4_Sem.regValue_cons_eq, W4_Toom4_Sem.regValue_cons_eq, W4_Toom4_Sem.regValue_cons_eq] at h
+  obtain ⟨t, ht⟩ := Nat.even_mul_succ_self k
+  have hsq : (2 * k + 1) * (2 * k + 1) = 4 * (k * (k + 1)) + 1 := by ring
+  rw [hsq, ht] at h
+  cases ha : bs a <;> cases hb : bs b <;> cases hc : bs c <;>
+    simp only [ha, hb, hc, Bool.toNat_true, Bool.toNat_false] at h <;>
+    first | exact ⟨rfl, rfl, rfl⟩ | omega
+
+
+
+
+attribute [local irreducible] W4_Toom4_Square.cleanPool1005 OptSquare.toom4LeavesMakeOpt
+  W4_Toom4_Square.toom4LeavesMake in
+/-- Shape facts of the stock leaf registers and free pool. -/
+theorem leafFacts :
+    (W4_Toom4_Square.toom4M ++ W4_Toom4_Square.cleanPool1005).Nodup ∧
+    W4_Toom4_Sem7a.LeafRegsLen OptSquare.toom4LeafRegs ∧
+    List.Perm (W4_Toom4_Sem7a.leafRegsWires OptSquare.toom4LeafRegs ++ OptSquare.toom4P37)
+      W4_Toom4_Square.cleanPool1005 ∧
+    OptSquare.toom4P37.length = 85 := by
+  have hndAll := W4_Toom4_Square.toom4AllWires_nodup
+  have hndMP : (W4_Toom4_Square.toom4M ++ W4_Toom4_Square.cleanPool1005).Nodup :=
+    W4_Toom4_Sem.nodup_of_count_le hndAll (fun w => by
+      simp only [W4_Toom4_Square.toom4AllWires, List.count_append]; omega)
+  have hMk := W4_Toom4_Sem7a.toom4LeavesMake_spec W4_Toom4_Square.toom4M W4_Toom4_Square.cleanPool1005
+    hndMP W4_Toom4_Square.toom4M_length (by rw [W4_Toom4_Square.cleanPool1005_length]; omega)
+    ⟨false, fun _ => false⟩ [] (fun _ _ => rfl)
+  refine ⟨hndMP, hMk.1, hMk.2.2.1, ?_⟩
+  have h : OptSquare.toom4P37.length = W4_Toom4_Square.cleanPool1005.length - 920 := hMk.2.1
+  rw [W4_Toom4_Square.cleanPool1005_length] at h
+  exact h
+
+attribute [local irreducible] W4_Toom4_Square.cleanPool1005 OptSquare.toom4LeavesMakeOpt
+  W4_Toom4_Square.toom4LeavesMake in
+/-- Leaf values and the clean free pool after the optimized leaf schedule. -/
+theorem leafOpt (s : State) (m : List Bool)
+    (hPool : ∀ q ∈ W4_Toom4_Square.cleanPool1005, s.basis q = false) :
+    W4_Toom4_Sem7a.LeafValues
+      (W4_Toom4_Sem7a.y0rOf (regValue W4_Toom4_Square.toom4M s.basis))
+      (W4_Toom4_Sem7a.y1Of (regValue W4_Toom4_Square.toom4M s.basis))
+      (W4_Toom4_Sem7a.y2Of (regValue W4_Toom4_Square.toom4M s.basis))
+      (W4_Toom4_Sem7a.y3Of (regValue W4_Toom4_Square.toom4M s.basis))
+      OptSquare.toom4LeafRegs (run OptSquare.leavesMakeOpt m s).basis ∧
+    W4_Toom4_Sem.AllZero OptSquare.toom4P37 (run OptSquare.leavesMakeOpt m s).basis := by
+  obtain ⟨hndMP, hLen, hPerm, hp37⟩ := leafFacts
+  have hOpt := OptSquare.toom4LeavesMakeOpt_spec W4_Toom4_Square.toom4M OptSquare.toom4LeafRegs
+    OptSquare.toom4P37
+    (W4_Toom4_Sem.nodup_of_count_le hndMP (fun w => by
+      have := hPerm.count_eq (a := w); simp only [List.count_append] at *; omega))
+    W4_Toom4_Square.toom4M_length hLen (by omega) s m
+    (fun q hq => hPool q (hPerm.subset (List.mem_append_left _ hq)))
+    (fun q hq => hPool q (hPerm.subset (List.mem_append_right _ hq)))
+  exact ⟨hOpt.2.1, hOpt.2.2.1⟩
+
+/-- A register starting with wires `a`, `b` that holds a square has `b` clear, and `a` is the parity of the
+    root (squares are `0` or `1` modulo `4`). -/
+theorem low_bits_of_square (a b : Wire) (rest : List Wire) (bs : BasisState) (n : Nat)
+    (h : regValue (a :: b :: rest) bs = n * n) :
+    bs b = false ∧ (bs a).toNat = n % 2 := by
+  rw [W4_Toom4_Sem.regValue_cons_eq, W4_Toom4_Sem.regValue_cons_eq] at h
+  obtain ⟨q, r, hn, hr⟩ : ∃ q r, n = 2 * q + r ∧ r < 2 := ⟨n / 2, n % 2, by omega, by omega⟩
+  have hsq : n * n = 4 * (q * q + q * r) + r * r := by subst hn; ring
+  have hmod : n % 2 = r := by omega
+  rw [hsq] at h
+  rw [hmod]
+  generalize q * q + q * r = Q at h
+  have hr01 : r = 0 ∨ r = 1 := by omega
+  rcases hr01 with rfl | rfl <;> cases ha : bs a <;> cases hb : bs b <;>
+    simp only [ha, hb, Bool.toNat_true, Bool.toNat_false] at h <;>
+    first | exact ⟨rfl, rfl⟩ | omega
+
+
+
+
+
+
+/-- The tables after a run of `KnownTabL.nextT` over a program. -/
+def stT (full : Nat) (T : List Wire) : List (Option Nat) → Program → List (Option Nat)
+  | e, [] => e
+  | e, i :: p => stT full T (KnownTabL.nextT full T e i) p
+
+theorem stT_append (full : Nat) (T : List Wire) :
+    ∀ (A B : Program) (e : List (Option Nat)), stT full T e (A ++ B) = stT full T (stT full T e A) B
+  | [], _, _ => rfl
+  | i :: A, B, e => stT_append full T A B (KnownTabL.nextT full T e i)
+
+theorem scanT_append (full : Nat) (T : List Wire) :
+    ∀ (A B : Program) (e : List (Option Nat)) (acc : Nat),
+      KnownTabL.scanT full T e acc (A ++ B) =
+        KnownTabL.scanT full T (stT full T e A) (KnownTabL.scanT full T e acc A) B
+  | [], _, _, _ => rfl
+  | i :: A, B, e, acc => by
+    rw [List.cons_append, KnownTabL.scanT_cons, KnownTabL.scanT_cons]
+    exact scanT_append full T A B _ _
+
+/-- Count and final tables in one pass, forcing the tables at every step as `scanT` does. -/
+def runS (full : Nat) (T : List Wire) : List (Option Nat) → Nat → Program → Nat × List (Option Nat)
+  | e, acc, [] => (acc, e)
+  | e, acc, i :: p =>
+    KnownTabL.forceT (KnownTabL.nextT full T e i) fun e' =>
+      match KnownTabL.savedTI full T e i with
+      | 0 => runS full T e' acc p
+      | s => runS full T e' (acc + s) p
+
+theorem runS_eq (full : Nat) (T : List Wire) :
+    ∀ (p : Program) (e : List (Option Nat)) (acc : Nat),
+      runS full T e acc p = (KnownTabL.scanT full T e acc p, stT full T e p)
+  | [], _, _ => rfl
+  | i :: p, e, acc => by
+    rw [KnownTabL.scanT_cons]
+    simp only [runS, stT, KnownTabL.forceT_eq]
+    cases KnownTabL.savedTI full T e i with
+    | zero => simpa using runS_eq full T p _ acc
+    | succ n => exact runS_eq full T p _ _
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+end ECDSAAdd.Entrant.OptSquareKnownL2
+end
+
+/-!
+# `OptSquareKnownL3`: known-control pass over the first nineteen operations of the interpolation
+
+`OptSquareKnownL2` (in `MainT4`) runs the `KnownTabL` pass over the first 2,537 instructions of
+`W4_Toom4_Square.toom4MidOptimized`. Each of its slice lemmas re-evaluates the leaf schedule
+`toom4LeavesMake` in the kernel, so a longer prefix was too expensive. Here the leaf registers, the free
+pool and `y3_0` are checked once against literals (`leafLits_eq`). Each operation of the 21-operation
+interpolation is then scanned by one `decide +kernel` lemma over `W4_Toom4_L2.toom4InterpFwdL2Ops` at the
+literal registers. The tracked set adds `5031` (bit 2 of the odd square `r3`) and six more wires of the
+clean free pool to the fourteen wires of `OptSquareKnownL2.midWiresT`. Over operations 01-19 (23,900
+instructions) the pass removes fifteen Toffolis: the seven of `OptSquareKnownL2` and eight more.
+-/
+
+section
+set_option autoImplicit false
+set_option linter.unusedVariables false
+
+namespace ECDSAAdd.Entrant.OptSquareKnownL3
+
+open ECDSAAdd Challenge ECDSAAdd.Arithmetic ECDSAAdd.Secp256k1
+
+/-- Literal values of `r0Hi, r1, r2, r3, r4, r5, r6Hi`, `toom4P37` and `[y3_0]` after the leaf schedule. -/
+def leafLits : List (List Wire) :=
+  [[4180, 4115, 4263, 4264, 4265, 4183, 4266, 4182, 4267, 4181, 4268, 4247, 4269, 4248, 4270, 4249, 4271,
+    4250, 4272, 4472, 4273, 4477, 4274, 4473, 4275, 4476, 4276, 4474, 4277, 4475, 4278, 4246, 4279, 4311, 4280,
+    4310, 4281, 4309, 4282, 4308, 4283, 4307, 4284, 4306, 4285, 4305, 4286, 4304, 4287, 4303, 4288, 4302, 4289,
+    4301, 4290, 4300, 4291, 4299, 4292, 4298, 4293, 4297, 4294, 4296, 4295, 5636, 5635, 5634, 5633, 5632, 5631,
+    5630, 5629, 5628, 5627, 5626, 5625, 5624, 5623, 5622, 5621, 5620, 5619, 5618, 5617, 5616, 5615, 5614, 5613,
+    5612, 5611, 5610, 5609, 5608, 5607, 5606, 5605, 5604, 5603, 5602, 5601, 5600, 5599, 5598, 5597, 5596, 5595,
+    5594, 5593, 5592, 5591, 5590, 5555, 5556, 5554, 5557, 5553, 5558, 5552, 5559, 5551, 5560, 5550, 5561,
+    5549],
+   [4312, 4313, 4314, 4315, 4316, 4317, 4318, 4319, 4320, 4321, 4322, 4323, 4324, 4325, 4326, 4327, 4328,
+    4329, 4330, 4331, 4332, 4333, 4334, 4335, 4336, 4337, 4338, 4339, 4340, 4341, 4342, 4343, 4344, 4345, 4346,
+    4347, 4348, 4349, 4350, 4351, 4352, 4353, 4354, 4355, 4356, 4357, 4358, 4359, 4360, 4361, 4362, 4363, 4364,
+    4365, 4366, 4367, 4368, 4369, 4370, 4371, 4372, 4373, 4374, 4375, 4376, 4377, 4378, 4379, 4380, 4381, 4382,
+    4383, 4384, 4385, 4386, 4387, 4388, 4389, 4390, 4391, 4392, 4393, 4394, 4395, 4396, 4397, 4398, 4399, 4400,
+    4401, 4402, 4403, 4404, 4405, 4406, 4407, 4408, 4409, 4410, 4411, 4412, 4413, 4414, 4415, 4416, 4417, 4418,
+    4419, 4420, 4421, 4422, 4423, 4424, 4425, 4426, 4427, 4428, 4429, 4430, 4431, 4432, 4433, 4434, 4435, 4436,
+    4437, 4438, 4439, 4440, 4441, 4442, 4443],
+   [4893, 4892, 4891, 4890, 4889, 4888, 4887, 4886, 4832, 4629, 4628, 4627, 4626, 4625, 4624, 4623, 4622,
+    4621, 4620, 4619, 4618, 4617, 4616, 4615, 4614, 4613, 4612, 4611, 4610, 4609, 4608, 4607, 4606, 4605, 4604,
+    4603, 4602, 4601, 4600, 4599, 4598, 4597, 4596, 4595, 4594, 4593, 4592, 4591, 4590, 4589, 4588, 4587, 4586,
+    4585, 4584, 4583, 4582, 4581, 4580, 4579, 4578, 4577, 4576, 4575, 4574, 4573, 4572, 4571, 4570, 4569, 4568,
+    4567, 4566, 4565, 4564, 4563, 4562, 4561, 4560, 4559, 4558, 4557, 4556, 4555, 4554, 4553, 4552, 4551, 4550,
+    4549, 4548, 4547, 4546, 4545, 4544, 4543, 4542, 4541, 4540, 4539, 4538, 4537, 4536, 4535, 4534, 4533, 4532,
+    4531, 4530, 4529, 4528, 4527, 4526, 4525, 4524, 4523, 4522, 4521, 4520, 4519, 4518, 4517, 4516, 4515, 4514,
+    4513, 4512, 4511, 4510, 4509],
+   [4251, 5030, 5031, 5032, 5096, 5033, 5095, 5034, 5094, 5035, 5093, 5036, 5092, 5037, 5091, 5038, 5090,
+    5039, 5089, 5040, 5088, 5041, 5087, 5042, 5086, 5043, 5085, 5044, 5084, 5045, 5083, 5046, 5082, 5047, 5081,
+    5048, 5080, 5049, 5079, 5050, 5078, 5051, 5077, 5052, 5076, 5053, 5075, 5054, 5074, 5055, 5073, 5056, 5072,
+    5057, 5071, 5058, 5070, 5059, 5069, 5060, 5068, 5061, 5067, 5062, 5066, 5063, 5065, 5064, 5452, 5451, 5450,
+    5449, 5448, 5447, 5446, 5445, 5444, 5443, 5442, 5441, 5440, 5439, 5438, 5437, 5436, 5435, 5434, 5433, 5432,
+    5431, 5430, 5429, 5428, 5427, 5426, 5425, 5424, 5423, 5422, 5421, 5420, 5419, 5418, 5417, 5416, 5415, 5414,
+    5413, 5412, 5411, 5410, 5409, 5408, 5407, 5406, 5405, 5404, 5403, 5402, 5399, 5143, 5142, 5141, 5140, 5139,
+    5138, 5137, 5136, 5135, 5134, 5133, 5132, 5131, 5130, 5129, 5128],
+   [5028, 5027, 5127, 5026, 5126, 5025, 5125, 5024, 5124, 5023, 5123, 5022, 5122, 5020, 5121, 5018, 5120,
+    5017, 5119, 5015, 5118, 5013, 5117, 5012, 5116, 5010, 5115, 5008, 5114, 5007, 5113, 5005, 5112, 5003, 5111,
+    5002, 5110, 5000, 4958, 4998, 4959, 4997, 4960, 4995, 4961, 4993, 4962, 4992, 4963, 4990, 4965, 4988, 4967,
+    4987, 4968, 4985, 4970, 4983, 4972, 4982, 4973, 4980, 4975, 4978, 4977, 5453, 5454, 5455, 5456, 5457, 5458,
+    5459, 5460, 5461, 5462, 5463, 5464, 5465, 5466, 5467, 5468, 5469, 5470, 5471, 5472, 5473, 5474, 5475, 5476,
+    5477, 5478, 5479, 5480, 5481, 5482, 5483, 5484, 5485, 5486, 5487, 5488, 5489, 5490, 5491, 5492, 5493, 5494,
+    5495, 5496, 5497, 5498, 5499, 5500, 5501, 5502, 5503, 5504, 5505, 5506, 5507, 5508, 5509, 5510, 5511, 5512,
+    5513, 5514, 5515, 5516, 5517, 5518, 5519, 5520, 5521, 5522],
+   [4478, 4471, 4479, 4470, 4480, 4469, 4481, 4468, 4482, 4467, 4483, 4466, 4484, 4465, 4485, 4464, 4486,
+    4463, 4487, 4462, 4488, 4461, 4489, 4460, 4490, 4459, 4491, 4458, 4492, 4457, 4493, 4456, 4494, 4455, 4495,
+    4454, 4496, 4453, 4497, 4452, 4498, 4451, 4499, 4450, 4500, 4449, 4501, 4448, 4502, 4447, 4503, 4446, 4504,
+    4445, 4505, 4444, 4506, 4507, 4508, 4957, 4956, 4955, 4894, 4954, 4895, 4953, 4896, 4952, 4897, 4951, 4898,
+    4950, 4899, 4949, 4900, 4948, 4901, 4947, 4902, 4946, 4903, 4945, 4904, 4944, 4905, 4943, 4906, 4942, 4907,
+    4941, 4908, 4940, 4909, 4939, 4910, 4938, 4911, 4937, 4912, 4936, 4913, 4935, 4914, 4934, 4915, 4933, 4916,
+    4932, 4917, 4931, 4918, 4930, 4919, 4929, 4920, 4928, 4921, 4927, 4922, 4926, 4923, 4925, 4924, 5109, 5108,
+    5107, 5106, 5105, 5104, 5103, 5102, 5101, 5100, 5099, 5098, 5097],
+   [4179, 4178, 4177, 4176, 4175, 4174, 4173, 4172, 4171, 4170, 4169, 4168, 4167, 4166, 4165, 4164, 4163,
+    4162, 4161, 4160, 4159, 4158, 4157, 4156, 4155, 4154, 4153, 4152, 4151, 4150, 4149, 4148, 4147, 4146, 4145,
+    4144, 4143, 4142, 4141, 4140, 4139, 4138, 4137, 4136, 4135, 4134, 4133, 4132, 4131, 4130, 4129, 4128, 4127,
+    4126, 4125, 4124, 4123, 4122, 4121, 4120, 4119, 4118, 4117, 4116, 4245, 4244, 4243, 4242, 4241, 4240, 4239,
+    4238, 4237, 4236, 4235, 4234, 4233, 4232, 4231, 4230, 4229, 4228, 4227, 4226, 4225, 4224, 4223, 4222, 4221,
+    4220, 4219, 4218, 4217, 4216, 4215, 4214, 4213, 4212, 4211, 4210, 4209, 4208, 4207, 4206, 4205, 4204, 4203,
+    4202, 4201, 4200, 4199, 4198, 4197, 4196, 4195, 4194, 4193, 4192, 4191, 4190, 4189, 4188, 4187, 4186, 4185,
+    4184],
+   [4258, 4257, 4256, 5562, 4255, 5548, 4254, 5563, 4253, 5547, 4252, 5564, 5029, 5546, 5523, 5565, 5589,
+    5545, 5588, 5566, 5587, 5544, 5524, 5567, 5586, 5543, 5525, 5568, 5585, 5542, 5526, 5569, 5584, 5541, 5527,
+    5570, 5583, 5540, 5528, 5571, 5582, 5539, 5529, 5572, 5581, 5538, 5530, 5573, 5580, 5537, 5531, 5574, 5579,
+    5536, 5532, 5575, 5578, 5535, 5533, 5576, 5577, 5534, 4259, 4260, 4261, 4262, 5637, 5638, 5639, 5640, 5641,
+    5642, 5643, 5644, 5645, 5646, 5647, 5648, 5649, 5650, 5651, 5652, 5653, 5654, 5655],
+   [450]]
+
+set_option maxRecDepth 1000000 in
+/-- The leaf registers, the free pool and `y3_0` after the leaf schedule are the literals `leafLits`. -/
+theorem leafLits_eq :
+    [OptSquare.toom4LeafRegs.r0Hi, OptSquare.toom4LeafRegs.r1, OptSquare.toom4LeafRegs.r2,
+      OptSquare.toom4LeafRegs.r3, OptSquare.toom4LeafRegs.r4, OptSquare.toom4LeafRegs.r5,
+      OptSquare.toom4LeafRegs.r6Hi, OptSquare.toom4P37, [(W4_Toom4_Square.toom4M.drop 191).headD 0]] =
+      leafLits := by
+  decide +kernel
+
+def litRegs : W4_Toom4_Square.LeafRegs :=
+  ⟨leafLits.getD 0 [], leafLits.getD 1 [], leafLits.getD 2 [], leafLits.getD 3 [], leafLits.getD 4 [],
+    leafLits.getD 5 [], leafLits.getD 6 []⟩
+
+def litPool : List Wire := leafLits.getD 7 []
+
+def litY3 : Wire := (leafLits.getD 8 []).headD 0
+
+theorem regs_of_lits (L : W4_Toom4_Square.LeafRegs) (P : List Wire) (y : Wire) (l : List (List Wire))
+    (h : [L.r0Hi, L.r1, L.r2, L.r3, L.r4, L.r5, L.r6Hi, P, [y]] = l) :
+    L = ⟨l.getD 0 [], l.getD 1 [], l.getD 2 [], l.getD 3 [], l.getD 4 [], l.getD 5 [], l.getD 6 []⟩ ∧
+      P = l.getD 7 [] ∧ y = (l.getD 8 []).headD 0 := by
+  subst h
+  exact ⟨rfl, rfl, rfl⟩
+
+attribute [local irreducible] OptSquare.toom4LeafRegs OptSquare.toom4P37 W4_Toom4_Square.toom4M in
+theorem lits_facts :
+    OptSquare.toom4LeafRegs = litRegs ∧ OptSquare.toom4P37 = litPool ∧
+      (W4_Toom4_Square.toom4M.drop 191).headD 0 = litY3 :=
+  regs_of_lits _ _ _ _ leafLits_eq
+
+/-- The 21 operation programs of the interpolation at the literal registers. -/
+def opsL : List Program := W4_Toom4_L2.toom4InterpFwdL2Ops litY3 litRegs litPool
+
+theorem joinOps_take_succ : ∀ (l : List Program) (n : Nat),
+    W4_Toom4_L2.joinOps (l.take (n + 1)) = W4_Toom4_L2.joinOps (l.take n) ++ l.getD n []
+  | [], n => by simp [W4_Toom4_L2.joinOps]
+  | p :: ps, 0 => by simp [W4_Toom4_L2.joinOps]
+  | p :: ps, n + 1 => by
+    simp only [List.take_succ_cons, W4_Toom4_L2.joinOps, List.getD_cons_succ, List.append_assoc]
+    rw [joinOps_take_succ ps n]
+
+
+
+/-- One-pass results compose over one more operation. -/
+theorem runS_step (full : Nat) (T : List Wire) (l : List Program) (n : Nat)
+    (e e' e'' : List (Option Nat)) (a b : Nat)
+    (h1 : OptSquareKnownL2.runS full T e 0 (W4_Toom4_L2.joinOps (l.take n)) = (a, e'))
+    (h2 : OptSquareKnownL2.runS full T e' 0 (l.getD n []) = (b, e'')) :
+    OptSquareKnownL2.runS full T e 0 (W4_Toom4_L2.joinOps (l.take (n + 1))) = (a + b, e'') := by
+  rw [joinOps_take_succ]
+  rw [OptSquareKnownL2.runS_eq] at h1 h2 ⊢
+  rw [Prod.mk.injEq] at h1 h2
+  rw [OptSquareKnownL2.scanT_append, OptSquareKnownL2.stT_append, h1.2, h1.1, KnownTabL.scanT_shift,
+    h2.1, h2.2]
+
+theorem runS_take_zero (full : Nat) (T : List Wire) (l : List Program) (e : List (Option Nat)) :
+    OptSquareKnownL2.runS full T e 0 (W4_Toom4_L2.joinOps (l.take 0)) = (0, e) := by
+  simp only [List.take_zero, W4_Toom4_L2.joinOps]
+  rfl
+
+/-- Tracked wires: the fourteen of `OptSquareKnownL2.midWiresT`, bit 2 of `r3` (`5031`, clear because `r3`
+    holds an odd square) and six more wires of the clean free pool. -/
+def midW : List Wire :=
+  [5540, 5528, 4261, 4255, 4256, 4251, 5030, 5028, 5027, 5127, 4312, 4313, 4893, 4892, 5031,
+    5524, 5534, 5548, 5577, 5640, 5647]
+
+/-- Tables at the start of the middle stages (`OptSquareKnownL2.midTabs` and seven clear wires). -/
+def tab00 : List (Option Nat) :=
+  [some 0, some 0, some 0, some 0, some 0, some 3, some 0, some 3, some 0, some 0, some 2, some 0, some 2,
+    some 0, some 0, some 0, some 0, some 0, some 0, some 0, some 0]
+
+theorem litWires_ok :
+    (litRegs.r1 = 4312 :: 4313 :: litRegs.r1.drop 2 ∧ litRegs.r2 = 4893 :: 4892 :: litRegs.r2.drop 2 ∧
+      litRegs.r3 = 4251 :: 5030 :: 5031 :: litRegs.r3.drop 3 ∧
+      litRegs.r4 = 5028 :: 5027 :: 5127 :: litRegs.r4.drop 3) ∧
+    (∀ w ∈ [5540, 5528, 4261, 4255, 4256, 5524, 5534, 5548, 5577, 5640, 5647], w ∈ litPool) := by
+  decide +kernel
+
+attribute [local irreducible] W4_Toom4_Square.cleanPool1005 OptSquare.toom4LeavesMakeOpt
+  W4_Toom4_Square.toom4LeavesMake OptSquare.toom4LeafRegs OptSquare.toom4P37 in
+/-- The tables `tab00` are sound after the optimized leaf schedule, for the one symbol `bit 0 of r1`. -/
+theorem midW_sound (s : State) (m : List Bool)
+    (hPool : ∀ q ∈ W4_Toom4_Square.cleanPool1005, s.basis q = false) :
+    ∃ j, (3 : Nat).testBit j = true ∧
+      KnownTabL.SoundT j midW tab00 (run OptSquare.leavesMakeOpt m s) := by
+  obtain ⟨hLv, hZero⟩ := OptSquareKnownL2.leafOpt s m hPool
+  obtain ⟨hL, hP, -⟩ := lits_facts
+  rw [hL] at hLv
+  rw [hP] at hZero
+  generalize run OptSquare.leavesMakeOpt m s = st at hLv hZero ⊢
+  obtain ⟨⟨hr1, hr2, hr3, hr4⟩, hmem⟩ := litWires_ok
+  have hz : ∀ w ∈ [5540, 5528, 4261, 4255, 4256, 5524, 5534, 5548, 5577, 5640, 5647],
+      st.basis w = false := fun w hw => hZero w (hmem w hw)
+  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hz
+  obtain ⟨z5540, z5528, z4261, z4255, z4256, z5524, z5534, z5548, z5577, z5640, z5647⟩ := hz
+  have hR1 := hLv.2.1
+  have hR2 := hLv.2.2.1
+  have hR3 := hLv.2.2.2.1
+  have hR4 := hLv.2.2.2.2.1
+  rw [hr1] at hR1
+  rw [hr2] at hR2
+  rw [hr3] at hR3
+  rw [hr4] at hR4
+  have hB1 := OptSquareKnownL2.low_bits_of_square 4312 4313 _ _ _ hR1
+  have hB2 := OptSquareKnownL2.low_bits_of_square 4893 4892 _ _ _ hR2
+  have hB3 := OptSquareKnownL2.low_bits_of_odd_square 4251 5030 5031 _ _
+    (W4_Toom4_Sem7a.y0rOf (regValue W4_Toom4_Square.toom4M s.basis) +
+      W4_Toom4_Sem7a.y1Of (regValue W4_Toom4_Square.toom4M s.basis) +
+      2 * W4_Toom4_Sem7a.y2Of (regValue W4_Toom4_Square.toom4M s.basis) +
+      4 * W4_Toom4_Sem7a.y3Of (regValue W4_Toom4_Square.toom4M s.basis))
+    (hR3.trans (by ring))
+  obtain ⟨k4, hk4⟩ : ∃ k, Int.natAbs
+      (((2 * W4_Toom4_Sem7a.y0rOf (regValue W4_Toom4_Square.toom4M s.basis) + 1 +
+          4 * W4_Toom4_Sem7a.y2Of (regValue W4_Toom4_Square.toom4M s.basis) : Nat) : Int) -
+        2 * ((W4_Toom4_Sem7a.y1Of (regValue W4_Toom4_Square.toom4M s.basis) +
+          4 * W4_Toom4_Sem7a.y3Of (regValue W4_Toom4_Square.toom4M s.basis) : Nat) : Int)) = 2 * k + 1 := by
+    have hodd : Odd (Int.natAbs
+        (((2 * W4_Toom4_Sem7a.y0rOf (regValue W4_Toom4_Square.toom4M s.basis) + 1 +
+            4 * W4_Toom4_Sem7a.y2Of (regValue W4_Toom4_Square.toom4M s.basis) : Nat) : Int) -
+          2 * ((W4_Toom4_Sem7a.y1Of (regValue W4_Toom4_Square.toom4M s.basis) +
+            4 * W4_Toom4_Sem7a.y3Of (regValue W4_Toom4_Square.toom4M s.basis) : Nat) : Int))) := by
+      rw [Int.natAbs_odd]
+      refine ⟨(W4_Toom4_Sem7a.y0rOf (regValue W4_Toom4_Square.toom4M s.basis) : Int) +
+        2 * (W4_Toom4_Sem7a.y2Of (regValue W4_Toom4_Square.toom4M s.basis) : Int) -
+        ((W4_Toom4_Sem7a.y1Of (regValue W4_Toom4_Square.toom4M s.basis) : Int) +
+          4 * (W4_Toom4_Sem7a.y3Of (regValue W4_Toom4_Square.toom4M s.basis) : Int)), ?_⟩
+      push_cast
+      ring
+    exact hodd
+  have hB4 := OptSquareKnownL2.low_bits_of_odd_square 5028 5027 5127 _ _ k4 (hR4.trans (by rw [hk4]))
+  have hpar : (st.basis 4893).toNat = (st.basis 4312).toNat := by
+    rw [hB1.2, hB2.2]
+    omega
+  have h4893 : st.basis 4893 = st.basis 4312 := by
+    cases h1 : st.basis 4893 <;> cases h2 : st.basis 4312 <;> simp only [h1, h2] at hpar ⊢ <;>
+      exact absurd hpar (by decide)
+  have h0 : ∀ w, st.basis w = false → (0 : Nat).testBit (st.basis 4312).toNat = st.basis w := by
+    intro w hw; rw [hw]; simp
+  have h3 : ∀ w, st.basis w = true → (3 : Nat).testBit (st.basis 4312).toNat = st.basis w := by
+    intro w hw; rw [hw]; cases st.basis 4312 <;> rfl
+  have h2 : (2 : Nat).testBit (st.basis 4312).toNat = st.basis 4312 := by
+    cases st.basis 4312 <;> rfl
+  refine ⟨(st.basis 4312).toNat, by cases st.basis 4312 <;> rfl, ?_⟩
+  apply KnownTabL.sound_of_okT
+  exact ⟨h0 _ z5540, h0 _ z5528, h0 _ z4261, h0 _ z4255, h0 _ z4256,
+    h3 _ hB3.1, h0 _ hB3.2.1, h3 _ hB4.1, h0 _ hB4.2.1, h0 _ hB4.2.2,
+    h2, h0 _ hB1.1, by rw [h4893]; exact h2, h0 _ hB2.1, h0 _ hB3.2.2,
+    h0 _ z5524, h0 _ z5534, h0 _ z5548, h0 _ z5577, h0 _ z5640, h0 _ z5647, trivial⟩
+
+/-! Tables at the operation boundaries. -/
+
+def tab01 : List (Option Nat) :=
+  [some 0, some 0, some 0, some 0, some 0, some 3, some 0, some 3, some 0, some 0, some 2, some 0, some 0,
+    some 0, some 0, some 0, some 0, some 0, some 0, some 0, some 0]
+def tab02 : List (Option Nat) :=
+  [some 0, some 0, some 0, some 0, some 0, some 3, some 0, some 0, some 0, some 0, some 2, some 0, none,
+    some 0, some 0, some 0, some 0, some 0, some 0, some 0, some 0]
+def tab03 : List (Option Nat) :=
+  [some 0, some 0, some 0, some 0, none, some 3, some 0, some 0, some 0, some 0, some 1, some 1, none,
+    some 0, some 0, some 0, some 0, some 0, some 0, some 0, some 0]
+def tab04 : List (Option Nat) :=
+  [some 0, some 0, some 0, some 0, none, some 3, some 0, none, some 0, some 0, none, none, none, some 0,
+    some 0, some 0, some 0, some 0, some 0, some 0, some 0]
+def tab05 : List (Option Nat) :=
+  [some 0, some 0, some 0, some 0, none, some 3, some 0, none, some 0, some 0, none, none, none, some 0,
+    some 0, some 0, some 0, some 0, some 0, some 0, some 0]
+def tab06 : List (Option Nat) :=
+  [some 0, some 0, some 0, some 0, none, some 3, some 0, none, some 0, some 0, none, none, none, some 0,
+    some 0, some 0, some 0, some 0, some 0, some 0, some 0]
+def tab07 : List (Option Nat) :=
+  [some 0, some 0, some 0, some 0, none, some 3, some 0, none, some 0, some 0, none, none, none, some 0,
+    none, some 0, some 0, some 0, some 0, some 0, some 0]
+def tab08 : List (Option Nat) :=
+  [some 0, some 0, some 0, some 0, none, some 3, some 0, none, some 0, some 0, none, none, none, some 0,
+    none, some 0, some 0, some 0, some 0, some 0, some 0]
+def tab09 : List (Option Nat) :=
+  [some 0, some 0, some 0, some 0, none, none, some 0, none, some 0, some 0, none, none, none, some 0, none,
+    some 0, some 0, some 0, some 0, some 0, some 0]
+def tab10 : List (Option Nat) :=
+  [some 0, some 0, some 0, some 0, none, some 0, none, none, some 0, some 0, none, none, none, some 0, none,
+    some 0, some 0, some 0, some 0, some 0, some 0]
+def tab11 : List (Option Nat) :=
+  [some 0, some 0, some 0, some 0, none, some 0, none, none, some 0, some 0, none, none, none, some 0, none,
+    some 0, some 0, some 0, some 0, some 0, some 0]
+def tab12 : List (Option Nat) :=
+  [some 0, some 0, some 0, some 0, none, some 0, none, none, some 0, some 0, none, none, none, some 0, none,
+    some 0, some 0, some 0, some 0, some 0, some 0]
+def tab13 : List (Option Nat) :=
+  [some 0, some 0, some 0, some 0, none, some 0, none, none, some 0, some 0, none, none, none, some 0, none,
+    some 0, some 0, some 0, some 0, some 0, some 0]
+def tab14 : List (Option Nat) :=
+  [some 0, some 0, some 0, some 0, none, some 0, none, none, some 0, some 0, none, none, none, some 0, none,
+    some 0, some 0, some 0, some 0, some 0, some 0]
+def tab15 : List (Option Nat) :=
+  [some 0, some 0, some 0, some 0, none, some 0, none, none, some 0, some 0, none, none, none, some 0, none,
+    some 0, some 0, some 0, some 0, none, some 0]
+def tab16 : List (Option Nat) :=
+  [some 0, some 0, some 0, some 0, none, some 0, none, none, some 0, some 0, none, none, none, some 0, none,
+    some 0, some 0, some 0, some 0, some 0, some 0]
+def tab17 : List (Option Nat) :=
+  [some 0, some 0, some 0, some 0, none, some 0, none, none, some 0, some 0, none, none, none, some 0, none,
+    some 0, some 0, some 0, some 0, some 0, some 0]
+def tab18 : List (Option Nat) :=
+  [some 0, some 0, some 0, some 0, none, some 0, none, none, some 0, some 0, none, none, none, some 0, none,
+    some 0, some 0, some 0, some 0, some 0, some 0]
+def tab19 : List (Option Nat) :=
+  [some 0, some 0, some 0, some 0, none, some 0, none, none, some 0, some 0, none, none, none, some 0, none,
+    none, some 0, some 0, some 0, some 0, some 0]
+
+set_option maxRecDepth 1000000 in
+theorem op00 : OptSquareKnownL2.runS 3 midW tab00 0 (opsL.getD 0 []) = (2, tab01) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem op01 : OptSquareKnownL2.runS 3 midW tab01 0 (opsL.getD 1 []) = (3, tab02) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem op02 : OptSquareKnownL2.runS 3 midW tab02 0 (opsL.getD 2 []) = (2, tab03) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem op03 : OptSquareKnownL2.runS 3 midW tab03 0 (opsL.getD 3 []) = (0, tab04) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem op04 : OptSquareKnownL2.runS 3 midW tab04 0 (opsL.getD 4 []) = (0, tab05) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem op05 : OptSquareKnownL2.runS 3 midW tab05 0 (opsL.getD 5 []) = (1, tab06) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem op06 : OptSquareKnownL2.runS 3 midW tab06 0 (opsL.getD 6 []) = (1, tab07) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem op07 : OptSquareKnownL2.runS 3 midW tab07 0 (opsL.getD 7 []) = (0, tab08) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem op08 : OptSquareKnownL2.runS 3 midW tab08 0 (opsL.getD 8 []) = (3, tab09) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem op09 : OptSquareKnownL2.runS 3 midW tab09 0 (opsL.getD 9 []) = (0, tab10) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem op10 : OptSquareKnownL2.runS 3 midW tab10 0 (opsL.getD 10 []) = (1, tab11) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem op11 : OptSquareKnownL2.runS 3 midW tab11 0 (opsL.getD 11 []) = (0, tab12) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem op12 : OptSquareKnownL2.runS 3 midW tab12 0 (opsL.getD 12 []) = (0, tab13) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem op13 : OptSquareKnownL2.runS 3 midW tab13 0 (opsL.getD 13 []) = (0, tab14) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem op14 : OptSquareKnownL2.runS 3 midW tab14 0 (opsL.getD 14 []) = (0, tab15) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem op15 : OptSquareKnownL2.runS 3 midW tab15 0 (opsL.getD 15 []) = (0, tab16) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem op16 : OptSquareKnownL2.runS 3 midW tab16 0 (opsL.getD 16 []) = (0, tab17) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem op17 : OptSquareKnownL2.runS 3 midW tab17 0 (opsL.getD 17 []) = (1, tab18) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem op18 : OptSquareKnownL2.runS 3 midW tab18 0 (opsL.getD 18 []) = (1, tab19) := by
+  decide +kernel
+
+
+
+
+
+
+
+
+end ECDSAAdd.Entrant.OptSquareKnownL3
+end
+
+/-!
+# `OptSquareKnownL4`: known-control windows after the forward interpolation
+
+`OptSquareKnownL3` (above) scans operations 01-19 of the forward interpolation with tables that start
+from leaf facts. Two further observations give eight more known-control Toffolis in the middle stages:
+
+* The same tables, carried over operations 20-21 and the first 1,210 instructions of
+  `W4_Toom4_Square.toom4CascadeFwd`, make one more Toffoli of the cascade known-control.
+* After `measureX` a wire is clear, and the gadgets later reuse such wires as controls. A `KnownTabL` pass
+  whose tables start with no known wire (`nonesT`) is sound from any state, so a window of a program can be
+  compiled without any facts about its prefix. Five windows (one in `toom4FoldFwd`, four in
+  `toom4InterpRevL2`) remove seven Toffolis, with between one and four tracked wires each.
+
+The windows are given as segments (`cutSegs`) of the middle stages after the scanned prefix; the reverse
+interpolation is listed per operation (`toom4InterpRevL2Ops`) so that each window lemma only evaluates the
+operations it reads.
+-/
+
+section
+set_option maxRecDepth 100000
+set_option linter.unusedVariables false
+namespace ECDSAAdd.Entrant.W4_Toom4_L2
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant W4_Toom4_Square W4_Toom4_Sem W4_Toom4_Arith7 W4_Toom4_Sem7a
+
+/-- The 21 operation programs of `toom4InterpRevL2`, as a list. -/
+def toom4InterpRevL2Ops (y3_0 : Wire) (I : InterpRegs) (K : InterpKeptL2) (pool : Pool) :
+    List Program :=
+  let r0Hi := I.r0Hi; let r6Hi := I.r6Hi
+  let r4 := I.c1Hi; let r1 := I.c2; let r2 := I.c3; let r3 := I.c4; let r5 := I.c5Hi
+  -- 21 rev: r4 = 2 r4 + 32 r5
+  let (r4, p1) := lshiftAlloc r4 1 pool                       -- r4 : 129
+  let (r4, p2) := grow r4 5 p1                                -- r4 : 134
+  let (q21, p3) := subKBCRev r5 (r4.drop 5) K.k21 none none p2
+  -- 20 rev: r5 = 15 r5
+  let (r5, p4) := grow r5 4 p3                                -- r5 : 132
+  let (q20, p5) := exactMul15KBC r5 K.k20 p4
+  -- 19 rev: r5 = r4 - 2 r5
+  let (r5, p6) := grow r5 1 p5                                -- r5 : 133
+  let (r5, p7) := lshiftAlloc r5 1 p6                         -- r5 : 134
+  let (q19, p8) := rsubKBCRev r4 r5 K.k19 p7
+  let (r5, p9) := shrinkTop r5 4 p8                           -- r5 : 130
+  let (r5, p10) := rshiftRelease r5 1 p9                      -- r5 : 129
+  -- 18 rev: r4 = r4 + 4 r2
+  let (q18, p11) := subKBCRev r2 (r4.drop 2) K.k18 none none p10
+  -- 17 rev: r2 = r2 + 2 r5
+  let (r2, p12) := grow r2 1 p11                              -- r2 : 131
+  let (q17, p13) := subKBCRev r5 (r2.drop 1) K.k17 none none p12
+  -- 16 rev: r5 = 9 r5
+  let (r5, p14) := grow r5 4 p13                              -- r5 : 133
+  let (q16, p15) := exactMul9KBC r5 K.k16 p14
+  -- 15 rev: r5 = 4 r5 + 64 R0
+  let (r5, p16) := grow r5 1 p15                              -- r5 : 134
+  let (r5, p17) := lshiftAlloc r5 2 p16                       -- r5 : 136
+  let (w1, z1, z2, p18) := alloc3 p17
+  let (q15b, p19) := subKBCRev (w1 :: z1 :: z2 :: r0Hi) (r5.drop 6) K.k15 none none p18
+  let q15 := [.X w1] ++ q15b ++ [.X w1]
+  let p20 := release [w1, z1, z2] p19
+  -- 14 rev: r5 = r5 + R6
+  let (z3, p21) := alloc1 p20
+  let (q14, p22) := subKBCRev (y3_0 :: z3 :: r6Hi) r5 K.k14 none none p21
+  let p23 := release1 z3 p22
+  -- 13 rev: r1 = r1 + r3
+  let (r1, p24) := grow r1 1 p23                              -- r1 : 131
+  let (q13, p25) := subKBCRev r3 r1 K.k13 none none p24
+  -- 12 rev: r3 = 3 r3
+  let (r3, p26) := grow r3 2 p25                              -- r3 : 132
+  let (q12, p27) := exactMul3KBC r3 K.k12 p26
+  -- 11 rev: r3 = (2 r3 + r4) / 2
+  let (r3, p28) := grow r3 2 p27                              -- r3 : 134
+  let (r3, p29) := lshiftAlloc r3 1 p28                       -- r3 : 135
+  let (q11, p30) := subKBCRev r4 r3 K.k11 none none p29
+  let (r3, p31) := rshiftRelease r3 1 p30                     -- r3 : 134
+  -- 10 rev: r5 = r5 - 4 r3
+  let (q10, p32) := addKBCRev r3 (r5.drop 2) K.k10 none none p31
+  -- 09 rev: r3 = 4 r3 + R0
+  let (r3, p33) := lshiftAlloc r3 2 p32                       -- r3 : 136
+  let (w1b, z4, z5, p34) := alloc3 p33
+  let (q09b, p35) := subKBCRev (w1b :: z4 :: z5 :: r0Hi) r3 K.k09 none none p34
+  let q09 := [.X w1b] ++ q09b ++ [.X w1b]
+  let p36 := release [w1b, z4, z5] p35
+  -- 08 rev: r3 = r3 + 64 R6
+  let (z6, p37) := alloc1 p36
+  let (q08, p38) := subKBCRev (y3_0 :: z6 :: r6Hi) (r3.drop 6) K.k08 none none p37
+  let p39 := release1 z6 p38
+  -- 07 rev: r3 = r3 + 4 r1
+  let (q07, p40) := subKBCRev r1 (r3.drop 2) K.k07 none none p39
+  -- 06 rev: r1 = r1 + r2
+  let (r1, p41) := grow r1 1 p40                              -- r1 : 132
+  let (q06, p42) := subKBCRev r2 r1 K.k06 none none p41
+  -- 05 rev: r5 = r5 + 16 r1
+  let (q05, p43) := subKBCRev r1 (r5.drop 4) K.k05 none none p42
+  -- 04 rev: r1 = r1 + R6
+  let (z7, p44) := alloc1 p43
+  let (q04, p45) := subKBCRev (y3_0 :: z7 :: r6Hi) r1 K.k04 none none p44
+  let p46 := release1 z7 p45
+  -- 03 rev: r1 = r1 + R0
+  let (w1c, z8, z9, p47) := alloc3 p46
+  let (q03b, p48) := subKBCRev (w1c :: z8 :: z9 :: r0Hi) r1 K.k03 none none p47
+  let q03 := [.X w1c] ++ q03b ++ [.X w1c]
+  let p49 := release [w1c, z8, z9] p48
+  -- 02 rev: r4 = r3 - 4 r4
+  let (r4, p50) := lshiftAlloc r4 2 p49                       -- r4 : 136
+  let (q02, p51) := rsubKBCRev r3 r4 K.k02 p50
+  let (r4, p52) := shrinkTop r4 1 p51                         -- r4 : 135
+  -- 01 rev: r2 = r1 - 2 r2
+  let (r2, p53) := lshiftAlloc r2 1 p52                       -- r2 : 132
+  let (q01, p54) := rsubKBCRev r1 r2 K.k01 p53
+  let (r2, p55) := shrinkTop r2 2 p54                         -- r2 : 130
+  [q21, q20, q19, q18, q17, q16, q15, q14, q13, q12, q11, q10, q09, q08, q07, q06, q05, q04, q03, q02, q01]
+
+theorem toom4InterpRevL2_ops (y3_0 : Wire) (I : InterpRegs) (K : InterpKeptL2) (pool : Pool) :
+    (toom4InterpRevL2 y3_0 I K pool).1 = joinOps (toom4InterpRevL2Ops y3_0 I K pool) := by
+  dsimp only [toom4InterpRevL2, toom4InterpRevL2Ops, joinOps]
+  simp only [List.append_nil, List.append_assoc]
+
+end ECDSAAdd.Entrant.W4_Toom4_L2
+end
+
+section
+set_option maxRecDepth 100000
+set_option linter.unusedVariables false
+namespace ECDSAAdd.Entrant.W4_Toom4_Square
+open ECDSAAdd ECDSAAdd.Secp256k1 ECDSAAdd.Entrant ECDSAAdd.Arithmetic
+open ControlledPointLayout StairSiteAvoidance W4_Q1518_SquareB
+
+/-- The pieces of `toom4FoldFwd`, as a list. -/
+def toom4FoldFwdOps (I : InterpRegs) (C : CascadeState) (propBanks : Nat) (_keepBlocks : Bool)
+    (pool : Pool) : List Program :=
+  let Whi := slice I.r0Hi 0 61 ++ [((I.r0Hi.drop 61).headD 0)] ++
+             slice I.c1Hi 0 63 ++ slice I.c2 0 64 ++ slice I.c3 0 64
+  let H   := slice I.c4 0 64 ++ [((I.c4.drop 64).headD 0)] ++
+             slice I.c5Hi 0 63 ++ slice C.c6 0 128
+  let (b1, p1) := alloc1 pool
+  let (pf1, kf1, p2) := addKBC (slice H 0 224) (slice Whi 29 253) none (some b1) p1
+  let (b2, p3) := alloc1 p2
+  let (pf2, kf2, p4) := addKBC (slice H 0 246) (slice Whi 7 253) none (some b2) p3
+  let (b3, p5) := alloc1 p4
+  let (pf3, kf3, p6) := subKBC (slice H 0 250) (slice Whi 3 253) none (some b3) p5
+  let (b4, p7) := alloc1 p6
+  let (pf4, kf4, p8) := addKBC (slice H 0 252) (slice Whi 1 253) none (some b4) p7
+  let (w0, w1l, w2l, p9) := alloc3 p8
+  let Wlo := w0 :: w1l :: w2l :: Whi
+  let (b5, p10) := alloc1 p9
+  let (pf5, kf5, p11) := addKBC (slice H 0 256) (slice Wlo 0 256) none (some b5) p10
+  -- Step F2 v2 (0-T OOP SPos + ~b3 fusion -> Q_new = Q_true + 1, foldDelta = secpC)
+  let (pSpB, stSp, p12) := buildSPosV2 H b1 b2 b3 b4 b5 p11
+  let (c22p, p13) := alloc1 p12
+  -- split at bit 234 (`sp` is 10 bits): the split carry `kF2` stays live until the reverse pass
+  let (kF2, p13a) := alloc1 p13
+  let (cs9a, p13b) := alloc 9 p13a
+  let pAddSpLo := addGidney stSp.sp (slice H 224 234) cs9a none (some kF2)
+  let p13c := release cs9a p13b
+  let (cs11a, p14) := alloc 11 p13c
+  let pAddSpHi := addGidney [] (slice H 234 246) cs11a (some kF2) (some c22p)
+  let pAddSp := pAddSpLo ++ pAddSpHi
+  let p15 := release cs11a p14
+  let (pSpU, p16) := unbuildSPosV2_0T H b1 b2 b3 b4 b5 stSp p15
+  let (q32, p17) := alloc1 p16
+  let Q := slice H 224 256 ++ [q32]
+  let (cs10, p18) := alloc 10 p17
+  let pQhi := addGidney [c22p] (slice Q 22 33) cs10 none none
+  let p21 := release cs10 p18
+  -- Step F3a
+  let (u1, u2, u3, u4, u5, p23) := alloc5 p21
+  let (bHi, u66, p24) := alloc2 p23
+  let (cs33, p25) := alloc 33 p24
+  let cs32a := cs33.take 32
+  let (neg, p26) := alloc1 p25
+  let pu1 := addGidney Q (slice Wlo 32 66) cs33 none (some u1)
+  let pu2 := addGidney Q (slice Wlo 10 43) cs32a none (some u2)
+  let pu3 := subGidney Q (slice Wlo 6 39)  cs32a none (some u3)
+  let pu4 := addGidney Q (slice Wlo 4 37)  cs32a none (some u4)
+  let pu5 := addGidney Q (slice Wlo 0 33)  cs32a none (some u5)
+  let pPre := [.CX u1 u66, .X u2, .CCX u2 u3 neg, .X u2, .CX neg u66, .CX u3 u2]
+  let pAddV := addGidneyOpt (v33OptWires u2 u3 u4 u5 neg) (slice Wlo 33 66) cs32a none (some u66)
+  let pPost := [.CX u3 u2, .measureX neg [] [.Z u3, .CZ u2 u3]]
+  let p27 := release cs33 (release1 neg p26)
+  -- Step F3b (pos=66)
+  let (pProp1, kPropBanks, propPos, curPropC, p34) := propKbcLoop propBanks Wlo 66 u66 bHi p27
+  let (pProp2, p35) :=
+    if propPos < 256 then
+      let (pd, p34a) := dec1Kbank (slice Wlo propPos 256) curPropC (some bHi) p34
+      (notReg (slice Wlo propPos 256) ++ pd ++ notReg (slice Wlo propPos 256), p34a)
+    else ([], p34)
+  -- Step F4 (Fused bHi + normalizeWloModP)
+  let (pNorm, normSt, p44) := fusedBhiNormFwd Wlo bHi p35
+  [pf1, pf2, pf3, pf4, [.X w0], pf5, pSpB, pAddSp, pSpU, pQhi, pu1, pu2, pu3, pu4, pu5, pPre, pAddV, pPost,
+    pProp1, pProp2, pNorm]
+
+theorem toom4FoldFwd_ops (I : InterpRegs) (C : CascadeState) (propBanks : Nat) (kb : Bool) (pool : Pool) :
+    (toom4FoldFwd I C propBanks kb pool).1 = W4_Toom4_L2.joinOps (toom4FoldFwdOps I C propBanks kb pool) := by
+  dsimp only [toom4FoldFwd, toom4FoldFwdOps, W4_Toom4_L2.joinOps]
+  simp only [List.append_nil, List.append_assoc]
+
+end ECDSAAdd.Entrant.W4_Toom4_Square
+end
+
+section
+set_option autoImplicit false
+set_option linter.unusedVariables false
+namespace ECDSAAdd.Entrant.OptSquareKnownL4
+
+open ECDSAAdd Challenge ECDSAAdd.Arithmetic ECDSAAdd.Secp256k1
+
+/-- The parts of the middle stages (`W4_Toom4_Square.toom4MidOriginal` concatenates them). -/
+def parts := W4_Toom4_L2.coreO24_Toom4_partsL2
+
+/-- The cascade after the forward interpolation, from leaf registers `L` and free pool `p37`. -/
+def cascOf (y3 : Wire) (L : W4_Toom4_Square.LeafRegs) (p37 : List Wire) :=
+  W4_Toom4_Square.toom4CascadeFwd y3 (W4_Toom4_L2.toom4InterpFwdL2 y3 L p37).2.1
+    (W4_Toom4_L2.toom4InterpFwdL2 y3 L p37).2.2.2
+
+/-- The fold after the cascade. -/
+def foldOf (y3 : Wire) (L : W4_Toom4_Square.LeafRegs) (p37 : List Wire) :=
+  W4_Toom4_Square.toom4FoldFwd (W4_Toom4_L2.toom4InterpFwdL2 y3 L p37).2.1 (cascOf y3 L p37).2.1 4 true
+    (cascOf y3 L p37).2.2
+
+/-- The inputs of the reverse interpolation: interpolation registers, kept banks and the pool after the
+    reverse cascade. -/
+def revArgsOf (y3 : Wire) (L : W4_Toom4_Square.LeafRegs) (p37 : List Wire) :
+    W4_Toom4_Square.InterpRegs × W4_Toom4_L2.InterpKeptL2 × List Wire :=
+  ((W4_Toom4_L2.toom4InterpFwdL2 y3 L p37).2.1, (W4_Toom4_L2.toom4InterpFwdL2 y3 L p37).2.2.1,
+    (W4_Toom4_Square.toom4CascadeRev y3 (W4_Toom4_L2.toom4InterpFwdL2 y3 L p37).2.1 (cascOf y3 L p37).2.1
+      (W4_Toom4_Square.toom4FoldRev (foldOf y3 L p37).2.1
+        (W4_Toom4_Square.qprogTqCtrl W4_Toom4_Square.toom4G (foldOf y3 L p37).2.1.W_lo
+          W4_Toom4_Square.toom4Out (foldOf y3 L p37).2.2).2).2).2)
+
+/-- The stages of `parts` in terms of the leaf registers and free pool after the leaf schedule. -/
+theorem stages_eq0 :
+    parts.interpFwd = (W4_Toom4_L2.toom4InterpFwdL2 ((W4_Toom4_Square.toom4M.drop 191).headD 0)
+        OptSquare.toom4LeafRegs OptSquare.toom4P37).1 ∧
+      parts.cascadeFwd = (cascOf ((W4_Toom4_Square.toom4M.drop 191).headD 0)
+        OptSquare.toom4LeafRegs OptSquare.toom4P37).1 ∧
+      parts.foldFwd = (foldOf ((W4_Toom4_Square.toom4M.drop 191).headD 0)
+        OptSquare.toom4LeafRegs OptSquare.toom4P37).1 ∧
+      parts.interpRev = (W4_Toom4_L2.toom4InterpRevL2 ((W4_Toom4_Square.toom4M.drop 191).headD 0)
+        (revArgsOf ((W4_Toom4_Square.toom4M.drop 191).headD 0) OptSquare.toom4LeafRegs OptSquare.toom4P37).1
+        (revArgsOf ((W4_Toom4_Square.toom4M.drop 191).headD 0) OptSquare.toom4LeafRegs
+          OptSquare.toom4P37).2.1
+        (revArgsOf ((W4_Toom4_Square.toom4M.drop 191).headD 0) OptSquare.toom4LeafRegs
+          OptSquare.toom4P37).2.2).1 := by
+  unfold parts W4_Toom4_L2.coreO24_Toom4_partsL2 W4_Toom4_L2.buildToom4CorePartsL2 revArgsOf foldOf cascOf
+    OptSquare.toom4LeafRegs OptSquare.toom4P37
+  all_goals rcases W4_Toom4_Square.toom4LeavesMake W4_Toom4_Square.toom4M W4_Toom4_Square.cleanPool1005 with
+    ⟨a, b, L, p37⟩
+  all_goals try dsimp only
+  all_goals rcases W4_Toom4_L2.toom4InterpFwdL2 ((W4_Toom4_Square.toom4M.drop 191).headD 0) L p37 with
+    ⟨q, i, k, p38⟩
+  all_goals try dsimp only
+  all_goals rcases W4_Toom4_Square.toom4CascadeFwd ((W4_Toom4_Square.toom4M.drop 191).headD 0) i p38 with
+    ⟨pCF, c, p39⟩
+  all_goals try dsimp only
+  all_goals rcases W4_Toom4_Square.toom4FoldFwd i c 4 true p39 with ⟨pFF, f, p40⟩
+  all_goals try dsimp only
+  all_goals rcases W4_Toom4_Square.qprogTqCtrl W4_Toom4_Square.toom4G f.W_lo W4_Toom4_Square.toom4Out p40 with
+    ⟨pQp, p41⟩
+  all_goals try dsimp only
+  all_goals rcases W4_Toom4_Square.toom4FoldRev f p41 with ⟨pFR, p42⟩
+  all_goals try dsimp only
+  all_goals rcases W4_Toom4_Square.toom4CascadeRev ((W4_Toom4_Square.toom4M.drop 191).headD 0) i c p42 with
+    ⟨pCR, p43⟩
+  all_goals try dsimp only
+  all_goals rcases W4_Toom4_L2.toom4InterpRevL2 ((W4_Toom4_Square.toom4M.drop 191).headD 0) i k p43 with
+    ⟨pIR, lb, p44⟩
+  all_goals try dsimp only
+  all_goals rcases W4_Toom4_Square.toom4LeavesClear W4_Toom4_Square.toom4M lb p44 with ⟨lc, cp, p45⟩
+  all_goals exact ⟨rfl, rfl, rfl, rfl⟩
+
+/-- The cascade at the literal leaf registers. -/
+def cascL : Program := (cascOf OptSquareKnownL3.litY3 OptSquareKnownL3.litRegs OptSquareKnownL3.litPool).1
+
+/-- The pieces of the fold at the literal leaf registers. -/
+def foldOps : List Program :=
+  W4_Toom4_Square.toom4FoldFwdOps
+    (W4_Toom4_L2.toom4InterpFwdL2 OptSquareKnownL3.litY3 OptSquareKnownL3.litRegs OptSquareKnownL3.litPool).2.1
+    (cascOf OptSquareKnownL3.litY3 OptSquareKnownL3.litRegs OptSquareKnownL3.litPool).2.1 4 true
+    (cascOf OptSquareKnownL3.litY3 OptSquareKnownL3.litRegs OptSquareKnownL3.litPool).2.2
+
+def fop (k : Nat) : Program := foldOps.getD k []
+
+/-- The operations of the reverse interpolation at the literal leaf registers. -/
+def revOps : List Program :=
+  W4_Toom4_L2.toom4InterpRevL2Ops OptSquareKnownL3.litY3
+    (revArgsOf OptSquareKnownL3.litY3 OptSquareKnownL3.litRegs OptSquareKnownL3.litPool).1
+    (revArgsOf OptSquareKnownL3.litY3 OptSquareKnownL3.litRegs OptSquareKnownL3.litPool).2.1
+    (revArgsOf OptSquareKnownL3.litY3 OptSquareKnownL3.litRegs OptSquareKnownL3.litPool).2.2
+
+def rop (k : Nat) : Program := revOps.getD k []
+
+theorem stages_eq :
+    parts.interpFwd = W4_Toom4_L2.joinOps OptSquareKnownL3.opsL ∧ parts.cascadeFwd = cascL ∧
+      parts.foldFwd = W4_Toom4_L2.joinOps foldOps ∧ parts.interpRev = W4_Toom4_L2.joinOps revOps := by
+  obtain ⟨hL, hP, hy⟩ := OptSquareKnownL3.lits_facts
+  have h := stages_eq0
+  rw [hL, hP, hy] at h
+  obtain ⟨h1, h2, h3, h4⟩ := h
+  refine ⟨?_, h2, ?_, ?_⟩
+  · rw [h1, W4_Toom4_L2.toom4InterpFwdL2_ops]
+    rfl
+  · rw [h3, foldOf, W4_Toom4_Square.toom4FoldFwd_ops]
+    rfl
+  · rw [h4, W4_Toom4_L2.toom4InterpRevL2_ops]
+    rfl
+
+/-! ## Segments compiled with no known tables -/
+
+/-- Tables with no known wire. -/
+def nonesT (T : List Wire) : List (Option Nat) := T.map fun _ => none
+
+theorem getT_nones (T : List Wire) (q : Wire) : KnownTabL.getT T (nonesT T) q = none := by
+  induction T with
+  | nil => rfl
+  | cons t T ih =>
+    simp only [nonesT] at ih ⊢
+    simp only [List.map_cons, KnownTabL.getT]
+    split
+    · rfl
+    · exact ih
+
+/-- Tables with no known wire are sound for every state. -/
+theorem soundT_nones (T : List Wire) (s : State) : KnownTabL.SoundT 0 T (nonesT T) s := by
+  intro q
+  show KnownTabL.MatchesT 0 (KnownTabL.getT T (nonesT T) q) (s.basis q)
+  rw [getT_nones]
+  trivial
+
+/-- A segment is kept (`none`) or compiled with tracked wires `T` and no known tables (`some T`). -/
+def segProg : Program × Option (List Wire) → Program
+  | (p, none) => p
+  | (p, some T) => KnownTabL.compileT 1 T (nonesT T) p
+
+def segSaved : Program × Option (List Wire) → Nat
+  | (_, none) => 0
+  | (p, some T) => KnownTabL.scanT 1 T (nonesT T) 0 p
+
+def cutSegs : List (Program × Option (List Wire)) → Program
+  | [] => []
+  | x :: xs => segProg x ++ cutSegs xs
+
+def plainSegs : List (Program × Option (List Wire)) → Program
+  | [] => []
+  | x :: xs => x.1 ++ plainSegs xs
+
+def savedSegs : List (Program × Option (List Wire)) → Nat
+  | [] => 0
+  | x :: xs => segSaved x + savedSegs xs
+
+theorem segProg_measurements (x : Program × Option (List Wire)) :
+    measurementCount (segProg x) = measurementCount x.1 := by
+  rcases x with ⟨p, _ | T⟩
+  · rfl
+  · exact KnownTabL.compileT_measurements 1 T _ p
+
+theorem segProg_run (x : Program × Option (List Wire)) (m : List Bool) (s : State) :
+    run (segProg x) m s = run x.1 m s := by
+  rcases x with ⟨p, _ | T⟩
+  · rfl
+  · exact KnownTabL.compileT_run 0 1 (by decide) T _ p s m (soundT_nones T s)
+
+theorem cutSegs_measurements : ∀ segs : List (Program × Option (List Wire)),
+    measurementCount (cutSegs segs) = measurementCount (plainSegs segs)
+  | [] => rfl
+  | x :: xs => by
+    simp only [cutSegs, plainSegs, measurementCount_append, segProg_measurements, cutSegs_measurements xs]
+
+theorem cutSegs_run : ∀ (segs : List (Program × Option (List Wire))) (m : List Bool) (s : State),
+    run (cutSegs segs) m s = run (plainSegs segs) m s
+  | [], _, _ => rfl
+  | x :: xs, m, s => by
+    simp only [cutSegs, plainSegs]
+    rw [run_append, run_append, segProg_measurements, segProg_run, cutSegs_run xs]
+
+theorem segProg_static (x : Program × Option (List Wire)) :
+    wires (segProg x) ⊆ wires x.1 ∧ (GatePhysical x.1 → GatePhysical (segProg x)) ∧
+      toffoliCount (segProg x) + segSaved x = toffoliCount x.1 ∧ gateSlots (segProg x) ≤ gateSlots x.1 := by
+  rcases x with ⟨p, _ | T⟩
+  · exact ⟨Finset.Subset.refl _, id, rfl, le_refl _⟩
+  · exact ⟨KnownTabL.compileT_support 1 T _ p, KnownTabL.compileT_physical 1 T _ p,
+      KnownTabL.compileT_toffoli 1 T _ p, KnownTabL.compileT_slots 1 T _ p⟩
+
+theorem cutSegs_static : ∀ segs : List (Program × Option (List Wire)),
+    wires (cutSegs segs) ⊆ wires (plainSegs segs) ∧
+      (GatePhysical (plainSegs segs) → GatePhysical (cutSegs segs)) ∧
+      toffoliCount (cutSegs segs) + savedSegs segs = toffoliCount (plainSegs segs) ∧
+      gateSlots (cutSegs segs) ≤ gateSlots (plainSegs segs)
+  | [] => ⟨Finset.Subset.refl _, id, rfl, le_refl _⟩
+  | x :: xs => by
+    obtain ⟨h1, h2, h3, h4⟩ := segProg_static x
+    obtain ⟨i1, i2, i3, i4⟩ := cutSegs_static xs
+    simp only [cutSegs, plainSegs, savedSegs, wires_append, gatePhysical_append, toffoliCount_append,
+      Challenge.gateSlots_append]
+    exact ⟨Finset.union_subset_union h1 i1, fun h => ⟨h2 h.1, i2 h.2⟩, by omega, by omega⟩
+
+theorem joinOps_drop (l : List Program) (k k' : Nat) (hk : k' = k + 1) :
+    W4_Toom4_L2.joinOps (l.drop k) = l.getD k [] ++ W4_Toom4_L2.joinOps (l.drop k') := by
+  subst hk
+  induction l generalizing k with
+  | nil => simp [W4_Toom4_L2.joinOps]
+  | cons p ps ih =>
+    cases k with
+    | zero => simp [W4_Toom4_L2.joinOps]
+    | succ k => simp only [List.drop_succ_cons, List.getD_cons_succ]; exact ih k
+
+theorem take_app_drop_app {α : Type} (l r : List α) (n : Nat) : l.take n ++ (l.drop n ++ r) = l ++ r := by
+  rw [← List.append_assoc, List.take_append_drop]
+
+/-! ## The scanned head: operations 01-21 and the head of the cascade -/
+
+set_option maxRecDepth 1000000 in
+theorem opsL_len : OptSquareKnownL3.opsL.length = 21 := by
+  decide +kernel
+
+def tab20 : List (Option Nat) :=
+  [some 0, some 0, some 0, some 0, none, some 0, none, none, some 0, some 0, none, none, none, some 0, none,
+    none, some 0, some 0, some 0, some 0, some 0]
+def tab21 : List (Option Nat) :=
+  [some 0, some 0, some 0, some 0, none, some 0, none, none, some 0, some 0, none, none, none, some 0, none,
+    none, some 0, some 0, some 0, some 0, some 0]
+
+set_option maxRecDepth 1000000 in
+theorem op19 : OptSquareKnownL2.runS 3 OptSquareKnownL3.midW OptSquareKnownL3.tab19 0
+    (OptSquareKnownL3.opsL.getD 19 []) = (0, tab20) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem op20 : OptSquareKnownL2.runS 3 OptSquareKnownL3.midW tab20 0
+    (OptSquareKnownL3.opsL.getD 20 []) = (0, tab21) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+/-- One Toffoli of the cascade has a known control. -/
+theorem cascScan : KnownTabL.scanT 3 OptSquareKnownL3.midW tab21 0 (cascL.take 1210) = 1 := by
+  decide +kernel
+
+/-- The scanned head of the middle stages: the whole forward interpolation and 1,210 instructions of the
+    cascade. -/
+def headH : Program := W4_Toom4_L2.joinOps OptSquareKnownL3.opsL ++ cascL.take 1210
+
+theorem headScan : KnownTabL.scanT 3 OptSquareKnownL3.midW OptSquareKnownL3.tab00 0 headH = 16 := by
+  have q0 := OptSquareKnownL3.runS_take_zero 3 OptSquareKnownL3.midW OptSquareKnownL3.opsL
+    OptSquareKnownL3.tab00
+  have q1 := OptSquareKnownL3.runS_step _ _ _ _ _ _ _ _ _ q0 OptSquareKnownL3.op00
+  have q2 := OptSquareKnownL3.runS_step _ _ _ _ _ _ _ _ _ q1 OptSquareKnownL3.op01
+  have q3 := OptSquareKnownL3.runS_step _ _ _ _ _ _ _ _ _ q2 OptSquareKnownL3.op02
+  have q4 := OptSquareKnownL3.runS_step _ _ _ _ _ _ _ _ _ q3 OptSquareKnownL3.op03
+  have q5 := OptSquareKnownL3.runS_step _ _ _ _ _ _ _ _ _ q4 OptSquareKnownL3.op04
+  have q6 := OptSquareKnownL3.runS_step _ _ _ _ _ _ _ _ _ q5 OptSquareKnownL3.op05
+  have q7 := OptSquareKnownL3.runS_step _ _ _ _ _ _ _ _ _ q6 OptSquareKnownL3.op06
+  have q8 := OptSquareKnownL3.runS_step _ _ _ _ _ _ _ _ _ q7 OptSquareKnownL3.op07
+  have q9 := OptSquareKnownL3.runS_step _ _ _ _ _ _ _ _ _ q8 OptSquareKnownL3.op08
+  have q10 := OptSquareKnownL3.runS_step _ _ _ _ _ _ _ _ _ q9 OptSquareKnownL3.op09
+  have q11 := OptSquareKnownL3.runS_step _ _ _ _ _ _ _ _ _ q10 OptSquareKnownL3.op10
+  have q12 := OptSquareKnownL3.runS_step _ _ _ _ _ _ _ _ _ q11 OptSquareKnownL3.op11
+  have q13 := OptSquareKnownL3.runS_step _ _ _ _ _ _ _ _ _ q12 OptSquareKnownL3.op12
+  have q14 := OptSquareKnownL3.runS_step _ _ _ _ _ _ _ _ _ q13 OptSquareKnownL3.op13
+  have q15 := OptSquareKnownL3.runS_step _ _ _ _ _ _ _ _ _ q14 OptSquareKnownL3.op14
+  have q16 := OptSquareKnownL3.runS_step _ _ _ _ _ _ _ _ _ q15 OptSquareKnownL3.op15
+  have q17 := OptSquareKnownL3.runS_step _ _ _ _ _ _ _ _ _ q16 OptSquareKnownL3.op16
+  have q18 := OptSquareKnownL3.runS_step _ _ _ _ _ _ _ _ _ q17 OptSquareKnownL3.op17
+  have q19 := OptSquareKnownL3.runS_step _ _ _ _ _ _ _ _ _ q18 OptSquareKnownL3.op18
+  have q20 := OptSquareKnownL3.runS_step _ _ _ _ _ _ _ _ _ q19 op19
+  have q21 := OptSquareKnownL3.runS_step _ _ _ _ _ _ _ _ _ q20 op20
+  rw [List.take_of_length_le (by rw [opsL_len])] at q21
+  rw [OptSquareKnownL2.runS_eq, Prod.mk.injEq] at q21
+  rw [headH, OptSquareKnownL2.scanT_append, q21.2, q21.1, KnownTabL.scanT_shift, cascScan]
+
+/-! ## Windows with no known tables -/
+
+set_option maxRecDepth 1000000 in
+/-- In the fold, a clear wire (`5652`) is reused as a control. -/
+theorem winF : KnownTabL.scanT 1 [5652] (nonesT [5652]) 0 ((fop 3).drop 1845 ++ fop 4 ++ (fop 5).take 1) = 1 := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem win1 : KnownTabL.scanT 1 [5640, 5647] (nonesT [5640, 5647]) 0
+    ((rop 1).drop 1179 ++ (rop 2).take 645) = 1 := by
+  decide +kernel
+
+end ECDSAAdd.Entrant.OptSquareKnownL4
+end
+
+section
+-- ===== MeasCut: measured clears of four chain ends in `foldRev` (-4 T) =====
+set_option autoImplicit false
+set_option linter.unusedSimpArgs false
+set_option linter.unusedTactic false
+set_option linter.unreachableTactic false
+set_option linter.unusedVariables false
+
+namespace ECDSAAdd.Entrant.MeasCut
+open ECDSAAdd
+
+/-! ## Quadratic polynomials over wires and their backward pullback -/
+
+abbrev Mono := Wire × Wire
+abbrev Poly := List Mono
+
+def mval (m : Mono) (b : BasisState) : Bool := b m.1 && b m.2
+
+def peval : Poly → BasisState → Bool
+  | [], _ => false
+  | m :: p, b => mval m b ^^ peval p b
+
+/-- xor a monomial into a polynomial, cancelling an equal one. -/
+def togRaw (m : Mono) : Poly → Poly
+  | [] => [m]
+  | n :: p => if n = m then p else n :: togRaw m p
+
+theorem peval_togRaw (m : Mono) (p : Poly) (b : BasisState) :
+    peval (togRaw m p) b = (mval m b ^^ peval p b) := by
+  induction p with
+  | nil => simp [togRaw, peval]
+  | cons n p ih =>
+    simp only [togRaw]
+    split
+    · next h => subst h; simp [peval]
+    · simp only [peval, ih]
+      cases mval m b <;> cases mval n b <;> cases peval p b <;> rfl
+
+/-- orient a monomial -/
+def nm (m : Mono) : Mono := if m.1 ≤ m.2 then m else (m.2, m.1)
+
+theorem mval_nm (m : Mono) (b : BasisState) : mval (nm m) b = mval m b := by
+  unfold nm; split
+  · rfl
+  · simp [mval, Bool.and_comm]
+
+def tog (m : Mono) (p : Poly) : Poly := togRaw (nm m) p
+
+theorem peval_tog (m : Mono) (p : Poly) (b : BasisState) :
+    peval (tog m p) b = (mval m b ^^ peval p b) := by
+  rw [tog, peval_togRaw, mval_nm]
+
+def togs (q : Poly) (p : Poly) : Poly := q.foldr tog p
+
+theorem peval_togs (q p : Poly) (b : BasisState) :
+    peval (togs q p) b = (peval q b ^^ peval p b) := by
+  induction q with
+  | nil => simp [togs, peval]
+  | cons m q ih =>
+    have : togs (m :: q) p = tog m (togs q p) := rfl
+    rw [this, peval_tog, ih]
+    simp only [peval]
+    cases mval m b <;> cases peval q b <;> cases peval p b <;> rfl
+
+/-- Image of one monomial (over the state after `i`) as constant + polynomial over the state before `i`. -/
+def subst (i : Instr) (m : Mono) : Option (Bool × Poly) :=
+  match i with
+  | .X a =>
+    if m.1 = a then
+      if m.2 = a then some (true, [m]) else some (false, [m, (m.2, m.2)])
+    else if m.2 = a then some (false, [m, (m.1, m.1)]) else some (false, [m])
+  | .CX c a =>
+    if m.1 = a then
+      if m.2 = a then some (false, [m, (c, c)]) else some (false, [m, (c, m.2)])
+    else if m.2 = a then some (false, [m, (m.1, c)]) else some (false, [m])
+  | .CCX c d a =>
+    if m.1 = a then
+      if m.2 = a then some (false, [m, (c, d)]) else none
+    else if m.2 = a then none else some (false, [m])
+  | .measureX a _ _ =>
+    if m.1 = a then some (false, []) else if m.2 = a then some (false, []) else some (false, [m])
+
+theorem correct_basis' (cs : List Correction) (s : State) : (correct cs s).basis = s.basis :=
+  correct_basis cs s
+
+theorem run_one_basis (i : Instr) (mt : List Bool) (s : State) (q : Wire) :
+    (run [i] mt s).basis q =
+      match i with
+      | .X a => if q = a then !s.basis a else s.basis q
+      | .CX c a => if q = a then (s.basis a ^^ s.basis c) else s.basis q
+      | .CCX c d a => if q = a then (s.basis a ^^ (s.basis c && s.basis d)) else s.basis q
+      | .measureX a _ _ => if q = a then false else s.basis q := by
+  cases i with
+  | X a => by_cases h : q = a <;> simp [run, writeBit, Function.update_apply, h]
+  | CX c a => by_cases h : q = a <;> simp [run, writeBit, Function.update_apply, h]
+  | CCX c d a => by_cases h : q = a <;> simp [run, writeBit, Function.update_apply, h]
+  | measureX a c0 c1 =>
+    by_cases h : q = a <;>
+      simp [run, measureAndCorrect, correct_basis, writeBit, Function.update_apply, h]
+
+theorem subst_sound (i : Instr) (m : Mono) (c : Bool) (q : Poly) (h : subst i m = some (c, q))
+    (mt : List Bool) (s : State) :
+    mval m (run [i] mt s).basis = (c ^^ peval q s.basis) := by
+  obtain ⟨x, y⟩ := m
+  cases i with
+  | X a =>
+    simp only [subst] at h
+    simp only [mval, run_one_basis]
+    by_cases hx : x = a <;> by_cases hy : y = a <;> simp [hx, hy] at h <;> obtain ⟨rfl, rfl⟩ := h <;>
+      simp [peval, mval, hx, hy] <;>
+      (try subst hx) <;> (try subst hy) <;>
+      (cases s.basis x <;> cases s.basis y <;> simp_all)
+  | CX cc a =>
+    simp only [subst] at h
+    simp only [mval, run_one_basis]
+    by_cases hx : x = a <;> by_cases hy : y = a <;> simp [hx, hy] at h <;> obtain ⟨rfl, rfl⟩ := h <;>
+      simp [peval, mval, hx, hy] <;>
+      (try subst hx) <;> (try subst hy) <;>
+      (cases s.basis x <;> cases s.basis y <;> cases s.basis cc <;> simp_all)
+  | CCX cc d a =>
+    simp only [subst] at h
+    simp only [mval, run_one_basis]
+    by_cases hx : x = a <;> by_cases hy : y = a <;> simp [hx, hy] at h <;> obtain ⟨rfl, rfl⟩ := h <;>
+      simp [peval, mval, hx, hy] <;>
+      (try subst hx) <;> (try subst hy) <;>
+      (cases s.basis x <;> cases s.basis cc <;> cases s.basis d <;> simp_all)
+  | measureX a c0 c1 =>
+    simp only [subst] at h
+    simp only [mval, run_one_basis]
+    by_cases hx : x = a <;> by_cases hy : y = a <;> simp [hx, hy] at h <;> obtain ⟨rfl, rfl⟩ := h <;>
+      simp [peval, mval, hx, hy]
+
+/-- Pull a polynomial back through one instruction. -/
+def pullI (i : Instr) : Poly → Option (Bool × Poly)
+  | [] => some (false, [])
+  | m :: p =>
+    match subst i m, pullI i p with
+    | some (c, q), some (c', p') => some (c ^^ c', togs q p')
+    | _, _ => none
+
+theorem pullI_sound (i : Instr) (p : Poly) (c : Bool) (p' : Poly) (h : pullI i p = some (c, p'))
+    (mt : List Bool) (s : State) :
+    peval p (run [i] mt s).basis = (c ^^ peval p' s.basis) := by
+  induction p generalizing c p' with
+  | nil => simp [pullI] at h; obtain ⟨rfl, rfl⟩ := h; simp [peval]
+  | cons m p ih =>
+    simp only [pullI] at h
+    cases hs : subst i m with
+    | none => simp [hs] at h
+    | some cq =>
+      obtain ⟨c1, q⟩ := cq
+      cases hp : pullI i p with
+      | none => simp [hs, hp] at h
+      | some cp =>
+        obtain ⟨c2, p2⟩ := cp
+        simp [hs, hp] at h
+        obtain ⟨rfl, rfl⟩ := h
+        simp only [peval, subst_sound i m c1 q hs mt s, ih c2 p2 hp, peval_togs]
+        cases c1 <;> cases c2 <;> cases peval q s.basis <;> cases peval p2 s.basis <;> rfl
+
+/-- Pull back through a window given in REVERSE execution order, accumulating the constant. -/
+def pullRC : Program → Bool → Poly → Option (Bool × Poly)
+  | [], c, p => some (c, p)
+  | i :: r, c, p =>
+    match pullI i p with
+    | some (c', p') => pullRC r (c ^^ c') p'
+    | none => none
+
+theorem pullRC_sound : ∀ (r : Program) (c : Bool) (p : Poly) (c' : Bool) (p' : Poly),
+    pullRC r c p = some (c', p') →
+    ∀ (mt : List Bool) (s : State), (c ^^ peval p (run r.reverse mt s).basis) = (c' ^^ peval p' s.basis) := by
+  intro r
+  induction r with
+  | nil => intro c p c' p' h mt s; simp [pullRC] at h; obtain ⟨rfl, rfl⟩ := h; rfl
+  | cons i r ih =>
+    intro c p c' p' h mt s
+    simp only [pullRC] at h
+    cases hp : pullI i p with
+    | none => simp [hp] at h
+    | some cp =>
+      obtain ⟨c1, p1⟩ := cp
+      simp [hp] at h
+      rw [List.reverse_cons, run_append]
+      rw [pullI_sound i p c1 p1 hp, ← Bool.xor_assoc]
+      exact ih (c ^^ c1) p1 c' p' h _ s
+
+def pullR (r : Program) (p : Poly) : Option Poly :=
+  match pullRC r false p with
+  | some (false, p') => some p'
+  | _ => none
+
+theorem pullR_sound (r : Program) (p p' : Poly) (h : pullR r p = some p')
+    (mt : List Bool) (s : State) : peval p (run r.reverse mt s).basis = peval p' s.basis := by
+  unfold pullR at h
+  split at h
+  · next q hq =>
+    simp at h; subst h
+    have := pullRC_sound r false p false q hq mt s
+    simpa using this
+  · simp at h
+
+/-! ## Phase bookkeeping -/
+
+def corrVal : List Correction → BasisState → Bool
+  | [], _ => false
+  | .Z a :: cs, b => b a ^^ corrVal cs b
+  | .CZ a c :: cs, b => (b a && b c) ^^ corrVal cs b
+
+theorem correct_eq (cs : List Correction) (s : State) :
+    correct cs s = ⟨s.phase ^^ corrVal cs s.basis, s.basis⟩ := by
+  induction cs generalizing s with
+  | nil => simp [correct, corrVal]
+  | cons c cs ih =>
+    cases c with
+    | Z a => simp only [correct, ih, corrVal]; congr 1; cases s.phase <;> cases s.basis a <;> cases corrVal cs s.basis <;> rfl
+    | CZ a d =>
+      simp only [correct, ih, corrVal]; congr 1
+      cases s.phase <;> cases (s.basis a && s.basis d) <;> cases corrVal cs s.basis <;> rfl
+
+/-- Polynomial of a correction list, read on a state where `t` has been reset. -/
+def corrPoly (t : Wire) : List Correction → Poly
+  | [] => []
+  | .Z a :: cs => if a = t then corrPoly t cs else tog (a, a) (corrPoly t cs)
+  | .CZ a c :: cs => if a = t ∨ c = t then corrPoly t cs else tog (a, c) (corrPoly t cs)
+
+theorem corrPoly_eval (t : Wire) (cs : List Correction) (b : BasisState) :
+    peval (corrPoly t cs) b = corrVal cs (writeBit b t false) := by
+  induction cs with
+  | nil => rfl
+  | cons c cs ih =>
+    cases c with
+    | Z a =>
+      simp only [corrPoly, corrVal]
+      by_cases h : a = t
+      · subst h; simp [ih, writeBit]
+      · simp [h, peval_tog, ih, mval, writeBit, Function.update_of_ne h]
+    | CZ a d =>
+      simp only [corrPoly, corrVal]
+      by_cases h : a = t ∨ d = t
+      · rcases h with h | h
+        · subst h; simp [ih, writeBit]
+        · subst h; simp [ih, writeBit]
+      · have ha : a ≠ t := fun e => h (Or.inl e)
+        have hd : d ≠ t := fun e => h (Or.inr e)
+        simp [h, peval_tog, ih, mval, writeBit, Function.update_of_ne ha, Function.update_of_ne hd]
+
+theorem run_phase (p : Program) (m : List Bool) (d : Bool) (s : State) :
+    run p m ⟨s.phase ^^ d, s.basis⟩ = ⟨(run p m s).phase ^^ d, (run p m s).basis⟩ := by
+  induction p generalizing m s with
+  | nil => rfl
+  | cons i p ih =>
+    cases i with
+    | X a => simpa [run] using ih m ⟨s.phase, _⟩
+    | CX c a => simpa [run] using ih m ⟨s.phase, _⟩
+    | CCX c e a => simpa [run] using ih m ⟨s.phase, _⟩
+    | measureX a c0 c1 =>
+      simp only [run, measureAndCorrect, correct_eq]
+      have := ih m.tail ⟨(s.phase ^^ (m.headD false && s.basis a)) ^^
+        corrVal (if m.headD false = true then c1 else c0) (writeBit s.basis a false), writeBit s.basis a false⟩
+      simp only at this
+      rw [← this]; congr 2
+      cases s.phase <;> cases d <;> cases (m.headD false && s.basis a) <;>
+        cases corrVal (if m.headD false = true then c1 else c0) (writeBit s.basis a false) <;> rfl
+
+theorem run_pad (p : Program) (m : List Bool) (k : Nat) (s : State) :
+    run p (m ++ List.replicate k false) s = run p m s := by
+  induction p generalizing m s k with
+  | nil => rfl
+  | cons i p ih =>
+    cases i with
+    | X a => simpa [run] using ih m k _
+    | CX c a => simpa [run] using ih m k _
+    | CCX c e a => simpa [run] using ih m k _
+    | measureX a c0 c1 =>
+      cases m with
+      | nil =>
+        cases k with
+        | zero => rfl
+        | succ k =>
+          simp only [List.nil_append, List.replicate_succ, run, List.headD_cons, List.tail_cons, List.headD_nil, List.tail_nil]
+          have := ih [] k (measureAndCorrect a c0 c1 false s)
+          simpa using this
+      | cons x m => simpa [run] using ih m k _
+
+/-- exact-length version of a tape prefix -/
+def padTo (m : List Bool) (n : Nat) : List Bool := m.take n ++ List.replicate (n - m.length) false
+
+theorem padTo_length (m : List Bool) (n : Nat) : (padTo m n).length = n := by
+  simp only [padTo, List.length_append, List.length_take, List.length_replicate]; omega
+
+theorem run_padTo (p : Program) (m : List Bool) (s : State) :
+    run p (padTo m (measurementCount p)) s = run p m s := by
+  rw [padTo, run_pad, run_take]
+
+theorem run_app_exact (p q : Program) (mp mq : List Bool) (s : State)
+    (h : mp.length = measurementCount p) :
+    run (p ++ q) (mp ++ mq) s = run q mq (run p mp s) := by
+  rw [run_append, ← h, List.take_left, List.drop_left]
+
+/-- In a program whose phase is restored for every tape, a measured wire equals its correction polynomial. -/
+theorem meas_fact (A C : Program) (t : Wire) (c0 c1 : List Correction) (s : State)
+    (hC : ∀ m, (run (A ++ .measureX t c0 c1 :: C) m s).phase = s.phase)
+    (mA : List Bool) (hlen : mA.length = measurementCount A) :
+    (run A mA s).basis t =
+      (corrVal c1 (writeBit (run A mA s).basis t false) ^^ corrVal c0 (writeBit (run A mA s).basis t false)) := by
+  have h1 := hC (mA ++ [true])
+  have h0 := hC (mA ++ [false])
+  rw [run_app_exact _ _ _ _ _ hlen] at h1 h0
+  simp only [run, measureAndCorrect, correct_eq, List.headD_cons, List.tail_cons, Bool.true_and, Bool.false_and,
+    Bool.xor_false, if_true, Bool.false_eq_true, if_false] at h1 h0
+  set σ := run A mA s
+  set b1 := writeBit σ.basis t false
+  have e1 : (run C [] ⟨σ.phase ^^ (σ.basis t ^^ corrVal c1 b1), b1⟩).phase =
+      ((run C [] ⟨σ.phase, b1⟩).phase ^^ (σ.basis t ^^ corrVal c1 b1)) :=
+    congrArg State.phase (run_phase C [] (σ.basis t ^^ corrVal c1 b1) ⟨σ.phase, b1⟩)
+  have e0 : (run C [] ⟨σ.phase ^^ corrVal c0 b1, b1⟩).phase =
+      ((run C [] ⟨σ.phase, b1⟩).phase ^^ corrVal c0 b1) :=
+    congrArg State.phase (run_phase C [] (corrVal c0 b1) ⟨σ.phase, b1⟩)
+  rw [Bool.xor_assoc, e1] at h1
+  rw [e0] at h0
+  have : ((run C [] ⟨σ.phase, b1⟩).phase ^^ (σ.basis t ^^ corrVal c1 b1)) =
+      ((run C [] ⟨σ.phase, b1⟩).phase ^^ corrVal c0 b1) := by rw [h1, h0]
+  revert this
+  cases (run C [] ⟨σ.phase, b1⟩).phase <;> cases σ.basis t <;> cases corrVal c1 b1 <;> cases corrVal c0 b1 <;> simp
+
+/-! ## One site -/
+
+def anchor (t : Wire) (c0 c1 : List Correction) : Poly :=
+  tog (t, t) (togs (corrPoly t c0) (corrPoly t c1))
+
+theorem site_fact (A W C : Program) (x y t : Wire) (c0 c1 : List Correction) (s : State)
+    (hpull : pullR W.reverse (anchor t c0 c1) = some [(t, t)])
+    (hC : ∀ m, (run (A ++ .CCX x y t :: (W ++ .measureX t c0 c1 :: C)) m s).phase = s.phase)
+    (mA : List Bool) (hlen : mA.length = measurementCount A) :
+    (run A mA s).basis t = ((run A mA s).basis x && (run A mA s).basis y) := by
+  set σ := run A mA s with hσ
+  set σ1 : State := ⟨σ.phase, writeBit σ.basis t (σ.basis t ^^ (σ.basis x && σ.basis y))⟩ with hσ1
+  let mW := List.replicate (measurementCount W) false
+  have hlenW : (mA ++ mW).length = measurementCount (A ++ .CCX x y t :: W) := by
+    simp [mW, hlen, measurementCount, measurementCount_append]
+  have hC' : ∀ m, (run ((A ++ .CCX x y t :: W) ++ .measureX t c0 c1 :: C) m s).phase = s.phase := by
+    intro m; simpa [List.append_assoc] using hC m
+  have hf := meas_fact (A ++ .CCX x y t :: W) C t c0 c1 s hC' (mA ++ mW) hlenW
+  have hrun : run (A ++ .CCX x y t :: W) (mA ++ mW) s = run W mW σ1 := by
+    rw [run_app_exact _ _ _ _ _ hlen]; rfl
+  rw [hrun] at hf
+  have hp := pullR_sound W.reverse _ _ hpull mW σ1
+  rw [List.reverse_reverse] at hp
+  have hz : peval (anchor t c0 c1) (run W mW σ1).basis = false := by
+    rw [anchor, peval_tog, peval_togs, corrPoly_eval, corrPoly_eval, mval, hf]
+    cases corrVal c1 (writeBit (run W mW σ1).basis t false) <;>
+      cases corrVal c0 (writeBit (run W mW σ1).basis t false) <;> rfl
+  rw [hz] at hp
+  have ht1 : σ1.basis t = false := by
+    have : peval [(t, t)] σ1.basis = σ1.basis t := by simp [peval, mval]
+    rw [← this, ← hp]
+  have : σ1.basis t = (σ.basis t ^^ (σ.basis x && σ.basis y)) := by simp [hσ1, writeBit]
+  rw [this] at ht1
+  revert ht1
+  cases σ.basis t <;> cases (σ.basis x && σ.basis y) <;> simp
+
+theorem site_refine (A W C : Program) (x y t : Wire) (c0 c1 : List Correction) (s : State)
+    (hxt : x ≠ t) (hyt : y ≠ t)
+    (hpull : pullR W.reverse (anchor t c0 c1) = some [(t, t)])
+    (hC : ∀ m, (run (A ++ .CCX x y t :: (W ++ .measureX t c0 c1 :: C)) m s).phase = s.phase)
+    (m' : List Bool) :
+    ∃ m, run (A ++ .measureX t [] [.CZ x y] :: (W ++ .measureX t c0 c1 :: C)) m' s =
+      run (A ++ .CCX x y t :: (W ++ .measureX t c0 c1 :: C)) m s := by
+  let nA := measurementCount A
+  let mA := padTo m' nA
+  have hlen : mA.length = nA := padTo_length _ _
+  refine ⟨mA ++ (m'.drop nA).tail, ?_⟩
+  rw [run_app_exact _ _ _ _ _ hlen, run_append]
+  have hA : run A (m'.take nA) s = run A mA s := by
+    rw [show mA = padTo m' (measurementCount A) from rfl, run_padTo, run_take]
+  rw [hA]
+  have hf := site_fact A W C x y t c0 c1 s hpull hC mA hlen
+  set σ := run A mA s
+  simp only [run, measureAndCorrect, correct_eq, corrVal]
+  congr 1
+  simp only [State.mk.injEq]
+  constructor
+  · cases (List.drop nA m').headD false <;>
+      simp [corrVal, writeBit, Function.update_of_ne hxt, Function.update_of_ne hyt, hf] <;>
+      cases σ.phase <;> cases σ.basis x <;> cases σ.basis y <;> rfl
+  · simp only [hf, Bool.xor_self]
+
+/-! ## Scanning a stage -/
+
+structure Site where
+  k : Nat
+  len : Nat
+  x : Wire
+  y : Wire
+  t : Wire
+
+def winOK (S : Program) (st : Site) : Bool :=
+  match S.drop st.len with
+  | .measureX t' c0 c1 :: _ =>
+    decide (t' = st.t) && decide (st.x ≠ st.t) && decide (st.y ≠ st.t) &&
+      decide (pullR (S.take st.len).reverse (anchor st.t c0 c1) = some [(st.t, st.t)])
+  | _ => false
+
+theorem winOK_spec (S : Program) (st : Site) (h : winOK S st = true) :
+    ∃ W c0 c1 C, S = W ++ .measureX st.t c0 c1 :: C ∧ st.x ≠ st.t ∧ st.y ≠ st.t ∧
+      pullR W.reverse (anchor st.t c0 c1) = some [(st.t, st.t)] := by
+  unfold winOK at h
+  split at h
+  · next t' c0 c1 C hd =>
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+    obtain ⟨⟨⟨rfl, hx⟩, hy⟩, hp⟩ := h
+    exact ⟨S.take st.len, c0, c1, C, by rw [← hd, List.take_append_drop], hx, hy, hp⟩
+  · simp at h
+
+def cutScan : Program → Nat → List Site → Option Program
+  | S, _, [] => some S
+  | [], _, _ :: _ => none
+  | i :: S, pos, st :: sites =>
+    if pos = st.k then
+      match i with
+      | .CCX x y t =>
+        if x = st.x ∧ y = st.y ∧ t = st.t ∧ winOK S st = true then
+          (cutScan S (pos + 1) sites).map (fun r => .measureX t [] [.CZ x y] :: r)
+        else none
+      | _ => none
+    else (cutScan S (pos + 1) (st :: sites)).map (fun r => i :: r)
+
+/-- Shape of a successful scan. -/
+inductive Cut : Program → Program → Nat → Prop
+  | done (S : Program) : Cut S S 0
+  | keep (i : Instr) {S S' : Program} {n : Nat} : Cut S S' n → Cut (i :: S) (i :: S') n
+  | site (x y t : Wire) (W : Program) (c0 c1 : List Correction) (C : Program) {S' : Program} {n : Nat}
+      (hxt : x ≠ t) (hyt : y ≠ t)
+      (hpull : pullR W.reverse (anchor t c0 c1) = some [(t, t)]) :
+      Cut (W ++ .measureX t c0 c1 :: C) S' n →
+      Cut (.CCX x y t :: (W ++ .measureX t c0 c1 :: C)) (.measureX t [] [.CZ x y] :: S') (n + 1)
+
+theorem cutScan_cut : ∀ (S : Program) (pos : Nat) (sites : List Site) (S' : Program),
+    cutScan S pos sites = some S' → Cut S S' sites.length := by
+  intro S
+  induction S with
+  | nil =>
+    intro pos sites S' h
+    cases sites with
+    | nil => simp [cutScan] at h; subst h; exact Cut.done _
+    | cons st sites => simp [cutScan] at h
+  | cons i S ih =>
+    intro pos sites S' h
+    cases sites with
+    | nil => simp [cutScan] at h; subst h; exact Cut.done _
+    | cons st sites =>
+      simp only [cutScan] at h
+      split at h
+      · next hpos =>
+        cases i with
+        | CCX x y t =>
+          simp only at h
+          split at h
+          · next hc =>
+            obtain ⟨rfl, rfl, rfl, hw⟩ := hc
+            cases hr : cutScan S (pos + 1) sites with
+            | none => simp [hr] at h
+            | some r =>
+              simp [hr] at h; subst h
+              obtain ⟨W, c0, c1, C, rfl, hx, hy, hp⟩ := winOK_spec S st hw
+              exact Cut.site _ _ _ W c0 c1 C hx hy hp (ih _ _ _ hr)
+          · simp at h
+        | X a => simp at h
+        | CX c a => simp at h
+        | measureX a c0 c1 => simp at h
+      · cases hr : cutScan S (pos + 1) (st :: sites) with
+        | none => simp [hr] at h
+        | some r => simp [hr] at h; subst h; exact Cut.keep i (ih _ _ _ hr)
+
+theorem Cut.refine (B : Program) (s : State) {S S' : Program} {n : Nat} (h : Cut S S' n) :
+    ∀ (A : Program), (∀ m, (run (A ++ (S ++ B)) m s).phase = s.phase) →
+      ∀ m', ∃ m, run (A ++ (S' ++ B)) m' s = run (A ++ (S ++ B)) m s := by
+  induction h with
+  | done S => intro A _ m'; exact ⟨m', rfl⟩
+  | keep i _ ih =>
+    intro A hC m'
+    have e : ∀ (T : Program), A ++ (i :: T ++ B) = (A ++ [i]) ++ (T ++ B) := by intro T; simp
+    rw [e, e]
+    exact ih (A ++ [i]) (by intro m; rw [← e]; exact hC m) m'
+  | site x y t W c0 c1 C hxt hyt hpull _ ih =>
+    intro A hC m'
+    have e : ∀ (g : Instr) (T : Program), A ++ (g :: T ++ B) = (A ++ [g]) ++ (T ++ B) := by intro g T; simp
+    have e2 : ∀ (g : Instr), A ++ (g :: (W ++ .measureX t c0 c1 :: C) ++ B) =
+        A ++ g :: (W ++ .measureX t c0 c1 :: (C ++ B)) := by intro g; simp
+    have hC0 : ∀ m, (run (A ++ .CCX x y t :: (W ++ .measureX t c0 c1 :: (C ++ B))) m s).phase = s.phase := by
+      intro m; rw [← e2]; exact hC m
+    have hC1 : ∀ m, (run ((A ++ [.measureX t [] [.CZ x y]]) ++ ((W ++ .measureX t c0 c1 :: C) ++ B)) m s).phase
+        = s.phase := by
+      intro m
+      rw [← e, e2]
+      obtain ⟨m0, h0⟩ := site_refine A W (C ++ B) x y t c0 c1 s hxt hyt hpull hC0 m
+      rw [h0]; exact hC0 m0
+    obtain ⟨m1, h1⟩ := ih (A ++ [.measureX t [] [.CZ x y]]) hC1 m'
+    obtain ⟨m0, h0⟩ := site_refine A W (C ++ B) x y t c0 c1 s hxt hyt hpull hC0 m1
+    refine ⟨m0, ?_⟩
+    rw [e, h1, ← e, e2, h0, ← e2]
+
+theorem Cut.toffoli {S S' : Program} {n : Nat} (h : Cut S S' n) : toffoliCount S' + n = toffoliCount S := by
+  induction h with
+  | done S => rfl
+  | keep i _ ih => cases i <;> simp only [toffoliCount] <;> omega
+  | site x y t W c0 c1 C _ _ _ _ ih => simp only [toffoliCount]; omega
+
+theorem Cut.measurements {S S' : Program} {n : Nat} (h : Cut S S' n) :
+    measurementCount S' = measurementCount S + n := by
+  induction h with
+  | done S => rfl
+  | keep i _ ih => cases i <;> simp only [measurementCount] <;> omega
+  | site x y t W c0 c1 C _ _ _ _ ih => simp only [measurementCount]; omega
+
+theorem gateSlots_cons (i : Instr) (p : Program) :
+    Challenge.gateSlots (i :: p) = Challenge.instructionSlots i + Challenge.gateSlots p := by
+  simp [Challenge.gateSlots]
+
+theorem Cut.slots {S S' : Program} {n : Nat} (h : Cut S S' n) :
+    Challenge.gateSlots S' = Challenge.gateSlots S + n := by
+  induction h with
+  | done S => rfl
+  | keep i _ ih => rw [gateSlots_cons, gateSlots_cons, ih]; omega
+  | site x y t W c0 c1 C _ _ _ _ ih =>
+    rw [gateSlots_cons, gateSlots_cons, ih]
+    show 1 + 0 + 1 + (Challenge.gateSlots (W ++ Instr.measureX t c0 c1 :: C) + _) = 1 + Challenge.gateSlots (W ++ Instr.measureX t c0 c1 :: C) + (_ + 1)
+    omega
+
+theorem Cut.wires_sub {S S' : Program} {n : Nat} (h : Cut S S' n) : ECDSAAdd.wires S' ⊆ ECDSAAdd.wires S := by
+  induction h with
+  | done S => exact Finset.Subset.refl _
+  | keep i _ ih => simp only [ECDSAAdd.wires]; exact Finset.union_subset_union (Finset.Subset.refl _) ih
+  | site x y t W c0 c1 C _ _ _ _ ih =>
+    simp only [ECDSAAdd.wires]
+    refine Finset.union_subset_union ?_ ih
+    intro q hq
+    simp only [Instr.wires, correctionWires, Finset.mem_union, Finset.mem_singleton, Finset.mem_insert,
+      Finset.notMem_empty, or_false, false_or] at hq ⊢
+    rcases hq with rfl | rfl | rfl
+    · exact Or.inr (Or.inr rfl)
+    · exact Or.inl rfl
+    · exact Or.inr (Or.inl rfl)
+
+theorem Cut.physical {S S' : Program} {n : Nat} (h : Cut S S' n) (hp : ECDSAAdd.Arithmetic.GatePhysical S) : ECDSAAdd.Arithmetic.GatePhysical S' := by
+  induction h with
+  | done S => exact hp
+  | keep i _ ih =>
+    intro j hj
+    rcases List.mem_cons.mp hj with rfl | hj
+    · exact hp _ List.mem_cons_self
+    · exact ih (fun j hj => hp j (List.mem_cons_of_mem _ hj)) j hj
+  | site x y t W c0 c1 C _ _ _ _ ih =>
+    intro j hj
+    rcases List.mem_cons.mp hj with rfl | hj
+    · exact trivial
+    · exact ih (fun j hj => hp j (List.mem_cons_of_mem _ hj)) j hj
+
+/-! ## Refinement bundle -/
+
+structure Ref (P P' : Program) (n : Nat) : Prop where
+  sim : ∀ s : State, (∀ m, (run P m s).phase = s.phase) → ∀ m', ∃ m, run P' m' s = run P m s
+  tof : toffoliCount P' + n = toffoliCount P
+  mc : measurementCount P' = measurementCount P + n
+  sl : Challenge.gateSlots P' = Challenge.gateSlots P + n
+  ws : ECDSAAdd.wires P' ⊆ ECDSAAdd.wires P
+  ph : ECDSAAdd.Arithmetic.GatePhysical P → ECDSAAdd.Arithmetic.GatePhysical P'
+
+theorem Ref.of_cut (A B : Program) {S S' : Program} {n : Nat} (h : Cut S S' n) :
+    Ref (A ++ (S ++ B)) (A ++ (S' ++ B)) n where
+  sim s hC m' := h.refine B s A hC m'
+  tof := by simp only [toffoliCount_append]; have := h.toffoli; omega
+  mc := by simp only [measurementCount_append]; have := h.measurements; omega
+  sl := by simp only [Challenge.gateSlots_append]; have := h.slots; omega
+  ws := by
+    simp only [wires_append]
+    exact Finset.union_subset_union (Finset.Subset.refl _)
+      (Finset.union_subset_union h.wires_sub (Finset.Subset.refl _))
+  ph hp := by
+    intro i hi
+    rcases List.mem_append.mp hi with hi | hi
+    · exact hp i (List.mem_append_left _ hi)
+    · rcases List.mem_append.mp hi with hi | hi
+      · exact h.physical (fun j hj => hp j (List.mem_append_right _ (List.mem_append_left _ hj))) i hi
+      · exact hp i (List.mem_append_right _ (List.mem_append_right _ hi))
+
+theorem Ref.trans {P Q R : Program} {a b : Nat} (h1 : Ref P Q a) (h2 : Ref Q R b) : Ref P R (a + b) where
+  sim s hC m' := by
+    have hQ : ∀ m, (run Q m s).phase = s.phase := by
+      intro m; obtain ⟨m0, e⟩ := h1.sim s hC m; rw [e]; exact hC m0
+    obtain ⟨m1, e1⟩ := h2.sim s hQ m'
+    obtain ⟨m0, e0⟩ := h1.sim s hC m1
+    exact ⟨m0, e1.trans e0⟩
+  tof := by have := h1.tof; have := h2.tof; omega
+  mc := by have := h1.mc; have := h2.mc; omega
+  sl := by have := h1.sl; have := h2.sl; omega
+  ws := h2.ws.trans h1.ws
+  ph hp := h2.ph (h1.ph hp)
+
+theorem Ref.cast {P Q P' Q' : Program} {n : Nat} (h : Ref P Q n) (eP : P = P') (eQ : Q = Q') : Ref P' Q' n := by
+  subst eP; subst eQ; exact h
+
+/-- Tail-recursive acceptance test for `cutScan`. -/
+def scanOK : Program → Nat → List Site → Bool
+  | _, _, [] => true
+  | [], _, _ :: _ => false
+  | i :: S, pos, st :: sites =>
+    if pos = st.k then
+      match i with
+      | .CCX x y t =>
+        (decide (x = st.x ∧ y = st.y ∧ t = st.t) && winOK S st) && scanOK S (pos + 1) sites
+      | _ => false
+    else scanOK S (pos + 1) (st :: sites)
+
+theorem scanOK_some : ∀ (S : Program) (pos : Nat) (sites : List Site),
+    scanOK S pos sites = true → ∃ S', cutScan S pos sites = some S' := by
+  intro S
+  induction S with
+  | nil =>
+    intro pos sites h
+    cases sites with
+    | nil => exact ⟨_, rfl⟩
+    | cons st sites => simp [scanOK] at h
+  | cons i S ih =>
+    intro pos sites h
+    cases sites with
+    | nil => exact ⟨_, rfl⟩
+    | cons st sites =>
+      simp only [scanOK] at h
+      simp only [cutScan]
+      split at h
+      · next hpos =>
+        rw [if_pos hpos]
+        cases i with
+        | CCX x y t =>
+          simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+          obtain ⟨⟨⟨hx, hy, ht⟩, hw⟩, hr⟩ := h
+          obtain ⟨r, hr'⟩ := ih _ _ hr
+          refine ⟨.measureX t [] [.CZ x y] :: r, ?_⟩
+          simp only [hx, hy, ht, hw, hr', and_self, if_true, Option.map_some]
+        | X a => simp at h
+        | CX c a => simp at h
+        | measureX a c0 c1 => simp at h
+      · next hpos =>
+        rw [if_neg hpos]
+        obtain ⟨r, hr'⟩ := ih _ _ h
+        exact ⟨i :: r, by simp [hr']⟩
+
+theorem cut_of_scanOK (S : Program) (sites : List Site) (h : scanOK S 0 sites = true) :
+    Cut S ((cutScan S 0 sites).getD S) sites.length := by
+  obtain ⟨r, hr⟩ := scanOK_some S 0 sites h
+  rw [hr]
+  exact cutScan_cut S 0 sites r hr
+
+end ECDSAAdd.Entrant.MeasCut
+
+/-! ## Measured clears of four chain ends in `foldRev` -/
+
+namespace ECDSAAdd.Entrant.OptSquare
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Entrant.MeasCut ECDSAAdd.Entrant.W4_Toom4_Square
+
+abbrev pL2 : Toom4CoreParts := W4_Toom4_L2.coreO24_Toom4_partsL2
+
+def sitesF : List Site := [⟨680, 107, 4471, 4603, 5530⟩, ⟨752, 110, 5570, 4373, 5655⟩, ⟨826, 113, 5530, 4335, 5573⟩, ⟨902, 116, 5655, 4965, 5027⟩]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000000 in
+theorem okF : scanOK pL2.foldRev 0 sitesF = true := by decide +kernel
+
+def foldRevCut : Program := (cutScan pL2.foldRev 0 sitesF).getD pL2.foldRev
+
+theorem cutF : Cut pL2.foldRev foldRevCut sitesF.length := by
+  unfold foldRevCut; exact cut_of_scanOK _ sitesF okF
+
+end ECDSAAdd.Entrant.OptSquare
 end
