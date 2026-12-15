@@ -23272,6 +23272,48 @@ private theorem scan_cons (e : Env) (i : Instr) (p : Program) :
   rw [scanAux_cons, Nat.zero_add]
   exact scanAux_shift (next e i) (savedI e i) p
 
+private theorem scanAux_append (e : Env) (acc : Nat) (p q : Program) :
+    scanAux e acc (p ++ q) = scanAux (scanAux e acc p).1 (scanAux e acc p).2 q := by
+  induction p generalizing e acc with
+  | nil => rfl
+  | cons i p ih =>
+    rw [List.cons_append, scanAux_cons, scanAux_cons, ih]
+
+private def chunksAux (n : Nat) : Nat → Program → List Program
+  | 0, p => if p.isEmpty then [] else [p]
+  | _, [] => []
+  | fuel + 1, p => p.take n :: chunksAux n fuel (p.drop n)
+
+private theorem chunksAux_flatten (n : Nat) :
+    ∀ (fuel : Nat) (p : Program), (chunksAux n fuel p).flatten = p
+  | 0, p => by cases p <;> simp [chunksAux]
+  | _ + 1, [] => rfl
+  | fuel + 1, i :: p => by
+    simp only [chunksAux, List.flatten_cons]
+    rw [chunksAux_flatten n fuel ((i :: p).drop n), List.take_append_drop]
+
+private def scanChunks (e : Env) (acc : Nat) : List Program → Env × Nat
+  | [] => (e, acc)
+  | c :: cs =>
+    let r := scanAux e acc c
+    forceEnv r.1 fun e' => forceN r.2 fun a' => scanChunks e' a' cs
+
+private theorem scanChunks_eq :
+    ∀ (cs : List Program) (e : Env) (acc : Nat),
+      scanChunks e acc cs = scanAux e acc cs.flatten
+  | [], _, _ => rfl
+  | c :: cs, e, acc => by
+    simp only [scanChunks, forceEnv_eq, forceN_eq, List.flatten_cons]
+    rw [scanChunks_eq cs, ← scanAux_append]
+
+def fastScan (e : Env) (p : Program) : Env × Nat :=
+  scanChunks e 0 (chunksAux 2000 (p.length / 2000 + 1) p)
+
+theorem fastScan_eq (e : Env) (p : Program) :
+    fastScan e p = scan e p := by
+  unfold fastScan scan
+  rw [scanChunks_eq, chunksAux_flatten 2000]
+
 theorem compile_measurements (e : Env) (p : Program) :
     measurementCount (compile e p) = measurementCount p := by
   induction p generalizing e with
@@ -23464,11 +23506,112 @@ namespace ECDSAAdd.Entrant.W4_Toom4_Square
 
 open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant.KnownAff2
 
-/-- The middle stages of the optimized core (`toom4MidOriginal`, with the 21-op interpolation). -/
-def toom4MidOptimized : Program := toom4MidOriginal
+private def seg1 : Program := toom4MidOriginal.take 9044
+private def rest1 : Program := toom4MidOriginal.drop 9044
+private def seg2 : Program := rest1.take 82231
+private def seg3 : Program := rest1.drop 82231
 
-theorem toom4Mid_crefinement : CRefinement (fun _ => True) toom4MidOriginal toom4MidOptimized 0 :=
-  CRefinement.refl (fun _ => True) toom4MidOriginal
+private theorem seg_split : seg1 ++ (seg2 ++ seg3) = toom4MidOriginal := by
+  simp only [seg1, seg2, seg3, rest1, List.take_append_drop]
+
+private def e1 : Env := (fastScan emptyEnv seg1).1
+private def e1' : Env := e1.set 5542 (some (false, true, false))
+private def e2 : Env := (fastScan e1' seg2).1
+private def e2' : Env := e2.set 5652 (some (false, false, true))
+
+private def checkAll : Bool :=
+  match fastScan emptyEnv seg1 with
+  | (e1v, _) =>
+    match fastScan (e1v.set 5542 (some (false, true, false))) seg2 with
+    | (e2v, k2v) =>
+      match fastScan (e2v.set 5652 (some (false, false, true))) seg3 with
+      | (_, k3v) => k2v == 10 && e2v.b == 0 && k3v == 2
+
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 8000000 in
+private theorem he_all_fast : checkAll = true := by decide +kernel
+
+private theorem h_all_eq :
+    (scan e1' seg2).2 = 10 ∧ (scan e1' seg2).1.b = 0 ∧ (scan e2' seg3).2 = 2 := by
+  have h := he_all_fast
+  change ((fastScan e1' seg2).2 == 10 && (fastScan e1' seg2).1.b == 0 && (fastScan e2' seg3).2 == 2) = true at h
+  rw [fastScan_eq, fastScan_eq] at h
+  simp only [Bool.and_eq_true, beq_iff_eq] at h
+  exact ⟨h.1.1, h.1.2, h.2⟩
+
+private theorem hsave2 : (scan e1' seg2).2 = 10 := h_all_eq.1
+private theorem hb2 : (scan e1' seg2).1.b = 0 := h_all_eq.2.1
+private theorem hsave3 : (scan e2' seg3).2 = 2 := h_all_eq.2.2
+
+private theorem sound_change_v2 {v1 v2 v2' : Bool} {e : Env} {s : State}
+    (hb : e.b = 0) (h : Sound v1 v2 e s) : Sound v1 v2' e s := by
+  intro w f hw
+  have hget := hw
+  simp only [Env.get] at hget
+  cases htb : tb e.k w
+  · simp [htb] at hget
+  · simp only [htb, cond_true, Option.some.injEq] at hget
+    have hfb : f.2.2 = false := by
+      rw [← hget]
+      simp [hb, tb_eq, Nat.zero_testBit]
+    rw [h w f hw]
+    simp [Form.eval, hfb]
+
+/-- The middle stages of the optimized core (`toom4MidOriginal`, with `KnownAff2` affine-constant folding saving `12 T`). -/
+def toom4MidOptimized : Program :=
+  seg1 ++ (compile e1' seg2 ++ compile e2' seg3)
+
+theorem toom4Mid_crefinement : CRefinement (fun _ => True) toom4MidOriginal toom4MidOptimized 12 where
+  sameRun tape s _ := by
+    rw [← seg_split]
+    simp only [toom4MidOptimized, run_append]
+    set m1 := tape.drop (measurementCount seg1)
+    set s1 := run seg1 (tape.take (measurementCount seg1)) s
+    have hs1_e1 : Sound (s1.basis 5542) false e1 s1 := by
+      have h := (compile_run_sound (s1.basis 5542) false emptyEnv seg1 s
+        (tape.take (measurementCount seg1)) (emptyEnv_sound _ _ _)).2
+      rw [← fastScan_eq] at h
+      exact h
+    have hs1' : Sound (s1.basis 5542) false e1' s1 :=
+      set_sound (s1.basis 5542) false e1 s1 5542 (false, true, false) hs1_e1 (by simp [Form.eval])
+    have h2 := compile_run_sound (s1.basis 5542) false e1' seg2 s1
+      (m1.take (measurementCount seg2)) hs1'
+    set s2 := run seg2 (m1.take (measurementCount seg2)) s1
+    have hs2_e2 : Sound (s1.basis 5542) (s2.basis 5652) e2 s2 := by
+      have h := sound_change_v2 hb2 h2.2
+      rw [← fastScan_eq] at h
+      exact h
+    have hs2' : Sound (s1.basis 5542) (s2.basis 5652) e2' s2 :=
+      set_sound (s1.basis 5542) (s2.basis 5652) e2 s2 5652 (false, false, true) hs2_e2 (by simp [Form.eval])
+    have h3 := compile_run_sound (s1.basis 5542) (s2.basis 5652) e2' seg3 s2
+      (m1.drop (measurementCount seg2)) hs2'
+    rw [compile_measurements, h2.1, h3.1]
+  sameM := by
+    rw [← seg_split]
+    simp only [toom4MidOptimized, measurementCount_append, compile_measurements]
+  saveT := by
+    rw [← seg_split]
+    have ht2 := compile_toffoli e1' seg2
+    have ht3 := compile_toffoli e2' seg3
+    rw [hsave2] at ht2
+    rw [hsave3] at ht3
+    simp only [toom4MidOptimized, toffoliCount_append]
+    omega
+  slots := by
+    rw [← seg_split]
+    have hs2 := compile_slots e1' seg2
+    have hs3 := compile_slots e2' seg3
+    simp only [toom4MidOptimized, Challenge.gateSlots_append]
+    omega
+  support := by
+    rw [← seg_split]
+    simp only [toom4MidOptimized, wires_append]
+    exact Finset.union_subset_union (Finset.Subset.refl _)
+      (Finset.union_subset_union (compile_support e1' seg2) (compile_support e2' seg3))
+  physical hp := by
+    rw [← seg_split, gatePhysical_append, gatePhysical_append] at hp
+    simp only [toom4MidOptimized, gatePhysical_append]
+    exact ⟨hp.1, ⟨compile_physical e1' seg2 hp.2.1, compile_physical e2' seg3 hp.2.2⟩⟩
 
 end ECDSAAdd.Entrant.W4_Toom4_Square
 end
@@ -49438,7 +49581,7 @@ attribute [local irreducible] toom4Out toom4M cleanPool1005 toom4U
 theorem coreO24_Opt_static :
     (∀ w ∈ wires coreO24_Opt, w ∈ toom4U) ∧
     GatePhysical coreO24_Opt ∧
-    toffoliCount coreO24_Opt = 42705 ∧
+    toffoliCount coreO24_Opt = 42693 ∧
     measurementCount coreO24_Opt ≤ 44300 ∧
     Challenge.gateSlots coreO24_Opt ≤ 712000 := by
   obtain ⟨hL_len, hp37_l, hPerm1_cnt⟩ := toom4LeavesMake_layout
