@@ -23459,6 +23459,7 @@ theorem RefA.to_cref {eIn eOut : Env} {p q : Program} {saved : Nat} (h : RefA eI
 
 end ECDSAAdd.Entrant.KnownAff2
 
+
 section
 namespace ECDSAAdd.Entrant.W4_Toom4_Square
 
@@ -23472,6 +23473,28 @@ theorem toom4Mid_crefinement : CRefinement (fun _ => True) toom4MidOriginal toom
 
 end ECDSAAdd.Entrant.W4_Toom4_Square
 end
+
+section
+namespace ECDSAAdd.Entrant.OptSquareMidCutV2
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant.W4_Toom4_Square ECDSAAdd.Entrant.W4_Toom4_Sem
+open ECDSAAdd.Entrant.W4_Toom4_Sem7a ECDSAAdd.Entrant.W4_Toom4_L2
+
+/-- The program and pool of the middle stages before the reverse interpolation (used by the strengthened
+    `coreO24_Opt_spec_gen` hypothesis; the pruned middle stages live in `MainT5`). -/
+def toom4MidPreIROf (out M : List Wire) (G : Wire) (pool : Pool) : Program × Pool :=
+  let y3_0 := (M.drop 191).headD 0
+  let (_, _, leafRegs, p37) := toom4LeavesMake M pool
+  let (pIF, iRegs, _, p38) := toom4InterpFwdL2 y3_0 leafRegs p37
+  let (pCF, cSt, p39) := toom4CascadeFwd y3_0 iRegs p38
+  let (pFF, fSt, p40) := toom4FoldFwd iRegs cSt 4 true p39
+  let (pQp, p41) := qprogTqCtrl G fSt.W_lo out p40
+  let (pFR, p42) := toom4FoldRev fSt p41
+  let (pCR, p43) := toom4CascadeRev y3_0 iRegs cSt p42
+  (pIF ++ pCF ++ pFF ++ pQp ++ pFR ++ pCR, p43)
+
+end ECDSAAdd.Entrant.OptSquareMidCutV2
+end
+
 
 
 section
@@ -48855,12 +48878,12 @@ set_option linter.unusedVariables false
 end
 
 /-- Complete optimized `Q = 1,518` Toom-4 core:
-    `leavesMakeOpt ++ toom4MidOptimized ++ leavesClearOpt` = `42,763 T`: the leaf schedule saves `1,712 T`
+    `leavesMakeOpt ++ toom4MidOptimized ++ leavesClearOpt` = `42,705 T`: the leaf schedule saves `1,712 T`
     against `coreO24_Toom4` and the 21-op interpolation saves `545 T` in the middle stages. -/
 def coreO24_Opt : Program :=
   leavesMakeOpt ++ toom4MidOptimized ++ leavesClearOpt
 
-private def toom4MidOriginalOf (out M : List Wire) (G : Wire) (pool : Pool) : Program :=
+def toom4MidOriginalOf (out M : List Wire) (G : Wire) (pool : Pool) : Program :=
   let pts := W4_Toom4_L2.buildToom4CorePartsL2 out M G pool 4 true
   pts.interpFwd ++ pts.cascadeFwd ++ pts.foldFwd ++ pts.qprogTq ++
     pts.foldRev ++ pts.cascadeRev ++ pts.interpRev
@@ -48868,13 +48891,22 @@ private def toom4MidOriginalOf (out M : List Wire) (G : Wire) (pool : Pool) : Pr
 attribute [local irreducible] toom4LeavesMake W4_Toom4_L2.toom4InterpFwdL2
   toom4CascadeFwd toom4FoldFwd qprogTqCtrl toom4FoldRev toom4CascadeRev W4_Toom4_L2.toom4InterpRevL2
   toom4LeavesMakeOpt toom4LeavesClearOpt in
-private theorem coreO24_Opt_spec_gen (out M : List Wire) (G : Wire) (pool : Pool)
+theorem coreO24_Opt_spec_gen (out M : List Wire) (G : Wire) (pool : Pool)
     (midOpt : Program)
     (hMidSameRun : ∀ tape s (y0r y1 y2 y3 : Nat),
       W4_Toom4_Sem7a.LeafRegsLen (toom4LeavesMake M pool).2.2.1 →
       W4_Toom4_Sem7a.LeafValues y0r y1 y2 y3 (toom4LeavesMake M pool).2.2.1 s.basis →
       W4_Toom4_Sem.AllZero (toom4LeavesMake M pool).2.2.2 s.basis →
       (s.basis ((M.drop 191).headD 0)).toNat = y3 % 2 →
+      W4_Toom4_Sem.AllZero (OptSquareMidCutV2.toom4MidPreIROf out M G pool).2
+        (run (OptSquareMidCutV2.toom4MidPreIROf out M G pool).1
+          (tape.take (measurementCount (OptSquareMidCutV2.toom4MidPreIROf out M G pool).1)) s).basis →
+      W4_Toom4_Sem7a.LeafRegsLen (toom4BackTupleOf out M G pool 4 true).1 →
+      W4_Toom4_Sem7a.LeafValues y0r y1 y2 y3 (toom4BackTupleOf out M G pool 4 true).1
+        (run (toom4MidOriginalOf out M G pool) tape s).basis →
+      W4_Toom4_Sem.AllZero (toom4BackTupleOf out M G pool 4 true).2
+        (run (toom4MidOriginalOf out M G pool) tape s).basis →
+      ((run (toom4MidOriginalOf out M G pool) tape s).basis ((M.drop 191).headD 0)).toNat = y3 % 2 →
       run midOpt tape s = run (toom4MidOriginalOf out M G pool) tape s)
     (hnd : (out ++ M ++ [G] ++ pool).Nodup)
     (hout : out.length = 256) (hM : M.length = 255) (hpoolLen : pool.length = 1005) :
@@ -48929,6 +48961,12 @@ private theorem coreO24_Opt_spec_gen (out M : List Wire) (G : Wire) (pool : Pool
     rw [hFF]; dsimp only; rw [hQp]; dsimp only; rw [hFR]; dsimp only
     rw [hCR]; dsimp only; rw [hIR]; dsimp only
     simp only [List.append_assoc]
+  have hPre_eq : OptSquareMidCutV2.toom4MidPreIROf out M G pool =
+      (pInterpF ++ pCascF ++ pFoldF ++ pQp ++ pFoldR ++ pCascR, p43) := by
+    unfold OptSquareMidCutV2.toom4MidPreIROf
+    dsimp only; rw [hMk]; dsimp only; rw [hIF]; dsimp only; rw [hCF]; dsimp only
+    rw [hFF]; dsimp only; rw [hQp]; dsimp only; rw [hFR]; dsimp only
+    rw [hCR]
   -- Extract structural properties of `(leafRegs, p37)` and `(iRegs, iKept, cSt, p39)` on dummy zero state
   let sZ : State := ⟨false, fun _ => false⟩
   have hzM : regValue M sZ.basis = 0 := (allZero_iff_regValue_zero M _).mp (fun _ _ => rfl)
@@ -49007,14 +49045,15 @@ private theorem coreO24_Opt_spec_gen (out M : List Wire) (G : Wire) (pool : Pool
   have hs1_y3_0 : (s1.basis y3_0).toNat = W4_Toom4_Sem7a.y3Of mVal % 2 := by
     rw [hs1_fr y3_0 (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun w => by
       have := hy3_cnt w; simp only [List.count_append]; omega) (by simp : y3_0 ∈ [y3_0])), hy3_0_s0]
-  -- Middle (`midOpt` = `toom4MidOriginalOf` via `hMidSameRun`)
-  rw [hMidSameRun mMid s1 (W4_Toom4_Sem7a.y0rOf mVal) (W4_Toom4_Sem7a.y1Of mVal) (W4_Toom4_Sem7a.y2Of mVal)
-      (W4_Toom4_Sem7a.y3Of mVal) (by rw [hMk]; exact hL_len) (by rw [hMk]; exact hs1_Lv)
-      (by rw [hMk]; exact hs1_p37_0) hs1_y3_0, hMid_eq]
-  obtain ⟨m_preR, mIR, hr⟩ := run_append2 _ _ mMid s1; rw [hr]; clear hr
-  obtain ⟨m_preCR, mCR, hr⟩ := run_append2 _ _ m_preR s1; rw [hr]; clear hr
-  obtain ⟨m_preF, mFold, hr⟩ := run_append2 _ _ m_preCR s1; rw [hr]; clear hr
-  obtain ⟨mIF, mCF, hr⟩ := run_append2 _ _ m_preF s1; rw [hr]; clear hr
+  -- Middle: trace `toom4MidOriginalOf` through Stages 2..8, then rewrite `run midOpt` via `hMidSameRun`!
+  set pPreIR := pInterpF ++ pCascF ++ pFoldF ++ pQp ++ pFoldR ++ pCascR
+  set m_preR := mMid.take (measurementCount pPreIR)
+  set mIR := mMid.drop (measurementCount pPreIR)
+  have hPreIR_assoc : pPreIR = pInterpF ++ pCascF ++ (pFoldF ++ pQp ++ pFoldR) ++ pCascR := by
+    simp only [pPreIR, List.append_assoc]
+  obtain ⟨m_preCR, mCR, hrCR⟩ := run_append2 (pInterpF ++ pCascF ++ (pFoldF ++ pQp ++ pFoldR)) pCascR m_preR s1
+  obtain ⟨m_preF, mFold, hrF⟩ := run_append2 (pInterpF ++ pCascF) (pFoldF ++ pQp ++ pFoldR) m_preCR s1
+  obtain ⟨mIF, mCF, hrIF⟩ := run_append2 pInterpF pCascF m_preF s1
   -- Stage 2: InterpFwd
   have hIFS := W4_Toom4_L2.toom4InterpFwdL2_spec y3_0 leafRegs p37
     (nodup_of_count_le hnd (fun w => by
@@ -49075,7 +49114,7 @@ private theorem coreO24_Opt_spec_gen (out M : List Wire) (G : Wire) (pool : Pool
   rw [hFF] at hMid; dsimp only at hMid
   rw [hQp] at hMid; dsimp only at hMid
   rw [hFR] at hMid; dsimp only at hMid
-  generalize run (pFoldF ++ pQp ++ pFoldR) mFold s3 = s5 at *
+  generalize hs5_def : run (pFoldF ++ pQp ++ pFoldR) mFold s3 = s5 at *
   obtain ⟨hs5_ph, hPerm42, hp42_0, hs5_out, hfr53⟩ := hMid
   -- Stage 7: CascadeRev
   have hPermPool42 : List.Perm (W4_Toom4_Sem7a.interpRegsWires iRegs ++ W4_Toom4_L2.interpKeptWiresL2 iKept ++
@@ -49126,7 +49165,7 @@ private theorem coreO24_Opt_spec_gen (out M : List Wire) (G : Wire) (pool : Pool
     (W4_Toom4_Sem7a.y0rOf mVal) (W4_Toom4_Sem7a.y1Of mVal) (W4_Toom4_Sem7a.y2Of mVal) (W4_Toom4_Sem7a.y3Of mVal)
     hy0r_lt hy1_lt hy2_lt hy3_lt s5 mCR hs5_y3_0 hs5_Cv hs5_KbC hp42_0
   rw [hCR] at hCRS; dsimp only at hCRS
-  generalize run pCascR mCR s5 = s6 at *
+  generalize hs6_def : run pCascR mCR s5 = s6 at *
   obtain ⟨hPerm43, hs6_ph, hs6_Iv, hs6_p43_0, hs6_fr⟩ := hCRS
   have hPerm43_38 : List.Perm p43 p38 :=
     W4_Toom4_Sem7a.perm_of_count_eq (fun w => by
@@ -49150,7 +49189,7 @@ private theorem coreO24_Opt_spec_gen (out M : List Wire) (G : Wire) (pool : Pool
     (W4_Toom4_Sem7a.y0rOf mVal) (W4_Toom4_Sem7a.y1Of mVal) (W4_Toom4_Sem7a.y2Of mVal) (W4_Toom4_Sem7a.y3Of mVal)
     hy0r_lt hy1_lt hy2_lt hy3_lt s6 mIR hs6_y3_0 hs6_Iv hs6_KbI hs6_p43_0
   rw [hIR] at hIRS; dsimp only at hIRS
-  generalize run pInterpR mIR s6 = s7 at *
+  generalize hs7_def : run pInterpR mIR s6 = s7 at *
   obtain ⟨hLb_len, hPerm44, hs7_ph, hs7_Lv, hs7_p44_0, hs7_fr⟩ := hIRS
   have hPermPool44 : List.Perm (W4_Toom4_Sem7a.leafRegsWires leafRegsBack ++ p44) pool :=
     W4_Toom4_Sem7a.perm_of_count_eq (fun w => by
@@ -49167,6 +49206,26 @@ private theorem coreO24_Opt_spec_gen (out M : List Wire) (G : Wire) (pool : Pool
         have h_c1 := hPermPool43.count_eq (a := u); simp only [List.count_append] at h_c1 ⊢; clear * - h_c1; omega) hw)).trans
       (hs6_fr w (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun u => by
         have h_c1 := hPermPool42.count_eq (a := u); simp only [List.count_append] at h_c1 ⊢; clear * - h_c1; omega) hw)))).trans hs5_M
+  -- Connect `run midOpt mMid s1 = s7` via `hMidSameRun` using proven `s1`, `s6`, `s7` invariants!
+  have hs6_orig : run pPreIR m_preR s1 = s6 := by
+    rw [hPreIR_assoc, hrCR, hrF, hrIF, hs5_def, hs6_def]
+  have hs7_orig : run (toom4MidOriginalOf out M G pool) mMid s1 = s7 := by
+    rw [hMid_eq, ← hPreIR_assoc, run_append]
+    exact (congrArg (run pInterpR mIR) hs6_orig).trans hs7_def
+  have hs7_y3_0 : (s7.basis y3_0).toNat = W4_Toom4_Sem7a.y3Of mVal % 2 := by
+    rw [hs7_fr y3_0 (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun u => by
+      have h_c1 := hy3_cnt u; have h_c2 := hPermPool43.count_eq (a := u); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega) (by simp : y3_0 ∈ [y3_0])), hs6_y3_0]
+  have hMidRunEq : run midOpt mMid s1 = s7 := by
+    rw [← hs7_orig]
+    exact hMidSameRun mMid s1 (W4_Toom4_Sem7a.y0rOf mVal) (W4_Toom4_Sem7a.y1Of mVal) (W4_Toom4_Sem7a.y2Of mVal)
+      (W4_Toom4_Sem7a.y3Of mVal)
+      (by rw [hMk]; exact hL_len) (by rw [hMk]; exact hs1_Lv) (by rw [hMk]; exact hs1_p37_0) hs1_y3_0
+      (by rw [hPre_eq]; dsimp only; rw [hs6_orig]; exact hs6_p43_0)
+      (by rw [hBack_eq]; exact hLb_len)
+      (by rw [hBack_eq, hs7_orig]; exact hs7_Lv)
+      (by rw [hBack_eq, hs7_orig]; exact hs7_p44_0)
+      (by rw [hs7_orig]; exact hs7_y3_0)
+  rw [hMidRunEq]
   -- Stage 9: `toom4LeavesClearOpt`
   have hLCOpt := toom4LeavesClearOpt_spec M leafRegsBack p44
     (nodup_of_count_le hnd (fun w => by have _c0 := hPermPool44.count_eq (a := w); simp only [List.count_append] at _c0 ⊢; clear * - _c0; omega))
@@ -49196,11 +49255,12 @@ private theorem coreO24_Opt_spec_gen (out M : List Wire) (G : Wire) (pool : Pool
 
 attribute [local irreducible] toom4Out toom4M cleanPool1005 W4_Toom4_L2.buildToom4CorePartsL2 toom4LeavesMake
   W4_Toom4_L2.toom4InterpFwdL2 toom4CascadeFwd toom4FoldFwd qprogTqCtrl toom4FoldRev toom4CascadeRev
-  W4_Toom4_L2.toom4InterpRevL2 toom4LeavesMakeOpt toom4LeavesClearOpt toom4BackTupleOf in
+  W4_Toom4_L2.toom4InterpRevL2 toom4LeavesMakeOpt toom4LeavesClearOpt toom4BackTupleOf
+  OptSquareMidCutV2.toom4MidPreIROf in
 /-- Exact Hoare specification `CoreToom4Spec coreO24_Opt`. -/
 theorem coreO24_Opt_spec : W4_Toom4_Outer.CoreToom4Spec coreO24_Opt :=
   coreO24_Opt_spec_gen toom4Out toom4M toom4G cleanPool1005 toom4MidOptimized
-    (fun tape s _ _ _ _ _ _ _ _ => Eq.trans (toom4Mid_crefinement.sameRun tape s trivial) rfl)
+    (fun tape s _ _ _ _ _ _ _ _ _ _ _ _ _ => Eq.trans (toom4Mid_crefinement.sameRun tape s trivial) rfl)
     toom4AllWires_nodup toom4Out_length toom4M_length cleanPool1005_length
 
 /-! ## Section 6: Exact Static Certificate (`coreO24_Opt_static`) & `squareOpt` -/
@@ -49433,7 +49493,7 @@ attribute [local irreducible] toom4Out toom4M cleanPool1005 toom4U
   qprogTqCtrl toom4FoldRev toom4CascadeRev W4_Toom4_L2.toom4InterpRevL2
   toom4LeavesMakeOpt toom4LeavesClearOpt toom4MidOriginal toom4MidOptimized
   coreO24_Toom4 coreO24_Toom4_parts coreO24_Opt toom4BackTupleOf in
-/-- Complete static certificate for `coreO24_Opt` (`42,763 T`, `≤ 44,069 M`, `≤ 709,880` slots,
+/-- Complete static certificate for `coreO24_Opt` (`42,705 T`, `≤ 44,300 M`, `≤ 712,000` slots,
     all wires in `toom4U`, all instructions physical). -/
 theorem coreO24_Opt_static :
     (∀ w ∈ wires coreO24_Opt, w ∈ toom4U) ∧
@@ -49490,8 +49550,8 @@ theorem coreO24_Opt_static :
   · simp only [coreO24_Opt, leavesMakeOpt, leavesClearOpt, Challenge.gateSlots_append, hMkOptStat.sl, hClOptStat.sl]
     omega
 
-/-- Full `Q = 1,518` optimized odd-word square (`43,785 T`, `≤ 45,096 M`, `≤ 735,393` slots;
-    credit `+4,720 T` over stock `squareNC`, `+1,712 T` over stock Toom-4 leaves). -/
+/-- Full `Q = 1,518` optimized odd-word square (`43,727 T`, `≤ 45,327 M`, `≤ 737,513` slots;
+    credit `+4,778 T` over stock `squareNC`, `+1,712 T` over stock Toom-4 leaves). -/
 def squareOpt (k : Fp) : Program :=
   SquareOdd.fanY ++
     renameProgram SquareOdd.rotY coreO24_Opt ++
