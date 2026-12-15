@@ -16749,12 +16749,6183 @@ theorem ahf_62_facts (bank : Nat) (hb : bank = 86 ∨ bank = 88) :
 end ECDSAAdd.Entrant.FS2gCalls
 end
 
+/-! ## L2: the 21-op Toom-4 interpolation (`toom4InterpFwdL2` / `toom4InterpRevL2`) -/
+
+section
+set_option autoImplicit false
+set_option maxRecDepth 40000
+set_option maxHeartbeats 8000000
+set_option linter.unusedVariables false
+
+namespace ECDSAAdd.Entrant.W4_Toom4_L2
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant W4_Toom4_Square W4_Toom4_Sem W4_Toom4_Arith7 W4_Toom4_Sem7a
+
+structure InterpKeptL2 where
+  k01 : List BankEntry
+  k02 : List BankEntry
+  k03 : List BankEntry
+  k04 : List BankEntry
+  k05 : List BankEntry
+  k06 : List BankEntry
+  k07 : List BankEntry
+  k08 : List BankEntry
+  k09 : List BankEntry
+  k10 : List BankEntry
+  k11 : List BankEntry
+  k12 : List BankEntry
+  k13 : List BankEntry
+  k14 : List BankEntry
+  k15 : List BankEntry
+  k16 : List BankEntry
+  k17 : List BankEntry
+  k18 : List BankEntry
+  k19 : List BankEntry
+  k20 : List BankEntry
+  k21 : List BankEntry
+
+def interpKeptWiresL2 (K : InterpKeptL2) : List Wire :=
+  keptWires K.k01 ++ keptWires K.k02 ++ keptWires K.k03 ++ keptWires K.k04 ++
+  keptWires K.k05 ++ keptWires K.k06 ++ keptWires K.k07 ++ keptWires K.k08 ++
+  keptWires K.k09 ++ keptWires K.k10 ++ keptWires K.k11 ++ keptWires K.k12 ++
+  keptWires K.k13 ++ keptWires K.k14 ++ keptWires K.k15 ++ keptWires K.k16 ++
+  keptWires K.k17 ++ keptWires K.k18 ++ keptWires K.k19 ++ keptWires K.k20 ++
+  keptWires K.k21
+
+/-- The 21-op interpolation, with the same inputs / outputs / registers as `toom4InterpFwd`:
+    `r4 -> c1Hi`, `r1 -> c2`, `r2 -> c3`, `r3 -> c4`, `r5 -> c5Hi`. `R0 = [w1, z, z] ++ r0Hi` with `X w1` (= c0),
+    `R6 = [y3_0, z] ++ r6Hi` (= c6). -/
+def toom4InterpFwdL2 (y3_0 : Wire) (L : LeafRegs) (pool : Pool) :
+    Program × InterpRegs × InterpKeptL2 × Pool :=
+  let r0Hi := L.r0Hi; let r6Hi := L.r6Hi
+  -- 01: r2 = (r1 - r2) / 2                       -> O1 = c1 + c3 + c5
+  let (r2, p1) := grow L.r2 2 pool
+  let (q01, k01, p2) := rsubKBC L.r1 r2 p1
+  let (r2, p3) := rshiftRelease r2 1 p2                       -- r2 : 131
+  -- 02: r4 = (r3 - r4) / 4                       -> O2 = c1 + 4c3 + 16c5
+  let (r4, p4) := grow L.r4 1 p3
+  let (q02, k02, p5) := rsubKBC L.r3 r4 p4
+  let (r4, p6) := rshiftRelease r4 2 p5                       -- r4 : 134
+  -- 03: r1 = r1 - R0                             -> c2 + c4 + c6 + O1
+  let (w1, z1, z2, p7) := alloc3 p6
+  let (q03b, k03, p8) := subKBC (w1 :: z1 :: z2 :: r0Hi) L.r1 none none p7
+  let q03 := [.X w1] ++ q03b ++ [.X w1]
+  let p9 := release [w1, z1, z2] p8
+  -- 04: r1 = r1 - R6                             -> c2 + c4 + O1
+  let (z3, p10) := alloc1 p9
+  let (q04, k04, p11) := subKBC (y3_0 :: z3 :: r6Hi) L.r1 none none p10
+  let p12 := release1 z3 p11
+  -- 05: r5 = r5 - 16 r1   (r5 is signed mod 2^136 until op 10; not read before)
+  let (q05, k05, p13) := subKBC L.r1 (L.r5.drop 4) none none p12
+  -- 06: r1 = r1 - r2                             -> c2 + c4
+  let (q06, k06, p14) := subKBC r2 L.r1 none none p13
+  let (r1, p15) := shrinkTop L.r1 1 p14                       -- r1 : 131
+  -- 07: r3 = r3 - 4 r1                           -> c0 + 12c4 + 64c6 + 2 O2
+  let (q07, k07, p16) := subKBC r1 (L.r3.drop 2) none none p15
+  -- 08: r3 = r3 - 64 R6                          -> c0 + 12c4 + 2 O2
+  let (z4, p17) := alloc1 p16
+  let (q08, k08, p18) := subKBC (y3_0 :: z4 :: r6Hi) (L.r3.drop 6) none none p17
+  let p19 := release1 z4 p18
+  -- 09: r3 = (r3 - R0) / 4                       -> 3c4 + O2/2
+  let (w1b, z5, z6, p20) := alloc3 p19
+  let (q09b, k09, p21) := subKBC (w1b :: z5 :: z6 :: r0Hi) L.r3 none none p20
+  let q09 := [.X w1b] ++ q09b ++ [.X w1b]
+  let p22 := release [w1b, z5, z6] p21
+  let (r3, p23) := rshiftRelease L.r3 2 p22                   -- r3 : 134
+  -- 10: r5 = r5 + 4 r3                           -> 64c0 + c6 + 18 s   (s = c1 + c5; r5 back to >= 0)
+  let (q10, k10, p24) := addKBC r3 (L.r5.drop 2) none none p23
+  -- 11: r3 = (2 r3 - r4) / 2                     -> 3c4
+  let (r3, p25) := lshiftAlloc r3 1 p24                       -- r3 : 135
+  let (q11, k11, p26) := subKBC r4 r3 none none p25
+  let (r3, p27) := rshiftRelease r3 1 p26                     -- r3 : 134
+  let (r3, p28) := shrinkTop r3 2 p27                         -- r3 : 132
+  -- 12: r3 = r3 / 3                              -> c4 (final)
+  let (q12, k12, p29) := exactDiv3KBC r3 p28
+  let (r3, p30) := shrinkTop r3 2 p29                         -- r3 : 130
+  -- 13: r1 = r1 - r3                             -> c2 (final)
+  let (q13, k13, p31) := subKBC r3 r1 none none p30
+  let (r1, p32) := shrinkTop r1 1 p31                         -- r1 : 130
+  -- 14: r5 = r5 - R6                             -> 64c0 + 18 s
+  let (z7, p33) := alloc1 p32
+  let (q14, k14, p34) := subKBC (y3_0 :: z7 :: r6Hi) L.r5 none none p33
+  let p35 := release1 z7 p34
+  -- 15: r5 = (r5 - 64 R0) / 4                    -> 9 s / 2
+  let (w1c, z8, z9, p36) := alloc3 p35
+  let (q15b, k15, p37) := subKBC (w1c :: z8 :: z9 :: r0Hi) (L.r5.drop 6) none none p36
+  let q15 := [.X w1c] ++ q15b ++ [.X w1c]
+  let p38 := release [w1c, z8, z9] p37
+  let (r5, p39) := rshiftRelease L.r5 2 p38                   -- r5 : 134
+  let (r5, p40) := shrinkTop r5 1 p39                         -- r5 : 133
+  -- 16: r5 = r5 / 9                              -> s / 2
+  let (q16, k16, p41) := exactDiv9KBC r5 p40
+  let (r5, p42) := shrinkTop r5 4 p41                         -- r5 : 129
+  -- 17: r2 = r2 - 2 r5                           -> c3 (final)
+  let (q17, k17, p43) := subKBC r5 (r2.drop 1) none none p42
+  let (r2, p44) := shrinkTop r2 1 p43                         -- r2 : 130
+  -- 18: r4 = r4 - 4 r2                           -> c1 + 16c5
+  let (q18, k18, p45) := subKBC r2 (r4.drop 2) none none p44
+  -- 19: r5 = (r4 - 2 r5) / 2                     -> 15 c5 / 2   (>= 0)
+  let (r5, p46) := lshiftAlloc r5 1 p45                       -- r5 : 130
+  let (r5, p47) := grow r5 4 p46                              -- r5 : 134
+  let (q19, k19, p48) := rsubKBC r4 r5 p47
+  let (r5, p49) := rshiftRelease r5 1 p48                     -- r5 : 133
+  let (r5, p50) := shrinkTop r5 1 p49                         -- r5 : 132
+  -- 20: r5 = r5 / 15                             -> c5 / 2 (final, unsigned: the value is >= 0)
+  let (q20, k20, p51) := exactDiv15KBC r5 p50
+  let (r5, p52) := shrinkTop r5 4 p51                         -- r5 : 128
+  -- 21: r4 = (r4 - 32 r5) / 2                    -> c1 / 2 (final)
+  let (q21, k21, p53) := subKBC r5 (r4.drop 5) none none p52
+  let (r4, p54) := shrinkTop r4 5 p53                         -- r4 : 129
+  let (r4, p55) := rshiftRelease r4 1 p54                     -- r4 : 128
+  let prg :=
+    q01 ++ q02 ++ q03 ++ q04 ++ q05 ++ q06 ++ q07 ++ q08 ++ q09 ++ q10 ++ q11 ++ q12 ++ q13 ++ q14 ++
+    q15 ++ q16 ++ q17 ++ q18 ++ q19 ++ q20 ++ q21
+  (prg, ⟨r0Hi, r4, r1, r2, r3, r5, r6Hi⟩,
+   ⟨k01, k02, k03, k04, k05, k06, k07, k08, k09, k10, k11, k12, k13, k14, k15, k16, k17, k18, k19, k20, k21⟩, p55)
+
+end ECDSAAdd.Entrant.W4_Toom4_L2
+end
+
+/-! ### Interface between `toom4InterpFwdL2_spec` and `toom4InterpRevL2_spec` -/
+section
+set_option autoImplicit false
+namespace ECDSAAdd.Entrant.W4_Toom4_L2
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant W4_Toom4_Square W4_Toom4_Sem W4_Toom4_Arith7 W4_Toom4_Sem7a
+
+/-- Intermediate values (Nat; `v1..v5` = leaf values, `c0..c6` = coefficients, `O1 = iv_S1`, `O2 = iv_S2`). -/
+def ivL2_a3 (y0r y1 y2 y3 : Nat) : Nat := iv_r1 y0r y1 y2 y3 - iv_c0 y0r                          -- r1 after 03
+def ivL2_a4 (y0r y1 y2 y3 : Nat) : Nat := ivL2_a3 y0r y1 y2 y3 - iv_c6 y3                         -- r1 after 04
+def ivL2_r5s (y0r y1 y2 y3 : Nat) : Nat :=                                                        -- r5 after 05 (mod 2^136)
+  (2 ^ 136 + iv_r5 y0r y1 y2 y3 - 16 * ivL2_a4 y0r y1 y2 y3) % 2 ^ 136
+def ivL2_e1 (y0r y1 y2 y3 : Nat) : Nat := iv_c2 y0r y1 y2 + iv_c4 y1 y2 y3                         -- r1 after 06
+def ivL2_b7 (y0r y1 y2 y3 : Nat) : Nat := iv_r3 y0r y1 y2 y3 - 4 * ivL2_e1 y0r y1 y2 y3            -- r3 after 07
+def ivL2_b8 (y0r y1 y2 y3 : Nat) : Nat := ivL2_b7 y0r y1 y2 y3 - 64 * iv_c6 y3                     -- r3 after 08
+def ivL2_b9 (y0r y1 y2 y3 : Nat) : Nat := (ivL2_b8 y0r y1 y2 y3 - iv_c0 y0r) / 4                   -- r3 after 09 (= 3c4 + O2/2)
+def ivL2_s (y0r y1 y2 y3 : Nat) : Nat := iv_c1 y0r y1 + iv_c5 y2 y3
+def ivL2_r10 (y0r y1 y2 y3 : Nat) : Nat := 64 * iv_c0 y0r + iv_c6 y3 + 18 * ivL2_s y0r y1 y2 y3   -- r5 after 10
+def ivL2_r14 (y0r y1 y2 y3 : Nat) : Nat := 64 * iv_c0 y0r + 18 * ivL2_s y0r y1 y2 y3              -- r5 after 14
+def ivL2_r4f (y0r y1 y2 y3 : Nat) : Nat := iv_c1 y0r y1 + 16 * iv_c5 y2 y3                        -- r4 after 18
+
+/-- Pool lengths right after each op's carry pass (`aNN`); backward recurrence from `avEnd` (= the final pool length). -/
+structure InterpAvL2 where
+  a01 : Nat
+  a02 : Nat
+  a03 : Nat
+  a04 : Nat
+  a05 : Nat
+  a06 : Nat
+  a07 : Nat
+  a08 : Nat
+  a09 : Nat
+  a10 : Nat
+  a11 : Nat
+  a12 : Nat
+  a13 : Nat
+  a14 : Nat
+  a15 : Nat
+  a16 : Nat
+  a17 : Nat
+  a18 : Nat
+  a19 : Nat
+  a20 : Nat
+  a21 : Nat
+
+structure InterpAvRelL2 (K : InterpKeptL2) (avEnd : Nat) (av : InterpAvL2) : Prop where
+  hEnd : avEnd = av.a21 + 6
+  h21  : av.a21 + K.k21.length = av.a20 + 4
+  h20  : av.a20 + K.k20.length = av.a19 + 2
+  h19  : av.a19 + K.k19.length + 5 = av.a18
+  h18  : av.a18 + K.k18.length = av.a17 + 1
+  h17  : av.a17 + K.k17.length = av.a16 + 4
+  h16  : av.a16 + K.k16.length = av.a15 + 6
+  h15  : av.a15 + K.k15.length + 2 = av.a14
+  h14  : av.a14 + K.k14.length = av.a13
+  h13  : av.a13 + K.k13.length = av.a12 + 2
+  h12  : av.a12 + K.k12.length = av.a11 + 3
+  h11  : av.a11 + K.k11.length + 1 = av.a10
+  h10  : av.a10 + K.k10.length = av.a09 + 5
+  h09  : av.a09 + K.k09.length + 2 = av.a08
+  h08  : av.a08 + K.k08.length + 1 = av.a07
+  h07  : av.a07 + K.k07.length = av.a06 + 1
+  h06  : av.a06 + K.k06.length = av.a05
+  h05  : av.a05 + K.k05.length = av.a04 + 1
+  h04  : av.a04 + K.k04.length = av.a03 + 2
+  h03  : av.a03 + K.k03.length + 1 = av.a02
+  h02  : av.a02 + K.k02.length = av.a01
+  h01_pos : 1 ≤ av.a01
+  h02_pos : 1 ≤ av.a02
+  h19_pos : 1 ≤ av.a19
+
+/-- Kept-bank layouts (lo, carry-chain width, pool after); same conventions as `InterpKeptLayouts`
+    (rsub: `aNN - 1`; exactDiv3: lo 1; exactDiv9: lo 3; exactDiv15: lo 0). -/
+structure InterpKeptLayoutsL2 (K : InterpKeptL2) (av : InterpAvL2) : Prop where
+  l01 : KbcLayout 0 132 (av.a01 - 1) K.k01
+  l02 : KbcLayout 0 136 (av.a02 - 1) K.k02
+  l03 : KbcLayout 0 132 av.a03 K.k03
+  l04 : KbcLayout 0 132 av.a04 K.k04
+  l05 : KbcLayout 0 132 av.a05 K.k05
+  l06 : KbcLayout 0 132 av.a06 K.k06
+  l07 : KbcLayout 0 134 av.a07 K.k07
+  l08 : KbcLayout 0 130 av.a08 K.k08
+  l09 : KbcLayout 0 136 av.a09 K.k09
+  l10 : KbcLayout 0 134 av.a10 K.k10
+  l11 : KbcLayout 0 135 av.a11 K.k11
+  l12 : KbcLayout 1 132 av.a12 K.k12
+  l13 : KbcLayout 0 131 av.a13 K.k13
+  l14 : KbcLayout 0 136 av.a14 K.k14
+  l15 : KbcLayout 0 130 av.a15 K.k15
+  l16 : KbcLayout 3 133 av.a16 K.k16
+  l17 : KbcLayout 0 130 av.a17 K.k17
+  l18 : KbcLayout 0 132 av.a18 K.k18
+  l19 : KbcLayout 0 134 (av.a19 - 1) K.k19
+  l20 : KbcLayout 0 132 av.a20 K.k20
+  l21 : KbcLayout 0 129 av.a21 K.k21
+
+/-- Kept borrow / carry bits of the 21 ops (operand values before each op; `reg.drop k` = value / 2^k). -/
+structure InterpKeptBitsL2 (y0r y1 y2 y3 : Nat) (K : InterpKeptL2) (b : BasisState) : Prop where
+  b01 : RsubKbcKept (iv_r1 y0r y1 y2 y3) (iv_r2 y0r y1 y2 y3) K.k01 b
+  b02 : RsubKbcKept (iv_r3 y0r y1 y2 y3) (iv_r4 y0r y1 y2 y3) K.k02 b
+  b03 : SubKbcKept (iv_c0 y0r) (iv_r1 y0r y1 y2 y3) false K.k03 b
+  b04 : SubKbcKept (iv_c6 y3) (ivL2_a3 y0r y1 y2 y3) false K.k04 b
+  b05 : SubKbcKept (ivL2_a4 y0r y1 y2 y3) (iv_r5 y0r y1 y2 y3 / 2 ^ 4) false K.k05 b
+  b06 : SubKbcKept (iv_S1 y0r y1 y2 y3) (ivL2_a4 y0r y1 y2 y3) false K.k06 b
+  b07 : SubKbcKept (ivL2_e1 y0r y1 y2 y3) (iv_r3 y0r y1 y2 y3 / 2 ^ 2) false K.k07 b
+  b08 : SubKbcKept (iv_c6 y3) (ivL2_b7 y0r y1 y2 y3 / 2 ^ 6) false K.k08 b
+  b09 : SubKbcKept (iv_c0 y0r) (ivL2_b8 y0r y1 y2 y3) false K.k09 b
+  b10 : AddKbcKept (ivL2_b9 y0r y1 y2 y3) (ivL2_r5s y0r y1 y2 y3 / 2 ^ 2) false K.k10 b
+  b11 : SubKbcKept (iv_S2 y0r y1 y2 y3) (2 ^ 1 * ivL2_b9 y0r y1 y2 y3) false K.k11 b
+  b12 : Div2kp1Kept 1 (iv_c4 y1 y2 y3) K.k12 b
+  b13 : SubKbcKept (iv_c4 y1 y2 y3) (ivL2_e1 y0r y1 y2 y3) false K.k13 b
+  b14 : SubKbcKept (iv_c6 y3) (ivL2_r10 y0r y1 y2 y3) false K.k14 b
+  b15 : SubKbcKept (iv_c0 y0r) (ivL2_r14 y0r y1 y2 y3 / 2 ^ 6) false K.k15 b
+  b16 : Div2kp1Kept 3 (ivL2_s y0r y1 y2 y3 / 2) K.k16 b
+  b17 : SubKbcKept (ivL2_s y0r y1 y2 y3 / 2) (iv_S1 y0r y1 y2 y3 / 2 ^ 1) false K.k17 b
+  b18 : SubKbcKept (iv_c3 y0r y1 y2 y3) (iv_S2 y0r y1 y2 y3 / 2 ^ 2) false K.k18 b
+  b19 : RsubKbcKept (ivL2_r4f y0r y1 y2 y3) (ivL2_s y0r y1 y2 y3) K.k19 b
+  b20 : Div2km1Kept 4 (iv_c5 y2 y3 / 2) K.k20 b
+  b21 : SubKbcKept (iv_c5 y2 y3 / 2) (ivL2_r4f y0r y1 y2 y3 / 2 ^ 5) false K.k21 b
+
+
+theorem InterpKeptBitsL2.congr {y0r y1 y2 y3 : Nat} {K : InterpKeptL2} {b1 b2 : BasisState}
+    (h : ∀ w ∈ interpKeptWiresL2 K, b2 w = b1 w) (hk : InterpKeptBitsL2 y0r y1 y2 y3 K b1) :
+    InterpKeptBitsL2 y0r y1 y2 y3 K b2 := by
+  have sub : ∀ {ks : List BankEntry}, (∀ w ∈ keptWires ks, w ∈ interpKeptWiresL2 K) →
+      ∀ w ∈ keptWires ks, b2 w = b1 w := fun hs w hw => h w (hs w hw)
+  have subS : ∀ {ks : List BankEntry}, (∀ w ∈ keptWires ks, w ∈ interpKeptWiresL2 K) →
+      ∀ w ∈ keptWires ks, b1 w = b2 w := fun hs w hw => (h w (hs w hw)).symm
+  exact ⟨
+    hk.b01.congr (sub fun w hw => by simp [interpKeptWiresL2, hw]),
+    hk.b02.congr (sub fun w hw => by simp [interpKeptWiresL2, hw]),
+    hk.b03.congr (sub fun w hw => by simp [interpKeptWiresL2, hw]),
+    hk.b04.congr (sub fun w hw => by simp [interpKeptWiresL2, hw]),
+    hk.b05.congr (sub fun w hw => by simp [interpKeptWiresL2, hw]),
+    hk.b06.congr (sub fun w hw => by simp [interpKeptWiresL2, hw]),
+    hk.b07.congr (sub fun w hw => by simp [interpKeptWiresL2, hw]),
+    hk.b08.congr (sub fun w hw => by simp [interpKeptWiresL2, hw]),
+    hk.b09.congr (sub fun w hw => by simp [interpKeptWiresL2, hw]),
+    hk.b10.congr (sub fun w hw => by simp [interpKeptWiresL2, hw]),
+    hk.b11.congr (sub fun w hw => by simp [interpKeptWiresL2, hw]),
+    hk.b12.congr (subS fun w hw => by simp [interpKeptWiresL2, hw]),
+    hk.b13.congr (sub fun w hw => by simp [interpKeptWiresL2, hw]),
+    hk.b14.congr (sub fun w hw => by simp [interpKeptWiresL2, hw]),
+    hk.b15.congr (sub fun w hw => by simp [interpKeptWiresL2, hw]),
+    hk.b16.congr (subS fun w hw => by simp [interpKeptWiresL2, hw]),
+    hk.b17.congr (sub fun w hw => by simp [interpKeptWiresL2, hw]),
+    hk.b18.congr (sub fun w hw => by simp [interpKeptWiresL2, hw]),
+    hk.b19.congr (sub fun w hw => by simp [interpKeptWiresL2, hw]),
+    hk.b20.congr (subS fun w hw => by simp [interpKeptWiresL2, hw]),
+    hk.b21.congr (sub fun w hw => by simp [interpKeptWiresL2, hw])⟩
+
+end ECDSAAdd.Entrant.W4_Toom4_L2
+end
+
+
+/-! ### Arithmetic facts of the 21 ops (forward and reverse) -/
+section
+set_option autoImplicit false
+set_option maxRecDepth 40000
+set_option maxHeartbeats 8000000
+namespace ECDSAAdd.Entrant.W4_Toom4_L2
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant W4_Toom4_Square W4_Toom4_Sem W4_Toom4_Arith7 W4_Toom4_Sem7a
+
+structure InterpL2Arith (y0r y1 y2 y3 : Nat) : Prop where
+  c0e : 1 + 8 * ((y0r * y0r + y0r) / 2) = iv_c0 y0r
+  f01 : (iv_r1 y0r y1 y2 y3 + 2 ^ 132 - iv_r2 y0r y1 y2 y3) % 2 ^ 132 = 2 ^ 1 * iv_S1 y0r y1 y2 y3
+  f02 : (iv_r3 y0r y1 y2 y3 + 2 ^ 136 - iv_r4 y0r y1 y2 y3) % 2 ^ 136 = 2 ^ 2 * iv_S2 y0r y1 y2 y3
+  f03 : (iv_r1 y0r y1 y2 y3 + 2 ^ 132 - iv_c0 y0r) % 2 ^ 132 = ivL2_a3 y0r y1 y2 y3
+  f04 : (ivL2_a3 y0r y1 y2 y3 + 2 ^ 132 - iv_c6 y3) % 2 ^ 132 = ivL2_a4 y0r y1 y2 y3
+  f05 : iv_r5 y0r y1 y2 y3 % 2 ^ 4 +
+      2 ^ 4 * ((iv_r5 y0r y1 y2 y3 / 2 ^ 4 + 2 ^ 132 - ivL2_a4 y0r y1 y2 y3) % 2 ^ 132) = ivL2_r5s y0r y1 y2 y3
+  f06 : (ivL2_a4 y0r y1 y2 y3 + 2 ^ 132 - iv_S1 y0r y1 y2 y3) % 2 ^ 132 = ivL2_e1 y0r y1 y2 y3
+  l06 : ivL2_e1 y0r y1 y2 y3 < 2 ^ 131
+  f07 : iv_r3 y0r y1 y2 y3 % 2 ^ 2 +
+      2 ^ 2 * ((iv_r3 y0r y1 y2 y3 / 2 ^ 2 + 2 ^ 134 - ivL2_e1 y0r y1 y2 y3) % 2 ^ 134) = ivL2_b7 y0r y1 y2 y3
+  f08 : ivL2_b7 y0r y1 y2 y3 % 2 ^ 6 +
+      2 ^ 6 * ((ivL2_b7 y0r y1 y2 y3 / 2 ^ 6 + 2 ^ 130 - iv_c6 y3) % 2 ^ 130) = ivL2_b8 y0r y1 y2 y3
+  f09 : (ivL2_b8 y0r y1 y2 y3 + 2 ^ 136 - iv_c0 y0r) % 2 ^ 136 = 2 ^ 2 * ivL2_b9 y0r y1 y2 y3
+  f10 : ivL2_r5s y0r y1 y2 y3 % 2 ^ 2 +
+      2 ^ 2 * ((ivL2_r5s y0r y1 y2 y3 / 2 ^ 2 + ivL2_b9 y0r y1 y2 y3) % 2 ^ 134) = ivL2_r10 y0r y1 y2 y3
+  f11 : (2 ^ 1 * ivL2_b9 y0r y1 y2 y3 + 2 ^ 135 - iv_S2 y0r y1 y2 y3) % 2 ^ 135 = 2 ^ 1 * (3 * iv_c4 y1 y2 y3)
+  l11 : 3 * iv_c4 y1 y2 y3 < 2 ^ 132
+  l12 : iv_c4 y1 y2 y3 < 2 ^ 130
+  f13 : (ivL2_e1 y0r y1 y2 y3 + 2 ^ 131 - iv_c4 y1 y2 y3) % 2 ^ 131 = iv_c2 y0r y1 y2
+  l13 : iv_c2 y0r y1 y2 < 2 ^ 130
+  f14 : (ivL2_r10 y0r y1 y2 y3 + 2 ^ 136 - iv_c6 y3) % 2 ^ 136 = ivL2_r14 y0r y1 y2 y3
+  f15 : ivL2_r14 y0r y1 y2 y3 % 2 ^ 6 +
+      2 ^ 6 * ((ivL2_r14 y0r y1 y2 y3 / 2 ^ 6 + 2 ^ 130 - iv_c0 y0r) % 2 ^ 130) = 2 ^ 2 * (9 * (ivL2_s y0r y1 y2 y3 / 2))
+  l15 : 9 * (ivL2_s y0r y1 y2 y3 / 2) < 2 ^ 133
+  l16 : ivL2_s y0r y1 y2 y3 / 2 < 2 ^ 129
+  f17 : iv_S1 y0r y1 y2 y3 % 2 ^ 1 +
+      2 ^ 1 * ((iv_S1 y0r y1 y2 y3 / 2 ^ 1 + 2 ^ 130 - ivL2_s y0r y1 y2 y3 / 2) % 2 ^ 130) = iv_c3 y0r y1 y2 y3
+  l17 : iv_c3 y0r y1 y2 y3 < 2 ^ 130
+  f18 : iv_S2 y0r y1 y2 y3 % 2 ^ 2 +
+      2 ^ 2 * ((iv_S2 y0r y1 y2 y3 / 2 ^ 2 + 2 ^ 132 - iv_c3 y0r y1 y2 y3) % 2 ^ 132) = ivL2_r4f y0r y1 y2 y3
+  sev : 2 ^ 1 * (ivL2_s y0r y1 y2 y3 / 2) = ivL2_s y0r y1 y2 y3
+  f19 : (ivL2_r4f y0r y1 y2 y3 + 2 ^ 134 - ivL2_s y0r y1 y2 y3) % 2 ^ 134 = 2 ^ 1 * (15 * (iv_c5 y2 y3 / 2))
+  l19 : 15 * (iv_c5 y2 y3 / 2) < 2 ^ 132
+  l20 : iv_c5 y2 y3 / 2 < 2 ^ 128
+  f21 : ivL2_r4f y0r y1 y2 y3 % 2 ^ 5 +
+      2 ^ 5 * ((ivL2_r4f y0r y1 y2 y3 / 2 ^ 5 + 2 ^ 129 - iv_c5 y2 y3 / 2) % 2 ^ 129) = 2 ^ 1 * (iv_c1 y0r y1 / 2)
+  l21 : 2 ^ 1 * (iv_c1 y0r y1 / 2) < 2 ^ 129
+  c1h : iv_c1 y0r y1 / 2 = (2 * y0r + 1) * y1
+  c5h : iv_c5 y2 y3 / 2 = y2 * y3
+
+private theorem interpL2_arith_core
+    (c0 c1 c2 c3 c4 c5 c6 r1 r2 r3 r4 r5 e01 e3 e23 : Nat)
+    (hc0 : c0 < 2 ^ 128) (hc1 : c1 < 2 ^ 129) (hc2 : c2 < 3 * 2 ^ 128)
+    (hc3 : c3 < 2 ^ 130) (hc4 : c4 < 3 * 2 ^ 128) (hc5 : c5 < 2 ^ 129) (hc6 : c6 < 2 ^ 128)
+    (hR1 : r1 = c0 + c1 + c2 + c3 + c4 + c5 + c6)
+    (hR2 : r2 + 2 * (c1 + c3 + c5) = r1)
+    (hR3 : r3 = c0 + 2 * c1 + 4 * c2 + 8 * c3 + 16 * c4 + 32 * c5 + 64 * c6)
+    (hR4 : r4 + 4 * (c1 + 4 * c3 + 16 * c5) = r3)
+    (hR5 : r5 = 64 * c0 + 32 * c1 + 16 * c2 + 8 * c3 + 4 * c4 + 2 * c5 + c6)
+    (hE1 : c1 = 2 * e01) (hE3 : c3 = 2 * e3) (hE5 : c5 = 2 * e23) :
+    let S1 := c1 + c3 + c5
+    let S2 := c1 + 4 * c3 + 16 * c5
+    let a3 := r1 - c0
+    let a4 := a3 - c6
+    let r5s := (2 ^ 136 + r5 - 16 * a4) % 2 ^ 136
+    let e1 := c2 + c4
+    let b7 := r3 - 4 * e1
+    let b8 := b7 - 64 * c6
+    let b9 := (b8 - c0) / 4
+    let s := c1 + c5
+    let r10 := 64 * c0 + c6 + 18 * s
+    let r14 := 64 * c0 + 18 * s
+    let r4f := c1 + 16 * c5
+    (r1 + 2 ^ 132 - r2) % 2 ^ 132 = 2 ^ 1 * S1 ∧
+    (r3 + 2 ^ 136 - r4) % 2 ^ 136 = 2 ^ 2 * S2 ∧
+    (r1 + 2 ^ 132 - c0) % 2 ^ 132 = a3 ∧
+    (a3 + 2 ^ 132 - c6) % 2 ^ 132 = a4 ∧
+    r5 % 2 ^ 4 + 2 ^ 4 * ((r5 / 2 ^ 4 + 2 ^ 132 - a4) % 2 ^ 132) = r5s ∧
+    (a4 + 2 ^ 132 - S1) % 2 ^ 132 = e1 ∧
+    e1 < 2 ^ 131 ∧
+    r3 % 2 ^ 2 + 2 ^ 2 * ((r3 / 2 ^ 2 + 2 ^ 134 - e1) % 2 ^ 134) = b7 ∧
+    b7 % 2 ^ 6 + 2 ^ 6 * ((b7 / 2 ^ 6 + 2 ^ 130 - c6) % 2 ^ 130) = b8 ∧
+    (b8 + 2 ^ 136 - c0) % 2 ^ 136 = 2 ^ 2 * b9 ∧
+    r5s % 2 ^ 2 + 2 ^ 2 * ((r5s / 2 ^ 2 + b9) % 2 ^ 134) = r10 ∧
+    (2 ^ 1 * b9 + 2 ^ 135 - S2) % 2 ^ 135 = 2 ^ 1 * (3 * c4) ∧
+    3 * c4 < 2 ^ 132 ∧
+    c4 < 2 ^ 130 ∧
+    (e1 + 2 ^ 131 - c4) % 2 ^ 131 = c2 ∧
+    c2 < 2 ^ 130 ∧
+    (r10 + 2 ^ 136 - c6) % 2 ^ 136 = r14 ∧
+    r14 % 2 ^ 6 + 2 ^ 6 * ((r14 / 2 ^ 6 + 2 ^ 130 - c0) % 2 ^ 130) = 2 ^ 2 * (9 * (s / 2)) ∧
+    9 * (s / 2) < 2 ^ 133 ∧
+    s / 2 < 2 ^ 129 ∧
+    S1 % 2 ^ 1 + 2 ^ 1 * ((S1 / 2 ^ 1 + 2 ^ 130 - s / 2) % 2 ^ 130) = c3 ∧
+    c3 < 2 ^ 130 ∧
+    S2 % 2 ^ 2 + 2 ^ 2 * ((S2 / 2 ^ 2 + 2 ^ 132 - c3) % 2 ^ 132) = r4f ∧
+    2 ^ 1 * (s / 2) = s ∧
+    (r4f + 2 ^ 134 - s) % 2 ^ 134 = 2 ^ 1 * (15 * (c5 / 2)) ∧
+    15 * (c5 / 2) < 2 ^ 132 ∧
+    c5 / 2 < 2 ^ 128 ∧
+    r4f % 2 ^ 5 + 2 ^ 5 * ((r4f / 2 ^ 5 + 2 ^ 129 - c5 / 2) % 2 ^ 129) = 2 ^ 1 * (c1 / 2) ∧
+    2 ^ 1 * (c1 / 2) < 2 ^ 129 := by
+  intro S1 S2 a3 a4 r5s e1 b7 b8 b9 s r10 r14 r4f
+  simp only [S1, S2, a3, a4, r5s, e1, b7, b8, b9, s, r10, r14, r4f]
+  simp only [Nat.reducePow] at *
+  subst hR1 hR3 hR5 hE1 hE3 hE5
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> omega
+
+theorem interpL2_arith (y0r y1 y2 y3 : Nat) (hy0r : y0r < 2 ^ 63) (hy1 : y1 < 2 ^ 64) (hy2 : y2 < 2 ^ 64)
+    (hy3 : y3 < 2 ^ 64) : InterpL2Arith y0r y1 y2 y3 := by
+  have hy0 : iv_y0 y0r < 2 ^ 64 := by unfold iv_y0; (clear * - hy0r; omega)
+  obtain ⟨hc0, hc1, hc2, hc3, hc4, hc5, hc6⟩ := coeff_bounds (iv_y0 y0r) y1 y2 y3 hy0 hy1 hy2 hy3
+  have hR1 : iv_r1 y0r y1 y2 y3 = iv_c0 y0r + iv_c1 y0r y1 + iv_c2 y0r y1 y2 + iv_c3 y0r y1 y2 y3 +
+      iv_c4 y1 y2 y3 + iv_c5 y2 y3 + iv_c6 y3 := by
+    unfold iv_r1 iv_c0 iv_c1 iv_c2 iv_c3 iv_c4 iv_c5 iv_c6 c0Of c1Of c2Of c3Of c4Of c5Of c6Of; ring
+  have hR2 : iv_r2 y0r y1 y2 y3 + 2 * (iv_c1 y0r y1 + iv_c3 y0r y1 y2 y3 + iv_c5 y2 y3) = iv_r1 y0r y1 y2 y3 := by
+    unfold iv_r1 iv_r2 iv_c1 iv_c3 iv_c5 c1Of c3Of c5Of
+    zify; rw [abs_mul_abs_self]; ring
+  have hR3 : iv_r3 y0r y1 y2 y3 = iv_c0 y0r + 2 * iv_c1 y0r y1 + 4 * iv_c2 y0r y1 y2 + 8 * iv_c3 y0r y1 y2 y3 +
+      16 * iv_c4 y1 y2 y3 + 32 * iv_c5 y2 y3 + 64 * iv_c6 y3 := by
+    unfold iv_r3 iv_c0 iv_c1 iv_c2 iv_c3 iv_c4 iv_c5 iv_c6 c0Of c1Of c2Of c3Of c4Of c5Of c6Of; ring
+  have hR4 : iv_r4 y0r y1 y2 y3 + 4 * (iv_c1 y0r y1 + 4 * iv_c3 y0r y1 y2 y3 + 16 * iv_c5 y2 y3) = iv_r3 y0r y1 y2 y3 := by
+    unfold iv_r3 iv_r4 iv_c1 iv_c3 iv_c5 c1Of c3Of c5Of
+    zify; rw [abs_mul_abs_self]; ring
+  have hR5 : iv_r5 y0r y1 y2 y3 = 64 * iv_c0 y0r + 32 * iv_c1 y0r y1 + 16 * iv_c2 y0r y1 y2 + 8 * iv_c3 y0r y1 y2 y3 +
+      4 * iv_c4 y1 y2 y3 + 2 * iv_c5 y2 y3 + iv_c6 y3 := by
+    unfold iv_r5 iv_c0 iv_c1 iv_c2 iv_c3 iv_c4 iv_c5 iv_c6 c0Of c1Of c2Of c3Of c4Of c5Of c6Of; ring
+  have hE1 : iv_c1 y0r y1 = 2 * ((2 * y0r + 1) * y1) := by unfold iv_c1 c1Of iv_y0; ring
+  have hE3 : iv_c3 y0r y1 y2 y3 = 2 * ((2 * y0r + 1) * y3 + y1 * y2) := by unfold iv_c3 c3Of iv_y0; ring
+  have hE5 : iv_c5 y2 y3 = 2 * (y2 * y3) := by unfold iv_c5 c5Of; ring
+  have hc0e : 1 + 8 * ((y0r * y0r + y0r) / 2) = iv_c0 y0r := by
+    obtain ⟨_, heq, _⟩ := leaf_r0_props y0r hy0r
+    unfold iv_c0 c0Of iv_y0; exact heq.symm
+  obtain ⟨g01, g02, g03, g04, g05, g06, k06, g07, g08, g09, g10, g11, k11, k12, g13, k13, g14, g15, k15, k16,
+      g17, k17, g18, gsev, g19, k19, k20, g21, k21⟩ :=
+    interpL2_arith_core (iv_c0 y0r) (iv_c1 y0r y1) (iv_c2 y0r y1 y2) (iv_c3 y0r y1 y2 y3) (iv_c4 y1 y2 y3)
+      (iv_c5 y2 y3) (iv_c6 y3) (iv_r1 y0r y1 y2 y3) (iv_r2 y0r y1 y2 y3) (iv_r3 y0r y1 y2 y3)
+      (iv_r4 y0r y1 y2 y3) (iv_r5 y0r y1 y2 y3) ((2 * y0r + 1) * y1) ((2 * y0r + 1) * y3 + y1 * y2) (y2 * y3)
+      hc0 hc1 hc2 hc3 hc4 hc5 hc6 hR1 hR2 hR3 hR4 hR5 hE1 hE3 hE5
+  exact ⟨hc0e, g01, g02, g03, g04, g05, g06, k06, g07, g08, g09, g10, g11, k11, k12, g13, k13, g14, g15, k15, k16,
+    g17, k17, g18, gsev, g19, k19, k20, g21, k21, by rw [hE1]; exact Nat.mul_div_cancel_left _ (by norm_num),
+    by rw [hE5]; exact Nat.mul_div_cancel_left _ (by norm_num)⟩
+
+/-- Exact division by an odd constant `c` (3, 9, 15): the quotient register's value is unique. -/
+theorem l2_mul_mod_unique (c W q v : Nat) (hc : c % 2 = 1) (hq : q < 2 ^ W) (hv : c * v < 2 ^ W)
+    (h : (c * q) % 2 ^ W = c * v) : q = v := by
+  have hcop : Nat.Coprime c (2 ^ W) := by
+    apply Nat.Coprime.pow_right
+    rw [Nat.coprime_comm, Nat.Prime.coprime_iff_not_dvd Nat.prime_two]
+    omega
+  have hvle : v < 2 ^ W := by
+    rcases Nat.eq_zero_or_pos v with h0 | hpos
+    · rw [h0]; exact Nat.two_pow_pos W
+    · have : v ≤ c * v := Nat.le_mul_of_pos_left v (by omega)
+      omega
+  have hcong : q ≡ v [MOD 2 ^ W] := by
+    apply Nat.ModEq.cancel_left_of_coprime (c := c) (by rw [Nat.gcd_comm]; exact hcop)
+    show (c * q) % 2 ^ W = (c * v) % 2 ^ W
+    rw [h, Nat.mod_eq_of_lt hv]
+  rw [Nat.ModEq, Nat.mod_eq_of_lt hq, Nat.mod_eq_of_lt hvle] at hcong
+  exact hcong
+
+theorem l2_rsh (k v : Nat) : (2 ^ k * v) % 2 ^ k = 0 ∧ (2 ^ k * v) / 2 ^ k = v :=
+  ⟨Nat.mul_mod_right _ _, Nat.mul_div_cancel_left v (Nat.two_pow_pos k)⟩
+
+end ECDSAAdd.Entrant.W4_Toom4_L2
+end
+
+
+/-! ### Forward blocks of `toom4InterpFwdL2` -/
+section
+set_option autoImplicit false
+set_option maxRecDepth 40000
+set_option maxHeartbeats 8000000
+set_option linter.unusedVariables false
+set_option linter.unusedSimpArgs false
+set_option linter.unusedTactic false
+set_option linter.unreachableTactic false
+namespace ECDSAAdd.Entrant.W4_Toom4_L2
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant W4_Toom4_Square W4_Toom4_Sem W4_Toom4_Arith7 W4_Toom4_Sem7a
+
+
+theorem l2_count_take_drop (l : List Wire) (k : Nat) (w : Wire) :
+    (l.take k).count w + (l.drop k).count w = l.count w := by
+  rw [← List.count_append, List.take_append_drop]
+
+theorem l2_perm_len_kept {ks : List BankEntry} {p1 p0 : Pool}
+    (hp : List.Perm (keptWires ks ++ p1) p0) : ks.length + p1.length = p0.length := by
+  have h := hp.length_eq
+  rw [List.length_append, keptWires, List.length_map] at h
+  exact h
+
+theorem interpFwdL2_B1
+    (y3_0 : Wire) (r0Hi r6Hi r1 r2 r3 r4 r5 : List Wire) (p0 : Pool)
+    (r2_1 r2_2 r4_1 r4_2 r1_1 : List Wire)
+    (w03 za03 zb03 z04 : Wire)
+    (p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 : Pool)
+    (q01 q02 q03b q04 q05 q06 : Program) (k01 k02 k03 k04 k05 k06 : List BankEntry)
+    (hnd : ([y3_0] ++ r6Hi ++ r0Hi ++ r1 ++ r2 ++ r3 ++ r4 ++ r5 ++ p0).Nodup)
+    (hr0 : r0Hi.length = 125) (hr6 : r6Hi.length = 126) (hl_r1 : r1.length = 132) (hl_r2 : r2.length = 130) (hl_r3 : r3.length = 136) (hl_r4 : r4.length = 135) (hl_r5 : r5.length = 136)
+    (hlb_p0 : 78 ≤ p0.length)
+    (he_r2_1 : grow r2 2 p0 = (r2_1, p1))
+    (h01 : rsubKBC r1 r2_1 p1 = (q01, k01, p2))
+    (he_r2_2 : rshiftRelease r2_1 1 p2 = (r2_2, p3))
+    (he_r4_1 : grow r4 1 p3 = (r4_1, p4))
+    (h02 : rsubKBC r3 r4_1 p4 = (q02, k02, p5))
+    (he_r4_2 : rshiftRelease r4_1 2 p5 = (r4_2, p6))
+    (ha03 : alloc3 p6 = (w03, za03, zb03, p7))
+    (h03 : subKBC (w03 :: za03 :: zb03 :: r0Hi) r1 none none p7 = (q03b, k03, p8))
+    (hrl03 : release [w03, za03, zb03] p8 = p9)
+    (ha04 : alloc1 p9 = (z04, p10))
+    (h04 : subKBC (y3_0 :: z04 :: r6Hi) r1 none none p10 = (q04, k04, p11))
+    (hrl04 : release1 z04 p11 = p12)
+    (h05 : subKBC r1 (r5.drop 4) none none p12 = (q05, k05, p13))
+    (h06 : subKBC r2_2 r1 none none p13 = (q06, k06, p14))
+    (he_r1_1 : shrinkTop r1 1 p14 = (r1_1, p15))
+    (y0r y1 y2 y3 : Nat) (hy3 : y3 < 2 ^ 64) (F : InterpL2Arith y0r y1 y2 y3)
+    (s0 : State) (m : List Bool)
+    (hy3_0 : (s0.basis y3_0).toNat = y3 % 2)
+    (hv_r0 : regValue r0Hi s0.basis = (y0r * y0r + y0r) / 2) (hv_r6 : regValue r6Hi s0.basis = (y3 * y3) / 4)
+    (hv_r1 : regValue r1 s0.basis = iv_r1 y0r y1 y2 y3)
+    (hv_r2 : regValue r2 s0.basis = iv_r2 y0r y1 y2 y3)
+    (hv_r3 : regValue r3 s0.basis = iv_r3 y0r y1 y2 y3)
+    (hv_r4 : regValue r4 s0.basis = iv_r4 y0r y1 y2 y3)
+    (hv_r5 : regValue r5 s0.basis = iv_r5 y0r y1 y2 y3)
+    (hp0_0 : AllZero p0 s0.basis) :
+    (∃ out : State, run (q01 ++ q02 ++ ([.X w03] ++ q03b ++ [.X w03]) ++ q04 ++ q05 ++ q06) m s0 = out ∧
+    out.phase = s0.phase ∧
+    regValue r1_1 out.basis = ivL2_e1 y0r y1 y2 y3 ∧
+    regValue r2_2 out.basis = iv_S1 y0r y1 y2 y3 ∧
+    regValue r3 out.basis = iv_r3 y0r y1 y2 y3 ∧
+    regValue r4_2 out.basis = iv_S2 y0r y1 y2 y3 ∧
+    regValue r5 out.basis = ivL2_r5s y0r y1 y2 y3 ∧
+    RsubKbcKept (iv_r1 y0r y1 y2 y3) (iv_r2 y0r y1 y2 y3) k01 out.basis ∧
+    RsubKbcKept (iv_r3 y0r y1 y2 y3) (iv_r4 y0r y1 y2 y3) k02 out.basis ∧
+    SubKbcKept (iv_c0 y0r) (iv_r1 y0r y1 y2 y3) false k03 out.basis ∧
+    SubKbcKept (iv_c6 y3) (ivL2_a3 y0r y1 y2 y3) false k04 out.basis ∧
+    SubKbcKept (ivL2_a4 y0r y1 y2 y3) (iv_r5 y0r y1 y2 y3 / 2 ^ 4) false k05 out.basis ∧
+    SubKbcKept (iv_S1 y0r y1 y2 y3) (ivL2_a4 y0r y1 y2 y3) false k06 out.basis ∧
+    AllZero p15 out.basis ∧
+    ∀ q, q ∉ (r1 ++ r2 ++ r3 ++ r4 ++ r5 ++ p0) → out.basis q = s0.basis q) ∧
+    (1 ≤ p2.length) ∧
+    (p2.length + k01.length + 2 = p0.length) ∧
+    (KbcLayout 0 132 (p2.length - 1) k01) ∧
+    (k01.length ≤ 1) ∧
+    (1 ≤ p5.length) ∧
+    (p5.length + k02.length = p2.length) ∧
+    (KbcLayout 0 136 (p5.length - 1) k02) ∧
+    (k02.length ≤ 1) ∧
+    (p8.length + k03.length + 1 = p5.length) ∧
+    (KbcLayout 0 132 p8.length k03) ∧
+    (k03.length ≤ 1) ∧
+    (p11.length + k04.length = p8.length + 2) ∧
+    (KbcLayout 0 132 p11.length k04) ∧
+    (k04.length ≤ 1) ∧
+    (p13.length + k05.length = p11.length + 1) ∧
+    (KbcLayout 0 132 p13.length k05) ∧
+    (k05.length ≤ 1) ∧
+    (p14.length + k06.length = p13.length) ∧
+    (KbcLayout 0 132 p14.length k06) ∧
+    (k06.length ≤ 1) ∧
+    (p15.length = p14.length + 1) ∧
+    (r1_1.length = 131) ∧
+    (r2_2.length = 131) ∧
+    (r3.length = 136) ∧
+    (r4_2.length = 134) ∧
+    (r5.length = 136) ∧
+    (∀ w, r1_1.count w + r2_2.count w + r3.count w + r4_2.count w + r5.count w + (keptWires k01).count w + (keptWires k02).count w + (keptWires k03).count w + (keptWires k04).count w + (keptWires k05).count w + (keptWires k06).count w + p15.count w = r1.count w + r2.count w + r3.count w + r4.count w + r5.count w + p0.count w) := by
+  obtain ⟨mx5, mt6, hr⟩ := run_append2 _ _ m s0; rw [hr]; clear hr
+  obtain ⟨mx4, mt5, hr⟩ := run_append2 _ _ mx5 s0; rw [hr]; clear hr
+  obtain ⟨mx3, mt4, hr⟩ := run_append2 _ _ mx4 s0; rw [hr]; clear hr
+  obtain ⟨mx2, mt3, hr⟩ := run_append2 _ _ mx3 s0; rw [hr]; clear hr
+  obtain ⟨mt1, mt2, hr⟩ := run_append2 _ _ mx2 s0; rw [hr]; clear hr
+  -- grow r2 2
+  have hpp_r2_1 := grow_perm r2 2 p0 (by (have _h := hlb_p0; revert _h; (clear * -; intros; omega))); rw [he_r2_1] at hpp_r2_1; dsimp only at hpp_r2_1
+  have hl_r2_1 : r2_1.length = 132 := by (have _h := hpp_r2_1.1; revert _h; (have _h := hl_r2; revert _h; (clear * -; intros; omega)))
+  have hlb_p1 : 76 ≤ p1.length := by (have _h := hpp_r2_1.2.1; revert _h; (have _h := hlb_p0; revert _h; (clear * -; intros; omega)))
+  have hc1 : ∀ w, r1.count w + r2_1.count w + r3.count w + r4.count w + r5.count w + p1.count w =
+      r1.count w + r2.count w + r3.count w + r4.count w + r5.count w + p0.count w := fun w => by
+    (have _h := hpp_r2_1.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  obtain ⟨hv1_r2_1, hs0_p1_0⟩ := grow_val_allZero he_r2_1 (by (have _h := hlb_p0; revert _h; (clear * -; intros; omega))) hp0_0
+  have hs0_r2_1 : regValue r2_1 s0.basis = iv_r2 y0r y1 y2 y3 := hv1_r2_1.trans hv_r2
+  -- Op01: rsub on r2_1
+  have hk101 : k01.length ≤ 1 := by
+    have h := rsubKBC_kept_le_one r1 r2_1 p1 (by (have _h := hl_r2_1; revert _h; (clear * -; intros; omega))) (by (have _h := hlb_p1; revert _h; (clear * -; intros; omega))) (by (have _h := hl_r2_1; revert _h; (have _h := hlb_p1; revert _h; (clear * -; intros; omega))))
+    rw [h01] at h; exact h
+  have ho01 := rsubKBC_spec r1 r2_1 p1
+    (nodup_of_count_le hnd fun w => by (have _h := hc1 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by (have _h := hl_r2_1; revert _h; (clear * -; intros; omega))) (by (have _h := hl_r1; revert _h; (have _h := hl_r2_1; revert _h; (clear * -; intros; omega)))) (by (have _h := hlb_p1; revert _h; (clear * -; intros; omega)))
+    (le_kbcCap_of_le_two_mul (by (have _h := hl_r2_1; revert _h; (have _h := hlb_p1; revert _h; (clear * -; intros; omega))))) s0 mt1 hs0_p1_0
+  rw [h01] at ho01; dsimp only at ho01
+  obtain ⟨s1, hs1_eq⟩ : ∃ z, run q01 mt1 s0 = z := ⟨_, rfl⟩
+  rw [hs1_eq] at ho01 ⊢; clear hs1_eq
+  have ho01_fr : ∀ q, q ∉ r2_1 ++ keptWires k01 → s1.basis q = s0.basis q := ho01.2.2.2.2.2.2
+  have hkp01 : ∀ w, (keptWires k01).count w + p2.count w = p1.count w := fun w => by (have _h := ho01.2.2.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hkl01 : k01.length + p2.length = p1.length := l2_perm_len_kept ho01.2.2.2.2.2.1
+  have hlay01 : KbcLayout 0 132 (p2.length - 1) k01 := by have h := ho01.2.2.2.2.1; rw [hl_r2_1] at h; exact h
+  have hlb_p2 : 75 ≤ p2.length := by (have _h := hkl01; revert _h; (have _h := hk101; revert _h; (have _h := hlb_p1; revert _h; (clear * -; intros; omega))))
+  have hav01 : p2.length + k01.length + 2 = p0.length := by (have _h := hpp_r2_1.2.1; revert _h; (have _h := hlb_p0; revert _h; (have _h := hkl01; revert _h; (have _h := hlb_p1; revert _h; (clear * -; intros; omega)))))
+  have hs1_r2_1 : regValue r2_1 s1.basis = 2 ^ 1 * iv_S1 y0r y1 y2 y3 := by
+    rw [ho01.2.1, hv_r1, hs0_r2_1, hl_r2_1]; exact F.f01
+  have hs1_k01 : RsubKbcKept (iv_r1 y0r y1 y2 y3) (iv_r2 y0r y1 y2 y3) k01 s1.basis := by
+    simpa only [hv_r1, hs0_r2_1] using ho01.2.2.1
+  have hs1_p2_0 : AllZero p2 s1.basis :=
+    (hs0_p1_0.sub p2 fun w => by (have _h := hkp01 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))).of_frame ho01_fr
+      (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc1 u; revert _h; (have _h := hkp01 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)
+  have hs1_r1 : regValue r1 s1.basis = iv_r1 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho01_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc1 u; revert _h; (have _h := hkp01 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans hv_r1
+  have hs1_r3 : regValue r3 s1.basis = iv_r3 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho01_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc1 u; revert _h; (have _h := hkp01 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans hv_r3
+  have hs1_r4 : regValue r4 s1.basis = iv_r4 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho01_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc1 u; revert _h; (have _h := hkp01 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans hv_r4
+  have hs1_r5 : regValue r5 s1.basis = iv_r5 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho01_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc1 u; revert _h; (have _h := hkp01 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans hv_r5
+  have hfr1_all : ∀ q, q ∉ (r1 ++ r2 ++ r3 ++ r4 ++ r5 ++ p0) → s1.basis q = s0.basis q := fun q hq =>
+    ho01_fr q (not_mem_of_count_le (fun u => by (have _h := hc1 u; revert _h; (have _h := hkp01 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hq)
+  have hc2 : ∀ w, r1.count w + r2_1.count w + r3.count w + r4.count w + r5.count w + (keptWires k01).count w + p2.count w =
+      r1.count w + r2.count w + r3.count w + r4.count w + r5.count w + p0.count w := fun w => by
+    (have _h := hc1 w; revert _h; (have _h := hkp01 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  -- rshiftRelease r2_1 1
+  have hpp_r2_2 := rshiftRelease_perm r2_1 1 p2 (by (have _h := hl_r2_1; revert _h; (clear * -; intros; omega))); rw [he_r2_2] at hpp_r2_2; dsimp only at hpp_r2_2
+  have hl_r2_2 : r2_2.length = 131 := by (have _h := hpp_r2_2.1; revert _h; (have _h := hl_r2_1; revert _h; (clear * -; intros; omega)))
+  have hlb_p3 : 76 ≤ p3.length := by (have _h := hpp_r2_2.2.1; revert _h; (have _h := hlb_p2; revert _h; (clear * -; intros; omega)))
+  have hc3 : ∀ w, r1.count w + r2_2.count w + r3.count w + r4.count w + r5.count w + (keptWires k01).count w + p3.count w =
+      r1.count w + r2.count w + r3.count w + r4.count w + r5.count w + p0.count w := fun w => by
+    (have _h := hc2 w; revert _h; (have _h := hpp_r2_2.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  obtain ⟨hv1_r2_2, hs1_p3_0⟩ := rshiftRelease_val_allZero he_r2_2 (by rw [hs1_r2_1]; exact (l2_rsh 1 _).1) hs1_p2_0
+  have hs1_r2_2 : regValue r2_2 s1.basis = iv_S1 y0r y1 y2 y3 := by rw [hv1_r2_2, hs1_r2_1]; exact (l2_rsh 1 _).2
+  -- grow r4 1
+  have hpp_r4_1 := grow_perm r4 1 p3 (by (have _h := hlb_p3; revert _h; (clear * -; intros; omega))); rw [he_r4_1] at hpp_r4_1; dsimp only at hpp_r4_1
+  have hl_r4_1 : r4_1.length = 136 := by (have _h := hpp_r4_1.1; revert _h; (have _h := hl_r4; revert _h; (clear * -; intros; omega)))
+  have hlb_p4 : 75 ≤ p4.length := by (have _h := hpp_r4_1.2.1; revert _h; (have _h := hlb_p3; revert _h; (clear * -; intros; omega)))
+  have hc4 : ∀ w, r1.count w + r2_2.count w + r3.count w + r4_1.count w + r5.count w + (keptWires k01).count w + p4.count w =
+      r1.count w + r2.count w + r3.count w + r4.count w + r5.count w + p0.count w := fun w => by
+    (have _h := hc3 w; revert _h; (have _h := hpp_r4_1.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  obtain ⟨hv1_r4_1, hs1_p4_0⟩ := grow_val_allZero he_r4_1 (by (have _h := hlb_p3; revert _h; (clear * -; intros; omega))) hs1_p3_0
+  have hs1_r4_1 : regValue r4_1 s1.basis = iv_r4 y0r y1 y2 y3 := hv1_r4_1.trans hs1_r4
+  -- Op02: rsub on r4_1
+  have hk102 : k02.length ≤ 1 := by
+    have h := rsubKBC_kept_le_one r3 r4_1 p4 (by (have _h := hl_r4_1; revert _h; (clear * -; intros; omega))) (by (have _h := hlb_p4; revert _h; (clear * -; intros; omega))) (by (have _h := hl_r4_1; revert _h; (have _h := hlb_p4; revert _h; (clear * -; intros; omega))))
+    rw [h02] at h; exact h
+  have ho02 := rsubKBC_spec r3 r4_1 p4
+    (nodup_of_count_le hnd fun w => by (have _h := hc4 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by (have _h := hl_r4_1; revert _h; (clear * -; intros; omega))) (by (have _h := hl_r3; revert _h; (have _h := hl_r4_1; revert _h; (clear * -; intros; omega)))) (by (have _h := hlb_p4; revert _h; (clear * -; intros; omega)))
+    (le_kbcCap_of_le_two_mul (by (have _h := hl_r4_1; revert _h; (have _h := hlb_p4; revert _h; (clear * -; intros; omega))))) s1 mt2 hs1_p4_0
+  rw [h02] at ho02; dsimp only at ho02
+  obtain ⟨s2, hs2_eq⟩ : ∃ z, run q02 mt2 s1 = z := ⟨_, rfl⟩
+  rw [hs2_eq] at ho02 ⊢; clear hs2_eq
+  have ho02_fr : ∀ q, q ∉ r4_1 ++ keptWires k02 → s2.basis q = s1.basis q := ho02.2.2.2.2.2.2
+  have hkp02 : ∀ w, (keptWires k02).count w + p5.count w = p4.count w := fun w => by (have _h := ho02.2.2.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hkl02 : k02.length + p5.length = p4.length := l2_perm_len_kept ho02.2.2.2.2.2.1
+  have hlay02 : KbcLayout 0 136 (p5.length - 1) k02 := by have h := ho02.2.2.2.2.1; rw [hl_r4_1] at h; exact h
+  have hlb_p5 : 74 ≤ p5.length := by (have _h := hkl02; revert _h; (have _h := hk102; revert _h; (have _h := hlb_p4; revert _h; (clear * -; intros; omega))))
+  have hav02 : p5.length + k02.length = p2.length := by (have _h := hpp_r2_2.2.1; revert _h; (have _h := hlb_p2; revert _h; (have _h := hpp_r4_1.2.1; revert _h; (have _h := hlb_p3; revert _h; (have _h := hkl02; revert _h; (have _h := hlb_p4; revert _h; (clear * -; intros; omega)))))))
+  have hs2_r4_1 : regValue r4_1 s2.basis = 2 ^ 2 * iv_S2 y0r y1 y2 y3 := by
+    rw [ho02.2.1, hs1_r3, hs1_r4_1, hl_r4_1]; exact F.f02
+  have hs2_k02 : RsubKbcKept (iv_r3 y0r y1 y2 y3) (iv_r4 y0r y1 y2 y3) k02 s2.basis := by
+    simpa only [hs1_r3, hs1_r4_1] using ho02.2.2.1
+  have hs2_p5_0 : AllZero p5 s2.basis :=
+    (hs1_p4_0.sub p5 fun w => by (have _h := hkp02 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))).of_frame ho02_fr
+      (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc4 u; revert _h; (have _h := hkp02 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)
+  have hs2_r1 : regValue r1 s2.basis = iv_r1 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho02_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc4 u; revert _h; (have _h := hkp02 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans hs1_r1
+  have hs2_r2_2 : regValue r2_2 s2.basis = iv_S1 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho02_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc4 u; revert _h; (have _h := hkp02 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans hs1_r2_2
+  have hs2_r3 : regValue r3 s2.basis = iv_r3 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho02_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc4 u; revert _h; (have _h := hkp02 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans hs1_r3
+  have hs2_r5 : regValue r5 s2.basis = iv_r5 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho02_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc4 u; revert _h; (have _h := hkp02 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans hs1_r5
+  have hs2_k01 : RsubKbcKept (iv_r1 y0r y1 y2 y3) (iv_r2 y0r y1 y2 y3) k01 s2.basis :=
+    hs1_k01.congr (fun w hw => (ho02_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc4 u; revert _h; (have _h := hkp02 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)))
+  have hfr2_all : ∀ q, q ∉ (r1 ++ r2 ++ r3 ++ r4 ++ r5 ++ p0) → s2.basis q = s0.basis q := fun q hq =>
+    (ho02_fr q (not_mem_of_count_le (fun u => by (have _h := hc4 u; revert _h; (have _h := hkp02 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hq)).trans (hfr1_all q hq)
+  have hc5 : ∀ w, r1.count w + r2_2.count w + r3.count w + r4_1.count w + r5.count w + (keptWires k01).count w + (keptWires k02).count w + p5.count w =
+      r1.count w + r2.count w + r3.count w + r4.count w + r5.count w + p0.count w := fun w => by
+    (have _h := hc4 w; revert _h; (have _h := hkp02 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  -- rshiftRelease r4_1 2
+  have hpp_r4_2 := rshiftRelease_perm r4_1 2 p5 (by (have _h := hl_r4_1; revert _h; (clear * -; intros; omega))); rw [he_r4_2] at hpp_r4_2; dsimp only at hpp_r4_2
+  have hl_r4_2 : r4_2.length = 134 := by (have _h := hpp_r4_2.1; revert _h; (have _h := hl_r4_1; revert _h; (clear * -; intros; omega)))
+  have hlb_p6 : 76 ≤ p6.length := by (have _h := hpp_r4_2.2.1; revert _h; (have _h := hlb_p5; revert _h; (clear * -; intros; omega)))
+  have hc6 : ∀ w, r1.count w + r2_2.count w + r3.count w + r4_2.count w + r5.count w + (keptWires k01).count w + (keptWires k02).count w + p6.count w =
+      r1.count w + r2.count w + r3.count w + r4.count w + r5.count w + p0.count w := fun w => by
+    (have _h := hc5 w; revert _h; (have _h := hpp_r4_2.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  obtain ⟨hv1_r4_2, hs2_p6_0⟩ := rshiftRelease_val_allZero he_r4_2 (by rw [hs2_r4_1]; exact (l2_rsh 2 _).1) hs2_p5_0
+  have hs2_r4_2 : regValue r4_2 s2.basis = iv_S2 y0r y1 y2 y3 := by rw [hv1_r4_2, hs2_r4_1]; exact (l2_rsh 2 _).2
+  -- Op03: r0 on r1
+  have hap03 := alloc3_perm p6 (by (have _h := hlb_p6; revert _h; (clear * -; intros; omega))); rw [ha03] at hap03; dsimp only at hap03
+  have hlb_p7 : 73 ≤ p7.length := by (have _h := hap03.1; revert _h; (have _h := hlb_p6; revert _h; (clear * -; intros; omega)))
+  have hcz03 : ∀ w, [w03].count w + [za03].count w + [zb03].count w + p7.count w = p6.count w := fun w => by
+    (have _h := hap03.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hs2_w03 : s2.basis w03 = false := hs2_p6_0.mem_of_count (by (have _h := hcz03 w03; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs2_za03 : s2.basis za03 = false := hs2_p6_0.mem_of_count (by (have _h := hcz03 za03; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs2_zb03 : s2.basis zb03 = false := hs2_p6_0.mem_of_count (by (have _h := hcz03 zb03; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs2_p7_0 : AllZero p7 s2.basis := hs2_p6_0.sub p7 fun w => by (have _h := hcz03 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hs2_y3_0 : (s2.basis y3_0).toNat = y3 % 2 := by
+    rw [hfr2_all y3_0 (not_mem_of_nodup_add_count hnd (fun u => by (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)) (by simp : y3_0 ∈ [y3_0])), hy3_0]
+  have hs2_r6 : regValue r6Hi s2.basis = (y3 * y3) / 4 :=
+    (regValue_congr (fun w hw => hfr2_all w (not_mem_of_nodup_add_count hnd (fun u => by (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)) hw))).trans hv_r6
+  have hs2_r0 : regValue r0Hi s2.basis = (y0r * y0r + y0r) / 2 :=
+    (regValue_congr (fun w hw => hfr2_all w (not_mem_of_nodup_add_count hnd (fun u => by (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)) hw))).trans hv_r0
+  have hk103 : k03.length ≤ 1 := by
+    have h := subKBC_kept_le_one (w03 :: za03 :: zb03 :: r0Hi) r1 none none p7 (by (have _h := hl_r1; revert _h; (clear * -; intros; omega))) (by (have _h := hlb_p7; revert _h; (clear * -; intros; omega))) (by (have _h := hl_r1; revert _h; (have _h := hlb_p7; revert _h; (clear * -; intros; omega))))
+    rw [h03] at h; exact h
+  obtain ⟨s3, hrun03, hph03, hval03, hkb03, hlr03, hperm03, hz03, ho03_fr⟩ :=
+    x_subKBC_x_spec w03 za03 zb03 r0Hi r1 p7 p8 q03b k03
+      (nodup_of_count_le hnd fun w => by (have _h := hc6 w; revert _h; (have _h := hcz03 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))
+      (by (have _h := hl_r1; revert _h; (clear * -; intros; omega))) (by simp [hr0, hl_r1]) (le_kbcCap_of_le_two_mul (by (have _h := hl_r1; revert _h; (have _h := hlb_p7; revert _h; (clear * -; intros; omega))))) h03
+      s2 mt3 hs2_w03 hs2_za03 hs2_zb03 hs2_p7_0
+  rw [hrun03]
+  have hkp03 : ∀ w, (keptWires k03).count w + p8.count w = p7.count w := fun w => by (have _h := hperm03.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hkl03 : k03.length + p8.length = p7.length := l2_perm_len_kept hperm03
+  have hlay03 : KbcLayout 0 132 p8.length k03 := by have h := hlr03; rw [hl_r1] at h; exact h
+  have hlb_p8 : 72 ≤ p8.length := by (have _h := hkl03; revert _h; (have _h := hk103; revert _h; (have _h := hlb_p7; revert _h; (clear * -; intros; omega))))
+  have hav03 : p8.length + k03.length + 1 = p5.length := by (have _h := hpp_r4_2.2.1; revert _h; (have _h := hlb_p5; revert _h; (have _h := hap03.1; revert _h; (have _h := hlb_p6; revert _h; (have _h := hkl03; revert _h; (have _h := hlb_p7; revert _h; (clear * -; intros; omega)))))))
+  have hs3_r1 : regValue r1 s3.basis = ivL2_a3 y0r y1 y2 y3 := by
+    rw [hval03, hs2_r1, hs2_r0, F.c0e, hl_r1]; exact F.f03
+  have hs3_k03 : SubKbcKept (iv_c0 y0r) (iv_r1 y0r y1 y2 y3) false k03 s3.basis := by
+    simpa only [hs2_r0, F.c0e, hs2_r1] using hkb03
+  have hrp03 := release_perm [w03, za03, zb03] p8; rw [hrl03] at hrp03
+  have hrl03_l : p9.length = p8.length + 3 := by have h := hrp03.1; simp only [List.length_cons, List.length_nil] at h; (clear * - h; omega)
+  have hlb_p9 : 75 ≤ p9.length := by (have _h := hrl03_l; revert _h; (have _h := hlb_p8; revert _h; (clear * -; intros; omega)))
+  have hs3_p8_0 : AllZero p8 s3.basis :=
+    (hs2_p7_0.sub p8 fun w => by (have _h := hkp03 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))).of_frame ho03_fr
+      (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc6 u; revert _h; (have _h := hcz03 u; revert _h; (have _h := hkp03 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)
+  have hs3_p9_0 : AllZero p9 s3.basis := AllZero.of_perm hrp03.2 (hz03.append hs3_p8_0)
+  have hs3_r2_2 : regValue r2_2 s3.basis = iv_S1 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho03_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc6 u; revert _h; (have _h := hcz03 u; revert _h; (have _h := hkp03 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)).trans hs2_r2_2
+  have hs3_r3 : regValue r3 s3.basis = iv_r3 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho03_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc6 u; revert _h; (have _h := hcz03 u; revert _h; (have _h := hkp03 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)).trans hs2_r3
+  have hs3_r4_2 : regValue r4_2 s3.basis = iv_S2 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho03_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc6 u; revert _h; (have _h := hcz03 u; revert _h; (have _h := hkp03 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)).trans hs2_r4_2
+  have hs3_r5 : regValue r5 s3.basis = iv_r5 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho03_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc6 u; revert _h; (have _h := hcz03 u; revert _h; (have _h := hkp03 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)).trans hs2_r5
+  have hs3_k01 : RsubKbcKept (iv_r1 y0r y1 y2 y3) (iv_r2 y0r y1 y2 y3) k01 s3.basis :=
+    hs2_k01.congr (fun w hw => (ho03_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc6 u; revert _h; (have _h := hcz03 u; revert _h; (have _h := hkp03 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)))
+  have hs3_k02 : RsubKbcKept (iv_r3 y0r y1 y2 y3) (iv_r4 y0r y1 y2 y3) k02 s3.basis :=
+    hs2_k02.congr (fun w hw => (ho03_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc6 u; revert _h; (have _h := hcz03 u; revert _h; (have _h := hkp03 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)))
+  have hfr3_all : ∀ q, q ∉ (r1 ++ r2 ++ r3 ++ r4 ++ r5 ++ p0) → s3.basis q = s0.basis q := fun q hq =>
+    (ho03_fr q (not_mem_of_count_le (fun u => by (have _h := hc6 u; revert _h; (have _h := hcz03 u; revert _h; (have _h := hkp03 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hq)).trans (hfr2_all q hq)
+  have hc7 : ∀ w, r1.count w + r2_2.count w + r3.count w + r4_2.count w + r5.count w + (keptWires k01).count w + (keptWires k02).count w + (keptWires k03).count w + p9.count w =
+      r1.count w + r2.count w + r3.count w + r4.count w + r5.count w + p0.count w := fun w => by
+    (have _h := hc6 w; revert _h; (have _h := hcz03 w; revert _h; (have _h := hkp03 w; revert _h; (have _h := hrp03.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))
+  -- Op04: r6 on r1
+  have hap04 := alloc1_perm p9 (by (have _h := hlb_p9; revert _h; (clear * -; intros; omega))); rw [ha04] at hap04; dsimp only at hap04
+  have hlb_p10 : 74 ≤ p10.length := by (have _h := hap04.1; revert _h; (have _h := hlb_p9; revert _h; (clear * -; intros; omega)))
+  have hcz04 : ∀ w, [z04].count w + p10.count w = p9.count w := fun w => by (have _h := hap04.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hs3_z04 : s3.basis z04 = false := hs3_p9_0.mem_of_count (by (have _h := hcz04 z04; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs3_p10_0 : AllZero p10 s3.basis := hs3_p9_0.sub p10 fun w => by (have _h := hcz04 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hs3_y3_0 : (s3.basis y3_0).toNat = y3 % 2 := by
+    rw [hfr3_all y3_0 (not_mem_of_nodup_add_count hnd (fun u => by (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)) (by simp : y3_0 ∈ [y3_0])), hy3_0]
+  have hs3_r6 : regValue r6Hi s3.basis = (y3 * y3) / 4 :=
+    (regValue_congr (fun w hw => hfr3_all w (not_mem_of_nodup_add_count hnd (fun u => by (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)) hw))).trans hv_r6
+  have hs3_r0 : regValue r0Hi s3.basis = (y0r * y0r + y0r) / 2 :=
+    (regValue_congr (fun w hw => hfr3_all w (not_mem_of_nodup_add_count hnd (fun u => by (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)) hw))).trans hv_r0
+  have hsrc04 : regValue (y3_0 :: z04 :: r6Hi) s3.basis = iv_c6 y3 := regValue_r6_full hy3 hs3_y3_0 hs3_z04 hs3_r6
+  have hk104 : k04.length ≤ 1 := by
+    have h := subKBC_kept_le_one (y3_0 :: z04 :: r6Hi) r1 none none p10 (by (have _h := hl_r1; revert _h; (clear * -; intros; omega))) (by (have _h := hlb_p10; revert _h; (clear * -; intros; omega))) (by (have _h := hl_r1; revert _h; (have _h := hlb_p10; revert _h; (clear * -; intros; omega))))
+    rw [h04] at h; exact h
+  have ho04 := subKBC_spec (y3_0 :: z04 :: r6Hi) r1 none none p10
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hc7 w; revert _h; (have _h := hcz04 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))
+    (by (have _h := hl_r1; revert _h; (clear * -; intros; omega))) (by simp [hr6, hl_r1]) (le_kbcCap_of_le_two_mul (by (have _h := hl_r1; revert _h; (have _h := hlb_p10; revert _h; (clear * -; intros; omega))))) s3 mt4 hs3_p10_0
+  rw [h04] at ho04; dsimp only at ho04
+  obtain ⟨s4, hs4_eq⟩ : ∃ z, run q04 mt4 s3 = z := ⟨_, rfl⟩
+  rw [hs4_eq] at ho04 ⊢; clear hs4_eq
+  have ho04_fr : ∀ q, q ∉ r1 ++ keptWires k04 → s4.basis q = s3.basis q := fun q hq =>
+    ho04.2.2.2.2.2.2 q (by simpa [W4_Toom4_Sem.optL_none] using hq)
+  have hkp04 : ∀ w, (keptWires k04).count w + p11.count w = p10.count w := fun w => by (have _h := ho04.2.2.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hkl04 : k04.length + p11.length = p10.length := l2_perm_len_kept ho04.2.2.2.2.2.1
+  have hlay04 : KbcLayout 0 132 p11.length k04 := by have h := ho04.2.2.2.2.1; rw [hl_r1] at h; exact h
+  have hlb_p11 : 73 ≤ p11.length := by (have _h := hkl04; revert _h; (have _h := hk104; revert _h; (have _h := hlb_p10; revert _h; (clear * -; intros; omega))))
+  have hav04 : p11.length + k04.length = p8.length + 2 := by (have _h := hrl03_l; revert _h; (have _h := hlb_p8; revert _h; (have _h := hap04.1; revert _h; (have _h := hlb_p9; revert _h; (have _h := hkl04; revert _h; (have _h := hlb_p10; revert _h; (clear * -; intros; omega)))))))
+  have hs4_r1 : regValue r1 s4.basis = ivL2_a4 y0r y1 y2 y3 := by
+    rw [ho04.2.1, hs3_r1, hsrc04, hl_r1, optBit_none, Bool.toNat_false, Nat.add_zero]; exact F.f04
+  have hs4_k04 : SubKbcKept (iv_c6 y3) (ivL2_a3 y0r y1 y2 y3) false k04 s4.basis := by
+    simpa only [hsrc04, hs3_r1, optBit_none] using ho04.2.2.2.1
+  have hrp04 := release1_perm z04 p11; rw [hrl04] at hrp04
+  have hlb_p12 : 74 ≤ p12.length := by (have _h := hrp04.1; revert _h; (have _h := hlb_p11; revert _h; (clear * -; intros; omega)))
+  have hs4_p12_0 : AllZero p12 s4.basis :=
+    (hs3_p9_0.sub p12 fun w => by (have _h := hcz04 w; revert _h; (have _h := hkp04 w; revert _h; (have _h := hrp04.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))).of_frame ho04_fr
+      (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc7 u; revert _h; (have _h := hcz04 u; revert _h; (have _h := hkp04 u; revert _h; (have _h := hrp04.2.count_eq (a := u); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))) hw)
+  have hs4_r2_2 : regValue r2_2 s4.basis = iv_S1 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho04_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc7 u; revert _h; (have _h := hcz04 u; revert _h; (have _h := hkp04 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)).trans hs3_r2_2
+  have hs4_r3 : regValue r3 s4.basis = iv_r3 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho04_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc7 u; revert _h; (have _h := hcz04 u; revert _h; (have _h := hkp04 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)).trans hs3_r3
+  have hs4_r4_2 : regValue r4_2 s4.basis = iv_S2 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho04_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc7 u; revert _h; (have _h := hcz04 u; revert _h; (have _h := hkp04 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)).trans hs3_r4_2
+  have hs4_r5 : regValue r5 s4.basis = iv_r5 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho04_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc7 u; revert _h; (have _h := hcz04 u; revert _h; (have _h := hkp04 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)).trans hs3_r5
+  have hs4_k01 : RsubKbcKept (iv_r1 y0r y1 y2 y3) (iv_r2 y0r y1 y2 y3) k01 s4.basis :=
+    hs3_k01.congr (fun w hw => (ho04_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc7 u; revert _h; (have _h := hcz04 u; revert _h; (have _h := hkp04 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)))
+  have hs4_k02 : RsubKbcKept (iv_r3 y0r y1 y2 y3) (iv_r4 y0r y1 y2 y3) k02 s4.basis :=
+    hs3_k02.congr (fun w hw => (ho04_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc7 u; revert _h; (have _h := hcz04 u; revert _h; (have _h := hkp04 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)))
+  have hs4_k03 : SubKbcKept (iv_c0 y0r) (iv_r1 y0r y1 y2 y3) false k03 s4.basis :=
+    hs3_k03.congr (fun w hw => (ho04_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc7 u; revert _h; (have _h := hcz04 u; revert _h; (have _h := hkp04 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)))
+  have hfr4_all : ∀ q, q ∉ (r1 ++ r2 ++ r3 ++ r4 ++ r5 ++ p0) → s4.basis q = s0.basis q := fun q hq =>
+    (ho04_fr q (not_mem_of_count_le (fun u => by (have _h := hc7 u; revert _h; (have _h := hcz04 u; revert _h; (have _h := hkp04 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hq)).trans (hfr3_all q hq)
+  have hc8 : ∀ w, r1.count w + r2_2.count w + r3.count w + r4_2.count w + r5.count w + (keptWires k01).count w + (keptWires k02).count w + (keptWires k03).count w + (keptWires k04).count w + p12.count w =
+      r1.count w + r2.count w + r3.count w + r4.count w + r5.count w + p0.count w := fun w => by
+    (have _h := hc7 w; revert _h; (have _h := hcz04 w; revert _h; (have _h := hkp04 w; revert _h; (have _h := hrp04.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))
+  -- Op05: sub on (r5.drop 4)
+  have hdl05 : (r5.drop 4).length = 132 := by simp [hl_r5]
+  have hdv05 : regValue (r5.drop 4) s4.basis = iv_r5 y0r y1 y2 y3 / 2 ^ 4 := by rw [regValue_drop_eq, hs4_r5]
+  have hk105 : k05.length ≤ 1 := by
+    have h := subKBC_kept_le_one r1 (r5.drop 4) none none p12 (by (have _h := hdl05; revert _h; (clear * -; intros; omega))) (by (have _h := hlb_p12; revert _h; (clear * -; intros; omega))) (by (have _h := hdl05; revert _h; (have _h := hlb_p12; revert _h; (clear * -; intros; omega))))
+    rw [h05] at h; exact h
+  have ho05 := subKBC_spec r1 (r5.drop 4) none none p12
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hc8 w; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r5 4 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))
+    (by (have _h := hdl05; revert _h; (clear * -; intros; omega))) (by (have _h := hl_r1; revert _h; (have _h := hdl05; revert _h; (clear * -; intros; omega)))) (le_kbcCap_of_le_two_mul (by (have _h := hdl05; revert _h; (have _h := hlb_p12; revert _h; (clear * -; intros; omega))))) s4 mt5 hs4_p12_0
+  rw [h05] at ho05; dsimp only at ho05
+  obtain ⟨s5, hs5_eq⟩ : ∃ z, run q05 mt5 s4 = z := ⟨_, rfl⟩
+  rw [hs5_eq] at ho05 ⊢; clear hs5_eq
+  have ho05_fr : ∀ q, q ∉ (r5.drop 4) ++ keptWires k05 → s5.basis q = s4.basis q := fun q hq =>
+    ho05.2.2.2.2.2.2 q (by simpa [W4_Toom4_Sem.optL_none] using hq)
+  have hkp05 : ∀ w, (keptWires k05).count w + p13.count w = p12.count w := fun w => by (have _h := ho05.2.2.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hkl05 : k05.length + p13.length = p12.length := l2_perm_len_kept ho05.2.2.2.2.2.1
+  have hlay05 : KbcLayout 0 132 p13.length k05 := by have h := ho05.2.2.2.2.1; rw [hdl05] at h; exact h
+  have hlb_p13 : 73 ≤ p13.length := by (have _h := hkl05; revert _h; (have _h := hk105; revert _h; (have _h := hlb_p12; revert _h; (clear * -; intros; omega))))
+  have hav05 : p13.length + k05.length = p11.length + 1 := by (have _h := hrp04.1; revert _h; (have _h := hlb_p11; revert _h; (have _h := hkl05; revert _h; (have _h := hlb_p12; revert _h; (clear * -; intros; omega)))))
+  have hs5_r5 : regValue r5 s5.basis = ivL2_r5s y0r y1 y2 y3 := by
+    rw [regValue_drop_update (r := r5) (k := 4) (b1 := s4.basis) (b2 := s5.basis) (by (have _h := hl_r5; revert _h; (clear * -; intros; omega)))
+      (fun w hw => ho05_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := l2_count_take_drop r5 4 u; revert _h; (have _h := hc8 u; revert _h; (have _h := hkp05 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)),
+      hs4_r5, ho05.2.1, hdv05, hs4_r1, hdl05, optBit_none, Bool.toNat_false, Nat.add_zero]
+    exact F.f05
+  have hs5_k05 : SubKbcKept (ivL2_a4 y0r y1 y2 y3) (iv_r5 y0r y1 y2 y3 / 2 ^ 4) false k05 s5.basis := by
+    simpa only [hs4_r1, hdv05, optBit_none] using ho05.2.2.2.1
+  have hs5_p13_0 : AllZero p13 s5.basis :=
+    (hs4_p12_0.sub p13 fun w => by (have _h := hkp05 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))).of_frame ho05_fr
+      (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc8 u; revert _h; (have _h := hkp05 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r5 4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)
+  have hs5_r1 : regValue r1 s5.basis = ivL2_a4 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho05_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc8 u; revert _h; (have _h := hkp05 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r5 4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)).trans hs4_r1
+  have hs5_r2_2 : regValue r2_2 s5.basis = iv_S1 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho05_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc8 u; revert _h; (have _h := hkp05 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r5 4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)).trans hs4_r2_2
+  have hs5_r3 : regValue r3 s5.basis = iv_r3 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho05_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc8 u; revert _h; (have _h := hkp05 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r5 4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)).trans hs4_r3
+  have hs5_r4_2 : regValue r4_2 s5.basis = iv_S2 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho05_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc8 u; revert _h; (have _h := hkp05 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r5 4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)).trans hs4_r4_2
+  have hs5_k01 : RsubKbcKept (iv_r1 y0r y1 y2 y3) (iv_r2 y0r y1 y2 y3) k01 s5.basis :=
+    hs4_k01.congr (fun w hw => (ho05_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc8 u; revert _h; (have _h := hkp05 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r5 4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)))
+  have hs5_k02 : RsubKbcKept (iv_r3 y0r y1 y2 y3) (iv_r4 y0r y1 y2 y3) k02 s5.basis :=
+    hs4_k02.congr (fun w hw => (ho05_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc8 u; revert _h; (have _h := hkp05 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r5 4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)))
+  have hs5_k03 : SubKbcKept (iv_c0 y0r) (iv_r1 y0r y1 y2 y3) false k03 s5.basis :=
+    hs4_k03.congr (fun w hw => (ho05_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc8 u; revert _h; (have _h := hkp05 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r5 4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)))
+  have hs5_k04 : SubKbcKept (iv_c6 y3) (ivL2_a3 y0r y1 y2 y3) false k04 s5.basis :=
+    hs4_k04.congr (fun w hw => (ho05_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc8 u; revert _h; (have _h := hkp05 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r5 4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)))
+  have hfr5_all : ∀ q, q ∉ (r1 ++ r2 ++ r3 ++ r4 ++ r5 ++ p0) → s5.basis q = s0.basis q := fun q hq =>
+    (ho05_fr q (not_mem_of_count_le (fun u => by (have _h := hc8 u; revert _h; (have _h := hkp05 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r5 4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hq)).trans (hfr4_all q hq)
+  have hc9 : ∀ w, r1.count w + r2_2.count w + r3.count w + r4_2.count w + r5.count w + (keptWires k01).count w + (keptWires k02).count w + (keptWires k03).count w + (keptWires k04).count w + (keptWires k05).count w + p13.count w =
+      r1.count w + r2.count w + r3.count w + r4.count w + r5.count w + p0.count w := fun w => by
+    (have _h := hc8 w; revert _h; (have _h := hkp05 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  -- Op06: sub on r1
+  have hk106 : k06.length ≤ 1 := by
+    have h := subKBC_kept_le_one r2_2 r1 none none p13 (by (have _h := hl_r1; revert _h; (clear * -; intros; omega))) (by (have _h := hlb_p13; revert _h; (clear * -; intros; omega))) (by (have _h := hl_r1; revert _h; (have _h := hlb_p13; revert _h; (clear * -; intros; omega))))
+    rw [h06] at h; exact h
+  have ho06 := subKBC_spec r2_2 r1 none none p13
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hc9 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by (have _h := hl_r1; revert _h; (clear * -; intros; omega))) (by (have _h := hl_r2_2; revert _h; (have _h := hl_r1; revert _h; (clear * -; intros; omega)))) (le_kbcCap_of_le_two_mul (by (have _h := hl_r1; revert _h; (have _h := hlb_p13; revert _h; (clear * -; intros; omega))))) s5 mt6 hs5_p13_0
+  rw [h06] at ho06; dsimp only at ho06
+  obtain ⟨s6, hs6_eq⟩ : ∃ z, run q06 mt6 s5 = z := ⟨_, rfl⟩
+  rw [hs6_eq] at ho06 ⊢; clear hs6_eq
+  have ho06_fr : ∀ q, q ∉ r1 ++ keptWires k06 → s6.basis q = s5.basis q := fun q hq =>
+    ho06.2.2.2.2.2.2 q (by simpa [W4_Toom4_Sem.optL_none] using hq)
+  have hkp06 : ∀ w, (keptWires k06).count w + p14.count w = p13.count w := fun w => by (have _h := ho06.2.2.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hkl06 : k06.length + p14.length = p13.length := l2_perm_len_kept ho06.2.2.2.2.2.1
+  have hlay06 : KbcLayout 0 132 p14.length k06 := by have h := ho06.2.2.2.2.1; rw [hl_r1] at h; exact h
+  have hlb_p14 : 72 ≤ p14.length := by (have _h := hkl06; revert _h; (have _h := hk106; revert _h; (have _h := hlb_p13; revert _h; (clear * -; intros; omega))))
+  have hav06 : p14.length + k06.length = p13.length := by (have _h := hkl06; revert _h; (have _h := hlb_p13; revert _h; (clear * -; intros; omega)))
+  have hs6_r1 : regValue r1 s6.basis = ivL2_e1 y0r y1 y2 y3 := by
+    rw [ho06.2.1, hs5_r1, hs5_r2_2, hl_r1, optBit_none, Bool.toNat_false, Nat.add_zero]; exact F.f06
+  have hs6_k06 : SubKbcKept (iv_S1 y0r y1 y2 y3) (ivL2_a4 y0r y1 y2 y3) false k06 s6.basis := by
+    simpa only [hs5_r2_2, hs5_r1, optBit_none] using ho06.2.2.2.1
+  have hs6_p14_0 : AllZero p14 s6.basis :=
+    (hs5_p13_0.sub p14 fun w => by (have _h := hkp06 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))).of_frame ho06_fr
+      (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc9 u; revert _h; (have _h := hkp06 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)
+  have hs6_r2_2 : regValue r2_2 s6.basis = iv_S1 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho06_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc9 u; revert _h; (have _h := hkp06 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans hs5_r2_2
+  have hs6_r3 : regValue r3 s6.basis = iv_r3 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho06_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc9 u; revert _h; (have _h := hkp06 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans hs5_r3
+  have hs6_r4_2 : regValue r4_2 s6.basis = iv_S2 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho06_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc9 u; revert _h; (have _h := hkp06 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans hs5_r4_2
+  have hs6_r5 : regValue r5 s6.basis = ivL2_r5s y0r y1 y2 y3 :=
+    (regValue_congr_frame ho06_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc9 u; revert _h; (have _h := hkp06 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans hs5_r5
+  have hs6_k01 : RsubKbcKept (iv_r1 y0r y1 y2 y3) (iv_r2 y0r y1 y2 y3) k01 s6.basis :=
+    hs5_k01.congr (fun w hw => (ho06_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc9 u; revert _h; (have _h := hkp06 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)))
+  have hs6_k02 : RsubKbcKept (iv_r3 y0r y1 y2 y3) (iv_r4 y0r y1 y2 y3) k02 s6.basis :=
+    hs5_k02.congr (fun w hw => (ho06_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc9 u; revert _h; (have _h := hkp06 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)))
+  have hs6_k03 : SubKbcKept (iv_c0 y0r) (iv_r1 y0r y1 y2 y3) false k03 s6.basis :=
+    hs5_k03.congr (fun w hw => (ho06_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc9 u; revert _h; (have _h := hkp06 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)))
+  have hs6_k04 : SubKbcKept (iv_c6 y3) (ivL2_a3 y0r y1 y2 y3) false k04 s6.basis :=
+    hs5_k04.congr (fun w hw => (ho06_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc9 u; revert _h; (have _h := hkp06 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)))
+  have hs6_k05 : SubKbcKept (ivL2_a4 y0r y1 y2 y3) (iv_r5 y0r y1 y2 y3 / 2 ^ 4) false k05 s6.basis :=
+    hs5_k05.congr (fun w hw => (ho06_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc9 u; revert _h; (have _h := hkp06 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)))
+  have hfr6_all : ∀ q, q ∉ (r1 ++ r2 ++ r3 ++ r4 ++ r5 ++ p0) → s6.basis q = s0.basis q := fun q hq =>
+    (ho06_fr q (not_mem_of_count_le (fun u => by (have _h := hc9 u; revert _h; (have _h := hkp06 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hq)).trans (hfr5_all q hq)
+  have hc10 : ∀ w, r1.count w + r2_2.count w + r3.count w + r4_2.count w + r5.count w + (keptWires k01).count w + (keptWires k02).count w + (keptWires k03).count w + (keptWires k04).count w + (keptWires k05).count w + (keptWires k06).count w + p14.count w =
+      r1.count w + r2.count w + r3.count w + r4.count w + r5.count w + p0.count w := fun w => by
+    (have _h := hc9 w; revert _h; (have _h := hkp06 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  -- shrinkTop r1 1
+  have hpp_r1_1 := shrinkTop_perm r1 1 p14 (by (have _h := hl_r1; revert _h; (clear * -; intros; omega))); rw [he_r1_1] at hpp_r1_1; dsimp only at hpp_r1_1
+  have hl_r1_1 : r1_1.length = 131 := by (have _h := hpp_r1_1.1; revert _h; (have _h := hl_r1; revert _h; (clear * -; intros; omega)))
+  have hlb_p15 : 73 ≤ p15.length := by (have _h := hpp_r1_1.2.1; revert _h; (have _h := hlb_p14; revert _h; (clear * -; intros; omega)))
+  have hc11 : ∀ w, r1_1.count w + r2_2.count w + r3.count w + r4_2.count w + r5.count w + (keptWires k01).count w + (keptWires k02).count w + (keptWires k03).count w + (keptWires k04).count w + (keptWires k05).count w + (keptWires k06).count w + p15.count w =
+      r1.count w + r2.count w + r3.count w + r4.count w + r5.count w + p0.count w := fun w => by
+    (have _h := hc10 w; revert _h; (have _h := hpp_r1_1.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  obtain ⟨hv1_r1_1, hs6_p15_0⟩ := shrinkTop_val_allZero he_r1_1 (by (have _h := hl_r1; revert _h; (clear * -; intros; omega)))
+    (by rw [hs6_r1, hl_r1]; exact F.l06) hs6_p14_0
+  have hs6_r1_1 : regValue r1_1 s6.basis = ivL2_e1 y0r y1 y2 y3 := hv1_r1_1.trans hs6_r1
+  have havEnd : p15.length = p14.length + 1 := by (have _h := hpp_r1_1.2.1; revert _h; (have _h := hlb_p14; revert _h; (clear * -; intros; omega)))
+  exact ⟨⟨s6, rfl, by rw [ho06.1, ho05.1, ho04.1, hph03, ho02.1, ho01.1], hs6_r1_1, hs6_r2_2, hs6_r3, hs6_r4_2, hs6_r5, hs6_k01, hs6_k02, hs6_k03, hs6_k04, hs6_k05, hs6_k06, hs6_p15_0, hfr6_all⟩, ho01.2.2.2.1, hav01, hlay01, hk101, ho02.2.2.2.1, hav02, hlay02, hk102, hav03, hlay03, hk103, hav04, hlay04, hk104, hav05, hlay05, hk105, hav06, hlay06, hk106, havEnd, hl_r1_1, hl_r2_2, hl_r3, hl_r4_2, hl_r5, hc11⟩
+
+theorem interpFwdL2_B2
+    (y3_0 : Wire) (r0Hi r6Hi r3 r1_1 r4_2 r5 : List Wire) (p0 : Pool)
+    (r3_1 r3_2 r3_3 r3_4 : List Wire)
+    (z08 w09 za09 zb09 : Wire)
+    (p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 : Pool)
+    (q07 q08 q09b q10 q11 : Program) (k07 k08 k09 k10 k11 : List BankEntry)
+    (hnd : ([y3_0] ++ r6Hi ++ r0Hi ++ r3 ++ r1_1 ++ r4_2 ++ r5 ++ p0).Nodup)
+    (hr0 : r0Hi.length = 125) (hr6 : r6Hi.length = 126) (hl_r3 : r3.length = 136) (hl_r1_1 : r1_1.length = 131) (hl_r4_2 : r4_2.length = 134) (hl_r5 : r5.length = 136)
+    (hlb_p0 : 73 ≤ p0.length)
+    (h07 : subKBC r1_1 (r3.drop 2) none none p0 = (q07, k07, p1))
+    (ha08 : alloc1 p1 = (z08, p2))
+    (h08 : subKBC (y3_0 :: z08 :: r6Hi) (r3.drop 6) none none p2 = (q08, k08, p3))
+    (hrl08 : release1 z08 p3 = p4)
+    (ha09 : alloc3 p4 = (w09, za09, zb09, p5))
+    (h09 : subKBC (w09 :: za09 :: zb09 :: r0Hi) r3 none none p5 = (q09b, k09, p6))
+    (hrl09 : release [w09, za09, zb09] p6 = p7)
+    (he_r3_1 : rshiftRelease r3 2 p7 = (r3_1, p8))
+    (h10 : addKBC r3_1 (r5.drop 2) none none p8 = (q10, k10, p9))
+    (he_r3_2 : lshiftAlloc r3_1 1 p9 = (r3_2, p10))
+    (h11 : subKBC r4_2 r3_2 none none p10 = (q11, k11, p11))
+    (he_r3_3 : rshiftRelease r3_2 1 p11 = (r3_3, p12))
+    (he_r3_4 : shrinkTop r3_3 2 p12 = (r3_4, p13))
+    (y0r y1 y2 y3 : Nat) (hy3 : y3 < 2 ^ 64) (F : InterpL2Arith y0r y1 y2 y3)
+    (s0 : State) (m : List Bool)
+    (hy3_0 : (s0.basis y3_0).toNat = y3 % 2)
+    (hv_r0 : regValue r0Hi s0.basis = (y0r * y0r + y0r) / 2) (hv_r6 : regValue r6Hi s0.basis = (y3 * y3) / 4)
+    (hv_r3 : regValue r3 s0.basis = iv_r3 y0r y1 y2 y3)
+    (hv_r1_1 : regValue r1_1 s0.basis = ivL2_e1 y0r y1 y2 y3)
+    (hv_r4_2 : regValue r4_2 s0.basis = iv_S2 y0r y1 y2 y3)
+    (hv_r5 : regValue r5 s0.basis = ivL2_r5s y0r y1 y2 y3)
+    (hp0_0 : AllZero p0 s0.basis) :
+    (∃ out : State, run (q07 ++ q08 ++ ([.X w09] ++ q09b ++ [.X w09]) ++ q10 ++ q11) m s0 = out ∧
+    out.phase = s0.phase ∧
+    regValue r3_4 out.basis = 3 * iv_c4 y1 y2 y3 ∧
+    regValue r1_1 out.basis = ivL2_e1 y0r y1 y2 y3 ∧
+    regValue r4_2 out.basis = iv_S2 y0r y1 y2 y3 ∧
+    regValue r5 out.basis = ivL2_r10 y0r y1 y2 y3 ∧
+    SubKbcKept (ivL2_e1 y0r y1 y2 y3) (iv_r3 y0r y1 y2 y3 / 2 ^ 2) false k07 out.basis ∧
+    SubKbcKept (iv_c6 y3) (ivL2_b7 y0r y1 y2 y3 / 2 ^ 6) false k08 out.basis ∧
+    SubKbcKept (iv_c0 y0r) (ivL2_b8 y0r y1 y2 y3) false k09 out.basis ∧
+    AddKbcKept (ivL2_b9 y0r y1 y2 y3) (ivL2_r5s y0r y1 y2 y3 / 2 ^ 2) false k10 out.basis ∧
+    SubKbcKept (iv_S2 y0r y1 y2 y3) (2 ^ 1 * ivL2_b9 y0r y1 y2 y3) false k11 out.basis ∧
+    AllZero p13 out.basis ∧
+    ∀ q, q ∉ (r3 ++ r1_1 ++ r4_2 ++ r5 ++ p0) → out.basis q = s0.basis q) ∧
+    (p1.length + k07.length = p0.length) ∧
+    (KbcLayout 0 134 p1.length k07) ∧
+    (k07.length ≤ 1) ∧
+    (p3.length + k08.length + 1 = p1.length) ∧
+    (KbcLayout 0 130 p3.length k08) ∧
+    (k08.length ≤ 1) ∧
+    (p6.length + k09.length + 2 = p3.length) ∧
+    (KbcLayout 0 136 p6.length k09) ∧
+    (k09.length ≤ 1) ∧
+    (p9.length + k10.length = p6.length + 5) ∧
+    (KbcLayout 0 134 p9.length k10) ∧
+    (k10.length ≤ 1) ∧
+    (p11.length + k11.length + 1 = p9.length) ∧
+    (KbcLayout 0 135 p11.length k11) ∧
+    (k11.length ≤ 1) ∧
+    (p13.length = p11.length + 3) ∧
+    (r3_4.length = 132) ∧
+    (r1_1.length = 131) ∧
+    (r4_2.length = 134) ∧
+    (r5.length = 136) ∧
+    (∀ w, r3_4.count w + r1_1.count w + r4_2.count w + r5.count w + (keptWires k07).count w + (keptWires k08).count w + (keptWires k09).count w + (keptWires k10).count w + (keptWires k11).count w + p13.count w = r3.count w + r1_1.count w + r4_2.count w + r5.count w + p0.count w) := by
+  obtain ⟨mx4, mt5, hr⟩ := run_append2 _ _ m s0; rw [hr]; clear hr
+  obtain ⟨mx3, mt4, hr⟩ := run_append2 _ _ mx4 s0; rw [hr]; clear hr
+  obtain ⟨mx2, mt3, hr⟩ := run_append2 _ _ mx3 s0; rw [hr]; clear hr
+  obtain ⟨mt1, mt2, hr⟩ := run_append2 _ _ mx2 s0; rw [hr]; clear hr
+  -- Op07: sub on (r3.drop 2)
+  have hdl07 : (r3.drop 2).length = 134 := by simp [hl_r3]
+  have hdv07 : regValue (r3.drop 2) s0.basis = iv_r3 y0r y1 y2 y3 / 2 ^ 2 := by rw [regValue_drop_eq, hv_r3]
+  have hk107 : k07.length ≤ 1 := by
+    have h := subKBC_kept_le_one r1_1 (r3.drop 2) none none p0 (by (have _h := hdl07; revert _h; (clear * -; intros; omega))) (by (have _h := hlb_p0; revert _h; (clear * -; intros; omega))) (by (have _h := hdl07; revert _h; (have _h := hlb_p0; revert _h; (clear * -; intros; omega))))
+    rw [h07] at h; exact h
+  have ho07 := subKBC_spec r1_1 (r3.drop 2) none none p0
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := W4_Toom4_Sem.count_drop_le r3 2 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by (have _h := hdl07; revert _h; (clear * -; intros; omega))) (by (have _h := hl_r1_1; revert _h; (have _h := hdl07; revert _h; (clear * -; intros; omega)))) (le_kbcCap_of_le_two_mul (by (have _h := hdl07; revert _h; (have _h := hlb_p0; revert _h; (clear * -; intros; omega))))) s0 mt1 hp0_0
+  rw [h07] at ho07; dsimp only at ho07
+  obtain ⟨s1, hs1_eq⟩ : ∃ z, run q07 mt1 s0 = z := ⟨_, rfl⟩
+  rw [hs1_eq] at ho07 ⊢; clear hs1_eq
+  have ho07_fr : ∀ q, q ∉ (r3.drop 2) ++ keptWires k07 → s1.basis q = s0.basis q := fun q hq =>
+    ho07.2.2.2.2.2.2 q (by simpa [W4_Toom4_Sem.optL_none] using hq)
+  have hkp07 : ∀ w, (keptWires k07).count w + p1.count w = p0.count w := fun w => by (have _h := ho07.2.2.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hkl07 : k07.length + p1.length = p0.length := l2_perm_len_kept ho07.2.2.2.2.2.1
+  have hlay07 : KbcLayout 0 134 p1.length k07 := by have h := ho07.2.2.2.2.1; rw [hdl07] at h; exact h
+  have hlb_p1 : 72 ≤ p1.length := by (have _h := hkl07; revert _h; (have _h := hk107; revert _h; (have _h := hlb_p0; revert _h; (clear * -; intros; omega))))
+  have hav07 : p1.length + k07.length = p0.length := by (have _h := hkl07; revert _h; (have _h := hlb_p0; revert _h; (clear * -; intros; omega)))
+  have hs1_r3 : regValue r3 s1.basis = ivL2_b7 y0r y1 y2 y3 := by
+    rw [regValue_drop_update (r := r3) (k := 2) (b1 := s0.basis) (b2 := s1.basis) (by (have _h := hl_r3; revert _h; (clear * -; intros; omega)))
+      (fun w hw => ho07_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := l2_count_take_drop r3 2 u; revert _h; (have _h := hkp07 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)),
+      hv_r3, ho07.2.1, hdv07, hv_r1_1, hdl07, optBit_none, Bool.toNat_false, Nat.add_zero]
+    exact F.f07
+  have hs1_k07 : SubKbcKept (ivL2_e1 y0r y1 y2 y3) (iv_r3 y0r y1 y2 y3 / 2 ^ 2) false k07 s1.basis := by
+    simpa only [hv_r1_1, hdv07, optBit_none] using ho07.2.2.2.1
+  have hs1_p1_0 : AllZero p1 s1.basis :=
+    (hp0_0.sub p1 fun w => by (have _h := hkp07 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))).of_frame ho07_fr
+      (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hkp07 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r3 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)
+  have hs1_r1_1 : regValue r1_1 s1.basis = ivL2_e1 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho07_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hkp07 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r3 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans hv_r1_1
+  have hs1_r4_2 : regValue r4_2 s1.basis = iv_S2 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho07_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hkp07 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r3 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans hv_r4_2
+  have hs1_r5 : regValue r5 s1.basis = ivL2_r5s y0r y1 y2 y3 :=
+    (regValue_congr_frame ho07_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hkp07 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r3 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans hv_r5
+  have hfr1_all : ∀ q, q ∉ (r3 ++ r1_1 ++ r4_2 ++ r5 ++ p0) → s1.basis q = s0.basis q := fun q hq =>
+    ho07_fr q (not_mem_of_count_le (fun u => by (have _h := hkp07 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r3 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hq)
+  have hc1 : ∀ w, r3.count w + r1_1.count w + r4_2.count w + r5.count w + (keptWires k07).count w + p1.count w =
+      r3.count w + r1_1.count w + r4_2.count w + r5.count w + p0.count w := fun w => by
+    (have _h := hkp07 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  -- Op08: r6 on (r3.drop 6)
+  have hap08 := alloc1_perm p1 (by (have _h := hlb_p1; revert _h; (clear * -; intros; omega))); rw [ha08] at hap08; dsimp only at hap08
+  have hlb_p2 : 71 ≤ p2.length := by (have _h := hap08.1; revert _h; (have _h := hlb_p1; revert _h; (clear * -; intros; omega)))
+  have hcz08 : ∀ w, [z08].count w + p2.count w = p1.count w := fun w => by (have _h := hap08.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hs1_z08 : s1.basis z08 = false := hs1_p1_0.mem_of_count (by (have _h := hcz08 z08; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs1_p2_0 : AllZero p2 s1.basis := hs1_p1_0.sub p2 fun w => by (have _h := hcz08 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hs1_y3_0 : (s1.basis y3_0).toNat = y3 % 2 := by
+    rw [hfr1_all y3_0 (not_mem_of_nodup_add_count hnd (fun u => by (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)) (by simp : y3_0 ∈ [y3_0])), hy3_0]
+  have hs1_r6 : regValue r6Hi s1.basis = (y3 * y3) / 4 :=
+    (regValue_congr (fun w hw => hfr1_all w (not_mem_of_nodup_add_count hnd (fun u => by (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)) hw))).trans hv_r6
+  have hs1_r0 : regValue r0Hi s1.basis = (y0r * y0r + y0r) / 2 :=
+    (regValue_congr (fun w hw => hfr1_all w (not_mem_of_nodup_add_count hnd (fun u => by (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)) hw))).trans hv_r0
+  have hsrc08 : regValue (y3_0 :: z08 :: r6Hi) s1.basis = iv_c6 y3 := regValue_r6_full hy3 hs1_y3_0 hs1_z08 hs1_r6
+  have hdl08 : (r3.drop 6).length = 130 := by simp [hl_r3]
+  have hdv08 : regValue (r3.drop 6) s1.basis = ivL2_b7 y0r y1 y2 y3 / 2 ^ 6 := by rw [regValue_drop_eq, hs1_r3]
+  have hk108 : k08.length ≤ 1 := by
+    have h := subKBC_kept_le_one (y3_0 :: z08 :: r6Hi) (r3.drop 6) none none p2 (by (have _h := hdl08; revert _h; (clear * -; intros; omega))) (by (have _h := hlb_p2; revert _h; (clear * -; intros; omega))) (by (have _h := hdl08; revert _h; (have _h := hlb_p2; revert _h; (clear * -; intros; omega))))
+    rw [h08] at h; exact h
+  have ho08 := subKBC_spec (y3_0 :: z08 :: r6Hi) (r3.drop 6) none none p2
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hc1 w; revert _h; (have _h := hcz08 w; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r3 6 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))
+    (by (have _h := hdl08; revert _h; (clear * -; intros; omega))) (by simp [hr6, hdl08]) (le_kbcCap_of_le_two_mul (by (have _h := hdl08; revert _h; (have _h := hlb_p2; revert _h; (clear * -; intros; omega))))) s1 mt2 hs1_p2_0
+  rw [h08] at ho08; dsimp only at ho08
+  obtain ⟨s2, hs2_eq⟩ : ∃ z, run q08 mt2 s1 = z := ⟨_, rfl⟩
+  rw [hs2_eq] at ho08 ⊢; clear hs2_eq
+  have ho08_fr : ∀ q, q ∉ (r3.drop 6) ++ keptWires k08 → s2.basis q = s1.basis q := fun q hq =>
+    ho08.2.2.2.2.2.2 q (by simpa [W4_Toom4_Sem.optL_none] using hq)
+  have hkp08 : ∀ w, (keptWires k08).count w + p3.count w = p2.count w := fun w => by (have _h := ho08.2.2.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hkl08 : k08.length + p3.length = p2.length := l2_perm_len_kept ho08.2.2.2.2.2.1
+  have hlay08 : KbcLayout 0 130 p3.length k08 := by have h := ho08.2.2.2.2.1; rw [hdl08] at h; exact h
+  have hlb_p3 : 70 ≤ p3.length := by (have _h := hkl08; revert _h; (have _h := hk108; revert _h; (have _h := hlb_p2; revert _h; (clear * -; intros; omega))))
+  have hav08 : p3.length + k08.length + 1 = p1.length := by (have _h := hap08.1; revert _h; (have _h := hlb_p1; revert _h; (have _h := hkl08; revert _h; (have _h := hlb_p2; revert _h; (clear * -; intros; omega)))))
+  have hs2_r3 : regValue r3 s2.basis = ivL2_b8 y0r y1 y2 y3 := by
+    rw [regValue_drop_update (r := r3) (k := 6) (b1 := s1.basis) (b2 := s2.basis) (by (have _h := hl_r3; revert _h; (clear * -; intros; omega)))
+      (fun w hw => ho08_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := l2_count_take_drop r3 6 u; revert _h; (have _h := hc1 u; revert _h; (have _h := hcz08 u; revert _h; (have _h := hkp08 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))) hw)),
+      hs1_r3, ho08.2.1, hdv08, hsrc08, hdl08, optBit_none, Bool.toNat_false, Nat.add_zero]
+    exact F.f08
+  have hs2_k08 : SubKbcKept (iv_c6 y3) (ivL2_b7 y0r y1 y2 y3 / 2 ^ 6) false k08 s2.basis := by
+    simpa only [hsrc08, hdv08, optBit_none] using ho08.2.2.2.1
+  have hrp08 := release1_perm z08 p3; rw [hrl08] at hrp08
+  have hlb_p4 : 71 ≤ p4.length := by (have _h := hrp08.1; revert _h; (have _h := hlb_p3; revert _h; (clear * -; intros; omega)))
+  have hs2_p4_0 : AllZero p4 s2.basis :=
+    (hs1_p1_0.sub p4 fun w => by (have _h := hcz08 w; revert _h; (have _h := hkp08 w; revert _h; (have _h := hrp08.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))).of_frame ho08_fr
+      (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc1 u; revert _h; (have _h := hcz08 u; revert _h; (have _h := hkp08 u; revert _h; (have _h := hrp08.2.count_eq (a := u); revert _h; (have _h := W4_Toom4_Sem.count_drop_le r3 6 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))))) hw)
+  have hs2_r1_1 : regValue r1_1 s2.basis = ivL2_e1 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho08_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc1 u; revert _h; (have _h := hcz08 u; revert _h; (have _h := hkp08 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r3 6 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))) hw)).trans hs1_r1_1
+  have hs2_r4_2 : regValue r4_2 s2.basis = iv_S2 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho08_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc1 u; revert _h; (have _h := hcz08 u; revert _h; (have _h := hkp08 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r3 6 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))) hw)).trans hs1_r4_2
+  have hs2_r5 : regValue r5 s2.basis = ivL2_r5s y0r y1 y2 y3 :=
+    (regValue_congr_frame ho08_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc1 u; revert _h; (have _h := hcz08 u; revert _h; (have _h := hkp08 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r3 6 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))) hw)).trans hs1_r5
+  have hs2_k07 : SubKbcKept (ivL2_e1 y0r y1 y2 y3) (iv_r3 y0r y1 y2 y3 / 2 ^ 2) false k07 s2.basis :=
+    hs1_k07.congr (fun w hw => (ho08_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc1 u; revert _h; (have _h := hcz08 u; revert _h; (have _h := hkp08 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r3 6 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))) hw)))
+  have hfr2_all : ∀ q, q ∉ (r3 ++ r1_1 ++ r4_2 ++ r5 ++ p0) → s2.basis q = s0.basis q := fun q hq =>
+    (ho08_fr q (not_mem_of_count_le (fun u => by (have _h := hc1 u; revert _h; (have _h := hcz08 u; revert _h; (have _h := hkp08 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r3 6 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))) hq)).trans (hfr1_all q hq)
+  have hc2 : ∀ w, r3.count w + r1_1.count w + r4_2.count w + r5.count w + (keptWires k07).count w + (keptWires k08).count w + p4.count w =
+      r3.count w + r1_1.count w + r4_2.count w + r5.count w + p0.count w := fun w => by
+    (have _h := hc1 w; revert _h; (have _h := hcz08 w; revert _h; (have _h := hkp08 w; revert _h; (have _h := hrp08.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))
+  -- Op09: r0 on r3
+  have hap09 := alloc3_perm p4 (by (have _h := hlb_p4; revert _h; (clear * -; intros; omega))); rw [ha09] at hap09; dsimp only at hap09
+  have hlb_p5 : 68 ≤ p5.length := by (have _h := hap09.1; revert _h; (have _h := hlb_p4; revert _h; (clear * -; intros; omega)))
+  have hcz09 : ∀ w, [w09].count w + [za09].count w + [zb09].count w + p5.count w = p4.count w := fun w => by
+    (have _h := hap09.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hs2_w09 : s2.basis w09 = false := hs2_p4_0.mem_of_count (by (have _h := hcz09 w09; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs2_za09 : s2.basis za09 = false := hs2_p4_0.mem_of_count (by (have _h := hcz09 za09; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs2_zb09 : s2.basis zb09 = false := hs2_p4_0.mem_of_count (by (have _h := hcz09 zb09; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs2_p5_0 : AllZero p5 s2.basis := hs2_p4_0.sub p5 fun w => by (have _h := hcz09 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hs2_y3_0 : (s2.basis y3_0).toNat = y3 % 2 := by
+    rw [hfr2_all y3_0 (not_mem_of_nodup_add_count hnd (fun u => by (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)) (by simp : y3_0 ∈ [y3_0])), hy3_0]
+  have hs2_r6 : regValue r6Hi s2.basis = (y3 * y3) / 4 :=
+    (regValue_congr (fun w hw => hfr2_all w (not_mem_of_nodup_add_count hnd (fun u => by (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)) hw))).trans hv_r6
+  have hs2_r0 : regValue r0Hi s2.basis = (y0r * y0r + y0r) / 2 :=
+    (regValue_congr (fun w hw => hfr2_all w (not_mem_of_nodup_add_count hnd (fun u => by (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)) hw))).trans hv_r0
+  have hk109 : k09.length ≤ 1 := by
+    have h := subKBC_kept_le_one (w09 :: za09 :: zb09 :: r0Hi) r3 none none p5 (by (have _h := hl_r3; revert _h; (clear * -; intros; omega))) (by (have _h := hlb_p5; revert _h; (clear * -; intros; omega))) (by (have _h := hl_r3; revert _h; (have _h := hlb_p5; revert _h; (clear * -; intros; omega))))
+    rw [h09] at h; exact h
+  obtain ⟨s3, hrun09, hph09, hval09, hkb09, hlr09, hperm09, hz09, ho09_fr⟩ :=
+    x_subKBC_x_spec w09 za09 zb09 r0Hi r3 p5 p6 q09b k09
+      (nodup_of_count_le hnd fun w => by (have _h := hc2 w; revert _h; (have _h := hcz09 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))
+      (by (have _h := hl_r3; revert _h; (clear * -; intros; omega))) (by simp [hr0, hl_r3]) (le_kbcCap_of_le_two_mul (by (have _h := hl_r3; revert _h; (have _h := hlb_p5; revert _h; (clear * -; intros; omega))))) h09
+      s2 mt3 hs2_w09 hs2_za09 hs2_zb09 hs2_p5_0
+  rw [hrun09]
+  have hkp09 : ∀ w, (keptWires k09).count w + p6.count w = p5.count w := fun w => by (have _h := hperm09.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hkl09 : k09.length + p6.length = p5.length := l2_perm_len_kept hperm09
+  have hlay09 : KbcLayout 0 136 p6.length k09 := by have h := hlr09; rw [hl_r3] at h; exact h
+  have hlb_p6 : 67 ≤ p6.length := by (have _h := hkl09; revert _h; (have _h := hk109; revert _h; (have _h := hlb_p5; revert _h; (clear * -; intros; omega))))
+  have hav09 : p6.length + k09.length + 2 = p3.length := by (have _h := hrp08.1; revert _h; (have _h := hlb_p3; revert _h; (have _h := hap09.1; revert _h; (have _h := hlb_p4; revert _h; (have _h := hkl09; revert _h; (have _h := hlb_p5; revert _h; (clear * -; intros; omega)))))))
+  have hs3_r3 : regValue r3 s3.basis = 2 ^ 2 * ivL2_b9 y0r y1 y2 y3 := by
+    rw [hval09, hs2_r3, hs2_r0, F.c0e, hl_r3]; exact F.f09
+  have hs3_k09 : SubKbcKept (iv_c0 y0r) (ivL2_b8 y0r y1 y2 y3) false k09 s3.basis := by
+    simpa only [hs2_r0, F.c0e, hs2_r3] using hkb09
+  have hrp09 := release_perm [w09, za09, zb09] p6; rw [hrl09] at hrp09
+  have hrl09_l : p7.length = p6.length + 3 := by have h := hrp09.1; simp only [List.length_cons, List.length_nil] at h; (clear * - h; omega)
+  have hlb_p7 : 70 ≤ p7.length := by (have _h := hrl09_l; revert _h; (have _h := hlb_p6; revert _h; (clear * -; intros; omega)))
+  have hs3_p6_0 : AllZero p6 s3.basis :=
+    (hs2_p5_0.sub p6 fun w => by (have _h := hkp09 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))).of_frame ho09_fr
+      (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc2 u; revert _h; (have _h := hcz09 u; revert _h; (have _h := hkp09 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)
+  have hs3_p7_0 : AllZero p7 s3.basis := AllZero.of_perm hrp09.2 (hz09.append hs3_p6_0)
+  have hs3_r1_1 : regValue r1_1 s3.basis = ivL2_e1 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho09_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc2 u; revert _h; (have _h := hcz09 u; revert _h; (have _h := hkp09 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)).trans hs2_r1_1
+  have hs3_r4_2 : regValue r4_2 s3.basis = iv_S2 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho09_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc2 u; revert _h; (have _h := hcz09 u; revert _h; (have _h := hkp09 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)).trans hs2_r4_2
+  have hs3_r5 : regValue r5 s3.basis = ivL2_r5s y0r y1 y2 y3 :=
+    (regValue_congr_frame ho09_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc2 u; revert _h; (have _h := hcz09 u; revert _h; (have _h := hkp09 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)).trans hs2_r5
+  have hs3_k07 : SubKbcKept (ivL2_e1 y0r y1 y2 y3) (iv_r3 y0r y1 y2 y3 / 2 ^ 2) false k07 s3.basis :=
+    hs2_k07.congr (fun w hw => (ho09_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc2 u; revert _h; (have _h := hcz09 u; revert _h; (have _h := hkp09 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)))
+  have hs3_k08 : SubKbcKept (iv_c6 y3) (ivL2_b7 y0r y1 y2 y3 / 2 ^ 6) false k08 s3.basis :=
+    hs2_k08.congr (fun w hw => (ho09_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc2 u; revert _h; (have _h := hcz09 u; revert _h; (have _h := hkp09 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)))
+  have hfr3_all : ∀ q, q ∉ (r3 ++ r1_1 ++ r4_2 ++ r5 ++ p0) → s3.basis q = s0.basis q := fun q hq =>
+    (ho09_fr q (not_mem_of_count_le (fun u => by (have _h := hc2 u; revert _h; (have _h := hcz09 u; revert _h; (have _h := hkp09 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hq)).trans (hfr2_all q hq)
+  have hc3 : ∀ w, r3.count w + r1_1.count w + r4_2.count w + r5.count w + (keptWires k07).count w + (keptWires k08).count w + (keptWires k09).count w + p7.count w =
+      r3.count w + r1_1.count w + r4_2.count w + r5.count w + p0.count w := fun w => by
+    (have _h := hc2 w; revert _h; (have _h := hcz09 w; revert _h; (have _h := hkp09 w; revert _h; (have _h := hrp09.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))
+  -- rshiftRelease r3 2
+  have hpp_r3_1 := rshiftRelease_perm r3 2 p7 (by (have _h := hl_r3; revert _h; (clear * -; intros; omega))); rw [he_r3_1] at hpp_r3_1; dsimp only at hpp_r3_1
+  have hl_r3_1 : r3_1.length = 134 := by (have _h := hpp_r3_1.1; revert _h; (have _h := hl_r3; revert _h; (clear * -; intros; omega)))
+  have hlb_p8 : 72 ≤ p8.length := by (have _h := hpp_r3_1.2.1; revert _h; (have _h := hlb_p7; revert _h; (clear * -; intros; omega)))
+  have hc4 : ∀ w, r3_1.count w + r1_1.count w + r4_2.count w + r5.count w + (keptWires k07).count w + (keptWires k08).count w + (keptWires k09).count w + p8.count w =
+      r3.count w + r1_1.count w + r4_2.count w + r5.count w + p0.count w := fun w => by
+    (have _h := hc3 w; revert _h; (have _h := hpp_r3_1.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  obtain ⟨hv1_r3_1, hs3_p8_0⟩ := rshiftRelease_val_allZero he_r3_1 (by rw [hs3_r3]; exact (l2_rsh 2 _).1) hs3_p7_0
+  have hs3_r3_1 : regValue r3_1 s3.basis = ivL2_b9 y0r y1 y2 y3 := by rw [hv1_r3_1, hs3_r3]; exact (l2_rsh 2 _).2
+  -- Op10: add on (r5.drop 2)
+  have hdl10 : (r5.drop 2).length = 134 := by simp [hl_r5]
+  have hdv10 : regValue (r5.drop 2) s3.basis = ivL2_r5s y0r y1 y2 y3 / 2 ^ 2 := by rw [regValue_drop_eq, hs3_r5]
+  have hk110 : k10.length ≤ 1 := by
+    have h := addKBC_kept_le_one r3_1 (r5.drop 2) none none p8 (by (have _h := hdl10; revert _h; (clear * -; intros; omega))) (by (have _h := hlb_p8; revert _h; (clear * -; intros; omega))) (by (have _h := hdl10; revert _h; (have _h := hlb_p8; revert _h; (clear * -; intros; omega))))
+    rw [h10] at h; exact h
+  have ho10 := addKBC_spec r3_1 (r5.drop 2) none none p8
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hc4 w; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r5 2 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))
+    (by (have _h := hdl10; revert _h; (clear * -; intros; omega))) (by (have _h := hl_r3_1; revert _h; (have _h := hdl10; revert _h; (clear * -; intros; omega)))) (le_kbcCap_of_le_two_mul (by (have _h := hdl10; revert _h; (have _h := hlb_p8; revert _h; (clear * -; intros; omega))))) s3 mt4 hs3_p8_0
+  rw [h10] at ho10; dsimp only at ho10
+  obtain ⟨s4, hs4_eq⟩ : ∃ z, run q10 mt4 s3 = z := ⟨_, rfl⟩
+  rw [hs4_eq] at ho10 ⊢; clear hs4_eq
+  have ho10_fr : ∀ q, q ∉ (r5.drop 2) ++ keptWires k10 → s4.basis q = s3.basis q := fun q hq =>
+    ho10.2.2.2.2.2.2 q (by simpa [W4_Toom4_Sem.optL_none] using hq)
+  have hkp10 : ∀ w, (keptWires k10).count w + p9.count w = p8.count w := fun w => by (have _h := ho10.2.2.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hkl10 : k10.length + p9.length = p8.length := l2_perm_len_kept ho10.2.2.2.2.2.1
+  have hlay10 : KbcLayout 0 134 p9.length k10 := by have h := ho10.2.2.2.2.1; rw [hdl10] at h; exact h
+  have hlb_p9 : 71 ≤ p9.length := by (have _h := hkl10; revert _h; (have _h := hk110; revert _h; (have _h := hlb_p8; revert _h; (clear * -; intros; omega))))
+  have hav10 : p9.length + k10.length = p6.length + 5 := by (have _h := hrl09_l; revert _h; (have _h := hlb_p6; revert _h; (have _h := hpp_r3_1.2.1; revert _h; (have _h := hlb_p7; revert _h; (have _h := hkl10; revert _h; (have _h := hlb_p8; revert _h; (clear * -; intros; omega)))))))
+  have hs4_r5 : regValue r5 s4.basis = ivL2_r10 y0r y1 y2 y3 := by
+    rw [regValue_drop_update (r := r5) (k := 2) (b1 := s3.basis) (b2 := s4.basis) (by (have _h := hl_r5; revert _h; (clear * -; intros; omega)))
+      (fun w hw => ho10_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := l2_count_take_drop r5 2 u; revert _h; (have _h := hc4 u; revert _h; (have _h := hkp10 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)),
+      hs3_r5, ho10.2.1, hdv10, hs3_r3_1, hdl10, optBit_none, Bool.toNat_false, Nat.add_zero]
+    exact F.f10
+  have hs4_k10 : AddKbcKept (ivL2_b9 y0r y1 y2 y3) (ivL2_r5s y0r y1 y2 y3 / 2 ^ 2) false k10 s4.basis := by
+    simpa only [hs3_r3_1, hdv10, optBit_none] using ho10.2.2.2.1
+  have hs4_p9_0 : AllZero p9 s4.basis :=
+    (hs3_p8_0.sub p9 fun w => by (have _h := hkp10 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))).of_frame ho10_fr
+      (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc4 u; revert _h; (have _h := hkp10 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r5 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)
+  have hs4_r3_1 : regValue r3_1 s4.basis = ivL2_b9 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho10_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc4 u; revert _h; (have _h := hkp10 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r5 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)).trans hs3_r3_1
+  have hs4_r1_1 : regValue r1_1 s4.basis = ivL2_e1 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho10_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc4 u; revert _h; (have _h := hkp10 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r5 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)).trans hs3_r1_1
+  have hs4_r4_2 : regValue r4_2 s4.basis = iv_S2 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho10_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc4 u; revert _h; (have _h := hkp10 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r5 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)).trans hs3_r4_2
+  have hs4_k07 : SubKbcKept (ivL2_e1 y0r y1 y2 y3) (iv_r3 y0r y1 y2 y3 / 2 ^ 2) false k07 s4.basis :=
+    hs3_k07.congr (fun w hw => (ho10_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc4 u; revert _h; (have _h := hkp10 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r5 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)))
+  have hs4_k08 : SubKbcKept (iv_c6 y3) (ivL2_b7 y0r y1 y2 y3 / 2 ^ 6) false k08 s4.basis :=
+    hs3_k08.congr (fun w hw => (ho10_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc4 u; revert _h; (have _h := hkp10 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r5 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)))
+  have hs4_k09 : SubKbcKept (iv_c0 y0r) (ivL2_b8 y0r y1 y2 y3) false k09 s4.basis :=
+    hs3_k09.congr (fun w hw => (ho10_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc4 u; revert _h; (have _h := hkp10 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r5 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)))
+  have hfr4_all : ∀ q, q ∉ (r3 ++ r1_1 ++ r4_2 ++ r5 ++ p0) → s4.basis q = s0.basis q := fun q hq =>
+    (ho10_fr q (not_mem_of_count_le (fun u => by (have _h := hc4 u; revert _h; (have _h := hkp10 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r5 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hq)).trans (hfr3_all q hq)
+  have hc5 : ∀ w, r3_1.count w + r1_1.count w + r4_2.count w + r5.count w + (keptWires k07).count w + (keptWires k08).count w + (keptWires k09).count w + (keptWires k10).count w + p9.count w =
+      r3.count w + r1_1.count w + r4_2.count w + r5.count w + p0.count w := fun w => by
+    (have _h := hc4 w; revert _h; (have _h := hkp10 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  -- lshiftAlloc r3_1 1
+  have hpp_r3_2 := lshiftAlloc_perm r3_1 1 p9 (by (have _h := hlb_p9; revert _h; (clear * -; intros; omega))); rw [he_r3_2] at hpp_r3_2; dsimp only at hpp_r3_2
+  have hl_r3_2 : r3_2.length = 135 := by (have _h := hpp_r3_2.1; revert _h; (have _h := hl_r3_1; revert _h; (clear * -; intros; omega)))
+  have hlb_p10 : 70 ≤ p10.length := by (have _h := hpp_r3_2.2.1; revert _h; (have _h := hlb_p9; revert _h; (clear * -; intros; omega)))
+  have hc6 : ∀ w, r3_2.count w + r1_1.count w + r4_2.count w + r5.count w + (keptWires k07).count w + (keptWires k08).count w + (keptWires k09).count w + (keptWires k10).count w + p10.count w =
+      r3.count w + r1_1.count w + r4_2.count w + r5.count w + p0.count w := fun w => by
+    (have _h := hc5 w; revert _h; (have _h := hpp_r3_2.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  obtain ⟨hv1_r3_2, hs4_p10_0⟩ := lshiftAlloc_val_allZero he_r3_2 (by (have _h := hlb_p9; revert _h; (clear * -; intros; omega))) hs4_p9_0
+  have hs4_r3_2 : regValue r3_2 s4.basis = 2 ^ 1 * ivL2_b9 y0r y1 y2 y3 := by rw [hv1_r3_2, hs4_r3_1]
+  -- Op11: sub on r3_2
+  have hk111 : k11.length ≤ 1 := by
+    have h := subKBC_kept_le_one r4_2 r3_2 none none p10 (by (have _h := hl_r3_2; revert _h; (clear * -; intros; omega))) (by (have _h := hlb_p10; revert _h; (clear * -; intros; omega))) (by (have _h := hl_r3_2; revert _h; (have _h := hlb_p10; revert _h; (clear * -; intros; omega))))
+    rw [h11] at h; exact h
+  have ho11 := subKBC_spec r4_2 r3_2 none none p10
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hc6 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by (have _h := hl_r3_2; revert _h; (clear * -; intros; omega))) (by (have _h := hl_r4_2; revert _h; (have _h := hl_r3_2; revert _h; (clear * -; intros; omega)))) (le_kbcCap_of_le_two_mul (by (have _h := hl_r3_2; revert _h; (have _h := hlb_p10; revert _h; (clear * -; intros; omega))))) s4 mt5 hs4_p10_0
+  rw [h11] at ho11; dsimp only at ho11
+  obtain ⟨s5, hs5_eq⟩ : ∃ z, run q11 mt5 s4 = z := ⟨_, rfl⟩
+  rw [hs5_eq] at ho11 ⊢; clear hs5_eq
+  have ho11_fr : ∀ q, q ∉ r3_2 ++ keptWires k11 → s5.basis q = s4.basis q := fun q hq =>
+    ho11.2.2.2.2.2.2 q (by simpa [W4_Toom4_Sem.optL_none] using hq)
+  have hkp11 : ∀ w, (keptWires k11).count w + p11.count w = p10.count w := fun w => by (have _h := ho11.2.2.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hkl11 : k11.length + p11.length = p10.length := l2_perm_len_kept ho11.2.2.2.2.2.1
+  have hlay11 : KbcLayout 0 135 p11.length k11 := by have h := ho11.2.2.2.2.1; rw [hl_r3_2] at h; exact h
+  have hlb_p11 : 69 ≤ p11.length := by (have _h := hkl11; revert _h; (have _h := hk111; revert _h; (have _h := hlb_p10; revert _h; (clear * -; intros; omega))))
+  have hav11 : p11.length + k11.length + 1 = p9.length := by (have _h := hpp_r3_2.2.1; revert _h; (have _h := hlb_p9; revert _h; (have _h := hkl11; revert _h; (have _h := hlb_p10; revert _h; (clear * -; intros; omega)))))
+  have hs5_r3_2 : regValue r3_2 s5.basis = 2 ^ 1 * (3 * iv_c4 y1 y2 y3) := by
+    rw [ho11.2.1, hs4_r3_2, hs4_r4_2, hl_r3_2, optBit_none, Bool.toNat_false, Nat.add_zero]; exact F.f11
+  have hs5_k11 : SubKbcKept (iv_S2 y0r y1 y2 y3) (2 ^ 1 * ivL2_b9 y0r y1 y2 y3) false k11 s5.basis := by
+    simpa only [hs4_r4_2, hs4_r3_2, optBit_none] using ho11.2.2.2.1
+  have hs5_p11_0 : AllZero p11 s5.basis :=
+    (hs4_p10_0.sub p11 fun w => by (have _h := hkp11 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))).of_frame ho11_fr
+      (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc6 u; revert _h; (have _h := hkp11 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)
+  have hs5_r1_1 : regValue r1_1 s5.basis = ivL2_e1 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho11_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc6 u; revert _h; (have _h := hkp11 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans hs4_r1_1
+  have hs5_r4_2 : regValue r4_2 s5.basis = iv_S2 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho11_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc6 u; revert _h; (have _h := hkp11 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans hs4_r4_2
+  have hs5_r5 : regValue r5 s5.basis = ivL2_r10 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho11_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc6 u; revert _h; (have _h := hkp11 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans hs4_r5
+  have hs5_k07 : SubKbcKept (ivL2_e1 y0r y1 y2 y3) (iv_r3 y0r y1 y2 y3 / 2 ^ 2) false k07 s5.basis :=
+    hs4_k07.congr (fun w hw => (ho11_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc6 u; revert _h; (have _h := hkp11 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)))
+  have hs5_k08 : SubKbcKept (iv_c6 y3) (ivL2_b7 y0r y1 y2 y3 / 2 ^ 6) false k08 s5.basis :=
+    hs4_k08.congr (fun w hw => (ho11_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc6 u; revert _h; (have _h := hkp11 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)))
+  have hs5_k09 : SubKbcKept (iv_c0 y0r) (ivL2_b8 y0r y1 y2 y3) false k09 s5.basis :=
+    hs4_k09.congr (fun w hw => (ho11_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc6 u; revert _h; (have _h := hkp11 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)))
+  have hs5_k10 : AddKbcKept (ivL2_b9 y0r y1 y2 y3) (ivL2_r5s y0r y1 y2 y3 / 2 ^ 2) false k10 s5.basis :=
+    hs4_k10.congr (fun w hw => (ho11_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc6 u; revert _h; (have _h := hkp11 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)))
+  have hfr5_all : ∀ q, q ∉ (r3 ++ r1_1 ++ r4_2 ++ r5 ++ p0) → s5.basis q = s0.basis q := fun q hq =>
+    (ho11_fr q (not_mem_of_count_le (fun u => by (have _h := hc6 u; revert _h; (have _h := hkp11 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hq)).trans (hfr4_all q hq)
+  have hc7 : ∀ w, r3_2.count w + r1_1.count w + r4_2.count w + r5.count w + (keptWires k07).count w + (keptWires k08).count w + (keptWires k09).count w + (keptWires k10).count w + (keptWires k11).count w + p11.count w =
+      r3.count w + r1_1.count w + r4_2.count w + r5.count w + p0.count w := fun w => by
+    (have _h := hc6 w; revert _h; (have _h := hkp11 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  -- rshiftRelease r3_2 1
+  have hpp_r3_3 := rshiftRelease_perm r3_2 1 p11 (by (have _h := hl_r3_2; revert _h; (clear * -; intros; omega))); rw [he_r3_3] at hpp_r3_3; dsimp only at hpp_r3_3
+  have hl_r3_3 : r3_3.length = 134 := by (have _h := hpp_r3_3.1; revert _h; (have _h := hl_r3_2; revert _h; (clear * -; intros; omega)))
+  have hlb_p12 : 70 ≤ p12.length := by (have _h := hpp_r3_3.2.1; revert _h; (have _h := hlb_p11; revert _h; (clear * -; intros; omega)))
+  have hc8 : ∀ w, r3_3.count w + r1_1.count w + r4_2.count w + r5.count w + (keptWires k07).count w + (keptWires k08).count w + (keptWires k09).count w + (keptWires k10).count w + (keptWires k11).count w + p12.count w =
+      r3.count w + r1_1.count w + r4_2.count w + r5.count w + p0.count w := fun w => by
+    (have _h := hc7 w; revert _h; (have _h := hpp_r3_3.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  obtain ⟨hv1_r3_3, hs5_p12_0⟩ := rshiftRelease_val_allZero he_r3_3 (by rw [hs5_r3_2]; exact (l2_rsh 1 _).1) hs5_p11_0
+  have hs5_r3_3 : regValue r3_3 s5.basis = 3 * iv_c4 y1 y2 y3 := by rw [hv1_r3_3, hs5_r3_2]; exact (l2_rsh 1 _).2
+  -- shrinkTop r3_3 2
+  have hpp_r3_4 := shrinkTop_perm r3_3 2 p12 (by (have _h := hl_r3_3; revert _h; (clear * -; intros; omega))); rw [he_r3_4] at hpp_r3_4; dsimp only at hpp_r3_4
+  have hl_r3_4 : r3_4.length = 132 := by (have _h := hpp_r3_4.1; revert _h; (have _h := hl_r3_3; revert _h; (clear * -; intros; omega)))
+  have hlb_p13 : 72 ≤ p13.length := by (have _h := hpp_r3_4.2.1; revert _h; (have _h := hlb_p12; revert _h; (clear * -; intros; omega)))
+  have hc9 : ∀ w, r3_4.count w + r1_1.count w + r4_2.count w + r5.count w + (keptWires k07).count w + (keptWires k08).count w + (keptWires k09).count w + (keptWires k10).count w + (keptWires k11).count w + p13.count w =
+      r3.count w + r1_1.count w + r4_2.count w + r5.count w + p0.count w := fun w => by
+    (have _h := hc8 w; revert _h; (have _h := hpp_r3_4.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  obtain ⟨hv1_r3_4, hs5_p13_0⟩ := shrinkTop_val_allZero he_r3_4 (by (have _h := hl_r3_3; revert _h; (clear * -; intros; omega)))
+    (by rw [hs5_r3_3, hl_r3_3]; exact F.l11) hs5_p12_0
+  have hs5_r3_4 : regValue r3_4 s5.basis = 3 * iv_c4 y1 y2 y3 := hv1_r3_4.trans hs5_r3_3
+  have havEnd : p13.length = p11.length + 3 := by (have _h := hpp_r3_3.2.1; revert _h; (have _h := hlb_p11; revert _h; (have _h := hpp_r3_4.2.1; revert _h; (have _h := hlb_p12; revert _h; (clear * -; intros; omega)))))
+  exact ⟨⟨s5, rfl, by rw [ho11.1, ho10.1, hph09, ho08.1, ho07.1], hs5_r3_4, hs5_r1_1, hs5_r4_2, hs5_r5, hs5_k07, hs5_k08, hs5_k09, hs5_k10, hs5_k11, hs5_p13_0, hfr5_all⟩, hav07, hlay07, hk107, hav08, hlay08, hk108, hav09, hlay09, hk109, hav10, hlay10, hk110, hav11, hlay11, hk111, havEnd, hl_r3_4, hl_r1_1, hl_r4_2, hl_r5, hc9⟩
+
+theorem interpFwdL2_B3
+    (y3_0 : Wire) (r0Hi r6Hi r3_4 r1_1 r5 : List Wire) (p0 : Pool)
+    (r3_5 r1_2 r5_1 r5_2 r5_3 : List Wire)
+    (z14 w15 za15 zb15 : Wire)
+    (p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 : Pool)
+    (q12 q13 q14 q15b q16 : Program) (k12 k13 k14 k15 k16 : List BankEntry)
+    (hnd : ([y3_0] ++ r6Hi ++ r0Hi ++ r3_4 ++ r1_1 ++ r5 ++ p0).Nodup)
+    (hr0 : r0Hi.length = 125) (hr6 : r6Hi.length = 126) (hl_r3_4 : r3_4.length = 132) (hl_r1_1 : r1_1.length = 131) (hl_r5 : r5.length = 136)
+    (hlb_p0 : 72 ≤ p0.length)
+    (h12 : exactDiv3KBC r3_4 p0 = (q12, k12, p1))
+    (he_r3_5 : shrinkTop r3_4 2 p1 = (r3_5, p2))
+    (h13 : subKBC r3_5 r1_1 none none p2 = (q13, k13, p3))
+    (he_r1_2 : shrinkTop r1_1 1 p3 = (r1_2, p4))
+    (ha14 : alloc1 p4 = (z14, p5))
+    (h14 : subKBC (y3_0 :: z14 :: r6Hi) r5 none none p5 = (q14, k14, p6))
+    (hrl14 : release1 z14 p6 = p7)
+    (ha15 : alloc3 p7 = (w15, za15, zb15, p8))
+    (h15 : subKBC (w15 :: za15 :: zb15 :: r0Hi) (r5.drop 6) none none p8 = (q15b, k15, p9))
+    (hrl15 : release [w15, za15, zb15] p9 = p10)
+    (he_r5_1 : rshiftRelease r5 2 p10 = (r5_1, p11))
+    (he_r5_2 : shrinkTop r5_1 1 p11 = (r5_2, p12))
+    (h16 : exactDiv9KBC r5_2 p12 = (q16, k16, p13))
+    (he_r5_3 : shrinkTop r5_2 4 p13 = (r5_3, p14))
+    (y0r y1 y2 y3 : Nat) (hy3 : y3 < 2 ^ 64) (F : InterpL2Arith y0r y1 y2 y3)
+    (s0 : State) (m : List Bool)
+    (hy3_0 : (s0.basis y3_0).toNat = y3 % 2)
+    (hv_r0 : regValue r0Hi s0.basis = (y0r * y0r + y0r) / 2) (hv_r6 : regValue r6Hi s0.basis = (y3 * y3) / 4)
+    (hv_r3_4 : regValue r3_4 s0.basis = 3 * iv_c4 y1 y2 y3)
+    (hv_r1_1 : regValue r1_1 s0.basis = ivL2_e1 y0r y1 y2 y3)
+    (hv_r5 : regValue r5 s0.basis = ivL2_r10 y0r y1 y2 y3)
+    (hp0_0 : AllZero p0 s0.basis) :
+    (∃ out : State, run (q12 ++ q13 ++ q14 ++ ([.X w15] ++ q15b ++ [.X w15]) ++ q16) m s0 = out ∧
+    out.phase = s0.phase ∧
+    regValue r3_5 out.basis = iv_c4 y1 y2 y3 ∧
+    regValue r1_2 out.basis = iv_c2 y0r y1 y2 ∧
+    regValue r5_3 out.basis = ivL2_s y0r y1 y2 y3 / 2 ∧
+    Div2kp1Kept 1 (iv_c4 y1 y2 y3) k12 out.basis ∧
+    SubKbcKept (iv_c4 y1 y2 y3) (ivL2_e1 y0r y1 y2 y3) false k13 out.basis ∧
+    SubKbcKept (iv_c6 y3) (ivL2_r10 y0r y1 y2 y3) false k14 out.basis ∧
+    SubKbcKept (iv_c0 y0r) (ivL2_r14 y0r y1 y2 y3 / 2 ^ 6) false k15 out.basis ∧
+    Div2kp1Kept 3 (ivL2_s y0r y1 y2 y3 / 2) k16 out.basis ∧
+    AllZero p14 out.basis ∧
+    ∀ q, q ∉ (r3_4 ++ r1_1 ++ r5 ++ p0) → out.basis q = s0.basis q) ∧
+    (p1.length + k12.length = p0.length) ∧
+    (KbcLayout 1 132 p1.length k12) ∧
+    (k12.length ≤ 1) ∧
+    (p3.length + k13.length = p1.length + 2) ∧
+    (KbcLayout 0 131 p3.length k13) ∧
+    (k13.length ≤ 1) ∧
+    (p6.length + k14.length = p3.length) ∧
+    (KbcLayout 0 136 p6.length k14) ∧
+    (k14.length ≤ 1) ∧
+    (p9.length + k15.length + 2 = p6.length) ∧
+    (KbcLayout 0 130 p9.length k15) ∧
+    (k15.length ≤ 1) ∧
+    (p13.length + k16.length = p9.length + 6) ∧
+    (KbcLayout 3 133 p13.length k16) ∧
+    (k16.length ≤ 1) ∧
+    (p14.length = p13.length + 4) ∧
+    (r3_5.length = 130) ∧
+    (r1_2.length = 130) ∧
+    (r5_3.length = 129) ∧
+    (∀ w, r3_5.count w + r1_2.count w + r5_3.count w + (keptWires k12).count w + (keptWires k13).count w + (keptWires k14).count w + (keptWires k15).count w + (keptWires k16).count w + p14.count w = r3_4.count w + r1_1.count w + r5.count w + p0.count w) := by
+  obtain ⟨mx4, mt5, hr⟩ := run_append2 _ _ m s0; rw [hr]; clear hr
+  obtain ⟨mx3, mt4, hr⟩ := run_append2 _ _ mx4 s0; rw [hr]; clear hr
+  obtain ⟨mx2, mt3, hr⟩ := run_append2 _ _ mx3 s0; rw [hr]; clear hr
+  obtain ⟨mt1, mt2, hr⟩ := run_append2 _ _ mx2 s0; rw [hr]; clear hr
+  -- Op12: div3 on r3_4
+  have hk112 : k12.length ≤ 1 := by
+    have h := exactDiv3KBC_kept_le_one r3_4 p0 (by (have _h := hl_r3_4; revert _h; (clear * -; intros; omega))) (by (have _h := hlb_p0; revert _h; (clear * -; intros; omega))) (by (have _h := hl_r3_4; revert _h; (have _h := hlb_p0; revert _h; (clear * -; intros; omega))))
+    rw [h12] at h; exact h
+  have ho12 := exactDiv3KBC_spec r3_4 p0
+    (nodup_of_count_le hnd fun w => by (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+    (by (have _h := hl_r3_4; revert _h; (clear * -; intros; omega))) (le_kbcCap_of_le_two_mul (by (have _h := hl_r3_4; revert _h; (have _h := hlb_p0; revert _h; (clear * -; intros; omega))))) s0 mt1 hp0_0
+  rw [h12] at ho12; dsimp only at ho12
+  obtain ⟨s1, hs1_eq⟩ : ∃ z, run q12 mt1 s0 = z := ⟨_, rfl⟩
+  rw [hs1_eq] at ho12 ⊢; clear hs1_eq
+  have ho12_fr : ∀ q, q ∉ r3_4 ++ keptWires k12 → s1.basis q = s0.basis q := ho12.2.2.2.2.2
+  have hkp12 : ∀ w, (keptWires k12).count w + p1.count w = p0.count w := fun w => by (have _h := ho12.2.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hkl12 : k12.length + p1.length = p0.length := l2_perm_len_kept ho12.2.2.2.2.1
+  have hlay12 : KbcLayout 1 132 p1.length k12 := by have h := ho12.2.2.2.1; rw [hl_r3_4] at h; exact h
+  have hlb_p1 : 71 ≤ p1.length := by (have _h := hkl12; revert _h; (have _h := hk112; revert _h; (have _h := hlb_p0; revert _h; (clear * -; intros; omega))))
+  have hav12 : p1.length + k12.length = p0.length := by (have _h := hkl12; revert _h; (have _h := hlb_p0; revert _h; (clear * -; intros; omega)))
+  have hdq12 : (3 * regValue r3_4 s1.basis) % 2 ^ 132 = 3 * iv_c4 y1 y2 y3 := by
+    have h := ho12.2.1; rw [hl_r3_4, hv_r3_4] at h; exact h
+  have hs1_r3_4 : regValue r3_4 s1.basis = iv_c4 y1 y2 y3 :=
+    l2_mul_mod_unique 3 132 _ _ (by norm_num) (by have h := regValue_lt r3_4 s1.basis; rwa [hl_r3_4] at h) F.l11 hdq12
+  have hs1_k12 : Div2kp1Kept 1 (iv_c4 y1 y2 y3) k12 s1.basis := by rw [← hs1_r3_4]; exact ho12.2.2.1
+  have hs1_p1_0 : AllZero p1 s1.basis :=
+    (hp0_0.sub p1 fun w => by (have _h := hkp12 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))).of_frame ho12_fr
+      (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hkp12 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw)
+  have hs1_r1_1 : regValue r1_1 s1.basis = ivL2_e1 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho12_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hkp12 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw)).trans hv_r1_1
+  have hs1_r5 : regValue r5 s1.basis = ivL2_r10 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho12_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hkp12 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw)).trans hv_r5
+  have hfr1_all : ∀ q, q ∉ (r3_4 ++ r1_1 ++ r5 ++ p0) → s1.basis q = s0.basis q := fun q hq =>
+    ho12_fr q (not_mem_of_count_le (fun u => by (have _h := hkp12 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hq)
+  have hc1 : ∀ w, r3_4.count w + r1_1.count w + r5.count w + (keptWires k12).count w + p1.count w =
+      r3_4.count w + r1_1.count w + r5.count w + p0.count w := fun w => by
+    (have _h := hkp12 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  -- shrinkTop r3_4 2
+  have hpp_r3_5 := shrinkTop_perm r3_4 2 p1 (by (have _h := hl_r3_4; revert _h; (clear * -; intros; omega))); rw [he_r3_5] at hpp_r3_5; dsimp only at hpp_r3_5
+  have hl_r3_5 : r3_5.length = 130 := by (have _h := hpp_r3_5.1; revert _h; (have _h := hl_r3_4; revert _h; (clear * -; intros; omega)))
+  have hlb_p2 : 73 ≤ p2.length := by (have _h := hpp_r3_5.2.1; revert _h; (have _h := hlb_p1; revert _h; (clear * -; intros; omega)))
+  have hc2 : ∀ w, r3_5.count w + r1_1.count w + r5.count w + (keptWires k12).count w + p2.count w =
+      r3_4.count w + r1_1.count w + r5.count w + p0.count w := fun w => by
+    (have _h := hc1 w; revert _h; (have _h := hpp_r3_5.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  obtain ⟨hv1_r3_5, hs1_p2_0⟩ := shrinkTop_val_allZero he_r3_5 (by (have _h := hl_r3_4; revert _h; (clear * -; intros; omega)))
+    (by rw [hs1_r3_4, hl_r3_4]; exact F.l12) hs1_p1_0
+  have hs1_r3_5 : regValue r3_5 s1.basis = iv_c4 y1 y2 y3 := hv1_r3_5.trans hs1_r3_4
+  -- Op13: sub on r1_1
+  have hk113 : k13.length ≤ 1 := by
+    have h := subKBC_kept_le_one r3_5 r1_1 none none p2 (by (have _h := hl_r1_1; revert _h; (clear * -; intros; omega))) (by (have _h := hlb_p2; revert _h; (clear * -; intros; omega))) (by (have _h := hl_r1_1; revert _h; (have _h := hlb_p2; revert _h; (clear * -; intros; omega))))
+    rw [h13] at h; exact h
+  have ho13 := subKBC_spec r3_5 r1_1 none none p2
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hc2 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by (have _h := hl_r1_1; revert _h; (clear * -; intros; omega))) (by (have _h := hl_r3_5; revert _h; (have _h := hl_r1_1; revert _h; (clear * -; intros; omega)))) (le_kbcCap_of_le_two_mul (by (have _h := hl_r1_1; revert _h; (have _h := hlb_p2; revert _h; (clear * -; intros; omega))))) s1 mt2 hs1_p2_0
+  rw [h13] at ho13; dsimp only at ho13
+  obtain ⟨s2, hs2_eq⟩ : ∃ z, run q13 mt2 s1 = z := ⟨_, rfl⟩
+  rw [hs2_eq] at ho13 ⊢; clear hs2_eq
+  have ho13_fr : ∀ q, q ∉ r1_1 ++ keptWires k13 → s2.basis q = s1.basis q := fun q hq =>
+    ho13.2.2.2.2.2.2 q (by simpa [W4_Toom4_Sem.optL_none] using hq)
+  have hkp13 : ∀ w, (keptWires k13).count w + p3.count w = p2.count w := fun w => by (have _h := ho13.2.2.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hkl13 : k13.length + p3.length = p2.length := l2_perm_len_kept ho13.2.2.2.2.2.1
+  have hlay13 : KbcLayout 0 131 p3.length k13 := by have h := ho13.2.2.2.2.1; rw [hl_r1_1] at h; exact h
+  have hlb_p3 : 72 ≤ p3.length := by (have _h := hkl13; revert _h; (have _h := hk113; revert _h; (have _h := hlb_p2; revert _h; (clear * -; intros; omega))))
+  have hav13 : p3.length + k13.length = p1.length + 2 := by (have _h := hpp_r3_5.2.1; revert _h; (have _h := hlb_p1; revert _h; (have _h := hkl13; revert _h; (have _h := hlb_p2; revert _h; (clear * -; intros; omega)))))
+  have hs2_r1_1 : regValue r1_1 s2.basis = iv_c2 y0r y1 y2 := by
+    rw [ho13.2.1, hs1_r1_1, hs1_r3_5, hl_r1_1, optBit_none, Bool.toNat_false, Nat.add_zero]; exact F.f13
+  have hs2_k13 : SubKbcKept (iv_c4 y1 y2 y3) (ivL2_e1 y0r y1 y2 y3) false k13 s2.basis := by
+    simpa only [hs1_r3_5, hs1_r1_1, optBit_none] using ho13.2.2.2.1
+  have hs2_p3_0 : AllZero p3 s2.basis :=
+    (hs1_p2_0.sub p3 fun w => by (have _h := hkp13 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))).of_frame ho13_fr
+      (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc2 u; revert _h; (have _h := hkp13 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)
+  have hs2_r3_5 : regValue r3_5 s2.basis = iv_c4 y1 y2 y3 :=
+    (regValue_congr_frame ho13_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc2 u; revert _h; (have _h := hkp13 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans hs1_r3_5
+  have hs2_r5 : regValue r5 s2.basis = ivL2_r10 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho13_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc2 u; revert _h; (have _h := hkp13 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans hs1_r5
+  have hs2_k12 : Div2kp1Kept 1 (iv_c4 y1 y2 y3) k12 s2.basis :=
+    hs1_k12.congr (fun w hw => (ho13_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc2 u; revert _h; (have _h := hkp13 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).symm)
+  have hfr2_all : ∀ q, q ∉ (r3_4 ++ r1_1 ++ r5 ++ p0) → s2.basis q = s0.basis q := fun q hq =>
+    (ho13_fr q (not_mem_of_count_le (fun u => by (have _h := hc2 u; revert _h; (have _h := hkp13 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hq)).trans (hfr1_all q hq)
+  have hc3 : ∀ w, r3_5.count w + r1_1.count w + r5.count w + (keptWires k12).count w + (keptWires k13).count w + p3.count w =
+      r3_4.count w + r1_1.count w + r5.count w + p0.count w := fun w => by
+    (have _h := hc2 w; revert _h; (have _h := hkp13 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  -- shrinkTop r1_1 1
+  have hpp_r1_2 := shrinkTop_perm r1_1 1 p3 (by (have _h := hl_r1_1; revert _h; (clear * -; intros; omega))); rw [he_r1_2] at hpp_r1_2; dsimp only at hpp_r1_2
+  have hl_r1_2 : r1_2.length = 130 := by (have _h := hpp_r1_2.1; revert _h; (have _h := hl_r1_1; revert _h; (clear * -; intros; omega)))
+  have hlb_p4 : 73 ≤ p4.length := by (have _h := hpp_r1_2.2.1; revert _h; (have _h := hlb_p3; revert _h; (clear * -; intros; omega)))
+  have hc4 : ∀ w, r3_5.count w + r1_2.count w + r5.count w + (keptWires k12).count w + (keptWires k13).count w + p4.count w =
+      r3_4.count w + r1_1.count w + r5.count w + p0.count w := fun w => by
+    (have _h := hc3 w; revert _h; (have _h := hpp_r1_2.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  obtain ⟨hv1_r1_2, hs2_p4_0⟩ := shrinkTop_val_allZero he_r1_2 (by (have _h := hl_r1_1; revert _h; (clear * -; intros; omega)))
+    (by rw [hs2_r1_1, hl_r1_1]; exact F.l13) hs2_p3_0
+  have hs2_r1_2 : regValue r1_2 s2.basis = iv_c2 y0r y1 y2 := hv1_r1_2.trans hs2_r1_1
+  -- Op14: r6 on r5
+  have hap14 := alloc1_perm p4 (by (have _h := hlb_p4; revert _h; (clear * -; intros; omega))); rw [ha14] at hap14; dsimp only at hap14
+  have hlb_p5 : 72 ≤ p5.length := by (have _h := hap14.1; revert _h; (have _h := hlb_p4; revert _h; (clear * -; intros; omega)))
+  have hcz14 : ∀ w, [z14].count w + p5.count w = p4.count w := fun w => by (have _h := hap14.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hs2_z14 : s2.basis z14 = false := hs2_p4_0.mem_of_count (by (have _h := hcz14 z14; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs2_p5_0 : AllZero p5 s2.basis := hs2_p4_0.sub p5 fun w => by (have _h := hcz14 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hs2_y3_0 : (s2.basis y3_0).toNat = y3 % 2 := by
+    rw [hfr2_all y3_0 (not_mem_of_nodup_add_count hnd (fun u => by (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)) (by simp : y3_0 ∈ [y3_0])), hy3_0]
+  have hs2_r6 : regValue r6Hi s2.basis = (y3 * y3) / 4 :=
+    (regValue_congr (fun w hw => hfr2_all w (not_mem_of_nodup_add_count hnd (fun u => by (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)) hw))).trans hv_r6
+  have hs2_r0 : regValue r0Hi s2.basis = (y0r * y0r + y0r) / 2 :=
+    (regValue_congr (fun w hw => hfr2_all w (not_mem_of_nodup_add_count hnd (fun u => by (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)) hw))).trans hv_r0
+  have hsrc14 : regValue (y3_0 :: z14 :: r6Hi) s2.basis = iv_c6 y3 := regValue_r6_full hy3 hs2_y3_0 hs2_z14 hs2_r6
+  have hk114 : k14.length ≤ 1 := by
+    have h := subKBC_kept_le_one (y3_0 :: z14 :: r6Hi) r5 none none p5 (by (have _h := hl_r5; revert _h; (clear * -; intros; omega))) (by (have _h := hlb_p5; revert _h; (clear * -; intros; omega))) (by (have _h := hl_r5; revert _h; (have _h := hlb_p5; revert _h; (clear * -; intros; omega))))
+    rw [h14] at h; exact h
+  have ho14 := subKBC_spec (y3_0 :: z14 :: r6Hi) r5 none none p5
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hc4 w; revert _h; (have _h := hcz14 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))
+    (by (have _h := hl_r5; revert _h; (clear * -; intros; omega))) (by simp [hr6, hl_r5]) (le_kbcCap_of_le_two_mul (by (have _h := hl_r5; revert _h; (have _h := hlb_p5; revert _h; (clear * -; intros; omega))))) s2 mt3 hs2_p5_0
+  rw [h14] at ho14; dsimp only at ho14
+  obtain ⟨s3, hs3_eq⟩ : ∃ z, run q14 mt3 s2 = z := ⟨_, rfl⟩
+  rw [hs3_eq] at ho14 ⊢; clear hs3_eq
+  have ho14_fr : ∀ q, q ∉ r5 ++ keptWires k14 → s3.basis q = s2.basis q := fun q hq =>
+    ho14.2.2.2.2.2.2 q (by simpa [W4_Toom4_Sem.optL_none] using hq)
+  have hkp14 : ∀ w, (keptWires k14).count w + p6.count w = p5.count w := fun w => by (have _h := ho14.2.2.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hkl14 : k14.length + p6.length = p5.length := l2_perm_len_kept ho14.2.2.2.2.2.1
+  have hlay14 : KbcLayout 0 136 p6.length k14 := by have h := ho14.2.2.2.2.1; rw [hl_r5] at h; exact h
+  have hlb_p6 : 71 ≤ p6.length := by (have _h := hkl14; revert _h; (have _h := hk114; revert _h; (have _h := hlb_p5; revert _h; (clear * -; intros; omega))))
+  have hav14 : p6.length + k14.length = p3.length := by (have _h := hpp_r1_2.2.1; revert _h; (have _h := hlb_p3; revert _h; (have _h := hap14.1; revert _h; (have _h := hlb_p4; revert _h; (have _h := hkl14; revert _h; (have _h := hlb_p5; revert _h; (clear * -; intros; omega)))))))
+  have hs3_r5 : regValue r5 s3.basis = ivL2_r14 y0r y1 y2 y3 := by
+    rw [ho14.2.1, hs2_r5, hsrc14, hl_r5, optBit_none, Bool.toNat_false, Nat.add_zero]; exact F.f14
+  have hs3_k14 : SubKbcKept (iv_c6 y3) (ivL2_r10 y0r y1 y2 y3) false k14 s3.basis := by
+    simpa only [hsrc14, hs2_r5, optBit_none] using ho14.2.2.2.1
+  have hrp14 := release1_perm z14 p6; rw [hrl14] at hrp14
+  have hlb_p7 : 72 ≤ p7.length := by (have _h := hrp14.1; revert _h; (have _h := hlb_p6; revert _h; (clear * -; intros; omega)))
+  have hs3_p7_0 : AllZero p7 s3.basis :=
+    (hs2_p4_0.sub p7 fun w => by (have _h := hcz14 w; revert _h; (have _h := hkp14 w; revert _h; (have _h := hrp14.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))).of_frame ho14_fr
+      (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc4 u; revert _h; (have _h := hcz14 u; revert _h; (have _h := hkp14 u; revert _h; (have _h := hrp14.2.count_eq (a := u); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))) hw)
+  have hs3_r3_5 : regValue r3_5 s3.basis = iv_c4 y1 y2 y3 :=
+    (regValue_congr_frame ho14_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc4 u; revert _h; (have _h := hcz14 u; revert _h; (have _h := hkp14 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)).trans hs2_r3_5
+  have hs3_r1_2 : regValue r1_2 s3.basis = iv_c2 y0r y1 y2 :=
+    (regValue_congr_frame ho14_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc4 u; revert _h; (have _h := hcz14 u; revert _h; (have _h := hkp14 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)).trans hs2_r1_2
+  have hs3_k12 : Div2kp1Kept 1 (iv_c4 y1 y2 y3) k12 s3.basis :=
+    hs2_k12.congr (fun w hw => (ho14_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc4 u; revert _h; (have _h := hcz14 u; revert _h; (have _h := hkp14 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)).symm)
+  have hs3_k13 : SubKbcKept (iv_c4 y1 y2 y3) (ivL2_e1 y0r y1 y2 y3) false k13 s3.basis :=
+    hs2_k13.congr (fun w hw => (ho14_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc4 u; revert _h; (have _h := hcz14 u; revert _h; (have _h := hkp14 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)))
+  have hfr3_all : ∀ q, q ∉ (r3_4 ++ r1_1 ++ r5 ++ p0) → s3.basis q = s0.basis q := fun q hq =>
+    (ho14_fr q (not_mem_of_count_le (fun u => by (have _h := hc4 u; revert _h; (have _h := hcz14 u; revert _h; (have _h := hkp14 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hq)).trans (hfr2_all q hq)
+  have hc5 : ∀ w, r3_5.count w + r1_2.count w + r5.count w + (keptWires k12).count w + (keptWires k13).count w + (keptWires k14).count w + p7.count w =
+      r3_4.count w + r1_1.count w + r5.count w + p0.count w := fun w => by
+    (have _h := hc4 w; revert _h; (have _h := hcz14 w; revert _h; (have _h := hkp14 w; revert _h; (have _h := hrp14.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))
+  -- Op15: r0 on (r5.drop 6)
+  have hap15 := alloc3_perm p7 (by (have _h := hlb_p7; revert _h; (clear * -; intros; omega))); rw [ha15] at hap15; dsimp only at hap15
+  have hlb_p8 : 69 ≤ p8.length := by (have _h := hap15.1; revert _h; (have _h := hlb_p7; revert _h; (clear * -; intros; omega)))
+  have hcz15 : ∀ w, [w15].count w + [za15].count w + [zb15].count w + p8.count w = p7.count w := fun w => by
+    (have _h := hap15.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hs3_w15 : s3.basis w15 = false := hs3_p7_0.mem_of_count (by (have _h := hcz15 w15; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs3_za15 : s3.basis za15 = false := hs3_p7_0.mem_of_count (by (have _h := hcz15 za15; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs3_zb15 : s3.basis zb15 = false := hs3_p7_0.mem_of_count (by (have _h := hcz15 zb15; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs3_p8_0 : AllZero p8 s3.basis := hs3_p7_0.sub p8 fun w => by (have _h := hcz15 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hs3_y3_0 : (s3.basis y3_0).toNat = y3 % 2 := by
+    rw [hfr3_all y3_0 (not_mem_of_nodup_add_count hnd (fun u => by (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)) (by simp : y3_0 ∈ [y3_0])), hy3_0]
+  have hs3_r6 : regValue r6Hi s3.basis = (y3 * y3) / 4 :=
+    (regValue_congr (fun w hw => hfr3_all w (not_mem_of_nodup_add_count hnd (fun u => by (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)) hw))).trans hv_r6
+  have hs3_r0 : regValue r0Hi s3.basis = (y0r * y0r + y0r) / 2 :=
+    (regValue_congr (fun w hw => hfr3_all w (not_mem_of_nodup_add_count hnd (fun u => by (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)) hw))).trans hv_r0
+  have hdl15 : (r5.drop 6).length = 130 := by simp [hl_r5]
+  have hdv15 : regValue (r5.drop 6) s3.basis = ivL2_r14 y0r y1 y2 y3 / 2 ^ 6 := by rw [regValue_drop_eq, hs3_r5]
+  have hk115 : k15.length ≤ 1 := by
+    have h := subKBC_kept_le_one (w15 :: za15 :: zb15 :: r0Hi) (r5.drop 6) none none p8 (by (have _h := hdl15; revert _h; (clear * -; intros; omega))) (by (have _h := hlb_p8; revert _h; (clear * -; intros; omega))) (by (have _h := hdl15; revert _h; (have _h := hlb_p8; revert _h; (clear * -; intros; omega))))
+    rw [h15] at h; exact h
+  obtain ⟨s4, hrun15, hph15, hval15, hkb15, hlr15, hperm15, hz15, ho15_fr⟩ :=
+    x_subKBC_x_spec w15 za15 zb15 r0Hi (r5.drop 6) p8 p9 q15b k15
+      (nodup_of_count_le hnd fun w => by (have _h := hc5 w; revert _h; (have _h := hcz15 w; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r5 6 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))
+      (by (have _h := hdl15; revert _h; (clear * -; intros; omega))) (by simp [hr0, hdl15]) (le_kbcCap_of_le_two_mul (by (have _h := hdl15; revert _h; (have _h := hlb_p8; revert _h; (clear * -; intros; omega))))) h15
+      s3 mt4 hs3_w15 hs3_za15 hs3_zb15 hs3_p8_0
+  rw [hrun15]
+  have hkp15 : ∀ w, (keptWires k15).count w + p9.count w = p8.count w := fun w => by (have _h := hperm15.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hkl15 : k15.length + p9.length = p8.length := l2_perm_len_kept hperm15
+  have hlay15 : KbcLayout 0 130 p9.length k15 := by have h := hlr15; rw [hdl15] at h; exact h
+  have hlb_p9 : 68 ≤ p9.length := by (have _h := hkl15; revert _h; (have _h := hk115; revert _h; (have _h := hlb_p8; revert _h; (clear * -; intros; omega))))
+  have hav15 : p9.length + k15.length + 2 = p6.length := by (have _h := hrp14.1; revert _h; (have _h := hlb_p6; revert _h; (have _h := hap15.1; revert _h; (have _h := hlb_p7; revert _h; (have _h := hkl15; revert _h; (have _h := hlb_p8; revert _h; (clear * -; intros; omega)))))))
+  have hs4_r5 : regValue r5 s4.basis = 2 ^ 2 * (9 * (ivL2_s y0r y1 y2 y3 / 2)) := by
+    rw [regValue_drop_update (r := r5) (k := 6) (b1 := s3.basis) (b2 := s4.basis) (by (have _h := hl_r5; revert _h; (clear * -; intros; omega)))
+      (fun w hw => ho15_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := l2_count_take_drop r5 6 u; revert _h; (have _h := hc5 u; revert _h; (have _h := hcz15 u; revert _h; (have _h := hkp15 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))) hw)),
+      hs3_r5, hval15, hdv15, hs3_r0, F.c0e, hdl15]
+    exact F.f15
+  have hs4_k15 : SubKbcKept (iv_c0 y0r) (ivL2_r14 y0r y1 y2 y3 / 2 ^ 6) false k15 s4.basis := by
+    simpa only [hs3_r0, F.c0e, hdv15] using hkb15
+  have hrp15 := release_perm [w15, za15, zb15] p9; rw [hrl15] at hrp15
+  have hrl15_l : p10.length = p9.length + 3 := by have h := hrp15.1; simp only [List.length_cons, List.length_nil] at h; (clear * - h; omega)
+  have hlb_p10 : 71 ≤ p10.length := by (have _h := hrl15_l; revert _h; (have _h := hlb_p9; revert _h; (clear * -; intros; omega)))
+  have hs4_p9_0 : AllZero p9 s4.basis :=
+    (hs3_p8_0.sub p9 fun w => by (have _h := hkp15 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))).of_frame ho15_fr
+      (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc5 u; revert _h; (have _h := hcz15 u; revert _h; (have _h := hkp15 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r5 6 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))) hw)
+  have hs4_p10_0 : AllZero p10 s4.basis := AllZero.of_perm hrp15.2 (hz15.append hs4_p9_0)
+  have hs4_r3_5 : regValue r3_5 s4.basis = iv_c4 y1 y2 y3 :=
+    (regValue_congr_frame ho15_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc5 u; revert _h; (have _h := hcz15 u; revert _h; (have _h := hkp15 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r5 6 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))) hw)).trans hs3_r3_5
+  have hs4_r1_2 : regValue r1_2 s4.basis = iv_c2 y0r y1 y2 :=
+    (regValue_congr_frame ho15_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc5 u; revert _h; (have _h := hcz15 u; revert _h; (have _h := hkp15 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r5 6 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))) hw)).trans hs3_r1_2
+  have hs4_k12 : Div2kp1Kept 1 (iv_c4 y1 y2 y3) k12 s4.basis :=
+    hs3_k12.congr (fun w hw => (ho15_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc5 u; revert _h; (have _h := hcz15 u; revert _h; (have _h := hkp15 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r5 6 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))) hw)).symm)
+  have hs4_k13 : SubKbcKept (iv_c4 y1 y2 y3) (ivL2_e1 y0r y1 y2 y3) false k13 s4.basis :=
+    hs3_k13.congr (fun w hw => (ho15_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc5 u; revert _h; (have _h := hcz15 u; revert _h; (have _h := hkp15 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r5 6 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))) hw)))
+  have hs4_k14 : SubKbcKept (iv_c6 y3) (ivL2_r10 y0r y1 y2 y3) false k14 s4.basis :=
+    hs3_k14.congr (fun w hw => (ho15_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc5 u; revert _h; (have _h := hcz15 u; revert _h; (have _h := hkp15 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r5 6 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))) hw)))
+  have hfr4_all : ∀ q, q ∉ (r3_4 ++ r1_1 ++ r5 ++ p0) → s4.basis q = s0.basis q := fun q hq =>
+    (ho15_fr q (not_mem_of_count_le (fun u => by (have _h := hc5 u; revert _h; (have _h := hcz15 u; revert _h; (have _h := hkp15 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r5 6 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))) hq)).trans (hfr3_all q hq)
+  have hc6 : ∀ w, r3_5.count w + r1_2.count w + r5.count w + (keptWires k12).count w + (keptWires k13).count w + (keptWires k14).count w + (keptWires k15).count w + p10.count w =
+      r3_4.count w + r1_1.count w + r5.count w + p0.count w := fun w => by
+    (have _h := hc5 w; revert _h; (have _h := hcz15 w; revert _h; (have _h := hkp15 w; revert _h; (have _h := hrp15.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))
+  -- rshiftRelease r5 2
+  have hpp_r5_1 := rshiftRelease_perm r5 2 p10 (by (have _h := hl_r5; revert _h; (clear * -; intros; omega))); rw [he_r5_1] at hpp_r5_1; dsimp only at hpp_r5_1
+  have hl_r5_1 : r5_1.length = 134 := by (have _h := hpp_r5_1.1; revert _h; (have _h := hl_r5; revert _h; (clear * -; intros; omega)))
+  have hlb_p11 : 73 ≤ p11.length := by (have _h := hpp_r5_1.2.1; revert _h; (have _h := hlb_p10; revert _h; (clear * -; intros; omega)))
+  have hc7 : ∀ w, r3_5.count w + r1_2.count w + r5_1.count w + (keptWires k12).count w + (keptWires k13).count w + (keptWires k14).count w + (keptWires k15).count w + p11.count w =
+      r3_4.count w + r1_1.count w + r5.count w + p0.count w := fun w => by
+    (have _h := hc6 w; revert _h; (have _h := hpp_r5_1.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  obtain ⟨hv1_r5_1, hs4_p11_0⟩ := rshiftRelease_val_allZero he_r5_1 (by rw [hs4_r5]; exact (l2_rsh 2 _).1) hs4_p10_0
+  have hs4_r5_1 : regValue r5_1 s4.basis = 9 * (ivL2_s y0r y1 y2 y3 / 2) := by rw [hv1_r5_1, hs4_r5]; exact (l2_rsh 2 _).2
+  -- shrinkTop r5_1 1
+  have hpp_r5_2 := shrinkTop_perm r5_1 1 p11 (by (have _h := hl_r5_1; revert _h; (clear * -; intros; omega))); rw [he_r5_2] at hpp_r5_2; dsimp only at hpp_r5_2
+  have hl_r5_2 : r5_2.length = 133 := by (have _h := hpp_r5_2.1; revert _h; (have _h := hl_r5_1; revert _h; (clear * -; intros; omega)))
+  have hlb_p12 : 74 ≤ p12.length := by (have _h := hpp_r5_2.2.1; revert _h; (have _h := hlb_p11; revert _h; (clear * -; intros; omega)))
+  have hc8 : ∀ w, r3_5.count w + r1_2.count w + r5_2.count w + (keptWires k12).count w + (keptWires k13).count w + (keptWires k14).count w + (keptWires k15).count w + p12.count w =
+      r3_4.count w + r1_1.count w + r5.count w + p0.count w := fun w => by
+    (have _h := hc7 w; revert _h; (have _h := hpp_r5_2.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  obtain ⟨hv1_r5_2, hs4_p12_0⟩ := shrinkTop_val_allZero he_r5_2 (by (have _h := hl_r5_1; revert _h; (clear * -; intros; omega)))
+    (by rw [hs4_r5_1, hl_r5_1]; exact F.l15) hs4_p11_0
+  have hs4_r5_2 : regValue r5_2 s4.basis = 9 * (ivL2_s y0r y1 y2 y3 / 2) := hv1_r5_2.trans hs4_r5_1
+  -- Op16: div9 on r5_2
+  have hk116 : k16.length ≤ 1 := by
+    have h := exactDiv9KBC_kept_le_one r5_2 p12 (by (have _h := hl_r5_2; revert _h; (clear * -; intros; omega))) (by (have _h := hlb_p12; revert _h; (clear * -; intros; omega))) (by (have _h := hl_r5_2; revert _h; (have _h := hlb_p12; revert _h; (clear * -; intros; omega))))
+    rw [h16] at h; exact h
+  have ho16 := exactDiv9KBC_spec r5_2 p12
+    (nodup_of_count_le hnd fun w => by (have _h := hc8 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by (have _h := hl_r5_2; revert _h; (clear * -; intros; omega))) (le_kbcCap_of_le_two_mul (by (have _h := hl_r5_2; revert _h; (have _h := hlb_p12; revert _h; (clear * -; intros; omega))))) s4 mt5 hs4_p12_0
+  rw [h16] at ho16; dsimp only at ho16
+  obtain ⟨s5, hs5_eq⟩ : ∃ z, run q16 mt5 s4 = z := ⟨_, rfl⟩
+  rw [hs5_eq] at ho16 ⊢; clear hs5_eq
+  have ho16_fr : ∀ q, q ∉ r5_2 ++ keptWires k16 → s5.basis q = s4.basis q := ho16.2.2.2.2.2
+  have hkp16 : ∀ w, (keptWires k16).count w + p13.count w = p12.count w := fun w => by (have _h := ho16.2.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hkl16 : k16.length + p13.length = p12.length := l2_perm_len_kept ho16.2.2.2.2.1
+  have hlay16 : KbcLayout 3 133 p13.length k16 := by have h := ho16.2.2.2.1; rw [hl_r5_2] at h; exact h
+  have hlb_p13 : 73 ≤ p13.length := by (have _h := hkl16; revert _h; (have _h := hk116; revert _h; (have _h := hlb_p12; revert _h; (clear * -; intros; omega))))
+  have hav16 : p13.length + k16.length = p9.length + 6 := by (have _h := hrl15_l; revert _h; (have _h := hlb_p9; revert _h; (have _h := hpp_r5_1.2.1; revert _h; (have _h := hlb_p10; revert _h; (have _h := hpp_r5_2.2.1; revert _h; (have _h := hlb_p11; revert _h; (have _h := hkl16; revert _h; (have _h := hlb_p12; revert _h; (clear * -; intros; omega)))))))))
+  have hdq16 : (9 * regValue r5_2 s5.basis) % 2 ^ 133 = 9 * (ivL2_s y0r y1 y2 y3 / 2) := by
+    have h := ho16.2.1; rw [hl_r5_2, hs4_r5_2] at h; exact h
+  have hs5_r5_2 : regValue r5_2 s5.basis = ivL2_s y0r y1 y2 y3 / 2 :=
+    l2_mul_mod_unique 9 133 _ _ (by norm_num) (by have h := regValue_lt r5_2 s5.basis; rwa [hl_r5_2] at h) F.l15 hdq16
+  have hs5_k16 : Div2kp1Kept 3 (ivL2_s y0r y1 y2 y3 / 2) k16 s5.basis := by rw [← hs5_r5_2]; exact ho16.2.2.1
+  have hs5_p13_0 : AllZero p13 s5.basis :=
+    (hs4_p12_0.sub p13 fun w => by (have _h := hkp16 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))).of_frame ho16_fr
+      (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc8 u; revert _h; (have _h := hkp16 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)
+  have hs5_r3_5 : regValue r3_5 s5.basis = iv_c4 y1 y2 y3 :=
+    (regValue_congr_frame ho16_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc8 u; revert _h; (have _h := hkp16 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans hs4_r3_5
+  have hs5_r1_2 : regValue r1_2 s5.basis = iv_c2 y0r y1 y2 :=
+    (regValue_congr_frame ho16_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc8 u; revert _h; (have _h := hkp16 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans hs4_r1_2
+  have hs5_k12 : Div2kp1Kept 1 (iv_c4 y1 y2 y3) k12 s5.basis :=
+    hs4_k12.congr (fun w hw => (ho16_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc8 u; revert _h; (have _h := hkp16 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).symm)
+  have hs5_k13 : SubKbcKept (iv_c4 y1 y2 y3) (ivL2_e1 y0r y1 y2 y3) false k13 s5.basis :=
+    hs4_k13.congr (fun w hw => (ho16_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc8 u; revert _h; (have _h := hkp16 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)))
+  have hs5_k14 : SubKbcKept (iv_c6 y3) (ivL2_r10 y0r y1 y2 y3) false k14 s5.basis :=
+    hs4_k14.congr (fun w hw => (ho16_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc8 u; revert _h; (have _h := hkp16 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)))
+  have hs5_k15 : SubKbcKept (iv_c0 y0r) (ivL2_r14 y0r y1 y2 y3 / 2 ^ 6) false k15 s5.basis :=
+    hs4_k15.congr (fun w hw => (ho16_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc8 u; revert _h; (have _h := hkp16 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)))
+  have hfr5_all : ∀ q, q ∉ (r3_4 ++ r1_1 ++ r5 ++ p0) → s5.basis q = s0.basis q := fun q hq =>
+    (ho16_fr q (not_mem_of_count_le (fun u => by (have _h := hc8 u; revert _h; (have _h := hkp16 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hq)).trans (hfr4_all q hq)
+  have hc9 : ∀ w, r3_5.count w + r1_2.count w + r5_2.count w + (keptWires k12).count w + (keptWires k13).count w + (keptWires k14).count w + (keptWires k15).count w + (keptWires k16).count w + p13.count w =
+      r3_4.count w + r1_1.count w + r5.count w + p0.count w := fun w => by
+    (have _h := hc8 w; revert _h; (have _h := hkp16 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  -- shrinkTop r5_2 4
+  have hpp_r5_3 := shrinkTop_perm r5_2 4 p13 (by (have _h := hl_r5_2; revert _h; (clear * -; intros; omega))); rw [he_r5_3] at hpp_r5_3; dsimp only at hpp_r5_3
+  have hl_r5_3 : r5_3.length = 129 := by (have _h := hpp_r5_3.1; revert _h; (have _h := hl_r5_2; revert _h; (clear * -; intros; omega)))
+  have hlb_p14 : 77 ≤ p14.length := by (have _h := hpp_r5_3.2.1; revert _h; (have _h := hlb_p13; revert _h; (clear * -; intros; omega)))
+  have hc10 : ∀ w, r3_5.count w + r1_2.count w + r5_3.count w + (keptWires k12).count w + (keptWires k13).count w + (keptWires k14).count w + (keptWires k15).count w + (keptWires k16).count w + p14.count w =
+      r3_4.count w + r1_1.count w + r5.count w + p0.count w := fun w => by
+    (have _h := hc9 w; revert _h; (have _h := hpp_r5_3.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  obtain ⟨hv1_r5_3, hs5_p14_0⟩ := shrinkTop_val_allZero he_r5_3 (by (have _h := hl_r5_2; revert _h; (clear * -; intros; omega)))
+    (by rw [hs5_r5_2, hl_r5_2]; exact F.l16) hs5_p13_0
+  have hs5_r5_3 : regValue r5_3 s5.basis = ivL2_s y0r y1 y2 y3 / 2 := hv1_r5_3.trans hs5_r5_2
+  have havEnd : p14.length = p13.length + 4 := by (have _h := hpp_r5_3.2.1; revert _h; (have _h := hlb_p13; revert _h; (clear * -; intros; omega)))
+  exact ⟨⟨s5, rfl, by rw [ho16.1, hph15, ho14.1, ho13.1, ho12.1], hs5_r3_5, hs5_r1_2, hs5_r5_3, hs5_k12, hs5_k13, hs5_k14, hs5_k15, hs5_k16, hs5_p14_0, hfr5_all⟩, hav12, hlay12, hk112, hav13, hlay13, hk113, hav14, hlay14, hk114, hav15, hlay15, hk115, hav16, hlay16, hk116, havEnd, hl_r3_5, hl_r1_2, hl_r5_3, hc10⟩
+
+theorem interpFwdL2_B4
+    (y3_0 : Wire) (r0Hi r6Hi r5_3 r2_2 r4_2 : List Wire) (p0 : Pool)
+    (r2_3 r5_4 r5_5 r5_6 r5_7 r5_8 r4_3 r4_4 : List Wire)
+    (p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 : Pool)
+    (q17 q18 q19 q20 q21 : Program) (k17 k18 k19 k20 k21 : List BankEntry)
+    (hnd : ([y3_0] ++ r6Hi ++ r0Hi ++ r5_3 ++ r2_2 ++ r4_2 ++ p0).Nodup)
+    (hr0 : r0Hi.length = 125) (hr6 : r6Hi.length = 126) (hl_r5_3 : r5_3.length = 129) (hl_r2_2 : r2_2.length = 131) (hl_r4_2 : r4_2.length = 134)
+    (hlb_p0 : 77 ≤ p0.length)
+    (h17 : subKBC r5_3 (r2_2.drop 1) none none p0 = (q17, k17, p1))
+    (he_r2_3 : shrinkTop r2_2 1 p1 = (r2_3, p2))
+    (h18 : subKBC r2_3 (r4_2.drop 2) none none p2 = (q18, k18, p3))
+    (he_r5_4 : lshiftAlloc r5_3 1 p3 = (r5_4, p4))
+    (he_r5_5 : grow r5_4 4 p4 = (r5_5, p5))
+    (h19 : rsubKBC r4_2 r5_5 p5 = (q19, k19, p6))
+    (he_r5_6 : rshiftRelease r5_5 1 p6 = (r5_6, p7))
+    (he_r5_7 : shrinkTop r5_6 1 p7 = (r5_7, p8))
+    (h20 : exactDiv15KBC r5_7 p8 = (q20, k20, p9))
+    (he_r5_8 : shrinkTop r5_7 4 p9 = (r5_8, p10))
+    (h21 : subKBC r5_8 (r4_2.drop 5) none none p10 = (q21, k21, p11))
+    (he_r4_3 : shrinkTop r4_2 5 p11 = (r4_3, p12))
+    (he_r4_4 : rshiftRelease r4_3 1 p12 = (r4_4, p13))
+    (y0r y1 y2 y3 : Nat) (hy3 : y3 < 2 ^ 64) (F : InterpL2Arith y0r y1 y2 y3)
+    (s0 : State) (m : List Bool)
+    (hy3_0 : (s0.basis y3_0).toNat = y3 % 2)
+    (hv_r0 : regValue r0Hi s0.basis = (y0r * y0r + y0r) / 2) (hv_r6 : regValue r6Hi s0.basis = (y3 * y3) / 4)
+    (hv_r5_3 : regValue r5_3 s0.basis = ivL2_s y0r y1 y2 y3 / 2)
+    (hv_r2_2 : regValue r2_2 s0.basis = iv_S1 y0r y1 y2 y3)
+    (hv_r4_2 : regValue r4_2 s0.basis = iv_S2 y0r y1 y2 y3)
+    (hp0_0 : AllZero p0 s0.basis) :
+    (∃ out : State, run (q17 ++ q18 ++ q19 ++ q20 ++ q21) m s0 = out ∧
+    out.phase = s0.phase ∧
+    regValue r2_3 out.basis = iv_c3 y0r y1 y2 y3 ∧
+    regValue r5_8 out.basis = iv_c5 y2 y3 / 2 ∧
+    regValue r4_4 out.basis = iv_c1 y0r y1 / 2 ∧
+    SubKbcKept (ivL2_s y0r y1 y2 y3 / 2) (iv_S1 y0r y1 y2 y3 / 2 ^ 1) false k17 out.basis ∧
+    SubKbcKept (iv_c3 y0r y1 y2 y3) (iv_S2 y0r y1 y2 y3 / 2 ^ 2) false k18 out.basis ∧
+    RsubKbcKept (ivL2_r4f y0r y1 y2 y3) (ivL2_s y0r y1 y2 y3) k19 out.basis ∧
+    Div2km1Kept 4 (iv_c5 y2 y3 / 2) k20 out.basis ∧
+    SubKbcKept (iv_c5 y2 y3 / 2) (ivL2_r4f y0r y1 y2 y3 / 2 ^ 5) false k21 out.basis ∧
+    AllZero p13 out.basis ∧
+    ∀ q, q ∉ (r5_3 ++ r2_2 ++ r4_2 ++ p0) → out.basis q = s0.basis q) ∧
+    (p1.length + k17.length = p0.length) ∧
+    (KbcLayout 0 130 p1.length k17) ∧
+    (k17.length ≤ 1) ∧
+    (p3.length + k18.length = p1.length + 1) ∧
+    (KbcLayout 0 132 p3.length k18) ∧
+    (k18.length ≤ 1) ∧
+    (1 ≤ p6.length) ∧
+    (p6.length + k19.length + 5 = p3.length) ∧
+    (KbcLayout 0 134 (p6.length - 1) k19) ∧
+    (k19.length ≤ 1) ∧
+    (p9.length + k20.length = p6.length + 2) ∧
+    (KbcLayout 0 132 p9.length k20) ∧
+    (k20.length ≤ 1) ∧
+    (p11.length + k21.length = p9.length + 4) ∧
+    (KbcLayout 0 129 p11.length k21) ∧
+    (k21.length ≤ 1) ∧
+    (p13.length = p11.length + 6) ∧
+    (r2_3.length = 130) ∧
+    (r5_8.length = 128) ∧
+    (r4_4.length = 128) ∧
+    (∀ w, r5_8.count w + r2_3.count w + r4_4.count w + (keptWires k17).count w + (keptWires k18).count w + (keptWires k19).count w + (keptWires k20).count w + (keptWires k21).count w + p13.count w = r5_3.count w + r2_2.count w + r4_2.count w + p0.count w) := by
+  obtain ⟨mx4, mt5, hr⟩ := run_append2 _ _ m s0; rw [hr]; clear hr
+  obtain ⟨mx3, mt4, hr⟩ := run_append2 _ _ mx4 s0; rw [hr]; clear hr
+  obtain ⟨mx2, mt3, hr⟩ := run_append2 _ _ mx3 s0; rw [hr]; clear hr
+  obtain ⟨mt1, mt2, hr⟩ := run_append2 _ _ mx2 s0; rw [hr]; clear hr
+  -- Op17: sub on (r2_2.drop 1)
+  have hdl17 : (r2_2.drop 1).length = 130 := by simp [hl_r2_2]
+  have hdv17 : regValue (r2_2.drop 1) s0.basis = iv_S1 y0r y1 y2 y3 / 2 ^ 1 := by rw [regValue_drop_eq, hv_r2_2]
+  have hk117 : k17.length ≤ 1 := by
+    have h := subKBC_kept_le_one r5_3 (r2_2.drop 1) none none p0 (by (have _h := hdl17; revert _h; (clear * -; intros; omega))) (by (have _h := hlb_p0; revert _h; (clear * -; intros; omega))) (by (have _h := hdl17; revert _h; (have _h := hlb_p0; revert _h; (clear * -; intros; omega))))
+    rw [h17] at h; exact h
+  have ho17 := subKBC_spec r5_3 (r2_2.drop 1) none none p0
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := W4_Toom4_Sem.count_drop_le r2_2 1 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by (have _h := hdl17; revert _h; (clear * -; intros; omega))) (by (have _h := hl_r5_3; revert _h; (have _h := hdl17; revert _h; (clear * -; intros; omega)))) (le_kbcCap_of_le_two_mul (by (have _h := hdl17; revert _h; (have _h := hlb_p0; revert _h; (clear * -; intros; omega))))) s0 mt1 hp0_0
+  rw [h17] at ho17; dsimp only at ho17
+  obtain ⟨s1, hs1_eq⟩ : ∃ z, run q17 mt1 s0 = z := ⟨_, rfl⟩
+  rw [hs1_eq] at ho17 ⊢; clear hs1_eq
+  have ho17_fr : ∀ q, q ∉ (r2_2.drop 1) ++ keptWires k17 → s1.basis q = s0.basis q := fun q hq =>
+    ho17.2.2.2.2.2.2 q (by simpa [W4_Toom4_Sem.optL_none] using hq)
+  have hkp17 : ∀ w, (keptWires k17).count w + p1.count w = p0.count w := fun w => by (have _h := ho17.2.2.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hkl17 : k17.length + p1.length = p0.length := l2_perm_len_kept ho17.2.2.2.2.2.1
+  have hlay17 : KbcLayout 0 130 p1.length k17 := by have h := ho17.2.2.2.2.1; rw [hdl17] at h; exact h
+  have hlb_p1 : 76 ≤ p1.length := by (have _h := hkl17; revert _h; (have _h := hk117; revert _h; (have _h := hlb_p0; revert _h; (clear * -; intros; omega))))
+  have hav17 : p1.length + k17.length = p0.length := by (have _h := hkl17; revert _h; (have _h := hlb_p0; revert _h; (clear * -; intros; omega)))
+  have hs1_r2_2 : regValue r2_2 s1.basis = iv_c3 y0r y1 y2 y3 := by
+    rw [regValue_drop_update (r := r2_2) (k := 1) (b1 := s0.basis) (b2 := s1.basis) (by (have _h := hl_r2_2; revert _h; (clear * -; intros; omega)))
+      (fun w hw => ho17_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := l2_count_take_drop r2_2 1 u; revert _h; (have _h := hkp17 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)),
+      hv_r2_2, ho17.2.1, hdv17, hv_r5_3, hdl17, optBit_none, Bool.toNat_false, Nat.add_zero]
+    exact F.f17
+  have hs1_k17 : SubKbcKept (ivL2_s y0r y1 y2 y3 / 2) (iv_S1 y0r y1 y2 y3 / 2 ^ 1) false k17 s1.basis := by
+    simpa only [hv_r5_3, hdv17, optBit_none] using ho17.2.2.2.1
+  have hs1_p1_0 : AllZero p1 s1.basis :=
+    (hp0_0.sub p1 fun w => by (have _h := hkp17 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))).of_frame ho17_fr
+      (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hkp17 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r2_2 1 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)
+  have hs1_r5_3 : regValue r5_3 s1.basis = ivL2_s y0r y1 y2 y3 / 2 :=
+    (regValue_congr_frame ho17_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hkp17 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r2_2 1 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans hv_r5_3
+  have hs1_r4_2 : regValue r4_2 s1.basis = iv_S2 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho17_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hkp17 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r2_2 1 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans hv_r4_2
+  have hfr1_all : ∀ q, q ∉ (r5_3 ++ r2_2 ++ r4_2 ++ p0) → s1.basis q = s0.basis q := fun q hq =>
+    ho17_fr q (not_mem_of_count_le (fun u => by (have _h := hkp17 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r2_2 1 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hq)
+  have hc1 : ∀ w, r5_3.count w + r2_2.count w + r4_2.count w + (keptWires k17).count w + p1.count w =
+      r5_3.count w + r2_2.count w + r4_2.count w + p0.count w := fun w => by
+    (have _h := hkp17 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  -- shrinkTop r2_2 1
+  have hpp_r2_3 := shrinkTop_perm r2_2 1 p1 (by (have _h := hl_r2_2; revert _h; (clear * -; intros; omega))); rw [he_r2_3] at hpp_r2_3; dsimp only at hpp_r2_3
+  have hl_r2_3 : r2_3.length = 130 := by (have _h := hpp_r2_3.1; revert _h; (have _h := hl_r2_2; revert _h; (clear * -; intros; omega)))
+  have hlb_p2 : 77 ≤ p2.length := by (have _h := hpp_r2_3.2.1; revert _h; (have _h := hlb_p1; revert _h; (clear * -; intros; omega)))
+  have hc2 : ∀ w, r5_3.count w + r2_3.count w + r4_2.count w + (keptWires k17).count w + p2.count w =
+      r5_3.count w + r2_2.count w + r4_2.count w + p0.count w := fun w => by
+    (have _h := hc1 w; revert _h; (have _h := hpp_r2_3.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  obtain ⟨hv1_r2_3, hs1_p2_0⟩ := shrinkTop_val_allZero he_r2_3 (by (have _h := hl_r2_2; revert _h; (clear * -; intros; omega)))
+    (by rw [hs1_r2_2, hl_r2_2]; exact F.l17) hs1_p1_0
+  have hs1_r2_3 : regValue r2_3 s1.basis = iv_c3 y0r y1 y2 y3 := hv1_r2_3.trans hs1_r2_2
+  -- Op18: sub on (r4_2.drop 2)
+  have hdl18 : (r4_2.drop 2).length = 132 := by simp [hl_r4_2]
+  have hdv18 : regValue (r4_2.drop 2) s1.basis = iv_S2 y0r y1 y2 y3 / 2 ^ 2 := by rw [regValue_drop_eq, hs1_r4_2]
+  have hk118 : k18.length ≤ 1 := by
+    have h := subKBC_kept_le_one r2_3 (r4_2.drop 2) none none p2 (by (have _h := hdl18; revert _h; (clear * -; intros; omega))) (by (have _h := hlb_p2; revert _h; (clear * -; intros; omega))) (by (have _h := hdl18; revert _h; (have _h := hlb_p2; revert _h; (clear * -; intros; omega))))
+    rw [h18] at h; exact h
+  have ho18 := subKBC_spec r2_3 (r4_2.drop 2) none none p2
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hc2 w; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r4_2 2 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))
+    (by (have _h := hdl18; revert _h; (clear * -; intros; omega))) (by (have _h := hl_r2_3; revert _h; (have _h := hdl18; revert _h; (clear * -; intros; omega)))) (le_kbcCap_of_le_two_mul (by (have _h := hdl18; revert _h; (have _h := hlb_p2; revert _h; (clear * -; intros; omega))))) s1 mt2 hs1_p2_0
+  rw [h18] at ho18; dsimp only at ho18
+  obtain ⟨s2, hs2_eq⟩ : ∃ z, run q18 mt2 s1 = z := ⟨_, rfl⟩
+  rw [hs2_eq] at ho18 ⊢; clear hs2_eq
+  have ho18_fr : ∀ q, q ∉ (r4_2.drop 2) ++ keptWires k18 → s2.basis q = s1.basis q := fun q hq =>
+    ho18.2.2.2.2.2.2 q (by simpa [W4_Toom4_Sem.optL_none] using hq)
+  have hkp18 : ∀ w, (keptWires k18).count w + p3.count w = p2.count w := fun w => by (have _h := ho18.2.2.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hkl18 : k18.length + p3.length = p2.length := l2_perm_len_kept ho18.2.2.2.2.2.1
+  have hlay18 : KbcLayout 0 132 p3.length k18 := by have h := ho18.2.2.2.2.1; rw [hdl18] at h; exact h
+  have hlb_p3 : 76 ≤ p3.length := by (have _h := hkl18; revert _h; (have _h := hk118; revert _h; (have _h := hlb_p2; revert _h; (clear * -; intros; omega))))
+  have hav18 : p3.length + k18.length = p1.length + 1 := by (have _h := hpp_r2_3.2.1; revert _h; (have _h := hlb_p1; revert _h; (have _h := hkl18; revert _h; (have _h := hlb_p2; revert _h; (clear * -; intros; omega)))))
+  have hs2_r4_2 : regValue r4_2 s2.basis = ivL2_r4f y0r y1 y2 y3 := by
+    rw [regValue_drop_update (r := r4_2) (k := 2) (b1 := s1.basis) (b2 := s2.basis) (by (have _h := hl_r4_2; revert _h; (clear * -; intros; omega)))
+      (fun w hw => ho18_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := l2_count_take_drop r4_2 2 u; revert _h; (have _h := hc2 u; revert _h; (have _h := hkp18 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)),
+      hs1_r4_2, ho18.2.1, hdv18, hs1_r2_3, hdl18, optBit_none, Bool.toNat_false, Nat.add_zero]
+    exact F.f18
+  have hs2_k18 : SubKbcKept (iv_c3 y0r y1 y2 y3) (iv_S2 y0r y1 y2 y3 / 2 ^ 2) false k18 s2.basis := by
+    simpa only [hs1_r2_3, hdv18, optBit_none] using ho18.2.2.2.1
+  have hs2_p3_0 : AllZero p3 s2.basis :=
+    (hs1_p2_0.sub p3 fun w => by (have _h := hkp18 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))).of_frame ho18_fr
+      (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc2 u; revert _h; (have _h := hkp18 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r4_2 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)
+  have hs2_r5_3 : regValue r5_3 s2.basis = ivL2_s y0r y1 y2 y3 / 2 :=
+    (regValue_congr_frame ho18_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc2 u; revert _h; (have _h := hkp18 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r4_2 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)).trans hs1_r5_3
+  have hs2_r2_3 : regValue r2_3 s2.basis = iv_c3 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho18_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc2 u; revert _h; (have _h := hkp18 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r4_2 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)).trans hs1_r2_3
+  have hs2_k17 : SubKbcKept (ivL2_s y0r y1 y2 y3 / 2) (iv_S1 y0r y1 y2 y3 / 2 ^ 1) false k17 s2.basis :=
+    hs1_k17.congr (fun w hw => (ho18_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc2 u; revert _h; (have _h := hkp18 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r4_2 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)))
+  have hfr2_all : ∀ q, q ∉ (r5_3 ++ r2_2 ++ r4_2 ++ p0) → s2.basis q = s0.basis q := fun q hq =>
+    (ho18_fr q (not_mem_of_count_le (fun u => by (have _h := hc2 u; revert _h; (have _h := hkp18 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r4_2 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hq)).trans (hfr1_all q hq)
+  have hc3 : ∀ w, r5_3.count w + r2_3.count w + r4_2.count w + (keptWires k17).count w + (keptWires k18).count w + p3.count w =
+      r5_3.count w + r2_2.count w + r4_2.count w + p0.count w := fun w => by
+    (have _h := hc2 w; revert _h; (have _h := hkp18 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  -- lshiftAlloc r5_3 1
+  have hpp_r5_4 := lshiftAlloc_perm r5_3 1 p3 (by (have _h := hlb_p3; revert _h; (clear * -; intros; omega))); rw [he_r5_4] at hpp_r5_4; dsimp only at hpp_r5_4
+  have hl_r5_4 : r5_4.length = 130 := by (have _h := hpp_r5_4.1; revert _h; (have _h := hl_r5_3; revert _h; (clear * -; intros; omega)))
+  have hlb_p4 : 75 ≤ p4.length := by (have _h := hpp_r5_4.2.1; revert _h; (have _h := hlb_p3; revert _h; (clear * -; intros; omega)))
+  have hc4 : ∀ w, r5_4.count w + r2_3.count w + r4_2.count w + (keptWires k17).count w + (keptWires k18).count w + p4.count w =
+      r5_3.count w + r2_2.count w + r4_2.count w + p0.count w := fun w => by
+    (have _h := hc3 w; revert _h; (have _h := hpp_r5_4.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  obtain ⟨hv1_r5_4, hs2_p4_0⟩ := lshiftAlloc_val_allZero he_r5_4 (by (have _h := hlb_p3; revert _h; (clear * -; intros; omega))) hs2_p3_0
+  have hs2_r5_4 : regValue r5_4 s2.basis = 2 ^ 1 * (ivL2_s y0r y1 y2 y3 / 2) := by rw [hv1_r5_4, hs2_r5_3]
+  -- grow r5_4 4
+  have hpp_r5_5 := grow_perm r5_4 4 p4 (by (have _h := hlb_p4; revert _h; (clear * -; intros; omega))); rw [he_r5_5] at hpp_r5_5; dsimp only at hpp_r5_5
+  have hl_r5_5 : r5_5.length = 134 := by (have _h := hpp_r5_5.1; revert _h; (have _h := hl_r5_4; revert _h; (clear * -; intros; omega)))
+  have hlb_p5 : 71 ≤ p5.length := by (have _h := hpp_r5_5.2.1; revert _h; (have _h := hlb_p4; revert _h; (clear * -; intros; omega)))
+  have hc5 : ∀ w, r5_5.count w + r2_3.count w + r4_2.count w + (keptWires k17).count w + (keptWires k18).count w + p5.count w =
+      r5_3.count w + r2_2.count w + r4_2.count w + p0.count w := fun w => by
+    (have _h := hc4 w; revert _h; (have _h := hpp_r5_5.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  obtain ⟨hv1_r5_5, hs2_p5_0⟩ := grow_val_allZero he_r5_5 (by (have _h := hlb_p4; revert _h; (clear * -; intros; omega))) hs2_p4_0
+  have hs2_r5_5 : regValue r5_5 s2.basis = 2 ^ 1 * (ivL2_s y0r y1 y2 y3 / 2) := hv1_r5_5.trans hs2_r5_4
+  -- Op19: rsub on r5_5
+  have hk119 : k19.length ≤ 1 := by
+    have h := rsubKBC_kept_le_one r4_2 r5_5 p5 (by (have _h := hl_r5_5; revert _h; (clear * -; intros; omega))) (by (have _h := hlb_p5; revert _h; (clear * -; intros; omega))) (by (have _h := hl_r5_5; revert _h; (have _h := hlb_p5; revert _h; (clear * -; intros; omega))))
+    rw [h19] at h; exact h
+  have ho19 := rsubKBC_spec r4_2 r5_5 p5
+    (nodup_of_count_le hnd fun w => by (have _h := hc5 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by (have _h := hl_r5_5; revert _h; (clear * -; intros; omega))) (by (have _h := hl_r4_2; revert _h; (have _h := hl_r5_5; revert _h; (clear * -; intros; omega)))) (by (have _h := hlb_p5; revert _h; (clear * -; intros; omega)))
+    (le_kbcCap_of_le_two_mul (by (have _h := hl_r5_5; revert _h; (have _h := hlb_p5; revert _h; (clear * -; intros; omega))))) s2 mt3 hs2_p5_0
+  rw [h19] at ho19; dsimp only at ho19
+  obtain ⟨s3, hs3_eq⟩ : ∃ z, run q19 mt3 s2 = z := ⟨_, rfl⟩
+  rw [hs3_eq] at ho19 ⊢; clear hs3_eq
+  have ho19_fr : ∀ q, q ∉ r5_5 ++ keptWires k19 → s3.basis q = s2.basis q := ho19.2.2.2.2.2.2
+  have hkp19 : ∀ w, (keptWires k19).count w + p6.count w = p5.count w := fun w => by (have _h := ho19.2.2.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hkl19 : k19.length + p6.length = p5.length := l2_perm_len_kept ho19.2.2.2.2.2.1
+  have hlay19 : KbcLayout 0 134 (p6.length - 1) k19 := by have h := ho19.2.2.2.2.1; rw [hl_r5_5] at h; exact h
+  have hlb_p6 : 70 ≤ p6.length := by (have _h := hkl19; revert _h; (have _h := hk119; revert _h; (have _h := hlb_p5; revert _h; (clear * -; intros; omega))))
+  have hav19 : p6.length + k19.length + 5 = p3.length := by (have _h := hpp_r5_4.2.1; revert _h; (have _h := hlb_p3; revert _h; (have _h := hpp_r5_5.2.1; revert _h; (have _h := hlb_p4; revert _h; (have _h := hkl19; revert _h; (have _h := hlb_p5; revert _h; (clear * -; intros; omega)))))))
+  have hs3_r5_5 : regValue r5_5 s3.basis = 2 ^ 1 * (15 * (iv_c5 y2 y3 / 2)) := by
+    rw [ho19.2.1, hs2_r4_2, hs2_r5_5, hl_r5_5, F.sev]; exact F.f19
+  have hs3_k19 : RsubKbcKept (ivL2_r4f y0r y1 y2 y3) (ivL2_s y0r y1 y2 y3) k19 s3.basis := by
+    simpa only [hs2_r4_2, hs2_r5_5, F.sev] using ho19.2.2.1
+  have hs3_p6_0 : AllZero p6 s3.basis :=
+    (hs2_p5_0.sub p6 fun w => by (have _h := hkp19 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))).of_frame ho19_fr
+      (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc5 u; revert _h; (have _h := hkp19 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)
+  have hs3_r2_3 : regValue r2_3 s3.basis = iv_c3 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho19_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc5 u; revert _h; (have _h := hkp19 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans hs2_r2_3
+  have hs3_r4_2 : regValue r4_2 s3.basis = ivL2_r4f y0r y1 y2 y3 :=
+    (regValue_congr_frame ho19_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc5 u; revert _h; (have _h := hkp19 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans hs2_r4_2
+  have hs3_k17 : SubKbcKept (ivL2_s y0r y1 y2 y3 / 2) (iv_S1 y0r y1 y2 y3 / 2 ^ 1) false k17 s3.basis :=
+    hs2_k17.congr (fun w hw => (ho19_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc5 u; revert _h; (have _h := hkp19 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)))
+  have hs3_k18 : SubKbcKept (iv_c3 y0r y1 y2 y3) (iv_S2 y0r y1 y2 y3 / 2 ^ 2) false k18 s3.basis :=
+    hs2_k18.congr (fun w hw => (ho19_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc5 u; revert _h; (have _h := hkp19 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)))
+  have hfr3_all : ∀ q, q ∉ (r5_3 ++ r2_2 ++ r4_2 ++ p0) → s3.basis q = s0.basis q := fun q hq =>
+    (ho19_fr q (not_mem_of_count_le (fun u => by (have _h := hc5 u; revert _h; (have _h := hkp19 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hq)).trans (hfr2_all q hq)
+  have hc6 : ∀ w, r5_5.count w + r2_3.count w + r4_2.count w + (keptWires k17).count w + (keptWires k18).count w + (keptWires k19).count w + p6.count w =
+      r5_3.count w + r2_2.count w + r4_2.count w + p0.count w := fun w => by
+    (have _h := hc5 w; revert _h; (have _h := hkp19 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  -- rshiftRelease r5_5 1
+  have hpp_r5_6 := rshiftRelease_perm r5_5 1 p6 (by (have _h := hl_r5_5; revert _h; (clear * -; intros; omega))); rw [he_r5_6] at hpp_r5_6; dsimp only at hpp_r5_6
+  have hl_r5_6 : r5_6.length = 133 := by (have _h := hpp_r5_6.1; revert _h; (have _h := hl_r5_5; revert _h; (clear * -; intros; omega)))
+  have hlb_p7 : 71 ≤ p7.length := by (have _h := hpp_r5_6.2.1; revert _h; (have _h := hlb_p6; revert _h; (clear * -; intros; omega)))
+  have hc7 : ∀ w, r5_6.count w + r2_3.count w + r4_2.count w + (keptWires k17).count w + (keptWires k18).count w + (keptWires k19).count w + p7.count w =
+      r5_3.count w + r2_2.count w + r4_2.count w + p0.count w := fun w => by
+    (have _h := hc6 w; revert _h; (have _h := hpp_r5_6.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  obtain ⟨hv1_r5_6, hs3_p7_0⟩ := rshiftRelease_val_allZero he_r5_6 (by rw [hs3_r5_5]; exact (l2_rsh 1 _).1) hs3_p6_0
+  have hs3_r5_6 : regValue r5_6 s3.basis = 15 * (iv_c5 y2 y3 / 2) := by rw [hv1_r5_6, hs3_r5_5]; exact (l2_rsh 1 _).2
+  -- shrinkTop r5_6 1
+  have hpp_r5_7 := shrinkTop_perm r5_6 1 p7 (by (have _h := hl_r5_6; revert _h; (clear * -; intros; omega))); rw [he_r5_7] at hpp_r5_7; dsimp only at hpp_r5_7
+  have hl_r5_7 : r5_7.length = 132 := by (have _h := hpp_r5_7.1; revert _h; (have _h := hl_r5_6; revert _h; (clear * -; intros; omega)))
+  have hlb_p8 : 72 ≤ p8.length := by (have _h := hpp_r5_7.2.1; revert _h; (have _h := hlb_p7; revert _h; (clear * -; intros; omega)))
+  have hc8 : ∀ w, r5_7.count w + r2_3.count w + r4_2.count w + (keptWires k17).count w + (keptWires k18).count w + (keptWires k19).count w + p8.count w =
+      r5_3.count w + r2_2.count w + r4_2.count w + p0.count w := fun w => by
+    (have _h := hc7 w; revert _h; (have _h := hpp_r5_7.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  obtain ⟨hv1_r5_7, hs3_p8_0⟩ := shrinkTop_val_allZero he_r5_7 (by (have _h := hl_r5_6; revert _h; (clear * -; intros; omega)))
+    (by rw [hs3_r5_6, hl_r5_6]; exact F.l19) hs3_p7_0
+  have hs3_r5_7 : regValue r5_7 s3.basis = 15 * (iv_c5 y2 y3 / 2) := hv1_r5_7.trans hs3_r5_6
+  -- Op20: div15 on r5_7
+  have hk120 : k20.length ≤ 1 := by
+    have h := exactDiv15KBC_kept_le_one r5_7 p8 (by (have _h := hl_r5_7; revert _h; (clear * -; intros; omega))) (by (have _h := hlb_p8; revert _h; (clear * -; intros; omega))) (by (have _h := hl_r5_7; revert _h; (have _h := hlb_p8; revert _h; (clear * -; intros; omega))))
+    rw [h20] at h; exact h
+  have ho20 := exactDiv15KBC_spec r5_7 p8
+    (nodup_of_count_le hnd fun w => by (have _h := hc8 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by (have _h := hl_r5_7; revert _h; (clear * -; intros; omega))) (le_kbcCap_of_le_two_mul (by (have _h := hl_r5_7; revert _h; (have _h := hlb_p8; revert _h; (clear * -; intros; omega))))) s3 mt4 hs3_p8_0
+  rw [h20] at ho20; dsimp only at ho20
+  obtain ⟨s4, hs4_eq⟩ : ∃ z, run q20 mt4 s3 = z := ⟨_, rfl⟩
+  rw [hs4_eq] at ho20 ⊢; clear hs4_eq
+  have ho20_fr : ∀ q, q ∉ r5_7 ++ keptWires k20 → s4.basis q = s3.basis q := ho20.2.2.2.2.2
+  have hkp20 : ∀ w, (keptWires k20).count w + p9.count w = p8.count w := fun w => by (have _h := ho20.2.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hkl20 : k20.length + p9.length = p8.length := l2_perm_len_kept ho20.2.2.2.2.1
+  have hlay20 : KbcLayout 0 132 p9.length k20 := by have h := ho20.2.2.2.1; rw [hl_r5_7] at h; exact h
+  have hlb_p9 : 71 ≤ p9.length := by (have _h := hkl20; revert _h; (have _h := hk120; revert _h; (have _h := hlb_p8; revert _h; (clear * -; intros; omega))))
+  have hav20 : p9.length + k20.length = p6.length + 2 := by (have _h := hpp_r5_6.2.1; revert _h; (have _h := hlb_p6; revert _h; (have _h := hpp_r5_7.2.1; revert _h; (have _h := hlb_p7; revert _h; (have _h := hkl20; revert _h; (have _h := hlb_p8; revert _h; (clear * -; intros; omega)))))))
+  have hdq20 : (15 * regValue r5_7 s4.basis) % 2 ^ 132 = 15 * (iv_c5 y2 y3 / 2) := by
+    have h := ho20.2.1; rw [hl_r5_7, hs3_r5_7] at h; exact h
+  have hs4_r5_7 : regValue r5_7 s4.basis = iv_c5 y2 y3 / 2 :=
+    l2_mul_mod_unique 15 132 _ _ (by norm_num) (by have h := regValue_lt r5_7 s4.basis; rwa [hl_r5_7] at h) F.l19 hdq20
+  have hs4_k20 : Div2km1Kept 4 (iv_c5 y2 y3 / 2) k20 s4.basis := by rw [← hs4_r5_7]; exact ho20.2.2.1
+  have hs4_p9_0 : AllZero p9 s4.basis :=
+    (hs3_p8_0.sub p9 fun w => by (have _h := hkp20 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))).of_frame ho20_fr
+      (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc8 u; revert _h; (have _h := hkp20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)
+  have hs4_r2_3 : regValue r2_3 s4.basis = iv_c3 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho20_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc8 u; revert _h; (have _h := hkp20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans hs3_r2_3
+  have hs4_r4_2 : regValue r4_2 s4.basis = ivL2_r4f y0r y1 y2 y3 :=
+    (regValue_congr_frame ho20_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc8 u; revert _h; (have _h := hkp20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans hs3_r4_2
+  have hs4_k17 : SubKbcKept (ivL2_s y0r y1 y2 y3 / 2) (iv_S1 y0r y1 y2 y3 / 2 ^ 1) false k17 s4.basis :=
+    hs3_k17.congr (fun w hw => (ho20_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc8 u; revert _h; (have _h := hkp20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)))
+  have hs4_k18 : SubKbcKept (iv_c3 y0r y1 y2 y3) (iv_S2 y0r y1 y2 y3 / 2 ^ 2) false k18 s4.basis :=
+    hs3_k18.congr (fun w hw => (ho20_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc8 u; revert _h; (have _h := hkp20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)))
+  have hs4_k19 : RsubKbcKept (ivL2_r4f y0r y1 y2 y3) (ivL2_s y0r y1 y2 y3) k19 s4.basis :=
+    hs3_k19.congr (fun w hw => (ho20_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc8 u; revert _h; (have _h := hkp20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)))
+  have hfr4_all : ∀ q, q ∉ (r5_3 ++ r2_2 ++ r4_2 ++ p0) → s4.basis q = s0.basis q := fun q hq =>
+    (ho20_fr q (not_mem_of_count_le (fun u => by (have _h := hc8 u; revert _h; (have _h := hkp20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hq)).trans (hfr3_all q hq)
+  have hc9 : ∀ w, r5_7.count w + r2_3.count w + r4_2.count w + (keptWires k17).count w + (keptWires k18).count w + (keptWires k19).count w + (keptWires k20).count w + p9.count w =
+      r5_3.count w + r2_2.count w + r4_2.count w + p0.count w := fun w => by
+    (have _h := hc8 w; revert _h; (have _h := hkp20 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  -- shrinkTop r5_7 4
+  have hpp_r5_8 := shrinkTop_perm r5_7 4 p9 (by (have _h := hl_r5_7; revert _h; (clear * -; intros; omega))); rw [he_r5_8] at hpp_r5_8; dsimp only at hpp_r5_8
+  have hl_r5_8 : r5_8.length = 128 := by (have _h := hpp_r5_8.1; revert _h; (have _h := hl_r5_7; revert _h; (clear * -; intros; omega)))
+  have hlb_p10 : 75 ≤ p10.length := by (have _h := hpp_r5_8.2.1; revert _h; (have _h := hlb_p9; revert _h; (clear * -; intros; omega)))
+  have hc10 : ∀ w, r5_8.count w + r2_3.count w + r4_2.count w + (keptWires k17).count w + (keptWires k18).count w + (keptWires k19).count w + (keptWires k20).count w + p10.count w =
+      r5_3.count w + r2_2.count w + r4_2.count w + p0.count w := fun w => by
+    (have _h := hc9 w; revert _h; (have _h := hpp_r5_8.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  obtain ⟨hv1_r5_8, hs4_p10_0⟩ := shrinkTop_val_allZero he_r5_8 (by (have _h := hl_r5_7; revert _h; (clear * -; intros; omega)))
+    (by rw [hs4_r5_7, hl_r5_7]; exact F.l20) hs4_p9_0
+  have hs4_r5_8 : regValue r5_8 s4.basis = iv_c5 y2 y3 / 2 := hv1_r5_8.trans hs4_r5_7
+  -- Op21: sub on (r4_2.drop 5)
+  have hdl21 : (r4_2.drop 5).length = 129 := by simp [hl_r4_2]
+  have hdv21 : regValue (r4_2.drop 5) s4.basis = ivL2_r4f y0r y1 y2 y3 / 2 ^ 5 := by rw [regValue_drop_eq, hs4_r4_2]
+  have hk121 : k21.length ≤ 1 := by
+    have h := subKBC_kept_le_one r5_8 (r4_2.drop 5) none none p10 (by (have _h := hdl21; revert _h; (clear * -; intros; omega))) (by (have _h := hlb_p10; revert _h; (clear * -; intros; omega))) (by (have _h := hdl21; revert _h; (have _h := hlb_p10; revert _h; (clear * -; intros; omega))))
+    rw [h21] at h; exact h
+  have ho21 := subKBC_spec r5_8 (r4_2.drop 5) none none p10
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hc10 w; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r4_2 5 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))
+    (by (have _h := hdl21; revert _h; (clear * -; intros; omega))) (by (have _h := hl_r5_8; revert _h; (have _h := hdl21; revert _h; (clear * -; intros; omega)))) (le_kbcCap_of_le_two_mul (by (have _h := hdl21; revert _h; (have _h := hlb_p10; revert _h; (clear * -; intros; omega))))) s4 mt5 hs4_p10_0
+  rw [h21] at ho21; dsimp only at ho21
+  obtain ⟨s5, hs5_eq⟩ : ∃ z, run q21 mt5 s4 = z := ⟨_, rfl⟩
+  rw [hs5_eq] at ho21 ⊢; clear hs5_eq
+  have ho21_fr : ∀ q, q ∉ (r4_2.drop 5) ++ keptWires k21 → s5.basis q = s4.basis q := fun q hq =>
+    ho21.2.2.2.2.2.2 q (by simpa [W4_Toom4_Sem.optL_none] using hq)
+  have hkp21 : ∀ w, (keptWires k21).count w + p11.count w = p10.count w := fun w => by (have _h := ho21.2.2.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hkl21 : k21.length + p11.length = p10.length := l2_perm_len_kept ho21.2.2.2.2.2.1
+  have hlay21 : KbcLayout 0 129 p11.length k21 := by have h := ho21.2.2.2.2.1; rw [hdl21] at h; exact h
+  have hlb_p11 : 74 ≤ p11.length := by (have _h := hkl21; revert _h; (have _h := hk121; revert _h; (have _h := hlb_p10; revert _h; (clear * -; intros; omega))))
+  have hav21 : p11.length + k21.length = p9.length + 4 := by (have _h := hpp_r5_8.2.1; revert _h; (have _h := hlb_p9; revert _h; (have _h := hkl21; revert _h; (have _h := hlb_p10; revert _h; (clear * -; intros; omega)))))
+  have hs5_r4_2 : regValue r4_2 s5.basis = 2 ^ 1 * (iv_c1 y0r y1 / 2) := by
+    rw [regValue_drop_update (r := r4_2) (k := 5) (b1 := s4.basis) (b2 := s5.basis) (by (have _h := hl_r4_2; revert _h; (clear * -; intros; omega)))
+      (fun w hw => ho21_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := l2_count_take_drop r4_2 5 u; revert _h; (have _h := hc10 u; revert _h; (have _h := hkp21 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)),
+      hs4_r4_2, ho21.2.1, hdv21, hs4_r5_8, hdl21, optBit_none, Bool.toNat_false, Nat.add_zero]
+    exact F.f21
+  have hs5_k21 : SubKbcKept (iv_c5 y2 y3 / 2) (ivL2_r4f y0r y1 y2 y3 / 2 ^ 5) false k21 s5.basis := by
+    simpa only [hs4_r5_8, hdv21, optBit_none] using ho21.2.2.2.1
+  have hs5_p11_0 : AllZero p11 s5.basis :=
+    (hs4_p10_0.sub p11 fun w => by (have _h := hkp21 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))).of_frame ho21_fr
+      (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc10 u; revert _h; (have _h := hkp21 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r4_2 5 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)
+  have hs5_r5_8 : regValue r5_8 s5.basis = iv_c5 y2 y3 / 2 :=
+    (regValue_congr_frame ho21_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc10 u; revert _h; (have _h := hkp21 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r4_2 5 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)).trans hs4_r5_8
+  have hs5_r2_3 : regValue r2_3 s5.basis = iv_c3 y0r y1 y2 y3 :=
+    (regValue_congr_frame ho21_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc10 u; revert _h; (have _h := hkp21 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r4_2 5 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)).trans hs4_r2_3
+  have hs5_k17 : SubKbcKept (ivL2_s y0r y1 y2 y3 / 2) (iv_S1 y0r y1 y2 y3 / 2 ^ 1) false k17 s5.basis :=
+    hs4_k17.congr (fun w hw => (ho21_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc10 u; revert _h; (have _h := hkp21 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r4_2 5 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)))
+  have hs5_k18 : SubKbcKept (iv_c3 y0r y1 y2 y3) (iv_S2 y0r y1 y2 y3 / 2 ^ 2) false k18 s5.basis :=
+    hs4_k18.congr (fun w hw => (ho21_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc10 u; revert _h; (have _h := hkp21 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r4_2 5 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)))
+  have hs5_k19 : RsubKbcKept (ivL2_r4f y0r y1 y2 y3) (ivL2_s y0r y1 y2 y3) k19 s5.basis :=
+    hs4_k19.congr (fun w hw => (ho21_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc10 u; revert _h; (have _h := hkp21 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r4_2 5 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)))
+  have hs5_k20 : Div2km1Kept 4 (iv_c5 y2 y3 / 2) k20 s5.basis :=
+    hs4_k20.congr (fun w hw => (ho21_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc10 u; revert _h; (have _h := hkp21 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r4_2 5 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)).symm)
+  have hfr5_all : ∀ q, q ∉ (r5_3 ++ r2_2 ++ r4_2 ++ p0) → s5.basis q = s0.basis q := fun q hq =>
+    (ho21_fr q (not_mem_of_count_le (fun u => by (have _h := hc10 u; revert _h; (have _h := hkp21 u; revert _h; (have _h := W4_Toom4_Sem.count_drop_le r4_2 5 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hq)).trans (hfr4_all q hq)
+  have hc11 : ∀ w, r5_8.count w + r2_3.count w + r4_2.count w + (keptWires k17).count w + (keptWires k18).count w + (keptWires k19).count w + (keptWires k20).count w + (keptWires k21).count w + p11.count w =
+      r5_3.count w + r2_2.count w + r4_2.count w + p0.count w := fun w => by
+    (have _h := hc10 w; revert _h; (have _h := hkp21 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  -- shrinkTop r4_2 5
+  have hpp_r4_3 := shrinkTop_perm r4_2 5 p11 (by (have _h := hl_r4_2; revert _h; (clear * -; intros; omega))); rw [he_r4_3] at hpp_r4_3; dsimp only at hpp_r4_3
+  have hl_r4_3 : r4_3.length = 129 := by (have _h := hpp_r4_3.1; revert _h; (have _h := hl_r4_2; revert _h; (clear * -; intros; omega)))
+  have hlb_p12 : 79 ≤ p12.length := by (have _h := hpp_r4_3.2.1; revert _h; (have _h := hlb_p11; revert _h; (clear * -; intros; omega)))
+  have hc12 : ∀ w, r5_8.count w + r2_3.count w + r4_3.count w + (keptWires k17).count w + (keptWires k18).count w + (keptWires k19).count w + (keptWires k20).count w + (keptWires k21).count w + p12.count w =
+      r5_3.count w + r2_2.count w + r4_2.count w + p0.count w := fun w => by
+    (have _h := hc11 w; revert _h; (have _h := hpp_r4_3.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  obtain ⟨hv1_r4_3, hs5_p12_0⟩ := shrinkTop_val_allZero he_r4_3 (by (have _h := hl_r4_2; revert _h; (clear * -; intros; omega)))
+    (by rw [hs5_r4_2, hl_r4_2]; exact F.l21) hs5_p11_0
+  have hs5_r4_3 : regValue r4_3 s5.basis = 2 ^ 1 * (iv_c1 y0r y1 / 2) := hv1_r4_3.trans hs5_r4_2
+  -- rshiftRelease r4_3 1
+  have hpp_r4_4 := rshiftRelease_perm r4_3 1 p12 (by (have _h := hl_r4_3; revert _h; (clear * -; intros; omega))); rw [he_r4_4] at hpp_r4_4; dsimp only at hpp_r4_4
+  have hl_r4_4 : r4_4.length = 128 := by (have _h := hpp_r4_4.1; revert _h; (have _h := hl_r4_3; revert _h; (clear * -; intros; omega)))
+  have hlb_p13 : 80 ≤ p13.length := by (have _h := hpp_r4_4.2.1; revert _h; (have _h := hlb_p12; revert _h; (clear * -; intros; omega)))
+  have hc13 : ∀ w, r5_8.count w + r2_3.count w + r4_4.count w + (keptWires k17).count w + (keptWires k18).count w + (keptWires k19).count w + (keptWires k20).count w + (keptWires k21).count w + p13.count w =
+      r5_3.count w + r2_2.count w + r4_2.count w + p0.count w := fun w => by
+    (have _h := hc12 w; revert _h; (have _h := hpp_r4_4.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  obtain ⟨hv1_r4_4, hs5_p13_0⟩ := rshiftRelease_val_allZero he_r4_4 (by rw [hs5_r4_3]; exact (l2_rsh 1 _).1) hs5_p12_0
+  have hs5_r4_4 : regValue r4_4 s5.basis = iv_c1 y0r y1 / 2 := by rw [hv1_r4_4, hs5_r4_3]; exact (l2_rsh 1 _).2
+  have havEnd : p13.length = p11.length + 6 := by (have _h := hpp_r4_3.2.1; revert _h; (have _h := hlb_p11; revert _h; (have _h := hpp_r4_4.2.1; revert _h; (have _h := hlb_p12; revert _h; (clear * -; intros; omega)))))
+  exact ⟨⟨s5, rfl, by rw [ho21.1, ho20.1, ho19.1, ho18.1, ho17.1], hs5_r2_3, hs5_r5_8, hs5_r4_4, hs5_k17, hs5_k18, hs5_k19, hs5_k20, hs5_k21, hs5_p13_0, hfr5_all⟩, hav17, hlay17, hk117, hav18, hlay18, hk118, ho19.2.2.2.1, hav19, hlay19, hk119, hav20, hlay20, hk120, hav21, hlay21, hk121, havEnd, hl_r2_3, hl_r5_8, hl_r4_4, hc13⟩
+
+/-- Post-condition of the forward 21-op interpolation (same shape as the stock `toom4InterpFwd_spec`). -/
+def InterpFwdPostL2 (y3_0 : Wire) (L : LeafRegs) (pool : Pool) (y0r y1 y2 y3 : Nat) (s0 : State) (m : List Bool)
+    (res : Program × InterpRegs × InterpKeptL2 × Pool) : Prop :=
+  W4_Toom4_Sem7a.InterpRegsLen res.2.1 ∧
+  pool.length ≤ res.2.2.2.length ∧
+  List.Perm (W4_Toom4_Sem7a.interpRegsWires res.2.1 ++ interpKeptWiresL2 res.2.2.1 ++ res.2.2.2)
+    (W4_Toom4_Sem7a.leafRegsWires L ++ pool) ∧
+  (run res.1 m s0).phase = s0.phase ∧
+  InterpValues y0r y1 y2 y3 res.2.1 (run res.1 m s0).basis ∧
+  AllZero res.2.2.2 (run res.1 m s0).basis ∧
+  (∃ av : InterpAvL2,
+    InterpAvRelL2 res.2.2.1 res.2.2.2.length av ∧
+    InterpKeptLayoutsL2 res.2.2.1 av ∧
+    InterpKeptBitsL2 y0r y1 y2 y3 res.2.2.1 (run res.1 m s0).basis) ∧
+  ∀ q, q ∉ W4_Toom4_Sem7a.leafRegsWires L ++ pool → (run res.1 m s0).basis q = s0.basis q
+
+theorem toom4InterpFwdL2_spec (y3_0 : Wire) (L : LeafRegs) (pool : Pool)
+    (hnd : ([y3_0] ++ W4_Toom4_Sem7a.leafRegsWires L ++ pool).Nodup)
+    (hL : W4_Toom4_Sem7a.LeafRegsLen L) (hpoolLen : 78 ≤ pool.length)
+    (y0r y1 y2 y3 : Nat) (hy0r : y0r < 2 ^ 63) (hy1 : y1 < 2 ^ 64) (hy2 : y2 < 2 ^ 64) (hy3 : y3 < 2 ^ 64)
+    (s0 : State) (m : List Bool)
+    (hy3_0 : (s0.basis y3_0).toNat = y3 % 2)
+    (hLv : LeafValues y0r y1 y2 y3 L s0.basis)
+    (hpool0 : AllZero pool s0.basis) :
+    let res := toom4InterpFwdL2 y3_0 L pool
+    let I := res.2.1
+    let K := res.2.2.1
+    let p38 := res.2.2.2
+    let out := run res.1 m s0
+    W4_Toom4_Sem7a.InterpRegsLen I ∧
+    pool.length ≤ p38.length ∧
+    List.Perm (W4_Toom4_Sem7a.interpRegsWires I ++ interpKeptWiresL2 K ++ p38) (W4_Toom4_Sem7a.leafRegsWires L ++ pool) ∧
+    out.phase = s0.phase ∧
+    InterpValues y0r y1 y2 y3 I out.basis ∧
+    AllZero p38 out.basis ∧
+    (∃ av : InterpAvL2,
+      InterpAvRelL2 K p38.length av ∧
+      InterpKeptLayoutsL2 K av ∧
+      InterpKeptBitsL2 y0r y1 y2 y3 K out.basis) ∧
+    ∀ q, q ∉ W4_Toom4_Sem7a.leafRegsWires L ++ pool → out.basis q = s0.basis q := by
+  change InterpFwdPostL2 y3_0 L pool y0r y1 y2 y3 s0 m (toom4InterpFwdL2 y3_0 L pool)
+  obtain ⟨hr0_l, hr1_l, hr2_l, hr3_l, hr4_l, hr5_l, hr6_l⟩ := hL
+  obtain ⟨hv0, hv1, hv2, hv3, hv4, hv5, hv6⟩ := hLv
+  have F := interpL2_arith y0r y1 y2 y3 hy0r hy1 hy2 hy3
+  unfold toom4InterpFwdL2
+  dsimp (config := { etaStruct := .none }) only
+  rcases he_r2_1 : grow L.r2 2 pool with ⟨r2_1, p1⟩; dsimp (config := { etaStruct := .none }) only
+  rcases h01 : rsubKBC L.r1 r2_1 p1 with ⟨q01, k01, p2⟩; dsimp (config := { etaStruct := .none }) only
+  rcases he_r2_2 : rshiftRelease r2_1 1 p2 with ⟨r2_2, p3⟩; dsimp (config := { etaStruct := .none }) only
+  rcases he_r4_1 : grow L.r4 1 p3 with ⟨r4_1, p4⟩; dsimp (config := { etaStruct := .none }) only
+  rcases h02 : rsubKBC L.r3 r4_1 p4 with ⟨q02, k02, p5⟩; dsimp (config := { etaStruct := .none }) only
+  rcases he_r4_2 : rshiftRelease r4_1 2 p5 with ⟨r4_2, p6⟩; dsimp (config := { etaStruct := .none }) only
+  rcases ha03 : alloc3 p6 with ⟨w03, za03, zb03, p7⟩; dsimp (config := { etaStruct := .none }) only
+  rcases h03 : subKBC (w03 :: za03 :: zb03 :: L.r0Hi) L.r1 none none p7 with ⟨q03b, k03, p8⟩; dsimp (config := { etaStruct := .none }) only
+  generalize hrl03 : release [w03, za03, zb03] p8 = p9
+  rcases ha04 : alloc1 p9 with ⟨z04, p10⟩; dsimp (config := { etaStruct := .none }) only
+  rcases h04 : subKBC (y3_0 :: z04 :: L.r6Hi) L.r1 none none p10 with ⟨q04, k04, p11⟩; dsimp (config := { etaStruct := .none }) only
+  generalize hrl04 : release1 z04 p11 = p12
+  rcases h05 : subKBC L.r1 (L.r5.drop 4) none none p12 with ⟨q05, k05, p13⟩; dsimp (config := { etaStruct := .none }) only
+  rcases h06 : subKBC r2_2 L.r1 none none p13 with ⟨q06, k06, p14⟩; dsimp (config := { etaStruct := .none }) only
+  rcases he_r1_1 : shrinkTop L.r1 1 p14 with ⟨r1_1, p15⟩; dsimp (config := { etaStruct := .none }) only
+  rcases h07 : subKBC r1_1 (L.r3.drop 2) none none p15 with ⟨q07, k07, p16⟩; dsimp (config := { etaStruct := .none }) only
+  rcases ha08 : alloc1 p16 with ⟨z08, p17⟩; dsimp (config := { etaStruct := .none }) only
+  rcases h08 : subKBC (y3_0 :: z08 :: L.r6Hi) (L.r3.drop 6) none none p17 with ⟨q08, k08, p18⟩; dsimp (config := { etaStruct := .none }) only
+  generalize hrl08 : release1 z08 p18 = p19
+  rcases ha09 : alloc3 p19 with ⟨w09, za09, zb09, p20⟩; dsimp (config := { etaStruct := .none }) only
+  rcases h09 : subKBC (w09 :: za09 :: zb09 :: L.r0Hi) L.r3 none none p20 with ⟨q09b, k09, p21⟩; dsimp (config := { etaStruct := .none }) only
+  generalize hrl09 : release [w09, za09, zb09] p21 = p22
+  rcases he_r3_1 : rshiftRelease L.r3 2 p22 with ⟨r3_1, p23⟩; dsimp (config := { etaStruct := .none }) only
+  rcases h10 : addKBC r3_1 (L.r5.drop 2) none none p23 with ⟨q10, k10, p24⟩; dsimp (config := { etaStruct := .none }) only
+  rcases he_r3_2 : lshiftAlloc r3_1 1 p24 with ⟨r3_2, p25⟩; dsimp (config := { etaStruct := .none }) only
+  rcases h11 : subKBC r4_2 r3_2 none none p25 with ⟨q11, k11, p26⟩; dsimp (config := { etaStruct := .none }) only
+  rcases he_r3_3 : rshiftRelease r3_2 1 p26 with ⟨r3_3, p27⟩; dsimp (config := { etaStruct := .none }) only
+  rcases he_r3_4 : shrinkTop r3_3 2 p27 with ⟨r3_4, p28⟩; dsimp (config := { etaStruct := .none }) only
+  rcases h12 : exactDiv3KBC r3_4 p28 with ⟨q12, k12, p29⟩; dsimp (config := { etaStruct := .none }) only
+  rcases he_r3_5 : shrinkTop r3_4 2 p29 with ⟨r3_5, p30⟩; dsimp (config := { etaStruct := .none }) only
+  rcases h13 : subKBC r3_5 r1_1 none none p30 with ⟨q13, k13, p31⟩; dsimp (config := { etaStruct := .none }) only
+  rcases he_r1_2 : shrinkTop r1_1 1 p31 with ⟨r1_2, p32⟩; dsimp (config := { etaStruct := .none }) only
+  rcases ha14 : alloc1 p32 with ⟨z14, p33⟩; dsimp (config := { etaStruct := .none }) only
+  rcases h14 : subKBC (y3_0 :: z14 :: L.r6Hi) L.r5 none none p33 with ⟨q14, k14, p34⟩; dsimp (config := { etaStruct := .none }) only
+  generalize hrl14 : release1 z14 p34 = p35
+  rcases ha15 : alloc3 p35 with ⟨w15, za15, zb15, p36⟩; dsimp (config := { etaStruct := .none }) only
+  rcases h15 : subKBC (w15 :: za15 :: zb15 :: L.r0Hi) (L.r5.drop 6) none none p36 with ⟨q15b, k15, p37⟩; dsimp (config := { etaStruct := .none }) only
+  generalize hrl15 : release [w15, za15, zb15] p37 = p38
+  rcases he_r5_1 : rshiftRelease L.r5 2 p38 with ⟨r5_1, p39⟩; dsimp (config := { etaStruct := .none }) only
+  rcases he_r5_2 : shrinkTop r5_1 1 p39 with ⟨r5_2, p40⟩; dsimp (config := { etaStruct := .none }) only
+  rcases h16 : exactDiv9KBC r5_2 p40 with ⟨q16, k16, p41⟩; dsimp (config := { etaStruct := .none }) only
+  rcases he_r5_3 : shrinkTop r5_2 4 p41 with ⟨r5_3, p42⟩; dsimp (config := { etaStruct := .none }) only
+  rcases h17 : subKBC r5_3 (r2_2.drop 1) none none p42 with ⟨q17, k17, p43⟩; dsimp (config := { etaStruct := .none }) only
+  rcases he_r2_3 : shrinkTop r2_2 1 p43 with ⟨r2_3, p44⟩; dsimp (config := { etaStruct := .none }) only
+  rcases h18 : subKBC r2_3 (r4_2.drop 2) none none p44 with ⟨q18, k18, p45⟩; dsimp (config := { etaStruct := .none }) only
+  rcases he_r5_4 : lshiftAlloc r5_3 1 p45 with ⟨r5_4, p46⟩; dsimp (config := { etaStruct := .none }) only
+  rcases he_r5_5 : grow r5_4 4 p46 with ⟨r5_5, p47⟩; dsimp (config := { etaStruct := .none }) only
+  rcases h19 : rsubKBC r4_2 r5_5 p47 with ⟨q19, k19, p48⟩; dsimp (config := { etaStruct := .none }) only
+  rcases he_r5_6 : rshiftRelease r5_5 1 p48 with ⟨r5_6, p49⟩; dsimp (config := { etaStruct := .none }) only
+  rcases he_r5_7 : shrinkTop r5_6 1 p49 with ⟨r5_7, p50⟩; dsimp (config := { etaStruct := .none }) only
+  rcases h20 : exactDiv15KBC r5_7 p50 with ⟨q20, k20, p51⟩; dsimp (config := { etaStruct := .none }) only
+  rcases he_r5_8 : shrinkTop r5_7 4 p51 with ⟨r5_8, p52⟩; dsimp (config := { etaStruct := .none }) only
+  rcases h21 : subKBC r5_8 (r4_2.drop 5) none none p52 with ⟨q21, k21, p53⟩; dsimp (config := { etaStruct := .none }) only
+  rcases he_r4_3 : shrinkTop r4_2 5 p53 with ⟨r4_3, p54⟩; dsimp (config := { etaStruct := .none }) only
+  rcases he_r4_4 : rshiftRelease r4_3 1 p54 with ⟨r4_4, p55⟩; dsimp (config := { etaStruct := .none }) only
+  unfold InterpFwdPostL2
+  dsimp (config := { etaStruct := .none }) only
+  have hprog : q01 ++ q02 ++ ([.X w03] ++ q03b ++ [.X w03]) ++ q04 ++ q05 ++ q06 ++ q07 ++ q08 ++ ([.X w09] ++ q09b ++ [.X w09]) ++ q10 ++ q11 ++ q12 ++ q13 ++ q14 ++ ([.X w15] ++ q15b ++ [.X w15]) ++ q16 ++ q17 ++ q18 ++ q19 ++ q20 ++ q21 =
+      (q01 ++ q02 ++ ([.X w03] ++ q03b ++ [.X w03]) ++ q04 ++ q05 ++ q06) ++ (q07 ++ q08 ++ ([.X w09] ++ q09b ++ [.X w09]) ++ q10 ++ q11) ++ (q12 ++ q13 ++ q14 ++ ([.X w15] ++ q15b ++ [.X w15]) ++ q16) ++ (q17 ++ q18 ++ q19 ++ q20 ++ q21) := by simp only [List.append_assoc]
+  rw [hprog]
+  obtain ⟨mx3, mB4, hr⟩ := run_append2 _ _ m s0; rw [hr]; clear hr
+  obtain ⟨mx2, mB3, hr⟩ := run_append2 _ _ mx3 s0; rw [hr]; clear hr
+  obtain ⟨mB1, mB2, hr⟩ := run_append2 _ _ mx2 s0; rw [hr]; clear hr
+  have hLw : ∀ w, (W4_Toom4_Sem7a.leafRegsWires L).count w = L.r0Hi.count w + L.r1.count w + L.r2.count w + L.r3.count w +
+      L.r4.count w + L.r5.count w + L.r6Hi.count w := fun w => by
+    simp only [W4_Toom4_Sem7a.leafRegsWires, List.count_append]
+  -- ===== B1
+  have hndB1 : ([y3_0] ++ L.r6Hi ++ L.r0Hi ++ L.r1 ++ L.r2 ++ L.r3 ++ L.r4 ++ L.r5 ++ pool).Nodup := nodup_of_count_le hnd fun w => by
+    (have _h := hLw w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hlbB1 : 78 ≤ pool.length := by (have _h := hpoolLen; revert _h; (clear * -; intros; omega))
+  obtain ⟨⟨sB1, hrunB1, hphB1, hvalB1_r1_1, hvalB1_r2_2, hvalB1_r3, hvalB1_r4_2, hvalB1_r5, hkbB1_k01, hkbB1_k02, hkbB1_k03, hkbB1_k04, hkbB1_k05, hkbB1_k06, hzB1, hfrB1⟩, hexB1_0, hexB1_1, hexB1_2, hexB1_3, hexB1_4, hexB1_5, hexB1_6, hexB1_7, hexB1_8, hexB1_9, hexB1_10, hexB1_11, hexB1_12, hexB1_13, hexB1_14, hexB1_15, hexB1_16, hexB1_17, hexB1_18, hexB1_19, hexB1_20, hexB1_21, hexB1_22, hexB1_23, hexB1_24, hexB1_25, hexB1_26⟩ :=
+    interpFwdL2_B1 y3_0 L.r0Hi L.r6Hi L.r1 L.r2 L.r3 L.r4 L.r5 pool r2_1 r2_2 r4_1 r4_2 r1_1 w03 za03 zb03 z04 p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 q01 q02 q03b q04 q05 q06 k01 k02 k03 k04 k05 k06 hndB1 hr0_l hr6_l hr1_l hr2_l hr3_l hr4_l hr5_l hlbB1 he_r2_1 h01 he_r2_2 he_r4_1 h02 he_r4_2 ha03 h03 hrl03 ha04 h04 hrl04 h05 h06 he_r1_1 y0r y1 y2 y3 hy3 F s0 mB1 hy3_0 hv0 hv6 hv1 hv2 hv3 hv4 hv5 hpool0
+  rw [hrunB1]
+  have hlen_r1_1 : r1_1.length = 131 := hexB1_21
+  have hlen_r2_2 : r2_2.length = 131 := hexB1_22
+  have hlen_r3 : L.r3.length = 136 := hexB1_23
+  have hlen_r4_2 : r4_2.length = 134 := hexB1_24
+  have hlen_r5 : L.r5.length = 136 := hexB1_25
+  have hy3_B1 : (sB1.basis y3_0).toNat = y3 % 2 := by
+    rw [hfrB1 y3_0 (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) (by simp : y3_0 ∈ [y3_0])), hy3_0]
+  have hv0_B1 : regValue L.r0Hi sB1.basis = (y0r * y0r + y0r) / 2 :=
+    (regValue_congr (fun w hw => hfrB1 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw))).trans hv0
+  have hv6_B1 : regValue L.r6Hi sB1.basis = (y3 * y3) / 4 :=
+    (regValue_congr (fun w hw => hfrB1 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw))).trans hv6
+  -- ===== B2
+  have hndB2 : ([y3_0] ++ L.r6Hi ++ L.r0Hi ++ L.r3 ++ r1_1 ++ r4_2 ++ L.r5 ++ p15).Nodup := nodup_of_count_le hnd fun w => by
+    (have _h := hLw w; revert _h; (have _h := hexB1_26 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hlbB2 : 73 ≤ p15.length := by (have _h := hpoolLen; revert _h; (have _h := hexB1_0; revert _h; (have _h := hexB1_1; revert _h; (have _h := hexB1_2; revert _h; (have _h := hexB1_3; revert _h; (have _h := hexB1_4; revert _h; (have _h := hexB1_5; revert _h; (have _h := hexB1_6; revert _h; (have _h := hexB1_7; revert _h; (have _h := hexB1_8; revert _h; (have _h := hexB1_9; revert _h; (have _h := hexB1_10; revert _h; (have _h := hexB1_11; revert _h; (have _h := hexB1_12; revert _h; (have _h := hexB1_13; revert _h; (have _h := hexB1_14; revert _h; (have _h := hexB1_15; revert _h; (have _h := hexB1_16; revert _h; (have _h := hexB1_17; revert _h; (have _h := hexB1_18; revert _h; (have _h := hexB1_19; revert _h; (have _h := hexB1_20; revert _h; (clear * -; intros; omega)))))))))))))))))))))))
+  obtain ⟨⟨sB2, hrunB2, hphB2, hvalB2_r3_4, hvalB2_r1_1, hvalB2_r4_2, hvalB2_r5, hkbB2_k07, hkbB2_k08, hkbB2_k09, hkbB2_k10, hkbB2_k11, hzB2, hfrB2⟩, hexB2_0, hexB2_1, hexB2_2, hexB2_3, hexB2_4, hexB2_5, hexB2_6, hexB2_7, hexB2_8, hexB2_9, hexB2_10, hexB2_11, hexB2_12, hexB2_13, hexB2_14, hexB2_15, hexB2_16, hexB2_17, hexB2_18, hexB2_19, hexB2_20⟩ :=
+    interpFwdL2_B2 y3_0 L.r0Hi L.r6Hi L.r3 r1_1 r4_2 L.r5 p15 r3_1 r3_2 r3_3 r3_4 z08 w09 za09 zb09 p16 p17 p18 p19 p20 p21 p22 p23 p24 p25 p26 p27 p28 q07 q08 q09b q10 q11 k07 k08 k09 k10 k11 hndB2 hr0_l hr6_l hr3_l hlen_r1_1 hlen_r4_2 hr5_l hlbB2 h07 ha08 h08 hrl08 ha09 h09 hrl09 he_r3_1 h10 he_r3_2 h11 he_r3_3 he_r3_4 y0r y1 y2 y3 hy3 F sB1 mB2 hy3_B1 hv0_B1 hv6_B1 hvalB1_r3 hvalB1_r1_1 hvalB1_r4_2 hvalB1_r5 hzB1
+  rw [hrunB2]
+  have hlen_r3_4 : r3_4.length = 132 := hexB2_16
+  have hlen_r1_1 : r1_1.length = 131 := hexB2_17
+  have hlen_r4_2 : r4_2.length = 134 := hexB2_18
+  have hlen_r5 : L.r5.length = 136 := hexB2_19
+  have hcB2_r2_2 : regValue r2_2 sB2.basis = iv_S1 y0r y1 y2 y3 :=
+    (regValue_congr (fun w hw => hfrB2 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw))).trans hvalB1_r2_2
+  have hckB2_k01 : RsubKbcKept (iv_r1 y0r y1 y2 y3) (iv_r2 y0r y1 y2 y3) k01 sB2.basis :=
+    hkbB1_k01.congr (fun w hw => (hfrB2 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)))
+  have hckB2_k02 : RsubKbcKept (iv_r3 y0r y1 y2 y3) (iv_r4 y0r y1 y2 y3) k02 sB2.basis :=
+    hkbB1_k02.congr (fun w hw => (hfrB2 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)))
+  have hckB2_k03 : SubKbcKept (iv_c0 y0r) (iv_r1 y0r y1 y2 y3) false k03 sB2.basis :=
+    hkbB1_k03.congr (fun w hw => (hfrB2 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)))
+  have hckB2_k04 : SubKbcKept (iv_c6 y3) (ivL2_a3 y0r y1 y2 y3) false k04 sB2.basis :=
+    hkbB1_k04.congr (fun w hw => (hfrB2 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)))
+  have hckB2_k05 : SubKbcKept (ivL2_a4 y0r y1 y2 y3) (iv_r5 y0r y1 y2 y3 / 2 ^ 4) false k05 sB2.basis :=
+    hkbB1_k05.congr (fun w hw => (hfrB2 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)))
+  have hckB2_k06 : SubKbcKept (iv_S1 y0r y1 y2 y3) (ivL2_a4 y0r y1 y2 y3) false k06 sB2.basis :=
+    hkbB1_k06.congr (fun w hw => (hfrB2 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw)))
+  have hy3_B2 : (sB2.basis y3_0).toNat = y3 % 2 := by
+    rw [hfrB2 y3_0 (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) (by simp : y3_0 ∈ [y3_0])), hy3_B1]
+  have hv0_B2 : regValue L.r0Hi sB2.basis = (y0r * y0r + y0r) / 2 :=
+    (regValue_congr (fun w hw => hfrB2 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw))).trans hv0_B1
+  have hv6_B2 : regValue L.r6Hi sB2.basis = (y3 * y3) / 4 :=
+    (regValue_congr (fun w hw => hfrB2 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hw))).trans hv6_B1
+  -- ===== B3
+  have hndB3 : ([y3_0] ++ L.r6Hi ++ L.r0Hi ++ r3_4 ++ r1_1 ++ L.r5 ++ p28).Nodup := nodup_of_count_le hnd fun w => by
+    (have _h := hLw w; revert _h; (have _h := hexB1_26 w; revert _h; (have _h := hexB2_20 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))
+  have hlbB3 : 72 ≤ p28.length := by (have _h := hpoolLen; revert _h; (have _h := hexB1_0; revert _h; (have _h := hexB1_1; revert _h; (have _h := hexB1_2; revert _h; (have _h := hexB1_3; revert _h; (have _h := hexB1_4; revert _h; (have _h := hexB1_5; revert _h; (have _h := hexB1_6; revert _h; (have _h := hexB1_7; revert _h; (have _h := hexB1_8; revert _h; (have _h := hexB1_9; revert _h; (have _h := hexB1_10; revert _h; (have _h := hexB1_11; revert _h; (have _h := hexB1_12; revert _h; (have _h := hexB1_13; revert _h; (have _h := hexB1_14; revert _h; (have _h := hexB1_15; revert _h; (have _h := hexB1_16; revert _h; (have _h := hexB1_17; revert _h; (have _h := hexB1_18; revert _h; (have _h := hexB1_19; revert _h; (have _h := hexB1_20; revert _h; (have _h := hexB2_0; revert _h; (have _h := hexB2_1; revert _h; (have _h := hexB2_2; revert _h; (have _h := hexB2_3; revert _h; (have _h := hexB2_4; revert _h; (have _h := hexB2_5; revert _h; (have _h := hexB2_6; revert _h; (have _h := hexB2_7; revert _h; (have _h := hexB2_8; revert _h; (have _h := hexB2_9; revert _h; (have _h := hexB2_10; revert _h; (have _h := hexB2_11; revert _h; (have _h := hexB2_12; revert _h; (have _h := hexB2_13; revert _h; (have _h := hexB2_14; revert _h; (have _h := hexB2_15; revert _h; (clear * -; intros; omega)))))))))))))))))))))))))))))))))))))))
+  obtain ⟨⟨sB3, hrunB3, hphB3, hvalB3_r3_5, hvalB3_r1_2, hvalB3_r5_3, hkbB3_k12, hkbB3_k13, hkbB3_k14, hkbB3_k15, hkbB3_k16, hzB3, hfrB3⟩, hexB3_0, hexB3_1, hexB3_2, hexB3_3, hexB3_4, hexB3_5, hexB3_6, hexB3_7, hexB3_8, hexB3_9, hexB3_10, hexB3_11, hexB3_12, hexB3_13, hexB3_14, hexB3_15, hexB3_16, hexB3_17, hexB3_18, hexB3_19⟩ :=
+    interpFwdL2_B3 y3_0 L.r0Hi L.r6Hi r3_4 r1_1 L.r5 p28 r3_5 r1_2 r5_1 r5_2 r5_3 z14 w15 za15 zb15 p29 p30 p31 p32 p33 p34 p35 p36 p37 p38 p39 p40 p41 p42 q12 q13 q14 q15b q16 k12 k13 k14 k15 k16 hndB3 hr0_l hr6_l hlen_r3_4 hlen_r1_1 hr5_l hlbB3 h12 he_r3_5 h13 he_r1_2 ha14 h14 hrl14 ha15 h15 hrl15 he_r5_1 he_r5_2 h16 he_r5_3 y0r y1 y2 y3 hy3 F sB2 mB3 hy3_B2 hv0_B2 hv6_B2 hvalB2_r3_4 hvalB2_r1_1 hvalB2_r5 hzB2
+  rw [hrunB3]
+  have hlen_r3_5 : r3_5.length = 130 := hexB3_16
+  have hlen_r1_2 : r1_2.length = 130 := hexB3_17
+  have hlen_r5_3 : r5_3.length = 129 := hexB3_18
+  have hcB3_r2_2 : regValue r2_2 sB3.basis = iv_S1 y0r y1 y2 y3 :=
+    (regValue_congr (fun w hw => hfrB3 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))) hw))).trans hcB2_r2_2
+  have hcB3_r4_2 : regValue r4_2 sB3.basis = iv_S2 y0r y1 y2 y3 :=
+    (regValue_congr (fun w hw => hfrB3 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))) hw))).trans hvalB2_r4_2
+  have hckB3_k01 : RsubKbcKept (iv_r1 y0r y1 y2 y3) (iv_r2 y0r y1 y2 y3) k01 sB3.basis :=
+    hckB2_k01.congr (fun w hw => (hfrB3 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))) hw)))
+  have hckB3_k02 : RsubKbcKept (iv_r3 y0r y1 y2 y3) (iv_r4 y0r y1 y2 y3) k02 sB3.basis :=
+    hckB2_k02.congr (fun w hw => (hfrB3 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))) hw)))
+  have hckB3_k03 : SubKbcKept (iv_c0 y0r) (iv_r1 y0r y1 y2 y3) false k03 sB3.basis :=
+    hckB2_k03.congr (fun w hw => (hfrB3 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))) hw)))
+  have hckB3_k04 : SubKbcKept (iv_c6 y3) (ivL2_a3 y0r y1 y2 y3) false k04 sB3.basis :=
+    hckB2_k04.congr (fun w hw => (hfrB3 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))) hw)))
+  have hckB3_k05 : SubKbcKept (ivL2_a4 y0r y1 y2 y3) (iv_r5 y0r y1 y2 y3 / 2 ^ 4) false k05 sB3.basis :=
+    hckB2_k05.congr (fun w hw => (hfrB3 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))) hw)))
+  have hckB3_k06 : SubKbcKept (iv_S1 y0r y1 y2 y3) (ivL2_a4 y0r y1 y2 y3) false k06 sB3.basis :=
+    hckB2_k06.congr (fun w hw => (hfrB3 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))) hw)))
+  have hckB3_k07 : SubKbcKept (ivL2_e1 y0r y1 y2 y3) (iv_r3 y0r y1 y2 y3 / 2 ^ 2) false k07 sB3.basis :=
+    hkbB2_k07.congr (fun w hw => (hfrB3 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))) hw)))
+  have hckB3_k08 : SubKbcKept (iv_c6 y3) (ivL2_b7 y0r y1 y2 y3 / 2 ^ 6) false k08 sB3.basis :=
+    hkbB2_k08.congr (fun w hw => (hfrB3 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))) hw)))
+  have hckB3_k09 : SubKbcKept (iv_c0 y0r) (ivL2_b8 y0r y1 y2 y3) false k09 sB3.basis :=
+    hkbB2_k09.congr (fun w hw => (hfrB3 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))) hw)))
+  have hckB3_k10 : AddKbcKept (ivL2_b9 y0r y1 y2 y3) (ivL2_r5s y0r y1 y2 y3 / 2 ^ 2) false k10 sB3.basis :=
+    hkbB2_k10.congr (fun w hw => (hfrB3 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))) hw)))
+  have hckB3_k11 : SubKbcKept (iv_S2 y0r y1 y2 y3) (2 ^ 1 * ivL2_b9 y0r y1 y2 y3) false k11 sB3.basis :=
+    hkbB2_k11.congr (fun w hw => (hfrB3 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))) hw)))
+  have hy3_B3 : (sB3.basis y3_0).toNat = y3 % 2 := by
+    rw [hfrB3 y3_0 (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))) (by simp : y3_0 ∈ [y3_0])), hy3_B2]
+  have hv0_B3 : regValue L.r0Hi sB3.basis = (y0r * y0r + y0r) / 2 :=
+    (regValue_congr (fun w hw => hfrB3 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))) hw))).trans hv0_B2
+  have hv6_B3 : regValue L.r6Hi sB3.basis = (y3 * y3) / 4 :=
+    (regValue_congr (fun w hw => hfrB3 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))) hw))).trans hv6_B2
+  -- ===== B4
+  have hndB4 : ([y3_0] ++ L.r6Hi ++ L.r0Hi ++ r5_3 ++ r2_2 ++ r4_2 ++ p42).Nodup := nodup_of_count_le hnd fun w => by
+    (have _h := hLw w; revert _h; (have _h := hexB1_26 w; revert _h; (have _h := hexB2_20 w; revert _h; (have _h := hexB3_19 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))
+  have hlbB4 : 77 ≤ p42.length := by (have _h := hpoolLen; revert _h; (have _h := hexB1_0; revert _h; (have _h := hexB1_1; revert _h; (have _h := hexB1_2; revert _h; (have _h := hexB1_3; revert _h; (have _h := hexB1_4; revert _h; (have _h := hexB1_5; revert _h; (have _h := hexB1_6; revert _h; (have _h := hexB1_7; revert _h; (have _h := hexB1_8; revert _h; (have _h := hexB1_9; revert _h; (have _h := hexB1_10; revert _h; (have _h := hexB1_11; revert _h; (have _h := hexB1_12; revert _h; (have _h := hexB1_13; revert _h; (have _h := hexB1_14; revert _h; (have _h := hexB1_15; revert _h; (have _h := hexB1_16; revert _h; (have _h := hexB1_17; revert _h; (have _h := hexB1_18; revert _h; (have _h := hexB1_19; revert _h; (have _h := hexB1_20; revert _h; (have _h := hexB2_0; revert _h; (have _h := hexB2_1; revert _h; (have _h := hexB2_2; revert _h; (have _h := hexB2_3; revert _h; (have _h := hexB2_4; revert _h; (have _h := hexB2_5; revert _h; (have _h := hexB2_6; revert _h; (have _h := hexB2_7; revert _h; (have _h := hexB2_8; revert _h; (have _h := hexB2_9; revert _h; (have _h := hexB2_10; revert _h; (have _h := hexB2_11; revert _h; (have _h := hexB2_12; revert _h; (have _h := hexB2_13; revert _h; (have _h := hexB2_14; revert _h; (have _h := hexB2_15; revert _h; (have _h := hexB3_0; revert _h; (have _h := hexB3_1; revert _h; (have _h := hexB3_2; revert _h; (have _h := hexB3_3; revert _h; (have _h := hexB3_4; revert _h; (have _h := hexB3_5; revert _h; (have _h := hexB3_6; revert _h; (have _h := hexB3_7; revert _h; (have _h := hexB3_8; revert _h; (have _h := hexB3_9; revert _h; (have _h := hexB3_10; revert _h; (have _h := hexB3_11; revert _h; (have _h := hexB3_12; revert _h; (have _h := hexB3_13; revert _h; (have _h := hexB3_14; revert _h; (have _h := hexB3_15; revert _h; (clear * -; intros; omega)))))))))))))))))))))))))))))))))))))))))))))))))))))))
+  obtain ⟨⟨sB4, hrunB4, hphB4, hvalB4_r2_3, hvalB4_r5_8, hvalB4_r4_4, hkbB4_k17, hkbB4_k18, hkbB4_k19, hkbB4_k20, hkbB4_k21, hzB4, hfrB4⟩, hexB4_0, hexB4_1, hexB4_2, hexB4_3, hexB4_4, hexB4_5, hexB4_6, hexB4_7, hexB4_8, hexB4_9, hexB4_10, hexB4_11, hexB4_12, hexB4_13, hexB4_14, hexB4_15, hexB4_16, hexB4_17, hexB4_18, hexB4_19, hexB4_20⟩ :=
+    interpFwdL2_B4 y3_0 L.r0Hi L.r6Hi r5_3 r2_2 r4_2 p42 r2_3 r5_4 r5_5 r5_6 r5_7 r5_8 r4_3 r4_4 p43 p44 p45 p46 p47 p48 p49 p50 p51 p52 p53 p54 p55 q17 q18 q19 q20 q21 k17 k18 k19 k20 k21 hndB4 hr0_l hr6_l hlen_r5_3 hlen_r2_2 hlen_r4_2 hlbB4 h17 he_r2_3 h18 he_r5_4 he_r5_5 h19 he_r5_6 he_r5_7 h20 he_r5_8 h21 he_r4_3 he_r4_4 y0r y1 y2 y3 hy3 F sB3 mB4 hy3_B3 hv0_B3 hv6_B3 hvalB3_r5_3 hcB3_r2_2 hcB3_r4_2 hzB3
+  rw [hrunB4]
+  have hlen_r2_3 : r2_3.length = 130 := hexB4_17
+  have hlen_r5_8 : r5_8.length = 128 := hexB4_18
+  have hlen_r4_4 : r4_4.length = 128 := hexB4_19
+  have hcB4_r3_5 : regValue r3_5 sB4.basis = iv_c4 y1 y2 y3 :=
+    (regValue_congr (fun w hw => hfrB4 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (have _h := hexB4_20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))))) hw))).trans hvalB3_r3_5
+  have hcB4_r1_2 : regValue r1_2 sB4.basis = iv_c2 y0r y1 y2 :=
+    (regValue_congr (fun w hw => hfrB4 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (have _h := hexB4_20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))))) hw))).trans hvalB3_r1_2
+  have hckB4_k01 : RsubKbcKept (iv_r1 y0r y1 y2 y3) (iv_r2 y0r y1 y2 y3) k01 sB4.basis :=
+    hckB3_k01.congr (fun w hw => (hfrB4 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (have _h := hexB4_20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))))) hw)))
+  have hckB4_k02 : RsubKbcKept (iv_r3 y0r y1 y2 y3) (iv_r4 y0r y1 y2 y3) k02 sB4.basis :=
+    hckB3_k02.congr (fun w hw => (hfrB4 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (have _h := hexB4_20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))))) hw)))
+  have hckB4_k03 : SubKbcKept (iv_c0 y0r) (iv_r1 y0r y1 y2 y3) false k03 sB4.basis :=
+    hckB3_k03.congr (fun w hw => (hfrB4 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (have _h := hexB4_20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))))) hw)))
+  have hckB4_k04 : SubKbcKept (iv_c6 y3) (ivL2_a3 y0r y1 y2 y3) false k04 sB4.basis :=
+    hckB3_k04.congr (fun w hw => (hfrB4 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (have _h := hexB4_20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))))) hw)))
+  have hckB4_k05 : SubKbcKept (ivL2_a4 y0r y1 y2 y3) (iv_r5 y0r y1 y2 y3 / 2 ^ 4) false k05 sB4.basis :=
+    hckB3_k05.congr (fun w hw => (hfrB4 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (have _h := hexB4_20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))))) hw)))
+  have hckB4_k06 : SubKbcKept (iv_S1 y0r y1 y2 y3) (ivL2_a4 y0r y1 y2 y3) false k06 sB4.basis :=
+    hckB3_k06.congr (fun w hw => (hfrB4 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (have _h := hexB4_20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))))) hw)))
+  have hckB4_k07 : SubKbcKept (ivL2_e1 y0r y1 y2 y3) (iv_r3 y0r y1 y2 y3 / 2 ^ 2) false k07 sB4.basis :=
+    hckB3_k07.congr (fun w hw => (hfrB4 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (have _h := hexB4_20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))))) hw)))
+  have hckB4_k08 : SubKbcKept (iv_c6 y3) (ivL2_b7 y0r y1 y2 y3 / 2 ^ 6) false k08 sB4.basis :=
+    hckB3_k08.congr (fun w hw => (hfrB4 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (have _h := hexB4_20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))))) hw)))
+  have hckB4_k09 : SubKbcKept (iv_c0 y0r) (ivL2_b8 y0r y1 y2 y3) false k09 sB4.basis :=
+    hckB3_k09.congr (fun w hw => (hfrB4 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (have _h := hexB4_20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))))) hw)))
+  have hckB4_k10 : AddKbcKept (ivL2_b9 y0r y1 y2 y3) (ivL2_r5s y0r y1 y2 y3 / 2 ^ 2) false k10 sB4.basis :=
+    hckB3_k10.congr (fun w hw => (hfrB4 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (have _h := hexB4_20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))))) hw)))
+  have hckB4_k11 : SubKbcKept (iv_S2 y0r y1 y2 y3) (2 ^ 1 * ivL2_b9 y0r y1 y2 y3) false k11 sB4.basis :=
+    hckB3_k11.congr (fun w hw => (hfrB4 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (have _h := hexB4_20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))))) hw)))
+  have hckB4_k12 : Div2kp1Kept 1 (iv_c4 y1 y2 y3) k12 sB4.basis :=
+    hkbB3_k12.congr (fun w hw => (hfrB4 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (have _h := hexB4_20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))))) hw)).symm)
+  have hckB4_k13 : SubKbcKept (iv_c4 y1 y2 y3) (ivL2_e1 y0r y1 y2 y3) false k13 sB4.basis :=
+    hkbB3_k13.congr (fun w hw => (hfrB4 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (have _h := hexB4_20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))))) hw)))
+  have hckB4_k14 : SubKbcKept (iv_c6 y3) (ivL2_r10 y0r y1 y2 y3) false k14 sB4.basis :=
+    hkbB3_k14.congr (fun w hw => (hfrB4 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (have _h := hexB4_20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))))) hw)))
+  have hckB4_k15 : SubKbcKept (iv_c0 y0r) (ivL2_r14 y0r y1 y2 y3 / 2 ^ 6) false k15 sB4.basis :=
+    hkbB3_k15.congr (fun w hw => (hfrB4 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (have _h := hexB4_20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))))) hw)))
+  have hckB4_k16 : Div2kp1Kept 3 (ivL2_s y0r y1 y2 y3 / 2) k16 sB4.basis :=
+    hkbB3_k16.congr (fun w hw => (hfrB4 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (have _h := hexB4_20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))))) hw)).symm)
+  have hy3_B4 : (sB4.basis y3_0).toNat = y3 % 2 := by
+    rw [hfrB4 y3_0 (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (have _h := hexB4_20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))))) (by simp : y3_0 ∈ [y3_0])), hy3_B3]
+  have hv0_B4 : regValue L.r0Hi sB4.basis = (y0r * y0r + y0r) / 2 :=
+    (regValue_congr (fun w hw => hfrB4 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (have _h := hexB4_20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))))) hw))).trans hv0_B3
+  have hv6_B4 : regValue L.r6Hi sB4.basis = (y3 * y3) / 4 :=
+    (regValue_congr (fun w hw => hfrB4 w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (have _h := hexB4_20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))))) hw))).trans hv6_B3
+  -- ===== assembly
+  refine ⟨⟨hr0_l, hlen_r4_4, hlen_r1_2, hlen_r2_3, hlen_r3_5, hlen_r5_8, hr6_l⟩, ?_, ?_, ?_, ?_, hzB4, ?_, ?_⟩
+  · (have _h := hpoolLen; revert _h; (have _h := hexB1_0; revert _h; (have _h := hexB1_1; revert _h; (have _h := hexB1_2; revert _h; (have _h := hexB1_3; revert _h; (have _h := hexB1_4; revert _h; (have _h := hexB1_5; revert _h; (have _h := hexB1_6; revert _h; (have _h := hexB1_7; revert _h; (have _h := hexB1_8; revert _h; (have _h := hexB1_9; revert _h; (have _h := hexB1_10; revert _h; (have _h := hexB1_11; revert _h; (have _h := hexB1_12; revert _h; (have _h := hexB1_13; revert _h; (have _h := hexB1_14; revert _h; (have _h := hexB1_15; revert _h; (have _h := hexB1_16; revert _h; (have _h := hexB1_17; revert _h; (have _h := hexB1_18; revert _h; (have _h := hexB1_19; revert _h; (have _h := hexB1_20; revert _h; (have _h := hexB2_0; revert _h; (have _h := hexB2_1; revert _h; (have _h := hexB2_2; revert _h; (have _h := hexB2_3; revert _h; (have _h := hexB2_4; revert _h; (have _h := hexB2_5; revert _h; (have _h := hexB2_6; revert _h; (have _h := hexB2_7; revert _h; (have _h := hexB2_8; revert _h; (have _h := hexB2_9; revert _h; (have _h := hexB2_10; revert _h; (have _h := hexB2_11; revert _h; (have _h := hexB2_12; revert _h; (have _h := hexB2_13; revert _h; (have _h := hexB2_14; revert _h; (have _h := hexB2_15; revert _h; (have _h := hexB3_0; revert _h; (have _h := hexB3_1; revert _h; (have _h := hexB3_2; revert _h; (have _h := hexB3_3; revert _h; (have _h := hexB3_4; revert _h; (have _h := hexB3_5; revert _h; (have _h := hexB3_6; revert _h; (have _h := hexB3_7; revert _h; (have _h := hexB3_8; revert _h; (have _h := hexB3_9; revert _h; (have _h := hexB3_10; revert _h; (have _h := hexB3_11; revert _h; (have _h := hexB3_12; revert _h; (have _h := hexB3_13; revert _h; (have _h := hexB3_14; revert _h; (have _h := hexB3_15; revert _h; (have _h := hexB4_0; revert _h; (have _h := hexB4_1; revert _h; (have _h := hexB4_2; revert _h; (have _h := hexB4_3; revert _h; (have _h := hexB4_4; revert _h; (have _h := hexB4_5; revert _h; (have _h := hexB4_6; revert _h; (have _h := hexB4_7; revert _h; (have _h := hexB4_8; revert _h; (have _h := hexB4_9; revert _h; (have _h := hexB4_10; revert _h; (have _h := hexB4_11; revert _h; (have _h := hexB4_12; revert _h; (have _h := hexB4_13; revert _h; (have _h := hexB4_14; revert _h; (have _h := hexB4_15; revert _h; (have _h := hexB4_16; revert _h; (clear * -; intros; omega))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
+  · refine List.perm_iff_count.mpr (fun w => ?_)
+    simp only [W4_Toom4_Sem7a.interpRegsWires, interpKeptWiresL2, W4_Toom4_Sem7a.leafRegsWires, List.count_append]
+    (have _h := hexB1_26 w; revert _h; (have _h := hexB2_20 w; revert _h; (have _h := hexB3_19 w; revert _h; (have _h := hexB4_20 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))
+  · rw [hphB4, hphB3, hphB2, hphB1]
+  · unfold InterpValues
+    refine ⟨hv0_B4, ?_, hcB4_r1_2, hvalB4_r2_3, hcB4_r3_5, ?_, hv6_B4⟩
+    · rw [hvalB4_r4_4]; exact F.c1h
+    · rw [hvalB4_r5_8]; exact F.c5h
+  · refine ⟨⟨p2.length, p5.length, p8.length, p11.length, p13.length, p14.length, p16.length, p18.length, p21.length, p24.length, p26.length, p29.length, p31.length, p34.length, p37.length, p41.length, p43.length, p45.length, p48.length, p51.length, p53.length⟩, ?_, ?_, ?_⟩
+    · constructor <;> dsimp only <;> (have _h := hpoolLen; revert _h; (have _h := hexB1_0; revert _h; (have _h := hexB1_1; revert _h; (have _h := hexB1_2; revert _h; (have _h := hexB1_3; revert _h; (have _h := hexB1_4; revert _h; (have _h := hexB1_5; revert _h; (have _h := hexB1_6; revert _h; (have _h := hexB1_7; revert _h; (have _h := hexB1_8; revert _h; (have _h := hexB1_9; revert _h; (have _h := hexB1_10; revert _h; (have _h := hexB1_11; revert _h; (have _h := hexB1_12; revert _h; (have _h := hexB1_13; revert _h; (have _h := hexB1_14; revert _h; (have _h := hexB1_15; revert _h; (have _h := hexB1_16; revert _h; (have _h := hexB1_17; revert _h; (have _h := hexB1_18; revert _h; (have _h := hexB1_19; revert _h; (have _h := hexB1_20; revert _h; (have _h := hexB2_0; revert _h; (have _h := hexB2_1; revert _h; (have _h := hexB2_2; revert _h; (have _h := hexB2_3; revert _h; (have _h := hexB2_4; revert _h; (have _h := hexB2_5; revert _h; (have _h := hexB2_6; revert _h; (have _h := hexB2_7; revert _h; (have _h := hexB2_8; revert _h; (have _h := hexB2_9; revert _h; (have _h := hexB2_10; revert _h; (have _h := hexB2_11; revert _h; (have _h := hexB2_12; revert _h; (have _h := hexB2_13; revert _h; (have _h := hexB2_14; revert _h; (have _h := hexB2_15; revert _h; (have _h := hexB3_0; revert _h; (have _h := hexB3_1; revert _h; (have _h := hexB3_2; revert _h; (have _h := hexB3_3; revert _h; (have _h := hexB3_4; revert _h; (have _h := hexB3_5; revert _h; (have _h := hexB3_6; revert _h; (have _h := hexB3_7; revert _h; (have _h := hexB3_8; revert _h; (have _h := hexB3_9; revert _h; (have _h := hexB3_10; revert _h; (have _h := hexB3_11; revert _h; (have _h := hexB3_12; revert _h; (have _h := hexB3_13; revert _h; (have _h := hexB3_14; revert _h; (have _h := hexB3_15; revert _h; (have _h := hexB4_0; revert _h; (have _h := hexB4_1; revert _h; (have _h := hexB4_2; revert _h; (have _h := hexB4_3; revert _h; (have _h := hexB4_4; revert _h; (have _h := hexB4_5; revert _h; (have _h := hexB4_6; revert _h; (have _h := hexB4_7; revert _h; (have _h := hexB4_8; revert _h; (have _h := hexB4_9; revert _h; (have _h := hexB4_10; revert _h; (have _h := hexB4_11; revert _h; (have _h := hexB4_12; revert _h; (have _h := hexB4_13; revert _h; (have _h := hexB4_14; revert _h; (have _h := hexB4_15; revert _h; (have _h := hexB4_16; revert _h; (clear * -; intros; omega))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
+    · exact ⟨hexB1_2, hexB1_6, hexB1_9, hexB1_12, hexB1_15, hexB1_18, hexB2_1, hexB2_4, hexB2_7, hexB2_10, hexB2_13, hexB3_1, hexB3_4, hexB3_7, hexB3_10, hexB3_13, hexB4_1, hexB4_4, hexB4_8, hexB4_11, hexB4_14⟩
+    · exact ⟨hckB4_k01, hckB4_k02, hckB4_k03, hckB4_k04, hckB4_k05, hckB4_k06, hckB4_k07, hckB4_k08, hckB4_k09, hckB4_k10, hckB4_k11, hckB4_k12, hckB4_k13, hckB4_k14, hckB4_k15, hckB4_k16, hkbB4_k17, hkbB4_k18, hkbB4_k19, hkbB4_k20, hkbB4_k21⟩
+  · intro q hq
+    have hq0 : q ∉ (L.r1 ++ L.r2 ++ L.r3 ++ L.r4 ++ L.r5 ++ pool) := not_mem_of_count_le (fun u => by (have _h := hLw u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hq
+    have hq1 : q ∉ (L.r3 ++ r1_1 ++ r4_2 ++ L.r5 ++ p15) := not_mem_of_count_le (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hq
+    have hq2 : q ∉ (r3_4 ++ r1_1 ++ L.r5 ++ p28) := not_mem_of_count_le (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))) hq
+    have hq3 : q ∉ (r5_3 ++ r2_2 ++ r4_2 ++ p42) := not_mem_of_count_le (fun u => by (have _h := hLw u; revert _h; (have _h := hexB1_26 u; revert _h; (have _h := hexB2_20 u; revert _h; (have _h := hexB3_19 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))) hq
+    exact (hfrB4 q hq3).trans ((hfrB3 q hq2).trans ((hfrB2 q hq1).trans (hfrB1 q hq0)))
+
+
+end ECDSAAdd.Entrant.W4_Toom4_L2
+end
+
+/-! ### L2 reverse: `toom4InterpRevL2` (uncomputes `toom4InterpFwdL2` op by op with the kept banks) and its spec -/
+
+section
+set_option linter.unusedTactic false
+set_option linter.unreachableTactic false
+set_option linter.constructorNameAsVariable false
+set_option autoImplicit false
+set_option maxRecDepth 30000
+set_option maxHeartbeats 8000000
+set_option linter.unusedVariables false
+set_option linter.unusedSimpArgs false
+
+namespace ECDSAAdd.Entrant.W4_Toom4_L2
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant W4_Toom4_Square W4_Toom4_Sem W4_Toom4_Sem7a
+open W4_Toom4_Arith7
+def toom4InterpRevL2 (y3_0 : Wire) (I : InterpRegs) (K : InterpKeptL2) (pool : Pool) :
+    Program × LeafRegs × Pool :=
+  let r0Hi := I.r0Hi; let r6Hi := I.r6Hi
+  let r4 := I.c1Hi; let r1 := I.c2; let r2 := I.c3; let r3 := I.c4; let r5 := I.c5Hi
+  -- 21 rev: r4 = 2 r4 + 32 r5
+  let (r4, p1) := lshiftAlloc r4 1 pool                       -- r4 : 129
+  let (r4, p2) := grow r4 5 p1                                -- r4 : 134
+  let (q21, p3) := subKBCRev r5 (r4.drop 5) K.k21 none none p2
+  -- 20 rev: r5 = 15 r5
+  let (r5, p4) := grow r5 4 p3                                -- r5 : 132
+  let (q20, p5) := exactMul15KBC r5 K.k20 p4
+  -- 19 rev: r5 = r4 - 2 r5
+  let (r5, p6) := grow r5 1 p5                                -- r5 : 133
+  let (r5, p7) := lshiftAlloc r5 1 p6                         -- r5 : 134
+  let (q19, p8) := rsubKBCRev r4 r5 K.k19 p7
+  let (r5, p9) := shrinkTop r5 4 p8                           -- r5 : 130
+  let (r5, p10) := rshiftRelease r5 1 p9                      -- r5 : 129
+  -- 18 rev: r4 = r4 + 4 r2
+  let (q18, p11) := subKBCRev r2 (r4.drop 2) K.k18 none none p10
+  -- 17 rev: r2 = r2 + 2 r5
+  let (r2, p12) := grow r2 1 p11                              -- r2 : 131
+  let (q17, p13) := subKBCRev r5 (r2.drop 1) K.k17 none none p12
+  -- 16 rev: r5 = 9 r5
+  let (r5, p14) := grow r5 4 p13                              -- r5 : 133
+  let (q16, p15) := exactMul9KBC r5 K.k16 p14
+  -- 15 rev: r5 = 4 r5 + 64 R0
+  let (r5, p16) := grow r5 1 p15                              -- r5 : 134
+  let (r5, p17) := lshiftAlloc r5 2 p16                       -- r5 : 136
+  let (w1, z1, z2, p18) := alloc3 p17
+  let (q15b, p19) := subKBCRev (w1 :: z1 :: z2 :: r0Hi) (r5.drop 6) K.k15 none none p18
+  let q15 := [.X w1] ++ q15b ++ [.X w1]
+  let p20 := release [w1, z1, z2] p19
+  -- 14 rev: r5 = r5 + R6
+  let (z3, p21) := alloc1 p20
+  let (q14, p22) := subKBCRev (y3_0 :: z3 :: r6Hi) r5 K.k14 none none p21
+  let p23 := release1 z3 p22
+  -- 13 rev: r1 = r1 + r3
+  let (r1, p24) := grow r1 1 p23                              -- r1 : 131
+  let (q13, p25) := subKBCRev r3 r1 K.k13 none none p24
+  -- 12 rev: r3 = 3 r3
+  let (r3, p26) := grow r3 2 p25                              -- r3 : 132
+  let (q12, p27) := exactMul3KBC r3 K.k12 p26
+  -- 11 rev: r3 = (2 r3 + r4) / 2
+  let (r3, p28) := grow r3 2 p27                              -- r3 : 134
+  let (r3, p29) := lshiftAlloc r3 1 p28                       -- r3 : 135
+  let (q11, p30) := subKBCRev r4 r3 K.k11 none none p29
+  let (r3, p31) := rshiftRelease r3 1 p30                     -- r3 : 134
+  -- 10 rev: r5 = r5 - 4 r3
+  let (q10, p32) := addKBCRev r3 (r5.drop 2) K.k10 none none p31
+  -- 09 rev: r3 = 4 r3 + R0
+  let (r3, p33) := lshiftAlloc r3 2 p32                       -- r3 : 136
+  let (w1b, z4, z5, p34) := alloc3 p33
+  let (q09b, p35) := subKBCRev (w1b :: z4 :: z5 :: r0Hi) r3 K.k09 none none p34
+  let q09 := [.X w1b] ++ q09b ++ [.X w1b]
+  let p36 := release [w1b, z4, z5] p35
+  -- 08 rev: r3 = r3 + 64 R6
+  let (z6, p37) := alloc1 p36
+  let (q08, p38) := subKBCRev (y3_0 :: z6 :: r6Hi) (r3.drop 6) K.k08 none none p37
+  let p39 := release1 z6 p38
+  -- 07 rev: r3 = r3 + 4 r1
+  let (q07, p40) := subKBCRev r1 (r3.drop 2) K.k07 none none p39
+  -- 06 rev: r1 = r1 + r2
+  let (r1, p41) := grow r1 1 p40                              -- r1 : 132
+  let (q06, p42) := subKBCRev r2 r1 K.k06 none none p41
+  -- 05 rev: r5 = r5 + 16 r1
+  let (q05, p43) := subKBCRev r1 (r5.drop 4) K.k05 none none p42
+  -- 04 rev: r1 = r1 + R6
+  let (z7, p44) := alloc1 p43
+  let (q04, p45) := subKBCRev (y3_0 :: z7 :: r6Hi) r1 K.k04 none none p44
+  let p46 := release1 z7 p45
+  -- 03 rev: r1 = r1 + R0
+  let (w1c, z8, z9, p47) := alloc3 p46
+  let (q03b, p48) := subKBCRev (w1c :: z8 :: z9 :: r0Hi) r1 K.k03 none none p47
+  let q03 := [.X w1c] ++ q03b ++ [.X w1c]
+  let p49 := release [w1c, z8, z9] p48
+  -- 02 rev: r4 = r3 - 4 r4
+  let (r4, p50) := lshiftAlloc r4 2 p49                       -- r4 : 136
+  let (q02, p51) := rsubKBCRev r3 r4 K.k02 p50
+  let (r4, p52) := shrinkTop r4 1 p51                         -- r4 : 135
+  -- 01 rev: r2 = r1 - 2 r2
+  let (r2, p53) := lshiftAlloc r2 1 p52                       -- r2 : 132
+  let (q01, p54) := rsubKBCRev r1 r2 K.k01 p53
+  let (r2, p55) := shrinkTop r2 2 p54                         -- r2 : 130
+  let prg :=
+    q21 ++ q20 ++ q19 ++ q18 ++ q17 ++ q16 ++ q15 ++ q14 ++ q13 ++ q12 ++ q11 ++ q10 ++
+    q09 ++ q08 ++ q07 ++ q06 ++ q05 ++ q04 ++ q03 ++ q02 ++ q01
+  (prg, ⟨r0Hi, r1, r2, r3, r4, r5, r6Hi⟩, p55)
+
+attribute [local irreducible]
+  alloc alloc1 alloc2 alloc3 release release1
+  grow shrinkTop rshiftRelease lshiftAlloc
+  addKBCRev subKBCRev rsubKBCRev exactMul3KBC exactMul9KBC exactMul15KBC
+  fanOut ECDSAAdd.run
+
+theorem revL2_count_take_drop (l : List Wire) (k : Nat) (w : Wire) :
+    (l.take k).count w + (l.drop k).count w = l.count w := by
+  have h := congrArg (List.count w) (List.take_append_drop k l)
+  rw [List.count_append] at h
+  exact h
+
+theorem revL2_count_drop_le (l : List Wire) (k : Nat) (w : Wire) :
+    (l.drop k).count w ≤ l.count w := by
+  have := revL2_count_take_drop l k w; omega
+
+theorem revL2_shifted_sub_div_mod {k W a b0 : Nat} (hk : k ≤ W)
+    (hb0 : b0 < 2 ^ W) (hle : 2 ^ k * a ≤ b0) :
+    b0 / 2 ^ k < 2 ^ (W - k) ∧
+    (b0 - 2 ^ k * a) % 2 ^ k = b0 % 2 ^ k ∧
+    (b0 - 2 ^ k * a) / 2 ^ k = (b0 / 2 ^ k + 2 ^ (W - k) - a) % 2 ^ (W - k) := by
+  have hpow : 2 ^ W = 2 ^ (W - k) * 2 ^ k := by rw [← Nat.pow_add]; congr 1; omega
+  have hd_lt : b0 / 2 ^ k < 2 ^ (W - k) :=
+    (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos k)).mpr (by rw [← hpow]; exact hb0)
+  have ha_le : a ≤ b0 / 2 ^ k :=
+    (Nat.le_div_iff_mul_le (Nat.two_pow_pos k)).mpr (by rw [Nat.mul_comm]; exact hle)
+  have hdm := Nat.div_add_mod b0 (2 ^ k)
+  have hmul_le : 2 ^ k * a ≤ 2 ^ k * (b0 / 2 ^ k) := Nat.mul_le_mul_left _ ha_le
+  have hsub_eq : b0 - 2 ^ k * a = b0 % 2 ^ k + 2 ^ k * (b0 / 2 ^ k - a) := by
+    rw [Nat.mul_sub_left_distrib]; omega
+  have hmod_lt : b0 % 2 ^ k < 2 ^ k := Nat.mod_lt _ (Nat.two_pow_pos k)
+  refine ⟨hd_lt, ?_, ?_⟩
+  · rw [hsub_eq, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hmod_lt]
+  · rw [hsub_eq, Nat.add_mul_div_left _ _ (Nat.two_pow_pos k), Nat.div_eq_of_lt hmod_lt, Nat.zero_add,
+      regValue_sub_exact ha_le hd_lt]
+
+/-! #### Arithmetic facts for the reverse (operands, bounds, exactness), from `interp_ops_unsigned` -/
+
+theorem revL2_base (y0r y1 y2 y3 : Nat)
+    (hy0r : y0r < 2 ^ 63) (hy1 : y1 < 2 ^ 64) (hy2 : y2 < 2 ^ 64) (hy3 : y3 < 2 ^ 64) :
+    iv_r1 y0r y1 y2 y3 = iv_r2 y0r y1 y2 y3 + 2 * (iv_c1 y0r y1 + iv_c3 y0r y1 y2 y3 + iv_c5 y2 y3) ∧
+    iv_r1 y0r y1 y2 y3 = (iv_c1 y0r y1 + iv_c3 y0r y1 y2 y3 + iv_c5 y2 y3) +
+      (iv_c0 y0r + iv_c2 y0r y1 y2 + iv_c4 y1 y2 y3 + iv_c6 y3) ∧
+    iv_r3 y0r y1 y2 y3 = iv_r4 y0r y1 y2 y3 + 4 * (iv_c1 y0r y1 + 4 * iv_c3 y0r y1 y2 y3 + 16 * iv_c5 y2 y3) ∧
+    iv_r3 y0r y1 y2 y3 = 2 * (iv_c1 y0r y1 + 4 * iv_c3 y0r y1 y2 y3 + 16 * iv_c5 y2 y3) +
+      (iv_c0 y0r + 4 * iv_c2 y0r y1 y2 + 16 * iv_c4 y1 y2 y3 + 64 * iv_c6 y3) ∧
+    iv_r5 y0r y1 y2 y3 = iv_c6 y3 + 2 * (32 * iv_c0 y0r + 16 * iv_c1 y0r y1 + 8 * iv_c2 y0r y1 y2 +
+      4 * iv_c3 y0r y1 y2 y3 + 2 * iv_c4 y1 y2 y3 + iv_c5 y2 y3) ∧
+    iv_c0 y0r < 2 ^ 128 ∧ iv_c1 y0r y1 < 2 ^ 129 ∧ iv_c2 y0r y1 y2 < 3 * 2 ^ 128 ∧
+    iv_c3 y0r y1 y2 y3 < 2 ^ 130 ∧ iv_c4 y1 y2 y3 < 3 * 2 ^ 128 ∧ iv_c5 y2 y3 < 2 ^ 129 ∧
+    iv_c6 y3 < 2 ^ 128 ∧
+    iv_c1 y0r y1 = 2 * ((2 * y0r + 1) * y1) ∧ iv_c5 y2 y3 = 2 * (y2 * y3) ∧
+    iv_r2 y0r y1 y2 y3 < 2 ^ 130 ∧ iv_r4 y0r y1 y2 y3 < 2 ^ 135 := by
+  have hy0_lt : iv_y0 y0r < 2 ^ 64 := by unfold iv_y0; omega
+  obtain ⟨⟨h1_le, h1_sub, -⟩, ⟨h2_le, h2_sub, -⟩, ⟨h3_le, h3_sub, -⟩, ⟨h4_le, h4_sub, -⟩, -,
+    ⟨h12_le, h12_sub, -, -⟩, -⟩ :=
+    interp_ops_unsigned (iv_y0 y0r) y1 y2 y3 hy0_lt hy1 hy2 hy3
+  obtain ⟨hc0, hc1, hc2, hc3, hc4, hc5, hc6⟩ := coeff_bounds (iv_y0 y0r) y1 y2 y3 hy0_lt hy1 hy2 hy3
+  have hr2 : iv_r2 y0r y1 y2 y3 < 2 ^ 130 := (leaf_eval_bounds y0r y1 y2 y3 hy0r hy1 hy2 hy3).2.2.2.2.2.1
+  have hr4 : iv_r4 y0r y1 y2 y3 < 2 ^ 135 := r4_sq_lt_2_135 y0r y1 y2 y3 hy0r hy1 hy2 hy3
+  have e1 : iv_r2 y0r y1 y2 y3 ≤ iv_r1 y0r y1 y2 y3 := h1_le
+  have e2 : iv_r1 y0r y1 y2 y3 - iv_r2 y0r y1 y2 y3 =
+      2 * (iv_c1 y0r y1 + iv_c3 y0r y1 y2 y3 + iv_c5 y2 y3) := h1_sub
+  have e3 : iv_c1 y0r y1 + iv_c3 y0r y1 y2 y3 + iv_c5 y2 y3 ≤ iv_r1 y0r y1 y2 y3 := h2_le
+  have e4 : iv_r1 y0r y1 y2 y3 - (iv_c1 y0r y1 + iv_c3 y0r y1 y2 y3 + iv_c5 y2 y3) =
+      iv_c0 y0r + iv_c2 y0r y1 y2 + iv_c4 y1 y2 y3 + iv_c6 y3 := h2_sub
+  have e5 : iv_r4 y0r y1 y2 y3 ≤ iv_r3 y0r y1 y2 y3 := h3_le
+  have e6 : iv_r3 y0r y1 y2 y3 - iv_r4 y0r y1 y2 y3 =
+      4 * (iv_c1 y0r y1 + 4 * iv_c3 y0r y1 y2 y3 + 16 * iv_c5 y2 y3) := h3_sub
+  have e7 : 2 * (iv_c1 y0r y1 + 4 * iv_c3 y0r y1 y2 y3 + 16 * iv_c5 y2 y3) ≤ iv_r3 y0r y1 y2 y3 := h4_le
+  have e8 : iv_r3 y0r y1 y2 y3 - 2 * (iv_c1 y0r y1 + 4 * iv_c3 y0r y1 y2 y3 + 16 * iv_c5 y2 y3) =
+      iv_c0 y0r + 4 * iv_c2 y0r y1 y2 + 16 * iv_c4 y1 y2 y3 + 64 * iv_c6 y3 := h4_sub
+  have e9 : iv_c6 y3 ≤ iv_r5 y0r y1 y2 y3 := h12_le
+  have e10 : iv_r5 y0r y1 y2 y3 - iv_c6 y3 = 2 * (32 * iv_c0 y0r + 16 * iv_c1 y0r y1 + 8 * iv_c2 y0r y1 y2 +
+      4 * iv_c3 y0r y1 y2 y3 + 2 * iv_c4 y1 y2 y3 + iv_c5 y2 y3) := h12_sub
+  clear h1_le h1_sub h2_le h2_sub h3_le h3_sub h4_le h4_sub h12_le h12_sub
+  exact ⟨by clear e3 e4 e5 e6 e7 e8 e9 e10; omega, by clear e1 e2 e5 e6 e7 e8 e9 e10; omega,
+    by clear e1 e2 e3 e4 e7 e8 e9 e10; omega, by clear e1 e2 e3 e4 e5 e6 e9 e10; omega,
+    by clear e1 e2 e3 e4 e5 e6 e7 e8; omega, hc0, hc1, hc2, hc3, hc4, hc5, hc6, rfl, rfl, hr2, hr4⟩
+
+
+/-- Abstract core of `revL2_ops` (linear facts only; `a3 .. r4f` are the L2 intermediates). -/
+theorem revL2_core (c0 c1 c2 c3 c4 c5 c6 r1 r2 r3 r4 r5 u1 u5 a3 a4 r5s e1 b7 b8 b9 s r10 r14 r4f : Nat)
+    (hc0 : c0 < 2 ^ 128) (hc1 : c1 < 2 ^ 129) (hc2 : c2 < 3 * 2 ^ 128) (hc3 : c3 < 2 ^ 130)
+    (hc4 : c4 < 3 * 2 ^ 128) (hc5 : c5 < 2 ^ 129) (hc6 : c6 < 2 ^ 128)
+    (h1 : r1 = r2 + 2 * (c1 + c3 + c5)) (h2 : r1 = (c1 + c3 + c5) + (c0 + c2 + c4 + c6))
+    (h3 : r3 = r4 + 4 * (c1 + 4 * c3 + 16 * c5))
+    (h4 : r3 = 2 * (c1 + 4 * c3 + 16 * c5) + (c0 + 4 * c2 + 16 * c4 + 64 * c6))
+    (h5 : r5 = c6 + 2 * (32 * c0 + 16 * c1 + 8 * c2 + 4 * c3 + 2 * c4 + c5))
+    (g1 : c1 = 2 * u1) (g5 : c5 = 2 * u5) (hr2 : r2 < 2 ^ 130) (hr4 : r4 < 2 ^ 135)
+    (da3 : a3 + c0 = r1) (da4 : a4 + c6 = a3) (dr5s : r5s = (2 ^ 136 + r5 - 16 * a4) % 2 ^ 136)
+    (de1 : e1 = c2 + c4) (db7 : b7 + 4 * e1 = r3) (db8 : b8 + 64 * c6 = b7) (db9 : 4 * b9 + c0 = b8)
+    (ds : s = c1 + c5) (dr10 : r10 = 64 * c0 + c6 + 18 * s) (dr14 : r14 = 64 * c0 + 18 * s)
+    (dr4f : r4f = c1 + 16 * c5) :
+    (r4f < 2 ^ 134 ∧ 2 ^ 5 * (c5 / 2) ≤ r4f ∧ r4f - 2 ^ 5 * (c5 / 2) = c1) ∧
+    (15 * (c5 / 2) < 2 ^ 132 ∧ 2 ^ 1 * (15 * (c5 / 2)) = (r4f + 2 ^ 134 - s) % 2 ^ 134 ∧
+     s < 2 ^ 130 ∧ s % 2 ^ 1 = 0) ∧
+    (c1 + 4 * c3 + 16 * c5 < 2 ^ 134 ∧ 2 ^ 2 * c3 ≤ c1 + 4 * c3 + 16 * c5 ∧
+     c1 + 4 * c3 + 16 * c5 - 2 ^ 2 * c3 = r4f ∧
+     c1 + c3 + c5 < 2 ^ 131 ∧ 2 ^ 1 * (s / 2) ≤ c1 + c3 + c5 ∧ c1 + c3 + c5 - 2 ^ 1 * (s / 2) = c3 ∧
+     9 * (s / 2) < 2 ^ 133) ∧
+    (r14 < 2 ^ 136 ∧ 2 ^ 6 * c0 ≤ r14 ∧ r14 - 2 ^ 6 * c0 = 2 ^ 2 * (9 * (s / 2)) ∧
+     c6 ≤ r10 ∧ r10 < 2 ^ 136 ∧ r10 - c6 = r14 ∧
+     c4 ≤ e1 ∧ e1 < 2 ^ 131 ∧ e1 - c4 = c2 ∧ 3 * c4 < 2 ^ 132) ∧
+    (c1 + 4 * c3 + 16 * c5 ≤ 2 * b9 ∧ 2 * b9 < 2 ^ 135 ∧
+     2 * b9 - (c1 + 4 * c3 + 16 * c5) = 2 ^ 1 * (3 * c4) ∧
+     r10 / 2 ^ 2 = (r5s / 4 + b9) % 2 ^ 134 ∧ r5s / 4 < 2 ^ 134 ∧ r10 % 2 ^ 2 = r5s % 2 ^ 2 ∧
+     c0 ≤ b8 ∧ b8 < 2 ^ 136 ∧ b8 - c0 = 2 ^ 2 * b9) ∧
+    (b7 < 2 ^ 136 ∧ 2 ^ 6 * c6 ≤ b7 ∧ b7 - 2 ^ 6 * c6 = b8 ∧
+     r3 < 2 ^ 136 ∧ 2 ^ 2 * e1 ≤ r3 ∧ r3 - 2 ^ 2 * e1 = b7 ∧
+     c1 + c3 + c5 ≤ a4 ∧ a4 < 2 ^ 132 ∧ a4 - (c1 + c3 + c5) = e1) ∧
+    (r5s / 2 ^ 4 = (r5 / 16 + 2 ^ 132 - a4) % 2 ^ 132 ∧ r5 / 16 < 2 ^ 132 ∧ r5s % 2 ^ 4 = r5 % 2 ^ 4 ∧
+     c6 ≤ a3 ∧ a3 < 2 ^ 132 ∧ a3 - c6 = a4 ∧ c0 ≤ r1 ∧ r1 < 2 ^ 132 ∧ r1 - c0 = a3) ∧
+    (r4 ≤ r3 ∧ r4 < 2 ^ 135 ∧ r3 - r4 = 2 ^ 2 * (c1 + 4 * c3 + 16 * c5) ∧
+     r2 ≤ r1 ∧ r2 < 2 ^ 130 ∧ r1 - r2 = 2 ^ 1 * (c1 + c3 + c5)) := by
+  -- simple derived facts, each from a few hypotheses
+  have ha3e : a3 = (c1 + c3 + c5) + (c2 + c4 + c6) := by clear * - da3 h2; omega
+  have ha4e : a4 = (c1 + c3 + c5) + (c2 + c4) := by clear * - da4 ha3e; omega
+  have ha4b : a4 < 2 ^ 132 := by clear * - ha4e hc1 hc2 hc3 hc4 hc5; omega
+  have hr3b : r3 < 2 ^ 136 := by clear * - h4 hc0 hc1 hc2 hc3 hc4 hc5 hc6; omega
+  have hr5b : r5 < 2 ^ 136 := by clear * - h5 hc0 hc1 hc2 hc3 hc4 hc5 hc6; omega
+  have hb7e : b7 = 2 * (c1 + 4 * c3 + 16 * c5) + c0 + 12 * c4 + 64 * c6 := by clear * - db7 de1 h4; omega
+  have hb8e : b8 = 2 * (c1 + 4 * c3 + 16 * c5) + c0 + 12 * c4 := by clear * - db8 hb7e; omega
+  have hb9e : 2 * b9 = (c1 + 4 * c3 + 16 * c5) + 6 * c4 := by clear * - db9 hb8e g1; omega
+  have hse : s = 2 * (u1 + u5) := by clear * - ds g1 g5; omega
+  have hsb : s < 2 ^ 130 := by clear * - ds hc1 hc5; omega
+  have hr5sm : r5s + 16 * a4 = r5 ∨ r5s + 16 * a4 = r5 + 2 ^ 136 := by clear * - dr5s ha4b hr5b; omega
+  have hr5sb : r5s < 2 ^ 136 := by clear * - dr5s; omega
+  refine ⟨⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
+    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
+    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩⟩
+  · clear * - dr4f hc1 hc5; omega
+  · clear * - dr4f g5; omega
+  · clear * - dr4f g5; omega
+  · clear * - hc5 g5; omega
+  · clear * - dr4f ds g5 hc1 hc5; omega
+  · exact hsb
+  · clear * - hse; omega
+  · clear * - hc1 hc3 hc5; omega
+  · clear * -; omega
+  · clear * - dr4f; omega
+  · clear * - hc1 hc3 hc5; omega
+  · clear * - ds hse; omega
+  · clear * - ds hse; omega
+  · clear * - hse hsb; omega
+  · clear * - dr14 hsb hc0; omega
+  · clear * - dr14; omega
+  · clear * - dr14 hse; omega
+  · clear * - dr10; omega
+  · clear * - dr10 hsb hc0 hc6; omega
+  · clear * - dr10 dr14; omega
+  · clear * - de1; omega
+  · clear * - de1 hc2 hc4; omega
+  · clear * - de1; omega
+  · clear * - hc4; omega
+  · clear * - hb9e; omega
+  · clear * - hb9e hc1 hc3 hc4 hc5; omega
+  · clear * - hb9e; omega
+  · -- r10 / 4 = (r5s / 4 + b9) % 2^134
+    have hr10e : r10 = 64 * c0 + c6 + 18 * s := dr10
+    have key : r5s + 4 * b9 = r10 ∨ r5s + 4 * b9 = r10 + 2 ^ 136 := by
+      clear * - hr5sm ha4e h5 hb9e hr10e ds g1 hr5sb
+      omega
+    clear * - key hr10e hsb hc0 hc6 hr5sb
+    omega
+  · clear * - hr5sb; omega
+  · have hr10e : r10 = 64 * c0 + c6 + 18 * s := dr10
+    clear * - hr5sm ha4e h5 hr10e ds g1
+    omega
+  · clear * - db9; omega
+  · clear * - hb8e hr3b h4; omega
+  · clear * - db9; omega
+  · clear * - db7 hr3b; omega
+  · clear * - db8; omega
+  · clear * - db8; omega
+  · exact hr3b
+  · clear * - db7; omega
+  · clear * - db7; omega
+  · clear * - ha4e; omega
+  · exact ha4b
+  · clear * - ha4e de1; omega
+  · clear * - hr5sm ha4b hr5sb; omega
+  · clear * - hr5b; omega
+  · clear * - hr5sm; omega
+  · clear * - da4; omega
+  · clear * - ha3e hc1 hc2 hc3 hc4 hc5 hc6; omega
+  · clear * - da4; omega
+  · clear * - da3; omega
+  · clear * - h2 hc0 hc1 hc2 hc3 hc4 hc5 hc6; omega
+  · clear * - da3; omega
+  · clear * - h3; omega
+  · exact hr4
+  · clear * - h3; omega
+  · clear * - h1; omega
+  · exact hr2
+  · clear * - h1; omega
+
+theorem revL2_inputs (y0r y1 y2 y3 : Nat) :
+    2 ^ 1 * ((2 * y0r + 1) * y1) = iv_c1 y0r y1 ∧ y2 * y3 = iv_c5 y2 y3 / 2 := by
+  unfold iv_c1 c1Of iv_y0 iv_c5 c5Of; constructor <;> omega
+
+/-- Per-op operand facts of the 21 reverse ops (bounds, exact subtractions, divisibility); see `toom4InterpRevL2`. -/
+theorem revL2_ops (y0r y1 y2 y3 : Nat)
+    (hy0r : y0r < 2 ^ 63) (hy1 : y1 < 2 ^ 64) (hy2 : y2 < 2 ^ 64) (hy3 : y3 < 2 ^ 64) :
+    (ivL2_r4f y0r y1 y2 y3 < 2 ^ 134 ∧ 2 ^ 5 * (iv_c5 y2 y3 / 2) ≤ ivL2_r4f y0r y1 y2 y3 ∧
+     ivL2_r4f y0r y1 y2 y3 - 2 ^ 5 * (iv_c5 y2 y3 / 2) = iv_c1 y0r y1) ∧
+    (15 * (iv_c5 y2 y3 / 2) < 2 ^ 132 ∧
+     2 ^ 1 * (15 * (iv_c5 y2 y3 / 2)) = (ivL2_r4f y0r y1 y2 y3 + 2 ^ 134 - ivL2_s y0r y1 y2 y3) % 2 ^ 134 ∧
+     ivL2_s y0r y1 y2 y3 < 2 ^ 130 ∧ ivL2_s y0r y1 y2 y3 % 2 ^ 1 = 0) ∧
+    (iv_S2 y0r y1 y2 y3 < 2 ^ 134 ∧ 2 ^ 2 * iv_c3 y0r y1 y2 y3 ≤ iv_S2 y0r y1 y2 y3 ∧
+     iv_S2 y0r y1 y2 y3 - 2 ^ 2 * iv_c3 y0r y1 y2 y3 = ivL2_r4f y0r y1 y2 y3 ∧
+     iv_S1 y0r y1 y2 y3 < 2 ^ 131 ∧ 2 ^ 1 * (ivL2_s y0r y1 y2 y3 / 2) ≤ iv_S1 y0r y1 y2 y3 ∧
+     iv_S1 y0r y1 y2 y3 - 2 ^ 1 * (ivL2_s y0r y1 y2 y3 / 2) = iv_c3 y0r y1 y2 y3 ∧
+     9 * (ivL2_s y0r y1 y2 y3 / 2) < 2 ^ 133) ∧
+    (ivL2_r14 y0r y1 y2 y3 < 2 ^ 136 ∧ 2 ^ 6 * iv_c0 y0r ≤ ivL2_r14 y0r y1 y2 y3 ∧
+     ivL2_r14 y0r y1 y2 y3 - 2 ^ 6 * iv_c0 y0r = 2 ^ 2 * (9 * (ivL2_s y0r y1 y2 y3 / 2)) ∧
+     iv_c6 y3 ≤ ivL2_r10 y0r y1 y2 y3 ∧ ivL2_r10 y0r y1 y2 y3 < 2 ^ 136 ∧
+     ivL2_r10 y0r y1 y2 y3 - iv_c6 y3 = ivL2_r14 y0r y1 y2 y3 ∧
+     iv_c4 y1 y2 y3 ≤ ivL2_e1 y0r y1 y2 y3 ∧ ivL2_e1 y0r y1 y2 y3 < 2 ^ 131 ∧
+     ivL2_e1 y0r y1 y2 y3 - iv_c4 y1 y2 y3 = iv_c2 y0r y1 y2 ∧
+     3 * iv_c4 y1 y2 y3 < 2 ^ 132) ∧
+    (iv_S2 y0r y1 y2 y3 ≤ 2 * ivL2_b9 y0r y1 y2 y3 ∧ 2 * ivL2_b9 y0r y1 y2 y3 < 2 ^ 135 ∧
+     2 * ivL2_b9 y0r y1 y2 y3 - iv_S2 y0r y1 y2 y3 = 2 ^ 1 * (3 * iv_c4 y1 y2 y3) ∧
+     ivL2_r10 y0r y1 y2 y3 / 2 ^ 2 = (ivL2_r5s y0r y1 y2 y3 / 4 + ivL2_b9 y0r y1 y2 y3) % 2 ^ 134 ∧
+     ivL2_r5s y0r y1 y2 y3 / 4 < 2 ^ 134 ∧
+     ivL2_r10 y0r y1 y2 y3 % 2 ^ 2 = ivL2_r5s y0r y1 y2 y3 % 2 ^ 2 ∧
+     iv_c0 y0r ≤ ivL2_b8 y0r y1 y2 y3 ∧ ivL2_b8 y0r y1 y2 y3 < 2 ^ 136 ∧
+     ivL2_b8 y0r y1 y2 y3 - iv_c0 y0r = 2 ^ 2 * ivL2_b9 y0r y1 y2 y3) ∧
+    (ivL2_b7 y0r y1 y2 y3 < 2 ^ 136 ∧ 2 ^ 6 * iv_c6 y3 ≤ ivL2_b7 y0r y1 y2 y3 ∧
+     ivL2_b7 y0r y1 y2 y3 - 2 ^ 6 * iv_c6 y3 = ivL2_b8 y0r y1 y2 y3 ∧
+     iv_r3 y0r y1 y2 y3 < 2 ^ 136 ∧ 2 ^ 2 * ivL2_e1 y0r y1 y2 y3 ≤ iv_r3 y0r y1 y2 y3 ∧
+     iv_r3 y0r y1 y2 y3 - 2 ^ 2 * ivL2_e1 y0r y1 y2 y3 = ivL2_b7 y0r y1 y2 y3 ∧
+     iv_S1 y0r y1 y2 y3 ≤ ivL2_a4 y0r y1 y2 y3 ∧ ivL2_a4 y0r y1 y2 y3 < 2 ^ 132 ∧
+     ivL2_a4 y0r y1 y2 y3 - iv_S1 y0r y1 y2 y3 = ivL2_e1 y0r y1 y2 y3) ∧
+    (ivL2_r5s y0r y1 y2 y3 / 2 ^ 4 = (iv_r5 y0r y1 y2 y3 / 16 + 2 ^ 132 - ivL2_a4 y0r y1 y2 y3) % 2 ^ 132 ∧
+     iv_r5 y0r y1 y2 y3 / 16 < 2 ^ 132 ∧
+     ivL2_r5s y0r y1 y2 y3 % 2 ^ 4 = iv_r5 y0r y1 y2 y3 % 2 ^ 4 ∧
+     iv_c6 y3 ≤ ivL2_a3 y0r y1 y2 y3 ∧ ivL2_a3 y0r y1 y2 y3 < 2 ^ 132 ∧
+     ivL2_a3 y0r y1 y2 y3 - iv_c6 y3 = ivL2_a4 y0r y1 y2 y3 ∧
+     iv_c0 y0r ≤ iv_r1 y0r y1 y2 y3 ∧ iv_r1 y0r y1 y2 y3 < 2 ^ 132 ∧
+     iv_r1 y0r y1 y2 y3 - iv_c0 y0r = ivL2_a3 y0r y1 y2 y3) ∧
+    (iv_r4 y0r y1 y2 y3 ≤ iv_r3 y0r y1 y2 y3 ∧ iv_r4 y0r y1 y2 y3 < 2 ^ 135 ∧
+     iv_r3 y0r y1 y2 y3 - iv_r4 y0r y1 y2 y3 = 2 ^ 2 * iv_S2 y0r y1 y2 y3 ∧
+     iv_r2 y0r y1 y2 y3 ≤ iv_r1 y0r y1 y2 y3 ∧ iv_r2 y0r y1 y2 y3 < 2 ^ 130 ∧
+     iv_r1 y0r y1 y2 y3 - iv_r2 y0r y1 y2 y3 = 2 ^ 1 * iv_S1 y0r y1 y2 y3) := by
+  obtain ⟨h1, h2, h3, h4, h5, f0, f1, f2, f3, f4, f5, f6, g1, g5, hr2, hr4⟩ :=
+    revL2_base y0r y1 y2 y3 hy0r hy1 hy2 hy3
+  have da3 : ivL2_a3 y0r y1 y2 y3 + iv_c0 y0r = iv_r1 y0r y1 y2 y3 := by
+    unfold ivL2_a3; clear h1 h3 h4 h5 g1 g5 hr2 hr4; omega
+  have da4 : ivL2_a4 y0r y1 y2 y3 + iv_c6 y3 = ivL2_a3 y0r y1 y2 y3 := by
+    unfold ivL2_a4; clear h1 h3 h4 h5 g1 g5 hr2 hr4; omega
+  have dr5s : ivL2_r5s y0r y1 y2 y3 = (2 ^ 136 + iv_r5 y0r y1 y2 y3 - 16 * ivL2_a4 y0r y1 y2 y3) % 2 ^ 136 := rfl
+  have de1 : ivL2_e1 y0r y1 y2 y3 = iv_c2 y0r y1 y2 + iv_c4 y1 y2 y3 := rfl
+  have db7 : ivL2_b7 y0r y1 y2 y3 + 4 * ivL2_e1 y0r y1 y2 y3 = iv_r3 y0r y1 y2 y3 := by
+    unfold ivL2_b7; rw [de1]; clear h1 h2 h3 h5 g1 g5 hr2 hr4 da3 da4 dr5s; omega
+  have db8 : ivL2_b8 y0r y1 y2 y3 + 64 * iv_c6 y3 = ivL2_b7 y0r y1 y2 y3 := by
+    unfold ivL2_b8; rw [← db7, de1] at h4; clear h1 h2 h3 h5 g1 g5 hr2 hr4 da3 da4 dr5s; omega
+  have db9 : 4 * ivL2_b9 y0r y1 y2 y3 + iv_c0 y0r = ivL2_b8 y0r y1 y2 y3 := by
+    unfold ivL2_b9; rw [← db7, de1, ← db8] at h4; clear h1 h2 h3 h5 hr2 hr4 da3 da4 dr5s; omega
+  have ds : ivL2_s y0r y1 y2 y3 = iv_c1 y0r y1 + iv_c5 y2 y3 := rfl
+  have dr10 : ivL2_r10 y0r y1 y2 y3 = 64 * iv_c0 y0r + iv_c6 y3 + 18 * ivL2_s y0r y1 y2 y3 := rfl
+  have dr14 : ivL2_r14 y0r y1 y2 y3 = 64 * iv_c0 y0r + 18 * ivL2_s y0r y1 y2 y3 := rfl
+  have dr4f : ivL2_r4f y0r y1 y2 y3 = iv_c1 y0r y1 + 16 * iv_c5 y2 y3 := rfl
+  exact revL2_core (iv_c0 y0r) (iv_c1 y0r y1) (iv_c2 y0r y1 y2) (iv_c3 y0r y1 y2 y3) (iv_c4 y1 y2 y3)
+    (iv_c5 y2 y3) (iv_c6 y3) (iv_r1 y0r y1 y2 y3) (iv_r2 y0r y1 y2 y3) (iv_r3 y0r y1 y2 y3)
+    (iv_r4 y0r y1 y2 y3) (iv_r5 y0r y1 y2 y3) ((2 * y0r + 1) * y1) (y2 * y3)
+    (ivL2_a3 y0r y1 y2 y3) (ivL2_a4 y0r y1 y2 y3) (ivL2_r5s y0r y1 y2 y3) (ivL2_e1 y0r y1 y2 y3)
+    (ivL2_b7 y0r y1 y2 y3) (ivL2_b8 y0r y1 y2 y3) (ivL2_b9 y0r y1 y2 y3) (ivL2_s y0r y1 y2 y3)
+    (ivL2_r10 y0r y1 y2 y3) (ivL2_r14 y0r y1 y2 y3) (ivL2_r4f y0r y1 y2 y3)
+    f0 f1 f2 f3 f4 f5 f6 h1 h2 h3 h4 h5 g1 g5 hr2 hr4 da3 da4 dr5s de1 db7 db8 db9 ds dr10 dr14 dr4f
+
+theorem revL2_B4
+    (r4 r2 r5 : List Wire) (k17 k18 k19 k20 k21 : List BankEntry) (p0 : Pool)
+    (r4_1 r4_2 r5_1 r5_2 r5_3 r5_4 r5_5 r2_1 : List Wire)
+    (p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 : Pool)
+    (q21 q20 q19 q18 q17 : Program)
+    (hnd : (r4 ++ r2 ++ r5 ++ keptWires k17 ++ keptWires k18 ++ keptWires k19 ++ keptWires k20 ++ keptWires k21 ++ p0).Nodup)
+    (hlen_r4 : r4.length = 128)
+    (hlen_r2 : r2.length = 130)
+    (hlen_r5 : r5.length = 128)
+    (a17 a18 a19 a20 a21 : Nat)
+    (hl17 : KbcLayout 0 130 a17 k17)
+    (hl18 : KbcLayout 0 132 a18 k18)
+    (hl19 : KbcLayout 0 134 (a19 - 1) k19)
+    (hl20 : KbcLayout 0 132 a20 k20)
+    (hl21 : KbcLayout 0 129 a21 k21)
+    (ha19_pos : 1 ≤ a19)
+    (hpl_p0 : p0.length = a21 + 6)
+    (hpl_p3 : p3.length = a20 + 4)
+    (hpl_p5 : p5.length = a19 + 2)
+    (hpl_p10 : p10.length = a18)
+    (hpl_p11 : p11.length = a17 + 1)
+    (he_p1 : lshiftAlloc r4 1 p0 = (r4_1, p1))
+    (he_p2 : grow r4_1 5 p1 = (r4_2, p2))
+    (he_p3 : subKBCRev r5 (r4_2.drop 5) k21 none none p2 = (q21, p3))
+    (he_p4 : grow r5 4 p3 = (r5_1, p4))
+    (he_p5 : exactMul15KBC r5_1 k20 p4 = (q20, p5))
+    (he_p6 : grow r5_1 1 p5 = (r5_2, p6))
+    (he_p7 : lshiftAlloc r5_2 1 p6 = (r5_3, p7))
+    (he_p8 : rsubKBCRev r4_2 r5_3 k19 p7 = (q19, p8))
+    (he_p9 : shrinkTop r5_3 4 p8 = (r5_4, p9))
+    (he_p10 : rshiftRelease r5_4 1 p9 = (r5_5, p10))
+    (he_p11 : subKBCRev r2 (r4_2.drop 2) k18 none none p10 = (q18, p11))
+    (he_p12 : grow r2 1 p11 = (r2_1, p12))
+    (he_p13 : subKBCRev r5_5 (r2_1.drop 1) k17 none none p12 = (q17, p13))
+    (y0r y1 y2 y3 : Nat) (hy0r : y0r < 2 ^ 63) (hy1 : y1 < 2 ^ 64) (hy2 : y2 < 2 ^ 64) (hy3 : y3 < 2 ^ 64)
+    (s0 : State) (m : List Bool)
+    (hv_r4 : regValue r4 s0.basis = (2 * y0r + 1) * y1)
+    (hv_r2 : regValue r2 s0.basis = iv_c3 y0r y1 y2 y3)
+    (hv_r5 : regValue r5 s0.basis = y2 * y3)
+    (hb17 : SubKbcKept (ivL2_s y0r y1 y2 y3 / 2) (iv_S1 y0r y1 y2 y3 / 2) false k17 s0.basis)
+    (hb18 : SubKbcKept (iv_c3 y0r y1 y2 y3) (iv_S2 y0r y1 y2 y3 / 4) false k18 s0.basis)
+    (hb19 : RsubKbcKept (ivL2_r4f y0r y1 y2 y3) (ivL2_s y0r y1 y2 y3) k19 s0.basis)
+    (hb20 : Div2km1Kept 4 (iv_c5 y2 y3 / 2) k20 s0.basis)
+    (hb21 : SubKbcKept (iv_c5 y2 y3 / 2) (ivL2_r4f y0r y1 y2 y3 / 32) false k21 s0.basis)
+    (hz_p0 : AllZero p0 s0.basis) :
+    ∃ out : State, run (q21 ++ q20 ++ q19 ++ q18 ++ q17) m s0 = out ∧
+    out.phase = s0.phase ∧
+    regValue r4_2 out.basis = iv_S2 y0r y1 y2 y3 ∧
+    regValue r5_5 out.basis = ivL2_s y0r y1 y2 y3 / 2 ∧
+    regValue r2_1 out.basis = iv_S1 y0r y1 y2 y3 ∧
+    AllZero p13 out.basis ∧
+    ∀ q, q ∉ r4 ++ r2 ++ r5 ++ keptWires k17 ++ keptWires k18 ++ keptWires k19 ++ keptWires k20 ++ keptWires k21 ++ p0 → out.basis q = s0.basis q := by
+  obtain ⟨⟨F21c, F21d, F21e⟩, ⟨F20a, F19a, F19b, F19c⟩, ⟨F18a, F18b, F18c, F17a, F17b, F17c, F16a⟩, ⟨F15a, F15b, F15c, F14a, F14b, F14c, F13a, F13b, F13c, F12a⟩, ⟨F11a, F11b, F11c, F10a, F10b, F10c, F09a, F09b, F09c⟩, ⟨F08a, F08b, F08c, F07a, F07b, F07c, F06a, F06b, F06c⟩, ⟨F05a, F05b, F05c, F04a, F04b, F04c, F03a, F03b, F03c⟩, ⟨F02a, F02b, F02c, F01a, F01b, F01c⟩⟩ := revL2_ops y0r y1 y2 y3 hy0r hy1 hy2 hy3
+  obtain ⟨I1a, I1b⟩ := revL2_inputs y0r y1 y2 y3
+  obtain ⟨mL4, m17, hr⟩ := run_append2 _ _ m s0; rw [hr]; clear hr
+  obtain ⟨mL3, m18, hr⟩ := run_append2 _ _ mL4 s0; rw [hr]; clear hr
+  obtain ⟨mL2, m19, hr⟩ := run_append2 _ _ mL3 s0; rw [hr]; clear hr
+  obtain ⟨m21, m20, hr⟩ := run_append2 _ _ mL2 s0; rw [hr]; clear hr
+  -- rev21
+  have hP_p1 := lshiftAlloc_perm r4 1 p0 (by (have _h := hpl_p0; revert _h; (clear * -; intros; omega))); rw [he_p1] at hP_p1; dsimp only at hP_p1
+  have hlen_r4_1 : r4_1.length = 129 := by (have _h := hP_p1.1; revert _h; (have _h := hlen_r4; revert _h; (clear * -; intros; omega)))
+  have hpl_p1 : p1.length = a21 + 5 := by (have _h := hP_p1.2.1; revert _h; (have _h := hpl_p0; revert _h; (clear * -; intros; omega)))
+  obtain ⟨hV_r4_1, hz_p1⟩ := lshiftAlloc_val_allZero he_p1 (by (have _h := hpl_p0; revert _h; (clear * -; intros; omega))) hz_p0
+  have hs0_r4_1 : regValue r4_1 s0.basis = iv_c1 y0r y1 := by
+    rw [hV_r4_1, hv_r4]; exact I1a
+  have hc_p1 : ∀ w, r4_1.count w + p1.count w = r4.count w + p0.count w := fun w => by
+    (have _h := hP_p1.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hP_p2 := grow_perm r4_1 5 p1 (by (have _h := hpl_p1; revert _h; (clear * -; intros; omega))); rw [he_p2] at hP_p2; dsimp only at hP_p2
+  have hlen_r4_2 : r4_2.length = 134 := by (have _h := hP_p2.1; revert _h; (have _h := hlen_r4_1; revert _h; (clear * -; intros; omega)))
+  have hpl_p2 : p2.length = a21 := by (have _h := hP_p2.2.1; revert _h; (have _h := hpl_p1; revert _h; (clear * -; intros; omega)))
+  obtain ⟨hV_r4_2, hz_p2⟩ := grow_val_allZero he_p2 (by (have _h := hpl_p1; revert _h; (clear * -; intros; omega))) hz_p1
+  have hs0_r4_2 : regValue r4_2 s0.basis = iv_c1 y0r y1 := hV_r4_2.trans hs0_r4_1
+  have hc_p2 : ∀ w, r4_2.count w + p2.count w = r4.count w + p0.count w := fun w => by
+    (have _h := hc_p1 w; revert _h; (have _h := hP_p2.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hd_r4_2_5 : (r4_2.drop 5).length = 129 := by simp [hlen_r4_2]
+  have hA_21 : regValue r5 s0.basis = iv_c5 y2 y3 / 2 := by rw [hv_r5]; exact I1b
+  obtain ⟨hd21_lt, hmod21, hdiv21⟩ := revL2_shifted_sub_div_mod (k := 5) (W := 134) (a := iv_c5 y2 y3 / 2) (b0 := ivL2_r4f y0r y1 y2 y3) (by decide) F21c F21d
+  have hBv_21 : regValue (r4_2.drop 5) s0.basis = (ivL2_r4f y0r y1 y2 y3 / 32 + 2 ^ (r4_2.drop 5).length - (iv_c5 y2 y3 / 2 + false.toNat)) % 2 ^ (r4_2.drop 5).length := by
+    rw [regValue_drop_eq, hs0_r4_2, hd_r4_2_5, Bool.toNat_false, Nat.add_zero, ← F21e]; exact hdiv21
+  have ho21 := subKBCRev_spec r5 (r4_2.drop 5) k21 none none p2
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hc_p2 w; revert _h; (have _h := revL2_count_drop_le r4_2 5 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))
+    (by (have _h := hd_r4_2_5; revert _h; (clear * -; intros; omega))) (by (have _h := hlen_r5; revert _h; (have _h := hd_r4_2_5; revert _h; (clear * -; intros; omega)))) a21 (by rw [hd_r4_2_5]; exact hl21)
+    (by (have _h := hpl_p2; revert _h; (clear * -; intros; omega))) (iv_c5 y2 y3 / 2) (ivL2_r4f y0r y1 y2 y3 / 32) false
+    (by rw [hd_r4_2_5]; exact hd21_lt) s0 m21 hz_p2 hA_21 hBv_21 rfl hb21
+  rw [he_p3] at ho21; dsimp only at ho21
+  obtain ⟨s1, hs_eq⟩ : ∃ z, run q21 m21 s0 = z := ⟨_, rfl⟩
+  rw [hs_eq] at ho21 ⊢; clear hs_eq
+  have ho21_fr : ∀ q, q ∉ (r4_2.drop 5) ++ keptWires k21 → s1.basis q = s0.basis q := fun q hq =>
+    ho21.2.2.2.2.2 q (by simpa [W4_Toom4_Sem.optL_none] using hq)
+  have hkp21 : ∀ w, p3.count w = (keptWires k21).count w + p2.count w := fun w => by
+    (have _h := ho21.2.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hz_p3 : AllZero p3 s1.basis :=
+    (ho21.2.2.2.1.append (hz_p2.of_frame ho21_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p2 u; revert _h; (have _h := revL2_count_drop_le r4_2 5 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw))).of_count_le
+      (fun w => by (have _h := hkp21 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hc_p3 : ∀ w, r4_2.count w + p3.count w = r4.count w + (keptWires k21).count w + p0.count w := fun w => by
+    (have _h := hc_p2 w; revert _h; (have _h := hkp21 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs1_r4_2 : regValue r4_2 s1.basis = ivL2_r4f y0r y1 y2 y3 :=
+    regValue_add_shifted_rev (k := 5) (b0 := ivL2_r4f y0r y1 y2 y3) (by (have _h := hlen_r4_2; revert _h; (clear * -; intros; omega)))
+      (fun w hw => ho21_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p2 u; revert _h; (have _h := revL2_count_take_drop r4_2 5 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw))
+      (by rw [hs0_r4_2, ← F21e]; exact hmod21) ho21.2.1
+  -- rev20
+  have hP_p4 := grow_perm r5 4 p3 (by (have _h := hpl_p3; revert _h; (clear * -; intros; omega))); rw [he_p4] at hP_p4; dsimp only at hP_p4
+  have hlen_r5_1 : r5_1.length = 132 := by (have _h := hP_p4.1; revert _h; (have _h := hlen_r5; revert _h; (clear * -; intros; omega)))
+  have hpl_p4 : p4.length = a20 := by (have _h := hP_p4.2.1; revert _h; (have _h := hpl_p3; revert _h; (clear * -; intros; omega)))
+  have hs1_r5 : regValue r5 s1.basis = y2 * y3 := by
+    rw [regValue_congr_frame ho21_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p2 u; revert _h; (have _h := revL2_count_drop_le r4_2 5 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw), hv_r5]
+  obtain ⟨hV_r5_1, hz_p4⟩ := grow_val_allZero he_p4 (by (have _h := hpl_p3; revert _h; (clear * -; intros; omega))) hz_p3
+  have hs1_r5_1 : regValue r5_1 s1.basis = iv_c5 y2 y3 / 2 := by
+    rw [hV_r5_1, hs1_r5]; exact I1b
+  have hc_p4 : ∀ w, r4_2.count w + r5_1.count w + p4.count w = r4.count w + r5.count w + (keptWires k21).count w + p0.count w := fun w => by
+    (have _h := hc_p3 w; revert _h; (have _h := hP_p4.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hK_20 : Div2km1Kept 4 (regValue r5_1 s1.basis) k20 s1.basis := by
+    rw [hs1_r5_1]; exact (hb20.congr (fun w hw => (ho21_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p2 u; revert _h; (have _h := revL2_count_drop_le r4_2 5 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).symm))
+  have ho20 := exactMul15KBC_spec r5_1 k20 p4
+    (nodup_of_count_le hnd fun w => by (have _h := hc_p4 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by (have _h := hlen_r5_1; revert _h; (clear * -; intros; omega))) a20 (by rw [hlen_r5_1]; exact hl20) (by (have _h := hpl_p4; revert _h; (clear * -; intros; omega))) s1 m20 hz_p4 hK_20
+  rw [he_p5] at ho20; dsimp only at ho20
+  obtain ⟨s2, hs_eq⟩ : ∃ z, run q20 m20 s1 = z := ⟨_, rfl⟩
+  rw [hs_eq] at ho20 ⊢; clear hs_eq
+  have ho20_fr := ho20.2.2.2.2
+  have hkp20 : ∀ w, p5.count w = (keptWires k20).count w + p4.count w := fun w => by
+    (have _h := ho20.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hz_p5 : AllZero p5 s2.basis :=
+    (ho20.2.2.1.append (hz_p4.of_frame ho20_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw))).of_count_le
+      (fun w => by (have _h := hkp20 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hc_p5 : ∀ w, r4_2.count w + r5_1.count w + p5.count w = r4.count w + r5.count w + (keptWires k21).count w + (keptWires k20).count w + p0.count w := fun w => by
+    (have _h := hc_p4 w; revert _h; (have _h := hkp20 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs2_r5_1 : regValue r5_1 s2.basis = 15 * (iv_c5 y2 y3 / 2) := by
+    rw [ho20.2.1, hs1_r5_1, hlen_r5_1]; exact Nat.mod_eq_of_lt F20a
+  -- rev19
+  have hP_p6 := grow_perm r5_1 1 p5 (by (have _h := hpl_p5; revert _h; (clear * -; intros; omega))); rw [he_p6] at hP_p6; dsimp only at hP_p6
+  have hlen_r5_2 : r5_2.length = 133 := by (have _h := hP_p6.1; revert _h; (have _h := hlen_r5_1; revert _h; (clear * -; intros; omega)))
+  have hpl_p6 : p6.length = a19 + 1 := by (have _h := hP_p6.2.1; revert _h; (have _h := hpl_p5; revert _h; (clear * -; intros; omega)))
+  obtain ⟨hV_r5_2, hz_p6⟩ := grow_val_allZero he_p6 (by (have _h := hpl_p5; revert _h; (clear * -; intros; omega))) hz_p5
+  have hs2_r5_2 : regValue r5_2 s2.basis = 15 * (iv_c5 y2 y3 / 2) := hV_r5_2.trans hs2_r5_1
+  have hc_p6 : ∀ w, r4_2.count w + r5_2.count w + p6.count w = r4.count w + r5.count w + (keptWires k21).count w + (keptWires k20).count w + p0.count w := fun w => by
+    (have _h := hc_p5 w; revert _h; (have _h := hP_p6.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hP_p7 := lshiftAlloc_perm r5_2 1 p6 (by (have _h := hpl_p6; revert _h; (clear * -; intros; omega))); rw [he_p7] at hP_p7; dsimp only at hP_p7
+  have hlen_r5_3 : r5_3.length = 134 := by (have _h := hP_p7.1; revert _h; (have _h := hlen_r5_2; revert _h; (clear * -; intros; omega)))
+  have hpl_p7 : p7.length = a19 := by (have _h := hP_p7.2.1; revert _h; (have _h := hpl_p6; revert _h; (clear * -; intros; omega)))
+  obtain ⟨hV_r5_3, hz_p7⟩ := lshiftAlloc_val_allZero he_p7 (by (have _h := hpl_p6; revert _h; (clear * -; intros; omega))) hz_p6
+  have hs2_r5_3 : regValue r5_3 s2.basis = 2 ^ 1 * (15 * (iv_c5 y2 y3 / 2)) := by rw [hV_r5_3, hs2_r5_2]
+  have hc_p7 : ∀ w, r4_2.count w + r5_3.count w + p7.count w = r4.count w + r5.count w + (keptWires k21).count w + (keptWires k20).count w + p0.count w := fun w => by
+    (have _h := hc_p6 w; revert _h; (have _h := hP_p7.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs2_r4_2 : regValue r4_2 s2.basis = ivL2_r4f y0r y1 y2 y3 := by
+    rw [regValue_congr_frame ho20_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), hs1_r4_2]
+  have hBv_19 : regValue r5_3 s2.basis = (ivL2_r4f y0r y1 y2 y3 + 2 ^ r5_3.length - ivL2_s y0r y1 y2 y3) % 2 ^ r5_3.length := by
+    rw [hs2_r5_3, hlen_r5_3]; exact F19a
+  have ho19 := rsubKBCRev_spec r4_2 r5_3 k19 p7
+    (nodup_of_count_le hnd fun w => by (have _h := hc_p7 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by (have _h := hlen_r5_3; revert _h; (clear * -; intros; omega))) (by (have _h := hlen_r4_2; revert _h; (have _h := hlen_r5_3; revert _h; (clear * -; intros; omega)))) (a19 - 1) (by rw [hlen_r5_3]; exact hl19)
+    (by (have _h := hpl_p7; revert _h; (have _h := ha19_pos; revert _h; (clear * -; intros; omega)))) (ivL2_r4f y0r y1 y2 y3) (ivL2_s y0r y1 y2 y3)
+    (by rw [hlen_r5_3]; exact Nat.lt_trans F19b (by norm_num)) s2 m19 hz_p7 hs2_r4_2 hBv_19 (hb19.congr (fun w hw => ((ho20_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw)).trans (ho21_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p2 u; revert _h; (have _h := revL2_count_drop_le r4_2 5 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)))))
+  rw [he_p8] at ho19; dsimp only at ho19
+  obtain ⟨s3, hs_eq⟩ : ∃ z, run q19 m19 s2 = z := ⟨_, rfl⟩
+  rw [hs_eq] at ho19 ⊢; clear hs_eq
+  have ho19_fr := ho19.2.2.2.2
+  have hkp19 : ∀ w, p8.count w = (keptWires k19).count w + p7.count w := fun w => by
+    (have _h := ho19.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hz_p8 : AllZero p8 s3.basis :=
+    (ho19.2.2.1.append (hz_p7.of_frame ho19_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p7 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw))).of_count_le
+      (fun w => by (have _h := hkp19 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hc_p8 : ∀ w, r4_2.count w + r5_3.count w + p8.count w = r4.count w + r5.count w + (keptWires k21).count w + (keptWires k20).count w + (keptWires k19).count w + p0.count w := fun w => by
+    (have _h := hc_p7 w; revert _h; (have _h := hkp19 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs3_r5_3 : regValue r5_3 s3.basis = ivL2_s y0r y1 y2 y3 := ho19.2.1
+  have hP_p9 := shrinkTop_perm r5_3 4 p8 (by (have _h := hlen_r5_3; revert _h; (clear * -; intros; omega))); rw [he_p9] at hP_p9; dsimp only at hP_p9
+  have hlen_r5_4 : r5_4.length = 130 := by (have _h := hP_p9.1; revert _h; (have _h := hlen_r5_3; revert _h; (clear * -; intros; omega)))
+  obtain ⟨hV_r5_4, hz_p9⟩ := shrinkTop_val_allZero he_p9 (by (have _h := hlen_r5_3; revert _h; (clear * -; intros; omega))) (by rw [hs3_r5_3, hlen_r5_3]; exact F19b) hz_p8
+  have hs3_r5_4 : regValue r5_4 s3.basis = ivL2_s y0r y1 y2 y3 := hV_r5_4.trans hs3_r5_3
+  have hc_p9 : ∀ w, r4_2.count w + r5_4.count w + p9.count w = r4.count w + r5.count w + (keptWires k21).count w + (keptWires k20).count w + (keptWires k19).count w + p0.count w := fun w => by
+    (have _h := hc_p8 w; revert _h; (have _h := hP_p9.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hP_p10 := rshiftRelease_perm r5_4 1 p9 (by (have _h := hlen_r5_4; revert _h; (clear * -; intros; omega))); rw [he_p10] at hP_p10; dsimp only at hP_p10
+  have hlen_r5_5 : r5_5.length = 129 := by (have _h := hP_p10.1; revert _h; (have _h := hlen_r5_4; revert _h; (clear * -; intros; omega)))
+  obtain ⟨hV_r5_5, hz_p10⟩ := rshiftRelease_val_allZero he_p10 (by rw [hs3_r5_4]; exact F19c) hz_p9
+  have hs3_r5_5 : regValue r5_5 s3.basis = ivL2_s y0r y1 y2 y3 / 2 := by
+    rw [hV_r5_5, hs3_r5_4]; omega
+  have hc_p10 : ∀ w, r4_2.count w + r5_5.count w + p10.count w = r4.count w + r5.count w + (keptWires k21).count w + (keptWires k20).count w + (keptWires k19).count w + p0.count w := fun w => by
+    (have _h := hc_p9 w; revert _h; (have _h := hP_p10.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  -- rev18
+  have hd_r4_2_2 : (r4_2.drop 2).length = 132 := by simp [hlen_r4_2]
+  have hs3_r4_2 : regValue r4_2 s3.basis = ivL2_r4f y0r y1 y2 y3 := by
+    rw [regValue_congr_frame ho19_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p7 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), hs2_r4_2]
+  have hs3_r2 : regValue r2 s3.basis = iv_c3 y0r y1 y2 y3 := by
+    rw [regValue_congr_frame ho19_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p7 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), regValue_congr_frame ho20_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), regValue_congr_frame ho21_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p2 u; revert _h; (have _h := revL2_count_drop_le r4_2 5 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw), hv_r2]
+  obtain ⟨hd18_lt, hmod18, hdiv18⟩ := revL2_shifted_sub_div_mod (k := 2) (W := 134) (a := iv_c3 y0r y1 y2 y3) (b0 := iv_S2 y0r y1 y2 y3) (by decide) F18a F18b
+  have hBv_18 : regValue (r4_2.drop 2) s3.basis = (iv_S2 y0r y1 y2 y3 / 4 + 2 ^ (r4_2.drop 2).length - (iv_c3 y0r y1 y2 y3 + false.toNat)) % 2 ^ (r4_2.drop 2).length := by
+    rw [regValue_drop_eq, hs3_r4_2, hd_r4_2_2, Bool.toNat_false, Nat.add_zero, ← F18c]; exact hdiv18
+  have ho18 := subKBCRev_spec r2 (r4_2.drop 2) k18 none none p10
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hc_p10 w; revert _h; (have _h := revL2_count_drop_le r4_2 2 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))
+    (by (have _h := hd_r4_2_2; revert _h; (clear * -; intros; omega))) (by (have _h := hlen_r2; revert _h; (have _h := hd_r4_2_2; revert _h; (clear * -; intros; omega)))) a18 (by rw [hd_r4_2_2]; exact hl18)
+    (by (have _h := hpl_p10; revert _h; (clear * -; intros; omega))) (iv_c3 y0r y1 y2 y3) (iv_S2 y0r y1 y2 y3 / 4) false
+    (by rw [hd_r4_2_2]; exact hd18_lt) s3 m18 hz_p10 hs3_r2 hBv_18 rfl (hb18.congr (fun w hw => ((ho19_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p7 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw)).trans ((ho20_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw)).trans (ho21_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p2 u; revert _h; (have _h := revL2_count_drop_le r4_2 5 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw))))))
+  rw [he_p11] at ho18; dsimp only at ho18
+  obtain ⟨s4, hs_eq⟩ : ∃ z, run q18 m18 s3 = z := ⟨_, rfl⟩
+  rw [hs_eq] at ho18 ⊢; clear hs_eq
+  have ho18_fr : ∀ q, q ∉ (r4_2.drop 2) ++ keptWires k18 → s4.basis q = s3.basis q := fun q hq =>
+    ho18.2.2.2.2.2 q (by simpa [W4_Toom4_Sem.optL_none] using hq)
+  have hkp18 : ∀ w, p11.count w = (keptWires k18).count w + p10.count w := fun w => by
+    (have _h := ho18.2.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hz_p11 : AllZero p11 s4.basis :=
+    (ho18.2.2.2.1.append (hz_p10.of_frame ho18_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p10 u; revert _h; (have _h := revL2_count_drop_le r4_2 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw))).of_count_le
+      (fun w => by (have _h := hkp18 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hc_p11 : ∀ w, r4_2.count w + r5_5.count w + p11.count w = r4.count w + r5.count w + (keptWires k21).count w + (keptWires k20).count w + (keptWires k19).count w + (keptWires k18).count w + p0.count w := fun w => by
+    (have _h := hc_p10 w; revert _h; (have _h := hkp18 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs4_r4_2 : regValue r4_2 s4.basis = iv_S2 y0r y1 y2 y3 :=
+    regValue_add_shifted_rev (k := 2) (b0 := iv_S2 y0r y1 y2 y3) (by (have _h := hlen_r4_2; revert _h; (clear * -; intros; omega)))
+      (fun w hw => ho18_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p10 u; revert _h; (have _h := revL2_count_take_drop r4_2 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw))
+      (by rw [hs3_r4_2, ← F18c]; exact hmod18) ho18.2.1
+  -- rev17
+  have hP_p12 := grow_perm r2 1 p11 (by (have _h := hpl_p11; revert _h; (clear * -; intros; omega))); rw [he_p12] at hP_p12; dsimp only at hP_p12
+  have hlen_r2_1 : r2_1.length = 131 := by (have _h := hP_p12.1; revert _h; (have _h := hlen_r2; revert _h; (clear * -; intros; omega)))
+  have hpl_p12 : p12.length = a17 := by (have _h := hP_p12.2.1; revert _h; (have _h := hpl_p11; revert _h; (clear * -; intros; omega)))
+  have hs4_r2 : regValue r2 s4.basis = iv_c3 y0r y1 y2 y3 := by
+    rw [regValue_congr_frame ho18_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p10 u; revert _h; (have _h := revL2_count_drop_le r4_2 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw), hs3_r2]
+  obtain ⟨hV_r2_1, hz_p12⟩ := grow_val_allZero he_p12 (by (have _h := hpl_p11; revert _h; (clear * -; intros; omega))) hz_p11
+  have hs4_r2_1 : regValue r2_1 s4.basis = iv_c3 y0r y1 y2 y3 := hV_r2_1.trans hs4_r2
+  have hc_p12 : ∀ w, r4_2.count w + r5_5.count w + r2_1.count w + p12.count w = r4.count w + r5.count w + r2.count w + (keptWires k21).count w + (keptWires k20).count w + (keptWires k19).count w + (keptWires k18).count w + p0.count w := fun w => by
+    (have _h := hc_p11 w; revert _h; (have _h := hP_p12.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hd_r2_1_1 : (r2_1.drop 1).length = 130 := by simp [hlen_r2_1]
+  have hs4_r5_5 : regValue r5_5 s4.basis = ivL2_s y0r y1 y2 y3 / 2 := by
+    rw [regValue_congr_frame ho18_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p10 u; revert _h; (have _h := revL2_count_drop_le r4_2 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw), hs3_r5_5]
+  obtain ⟨hd17_lt, hmod17, hdiv17⟩ := revL2_shifted_sub_div_mod (k := 1) (W := 131) (a := ivL2_s y0r y1 y2 y3 / 2) (b0 := iv_S1 y0r y1 y2 y3) (by decide) F17a F17b
+  have hBv_17 : regValue (r2_1.drop 1) s4.basis = (iv_S1 y0r y1 y2 y3 / 2 + 2 ^ (r2_1.drop 1).length - (ivL2_s y0r y1 y2 y3 / 2 + false.toNat)) % 2 ^ (r2_1.drop 1).length := by
+    rw [regValue_drop_eq, hs4_r2_1, hd_r2_1_1, Bool.toNat_false, Nat.add_zero, ← F17c]; exact hdiv17
+  have ho17 := subKBCRev_spec r5_5 (r2_1.drop 1) k17 none none p12
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hc_p12 w; revert _h; (have _h := revL2_count_drop_le r2_1 1 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))
+    (by (have _h := hd_r2_1_1; revert _h; (clear * -; intros; omega))) (by (have _h := hlen_r5_5; revert _h; (have _h := hd_r2_1_1; revert _h; (clear * -; intros; omega)))) a17 (by rw [hd_r2_1_1]; exact hl17)
+    (by (have _h := hpl_p12; revert _h; (clear * -; intros; omega))) (ivL2_s y0r y1 y2 y3 / 2) (iv_S1 y0r y1 y2 y3 / 2) false
+    (by rw [hd_r2_1_1]; exact hd17_lt) s4 m17 hz_p12 hs4_r5_5 hBv_17 rfl (hb17.congr (fun w hw => ((ho18_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p10 u; revert _h; (have _h := revL2_count_drop_le r4_2 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans ((ho19_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p7 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw)).trans ((ho20_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw)).trans (ho21_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p2 u; revert _h; (have _h := revL2_count_drop_le r4_2 5 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)))))))
+  rw [he_p13] at ho17; dsimp only at ho17
+  obtain ⟨s5, hs_eq⟩ : ∃ z, run q17 m17 s4 = z := ⟨_, rfl⟩
+  rw [hs_eq] at ho17 ⊢; clear hs_eq
+  have ho17_fr : ∀ q, q ∉ (r2_1.drop 1) ++ keptWires k17 → s5.basis q = s4.basis q := fun q hq =>
+    ho17.2.2.2.2.2 q (by simpa [W4_Toom4_Sem.optL_none] using hq)
+  have hkp17 : ∀ w, p13.count w = (keptWires k17).count w + p12.count w := fun w => by
+    (have _h := ho17.2.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hz_p13 : AllZero p13 s5.basis :=
+    (ho17.2.2.2.1.append (hz_p12.of_frame ho17_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p12 u; revert _h; (have _h := revL2_count_drop_le r2_1 1 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw))).of_count_le
+      (fun w => by (have _h := hkp17 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hc_p13 : ∀ w, r4_2.count w + r5_5.count w + r2_1.count w + p13.count w = r4.count w + r5.count w + r2.count w + (keptWires k21).count w + (keptWires k20).count w + (keptWires k19).count w + (keptWires k18).count w + (keptWires k17).count w + p0.count w := fun w => by
+    (have _h := hc_p12 w; revert _h; (have _h := hkp17 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs5_r2_1 : regValue r2_1 s5.basis = iv_S1 y0r y1 y2 y3 :=
+    regValue_add_shifted_rev (k := 1) (b0 := iv_S1 y0r y1 y2 y3) (by (have _h := hlen_r2_1; revert _h; (clear * -; intros; omega)))
+      (fun w hw => ho17_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p12 u; revert _h; (have _h := revL2_count_take_drop r2_1 1 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw))
+      (by rw [hs4_r2_1, ← F17c]; exact hmod17) ho17.2.1
+  have hs5_r4_2 : regValue r4_2 s5.basis = iv_S2 y0r y1 y2 y3 := by
+    rw [regValue_congr_frame ho17_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p12 u; revert _h; (have _h := revL2_count_drop_le r2_1 1 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw), hs4_r4_2]
+  have hs5_r5_5 : regValue r5_5 s5.basis = ivL2_s y0r y1 y2 y3 / 2 := by
+    rw [regValue_congr_frame ho17_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p12 u; revert _h; (have _h := revL2_count_drop_le r2_1 1 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw), hs4_r5_5]
+  refine ⟨s5, rfl, by rw [ho17.1, ho18.1, ho19.1, ho20.1, ho21.1], hs5_r4_2, hs5_r5_5, hs5_r2_1, hz_p13, ?_⟩
+  intro q hq
+  rw [ho17_fr q (not_mem_of_count_le (fun u => by (have _h := hc_p12 u; revert _h; (have _h := revL2_count_drop_le r2_1 1 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hq), ho18_fr q (not_mem_of_count_le (fun u => by (have _h := hc_p10 u; revert _h; (have _h := revL2_count_drop_le r4_2 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hq), ho19_fr q (not_mem_of_count_le (fun u => by (have _h := hc_p7 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hq), ho20_fr q (not_mem_of_count_le (fun u => by (have _h := hc_p4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hq), ho21_fr q (not_mem_of_count_le (fun u => by (have _h := hc_p2 u; revert _h; (have _h := revL2_count_drop_le r4_2 5 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hq)]
+
+theorem revL2_B3
+    (y3_0 : Wire) (r0Hi r6Hi r3 r1 r5_5 : List Wire) (k13 k14 k15 k16 : List BankEntry) (p13 : Pool)
+    (r5_6 r5_7 r5_8 r1_1 : List Wire) (w1 z1 z2 z3 : Wire)
+    (p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 p25 : Pool)
+    (q16 q15b q14 q13 : Program)
+    (hnd : ([y3_0] ++ r0Hi ++ r6Hi ++ r3 ++ r1 ++ r5_5 ++ keptWires k13 ++ keptWires k14 ++ keptWires k15 ++ keptWires k16 ++ p13).Nodup)
+    (hlen_r0Hi : r0Hi.length = 125)
+    (hlen_r6Hi : r6Hi.length = 126)
+    (hlen_r3 : r3.length = 130)
+    (hlen_r1 : r1.length = 130)
+    (hlen_r5_5 : r5_5.length = 129)
+    (a13 a14 a15 a16 : Nat)
+    (hl13 : KbcLayout 0 131 a13 k13)
+    (hl14 : KbcLayout 0 136 a14 k14)
+    (hl15 : KbcLayout 0 130 a15 k15)
+    (hl16 : KbcLayout 3 133 a16 k16)
+    (hpl_p13 : p13.length = a16 + 4)
+    (hpl_p15 : p15.length = a15 + 6)
+    (hpl_p20 : p20.length = a14 + 1)
+    (hpl_p23 : p23.length = a13 + 1)
+    (he_p14 : grow r5_5 4 p13 = (r5_6, p14))
+    (he_p15 : exactMul9KBC r5_6 k16 p14 = (q16, p15))
+    (he_p16 : grow r5_6 1 p15 = (r5_7, p16))
+    (he_p17 : lshiftAlloc r5_7 2 p16 = (r5_8, p17))
+    (he_p18 : alloc3 p17 = (w1, z1, z2, p18))
+    (he_p19 : subKBCRev (w1 :: z1 :: z2 :: r0Hi) (r5_8.drop 6) k15 none none p18 = (q15b, p19))
+    (he_p20 : release [w1, z1, z2] p19 = p20)
+    (he_p21 : alloc1 p20 = (z3, p21))
+    (he_p22 : subKBCRev (y3_0 :: z3 :: r6Hi) r5_8 k14 none none p21 = (q14, p22))
+    (he_p23 : release1 z3 p22 = p23)
+    (he_p24 : grow r1 1 p23 = (r1_1, p24))
+    (he_p25 : subKBCRev r3 r1_1 k13 none none p24 = (q13, p25))
+    (y0r y1 y2 y3 : Nat) (hy0r : y0r < 2 ^ 63) (hy1 : y1 < 2 ^ 64) (hy2 : y2 < 2 ^ 64) (hy3 : y3 < 2 ^ 64)
+    (s0 : State) (m : List Bool)
+    (hy3_0 : (s0.basis y3_0).toNat = y3 % 2)
+    (hv_r0 : regValue r0Hi s0.basis = (y0r * y0r + y0r) / 2)
+    (hv_r6 : regValue r6Hi s0.basis = (y3 * y3) / 4)
+    (hv_r3 : regValue r3 s0.basis = iv_c4 y1 y2 y3)
+    (hv_r1 : regValue r1 s0.basis = iv_c2 y0r y1 y2)
+    (hv_r5 : regValue r5_5 s0.basis = ivL2_s y0r y1 y2 y3 / 2)
+    (hb13 : SubKbcKept (iv_c4 y1 y2 y3) (ivL2_e1 y0r y1 y2 y3) false k13 s0.basis)
+    (hb14 : SubKbcKept (iv_c6 y3) (ivL2_r10 y0r y1 y2 y3) false k14 s0.basis)
+    (hb15 : SubKbcKept (iv_c0 y0r) (ivL2_r14 y0r y1 y2 y3 / 64) false k15 s0.basis)
+    (hb16 : Div2kp1Kept 3 (ivL2_s y0r y1 y2 y3 / 2) k16 s0.basis)
+    (hz_p13 : AllZero p13 s0.basis) :
+    ∃ out : State, run (q16 ++ ([.X w1] ++ q15b ++ [.X w1]) ++ q14 ++ q13) m s0 = out ∧
+    out.phase = s0.phase ∧
+    regValue r5_8 out.basis = ivL2_r10 y0r y1 y2 y3 ∧
+    regValue r1_1 out.basis = ivL2_e1 y0r y1 y2 y3 ∧
+    AllZero p25 out.basis ∧
+    ∀ q, q ∉ r1 ++ r5_5 ++ keptWires k13 ++ keptWires k14 ++ keptWires k15 ++ keptWires k16 ++ p13 → out.basis q = s0.basis q := by
+  obtain ⟨⟨F21c, F21d, F21e⟩, ⟨F20a, F19a, F19b, F19c⟩, ⟨F18a, F18b, F18c, F17a, F17b, F17c, F16a⟩, ⟨F15a, F15b, F15c, F14a, F14b, F14c, F13a, F13b, F13c, F12a⟩, ⟨F11a, F11b, F11c, F10a, F10b, F10c, F09a, F09b, F09c⟩, ⟨F08a, F08b, F08c, F07a, F07b, F07c, F06a, F06b, F06c⟩, ⟨F05a, F05b, F05c, F04a, F04b, F04c, F03a, F03b, F03c⟩, ⟨F02a, F02b, F02c, F01a, F01b, F01c⟩⟩ := revL2_ops y0r y1 y2 y3 hy0r hy1 hy2 hy3
+  obtain ⟨I1a, I1b⟩ := revL2_inputs y0r y1 y2 y3
+  obtain ⟨mL3, m13, hr⟩ := run_append2 _ _ m s0; rw [hr]; clear hr
+  obtain ⟨mL2, m14, hr⟩ := run_append2 _ _ mL3 s0; rw [hr]; clear hr
+  obtain ⟨m16, m15, hr⟩ := run_append2 _ _ mL2 s0; rw [hr]; clear hr
+  -- rev16
+  have hP_p14 := grow_perm r5_5 4 p13 (by (have _h := hpl_p13; revert _h; (clear * -; intros; omega))); rw [he_p14] at hP_p14; dsimp only at hP_p14
+  have hlen_r5_6 : r5_6.length = 133 := by (have _h := hP_p14.1; revert _h; (have _h := hlen_r5_5; revert _h; (clear * -; intros; omega)))
+  have hpl_p14 : p14.length = a16 := by (have _h := hP_p14.2.1; revert _h; (have _h := hpl_p13; revert _h; (clear * -; intros; omega)))
+  obtain ⟨hV_r5_6, hz_p14⟩ := grow_val_allZero he_p14 (by (have _h := hpl_p13; revert _h; (clear * -; intros; omega))) hz_p13
+  have hs0_r5_6 : regValue r5_6 s0.basis = ivL2_s y0r y1 y2 y3 / 2 := hV_r5_6.trans hv_r5
+  have hc_p14 : ∀ w, r5_6.count w + p14.count w = r5_5.count w + p13.count w := fun w => by
+    (have _h := hP_p14.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hK_16 : Div2kp1Kept 3 (regValue r5_6 s0.basis) k16 s0.basis := by
+    rw [hs0_r5_6]; exact hb16
+  have ho16 := exactMul9KBC_spec r5_6 k16 p14
+    (nodup_of_count_le hnd fun w => by (have _h := hc_p14 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by (have _h := hlen_r5_6; revert _h; (clear * -; intros; omega))) a16 (by rw [hlen_r5_6]; exact hl16) (by (have _h := hpl_p14; revert _h; (clear * -; intros; omega))) s0 m16 hz_p14 hK_16
+  rw [he_p15] at ho16; dsimp only at ho16
+  obtain ⟨s1, hs_eq⟩ : ∃ z, run q16 m16 s0 = z := ⟨_, rfl⟩
+  rw [hs_eq] at ho16 ⊢; clear hs_eq
+  have ho16_fr := ho16.2.2.2.2
+  have hkp16 : ∀ w, p15.count w = (keptWires k16).count w + p14.count w := fun w => by
+    (have _h := ho16.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hz_p15 : AllZero p15 s1.basis :=
+    (ho16.2.2.1.append (hz_p14.of_frame ho16_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p14 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw))).of_count_le
+      (fun w => by (have _h := hkp16 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hc_p15 : ∀ w, r5_6.count w + p15.count w = r5_5.count w + (keptWires k16).count w + p13.count w := fun w => by
+    (have _h := hc_p14 w; revert _h; (have _h := hkp16 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs1_r5_6 : regValue r5_6 s1.basis = 9 * (ivL2_s y0r y1 y2 y3 / 2) := by
+    rw [ho16.2.1, hs0_r5_6, hlen_r5_6]; exact Nat.mod_eq_of_lt F16a
+  -- rev15
+  have hP_p16 := grow_perm r5_6 1 p15 (by (have _h := hpl_p15; revert _h; (clear * -; intros; omega))); rw [he_p16] at hP_p16; dsimp only at hP_p16
+  have hlen_r5_7 : r5_7.length = 134 := by (have _h := hP_p16.1; revert _h; (have _h := hlen_r5_6; revert _h; (clear * -; intros; omega)))
+  have hpl_p16 : p16.length = a15 + 5 := by (have _h := hP_p16.2.1; revert _h; (have _h := hpl_p15; revert _h; (clear * -; intros; omega)))
+  obtain ⟨hV_r5_7, hz_p16⟩ := grow_val_allZero he_p16 (by (have _h := hpl_p15; revert _h; (clear * -; intros; omega))) hz_p15
+  have hs1_r5_7 : regValue r5_7 s1.basis = 9 * (ivL2_s y0r y1 y2 y3 / 2) := hV_r5_7.trans hs1_r5_6
+  have hc_p16 : ∀ w, r5_7.count w + p16.count w = r5_5.count w + (keptWires k16).count w + p13.count w := fun w => by
+    (have _h := hc_p15 w; revert _h; (have _h := hP_p16.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hP_p17 := lshiftAlloc_perm r5_7 2 p16 (by (have _h := hpl_p16; revert _h; (clear * -; intros; omega))); rw [he_p17] at hP_p17; dsimp only at hP_p17
+  have hlen_r5_8 : r5_8.length = 136 := by (have _h := hP_p17.1; revert _h; (have _h := hlen_r5_7; revert _h; (clear * -; intros; omega)))
+  have hpl_p17 : p17.length = a15 + 3 := by (have _h := hP_p17.2.1; revert _h; (have _h := hpl_p16; revert _h; (clear * -; intros; omega)))
+  obtain ⟨hV_r5_8, hz_p17⟩ := lshiftAlloc_val_allZero he_p17 (by (have _h := hpl_p16; revert _h; (clear * -; intros; omega))) hz_p16
+  have hs1_r5_8 : regValue r5_8 s1.basis = 2 ^ 2 * (9 * (ivL2_s y0r y1 y2 y3 / 2)) := by rw [hV_r5_8, hs1_r5_7]
+  have hc_p17 : ∀ w, r5_8.count w + p17.count w = r5_5.count w + (keptWires k16).count w + p13.count w := fun w => by
+    (have _h := hc_p16 w; revert _h; (have _h := hP_p17.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hP_p18 := alloc3_perm p17 (by (have _h := hpl_p17; revert _h; (clear * -; intros; omega))); rw [he_p18] at hP_p18; dsimp only at hP_p18
+  have hpl_p18 : p18.length = a15 := by (have _h := hP_p18.1; revert _h; (have _h := hpl_p17; revert _h; (clear * -; intros; omega)))
+  have hz_w1 : s1.basis w1 = false := hz_p17.mem_of_count (by (have _h := hP_p18.2.count_eq (a := w1); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hz_z1 : s1.basis z1 = false := hz_p17.mem_of_count (by (have _h := hP_p18.2.count_eq (a := z1); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hz_z2 : s1.basis z2 = false := hz_p17.mem_of_count (by (have _h := hP_p18.2.count_eq (a := z2); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hz_p18 : AllZero p18 s1.basis := hz_p17.sub p18 fun w => by (have _h := hP_p18.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hc_p18 : ∀ w, r5_8.count w + [w1, z1, z2].count w + p18.count w = r5_5.count w + (keptWires k16).count w + p13.count w := fun w => by
+    (have _h := hc_p17 w; revert _h; (have _h := hP_p18.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hd_r5_8_6 : (r5_8.drop 6).length = 130 := by simp [hlen_r5_8]
+  have hs1_r0Hi : regValue r0Hi s1.basis = (y0r * y0r + y0r) / 2 := by
+    rw [regValue_congr_frame ho16_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p14 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), hv_r0]
+  have hr0c0_15 : 1 + 8 * regValue r0Hi s1.basis = iv_c0 y0r := by
+    rw [hs1_r0Hi]; exact (leaf_r0_props y0r hy0r).2.1.symm
+  obtain ⟨hd15_lt, hmod15, hdiv15⟩ := revL2_shifted_sub_div_mod (k := 6) (W := 136) (a := iv_c0 y0r) (b0 := ivL2_r14 y0r y1 y2 y3) (by decide) F15a F15b
+  have hBv_15 : regValue (r5_8.drop 6) s1.basis = (ivL2_r14 y0r y1 y2 y3 / 64 + 2 ^ (r5_8.drop 6).length - (1 + 8 * regValue r0Hi s1.basis)) % 2 ^ (r5_8.drop 6).length := by
+    rw [regValue_drop_eq, hs1_r5_8, hr0c0_15, hd_r5_8_6, ← F15c]; exact hdiv15
+  have hK_15 : SubKbcKept (1 + 8 * regValue r0Hi s1.basis) (ivL2_r14 y0r y1 y2 y3 / 64) false k15 s1.basis := by
+    rw [hr0c0_15]; exact (hb15.congr (fun w hw => (ho16_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p14 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw))))
+  have hraw15 := x_subKBCRev_x_spec w1 z1 z2 r0Hi (r5_8.drop 6) k15 p18 p19 q15b
+    (nodup_of_count_le hnd fun w => by (have _h := hc_p18 w; revert _h; (have _h := revL2_count_drop_le r5_8 6 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))
+    (by (have _h := hd_r5_8_6; revert _h; (clear * -; intros; omega))) (by simp [hlen_r0Hi, hd_r5_8_6]) a15 (by rw [hd_r5_8_6]; exact hl15) (by (have _h := hpl_p18; revert _h; (clear * -; intros; omega)))
+    he_p19 (ivL2_r14 y0r y1 y2 y3 / 64) (by rw [hd_r5_8_6]; exact hd15_lt) s1 m15 hz_w1 hz_z1 hz_z2 hz_p18 hBv_15 hK_15
+  obtain ⟨s2, hs_eq, ho15⟩ := hraw15; rw [hs_eq]; clear hs_eq
+  have ho15_fr := ho15.2.2.2.2.2
+  have hkp15 : ∀ w, p19.count w = (keptWires k15).count w + p18.count w := fun w => by
+    (have _h := ho15.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hz_p19 : AllZero p19 s2.basis :=
+    (ho15.2.2.1.append (hz_p18.of_frame ho15_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p18 u; revert _h; (have _h := revL2_count_drop_le r5_8 6 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw))).of_count_le
+      (fun w => by (have _h := hkp15 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hc_p19 : ∀ w, r5_8.count w + [w1, z1, z2].count w + p19.count w = r5_5.count w + (keptWires k16).count w + (keptWires k15).count w + p13.count w := fun w => by
+    (have _h := hc_p18 w; revert _h; (have _h := hkp15 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs2_r5_8 : regValue r5_8 s2.basis = ivL2_r14 y0r y1 y2 y3 :=
+    regValue_add_shifted_rev (k := 6) (b0 := ivL2_r14 y0r y1 y2 y3) (by (have _h := hlen_r5_8; revert _h; (clear * -; intros; omega)))
+      (fun w hw => ho15_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p18 u; revert _h; (have _h := revL2_count_take_drop r5_8 6 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw))
+      (by rw [hs1_r5_8, ← F15c]; exact hmod15) ho15.2.1
+  have hP_p20 := release_perm [w1, z1, z2] p19; rw [he_p20] at hP_p20
+  have hz_p20 : AllZero p20 s2.basis := (ho15.2.2.2.2.1.append hz_p19).of_count_le
+    (fun w => by (have _h := hP_p20.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hc_p20 : ∀ w, r5_8.count w + p20.count w = r5_5.count w + (keptWires k16).count w + (keptWires k15).count w + p13.count w := fun w => by
+    (have _h := hc_p19 w; revert _h; (have _h := hP_p20.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  -- rev14
+  have hP_p21 := alloc1_perm p20 (by (have _h := hpl_p20; revert _h; (clear * -; intros; omega))); rw [he_p21] at hP_p21; dsimp only at hP_p21
+  have hpl_p21 : p21.length = a14 := by (have _h := hP_p21.1; revert _h; (have _h := hpl_p20; revert _h; (clear * -; intros; omega)))
+  have hz_z3 : s2.basis z3 = false := hz_p20.mem_of_count (by (have _h := hP_p21.2.count_eq (a := z3); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hz_p21 : AllZero p21 s2.basis := hz_p20.sub p21 fun w => by (have _h := hP_p21.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hc_p21 : ∀ w, r5_8.count w + [z3].count w + p21.count w = r5_5.count w + (keptWires k16).count w + (keptWires k15).count w + p13.count w := fun w => by
+    (have _h := hc_p20 w; revert _h; (have _h := hP_p21.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs2_y3_0 : (s2.basis y3_0).toNat = y3 % 2 := by
+    rw [ho15_fr y3_0 (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p18 u; revert _h; (have _h := revL2_count_drop_le r5_8 6 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) (by simp : y3_0 ∈ [y3_0])), ho16_fr y3_0 (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p14 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) (by simp : y3_0 ∈ [y3_0])), hy3_0]
+  have hs2_r6Hi : regValue r6Hi s2.basis = (y3 * y3) / 4 := by
+    rw [regValue_congr_frame ho15_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p18 u; revert _h; (have _h := revL2_count_drop_le r5_8 6 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw), regValue_congr_frame ho16_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p14 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), hv_r6]
+  have hA_14 : regValue (y3_0 :: z3 :: r6Hi) s2.basis = iv_c6 y3 := regValue_r6_full hy3 hs2_y3_0 hz_z3 hs2_r6Hi
+  have hBv_14 : regValue r5_8 s2.basis = (ivL2_r10 y0r y1 y2 y3 + 2 ^ r5_8.length - (iv_c6 y3 + false.toNat)) % 2 ^ r5_8.length := by
+    rw [hs2_r5_8, hlen_r5_8, Bool.toNat_false, Nat.add_zero, regValue_sub_exact F14a F14b]; exact F14c.symm
+  have ho14 := subKBCRev_spec (y3_0 :: z3 :: r6Hi) r5_8 k14 none none p21
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hc_p21 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by (have _h := hlen_r5_8; revert _h; (clear * -; intros; omega))) (by simp [hlen_r6Hi, hlen_r5_8]) a14 (by rw [hlen_r5_8]; exact hl14)
+    (by (have _h := hpl_p21; revert _h; (clear * -; intros; omega))) (iv_c6 y3) (ivL2_r10 y0r y1 y2 y3) false
+    (by rw [hlen_r5_8]; exact F14b) s2 m14 hz_p21 hA_14 hBv_14 rfl (hb14.congr (fun w hw => ((ho15_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p18 u; revert _h; (have _h := revL2_count_drop_le r5_8 6 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans (ho16_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p14 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw)))))
+  rw [he_p22] at ho14; dsimp only at ho14
+  obtain ⟨s3, hs_eq⟩ : ∃ z, run q14 m14 s2 = z := ⟨_, rfl⟩
+  rw [hs_eq] at ho14 ⊢; clear hs_eq
+  have ho14_fr : ∀ q, q ∉ r5_8 ++ keptWires k14 → s3.basis q = s2.basis q := fun q hq =>
+    ho14.2.2.2.2.2 q (by simpa [W4_Toom4_Sem.optL_none] using hq)
+  have hkp14 : ∀ w, p22.count w = (keptWires k14).count w + p21.count w := fun w => by
+    (have _h := ho14.2.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hz_p22 : AllZero p22 s3.basis :=
+    (ho14.2.2.2.1.append (hz_p21.of_frame ho14_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p21 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw))).of_count_le
+      (fun w => by (have _h := hkp14 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hc_p22 : ∀ w, r5_8.count w + [z3].count w + p22.count w = r5_5.count w + (keptWires k16).count w + (keptWires k15).count w + (keptWires k14).count w + p13.count w := fun w => by
+    (have _h := hc_p21 w; revert _h; (have _h := hkp14 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs3_r5_8 : regValue r5_8 s3.basis = ivL2_r10 y0r y1 y2 y3 := ho14.2.1
+  have hP_p23 := release1_perm z3 p22; rw [he_p23] at hP_p23
+  have hz'_z3 : s3.basis z3 = false := by rw [ho14_fr z3 (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p21 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) (by simp : z3 ∈ [z3])), hz_z3]
+  have hz_p23 : AllZero p23 s3.basis := ((AllZero.cons hz'_z3 (AllZero.nil _)).append hz_p22).of_count_le
+    (fun w => by (have _h := hP_p23.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hc_p23 : ∀ w, r5_8.count w + p23.count w = r5_5.count w + (keptWires k16).count w + (keptWires k15).count w + (keptWires k14).count w + p13.count w := fun w => by
+    (have _h := hc_p22 w; revert _h; (have _h := hP_p23.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  -- rev13
+  have hP_p24 := grow_perm r1 1 p23 (by (have _h := hpl_p23; revert _h; (clear * -; intros; omega))); rw [he_p24] at hP_p24; dsimp only at hP_p24
+  have hlen_r1_1 : r1_1.length = 131 := by (have _h := hP_p24.1; revert _h; (have _h := hlen_r1; revert _h; (clear * -; intros; omega)))
+  have hpl_p24 : p24.length = a13 := by (have _h := hP_p24.2.1; revert _h; (have _h := hpl_p23; revert _h; (clear * -; intros; omega)))
+  have hs3_r1 : regValue r1 s3.basis = iv_c2 y0r y1 y2 := by
+    rw [regValue_congr_frame ho14_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p21 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), regValue_congr_frame ho15_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p18 u; revert _h; (have _h := revL2_count_drop_le r5_8 6 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw), regValue_congr_frame ho16_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p14 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), hv_r1]
+  obtain ⟨hV_r1_1, hz_p24⟩ := grow_val_allZero he_p24 (by (have _h := hpl_p23; revert _h; (clear * -; intros; omega))) hz_p23
+  have hs3_r1_1 : regValue r1_1 s3.basis = iv_c2 y0r y1 y2 := hV_r1_1.trans hs3_r1
+  have hc_p24 : ∀ w, r5_8.count w + r1_1.count w + p24.count w = r5_5.count w + r1.count w + (keptWires k16).count w + (keptWires k15).count w + (keptWires k14).count w + p13.count w := fun w => by
+    (have _h := hc_p23 w; revert _h; (have _h := hP_p24.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs3_r3 : regValue r3 s3.basis = iv_c4 y1 y2 y3 := by
+    rw [regValue_congr_frame ho14_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p21 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), regValue_congr_frame ho15_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p18 u; revert _h; (have _h := revL2_count_drop_le r5_8 6 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw), regValue_congr_frame ho16_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p14 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), hv_r3]
+  have hBv_13 : regValue r1_1 s3.basis = (ivL2_e1 y0r y1 y2 y3 + 2 ^ r1_1.length - (iv_c4 y1 y2 y3 + false.toNat)) % 2 ^ r1_1.length := by
+    rw [hs3_r1_1, hlen_r1_1, Bool.toNat_false, Nat.add_zero, regValue_sub_exact F13a F13b]; exact F13c.symm
+  have ho13 := subKBCRev_spec r3 r1_1 k13 none none p24
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hc_p24 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by (have _h := hlen_r1_1; revert _h; (clear * -; intros; omega))) (by (have _h := hlen_r3; revert _h; (have _h := hlen_r1_1; revert _h; (clear * -; intros; omega)))) a13 (by rw [hlen_r1_1]; exact hl13)
+    (by (have _h := hpl_p24; revert _h; (clear * -; intros; omega))) (iv_c4 y1 y2 y3) (ivL2_e1 y0r y1 y2 y3) false
+    (by rw [hlen_r1_1]; exact F13b) s3 m13 hz_p24 hs3_r3 hBv_13 rfl (hb13.congr (fun w hw => ((ho14_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p21 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw)).trans ((ho15_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p18 u; revert _h; (have _h := revL2_count_drop_le r5_8 6 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans (ho16_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p14 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw))))))
+  rw [he_p25] at ho13; dsimp only at ho13
+  obtain ⟨s4, hs_eq⟩ : ∃ z, run q13 m13 s3 = z := ⟨_, rfl⟩
+  rw [hs_eq] at ho13 ⊢; clear hs_eq
+  have ho13_fr : ∀ q, q ∉ r1_1 ++ keptWires k13 → s4.basis q = s3.basis q := fun q hq =>
+    ho13.2.2.2.2.2 q (by simpa [W4_Toom4_Sem.optL_none] using hq)
+  have hkp13 : ∀ w, p25.count w = (keptWires k13).count w + p24.count w := fun w => by
+    (have _h := ho13.2.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hz_p25 : AllZero p25 s4.basis :=
+    (ho13.2.2.2.1.append (hz_p24.of_frame ho13_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p24 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw))).of_count_le
+      (fun w => by (have _h := hkp13 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hc_p25 : ∀ w, r5_8.count w + r1_1.count w + p25.count w = r5_5.count w + r1.count w + (keptWires k16).count w + (keptWires k15).count w + (keptWires k14).count w + (keptWires k13).count w + p13.count w := fun w => by
+    (have _h := hc_p24 w; revert _h; (have _h := hkp13 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs4_r1_1 : regValue r1_1 s4.basis = ivL2_e1 y0r y1 y2 y3 := ho13.2.1
+  have hs4_r5_8 : regValue r5_8 s4.basis = ivL2_r10 y0r y1 y2 y3 := by
+    rw [regValue_congr_frame ho13_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p24 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), hs3_r5_8]
+  refine ⟨s4, rfl, by rw [ho13.1, ho14.1, ho15.1, ho16.1], hs4_r5_8, hs4_r1_1, hz_p25, ?_⟩
+  intro q hq
+  rw [ho13_fr q (not_mem_of_count_le (fun u => by (have _h := hc_p24 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hq), ho14_fr q (not_mem_of_count_le (fun u => by (have _h := hc_p21 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hq), ho15_fr q (not_mem_of_count_le (fun u => by (have _h := hc_p18 u; revert _h; (have _h := revL2_count_drop_le r5_8 6 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hq), ho16_fr q (not_mem_of_count_le (fun u => by (have _h := hc_p14 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hq)]
+
+theorem revL2_B2
+    (y3_0 : Wire) (r0Hi r6Hi r4_2 r1_1 r3 r5_8 : List Wire) (k07 k08 k09 k10 k11 k12 : List BankEntry) (p25 : Pool)
+    (r3_1 r3_2 r3_3 r3_4 r3_5 : List Wire) (w1b z4 z5 z6 : Wire)
+    (p26 p27 p28 p29 p30 p31 p32 p33 p34 p35 p36 p37 p38 p39 p40 : Pool)
+    (q12 q11 q10 q09b q08 q07 : Program)
+    (hnd : ([y3_0] ++ r0Hi ++ r6Hi ++ r4_2 ++ r1_1 ++ r3 ++ r5_8 ++ keptWires k07 ++ keptWires k08 ++ keptWires k09 ++ keptWires k10 ++ keptWires k11 ++ keptWires k12 ++ p25).Nodup)
+    (hlen_r0Hi : r0Hi.length = 125)
+    (hlen_r6Hi : r6Hi.length = 126)
+    (hlen_r4_2 : r4_2.length = 134)
+    (hlen_r1_1 : r1_1.length = 131)
+    (hlen_r3 : r3.length = 130)
+    (hlen_r5_8 : r5_8.length = 136)
+    (a07 a08 a09 a10 a11 a12 : Nat)
+    (hl07 : KbcLayout 0 134 a07 k07)
+    (hl08 : KbcLayout 0 130 a08 k08)
+    (hl09 : KbcLayout 0 136 a09 k09)
+    (hl10 : KbcLayout 0 134 a10 k10)
+    (hl11 : KbcLayout 0 135 a11 k11)
+    (hl12 : KbcLayout 1 132 a12 k12)
+    (hpl_p25 : p25.length = a12 + 2)
+    (hpl_p27 : p27.length = a11 + 3)
+    (hpl_p31 : p31.length = a10)
+    (hpl_p32 : p32.length = a09 + 5)
+    (hpl_p36 : p36.length = a08 + 1)
+    (hpl_p39 : p39.length = a07)
+    (he_p26 : grow r3 2 p25 = (r3_1, p26))
+    (he_p27 : exactMul3KBC r3_1 k12 p26 = (q12, p27))
+    (he_p28 : grow r3_1 2 p27 = (r3_2, p28))
+    (he_p29 : lshiftAlloc r3_2 1 p28 = (r3_3, p29))
+    (he_p30 : subKBCRev r4_2 r3_3 k11 none none p29 = (q11, p30))
+    (he_p31 : rshiftRelease r3_3 1 p30 = (r3_4, p31))
+    (he_p32 : addKBCRev r3_4 (r5_8.drop 2) k10 none none p31 = (q10, p32))
+    (he_p33 : lshiftAlloc r3_4 2 p32 = (r3_5, p33))
+    (he_p34 : alloc3 p33 = (w1b, z4, z5, p34))
+    (he_p35 : subKBCRev (w1b :: z4 :: z5 :: r0Hi) r3_5 k09 none none p34 = (q09b, p35))
+    (he_p36 : release [w1b, z4, z5] p35 = p36)
+    (he_p37 : alloc1 p36 = (z6, p37))
+    (he_p38 : subKBCRev (y3_0 :: z6 :: r6Hi) (r3_5.drop 6) k08 none none p37 = (q08, p38))
+    (he_p39 : release1 z6 p38 = p39)
+    (he_p40 : subKBCRev r1_1 (r3_5.drop 2) k07 none none p39 = (q07, p40))
+    (y0r y1 y2 y3 : Nat) (hy0r : y0r < 2 ^ 63) (hy1 : y1 < 2 ^ 64) (hy2 : y2 < 2 ^ 64) (hy3 : y3 < 2 ^ 64)
+    (s0 : State) (m : List Bool)
+    (hy3_0 : (s0.basis y3_0).toNat = y3 % 2)
+    (hv_r0 : regValue r0Hi s0.basis = (y0r * y0r + y0r) / 2)
+    (hv_r6 : regValue r6Hi s0.basis = (y3 * y3) / 4)
+    (hv_r4 : regValue r4_2 s0.basis = iv_S2 y0r y1 y2 y3)
+    (hv_r1 : regValue r1_1 s0.basis = ivL2_e1 y0r y1 y2 y3)
+    (hv_r3 : regValue r3 s0.basis = iv_c4 y1 y2 y3)
+    (hv_r5 : regValue r5_8 s0.basis = ivL2_r10 y0r y1 y2 y3)
+    (hb07 : SubKbcKept (ivL2_e1 y0r y1 y2 y3) (iv_r3 y0r y1 y2 y3 / 4) false k07 s0.basis)
+    (hb08 : SubKbcKept (iv_c6 y3) (ivL2_b7 y0r y1 y2 y3 / 64) false k08 s0.basis)
+    (hb09 : SubKbcKept (iv_c0 y0r) (ivL2_b8 y0r y1 y2 y3) false k09 s0.basis)
+    (hb10 : AddKbcKept (ivL2_b9 y0r y1 y2 y3) (ivL2_r5s y0r y1 y2 y3 / 4) false k10 s0.basis)
+    (hb11 : SubKbcKept (iv_S2 y0r y1 y2 y3) (2 * ivL2_b9 y0r y1 y2 y3) false k11 s0.basis)
+    (hb12 : Div2kp1Kept 1 (iv_c4 y1 y2 y3) k12 s0.basis)
+    (hz_p25 : AllZero p25 s0.basis) :
+    ∃ out : State, run (q12 ++ q11 ++ q10 ++ ([.X w1b] ++ q09b ++ [.X w1b]) ++ q08 ++ q07) m s0 = out ∧
+    out.phase = s0.phase ∧
+    regValue r3_5 out.basis = iv_r3 y0r y1 y2 y3 ∧
+    regValue r5_8 out.basis = ivL2_r5s y0r y1 y2 y3 ∧
+    AllZero p40 out.basis ∧
+    ∀ q, q ∉ r3 ++ r5_8 ++ keptWires k07 ++ keptWires k08 ++ keptWires k09 ++ keptWires k10 ++ keptWires k11 ++ keptWires k12 ++ p25 → out.basis q = s0.basis q := by
+  obtain ⟨⟨F21c, F21d, F21e⟩, ⟨F20a, F19a, F19b, F19c⟩, ⟨F18a, F18b, F18c, F17a, F17b, F17c, F16a⟩, ⟨F15a, F15b, F15c, F14a, F14b, F14c, F13a, F13b, F13c, F12a⟩, ⟨F11a, F11b, F11c, F10a, F10b, F10c, F09a, F09b, F09c⟩, ⟨F08a, F08b, F08c, F07a, F07b, F07c, F06a, F06b, F06c⟩, ⟨F05a, F05b, F05c, F04a, F04b, F04c, F03a, F03b, F03c⟩, ⟨F02a, F02b, F02c, F01a, F01b, F01c⟩⟩ := revL2_ops y0r y1 y2 y3 hy0r hy1 hy2 hy3
+  obtain ⟨I1a, I1b⟩ := revL2_inputs y0r y1 y2 y3
+  obtain ⟨mL5, m07, hr⟩ := run_append2 _ _ m s0; rw [hr]; clear hr
+  obtain ⟨mL4, m08, hr⟩ := run_append2 _ _ mL5 s0; rw [hr]; clear hr
+  obtain ⟨mL3, m09, hr⟩ := run_append2 _ _ mL4 s0; rw [hr]; clear hr
+  obtain ⟨mL2, m10, hr⟩ := run_append2 _ _ mL3 s0; rw [hr]; clear hr
+  obtain ⟨m12, m11, hr⟩ := run_append2 _ _ mL2 s0; rw [hr]; clear hr
+  -- rev12
+  have hP_p26 := grow_perm r3 2 p25 (by (have _h := hpl_p25; revert _h; (clear * -; intros; omega))); rw [he_p26] at hP_p26; dsimp only at hP_p26
+  have hlen_r3_1 : r3_1.length = 132 := by (have _h := hP_p26.1; revert _h; (have _h := hlen_r3; revert _h; (clear * -; intros; omega)))
+  have hpl_p26 : p26.length = a12 := by (have _h := hP_p26.2.1; revert _h; (have _h := hpl_p25; revert _h; (clear * -; intros; omega)))
+  obtain ⟨hV_r3_1, hz_p26⟩ := grow_val_allZero he_p26 (by (have _h := hpl_p25; revert _h; (clear * -; intros; omega))) hz_p25
+  have hs0_r3_1 : regValue r3_1 s0.basis = iv_c4 y1 y2 y3 := hV_r3_1.trans hv_r3
+  have hc_p26 : ∀ w, r3_1.count w + p26.count w = r3.count w + p25.count w := fun w => by
+    (have _h := hP_p26.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hK_12 : Div2kp1Kept 1 (regValue r3_1 s0.basis) k12 s0.basis := by
+    rw [hs0_r3_1]; exact hb12
+  have ho12 := exactMul3KBC_spec r3_1 k12 p26
+    (nodup_of_count_le hnd fun w => by (have _h := hc_p26 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by (have _h := hlen_r3_1; revert _h; (clear * -; intros; omega))) a12 (by rw [hlen_r3_1]; exact hl12) (by (have _h := hpl_p26; revert _h; (clear * -; intros; omega))) s0 m12 hz_p26 hK_12
+  rw [he_p27] at ho12; dsimp only at ho12
+  obtain ⟨s1, hs_eq⟩ : ∃ z, run q12 m12 s0 = z := ⟨_, rfl⟩
+  rw [hs_eq] at ho12 ⊢; clear hs_eq
+  have ho12_fr := ho12.2.2.2.2
+  have hkp12 : ∀ w, p27.count w = (keptWires k12).count w + p26.count w := fun w => by
+    (have _h := ho12.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hz_p27 : AllZero p27 s1.basis :=
+    (ho12.2.2.1.append (hz_p26.of_frame ho12_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p26 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw))).of_count_le
+      (fun w => by (have _h := hkp12 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hc_p27 : ∀ w, r3_1.count w + p27.count w = r3.count w + (keptWires k12).count w + p25.count w := fun w => by
+    (have _h := hc_p26 w; revert _h; (have _h := hkp12 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs1_r3_1 : regValue r3_1 s1.basis = 3 * iv_c4 y1 y2 y3 := by
+    rw [ho12.2.1, hs0_r3_1, hlen_r3_1]; exact Nat.mod_eq_of_lt F12a
+  -- rev11
+  have hP_p28 := grow_perm r3_1 2 p27 (by (have _h := hpl_p27; revert _h; (clear * -; intros; omega))); rw [he_p28] at hP_p28; dsimp only at hP_p28
+  have hlen_r3_2 : r3_2.length = 134 := by (have _h := hP_p28.1; revert _h; (have _h := hlen_r3_1; revert _h; (clear * -; intros; omega)))
+  have hpl_p28 : p28.length = a11 + 1 := by (have _h := hP_p28.2.1; revert _h; (have _h := hpl_p27; revert _h; (clear * -; intros; omega)))
+  obtain ⟨hV_r3_2, hz_p28⟩ := grow_val_allZero he_p28 (by (have _h := hpl_p27; revert _h; (clear * -; intros; omega))) hz_p27
+  have hs1_r3_2 : regValue r3_2 s1.basis = 3 * iv_c4 y1 y2 y3 := hV_r3_2.trans hs1_r3_1
+  have hc_p28 : ∀ w, r3_2.count w + p28.count w = r3.count w + (keptWires k12).count w + p25.count w := fun w => by
+    (have _h := hc_p27 w; revert _h; (have _h := hP_p28.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hP_p29 := lshiftAlloc_perm r3_2 1 p28 (by (have _h := hpl_p28; revert _h; (clear * -; intros; omega))); rw [he_p29] at hP_p29; dsimp only at hP_p29
+  have hlen_r3_3 : r3_3.length = 135 := by (have _h := hP_p29.1; revert _h; (have _h := hlen_r3_2; revert _h; (clear * -; intros; omega)))
+  have hpl_p29 : p29.length = a11 := by (have _h := hP_p29.2.1; revert _h; (have _h := hpl_p28; revert _h; (clear * -; intros; omega)))
+  obtain ⟨hV_r3_3, hz_p29⟩ := lshiftAlloc_val_allZero he_p29 (by (have _h := hpl_p28; revert _h; (clear * -; intros; omega))) hz_p28
+  have hs1_r3_3 : regValue r3_3 s1.basis = 2 ^ 1 * (3 * iv_c4 y1 y2 y3) := by rw [hV_r3_3, hs1_r3_2]
+  have hc_p29 : ∀ w, r3_3.count w + p29.count w = r3.count w + (keptWires k12).count w + p25.count w := fun w => by
+    (have _h := hc_p28 w; revert _h; (have _h := hP_p29.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs1_r4_2 : regValue r4_2 s1.basis = iv_S2 y0r y1 y2 y3 := by
+    rw [regValue_congr_frame ho12_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p26 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), hv_r4]
+  have hBv_11 : regValue r3_3 s1.basis = (2 * ivL2_b9 y0r y1 y2 y3 + 2 ^ r3_3.length - (iv_S2 y0r y1 y2 y3 + false.toNat)) % 2 ^ r3_3.length := by
+    rw [hs1_r3_3, hlen_r3_3, Bool.toNat_false, Nat.add_zero, regValue_sub_exact F11a F11b]; exact F11c.symm
+  have ho11 := subKBCRev_spec r4_2 r3_3 k11 none none p29
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hc_p29 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by (have _h := hlen_r3_3; revert _h; (clear * -; intros; omega))) (by (have _h := hlen_r4_2; revert _h; (have _h := hlen_r3_3; revert _h; (clear * -; intros; omega)))) a11 (by rw [hlen_r3_3]; exact hl11)
+    (by (have _h := hpl_p29; revert _h; (clear * -; intros; omega))) (iv_S2 y0r y1 y2 y3) (2 * ivL2_b9 y0r y1 y2 y3) false
+    (by rw [hlen_r3_3]; exact F11b) s1 m11 hz_p29 hs1_r4_2 hBv_11 rfl (hb11.congr (fun w hw => (ho12_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p26 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw))))
+  rw [he_p30] at ho11; dsimp only at ho11
+  obtain ⟨s2, hs_eq⟩ : ∃ z, run q11 m11 s1 = z := ⟨_, rfl⟩
+  rw [hs_eq] at ho11 ⊢; clear hs_eq
+  have ho11_fr : ∀ q, q ∉ r3_3 ++ keptWires k11 → s2.basis q = s1.basis q := fun q hq =>
+    ho11.2.2.2.2.2 q (by simpa [W4_Toom4_Sem.optL_none] using hq)
+  have hkp11 : ∀ w, p30.count w = (keptWires k11).count w + p29.count w := fun w => by
+    (have _h := ho11.2.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hz_p30 : AllZero p30 s2.basis :=
+    (ho11.2.2.2.1.append (hz_p29.of_frame ho11_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p29 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw))).of_count_le
+      (fun w => by (have _h := hkp11 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hc_p30 : ∀ w, r3_3.count w + p30.count w = r3.count w + (keptWires k12).count w + (keptWires k11).count w + p25.count w := fun w => by
+    (have _h := hc_p29 w; revert _h; (have _h := hkp11 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs2_r3_3 : regValue r3_3 s2.basis = 2 * ivL2_b9 y0r y1 y2 y3 := ho11.2.1
+  have hP_p31 := rshiftRelease_perm r3_3 1 p30 (by (have _h := hlen_r3_3; revert _h; (clear * -; intros; omega))); rw [he_p31] at hP_p31; dsimp only at hP_p31
+  have hlen_r3_4 : r3_4.length = 134 := by (have _h := hP_p31.1; revert _h; (have _h := hlen_r3_3; revert _h; (clear * -; intros; omega)))
+  obtain ⟨hV_r3_4, hz_p31⟩ := rshiftRelease_val_allZero he_p31 (by rw [hs2_r3_3]; omega) hz_p30
+  have hs2_r3_4 : regValue r3_4 s2.basis = ivL2_b9 y0r y1 y2 y3 := by
+    rw [hV_r3_4, hs2_r3_3]; omega
+  have hc_p31 : ∀ w, r3_4.count w + p31.count w = r3.count w + (keptWires k12).count w + (keptWires k11).count w + p25.count w := fun w => by
+    (have _h := hc_p30 w; revert _h; (have _h := hP_p31.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  -- rev10
+  have hd_r5_8_2 : (r5_8.drop 2).length = 134 := by simp [hlen_r5_8]
+  have hs2_r5_8 : regValue r5_8 s2.basis = ivL2_r10 y0r y1 y2 y3 := by
+    rw [regValue_congr_frame ho11_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p29 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), regValue_congr_frame ho12_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p26 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), hv_r5]
+  have hBv_10 : regValue (r5_8.drop 2) s2.basis = (ivL2_r5s y0r y1 y2 y3 / 4 + ivL2_b9 y0r y1 y2 y3 + false.toNat) % 2 ^ (r5_8.drop 2).length := by
+    rw [regValue_drop_eq, hs2_r5_8, hd_r5_8_2, Bool.toNat_false, Nat.add_zero]; exact F10a
+  have ho10 := addKBCRev_spec r3_4 (r5_8.drop 2) k10 none none p31
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hc_p31 w; revert _h; (have _h := revL2_count_drop_le r5_8 2 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))
+    (by (have _h := hd_r5_8_2; revert _h; (clear * -; intros; omega))) (by (have _h := hlen_r3_4; revert _h; (have _h := hd_r5_8_2; revert _h; (clear * -; intros; omega)))) a10 (by rw [hd_r5_8_2]; exact hl10)
+    (by (have _h := hpl_p31; revert _h; (clear * -; intros; omega))) (ivL2_b9 y0r y1 y2 y3) (ivL2_r5s y0r y1 y2 y3 / 4) false
+    (by rw [hd_r5_8_2]; exact F10b) s2 m10 hz_p31 hs2_r3_4 hBv_10 rfl (hb10.congr (fun w hw => ((ho11_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p29 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw)).trans (ho12_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p26 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw)))))
+  rw [he_p32] at ho10; dsimp only at ho10
+  obtain ⟨s3, hs_eq⟩ : ∃ z, run q10 m10 s2 = z := ⟨_, rfl⟩
+  rw [hs_eq] at ho10 ⊢; clear hs_eq
+  have ho10_fr : ∀ q, q ∉ (r5_8.drop 2) ++ keptWires k10 → s3.basis q = s2.basis q := fun q hq =>
+    ho10.2.2.2.2.2 q (by simpa [W4_Toom4_Sem.optL_none] using hq)
+  have hkp10 : ∀ w, p32.count w = (keptWires k10).count w + p31.count w := fun w => by
+    (have _h := ho10.2.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hz_p32 : AllZero p32 s3.basis :=
+    (ho10.2.2.2.1.append (hz_p31.of_frame ho10_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p31 u; revert _h; (have _h := revL2_count_drop_le r5_8 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw))).of_count_le
+      (fun w => by (have _h := hkp10 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hc_p32 : ∀ w, r3_4.count w + p32.count w = r3.count w + (keptWires k12).count w + (keptWires k11).count w + (keptWires k10).count w + p25.count w := fun w => by
+    (have _h := hc_p31 w; revert _h; (have _h := hkp10 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs3_r5_8 : regValue r5_8 s3.basis = ivL2_r5s y0r y1 y2 y3 :=
+    regValue_add_shifted_rev (k := 2) (b0 := ivL2_r5s y0r y1 y2 y3) (by (have _h := hlen_r5_8; revert _h; (clear * -; intros; omega)))
+      (fun w hw => ho10_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p31 u; revert _h; (have _h := revL2_count_take_drop r5_8 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw))
+      (by rw [hs2_r5_8]; exact F10c) ho10.2.1
+  -- rev09
+  have hP_p33 := lshiftAlloc_perm r3_4 2 p32 (by (have _h := hpl_p32; revert _h; (clear * -; intros; omega))); rw [he_p33] at hP_p33; dsimp only at hP_p33
+  have hlen_r3_5 : r3_5.length = 136 := by (have _h := hP_p33.1; revert _h; (have _h := hlen_r3_4; revert _h; (clear * -; intros; omega)))
+  have hpl_p33 : p33.length = a09 + 3 := by (have _h := hP_p33.2.1; revert _h; (have _h := hpl_p32; revert _h; (clear * -; intros; omega)))
+  have hs3_r3_4 : regValue r3_4 s3.basis = ivL2_b9 y0r y1 y2 y3 := by
+    rw [regValue_congr_frame ho10_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p31 u; revert _h; (have _h := revL2_count_drop_le r5_8 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw), hs2_r3_4]
+  obtain ⟨hV_r3_5, hz_p33⟩ := lshiftAlloc_val_allZero he_p33 (by (have _h := hpl_p32; revert _h; (clear * -; intros; omega))) hz_p32
+  have hs3_r3_5 : regValue r3_5 s3.basis = 2 ^ 2 * (ivL2_b9 y0r y1 y2 y3) := by rw [hV_r3_5, hs3_r3_4]
+  have hc_p33 : ∀ w, r3_5.count w + p33.count w = r3.count w + (keptWires k12).count w + (keptWires k11).count w + (keptWires k10).count w + p25.count w := fun w => by
+    (have _h := hc_p32 w; revert _h; (have _h := hP_p33.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hP_p34 := alloc3_perm p33 (by (have _h := hpl_p33; revert _h; (clear * -; intros; omega))); rw [he_p34] at hP_p34; dsimp only at hP_p34
+  have hpl_p34 : p34.length = a09 := by (have _h := hP_p34.1; revert _h; (have _h := hpl_p33; revert _h; (clear * -; intros; omega)))
+  have hz_w1b : s3.basis w1b = false := hz_p33.mem_of_count (by (have _h := hP_p34.2.count_eq (a := w1b); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hz_z4 : s3.basis z4 = false := hz_p33.mem_of_count (by (have _h := hP_p34.2.count_eq (a := z4); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hz_z5 : s3.basis z5 = false := hz_p33.mem_of_count (by (have _h := hP_p34.2.count_eq (a := z5); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hz_p34 : AllZero p34 s3.basis := hz_p33.sub p34 fun w => by (have _h := hP_p34.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hc_p34 : ∀ w, r3_5.count w + [w1b, z4, z5].count w + p34.count w = r3.count w + (keptWires k12).count w + (keptWires k11).count w + (keptWires k10).count w + p25.count w := fun w => by
+    (have _h := hc_p33 w; revert _h; (have _h := hP_p34.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs3_r0Hi : regValue r0Hi s3.basis = (y0r * y0r + y0r) / 2 := by
+    rw [regValue_congr_frame ho10_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p31 u; revert _h; (have _h := revL2_count_drop_le r5_8 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw), regValue_congr_frame ho11_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p29 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), regValue_congr_frame ho12_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p26 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), hv_r0]
+  have hr0c0_09 : 1 + 8 * regValue r0Hi s3.basis = iv_c0 y0r := by
+    rw [hs3_r0Hi]; exact (leaf_r0_props y0r hy0r).2.1.symm
+  have hBv_09 : regValue r3_5 s3.basis = (ivL2_b8 y0r y1 y2 y3 + 2 ^ r3_5.length - (1 + 8 * regValue r0Hi s3.basis)) % 2 ^ r3_5.length := by
+    rw [hs3_r3_5, hr0c0_09, hlen_r3_5, regValue_sub_exact F09a F09b]; exact F09c.symm
+  have hK_09 : SubKbcKept (1 + 8 * regValue r0Hi s3.basis) (ivL2_b8 y0r y1 y2 y3) false k09 s3.basis := by
+    rw [hr0c0_09]; exact (hb09.congr (fun w hw => ((ho10_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p31 u; revert _h; (have _h := revL2_count_drop_le r5_8 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans ((ho11_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p29 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw)).trans (ho12_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p26 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw))))))
+  have hraw09 := x_subKBCRev_x_spec w1b z4 z5 r0Hi r3_5 k09 p34 p35 q09b
+    (nodup_of_count_le hnd fun w => by (have _h := hc_p34 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by (have _h := hlen_r3_5; revert _h; (clear * -; intros; omega))) (by simp [hlen_r0Hi, hlen_r3_5]) a09 (by rw [hlen_r3_5]; exact hl09) (by (have _h := hpl_p34; revert _h; (clear * -; intros; omega)))
+    he_p35 (ivL2_b8 y0r y1 y2 y3) (by rw [hlen_r3_5]; exact F09b) s3 m09 hz_w1b hz_z4 hz_z5 hz_p34 hBv_09 hK_09
+  obtain ⟨s4, hs_eq, ho09⟩ := hraw09; rw [hs_eq]; clear hs_eq
+  have ho09_fr := ho09.2.2.2.2.2
+  have hkp09 : ∀ w, p35.count w = (keptWires k09).count w + p34.count w := fun w => by
+    (have _h := ho09.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hz_p35 : AllZero p35 s4.basis :=
+    (ho09.2.2.1.append (hz_p34.of_frame ho09_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p34 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw))).of_count_le
+      (fun w => by (have _h := hkp09 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hc_p35 : ∀ w, r3_5.count w + [w1b, z4, z5].count w + p35.count w = r3.count w + (keptWires k12).count w + (keptWires k11).count w + (keptWires k10).count w + (keptWires k09).count w + p25.count w := fun w => by
+    (have _h := hc_p34 w; revert _h; (have _h := hkp09 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs4_r3_5 : regValue r3_5 s4.basis = ivL2_b8 y0r y1 y2 y3 := ho09.2.1
+  have hP_p36 := release_perm [w1b, z4, z5] p35; rw [he_p36] at hP_p36
+  have hz_p36 : AllZero p36 s4.basis := (ho09.2.2.2.2.1.append hz_p35).of_count_le
+    (fun w => by (have _h := hP_p36.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hc_p36 : ∀ w, r3_5.count w + p36.count w = r3.count w + (keptWires k12).count w + (keptWires k11).count w + (keptWires k10).count w + (keptWires k09).count w + p25.count w := fun w => by
+    (have _h := hc_p35 w; revert _h; (have _h := hP_p36.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  -- rev08
+  have hP_p37 := alloc1_perm p36 (by (have _h := hpl_p36; revert _h; (clear * -; intros; omega))); rw [he_p37] at hP_p37; dsimp only at hP_p37
+  have hpl_p37 : p37.length = a08 := by (have _h := hP_p37.1; revert _h; (have _h := hpl_p36; revert _h; (clear * -; intros; omega)))
+  have hz_z6 : s4.basis z6 = false := hz_p36.mem_of_count (by (have _h := hP_p37.2.count_eq (a := z6); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hz_p37 : AllZero p37 s4.basis := hz_p36.sub p37 fun w => by (have _h := hP_p37.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hc_p37 : ∀ w, r3_5.count w + [z6].count w + p37.count w = r3.count w + (keptWires k12).count w + (keptWires k11).count w + (keptWires k10).count w + (keptWires k09).count w + p25.count w := fun w => by
+    (have _h := hc_p36 w; revert _h; (have _h := hP_p37.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hd_r3_5_6 : (r3_5.drop 6).length = 130 := by simp [hlen_r3_5]
+  have hs4_y3_0 : (s4.basis y3_0).toNat = y3 % 2 := by
+    rw [ho09_fr y3_0 (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p34 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) (by simp : y3_0 ∈ [y3_0])), ho10_fr y3_0 (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p31 u; revert _h; (have _h := revL2_count_drop_le r5_8 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) (by simp : y3_0 ∈ [y3_0])), ho11_fr y3_0 (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p29 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) (by simp : y3_0 ∈ [y3_0])), ho12_fr y3_0 (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p26 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) (by simp : y3_0 ∈ [y3_0])), hy3_0]
+  have hs4_r6Hi : regValue r6Hi s4.basis = (y3 * y3) / 4 := by
+    rw [regValue_congr_frame ho09_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p34 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), regValue_congr_frame ho10_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p31 u; revert _h; (have _h := revL2_count_drop_le r5_8 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw), regValue_congr_frame ho11_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p29 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), regValue_congr_frame ho12_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p26 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), hv_r6]
+  have hA_08 : regValue (y3_0 :: z6 :: r6Hi) s4.basis = iv_c6 y3 := regValue_r6_full hy3 hs4_y3_0 hz_z6 hs4_r6Hi
+  obtain ⟨hd08_lt, hmod08, hdiv08⟩ := revL2_shifted_sub_div_mod (k := 6) (W := 136) (a := iv_c6 y3) (b0 := ivL2_b7 y0r y1 y2 y3) (by decide) F08a F08b
+  have hBv_08 : regValue (r3_5.drop 6) s4.basis = (ivL2_b7 y0r y1 y2 y3 / 64 + 2 ^ (r3_5.drop 6).length - (iv_c6 y3 + false.toNat)) % 2 ^ (r3_5.drop 6).length := by
+    rw [regValue_drop_eq, hs4_r3_5, hd_r3_5_6, Bool.toNat_false, Nat.add_zero, ← F08c]; exact hdiv08
+  have ho08 := subKBCRev_spec (y3_0 :: z6 :: r6Hi) (r3_5.drop 6) k08 none none p37
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hc_p37 w; revert _h; (have _h := revL2_count_drop_le r3_5 6 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))
+    (by (have _h := hd_r3_5_6; revert _h; (clear * -; intros; omega))) (by simp [hlen_r6Hi, hd_r3_5_6]) a08 (by rw [hd_r3_5_6]; exact hl08)
+    (by (have _h := hpl_p37; revert _h; (clear * -; intros; omega))) (iv_c6 y3) (ivL2_b7 y0r y1 y2 y3 / 64) false
+    (by rw [hd_r3_5_6]; exact hd08_lt) s4 m08 hz_p37 hA_08 hBv_08 rfl (hb08.congr (fun w hw => ((ho09_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p34 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw)).trans ((ho10_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p31 u; revert _h; (have _h := revL2_count_drop_le r5_8 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans ((ho11_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p29 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw)).trans (ho12_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p26 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw)))))))
+  rw [he_p38] at ho08; dsimp only at ho08
+  obtain ⟨s5, hs_eq⟩ : ∃ z, run q08 m08 s4 = z := ⟨_, rfl⟩
+  rw [hs_eq] at ho08 ⊢; clear hs_eq
+  have ho08_fr : ∀ q, q ∉ (r3_5.drop 6) ++ keptWires k08 → s5.basis q = s4.basis q := fun q hq =>
+    ho08.2.2.2.2.2 q (by simpa [W4_Toom4_Sem.optL_none] using hq)
+  have hkp08 : ∀ w, p38.count w = (keptWires k08).count w + p37.count w := fun w => by
+    (have _h := ho08.2.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hz_p38 : AllZero p38 s5.basis :=
+    (ho08.2.2.2.1.append (hz_p37.of_frame ho08_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p37 u; revert _h; (have _h := revL2_count_drop_le r3_5 6 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw))).of_count_le
+      (fun w => by (have _h := hkp08 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hc_p38 : ∀ w, r3_5.count w + [z6].count w + p38.count w = r3.count w + (keptWires k12).count w + (keptWires k11).count w + (keptWires k10).count w + (keptWires k09).count w + (keptWires k08).count w + p25.count w := fun w => by
+    (have _h := hc_p37 w; revert _h; (have _h := hkp08 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs5_r3_5 : regValue r3_5 s5.basis = ivL2_b7 y0r y1 y2 y3 :=
+    regValue_add_shifted_rev (k := 6) (b0 := ivL2_b7 y0r y1 y2 y3) (by (have _h := hlen_r3_5; revert _h; (clear * -; intros; omega)))
+      (fun w hw => ho08_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p37 u; revert _h; (have _h := revL2_count_take_drop r3_5 6 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw))
+      (by rw [hs4_r3_5, ← F08c]; exact hmod08) ho08.2.1
+  have hP_p39 := release1_perm z6 p38; rw [he_p39] at hP_p39
+  have hz'_z6 : s5.basis z6 = false := by rw [ho08_fr z6 (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p37 u; revert _h; (have _h := revL2_count_drop_le r3_5 6 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) (by simp : z6 ∈ [z6])), hz_z6]
+  have hz_p39 : AllZero p39 s5.basis := ((AllZero.cons hz'_z6 (AllZero.nil _)).append hz_p38).of_count_le
+    (fun w => by (have _h := hP_p39.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hc_p39 : ∀ w, r3_5.count w + p39.count w = r3.count w + (keptWires k12).count w + (keptWires k11).count w + (keptWires k10).count w + (keptWires k09).count w + (keptWires k08).count w + p25.count w := fun w => by
+    (have _h := hc_p38 w; revert _h; (have _h := hP_p39.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  -- rev07
+  have hd_r3_5_2 : (r3_5.drop 2).length = 134 := by simp [hlen_r3_5]
+  have hs5_r1_1 : regValue r1_1 s5.basis = ivL2_e1 y0r y1 y2 y3 := by
+    rw [regValue_congr_frame ho08_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p37 u; revert _h; (have _h := revL2_count_drop_le r3_5 6 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw), regValue_congr_frame ho09_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p34 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), regValue_congr_frame ho10_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p31 u; revert _h; (have _h := revL2_count_drop_le r5_8 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw), regValue_congr_frame ho11_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p29 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), regValue_congr_frame ho12_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p26 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), hv_r1]
+  obtain ⟨hd07_lt, hmod07, hdiv07⟩ := revL2_shifted_sub_div_mod (k := 2) (W := 136) (a := ivL2_e1 y0r y1 y2 y3) (b0 := iv_r3 y0r y1 y2 y3) (by decide) F07a F07b
+  have hBv_07 : regValue (r3_5.drop 2) s5.basis = (iv_r3 y0r y1 y2 y3 / 4 + 2 ^ (r3_5.drop 2).length - (ivL2_e1 y0r y1 y2 y3 + false.toNat)) % 2 ^ (r3_5.drop 2).length := by
+    rw [regValue_drop_eq, hs5_r3_5, hd_r3_5_2, Bool.toNat_false, Nat.add_zero, ← F07c]; exact hdiv07
+  have ho07 := subKBCRev_spec r1_1 (r3_5.drop 2) k07 none none p39
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hc_p39 w; revert _h; (have _h := revL2_count_drop_le r3_5 2 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))
+    (by (have _h := hd_r3_5_2; revert _h; (clear * -; intros; omega))) (by (have _h := hlen_r1_1; revert _h; (have _h := hd_r3_5_2; revert _h; (clear * -; intros; omega)))) a07 (by rw [hd_r3_5_2]; exact hl07)
+    (by (have _h := hpl_p39; revert _h; (clear * -; intros; omega))) (ivL2_e1 y0r y1 y2 y3) (iv_r3 y0r y1 y2 y3 / 4) false
+    (by rw [hd_r3_5_2]; exact hd07_lt) s5 m07 hz_p39 hs5_r1_1 hBv_07 rfl (hb07.congr (fun w hw => ((ho08_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p37 u; revert _h; (have _h := revL2_count_drop_le r3_5 6 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans ((ho09_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p34 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw)).trans ((ho10_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p31 u; revert _h; (have _h := revL2_count_drop_le r5_8 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans ((ho11_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p29 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw)).trans (ho12_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p26 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw))))))))
+  rw [he_p40] at ho07; dsimp only at ho07
+  obtain ⟨s6, hs_eq⟩ : ∃ z, run q07 m07 s5 = z := ⟨_, rfl⟩
+  rw [hs_eq] at ho07 ⊢; clear hs_eq
+  have ho07_fr : ∀ q, q ∉ (r3_5.drop 2) ++ keptWires k07 → s6.basis q = s5.basis q := fun q hq =>
+    ho07.2.2.2.2.2 q (by simpa [W4_Toom4_Sem.optL_none] using hq)
+  have hkp07 : ∀ w, p40.count w = (keptWires k07).count w + p39.count w := fun w => by
+    (have _h := ho07.2.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hz_p40 : AllZero p40 s6.basis :=
+    (ho07.2.2.2.1.append (hz_p39.of_frame ho07_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p39 u; revert _h; (have _h := revL2_count_drop_le r3_5 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw))).of_count_le
+      (fun w => by (have _h := hkp07 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hc_p40 : ∀ w, r3_5.count w + p40.count w = r3.count w + (keptWires k12).count w + (keptWires k11).count w + (keptWires k10).count w + (keptWires k09).count w + (keptWires k08).count w + (keptWires k07).count w + p25.count w := fun w => by
+    (have _h := hc_p39 w; revert _h; (have _h := hkp07 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs6_r3_5 : regValue r3_5 s6.basis = iv_r3 y0r y1 y2 y3 :=
+    regValue_add_shifted_rev (k := 2) (b0 := iv_r3 y0r y1 y2 y3) (by (have _h := hlen_r3_5; revert _h; (clear * -; intros; omega)))
+      (fun w hw => ho07_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p39 u; revert _h; (have _h := revL2_count_take_drop r3_5 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw))
+      (by rw [hs5_r3_5, ← F07c]; exact hmod07) ho07.2.1
+  have hs6_r5_8 : regValue r5_8 s6.basis = ivL2_r5s y0r y1 y2 y3 := by
+    rw [regValue_congr_frame ho07_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p39 u; revert _h; (have _h := revL2_count_drop_le r3_5 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw), regValue_congr_frame ho08_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p37 u; revert _h; (have _h := revL2_count_drop_le r3_5 6 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw), regValue_congr_frame ho09_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p34 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), hs3_r5_8]
+  refine ⟨s6, rfl, by rw [ho07.1, ho08.1, ho09.1, ho10.1, ho11.1, ho12.1], hs6_r3_5, hs6_r5_8, hz_p40, ?_⟩
+  intro q hq
+  rw [ho07_fr q (not_mem_of_count_le (fun u => by (have _h := hc_p39 u; revert _h; (have _h := revL2_count_drop_le r3_5 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hq), ho08_fr q (not_mem_of_count_le (fun u => by (have _h := hc_p37 u; revert _h; (have _h := revL2_count_drop_le r3_5 6 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hq), ho09_fr q (not_mem_of_count_le (fun u => by (have _h := hc_p34 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hq), ho10_fr q (not_mem_of_count_le (fun u => by (have _h := hc_p31 u; revert _h; (have _h := revL2_count_drop_le r5_8 2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hq), ho11_fr q (not_mem_of_count_le (fun u => by (have _h := hc_p29 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hq), ho12_fr q (not_mem_of_count_le (fun u => by (have _h := hc_p26 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hq)]
+
+theorem revL2_B1
+    (y3_0 : Wire) (r0Hi r6Hi r3_5 r1_1 r2_1 r4_2 r5_8 : List Wire) (k01 k02 k03 k04 k05 k06 : List BankEntry) (p40 : Pool)
+    (r1_2 r4_3 r4_4 r2_2 r2_3 : List Wire) (z7 w1c z8 z9 : Wire)
+    (p41 p42 p43 p44 p45 p46 p47 p48 p49 p50 p51 p52 p53 p54 p55 : Pool)
+    (q06 q05 q04 q03b q02 q01 : Program)
+    (hnd : ([y3_0] ++ r0Hi ++ r6Hi ++ r3_5 ++ r1_1 ++ r2_1 ++ r4_2 ++ r5_8 ++ keptWires k01 ++ keptWires k02 ++ keptWires k03 ++ keptWires k04 ++ keptWires k05 ++ keptWires k06 ++ p40).Nodup)
+    (hlen_r0Hi : r0Hi.length = 125)
+    (hlen_r6Hi : r6Hi.length = 126)
+    (hlen_r3_5 : r3_5.length = 136)
+    (hlen_r1_1 : r1_1.length = 131)
+    (hlen_r2_1 : r2_1.length = 131)
+    (hlen_r4_2 : r4_2.length = 134)
+    (hlen_r5_8 : r5_8.length = 136)
+    (a01 a02 a03 a04 a05 a06 : Nat)
+    (hl01 : KbcLayout 0 132 (a01 - 1) k01)
+    (hl02 : KbcLayout 0 136 (a02 - 1) k02)
+    (hl03 : KbcLayout 0 132 a03 k03)
+    (hl04 : KbcLayout 0 132 a04 k04)
+    (hl05 : KbcLayout 0 132 a05 k05)
+    (hl06 : KbcLayout 0 132 a06 k06)
+    (ha02_pos : 1 ≤ a02)
+    (ha01_pos : 1 ≤ a01)
+    (hpl_p40 : p40.length = a06 + 1)
+    (hpl_p42 : p42.length = a05)
+    (hpl_p43 : p43.length = a04 + 1)
+    (hpl_p46 : p46.length = a03 + 3)
+    (hpl_p49 : p49.length = a02 + 2)
+    (hpl_p52 : p52.length = a01 + 1)
+    (he_p41 : grow r1_1 1 p40 = (r1_2, p41))
+    (he_p42 : subKBCRev r2_1 r1_2 k06 none none p41 = (q06, p42))
+    (he_p43 : subKBCRev r1_2 (r5_8.drop 4) k05 none none p42 = (q05, p43))
+    (he_p44 : alloc1 p43 = (z7, p44))
+    (he_p45 : subKBCRev (y3_0 :: z7 :: r6Hi) r1_2 k04 none none p44 = (q04, p45))
+    (he_p46 : release1 z7 p45 = p46)
+    (he_p47 : alloc3 p46 = (w1c, z8, z9, p47))
+    (he_p48 : subKBCRev (w1c :: z8 :: z9 :: r0Hi) r1_2 k03 none none p47 = (q03b, p48))
+    (he_p49 : release [w1c, z8, z9] p48 = p49)
+    (he_p50 : lshiftAlloc r4_2 2 p49 = (r4_3, p50))
+    (he_p51 : rsubKBCRev r3_5 r4_3 k02 p50 = (q02, p51))
+    (he_p52 : shrinkTop r4_3 1 p51 = (r4_4, p52))
+    (he_p53 : lshiftAlloc r2_1 1 p52 = (r2_2, p53))
+    (he_p54 : rsubKBCRev r1_2 r2_2 k01 p53 = (q01, p54))
+    (he_p55 : shrinkTop r2_2 2 p54 = (r2_3, p55))
+    (y0r y1 y2 y3 : Nat) (hy0r : y0r < 2 ^ 63) (hy1 : y1 < 2 ^ 64) (hy2 : y2 < 2 ^ 64) (hy3 : y3 < 2 ^ 64)
+    (s0 : State) (m : List Bool)
+    (hy3_0 : (s0.basis y3_0).toNat = y3 % 2)
+    (hv_r0 : regValue r0Hi s0.basis = (y0r * y0r + y0r) / 2)
+    (hv_r6 : regValue r6Hi s0.basis = (y3 * y3) / 4)
+    (hv_r3 : regValue r3_5 s0.basis = iv_r3 y0r y1 y2 y3)
+    (hv_r1 : regValue r1_1 s0.basis = ivL2_e1 y0r y1 y2 y3)
+    (hv_r2 : regValue r2_1 s0.basis = iv_S1 y0r y1 y2 y3)
+    (hv_r4 : regValue r4_2 s0.basis = iv_S2 y0r y1 y2 y3)
+    (hv_r5 : regValue r5_8 s0.basis = ivL2_r5s y0r y1 y2 y3)
+    (hb01 : RsubKbcKept (iv_r1 y0r y1 y2 y3) (iv_r2 y0r y1 y2 y3) k01 s0.basis)
+    (hb02 : RsubKbcKept (iv_r3 y0r y1 y2 y3) (iv_r4 y0r y1 y2 y3) k02 s0.basis)
+    (hb03 : SubKbcKept (iv_c0 y0r) (iv_r1 y0r y1 y2 y3) false k03 s0.basis)
+    (hb04 : SubKbcKept (iv_c6 y3) (ivL2_a3 y0r y1 y2 y3) false k04 s0.basis)
+    (hb05 : SubKbcKept (ivL2_a4 y0r y1 y2 y3) (iv_r5 y0r y1 y2 y3 / 16) false k05 s0.basis)
+    (hb06 : SubKbcKept (iv_S1 y0r y1 y2 y3) (ivL2_a4 y0r y1 y2 y3) false k06 s0.basis)
+    (hz_p40 : AllZero p40 s0.basis) :
+    ∃ out : State, run (q06 ++ q05 ++ q04 ++ ([.X w1c] ++ q03b ++ [.X w1c]) ++ q02 ++ q01) m s0 = out ∧
+    out.phase = s0.phase ∧
+    regValue r1_2 out.basis = iv_r1 y0r y1 y2 y3 ∧
+    regValue r2_3 out.basis = iv_r2 y0r y1 y2 y3 ∧
+    regValue r4_4 out.basis = iv_r4 y0r y1 y2 y3 ∧
+    regValue r5_8 out.basis = iv_r5 y0r y1 y2 y3 ∧
+    AllZero p55 out.basis ∧
+    ∀ q, q ∉ r1_1 ++ r2_1 ++ r4_2 ++ r5_8 ++ keptWires k01 ++ keptWires k02 ++ keptWires k03 ++ keptWires k04 ++ keptWires k05 ++ keptWires k06 ++ p40 → out.basis q = s0.basis q := by
+  obtain ⟨⟨F21c, F21d, F21e⟩, ⟨F20a, F19a, F19b, F19c⟩, ⟨F18a, F18b, F18c, F17a, F17b, F17c, F16a⟩, ⟨F15a, F15b, F15c, F14a, F14b, F14c, F13a, F13b, F13c, F12a⟩, ⟨F11a, F11b, F11c, F10a, F10b, F10c, F09a, F09b, F09c⟩, ⟨F08a, F08b, F08c, F07a, F07b, F07c, F06a, F06b, F06c⟩, ⟨F05a, F05b, F05c, F04a, F04b, F04c, F03a, F03b, F03c⟩, ⟨F02a, F02b, F02c, F01a, F01b, F01c⟩⟩ := revL2_ops y0r y1 y2 y3 hy0r hy1 hy2 hy3
+  obtain ⟨I1a, I1b⟩ := revL2_inputs y0r y1 y2 y3
+  obtain ⟨mL5, m01, hr⟩ := run_append2 _ _ m s0; rw [hr]; clear hr
+  obtain ⟨mL4, m02, hr⟩ := run_append2 _ _ mL5 s0; rw [hr]; clear hr
+  obtain ⟨mL3, m03, hr⟩ := run_append2 _ _ mL4 s0; rw [hr]; clear hr
+  obtain ⟨mL2, m04, hr⟩ := run_append2 _ _ mL3 s0; rw [hr]; clear hr
+  obtain ⟨m06, m05, hr⟩ := run_append2 _ _ mL2 s0; rw [hr]; clear hr
+  -- rev06
+  have hP_p41 := grow_perm r1_1 1 p40 (by (have _h := hpl_p40; revert _h; (clear * -; intros; omega))); rw [he_p41] at hP_p41; dsimp only at hP_p41
+  have hlen_r1_2 : r1_2.length = 132 := by (have _h := hP_p41.1; revert _h; (have _h := hlen_r1_1; revert _h; (clear * -; intros; omega)))
+  have hpl_p41 : p41.length = a06 := by (have _h := hP_p41.2.1; revert _h; (have _h := hpl_p40; revert _h; (clear * -; intros; omega)))
+  obtain ⟨hV_r1_2, hz_p41⟩ := grow_val_allZero he_p41 (by (have _h := hpl_p40; revert _h; (clear * -; intros; omega))) hz_p40
+  have hs0_r1_2 : regValue r1_2 s0.basis = ivL2_e1 y0r y1 y2 y3 := hV_r1_2.trans hv_r1
+  have hc_p41 : ∀ w, r1_2.count w + p41.count w = r1_1.count w + p40.count w := fun w => by
+    (have _h := hP_p41.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hBv_06 : regValue r1_2 s0.basis = (ivL2_a4 y0r y1 y2 y3 + 2 ^ r1_2.length - (iv_S1 y0r y1 y2 y3 + false.toNat)) % 2 ^ r1_2.length := by
+    rw [hs0_r1_2, hlen_r1_2, Bool.toNat_false, Nat.add_zero, regValue_sub_exact F06a F06b]; exact F06c.symm
+  have ho06 := subKBCRev_spec r2_1 r1_2 k06 none none p41
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hc_p41 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by (have _h := hlen_r1_2; revert _h; (clear * -; intros; omega))) (by (have _h := hlen_r2_1; revert _h; (have _h := hlen_r1_2; revert _h; (clear * -; intros; omega)))) a06 (by rw [hlen_r1_2]; exact hl06)
+    (by (have _h := hpl_p41; revert _h; (clear * -; intros; omega))) (iv_S1 y0r y1 y2 y3) (ivL2_a4 y0r y1 y2 y3) false
+    (by rw [hlen_r1_2]; exact F06b) s0 m06 hz_p41 hv_r2 hBv_06 rfl hb06
+  rw [he_p42] at ho06; dsimp only at ho06
+  obtain ⟨s1, hs_eq⟩ : ∃ z, run q06 m06 s0 = z := ⟨_, rfl⟩
+  rw [hs_eq] at ho06 ⊢; clear hs_eq
+  have ho06_fr : ∀ q, q ∉ r1_2 ++ keptWires k06 → s1.basis q = s0.basis q := fun q hq =>
+    ho06.2.2.2.2.2 q (by simpa [W4_Toom4_Sem.optL_none] using hq)
+  have hkp06 : ∀ w, p42.count w = (keptWires k06).count w + p41.count w := fun w => by
+    (have _h := ho06.2.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hz_p42 : AllZero p42 s1.basis :=
+    (ho06.2.2.2.1.append (hz_p41.of_frame ho06_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p41 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw))).of_count_le
+      (fun w => by (have _h := hkp06 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hc_p42 : ∀ w, r1_2.count w + p42.count w = r1_1.count w + (keptWires k06).count w + p40.count w := fun w => by
+    (have _h := hc_p41 w; revert _h; (have _h := hkp06 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs1_r1_2 : regValue r1_2 s1.basis = ivL2_a4 y0r y1 y2 y3 := ho06.2.1
+  -- rev05
+  have hd_r5_8_4 : (r5_8.drop 4).length = 132 := by simp [hlen_r5_8]
+  have hs1_r5_8 : regValue r5_8 s1.basis = ivL2_r5s y0r y1 y2 y3 := by
+    rw [regValue_congr_frame ho06_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p41 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), hv_r5]
+  have hBv_05 : regValue (r5_8.drop 4) s1.basis = (iv_r5 y0r y1 y2 y3 / 16 + 2 ^ (r5_8.drop 4).length - (ivL2_a4 y0r y1 y2 y3 + false.toNat)) % 2 ^ (r5_8.drop 4).length := by
+    rw [regValue_drop_eq, hs1_r5_8, hd_r5_8_4, Bool.toNat_false, Nat.add_zero]; exact F05a
+  have ho05 := subKBCRev_spec r1_2 (r5_8.drop 4) k05 none none p42
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hc_p42 w; revert _h; (have _h := revL2_count_drop_le r5_8 4 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))
+    (by (have _h := hd_r5_8_4; revert _h; (clear * -; intros; omega))) (by (have _h := hlen_r1_2; revert _h; (have _h := hd_r5_8_4; revert _h; (clear * -; intros; omega)))) a05 (by rw [hd_r5_8_4]; exact hl05)
+    (by (have _h := hpl_p42; revert _h; (clear * -; intros; omega))) (ivL2_a4 y0r y1 y2 y3) (iv_r5 y0r y1 y2 y3 / 16) false
+    (by rw [hd_r5_8_4]; exact F05b) s1 m05 hz_p42 hs1_r1_2 hBv_05 rfl (hb05.congr (fun w hw => (ho06_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p41 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw))))
+  rw [he_p43] at ho05; dsimp only at ho05
+  obtain ⟨s2, hs_eq⟩ : ∃ z, run q05 m05 s1 = z := ⟨_, rfl⟩
+  rw [hs_eq] at ho05 ⊢; clear hs_eq
+  have ho05_fr : ∀ q, q ∉ (r5_8.drop 4) ++ keptWires k05 → s2.basis q = s1.basis q := fun q hq =>
+    ho05.2.2.2.2.2 q (by simpa [W4_Toom4_Sem.optL_none] using hq)
+  have hkp05 : ∀ w, p43.count w = (keptWires k05).count w + p42.count w := fun w => by
+    (have _h := ho05.2.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hz_p43 : AllZero p43 s2.basis :=
+    (ho05.2.2.2.1.append (hz_p42.of_frame ho05_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p42 u; revert _h; (have _h := revL2_count_drop_le r5_8 4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw))).of_count_le
+      (fun w => by (have _h := hkp05 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hc_p43 : ∀ w, r1_2.count w + p43.count w = r1_1.count w + (keptWires k06).count w + (keptWires k05).count w + p40.count w := fun w => by
+    (have _h := hc_p42 w; revert _h; (have _h := hkp05 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs2_r5_8 : regValue r5_8 s2.basis = iv_r5 y0r y1 y2 y3 :=
+    regValue_add_shifted_rev (k := 4) (b0 := iv_r5 y0r y1 y2 y3) (by (have _h := hlen_r5_8; revert _h; (clear * -; intros; omega)))
+      (fun w hw => ho05_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p42 u; revert _h; (have _h := revL2_count_take_drop r5_8 4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw))
+      (by rw [hs1_r5_8]; exact F05c) ho05.2.1
+  -- rev04
+  have hP_p44 := alloc1_perm p43 (by (have _h := hpl_p43; revert _h; (clear * -; intros; omega))); rw [he_p44] at hP_p44; dsimp only at hP_p44
+  have hpl_p44 : p44.length = a04 := by (have _h := hP_p44.1; revert _h; (have _h := hpl_p43; revert _h; (clear * -; intros; omega)))
+  have hz_z7 : s2.basis z7 = false := hz_p43.mem_of_count (by (have _h := hP_p44.2.count_eq (a := z7); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hz_p44 : AllZero p44 s2.basis := hz_p43.sub p44 fun w => by (have _h := hP_p44.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hc_p44 : ∀ w, r1_2.count w + [z7].count w + p44.count w = r1_1.count w + (keptWires k06).count w + (keptWires k05).count w + p40.count w := fun w => by
+    (have _h := hc_p43 w; revert _h; (have _h := hP_p44.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs2_r1_2 : regValue r1_2 s2.basis = ivL2_a4 y0r y1 y2 y3 := by
+    rw [regValue_congr_frame ho05_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p42 u; revert _h; (have _h := revL2_count_drop_le r5_8 4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw), hs1_r1_2]
+  have hs2_y3_0 : (s2.basis y3_0).toNat = y3 % 2 := by
+    rw [ho05_fr y3_0 (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p42 u; revert _h; (have _h := revL2_count_drop_le r5_8 4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) (by simp : y3_0 ∈ [y3_0])), ho06_fr y3_0 (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p41 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) (by simp : y3_0 ∈ [y3_0])), hy3_0]
+  have hs2_r6Hi : regValue r6Hi s2.basis = (y3 * y3) / 4 := by
+    rw [regValue_congr_frame ho05_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p42 u; revert _h; (have _h := revL2_count_drop_le r5_8 4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw), regValue_congr_frame ho06_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p41 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), hv_r6]
+  have hA_04 : regValue (y3_0 :: z7 :: r6Hi) s2.basis = iv_c6 y3 := regValue_r6_full hy3 hs2_y3_0 hz_z7 hs2_r6Hi
+  have hBv_04 : regValue r1_2 s2.basis = (ivL2_a3 y0r y1 y2 y3 + 2 ^ r1_2.length - (iv_c6 y3 + false.toNat)) % 2 ^ r1_2.length := by
+    rw [hs2_r1_2, hlen_r1_2, Bool.toNat_false, Nat.add_zero, regValue_sub_exact F04a F04b]; exact F04c.symm
+  have ho04 := subKBCRev_spec (y3_0 :: z7 :: r6Hi) r1_2 k04 none none p44
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hc_p44 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by (have _h := hlen_r1_2; revert _h; (clear * -; intros; omega))) (by simp [hlen_r6Hi, hlen_r1_2]) a04 (by rw [hlen_r1_2]; exact hl04)
+    (by (have _h := hpl_p44; revert _h; (clear * -; intros; omega))) (iv_c6 y3) (ivL2_a3 y0r y1 y2 y3) false
+    (by rw [hlen_r1_2]; exact F04b) s2 m04 hz_p44 hA_04 hBv_04 rfl (hb04.congr (fun w hw => ((ho05_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p42 u; revert _h; (have _h := revL2_count_drop_le r5_8 4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans (ho06_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p41 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw)))))
+  rw [he_p45] at ho04; dsimp only at ho04
+  obtain ⟨s3, hs_eq⟩ : ∃ z, run q04 m04 s2 = z := ⟨_, rfl⟩
+  rw [hs_eq] at ho04 ⊢; clear hs_eq
+  have ho04_fr : ∀ q, q ∉ r1_2 ++ keptWires k04 → s3.basis q = s2.basis q := fun q hq =>
+    ho04.2.2.2.2.2 q (by simpa [W4_Toom4_Sem.optL_none] using hq)
+  have hkp04 : ∀ w, p45.count w = (keptWires k04).count w + p44.count w := fun w => by
+    (have _h := ho04.2.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hz_p45 : AllZero p45 s3.basis :=
+    (ho04.2.2.2.1.append (hz_p44.of_frame ho04_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p44 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw))).of_count_le
+      (fun w => by (have _h := hkp04 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hc_p45 : ∀ w, r1_2.count w + [z7].count w + p45.count w = r1_1.count w + (keptWires k06).count w + (keptWires k05).count w + (keptWires k04).count w + p40.count w := fun w => by
+    (have _h := hc_p44 w; revert _h; (have _h := hkp04 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs3_r1_2 : regValue r1_2 s3.basis = ivL2_a3 y0r y1 y2 y3 := ho04.2.1
+  have hP_p46 := release1_perm z7 p45; rw [he_p46] at hP_p46
+  have hz'_z7 : s3.basis z7 = false := by rw [ho04_fr z7 (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p44 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) (by simp : z7 ∈ [z7])), hz_z7]
+  have hz_p46 : AllZero p46 s3.basis := ((AllZero.cons hz'_z7 (AllZero.nil _)).append hz_p45).of_count_le
+    (fun w => by (have _h := hP_p46.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hc_p46 : ∀ w, r1_2.count w + p46.count w = r1_1.count w + (keptWires k06).count w + (keptWires k05).count w + (keptWires k04).count w + p40.count w := fun w => by
+    (have _h := hc_p45 w; revert _h; (have _h := hP_p46.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  -- rev03
+  have hP_p47 := alloc3_perm p46 (by (have _h := hpl_p46; revert _h; (clear * -; intros; omega))); rw [he_p47] at hP_p47; dsimp only at hP_p47
+  have hpl_p47 : p47.length = a03 := by (have _h := hP_p47.1; revert _h; (have _h := hpl_p46; revert _h; (clear * -; intros; omega)))
+  have hz_w1c : s3.basis w1c = false := hz_p46.mem_of_count (by (have _h := hP_p47.2.count_eq (a := w1c); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hz_z8 : s3.basis z8 = false := hz_p46.mem_of_count (by (have _h := hP_p47.2.count_eq (a := z8); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hz_z9 : s3.basis z9 = false := hz_p46.mem_of_count (by (have _h := hP_p47.2.count_eq (a := z9); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hz_p47 : AllZero p47 s3.basis := hz_p46.sub p47 fun w => by (have _h := hP_p47.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hc_p47 : ∀ w, r1_2.count w + [w1c, z8, z9].count w + p47.count w = r1_1.count w + (keptWires k06).count w + (keptWires k05).count w + (keptWires k04).count w + p40.count w := fun w => by
+    (have _h := hc_p46 w; revert _h; (have _h := hP_p47.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs3_r0Hi : regValue r0Hi s3.basis = (y0r * y0r + y0r) / 2 := by
+    rw [regValue_congr_frame ho04_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p44 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), regValue_congr_frame ho05_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p42 u; revert _h; (have _h := revL2_count_drop_le r5_8 4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw), regValue_congr_frame ho06_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p41 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), hv_r0]
+  have hr0c0_03 : 1 + 8 * regValue r0Hi s3.basis = iv_c0 y0r := by
+    rw [hs3_r0Hi]; exact (leaf_r0_props y0r hy0r).2.1.symm
+  have hBv_03 : regValue r1_2 s3.basis = (iv_r1 y0r y1 y2 y3 + 2 ^ r1_2.length - (1 + 8 * regValue r0Hi s3.basis)) % 2 ^ r1_2.length := by
+    rw [hs3_r1_2, hr0c0_03, hlen_r1_2, regValue_sub_exact F03a F03b]; exact F03c.symm
+  have hK_03 : SubKbcKept (1 + 8 * regValue r0Hi s3.basis) (iv_r1 y0r y1 y2 y3) false k03 s3.basis := by
+    rw [hr0c0_03]; exact (hb03.congr (fun w hw => ((ho04_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p44 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw)).trans ((ho05_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p42 u; revert _h; (have _h := revL2_count_drop_le r5_8 4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans (ho06_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p41 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw))))))
+  have hraw03 := x_subKBCRev_x_spec w1c z8 z9 r0Hi r1_2 k03 p47 p48 q03b
+    (nodup_of_count_le hnd fun w => by (have _h := hc_p47 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by (have _h := hlen_r1_2; revert _h; (clear * -; intros; omega))) (by simp [hlen_r0Hi, hlen_r1_2]) a03 (by rw [hlen_r1_2]; exact hl03) (by (have _h := hpl_p47; revert _h; (clear * -; intros; omega)))
+    he_p48 (iv_r1 y0r y1 y2 y3) (by rw [hlen_r1_2]; exact F03b) s3 m03 hz_w1c hz_z8 hz_z9 hz_p47 hBv_03 hK_03
+  obtain ⟨s4, hs_eq, ho03⟩ := hraw03; rw [hs_eq]; clear hs_eq
+  have ho03_fr := ho03.2.2.2.2.2
+  have hkp03 : ∀ w, p48.count w = (keptWires k03).count w + p47.count w := fun w => by
+    (have _h := ho03.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hz_p48 : AllZero p48 s4.basis :=
+    (ho03.2.2.1.append (hz_p47.of_frame ho03_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p47 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw))).of_count_le
+      (fun w => by (have _h := hkp03 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hc_p48 : ∀ w, r1_2.count w + [w1c, z8, z9].count w + p48.count w = r1_1.count w + (keptWires k06).count w + (keptWires k05).count w + (keptWires k04).count w + (keptWires k03).count w + p40.count w := fun w => by
+    (have _h := hc_p47 w; revert _h; (have _h := hkp03 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs4_r1_2 : regValue r1_2 s4.basis = iv_r1 y0r y1 y2 y3 := ho03.2.1
+  have hP_p49 := release_perm [w1c, z8, z9] p48; rw [he_p49] at hP_p49
+  have hz_p49 : AllZero p49 s4.basis := (ho03.2.2.2.2.1.append hz_p48).of_count_le
+    (fun w => by (have _h := hP_p49.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hc_p49 : ∀ w, r1_2.count w + p49.count w = r1_1.count w + (keptWires k06).count w + (keptWires k05).count w + (keptWires k04).count w + (keptWires k03).count w + p40.count w := fun w => by
+    (have _h := hc_p48 w; revert _h; (have _h := hP_p49.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  -- rev02
+  have hP_p50 := lshiftAlloc_perm r4_2 2 p49 (by (have _h := hpl_p49; revert _h; (clear * -; intros; omega))); rw [he_p50] at hP_p50; dsimp only at hP_p50
+  have hlen_r4_3 : r4_3.length = 136 := by (have _h := hP_p50.1; revert _h; (have _h := hlen_r4_2; revert _h; (clear * -; intros; omega)))
+  have hpl_p50 : p50.length = a02 := by (have _h := hP_p50.2.1; revert _h; (have _h := hpl_p49; revert _h; (clear * -; intros; omega)))
+  have hs4_r4_2 : regValue r4_2 s4.basis = iv_S2 y0r y1 y2 y3 := by
+    rw [regValue_congr_frame ho03_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p47 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), regValue_congr_frame ho04_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p44 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), regValue_congr_frame ho05_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p42 u; revert _h; (have _h := revL2_count_drop_le r5_8 4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw), regValue_congr_frame ho06_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p41 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), hv_r4]
+  obtain ⟨hV_r4_3, hz_p50⟩ := lshiftAlloc_val_allZero he_p50 (by (have _h := hpl_p49; revert _h; (clear * -; intros; omega))) hz_p49
+  have hs4_r4_3 : regValue r4_3 s4.basis = 2 ^ 2 * (iv_S2 y0r y1 y2 y3) := by rw [hV_r4_3, hs4_r4_2]
+  have hc_p50 : ∀ w, r1_2.count w + r4_3.count w + p50.count w = r1_1.count w + r4_2.count w + (keptWires k06).count w + (keptWires k05).count w + (keptWires k04).count w + (keptWires k03).count w + p40.count w := fun w => by
+    (have _h := hc_p49 w; revert _h; (have _h := hP_p50.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs4_r3_5 : regValue r3_5 s4.basis = iv_r3 y0r y1 y2 y3 := by
+    rw [regValue_congr_frame ho03_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p47 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), regValue_congr_frame ho04_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p44 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), regValue_congr_frame ho05_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p42 u; revert _h; (have _h := revL2_count_drop_le r5_8 4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw), regValue_congr_frame ho06_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p41 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), hv_r3]
+  have hBv_02 : regValue r4_3 s4.basis = (iv_r3 y0r y1 y2 y3 + 2 ^ r4_3.length - iv_r4 y0r y1 y2 y3) % 2 ^ r4_3.length := by
+    rw [hs4_r4_3, hlen_r4_3, regValue_sub_exact F02a F07a]; exact F02c.symm
+  have ho02 := rsubKBCRev_spec r3_5 r4_3 k02 p50
+    (nodup_of_count_le hnd fun w => by (have _h := hc_p50 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by (have _h := hlen_r4_3; revert _h; (clear * -; intros; omega))) (by (have _h := hlen_r3_5; revert _h; (have _h := hlen_r4_3; revert _h; (clear * -; intros; omega)))) (a02 - 1) (by rw [hlen_r4_3]; exact hl02)
+    (by (have _h := hpl_p50; revert _h; (have _h := ha02_pos; revert _h; (clear * -; intros; omega)))) (iv_r3 y0r y1 y2 y3) (iv_r4 y0r y1 y2 y3)
+    (by rw [hlen_r4_3]; exact Nat.lt_trans F02b (by norm_num)) s4 m02 hz_p50 hs4_r3_5 hBv_02 (hb02.congr (fun w hw => ((ho03_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p47 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw)).trans ((ho04_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p44 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw)).trans ((ho05_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p42 u; revert _h; (have _h := revL2_count_drop_le r5_8 4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans (ho06_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p41 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw)))))))
+  rw [he_p51] at ho02; dsimp only at ho02
+  obtain ⟨s5, hs_eq⟩ : ∃ z, run q02 m02 s4 = z := ⟨_, rfl⟩
+  rw [hs_eq] at ho02 ⊢; clear hs_eq
+  have ho02_fr := ho02.2.2.2.2
+  have hkp02 : ∀ w, p51.count w = (keptWires k02).count w + p50.count w := fun w => by
+    (have _h := ho02.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hz_p51 : AllZero p51 s5.basis :=
+    (ho02.2.2.1.append (hz_p50.of_frame ho02_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p50 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw))).of_count_le
+      (fun w => by (have _h := hkp02 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hc_p51 : ∀ w, r1_2.count w + r4_3.count w + p51.count w = r1_1.count w + r4_2.count w + (keptWires k06).count w + (keptWires k05).count w + (keptWires k04).count w + (keptWires k03).count w + (keptWires k02).count w + p40.count w := fun w => by
+    (have _h := hc_p50 w; revert _h; (have _h := hkp02 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs5_r4_3 : regValue r4_3 s5.basis = iv_r4 y0r y1 y2 y3 := ho02.2.1
+  have hP_p52 := shrinkTop_perm r4_3 1 p51 (by (have _h := hlen_r4_3; revert _h; (clear * -; intros; omega))); rw [he_p52] at hP_p52; dsimp only at hP_p52
+  have hlen_r4_4 : r4_4.length = 135 := by (have _h := hP_p52.1; revert _h; (have _h := hlen_r4_3; revert _h; (clear * -; intros; omega)))
+  obtain ⟨hV_r4_4, hz_p52⟩ := shrinkTop_val_allZero he_p52 (by (have _h := hlen_r4_3; revert _h; (clear * -; intros; omega))) (by rw [hs5_r4_3, hlen_r4_3]; exact F02b) hz_p51
+  have hs5_r4_4 : regValue r4_4 s5.basis = iv_r4 y0r y1 y2 y3 := hV_r4_4.trans hs5_r4_3
+  have hc_p52 : ∀ w, r1_2.count w + r4_4.count w + p52.count w = r1_1.count w + r4_2.count w + (keptWires k06).count w + (keptWires k05).count w + (keptWires k04).count w + (keptWires k03).count w + (keptWires k02).count w + p40.count w := fun w => by
+    (have _h := hc_p51 w; revert _h; (have _h := hP_p52.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  -- rev01
+  have hP_p53 := lshiftAlloc_perm r2_1 1 p52 (by (have _h := hpl_p52; revert _h; (clear * -; intros; omega))); rw [he_p53] at hP_p53; dsimp only at hP_p53
+  have hlen_r2_2 : r2_2.length = 132 := by (have _h := hP_p53.1; revert _h; (have _h := hlen_r2_1; revert _h; (clear * -; intros; omega)))
+  have hpl_p53 : p53.length = a01 := by (have _h := hP_p53.2.1; revert _h; (have _h := hpl_p52; revert _h; (clear * -; intros; omega)))
+  have hs5_r2_1 : regValue r2_1 s5.basis = iv_S1 y0r y1 y2 y3 := by
+    rw [regValue_congr_frame ho02_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p50 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), regValue_congr_frame ho03_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p47 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), regValue_congr_frame ho04_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p44 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), regValue_congr_frame ho05_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p42 u; revert _h; (have _h := revL2_count_drop_le r5_8 4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw), regValue_congr_frame ho06_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p41 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), hv_r2]
+  obtain ⟨hV_r2_2, hz_p53⟩ := lshiftAlloc_val_allZero he_p53 (by (have _h := hpl_p52; revert _h; (clear * -; intros; omega))) hz_p52
+  have hs5_r2_2 : regValue r2_2 s5.basis = 2 ^ 1 * (iv_S1 y0r y1 y2 y3) := by rw [hV_r2_2, hs5_r2_1]
+  have hc_p53 : ∀ w, r1_2.count w + r4_4.count w + r2_2.count w + p53.count w = r1_1.count w + r4_2.count w + r2_1.count w + (keptWires k06).count w + (keptWires k05).count w + (keptWires k04).count w + (keptWires k03).count w + (keptWires k02).count w + p40.count w := fun w => by
+    (have _h := hc_p52 w; revert _h; (have _h := hP_p53.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs5_r1_2 : regValue r1_2 s5.basis = iv_r1 y0r y1 y2 y3 := by
+    rw [regValue_congr_frame ho02_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p50 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), hs4_r1_2]
+  have hBv_01 : regValue r2_2 s5.basis = (iv_r1 y0r y1 y2 y3 + 2 ^ r2_2.length - iv_r2 y0r y1 y2 y3) % 2 ^ r2_2.length := by
+    rw [hs5_r2_2, hlen_r2_2, regValue_sub_exact F01a F03b]; exact F01c.symm
+  have ho01 := rsubKBCRev_spec r1_2 r2_2 k01 p53
+    (nodup_of_count_le hnd fun w => by (have _h := hc_p53 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by (have _h := hlen_r2_2; revert _h; (clear * -; intros; omega))) (by (have _h := hlen_r1_2; revert _h; (have _h := hlen_r2_2; revert _h; (clear * -; intros; omega)))) (a01 - 1) (by rw [hlen_r2_2]; exact hl01)
+    (by (have _h := hpl_p53; revert _h; (have _h := ha01_pos; revert _h; (clear * -; intros; omega)))) (iv_r1 y0r y1 y2 y3) (iv_r2 y0r y1 y2 y3)
+    (by rw [hlen_r2_2]; exact Nat.lt_trans F01b (by norm_num)) s5 m01 hz_p53 hs5_r1_2 hBv_01 (hb01.congr (fun w hw => ((ho02_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p50 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw)).trans ((ho03_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p47 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw)).trans ((ho04_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p44 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw)).trans ((ho05_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p42 u; revert _h; (have _h := revL2_count_drop_le r5_8 4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)).trans (ho06_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p41 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw))))))))
+  rw [he_p54] at ho01; dsimp only at ho01
+  obtain ⟨s6, hs_eq⟩ : ∃ z, run q01 m01 s5 = z := ⟨_, rfl⟩
+  rw [hs_eq] at ho01 ⊢; clear hs_eq
+  have ho01_fr := ho01.2.2.2.2
+  have hkp01 : ∀ w, p54.count w = (keptWires k01).count w + p53.count w := fun w => by
+    (have _h := ho01.2.2.2.1.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hz_p54 : AllZero p54 s6.basis :=
+    (ho01.2.2.1.append (hz_p53.of_frame ho01_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p53 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw))).of_count_le
+      (fun w => by (have _h := hkp01 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hc_p54 : ∀ w, r1_2.count w + r4_4.count w + r2_2.count w + p54.count w = r1_1.count w + r4_2.count w + r2_1.count w + (keptWires k06).count w + (keptWires k05).count w + (keptWires k04).count w + (keptWires k03).count w + (keptWires k02).count w + (keptWires k01).count w + p40.count w := fun w => by
+    (have _h := hc_p53 w; revert _h; (have _h := hkp01 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs6_r2_2 : regValue r2_2 s6.basis = iv_r2 y0r y1 y2 y3 := ho01.2.1
+  have hP_p55 := shrinkTop_perm r2_2 2 p54 (by (have _h := hlen_r2_2; revert _h; (clear * -; intros; omega))); rw [he_p55] at hP_p55; dsimp only at hP_p55
+  have hlen_r2_3 : r2_3.length = 130 := by (have _h := hP_p55.1; revert _h; (have _h := hlen_r2_2; revert _h; (clear * -; intros; omega)))
+  obtain ⟨hV_r2_3, hz_p55⟩ := shrinkTop_val_allZero he_p55 (by (have _h := hlen_r2_2; revert _h; (clear * -; intros; omega))) (by rw [hs6_r2_2, hlen_r2_2]; exact F01b) hz_p54
+  have hs6_r2_3 : regValue r2_3 s6.basis = iv_r2 y0r y1 y2 y3 := hV_r2_3.trans hs6_r2_2
+  have hc_p55 : ∀ w, r1_2.count w + r4_4.count w + r2_3.count w + p55.count w = r1_1.count w + r4_2.count w + r2_1.count w + (keptWires k06).count w + (keptWires k05).count w + (keptWires k04).count w + (keptWires k03).count w + (keptWires k02).count w + (keptWires k01).count w + p40.count w := fun w => by
+    (have _h := hc_p54 w; revert _h; (have _h := hP_p55.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hs6_r1_2 : regValue r1_2 s6.basis = iv_r1 y0r y1 y2 y3 := by
+    rw [regValue_congr_frame ho01_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p53 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), hs5_r1_2]
+  have hs6_r4_4 : regValue r4_4 s6.basis = iv_r4 y0r y1 y2 y3 := by
+    rw [regValue_congr_frame ho01_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p53 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), hs5_r4_4]
+  have hs6_r5_8 : regValue r5_8 s6.basis = iv_r5 y0r y1 y2 y3 := by
+    rw [regValue_congr_frame ho01_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p53 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), regValue_congr_frame ho02_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p50 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), regValue_congr_frame ho03_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p47 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), regValue_congr_frame ho04_fr (fun w hw => not_mem_of_nodup_add_count hnd (fun u => by (have _h := hc_p44 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hw), hs2_r5_8]
+  refine ⟨s6, rfl, by rw [ho01.1, ho02.1, ho03.1, ho04.1, ho05.1, ho06.1], hs6_r1_2, hs6_r2_3, hs6_r4_4, hs6_r5_8, hz_p55, ?_⟩
+  intro q hq
+  rw [ho01_fr q (not_mem_of_count_le (fun u => by (have _h := hc_p53 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hq), ho02_fr q (not_mem_of_count_le (fun u => by (have _h := hc_p50 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hq), ho03_fr q (not_mem_of_count_le (fun u => by (have _h := hc_p47 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hq), ho04_fr q (not_mem_of_count_le (fun u => by (have _h := hc_p44 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hq), ho05_fr q (not_mem_of_count_le (fun u => by (have _h := hc_p42 u; revert _h; (have _h := revL2_count_drop_le r5_8 4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hq), ho06_fr q (not_mem_of_count_le (fun u => by (have _h := hc_p41 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) hq)]
+
+theorem revL2_assoc_prog
+    (q21 q20 q19 q18 q17 q16 q15 q14 q13 q12 q11 q10 q09 q08 q07 q06 q05 q04 q03 q02 q01 : Program) :
+    q21 ++ q20 ++ q19 ++ q18 ++ q17 ++ q16 ++ q15 ++ q14 ++ q13 ++ q12 ++ q11 ++ q10 ++
+    q09 ++ q08 ++ q07 ++ q06 ++ q05 ++ q04 ++ q03 ++ q02 ++ q01 =
+    (q21 ++ q20 ++ q19 ++ q18 ++ q17) ++ (q16 ++ q15 ++ q14 ++ q13) ++
+    (q12 ++ q11 ++ q10 ++ q09 ++ q08 ++ q07) ++ (q06 ++ q05 ++ q04 ++ q03 ++ q02 ++ q01) := by
+  simp only [List.append_assoc]
+
+theorem revL2_perm_len {p1 p0 : Pool} {ks : List BankEntry}
+    (hp : List.Perm p1 (keptWires ks ++ p0)) :
+    p1.length = ks.length + p0.length := by
+  have h := hp.length_eq
+  rw [List.length_append, keptWires, List.length_map] at h
+  exact h
+
+/-- Postcondition of `toom4InterpRevL2_spec` on the generator's result. -/
+def revL2_Post (y3_0 : Wire) (I : InterpRegs) (K : InterpKeptL2) (pool : Pool)
+    (y0r y1 y2 y3 : Nat) (s0 : State) (m : List Bool)
+    (res : Program × LeafRegs × Pool) : Prop :=
+  let L := res.2.1
+  let p44 := res.2.2
+  let out := run res.1 m s0
+  W4_Toom4_Sem7a.LeafRegsLen L ∧
+  List.Perm (W4_Toom4_Sem7a.leafRegsWires L ++ p44) (W4_Toom4_Sem7a.interpRegsWires I ++ interpKeptWiresL2 K ++ pool) ∧
+  out.phase = s0.phase ∧
+  LeafValues y0r y1 y2 y3 L out.basis ∧
+  AllZero p44 out.basis ∧
+  ∀ q, q ∉ W4_Toom4_Sem7a.interpRegsWires I ++ interpKeptWiresL2 K ++ pool → out.basis q = s0.basis q
+
+/-- `revL2_Post` with the run's final state named. -/
+def revL2_RunPost (I : InterpRegs) (K : InterpKeptL2) (pool : Pool)
+    (y0r y1 y2 y3 : Nat) (s0 : State) (L : LeafRegs) (p44 : Pool) (out : State) : Prop :=
+  W4_Toom4_Sem7a.LeafRegsLen L ∧
+  List.Perm (W4_Toom4_Sem7a.leafRegsWires L ++ p44) (W4_Toom4_Sem7a.interpRegsWires I ++ interpKeptWiresL2 K ++ pool) ∧
+  out.phase = s0.phase ∧
+  LeafValues y0r y1 y2 y3 L out.basis ∧
+  AllZero p44 out.basis ∧
+  ∀ q, q ∉ W4_Toom4_Sem7a.interpRegsWires I ++ interpKeptWiresL2 K ++ pool → out.basis q = s0.basis q
+
+/-- Stage spec of `toom4InterpRevL2`: from the interpolated registers and the 21 kept banks back to the seven
+    leaf registers (`LeafValues`), pool zero, everything outside the touched wires unchanged. -/
+theorem toom4InterpRevL2_spec (y3_0 : Wire) (I : InterpRegs) (K : InterpKeptL2) (pool : Pool)
+    (hnd : ([y3_0] ++ W4_Toom4_Sem7a.interpRegsWires I ++ interpKeptWiresL2 K ++ pool).Nodup)
+    (hI : W4_Toom4_Sem7a.InterpRegsLen I)
+    (av : InterpAvL2) (havRel : InterpAvRelL2 K pool.length av) (hLay : InterpKeptLayoutsL2 K av)
+    (y0r y1 y2 y3 : Nat) (hy0r : y0r < 2 ^ 63) (hy1 : y1 < 2 ^ 64) (hy2 : y2 < 2 ^ 64) (hy3 : y3 < 2 ^ 64)
+    (s0 : State) (m : List Bool)
+    (hy3_0 : (s0.basis y3_0).toNat = y3 % 2)
+    (hIv : InterpValues y0r y1 y2 y3 I s0.basis)
+    (hKb : InterpKeptBitsL2 y0r y1 y2 y3 K s0.basis)
+    (hpool0 : AllZero pool s0.basis) :
+    let res := toom4InterpRevL2 y3_0 I K pool
+    let L := res.2.1
+    let p44 := res.2.2
+    let out := run res.1 m s0
+    W4_Toom4_Sem7a.LeafRegsLen L ∧
+    List.Perm (W4_Toom4_Sem7a.leafRegsWires L ++ p44) (W4_Toom4_Sem7a.interpRegsWires I ++ interpKeptWiresL2 K ++ pool) ∧
+    out.phase = s0.phase ∧
+    LeafValues y0r y1 y2 y3 L out.basis ∧
+    AllZero p44 out.basis ∧
+    ∀ q, q ∉ W4_Toom4_Sem7a.interpRegsWires I ++ interpKeptWiresL2 K ++ pool → out.basis q = s0.basis q := by
+  change revL2_Post y3_0 I K pool y0r y1 y2 y3 s0 m (toom4InterpRevL2 y3_0 I K pool)
+  obtain ⟨hlen_r0Hi, hlen_c1Hi, hlen_c2, hlen_c3, hlen_c4, hlen_c5Hi, hlen_r6Hi⟩ := hI
+  have hIw : ∀ w, (W4_Toom4_Sem7a.interpRegsWires I).count w =
+      I.r0Hi.count w + I.c1Hi.count w + I.c2.count w + I.c3.count w + I.c4.count w + I.c5Hi.count w + I.r6Hi.count w := fun w => by
+    simp only [W4_Toom4_Sem7a.interpRegsWires, List.count_append]
+  obtain ⟨kb1, hkb1⟩ : ∃ f : Wire → Nat, ∀ w, f w = (keptWires K.k01).count w + (keptWires K.k02).count w + (keptWires K.k03).count w + (keptWires K.k04).count w + (keptWires K.k05).count w + (keptWires K.k06).count w := ⟨_, fun _ => rfl⟩
+  obtain ⟨kb2, hkb2⟩ : ∃ f : Wire → Nat, ∀ w, f w = (keptWires K.k07).count w + (keptWires K.k08).count w + (keptWires K.k09).count w + (keptWires K.k10).count w + (keptWires K.k11).count w + (keptWires K.k12).count w := ⟨_, fun _ => rfl⟩
+  obtain ⟨kb3, hkb3⟩ : ∃ f : Wire → Nat, ∀ w, f w = (keptWires K.k13).count w + (keptWires K.k14).count w + (keptWires K.k15).count w + (keptWires K.k16).count w := ⟨_, fun _ => rfl⟩
+  obtain ⟨kb4, hkb4⟩ : ∃ f : Wire → Nat, ∀ w, f w = (keptWires K.k17).count w + (keptWires K.k18).count w + (keptWires K.k19).count w + (keptWires K.k20).count w + (keptWires K.k21).count w := ⟨_, fun _ => rfl⟩
+  have hKwB : ∀ w, (interpKeptWiresL2 K).count w = kb1 w + kb2 w + kb3 w + kb4 w := fun w => by
+    simp only [interpKeptWiresL2, List.count_append, hkb1, hkb2, hkb3, hkb4]; ring
+  have hG5 : ∀ w, I.r0Hi.count w + I.c1Hi.count w + I.c2.count w + I.c3.count w + I.c4.count w + I.c5Hi.count w + I.r6Hi.count w + kb1 w + kb2 w + kb3 w + kb4 w + pool.count w = (W4_Toom4_Sem7a.interpRegsWires I ++ interpKeptWiresL2 K ++ pool).count w := fun w => by
+    (have _h := hIw w; revert _h; (have _h := hKwB w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hpl_pool : pool.length = av.a21 + 6 := havRel.hEnd
+  unfold toom4InterpRevL2
+  dsimp (config := { etaStruct := .none }) only
+  -- rev21
+  have hP_p1 := lshiftAlloc_perm I.c1Hi 1 pool (by (have _h := hpl_pool; revert _h; (clear * -; intros; omega)))
+  rcases he_p1 : lshiftAlloc I.c1Hi 1 pool with ⟨r4_1, p1⟩; rw [he_p1] at hP_p1; dsimp (config := { etaStruct := .none }) only at hP_p1 ⊢
+  have hlen_r4_1 : r4_1.length = 129 := by (have _h := hP_p1.1; revert _h; (have _h := hlen_c1Hi; revert _h; (clear * -; intros; omega)))
+  have hpl_p1 : p1.length = av.a21 + 5 := by (have _h := hP_p1.2.1; revert _h; (have _h := hpl_pool; revert _h; (clear * -; intros; omega)))
+  have hR_p1 : ∀ w, r4_1.count w + p1.count w = I.c1Hi.count w + pool.count w := fun w => by
+    (have _h := hP_p1.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hP_p2 := grow_perm r4_1 5 p1 (by (have _h := hpl_p1; revert _h; (clear * -; intros; omega)))
+  rcases he_p2 : grow r4_1 5 p1 with ⟨r4_2, p2⟩; rw [he_p2] at hP_p2; dsimp (config := { etaStruct := .none }) only at hP_p2 ⊢
+  have hlen_r4_2 : r4_2.length = 134 := by (have _h := hP_p2.1; revert _h; (have _h := hlen_r4_1; revert _h; (clear * -; intros; omega)))
+  have hpl_p2 : p2.length = av.a21 := by (have _h := hP_p2.2.1; revert _h; (have _h := hpl_p1; revert _h; (clear * -; intros; omega)))
+  have hR_p2 : ∀ w, r4_2.count w + p2.count w = I.c1Hi.count w + pool.count w := fun w => by
+    (have _h := hR_p1 w; revert _h; (have _h := hP_p2.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p1
+  have hd_r4_2_5 : (r4_2.drop 5).length = 129 := by simp [hlen_r4_2]
+  have hQ_p3 := subKBCRev_pool_perm I.c5Hi (r4_2.drop 5) K.k21 none none p2
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hG5 w; revert _h; (have _h := hkb4 w; revert _h; (have _h := hR_p2 w; revert _h; (have _h := revL2_count_drop_le r4_2 5 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))))
+    (by (have _h := hd_r4_2_5; revert _h; (clear * -; intros; omega))) (by (have _h := hlen_c5Hi; revert _h; (have _h := hd_r4_2_5; revert _h; (clear * -; intros; omega)))) av.a21 (by rw [hd_r4_2_5]; exact hLay.l21) (by (have _h := hpl_p2; revert _h; (clear * -; intros; omega)))
+  rcases he_p3 : subKBCRev I.c5Hi (r4_2.drop 5) K.k21 none none p2 with ⟨q21, p3⟩
+  rw [he_p3] at hQ_p3; dsimp (config := { etaStruct := .none }) only at hQ_p3 ⊢
+  have hpl_p3 : p3.length = K.k21.length + av.a21 := by have _h := revL2_perm_len hQ_p3; (have _h := _h; revert _h; (have _h := hpl_p2; revert _h; (clear * -; intros; omega)))
+  have hR_p3 : ∀ w, r4_2.count w + p3.count w = I.c1Hi.count w + (keptWires K.k21).count w + pool.count w := fun w => by
+    (have _h := hR_p2 w; revert _h; (have _h := hQ_p3.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p2
+  have hpl'_p3 : p3.length = av.a20 + 4 := by
+    (have _h := hpl_p3; revert _h; (have _h := havRel.h21; revert _h; (clear * -; intros; omega)))
+  -- rev20
+  have hP_p4 := grow_perm I.c5Hi 4 p3 (by (have _h := hpl'_p3; revert _h; (clear * -; intros; omega)))
+  rcases he_p4 : grow I.c5Hi 4 p3 with ⟨r5_1, p4⟩; rw [he_p4] at hP_p4; dsimp (config := { etaStruct := .none }) only at hP_p4 ⊢
+  have hlen_r5_1 : r5_1.length = 132 := by (have _h := hP_p4.1; revert _h; (have _h := hlen_c5Hi; revert _h; (clear * -; intros; omega)))
+  have hpl_p4 : p4.length = av.a20 := by (have _h := hP_p4.2.1; revert _h; (have _h := hpl'_p3; revert _h; (clear * -; intros; omega)))
+  have hR_p4 : ∀ w, r4_2.count w + r5_1.count w + p4.count w = I.c1Hi.count w + I.c5Hi.count w + (keptWires K.k21).count w + pool.count w := fun w => by
+    (have _h := hR_p3 w; revert _h; (have _h := hP_p4.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p3
+  have hQ_p5 := exactMul15KBC_pool_perm r5_1 K.k20 p4
+    (nodup_of_count_le hnd fun w => by (have _h := hG5 w; revert _h; (have _h := hkb4 w; revert _h; (have _h := hR_p4 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))
+    (by (have _h := hlen_r5_1; revert _h; (clear * -; intros; omega))) av.a20 (by rw [hlen_r5_1]; exact hLay.l20) (by (have _h := hpl_p4; revert _h; (clear * -; intros; omega)))
+  rcases he_p5 : exactMul15KBC r5_1 K.k20 p4 with ⟨q20, p5⟩
+  rw [he_p5] at hQ_p5; dsimp (config := { etaStruct := .none }) only at hQ_p5 ⊢
+  have hpl_p5 : p5.length = K.k20.length + av.a20 := by have _h := revL2_perm_len hQ_p5; (have _h := _h; revert _h; (have _h := hpl_p4; revert _h; (clear * -; intros; omega)))
+  have hR_p5 : ∀ w, r4_2.count w + r5_1.count w + p5.count w = I.c1Hi.count w + I.c5Hi.count w + (keptWires K.k21).count w + (keptWires K.k20).count w + pool.count w := fun w => by
+    (have _h := hR_p4 w; revert _h; (have _h := hQ_p5.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p4
+  have hpl'_p5 : p5.length = av.a19 + 2 := by
+    (have _h := hpl_p5; revert _h; (have _h := havRel.h20; revert _h; (clear * -; intros; omega)))
+  -- rev19
+  have hP_p6 := grow_perm r5_1 1 p5 (by (have _h := hpl'_p5; revert _h; (clear * -; intros; omega)))
+  rcases he_p6 : grow r5_1 1 p5 with ⟨r5_2, p6⟩; rw [he_p6] at hP_p6; dsimp (config := { etaStruct := .none }) only at hP_p6 ⊢
+  have hlen_r5_2 : r5_2.length = 133 := by (have _h := hP_p6.1; revert _h; (have _h := hlen_r5_1; revert _h; (clear * -; intros; omega)))
+  have hpl_p6 : p6.length = av.a19 + 1 := by (have _h := hP_p6.2.1; revert _h; (have _h := hpl'_p5; revert _h; (clear * -; intros; omega)))
+  have hR_p6 : ∀ w, r4_2.count w + r5_2.count w + p6.count w = I.c1Hi.count w + I.c5Hi.count w + (keptWires K.k21).count w + (keptWires K.k20).count w + pool.count w := fun w => by
+    (have _h := hR_p5 w; revert _h; (have _h := hP_p6.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p5
+  have hP_p7 := lshiftAlloc_perm r5_2 1 p6 (by (have _h := hpl_p6; revert _h; (clear * -; intros; omega)))
+  rcases he_p7 : lshiftAlloc r5_2 1 p6 with ⟨r5_3, p7⟩; rw [he_p7] at hP_p7; dsimp (config := { etaStruct := .none }) only at hP_p7 ⊢
+  have hlen_r5_3 : r5_3.length = 134 := by (have _h := hP_p7.1; revert _h; (have _h := hlen_r5_2; revert _h; (clear * -; intros; omega)))
+  have hpl_p7 : p7.length = av.a19 := by (have _h := hP_p7.2.1; revert _h; (have _h := hpl_p6; revert _h; (clear * -; intros; omega)))
+  have hR_p7 : ∀ w, r4_2.count w + r5_3.count w + p7.count w = I.c1Hi.count w + I.c5Hi.count w + (keptWires K.k21).count w + (keptWires K.k20).count w + pool.count w := fun w => by
+    (have _h := hR_p6 w; revert _h; (have _h := hP_p7.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p6
+  have hQ_p8 := rsubKBCRev_pool_perm r4_2 r5_3 K.k19 p7
+    (nodup_of_count_le hnd fun w => by (have _h := hG5 w; revert _h; (have _h := hkb4 w; revert _h; (have _h := hR_p7 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))
+    (by (have _h := hlen_r5_3; revert _h; (clear * -; intros; omega))) (by (have _h := hlen_r4_2; revert _h; (have _h := hlen_r5_3; revert _h; (clear * -; intros; omega)))) (av.a19 - 1) (by rw [hlen_r5_3]; exact hLay.l19)
+    (by (have _h := hpl_p7; revert _h; (have _h := havRel.h19_pos; revert _h; (clear * -; intros; omega))))
+  rcases he_p8 : rsubKBCRev r4_2 r5_3 K.k19 p7 with ⟨q19, p8⟩
+  rw [he_p8] at hQ_p8; dsimp (config := { etaStruct := .none }) only at hQ_p8 ⊢
+  have hpl_p8 : p8.length = K.k19.length + av.a19 := by have _h := revL2_perm_len hQ_p8; (have _h := _h; revert _h; (have _h := hpl_p7; revert _h; (clear * -; intros; omega)))
+  have hR_p8 : ∀ w, r4_2.count w + r5_3.count w + p8.count w = I.c1Hi.count w + I.c5Hi.count w + (keptWires K.k21).count w + (keptWires K.k20).count w + (keptWires K.k19).count w + pool.count w := fun w => by
+    (have _h := hR_p7 w; revert _h; (have _h := hQ_p8.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p7
+  have hP_p9 := shrinkTop_perm r5_3 4 p8 (by (have _h := hlen_r5_3; revert _h; (clear * -; intros; omega)))
+  rcases he_p9 : shrinkTop r5_3 4 p8 with ⟨r5_4, p9⟩; rw [he_p9] at hP_p9; dsimp (config := { etaStruct := .none }) only at hP_p9 ⊢
+  have hlen_r5_4 : r5_4.length = 130 := by (have _h := hP_p9.1; revert _h; (have _h := hlen_r5_3; revert _h; (clear * -; intros; omega)))
+  have hpl_p9 : p9.length = K.k19.length + av.a19 + 4 := by (have _h := hP_p9.2.1; revert _h; (have _h := hpl_p8; revert _h; (clear * -; intros; omega)))
+  have hR_p9 : ∀ w, r4_2.count w + r5_4.count w + p9.count w = I.c1Hi.count w + I.c5Hi.count w + (keptWires K.k21).count w + (keptWires K.k20).count w + (keptWires K.k19).count w + pool.count w := fun w => by
+    (have _h := hR_p8 w; revert _h; (have _h := hP_p9.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p8
+  have hP_p10 := rshiftRelease_perm r5_4 1 p9 (by (have _h := hlen_r5_4; revert _h; (clear * -; intros; omega)))
+  rcases he_p10 : rshiftRelease r5_4 1 p9 with ⟨r5_5, p10⟩; rw [he_p10] at hP_p10; dsimp (config := { etaStruct := .none }) only at hP_p10 ⊢
+  have hlen_r5_5 : r5_5.length = 129 := by (have _h := hP_p10.1; revert _h; (have _h := hlen_r5_4; revert _h; (clear * -; intros; omega)))
+  have hpl_p10 : p10.length = K.k19.length + av.a19 + 5 := by (have _h := hP_p10.2.1; revert _h; (have _h := hpl_p9; revert _h; (clear * -; intros; omega)))
+  have hR_p10 : ∀ w, r4_2.count w + r5_5.count w + p10.count w = I.c1Hi.count w + I.c5Hi.count w + (keptWires K.k21).count w + (keptWires K.k20).count w + (keptWires K.k19).count w + pool.count w := fun w => by
+    (have _h := hR_p9 w; revert _h; (have _h := hP_p10.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p9
+  have hpl'_p10 : p10.length = av.a18 := by
+    (have _h := hpl_p10; revert _h; (have _h := havRel.h19; revert _h; (clear * -; intros; omega)))
+  -- rev18
+  have hd_r4_2_2 : (r4_2.drop 2).length = 132 := by simp [hlen_r4_2]
+  have hQ_p11 := subKBCRev_pool_perm I.c3 (r4_2.drop 2) K.k18 none none p10
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hG5 w; revert _h; (have _h := hkb4 w; revert _h; (have _h := hR_p10 w; revert _h; (have _h := revL2_count_drop_le r4_2 2 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))))
+    (by (have _h := hd_r4_2_2; revert _h; (clear * -; intros; omega))) (by (have _h := hlen_c3; revert _h; (have _h := hd_r4_2_2; revert _h; (clear * -; intros; omega)))) av.a18 (by rw [hd_r4_2_2]; exact hLay.l18) (by (have _h := hpl'_p10; revert _h; (clear * -; intros; omega)))
+  rcases he_p11 : subKBCRev I.c3 (r4_2.drop 2) K.k18 none none p10 with ⟨q18, p11⟩
+  rw [he_p11] at hQ_p11; dsimp (config := { etaStruct := .none }) only at hQ_p11 ⊢
+  have hpl_p11 : p11.length = K.k18.length + av.a18 := by have _h := revL2_perm_len hQ_p11; (have _h := _h; revert _h; (have _h := hpl'_p10; revert _h; (clear * -; intros; omega)))
+  have hR_p11 : ∀ w, r4_2.count w + r5_5.count w + p11.count w = I.c1Hi.count w + I.c5Hi.count w + (keptWires K.k21).count w + (keptWires K.k20).count w + (keptWires K.k19).count w + (keptWires K.k18).count w + pool.count w := fun w => by
+    (have _h := hR_p10 w; revert _h; (have _h := hQ_p11.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p10
+  have hpl'_p11 : p11.length = av.a17 + 1 := by
+    (have _h := hpl_p11; revert _h; (have _h := havRel.h18; revert _h; (clear * -; intros; omega)))
+  -- rev17
+  have hP_p12 := grow_perm I.c3 1 p11 (by (have _h := hpl'_p11; revert _h; (clear * -; intros; omega)))
+  rcases he_p12 : grow I.c3 1 p11 with ⟨r2_1, p12⟩; rw [he_p12] at hP_p12; dsimp (config := { etaStruct := .none }) only at hP_p12 ⊢
+  have hlen_r2_1 : r2_1.length = 131 := by (have _h := hP_p12.1; revert _h; (have _h := hlen_c3; revert _h; (clear * -; intros; omega)))
+  have hpl_p12 : p12.length = av.a17 := by (have _h := hP_p12.2.1; revert _h; (have _h := hpl'_p11; revert _h; (clear * -; intros; omega)))
+  have hR_p12 : ∀ w, r4_2.count w + r5_5.count w + r2_1.count w + p12.count w = I.c1Hi.count w + I.c5Hi.count w + I.c3.count w + (keptWires K.k21).count w + (keptWires K.k20).count w + (keptWires K.k19).count w + (keptWires K.k18).count w + pool.count w := fun w => by
+    (have _h := hR_p11 w; revert _h; (have _h := hP_p12.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p11
+  have hd_r2_1_1 : (r2_1.drop 1).length = 130 := by simp [hlen_r2_1]
+  have hQ_p13 := subKBCRev_pool_perm r5_5 (r2_1.drop 1) K.k17 none none p12
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hG5 w; revert _h; (have _h := hkb4 w; revert _h; (have _h := hR_p12 w; revert _h; (have _h := revL2_count_drop_le r2_1 1 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))))
+    (by (have _h := hd_r2_1_1; revert _h; (clear * -; intros; omega))) (by (have _h := hlen_r5_5; revert _h; (have _h := hd_r2_1_1; revert _h; (clear * -; intros; omega)))) av.a17 (by rw [hd_r2_1_1]; exact hLay.l17) (by (have _h := hpl_p12; revert _h; (clear * -; intros; omega)))
+  rcases he_p13 : subKBCRev r5_5 (r2_1.drop 1) K.k17 none none p12 with ⟨q17, p13⟩
+  rw [he_p13] at hQ_p13; dsimp (config := { etaStruct := .none }) only at hQ_p13 ⊢
+  have hpl_p13 : p13.length = K.k17.length + av.a17 := by have _h := revL2_perm_len hQ_p13; (have _h := _h; revert _h; (have _h := hpl_p12; revert _h; (clear * -; intros; omega)))
+  have hR_p13 : ∀ w, r4_2.count w + r5_5.count w + r2_1.count w + p13.count w = I.c1Hi.count w + I.c5Hi.count w + I.c3.count w + (keptWires K.k21).count w + (keptWires K.k20).count w + (keptWires K.k19).count w + (keptWires K.k18).count w + (keptWires K.k17).count w + pool.count w := fun w => by
+    (have _h := hR_p12 w; revert _h; (have _h := hQ_p13.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p12
+  have hpl'_p13 : p13.length = av.a16 + 4 := by
+    (have _h := hpl_p13; revert _h; (have _h := havRel.h17; revert _h; (clear * -; intros; omega)))
+  have hG4 : ∀ w, I.r0Hi.count w + I.c2.count w + I.c4.count w + I.r6Hi.count w + r4_2.count w + r2_1.count w + r5_5.count w + kb1 w + kb2 w + kb3 w + p13.count w = (W4_Toom4_Sem7a.interpRegsWires I ++ interpKeptWiresL2 K ++ pool).count w := fun w => by
+    (have _h := hG5 w; revert _h; (have _h := hR_p13 w; revert _h; (have _h := hkb4 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))
+  clear hR_p13
+  -- rev16
+  have hP_p14 := grow_perm r5_5 4 p13 (by (have _h := hpl'_p13; revert _h; (clear * -; intros; omega)))
+  rcases he_p14 : grow r5_5 4 p13 with ⟨r5_6, p14⟩; rw [he_p14] at hP_p14; dsimp (config := { etaStruct := .none }) only at hP_p14 ⊢
+  have hlen_r5_6 : r5_6.length = 133 := by (have _h := hP_p14.1; revert _h; (have _h := hlen_r5_5; revert _h; (clear * -; intros; omega)))
+  have hpl_p14 : p14.length = av.a16 := by (have _h := hP_p14.2.1; revert _h; (have _h := hpl'_p13; revert _h; (clear * -; intros; omega)))
+  have hR_p14 : ∀ w, r5_6.count w + p14.count w = r5_5.count w + p13.count w := fun w => by
+    (have _h := hP_p14.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hQ_p15 := exactMul9KBC_pool_perm r5_6 K.k16 p14
+    (nodup_of_count_le hnd fun w => by (have _h := hG4 w; revert _h; (have _h := hkb3 w; revert _h; (have _h := hR_p14 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))
+    (by (have _h := hlen_r5_6; revert _h; (clear * -; intros; omega))) av.a16 (by rw [hlen_r5_6]; exact hLay.l16) (by (have _h := hpl_p14; revert _h; (clear * -; intros; omega)))
+  rcases he_p15 : exactMul9KBC r5_6 K.k16 p14 with ⟨q16, p15⟩
+  rw [he_p15] at hQ_p15; dsimp (config := { etaStruct := .none }) only at hQ_p15 ⊢
+  have hpl_p15 : p15.length = K.k16.length + av.a16 := by have _h := revL2_perm_len hQ_p15; (have _h := _h; revert _h; (have _h := hpl_p14; revert _h; (clear * -; intros; omega)))
+  have hR_p15 : ∀ w, r5_6.count w + p15.count w = r5_5.count w + (keptWires K.k16).count w + p13.count w := fun w => by
+    (have _h := hR_p14 w; revert _h; (have _h := hQ_p15.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p14
+  have hpl'_p15 : p15.length = av.a15 + 6 := by
+    (have _h := hpl_p15; revert _h; (have _h := havRel.h16; revert _h; (clear * -; intros; omega)))
+  -- rev15
+  have hP_p16 := grow_perm r5_6 1 p15 (by (have _h := hpl'_p15; revert _h; (clear * -; intros; omega)))
+  rcases he_p16 : grow r5_6 1 p15 with ⟨r5_7, p16⟩; rw [he_p16] at hP_p16; dsimp (config := { etaStruct := .none }) only at hP_p16 ⊢
+  have hlen_r5_7 : r5_7.length = 134 := by (have _h := hP_p16.1; revert _h; (have _h := hlen_r5_6; revert _h; (clear * -; intros; omega)))
+  have hpl_p16 : p16.length = av.a15 + 5 := by (have _h := hP_p16.2.1; revert _h; (have _h := hpl'_p15; revert _h; (clear * -; intros; omega)))
+  have hR_p16 : ∀ w, r5_7.count w + p16.count w = r5_5.count w + (keptWires K.k16).count w + p13.count w := fun w => by
+    (have _h := hR_p15 w; revert _h; (have _h := hP_p16.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p15
+  have hP_p17 := lshiftAlloc_perm r5_7 2 p16 (by (have _h := hpl_p16; revert _h; (clear * -; intros; omega)))
+  rcases he_p17 : lshiftAlloc r5_7 2 p16 with ⟨r5_8, p17⟩; rw [he_p17] at hP_p17; dsimp (config := { etaStruct := .none }) only at hP_p17 ⊢
+  have hlen_r5_8 : r5_8.length = 136 := by (have _h := hP_p17.1; revert _h; (have _h := hlen_r5_7; revert _h; (clear * -; intros; omega)))
+  have hpl_p17 : p17.length = av.a15 + 3 := by (have _h := hP_p17.2.1; revert _h; (have _h := hpl_p16; revert _h; (clear * -; intros; omega)))
+  have hR_p17 : ∀ w, r5_8.count w + p17.count w = r5_5.count w + (keptWires K.k16).count w + p13.count w := fun w => by
+    (have _h := hR_p16 w; revert _h; (have _h := hP_p17.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p16
+  have hP_p18 := alloc3_perm p17 (by (have _h := hpl_p17; revert _h; (clear * -; intros; omega)))
+  rcases he_p18 : alloc3 p17 with ⟨w1, z1, z2, p18⟩; rw [he_p18] at hP_p18; dsimp (config := { etaStruct := .none }) only at hP_p18 ⊢
+  have hpl_p18 : p18.length = av.a15 := by (have _h := hP_p18.1; revert _h; (have _h := hpl_p17; revert _h; (clear * -; intros; omega)))
+  have hR_p18 : ∀ w, r5_8.count w + [w1, z1, z2].count w + p18.count w = r5_5.count w + (keptWires K.k16).count w + p13.count w := fun w => by
+    (have _h := hR_p17 w; revert _h; (have _h := hP_p18.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p17
+  have hd_r5_8_6 : (r5_8.drop 6).length = 130 := by simp [hlen_r5_8]
+  have hQ_p19 := subKBCRev_pool_perm (w1 :: z1 :: z2 :: I.r0Hi) (r5_8.drop 6) K.k15 none none p18
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hG4 w; revert _h; (have _h := hkb3 w; revert _h; (have _h := hR_p18 w; revert _h; (have _h := revL2_count_drop_le r5_8 6 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))))
+    (by (have _h := hd_r5_8_6; revert _h; (clear * -; intros; omega))) (by simp [hlen_r0Hi, hd_r5_8_6]) av.a15 (by rw [hd_r5_8_6]; exact hLay.l15) (by (have _h := hpl_p18; revert _h; (clear * -; intros; omega)))
+  rcases he_p19 : subKBCRev (w1 :: z1 :: z2 :: I.r0Hi) (r5_8.drop 6) K.k15 none none p18 with ⟨q15b, p19⟩
+  rw [he_p19] at hQ_p19; dsimp (config := { etaStruct := .none }) only at hQ_p19 ⊢
+  have hpl_p19 : p19.length = K.k15.length + av.a15 := by have _h := revL2_perm_len hQ_p19; (have _h := _h; revert _h; (have _h := hpl_p18; revert _h; (clear * -; intros; omega)))
+  have hR_p19 : ∀ w, r5_8.count w + [w1, z1, z2].count w + p19.count w = r5_5.count w + (keptWires K.k16).count w + (keptWires K.k15).count w + p13.count w := fun w => by
+    (have _h := hR_p18 w; revert _h; (have _h := hQ_p19.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p18
+  have hP_p20 := release_perm [w1, z1, z2] p19
+  obtain ⟨p20, he_p20⟩ : ∃ x, release [w1, z1, z2] p19 = x := ⟨_, rfl⟩; rw [he_p20] at hP_p20 ⊢
+  have hpl_p20 : p20.length = K.k15.length + av.a15 + 3 := by have _h := hP_p20.1; simp only [List.length_cons, List.length_nil] at _h; (have _h := _h; revert _h; (have _h := hpl_p19; revert _h; (clear * -; intros; omega)))
+  have hR_p20 : ∀ w, r5_8.count w + p20.count w = r5_5.count w + (keptWires K.k16).count w + (keptWires K.k15).count w + p13.count w := fun w => by
+    (have _h := hR_p19 w; revert _h; (have _h := hP_p20.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p19
+  have hpl'_p20 : p20.length = av.a14 + 1 := by
+    (have _h := hpl_p20; revert _h; (have _h := havRel.h15; revert _h; (clear * -; intros; omega)))
+  -- rev14
+  have hP_p21 := alloc1_perm p20 (by (have _h := hpl'_p20; revert _h; (clear * -; intros; omega)))
+  rcases he_p21 : alloc1 p20 with ⟨z3, p21⟩; rw [he_p21] at hP_p21; dsimp (config := { etaStruct := .none }) only at hP_p21 ⊢
+  have hpl_p21 : p21.length = av.a14 := by (have _h := hP_p21.1; revert _h; (have _h := hpl'_p20; revert _h; (clear * -; intros; omega)))
+  have hR_p21 : ∀ w, r5_8.count w + [z3].count w + p21.count w = r5_5.count w + (keptWires K.k16).count w + (keptWires K.k15).count w + p13.count w := fun w => by
+    (have _h := hR_p20 w; revert _h; (have _h := hP_p21.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p20
+  have hQ_p22 := subKBCRev_pool_perm (y3_0 :: z3 :: I.r6Hi) r5_8 K.k14 none none p21
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hG4 w; revert _h; (have _h := hkb3 w; revert _h; (have _h := hR_p21 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))
+    (by (have _h := hlen_r5_8; revert _h; (clear * -; intros; omega))) (by simp [hlen_r6Hi, hlen_r5_8]) av.a14 (by rw [hlen_r5_8]; exact hLay.l14) (by (have _h := hpl_p21; revert _h; (clear * -; intros; omega)))
+  rcases he_p22 : subKBCRev (y3_0 :: z3 :: I.r6Hi) r5_8 K.k14 none none p21 with ⟨q14, p22⟩
+  rw [he_p22] at hQ_p22; dsimp (config := { etaStruct := .none }) only at hQ_p22 ⊢
+  have hpl_p22 : p22.length = K.k14.length + av.a14 := by have _h := revL2_perm_len hQ_p22; (have _h := _h; revert _h; (have _h := hpl_p21; revert _h; (clear * -; intros; omega)))
+  have hR_p22 : ∀ w, r5_8.count w + [z3].count w + p22.count w = r5_5.count w + (keptWires K.k16).count w + (keptWires K.k15).count w + (keptWires K.k14).count w + p13.count w := fun w => by
+    (have _h := hR_p21 w; revert _h; (have _h := hQ_p22.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p21
+  have hP_p23 := release1_perm z3 p22
+  obtain ⟨p23, he_p23⟩ : ∃ x, release1 z3 p22 = x := ⟨_, rfl⟩; rw [he_p23] at hP_p23 ⊢
+  have hpl_p23 : p23.length = K.k14.length + av.a14 + 1 := by (have _h := hP_p23.1; revert _h; (have _h := hpl_p22; revert _h; (clear * -; intros; omega)))
+  have hR_p23 : ∀ w, r5_8.count w + p23.count w = r5_5.count w + (keptWires K.k16).count w + (keptWires K.k15).count w + (keptWires K.k14).count w + p13.count w := fun w => by
+    (have _h := hR_p22 w; revert _h; (have _h := hP_p23.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p22
+  have hpl'_p23 : p23.length = av.a13 + 1 := by
+    (have _h := hpl_p23; revert _h; (have _h := havRel.h14; revert _h; (clear * -; intros; omega)))
+  -- rev13
+  have hP_p24 := grow_perm I.c2 1 p23 (by (have _h := hpl'_p23; revert _h; (clear * -; intros; omega)))
+  rcases he_p24 : grow I.c2 1 p23 with ⟨r1_1, p24⟩; rw [he_p24] at hP_p24; dsimp (config := { etaStruct := .none }) only at hP_p24 ⊢
+  have hlen_r1_1 : r1_1.length = 131 := by (have _h := hP_p24.1; revert _h; (have _h := hlen_c2; revert _h; (clear * -; intros; omega)))
+  have hpl_p24 : p24.length = av.a13 := by (have _h := hP_p24.2.1; revert _h; (have _h := hpl'_p23; revert _h; (clear * -; intros; omega)))
+  have hR_p24 : ∀ w, r5_8.count w + r1_1.count w + p24.count w = r5_5.count w + I.c2.count w + (keptWires K.k16).count w + (keptWires K.k15).count w + (keptWires K.k14).count w + p13.count w := fun w => by
+    (have _h := hR_p23 w; revert _h; (have _h := hP_p24.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p23
+  have hQ_p25 := subKBCRev_pool_perm I.c4 r1_1 K.k13 none none p24
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hG4 w; revert _h; (have _h := hkb3 w; revert _h; (have _h := hR_p24 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))
+    (by (have _h := hlen_r1_1; revert _h; (clear * -; intros; omega))) (by (have _h := hlen_c4; revert _h; (have _h := hlen_r1_1; revert _h; (clear * -; intros; omega)))) av.a13 (by rw [hlen_r1_1]; exact hLay.l13) (by (have _h := hpl_p24; revert _h; (clear * -; intros; omega)))
+  rcases he_p25 : subKBCRev I.c4 r1_1 K.k13 none none p24 with ⟨q13, p25⟩
+  rw [he_p25] at hQ_p25; dsimp (config := { etaStruct := .none }) only at hQ_p25 ⊢
+  have hpl_p25 : p25.length = K.k13.length + av.a13 := by have _h := revL2_perm_len hQ_p25; (have _h := _h; revert _h; (have _h := hpl_p24; revert _h; (clear * -; intros; omega)))
+  have hR_p25 : ∀ w, r5_8.count w + r1_1.count w + p25.count w = r5_5.count w + I.c2.count w + (keptWires K.k16).count w + (keptWires K.k15).count w + (keptWires K.k14).count w + (keptWires K.k13).count w + p13.count w := fun w => by
+    (have _h := hR_p24 w; revert _h; (have _h := hQ_p25.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p24
+  have hpl'_p25 : p25.length = av.a12 + 2 := by
+    (have _h := hpl_p25; revert _h; (have _h := havRel.h13; revert _h; (clear * -; intros; omega)))
+  have hG3 : ∀ w, I.r0Hi.count w + I.c4.count w + I.r6Hi.count w + r4_2.count w + r2_1.count w + r1_1.count w + r5_8.count w + kb1 w + kb2 w + p25.count w = (W4_Toom4_Sem7a.interpRegsWires I ++ interpKeptWiresL2 K ++ pool).count w := fun w => by
+    (have _h := hG4 w; revert _h; (have _h := hR_p25 w; revert _h; (have _h := hkb3 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))
+  clear hR_p25
+  -- rev12
+  have hP_p26 := grow_perm I.c4 2 p25 (by (have _h := hpl'_p25; revert _h; (clear * -; intros; omega)))
+  rcases he_p26 : grow I.c4 2 p25 with ⟨r3_1, p26⟩; rw [he_p26] at hP_p26; dsimp (config := { etaStruct := .none }) only at hP_p26 ⊢
+  have hlen_r3_1 : r3_1.length = 132 := by (have _h := hP_p26.1; revert _h; (have _h := hlen_c4; revert _h; (clear * -; intros; omega)))
+  have hpl_p26 : p26.length = av.a12 := by (have _h := hP_p26.2.1; revert _h; (have _h := hpl'_p25; revert _h; (clear * -; intros; omega)))
+  have hR_p26 : ∀ w, r3_1.count w + p26.count w = I.c4.count w + p25.count w := fun w => by
+    (have _h := hP_p26.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hQ_p27 := exactMul3KBC_pool_perm r3_1 K.k12 p26
+    (nodup_of_count_le hnd fun w => by (have _h := hG3 w; revert _h; (have _h := hkb2 w; revert _h; (have _h := hR_p26 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))
+    (by (have _h := hlen_r3_1; revert _h; (clear * -; intros; omega))) av.a12 (by rw [hlen_r3_1]; exact hLay.l12) (by (have _h := hpl_p26; revert _h; (clear * -; intros; omega)))
+  rcases he_p27 : exactMul3KBC r3_1 K.k12 p26 with ⟨q12, p27⟩
+  rw [he_p27] at hQ_p27; dsimp (config := { etaStruct := .none }) only at hQ_p27 ⊢
+  have hpl_p27 : p27.length = K.k12.length + av.a12 := by have _h := revL2_perm_len hQ_p27; (have _h := _h; revert _h; (have _h := hpl_p26; revert _h; (clear * -; intros; omega)))
+  have hR_p27 : ∀ w, r3_1.count w + p27.count w = I.c4.count w + (keptWires K.k12).count w + p25.count w := fun w => by
+    (have _h := hR_p26 w; revert _h; (have _h := hQ_p27.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p26
+  have hpl'_p27 : p27.length = av.a11 + 3 := by
+    (have _h := hpl_p27; revert _h; (have _h := havRel.h12; revert _h; (clear * -; intros; omega)))
+  -- rev11
+  have hP_p28 := grow_perm r3_1 2 p27 (by (have _h := hpl'_p27; revert _h; (clear * -; intros; omega)))
+  rcases he_p28 : grow r3_1 2 p27 with ⟨r3_2, p28⟩; rw [he_p28] at hP_p28; dsimp (config := { etaStruct := .none }) only at hP_p28 ⊢
+  have hlen_r3_2 : r3_2.length = 134 := by (have _h := hP_p28.1; revert _h; (have _h := hlen_r3_1; revert _h; (clear * -; intros; omega)))
+  have hpl_p28 : p28.length = av.a11 + 1 := by (have _h := hP_p28.2.1; revert _h; (have _h := hpl'_p27; revert _h; (clear * -; intros; omega)))
+  have hR_p28 : ∀ w, r3_2.count w + p28.count w = I.c4.count w + (keptWires K.k12).count w + p25.count w := fun w => by
+    (have _h := hR_p27 w; revert _h; (have _h := hP_p28.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p27
+  have hP_p29 := lshiftAlloc_perm r3_2 1 p28 (by (have _h := hpl_p28; revert _h; (clear * -; intros; omega)))
+  rcases he_p29 : lshiftAlloc r3_2 1 p28 with ⟨r3_3, p29⟩; rw [he_p29] at hP_p29; dsimp (config := { etaStruct := .none }) only at hP_p29 ⊢
+  have hlen_r3_3 : r3_3.length = 135 := by (have _h := hP_p29.1; revert _h; (have _h := hlen_r3_2; revert _h; (clear * -; intros; omega)))
+  have hpl_p29 : p29.length = av.a11 := by (have _h := hP_p29.2.1; revert _h; (have _h := hpl_p28; revert _h; (clear * -; intros; omega)))
+  have hR_p29 : ∀ w, r3_3.count w + p29.count w = I.c4.count w + (keptWires K.k12).count w + p25.count w := fun w => by
+    (have _h := hR_p28 w; revert _h; (have _h := hP_p29.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p28
+  have hQ_p30 := subKBCRev_pool_perm r4_2 r3_3 K.k11 none none p29
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hG3 w; revert _h; (have _h := hkb2 w; revert _h; (have _h := hR_p29 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))
+    (by (have _h := hlen_r3_3; revert _h; (clear * -; intros; omega))) (by (have _h := hlen_r4_2; revert _h; (have _h := hlen_r3_3; revert _h; (clear * -; intros; omega)))) av.a11 (by rw [hlen_r3_3]; exact hLay.l11) (by (have _h := hpl_p29; revert _h; (clear * -; intros; omega)))
+  rcases he_p30 : subKBCRev r4_2 r3_3 K.k11 none none p29 with ⟨q11, p30⟩
+  rw [he_p30] at hQ_p30; dsimp (config := { etaStruct := .none }) only at hQ_p30 ⊢
+  have hpl_p30 : p30.length = K.k11.length + av.a11 := by have _h := revL2_perm_len hQ_p30; (have _h := _h; revert _h; (have _h := hpl_p29; revert _h; (clear * -; intros; omega)))
+  have hR_p30 : ∀ w, r3_3.count w + p30.count w = I.c4.count w + (keptWires K.k12).count w + (keptWires K.k11).count w + p25.count w := fun w => by
+    (have _h := hR_p29 w; revert _h; (have _h := hQ_p30.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p29
+  have hP_p31 := rshiftRelease_perm r3_3 1 p30 (by (have _h := hlen_r3_3; revert _h; (clear * -; intros; omega)))
+  rcases he_p31 : rshiftRelease r3_3 1 p30 with ⟨r3_4, p31⟩; rw [he_p31] at hP_p31; dsimp (config := { etaStruct := .none }) only at hP_p31 ⊢
+  have hlen_r3_4 : r3_4.length = 134 := by (have _h := hP_p31.1; revert _h; (have _h := hlen_r3_3; revert _h; (clear * -; intros; omega)))
+  have hpl_p31 : p31.length = K.k11.length + av.a11 + 1 := by (have _h := hP_p31.2.1; revert _h; (have _h := hpl_p30; revert _h; (clear * -; intros; omega)))
+  have hR_p31 : ∀ w, r3_4.count w + p31.count w = I.c4.count w + (keptWires K.k12).count w + (keptWires K.k11).count w + p25.count w := fun w => by
+    (have _h := hR_p30 w; revert _h; (have _h := hP_p31.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p30
+  have hpl'_p31 : p31.length = av.a10 := by
+    (have _h := hpl_p31; revert _h; (have _h := havRel.h11; revert _h; (clear * -; intros; omega)))
+  -- rev10
+  have hd_r5_8_2 : (r5_8.drop 2).length = 134 := by simp [hlen_r5_8]
+  have hQ_p32 := addKBCRev_pool_perm r3_4 (r5_8.drop 2) K.k10 none none p31
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hG3 w; revert _h; (have _h := hkb2 w; revert _h; (have _h := hR_p31 w; revert _h; (have _h := revL2_count_drop_le r5_8 2 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))))
+    (by (have _h := hd_r5_8_2; revert _h; (clear * -; intros; omega))) (by (have _h := hlen_r3_4; revert _h; (have _h := hd_r5_8_2; revert _h; (clear * -; intros; omega)))) av.a10 (by rw [hd_r5_8_2]; exact hLay.l10) (by (have _h := hpl'_p31; revert _h; (clear * -; intros; omega)))
+  rcases he_p32 : addKBCRev r3_4 (r5_8.drop 2) K.k10 none none p31 with ⟨q10, p32⟩
+  rw [he_p32] at hQ_p32; dsimp (config := { etaStruct := .none }) only at hQ_p32 ⊢
+  have hpl_p32 : p32.length = K.k10.length + av.a10 := by have _h := revL2_perm_len hQ_p32; (have _h := _h; revert _h; (have _h := hpl'_p31; revert _h; (clear * -; intros; omega)))
+  have hR_p32 : ∀ w, r3_4.count w + p32.count w = I.c4.count w + (keptWires K.k12).count w + (keptWires K.k11).count w + (keptWires K.k10).count w + p25.count w := fun w => by
+    (have _h := hR_p31 w; revert _h; (have _h := hQ_p32.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p31
+  have hpl'_p32 : p32.length = av.a09 + 5 := by
+    (have _h := hpl_p32; revert _h; (have _h := havRel.h10; revert _h; (clear * -; intros; omega)))
+  -- rev09
+  have hP_p33 := lshiftAlloc_perm r3_4 2 p32 (by (have _h := hpl'_p32; revert _h; (clear * -; intros; omega)))
+  rcases he_p33 : lshiftAlloc r3_4 2 p32 with ⟨r3_5, p33⟩; rw [he_p33] at hP_p33; dsimp (config := { etaStruct := .none }) only at hP_p33 ⊢
+  have hlen_r3_5 : r3_5.length = 136 := by (have _h := hP_p33.1; revert _h; (have _h := hlen_r3_4; revert _h; (clear * -; intros; omega)))
+  have hpl_p33 : p33.length = av.a09 + 3 := by (have _h := hP_p33.2.1; revert _h; (have _h := hpl'_p32; revert _h; (clear * -; intros; omega)))
+  have hR_p33 : ∀ w, r3_5.count w + p33.count w = I.c4.count w + (keptWires K.k12).count w + (keptWires K.k11).count w + (keptWires K.k10).count w + p25.count w := fun w => by
+    (have _h := hR_p32 w; revert _h; (have _h := hP_p33.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p32
+  have hP_p34 := alloc3_perm p33 (by (have _h := hpl_p33; revert _h; (clear * -; intros; omega)))
+  rcases he_p34 : alloc3 p33 with ⟨w1b, z4, z5, p34⟩; rw [he_p34] at hP_p34; dsimp (config := { etaStruct := .none }) only at hP_p34 ⊢
+  have hpl_p34 : p34.length = av.a09 := by (have _h := hP_p34.1; revert _h; (have _h := hpl_p33; revert _h; (clear * -; intros; omega)))
+  have hR_p34 : ∀ w, r3_5.count w + [w1b, z4, z5].count w + p34.count w = I.c4.count w + (keptWires K.k12).count w + (keptWires K.k11).count w + (keptWires K.k10).count w + p25.count w := fun w => by
+    (have _h := hR_p33 w; revert _h; (have _h := hP_p34.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p33
+  have hQ_p35 := subKBCRev_pool_perm (w1b :: z4 :: z5 :: I.r0Hi) r3_5 K.k09 none none p34
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hG3 w; revert _h; (have _h := hkb2 w; revert _h; (have _h := hR_p34 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))
+    (by (have _h := hlen_r3_5; revert _h; (clear * -; intros; omega))) (by simp [hlen_r0Hi, hlen_r3_5]) av.a09 (by rw [hlen_r3_5]; exact hLay.l09) (by (have _h := hpl_p34; revert _h; (clear * -; intros; omega)))
+  rcases he_p35 : subKBCRev (w1b :: z4 :: z5 :: I.r0Hi) r3_5 K.k09 none none p34 with ⟨q09b, p35⟩
+  rw [he_p35] at hQ_p35; dsimp (config := { etaStruct := .none }) only at hQ_p35 ⊢
+  have hpl_p35 : p35.length = K.k09.length + av.a09 := by have _h := revL2_perm_len hQ_p35; (have _h := _h; revert _h; (have _h := hpl_p34; revert _h; (clear * -; intros; omega)))
+  have hR_p35 : ∀ w, r3_5.count w + [w1b, z4, z5].count w + p35.count w = I.c4.count w + (keptWires K.k12).count w + (keptWires K.k11).count w + (keptWires K.k10).count w + (keptWires K.k09).count w + p25.count w := fun w => by
+    (have _h := hR_p34 w; revert _h; (have _h := hQ_p35.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p34
+  have hP_p36 := release_perm [w1b, z4, z5] p35
+  obtain ⟨p36, he_p36⟩ : ∃ x, release [w1b, z4, z5] p35 = x := ⟨_, rfl⟩; rw [he_p36] at hP_p36 ⊢
+  have hpl_p36 : p36.length = K.k09.length + av.a09 + 3 := by have _h := hP_p36.1; simp only [List.length_cons, List.length_nil] at _h; (have _h := _h; revert _h; (have _h := hpl_p35; revert _h; (clear * -; intros; omega)))
+  have hR_p36 : ∀ w, r3_5.count w + p36.count w = I.c4.count w + (keptWires K.k12).count w + (keptWires K.k11).count w + (keptWires K.k10).count w + (keptWires K.k09).count w + p25.count w := fun w => by
+    (have _h := hR_p35 w; revert _h; (have _h := hP_p36.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p35
+  have hpl'_p36 : p36.length = av.a08 + 1 := by
+    (have _h := hpl_p36; revert _h; (have _h := havRel.h09; revert _h; (clear * -; intros; omega)))
+  -- rev08
+  have hP_p37 := alloc1_perm p36 (by (have _h := hpl'_p36; revert _h; (clear * -; intros; omega)))
+  rcases he_p37 : alloc1 p36 with ⟨z6, p37⟩; rw [he_p37] at hP_p37; dsimp (config := { etaStruct := .none }) only at hP_p37 ⊢
+  have hpl_p37 : p37.length = av.a08 := by (have _h := hP_p37.1; revert _h; (have _h := hpl'_p36; revert _h; (clear * -; intros; omega)))
+  have hR_p37 : ∀ w, r3_5.count w + [z6].count w + p37.count w = I.c4.count w + (keptWires K.k12).count w + (keptWires K.k11).count w + (keptWires K.k10).count w + (keptWires K.k09).count w + p25.count w := fun w => by
+    (have _h := hR_p36 w; revert _h; (have _h := hP_p37.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p36
+  have hd_r3_5_6 : (r3_5.drop 6).length = 130 := by simp [hlen_r3_5]
+  have hQ_p38 := subKBCRev_pool_perm (y3_0 :: z6 :: I.r6Hi) (r3_5.drop 6) K.k08 none none p37
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hG3 w; revert _h; (have _h := hkb2 w; revert _h; (have _h := hR_p37 w; revert _h; (have _h := revL2_count_drop_le r3_5 6 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))))
+    (by (have _h := hd_r3_5_6; revert _h; (clear * -; intros; omega))) (by simp [hlen_r6Hi, hd_r3_5_6]) av.a08 (by rw [hd_r3_5_6]; exact hLay.l08) (by (have _h := hpl_p37; revert _h; (clear * -; intros; omega)))
+  rcases he_p38 : subKBCRev (y3_0 :: z6 :: I.r6Hi) (r3_5.drop 6) K.k08 none none p37 with ⟨q08, p38⟩
+  rw [he_p38] at hQ_p38; dsimp (config := { etaStruct := .none }) only at hQ_p38 ⊢
+  have hpl_p38 : p38.length = K.k08.length + av.a08 := by have _h := revL2_perm_len hQ_p38; (have _h := _h; revert _h; (have _h := hpl_p37; revert _h; (clear * -; intros; omega)))
+  have hR_p38 : ∀ w, r3_5.count w + [z6].count w + p38.count w = I.c4.count w + (keptWires K.k12).count w + (keptWires K.k11).count w + (keptWires K.k10).count w + (keptWires K.k09).count w + (keptWires K.k08).count w + p25.count w := fun w => by
+    (have _h := hR_p37 w; revert _h; (have _h := hQ_p38.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p37
+  have hP_p39 := release1_perm z6 p38
+  obtain ⟨p39, he_p39⟩ : ∃ x, release1 z6 p38 = x := ⟨_, rfl⟩; rw [he_p39] at hP_p39 ⊢
+  have hpl_p39 : p39.length = K.k08.length + av.a08 + 1 := by (have _h := hP_p39.1; revert _h; (have _h := hpl_p38; revert _h; (clear * -; intros; omega)))
+  have hR_p39 : ∀ w, r3_5.count w + p39.count w = I.c4.count w + (keptWires K.k12).count w + (keptWires K.k11).count w + (keptWires K.k10).count w + (keptWires K.k09).count w + (keptWires K.k08).count w + p25.count w := fun w => by
+    (have _h := hR_p38 w; revert _h; (have _h := hP_p39.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p38
+  have hpl'_p39 : p39.length = av.a07 := by
+    (have _h := hpl_p39; revert _h; (have _h := havRel.h08; revert _h; (clear * -; intros; omega)))
+  -- rev07
+  have hd_r3_5_2 : (r3_5.drop 2).length = 134 := by simp [hlen_r3_5]
+  have hQ_p40 := subKBCRev_pool_perm r1_1 (r3_5.drop 2) K.k07 none none p39
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hG3 w; revert _h; (have _h := hkb2 w; revert _h; (have _h := hR_p39 w; revert _h; (have _h := revL2_count_drop_le r3_5 2 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))))
+    (by (have _h := hd_r3_5_2; revert _h; (clear * -; intros; omega))) (by (have _h := hlen_r1_1; revert _h; (have _h := hd_r3_5_2; revert _h; (clear * -; intros; omega)))) av.a07 (by rw [hd_r3_5_2]; exact hLay.l07) (by (have _h := hpl'_p39; revert _h; (clear * -; intros; omega)))
+  rcases he_p40 : subKBCRev r1_1 (r3_5.drop 2) K.k07 none none p39 with ⟨q07, p40⟩
+  rw [he_p40] at hQ_p40; dsimp (config := { etaStruct := .none }) only at hQ_p40 ⊢
+  have hpl_p40 : p40.length = K.k07.length + av.a07 := by have _h := revL2_perm_len hQ_p40; (have _h := _h; revert _h; (have _h := hpl'_p39; revert _h; (clear * -; intros; omega)))
+  have hR_p40 : ∀ w, r3_5.count w + p40.count w = I.c4.count w + (keptWires K.k12).count w + (keptWires K.k11).count w + (keptWires K.k10).count w + (keptWires K.k09).count w + (keptWires K.k08).count w + (keptWires K.k07).count w + p25.count w := fun w => by
+    (have _h := hR_p39 w; revert _h; (have _h := hQ_p40.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p39
+  have hpl'_p40 : p40.length = av.a06 + 1 := by
+    (have _h := hpl_p40; revert _h; (have _h := havRel.h07; revert _h; (clear * -; intros; omega)))
+  have hG2 : ∀ w, I.r0Hi.count w + I.r6Hi.count w + r4_2.count w + r2_1.count w + r1_1.count w + r3_5.count w + r5_8.count w + kb1 w + p40.count w = (W4_Toom4_Sem7a.interpRegsWires I ++ interpKeptWiresL2 K ++ pool).count w := fun w => by
+    (have _h := hG3 w; revert _h; (have _h := hR_p40 w; revert _h; (have _h := hkb2 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))
+  clear hR_p40
+  -- rev06
+  have hP_p41 := grow_perm r1_1 1 p40 (by (have _h := hpl'_p40; revert _h; (clear * -; intros; omega)))
+  rcases he_p41 : grow r1_1 1 p40 with ⟨r1_2, p41⟩; rw [he_p41] at hP_p41; dsimp (config := { etaStruct := .none }) only at hP_p41 ⊢
+  have hlen_r1_2 : r1_2.length = 132 := by (have _h := hP_p41.1; revert _h; (have _h := hlen_r1_1; revert _h; (clear * -; intros; omega)))
+  have hpl_p41 : p41.length = av.a06 := by (have _h := hP_p41.2.1; revert _h; (have _h := hpl'_p40; revert _h; (clear * -; intros; omega)))
+  have hR_p41 : ∀ w, r1_2.count w + p41.count w = r1_1.count w + p40.count w := fun w => by
+    (have _h := hP_p41.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  have hQ_p42 := subKBCRev_pool_perm r2_1 r1_2 K.k06 none none p41
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hG2 w; revert _h; (have _h := hkb1 w; revert _h; (have _h := hR_p41 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))
+    (by (have _h := hlen_r1_2; revert _h; (clear * -; intros; omega))) (by (have _h := hlen_r2_1; revert _h; (have _h := hlen_r1_2; revert _h; (clear * -; intros; omega)))) av.a06 (by rw [hlen_r1_2]; exact hLay.l06) (by (have _h := hpl_p41; revert _h; (clear * -; intros; omega)))
+  rcases he_p42 : subKBCRev r2_1 r1_2 K.k06 none none p41 with ⟨q06, p42⟩
+  rw [he_p42] at hQ_p42; dsimp (config := { etaStruct := .none }) only at hQ_p42 ⊢
+  have hpl_p42 : p42.length = K.k06.length + av.a06 := by have _h := revL2_perm_len hQ_p42; (have _h := _h; revert _h; (have _h := hpl_p41; revert _h; (clear * -; intros; omega)))
+  have hR_p42 : ∀ w, r1_2.count w + p42.count w = r1_1.count w + (keptWires K.k06).count w + p40.count w := fun w => by
+    (have _h := hR_p41 w; revert _h; (have _h := hQ_p42.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p41
+  have hpl'_p42 : p42.length = av.a05 := by
+    (have _h := hpl_p42; revert _h; (have _h := havRel.h06; revert _h; (clear * -; intros; omega)))
+  -- rev05
+  have hd_r5_8_4 : (r5_8.drop 4).length = 132 := by simp [hlen_r5_8]
+  have hQ_p43 := subKBCRev_pool_perm r1_2 (r5_8.drop 4) K.k05 none none p42
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hG2 w; revert _h; (have _h := hkb1 w; revert _h; (have _h := hR_p42 w; revert _h; (have _h := revL2_count_drop_le r5_8 4 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))))
+    (by (have _h := hd_r5_8_4; revert _h; (clear * -; intros; omega))) (by (have _h := hlen_r1_2; revert _h; (have _h := hd_r5_8_4; revert _h; (clear * -; intros; omega)))) av.a05 (by rw [hd_r5_8_4]; exact hLay.l05) (by (have _h := hpl'_p42; revert _h; (clear * -; intros; omega)))
+  rcases he_p43 : subKBCRev r1_2 (r5_8.drop 4) K.k05 none none p42 with ⟨q05, p43⟩
+  rw [he_p43] at hQ_p43; dsimp (config := { etaStruct := .none }) only at hQ_p43 ⊢
+  have hpl_p43 : p43.length = K.k05.length + av.a05 := by have _h := revL2_perm_len hQ_p43; (have _h := _h; revert _h; (have _h := hpl'_p42; revert _h; (clear * -; intros; omega)))
+  have hR_p43 : ∀ w, r1_2.count w + p43.count w = r1_1.count w + (keptWires K.k06).count w + (keptWires K.k05).count w + p40.count w := fun w => by
+    (have _h := hR_p42 w; revert _h; (have _h := hQ_p43.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p42
+  have hpl'_p43 : p43.length = av.a04 + 1 := by
+    (have _h := hpl_p43; revert _h; (have _h := havRel.h05; revert _h; (clear * -; intros; omega)))
+  -- rev04
+  have hP_p44 := alloc1_perm p43 (by (have _h := hpl'_p43; revert _h; (clear * -; intros; omega)))
+  rcases he_p44 : alloc1 p43 with ⟨z7, p44⟩; rw [he_p44] at hP_p44; dsimp (config := { etaStruct := .none }) only at hP_p44 ⊢
+  have hpl_p44 : p44.length = av.a04 := by (have _h := hP_p44.1; revert _h; (have _h := hpl'_p43; revert _h; (clear * -; intros; omega)))
+  have hR_p44 : ∀ w, r1_2.count w + [z7].count w + p44.count w = r1_1.count w + (keptWires K.k06).count w + (keptWires K.k05).count w + p40.count w := fun w => by
+    (have _h := hR_p43 w; revert _h; (have _h := hP_p44.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p43
+  have hQ_p45 := subKBCRev_pool_perm (y3_0 :: z7 :: I.r6Hi) r1_2 K.k04 none none p44
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hG2 w; revert _h; (have _h := hkb1 w; revert _h; (have _h := hR_p44 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))
+    (by (have _h := hlen_r1_2; revert _h; (clear * -; intros; omega))) (by simp [hlen_r6Hi, hlen_r1_2]) av.a04 (by rw [hlen_r1_2]; exact hLay.l04) (by (have _h := hpl_p44; revert _h; (clear * -; intros; omega)))
+  rcases he_p45 : subKBCRev (y3_0 :: z7 :: I.r6Hi) r1_2 K.k04 none none p44 with ⟨q04, p45⟩
+  rw [he_p45] at hQ_p45; dsimp (config := { etaStruct := .none }) only at hQ_p45 ⊢
+  have hpl_p45 : p45.length = K.k04.length + av.a04 := by have _h := revL2_perm_len hQ_p45; (have _h := _h; revert _h; (have _h := hpl_p44; revert _h; (clear * -; intros; omega)))
+  have hR_p45 : ∀ w, r1_2.count w + [z7].count w + p45.count w = r1_1.count w + (keptWires K.k06).count w + (keptWires K.k05).count w + (keptWires K.k04).count w + p40.count w := fun w => by
+    (have _h := hR_p44 w; revert _h; (have _h := hQ_p45.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p44
+  have hP_p46 := release1_perm z7 p45
+  obtain ⟨p46, he_p46⟩ : ∃ x, release1 z7 p45 = x := ⟨_, rfl⟩; rw [he_p46] at hP_p46 ⊢
+  have hpl_p46 : p46.length = K.k04.length + av.a04 + 1 := by (have _h := hP_p46.1; revert _h; (have _h := hpl_p45; revert _h; (clear * -; intros; omega)))
+  have hR_p46 : ∀ w, r1_2.count w + p46.count w = r1_1.count w + (keptWires K.k06).count w + (keptWires K.k05).count w + (keptWires K.k04).count w + p40.count w := fun w => by
+    (have _h := hR_p45 w; revert _h; (have _h := hP_p46.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p45
+  have hpl'_p46 : p46.length = av.a03 + 3 := by
+    (have _h := hpl_p46; revert _h; (have _h := havRel.h04; revert _h; (clear * -; intros; omega)))
+  -- rev03
+  have hP_p47 := alloc3_perm p46 (by (have _h := hpl'_p46; revert _h; (clear * -; intros; omega)))
+  rcases he_p47 : alloc3 p46 with ⟨w1c, z8, z9, p47⟩; rw [he_p47] at hP_p47; dsimp (config := { etaStruct := .none }) only at hP_p47 ⊢
+  have hpl_p47 : p47.length = av.a03 := by (have _h := hP_p47.1; revert _h; (have _h := hpl'_p46; revert _h; (clear * -; intros; omega)))
+  have hR_p47 : ∀ w, r1_2.count w + [w1c, z8, z9].count w + p47.count w = r1_1.count w + (keptWires K.k06).count w + (keptWires K.k05).count w + (keptWires K.k04).count w + p40.count w := fun w => by
+    (have _h := hR_p46 w; revert _h; (have _h := hP_p47.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p46
+  have hQ_p48 := subKBCRev_pool_perm (w1c :: z8 :: z9 :: I.r0Hi) r1_2 K.k03 none none p47
+    (nodup_of_count_le hnd fun w => by simp only [W4_Toom4_Sem.optL_none]; (have _h := hG2 w; revert _h; (have _h := hkb1 w; revert _h; (have _h := hR_p47 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))
+    (by (have _h := hlen_r1_2; revert _h; (clear * -; intros; omega))) (by simp [hlen_r0Hi, hlen_r1_2]) av.a03 (by rw [hlen_r1_2]; exact hLay.l03) (by (have _h := hpl_p47; revert _h; (clear * -; intros; omega)))
+  rcases he_p48 : subKBCRev (w1c :: z8 :: z9 :: I.r0Hi) r1_2 K.k03 none none p47 with ⟨q03b, p48⟩
+  rw [he_p48] at hQ_p48; dsimp (config := { etaStruct := .none }) only at hQ_p48 ⊢
+  have hpl_p48 : p48.length = K.k03.length + av.a03 := by have _h := revL2_perm_len hQ_p48; (have _h := _h; revert _h; (have _h := hpl_p47; revert _h; (clear * -; intros; omega)))
+  have hR_p48 : ∀ w, r1_2.count w + [w1c, z8, z9].count w + p48.count w = r1_1.count w + (keptWires K.k06).count w + (keptWires K.k05).count w + (keptWires K.k04).count w + (keptWires K.k03).count w + p40.count w := fun w => by
+    (have _h := hR_p47 w; revert _h; (have _h := hQ_p48.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p47
+  have hP_p49 := release_perm [w1c, z8, z9] p48
+  obtain ⟨p49, he_p49⟩ : ∃ x, release [w1c, z8, z9] p48 = x := ⟨_, rfl⟩; rw [he_p49] at hP_p49 ⊢
+  have hpl_p49 : p49.length = K.k03.length + av.a03 + 3 := by have _h := hP_p49.1; simp only [List.length_cons, List.length_nil] at _h; (have _h := _h; revert _h; (have _h := hpl_p48; revert _h; (clear * -; intros; omega)))
+  have hR_p49 : ∀ w, r1_2.count w + p49.count w = r1_1.count w + (keptWires K.k06).count w + (keptWires K.k05).count w + (keptWires K.k04).count w + (keptWires K.k03).count w + p40.count w := fun w => by
+    (have _h := hR_p48 w; revert _h; (have _h := hP_p49.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p48
+  have hpl'_p49 : p49.length = av.a02 + 2 := by
+    (have _h := hpl_p49; revert _h; (have _h := havRel.h03; revert _h; (clear * -; intros; omega)))
+  -- rev02
+  have hP_p50 := lshiftAlloc_perm r4_2 2 p49 (by (have _h := hpl'_p49; revert _h; (clear * -; intros; omega)))
+  rcases he_p50 : lshiftAlloc r4_2 2 p49 with ⟨r4_3, p50⟩; rw [he_p50] at hP_p50; dsimp (config := { etaStruct := .none }) only at hP_p50 ⊢
+  have hlen_r4_3 : r4_3.length = 136 := by (have _h := hP_p50.1; revert _h; (have _h := hlen_r4_2; revert _h; (clear * -; intros; omega)))
+  have hpl_p50 : p50.length = av.a02 := by (have _h := hP_p50.2.1; revert _h; (have _h := hpl'_p49; revert _h; (clear * -; intros; omega)))
+  have hR_p50 : ∀ w, r1_2.count w + r4_3.count w + p50.count w = r1_1.count w + r4_2.count w + (keptWires K.k06).count w + (keptWires K.k05).count w + (keptWires K.k04).count w + (keptWires K.k03).count w + p40.count w := fun w => by
+    (have _h := hR_p49 w; revert _h; (have _h := hP_p50.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p49
+  have hQ_p51 := rsubKBCRev_pool_perm r3_5 r4_3 K.k02 p50
+    (nodup_of_count_le hnd fun w => by (have _h := hG2 w; revert _h; (have _h := hkb1 w; revert _h; (have _h := hR_p50 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))
+    (by (have _h := hlen_r4_3; revert _h; (clear * -; intros; omega))) (by (have _h := hlen_r3_5; revert _h; (have _h := hlen_r4_3; revert _h; (clear * -; intros; omega)))) (av.a02 - 1) (by rw [hlen_r4_3]; exact hLay.l02)
+    (by (have _h := hpl_p50; revert _h; (have _h := havRel.h02_pos; revert _h; (clear * -; intros; omega))))
+  rcases he_p51 : rsubKBCRev r3_5 r4_3 K.k02 p50 with ⟨q02, p51⟩
+  rw [he_p51] at hQ_p51; dsimp (config := { etaStruct := .none }) only at hQ_p51 ⊢
+  have hpl_p51 : p51.length = K.k02.length + av.a02 := by have _h := revL2_perm_len hQ_p51; (have _h := _h; revert _h; (have _h := hpl_p50; revert _h; (clear * -; intros; omega)))
+  have hR_p51 : ∀ w, r1_2.count w + r4_3.count w + p51.count w = r1_1.count w + r4_2.count w + (keptWires K.k06).count w + (keptWires K.k05).count w + (keptWires K.k04).count w + (keptWires K.k03).count w + (keptWires K.k02).count w + p40.count w := fun w => by
+    (have _h := hR_p50 w; revert _h; (have _h := hQ_p51.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p50
+  have hP_p52 := shrinkTop_perm r4_3 1 p51 (by (have _h := hlen_r4_3; revert _h; (clear * -; intros; omega)))
+  rcases he_p52 : shrinkTop r4_3 1 p51 with ⟨r4_4, p52⟩; rw [he_p52] at hP_p52; dsimp (config := { etaStruct := .none }) only at hP_p52 ⊢
+  have hlen_r4_4 : r4_4.length = 135 := by (have _h := hP_p52.1; revert _h; (have _h := hlen_r4_3; revert _h; (clear * -; intros; omega)))
+  have hpl_p52 : p52.length = K.k02.length + av.a02 + 1 := by (have _h := hP_p52.2.1; revert _h; (have _h := hpl_p51; revert _h; (clear * -; intros; omega)))
+  have hR_p52 : ∀ w, r1_2.count w + r4_4.count w + p52.count w = r1_1.count w + r4_2.count w + (keptWires K.k06).count w + (keptWires K.k05).count w + (keptWires K.k04).count w + (keptWires K.k03).count w + (keptWires K.k02).count w + p40.count w := fun w => by
+    (have _h := hR_p51 w; revert _h; (have _h := hP_p52.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p51
+  have hpl'_p52 : p52.length = av.a01 + 1 := by
+    (have _h := hpl_p52; revert _h; (have _h := havRel.h02; revert _h; (clear * -; intros; omega)))
+  -- rev01
+  have hP_p53 := lshiftAlloc_perm r2_1 1 p52 (by (have _h := hpl'_p52; revert _h; (clear * -; intros; omega)))
+  rcases he_p53 : lshiftAlloc r2_1 1 p52 with ⟨r2_2, p53⟩; rw [he_p53] at hP_p53; dsimp (config := { etaStruct := .none }) only at hP_p53 ⊢
+  have hlen_r2_2 : r2_2.length = 132 := by (have _h := hP_p53.1; revert _h; (have _h := hlen_r2_1; revert _h; (clear * -; intros; omega)))
+  have hpl_p53 : p53.length = av.a01 := by (have _h := hP_p53.2.1; revert _h; (have _h := hpl'_p52; revert _h; (clear * -; intros; omega)))
+  have hR_p53 : ∀ w, r1_2.count w + r4_4.count w + r2_2.count w + p53.count w = r1_1.count w + r4_2.count w + r2_1.count w + (keptWires K.k06).count w + (keptWires K.k05).count w + (keptWires K.k04).count w + (keptWires K.k03).count w + (keptWires K.k02).count w + p40.count w := fun w => by
+    (have _h := hR_p52 w; revert _h; (have _h := hP_p53.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p52
+  have hQ_p54 := rsubKBCRev_pool_perm r1_2 r2_2 K.k01 p53
+    (nodup_of_count_le hnd fun w => by (have _h := hG2 w; revert _h; (have _h := hkb1 w; revert _h; (have _h := hR_p53 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))))
+    (by (have _h := hlen_r2_2; revert _h; (clear * -; intros; omega))) (by (have _h := hlen_r1_2; revert _h; (have _h := hlen_r2_2; revert _h; (clear * -; intros; omega)))) (av.a01 - 1) (by rw [hlen_r2_2]; exact hLay.l01)
+    (by (have _h := hpl_p53; revert _h; (have _h := havRel.h01_pos; revert _h; (clear * -; intros; omega))))
+  rcases he_p54 : rsubKBCRev r1_2 r2_2 K.k01 p53 with ⟨q01, p54⟩
+  rw [he_p54] at hQ_p54; dsimp (config := { etaStruct := .none }) only at hQ_p54 ⊢
+  have hpl_p54 : p54.length = K.k01.length + av.a01 := by have _h := revL2_perm_len hQ_p54; (have _h := _h; revert _h; (have _h := hpl_p53; revert _h; (clear * -; intros; omega)))
+  have hR_p54 : ∀ w, r1_2.count w + r4_4.count w + r2_2.count w + p54.count w = r1_1.count w + r4_2.count w + r2_1.count w + (keptWires K.k06).count w + (keptWires K.k05).count w + (keptWires K.k04).count w + (keptWires K.k03).count w + (keptWires K.k02).count w + (keptWires K.k01).count w + p40.count w := fun w => by
+    (have _h := hR_p53 w; revert _h; (have _h := hQ_p54.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p53
+  have hP_p55 := shrinkTop_perm r2_2 2 p54 (by (have _h := hlen_r2_2; revert _h; (clear * -; intros; omega)))
+  rcases he_p55 : shrinkTop r2_2 2 p54 with ⟨r2_3, p55⟩; rw [he_p55] at hP_p55; dsimp (config := { etaStruct := .none }) only at hP_p55 ⊢
+  have hlen_r2_3 : r2_3.length = 130 := by (have _h := hP_p55.1; revert _h; (have _h := hlen_r2_2; revert _h; (clear * -; intros; omega)))
+  have hpl_p55 : p55.length = K.k01.length + av.a01 + 2 := by (have _h := hP_p55.2.1; revert _h; (have _h := hpl_p54; revert _h; (clear * -; intros; omega)))
+  have hR_p55 : ∀ w, r1_2.count w + r4_4.count w + r2_3.count w + p55.count w = r1_1.count w + r4_2.count w + r2_1.count w + (keptWires K.k06).count w + (keptWires K.k05).count w + (keptWires K.k04).count w + (keptWires K.k03).count w + (keptWires K.k02).count w + (keptWires K.k01).count w + p40.count w := fun w => by
+    (have _h := hR_p54 w; revert _h; (have _h := hP_p55.2.2.count_eq (a := w); revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hR_p54
+  have hG1 : ∀ w, I.r0Hi.count w + I.r6Hi.count w + r3_5.count w + r1_2.count w + r2_3.count w + r4_4.count w + r5_8.count w + p55.count w = (W4_Toom4_Sem7a.interpRegsWires I ++ interpKeptWiresL2 K ++ pool).count w := fun w => by
+    (have _h := hG2 w; revert _h; (have _h := hR_p55 w; revert _h; (have _h := hkb1 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))
+  clear hR_p55
+  have hPermAll : List.Perm (W4_Toom4_Sem7a.leafRegsWires ⟨I.r0Hi, r1_2, r2_3, r3_5, r4_4, r5_8, I.r6Hi⟩ ++ p55)
+      (W4_Toom4_Sem7a.interpRegsWires I ++ interpKeptWiresL2 K ++ pool) :=
+    W4_Toom4_Sem7a.perm_of_count_eq fun w => by
+      simp only [W4_Toom4_Sem7a.leafRegsWires]
+      (have _h := hG1 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))
+  dsimp (config := { etaStruct := .none }) only [revL2_Post]
+  change revL2_RunPost I K pool y0r y1 y2 y3 s0 ⟨I.r0Hi, r1_2, r2_3, r3_5, r4_4, r5_8, I.r6Hi⟩ p55 (run _ m s0)
+  rw [revL2_assoc_prog]
+  obtain ⟨m4, m3, m2, m1, hrun⟩ := run_append4 _ _ _ _ m s0
+  rw [hrun]; clear hrun
+  obtain ⟨hv_r0, hv_c1, hv_c2, hv_c3, hv_c4, hv_c5, hv_r6⟩ := hIv
+  have hb4_raw := revL2_B4 I.c1Hi I.c3 I.c5Hi K.k17 K.k18 K.k19 K.k20 K.k21 pool r4_1 r4_2 r5_1 r5_2 r5_3 r5_4 r5_5 r2_1 p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 q21 q20 q19 q18 q17 (nodup_of_count_le hnd fun w => by (have _h := hG5 w; revert _h; (have _h := hkb4 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hlen_c1Hi hlen_c3 hlen_c5Hi av.a17 av.a18 av.a19 av.a20 av.a21 hLay.l17 hLay.l18 hLay.l19 hLay.l20 hLay.l21 havRel.h19_pos hpl_pool hpl'_p3 hpl'_p5 hpl'_p10 hpl'_p11 he_p1 he_p2 he_p3 he_p4 he_p5 he_p6 he_p7 he_p8 he_p9 he_p10 he_p11 he_p12 he_p13 y0r y1 y2 y3 hy0r hy1 hy2 hy3 s0 m4 hv_c1 hv_c3 hv_c5 hKb.b17 hKb.b18 hKb.b19 hKb.b20 hKb.b21 hpool0
+  obtain ⟨s1, hs_eq, hb4⟩ := hb4_raw; rw [hs_eq]; clear hs_eq
+  have hb4_fr := hb4.2.2.2.2.2
+  have hF4 : ∀ {X : List Wire}, (∀ w, X.count w + I.c1Hi.count w + I.c3.count w + I.c5Hi.count w + kb4 w + pool.count w ≤ ([y3_0] ++ W4_Toom4_Sem7a.interpRegsWires I ++ interpKeptWiresL2 K ++ pool).count w) →
+      ∀ w ∈ X, s1.basis w = s0.basis w := fun hle w hw =>
+    hb4_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hle u; revert _h; (have _h := hkb4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)
+  have hy3_0_s1 : (s1.basis y3_0).toNat = y3 % 2 := by
+    rw [(hF4 (fun u => by (have _h := hG5 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) y3_0 (by simp : y3_0 ∈ [y3_0])), hy3_0]
+  have hv1_I_r0Hi : regValue I.r0Hi s1.basis = (y0r * y0r + y0r) / 2 := ((regValue_congr (fun w hw => (hF4 (fun u => by (have _h := hG5 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) w hw))).trans hv_r0)
+  have hv1_I_r6Hi : regValue I.r6Hi s1.basis = (y3 * y3) / 4 := ((regValue_congr (fun w hw => (hF4 (fun u => by (have _h := hG5 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) w hw))).trans hv_r6)
+  have hv1_I_c4 : regValue I.c4 s1.basis = iv_c4 y1 y2 y3 := ((regValue_congr (fun w hw => (hF4 (fun u => by (have _h := hG5 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) w hw))).trans hv_c4)
+  have hv1_I_c2 : regValue I.c2 s1.basis = iv_c2 y0r y1 y2 := ((regValue_congr (fun w hw => (hF4 (fun u => by (have _h := hG5 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) w hw))).trans hv_c2)
+  have hb3_raw := revL2_B3 y3_0 I.r0Hi I.r6Hi I.c4 I.c2 r5_5 K.k13 K.k14 K.k15 K.k16 p13 r5_6 r5_7 r5_8 r1_1 w1 z1 z2 z3 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 p25 q16 q15b q14 q13 (nodup_of_count_le hnd fun w => by (have _h := hG4 w; revert _h; (have _h := hkb3 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hlen_r0Hi hlen_r6Hi hlen_c4 hlen_c2 hlen_r5_5 av.a13 av.a14 av.a15 av.a16 hLay.l13 hLay.l14 hLay.l15 hLay.l16 hpl'_p13 hpl'_p15 hpl'_p20 hpl'_p23 he_p14 he_p15 he_p16 he_p17 he_p18 he_p19 he_p20 he_p21 he_p22 he_p23 he_p24 he_p25 y0r y1 y2 y3 hy0r hy1 hy2 hy3 s1 m3 hy3_0_s1 hv1_I_r0Hi hv1_I_r6Hi hv1_I_c4 hv1_I_c2 hb4.2.2.1 (hKb.b13.congr (fun w hw => (hF4 (fun u => by (have _h := hG5 u; revert _h; (have _h := hkb3 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) w hw))) (hKb.b14.congr (fun w hw => (hF4 (fun u => by (have _h := hG5 u; revert _h; (have _h := hkb3 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) w hw))) (hKb.b15.congr (fun w hw => (hF4 (fun u => by (have _h := hG5 u; revert _h; (have _h := hkb3 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) w hw))) (hKb.b16.congr (fun w hw => (hF4 (fun u => by (have _h := hG5 u; revert _h; (have _h := hkb3 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) w hw).symm)) hb4.2.2.2.2.1
+  obtain ⟨s2, hs_eq, hb3⟩ := hb3_raw; rw [hs_eq]; clear hs_eq
+  have hb3_fr := hb3.2.2.2.2
+  have hF3 : ∀ {X : List Wire}, (∀ w, X.count w + I.c2.count w + r5_5.count w + kb3 w + p13.count w ≤ ([y3_0] ++ W4_Toom4_Sem7a.interpRegsWires I ++ interpKeptWiresL2 K ++ pool).count w) →
+      ∀ w ∈ X, s2.basis w = s1.basis w := fun hle w hw =>
+    hb3_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hle u; revert _h; (have _h := hkb3 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)
+  have hy3_0_s2 : (s2.basis y3_0).toNat = y3 % 2 := by
+    rw [((hF3 (fun u => by (have _h := hG4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) y3_0 (by simp : y3_0 ∈ [y3_0])).trans (hF4 (fun u => by (have _h := hG5 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) y3_0 (by simp : y3_0 ∈ [y3_0]))), hy3_0]
+  have hv2_I_r0Hi : regValue I.r0Hi s2.basis = (y0r * y0r + y0r) / 2 := ((regValue_congr (fun w hw => ((hF3 (fun u => by (have _h := hG4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) w hw).trans (hF4 (fun u => by (have _h := hG5 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) w hw)))).trans hv_r0)
+  have hv2_I_r6Hi : regValue I.r6Hi s2.basis = (y3 * y3) / 4 := ((regValue_congr (fun w hw => ((hF3 (fun u => by (have _h := hG4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) w hw).trans (hF4 (fun u => by (have _h := hG5 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) w hw)))).trans hv_r6)
+  have hv2_r4_2 : regValue r4_2 s2.basis = iv_S2 y0r y1 y2 y3 := ((regValue_congr (fun w hw => (hF3 (fun u => by (have _h := hG4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) w hw))).trans hb4.2.1)
+  have hv2_I_c4 : regValue I.c4 s2.basis = iv_c4 y1 y2 y3 := ((regValue_congr (fun w hw => ((hF3 (fun u => by (have _h := hG4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) w hw).trans (hF4 (fun u => by (have _h := hG5 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) w hw)))).trans hv_c4)
+  have hb2_raw := revL2_B2 y3_0 I.r0Hi I.r6Hi r4_2 r1_1 I.c4 r5_8 K.k07 K.k08 K.k09 K.k10 K.k11 K.k12 p25 r3_1 r3_2 r3_3 r3_4 r3_5 w1b z4 z5 z6 p26 p27 p28 p29 p30 p31 p32 p33 p34 p35 p36 p37 p38 p39 p40 q12 q11 q10 q09b q08 q07 (nodup_of_count_le hnd fun w => by (have _h := hG3 w; revert _h; (have _h := hkb2 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hlen_r0Hi hlen_r6Hi hlen_r4_2 hlen_r1_1 hlen_c4 hlen_r5_8 av.a07 av.a08 av.a09 av.a10 av.a11 av.a12 hLay.l07 hLay.l08 hLay.l09 hLay.l10 hLay.l11 hLay.l12 hpl'_p25 hpl'_p27 hpl'_p31 hpl'_p32 hpl'_p36 hpl'_p39 he_p26 he_p27 he_p28 he_p29 he_p30 he_p31 he_p32 he_p33 he_p34 he_p35 he_p36 he_p37 he_p38 he_p39 he_p40 y0r y1 y2 y3 hy0r hy1 hy2 hy3 s2 m2 hy3_0_s2 hv2_I_r0Hi hv2_I_r6Hi hv2_r4_2 hb3.2.2.1 hv2_I_c4 hb3.2.1 (hKb.b07.congr (fun w hw => ((hF3 (fun u => by (have _h := hG4 u; revert _h; (have _h := hkb2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) w hw).trans (hF4 (fun u => by (have _h := hG5 u; revert _h; (have _h := hkb2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) w hw)))) (hKb.b08.congr (fun w hw => ((hF3 (fun u => by (have _h := hG4 u; revert _h; (have _h := hkb2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) w hw).trans (hF4 (fun u => by (have _h := hG5 u; revert _h; (have _h := hkb2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) w hw)))) (hKb.b09.congr (fun w hw => ((hF3 (fun u => by (have _h := hG4 u; revert _h; (have _h := hkb2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) w hw).trans (hF4 (fun u => by (have _h := hG5 u; revert _h; (have _h := hkb2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) w hw)))) (hKb.b10.congr (fun w hw => ((hF3 (fun u => by (have _h := hG4 u; revert _h; (have _h := hkb2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) w hw).trans (hF4 (fun u => by (have _h := hG5 u; revert _h; (have _h := hkb2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) w hw)))) (hKb.b11.congr (fun w hw => ((hF3 (fun u => by (have _h := hG4 u; revert _h; (have _h := hkb2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) w hw).trans (hF4 (fun u => by (have _h := hG5 u; revert _h; (have _h := hkb2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) w hw)))) (hKb.b12.congr (fun w hw => ((hF3 (fun u => by (have _h := hG4 u; revert _h; (have _h := hkb2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) w hw).trans (hF4 (fun u => by (have _h := hG5 u; revert _h; (have _h := hkb2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) w hw)).symm)) hb3.2.2.2.1
+  obtain ⟨s3, hs_eq, hb2⟩ := hb2_raw; rw [hs_eq]; clear hs_eq
+  have hb2_fr := hb2.2.2.2.2
+  have hF2 : ∀ {X : List Wire}, (∀ w, X.count w + I.c4.count w + r5_8.count w + kb2 w + p25.count w ≤ ([y3_0] ++ W4_Toom4_Sem7a.interpRegsWires I ++ interpKeptWiresL2 K ++ pool).count w) →
+      ∀ w ∈ X, s3.basis w = s2.basis w := fun hle w hw =>
+    hb2_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hle u; revert _h; (have _h := hkb2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)
+  have hy3_0_s3 : (s3.basis y3_0).toNat = y3 % 2 := by
+    rw [(((hF2 (fun u => by (have _h := hG3 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) y3_0 (by simp : y3_0 ∈ [y3_0])).trans (hF3 (fun u => by (have _h := hG4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) y3_0 (by simp : y3_0 ∈ [y3_0]))).trans (hF4 (fun u => by (have _h := hG5 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) y3_0 (by simp : y3_0 ∈ [y3_0]))), hy3_0]
+  have hv3_I_r0Hi : regValue I.r0Hi s3.basis = (y0r * y0r + y0r) / 2 := ((regValue_congr (fun w hw => (((hF2 (fun u => by (have _h := hG3 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) w hw).trans (hF3 (fun u => by (have _h := hG4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) w hw)).trans (hF4 (fun u => by (have _h := hG5 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) w hw)))).trans hv_r0)
+  have hv3_I_r6Hi : regValue I.r6Hi s3.basis = (y3 * y3) / 4 := ((regValue_congr (fun w hw => (((hF2 (fun u => by (have _h := hG3 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) w hw).trans (hF3 (fun u => by (have _h := hG4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) w hw)).trans (hF4 (fun u => by (have _h := hG5 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) w hw)))).trans hv_r6)
+  have hv3_r1_1 : regValue r1_1 s3.basis = ivL2_e1 y0r y1 y2 y3 := ((regValue_congr (fun w hw => (hF2 (fun u => by (have _h := hG3 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) w hw))).trans hb3.2.2.1)
+  have hv3_r2_1 : regValue r2_1 s3.basis = iv_S1 y0r y1 y2 y3 := ((regValue_congr (fun w hw => ((hF2 (fun u => by (have _h := hG3 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) w hw).trans (hF3 (fun u => by (have _h := hG4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) w hw)))).trans hb4.2.2.2.1)
+  have hv3_r4_2 : regValue r4_2 s3.basis = iv_S2 y0r y1 y2 y3 := ((regValue_congr (fun w hw => ((hF2 (fun u => by (have _h := hG3 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) w hw).trans (hF3 (fun u => by (have _h := hG4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) w hw)))).trans hb4.2.1)
+  have hb1_raw := revL2_B1 y3_0 I.r0Hi I.r6Hi r3_5 r1_1 r2_1 r4_2 r5_8 K.k01 K.k02 K.k03 K.k04 K.k05 K.k06 p40 r1_2 r4_3 r4_4 r2_2 r2_3 z7 w1c z8 z9 p41 p42 p43 p44 p45 p46 p47 p48 p49 p50 p51 p52 p53 p54 p55 q06 q05 q04 q03b q02 q01 (nodup_of_count_le hnd fun w => by (have _h := hG2 w; revert _h; (have _h := hkb1 w; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hlen_r0Hi hlen_r6Hi hlen_r3_5 hlen_r1_1 hlen_r2_1 hlen_r4_2 hlen_r5_8 av.a01 av.a02 av.a03 av.a04 av.a05 av.a06 hLay.l01 hLay.l02 hLay.l03 hLay.l04 hLay.l05 hLay.l06 havRel.h02_pos havRel.h01_pos hpl'_p40 hpl'_p42 hpl'_p43 hpl'_p46 hpl'_p49 hpl'_p52 he_p41 he_p42 he_p43 he_p44 he_p45 he_p46 he_p47 he_p48 he_p49 he_p50 he_p51 he_p52 he_p53 he_p54 he_p55 y0r y1 y2 y3 hy0r hy1 hy2 hy3 s3 m1 hy3_0_s3 hv3_I_r0Hi hv3_I_r6Hi hb2.2.1 hv3_r1_1 hv3_r2_1 hv3_r4_2 hb2.2.2.1 (hKb.b01.congr (fun w hw => (((hF2 (fun u => by (have _h := hG3 u; revert _h; (have _h := hkb1 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) w hw).trans (hF3 (fun u => by (have _h := hG4 u; revert _h; (have _h := hkb1 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) w hw)).trans (hF4 (fun u => by (have _h := hG5 u; revert _h; (have _h := hkb1 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) w hw)))) (hKb.b02.congr (fun w hw => (((hF2 (fun u => by (have _h := hG3 u; revert _h; (have _h := hkb1 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) w hw).trans (hF3 (fun u => by (have _h := hG4 u; revert _h; (have _h := hkb1 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) w hw)).trans (hF4 (fun u => by (have _h := hG5 u; revert _h; (have _h := hkb1 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) w hw)))) (hKb.b03.congr (fun w hw => (((hF2 (fun u => by (have _h := hG3 u; revert _h; (have _h := hkb1 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) w hw).trans (hF3 (fun u => by (have _h := hG4 u; revert _h; (have _h := hkb1 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) w hw)).trans (hF4 (fun u => by (have _h := hG5 u; revert _h; (have _h := hkb1 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) w hw)))) (hKb.b04.congr (fun w hw => (((hF2 (fun u => by (have _h := hG3 u; revert _h; (have _h := hkb1 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) w hw).trans (hF3 (fun u => by (have _h := hG4 u; revert _h; (have _h := hkb1 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) w hw)).trans (hF4 (fun u => by (have _h := hG5 u; revert _h; (have _h := hkb1 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) w hw)))) (hKb.b05.congr (fun w hw => (((hF2 (fun u => by (have _h := hG3 u; revert _h; (have _h := hkb1 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) w hw).trans (hF3 (fun u => by (have _h := hG4 u; revert _h; (have _h := hkb1 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) w hw)).trans (hF4 (fun u => by (have _h := hG5 u; revert _h; (have _h := hkb1 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) w hw)))) (hKb.b06.congr (fun w hw => (((hF2 (fun u => by (have _h := hG3 u; revert _h; (have _h := hkb1 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) w hw).trans (hF3 (fun u => by (have _h := hG4 u; revert _h; (have _h := hkb1 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) w hw)).trans (hF4 (fun u => by (have _h := hG5 u; revert _h; (have _h := hkb1 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) w hw)))) hb2.2.2.2.1
+  obtain ⟨s4, hs_eq, hb1⟩ := hb1_raw; rw [hs_eq]; clear hs_eq
+  have hb1_fr := hb1.2.2.2.2.2.2
+  have hF1 : ∀ {X : List Wire}, (∀ w, X.count w + r1_1.count w + r2_1.count w + r4_2.count w + r5_8.count w + kb1 w + p40.count w ≤ ([y3_0] ++ W4_Toom4_Sem7a.interpRegsWires I ++ interpKeptWiresL2 K ++ pool).count w) →
+      ∀ w ∈ X, s4.basis w = s3.basis w := fun hle w hw =>
+    hb1_fr w (not_mem_of_nodup_add_count hnd (fun u => by (have _h := hle u; revert _h; (have _h := hkb1 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hw)
+  have hfr_all : ∀ q, q ∉ W4_Toom4_Sem7a.interpRegsWires I ++ interpKeptWiresL2 K ++ pool → s4.basis q = s0.basis q := fun q hq => by
+    rw [hb1_fr q (not_mem_of_count_le (fun u => by (have _h := hG2 u; revert _h; (have _h := hkb1 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hq), hb2_fr q (not_mem_of_count_le (fun u => by (have _h := hG3 u; revert _h; (have _h := hkb2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hq), hb3_fr q (not_mem_of_count_le (fun u => by (have _h := hG4 u; revert _h; (have _h := hkb3 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hq), hb4_fr q (not_mem_of_count_le (fun u => by (have _h := hG5 u; revert _h; (have _h := hkb4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))) hq)]
+  dsimp only [revL2_RunPost]
+  refine ⟨⟨hlen_r0Hi, hlen_r1_2, hlen_r2_3, hlen_r3_5, hlen_r4_4, hlen_r5_8, hlen_r6Hi⟩, hPermAll,
+    by rw [hb1.1, hb2.1, hb3.1, hb4.1], ?_, hb1.2.2.2.2.2.1, hfr_all⟩
+  exact ⟨((regValue_congr (fun w hw => ((((hF1 (fun u => by (have _h := hG2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) w hw).trans (hF2 (fun u => by (have _h := hG3 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) w hw)).trans (hF3 (fun u => by (have _h := hG4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) w hw)).trans (hF4 (fun u => by (have _h := hG5 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) w hw)))).trans hv_r0),
+    hb1.2.1,
+    hb1.2.2.1,
+    ((regValue_congr (fun w hw => (hF1 (fun u => by (have _h := hG2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) w hw))).trans hb2.2.1),
+    hb1.2.2.2.1,
+    hb1.2.2.2.2.1,
+    ((regValue_congr (fun w hw => ((((hF1 (fun u => by (have _h := hG2 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) w hw).trans (hF2 (fun u => by (have _h := hG3 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) w hw)).trans (hF3 (fun u => by (have _h := hG4 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) w hw)).trans (hF4 (fun u => by (have _h := hG5 u; revert _h; (clear * -; intros; (try simp only [List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))) w hw)))).trans hv_r6)⟩
+
+end ECDSAAdd.Entrant.W4_Toom4_L2
+end
+
+
+/-! ### Static counts of `toom4InterpFwdL2` -/
+section
+set_option autoImplicit false
+set_option maxRecDepth 40000
+set_option maxHeartbeats 8000000
+set_option linter.unusedVariables false
+set_option linter.unusedSimpArgs false
+set_option linter.unusedTactic false
+set_option linter.unreachableTactic false
+namespace ECDSAAdd.Entrant.W4_Toom4_L2
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant W4_Toom4_Square W4_Toom4_Sem W4_Toom4_Arith7 W4_Toom4_Sem7a
+
+structure InterpKeptShapeL2 where
+  k01 : List (Nat × Nat)
+  k02 : List (Nat × Nat)
+  k03 : List (Nat × Nat)
+  k04 : List (Nat × Nat)
+  k05 : List (Nat × Nat)
+  k06 : List (Nat × Nat)
+  k07 : List (Nat × Nat)
+  k08 : List (Nat × Nat)
+  k09 : List (Nat × Nat)
+  k10 : List (Nat × Nat)
+  k11 : List (Nat × Nat)
+  k12 : List (Nat × Nat)
+  k13 : List (Nat × Nat)
+  k14 : List (Nat × Nat)
+  k15 : List (Nat × Nat)
+  k16 : List (Nat × Nat)
+  k17 : List (Nat × Nat)
+  k18 : List (Nat × Nat)
+  k19 : List (Nat × Nat)
+  k20 : List (Nat × Nat)
+  k21 : List (Nat × Nat)
+  deriving DecidableEq, Repr
+
+def bkShL2 (ks : List BankEntry) : List (Nat × Nat) := ks.map (fun e => (e.pos, e.bsz))
+
+def interpKeptShapeL2 (K : InterpKeptL2) : InterpKeptShapeL2 :=
+  ⟨bkShL2 K.k01, bkShL2 K.k02, bkShL2 K.k03, bkShL2 K.k04, bkShL2 K.k05, bkShL2 K.k06, bkShL2 K.k07, bkShL2 K.k08, bkShL2 K.k09, bkShL2 K.k10, bkShL2 K.k11, bkShL2 K.k12, bkShL2 K.k13, bkShL2 K.k14, bkShL2 K.k15, bkShL2 K.k16, bkShL2 K.k17, bkShL2 K.k18, bkShL2 K.k19, bkShL2 K.k20, bkShL2 K.k21⟩
+
+def toom4InterpFwdL2Cnt (av : Nat) : Bool × Counts × InterpKeptShapeL2 × Nat :=
+  let (ok01, c01, sh01, a01) := rsubKBCCnt 132 132 (av - 2)
+  let (ok02, c02, sh02, a02) := rsubKBCCnt 136 136 (a01 + 1 - 1)
+  let (ok03, c03, sh03, a03) := subKBCCnt 128 132 false false (a02 + 2 - 3)
+  let (ok04, c04, sh04, a04) := subKBCCnt 128 132 false false (3 + a03 - 1)
+  let (ok05, c05, sh05, a05) := subKBCCnt 132 132 false false (a04 + 1)
+  let (ok06, c06, sh06, a06) := subKBCCnt 131 132 false false (a05)
+  let (ok07, c07, sh07, a07) := subKBCCnt 131 134 false false (a06 + 1)
+  let (ok08, c08, sh08, a08) := subKBCCnt 128 130 false false (a07 - 1)
+  let (ok09, c09, sh09, a09) := subKBCCnt 128 136 false false (a08 + 1 - 3)
+  let (ok10, c10, sh10, a10) := addKBCCnt 134 134 false false (3 + a09 + 2)
+  let (ok11, c11, sh11, a11) := subKBCCnt 134 135 false false (a10 - 1)
+  let (ok12, c12, sh12, a12) := exactDiv2kp1KBCCnt 132 1 (a11 + 1 + 2)
+  let (ok13, c13, sh13, a13) := subKBCCnt 130 131 false false (a12 + 2)
+  let (ok14, c14, sh14, a14) := subKBCCnt 128 136 false false (a13 + 1 - 1)
+  let (ok15, c15, sh15, a15) := subKBCCnt 128 130 false false (a14 + 1 - 3)
+  let (ok16, c16, sh16, a16) := exactDiv2kp1KBCCnt 133 3 (3 + a15 + 2 + 1)
+  let (ok17, c17, sh17, a17) := subKBCCnt 129 130 false false (a16 + 4)
+  let (ok18, c18, sh18, a18) := subKBCCnt 130 132 false false (a17 + 1)
+  let (ok19, c19, sh19, a19) := rsubKBCCnt 134 134 (a18 - 1 - 4)
+  let (ok20, c20, sh20, a20) := exactDiv2km1KBCCnt 132 4 (a19 + 1 + 1)
+  let (ok21, c21, sh21, a21) := subKBCCnt 128 129 false false (a20 + 4)
+  let ok := decide (2 ≤ av) && ok01 && decide (1 ≤ a01 + 1) && ok02 && decide (3 ≤ a02 + 2) && ok03 && decide (1 ≤ 3 + a03) && ok04 && ok05 && ok06 && ok07 && decide (1 ≤ a07) && ok08 && decide (3 ≤ a08 + 1) && ok09 && ok10 && decide (1 ≤ a10) && ok11 && ok12 && ok13 && decide (1 ≤ a13 + 1) && ok14 && decide (3 ≤ a14 + 1) && ok15 && ok16 && ok17 && ok18 && decide (1 ≤ a18) && decide (4 ≤ a18 - 1) && ok19 && ok20 && ok21
+  let cnt := ((((((((((((((((((((c01).add c02).add ((⟨0, 0, 1⟩ : Counts).add c03 |>.add ⟨0, 0, 1⟩)).add c04).add c05).add c06).add c07).add c08).add ((⟨0, 0, 1⟩ : Counts).add c09 |>.add ⟨0, 0, 1⟩)).add c10).add c11).add c12).add c13).add c14).add ((⟨0, 0, 1⟩ : Counts).add c15 |>.add ⟨0, 0, 1⟩)).add c16).add c17).add c18).add c19).add c20).add c21
+  let sh : InterpKeptShapeL2 := ⟨sh01, sh02, sh03, sh04, sh05, sh06, sh07, sh08, sh09, sh10, sh11, sh12, sh13, sh14, sh15, sh16, sh17, sh18, sh19, sh20, sh21⟩
+  (ok, cnt, sh, a21 + 5 + 1)
+
+def InterpFwdPostL2_Static (U : List Wire) (L : LeafRegs) (pool : Pool)
+    (res : Program × InterpRegs × InterpKeptL2 × Pool) (sh : Bool × Counts × InterpKeptShapeL2 × Nat) : Prop :=
+  ProgStat U res.1 sh.2.1 ∧
+  W4_Toom4_Square.InterpRegsLen res.2.1 ∧
+  interpKeptShapeL2 res.2.2.1 = sh.2.2.1 ∧
+  res.2.2.2.length = sh.2.2.2 ∧
+  ∀ w, (W4_Toom4_Square.interpRegsWires res.2.1).count w + (interpKeptWiresL2 res.2.2.1).count w + res.2.2.2.count w =
+    (W4_Toom4_Square.leafRegsWires L).count w + pool.count w
+
+theorem toom4InterpFwdL2_stat {U : List Wire} (y3_0 : Wire) (L : LeafRegs) (pool : Pool)
+    (hctx : CtxOK U ([y3_0] ++ W4_Toom4_Square.leafRegsWires L ++ pool)) (hL : W4_Toom4_Square.LeafRegsLen L)
+    (hok : (toom4InterpFwdL2Cnt pool.length).1 = true) :
+    ProgStat U (toom4InterpFwdL2 y3_0 L pool).1 (toom4InterpFwdL2Cnt pool.length).2.1 ∧
+    W4_Toom4_Square.InterpRegsLen (toom4InterpFwdL2 y3_0 L pool).2.1 ∧
+    interpKeptShapeL2 (toom4InterpFwdL2 y3_0 L pool).2.2.1 = (toom4InterpFwdL2Cnt pool.length).2.2.1 ∧
+    (toom4InterpFwdL2 y3_0 L pool).2.2.2.length = (toom4InterpFwdL2Cnt pool.length).2.2.2 ∧
+    ∀ w, (W4_Toom4_Square.interpRegsWires (toom4InterpFwdL2 y3_0 L pool).2.1).count w +
+      (interpKeptWiresL2 (toom4InterpFwdL2 y3_0 L pool).2.2.1).count w +
+      (toom4InterpFwdL2 y3_0 L pool).2.2.2.count w =
+      (W4_Toom4_Square.leafRegsWires L).count w + pool.count w := by
+  change InterpFwdPostL2_Static U L pool (toom4InterpFwdL2 y3_0 L pool) (toom4InterpFwdL2Cnt pool.length)
+  unfold toom4InterpFwdL2Cnt at hok ⊢
+  obtain ⟨_r, hs01⟩ : ∃ z, rsubKBCCnt 132 132 (pool.length - 2) = z := ⟨_, rfl⟩; rw [hs01] at hok ⊢; rcases _r with ⟨ok01, c01, sh01, a01⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs02⟩ : ∃ z, rsubKBCCnt 136 136 (a01 + 1 - 1) = z := ⟨_, rfl⟩; rw [hs02] at hok ⊢; rcases _r with ⟨ok02, c02, sh02, a02⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs03⟩ : ∃ z, subKBCCnt 128 132 false false (a02 + 2 - 3) = z := ⟨_, rfl⟩; rw [hs03] at hok ⊢; rcases _r with ⟨ok03, c03, sh03, a03⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs04⟩ : ∃ z, subKBCCnt 128 132 false false (3 + a03 - 1) = z := ⟨_, rfl⟩; rw [hs04] at hok ⊢; rcases _r with ⟨ok04, c04, sh04, a04⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs05⟩ : ∃ z, subKBCCnt 132 132 false false (a04 + 1) = z := ⟨_, rfl⟩; rw [hs05] at hok ⊢; rcases _r with ⟨ok05, c05, sh05, a05⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs06⟩ : ∃ z, subKBCCnt 131 132 false false (a05) = z := ⟨_, rfl⟩; rw [hs06] at hok ⊢; rcases _r with ⟨ok06, c06, sh06, a06⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs07⟩ : ∃ z, subKBCCnt 131 134 false false (a06 + 1) = z := ⟨_, rfl⟩; rw [hs07] at hok ⊢; rcases _r with ⟨ok07, c07, sh07, a07⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs08⟩ : ∃ z, subKBCCnt 128 130 false false (a07 - 1) = z := ⟨_, rfl⟩; rw [hs08] at hok ⊢; rcases _r with ⟨ok08, c08, sh08, a08⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs09⟩ : ∃ z, subKBCCnt 128 136 false false (a08 + 1 - 3) = z := ⟨_, rfl⟩; rw [hs09] at hok ⊢; rcases _r with ⟨ok09, c09, sh09, a09⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs10⟩ : ∃ z, addKBCCnt 134 134 false false (3 + a09 + 2) = z := ⟨_, rfl⟩; rw [hs10] at hok ⊢; rcases _r with ⟨ok10, c10, sh10, a10⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs11⟩ : ∃ z, subKBCCnt 134 135 false false (a10 - 1) = z := ⟨_, rfl⟩; rw [hs11] at hok ⊢; rcases _r with ⟨ok11, c11, sh11, a11⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs12⟩ : ∃ z, exactDiv2kp1KBCCnt 132 1 (a11 + 1 + 2) = z := ⟨_, rfl⟩; rw [hs12] at hok ⊢; rcases _r with ⟨ok12, c12, sh12, a12⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs13⟩ : ∃ z, subKBCCnt 130 131 false false (a12 + 2) = z := ⟨_, rfl⟩; rw [hs13] at hok ⊢; rcases _r with ⟨ok13, c13, sh13, a13⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs14⟩ : ∃ z, subKBCCnt 128 136 false false (a13 + 1 - 1) = z := ⟨_, rfl⟩; rw [hs14] at hok ⊢; rcases _r with ⟨ok14, c14, sh14, a14⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs15⟩ : ∃ z, subKBCCnt 128 130 false false (a14 + 1 - 3) = z := ⟨_, rfl⟩; rw [hs15] at hok ⊢; rcases _r with ⟨ok15, c15, sh15, a15⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs16⟩ : ∃ z, exactDiv2kp1KBCCnt 133 3 (3 + a15 + 2 + 1) = z := ⟨_, rfl⟩; rw [hs16] at hok ⊢; rcases _r with ⟨ok16, c16, sh16, a16⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs17⟩ : ∃ z, subKBCCnt 129 130 false false (a16 + 4) = z := ⟨_, rfl⟩; rw [hs17] at hok ⊢; rcases _r with ⟨ok17, c17, sh17, a17⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs18⟩ : ∃ z, subKBCCnt 130 132 false false (a17 + 1) = z := ⟨_, rfl⟩; rw [hs18] at hok ⊢; rcases _r with ⟨ok18, c18, sh18, a18⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs19⟩ : ∃ z, rsubKBCCnt 134 134 (a18 - 1 - 4) = z := ⟨_, rfl⟩; rw [hs19] at hok ⊢; rcases _r with ⟨ok19, c19, sh19, a19⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs20⟩ : ∃ z, exactDiv2km1KBCCnt 132 4 (a19 + 1 + 1) = z := ⟨_, rfl⟩; rw [hs20] at hok ⊢; rcases _r with ⟨ok20, c20, sh20, a20⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs21⟩ : ∃ z, subKBCCnt 128 129 false false (a20 + 4) = z := ⟨_, rfl⟩; rw [hs21] at hok ⊢; rcases _r with ⟨ok21, c21, sh21, a21⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  simp only [Bool.and_eq_true] at hok
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨okc0, ok01⟩, okc2⟩, ok02⟩, okc4⟩, ok03⟩, okc6⟩, ok04⟩, ok05⟩, ok06⟩, ok07⟩, okc11⟩, ok08⟩, okc13⟩, ok09⟩, ok10⟩, okc16⟩, ok11⟩, ok12⟩, ok13⟩, okc20⟩, ok14⟩, okc22⟩, ok15⟩, ok16⟩, ok17⟩, ok18⟩, okc27⟩, okc28⟩, ok19⟩, ok20⟩, ok21⟩ := hok
+  obtain ⟨hr0_l, hr1_l, hr2_l, hr3_l, hr4_l, hr5_l, hr6_l⟩ := hL
+  unfold toom4InterpFwdL2 exactDiv3KBC exactDiv9KBC exactDiv15KBC
+  dsimp (config := { etaStruct := .none }) only
+  have hInv0 : ∀ w, L.r0Hi.count w + L.r1.count w + L.r2.count w + L.r3.count w + L.r4.count w + L.r5.count w +
+      L.r6Hi.count w + pool.count w = (W4_Toom4_Square.leafRegsWires L).count w + pool.count w := fun w => by
+    simp only [W4_Toom4_Square.leafRegsWires, List.count_append]
+  have hq1 := W4_Toom4_Square.grow_spec L.r2 2 pool (of_decide_eq_true okc0)
+  rcases he : grow L.r2 2 pool with ⟨r2_1, pp1⟩; rw [he] at hq1; dsimp (config := { etaStruct := .none }) only at hq1 ⊢; clear he
+  have hl_r2_1 : r2_1.length = 132 := by (clear * - hq1 hr2_l; omega)
+  have hpl_pp1 : pp1.length = pool.length - 2 := by (clear * - hq1; omega)
+  have h01 := W4_Toom4_Square.rsubKBC_stat L.r1 r2_1 pp1
+    (hctx.of_count_le fun w => by have hz1 := hInv0 w; have hzp0 := hq1.2.2 w; simp only [List.count_append] at *; (clear * - hz1 hzp0; omega))
+    (by rw [hr1_l, hl_r2_1, hpl_pp1, hs01]; exact ok01)
+  rcases he : rsubKBC L.r1 r2_1 pp1 with ⟨q01, k01, pk01⟩
+  rw [he, hr1_l, hl_r2_1, hpl_pp1, hs01] at h01; dsimp (config := { etaStruct := .none }) only at h01 ⊢; clear he
+  have hP01 := h01.1
+  have hpl_pk01 : pk01.length = a01 := by (clear * - h01; omega)
+  have hInv1 : ∀ w, L.r0Hi.count w + L.r1.count w + r2_1.count w + L.r3.count w + L.r4.count w + L.r5.count w + L.r6Hi.count w + ((k01.map BankEntry.kc).count w) + pk01.count w =
+      (W4_Toom4_Square.leafRegsWires L).count w + pool.count w := fun w => by
+    have hz0 := hInv0 w; have hzq0 := hq1.2.2 w; have hzq1 := h01.2.2.2 w
+    simp only [List.count_cons, List.count_nil, List.count_append] at *; (clear * - hz0 hzq0 hzq1; omega)
+  have hq3 := W4_Toom4_Square.rshiftRelease_spec r2_1 1 pk01 (by (clear * - hl_r2_1; omega))
+  rcases he : rshiftRelease r2_1 1 pk01 with ⟨r2_2, pp3⟩; rw [he] at hq3; dsimp (config := { etaStruct := .none }) only at hq3 ⊢; clear he
+  have hl_r2_2 : r2_2.length = 131 := by (clear * - hq3 hl_r2_1; omega)
+  have hpl_pp3 : pp3.length = a01 + 1 := by (clear * - hq3 hpl_pk01; omega)
+  have hq4 := W4_Toom4_Square.grow_spec L.r4 1 pp3 (by rw [hpl_pp3]; exact of_decide_eq_true okc2)
+  rcases he : grow L.r4 1 pp3 with ⟨r4_1, pp4⟩; rw [he] at hq4; dsimp (config := { etaStruct := .none }) only at hq4 ⊢; clear he
+  have hl_r4_1 : r4_1.length = 136 := by (clear * - hq4 hr4_l; omega)
+  have hpl_pp4 : pp4.length = a01 + 1 - 1 := by (clear * - hq4 hpl_pp3; omega)
+  have h02 := W4_Toom4_Square.rsubKBC_stat L.r3 r4_1 pp4
+    (hctx.of_count_le fun w => by have hz1 := hInv1 w; have hzp0 := hq3.2.2 w; have hzp1 := hq4.2.2 w; simp only [List.count_append] at *; (clear * - hz1 hzp0 hzp1; omega))
+    (by rw [hr3_l, hl_r4_1, hpl_pp4, hs02]; exact ok02)
+  rcases he : rsubKBC L.r3 r4_1 pp4 with ⟨q02, k02, pk02⟩
+  rw [he, hr3_l, hl_r4_1, hpl_pp4, hs02] at h02; dsimp (config := { etaStruct := .none }) only at h02 ⊢; clear he
+  have hP02 := h02.1
+  have hpl_pk02 : pk02.length = a02 := by (clear * - h02; omega)
+  have hInv2 : ∀ w, L.r0Hi.count w + L.r1.count w + r2_2.count w + L.r3.count w + r4_1.count w + L.r5.count w + L.r6Hi.count w + ((k01.map BankEntry.kc).count w + (k02.map BankEntry.kc).count w) + pk02.count w =
+      (W4_Toom4_Square.leafRegsWires L).count w + pool.count w := fun w => by
+    have hz0 := hInv1 w; have hzq0 := hq3.2.2 w; have hzq1 := hq4.2.2 w; have hzq2 := h02.2.2.2 w
+    simp only [List.count_cons, List.count_nil, List.count_append] at *; (clear * - hz0 hzq0 hzq1 hzq2; omega)
+  have hq6 := W4_Toom4_Square.rshiftRelease_spec r4_1 2 pk02 (by (clear * - hl_r4_1; omega))
+  rcases he : rshiftRelease r4_1 2 pk02 with ⟨r4_2, pp6⟩; rw [he] at hq6; dsimp (config := { etaStruct := .none }) only at hq6 ⊢; clear he
+  have hl_r4_2 : r4_2.length = 134 := by (clear * - hq6 hl_r4_1; omega)
+  have hpl_pp6 : pp6.length = a02 + 2 := by (clear * - hq6 hpl_pk02; omega)
+  have ha03 := W4_Toom4_Square.alloc3_spec pp6 (by rw [hpl_pp6]; exact of_decide_eq_true okc4)
+  rcases he : alloc3 pp6 with ⟨w03, za03, zb03, pa03⟩; rw [he] at ha03; dsimp (config := { etaStruct := .none }) only at ha03 ⊢; clear he
+  have hsrc03 : (w03 :: za03 :: zb03 :: L.r0Hi).length = 128 := by simp [hr0_l]
+  have h03 := W4_Toom4_Square.subKBC_stat (w03 :: za03 :: zb03 :: L.r0Hi) L.r1 none none pa03
+    (hctx.of_count_le fun w => by
+      have hz1 := hInv2 w; have hz2 := ha03.2 w; have hzp0 := hq6.2.2 w
+      simp only [W4_Toom4_Square.optL_none, List.count_append, List.count_cons, List.count_nil] at *; (clear * - hz1 hz2 hzp0; omega))
+    (by rw [hsrc03, hr1_l, ha03.1, hpl_pp6, Option.isSome_none, hs03]; exact ok03)
+  rcases he : subKBC (w03 :: za03 :: zb03 :: L.r0Hi) L.r1 none none pa03 with ⟨q03b, k03, pb03⟩
+  rw [he, hsrc03, hr1_l, Option.isSome_none, ha03.1, hpl_pp6, hs03] at h03; dsimp (config := { etaStruct := .none }) only at h03 ⊢; clear he
+  have hX03 := ProgStat.X (a := w03) (hctx.mem_of_count_le fun w => by
+    have hz1 := hInv2 w; have hz2 := ha03.2 w; have hzp0 := hq6.2.2 w; simp only [List.count_append] at *; (clear * - hz1 hz2 hzp0; omega))
+  have hP03 := ProgStat.append (ProgStat.append hX03 h03.1) hX03
+  have hr03 := W4_Toom4_Square.release_spec [w03, za03, zb03] pb03
+  obtain ⟨pr03, he⟩ : ∃ z, release [w03, za03, zb03] pb03 = z := ⟨_, rfl⟩; rw [he] at hr03 ⊢; clear he
+  have hpl_pr03 : pr03.length = 3 + a03 := by rw [hr03.1, h03.2.2.1]; rfl
+  have hInv3 : ∀ w, L.r0Hi.count w + L.r1.count w + r2_2.count w + L.r3.count w + r4_2.count w + L.r5.count w + L.r6Hi.count w + ((k01.map BankEntry.kc).count w + (k02.map BankEntry.kc).count w + (k03.map BankEntry.kc).count w) + pr03.count w =
+      (W4_Toom4_Square.leafRegsWires L).count w + pool.count w := fun w => by
+    have hz0 := hInv2 w; have hzq0 := hq6.2.2 w; have hzq1 := ha03.2 w; have hzq2 := h03.2.2.2 w; have hzq3 := hr03.2 w
+    simp only [List.count_cons, List.count_nil, List.count_append] at *; (clear * - hz0 hzq0 hzq1 hzq2 hzq3; omega)
+  have ha04 := W4_Toom4_Square.alloc1_spec pr03 (by rw [hpl_pr03]; exact of_decide_eq_true okc6)
+  rcases he : alloc1 pr03 with ⟨z04, pa04⟩; rw [he] at ha04; dsimp (config := { etaStruct := .none }) only at ha04 ⊢; clear he
+  have hsrc04 : (y3_0 :: z04 :: L.r6Hi).length = 128 := by simp [hr6_l]
+  have h04 := W4_Toom4_Square.subKBC_stat (y3_0 :: z04 :: L.r6Hi) L.r1 none none pa04
+    (hctx.of_count_le fun w => by
+      have hz1 := hInv3 w; have hz2 := ha04.2 w; 
+      simp only [W4_Toom4_Square.optL_none, List.count_append, List.count_cons, List.count_nil] at *; (clear * - hz1 hz2; omega))
+    (by rw [hsrc04, hr1_l, ha04.1, hpl_pr03, Option.isSome_none, hs04]; exact ok04)
+  rcases he : subKBC (y3_0 :: z04 :: L.r6Hi) L.r1 none none pa04 with ⟨q04, k04, pb04⟩
+  rw [he, hsrc04, hr1_l, Option.isSome_none, ha04.1, hpl_pr03, hs04] at h04; dsimp (config := { etaStruct := .none }) only at h04 ⊢; clear he
+  have hP04 := h04.1
+  have hr04 := W4_Toom4_Square.release1_spec z04 pb04
+  obtain ⟨pr04, he⟩ : ∃ z, release1 z04 pb04 = z := ⟨_, rfl⟩; rw [he] at hr04 ⊢; clear he
+  have hpl_pr04 : pr04.length = a04 + 1 := by (clear * - hr04 h04; omega)
+  have hInv4 : ∀ w, L.r0Hi.count w + L.r1.count w + r2_2.count w + L.r3.count w + r4_2.count w + L.r5.count w + L.r6Hi.count w + ((k01.map BankEntry.kc).count w + (k02.map BankEntry.kc).count w + (k03.map BankEntry.kc).count w + (k04.map BankEntry.kc).count w) + pr04.count w =
+      (W4_Toom4_Square.leafRegsWires L).count w + pool.count w := fun w => by
+    have hz0 := hInv3 w; have hzq0 := ha04.2 w; have hzq1 := h04.2.2.2 w; have hzq2 := hr04.2 w
+    simp only [List.count_cons, List.count_nil, List.count_append] at *; (clear * - hz0 hzq0 hzq1 hzq2; omega)
+  have hdst05 : (L.r5.drop 4).length = 132 := by simp [hr5_l]
+  have h05 := W4_Toom4_Square.subKBC_stat L.r1 (L.r5.drop 4) none none pr04
+    (hctx.of_count_le fun w => by have hz1 := hInv4 w; have hz3 := W4_Toom4_Sem.count_drop_le L.r5 4 w; simp only [W4_Toom4_Square.optL_none, List.count_append, List.count_nil] at *; (clear * - hz1  hz3; omega))
+    (by rw [hr1_l, hdst05, hpl_pr04, Option.isSome_none, hs05]; exact ok05)
+  rcases he : subKBC L.r1 (L.r5.drop 4) none none pr04 with ⟨q05, k05, pk05⟩
+  rw [he, hr1_l, hdst05, Option.isSome_none, hpl_pr04, hs05] at h05; dsimp (config := { etaStruct := .none }) only at h05 ⊢; clear he
+  have hP05 := h05.1
+  have hpl_pk05 : pk05.length = a05 := by (clear * - h05; omega)
+  have hInv5 : ∀ w, L.r0Hi.count w + L.r1.count w + r2_2.count w + L.r3.count w + r4_2.count w + L.r5.count w + L.r6Hi.count w + ((k01.map BankEntry.kc).count w + (k02.map BankEntry.kc).count w + (k03.map BankEntry.kc).count w + (k04.map BankEntry.kc).count w + (k05.map BankEntry.kc).count w) + pk05.count w =
+      (W4_Toom4_Square.leafRegsWires L).count w + pool.count w := fun w => by
+    have hz0 := hInv4 w; have hzq0 := h05.2.2.2 w
+    simp only [List.count_cons, List.count_nil, List.count_append] at *; (clear * - hz0 hzq0; omega)
+  have h06 := W4_Toom4_Square.subKBC_stat r2_2 L.r1 none none pk05
+    (hctx.of_count_le fun w => by have hz1 := hInv5 w; simp only [W4_Toom4_Square.optL_none, List.count_append, List.count_nil] at *; (clear * - hz1  ; omega))
+    (by rw [hl_r2_2, hr1_l, hpl_pk05, Option.isSome_none, hs06]; exact ok06)
+  rcases he : subKBC r2_2 L.r1 none none pk05 with ⟨q06, k06, pk06⟩
+  rw [he, hl_r2_2, hr1_l, Option.isSome_none, hpl_pk05, hs06] at h06; dsimp (config := { etaStruct := .none }) only at h06 ⊢; clear he
+  have hP06 := h06.1
+  have hpl_pk06 : pk06.length = a06 := by (clear * - h06; omega)
+  have hInv6 : ∀ w, L.r0Hi.count w + L.r1.count w + r2_2.count w + L.r3.count w + r4_2.count w + L.r5.count w + L.r6Hi.count w + ((k01.map BankEntry.kc).count w + (k02.map BankEntry.kc).count w + (k03.map BankEntry.kc).count w + (k04.map BankEntry.kc).count w + (k05.map BankEntry.kc).count w + (k06.map BankEntry.kc).count w) + pk06.count w =
+      (W4_Toom4_Square.leafRegsWires L).count w + pool.count w := fun w => by
+    have hz0 := hInv5 w; have hzq0 := h06.2.2.2 w
+    simp only [List.count_cons, List.count_nil, List.count_append] at *; (clear * - hz0 hzq0; omega)
+  have hq11 := W4_Toom4_Square.shrinkTop_spec L.r1 1 pk06 (by (clear * - hr1_l; omega))
+  rcases he : shrinkTop L.r1 1 pk06 with ⟨r1_1, pp11⟩; rw [he] at hq11; dsimp (config := { etaStruct := .none }) only at hq11 ⊢; clear he
+  have hl_r1_1 : r1_1.length = 131 := by (clear * - hq11 hr1_l; omega)
+  have hpl_pp11 : pp11.length = a06 + 1 := by (clear * - hq11 hpl_pk06; omega)
+  have hdst07 : (L.r3.drop 2).length = 134 := by simp [hr3_l]
+  have h07 := W4_Toom4_Square.subKBC_stat r1_1 (L.r3.drop 2) none none pp11
+    (hctx.of_count_le fun w => by have hz1 := hInv6 w; have hzp0 := hq11.2.2 w; have hz3 := W4_Toom4_Sem.count_drop_le L.r3 2 w; simp only [W4_Toom4_Square.optL_none, List.count_append, List.count_nil] at *; (clear * - hz1 hzp0 hz3; omega))
+    (by rw [hl_r1_1, hdst07, hpl_pp11, Option.isSome_none, hs07]; exact ok07)
+  rcases he : subKBC r1_1 (L.r3.drop 2) none none pp11 with ⟨q07, k07, pk07⟩
+  rw [he, hl_r1_1, hdst07, Option.isSome_none, hpl_pp11, hs07] at h07; dsimp (config := { etaStruct := .none }) only at h07 ⊢; clear he
+  have hP07 := h07.1
+  have hpl_pk07 : pk07.length = a07 := by (clear * - h07; omega)
+  have hInv7 : ∀ w, L.r0Hi.count w + r1_1.count w + r2_2.count w + L.r3.count w + r4_2.count w + L.r5.count w + L.r6Hi.count w + ((k01.map BankEntry.kc).count w + (k02.map BankEntry.kc).count w + (k03.map BankEntry.kc).count w + (k04.map BankEntry.kc).count w + (k05.map BankEntry.kc).count w + (k06.map BankEntry.kc).count w + (k07.map BankEntry.kc).count w) + pk07.count w =
+      (W4_Toom4_Square.leafRegsWires L).count w + pool.count w := fun w => by
+    have hz0 := hInv6 w; have hzq0 := hq11.2.2 w; have hzq1 := h07.2.2.2 w
+    simp only [List.count_cons, List.count_nil, List.count_append] at *; (clear * - hz0 hzq0 hzq1; omega)
+  have hdst08 : (L.r3.drop 6).length = 130 := by simp [hr3_l]
+  have ha08 := W4_Toom4_Square.alloc1_spec pk07 (by rw [hpl_pk07]; exact of_decide_eq_true okc11)
+  rcases he : alloc1 pk07 with ⟨z08, pa08⟩; rw [he] at ha08; dsimp (config := { etaStruct := .none }) only at ha08 ⊢; clear he
+  have hsrc08 : (y3_0 :: z08 :: L.r6Hi).length = 128 := by simp [hr6_l]
+  have h08 := W4_Toom4_Square.subKBC_stat (y3_0 :: z08 :: L.r6Hi) (L.r3.drop 6) none none pa08
+    (hctx.of_count_le fun w => by
+      have hz1 := hInv7 w; have hz2 := ha08.2 w; have hz3 := W4_Toom4_Sem.count_drop_le L.r3 6 w; 
+      simp only [W4_Toom4_Square.optL_none, List.count_append, List.count_cons, List.count_nil] at *; (clear * - hz1 hz2 hz3; omega))
+    (by rw [hsrc08, hdst08, ha08.1, hpl_pk07, Option.isSome_none, hs08]; exact ok08)
+  rcases he : subKBC (y3_0 :: z08 :: L.r6Hi) (L.r3.drop 6) none none pa08 with ⟨q08, k08, pb08⟩
+  rw [he, hsrc08, hdst08, Option.isSome_none, ha08.1, hpl_pk07, hs08] at h08; dsimp (config := { etaStruct := .none }) only at h08 ⊢; clear he
+  have hP08 := h08.1
+  have hr08 := W4_Toom4_Square.release1_spec z08 pb08
+  obtain ⟨pr08, he⟩ : ∃ z, release1 z08 pb08 = z := ⟨_, rfl⟩; rw [he] at hr08 ⊢; clear he
+  have hpl_pr08 : pr08.length = a08 + 1 := by (clear * - hr08 h08; omega)
+  have hInv8 : ∀ w, L.r0Hi.count w + r1_1.count w + r2_2.count w + L.r3.count w + r4_2.count w + L.r5.count w + L.r6Hi.count w + ((k01.map BankEntry.kc).count w + (k02.map BankEntry.kc).count w + (k03.map BankEntry.kc).count w + (k04.map BankEntry.kc).count w + (k05.map BankEntry.kc).count w + (k06.map BankEntry.kc).count w + (k07.map BankEntry.kc).count w + (k08.map BankEntry.kc).count w) + pr08.count w =
+      (W4_Toom4_Square.leafRegsWires L).count w + pool.count w := fun w => by
+    have hz0 := hInv7 w; have hzq0 := ha08.2 w; have hzq1 := h08.2.2.2 w; have hzq2 := hr08.2 w
+    simp only [List.count_cons, List.count_nil, List.count_append] at *; (clear * - hz0 hzq0 hzq1 hzq2; omega)
+  have ha09 := W4_Toom4_Square.alloc3_spec pr08 (by rw [hpl_pr08]; exact of_decide_eq_true okc13)
+  rcases he : alloc3 pr08 with ⟨w09, za09, zb09, pa09⟩; rw [he] at ha09; dsimp (config := { etaStruct := .none }) only at ha09 ⊢; clear he
+  have hsrc09 : (w09 :: za09 :: zb09 :: L.r0Hi).length = 128 := by simp [hr0_l]
+  have h09 := W4_Toom4_Square.subKBC_stat (w09 :: za09 :: zb09 :: L.r0Hi) L.r3 none none pa09
+    (hctx.of_count_le fun w => by
+      have hz1 := hInv8 w; have hz2 := ha09.2 w; 
+      simp only [W4_Toom4_Square.optL_none, List.count_append, List.count_cons, List.count_nil] at *; (clear * - hz1 hz2; omega))
+    (by rw [hsrc09, hr3_l, ha09.1, hpl_pr08, Option.isSome_none, hs09]; exact ok09)
+  rcases he : subKBC (w09 :: za09 :: zb09 :: L.r0Hi) L.r3 none none pa09 with ⟨q09b, k09, pb09⟩
+  rw [he, hsrc09, hr3_l, Option.isSome_none, ha09.1, hpl_pr08, hs09] at h09; dsimp (config := { etaStruct := .none }) only at h09 ⊢; clear he
+  have hX09 := ProgStat.X (a := w09) (hctx.mem_of_count_le fun w => by
+    have hz1 := hInv8 w; have hz2 := ha09.2 w;  simp only [List.count_append] at *; (clear * - hz1 hz2 ; omega))
+  have hP09 := ProgStat.append (ProgStat.append hX09 h09.1) hX09
+  have hr09 := W4_Toom4_Square.release_spec [w09, za09, zb09] pb09
+  obtain ⟨pr09, he⟩ : ∃ z, release [w09, za09, zb09] pb09 = z := ⟨_, rfl⟩; rw [he] at hr09 ⊢; clear he
+  have hpl_pr09 : pr09.length = 3 + a09 := by rw [hr09.1, h09.2.2.1]; rfl
+  have hInv9 : ∀ w, L.r0Hi.count w + r1_1.count w + r2_2.count w + L.r3.count w + r4_2.count w + L.r5.count w + L.r6Hi.count w + ((k01.map BankEntry.kc).count w + (k02.map BankEntry.kc).count w + (k03.map BankEntry.kc).count w + (k04.map BankEntry.kc).count w + (k05.map BankEntry.kc).count w + (k06.map BankEntry.kc).count w + (k07.map BankEntry.kc).count w + (k08.map BankEntry.kc).count w + (k09.map BankEntry.kc).count w) + pr09.count w =
+      (W4_Toom4_Square.leafRegsWires L).count w + pool.count w := fun w => by
+    have hz0 := hInv8 w; have hzq0 := ha09.2 w; have hzq1 := h09.2.2.2 w; have hzq2 := hr09.2 w
+    simp only [List.count_cons, List.count_nil, List.count_append] at *; (clear * - hz0 hzq0 hzq1 hzq2; omega)
+  have hq15 := W4_Toom4_Square.rshiftRelease_spec L.r3 2 pr09 (by (clear * - hr3_l; omega))
+  rcases he : rshiftRelease L.r3 2 pr09 with ⟨r3_1, pp15⟩; rw [he] at hq15; dsimp (config := { etaStruct := .none }) only at hq15 ⊢; clear he
+  have hl_r3_1 : r3_1.length = 134 := by (clear * - hq15 hr3_l; omega)
+  have hpl_pp15 : pp15.length = 3 + a09 + 2 := by (clear * - hq15 hpl_pr09; omega)
+  have hdst10 : (L.r5.drop 2).length = 134 := by simp [hr5_l]
+  have h10 := W4_Toom4_Square.addKBC_stat r3_1 (L.r5.drop 2) none none pp15
+    (hctx.of_count_le fun w => by have hz1 := hInv9 w; have hzp0 := hq15.2.2 w; have hz3 := W4_Toom4_Sem.count_drop_le L.r5 2 w; simp only [W4_Toom4_Square.optL_none, List.count_append, List.count_nil] at *; (clear * - hz1 hzp0 hz3; omega))
+    (by rw [hl_r3_1, hdst10, hpl_pp15, Option.isSome_none, hs10]; exact ok10)
+  rcases he : addKBC r3_1 (L.r5.drop 2) none none pp15 with ⟨q10, k10, pk10⟩
+  rw [he, hl_r3_1, hdst10, Option.isSome_none, hpl_pp15, hs10] at h10; dsimp (config := { etaStruct := .none }) only at h10 ⊢; clear he
+  have hP10 := h10.1
+  have hpl_pk10 : pk10.length = a10 := by (clear * - h10; omega)
+  have hInv10 : ∀ w, L.r0Hi.count w + r1_1.count w + r2_2.count w + r3_1.count w + r4_2.count w + L.r5.count w + L.r6Hi.count w + ((k01.map BankEntry.kc).count w + (k02.map BankEntry.kc).count w + (k03.map BankEntry.kc).count w + (k04.map BankEntry.kc).count w + (k05.map BankEntry.kc).count w + (k06.map BankEntry.kc).count w + (k07.map BankEntry.kc).count w + (k08.map BankEntry.kc).count w + (k09.map BankEntry.kc).count w + (k10.map BankEntry.kc).count w) + pk10.count w =
+      (W4_Toom4_Square.leafRegsWires L).count w + pool.count w := fun w => by
+    have hz0 := hInv9 w; have hzq0 := hq15.2.2 w; have hzq1 := h10.2.2.2 w
+    simp only [List.count_cons, List.count_nil, List.count_append] at *; (clear * - hz0 hzq0 hzq1; omega)
+  have hq17 := W4_Toom4_Square.lshiftAlloc_spec r3_1 1 pk10 (by rw [hpl_pk10]; exact of_decide_eq_true okc16)
+  rcases he : lshiftAlloc r3_1 1 pk10 with ⟨r3_2, pp17⟩; rw [he] at hq17; dsimp (config := { etaStruct := .none }) only at hq17 ⊢; clear he
+  have hl_r3_2 : r3_2.length = 135 := by (clear * - hq17 hl_r3_1; omega)
+  have hpl_pp17 : pp17.length = a10 - 1 := by (clear * - hq17 hpl_pk10; omega)
+  have h11 := W4_Toom4_Square.subKBC_stat r4_2 r3_2 none none pp17
+    (hctx.of_count_le fun w => by have hz1 := hInv10 w; have hzp0 := hq17.2.2 w; simp only [W4_Toom4_Square.optL_none, List.count_append, List.count_nil] at *; (clear * - hz1 hzp0 ; omega))
+    (by rw [hl_r4_2, hl_r3_2, hpl_pp17, Option.isSome_none, hs11]; exact ok11)
+  rcases he : subKBC r4_2 r3_2 none none pp17 with ⟨q11, k11, pk11⟩
+  rw [he, hl_r4_2, hl_r3_2, Option.isSome_none, hpl_pp17, hs11] at h11; dsimp (config := { etaStruct := .none }) only at h11 ⊢; clear he
+  have hP11 := h11.1
+  have hpl_pk11 : pk11.length = a11 := by (clear * - h11; omega)
+  have hInv11 : ∀ w, L.r0Hi.count w + r1_1.count w + r2_2.count w + r3_2.count w + r4_2.count w + L.r5.count w + L.r6Hi.count w + ((k01.map BankEntry.kc).count w + (k02.map BankEntry.kc).count w + (k03.map BankEntry.kc).count w + (k04.map BankEntry.kc).count w + (k05.map BankEntry.kc).count w + (k06.map BankEntry.kc).count w + (k07.map BankEntry.kc).count w + (k08.map BankEntry.kc).count w + (k09.map BankEntry.kc).count w + (k10.map BankEntry.kc).count w + (k11.map BankEntry.kc).count w) + pk11.count w =
+      (W4_Toom4_Square.leafRegsWires L).count w + pool.count w := fun w => by
+    have hz0 := hInv10 w; have hzq0 := hq17.2.2 w; have hzq1 := h11.2.2.2 w
+    simp only [List.count_cons, List.count_nil, List.count_append] at *; (clear * - hz0 hzq0 hzq1; omega)
+  have hq19 := W4_Toom4_Square.rshiftRelease_spec r3_2 1 pk11 (by (clear * - hl_r3_2; omega))
+  rcases he : rshiftRelease r3_2 1 pk11 with ⟨r3_3, pp19⟩; rw [he] at hq19; dsimp (config := { etaStruct := .none }) only at hq19 ⊢; clear he
+  have hl_r3_3 : r3_3.length = 134 := by (clear * - hq19 hl_r3_2; omega)
+  have hpl_pp19 : pp19.length = a11 + 1 := by (clear * - hq19 hpl_pk11; omega)
+  have hq20 := W4_Toom4_Square.shrinkTop_spec r3_3 2 pp19 (by (clear * - hl_r3_3; omega))
+  rcases he : shrinkTop r3_3 2 pp19 with ⟨r3_4, pp20⟩; rw [he] at hq20; dsimp (config := { etaStruct := .none }) only at hq20 ⊢; clear he
+  have hl_r3_4 : r3_4.length = 132 := by (clear * - hq20 hl_r3_3; omega)
+  have hpl_pp20 : pp20.length = a11 + 1 + 2 := by (clear * - hq20 hpl_pp19; omega)
+  have h12 := W4_Toom4_Square.exactDiv2kp1KBC_stat r3_4 1 pp20
+    (hctx.of_count_le fun w => by have hz1 := hInv11 w; have hzp0 := hq19.2.2 w; have hzp1 := hq20.2.2 w; simp only [List.count_append] at *; (clear * - hz1 hzp0 hzp1; omega))
+    (by (clear * -; omega)) (by rw [hl_r3_4, hpl_pp20, hs12]; exact ok12)
+  rcases he : exactDiv2kp1KBC r3_4 1 pp20 with ⟨q12, k12, pk12⟩
+  rw [he, hl_r3_4, hpl_pp20, hs12] at h12; dsimp (config := { etaStruct := .none }) only at h12 ⊢; clear he
+  have hP12 := h12.1
+  have hpl_pk12 : pk12.length = a12 := by (clear * - h12; omega)
+  have hInv12 : ∀ w, L.r0Hi.count w + r1_1.count w + r2_2.count w + r3_4.count w + r4_2.count w + L.r5.count w + L.r6Hi.count w + ((k01.map BankEntry.kc).count w + (k02.map BankEntry.kc).count w + (k03.map BankEntry.kc).count w + (k04.map BankEntry.kc).count w + (k05.map BankEntry.kc).count w + (k06.map BankEntry.kc).count w + (k07.map BankEntry.kc).count w + (k08.map BankEntry.kc).count w + (k09.map BankEntry.kc).count w + (k10.map BankEntry.kc).count w + (k11.map BankEntry.kc).count w + (k12.map BankEntry.kc).count w) + pk12.count w =
+      (W4_Toom4_Square.leafRegsWires L).count w + pool.count w := fun w => by
+    have hz0 := hInv11 w; have hzq0 := hq19.2.2 w; have hzq1 := hq20.2.2 w; have hzq2 := h12.2.2.2 w
+    simp only [List.count_cons, List.count_nil, List.count_append] at *; (clear * - hz0 hzq0 hzq1 hzq2; omega)
+  have hq22 := W4_Toom4_Square.shrinkTop_spec r3_4 2 pk12 (by (clear * - hl_r3_4; omega))
+  rcases he : shrinkTop r3_4 2 pk12 with ⟨r3_5, pp22⟩; rw [he] at hq22; dsimp (config := { etaStruct := .none }) only at hq22 ⊢; clear he
+  have hl_r3_5 : r3_5.length = 130 := by (clear * - hq22 hl_r3_4; omega)
+  have hpl_pp22 : pp22.length = a12 + 2 := by (clear * - hq22 hpl_pk12; omega)
+  have h13 := W4_Toom4_Square.subKBC_stat r3_5 r1_1 none none pp22
+    (hctx.of_count_le fun w => by have hz1 := hInv12 w; have hzp0 := hq22.2.2 w; simp only [W4_Toom4_Square.optL_none, List.count_append, List.count_nil] at *; (clear * - hz1 hzp0 ; omega))
+    (by rw [hl_r3_5, hl_r1_1, hpl_pp22, Option.isSome_none, hs13]; exact ok13)
+  rcases he : subKBC r3_5 r1_1 none none pp22 with ⟨q13, k13, pk13⟩
+  rw [he, hl_r3_5, hl_r1_1, Option.isSome_none, hpl_pp22, hs13] at h13; dsimp (config := { etaStruct := .none }) only at h13 ⊢; clear he
+  have hP13 := h13.1
+  have hpl_pk13 : pk13.length = a13 := by (clear * - h13; omega)
+  have hInv13 : ∀ w, L.r0Hi.count w + r1_1.count w + r2_2.count w + r3_5.count w + r4_2.count w + L.r5.count w + L.r6Hi.count w + ((k01.map BankEntry.kc).count w + (k02.map BankEntry.kc).count w + (k03.map BankEntry.kc).count w + (k04.map BankEntry.kc).count w + (k05.map BankEntry.kc).count w + (k06.map BankEntry.kc).count w + (k07.map BankEntry.kc).count w + (k08.map BankEntry.kc).count w + (k09.map BankEntry.kc).count w + (k10.map BankEntry.kc).count w + (k11.map BankEntry.kc).count w + (k12.map BankEntry.kc).count w + (k13.map BankEntry.kc).count w) + pk13.count w =
+      (W4_Toom4_Square.leafRegsWires L).count w + pool.count w := fun w => by
+    have hz0 := hInv12 w; have hzq0 := hq22.2.2 w; have hzq1 := h13.2.2.2 w
+    simp only [List.count_cons, List.count_nil, List.count_append] at *; (clear * - hz0 hzq0 hzq1; omega)
+  have hq24 := W4_Toom4_Square.shrinkTop_spec r1_1 1 pk13 (by (clear * - hl_r1_1; omega))
+  rcases he : shrinkTop r1_1 1 pk13 with ⟨r1_2, pp24⟩; rw [he] at hq24; dsimp (config := { etaStruct := .none }) only at hq24 ⊢; clear he
+  have hl_r1_2 : r1_2.length = 130 := by (clear * - hq24 hl_r1_1; omega)
+  have hpl_pp24 : pp24.length = a13 + 1 := by (clear * - hq24 hpl_pk13; omega)
+  have ha14 := W4_Toom4_Square.alloc1_spec pp24 (by rw [hpl_pp24]; exact of_decide_eq_true okc20)
+  rcases he : alloc1 pp24 with ⟨z14, pa14⟩; rw [he] at ha14; dsimp (config := { etaStruct := .none }) only at ha14 ⊢; clear he
+  have hsrc14 : (y3_0 :: z14 :: L.r6Hi).length = 128 := by simp [hr6_l]
+  have h14 := W4_Toom4_Square.subKBC_stat (y3_0 :: z14 :: L.r6Hi) L.r5 none none pa14
+    (hctx.of_count_le fun w => by
+      have hz1 := hInv13 w; have hz2 := ha14.2 w; have hzp0 := hq24.2.2 w
+      simp only [W4_Toom4_Square.optL_none, List.count_append, List.count_cons, List.count_nil] at *; (clear * - hz1 hz2 hzp0; omega))
+    (by rw [hsrc14, hr5_l, ha14.1, hpl_pp24, Option.isSome_none, hs14]; exact ok14)
+  rcases he : subKBC (y3_0 :: z14 :: L.r6Hi) L.r5 none none pa14 with ⟨q14, k14, pb14⟩
+  rw [he, hsrc14, hr5_l, Option.isSome_none, ha14.1, hpl_pp24, hs14] at h14; dsimp (config := { etaStruct := .none }) only at h14 ⊢; clear he
+  have hP14 := h14.1
+  have hr14 := W4_Toom4_Square.release1_spec z14 pb14
+  obtain ⟨pr14, he⟩ : ∃ z, release1 z14 pb14 = z := ⟨_, rfl⟩; rw [he] at hr14 ⊢; clear he
+  have hpl_pr14 : pr14.length = a14 + 1 := by (clear * - hr14 h14; omega)
+  have hInv14 : ∀ w, L.r0Hi.count w + r1_2.count w + r2_2.count w + r3_5.count w + r4_2.count w + L.r5.count w + L.r6Hi.count w + ((k01.map BankEntry.kc).count w + (k02.map BankEntry.kc).count w + (k03.map BankEntry.kc).count w + (k04.map BankEntry.kc).count w + (k05.map BankEntry.kc).count w + (k06.map BankEntry.kc).count w + (k07.map BankEntry.kc).count w + (k08.map BankEntry.kc).count w + (k09.map BankEntry.kc).count w + (k10.map BankEntry.kc).count w + (k11.map BankEntry.kc).count w + (k12.map BankEntry.kc).count w + (k13.map BankEntry.kc).count w + (k14.map BankEntry.kc).count w) + pr14.count w =
+      (W4_Toom4_Square.leafRegsWires L).count w + pool.count w := fun w => by
+    have hz0 := hInv13 w; have hzq0 := hq24.2.2 w; have hzq1 := ha14.2 w; have hzq2 := h14.2.2.2 w; have hzq3 := hr14.2 w
+    simp only [List.count_cons, List.count_nil, List.count_append] at *; (clear * - hz0 hzq0 hzq1 hzq2 hzq3; omega)
+  have hdst15 : (L.r5.drop 6).length = 130 := by simp [hr5_l]
+  have ha15 := W4_Toom4_Square.alloc3_spec pr14 (by rw [hpl_pr14]; exact of_decide_eq_true okc22)
+  rcases he : alloc3 pr14 with ⟨w15, za15, zb15, pa15⟩; rw [he] at ha15; dsimp (config := { etaStruct := .none }) only at ha15 ⊢; clear he
+  have hsrc15 : (w15 :: za15 :: zb15 :: L.r0Hi).length = 128 := by simp [hr0_l]
+  have h15 := W4_Toom4_Square.subKBC_stat (w15 :: za15 :: zb15 :: L.r0Hi) (L.r5.drop 6) none none pa15
+    (hctx.of_count_le fun w => by
+      have hz1 := hInv14 w; have hz2 := ha15.2 w; have hz3 := W4_Toom4_Sem.count_drop_le L.r5 6 w; 
+      simp only [W4_Toom4_Square.optL_none, List.count_append, List.count_cons, List.count_nil] at *; (clear * - hz1 hz2 hz3; omega))
+    (by rw [hsrc15, hdst15, ha15.1, hpl_pr14, Option.isSome_none, hs15]; exact ok15)
+  rcases he : subKBC (w15 :: za15 :: zb15 :: L.r0Hi) (L.r5.drop 6) none none pa15 with ⟨q15b, k15, pb15⟩
+  rw [he, hsrc15, hdst15, Option.isSome_none, ha15.1, hpl_pr14, hs15] at h15; dsimp (config := { etaStruct := .none }) only at h15 ⊢; clear he
+  have hX15 := ProgStat.X (a := w15) (hctx.mem_of_count_le fun w => by
+    have hz1 := hInv14 w; have hz2 := ha15.2 w;  simp only [List.count_append] at *; (clear * - hz1 hz2 ; omega))
+  have hP15 := ProgStat.append (ProgStat.append hX15 h15.1) hX15
+  have hr15 := W4_Toom4_Square.release_spec [w15, za15, zb15] pb15
+  obtain ⟨pr15, he⟩ : ∃ z, release [w15, za15, zb15] pb15 = z := ⟨_, rfl⟩; rw [he] at hr15 ⊢; clear he
+  have hpl_pr15 : pr15.length = 3 + a15 := by rw [hr15.1, h15.2.2.1]; rfl
+  have hInv15 : ∀ w, L.r0Hi.count w + r1_2.count w + r2_2.count w + r3_5.count w + r4_2.count w + L.r5.count w + L.r6Hi.count w + ((k01.map BankEntry.kc).count w + (k02.map BankEntry.kc).count w + (k03.map BankEntry.kc).count w + (k04.map BankEntry.kc).count w + (k05.map BankEntry.kc).count w + (k06.map BankEntry.kc).count w + (k07.map BankEntry.kc).count w + (k08.map BankEntry.kc).count w + (k09.map BankEntry.kc).count w + (k10.map BankEntry.kc).count w + (k11.map BankEntry.kc).count w + (k12.map BankEntry.kc).count w + (k13.map BankEntry.kc).count w + (k14.map BankEntry.kc).count w + (k15.map BankEntry.kc).count w) + pr15.count w =
+      (W4_Toom4_Square.leafRegsWires L).count w + pool.count w := fun w => by
+    have hz0 := hInv14 w; have hzq0 := ha15.2 w; have hzq1 := h15.2.2.2 w; have hzq2 := hr15.2 w
+    simp only [List.count_cons, List.count_nil, List.count_append] at *; (clear * - hz0 hzq0 hzq1 hzq2; omega)
+  have hq27 := W4_Toom4_Square.rshiftRelease_spec L.r5 2 pr15 (by (clear * - hr5_l; omega))
+  rcases he : rshiftRelease L.r5 2 pr15 with ⟨r5_1, pp27⟩; rw [he] at hq27; dsimp (config := { etaStruct := .none }) only at hq27 ⊢; clear he
+  have hl_r5_1 : r5_1.length = 134 := by (clear * - hq27 hr5_l; omega)
+  have hpl_pp27 : pp27.length = 3 + a15 + 2 := by (clear * - hq27 hpl_pr15; omega)
+  have hq28 := W4_Toom4_Square.shrinkTop_spec r5_1 1 pp27 (by (clear * - hl_r5_1; omega))
+  rcases he : shrinkTop r5_1 1 pp27 with ⟨r5_2, pp28⟩; rw [he] at hq28; dsimp (config := { etaStruct := .none }) only at hq28 ⊢; clear he
+  have hl_r5_2 : r5_2.length = 133 := by (clear * - hq28 hl_r5_1; omega)
+  have hpl_pp28 : pp28.length = 3 + a15 + 2 + 1 := by (clear * - hq28 hpl_pp27; omega)
+  have h16 := W4_Toom4_Square.exactDiv2kp1KBC_stat r5_2 3 pp28
+    (hctx.of_count_le fun w => by have hz1 := hInv15 w; have hzp0 := hq27.2.2 w; have hzp1 := hq28.2.2 w; simp only [List.count_append] at *; (clear * - hz1 hzp0 hzp1; omega))
+    (by (clear * -; omega)) (by rw [hl_r5_2, hpl_pp28, hs16]; exact ok16)
+  rcases he : exactDiv2kp1KBC r5_2 3 pp28 with ⟨q16, k16, pk16⟩
+  rw [he, hl_r5_2, hpl_pp28, hs16] at h16; dsimp (config := { etaStruct := .none }) only at h16 ⊢; clear he
+  have hP16 := h16.1
+  have hpl_pk16 : pk16.length = a16 := by (clear * - h16; omega)
+  have hInv16 : ∀ w, L.r0Hi.count w + r1_2.count w + r2_2.count w + r3_5.count w + r4_2.count w + r5_2.count w + L.r6Hi.count w + ((k01.map BankEntry.kc).count w + (k02.map BankEntry.kc).count w + (k03.map BankEntry.kc).count w + (k04.map BankEntry.kc).count w + (k05.map BankEntry.kc).count w + (k06.map BankEntry.kc).count w + (k07.map BankEntry.kc).count w + (k08.map BankEntry.kc).count w + (k09.map BankEntry.kc).count w + (k10.map BankEntry.kc).count w + (k11.map BankEntry.kc).count w + (k12.map BankEntry.kc).count w + (k13.map BankEntry.kc).count w + (k14.map BankEntry.kc).count w + (k15.map BankEntry.kc).count w + (k16.map BankEntry.kc).count w) + pk16.count w =
+      (W4_Toom4_Square.leafRegsWires L).count w + pool.count w := fun w => by
+    have hz0 := hInv15 w; have hzq0 := hq27.2.2 w; have hzq1 := hq28.2.2 w; have hzq2 := h16.2.2.2 w
+    simp only [List.count_cons, List.count_nil, List.count_append] at *; (clear * - hz0 hzq0 hzq1 hzq2; omega)
+  have hq30 := W4_Toom4_Square.shrinkTop_spec r5_2 4 pk16 (by (clear * - hl_r5_2; omega))
+  rcases he : shrinkTop r5_2 4 pk16 with ⟨r5_3, pp30⟩; rw [he] at hq30; dsimp (config := { etaStruct := .none }) only at hq30 ⊢; clear he
+  have hl_r5_3 : r5_3.length = 129 := by (clear * - hq30 hl_r5_2; omega)
+  have hpl_pp30 : pp30.length = a16 + 4 := by (clear * - hq30 hpl_pk16; omega)
+  have hdst17 : (r2_2.drop 1).length = 130 := by simp [hl_r2_2]
+  have h17 := W4_Toom4_Square.subKBC_stat r5_3 (r2_2.drop 1) none none pp30
+    (hctx.of_count_le fun w => by have hz1 := hInv16 w; have hzp0 := hq30.2.2 w; have hz3 := W4_Toom4_Sem.count_drop_le r2_2 1 w; simp only [W4_Toom4_Square.optL_none, List.count_append, List.count_nil] at *; (clear * - hz1 hzp0 hz3; omega))
+    (by rw [hl_r5_3, hdst17, hpl_pp30, Option.isSome_none, hs17]; exact ok17)
+  rcases he : subKBC r5_3 (r2_2.drop 1) none none pp30 with ⟨q17, k17, pk17⟩
+  rw [he, hl_r5_3, hdst17, Option.isSome_none, hpl_pp30, hs17] at h17; dsimp (config := { etaStruct := .none }) only at h17 ⊢; clear he
+  have hP17 := h17.1
+  have hpl_pk17 : pk17.length = a17 := by (clear * - h17; omega)
+  have hInv17 : ∀ w, L.r0Hi.count w + r1_2.count w + r2_2.count w + r3_5.count w + r4_2.count w + r5_3.count w + L.r6Hi.count w + ((k01.map BankEntry.kc).count w + (k02.map BankEntry.kc).count w + (k03.map BankEntry.kc).count w + (k04.map BankEntry.kc).count w + (k05.map BankEntry.kc).count w + (k06.map BankEntry.kc).count w + (k07.map BankEntry.kc).count w + (k08.map BankEntry.kc).count w + (k09.map BankEntry.kc).count w + (k10.map BankEntry.kc).count w + (k11.map BankEntry.kc).count w + (k12.map BankEntry.kc).count w + (k13.map BankEntry.kc).count w + (k14.map BankEntry.kc).count w + (k15.map BankEntry.kc).count w + (k16.map BankEntry.kc).count w + (k17.map BankEntry.kc).count w) + pk17.count w =
+      (W4_Toom4_Square.leafRegsWires L).count w + pool.count w := fun w => by
+    have hz0 := hInv16 w; have hzq0 := hq30.2.2 w; have hzq1 := h17.2.2.2 w
+    simp only [List.count_cons, List.count_nil, List.count_append] at *; (clear * - hz0 hzq0 hzq1; omega)
+  have hq32 := W4_Toom4_Square.shrinkTop_spec r2_2 1 pk17 (by (clear * - hl_r2_2; omega))
+  rcases he : shrinkTop r2_2 1 pk17 with ⟨r2_3, pp32⟩; rw [he] at hq32; dsimp (config := { etaStruct := .none }) only at hq32 ⊢; clear he
+  have hl_r2_3 : r2_3.length = 130 := by (clear * - hq32 hl_r2_2; omega)
+  have hpl_pp32 : pp32.length = a17 + 1 := by (clear * - hq32 hpl_pk17; omega)
+  have hdst18 : (r4_2.drop 2).length = 132 := by simp [hl_r4_2]
+  have h18 := W4_Toom4_Square.subKBC_stat r2_3 (r4_2.drop 2) none none pp32
+    (hctx.of_count_le fun w => by have hz1 := hInv17 w; have hzp0 := hq32.2.2 w; have hz3 := W4_Toom4_Sem.count_drop_le r4_2 2 w; simp only [W4_Toom4_Square.optL_none, List.count_append, List.count_nil] at *; (clear * - hz1 hzp0 hz3; omega))
+    (by rw [hl_r2_3, hdst18, hpl_pp32, Option.isSome_none, hs18]; exact ok18)
+  rcases he : subKBC r2_3 (r4_2.drop 2) none none pp32 with ⟨q18, k18, pk18⟩
+  rw [he, hl_r2_3, hdst18, Option.isSome_none, hpl_pp32, hs18] at h18; dsimp (config := { etaStruct := .none }) only at h18 ⊢; clear he
+  have hP18 := h18.1
+  have hpl_pk18 : pk18.length = a18 := by (clear * - h18; omega)
+  have hInv18 : ∀ w, L.r0Hi.count w + r1_2.count w + r2_3.count w + r3_5.count w + r4_2.count w + r5_3.count w + L.r6Hi.count w + ((k01.map BankEntry.kc).count w + (k02.map BankEntry.kc).count w + (k03.map BankEntry.kc).count w + (k04.map BankEntry.kc).count w + (k05.map BankEntry.kc).count w + (k06.map BankEntry.kc).count w + (k07.map BankEntry.kc).count w + (k08.map BankEntry.kc).count w + (k09.map BankEntry.kc).count w + (k10.map BankEntry.kc).count w + (k11.map BankEntry.kc).count w + (k12.map BankEntry.kc).count w + (k13.map BankEntry.kc).count w + (k14.map BankEntry.kc).count w + (k15.map BankEntry.kc).count w + (k16.map BankEntry.kc).count w + (k17.map BankEntry.kc).count w + (k18.map BankEntry.kc).count w) + pk18.count w =
+      (W4_Toom4_Square.leafRegsWires L).count w + pool.count w := fun w => by
+    have hz0 := hInv17 w; have hzq0 := hq32.2.2 w; have hzq1 := h18.2.2.2 w
+    simp only [List.count_cons, List.count_nil, List.count_append] at *; (clear * - hz0 hzq0 hzq1; omega)
+  have hq34 := W4_Toom4_Square.lshiftAlloc_spec r5_3 1 pk18 (by rw [hpl_pk18]; exact of_decide_eq_true okc27)
+  rcases he : lshiftAlloc r5_3 1 pk18 with ⟨r5_4, pp34⟩; rw [he] at hq34; dsimp (config := { etaStruct := .none }) only at hq34 ⊢; clear he
+  have hl_r5_4 : r5_4.length = 130 := by (clear * - hq34 hl_r5_3; omega)
+  have hpl_pp34 : pp34.length = a18 - 1 := by (clear * - hq34 hpl_pk18; omega)
+  have hq35 := W4_Toom4_Square.grow_spec r5_4 4 pp34 (by rw [hpl_pp34]; exact of_decide_eq_true okc28)
+  rcases he : grow r5_4 4 pp34 with ⟨r5_5, pp35⟩; rw [he] at hq35; dsimp (config := { etaStruct := .none }) only at hq35 ⊢; clear he
+  have hl_r5_5 : r5_5.length = 134 := by (clear * - hq35 hl_r5_4; omega)
+  have hpl_pp35 : pp35.length = a18 - 1 - 4 := by (clear * - hq35 hpl_pp34; omega)
+  have h19 := W4_Toom4_Square.rsubKBC_stat r4_2 r5_5 pp35
+    (hctx.of_count_le fun w => by have hz1 := hInv18 w; have hzp0 := hq34.2.2 w; have hzp1 := hq35.2.2 w; simp only [List.count_append] at *; (clear * - hz1 hzp0 hzp1; omega))
+    (by rw [hl_r4_2, hl_r5_5, hpl_pp35, hs19]; exact ok19)
+  rcases he : rsubKBC r4_2 r5_5 pp35 with ⟨q19, k19, pk19⟩
+  rw [he, hl_r4_2, hl_r5_5, hpl_pp35, hs19] at h19; dsimp (config := { etaStruct := .none }) only at h19 ⊢; clear he
+  have hP19 := h19.1
+  have hpl_pk19 : pk19.length = a19 := by (clear * - h19; omega)
+  have hInv19 : ∀ w, L.r0Hi.count w + r1_2.count w + r2_3.count w + r3_5.count w + r4_2.count w + r5_5.count w + L.r6Hi.count w + ((k01.map BankEntry.kc).count w + (k02.map BankEntry.kc).count w + (k03.map BankEntry.kc).count w + (k04.map BankEntry.kc).count w + (k05.map BankEntry.kc).count w + (k06.map BankEntry.kc).count w + (k07.map BankEntry.kc).count w + (k08.map BankEntry.kc).count w + (k09.map BankEntry.kc).count w + (k10.map BankEntry.kc).count w + (k11.map BankEntry.kc).count w + (k12.map BankEntry.kc).count w + (k13.map BankEntry.kc).count w + (k14.map BankEntry.kc).count w + (k15.map BankEntry.kc).count w + (k16.map BankEntry.kc).count w + (k17.map BankEntry.kc).count w + (k18.map BankEntry.kc).count w + (k19.map BankEntry.kc).count w) + pk19.count w =
+      (W4_Toom4_Square.leafRegsWires L).count w + pool.count w := fun w => by
+    have hz0 := hInv18 w; have hzq0 := hq34.2.2 w; have hzq1 := hq35.2.2 w; have hzq2 := h19.2.2.2 w
+    simp only [List.count_cons, List.count_nil, List.count_append] at *; (clear * - hz0 hzq0 hzq1 hzq2; omega)
+  have hq37 := W4_Toom4_Square.rshiftRelease_spec r5_5 1 pk19 (by (clear * - hl_r5_5; omega))
+  rcases he : rshiftRelease r5_5 1 pk19 with ⟨r5_6, pp37⟩; rw [he] at hq37; dsimp (config := { etaStruct := .none }) only at hq37 ⊢; clear he
+  have hl_r5_6 : r5_6.length = 133 := by (clear * - hq37 hl_r5_5; omega)
+  have hpl_pp37 : pp37.length = a19 + 1 := by (clear * - hq37 hpl_pk19; omega)
+  have hq38 := W4_Toom4_Square.shrinkTop_spec r5_6 1 pp37 (by (clear * - hl_r5_6; omega))
+  rcases he : shrinkTop r5_6 1 pp37 with ⟨r5_7, pp38⟩; rw [he] at hq38; dsimp (config := { etaStruct := .none }) only at hq38 ⊢; clear he
+  have hl_r5_7 : r5_7.length = 132 := by (clear * - hq38 hl_r5_6; omega)
+  have hpl_pp38 : pp38.length = a19 + 1 + 1 := by (clear * - hq38 hpl_pp37; omega)
+  have h20 := W4_Toom4_Square.exactDiv2km1KBC_stat r5_7 4 pp38
+    (hctx.of_count_le fun w => by have hz1 := hInv19 w; have hzp0 := hq37.2.2 w; have hzp1 := hq38.2.2 w; simp only [List.count_append] at *; (clear * - hz1 hzp0 hzp1; omega))
+    (by (clear * -; omega)) (by rw [hl_r5_7, hpl_pp38, hs20]; exact ok20)
+  rcases he : exactDiv2km1KBC r5_7 4 pp38 with ⟨q20, k20, pk20⟩
+  rw [he, hl_r5_7, hpl_pp38, hs20] at h20; dsimp (config := { etaStruct := .none }) only at h20 ⊢; clear he
+  have hP20 := h20.1
+  have hpl_pk20 : pk20.length = a20 := by (clear * - h20; omega)
+  have hInv20 : ∀ w, L.r0Hi.count w + r1_2.count w + r2_3.count w + r3_5.count w + r4_2.count w + r5_7.count w + L.r6Hi.count w + ((k01.map BankEntry.kc).count w + (k02.map BankEntry.kc).count w + (k03.map BankEntry.kc).count w + (k04.map BankEntry.kc).count w + (k05.map BankEntry.kc).count w + (k06.map BankEntry.kc).count w + (k07.map BankEntry.kc).count w + (k08.map BankEntry.kc).count w + (k09.map BankEntry.kc).count w + (k10.map BankEntry.kc).count w + (k11.map BankEntry.kc).count w + (k12.map BankEntry.kc).count w + (k13.map BankEntry.kc).count w + (k14.map BankEntry.kc).count w + (k15.map BankEntry.kc).count w + (k16.map BankEntry.kc).count w + (k17.map BankEntry.kc).count w + (k18.map BankEntry.kc).count w + (k19.map BankEntry.kc).count w + (k20.map BankEntry.kc).count w) + pk20.count w =
+      (W4_Toom4_Square.leafRegsWires L).count w + pool.count w := fun w => by
+    have hz0 := hInv19 w; have hzq0 := hq37.2.2 w; have hzq1 := hq38.2.2 w; have hzq2 := h20.2.2.2 w
+    simp only [List.count_cons, List.count_nil, List.count_append] at *; (clear * - hz0 hzq0 hzq1 hzq2; omega)
+  have hq40 := W4_Toom4_Square.shrinkTop_spec r5_7 4 pk20 (by (clear * - hl_r5_7; omega))
+  rcases he : shrinkTop r5_7 4 pk20 with ⟨r5_8, pp40⟩; rw [he] at hq40; dsimp (config := { etaStruct := .none }) only at hq40 ⊢; clear he
+  have hl_r5_8 : r5_8.length = 128 := by (clear * - hq40 hl_r5_7; omega)
+  have hpl_pp40 : pp40.length = a20 + 4 := by (clear * - hq40 hpl_pk20; omega)
+  have hdst21 : (r4_2.drop 5).length = 129 := by simp [hl_r4_2]
+  have h21 := W4_Toom4_Square.subKBC_stat r5_8 (r4_2.drop 5) none none pp40
+    (hctx.of_count_le fun w => by have hz1 := hInv20 w; have hzp0 := hq40.2.2 w; have hz3 := W4_Toom4_Sem.count_drop_le r4_2 5 w; simp only [W4_Toom4_Square.optL_none, List.count_append, List.count_nil] at *; (clear * - hz1 hzp0 hz3; omega))
+    (by rw [hl_r5_8, hdst21, hpl_pp40, Option.isSome_none, hs21]; exact ok21)
+  rcases he : subKBC r5_8 (r4_2.drop 5) none none pp40 with ⟨q21, k21, pk21⟩
+  rw [he, hl_r5_8, hdst21, Option.isSome_none, hpl_pp40, hs21] at h21; dsimp (config := { etaStruct := .none }) only at h21 ⊢; clear he
+  have hP21 := h21.1
+  have hpl_pk21 : pk21.length = a21 := by (clear * - h21; omega)
+  have hInv21 : ∀ w, L.r0Hi.count w + r1_2.count w + r2_3.count w + r3_5.count w + r4_2.count w + r5_8.count w + L.r6Hi.count w + ((k01.map BankEntry.kc).count w + (k02.map BankEntry.kc).count w + (k03.map BankEntry.kc).count w + (k04.map BankEntry.kc).count w + (k05.map BankEntry.kc).count w + (k06.map BankEntry.kc).count w + (k07.map BankEntry.kc).count w + (k08.map BankEntry.kc).count w + (k09.map BankEntry.kc).count w + (k10.map BankEntry.kc).count w + (k11.map BankEntry.kc).count w + (k12.map BankEntry.kc).count w + (k13.map BankEntry.kc).count w + (k14.map BankEntry.kc).count w + (k15.map BankEntry.kc).count w + (k16.map BankEntry.kc).count w + (k17.map BankEntry.kc).count w + (k18.map BankEntry.kc).count w + (k19.map BankEntry.kc).count w + (k20.map BankEntry.kc).count w + (k21.map BankEntry.kc).count w) + pk21.count w =
+      (W4_Toom4_Square.leafRegsWires L).count w + pool.count w := fun w => by
+    have hz0 := hInv20 w; have hzq0 := hq40.2.2 w; have hzq1 := h21.2.2.2 w
+    simp only [List.count_cons, List.count_nil, List.count_append] at *; (clear * - hz0 hzq0 hzq1; omega)
+  have hq42 := W4_Toom4_Square.shrinkTop_spec r4_2 5 pk21 (by (clear * - hl_r4_2; omega))
+  rcases he : shrinkTop r4_2 5 pk21 with ⟨r4_3, pp42⟩; rw [he] at hq42; dsimp (config := { etaStruct := .none }) only at hq42 ⊢; clear he
+  have hl_r4_3 : r4_3.length = 129 := by (clear * - hq42 hl_r4_2; omega)
+  have hpl_pp42 : pp42.length = a21 + 5 := by (clear * - hq42 hpl_pk21; omega)
+  have hq43 := W4_Toom4_Square.rshiftRelease_spec r4_3 1 pp42 (by (clear * - hl_r4_3; omega))
+  rcases he : rshiftRelease r4_3 1 pp42 with ⟨r4_4, pp43⟩; rw [he] at hq43; dsimp (config := { etaStruct := .none }) only at hq43 ⊢; clear he
+  have hl_r4_4 : r4_4.length = 128 := by (clear * - hq43 hl_r4_3; omega)
+  have hpl_pp43 : pp43.length = a21 + 5 + 1 := by (clear * - hq43 hpl_pp42; omega)
+  dsimp only [InterpFwdPostL2_Static, W4_Toom4_Square.InterpRegsLen]
+  refine ⟨?_, ?_, ?_, by (clear * - hpl_pp43; omega), fun w => ?_⟩
+  · exact ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append (hP01) hP02) hP03) hP04) hP05) hP06) hP07) hP08) hP09) hP10) hP11) hP12) hP13) hP14) hP15) hP16) hP17) hP18) hP19) hP20) hP21
+  · exact ⟨hr0_l, hl_r4_4, hl_r1_2, hl_r2_3, hl_r3_5, hl_r5_8, hr6_l⟩
+  · simp only [interpKeptShapeL2, bkShL2, h01.2.1, h02.2.1, h03.2.1, h04.2.1, h05.2.1, h06.2.1, h07.2.1, h08.2.1, h09.2.1, h10.2.1, h11.2.1, h12.2.1, h13.2.1, h14.2.1, h15.2.1, h16.2.1, h17.2.1, h18.2.1, h19.2.1, h20.2.1, h21.2.1]
+  · have hfin := hInv21 w; have hzt0 := hq42.2.2 w; have hzt1 := hq43.2.2 w
+    simp only [W4_Toom4_Square.interpRegsWires, interpKeptWiresL2, keptWires, List.count_append] at *
+    (clear * - hfin hzt0 hzt1; omega)
+
+
+end ECDSAAdd.Entrant.W4_Toom4_L2
+end
+
+
+/-! ### The Toom-4 core with the 21-op interpolation -/
+section
+set_option autoImplicit false
+namespace ECDSAAdd.Entrant.W4_Toom4_L2
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant W4_Toom4_Square W4_Toom4_Sem W4_Toom4_Arith7 W4_Toom4_Sem7a
+
+/-- `buildToom4CoreParts` with `toom4InterpFwdL2` / `toom4InterpRevL2` in place of the 23-op interpolation. -/
+def buildToom4CorePartsL2 (out M : List Wire) (G : Wire) (pool : Pool)
+    (propBanks : Nat := 5) (keepBlocks : Bool := true) : Toom4CoreParts :=
+  let y3_0 := (M.drop 191).headD 0
+  let (leavesMakeFull, leafProgs, leafRegs, p37) := toom4LeavesMake M pool
+  let (pInterpF, iRegs, iKept, p38) := toom4InterpFwdL2 y3_0 leafRegs p37
+  let (pCascF, cSt, p39) := toom4CascadeFwd y3_0 iRegs p38
+  let (pFoldF, fSt, p40) := toom4FoldFwd iRegs cSt propBanks keepBlocks p39
+  let (pQp, p41) := qprogTqCtrl G fSt.W_lo out p40
+  let (pFoldR, p42) := toom4FoldRev fSt p41
+  let (pCascR, p43) := toom4CascadeRev y3_0 iRegs cSt p42
+  let (pInterpR, leafRegsBack, p44) := toom4InterpRevL2 y3_0 iRegs iKept p43
+  let (leavesClearFull, clearProgs, p45) := toom4LeavesClear M leafRegsBack p44
+  ⟨leafProgs, leavesMakeFull,
+   pInterpF, pCascF, pFoldF, pQp, pFoldR, pCascR, pInterpR,
+   clearProgs, leavesClearFull, p45⟩
+
+def coreO24_Toom4_partsL2 : Toom4CoreParts :=
+  buildToom4CorePartsL2 toom4Out toom4M toom4G cleanPool1005 4 true
+
+end ECDSAAdd.Entrant.W4_Toom4_L2
+end
+
+/-! ### L2 static counts: `toom4InterpRevL2Cnt` / `toom4InterpRevL2_stat` and the L2 middle stage
+    (`buildToom4MidCntL2` / `buildToom4MidL2_stat`); stock `toom4InterpRevCnt` / `toom4InterpRev_stat` /
+    `buildToom4MidCnt` / `buildToom4Mid_stat` with the 21-op interpolation. -/
+
+section
+set_option autoImplicit false
+set_option linter.unusedTactic false
+set_option linter.unreachableTactic false
+set_option maxRecDepth 40000
+set_option maxHeartbeats 8000000
+set_option linter.unusedVariables false
+set_option linter.unusedSimpArgs false
+namespace ECDSAAdd.Entrant.W4_Toom4_L2
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant W4_Toom4_Square W4_Toom4_Sem W4_Toom4_Arith7 W4_Toom4_Sem7a
+
+attribute [local irreducible]
+  addKBC addKBCRev subKBC subKBCRev rsubKBC rsubKBCRev
+  exactDiv2kp1KBC exactMul2kp1KBC exactDiv2km1KBC exactMul2km1KBC fanOut
+  addKBCCnt addKBCRevCnt subKBCCnt subKBCRevCnt rsubKBCCnt rsubKBCRevCnt
+  exactDiv2kp1KBCCnt exactMul2kp1KBCCnt exactDiv2km1KBCCnt exactMul2km1KBCCnt
+  ECDSAAdd.wires ECDSAAdd.toffoliCount ECDSAAdd.measurementCount Challenge.gateSlots
+
+/-- Pure-`Nat` shadow of `toom4InterpRevL2` (counts, pool lengths, feasibility), mirroring `toom4InterpRevCnt`. -/
+def toom4InterpRevL2Cnt (sh : InterpKeptShapeL2) (av : Nat) : Bool × Counts × Nat :=
+  let (ok21, c21, a21) := subKBCRevCnt 128 129 sh.k21 false false (av - 1 - 5)
+  let (ok20, c20, a20) := exactMul2km1KBCCnt 132 4 sh.k20 (a21 - 4)
+  let (ok19, c19, a19) := rsubKBCRevCnt 134 134 sh.k19 (a20 - 1 - 1)
+  let (ok18, c18, a18) := subKBCRevCnt 130 132 sh.k18 false false (a19 + 4 + 1)
+  let (ok17, c17, a17) := subKBCRevCnt 129 130 sh.k17 false false (a18 - 1)
+  let (ok16, c16, a16) := exactMul2kp1KBCCnt 133 3 sh.k16 (a17 - 4)
+  let (ok15, c15, a15) := subKBCRevCnt 128 130 sh.k15 false false (a16 - 1 - 2 - 3)
+  let (ok14, c14, a14) := subKBCRevCnt 128 136 sh.k14 false false (3 + a15 - 1)
+  let (ok13, c13, a13) := subKBCRevCnt 130 131 sh.k13 false false (a14 + 1 - 1)
+  let (ok12, c12, a12) := exactMul2kp1KBCCnt 132 1 sh.k12 (a13 - 2)
+  let (ok11, c11, a11) := subKBCRevCnt 134 135 sh.k11 false false (a12 - 2 - 1)
+  let (ok10, c10, a10) := addKBCRevCnt 134 134 sh.k10 false false (a11 + 1)
+  let (ok09, c09, a09) := subKBCRevCnt 128 136 sh.k09 false false (a10 - 2 - 3)
+  let (ok08, c08, a08) := subKBCRevCnt 128 130 sh.k08 false false (3 + a09 - 1)
+  let (ok07, c07, a07) := subKBCRevCnt 131 134 sh.k07 false false (a08 + 1)
+  let (ok06, c06, a06) := subKBCRevCnt 131 132 sh.k06 false false (a07 - 1)
+  let (ok05, c05, a05) := subKBCRevCnt 132 132 sh.k05 false false (a06)
+  let (ok04, c04, a04) := subKBCRevCnt 128 132 sh.k04 false false (a05 - 1)
+  let (ok03, c03, a03) := subKBCRevCnt 128 132 sh.k03 false false (a04 + 1 - 3)
+  let (ok02, c02, a02) := rsubKBCRevCnt 136 136 sh.k02 (3 + a03 - 2)
+  let (ok01, c01, a01) := rsubKBCRevCnt 132 132 sh.k01 (a02 + 1 - 1)
+  let ok := decide (1 ≤ av) && decide (5 ≤ av - 1) && ok21 && decide (4 ≤ a21) && ok20 && decide (1 ≤ a20) && decide (1 ≤ a20 - 1) && ok19 && ok18 && decide (1 ≤ a18) && ok17 && decide (4 ≤ a17) && ok16 && decide (1 ≤ a16) && decide (2 ≤ a16 - 1) && decide (3 ≤ a16 - 1 - 2) && ok15 && decide (1 ≤ 3 + a15) && ok14 && decide (1 ≤ a14 + 1) && ok13 && decide (2 ≤ a13) && ok12 && decide (2 ≤ a12) && decide (1 ≤ a12 - 2) && ok11 && ok10 && decide (2 ≤ a10) && decide (3 ≤ a10 - 2) && ok09 && decide (1 ≤ 3 + a09) && ok08 && ok07 && decide (1 ≤ a07) && ok06 && ok05 && decide (1 ≤ a05) && ok04 && decide (3 ≤ a04 + 1) && ok03 && decide (2 ≤ 3 + a03) && ok02 && decide (1 ≤ a02 + 1) && ok01
+  let cnt := ((((((((((((((((((((c21).add c20).add c19).add c18).add c17).add c16).add ((⟨0, 0, 1⟩ : Counts).add c15 |>.add ⟨0, 0, 1⟩)).add c14).add c13).add c12).add c11).add c10).add ((⟨0, 0, 1⟩ : Counts).add c09 |>.add ⟨0, 0, 1⟩)).add c08).add c07).add c06).add c05).add c04).add ((⟨0, 0, 1⟩ : Counts).add c03 |>.add ⟨0, 0, 1⟩)).add c02).add c01
+  (ok, cnt, a01 + 2)
+
+/-- Static postcondition of `toom4InterpRevL2` (stock `InterpRevPost_StaticD2` shape). -/
+def InterpRevPostL2_Static (U : List Wire) (I : InterpRegs) (K : InterpKeptL2) (pool : Pool)
+    (res : Program × LeafRegs × Pool) (sh : Bool × Counts × Nat) : Prop :=
+  ProgStat U res.1 sh.2.1 ∧
+  W4_Toom4_Square.LeafRegsLen res.2.1 ∧
+  res.2.2.length = sh.2.2 ∧
+  ∀ w, (W4_Toom4_Square.leafRegsWires res.2.1).count w + res.2.2.count w =
+    (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w
+
+/-- Static counts of `toom4InterpRevL2` (stock `toom4InterpRev_stat` with the L2 names). -/
+theorem toom4InterpRevL2_stat {U : List Wire} (y3_0 : Wire) (I : InterpRegs) (K : InterpKeptL2) (pool : Pool)
+    (hctx : CtxOK U ([y3_0] ++ W4_Toom4_Square.interpRegsWires I ++ interpKeptWiresL2 K ++ pool))
+    (hI : W4_Toom4_Square.InterpRegsLen I)
+    (hok : (toom4InterpRevL2Cnt (interpKeptShapeL2 K) pool.length).1 = true) :
+    ProgStat U (toom4InterpRevL2 y3_0 I K pool).1 (toom4InterpRevL2Cnt (interpKeptShapeL2 K) pool.length).2.1 ∧
+    W4_Toom4_Square.LeafRegsLen (toom4InterpRevL2 y3_0 I K pool).2.1 ∧
+    (toom4InterpRevL2 y3_0 I K pool).2.2.length = (toom4InterpRevL2Cnt (interpKeptShapeL2 K) pool.length).2.2 ∧
+    ∀ w, (W4_Toom4_Square.leafRegsWires (toom4InterpRevL2 y3_0 I K pool).2.1).count w +
+      (toom4InterpRevL2 y3_0 I K pool).2.2.count w =
+      (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := by
+  change InterpRevPostL2_Static U I K pool (toom4InterpRevL2 y3_0 I K pool)
+    (toom4InterpRevL2Cnt (interpKeptShapeL2 K) pool.length)
+  unfold toom4InterpRevL2Cnt interpKeptShapeL2 bkShL2 at hok ⊢
+  dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs21⟩ : ∃ z, subKBCRevCnt 128 129 (K.k21.map (fun e => (e.pos, e.bsz))) false false (pool.length - 1 - 5) = z := ⟨_, rfl⟩; rw [hs21] at hok ⊢; rcases _r with ⟨ok21, c21, a21⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs20⟩ : ∃ z, exactMul2km1KBCCnt 132 4 (K.k20.map (fun e => (e.pos, e.bsz))) (a21 - 4) = z := ⟨_, rfl⟩; rw [hs20] at hok ⊢; rcases _r with ⟨ok20, c20, a20⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs19⟩ : ∃ z, rsubKBCRevCnt 134 134 (K.k19.map (fun e => (e.pos, e.bsz))) (a20 - 1 - 1) = z := ⟨_, rfl⟩; rw [hs19] at hok ⊢; rcases _r with ⟨ok19, c19, a19⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs18⟩ : ∃ z, subKBCRevCnt 130 132 (K.k18.map (fun e => (e.pos, e.bsz))) false false (a19 + 4 + 1) = z := ⟨_, rfl⟩; rw [hs18] at hok ⊢; rcases _r with ⟨ok18, c18, a18⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs17⟩ : ∃ z, subKBCRevCnt 129 130 (K.k17.map (fun e => (e.pos, e.bsz))) false false (a18 - 1) = z := ⟨_, rfl⟩; rw [hs17] at hok ⊢; rcases _r with ⟨ok17, c17, a17⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs16⟩ : ∃ z, exactMul2kp1KBCCnt 133 3 (K.k16.map (fun e => (e.pos, e.bsz))) (a17 - 4) = z := ⟨_, rfl⟩; rw [hs16] at hok ⊢; rcases _r with ⟨ok16, c16, a16⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs15⟩ : ∃ z, subKBCRevCnt 128 130 (K.k15.map (fun e => (e.pos, e.bsz))) false false (a16 - 1 - 2 - 3) = z := ⟨_, rfl⟩; rw [hs15] at hok ⊢; rcases _r with ⟨ok15, c15, a15⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs14⟩ : ∃ z, subKBCRevCnt 128 136 (K.k14.map (fun e => (e.pos, e.bsz))) false false (3 + a15 - 1) = z := ⟨_, rfl⟩; rw [hs14] at hok ⊢; rcases _r with ⟨ok14, c14, a14⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs13⟩ : ∃ z, subKBCRevCnt 130 131 (K.k13.map (fun e => (e.pos, e.bsz))) false false (a14 + 1 - 1) = z := ⟨_, rfl⟩; rw [hs13] at hok ⊢; rcases _r with ⟨ok13, c13, a13⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs12⟩ : ∃ z, exactMul2kp1KBCCnt 132 1 (K.k12.map (fun e => (e.pos, e.bsz))) (a13 - 2) = z := ⟨_, rfl⟩; rw [hs12] at hok ⊢; rcases _r with ⟨ok12, c12, a12⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs11⟩ : ∃ z, subKBCRevCnt 134 135 (K.k11.map (fun e => (e.pos, e.bsz))) false false (a12 - 2 - 1) = z := ⟨_, rfl⟩; rw [hs11] at hok ⊢; rcases _r with ⟨ok11, c11, a11⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs10⟩ : ∃ z, addKBCRevCnt 134 134 (K.k10.map (fun e => (e.pos, e.bsz))) false false (a11 + 1) = z := ⟨_, rfl⟩; rw [hs10] at hok ⊢; rcases _r with ⟨ok10, c10, a10⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs09⟩ : ∃ z, subKBCRevCnt 128 136 (K.k09.map (fun e => (e.pos, e.bsz))) false false (a10 - 2 - 3) = z := ⟨_, rfl⟩; rw [hs09] at hok ⊢; rcases _r with ⟨ok09, c09, a09⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs08⟩ : ∃ z, subKBCRevCnt 128 130 (K.k08.map (fun e => (e.pos, e.bsz))) false false (3 + a09 - 1) = z := ⟨_, rfl⟩; rw [hs08] at hok ⊢; rcases _r with ⟨ok08, c08, a08⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs07⟩ : ∃ z, subKBCRevCnt 131 134 (K.k07.map (fun e => (e.pos, e.bsz))) false false (a08 + 1) = z := ⟨_, rfl⟩; rw [hs07] at hok ⊢; rcases _r with ⟨ok07, c07, a07⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs06⟩ : ∃ z, subKBCRevCnt 131 132 (K.k06.map (fun e => (e.pos, e.bsz))) false false (a07 - 1) = z := ⟨_, rfl⟩; rw [hs06] at hok ⊢; rcases _r with ⟨ok06, c06, a06⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs05⟩ : ∃ z, subKBCRevCnt 132 132 (K.k05.map (fun e => (e.pos, e.bsz))) false false (a06) = z := ⟨_, rfl⟩; rw [hs05] at hok ⊢; rcases _r with ⟨ok05, c05, a05⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs04⟩ : ∃ z, subKBCRevCnt 128 132 (K.k04.map (fun e => (e.pos, e.bsz))) false false (a05 - 1) = z := ⟨_, rfl⟩; rw [hs04] at hok ⊢; rcases _r with ⟨ok04, c04, a04⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs03⟩ : ∃ z, subKBCRevCnt 128 132 (K.k03.map (fun e => (e.pos, e.bsz))) false false (a04 + 1 - 3) = z := ⟨_, rfl⟩; rw [hs03] at hok ⊢; rcases _r with ⟨ok03, c03, a03⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs02⟩ : ∃ z, rsubKBCRevCnt 136 136 (K.k02.map (fun e => (e.pos, e.bsz))) (3 + a03 - 2) = z := ⟨_, rfl⟩; rw [hs02] at hok ⊢; rcases _r with ⟨ok02, c02, a02⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hs01⟩ : ∃ z, rsubKBCRevCnt 132 132 (K.k01.map (fun e => (e.pos, e.bsz))) (a02 + 1 - 1) = z := ⟨_, rfl⟩; rw [hs01] at hok ⊢; rcases _r with ⟨ok01, c01, a01⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  simp only [Bool.and_eq_true] at hok
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨okc0, okc1⟩, ok21⟩, okc3⟩, ok20⟩, okc5⟩, okc6⟩, ok19⟩, ok18⟩, okc9⟩, ok17⟩, okc11⟩, ok16⟩, okc13⟩, okc14⟩, okc15⟩, ok15⟩, okc17⟩, ok14⟩, okc19⟩, ok13⟩, okc21⟩, ok12⟩, okc23⟩, okc24⟩, ok11⟩, ok10⟩, okc27⟩, okc28⟩, ok09⟩, okc30⟩, ok08⟩, ok07⟩, okc33⟩, ok06⟩, ok05⟩, okc36⟩, ok04⟩, okc38⟩, ok03⟩, okc40⟩, ok02⟩, okc42⟩, ok01⟩ := hok
+  obtain ⟨hlen_r0Hi, hlen_c1Hi, hlen_c2, hlen_c3, hlen_c4, hlen_c5Hi, hlen_r6Hi⟩ := hI
+  unfold toom4InterpRevL2 exactMul3KBC exactMul9KBC exactMul15KBC
+  dsimp (config := { etaStruct := .none }) only
+  have hInv_pool : ∀ w, I.r0Hi.count w + I.c1Hi.count w + I.c2.count w + I.c3.count w + I.c4.count w + I.c5Hi.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + (K.k09.map BankEntry.kc).count w + (K.k10.map BankEntry.kc).count w + (K.k11.map BankEntry.kc).count w + (K.k12.map BankEntry.kc).count w + (K.k13.map BankEntry.kc).count w + (K.k14.map BankEntry.kc).count w + (K.k15.map BankEntry.kc).count w + (K.k16.map BankEntry.kc).count w + (K.k17.map BankEntry.kc).count w + (K.k18.map BankEntry.kc).count w + (K.k19.map BankEntry.kc).count w + (K.k20.map BankEntry.kc).count w + (K.k21.map BankEntry.kc).count w + pool.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    simp only [W4_Toom4_Square.interpRegsWires, interpKeptWiresL2, keptWires, List.count_append]; (clear * -; omega)
+  -- rev21
+  have hq_p1 := W4_Toom4_Square.lshiftAlloc_spec I.c1Hi 1 pool (of_decide_eq_true okc0)
+  rcases he : lshiftAlloc I.c1Hi 1 pool with ⟨r4_1, p1⟩; rw [he] at hq_p1; dsimp (config := { etaStruct := .none }) only at hq_p1 ⊢; clear he
+  have hlen_r4_1 : r4_1.length = 129 := by (have _h := hq_p1.1; revert _h; (have _h := hlen_c1Hi; revert _h; (clear * -; intros; omega)))
+  have hpl_p1 : p1.length = pool.length - 1 := by (have _h := hq_p1.2.1; revert _h; (clear * -; intros; omega))
+  have hInv_p1 : ∀ w, I.r0Hi.count w + r4_1.count w + I.c2.count w + I.c3.count w + I.c4.count w + I.c5Hi.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + (K.k09.map BankEntry.kc).count w + (K.k10.map BankEntry.kc).count w + (K.k11.map BankEntry.kc).count w + (K.k12.map BankEntry.kc).count w + (K.k13.map BankEntry.kc).count w + (K.k14.map BankEntry.kc).count w + (K.k15.map BankEntry.kc).count w + (K.k16.map BankEntry.kc).count w + (K.k17.map BankEntry.kc).count w + (K.k18.map BankEntry.kc).count w + (K.k19.map BankEntry.kc).count w + (K.k20.map BankEntry.kc).count w + (K.k21.map BankEntry.kc).count w + p1.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_pool w; revert _h; (have _h := hq_p1.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_pool
+  have hq_p2 := W4_Toom4_Square.grow_spec r4_1 5 p1 (by rw [hpl_p1]; exact of_decide_eq_true okc1)
+  rcases he : grow r4_1 5 p1 with ⟨r4_2, p2⟩; rw [he] at hq_p2; dsimp (config := { etaStruct := .none }) only at hq_p2 ⊢; clear he
+  have hlen_r4_2 : r4_2.length = 134 := by (have _h := hq_p2.1; revert _h; (have _h := hlen_r4_1; revert _h; (clear * -; intros; omega)))
+  have hpl_p2 : p2.length = pool.length - 1 - 5 := by (have _h := hq_p2.2.1; revert _h; (have _h := hpl_p1; revert _h; (clear * -; intros; omega)))
+  have hInv_p2 : ∀ w, I.r0Hi.count w + r4_2.count w + I.c2.count w + I.c3.count w + I.c4.count w + I.c5Hi.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + (K.k09.map BankEntry.kc).count w + (K.k10.map BankEntry.kc).count w + (K.k11.map BankEntry.kc).count w + (K.k12.map BankEntry.kc).count w + (K.k13.map BankEntry.kc).count w + (K.k14.map BankEntry.kc).count w + (K.k15.map BankEntry.kc).count w + (K.k16.map BankEntry.kc).count w + (K.k17.map BankEntry.kc).count w + (K.k18.map BankEntry.kc).count w + (K.k19.map BankEntry.kc).count w + (K.k20.map BankEntry.kc).count w + (K.k21.map BankEntry.kc).count w + p2.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p1 w; revert _h; (have _h := hq_p2.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p1
+  have hdst21 : (r4_2.drop 5).length = 129 := by simp [hlen_r4_2]
+  have h21 := subKBCRev_stat I.c5Hi (r4_2.drop 5) K.k21 none none p2
+    (hctx.of_count_le fun w => by (have _h := hInv_p2 w; revert _h; (have _h := W4_Toom4_Square.count_drop_le r4_2 5 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))
+    (by rw [hlen_c5Hi, hdst21, hpl_p2, Option.isSome_none, hs21]; exact ok21)
+  rcases he : subKBCRev I.c5Hi (r4_2.drop 5) K.k21 none none p2 with ⟨q21, p3⟩
+  rw [he, hlen_c5Hi, hdst21, Option.isSome_none, hpl_p2, hs21] at h21; dsimp (config := { etaStruct := .none }) only at h21 ⊢; clear he
+  have hP21 := h21.1
+  have hpl_p3 : p3.length = a21 := by (have _h := h21.2.1; revert _h; (clear * -; intros; omega))
+  have hInv_p3 : ∀ w, I.r0Hi.count w + r4_2.count w + I.c2.count w + I.c3.count w + I.c4.count w + I.c5Hi.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + (K.k09.map BankEntry.kc).count w + (K.k10.map BankEntry.kc).count w + (K.k11.map BankEntry.kc).count w + (K.k12.map BankEntry.kc).count w + (K.k13.map BankEntry.kc).count w + (K.k14.map BankEntry.kc).count w + (K.k15.map BankEntry.kc).count w + (K.k16.map BankEntry.kc).count w + (K.k17.map BankEntry.kc).count w + (K.k18.map BankEntry.kc).count w + (K.k19.map BankEntry.kc).count w + (K.k20.map BankEntry.kc).count w + p3.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p2 w; revert _h; (have _h := h21.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p2
+  clear h21
+  -- rev20
+  have hq_p4 := W4_Toom4_Square.grow_spec I.c5Hi 4 p3 (by rw [hpl_p3]; exact of_decide_eq_true okc3)
+  rcases he : grow I.c5Hi 4 p3 with ⟨r5_1, p4⟩; rw [he] at hq_p4; dsimp (config := { etaStruct := .none }) only at hq_p4 ⊢; clear he
+  have hlen_r5_1 : r5_1.length = 132 := by (have _h := hq_p4.1; revert _h; (have _h := hlen_c5Hi; revert _h; (clear * -; intros; omega)))
+  have hpl_p4 : p4.length = a21 - 4 := by (have _h := hq_p4.2.1; revert _h; (have _h := hpl_p3; revert _h; (clear * -; intros; omega)))
+  have hInv_p4 : ∀ w, I.r0Hi.count w + r4_2.count w + I.c2.count w + I.c3.count w + I.c4.count w + r5_1.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + (K.k09.map BankEntry.kc).count w + (K.k10.map BankEntry.kc).count w + (K.k11.map BankEntry.kc).count w + (K.k12.map BankEntry.kc).count w + (K.k13.map BankEntry.kc).count w + (K.k14.map BankEntry.kc).count w + (K.k15.map BankEntry.kc).count w + (K.k16.map BankEntry.kc).count w + (K.k17.map BankEntry.kc).count w + (K.k18.map BankEntry.kc).count w + (K.k19.map BankEntry.kc).count w + (K.k20.map BankEntry.kc).count w + p4.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p3 w; revert _h; (have _h := hq_p4.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p3
+  have h20 := exactMul2km1KBC_stat r5_1 4 K.k20 p4
+    (hctx.of_count_le fun w => by (have _h := hInv_p4 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by (clear * -; omega)) (by rw [hlen_r5_1, hpl_p4, hs20]; exact ok20)
+  rcases he : exactMul2km1KBC r5_1 4 K.k20 p4 with ⟨q20, p5⟩
+  rw [he, hlen_r5_1, hpl_p4, hs20] at h20; dsimp (config := { etaStruct := .none }) only at h20 ⊢; clear he
+  have hP20 := h20.1
+  have hpl_p5 : p5.length = a20 := by (have _h := h20.2.1; revert _h; (clear * -; intros; omega))
+  have hInv_p5 : ∀ w, I.r0Hi.count w + r4_2.count w + I.c2.count w + I.c3.count w + I.c4.count w + r5_1.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + (K.k09.map BankEntry.kc).count w + (K.k10.map BankEntry.kc).count w + (K.k11.map BankEntry.kc).count w + (K.k12.map BankEntry.kc).count w + (K.k13.map BankEntry.kc).count w + (K.k14.map BankEntry.kc).count w + (K.k15.map BankEntry.kc).count w + (K.k16.map BankEntry.kc).count w + (K.k17.map BankEntry.kc).count w + (K.k18.map BankEntry.kc).count w + (K.k19.map BankEntry.kc).count w + p5.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p4 w; revert _h; (have _h := h20.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p4
+  clear h20
+  -- rev19
+  have hq_p6 := W4_Toom4_Square.grow_spec r5_1 1 p5 (by rw [hpl_p5]; exact of_decide_eq_true okc5)
+  rcases he : grow r5_1 1 p5 with ⟨r5_2, p6⟩; rw [he] at hq_p6; dsimp (config := { etaStruct := .none }) only at hq_p6 ⊢; clear he
+  have hlen_r5_2 : r5_2.length = 133 := by (have _h := hq_p6.1; revert _h; (have _h := hlen_r5_1; revert _h; (clear * -; intros; omega)))
+  have hpl_p6 : p6.length = a20 - 1 := by (have _h := hq_p6.2.1; revert _h; (have _h := hpl_p5; revert _h; (clear * -; intros; omega)))
+  have hInv_p6 : ∀ w, I.r0Hi.count w + r4_2.count w + I.c2.count w + I.c3.count w + I.c4.count w + r5_2.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + (K.k09.map BankEntry.kc).count w + (K.k10.map BankEntry.kc).count w + (K.k11.map BankEntry.kc).count w + (K.k12.map BankEntry.kc).count w + (K.k13.map BankEntry.kc).count w + (K.k14.map BankEntry.kc).count w + (K.k15.map BankEntry.kc).count w + (K.k16.map BankEntry.kc).count w + (K.k17.map BankEntry.kc).count w + (K.k18.map BankEntry.kc).count w + (K.k19.map BankEntry.kc).count w + p6.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p5 w; revert _h; (have _h := hq_p6.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p5
+  have hq_p7 := W4_Toom4_Square.lshiftAlloc_spec r5_2 1 p6 (by rw [hpl_p6]; exact of_decide_eq_true okc6)
+  rcases he : lshiftAlloc r5_2 1 p6 with ⟨r5_3, p7⟩; rw [he] at hq_p7; dsimp (config := { etaStruct := .none }) only at hq_p7 ⊢; clear he
+  have hlen_r5_3 : r5_3.length = 134 := by (have _h := hq_p7.1; revert _h; (have _h := hlen_r5_2; revert _h; (clear * -; intros; omega)))
+  have hpl_p7 : p7.length = a20 - 1 - 1 := by (have _h := hq_p7.2.1; revert _h; (have _h := hpl_p6; revert _h; (clear * -; intros; omega)))
+  have hInv_p7 : ∀ w, I.r0Hi.count w + r4_2.count w + I.c2.count w + I.c3.count w + I.c4.count w + r5_3.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + (K.k09.map BankEntry.kc).count w + (K.k10.map BankEntry.kc).count w + (K.k11.map BankEntry.kc).count w + (K.k12.map BankEntry.kc).count w + (K.k13.map BankEntry.kc).count w + (K.k14.map BankEntry.kc).count w + (K.k15.map BankEntry.kc).count w + (K.k16.map BankEntry.kc).count w + (K.k17.map BankEntry.kc).count w + (K.k18.map BankEntry.kc).count w + (K.k19.map BankEntry.kc).count w + p7.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p6 w; revert _h; (have _h := hq_p7.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p6
+  have h19 := rsubKBCRev_stat r4_2 r5_3 K.k19 p7
+    (hctx.of_count_le fun w => by (have _h := hInv_p7 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by rw [hlen_r4_2, hlen_r5_3, hpl_p7, hs19]; exact ok19)
+  rcases he : rsubKBCRev r4_2 r5_3 K.k19 p7 with ⟨q19, p8⟩
+  rw [he, hlen_r4_2, hlen_r5_3, hpl_p7, hs19] at h19; dsimp (config := { etaStruct := .none }) only at h19 ⊢; clear he
+  have hP19 := h19.1
+  have hpl_p8 : p8.length = a19 := by (have _h := h19.2.1; revert _h; (clear * -; intros; omega))
+  have hInv_p8 : ∀ w, I.r0Hi.count w + r4_2.count w + I.c2.count w + I.c3.count w + I.c4.count w + r5_3.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + (K.k09.map BankEntry.kc).count w + (K.k10.map BankEntry.kc).count w + (K.k11.map BankEntry.kc).count w + (K.k12.map BankEntry.kc).count w + (K.k13.map BankEntry.kc).count w + (K.k14.map BankEntry.kc).count w + (K.k15.map BankEntry.kc).count w + (K.k16.map BankEntry.kc).count w + (K.k17.map BankEntry.kc).count w + (K.k18.map BankEntry.kc).count w + p8.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p7 w; revert _h; (have _h := h19.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p7
+  clear h19
+  have hq_p9 := W4_Toom4_Square.shrinkTop_spec r5_3 4 p8 (by (have _h := hlen_r5_3; revert _h; (clear * -; intros; omega)))
+  rcases he : shrinkTop r5_3 4 p8 with ⟨r5_4, p9⟩; rw [he] at hq_p9; dsimp (config := { etaStruct := .none }) only at hq_p9 ⊢; clear he
+  have hlen_r5_4 : r5_4.length = 130 := by (have _h := hq_p9.1; revert _h; (have _h := hlen_r5_3; revert _h; (clear * -; intros; omega)))
+  have hpl_p9 : p9.length = a19 + 4 := by (have _h := hq_p9.2.1; revert _h; (have _h := hpl_p8; revert _h; (clear * -; intros; omega)))
+  have hInv_p9 : ∀ w, I.r0Hi.count w + r4_2.count w + I.c2.count w + I.c3.count w + I.c4.count w + r5_4.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + (K.k09.map BankEntry.kc).count w + (K.k10.map BankEntry.kc).count w + (K.k11.map BankEntry.kc).count w + (K.k12.map BankEntry.kc).count w + (K.k13.map BankEntry.kc).count w + (K.k14.map BankEntry.kc).count w + (K.k15.map BankEntry.kc).count w + (K.k16.map BankEntry.kc).count w + (K.k17.map BankEntry.kc).count w + (K.k18.map BankEntry.kc).count w + p9.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p8 w; revert _h; (have _h := hq_p9.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p8
+  have hq_p10 := W4_Toom4_Square.rshiftRelease_spec r5_4 1 p9 (by (have _h := hlen_r5_4; revert _h; (clear * -; intros; omega)))
+  rcases he : rshiftRelease r5_4 1 p9 with ⟨r5_5, p10⟩; rw [he] at hq_p10; dsimp (config := { etaStruct := .none }) only at hq_p10 ⊢; clear he
+  have hlen_r5_5 : r5_5.length = 129 := by (have _h := hq_p10.1; revert _h; (have _h := hlen_r5_4; revert _h; (clear * -; intros; omega)))
+  have hpl_p10 : p10.length = a19 + 4 + 1 := by (have _h := hq_p10.2.1; revert _h; (have _h := hpl_p9; revert _h; (clear * -; intros; omega)))
+  have hInv_p10 : ∀ w, I.r0Hi.count w + r4_2.count w + I.c2.count w + I.c3.count w + I.c4.count w + r5_5.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + (K.k09.map BankEntry.kc).count w + (K.k10.map BankEntry.kc).count w + (K.k11.map BankEntry.kc).count w + (K.k12.map BankEntry.kc).count w + (K.k13.map BankEntry.kc).count w + (K.k14.map BankEntry.kc).count w + (K.k15.map BankEntry.kc).count w + (K.k16.map BankEntry.kc).count w + (K.k17.map BankEntry.kc).count w + (K.k18.map BankEntry.kc).count w + p10.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p9 w; revert _h; (have _h := hq_p10.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p9
+  -- rev18
+  have hdst18 : (r4_2.drop 2).length = 132 := by simp [hlen_r4_2]
+  have h18 := subKBCRev_stat I.c3 (r4_2.drop 2) K.k18 none none p10
+    (hctx.of_count_le fun w => by (have _h := hInv_p10 w; revert _h; (have _h := W4_Toom4_Square.count_drop_le r4_2 2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))
+    (by rw [hlen_c3, hdst18, hpl_p10, Option.isSome_none, hs18]; exact ok18)
+  rcases he : subKBCRev I.c3 (r4_2.drop 2) K.k18 none none p10 with ⟨q18, p11⟩
+  rw [he, hlen_c3, hdst18, Option.isSome_none, hpl_p10, hs18] at h18; dsimp (config := { etaStruct := .none }) only at h18 ⊢; clear he
+  have hP18 := h18.1
+  have hpl_p11 : p11.length = a18 := by (have _h := h18.2.1; revert _h; (clear * -; intros; omega))
+  have hInv_p11 : ∀ w, I.r0Hi.count w + r4_2.count w + I.c2.count w + I.c3.count w + I.c4.count w + r5_5.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + (K.k09.map BankEntry.kc).count w + (K.k10.map BankEntry.kc).count w + (K.k11.map BankEntry.kc).count w + (K.k12.map BankEntry.kc).count w + (K.k13.map BankEntry.kc).count w + (K.k14.map BankEntry.kc).count w + (K.k15.map BankEntry.kc).count w + (K.k16.map BankEntry.kc).count w + (K.k17.map BankEntry.kc).count w + p11.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p10 w; revert _h; (have _h := h18.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p10
+  clear h18
+  -- rev17
+  have hq_p12 := W4_Toom4_Square.grow_spec I.c3 1 p11 (by rw [hpl_p11]; exact of_decide_eq_true okc9)
+  rcases he : grow I.c3 1 p11 with ⟨r2_1, p12⟩; rw [he] at hq_p12; dsimp (config := { etaStruct := .none }) only at hq_p12 ⊢; clear he
+  have hlen_r2_1 : r2_1.length = 131 := by (have _h := hq_p12.1; revert _h; (have _h := hlen_c3; revert _h; (clear * -; intros; omega)))
+  have hpl_p12 : p12.length = a18 - 1 := by (have _h := hq_p12.2.1; revert _h; (have _h := hpl_p11; revert _h; (clear * -; intros; omega)))
+  have hInv_p12 : ∀ w, I.r0Hi.count w + r4_2.count w + I.c2.count w + r2_1.count w + I.c4.count w + r5_5.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + (K.k09.map BankEntry.kc).count w + (K.k10.map BankEntry.kc).count w + (K.k11.map BankEntry.kc).count w + (K.k12.map BankEntry.kc).count w + (K.k13.map BankEntry.kc).count w + (K.k14.map BankEntry.kc).count w + (K.k15.map BankEntry.kc).count w + (K.k16.map BankEntry.kc).count w + (K.k17.map BankEntry.kc).count w + p12.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p11 w; revert _h; (have _h := hq_p12.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p11
+  have hdst17 : (r2_1.drop 1).length = 130 := by simp [hlen_r2_1]
+  have h17 := subKBCRev_stat r5_5 (r2_1.drop 1) K.k17 none none p12
+    (hctx.of_count_le fun w => by (have _h := hInv_p12 w; revert _h; (have _h := W4_Toom4_Square.count_drop_le r2_1 1 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))
+    (by rw [hlen_r5_5, hdst17, hpl_p12, Option.isSome_none, hs17]; exact ok17)
+  rcases he : subKBCRev r5_5 (r2_1.drop 1) K.k17 none none p12 with ⟨q17, p13⟩
+  rw [he, hlen_r5_5, hdst17, Option.isSome_none, hpl_p12, hs17] at h17; dsimp (config := { etaStruct := .none }) only at h17 ⊢; clear he
+  have hP17 := h17.1
+  have hpl_p13 : p13.length = a17 := by (have _h := h17.2.1; revert _h; (clear * -; intros; omega))
+  have hInv_p13 : ∀ w, I.r0Hi.count w + r4_2.count w + I.c2.count w + r2_1.count w + I.c4.count w + r5_5.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + (K.k09.map BankEntry.kc).count w + (K.k10.map BankEntry.kc).count w + (K.k11.map BankEntry.kc).count w + (K.k12.map BankEntry.kc).count w + (K.k13.map BankEntry.kc).count w + (K.k14.map BankEntry.kc).count w + (K.k15.map BankEntry.kc).count w + (K.k16.map BankEntry.kc).count w + p13.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p12 w; revert _h; (have _h := h17.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p12
+  clear h17
+  -- rev16
+  have hq_p14 := W4_Toom4_Square.grow_spec r5_5 4 p13 (by rw [hpl_p13]; exact of_decide_eq_true okc11)
+  rcases he : grow r5_5 4 p13 with ⟨r5_6, p14⟩; rw [he] at hq_p14; dsimp (config := { etaStruct := .none }) only at hq_p14 ⊢; clear he
+  have hlen_r5_6 : r5_6.length = 133 := by (have _h := hq_p14.1; revert _h; (have _h := hlen_r5_5; revert _h; (clear * -; intros; omega)))
+  have hpl_p14 : p14.length = a17 - 4 := by (have _h := hq_p14.2.1; revert _h; (have _h := hpl_p13; revert _h; (clear * -; intros; omega)))
+  have hInv_p14 : ∀ w, I.r0Hi.count w + r4_2.count w + I.c2.count w + r2_1.count w + I.c4.count w + r5_6.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + (K.k09.map BankEntry.kc).count w + (K.k10.map BankEntry.kc).count w + (K.k11.map BankEntry.kc).count w + (K.k12.map BankEntry.kc).count w + (K.k13.map BankEntry.kc).count w + (K.k14.map BankEntry.kc).count w + (K.k15.map BankEntry.kc).count w + (K.k16.map BankEntry.kc).count w + p14.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p13 w; revert _h; (have _h := hq_p14.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p13
+  have h16 := exactMul2kp1KBC_stat r5_6 3 K.k16 p14
+    (hctx.of_count_le fun w => by (have _h := hInv_p14 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by (clear * -; omega)) (by rw [hlen_r5_6, hpl_p14, hs16]; exact ok16)
+  rcases he : exactMul2kp1KBC r5_6 3 K.k16 p14 with ⟨q16, p15⟩
+  rw [he, hlen_r5_6, hpl_p14, hs16] at h16; dsimp (config := { etaStruct := .none }) only at h16 ⊢; clear he
+  have hP16 := h16.1
+  have hpl_p15 : p15.length = a16 := by (have _h := h16.2.1; revert _h; (clear * -; intros; omega))
+  have hInv_p15 : ∀ w, I.r0Hi.count w + r4_2.count w + I.c2.count w + r2_1.count w + I.c4.count w + r5_6.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + (K.k09.map BankEntry.kc).count w + (K.k10.map BankEntry.kc).count w + (K.k11.map BankEntry.kc).count w + (K.k12.map BankEntry.kc).count w + (K.k13.map BankEntry.kc).count w + (K.k14.map BankEntry.kc).count w + (K.k15.map BankEntry.kc).count w + p15.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p14 w; revert _h; (have _h := h16.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p14
+  clear h16
+  -- rev15
+  have hq_p16 := W4_Toom4_Square.grow_spec r5_6 1 p15 (by rw [hpl_p15]; exact of_decide_eq_true okc13)
+  rcases he : grow r5_6 1 p15 with ⟨r5_7, p16⟩; rw [he] at hq_p16; dsimp (config := { etaStruct := .none }) only at hq_p16 ⊢; clear he
+  have hlen_r5_7 : r5_7.length = 134 := by (have _h := hq_p16.1; revert _h; (have _h := hlen_r5_6; revert _h; (clear * -; intros; omega)))
+  have hpl_p16 : p16.length = a16 - 1 := by (have _h := hq_p16.2.1; revert _h; (have _h := hpl_p15; revert _h; (clear * -; intros; omega)))
+  have hInv_p16 : ∀ w, I.r0Hi.count w + r4_2.count w + I.c2.count w + r2_1.count w + I.c4.count w + r5_7.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + (K.k09.map BankEntry.kc).count w + (K.k10.map BankEntry.kc).count w + (K.k11.map BankEntry.kc).count w + (K.k12.map BankEntry.kc).count w + (K.k13.map BankEntry.kc).count w + (K.k14.map BankEntry.kc).count w + (K.k15.map BankEntry.kc).count w + p16.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p15 w; revert _h; (have _h := hq_p16.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p15
+  have hq_p17 := W4_Toom4_Square.lshiftAlloc_spec r5_7 2 p16 (by rw [hpl_p16]; exact of_decide_eq_true okc14)
+  rcases he : lshiftAlloc r5_7 2 p16 with ⟨r5_8, p17⟩; rw [he] at hq_p17; dsimp (config := { etaStruct := .none }) only at hq_p17 ⊢; clear he
+  have hlen_r5_8 : r5_8.length = 136 := by (have _h := hq_p17.1; revert _h; (have _h := hlen_r5_7; revert _h; (clear * -; intros; omega)))
+  have hpl_p17 : p17.length = a16 - 1 - 2 := by (have _h := hq_p17.2.1; revert _h; (have _h := hpl_p16; revert _h; (clear * -; intros; omega)))
+  have hInv_p17 : ∀ w, I.r0Hi.count w + r4_2.count w + I.c2.count w + r2_1.count w + I.c4.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + (K.k09.map BankEntry.kc).count w + (K.k10.map BankEntry.kc).count w + (K.k11.map BankEntry.kc).count w + (K.k12.map BankEntry.kc).count w + (K.k13.map BankEntry.kc).count w + (K.k14.map BankEntry.kc).count w + (K.k15.map BankEntry.kc).count w + p17.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p16 w; revert _h; (have _h := hq_p17.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p16
+  have hq_p18 := W4_Toom4_Square.alloc3_spec p17 (by rw [hpl_p17]; exact of_decide_eq_true okc15)
+  rcases he : alloc3 p17 with ⟨w1, z1, z2, p18⟩; rw [he] at hq_p18; dsimp (config := { etaStruct := .none }) only at hq_p18 ⊢; clear he
+  have hpl_p18 : p18.length = a16 - 1 - 2 - 3 := by (have _h := hq_p18.1; revert _h; (have _h := hpl_p17; revert _h; (clear * -; intros; omega)))
+  have hInv_p18 : ∀ w, I.r0Hi.count w + r4_2.count w + I.c2.count w + r2_1.count w + I.c4.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + (K.k09.map BankEntry.kc).count w + (K.k10.map BankEntry.kc).count w + (K.k11.map BankEntry.kc).count w + (K.k12.map BankEntry.kc).count w + (K.k13.map BankEntry.kc).count w + (K.k14.map BankEntry.kc).count w + (K.k15.map BankEntry.kc).count w + [w1, z1, z2].count w + p18.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p17 w; revert _h; (have _h := hq_p18.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p17
+  have hsrc15 : (w1 :: z1 :: z2 :: I.r0Hi).length = 128 := by simp [hlen_r0Hi]
+  have hdst15 : (r5_8.drop 6).length = 130 := by simp [hlen_r5_8]
+  have h15 := subKBCRev_stat (w1 :: z1 :: z2 :: I.r0Hi) (r5_8.drop 6) K.k15 none none p18
+    (hctx.of_count_le fun w => by (have _h := hInv_p18 w; revert _h; (have _h := W4_Toom4_Square.count_drop_le r5_8 6 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))
+    (by rw [hsrc15, hdst15, hpl_p18, Option.isSome_none, hs15]; exact ok15)
+  rcases he : subKBCRev (w1 :: z1 :: z2 :: I.r0Hi) (r5_8.drop 6) K.k15 none none p18 with ⟨q15b, p19⟩
+  rw [he, hsrc15, hdst15, Option.isSome_none, hpl_p18, hs15] at h15; dsimp (config := { etaStruct := .none }) only at h15 ⊢; clear he
+  have hX15 := ProgStat.X (a := w1) (hctx.mem_of_count_le fun w => by (have _h := hInv_p18 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hP15 := ProgStat.append (ProgStat.append hX15 h15.1) hX15
+  have hpl_p19 : p19.length = a15 := by (have _h := h15.2.1; revert _h; (clear * -; intros; omega))
+  have hInv_p19 : ∀ w, I.r0Hi.count w + r4_2.count w + I.c2.count w + r2_1.count w + I.c4.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + (K.k09.map BankEntry.kc).count w + (K.k10.map BankEntry.kc).count w + (K.k11.map BankEntry.kc).count w + (K.k12.map BankEntry.kc).count w + (K.k13.map BankEntry.kc).count w + (K.k14.map BankEntry.kc).count w + [w1, z1, z2].count w + p19.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p18 w; revert _h; (have _h := h15.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p18
+  clear h15
+  have hq_p20 := W4_Toom4_Square.release_spec [w1, z1, z2] p19
+  obtain ⟨p20, he⟩ : ∃ z, release [w1, z1, z2] p19 = z := ⟨_, rfl⟩; rw [he] at hq_p20 ⊢; clear he
+  have hpl_p20 : p20.length = 3 + a15 := by rw [hq_p20.1, hpl_p19]; rfl
+  have hInv_p20 : ∀ w, I.r0Hi.count w + r4_2.count w + I.c2.count w + r2_1.count w + I.c4.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + (K.k09.map BankEntry.kc).count w + (K.k10.map BankEntry.kc).count w + (K.k11.map BankEntry.kc).count w + (K.k12.map BankEntry.kc).count w + (K.k13.map BankEntry.kc).count w + (K.k14.map BankEntry.kc).count w + p20.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p19 w; revert _h; (have _h := hq_p20.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p19
+  -- rev14
+  have hq_p21 := W4_Toom4_Square.alloc1_spec p20 (by rw [hpl_p20]; exact of_decide_eq_true okc17)
+  rcases he : alloc1 p20 with ⟨z3, p21⟩; rw [he] at hq_p21; dsimp (config := { etaStruct := .none }) only at hq_p21 ⊢; clear he
+  have hpl_p21 : p21.length = 3 + a15 - 1 := by (have _h := hq_p21.1; revert _h; (have _h := hpl_p20; revert _h; (clear * -; intros; omega)))
+  have hInv_p21 : ∀ w, I.r0Hi.count w + r4_2.count w + I.c2.count w + r2_1.count w + I.c4.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + (K.k09.map BankEntry.kc).count w + (K.k10.map BankEntry.kc).count w + (K.k11.map BankEntry.kc).count w + (K.k12.map BankEntry.kc).count w + (K.k13.map BankEntry.kc).count w + (K.k14.map BankEntry.kc).count w + [z3].count w + p21.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p20 w; revert _h; (have _h := hq_p21.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p20
+  have hsrc14 : (y3_0 :: z3 :: I.r6Hi).length = 128 := by simp [hlen_r6Hi]
+  have h14 := subKBCRev_stat (y3_0 :: z3 :: I.r6Hi) r5_8 K.k14 none none p21
+    (hctx.of_count_le fun w => by (have _h := hInv_p21 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by rw [hsrc14, hlen_r5_8, hpl_p21, Option.isSome_none, hs14]; exact ok14)
+  rcases he : subKBCRev (y3_0 :: z3 :: I.r6Hi) r5_8 K.k14 none none p21 with ⟨q14, p22⟩
+  rw [he, hsrc14, hlen_r5_8, Option.isSome_none, hpl_p21, hs14] at h14; dsimp (config := { etaStruct := .none }) only at h14 ⊢; clear he
+  have hP14 := h14.1
+  have hpl_p22 : p22.length = a14 := by (have _h := h14.2.1; revert _h; (clear * -; intros; omega))
+  have hInv_p22 : ∀ w, I.r0Hi.count w + r4_2.count w + I.c2.count w + r2_1.count w + I.c4.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + (K.k09.map BankEntry.kc).count w + (K.k10.map BankEntry.kc).count w + (K.k11.map BankEntry.kc).count w + (K.k12.map BankEntry.kc).count w + (K.k13.map BankEntry.kc).count w + [z3].count w + p22.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p21 w; revert _h; (have _h := h14.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p21
+  clear h14
+  have hq_p23 := W4_Toom4_Square.release1_spec z3 p22
+  obtain ⟨p23, he⟩ : ∃ z, release1 z3 p22 = z := ⟨_, rfl⟩; rw [he] at hq_p23 ⊢; clear he
+  have hpl_p23 : p23.length = a14 + 1 := by (have _h := hq_p23.1; revert _h; (have _h := hpl_p22; revert _h; (clear * -; intros; omega)))
+  have hInv_p23 : ∀ w, I.r0Hi.count w + r4_2.count w + I.c2.count w + r2_1.count w + I.c4.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + (K.k09.map BankEntry.kc).count w + (K.k10.map BankEntry.kc).count w + (K.k11.map BankEntry.kc).count w + (K.k12.map BankEntry.kc).count w + (K.k13.map BankEntry.kc).count w + p23.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p22 w; revert _h; (have _h := hq_p23.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p22
+  -- rev13
+  have hq_p24 := W4_Toom4_Square.grow_spec I.c2 1 p23 (by rw [hpl_p23]; exact of_decide_eq_true okc19)
+  rcases he : grow I.c2 1 p23 with ⟨r1_1, p24⟩; rw [he] at hq_p24; dsimp (config := { etaStruct := .none }) only at hq_p24 ⊢; clear he
+  have hlen_r1_1 : r1_1.length = 131 := by (have _h := hq_p24.1; revert _h; (have _h := hlen_c2; revert _h; (clear * -; intros; omega)))
+  have hpl_p24 : p24.length = a14 + 1 - 1 := by (have _h := hq_p24.2.1; revert _h; (have _h := hpl_p23; revert _h; (clear * -; intros; omega)))
+  have hInv_p24 : ∀ w, I.r0Hi.count w + r4_2.count w + r1_1.count w + r2_1.count w + I.c4.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + (K.k09.map BankEntry.kc).count w + (K.k10.map BankEntry.kc).count w + (K.k11.map BankEntry.kc).count w + (K.k12.map BankEntry.kc).count w + (K.k13.map BankEntry.kc).count w + p24.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p23 w; revert _h; (have _h := hq_p24.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p23
+  have h13 := subKBCRev_stat I.c4 r1_1 K.k13 none none p24
+    (hctx.of_count_le fun w => by (have _h := hInv_p24 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by rw [hlen_c4, hlen_r1_1, hpl_p24, Option.isSome_none, hs13]; exact ok13)
+  rcases he : subKBCRev I.c4 r1_1 K.k13 none none p24 with ⟨q13, p25⟩
+  rw [he, hlen_c4, hlen_r1_1, Option.isSome_none, hpl_p24, hs13] at h13; dsimp (config := { etaStruct := .none }) only at h13 ⊢; clear he
+  have hP13 := h13.1
+  have hpl_p25 : p25.length = a13 := by (have _h := h13.2.1; revert _h; (clear * -; intros; omega))
+  have hInv_p25 : ∀ w, I.r0Hi.count w + r4_2.count w + r1_1.count w + r2_1.count w + I.c4.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + (K.k09.map BankEntry.kc).count w + (K.k10.map BankEntry.kc).count w + (K.k11.map BankEntry.kc).count w + (K.k12.map BankEntry.kc).count w + p25.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p24 w; revert _h; (have _h := h13.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p24
+  clear h13
+  -- rev12
+  have hq_p26 := W4_Toom4_Square.grow_spec I.c4 2 p25 (by rw [hpl_p25]; exact of_decide_eq_true okc21)
+  rcases he : grow I.c4 2 p25 with ⟨r3_1, p26⟩; rw [he] at hq_p26; dsimp (config := { etaStruct := .none }) only at hq_p26 ⊢; clear he
+  have hlen_r3_1 : r3_1.length = 132 := by (have _h := hq_p26.1; revert _h; (have _h := hlen_c4; revert _h; (clear * -; intros; omega)))
+  have hpl_p26 : p26.length = a13 - 2 := by (have _h := hq_p26.2.1; revert _h; (have _h := hpl_p25; revert _h; (clear * -; intros; omega)))
+  have hInv_p26 : ∀ w, I.r0Hi.count w + r4_2.count w + r1_1.count w + r2_1.count w + r3_1.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + (K.k09.map BankEntry.kc).count w + (K.k10.map BankEntry.kc).count w + (K.k11.map BankEntry.kc).count w + (K.k12.map BankEntry.kc).count w + p26.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p25 w; revert _h; (have _h := hq_p26.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p25
+  have h12 := exactMul2kp1KBC_stat r3_1 1 K.k12 p26
+    (hctx.of_count_le fun w => by (have _h := hInv_p26 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by (clear * -; omega)) (by rw [hlen_r3_1, hpl_p26, hs12]; exact ok12)
+  rcases he : exactMul2kp1KBC r3_1 1 K.k12 p26 with ⟨q12, p27⟩
+  rw [he, hlen_r3_1, hpl_p26, hs12] at h12; dsimp (config := { etaStruct := .none }) only at h12 ⊢; clear he
+  have hP12 := h12.1
+  have hpl_p27 : p27.length = a12 := by (have _h := h12.2.1; revert _h; (clear * -; intros; omega))
+  have hInv_p27 : ∀ w, I.r0Hi.count w + r4_2.count w + r1_1.count w + r2_1.count w + r3_1.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + (K.k09.map BankEntry.kc).count w + (K.k10.map BankEntry.kc).count w + (K.k11.map BankEntry.kc).count w + p27.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p26 w; revert _h; (have _h := h12.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p26
+  clear h12
+  -- rev11
+  have hq_p28 := W4_Toom4_Square.grow_spec r3_1 2 p27 (by rw [hpl_p27]; exact of_decide_eq_true okc23)
+  rcases he : grow r3_1 2 p27 with ⟨r3_2, p28⟩; rw [he] at hq_p28; dsimp (config := { etaStruct := .none }) only at hq_p28 ⊢; clear he
+  have hlen_r3_2 : r3_2.length = 134 := by (have _h := hq_p28.1; revert _h; (have _h := hlen_r3_1; revert _h; (clear * -; intros; omega)))
+  have hpl_p28 : p28.length = a12 - 2 := by (have _h := hq_p28.2.1; revert _h; (have _h := hpl_p27; revert _h; (clear * -; intros; omega)))
+  have hInv_p28 : ∀ w, I.r0Hi.count w + r4_2.count w + r1_1.count w + r2_1.count w + r3_2.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + (K.k09.map BankEntry.kc).count w + (K.k10.map BankEntry.kc).count w + (K.k11.map BankEntry.kc).count w + p28.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p27 w; revert _h; (have _h := hq_p28.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p27
+  have hq_p29 := W4_Toom4_Square.lshiftAlloc_spec r3_2 1 p28 (by rw [hpl_p28]; exact of_decide_eq_true okc24)
+  rcases he : lshiftAlloc r3_2 1 p28 with ⟨r3_3, p29⟩; rw [he] at hq_p29; dsimp (config := { etaStruct := .none }) only at hq_p29 ⊢; clear he
+  have hlen_r3_3 : r3_3.length = 135 := by (have _h := hq_p29.1; revert _h; (have _h := hlen_r3_2; revert _h; (clear * -; intros; omega)))
+  have hpl_p29 : p29.length = a12 - 2 - 1 := by (have _h := hq_p29.2.1; revert _h; (have _h := hpl_p28; revert _h; (clear * -; intros; omega)))
+  have hInv_p29 : ∀ w, I.r0Hi.count w + r4_2.count w + r1_1.count w + r2_1.count w + r3_3.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + (K.k09.map BankEntry.kc).count w + (K.k10.map BankEntry.kc).count w + (K.k11.map BankEntry.kc).count w + p29.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p28 w; revert _h; (have _h := hq_p29.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p28
+  have h11 := subKBCRev_stat r4_2 r3_3 K.k11 none none p29
+    (hctx.of_count_le fun w => by (have _h := hInv_p29 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by rw [hlen_r4_2, hlen_r3_3, hpl_p29, Option.isSome_none, hs11]; exact ok11)
+  rcases he : subKBCRev r4_2 r3_3 K.k11 none none p29 with ⟨q11, p30⟩
+  rw [he, hlen_r4_2, hlen_r3_3, Option.isSome_none, hpl_p29, hs11] at h11; dsimp (config := { etaStruct := .none }) only at h11 ⊢; clear he
+  have hP11 := h11.1
+  have hpl_p30 : p30.length = a11 := by (have _h := h11.2.1; revert _h; (clear * -; intros; omega))
+  have hInv_p30 : ∀ w, I.r0Hi.count w + r4_2.count w + r1_1.count w + r2_1.count w + r3_3.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + (K.k09.map BankEntry.kc).count w + (K.k10.map BankEntry.kc).count w + p30.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p29 w; revert _h; (have _h := h11.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p29
+  clear h11
+  have hq_p31 := W4_Toom4_Square.rshiftRelease_spec r3_3 1 p30 (by (have _h := hlen_r3_3; revert _h; (clear * -; intros; omega)))
+  rcases he : rshiftRelease r3_3 1 p30 with ⟨r3_4, p31⟩; rw [he] at hq_p31; dsimp (config := { etaStruct := .none }) only at hq_p31 ⊢; clear he
+  have hlen_r3_4 : r3_4.length = 134 := by (have _h := hq_p31.1; revert _h; (have _h := hlen_r3_3; revert _h; (clear * -; intros; omega)))
+  have hpl_p31 : p31.length = a11 + 1 := by (have _h := hq_p31.2.1; revert _h; (have _h := hpl_p30; revert _h; (clear * -; intros; omega)))
+  have hInv_p31 : ∀ w, I.r0Hi.count w + r4_2.count w + r1_1.count w + r2_1.count w + r3_4.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + (K.k09.map BankEntry.kc).count w + (K.k10.map BankEntry.kc).count w + p31.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p30 w; revert _h; (have _h := hq_p31.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p30
+  -- rev10
+  have hdst10 : (r5_8.drop 2).length = 134 := by simp [hlen_r5_8]
+  have h10 := addKBCRev_stat r3_4 (r5_8.drop 2) K.k10 none none p31
+    (hctx.of_count_le fun w => by (have _h := hInv_p31 w; revert _h; (have _h := W4_Toom4_Square.count_drop_le r5_8 2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))
+    (by rw [hlen_r3_4, hdst10, hpl_p31, Option.isSome_none, hs10]; exact ok10)
+  rcases he : addKBCRev r3_4 (r5_8.drop 2) K.k10 none none p31 with ⟨q10, p32⟩
+  rw [he, hlen_r3_4, hdst10, Option.isSome_none, hpl_p31, hs10] at h10; dsimp (config := { etaStruct := .none }) only at h10 ⊢; clear he
+  have hP10 := h10.1
+  have hpl_p32 : p32.length = a10 := by (have _h := h10.2.1; revert _h; (clear * -; intros; omega))
+  have hInv_p32 : ∀ w, I.r0Hi.count w + r4_2.count w + r1_1.count w + r2_1.count w + r3_4.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + (K.k09.map BankEntry.kc).count w + p32.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p31 w; revert _h; (have _h := h10.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p31
+  clear h10
+  -- rev09
+  have hq_p33 := W4_Toom4_Square.lshiftAlloc_spec r3_4 2 p32 (by rw [hpl_p32]; exact of_decide_eq_true okc27)
+  rcases he : lshiftAlloc r3_4 2 p32 with ⟨r3_5, p33⟩; rw [he] at hq_p33; dsimp (config := { etaStruct := .none }) only at hq_p33 ⊢; clear he
+  have hlen_r3_5 : r3_5.length = 136 := by (have _h := hq_p33.1; revert _h; (have _h := hlen_r3_4; revert _h; (clear * -; intros; omega)))
+  have hpl_p33 : p33.length = a10 - 2 := by (have _h := hq_p33.2.1; revert _h; (have _h := hpl_p32; revert _h; (clear * -; intros; omega)))
+  have hInv_p33 : ∀ w, I.r0Hi.count w + r4_2.count w + r1_1.count w + r2_1.count w + r3_5.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + (K.k09.map BankEntry.kc).count w + p33.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p32 w; revert _h; (have _h := hq_p33.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p32
+  have hq_p34 := W4_Toom4_Square.alloc3_spec p33 (by rw [hpl_p33]; exact of_decide_eq_true okc28)
+  rcases he : alloc3 p33 with ⟨w1b, z4, z5, p34⟩; rw [he] at hq_p34; dsimp (config := { etaStruct := .none }) only at hq_p34 ⊢; clear he
+  have hpl_p34 : p34.length = a10 - 2 - 3 := by (have _h := hq_p34.1; revert _h; (have _h := hpl_p33; revert _h; (clear * -; intros; omega)))
+  have hInv_p34 : ∀ w, I.r0Hi.count w + r4_2.count w + r1_1.count w + r2_1.count w + r3_5.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + (K.k09.map BankEntry.kc).count w + [w1b, z4, z5].count w + p34.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p33 w; revert _h; (have _h := hq_p34.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p33
+  have hsrc09 : (w1b :: z4 :: z5 :: I.r0Hi).length = 128 := by simp [hlen_r0Hi]
+  have h09 := subKBCRev_stat (w1b :: z4 :: z5 :: I.r0Hi) r3_5 K.k09 none none p34
+    (hctx.of_count_le fun w => by (have _h := hInv_p34 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by rw [hsrc09, hlen_r3_5, hpl_p34, Option.isSome_none, hs09]; exact ok09)
+  rcases he : subKBCRev (w1b :: z4 :: z5 :: I.r0Hi) r3_5 K.k09 none none p34 with ⟨q09b, p35⟩
+  rw [he, hsrc09, hlen_r3_5, Option.isSome_none, hpl_p34, hs09] at h09; dsimp (config := { etaStruct := .none }) only at h09 ⊢; clear he
+  have hX09 := ProgStat.X (a := w1b) (hctx.mem_of_count_le fun w => by (have _h := hInv_p34 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hP09 := ProgStat.append (ProgStat.append hX09 h09.1) hX09
+  have hpl_p35 : p35.length = a09 := by (have _h := h09.2.1; revert _h; (clear * -; intros; omega))
+  have hInv_p35 : ∀ w, I.r0Hi.count w + r4_2.count w + r1_1.count w + r2_1.count w + r3_5.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + [w1b, z4, z5].count w + p35.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p34 w; revert _h; (have _h := h09.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p34
+  clear h09
+  have hq_p36 := W4_Toom4_Square.release_spec [w1b, z4, z5] p35
+  obtain ⟨p36, he⟩ : ∃ z, release [w1b, z4, z5] p35 = z := ⟨_, rfl⟩; rw [he] at hq_p36 ⊢; clear he
+  have hpl_p36 : p36.length = 3 + a09 := by rw [hq_p36.1, hpl_p35]; rfl
+  have hInv_p36 : ∀ w, I.r0Hi.count w + r4_2.count w + r1_1.count w + r2_1.count w + r3_5.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + p36.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p35 w; revert _h; (have _h := hq_p36.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p35
+  -- rev08
+  have hq_p37 := W4_Toom4_Square.alloc1_spec p36 (by rw [hpl_p36]; exact of_decide_eq_true okc30)
+  rcases he : alloc1 p36 with ⟨z6, p37⟩; rw [he] at hq_p37; dsimp (config := { etaStruct := .none }) only at hq_p37 ⊢; clear he
+  have hpl_p37 : p37.length = 3 + a09 - 1 := by (have _h := hq_p37.1; revert _h; (have _h := hpl_p36; revert _h; (clear * -; intros; omega)))
+  have hInv_p37 : ∀ w, I.r0Hi.count w + r4_2.count w + r1_1.count w + r2_1.count w + r3_5.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + (K.k08.map BankEntry.kc).count w + [z6].count w + p37.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p36 w; revert _h; (have _h := hq_p37.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p36
+  have hsrc08 : (y3_0 :: z6 :: I.r6Hi).length = 128 := by simp [hlen_r6Hi]
+  have hdst08 : (r3_5.drop 6).length = 130 := by simp [hlen_r3_5]
+  have h08 := subKBCRev_stat (y3_0 :: z6 :: I.r6Hi) (r3_5.drop 6) K.k08 none none p37
+    (hctx.of_count_le fun w => by (have _h := hInv_p37 w; revert _h; (have _h := W4_Toom4_Square.count_drop_le r3_5 6 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))
+    (by rw [hsrc08, hdst08, hpl_p37, Option.isSome_none, hs08]; exact ok08)
+  rcases he : subKBCRev (y3_0 :: z6 :: I.r6Hi) (r3_5.drop 6) K.k08 none none p37 with ⟨q08, p38⟩
+  rw [he, hsrc08, hdst08, Option.isSome_none, hpl_p37, hs08] at h08; dsimp (config := { etaStruct := .none }) only at h08 ⊢; clear he
+  have hP08 := h08.1
+  have hpl_p38 : p38.length = a08 := by (have _h := h08.2.1; revert _h; (clear * -; intros; omega))
+  have hInv_p38 : ∀ w, I.r0Hi.count w + r4_2.count w + r1_1.count w + r2_1.count w + r3_5.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + [z6].count w + p38.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p37 w; revert _h; (have _h := h08.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p37
+  clear h08
+  have hq_p39 := W4_Toom4_Square.release1_spec z6 p38
+  obtain ⟨p39, he⟩ : ∃ z, release1 z6 p38 = z := ⟨_, rfl⟩; rw [he] at hq_p39 ⊢; clear he
+  have hpl_p39 : p39.length = a08 + 1 := by (have _h := hq_p39.1; revert _h; (have _h := hpl_p38; revert _h; (clear * -; intros; omega)))
+  have hInv_p39 : ∀ w, I.r0Hi.count w + r4_2.count w + r1_1.count w + r2_1.count w + r3_5.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + (K.k07.map BankEntry.kc).count w + p39.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p38 w; revert _h; (have _h := hq_p39.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p38
+  -- rev07
+  have hdst07 : (r3_5.drop 2).length = 134 := by simp [hlen_r3_5]
+  have h07 := subKBCRev_stat r1_1 (r3_5.drop 2) K.k07 none none p39
+    (hctx.of_count_le fun w => by (have _h := hInv_p39 w; revert _h; (have _h := W4_Toom4_Square.count_drop_le r3_5 2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))
+    (by rw [hlen_r1_1, hdst07, hpl_p39, Option.isSome_none, hs07]; exact ok07)
+  rcases he : subKBCRev r1_1 (r3_5.drop 2) K.k07 none none p39 with ⟨q07, p40⟩
+  rw [he, hlen_r1_1, hdst07, Option.isSome_none, hpl_p39, hs07] at h07; dsimp (config := { etaStruct := .none }) only at h07 ⊢; clear he
+  have hP07 := h07.1
+  have hpl_p40 : p40.length = a07 := by (have _h := h07.2.1; revert _h; (clear * -; intros; omega))
+  have hInv_p40 : ∀ w, I.r0Hi.count w + r4_2.count w + r1_1.count w + r2_1.count w + r3_5.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + p40.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p39 w; revert _h; (have _h := h07.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p39
+  clear h07
+  -- rev06
+  have hq_p41 := W4_Toom4_Square.grow_spec r1_1 1 p40 (by rw [hpl_p40]; exact of_decide_eq_true okc33)
+  rcases he : grow r1_1 1 p40 with ⟨r1_2, p41⟩; rw [he] at hq_p41; dsimp (config := { etaStruct := .none }) only at hq_p41 ⊢; clear he
+  have hlen_r1_2 : r1_2.length = 132 := by (have _h := hq_p41.1; revert _h; (have _h := hlen_r1_1; revert _h; (clear * -; intros; omega)))
+  have hpl_p41 : p41.length = a07 - 1 := by (have _h := hq_p41.2.1; revert _h; (have _h := hpl_p40; revert _h; (clear * -; intros; omega)))
+  have hInv_p41 : ∀ w, I.r0Hi.count w + r4_2.count w + r1_2.count w + r2_1.count w + r3_5.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + (K.k06.map BankEntry.kc).count w + p41.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p40 w; revert _h; (have _h := hq_p41.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p40
+  have h06 := subKBCRev_stat r2_1 r1_2 K.k06 none none p41
+    (hctx.of_count_le fun w => by (have _h := hInv_p41 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by rw [hlen_r2_1, hlen_r1_2, hpl_p41, Option.isSome_none, hs06]; exact ok06)
+  rcases he : subKBCRev r2_1 r1_2 K.k06 none none p41 with ⟨q06, p42⟩
+  rw [he, hlen_r2_1, hlen_r1_2, Option.isSome_none, hpl_p41, hs06] at h06; dsimp (config := { etaStruct := .none }) only at h06 ⊢; clear he
+  have hP06 := h06.1
+  have hpl_p42 : p42.length = a06 := by (have _h := h06.2.1; revert _h; (clear * -; intros; omega))
+  have hInv_p42 : ∀ w, I.r0Hi.count w + r4_2.count w + r1_2.count w + r2_1.count w + r3_5.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + (K.k05.map BankEntry.kc).count w + p42.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p41 w; revert _h; (have _h := h06.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p41
+  clear h06
+  -- rev05
+  have hdst05 : (r5_8.drop 4).length = 132 := by simp [hlen_r5_8]
+  have h05 := subKBCRev_stat r1_2 (r5_8.drop 4) K.k05 none none p42
+    (hctx.of_count_le fun w => by (have _h := hInv_p42 w; revert _h; (have _h := W4_Toom4_Square.count_drop_le r5_8 4 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega))))
+    (by rw [hlen_r1_2, hdst05, hpl_p42, Option.isSome_none, hs05]; exact ok05)
+  rcases he : subKBCRev r1_2 (r5_8.drop 4) K.k05 none none p42 with ⟨q05, p43⟩
+  rw [he, hlen_r1_2, hdst05, Option.isSome_none, hpl_p42, hs05] at h05; dsimp (config := { etaStruct := .none }) only at h05 ⊢; clear he
+  have hP05 := h05.1
+  have hpl_p43 : p43.length = a05 := by (have _h := h05.2.1; revert _h; (clear * -; intros; omega))
+  have hInv_p43 : ∀ w, I.r0Hi.count w + r4_2.count w + r1_2.count w + r2_1.count w + r3_5.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + p43.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p42 w; revert _h; (have _h := h05.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p42
+  clear h05
+  -- rev04
+  have hq_p44 := W4_Toom4_Square.alloc1_spec p43 (by rw [hpl_p43]; exact of_decide_eq_true okc36)
+  rcases he : alloc1 p43 with ⟨z7, p44⟩; rw [he] at hq_p44; dsimp (config := { etaStruct := .none }) only at hq_p44 ⊢; clear he
+  have hpl_p44 : p44.length = a05 - 1 := by (have _h := hq_p44.1; revert _h; (have _h := hpl_p43; revert _h; (clear * -; intros; omega)))
+  have hInv_p44 : ∀ w, I.r0Hi.count w + r4_2.count w + r1_2.count w + r2_1.count w + r3_5.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + (K.k04.map BankEntry.kc).count w + [z7].count w + p44.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p43 w; revert _h; (have _h := hq_p44.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p43
+  have hsrc04 : (y3_0 :: z7 :: I.r6Hi).length = 128 := by simp [hlen_r6Hi]
+  have h04 := subKBCRev_stat (y3_0 :: z7 :: I.r6Hi) r1_2 K.k04 none none p44
+    (hctx.of_count_le fun w => by (have _h := hInv_p44 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by rw [hsrc04, hlen_r1_2, hpl_p44, Option.isSome_none, hs04]; exact ok04)
+  rcases he : subKBCRev (y3_0 :: z7 :: I.r6Hi) r1_2 K.k04 none none p44 with ⟨q04, p45⟩
+  rw [he, hsrc04, hlen_r1_2, Option.isSome_none, hpl_p44, hs04] at h04; dsimp (config := { etaStruct := .none }) only at h04 ⊢; clear he
+  have hP04 := h04.1
+  have hpl_p45 : p45.length = a04 := by (have _h := h04.2.1; revert _h; (clear * -; intros; omega))
+  have hInv_p45 : ∀ w, I.r0Hi.count w + r4_2.count w + r1_2.count w + r2_1.count w + r3_5.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + [z7].count w + p45.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p44 w; revert _h; (have _h := h04.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p44
+  clear h04
+  have hq_p46 := W4_Toom4_Square.release1_spec z7 p45
+  obtain ⟨p46, he⟩ : ∃ z, release1 z7 p45 = z := ⟨_, rfl⟩; rw [he] at hq_p46 ⊢; clear he
+  have hpl_p46 : p46.length = a04 + 1 := by (have _h := hq_p46.1; revert _h; (have _h := hpl_p45; revert _h; (clear * -; intros; omega)))
+  have hInv_p46 : ∀ w, I.r0Hi.count w + r4_2.count w + r1_2.count w + r2_1.count w + r3_5.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + p46.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p45 w; revert _h; (have _h := hq_p46.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p45
+  -- rev03
+  have hq_p47 := W4_Toom4_Square.alloc3_spec p46 (by rw [hpl_p46]; exact of_decide_eq_true okc38)
+  rcases he : alloc3 p46 with ⟨w1c, z8, z9, p47⟩; rw [he] at hq_p47; dsimp (config := { etaStruct := .none }) only at hq_p47 ⊢; clear he
+  have hpl_p47 : p47.length = a04 + 1 - 3 := by (have _h := hq_p47.1; revert _h; (have _h := hpl_p46; revert _h; (clear * -; intros; omega)))
+  have hInv_p47 : ∀ w, I.r0Hi.count w + r4_2.count w + r1_2.count w + r2_1.count w + r3_5.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + (K.k03.map BankEntry.kc).count w + [w1c, z8, z9].count w + p47.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p46 w; revert _h; (have _h := hq_p47.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p46
+  have hsrc03 : (w1c :: z8 :: z9 :: I.r0Hi).length = 128 := by simp [hlen_r0Hi]
+  have h03 := subKBCRev_stat (w1c :: z8 :: z9 :: I.r0Hi) r1_2 K.k03 none none p47
+    (hctx.of_count_le fun w => by (have _h := hInv_p47 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by rw [hsrc03, hlen_r1_2, hpl_p47, Option.isSome_none, hs03]; exact ok03)
+  rcases he : subKBCRev (w1c :: z8 :: z9 :: I.r0Hi) r1_2 K.k03 none none p47 with ⟨q03b, p48⟩
+  rw [he, hsrc03, hlen_r1_2, Option.isSome_none, hpl_p47, hs03] at h03; dsimp (config := { etaStruct := .none }) only at h03 ⊢; clear he
+  have hX03 := ProgStat.X (a := w1c) (hctx.mem_of_count_le fun w => by (have _h := hInv_p47 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  have hP03 := ProgStat.append (ProgStat.append hX03 h03.1) hX03
+  have hpl_p48 : p48.length = a03 := by (have _h := h03.2.1; revert _h; (clear * -; intros; omega))
+  have hInv_p48 : ∀ w, I.r0Hi.count w + r4_2.count w + r1_2.count w + r2_1.count w + r3_5.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + [w1c, z8, z9].count w + p48.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p47 w; revert _h; (have _h := h03.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p47
+  clear h03
+  have hq_p49 := W4_Toom4_Square.release_spec [w1c, z8, z9] p48
+  obtain ⟨p49, he⟩ : ∃ z, release [w1c, z8, z9] p48 = z := ⟨_, rfl⟩; rw [he] at hq_p49 ⊢; clear he
+  have hpl_p49 : p49.length = 3 + a03 := by rw [hq_p49.1, hpl_p48]; rfl
+  have hInv_p49 : ∀ w, I.r0Hi.count w + r4_2.count w + r1_2.count w + r2_1.count w + r3_5.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + p49.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p48 w; revert _h; (have _h := hq_p49.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p48
+  -- rev02
+  have hq_p50 := W4_Toom4_Square.lshiftAlloc_spec r4_2 2 p49 (by rw [hpl_p49]; exact of_decide_eq_true okc40)
+  rcases he : lshiftAlloc r4_2 2 p49 with ⟨r4_3, p50⟩; rw [he] at hq_p50; dsimp (config := { etaStruct := .none }) only at hq_p50 ⊢; clear he
+  have hlen_r4_3 : r4_3.length = 136 := by (have _h := hq_p50.1; revert _h; (have _h := hlen_r4_2; revert _h; (clear * -; intros; omega)))
+  have hpl_p50 : p50.length = 3 + a03 - 2 := by (have _h := hq_p50.2.1; revert _h; (have _h := hpl_p49; revert _h; (clear * -; intros; omega)))
+  have hInv_p50 : ∀ w, I.r0Hi.count w + r4_3.count w + r1_2.count w + r2_1.count w + r3_5.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + (K.k02.map BankEntry.kc).count w + p50.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p49 w; revert _h; (have _h := hq_p50.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p49
+  have h02 := rsubKBCRev_stat r3_5 r4_3 K.k02 p50
+    (hctx.of_count_le fun w => by (have _h := hInv_p50 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by rw [hlen_r3_5, hlen_r4_3, hpl_p50, hs02]; exact ok02)
+  rcases he : rsubKBCRev r3_5 r4_3 K.k02 p50 with ⟨q02, p51⟩
+  rw [he, hlen_r3_5, hlen_r4_3, hpl_p50, hs02] at h02; dsimp (config := { etaStruct := .none }) only at h02 ⊢; clear he
+  have hP02 := h02.1
+  have hpl_p51 : p51.length = a02 := by (have _h := h02.2.1; revert _h; (clear * -; intros; omega))
+  have hInv_p51 : ∀ w, I.r0Hi.count w + r4_3.count w + r1_2.count w + r2_1.count w + r3_5.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + p51.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p50 w; revert _h; (have _h := h02.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p50
+  clear h02
+  have hq_p52 := W4_Toom4_Square.shrinkTop_spec r4_3 1 p51 (by (have _h := hlen_r4_3; revert _h; (clear * -; intros; omega)))
+  rcases he : shrinkTop r4_3 1 p51 with ⟨r4_4, p52⟩; rw [he] at hq_p52; dsimp (config := { etaStruct := .none }) only at hq_p52 ⊢; clear he
+  have hlen_r4_4 : r4_4.length = 135 := by (have _h := hq_p52.1; revert _h; (have _h := hlen_r4_3; revert _h; (clear * -; intros; omega)))
+  have hpl_p52 : p52.length = a02 + 1 := by (have _h := hq_p52.2.1; revert _h; (have _h := hpl_p51; revert _h; (clear * -; intros; omega)))
+  have hInv_p52 : ∀ w, I.r0Hi.count w + r4_4.count w + r1_2.count w + r2_1.count w + r3_5.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + p52.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p51 w; revert _h; (have _h := hq_p52.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p51
+  -- rev01
+  have hq_p53 := W4_Toom4_Square.lshiftAlloc_spec r2_1 1 p52 (by rw [hpl_p52]; exact of_decide_eq_true okc42)
+  rcases he : lshiftAlloc r2_1 1 p52 with ⟨r2_2, p53⟩; rw [he] at hq_p53; dsimp (config := { etaStruct := .none }) only at hq_p53 ⊢; clear he
+  have hlen_r2_2 : r2_2.length = 132 := by (have _h := hq_p53.1; revert _h; (have _h := hlen_r2_1; revert _h; (clear * -; intros; omega)))
+  have hpl_p53 : p53.length = a02 + 1 - 1 := by (have _h := hq_p53.2.1; revert _h; (have _h := hpl_p52; revert _h; (clear * -; intros; omega)))
+  have hInv_p53 : ∀ w, I.r0Hi.count w + r4_4.count w + r1_2.count w + r2_2.count w + r3_5.count w + r5_8.count w + I.r6Hi.count w + (K.k01.map BankEntry.kc).count w + p53.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p52 w; revert _h; (have _h := hq_p53.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p52
+  have h01 := rsubKBCRev_stat r1_2 r2_2 K.k01 p53
+    (hctx.of_count_le fun w => by (have _h := hInv_p53 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+    (by rw [hlen_r1_2, hlen_r2_2, hpl_p53, hs01]; exact ok01)
+  rcases he : rsubKBCRev r1_2 r2_2 K.k01 p53 with ⟨q01, p54⟩
+  rw [he, hlen_r1_2, hlen_r2_2, hpl_p53, hs01] at h01; dsimp (config := { etaStruct := .none }) only at h01 ⊢; clear he
+  have hP01 := h01.1
+  have hpl_p54 : p54.length = a01 := by (have _h := h01.2.1; revert _h; (clear * -; intros; omega))
+  have hInv_p54 : ∀ w, I.r0Hi.count w + r4_4.count w + r1_2.count w + r2_2.count w + r3_5.count w + r5_8.count w + I.r6Hi.count w + p54.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p53 w; revert _h; (have _h := h01.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p53
+  clear h01
+  have hq_p55 := W4_Toom4_Square.shrinkTop_spec r2_2 2 p54 (by (have _h := hlen_r2_2; revert _h; (clear * -; intros; omega)))
+  rcases he : shrinkTop r2_2 2 p54 with ⟨r2_3, p55⟩; rw [he] at hq_p55; dsimp (config := { etaStruct := .none }) only at hq_p55 ⊢; clear he
+  have hlen_r2_3 : r2_3.length = 130 := by (have _h := hq_p55.1; revert _h; (have _h := hlen_r2_2; revert _h; (clear * -; intros; omega)))
+  have hpl_p55 : p55.length = a01 + 2 := by (have _h := hq_p55.2.1; revert _h; (have _h := hpl_p54; revert _h; (clear * -; intros; omega)))
+  have hInv_p55 : ∀ w, I.r0Hi.count w + r4_4.count w + r1_2.count w + r2_3.count w + r3_5.count w + r5_8.count w + I.r6Hi.count w + p55.count w = (W4_Toom4_Square.interpRegsWires I).count w + (interpKeptWiresL2 K).count w + pool.count w := fun w => by
+    (have _h := hInv_p54 w; revert _h; (have _h := hq_p55.2.2 w; revert _h; (clear * -; intros; (try simp only [W4_Toom4_Square.optL_none, List.count_append, ECDSAAdd.Entrant.W4_Toom4_Sem7a.count_cons_to_one, List.count_nil, ECDSAAdd.Entrant.W4_Toom4_Sem7a.oneWireCount_self] at *); first | linarith | omega)))
+  clear hInv_p54
+  dsimp only [InterpRevPostL2_Static, W4_Toom4_Square.LeafRegsLen]
+  refine ⟨ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append (hP21) hP20) hP19) hP18) hP17) hP16) hP15) hP14) hP13) hP12) hP11) hP10) hP09) hP08) hP07) hP06) hP05) hP04) hP03) hP02) hP01, ⟨hlen_r0Hi, hlen_r1_2, hlen_r2_3, hlen_r3_5, hlen_r4_4, hlen_r5_8, hlen_r6Hi⟩, hpl_p55, fun w => ?_⟩
+  have hfin := hInv_p55 w
+  simp only [W4_Toom4_Square.leafRegsWires, List.count_append] at hfin ⊢
+  (clear * - hfin; omega)
+
+/-- `buildToom4MidCnt` with the 21-op interpolation (`toom4InterpFwdL2Cnt` / `toom4InterpRevL2Cnt`); the cascade,
+    fold and qprog pieces are the stock ones. -/
+def buildToom4MidCntL2 (av1 : Nat) (propBanks : Nat := 5) (keepBlocks : Bool := true) :
+    Bool × Counts × Nat :=
+  let (okIF, cIF, shIF, av2) := toom4InterpFwdL2Cnt av1
+  let (okCF, cCF, shCF, av3) := W4_Toom4_Square.toom4CascadeFwdCnt av2
+  let (okFF, cFF, shFF, av4) := W4_Toom4_Square.toom4FoldFwdCnt propBanks keepBlocks av3
+  let (okQp, cQp, _) := W4_Toom4_Square.qprogTqCtrlCnt av4
+  let (okFR, cFR, av6) := W4_Toom4_Square.toom4FoldRevCnt shFF av4
+  let (okCR, cCR, av7) := W4_Toom4_Square.toom4CascadeRevCnt shCF av6
+  let (okIR, cIR, av8) := toom4InterpRevL2Cnt shIF av7
+  let ok := okIF && okCF && okFF && okQp && okFR && okCR && okIR
+  let cnt := (((((cIF.add cCF).add cFF).add cQp).add cFR).add cCR).add cIR
+  (ok, cnt, av8)
+
+/-- Middle-stage static postcondition (stock `MidPartsPost`). -/
+def MidPartsPostL2 (U : List Wire) (pts : Toom4CoreParts) (sh : Bool × Counts × Nat) : Prop :=
+  ProgStat U (pts.interpFwd ++ pts.cascadeFwd ++ pts.foldFwd ++ pts.qprogTq ++
+    pts.foldRev ++ pts.cascadeRev ++ pts.interpRev) sh.2.1
+
+end ECDSAAdd.Entrant.W4_Toom4_L2
+end
+
+section
+set_option autoImplicit false
+set_option linter.unusedTactic false
+set_option linter.unreachableTactic false
+set_option maxRecDepth 40000
+set_option maxHeartbeats 8000000
+set_option linter.unusedVariables false
+set_option linter.unusedSimpArgs false
+namespace ECDSAAdd.Entrant.W4_Toom4_L2
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant W4_Toom4_Square W4_Toom4_Sem W4_Toom4_Arith7 W4_Toom4_Sem7a
+
+attribute [local irreducible]
+  addKBC addKBCRev subKBC subKBCRev addGidney subGidney notReg
+  buildSPosV2 unbuildSPosV2_0T buildU unbuildU carryOut3Bit propKbcLoop propKbcRevLoop
+  dec1Kbank addFlagConstK subFlagConstK carryOutFlagConstK fusedBhiNormFwd fusedBhiNormRev
+  qprogTqCtrl toom4LeavesMake toom4LeavesClear toom4InterpFwdL2 toom4InterpRevL2
+  toom4CascadeFwd toom4CascadeRev toom4FoldFwd toom4FoldRev
+  addKBCCnt addKBCRevCnt subKBCCnt subKBCRevCnt addGidneyCnt subGidneyCnt
+  buildSPosV2Cnt unbuildSPosV2Cnt buildUCnt propKbcLoopCnt propKbcRevLoopCnt
+  dec1KbankCnt addFlagConstKCnt subFlagConstKCnt carryOutFlagConstKCnt
+  fusedBhiNormFwdCnt fusedBhiNormRevCnt qprogTqCtrlCnt
+  toom4InterpFwdL2Cnt toom4InterpRevL2Cnt
+  toom4CascadeFwdCnt toom4CascadeRevCnt toom4FoldFwdCnt toom4FoldRevCnt
+  ECDSAAdd.wires ECDSAAdd.toffoliCount ECDSAAdd.measurementCount Challenge.gateSlots
+
+/-- Static counts of the L2 middle stage (stock `buildToom4Mid_stat` with the L2 interpolation). -/
+theorem buildToom4MidL2_stat {U : List Wire} (out M : List Wire) (G : Wire) (pool : Pool)
+    (propBanks : Nat) (keepBlocks : Bool) (av1 : Nat)
+    (hctx : CtxOK U (out ++ M ++ [G] ++ pool))
+    (hOut : out.length = 256) (hM : M.length = 255)
+    (hL_len : W4_Toom4_Square.LeafRegsLen (toom4LeavesMake M pool).2.2.1)
+    (hp37_l : (toom4LeavesMake M pool).2.2.2.length = av1)
+    (hPerm1_cnt : ∀ w, (W4_Toom4_Square.leafRegsWires (toom4LeavesMake M pool).2.2.1).count w +
+      (toom4LeavesMake M pool).2.2.2.count w = pool.count w)
+    (hok : (buildToom4MidCntL2 av1 propBanks keepBlocks).1 = true) :
+    let pts := buildToom4CorePartsL2 out M G pool propBanks keepBlocks
+    ProgStat U (pts.interpFwd ++ pts.cascadeFwd ++ pts.foldFwd ++ pts.qprogTq ++
+      pts.foldRev ++ pts.cascadeRev ++ pts.interpRev)
+      (buildToom4MidCntL2 av1 propBanks keepBlocks).2.1 := by
+  change MidPartsPostL2 U (buildToom4CorePartsL2 out M G pool propBanks keepBlocks)
+    (buildToom4MidCntL2 av1 propBanks keepBlocks)
+  unfold buildToom4MidCntL2 at hok ⊢
+  obtain ⟨_r, hsIF⟩ : ∃ z, toom4InterpFwdL2Cnt av1 = z := ⟨_, rfl⟩; rw [hsIF] at hok ⊢; rcases _r with ⟨okIF, cIF, shIF, av2⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hsCF⟩ : ∃ z, W4_Toom4_Square.toom4CascadeFwdCnt av2 = z := ⟨_, rfl⟩; rw [hsCF] at hok ⊢; rcases _r with ⟨okCF, cCF, shCF, av3⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hsFF⟩ : ∃ z, W4_Toom4_Square.toom4FoldFwdCnt propBanks keepBlocks av3 = z := ⟨_, rfl⟩; rw [hsFF] at hok ⊢; rcases _r with ⟨okFF, cFF, shFF, av4⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hsQp⟩ : ∃ z, W4_Toom4_Square.qprogTqCtrlCnt av4 = z := ⟨_, rfl⟩; rw [hsQp] at hok ⊢; rcases _r with ⟨okQp, cQp, av5⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hsFR⟩ : ∃ z, W4_Toom4_Square.toom4FoldRevCnt shFF av4 = z := ⟨_, rfl⟩; rw [hsFR] at hok ⊢; rcases _r with ⟨okFR, cFR, av6⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hsCR⟩ : ∃ z, W4_Toom4_Square.toom4CascadeRevCnt shCF av6 = z := ⟨_, rfl⟩; rw [hsCR] at hok ⊢; rcases _r with ⟨okCR, cCR, av7⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  obtain ⟨_r, hsIR⟩ : ∃ z, toom4InterpRevL2Cnt shIF av7 = z := ⟨_, rfl⟩; rw [hsIR] at hok ⊢; rcases _r with ⟨okIR, cIR, av8⟩; dsimp (config := { etaStruct := .none }) only at hok ⊢
+  simp only [Bool.and_eq_true] at hok
+  obtain ⟨⟨⟨⟨⟨⟨okIF, okCF⟩, okFF⟩, okQp⟩, okFR⟩, okCR⟩, okIR⟩ := hok
+  unfold buildToom4CorePartsL2
+  dsimp (config := { etaStruct := .none }) only
+  set y3_0 := (M.drop 191).headD 0
+  have hy3_le : ∀ w, [y3_0].count w ≤ M.count w := fun w =>
+    W4_Toom4_Square.count_drop_headD_le (l := M) (k := 191) (by (clear * - hM; omega)) w
+  -- 1: Unpack LeavesMake layout
+  rcases he : toom4LeavesMake M pool with ⟨leavesMakeFull, leafProgs, leafRegs, p37⟩
+  rw [he] at hL_len hp37_l hPerm1_cnt; dsimp (config := { etaStruct := .none }) only at hL_len hp37_l hPerm1_cnt ⊢; clear he
+  -- 2: InterpFwd (L2)
+  have hIF := toom4InterpFwdL2_stat y3_0 leafRegs p37
+    (hctx.of_count_le fun w => by
+      have hz345 := hy3_le w; have hz346 := hPerm1_cnt w; simp only [List.count_append]; (clear * - hz345 hz346; omega))
+    hL_len (by rw [hp37_l, hsIF]; exact okIF)
+  rcases he : toom4InterpFwdL2 y3_0 leafRegs p37 with ⟨pInterpF, iRegs, iKept, p38⟩
+  rw [he, hp37_l, hsIF] at hIF; dsimp (config := { etaStruct := .none }) only at hIF ⊢; clear he
+  -- 3: CascadeFwd
+  have hCF := W4_Toom4_Square.toom4CascadeFwd_stat y3_0 iRegs p38
+    (hctx.of_count_le fun w => by
+      have hz347 := hy3_le w; have hz348 := hPerm1_cnt w; have hz349 := hIF.2.2.2.2 w
+      simp only [List.count_append]; (clear * - hz347 hz348 hz349; omega))
+    hIF.2.1 (by rw [hIF.2.2.2.1, hsCF]; exact okCF)
+  rcases he : toom4CascadeFwd y3_0 iRegs p38 with ⟨pCascF, cSt, p39⟩
+  rw [he, hIF.2.2.2.1, hsCF] at hCF; dsimp (config := { etaStruct := .none }) only at hCF ⊢; clear he
+  -- 4: FoldFwd
+  have hFF := W4_Toom4_Square.toom4FoldFwd_stat iRegs cSt propBanks keepBlocks p39
+    (hctx.of_count_le fun w => by
+      have hz350 := hPerm1_cnt w; have hz351 := hIF.2.2.2.2 w; have hz352 := hCF.2.2.2.2 w
+      simp only [List.count_append]; (clear * - hz350 hz351 hz352; omega))
+    hIF.2.1 hCF.2.2.2.1 (by rw [hCF.2.2.1, hsFF]; exact okFF)
+  rcases he : toom4FoldFwd iRegs cSt propBanks keepBlocks p39 with ⟨pFoldF, fSt, p40⟩
+  rw [he, hCF.2.2.1, hsFF] at hFF; dsimp (config := { etaStruct := .none }) only at hFF ⊢; clear he
+  -- 5: qprogTqCtrl
+  have hWlo_l : fSt.W_lo.length = 256 := by
+    rw [hFF.2.2.2.1.2.2.1]; simp [hFF.2.2.2.1.1]
+  have hWlo_le : ∀ w, fSt.W_lo.count w ≤
+      (W4_Toom4_Square.interpRegsWires iRegs ++ W4_Toom4_Square.cascadeStateWires cSt).count w +
+      (W4_Toom4_Square.foldStateWires fSt).count w := fun w => by
+    rw [hFF.2.2.2.1.2.2.1]
+    have hz353 := hFF.2.2.2.1.2.2.2.2.1 w
+    simp only [W4_Toom4_Square.foldStateWires, List.count_append, List.count_cons, List.count_nil] at *; (clear * - hz353; omega)
+  have hQp := W4_Toom4_Square.qprogTqCtrl_stat G fSt.W_lo out p40
+    (hctx.of_count_le fun w => by
+      have hz354 := hPerm1_cnt w; have hz355 := hIF.2.2.2.2 w; have hz356 := hCF.2.2.2.2 w
+      have hz357 := hFF.2.2.2.2 w; have hz358 := hWlo_le w
+      simp only [List.count_append] at *; (clear * - hz354 hz355 hz356 hz357 hz358; omega))
+    hWlo_l hOut (by rw [hFF.2.2.1, hsQp]; exact okQp)
+  rcases he : qprogTqCtrl G fSt.W_lo out p40 with ⟨pQp, p41⟩
+  rw [he, hFF.2.2.1, hsQp] at hQp; dsimp (config := { etaStruct := .none }) only at hQp ⊢; clear he
+  -- 6: FoldRev
+  have hFR := W4_Toom4_Square.toom4FoldRev_stat iRegs cSt fSt p41
+    (hctx.of_count_le fun w => by
+      have hz359 := hPerm1_cnt w; have hz360 := hIF.2.2.2.2 w; have hz361 := hCF.2.2.2.2 w
+      have hz362 := hFF.2.2.2.2 w; have hz363 := hQp.2.2 w
+      simp only [List.count_append]; (clear * - hz359 hz360 hz361 hz362 hz363; omega))
+    hFF.2.2.2.1 (by rw [hFF.2.1, hQp.2.1, hsFR]; exact okFR)
+  rcases he : toom4FoldRev fSt p41 with ⟨pFoldR, p42⟩
+  rw [he, hFF.2.1, hQp.2.1, hsFR] at hFR; dsimp (config := { etaStruct := .none }) only at hFR ⊢; clear he
+  -- 7: CascadeRev
+  have hCR := W4_Toom4_Square.toom4CascadeRev_stat y3_0 iRegs cSt p42
+    (hctx.of_count_le fun w => by
+      have hz364 := hy3_le w; have hz365 := hPerm1_cnt w; have hz366 := hIF.2.2.2.2 w
+      have hz367 := hCF.2.2.2.2 w; have hz368 := hFF.2.2.2.2 w; have hz369 := hQp.2.2 w; have hz370 := hFR.2.2 w
+      simp only [List.count_append]; (clear * - hz364 hz365 hz366 hz367 hz368 hz369 hz370; omega))
+    hIF.2.1 hCF.2.2.2.1 (by rw [hCF.2.1, hFR.2.1, hsCR]; exact okCR)
+  rcases he : toom4CascadeRev y3_0 iRegs cSt p42 with ⟨pCascR, p43⟩
+  rw [he, hCF.2.1, hFR.2.1, hsCR] at hCR; dsimp (config := { etaStruct := .none }) only at hCR ⊢; clear he
+  -- 8: InterpRev (L2)
+  have hIR := toom4InterpRevL2_stat y3_0 iRegs iKept p43
+    (hctx.of_count_le fun w => by
+      have hz371 := hy3_le w; have hz372 := hPerm1_cnt w; have hz373 := hIF.2.2.2.2 w
+      have hz374 := hCF.2.2.2.2 w; have hz375 := hFF.2.2.2.2 w; have hz376 := hQp.2.2 w
+      have hz377 := hFR.2.2 w; have hz378 := hCR.2.2 w
+      simp only [List.count_append]; (clear * - hz371 hz372 hz373 hz374 hz375 hz376 hz377 hz378; omega))
+    hIF.2.1 (by rw [hIF.2.2.1, hCR.2.1, hsIR]; exact okIR)
+  rcases he : toom4InterpRevL2 y3_0 iRegs iKept p43 with ⟨pInterpR, leafRegsBack, p44⟩
+  rw [he, hIF.2.2.1, hCR.2.1, hsIR] at hIR; dsimp (config := { etaStruct := .none }) only at hIR ⊢; clear he
+  rcases he : toom4LeavesClear M leafRegsBack p44 with ⟨leavesClearFull, clearProgs, p45⟩
+  dsimp (config := { etaStruct := .none }) only; clear he
+  dsimp only [MidPartsPostL2]
+  exact ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append (ProgStat.append
+    (ProgStat.append hIF.1 hCF.1) hFF.1) hQp.1) hFR.1) hCR.1) hIR.1
+
+end ECDSAAdd.Entrant.W4_Toom4_L2
+end
+
 namespace ECDSAAdd.Entrant.W4_Toom4_Square
 def toom4MidOriginal : ECDSAAdd.Program :=
-  coreO24_Toom4_parts.interpFwd ++ coreO24_Toom4_parts.cascadeFwd ++ coreO24_Toom4_parts.foldFwd ++
-    coreO24_Toom4_parts.qprogTq ++ coreO24_Toom4_parts.foldRev ++ coreO24_Toom4_parts.cascadeRev ++
-    coreO24_Toom4_parts.interpRev
+  W4_Toom4_L2.coreO24_Toom4_partsL2.interpFwd ++ W4_Toom4_L2.coreO24_Toom4_partsL2.cascadeFwd ++
+    W4_Toom4_L2.coreO24_Toom4_partsL2.foldFwd ++ W4_Toom4_L2.coreO24_Toom4_partsL2.qprogTq ++
+    W4_Toom4_L2.coreO24_Toom4_partsL2.foldRev ++ W4_Toom4_L2.coreO24_Toom4_partsL2.cascadeRev ++
+    W4_Toom4_L2.coreO24_Toom4_partsL2.interpRev
 end ECDSAAdd.Entrant.W4_Toom4_Square
+
+
+namespace ECDSAAdd.Entrant.KnownAff2
+open ECDSAAdd Arithmetic Challenge
+set_option autoImplicit false
+
+/-! Affine known-bit interpreter over two fixed Boolean parameters `v1 v2`.
+A tracked wire holds `c xor (a and v1) xor (b and v2)` for a form `(c, a, b)`; untracked wires are
+unknown. The environment is four bit planes (`k` tracked, `c a b` the coefficients), so a whole stage
+can be scanned by kernel evaluation. A Toffoli whose controls are known to be `0`, `1`, equal, or
+complementary is rewritten to nothing or to a CNOT. -/
+
+abbrev Form := Bool × Bool × Bool
+
+def Form.eval (f : Form) (v1 v2 : Bool) : Bool := f.1 ^^ (f.2.1 && v1) ^^ (f.2.2 && v2)
+def Form.xor (f g : Form) : Form := (f.1 ^^ g.1, f.2.1 ^^ g.2.1, f.2.2 ^^ g.2.2)
+def Form.flip (f : Form) : Form := (!f.1, f.2.1, f.2.2)
+def zeroF : Form := (false, false, false)
+def oneF : Form := (true, false, false)
+
+theorem Form.eval_xor (f g : Form) (v1 v2 : Bool) :
+    (Form.xor f g).eval v1 v2 = (f.eval v1 v2 ^^ g.eval v1 v2) := by
+  revert f g v1 v2; decide
+
+theorem Form.eval_flip (f : Form) (v1 v2 : Bool) : (Form.flip f).eval v1 v2 = !f.eval v1 v2 := by
+  revert f v1 v2; decide
+
+theorem zeroF_eval (v1 v2 : Bool) : zeroF.eval v1 v2 = false := by revert v1 v2; decide
+theorem oneF_eval (v1 v2 : Bool) : oneF.eval v1 v2 = true := by revert v1 v2; decide
+
+structure Env where
+  k : Nat
+  c : Nat
+  a : Nat
+  b : Nat
+deriving DecidableEq
+
+/-- `Nat.testBit` spelled with kernel-accelerated primitives. -/
+def tb (m n : Nat) : Bool := Nat.beq (Nat.land 1 (Nat.shiftRight m n)) 1
+
+theorem tb_eq (m n : Nat) : tb m n = m.testBit n := by
+  unfold tb Nat.testBit
+  have h : Nat.land 1 (Nat.shiftRight m n) = 1 &&& m >>> n := rfl
+  rw [h]
+  have h2 : 1 &&& m >>> n ≤ 1 := Nat.and_le_left
+  generalize 1 &&& m >>> n = x at h2 ⊢
+  interval_cases x <;> rfl
+
+def Env.get (e : Env) (w : Wire) : Option Form :=
+  cond (tb e.k w) (some (tb e.c w, tb e.a w, tb e.b w)) none
+
+def setB (x w : Nat) (v : Bool) : Nat := cond (Bool.xor (tb x w) v) (Nat.xor x (Nat.pow 2 w)) x
+
+theorem testBit_setB (x w q : Nat) (v : Bool) :
+    tb (setB x w v) q = if q = w then v else tb x q := by
+  unfold setB
+  simp only [tb_eq]
+  cases h : Bool.xor (x.testBit w) v
+  · simp only [cond_false]
+    have heq : x.testBit w = v := by revert h; cases x.testBit w <;> cases v <;> simp
+    by_cases hq : q = w
+    · subst hq; simp [heq]
+    · simp [hq]
+  · simp only [cond_true]
+    have hx : Nat.xor x (Nat.pow 2 w) = x ^^^ 2 ^ w := rfl
+    rw [hx, Nat.testBit_xor, Nat.testBit_two_pow]
+    have hne : x.testBit w = !v := by revert h; cases x.testBit w <;> cases v <;> simp
+    by_cases hq : q = w
+    · subst hq; simp [hne]
+    · have hwq : ¬ w = q := fun h' => hq h'.symm
+      simp [hq, hwq]
+
+def Env.set (e : Env) (w : Wire) : Option Form → Env
+  | none => ⟨setB e.k w false, e.c, e.a, e.b⟩
+  | some f => ⟨setB e.k w true, setB e.c w f.1, setB e.a w f.2.1, setB e.b w f.2.2⟩
+
+theorem Env.get_set (e : Env) (w q : Wire) (o : Option Form) :
+    (e.set w o).get q = if q = w then o else e.get q := by
+  cases o with
+  | none =>
+    unfold Env.set Env.get
+    simp only [testBit_setB]
+    by_cases hq : q = w <;> simp [hq]
+  | some f =>
+    unfold Env.set Env.get
+    simp only [testBit_setB]
+    by_cases hq : q = w
+    · simp [hq]
+    · simp [hq]
+
+def Sound (v1 v2 : Bool) (e : Env) (s : State) : Prop :=
+  ∀ w f, e.get w = some f → s.basis w = f.eval v1 v2
+
+inductive RK where
+  | zero
+  | copyA
+  | copyB
+  | keep
+deriving DecidableEq
+
+def formEq (f g : Form) : Bool := (f.1 == g.1) && (f.2.1 == g.2.1) && (f.2.2 == g.2.2)
+
+def rk : Option Form → Option Form → RK
+  | some (false, false, false), _ => .zero
+  | _, some (false, false, false) => .zero
+  | some (true, false, false), _ => .copyB
+  | _, some (true, false, false) => .copyA
+  | some fa, some fb => bif formEq fa fb then .copyA else bif formEq fa (Form.flip fb) then .zero else .keep
+  | _, _ => .keep
+
+def compat : Option Form → Bool → Bool → Bool → Bool
+  | none, _, _, _ => true
+  | some f, v, v1, v2 => v == f.eval v1 v2
+
+theorem rk_zero_sem : ∀ (oa ob : Option (Bool × Bool × Bool)) (va vb v1 v2 : Bool), rk oa ob = .zero →
+    compat oa va v1 v2 = true → compat ob vb v1 v2 = true → (va && vb) = false := by
+  decide
+
+theorem rk_copyA_sem : ∀ (oa ob : Option (Bool × Bool × Bool)) (va vb v1 v2 : Bool), rk oa ob = .copyA →
+    compat oa va v1 v2 = true → compat ob vb v1 v2 = true → (va && vb) = va := by
+  decide
+
+theorem rk_copyB_sem : ∀ (oa ob : Option (Bool × Bool × Bool)) (va vb v1 v2 : Bool), rk oa ob = .copyB →
+    compat oa va v1 v2 = true → compat ob vb v1 v2 = true → (va && vb) = vb := by
+  decide
+
+theorem compat_of_sound {v1 v2 : Bool} {e : Env} {s : State} (h : Sound v1 v2 e s) (w : Wire) :
+    compat (e.get w) (s.basis w) v1 v2 = true := by
+  cases hg : e.get w with
+  | none => rfl
+  | some f => simp only [compat, h w f hg, beq_self_eq_true]
+
+theorem rk_zero {v1 v2 : Bool} {e : Env} {s : State} (h : Sound v1 v2 e s) {a b : Wire}
+    (hk : rk (e.get a) (e.get b) = .zero) : (s.basis a && s.basis b) = false :=
+  rk_zero_sem _ _ _ _ v1 v2 hk (compat_of_sound h a) (compat_of_sound h b)
+
+theorem rk_copyA {v1 v2 : Bool} {e : Env} {s : State} (h : Sound v1 v2 e s) {a b : Wire}
+    (hk : rk (e.get a) (e.get b) = .copyA) : (s.basis a && s.basis b) = s.basis a :=
+  rk_copyA_sem _ _ _ _ v1 v2 hk (compat_of_sound h a) (compat_of_sound h b)
+
+theorem rk_copyB {v1 v2 : Bool} {e : Env} {s : State} (h : Sound v1 v2 e s) {a b : Wire}
+    (hk : rk (e.get a) (e.get b) = .copyB) : (s.basis a && s.basis b) = s.basis b :=
+  rk_copyB_sem _ _ _ _ v1 v2 hk (compat_of_sound h a) (compat_of_sound h b)
+
+/-- Effect of `t ^= x` on the environment. -/
+def cxEff (e : Env) (x t : Wire) : Env :=
+  match e.get t, e.get x with
+  | some ft, some fx => e.set t (some (Form.xor ft fx))
+  | none, _ => e
+  | some _, none => e.set t none
+
+def next (e : Env) : Instr → Env
+  | .X t =>
+    match e.get t with
+    | some f => e.set t (some (Form.flip f))
+    | none => e
+  | .CX a t => cxEff e a t
+  | .CCX a b t =>
+    match rk (e.get a) (e.get b) with
+    | .zero => e
+    | .copyA => cxEff e a t
+    | .copyB => cxEff e b t
+    | .keep =>
+      match e.get t with
+      | none => e
+      | some _ => e.set t none
+  | .measureX t _ _ => e.set t (some zeroF)
+
+private theorem sound_update (v1 v2 : Bool) (e e' : Env) (s : State) (t : Wire) (bv : Bool)
+    (h : Sound v1 v2 e s)
+    (hother : ∀ q, q ≠ t → e'.get q = e.get q)
+    (ht : ∀ f, e'.get t = some f → bv = f.eval v1 v2) :
+    Sound v1 v2 e' ⟨s.phase, writeBit s.basis t bv⟩ := by
+  intro q f hq
+  by_cases hqt : q = t
+  · subst hqt
+    simp only [writeBit, Function.update_self]
+    exact ht f hq
+  · simp only [writeBit, Function.update_of_ne hqt]
+    exact h q f (by rw [← hother q hqt]; exact hq)
+
+private theorem cxEff_sound (v1 v2 : Bool) (e : Env) (s : State) (x t : Wire)
+    (h : Sound v1 v2 e s) :
+    Sound v1 v2 (cxEff e x t) ⟨s.phase, writeBit s.basis t (s.basis t ^^ s.basis x)⟩ := by
+  unfold cxEff
+  split
+  · rename_i ft fx hft hfx
+    apply sound_update v1 v2 e _ s t _ h
+    · intro q hq; rw [Env.get_set, if_neg hq]
+    · intro f hf
+      rw [Env.get_set, if_pos rfl] at hf
+      cases hf
+      rw [Form.eval_xor, h t ft hft, h x fx hfx]
+  · rename_i hnone
+    apply sound_update v1 v2 e e s t _ h (fun _ _ => rfl)
+    intro f hf; rw [hnone] at hf; cases hf
+  · apply sound_update v1 v2 e _ s t _ h
+    · intro q hq; rw [Env.get_set, if_neg hq]
+    · intro f hf; rw [Env.get_set, if_pos rfl] at hf; cases hf
+
+theorem next_sound (v1 v2 : Bool) (e : Env) (i : Instr) (s : State) (m : List Bool)
+    (h : Sound v1 v2 e s) : Sound v1 v2 (next e i) (run [i] m s) := by
+  cases i with
+  | X t =>
+    simp only [run, next]
+    split
+    · rename_i f hf
+      apply sound_update v1 v2 e _ s t _ h
+      · intro q hq; rw [Env.get_set, if_neg hq]
+      · intro g hg
+        rw [Env.get_set, if_pos rfl] at hg
+        cases hg
+        rw [Form.eval_flip, h t f hf]
+    · rename_i hnone
+      apply sound_update v1 v2 e e s t _ h (fun _ _ => rfl)
+      intro g hg; rw [hnone] at hg; cases hg
+  | CX a t =>
+    simp only [run, next]
+    exact cxEff_sound v1 v2 e s a t h
+  | CCX a b t =>
+    simp only [run, next]
+    split
+    · rename_i hk
+      have h0 := rk_zero h hk
+      rw [h0, Bool.xor_false]
+      intro q f hq
+      simp only [writeBit, Function.update_eq_self]
+      exact h q f hq
+    · rename_i hk
+      rw [rk_copyA h hk]
+      exact cxEff_sound v1 v2 e s a t h
+    · rename_i hk
+      rw [rk_copyB h hk]
+      exact cxEff_sound v1 v2 e s b t h
+    · split
+      · rename_i hnone
+        apply sound_update v1 v2 e e s t _ h (fun _ _ => rfl)
+        intro g hg; rw [hnone] at hg; cases hg
+      · apply sound_update v1 v2 e _ s t _ h
+        · intro q hq; rw [Env.get_set, if_neg hq]
+        · intro g hg; rw [Env.get_set, if_pos rfl] at hg; cases hg
+  | measureX t c0 c1 =>
+    simp only [run]
+    intro q f hq
+    simp only [measureAndCorrect, correct_basis]
+    by_cases hqt : q = t
+    · subst hqt
+      simp only [next, Env.get_set, if_true] at hq
+      cases hq
+      simp only [writeBit, Function.update_self, zeroF_eval]
+    · simp only [next, Env.get_set, if_neg hqt] at hq
+      simp only [writeBit, Function.update_of_ne hqt]
+      exact h q f hq
+
+def rewrite (e : Env) : Instr → Program
+  | .CCX a b t =>
+    match rk (e.get a) (e.get b) with
+    | .zero => []
+    | .copyA => [.CX a t]
+    | .copyB => [.CX b t]
+    | .keep => [.CCX a b t]
+  | i => [i]
+
+theorem rewrite_run (v1 v2 : Bool) (e : Env) (i : Instr) (s : State) (m : List Bool)
+    (h : Sound v1 v2 e s) : run (rewrite e i) m s = run [i] m s := by
+  cases i with
+  | CCX a b t =>
+    simp only [rewrite]
+    split
+    · rename_i hk
+      simp only [run, rk_zero h hk, Bool.xor_false, writeBit, Function.update_eq_self]
+    · rename_i hk
+      simp only [run, rk_copyA h hk]
+    · rename_i hk
+      simp only [run, rk_copyB h hk]
+    · rfl
+  | X _ | CX _ _ | measureX _ _ _ => rfl
+
+theorem rewrite_measurements (e : Env) (i : Instr) :
+    measurementCount (rewrite e i) = measurementCount [i] := by
+  cases i with
+  | CCX a b t => simp only [rewrite]; split <;> rfl
+  | X _ | CX _ _ | measureX _ _ _ => rfl
+
+theorem rewrite_slots (e : Env) (i : Instr) :
+    gateSlots (rewrite e i) ≤ gateSlots [i] := by
+  cases i with
+  | CCX a b t =>
+    simp only [rewrite]
+    split <;> simp [gateSlots, instructionSlots]
+  | X _ | CX _ _ | measureX _ _ _ => exact Nat.le_refl _
+
+theorem rewrite_support (e : Env) (i : Instr) :
+    wires (rewrite e i) ⊆ wires [i] := by
+  cases i with
+  | CCX a b t =>
+    simp only [rewrite]
+    split
+    · simp [wires]
+    · intro q hq
+      simp only [wires, Instr.wires, Finset.union_empty, Finset.mem_insert, Finset.mem_singleton] at hq ⊢
+      rcases hq with hq | hq <;> simp [hq]
+    · intro q hq
+      simp only [wires, Instr.wires, Finset.union_empty, Finset.mem_insert, Finset.mem_singleton] at hq ⊢
+      rcases hq with hq | hq <;> simp [hq]
+    · exact Finset.Subset.refl _
+  | X _ | CX _ _ | measureX _ _ _ => exact Finset.Subset.refl _
+
+theorem rewrite_physical (e : Env) (i : Instr) (h : GatePhysical [i]) :
+    GatePhysical (rewrite e i) := by
+  cases i with
+  | CCX a b t =>
+    have hi := h (.CCX a b t) (by simp)
+    simp only [RecordedQuantum.PhysicalInstr, ProperGate] at hi
+    simp only [rewrite]
+    split
+    · intro j hj; simp at hj
+    · intro j hj
+      simp only [List.mem_singleton] at hj
+      subst hj
+      simp only [RecordedQuantum.PhysicalInstr, ProperGate]
+      exact hi.1
+    · intro j hj
+      simp only [List.mem_singleton] at hj
+      subst hj
+      simp only [RecordedQuantum.PhysicalInstr, ProperGate]
+      exact hi.2
+    · exact h
+  | X _ | CX _ _ | measureX _ _ _ => exact h
+
+def savedI (e : Env) : Instr → Nat
+  | .CCX a b _ =>
+    match rk (e.get a) (e.get b) with
+    | .keep => 0
+    | _ => 1
+  | _ => 0
+
+theorem savedI_eq (e : Env) (i : Instr) :
+    toffoliCount (rewrite e i) + savedI e i = toffoliCount [i] := by
+  cases i with
+  | CCX a b t =>
+    simp only [rewrite, savedI]
+    generalize rk (e.get a) (e.get b) = r
+    cases r <;> rfl
+  | X _ | CX _ _ | measureX _ _ _ => rfl
+
+def compile : Env → Program → Program
+  | _, [] => []
+  | e, i :: p => rewrite e i ++ compile (next e i) p
+
+private def forceN {α : Type} (n : Nat) (k : Nat → α) : α :=
+  match n with
+  | 0 => k 0
+  | n + 1 => k (n + 1)
+
+private theorem forceN_eq {α : Type} (n : Nat) (k : Nat → α) : forceN n k = k n := by
+  cases n <;> rfl
+
+private def forceEnv {α : Type} (e : Env) (k : Env → α) : α :=
+  forceN e.k fun k0 => forceN e.c fun c0 => forceN e.a fun a0 => forceN e.b fun b0 => k ⟨k0, c0, a0, b0⟩
+
+private theorem forceEnv_eq {α : Type} (e : Env) (k : Env → α) : forceEnv e k = k e := by
+  cases e
+  simp only [forceEnv, forceN_eq]
+
+def scanAux : Env → Nat → Program → Env × Nat
+  | e, acc, [] => (e, acc)
+  | e, acc, i :: p =>
+    forceEnv (next e i) fun e' =>
+      match savedI e i with
+      | 0 => scanAux e' acc p
+      | s => scanAux e' (acc + s) p
+
+def scan (e : Env) (p : Program) : Env × Nat := scanAux e 0 p
+
+private theorem scanAux_cons (e : Env) (acc : Nat) (i : Instr) (p : Program) :
+    scanAux e acc (i :: p) = scanAux (next e i) (acc + savedI e i) p := by
+  simp only [scanAux, forceEnv_eq]
+  cases savedI e i with
+  | zero => simp
+  | succ n => rfl
+
+private theorem scanAux_shift (e : Env) (acc : Nat) (p : Program) :
+    scanAux e acc p = ((scanAux e 0 p).1, acc + (scanAux e 0 p).2) := by
+  induction p generalizing e acc with
+  | nil => simp [scanAux]
+  | cons i p ih =>
+    rw [scanAux_cons, scanAux_cons]
+    rw [ih (next e i) (acc + savedI e i)]
+    rw [ih (next e i) (0 + savedI e i)]
+    simp only [Nat.zero_add, Nat.add_assoc]
+
+private theorem scan_cons (e : Env) (i : Instr) (p : Program) :
+    scan e (i :: p) = ((scan (next e i) p).1, savedI e i + (scan (next e i) p).2) := by
+  unfold scan
+  rw [scanAux_cons, Nat.zero_add]
+  exact scanAux_shift (next e i) (savedI e i) p
+
+theorem compile_measurements (e : Env) (p : Program) :
+    measurementCount (compile e p) = measurementCount p := by
+  induction p generalizing e with
+  | nil => rfl
+  | cons i p ih =>
+    simp only [compile, measurementCount_append, rewrite_measurements, ih]
+    exact (measurementCount_append [i] p).symm
+
+theorem compile_toffoli (e : Env) (p : Program) :
+    toffoliCount (compile e p) + (scan e p).2 = toffoliCount p := by
+  induction p generalizing e with
+  | nil => rfl
+  | cons i p ih =>
+    have h1 := ih (next e i)
+    have h2 := savedI_eq e i
+    have h3 : toffoliCount (i :: p) = toffoliCount [i] + toffoliCount p := toffoliCount_append [i] p
+    rw [compile, toffoliCount_append, scan_cons, h3]
+    dsimp only
+    omega
+
+theorem compile_slots (e : Env) (p : Program) :
+    gateSlots (compile e p) ≤ gateSlots p := by
+  induction p generalizing e with
+  | nil => exact Nat.le_refl _
+  | cons i p ih =>
+    have h1 := ih (next e i)
+    have h2 := rewrite_slots e i
+    have h3 : gateSlots (i :: p) = gateSlots [i] + gateSlots p := gateSlots_append [i] p
+    rw [compile, gateSlots_append, h3]
+    omega
+
+theorem compile_support (e : Env) (p : Program) :
+    wires (compile e p) ⊆ wires p := by
+  induction p generalizing e with
+  | nil => exact Finset.Subset.refl _
+  | cons i p ih =>
+    change wires (rewrite e i ++ compile (next e i) p) ⊆ wires ([i] ++ p)
+    rw [wires_append, wires_append]
+    exact Finset.union_subset_union (rewrite_support e i) (ih _)
+
+theorem compile_physical (e : Env) (p : Program) (h : GatePhysical p) :
+    GatePhysical (compile e p) := by
+  induction p generalizing e with
+  | nil => exact h
+  | cons i p ih =>
+    rw [compile, gatePhysical_append]
+    refine ⟨rewrite_physical e i (fun j hj => ?_), ih _ (fun j hj => h j (List.mem_cons_of_mem i hj))⟩
+    obtain rfl := List.mem_singleton.mp hj
+    exact h _ (by simp)
+
+theorem compile_run_sound (v1 v2 : Bool) (e : Env) (p : Program)
+    (s : State) (m : List Bool) (h : Sound v1 v2 e s) :
+    run (compile e p) m s = run p m s ∧ Sound v1 v2 (scan e p).1 (run p m s) := by
+  induction p generalizing e s m with
+  | nil => exact ⟨rfl, h⟩
+  | cons i p ih =>
+    have hrw := rewrite_run v1 v2 e i s (m.take (measurementCount [i])) h
+    have hns := next_sound v1 v2 e i s (m.take (measurementCount [i])) h
+    have hrec := ih (next e i) (run [i] (m.take (measurementCount [i])) s)
+      (m.drop (measurementCount [i])) hns
+    constructor
+    · change run (rewrite e i ++ compile (next e i) p) m s = run ([i] ++ p) m s
+      rw [run_append, run_append, rewrite_measurements, hrw]
+      exact hrec.1
+    · change Sound v1 v2 (scan e (i :: p)).1 (run ([i] ++ p) m s)
+      rw [scan_cons, run_append]
+      exact hrec.2
+
+def emptyEnv : Env := ⟨0, 0, 0, 0⟩
+
+theorem emptyEnv_sound (v1 v2 : Bool) (s : State) : Sound v1 v2 emptyEnv s := by
+  intro w f hf
+  simp [emptyEnv, Env.get, tb_eq, Nat.zero_testBit] at hf
+
+def setMany : Env → List (Wire × Form) → Env
+  | e, [] => e
+  | e, (w, f) :: l => setMany (e.set w (some f)) l
+
+theorem set_sound (v1 v2 : Bool) (e : Env) (s : State) (w : Wire) (f : Form)
+    (h : Sound v1 v2 e s) (hw : s.basis w = f.eval v1 v2) : Sound v1 v2 (e.set w (some f)) s := by
+  intro q g hq
+  rw [Env.get_set] at hq
+  by_cases hqw : q = w
+  · subst hqw; rw [if_pos rfl] at hq; cases hq; exact hw
+  · rw [if_neg hqw] at hq; exact h q g hq
+
+theorem setMany_sound (v1 v2 : Bool) (l : List (Wire × Form)) (e : Env) (s : State)
+    (h : Sound v1 v2 e s) (hl : ∀ wf ∈ l, s.basis wf.1 = wf.2.eval v1 v2) :
+    Sound v1 v2 (setMany e l) s := by
+  induction l generalizing e with
+  | nil => exact h
+  | cons wf l ih =>
+    obtain ⟨w, f⟩ := wf
+    exact ih (e.set w (some f)) (set_sound v1 v2 e s w f h (hl (w, f) (by simp)))
+      (fun x hx => hl x (List.mem_cons_of_mem _ hx))
+
+/-- A refinement that holds on the states satisfying `Pre`. -/
+structure CRefinement (Pre : State → Prop) (old new : Program) (saved : Nat) : Prop where
+  sameRun : ∀ tape s, Pre s → run new tape s = run old tape s
+  sameM : measurementCount new = measurementCount old
+  saveT : toffoliCount new + saved = toffoliCount old
+  slots : gateSlots new ≤ gateSlots old
+  support : wires new ⊆ wires old
+  physical : GatePhysical old → GatePhysical new
+
+theorem CRefinement.refl (Pre : State → Prop) (p : Program) : CRefinement Pre p p 0 :=
+  ⟨fun _ _ _ => rfl, rfl, by omega, le_rfl, Finset.Subset.refl _, id⟩
+
+/-- Append an unconditional tail (`u`, kept unchanged) after a conditional head. -/
+theorem CRefinement.append_tail {Pre : State → Prop} {p q : Program} {a : Nat}
+    (h : CRefinement Pre p q a) (u : Program) : CRefinement Pre (p ++ u) (q ++ u) a where
+  sameRun m s hs := by rw [run_append, run_append, h.sameM, h.sameRun _ s hs]
+  sameM := by simp only [measurementCount_append, h.sameM]
+  saveT := by simp only [toffoliCount_append]; have := h.saveT; omega
+  slots := by simp only [gateSlots_append]; exact Nat.add_le_add h.slots le_rfl
+  support := by simp only [wires_append]; exact Finset.union_subset_union h.support (Finset.Subset.refl _)
+  physical hp := by
+    rw [gatePhysical_append] at hp ⊢
+    exact ⟨h.physical hp.1, hp.2⟩
+
+theorem CRefinement.of_scan (v1 v2 : State → Bool) (e : Env) (p : Program)
+    (Pre : State → Prop) (hpre : ∀ s, Pre s → Sound (v1 s) (v2 s) e s) (saved : Nat)
+    (hsave : (scan e p).2 = saved) : CRefinement Pre p (compile e p) saved where
+  sameRun m s hs := (compile_run_sound (v1 s) (v2 s) e p s m (hpre s hs)).1
+  sameM := compile_measurements e p
+  saveT := by have := compile_toffoli e p; rw [hsave] at this; exact this
+  slots := compile_slots e p
+  support := compile_support e p
+  physical := compile_physical e p
+
+/-- A refinement valid on states matching `eIn` (for any parameters), ending in states matching `eOut`. -/
+structure RefA (eIn eOut : Env) (old new : Program) (saved : Nat) : Prop where
+  sameRun : ∀ v1 v2 tape s, Sound v1 v2 eIn s → run new tape s = run old tape s
+  postSound : ∀ v1 v2 tape s, Sound v1 v2 eIn s → Sound v1 v2 eOut (run old tape s)
+  sameM : measurementCount new = measurementCount old
+  saveT : toffoliCount new + saved = toffoliCount old
+  slots : gateSlots new ≤ gateSlots old
+  support : wires new ⊆ wires old
+  physical : GatePhysical old → GatePhysical new
+
+theorem RefA.of_scan (eIn eOut : Env) (p : Program) (saved : Nat) (h : scan eIn p = (eOut, saved)) :
+    RefA eIn eOut p (compile eIn p) saved where
+  sameRun v1 v2 m s hs := (compile_run_sound v1 v2 eIn p s m hs).1
+  postSound v1 v2 m s hs := by
+    have h2 := (compile_run_sound v1 v2 eIn p s m hs).2
+    rw [h] at h2
+    exact h2
+  sameM := compile_measurements eIn p
+  saveT := by
+    have ht := compile_toffoli eIn p
+    rw [h] at ht
+    exact ht
+  slots := compile_slots eIn p
+  support := compile_support eIn p
+  physical := compile_physical eIn p
+
+theorem RefA.append {e0 e1 e2 : Env} {p q u v : Program} {a b : Nat}
+    (h1 : RefA e0 e1 p q a) (h2 : RefA e1 e2 u v b) : RefA e0 e2 (p ++ u) (q ++ v) (a + b) where
+  sameRun v1 v2 m s hs := by
+    rw [run_append, run_append, h1.sameM, h1.sameRun v1 v2 _ s hs]
+    exact h2.sameRun v1 v2 _ _ (h1.postSound v1 v2 _ s hs)
+  postSound v1 v2 m s hs := by
+    rw [run_append]
+    exact h2.postSound v1 v2 _ _ (h1.postSound v1 v2 _ s hs)
+  sameM := by simp only [measurementCount_append, h1.sameM, h2.sameM]
+  saveT := by
+    simp only [toffoliCount_append]
+    have ha := h1.saveT
+    have hb := h2.saveT
+    omega
+  slots := by
+    simp only [gateSlots_append]
+    exact Nat.add_le_add h1.slots h2.slots
+  support := by
+    simp only [wires_append]
+    exact Finset.union_subset_union h1.support h2.support
+  physical hp := by
+    rw [gatePhysical_append] at hp ⊢
+    exact ⟨h1.physical hp.1, h2.physical hp.2⟩
+
+theorem RefA.to_cref {eIn eOut : Env} {p q : Program} {saved : Nat} (h : RefA eIn eOut p q saved)
+    (v1 v2 : State → Bool) (Pre : State → Prop) (hpre : ∀ s, Pre s → Sound (v1 s) (v2 s) eIn s) :
+    CRefinement Pre p q saved :=
+  ⟨fun m s hs => h.sameRun (v1 s) (v2 s) m s (hpre s hs), h.sameM, h.saveT, h.slots, h.support, h.physical⟩
+
+end ECDSAAdd.Entrant.KnownAff2
+
+section
+namespace ECDSAAdd.Entrant.W4_Toom4_Square
+
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant.KnownAff2
+
+/-- The middle stages of the optimized core (`toom4MidOriginal`, with the 21-op interpolation). -/
+def toom4MidOptimized : Program := toom4MidOriginal
+
+theorem toom4Mid_crefinement : CRefinement (fun _ => True) toom4MidOriginal toom4MidOptimized 0 :=
+  CRefinement.refl (fun _ => True) toom4MidOriginal
+
+end ECDSAAdd.Entrant.W4_Toom4_Square
+end
 
 
 section
@@ -34953,21 +41124,22 @@ section
 -- ===== merged from PR #1109 (5b59e72a) `OptSquare.lean` (imports removed, wrapped in a section) =====
 
 /-!
-# `OptSquare`: Optimized Toom-4 Leaf Schedule (`+1,716 T` over stock `coreO24_Toom4`)
+# `OptSquare`: Optimized Toom-4 Leaf Schedule (`+1,712 T` over stock `coreO24_Toom4`)
 
 Replaces Toom-4 leaves `R2` (`m = 65`) with odd-width held-carry Karatsuba squaring
 (`OptSquareK2.k2OddHeldMake` / `k2OddHeldClear`), leaves `R1` (`m = 66`), `R5` (`m = 68`), and
 `R6` (`m = 64`) with even-width held-carry Karatsuba squarers (`OptSquareK2.k2HeldV3Make` /
 `k2HeldV3Clear`), and `R4` (`m = 66`) with partial-spill no-top squaring
 (`OptSquareRows.ptriNoTopFullHeldMake` / `ptriNoTopFullHeldClear`), reusing the exact wire
-registers `(L, p37)` of stock `toom4LeavesMake` and `(leafRegsBack, p44)` of `toom4InterpRev` so
-that the middle stages (`toom4MidOriginal`) plug in unchanged.
+registers `(L, p37)` of stock `toom4LeavesMake` and `(leafRegsBack, p44)` of the reverse interpolation
+so that the middle stages (`toom4MidOriginal`) plug in unchanged.
 
 Leaf execution schedule (`pool = 1,005`, `pFree ≥ 85`, `L` has `920` wires):
 - Make: `(R2 (k2Odd), R1 (k2)) → R5 (k2) → R6 (k2) → (R3, R4 (ptri)) → R0`
 - Clear: `R0 → (R4 (ptri), R3) → R6 (k2) → R5 (k2) → (R1 (k2), R2 (k2Odd))`
 
-Net verified Toffoli reduction over stock `coreO24_Toom4`: `1,716 T` (`toffoliCount coreO24_Opt = 43,304`).
+Net verified Toffoli reduction over stock `coreO24_Toom4`: `1,712 T` from the leaves plus `545 T` from the
+21-op interpolation in the middle stages (`toffoliCount coreO24_Opt = 42,763`).
 -/
 
 set_option linter.constructorNameAsVariable false
@@ -37969,9 +44141,9 @@ def toom4LeavesClearOptCnt (pFreeLen : Nat) : W4_Toom4_Square.Counts :=
     clearR5OptCnt |>.add (clearR12OptCnt (594 + pFreeLen))
 
 theorem coreOpt_counts_check :
-    (toom4LeavesMakeOptCnt 85).tc + (buildToom4MidCnt 85 4 true).2.1.tc + (toom4LeavesClearOptCnt 85).tc = 43308 ∧
-    (toom4LeavesMakeOptCnt 85).mc + (buildToom4MidCnt 85 4 true).2.1.mc + (toom4LeavesClearOptCnt 85).mc ≤ 44069 ∧
-    (toom4LeavesMakeOptCnt 85).sl + (buildToom4MidCnt 85 4 true).2.1.sl + (toom4LeavesClearOptCnt 85).sl ≤ 709880 := by
+    (toom4LeavesMakeOptCnt 85).tc + (W4_Toom4_L2.buildToom4MidCntL2 85 4 true).2.1.tc + (toom4LeavesClearOptCnt 85).tc = 42763 ∧
+    (toom4LeavesMakeOptCnt 85).mc + (W4_Toom4_L2.buildToom4MidCntL2 85 4 true).2.1.mc + (toom4LeavesClearOptCnt 85).mc ≤ 44069 ∧
+    (toom4LeavesMakeOptCnt 85).sl + (W4_Toom4_L2.buildToom4MidCntL2 85 4 true).2.1.sl + (toom4LeavesClearOptCnt 85).sl ≤ 709880 := by
   decide
 
 section StatProofs
@@ -42100,7 +48272,7 @@ theorem toom4LeavesClearOpt_spec (M : List Wire) (L : LeafRegs) (pFree : Pool)
 
 /-! ## Section 5: `coreO24_Opt` Definition & Complete End-to-End `CoreToom4Spec` Proof -/
 
-/-- Exact `(leafRegs, p37, leafRegsBack, p44)` tuple extracted from stock `buildToom4CoreParts`. -/
+/-- Exact `(leafRegs, p37, leafRegsBack, p44)` tuple of `buildToom4CorePartsL2`. -/
 def toom4LeafRegs : LeafRegs :=
   (toom4LeavesMake toom4M cleanPool1005).2.2.1
 
@@ -42111,13 +48283,13 @@ def toom4BackTupleOf (out M : List Wire) (G : Wire) (pool : Pool)
     (pb : Nat) (kb : Bool) : LeafRegs × Pool :=
   let y3_0 := (M.drop 191).headD 0
   let (_, _, leafRegs, p37) := toom4LeavesMake M pool
-  let (_, iRegs, iKept, p38) := toom4InterpFwd y3_0 leafRegs p37
+  let (_, iRegs, iKept, p38) := W4_Toom4_L2.toom4InterpFwdL2 y3_0 leafRegs p37
   let (_, cSt, p39) := toom4CascadeFwd y3_0 iRegs p38
   let (_, fSt, p40) := toom4FoldFwd iRegs cSt pb kb p39
   let (_, p41) := qprogTqCtrl G fSt.W_lo out p40
   let (_, p42) := toom4FoldRev fSt p41
   let (_, p43) := toom4CascadeRev y3_0 iRegs cSt p42
-  let (_, leafRegsBack, p44) := toom4InterpRev y3_0 iRegs iKept p43
+  let (_, leafRegsBack, p44) := W4_Toom4_L2.toom4InterpRevL2 y3_0 iRegs iKept p43
   (leafRegsBack, p44)
 
 def toom4BackTuple : LeafRegs × Pool :=
@@ -42134,631 +48306,30 @@ section
 set_option maxRecDepth 100000
 set_option maxHeartbeats 2000000
 set_option linter.unusedVariables false
-
-namespace OptSquareMidCut
-
-open W4_Toom4_Sem7a
-
-private abbrev Aff := Bool × List Wire
-
-private def parity (qs : List Wire) (b : BasisState) : Bool := qs.foldr (fun q x => b q ^^ x) false
-
-private def Aff.eval (e : Aff) (b : BasisState) : Bool := e.1 ^^ parity e.2 b
-
-private def odd (t : Wire) (qs : List Wire) : Bool := qs.count t % 2 == 1
-
-private def pullI : Instr → Aff → Option Aff
-  | .X t, e => some (e.1 ^^ odd t e.2, e.2)
-  | .CX c t, e => some (if odd t e.2 then (e.1, c :: e.2) else e)
-  | .CCX _ _ t, e => if odd t e.2 then none else some e
-  | .measureX t _ _, e => some (e.1, e.2.filter (· != t))
-
-private def pullP : Program → Aff → Option Aff
-  | [], e => some e
-  | i :: p, e => (pullP p e).bind (pullI i)
-
-private theorem odd_cons_self (t : Wire) (qs : List Wire) : odd t (t :: qs) = !odd t qs := by
-  unfold odd
-  rw [List.count_cons_self]
-  rcases Nat.mod_two_eq_zero_or_one (qs.count t) with h | h <;> simp [Nat.add_mod, h]
-
-private theorem odd_cons_ne (t q : Wire) (qs : List Wire) (h : q ≠ t) : odd t (q :: qs) = odd t qs := by
-  unfold odd
-  rw [List.count_cons_of_ne h]
-
-private theorem parity_update (t : Wire) (v : Bool) (b : BasisState) :
-    ∀ qs : List Wire, parity qs (Function.update b t v) = (parity qs b ^^ (odd t qs && (v ^^ b t)))
-  | [] => by simp [parity, odd]
-  | q :: qs => by
-    have ih := parity_update t v b qs
-    simp only [parity, List.foldr_cons] at ih ⊢
-    by_cases hq : q = t
-    · subst hq
-      rw [ih, odd_cons_self, Function.update_self]
-      cases v <;> cases (b q) <;> cases (List.foldr (fun q x => b q ^^ x) false qs) <;> cases (odd q qs) <;> rfl
-    · rw [ih, odd_cons_ne t q qs hq, Function.update_of_ne hq]
-      cases (b q) <;> cases (List.foldr (fun q x => b q ^^ x) false qs) <;> cases (odd t qs && (v ^^ b t)) <;> rfl
-
-private theorem parity_filter_ne (t : Wire) (b : BasisState) :
-    ∀ qs : List Wire, parity (qs.filter (· != t)) b = (parity qs b ^^ (odd t qs && b t))
-  | [] => by simp [parity, odd]
-  | q :: qs => by
-    have ih := parity_filter_ne t b qs
-    by_cases hq : q = t
-    · subst hq
-      rw [List.filter_cons_of_neg (by simp), ih, odd_cons_self]
-      simp only [parity, List.foldr_cons]
-      cases (b q) <;> cases (List.foldr (fun q x => b q ^^ x) false qs) <;> cases (odd q qs) <;> rfl
-    · rw [List.filter_cons_of_pos (by simpa using hq), odd_cons_ne t q qs hq]
-      simp only [parity, List.foldr_cons] at ih ⊢
-      rw [ih]
-      cases (b q) <;> cases (List.foldr (fun q x => b q ^^ x) false qs) <;> cases (odd t qs && b t) <;> rfl
-
-private theorem pullI_sound (i : Instr) (e e' : Aff) (h : pullI i e = some e') (m : List Bool) (s : State) :
-    e.eval (run [i] m s).basis = e'.eval s.basis := by
-  obtain ⟨c, qs⟩ := e
-  cases i with
-  | X t =>
-    simp only [pullI, Option.some.injEq] at h; subst h
-    simp only [run, Aff.eval, writeBit]
-    rw [parity_update]
-    cases (s.basis t) <;> cases (parity qs s.basis) <;> cases (odd t qs) <;> cases c <;> rfl
-  | CX a t =>
-    simp only [pullI, Option.some.injEq] at h; subst h
-    simp only [run, Aff.eval, writeBit]
-    rw [parity_update]
-    by_cases ho : odd t qs = true
-    · rw [if_pos ho]; simp only [parity, List.foldr_cons, ho]
-      cases (s.basis t) <;> cases (s.basis a) <;> cases (List.foldr (fun q x => s.basis q ^^ x) false qs) <;> cases c <;> rfl
-    · have ho' : odd t qs = false := by simpa using ho
-      rw [if_neg ho, ho']; simp
-  | CCX a b t =>
-    simp only [pullI] at h
-    by_cases ho : odd t qs = true
-    · rw [if_pos ho] at h; exact absurd h (by simp)
-    · have ho' : odd t qs = false := by simpa using ho
-      rw [if_neg ho, Option.some.injEq] at h; subst h
-      simp only [run, Aff.eval, writeBit]
-      rw [parity_update, ho']; simp
-  | measureX t c₀ c₁ =>
-    simp only [pullI, Option.some.injEq] at h; subst h
-    simp only [run, Aff.eval, measureAndCorrect, correct_basis, writeBit]
-    rw [parity_update, parity_filter_ne]
-    cases (s.basis t) <;> cases (parity qs s.basis) <;> cases (odd t qs) <;> cases c <;> rfl
-
-private theorem pullP_sound : ∀ (P : Program) (e e' : Aff), pullP P e = some e' →
-    ∀ m s, e.eval (run P m s).basis = e'.eval s.basis
-  | [], e, e', h, m, s => by simp only [pullP, Option.some.injEq] at h; subst h; rfl
-  | i :: P, e, e', h, m, s => by
-    simp only [pullP] at h
-    cases hp : pullP P e with
-    | none => rw [hp] at h; exact absurd h (by simp)
-    | some e1 =>
-      rw [hp, Option.bind_some] at h
-      have h1 := pullP_sound P e e1 hp
-      have e2 : run (i :: P) m s = run P (m.drop (measurementCount [i])) (run [i] (m.take (measurementCount [i])) s) := by
-        have := run_append [i] P m s; simpa using this
-      rw [e2, h1, pullI_sound i e1 e' h]
-
-private theorem count_filter_ne (q r : Wire) (qs : List Wire) (h : r ≠ q) :
-    (qs.filter (· != q)).count r = qs.count r := by
-  rw [List.count_filter]; simp [h]
-
-private theorem parity_even : ∀ (n : Nat) (qs : List Wire), qs.length ≤ n → (∀ q ∈ qs, odd q qs = false) →
-    ∀ b, parity qs b = false
-  | 0, qs, hl, _, b => by
-    have : qs = [] := List.eq_nil_of_length_eq_zero (Nat.le_zero.mp hl); subst this; rfl
-  | n + 1, [], _, _, b => rfl
-  | n + 1, q :: rest, hl, he, b => by
-    have hpf := parity_filter_ne q b (q :: rest)
-    rw [he q List.mem_cons_self, Bool.false_and, Bool.xor_false] at hpf
-    rw [← hpf]
-    apply parity_even n
-    · have h1 : ((q :: rest).filter (· != q)).length ≤ rest.length := by
-        rw [List.filter_cons_of_neg (by simp)]; exact List.length_filter_le _ _
-      simp only [List.length_cons] at hl; omega
-    · intro r hr
-      have hrq : r ≠ q := by
-        have := (List.mem_filter.mp hr).2; simpa using this
-      have hr' : r ∈ q :: rest := (List.mem_filter.mp hr).1
-      unfold odd at he ⊢
-      rw [count_filter_ne q r _ hrq]
-      exact he r hr'
-
-private def stepS (i : Instr) (b : Bool) (qs : List Wire) : Option Aff :=
-  match i with
-  | .X t =>
-    if odd t qs then
-      if b then some (false, qs) else some (true, qs)
-    else some (b, qs)
-  | .CX c t => if odd t qs then some (b, c :: qs) else some (b, qs)
-  | .CCX _ _ t => if odd t qs then none else some (b, qs)
-  | .measureX t _ _ =>
-    if t ∈ qs then
-      match qs.filterTR (· != t) with
-      | [] => some (b, [])
-      | q :: rest => some (b, q :: rest)
-    else some (b, qs)
-
-private def pullS : Program → Bool → List Wire → Option Aff
-  | [], b, qs => some (b, qs)
-  | i :: r, b, qs =>
-    match stepS i b qs with
-    | none => none
-    | some (b', qs') => pullS r b' qs'
-
-private theorem stepS_eq (i : Instr) (b : Bool) (qs : List Wire) :
-    stepS i b qs = pullI i (b, qs) := by
-  cases i with
-  | X t => cases h : odd t qs <;> cases b <;> simp [stepS, pullI, h]
-  | CX c t => cases h : odd t qs <;> simp [stepS, pullI, h]
-  | CCX a c t => rfl
-  | measureX t l r =>
-    by_cases ht : t ∈ qs
-    · simp only [stepS, if_pos ht, pullI, ← List.filter_eq_filterTR]
-      cases qs.filter (· != t) <;> rfl
-    · have he : qs.filter (· != t) = qs := List.filter_eq_self.mpr
-        (fun q hq => by simpa using (show q ≠ t from fun eq => ht (eq ▸ hq)))
-      simp [stepS, pullI, ht, he]
-
-private theorem pullP_append (P Q : Program) (e : Aff) :
-    pullP (P ++ Q) e = (pullP Q e).bind (pullP P) := by
-  induction P with
-  | nil => simp only [List.nil_append]; cases pullP Q e <;> rfl
-  | cons i P ih => simp only [List.cons_append, pullP, ih, Option.bind_assoc]
-
-private theorem pullS_eq (r : Program) (e : Aff) :
-    pullS r e.1 e.2 = pullP r.reverse e := by
-  induction r generalizing e with
-  | nil => rfl
-  | cons i r ih =>
-    obtain ⟨b, qs⟩ := e
-    simp only [List.reverse_cons, pullP_append, pullP, Option.bind_some, pullS, stepS_eq]
-    cases h : pullI i (b, qs) with
-    | none => rfl
-    | some e' => obtain ⟨b', qs'⟩ := e'; exact ih (b', qs')
-
-private theorem pullS_rev (P : Program) (b : Bool) (qs : List Wire) :
-    pullS P.reverse b qs = pullP P (b, qs) := by
-  simpa only [List.reverse_reverse] using pullS_eq P.reverse (b, qs)
-
-def constOK (P : Program) (w : Wire) (c : Bool) : Bool :=
-  match pullS P.reverse false [w] with
-  | some (c', qs) => (c' == c) && qs.all (fun q => !odd q qs)
-  | none => false
-
-theorem constOK_sound (P : Program) (w : Wire) (c : Bool) (h : constOK P w c = true) (m : List Bool) (s : State) :
-    (run P m s).basis w = c := by
-  simp only [constOK, pullS_rev] at h
-  cases hp : pullP P (false, [w]) with
-  | none => rw [hp] at h; exact absurd h (by simp)
-  | some e =>
-    obtain ⟨c', qs⟩ := e
-    rw [hp] at h
-    simp only [Bool.and_eq_true, beq_iff_eq, List.all_eq_true, Bool.not_eq_true'] at h
-    have := pullP_sound P (false, [w]) (c', qs) hp m s
-    simp only [Aff.eval, parity, List.foldr_cons, List.foldr_nil, Bool.xor_false, Bool.false_xor] at this
-    rw [this, h.1]
-    have hz := parity_even qs.length qs (le_refl _) h.2 s.basis
-    simp only [parity] at hz
-    rw [hz, Bool.xor_false]
-
-structure MidRef (p q : Program) (n : Nat) : Prop where
-  sameRun : ∀ tape s, run q tape s = run p tape s
-  mc : measurementCount q = measurementCount p
-  tc : toffoliCount q + n = toffoliCount p
-  sl : Challenge.gateSlots q ≤ Challenge.gateSlots p
-  sub : wires q ⊆ wires p
-  gp : GatePhysical p → GatePhysical q
-
-theorem MidRef.refl (p : Program) : MidRef p p 0 :=
-  ⟨fun _ _ => rfl, rfl, rfl, le_rfl, Finset.Subset.refl _, id⟩
-
-theorem MidRef.app {p q u v : Program} {n k : Nat}
-    (hp : MidRef p q n) (hu : MidRef u v k) : MidRef (p ++ u) (q ++ v) (n + k) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro tape s
-    rw [run_append, run_append, hp.sameRun, hp.mc, hu.sameRun]
-  · simp only [measurementCount_append, hp.mc, hu.mc]
-  · have := hp.tc; have := hu.tc; simp only [toffoliCount_append]; omega
-  · simp only [Challenge.gateSlots_append]; exact Nat.add_le_add hp.sl hu.sl
-  · rw [wires_append, wires_append]; exact Finset.union_subset_union hp.sub hu.sub
-  · intro h i hi
-    rcases List.mem_append.mp hi with hi | hi
-    · exact hp.gp (fun x hx => h x (List.mem_append.mpr (.inl hx))) i hi
-    · exact hu.gp (fun x hx => h x (List.mem_append.mpr (.inr hx))) i hi
-
-theorem MidRef.cast {p q : Program} {n m : Nat} (h : n = m) (hr : MidRef p q n) : MidRef p q m := by
-  subst h; exact hr
-
-def replaceAt (p : Program) (n c t : Nat) : Program :=
-  p.take n ++ (.CX c t :: p.drop (n + 1))
-
-private theorem gateSlots_cons (i : Instr) (p : Program) :
-    Challenge.gateSlots (i :: p) = Challenge.instructionSlots i + Challenge.gateSlots p := by
-  rw [show i :: p = [i] ++ p from rfl, Challenge.gateSlots_append]
-  simp only [Challenge.gateSlots, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Nat.add_zero]
-
-theorem replaceAt_ref (p : Program) (n a b t : Nat) (left : Bool)
-    (h : p[n]? = some (.CCX a b t))
-    (hc : constOK (p.take n) (if left then a else b) true = true) :
-    MidRef p (replaceAt p n (if left then b else a) t) 1 := by
-  have splitP : p = p.take n ++ (.CCX a b t :: p.drop (n + 1)) := by
-    have he := List.take_append_drop (n + 1) p
-    rw [List.take_add_one, h] at he
-    simpa using he.symm
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro m s
-    unfold replaceAt
-    conv => rhs; rw [splitP]
-    rw [run_append, run_append]
-    have h1 := constOK_sound _ _ _ hc (m.take (measurementCount (p.take n))) s
-    cases left <;> simp at h1 <;> simp [run, h1]
-  · unfold replaceAt
-    conv => rhs; rw [splitP]
-    simp only [measurementCount_append, measurementCount]
-  · unfold replaceAt
-    conv => rhs; rw [splitP]
-    simp only [toffoliCount_append, toffoliCount]
-    omega
-  · unfold replaceAt
-    conv => rhs; rw [splitP]
-    simp only [Challenge.gateSlots_append, gateSlots_cons, Challenge.instructionSlots]
-    omega
-  · unfold replaceAt
-    conv => rhs; rw [splitP]
-    simp only [wires_append, wires, Instr.wires, Finset.insert_union]
-    intro w hw
-    simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_singleton] at hw ⊢
-    cases left <;> simp only [Bool.false_eq_true, ↓reduceIte] at hw <;> tauto
-  · intro hp i hi
-    unfold replaceAt at hi
-    rw [splitP] at hp
-    simp only [List.mem_append, List.mem_cons] at hi
-    rcases hi with hi | rfl | hi
-    · exact hp i (by simp [hi])
-    · have hccx := hp (.CCX a b t) (by simp)
-      cases left
-      · exact hccx.1
-      · exact hccx.2
-    · exact hp i (by simp [hi])
-
-def patchPair (A B : Program) (d n c t : Nat) : Program :=
-  A.take d ++ replaceAt (A.drop d ++ B) n c t
-
-theorem patchPair_ref (A B : Program) (d n a b t : Nat) (left : Bool)
-    (h : (A.drop d ++ B)[n]? = some (.CCX a b t))
-    (hc : constOK ((A.drop d ++ B).take n) (if left then a else b) true = true) :
-    MidRef (A ++ B) (patchPair A B d n (if left then b else a) t) 1 := by
-  have hsp : A ++ B = A.take d ++ (A.drop d ++ B) := by
-    rw [← List.append_assoc, List.take_append_drop]
-  rw [hsp]
-  exact ((MidRef.refl _).app (replaceAt_ref _ n a b t left h hc)).cast (Nat.zero_add 1)
-
-private def lFast : LeafRegs := ⟨[4180, 4115, 4263, 4264, 4265, 4183, 4266, 4182, 4267, 4181, 4268, 4247, 4269, 4248, 4270, 4249, 4271, 4250, 4272, 4472, 4273, 4477, 4274, 4473, 4275, 4476, 4276, 4474, 4277, 4475, 4278, 4246, 4279, 4311, 4280, 4310, 4281, 4309, 4282, 4308, 4283, 4307, 4284, 4306, 4285, 4305, 4286, 4304, 4287, 4303, 4288, 4302, 4289, 4301, 4290, 4300, 4291, 4299, 4292, 4298, 4293, 4297, 4294, 4296, 4295, 5636, 5635, 5634, 5633, 5632, 5631, 5630, 5629, 5628, 5627, 5626, 5625, 5624, 5623, 5622, 5621, 5620, 5619, 5618, 5617, 5616, 5615, 5614, 5613, 5612, 5611, 5610, 5609, 5608, 5607, 5606, 5605, 5604, 5603, 5602, 5601, 5600, 5599, 5598, 5597, 5596, 5595, 5594, 5593, 5592, 5591, 5590, 5555, 5556, 5554, 5557, 5553, 5558, 5552, 5559, 5551, 5560, 5550, 5561, 5549],[4312, 4313, 4314, 4315, 4316, 4317, 4318, 4319, 4320, 4321, 4322, 4323, 4324, 4325, 4326, 4327, 4328, 4329, 4330, 4331, 4332, 4333, 4334, 4335, 4336, 4337, 4338, 4339, 4340, 4341, 4342, 4343, 4344, 4345, 4346, 4347, 4348, 4349, 4350, 4351, 4352, 4353, 4354, 4355, 4356, 4357, 4358, 4359, 4360, 4361, 4362, 4363, 4364, 4365, 4366, 4367, 4368, 4369, 4370, 4371, 4372, 4373, 4374, 4375, 4376, 4377, 4378, 4379, 4380, 4381, 4382, 4383, 4384, 4385, 4386, 4387, 4388, 4389, 4390, 4391, 4392, 4393, 4394, 4395, 4396, 4397, 4398, 4399, 4400, 4401, 4402, 4403, 4404, 4405, 4406, 4407, 4408, 4409, 4410, 4411, 4412, 4413, 4414, 4415, 4416, 4417, 4418, 4419, 4420, 4421, 4422, 4423, 4424, 4425, 4426, 4427, 4428, 4429, 4430, 4431, 4432, 4433, 4434, 4435, 4436, 4437, 4438, 4439, 4440, 4441, 4442, 4443],[4893, 4892, 4891, 4890, 4889, 4888, 4887, 4886, 4832, 4629, 4628, 4627, 4626, 4625, 4624, 4623, 4622, 4621, 4620, 4619, 4618, 4617, 4616, 4615, 4614, 4613, 4612, 4611, 4610, 4609, 4608, 4607, 4606, 4605, 4604, 4603, 4602, 4601, 4600, 4599, 4598, 4597, 4596, 4595, 4594, 4593, 4592, 4591, 4590, 4589, 4588, 4587, 4586, 4585, 4584, 4583, 4582, 4581, 4580, 4579, 4578, 4577, 4576, 4575, 4574, 4573, 4572, 4571, 4570, 4569, 4568, 4567, 4566, 4565, 4564, 4563, 4562, 4561, 4560, 4559, 4558, 4557, 4556, 4555, 4554, 4553, 4552, 4551, 4550, 4549, 4548, 4547, 4546, 4545, 4544, 4543, 4542, 4541, 4540, 4539, 4538, 4537, 4536, 4535, 4534, 4533, 4532, 4531, 4530, 4529, 4528, 4527, 4526, 4525, 4524, 4523, 4522, 4521, 4520, 4519, 4518, 4517, 4516, 4515, 4514, 4513, 4512, 4511, 4510, 4509],[4251, 5030, 5031, 5032, 5096, 5033, 5095, 5034, 5094, 5035, 5093, 5036, 5092, 5037, 5091, 5038, 5090, 5039, 5089, 5040, 5088, 5041, 5087, 5042, 5086, 5043, 5085, 5044, 5084, 5045, 5083, 5046, 5082, 5047, 5081, 5048, 5080, 5049, 5079, 5050, 5078, 5051, 5077, 5052, 5076, 5053, 5075, 5054, 5074, 5055, 5073, 5056, 5072, 5057, 5071, 5058, 5070, 5059, 5069, 5060, 5068, 5061, 5067, 5062, 5066, 5063, 5065, 5064, 5452, 5451, 5450, 5449, 5448, 5447, 5446, 5445, 5444, 5443, 5442, 5441, 5440, 5439, 5438, 5437, 5436, 5435, 5434, 5433, 5432, 5431, 5430, 5429, 5428, 5427, 5426, 5425, 5424, 5423, 5422, 5421, 5420, 5419, 5418, 5417, 5416, 5415, 5414, 5413, 5412, 5411, 5410, 5409, 5408, 5407, 5406, 5405, 5404, 5403, 5402, 5399, 5143, 5142, 5141, 5140, 5139, 5138, 5137, 5136, 5135, 5134, 5133, 5132, 5131, 5130, 5129, 5128],[5028, 5027, 5127, 5026, 5126, 5025, 5125, 5024, 5124, 5023, 5123, 5022, 5122, 5020, 5121, 5018, 5120, 5017, 5119, 5015, 5118, 5013, 5117, 5012, 5116, 5010, 5115, 5008, 5114, 5007, 5113, 5005, 5112, 5003, 5111, 5002, 5110, 5000, 4958, 4998, 4959, 4997, 4960, 4995, 4961, 4993, 4962, 4992, 4963, 4990, 4965, 4988, 4967, 4987, 4968, 4985, 4970, 4983, 4972, 4982, 4973, 4980, 4975, 4978, 4977, 5453, 5454, 5455, 5456, 5457, 5458, 5459, 5460, 5461, 5462, 5463, 5464, 5465, 5466, 5467, 5468, 5469, 5470, 5471, 5472, 5473, 5474, 5475, 5476, 5477, 5478, 5479, 5480, 5481, 5482, 5483, 5484, 5485, 5486, 5487, 5488, 5489, 5490, 5491, 5492, 5493, 5494, 5495, 5496, 5497, 5498, 5499, 5500, 5501, 5502, 5503, 5504, 5505, 5506, 5507, 5508, 5509, 5510, 5511, 5512, 5513, 5514, 5515, 5516, 5517, 5518, 5519, 5520, 5521, 5522],[4478, 4471, 4479, 4470, 4480, 4469, 4481, 4468, 4482, 4467, 4483, 4466, 4484, 4465, 4485, 4464, 4486, 4463, 4487, 4462, 4488, 4461, 4489, 4460, 4490, 4459, 4491, 4458, 4492, 4457, 4493, 4456, 4494, 4455, 4495, 4454, 4496, 4453, 4497, 4452, 4498, 4451, 4499, 4450, 4500, 4449, 4501, 4448, 4502, 4447, 4503, 4446, 4504, 4445, 4505, 4444, 4506, 4507, 4508, 4957, 4956, 4955, 4894, 4954, 4895, 4953, 4896, 4952, 4897, 4951, 4898, 4950, 4899, 4949, 4900, 4948, 4901, 4947, 4902, 4946, 4903, 4945, 4904, 4944, 4905, 4943, 4906, 4942, 4907, 4941, 4908, 4940, 4909, 4939, 4910, 4938, 4911, 4937, 4912, 4936, 4913, 4935, 4914, 4934, 4915, 4933, 4916, 4932, 4917, 4931, 4918, 4930, 4919, 4929, 4920, 4928, 4921, 4927, 4922, 4926, 4923, 4925, 4924, 5109, 5108, 5107, 5106, 5105, 5104, 5103, 5102, 5101, 5100, 5099, 5098, 5097],[4179, 4178, 4177, 4176, 4175, 4174, 4173, 4172, 4171, 4170, 4169, 4168, 4167, 4166, 4165, 4164, 4163, 4162, 4161, 4160, 4159, 4158, 4157, 4156, 4155, 4154, 4153, 4152, 4151, 4150, 4149, 4148, 4147, 4146, 4145, 4144, 4143, 4142, 4141, 4140, 4139, 4138, 4137, 4136, 4135, 4134, 4133, 4132, 4131, 4130, 4129, 4128, 4127, 4126, 4125, 4124, 4123, 4122, 4121, 4120, 4119, 4118, 4117, 4116, 4245, 4244, 4243, 4242, 4241, 4240, 4239, 4238, 4237, 4236, 4235, 4234, 4233, 4232, 4231, 4230, 4229, 4228, 4227, 4226, 4225, 4224, 4223, 4222, 4221, 4220, 4219, 4218, 4217, 4216, 4215, 4214, 4213, 4212, 4211, 4210, 4209, 4208, 4207, 4206, 4205, 4204, 4203, 4202, 4201, 4200, 4199, 4198, 4197, 4196, 4195, 4194, 4193, 4192, 4191, 4190, 4189, 4188, 4187, 4186, 4185, 4184]⟩
-private def pFast : Pool := [4258, 4257, 4256, 5562, 4255, 5548, 4254, 5563, 4253, 5547, 4252, 5564, 5029, 5546, 5523, 5565, 5589, 5545, 5588, 5566, 5587, 5544, 5524, 5567, 5586, 5543, 5525, 5568, 5585, 5542, 5526, 5569, 5584, 5541, 5527, 5570, 5583, 5540, 5528, 5571, 5582, 5539, 5529, 5572, 5581, 5538, 5530, 5573, 5580, 5537, 5531, 5574, 5579, 5536, 5532, 5575, 5578, 5535, 5533, 5576, 5577, 5534, 4259, 4260, 4261, 4262, 5637, 5638, 5639, 5640, 5641, 5642, 5643, 5644, 5645, 5646, 5647, 5648, 5649, 5650, 5651, 5652, 5653, 5654, 5655]
-
-private def chunksInterp (y3_0 : Wire) (L : LeafRegs) (pool : Pool) : List Program :=
-  let r0Hi := L.r0Hi; let r6Hi := L.r6Hi
-  let (r2, p1) := grow L.r2 2 pool
-  let (p01, _, p2) := rsubKBC L.r1 r2 p1
-  let (r2, p3) := rshiftRelease r2 1 p2
-  let (p02, _, p4) := subKBC r2 L.r1 none none p3
-  let (r1, p5) := shrinkTop L.r1 1 p4
-  let (r4, p6) := grow L.r4 1 p5
-  let (p03, _, p7) := rsubKBC L.r3 r4 p6
-  let (r4, p8) := rshiftRelease r4 2 p7
-  let (p04, _, p9) := subKBC r4 L.r3.tail none none p8
-  let (r3, p10) := shrinkTop L.r3 1 p9
-  let (z1, p11) := alloc1 p10
-  let (p05, _, p12) := subKBC (y3_0 :: z1 :: r6Hi) r1 none none p11
-  let p13 := release1 z1 p12
-  let (z1b, p14) := alloc1 p13
-  let (p06, _, p15) := subKBC (y3_0 :: z1b :: r6Hi) (r3.drop 6) none none p14
-  let p16 := release1 z1b p15
-  let (r3, p17) := shrinkTop r3 1 p16
-  let (p07, _, p18) := subKBC r1 r3 none none p17
-  let (w1, z1c, z2c, p19) := alloc3 p18
-  let (p08b, _, p20) := subKBC (w1 :: z1c :: z2c :: r0Hi) r1 none none p19
-  let p08 := [.X w1] ++ p08b ++ [.X w1]
-  let p21 := release [w1, z1c, z2c] p20
-  let (p09, _, p22) := exactDiv3KBC r3 p21
-  let (r3, p23) := shrinkTop r3 1 p22
-  let (p10g, _, p24) := subKBC r1 r3 none none p23
-  let (r3, p25) := rshiftRelease r3 2 p24
-  let (r3, p26) := shrinkTop r3 1 p25
-  let (p11g, _, p27) := subKBC r3 r1 none none p26
-  let (r1, p28) := shrinkTop r1 1 p27
-  let (z1d, p29) := alloc1 p28
-  let (p12g, _, p30) := subKBC (y3_0 :: z1d :: r6Hi) L.r5 none none p29
-  let p31 := release1 z1d p30
-  let (r5, p32) := rshiftRelease L.r5 1 p31
-  let (p13g, _, p33) := subKBC r3 (r5.drop 1) none none p32
-  let (p14g, _, p34) := subKBC r1 (r5.drop 3) none none p33
-  let (w1b, z1e, z2e, p35) := alloc3 p34
-  let (p15b, _, p36) := subKBC (w1b :: z1e :: z2e :: r0Hi) (r5.drop 5) none none p35
-  let p15g := [.X w1b] ++ p15b ++ [.X w1b]
-  let p37 := release [w1b, z1e, z2e] p36
-  let (r5, p38) := shrinkTop r5 1 p37
-  let (r4, p39) := grow r4 1 p38
-  let (p16g, _, p40) := addKBC r5 r4 none none p39
-  let (r5, p41) := lshiftAlloc r5 1 p40
-  let (p17g, _, p42) := subKBC r4 r5 none none p41
-  let (p18a, _, p43) := exactDiv15KBC r5 p42
-  let r5_130 := (r5.drop 130).headD 0
-  let p18g := p18a ++ fanOut r5_130 (slice r5 131 135)
-  let (r5, p44) := shrinkTop r5 4 p43
-  let (p19g, _, p45) := subKBC r2 (r4.drop 3) none none p44
-  let (r4, p46) := shrinkTop r4 1 p45
-  let (p20g, _, p47) := exactDiv9KBC r4 p46
-  let (r4, p48) := shrinkTop r4 4 p47
-  let (p21g, _, p49) := subKBC r4 r2 none none p48
-  let (r2, p50) := shrinkTop r2 1 p49
-  let (r4, p51) := grow r4 1 p50
-  let (p22g, _, p52) := addKBC r5 r4 none none p51
-  let (r4, p53) := rshiftRelease r4 2 p52
-  let (r4, p54) := shrinkTop r4 1 p53
-  let (z0, p55) := alloc1 p54
-  let (p23g, _, p56) := rsubKBC (z0 :: r4) r5 p55
-  let _ := release1 z0 p56
-  [p01, p02, p03, p04, p05, p06, p07, p08, p09, p10g, p11g, p12g,
-    p13g, p14g, p15g, p16g, p17g, p18g, p19g, p20g, p21g, p22g, p23g]
-
-private def chunksFold (I : InterpRegs) (C : CascadeState) (propBanks : Nat) (_keepBlocks : Bool)
-    (pool : Pool) : List Program :=
-  let Whi := slice I.r0Hi 0 61 ++ [((I.r0Hi.drop 61).headD 0)] ++
-             slice I.c1Hi 0 63 ++ slice I.c2 0 64 ++ slice I.c3 0 64
-  let H   := slice I.c4 0 64 ++ [((I.c4.drop 64).headD 0)] ++
-             slice I.c5Hi 0 63 ++ slice C.c6 0 128
-  let (b1, p1) := alloc1 pool
-  let (pf1, _, p2) := addKBC (slice H 0 224) (slice Whi 29 253) none (some b1) p1
-  let (b2, p3) := alloc1 p2
-  let (pf2, _, p4) := addKBC (slice H 0 246) (slice Whi 7 253) none (some b2) p3
-  let (b3, p5) := alloc1 p4
-  let (pf3, _, p6) := subKBC (slice H 0 250) (slice Whi 3 253) none (some b3) p5
-  let (b4, p7) := alloc1 p6
-  let (pf4, _, p8) := addKBC (slice H 0 252) (slice Whi 1 253) none (some b4) p7
-  let (w0, w1l, w2l, p9) := alloc3 p8
-  let Wlo := w0 :: w1l :: w2l :: Whi
-  let (b5, p10) := alloc1 p9
-  let (pf5, _, p11) := addKBC (slice H 0 256) (slice Wlo 0 256) none (some b5) p10
-  let (pSpB, stSp, p12) := buildSPosV2 H b1 b2 b3 b4 b5 p11
-  let (c22p, p13) := alloc1 p12
-  let (kF2, p13a) := alloc1 p13
-  let (cs9a, p13b) := alloc 9 p13a
-  let pAddSpLo := addGidney stSp.sp (slice H 224 234) cs9a none (some kF2)
-  let p13c := release cs9a p13b
-  let (cs11a, p14) := alloc 11 p13c
-  let pAddSpHi := addGidney [] (slice H 234 246) cs11a (some kF2) (some c22p)
-  let pAddSp := pAddSpLo ++ pAddSpHi
-  let p15 := release cs11a p14
-  let (pSpU, p16) := unbuildSPosV2_0T H b1 b2 b3 b4 b5 stSp p15
-  let (q32, p17) := alloc1 p16
-  let Q := slice H 224 256 ++ [q32]
-  let (cs10, p18) := alloc 10 p17
-  let pQhi := addGidney [c22p] (slice Q 22 33) cs10 none none
-  let p21 := release cs10 p18
-  let (u1, u2, u3, u4, u5, p23) := alloc5 p21
-  let (bHi, u66, p24) := alloc2 p23
-  let (cs33, p25) := alloc 33 p24
-  let cs32a := cs33.take 32
-  let (neg, p26) := alloc1 p25
-  let pu1 := addGidney Q (slice Wlo 32 66) cs33 none (some u1)
-  let pu2 := addGidney Q (slice Wlo 10 43) cs32a none (some u2)
-  let pu3 := subGidney Q (slice Wlo 6 39)  cs32a none (some u3)
-  let pu4 := addGidney Q (slice Wlo 4 37)  cs32a none (some u4)
-  let pu5 := addGidney Q (slice Wlo 0 33)  cs32a none (some u5)
-  let pPre := [.CX u1 u66, .X u2, .CCX u2 u3 neg, .X u2, .CX neg u66, .CX u3 u2]
-  let pAddV := addGidneyOpt (v33OptWires u2 u3 u4 u5 neg) (slice Wlo 33 66) cs32a none (some u66)
-  let pPost := [.CX u3 u2, .measureX neg [] [.Z u3, .CZ u2 u3]]
-  let p27 := release cs33 (release1 neg p26)
-  let (pProp1, _, propPos, curPropC, p34) := propKbcLoop propBanks Wlo 66 u66 bHi p27
-  let (pProp2, p35) :=
-    if propPos < 256 then
-      let (pd, p34a) := dec1Kbank (slice Wlo propPos 256) curPropC (some bHi) p34
-      (notReg (slice Wlo propPos 256) ++ pd ++ notReg (slice Wlo propPos 256), p34a)
-    else ([], p34)
-  let (pNorm, _, _) := fusedBhiNormFwd Wlo bHi p35
-  [pf1, pf2, pf3, pf4, [.X w0], pf5,
-    pSpB, pAddSp, pSpU, pQhi,
-    pu1, pu2, pu3, pu4, pu5, pPre, pAddV, pPost,
-    pProp1, pProp2, pNorm]
-
-private def pcs : List Program := chunksInterp ((toom4M.drop 191).headD 0) lFast pFast
-private def fps : List Program :=
-  let y := (toom4M.drop 191).headD 0
-  let (_, i, _, p) := toom4InterpFwd y lFast pFast
-  let (_, c, q) := toom4CascadeFwd y i p
-  chunksFold i c 4 true q
-
-private def joinL : List Program → Program
-  | [] => []
-  | p :: ps => p ++ joinL ps
-
-private theorem joinL_app (A B : List Program) : joinL (A ++ B) = joinL A ++ joinL B := by
-  induction A with | nil => rfl | cons a as ih => simp [joinL, ih, List.append_assoc]
-
-private theorem chunkEq (y : Wire) (l : LeafRegs) (p : Pool) :
-    (toom4InterpFwd y l p).1 = joinL (chunksInterp y l p) := by
-  dsimp only [toom4InterpFwd, chunksInterp, joinL]
-  simp only [List.append_nil, List.append_assoc]
-
-private theorem foldChunkEq (I : InterpRegs) (C : CascadeState) (pb : Nat) (kb : Bool) (pool : Pool) :
-    (toom4FoldFwd I C pb kb pool).1 = joinL (chunksFold I C pb kb pool) := by
-  dsimp only [toom4FoldFwd, chunksFold, joinL]
-  simp only [List.append_nil, List.append_assoc]
-
-set_option maxHeartbeats 0 in
-private def flatRegs (l : LeafRegs) (p : Pool) := [l.r0Hi, l.r1, l.r2, l.r3, l.r4, l.r5, l.r6Hi, p]
-private theorem bridge : flatRegs toom4LeafRegs toom4P37 = flatRegs lFast pFast := by decide +kernel
-private theorem flatInj {l l' : LeafRegs} {p p' : Pool} (h : flatRegs l p = flatRegs l' p') : l = l' ∧ p = p' := by
-  cases l; cases l'; simp [flatRegs] at h ⊢; tauto
-
-set_option maxHeartbeats 0 in
-private theorem groupedInterp :
-    (decide ((((pcs.getD 6 []).drop 1031) ++ (pcs.getD 7 []))[417]? = some (.CCX 5539 4312 5538)) &&
-     constOK ((((pcs.getD 6 []).drop 1031) ++ (pcs.getD 7 [])).take 417) 5539 true) &&
-    (decide ((((pcs.getD 13 []).drop 1020) ++ (pcs.getD 14 []))[412]? = some (.CCX 5529 4481 4260)) &&
-     constOK ((((pcs.getD 13 []).drop 1020) ++ (pcs.getD 14 [])).take 412) 5529 true) &&
-    (decide ((((pcs.getD 15 []).drop 902) ++ (pcs.getD 16 []))[299]? = some (.CCX 5127 4442 5029)) &&
-     constOK ((((pcs.getD 15 []).drop 902) ++ (pcs.getD 16 [])).take 299) 4442 true) = true := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-private theorem shortFold :
-    (decide ((((fps.getD 3 []).drop 1827) ++ (fps.getD 4 [] ++ fps.getD 5 []))[177]? = some (.CCX 5031 5640 5542)) &&
-     constOK ((((fps.getD 3 []).drop 1827) ++ (fps.getD 4 [] ++ fps.getD 5 [])).take 177) 5640 true) = true := by
-  decide +kernel
-
-private def interpFwdOpt : Program :=
-  joinL (pcs.take 6) ++
-  patchPair (pcs.getD 6 []) (pcs.getD 7 []) 1031 417 4312 5538 ++
-  joinL ((pcs.drop 8).take 5) ++
-  patchPair (pcs.getD 13 []) (pcs.getD 14 []) 1020 412 4481 4260 ++
-  patchPair (pcs.getD 15 []) (pcs.getD 16 []) 902 299 5127 5029 ++
-  joinL (pcs.drop 17)
-
-private def foldFwdOpt : Program :=
-  joinL (fps.take 3) ++
-  patchPair (fps.getD 3 []) (fps.getD 4 [] ++ fps.getD 5 []) 1827 177 5031 5542 ++
-  joinL (fps.drop 6)
-
-private theorem list23_split (l : List Program) (hl : l.length = 23) :
-    l = l.take 6 ++ [l.getD 6 [], l.getD 7 []] ++ (l.drop 8).take 5 ++
-      [l.getD 13 [], l.getD 14 [], l.getD 15 [], l.getD 16 []] ++ l.drop 17 := by
-  rcases l with _ | ⟨c0, _ | ⟨c1, _ | ⟨c2, _ | ⟨c3, _ | ⟨c4, _ | ⟨c5, _ | ⟨c6, _ | ⟨c7, _ | ⟨c8, _ | ⟨c9, _ | ⟨c10, _ | ⟨c11, _ | ⟨c12, _ | ⟨c13, _ | ⟨c14, _ | ⟨c15, _ | ⟨c16, rest⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩ <;>
-    first | rfl | (exfalso; simp at hl)
-
-private theorem list21_split (l : List Program) (hl : l.length = 21) :
-    l = l.take 3 ++ [l.getD 3 [], l.getD 4 [], l.getD 5 []] ++ l.drop 6 := by
-  rcases l with _ | ⟨c0, _ | ⟨c1, _ | ⟨c2, _ | ⟨c3, _ | ⟨c4, _ | ⟨c5, rest⟩⟩⟩⟩⟩⟩ <;>
-    first | rfl | (exfalso; simp at hl)
-
-private theorem pcs_len : pcs.length = 23 := rfl
-private theorem fps_len : fps.length = 21 := rfl
-
-private theorem interpFwdOpt_ref :
-    MidRef (toom4InterpFwd ((toom4M.drop 191).headD 0) toom4LeafRegs toom4P37).1 interpFwdOpt 3 := by
-  have he := flatInj bridge
-  rw [chunkEq, he.1, he.2]
-  change MidRef (joinL pcs) interpFwdOpt 3
-  have hsp := list23_split pcs pcs_len
-  have hg := groupedInterp
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at hg
-  obtain ⟨⟨⟨h0g, h0c⟩, ⟨h1g, h1c⟩⟩, ⟨h2g, h2c⟩⟩ := hg
-  have r0 := patchPair_ref (pcs.getD 6 []) (pcs.getD 7 []) 1031 417 5539 4312 5538 true h0g h0c
-  have r1 := patchPair_ref (pcs.getD 13 []) (pcs.getD 14 []) 1020 412 5529 4481 4260 true h1g h1c
-  have r2 := patchPair_ref (pcs.getD 15 []) (pcs.getD 16 []) 902 299 5127 4442 5029 false h2g h2c
-  conv => arg 1; rw [hsp]
-  simp only [joinL_app, joinL, List.append_nil]
-  unfold interpFwdOpt
-  have res := (((((MidRef.refl (joinL (pcs.take 6))).app r0).app
-    ((MidRef.refl (joinL ((pcs.drop 8).take 5))).app (r1.app r2))).app
-    (MidRef.refl (joinL (pcs.drop 17)))))
-  simp only [List.append_assoc] at res ⊢
-  exact res.cast (by omega)
-
-private theorem foldFwdOpt_ref :
-    let y := (toom4M.drop 191).headD 0
-    let (_, i, _, p) := toom4InterpFwd y toom4LeafRegs toom4P37
-    let (_, c, q) := toom4CascadeFwd y i p
-    MidRef (toom4FoldFwd i c 4 true q).1 foldFwdOpt 1 := by
-  have he := flatInj bridge
-  dsimp only
-  rw [he.1, he.2, foldChunkEq]
-  change MidRef (joinL fps) foldFwdOpt 1
-  have hsp := list21_split fps fps_len
-  have hf := shortFold
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at hf
-  have rf := patchPair_ref (fps.getD 3 []) (fps.getD 4 [] ++ fps.getD 5 []) 1827 177 5031 5640 5542 false hf.1 hf.2
-  conv => arg 1; rw [hsp]
-  simp only [joinL_app, joinL, List.append_nil]
-  unfold foldFwdOpt
-  have res := (((MidRef.refl (joinL (fps.take 3))).app rf).app (MidRef.refl (joinL (fps.drop 6))))
-  simp only [List.append_assoc] at res ⊢
-  exact res.cast (by omega)
-
-private def midCoreOf (y : Wire) (L : LeafRegs) (p37 : Pool) (out : List Wire) (G : Wire) : Program :=
-  let (pIF, i, k, p38) := toom4InterpFwd y L p37
-  let (pCF, c, p39) := toom4CascadeFwd y i p38
-  let (pFF, f, p40) := toom4FoldFwd i c 4 true p39
-  let (pQp, p41) := qprogTqCtrl G f.W_lo out p40
-  let (pFR, p42) := toom4FoldRev f p41
-  let (pCR, p43) := toom4CascadeRev y i c p42
-  let (pIR, _, _) := toom4InterpRev y i k p43
-  pIF ++ pCF ++ pFF ++ pQp ++ pFR ++ pCR ++ pIR
-
-private def midOptOf (y : Wire) (L : LeafRegs) (p37 : Pool) (out : List Wire) (G : Wire)
-    (interpF foldF : Program) : Program :=
-  let (_, i, k, p38) := toom4InterpFwd y L p37
-  let (pCF, c, p39) := toom4CascadeFwd y i p38
-  let (_, f, p40) := toom4FoldFwd i c 4 true p39
-  let (pQp, p41) := qprogTqCtrl G f.W_lo out p40
-  let (pFR, p42) := toom4FoldRev f p41
-  let (pCR, p43) := toom4CascadeRev y i c p42
-  let (pIR, _, _) := toom4InterpRev y i k p43
-  interpF ++ pCF ++ foldF ++ pQp ++ pFR ++ pCR ++ pIR
-
-attribute [local irreducible] toom4InterpFwd toom4CascadeFwd toom4FoldFwd qprogTqCtrl
-  toom4FoldRev toom4CascadeRev toom4InterpRev interpFwdOpt foldFwdOpt in
-private theorem midRef_midCore (y : Wire) (L : LeafRegs) (p37 : Pool) (out : List Wire) (G : Wire)
-    (interpF foldF : Program) {n1 n2 : Nat}
-    (hi : MidRef (toom4InterpFwd y L p37).1 interpF n1)
-    (hf : MidRef (toom4FoldFwd (toom4InterpFwd y L p37).2.1
-      (toom4CascadeFwd y (toom4InterpFwd y L p37).2.1 (toom4InterpFwd y L p37).2.2.2).2.1
-      4 true (toom4CascadeFwd y (toom4InterpFwd y L p37).2.1 (toom4InterpFwd y L p37).2.2.2).2.2).1 foldF n2) :
-    MidRef (midCoreOf y L p37 out G) (midOptOf y L p37 out G interpF foldF) (n1 + n2) := by
-  unfold midCoreOf midOptOf
-  dsimp only
-  simp only [List.append_assoc]
-  refine (hi.app ((MidRef.refl _).app (hf.app (MidRef.refl _)))).cast ?_
-  omega
-
-def midOpt : Program :=
-  midOptOf ((toom4M.drop 191).headD 0) toom4LeafRegs toom4P37 toom4Out toom4G interpFwdOpt foldFwdOpt
-
-private theorem midOrigOf_eq_midCoreOf (out M : List Wire) (G : Wire) (pool : Pool) :
-    (let pts := buildToom4CoreParts out M G pool 4 true
-     pts.interpFwd ++ pts.cascadeFwd ++ pts.foldFwd ++ pts.qprogTq ++
-       pts.foldRev ++ pts.cascadeRev ++ pts.interpRev) =
-    midCoreOf ((M.drop 191).headD 0)
-      (toom4LeavesMake M pool).2.2.1 (toom4LeavesMake M pool).2.2.2 out G := by
-  unfold buildToom4CoreParts midCoreOf
-  rcases hMk : toom4LeavesMake M pool with ⟨lf, mk, L, p37⟩
-  dsimp only
-
-attribute [local irreducible] toom4InterpFwd toom4CascadeFwd toom4FoldFwd
-  qprogTqCtrl toom4FoldRev toom4CascadeRev toom4InterpRev interpFwdOpt foldFwdOpt in
-theorem midOpt_ref : MidRef toom4MidOriginal midOpt 4 := by
-  have hm : toom4MidOriginal =
-      midCoreOf ((toom4M.drop 191).headD 0) toom4LeafRegs toom4P37 toom4Out toom4G := by
-    unfold toom4MidOriginal coreO24_Toom4_parts toom4LeafRegs toom4P37
-    exact midOrigOf_eq_midCoreOf toom4Out toom4M toom4G cleanPool1005
-  rw [hm]
-  exact midRef_midCore ((toom4M.drop 191).headD 0) toom4LeafRegs toom4P37 toom4Out toom4G
-    interpFwdOpt foldFwdOpt interpFwdOpt_ref foldFwdOpt_ref
-
-end OptSquareMidCut
 end
 
 /-- Complete optimized `Q = 1,518` Toom-4 core:
-    `leavesMakeOpt ++ OptSquareMidCut.midOpt ++ leavesClearOpt`
-    (`-4 T` across `toom4MidOriginal` via 3 `interpFwd` + 1 `foldFwd` constant-control cuts)
-    = `43,304 T`. -/
+    `leavesMakeOpt ++ toom4MidOptimized ++ leavesClearOpt` = `42,763 T`: the leaf schedule saves `1,712 T`
+    against `coreO24_Toom4` and the 21-op interpolation saves `545 T` in the middle stages. -/
 def coreO24_Opt : Program :=
-  leavesMakeOpt ++ OptSquareMidCut.midOpt ++ leavesClearOpt
+  leavesMakeOpt ++ toom4MidOptimized ++ leavesClearOpt
 
 private def toom4MidOriginalOf (out M : List Wire) (G : Wire) (pool : Pool) : Program :=
-  let pts := buildToom4CoreParts out M G pool 4 true
+  let pts := W4_Toom4_L2.buildToom4CorePartsL2 out M G pool 4 true
   pts.interpFwd ++ pts.cascadeFwd ++ pts.foldFwd ++ pts.qprogTq ++
     pts.foldRev ++ pts.cascadeRev ++ pts.interpRev
 
-attribute [local irreducible] toom4LeavesMake toom4InterpFwd
-  toom4CascadeFwd toom4FoldFwd qprogTqCtrl toom4FoldRev toom4CascadeRev toom4InterpRev
+attribute [local irreducible] toom4LeavesMake W4_Toom4_L2.toom4InterpFwdL2
+  toom4CascadeFwd toom4FoldFwd qprogTqCtrl toom4FoldRev toom4CascadeRev W4_Toom4_L2.toom4InterpRevL2
   toom4LeavesMakeOpt toom4LeavesClearOpt in
 private theorem coreO24_Opt_spec_gen (out M : List Wire) (G : Wire) (pool : Pool)
     (midOpt : Program)
-    (hMidSameRun : ∀ tape s, run midOpt tape s = run (toom4MidOriginalOf out M G pool) tape s)
+    (hMidSameRun : ∀ tape s (y0r y1 y2 y3 : Nat),
+      W4_Toom4_Sem7a.LeafRegsLen (toom4LeavesMake M pool).2.2.1 →
+      W4_Toom4_Sem7a.LeafValues y0r y1 y2 y3 (toom4LeavesMake M pool).2.2.1 s.basis →
+      W4_Toom4_Sem.AllZero (toom4LeavesMake M pool).2.2.2 s.basis →
+      (s.basis ((M.drop 191).headD 0)).toNat = y3 % 2 →
+      run midOpt tape s = run (toom4MidOriginalOf out M G pool) tape s)
     (hnd : (out ++ M ++ [G] ++ pool).Nodup)
     (hout : out.length = 256) (hM : M.length = 255) (hpoolLen : pool.length = 1005) :
     ∀ (X Mval : Nat) (Bc : Bool) (_hX : X < p) (_hM : Mval < 2 ^ 255)
@@ -42781,8 +48352,8 @@ private theorem coreO24_Opt_spec_gen (out M : List Wire) (G : Wire) (pool : Pool
       ∃ a b c d, toom4LeavesMake M pool = (a, b, c, d) := by
     rcases toom4LeavesMake M pool with ⟨a, b, c, d⟩; exact ⟨a, b, c, d, rfl⟩
   obtain ⟨pInterpF, iRegs, iKept, p38, hIF⟩ :
-      ∃ a b c d, toom4InterpFwd y3_0 leafRegs p37 = (a, b, c, d) := by
-    rcases toom4InterpFwd y3_0 leafRegs p37 with ⟨a, b, c, d⟩; exact ⟨a, b, c, d, rfl⟩
+      ∃ a b c d, W4_Toom4_L2.toom4InterpFwdL2 y3_0 leafRegs p37 = (a, b, c, d) := by
+    rcases W4_Toom4_L2.toom4InterpFwdL2 y3_0 leafRegs p37 with ⟨a, b, c, d⟩; exact ⟨a, b, c, d, rfl⟩
   obtain ⟨pCascF, cSt, p39, hCF⟩ :
       ∃ a b c, toom4CascadeFwd y3_0 iRegs p38 = (a, b, c) := by
     rcases toom4CascadeFwd y3_0 iRegs p38 with ⟨a, b, c⟩; exact ⟨a, b, c, rfl⟩
@@ -42799,15 +48370,15 @@ private theorem coreO24_Opt_spec_gen (out M : List Wire) (G : Wire) (pool : Pool
       ∃ a b, toom4CascadeRev y3_0 iRegs cSt p42 = (a, b) := by
     rcases toom4CascadeRev y3_0 iRegs cSt p42 with ⟨a, b⟩; exact ⟨a, b, rfl⟩
   obtain ⟨pInterpR, leafRegsBack, p44, hIR⟩ :
-      ∃ a b c, toom4InterpRev y3_0 iRegs iKept p43 = (a, b, c) := by
-    rcases toom4InterpRev y3_0 iRegs iKept p43 with ⟨a, b, c⟩; exact ⟨a, b, c, rfl⟩
+      ∃ a b c, W4_Toom4_L2.toom4InterpRevL2 y3_0 iRegs iKept p43 = (a, b, c) := by
+    rcases W4_Toom4_L2.toom4InterpRevL2 y3_0 iRegs iKept p43 with ⟨a, b, c⟩; exact ⟨a, b, c, rfl⟩
   have hBack_eq : toom4BackTupleOf out M G pool 4 true = (leafRegsBack, p44) := by
     unfold toom4BackTupleOf; dsimp only; rw [hMk]; dsimp only; rw [hIF]; dsimp only
     rw [hCF]; dsimp only; rw [hFF]; dsimp only; rw [hQp]; dsimp only
     rw [hFR]; dsimp only; rw [hCR]; dsimp only; rw [hIR]
   have hMid_eq : toom4MidOriginalOf out M G pool =
       pInterpF ++ pCascF ++ (pFoldF ++ pQp ++ pFoldR) ++ pCascR ++ pInterpR := by
-    unfold toom4MidOriginalOf buildToom4CoreParts
+    unfold toom4MidOriginalOf W4_Toom4_L2.buildToom4CorePartsL2
     dsimp only; rw [hMk]; dsimp only; rw [hIF]; dsimp only; rw [hCF]; dsimp only
     rw [hFF]; dsimp only; rw [hQp]; dsimp only; rw [hFR]; dsimp only
     rw [hCR]; dsimp only; rw [hIR]; dsimp only
@@ -42825,7 +48396,7 @@ private theorem coreO24_Opt_spec_gen (out M : List Wire) (G : Wire) (pool : Pool
   have hy3_0Z : (run leavesMakeFull [] sZ).basis y3_0 = false := by
     rw [hfr1Z y3_0 (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun w => by
       have := hy3_cnt w; simp only [List.count_append]; omega) (by simp : y3_0 ∈ [y3_0]))]
-  have hIFZ := W4_Toom4_Sem7a.toom4InterpFwd_spec y3_0 leafRegs p37
+  have hIFZ := W4_Toom4_L2.toom4InterpFwdL2_spec y3_0 leafRegs p37
     (nodup_of_count_le hnd (fun w => by
       have h_c1 := hy3_cnt w; have h_c2 := hPerm1.count_eq (a := w); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega))
     hL_len (by omega) 0 0 0 0 (by decide) (by decide) (by decide) (by decide)
@@ -42844,7 +48415,7 @@ private theorem coreO24_Opt_spec_gen (out M : List Wire) (G : Wire) (pool : Pool
     (run pInterpF [] (run leavesMakeFull [] sZ)) [] (by rw [hy3_0Z2]; rfl) hIvZ hp38_0Z
   rw [hCF] at hCFZ; dsimp only at hCFZ
   obtain ⟨hc6_eq, hp39_ge, hPerm3, _, hCvZ, _, _, _⟩ := hCFZ
-  have hPermPool : List.Perm (W4_Toom4_Sem7a.interpRegsWires iRegs ++ W4_Toom4_Sem7a.interpKeptWires iKept ++
+  have hPermPool : List.Perm (W4_Toom4_Sem7a.interpRegsWires iRegs ++ W4_Toom4_L2.interpKeptWiresL2 iKept ++
       W4_Toom4_Sem7a.cascadeExtraWires cSt ++ p39) pool :=
     W4_Toom4_Sem7a.perm_of_count_eq (fun w => by
       have h_c1 := hPerm1.count_eq (a := w); have h_c2 := hPerm2.count_eq (a := w); have h_c3 := hPerm3.count_eq (a := w)
@@ -42891,13 +48462,15 @@ private theorem coreO24_Opt_spec_gen (out M : List Wire) (G : Wire) (pool : Pool
     rw [hs1_fr y3_0 (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun w => by
       have := hy3_cnt w; simp only [List.count_append]; omega) (by simp : y3_0 ∈ [y3_0])), hy3_0_s0]
   -- Middle (`midOpt` = `toom4MidOriginalOf` via `hMidSameRun`)
-  rw [hMidSameRun mMid s1, hMid_eq]
+  rw [hMidSameRun mMid s1 (W4_Toom4_Sem7a.y0rOf mVal) (W4_Toom4_Sem7a.y1Of mVal) (W4_Toom4_Sem7a.y2Of mVal)
+      (W4_Toom4_Sem7a.y3Of mVal) (by rw [hMk]; exact hL_len) (by rw [hMk]; exact hs1_Lv)
+      (by rw [hMk]; exact hs1_p37_0) hs1_y3_0, hMid_eq]
   obtain ⟨m_preR, mIR, hr⟩ := run_append2 _ _ mMid s1; rw [hr]; clear hr
   obtain ⟨m_preCR, mCR, hr⟩ := run_append2 _ _ m_preR s1; rw [hr]; clear hr
   obtain ⟨m_preF, mFold, hr⟩ := run_append2 _ _ m_preCR s1; rw [hr]; clear hr
   obtain ⟨mIF, mCF, hr⟩ := run_append2 _ _ m_preF s1; rw [hr]; clear hr
   -- Stage 2: InterpFwd
-  have hIFS := W4_Toom4_Sem7a.toom4InterpFwd_spec y3_0 leafRegs p37
+  have hIFS := W4_Toom4_L2.toom4InterpFwdL2_spec y3_0 leafRegs p37
     (nodup_of_count_le hnd (fun w => by
       have h_c1 := hy3_cnt w; have h_c2 := hPerm1.count_eq (a := w); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega))
     hL_len (by omega)
@@ -42925,7 +48498,7 @@ private theorem coreO24_Opt_spec_gen (out M : List Wire) (G : Wire) (pool : Pool
           have h_c1 := hPerm1.count_eq (a := w); have h_c2 := hPerm2.count_eq (a := w); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega) hm)),
         hs2_fr q (fun hm => hq (hPerm1.subset hm)),
         hs1_fr q hq]
-  have hs3_KbI : W4_Toom4_Sem7a.InterpKeptBits (W4_Toom4_Sem7a.y0rOf mVal) (W4_Toom4_Sem7a.y1Of mVal)
+  have hs3_KbI : W4_Toom4_L2.InterpKeptBitsL2 (W4_Toom4_Sem7a.y0rOf mVal) (W4_Toom4_Sem7a.y1Of mVal)
       (W4_Toom4_Sem7a.y2Of mVal) (W4_Toom4_Sem7a.y3Of mVal) iKept s3.basis :=
     hs2_KbI.congr (fun w hw => hs3_fr w (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun u => by
       have h_c1 := hPerm1.count_eq (a := u); have h_c2 := hPerm2.count_eq (a := u); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega) hw))
@@ -42959,7 +48532,7 @@ private theorem coreO24_Opt_spec_gen (out M : List Wire) (G : Wire) (pool : Pool
   generalize run (pFoldF ++ pQp ++ pFoldR) mFold s3 = s5 at *
   obtain ⟨hs5_ph, hPerm42, hp42_0, hs5_out, hfr53⟩ := hMid
   -- Stage 7: CascadeRev
-  have hPermPool42 : List.Perm (W4_Toom4_Sem7a.interpRegsWires iRegs ++ W4_Toom4_Sem7a.interpKeptWires iKept ++
+  have hPermPool42 : List.Perm (W4_Toom4_Sem7a.interpRegsWires iRegs ++ W4_Toom4_L2.interpKeptWiresL2 iKept ++
       W4_Toom4_Sem7a.cascadeExtraWires cSt ++ p42) pool :=
     W4_Toom4_Sem7a.perm_of_count_eq (fun w => by
       have h_c1 := hPermPool.count_eq (a := w); have h_c2 := hPerm42.count_eq (a := w); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega)
@@ -42996,7 +48569,7 @@ private theorem coreO24_Opt_spec_gen (out M : List Wire) (G : Wire) (pool : Pool
       (W4_Toom4_Sem7a.y2Of mVal) (W4_Toom4_Sem7a.y3Of mVal) cSt s5.basis :=
     hs3_KbC.congr (fun w hw => hfr53 w (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun u => by
       have h_c1 := hPermPool.count_eq (a := u); simp only [List.count_append] at h_c1 ⊢; clear * - h_c1; omega) hw))
-  have hs5_KbI : W4_Toom4_Sem7a.InterpKeptBits (W4_Toom4_Sem7a.y0rOf mVal) (W4_Toom4_Sem7a.y1Of mVal)
+  have hs5_KbI : W4_Toom4_L2.InterpKeptBitsL2 (W4_Toom4_Sem7a.y0rOf mVal) (W4_Toom4_Sem7a.y1Of mVal)
       (W4_Toom4_Sem7a.y2Of mVal) (W4_Toom4_Sem7a.y3Of mVal) iKept s5.basis :=
     hs3_KbI.congr (fun w hw => hfr53 w (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun u => by
       have h_c1 := hPermPool.count_eq (a := u); simp only [List.count_append] at h_c1 ⊢; clear * - h_c1; omega) hw))
@@ -43013,18 +48586,18 @@ private theorem coreO24_Opt_spec_gen (out M : List Wire) (G : Wire) (pool : Pool
     W4_Toom4_Sem7a.perm_of_count_eq (fun w => by
       have h_c1 := hPerm43.count_eq (a := w); have h_c2 := hPerm42.count_eq (a := w); have h_c3 := hPerm3.count_eq (a := w)
       simp only [List.count_append] at h_c1 h_c2 h_c3 ⊢; clear * - h_c1 h_c2 h_c3; omega)
-  have hPermPool43 : List.Perm (W4_Toom4_Sem7a.interpRegsWires iRegs ++ W4_Toom4_Sem7a.interpKeptWires iKept ++ p43) pool :=
+  have hPermPool43 : List.Perm (W4_Toom4_Sem7a.interpRegsWires iRegs ++ W4_Toom4_L2.interpKeptWiresL2 iKept ++ p43) pool :=
     W4_Toom4_Sem7a.perm_of_count_eq (fun w => by
       have h_c1 := hPermPool42.count_eq (a := w); have h_c2 := hPerm43.count_eq (a := w); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega)
   have hs6_y3_0 : (s6.basis y3_0).toNat = W4_Toom4_Sem7a.y3Of mVal % 2 := by
     rw [hs6_fr y3_0 (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun u => by
       have h_c1 := hy3_cnt u; have h_c2 := hPermPool42.count_eq (a := u); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega) (by simp : y3_0 ∈ [y3_0])), hs5_y3_0]
-  have hs6_KbI : W4_Toom4_Sem7a.InterpKeptBits (W4_Toom4_Sem7a.y0rOf mVal) (W4_Toom4_Sem7a.y1Of mVal)
+  have hs6_KbI : W4_Toom4_L2.InterpKeptBitsL2 (W4_Toom4_Sem7a.y0rOf mVal) (W4_Toom4_Sem7a.y1Of mVal)
       (W4_Toom4_Sem7a.y2Of mVal) (W4_Toom4_Sem7a.y3Of mVal) iKept s6.basis :=
     hs5_KbI.congr (fun w hw => hs6_fr w (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun u => by
       have h_c1 := hPermPool42.count_eq (a := u); simp only [List.count_append] at h_c1 ⊢; clear * - h_c1; omega) hw))
   -- Stage 8: InterpRev
-  have hIRS := W4_Toom4_Sem7a.toom4InterpRev_spec y3_0 iRegs iKept p43
+  have hIRS := W4_Toom4_L2.toom4InterpRevL2_spec y3_0 iRegs iKept p43
     (nodup_of_count_le hnd (fun w => by
       have h_c1 := hy3_cnt w; have h_c2 := hPermPool43.count_eq (a := w); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega))
     hI_len avI (by rw [hPerm43_38.length_eq]; exact havI_rel) hLayI
@@ -43075,19 +48648,19 @@ private theorem coreO24_Opt_spec_gen (out M : List Wire) (G : Wire) (pool : Pool
         · exact hfr53 q (by simp [hq, hq39])
       rw [hs8_fr5 q hqp, hs5_s3, hs3_fr0 q hqp]
 
-attribute [local irreducible] toom4Out toom4M cleanPool1005 buildToom4CoreParts toom4LeavesMake
-  toom4InterpFwd toom4CascadeFwd toom4FoldFwd qprogTqCtrl toom4FoldRev toom4CascadeRev
-  toom4InterpRev toom4LeavesMakeOpt toom4LeavesClearOpt toom4BackTupleOf in
+attribute [local irreducible] toom4Out toom4M cleanPool1005 W4_Toom4_L2.buildToom4CorePartsL2 toom4LeavesMake
+  W4_Toom4_L2.toom4InterpFwdL2 toom4CascadeFwd toom4FoldFwd qprogTqCtrl toom4FoldRev toom4CascadeRev
+  W4_Toom4_L2.toom4InterpRevL2 toom4LeavesMakeOpt toom4LeavesClearOpt toom4BackTupleOf in
 /-- Exact Hoare specification `CoreToom4Spec coreO24_Opt`. -/
 theorem coreO24_Opt_spec : W4_Toom4_Outer.CoreToom4Spec coreO24_Opt :=
-  coreO24_Opt_spec_gen toom4Out toom4M toom4G cleanPool1005 OptSquareMidCut.midOpt
-    OptSquareMidCut.midOpt_ref.sameRun
+  coreO24_Opt_spec_gen toom4Out toom4M toom4G cleanPool1005 toom4MidOptimized
+    (fun tape s _ _ _ _ _ _ _ _ => Eq.trans (toom4Mid_crefinement.sameRun tape s trivial) rfl)
     toom4AllWires_nodup toom4Out_length toom4M_length cleanPool1005_length
 
 /-! ## Section 6: Exact Static Certificate (`coreO24_Opt_static`) & `squareOpt` -/
 
-attribute [local irreducible] toom4LeavesMake toom4InterpFwd
-  toom4CascadeFwd toom4FoldFwd qprogTqCtrl toom4FoldRev toom4CascadeRev toom4InterpRev in
+attribute [local irreducible] toom4LeavesMake W4_Toom4_L2.toom4InterpFwdL2
+  toom4CascadeFwd toom4FoldFwd qprogTqCtrl toom4FoldRev toom4CascadeRev W4_Toom4_L2.toom4InterpRevL2 in
 private theorem toom4BackTupleOf_props (out M : List Wire) (G : Wire) (pool : Pool)
     (hnd : (out ++ M ++ [G] ++ pool).Nodup)
     (hout : out.length = 256) (hM : M.length = 255) (hpoolLen : pool.length = 1005) :
@@ -43100,8 +48673,8 @@ private theorem toom4BackTupleOf_props (out M : List Wire) (G : Wire) (pool : Po
       ∃ a b c d, toom4LeavesMake M pool = (a, b, c, d) := by
     rcases toom4LeavesMake M pool with ⟨a, b, c, d⟩; exact ⟨a, b, c, d, rfl⟩
   obtain ⟨pInterpF, iRegs, iKept, p38, hIF⟩ :
-      ∃ a b c d, toom4InterpFwd y3_0 leafRegs p37 = (a, b, c, d) := by
-    rcases toom4InterpFwd y3_0 leafRegs p37 with ⟨a, b, c, d⟩; exact ⟨a, b, c, d, rfl⟩
+      ∃ a b c d, W4_Toom4_L2.toom4InterpFwdL2 y3_0 leafRegs p37 = (a, b, c, d) := by
+    rcases W4_Toom4_L2.toom4InterpFwdL2 y3_0 leafRegs p37 with ⟨a, b, c, d⟩; exact ⟨a, b, c, d, rfl⟩
   obtain ⟨pCascF, cSt, p39, hCF⟩ :
       ∃ a b c, toom4CascadeFwd y3_0 iRegs p38 = (a, b, c) := by
     rcases toom4CascadeFwd y3_0 iRegs p38 with ⟨a, b, c⟩; exact ⟨a, b, c, rfl⟩
@@ -43118,8 +48691,8 @@ private theorem toom4BackTupleOf_props (out M : List Wire) (G : Wire) (pool : Po
       ∃ a b, toom4CascadeRev y3_0 iRegs cSt p42 = (a, b) := by
     rcases toom4CascadeRev y3_0 iRegs cSt p42 with ⟨a, b⟩; exact ⟨a, b, rfl⟩
   obtain ⟨pInterpR, leafRegsBack, p44, hIR⟩ :
-      ∃ a b c, toom4InterpRev y3_0 iRegs iKept p43 = (a, b, c) := by
-    rcases toom4InterpRev y3_0 iRegs iKept p43 with ⟨a, b, c⟩; exact ⟨a, b, c, rfl⟩
+      ∃ a b c, W4_Toom4_L2.toom4InterpRevL2 y3_0 iRegs iKept p43 = (a, b, c) := by
+    rcases W4_Toom4_L2.toom4InterpRevL2 y3_0 iRegs iKept p43 with ⟨a, b, c⟩; exact ⟨a, b, c, rfl⟩
   have hBack_eq : toom4BackTupleOf out M G pool 4 true = (leafRegsBack, p44) := by
     unfold toom4BackTupleOf; dsimp only; rw [hMk]; dsimp only; rw [hIF]; dsimp only
     rw [hCF]; dsimp only; rw [hFF]; dsimp only; rw [hQp]; dsimp only
@@ -43137,7 +48710,7 @@ private theorem toom4BackTupleOf_props (out M : List Wire) (G : Wire) (pool : Po
   have hy3_0Z : (run leavesMakeFull [] sZ).basis y3_0 = false := by
     rw [hfr1Z y3_0 (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun w => by
       have := hy3_cnt w; simp only [List.count_append]; omega) (by simp : y3_0 ∈ [y3_0]))]
-  have hIFZ := W4_Toom4_Sem7a.toom4InterpFwd_spec y3_0 leafRegs p37
+  have hIFZ := W4_Toom4_L2.toom4InterpFwdL2_spec y3_0 leafRegs p37
     (nodup_of_count_le hnd (fun w => by
       have h_c1 := hy3_cnt w; have h_c2 := hPerm1.count_eq (a := w); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega))
     hL_len (by omega) 0 0 0 0 (by decide) (by decide) (by decide) (by decide)
@@ -43156,7 +48729,7 @@ private theorem toom4BackTupleOf_props (out M : List Wire) (G : Wire) (pool : Po
     (run pInterpF [] (run leavesMakeFull [] sZ)) [] (by rw [hy3_0Z2]; rfl) hIvZ hp38_0Z
   rw [hCF] at hCFZ; dsimp only at hCFZ
   obtain ⟨hc6_eq, hp39_ge, hPerm3, _, hCvZ, hp39_0Z, ⟨avC, havC_rel, hLayC, hs3_KbC⟩, hfr3Z⟩ := hCFZ
-  have hPermPool : List.Perm (W4_Toom4_Sem7a.interpRegsWires iRegs ++ W4_Toom4_Sem7a.interpKeptWires iKept ++
+  have hPermPool : List.Perm (W4_Toom4_Sem7a.interpRegsWires iRegs ++ W4_Toom4_L2.interpKeptWiresL2 iKept ++
       W4_Toom4_Sem7a.cascadeExtraWires cSt ++ p39) pool :=
     W4_Toom4_Sem7a.perm_of_count_eq (fun w => by
       have h_c1 := hPerm1.count_eq (a := w); have h_c2 := hPerm2.count_eq (a := w); have h_c3 := hPerm3.count_eq (a := w)
@@ -43188,7 +48761,7 @@ private theorem toom4BackTupleOf_props (out M : List Wire) (G : Wire) (pool : Po
   dsimp only at hMid; rw [hFF] at hMid; dsimp only at hMid; rw [hQp] at hMid; dsimp only at hMid; rw [hFR] at hMid; dsimp only at hMid
   obtain ⟨_, hPerm42, hp42_0, _, hfr53⟩ := hMid
   generalize run (pFoldF ++ pQp ++ pFoldR) [] s3 = s5 at *
-  have hPermPool42 : List.Perm (W4_Toom4_Sem7a.interpRegsWires iRegs ++ W4_Toom4_Sem7a.interpKeptWires iKept ++
+  have hPermPool42 : List.Perm (W4_Toom4_Sem7a.interpRegsWires iRegs ++ W4_Toom4_L2.interpKeptWiresL2 iKept ++
       W4_Toom4_Sem7a.cascadeExtraWires cSt ++ p42) pool :=
     W4_Toom4_Sem7a.perm_of_count_eq (fun w => by
       have h_c1 := hPermPool.count_eq (a := w); have h_c2 := hPerm42.count_eq (a := w); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega)
@@ -43221,10 +48794,10 @@ private theorem toom4BackTupleOf_props (out M : List Wire) (G : Wire) (pool : Po
   have hs5_KbC : W4_Toom4_Sem7a.CascadeKeptBits 0 0 0 0 cSt s5.basis :=
     hs3_KbC.congr (fun w hw => hfr53 w (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun u => by
       have h_c1 := hPermPool.count_eq (a := u); simp only [List.count_append] at h_c1 ⊢; clear * - h_c1; omega) hw))
-  have hs3_KbI : W4_Toom4_Sem7a.InterpKeptBits 0 0 0 0 iKept s3.basis :=
+  have hs3_KbI : W4_Toom4_L2.InterpKeptBitsL2 0 0 0 0 iKept s3.basis :=
     hs2_KbI.congr (fun w hw => hfr3Z w (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun u => by
       have h_c1 := hPerm1.count_eq (a := u); have h_c2 := hPerm2.count_eq (a := u); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega) hw))
-  have hs5_KbI : W4_Toom4_Sem7a.InterpKeptBits 0 0 0 0 iKept s5.basis :=
+  have hs5_KbI : W4_Toom4_L2.InterpKeptBitsL2 0 0 0 0 iKept s5.basis :=
     hs3_KbI.congr (fun w hw => hfr53 w (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun u => by
       have h_c1 := hPermPool.count_eq (a := u); simp only [List.count_append] at h_c1 ⊢; clear * - h_c1; omega) hw))
   have hCRS := W4_Toom4_Sem7a.toom4CascadeRev_spec y3_0 iRegs cSt p42
@@ -43239,16 +48812,16 @@ private theorem toom4BackTupleOf_props (out M : List Wire) (G : Wire) (pool : Po
     W4_Toom4_Sem7a.perm_of_count_eq (fun w => by
       have h_c1 := hPerm43.count_eq (a := w); have h_c2 := hPerm42.count_eq (a := w); have h_c3 := hPerm3.count_eq (a := w)
       simp only [List.count_append] at h_c1 h_c2 h_c3 ⊢; clear * - h_c1 h_c2 h_c3; omega)
-  have hPermPool43 : List.Perm (W4_Toom4_Sem7a.interpRegsWires iRegs ++ W4_Toom4_Sem7a.interpKeptWires iKept ++ p43) pool :=
+  have hPermPool43 : List.Perm (W4_Toom4_Sem7a.interpRegsWires iRegs ++ W4_Toom4_L2.interpKeptWiresL2 iKept ++ p43) pool :=
     W4_Toom4_Sem7a.perm_of_count_eq (fun w => by
       have h_c1 := hPermPool42.count_eq (a := w); have h_c2 := hPerm43.count_eq (a := w); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega)
   have hs6_y3_0 : (s6.basis y3_0).toNat = 0 := by
     rw [hs6_fr y3_0 (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun u => by
       have h_c1 := hy3_cnt u; have h_c2 := hPermPool42.count_eq (a := u); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega) (by simp : y3_0 ∈ [y3_0])), hy3_0Z5]
-  have hs6_KbI : W4_Toom4_Sem7a.InterpKeptBits 0 0 0 0 iKept s6.basis :=
+  have hs6_KbI : W4_Toom4_L2.InterpKeptBitsL2 0 0 0 0 iKept s6.basis :=
     hs5_KbI.congr (fun w hw => hs6_fr w (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun u => by
       have h_c1 := hPermPool42.count_eq (a := u); simp only [List.count_append] at h_c1 ⊢; clear * - h_c1; omega) hw))
-  have hIRS := W4_Toom4_Sem7a.toom4InterpRev_spec y3_0 iRegs iKept p43
+  have hIRS := W4_Toom4_L2.toom4InterpRevL2_spec y3_0 iRegs iKept p43
     (nodup_of_count_le hnd (fun w => by
       have h_c1 := hy3_cnt w; have h_c2 := hPermPool43.count_eq (a := w); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega))
     hI_len avI (by rw [hPerm43_38.length_eq]; exact havI_rel) hLayI
@@ -43301,25 +48874,25 @@ private theorem toom4LeavesMake_layout :
     have := hPerm.count_eq (a := w); simp only [List.count_append] at this; exact this⟩
 
 attribute [local irreducible] toom4Out toom4M cleanPool1005 toom4U
-  toom4LeavesMake toom4LeavesClear toom4InterpFwd toom4CascadeFwd toom4FoldFwd
-  qprogTqCtrl toom4FoldRev toom4CascadeRev toom4InterpRev in
+  toom4LeavesMake toom4LeavesClear W4_Toom4_L2.toom4InterpFwdL2 toom4CascadeFwd toom4FoldFwd
+  qprogTqCtrl toom4FoldRev toom4CascadeRev W4_Toom4_L2.toom4InterpRevL2 in
 private theorem coreO24_Mid_stat :
-    ProgStat toom4U toom4MidOriginal (buildToom4MidCnt 85 4 true).2.1 := by
+    ProgStat toom4U toom4MidOriginal (W4_Toom4_L2.buildToom4MidCntL2 85 4 true).2.1 := by
   obtain ⟨hL_len, hp37_l, hPerm1_cnt⟩ := toom4LeavesMake_layout
-  exact buildToom4Mid_stat toom4Out toom4M toom4G cleanPool1005 4 true 85
+  exact W4_Toom4_L2.buildToom4MidL2_stat toom4Out toom4M toom4G cleanPool1005 4 true 85
     toom4U_ctxOK toom4Out_length toom4M_length hL_len hp37_l hPerm1_cnt (by decide)
 
 attribute [local irreducible] toom4Out toom4M cleanPool1005 toom4U
-  toom4LeavesMake toom4LeavesClear toom4InterpFwd toom4CascadeFwd toom4FoldFwd
-  qprogTqCtrl toom4FoldRev toom4CascadeRev toom4InterpRev
-  toom4LeavesMakeOpt toom4LeavesClearOpt toom4MidOriginal OptSquareMidCut.midOpt
+  toom4LeavesMake toom4LeavesClear W4_Toom4_L2.toom4InterpFwdL2 toom4CascadeFwd toom4FoldFwd
+  qprogTqCtrl toom4FoldRev toom4CascadeRev W4_Toom4_L2.toom4InterpRevL2
+  toom4LeavesMakeOpt toom4LeavesClearOpt toom4MidOriginal toom4MidOptimized
   coreO24_Toom4 coreO24_Toom4_parts coreO24_Opt toom4BackTupleOf in
-/-- Complete static certificate for `coreO24_Opt` (`43,304 T`, `≤ 44,069 M`, `≤ 709,880` slots,
+/-- Complete static certificate for `coreO24_Opt` (`42,763 T`, `≤ 44,069 M`, `≤ 709,880` slots,
     all wires in `toom4U`, all instructions physical). -/
 theorem coreO24_Opt_static :
     (∀ w ∈ wires coreO24_Opt, w ∈ toom4U) ∧
     GatePhysical coreO24_Opt ∧
-    toffoliCount coreO24_Opt = 43304 ∧
+    toffoliCount coreO24_Opt = 42763 ∧
     measurementCount coreO24_Opt ≤ 44069 ∧
     Challenge.gateSlots coreO24_Opt ≤ 709880 := by
   obtain ⟨hL_len, hp37_l, hPerm1_cnt⟩ := toom4LeavesMake_layout
@@ -43344,26 +48917,26 @@ theorem coreO24_Opt_static :
     | X _ | measureX _ _ _ => exact trivial
     | CX _ _ => exact h
     | CCX _ _ _ => exact ⟨h.2.1, h.2.2⟩
-  have hMidOrig_gp : GatePhysical toom4MidOriginal := hValidToGP hMidOrig.phys
+  have hRef := toom4Mid_crefinement
+  have hMidOrig_gp : GatePhysical toom4MidOptimized := hRef.physical (hValidToGP hMidOrig.phys)
   have hMkOpt_gp : GatePhysical leavesMakeOpt := hValidToGP hMkOptStat.phys
   have hClOpt_gp : GatePhysical leavesClearOpt := hValidToGP hClOptStat.phys
-  have hMidRef := OptSquareMidCut.midOpt_ref
   have hT_midOrig := hMidOrig.tc
   have hM_midOrig := hMidOrig.mc
   have hS_midOrig := hMidOrig.sl
-  have hT_midRef := hMidRef.tc
-  have hM_midRef := hMidRef.mc
-  have hS_midRef := hMidRef.sl
+  have hT_ref := hRef.saveT
+  have hM_ref := hRef.sameM
+  have hS_ref := hRef.slots
   obtain ⟨hTcSum, hMcSum, hSlSum⟩ := coreOpt_counts_check
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro w hw
     simp only [coreO24_Opt, leavesMakeOpt, leavesClearOpt, wires_append, Finset.mem_union] at hw
     rcases hw with (h1 | h2) | h3
     · exact hMkOptStat.sub w h1
-    · exact hMidOrig.sub w (hMidRef.sub h2)
+    · exact hMidOrig.sub w (hRef.support h2)
     · exact hClOptStat.sub w h3
   · rw [coreO24_Opt, gatePhysical_append, gatePhysical_append]
-    exact ⟨⟨hMkOpt_gp, hMidRef.gp hMidOrig_gp⟩, hClOpt_gp⟩
+    exact ⟨⟨hMkOpt_gp, hMidOrig_gp⟩, hClOpt_gp⟩
   · simp only [coreO24_Opt, leavesMakeOpt, leavesClearOpt, toffoliCount_append, hMkOptStat.tc, hClOptStat.tc]
     omega
   · simp only [coreO24_Opt, leavesMakeOpt, leavesClearOpt, measurementCount_append, hMkOptStat.mc, hClOptStat.mc]
@@ -43371,8 +48944,8 @@ theorem coreO24_Opt_static :
   · simp only [coreO24_Opt, leavesMakeOpt, leavesClearOpt, Challenge.gateSlots_append, hMkOptStat.sl, hClOptStat.sl]
     omega
 
-/-- Full `Q = 1,518` optimized odd-word square (`44,326 T`, `≤ 45,096 M`, `≤ 735,393` slots;
-    credit `+4,179 T` over stock `squareNC`, `+1,716 T` over stock Toom-4 leaves). -/
+/-- Full `Q = 1,518` optimized odd-word square (`43,785 T`, `≤ 45,096 M`, `≤ 735,393` slots;
+    credit `+4,720 T` over stock `squareNC`, `+1,712 T` over stock Toom-4 leaves). -/
 def squareOpt (k : Fp) : Program :=
   SquareOdd.fanY ++
     renameProgram SquareOdd.rotY coreO24_Opt ++
