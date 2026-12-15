@@ -112456,9 +112456,9 @@ set_option maxRecDepth 100000
 # `N1_CertRung4`: the Rung-4 certificate = Stack + Toom-4 `pool1005` on Q1518
 
 Instantiates `N1CertV1aT4.certificateP_of` at `OptSquare.squareOpt` (`OptSquare`),
-with a 4,179-Toffoli credit for the optimized square (`k2OddHeld` on `R2` and `k2HeldV3` on `R1, R5, R6`)
+with a 4,229-Toffoli credit for the optimized square (`k2OddHeld` on `R2` and `k2HeldV3` on `R1, R5, R6`)
 and fused archive bank hooks (`oten62_24` on banks `86` and `88`). The entry has bounds
-`⟨2023494, 1514570, 1518, 72000000⟩` and score `3,071,663,892`.
+`⟨2023444, 1514570, 1518, 72000000⟩` and score `3,071,587,992`.
 -/
 
 
@@ -112483,7 +112483,7 @@ private theorem fanY_slots_opt : Challenge.gateSlots SquareOdd.fanY = 255 := by
 
 attribute [local irreducible] OptSquare.coreO24_Opt W4_Q1518_SquareB.routed24 in
 private theorem squareOpt_counts (k : Fp) :
-    toffoliCount (OptSquare.squareOpt k) = 44326 ∧
+    toffoliCount (OptSquare.squareOpt k) = 44276 ∧
     measurementCount (OptSquare.squareOpt k) ≤ 45096 ∧
     Challenge.gateSlots (OptSquare.squareOpt k) ≤ 735393 := by
   obtain ⟨_, _, hT, hM, hS⟩ := OptSquare.coreO24_Opt_static
@@ -112505,8 +112505,8 @@ private theorem UG_eq_ugB_opt (q : Wire) : UG q = StairPlaceFast.ugB q := StairP
 
 attribute [local irreducible] OptSquare.coreO24_Opt W4_Q1518_SquareB.routed24 in
 /-- Optimized 1,005-wire Toom-4 square using odd/even held-carry Karatsuba (`R2`, `R1`, `R5`, `R6`)
-    and partial-spill no-top `R4` (credit `4,179 T`, `+1,716 T` over stock Toom-4 leaves). -/
-theorem sqOpt : N1CertV1aT4.SquareP OptSquare.squareOpt 4179 45096 735393 where
+    and partial-spill no-top `R4` (credit `4,229 T`, `+1,712 T` over stock Toom-4 leaves). -/
+theorem sqOpt : N1CertV1aT4.SquareP OptSquare.squareOpt 4229 45096 735393 where
   odd_ok k := OptSquare.squareOpt_oddNC k
   phys k := by
     rw [OptSquare.squareOpt, gatePhysical_append, gatePhysical_append, gatePhysical_append]
@@ -112551,8 +112551,8 @@ def entryRung4 : Challenge.Entry :=
 
 /-- Held-carry Karatsuba Toom-4 leaves (`k2OddHeld` on `R2` and `k2HeldV3` on `R1, R5, R6`),
     partial-spill no-top `R4` (`OptSquare`), and fused bank hooks `oten62_24` on banks `86` and `88`
-    (`cryptography.consulting`): `T = 2006621 + 21052 - 4179 = 2,023,494`. -/
-def boundsRung4 : Challenge.Bounds := ⟨2023494, 1514570, 1518, 72000000⟩
+    (`cryptography.consulting`): `T = 2006621 + 21052 - 4229 = 2,023,444`. -/
+def boundsRung4 : Challenge.Bounds := ⟨2023444, 1514570, 1518, 72000000⟩
 
 
 
