@@ -112481,37 +112481,37 @@ private theorem fanY_slots_opt : Challenge.gateSlots SquareOdd.fanY = 255 := by
       omega
   rw [h, List.length_range']
 
-attribute [local irreducible] OptSquare.coreO24_Opt W4_Q1518_SquareB.routed24 in
+attribute [local irreducible] OptSquareKnownL2.coreO24_Known W4_Q1518_SquareB.routed24 in
 private theorem squareOpt_counts (k : Fp) :
-    toffoliCount (OptSquare.squareOpt k) = 43727 ∧
-    measurementCount (OptSquare.squareOpt k) ≤ 45327 ∧
-    Challenge.gateSlots (OptSquare.squareOpt k) ≤ 737513 := by
-  obtain ⟨_, _, hT, hM, hS⟩ := OptSquare.coreO24_Opt_static
+    toffoliCount (OptSquareKnownL2.squareKnown k) = 43720 ∧
+    measurementCount (OptSquareKnownL2.squareKnown k) ≤ 45327 ∧
+    Challenge.gateSlots (OptSquareKnownL2.squareKnown k) ≤ 737513 := by
+  obtain ⟨_, _, hT, hM, hS⟩ := OptSquareKnownL2.coreO24_Known_static
   have hr := W4_Q1518_SquareB.routed24_counts (k + ((ControlLoan1589BFFold.K : Fp) + (W4_Toom4_Square.foldDelta : Fp)))
   have hm := Stair44Square.routedMetrics (k + ((ControlLoan1589BFFold.K : Fp) + (W4_Toom4_Square.foldDelta : Fp)))
   have he := E1ReflectedPlacement.entryR_counts StairSquareContract.L0
     (k + ((ControlLoan1589BFFold.K : Fp) + (W4_Toom4_Square.foldDelta : Fp)))
   have hs := E1ReflectedPlacement.entryR_slots StairSquareContract.L0
     (k + ((ControlLoan1589BFFold.K : Fp) + (W4_Toom4_Square.foldDelta : Fp)))
-  have hrot := renameProgram_counts SquareOdd.rotY OptSquare.coreO24_Opt
-  have hrs := Baselines.rename_gateSlots SquareOdd.rotY OptSquare.coreO24_Opt
+  have hrot := renameProgram_counts SquareOdd.rotY OptSquareKnownL2.coreO24_Known
+  have hrs := Baselines.rename_gateSlots SquareOdd.rotY OptSquareKnownL2.coreO24_Known
   have hfan := SquareOdd.fanY_counts
   have hfs := fanY_slots_opt
-  rw [OptSquare.squareOpt]
+  rw [OptSquareKnownL2.squareKnown]
   simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append]
   refine ⟨by omega, by omega, by omega⟩
 
 private theorem UG_eq_ugB_opt (q : Wire) : UG q = StairPlaceFast.ugB q := StairPlaceFast.ug_eqB q
 
-attribute [local irreducible] OptSquare.coreO24_Opt W4_Q1518_SquareB.routed24 in
+attribute [local irreducible] OptSquareKnownL2.coreO24_Known W4_Q1518_SquareB.routed24 in
 /-- Optimized 1,005-wire Toom-4 square using odd/even held-carry Karatsuba (`R2`, `R1`, `R5`, `R6`),
     partial-spill no-top `R4` and the 21-op interpolation (credit `4,720 T`, `+1,712 T` over stock Toom-4 leaves). -/
-theorem sqOpt : N1CertV1aT4.SquareP OptSquare.squareOpt 4778 45327 737513 where
-  odd_ok k := OptSquare.squareOpt_oddNC k
+theorem sqOpt : N1CertV1aT4.SquareP OptSquareKnownL2.squareKnown 4785 45327 737513 where
+  odd_ok k := OptSquareKnownL2.squareKnown_oddNC k
   phys k := by
-    rw [OptSquare.squareOpt, gatePhysical_append, gatePhysical_append, gatePhysical_append]
+    rw [OptSquareKnownL2.squareKnown, gatePhysical_append, gatePhysical_append, gatePhysical_append]
     exact ⟨⟨⟨SquareOdd.fanY_physical,
-      gatePhysical_rename _ SquareOdd.rotY.injective _ OptSquare.coreO24_Opt_static.2.1⟩,
+      gatePhysical_rename _ SquareOdd.rotY.injective _ OptSquareKnownL2.coreO24_Known_static.2.1⟩,
       SquareOdd.fanY_physical⟩, W4_Q1518_SquareB.routed24_physical _⟩
   piece_ok k := by
     have hyGood : ∀ q ∈ StairSquareContract.L0.point.y,
@@ -112523,16 +112523,16 @@ theorem sqOpt : N1CertV1aT4.SquareP OptSquare.squareOpt 4778 45327 737513 where
       W4_Q1518_SquareB.pieceOK_of_good1518 (fun x hx => by
         rw [UG_eq_ugB_opt]; exact hyGood x (SquareOdd.wires_fanY x hx))
     have hCore : PieceOK W4_Q1518_SquareB.holes68 UG
-        (renameProgram SquareOdd.rotY OptSquare.coreO24_Opt) := by
+        (renameProgram SquareOdd.rotY OptSquareKnownL2.coreO24_Known) := by
       apply W4_Q1518_SquareB.pieceOK_of_good1518
       intro x hx
       rw [UG_eq_ugB_opt]
       rw [renameProgram_support, Finset.mem_image] at hx
       obtain ⟨y, hy, rfl⟩ := hx
-      have hyU : y ∈ W4_Toom4_Wire.toom4U := OptSquare.coreO24_Opt_static.1 y hy
+      have hyU : y ∈ W4_Toom4_Wire.toom4U := OptSquareKnownL2.coreO24_Known_static.1 y hy
       rw [SquareOdd.rotY_apply]
       exact List.all_eq_true.mp W4_Toom4_Wire.toom4U_good y hyU
-    rw [OptSquare.squareOpt]
+    rw [OptSquareKnownL2.squareKnown]
     exact ((hFanOK.append hCore).append hFanOK).append (W4_Q1518_SquareB.routed24_pieceOK _)
   creditT k := by
     have h := (squareOpt_counts k).1
@@ -112547,19 +112547,19 @@ theorem sqOpt : N1CertV1aT4.SquareP OptSquare.squareOpt 4778 45327 737513 where
 
 def entryRung4 : Challenge.Entry :=
   N1CertV1aT4.entryOfP KCutStack.divide_Stack_v1a_cut KCutStack.multiply_Stack_cut
-    OptSquare.squareOpt
+    OptSquareKnownL2.squareKnown
 
 /-- Held-carry Karatsuba Toom-4 leaves (`k2OddHeld` on `R2` and `k2HeldV3` on `R1, R5, R6`),
     partial-spill no-top `R4` (`OptSquare`), the 21-op interpolation, and fused bank hooks `oten62_24` on
     banks `86` and `88` (`cryptography.consulting`): `T = 2006621 + 21052 - 4720 = 2,022,953`. -/
-def boundsRung4 : Challenge.Bounds := ⟨2022895, 1515000, 1518, 72000000⟩
+def boundsRung4 : Challenge.Bounds := ⟨2022888, 1515000, 1518, 72000000⟩
 
 
 
 theorem certificateRung4 : Challenge.Certificate entryRung4 boundsRung4 :=
   N1CertV1aT4.certificateP_of KCutStack.divide_Stack_v1a_cut KCutStack.multiply_Stack_cut
-    OptSquare.squareOpt sqOpt
-    (KCutStack.contractsStackP_cut OptSquare.squareOpt sqOpt.odd_ok)
+    OptSquareKnownL2.squareKnown sqOpt
+    (KCutStack.contractsStackP_cut OptSquareKnownL2.squareKnown sqOpt.odd_ok)
     boundsRung4 (by decide) (by decide) (by decide) (by decide)
 
 end ECDSAAdd.Entrant.N1CertRung4
