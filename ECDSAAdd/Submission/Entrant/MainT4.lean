@@ -48958,3 +48958,1059 @@ theorem squareOpt_oddNC (k : Fp) : SqOddContract.SquareOddNC (squareOpt k) k :=
 end ECDSAAdd.Entrant.OptSquare
 
 end
+
+
+section
+-- OptSquareKnown: known-control Toffolis at the start of the forward interpolation
+set_option autoImplicit false
+
+/-!
+# `OptSquareKnown`: known-control Toffolis at the start of the forward interpolation
+
+After `OptSquare.leavesMakeOpt` the free pool `OptSquare.toom4P37` is clean, `toom4LeafRegs.r3` and
+`toom4LeafRegs.r4` hold squares of odd numbers (low bits `true, false, false`), and `toom4LeafRegs.r1`,
+`toom4LeafRegs.r2` hold the squares of `y0 + y1 + y2 + y3` and `|y0 + y2 - y1 - y3|`: bit 1 of both is clear and
+their bits 0 are equal, because the two roots have the same parity (`OptSquare.toom4LeavesMakeOpt_spec`).
+`KnownTabL` tracks, for a list of wires, a truth table over the assignments of symbols (here one symbol, the
+common bit 0 of `r1` and `r2`), so that equal and complementary wires are known as such. A Toffoli is removed
+when the conjunction of its controls is identically false, and becomes a `CX` when one control is identically
+true or implies the other. From fourteen tables at the start of the middle stages this removes nine Toffolis
+among the first 3,845 instructions of `OptSquare.OptSquareMidCut.midOpt` (`cutK`): the run is the same from every
+state that satisfies the `CoreToom4Spec` precondition.
+-/
+
+namespace ECDSAAdd.Entrant.KnownTabL
+
+open ECDSAAdd Arithmetic Challenge
+
+/-- Table of `w` in a list of tracked wires with their tables: bit `j` of a table is the value of the wire
+    under the `j`-th assignment of the symbols. -/
+def getT : List Wire → List (Option Nat) → Wire → Option Nat
+  | t :: T, v :: vs, w => if w == t then v else getT T vs w
+  | _, _, _ => none
+
+def setT : List Wire → List (Option Nat) → Wire → Option Nat → List (Option Nat)
+  | t :: T, x :: vs, w, v => (if w == t then v else x) :: setT T vs w v
+  | _, vs, _, _ => vs
+
+def MatchesT (j : Nat) : Option Nat → Bool → Prop
+  | none, _ => True
+  | some tb, x => tb.testBit j = x
+
+def SoundT (j : Nat) (T : List Wire) (e : List (Option Nat)) (s : State) : Prop :=
+  ∀ q, MatchesT j (getT T e q) (s.basis q)
+
+theorem getT_setT_ne (T : List Wire) (vs : List (Option Nat)) (w q : Wire) (v : Option Nat)
+    (h : q ≠ w) : getT T (setT T vs w v) q = getT T vs q := by
+  induction T generalizing vs with
+  | nil => cases vs <;> rfl
+  | cons t T ih =>
+    cases vs with
+    | nil => rfl
+    | cons x vs =>
+      simp only [setT, getT]
+      by_cases hq : q = t
+      · subst hq
+        have hw : (w == q) = false := by simpa using Ne.symm h
+        simp only [hw, beq_self_eq_true, if_true]
+        rfl
+      · have hq' : (q == t) = false := by simpa using hq
+        simp only [hq']
+        exact ih vs
+
+theorem getT_setT_self (T : List Wire) (vs : List (Option Nat)) (w : Wire) (v : Option Nat) :
+    getT T (setT T vs w v) w = v ∨ getT T (setT T vs w v) w = none := by
+  induction T generalizing vs with
+  | nil => right; cases vs <;> rfl
+  | cons t T ih =>
+    cases vs with
+    | nil => right; rfl
+    | cons x vs =>
+      simp only [setT, getT]
+      by_cases hw : w = t
+      · subst hw
+        left
+        simp only [beq_self_eq_true, if_true]
+      · have hw' : (w == t) = false := by simpa using hw
+        simp only [hw']
+        exact ih vs
+
+theorem soundT_set (j : Nat) (T : List Wire) (e : List (Option Nat)) (t : Wire) (v : Option Nat)
+    (b : BasisState) (ph ph' : Bool) (x : Bool)
+    (h : SoundT j T e ⟨ph, b⟩) (hv : MatchesT j v x) :
+    SoundT j T (setT T e t v) ⟨ph', writeBit b t x⟩ := by
+  intro q
+  by_cases hqt : q = t
+  · subst hqt
+    have hx : writeBit b q x q = x := by simp [writeBit]
+    show MatchesT j (getT T (setT T e q v) q) (writeBit b q x q)
+    rw [hx]
+    rcases getT_setT_self T e q v with h1 | h1 <;> rw [h1]
+    · exact hv
+    · trivial
+  · have hx : writeBit b t x q = b q := by simp [writeBit, Function.update_of_ne hqt]
+    show MatchesT j (getT T (setT T e t v) q) (writeBit b t x q)
+    rw [hx, getT_setT_ne T e t q v hqt]
+    exact h q
+
+def txor : Option Nat → Option Nat → Option Nat
+  | some a, some b => some (a ^^^ b)
+  | _, _ => none
+
+def tand : Option Nat → Option Nat → Option Nat
+  | some a, some b => some (a &&& b)
+  | some a, none => if a == 0 then some 0 else none
+  | none, some b => if b == 0 then some 0 else none
+  | none, none => none
+
+def tnot (full : Nat) : Option Nat → Option Nat
+  | some a => some (a ^^^ full)
+  | none => none
+
+theorem txor_sound (j : Nat) (a b : Option Nat) (x y : Bool) (ha : MatchesT j a x) (hb : MatchesT j b y) :
+    MatchesT j (txor a b) (x ^^ y) := by
+  cases a with
+  | none => trivial
+  | some a =>
+    cases b with
+    | none => trivial
+    | some b =>
+      change (a ^^^ b).testBit j = (x ^^ y)
+      change a.testBit j = x at ha
+      change b.testBit j = y at hb
+      rw [Nat.testBit_xor, ha, hb]
+
+theorem tand_sound (j : Nat) (a b : Option Nat) (x y : Bool) (ha : MatchesT j a x) (hb : MatchesT j b y) :
+    MatchesT j (tand a b) (x && y) := by
+  cases a with
+  | none =>
+    cases b with
+    | none => trivial
+    | some b =>
+      change b.testBit j = y at hb
+      by_cases h0 : b = 0
+      · subst h0
+        have hy : y = false := by rw [← hb]; simp
+        subst hy
+        change (0 : Nat).testBit j = (x && false)
+        simp
+      · have h0' : (b == 0) = false := by simpa using h0
+        simp only [tand, h0']
+        trivial
+  | some a =>
+    change a.testBit j = x at ha
+    cases b with
+    | none =>
+      by_cases h0 : a = 0
+      · subst h0
+        have hx : x = false := by rw [← ha]; simp
+        subst hx
+        change (0 : Nat).testBit j = (false && y)
+        simp
+      · have h0' : (a == 0) = false := by simpa using h0
+        simp only [tand, h0']
+        trivial
+    | some b =>
+      change b.testBit j = y at hb
+      change (a &&& b).testBit j = (x && y)
+      rw [Nat.testBit_and, ha, hb]
+
+theorem tnot_sound (j full : Nat) (hf : full.testBit j = true) (a : Option Nat) (x : Bool)
+    (ha : MatchesT j a x) : MatchesT j (tnot full a) (!x) := by
+  cases a with
+  | none => trivial
+  | some a =>
+    change a.testBit j = x at ha
+    change (a ^^^ full).testBit j = !x
+    rw [Nat.testBit_xor, ha, hf]
+    cases x <;> rfl
+
+def nextT (full : Nat) (T : List Wire) (e : List (Option Nat)) : Instr → List (Option Nat)
+  | .X t => setT T e t (tnot full (getT T e t))
+  | .CX a t => setT T e t (txor (getT T e t) (getT T e a))
+  | .CCX a b t => setT T e t (txor (getT T e t) (tand (getT T e a) (getT T e b)))
+  | .measureX t _ _ => setT T e t (some 0)
+
+theorem nextT_sound (j full : Nat) (hf : full.testBit j = true) (T : List Wire) (e : List (Option Nat))
+    (i : Instr) (s : State) (m : List Bool) (h : SoundT j T e s) :
+    SoundT j T (nextT full T e i) (run [i] m s) := by
+  obtain ⟨ph, b⟩ := s
+  cases i with
+  | X t => exact soundT_set j T e t _ b ph ph _ h (tnot_sound j full hf _ _ (h t))
+  | CX a t => exact soundT_set j T e t _ b ph ph _ h (txor_sound j _ _ _ _ (h t) (h a))
+  | CCX a c t =>
+    exact soundT_set j T e t _ b ph ph _ h
+      (txor_sound j _ _ _ _ (h t) (tand_sound j _ _ _ _ (h a) (h c)))
+  | measureX t c0 c1 =>
+    simp only [run, measureAndCorrect]
+    have hb : (correct (if m.headD false then c1 else c0)
+        ⟨ph ^^ (m.headD false && b t), writeBit b t false⟩).basis = writeBit b t false := correct_basis _ _
+    intro q
+    have hq := soundT_set j T e t (some 0) b ph ph false h (by change (0 : Nat).testBit j = false; simp) q
+    change MatchesT j _ ((correct _ _).basis q)
+    rw [hb]
+    exact hq
+
+def isVal : Option Nat → Nat → Bool
+  | some x, y => x == y
+  | none, _ => false
+
+/-- A Toffoli under tables `oa`, `ob` of its controls: removed when the conjunction is identically false,
+    a `CX` when one control is identically true or implies the other. -/
+def rewT (full : Nat) (oa ob : Option Nat) (a b t : Wire) : Program :=
+  match tand oa ob with
+  | some r =>
+      if r == 0 then []
+      else if isVal oa full then [.CX b t]
+      else if isVal ob full then [.CX a t]
+      else if isVal oa r then [.CX a t]
+      else if isVal ob r then [.CX b t]
+      else [.CCX a b t]
+  | none =>
+      if isVal oa full then [.CX b t]
+      else if isVal ob full then [.CX a t]
+      else [.CCX a b t]
+
+def rewI (full : Nat) (T : List Wire) (e : List (Option Nat)) : Instr → Program
+  | .CCX a b t => rewT full (getT T e a) (getT T e b) a b t
+  | i => [i]
+
+theorem isVal_eq {o : Option Nat} {y : Nat} (h : isVal o y = true) : o = some y := by
+  cases o with
+  | none => exact absurd h (by simp [isVal])
+  | some x => simp only [isVal, beq_iff_eq] at h; rw [h]
+
+theorem rewT_cases (full : Nat) (oa ob : Option Nat) (a b t : Wire) :
+    (rewT full oa ob a b t = [] ∧ tand oa ob = some 0) ∨
+    (rewT full oa ob a b t = [.CX b t] ∧ oa = some full) ∨
+    (rewT full oa ob a b t = [.CX a t] ∧ ob = some full) ∨
+    (rewT full oa ob a b t = [.CX a t] ∧ tand oa ob = oa ∧ oa ≠ none) ∨
+    (rewT full oa ob a b t = [.CX b t] ∧ tand oa ob = ob ∧ ob ≠ none) ∨
+    rewT full oa ob a b t = [.CCX a b t] := by
+  unfold rewT
+  cases hr : tand oa ob with
+  | none =>
+    dsimp only
+    by_cases h1 : isVal oa full = true
+    · rw [if_pos h1]; exact Or.inr (Or.inl ⟨rfl, isVal_eq h1⟩)
+    · rw [if_neg h1]
+      by_cases h2 : isVal ob full = true
+      · rw [if_pos h2]; exact Or.inr (Or.inr (Or.inl ⟨rfl, isVal_eq h2⟩))
+      · rw [if_neg h2]; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
+  | some r =>
+    dsimp only
+    by_cases h0 : (r == 0) = true
+    · rw [if_pos h0]
+      left
+      rw [beq_iff_eq] at h0
+      rw [h0]; exact ⟨rfl, rfl⟩
+    · rw [if_neg h0]
+      by_cases h1 : isVal oa full = true
+      · rw [if_pos h1]; exact Or.inr (Or.inl ⟨rfl, isVal_eq h1⟩)
+      · rw [if_neg h1]
+        by_cases h2 : isVal ob full = true
+        · rw [if_pos h2]; exact Or.inr (Or.inr (Or.inl ⟨rfl, isVal_eq h2⟩))
+        · rw [if_neg h2]
+          by_cases h3 : isVal oa r = true
+          · rw [if_pos h3]
+            have h := isVal_eq h3
+            exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, h.symm, by rw [h]; exact Option.some_ne_none r⟩)))
+          · rw [if_neg h3]
+            by_cases h4 : isVal ob r = true
+            · rw [if_pos h4]
+              have h := isVal_eq h4
+              exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, h.symm, by rw [h]; exact Option.some_ne_none r⟩))))
+            · rw [if_neg h4]; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
+
+theorem rewT_run (j full : Nat) (hf : full.testBit j = true) (oa ob : Option Nat) (a b t : Wire)
+    (s : State) (m : List Bool) (ha : MatchesT j oa (s.basis a)) (hb : MatchesT j ob (s.basis b)) :
+    run (rewT full oa ob a b t) m s = run [.CCX a b t] m s := by
+  have hand := tand_sound j oa ob _ _ ha hb
+  obtain ⟨ph, bs⟩ := s
+  rcases rewT_cases full oa ob a b t with ⟨h, h0⟩ | ⟨h, h1⟩ | ⟨h, h1⟩ | ⟨h, h1, h2⟩ | ⟨h, h1, h2⟩ | h <;> rw [h]
+  · rw [h0] at hand
+    change (0 : Nat).testBit j = (bs a && bs b) at hand
+    simp only [Nat.zero_testBit] at hand
+    simp only [run, ← hand, Bool.xor_false, writeBit, Function.update_eq_self]
+  · rw [h1] at ha
+    change full.testBit j = bs a at ha
+    rw [hf] at ha
+    simp only [run, ← ha, Bool.true_and]
+  · rw [h1] at hb
+    change full.testBit j = bs b at hb
+    rw [hf] at hb
+    simp only [run, ← hb, Bool.and_true]
+  · rw [h1] at hand
+    cases oa with
+    | none => exact absurd rfl h2
+    | some ta =>
+      change ta.testBit j = bs a at ha
+      change ta.testBit j = (bs a && bs b) at hand
+      simp only [run, ← hand, ha]
+  · rw [h1] at hand
+    cases ob with
+    | none => exact absurd rfl h2
+    | some tb =>
+      change tb.testBit j = bs b at hb
+      change tb.testBit j = (bs a && bs b) at hand
+      simp only [run, ← hand, hb]
+
+theorem rewI_run (j full : Nat) (hf : full.testBit j = true) (T : List Wire) (e : List (Option Nat))
+    (i : Instr) (s : State) (m : List Bool) (h : SoundT j T e s) :
+    run (rewI full T e i) m s = run [i] m s := by
+  cases i with
+  | CCX a b t => exact rewT_run j full hf _ _ a b t s m (h a) (h b)
+  | X t | CX a t | measureX t _ _ => rfl
+
+theorem rewI_measurements (full : Nat) (T : List Wire) (e : List (Option Nat)) (i : Instr) :
+    measurementCount (rewI full T e i) = measurementCount [i] := by
+  cases i with
+  | CCX a b t =>
+    rcases rewT_cases full (getT T e a) (getT T e b) a b t with
+      ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | h <;> simp only [rewI, h] <;> rfl
+  | X t | CX a t | measureX t _ _ => rfl
+
+/-- Toffolis saved on one instruction. -/
+def savedTI (full : Nat) (T : List Wire) (e : List (Option Nat)) : Instr → Nat
+  | .CCX a b t =>
+    match rewT full (getT T e a) (getT T e b) a b t with
+    | [.CCX _ _ _] => 0
+    | _ => 1
+  | _ => 0
+
+theorem savedTI_eq (full : Nat) (T : List Wire) (e : List (Option Nat)) (i : Instr) :
+    toffoliCount (rewI full T e i) + savedTI full T e i = toffoliCount [i] := by
+  cases i with
+  | CCX a b t =>
+    rcases rewT_cases full (getT T e a) (getT T e b) a b t with
+      ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | h <;> simp only [rewI, savedTI, h] <;> rfl
+  | X t | CX a t | measureX t _ _ => rfl
+
+theorem rewI_slots (full : Nat) (T : List Wire) (e : List (Option Nat)) (i : Instr) :
+    gateSlots (rewI full T e i) ≤ gateSlots [i] := by
+  cases i with
+  | CCX a b t =>
+    rcases rewT_cases full (getT T e a) (getT T e b) a b t with
+      ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | h <;> simp only [rewI, h] <;>
+      simp [Challenge.gateSlots, Challenge.instructionSlots]
+  | X t | CX a t | measureX t _ _ => exact Nat.le_refl _
+
+theorem rewI_support (full : Nat) (T : List Wire) (e : List (Option Nat)) (i : Instr) :
+    wires (rewI full T e i) ⊆ wires [i] := by
+  cases i with
+  | CCX a b t =>
+    rcases rewT_cases full (getT T e a) (getT T e b) a b t with
+      ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | h <;> simp only [rewI, h] <;> intro w hw <;>
+      simp only [wires, Instr.wires, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton,
+        Finset.notMem_empty] at hw ⊢ <;> tauto
+  | X t | CX a t | measureX t _ _ => exact Finset.Subset.refl _
+
+theorem rewI_physical (full : Nat) (T : List Wire) (e : List (Option Nat)) (i : Instr)
+    (h : GatePhysical [i]) : GatePhysical (rewI full T e i) := by
+  cases i with
+  | CCX a b t =>
+    have hccx := h (.CCX a b t) (by simp)
+    change a ≠ t ∧ b ≠ t at hccx
+    rcases rewT_cases full (getT T e a) (getT T e b) a b t with
+      ⟨h', _⟩ | ⟨h', _⟩ | ⟨h', _⟩ | ⟨h', _⟩ | ⟨h', _⟩ | h' <;> simp only [rewI, h'] <;> intro i hi
+    · simp at hi
+    · obtain rfl := List.mem_singleton.mp hi; exact hccx.2
+    · obtain rfl := List.mem_singleton.mp hi; exact hccx.1
+    · obtain rfl := List.mem_singleton.mp hi; exact hccx.1
+    · obtain rfl := List.mem_singleton.mp hi; exact hccx.2
+    · exact h i hi
+  | X t | CX a t | measureX t _ _ => exact h
+
+def compileT (full : Nat) (T : List Wire) : List (Option Nat) → Program → Program
+  | _, [] => []
+  | e, i :: p => rewI full T e i ++ compileT full T (nextT full T e i) p
+
+/-- Evaluate every stored table before continuing, so that the kernel does not carry closures along. -/
+def forceT {α : Type} : List (Option Nat) → (List (Option Nat) → α) → α
+  | [], k => k []
+  | none :: vs, k => forceT vs fun vs' => k (none :: vs')
+  | some 0 :: vs, k => forceT vs fun vs' => k (some 0 :: vs')
+  | some (n + 1) :: vs, k => forceT vs fun vs' => k (some (n + 1) :: vs')
+
+theorem forceT_eq {α : Type} (vs : List (Option Nat)) (k : List (Option Nat) → α) :
+    forceT vs k = k vs := by
+  induction vs generalizing k with
+  | nil => rfl
+  | cons v vs ih =>
+    cases v with
+    | none => simp only [forceT, ih]
+    | some b => cases b <;> simp only [forceT, ih]
+
+/-- Number of Toffolis that `compileT` removes. -/
+def scanT (full : Nat) (T : List Wire) : List (Option Nat) → Nat → Program → Nat
+  | _, acc, [] => acc
+  | e, acc, i :: p =>
+    forceT (nextT full T e i) fun e' =>
+      match savedTI full T e i with
+      | 0 => scanT full T e' acc p
+      | s => scanT full T e' (acc + s) p
+
+theorem scanT_cons (full : Nat) (T : List Wire) (e : List (Option Nat)) (acc : Nat) (i : Instr) (p : Program) :
+    scanT full T e acc (i :: p) = scanT full T (nextT full T e i) (acc + savedTI full T e i) p := by
+  simp only [scanT, forceT_eq]
+  cases savedTI full T e i with
+  | zero => simp
+  | succ n => rfl
+
+theorem scanT_shift (full : Nat) (T : List Wire) (e : List (Option Nat)) (acc : Nat) (p : Program) :
+    scanT full T e acc p = acc + scanT full T e 0 p := by
+  induction p generalizing e acc with
+  | nil => simp [scanT]
+  | cons i p ih =>
+    rw [scanT_cons, scanT_cons, ih (nextT full T e i) (acc + savedTI full T e i),
+      ih (nextT full T e i) (0 + savedTI full T e i)]
+    omega
+
+theorem compileT_run (j full : Nat) (hf : full.testBit j = true) (T : List Wire) (e : List (Option Nat))
+    (p : Program) (s : State) (m : List Bool)
+    (h : SoundT j T e s) : run (compileT full T e p) m s = run p m s := by
+  induction p generalizing e s m with
+  | nil => rfl
+  | cons i p ih =>
+    have hrw := rewI_run j full hf T e i s (m.take (measurementCount [i])) h
+    have hns := nextT_sound j full hf T e i s (m.take (measurementCount [i])) h
+    change run (rewI full T e i ++ compileT full T (nextT full T e i) p) m s = run ([i] ++ p) m s
+    rw [run_append, run_append, rewI_measurements, hrw]
+    exact ih (nextT full T e i) _ _ hns
+
+theorem compileT_measurements (full : Nat) (T : List Wire) (e : List (Option Nat)) (p : Program) :
+    measurementCount (compileT full T e p) = measurementCount p := by
+  induction p generalizing e with
+  | nil => rfl
+  | cons i p ih =>
+    simp only [compileT, measurementCount_append, rewI_measurements, ih]
+    exact (measurementCount_append [i] p).symm
+
+theorem compileT_toffoli (full : Nat) (T : List Wire) (e : List (Option Nat)) (p : Program) :
+    toffoliCount (compileT full T e p) + scanT full T e 0 p = toffoliCount p := by
+  induction p generalizing e with
+  | nil => rfl
+  | cons i p ih =>
+    have h1 := ih (nextT full T e i)
+    have h2 := savedTI_eq full T e i
+    have h3 : toffoliCount (i :: p) = toffoliCount [i] + toffoliCount p := toffoliCount_append [i] p
+    have h4 := scanT_shift full T (nextT full T e i) (0 + savedTI full T e i) p
+    rw [compileT, toffoliCount_append, scanT_cons, h3, h4]
+    omega
+
+theorem compileT_slots (full : Nat) (T : List Wire) (e : List (Option Nat)) (p : Program) :
+    gateSlots (compileT full T e p) ≤ gateSlots p := by
+  induction p generalizing e with
+  | nil => exact Nat.le_refl _
+  | cons i p ih =>
+    have h1 := ih (nextT full T e i)
+    have h2 := rewI_slots full T e i
+    have h3 : gateSlots (i :: p) = gateSlots [i] + gateSlots p := gateSlots_append [i] p
+    rw [compileT, gateSlots_append, h3]
+    omega
+
+theorem compileT_support (full : Nat) (T : List Wire) (e : List (Option Nat)) (p : Program) :
+    wires (compileT full T e p) ⊆ wires p := by
+  induction p generalizing e with
+  | nil => exact Finset.Subset.refl _
+  | cons i p ih =>
+    change wires (rewI full T e i ++ compileT full T (nextT full T e i) p) ⊆ wires ([i] ++ p)
+    rw [wires_append, wires_append]
+    exact Finset.union_subset_union (rewI_support full T e i) (ih _)
+
+theorem compileT_physical (full : Nat) (T : List Wire) (e : List (Option Nat)) (p : Program)
+    (h : GatePhysical p) : GatePhysical (compileT full T e p) := by
+  induction p generalizing e with
+  | nil => exact h
+  | cons i p ih =>
+    rw [compileT, gatePhysical_append]
+    refine ⟨rewI_physical full T e i (fun j hj => ?_), ih _ (fun j hj => h j (List.mem_cons_of_mem i hj))⟩
+    obtain rfl := List.mem_singleton.mp hj
+    exact h _ (by simp)
+
+/-- Pointwise agreement of tracked tables with a state, as a conjunction. -/
+def okT (j : Nat) : List Wire → List (Option Nat) → State → Prop
+  | t :: T, v :: vs, s => MatchesT j v (s.basis t) ∧ okT j T vs s
+  | _, _, _ => True
+
+theorem sound_of_okT (j : Nat) (T : List Wire) (e : List (Option Nat)) (s : State)
+    (h : okT j T e s) : SoundT j T e s := by
+  intro q
+  induction T generalizing e with
+  | nil => cases e <;> trivial
+  | cons t T ih =>
+    cases e with
+    | nil => trivial
+    | cons v vs =>
+      obtain ⟨h1, h2⟩ := h
+      simp only [getT]
+      by_cases hq : q = t
+      · subst hq
+        simp only [beq_self_eq_true, if_true]
+        exact h1
+      · have hq' : (q == t) = false := by simpa using hq
+        simp only [hq']
+        exact ih vs h2
+
+end ECDSAAdd.Entrant.KnownTabL
+
+/-! ## `OptSquareKnownL2`: known-control pass over the head of the 21-operation interpolation -/
+
+section
+set_option maxRecDepth 100000
+set_option linter.unusedVariables false
+namespace ECDSAAdd.Entrant.W4_Toom4_L2
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant W4_Toom4_Square W4_Toom4_Sem W4_Toom4_Arith7 W4_Toom4_Sem7a
+
+/-- The 21 operation programs of `toom4InterpFwdL2`, as a list. -/
+def toom4InterpFwdL2Ops (y3_0 : Wire) (L : LeafRegs) (pool : Pool) :
+    List Program :=
+  let r0Hi := L.r0Hi; let r6Hi := L.r6Hi
+  -- 01: r2 = (r1 - r2) / 2                       -> O1 = c1 + c3 + c5
+  let (r2, p1) := grow L.r2 2 pool
+  let (q01, k01, p2) := rsubKBC L.r1 r2 p1
+  let (r2, p3) := rshiftRelease r2 1 p2                       -- r2 : 131
+  -- 02: r4 = (r3 - r4) / 4                       -> O2 = c1 + 4c3 + 16c5
+  let (r4, p4) := grow L.r4 1 p3
+  let (q02, k02, p5) := rsubKBC L.r3 r4 p4
+  let (r4, p6) := rshiftRelease r4 2 p5                       -- r4 : 134
+  -- 03: r1 = r1 - R0                             -> c2 + c4 + c6 + O1
+  let (w1, z1, z2, p7) := alloc3 p6
+  let (q03b, k03, p8) := subKBC (w1 :: z1 :: z2 :: r0Hi) L.r1 none none p7
+  let q03 := [.X w1] ++ q03b ++ [.X w1]
+  let p9 := release [w1, z1, z2] p8
+  -- 04: r1 = r1 - R6                             -> c2 + c4 + O1
+  let (z3, p10) := alloc1 p9
+  let (q04, k04, p11) := subKBC (y3_0 :: z3 :: r6Hi) L.r1 none none p10
+  let p12 := release1 z3 p11
+  -- 05: r5 = r5 - 16 r1   (r5 is signed mod 2^136 until op 10; not read before)
+  let (q05, k05, p13) := subKBC L.r1 (L.r5.drop 4) none none p12
+  -- 06: r1 = r1 - r2                             -> c2 + c4
+  let (q06, k06, p14) := subKBC r2 L.r1 none none p13
+  let (r1, p15) := shrinkTop L.r1 1 p14                       -- r1 : 131
+  -- 07: r3 = r3 - 4 r1                           -> c0 + 12c4 + 64c6 + 2 O2
+  let (q07, k07, p16) := subKBC r1 (L.r3.drop 2) none none p15
+  -- 08: r3 = r3 - 64 R6                          -> c0 + 12c4 + 2 O2
+  let (z4, p17) := alloc1 p16
+  let (q08, k08, p18) := subKBC (y3_0 :: z4 :: r6Hi) (L.r3.drop 6) none none p17
+  let p19 := release1 z4 p18
+  -- 09: r3 = (r3 - R0) / 4                       -> 3c4 + O2/2
+  let (w1b, z5, z6, p20) := alloc3 p19
+  let (q09b, k09, p21) := subKBC (w1b :: z5 :: z6 :: r0Hi) L.r3 none none p20
+  let q09 := [.X w1b] ++ q09b ++ [.X w1b]
+  let p22 := release [w1b, z5, z6] p21
+  let (r3, p23) := rshiftRelease L.r3 2 p22                   -- r3 : 134
+  -- 10: r5 = r5 + 4 r3                           -> 64c0 + c6 + 18 s   (s = c1 + c5; r5 back to >= 0)
+  let (q10, k10, p24) := addKBC r3 (L.r5.drop 2) none none p23
+  -- 11: r3 = (2 r3 - r4) / 2                     -> 3c4
+  let (r3, p25) := lshiftAlloc r3 1 p24                       -- r3 : 135
+  let (q11, k11, p26) := subKBC r4 r3 none none p25
+  let (r3, p27) := rshiftRelease r3 1 p26                     -- r3 : 134
+  let (r3, p28) := shrinkTop r3 2 p27                         -- r3 : 132
+  -- 12: r3 = r3 / 3                              -> c4 (final)
+  let (q12, k12, p29) := exactDiv3KBC r3 p28
+  let (r3, p30) := shrinkTop r3 2 p29                         -- r3 : 130
+  -- 13: r1 = r1 - r3                             -> c2 (final)
+  let (q13, k13, p31) := subKBC r3 r1 none none p30
+  let (r1, p32) := shrinkTop r1 1 p31                         -- r1 : 130
+  -- 14: r5 = r5 - R6                             -> 64c0 + 18 s
+  let (z7, p33) := alloc1 p32
+  let (q14, k14, p34) := subKBC (y3_0 :: z7 :: r6Hi) L.r5 none none p33
+  let p35 := release1 z7 p34
+  -- 15: r5 = (r5 - 64 R0) / 4                    -> 9 s / 2
+  let (w1c, z8, z9, p36) := alloc3 p35
+  let (q15b, k15, p37) := subKBC (w1c :: z8 :: z9 :: r0Hi) (L.r5.drop 6) none none p36
+  let q15 := [.X w1c] ++ q15b ++ [.X w1c]
+  let p38 := release [w1c, z8, z9] p37
+  let (r5, p39) := rshiftRelease L.r5 2 p38                   -- r5 : 134
+  let (r5, p40) := shrinkTop r5 1 p39                         -- r5 : 133
+  -- 16: r5 = r5 / 9                              -> s / 2
+  let (q16, k16, p41) := exactDiv9KBC r5 p40
+  let (r5, p42) := shrinkTop r5 4 p41                         -- r5 : 129
+  -- 17: r2 = r2 - 2 r5                           -> c3 (final)
+  let (q17, k17, p43) := subKBC r5 (r2.drop 1) none none p42
+  let (r2, p44) := shrinkTop r2 1 p43                         -- r2 : 130
+  -- 18: r4 = r4 - 4 r2                           -> c1 + 16c5
+  let (q18, k18, p45) := subKBC r2 (r4.drop 2) none none p44
+  -- 19: r5 = (r4 - 2 r5) / 2                     -> 15 c5 / 2   (>= 0)
+  let (r5, p46) := lshiftAlloc r5 1 p45                       -- r5 : 130
+  let (r5, p47) := grow r5 4 p46                              -- r5 : 134
+  let (q19, k19, p48) := rsubKBC r4 r5 p47
+  let (r5, p49) := rshiftRelease r5 1 p48                     -- r5 : 133
+  let (r5, p50) := shrinkTop r5 1 p49                         -- r5 : 132
+  -- 20: r5 = r5 / 15                             -> c5 / 2 (final, unsigned: the value is >= 0)
+  let (q20, k20, p51) := exactDiv15KBC r5 p50
+  let (r5, p52) := shrinkTop r5 4 p51                         -- r5 : 128
+  -- 21: r4 = (r4 - 32 r5) / 2                    -> c1 / 2 (final)
+  let (q21, k21, p53) := subKBC r5 (r4.drop 5) none none p52
+  let (r4, p54) := shrinkTop r4 5 p53                         -- r4 : 129
+  let (r4, p55) := rshiftRelease r4 1 p54                     -- r4 : 128
+  let prg :=
+    q01 ++ q02 ++ q03 ++ q04 ++ q05 ++ q06 ++ q07 ++ q08 ++ q09 ++ q10 ++ q11 ++ q12 ++ q13 ++ q14 ++
+    q15 ++ q16 ++ q17 ++ q18 ++ q19 ++ q20 ++ q21
+  [q01, q02, q03, q04, q05, q06, q07, q08, q09, q10, q11, q12, q13, q14, q15, q16, q17, q18, q19, q20, q21]
+
+/-- Concatenation of a list of programs. -/
+def joinOps : List Program → Program
+  | [] => []
+  | p :: ps => p ++ joinOps ps
+
+theorem toom4InterpFwdL2_ops (y3_0 : Wire) (L : LeafRegs) (pool : Pool) :
+    (toom4InterpFwdL2 y3_0 L pool).1 = joinOps (toom4InterpFwdL2Ops y3_0 L pool) := by
+  dsimp only [toom4InterpFwdL2, toom4InterpFwdL2Ops, joinOps]
+  simp only [List.append_nil, List.append_assoc]
+
+end ECDSAAdd.Entrant.W4_Toom4_L2
+end
+
+section
+namespace ECDSAAdd.Entrant.OptSquareKnownL2
+
+open ECDSAAdd Challenge ECDSAAdd.Arithmetic ECDSAAdd.Secp256k1
+
+/-- A `KnownTabL` pass over the first `N` instructions of the middle block. -/
+def cutK (full : Nat) (T : List Wire) (e : List (Option Nat)) (N : Nat) (p q r : Program) : Program :=
+  p ++ (KnownTabL.compileT full T e (q.take N) ++ q.drop N) ++ r
+
+theorem cutK_run (p q r : Program)
+    (full : Nat) (T : List Wire) (e : List (Option Nat)) (N : Nat)
+    (m : List Bool) (s : State)
+    (hSound : ∀ m', ∃ j, full.testBit j = true ∧ KnownTabL.SoundT j T e (run p m' s)) :
+    run (cutK full T e N p q r) m s = run (p ++ q ++ r) m s := by
+  have hq : p ++ q ++ r = p ++ ((q.take N ++ q.drop N) ++ r) := by
+    rw [List.take_append_drop, List.append_assoc]
+  obtain ⟨j, hj, hS⟩ := hSound (m.take (measurementCount p))
+  rw [hq, cutK, List.append_assoc, run_append, run_append p,
+    run_append (_ ++ _), run_append (_ ++ _) r,
+    run_append (KnownTabL.compileT full T e (q.take N)), run_append (q.take N)]
+  simp only [measurementCount_append, KnownTabL.compileT_measurements]
+  rw [KnownTabL.compileT_run j full hj T e _ _ _ hS]
+
+theorem cutK_static (p q r : Program)
+    (full : Nat) (T : List Wire) (e : List (Option Nat)) (N k : Nat)
+    (hscan : KnownTabL.scanT full T e 0 (q.take N) = k)
+    (U : List Wire) (nT nM nS : Nat)
+    (hOld : (∀ w ∈ wires (p ++ q ++ r), w ∈ U) ∧
+      GatePhysical (p ++ q ++ r) ∧
+      toffoliCount (p ++ q ++ r) = nT + k ∧
+      measurementCount (p ++ q ++ r) ≤ nM ∧
+      Challenge.gateSlots (p ++ q ++ r) ≤ nS) :
+    (∀ w ∈ wires (cutK full T e N p q r), w ∈ U) ∧
+      GatePhysical (cutK full T e N p q r) ∧
+      toffoliCount (cutK full T e N p q r) = nT ∧
+      measurementCount (cutK full T e N p q r) ≤ nM ∧
+      Challenge.gateSlots (cutK full T e N p q r) ≤ nS := by
+  have hq : p ++ q ++ r = p ++ (q.take N ++ q.drop N) ++ r := by rw [List.take_append_drop]
+  rw [hq] at hOld
+  obtain ⟨hW, hP, hT, hM, hS⟩ := hOld
+  have hRT := KnownTabL.compileT_toffoli full T e (q.take N)
+  have hRM := KnownTabL.compileT_measurements full T e (q.take N)
+  have hRS := KnownTabL.compileT_slots full T e (q.take N)
+  rw [hscan] at hRT
+  simp only [gatePhysical_append] at hP
+  simp only [toffoliCount_append] at hT
+  simp only [measurementCount_append] at hM
+  simp only [Challenge.gateSlots_append] at hS
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro w hw
+    apply hW w
+    simp only [cutK, wires_append, Finset.mem_union] at hw ⊢
+    rcases hw with (h1 | h2 | h2') | h3
+    · exact Or.inl (Or.inl h1)
+    · exact Or.inl (Or.inr (Or.inl (KnownTabL.compileT_support full T e _ h2)))
+    · exact Or.inl (Or.inr (Or.inr h2'))
+    · exact Or.inr h3
+  · simp only [cutK, gatePhysical_append]
+    exact ⟨⟨hP.1.1, KnownTabL.compileT_physical full T e _ hP.1.2.1, hP.1.2.2⟩, hP.2⟩
+  · simp only [cutK, toffoliCount_append]; omega
+  · simp only [cutK, measurementCount_append]; omega
+  · simp only [cutK, Challenge.gateSlots_append]; omega
+
+/-- A register starting with wires `a`, `b`, `c` that holds the square of an odd number has `a` set and
+    `b`, `c` clear (odd squares are `1` modulo `8`). -/
+theorem low_bits_of_odd_square (a b c : Wire) (rest : List Wire) (bs : BasisState) (k : Nat)
+    (h : regValue (a :: b :: c :: rest) bs = (2 * k + 1) * (2 * k + 1)) :
+    bs a = true ∧ bs b = false ∧ bs c = false := by
+  rw [W4_Toom4_Sem.regValue_cons_eq, W4_Toom4_Sem.regValue_cons_eq, W4_Toom4_Sem.regValue_cons_eq] at h
+  obtain ⟨t, ht⟩ := Nat.even_mul_succ_self k
+  have hsq : (2 * k + 1) * (2 * k + 1) = 4 * (k * (k + 1)) + 1 := by ring
+  rw [hsq, ht] at h
+  cases ha : bs a <;> cases hb : bs b <;> cases hc : bs c <;>
+    simp only [ha, hb, hc, Bool.toNat_true, Bool.toNat_false] at h <;>
+    first | exact ⟨rfl, rfl, rfl⟩ | omega
+
+
+set_option maxRecDepth 1000000 in
+theorem leafWires_ok :
+    (OptSquare.toom4LeafRegs.r3.take 3 == [4251, 5030, 5031] &&
+      OptSquare.toom4LeafRegs.r4.take 3 == [5028, 5027, 5127] &&
+      decide (5540 ∈ OptSquare.toom4P37) && decide (5528 ∈ OptSquare.toom4P37) &&
+      decide (4261 ∈ OptSquare.toom4P37)) = true := by decide +kernel
+
+
+attribute [local irreducible] W4_Toom4_Square.cleanPool1005 OptSquare.toom4LeavesMakeOpt
+  W4_Toom4_Square.toom4LeavesMake in
+/-- Shape facts of the stock leaf registers and free pool. -/
+theorem leafFacts :
+    (W4_Toom4_Square.toom4M ++ W4_Toom4_Square.cleanPool1005).Nodup ∧
+    W4_Toom4_Sem7a.LeafRegsLen OptSquare.toom4LeafRegs ∧
+    List.Perm (W4_Toom4_Sem7a.leafRegsWires OptSquare.toom4LeafRegs ++ OptSquare.toom4P37)
+      W4_Toom4_Square.cleanPool1005 ∧
+    OptSquare.toom4P37.length = 85 := by
+  have hndAll := W4_Toom4_Square.toom4AllWires_nodup
+  have hndMP : (W4_Toom4_Square.toom4M ++ W4_Toom4_Square.cleanPool1005).Nodup :=
+    W4_Toom4_Sem.nodup_of_count_le hndAll (fun w => by
+      simp only [W4_Toom4_Square.toom4AllWires, List.count_append]; omega)
+  have hMk := W4_Toom4_Sem7a.toom4LeavesMake_spec W4_Toom4_Square.toom4M W4_Toom4_Square.cleanPool1005
+    hndMP W4_Toom4_Square.toom4M_length (by rw [W4_Toom4_Square.cleanPool1005_length]; omega)
+    ⟨false, fun _ => false⟩ [] (fun _ _ => rfl)
+  refine ⟨hndMP, hMk.1, hMk.2.2.1, ?_⟩
+  have h : OptSquare.toom4P37.length = W4_Toom4_Square.cleanPool1005.length - 920 := hMk.2.1
+  rw [W4_Toom4_Square.cleanPool1005_length] at h
+  exact h
+
+attribute [local irreducible] W4_Toom4_Square.cleanPool1005 OptSquare.toom4LeavesMakeOpt
+  W4_Toom4_Square.toom4LeavesMake in
+/-- Leaf values and the clean free pool after the optimized leaf schedule. -/
+theorem leafOpt (s : State) (m : List Bool)
+    (hPool : ∀ q ∈ W4_Toom4_Square.cleanPool1005, s.basis q = false) :
+    W4_Toom4_Sem7a.LeafValues
+      (W4_Toom4_Sem7a.y0rOf (regValue W4_Toom4_Square.toom4M s.basis))
+      (W4_Toom4_Sem7a.y1Of (regValue W4_Toom4_Square.toom4M s.basis))
+      (W4_Toom4_Sem7a.y2Of (regValue W4_Toom4_Square.toom4M s.basis))
+      (W4_Toom4_Sem7a.y3Of (regValue W4_Toom4_Square.toom4M s.basis))
+      OptSquare.toom4LeafRegs (run OptSquare.leavesMakeOpt m s).basis ∧
+    W4_Toom4_Sem.AllZero OptSquare.toom4P37 (run OptSquare.leavesMakeOpt m s).basis := by
+  obtain ⟨hndMP, hLen, hPerm, hp37⟩ := leafFacts
+  have hOpt := OptSquare.toom4LeavesMakeOpt_spec W4_Toom4_Square.toom4M OptSquare.toom4LeafRegs
+    OptSquare.toom4P37
+    (W4_Toom4_Sem.nodup_of_count_le hndMP (fun w => by
+      have := hPerm.count_eq (a := w); simp only [List.count_append] at *; omega))
+    W4_Toom4_Square.toom4M_length hLen (by omega) s m
+    (fun q hq => hPool q (hPerm.subset (List.mem_append_left _ hq)))
+    (fun q hq => hPool q (hPerm.subset (List.mem_append_right _ hq)))
+  exact ⟨hOpt.2.1, hOpt.2.2.1⟩
+
+/-- A register starting with wires `a`, `b` that holds a square has `b` clear, and `a` is the parity of the
+    root (squares are `0` or `1` modulo `4`). -/
+theorem low_bits_of_square (a b : Wire) (rest : List Wire) (bs : BasisState) (n : Nat)
+    (h : regValue (a :: b :: rest) bs = n * n) :
+    bs b = false ∧ (bs a).toNat = n % 2 := by
+  rw [W4_Toom4_Sem.regValue_cons_eq, W4_Toom4_Sem.regValue_cons_eq] at h
+  obtain ⟨q, r, hn, hr⟩ : ∃ q r, n = 2 * q + r ∧ r < 2 := ⟨n / 2, n % 2, by omega, by omega⟩
+  have hsq : n * n = 4 * (q * q + q * r) + r * r := by subst hn; ring
+  have hmod : n % 2 = r := by omega
+  rw [hsq] at h
+  rw [hmod]
+  generalize q * q + q * r = Q at h
+  have hr01 : r = 0 ∨ r = 1 := by omega
+  rcases hr01 with rfl | rfl <;> cases ha : bs a <;> cases hb : bs b <;>
+    simp only [ha, hb, Bool.toNat_true, Bool.toNat_false] at h <;>
+    first | exact ⟨rfl, rfl⟩ | omega
+
+/-- Wires with a known table at the start of the middle stages: five clean free-pool wires (`5540 5528 4261 4255 4256`), low wires of the
+    leaf registers `r3` and `r4` (odd squares), and the two low wires of `r1` and `r2`, whose roots have the same
+    parity. The one symbol is the value of wire `4312`. -/
+def midWiresT : List Wire :=
+  [5540, 5528, 4261, 4255, 4256, 4251, 5030, 5028, 5027, 5127, 4312, 4313, 4893, 4892]
+
+def midTabs : List (Option Nat) :=
+  [some 0, some 0, some 0, some 0, some 0, some 3, some 0, some 3, some 0, some 0,
+    some 2, some 0, some 2, some 0]
+
+set_option maxRecDepth 1000000 in
+theorem leafWires_okT :
+    (OptSquare.toom4LeafRegs.r1.take 2 == [4312, 4313] &&
+      OptSquare.toom4LeafRegs.r2.take 2 == [4893, 4892] &&
+      decide (4255 ∈ OptSquare.toom4P37) && decide (4256 ∈ OptSquare.toom4P37)) = true := by decide +kernel
+
+attribute [local irreducible] W4_Toom4_Square.cleanPool1005 OptSquare.toom4LeavesMakeOpt
+  W4_Toom4_Square.toom4LeavesMake in
+theorem midTabs_sound (s : State) (m : List Bool)
+    (hPool : ∀ q ∈ W4_Toom4_Square.cleanPool1005, s.basis q = false) :
+    ∃ j, (3 : Nat).testBit j = true ∧
+      KnownTabL.SoundT j midWiresT midTabs (run OptSquare.leavesMakeOpt m s) := by
+  obtain ⟨hLv, hZero⟩ := leafOpt s m hPool
+  generalize run OptSquare.leavesMakeOpt m s = st at hLv hZero ⊢
+  have hR1 := hLv.2.1
+  have hR2 := hLv.2.2.1
+  have hR3 := hLv.2.2.2.1
+  have hR4 := hLv.2.2.2.2.1
+  have hw := leafWires_ok
+  simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hw
+  obtain ⟨⟨⟨⟨hT3, hT4⟩, h5540⟩, h5528⟩, h4261⟩ := hw
+  have hw' := leafWires_okT
+  simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hw'
+  obtain ⟨⟨⟨hT1, hT2⟩, h4255⟩, h4256⟩ := hw'
+  have hr1 : OptSquare.toom4LeafRegs.r1 = 4312 :: 4313 :: OptSquare.toom4LeafRegs.r1.drop 2 := by
+    have h := (List.take_append_drop 2 OptSquare.toom4LeafRegs.r1).symm
+    rw [hT1] at h
+    exact h
+  have hr2 : OptSquare.toom4LeafRegs.r2 = 4893 :: 4892 :: OptSquare.toom4LeafRegs.r2.drop 2 := by
+    have h := (List.take_append_drop 2 OptSquare.toom4LeafRegs.r2).symm
+    rw [hT2] at h
+    exact h
+  have hr3 : OptSquare.toom4LeafRegs.r3 = 4251 :: 5030 :: 5031 :: OptSquare.toom4LeafRegs.r3.drop 3 := by
+    have h := (List.take_append_drop 3 OptSquare.toom4LeafRegs.r3).symm
+    rw [hT3] at h
+    exact h
+  have hr4 : OptSquare.toom4LeafRegs.r4 = 5028 :: 5027 :: 5127 :: OptSquare.toom4LeafRegs.r4.drop 3 := by
+    have h := (List.take_append_drop 3 OptSquare.toom4LeafRegs.r4).symm
+    rw [hT4] at h
+    exact h
+  rw [hr1] at hR1
+  rw [hr2] at hR2
+  rw [hr3] at hR3
+  rw [hr4] at hR4
+  have hB1 := low_bits_of_square 4312 4313 _ _ _ hR1
+  have hB2 := low_bits_of_square 4893 4892 _ _ _ hR2
+  have hB3 := low_bits_of_odd_square 4251 5030 5031 _ _
+    (W4_Toom4_Sem7a.y0rOf (regValue W4_Toom4_Square.toom4M s.basis) +
+      W4_Toom4_Sem7a.y1Of (regValue W4_Toom4_Square.toom4M s.basis) +
+      2 * W4_Toom4_Sem7a.y2Of (regValue W4_Toom4_Square.toom4M s.basis) +
+      4 * W4_Toom4_Sem7a.y3Of (regValue W4_Toom4_Square.toom4M s.basis))
+    (hR3.trans (by ring))
+  obtain ⟨k4, hk4⟩ : ∃ k, Int.natAbs
+      (((2 * W4_Toom4_Sem7a.y0rOf (regValue W4_Toom4_Square.toom4M s.basis) + 1 +
+          4 * W4_Toom4_Sem7a.y2Of (regValue W4_Toom4_Square.toom4M s.basis) : Nat) : Int) -
+        2 * ((W4_Toom4_Sem7a.y1Of (regValue W4_Toom4_Square.toom4M s.basis) +
+          4 * W4_Toom4_Sem7a.y3Of (regValue W4_Toom4_Square.toom4M s.basis) : Nat) : Int)) = 2 * k + 1 := by
+    have hodd : Odd (Int.natAbs
+        (((2 * W4_Toom4_Sem7a.y0rOf (regValue W4_Toom4_Square.toom4M s.basis) + 1 +
+            4 * W4_Toom4_Sem7a.y2Of (regValue W4_Toom4_Square.toom4M s.basis) : Nat) : Int) -
+          2 * ((W4_Toom4_Sem7a.y1Of (regValue W4_Toom4_Square.toom4M s.basis) +
+            4 * W4_Toom4_Sem7a.y3Of (regValue W4_Toom4_Square.toom4M s.basis) : Nat) : Int))) := by
+      rw [Int.natAbs_odd]
+      refine ⟨(W4_Toom4_Sem7a.y0rOf (regValue W4_Toom4_Square.toom4M s.basis) : Int) +
+        2 * (W4_Toom4_Sem7a.y2Of (regValue W4_Toom4_Square.toom4M s.basis) : Int) -
+        ((W4_Toom4_Sem7a.y1Of (regValue W4_Toom4_Square.toom4M s.basis) : Int) +
+          4 * (W4_Toom4_Sem7a.y3Of (regValue W4_Toom4_Square.toom4M s.basis) : Int)), ?_⟩
+      push_cast
+      ring
+    exact hodd
+  have hB4 := low_bits_of_odd_square 5028 5027 5127 _ _ k4 (hR4.trans (by rw [hk4]))
+  have hpar : (st.basis 4893).toNat = (st.basis 4312).toNat := by
+    rw [hB1.2, hB2.2]
+    omega
+  have h4893 : st.basis 4893 = st.basis 4312 := by
+    cases h1 : st.basis 4893 <;> cases h2 : st.basis 4312 <;> simp only [h1, h2] at hpar ⊢ <;>
+      exact absurd hpar (by decide)
+  have h0 : ∀ w, st.basis w = false → (0 : Nat).testBit (st.basis 4312).toNat = st.basis w := by
+    intro w hw; rw [hw]; simp
+  have h3 : ∀ w, st.basis w = true → (3 : Nat).testBit (st.basis 4312).toNat = st.basis w := by
+    intro w hw; rw [hw]; cases st.basis 4312 <;> rfl
+  have h2 : (2 : Nat).testBit (st.basis 4312).toNat = st.basis 4312 := by
+    cases st.basis 4312 <;> rfl
+  refine ⟨(st.basis 4312).toNat, by cases st.basis 4312 <;> rfl, ?_⟩
+  apply KnownTabL.sound_of_okT
+  exact ⟨h0 _ (hZero 5540 h5540), h0 _ (hZero 5528 h5528), h0 _ (hZero 4261 h4261),
+    h0 _ (hZero 4255 h4255), h0 _ (hZero 4256 h4256),
+    h3 _ hB3.1, h0 _ hB3.2.1, h3 _ hB4.1, h0 _ hB4.2.1, h0 _ hB4.2.2,
+    h2, h0 _ hB1.1, by rw [h4893]; exact h2, h0 _ hB2.1, trivial⟩
+
+
+/-- The tables after a run of `KnownTabL.nextT` over a program. -/
+def stT (full : Nat) (T : List Wire) : List (Option Nat) → Program → List (Option Nat)
+  | e, [] => e
+  | e, i :: p => stT full T (KnownTabL.nextT full T e i) p
+
+theorem stT_append (full : Nat) (T : List Wire) :
+    ∀ (A B : Program) (e : List (Option Nat)), stT full T e (A ++ B) = stT full T (stT full T e A) B
+  | [], _, _ => rfl
+  | i :: A, B, e => stT_append full T A B (KnownTabL.nextT full T e i)
+
+theorem scanT_append (full : Nat) (T : List Wire) :
+    ∀ (A B : Program) (e : List (Option Nat)) (acc : Nat),
+      KnownTabL.scanT full T e acc (A ++ B) =
+        KnownTabL.scanT full T (stT full T e A) (KnownTabL.scanT full T e acc A) B
+  | [], _, _, _ => rfl
+  | i :: A, B, e, acc => by
+    rw [List.cons_append, KnownTabL.scanT_cons, KnownTabL.scanT_cons]
+    exact scanT_append full T A B _ _
+
+/-- Count and final tables in one pass, forcing the tables at every step as `scanT` does. -/
+def runS (full : Nat) (T : List Wire) : List (Option Nat) → Nat → Program → Nat × List (Option Nat)
+  | e, acc, [] => (acc, e)
+  | e, acc, i :: p =>
+    KnownTabL.forceT (KnownTabL.nextT full T e i) fun e' =>
+      match KnownTabL.savedTI full T e i with
+      | 0 => runS full T e' acc p
+      | s => runS full T e' (acc + s) p
+
+theorem runS_eq (full : Nat) (T : List Wire) :
+    ∀ (p : Program) (e : List (Option Nat)) (acc : Nat),
+      runS full T e acc p = (KnownTabL.scanT full T e acc p, stT full T e p)
+  | [], _, _ => rfl
+  | i :: p, e, acc => by
+    rw [KnownTabL.scanT_cons]
+    simp only [runS, stT, KnownTabL.forceT_eq]
+    cases KnownTabL.savedTI full T e i with
+    | zero => simpa using runS_eq full T p _ acc
+    | succ n => exact runS_eq full T p _ _
+
+/-- One-pass results compose over `A.take h ++ A.drop h`. -/
+theorem runS_split (A : Program) (h : Nat) (e e' e'' : List (Option Nat)) (k1 k2 : Nat)
+    (s1 : runS 3 midWiresT e 0 (A.take h) = (k1, e')) (s2 : runS 3 midWiresT e' 0 (A.drop h) = (k2, e'')) :
+    runS 3 midWiresT e 0 A = (k1 + k2, e'') := by
+  rw [runS_eq] at s1 s2 ⊢
+  rw [Prod.mk.injEq] at s1 s2
+  rw [← List.take_append_drop h A, scanT_append, stT_append, s1.2, s1.1, KnownTabL.scanT_shift, s2.1, s2.2]
+
+def tabK1 : List (Option Nat) :=
+  [some 0, some 0, some 0, some 3, some 3, some 3, some 0, some 3, some 0, some 0, some 2, some 0, some 2, some 0]
+def tabK2 : List (Option Nat) :=
+  [none, none, none, some 3, some 3, some 3, some 0, some 3, some 0, some 0, some 2, some 0, some 2, some 0]
+def tabK3 : List (Option Nat) :=
+  [some 0, some 0, none, some 0, some 3, some 3, some 0, some 3, some 0, some 0, some 2, some 0, some 0, some 0]
+def tabK4 : List (Option Nat) :=
+  [some 0, some 0, some 0, some 0, some 0, some 3, some 0, some 3, some 0, some 0, some 2, some 0, some 0, some 0]
+def tabK5 : List (Option Nat) :=
+  [some 3, some 3, none, some 0, some 3, some 3, some 0, some 3, some 0, some 0, some 2, some 0, some 3, some 0]
+def tabK6 : List (Option Nat) :=
+  [some 3, some 3, none, some 0, some 3, some 3, some 0, some 3, some 0, some 0, some 2, some 0, some 3, some 0]
+def tabK7 : List (Option Nat) :=
+  [some 0, some 0, some 0, none, some 3, some 3, some 0, some 0, some 0, none, some 2, some 0, some 3, some 0]
+def tabK8 : List (Option Nat) :=
+  [some 0, some 0, some 0, some 0, some 0, some 3, some 0, some 0, some 0, none, some 2, some 0, none, some 0]
+
+/-- The interpolation operations of the optimized core. -/
+def opsK : List Program :=
+  W4_Toom4_L2.toom4InterpFwdL2Ops ((W4_Toom4_Square.toom4M.drop 191).headD 0) OptSquare.toom4LeafRegs
+    OptSquare.toom4P37
+
+set_option maxRecDepth 1000000 in
+theorem sl0 : runS 3 midWiresT midTabs 0 ((opsK.getD 0 []).take 300) = (2, tabK1) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem sl1 : runS 3 midWiresT tabK1 0 (((opsK.getD 0 []).drop 300).take 300) = (0, tabK2) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem sl2 : runS 3 midWiresT tabK2 0 ((((opsK.getD 0 []).drop 300).drop 300).take 300) = (0, tabK3) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem sl3 : runS 3 midWiresT tabK3 0 ((((opsK.getD 0 []).drop 300).drop 300).drop 300) = (0, tabK4) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem sl4 : runS 3 midWiresT tabK4 0 ((opsK.getD 1 []).take 300) = (3, tabK5) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem sl5 : runS 3 midWiresT tabK5 0 (((opsK.getD 1 []).drop 300).take 300) = (0, tabK6) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem sl6 : runS 3 midWiresT tabK6 0 ((((opsK.getD 1 []).drop 300).drop 300).take 300) = (0, tabK7) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem sl7 : runS 3 midWiresT tabK7 0 ((((opsK.getD 1 []).drop 300).drop 300).drop 300) = (0, tabK8) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem sl8 : KnownTabL.scanT 3 midWiresT tabK8 0 ((opsK.getD 2 []).take 137) = 2 := by
+  decide +kernel
+
+set_option maxRecDepth 1000000 in
+theorem opsLen0 : (opsK.getD 0 []).length = 1182 := by decide +kernel
+set_option maxRecDepth 1000000 in
+theorem opsLen1 : (opsK.getD 1 []).length = 1218 := by decide +kernel
+set_option maxRecDepth 1000000 in
+theorem opsLen2 : ((opsK.getD 2 []).take 137).length = 137 := by decide +kernel
+
+set_option maxRecDepth 1000000 in
+theorem opsK_len : opsK.length = 21 := by decide +kernel
+
+/-- The interpolation of the optimized core is a prefix of its middle stages. -/
+theorem midInterp_prefix :
+    (W4_Toom4_L2.toom4InterpFwdL2 ((W4_Toom4_Square.toom4M.drop 191).headD 0) OptSquare.toom4LeafRegs
+      OptSquare.toom4P37).1 <+: W4_Toom4_Square.toom4MidOptimized := by
+  unfold W4_Toom4_Square.toom4MidOptimized W4_Toom4_Square.toom4MidOriginal
+    W4_Toom4_L2.coreO24_Toom4_partsL2 W4_Toom4_L2.buildToom4CorePartsL2 OptSquare.toom4LeafRegs
+    OptSquare.toom4P37
+  rcases W4_Toom4_Square.toom4LeavesMake W4_Toom4_Square.toom4M W4_Toom4_Square.cleanPool1005 with
+    ⟨a, b, L, p37⟩
+  dsimp only
+  rcases W4_Toom4_L2.toom4InterpFwdL2 ((W4_Toom4_Square.toom4M.drop 191).headD 0) L p37 with
+    ⟨q, i, k, p38⟩
+  rcases W4_Toom4_Square.toom4CascadeFwd ((W4_Toom4_Square.toom4M.drop 191).headD 0) i p38 with
+    ⟨pCF, c, p39⟩
+  rcases W4_Toom4_Square.toom4FoldFwd i c 4 true p39 with ⟨pFF, f, p40⟩
+  rcases W4_Toom4_Square.qprogTqCtrl W4_Toom4_Square.toom4G f.W_lo W4_Toom4_Square.toom4Out p40 with
+    ⟨pQp, p41⟩
+  rcases W4_Toom4_Square.toom4FoldRev f p41 with ⟨pFR, p42⟩
+  rcases W4_Toom4_Square.toom4CascadeRev ((W4_Toom4_Square.toom4M.drop 191).headD 0) i c p42 with
+    ⟨pCR, p43⟩
+  rcases W4_Toom4_L2.toom4InterpRevL2 ((W4_Toom4_Square.toom4M.drop 191).headD 0) i k p43 with
+    ⟨pIR, lb, p44⟩
+  rcases W4_Toom4_Square.toom4LeavesClear W4_Toom4_Square.toom4M lb p44 with ⟨lc, cp, p45⟩
+  dsimp only
+  simp only [List.append_assoc]
+  exact List.prefix_append _ _
+
+theorem joinOps_head3 : ∀ l : List Program, 3 ≤ l.length →
+    l.getD 0 [] ++ (l.getD 1 [] ++ l.getD 2 []) <+: W4_Toom4_L2.joinOps l
+  | a :: b :: c :: r, _ => by
+    simp only [W4_Toom4_L2.joinOps, List.getD_cons_zero, List.getD_cons_succ]
+    exact (List.prefix_append_right_inj a).mpr ((List.prefix_append_right_inj b).mpr
+      (List.prefix_append _ _))
+  | [], h | [_], h | [_, _], h => by simp at h
+
+theorem midHead_eq :
+    W4_Toom4_Square.toom4MidOptimized.take 2537 =
+      opsK.getD 0 [] ++ (opsK.getD 1 [] ++ (opsK.getD 2 []).take 137) := by
+  have h0 := midInterp_prefix
+  rw [W4_Toom4_L2.toom4InterpFwdL2_ops] at h0
+  have h1 : W4_Toom4_L2.joinOps opsK <+: W4_Toom4_Square.toom4MidOptimized := h0
+  have h3 := joinOps_head3 opsK (by rw [opsK_len]; omega)
+  have h4 : opsK.getD 0 [] ++ (opsK.getD 1 [] ++ (opsK.getD 2 []).take 137) <+:
+      opsK.getD 0 [] ++ (opsK.getD 1 [] ++ opsK.getD 2 []) :=
+    (List.prefix_append_right_inj _).mpr ((List.prefix_append_right_inj _).mpr (List.take_prefix _ _))
+  have hP := h4.trans (h3.trans h1)
+  have hlen : (opsK.getD 0 [] ++ (opsK.getD 1 [] ++ (opsK.getD 2 []).take 137)).length = 2537 := by
+    simp only [List.length_append, opsLen0, opsLen1, opsLen2]
+  rw [List.prefix_iff_eq_take, hlen] at hP
+  exact hP.symm
+
+theorem midKnown_scan :
+    KnownTabL.scanT 3 midWiresT midTabs 0 (W4_Toom4_Square.toom4MidOptimized.take 2537) = 7 := by
+  have q0 := runS_split _ 300 _ _ _ _ _ sl0
+    (runS_split _ 300 _ _ _ _ _ sl1 (runS_split _ 300 _ _ _ _ _ sl2 sl3))
+  have q1 := runS_split _ 300 _ _ _ _ _ sl4
+    (runS_split _ 300 _ _ _ _ _ sl5 (runS_split _ 300 _ _ _ _ _ sl6 sl7))
+  rw [runS_eq, Prod.mk.injEq] at q0 q1
+  rw [midHead_eq, scanT_append, scanT_append, q0.1, q0.2,
+    KnownTabL.scanT_shift 3 midWiresT tabK4 (2 + (0 + (0 + 0))), q1.1, q1.2,
+    KnownTabL.scanT_shift 3 midWiresT tabK8, sl8]
+
+def coreO24_Known : Program :=
+  cutK 3 midWiresT midTabs 2537 OptSquare.leavesMakeOpt W4_Toom4_Square.toom4MidOptimized
+    OptSquare.leavesClearOpt
+
+attribute [local irreducible] OptSquare.leavesMakeOpt W4_Toom4_Square.toom4MidOptimized
+  OptSquare.leavesClearOpt W4_Toom4_Square.cleanPool1005 in
+theorem coreO24_Known_spec : W4_Toom4_Outer.CoreToom4Spec coreO24_Known := by
+  intro X M Bc hX hM s m hG hOut hMv hPool
+  have hrun : run coreO24_Known m s = run OptSquare.coreO24_Opt m s :=
+    cutK_run _ _ _ 3 midWiresT midTabs 2537 m s (fun m' => midTabs_sound s m' hPool)
+  rw [hrun]
+  exact OptSquare.coreO24_Opt_spec X M Bc hX hM s m hG hOut hMv hPool
+
+attribute [local irreducible] OptSquare.leavesMakeOpt W4_Toom4_Square.toom4MidOptimized
+  OptSquare.leavesClearOpt W4_Toom4_Square.cleanPool1005 in
+theorem coreO24_Known_static :
+    (∀ w ∈ wires coreO24_Known, w ∈ W4_Toom4_Square.toom4U) ∧
+    GatePhysical coreO24_Known ∧
+    toffoliCount coreO24_Known = 42756 ∧
+    measurementCount coreO24_Known ≤ 44069 ∧
+    Challenge.gateSlots coreO24_Known ≤ 709880 :=
+  cutK_static _ _ _ 3 midWiresT midTabs 2537 7 midKnown_scan _ 42756 44069 709880
+    OptSquare.coreO24_Opt_static
+
+/-- `OptSquare.squareOpt` over the cut core `coreO24_Known`. -/
+def squareKnown (k : Fp) : Program :=
+  SquareOdd.fanY ++
+    renameProgram SquareOdd.rotY coreO24_Known ++
+    SquareOdd.fanY ++
+    W4_Q1518_SquareB.routed24 (k + ((ControlLoan1589BFFold.K : Fp) + (W4_Toom4_Square.foldDelta : Fp)))
+
+theorem squareKnown_oddNC (k : Fp) : SqOddContract.SquareOddNC (squareKnown k) k :=
+  W4_Toom4_Outer.squareToom4_oddNC_gen coreO24_Known coreO24_Known_spec k
+
+end ECDSAAdd.Entrant.OptSquareKnownL2
+end
