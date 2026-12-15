@@ -49504,3 +49504,742 @@ theorem squareOpt_oddNC (k : Fp) : SqOddContract.SquareOddNC (squareOpt k) k :=
 end ECDSAAdd.Entrant.OptSquare
 
 end
+
+section
+-- ===== MeasCut: measured clears of five chain ends in `qprogTq` / `foldRev` (-5 T) =====
+set_option autoImplicit false
+set_option linter.unusedSimpArgs false
+set_option linter.unusedTactic false
+set_option linter.unreachableTactic false
+set_option linter.unusedVariables false
+
+namespace ECDSAAdd.Entrant.MeasCut
+open ECDSAAdd
+
+/-! ## Quadratic polynomials over wires and their backward pullback -/
+
+abbrev Mono := Wire × Wire
+abbrev Poly := List Mono
+
+def mval (m : Mono) (b : BasisState) : Bool := b m.1 && b m.2
+
+def peval : Poly → BasisState → Bool
+  | [], _ => false
+  | m :: p, b => mval m b ^^ peval p b
+
+/-- xor a monomial into a polynomial, cancelling an equal one. -/
+def togRaw (m : Mono) : Poly → Poly
+  | [] => [m]
+  | n :: p => if n = m then p else n :: togRaw m p
+
+theorem peval_togRaw (m : Mono) (p : Poly) (b : BasisState) :
+    peval (togRaw m p) b = (mval m b ^^ peval p b) := by
+  induction p with
+  | nil => simp [togRaw, peval]
+  | cons n p ih =>
+    simp only [togRaw]
+    split
+    · next h => subst h; simp [peval]
+    · simp only [peval, ih]
+      cases mval m b <;> cases mval n b <;> cases peval p b <;> rfl
+
+/-- orient a monomial -/
+def nm (m : Mono) : Mono := if m.1 ≤ m.2 then m else (m.2, m.1)
+
+theorem mval_nm (m : Mono) (b : BasisState) : mval (nm m) b = mval m b := by
+  unfold nm; split
+  · rfl
+  · simp [mval, Bool.and_comm]
+
+def tog (m : Mono) (p : Poly) : Poly := togRaw (nm m) p
+
+theorem peval_tog (m : Mono) (p : Poly) (b : BasisState) :
+    peval (tog m p) b = (mval m b ^^ peval p b) := by
+  rw [tog, peval_togRaw, mval_nm]
+
+def togs (q : Poly) (p : Poly) : Poly := q.foldr tog p
+
+theorem peval_togs (q p : Poly) (b : BasisState) :
+    peval (togs q p) b = (peval q b ^^ peval p b) := by
+  induction q with
+  | nil => simp [togs, peval]
+  | cons m q ih =>
+    have : togs (m :: q) p = tog m (togs q p) := rfl
+    rw [this, peval_tog, ih]
+    simp only [peval]
+    cases mval m b <;> cases peval q b <;> cases peval p b <;> rfl
+
+/-- Image of one monomial (over the state after `i`) as constant + polynomial over the state before `i`. -/
+def subst (i : Instr) (m : Mono) : Option (Bool × Poly) :=
+  match i with
+  | .X a =>
+    if m.1 = a then
+      if m.2 = a then some (true, [m]) else some (false, [m, (m.2, m.2)])
+    else if m.2 = a then some (false, [m, (m.1, m.1)]) else some (false, [m])
+  | .CX c a =>
+    if m.1 = a then
+      if m.2 = a then some (false, [m, (c, c)]) else some (false, [m, (c, m.2)])
+    else if m.2 = a then some (false, [m, (m.1, c)]) else some (false, [m])
+  | .CCX c d a =>
+    if m.1 = a then
+      if m.2 = a then some (false, [m, (c, d)]) else none
+    else if m.2 = a then none else some (false, [m])
+  | .measureX a _ _ =>
+    if m.1 = a then some (false, []) else if m.2 = a then some (false, []) else some (false, [m])
+
+theorem correct_basis' (cs : List Correction) (s : State) : (correct cs s).basis = s.basis :=
+  correct_basis cs s
+
+theorem run_one_basis (i : Instr) (mt : List Bool) (s : State) (q : Wire) :
+    (run [i] mt s).basis q =
+      match i with
+      | .X a => if q = a then !s.basis a else s.basis q
+      | .CX c a => if q = a then (s.basis a ^^ s.basis c) else s.basis q
+      | .CCX c d a => if q = a then (s.basis a ^^ (s.basis c && s.basis d)) else s.basis q
+      | .measureX a _ _ => if q = a then false else s.basis q := by
+  cases i with
+  | X a => by_cases h : q = a <;> simp [run, writeBit, Function.update_apply, h]
+  | CX c a => by_cases h : q = a <;> simp [run, writeBit, Function.update_apply, h]
+  | CCX c d a => by_cases h : q = a <;> simp [run, writeBit, Function.update_apply, h]
+  | measureX a c0 c1 =>
+    by_cases h : q = a <;>
+      simp [run, measureAndCorrect, correct_basis, writeBit, Function.update_apply, h]
+
+theorem subst_sound (i : Instr) (m : Mono) (c : Bool) (q : Poly) (h : subst i m = some (c, q))
+    (mt : List Bool) (s : State) :
+    mval m (run [i] mt s).basis = (c ^^ peval q s.basis) := by
+  obtain ⟨x, y⟩ := m
+  cases i with
+  | X a =>
+    simp only [subst] at h
+    simp only [mval, run_one_basis]
+    by_cases hx : x = a <;> by_cases hy : y = a <;> simp [hx, hy] at h <;> obtain ⟨rfl, rfl⟩ := h <;>
+      simp [peval, mval, hx, hy] <;>
+      (try subst hx) <;> (try subst hy) <;>
+      (cases s.basis x <;> cases s.basis y <;> simp_all)
+  | CX cc a =>
+    simp only [subst] at h
+    simp only [mval, run_one_basis]
+    by_cases hx : x = a <;> by_cases hy : y = a <;> simp [hx, hy] at h <;> obtain ⟨rfl, rfl⟩ := h <;>
+      simp [peval, mval, hx, hy] <;>
+      (try subst hx) <;> (try subst hy) <;>
+      (cases s.basis x <;> cases s.basis y <;> cases s.basis cc <;> simp_all)
+  | CCX cc d a =>
+    simp only [subst] at h
+    simp only [mval, run_one_basis]
+    by_cases hx : x = a <;> by_cases hy : y = a <;> simp [hx, hy] at h <;> obtain ⟨rfl, rfl⟩ := h <;>
+      simp [peval, mval, hx, hy] <;>
+      (try subst hx) <;> (try subst hy) <;>
+      (cases s.basis x <;> cases s.basis cc <;> cases s.basis d <;> simp_all)
+  | measureX a c0 c1 =>
+    simp only [subst] at h
+    simp only [mval, run_one_basis]
+    by_cases hx : x = a <;> by_cases hy : y = a <;> simp [hx, hy] at h <;> obtain ⟨rfl, rfl⟩ := h <;>
+      simp [peval, mval, hx, hy]
+
+/-- Pull a polynomial back through one instruction. -/
+def pullI (i : Instr) : Poly → Option (Bool × Poly)
+  | [] => some (false, [])
+  | m :: p =>
+    match subst i m, pullI i p with
+    | some (c, q), some (c', p') => some (c ^^ c', togs q p')
+    | _, _ => none
+
+theorem pullI_sound (i : Instr) (p : Poly) (c : Bool) (p' : Poly) (h : pullI i p = some (c, p'))
+    (mt : List Bool) (s : State) :
+    peval p (run [i] mt s).basis = (c ^^ peval p' s.basis) := by
+  induction p generalizing c p' with
+  | nil => simp [pullI] at h; obtain ⟨rfl, rfl⟩ := h; simp [peval]
+  | cons m p ih =>
+    simp only [pullI] at h
+    cases hs : subst i m with
+    | none => simp [hs] at h
+    | some cq =>
+      obtain ⟨c1, q⟩ := cq
+      cases hp : pullI i p with
+      | none => simp [hs, hp] at h
+      | some cp =>
+        obtain ⟨c2, p2⟩ := cp
+        simp [hs, hp] at h
+        obtain ⟨rfl, rfl⟩ := h
+        simp only [peval, subst_sound i m c1 q hs mt s, ih c2 p2 hp, peval_togs]
+        cases c1 <;> cases c2 <;> cases peval q s.basis <;> cases peval p2 s.basis <;> rfl
+
+/-- Pull back through a window given in REVERSE execution order, accumulating the constant. -/
+def pullRC : Program → Bool → Poly → Option (Bool × Poly)
+  | [], c, p => some (c, p)
+  | i :: r, c, p =>
+    match pullI i p with
+    | some (c', p') => pullRC r (c ^^ c') p'
+    | none => none
+
+theorem pullRC_sound : ∀ (r : Program) (c : Bool) (p : Poly) (c' : Bool) (p' : Poly),
+    pullRC r c p = some (c', p') →
+    ∀ (mt : List Bool) (s : State), (c ^^ peval p (run r.reverse mt s).basis) = (c' ^^ peval p' s.basis) := by
+  intro r
+  induction r with
+  | nil => intro c p c' p' h mt s; simp [pullRC] at h; obtain ⟨rfl, rfl⟩ := h; rfl
+  | cons i r ih =>
+    intro c p c' p' h mt s
+    simp only [pullRC] at h
+    cases hp : pullI i p with
+    | none => simp [hp] at h
+    | some cp =>
+      obtain ⟨c1, p1⟩ := cp
+      simp [hp] at h
+      rw [List.reverse_cons, run_append]
+      rw [pullI_sound i p c1 p1 hp, ← Bool.xor_assoc]
+      exact ih (c ^^ c1) p1 c' p' h _ s
+
+def pullR (r : Program) (p : Poly) : Option Poly :=
+  match pullRC r false p with
+  | some (false, p') => some p'
+  | _ => none
+
+theorem pullR_sound (r : Program) (p p' : Poly) (h : pullR r p = some p')
+    (mt : List Bool) (s : State) : peval p (run r.reverse mt s).basis = peval p' s.basis := by
+  unfold pullR at h
+  split at h
+  · next q hq =>
+    simp at h; subst h
+    have := pullRC_sound r false p false q hq mt s
+    simpa using this
+  · simp at h
+
+/-! ## Phase bookkeeping -/
+
+def corrVal : List Correction → BasisState → Bool
+  | [], _ => false
+  | .Z a :: cs, b => b a ^^ corrVal cs b
+  | .CZ a c :: cs, b => (b a && b c) ^^ corrVal cs b
+
+theorem correct_eq (cs : List Correction) (s : State) :
+    correct cs s = ⟨s.phase ^^ corrVal cs s.basis, s.basis⟩ := by
+  induction cs generalizing s with
+  | nil => simp [correct, corrVal]
+  | cons c cs ih =>
+    cases c with
+    | Z a => simp only [correct, ih, corrVal]; congr 1; cases s.phase <;> cases s.basis a <;> cases corrVal cs s.basis <;> rfl
+    | CZ a d =>
+      simp only [correct, ih, corrVal]; congr 1
+      cases s.phase <;> cases (s.basis a && s.basis d) <;> cases corrVal cs s.basis <;> rfl
+
+/-- Polynomial of a correction list, read on a state where `t` has been reset. -/
+def corrPoly (t : Wire) : List Correction → Poly
+  | [] => []
+  | .Z a :: cs => if a = t then corrPoly t cs else tog (a, a) (corrPoly t cs)
+  | .CZ a c :: cs => if a = t ∨ c = t then corrPoly t cs else tog (a, c) (corrPoly t cs)
+
+theorem corrPoly_eval (t : Wire) (cs : List Correction) (b : BasisState) :
+    peval (corrPoly t cs) b = corrVal cs (writeBit b t false) := by
+  induction cs with
+  | nil => rfl
+  | cons c cs ih =>
+    cases c with
+    | Z a =>
+      simp only [corrPoly, corrVal]
+      by_cases h : a = t
+      · subst h; simp [ih, writeBit]
+      · simp [h, peval_tog, ih, mval, writeBit, Function.update_of_ne h]
+    | CZ a d =>
+      simp only [corrPoly, corrVal]
+      by_cases h : a = t ∨ d = t
+      · rcases h with h | h
+        · subst h; simp [ih, writeBit]
+        · subst h; simp [ih, writeBit]
+      · have ha : a ≠ t := fun e => h (Or.inl e)
+        have hd : d ≠ t := fun e => h (Or.inr e)
+        simp [h, peval_tog, ih, mval, writeBit, Function.update_of_ne ha, Function.update_of_ne hd]
+
+theorem run_phase (p : Program) (m : List Bool) (d : Bool) (s : State) :
+    run p m ⟨s.phase ^^ d, s.basis⟩ = ⟨(run p m s).phase ^^ d, (run p m s).basis⟩ := by
+  induction p generalizing m s with
+  | nil => rfl
+  | cons i p ih =>
+    cases i with
+    | X a => simpa [run] using ih m ⟨s.phase, _⟩
+    | CX c a => simpa [run] using ih m ⟨s.phase, _⟩
+    | CCX c e a => simpa [run] using ih m ⟨s.phase, _⟩
+    | measureX a c0 c1 =>
+      simp only [run, measureAndCorrect, correct_eq]
+      have := ih m.tail ⟨(s.phase ^^ (m.headD false && s.basis a)) ^^
+        corrVal (if m.headD false = true then c1 else c0) (writeBit s.basis a false), writeBit s.basis a false⟩
+      simp only at this
+      rw [← this]; congr 2
+      cases s.phase <;> cases d <;> cases (m.headD false && s.basis a) <;>
+        cases corrVal (if m.headD false = true then c1 else c0) (writeBit s.basis a false) <;> rfl
+
+theorem run_pad (p : Program) (m : List Bool) (k : Nat) (s : State) :
+    run p (m ++ List.replicate k false) s = run p m s := by
+  induction p generalizing m s k with
+  | nil => rfl
+  | cons i p ih =>
+    cases i with
+    | X a => simpa [run] using ih m k _
+    | CX c a => simpa [run] using ih m k _
+    | CCX c e a => simpa [run] using ih m k _
+    | measureX a c0 c1 =>
+      cases m with
+      | nil =>
+        cases k with
+        | zero => rfl
+        | succ k =>
+          simp only [List.nil_append, List.replicate_succ, run, List.headD_cons, List.tail_cons, List.headD_nil, List.tail_nil]
+          have := ih [] k (measureAndCorrect a c0 c1 false s)
+          simpa using this
+      | cons x m => simpa [run] using ih m k _
+
+/-- exact-length version of a tape prefix -/
+def padTo (m : List Bool) (n : Nat) : List Bool := m.take n ++ List.replicate (n - m.length) false
+
+theorem padTo_length (m : List Bool) (n : Nat) : (padTo m n).length = n := by
+  simp only [padTo, List.length_append, List.length_take, List.length_replicate]; omega
+
+theorem run_padTo (p : Program) (m : List Bool) (s : State) :
+    run p (padTo m (measurementCount p)) s = run p m s := by
+  rw [padTo, run_pad, run_take]
+
+theorem run_app_exact (p q : Program) (mp mq : List Bool) (s : State)
+    (h : mp.length = measurementCount p) :
+    run (p ++ q) (mp ++ mq) s = run q mq (run p mp s) := by
+  rw [run_append, ← h, List.take_left, List.drop_left]
+
+/-- In a program whose phase is restored for every tape, a measured wire equals its correction polynomial. -/
+theorem meas_fact (A C : Program) (t : Wire) (c0 c1 : List Correction) (s : State)
+    (hC : ∀ m, (run (A ++ .measureX t c0 c1 :: C) m s).phase = s.phase)
+    (mA : List Bool) (hlen : mA.length = measurementCount A) :
+    (run A mA s).basis t =
+      (corrVal c1 (writeBit (run A mA s).basis t false) ^^ corrVal c0 (writeBit (run A mA s).basis t false)) := by
+  have h1 := hC (mA ++ [true])
+  have h0 := hC (mA ++ [false])
+  rw [run_app_exact _ _ _ _ _ hlen] at h1 h0
+  simp only [run, measureAndCorrect, correct_eq, List.headD_cons, List.tail_cons, Bool.true_and, Bool.false_and,
+    Bool.xor_false, if_true, Bool.false_eq_true, if_false] at h1 h0
+  set σ := run A mA s
+  set b1 := writeBit σ.basis t false
+  have e1 : (run C [] ⟨σ.phase ^^ (σ.basis t ^^ corrVal c1 b1), b1⟩).phase =
+      ((run C [] ⟨σ.phase, b1⟩).phase ^^ (σ.basis t ^^ corrVal c1 b1)) :=
+    congrArg State.phase (run_phase C [] (σ.basis t ^^ corrVal c1 b1) ⟨σ.phase, b1⟩)
+  have e0 : (run C [] ⟨σ.phase ^^ corrVal c0 b1, b1⟩).phase =
+      ((run C [] ⟨σ.phase, b1⟩).phase ^^ corrVal c0 b1) :=
+    congrArg State.phase (run_phase C [] (corrVal c0 b1) ⟨σ.phase, b1⟩)
+  rw [Bool.xor_assoc, e1] at h1
+  rw [e0] at h0
+  have : ((run C [] ⟨σ.phase, b1⟩).phase ^^ (σ.basis t ^^ corrVal c1 b1)) =
+      ((run C [] ⟨σ.phase, b1⟩).phase ^^ corrVal c0 b1) := by rw [h1, h0]
+  revert this
+  cases (run C [] ⟨σ.phase, b1⟩).phase <;> cases σ.basis t <;> cases corrVal c1 b1 <;> cases corrVal c0 b1 <;> simp
+
+/-! ## One site -/
+
+def anchor (t : Wire) (c0 c1 : List Correction) : Poly :=
+  tog (t, t) (togs (corrPoly t c0) (corrPoly t c1))
+
+theorem site_fact (A W C : Program) (x y t : Wire) (c0 c1 : List Correction) (s : State)
+    (hpull : pullR W.reverse (anchor t c0 c1) = some [(t, t)])
+    (hC : ∀ m, (run (A ++ .CCX x y t :: (W ++ .measureX t c0 c1 :: C)) m s).phase = s.phase)
+    (mA : List Bool) (hlen : mA.length = measurementCount A) :
+    (run A mA s).basis t = ((run A mA s).basis x && (run A mA s).basis y) := by
+  set σ := run A mA s with hσ
+  set σ1 : State := ⟨σ.phase, writeBit σ.basis t (σ.basis t ^^ (σ.basis x && σ.basis y))⟩ with hσ1
+  let mW := List.replicate (measurementCount W) false
+  have hlenW : (mA ++ mW).length = measurementCount (A ++ .CCX x y t :: W) := by
+    simp [mW, hlen, measurementCount, measurementCount_append]
+  have hC' : ∀ m, (run ((A ++ .CCX x y t :: W) ++ .measureX t c0 c1 :: C) m s).phase = s.phase := by
+    intro m; simpa [List.append_assoc] using hC m
+  have hf := meas_fact (A ++ .CCX x y t :: W) C t c0 c1 s hC' (mA ++ mW) hlenW
+  have hrun : run (A ++ .CCX x y t :: W) (mA ++ mW) s = run W mW σ1 := by
+    rw [run_app_exact _ _ _ _ _ hlen]; rfl
+  rw [hrun] at hf
+  have hp := pullR_sound W.reverse _ _ hpull mW σ1
+  rw [List.reverse_reverse] at hp
+  have hz : peval (anchor t c0 c1) (run W mW σ1).basis = false := by
+    rw [anchor, peval_tog, peval_togs, corrPoly_eval, corrPoly_eval, mval, hf]
+    cases corrVal c1 (writeBit (run W mW σ1).basis t false) <;>
+      cases corrVal c0 (writeBit (run W mW σ1).basis t false) <;> rfl
+  rw [hz] at hp
+  have ht1 : σ1.basis t = false := by
+    have : peval [(t, t)] σ1.basis = σ1.basis t := by simp [peval, mval]
+    rw [← this, ← hp]
+  have : σ1.basis t = (σ.basis t ^^ (σ.basis x && σ.basis y)) := by simp [hσ1, writeBit]
+  rw [this] at ht1
+  revert ht1
+  cases σ.basis t <;> cases (σ.basis x && σ.basis y) <;> simp
+
+theorem site_refine (A W C : Program) (x y t : Wire) (c0 c1 : List Correction) (s : State)
+    (hxt : x ≠ t) (hyt : y ≠ t)
+    (hpull : pullR W.reverse (anchor t c0 c1) = some [(t, t)])
+    (hC : ∀ m, (run (A ++ .CCX x y t :: (W ++ .measureX t c0 c1 :: C)) m s).phase = s.phase)
+    (m' : List Bool) :
+    ∃ m, run (A ++ .measureX t [] [.CZ x y] :: (W ++ .measureX t c0 c1 :: C)) m' s =
+      run (A ++ .CCX x y t :: (W ++ .measureX t c0 c1 :: C)) m s := by
+  let nA := measurementCount A
+  let mA := padTo m' nA
+  have hlen : mA.length = nA := padTo_length _ _
+  refine ⟨mA ++ (m'.drop nA).tail, ?_⟩
+  rw [run_app_exact _ _ _ _ _ hlen, run_append]
+  have hA : run A (m'.take nA) s = run A mA s := by
+    rw [show mA = padTo m' (measurementCount A) from rfl, run_padTo, run_take]
+  rw [hA]
+  have hf := site_fact A W C x y t c0 c1 s hpull hC mA hlen
+  set σ := run A mA s
+  simp only [run, measureAndCorrect, correct_eq, corrVal]
+  congr 1
+  simp only [State.mk.injEq]
+  constructor
+  · cases (List.drop nA m').headD false <;>
+      simp [corrVal, writeBit, Function.update_of_ne hxt, Function.update_of_ne hyt, hf] <;>
+      cases σ.phase <;> cases σ.basis x <;> cases σ.basis y <;> rfl
+  · simp only [hf, Bool.xor_self]
+
+/-! ## Scanning a stage -/
+
+structure Site where
+  k : Nat
+  len : Nat
+  x : Wire
+  y : Wire
+  t : Wire
+
+def winOK (S : Program) (st : Site) : Bool :=
+  match S.drop st.len with
+  | .measureX t' c0 c1 :: _ =>
+    decide (t' = st.t) && decide (st.x ≠ st.t) && decide (st.y ≠ st.t) &&
+      decide (pullR (S.take st.len).reverse (anchor st.t c0 c1) = some [(st.t, st.t)])
+  | _ => false
+
+theorem winOK_spec (S : Program) (st : Site) (h : winOK S st = true) :
+    ∃ W c0 c1 C, S = W ++ .measureX st.t c0 c1 :: C ∧ st.x ≠ st.t ∧ st.y ≠ st.t ∧
+      pullR W.reverse (anchor st.t c0 c1) = some [(st.t, st.t)] := by
+  unfold winOK at h
+  split at h
+  · next t' c0 c1 C hd =>
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+    obtain ⟨⟨⟨rfl, hx⟩, hy⟩, hp⟩ := h
+    exact ⟨S.take st.len, c0, c1, C, by rw [← hd, List.take_append_drop], hx, hy, hp⟩
+  · simp at h
+
+def cutScan : Program → Nat → List Site → Option Program
+  | S, _, [] => some S
+  | [], _, _ :: _ => none
+  | i :: S, pos, st :: sites =>
+    if pos = st.k then
+      match i with
+      | .CCX x y t =>
+        if x = st.x ∧ y = st.y ∧ t = st.t ∧ winOK S st = true then
+          (cutScan S (pos + 1) sites).map (fun r => .measureX t [] [.CZ x y] :: r)
+        else none
+      | _ => none
+    else (cutScan S (pos + 1) (st :: sites)).map (fun r => i :: r)
+
+/-- Shape of a successful scan. -/
+inductive Cut : Program → Program → Nat → Prop
+  | done (S : Program) : Cut S S 0
+  | keep (i : Instr) {S S' : Program} {n : Nat} : Cut S S' n → Cut (i :: S) (i :: S') n
+  | site (x y t : Wire) (W : Program) (c0 c1 : List Correction) (C : Program) {S' : Program} {n : Nat}
+      (hxt : x ≠ t) (hyt : y ≠ t)
+      (hpull : pullR W.reverse (anchor t c0 c1) = some [(t, t)]) :
+      Cut (W ++ .measureX t c0 c1 :: C) S' n →
+      Cut (.CCX x y t :: (W ++ .measureX t c0 c1 :: C)) (.measureX t [] [.CZ x y] :: S') (n + 1)
+
+theorem cutScan_cut : ∀ (S : Program) (pos : Nat) (sites : List Site) (S' : Program),
+    cutScan S pos sites = some S' → Cut S S' sites.length := by
+  intro S
+  induction S with
+  | nil =>
+    intro pos sites S' h
+    cases sites with
+    | nil => simp [cutScan] at h; subst h; exact Cut.done _
+    | cons st sites => simp [cutScan] at h
+  | cons i S ih =>
+    intro pos sites S' h
+    cases sites with
+    | nil => simp [cutScan] at h; subst h; exact Cut.done _
+    | cons st sites =>
+      simp only [cutScan] at h
+      split at h
+      · next hpos =>
+        cases i with
+        | CCX x y t =>
+          simp only at h
+          split at h
+          · next hc =>
+            obtain ⟨rfl, rfl, rfl, hw⟩ := hc
+            cases hr : cutScan S (pos + 1) sites with
+            | none => simp [hr] at h
+            | some r =>
+              simp [hr] at h; subst h
+              obtain ⟨W, c0, c1, C, rfl, hx, hy, hp⟩ := winOK_spec S st hw
+              exact Cut.site _ _ _ W c0 c1 C hx hy hp (ih _ _ _ hr)
+          · simp at h
+        | X a => simp at h
+        | CX c a => simp at h
+        | measureX a c0 c1 => simp at h
+      · cases hr : cutScan S (pos + 1) (st :: sites) with
+        | none => simp [hr] at h
+        | some r => simp [hr] at h; subst h; exact Cut.keep i (ih _ _ _ hr)
+
+theorem Cut.refine (B : Program) (s : State) {S S' : Program} {n : Nat} (h : Cut S S' n) :
+    ∀ (A : Program), (∀ m, (run (A ++ (S ++ B)) m s).phase = s.phase) →
+      ∀ m', ∃ m, run (A ++ (S' ++ B)) m' s = run (A ++ (S ++ B)) m s := by
+  induction h with
+  | done S => intro A _ m'; exact ⟨m', rfl⟩
+  | keep i _ ih =>
+    intro A hC m'
+    have e : ∀ (T : Program), A ++ (i :: T ++ B) = (A ++ [i]) ++ (T ++ B) := by intro T; simp
+    rw [e, e]
+    exact ih (A ++ [i]) (by intro m; rw [← e]; exact hC m) m'
+  | site x y t W c0 c1 C hxt hyt hpull _ ih =>
+    intro A hC m'
+    have e : ∀ (g : Instr) (T : Program), A ++ (g :: T ++ B) = (A ++ [g]) ++ (T ++ B) := by intro g T; simp
+    have e2 : ∀ (g : Instr), A ++ (g :: (W ++ .measureX t c0 c1 :: C) ++ B) =
+        A ++ g :: (W ++ .measureX t c0 c1 :: (C ++ B)) := by intro g; simp
+    have hC0 : ∀ m, (run (A ++ .CCX x y t :: (W ++ .measureX t c0 c1 :: (C ++ B))) m s).phase = s.phase := by
+      intro m; rw [← e2]; exact hC m
+    have hC1 : ∀ m, (run ((A ++ [.measureX t [] [.CZ x y]]) ++ ((W ++ .measureX t c0 c1 :: C) ++ B)) m s).phase
+        = s.phase := by
+      intro m
+      rw [← e, e2]
+      obtain ⟨m0, h0⟩ := site_refine A W (C ++ B) x y t c0 c1 s hxt hyt hpull hC0 m
+      rw [h0]; exact hC0 m0
+    obtain ⟨m1, h1⟩ := ih (A ++ [.measureX t [] [.CZ x y]]) hC1 m'
+    obtain ⟨m0, h0⟩ := site_refine A W (C ++ B) x y t c0 c1 s hxt hyt hpull hC0 m1
+    refine ⟨m0, ?_⟩
+    rw [e, h1, ← e, e2, h0, ← e2]
+
+theorem Cut.toffoli {S S' : Program} {n : Nat} (h : Cut S S' n) : toffoliCount S' + n = toffoliCount S := by
+  induction h with
+  | done S => rfl
+  | keep i _ ih => cases i <;> simp only [toffoliCount] <;> omega
+  | site x y t W c0 c1 C _ _ _ _ ih => simp only [toffoliCount]; omega
+
+theorem Cut.measurements {S S' : Program} {n : Nat} (h : Cut S S' n) :
+    measurementCount S' = measurementCount S + n := by
+  induction h with
+  | done S => rfl
+  | keep i _ ih => cases i <;> simp only [measurementCount] <;> omega
+  | site x y t W c0 c1 C _ _ _ _ ih => simp only [measurementCount]; omega
+
+theorem gateSlots_cons (i : Instr) (p : Program) :
+    Challenge.gateSlots (i :: p) = Challenge.instructionSlots i + Challenge.gateSlots p := by
+  simp [Challenge.gateSlots]
+
+theorem Cut.slots {S S' : Program} {n : Nat} (h : Cut S S' n) :
+    Challenge.gateSlots S' = Challenge.gateSlots S + n := by
+  induction h with
+  | done S => rfl
+  | keep i _ ih => rw [gateSlots_cons, gateSlots_cons, ih]; omega
+  | site x y t W c0 c1 C _ _ _ _ ih =>
+    rw [gateSlots_cons, gateSlots_cons, ih]
+    show 1 + 0 + 1 + (Challenge.gateSlots (W ++ Instr.measureX t c0 c1 :: C) + _) = 1 + Challenge.gateSlots (W ++ Instr.measureX t c0 c1 :: C) + (_ + 1)
+    omega
+
+theorem Cut.wires_sub {S S' : Program} {n : Nat} (h : Cut S S' n) : ECDSAAdd.wires S' ⊆ ECDSAAdd.wires S := by
+  induction h with
+  | done S => exact Finset.Subset.refl _
+  | keep i _ ih => simp only [ECDSAAdd.wires]; exact Finset.union_subset_union (Finset.Subset.refl _) ih
+  | site x y t W c0 c1 C _ _ _ _ ih =>
+    simp only [ECDSAAdd.wires]
+    refine Finset.union_subset_union ?_ ih
+    intro q hq
+    simp only [Instr.wires, correctionWires, Finset.mem_union, Finset.mem_singleton, Finset.mem_insert,
+      Finset.notMem_empty, or_false, false_or] at hq ⊢
+    rcases hq with rfl | rfl | rfl
+    · exact Or.inr (Or.inr rfl)
+    · exact Or.inl rfl
+    · exact Or.inr (Or.inl rfl)
+
+theorem Cut.physical {S S' : Program} {n : Nat} (h : Cut S S' n) (hp : ECDSAAdd.Arithmetic.GatePhysical S) : ECDSAAdd.Arithmetic.GatePhysical S' := by
+  induction h with
+  | done S => exact hp
+  | keep i _ ih =>
+    intro j hj
+    rcases List.mem_cons.mp hj with rfl | hj
+    · exact hp _ List.mem_cons_self
+    · exact ih (fun j hj => hp j (List.mem_cons_of_mem _ hj)) j hj
+  | site x y t W c0 c1 C _ _ _ _ ih =>
+    intro j hj
+    rcases List.mem_cons.mp hj with rfl | hj
+    · exact trivial
+    · exact ih (fun j hj => hp j (List.mem_cons_of_mem _ hj)) j hj
+
+/-! ## Refinement bundle -/
+
+structure Ref (P P' : Program) (n : Nat) : Prop where
+  sim : ∀ s : State, (∀ m, (run P m s).phase = s.phase) → ∀ m', ∃ m, run P' m' s = run P m s
+  tof : toffoliCount P' + n = toffoliCount P
+  mc : measurementCount P' = measurementCount P + n
+  sl : Challenge.gateSlots P' = Challenge.gateSlots P + n
+  ws : ECDSAAdd.wires P' ⊆ ECDSAAdd.wires P
+  ph : ECDSAAdd.Arithmetic.GatePhysical P → ECDSAAdd.Arithmetic.GatePhysical P'
+
+theorem Ref.of_cut (A B : Program) {S S' : Program} {n : Nat} (h : Cut S S' n) :
+    Ref (A ++ (S ++ B)) (A ++ (S' ++ B)) n where
+  sim s hC m' := h.refine B s A hC m'
+  tof := by simp only [toffoliCount_append]; have := h.toffoli; omega
+  mc := by simp only [measurementCount_append]; have := h.measurements; omega
+  sl := by simp only [Challenge.gateSlots_append]; have := h.slots; omega
+  ws := by
+    simp only [wires_append]
+    exact Finset.union_subset_union (Finset.Subset.refl _)
+      (Finset.union_subset_union h.wires_sub (Finset.Subset.refl _))
+  ph hp := by
+    intro i hi
+    rcases List.mem_append.mp hi with hi | hi
+    · exact hp i (List.mem_append_left _ hi)
+    · rcases List.mem_append.mp hi with hi | hi
+      · exact h.physical (fun j hj => hp j (List.mem_append_right _ (List.mem_append_left _ hj))) i hi
+      · exact hp i (List.mem_append_right _ (List.mem_append_right _ hi))
+
+theorem Ref.trans {P Q R : Program} {a b : Nat} (h1 : Ref P Q a) (h2 : Ref Q R b) : Ref P R (a + b) where
+  sim s hC m' := by
+    have hQ : ∀ m, (run Q m s).phase = s.phase := by
+      intro m; obtain ⟨m0, e⟩ := h1.sim s hC m; rw [e]; exact hC m0
+    obtain ⟨m1, e1⟩ := h2.sim s hQ m'
+    obtain ⟨m0, e0⟩ := h1.sim s hC m1
+    exact ⟨m0, e1.trans e0⟩
+  tof := by have := h1.tof; have := h2.tof; omega
+  mc := by have := h1.mc; have := h2.mc; omega
+  sl := by have := h1.sl; have := h2.sl; omega
+  ws := h2.ws.trans h1.ws
+  ph hp := h2.ph (h1.ph hp)
+
+theorem Ref.cast {P Q P' Q' : Program} {n : Nat} (h : Ref P Q n) (eP : P = P') (eQ : Q = Q') : Ref P' Q' n := by
+  subst eP; subst eQ; exact h
+
+/-- Tail-recursive acceptance test for `cutScan`. -/
+def scanOK : Program → Nat → List Site → Bool
+  | _, _, [] => true
+  | [], _, _ :: _ => false
+  | i :: S, pos, st :: sites =>
+    if pos = st.k then
+      match i with
+      | .CCX x y t =>
+        (decide (x = st.x ∧ y = st.y ∧ t = st.t) && winOK S st) && scanOK S (pos + 1) sites
+      | _ => false
+    else scanOK S (pos + 1) (st :: sites)
+
+theorem scanOK_some : ∀ (S : Program) (pos : Nat) (sites : List Site),
+    scanOK S pos sites = true → ∃ S', cutScan S pos sites = some S' := by
+  intro S
+  induction S with
+  | nil =>
+    intro pos sites h
+    cases sites with
+    | nil => exact ⟨_, rfl⟩
+    | cons st sites => simp [scanOK] at h
+  | cons i S ih =>
+    intro pos sites h
+    cases sites with
+    | nil => exact ⟨_, rfl⟩
+    | cons st sites =>
+      simp only [scanOK] at h
+      simp only [cutScan]
+      split at h
+      · next hpos =>
+        rw [if_pos hpos]
+        cases i with
+        | CCX x y t =>
+          simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+          obtain ⟨⟨⟨hx, hy, ht⟩, hw⟩, hr⟩ := h
+          obtain ⟨r, hr'⟩ := ih _ _ hr
+          refine ⟨.measureX t [] [.CZ x y] :: r, ?_⟩
+          simp only [hx, hy, ht, hw, hr', and_self, if_true, Option.map_some]
+        | X a => simp at h
+        | CX c a => simp at h
+        | measureX a c0 c1 => simp at h
+      · next hpos =>
+        rw [if_neg hpos]
+        obtain ⟨r, hr'⟩ := ih _ _ h
+        exact ⟨i :: r, by simp [hr']⟩
+
+theorem cut_of_scanOK (S : Program) (sites : List Site) (h : scanOK S 0 sites = true) :
+    Cut S ((cutScan S 0 sites).getD S) sites.length := by
+  obtain ⟨r, hr⟩ := scanOK_some S 0 sites h
+  rw [hr]
+  exact cutScan_cut S 0 sites r hr
+
+end ECDSAAdd.Entrant.MeasCut
+
+/-! ## Measured clears of five chain ends in `qprogTq` and `foldRev` -/
+
+namespace ECDSAAdd.Entrant.OptSquare
+open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Entrant.MeasCut ECDSAAdd.Entrant.W4_Toom4_Square
+
+abbrev pL2 : Toom4CoreParts := W4_Toom4_L2.coreO24_Toom4_partsL2
+
+def sitesQ : List Site := [⟨3846, 1209, 5101, 33, 5099⟩]
+def sitesF : List Site := [⟨680, 107, 4471, 4603, 5530⟩, ⟨752, 110, 5570, 4373, 5655⟩, ⟨826, 113, 5530, 4335, 5573⟩, ⟨902, 116, 5655, 4965, 5027⟩]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000000 in
+theorem okQ : scanOK pL2.qprogTq 0 sitesQ = true := by decide +kernel
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000000 in
+theorem okF : scanOK pL2.foldRev 0 sitesF = true := by decide +kernel
+
+def qprogCut : Program := (cutScan pL2.qprogTq 0 sitesQ).getD pL2.qprogTq
+def foldRevCut : Program := (cutScan pL2.foldRev 0 sitesF).getD pL2.foldRev
+
+/-- `coreO24_Opt` with five uncompute Toffolis replaced by `measureX _ [] [CZ _ _]` (`42,700 T`). -/
+def coreO24_Cut : Program :=
+  leavesMakeOpt ++
+    (pL2.interpFwd ++ pL2.cascadeFwd ++ pL2.foldFwd ++
+      qprogCut ++ foldRevCut ++ pL2.cascadeRev ++ pL2.interpRev) ++
+    leavesClearOpt
+
+theorem cutQ : Cut pL2.qprogTq qprogCut sitesQ.length := by
+  unfold qprogCut; exact cut_of_scanOK _ sitesQ okQ
+theorem cutF : Cut pL2.foldRev foldRevCut sitesF.length := by
+  unfold foldRevCut; exact cut_of_scanOK _ sitesF okF
+theorem sites_count : sitesQ.length + sitesF.length = 5 := rfl
+
+attribute [local irreducible] leavesMakeOpt leavesClearOpt qprogCut foldRevCut
+  W4_Toom4_L2.coreO24_Toom4_partsL2 in
+theorem coreO24_Cut_ref : Ref coreO24_Opt coreO24_Cut 5 := by
+  have hQ := cutQ
+  have hF := cutF
+  have r1 := Ref.of_cut
+    (leavesMakeOpt ++ (pL2.interpFwd ++ pL2.cascadeFwd ++ pL2.foldFwd))
+    (pL2.foldRev ++ pL2.cascadeRev ++ pL2.interpRev ++ leavesClearOpt) hQ
+  have r2 := Ref.of_cut
+    (leavesMakeOpt ++ (pL2.interpFwd ++ pL2.cascadeFwd ++ pL2.foldFwd) ++ qprogCut)
+    (pL2.cascadeRev ++ pL2.interpRev ++ leavesClearOpt) hF
+  have r12 := r1.trans (r2.cast (by simp only [List.append_assoc]) rfl)
+  exact sites_count ▸ r12.cast (by simp only [coreO24_Opt, toom4MidOptimized, toom4MidOriginal, pL2, List.append_assoc])
+    (by simp only [coreO24_Cut, List.append_assoc])
+
+attribute [local irreducible] coreO24_Cut coreO24_Opt in
+theorem coreO24_Cut_spec : W4_Toom4_Outer.CoreToom4Spec coreO24_Cut := by
+  intro X M Bc hX hM s m' hG hOut hMv hPool
+  have hph : ∀ m, (run coreO24_Opt m s).phase = s.phase :=
+    fun m => (coreO24_Opt_spec X M Bc hX hM s m hG hOut hMv hPool).1
+  obtain ⟨m, e⟩ := coreO24_Cut_ref.sim s hph m'
+  rw [e]
+  exact coreO24_Opt_spec X M Bc hX hM s m hG hOut hMv hPool
+
+attribute [local irreducible] coreO24_Cut coreO24_Opt in
+theorem coreO24_Cut_static :
+    (∀ w ∈ wires coreO24_Cut, w ∈ toom4U) ∧
+    ECDSAAdd.Arithmetic.GatePhysical coreO24_Cut ∧
+    toffoliCount coreO24_Cut = 42700 ∧
+    measurementCount coreO24_Cut ≤ 44305 ∧
+    Challenge.gateSlots coreO24_Cut ≤ 712005 := by
+  obtain ⟨hW, hP, hT, hM, hS⟩ := coreO24_Opt_static
+  have r := coreO24_Cut_ref
+  refine ⟨fun w hw => hW w (r.ws hw), r.ph hP, ?_, ?_, ?_⟩
+  · have := r.tof; omega
+  · have := r.mc; omega
+  · have := r.sl; omega
+
+def squareCut (k : Fp) : Program :=
+  SquareOdd.fanY ++
+    renameProgram SquareOdd.rotY coreO24_Cut ++
+    SquareOdd.fanY ++
+    W4_Q1518_SquareB.routed24 (k + ((ControlLoan1589BFFold.K : Fp) + (foldDelta : Fp)))
+
+theorem squareCut_oddNC (k : Fp) : SqOddContract.SquareOddNC (squareCut k) k :=
+  W4_Toom4_Outer.squareToom4_oddNC_gen coreO24_Cut coreO24_Cut_spec k
+
+end ECDSAAdd.Entrant.OptSquare
+end
