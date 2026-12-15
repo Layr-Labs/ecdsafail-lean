@@ -22918,11 +22918,103 @@ namespace ECDSAAdd.Entrant.W4_Toom4_Square
 
 open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant.KnownAff2
 
-/-- The middle stages of the optimized core (`toom4MidOriginal`, with the 21-op interpolation). -/
-def toom4MidOptimized : Program := toom4MidOriginal
+private def seg1 : Program := toom4MidOriginal.take 9044
+private def rest1 : Program := toom4MidOriginal.drop 9044
+private def seg2 : Program := rest1.take 82231
+private def seg3 : Program := rest1.drop 82231
 
-theorem toom4Mid_crefinement : CRefinement (fun _ => True) toom4MidOriginal toom4MidOptimized 0 :=
-  CRefinement.refl (fun _ => True) toom4MidOriginal
+private theorem seg_split : seg1 ++ (seg2 ++ seg3) = toom4MidOriginal := by
+  simp only [seg1, seg2, seg3, rest1, List.take_append_drop]
+
+private def e1 : Env := (scan emptyEnv seg1).1
+private def e1' : Env := e1.set 5542 (some (false, true, false))
+private def e2 : Env := (scan e1' seg2).1
+private def e2' : Env := e2.set 5652 (some (false, false, true))
+
+private theorem scan_checks :
+    ((scan e1' seg2).2 == 10 && (e2.b == 0) && (scan e2' seg3).2 == 2) = true := by
+  decide +kernel
+
+private theorem hsave2 : (scan e1' seg2).2 = 10 := by
+  have h := scan_checks
+  simp only [Bool.and_eq_true, beq_iff_eq] at h
+  exact h.1.1
+
+private theorem hb2 : e2.b = 0 := by
+  have h := scan_checks
+  simp only [Bool.and_eq_true, beq_iff_eq] at h
+  exact h.1.2
+
+private theorem hsave3 : (scan e2' seg3).2 = 2 := by
+  have h := scan_checks
+  simp only [Bool.and_eq_true, beq_iff_eq] at h
+  exact h.2
+
+private theorem sound_change_v2 {v1 v2 v2' : Bool} {e : Env} {s : State}
+    (hb : e.b = 0) (h : Sound v1 v2 e s) : Sound v1 v2' e s := by
+  intro w f hw
+  have hget := hw
+  simp only [Env.get] at hget
+  cases htb : tb e.k w
+  · simp [htb] at hget
+  · simp only [htb, cond_true, Option.some.injEq] at hget
+    have hfb : f.2.2 = false := by
+      rw [← hget]
+      simp [hb, tb_eq, Nat.zero_testBit]
+    rw [h w f hw]
+    simp [Form.eval, hfb]
+
+/-- The middle stages of the optimized core (`toom4MidOriginal`, with `KnownAff2` affine-constant folding saving `12 T`). -/
+def toom4MidOptimized : Program :=
+  seg1 ++ (compile e1' seg2 ++ compile e2' seg3)
+
+theorem toom4Mid_crefinement : CRefinement (fun _ => True) toom4MidOriginal toom4MidOptimized 12 where
+  sameRun tape s _ := by
+    rw [← seg_split]
+    simp only [toom4MidOptimized, run_append]
+    set m1 := tape.drop (measurementCount seg1)
+    set s1 := run seg1 (tape.take (measurementCount seg1)) s
+    have hs1_e1 : Sound (s1.basis 5542) false e1 s1 :=
+      (compile_run_sound (s1.basis 5542) false emptyEnv seg1 s
+        (tape.take (measurementCount seg1)) (emptyEnv_sound _ _ _)).2
+    have hs1' : Sound (s1.basis 5542) false e1' s1 :=
+      set_sound (s1.basis 5542) false e1 s1 5542 (false, true, false) hs1_e1 (by simp [Form.eval])
+    have h2 := compile_run_sound (s1.basis 5542) false e1' seg2 s1
+      (m1.take (measurementCount seg2)) hs1'
+    set s2 := run seg2 (m1.take (measurementCount seg2)) s1
+    have hs2_e2 : Sound (s1.basis 5542) (s2.basis 5652) e2 s2 :=
+      sound_change_v2 hb2 h2.2
+    have hs2' : Sound (s1.basis 5542) (s2.basis 5652) e2' s2 :=
+      set_sound (s1.basis 5542) (s2.basis 5652) e2 s2 5652 (false, false, true) hs2_e2 (by simp [Form.eval])
+    have h3 := compile_run_sound (s1.basis 5542) (s2.basis 5652) e2' seg3 s2
+      (m1.drop (measurementCount seg2)) hs2'
+    rw [compile_measurements, h2.1, h3.1]
+  sameM := by
+    rw [← seg_split]
+    simp only [toom4MidOptimized, measurementCount_append, compile_measurements]
+  saveT := by
+    rw [← seg_split]
+    have ht2 := compile_toffoli e1' seg2
+    have ht3 := compile_toffoli e2' seg3
+    rw [hsave2] at ht2
+    rw [hsave3] at ht3
+    simp only [toom4MidOptimized, toffoliCount_append]
+    omega
+  slots := by
+    rw [← seg_split]
+    have hs2 := compile_slots e1' seg2
+    have hs3 := compile_slots e2' seg3
+    simp only [toom4MidOptimized, Challenge.gateSlots_append]
+    omega
+  support := by
+    rw [← seg_split]
+    simp only [toom4MidOptimized, wires_append]
+    exact Finset.union_subset_union (Finset.Subset.refl _)
+      (Finset.union_subset_union (compile_support e1' seg2) (compile_support e2' seg3))
+  physical hp := by
+    rw [← seg_split, gatePhysical_append, gatePhysical_append] at hp
+    simp only [toom4MidOptimized, gatePhysical_append]
+    exact ⟨hp.1, ⟨compile_physical e1' seg2 hp.2.1, compile_physical e2' seg3 hp.2.2⟩⟩
 
 end ECDSAAdd.Entrant.W4_Toom4_Square
 end
@@ -48887,12 +48979,12 @@ attribute [local irreducible] toom4Out toom4M cleanPool1005 toom4U
   qprogTqCtrl toom4FoldRev toom4CascadeRev W4_Toom4_L2.toom4InterpRevL2
   toom4LeavesMakeOpt toom4LeavesClearOpt toom4MidOriginal toom4MidOptimized
   coreO24_Toom4 coreO24_Toom4_parts coreO24_Opt toom4BackTupleOf in
-/-- Complete static certificate for `coreO24_Opt` (`42,763 T`, `≤ 44,069 M`, `≤ 709,880` slots,
+/-- Complete static certificate for `coreO24_Opt` (`42,751 T`, `≤ 44,069 M`, `≤ 709,880` slots,
     all wires in `toom4U`, all instructions physical). -/
 theorem coreO24_Opt_static :
     (∀ w ∈ wires coreO24_Opt, w ∈ toom4U) ∧
     GatePhysical coreO24_Opt ∧
-    toffoliCount coreO24_Opt = 42763 ∧
+    toffoliCount coreO24_Opt = 42751 ∧
     measurementCount coreO24_Opt ≤ 44069 ∧
     Challenge.gateSlots coreO24_Opt ≤ 709880 := by
   obtain ⟨hL_len, hp37_l, hPerm1_cnt⟩ := toom4LeavesMake_layout
@@ -48944,8 +49036,8 @@ theorem coreO24_Opt_static :
   · simp only [coreO24_Opt, leavesMakeOpt, leavesClearOpt, Challenge.gateSlots_append, hMkOptStat.sl, hClOptStat.sl]
     omega
 
-/-- Full `Q = 1,518` optimized odd-word square (`43,785 T`, `≤ 45,096 M`, `≤ 735,393` slots;
-    credit `+4,720 T` over stock `squareNC`, `+1,712 T` over stock Toom-4 leaves). -/
+/-- Full `Q = 1,518` optimized odd-word square (`43,773 T`, `≤ 45,096 M`, `≤ 735,393` slots;
+    credit `+4,732 T` over stock `squareNC`, `+1,724 T` over stock Toom-4 leaves). -/
 def squareOpt (k : Fp) : Program :=
   SquareOdd.fanY ++
     renameProgram SquareOdd.rotY coreO24_Opt ++
