@@ -33,6 +33,11 @@ Four uncompute Toffolis of `foldRev` in the Toom-4 core are replaced by measured
 The tail of `OptSquare` (`coreO24_Opt` to `squareOpt_oddNC`) is moved here from `MainT4.lean` unchanged.
 Four carry-out Toffolis in the step-2 bodies of the k2 leaf clears are replaced by measured clears (`subGidneyC0`, in
 `MainT4.lean`): core 42,407 T, square 43,429 T, credit 5,076; bounds (2022597, 1515000, 1518, 72000000).
+One constant-control Toffoli of the multiply exit becomes a `CX` (benbuschmann, 897881c3 / 6ecb2555: `AffCut380`;
+certificate in `Wave3Initial.lean`, `CutM` transfer in `KCutStack`): stack 21051 T; bounds (2022596, 1515000, 1518,
+72000000).
+The chain end of `qprogTq` at offset 3,846 is replaced by a measured clear (`MeasCut`, `OptSquare.sitesQ`): core
+42,406 T, square 43,428 T, credit 5,077; bounds (2022595, 1515000, 1518, 72000000).
 -/
 set_option linter.constructorNameAsVariable false
 
@@ -112399,11 +112404,33 @@ theorem okTinyMul : absOK tinyMulExit 116 190 192 4564 64 4627 5446 = true := by
   decide +kernel
 
 
-def multiply_Stack_cut (k : Nat) : Program := mulBeforeExit ++ tinyMulExit_cut ++ mulAfterExit k
+/-! ### Multiply exit constant-control cut (`-1 T`: `AffCut380`; certificate in `Wave3Initial`) -/
 
-theorem multiply_Stack_cut_spec (k : Nat) : CutM (multiply_Stack_cut k) (multiply_Stack k) 1 := by
+theorem cutM_of_ref {P Q : Program} {n : Nat} (h : KnownAff.Refinement Q P n) : CutM P Q n :=
+  ⟨fun s m => ⟨m, h.sameRun m s⟩, h.physical, h.support, h.saveT, le_of_eq h.sameM, h.slots⟩
+
+theorem mulAfterExit_eqC (k : Nat) : mulAfterExit k =
+    AffCut380.mulAfterExitC (archiveRow450Ext24Mul_S clean450MulLogical) cutRow410Mul_PC core380To410R_S k := rfl
+
+theorem mulAfterExitC_cut380 (A R : Program) (k : Nat) :
+    CutM (AffCut380.mulAfterExitC A R AffCut380.core380Cut k)
+      (AffCut380.mulAfterExitC A R core380To410R_S k) 1 := by
+  obtain ⟨pre, post, hOld, hNew⟩ := AffCut380.mulAfterExitC_window A R k
+  rw [hOld, hNew]
+  exact (((CutM.refl pre).app (cutM_of_ref AffCut380.win380_refinement)).app (CutM.refl post)).cast (by omega)
+
+def mulAfterExit_cut (k : Nat) : Program :=
+  AffCut380.mulAfterExitC (archiveRow450Ext24Mul_S clean450MulLogical) cutRow410Mul_PC AffCut380.core380Cut k
+
+theorem mulAfterExit_cut_spec (k : Nat) : CutM (mulAfterExit_cut k) (mulAfterExit k) 1 := by
+  rw [mulAfterExit_eqC]
+  exact mulAfterExitC_cut380 (archiveRow450Ext24Mul_S clean450MulLogical) cutRow410Mul_PC k
+
+def multiply_Stack_cut (k : Nat) : Program := mulBeforeExit ++ tinyMulExit_cut ++ mulAfterExit_cut k
+
+theorem multiply_Stack_cut_spec (k : Nat) : CutM (multiply_Stack_cut k) (multiply_Stack k) 2 := by
   rw [multiply_Stack_split k]
-  exact (((CutM.refl _).app (cutM_absorb okTinyMul)).app (CutM.refl _)).cast (by omega)
+  exact (((CutM.refl _).app (cutM_absorb okTinyMul)).app (mulAfterExit_cut_spec k)).cast (by omega)
 
 
 /-! ### ContractsP transfer under `CutM` -/
@@ -112445,7 +112472,7 @@ theorem contractsP_of_cutM {D' D : Program} {Mu' Mu : Nat → Program} {sqP : Fp
 
 theorem contractsStackP_cut (sqP : Fp → Program)
     (hSq : ∀ k : Fp, SqOddContract.SquareOddNC (sqP k) k) :
-    N1CertV1aT4.ContractsP divide_Stack_v1a_cut multiply_Stack_cut sqP 21052 23842 15443879 :=
+    N1CertV1aT4.ContractsP divide_Stack_v1a_cut multiply_Stack_cut sqP 21051 23842 15443879 :=
   contractsP_of_cutM (by decide) (N1CertStackT4.contractsStackP sqP hSq)
     divide_Stack_v1a_cut_spec multiply_Stack_cut_spec
 
@@ -113850,7 +113877,7 @@ def preFR : Program :=
 def postFR : Program := OptSquareMidCutV2.pCR_opt ++ OptSquareMidCutV2.pIR_opt ++ leavesClearOpt
 
 /-- `coreO24_Opt` with four uncompute Toffolis of `foldRev` replaced by `measureX _ [] [CZ _ _]` (`42,407 T`). -/
-def coreO24_Cut : Program := preFR ++ (foldRevCut ++ postFR)
+def coreO24_CutF : Program := preFR ++ (foldRevCut ++ postFR)
 
 attribute [local irreducible] leavesMakeOpt leavesClearOpt OptSquareMidCutV2.pIF_opt OptSquareMidCutV2.pCF_opt
   OptSquareMidCutV2.pFF_opt OptSquareMidCutV2.pQP_orig OptSquareMidCutV2.pFR_orig OptSquareMidCutV2.pCR_opt
@@ -113859,8 +113886,38 @@ theorem coreO24_Opt_split : coreO24_Opt = preFR ++ (OptSquareMidCutV2.pFR_orig +
   simp only [coreO24_Opt, toom4MidOptimized, OptSquareMidCutV2.toom4MidOpt38, preFR, postFR, List.append_assoc]
 
 attribute [local irreducible] preFR postFR OptSquareMidCutV2.pFR_orig foldRevCut in
-theorem coreO24_Cut_ref : Ref coreO24_Opt coreO24_Cut 4 :=
+theorem coreO24_CutF_ref : Ref coreO24_Opt coreO24_CutF 4 :=
   (Ref.of_cut preFR postFR cutF).cast coreO24_Opt_split.symm rfl
+
+/-! The chain end of `qprogTq` at offset 3,846 (`CCX 5101 33 5099`, window 1,209): the same kind of measured
+clear as the four `foldRev` sites, in the stage just before them (`OptSquareMidCutV2.pQP_orig`). -/
+
+def sitesQ : List Site := [⟨3846, 1209, 5101, 33, 5099⟩]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000000 in
+theorem okQ : scanOK OptSquareMidCutV2.pQP_orig 0 sitesQ = true := by decide +kernel
+
+def qprogCut : Program := (cutScan OptSquareMidCutV2.pQP_orig 0 sitesQ).getD OptSquareMidCutV2.pQP_orig
+
+theorem cutQ : Cut OptSquareMidCutV2.pQP_orig qprogCut 1 := by
+  unfold qprogCut; exact cut_of_scanOK _ sitesQ okQ
+
+/-- Everything of `coreO24_Opt` before `qprogTq` (`pQP_orig`). -/
+def preQ : Program :=
+  leavesMakeOpt ++ (OptSquareMidCutV2.pIF_opt ++ OptSquareMidCutV2.pCF_opt ++ OptSquareMidCutV2.pFF_opt)
+
+/-- `coreO24_Opt` with the four `foldRev` clears and the `qprogTq` clear (`42,406 T`). -/
+def coreO24_Cut : Program := preQ ++ (qprogCut ++ (foldRevCut ++ postFR))
+
+attribute [local irreducible] leavesMakeOpt OptSquareMidCutV2.pIF_opt OptSquareMidCutV2.pCF_opt
+  OptSquareMidCutV2.pFF_opt OptSquareMidCutV2.pQP_orig foldRevCut postFR in
+theorem coreO24_CutF_splitQ : coreO24_CutF = preQ ++ (OptSquareMidCutV2.pQP_orig ++ (foldRevCut ++ postFR)) := by
+  simp only [coreO24_CutF, preFR, preQ, List.append_assoc]
+
+attribute [local irreducible] preQ postFR OptSquareMidCutV2.pQP_orig foldRevCut qprogCut coreO24_CutF in
+theorem coreO24_Cut_ref : Ref coreO24_Opt coreO24_Cut 5 :=
+  coreO24_CutF_ref.trans ((Ref.of_cut preQ (foldRevCut ++ postFR) cutQ).cast coreO24_CutF_splitQ.symm rfl)
 
 attribute [local irreducible] coreO24_Cut coreO24_Opt in
 theorem coreO24_Cut_spec : W4_Toom4_Outer.CoreToom4Spec coreO24_Cut := by
@@ -113875,9 +113932,9 @@ attribute [local irreducible] coreO24_Cut coreO24_Opt in
 theorem coreO24_Cut_static :
     (∀ w ∈ wires coreO24_Cut, w ∈ toom4U) ∧
     ECDSAAdd.Arithmetic.GatePhysical coreO24_Cut ∧
-    toffoliCount coreO24_Cut = 42407 ∧
-    measurementCount coreO24_Cut ≤ 44304 ∧
-    Challenge.gateSlots coreO24_Cut ≤ 712004 := by
+    toffoliCount coreO24_Cut = 42406 ∧
+    measurementCount coreO24_Cut ≤ 44305 ∧
+    Challenge.gateSlots coreO24_Cut ≤ 712005 := by
   obtain ⟨hW, hP, hT, hM, hS⟩ := coreO24_Opt_static
   have r := coreO24_Cut_ref
   refine ⟨fun w hw => hW w (r.ws hw), r.ph hP, ?_, ?_, ?_⟩
@@ -113906,9 +113963,9 @@ set_option maxRecDepth 100000
 # `N1_CertRung4`: the Rung-4 certificate = Stack + Toom-4 `pool1005` on Q1518
 
 Instantiates `N1CertV1aT4.certificateP_of` at `OptSquare.squareCut` (`OptSquare`),
-with a 5,076-Toffoli credit for the optimized square (`k2OddHeld` on `R2`, `k2HeldV3` on `R1, R5, R6`, the
+with a 5,077-Toffoli credit for the optimized square (`k2OddHeld` on `R2`, `k2HeldV3` on `R1, R5, R6`, the
 21-op interpolation) and fused archive bank hooks (`oten62_24` on banks `86` and `88`). The entry has bounds
-`⟨2022597, 1515000, 1518, 72000000⟩` and score `3,070,302,246`.
+`⟨2022595, 1515000, 1518, 72000000⟩` and score `3,070,299,210`.
 -/
 
 
@@ -113933,9 +113990,9 @@ private theorem fanY_slots_opt : Challenge.gateSlots SquareOdd.fanY = 255 := by
 
 attribute [local irreducible] OptSquare.coreO24_Cut W4_Q1518_SquareB.routed24 in
 private theorem squareOpt_counts (k : Fp) :
-    toffoliCount (OptSquare.squareCut k) = 43429 ∧
-    measurementCount (OptSquare.squareCut k) ≤ 45331 ∧
-    Challenge.gateSlots (OptSquare.squareCut k) ≤ 737517 := by
+    toffoliCount (OptSquare.squareCut k) = 43428 ∧
+    measurementCount (OptSquare.squareCut k) ≤ 45332 ∧
+    Challenge.gateSlots (OptSquare.squareCut k) ≤ 737518 := by
   obtain ⟨_, _, hT, hM, hS⟩ := OptSquare.coreO24_Cut_static
   have hr := W4_Q1518_SquareB.routed24_counts (k + ((ControlLoan1589BFFold.K : Fp) + (W4_Toom4_Square.foldDelta : Fp)))
   have hm := Stair44Square.routedMetrics (k + ((ControlLoan1589BFFold.K : Fp) + (W4_Toom4_Square.foldDelta : Fp)))
@@ -113955,8 +114012,8 @@ private theorem UG_eq_ugB_opt (q : Wire) : UG q = StairPlaceFast.ugB q := StairP
 
 attribute [local irreducible] OptSquare.coreO24_Cut W4_Q1518_SquareB.routed24 in
 /-- Optimized 1,005-wire Toom-4 square using odd/even held-carry Karatsuba (`R2`, `R1`, `R5`, `R6`),
-    partial-spill no-top `R4` and the 21-op interpolation (credit `5,076 T`, `+1,968 T` over stock Toom-4 leaves). -/
-theorem sqOpt : N1CertV1aT4.SquareP OptSquare.squareCut 5076 45331 737517 where
+    partial-spill no-top `R4` and the 21-op interpolation (credit `5,077 T`, `+1,968 T` over stock Toom-4 leaves). -/
+theorem sqOpt : N1CertV1aT4.SquareP OptSquare.squareCut 5077 45332 737518 where
   odd_ok k := OptSquare.squareCut_oddNC k
   phys k := by
     rw [OptSquare.squareCut, gatePhysical_append, gatePhysical_append, gatePhysical_append]
@@ -114001,8 +114058,9 @@ def entryRung4 : Challenge.Entry :=
 
 /-- Held-carry Karatsuba Toom-4 leaves (`k2OddHeld` on `R2` and `k2HeldV3` on `R1, R5, R6`),
     partial-spill no-top `R4` (`OptSquare`), the 21-op interpolation, and fused bank hooks `oten62_24` on
-    banks `86` and `88` (`cryptography.consulting`): `T = 2006621 + 21052 - 5076 = 2,022,597`. -/
-def boundsRung4 : Challenge.Bounds := ⟨2022597, 1515000, 1518, 72000000⟩
+    banks `86` and `88` (`cryptography.consulting`), and the multiply-exit constant-control cut `AffCut380`
+    (benbuschmann): `T = 2006621 + 21051 - 5077 = 2,022,595`. -/
+def boundsRung4 : Challenge.Bounds := ⟨2022595, 1515000, 1518, 72000000⟩
 
 
 
