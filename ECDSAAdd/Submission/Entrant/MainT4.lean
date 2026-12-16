@@ -22911,21 +22911,95 @@ structure Env where
   b : Nat
 deriving DecidableEq
 
-/-- `Nat.testBit` spelled with kernel-accelerated primitives. -/
-def tb (m n : Nat) : Bool := Nat.beq (Nat.land 1 (Nat.shiftRight m n)) 1
+/-- `Nat.testBit` spelled with GMP kernel-accelerated primitives (`Nat.div`, `Nat.pow`, `Nat.mod`, `Nat.beq`). -/
+def tb (m n : Nat) : Bool := Nat.beq (Nat.mod (Nat.div m (Nat.pow 2 n)) 2) 1
 
 theorem tb_eq (m n : Nat) : tb m n = m.testBit n := by
-  unfold tb Nat.testBit
-  have h : Nat.land 1 (Nat.shiftRight m n) = 1 &&& m >>> n := rfl
+  rw [Nat.testBit_eq_decide_div_mod_eq]
+  unfold tb
+  have h : Nat.mod (Nat.div m (Nat.pow 2 n)) 2 = (m / 2 ^ n) % 2 := rfl
   rw [h]
-  have h2 : 1 &&& m >>> n ≤ 1 := Nat.and_le_left
-  generalize 1 &&& m >>> n = x at h2 ⊢
-  interval_cases x <;> rfl
+  generalize (m / 2 ^ n) % 2 = r
+  cases r with
+  | zero => rfl
+  | succ r => cases r <;> rfl
 
 def Env.get (e : Env) (w : Wire) : Option Form :=
   cond (tb e.k w) (some (tb e.c w, tb e.a w, tb e.b w)) none
 
-def setB (x w : Nat) (v : Bool) : Nat := cond (Bool.xor (tb x w) v) (Nat.xor x (Nat.pow 2 w)) x
+def setB (x w : Nat) (v : Bool) : Nat :=
+  cond (Bool.xor (tb x w) v) (cond v (Nat.add x (Nat.pow 2 w)) (Nat.sub x (Nat.pow 2 w))) x
+
+private theorem testBit_add_two_pow (x w q : Nat) (hx : x.testBit w = false) :
+    (x + 2 ^ w).testBit q = if q = w then true else x.testBit q := by
+  rw [Nat.testBit_eq_decide_div_mod_eq] at hx
+  have hmod0 : (x / 2 ^ w) % 2 = 0 := by
+    have : (x / 2 ^ w) % 2 = 0 ∨ (x / 2 ^ w) % 2 = 1 := by omega
+    rcases this with h0 | h1
+    · exact h0
+    · rw [h1] at hx; cases hx
+  rcases Nat.lt_trichotomy q w with hqw | hqw | hwq
+  · have hne : q ≠ w := Nat.ne_of_lt hqw
+    simp only [if_neg hne, Nat.testBit_eq_decide_div_mod_eq]
+    have hw : 2 ^ w = 2 ^ q * (2 * 2 ^ (w - q - 1)) := by
+      have h1 : w = q + (1 + (w - q - 1)) := by omega
+      conv_lhs => rw [h1]
+      rw [Nat.pow_add, Nat.pow_add, Nat.pow_one]
+    rw [hw, Nat.add_mul_div_left _ _ (Nat.two_pow_pos q), Nat.add_mul_mod_self_left]
+  · subst hqw
+    simp only [if_true, Nat.testBit_eq_decide_div_mod_eq]
+    rw [Nat.add_div_right _ (Nat.two_pow_pos q), Nat.add_mod, hmod0]
+    decide
+  · have hne : q ≠ w := Nat.ne_of_gt hwq
+    simp only [if_neg hne, Nat.testBit_eq_decide_div_mod_eq]
+    have hdiv_eq : (x + 2 ^ w) / 2 ^ q = x / 2 ^ q := by
+      set r := x % 2 ^ q
+      have hr_lt : r < 2 ^ q := Nat.mod_lt x (Nat.two_pow_pos q)
+      have hx_eq : x = r + 2 ^ q * (x / 2 ^ q) := by
+        have := Nat.div_add_mod x (2 ^ q); omega
+      have hq_split : 2 ^ q = 2 ^ w * (2 * 2 ^ (q - w - 1)) := by
+        have h1 : q = w + (1 + (q - w - 1)) := by omega
+        conv_lhs => rw [h1]
+        rw [Nat.pow_add, Nat.pow_add, Nat.pow_one]
+      have hx_w : x / 2 ^ w = r / 2 ^ w + 2 * (2 ^ (q - w - 1) * (x / 2 ^ q)) := by
+        conv_lhs => rw [hx_eq, hq_split]
+        rw [Nat.mul_assoc, Nat.add_mul_div_left _ _ (Nat.two_pow_pos w), Nat.mul_assoc]
+      have hr_mod0 : (r / 2 ^ w) % 2 = 0 := by
+        rw [hx_w, Nat.add_mul_mod_self_left] at hmod0
+        exact hmod0
+      have hq_split2 : 2 ^ q = 2 ^ (w + 1) * 2 ^ (q - w - 1) := by
+        have h1 : q = (w + 1) + (q - w - 1) := by omega
+        conv_lhs => rw [h1]
+        rw [Nat.pow_add]
+      have hr_div_lt : r / 2 ^ (w + 1) < 2 ^ (q - w - 1) := by
+        apply Nat.div_lt_of_lt_mul
+        rw [← hq_split2]
+        exact hr_lt
+      have hr_div_step : r / 2 ^ (w + 1) = (r / 2 ^ w) / 2 := by
+        rw [Nat.pow_succ, ← Nat.div_div_eq_div_mul]
+      have hr_mod_lt : r % 2 ^ (w + 1) < 2 ^ w := by
+        have h1 := Nat.div_add_mod r (2 ^ (w + 1))
+        have h2 := Nat.div_add_mod r (2 ^ w)
+        have h3 : r % 2 ^ w < 2 ^ w := Nat.mod_lt r (Nat.two_pow_pos w)
+        have h4 : 2 ^ (w + 1) * (r / 2 ^ (w + 1)) = 2 ^ w * (r / 2 ^ w) := by
+          rw [hr_div_step, Nat.pow_succ]
+          have h5 : 2 * ((r / 2 ^ w) / 2) = r / 2 ^ w := by omega
+          calc 2 ^ w * 2 * ((r / 2 ^ w) / 2)
+              = 2 ^ w * (2 * ((r / 2 ^ w) / 2)) := by rw [Nat.mul_assoc]
+            _ = 2 ^ w * (r / 2 ^ w) := by rw [h5]
+        omega
+      have hr_add_lt : r + 2 ^ w < 2 ^ q := by
+        have h1 := Nat.div_add_mod r (2 ^ (w + 1))
+        have h2 : 2 ^ (w + 1) * (r / 2 ^ (w + 1) + 1) ≤ 2 ^ (w + 1) * 2 ^ (q - w - 1) :=
+          Nat.mul_le_mul_left _ (by omega)
+        have h3 : 2 ^ (w + 1) = 2 ^ w + 2 ^ w := by rw [Nat.pow_succ]; omega
+        omega
+      calc (x + 2 ^ w) / 2 ^ q
+          = ((r + 2 ^ w) + 2 ^ q * (x / 2 ^ q)) / 2 ^ q := by rw [hx_eq]; congr 1; omega
+        _ = (r + 2 ^ w) / 2 ^ q + x / 2 ^ q := Nat.add_mul_div_left _ _ (Nat.two_pow_pos q)
+        _ = 0 + x / 2 ^ q := by rw [Nat.div_eq_of_lt hr_add_lt]
+        _ = x / 2 ^ q := Nat.zero_add _
+    rw [hdiv_eq]
 
 theorem testBit_setB (x w q : Nat) (v : Bool) :
     tb (setB x w v) q = if q = w then v else tb x q := by
@@ -22938,13 +23012,37 @@ theorem testBit_setB (x w q : Nat) (v : Bool) :
     · subst hq; simp [heq]
     · simp [hq]
   · simp only [cond_true]
-    have hx : Nat.xor x (Nat.pow 2 w) = x ^^^ 2 ^ w := rfl
-    rw [hx, Nat.testBit_xor, Nat.testBit_two_pow]
     have hne : x.testBit w = !v := by revert h; cases x.testBit w <;> cases v <;> simp
-    by_cases hq : q = w
-    · subst hq; simp [hne]
-    · have hwq : ¬ w = q := fun h' => hq h'.symm
-      simp [hq, hwq]
+    cases v
+    · simp only [cond_false]
+      have hx1 : x.testBit w = true := hne
+      rw [Nat.testBit_eq_decide_div_mod_eq] at hx1
+      have hmod1 : (x / 2 ^ w) % 2 = 1 := by
+        have : (x / 2 ^ w) % 2 = 0 ∨ (x / 2 ^ w) % 2 = 1 := by omega
+        rcases this with h0 | h1
+        · rw [h0] at hx1; cases hx1
+        · exact h1
+      have hge : 2 ^ w ≤ x := by
+        have h1 := Nat.div_add_mod x (2 ^ w)
+        have h2 : 1 ≤ x / 2 ^ w := by omega
+        have h3 : 2 ^ w * 1 ≤ 2 ^ w * (x / 2 ^ w) := Nat.mul_le_mul_left _ h2
+        omega
+      set y := Nat.sub x (Nat.pow 2 w)
+      have hyx : y + 2 ^ w = x := by change x - 2 ^ w + 2 ^ w = x; omega
+      have hy0 : y.testBit w = false := by
+        rw [Nat.testBit_eq_decide_div_mod_eq]
+        have hdiv : x / 2 ^ w = y / 2 ^ w + 1 := by
+          conv_lhs => rw [← hyx]
+          exact Nat.add_div_right y (Nat.two_pow_pos w)
+        have hmod0 : (y / 2 ^ w) % 2 = 0 := by omega
+        rw [hmod0]; rfl
+      have hadd := testBit_add_two_pow y w q hy0
+      rw [hyx] at hadd
+      by_cases hq : q = w
+      · subst hq; simp [hy0]
+      · simp [hq, hadd]
+    · simp only [cond_true]
+      exact testBit_add_two_pow x w q hne
 
 def Env.set (e : Env) (w : Wire) : Option Form → Env
   | none => ⟨setB e.k w false, e.c, e.a, e.b⟩
@@ -23464,11 +23562,152 @@ namespace ECDSAAdd.Entrant.W4_Toom4_Square
 
 open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant.KnownAff2
 
-/-- The middle stages of the optimized core (`toom4MidOriginal`, with the 21-op interpolation). -/
-def toom4MidOptimized : Program := toom4MidOriginal
+private def seg1 : Program := toom4MidOriginal.take 9044
+private def rest1 : Program := toom4MidOriginal.drop 9044
+private def seg2 : Program := rest1.take 82231
+private def seg3 : Program := rest1.drop 82231
 
-theorem toom4Mid_crefinement : CRefinement (fun _ => True) toom4MidOriginal toom4MidOptimized 0 :=
-  CRefinement.refl (fun _ => True) toom4MidOriginal
+private theorem seg_split : seg1 ++ (seg2 ++ seg3) = toom4MidOriginal := by
+  simp only [seg1, seg2, seg3, rest1, List.take_append_drop]
+
+private def scanTake : Nat → Env → Nat → Program → Env × Nat × Program
+  | 0, e, acc, p => (e, acc, p)
+  | _, e, acc, [] => (e, acc, [])
+  | n + 1, e, acc, i :: p =>
+    forceEnv (next e i) fun e' =>
+      match savedI e i with
+      | 0 => scanTake n e' acc p
+      | s => scanTake n e' (acc + s) p
+
+private theorem scanTake_eq :
+    ∀ (n : Nat) (e : Env) (acc : Nat) (p : Program),
+      scanTake n e acc p = ((scanAux e acc (p.take n)).1, (scanAux e acc (p.take n)).2, p.drop n)
+  | 0, _, _, _ => rfl
+  | _ + 1, _, _, [] => rfl
+  | n + 1, e, acc, i :: p => by
+    simp only [scanTake, List.take_succ_cons, List.drop_succ_cons, scanAux, forceEnv_eq]
+    cases savedI e i <;> exact scanTake_eq n _ _ p
+
+private def e1 : Env := (scan emptyEnv seg1).1
+private def e1' : Env := e1.set 5542 (some (false, true, false))
+private def e2 : Env := (scan e1' seg2).1
+private def e2' : Env := e2.set 5652 (some (false, false, true))
+
+private def checkAll : Bool :=
+  match scanTake 9044 emptyEnv 0 toom4MidOriginal with
+  | (e1v, _, rest1v) =>
+    match scanTake 82231 (e1v.set 5542 (some (false, true, false))) 0 rest1v with
+    | (e2v, k2v, seg3v) =>
+      match scanAux (e2v.set 5652 (some (false, false, true))) 0 seg3v with
+      | (_, k3v) => k2v == 10 && e2v.b == 0 && k3v == 2
+
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 8000000 in
+private theorem he_all_fast : checkAll = true := by decide +kernel
+
+private theorem h_all_eq :
+    (scan e1' seg2).2 = 10 ∧ (scan e1' seg2).1.b = 0 ∧ (scan e2' seg3).2 = 2 := by
+  have h := he_all_fast
+  unfold checkAll at h
+  rw [scanTake_eq 9044 emptyEnv 0 toom4MidOriginal] at h
+  change match (scan emptyEnv seg1).1, (scan emptyEnv seg1).2, rest1 with
+    | (e1v, _, rest1v) =>
+      match scanTake 82231 (e1v.set 5542 (some (false, true, false))) 0 rest1v with
+      | (e2v, k2v, seg3v) =>
+        match scanAux (e2v.set 5652 (some (false, false, true))) 0 seg3v with
+        | (_, k3v) => k2v == 10 && e2v.b == 0 && k3v == 2 = true at h
+  dsimp only at h
+  rw [scanTake_eq 82231 e1' 0 rest1] at h
+  change match e2, (scan e1' seg2).2, seg3 with
+    | (e2v, k2v, seg3v) =>
+      match scanAux (e2v.set 5652 (some (false, false, true))) 0 seg3v with
+      | (_, k3v) => k2v == 10 && e2v.b == 0 && k3v == 2 = true at h
+  dsimp only at h
+  change ((scan e1' seg2).2 == 10 && e2.b == 0 && (scan e2' seg3).2 == 2) = true at h
+  simp only [Bool.and_eq_true, beq_iff_eq] at h
+  exact ⟨h.1.1, h.1.2, h.2⟩
+
+private theorem hsave2 : (scan e1' seg2).2 = 10 := h_all_eq.1
+private theorem hb2 : (scan e1' seg2).1.b = 0 := h_all_eq.2.1
+private theorem hsave3 : (scan e2' seg3).2 = 2 := h_all_eq.2.2
+
+private theorem sound_change_v2 {v1 v2 v2' : Bool} {e : Env} {s : State}
+    (hb : e.b = 0) (h : Sound v1 v2 e s) : Sound v1 v2' e s := by
+  intro w f hw
+  have hget := hw
+  simp only [Env.get] at hget
+  cases htb : tb e.k w
+  · simp [htb] at hget
+  · simp only [htb, cond_true, Option.some.injEq] at hget
+    have hfb : f.2.2 = false := by
+      rw [← hget]
+      simp [hb, tb_eq, Nat.zero_testBit]
+    rw [h w f hw]
+    simp [Form.eval, hfb]
+
+/-- The middle stages of the optimized core (`toom4MidOriginal`, with `KnownAff2` affine-constant folding saving `12 T`). -/
+def toom4MidOptimized : Program :=
+  seg1 ++ (compile e1' seg2 ++ compile e2' seg3)
+
+theorem toom4MidOptimized_take_2537 (h : 2537 ≤ toom4MidOriginal.length) :
+    toom4MidOptimized.take 2537 = toom4MidOriginal.take 2537 := by
+  have hlen : 2537 ≤ seg1.length := by
+    rw [seg1, List.length_take]
+    omega
+  rw [toom4MidOptimized, List.take_append_of_le_length hlen, seg1, List.take_take, Nat.min_eq_left (by omega)]
+
+theorem toom4Mid_crefinement : CRefinement (fun _ => True) toom4MidOriginal toom4MidOptimized 12 where
+  sameRun tape s _ := by
+    rw [← seg_split]
+    simp only [toom4MidOptimized, run_append]
+    set m1 := tape.drop (measurementCount seg1)
+    set s1 := run seg1 (tape.take (measurementCount seg1)) s
+    have hs1_e1 : Sound (s1.basis 5542) false e1 s1 :=
+      (compile_run_sound (s1.basis 5542) false emptyEnv seg1 s
+        (tape.take (measurementCount seg1)) (emptyEnv_sound _ _ _)).2
+    have hs1' : Sound (s1.basis 5542) false e1' s1 :=
+      set_sound (s1.basis 5542) false e1 s1 5542 (false, true, false) hs1_e1 (by simp [Form.eval])
+    have h2 := compile_run_sound (s1.basis 5542) false e1' seg2 s1
+      (m1.take (measurementCount seg2)) hs1'
+    set s2 := run seg2 (m1.take (measurementCount seg2)) s1
+    have hs2_e2 : Sound (s1.basis 5542) (s2.basis 5652) e2 s2 :=
+      sound_change_v2 hb2 h2.2
+    have hs2' : Sound (s1.basis 5542) (s2.basis 5652) e2' s2 :=
+      set_sound (s1.basis 5542) (s2.basis 5652) e2 s2 5652 (false, false, true) hs2_e2 (by simp [Form.eval])
+    have h3 := compile_run_sound (s1.basis 5542) (s2.basis 5652) e2' seg3 s2
+      (m1.drop (measurementCount seg2)) hs2'
+    rw [compile_measurements, h2.1, h3.1]
+  sameM := by
+    rw [← seg_split]
+    simp only [toom4MidOptimized, measurementCount_append, compile_measurements]
+  saveT := by
+    rw [← seg_split]
+    have ht2 := compile_toffoli e1' seg2
+    have ht3 := compile_toffoli e2' seg3
+    rw [hsave2] at ht2
+    rw [hsave3] at ht3
+    simp only [toom4MidOptimized, toffoliCount_append]
+    omega
+  slots := by
+    rw [← seg_split]
+    have hs2 := compile_slots e1' seg2
+    have hs3 := compile_slots e2' seg3
+    simp only [toom4MidOptimized, Challenge.gateSlots_append]
+    omega
+  support := by
+    rw [← seg_split]
+    have hw2 := compile_wires e1' seg2
+    have hw3 := compile_wires e2' seg3
+    intro q hq
+    simp only [toom4MidOptimized, wires_append, Finset.mem_union] at hq ⊢
+    rcases hq with h1 | (h2 | h3)
+    · exact Or.inl h1
+    · exact Or.inr (Or.inl (hw2 h2))
+    · exact Or.inr (Or.inr (hw3 h3))
+  physical hp := by
+    rw [← seg_split, gatePhysical_append, gatePhysical_append] at hp
+    simp only [toom4MidOptimized, gatePhysical_append]
+    exact ⟨hp.1, compile_physical e1' seg2 hp.2.1, compile_physical e2' seg3 hp.2.2⟩
 
 end ECDSAAdd.Entrant.W4_Toom4_Square
 end
@@ -29905,255 +30144,6 @@ theorem addGidney_subGidney_cout_cancel (A B cs : List Wire) (co : Wire)
         · exact regValue_inj B _ _ hB2 w hw
         · rw [hout2 w (by simp [hw, hwc]), ht1_out w hwc, hout1 w (by simp [hw, hwc])]
 
-/-! ### Carry-out cleared by measurement in the reverse of a carry-out adder -/
-
-/-- `subGidney A B cs none (some co)` with the top carry-out Toffoli replaced by an X-basis
-measurement of `co`; valid whenever `co` already holds the borrow. -/
-def subGidneyC0 (A B cs : List Wire) (co : Wire) : Program :=
-  W4_Toom4_Square.subGidneyCout0T A B cs none co
-
-def subGidneyC0Cnt (aLen bLen : Nat) : Counts :=
-  ⟨(addGidneyCnt aLen bLen false true).toffoli - 1, (addGidneyCnt aLen bLen false true).measures + 1,
-    2 * bLen + (addGidneyCnt aLen bLen false true).slots⟩
-
-theorem notReg_eq_w4 (r : List Wire) : W4_Toom4_Square.notReg r = notReg r := by
-  induction r with
-  | nil => rfl
-  | cons w ws ih => simp only [W4_Toom4_Square.notReg, notReg, ih]
-
-theorem addGidneyC0_decomp (A B cs : List Wire) (cin : Option Wire) (co : Wire)
-    (hcs : B.length - 1 ≤ cs.length) (hAB : B.length ≤ A.length) (hB : B ≠ [])
-    (hcin : cin.isSome = true ∨ 2 ≤ B.length) :
-    ∃ (pre post : Program) (a b ci : Wire),
-      addGidney A B cs cin (some co) =
-        pre ++ ([.CX ci a, .CX ci b, .CCX a b co, .CX ci co, .CX ci a, .CX a b] ++ post) ∧
-      W4_Toom4_Square.addGidneyCout0T A B cs cin co =
-        pre ++ ([.CX ci b, .CX ci co, .measureX co [] [.CZ a b, .CZ ci b], .CX a b] ++ post) := by
-  induction B generalizing A cs cin with
-  | nil => exact absurd rfl hB
-  | cons b bs ih =>
-    cases bs with
-    | nil =>
-      cases A with
-      | nil => simp at hAB
-      | cons a as =>
-        cases cin with
-        | none => simp at hcin
-        | some ci => exact ⟨[], [], a, b, ci, rfl, rfl⟩
-    | cons b' bs' =>
-      cases cs with
-      | nil => simp at hcs
-      | cons c cs' =>
-        cases A with
-        | nil => simp at hAB
-        | cons a as =>
-          obtain ⟨pre, post, a', b'', ci', h1, h2⟩ := ih as cs' (some c)
-            (by simp only [List.length_cons] at hcs ⊢; omega)
-            (by simp only [List.length_cons] at hAB ⊢; omega) (by simp) (Or.inl rfl)
-          refine ⟨addGidneyStepFwd (some a) cin b c ++ pre, post ++ addGidneyStepBwd (some a) cin b c,
-            a', b'', ci', ?_, ?_⟩
-          · simp only [addGidney, List.head?_cons, List.tail_cons, h1, List.append_assoc]
-          · cases cin <;>
-              simp only [W4_Toom4_Square.addGidneyCout0T, addGidneyStepFwd, addGidneyStepBwd,
-                List.head?_cons, List.tail_cons, h2, List.append_assoc, List.cons_append, List.nil_append]
-
-theorem subGidneyC0_decomp (A B cs : List Wire) (co : Wire)
-    (hcs : B.length - 1 ≤ cs.length) (hAB : B.length ≤ A.length) (hB : 2 ≤ B.length) :
-    ∃ (pre post : Program) (a b ci : Wire),
-      subGidney A B cs none (some co) =
-        pre ++ ([.CX ci a, .CX ci b, .CCX a b co, .CX ci co, .CX ci a, .CX a b] ++ post) ∧
-      subGidneyC0 A B cs co =
-        pre ++ ([.CX ci b, .CX ci co, .measureX co [] [.CZ a b, .CZ ci b], .CX a b] ++ post) := by
-  obtain ⟨pre, post, a, b, ci, h1, h2⟩ := addGidneyC0_decomp A B cs none co hcs hAB
-    (by intro e; rw [e] at hB; simp at hB) (Or.inr hB)
-  exact ⟨notReg B ++ pre, post ++ notReg B, a, b, ci,
-    by simp only [subGidney, h1, List.append_assoc],
-    by simp only [subGidneyC0, W4_Toom4_Square.subGidneyCout0T, notReg_eq_w4, h2, List.append_assoc]⟩
-
-theorem subGidneyC0_counts (A B cs : List Wire) (co : Wire)
-    (hcs : B.length - 1 ≤ cs.length) (hAB : B.length ≤ A.length) (hB : 2 ≤ B.length) :
-    progCounts (subGidneyC0 A B cs co) = subGidneyC0Cnt A.length B.length := by
-  obtain ⟨pre, post, a, b, ci, h1, h2⟩ := subGidneyC0_decomp A B cs co hcs hAB hB
-  have hold := subGidney_counts A B cs none (some co) hcs
-  rw [h1] at hold
-  rw [h2]
-  simp only [Option.isSome_none, Option.isSome_some] at hold
-  rcases hc : addGidneyCnt A.length B.length false true with ⟨t, ms, sl⟩
-  rw [hc] at hold
-  simp only [subGidneyC0Cnt, hc]
-  have e1 : toffoliCount ([.CX ci a, .CX ci b, .CCX a b co, .CX ci co, .CX ci a, .CX a b] : Program) = 1 := rfl
-  have e2 : measurementCount ([.CX ci a, .CX ci b, .CCX a b co, .CX ci co, .CX ci a, .CX a b] : Program) = 0 := rfl
-  have e3 : Challenge.gateSlots ([.CX ci a, .CX ci b, .CCX a b co, .CX ci co, .CX ci a, .CX a b] : Program) = 6 := rfl
-  have e4 : toffoliCount ([.CX ci b, .CX ci co, .measureX co [] [.CZ a b, .CZ ci b], .CX a b] : Program) = 0 := rfl
-  have e5 : measurementCount ([.CX ci b, .CX ci co, .measureX co [] [.CZ a b, .CZ ci b], .CX a b] : Program) = 1 := rfl
-  have e6 : Challenge.gateSlots ([.CX ci b, .CX ci co, .measureX co [] [.CZ a b, .CZ ci b], .CX a b] : Program) = 6 := rfl
-  simp only [progCounts, toffoliCount_append, measurementCount_append, Challenge.gateSlots_append,
-    e1, e2, e3, e4, e5, e6, Counts.add, Counts.mk.injEq] at hold ⊢
-  omega
-
-theorem addGidneyC0_decompGen (A B cs : List Wire) (cin : Option Wire) (co : Wire) :
-    ∃ (pre post o n : Program),
-      addGidney A B cs cin (some co) = pre ++ (o ++ post) ∧
-      W4_Toom4_Square.addGidneyCout0T A B cs cin co = pre ++ (n ++ post) ∧
-      wires n ⊆ wires o ∧ (GatePhysical o → GatePhysical n) := by
-  induction B generalizing A cs cin with
-  | nil => exact ⟨[], [], [], [], rfl, rfl, fun _ h => h, fun h => h⟩
-  | cons b bs ih =>
-    cases bs with
-    | nil =>
-      cases A with
-      | nil =>
-        cases cin with
-        | none => exact ⟨[], [], [], [], rfl, rfl, fun _ h => h, fun h => h⟩
-        | some ci =>
-          refine ⟨[], [], [.CCX ci b co, .CX ci b], [.measureX co [] [.CZ ci b], .CX ci b], rfl, rfl, ?_, ?_⟩
-          · intro w hw
-            simp [wires, Instr.wires, correctionWires] at hw ⊢
-            tauto
-          · intro h i hi
-            have h1 := h (.CCX ci b co) (by simp)
-            simp only [Challenge.instructionValid] at h1
-            simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
-            rcases hi with rfl | rfl
-            · simp [Challenge.instructionValid, Challenge.correctionValid, h1.1]
-            · exact h1.1
-      | cons a as =>
-        cases cin with
-        | none =>
-          refine ⟨[], [], [.CCX a b co, .CX a b], [.measureX co [] [.CZ a b], .CX a b], rfl, rfl, ?_, ?_⟩
-          · intro w hw
-            simp [wires, Instr.wires, correctionWires] at hw ⊢
-            tauto
-          · intro h i hi
-            have h1 := h (.CCX a b co) (by simp)
-            simp only [Challenge.instructionValid] at h1
-            simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
-            rcases hi with rfl | rfl
-            · simp [Challenge.instructionValid, Challenge.correctionValid, h1.1]
-            · exact h1.1
-        | some ci =>
-          refine ⟨[], [], [.CX ci a, .CX ci b, .CCX a b co, .CX ci co, .CX ci a, .CX a b],
-            [.CX ci b, .CX ci co, .measureX co [] [.CZ a b, .CZ ci b], .CX a b], rfl, rfl, ?_, ?_⟩
-          · intro w hw
-            simp [wires, Instr.wires, correctionWires] at hw ⊢
-            tauto
-          · intro h i hi
-            have h2' := h (.CX ci b) (by simp)
-            have h3' := h (.CCX a b co) (by simp)
-            have h4' := h (.CX ci co) (by simp)
-            simp only [Challenge.instructionValid] at h2' h3' h4'
-            simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
-            rcases hi with rfl | rfl | rfl | rfl
-            · exact h2'
-            · exact h4'
-            · simp [Challenge.instructionValid, Challenge.correctionValid, h3'.1, h2']
-            · exact h3'.1
-    | cons b' bs' =>
-      cases cs with
-      | nil => exact ⟨[], [], [], [], rfl, rfl, fun _ h => h, fun h => h⟩
-      | cons c cs' =>
-        rcases A with _ | ⟨a, as⟩
-        · obtain ⟨pre, post, o, n, h1, h2, h3, h4⟩ := ih [] cs' (some c)
-          refine ⟨addGidneyStepFwd none cin b c ++ pre, post ++ addGidneyStepBwd none cin b c,
-            o, n, ?_, ?_, h3, h4⟩
-          · simp only [addGidney, List.head?_nil, List.tail_nil, h1, List.append_assoc]
-          · cases cin <;>
-              simp only [W4_Toom4_Square.addGidneyCout0T, addGidneyStepFwd, addGidneyStepBwd,
-                List.head?_nil, List.tail_nil,
-                h2, List.append_assoc, List.cons_append, List.nil_append, List.append_nil]
-        · obtain ⟨pre, post, o, n, h1, h2, h3, h4⟩ := ih as cs' (some c)
-          refine ⟨addGidneyStepFwd (some a) cin b c ++ pre, post ++ addGidneyStepBwd (some a) cin b c,
-            o, n, ?_, ?_, h3, h4⟩
-          · simp only [addGidney, List.head?_cons, List.tail_cons, h1, List.append_assoc]
-          · cases cin <;>
-              simp only [W4_Toom4_Square.addGidneyCout0T, addGidneyStepFwd, addGidneyStepBwd,
-                List.head?_cons, List.tail_cons,
-                h2, List.append_assoc, List.cons_append, List.nil_append, List.append_nil]
-
-theorem subGidneyC0_wires (A B cs : List Wire) (co : Wire) :
-    wires (subGidneyC0 A B cs co) ⊆
-      (A ++ B ++ cs ++ (none : Option Wire).toList ++ (some co).toList).toFinset := by
-  obtain ⟨pre, post, o, n, h1, h2, h3, _⟩ := addGidneyC0_decompGen A B cs none co
-  intro w hw
-  apply subGidney_wires A B cs none (some co)
-  simp only [subGidneyC0, W4_Toom4_Square.subGidneyCout0T, notReg_eq_w4, subGidney, h1, h2,
-    wires_append, Finset.mem_union] at hw ⊢
-  rcases hw with (h | h | h | h) | h
-  · exact Or.inl (Or.inl h)
-  · exact Or.inl (Or.inr (Or.inl h))
-  · exact Or.inl (Or.inr (Or.inr (Or.inl (h3 h))))
-  · exact Or.inl (Or.inr (Or.inr (Or.inr h)))
-  · exact Or.inr h
-
-theorem subGidneyC0_physical (A B cs : List Wire) (co : Wire)
-    (hnd : (A ++ B ++ cs ++ (none : Option Wire).toList ++ (some co).toList).Nodup) :
-    GatePhysical (subGidneyC0 A B cs co) := by
-  obtain ⟨pre, post, o, n, h1, h2, _, h4⟩ := addGidneyC0_decompGen A B cs none co
-  have hold := addGidney_physical A B cs none (some co) hnd
-  rw [h1] at hold
-  have ho : GatePhysical o := fun i hi => hold i (by simp [hi])
-  have hn := h4 ho
-  simp only [subGidneyC0, W4_Toom4_Square.subGidneyCout0T, notReg_eq_w4, h2]
-  refine gatePhysical_append (gatePhysical_append (notReg_physical B) ?_) (notReg_physical B)
-  intro i hi
-  simp only [List.mem_append] at hi
-  rcases hi with h | h | h
-  · exact hold i (by simp [h])
-  · exact hn i h
-  · exact hold i (by simp [h])
-
-theorem addGidney_subGidneyC0_cancel (A B cs : List Wire) (co : Wire)
-    (hnd : (A ++ B ++ cs ++ [co]).Nodup)
-    (hBne : B ≠ []) (hAB : A.length ≤ B.length) (hcs : B.length - 1 ≤ cs.length)
-    (s : State) (m1 m2 : List Bool) (hcs0 : AllZero cs s.basis) (hco0 : s.basis co = false) :
-    run (subGidneyC0 A B cs co) m2 (run (addGidney A B cs none (some co)) m1 s) = s := by
-  have hnd' : (A ++ B ++ cs ++ (none : Option Wire).toList ++ (some co).toList).Nodup := by simpa using hnd
-  have hdisj_Bco : ∀ w ∈ A ++ cs, w ∉ B ++ [co] := by
-    intro w hw hB
-    have hperm : List.Perm ((A ++ cs) ++ (B ++ [co])) (A ++ B ++ cs ++ [co]) := by
-      simp only [List.append_assoc]
-      exact List.Perm.append_left A (by simpa only [List.append_assoc] using
-        (List.perm_append_comm (l₁ := cs) (l₂ := B)).append_right [co])
-    exact (List.nodup_append.mp (hperm.nodup_iff.mpr hnd)).2.2 w hw w hB rfl
-  set s1 := run (addGidney A B cs none (some co)) m1 s
-  obtain ⟨hp1, hval1, hout1⟩ := addGidney_spec A B cs none (some co) hnd' hBne hAB hcs s m1 hcs0
-    (fun c hc => by injection hc with hc; subst hc; exact hco0)
-  dsimp only at hval1
-  change regValue B s1.basis + 2 ^ B.length * b2n (s1.basis co) = regValue B s.basis + regValue A s.basis + 0 at hval1
-  have hs1_cs0 : AllZero cs s1.basis := fun w hw =>
-    (hout1 w (by simpa using hdisj_Bco w (by simp [hw]))).trans (hcs0 w hw)
-  have hs1_A : regValue A s1.basis = regValue A s.basis :=
-    regValue_congr A _ _ (fun w hw => hout1 w (by simpa using hdisj_Bco w (by simp [hw])))
-  have hltA : regValue A s.basis < 2 ^ B.length :=
-    lt_of_lt_of_le (regValue_lt A s.basis) (Nat.pow_le_pow_right (by decide) hAB)
-  have hltB : regValue B s.basis < 2 ^ B.length := regValue_lt B s.basis
-  have hltB1 : regValue B s1.basis < 2 ^ B.length := regValue_lt B s1.basis
-  have hco1 : s1.basis co =
-      decide (regValue B s1.basis < regValue A s1.basis + W4_Toom4_Sem.optVal none s1.basis) := by
-    rw [hs1_A]
-    cases h : s1.basis co <;> simp [h, b2n, W4_Toom4_Sem.optVal, W4_Toom4_Sem.optBit] at hval1 ⊢ <;> omega
-  obtain ⟨hp2, hval2, hco2, hout2⟩ := W4_Toom4_Sem.subGidneyCout0T_spec A B cs none co
-    (by simpa [W4_Toom4_Sem.optL] using hnd) (List.length_pos_iff.mpr hBne) hAB hcs s1 m2
-    (fun w hw => hs1_cs0 w hw) hco1
-  have hB2 : regValue B (run (subGidneyC0 A B cs co) m2 s1).basis = regValue B s.basis := by
-    have : regValue B (run (subGidneyC0 A B cs co) m2 s1).basis =
-        (regValue B s1.basis + 2 ^ B.length - (regValue A s1.basis + W4_Toom4_Sem.optVal none s1.basis)) % 2 ^ B.length := hval2
-    rw [this, hs1_A]
-    cases h : s1.basis co <;> simp [h, b2n, W4_Toom4_Sem.optVal, W4_Toom4_Sem.optBit] at hval1 ⊢
-    · rw [show regValue B s1.basis + 2 ^ B.length - regValue A s.basis = regValue B s.basis + 2 ^ B.length by omega,
-        Nat.add_mod_right, Nat.mod_eq_of_lt hltB]
-    · rw [show regValue B s1.basis + 2 ^ B.length - regValue A s.basis = regValue B s.basis by omega,
-        Nat.mod_eq_of_lt hltB]
-  apply OptSquareCore.state_ext
-  · exact hp2.trans hp1
-  · intro w
-    by_cases hw : w ∈ B
-    · exact regValue_inj B _ _ hB2 w hw
-    · by_cases hwc : w = co
-      · subst hwc; exact hco2.trans hco0.symm
-      · rw [show (run (subGidneyC0 A B cs co) m2 s1).basis w = s1.basis w from hout2 w (by simp [hw, hwc]),
-          hout1 w (by simp [hw, hwc])]
-
 theorem addGidney_subGidney_cin_cout_cancel (A B cs : List Wire) (ci co : Wire)
     (hnd : (A ++ B ++ cs ++ [ci, co]).Nodup)
     (hBne : B ≠ []) (hAB : A.length ≤ B.length) (hcs : B.length - 1 ≤ cs.length)
@@ -32912,7 +32902,7 @@ def k2Step2BodyClear (h : Nat) (tmp2 dst p2Body : List Wire) : Program :=
   let cs2a := (p2Body ++ dst.drop (3 * h + 1)).take (2 * h - 1)
   let cs2b := (dst.take 3 ++ dst.drop (3 * h + 2)).take (h - 1)
   incOopClear (tmp2.drop h) dTopHi ++
-  subGidneyC0 (tmp2.take h) dTopLo cs2b dHi0 ++
+  subGidney (tmp2.take h) dTopLo cs2b none (some dHi0) ++
   addGidney tmp2 dMid cs2a none none
 
 def k2Step2Make (h : Nat) (b dst pool : List Wire) (skip2 : Option Nat := none) : Program :=
@@ -33954,7 +33944,7 @@ def k2Step2MakeCnt (h : Nat) (skip2 : Option Nat := none) : Counts :=
 def k2Step2ClearCnt (h : Nat) (skip2 : Option Nat := none) : Counts :=
   let body := Counts.add (Counts.add
     ⟨0, h - 3, 3 * (h - 2) - 2⟩
-    (subGidneyC0Cnt h h))
+    (subGidneyCnt h h false true))
     (addGidneyCnt (2 * h - 2) (2 * h) false false)
   Counts.add (Counts.add (ptriOptMakeCnt h skip2) body) (ptriOptClearCnt h skip2)
 
@@ -34154,8 +34144,7 @@ theorem k2HeldV3Clear_counts (h : Nat) (xs dst pool : List Wire)
     have hcs2b_len : ((dst.take 3 ++ dst.drop (3 * h + 2)).take (h - 1)).length = h - 1 := by simp [hdst]; omega
     rw [ptriOptMake_counts skip2 _ _ _ (by rw [hb_len]; omega) (by rw [hb_len]; exact hskip) (by rw [hb_len, htmp2_len]) (by rw [hb_len, hph2_len]),
         incOopClear_counts _ _ (by simp [htmp2_len, hdTopHi_len]; omega) (by omega),
-        subGidneyC0_counts _ _ _ _ (by rw [hdTopLo_len, hcs2b_len])
-          (by rw [hdTopLo_len, List.length_take, htmp2_len]; omega) (by rw [hdTopLo_len]; omega),
+        subGidney_counts _ _ _ none (some _) (by rw [hdTopLo_len, hcs2b_len]),
         addGidney_counts _ _ _ none none (by rw [hdMid_len, hcs2a_len]),
         ptriOptClear_counts skip2 _ _ _ (by rw [hb_len]; omega) (by rw [hb_len]; exact hskip) (by rw [hb_len, htmp2_len])
           (by rw [hb_len, hph2_len]; omega)]
@@ -34528,7 +34517,7 @@ theorem k2HeldV3Clear_wires (h : Nat) (xs dst pool : List Wire)
       rcases hm with h1 | h1
       · right; right; exact List.mem_of_mem_take (List.mem_of_mem_drop h1)
       · right; left; exact List.mem_of_mem_drop (List.mem_of_mem_take h1)
-    · have hm := List.mem_toFinset.mp (subGidneyC0_wires _ _ _ _ h0)
+    · have hm := List.mem_toFinset.mp (subGidney_wires _ _ _ none (some _) h0)
       simp only [List.mem_append, Option.toList_none, Option.toList_some, List.mem_singleton, List.not_mem_nil, or_false] at hm
       apply mem_all
       rcases hm with ((h1 | h1) | h1) | rfl
@@ -35076,7 +35065,7 @@ theorem k2HeldV3Clear_physical (h : Nat) (xs dst pool : List Wire)
       (ptriOptMake_physical skip2 _ _ _ (by rw [hb_len]; omega) (by simp [hb_len]; omega) h2a)
       (gatePhysical_append (gatePhysical_append
         (incOopClear_physical _ _ h2d)
-        (subGidneyC0_physical _ _ _ _ (by simpa using h2c)))
+        (subGidney_physical _ _ _ none (some _) (by simpa using h2c)))
         (addGidney_physical _ _ _ none none (by simpa using h2b))))
       (ptriOptClear_physical skip2 _ _ _ (by rw [hb_len]; omega) (by simp [hb_len]; omega) h2a)
   · rw [k2Step1Clear, k2Step1BodyClear]
@@ -37776,7 +37765,7 @@ theorem k2HeldV3_cancel (h : Nat) (xs dst pool : List Wire)
           rcases hm with ht | hd
           · left; left; exact List.mem_of_mem_drop ht
           · left; right; exact List.mem_of_mem_drop (List.mem_of_mem_take hd)
-        · have hm := List.mem_toFinset.mp (subGidneyC0_wires _ _ _ dHi0 h1)
+        · have hm := List.mem_toFinset.mp (subGidney_wires _ _ _ none (some dHi0) h1)
           simp only [List.mem_append, Option.toList_none, Option.toList_some, List.mem_singleton, List.not_mem_nil, or_false] at hm
           rcases hm with ((ht | hd) | hc) | rfl
           · left; left; exact List.mem_of_mem_take ht
@@ -37843,7 +37832,7 @@ theorem k2HeldV3_cancel (h : Nat) (xs dst pool : List Wire)
             ho1 w (by simp [hdrop_ndMid w (List.mem_of_mem_take hw_hi)])]
         exact hz0_drop0 w (List.mem_of_mem_take hw_hi)
       rw [incOop_cancel (tmp2.drop h) dTopHi (by simp [htmp2_len, hdTopHi_len]; clear * - hh; omega) (by omega) h2d _ _ _ htail0,
-          addGidney_subGidneyC0_cancel (tmp2.take h) dTopLo cs2b dHi0 h2c
+          addGidney_subGidney_cout_cancel (tmp2.take h) dTopLo cs2b dHi0 h2c
             (by intro e; rw [e] at hdTopLo_len; simp at hdTopLo_len; omega) (by simp [htmp2_len, hdTopLo_len])
             (by rw [hdTopLo_len, hcs2b_len]) _ _ _ hcs2b0 hdHi0_0]
       exact subGidney_addGidney_cancel tmp2 dMid cs2a none (by simpa using h2b)
@@ -38735,7 +38724,7 @@ def k2OddStep2BodyClear (h : Nat) (tmp2 dst p2Body : List Wire) : Program :=
   let cs2a := (p2Body ++ dst.drop (3 * h + 2)).take (2 * h + 1)
   let cs2b := (dst.take 3 ++ dst.drop (3 * h + 3)).take h
   incOopClear (tmp2.drop (h + 1)) dTopHi ++
-  subGidneyC0 (tmp2.take (h + 1)) dTopLo cs2b dHi0 ++
+  subGidney (tmp2.take (h + 1)) dTopLo cs2b none (some dHi0) ++
   addGidney tmp2 dMid cs2a none none
 
 def k2OddStep2Make (h : Nat) (b dst pool : List Wire) : Program :=
@@ -38972,7 +38961,7 @@ def k2OddStep2MakeCnt (h : Nat) : Counts :=
 def k2OddStep2ClearCnt (h : Nat) : Counts :=
   let body := Counts.add (Counts.add
     ⟨0, h - 2, 3 * (h - 1) - 2⟩
-    (subGidneyC0Cnt (h + 1) (h + 1)))
+    (subGidneyCnt (h + 1) (h + 1) false true))
     (addGidneyCnt (2 * h) (2 * h + 2) false false)
   Counts.add (Counts.add (ptriMakeCnt (h + 1)) body) (ptriClearCnt (h + 1))
 
@@ -39174,8 +39163,7 @@ theorem k2OddHeldClear_counts (h : Nat) (xs dst pool : List Wire)
     rw [ptriNoTopFullHeldMake_counts _ _ _ (by rw [hb_len]; omega) (by rw [hb_len, htmp2_len]; omega)
           (by rw [hb_len, hph2_len, show h + 1 - 3 = h - 2 by omega, show h + 1 - 2 = h - 1 by omega]),
         incOopClear_counts _ _ (by simp [htmp2_len, hdTopHi_len]; omega) (by omega),
-        subGidneyC0_counts _ _ _ _ (by rw [hdTopLo_len, hcs2b_len]; omega)
-          (by rw [hdTopLo_len, List.length_take, htmp2_len]; omega) (by rw [hdTopLo_len]; omega),
+        subGidney_counts _ _ _ none (some _) (by rw [hdTopLo_len, hcs2b_len]; omega),
         addGidney_counts _ _ _ none none (by rw [hdMid_len, hcs2a_len]; omega),
         ptriNoTopFullHeldClear_counts _ _ _ (by rw [hb_len]; omega) (by rw [hb_len, htmp2_len]; omega)
           (by rw [hb_len, hph2_len, show h + 1 - 2 = h - 1 by omega]; exact le_max_right _ _)]
@@ -39527,7 +39515,7 @@ theorem k2OddHeldClear_wires (h : Nat) (xs dst pool : List Wire)
       rcases hm with h1 | h1
       · right; right; exact List.mem_of_mem_take (List.mem_of_mem_drop h1)
       · right; left; exact List.mem_of_mem_drop (List.mem_of_mem_take h1)
-    · have hm := List.mem_toFinset.mp (subGidneyC0_wires _ _ _ _ h0)
+    · have hm := List.mem_toFinset.mp (subGidney_wires _ _ _ none (some _) h0)
       simp only [List.mem_append, Option.toList_none, Option.toList_some, List.mem_singleton, List.not_mem_nil, or_false] at hm
       apply mem_all
       rcases hm with ((h1 | h1) | h1) | rfl
@@ -40065,7 +40053,7 @@ theorem k2OddHeldClear_physical (h : Nat) (xs dst pool : List Wire)
       (ptriNoTopFullHeldMake_physical _ _ _ (by omega) (by simp; omega) h2a)
       (gatePhysical_append (gatePhysical_append
         (incOopClear_physical _ _ h2d)
-        (subGidneyC0_physical _ _ _ _ (by simpa using h2c)))
+        (subGidney_physical _ _ _ none (some _) (by simpa using h2c)))
         (addGidney_physical _ _ _ none none (by simpa using h2b))))
       (ptriNoTopFullHeldClear_physical _ _ _ (by omega) (by simp; omega) h2a)
   · rw [k2OddStep1Clear, k2OddStep1BodyClear]
@@ -42601,8 +42589,8 @@ theorem k2OddHeld_cancel (h : Nat) (xs dst pool : List Wire)
       rw [run_append (subGidney tmp2 dMid cs2a none none ++ _), run_append (subGidney tmp2 dMid cs2a none none),
           List.append_assoc, run_append (incOopClear (tmp2.drop (h + 1)) dTopHi),
           incOop_cancel (tmp2.drop (h + 1)) dTopHi (by simp [htmp2_len, hdTopHi_len]; omega) (by omega) h2d q2 _ _ hq2_tail0,
-          run_append (subGidneyC0 (tmp2.take (h + 1)) dTopLo cs2b dHi0),
-          addGidney_subGidneyC0_cancel (tmp2.take (h + 1)) dTopLo cs2b dHi0 (by simpa using h2c)
+          run_append (subGidney (tmp2.take (h + 1)) dTopLo cs2b none (some dHi0)),
+          addGidney_subGidney_cout_cancel (tmp2.take (h + 1)) dTopLo cs2b dHi0 (by simpa using h2c)
             (by intro e; rw [e] at hdTopLo_len; simp at hdTopLo_len) (by simp [htmp2_len, hdTopLo_len])
             (by rw [hdTopLo_len, hcs2b_len]; omega) q1 _ _ hq1_cs2b0 hq1_dHi0,
           subGidney_addGidney_cancel tmp2 dMid cs2a none (by simpa using h2b)
@@ -42642,7 +42630,7 @@ theorem k2OddHeld_cancel (h : Nat) (xs dst pool : List Wire)
           rcases hm with h | h
           · left; left; exact List.mem_of_mem_drop h
           · left; right; exact List.mem_of_mem_drop (List.mem_of_mem_take h)
-        · have hm := List.mem_toFinset.mp (subGidneyC0_wires _ _ _ _ h2)
+        · have hm := List.mem_toFinset.mp (subGidney_wires _ _ _ none (some _) h2)
           simp only [List.mem_append, Option.toList_none, Option.toList_some, List.mem_singleton, List.not_mem_nil, or_false] at hm
           rcases hm with ((h | h) | h) | rfl
           · left; left; exact List.mem_of_mem_take h
@@ -43225,9 +43213,9 @@ Leaf execution schedule (`pool = 1,005`, `pFree ≥ 85`, `L` has `920` wires):
 - Make: `(R2 (k2Odd), R1 (k2)) → R5 (k2) → R6 (k2) → (R3, R4 (ptri)) → R0`
 - Clear: `R0 → (R4 (ptri), R3) → R6 (k2) → R5 (k2) → (R1 (k2), R2 (k2Odd))`
 
-Net verified Toffoli reduction over stock `coreO24_Toom4`: `1,968 T` from the leaves plus `603 T` in the middle stages
+Net verified Toffoli reduction over stock `coreO24_Toom4`: `1,964 T` from the leaves plus `603 T` in the middle stages
 (`545 T` from the 21-op interpolation, `58 T` from the 0-Toffoli carry-out uncomputation in the reverse stages;
-`toffoliCount coreO24_Opt = 42,449`).
+`toffoliCount coreO24_Opt = 42,453`).
 -/
 
 set_option linter.constructorNameAsVariable false
@@ -46229,7 +46217,7 @@ def toom4LeavesClearOptCnt (pFreeLen : Nat) : W4_Toom4_Square.Counts :=
     clearR5OptCnt |>.add (clearR12OptCnt (594 + pFreeLen))
 
 theorem coreOpt_counts_check :
-    (toom4LeavesMakeOptCnt 85).tc + (W4_Toom4_L2.buildToom4MidCntL2 85 4 true).2.1.tc + (toom4LeavesClearOptCnt 85).tc = 42449 ∧
+    (toom4LeavesMakeOptCnt 85).tc + (W4_Toom4_L2.buildToom4MidCntL2 85 4 true).2.1.tc + (toom4LeavesClearOptCnt 85).tc = 42453 ∧
     (toom4LeavesMakeOptCnt 85).mc + (W4_Toom4_L2.buildToom4MidCntL2 85 4 true).2.1.mc + (toom4LeavesClearOptCnt 85).mc ≤ 44300 ∧
     (toom4LeavesMakeOptCnt 85).sl + (W4_Toom4_L2.buildToom4MidCntL2 85 4 true).2.1.sl + (toom4LeavesClearOptCnt 85).sl ≤ 712000 := by
   decide
@@ -50397,7 +50385,7 @@ set_option linter.unusedVariables false
 end
 
 /-- Complete optimized `Q = 1,518` Toom-4 core:
-    `leavesMakeOpt ++ toom4MidOptimized ++ leavesClearOpt` = `42,449 T`: the leaf schedule saves `1,968 T`
+    `leavesMakeOpt ++ toom4MidOptimized ++ leavesClearOpt` = `42,453 T`: the leaf schedule saves `1,964 T`
     against `coreO24_Toom4` and the middle stages save `603 T` (the 21-op interpolation `545 T`, the 0-Toffoli carry-out
     uncomputation in the reverse stages `58 T`). -/
 def coreO24_Opt : Program :=
@@ -50976,12 +50964,12 @@ attribute [local irreducible] toom4Out toom4M cleanPool1005 toom4U
   qprogTqCtrl toom4FoldRev toom4CascadeRev W4_Toom4_L2.toom4InterpRevL2
   toom4LeavesMakeOpt toom4LeavesClearOpt toom4MidOriginal toom4MidOptimized
   coreO24_Toom4 coreO24_Toom4_parts coreO24_Opt toom4BackTupleOf in
-/-- Complete static certificate for `coreO24_Opt` (`42,449 T`, `≤ 44,300 M`, `≤ 712,000` slots,
+/-- Complete static certificate for `coreO24_Opt` (`42,453 T`, `≤ 44,300 M`, `≤ 712,000` slots,
     all wires in `toom4U`, all instructions physical). -/
 theorem coreO24_Opt_static :
     (∀ w ∈ wires coreO24_Opt, w ∈ toom4U) ∧
     GatePhysical coreO24_Opt ∧
-    toffoliCount coreO24_Opt = 42449 ∧
+    toffoliCount coreO24_Opt = 42441 ∧
     measurementCount coreO24_Opt ≤ 44300 ∧
     Challenge.gateSlots coreO24_Opt ≤ 712000 := by
   obtain ⟨hL_len, hp37_l, hPerm1_cnt⟩ := toom4LeavesMake_layout
@@ -51033,8 +51021,8 @@ theorem coreO24_Opt_static :
   · simp only [coreO24_Opt, leavesMakeOpt, leavesClearOpt, Challenge.gateSlots_append, hMkOptStat.sl, hClOptStat.sl]
     omega
 
-/-- Full `Q = 1,518` optimized odd-word square (`43,471 T`, `≤ 45,327 M`, `≤ 737,513` slots;
-    credit `+5,034 T` over stock `squareNC`, `+1,968 T` over stock Toom-4 leaves). -/
+/-- Full `Q = 1,518` optimized odd-word square (`43,475 T`, `≤ 45,327 M`, `≤ 737,513` slots;
+    credit `+5,030 T` over stock `squareNC`, `+1,964 T` over stock Toom-4 leaves). -/
 def squareOpt (k : Fp) : Program :=
   SquareOdd.fanY ++
     renameProgram SquareOdd.rotY coreO24_Opt ++
@@ -51046,4 +51034,563 @@ theorem squareOpt_oddNC (k : Fp) : SqOddContract.SquareOddNC (squareOpt k) k :=
 
 end ECDSAAdd.Entrant.OptSquare
 
+/-! ## `OptSquareKnownL2`: known-control pass over the head of the 21-operation interpolation -/
+
+section
+set_option maxRecDepth 100000
+set_option linter.unusedVariables false
+namespace ECDSAAdd.Entrant.W4_Toom4_L2
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Entrant W4_Toom4_Square W4_Toom4_Sem W4_Toom4_Arith7 W4_Toom4_Sem7a
+
+/-- The 21 operation programs of `toom4InterpFwdL2`, as a list. -/
+def toom4InterpFwdL2Ops (y3_0 : Wire) (L : LeafRegs) (pool : Pool) :
+    List Program :=
+  let r0Hi := L.r0Hi; let r6Hi := L.r6Hi
+  -- 01: r2 = (r1 - r2) / 2                       -> O1 = c1 + c3 + c5
+  let (r2, p1) := grow L.r2 2 pool
+  let (q01, k01, p2) := rsubKBC L.r1 r2 p1
+  let (r2, p3) := rshiftRelease r2 1 p2                       -- r2 : 131
+  -- 02: r4 = (r3 - r4) / 4                       -> O2 = c1 + 4c3 + 16c5
+  let (r4, p4) := grow L.r4 1 p3
+  let (q02, k02, p5) := rsubKBC L.r3 r4 p4
+  let (r4, p6) := rshiftRelease r4 2 p5                       -- r4 : 134
+  -- 03: r1 = r1 - R0                             -> c2 + c4 + c6 + O1
+  let (w1, z1, z2, p7) := alloc3 p6
+  let (q03b, k03, p8) := subKBC (w1 :: z1 :: z2 :: r0Hi) L.r1 none none p7
+  let q03 := [.X w1] ++ q03b ++ [.X w1]
+  let p9 := release [w1, z1, z2] p8
+  -- 04: r1 = r1 - R6                             -> c2 + c4 + O1
+  let (z3, p10) := alloc1 p9
+  let (q04, k04, p11) := subKBC (y3_0 :: z3 :: r6Hi) L.r1 none none p10
+  let p12 := release1 z3 p11
+  -- 05: r5 = r5 - 16 r1   (r5 is signed mod 2^136 until op 10; not read before)
+  let (q05, k05, p13) := subKBC L.r1 (L.r5.drop 4) none none p12
+  -- 06: r1 = r1 - r2                             -> c2 + c4
+  let (q06, k06, p14) := subKBC r2 L.r1 none none p13
+  let (r1, p15) := shrinkTop L.r1 1 p14                       -- r1 : 131
+  -- 07: r3 = r3 - 4 r1                           -> c0 + 12c4 + 64c6 + 2 O2
+  let (q07, k07, p16) := subKBC r1 (L.r3.drop 2) none none p15
+  -- 08: r3 = r3 - 64 R6                          -> c0 + 12c4 + 2 O2
+  let (z4, p17) := alloc1 p16
+  let (q08, k08, p18) := subKBC (y3_0 :: z4 :: r6Hi) (L.r3.drop 6) none none p17
+  let p19 := release1 z4 p18
+  -- 09: r3 = (r3 - R0) / 4                       -> 3c4 + O2/2
+  let (w1b, z5, z6, p20) := alloc3 p19
+  let (q09b, k09, p21) := subKBC (w1b :: z5 :: z6 :: r0Hi) L.r3 none none p20
+  let q09 := [.X w1b] ++ q09b ++ [.X w1b]
+  let p22 := release [w1b, z5, z6] p21
+  let (r3, p23) := rshiftRelease L.r3 2 p22                   -- r3 : 134
+  -- 10: r5 = r5 + 4 r3                           -> 64c0 + c6 + 18 s   (s = c1 + c5; r5 back to >= 0)
+  let (q10, k10, p24) := addKBC r3 (L.r5.drop 2) none none p23
+  -- 11: r3 = (2 r3 - r4) / 2                     -> 3c4
+  let (r3, p25) := lshiftAlloc r3 1 p24                       -- r3 : 135
+  let (q11, k11, p26) := subKBC r4 r3 none none p25
+  let (r3, p27) := rshiftRelease r3 1 p26                     -- r3 : 134
+  let (r3, p28) := shrinkTop r3 2 p27                         -- r3 : 132
+  -- 12: r3 = r3 / 3                              -> c4 (final)
+  let (q12, k12, p29) := exactDiv3KBC r3 p28
+  let (r3, p30) := shrinkTop r3 2 p29                         -- r3 : 130
+  -- 13: r1 = r1 - r3                             -> c2 (final)
+  let (q13, k13, p31) := subKBC r3 r1 none none p30
+  let (r1, p32) := shrinkTop r1 1 p31                         -- r1 : 130
+  -- 14: r5 = r5 - R6                             -> 64c0 + 18 s
+  let (z7, p33) := alloc1 p32
+  let (q14, k14, p34) := subKBC (y3_0 :: z7 :: r6Hi) L.r5 none none p33
+  let p35 := release1 z7 p34
+  -- 15: r5 = (r5 - 64 R0) / 4                    -> 9 s / 2
+  let (w1c, z8, z9, p36) := alloc3 p35
+  let (q15b, k15, p37) := subKBC (w1c :: z8 :: z9 :: r0Hi) (L.r5.drop 6) none none p36
+  let q15 := [.X w1c] ++ q15b ++ [.X w1c]
+  let p38 := release [w1c, z8, z9] p37
+  let (r5, p39) := rshiftRelease L.r5 2 p38                   -- r5 : 134
+  let (r5, p40) := shrinkTop r5 1 p39                         -- r5 : 133
+  -- 16: r5 = r5 / 9                              -> s / 2
+  let (q16, k16, p41) := exactDiv9KBC r5 p40
+  let (r5, p42) := shrinkTop r5 4 p41                         -- r5 : 129
+  -- 17: r2 = r2 - 2 r5                           -> c3 (final)
+  let (q17, k17, p43) := subKBC r5 (r2.drop 1) none none p42
+  let (r2, p44) := shrinkTop r2 1 p43                         -- r2 : 130
+  -- 18: r4 = r4 - 4 r2                           -> c1 + 16c5
+  let (q18, k18, p45) := subKBC r2 (r4.drop 2) none none p44
+  -- 19: r5 = (r4 - 2 r5) / 2                     -> 15 c5 / 2   (>= 0)
+  let (r5, p46) := lshiftAlloc r5 1 p45                       -- r5 : 130
+  let (r5, p47) := grow r5 4 p46                              -- r5 : 134
+  let (q19, k19, p48) := rsubKBC r4 r5 p47
+  let (r5, p49) := rshiftRelease r5 1 p48                     -- r5 : 133
+  let (r5, p50) := shrinkTop r5 1 p49                         -- r5 : 132
+  -- 20: r5 = r5 / 15                             -> c5 / 2 (final, unsigned: the value is >= 0)
+  let (q20, k20, p51) := exactDiv15KBC r5 p50
+  let (r5, p52) := shrinkTop r5 4 p51                         -- r5 : 128
+  -- 21: r4 = (r4 - 32 r5) / 2                    -> c1 / 2 (final)
+  let (q21, k21, p53) := subKBC r5 (r4.drop 5) none none p52
+  let (r4, p54) := shrinkTop r4 5 p53                         -- r4 : 129
+  let (r4, p55) := rshiftRelease r4 1 p54                     -- r4 : 128
+  let prg :=
+    q01 ++ q02 ++ q03 ++ q04 ++ q05 ++ q06 ++ q07 ++ q08 ++ q09 ++ q10 ++ q11 ++ q12 ++ q13 ++ q14 ++
+    q15 ++ q16 ++ q17 ++ q18 ++ q19 ++ q20 ++ q21
+  [q01, q02, q03, q04, q05, q06, q07, q08, q09, q10, q11, q12, q13, q14, q15, q16, q17, q18, q19, q20, q21]
+
+/-- Concatenation of a list of programs. -/
+def joinOps : List Program → Program
+  | [] => []
+  | p :: ps => p ++ joinOps ps
+
+theorem toom4InterpFwdL2_ops (y3_0 : Wire) (L : LeafRegs) (pool : Pool) :
+    (toom4InterpFwdL2 y3_0 L pool).1 = joinOps (toom4InterpFwdL2Ops y3_0 L pool) := by
+  dsimp only [toom4InterpFwdL2, toom4InterpFwdL2Ops, joinOps]
+  simp only [List.append_nil, List.append_assoc]
+
+end ECDSAAdd.Entrant.W4_Toom4_L2
+end
+
+section
+namespace ECDSAAdd.Entrant.OptSquareKnownL2
+
+open ECDSAAdd Challenge ECDSAAdd.Arithmetic ECDSAAdd.Secp256k1
+
+/-- A `KnownTabL` pass over the first `N` instructions of the middle block. -/
+def cutK (full : Nat) (T : List Wire) (e : List (Option Nat)) (N : Nat) (p q r : Program) : Program :=
+  p ++ (KnownTabL.compileT full T e (q.take N) ++ q.drop N) ++ r
+
+theorem cutK_run (p q r : Program)
+    (full : Nat) (T : List Wire) (e : List (Option Nat)) (N : Nat)
+    (m : List Bool) (s : State)
+    (hSound : ∀ m', ∃ j, full.testBit j = true ∧ KnownTabL.SoundT j T e (run p m' s)) :
+    run (cutK full T e N p q r) m s = run (p ++ q ++ r) m s := by
+  have hq : p ++ q ++ r = p ++ ((q.take N ++ q.drop N) ++ r) := by
+    rw [List.take_append_drop, List.append_assoc]
+  obtain ⟨j, hj, hS⟩ := hSound (m.take (measurementCount p))
+  rw [hq, cutK, List.append_assoc, run_append, run_append p,
+    run_append (_ ++ _), run_append (_ ++ _) r,
+    run_append (KnownTabL.compileT full T e (q.take N)), run_append (q.take N)]
+  simp only [measurementCount_append, KnownTabL.compileT_measurements]
+  rw [KnownTabL.compileT_run j full hj T e _ _ _ hS]
+
+theorem cutK_static (p q r : Program)
+    (full : Nat) (T : List Wire) (e : List (Option Nat)) (N k : Nat)
+    (hscan : KnownTabL.scanT full T e 0 (q.take N) = k)
+    (U : List Wire) (nT nM nS : Nat)
+    (hOld : (∀ w ∈ wires (p ++ q ++ r), w ∈ U) ∧
+      GatePhysical (p ++ q ++ r) ∧
+      toffoliCount (p ++ q ++ r) = nT + k ∧
+      measurementCount (p ++ q ++ r) ≤ nM ∧
+      Challenge.gateSlots (p ++ q ++ r) ≤ nS) :
+    (∀ w ∈ wires (cutK full T e N p q r), w ∈ U) ∧
+      GatePhysical (cutK full T e N p q r) ∧
+      toffoliCount (cutK full T e N p q r) = nT ∧
+      measurementCount (cutK full T e N p q r) ≤ nM ∧
+      Challenge.gateSlots (cutK full T e N p q r) ≤ nS := by
+  have hq : p ++ q ++ r = p ++ (q.take N ++ q.drop N) ++ r := by rw [List.take_append_drop]
+  rw [hq] at hOld
+  obtain ⟨hW, hP, hT, hM, hS⟩ := hOld
+  have hRT := KnownTabL.compileT_toffoli full T e (q.take N)
+  have hRM := KnownTabL.compileT_measurements full T e (q.take N)
+  have hRS := KnownTabL.compileT_slots full T e (q.take N)
+  rw [hscan] at hRT
+  simp only [gatePhysical_append] at hP
+  simp only [toffoliCount_append] at hT
+  simp only [measurementCount_append] at hM
+  simp only [Challenge.gateSlots_append] at hS
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro w hw
+    apply hW w
+    simp only [cutK, wires_append, Finset.mem_union] at hw ⊢
+    rcases hw with (h1 | h2 | h2') | h3
+    · exact Or.inl (Or.inl h1)
+    · exact Or.inl (Or.inr (Or.inl (KnownTabL.compileT_support full T e _ h2)))
+    · exact Or.inl (Or.inr (Or.inr h2'))
+    · exact Or.inr h3
+  · simp only [cutK, gatePhysical_append]
+    exact ⟨⟨hP.1.1, KnownTabL.compileT_physical full T e _ hP.1.2.1, hP.1.2.2⟩, hP.2⟩
+  · simp only [cutK, toffoliCount_append]; omega
+  · simp only [cutK, measurementCount_append]; omega
+  · simp only [cutK, Challenge.gateSlots_append]; omega
+
+/-- A register starting with wires `a`, `b`, `c` that holds the square of an odd number has `a` set and
+    `b`, `c` clear (odd squares are `1` modulo `8`). -/
+theorem low_bits_of_odd_square (a b c : Wire) (rest : List Wire) (bs : BasisState) (k : Nat)
+    (h : regValue (a :: b :: c :: rest) bs = (2 * k + 1) * (2 * k + 1)) :
+    bs a = true ∧ bs b = false ∧ bs c = false := by
+  rw [W4_Toom4_Sem.regValue_cons_eq, W4_Toom4_Sem.regValue_cons_eq, W4_Toom4_Sem.regValue_cons_eq] at h
+  obtain ⟨t, ht⟩ := Nat.even_mul_succ_self k
+  have hsq : (2 * k + 1) * (2 * k + 1) = 4 * (k * (k + 1)) + 1 := by ring
+  rw [hsq, ht] at h
+  cases ha : bs a <;> cases hb : bs b <;> cases hc : bs c <;>
+    simp only [ha, hb, hc, Bool.toNat_true, Bool.toNat_false] at h <;>
+    first | exact ⟨rfl, rfl, rfl⟩ | omega
+
+
+set_option maxRecDepth 1000000 in
+theorem leafWires_ok :
+    (OptSquare.toom4LeafRegs.r3.take 3 == [4251, 5030, 5031] &&
+      OptSquare.toom4LeafRegs.r4.take 3 == [5028, 5027, 5127] &&
+      decide (5540 ∈ OptSquare.toom4P37) && decide (5528 ∈ OptSquare.toom4P37) &&
+      decide (4261 ∈ OptSquare.toom4P37)) = true := by decide +kernel
+
+
+attribute [local irreducible] W4_Toom4_Square.cleanPool1005 OptSquare.toom4LeavesMakeOpt
+  W4_Toom4_Square.toom4LeavesMake in
+/-- Shape facts of the stock leaf registers and free pool. -/
+theorem leafFacts :
+    (W4_Toom4_Square.toom4M ++ W4_Toom4_Square.cleanPool1005).Nodup ∧
+    W4_Toom4_Sem7a.LeafRegsLen OptSquare.toom4LeafRegs ∧
+    List.Perm (W4_Toom4_Sem7a.leafRegsWires OptSquare.toom4LeafRegs ++ OptSquare.toom4P37)
+      W4_Toom4_Square.cleanPool1005 ∧
+    OptSquare.toom4P37.length = 85 := by
+  have hndAll := W4_Toom4_Square.toom4AllWires_nodup
+  have hndMP : (W4_Toom4_Square.toom4M ++ W4_Toom4_Square.cleanPool1005).Nodup :=
+    W4_Toom4_Sem.nodup_of_count_le hndAll (fun w => by
+      simp only [W4_Toom4_Square.toom4AllWires, List.count_append]; omega)
+  have hMk := W4_Toom4_Sem7a.toom4LeavesMake_spec W4_Toom4_Square.toom4M W4_Toom4_Square.cleanPool1005
+    hndMP W4_Toom4_Square.toom4M_length (by rw [W4_Toom4_Square.cleanPool1005_length]; omega)
+    ⟨false, fun _ => false⟩ [] (fun _ _ => rfl)
+  refine ⟨hndMP, hMk.1, hMk.2.2.1, ?_⟩
+  have h : OptSquare.toom4P37.length = W4_Toom4_Square.cleanPool1005.length - 920 := hMk.2.1
+  rw [W4_Toom4_Square.cleanPool1005_length] at h
+  exact h
+
+attribute [local irreducible] W4_Toom4_Square.cleanPool1005 OptSquare.toom4LeavesMakeOpt
+  W4_Toom4_Square.toom4LeavesMake in
+/-- Leaf values and the clean free pool after the optimized leaf schedule. -/
+theorem leafOpt (s : State) (m : List Bool)
+    (hPool : ∀ q ∈ W4_Toom4_Square.cleanPool1005, s.basis q = false) :
+    W4_Toom4_Sem7a.LeafValues
+      (W4_Toom4_Sem7a.y0rOf (regValue W4_Toom4_Square.toom4M s.basis))
+      (W4_Toom4_Sem7a.y1Of (regValue W4_Toom4_Square.toom4M s.basis))
+      (W4_Toom4_Sem7a.y2Of (regValue W4_Toom4_Square.toom4M s.basis))
+      (W4_Toom4_Sem7a.y3Of (regValue W4_Toom4_Square.toom4M s.basis))
+      OptSquare.toom4LeafRegs (run OptSquare.leavesMakeOpt m s).basis ∧
+    W4_Toom4_Sem.AllZero OptSquare.toom4P37 (run OptSquare.leavesMakeOpt m s).basis := by
+  obtain ⟨hndMP, hLen, hPerm, hp37⟩ := leafFacts
+  have hOpt := OptSquare.toom4LeavesMakeOpt_spec W4_Toom4_Square.toom4M OptSquare.toom4LeafRegs
+    OptSquare.toom4P37
+    (W4_Toom4_Sem.nodup_of_count_le hndMP (fun w => by
+      have := hPerm.count_eq (a := w); simp only [List.count_append] at *; omega))
+    W4_Toom4_Square.toom4M_length hLen (by omega) s m
+    (fun q hq => hPool q (hPerm.subset (List.mem_append_left _ hq)))
+    (fun q hq => hPool q (hPerm.subset (List.mem_append_right _ hq)))
+  exact ⟨hOpt.2.1, hOpt.2.2.1⟩
+
+/-- A register starting with wires `a`, `b` that holds a square has `b` clear, and `a` is the parity of the
+    root (squares are `0` or `1` modulo `4`). -/
+theorem low_bits_of_square (a b : Wire) (rest : List Wire) (bs : BasisState) (n : Nat)
+    (h : regValue (a :: b :: rest) bs = n * n) :
+    bs b = false ∧ (bs a).toNat = n % 2 := by
+  rw [W4_Toom4_Sem.regValue_cons_eq, W4_Toom4_Sem.regValue_cons_eq] at h
+  obtain ⟨q, r, hn, hr⟩ : ∃ q r, n = 2 * q + r ∧ r < 2 := ⟨n / 2, n % 2, by omega, by omega⟩
+  have hsq : n * n = 4 * (q * q + q * r) + r * r := by subst hn; ring
+  have hmod : n % 2 = r := by omega
+  rw [hsq] at h
+  rw [hmod]
+  generalize q * q + q * r = Q at h
+  have hr01 : r = 0 ∨ r = 1 := by omega
+  rcases hr01 with rfl | rfl <;> cases ha : bs a <;> cases hb : bs b <;>
+    simp only [ha, hb, Bool.toNat_true, Bool.toNat_false] at h <;>
+    first | exact ⟨rfl, rfl⟩ | omega
+
+/-- Wires with a known table at the start of the middle stages: five clean free-pool wires (`5540 5528 4261 4255 4256`), low wires of the
+    leaf registers `r3` and `r4` (odd squares), and the two low wires of `r1` and `r2`, whose roots have the same
+    parity. The one symbol is the value of wire `4312`. -/
+def midWiresT : List Wire :=
+  [5540, 5528, 4261, 4255, 4256, 4251, 5030, 5028, 5027, 5127, 4312, 4313, 4893, 4892]
+
+def midTabs : List (Option Nat) :=
+  [some 0, some 0, some 0, some 0, some 0, some 3, some 0, some 3, some 0, some 0,
+    some 2, some 0, some 2, some 0]
+
+set_option maxRecDepth 1000000 in
+theorem leafWires_okT :
+    (OptSquare.toom4LeafRegs.r1.take 2 == [4312, 4313] &&
+      OptSquare.toom4LeafRegs.r2.take 2 == [4893, 4892] &&
+      decide (4255 ∈ OptSquare.toom4P37) && decide (4256 ∈ OptSquare.toom4P37)) = true := by decide +kernel
+
+attribute [local irreducible] W4_Toom4_Square.cleanPool1005 OptSquare.toom4LeavesMakeOpt
+  W4_Toom4_Square.toom4LeavesMake in
+theorem midTabs_sound (s : State) (m : List Bool)
+    (hPool : ∀ q ∈ W4_Toom4_Square.cleanPool1005, s.basis q = false) :
+    ∃ j, (3 : Nat).testBit j = true ∧
+      KnownTabL.SoundT j midWiresT midTabs (run OptSquare.leavesMakeOpt m s) := by
+  obtain ⟨hLv, hZero⟩ := leafOpt s m hPool
+  generalize run OptSquare.leavesMakeOpt m s = st at hLv hZero ⊢
+  have hR1 := hLv.2.1
+  have hR2 := hLv.2.2.1
+  have hR3 := hLv.2.2.2.1
+  have hR4 := hLv.2.2.2.2.1
+  have hw := leafWires_ok
+  simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hw
+  obtain ⟨⟨⟨⟨hT3, hT4⟩, h5540⟩, h5528⟩, h4261⟩ := hw
+  have hw' := leafWires_okT
+  simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hw'
+  obtain ⟨⟨⟨hT1, hT2⟩, h4255⟩, h4256⟩ := hw'
+  have hr1 : OptSquare.toom4LeafRegs.r1 = 4312 :: 4313 :: OptSquare.toom4LeafRegs.r1.drop 2 := by
+    have h := (List.take_append_drop 2 OptSquare.toom4LeafRegs.r1).symm
+    rw [hT1] at h
+    exact h
+  have hr2 : OptSquare.toom4LeafRegs.r2 = 4893 :: 4892 :: OptSquare.toom4LeafRegs.r2.drop 2 := by
+    have h := (List.take_append_drop 2 OptSquare.toom4LeafRegs.r2).symm
+    rw [hT2] at h
+    exact h
+  have hr3 : OptSquare.toom4LeafRegs.r3 = 4251 :: 5030 :: 5031 :: OptSquare.toom4LeafRegs.r3.drop 3 := by
+    have h := (List.take_append_drop 3 OptSquare.toom4LeafRegs.r3).symm
+    rw [hT3] at h
+    exact h
+  have hr4 : OptSquare.toom4LeafRegs.r4 = 5028 :: 5027 :: 5127 :: OptSquare.toom4LeafRegs.r4.drop 3 := by
+    have h := (List.take_append_drop 3 OptSquare.toom4LeafRegs.r4).symm
+    rw [hT4] at h
+    exact h
+  rw [hr1] at hR1
+  rw [hr2] at hR2
+  rw [hr3] at hR3
+  rw [hr4] at hR4
+  have hB1 := low_bits_of_square 4312 4313 _ _ _ hR1
+  have hB2 := low_bits_of_square 4893 4892 _ _ _ hR2
+  have hB3 := low_bits_of_odd_square 4251 5030 5031 _ _
+    (W4_Toom4_Sem7a.y0rOf (regValue W4_Toom4_Square.toom4M s.basis) +
+      W4_Toom4_Sem7a.y1Of (regValue W4_Toom4_Square.toom4M s.basis) +
+      2 * W4_Toom4_Sem7a.y2Of (regValue W4_Toom4_Square.toom4M s.basis) +
+      4 * W4_Toom4_Sem7a.y3Of (regValue W4_Toom4_Square.toom4M s.basis))
+    (hR3.trans (by ring))
+  obtain ⟨k4, hk4⟩ : ∃ k, Int.natAbs
+      (((2 * W4_Toom4_Sem7a.y0rOf (regValue W4_Toom4_Square.toom4M s.basis) + 1 +
+          4 * W4_Toom4_Sem7a.y2Of (regValue W4_Toom4_Square.toom4M s.basis) : Nat) : Int) -
+        2 * ((W4_Toom4_Sem7a.y1Of (regValue W4_Toom4_Square.toom4M s.basis) +
+          4 * W4_Toom4_Sem7a.y3Of (regValue W4_Toom4_Square.toom4M s.basis) : Nat) : Int)) = 2 * k + 1 := by
+    have hodd : Odd (Int.natAbs
+        (((2 * W4_Toom4_Sem7a.y0rOf (regValue W4_Toom4_Square.toom4M s.basis) + 1 +
+            4 * W4_Toom4_Sem7a.y2Of (regValue W4_Toom4_Square.toom4M s.basis) : Nat) : Int) -
+          2 * ((W4_Toom4_Sem7a.y1Of (regValue W4_Toom4_Square.toom4M s.basis) +
+            4 * W4_Toom4_Sem7a.y3Of (regValue W4_Toom4_Square.toom4M s.basis) : Nat) : Int))) := by
+      rw [Int.natAbs_odd]
+      refine ⟨(W4_Toom4_Sem7a.y0rOf (regValue W4_Toom4_Square.toom4M s.basis) : Int) +
+        2 * (W4_Toom4_Sem7a.y2Of (regValue W4_Toom4_Square.toom4M s.basis) : Int) -
+        ((W4_Toom4_Sem7a.y1Of (regValue W4_Toom4_Square.toom4M s.basis) : Int) +
+          4 * (W4_Toom4_Sem7a.y3Of (regValue W4_Toom4_Square.toom4M s.basis) : Int)), ?_⟩
+      push_cast
+      ring
+    exact hodd
+  have hB4 := low_bits_of_odd_square 5028 5027 5127 _ _ k4 (hR4.trans (by rw [hk4]))
+  have hpar : (st.basis 4893).toNat = (st.basis 4312).toNat := by
+    rw [hB1.2, hB2.2]
+    omega
+  have h4893 : st.basis 4893 = st.basis 4312 := by
+    cases h1 : st.basis 4893 <;> cases h2 : st.basis 4312 <;> simp only [h1, h2] at hpar ⊢ <;>
+      exact absurd hpar (by decide)
+  have h0 : ∀ w, st.basis w = false → (0 : Nat).testBit (st.basis 4312).toNat = st.basis w := by
+    intro w hw; rw [hw]; simp
+  have h3 : ∀ w, st.basis w = true → (3 : Nat).testBit (st.basis 4312).toNat = st.basis w := by
+    intro w hw; rw [hw]; cases st.basis 4312 <;> rfl
+  have h2 : (2 : Nat).testBit (st.basis 4312).toNat = st.basis 4312 := by
+    cases st.basis 4312 <;> rfl
+  refine ⟨(st.basis 4312).toNat, by cases st.basis 4312 <;> rfl, ?_⟩
+  apply KnownTabL.sound_of_okT
+  exact ⟨h0 _ (hZero 5540 h5540), h0 _ (hZero 5528 h5528), h0 _ (hZero 4261 h4261),
+    h0 _ (hZero 4255 h4255), h0 _ (hZero 4256 h4256),
+    h3 _ hB3.1, h0 _ hB3.2.1, h3 _ hB4.1, h0 _ hB4.2.1, h0 _ hB4.2.2,
+    h2, h0 _ hB1.1, by rw [h4893]; exact h2, h0 _ hB2.1, trivial⟩
+
+
+/-- The tables after a run of `KnownTabL.nextT` over a program. -/
+def stT (full : Nat) (T : List Wire) : List (Option Nat) → Program → List (Option Nat)
+  | e, [] => e
+  | e, i :: p => stT full T (KnownTabL.nextT full T e i) p
+
+theorem stT_append (full : Nat) (T : List Wire) :
+    ∀ (A B : Program) (e : List (Option Nat)), stT full T e (A ++ B) = stT full T (stT full T e A) B
+  | [], _, _ => rfl
+  | i :: A, B, e => stT_append full T A B (KnownTabL.nextT full T e i)
+
+theorem scanT_append (full : Nat) (T : List Wire) :
+    ∀ (A B : Program) (e : List (Option Nat)) (acc : Nat),
+      KnownTabL.scanT full T e acc (A ++ B) =
+        KnownTabL.scanT full T (stT full T e A) (KnownTabL.scanT full T e acc A) B
+  | [], _, _, _ => rfl
+  | i :: A, B, e, acc => by
+    rw [List.cons_append, KnownTabL.scanT_cons, KnownTabL.scanT_cons]
+    exact scanT_append full T A B _ _
+
+/-- Count and final tables in one pass, forcing the tables at every step as `scanT` does. -/
+def runS (full : Nat) (T : List Wire) : List (Option Nat) → Nat → Program → Nat × List (Option Nat)
+  | e, acc, [] => (acc, e)
+  | e, acc, i :: p =>
+    KnownTabL.forceT (KnownTabL.nextT full T e i) fun e' =>
+      match KnownTabL.savedTI full T e i with
+      | 0 => runS full T e' acc p
+      | s => runS full T e' (acc + s) p
+
+theorem runS_eq (full : Nat) (T : List Wire) :
+    ∀ (p : Program) (e : List (Option Nat)) (acc : Nat),
+      runS full T e acc p = (KnownTabL.scanT full T e acc p, stT full T e p)
+  | [], _, _ => rfl
+  | i :: p, e, acc => by
+    rw [KnownTabL.scanT_cons]
+    simp only [runS, stT, KnownTabL.forceT_eq]
+    cases KnownTabL.savedTI full T e i with
+    | zero => simpa using runS_eq full T p _ acc
+    | succ n => exact runS_eq full T p _ _
+
+/-- One-pass results compose over `A.take h ++ A.drop h`. -/
+theorem runS_split (A : Program) (h : Nat) (e e' e'' : List (Option Nat)) (k1 k2 : Nat)
+    (s1 : runS 3 midWiresT e 0 (A.take h) = (k1, e')) (s2 : runS 3 midWiresT e' 0 (A.drop h) = (k2, e'')) :
+    runS 3 midWiresT e 0 A = (k1 + k2, e'') := by
+  rw [runS_eq] at s1 s2 ⊢
+  rw [Prod.mk.injEq] at s1 s2
+  rw [← List.take_append_drop h A, scanT_append, stT_append, s1.2, s1.1, KnownTabL.scanT_shift, s2.1, s2.2]
+
+def tabK1 : List (Option Nat) :=
+  [some 0, some 0, some 0, some 3, some 3, some 3, some 0, some 3, some 0, some 0, some 2, some 0, some 2, some 0]
+def tabK2 : List (Option Nat) :=
+  [none, none, none, some 3, some 3, some 3, some 0, some 3, some 0, some 0, some 2, some 0, some 2, some 0]
+def tabK3 : List (Option Nat) :=
+  [some 0, some 0, none, some 0, some 3, some 3, some 0, some 3, some 0, some 0, some 2, some 0, some 0, some 0]
+def tabK4 : List (Option Nat) :=
+  [some 0, some 0, some 0, some 0, some 0, some 3, some 0, some 3, some 0, some 0, some 2, some 0, some 0, some 0]
+def tabK5 : List (Option Nat) :=
+  [some 3, some 3, none, some 0, some 3, some 3, some 0, some 3, some 0, some 0, some 2, some 0, some 3, some 0]
+def tabK6 : List (Option Nat) :=
+  [some 3, some 3, none, some 0, some 3, some 3, some 0, some 3, some 0, some 0, some 2, some 0, some 3, some 0]
+def tabK7 : List (Option Nat) :=
+  [some 0, some 0, some 0, none, some 3, some 3, some 0, some 0, some 0, none, some 2, some 0, some 3, some 0]
+def tabK8 : List (Option Nat) :=
+  [some 0, some 0, some 0, some 0, some 0, some 3, some 0, some 0, some 0, none, some 2, some 0, none, some 0]
+
+/-- The interpolation operations of the optimized core. -/
+def opsK : List Program :=
+  W4_Toom4_L2.toom4InterpFwdL2Ops ((W4_Toom4_Square.toom4M.drop 191).headD 0) OptSquare.toom4LeafRegs
+    OptSquare.toom4P37
+
+set_option maxRecDepth 1000000 in
+theorem sl0 : runS 3 midWiresT midTabs 0 ((opsK.getD 0 []).take 300) = (2, tabK1) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem sl1 : runS 3 midWiresT tabK1 0 (((opsK.getD 0 []).drop 300).take 300) = (0, tabK2) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem sl2 : runS 3 midWiresT tabK2 0 ((((opsK.getD 0 []).drop 300).drop 300).take 300) = (0, tabK3) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem sl3 : runS 3 midWiresT tabK3 0 ((((opsK.getD 0 []).drop 300).drop 300).drop 300) = (0, tabK4) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem sl4 : runS 3 midWiresT tabK4 0 ((opsK.getD 1 []).take 300) = (3, tabK5) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem sl5 : runS 3 midWiresT tabK5 0 (((opsK.getD 1 []).drop 300).take 300) = (0, tabK6) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem sl6 : runS 3 midWiresT tabK6 0 ((((opsK.getD 1 []).drop 300).drop 300).take 300) = (0, tabK7) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem sl7 : runS 3 midWiresT tabK7 0 ((((opsK.getD 1 []).drop 300).drop 300).drop 300) = (0, tabK8) := by
+  decide +kernel
+set_option maxRecDepth 1000000 in
+theorem sl8 : KnownTabL.scanT 3 midWiresT tabK8 0 ((opsK.getD 2 []).take 137) = 2 := by
+  decide +kernel
+
+set_option maxRecDepth 1000000 in
+theorem opsLen0 : (opsK.getD 0 []).length = 1182 := by decide +kernel
+set_option maxRecDepth 1000000 in
+theorem opsLen1 : (opsK.getD 1 []).length = 1218 := by decide +kernel
+set_option maxRecDepth 1000000 in
+theorem opsLen2 : ((opsK.getD 2 []).take 137).length = 137 := by decide +kernel
+
+set_option maxRecDepth 1000000 in
+theorem opsK_len : opsK.length = 21 := by decide +kernel
+
+/-- The interpolation of the optimized core is a prefix of its middle stages. -/
+theorem midInterp_prefix :
+    (W4_Toom4_L2.toom4InterpFwdL2 ((W4_Toom4_Square.toom4M.drop 191).headD 0) OptSquare.toom4LeafRegs
+      OptSquare.toom4P37).1 <+: W4_Toom4_Square.toom4MidOptimized := by
+  unfold W4_Toom4_Square.toom4MidOptimized W4_Toom4_Square.toom4MidOriginal
+    W4_Toom4_L2.coreO24_Toom4_partsL2 W4_Toom4_L2.buildToom4CorePartsL2 OptSquare.toom4LeafRegs
+    OptSquare.toom4P37
+  rcases W4_Toom4_Square.toom4LeavesMake W4_Toom4_Square.toom4M W4_Toom4_Square.cleanPool1005 with
+    ⟨a, b, L, p37⟩
+  dsimp only
+  rcases W4_Toom4_L2.toom4InterpFwdL2 ((W4_Toom4_Square.toom4M.drop 191).headD 0) L p37 with
+    ⟨q, i, k, p38⟩
+  rcases W4_Toom4_Square.toom4CascadeFwd ((W4_Toom4_Square.toom4M.drop 191).headD 0) i p38 with
+    ⟨pCF, c, p39⟩
+  rcases W4_Toom4_Square.toom4FoldFwd i c 4 true p39 with ⟨pFF, f, p40⟩
+  rcases W4_Toom4_Square.qprogTqCtrl W4_Toom4_Square.toom4G f.W_lo W4_Toom4_Square.toom4Out p40 with
+    ⟨pQp, p41⟩
+  rcases W4_Toom4_Square.toom4FoldRev f p41 with ⟨pFR, p42⟩
+  rcases W4_Toom4_Square.toom4CascadeRev ((W4_Toom4_Square.toom4M.drop 191).headD 0) i c p42 with
+    ⟨pCR, p43⟩
+  rcases W4_Toom4_L2.toom4InterpRevL2 ((W4_Toom4_Square.toom4M.drop 191).headD 0) i k p43 with
+    ⟨pIR, lb, p44⟩
+  rcases W4_Toom4_Square.toom4LeavesClear W4_Toom4_Square.toom4M lb p44 with ⟨lc, cp, p45⟩
+  dsimp only
+  simp only [List.append_assoc]
+  exact List.prefix_append _ _
+
+theorem joinOps_head3 : ∀ l : List Program, 3 ≤ l.length →
+    l.getD 0 [] ++ (l.getD 1 [] ++ l.getD 2 []) <+: W4_Toom4_L2.joinOps l
+  | a :: b :: c :: r, _ => by
+    simp only [W4_Toom4_L2.joinOps, List.getD_cons_zero, List.getD_cons_succ]
+    exact (List.prefix_append_right_inj a).mpr ((List.prefix_append_right_inj b).mpr
+      (List.prefix_append _ _))
+  | [], h | [_], h | [_, _], h => by simp at h
+
+theorem midHead_eq :
+    W4_Toom4_Square.toom4MidOptimized.take 2537 =
+      opsK.getD 0 [] ++ (opsK.getD 1 [] ++ (opsK.getD 2 []).take 137) := by
+  have h0 := midInterp_prefix
+  rw [W4_Toom4_L2.toom4InterpFwdL2_ops] at h0
+  have h1 : W4_Toom4_L2.joinOps opsK <+: W4_Toom4_Square.toom4MidOptimized := h0
+  have h3 := joinOps_head3 opsK (by rw [opsK_len]; omega)
+  have h4 : opsK.getD 0 [] ++ (opsK.getD 1 [] ++ (opsK.getD 2 []).take 137) <+:
+      opsK.getD 0 [] ++ (opsK.getD 1 [] ++ opsK.getD 2 []) :=
+    (List.prefix_append_right_inj _).mpr ((List.prefix_append_right_inj _).mpr (List.take_prefix _ _))
+  have hP := h4.trans (h3.trans h1)
+  have hlen : (opsK.getD 0 [] ++ (opsK.getD 1 [] ++ (opsK.getD 2 []).take 137)).length = 2537 := by
+    simp only [List.length_append, opsLen0, opsLen1, opsLen2]
+  rw [List.prefix_iff_eq_take, hlen] at hP
+  exact hP.symm
+
+theorem midKnown_scan :
+    KnownTabL.scanT 3 midWiresT midTabs 0 (W4_Toom4_Square.toom4MidOptimized.take 2537) = 7 := by
+  have q0 := runS_split _ 300 _ _ _ _ _ sl0
+    (runS_split _ 300 _ _ _ _ _ sl1 (runS_split _ 300 _ _ _ _ _ sl2 sl3))
+  have q1 := runS_split _ 300 _ _ _ _ _ sl4
+    (runS_split _ 300 _ _ _ _ _ sl5 (runS_split _ 300 _ _ _ _ _ sl6 sl7))
+  rw [runS_eq, Prod.mk.injEq] at q0 q1
+  rw [midHead_eq, scanT_append, scanT_append, q0.1, q0.2,
+    KnownTabL.scanT_shift 3 midWiresT tabK4 (2 + (0 + (0 + 0))), q1.1, q1.2,
+    KnownTabL.scanT_shift 3 midWiresT tabK8, sl8]
+
+def coreO24_Known : Program :=
+  cutK 3 midWiresT midTabs 2537 OptSquare.leavesMakeOpt W4_Toom4_Square.toom4MidOptimized
+    OptSquare.leavesClearOpt
+
+attribute [local irreducible] OptSquare.leavesMakeOpt W4_Toom4_Square.toom4MidOptimized
+  OptSquare.leavesClearOpt W4_Toom4_Square.cleanPool1005 in
+theorem coreO24_Known_spec : W4_Toom4_Outer.CoreToom4Spec coreO24_Known := by
+  intro X M Bc hX hM s m hG hOut hMv hPool
+  have hrun : run coreO24_Known m s = run OptSquare.coreO24_Opt m s :=
+    cutK_run _ _ _ 3 midWiresT midTabs 2537 m s (fun m' => midTabs_sound s m' hPool)
+  rw [hrun]
+  exact OptSquare.coreO24_Opt_spec X M Bc hX hM s m hG hOut hMv hPool
+
+attribute [local irreducible] OptSquare.leavesMakeOpt W4_Toom4_Square.toom4MidOptimized
+  OptSquare.leavesClearOpt W4_Toom4_Square.cleanPool1005 in
+theorem coreO24_Known_static :
+    (∀ w ∈ wires coreO24_Known, w ∈ W4_Toom4_Square.toom4U) ∧
+    GatePhysical coreO24_Known ∧
+    toffoliCount coreO24_Known = 42434 ∧
+    measurementCount coreO24_Known ≤ 44300 ∧
+    Challenge.gateSlots coreO24_Known ≤ 712000 :=
+  cutK_static _ _ _ 3 midWiresT midTabs 2537 7 midKnown_scan _ 42434 44300 712000
+    OptSquare.coreO24_Opt_static
+
+/-- `OptSquare.squareOpt` over the cut core `coreO24_Known`. -/
+def squareKnown (k : Fp) : Program :=
+  SquareOdd.fanY ++
+    renameProgram SquareOdd.rotY coreO24_Known ++
+    SquareOdd.fanY ++
+    W4_Q1518_SquareB.routed24 (k + ((ControlLoan1589BFFold.K : Fp) + (W4_Toom4_Square.foldDelta : Fp)))
+
+theorem squareKnown_oddNC (k : Fp) : SqOddContract.SquareOddNC (squareKnown k) k :=
+  W4_Toom4_Outer.squareToom4_oddNC_gen coreO24_Known coreO24_Known_spec k
+
+end ECDSAAdd.Entrant.OptSquareKnownL2
 end
