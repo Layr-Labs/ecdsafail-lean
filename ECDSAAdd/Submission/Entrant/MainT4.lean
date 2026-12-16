@@ -29905,6 +29905,255 @@ theorem addGidney_subGidney_cout_cancel (A B cs : List Wire) (co : Wire)
         · exact regValue_inj B _ _ hB2 w hw
         · rw [hout2 w (by simp [hw, hwc]), ht1_out w hwc, hout1 w (by simp [hw, hwc])]
 
+/-! ### Carry-out cleared by measurement in the reverse of a carry-out adder -/
+
+/-- `subGidney A B cs none (some co)` with the top carry-out Toffoli replaced by an X-basis
+measurement of `co`; valid whenever `co` already holds the borrow. -/
+def subGidneyC0 (A B cs : List Wire) (co : Wire) : Program :=
+  W4_Toom4_Square.subGidneyCout0T A B cs none co
+
+def subGidneyC0Cnt (aLen bLen : Nat) : Counts :=
+  ⟨(addGidneyCnt aLen bLen false true).toffoli - 1, (addGidneyCnt aLen bLen false true).measures + 1,
+    2 * bLen + (addGidneyCnt aLen bLen false true).slots⟩
+
+theorem notReg_eq_w4 (r : List Wire) : W4_Toom4_Square.notReg r = notReg r := by
+  induction r with
+  | nil => rfl
+  | cons w ws ih => simp only [W4_Toom4_Square.notReg, notReg, ih]
+
+theorem addGidneyC0_decomp (A B cs : List Wire) (cin : Option Wire) (co : Wire)
+    (hcs : B.length - 1 ≤ cs.length) (hAB : B.length ≤ A.length) (hB : B ≠ [])
+    (hcin : cin.isSome = true ∨ 2 ≤ B.length) :
+    ∃ (pre post : Program) (a b ci : Wire),
+      addGidney A B cs cin (some co) =
+        pre ++ ([.CX ci a, .CX ci b, .CCX a b co, .CX ci co, .CX ci a, .CX a b] ++ post) ∧
+      W4_Toom4_Square.addGidneyCout0T A B cs cin co =
+        pre ++ ([.CX ci b, .CX ci co, .measureX co [] [.CZ a b, .CZ ci b], .CX a b] ++ post) := by
+  induction B generalizing A cs cin with
+  | nil => exact absurd rfl hB
+  | cons b bs ih =>
+    cases bs with
+    | nil =>
+      cases A with
+      | nil => simp at hAB
+      | cons a as =>
+        cases cin with
+        | none => simp at hcin
+        | some ci => exact ⟨[], [], a, b, ci, rfl, rfl⟩
+    | cons b' bs' =>
+      cases cs with
+      | nil => simp at hcs
+      | cons c cs' =>
+        cases A with
+        | nil => simp at hAB
+        | cons a as =>
+          obtain ⟨pre, post, a', b'', ci', h1, h2⟩ := ih as cs' (some c)
+            (by simp only [List.length_cons] at hcs ⊢; omega)
+            (by simp only [List.length_cons] at hAB ⊢; omega) (by simp) (Or.inl rfl)
+          refine ⟨addGidneyStepFwd (some a) cin b c ++ pre, post ++ addGidneyStepBwd (some a) cin b c,
+            a', b'', ci', ?_, ?_⟩
+          · simp only [addGidney, List.head?_cons, List.tail_cons, h1, List.append_assoc]
+          · cases cin <;>
+              simp only [W4_Toom4_Square.addGidneyCout0T, addGidneyStepFwd, addGidneyStepBwd,
+                List.head?_cons, List.tail_cons, h2, List.append_assoc, List.cons_append, List.nil_append]
+
+theorem subGidneyC0_decomp (A B cs : List Wire) (co : Wire)
+    (hcs : B.length - 1 ≤ cs.length) (hAB : B.length ≤ A.length) (hB : 2 ≤ B.length) :
+    ∃ (pre post : Program) (a b ci : Wire),
+      subGidney A B cs none (some co) =
+        pre ++ ([.CX ci a, .CX ci b, .CCX a b co, .CX ci co, .CX ci a, .CX a b] ++ post) ∧
+      subGidneyC0 A B cs co =
+        pre ++ ([.CX ci b, .CX ci co, .measureX co [] [.CZ a b, .CZ ci b], .CX a b] ++ post) := by
+  obtain ⟨pre, post, a, b, ci, h1, h2⟩ := addGidneyC0_decomp A B cs none co hcs hAB
+    (by intro e; rw [e] at hB; simp at hB) (Or.inr hB)
+  exact ⟨notReg B ++ pre, post ++ notReg B, a, b, ci,
+    by simp only [subGidney, h1, List.append_assoc],
+    by simp only [subGidneyC0, W4_Toom4_Square.subGidneyCout0T, notReg_eq_w4, h2, List.append_assoc]⟩
+
+theorem subGidneyC0_counts (A B cs : List Wire) (co : Wire)
+    (hcs : B.length - 1 ≤ cs.length) (hAB : B.length ≤ A.length) (hB : 2 ≤ B.length) :
+    progCounts (subGidneyC0 A B cs co) = subGidneyC0Cnt A.length B.length := by
+  obtain ⟨pre, post, a, b, ci, h1, h2⟩ := subGidneyC0_decomp A B cs co hcs hAB hB
+  have hold := subGidney_counts A B cs none (some co) hcs
+  rw [h1] at hold
+  rw [h2]
+  simp only [Option.isSome_none, Option.isSome_some] at hold
+  rcases hc : addGidneyCnt A.length B.length false true with ⟨t, ms, sl⟩
+  rw [hc] at hold
+  simp only [subGidneyC0Cnt, hc]
+  have e1 : toffoliCount ([.CX ci a, .CX ci b, .CCX a b co, .CX ci co, .CX ci a, .CX a b] : Program) = 1 := rfl
+  have e2 : measurementCount ([.CX ci a, .CX ci b, .CCX a b co, .CX ci co, .CX ci a, .CX a b] : Program) = 0 := rfl
+  have e3 : Challenge.gateSlots ([.CX ci a, .CX ci b, .CCX a b co, .CX ci co, .CX ci a, .CX a b] : Program) = 6 := rfl
+  have e4 : toffoliCount ([.CX ci b, .CX ci co, .measureX co [] [.CZ a b, .CZ ci b], .CX a b] : Program) = 0 := rfl
+  have e5 : measurementCount ([.CX ci b, .CX ci co, .measureX co [] [.CZ a b, .CZ ci b], .CX a b] : Program) = 1 := rfl
+  have e6 : Challenge.gateSlots ([.CX ci b, .CX ci co, .measureX co [] [.CZ a b, .CZ ci b], .CX a b] : Program) = 6 := rfl
+  simp only [progCounts, toffoliCount_append, measurementCount_append, Challenge.gateSlots_append,
+    e1, e2, e3, e4, e5, e6, Counts.add, Counts.mk.injEq] at hold ⊢
+  omega
+
+theorem addGidneyC0_decompGen (A B cs : List Wire) (cin : Option Wire) (co : Wire) :
+    ∃ (pre post o n : Program),
+      addGidney A B cs cin (some co) = pre ++ (o ++ post) ∧
+      W4_Toom4_Square.addGidneyCout0T A B cs cin co = pre ++ (n ++ post) ∧
+      wires n ⊆ wires o ∧ (GatePhysical o → GatePhysical n) := by
+  induction B generalizing A cs cin with
+  | nil => exact ⟨[], [], [], [], rfl, rfl, fun _ h => h, fun h => h⟩
+  | cons b bs ih =>
+    cases bs with
+    | nil =>
+      cases A with
+      | nil =>
+        cases cin with
+        | none => exact ⟨[], [], [], [], rfl, rfl, fun _ h => h, fun h => h⟩
+        | some ci =>
+          refine ⟨[], [], [.CCX ci b co, .CX ci b], [.measureX co [] [.CZ ci b], .CX ci b], rfl, rfl, ?_, ?_⟩
+          · intro w hw
+            simp [wires, Instr.wires, correctionWires] at hw ⊢
+            tauto
+          · intro h i hi
+            have h1 := h (.CCX ci b co) (by simp)
+            simp only [Challenge.instructionValid] at h1
+            simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
+            rcases hi with rfl | rfl
+            · simp [Challenge.instructionValid, Challenge.correctionValid, h1.1]
+            · exact h1.1
+      | cons a as =>
+        cases cin with
+        | none =>
+          refine ⟨[], [], [.CCX a b co, .CX a b], [.measureX co [] [.CZ a b], .CX a b], rfl, rfl, ?_, ?_⟩
+          · intro w hw
+            simp [wires, Instr.wires, correctionWires] at hw ⊢
+            tauto
+          · intro h i hi
+            have h1 := h (.CCX a b co) (by simp)
+            simp only [Challenge.instructionValid] at h1
+            simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
+            rcases hi with rfl | rfl
+            · simp [Challenge.instructionValid, Challenge.correctionValid, h1.1]
+            · exact h1.1
+        | some ci =>
+          refine ⟨[], [], [.CX ci a, .CX ci b, .CCX a b co, .CX ci co, .CX ci a, .CX a b],
+            [.CX ci b, .CX ci co, .measureX co [] [.CZ a b, .CZ ci b], .CX a b], rfl, rfl, ?_, ?_⟩
+          · intro w hw
+            simp [wires, Instr.wires, correctionWires] at hw ⊢
+            tauto
+          · intro h i hi
+            have h2' := h (.CX ci b) (by simp)
+            have h3' := h (.CCX a b co) (by simp)
+            have h4' := h (.CX ci co) (by simp)
+            simp only [Challenge.instructionValid] at h2' h3' h4'
+            simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
+            rcases hi with rfl | rfl | rfl | rfl
+            · exact h2'
+            · exact h4'
+            · simp [Challenge.instructionValid, Challenge.correctionValid, h3'.1, h2']
+            · exact h3'.1
+    | cons b' bs' =>
+      cases cs with
+      | nil => exact ⟨[], [], [], [], rfl, rfl, fun _ h => h, fun h => h⟩
+      | cons c cs' =>
+        rcases A with _ | ⟨a, as⟩
+        · obtain ⟨pre, post, o, n, h1, h2, h3, h4⟩ := ih [] cs' (some c)
+          refine ⟨addGidneyStepFwd none cin b c ++ pre, post ++ addGidneyStepBwd none cin b c,
+            o, n, ?_, ?_, h3, h4⟩
+          · simp only [addGidney, List.head?_nil, List.tail_nil, h1, List.append_assoc]
+          · cases cin <;>
+              simp only [W4_Toom4_Square.addGidneyCout0T, addGidneyStepFwd, addGidneyStepBwd,
+                List.head?_nil, List.tail_nil,
+                h2, List.append_assoc, List.cons_append, List.nil_append, List.append_nil]
+        · obtain ⟨pre, post, o, n, h1, h2, h3, h4⟩ := ih as cs' (some c)
+          refine ⟨addGidneyStepFwd (some a) cin b c ++ pre, post ++ addGidneyStepBwd (some a) cin b c,
+            o, n, ?_, ?_, h3, h4⟩
+          · simp only [addGidney, List.head?_cons, List.tail_cons, h1, List.append_assoc]
+          · cases cin <;>
+              simp only [W4_Toom4_Square.addGidneyCout0T, addGidneyStepFwd, addGidneyStepBwd,
+                List.head?_cons, List.tail_cons,
+                h2, List.append_assoc, List.cons_append, List.nil_append, List.append_nil]
+
+theorem subGidneyC0_wires (A B cs : List Wire) (co : Wire) :
+    wires (subGidneyC0 A B cs co) ⊆
+      (A ++ B ++ cs ++ (none : Option Wire).toList ++ (some co).toList).toFinset := by
+  obtain ⟨pre, post, o, n, h1, h2, h3, _⟩ := addGidneyC0_decompGen A B cs none co
+  intro w hw
+  apply subGidney_wires A B cs none (some co)
+  simp only [subGidneyC0, W4_Toom4_Square.subGidneyCout0T, notReg_eq_w4, subGidney, h1, h2,
+    wires_append, Finset.mem_union] at hw ⊢
+  rcases hw with (h | h | h | h) | h
+  · exact Or.inl (Or.inl h)
+  · exact Or.inl (Or.inr (Or.inl h))
+  · exact Or.inl (Or.inr (Or.inr (Or.inl (h3 h))))
+  · exact Or.inl (Or.inr (Or.inr (Or.inr h)))
+  · exact Or.inr h
+
+theorem subGidneyC0_physical (A B cs : List Wire) (co : Wire)
+    (hnd : (A ++ B ++ cs ++ (none : Option Wire).toList ++ (some co).toList).Nodup) :
+    GatePhysical (subGidneyC0 A B cs co) := by
+  obtain ⟨pre, post, o, n, h1, h2, _, h4⟩ := addGidneyC0_decompGen A B cs none co
+  have hold := addGidney_physical A B cs none (some co) hnd
+  rw [h1] at hold
+  have ho : GatePhysical o := fun i hi => hold i (by simp [hi])
+  have hn := h4 ho
+  simp only [subGidneyC0, W4_Toom4_Square.subGidneyCout0T, notReg_eq_w4, h2]
+  refine gatePhysical_append (gatePhysical_append (notReg_physical B) ?_) (notReg_physical B)
+  intro i hi
+  simp only [List.mem_append] at hi
+  rcases hi with h | h | h
+  · exact hold i (by simp [h])
+  · exact hn i h
+  · exact hold i (by simp [h])
+
+theorem addGidney_subGidneyC0_cancel (A B cs : List Wire) (co : Wire)
+    (hnd : (A ++ B ++ cs ++ [co]).Nodup)
+    (hBne : B ≠ []) (hAB : A.length ≤ B.length) (hcs : B.length - 1 ≤ cs.length)
+    (s : State) (m1 m2 : List Bool) (hcs0 : AllZero cs s.basis) (hco0 : s.basis co = false) :
+    run (subGidneyC0 A B cs co) m2 (run (addGidney A B cs none (some co)) m1 s) = s := by
+  have hnd' : (A ++ B ++ cs ++ (none : Option Wire).toList ++ (some co).toList).Nodup := by simpa using hnd
+  have hdisj_Bco : ∀ w ∈ A ++ cs, w ∉ B ++ [co] := by
+    intro w hw hB
+    have hperm : List.Perm ((A ++ cs) ++ (B ++ [co])) (A ++ B ++ cs ++ [co]) := by
+      simp only [List.append_assoc]
+      exact List.Perm.append_left A (by simpa only [List.append_assoc] using
+        (List.perm_append_comm (l₁ := cs) (l₂ := B)).append_right [co])
+    exact (List.nodup_append.mp (hperm.nodup_iff.mpr hnd)).2.2 w hw w hB rfl
+  set s1 := run (addGidney A B cs none (some co)) m1 s
+  obtain ⟨hp1, hval1, hout1⟩ := addGidney_spec A B cs none (some co) hnd' hBne hAB hcs s m1 hcs0
+    (fun c hc => by injection hc with hc; subst hc; exact hco0)
+  dsimp only at hval1
+  change regValue B s1.basis + 2 ^ B.length * b2n (s1.basis co) = regValue B s.basis + regValue A s.basis + 0 at hval1
+  have hs1_cs0 : AllZero cs s1.basis := fun w hw =>
+    (hout1 w (by simpa using hdisj_Bco w (by simp [hw]))).trans (hcs0 w hw)
+  have hs1_A : regValue A s1.basis = regValue A s.basis :=
+    regValue_congr A _ _ (fun w hw => hout1 w (by simpa using hdisj_Bco w (by simp [hw])))
+  have hltA : regValue A s.basis < 2 ^ B.length :=
+    lt_of_lt_of_le (regValue_lt A s.basis) (Nat.pow_le_pow_right (by decide) hAB)
+  have hltB : regValue B s.basis < 2 ^ B.length := regValue_lt B s.basis
+  have hltB1 : regValue B s1.basis < 2 ^ B.length := regValue_lt B s1.basis
+  have hco1 : s1.basis co =
+      decide (regValue B s1.basis < regValue A s1.basis + W4_Toom4_Sem.optVal none s1.basis) := by
+    rw [hs1_A]
+    cases h : s1.basis co <;> simp [h, b2n, W4_Toom4_Sem.optVal, W4_Toom4_Sem.optBit] at hval1 ⊢ <;> omega
+  obtain ⟨hp2, hval2, hco2, hout2⟩ := W4_Toom4_Sem.subGidneyCout0T_spec A B cs none co
+    (by simpa [W4_Toom4_Sem.optL] using hnd) (List.length_pos_iff.mpr hBne) hAB hcs s1 m2
+    (fun w hw => hs1_cs0 w hw) hco1
+  have hB2 : regValue B (run (subGidneyC0 A B cs co) m2 s1).basis = regValue B s.basis := by
+    have : regValue B (run (subGidneyC0 A B cs co) m2 s1).basis =
+        (regValue B s1.basis + 2 ^ B.length - (regValue A s1.basis + W4_Toom4_Sem.optVal none s1.basis)) % 2 ^ B.length := hval2
+    rw [this, hs1_A]
+    cases h : s1.basis co <;> simp [h, b2n, W4_Toom4_Sem.optVal, W4_Toom4_Sem.optBit] at hval1 ⊢
+    · rw [show regValue B s1.basis + 2 ^ B.length - regValue A s.basis = regValue B s.basis + 2 ^ B.length by omega,
+        Nat.add_mod_right, Nat.mod_eq_of_lt hltB]
+    · rw [show regValue B s1.basis + 2 ^ B.length - regValue A s.basis = regValue B s.basis by omega,
+        Nat.mod_eq_of_lt hltB]
+  apply OptSquareCore.state_ext
+  · exact hp2.trans hp1
+  · intro w
+    by_cases hw : w ∈ B
+    · exact regValue_inj B _ _ hB2 w hw
+    · by_cases hwc : w = co
+      · subst hwc; exact hco2.trans hco0.symm
+      · rw [show (run (subGidneyC0 A B cs co) m2 s1).basis w = s1.basis w from hout2 w (by simp [hw, hwc]),
+          hout1 w (by simp [hw, hwc])]
+
 theorem addGidney_subGidney_cin_cout_cancel (A B cs : List Wire) (ci co : Wire)
     (hnd : (A ++ B ++ cs ++ [ci, co]).Nodup)
     (hBne : B ≠ []) (hAB : A.length ≤ B.length) (hcs : B.length - 1 ≤ cs.length)
@@ -32663,7 +32912,7 @@ def k2Step2BodyClear (h : Nat) (tmp2 dst p2Body : List Wire) : Program :=
   let cs2a := (p2Body ++ dst.drop (3 * h + 1)).take (2 * h - 1)
   let cs2b := (dst.take 3 ++ dst.drop (3 * h + 2)).take (h - 1)
   incOopClear (tmp2.drop h) dTopHi ++
-  subGidney (tmp2.take h) dTopLo cs2b none (some dHi0) ++
+  subGidneyC0 (tmp2.take h) dTopLo cs2b dHi0 ++
   addGidney tmp2 dMid cs2a none none
 
 def k2Step2Make (h : Nat) (b dst pool : List Wire) (skip2 : Option Nat := none) : Program :=
@@ -33705,7 +33954,7 @@ def k2Step2MakeCnt (h : Nat) (skip2 : Option Nat := none) : Counts :=
 def k2Step2ClearCnt (h : Nat) (skip2 : Option Nat := none) : Counts :=
   let body := Counts.add (Counts.add
     ⟨0, h - 3, 3 * (h - 2) - 2⟩
-    (subGidneyCnt h h false true))
+    (subGidneyC0Cnt h h))
     (addGidneyCnt (2 * h - 2) (2 * h) false false)
   Counts.add (Counts.add (ptriOptMakeCnt h skip2) body) (ptriOptClearCnt h skip2)
 
@@ -33905,7 +34154,8 @@ theorem k2HeldV3Clear_counts (h : Nat) (xs dst pool : List Wire)
     have hcs2b_len : ((dst.take 3 ++ dst.drop (3 * h + 2)).take (h - 1)).length = h - 1 := by simp [hdst]; omega
     rw [ptriOptMake_counts skip2 _ _ _ (by rw [hb_len]; omega) (by rw [hb_len]; exact hskip) (by rw [hb_len, htmp2_len]) (by rw [hb_len, hph2_len]),
         incOopClear_counts _ _ (by simp [htmp2_len, hdTopHi_len]; omega) (by omega),
-        subGidney_counts _ _ _ none (some _) (by rw [hdTopLo_len, hcs2b_len]),
+        subGidneyC0_counts _ _ _ _ (by rw [hdTopLo_len, hcs2b_len])
+          (by rw [hdTopLo_len, List.length_take, htmp2_len]; omega) (by rw [hdTopLo_len]; omega),
         addGidney_counts _ _ _ none none (by rw [hdMid_len, hcs2a_len]),
         ptriOptClear_counts skip2 _ _ _ (by rw [hb_len]; omega) (by rw [hb_len]; exact hskip) (by rw [hb_len, htmp2_len])
           (by rw [hb_len, hph2_len]; omega)]
@@ -34278,7 +34528,7 @@ theorem k2HeldV3Clear_wires (h : Nat) (xs dst pool : List Wire)
       rcases hm with h1 | h1
       · right; right; exact List.mem_of_mem_take (List.mem_of_mem_drop h1)
       · right; left; exact List.mem_of_mem_drop (List.mem_of_mem_take h1)
-    · have hm := List.mem_toFinset.mp (subGidney_wires _ _ _ none (some _) h0)
+    · have hm := List.mem_toFinset.mp (subGidneyC0_wires _ _ _ _ h0)
       simp only [List.mem_append, Option.toList_none, Option.toList_some, List.mem_singleton, List.not_mem_nil, or_false] at hm
       apply mem_all
       rcases hm with ((h1 | h1) | h1) | rfl
@@ -34826,7 +35076,7 @@ theorem k2HeldV3Clear_physical (h : Nat) (xs dst pool : List Wire)
       (ptriOptMake_physical skip2 _ _ _ (by rw [hb_len]; omega) (by simp [hb_len]; omega) h2a)
       (gatePhysical_append (gatePhysical_append
         (incOopClear_physical _ _ h2d)
-        (subGidney_physical _ _ _ none (some _) (by simpa using h2c)))
+        (subGidneyC0_physical _ _ _ _ (by simpa using h2c)))
         (addGidney_physical _ _ _ none none (by simpa using h2b))))
       (ptriOptClear_physical skip2 _ _ _ (by rw [hb_len]; omega) (by simp [hb_len]; omega) h2a)
   · rw [k2Step1Clear, k2Step1BodyClear]
@@ -37526,7 +37776,7 @@ theorem k2HeldV3_cancel (h : Nat) (xs dst pool : List Wire)
           rcases hm with ht | hd
           · left; left; exact List.mem_of_mem_drop ht
           · left; right; exact List.mem_of_mem_drop (List.mem_of_mem_take hd)
-        · have hm := List.mem_toFinset.mp (subGidney_wires _ _ _ none (some dHi0) h1)
+        · have hm := List.mem_toFinset.mp (subGidneyC0_wires _ _ _ dHi0 h1)
           simp only [List.mem_append, Option.toList_none, Option.toList_some, List.mem_singleton, List.not_mem_nil, or_false] at hm
           rcases hm with ((ht | hd) | hc) | rfl
           · left; left; exact List.mem_of_mem_take ht
@@ -37593,7 +37843,7 @@ theorem k2HeldV3_cancel (h : Nat) (xs dst pool : List Wire)
             ho1 w (by simp [hdrop_ndMid w (List.mem_of_mem_take hw_hi)])]
         exact hz0_drop0 w (List.mem_of_mem_take hw_hi)
       rw [incOop_cancel (tmp2.drop h) dTopHi (by simp [htmp2_len, hdTopHi_len]; clear * - hh; omega) (by omega) h2d _ _ _ htail0,
-          addGidney_subGidney_cout_cancel (tmp2.take h) dTopLo cs2b dHi0 h2c
+          addGidney_subGidneyC0_cancel (tmp2.take h) dTopLo cs2b dHi0 h2c
             (by intro e; rw [e] at hdTopLo_len; simp at hdTopLo_len; omega) (by simp [htmp2_len, hdTopLo_len])
             (by rw [hdTopLo_len, hcs2b_len]) _ _ _ hcs2b0 hdHi0_0]
       exact subGidney_addGidney_cancel tmp2 dMid cs2a none (by simpa using h2b)
@@ -38485,7 +38735,7 @@ def k2OddStep2BodyClear (h : Nat) (tmp2 dst p2Body : List Wire) : Program :=
   let cs2a := (p2Body ++ dst.drop (3 * h + 2)).take (2 * h + 1)
   let cs2b := (dst.take 3 ++ dst.drop (3 * h + 3)).take h
   incOopClear (tmp2.drop (h + 1)) dTopHi ++
-  subGidney (tmp2.take (h + 1)) dTopLo cs2b none (some dHi0) ++
+  subGidneyC0 (tmp2.take (h + 1)) dTopLo cs2b dHi0 ++
   addGidney tmp2 dMid cs2a none none
 
 def k2OddStep2Make (h : Nat) (b dst pool : List Wire) : Program :=
@@ -38722,7 +38972,7 @@ def k2OddStep2MakeCnt (h : Nat) : Counts :=
 def k2OddStep2ClearCnt (h : Nat) : Counts :=
   let body := Counts.add (Counts.add
     ⟨0, h - 2, 3 * (h - 1) - 2⟩
-    (subGidneyCnt (h + 1) (h + 1) false true))
+    (subGidneyC0Cnt (h + 1) (h + 1)))
     (addGidneyCnt (2 * h) (2 * h + 2) false false)
   Counts.add (Counts.add (ptriMakeCnt (h + 1)) body) (ptriClearCnt (h + 1))
 
@@ -38924,7 +39174,8 @@ theorem k2OddHeldClear_counts (h : Nat) (xs dst pool : List Wire)
     rw [ptriNoTopFullHeldMake_counts _ _ _ (by rw [hb_len]; omega) (by rw [hb_len, htmp2_len]; omega)
           (by rw [hb_len, hph2_len, show h + 1 - 3 = h - 2 by omega, show h + 1 - 2 = h - 1 by omega]),
         incOopClear_counts _ _ (by simp [htmp2_len, hdTopHi_len]; omega) (by omega),
-        subGidney_counts _ _ _ none (some _) (by rw [hdTopLo_len, hcs2b_len]; omega),
+        subGidneyC0_counts _ _ _ _ (by rw [hdTopLo_len, hcs2b_len]; omega)
+          (by rw [hdTopLo_len, List.length_take, htmp2_len]; omega) (by rw [hdTopLo_len]; omega),
         addGidney_counts _ _ _ none none (by rw [hdMid_len, hcs2a_len]; omega),
         ptriNoTopFullHeldClear_counts _ _ _ (by rw [hb_len]; omega) (by rw [hb_len, htmp2_len]; omega)
           (by rw [hb_len, hph2_len, show h + 1 - 2 = h - 1 by omega]; exact le_max_right _ _)]
@@ -39276,7 +39527,7 @@ theorem k2OddHeldClear_wires (h : Nat) (xs dst pool : List Wire)
       rcases hm with h1 | h1
       · right; right; exact List.mem_of_mem_take (List.mem_of_mem_drop h1)
       · right; left; exact List.mem_of_mem_drop (List.mem_of_mem_take h1)
-    · have hm := List.mem_toFinset.mp (subGidney_wires _ _ _ none (some _) h0)
+    · have hm := List.mem_toFinset.mp (subGidneyC0_wires _ _ _ _ h0)
       simp only [List.mem_append, Option.toList_none, Option.toList_some, List.mem_singleton, List.not_mem_nil, or_false] at hm
       apply mem_all
       rcases hm with ((h1 | h1) | h1) | rfl
@@ -39814,7 +40065,7 @@ theorem k2OddHeldClear_physical (h : Nat) (xs dst pool : List Wire)
       (ptriNoTopFullHeldMake_physical _ _ _ (by omega) (by simp; omega) h2a)
       (gatePhysical_append (gatePhysical_append
         (incOopClear_physical _ _ h2d)
-        (subGidney_physical _ _ _ none (some _) (by simpa using h2c)))
+        (subGidneyC0_physical _ _ _ _ (by simpa using h2c)))
         (addGidney_physical _ _ _ none none (by simpa using h2b))))
       (ptriNoTopFullHeldClear_physical _ _ _ (by omega) (by simp; omega) h2a)
   · rw [k2OddStep1Clear, k2OddStep1BodyClear]
@@ -42350,8 +42601,8 @@ theorem k2OddHeld_cancel (h : Nat) (xs dst pool : List Wire)
       rw [run_append (subGidney tmp2 dMid cs2a none none ++ _), run_append (subGidney tmp2 dMid cs2a none none),
           List.append_assoc, run_append (incOopClear (tmp2.drop (h + 1)) dTopHi),
           incOop_cancel (tmp2.drop (h + 1)) dTopHi (by simp [htmp2_len, hdTopHi_len]; omega) (by omega) h2d q2 _ _ hq2_tail0,
-          run_append (subGidney (tmp2.take (h + 1)) dTopLo cs2b none (some dHi0)),
-          addGidney_subGidney_cout_cancel (tmp2.take (h + 1)) dTopLo cs2b dHi0 (by simpa using h2c)
+          run_append (subGidneyC0 (tmp2.take (h + 1)) dTopLo cs2b dHi0),
+          addGidney_subGidneyC0_cancel (tmp2.take (h + 1)) dTopLo cs2b dHi0 (by simpa using h2c)
             (by intro e; rw [e] at hdTopLo_len; simp at hdTopLo_len) (by simp [htmp2_len, hdTopLo_len])
             (by rw [hdTopLo_len, hcs2b_len]; omega) q1 _ _ hq1_cs2b0 hq1_dHi0,
           subGidney_addGidney_cancel tmp2 dMid cs2a none (by simpa using h2b)
@@ -42391,7 +42642,7 @@ theorem k2OddHeld_cancel (h : Nat) (xs dst pool : List Wire)
           rcases hm with h | h
           · left; left; exact List.mem_of_mem_drop h
           · left; right; exact List.mem_of_mem_drop (List.mem_of_mem_take h)
-        · have hm := List.mem_toFinset.mp (subGidney_wires _ _ _ none (some _) h2)
+        · have hm := List.mem_toFinset.mp (subGidneyC0_wires _ _ _ _ h2)
           simp only [List.mem_append, Option.toList_none, Option.toList_some, List.mem_singleton, List.not_mem_nil, or_false] at hm
           rcases hm with ((h | h) | h) | rfl
           · left; left; exact List.mem_of_mem_take h
@@ -42974,9 +43225,9 @@ Leaf execution schedule (`pool = 1,005`, `pFree ≥ 85`, `L` has `920` wires):
 - Make: `(R2 (k2Odd), R1 (k2)) → R5 (k2) → R6 (k2) → (R3, R4 (ptri)) → R0`
 - Clear: `R0 → (R4 (ptri), R3) → R6 (k2) → R5 (k2) → (R1 (k2), R2 (k2Odd))`
 
-Net verified Toffoli reduction over stock `coreO24_Toom4`: `1,964 T` from the leaves plus `603 T` in the middle stages
+Net verified Toffoli reduction over stock `coreO24_Toom4`: `1,968 T` from the leaves plus `603 T` in the middle stages
 (`545 T` from the 21-op interpolation, `58 T` from the 0-Toffoli carry-out uncomputation in the reverse stages;
-`toffoliCount coreO24_Opt = 42,453`).
+`toffoliCount coreO24_Opt = 42,449`).
 -/
 
 set_option linter.constructorNameAsVariable false
@@ -45978,7 +46229,7 @@ def toom4LeavesClearOptCnt (pFreeLen : Nat) : W4_Toom4_Square.Counts :=
     clearR5OptCnt |>.add (clearR12OptCnt (594 + pFreeLen))
 
 theorem coreOpt_counts_check :
-    (toom4LeavesMakeOptCnt 85).tc + (W4_Toom4_L2.buildToom4MidCntL2 85 4 true).2.1.tc + (toom4LeavesClearOptCnt 85).tc = 42453 ∧
+    (toom4LeavesMakeOptCnt 85).tc + (W4_Toom4_L2.buildToom4MidCntL2 85 4 true).2.1.tc + (toom4LeavesClearOptCnt 85).tc = 42449 ∧
     (toom4LeavesMakeOptCnt 85).mc + (W4_Toom4_L2.buildToom4MidCntL2 85 4 true).2.1.mc + (toom4LeavesClearOptCnt 85).mc ≤ 44300 ∧
     (toom4LeavesMakeOptCnt 85).sl + (W4_Toom4_L2.buildToom4MidCntL2 85 4 true).2.1.sl + (toom4LeavesClearOptCnt 85).sl ≤ 712000 := by
   decide
@@ -50146,7 +50397,7 @@ set_option linter.unusedVariables false
 end
 
 /-- Complete optimized `Q = 1,518` Toom-4 core:
-    `leavesMakeOpt ++ toom4MidOptimized ++ leavesClearOpt` = `42,453 T`: the leaf schedule saves `1,964 T`
+    `leavesMakeOpt ++ toom4MidOptimized ++ leavesClearOpt` = `42,449 T`: the leaf schedule saves `1,968 T`
     against `coreO24_Toom4` and the middle stages save `603 T` (the 21-op interpolation `545 T`, the 0-Toffoli carry-out
     uncomputation in the reverse stages `58 T`). -/
 def coreO24_Opt : Program :=
@@ -50725,12 +50976,12 @@ attribute [local irreducible] toom4Out toom4M cleanPool1005 toom4U
   qprogTqCtrl toom4FoldRev toom4CascadeRev W4_Toom4_L2.toom4InterpRevL2
   toom4LeavesMakeOpt toom4LeavesClearOpt toom4MidOriginal toom4MidOptimized
   coreO24_Toom4 coreO24_Toom4_parts coreO24_Opt toom4BackTupleOf in
-/-- Complete static certificate for `coreO24_Opt` (`42,453 T`, `≤ 44,300 M`, `≤ 712,000` slots,
+/-- Complete static certificate for `coreO24_Opt` (`42,449 T`, `≤ 44,300 M`, `≤ 712,000` slots,
     all wires in `toom4U`, all instructions physical). -/
 theorem coreO24_Opt_static :
     (∀ w ∈ wires coreO24_Opt, w ∈ toom4U) ∧
     GatePhysical coreO24_Opt ∧
-    toffoliCount coreO24_Opt = 42453 ∧
+    toffoliCount coreO24_Opt = 42449 ∧
     measurementCount coreO24_Opt ≤ 44300 ∧
     Challenge.gateSlots coreO24_Opt ≤ 712000 := by
   obtain ⟨hL_len, hp37_l, hPerm1_cnt⟩ := toom4LeavesMake_layout
@@ -50782,8 +51033,8 @@ theorem coreO24_Opt_static :
   · simp only [coreO24_Opt, leavesMakeOpt, leavesClearOpt, Challenge.gateSlots_append, hMkOptStat.sl, hClOptStat.sl]
     omega
 
-/-- Full `Q = 1,518` optimized odd-word square (`43,475 T`, `≤ 45,327 M`, `≤ 737,513` slots;
-    credit `+5,030 T` over stock `squareNC`, `+1,964 T` over stock Toom-4 leaves). -/
+/-- Full `Q = 1,518` optimized odd-word square (`43,471 T`, `≤ 45,327 M`, `≤ 737,513` slots;
+    credit `+5,034 T` over stock `squareNC`, `+1,968 T` over stock Toom-4 leaves). -/
 def squareOpt (k : Fp) : Program :=
   SquareOdd.fanY ++
     renameProgram SquareOdd.rotY coreO24_Opt ++
