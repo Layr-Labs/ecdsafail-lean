@@ -29,15 +29,9 @@ restated for the core on that pool: core 45,034 T, square 46,056 T, credit 2,448
 Three measurement-based cleanups in the Toom-4 core (decrement-bank borrows, the subtraction high borrow and the odd
 leaf first carry) lower the core to 45,020 T and the square to 46,042 T, credit 2,462; bounds (2025251, 1514570, 1518, 72000000).
 Four uncompute Toffolis of `foldRev` in the Toom-4 core are replaced by measured clears (`MeasCut`, before
-`N1CertRung4`): core 42,411 T, square 43,433 T, credit 5,072; bounds (2022601, 1515000, 1518, 72000000).
-The tail of `OptSquare` (`coreO24_Opt` to `squareOpt_oddNC`) is moved here from `MainT4.lean` unchanged.
-Four carry-out Toffolis in the step-2 bodies of the k2 leaf clears are replaced by measured clears (`subGidneyC0`, in
-`MainT4.lean`): core 42,407 T, square 43,429 T, credit 5,076; bounds (2022597, 1515000, 1518, 72000000).
-One constant-control Toffoli of the multiply exit becomes a `CX` (benbuschmann, 897881c3 / 6ecb2555: `AffCut380`;
-certificate in `Wave3Initial.lean`, `CutM` transfer in `KCutStack`): stack 21051 T; bounds (2022596, 1515000, 1518,
-72000000).
-The chain end of `qprogTq` at offset 3,846 is replaced by a measured clear (`MeasCut`, `OptSquare.sitesQ`): core
-42,406 T, square 43,428 T, credit 5,077; bounds (2022595, 1515000, 1518, 72000000).
+`N1CertRung4`): on r12h (core 42,411 T) this gives core 42,407 T (four sites, terrapinelf). Four more `foldRev` sites and one `qprogTq` site
+(`pQP_orig`), found by an exhaustive `winOK` scan of every `CCX` in the nine core stages, give core 42,402 T, square 43,424 T,
+credit 5,081; bounds (2022592, 1515000, 1518, 72000000).
 -/
 set_option linter.constructorNameAsVariable false
 
@@ -112404,33 +112398,11 @@ theorem okTinyMul : absOK tinyMulExit 116 190 192 4564 64 4627 5446 = true := by
   decide +kernel
 
 
-/-! ### Multiply exit constant-control cut (`-1 T`: `AffCut380`; certificate in `Wave3Initial`) -/
+def multiply_Stack_cut (k : Nat) : Program := mulBeforeExit ++ tinyMulExit_cut ++ mulAfterExit k
 
-theorem cutM_of_ref {P Q : Program} {n : Nat} (h : KnownAff.Refinement Q P n) : CutM P Q n :=
-  ⟨fun s m => ⟨m, h.sameRun m s⟩, h.physical, h.support, h.saveT, le_of_eq h.sameM, h.slots⟩
-
-theorem mulAfterExit_eqC (k : Nat) : mulAfterExit k =
-    AffCut380.mulAfterExitC (archiveRow450Ext24Mul_S clean450MulLogical) cutRow410Mul_PC core380To410R_S k := rfl
-
-theorem mulAfterExitC_cut380 (A R : Program) (k : Nat) :
-    CutM (AffCut380.mulAfterExitC A R AffCut380.core380Cut k)
-      (AffCut380.mulAfterExitC A R core380To410R_S k) 1 := by
-  obtain ⟨pre, post, hOld, hNew⟩ := AffCut380.mulAfterExitC_window A R k
-  rw [hOld, hNew]
-  exact (((CutM.refl pre).app (cutM_of_ref AffCut380.win380_refinement)).app (CutM.refl post)).cast (by omega)
-
-def mulAfterExit_cut (k : Nat) : Program :=
-  AffCut380.mulAfterExitC (archiveRow450Ext24Mul_S clean450MulLogical) cutRow410Mul_PC AffCut380.core380Cut k
-
-theorem mulAfterExit_cut_spec (k : Nat) : CutM (mulAfterExit_cut k) (mulAfterExit k) 1 := by
-  rw [mulAfterExit_eqC]
-  exact mulAfterExitC_cut380 (archiveRow450Ext24Mul_S clean450MulLogical) cutRow410Mul_PC k
-
-def multiply_Stack_cut (k : Nat) : Program := mulBeforeExit ++ tinyMulExit_cut ++ mulAfterExit_cut k
-
-theorem multiply_Stack_cut_spec (k : Nat) : CutM (multiply_Stack_cut k) (multiply_Stack k) 2 := by
+theorem multiply_Stack_cut_spec (k : Nat) : CutM (multiply_Stack_cut k) (multiply_Stack k) 1 := by
   rw [multiply_Stack_split k]
-  exact (((CutM.refl _).app (cutM_absorb okTinyMul)).app (mulAfterExit_cut_spec k)).cast (by omega)
+  exact (((CutM.refl _).app (cutM_absorb okTinyMul)).app (CutM.refl _)).cast (by omega)
 
 
 /-! ### ContractsP transfer under `CutM` -/
@@ -112472,729 +112444,13 @@ theorem contractsP_of_cutM {D' D : Program} {Mu' Mu : Nat → Program} {sqP : Fp
 
 theorem contractsStackP_cut (sqP : Fp → Program)
     (hSq : ∀ k : Fp, SqOddContract.SquareOddNC (sqP k) k) :
-    N1CertV1aT4.ContractsP divide_Stack_v1a_cut multiply_Stack_cut sqP 21051 23842 15443879 :=
+    N1CertV1aT4.ContractsP divide_Stack_v1a_cut multiply_Stack_cut sqP 21052 23842 15443879 :=
   contractsP_of_cutM (by decide) (N1CertStackT4.contractsStackP sqP hSq)
     divide_Stack_v1a_cut_spec multiply_Stack_cut_spec
 
 end ECDSAAdd.Entrant.KCutStack
 end
 
-
-section
--- ===== OptSquare core, its specification and static certificate (moved from `MainT4.lean`) =====
-set_option linter.constructorNameAsVariable false
-set_option autoImplicit false
-set_option linter.unusedVariables false
-set_option linter.unusedSimpArgs false
-set_option linter.unusedTactic false
-set_option linter.unnecessarySeqFocus false
-set_option maxRecDepth 4000
-set_option maxHeartbeats 4000000
-
-namespace ECDSAAdd.Entrant.OptSquare
-
-open ECDSAAdd ECDSAAdd.Secp256k1 ECDSAAdd.Arithmetic ECDSAAdd.Entrant
-open W4_Toom4_Square W4_Toom4_Sem W4_Toom4_Arith7
-
-private theorem count_mem_of_le {l1 l2 : List Wire}
-    (hle : ∀ w, l1.count w ≤ l2.count w) {q : Wire} (hq : q ∈ l1) : q ∈ l2 := by
-  have h1 : 0 < l1.count q := List.count_pos_iff.mpr hq
-  exact List.count_pos_iff.mp (Nat.lt_of_lt_of_le h1 (hle q))
-
-private theorem allZero_of_count_le {l1 l2 : List Wire} {b : BasisState}
-    (hle : ∀ w, l1.count w ≤ l2.count w) (hz : W4_Toom4_Sem.AllZero l2 b) :
-    W4_Toom4_Sem.AllZero l1 b :=
-  fun q hq => hz q (count_mem_of_le hle hq)
-
-/-- Complete optimized `Q = 1,518` Toom-4 core:
-    `leavesMakeOpt ++ toom4MidOptimized ++ leavesClearOpt` = `42,411 T`: the leaf schedule saves `1,968 T`
-    against `coreO24_Toom4` and the middle stages save `641 T` (the 21-op interpolation `545 T`, the 0-Toffoli carry-out
-    uncomputation in the reverse stages `58 T`, the known-constant / affine pass `38 T`). -/
-def coreO24_Opt : Program :=
-  leavesMakeOpt ++ toom4MidOptimized ++ leavesClearOpt
-
-private def toom4MidOriginalOf (out M : List Wire) (G : Wire) (pool : Pool) : Program :=
-  let pts := W4_Toom4_L2.buildToom4CorePartsL2 out M G pool 4 true
-  pts.interpFwd ++ pts.cascadeFwd ++ pts.foldFwd ++ pts.qprogTq ++
-    pts.foldRev ++ pts.cascadeRev ++ pts.interpRev
-
-attribute [local irreducible] toom4LeavesMake W4_Toom4_L2.toom4InterpFwdL2
-  toom4CascadeFwd toom4FoldFwd qprogTqCtrl toom4FoldRev toom4CascadeRev W4_Toom4_L2.toom4InterpRevL2
-  toom4LeavesMakeOpt toom4LeavesClearOpt in
-private theorem coreO24_Opt_spec_gen (out M : List Wire) (G : Wire) (pool : Pool)
-    (midOpt : Program)
-    (hMidSameRun : ∀ tape s (y0r y1 y2 y3 : Nat),
-      W4_Toom4_Sem7a.LeafRegsLen (toom4LeavesMake M pool).2.2.1 →
-      W4_Toom4_Sem7a.LeafValues y0r y1 y2 y3 (toom4LeavesMake M pool).2.2.1 s.basis →
-      W4_Toom4_Sem.AllZero (toom4LeavesMake M pool).2.2.2 s.basis →
-      (s.basis ((M.drop 191).headD 0)).toNat = y3 % 2 →
-      W4_Toom4_Sem.AllZero (OptSquareMidCutV2.toom4MidPreIROf out M G pool).2
-        (run (OptSquareMidCutV2.toom4MidPreIROf out M G pool).1
-          (tape.take (measurementCount (OptSquareMidCutV2.toom4MidPreIROf out M G pool).1)) s).basis →
-      W4_Toom4_Sem7a.LeafRegsLen (toom4BackTupleOf out M G pool 4 true).1 →
-      W4_Toom4_Sem7a.LeafValues y0r y1 y2 y3 (toom4BackTupleOf out M G pool 4 true).1
-        (run (toom4MidOriginalOf out M G pool) tape s).basis →
-      W4_Toom4_Sem.AllZero (toom4BackTupleOf out M G pool 4 true).2
-        (run (toom4MidOriginalOf out M G pool) tape s).basis →
-      ((run (toom4MidOriginalOf out M G pool) tape s).basis ((M.drop 191).headD 0)).toNat = y3 % 2 →
-      run midOpt tape s = run (toom4MidOriginalOf out M G pool) tape s)
-    (hnd : (out ++ M ++ [G] ++ pool).Nodup)
-    (hout : out.length = 256) (hM : M.length = 255) (hpoolLen : pool.length = 1005) :
-    ∀ (X Mval : Nat) (Bc : Bool) (_hX : X < p) (_hM : Mval < 2 ^ 255)
-      (s0 : State) (m : List Bool),
-      s0.basis G = Bc →
-      regValue out s0.basis = X →
-      regValue M s0.basis = Mval →
-      (∀ q ∈ pool, s0.basis q = false) →
-      let coreP := toom4LeavesMakeOpt M (toom4LeavesMake M pool).2.2.1 (toom4LeavesMake M pool).2.2.2 ++
-        midOpt ++
-        toom4LeavesClearOpt M (toom4BackTupleOf out M G pool 4 true).1 (toom4BackTupleOf out M G pool 4 true).2
-      (run coreP m s0).phase = s0.phase ∧
-      regValue out (run coreP m s0).basis =
-        p - 1 - ((X + p - (if Bc then ((2 * Mval + 1) * (2 * Mval + 1) + foldDelta) % p else 0)) % p) ∧
-      ∀ q, q ∉ out → (run coreP m s0).basis q = s0.basis q := by
-  intro X Mval Bc hX _hM s0 m hG hOut hMval hPool0
-  dsimp only
-  set y3_0 := (M.drop 191).headD 0
-  obtain ⟨leavesMakeFull, mkProgs, leafRegs, p37, hMk⟩ :
-      ∃ a b c d, toom4LeavesMake M pool = (a, b, c, d) := by
-    rcases toom4LeavesMake M pool with ⟨a, b, c, d⟩; exact ⟨a, b, c, d, rfl⟩
-  obtain ⟨pInterpF, iRegs, iKept, p38, hIF⟩ :
-      ∃ a b c d, W4_Toom4_L2.toom4InterpFwdL2 y3_0 leafRegs p37 = (a, b, c, d) := by
-    rcases W4_Toom4_L2.toom4InterpFwdL2 y3_0 leafRegs p37 with ⟨a, b, c, d⟩; exact ⟨a, b, c, d, rfl⟩
-  obtain ⟨pCascF, cSt, p39, hCF⟩ :
-      ∃ a b c, toom4CascadeFwd y3_0 iRegs p38 = (a, b, c) := by
-    rcases toom4CascadeFwd y3_0 iRegs p38 with ⟨a, b, c⟩; exact ⟨a, b, c, rfl⟩
-  obtain ⟨pFoldF, fSt, p40, hFF⟩ :
-      ∃ a b c, toom4FoldFwd iRegs cSt 4 true p39 = (a, b, c) := by
-    rcases toom4FoldFwd iRegs cSt 4 true p39 with ⟨a, b, c⟩; exact ⟨a, b, c, rfl⟩
-  obtain ⟨pQp, p41, hQp⟩ :
-      ∃ a b, qprogTqCtrl G fSt.W_lo out p40 = (a, b) := by
-    rcases qprogTqCtrl G fSt.W_lo out p40 with ⟨a, b⟩; exact ⟨a, b, rfl⟩
-  obtain ⟨pFoldR, p42, hFR⟩ :
-      ∃ a b, toom4FoldRev fSt p41 = (a, b) := by
-    rcases toom4FoldRev fSt p41 with ⟨a, b⟩; exact ⟨a, b, rfl⟩
-  obtain ⟨pCascR, p43, hCR⟩ :
-      ∃ a b, toom4CascadeRev y3_0 iRegs cSt p42 = (a, b) := by
-    rcases toom4CascadeRev y3_0 iRegs cSt p42 with ⟨a, b⟩; exact ⟨a, b, rfl⟩
-  obtain ⟨pInterpR, leafRegsBack, p44, hIR⟩ :
-      ∃ a b c, W4_Toom4_L2.toom4InterpRevL2 y3_0 iRegs iKept p43 = (a, b, c) := by
-    rcases W4_Toom4_L2.toom4InterpRevL2 y3_0 iRegs iKept p43 with ⟨a, b, c⟩; exact ⟨a, b, c, rfl⟩
-  have hBack_eq : toom4BackTupleOf out M G pool 4 true = (leafRegsBack, p44) := by
-    unfold toom4BackTupleOf; dsimp only; rw [hMk]; dsimp only; rw [hIF]; dsimp only
-    rw [hCF]; dsimp only; rw [hFF]; dsimp only; rw [hQp]; dsimp only
-    rw [hFR]; dsimp only; rw [hCR]; dsimp only; rw [hIR]
-  have hMid_eq : toom4MidOriginalOf out M G pool =
-      pInterpF ++ pCascF ++ (pFoldF ++ pQp ++ pFoldR) ++ pCascR ++ pInterpR := by
-    unfold toom4MidOriginalOf W4_Toom4_L2.buildToom4CorePartsL2
-    dsimp only; rw [hMk]; dsimp only; rw [hIF]; dsimp only; rw [hCF]; dsimp only
-    rw [hFF]; dsimp only; rw [hQp]; dsimp only; rw [hFR]; dsimp only
-    rw [hCR]; dsimp only; rw [hIR]; dsimp only
-    simp only [List.append_assoc]
-  have hPre_eq : OptSquareMidCutV2.toom4MidPreIROf out M G pool =
-      (pInterpF ++ pCascF ++ pFoldF ++ pQp ++ pFoldR ++ pCascR, p43) := by
-    unfold OptSquareMidCutV2.toom4MidPreIROf
-    dsimp only; rw [hMk]; dsimp only; rw [hIF]; dsimp only; rw [hCF]; dsimp only
-    rw [hFF]; dsimp only; rw [hQp]; dsimp only; rw [hFR]; dsimp only
-    rw [hCR]
-  -- Extract structural properties of `(leafRegs, p37)` and `(iRegs, iKept, cSt, p39)` on dummy zero state
-  let sZ : State := ⟨false, fun _ => false⟩
-  have hzM : regValue M sZ.basis = 0 := (allZero_iff_regValue_zero M _).mp (fun _ _ => rfl)
-  have hzP : W4_Toom4_Sem.AllZero pool sZ.basis := fun _ _ => rfl
-  have hMkZ := W4_Toom4_Sem7a.toom4LeavesMake_spec M pool
-    (nodup_of_count_le hnd (fun w => by simp only [List.count_append]; clear * -; omega)) hM (by omega) sZ [] hzP
-  rw [hMk] at hMkZ; dsimp only at hMkZ
-  obtain ⟨hL_len, hp37_l, hPerm1, _, hLvZ, hp37_0Z, hfr1Z⟩ := hMkZ
-  have hy3_cnt : ∀ w, ([y3_0] : List Wire).count w ≤ M.count w :=
-    (W4_Toom4_Sem7a.headD_drop_191_spec M hM sZ.basis).1
-  have hy3_0Z : (run leavesMakeFull [] sZ).basis y3_0 = false := by
-    rw [hfr1Z y3_0 (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun w => by
-      have := hy3_cnt w; simp only [List.count_append]; omega) (by simp : y3_0 ∈ [y3_0]))]
-  have hIFZ := W4_Toom4_L2.toom4InterpFwdL2_spec y3_0 leafRegs p37
-    (nodup_of_count_le hnd (fun w => by
-      have h_c1 := hy3_cnt w; have h_c2 := hPerm1.count_eq (a := w); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega))
-    hL_len (by omega) 0 0 0 0 (by decide) (by decide) (by decide) (by decide)
-    (run leavesMakeFull [] sZ) [] (by rw [hy3_0Z]; rfl)
-    (by simpa only [hzM, W4_Toom4_Sem7a.y0rOf, W4_Toom4_Sem7a.y1Of, W4_Toom4_Sem7a.y2Of, W4_Toom4_Sem7a.y3Of] using hLvZ) hp37_0Z
-  rw [hIF] at hIFZ; dsimp only at hIFZ
-  obtain ⟨hI_len, hp38_ge, hPerm2, _, hIvZ, hp38_0Z, _, hfr2Z⟩ := hIFZ
-  have hy3_0Z2 : (run pInterpF [] (run leavesMakeFull [] sZ)).basis y3_0 = false := by
-    rw [hfr2Z y3_0 (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun w => by
-      have h_c1 := hy3_cnt w; have h_c2 := hPerm1.count_eq (a := w); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega) (by simp : y3_0 ∈ [y3_0])), hy3_0Z]
-  have hCFZ := W4_Toom4_Sem7a.toom4CascadeFwd_spec y3_0 iRegs p38
-    (nodup_of_count_le hnd (fun w => by
-      have h_c1 := hy3_cnt w; have h_c2 := hPerm1.count_eq (a := w); have h_c3 := hPerm2.count_eq (a := w)
-      simp only [List.count_append] at h_c1 h_c2 h_c3 ⊢; clear * - h_c1 h_c2 h_c3; omega))
-    hI_len (by omega) 0 0 0 0 (by decide) (by decide) (by decide) (by decide)
-    (run pInterpF [] (run leavesMakeFull [] sZ)) [] (by rw [hy3_0Z2]; rfl) hIvZ hp38_0Z
-  rw [hCF] at hCFZ; dsimp only at hCFZ
-  obtain ⟨hc6_eq, hp39_ge, hPerm3, _, hCvZ, _, _, _⟩ := hCFZ
-  have hPermPool : List.Perm (W4_Toom4_Sem7a.interpRegsWires iRegs ++ W4_Toom4_L2.interpKeptWiresL2 iKept ++
-      W4_Toom4_Sem7a.cascadeExtraWires cSt ++ p39) pool :=
-    W4_Toom4_Sem7a.perm_of_count_eq (fun w => by
-      have h_c1 := hPerm1.count_eq (a := w); have h_c2 := hPerm2.count_eq (a := w); have h_c3 := hPerm3.count_eq (a := w)
-      simp only [List.count_append] at h_c1 h_c2 h_c3 ⊢; clear * - h_c1 h_c2 h_c3; omega)
-  have hWhiH_Z := W4_Toom4_Sem7a.whi_h_spec iRegs cSt hI_len hc6_eq 0 0 0 0 (by decide) (by decide) (by decide) (by decide)
-    (run pCascF [] (run pInterpF [] (run leavesMakeFull [] sZ))).basis hCvZ
-  have hWhi_len : (slice iRegs.r0Hi 0 61 ++ [((iRegs.r0Hi.drop 61).headD 0)] ++
-      slice iRegs.c1Hi 0 63 ++ slice iRegs.c2 0 64 ++ slice iRegs.c3 0 64).length = 253 := hWhiH_Z.1
-  have hH_len : (slice iRegs.c4 0 64 ++ [((iRegs.c4.drop 64).headD 0)] ++
-      slice iRegs.c5Hi 0 63 ++ slice cSt.c6 0 128).length = 256 := hWhiH_Z.2.1
-  have hWhiH_cnt := hWhiH_Z.2.2.1
-  have hnd_fold : (out ++ [G] ++
-      (slice iRegs.r0Hi 0 61 ++ [((iRegs.r0Hi.drop 61).headD 0)] ++
-        slice iRegs.c1Hi 0 63 ++ slice iRegs.c2 0 64 ++ slice iRegs.c3 0 64) ++
-      (slice iRegs.c4 0 64 ++ [((iRegs.c4.drop 64).headD 0)] ++
-        slice iRegs.c5Hi 0 63 ++ slice cSt.c6 0 128) ++ p39).Nodup :=
-    nodup_of_count_le hnd (fun w => by
-      have hCw : ([cSt.c6_0, cSt.c6_1] : List Wire).count w ≤ (W4_Toom4_Sem7a.cascadeExtraWires cSt).count w := by
-        simp only [W4_Toom4_Sem7a.cascadeExtraWires, List.count_append, List.count_cons, List.count_nil]; clear * -; omega
-      have hW := hWhiH_cnt w; have hP := hPermPool.count_eq (a := w)
-      simp only [List.count_append, List.count_cons, List.count_nil] at hCw hW hP ⊢; clear * - hCw hW hP; omega)
-  -- Now trace `run coreP m s0`!
-  rw [hMk, hBack_eq]; dsimp only
-  obtain ⟨mMk, mMid, mCl, hrun3⟩ := run_append3
-    (toom4LeavesMakeOpt M leafRegs p37) midOpt
-    (toom4LeavesClearOpt M leafRegsBack p44) m s0
-  rw [hrun3]; clear hrun3
-  -- Stage 1: `toom4LeavesMakeOpt`
-  set mVal := regValue M s0.basis
-  have hmVal_lt : mVal < 2 ^ 255 := by rw [← hM]; exact regValue_lt M s0.basis
-  obtain ⟨hy0r_lt, _, hy1_lt, hy2_lt, hy3_lt, hdecomp⟩ := odd_limb_decomp mVal hmVal_lt
-  have hy3_0_s0 : (s0.basis y3_0).toNat = W4_Toom4_Sem7a.y3Of mVal % 2 :=
-    (W4_Toom4_Sem7a.headD_drop_191_spec M hM s0.basis).2
-  have hMkOpt := toom4LeavesMakeOpt_spec M leafRegs p37
-    (nodup_of_count_le hnd (fun w => by have _c0 := hPerm1.count_eq (a := w); simp only [List.count_append] at _c0 ⊢; clear * - _c0; omega))
-    hM hL_len (by omega) s0 mMk
-    (allZero_of_count_le (fun w => by have _c0 := hPerm1.count_eq (a := w); simp only [List.count_append] at _c0 ⊢; clear * - _c0; omega) hPool0)
-    (allZero_of_count_le (fun w => by have _c0 := hPerm1.count_eq (a := w); simp only [List.count_append] at _c0 ⊢; clear * - _c0; omega) hPool0)
-  generalize run (toom4LeavesMakeOpt M leafRegs p37) mMk s0 = s1 at *
-  obtain ⟨hs1_ph, hs1_Lv, hs1_p37_0, hs1_fr_lp⟩ := hMkOpt
-  have hs1_fr : ∀ q, q ∉ pool → s1.basis q = s0.basis q := fun q hq =>
-    hs1_fr_lp q (fun hm => hq (hPerm1.subset hm))
-  have hs1_y3_0 : (s1.basis y3_0).toNat = W4_Toom4_Sem7a.y3Of mVal % 2 := by
-    rw [hs1_fr y3_0 (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun w => by
-      have := hy3_cnt w; simp only [List.count_append]; omega) (by simp : y3_0 ∈ [y3_0])), hy3_0_s0]
-  -- Middle: trace `toom4MidOriginalOf` through Stages 2..8, then rewrite `run midOpt` via `hMidSameRun`!
-  set pPreIR := pInterpF ++ pCascF ++ pFoldF ++ pQp ++ pFoldR ++ pCascR
-  set m_preR := mMid.take (measurementCount pPreIR)
-  set mIR := mMid.drop (measurementCount pPreIR)
-  have hPreIR_assoc : pPreIR = pInterpF ++ pCascF ++ (pFoldF ++ pQp ++ pFoldR) ++ pCascR := by
-    simp only [pPreIR, List.append_assoc]
-  obtain ⟨m_preCR, mCR, hrCR⟩ := run_append2 (pInterpF ++ pCascF ++ (pFoldF ++ pQp ++ pFoldR)) pCascR m_preR s1
-  obtain ⟨m_preF, mFold, hrF⟩ := run_append2 (pInterpF ++ pCascF) (pFoldF ++ pQp ++ pFoldR) m_preCR s1
-  obtain ⟨mIF, mCF, hrIF⟩ := run_append2 pInterpF pCascF m_preF s1
-  -- Stage 2: InterpFwd
-  have hIFS := W4_Toom4_L2.toom4InterpFwdL2_spec y3_0 leafRegs p37
-    (nodup_of_count_le hnd (fun w => by
-      have h_c1 := hy3_cnt w; have h_c2 := hPerm1.count_eq (a := w); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega))
-    hL_len (by omega)
-    (W4_Toom4_Sem7a.y0rOf mVal) (W4_Toom4_Sem7a.y1Of mVal) (W4_Toom4_Sem7a.y2Of mVal) (W4_Toom4_Sem7a.y3Of mVal)
-    hy0r_lt hy1_lt hy2_lt hy3_lt s1 mIF hs1_y3_0 hs1_Lv hs1_p37_0
-  rw [hIF] at hIFS; dsimp only at hIFS
-  generalize run pInterpF mIF s1 = s2 at *
-  obtain ⟨_, _, _, hs2_ph, hs2_Iv, hs2_p38_0, ⟨avI, havI_rel, hLayI, hs2_KbI⟩, hs2_fr⟩ := hIFS
-  have hs2_y3_0 : (s2.basis y3_0).toNat = W4_Toom4_Sem7a.y3Of mVal % 2 := by
-    rw [hs2_fr y3_0 (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun w => by
-      have h_c1 := hy3_cnt w; have h_c2 := hPerm1.count_eq (a := w); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega) (by simp : y3_0 ∈ [y3_0])), hs1_y3_0]
-  -- Stage 3: CascadeFwd
-  have hCFS := W4_Toom4_Sem7a.toom4CascadeFwd_spec y3_0 iRegs p38
-    (nodup_of_count_le hnd (fun w => by
-      have h_c1 := hy3_cnt w; have h_c2 := hPerm1.count_eq (a := w); have h_c3 := hPerm2.count_eq (a := w)
-      simp only [List.count_append] at h_c1 h_c2 h_c3 ⊢; clear * - h_c1 h_c2 h_c3; omega))
-    hI_len (by omega)
-    (W4_Toom4_Sem7a.y0rOf mVal) (W4_Toom4_Sem7a.y1Of mVal) (W4_Toom4_Sem7a.y2Of mVal) (W4_Toom4_Sem7a.y3Of mVal)
-    hy0r_lt hy1_lt hy2_lt hy3_lt s2 mCF hs2_y3_0 hs2_Iv hs2_p38_0
-  rw [hCF] at hCFS; dsimp only at hCFS
-  generalize run pCascF mCF s2 = s3 at *
-  obtain ⟨_, _, _, hs3_ph, hs3_Cv, hs3_p39_0, ⟨avC, havC_rel, hLayC, hs3_KbC⟩, hs3_fr⟩ := hCFS
-  have hs3_fr0 : ∀ q, q ∉ pool → s3.basis q = s0.basis q := fun q hq => by
-    rw [hs3_fr q (fun hm => hq (count_mem_of_le (fun w => by
-          have h_c1 := hPerm1.count_eq (a := w); have h_c2 := hPerm2.count_eq (a := w); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega) hm)),
-        hs2_fr q (fun hm => hq (hPerm1.subset hm)),
-        hs1_fr q hq]
-  have hs3_KbI : W4_Toom4_L2.InterpKeptBitsL2 (W4_Toom4_Sem7a.y0rOf mVal) (W4_Toom4_Sem7a.y1Of mVal)
-      (W4_Toom4_Sem7a.y2Of mVal) (W4_Toom4_Sem7a.y3Of mVal) iKept s3.basis :=
-    hs2_KbI.congr (fun w hw => hs3_fr w (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun u => by
-      have h_c1 := hPerm1.count_eq (a := u); have h_c2 := hPerm2.count_eq (a := u); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega) hw))
-  have hs3_y3_0 : (s3.basis y3_0).toNat = W4_Toom4_Sem7a.y3Of mVal % 2 := by
-    rw [hs3_fr0 y3_0 (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun w => by
-      have := hy3_cnt w; simp only [List.count_append]; omega) (by simp : y3_0 ∈ [y3_0])), hy3_0_s0]
-  have hWhiH_s3 := W4_Toom4_Sem7a.whi_h_spec iRegs cSt hI_len hc6_eq
-    (W4_Toom4_Sem7a.y0rOf mVal) (W4_Toom4_Sem7a.y1Of mVal) (W4_Toom4_Sem7a.y2Of mVal) (W4_Toom4_Sem7a.y3Of mVal)
-    hy0r_lt hy1_lt hy2_lt hy3_lt s3.basis hs3_Cv
-  have hsq_eq : 1 + 8 * regValue (slice iRegs.r0Hi 0 61 ++ [((iRegs.r0Hi.drop 61).headD 0)] ++
-      slice iRegs.c1Hi 0 63 ++ slice iRegs.c2 0 64 ++ slice iRegs.c3 0 64) s3.basis +
-      2 ^ 256 * regValue (slice iRegs.c4 0 64 ++ [((iRegs.c4.drop 64).headD 0)] ++
-      slice iRegs.c5Hi 0 63 ++ slice cSt.c6 0 128) s3.basis =
-      (2 * mVal + 1) * (2 * mVal + 1) := by
-    rw [hWhiH_s3.2.2.2]; unfold W4_Toom4_Sem7a.y0rOf W4_Toom4_Sem7a.y1Of W4_Toom4_Sem7a.y2Of W4_Toom4_Sem7a.y3Of
-    rw [← hdecomp]
-  -- Stages 4–6: FoldFwd ++ QprogTq ++ FoldRev
-  have hout_disj : ∀ q ∈ out, q ∉ pool := fun q hq =>
-    W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun w => by simp only [List.count_append]; clear * -; omega) hq
-  have hout_s3 : ∀ q ∈ out, s3.basis q = s0.basis q := fun q hq => hs3_fr0 q (hout_disj q hq)
-  have hG_not_pool : G ∉ pool :=
-    W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun w => by simp only [List.count_append]; clear * -; omega) (by simp : G ∈ [G])
-  have hG_s3 : s3.basis G = s0.basis G := hs3_fr0 G hG_not_pool
-  have hXlt_s3 : regValue out s3.basis < p := by rw [regValue_congr out _ _ hout_s3, hOut]; exact hX
-  have hMid := W4_Toom4_Sem7b.fold_qprog_roundtrip iRegs cSt out G 4 true p39
-    hout hWhi_len hH_len (by decide) (by omega) hnd_fold s3 mFold hs3_p39_0 hXlt_s3
-  dsimp only at hMid
-  rw [hFF] at hMid; dsimp only at hMid
-  rw [hQp] at hMid; dsimp only at hMid
-  rw [hFR] at hMid; dsimp only at hMid
-  generalize hs5_def : run (pFoldF ++ pQp ++ pFoldR) mFold s3 = s5 at *
-  obtain ⟨hs5_ph, hPerm42, hp42_0, hs5_out, hfr53⟩ := hMid
-  -- Stage 7: CascadeRev
-  have hPermPool42 : List.Perm (W4_Toom4_Sem7a.interpRegsWires iRegs ++ W4_Toom4_L2.interpKeptWiresL2 iKept ++
-      W4_Toom4_Sem7a.cascadeExtraWires cSt ++ p42) pool :=
-    W4_Toom4_Sem7a.perm_of_count_eq (fun w => by
-      have h_c1 := hPermPool.count_eq (a := w); have h_c2 := hPerm42.count_eq (a := w); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega)
-  have hs5_y3_0 : (s5.basis y3_0).toNat = W4_Toom4_Sem7a.y3Of mVal % 2 := by
-    rw [hfr53 y3_0 (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun w => by
-      have h_c1 := hy3_cnt w; have h_c2 := hPermPool.count_eq (a := w); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega) (by simp : y3_0 ∈ [y3_0])), hs3_y3_0]
-  have hs5_M : regValue M s5.basis = mVal :=
-    regValue_congr M _ _ (fun w hw =>
-      (hfr53 w (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun u => by
-        have h_c1 := hPermPool.count_eq (a := u); simp only [List.count_append] at h_c1 ⊢; clear * - h_c1; omega) hw)).trans
-      (hs3_fr0 w (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun u => by simp only [List.count_append]; clear * -; omega) hw)))
-  have hs5_Cv : W4_Toom4_Sem7a.CascadeValues (W4_Toom4_Sem7a.y0rOf mVal) (W4_Toom4_Sem7a.y1Of mVal)
-      (W4_Toom4_Sem7a.y2Of mVal) (W4_Toom4_Sem7a.y3Of mVal) iRegs cSt s5.basis := by
-    have hI53 : ∀ w ∈ W4_Toom4_Sem7a.interpRegsWires iRegs, s5.basis w = s3.basis w := fun w hw =>
-      hfr53 w (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun u => by
-        have h_c1 := hPermPool.count_eq (a := u); simp only [List.count_append] at h_c1 ⊢; clear * - h_c1; omega) hw)
-    have hC53 : ∀ w ∈ cSt.c6, s5.basis w = s3.basis w := fun w hw =>
-      hfr53 w (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun u => by
-        have h1 : ([cSt.c6_0, cSt.c6_1] : List Wire).count u ≤ (W4_Toom4_Sem7a.cascadeExtraWires cSt).count u := by
-          simp only [W4_Toom4_Sem7a.cascadeExtraWires, List.count_append, List.count_cons, List.count_nil]; clear * -; omega
-        have h2 : iRegs.r6Hi.count u ≤ (W4_Toom4_Sem7a.interpRegsWires iRegs).count u := by
-          simp only [W4_Toom4_Sem7a.interpRegsWires, List.count_append]; clear * -; omega
-        rw [hc6_eq]; have := hPermPool.count_eq (a := u)
-        simp only [List.count_append, List.count_cons, List.count_nil] at h1 h2 this ⊢; clear * - h1 h2 this; omega) hw)
-    refine ⟨
-      (regValue_congr _ _ _ (fun w hw => hI53 w (by simp [W4_Toom4_Sem7a.interpRegsWires, hw]))).trans hs3_Cv.1,
-      (regValue_congr _ _ _ (fun w hw => hI53 w (by simp [W4_Toom4_Sem7a.interpRegsWires, hw]))).trans hs3_Cv.2.1,
-      (regValue_congr _ _ _ (fun w hw => hI53 w (by simp [W4_Toom4_Sem7a.interpRegsWires, hw]))).trans hs3_Cv.2.2.1,
-      (regValue_congr _ _ _ (fun w hw => hI53 w (by simp [W4_Toom4_Sem7a.interpRegsWires, hw]))).trans hs3_Cv.2.2.2.1,
-      (regValue_congr _ _ _ (fun w hw => hI53 w (by simp [W4_Toom4_Sem7a.interpRegsWires, hw]))).trans hs3_Cv.2.2.2.2.1,
-      (regValue_congr _ _ _ (fun w hw => hI53 w (by simp [W4_Toom4_Sem7a.interpRegsWires, hw]))).trans hs3_Cv.2.2.2.2.2.1,
-      (regValue_congr _ _ _ hC53).trans hs3_Cv.2.2.2.2.2.2⟩
-  have hs5_KbC : W4_Toom4_Sem7a.CascadeKeptBits (W4_Toom4_Sem7a.y0rOf mVal) (W4_Toom4_Sem7a.y1Of mVal)
-      (W4_Toom4_Sem7a.y2Of mVal) (W4_Toom4_Sem7a.y3Of mVal) cSt s5.basis :=
-    hs3_KbC.congr (fun w hw => hfr53 w (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun u => by
-      have h_c1 := hPermPool.count_eq (a := u); simp only [List.count_append] at h_c1 ⊢; clear * - h_c1; omega) hw))
-  have hs5_KbI : W4_Toom4_L2.InterpKeptBitsL2 (W4_Toom4_Sem7a.y0rOf mVal) (W4_Toom4_Sem7a.y1Of mVal)
-      (W4_Toom4_Sem7a.y2Of mVal) (W4_Toom4_Sem7a.y3Of mVal) iKept s5.basis :=
-    hs3_KbI.congr (fun w hw => hfr53 w (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun u => by
-      have h_c1 := hPermPool.count_eq (a := u); simp only [List.count_append] at h_c1 ⊢; clear * - h_c1; omega) hw))
-  have hCRS := W4_Toom4_Sem7a.toom4CascadeRev_spec y3_0 iRegs cSt p42
-    (nodup_of_count_le hnd (fun w => by
-      have h_c1 := hy3_cnt w; have h_c2 := hPermPool42.count_eq (a := w); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega))
-    hI_len hc6_eq avC (by rw [hPerm42.length_eq]; exact havC_rel) hLayC
-    (W4_Toom4_Sem7a.y0rOf mVal) (W4_Toom4_Sem7a.y1Of mVal) (W4_Toom4_Sem7a.y2Of mVal) (W4_Toom4_Sem7a.y3Of mVal)
-    hy0r_lt hy1_lt hy2_lt hy3_lt s5 mCR hs5_y3_0 hs5_Cv hs5_KbC hp42_0
-  rw [hCR] at hCRS; dsimp only at hCRS
-  generalize hs6_def : run pCascR mCR s5 = s6 at *
-  obtain ⟨hPerm43, hs6_ph, hs6_Iv, hs6_p43_0, hs6_fr⟩ := hCRS
-  have hPerm43_38 : List.Perm p43 p38 :=
-    W4_Toom4_Sem7a.perm_of_count_eq (fun w => by
-      have h_c1 := hPerm43.count_eq (a := w); have h_c2 := hPerm42.count_eq (a := w); have h_c3 := hPerm3.count_eq (a := w)
-      simp only [List.count_append] at h_c1 h_c2 h_c3 ⊢; clear * - h_c1 h_c2 h_c3; omega)
-  have hPermPool43 : List.Perm (W4_Toom4_Sem7a.interpRegsWires iRegs ++ W4_Toom4_L2.interpKeptWiresL2 iKept ++ p43) pool :=
-    W4_Toom4_Sem7a.perm_of_count_eq (fun w => by
-      have h_c1 := hPermPool42.count_eq (a := w); have h_c2 := hPerm43.count_eq (a := w); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega)
-  have hs6_y3_0 : (s6.basis y3_0).toNat = W4_Toom4_Sem7a.y3Of mVal % 2 := by
-    rw [hs6_fr y3_0 (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun u => by
-      have h_c1 := hy3_cnt u; have h_c2 := hPermPool42.count_eq (a := u); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega) (by simp : y3_0 ∈ [y3_0])), hs5_y3_0]
-  have hs6_KbI : W4_Toom4_L2.InterpKeptBitsL2 (W4_Toom4_Sem7a.y0rOf mVal) (W4_Toom4_Sem7a.y1Of mVal)
-      (W4_Toom4_Sem7a.y2Of mVal) (W4_Toom4_Sem7a.y3Of mVal) iKept s6.basis :=
-    hs5_KbI.congr (fun w hw => hs6_fr w (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun u => by
-      have h_c1 := hPermPool42.count_eq (a := u); simp only [List.count_append] at h_c1 ⊢; clear * - h_c1; omega) hw))
-  -- Stage 8: InterpRev
-  have hIRS := W4_Toom4_L2.toom4InterpRevL2_spec y3_0 iRegs iKept p43
-    (nodup_of_count_le hnd (fun w => by
-      have h_c1 := hy3_cnt w; have h_c2 := hPermPool43.count_eq (a := w); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega))
-    hI_len avI (by rw [hPerm43_38.length_eq]; exact havI_rel) hLayI
-    (W4_Toom4_Sem7a.y0rOf mVal) (W4_Toom4_Sem7a.y1Of mVal) (W4_Toom4_Sem7a.y2Of mVal) (W4_Toom4_Sem7a.y3Of mVal)
-    hy0r_lt hy1_lt hy2_lt hy3_lt s6 mIR hs6_y3_0 hs6_Iv hs6_KbI hs6_p43_0
-  rw [hIR] at hIRS; dsimp only at hIRS
-  generalize hs7_def : run pInterpR mIR s6 = s7 at *
-  obtain ⟨hLb_len, hPerm44, hs7_ph, hs7_Lv, hs7_p44_0, hs7_fr⟩ := hIRS
-  have hPermPool44 : List.Perm (W4_Toom4_Sem7a.leafRegsWires leafRegsBack ++ p44) pool :=
-    W4_Toom4_Sem7a.perm_of_count_eq (fun w => by
-      have h_c1 := hPerm44.count_eq (a := w); have h_c2 := hPermPool43.count_eq (a := w); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega)
-  have hp44_ge : 85 ≤ p44.length := by
-    have hlen := hPermPool44.length_eq
-    have hLw_len : (W4_Toom4_Sem7a.leafRegsWires leafRegsBack).length = 920 := by
-      obtain ⟨a0, a1, a2, a3, a4, a5, a6⟩ := hLb_len
-      simp only [W4_Toom4_Sem7a.leafRegsWires, List.length_append, a0, a1, a2, a3, a4, a5, a6]
-    rw [List.length_append, hLw_len, hpoolLen] at hlen; omega
-  have hs7_M : regValue M s7.basis = mVal :=
-    (regValue_congr M _ _ (fun w hw =>
-      (hs7_fr w (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun u => by
-        have h_c1 := hPermPool43.count_eq (a := u); simp only [List.count_append] at h_c1 ⊢; clear * - h_c1; omega) hw)).trans
-      (hs6_fr w (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun u => by
-        have h_c1 := hPermPool42.count_eq (a := u); simp only [List.count_append] at h_c1 ⊢; clear * - h_c1; omega) hw)))).trans hs5_M
-  -- Connect `run midOpt mMid s1 = s7` via `hMidSameRun` using proven `s1`, `s6`, `s7` invariants!
-  have hs6_orig : run pPreIR m_preR s1 = s6 := by
-    rw [hPreIR_assoc, hrCR, hrF, hrIF, hs5_def, hs6_def]
-  have hs7_orig : run (toom4MidOriginalOf out M G pool) mMid s1 = s7 := by
-    rw [hMid_eq, ← hPreIR_assoc, run_append]
-    exact (congrArg (run pInterpR mIR) hs6_orig).trans hs7_def
-  have hs7_y3_0 : (s7.basis y3_0).toNat = W4_Toom4_Sem7a.y3Of mVal % 2 := by
-    rw [hs7_fr y3_0 (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun u => by
-      have h_c1 := hy3_cnt u; have h_c2 := hPermPool43.count_eq (a := u); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega) (by simp : y3_0 ∈ [y3_0])), hs6_y3_0]
-  have hMidRunEq : run midOpt mMid s1 = s7 := by
-    rw [← hs7_orig]
-    exact hMidSameRun mMid s1 (W4_Toom4_Sem7a.y0rOf mVal) (W4_Toom4_Sem7a.y1Of mVal) (W4_Toom4_Sem7a.y2Of mVal)
-      (W4_Toom4_Sem7a.y3Of mVal)
-      (by rw [hMk]; exact hL_len) (by rw [hMk]; exact hs1_Lv) (by rw [hMk]; exact hs1_p37_0) hs1_y3_0
-      (by rw [hPre_eq]; dsimp only; rw [hs6_orig]; exact hs6_p43_0)
-      (by rw [hBack_eq]; exact hLb_len)
-      (by rw [hBack_eq, hs7_orig]; exact hs7_Lv)
-      (by rw [hBack_eq, hs7_orig]; exact hs7_p44_0)
-      (by rw [hs7_orig]; exact hs7_y3_0)
-  rw [hMidRunEq]
-  -- Stage 9: `toom4LeavesClearOpt`
-  have hLCOpt := toom4LeavesClearOpt_spec M leafRegsBack p44
-    (nodup_of_count_le hnd (fun w => by have _c0 := hPermPool44.count_eq (a := w); simp only [List.count_append] at _c0 ⊢; clear * - _c0; omega))
-    hM hLb_len hp44_ge s7 mCl (by rw [hs7_M]; exact hs7_Lv) hs7_p44_0
-  generalize run (toom4LeavesClearOpt M leafRegsBack p44) mCl s7 = s8 at *
-  obtain ⟨hs8_ph, hs8_lp0, hs8_fr⟩ := hLCOpt
-  have hs8_pool0 : W4_Toom4_Sem.AllZero pool s8.basis :=
-    AllZero.of_perm hPermPool44.symm hs8_lp0
-  have hs8_fr5 : ∀ q, q ∉ pool → s8.basis q = s5.basis q := fun q hq => by
-    rw [hs8_fr q (fun hm => hq (hPermPool44.subset hm)),
-        hs7_fr q (fun hm => hq (count_mem_of_le (fun u => by
-          have h_c1 := hPermPool43.count_eq (a := u); simp only [List.count_append] at h_c1 ⊢; clear * - h_c1; omega) hm)),
-        hs6_fr q (fun hm => hq (count_mem_of_le (fun u => by
-          have h_c1 := hPermPool42.count_eq (a := u); simp only [List.count_append] at h_c1 ⊢; clear * - h_c1; omega) hm))]
-  have hout_s8 : regValue out s8.basis = regValue out s5.basis :=
-    regValue_congr out _ _ (fun q hq => hs8_fr5 q (hout_disj q hq))
-  refine ⟨by rw [hs8_ph, hs7_ph, hs6_ph, hs5_ph, hs3_ph, hs2_ph, hs1_ph], ?_, ?_⟩
-  · rw [hout_s8, hs5_out, regValue_congr out _ _ hout_s3, hG_s3, hsq_eq, hG, hOut, hMval]
-  · intro q hq
-    by_cases hqp : q ∈ pool
-    · rw [hs8_pool0 q hqp, hPool0 q hqp]
-    · have hs5_s3 : s5.basis q = s3.basis q := by
-        by_cases hq39 : q ∈ p39
-        · rw [hp42_0 q (hPerm42.symm.subset hq39), hs3_p39_0 q hq39]
-        · exact hfr53 q (by simp [hq, hq39])
-      rw [hs8_fr5 q hqp, hs5_s3, hs3_fr0 q hqp]
-
-attribute [local irreducible] toom4Out toom4M cleanPool1005 W4_Toom4_L2.buildToom4CorePartsL2 toom4LeavesMake
-  W4_Toom4_L2.toom4InterpFwdL2 toom4CascadeFwd toom4FoldFwd qprogTqCtrl toom4FoldRev toom4CascadeRev
-  W4_Toom4_L2.toom4InterpRevL2 toom4LeavesMakeOpt toom4LeavesClearOpt OptSquareMidCutV2.toom4MidOpt38
-  OptSquareMidCutV2.toom4MidPreIROf in
-/-- Exact Hoare specification `CoreToom4Spec coreO24_Opt`. -/
-theorem coreO24_Opt_spec : W4_Toom4_Outer.CoreToom4Spec coreO24_Opt :=
-  coreO24_Opt_spec_gen toom4Out toom4M toom4G cleanPool1005 toom4MidOptimized
-    (fun tape s y0r y1 y2 y3 hL hLv1 hP37 hY1 hP43 hLb hLv7 hP44 hY7 =>
-      OptSquareMidCutV2.toom4Mid_opt38_sameRun_gen tape s y0r y1 y2 y3 hL hLv1 hP37 hY1 hP43 hLb hLv7 hP44 hY7)
-    toom4AllWires_nodup toom4Out_length toom4M_length cleanPool1005_length
-
-/-! ## Section 6: Exact Static Certificate (`coreO24_Opt_static`) & `squareOpt` -/
-
-attribute [local irreducible] toom4LeavesMake W4_Toom4_L2.toom4InterpFwdL2
-  toom4CascadeFwd toom4FoldFwd qprogTqCtrl toom4FoldRev toom4CascadeRev W4_Toom4_L2.toom4InterpRevL2 in
-private theorem toom4BackTupleOf_props (out M : List Wire) (G : Wire) (pool : Pool)
-    (hnd : (out ++ M ++ [G] ++ pool).Nodup)
-    (hout : out.length = 256) (hM : M.length = 255) (hpoolLen : pool.length = 1005) :
-    W4_Toom4_Sem7a.LeafRegsLen (toom4BackTupleOf out M G pool 4 true).1 ∧
-    (toom4BackTupleOf out M G pool 4 true).2.length = 85 ∧
-    List.Perm (W4_Toom4_Sem7a.leafRegsWires (toom4BackTupleOf out M G pool 4 true).1 ++
-      (toom4BackTupleOf out M G pool 4 true).2) pool := by
-  set y3_0 := (M.drop 191).headD 0
-  obtain ⟨leavesMakeFull, mkProgs, leafRegs, p37, hMk⟩ :
-      ∃ a b c d, toom4LeavesMake M pool = (a, b, c, d) := by
-    rcases toom4LeavesMake M pool with ⟨a, b, c, d⟩; exact ⟨a, b, c, d, rfl⟩
-  obtain ⟨pInterpF, iRegs, iKept, p38, hIF⟩ :
-      ∃ a b c d, W4_Toom4_L2.toom4InterpFwdL2 y3_0 leafRegs p37 = (a, b, c, d) := by
-    rcases W4_Toom4_L2.toom4InterpFwdL2 y3_0 leafRegs p37 with ⟨a, b, c, d⟩; exact ⟨a, b, c, d, rfl⟩
-  obtain ⟨pCascF, cSt, p39, hCF⟩ :
-      ∃ a b c, toom4CascadeFwd y3_0 iRegs p38 = (a, b, c) := by
-    rcases toom4CascadeFwd y3_0 iRegs p38 with ⟨a, b, c⟩; exact ⟨a, b, c, rfl⟩
-  obtain ⟨pFoldF, fSt, p40, hFF⟩ :
-      ∃ a b c, toom4FoldFwd iRegs cSt 4 true p39 = (a, b, c) := by
-    rcases toom4FoldFwd iRegs cSt 4 true p39 with ⟨a, b, c⟩; exact ⟨a, b, c, rfl⟩
-  obtain ⟨pQp, p41, hQp⟩ :
-      ∃ a b, qprogTqCtrl G fSt.W_lo out p40 = (a, b) := by
-    rcases qprogTqCtrl G fSt.W_lo out p40 with ⟨a, b⟩; exact ⟨a, b, rfl⟩
-  obtain ⟨pFoldR, p42, hFR⟩ :
-      ∃ a b, toom4FoldRev fSt p41 = (a, b) := by
-    rcases toom4FoldRev fSt p41 with ⟨a, b⟩; exact ⟨a, b, rfl⟩
-  obtain ⟨pCascR, p43, hCR⟩ :
-      ∃ a b, toom4CascadeRev y3_0 iRegs cSt p42 = (a, b) := by
-    rcases toom4CascadeRev y3_0 iRegs cSt p42 with ⟨a, b⟩; exact ⟨a, b, rfl⟩
-  obtain ⟨pInterpR, leafRegsBack, p44, hIR⟩ :
-      ∃ a b c, W4_Toom4_L2.toom4InterpRevL2 y3_0 iRegs iKept p43 = (a, b, c) := by
-    rcases W4_Toom4_L2.toom4InterpRevL2 y3_0 iRegs iKept p43 with ⟨a, b, c⟩; exact ⟨a, b, c, rfl⟩
-  have hBack_eq : toom4BackTupleOf out M G pool 4 true = (leafRegsBack, p44) := by
-    unfold toom4BackTupleOf; dsimp only; rw [hMk]; dsimp only; rw [hIF]; dsimp only
-    rw [hCF]; dsimp only; rw [hFF]; dsimp only; rw [hQp]; dsimp only
-    rw [hFR]; dsimp only; rw [hCR]; dsimp only; rw [hIR]
-  rw [hBack_eq]; dsimp only
-  let sZ : State := ⟨false, fun _ => false⟩
-  have hzM : regValue M sZ.basis = 0 := (allZero_iff_regValue_zero M _).mp (fun _ _ => rfl)
-  have hzP : W4_Toom4_Sem.AllZero pool sZ.basis := fun _ _ => rfl
-  have hMkZ := W4_Toom4_Sem7a.toom4LeavesMake_spec M pool
-    (nodup_of_count_le hnd (fun w => by simp only [List.count_append]; clear * -; omega)) hM (by omega) sZ [] hzP
-  rw [hMk] at hMkZ; dsimp only at hMkZ
-  obtain ⟨hL_len, hp37_l, hPerm1, _, hLvZ, hp37_0Z, hfr1Z⟩ := hMkZ
-  have hy3_cnt : ∀ w, ([y3_0] : List Wire).count w ≤ M.count w :=
-    (W4_Toom4_Sem7a.headD_drop_191_spec M hM sZ.basis).1
-  have hy3_0Z : (run leavesMakeFull [] sZ).basis y3_0 = false := by
-    rw [hfr1Z y3_0 (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun w => by
-      have := hy3_cnt w; simp only [List.count_append]; omega) (by simp : y3_0 ∈ [y3_0]))]
-  have hIFZ := W4_Toom4_L2.toom4InterpFwdL2_spec y3_0 leafRegs p37
-    (nodup_of_count_le hnd (fun w => by
-      have h_c1 := hy3_cnt w; have h_c2 := hPerm1.count_eq (a := w); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega))
-    hL_len (by omega) 0 0 0 0 (by decide) (by decide) (by decide) (by decide)
-    (run leavesMakeFull [] sZ) [] (by rw [hy3_0Z]; rfl)
-    (by simpa only [hzM, W4_Toom4_Sem7a.y0rOf, W4_Toom4_Sem7a.y1Of, W4_Toom4_Sem7a.y2Of, W4_Toom4_Sem7a.y3Of] using hLvZ) hp37_0Z
-  rw [hIF] at hIFZ; dsimp only at hIFZ
-  obtain ⟨hI_len, hp38_ge, hPerm2, _, hIvZ, hp38_0Z, ⟨avI, havI_rel, hLayI, hs2_KbI⟩, hfr2Z⟩ := hIFZ
-  have hy3_0Z2 : (run pInterpF [] (run leavesMakeFull [] sZ)).basis y3_0 = false := by
-    rw [hfr2Z y3_0 (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun w => by
-      have h_c1 := hy3_cnt w; have h_c2 := hPerm1.count_eq (a := w); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega) (by simp : y3_0 ∈ [y3_0])), hy3_0Z]
-  have hCFZ := W4_Toom4_Sem7a.toom4CascadeFwd_spec y3_0 iRegs p38
-    (nodup_of_count_le hnd (fun w => by
-      have h_c1 := hy3_cnt w; have h_c2 := hPerm1.count_eq (a := w); have h_c3 := hPerm2.count_eq (a := w)
-      simp only [List.count_append] at h_c1 h_c2 h_c3 ⊢; clear * - h_c1 h_c2 h_c3; omega))
-    hI_len (by omega) 0 0 0 0 (by decide) (by decide) (by decide) (by decide)
-    (run pInterpF [] (run leavesMakeFull [] sZ)) [] (by rw [hy3_0Z2]; rfl) hIvZ hp38_0Z
-  rw [hCF] at hCFZ; dsimp only at hCFZ
-  obtain ⟨hc6_eq, hp39_ge, hPerm3, _, hCvZ, hp39_0Z, ⟨avC, havC_rel, hLayC, hs3_KbC⟩, hfr3Z⟩ := hCFZ
-  have hPermPool : List.Perm (W4_Toom4_Sem7a.interpRegsWires iRegs ++ W4_Toom4_L2.interpKeptWiresL2 iKept ++
-      W4_Toom4_Sem7a.cascadeExtraWires cSt ++ p39) pool :=
-    W4_Toom4_Sem7a.perm_of_count_eq (fun w => by
-      have h_c1 := hPerm1.count_eq (a := w); have h_c2 := hPerm2.count_eq (a := w); have h_c3 := hPerm3.count_eq (a := w)
-      simp only [List.count_append] at h_c1 h_c2 h_c3 ⊢; clear * - h_c1 h_c2 h_c3; omega)
-  have hWhiH_Z := W4_Toom4_Sem7a.whi_h_spec iRegs cSt hI_len hc6_eq 0 0 0 0 (by decide) (by decide) (by decide) (by decide)
-    (run pCascF [] (run pInterpF [] (run leavesMakeFull [] sZ))).basis hCvZ
-  have hnd_fold : (out ++ [G] ++
-      (slice iRegs.r0Hi 0 61 ++ [((iRegs.r0Hi.drop 61).headD 0)] ++
-        slice iRegs.c1Hi 0 63 ++ slice iRegs.c2 0 64 ++ slice iRegs.c3 0 64) ++
-      (slice iRegs.c4 0 64 ++ [((iRegs.c4.drop 64).headD 0)] ++
-        slice iRegs.c5Hi 0 63 ++ slice cSt.c6 0 128) ++ p39).Nodup :=
-    nodup_of_count_le hnd (fun w => by
-      have hCw : ([cSt.c6_0, cSt.c6_1] : List Wire).count w ≤ (W4_Toom4_Sem7a.cascadeExtraWires cSt).count w := by
-        simp only [W4_Toom4_Sem7a.cascadeExtraWires, List.count_append, List.count_cons, List.count_nil]; clear * -; omega
-      have hW := hWhiH_Z.2.2.1 w; have hP := hPermPool.count_eq (a := w)
-      simp only [List.count_append, List.count_cons, List.count_nil] at hCw hW hP ⊢; clear * - hCw hW hP; omega)
-  generalize run pCascF [] (run pInterpF [] (run leavesMakeFull [] sZ)) = s3 at *
-  have hs3_out0 : regValue out s3.basis < p := by
-    have h0 : W4_Toom4_Sem.AllZero out s3.basis := fun q hq => by
-      have hq_pool : q ∉ pool :=
-        W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun w => by simp only [List.count_append]; clear * -; omega) hq
-      rw [hfr3Z q (fun hm => hq_pool
-            (count_mem_of_le (fun w => by have h1 := hPerm1.count_eq (a := w); have h2 := hPerm2.count_eq (a := w); simp only [List.count_append] at h1 h2 ⊢; clear * - h1 h2; omega) hm)),
-          hfr2Z q (fun hm => hq_pool (hPerm1.subset hm)),
-          hfr1Z q hq_pool]
-    rw [(allZero_iff_regValue_zero out _).mp h0]; exact p_pos
-  have hMid := W4_Toom4_Sem7b.fold_qprog_roundtrip iRegs cSt out G 4 true p39
-    hout hWhiH_Z.1 hWhiH_Z.2.1 (by decide) (by omega) hnd_fold s3 [] hp39_0Z hs3_out0
-  dsimp only at hMid; rw [hFF] at hMid; dsimp only at hMid; rw [hQp] at hMid; dsimp only at hMid; rw [hFR] at hMid; dsimp only at hMid
-  obtain ⟨_, hPerm42, hp42_0, _, hfr53⟩ := hMid
-  generalize run (pFoldF ++ pQp ++ pFoldR) [] s3 = s5 at *
-  have hPermPool42 : List.Perm (W4_Toom4_Sem7a.interpRegsWires iRegs ++ W4_Toom4_L2.interpKeptWiresL2 iKept ++
-      W4_Toom4_Sem7a.cascadeExtraWires cSt ++ p42) pool :=
-    W4_Toom4_Sem7a.perm_of_count_eq (fun w => by
-      have h_c1 := hPermPool.count_eq (a := w); have h_c2 := hPerm42.count_eq (a := w); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega)
-  have hy3_0Z5 : (s5.basis y3_0).toNat = 0 := by
-    rw [hfr53 y3_0 (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun w => by
-      have h_c1 := hy3_cnt w; have h_c2 := hPermPool.count_eq (a := w); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega) (by simp : y3_0 ∈ [y3_0])),
-      hfr3Z y3_0 (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun w => by
-        have h_c1 := hy3_cnt w; have h_c2 := hPerm1.count_eq (a := w); have h_c3 := hPerm2.count_eq (a := w); simp only [List.count_append] at h_c1 h_c2 h_c3 ⊢; clear * - h_c1 h_c2 h_c3; omega) (by simp : y3_0 ∈ [y3_0])),
-      hy3_0Z2]; rfl
-  have hs5_Cv : W4_Toom4_Sem7a.CascadeValues 0 0 0 0 iRegs cSt s5.basis := by
-    have hI53 : ∀ w ∈ W4_Toom4_Sem7a.interpRegsWires iRegs, s5.basis w = s3.basis w := fun w hw =>
-      hfr53 w (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun u => by
-        have h_c1 := hPermPool.count_eq (a := u); simp only [List.count_append] at h_c1 ⊢; clear * - h_c1; omega) hw)
-    have hC53 : ∀ w ∈ cSt.c6, s5.basis w = s3.basis w := fun w hw =>
-      hfr53 w (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun u => by
-        have h1 : ([cSt.c6_0, cSt.c6_1] : List Wire).count u ≤ (W4_Toom4_Sem7a.cascadeExtraWires cSt).count u := by
-          simp only [W4_Toom4_Sem7a.cascadeExtraWires, List.count_append, List.count_cons, List.count_nil]; clear * -; omega
-        have h2 : iRegs.r6Hi.count u ≤ (W4_Toom4_Sem7a.interpRegsWires iRegs).count u := by
-          simp only [W4_Toom4_Sem7a.interpRegsWires, List.count_append]; clear * -; omega
-        rw [hc6_eq]; have := hPermPool.count_eq (a := u)
-        simp only [List.count_append, List.count_cons, List.count_nil] at h1 h2 this ⊢; clear * - h1 h2 this; omega) hw)
-    refine ⟨
-      (regValue_congr _ _ _ (fun w hw => hI53 w (by simp [W4_Toom4_Sem7a.interpRegsWires, hw]))).trans hCvZ.1,
-      (regValue_congr _ _ _ (fun w hw => hI53 w (by simp [W4_Toom4_Sem7a.interpRegsWires, hw]))).trans hCvZ.2.1,
-      (regValue_congr _ _ _ (fun w hw => hI53 w (by simp [W4_Toom4_Sem7a.interpRegsWires, hw]))).trans hCvZ.2.2.1,
-      (regValue_congr _ _ _ (fun w hw => hI53 w (by simp [W4_Toom4_Sem7a.interpRegsWires, hw]))).trans hCvZ.2.2.2.1,
-      (regValue_congr _ _ _ (fun w hw => hI53 w (by simp [W4_Toom4_Sem7a.interpRegsWires, hw]))).trans hCvZ.2.2.2.2.1,
-      (regValue_congr _ _ _ (fun w hw => hI53 w (by simp [W4_Toom4_Sem7a.interpRegsWires, hw]))).trans hCvZ.2.2.2.2.2.1,
-      (regValue_congr _ _ _ hC53).trans hCvZ.2.2.2.2.2.2⟩
-  have hs5_KbC : W4_Toom4_Sem7a.CascadeKeptBits 0 0 0 0 cSt s5.basis :=
-    hs3_KbC.congr (fun w hw => hfr53 w (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun u => by
-      have h_c1 := hPermPool.count_eq (a := u); simp only [List.count_append] at h_c1 ⊢; clear * - h_c1; omega) hw))
-  have hs3_KbI : W4_Toom4_L2.InterpKeptBitsL2 0 0 0 0 iKept s3.basis :=
-    hs2_KbI.congr (fun w hw => hfr3Z w (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun u => by
-      have h_c1 := hPerm1.count_eq (a := u); have h_c2 := hPerm2.count_eq (a := u); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega) hw))
-  have hs5_KbI : W4_Toom4_L2.InterpKeptBitsL2 0 0 0 0 iKept s5.basis :=
-    hs3_KbI.congr (fun w hw => hfr53 w (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun u => by
-      have h_c1 := hPermPool.count_eq (a := u); simp only [List.count_append] at h_c1 ⊢; clear * - h_c1; omega) hw))
-  have hCRS := W4_Toom4_Sem7a.toom4CascadeRev_spec y3_0 iRegs cSt p42
-    (nodup_of_count_le hnd (fun w => by
-      have h_c1 := hy3_cnt w; have h_c2 := hPermPool42.count_eq (a := w); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega))
-    hI_len hc6_eq avC (by rw [hPerm42.length_eq]; exact havC_rel) hLayC
-    0 0 0 0 (by decide) (by decide) (by decide) (by decide) s5 [] hy3_0Z5 hs5_Cv hs5_KbC hp42_0
-  rw [hCR] at hCRS; dsimp only at hCRS
-  obtain ⟨hPerm43, _, hs6_Iv, hs6_p43_0, hs6_fr⟩ := hCRS
-  generalize run pCascR [] s5 = s6 at *
-  have hPerm43_38 : List.Perm p43 p38 :=
-    W4_Toom4_Sem7a.perm_of_count_eq (fun w => by
-      have h_c1 := hPerm43.count_eq (a := w); have h_c2 := hPerm42.count_eq (a := w); have h_c3 := hPerm3.count_eq (a := w)
-      simp only [List.count_append] at h_c1 h_c2 h_c3 ⊢; clear * - h_c1 h_c2 h_c3; omega)
-  have hPermPool43 : List.Perm (W4_Toom4_Sem7a.interpRegsWires iRegs ++ W4_Toom4_L2.interpKeptWiresL2 iKept ++ p43) pool :=
-    W4_Toom4_Sem7a.perm_of_count_eq (fun w => by
-      have h_c1 := hPermPool42.count_eq (a := w); have h_c2 := hPerm43.count_eq (a := w); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega)
-  have hs6_y3_0 : (s6.basis y3_0).toNat = 0 := by
-    rw [hs6_fr y3_0 (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun u => by
-      have h_c1 := hy3_cnt u; have h_c2 := hPermPool42.count_eq (a := u); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega) (by simp : y3_0 ∈ [y3_0])), hy3_0Z5]
-  have hs6_KbI : W4_Toom4_L2.InterpKeptBitsL2 0 0 0 0 iKept s6.basis :=
-    hs5_KbI.congr (fun w hw => hs6_fr w (W4_Toom4_Sem7a.not_mem_of_nodup_add_count hnd (fun u => by
-      have h_c1 := hPermPool42.count_eq (a := u); simp only [List.count_append] at h_c1 ⊢; clear * - h_c1; omega) hw))
-  have hIRS := W4_Toom4_L2.toom4InterpRevL2_spec y3_0 iRegs iKept p43
-    (nodup_of_count_le hnd (fun w => by
-      have h_c1 := hy3_cnt w; have h_c2 := hPermPool43.count_eq (a := w); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega))
-    hI_len avI (by rw [hPerm43_38.length_eq]; exact havI_rel) hLayI
-    0 0 0 0 (by decide) (by decide) (by decide) (by decide) s6 [] hs6_y3_0 hs6_Iv hs6_KbI hs6_p43_0
-  rw [hIR] at hIRS; dsimp only at hIRS
-  obtain ⟨hLb_len, hPerm44, _, _, _, _⟩ := hIRS
-  have hPermPool44 : List.Perm (W4_Toom4_Sem7a.leafRegsWires leafRegsBack ++ p44) pool :=
-    W4_Toom4_Sem7a.perm_of_count_eq (fun w => by
-      have h_c1 := hPerm44.count_eq (a := w); have h_c2 := hPermPool43.count_eq (a := w); simp only [List.count_append] at h_c1 h_c2 ⊢; clear * - h_c1 h_c2; omega)
-  have hp44_l : p44.length = 85 := by
-    have hlen := hPermPool44.length_eq
-    have hLw_len : (W4_Toom4_Sem7a.leafRegsWires leafRegsBack).length = 920 := by
-      obtain ⟨a0, a1, a2, a3, a4, a5, a6⟩ := hLb_len
-      simp only [W4_Toom4_Sem7a.leafRegsWires, List.length_append, a0, a1, a2, a3, a4, a5, a6]
-    rw [List.length_append, hLw_len, hpoolLen] at hlen; omega
-  exact ⟨hLb_len, hp44_l, hPermPool44⟩
-
-attribute [local irreducible] toom4Out toom4M cleanPool1005 toom4BackTupleOf in
-private theorem toom4BackTuple_props :
-    W4_Toom4_Sem7a.LeafRegsLen toom4BackTuple.1 ∧
-    toom4BackTuple.2.length = 85 ∧
-    List.Perm (W4_Toom4_Sem7a.leafRegsWires toom4BackTuple.1 ++ toom4BackTuple.2) cleanPool1005 :=
-  toom4BackTupleOf_props toom4Out toom4M toom4G cleanPool1005
-    toom4AllWires_nodup toom4Out_length toom4M_length cleanPool1005_length
-
-attribute [local irreducible] toom4M cleanPool1005 toom4LeavesMake in
-private theorem toom4LeavesMake_layout :
-    W4_Toom4_Square.LeafRegsLen toom4LeafRegs ∧
-    toom4P37.length = 85 ∧
-    ∀ w, (W4_Toom4_Square.leafRegsWires toom4LeafRegs).count w + toom4P37.count w = cleanPool1005.count w := by
-  have hnd_all : (toom4Out ++ toom4M ++ [toom4G] ++ cleanPool1005).Nodup := toom4AllWires_nodup
-  have hnd : (toom4M ++ cleanPool1005).Nodup :=
-    nodup_of_count_le hnd_all (fun w => by simp only [List.count_append]; clear * -; omega)
-  have hMk := W4_Toom4_Sem7a.toom4LeavesMake_spec toom4M cleanPool1005 hnd toom4M_length
-    (by rw [cleanPool1005_length]; decide) ⟨false, fun _ => false⟩ [] (fun _ _ => rfl)
-  obtain ⟨a, b, L, p37, he⟩ : ∃ a b c d, toom4LeavesMake toom4M cleanPool1005 = (a, b, c, d) := by
-    rcases toom4LeavesMake toom4M cleanPool1005 with ⟨a, b, c, d⟩; exact ⟨a, b, c, d, rfl⟩
-  rw [he] at hMk; dsimp only at hMk
-  obtain ⟨hL, _, hPerm, _, _, _, _⟩ := hMk
-  have hL_eq : toom4LeafRegs = L := by unfold toom4LeafRegs; rw [he]
-  have hp_eq : toom4P37 = p37 := by unfold toom4P37; rw [he]
-  rw [hL_eq, hp_eq]
-  have hp37_l : p37.length = 85 := by
-    have hlen := hPerm.length_eq
-    have hLw_len : (W4_Toom4_Sem7a.leafRegsWires L).length = 920 := by
-      obtain ⟨a0, a1, a2, a3, a4, a5, a6⟩ := hL
-      simp only [W4_Toom4_Sem7a.leafRegsWires, List.length_append, a0, a1, a2, a3, a4, a5, a6]
-    rw [List.length_append, hLw_len, cleanPool1005_length] at hlen; omega
-  exact ⟨hL, hp37_l, fun w => by
-    have := hPerm.count_eq (a := w); simp only [List.count_append] at this; exact this⟩
-
-attribute [local irreducible] toom4Out toom4M cleanPool1005 toom4U
-  toom4LeavesMake toom4LeavesClear W4_Toom4_L2.toom4InterpFwdL2 toom4CascadeFwd toom4FoldFwd
-  qprogTqCtrl toom4FoldRev toom4CascadeRev W4_Toom4_L2.toom4InterpRevL2 in
-private theorem coreO24_Mid_stat :
-    ProgStat toom4U toom4MidOriginal (W4_Toom4_L2.buildToom4MidCntL2 85 4 true).2.1 := by
-  obtain ⟨hL_len, hp37_l, hPerm1_cnt⟩ := toom4LeavesMake_layout
-  exact W4_Toom4_L2.buildToom4MidL2_stat toom4Out toom4M toom4G cleanPool1005 4 true 85
-    toom4U_ctxOK toom4Out_length toom4M_length hL_len hp37_l hPerm1_cnt (by decide)
-
-attribute [local irreducible] toom4Out toom4M cleanPool1005 toom4U
-  toom4LeavesMake toom4LeavesClear W4_Toom4_L2.toom4InterpFwdL2 toom4CascadeFwd toom4FoldFwd
-  qprogTqCtrl toom4FoldRev toom4CascadeRev W4_Toom4_L2.toom4InterpRevL2
-  W4_Toom4_L2.buildToom4CorePartsL2 OptSquareMidCutV2.toom4MidOpt38
-  toom4LeavesMakeOpt toom4LeavesClearOpt
-  coreO24_Toom4 coreO24_Toom4_parts coreO24_Opt toom4BackTupleOf in
-/-- Complete static certificate for `coreO24_Opt` (`42,411 T`, `≤ 44,300 M`, `≤ 712,000` slots,
-    all wires in `toom4U`, all instructions physical). -/
-theorem coreO24_Opt_static :
-    (∀ w ∈ wires coreO24_Opt, w ∈ toom4U) ∧
-    GatePhysical coreO24_Opt ∧
-    toffoliCount coreO24_Opt = 42411 ∧
-    measurementCount coreO24_Opt ≤ 44300 ∧
-    Challenge.gateSlots coreO24_Opt ≤ 712000 := by
-  obtain ⟨hL_len, hp37_l, hPerm1_cnt⟩ := toom4LeavesMake_layout
-  have hctx_mk : CtxOK toom4U (toom4M ++ W4_Toom4_Sem7a.leafRegsWires toom4LeafRegs ++ toom4P37) :=
-    CtxOK.of_count_le toom4U_ctxOK (fun w => by
-      have h1 : (W4_Toom4_Sem7a.leafRegsWires toom4LeafRegs).count w + toom4P37.count w = cleanPool1005.count w :=
-        hPerm1_cnt w
-      simp only [List.count_append] at h1 ⊢; clear * - h1; omega)
-  have hMkOptStat := toom4LeavesMakeOpt_stat toom4M toom4LeafRegs toom4P37 hctx_mk toom4M_length hL_len (by omega)
-  rw [hp37_l] at hMkOptStat
-  obtain ⟨hLb_len, hp44_l, hPerm44⟩ := toom4BackTuple_props
-  have hctx_cl : CtxOK toom4U (toom4M ++ W4_Toom4_Sem7a.leafRegsWires toom4BackTuple.1 ++ toom4BackTuple.2) :=
-    CtxOK.of_count_le toom4U_ctxOK (fun w => by
-      have := hPerm44.count_eq (a := w); simp only [List.count_append] at this ⊢; clear * - this; omega)
-  have hClOptStat := toom4LeavesClearOpt_stat toom4M toom4BackTuple.1 toom4BackTuple.2 hctx_cl toom4M_length hLb_len (by omega)
-  rw [hp44_l] at hClOptStat
-  have hMidOrig := coreO24_Mid_stat
-  have hValidToGP : ∀ {p : Program}, (∀ i ∈ p, Challenge.instructionValid i) → GatePhysical p := by
-    intro p hp i hi
-    have h := hp i hi
-    cases i with
-    | X _ | measureX _ _ _ => exact trivial
-    | CX _ _ => exact h
-    | CCX _ _ _ => exact ⟨h.2.1, h.2.2⟩
-  obtain ⟨hT_ref, hM_ref, hS_ref, hSub_ref, hGp_ref⟩ := OptSquareMidCutV2.toom4Mid_opt38_static
-  change toffoliCount toom4MidOptimized + 38 = toffoliCount toom4MidOriginal at hT_ref
-  change measurementCount toom4MidOptimized = measurementCount toom4MidOriginal at hM_ref
-  change Challenge.gateSlots toom4MidOptimized ≤ Challenge.gateSlots toom4MidOriginal at hS_ref
-  have hMidOrig_gp : GatePhysical toom4MidOptimized := hGp_ref (hValidToGP hMidOrig.phys)
-  have hMkOpt_gp : GatePhysical leavesMakeOpt := hValidToGP hMkOptStat.phys
-  have hClOpt_gp : GatePhysical leavesClearOpt := hValidToGP hClOptStat.phys
-  have hT_midOrig := hMidOrig.tc
-  have hM_midOrig := hMidOrig.mc
-  have hS_midOrig := hMidOrig.sl
-  obtain ⟨hTcSum, hMcSum, hSlSum⟩ := coreOpt_counts_check
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro w hw
-    simp only [coreO24_Opt, leavesMakeOpt, leavesClearOpt, wires_append, Finset.mem_union] at hw
-    rcases hw with (h1 | h2) | h3
-    · exact hMkOptStat.sub w h1
-    · exact hMidOrig.sub w (hSub_ref h2)
-    · exact hClOptStat.sub w h3
-  · rw [coreO24_Opt, gatePhysical_append, gatePhysical_append]
-    exact ⟨⟨hMkOpt_gp, hMidOrig_gp⟩, hClOpt_gp⟩
-  · simp only [coreO24_Opt, leavesMakeOpt, leavesClearOpt, toffoliCount_append, hMkOptStat.tc, hClOptStat.tc]
-    omega
-  · simp only [coreO24_Opt, leavesMakeOpt, leavesClearOpt, measurementCount_append, hMkOptStat.mc, hClOptStat.mc]
-    omega
-  · simp only [coreO24_Opt, leavesMakeOpt, leavesClearOpt, Challenge.gateSlots_append, hMkOptStat.sl, hClOptStat.sl]
-    omega
-
-/-- Full `Q = 1,518` optimized odd-word square (`43,433 T`, `≤ 45,327 M`, `≤ 737,513` slots;
-    credit `+5,072 T` over stock `squareNC`, `+1,968 T` over stock Toom-4 leaves). -/
-def squareOpt (k : Fp) : Program :=
-  SquareOdd.fanY ++
-    renameProgram SquareOdd.rotY coreO24_Opt ++
-    SquareOdd.fanY ++
-    W4_Q1518_SquareB.routed24 (k + ((ControlLoan1589BFFold.K : Fp) + (foldDelta : Fp)))
-
-theorem squareOpt_oddNC (k : Fp) : SqOddContract.SquareOddNC (squareOpt k) k :=
-  W4_Toom4_Outer.squareToom4_oddNC_gen coreO24_Opt coreO24_Opt_spec k
-
-end ECDSAAdd.Entrant.OptSquare
-end
 
 section
 -- ===== MeasCut: measured clears of four chain ends in `foldRev` (-4 T) =====
@@ -113857,7 +113113,7 @@ end ECDSAAdd.Entrant.MeasCut
 namespace ECDSAAdd.Entrant.OptSquare
 open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Entrant.MeasCut ECDSAAdd.Entrant.W4_Toom4_Square
 
-def sitesF : List Site := [⟨680, 107, 4471, 4603, 5530⟩, ⟨752, 110, 5570, 4373, 5655⟩, ⟨826, 113, 5530, 4335, 5573⟩, ⟨902, 116, 5655, 4965, 5027⟩]
+def sitesF : List Site := [⟨116, 141, 5653, 4305, 5572⟩, ⟨216, 427, 5638, 4277, 5535⟩, ⟨612, 540, 5570, 4574, 5521⟩, ⟨680, 107, 4471, 4603, 5530⟩, ⟨752, 110, 5570, 4373, 5655⟩, ⟨826, 113, 5530, 4335, 5573⟩, ⟨902, 116, 5655, 4965, 5027⟩, ⟨980, 105, 5573, 5123, 4893⟩]
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000000 in
@@ -113865,7 +113121,7 @@ theorem okF : scanOK OptSquareMidCutV2.pFR_orig 0 sitesF = true := by decide +ke
 
 def foldRevCut : Program := (cutScan OptSquareMidCutV2.pFR_orig 0 sitesF).getD OptSquareMidCutV2.pFR_orig
 
-theorem cutF : Cut OptSquareMidCutV2.pFR_orig foldRevCut 4 := by
+theorem cutF : Cut OptSquareMidCutV2.pFR_orig foldRevCut 8 := by
   unfold foldRevCut; exact cut_of_scanOK _ sitesF okF
 
 /-- Everything of `coreO24_Opt` before the reverse fold `pFR_orig`. -/
@@ -113876,21 +113132,20 @@ def preFR : Program :=
 /-- Everything of `coreO24_Opt` after the reverse fold `pFR_orig`. -/
 def postFR : Program := OptSquareMidCutV2.pCR_opt ++ OptSquareMidCutV2.pIR_opt ++ leavesClearOpt
 
-/-- `coreO24_Opt` with four uncompute Toffolis of `foldRev` replaced by `measureX _ [] [CZ _ _]` (`42,407 T`). -/
-def coreO24_CutF : Program := preFR ++ (foldRevCut ++ postFR)
+/-- `coreO24_Opt38` with eight uncompute Toffolis of `foldRev` replaced by `measureX _ [] [CZ _ _]`. -/
+def coreO24_Cut0 : Program := preFR ++ (foldRevCut ++ postFR)
 
 attribute [local irreducible] leavesMakeOpt leavesClearOpt OptSquareMidCutV2.pIF_opt OptSquareMidCutV2.pCF_opt
   OptSquareMidCutV2.pFF_opt OptSquareMidCutV2.pQP_orig OptSquareMidCutV2.pFR_orig OptSquareMidCutV2.pCR_opt
   OptSquareMidCutV2.pIR_opt in
-theorem coreO24_Opt_split : coreO24_Opt = preFR ++ (OptSquareMidCutV2.pFR_orig ++ postFR) := by
-  simp only [coreO24_Opt, toom4MidOptimized, OptSquareMidCutV2.toom4MidOpt38, preFR, postFR, List.append_assoc]
+theorem coreO24_Opt_split : OptSquareMidCutV2.coreO24_Opt38 = preFR ++ (OptSquareMidCutV2.pFR_orig ++ postFR) := by
+  simp only [OptSquareMidCutV2.coreO24_Opt38, OptSquareMidCutV2.toom4MidOpt38, preFR, postFR, List.append_assoc]
 
 attribute [local irreducible] preFR postFR OptSquareMidCutV2.pFR_orig foldRevCut in
-theorem coreO24_CutF_ref : Ref coreO24_Opt coreO24_CutF 4 :=
+theorem coreO24_Cut0_ref : Ref OptSquareMidCutV2.coreO24_Opt38 coreO24_Cut0 8 :=
   (Ref.of_cut preFR postFR cutF).cast coreO24_Opt_split.symm rfl
 
-/-! The chain end of `qprogTq` at offset 3,846 (`CCX 5101 33 5099`, window 1,209): the same kind of measured
-clear as the four `foldRev` sites, in the stage just before them (`OptSquareMidCutV2.pQP_orig`). -/
+/-! One more measured clear, in the `qprogTq` stage `pQP_orig` (found by running `winOK` on every `CCX` of every core stage). -/
 
 def sitesQ : List Site := [⟨3846, 1209, 5101, 33, 5099⟩]
 
@@ -113898,44 +113153,45 @@ set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000000 in
 theorem okQ : scanOK OptSquareMidCutV2.pQP_orig 0 sitesQ = true := by decide +kernel
 
-def qprogCut : Program := (cutScan OptSquareMidCutV2.pQP_orig 0 sitesQ).getD OptSquareMidCutV2.pQP_orig
+def qpCut : Program := (cutScan OptSquareMidCutV2.pQP_orig 0 sitesQ).getD OptSquareMidCutV2.pQP_orig
 
-theorem cutQ : Cut OptSquareMidCutV2.pQP_orig qprogCut 1 := by
-  unfold qprogCut; exact cut_of_scanOK _ sitesQ okQ
+theorem cutQ : Cut OptSquareMidCutV2.pQP_orig qpCut 1 := by
+  unfold qpCut; exact cut_of_scanOK _ sitesQ okQ
 
-/-- Everything of `coreO24_Opt` before `qprogTq` (`pQP_orig`). -/
-def preQ : Program :=
+/-- Everything of `coreO24_Opt38` before `pQP_orig`. -/
+def preQP : Program :=
   leavesMakeOpt ++ (OptSquareMidCutV2.pIF_opt ++ OptSquareMidCutV2.pCF_opt ++ OptSquareMidCutV2.pFF_opt)
-
-/-- `coreO24_Opt` with the four `foldRev` clears and the `qprogTq` clear (`42,406 T`). -/
-def coreO24_Cut : Program := preQ ++ (qprogCut ++ (foldRevCut ++ postFR))
 
 attribute [local irreducible] leavesMakeOpt OptSquareMidCutV2.pIF_opt OptSquareMidCutV2.pCF_opt
   OptSquareMidCutV2.pFF_opt OptSquareMidCutV2.pQP_orig foldRevCut postFR in
-theorem coreO24_CutF_splitQ : coreO24_CutF = preQ ++ (OptSquareMidCutV2.pQP_orig ++ (foldRevCut ++ postFR)) := by
-  simp only [coreO24_CutF, preFR, preQ, List.append_assoc]
+theorem coreO24_Cut0_split :
+    coreO24_Cut0 = preQP ++ (OptSquareMidCutV2.pQP_orig ++ (foldRevCut ++ postFR)) := by
+  simp only [coreO24_Cut0, preFR, preQP, List.append_assoc]
 
-attribute [local irreducible] preQ postFR OptSquareMidCutV2.pQP_orig foldRevCut qprogCut coreO24_CutF in
-theorem coreO24_Cut_ref : Ref coreO24_Opt coreO24_Cut 5 :=
-  coreO24_CutF_ref.trans ((Ref.of_cut preQ (foldRevCut ++ postFR) cutQ).cast coreO24_CutF_splitQ.symm rfl)
+/-- `coreO24_Opt38` with nine uncompute Toffolis replaced by measured clears (`42,402 T`). -/
+def coreO24_Cut : Program := preQP ++ (qpCut ++ (foldRevCut ++ postFR))
 
-attribute [local irreducible] coreO24_Cut coreO24_Opt in
+attribute [local irreducible] preQP qpCut foldRevCut postFR OptSquareMidCutV2.pQP_orig coreO24_Cut0 in
+theorem coreO24_Cut_ref : Ref OptSquareMidCutV2.coreO24_Opt38 coreO24_Cut 9 :=
+  coreO24_Cut0_ref.trans ((Ref.of_cut preQP (foldRevCut ++ postFR) cutQ).cast coreO24_Cut0_split.symm rfl)
+
+attribute [local irreducible] coreO24_Cut OptSquareMidCutV2.coreO24_Opt38 in
 theorem coreO24_Cut_spec : W4_Toom4_Outer.CoreToom4Spec coreO24_Cut := by
   intro X M Bc hX hM s m' hG hOut hMv hPool
-  have hph : ∀ m, (run coreO24_Opt m s).phase = s.phase :=
-    fun m => (coreO24_Opt_spec X M Bc hX hM s m hG hOut hMv hPool).1
+  have hph : ∀ m, (run OptSquareMidCutV2.coreO24_Opt38 m s).phase = s.phase :=
+    fun m => (OptSquareMidCutV2.coreO24_Opt38_spec X M Bc hX hM s m hG hOut hMv hPool).1
   obtain ⟨m, e⟩ := coreO24_Cut_ref.sim s hph m'
   rw [e]
-  exact coreO24_Opt_spec X M Bc hX hM s m hG hOut hMv hPool
+  exact OptSquareMidCutV2.coreO24_Opt38_spec X M Bc hX hM s m hG hOut hMv hPool
 
-attribute [local irreducible] coreO24_Cut coreO24_Opt in
+attribute [local irreducible] coreO24_Cut OptSquareMidCutV2.coreO24_Opt38 in
 theorem coreO24_Cut_static :
     (∀ w ∈ wires coreO24_Cut, w ∈ toom4U) ∧
     ECDSAAdd.Arithmetic.GatePhysical coreO24_Cut ∧
-    toffoliCount coreO24_Cut = 42406 ∧
-    measurementCount coreO24_Cut ≤ 44305 ∧
-    Challenge.gateSlots coreO24_Cut ≤ 712005 := by
-  obtain ⟨hW, hP, hT, hM, hS⟩ := coreO24_Opt_static
+    toffoliCount coreO24_Cut = 42402 ∧
+    measurementCount coreO24_Cut ≤ 44309 ∧
+    Challenge.gateSlots coreO24_Cut ≤ 712009 := by
+  obtain ⟨hW, hP, hT, hM, hS⟩ := OptSquareMidCutV2.coreO24_Opt38_static
   have r := coreO24_Cut_ref
   refine ⟨fun w hw => hW w (r.ws hw), r.ph hP, ?_, ?_, ?_⟩
   · have := r.tof; omega
@@ -113963,9 +113219,9 @@ set_option maxRecDepth 100000
 # `N1_CertRung4`: the Rung-4 certificate = Stack + Toom-4 `pool1005` on Q1518
 
 Instantiates `N1CertV1aT4.certificateP_of` at `OptSquare.squareCut` (`OptSquare`),
-with a 5,077-Toffoli credit for the optimized square (`k2OddHeld` on `R2`, `k2HeldV3` on `R1, R5, R6`, the
+with a 5,081-Toffoli credit for the optimized square (`k2OddHeld` on `R2`, `k2HeldV3` on `R1, R5, R6`, the
 21-op interpolation) and fused archive bank hooks (`oten62_24` on banks `86` and `88`). The entry has bounds
-`⟨2022595, 1515000, 1518, 72000000⟩` and score `3,070,299,210`.
+`⟨2022592, 1515000, 1518, 72000000⟩` and score `3,070,294,656`.
 -/
 
 
@@ -113990,9 +113246,9 @@ private theorem fanY_slots_opt : Challenge.gateSlots SquareOdd.fanY = 255 := by
 
 attribute [local irreducible] OptSquare.coreO24_Cut W4_Q1518_SquareB.routed24 in
 private theorem squareOpt_counts (k : Fp) :
-    toffoliCount (OptSquare.squareCut k) = 43428 ∧
-    measurementCount (OptSquare.squareCut k) ≤ 45332 ∧
-    Challenge.gateSlots (OptSquare.squareCut k) ≤ 737518 := by
+    toffoliCount (OptSquare.squareCut k) = 43424 ∧
+    measurementCount (OptSquare.squareCut k) ≤ 45336 ∧
+    Challenge.gateSlots (OptSquare.squareCut k) ≤ 737522 := by
   obtain ⟨_, _, hT, hM, hS⟩ := OptSquare.coreO24_Cut_static
   have hr := W4_Q1518_SquareB.routed24_counts (k + ((ControlLoan1589BFFold.K : Fp) + (W4_Toom4_Square.foldDelta : Fp)))
   have hm := Stair44Square.routedMetrics (k + ((ControlLoan1589BFFold.K : Fp) + (W4_Toom4_Square.foldDelta : Fp)))
@@ -114012,8 +113268,8 @@ private theorem UG_eq_ugB_opt (q : Wire) : UG q = StairPlaceFast.ugB q := StairP
 
 attribute [local irreducible] OptSquare.coreO24_Cut W4_Q1518_SquareB.routed24 in
 /-- Optimized 1,005-wire Toom-4 square using odd/even held-carry Karatsuba (`R2`, `R1`, `R5`, `R6`),
-    partial-spill no-top `R4` and the 21-op interpolation (credit `5,077 T`, `+1,968 T` over stock Toom-4 leaves). -/
-theorem sqOpt : N1CertV1aT4.SquareP OptSquare.squareCut 5077 45332 737518 where
+    partial-spill no-top `R4` and the 21-op interpolation (credit `5,081 T`, `+1,973 T` over stock Toom-4 leaves). -/
+theorem sqOpt : N1CertV1aT4.SquareP OptSquare.squareCut 5081 45336 737522 where
   odd_ok k := OptSquare.squareCut_oddNC k
   phys k := by
     rw [OptSquare.squareCut, gatePhysical_append, gatePhysical_append, gatePhysical_append]
@@ -114058,9 +113314,8 @@ def entryRung4 : Challenge.Entry :=
 
 /-- Held-carry Karatsuba Toom-4 leaves (`k2OddHeld` on `R2` and `k2HeldV3` on `R1, R5, R6`),
     partial-spill no-top `R4` (`OptSquare`), the 21-op interpolation, and fused bank hooks `oten62_24` on
-    banks `86` and `88` (`cryptography.consulting`), and the multiply-exit constant-control cut `AffCut380`
-    (benbuschmann): `T = 2006621 + 21051 - 5077 = 2,022,595`. -/
-def boundsRung4 : Challenge.Bounds := ⟨2022595, 1515000, 1518, 72000000⟩
+    banks `86` and `88` (`cryptography.consulting`): `T = 2006621 + 21052 - 5081 = 2,022,592`. -/
+def boundsRung4 : Challenge.Bounds := ⟨2022592, 1515000, 1518, 72000000⟩
 
 
 
