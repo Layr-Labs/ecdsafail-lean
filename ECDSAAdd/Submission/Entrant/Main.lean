@@ -32,6 +32,8 @@ Four uncompute Toffolis of `foldRev` in the Toom-4 core are replaced by measured
 `N1CertRung4`): on r12h (core 42,411 T) this gives core 42,407 T (four sites, terrapinelf). Four more `foldRev` sites and one `qprogTq` site
 (`pQP_orig`), found by an exhaustive `winOK` scan of every `CCX` in the nine core stages, give core 42,402 T, square 43,424 T,
 credit 5,081; bounds (2022592, 1515000, 1518, 72000000).
+One constant-control Toffoli of the multiply exit becomes a `CX` (`AffCut380`; certificate in `Wave3Initial.lean`,
+`CutM` transfer in `KCutStack`): stack 21051 T; bounds (2022591, 1515000, 1518, 72000000).
 -/
 set_option linter.constructorNameAsVariable false
 
@@ -112398,11 +112400,33 @@ theorem okTinyMul : absOK tinyMulExit 116 190 192 4564 64 4627 5446 = true := by
   decide +kernel
 
 
-def multiply_Stack_cut (k : Nat) : Program := mulBeforeExit ++ tinyMulExit_cut ++ mulAfterExit k
+/-! ### Multiply exit constant-control cut (`-1 T`: `AffCut380`; certificate in `Wave3Initial`) -/
 
-theorem multiply_Stack_cut_spec (k : Nat) : CutM (multiply_Stack_cut k) (multiply_Stack k) 1 := by
+theorem cutM_of_ref {P Q : Program} {n : Nat} (h : KnownAff.Refinement Q P n) : CutM P Q n :=
+  ⟨fun s m => ⟨m, h.sameRun m s⟩, h.physical, h.support, h.saveT, le_of_eq h.sameM, h.slots⟩
+
+theorem mulAfterExit_eqC (k : Nat) : mulAfterExit k =
+    AffCut380.mulAfterExitC (archiveRow450Ext24Mul_S clean450MulLogical) cutRow410Mul_PC core380To410R_S k := rfl
+
+theorem mulAfterExitC_cut380 (A R : Program) (k : Nat) :
+    CutM (AffCut380.mulAfterExitC A R AffCut380.core380Cut k)
+      (AffCut380.mulAfterExitC A R core380To410R_S k) 1 := by
+  obtain ⟨pre, post, hOld, hNew⟩ := AffCut380.mulAfterExitC_window A R k
+  rw [hOld, hNew]
+  exact (((CutM.refl pre).app (cutM_of_ref AffCut380.win380_refinement)).app (CutM.refl post)).cast (by omega)
+
+def mulAfterExit_cut (k : Nat) : Program :=
+  AffCut380.mulAfterExitC (archiveRow450Ext24Mul_S clean450MulLogical) cutRow410Mul_PC AffCut380.core380Cut k
+
+theorem mulAfterExit_cut_spec (k : Nat) : CutM (mulAfterExit_cut k) (mulAfterExit k) 1 := by
+  rw [mulAfterExit_eqC]
+  exact mulAfterExitC_cut380 (archiveRow450Ext24Mul_S clean450MulLogical) cutRow410Mul_PC k
+
+def multiply_Stack_cut (k : Nat) : Program := mulBeforeExit ++ tinyMulExit_cut ++ mulAfterExit_cut k
+
+theorem multiply_Stack_cut_spec (k : Nat) : CutM (multiply_Stack_cut k) (multiply_Stack k) 2 := by
   rw [multiply_Stack_split k]
-  exact (((CutM.refl _).app (cutM_absorb okTinyMul)).app (CutM.refl _)).cast (by omega)
+  exact (((CutM.refl _).app (cutM_absorb okTinyMul)).app (mulAfterExit_cut_spec k)).cast (by omega)
 
 
 /-! ### ContractsP transfer under `CutM` -/
@@ -112444,7 +112468,7 @@ theorem contractsP_of_cutM {D' D : Program} {Mu' Mu : Nat → Program} {sqP : Fp
 
 theorem contractsStackP_cut (sqP : Fp → Program)
     (hSq : ∀ k : Fp, SqOddContract.SquareOddNC (sqP k) k) :
-    N1CertV1aT4.ContractsP divide_Stack_v1a_cut multiply_Stack_cut sqP 21052 23842 15443879 :=
+    N1CertV1aT4.ContractsP divide_Stack_v1a_cut multiply_Stack_cut sqP 21051 23842 15443879 :=
   contractsP_of_cutM (by decide) (N1CertStackT4.contractsStackP sqP hSq)
     divide_Stack_v1a_cut_spec multiply_Stack_cut_spec
 
@@ -113221,7 +113245,7 @@ set_option maxRecDepth 100000
 Instantiates `N1CertV1aT4.certificateP_of` at `OptSquare.squareCut` (`OptSquare`),
 with a 5,081-Toffoli credit for the optimized square (`k2OddHeld` on `R2`, `k2HeldV3` on `R1, R5, R6`, the
 21-op interpolation) and fused archive bank hooks (`oten62_24` on banks `86` and `88`). The entry has bounds
-`⟨2022592, 1515000, 1518, 72000000⟩` and score `3,070,294,656`.
+`⟨2022591, 1515000, 1518, 72000000⟩` and score `3,070,293,138`.
 -/
 
 
@@ -113314,8 +113338,8 @@ def entryRung4 : Challenge.Entry :=
 
 /-- Held-carry Karatsuba Toom-4 leaves (`k2OddHeld` on `R2` and `k2HeldV3` on `R1, R5, R6`),
     partial-spill no-top `R4` (`OptSquare`), the 21-op interpolation, and fused bank hooks `oten62_24` on
-    banks `86` and `88` (`cryptography.consulting`): `T = 2006621 + 21052 - 5081 = 2,022,592`. -/
-def boundsRung4 : Challenge.Bounds := ⟨2022592, 1515000, 1518, 72000000⟩
+    banks `86` and `88` (`cryptography.consulting`), and the multiply-exit constant-control cut `AffCut380`: `T = 2006621 + 21051 - 5081 = 2,022,591`. -/
+def boundsRung4 : Challenge.Bounds := ⟨2022591, 1515000, 1518, 72000000⟩
 
 
 
