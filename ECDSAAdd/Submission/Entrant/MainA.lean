@@ -24957,9 +24957,14 @@ theorem otenF_slots_le (tag : Wire) (j : Nat) (rev : Bool) (H1 C1 T1 H2 C2 T2 : 
   cases rev <;>
     simp only [W4_Q1518_Walk380.AHF.otenF, StairArchiveNativeCut.enter, StairArchiveNativeCut.shift,
       StairArchiveNativeCut.leave, Bool.false_eq_true, ↓reduceIte, Challenge.gateSlots_append,
-      Baselines.rename_gateSlots, hfE0, hfS0, hfS1, hfL1, StairArchiveRelease.fieldHook, hrE0, hrS0, hrS1, hrL1] <;>
+      Baselines.rename_gateSlots, (fieldHookExt24_counts tag j .leave0).2.2, (fieldHookExt24_counts tag j .enter1).2.2, hfE0, hfS0, hfS1, hfL1, StairArchiveRelease.fieldHook, hrE0, hrS0, hrS1, hrL1] <;>
     (cases W4_Q1518_Walk380.AHF.sharedZ j <;>
-      simp only [Bool.false_eq_true, ↓reduceIte, hE0, hS0A, hS0B, hS1A, hS1B, hL1] <;> omega)
+      simp only [Bool.false_eq_true, ↓reduceIte, Challenge.gateSlots_append, Baselines.rename_gateSlots,
+        (fieldHookExt24_counts tag j .leave0).2.2, (fieldHookExt24_counts tag j .enter1).2.2,
+        StairArchiveRelease.fieldHook, StairArchiveRelease.program,
+        ReducedWindowArchives.leave0_counts.2.2.2, ReducedWindowArchives.enter1_counts.2.2.2,
+        FS2gFrame.leave0F_counts.2.2.2, FS2gFrame.leave0FB_counts.2.2.2, FS2gFrame.enter1F_counts.2.2.2, FS2gFrame.enter1FB_counts.2.2.2,
+        hE0, hS0A, hS0B, hS1A, hS1B, hL1] <;> omega)
 
 theorem sten132Stock_slots (d : Bool) (j : Nat) (hj1 : 10 ≤ j) (hj2 : j ≤ 74) :
     Challenge.gateSlots (sten132Stock j (!d)) = Challenge.gateSlots (WindowFieldCosts.sten j (!d)) := by
@@ -29267,36 +29272,32 @@ private theorem otenF_physical (tag : Wire) (j : Nat) (hj : j ∈ List.range' 1 
   cases rev
   · simp only [Bool.false_eq_true, ↓reduceIte] at hinj
     unfold FS2gZero8.otenF
-    simp only [Bool.false_eq_true, ↓reduceIte, gatePhysical_append, and_assoc]
-    refine ⟨hren _ _ _ _ _ FS2gFrame.enter0F_counts.1 hinj (fun x hx => hsubB x (FS2gFrame.enter0F_scope_used x hx)),
-      hP1.2.1, ?_, hP2.2.1, hP2.2.2, fieldHookExt24_physical tag j hj _⟩
-    cases hsh : FS2gZero8.sharedZ j
-    · simp only [Bool.false_eq_true, ↓reduceIte]
-      refine hren _ _ _ _ _ FS2gFrame.switch0FA_counts.1 hinj (fun x hx => ?_)
-      dsimp only [S]; rw [hsh, List.mem_toFinset]
+    have hsubA (hs : FS2gZero8.sharedZ j = false) : ∀ x, x ∈ FS2gFrame.usedColsL ∨ x = 121 ∨ x = 122 → x ∈ S := by
+      intro x hx
+      dsimp only [S]; rw [hs, List.mem_toFinset]
       simp only [Bool.false_eq_true, ↓reduceIte, List.mem_append, List.mem_cons, List.not_mem_nil, or_false]
-      rcases FS2gFrame.switch0FA_scope_used x hx with h | rfl | rfl
-      · exact Or.inl h
-      · exact Or.inr (Or.inl rfl)
-      · exact Or.inr (Or.inr rfl)
-    · simp only [↓reduceIte]
-      exact hren _ _ _ _ _ FS2gFrame.switch0FB_counts.1 hinj (fun x hx => hsubB x (FS2gFrame.switch0FB_scope_used x hx))
+      exact hx
+    cases hs : FS2gZero8.sharedZ j <;> simp only [Bool.false_eq_true, ↓reduceIte, gatePhysical_append, and_assoc]
+    · exact ⟨hren _ _ _ _ _ FS2gFrame.enter0F_counts.1 hinj (fun x hx => hsubB x (FS2gFrame.enter0F_scope_used x hx)),
+        hP1.2.1, hren _ _ _ _ _ FS2gFrame.switch0FA_counts.1 hinj (fun x hx => hsubA hs x (FS2gFrame.switch0FA_scope_used x hx)),
+        hP2.2.1, hren _ _ _ _ _ FS2gFrame.leave0F_counts.1 hinj (fun x hx => hsubA hs x (FS2gFrame.leave0F_scope_used x hx))⟩
+    · exact ⟨hren _ _ _ _ _ FS2gFrame.enter0F_counts.1 hinj (fun x hx => hsubB x (FS2gFrame.enter0F_scope_used x hx)),
+        hP1.2.1, hren _ _ _ _ _ FS2gFrame.switch0FB_counts.1 hinj (fun x hx => hsubB x (FS2gFrame.switch0FB_scope_used x hx)),
+        hP2.2.1, hren _ _ _ _ _ FS2gFrame.leave0FB_counts.1 hinj (fun x hx => hsubB x (FS2gFrame.leave0FB_scope_used x hx))⟩
   · simp only [↓reduceIte] at hinj
     unfold FS2gZero8.otenF
-    simp only [↓reduceIte, gatePhysical_append, and_assoc]
-    refine ⟨fieldHookExt24_physical tag j hj _, hP1.1, hP1.2.1, ?_, hP2.2.1,
-      hren _ _ _ _ _ FS2gFrame.leave1F_counts.1 hinj (fun x hx => hsubB x (FS2gFrame.leave1F_scope_used x hx))⟩
-    cases hsh : FS2gZero8.sharedZ j
-    · simp only [Bool.false_eq_true, ↓reduceIte]
-      refine hren _ _ _ _ _ FS2gFrame.switch1FA_counts.1 hinj (fun x hx => ?_)
-      dsimp only [S]; rw [hsh, List.mem_toFinset]
+    have hsubA (hs : FS2gZero8.sharedZ j = false) : ∀ x, x ∈ FS2gFrame.usedColsL ∨ x = 121 ∨ x = 122 → x ∈ S := by
+      intro x hx
+      dsimp only [S]; rw [hs, List.mem_toFinset]
       simp only [Bool.false_eq_true, ↓reduceIte, List.mem_append, List.mem_cons, List.not_mem_nil, or_false]
-      rcases FS2gFrame.switch1FA_scope_used x hx with h | rfl | rfl
-      · exact Or.inl h
-      · exact Or.inr (Or.inl rfl)
-      · exact Or.inr (Or.inr rfl)
-    · simp only [↓reduceIte]
-      exact hren _ _ _ _ _ FS2gFrame.switch1FB_counts.1 hinj (fun x hx => hsubB x (FS2gFrame.switch1FB_scope_used x hx))
+      exact hx
+    cases hs : FS2gZero8.sharedZ j <;> simp only [Bool.false_eq_true, ↓reduceIte, gatePhysical_append, and_assoc]
+    · exact ⟨hren _ _ _ _ _ FS2gFrame.enter1F_counts.1 hinj (fun x hx => hsubA hs x (FS2gFrame.enter1F_scope_used x hx)),
+        hP1.2.1, hren _ _ _ _ _ FS2gFrame.switch1FA_counts.1 hinj (fun x hx => hsubA hs x (FS2gFrame.switch1FA_scope_used x hx)),
+        hP2.2.1, hren _ _ _ _ _ FS2gFrame.leave1F_counts.1 hinj (fun x hx => hsubB x (FS2gFrame.leave1F_scope_used x hx))⟩
+    · exact ⟨hren _ _ _ _ _ FS2gFrame.enter1FB_counts.1 hinj (fun x hx => hsubB x (FS2gFrame.enter1FB_scope_used x hx)),
+        hP1.2.1, hren _ _ _ _ _ FS2gFrame.switch1FB_counts.1 hinj (fun x hx => hsubB x (FS2gFrame.switch1FB_scope_used x hx)),
+        hP2.2.1, hren _ _ _ _ _ FS2gFrame.leave1F_counts.1 hinj (fun x hx => hsubB x (FS2gFrame.leave1F_scope_used x hx))⟩
 
 attribute [local irreducible] sten132 rawGroup132 rawPk132 rawPacketExt24 in
 private theorem group75SignExt24_physical (d : Bool) : GatePhysical (group75SignExt24 d) := by
