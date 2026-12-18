@@ -24079,7 +24079,7 @@ attribute [local irreducible] Rolling1588TickGap.forward Rolling1588.reverse
   Shadow20.MergeCut.forward Shadow20.MergeCut.reverse
 
 theorem walk380_fwd_cmp : toffoliCount mixedTrue380F + toffoliCount core380To410F' + toffoliCount core410To425F =
-      toffoliCount (Shadow20.MergeCut.forward true) + 153 ∧
+      toffoliCount (Shadow20.MergeCut.forward true) + 152 ∧
     measurementCount mixedTrue380F + measurementCount core380To410F' + measurementCount core410To425F =
       measurementCount (Shadow20.MergeCut.forward true) := by
   have he1c := enter15EC_pair_counts Shadow20.MixedWindow425.e1
@@ -24131,7 +24131,7 @@ theorem walk380_fwd_cmp : toffoliCount mixedTrue380F + toffoliCount core380To410
   omega
 
 theorem walk380_rev_cmp : toffoliCount mixedTrue380R + toffoliCount core380To410R' + toffoliCount core410To425R =
-      toffoliCount (Shadow20.MergeCut.reverse true) + 153 ∧
+      toffoliCount (Shadow20.MergeCut.reverse true) + 152 ∧
     measurementCount mixedTrue380R + measurementCount core380To410R' + measurementCount core410To425R =
       measurementCount (Shadow20.MergeCut.reverse true) := by
   have he1c := enter15EC_pair_counts Shadow20.MixedWindow425.e1
@@ -24191,7 +24191,7 @@ theorem walk380_cut380_410_counts :
       toffoliCount pack410BodyG0 + toffoliCount unpack410BodyG0 +
       toffoliCount (renameProgram phiSeg102' core410To425F) + toffoliCount move102To87 +
       toffoliCount (renameProgram rowSwapPerm24C87 (StairPhysicalPrimitives.pack 87)) =
-      toffoliCount (WindowWalkCosts.forward true 0) + toffoliCount WindowWalkCosts.firstPackTail + 1512 ∧
+      toffoliCount (WindowWalkCosts.forward true 0) + toffoliCount WindowWalkCosts.firstPackTail + 1511 ∧
     measurementCount walkTrue380F + measurementCount firstPack380Tail +
       measurementCount unpack380BodyG0 + measurementCount moveF3_380_in +
       measurementCount (renameProgram phiSeg132' core380To410F') + measurementCount move132To102Full +
@@ -24205,7 +24205,7 @@ theorem walk380_cut380_410_counts :
       toffoliCount move102To132Full + toffoliCount (renameProgram phiSeg132' core380To410R') +
       toffoliCount moveF3_380_out + toffoliCount pack380BodyG0 +
       toffoliCount firstUnpack380Head + toffoliCount walkTrue380R =
-      toffoliCount WindowWalkCosts.firstUnpackHead + toffoliCount (WindowWalkCosts.backward true 0) + 1512 ∧
+      toffoliCount WindowWalkCosts.firstUnpackHead + toffoliCount (WindowWalkCosts.backward true 0) + 1511 ∧
     measurementCount (renameProgram rowSwapPerm24C87 (StairPhysicalPrimitives.unpack 87)) +
       measurementCount move87To102 + measurementCount (renameProgram phiSeg102' core410To425R) +
       measurementCount pack410BodyG0 + measurementCount unpack410BodyG0 +
@@ -24352,7 +24352,7 @@ theorem early84_1518_counts (d : Bool) :
 theorem div_mul_T (k : Nat) :
     toffoliCount divideQ1518 + toffoliCount (multiplyQ1518 k) + sqB1518Stage.deltaT ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 23478 := by
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 23476 := by
   have hsq : sqB1518Stage.deltaT = 72 := rfl
   rw [hsq]
   have hwF := walkFalse425Ext24_counts 79
@@ -38906,7 +38906,8 @@ theorem unpackDecOpt_run_62 (L : StairCodec.Layout) (u v : Nat) (sigma : Bool)
       · rw [wires_flatMap_62] at h
         obtain ⟨j, hj, hqj⟩ := h
         have hht : (StairCodec.unpackStep Lv B j).tail = .CX Lv.t Lv.z :: (StairCodec.unpackStep Lv B j).tail.tail := rfl
-        rw [unpackStepOpt, hht] at hqj
+        have hne114 : ¬ (B = 132 ∧ j = 114) := by intro ⟨hB132, _⟩; subst hB132; omega
+        rw [unpackStepOpt, unpackStepOptFront, if_neg hne114, hht] at hqj
         have hw' := StairCodec.unpackCutFront_wires Lv B j _ _ hqj
         rw [← StairCodec.unpackStep_cons] at hw'
         simp only [Finset.mem_insert] at hw'
@@ -38941,7 +38942,8 @@ theorem unpackDecOpt_run_62 (L : StairCodec.Layout) (u v : Nat) (sigma : Bool)
       · rw [wires_flatMap_62] at h
         obtain ⟨j, hj, hqj⟩ := h
         have hht : (StairCodec.unpackStep Lv B j).tail = .CX Lv.t Lv.z :: (StairCodec.unpackStep Lv B j).tail.tail := rfl
-        rw [unpackStepOpt, hht] at hqj
+        have hne114 : ¬ (B = 132 ∧ j = 114) := by intro ⟨hB132, _⟩; subst hB132; omega
+        rw [unpackStepOpt, unpackStepOptFront, if_neg hne114, hht] at hqj
         have hw' := StairCodec.unpackCutFront_wires Lv B j _ _ hqj
         rw [← StairCodec.unpackStep_cons] at hw'
         simp only [Finset.mem_insert] at hw'
@@ -38976,7 +38978,8 @@ theorem unpackDecOpt_run_62 (L : StairCodec.Layout) (u v : Nat) (sigma : Bool)
       · rw [wires_flatMap_62] at h
         obtain ⟨j, hj, hqj⟩ := h
         have hht : (StairCodec.unpackStep Lv B j).tail = .CX Lv.t Lv.z :: (StairCodec.unpackStep Lv B j).tail.tail := rfl
-        rw [unpackStepOpt, hht] at hqj
+        have hne114 : ¬ (B = 132 ∧ j = 114) := by intro ⟨hB132, _⟩; subst hB132; omega
+        rw [unpackStepOpt, unpackStepOptFront, if_neg hne114, hht] at hqj
         have hw' := StairCodec.unpackCutFront_wires Lv B j _ _ hqj
         rw [← StairCodec.unpackStep_cons] at hw'
         simp only [Finset.mem_insert] at hw'

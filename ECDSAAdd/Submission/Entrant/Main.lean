@@ -503,7 +503,23 @@ theorem unpackDecOpt_wires_subU (L : StairCodec.Layout) (B : Nat) (hB : 3 ≤ B)
   have hstep : ∀ j < B - 2, wires (unpackStepOpt L B j) ⊆ (decSitesU L B).toFinset := by
     intro j hj q hq
     have hht : (StairCodec.unpackStep L B j).tail = .CX L.t L.z :: (StairCodec.unpackStep L B j).tail.tail := rfl
-    rw [unpackStepOpt, hht] at hq
+    by_cases h114 : B = 132 ∧ j = 114
+    · rcases h114 with ⟨rfl, rfl⟩
+      unfold unpackStepOpt unpackStepOptFront unpack132_114_front at hq
+      rw [if_pos ⟨rfl, rfl⟩] at hq
+      simp only [wires_append, Finset.mem_union] at hq
+      rcases hq with hf | ht
+      · simp only [wires, Instr.wires, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton] at hf
+        rcases hf with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+          first
+          | exact List.mem_toFinset.mpr (houtH _)
+          | exact List.mem_toFinset.mpr (houtL _)
+          | exact List.mem_toFinset.mpr hzD
+          | exact List.mem_toFinset.mpr htD
+      · have hw : q ∈ wires (StairCodec.unpackStep L 132 114) := by
+          rw [StairCodec.unpackStep_cons1]; simp only [wires, Instr.wires, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton]; exact Or.inr (Or.inr (Or.inr ht))
+        exact List.mem_toFinset.mpr (hus q (List.mem_toFinset.mp (StairCodec.unpackStep_support_active L 132 114 (by decide) hw)))
+    rw [unpackStepOpt, unpackStepOptFront, if_neg h114, hht] at hq
     have hw := StairCodec.unpackCutFront_wires L B j _ _ hq
     rw [← StairCodec.unpackStep_cons] at hw
     simp only [Finset.mem_insert] at hw
@@ -75850,11 +75866,11 @@ private theorem relocate_slots (B : Nat) (hB : 2 ≤ B) :
     simp only [(moveWire_cost _ _).2.2, hsum]
     clear * - hB; omega
 
-private theorem k5_unpackStepOpt_slots (L : StairCodec.Layout) (B j : Nat) :
+private theorem k5_unpackStepOpt_slots (L : StairCodec.Layout) (B j : Nat) (hne : ¬ (B = 132 ∧ j = 114)) :
     Challenge.gateSlots (unpackStepOpt L B j) =
       Challenge.gateSlots (StairCodec.unpackStep L B j) +
         StairCodec.unpackCutSlot (W4_ShadowCodec.findCutKind B j) := by
-  rw [unpackStepOpt]
+  rw [unpackStepOpt, unpackStepOptFront, if_neg hne]
   conv_rhs => rw [StairCodec.unpackStep_cons1]
   rw [Challenge.gateSlots_append]
   unfold StairCodec.unpackCutFront StairCodec.unpackCutSlot
@@ -75890,7 +75906,8 @@ private theorem packDec_unpackDecOpt_425_slots :
     StairCodec.highProgram_87, StairCodec.high87Program, Baselines.rename_gateSlots,
     Challenge.gateSlots_append, StairSlotsPlan.k5_flatMap_slots,
     StairSlotsPlan.k5_packFirstStep_slots, StairSlotsPlan.k5_packStep_slots,
-    k5_unpackStepOpt_slots, StairSlotsPlan.k5_unpackLastStep_slots, StairSlotsPlan.k5_unpackStep_slots,
+    (fun j => k5_unpackStepOpt_slots codecLayout425 87 j (by intro ⟨h, _⟩; exact absurd h (by decide))),
+    StairSlotsPlan.k5_unpackLastStep_slots, StairSlotsPlan.k5_unpackStep_slots,
     k5_dl8, k5_dh12, dl8_425_eq, dh12_425_eq, bw87_eq]
   decide +kernel
 
@@ -77317,7 +77334,7 @@ open ECDSAAdd.Entrant.W4_Q1518_ContractsA3 in
 theorem div_mul_counts_N1_v1a (k : Nat) :
     toffoliCount (divideQ1518_450_h31 .v1a) + toffoliCount (multiplyQ1518_450_h31 .v1a k) + sqB1518Stage.deltaT ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 20686 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 20684 ∧
     measurementCount (divideQ1518_450_h31 .v1a) + measurementCount (multiplyQ1518_450_h31 .v1a k) +
         sqB1518Stage.deltaM ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
@@ -110786,12 +110803,12 @@ abbrev VS : Variant := .v1a
     2006620 + 22083 exactly; `.v1a` adds the 24th Fredkin pair and `measureX 528` (+1 T, +1 M), so `dT` 22084.
     `dM` 23806 (owner 11:50Z decision): n1-counts 22c9787 `div_mul_counts_N1_v1a` proves 23806 because A3's M constant
     is 4 loose; A3 is not tightened. M does not enter the score (Q x T). -/
-def dT : Nat := 20686
+def dT : Nat := 20684
 def dM : Nat := 23350
 def dS : Nat := 20934429
 
 /-- N+1 = `.v1a` + stack: T `dTS = 20382`, M `dMS = 23290`, slots `20934429`. -/
-def dTS : Nat := 20382
+def dTS : Nat := 20380
 def dMS : Nat := 23290
 
 
@@ -111732,7 +111749,7 @@ theorem semanticStackP (sqP : Fp → Program)
 theorem div_mul_counts_StackP (k : Nat) :
     toffoliCount divide_Stack_v1a + toffoliCount (multiply_Stack k) ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 20310 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 20308 ∧
     measurementCount divide_Stack_v1a + measurementCount (multiply_Stack k) ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
         measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 23290 ∧
@@ -111742,7 +111759,7 @@ theorem div_mul_counts_StackP (k : Nat) :
   have e1 : sqB1518Stage.deltaT = 72 := rfl
   have e2 : sqB1518Stage.deltaM = 0 := rfl
   have e3 : sqB1518Stage.deltaSlots = 5490550 := rfl
-  have e4 : N1Skel.dTS = 20382 := rfl
+  have e4 : N1Skel.dTS = 20380 := rfl
   have e5 : N1Skel.dMS = 23290 := rfl
   have e6 : N1Skel.dS = 20934429 := rfl
   rw [e1, e2, e3, e4, e5, e6] at h
@@ -111750,7 +111767,7 @@ theorem div_mul_counts_StackP (k : Nat) :
 
 theorem contractsStackP (sqP : Fp → Program)
     (hSq : ∀ k : Fp, SqOddContract.SquareOddNC (sqP k) k) :
-    ContractsP divide_Stack_v1a multiply_Stack sqP 20310 23290 15443879 where
+    ContractsP divide_Stack_v1a multiply_Stack sqP 20308 23290 15443879 where
   div_pieceOK := N1RoutedStackP.div_pieceOK_S
   mul_pieceOK := N1RoutedStackP.mul_pieceOK_S
   div_physical := N1Skel.div_physical_S
@@ -114047,7 +114064,7 @@ theorem mul_physical_Codec450 (k : Nat) : GatePhysical (multiply_Stack_Codec450_
 theorem div_mul_counts_Codec450 (k : Nat) :
     toffoliCount divide_Stack_Codec450 + toffoliCount (multiply_Stack_Codec450_raw k) ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 20230 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 20228 ∧
     measurementCount divide_Stack_Codec450 + measurementCount (multiply_Stack_Codec450_raw k) ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
         measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 23290 ∧
@@ -116144,7 +116161,7 @@ theorem contractsCodec450_raw (H : DivMainHooks)
     (hE45R : N1KDd.Sim (renameProgram TailB2.phiSeg87' edge45P_newR_S.flatten)
       (renameProgram TailB2.phiSeg87' Shadow20.MergeCut_h31.edge45P_h31.newR.flatten))
     (sqP : Fp → Program) (hSq : ∀ k : Fp, SqOddContract.SquareOddNC (sqP k) k) :
-    N1CertV1aT4.ContractsP divide_Stack_Codec450 multiply_Stack_Codec450_raw sqP 20230 23290 15443879 where
+    N1CertV1aT4.ContractsP divide_Stack_Codec450 multiply_Stack_Codec450_raw sqP 20228 23290 15443879 where
   div_pieceOK := div_pieceOK_Codec450
   mul_pieceOK := mul_pieceOK_Codec450
   div_physical := div_physical_Codec450
@@ -116158,14 +116175,14 @@ theorem contractsCodec450 (H : DivMainHooks)
     (hE45R : N1KDd.Sim (renameProgram TailB2.phiSeg87' edge45P_newR_S.flatten)
       (renameProgram TailB2.phiSeg87' Shadow20.MergeCut_h31.edge45P_h31.newR.flatten))
     (sqP : Fp → Program) (hSq : ∀ k : Fp, SqOddContract.SquareOddNC (sqP k) k) :
-    N1CertV1aT4.ContractsP divide_Stack_Codec450 multiply_Stack_Codec450 sqP 20229 23290 15443879 :=
+    N1CertV1aT4.ContractsP divide_Stack_Codec450 multiply_Stack_Codec450 sqP 20227 23290 15443879 :=
   KCutStack.contractsP_of_cutM (by decide) (contractsCodec450_raw H hUnl hE45R sqP hSq)
     (ReadoutCut.CutM.refl divide_Stack_Codec450) multiply_Stack_Codec450_cut_spec
 
 def entryCodec450 : Challenge.Entry :=
   N1CertV1aT4.entryOfP divide_Stack_Codec450 multiply_Stack_Codec450 OptSquare.squareCut
 
-def boundsCodec450 : Challenge.Bounds := ⟨2021579, 1514448, 1518, 72000000⟩
+def boundsCodec450 : Challenge.Bounds := ⟨2021577, 1514448, 1518, 72000000⟩
 
 theorem certificateCodec450 (H : DivMainHooks)
     (hUnl : N1KDd.Sim (renameProgram TailB2.phiSeg87' unleaveXE5_S)

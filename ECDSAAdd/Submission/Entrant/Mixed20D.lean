@@ -30197,9 +30197,26 @@ open private
   ECDSAAdd.Entrant.StairCodec.eraseLowHigh_measurements
   from ECDSAAdd.Submission.Entrant.FullLogic
 
-/-- Optimal inverse-sweep step using `W4_ShadowCodec.findCutKind B j` (works for `B = 132, 102, 87`!). -/
+/-- Exact 6-CX GF(2) linear replacement for the head CCX at `B = 132, j = 114` (`k = 115`):
+    on all reachable `a ∈ {0} ∪ [115, 131]`, `h[8] ⊕ l[0] ⊕ l[1] ⊕ l[2] ⊕ l[3] ⊕ z = (a == 115)`. -/
+def unpack132_114_front (L : StairCodec.Layout) : Program :=
+  let ld := StairCodec.lowDecoder L 132
+  let hd := StairCodec.highDecoder L 132
+  [.CX (StairCodec.outAt hd 8 L.z) L.t,
+   .CX (StairCodec.outAt ld 0 L.z) L.t,
+   .CX (StairCodec.outAt ld 1 L.z) L.t,
+   .CX (StairCodec.outAt ld 2 L.z) L.t,
+   .CX (StairCodec.outAt ld 3 L.z) L.t,
+   .CX L.z L.t]
+
+def unpackStepOptFront (L : StairCodec.Layout) (B j : Nat) : Program :=
+  if B = 132 ∧ j = 114 then unpack132_114_front L
+  else StairCodec.unpackCutFront L B j (W4_ShadowCodec.findCutKind B j)
+
+/-- Optimal inverse-sweep step using `W4_ShadowCodec.findCutKind B j` (works for `B = 132, 102, 87`!)
+    plus the exact 6-CX linear cut at `B = 132, j = 114`. -/
 def unpackStepOpt (L : StairCodec.Layout) (B j : Nat) : Program :=
-  StairCodec.unpackCutFront L B j (W4_ShadowCodec.findCutKind B j) ++
+  unpackStepOptFront L B j ++
     (StairCodec.unpackStep L B j).tail
 
 def unpackSweepOpt (L : StairCodec.Layout) (B : Nat) : Nat → Nat → Program
@@ -30314,9 +30331,87 @@ theorem unpackStepOpt_run (L : StairCodec.Layout) (B u v j : Nat) (sigma : Bool)
     (hinv : StairCodec.UnpackSweepInvariant B u v sigma j st)
     (hr : StairCodec.RealizesUnpackSweep L B st s.basis) :
     run (unpackStepOpt L B j) m s = run (StairCodec.unpackStep L B j) m s := by
+  by_cases h114 : B = 132 ∧ j = 114
+  · rcases h114 with ⟨rfl, rfl⟩
+    obtain ⟨haB, hreach, hzst⟩ := StairCodec.unpackCut_reach 132 u v 114 sigma hd (by decide) st hinv
+    rcases hr with ⟨ha, hz, ht, hdrail, hsrail, hlow, hhigh⟩
+    have haBound : st.a < 2 ^ StairCodec.bitWidth 132 := by
+      rw [← ha]
+      simpa [StairCodec.reg] using regValue_lt (StairCodec.reg L.A (StairCodec.bitWidth 132)) s.basis
+    have hH8 := (StairCodec.pairDecoder_parts_of_sites L 132 st.a 128 hn s.basis ha haBound (by decide) hlow hhigh).1
+    have hL0 := (StairCodec.pairDecoder_parts_of_sites L 132 st.a 0 hn s.basis ha haBound (by decide) hlow hhigh).2
+    have hL1 := (StairCodec.pairDecoder_parts_of_sites L 132 st.a 1 hn s.basis ha haBound (by decide) hlow hhigh).2
+    have hL2 := (StairCodec.pairDecoder_parts_of_sites L 132 st.a 2 hn s.basis ha haBound (by decide) hlow hhigh).2
+    have hL3 := (StairCodec.pairDecoder_parts_of_sites L 132 st.a 3 hn s.basis ha haBound (by decide) hlow hhigh).2
+    have hsel := StairCodec.pairDecoder_selected_of_sites L 132 st.a 115 hn s.basis ha haBound (by decide) hlow hhigh
+    have hzt : L.z ≠ L.t := StairCodec.sep_z_t L 132 hn
+    have hht_ne : ∀ k, StairCodec.outAt (StairCodec.highDecoder L 132) k L.z ≠ L.t := fun k => by
+      by_cases hk : k < (StairCodec.highDecoder L 132).outputs.length
+      · have hmem : StairCodec.outAt (StairCodec.highDecoder L 132) k L.z ∈ (StairCodec.highDecoder L 132).outputs := by
+          unfold StairCodec.outAt; rw [List.getD_eq_getElem _ _ hk]; exact List.getElem_mem hk
+        rcases List.mem_append.mp ((StairCodec.oneHot_structural _ _).2.1 _ hmem) with hb | hs
+        · have hA : StairCodec.outAt (StairCodec.highDecoder L 132) k L.z ∈ StairCodec.reg L.A (StairCodec.bitWidth 132) := by
+            simpa only [StairCodec.highBits] using List.mem_of_mem_drop hb
+          exact StairCodec.sep_A_rest L 132 hn hA (by simp)
+        · exact fun e => StairCodec.sep_ZT_decoders L 132 hn (by simp) (List.mem_append_right _ hs) e.symm
+      · unfold StairCodec.outAt; rw [List.getD_eq_default _ _ (Nat.le_of_not_lt hk)]; exact hzt
+    have hlt_ne : ∀ k, StairCodec.outAt (StairCodec.lowDecoder L 132) k L.z ≠ L.t := fun k => by
+      by_cases hk : k < (StairCodec.lowDecoder L 132).outputs.length
+      · have hmem : StairCodec.outAt (StairCodec.lowDecoder L 132) k L.z ∈ (StairCodec.lowDecoder L 132).outputs := by
+          unfold StairCodec.outAt; rw [List.getD_eq_getElem _ _ hk]; exact List.getElem_mem hk
+        rcases List.mem_append.mp ((StairCodec.oneHot_structural _ _).2.1 _ hmem) with hb | hs
+        · have hA : StairCodec.outAt (StairCodec.lowDecoder L 132) k L.z ∈ StairCodec.reg L.A (StairCodec.bitWidth 132) := by
+            simpa only [StairCodec.lowBits] using List.mem_of_mem_take hb
+          exact StairCodec.sep_A_rest L 132 hn hA (by simp)
+        · exact fun e => StairCodec.sep_ZT_decoders L 132 hn (by simp) (List.mem_append_left _ hs) e.symm
+      · unfold StairCodec.outAt; rw [List.getD_eq_default _ _ (Nat.le_of_not_lt hk)]; exact hzt
+    have hok : (List.range 132).all (fun a => (a != 0 && !decide (115 ≤ a)) ||
+        ((decide (8 = a / 16) ^^ decide (0 = a % 16) ^^ decide (1 = a % 16) ^^
+          decide (2 = a % 16) ^^ decide (3 = a % 16) ^^ decide (a = 0)) ==
+         decide (a = 115))) = true := by decide +kernel
+    have hok_a := (List.all_eq_true.mp hok) st.a (List.mem_range.mpr haB)
+    have hpre : (st.a != 0 && !decide (115 ≤ st.a)) = false := by
+      rcases hreach with h0 | h0 <;> simp [h0]
+    rw [hpre, Bool.false_or, beq_iff_eq] at hok_a
+    have hkey :
+        (s.basis (StairCodec.outAt (StairCodec.highDecoder L 132) 8 L.z) ^^
+         s.basis (StairCodec.outAt (StairCodec.lowDecoder L 132) 0 L.z) ^^
+         s.basis (StairCodec.outAt (StairCodec.lowDecoder L 132) 1 L.z) ^^
+         s.basis (StairCodec.outAt (StairCodec.lowDecoder L 132) 2 L.z) ^^
+         s.basis (StairCodec.outAt (StairCodec.lowDecoder L 132) 3 L.z) ^^
+         s.basis L.z) =
+        (s.basis (StairCodec.outAt (StairCodec.highDecoder L 132) ((114 + 1) / 2 ^ (StairCodec.bitWidth 132 / 2)) L.z) &&
+         s.basis (StairCodec.outAt (StairCodec.lowDecoder L 132) ((114 + 1) % 2 ^ (StairCodec.bitWidth 132 / 2)) L.z)) := by
+      rw [hsel, hz, hzst]
+      have hbw : StairCodec.bitWidth 132 / 2 = 4 := by decide +kernel
+      rw [hbw] at hH8 hL0 hL1 hL2 hL3 ⊢
+      have hH8' : s.basis (StairCodec.outAt (StairCodec.highDecoder L 132) 8 L.z) = decide (8 = st.a / 16) := by
+        simpa using hH8
+      have hL0' : s.basis (StairCodec.outAt (StairCodec.lowDecoder L 132) 0 L.z) = decide (0 = st.a % 16) := by
+        simpa using hL0
+      have hL1' : s.basis (StairCodec.outAt (StairCodec.lowDecoder L 132) 1 L.z) = decide (1 = st.a % 16) := by
+        simpa using hL1
+      have hL2' : s.basis (StairCodec.outAt (StairCodec.lowDecoder L 132) 2 L.z) = decide (2 = st.a % 16) := by
+        simpa using hL2
+      have hL3' : s.basis (StairCodec.outAt (StairCodec.lowDecoder L 132) 3 L.z) = decide (3 = st.a % 16) := by
+        simpa using hL3
+      rw [hH8', hL0', hL1', hL2', hL3']
+      exact hok_a
+    unfold unpackStepOpt unpackStepOptFront unpack132_114_front
+    rw [if_pos ⟨rfl, rfl⟩]
+    conv_rhs => rw [StairCodec.unpackStep_cons1]
+    simp only [List.cons_append, List.nil_append, run]
+    congr 2
+    funext q
+    by_cases hq : q = L.t
+    · subst hq
+      simp only [writeBit, Function.update, ↓reduceIte, hzt, hht_ne, hlt_ne, Bool.xor_assoc]
+      rw [← Bool.xor_assoc (s.basis _), ← Bool.xor_assoc, ← hkey]
+      simp [Bool.xor_assoc]
+    · simp [writeBit, Function.update, hq]
   by_cases hk0 : W4_ShadowCodec.findCutKind B j = 0
-  · unfold unpackStepOpt
-    rw [hk0]
+  · unfold unpackStepOpt unpackStepOptFront
+    rw [if_neg h114, hk0]
     conv_rhs => rw [StairCodec.unpackStep_cons1]
     simp [StairCodec.unpackCutFront]
   have hB : 3 ≤ B := hd.1
@@ -30359,7 +30454,7 @@ theorem unpackStepOpt_run (L : StairCodec.Layout) (B u v j : Nat) (sigma : Bool)
         s.basis (StairCodec.outAt (StairCodec.lowDecoder L B) ((j + 1) % 2 ^ (StairCodec.bitWidth B / 2)) L.z)) := by
     rw [hsel, hH, hL, hz, hzst, neighbor (j + 2), neighbor (j + 3)]
     exact hok
-  rw [unpackStepOpt, StairCodec.unpackCutFront_run L B j _ _ m s (StairCodec.sep_z_t L B hn)
+  rw [unpackStepOpt, unpackStepOptFront, if_neg h114, StairCodec.unpackCutFront_run L B j _ _ m s (StairCodec.sep_z_t L B hn)
     (StairCodec.unpack_neighbor_ne L B (j + 2) hn) (StairCodec.unpack_neighbor_ne L B (j + 3) hn), hkey]
   conv_rhs => rw [StairCodec.unpackStep_cons1]
   rfl
@@ -30452,7 +30547,23 @@ theorem unpackDecOpt_wires_sub (L : StairCodec.Layout) (B : Nat) (hB : 3 ≤ B) 
   have hstep : ∀ j < B - 2, wires (unpackStepOpt L B j) ⊆ (decSites L B).toFinset := by
     intro j hj q hq
     have hht : (StairCodec.unpackStep L B j).tail = .CX L.t L.z :: (StairCodec.unpackStep L B j).tail.tail := rfl
-    rw [unpackStepOpt, hht] at hq
+    by_cases h114 : B = 132 ∧ j = 114
+    · rcases h114 with ⟨rfl, rfl⟩
+      unfold unpackStepOpt unpackStepOptFront unpack132_114_front at hq
+      rw [if_pos ⟨rfl, rfl⟩] at hq
+      simp only [wires_append, Finset.mem_union] at hq
+      rcases hq with hf | ht
+      · simp only [wires, Instr.wires, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton] at hf
+        rcases hf with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+          first
+          | exact List.mem_toFinset.mpr (houtH _)
+          | exact List.mem_toFinset.mpr (houtL _)
+          | exact List.mem_toFinset.mpr hzD
+          | exact List.mem_toFinset.mpr htD
+      · have hw : q ∈ wires (StairCodec.unpackStep L 132 114) := by
+          rw [StairCodec.unpackStep_cons1]; simp only [wires, Instr.wires, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton]; exact Or.inr (Or.inr (Or.inr ht))
+        exact List.mem_toFinset.mpr (hus q (List.mem_toFinset.mp (StairCodec.unpackStep_support_active L 132 114 (by decide) hw)))
+    rw [unpackStepOpt, unpackStepOptFront, if_neg h114, hht] at hq
     have hw := StairCodec.unpackCutFront_wires L B j _ _ hq
     rw [← StairCodec.unpackStep_cons] at hw
     simp only [Finset.mem_insert] at hw
@@ -30538,9 +30649,37 @@ theorem unpackDecOpt_physical (L : StairCodec.Layout) (B : Nat) (hB : 3 ≤ B) (
   have hsteps : GatePhysical ((List.range (B - 2)).flatMap (unpackStepOpt L B)) := by
     intro i hi
     obtain ⟨j, hj, hij⟩ := List.mem_flatMap.mp hi
-    unfold unpackStepOpt at hij
+    unfold unpackStepOpt unpackStepOptFront at hij
     rcases List.mem_append.mp hij with hf | ht
-    · exact hfront j i hf
+    · by_cases h114 : B = 132 ∧ j = 114
+      · rcases h114 with ⟨rfl, rfl⟩
+        rw [if_pos ⟨rfl, rfl⟩] at hf
+        unfold unpack132_114_front at hf
+        have hht_ne : ∀ k, StairCodec.outAt (StairCodec.highDecoder L 132) k L.z ≠ L.t := fun k => by
+          by_cases hk : k < (StairCodec.highDecoder L 132).outputs.length
+          · have hmem : StairCodec.outAt (StairCodec.highDecoder L 132) k L.z ∈ (StairCodec.highDecoder L 132).outputs := by
+              unfold StairCodec.outAt; rw [List.getD_eq_getElem _ _ hk]; exact List.getElem_mem hk
+            rcases List.mem_append.mp ((StairCodec.oneHot_structural _ _).2.1 _ hmem) with hb | hs
+            · have hA : StairCodec.outAt (StairCodec.highDecoder L 132) k L.z ∈ StairCodec.reg Lv.A (StairCodec.bitWidth 132) := by
+                simpa only [StairCodec.highBits] using List.mem_of_mem_drop hb
+              exact StairCodec.sep_A_rest Lv 132 hvn hA (by simp [Lv, virtLayout])
+            · exact fun e => StairCodec.sep_ZT_decoders Lv 132 hvn (by simp [Lv, virtLayout]) (List.mem_append_right _ hs) e.symm
+          · unfold StairCodec.outAt; rw [List.getD_eq_default _ _ (Nat.le_of_not_lt hk)]; exact hzt
+        have hlt_ne : ∀ k, StairCodec.outAt (StairCodec.lowDecoder L 132) k L.z ≠ L.t := fun k => by
+          by_cases hk : k < (StairCodec.lowDecoder L 132).outputs.length
+          · have hmem : StairCodec.outAt (StairCodec.lowDecoder L 132) k L.z ∈ (StairCodec.lowDecoder L 132).outputs := by
+              unfold StairCodec.outAt; rw [List.getD_eq_getElem _ _ hk]; exact List.getElem_mem hk
+            rcases List.mem_append.mp ((StairCodec.oneHot_structural _ _).2.1 _ hmem) with hb | hs
+            · have hA : StairCodec.outAt (StairCodec.lowDecoder L 132) k L.z ∈ StairCodec.reg Lv.A (StairCodec.bitWidth 132) := by
+                simpa only [StairCodec.lowBits] using List.mem_of_mem_take hb
+              exact StairCodec.sep_A_rest Lv 132 hvn hA (by simp [Lv, virtLayout])
+            · exact fun e => StairCodec.sep_ZT_decoders Lv 132 hvn (by simp [Lv, virtLayout]) (List.mem_append_left _ hs) e.symm
+          · unfold StairCodec.outAt; rw [List.getD_eq_default _ _ (Nat.le_of_not_lt hk)]; exact hzt
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
+        rcases hf with rfl | rfl | rfl | rfl | rfl | rfl <;>
+          simp [PhysicalInstr, ProperGate, hzt, hht_ne, hlt_ne]
+      · rw [if_neg h114] at hf
+        exact hfront j i hf
     · have hst := hu.2.2.1.1.1.1.1.1.1.2
       have hmem : i ∈ (List.range (B - 2)).flatMap (StairCodec.unpackStepX Lv B) :=
         List.mem_flatMap.mpr ⟨j, hj, List.mem_append_right _ ht⟩
@@ -30552,8 +30691,8 @@ theorem unpackDecOpt_physical (L : StairCodec.Layout) (B : Nat) (hB : 3 ≤ B) (
 
 theorem unpackDecOpt_counts (L : StairCodec.Layout) (B : Nat) (hB : 3 ≤ B) :
     toffoliCount (unpackDecOpt L B) =
-      2 * B - 3 - W4_ShadowCodec.optCutSavings B + StairCodec.decoderCost (StairCodec.bitWidth B) -
-        StairCodec.highSaving B ∧
+      2 * B - 3 - W4_ShadowCodec.optCutSavings B - (if B = 132 then 1 else 0) +
+        StairCodec.decoderCost (StairCodec.bitWidth B) - StairCodec.highSaving B ∧
     measurementCount (unpackDecOpt L B) = B - 1 := by
   have hd := ECDSAAdd.Entrant.StairCodec.decoder_pair_cost L B
   have hh := StairCodec.highProgram_counts L B
@@ -30568,11 +30707,11 @@ theorem unpackDecOpt_counts (L : StairCodec.Layout) (B : Nat) (hB : 3 ≤ B) :
       simp only [StairCodec.cxInto, List.map_cons, toffoliCount, measurementCount] at ih ⊢
       exact ⟨ih.1, ih.2⟩
   have hstep : ∀ j ∈ List.range (B - 2),
-      toffoliCount (unpackStepOpt L B j) + (if W4_ShadowCodec.findCutKind B j = 0 then 0 else 1) = 2 ∧
+      toffoliCount (unpackStepOpt L B j) +
+        ((if W4_ShadowCodec.findCutKind B j = 0 then 0 else 1) + (if B = 132 ∧ j = 114 then 1 else 0)) = 2 ∧
       measurementCount (unpackStepOpt L B j) = 1 := by
     intro j hj
     have hj_lt : j < B - 2 := List.mem_range.mp hj
-    have hfr := StairCodec.unpackCutFront_counts L B j (W4_ShadowCodec.findCutKind B j)
     have htail : toffoliCount (StairCodec.unpackStep L B j).tail = 1 ∧
         measurementCount (StairCodec.unpackStep L B j).tail = 1 := by
       unfold StairCodec.unpackStep
@@ -30581,6 +30720,13 @@ theorem unpackDecOpt_counts (L : StairCodec.Layout) (B : Nat) (hB : 3 ≤ B) :
       simp [toffoliCount, measurementCount]
     have htailT : toffoliCount (StairCodec.unpackStep L B j).tail = 1 := htail.1
     have htailM : measurementCount (StairCodec.unpackStep L B j).tail = 1 := htail.2
+    by_cases h114 : B = 132 ∧ j = 114
+    · rcases h114 with ⟨rfl, rfl⟩
+      have hk114 : W4_ShadowCodec.findCutKind 132 114 = 0 := by decide +kernel
+      unfold unpackStepOpt unpackStepOptFront unpack132_114_front
+      rw [if_pos ⟨rfl, rfl⟩, toffoliCount_append, measurementCount_append, htailT, htailM, hk114]
+      simp [toffoliCount, measurementCount]
+    have hfr := StairCodec.unpackCutFront_counts L B j (W4_ShadowCodec.findCutKind B j)
     have hkind_le : W4_ShadowCodec.findCutKind B j ≤ 6 := by
       unfold W4_ShadowCodec.findCutKind; split_ifs <;> omega
     have hksav : StairCodec.unpackCutSaves (W4_ShadowCodec.findCutKind B j) =
@@ -30590,14 +30736,31 @@ theorem unpackDecOpt_counts (L : StairCodec.Layout) (B : Nat) (hB : 3 ≤ B) :
     have hfr1 := hfr.1
     have hfr2 := hfr.2
     rw [hksav] at hfr1
-    unfold unpackStepOpt
-    rw [toffoliCount_append, measurementCount_append, htailT, htailM, hfr2]
+    unfold unpackStepOpt unpackStepOptFront
+    rw [if_neg h114, toffoliCount_append, measurementCount_append, htailT, htailM, hfr2]
     exact ⟨by omega, by omega⟩
   have hfm := StairCodec.flatMap_saving_counts (List.range (B - 2)) (unpackStepOpt L B)
-    (fun j => if W4_ShadowCodec.findCutKind B j = 0 then 0 else 1) hstep
-  have hopt_sum : ((List.range (B - 2)).map (fun j => if W4_ShadowCodec.findCutKind B j = 0 then 0 else 1)).sum =
-      W4_ShadowCodec.optCutSavings B := by
-    simp only [W4_ShadowCodec.optCutSavings, W4_ShadowCodec.optCutTable, List.map_map]; rfl
+    (fun j => (if W4_ShadowCodec.findCutKind B j = 0 then 0 else 1) + (if B = 132 ∧ j = 114 then 1 else 0)) hstep
+  have hopt_sum : ((List.range (B - 2)).map (fun j =>
+        (if W4_ShadowCodec.findCutKind B j = 0 then 0 else 1) + (if B = 132 ∧ j = 114 then 1 else 0))).sum =
+      W4_ShadowCodec.optCutSavings B + (if B = 132 then 1 else 0) := by
+    have hsplit : ∀ l : List Nat, (l.map (fun j =>
+        (if W4_ShadowCodec.findCutKind B j = 0 then 0 else 1) + (if B = 132 ∧ j = 114 then 1 else 0))).sum =
+        (l.map (fun j => if W4_ShadowCodec.findCutKind B j = 0 then 0 else 1)).sum +
+        (l.map (fun j => if B = 132 ∧ j = 114 then 1 else 0)).sum := by
+      intro l; induction l with
+      | nil => simp
+      | cons a as ih => simp only [List.map_cons, List.sum_cons, ih]; omega
+    rw [hsplit]
+    have h1 : ((List.range (B - 2)).map (fun j => if W4_ShadowCodec.findCutKind B j = 0 then 0 else 1)).sum =
+        W4_ShadowCodec.optCutSavings B := by
+      simp only [W4_ShadowCodec.optCutSavings, W4_ShadowCodec.optCutTable, List.map_map]; rfl
+    have h2 : ((List.range (B - 2)).map (fun j => if B = 132 ∧ j = 114 then 1 else 0)).sum =
+        (if B = 132 then 1 else 0) := by
+      by_cases hB132 : B = 132
+      · subst hB132; decide +kernel
+      · simp [hB132]
+    rw [h1, h2]
   rw [hopt_sum, List.length_range] at hfm
   have hfm1 := hfm.1
   have hfm2 := hfm.2
@@ -30789,8 +30952,35 @@ theorem unpackDecOpt_run (L : StairCodec.Layout) (B u v : Nat) (sigma : Bool)
           exact List.mem_toFinset.mp (StairCodec.unpackSweepPrefix_support_active Lv B hB h1))
       · rw [wires_flatMap_local] at h
         obtain ⟨j, hj, hqj⟩ := h
+        by_cases h114 : B = 132 ∧ j = 114
+        · rcases h114 with ⟨rfl, rfl⟩
+          unfold unpackStepOpt unpackStepOptFront unpack132_114_front at hqj
+          rw [if_pos ⟨rfl, rfl⟩] at hqj
+          simp only [wires_append, Finset.mem_union] at hqj
+          rcases hqj with hf | ht
+          · simp only [wires, Instr.wires, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton] at hf
+            rcases hf with he | he | he | he | he | he | he
+            · exact hne_s (by
+                by_cases hk : 8 < (StairCodec.highDecoder Lv 132).outputs.length
+                · have hm : StairCodec.outAt (StairCodec.highDecoder Lv 132) 8 Lv.z ∈ (StairCodec.highDecoder Lv 132).outputs := by
+                    unfold StairCodec.outAt; rw [List.getD_eq_getElem _ _ hk]; exact List.getElem_mem hk
+                  rcases List.mem_append.mp ((StairCodec.oneHot_structural _ _).2.1 _ hm) with hb | hs
+                  · have hA : _ ∈ StairCodec.reg Lv.A (StairCodec.bitWidth 132) := by simpa only [StairCodec.highBits] using List.mem_of_mem_drop hb
+                    rw [he]; simp [StairCodec.unpackSweepSites, hA]
+                  · rw [he]; simp [StairCodec.unpackSweepSites, StairCodec.highDecoder, hs]
+                · unfold StairCodec.outAt at he; rw [List.getD_eq_default _ _ (Nat.le_of_not_lt hk)] at he
+                  rw [he]; simp [StairCodec.unpackSweepSites])
+            · exact StairCodec.sep_D_work Lv 132 hvn (StairCodec.reg_mem Lv.D 132 (132 - 1) (by decide)) (houtL_work _) he
+            · exact StairCodec.sep_D_work Lv 132 hvn (StairCodec.reg_mem Lv.D 132 (132 - 1) (by decide)) (houtL_work _) he
+            · exact StairCodec.sep_D_work Lv 132 hvn (StairCodec.reg_mem Lv.D 132 (132 - 1) (by decide)) (houtL_work _) he
+            · exact StairCodec.sep_D_work Lv 132 hvn (StairCodec.reg_mem Lv.D 132 (132 - 1) (by decide)) (houtL_work _) he
+            · exact StairCodec.sep_D_work Lv 132 hvn (StairCodec.reg_mem Lv.D 132 (132 - 1) (by decide)) (by simp [StairCodec.workSites]) he
+            · exact StairCodec.sep_D_work Lv 132 hvn (StairCodec.reg_mem Lv.D 132 (132 - 1) (by decide)) (by simp [StairCodec.workSites]) he
+          · have hw' : Lv.D (132 - 1) ∈ wires (StairCodec.unpackStep Lv 132 114) := by
+              rw [StairCodec.unpackStep_cons1]; simp only [wires, Instr.wires, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton]; exact Or.inr (Or.inr (Or.inr ht))
+            exact hne_s (List.mem_toFinset.mp (StairCodec.unpackStep_support_active Lv 132 114 (by decide) hw'))
         have hht : (StairCodec.unpackStep Lv B j).tail = .CX Lv.t Lv.z :: (StairCodec.unpackStep Lv B j).tail.tail := rfl
-        rw [unpackStepOpt, hht] at hqj
+        rw [unpackStepOpt, unpackStepOptFront, if_neg h114, hht] at hqj
         have hw' := StairCodec.unpackCutFront_wires Lv B j _ _ hqj
         rw [← StairCodec.unpackStep_cons] at hw'
         simp only [Finset.mem_insert] at hw'
@@ -30824,8 +31014,35 @@ theorem unpackDecOpt_run (L : StairCodec.Layout) (B u v : Nat) (sigma : Bool)
           (by unfold StairCodec.unpackSweepPrefix; simp only [wires_append, Finset.mem_union, h, true_or, or_true])))
       · rw [wires_flatMap_local] at h
         obtain ⟨j, hj, hqj⟩ := h
+        by_cases h114 : B = 132 ∧ j = 114
+        · rcases h114 with ⟨rfl, rfl⟩
+          unfold unpackStepOpt unpackStepOptFront unpack132_114_front at hqj
+          rw [if_pos ⟨rfl, rfl⟩] at hqj
+          simp only [wires_append, Finset.mem_union] at hqj
+          rcases hqj with hf | ht
+          · simp only [wires, Instr.wires, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton] at hf
+            rcases hf with he | he | he | he | he | he | he
+            · exact hne_s (by
+                by_cases hk : 8 < (StairCodec.highDecoder Lv 132).outputs.length
+                · have hm : StairCodec.outAt (StairCodec.highDecoder Lv 132) 8 Lv.z ∈ (StairCodec.highDecoder Lv 132).outputs := by
+                    unfold StairCodec.outAt; rw [List.getD_eq_getElem _ _ hk]; exact List.getElem_mem hk
+                  rcases List.mem_append.mp ((StairCodec.oneHot_structural _ _).2.1 _ hm) with hb | hs
+                  · have hA : _ ∈ StairCodec.reg Lv.A (StairCodec.bitWidth 132) := by simpa only [StairCodec.highBits] using List.mem_of_mem_drop hb
+                    rw [he]; simp [StairCodec.unpackSweepSites, hA]
+                  · rw [he]; simp [StairCodec.unpackSweepSites, StairCodec.highDecoder, hs]
+                · unfold StairCodec.outAt at he; rw [List.getD_eq_default _ _ (Nat.le_of_not_lt hk)] at he
+                  rw [he]; simp [StairCodec.unpackSweepSites])
+            · exact StairCodec.sep_S_rest Lv 132 hvn (StairCodec.reg_mem Lv.S 132 0 (by decide)) (List.mem_append_right _ (houtL_work _)) he
+            · exact StairCodec.sep_S_rest Lv 132 hvn (StairCodec.reg_mem Lv.S 132 0 (by decide)) (List.mem_append_right _ (houtL_work _)) he
+            · exact StairCodec.sep_S_rest Lv 132 hvn (StairCodec.reg_mem Lv.S 132 0 (by decide)) (List.mem_append_right _ (houtL_work _)) he
+            · exact StairCodec.sep_S_rest Lv 132 hvn (StairCodec.reg_mem Lv.S 132 0 (by decide)) (List.mem_append_right _ (houtL_work _)) he
+            · exact StairCodec.sep_S_rest Lv 132 hvn (StairCodec.reg_mem Lv.S 132 0 (by decide)) (by simp [StairCodec.workSites]) he
+            · exact StairCodec.sep_S_rest Lv 132 hvn (StairCodec.reg_mem Lv.S 132 0 (by decide)) (by simp [StairCodec.workSites]) he
+          · have hw' : Lv.S 0 ∈ wires (StairCodec.unpackStep Lv 132 114) := by
+              rw [StairCodec.unpackStep_cons1]; simp only [wires, Instr.wires, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton]; exact Or.inr (Or.inr (Or.inr ht))
+            exact hne_s (List.mem_toFinset.mp (StairCodec.unpackStep_support_active Lv 132 114 (by decide) hw'))
         have hht : (StairCodec.unpackStep Lv B j).tail = .CX Lv.t Lv.z :: (StairCodec.unpackStep Lv B j).tail.tail := rfl
-        rw [unpackStepOpt, hht] at hqj
+        rw [unpackStepOpt, unpackStepOptFront, if_neg h114, hht] at hqj
         have hw' := StairCodec.unpackCutFront_wires Lv B j _ _ hqj
         rw [← StairCodec.unpackStep_cons] at hw'
         simp only [Finset.mem_insert] at hw'
@@ -30859,8 +31076,35 @@ theorem unpackDecOpt_run (L : StairCodec.Layout) (B u v : Nat) (sigma : Bool)
           (by unfold StairCodec.unpackSweepPrefix; simp only [wires_append, Finset.mem_union, h, true_or, or_true])))
       · rw [wires_flatMap_local] at h
         obtain ⟨j, hj, hqj⟩ := h
+        by_cases h114 : B = 132 ∧ j = 114
+        · rcases h114 with ⟨rfl, rfl⟩
+          unfold unpackStepOpt unpackStepOptFront unpack132_114_front at hqj
+          rw [if_pos ⟨rfl, rfl⟩] at hqj
+          simp only [wires_append, Finset.mem_union] at hqj
+          rcases hqj with hf | ht
+          · simp only [wires, Instr.wires, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton] at hf
+            rcases hf with he | he | he | he | he | he | he
+            · exact hne_s (by
+                by_cases hk : 8 < (StairCodec.highDecoder Lv 132).outputs.length
+                · have hm : StairCodec.outAt (StairCodec.highDecoder Lv 132) 8 Lv.z ∈ (StairCodec.highDecoder Lv 132).outputs := by
+                    unfold StairCodec.outAt; rw [List.getD_eq_getElem _ _ hk]; exact List.getElem_mem hk
+                  rcases List.mem_append.mp ((StairCodec.oneHot_structural _ _).2.1 _ hm) with hb | hs
+                  · have hA : _ ∈ StairCodec.reg Lv.A (StairCodec.bitWidth 132) := by simpa only [StairCodec.highBits] using List.mem_of_mem_drop hb
+                    rw [he]; simp [StairCodec.unpackSweepSites, hA]
+                  · rw [he]; simp [StairCodec.unpackSweepSites, StairCodec.highDecoder, hs]
+                · unfold StairCodec.outAt at he; rw [List.getD_eq_default _ _ (Nat.le_of_not_lt hk)] at he
+                  rw [he]; simp [StairCodec.unpackSweepSites])
+            · exact StairCodec.sep_S_rest Lv 132 hvn (StairCodec.reg_mem Lv.S 132 (132 - 1) (by decide)) (List.mem_append_right _ (houtL_work _)) he
+            · exact StairCodec.sep_S_rest Lv 132 hvn (StairCodec.reg_mem Lv.S 132 (132 - 1) (by decide)) (List.mem_append_right _ (houtL_work _)) he
+            · exact StairCodec.sep_S_rest Lv 132 hvn (StairCodec.reg_mem Lv.S 132 (132 - 1) (by decide)) (List.mem_append_right _ (houtL_work _)) he
+            · exact StairCodec.sep_S_rest Lv 132 hvn (StairCodec.reg_mem Lv.S 132 (132 - 1) (by decide)) (List.mem_append_right _ (houtL_work _)) he
+            · exact StairCodec.sep_S_rest Lv 132 hvn (StairCodec.reg_mem Lv.S 132 (132 - 1) (by decide)) (by simp [StairCodec.workSites]) he
+            · exact StairCodec.sep_S_rest Lv 132 hvn (StairCodec.reg_mem Lv.S 132 (132 - 1) (by decide)) (by simp [StairCodec.workSites]) he
+          · have hw' : Lv.S (132 - 1) ∈ wires (StairCodec.unpackStep Lv 132 114) := by
+              rw [StairCodec.unpackStep_cons1]; simp only [wires, Instr.wires, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton]; exact Or.inr (Or.inr (Or.inr ht))
+            exact hne_s (List.mem_toFinset.mp (StairCodec.unpackStep_support_active Lv 132 114 (by decide) hw'))
         have hht : (StairCodec.unpackStep Lv B j).tail = .CX Lv.t Lv.z :: (StairCodec.unpackStep Lv B j).tail.tail := rfl
-        rw [unpackStepOpt, hht] at hqj
+        rw [unpackStepOpt, unpackStepOptFront, if_neg h114, hht] at hqj
         have hw' := StairCodec.unpackCutFront_wires Lv B j _ _ hqj
         rw [← StairCodec.unpackStep_cons] at hw'
         simp only [Finset.mem_insert] at hw'
@@ -31615,7 +31859,7 @@ theorem checkpoint_bodies_exact_counts :
     -- t = 380 (+1b, B = 132, m = 73): orientCut=73, packG0=324 (324+73=397!), unpackG0=399!
     toffoliCount lowOrientCutWalk380 = 73 ∧ measurementCount lowOrientCutWalk380 = 0 ∧
     toffoliCount pack380BodyG0 = 324 ∧ measurementCount pack380BodyG0 = 421 ∧
-    toffoliCount unpack380BodyG0 = 399 ∧ measurementCount unpack380BodyG0 = 324 ∧
+    toffoliCount unpack380BodyG0 = 398 ∧ measurementCount unpack380BodyG0 = 324 ∧
     -- t = 410 (+0b, B = 102, m = 58): orientCut=58, packG0=290 (290+58=348!), unpackG0=346!
     toffoliCount lowOrientCut410Seg = 58 ∧ measurementCount lowOrientCut410Seg = 0 ∧
     toffoliCount pack410BodyG0 = 290 ∧ measurementCount pack410BodyG0 = 365 ∧
@@ -32286,13 +32530,18 @@ theorem checkpoint_moves_counts_and_slots :
     omega
   have hgs_unpackStepOpt : ∀ L B j,
       Challenge.gateSlots (unpackStepOpt L B j) ≤
-        StairCodec.bitWidth B + (StairCodec.lowDecoder L B).sites.length + (StairCodec.highDecoder L B).sites.length + 9 := by
-    intro L B j; unfold unpackStepOpt
-    have hfr : Challenge.gateSlots (StairCodec.unpackCutFront L B j (W4_ShadowCodec.findCutKind B j)) ≤ 3 := by
-      have hkind_le : W4_ShadowCodec.findCutKind B j ≤ 6 := by
-        unfold W4_ShadowCodec.findCutKind; split_ifs <;> omega
-      generalize W4_ShadowCodec.findCutKind B j = kind at hkind_le
-      interval_cases kind <;> simp [StairCodec.unpackCutFront, Challenge.gateSlots, Challenge.instructionSlots]
+        StairCodec.bitWidth B + (StairCodec.lowDecoder L B).sites.length + (StairCodec.highDecoder L B).sites.length + 9 +
+          (if B = 132 ∧ j = 114 then 3 else 0) := by
+    intro L B j; unfold unpackStepOpt unpackStepOptFront
+    have hfr : Challenge.gateSlots (if B = 132 ∧ j = 114 then unpack132_114_front L else StairCodec.unpackCutFront L B j (W4_ShadowCodec.findCutKind B j)) ≤
+        3 + (if B = 132 ∧ j = 114 then 3 else 0) := by
+      by_cases h114 : B = 132 ∧ j = 114
+      · rw [if_pos h114, if_pos h114]; simp [unpack132_114_front, Challenge.gateSlots, Challenge.instructionSlots]
+      · rw [if_neg h114, if_neg h114]
+        have hkind_le : W4_ShadowCodec.findCutKind B j ≤ 6 := by
+          unfold W4_ShadowCodec.findCutKind; split_ifs <;> omega
+        generalize W4_ShadowCodec.findCutKind B j = kind at hkind_le
+        interval_cases kind <;> simp [StairCodec.unpackCutFront, Challenge.gateSlots, Challenge.instructionSlots]
     have hht : (StairCodec.unpackStep L B j).tail = .CX L.t L.z :: (StairCodec.unpackStep L B j).tail.tail := rfl
     have ht2 := hgs_unpackTail2 L B j
     rw [Challenge.gateSlots_append, hht]
@@ -32356,8 +32605,21 @@ theorem checkpoint_moves_counts_and_slots :
             [.CCX (StairCodec.outAt (StairCodec.highDecoder codecLayout380 132) 0 codecLayout380.z)
               (StairCodec.outAt (StairCodec.lowDecoder codecLayout380 132) 0 codecLayout380.z) codecLayout380.z]) ≤ 220 := by
         decide +kernel
-      have hst := gateSlots_flatMap_le (List.range (132 - 2)) (unpackStepOpt codecLayout380 132) 75 (fun j _ => by
-        have := hgs_unpackStepOpt codecLayout380 132 j; omega)
+      have hst : Challenge.gateSlots ((List.range (132 - 2)).flatMap (unpackStepOpt codecLayout380 132)) ≤ 9753 := by
+        have hsum : ∀ (l : List Nat),
+            Challenge.gateSlots (l.flatMap (unpackStepOpt codecLayout380 132)) ≤
+              (l.map (fun j => 75 + (if j = 114 then 3 else 0))).sum := by
+          intro l; induction l with
+          | nil => simp [Challenge.gateSlots]
+          | cons a as ih =>
+            simp only [List.flatMap_cons, List.map_cons, List.sum_cons, Challenge.gateSlots_append]
+            have ha := hgs_unpackStepOpt codecLayout380 132 a
+            have ha' : Challenge.gateSlots (unpackStepOpt codecLayout380 132 a) ≤ 75 + (if a = 114 then 3 else 0) := by
+              by_cases h114 : a = 114 <;> simp [h114] at ha ⊢ <;> omega
+            omega
+        have hval : ((List.range (132 - 2)).map (fun j => 75 + (if j = 114 then 3 else 0))).sum = 9753 := by
+          decide +kernel
+        exact le_trans (hsum _) (le_of_eq hval)
       have hls := hgs_unpackLastStep codecLayout380 132
       have hdi1 := hgs_decInit (StairCodec.lowDecoder codecLayout380 132) (StairCodec.lowBits codecLayout380 132)
       have hdi2 := hgs_decInit (StairCodec.highDecoder codecLayout380 132) (StairCodec.highBits codecLayout380 132)
@@ -32374,7 +32636,9 @@ theorem checkpoint_moves_counts_and_slots :
               (StairCodec.outAt (StairCodec.lowDecoder codecLayout410 102) 0 codecLayout410.z) codecLayout410.z]) ≤ 220 := by
         decide +kernel
       have hst := gateSlots_flatMap_le (List.range (102 - 2)) (unpackStepOpt codecLayout410 102) 58 (fun j _ => by
-        have := hgs_unpackStepOpt codecLayout410 102 j; omega)
+        have := hgs_unpackStepOpt codecLayout410 102 j
+        simp only [show ¬(102 = 132 ∧ j = 114) from fun h => by omega, ↓reduceIte, Nat.add_zero] at this
+        omega)
       have hls := hgs_unpackLastStep codecLayout410 102
       have hdi1 := hgs_decInit (StairCodec.lowDecoder codecLayout410 102) (StairCodec.lowBits codecLayout410 102)
       have hdi2 := hgs_decInit (StairCodec.highDecoder codecLayout410 102) (StairCodec.highBits codecLayout410 102)
