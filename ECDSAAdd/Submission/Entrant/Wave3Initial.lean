@@ -35947,17 +35947,17 @@ theorem orient_costs :
 
 /-- replay relief: the archive codec cores' exact counts from `ReducedWindowArchives.load0_counts` /
 `restore0_counts` (cost is rename-invariant), so the kernel only counts the 0-T move tails. -/
-theorem rr_load0 : cost ReducedWindowArchives.load0 = (41, 48, 3060) := by
+theorem rr_load0 : cost ReducedWindowArchives.load0 = (40, 47, 3488) := by
   obtain ⟨_, a, b, c⟩ := ReducedWindowArchives.load0_counts
   simp only [cost, a, b, c]
 
-theorem rr_restore0 : cost ReducedWindowArchives.restore0 = (50, 43, 3428) := by
+theorem rr_restore0 : cost ReducedWindowArchives.restore0 = (49, 42, 2543) := by
   obtain ⟨_, a, b, c⟩ := ReducedWindowArchives.restore0_counts
   simp only [cost, a, b, c]
 
 theorem pair_costs :
-    cost TailB2.ArchiveSeg88.loadP = (41, 48, 3123) ∧
-    cost TailB2.ArchiveSeg88.restoreP = (50, 43, 3512) := by
+    cost TailB2.ArchiveSeg88.loadP = (40, 47, 3551) ∧
+    cost TailB2.ArchiveSeg88.restoreP = (49, 42, 2627) := by
   have opL : StairArchiveIntegerHook.program (ArchivePortAction.op true true) =
       ReducedWindowArchives.load0 := rfl
   have opR : StairArchiveIntegerHook.program (ArchivePortAction.op false true) =
@@ -36264,7 +36264,7 @@ theorem coreF_5 : cost (coreFPart 5) = (2, 2, 20) :=
   by rw [← count_eq_cost]; decide +kernel
 theorem coreF_6 : cost (coreFPart 6) = (79, 42, 717) :=
   by rw [← count_eq_cost]; decide +kernel
-theorem coreF_7 : cost (coreFPart 7) = (41, 48, 3093) := by
+theorem coreF_7 : cost (coreFPart 7) = (40, 47, 3521) := by
   change cost (ArchiveE5_h31.archiveLoadE5 true) = _
   simp only [ArchiveE5_h31.archiveLoadE5, if_true, cost_append, cost_rename, rr_load0]
   rw [← count_eq_cost]
@@ -36278,12 +36278,12 @@ theorem coreF_10 : cost (coreFPart 10) = (0, 0, 9) :=
 theorem coreF_11 : cost (coreFPart 11) = (114, 67, 491) :=
   by rw [← count_eq_cost]; decide +kernel
 
-theorem coreFTable : TailB3_h31.coreL450FY_h31.map cost = [(107, 141, 762), (2, 2, 27), (104, 52, 897), (1456, 728, 12558), (254, 180, 3926), (2, 2, 20), (79, 42, 717), (41, 48, 3093), (756, 378, 6543), (214, 137, 2818), (0, 0, 9), (114, 67, 491)] := by
+theorem coreFTable : TailB3_h31.coreL450FY_h31.map cost = [(107, 141, 762), (2, 2, 27), (104, 52, 897), (1456, 728, 12558), (254, 180, 3926), (2, 2, 20), (79, 42, 717), (40, 47, 3521), (756, 378, 6543), (214, 137, 2818), (0, 0, 9), (114, 67, 491)] := by
   rw [rr_map_parts, show TailB3_h31.coreL450FY_h31.length = 12 from rfl]
   change [cost (coreFPart 0), cost (coreFPart 1), cost (coreFPart 2), cost (coreFPart 3), cost (coreFPart 4), cost (coreFPart 5), cost (coreFPart 6), cost (coreFPart 7), cost (coreFPart 8), cost (coreFPart 9), cost (coreFPart 10), cost (coreFPart 11)] = _
   rw [coreF_0, coreF_1, coreF_2, coreF_3, coreF_4, coreF_5, coreF_6, coreF_7, coreF_8, coreF_9, coreF_10, coreF_11]
 
-theorem coreF_cost : cost TailB3_h31.core450FY_h31 = (3129, 1777, 31861) := by
+theorem coreF_cost : cost TailB3_h31.core450FY_h31 = (3128, 1776, 32289) := by
   rw [TailB3_h31.core450FY_h31, cost_flatten, coreFTable] <;> rfl
 
 def coreRPart (i : Nat) : Program := TailB3_h31.coreL450RY_h31[i]?.getD []
@@ -36296,7 +36296,7 @@ theorem coreR_2 : cost (coreRPart 2) = (226, 125, 2802) :=
   by rw [← count_eq_cost]; decide +kernel
 theorem coreR_3 : cost (coreRPart 3) = (738, 387, 7317) :=
   r5_cost
-theorem coreR_4 : cost (coreRPart 4) = (50, 43, 3482) := by
+theorem coreR_4 : cost (coreRPart 4) = (49, 42, 2597) := by
   change cost (ArchiveE5_h31.archiveRestoreE5 true) = _
   simp only [ArchiveE5_h31.archiveRestoreE5, if_true, cost_append, cost_rename, rr_restore0]
   rw [← count_eq_cost]
@@ -36320,12 +36320,12 @@ theorem coreR_10 : cost (coreRPart 10) = (3, 3, 29) :=
 theorem coreR_11 : cost (coreRPart 11) = (142, 106, 727) :=
   by rw [← count_eq_cost]; decide +kernel
 
-theorem coreRTable : TailB3_h31.coreL450RY_h31.map cost = [(92, 89, 513), (0, 0, 9), (226, 125, 2802), (738, 387, 7317), (50, 43, 3482), (81, 42, 802), (4, 3, 32), (272, 157, 3882), (1428, 742, 14042), (103, 52, 996), (3, 3, 29), (142, 106, 727)] := by
+theorem coreRTable : TailB3_h31.coreL450RY_h31.map cost = [(92, 89, 513), (0, 0, 9), (226, 125, 2802), (738, 387, 7317), (49, 42, 2597), (81, 42, 802), (4, 3, 32), (272, 157, 3882), (1428, 742, 14042), (103, 52, 996), (3, 3, 29), (142, 106, 727)] := by
   rw [rr_map_parts, show TailB3_h31.coreL450RY_h31.length = 12 from rfl]
   change [cost (coreRPart 0), cost (coreRPart 1), cost (coreRPart 2), cost (coreRPart 3), cost (coreRPart 4), cost (coreRPart 5), cost (coreRPart 6), cost (coreRPart 7), cost (coreRPart 8), cost (coreRPart 9), cost (coreRPart 10), cost (coreRPart 11)] = _
   rw [coreR_0, coreR_1, coreR_2, coreR_3, coreR_4, coreR_5, coreR_6, coreR_7, coreR_8, coreR_9, coreR_10, coreR_11]
 
-theorem coreR_cost : cost TailB3_h31.core450RY_h31 = (3139, 1749, 34633) := by
+theorem coreR_cost : cost TailB3_h31.core450RY_h31 = (3138, 1748, 33748) := by
   rw [TailB3_h31.core450RY_h31, cost_flatten, coreRTable] <;> rfl
 
 end ECDSAAdd.Entrant.W4_Hosted450CoreCosts

@@ -16343,14 +16343,14 @@ def slotsV : Pieces Nat where
   leave j := if inBlocks j then 18*Shadow7.wpP (start j)+5*Shadow7.liveW (start j)+10*Shadow7.lowsP (start j)+725+3*Shadow7.wpP (start j+15) else gateSlots (Shadow7.leaveMoveP j)
   leaveInv j := if inBlocks j then 18*Shadow7.wpP (start j)+5*Shadow7.liveW (start j)+11*Shadow7.lowsP (start j)+693+3*Shadow7.wpP (start j+15) else
     gateSlots (Shadow7.leaveMoveInvP j)
-  load _ d := if d then 3915 else 3159
-  restore _ d := if d then 3482 else 3173
+  load _ d := if d then 3915 else 3659
+  restore _ d := if d then 3982 else 3673
   portal t := if portalTick t then 22*Shadow7.wpP t-9 else gateSlots (Shadow7.portalP t)
   portalInv t := if portalTick t then 21*Shadow7.wpP t-7 else gateSlots (Shadow7.portalInvP t)
   park _ := 9
   parkInv _ := 9
-  exitLoad _ d := if d then 3915 else 3159
-  exitRestore _ d := if d then 3482 else 3173
+  exitLoad _ d := if d then 3915 else 3659
+  exitRestore _ d := if d then 3982 else 3673
   routed _ _ n := 5000*n
   unrouted _ _ n := 5000*n
   pack d s t := if dueTick t then 144+(if d then 24 else 12) else
