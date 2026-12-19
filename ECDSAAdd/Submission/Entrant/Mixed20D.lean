@@ -8884,10 +8884,10 @@ private theorem arch150_ok :
       · exact hscr_dom 134 (by decide) q hq⟩
 
 theorem archive150To20_counts (d : Bool) :
-    toffoliCount (archiveLoad150To20 d) = 41 ∧
-    measurementCount (archiveLoad150To20 d) = (if d then 48 else 49) ∧
-    toffoliCount (archiveRestore150To20 d) = (if d then 50 else 51) ∧
-    measurementCount (archiveRestore150To20 d) = (if d then 43 else 44) := by
+    toffoliCount (archiveLoad150To20 d) = (if d then 40 else 41) ∧
+    measurementCount (archiveLoad150To20 d) = (if d then 47 else 49) ∧
+    toffoliCount (archiveRestore150To20 d) = (if d then 49 else 50) ∧
+    measurementCount (archiveRestore150To20 d) = (if d then 42 else 43) := by
   have r1 : ∀ (f : Wire → Wire) (p : Program), toffoliCount (renameProgram f p) = toffoliCount p :=
     fun f p => (renameProgram_counts f p).1
   have r2 : ∀ (f : Wire → Wire) (p : Program), measurementCount (renameProgram f p) = measurementCount p :=
@@ -9010,10 +9010,10 @@ theorem leave15_counts (j : Fin 26) (hj : j.val ≤ 24) :
   exact ⟨h1, h2, h3, h4⟩
 
 theorem archive15_counts (j : Fin 26) (d : Bool) :
-    toffoliCount (Shadow7.archiveLoadP j d) = 41 ∧
-    measurementCount (Shadow7.archiveLoadP j d) = (if d then 48 else 49) ∧
-    toffoliCount (Shadow7.archiveRestoreP j d) = (if d then 50 else 51) ∧
-    measurementCount (Shadow7.archiveRestoreP j d) = (if d then 43 else 44) := by
+    toffoliCount (Shadow7.archiveLoadP j d) = (if d then 40 else 41) ∧
+    measurementCount (Shadow7.archiveLoadP j d) = (if d then 47 else 49) ∧
+    toffoliCount (Shadow7.archiveRestoreP j d) = (if d then 49 else 50) ∧
+    measurementCount (Shadow7.archiveRestoreP j d) = (if d then 42 else 43) := by
   have h := Shadow7.archive_counts j 0 d
   cases d
   · exact ⟨h.1.trans PartialCosts.part9.1, h.2.1.trans PartialCosts.part9.2,
@@ -9023,10 +9023,10 @@ theorem archive15_counts (j : Fin 26) (d : Bool) :
 
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Shadow20.MixedWindow.exitArch_counts
 theorem archive20_tm (j : Fin 10) (d : Bool) :
-    toffoliCount (archiveLoadP20 j d) = 41 ∧
-    measurementCount (archiveLoadP20 j d) = (if d then 48 else 49) ∧
-    toffoliCount (archiveRestoreP20 j d) = (if d then 50 else 51) ∧
-    measurementCount (archiveRestoreP20 j d) = (if d then 43 else 44) := by
+    toffoliCount (archiveLoadP20 j d) = (if d then 40 else 41) ∧
+    measurementCount (archiveLoadP20 j d) = (if d then 47 else 49) ∧
+    toffoliCount (archiveRestoreP20 j d) = (if d then 49 else 50) ∧
+    measurementCount (archiveRestoreP20 j d) = (if d then 42 else 43) := by
   have h := archive20_counts j d
   cases d
   · exact ⟨h.1.trans PartialCosts.part9.1, h.2.1.trans PartialCosts.part9.2,
@@ -9042,11 +9042,11 @@ theorem packW_counts (d : Bool) (s t : Nat) (h5 : t ≠ 5) (hd : History5.packDu
 theorem block15F_counts (d : Bool) (i j : Fin 26) (hj : j.val ≤ 24)
     (h5 : start j - 10 ≠ 5) (hd : History5.packDue (start j - 10) = true) :
     ((block15F d i j).map toffoliCount).sum =
-      56 + 30 * (Shadow7.smallBits j + 16) +
+      (if d then 55 else 56) + 30 * (Shadow7.smallBits j + 16) +
       (CRTBarrel.adjustWidth (start j) + Shadow7.liveW (start j) + 3 * Shadow7.lowsP (start j) + 94 +
         CRTBarrel.barrelT (start j) false) ∧
     ((block15F d i j).map measurementCount).sum =
-      (if d then 54 else 55) + 15 * (Shadow7.smallBits j + 16) +
+      (if d then 53 else 55) + 15 * (Shadow7.smallBits j + 16) +
       (CRTBarrel.adjustWidth (start j) + Shadow7.liveW (start j) + Shadow7.lowsP (start j) + 86 +
         CRTBarrel.barrelM (start j) false) := by
   have e := Shadow7.enter_counts j
@@ -9062,11 +9062,11 @@ theorem block15F_counts (d : Bool) (i j : Fin 26) (hj : j.val ≤ 24)
 theorem block15R_counts (d : Bool) (i j : Fin 26) (hj : j.val ≤ 24)
     (h5 : start j - 10 ≠ 5) (hd : History5.packDue (start j - 10) = true) :
     ((block15R d i j).map toffoliCount).sum + 14 =
-      (if d then 67 else 68) + 15 * (2 * (Shadow7.smallBits j + 16) - 1) +
+      (if d then 66 else 67) + 15 * (2 * (Shadow7.smallBits j + 16) - 1) +
       (CRTBarrel.adjustWidth (start j) + Shadow7.liveW (start j) + 2 * Shadow7.lowsP (start j) + 124 +
         CRTBarrel.barrelT (start j) true) ∧
     ((block15R d i j).map measurementCount).sum =
-      (if d then 48 else 49) + 15 * (Shadow7.smallBits j + 16) +
+      (if d then 47 else 48) + 15 * (Shadow7.smallBits j + 16) +
       (CRTBarrel.adjustWidth (start j) + Shadow7.liveW (start j) + 2 * Shadow7.lowsP (start j) + 56 +
         CRTBarrel.barrelM (start j) true) + 14 := by
   have e := Shadow7.enter_counts j
@@ -9081,28 +9081,28 @@ theorem block15R_counts (d : Bool) (i j : Fin 26) (hj : j.val ≤ 24)
     lv.2.1, lv.2.2.2]
   cases d <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> exact ⟨by omega, by omega⟩
 
-def b20TF (j : Fin 10) : Nat :=
+def b20TF (d : Bool) (j : Fin 10) : Nat :=
   let s := start20 j
-  (if j.val = 0 then 56 else 65) + 40 * (sbP20 s + 21) +
+  (if j.val = 0 then (if d then 55 else 56) else (if d then 64 else 65)) + 40 * (sbP20 s + 21) +
   (TrimHigh.adjustWidth s + liveW20 s + 3 * lowsP20 s + 125 + barrel20T s false)
 
 def b20TR (d : Bool) (j : Fin 10) : Nat :=
   let s := start20 j
-  (if j.val = 0 then (if d then 67 else 68) else (if d then 78 else 79)) + 20 * (2 * (sbP20 s + 21) - 1) +
+  (if j.val = 0 then (if d then 66 else 67) else (if d then 77 else 78)) + 20 * (2 * (sbP20 s + 21) - 1) +
   (TrimHigh.adjustWidth s + liveW20 s + 2 * lowsP20 s + 165 + barrel20T s true)
 
 def b20MF (d : Bool) (j : Fin 10) : Nat :=
   let s := start20 j
-  (if j.val = 0 then (if d then 54 else 55) else (if d then 58 else 59)) + 20 * (sbP20 s + 21) +
+  (if j.val = 0 then (if d then 53 else 55) else (if d then 57 else 59)) + 20 * (sbP20 s + 21) +
   (TrimHigh.adjustWidth s + liveW20 s + lowsP20 s + 116 + barrel20M s false)
 
 def b20MR (d : Bool) (j : Fin 10) : Nat :=
   let s := start20 j
-  (if j.val = 0 then (if d then 48 else 49) else (if d then 50 else 51)) + 20 * (sbP20 s + 21) +
+  (if j.val = 0 then (if d then 47 else 48) else (if d then 49 else 50)) + 20 * (sbP20 s + 21) +
   (TrimHigh.adjustWidth s + liveW20 s + 2 * lowsP20 s + 76 + barrel20M s true)
 
 theorem block20F_counts (d : Bool) (j : Fin 10) :
-    ((block20F d j).map toffoliCount).sum = b20TF j ∧
+    ((block20F d j).map toffoliCount).sum = b20TF d j ∧
     ((block20F d j).map measurementCount).sum = b20MF d j := by
   have e := enter20_counts j
   have r0 := routed20_counts j 0 1 (by decide)
@@ -9157,23 +9157,23 @@ theorem block20R_counts (d : Bool) (j : Fin 10) :
       pk1.2.2.1, pk1.2.2.2, pk2.2.2.1, pk2.2.2.2, ar.2.2.1, ar.2.2.2, lv.2.1, lv.2.2.2.1, smallBits20]
     cases d <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> exact ⟨by omega, by omega⟩
 
-def b15TF (j : Fin 26) : Nat :=
-  56 + 30 * (Shadow7.smallBits j + 16) +
+def b15TF (d : Bool) (j : Fin 26) : Nat :=
+  (if d then 55 else 56) + 30 * (Shadow7.smallBits j + 16) +
   (CRTBarrel.adjustWidth (start j) + Shadow7.liveW (start j) + 3 * Shadow7.lowsP (start j) + 94 +
     CRTBarrel.barrelT (start j) false)
 
 def b15TR (d : Bool) (j : Fin 26) : Nat :=
-  (if d then 67 else 68) + 15 * (2 * (Shadow7.smallBits j + 16) - 1) +
+  (if d then 66 else 67) + 15 * (2 * (Shadow7.smallBits j + 16) - 1) +
   (CRTBarrel.adjustWidth (start j) + Shadow7.liveW (start j) + 2 * Shadow7.lowsP (start j) + 124 +
     CRTBarrel.barrelT (start j) true)
 
 def b15MF (d : Bool) (j : Fin 26) : Nat :=
-  (if d then 54 else 55) + 15 * (Shadow7.smallBits j + 16) +
+  (if d then 53 else 55) + 15 * (Shadow7.smallBits j + 16) +
   (CRTBarrel.adjustWidth (start j) + Shadow7.liveW (start j) + Shadow7.lowsP (start j) + 86 +
     CRTBarrel.barrelM (start j) false)
 
 def b15MR (d : Bool) (j : Fin 26) : Nat :=
-  (if d then 48 else 49) + 15 * (Shadow7.smallBits j + 16) +
+  (if d then 47 else 48) + 15 * (Shadow7.smallBits j + 16) +
   (CRTBarrel.adjustWidth (start j) + Shadow7.liveW (start j) + 2 * Shadow7.lowsP (start j) + 56 +
     CRTBarrel.barrelM (start j) true)
 

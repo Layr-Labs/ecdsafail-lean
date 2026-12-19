@@ -16906,7 +16906,7 @@ open Arithmetic MappedCompressed Partial StairArchiveGates
 set_option maxRecDepth 200000
 set_option maxHeartbeats 4000000
 
-theorem part57 : toffoliCount (archiveRestore240 true) = 50 ∧ measurementCount (archiveRestore240 true) = 43 := by
+theorem part57 : toffoliCount (archiveRestore240 true) = 49 ∧ measurementCount (archiveRestore240 true) = 42 := by
   have mv : toffoliCount moveRestore240 = 0 ∧ measurementCount moveRestore240 = 0 := by decide
   simpa (config := { implicitDefEqProofs := false }) only [archiveRestore240, toffoliCount_append, measurementCount_append,
     (renameProgram_counts _ _).1, (renameProgram_counts _ _).2, mv.1, mv.2, Nat.add_zero] using
@@ -16956,7 +16956,7 @@ open Arithmetic MappedCompressed Partial StairArchiveGates
 set_option maxRecDepth 200000
 set_option maxHeartbeats 4000000
 
-theorem part25 : toffoliCount (archiveLoad240 true) = 41 ∧ measurementCount (archiveLoad240 true) = 48 := by
+theorem part25 : toffoliCount (archiveLoad240 true) = 40 ∧ measurementCount (archiveLoad240 true) = 47 := by
   have mv : toffoliCount moveLoad240 = 0 ∧ measurementCount moveLoad240 = 0 := by decide
   simpa (config := { implicitDefEqProofs := false }) only [archiveLoad240, toffoliCount_append, measurementCount_append,
     (renameProgram_counts _ _).1, (renameProgram_counts _ _).2, mv.1, mv.2, Nat.add_zero] using
@@ -16995,7 +16995,7 @@ open Arithmetic MappedCompressed Partial StairArchiveGates
 set_option maxRecDepth 200000
 set_option maxHeartbeats 4000000
 
-theorem part43 : toffoliCount (archiveRestore240 false) = 51 ∧ measurementCount (archiveRestore240 false) = 44 := by
+theorem part43 : toffoliCount (archiveRestore240 false) = 50 ∧ measurementCount (archiveRestore240 false) = 43 := by
   have mv : toffoliCount moveRestore240 = 0 ∧ measurementCount moveRestore240 = 0 := by decide
   simpa (config := { implicitDefEqProofs := false }) only [archiveRestore240, toffoliCount_append, measurementCount_append,
     (renameProgram_counts _ _).1, (renameProgram_counts _ _).2, mv.1, mv.2, Nat.add_zero] using
@@ -17105,7 +17105,7 @@ set_option maxRecDepth 180000
 set_option maxHeartbeats 3000000
 set_option linter.unusedSimpArgs false
 
-theorem part9 : gateSlots (archiveLoad240 false) ≤ 3159 := by
+theorem part9 : gateSlots (archiveLoad240 false) ≤ 3659 := by
   have move : gateSlots moveLoad240 = 33 := by decide +kernel
   simp only [archiveLoad240,gateSlots_append,rename_gateSlots,Bool.false_eq_true,if_true,if_false,ReducedWindowArchives.load1_counts.2.2.2,move]
   decide
@@ -17204,7 +17204,7 @@ set_option maxRecDepth 180000
 set_option maxHeartbeats 3000000
 set_option linter.unusedSimpArgs false
 
-theorem part43 : gateSlots (archiveRestore240 false) ≤ 3173 := by
+theorem part43 : gateSlots (archiveRestore240 false) ≤ 3673 := by
   have move : gateSlots moveRestore240 = 54 := by decide +kernel
   simp only [archiveRestore240,gateSlots_append,rename_gateSlots,Bool.false_eq_true,if_true,if_false,ReducedWindowArchives.restore1_counts.2.2.2,move]
   decide
@@ -24131,7 +24131,7 @@ set_option maxRecDepth 180000
 set_option maxHeartbeats 3000000
 set_option linter.unusedSimpArgs false
 
-theorem part57 : gateSlots (archiveRestore240 true) ≤ 3482 := by
+theorem part57 : gateSlots (archiveRestore240 true) ≤ 3982 := by
   have move : gateSlots moveRestore240 = 54 := by (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
   simp only [archiveRestore240,gateSlots_append,rename_gateSlots,Bool.false_eq_true,if_true,if_false,ReducedWindowArchives.restore0_counts.2.2.2,move]
   decide
@@ -24819,10 +24819,10 @@ private theorem of_member {P:Program} {g:Instr} {q:Wire} (inP:g∈P) (hit:q∈g.
     · exact Or.inr (ih tail)
 
 private def marks : Bool → Bool → List Nat
-  | false, false => [1, 1, 2, 4, 10, 13, 14, 160, 21, 108, 15, 23, 41, 59, 60, 80, 1225, 1148, 1095, 1158, 1088, 1247, 1105]
-  | false, true => [1, 2, 6, 9, 14, 36, 37, 174, 23, 19, 25, 30, 32, 450, 59, 63, 2035, 2007, 1124, 1261, 1829, 1912, 2093]
+  | false, false => [0, 0, 1, 2, 3, 5, 5, 100, 6, 48, 9, 12, 16, 227, 26, 27, 0, 1, 2, 3, 7, 10, 13]
+  | false, true => [1, 1, 2, 3, 4, 6, 6, 75, 0, 12, 9, 0, 15, 238, 20, 21, 0, 1, 2, 3, 4, 7, 10]
   | true, false => [28, 24, 30, 25, 39, 26, 47, 33, 41, 34, 43, 55, 50, 57, 65, 72, 76, 83, 100, 84, 23, 118, 87]
-  | true, true => [12, 23, 36, 24, 149, 62, 130, 25, 13, 27, 1, 8, 2, 10, 17, 64, 18, 69, 19, 70, 3, 6, 21]
+  | true, true => [0, 3, 63, 3, 86, 4, 77, 5, 6, 7, 8, 9, 63, 10, 11, 12, 13, 14, 15, 16, 0, 36, 1]
 
 private theorem marked (loading select:Bool) : ∀i:Fin 23,
     ((program (op loading select))[(marks loading select).getD i 0]?).any
