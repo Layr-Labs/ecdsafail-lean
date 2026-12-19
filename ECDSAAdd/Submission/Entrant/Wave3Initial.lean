@@ -24262,11 +24262,11 @@ theorem early84_1518_counts (d : Bool) :
     toffoliCount (group75SignExt24 d) +
       toffoliCount (if d then row380PacketsDiv else row380PacketsMul) +
       toffoliCount (if d then row410PacketsDiv else row410PacketsMul) =
-      toffoliCount (WindowFieldCosts.group84Sign d) + (if d then 1834 else 1878) ∧
+      toffoliCount (WindowFieldCosts.group84Sign d) + (if d then 1828 else 1856) ∧
     measurementCount (group75SignExt24 d) +
       measurementCount (if d then row380PacketsDiv else row380PacketsMul) +
       measurementCount (if d then row410PacketsDiv else row410PacketsMul) =
-      measurementCount (WindowFieldCosts.group84Sign d) + (if d then 2370 else 2436) := by
+      measurementCount (WindowFieldCosts.group84Sign d) + (if d then 2364 else 2414) := by
   have hpkTag := WindowFieldCosts.packTag_counts
   have hupTag := WindowFieldCosts.unpackTag_counts
   have hse0 := WindowFieldCosts.SignCounts.signErase_t
@@ -24352,7 +24352,7 @@ theorem early84_1518_counts (d : Bool) :
 theorem div_mul_T (k : Nat) :
     toffoliCount divideQ1518 + toffoliCount (multiplyQ1518 k) + sqB1518Stage.deltaT ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 22772 := by
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 22744 := by
   have hsq : sqB1518Stage.deltaT = 72 := rfl
   rw [hsq]
   have hwF := walkFalse425Ext24_counts 79
@@ -24416,7 +24416,7 @@ theorem div_mul_T (k : Nat) :
 theorem div_mul_M (k : Nat) :
     measurementCount divideQ1518 + measurementCount (multiplyQ1518 k) + sqB1518Stage.deltaM ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
-        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 23494 := by
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 23466 := by
   have hsq : sqB1518Stage.deltaM = 0 := rfl
   rw [hsq]
   have hwF := walkFalse425Ext24_counts 79
