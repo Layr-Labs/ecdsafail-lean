@@ -24966,6 +24966,47 @@ theorem otenF_slots_le (tag : Wire) (j : Nat) (rev : Bool) (H1 C1 T1 H2 C2 T2 : 
         FS2gFrame.leave0F_counts.2.2.2, FS2gFrame.leave0FB_counts.2.2.2, FS2gFrame.enter1F_counts.2.2.2, FS2gFrame.enter1FB_counts.2.2.2,
         hE0, hS0A, hS0B, hS1A, hS1B, hL1] <;> omega)
 
+-- FS-2g Raw slot bound (`sten132_slots` <= +1140), crediting `2*(d3+e3) = 2*(112+113) = 450`
+-- (matching `SLOT_LIMIT_FWD = 6912` and `SLOT_LIMIT_REV = 7712` when `slot_margin = 1140`).
+-- [VERIFY-IN-LEAN] Requires each synthesized raw hook sum to satisfy `fwdA, fwdB <= 6912`
+-- and `revA, revB <= 7712` (checked by `omega` against `FS2gFrameRaw.*_counts.2.2.2`).
+theorem otenFRaw_slots_le (tag : Wire) (j : Nat) (rev : Bool) (H1 C1 T1 H2 C2 T2 : Program)
+    (hH1S : 112 ≤ Challenge.gateSlots H1) (hT1S : 113 ≤ Challenge.gateSlots T1)
+    (hH2S : 112 ≤ Challenge.gateSlots H2) (hT2S : 113 ≤ Challenge.gateSlots T2) :
+    let stock := fieldHookExt24 tag j (StairArchiveNativeCut.enter rev) ++
+      ((H1 ++ C1 ++ T1) ++ (fieldHookExt24 tag j (StairArchiveNativeCut.shift rev) ++
+        ((H2 ++ C2 ++ T2) ++ fieldHookExt24 tag j (StairArchiveNativeCut.leave rev))))
+    Challenge.gateSlots (W4_Q1518_Walk380.AHF.otenFRaw tag j rev H1 C1 T1 H2 C2 T2) ≤
+      Challenge.gateSlots stock + 1140 := by
+  have hE0 := FS2gFrameRaw.enter0F_counts.2.2.2; have hS0A := FS2gFrameRaw.switch0FA_counts.2.2.2
+  have hS0B := FS2gFrameRaw.switch0FB_counts.2.2.2; have hS1A := FS2gFrameRaw.switch1FA_counts.2.2.2
+  have hS1B := FS2gFrameRaw.switch1FB_counts.2.2.2; have hL1 := FS2gFrameRaw.leave1F_counts.2.2.2
+  have hfE0 := (fieldHookExt24_counts tag j .enter0).2.2
+  have hfS0 := (fieldHookExt24_counts tag j .switch0).2.2
+  have hfS1 := (fieldHookExt24_counts tag j .switch1).2.2
+  have hfL1 := (fieldHookExt24_counts tag j .leave1).2.2
+  have hrE0 : Challenge.gateSlots (StairArchiveRelease.program .enter0) = 2373 :=
+    ReducedWindowArchives.enter0_counts.2.2.2
+  have hrS0 : Challenge.gateSlots (StairArchiveRelease.program .switch0) = 969 :=
+    ReducedWindowArchives.switch0_counts.2.2.2
+  have hrS1 : Challenge.gateSlots (StairArchiveRelease.program .switch1) = 1186 :=
+    ReducedWindowArchives.switch1_counts.2.2.2
+  have hrL1 : Challenge.gateSlots (StairArchiveRelease.program .leave1) = 2540 :=
+    ReducedWindowArchives.leave1_counts.2.2.2
+  cases rev <;>
+    simp only [W4_Q1518_Walk380.AHF.otenFRaw, StairArchiveNativeCut.enter, StairArchiveNativeCut.shift,
+      StairArchiveNativeCut.leave, Bool.false_eq_true, ↓reduceIte, Challenge.gateSlots_append,
+      Baselines.rename_gateSlots, (fieldHookExt24_counts tag j .leave0).2.2, (fieldHookExt24_counts tag j .enter1).2.2,
+      hfE0, hfS0, hfS1, hfL1, StairArchiveRelease.fieldHook, hrE0, hrS0, hrS1, hrL1] <;>
+    (cases W4_Q1518_Walk380.AHF.sharedZ j <;>
+      simp only [Bool.false_eq_true, ↓reduceIte, Challenge.gateSlots_append, Baselines.rename_gateSlots,
+        (fieldHookExt24_counts tag j .leave0).2.2, (fieldHookExt24_counts tag j .enter1).2.2,
+        StairArchiveRelease.fieldHook, StairArchiveRelease.program,
+        ReducedWindowArchives.leave0_counts.2.2.2, ReducedWindowArchives.enter1_counts.2.2.2,
+        FS2gFrameRaw.leave0F_counts.2.2.2, FS2gFrameRaw.leave0FB_counts.2.2.2,
+        FS2gFrameRaw.enter1F_counts.2.2.2, FS2gFrameRaw.enter1FB_counts.2.2.2,
+        hE0, hS0A, hS0B, hS1A, hS1B, hL1] <;> omega)
+
 theorem sten132Stock_slots (d : Bool) (j : Nat) (hj1 : 10 ≤ j) (hj2 : j ≤ 74) :
     Challenge.gateSlots (sten132Stock j (!d)) = Challenge.gateSlots (WindowFieldCosts.sten j (!d)) := by
   have hraw : ∀ k, 10 ≤ k → k ≤ 84 →
@@ -24988,15 +25029,19 @@ theorem sten132Stock_slots (d : Bool) (j : Nat) (hj1 : 10 ≤ j) (hj2 : j ≤ 74
 
 theorem sten132_slots (d : Bool) (j : Nat) (hj1 : 10 ≤ j) (hj2 : j ≤ 74) :
     Challenge.gateSlots (sten132 j (!d)) ≤ Challenge.gateSlots (WindowFieldCosts.sten j (!d)) + 1140 := by
-  have h0 := otenF_slots_le archTag132 j (!d)
-    (W4_Q1518_Walk380.AHF.pkH132 (if !d then j + 1 else j))
-    (W4_Q1518_Walk380.AHF.pkC132 (!(!d)) (if !d then j + 1 else j))
-    (W4_Q1518_Walk380.AHF.pkT132 (if !d then j + 1 else j))
-    (W4_Q1518_Walk380.AHF.pkH132 (if !d then j else j + 1))
-    (W4_Q1518_Walk380.AHF.pkC132 (!(!d)) (if !d then j else j + 1))
-    (W4_Q1518_Walk380.AHF.pkT132 (if !d then j else j + 1))
+  have h0 := otenFRaw_slots_le archTag132 j (!d)
+    (W4_Q1518_Walk380.AHF.pkHRaw132 (if !d then j + 1 else j))
+    (W4_Q1518_Walk380.AHF.pkCRaw132 (!(!d)) (if !d then j + 1 else j))
+    (W4_Q1518_Walk380.AHF.pkTRaw132 (if !d then j + 1 else j))
+    (W4_Q1518_Walk380.AHF.pkHRaw132 (if !d then j else j + 1))
+    (W4_Q1518_Walk380.AHF.pkCRaw132 (!(!d)) (if !d then j else j + 1))
+    (W4_Q1518_Walk380.AHF.pkTRaw132 (if !d then j else j + 1))
+    (by have := (W4_Q1518_Walk380.AHF.pkRaw132_counts (if !d then j + 1 else j)).2.2.1; omega)
+    (by have := (W4_Q1518_Walk380.AHF.pkRaw132_counts (if !d then j + 1 else j)).2.2.2.2.2; omega)
+    (by have := (W4_Q1518_Walk380.AHF.pkRaw132_counts (if !d then j else j + 1)).2.2.1; omega)
+    (by have := (W4_Q1518_Walk380.AHF.pkRaw132_counts (if !d then j else j + 1)).2.2.2.2.2; omega)
   dsimp only at h0
-  rw [← W4_Q1518_Walk380.AHF.rawPk132_split, ← W4_Q1518_Walk380.AHF.rawPk132_split] at h0
+  rw [← W4_Q1518_Walk380.AHF.rawPk132_split_raw, ← W4_Q1518_Walk380.AHF.rawPk132_split_raw] at h0
   have heq : Challenge.gateSlots (sten132Stock j (!d)) = Challenge.gateSlots (WindowFieldCosts.sten j (!d)) :=
     sten132Stock_slots d j hj1 hj2
   exact h0.trans (by unfold sten132Stock at heq; rw [heq])
@@ -29299,6 +29344,54 @@ private theorem otenF_physical (tag : Wire) (j : Nat) (hj : j ∈ List.range' 1 
         hP1.2.1, hren _ _ _ _ _ FS2gFrame.switch1FB_counts.1 hinj (fun x hx => hsubB x (FS2gFrame.switch1FB_scope_used x hx)),
         hP2.2.1, hren _ _ _ _ _ FS2gFrame.leave1F_counts.1 hinj (fun x hx => hsubB x (FS2gFrame.leave1F_scope_used x hx))⟩
 
+-- FS-2g Raw `otenFRaw_physical` helper (mirrors `otenF_physical` with `PortInjFRaw` and 64/66 raw scope).
+private theorem otenFRaw_physical (tag : Wire) (j : Nat) (hj : j ∈ List.range' 1 83) (rev : Bool)
+    (H1 C1 T1 H2 C2 T2 : Program)
+    (hinj : if rev then FS2gZero8.PortInjFRaw tag j (FS2gZero8.zw H2 0) (FS2gZero8.zw H1 0)
+        (FS2gZero8.zw H2 3) (FS2gZero8.zw H1 3)
+      else FS2gZero8.PortInjFRaw tag j (FS2gZero8.zw H1 0) (FS2gZero8.zw H2 0)
+        (FS2gZero8.zw H1 3) (FS2gZero8.zw H2 3))
+    (hP1 : GatePhysical (H1 ++ C1 ++ T1)) (hP2 : GatePhysical (H2 ++ C2 ++ T2)) :
+    GatePhysical (FS2gZero8.otenFRaw tag j rev H1 C1 T1 H2 C2 T2) := by
+  let S : Finset Wire :=
+    (if FS2gZero8.sharedZ j then FS2gFrame.usedColsL ++ [121, 123] else FS2gFrame.usedColsL ++ [121, 122, 123, 124]).toFinset
+  have hren : ∀ (P : Program) (z1 z2 y1 y2 : Wire),
+      GatePhysical P → FS2gZero8.PortInjFRaw tag j z1 z2 y1 y2 →
+      wires P ⊆ S →
+      GatePhysical (renameProgram (FS2gZero8.portF tag j z1 z2 y1 y2) P) := fun P z1 z2 y1 y2 hP hp hsub =>
+    gatePhysical_rename_on (FS2gZero8.portF tag j z1 z2 y1 y2) S
+      (fun a ha b hb heq => hp.used_inj a (List.mem_toFinset.mp ha) b (List.mem_toFinset.mp hb) heq) P hsub hP
+  have hsubB : ∀ x, x ∈ FS2gFrame.usedColsL ∨ x = 121 ∨ x = 123 → x ∈ S := by
+    intro x hx; dsimp only [S]; rw [List.mem_toFinset]
+    cases FS2gZero8.sharedZ j <;> simp only [Bool.false_eq_true, ↓reduceIte, List.mem_append,
+      List.mem_cons, List.not_mem_nil, or_false] <;> tauto
+  have hsubA (hs : FS2gZero8.sharedZ j = false) :
+      ∀ x, x ∈ FS2gFrame.usedColsL ∨ x = 121 ∨ x = 122 ∨ x = 123 ∨ x = 124 → x ∈ S := by
+    intro x hx
+    dsimp only [S]; rw [hs, List.mem_toFinset]
+    simp only [Bool.false_eq_true, ↓reduceIte, List.mem_append, List.mem_cons, List.not_mem_nil, or_false]
+    exact hx
+  simp only [gatePhysical_append, and_assoc] at hP1 hP2
+  cases rev
+  · simp only [Bool.false_eq_true, ↓reduceIte] at hinj
+    unfold FS2gZero8.otenFRaw
+    cases hs : FS2gZero8.sharedZ j <;> simp only [Bool.false_eq_true, ↓reduceIte, gatePhysical_append, and_assoc]
+    · exact ⟨hren _ _ _ _ _ FS2gFrameRaw.enter0F_counts.1 hinj (fun x hx => hsubB x (FS2gFrameRaw.enter0F_scope_used x hx)),
+        hP1.2.1, hren _ _ _ _ _ FS2gFrameRaw.switch0FA_counts.1 hinj (fun x hx => hsubA hs x (FS2gFrameRaw.switch0FA_scope_used x hx)),
+        hP2.2.1, hren _ _ _ _ _ FS2gFrameRaw.leave0F_counts.1 hinj (fun x hx => hsubA hs x (FS2gFrameRaw.leave0F_scope_used x hx))⟩
+    · exact ⟨hren _ _ _ _ _ FS2gFrameRaw.enter0F_counts.1 hinj (fun x hx => hsubB x (FS2gFrameRaw.enter0F_scope_used x hx)),
+        hP1.2.1, hren _ _ _ _ _ FS2gFrameRaw.switch0FB_counts.1 hinj (fun x hx => hsubB x (FS2gFrameRaw.switch0FB_scope_used x hx)),
+        hP2.2.1, hren _ _ _ _ _ FS2gFrameRaw.leave0FB_counts.1 hinj (fun x hx => hsubB x (FS2gFrameRaw.leave0FB_scope_used x hx))⟩
+  · simp only [↓reduceIte] at hinj
+    unfold FS2gZero8.otenFRaw
+    cases hs : FS2gZero8.sharedZ j <;> simp only [Bool.false_eq_true, ↓reduceIte, gatePhysical_append, and_assoc]
+    · exact ⟨hren _ _ _ _ _ FS2gFrameRaw.enter1F_counts.1 hinj (fun x hx => hsubA hs x (FS2gFrameRaw.enter1F_scope_used x hx)),
+        hP1.2.1, hren _ _ _ _ _ FS2gFrameRaw.switch1FA_counts.1 hinj (fun x hx => hsubA hs x (FS2gFrameRaw.switch1FA_scope_used x hx)),
+        hP2.2.1, hren _ _ _ _ _ FS2gFrameRaw.leave1F_counts.1 hinj (fun x hx => hsubB x (FS2gFrameRaw.leave1F_scope_used x hx))⟩
+    · exact ⟨hren _ _ _ _ _ FS2gFrameRaw.enter1FB_counts.1 hinj (fun x hx => hsubB x (FS2gFrameRaw.enter1FB_scope_used x hx)),
+        hP1.2.1, hren _ _ _ _ _ FS2gFrameRaw.switch1FB_counts.1 hinj (fun x hx => hsubB x (FS2gFrameRaw.switch1FB_scope_used x hx)),
+        hP2.2.1, hren _ _ _ _ _ FS2gFrameRaw.leave1F_counts.1 hinj (fun x hx => hsubB x (FS2gFrameRaw.leave1F_scope_used x hx))⟩
+
 attribute [local irreducible] sten132 rawGroup132 rawPk132 rawPacketExt24 in
 private theorem group75SignExt24_physical (d : Bool) : GatePhysical (group75SignExt24 d) := by
   have hraw : ∀ dir k, k < 102 → GatePhysical (rawPk132 dir k) := by
@@ -29323,12 +29416,12 @@ private theorem group75SignExt24_physical (d : Bool) : GatePhysical (group75Sign
       have hc : W4_Q1518_Walk380.tenBlocks132.all (fun b => decide (1 ≤ b ∧ b < 84)) = true := by decide +kernel
       exact List.mem_range'_1.mpr (of_decide_eq_true (List.all_eq_true.mp hc j hj))
     have hb := List.mem_range'_1.mp hjr
-    have hinj := (FS2gZero8.ahf_facts_132 j hj).2.1
+    have hinj := (FS2gZero8.ahf_facts_132_raw j hj).2.1
     rw [FS2gZero8.sten132_eq_sten132F]
     unfold FS2gZero8.sten132F
-    exact otenF_physical archTag132 j hjr rev _ _ _ _ _ _ (by cases rev <;> simpa only [Bool.false_eq_true, ↓reduceIte] using hinj)
-      (by rw [← FS2gZero8.rawPk132_split]; exact hraw (!rev) _ (by split_ifs <;> omega))
-      (by rw [← FS2gZero8.rawPk132_split]; exact hraw (!rev) _ (by split_ifs <;> omega))
+    exact otenFRaw_physical archTag132 j hjr rev _ _ _ _ _ _ (by cases rev <;> simpa only [Bool.false_eq_true, ↓reduceIte] using hinj)
+      (by rw [← FS2gZero8.rawPk132_split_raw]; exact hraw (!rev) _ (by split_ifs <;> omega))
+      (by rw [← FS2gZero8.rawPk132_split_raw]; exact hraw (!rev) _ (by split_ifs <;> omega))
   have hord : ∀ a b, GatePhysical a → GatePhysical b → GatePhysical (WindowFieldCosts.ordered d a b) := by
     intro a b ha hb; cases d <;> simp only [WindowFieldCosts.ordered, Bool.false_eq_true, if_false, if_true,
       gatePhysical_append] <;> exact ⟨by assumption, by assumption⟩

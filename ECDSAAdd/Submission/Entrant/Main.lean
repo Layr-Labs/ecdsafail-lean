@@ -12758,6 +12758,57 @@ private theorem otenF_false_basis_false (tag : Wire) (j : Nat) (H1 C1 T1 H2 C2 T
     · exact hz1 he
     · exact hz2 he
 
+private theorem zw132Raw_clear (k : Nat) (h : FS2gZero8.ph132 k 9 ≠ 733) :
+    W4_Q1518_Walk380.AHF.zw (W4_Q1518_Walk380.AHF.pkHRaw132 k) 0 ≠ 733 := by
+  change FS2gZero8.zw (FS2gZero8.pkHRaw132 k) 0 ≠ 733
+  rw [(FS2gZero8.pkHRaw132_eq_rename k).1, FS2gZero8.ahf_zw_rename _ _ 0
+    (by have := FS2gZero8.ahf_headRawL_z.2.2; omega), FS2gZero8.ahf_headRawL_z.1]
+  exact h
+
+private theorem yw132Raw_clear (k : Nat) (h : FS2gZero8.ph132 k 5 ≠ 733) :
+    W4_Q1518_Walk380.AHF.zw (W4_Q1518_Walk380.AHF.pkHRaw132 k) 3 ≠ 733 := by
+  change FS2gZero8.zw (FS2gZero8.pkHRaw132 k) 3 ≠ 733
+  rw [(FS2gZero8.pkHRaw132_eq_rename k).1, FS2gZero8.ahf_zw_rename _ _ 3
+    (by have := FS2gZero8.ahf_headRawL_z.2.2; omega), FS2gZero8.ahf_headRawL_z.2.1]
+  exact h
+
+-- [VERIFY-IN-LEAN] `FS2gFrameRaw.leave0F` has A-scope `< 125` (`121..124` -> `z1, z2, y1, y2`).
+private theorem otenFRaw_false_basis_false (tag : Wire) (j : Nat) (H1 C1 T1 H2 C2 T2 : Program)
+    (hsh : W4_Q1518_Walk380.AHF.sharedZ j = false) (htag : tag ≠ 733)
+    (hchk : (List.range 121).all (fun i => StairArchiveRelease.fieldPort j i != 733) = true)
+    (hz1 : W4_Q1518_Walk380.AHF.zw H1 0 ≠ 733) (hz2 : W4_Q1518_Walk380.AHF.zw H2 0 ≠ 733)
+    (hy1 : W4_Q1518_Walk380.AHF.zw H1 3 ≠ 733) (hy2 : W4_Q1518_Walk380.AHF.zw H2 3 ≠ 733)
+    (hc2 : ∀ m0 s0, basisCleared C2 m0 s0 733)
+    (m : List Bool) (s : State) :
+    basisCleared (W4_Q1518_Walk380.AHF.otenFRaw tag j false H1 C1 T1 H2 C2 T2) m s 733 := by
+  rw [W4_Q1518_Walk380.AHF.otenFRaw.eq_def, if_neg Bool.false_ne_true, hsh]
+  simp only [Bool.false_eq_true, ↓reduceIte]
+  apply cleared_of_append_right
+  apply cleared_of_append_right
+  apply cleared_of_append_right
+  apply cleared_of_append_preserve hc2
+  apply basis_false_preserved_of_not_mem
+  intro h733
+  rw [renameProgram_support, Finset.mem_image] at h733
+  obtain ⟨i, hi, he⟩ := h733
+  have hi125 := FS2gFrameRaw.leave0F_scope i hi
+  unfold W4_Q1518_Walk380.AHF.portF at he
+  by_cases hi121 : i < 121
+  · rw [if_pos hi121] at he
+    unfold W4_Q1518_Walk380.AHF.extSite24 at he
+    have hbase : base 720 ≠ 733 := by decide
+    have hs := congrArg (Equiv.swap (base 720) tag) he
+    rw [Equiv.swap_apply_self, Equiv.swap_apply_of_ne_of_ne hbase.symm htag.symm] at hs
+    have ht := congrArg archiveScratchPerm24.symm hs
+    rw [Equiv.symm_apply_apply, archiveScratchPerm24_fix_733] at ht
+    exact (bne_iff_ne.mp (List.all_eq_true.mp hchk i (List.mem_range.mpr hi121))) ht
+  · have h : i = 121 ∨ i = 122 ∨ i = 123 ∨ i = 124 := by dsimp only [Wire] at *; omega
+    rcases h with rfl | rfl | rfl | rfl
+    · exact hz1 he
+    · exact hz2 he
+    · exact hy1 he
+    · exact hy2 he
+
 /-- Unconditional `basis 733 = false` immediately after `group75SignExt24 true`. -/
 theorem basis_733_false_after_group75 (m : List Bool) (s : State) :
     (run (group75SignExt24 true) m s).basis 733 = false := by
@@ -12806,18 +12857,15 @@ theorem basis_733_false_after_group75 (m : List Bool) (s : State) :
     exact h75_half m3 s3
   have h75_sten : ∀ m0 s0, basisCleared (sten132 74 false) m0 s0 733 := by
     intro m0 s0
-    have h75_mid : ∀ ma sa, basisCleared (W4_Q1518_Walk380.AHF.midRaw132 true 75) ma sa 681 := by
+    have h75_mid : ∀ ma sa, basisCleared (W4_Q1518_Walk380.AHF.midRaw132Raw true 75) ma sa 681 := by
       intro ma sa
-      unfold W4_Q1518_Walk380.AHF.midRaw132
+      unfold W4_Q1518_Walk380.AHF.midRaw132Raw
       rw [if_pos rfl]
-      apply cleared_of_append_preserve _
-        (fun m1 s1 h1 => basis_false_preserved_of_writesNot 681 _ m1 s1 h1 (by decide +kernel)) ma sa
-      apply cleared_of_append_right
       apply cleared_of_append_right
       exact h75_cell
-    have h75_c : ∀ ma sa, basisCleared (W4_Q1518_Walk380.AHF.pkC132 true 75) ma sa 733 := by
+    have h75_c : ∀ ma sa, basisCleared (W4_Q1518_Walk380.AHF.pkCRaw132 true 75) ma sa 733 := by
       intro ma sa
-      unfold W4_Q1518_Walk380.AHF.pkC132
+      unfold W4_Q1518_Walk380.AHF.pkCRaw132
       unfold W4_Q1518_Walk380.AHF.pkPiece132 W4_Q1518_Walk380.AHF.pkI132
       rw [rebindMany_eq_rename]
       apply cleared_of_rename_perm (Equiv.swap (base 760) WindowFieldCosts.signHost)
@@ -12840,9 +12888,12 @@ theorem basis_733_false_after_group75 (m : List Bool) (s : State) :
       rw [hsPi]
       exact h75_mid m4 s4
     rw [sten132.eq_def]
-    exact otenF_false_basis_false archTag132 74 _ _ _ _ _ _ rfl (by decide) pkt75_checks.2.2.2.1
-      (zw132_clear 74 (by unfold FS2gZero8.ph132; rw [FS2gZero8.ahfRb_eqB]; decide +kernel))
-      (zw132_clear 75 (by unfold FS2gZero8.ph132; rw [FS2gZero8.ahfRb_eqB]; decide +kernel))
+    -- [VERIFY-IN-LEAN] Verify `FS2gZero8.ph132 74 5 ≠ 733` and `FS2gZero8.ph132 75 5 ≠ 733` reduce via `decide +kernel`.
+    exact otenFRaw_false_basis_false archTag132 74 _ _ _ _ _ _ rfl (by decide) pkt75_checks.2.2.2.1
+      (zw132Raw_clear 74 (by unfold FS2gZero8.ph132; rw [FS2gZero8.ahfRb_eqB]; decide +kernel))
+      (zw132Raw_clear 75 (by unfold FS2gZero8.ph132; rw [FS2gZero8.ahfRb_eqB]; decide +kernel))
+      (yw132Raw_clear 74 (by unfold FS2gZero8.ph132; rw [FS2gZero8.ahfRb_eqB]; decide +kernel))
+      (yw132Raw_clear 75 (by unfold FS2gZero8.ph132; rw [FS2gZero8.ahfRb_eqB]; decide +kernel))
       (by rw [show (!false) = true from rfl, show (if false = true then 74 else 74 + 1) = 75 from rfl]; exact h75_c) m0 s0
   have hord : ∀ A B, StairPacket.WindowFieldCosts.ordered true A B = A ++ B := fun A B => by
     rw [StairPacket.WindowFieldCosts.ordered.eq_def, if_pos rfl]
@@ -26074,6 +26125,13 @@ attribute [local irreducible] ECDSAAdd.toffoliCount
   FS2gZero8.otenF FS2gZero8.sten132F sten132 sten132Stock
   rawPk132 fieldHookExt24 FS2gZero8.zw
   FS2gZero8.pkH132 FS2gZero8.pkC132 FS2gZero8.pkT132
+attribute [local irreducible]
+  FS2gFrameRaw.enter0F FS2gFrameRaw.switch0FA FS2gFrameRaw.switch0FB
+  FS2gFrameRaw.leave0F FS2gFrameRaw.leave0FB
+  FS2gFrameRaw.enter1F FS2gFrameRaw.enter1FB
+  FS2gFrameRaw.switch1FA FS2gFrameRaw.switch1FB FS2gFrameRaw.leave1F
+  FS2gZero8.otenFRaw
+  FS2gZero8.pkHRaw132 FS2gZero8.pkCRaw132 FS2gZero8.pkTRaw132
 
 private theorem ahf_rebindMany_fix_of_avoid (roles hosts : List Wire) (P : Program) (q : Wire)
     (hr : q ∉ roles) (hh : q ∉ hosts) :
@@ -26105,7 +26163,7 @@ private theorem ahf_bank75_mem_tenBlocks132 (j : Nat) (hj : j ∈ bankIds75) :
     (Finset.mem_filter.mp hj).2
 
 private theorem ahf_extSite24_9_not_pkC132 (d : Bool) (j : Nat) (hj : j ∈ bankIds75) :
-    FS2gZero8.extSite24 archTag132 j 9 ∉ wires (FS2gZero8.pkC132 d j) := by
+    FS2gZero8.extSite24 archTag132 j 9 ∉ wires (FS2gZero8.pkCRaw132 d j) := by
   have hj19 := ahf_bank75_mem_tenBlocks132 j hj
   obtain ⟨hj_ge, hj_le, hj_all⟩ := bank75_bounds hj
   have hout := archTag132_outside
@@ -26155,7 +26213,7 @@ private theorem ahf_extSite24_9_not_pkC132 (d : Bool) (j : Nat) (hj : j ∈ bank
         (Finset.mem_of_mem_erase hd)
   intro hC
   have hraw : StairArchiveRelease.fieldPort j 9 ∈ wires (rawPk132 d j) := by
-    rw [FS2gZero8.rawPk132_split]; simp only [wires_append, Finset.mem_union]; exact Or.inl (Or.inr hC)
+    rw [FS2gZero8.rawPk132_split_raw]; simp only [wires_append, Finset.mem_union]; exact Or.inl (Or.inr hC)
   unfold rawPk132 at hraw
   rw [renameProgram_support, Finset.mem_image] at hraw
   obtain ⟨u, hu, heq⟩ := hraw
@@ -26305,7 +26363,7 @@ private theorem ahf_sten132_eq_stock (d : Bool) (j : Nat) (hj : j ∈ bankIds75)
   obtain ⟨hj_ge, hj_le, hj_all⟩ := bank75_bounds hj
   have hjr : j ∈ List.range' 1 83 := (WindowFieldMask.geometry hj_all).2
   have hrow := rb j hj_all
-  have hfacts := FS2gZero8.ahf_facts_132 j hj19
+  have hfacts := FS2gZero8.ahf_facts_132_raw j hj19
   have hpair := (WindowFieldView.opair_cuts d j x (rows j) hj_all hrow origin ctx en tr (history j hj_all) rf [] hc.ocut).1
   have hmid_cut : W3_ContractsB3a.OCutExt (j + 1) origin (run (WindowFieldCosts.ofirst j (!d)) [] rf) := by
     cases d
@@ -26343,10 +26401,10 @@ private theorem ahf_sten132_eq_stock (d : Bool) (j : Nat) (hj : j ∈ bankIds75)
   have hbefore : StairArchiveNativeCut.frame j (rows j) (StairArchiveNativeCut.canonical d d) rf := by
     simpa [Bool.not_not] using hpair.1
   have hz4_of : ∀ (s : State), (∀ u, Placement5.zeroRegion u → s.basis (OB5.sig 511 (base u)) = false) →
-      s.basis (FS2gZero8.zw (FS2gZero8.pkH132 j) 0) = false ∧ s.basis (FS2gZero8.zw (FS2gZero8.pkH132 (j + 1)) 0) = false ∧
-      s.basis (FS2gZero8.zw (FS2gZero8.pkH132 j) 3) = false ∧ s.basis (FS2gZero8.zw (FS2gZero8.pkH132 (j + 1)) 3) = false := fun s hz => by
-    have hone : ∀ q ∈ [FS2gZero8.zw (FS2gZero8.pkH132 j) 0, FS2gZero8.zw (FS2gZero8.pkH132 (j + 1)) 0,
-        FS2gZero8.zw (FS2gZero8.pkH132 j) 3, FS2gZero8.zw (FS2gZero8.pkH132 (j + 1)) 3],
+      s.basis (FS2gZero8.zw (FS2gZero8.pkHRaw132 j) 0) = false ∧ s.basis (FS2gZero8.zw (FS2gZero8.pkHRaw132 (j + 1)) 0) = false ∧
+      s.basis (FS2gZero8.zw (FS2gZero8.pkHRaw132 j) 3) = false ∧ s.basis (FS2gZero8.zw (FS2gZero8.pkHRaw132 (j + 1)) 3) = false := fun s hz => by
+    have hone : ∀ q ∈ [FS2gZero8.zw (FS2gZero8.pkHRaw132 j) 0, FS2gZero8.zw (FS2gZero8.pkHRaw132 (j + 1)) 0,
+        FS2gZero8.zw (FS2gZero8.pkHRaw132 j) 3, FS2gZero8.zw (FS2gZero8.pkHRaw132 (j + 1)) 3],
         s.basis q = false := fun q hq => by
       obtain ⟨u, hu, rfl⟩ := hfacts.2.2 q hq; exact hz u hu
     exact ⟨hone _ List.mem_cons_self, hone _ (List.mem_cons_of_mem _ List.mem_cons_self),
@@ -26379,26 +26437,26 @@ private theorem ahf_sten132_eq_stock (d : Bool) (j : Nat) (hj : j ∈ bankIds75)
         List.take_left' (FS2gCalls.padTape_length _ _), List.take_left' (FS2gCalls.padTape_length _ _),
         List.take_left' (FS2gCalls.padTape_length _ _),
         FS2gCalls.run_padTape, FS2gCalls.run_padTape, FS2gCalls.run_padTape, run_take]
-    have hmul := FS2gCalls.otenF_run_eq_stock_mul archTag132 j hjr
-      (FS2gZero8.pkH132 (j + 1)) (FS2gZero8.pkC132 false (j + 1)) (FS2gZero8.pkT132 (j + 1))
-      (FS2gZero8.pkH132 j) (FS2gZero8.pkC132 false j) (FS2gZero8.pkT132 j)
+    have hmul := FS2gCalls.otenFRaw_run_eq_stock_mul archTag132 j hjr
+      (FS2gZero8.pkHRaw132 (j + 1)) (FS2gZero8.pkCRaw132 false (j + 1)) (FS2gZero8.pkTRaw132 (j + 1))
+      (FS2gZero8.pkHRaw132 j) (FS2gZero8.pkCRaw132 false j) (FS2gZero8.pkTRaw132 j)
       hfacts.1 hfacts.2.1 (rows j) hrow m st (ahf_extSite24_9_not_pkC132 false j hj)
       (ahf_frame_pull_132 j hj_all .enter1 (rows j) st
         (fits75_zeroReg rows c st rf (j + 2) origin hf hc)
         (fits75_pull_enter_frame true j hj rows c st rf origin (j + 2) hf hc hactive hbefore))
       (hz4_of st (fits75_zeroReg rows c st rf (j + 2) origin hf hc))
       (fun mE m1 m2 => by
-        rw [← FS2gZero8.rawPk132_split]
+        rw [← FS2gZero8.rawPk132_split_raw]
         have hcl := fieldHookExt24_rebind_on_fits75 j hj .enter1 rows c st rf mE (j + 2) origin hf hc hs0
         have hag := fieldHookExt24_enter_agrees_inner false j hj rows hrow c st rf mE origin (j + 2) hf hc hactive hbefore
         exact ahf_rawPk132_phase_indep false (j + 1) (by omega) (by omega) origin ctx en _ rf hc hag
           hcl.1 hcl.2.1 hcl.2.2.1 hcl.2.2.2.1 hcl.2.2.2.2 m1 m2)
       (fun mE m1 => by
-        rw [← FS2gZero8.rawPk132_split, hshift_eq mE m1]
+        rw [← FS2gZero8.rawPk132_split_raw, hshift_eq mE m1]
         have hpf := fits75_pull_shift_frame false j hj rows hrow c st rf
           (FS2gCalls.padTape (measurementCount (fieldHookExt24 archTag132 j .enter1)) mE ++ m1)
           origin ctx en hf hc hactive hbefore hmiddle hs0
-        dsimp only at hpf
+        try dsimp only at hpf
         simp only [Bool.not_false, ↓reduceIte, StairArchiveNativeCut.shift] at hpf
         rw [hrun_ep1] at hpf
         have hzr := fits75_shiftIn_zeroReg false j hj rows hrow c st rf
@@ -26407,14 +26465,14 @@ private theorem ahf_sten132_eq_stock (d : Bool) (j : Nat) (hj : j ∈ bankIds75)
         simp only [Bool.not_false] at hzr
         exact ahf_frame_pull_132 j hj_all .switch1 (rows j) _ hzr hpf)
       (fun mE m1 => by
-        rw [← FS2gZero8.rawPk132_split, hshift_eq mE m1]
+        rw [← FS2gZero8.rawPk132_split_raw, hshift_eq mE m1]
         have hzr := fits75_shiftIn_zeroReg false j hj rows hrow c st rf
           (FS2gCalls.padTape (measurementCount (fieldHookExt24 archTag132 j .enter1)) mE ++ m1)
           origin ctx en hf hc hactive hbefore hs0
         simp only [Bool.not_false] at hzr
         exact hz4_of _ hzr)
       (fun mE m1 m2a m2b => by
-        dsimp only; rw [← FS2gZero8.rawPk132_split, ← FS2gZero8.rawPk132_split]
+        try dsimp only; rw [← FS2gZero8.rawPk132_split_raw, ← FS2gZero8.rawPk132_split_raw]
         let mFull := FS2gCalls.padTape (measurementCount (fieldHookExt24 archTag132 j .enter1)) mE ++
           (FS2gCalls.padTape (measurementCount (rawPk132 false (j + 1))) m1 ++
             FS2gCalls.padTape (measurementCount (fieldHookExt24 archTag132 j .switch1)) [])
@@ -26433,7 +26491,7 @@ private theorem ahf_sten132_eq_stock (d : Bool) (j : Nat) (hj : j ∈ bankIds75)
         exact ahf_rawPk132_phase_indep false j (by omega) (by omega) origin ctx en _ _ hmid_cut hag
           hcl.1 hcl.2.1 hcl.2.2.1 hcl.2.2.2.1 hcl.2.2.2.2 m2a m2b)
       (fun mE m1 m2 => by
-        dsimp only; rw [← FS2gZero8.rawPk132_split, ← FS2gZero8.rawPk132_split, hleave_eq mE m1 m2]
+        try dsimp only; rw [← FS2gZero8.rawPk132_split_raw, ← FS2gZero8.rawPk132_split_raw, hleave_eq mE m1 m2]
         have hpk := (fits75_leaveIn_pack false j hj rows hrow c st rf
           (FS2gCalls.padTape (measurementCount (fieldHookExt24 archTag132 j .enter1)) mE ++
             (FS2gCalls.padTape (measurementCount (rawPk132 false (j + 1))) m1 ++
@@ -26447,7 +26505,7 @@ private theorem ahf_sten132_eq_stock (d : Bool) (j : Nat) (hj : j ∈ bankIds75)
         simp only [Bool.not_false, StairArchiveNativeCut.leave] at hpk hpf
         exact ahf_frame_pull_132 j hj_all .leave1 (rows j) _ hpk hpf)
       (fun mE m1 m2 => by
-        dsimp only; rw [← FS2gZero8.rawPk132_split, ← FS2gZero8.rawPk132_split, hleave_eq mE m1 m2]
+        try dsimp only; rw [← FS2gZero8.rawPk132_split_raw, ← FS2gZero8.rawPk132_split_raw, hleave_eq mE m1 m2]
         have hpk := (fits75_leaveIn_pack false j hj rows hrow c st rf
           (FS2gCalls.padTape (measurementCount (fieldHookExt24 archTag132 j .enter1)) mE ++
             (FS2gCalls.padTape (measurementCount (rawPk132 false (j + 1))) m1 ++
@@ -26458,9 +26516,9 @@ private theorem ahf_sten132_eq_stock (d : Bool) (j : Nat) (hj : j ∈ bankIds75)
     obtain ⟨mStock, heq⟩ := hmul
     refine ⟨mStock, ?_⟩
     rw [FS2gZero8.sten132_eq_sten132F]
-    unfold FS2gZero8.sten132F sten132Stock; dsimp only
+    unfold FS2gZero8.sten132F sten132Stock; try dsimp only
     simp only [Bool.not_false, Bool.not_true, ↓reduceIte]
-    rw [FS2gZero8.rawPk132_split false (j + 1), FS2gZero8.rawPk132_split false j]
+    rw [FS2gZero8.rawPk132_split_raw false (j + 1), FS2gZero8.rawPk132_split_raw false j]
     exact heq
   · have hrun_ep0 : ∀ (m0 : List Bool),
         run (fieldHookExt24 archTag132 j (StairArchiveNativeCut.enter false) ++ rawPk132 true j) m0 st =
@@ -26489,26 +26547,26 @@ private theorem ahf_sten132_eq_stock (d : Bool) (j : Nat) (hj : j ∈ bankIds75)
         List.take_left' (FS2gCalls.padTape_length _ _), List.take_left' (FS2gCalls.padTape_length _ _),
         List.take_left' (FS2gCalls.padTape_length _ _),
         FS2gCalls.run_padTape, FS2gCalls.run_padTape, FS2gCalls.run_padTape, run_take]
-    have hdiv := FS2gCalls.otenF_run_eq_stock_div archTag132 j hjr
-      (FS2gZero8.pkH132 j) (FS2gZero8.pkC132 true j) (FS2gZero8.pkT132 j)
-      (FS2gZero8.pkH132 (j + 1)) (FS2gZero8.pkC132 true (j + 1)) (FS2gZero8.pkT132 (j + 1))
+    have hdiv := FS2gCalls.otenFRaw_run_eq_stock_div archTag132 j hjr
+      (FS2gZero8.pkHRaw132 j) (FS2gZero8.pkCRaw132 true j) (FS2gZero8.pkTRaw132 j)
+      (FS2gZero8.pkHRaw132 (j + 1)) (FS2gZero8.pkCRaw132 true (j + 1)) (FS2gZero8.pkTRaw132 (j + 1))
       hfacts.1 hfacts.2.1 (rows j) hrow m st (ahf_extSite24_9_not_pkC132 true j hj)
       (ahf_frame_pull_132 j hj_all .enter0 (rows j) st
         (fits75_zeroReg rows c st rf j origin hf hc)
         (fits75_pull_enter_frame false j hj rows c st rf origin j hf hc hactive hbefore))
       (hz4_of st (fits75_zeroReg rows c st rf j origin hf hc))
       (fun m1 m2 => by
-        rw [← FS2gZero8.rawPk132_split]
+        rw [← FS2gZero8.rawPk132_split_raw]
         have hcl := fieldHookExt24_rebind_on_fits75 j hj .enter0 rows c st rf [] j origin hf hc hs0
         have hag := fieldHookExt24_enter_agrees_inner true j hj rows hrow c st rf [] origin j hf hc hactive hbefore
         exact ahf_rawPk132_phase_indep true j (by omega) (by omega) origin ctx en _ rf hc hag
           hcl.1 hcl.2.1 hcl.2.2.1 hcl.2.2.2.1 hcl.2.2.2.2 m1 m2)
       (fun m1 => by
-        rw [← FS2gZero8.rawPk132_split, hshift_eq m1]
+        rw [← FS2gZero8.rawPk132_split_raw, hshift_eq m1]
         have hpf := fits75_pull_shift_frame true j hj rows hrow c st rf
           (FS2gCalls.padTape (measurementCount (fieldHookExt24 archTag132 j .enter0)) [] ++ m1)
           origin ctx en hf hc hactive hbefore hmiddle hs0
-        dsimp only at hpf
+        try dsimp only at hpf
         simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte, StairArchiveNativeCut.shift] at hpf
         rw [hrun_ep0] at hpf
         have hzr := fits75_shiftIn_zeroReg true j hj rows hrow c st rf
@@ -26517,14 +26575,14 @@ private theorem ahf_sten132_eq_stock (d : Bool) (j : Nat) (hj : j ∈ bankIds75)
         simp only [Bool.not_true] at hzr
         exact ahf_frame_pull_132 j hj_all .switch0 (rows j) _ hzr hpf)
       (fun m1 => by
-        rw [← FS2gZero8.rawPk132_split, hshift_eq m1]
+        rw [← FS2gZero8.rawPk132_split_raw, hshift_eq m1]
         have hzr := fits75_shiftIn_zeroReg true j hj rows hrow c st rf
           (FS2gCalls.padTape (measurementCount (fieldHookExt24 archTag132 j .enter0)) [] ++ m1)
           origin ctx en hf hc hactive hbefore hs0
         simp only [Bool.not_true] at hzr
         exact hz4_of _ hzr)
       (fun mE m1 m2a m2b => by
-        dsimp only; rw [← FS2gZero8.rawPk132_split, ← FS2gZero8.rawPk132_split]
+        try dsimp only; rw [← FS2gZero8.rawPk132_split_raw, ← FS2gZero8.rawPk132_split_raw]
         let mFull := FS2gCalls.padTape (measurementCount (fieldHookExt24 archTag132 j .enter0)) mE ++
           (FS2gCalls.padTape (measurementCount (rawPk132 true j)) m1 ++
             FS2gCalls.padTape (measurementCount (fieldHookExt24 archTag132 j .switch0)) [])
@@ -26543,7 +26601,7 @@ private theorem ahf_sten132_eq_stock (d : Bool) (j : Nat) (hj : j ∈ bankIds75)
         exact ahf_rawPk132_phase_indep true (j + 1) (by omega) (by omega) origin ctx en _ _ hmid_cut hag
           hcl.1 hcl.2.1 hcl.2.2.1 hcl.2.2.2.1 hcl.2.2.2.2 m2a m2b)
       (fun mE m1 m2 => by
-        dsimp only; rw [← FS2gZero8.rawPk132_split, ← FS2gZero8.rawPk132_split, hleave_eq mE m1 m2]
+        try dsimp only; rw [← FS2gZero8.rawPk132_split_raw, ← FS2gZero8.rawPk132_split_raw, hleave_eq mE m1 m2]
         have hpk := (fits75_leaveIn_pack true j hj rows hrow c st rf
           (FS2gCalls.padTape (measurementCount (fieldHookExt24 archTag132 j .enter0)) mE ++
             (FS2gCalls.padTape (measurementCount (rawPk132 true j)) m1 ++
@@ -26557,7 +26615,7 @@ private theorem ahf_sten132_eq_stock (d : Bool) (j : Nat) (hj : j ∈ bankIds75)
         simp only [Bool.not_true, StairArchiveNativeCut.leave] at hpk hpf
         exact ahf_frame_pull_132 j hj_all .leave0 (rows j) _ hpk hpf)
       (fun mE m1 m2 => by
-        dsimp only; rw [← FS2gZero8.rawPk132_split, ← FS2gZero8.rawPk132_split, hleave_eq mE m1 m2]
+        try dsimp only; rw [← FS2gZero8.rawPk132_split_raw, ← FS2gZero8.rawPk132_split_raw, hleave_eq mE m1 m2]
         have hpk := (fits75_leaveIn_pack true j hj rows hrow c st rf
           (FS2gCalls.padTape (measurementCount (fieldHookExt24 archTag132 j .enter0)) mE ++
             (FS2gCalls.padTape (measurementCount (rawPk132 true j)) m1 ++
@@ -26568,9 +26626,9 @@ private theorem ahf_sten132_eq_stock (d : Bool) (j : Nat) (hj : j ∈ bankIds75)
     obtain ⟨mStock, heq⟩ := hdiv
     refine ⟨mStock, ?_⟩
     rw [FS2gZero8.sten132_eq_sten132F]
-    unfold FS2gZero8.sten132F sten132Stock; dsimp only
+    unfold FS2gZero8.sten132F sten132Stock; try dsimp only
     simp only [Bool.not_true, Bool.not_false, Bool.false_eq_true, ↓reduceIte]
-    rw [FS2gZero8.rawPk132_split true j, FS2gZero8.rawPk132_split true (j + 1)]
+    rw [FS2gZero8.rawPk132_split_raw true j, FS2gZero8.rawPk132_split_raw true (j + 1)]
     exact heq
 
 /-- One paired ten-block `sten132 j (!d)` (FS-2g AHF fused) preserves `Fits75`. -/
@@ -77315,11 +77373,11 @@ open ECDSAAdd.Entrant.W4_Q1518_ContractsA3 in
 theorem div_mul_counts_N1_v1a (k : Nat) :
     toffoliCount (divideQ1518_450_h31 .v1a) + toffoliCount (multiplyQ1518_450_h31 .v1a k) + sqB1518Stage.deltaT ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 20206 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19940 ∧
     measurementCount (divideQ1518_450_h31 .v1a) + measurementCount (multiplyQ1518_450_h31 .v1a k) +
         sqB1518Stage.deltaM ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
-        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22870 ∧
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 23060 ∧
     Challenge.gateSlots (divideQ1518_450_h31 .v1a) + Challenge.gateSlots (multiplyQ1518_450_h31 .v1a k) +
         sqB1518Stage.deltaSlots ≤
       Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 20935173 := by
@@ -110784,13 +110842,13 @@ abbrev VS : Variant := .v1a
     2006620 + 22083 exactly; `.v1a` adds the 24th Fredkin pair and `measureX 528` (+1 T, +1 M), so `dT` 22084.
     `dM` 23806 (owner 11:50Z decision): n1-counts 22c9787 `div_mul_counts_N1_v1a` proves 23806 because A3's M constant
     is 4 loose; A3 is not tightened. M does not enter the score (Q x T). -/
-def dT : Nat := 20206
-def dM : Nat := 22870
+def dT : Nat := 19940
+def dM : Nat := 23060
 def dS : Nat := 20935173
 
 /-- N+1 = `.v1a` + stack: T `dTS = 20382`, M `dMS = 23290`, slots `20934429`. -/
-def dTS : Nat := 19902
-def dMS : Nat := 22810
+def dTS : Nat := 19636
+def dMS : Nat := 23000
 
 
 /-! ## 1. Contract bundle and certificate (glue copied from Q18A `W4_Q1518_Assembly`, real)
@@ -111730,25 +111788,25 @@ theorem semanticStackP (sqP : Fp → Program)
 theorem div_mul_counts_StackP (k : Nat) :
     toffoliCount divide_Stack_v1a + toffoliCount (multiply_Stack k) ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19830 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19564 ∧
     measurementCount divide_Stack_v1a + measurementCount (multiply_Stack k) ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
-        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22810 ∧
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 23000 ∧
     Challenge.gateSlots divide_Stack_v1a + Challenge.gateSlots (multiply_Stack k) ≤
       Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 15444623 := by
   have h := N1Skel.div_mul_counts_S k
   have e1 : sqB1518Stage.deltaT = 72 := rfl
   have e2 : sqB1518Stage.deltaM = 0 := rfl
   have e3 : sqB1518Stage.deltaSlots = 5490550 := rfl
-  have e4 : N1Skel.dTS = 19902 := rfl
-  have e5 : N1Skel.dMS = 22810 := rfl
+  have e4 : N1Skel.dTS = 19636 := rfl
+  have e5 : N1Skel.dMS = 23000 := rfl
   have e6 : N1Skel.dS = 20935173 := rfl
   rw [e1, e2, e3, e4, e5, e6] at h
   exact ⟨by omega, by omega, by omega⟩
 
 theorem contractsStackP (sqP : Fp → Program)
     (hSq : ∀ k : Fp, SqOddContract.SquareOddNC (sqP k) k) :
-    ContractsP divide_Stack_v1a multiply_Stack sqP 19830 22810 15444623 where
+    ContractsP divide_Stack_v1a multiply_Stack sqP 19564 23000 15444623 where
   div_pieceOK := N1RoutedStackP.div_pieceOK_S
   mul_pieceOK := N1RoutedStackP.mul_pieceOK_S
   div_physical := N1Skel.div_physical_S
@@ -112548,7 +112606,7 @@ theorem contractsP_of_cutM {D' D : Program} {Mu' Mu : Nat → Program} {sqP : Fp
 
 theorem contractsStackP_cut (sqP : Fp → Program)
     (hSq : ∀ k : Fp, SqOddContract.SquareOddNC (sqP k) k) :
-    N1CertV1aT4.ContractsP divide_Stack_v1a_cut multiply_Stack_cut sqP 19828 22810 15444623 :=
+    N1CertV1aT4.ContractsP divide_Stack_v1a_cut multiply_Stack_cut sqP 19562 23000 15444623 :=
   contractsP_of_cutM (by decide) (N1CertStackT4.contractsStackP sqP hSq)
     divide_Stack_v1a_cut_spec multiply_Stack_cut_spec
 
@@ -113616,7 +113674,7 @@ def entryRung4 : Challenge.Entry :=
 /-- Held-carry Karatsuba Toom-4 leaves (`k2OddHeld` on `R2` and `k2HeldV3` on `R1, R5, R6`),
     partial-spill no-top `R4` (`OptSquare`), the 21-op interpolation, and fused bank hooks `oten62_24` on
     banks `86` and `88` (`cryptography.consulting`): `T = 2006621 + 20308 - 5271 = 2,021,658`. -/
-def boundsRung4 : Challenge.Bounds := ⟨2021178, 1513968, 1518, 72000000⟩
+def boundsRung4 : Challenge.Bounds := ⟨2020912, 1514158, 1518, 72000000⟩
 
 theorem certificateRung4 : Challenge.Certificate entryRung4 boundsRung4 :=
   N1CertV1aT4.certificateP_of KCutStack.divide_Stack_v1a_cut KCutStack.multiply_Stack_cut
@@ -114060,10 +114118,10 @@ theorem mul_physical_Codec450 (k : Nat) : GatePhysical (multiply_Stack_Codec450_
 theorem div_mul_counts_Codec450 (k : Nat) :
     toffoliCount divide_Stack_Codec450 + toffoliCount (multiply_Stack_Codec450_raw k) ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19750 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19484 ∧
     measurementCount divide_Stack_Codec450 + measurementCount (multiply_Stack_Codec450_raw k) ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
-        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22728 ∧
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22918 ∧
     Challenge.gateSlots divide_Stack_Codec450 + Challenge.gateSlots (multiply_Stack_Codec450_raw k) ≤
       Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 15444623 := by
   have hS := N1CertStackT4.div_mul_counts_StackP k
@@ -116157,7 +116215,7 @@ theorem contractsCodec450_raw (H : DivMainHooks)
     (hE45R : N1KDd.Sim (renameProgram TailB2.phiSeg87' edge45P_newR_S.flatten)
       (renameProgram TailB2.phiSeg87' Shadow20.MergeCut_h31.edge45P_h31.newR.flatten))
     (sqP : Fp → Program) (hSq : ∀ k : Fp, SqOddContract.SquareOddNC (sqP k) k) :
-    N1CertV1aT4.ContractsP divide_Stack_Codec450 multiply_Stack_Codec450_raw sqP 19750 22728 15444623 where
+    N1CertV1aT4.ContractsP divide_Stack_Codec450 multiply_Stack_Codec450_raw sqP 19484 22918 15444623 where
   div_pieceOK := div_pieceOK_Codec450
   mul_pieceOK := mul_pieceOK_Codec450
   div_physical := div_physical_Codec450
@@ -116171,14 +116229,14 @@ theorem contractsCodec450 (H : DivMainHooks)
     (hE45R : N1KDd.Sim (renameProgram TailB2.phiSeg87' edge45P_newR_S.flatten)
       (renameProgram TailB2.phiSeg87' Shadow20.MergeCut_h31.edge45P_h31.newR.flatten))
     (sqP : Fp → Program) (hSq : ∀ k : Fp, SqOddContract.SquareOddNC (sqP k) k) :
-    N1CertV1aT4.ContractsP divide_Stack_Codec450 multiply_Stack_Codec450 sqP 19749 22728 15444623 :=
+    N1CertV1aT4.ContractsP divide_Stack_Codec450 multiply_Stack_Codec450 sqP 19483 22918 15444623 :=
   KCutStack.contractsP_of_cutM (by decide) (contractsCodec450_raw H hUnl hE45R sqP hSq)
     (ReadoutCut.CutM.refl divide_Stack_Codec450) multiply_Stack_Codec450_cut_spec
 
 def entryCodec450 : Challenge.Entry :=
   N1CertV1aT4.entryOfP divide_Stack_Codec450 multiply_Stack_Codec450 OptSquare.squareCut
 
-def boundsCodec450 : Challenge.Bounds := ⟨2021099, 1513632, 1518, 72000000⟩
+def boundsCodec450 : Challenge.Bounds := ⟨2020833, 1513822, 1518, 72000000⟩
 
 theorem certificateCodec450 (H : DivMainHooks)
     (hUnl : N1KDd.Sim (renameProgram TailB2.phiSeg87' unleaveXE5_S)
