@@ -13187,8 +13187,8 @@ theorem programNC_cost (c : Cost) {cx cy : Fp} (hc : curve.toAffine.Nonsingular 
   omega
 
 /-- Toffoli, measurement and slot bounds of the NC caller: 502 Toffolis and 502 measurements fewer. -/
-theorem metricsNC (C : Point) : toffoliCount (programNC C) ≤ 2006555 ∧
-    measurementCount (programNC C) ≤ 1445500 ∧ gateSlots (programNC C) ≤ 67994118 := by
+theorem metricsNC (C : Point) : toffoliCount (programNC C) ≤ 2006423 ∧
+    measurementCount (programNC C) ≤ 1445346 ∧ gateSlots (programNC C) ≤ 67994118 := by
   have m := metricsOld C
   cases C with
   | zero =>
@@ -26364,26 +26364,38 @@ theorem usedColsL_lt_121 : ∀ x ∈ usedColsL, x < 121 := by
   have hc : usedColsL.all (fun q => decide (q < 121)) = true := by decide +kernel
   exact fun x hx => of_decide_eq_true (List.all_eq_true.mp hc x hx)
 
+private theorem enter0F_all :
+    (GatePhysical enter0F ∧ toffoliCount enter0F = 31 ∧
+      measurementCount enter0F = 29 ∧ gateSlots enter0F = 1701) ∧
+    (∀ x ∈ wires enter0F, usedMaskB.testBit x = true) :=
+  WSlimBlock.blockOkAll_sound (fun q => usedMaskB.testBit q) enter0F 31 29 1701
+    (by simp only [enter0F, WSlimTree.joinL_cons, rwa_joinL_nil]; decide +kernel)
+
 theorem enter0F_counts : GatePhysical enter0F ∧ toffoliCount enter0F = 31 ∧
     measurementCount enter0F = 29 ∧ gateSlots enter0F = 1701 :=
-  WSlimBlock.blockOk_sound _ _ _ _ (by simp only [enter0F, WSlimTree.joinL_cons, rwa_joinL_nil]; decide +kernel)
+  enter0F_all.1
 
 theorem enter0F_scope_used : ∀ x ∈ wires enter0F, x ∈ usedColsL ∨ x = 121 := fun x hx =>
-  testBit_usedMaskB_imp x (@StairSiteAvoidance.allSites_sound (fun q => usedMaskB.testBit q) enter0F
-    (by simp only [enter0F, WSlimTree.joinL_cons, rwa_joinL_nil]; decide +kernel) x hx)
+  testBit_usedMaskB_imp x (enter0F_all.2 x hx)
 
 theorem enter0F_scope : ∀ x ∈ wires enter0F, x < 123 := fun x hx => by
   rcases enter0F_scope_used x hx with hu | rfl
   · have := usedColsL_lt_121 x hu; dsimp only [Wire] at *; omega
   · decide
 
+private theorem switch0FA_all :
+    (GatePhysical switch0FA ∧ toffoliCount switch0FA = 26 ∧
+      measurementCount switch0FA = 26 ∧ gateSlots switch0FA = 737) ∧
+    (∀ x ∈ wires switch0FA, usedMaskA.testBit x = true) :=
+  WSlimBlock.blockOkAll_sound (fun q => usedMaskA.testBit q) switch0FA 26 26 737
+    (by simp only [switch0FA, WSlimTree.joinL_cons, rwa_joinL_nil]; decide +kernel)
+
 theorem switch0FA_counts : GatePhysical switch0FA ∧ toffoliCount switch0FA = 26 ∧
     measurementCount switch0FA = 26 ∧ gateSlots switch0FA = 737 :=
-  WSlimBlock.blockOk_sound _ _ _ _ (by simp only [switch0FA, WSlimTree.joinL_cons, rwa_joinL_nil]; decide +kernel)
+  switch0FA_all.1
 
 theorem switch0FA_scope_used : ∀ x ∈ wires switch0FA, x ∈ usedColsL ∨ x = 121 ∨ x = 122 := fun x hx =>
-  testBit_usedMaskA_imp x (@StairSiteAvoidance.allSites_sound (fun q => usedMaskA.testBit q) switch0FA
-    (by simp only [switch0FA, WSlimTree.joinL_cons, rwa_joinL_nil]; decide +kernel) x hx)
+  testBit_usedMaskA_imp x (switch0FA_all.2 x hx)
 
 theorem switch0FA_scope : ∀ x ∈ wires switch0FA, x < 123 := fun x hx => by
   rcases switch0FA_scope_used x hx with hu | rfl | rfl
@@ -26391,13 +26403,19 @@ theorem switch0FA_scope : ∀ x ∈ wires switch0FA, x < 123 := fun x hx => by
   · decide
   · decide
 
+private theorem switch0FB_all :
+    (GatePhysical switch0FB ∧ toffoliCount switch0FB = 26 ∧
+      measurementCount switch0FB = 26 ∧ gateSlots switch0FB = 734) ∧
+    (∀ x ∈ wires switch0FB, usedMaskB.testBit x = true) :=
+  WSlimBlock.blockOkAll_sound (fun q => usedMaskB.testBit q) switch0FB 26 26 734
+    (by simp only [switch0FB, WSlimTree.joinL_cons, rwa_joinL_nil]; decide +kernel)
+
 theorem switch0FB_counts : GatePhysical switch0FB ∧ toffoliCount switch0FB = 26 ∧
     measurementCount switch0FB = 26 ∧ gateSlots switch0FB = 734 :=
-  WSlimBlock.blockOk_sound _ _ _ _ (by simp only [switch0FB, WSlimTree.joinL_cons, rwa_joinL_nil]; decide +kernel)
+  switch0FB_all.1
 
 theorem switch0FB_scope_used : ∀ x ∈ wires switch0FB, x ∈ usedColsL ∨ x = 121 := fun x hx =>
-  testBit_usedMaskB_imp x (@StairSiteAvoidance.allSites_sound (fun q => usedMaskB.testBit q) switch0FB
-    (by simp only [switch0FB, WSlimTree.joinL_cons, rwa_joinL_nil]; decide +kernel) x hx)
+  testBit_usedMaskB_imp x (switch0FB_all.2 x hx)
 
 theorem switch0FB_scope : ∀ x ∈ wires switch0FB, x < 123 := fun x hx => by
   rcases switch0FB_scope_used x hx with hu | rfl
@@ -27207,13 +27225,19 @@ def leave0FBlock23 : Program := [
 
 def leave0F : Program := WSlimTree.joinL leave0FBlock0 [leave0FBlock1, leave0FBlock2, leave0FBlock3, leave0FBlock4, leave0FBlock5, leave0FBlock6, leave0FBlock7, leave0FBlock8, leave0FBlock9, leave0FBlock10, leave0FBlock11, leave0FBlock12, leave0FBlock13, leave0FBlock14, leave0FBlock15, leave0FBlock16, leave0FBlock17, leave0FBlock18, leave0FBlock19, leave0FBlock20, leave0FBlock21, leave0FBlock22, leave0FBlock23]
 
+private theorem leave0F_all :
+    (GatePhysical leave0F ∧ toffoliCount leave0F = 35 ∧
+      measurementCount leave0F = 37 ∧ gateSlots leave0F = 1867) ∧
+    (∀ x ∈ wires leave0F, usedMaskA.testBit x = true) :=
+  WSlimBlock.blockOkAll_sound (fun q => usedMaskA.testBit q) leave0F 35 37 1867
+    (by simp only [leave0F, WSlimTree.joinL_cons, rwa_joinL_nil]; decide +kernel)
+
 theorem leave0F_counts : GatePhysical leave0F ∧ toffoliCount leave0F = 35 ∧
     measurementCount leave0F = 37 ∧ gateSlots leave0F = 1867 :=
-  WSlimBlock.blockOk_sound _ _ _ _ (by simp only [leave0F, WSlimTree.joinL_cons, rwa_joinL_nil]; decide +kernel)
+  leave0F_all.1
 
 theorem leave0F_scope_used : ∀ x ∈ wires leave0F, x ∈ usedColsL ∨ x = 121 ∨ x = 122 := fun x hx =>
-  testBit_usedMaskA_imp x (@StairSiteAvoidance.allSites_sound (fun q => usedMaskA.testBit q) leave0F
-    (by simp only [leave0F, WSlimTree.joinL_cons, rwa_joinL_nil]; decide +kernel) x hx)
+  testBit_usedMaskA_imp x (leave0F_all.2 x hx)
 
 theorem leave0F_scope : ∀ x ∈ wires leave0F, x < 123 := fun x hx => by
   rcases leave0F_scope_used x hx with hu | rfl | rfl
@@ -28004,13 +28028,19 @@ def leave0FBBlock23 : Program := [
 
 def leave0FB : Program := WSlimTree.joinL leave0FBBlock0 [leave0FBBlock1, leave0FBBlock2, leave0FBBlock3, leave0FBBlock4, leave0FBBlock5, leave0FBBlock6, leave0FBBlock7, leave0FBBlock8, leave0FBBlock9, leave0FBBlock10, leave0FBBlock11, leave0FBBlock12, leave0FBBlock13, leave0FBBlock14, leave0FBBlock15, leave0FBBlock16, leave0FBBlock17, leave0FBBlock18, leave0FBBlock19, leave0FBBlock20, leave0FBBlock21, leave0FBBlock22, leave0FBBlock23]
 
+private theorem leave0FB_all :
+    (GatePhysical leave0FB ∧ toffoliCount leave0FB = 35 ∧
+      measurementCount leave0FB = 37 ∧ gateSlots leave0FB = 1867) ∧
+    (∀ x ∈ wires leave0FB, usedMaskB.testBit x = true) :=
+  WSlimBlock.blockOkAll_sound (fun q => usedMaskB.testBit q) leave0FB 35 37 1867
+    (by simp only [leave0FB, WSlimTree.joinL_cons, rwa_joinL_nil]; decide +kernel)
+
 theorem leave0FB_counts : GatePhysical leave0FB ∧ toffoliCount leave0FB = 35 ∧
     measurementCount leave0FB = 37 ∧ gateSlots leave0FB = 1867 :=
-  WSlimBlock.blockOk_sound _ _ _ _ (by simp only [leave0FB, WSlimTree.joinL_cons, rwa_joinL_nil]; decide +kernel)
+  leave0FB_all.1
 
 theorem leave0FB_scope_used : ∀ x ∈ wires leave0FB, x ∈ usedColsL ∨ x = 121 := fun x hx =>
-  testBit_usedMaskB_imp x (@StairSiteAvoidance.allSites_sound (fun q => usedMaskB.testBit q) leave0FB
-    (by simp only [leave0FB, WSlimTree.joinL_cons, rwa_joinL_nil]; decide +kernel) x hx)
+  testBit_usedMaskB_imp x (leave0FB_all.2 x hx)
 
 theorem leave0FB_scope : ∀ x ∈ wires leave0FB, x < 123 := fun x hx => by
   rcases leave0FB_scope_used x hx with hu | rfl
@@ -28818,13 +28848,19 @@ def enter1FBlock24 : Program := [
 
 def enter1F : Program := WSlimTree.joinL enter1FBlock0 [enter1FBlock1, enter1FBlock2, enter1FBlock3, enter1FBlock4, enter1FBlock5, enter1FBlock6, enter1FBlock7, enter1FBlock8, enter1FBlock9, enter1FBlock10, enter1FBlock11, enter1FBlock12, enter1FBlock13, enter1FBlock14, enter1FBlock15, enter1FBlock16, enter1FBlock17, enter1FBlock18, enter1FBlock19, enter1FBlock20, enter1FBlock21, enter1FBlock22, enter1FBlock23, enter1FBlock24]
 
+private theorem enter1F_all :
+    (GatePhysical enter1F ∧ toffoliCount enter1F = 36 ∧
+      measurementCount enter1F = 34 ∧ gateSlots enter1F = 1810) ∧
+    (∀ x ∈ wires enter1F, usedMaskA.testBit x = true) :=
+  WSlimBlock.blockOkAll_sound (fun q => usedMaskA.testBit q) enter1F 36 34 1810
+    (by simp only [enter1F, WSlimTree.joinL_cons, rwa_joinL_nil]; decide +kernel)
+
 theorem enter1F_counts : GatePhysical enter1F ∧ toffoliCount enter1F = 36 ∧
     measurementCount enter1F = 34 ∧ gateSlots enter1F = 1810 :=
-  WSlimBlock.blockOk_sound _ _ _ _ (by simp only [enter1F, WSlimTree.joinL_cons, rwa_joinL_nil]; decide +kernel)
+  enter1F_all.1
 
 theorem enter1F_scope_used : ∀ x ∈ wires enter1F, x ∈ usedColsL ∨ x = 121 ∨ x = 122 := fun x hx =>
-  testBit_usedMaskA_imp x (@StairSiteAvoidance.allSites_sound (fun q => usedMaskA.testBit q) enter1F
-    (by simp only [enter1F, WSlimTree.joinL_cons, rwa_joinL_nil]; decide +kernel) x hx)
+  testBit_usedMaskA_imp x (enter1F_all.2 x hx)
 
 theorem enter1F_scope : ∀ x ∈ wires enter1F, x < 123 := fun x hx => by
   rcases enter1F_scope_used x hx with hu | rfl | rfl
@@ -29633,13 +29669,19 @@ def enter1FBBlock24 : Program := [
 
 def enter1FB : Program := WSlimTree.joinL enter1FBBlock0 [enter1FBBlock1, enter1FBBlock2, enter1FBBlock3, enter1FBBlock4, enter1FBBlock5, enter1FBBlock6, enter1FBBlock7, enter1FBBlock8, enter1FBBlock9, enter1FBBlock10, enter1FBBlock11, enter1FBBlock12, enter1FBBlock13, enter1FBBlock14, enter1FBBlock15, enter1FBBlock16, enter1FBBlock17, enter1FBBlock18, enter1FBBlock19, enter1FBBlock20, enter1FBBlock21, enter1FBBlock22, enter1FBBlock23, enter1FBBlock24]
 
+private theorem enter1FB_all :
+    (GatePhysical enter1FB ∧ toffoliCount enter1FB = 36 ∧
+      measurementCount enter1FB = 34 ∧ gateSlots enter1FB = 1810) ∧
+    (∀ x ∈ wires enter1FB, usedMaskB.testBit x = true) :=
+  WSlimBlock.blockOkAll_sound (fun q => usedMaskB.testBit q) enter1FB 36 34 1810
+    (by simp only [enter1FB, WSlimTree.joinL_cons, rwa_joinL_nil]; decide +kernel)
+
 theorem enter1FB_counts : GatePhysical enter1FB ∧ toffoliCount enter1FB = 36 ∧
     measurementCount enter1FB = 34 ∧ gateSlots enter1FB = 1810 :=
-  WSlimBlock.blockOk_sound _ _ _ _ (by simp only [enter1FB, WSlimTree.joinL_cons, rwa_joinL_nil]; decide +kernel)
+  enter1FB_all.1
 
 theorem enter1FB_scope_used : ∀ x ∈ wires enter1FB, x ∈ usedColsL ∨ x = 121 := fun x hx =>
-  testBit_usedMaskB_imp x (@StairSiteAvoidance.allSites_sound (fun q => usedMaskB.testBit q) enter1FB
-    (by simp only [enter1FB, WSlimTree.joinL_cons, rwa_joinL_nil]; decide +kernel) x hx)
+  testBit_usedMaskB_imp x (enter1FB_all.2 x hx)
 
 theorem enter1FB_scope : ∀ x ∈ wires enter1FB, x < 123 := fun x hx => by
   rcases enter1FB_scope_used x hx with hu | rfl
@@ -31437,13 +31479,19 @@ def leave1F : Program := WSlimTree.joinL leave1FBlock0 [leave1FBlock1, leave1FBl
 
 
 
+private theorem switch1FA_all :
+    (GatePhysical switch1FA ∧ toffoliCount switch1FA = 27 ∧
+      measurementCount switch1FA = 27 ∧ gateSlots switch1FA = 686) ∧
+    (∀ x ∈ wires switch1FA, usedMaskA.testBit x = true) :=
+  WSlimBlock.blockOkAll_sound (fun q => usedMaskA.testBit q) switch1FA 27 27 686
+    (by simp only [switch1FA, WSlimTree.joinL_cons, rwa_joinL_nil]; decide +kernel)
+
 theorem switch1FA_counts : GatePhysical switch1FA ∧ toffoliCount switch1FA = 27 ∧
     measurementCount switch1FA = 27 ∧ gateSlots switch1FA = 686 :=
-  WSlimBlock.blockOk_sound _ _ _ _ (by simp only [switch1FA, WSlimTree.joinL_cons, rwa_joinL_nil]; decide +kernel)
+  switch1FA_all.1
 
 theorem switch1FA_scope_used : ∀ x ∈ wires switch1FA, x ∈ usedColsL ∨ x = 121 ∨ x = 122 := fun x hx =>
-  testBit_usedMaskA_imp x (@StairSiteAvoidance.allSites_sound (fun q => usedMaskA.testBit q) switch1FA
-    (by simp only [switch1FA, WSlimTree.joinL_cons, rwa_joinL_nil]; decide +kernel) x hx)
+  testBit_usedMaskA_imp x (switch1FA_all.2 x hx)
 
 theorem switch1FA_scope : ∀ x ∈ wires switch1FA, x < 123 := fun x hx => by
   rcases switch1FA_scope_used x hx with hu | rfl | rfl
@@ -31451,26 +31499,38 @@ theorem switch1FA_scope : ∀ x ∈ wires switch1FA, x < 123 := fun x hx => by
   · decide
   · decide
 
+private theorem switch1FB_all :
+    (GatePhysical switch1FB ∧ toffoliCount switch1FB = 27 ∧
+      measurementCount switch1FB = 27 ∧ gateSlots switch1FB = 680) ∧
+    (∀ x ∈ wires switch1FB, usedMaskB.testBit x = true) :=
+  WSlimBlock.blockOkAll_sound (fun q => usedMaskB.testBit q) switch1FB 27 27 680
+    (by simp only [switch1FB, WSlimTree.joinL_cons, rwa_joinL_nil]; decide +kernel)
+
 theorem switch1FB_counts : GatePhysical switch1FB ∧ toffoliCount switch1FB = 27 ∧
     measurementCount switch1FB = 27 ∧ gateSlots switch1FB = 680 :=
-  WSlimBlock.blockOk_sound _ _ _ _ (by simp only [switch1FB, WSlimTree.joinL_cons, rwa_joinL_nil]; decide +kernel)
+  switch1FB_all.1
 
 theorem switch1FB_scope_used : ∀ x ∈ wires switch1FB, x ∈ usedColsL ∨ x = 121 := fun x hx =>
-  testBit_usedMaskB_imp x (@StairSiteAvoidance.allSites_sound (fun q => usedMaskB.testBit q) switch1FB
-    (by simp only [switch1FB, WSlimTree.joinL_cons, rwa_joinL_nil]; decide +kernel) x hx)
+  testBit_usedMaskB_imp x (switch1FB_all.2 x hx)
 
 theorem switch1FB_scope : ∀ x ∈ wires switch1FB, x < 123 := fun x hx => by
   rcases switch1FB_scope_used x hx with hu | rfl
   · have := usedColsL_lt_121 x hu; dsimp only [Wire] at *; omega
   · decide
 
+private theorem leave1F_all :
+    (GatePhysical leave1F ∧ toffoliCount leave1F = 29 ∧
+      measurementCount leave1F = 31 ∧ gateSlots leave1F = 2140) ∧
+    (∀ x ∈ wires leave1F, usedMaskB.testBit x = true) :=
+  WSlimBlock.blockOkAll_sound (fun q => usedMaskB.testBit q) leave1F 29 31 2140
+    (by simp only [leave1F, WSlimTree.joinL_cons, rwa_joinL_nil]; decide +kernel)
+
 theorem leave1F_counts : GatePhysical leave1F ∧ toffoliCount leave1F = 29 ∧
     measurementCount leave1F = 31 ∧ gateSlots leave1F = 2140 :=
-  WSlimBlock.blockOk_sound _ _ _ _ (by simp only [leave1F, WSlimTree.joinL_cons, rwa_joinL_nil]; decide +kernel)
+  leave1F_all.1
 
 theorem leave1F_scope_used : ∀ x ∈ wires leave1F, x ∈ usedColsL ∨ x = 121 := fun x hx =>
-  testBit_usedMaskB_imp x (@StairSiteAvoidance.allSites_sound (fun q => usedMaskB.testBit q) leave1F
-    (by simp only [leave1F, WSlimTree.joinL_cons, rwa_joinL_nil]; decide +kernel) x hx)
+  testBit_usedMaskB_imp x (leave1F_all.2 x hx)
 
 theorem leave1F_scope : ∀ x ∈ wires leave1F, x < 123 := fun x hx => by
   rcases leave1F_scope_used x hx with hu | rfl
@@ -35321,882 +35381,985 @@ def enter1FBlock0 : Program := [
   .CCX 124 3 17,
   .CCX 4 17 18,
   .CX 18 17,
-  .CX 6 5,
-  .CCX 17 5 19,
-  .CX 6 5,
   .CX 10 8,
-  .CCX 17 8 20,
+  .CCX 17 8 19,
   .CX 10 8,
   .CX 11 8,
-  .CCX 17 8 21,
+  .CCX 17 8 20,
   .CX 11 8,
   .CX 18 17,
   .CX 17 8,
   .CX 18 8,
-  .CX 21 8,
-  .CCX 11 8 22,
-  .CX 21 8,
+  .CX 20 8,
+  .CCX 11 8 21,
+  .CX 20 8,
   .CX 18 8,
   .CX 17 8,
-  .CCX 12 22 23,
-  .CCX 23 15 24,
-  .CX 23 22,
-  .CCX 22 16 25,
-  .CX 23 22,
-  .CCX 25 3 26,
-  .CX 6 4
+  .CCX 12 21 22,
+  .CX 22 21,
+  .CCX 21 16 23,
+  .CX 22 21,
+  .CCX 23 3 24,
+  .CX 6 4,
+  .CX 8 4,
+  .CX 18 17,
+  .CX 23 17,
+  .CCX 4 17 25
 ]
 
 def enter1FBlock1 : Program := [
-  .CX 8 4,
-  .CX 18 17,
-  .CX 25 17,
-  .CCX 4 17 27,
-  .CX 25 17,
+  .CX 23 17,
   .CX 18 17,
   .CX 8 4,
   .CX 6 4,
+  .CX 18 25,
+  .CX 17 6,
+  .CX 18 6,
+  .CCX 25 6 26,
+  .CX 18 6,
+  .CX 17 6,
+  .CX 18 25,
+  .CX 6 4,
+  .CX 7 4,
   .CX 18 17,
-  .CX 25 17,
-  .CCX 7 17 28,
-  .CX 25 17,
-  .CX 28 17,
-  .CX 9 3,
-  .CCX 17 3 33,
-  .CX 9 3,
-  .CX 28 17,
+  .CX 23 17,
+  .CCX 4 17 27,
+  .CX 23 17,
   .CX 18 17,
-  .CX 33 6,
-  .CCX 6 17 34,
-  .CX 33 6,
-  .CX 28 7,
-  .CCX 34 7 41,
-  .CX 28 7,
-  .CX 26 25,
-  .CX 33 25,
-  .CX 41 25,
-  .CX 9 3,
-  .CCX 25 3 42,
-  .CX 9 3
+  .CX 7 4,
+  .CX 6 4,
+  .CX 27 7,
+  .CCX 26 7 28,
+  .CX 27 7,
+  .CX 18 17,
+  .CX 22 17,
+  .CX 23 17,
+  .CX 28 17,
+  .CX 15 13,
+  .CCX 17 13 33,
+  .CX 15 13
 ]
 
 def enter1FBlock2 : Program := [
-  .CX 41 25,
-  .CX 33 25,
-  .CX 26 25,
-  .CX 18 17,
+  .CX 28 17,
   .CX 23 17,
-  .CX 25 17,
-  .CX 41 17,
-  .CX 15 13,
-  .CCX 17 13 43,
-  .CX 15 13,
-  .CX 41 17,
-  .CX 25 17,
+  .CX 22 17,
   .CX 23 17,
-  .CX 25 17,
-  .CX 41 17,
-  .CX 5 0,
-  .CCX 17 0 44,
-  .CX 5 0,
+  .CX 28 17,
   .CX 8 6,
-  .CCX 17 6 49,
+  .CCX 17 6 34,
   .CX 8 6,
-  .CX 13 10,
-  .CCX 17 10 50,
-  .CX 13 10,
-  .CCX 17 14 51,
+  .CX 5 0,
+  .CX 10 0,
+  .CX 13 0,
+  .CCX 17 0 41,
+  .CX 13 0,
+  .CX 10 0,
+  .CX 5 0,
+  .CX 4 0,
+  .CX 5 0,
+  .CX 6 0,
+  .CX 14 0,
+  .CCX 17 0 42,
+  .CX 14 0,
+  .CX 6 0,
+  .CX 5 0,
+  .CX 4 0,
   .CX 1 0,
   .CX 2 0,
   .CX 4 0,
   .CX 9 0,
-  .CX 12 0
+  .CX 12 0,
+  .CX 15 0
 ]
 
 def enter1FBlock3 : Program := [
-  .CX 15 0,
-  .CCX 17 0 52,
+  .CCX 17 0 43,
   .CX 15 0,
   .CX 12 0,
   .CX 9 0,
   .CX 4 0,
   .CX 2 0,
   .CX 1 0,
-  .CX 41 17,
-  .CX 25 17,
+  .CX 28 17,
+  .CX 23 17,
   .CX 18 17,
-  .CX 41 25,
+  .CX 28 23,
   .CX 4 0,
   .CX 5 0,
   .CX 6 0,
   .CX 12 0,
-  .CCX 25 0 57,
+  .CCX 23 0 44,
   .CX 12 0,
   .CX 6 0,
   .CX 5 0,
   .CX 4 0,
-  .CX 41 25,
+  .CX 28 23,
   .CX 17 13,
   .CX 18 13,
-  .CX 25 13,
-  .CX 41 13,
-  .CX 43 13,
-  .CCX 13 15 58,
-  .CX 43 13,
-  .CX 41 13
+  .CX 23 13,
+  .CX 28 13,
+  .CX 33 13,
+  .CCX 13 15 49,
+  .CX 33 13,
+  .CX 28 13,
+  .CX 23 13
 ]
 
 def enter1FBlock4 : Program := [
-  .CX 25 13,
   .CX 18 13,
   .CX 17 13,
-  .CX 17 1,
-  .CX 18 1,
-  .CX 19 1,
-  .CX 20 1,
-  .CX 27 1,
-  .CX 44 1,
-  .CX 57 1,
-  .CX 122 0,
-  .CX 19 0,
-  .CX 21 0,
-  .CX 27 0,
-  .CX 28 0,
-  .CX 33 0,
-  .CX 42 0,
-  .CX 49 0,
+  .CX 15 12,
+  .CX 43 12,
+  .CX 28 22,
+  .CCX 12 22 50,
+  .CX 28 22,
+  .CX 43 12,
+  .CX 15 12,
+  .CX 4 0,
+  .CX 5 0,
+  .CX 6 0,
   .CX 50 0,
-  .CX 51 0,
-  .CX 52 0,
-  .CX 57 0,
-  .CCX 1 0 59,
-  .CX 57 0,
-  .CX 52 0,
-  .CX 51 0,
+  .CX 18 17,
+  .CX 23 17,
+  .CX 28 17,
+  .CCX 0 17 51,
+  .CX 28 17,
+  .CX 23 17,
+  .CX 18 17,
   .CX 50 0,
-  .CX 49 0,
-  .CX 42 0,
-  .CX 33 0
+  .CX 6 0,
+  .CX 5 0,
+  .CX 4 0,
+  .CX 49 8,
+  .CX 51 8,
+  .CX 18 17,
+  .CX 22 17,
+  .CCX 8 17 52,
+  .CX 22 17
 ]
 
 def enter1FBlock5 : Program := [
-  .CX 28 0,
-  .CX 27 0,
-  .CX 21 0,
-  .CX 19 0,
-  .CX 122 0,
-  .CX 57 1,
-  .CX 44 1,
-  .CX 27 1,
-  .CX 20 1,
-  .CX 19 1,
-  .CX 18 1,
-  .CX 17 1,
-  .CX 18 2,
-  .CX 19 2,
-  .CX 21 2,
-  .CX 25 2,
-  .CX 27 2,
-  .CX 44 2,
-  .CX 57 2,
-  .CX 17 1,
-  .CX 19 1,
-  .CX 20 1,
-  .CX 26 1,
-  .CX 27 1,
-  .CX 33 1,
-  .CX 42 1,
-  .CX 44 1,
-  .CX 57 1,
-  .CX 59 1,
-  .CCX 2 1 60
+  .CX 18 17,
+  .CX 51 8,
+  .CX 49 8,
+  .CX 11 9,
+  .CX 20 9,
+  .CX 25 9,
+  .CX 27 9,
+  .CX 28 9,
+  .CX 50 9,
+  .CX 18 17,
+  .CX 23 17,
+  .CX 24 17,
+  .CX 25 17,
+  .CX 27 17,
+  .CX 44 17,
+  .CX 50 17,
+  .CX 51 17,
+  .CX 52 17,
+  .CCX 9 17 57,
+  .CX 52 17,
+  .CX 51 17,
+  .CX 50 17,
+  .CX 44 17,
+  .CX 27 17,
+  .CX 25 17,
+  .CX 24 17,
+  .CX 23 17,
+  .CX 18 17,
+  .CX 50 9,
+  .CX 28 9
 ]
 
 def enter1FBlock6 : Program := [
-  .CX 59 1,
-  .CX 57 1,
-  .CX 44 1,
-  .CX 42 1,
-  .CX 33 1,
-  .CX 27 1,
-  .CX 26 1,
-  .CX 20 1,
+  .CX 27 9,
+  .CX 25 9,
+  .CX 20 9,
+  .CX 11 9,
+  .CX 1 0,
+  .CX 122 0,
+  .CX 20 0,
+  .CX 24 0,
+  .CX 25 0,
+  .CX 27 0,
+  .CX 34 0,
+  .CX 41 0,
+  .CX 42 0,
+  .CX 43 0,
+  .CX 51 0,
   .CX 19 1,
-  .CX 17 1,
-  .CX 57 2,
-  .CX 44 2,
-  .CX 27 2,
-  .CX 25 2,
-  .CX 21 2,
-  .CX 19 2,
-  .CX 18 2,
-  .CX 2 1,
-  .CX 17 1,
-  .CX 19 1,
-  .CX 20 1,
-  .CX 26 1,
-  .CX 27 1,
-  .CX 33 1,
-  .CX 42 1,
+  .CX 23 1,
   .CX 44 1,
-  .CX 57 1,
-  .CX 59 1,
-  .CX 60 1,
-  .CX 19 5
+  .CX 50 1,
+  .CX 51 1,
+  .CX 52 1,
+  .CCX 0 1 58,
+  .CX 52 1,
+  .CX 51 1,
+  .CX 50 1,
+  .CX 44 1,
+  .CX 23 1,
+  .CX 19 1,
+  .CX 51 0,
+  .CX 43 0
 ]
 
 def enter1FBlock7 : Program := [
-  .CCX 1 5 63,
-  .CX 19 5,
-  .CX 60 1,
-  .CX 59 1,
-  .CX 57 1,
-  .CX 44 1,
-  .CX 42 1,
-  .CX 33 1,
-  .CX 27 1,
-  .CX 26 1,
-  .CX 20 1,
-  .CX 19 1,
-  .CX 17 1,
+  .CX 42 0,
+  .CX 41 0,
+  .CX 34 0,
+  .CX 27 0,
+  .CX 25 0,
+  .CX 24 0,
+  .CX 20 0,
+  .CX 122 0,
+  .CX 1 0,
+  .CX 18 19,
+  .CX 20 19,
+  .CX 23 19,
+  .CX 58 19,
   .CX 2 1,
-  .CX 6 5,
-  .CX 18 5,
-  .CX 25 5,
-  .CX 26 5,
-  .CX 33 5,
-  .CX 42 5,
-  .CX 2 1,
-  .CX 6 1,
-  .CX 19 1,
+  .CX 18 1,
   .CX 20 1,
-  .CX 25 1,
-  .CX 27 1,
   .CX 44 1,
-  .CX 57 1,
-  .CX 59 1,
-  .CX 60 1
+  .CX 50 1,
+  .CX 51 1,
+  .CX 52 1,
+  .CCX 19 1 59,
+  .CX 52 1,
+  .CX 51 1,
+  .CX 50 1,
+  .CX 44 1,
+  .CX 20 1,
+  .CX 18 1,
+  .CX 2 1,
+  .CX 58 19,
+  .CX 23 19
 ]
 
 def enter1FBlock8 : Program := [
-  .CX 63 1,
-  .CCX 5 1 64,
-  .CX 63 1,
-  .CX 60 1,
-  .CX 59 1,
-  .CX 57 1,
-  .CX 44 1,
-  .CX 27 1,
-  .CX 25 1,
-  .CX 20 1,
-  .CX 19 1,
-  .CX 6 1,
-  .CX 2 1,
-  .CX 42 5,
-  .CX 33 5,
-  .CX 26 5,
-  .CX 25 5,
-  .CX 18 5,
-  .CX 6 5,
-  .CX 2 1,
+  .CX 20 19,
+  .CX 18 19,
   .CX 5 1,
-  .CX 17 1,
-  .CX 18 1,
-  .CX 27 1,
-  .CX 20 17,
-  .CX 25 17,
-  .CX 26 17,
-  .CX 33 17,
-  .CX 41 17,
-  .CX 42 17
+  .CX 44 1,
+  .CX 51 1,
+  .CX 5 2,
+  .CX 19 2,
+  .CX 23 2,
+  .CX 50 2,
+  .CX 52 2,
+  .CX 58 2,
+  .CX 59 2,
+  .CCX 1 2 60,
+  .CX 59 2,
+  .CX 58 2,
+  .CX 52 2,
+  .CX 50 2,
+  .CX 23 2,
+  .CX 19 2,
+  .CX 5 2,
+  .CX 51 1,
+  .CX 44 1,
+  .CX 5 1,
+  .CX 2 1,
+  .CX 19 1,
+  .CX 23 1,
+  .CX 44 1,
+  .CX 50 1,
+  .CX 51 1,
+  .CX 52 1
 ]
 
 def enter1FBlock9 : Program := [
-  .CX 44 17,
-  .CX 57 17,
-  .CX 59 17,
-  .CX 60 17,
-  .CX 63 17,
-  .CX 64 17,
-  .CCX 1 17 69,
-  .CX 64 17,
-  .CX 63 17,
-  .CX 60 17,
-  .CX 59 17,
-  .CX 57 17,
-  .CX 44 17,
-  .CX 42 17,
-  .CX 41 17,
-  .CX 33 17,
-  .CX 26 17,
-  .CX 25 17,
-  .CX 20 17,
-  .CX 27 1,
-  .CX 18 1,
-  .CX 17 1,
-  .CX 8 1,
-  .CX 11 1,
-  .CX 17 1,
-  .CX 18 1,
-  .CX 21 1,
-  .CX 27 1,
-  .CX 69 1,
-  .CX 26 21
+  .CX 58 1,
+  .CX 59 1,
+  .CX 60 1,
+  .CX 6 5,
+  .CCX 1 5 63,
+  .CX 6 5,
+  .CX 60 1,
+  .CX 59 1,
+  .CX 58 1,
+  .CX 52 1,
+  .CX 51 1,
+  .CX 50 1,
+  .CX 44 1,
+  .CX 23 1,
+  .CX 19 1,
+  .CX 2 1,
+  .CX 1 6,
+  .CX 2 6,
+  .CX 5 6,
+  .CX 19 6,
+  .CX 28 6,
+  .CX 44 6,
+  .CX 50 6,
+  .CX 51 6,
+  .CX 52 6,
+  .CX 58 6,
+  .CX 59 6,
+  .CX 60 6,
+  .CX 63 6,
+  .CX 2 1
 ]
 
 def enter1FBlock10 : Program := [
-  .CX 27 21,
-  .CX 33 21,
-  .CX 41 21,
-  .CX 69 21,
-  .CCX 1 21 70,
-  .CX 69 21,
-  .CX 41 21,
-  .CX 33 21,
-  .CX 27 21,
-  .CX 26 21,
-  .CX 69 1,
-  .CX 27 1,
-  .CX 21 1,
+  .CX 5 1,
+  .CX 17 1,
+  .CX 18 1,
+  .CX 25 1,
+  .CCX 6 1 64,
+  .CX 25 1,
   .CX 18 1,
   .CX 17 1,
-  .CX 11 1,
-  .CX 8 1,
   .CX 5 1,
   .CX 2 1,
-  .CX 12 11,
-  .CX 14 11,
-  .CX 15 11,
-  .CX 44 11,
-  .CX 70 23,
-  .CCX 11 23 75,
-  .CX 70 23,
-  .CX 44 11,
-  .CX 15 11,
-  .CX 14 11,
-  .CX 12 11
+  .CX 63 6,
+  .CX 60 6,
+  .CX 59 6,
+  .CX 58 6,
+  .CX 52 6,
+  .CX 51 6,
+  .CX 50 6,
+  .CX 44 6,
+  .CX 28 6,
+  .CX 19 6,
+  .CX 5 6,
+  .CX 2 6,
+  .CX 1 6,
+  .CX 11 8,
+  .CX 20 8,
+  .CX 52 8,
+  .CX 64 8,
+  .CX 2 1,
+  .CX 5 1,
+  .CX 23 1
 ]
 
 def enter1FBlock11 : Program := [
-  .CX 9 8,
-  .CX 10 8,
-  .CX 17 8,
-  .CX 18 8,
+  .CX 25 1,
+  .CX 27 1,
+  .CX 28 1,
+  .CX 50 1,
+  .CX 52 1,
+  .CX 57 1,
+  .CX 64 1,
+  .CCX 8 1 69,
+  .CX 64 1,
+  .CX 57 1,
+  .CX 52 1,
+  .CX 50 1,
+  .CX 28 1,
+  .CX 27 1,
+  .CX 25 1,
+  .CX 23 1,
+  .CX 5 1,
+  .CX 2 1,
+  .CX 64 8,
+  .CX 52 8,
   .CX 20 8,
-  .CX 23 8,
-  .CX 24 8,
-  .CX 26 8,
-  .CX 28 8,
-  .CX 41 8,
-  .CX 42 8,
-  .CX 75 8,
-  .CX 11 9,
-  .CX 19 9,
-  .CX 21 9,
-  .CX 23 9,
-  .CX 24 9,
-  .CX 26 9,
-  .CX 27 9,
-  .CX 41 9,
-  .CX 42 9,
-  .CX 44 9,
-  .CX 57 9,
-  .CCX 8 9 76,
-  .CX 57 9,
-  .CX 44 9,
-  .CX 42 9,
-  .CX 41 9,
-  .CX 27 9,
-  .CX 26 9
+  .CX 11 8,
+  .CX 69 22,
+  .CX 11 8,
+  .CX 12 8,
+  .CX 14 8,
+  .CX 15 8,
+  .CX 44 8,
+  .CCX 22 8 70,
+  .CX 44 8
 ]
 
 def enter1FBlock12 : Program := [
+  .CX 15 8,
+  .CX 14 8,
+  .CX 12 8,
+  .CX 11 8,
+  .CX 69 22,
+  .CX 10 8,
+  .CX 11 8,
+  .CX 19 8,
+  .CX 20 8,
+  .CX 22 8,
+  .CX 25 8,
+  .CX 27 8,
+  .CX 69 8,
+  .CX 70 8,
+  .CX 11 9,
+  .CX 20 9,
+  .CX 23 9,
+  .CX 24 9,
+  .CX 25 9,
+  .CX 27 9,
+  .CX 28 9,
+  .CX 50 9,
+  .CCX 8 9 75,
+  .CX 50 9,
+  .CX 28 9,
+  .CX 27 9,
+  .CX 25 9,
   .CX 24 9,
   .CX 23 9,
-  .CX 21 9,
-  .CX 19 9,
-  .CX 11 9,
-  .CX 75 8,
-  .CX 42 8,
-  .CX 41 8,
-  .CX 28 8,
-  .CX 26 8,
-  .CX 24 8,
-  .CX 23 8,
-  .CX 20 8,
-  .CX 18 8,
-  .CX 17 8,
-  .CX 10 8,
-  .CX 9 8,
-  .CX 18 17,
-  .CX 23 17,
-  .CX 25 17,
-  .CX 41 17,
-  .CX 58 17,
-  .CX 70 17,
-  .CX 75 17,
-  .CX 23 14,
-  .CCX 17 14 77,
-  .CX 23 14,
-  .CX 75 17,
-  .CX 70 17,
-  .CX 58 17
+  .CX 20 9
 ]
 
 def enter1FBlock13 : Program := [
-  .CX 41 17,
-  .CX 25 17,
-  .CX 23 17,
-  .CX 18 17,
-  .CX 9 8,
+  .CX 11 9,
+  .CX 70 8,
+  .CX 69 8,
+  .CX 27 8,
+  .CX 25 8,
+  .CX 22 8,
   .CX 20 8,
-  .CX 23 8,
+  .CX 19 8,
+  .CX 11 8,
+  .CX 10 8,
+  .CX 23 9,
+  .CX 28 9,
+  .CX 10 8,
+  .CX 11 8,
+  .CX 19 8,
+  .CX 20 8,
+  .CX 22 8,
   .CX 24 8,
-  .CX 26 8,
-  .CX 41 8,
-  .CX 42 8,
+  .CX 25 8,
+  .CX 27 8,
+  .CX 57 8,
+  .CX 70 8,
   .CX 75 8,
-  .CX 76 8,
-  .CX 25 9,
-  .CCX 8 9 78,
-  .CX 25 9,
-  .CX 10 9,
-  .CX 16 9,
-  .CX 33 9,
-  .CX 41 9,
-  .CCX 8 9 83,
-  .CX 41 9,
-  .CX 33 9,
-  .CX 16 9,
-  .CX 10 9,
-  .CX 76 8,
+  .CCX 9 8 76,
   .CX 75 8,
-  .CX 42 8,
-  .CX 41 8,
-  .CX 26 8
+  .CX 70 8,
+  .CX 57 8,
+  .CX 27 8,
+  .CX 25 8,
+  .CX 24 8
 ]
 
 def enter1FBlock14 : Program := [
-  .CX 24 8,
-  .CX 23 8,
-  .CX 20 8,
-  .CX 9 8,
-  .CX 8 10,
-  .CX 11 10,
-  .CX 16 10,
-  .CX 21 10,
-  .CX 25 10,
-  .CX 28 10,
-  .CX 33 10,
-  .CX 75 10,
-  .CX 78 10,
-  .CX 83 10,
-  .CX 11 8,
-  .CX 12 8,
-  .CX 19 8,
-  .CX 20 8,
-  .CX 21 8,
   .CX 22 8,
-  .CX 24 8,
-  .CX 26 8,
-  .CX 27 8,
-  .CX 42 8,
-  .CX 43 8,
-  .CX 49 8,
-  .CX 50 8,
-  .CX 52 8,
-  .CX 57 8,
-  .CX 69 8
+  .CX 20 8,
+  .CX 19 8,
+  .CX 11 8,
+  .CX 10 8,
+  .CX 28 9,
+  .CX 23 9,
+  .CX 10 8,
+  .CX 11 8,
+  .CX 16 8,
+  .CX 17 8,
+  .CX 18 8,
+  .CX 20 8,
+  .CX 22 8,
+  .CX 23 8,
+  .CX 28 8,
+  .CX 69 8,
+  .CX 70 8,
+  .CX 75 8,
+  .CX 10 9,
+  .CX 16 9,
+  .CX 17 9,
+  .CX 18 9,
+  .CX 21 9,
+  .CX 22 9,
+  .CX 25 9,
+  .CX 27 9,
+  .CX 44 9,
+  .CX 50 9,
+  .CX 51 9
 ]
 
 def enter1FBlock15 : Program := [
+  .CX 52 9,
+  .CCX 8 9 77,
+  .CX 52 9,
+  .CX 51 9,
+  .CX 50 9,
+  .CX 44 9,
+  .CX 27 9,
+  .CX 25 9,
+  .CX 22 9,
+  .CX 21 9,
+  .CX 18 9,
+  .CX 17 9,
+  .CX 16 9,
+  .CX 10 9,
   .CX 75 8,
-  .CCX 10 8 84,
-  .CX 75 8,
+  .CX 70 8,
   .CX 69 8,
-  .CX 57 8,
-  .CX 52 8,
-  .CX 50 8,
-  .CX 49 8,
-  .CX 43 8,
-  .CX 42 8,
-  .CX 27 8,
-  .CX 26 8,
-  .CX 24 8,
+  .CX 28 8,
+  .CX 23 8,
   .CX 22 8,
-  .CX 21 8,
   .CX 20 8,
-  .CX 19 8,
-  .CX 12 8,
+  .CX 18 8,
+  .CX 17 8,
+  .CX 16 8,
   .CX 11 8,
-  .CX 83 10,
-  .CX 78 10,
-  .CX 75 10,
-  .CX 33 10,
-  .CX 28 10,
-  .CX 25 10,
-  .CX 21 10,
-  .CX 16 10,
-  .CX 11 10,
-  .CX 8 10,
-  .CX 34 9
+  .CX 10 8,
+  .CX 18 17,
+  .CX 23 17,
+  .CX 28 17,
+  .CX 49 17
 ]
 
 def enter1FBlock16 : Program := [
-  .CX 9 34,
-  .CX 34 9,
-  .CX 78 9,
-  .CX 9 78,
-  .CX 78 9,
-  .CX 12 9,
-  .CX 9 12,
-  .CX 12 9,
-  .CX 124 9,
-  .CX 9 124,
-  .CX 124 9,
-  .CX 64 9,
-  .CX 9 64,
-  .CX 64 9,
-  .CX 84 9,
-  .CX 9 84,
-  .CX 84 9,
-  .CX 11 9,
-  .CX 9 11,
-  .CX 11 9,
-  .CX 28 9,
-  .CX 9 28,
-  .CX 28 9,
-  .CX 10 9,
-  .CX 9 10,
-  .CX 10 9,
-  .CX 75 4,
-  .CX 4 75,
-  .CX 75 4,
-  .CX 42 4
+  .CX 70 17,
+  .CX 22 14,
+  .CCX 17 14 78,
+  .CX 22 14,
+  .CX 70 17,
+  .CX 49 17,
+  .CX 28 17,
+  .CX 23 17,
+  .CX 18 17,
+  .CX 11 8,
+  .CX 16 8,
+  .CX 17 8,
+  .CX 18 8,
+  .CX 19 8,
+  .CX 20 8,
+  .CX 22 8,
+  .CX 28 8,
+  .CX 44 8,
+  .CX 50 8,
+  .CX 51 8,
+  .CX 52 8,
+  .CX 69 8,
+  .CX 70 8,
+  .CX 76 8,
+  .CX 77 8,
+  .CX 2 1,
+  .CX 5 1,
+  .CX 12 1,
+  .CX 16 1,
+  .CX 23 1
 ]
 
 def enter1FBlock17 : Program := [
-  .CX 4 42,
-  .CX 42 4,
-  .CX 25 4,
-  .CX 4 25,
-  .CX 25 4,
-  .CX 16 4,
-  .CX 4 16,
-  .CX 16 4,
-  .CX 83 4,
-  .CX 4 83,
-  .CX 83 4,
-  .CX 27 4,
-  .CX 4 27,
-  .CX 27 4,
-  .CX 69 1,
-  .CX 1 69,
-  .CX 69 1,
+  .CX 25 1,
+  .CX 28 1,
   .CX 33 1,
-  .CX 1 33,
+  .CX 34 1,
+  .CX 41 1,
+  .CX 43 1,
+  .CX 52 1,
+  .CX 64 1,
+  .CX 69 1,
+  .CX 77 1,
+  .CCX 8 1 83,
+  .CX 77 1,
+  .CX 69 1,
+  .CX 64 1,
+  .CX 52 1,
+  .CX 43 1,
+  .CX 41 1,
+  .CX 34 1,
   .CX 33 1,
-  .CX 41 1,
-  .CX 1 41,
-  .CX 41 1,
-  .CX 24 1,
-  .CX 1 24,
-  .CX 24 1,
-  .CX 13 1,
-  .CX 1 13,
-  .CX 13 1,
-  .CX 122 1
+  .CX 28 1,
+  .CX 25 1,
+  .CX 23 1,
+  .CX 16 1,
+  .CX 12 1,
+  .CX 5 1,
+  .CX 2 1,
+  .CX 77 8,
+  .CX 76 8,
+  .CX 70 8,
+  .CX 69 8
 ]
 
 def enter1FBlock18 : Program := [
-  .CX 1 122,
-  .CX 122 1,
-  .CX 59 1,
-  .CX 1 59,
-  .CX 59 1,
-  .CX 76 1,
-  .CX 1 76,
-  .CX 76 1,
-  .CX 8 1,
-  .CX 1 8,
-  .CX 8 1,
-  .CX 52 1,
-  .CX 1 52,
-  .CX 52 1,
-  .CX 5 1,
-  .CX 1 5,
-  .CX 5 1,
-  .CX 17 1,
-  .CX 1 17,
-  .CX 17 1,
-  .CX 22 1,
-  .CX 1 22,
-  .CX 22 1,
-  .CX 50 1,
-  .CX 1 50,
-  .CX 50 1,
-  .CX 77 1,
-  .CX 1 77,
-  .CX 77 1,
-  .CX 57 1
+  .CX 52 8,
+  .CX 51 8,
+  .CX 50 8,
+  .CX 44 8,
+  .CX 28 8,
+  .CX 22 8,
+  .CX 20 8,
+  .CX 19 8,
+  .CX 18 8,
+  .CX 17 8,
+  .CX 16 8,
+  .CX 11 8,
+  .CX 59 18,
+  .CX 18 59,
+  .CX 59 18,
+  .CX 69 18,
+  .CX 18 69,
+  .CX 69 18,
+  .CX 122 13,
+  .CX 13 122,
+  .CX 122 13,
+  .CX 51 13,
+  .CX 13 51,
+  .CX 51 13,
+  .CX 57 1,
+  .CX 1 57,
+  .CX 57 1,
+  .CX 43 1,
+  .CX 1 43,
+  .CX 43 1
 ]
 
 def enter1FBlock19 : Program := [
-  .CX 1 57,
-  .CX 57 1,
-  .CX 11 124,
-  .CX 10 11,
-  .CX 10 7,
-  .CX 10 5,
-  .CX 9 124,
-  .CX 9 11,
-  .CX 9 10,
-  .CX 27 11,
-  .CX 27 10,
-  .CX 27 9,
-  .CX 8 124,
-  .CX 8 9,
-  .CX 12 124,
-  .CX 12 10,
-  .CX 12 9,
-  .CX 12 8,
-  .CX 28 12,
-  .CX 28 11,
-  .CX 28 10,
-  .CX 28 8,
-  .CX 52 28,
-  .CX 52 11,
-  .CX 52 10,
-  .CX 57 52,
-  .CX 57 122,
-  .CX 57 14,
-  .CX 42 28,
-  .CX 42 122
+  .CX 5 1,
+  .CX 1 5,
+  .CX 5 1,
+  .CX 25 1,
+  .CX 1 25,
+  .CX 25 1,
+  .CX 6 1,
+  .CX 1 6,
+  .CX 6 1,
+  .CX 64 1,
+  .CX 1 64,
+  .CX 64 1,
+  .CX 44 1,
+  .CX 1 44,
+  .CX 44 1,
+  .CX 7 1,
+  .CX 1 7,
+  .CX 7 1,
+  .CX 21 1,
+  .CX 1 21,
+  .CX 21 1,
+  .CX 49 1,
+  .CX 1 49,
+  .CX 49 1,
+  .CX 15 1,
+  .CX 1 15,
+  .CX 15 1,
+  .CX 83 1,
+  .CX 1 83,
+  .CX 83 1
 ]
 
 def enter1FBlock20 : Program := [
-  .CX 42 11,
-  .CX 42 10,
-  .CX 33 124,
-  .CX 25 8,
-  .CX 25 7,
-  .CX 7 25,
-  .CX 1 124,
-  .CX 1 12,
-  .CX 1 7,
-  .CX 1 5,
-  .CX 1 2,
-  .CX 5 124,
-  .CX 77 124,
-  .CX 77 8,
-  .CX 77 5,
-  .CX 41 124,
-  .CX 41 10,
-  .CX 41 9,
-  .CX 41 8,
-  .CX 41 7,
-  .CX 34 50,
-  .CX 34 42,
-  .CX 34 41,
-  .CX 34 124,
-  .CX 34 8,
-  .CX 6 50,
-  .CX 6 42,
-  .CX 6 41,
-  .CX 6 34,
-  .CX 6 33
+  .CX 11 1,
+  .CX 1 11,
+  .CX 11 1,
+  .CX 9 1,
+  .CX 1 9,
+  .CX 9 1,
+  .CX 42 1,
+  .CX 1 42,
+  .CX 42 1,
+  .CX 50 1,
+  .CX 1 50,
+  .CX 50 1,
+  .CX 28 0,
+  .CX 0 28,
+  .CX 28 0,
+  .CX 24 0,
+  .CX 0 24,
+  .CX 24 0,
+  .CX 26 0,
+  .CX 0 26,
+  .CX 26 0,
+  .CX 76 0,
+  .CX 0 76,
+  .CX 76 0,
+  .CX 10 0,
+  .CX 0 10,
+  .CX 10 0,
+  .CX 41 0,
+  .CX 0 41,
+  .CX 41 0
 ]
 
 def enter1FBlock21 : Program := [
-  .CX 4 12,
-  .CX 4 7,
-  .CX 4 6,
-  .CX 4 5,
-  .CX 4 2,
-  .CX 4 1,
-  .CX 13 124,
-  .CX 13 122,
-  .CX 13 12,
-  .CX 13 8,
-  .CX 16 15,
-  .CX 16 13,
-  .CX 16 10,
-  .CX 16 9,
-  .CX 16 7,
-  .CX 16 6,
-  .CX 16 5,
-  .CX 16 4,
-  .CX 16 2,
-  .CX 16 1,
-  .CX 26 34,
-  .CX 26 12,
-  .CX 26 8,
-  .CX 26 7,
-  .CX 26 5,
-  .CX 26 3,
-  .CX 24 26,
-  .CX 24 124,
-  .CX 24 16,
-  .CX 24 15
+  .CX 8 0,
+  .CX 0 8,
+  .CX 8 0,
+  .CX 34 0,
+  .CX 0 34,
+  .CX 34 0,
+  .CX 4 0,
+  .CX 0 4,
+  .CX 4 0,
+  .CX 78 0,
+  .CX 0 78,
+  .CX 78 0,
+  .CX 17 0,
+  .CX 0 17,
+  .CX 17 0,
+  .CX 16 0,
+  .CX 0 16,
+  .CX 16 0,
+  .CX 12 0,
+  .CX 0 12,
+  .CX 12 0,
+  .CX 124 0,
+  .CX 0 124,
+  .CX 124 0,
+  .CX 52 0,
+  .CX 0 52,
+  .CX 52 0,
+  .CX 0 34,
+  .CX 0 13,
+  .CX 0 10
 ]
 
 def enter1FBlock22 : Program := [
+  .CX 0 7,
+  .CX 0 1,
+  .CX 1 124,
+  .CX 1 13,
+  .CX 1 12,
+  .CX 1 10,
+  .CX 1 9,
+  .CX 1 8,
+  .CX 1 7,
+  .CX 1 2,
+  .CX 13 122,
+  .CX 13 8,
+  .CX 13 7,
+  .CX 13 5,
+  .CX 13 0,
+  .CX 7 34,
+  .CX 7 12,
+  .CX 7 9,
+  .CX 7 8,
+  .CX 7 2,
+  .CX 7 1,
+  .CX 12 10,
+  .CX 12 8,
+  .CX 12 5,
+  .CX 10 34,
+  .CX 10 9,
+  .CX 10 8,
+  .CX 10 5,
+  .CX 9 34,
+  .CX 9 124
+]
+
+def enter1FBlock23 : Program := [
+  .CX 9 12,
+  .CX 34 124,
+  .CX 34 10,
+  .CX 11 124,
+  .CX 17 34,
+  .CX 17 122,
+  .CX 17 14,
+  .CX 18 10,
+  .CX 44 124,
+  .CX 43 124,
+  .CX 43 9,
+  .CX 43 8,
+  .CX 43 5,
+  .CX 15 13,
+  .CX 8 5,
+  .CX 5 124,
+  .CX 28 0,
+  .CX 50 28,
+  .CX 50 122,
+  .CX 50 13,
+  .CX 50 5,
+  .CX 4 124,
+  .CX 4 7,
+  .CX 4 5,
+  .CX 6 124,
+  .CX 6 7,
+  .CX 6 4,
+  .CX 6 0,
+  .CX 42 49,
+  .CX 42 44
+]
+
+def enter1FBlock24 : Program := [
+  .CX 42 41,
+  .CX 42 34,
+  .CX 42 124,
+  .CX 42 9,
+  .CX 26 42,
+  .CX 26 124,
+  .CX 26 12,
+  .CX 26 9,
+  .CX 26 8,
+  .CX 26 5,
+  .CX 26 3,
+  .CX 57 69,
+  .CX 57 52,
+  .CX 57 51,
+  .CX 57 49,
+  .CX 57 44,
+  .CX 57 41,
+  .CX 57 26,
+  .CX 57 1,
+  .CX 16 57,
+  .CX 16 26,
+  .CX 16 18,
+  .CX 16 124,
+  .CX 16 122,
+  .CX 16 15,
+  .CX 16 13,
+  .CX 16 12,
+  .CX 16 10,
+  .CX 16 9,
+  .CX 16 8
+]
+
+def enter1FBlock25 : Program := [
+  .CX 16 7,
+  .CX 16 3,
+  .CX 16 2,
+  .CX 16 1,
+  .CX 16 0,
+  .CX 3 26,
+  .CX 24 124,
+  .CX 24 122,
+  .CX 24 16,
+  .CX 24 15,
   .CX 24 13,
-  .CX 24 12,
+  .CX 24 10,
+  .CX 24 9,
+  .CX 24 7,
   .CX 24 6,
   .CX 24 4,
   .CX 24 3,
   .CX 24 2,
   .CX 24 1,
-  .CX 83 124,
-  .CX 83 12,
-  .CX 83 10,
-  .CX 83 9,
-  .CX 83 8,
-  .CX 3 26,
-  .CX 69 84,
-  .CX 69 83,
-  .CX 69 78,
-  .CX 69 77,
-  .CX 69 76,
-  .CX 69 64,
-  .CX 69 59,
-  .CX 69 50,
-  .CX 69 42,
-  .CX 69 41,
-  .CX 69 26,
-  .CX 69 1,
-  .CX 22 69,
-  .CX 22 124,
-  .CX 22 16,
-  .CX 22 15,
-  .CX 22 13
-]
-
-def enter1FBlock23 : Program := [
-  .CX 22 11,
-  .CX 22 8,
-  .CX 22 7,
-  .CX 22 5,
-  .CX 22 3,
-  .CX 14 57,
-  .CX 14 52,
-  .CX 15 122,
-  .CX 17 5,
-  .CX 75 84,
-  .CX 75 52,
-  .CX 75 50,
-  .CX 75 34,
-  .CX 75 27,
-  .CX 75 25,
-  .CX 75 24,
-  .CX 75 4,
-  .CX 70 22,
-  .CX 70 124,
-  .CX 70 122,
-  .CX 58 15,
-  .CX 58 13,
-  .CX 51 122,
-  .CX 51 13,
-  .CX 51 5,
-  .CX 49 124,
-  .CX 49 7,
-  .CX 49 5,
-  .CX 49 4,
-  .CX 44 124
-]
-
-def enter1FBlock24 : Program := [
-  .CX 44 12,
-  .CX 44 7,
-  .CX 44 5,
-  .CX 44 2,
-  .CX 44 1,
-  .CX 44 0,
-  .CX 43 124,
-  .CX 43 122,
-  .CX 23 124,
-  .CX 23 15,
-  .CX 23 14,
-  .CX 23 13,
-  .CX 23 12,
-  .CX 23 8,
-  .CX 21 12,
-  .CX 21 11,
-  .CX 21 10,
-  .CX 21 8,
-  .CX 21 5,
-  .CX 21 2,
-  .CX 20 8,
-  .CX 20 1,
-  .CX 19 17,
-  .CX 19 12,
-  .CX 19 5,
-  .CX 19 2,
-  .CX 19 1,
-  .CX 19 0,
-  .CX 18 75,
-  .CX 18 22
-]
-
-def enter1FBlock25 : Program := [
-  .CX 18 124,
-  .CX 18 122,
-  .CX 18 16,
-  .CX 18 15,
-  .CX 18 13,
-  .CX 18 11,
-  .CX 18 8,
-  .CX 18 7,
-  .CX 18 5,
-  .CX 18 3,
-  .X 10,
-  .X 122,
-  .X 124,
-  .measureX 18 [] [.Z 6, .Z 16, .CZ 0 6, .CZ 1 2, .CZ 1 5, .CZ 2 6, .CZ 2 7, .CZ 2 16, .CZ 4 6, .CZ 5 16, .CZ 7 16, .CZ 9 16, .CZ 11 16, .CZ 14 16, .CZ 16 122, .CZ 16 124, .CZ 1 17, .CZ 6 17, .CZ 2 22, .CZ 7 22, .CZ 2 19, .CZ 2 20, .CZ 0 21, .CZ 1 21, .CZ 2 24, .CZ 7 24, .CZ 2 25, .CZ 1 26, .CZ 0 33, .CZ 1 44, .CZ 0 59, .CZ 6 59, .CZ 16 59, .CZ 33 59, .CZ 26 64, .CZ 0 69, .CZ 6 69, .CZ 24 69, .CZ 25 69, .CZ 7 75, .CZ 0 76, .CZ 2 76, .CZ 6 76, .CZ 7 76, .CZ 0 49, .CZ 0 60, .CZ 6 60, .CZ 7 60, .CZ 24 60, .CZ 25 60, .CZ 6 63, .CZ 7 63, .CZ 24 63, .CZ 25 63, .CZ 6 84],
-  .measureX 70 [] [.Z 16, .CZ 0 4, .CZ 0 16, .CZ 4 5, .CZ 4 6, .CZ 4 7, .CZ 4 16, .CZ 5 6, .CZ 5 16, .CZ 6 7, .CZ 7 16, .CZ 6 17, .CZ 4 22, .CZ 6 22, .CZ 7 22, .CZ 11 22, .CZ 22 124, .CZ 0 19, .CZ 1 19, .CZ 6 19, .CZ 0 20, .CZ 5 20, .CZ 1 21, .CZ 0 24, .CZ 5 24, .CZ 7 24, .CZ 6 25, .CZ 19 76, .CZ 21 76, .CZ 19 60, .CZ 20 60, .CZ 22 63, .CZ 19 63, .CZ 20 63, .CZ 20 84],
-  .measureX 84 [] [.Z 1, .Z 4, .Z 6, .Z 16, .CZ 0 4, .CZ 0 6, .CZ 1 4, .CZ 1 7, .CZ 1 16, .CZ 2 4, .CZ 2 6, .CZ 2 7, .CZ 2 16, .CZ 4 6, .CZ 4 7, .CZ 6 7, .CZ 6 17, .CZ 0 22, .CZ 2 22, .CZ 6 22, .CZ 2 19, .CZ 6 19, .CZ 1 20, .CZ 2 20, .CZ 0 21, .CZ 1 21, .CZ 0 24, .CZ 1 24, .CZ 7 24, .CZ 2 25, .CZ 6 25, .CZ 0 33, .CZ 0 59, .CZ 2 59, .CZ 6 59, .CZ 33 59, .CZ 0 69, .CZ 6 69, .CZ 7 69, .CZ 24 69, .CZ 25 69, .CZ 0 76, .CZ 2 76, .CZ 7 76, .CZ 20 76, .CZ 21 76, .CZ 0 49, .CZ 0 60, .CZ 4 60, .CZ 6 60, .CZ 7 60, .CZ 20 60, .CZ 25 60, .CZ 4 63, .CZ 6 63, .CZ 7 63, .CZ 22 63, .CZ 20 63, .CZ 25 63],
-  .measureX 63 [] [.CZ 0 4, .CZ 0 6, .CZ 1 2, .CZ 1 5, .CZ 1 6, .CZ 2 5, .CZ 4 5, .CZ 4 6, .CZ 4 7, .CZ 5 6, .CZ 5 7, .CZ 6 7, .CZ 7 16, .CZ 1 17, .CZ 6 17, .CZ 7 17, .CZ 0 22, .CZ 7 22, .CZ 1 19, .CZ 5 19, .CZ 6 19, .CZ 0 20, .CZ 1 20, .CZ 5 20, .CZ 1 21, .CZ 5 21, .CZ 0 24, .CZ 5 24, .CZ 7 24, .CZ 6 25, .CZ 0 33, .CZ 1 33, .CZ 0 59, .CZ 2 59, .CZ 6 59, .CZ 33 59, .CZ 0 69, .CZ 5 69, .CZ 0 76, .CZ 0 49, .CZ 5 49, .CZ 0 60, .CZ 5 60],
-  .measureX 83 [] [.Z 1, .CZ 1 2, .CZ 1 7, .CZ 4 6, .CZ 4 7, .CZ 4 9, .CZ 6 7, .CZ 6 16, .CZ 7 10, .CZ 7 16, .CZ 12 16, .CZ 14 16, .CZ 16 122, .CZ 6 22, .CZ 7 22, .CZ 9 22, .CZ 10 22, .CZ 1 19, .CZ 6 19, .CZ 10 19, .CZ 0 20, .CZ 1 20, .CZ 10 20, .CZ 1 21, .CZ 1 24, .CZ 12 24, .CZ 6 25, .CZ 10 25, .CZ 1 26, .CZ 9 27, .CZ 10 27, .CZ 12 27, .CZ 16 27, .CZ 2 59, .CZ 26 64, .CZ 7 69, .CZ 24 69, .CZ 7 75, .CZ 10 49],
-  .measureX 78 [] [.Z 1, .CZ 1 2, .CZ 1 3, .CZ 1 6, .CZ 0 22, .CZ 9 22, .CZ 12 22, .CZ 1 21, .CZ 1 24, .CZ 7 24, .CZ 1 25, .CZ 1 26, .CZ 22 27, .CZ 2 59, .CZ 3 64, .CZ 26 64, .CZ 6 69, .CZ 24 69, .CZ 25 69, .CZ 7 75],
-  .measureX 77 [] [.Z 1, .CZ 3 10, .CZ 4 16, .CZ 6 16, .CZ 8 16, .CZ 10 16, .CZ 12 16, .CZ 14 16, .CZ 16 122, .CZ 6 22, .CZ 9 22, .CZ 10 22, .CZ 12 22, .CZ 10 24, .CZ 10 26, .CZ 16 27, .CZ 22 27, .CZ 10 69, .CZ 10 75],
-  .measureX 60 [] [.CZ 1 2, .CZ 1 7, .CZ 4 6, .CZ 4 7, .CZ 6 7, .CZ 7 16, .CZ 7 22, .CZ 1 19, .CZ 6 19, .CZ 0 20, .CZ 6 25, .CZ 1 26, .CZ 2 59, .CZ 26 64, .CZ 7 69, .CZ 7 75, .CZ 2 76],
-  .measureX 49 [] [.CZ 1 7, .CZ 4 6, .CZ 4 7, .CZ 4 16, .CZ 6 7, .CZ 0 22, .CZ 6 22, .CZ 1 19, .CZ 6 19, .CZ 0 20, .CZ 6 25, .CZ 7 69, .CZ 7 75],
-  .measureX 76 [] [.Z 1, .Z 16, .CZ 1 5, .CZ 1 16, .CZ 4 16, .CZ 5 16, .CZ 1 17, .CZ 1 22, .CZ 1 19, .CZ 1 44, .CZ 16 59],
-  .measureX 75 [] [.Z 4, .CZ 4 16, .CZ 6 16, .CZ 6 22, .CZ 1 24, .CZ 24 69],
-  .measureX 69 [] [.Z 1, .CZ 1 2, .CZ 1 20, .CZ 1 21, .CZ 1 26, .CZ 2 59, .CZ 26 64],
-  .measureX 64 [] [.Z 1, .CZ 1 2, .CZ 1 20, .CZ 1 21, .CZ 2 59],
-  .measureX 59 [] [.Z 1, .CZ 0 1, .CZ 1 19, .CZ 1 44],
-  .measureX 44 [] [.Z 11, .Z 16, .CZ 0 16, .CZ 1 16, .CZ 2 16, .CZ 3 11, .CZ 3 12, .CZ 4 5, .CZ 4 11, .CZ 4 12, .CZ 6 11, .CZ 6 12, .CZ 6 16, .CZ 7 12, .CZ 7 16, .CZ 8 16, .CZ 9 11, .CZ 9 12, .CZ 10 12, .CZ 10 16, .CZ 11 16, .CZ 11 124, .CZ 12 16, .CZ 14 16, .CZ 15 16, .CZ 4 51, .CZ 4 17, .CZ 0 22, .CZ 1 22, .CZ 2 22, .CZ 6 22, .CZ 8 22, .CZ 10 22, .CZ 11 22, .CZ 15 22, .CZ 12 19, .CZ 12 20, .CZ 8 21, .CZ 15 21, .CZ 12 24, .CZ 12 25, .CZ 11 26, .CZ 12 26, .CZ 11 27, .CZ 12 27, .CZ 11 28, .CZ 14 43, .CZ 28 43, .CZ 11 42, .CZ 12 42],
-  .measureX 57 [] [.Z 13, .Z 14, .Z 16, .CZ 13 122, .CZ 14 16, .CZ 16 122, .CZ 4 23, .CZ 23 52],
-  .measureX 58 [] [.Z 13, .CZ 13 16, .CZ 4 23, .CZ 23 28, .CZ 23 52]
+  .CX 59 18,
+  .CX 59 124,
+  .CX 59 122,
+  .CX 59 16,
+  .CX 59 15,
+  .CX 59 13,
+  .CX 59 12,
+  .CX 59 10,
+  .CX 59 9,
+  .CX 59 8,
+  .CX 59 7
 ]
 
 def enter1FBlock26 : Program := [
-  .X 52,
-  .measureX 52 [] [.Z 9, .Z 10, .Z 12, .Z 13, .Z 14, .CZ 1 10, .CZ 3 10, .CZ 4 8, .CZ 4 9, .CZ 4 10, .CZ 4 12, .CZ 4 16, .CZ 6 16, .CZ 8 16, .CZ 9 10, .CZ 13 122, .CZ 8 22, .CZ 9 22, .CZ 12 22, .CZ 10 24, .CZ 12 24, .CZ 10 26, .CZ 1 27, .CZ 3 27, .CZ 4 27, .CZ 6 27, .CZ 7 27, .CZ 10 27, .CZ 12 27, .CZ 22 27, .CZ 19 27, .CZ 20 27, .CZ 24 27, .CZ 25 27, .CZ 26 27, .CZ 4 28, .CZ 27 34],
-  .measureX 50 [] [.Z 1, .Z 4, .Z 6, .Z 8, .Z 12, .Z 16, .CZ 3 12, .CZ 4 9, .CZ 4 12, .CZ 4 16, .CZ 6 12, .CZ 6 16, .CZ 7 12, .CZ 7 16, .CZ 8 16, .CZ 9 10, .CZ 9 12, .CZ 9 16, .CZ 13 15, .CZ 15 16, .CZ 15 51, .CZ 12 23, .CZ 0 22, .CZ 7 22, .CZ 9 22, .CZ 12 19, .CZ 12 20, .CZ 12 24, .CZ 12 25, .CZ 12 26, .CZ 9 27, .CZ 12 27, .CZ 16 27, .CZ 12 42],
-  .measureX 42 [] [.Z 1, .Z 6, .Z 8, .Z 12, .CZ 4 9, .CZ 4 16, .CZ 6 16, .CZ 7 16, .CZ 8 16, .CZ 9 10, .CZ 9 16, .CZ 12 16, .CZ 14 16, .CZ 16 122, .CZ 0 22, .CZ 1 22, .CZ 7 22, .CZ 9 22, .CZ 12 22, .CZ 9 27, .CZ 23 28],
-  .measureX 41 [] [.Z 1, .Z 6, .Z 8, .Z 12, .Z 16, .CZ 4 9, .CZ 4 16, .CZ 7 16, .CZ 8 16, .CZ 9 10, .CZ 12 16, .CZ 0 22, .CZ 6 22, .CZ 7 22, .CZ 9 22, .CZ 9 27, .CZ 16 27],
-  .measureX 34 [] [.Z 4, .Z 6, .Z 8, .Z 12, .Z 16, .CZ 4 9, .CZ 7 16, .CZ 8 16, .CZ 9 10, .CZ 9 16, .CZ 0 22, .CZ 6 22, .CZ 7 22, .CZ 9 22, .CZ 9 27],
-  .measureX 33 [] [.Z 6, .Z 16, .CZ 0 16, .CZ 1 16, .CZ 2 16, .CZ 9 16, .CZ 11 16, .CZ 14 16, .CZ 16 122, .CZ 16 124, .CZ 0 22, .CZ 1 22, .CZ 2 22, .CZ 7 22],
-  .measureX 43 [] [.CZ 8 16, .CZ 13 15, .CZ 15 51, .CZ 4 23, .CZ 8 23, .CZ 11 23, .CZ 23 124, .CZ 23 27, .CZ 23 28],
-  .X 28,
-  .measureX 28 [] [.Z 9, .Z 10, .Z 16, .CZ 4 9, .CZ 9 10, .CZ 9 16, .CZ 10 16, .CZ 2 22, .CZ 6 22, .CZ 9 22, .CZ 9 27],
-  .measureX 27 [] [.Z 4, .Z 8, .Z 12, .Z 16, .Z 124, .CZ 4 16, .CZ 6 16, .CZ 8 16, .CZ 9 16, .CZ 10 12, .CZ 10 124, .CZ 1 22, .CZ 6 22],
-  .measureX 26 [] [.Z 1, .Z 3, .CZ 4 16, .CZ 9 16, .CZ 12 16, .CZ 14 16, .CZ 16 122, .CZ 1 22, .CZ 12 22],
-  .measureX 25 [] [.Z 4, .Z 7, .CZ 4 16, .CZ 6 16, .CZ 7 16, .CZ 6 22],
-  .measureX 24 [] [.Z 4, .CZ 4 16, .CZ 6 16, .CZ 6 22],
-  .measureX 21 [] [.CZ 2 22, .CZ 6 22],
-  .measureX 20 [] [.CZ 1 22, .CZ 6 22],
-  .measureX 19 [] [.CZ 0 22, .CZ 7 22],
-  .measureX 22 [] [.Z 16, .CZ 4 16, .CZ 9 16, .CZ 14 16, .CZ 16 122],
-  .measureX 23 [] [.CZ 13 15, .CZ 15 16, .CZ 15 51],
-  .measureX 17 [] [.Z 5, .CZ 0 16, .CZ 5 16],
-  .measureX 51 [] [.Z 16, .CZ 13 16]
+  .CX 59 3,
+  .CX 59 2,
+  .CX 59 1,
+  .CX 59 0,
+  .CX 83 17,
+  .CX 83 122,
+  .CX 83 15,
+  .CX 14 34,
+  .CX 14 17,
+  .CX 41 124,
+  .CX 2 124,
+  .CX 21 43,
+  .CX 21 7,
+  .CX 64 50,
+  .CX 64 49,
+  .CX 64 44,
+  .CX 64 42,
+  .CX 64 41,
+  .CX 64 28,
+  .CX 64 21,
+  .CX 64 6,
+  .CX 25 124,
+  .CX 25 5,
+  .CX 78 76,
+  .CX 78 69,
+  .CX 78 64,
+  .CX 78 59,
+  .CX 78 50,
+  .CX 78 49,
+  .CX 78 43
 ]
 
-def enter1F : Program := WSlimTree.joinL enter1FBlock0 [enter1FBlock1, enter1FBlock2, enter1FBlock3, enter1FBlock4, enter1FBlock5, enter1FBlock6, enter1FBlock7, enter1FBlock8, enter1FBlock9, enter1FBlock10, enter1FBlock11, enter1FBlock12, enter1FBlock13, enter1FBlock14, enter1FBlock15, enter1FBlock16, enter1FBlock17, enter1FBlock18, enter1FBlock19, enter1FBlock20, enter1FBlock21, enter1FBlock22, enter1FBlock23, enter1FBlock24, enter1FBlock25, enter1FBlock26]
+def enter1FBlock27 : Program := [
+  .CX 78 42,
+  .CX 78 41,
+  .CX 78 34,
+  .CX 78 28,
+  .CX 78 24,
+  .CX 78 4,
+  .CX 77 124,
+  .CX 77 10,
+  .CX 77 9,
+  .CX 75 41,
+  .CX 75 124,
+  .CX 75 9,
+  .CX 75 8,
+  .CX 70 17,
+  .CX 70 124,
+  .CX 70 122,
+  .CX 70 10,
+  .CX 63 78,
+  .CX 33 124,
+  .CX 33 122,
+  .CX 27 21,
+  .CX 27 8,
+  .CX 27 7,
+  .CX 27 5,
+  .CX 23 124,
+  .CX 23 122,
+  .CX 23 16,
+  .CX 23 15,
+  .CX 23 13,
+  .CX 23 6
+]
+
+def enter1FBlock28 : Program := [
+  .CX 23 4,
+  .CX 23 0,
+  .CX 22 124,
+  .CX 22 15,
+  .CX 22 14,
+  .CX 22 10,
+  .CX 20 12,
+  .CX 20 10,
+  .CX 20 9,
+  .CX 20 5,
+  .CX 20 2,
+  .CX 19 124,
+  .CX 19 10,
+  .CX 19 9,
+  .CX 19 8,
+  .CX 19 1,
+  .X 10,
+  .X 122,
+  .X 124,
+  .measureX 83 [] [.Z 13, .Z 15, .Z 16, .CZ 13 16, .CZ 8 22, .CZ 12 22, .CZ 22 75],
+  .measureX 75 [] [.Z 4, .Z 5, .Z 7, .Z 8, .Z 9, .Z 15, .Z 124, .CZ 0 3, .CZ 0 4, .CZ 0 5, .CZ 0 6, .CZ 0 7, .CZ 0 12, .CZ 0 15, .CZ 1 5, .CZ 1 6, .CZ 1 8, .CZ 1 9, .CZ 1 10, .CZ 1 12, .CZ 1 16, .CZ 2 3, .CZ 2 16, .CZ 3 8, .CZ 3 12, .CZ 3 13, .CZ 3 15, .CZ 4 5, .CZ 4 6, .CZ 4 8, .CZ 4 13, .CZ 4 16, .CZ 5 7, .CZ 5 16, .CZ 6 7, .CZ 6 10, .CZ 6 12, .CZ 7 15, .CZ 7 16, .CZ 8 12, .CZ 8 16, .CZ 9 10, .CZ 9 12, .CZ 9 16, .CZ 10 12, .CZ 10 124, .CZ 12 16, .CZ 14 15, .CZ 16 122, .CZ 1 17, .CZ 15 17, .CZ 1 22, .CZ 4 22, .CZ 6 22, .CZ 8 22, .CZ 9 22, .CZ 10 22, .CZ 11 22, .CZ 12 22, .CZ 22 124, .CZ 0 18, .CZ 2 18, .CZ 4 18, .CZ 5 18, .CZ 6 18, .CZ 8 18, .CZ 12 18, .CZ 15 18, .CZ 0 19, .CZ 1 19, .CZ 8 19, .CZ 10 19, .CZ 12 19, .CZ 13 19, .CZ 15 19, .CZ 1 20, .CZ 7 21, .CZ 15 21, .CZ 1 24, .CZ 8 24, .CZ 12 24, .CZ 13 24, .CZ 15 24, .CZ 0 25, .CZ 1 25, .CZ 5 25, .CZ 0 26, .CZ 1 26, .CZ 2 26, .CZ 8 26, .CZ 12 26, .CZ 13 26, .CZ 15 26, .CZ 1 28, .CZ 6 28, .CZ 12 28, .CZ 15 28, .CZ 1 34, .CZ 0 41, .CZ 1 41, .CZ 3 41, .CZ 5 41, .CZ 6 41, .CZ 9 41, .CZ 13 41, .CZ 15 41, .CZ 17 41, .CZ 22 41, .CZ 19 41, .CZ 20 41, .CZ 25 41, .CZ 26 41, .CZ 28 41, .CZ 34 41, .CZ 8 42, .CZ 4 33, .CZ 6 33, .CZ 8 33, .CZ 9 33, .CZ 12 33, .CZ 14 33, .CZ 15 33, .CZ 33 42, .CZ 11 70, .CZ 0 43, .CZ 5 43, .CZ 12 50, .CZ 2 51, .CZ 26 52, .CZ 10 57, .CZ 24 57, .CZ 10 59],
+  .measureX 77 [] [.Z 4, .Z 8, .Z 12, .Z 124, .CZ 0 2, .CZ 0 5, .CZ 0 6, .CZ 0 7, .CZ 1 2, .CZ 1 3, .CZ 1 4, .CZ 1 9, .CZ 1 10, .CZ 1 13, .CZ 1 15, .CZ 1 16, .CZ 2 4, .CZ 2 6, .CZ 3 5, .CZ 3 12, .CZ 4 7, .CZ 4 8, .CZ 4 10, .CZ 4 12, .CZ 4 16, .CZ 5 7, .CZ 6 7, .CZ 6 9, .CZ 6 12, .CZ 6 13, .CZ 6 15, .CZ 6 16, .CZ 7 16, .CZ 9 10, .CZ 9 16, .CZ 10 124, .CZ 1 17, .CZ 6 17, .CZ 2 18, .CZ 6 18, .CZ 7 18, .CZ 8 18, .CZ 10 18, .CZ 11 18, .CZ 18 124, .CZ 7 19, .CZ 0 20, .CZ 1 20, .CZ 7 20, .CZ 1 21, .CZ 6 21, .CZ 0 24, .CZ 1 24, .CZ 12 24, .CZ 1 25, .CZ 2 25, .CZ 5 25, .CZ 6 25, .CZ 5 26, .CZ 12 26, .CZ 6 28, .CZ 1 34, .CZ 6 34, .CZ 0 41, .CZ 1 41, .CZ 3 41, .CZ 5 41, .CZ 6 41, .CZ 9 41, .CZ 10 41, .CZ 12 41, .CZ 13 41, .CZ 15 41, .CZ 17 41, .CZ 19 41, .CZ 20 41, .CZ 25 41, .CZ 26 41, .CZ 28 41, .CZ 34 41, .CZ 0 42, .CZ 0 43, .CZ 5 43, .CZ 0 44, .CZ 1 50, .CZ 0 51, .CZ 2 51, .CZ 3 51, .CZ 16 51, .CZ 24 51, .CZ 25 51, .CZ 26 51, .CZ 42 51, .CZ 44 51, .CZ 26 52, .CZ 6 57, .CZ 21 57, .CZ 24 57, .CZ 7 59, .CZ 10 64, .CZ 0 58, .CZ 2 58, .CZ 6 58, .CZ 19 58, .CZ 25 58, .CZ 0 69, .CZ 4 69, .CZ 6 69, .CZ 19 69, .CZ 25 69, .CZ 2 76, .CZ 19 76, .CZ 20 76, .CZ 58 76, .CZ 69 76, .CZ 4 60, .CZ 6 60, .CZ 19 60, .CZ 25 60, .CZ 60 76, .CZ 6 78],
+  .measureX 27 [] [.Z 6, .Z 16, .CZ 0 1, .CZ 0 3, .CZ 0 6, .CZ 0 9, .CZ 0 10, .CZ 0 12, .CZ 0 13, .CZ 0 15, .CZ 1 2, .CZ 1 5, .CZ 1 7, .CZ 1 8, .CZ 1 10, .CZ 3 5, .CZ 3 8, .CZ 3 10, .CZ 4 7, .CZ 4 10, .CZ 5 6, .CZ 5 9, .CZ 5 12, .CZ 5 13, .CZ 5 15, .CZ 6 7, .CZ 6 8, .CZ 6 16, .CZ 7 10, .CZ 8 12, .CZ 8 13, .CZ 8 15, .CZ 9 10, .CZ 9 16, .CZ 10 12, .CZ 10 16, .CZ 0 17, .CZ 5 17, .CZ 8 17, .CZ 1 18, .CZ 5 18, .CZ 8 18, .CZ 0 19, .CZ 1 19, .CZ 5 19, .CZ 7 19, .CZ 8 19, .CZ 0 20, .CZ 1 20, .CZ 5 20, .CZ 8 20, .CZ 6 21, .CZ 10 21, .CZ 1 24, .CZ 10 24, .CZ 0 25, .CZ 5 25, .CZ 8 25, .CZ 10 25, .CZ 0 26, .CZ 1 26, .CZ 5 26, .CZ 8 26, .CZ 10 26, .CZ 0 28, .CZ 5 28, .CZ 8 28, .CZ 0 34, .CZ 5 34, .CZ 8 34, .CZ 10 41, .CZ 2 51, .CZ 26 52, .CZ 7 57, .CZ 10 57, .CZ 24 57, .CZ 7 59, .CZ 10 59],
+  .measureX 63 [] [.Z 5, .Z 16, .CZ 0 1, .CZ 0 16, .CZ 1 4, .CZ 1 5, .CZ 1 6, .CZ 1 7, .CZ 1 16, .CZ 2 4, .CZ 4 6, .CZ 4 7, .CZ 9 16, .CZ 11 16, .CZ 14 16, .CZ 16 122, .CZ 16 124, .CZ 1 18, .CZ 2 18, .CZ 7 18, .CZ 0 19, .CZ 1 19, .CZ 1 20, .CZ 1 24, .CZ 2 24, .CZ 1 25, .CZ 6 25, .CZ 1 28, .CZ 1 50, .CZ 16 51, .CZ 7 57, .CZ 7 59, .CZ 6 58, .CZ 19 58, .CZ 20 58, .CZ 4 69, .CZ 19 69, .CZ 24 69, .CZ 4 60, .CZ 18 60, .CZ 19 60, .CZ 24 60, .CZ 6 78],
+  .measureX 78 [] [.Z 1, .Z 4, .Z 5, .Z 6, .Z 7, .CZ 0 1, .CZ 0 2, .CZ 0 3, .CZ 1 2, .CZ 1 4, .CZ 1 16, .CZ 2 4, .CZ 2 7, .CZ 4 6, .CZ 4 16, .CZ 5 16, .CZ 6 16, .CZ 1 19, .CZ 7 19, .CZ 0 20, .CZ 1 20, .CZ 7 20, .CZ 1 21, .CZ 2 21, .CZ 6 21, .CZ 7 21, .CZ 0 24, .CZ 2 24, .CZ 0 25, .CZ 0 26, .CZ 1 26, .CZ 1 28, .CZ 0 42, .CZ 0 44, .CZ 1 50, .CZ 0 51, .CZ 2 51, .CZ 3 51, .CZ 16 51, .CZ 24 51, .CZ 25 51, .CZ 26 51, .CZ 42 51, .CZ 44 51, .CZ 26 52, .CZ 0 57, .CZ 24 57, .CZ 0 59, .CZ 0 58, .CZ 2 58, .CZ 7 58, .CZ 19 58, .CZ 20 58, .CZ 0 69, .CZ 4 69, .CZ 7 69, .CZ 21 69, .CZ 24 69, .CZ 4 60, .CZ 7 60, .CZ 18 60, .CZ 21 60, .CZ 24 60],
+  .measureX 23 [] [.Z 5, .Z 7, .CZ 1 4, .CZ 1 5, .CZ 1 7, .CZ 1 16, .CZ 2 4, .CZ 2 6, .CZ 2 7, .CZ 5 6, .CZ 6 7, .CZ 7 16, .CZ 11 16, .CZ 16 124, .CZ 4 18, .CZ 5 18, .CZ 11 18, .CZ 18 124, .CZ 2 19, .CZ 5 19, .CZ 1 20, .CZ 2 21, .CZ 7 21, .CZ 0 24, .CZ 5 24, .CZ 1 25, .CZ 2 25, .CZ 6 25, .CZ 1 28, .CZ 1 50, .CZ 16 51, .CZ 0 57, .CZ 6 57, .CZ 7 57, .CZ 21 57, .CZ 0 59, .CZ 7 58, .CZ 19 58, .CZ 25 58, .CZ 4 69, .CZ 6 69, .CZ 7 69, .CZ 21 69, .CZ 25 69, .CZ 2 76, .CZ 19 76, .CZ 20 76, .CZ 58 76, .CZ 69 76, .CZ 4 60, .CZ 6 60, .CZ 7 60, .CZ 21 60, .CZ 25 60, .CZ 60 76],
+  .measureX 60 [] [.Z 5, .CZ 0 2, .CZ 0 16, .CZ 1 3, .CZ 1 5, .CZ 1 16, .CZ 2 5, .CZ 3 5, .CZ 5 16, .CZ 1 18, .CZ 5 18, .CZ 1 19, .CZ 5 19, .CZ 0 20, .CZ 5 20, .CZ 0 24, .CZ 1 24, .CZ 0 25, .CZ 1 25, .CZ 1 26, .CZ 25 26, .CZ 1 28, .CZ 0 42, .CZ 1 42, .CZ 0 44, .CZ 1 44, .CZ 1 50, .CZ 0 51, .CZ 3 51, .CZ 16 51, .CZ 24 51, .CZ 25 51, .CZ 26 51, .CZ 42 51, .CZ 44 51, .CZ 0 57, .CZ 5 57, .CZ 0 59, .CZ 5 59, .CZ 0 58, .CZ 0 69, .CZ 5 69],
+  .measureX 76 [] [.Z 4, .Z 7, .CZ 0 1, .CZ 0 3, .CZ 1 3, .CZ 3 5, .CZ 4 7, .CZ 4 16, .CZ 6 7, .CZ 6 16, .CZ 7 18, .CZ 0 19, .CZ 7 19, .CZ 1 21, .CZ 7 21, .CZ 1 24, .CZ 1 25, .CZ 0 26, .CZ 25 26, .CZ 3 52, .CZ 21 57, .CZ 24 57, .CZ 7 59],
+  .measureX 69 [] [.Z 4, .Z 16, .CZ 1 2, .CZ 2 16, .CZ 6 16, .CZ 6 18, .CZ 1 24, .CZ 1 26, .CZ 2 51, .CZ 26 52, .CZ 24 57, .CZ 2 58],
+  .measureX 58 [] [.Z 1, .CZ 0 3, .CZ 1 5, .CZ 1 16, .CZ 3 5, .CZ 4 16, .CZ 5 16, .CZ 1 18, .CZ 0 26, .CZ 25 26, .CZ 1 28, .CZ 1 50, .CZ 16 51]
+]
+
+def enter1FBlock29 : Program := [
+  .measureX 64 [] [.Z 4, .CZ 1 7, .CZ 4 7, .CZ 4 16, .CZ 6 7, .CZ 0 18, .CZ 7 19, .CZ 6 21, .CZ 7 57, .CZ 7 59],
+  .measureX 59 [] [.Z 4, .CZ 4 16, .CZ 6 16, .CZ 6 18, .CZ 1 24, .CZ 24 57],
+  .measureX 57 [] [.Z 1, .CZ 1 2, .CZ 1 19, .CZ 1 20, .CZ 1 26, .CZ 2 51, .CZ 26 52],
+  .measureX 52 [] [.Z 1, .CZ 1 2, .CZ 1 19, .CZ 1 20, .CZ 2 51],
+  .measureX 51 [] [.Z 1, .CZ 1 28, .CZ 1 50],
+  .measureX 50 [] [.Z 6, .CZ 0 4, .CZ 0 8, .CZ 0 15, .CZ 1 8, .CZ 1 15, .CZ 1 16, .CZ 2 16, .CZ 3 8, .CZ 3 15, .CZ 4 6, .CZ 5 16, .CZ 6 16, .CZ 7 8, .CZ 7 15, .CZ 7 16, .CZ 8 10, .CZ 8 12, .CZ 8 13, .CZ 8 16, .CZ 9 15, .CZ 10 15, .CZ 10 16, .CZ 12 15, .CZ 12 16, .CZ 13 15, .CZ 13 16, .CZ 14 16, .CZ 15 16, .CZ 8 17, .CZ 15 17, .CZ 1 22, .CZ 10 22, .CZ 12 22, .CZ 22 124, .CZ 1 18, .CZ 2 18, .CZ 5 18, .CZ 10 18, .CZ 12 18, .CZ 8 19, .CZ 15 19, .CZ 8 20, .CZ 15 20, .CZ 8 21, .CZ 15 21, .CZ 8 26, .CZ 15 26, .CZ 4 28, .CZ 8 28, .CZ 15 28, .CZ 8 34, .CZ 15 34, .CZ 22 41, .CZ 22 42, .CZ 4 33, .CZ 6 33, .CZ 8 33, .CZ 9 33, .CZ 10 33, .CZ 12 33, .CZ 14 33, .CZ 33 42, .CZ 11 70, .CZ 12 70],
+  .measureX 49 [] [.Z 1, .Z 4, .Z 6, .Z 8, .Z 9, .Z 12, .Z 15, .CZ 0 12, .CZ 1 9, .CZ 3 12, .CZ 4 9, .CZ 4 12, .CZ 4 16, .CZ 6 9, .CZ 6 12, .CZ 7 12, .CZ 7 16, .CZ 8 16, .CZ 9 10, .CZ 9 12, .CZ 10 12, .CZ 12 13, .CZ 12 15, .CZ 13 15, .CZ 14 15, .CZ 12 17, .CZ 15 17, .CZ 0 18, .CZ 1 18, .CZ 6 18, .CZ 7 18, .CZ 12 19, .CZ 12 20, .CZ 12 21, .CZ 12 26, .CZ 12 28, .CZ 12 34, .CZ 9 41, .CZ 12 41, .CZ 12 70],
+  .measureX 44 [] [.Z 2, .Z 5, .Z 6, .Z 8, .Z 9, .Z 12, .Z 16, .CZ 1 9, .CZ 1 16, .CZ 2 16, .CZ 4 9, .CZ 5 16, .CZ 6 9, .CZ 6 16, .CZ 7 16, .CZ 8 16, .CZ 9 10, .CZ 9 12, .CZ 11 16, .CZ 12 16, .CZ 16 124, .CZ 1 18, .CZ 6 18, .CZ 12 18, .CZ 9 41],
+  .measureX 43 [] [.Z 4, .Z 7, .Z 16, .CZ 0 12, .CZ 3 12, .CZ 4 12, .CZ 4 16, .CZ 6 12, .CZ 6 16, .CZ 7 12, .CZ 7 16, .CZ 9 16, .CZ 12 13, .CZ 12 15, .CZ 12 16, .CZ 12 17, .CZ 6 18, .CZ 12 18, .CZ 12 19, .CZ 12 20, .CZ 12 21, .CZ 12 26, .CZ 12 28, .CZ 12 34, .CZ 12 41],
+  .measureX 70 [] [.CZ 14 16, .CZ 16 122, .CZ 4 22, .CZ 6 22, .CZ 8 22, .CZ 9 22, .CZ 10 22, .CZ 12 22, .CZ 22 42],
+  .measureX 33 [] [.CZ 8 16, .CZ 15 16, .CZ 1 22, .CZ 10 22, .CZ 11 22, .CZ 22 124, .CZ 22 41, .CZ 22 42],
+  .measureX 42 [] [.Z 4, .Z 6, .Z 8, .Z 9, .Z 12, .Z 16, .CZ 1 9, .CZ 4 9, .CZ 6 9, .CZ 7 16, .CZ 8 16, .CZ 9 10, .CZ 9 12, .CZ 0 18, .CZ 6 18, .CZ 7 18, .CZ 9 41],
+  .measureX 41 [] [.Z 1, .Z 4, .Z 6, .Z 8, .Z 9, .Z 124, .CZ 4 16, .CZ 7 16, .CZ 8 16, .CZ 10 12, .CZ 10 124, .CZ 12 16, .CZ 14 16, .CZ 16 122, .CZ 0 18, .CZ 6 18, .CZ 7 18, .CZ 12 18],
+  .X 34,
+  .measureX 34 [] [.Z 4, .Z 8, .Z 9, .Z 10, .Z 12, .Z 13, .Z 14, .Z 16, .CZ 4 16, .CZ 6 16, .CZ 8 16, .CZ 10 16, .CZ 12 16, .CZ 13 122, .CZ 2 18, .CZ 12 18],
+  .measureX 28 [] [.Z 0, .Z 4, .Z 6, .Z 16, .CZ 4 16, .CZ 6 16, .CZ 13 16, .CZ 0 18, .CZ 7 18],
+  .measureX 26 [] [.Z 1, .Z 3, .CZ 4 16, .CZ 9 16, .CZ 12 16, .CZ 14 16, .CZ 16 122, .CZ 1 18, .CZ 12 18],
+  .measureX 25 [] [.Z 5, .CZ 0 16, .CZ 5 16, .CZ 0 18, .CZ 7 18],
+  .measureX 24 [] [.Z 4, .CZ 4 16, .CZ 6 16, .CZ 6 18],
+  .measureX 21 [] [.Z 6, .Z 7, .CZ 7 16, .CZ 6 18],
+  .measureX 20 [] [.CZ 2 18, .CZ 6 18],
+  .measureX 19 [] [.CZ 1 18, .CZ 6 18],
+  .measureX 18 [] [.Z 16, .CZ 4 16, .CZ 9 16, .CZ 14 16, .CZ 16 122],
+  .measureX 22 [] [.Z 15, .CZ 13 15, .CZ 14 15, .CZ 15 17],
+  .measureX 17 [] [.Z 14, .Z 15, .CZ 13 16, .CZ 13 122]
+]
+
+def enter1F : Program := WSlimTree.joinL enter1FBlock0 [enter1FBlock1, enter1FBlock2, enter1FBlock3, enter1FBlock4, enter1FBlock5, enter1FBlock6, enter1FBlock7, enter1FBlock8, enter1FBlock9, enter1FBlock10, enter1FBlock11, enter1FBlock12, enter1FBlock13, enter1FBlock14, enter1FBlock15, enter1FBlock16, enter1FBlock17, enter1FBlock18, enter1FBlock19, enter1FBlock20, enter1FBlock21, enter1FBlock22, enter1FBlock23, enter1FBlock24, enter1FBlock25, enter1FBlock26, enter1FBlock27, enter1FBlock28, enter1FBlock29]
 
 -- enter1FB: T=39, M=36, slots=1406, dirty_ccx=0, len=801, source=raw_best(raw_best_enter1F.pkl)
 def enter1FBBlock0 : Program := [
@@ -36206,882 +36369,985 @@ def enter1FBBlock0 : Program := [
   .CCX 123 3 17,
   .CCX 4 17 18,
   .CX 18 17,
-  .CX 6 5,
-  .CCX 17 5 19,
-  .CX 6 5,
   .CX 10 8,
-  .CCX 17 8 20,
+  .CCX 17 8 19,
   .CX 10 8,
   .CX 11 8,
-  .CCX 17 8 21,
+  .CCX 17 8 20,
   .CX 11 8,
   .CX 18 17,
   .CX 17 8,
   .CX 18 8,
-  .CX 21 8,
-  .CCX 11 8 22,
-  .CX 21 8,
+  .CX 20 8,
+  .CCX 11 8 21,
+  .CX 20 8,
   .CX 18 8,
   .CX 17 8,
-  .CCX 12 22 23,
-  .CCX 23 15 24,
-  .CX 23 22,
-  .CCX 22 16 25,
-  .CX 23 22,
-  .CCX 25 3 26,
-  .CX 6 4
+  .CCX 12 21 22,
+  .CX 22 21,
+  .CCX 21 16 23,
+  .CX 22 21,
+  .CCX 23 3 24,
+  .CX 6 4,
+  .CX 8 4,
+  .CX 18 17,
+  .CX 23 17,
+  .CCX 4 17 25
 ]
 
 def enter1FBBlock1 : Program := [
-  .CX 8 4,
-  .CX 18 17,
-  .CX 25 17,
-  .CCX 4 17 27,
-  .CX 25 17,
+  .CX 23 17,
   .CX 18 17,
   .CX 8 4,
   .CX 6 4,
+  .CX 18 25,
+  .CX 17 6,
+  .CX 18 6,
+  .CCX 25 6 26,
+  .CX 18 6,
+  .CX 17 6,
+  .CX 18 25,
+  .CX 6 4,
+  .CX 7 4,
   .CX 18 17,
-  .CX 25 17,
-  .CCX 7 17 28,
-  .CX 25 17,
-  .CX 28 17,
-  .CX 9 3,
-  .CCX 17 3 33,
-  .CX 9 3,
-  .CX 28 17,
+  .CX 23 17,
+  .CCX 4 17 27,
+  .CX 23 17,
   .CX 18 17,
-  .CX 33 6,
-  .CCX 6 17 34,
-  .CX 33 6,
-  .CX 28 7,
-  .CCX 34 7 41,
-  .CX 28 7,
-  .CX 26 25,
-  .CX 33 25,
-  .CX 41 25,
-  .CX 9 3,
-  .CCX 25 3 42,
-  .CX 9 3
+  .CX 7 4,
+  .CX 6 4,
+  .CX 27 7,
+  .CCX 26 7 28,
+  .CX 27 7,
+  .CX 18 17,
+  .CX 22 17,
+  .CX 23 17,
+  .CX 28 17,
+  .CX 15 13,
+  .CCX 17 13 33,
+  .CX 15 13
 ]
 
 def enter1FBBlock2 : Program := [
-  .CX 41 25,
-  .CX 33 25,
-  .CX 26 25,
-  .CX 18 17,
+  .CX 28 17,
   .CX 23 17,
-  .CX 25 17,
-  .CX 41 17,
-  .CX 15 13,
-  .CCX 17 13 43,
-  .CX 15 13,
-  .CX 41 17,
-  .CX 25 17,
+  .CX 22 17,
   .CX 23 17,
-  .CX 25 17,
-  .CX 41 17,
-  .CX 5 0,
-  .CCX 17 0 44,
-  .CX 5 0,
+  .CX 28 17,
   .CX 8 6,
-  .CCX 17 6 49,
+  .CCX 17 6 34,
   .CX 8 6,
-  .CX 13 10,
-  .CCX 17 10 50,
-  .CX 13 10,
-  .CCX 17 14 51,
+  .CX 5 0,
+  .CX 10 0,
+  .CX 13 0,
+  .CCX 17 0 41,
+  .CX 13 0,
+  .CX 10 0,
+  .CX 5 0,
+  .CX 4 0,
+  .CX 5 0,
+  .CX 6 0,
+  .CX 14 0,
+  .CCX 17 0 42,
+  .CX 14 0,
+  .CX 6 0,
+  .CX 5 0,
+  .CX 4 0,
   .CX 1 0,
   .CX 2 0,
   .CX 4 0,
   .CX 9 0,
-  .CX 12 0
+  .CX 12 0,
+  .CX 15 0
 ]
 
 def enter1FBBlock3 : Program := [
-  .CX 15 0,
-  .CCX 17 0 52,
+  .CCX 17 0 43,
   .CX 15 0,
   .CX 12 0,
   .CX 9 0,
   .CX 4 0,
   .CX 2 0,
   .CX 1 0,
-  .CX 41 17,
-  .CX 25 17,
+  .CX 28 17,
+  .CX 23 17,
   .CX 18 17,
-  .CX 41 25,
+  .CX 28 23,
   .CX 4 0,
   .CX 5 0,
   .CX 6 0,
   .CX 12 0,
-  .CCX 25 0 57,
+  .CCX 23 0 44,
   .CX 12 0,
   .CX 6 0,
   .CX 5 0,
   .CX 4 0,
-  .CX 41 25,
+  .CX 28 23,
   .CX 17 13,
   .CX 18 13,
-  .CX 25 13,
-  .CX 41 13,
-  .CX 43 13,
-  .CCX 13 15 58,
-  .CX 43 13,
-  .CX 41 13
+  .CX 23 13,
+  .CX 28 13,
+  .CX 33 13,
+  .CCX 13 15 49,
+  .CX 33 13,
+  .CX 28 13,
+  .CX 23 13
 ]
 
 def enter1FBBlock4 : Program := [
-  .CX 25 13,
   .CX 18 13,
   .CX 17 13,
-  .CX 17 1,
-  .CX 18 1,
-  .CX 19 1,
-  .CX 20 1,
-  .CX 27 1,
-  .CX 44 1,
-  .CX 57 1,
-  .CX 121 0,
-  .CX 19 0,
-  .CX 21 0,
-  .CX 27 0,
-  .CX 28 0,
-  .CX 33 0,
-  .CX 42 0,
-  .CX 49 0,
+  .CX 15 12,
+  .CX 43 12,
+  .CX 28 22,
+  .CCX 12 22 50,
+  .CX 28 22,
+  .CX 43 12,
+  .CX 15 12,
+  .CX 4 0,
+  .CX 5 0,
+  .CX 6 0,
   .CX 50 0,
-  .CX 51 0,
-  .CX 52 0,
-  .CX 57 0,
-  .CCX 1 0 59,
-  .CX 57 0,
-  .CX 52 0,
-  .CX 51 0,
+  .CX 18 17,
+  .CX 23 17,
+  .CX 28 17,
+  .CCX 0 17 51,
+  .CX 28 17,
+  .CX 23 17,
+  .CX 18 17,
   .CX 50 0,
-  .CX 49 0,
-  .CX 42 0,
-  .CX 33 0
+  .CX 6 0,
+  .CX 5 0,
+  .CX 4 0,
+  .CX 49 8,
+  .CX 51 8,
+  .CX 18 17,
+  .CX 22 17,
+  .CCX 8 17 52,
+  .CX 22 17
 ]
 
 def enter1FBBlock5 : Program := [
-  .CX 28 0,
-  .CX 27 0,
-  .CX 21 0,
-  .CX 19 0,
-  .CX 121 0,
-  .CX 57 1,
-  .CX 44 1,
-  .CX 27 1,
-  .CX 20 1,
-  .CX 19 1,
-  .CX 18 1,
-  .CX 17 1,
-  .CX 18 2,
-  .CX 19 2,
-  .CX 21 2,
-  .CX 25 2,
-  .CX 27 2,
-  .CX 44 2,
-  .CX 57 2,
-  .CX 17 1,
-  .CX 19 1,
-  .CX 20 1,
-  .CX 26 1,
-  .CX 27 1,
-  .CX 33 1,
-  .CX 42 1,
-  .CX 44 1,
-  .CX 57 1,
-  .CX 59 1,
-  .CCX 2 1 60
+  .CX 18 17,
+  .CX 51 8,
+  .CX 49 8,
+  .CX 11 9,
+  .CX 20 9,
+  .CX 25 9,
+  .CX 27 9,
+  .CX 28 9,
+  .CX 50 9,
+  .CX 18 17,
+  .CX 23 17,
+  .CX 24 17,
+  .CX 25 17,
+  .CX 27 17,
+  .CX 44 17,
+  .CX 50 17,
+  .CX 51 17,
+  .CX 52 17,
+  .CCX 9 17 57,
+  .CX 52 17,
+  .CX 51 17,
+  .CX 50 17,
+  .CX 44 17,
+  .CX 27 17,
+  .CX 25 17,
+  .CX 24 17,
+  .CX 23 17,
+  .CX 18 17,
+  .CX 50 9,
+  .CX 28 9
 ]
 
 def enter1FBBlock6 : Program := [
-  .CX 59 1,
-  .CX 57 1,
-  .CX 44 1,
-  .CX 42 1,
-  .CX 33 1,
-  .CX 27 1,
-  .CX 26 1,
-  .CX 20 1,
+  .CX 27 9,
+  .CX 25 9,
+  .CX 20 9,
+  .CX 11 9,
+  .CX 1 0,
+  .CX 121 0,
+  .CX 20 0,
+  .CX 24 0,
+  .CX 25 0,
+  .CX 27 0,
+  .CX 34 0,
+  .CX 41 0,
+  .CX 42 0,
+  .CX 43 0,
+  .CX 51 0,
   .CX 19 1,
-  .CX 17 1,
-  .CX 57 2,
-  .CX 44 2,
-  .CX 27 2,
-  .CX 25 2,
-  .CX 21 2,
-  .CX 19 2,
-  .CX 18 2,
-  .CX 2 1,
-  .CX 17 1,
-  .CX 19 1,
-  .CX 20 1,
-  .CX 26 1,
-  .CX 27 1,
-  .CX 33 1,
-  .CX 42 1,
+  .CX 23 1,
   .CX 44 1,
-  .CX 57 1,
-  .CX 59 1,
-  .CX 60 1,
-  .CX 19 5
+  .CX 50 1,
+  .CX 51 1,
+  .CX 52 1,
+  .CCX 0 1 58,
+  .CX 52 1,
+  .CX 51 1,
+  .CX 50 1,
+  .CX 44 1,
+  .CX 23 1,
+  .CX 19 1,
+  .CX 51 0,
+  .CX 43 0
 ]
 
 def enter1FBBlock7 : Program := [
-  .CCX 1 5 63,
-  .CX 19 5,
-  .CX 60 1,
-  .CX 59 1,
-  .CX 57 1,
-  .CX 44 1,
-  .CX 42 1,
-  .CX 33 1,
-  .CX 27 1,
-  .CX 26 1,
-  .CX 20 1,
-  .CX 19 1,
-  .CX 17 1,
+  .CX 42 0,
+  .CX 41 0,
+  .CX 34 0,
+  .CX 27 0,
+  .CX 25 0,
+  .CX 24 0,
+  .CX 20 0,
+  .CX 121 0,
+  .CX 1 0,
+  .CX 18 19,
+  .CX 20 19,
+  .CX 23 19,
+  .CX 58 19,
   .CX 2 1,
-  .CX 6 5,
-  .CX 18 5,
-  .CX 25 5,
-  .CX 26 5,
-  .CX 33 5,
-  .CX 42 5,
-  .CX 2 1,
-  .CX 6 1,
-  .CX 19 1,
+  .CX 18 1,
   .CX 20 1,
-  .CX 25 1,
-  .CX 27 1,
   .CX 44 1,
-  .CX 57 1,
-  .CX 59 1,
-  .CX 60 1
+  .CX 50 1,
+  .CX 51 1,
+  .CX 52 1,
+  .CCX 19 1 59,
+  .CX 52 1,
+  .CX 51 1,
+  .CX 50 1,
+  .CX 44 1,
+  .CX 20 1,
+  .CX 18 1,
+  .CX 2 1,
+  .CX 58 19,
+  .CX 23 19
 ]
 
 def enter1FBBlock8 : Program := [
-  .CX 63 1,
-  .CCX 5 1 64,
-  .CX 63 1,
-  .CX 60 1,
-  .CX 59 1,
-  .CX 57 1,
-  .CX 44 1,
-  .CX 27 1,
-  .CX 25 1,
-  .CX 20 1,
-  .CX 19 1,
-  .CX 6 1,
-  .CX 2 1,
-  .CX 42 5,
-  .CX 33 5,
-  .CX 26 5,
-  .CX 25 5,
-  .CX 18 5,
-  .CX 6 5,
-  .CX 2 1,
+  .CX 20 19,
+  .CX 18 19,
   .CX 5 1,
-  .CX 17 1,
-  .CX 18 1,
-  .CX 27 1,
-  .CX 20 17,
-  .CX 25 17,
-  .CX 26 17,
-  .CX 33 17,
-  .CX 41 17,
-  .CX 42 17
+  .CX 44 1,
+  .CX 51 1,
+  .CX 5 2,
+  .CX 19 2,
+  .CX 23 2,
+  .CX 50 2,
+  .CX 52 2,
+  .CX 58 2,
+  .CX 59 2,
+  .CCX 1 2 60,
+  .CX 59 2,
+  .CX 58 2,
+  .CX 52 2,
+  .CX 50 2,
+  .CX 23 2,
+  .CX 19 2,
+  .CX 5 2,
+  .CX 51 1,
+  .CX 44 1,
+  .CX 5 1,
+  .CX 2 1,
+  .CX 19 1,
+  .CX 23 1,
+  .CX 44 1,
+  .CX 50 1,
+  .CX 51 1,
+  .CX 52 1
 ]
 
 def enter1FBBlock9 : Program := [
-  .CX 44 17,
-  .CX 57 17,
-  .CX 59 17,
-  .CX 60 17,
-  .CX 63 17,
-  .CX 64 17,
-  .CCX 1 17 69,
-  .CX 64 17,
-  .CX 63 17,
-  .CX 60 17,
-  .CX 59 17,
-  .CX 57 17,
-  .CX 44 17,
-  .CX 42 17,
-  .CX 41 17,
-  .CX 33 17,
-  .CX 26 17,
-  .CX 25 17,
-  .CX 20 17,
-  .CX 27 1,
-  .CX 18 1,
-  .CX 17 1,
-  .CX 8 1,
-  .CX 11 1,
-  .CX 17 1,
-  .CX 18 1,
-  .CX 21 1,
-  .CX 27 1,
-  .CX 69 1,
-  .CX 26 21
+  .CX 58 1,
+  .CX 59 1,
+  .CX 60 1,
+  .CX 6 5,
+  .CCX 1 5 63,
+  .CX 6 5,
+  .CX 60 1,
+  .CX 59 1,
+  .CX 58 1,
+  .CX 52 1,
+  .CX 51 1,
+  .CX 50 1,
+  .CX 44 1,
+  .CX 23 1,
+  .CX 19 1,
+  .CX 2 1,
+  .CX 1 6,
+  .CX 2 6,
+  .CX 5 6,
+  .CX 19 6,
+  .CX 28 6,
+  .CX 44 6,
+  .CX 50 6,
+  .CX 51 6,
+  .CX 52 6,
+  .CX 58 6,
+  .CX 59 6,
+  .CX 60 6,
+  .CX 63 6,
+  .CX 2 1
 ]
 
 def enter1FBBlock10 : Program := [
-  .CX 27 21,
-  .CX 33 21,
-  .CX 41 21,
-  .CX 69 21,
-  .CCX 1 21 70,
-  .CX 69 21,
-  .CX 41 21,
-  .CX 33 21,
-  .CX 27 21,
-  .CX 26 21,
-  .CX 69 1,
-  .CX 27 1,
-  .CX 21 1,
+  .CX 5 1,
+  .CX 17 1,
+  .CX 18 1,
+  .CX 25 1,
+  .CCX 6 1 64,
+  .CX 25 1,
   .CX 18 1,
   .CX 17 1,
-  .CX 11 1,
-  .CX 8 1,
   .CX 5 1,
   .CX 2 1,
-  .CX 12 11,
-  .CX 14 11,
-  .CX 15 11,
-  .CX 44 11,
-  .CX 70 23,
-  .CCX 11 23 75,
-  .CX 70 23,
-  .CX 44 11,
-  .CX 15 11,
-  .CX 14 11,
-  .CX 12 11
+  .CX 63 6,
+  .CX 60 6,
+  .CX 59 6,
+  .CX 58 6,
+  .CX 52 6,
+  .CX 51 6,
+  .CX 50 6,
+  .CX 44 6,
+  .CX 28 6,
+  .CX 19 6,
+  .CX 5 6,
+  .CX 2 6,
+  .CX 1 6,
+  .CX 11 8,
+  .CX 20 8,
+  .CX 52 8,
+  .CX 64 8,
+  .CX 2 1,
+  .CX 5 1,
+  .CX 23 1
 ]
 
 def enter1FBBlock11 : Program := [
-  .CX 9 8,
-  .CX 10 8,
-  .CX 17 8,
-  .CX 18 8,
+  .CX 25 1,
+  .CX 27 1,
+  .CX 28 1,
+  .CX 50 1,
+  .CX 52 1,
+  .CX 57 1,
+  .CX 64 1,
+  .CCX 8 1 69,
+  .CX 64 1,
+  .CX 57 1,
+  .CX 52 1,
+  .CX 50 1,
+  .CX 28 1,
+  .CX 27 1,
+  .CX 25 1,
+  .CX 23 1,
+  .CX 5 1,
+  .CX 2 1,
+  .CX 64 8,
+  .CX 52 8,
   .CX 20 8,
-  .CX 23 8,
-  .CX 24 8,
-  .CX 26 8,
-  .CX 28 8,
-  .CX 41 8,
-  .CX 42 8,
-  .CX 75 8,
-  .CX 11 9,
-  .CX 19 9,
-  .CX 21 9,
-  .CX 23 9,
-  .CX 24 9,
-  .CX 26 9,
-  .CX 27 9,
-  .CX 41 9,
-  .CX 42 9,
-  .CX 44 9,
-  .CX 57 9,
-  .CCX 8 9 76,
-  .CX 57 9,
-  .CX 44 9,
-  .CX 42 9,
-  .CX 41 9,
-  .CX 27 9,
-  .CX 26 9
+  .CX 11 8,
+  .CX 69 22,
+  .CX 11 8,
+  .CX 12 8,
+  .CX 14 8,
+  .CX 15 8,
+  .CX 44 8,
+  .CCX 22 8 70,
+  .CX 44 8
 ]
 
 def enter1FBBlock12 : Program := [
+  .CX 15 8,
+  .CX 14 8,
+  .CX 12 8,
+  .CX 11 8,
+  .CX 69 22,
+  .CX 10 8,
+  .CX 11 8,
+  .CX 19 8,
+  .CX 20 8,
+  .CX 22 8,
+  .CX 25 8,
+  .CX 27 8,
+  .CX 69 8,
+  .CX 70 8,
+  .CX 11 9,
+  .CX 20 9,
+  .CX 23 9,
+  .CX 24 9,
+  .CX 25 9,
+  .CX 27 9,
+  .CX 28 9,
+  .CX 50 9,
+  .CCX 8 9 75,
+  .CX 50 9,
+  .CX 28 9,
+  .CX 27 9,
+  .CX 25 9,
   .CX 24 9,
   .CX 23 9,
-  .CX 21 9,
-  .CX 19 9,
-  .CX 11 9,
-  .CX 75 8,
-  .CX 42 8,
-  .CX 41 8,
-  .CX 28 8,
-  .CX 26 8,
-  .CX 24 8,
-  .CX 23 8,
-  .CX 20 8,
-  .CX 18 8,
-  .CX 17 8,
-  .CX 10 8,
-  .CX 9 8,
-  .CX 18 17,
-  .CX 23 17,
-  .CX 25 17,
-  .CX 41 17,
-  .CX 58 17,
-  .CX 70 17,
-  .CX 75 17,
-  .CX 23 14,
-  .CCX 17 14 77,
-  .CX 23 14,
-  .CX 75 17,
-  .CX 70 17,
-  .CX 58 17
+  .CX 20 9
 ]
 
 def enter1FBBlock13 : Program := [
-  .CX 41 17,
-  .CX 25 17,
-  .CX 23 17,
-  .CX 18 17,
-  .CX 9 8,
+  .CX 11 9,
+  .CX 70 8,
+  .CX 69 8,
+  .CX 27 8,
+  .CX 25 8,
+  .CX 22 8,
   .CX 20 8,
-  .CX 23 8,
+  .CX 19 8,
+  .CX 11 8,
+  .CX 10 8,
+  .CX 23 9,
+  .CX 28 9,
+  .CX 10 8,
+  .CX 11 8,
+  .CX 19 8,
+  .CX 20 8,
+  .CX 22 8,
   .CX 24 8,
-  .CX 26 8,
-  .CX 41 8,
-  .CX 42 8,
+  .CX 25 8,
+  .CX 27 8,
+  .CX 57 8,
+  .CX 70 8,
   .CX 75 8,
-  .CX 76 8,
-  .CX 25 9,
-  .CCX 8 9 78,
-  .CX 25 9,
-  .CX 10 9,
-  .CX 16 9,
-  .CX 33 9,
-  .CX 41 9,
-  .CCX 8 9 83,
-  .CX 41 9,
-  .CX 33 9,
-  .CX 16 9,
-  .CX 10 9,
-  .CX 76 8,
+  .CCX 9 8 76,
   .CX 75 8,
-  .CX 42 8,
-  .CX 41 8,
-  .CX 26 8
+  .CX 70 8,
+  .CX 57 8,
+  .CX 27 8,
+  .CX 25 8,
+  .CX 24 8
 ]
 
 def enter1FBBlock14 : Program := [
-  .CX 24 8,
-  .CX 23 8,
-  .CX 20 8,
-  .CX 9 8,
-  .CX 8 10,
-  .CX 11 10,
-  .CX 16 10,
-  .CX 21 10,
-  .CX 25 10,
-  .CX 28 10,
-  .CX 33 10,
-  .CX 75 10,
-  .CX 78 10,
-  .CX 83 10,
-  .CX 11 8,
-  .CX 12 8,
-  .CX 19 8,
-  .CX 20 8,
-  .CX 21 8,
   .CX 22 8,
-  .CX 24 8,
-  .CX 26 8,
-  .CX 27 8,
-  .CX 42 8,
-  .CX 43 8,
-  .CX 49 8,
-  .CX 50 8,
-  .CX 52 8,
-  .CX 57 8,
-  .CX 69 8
+  .CX 20 8,
+  .CX 19 8,
+  .CX 11 8,
+  .CX 10 8,
+  .CX 28 9,
+  .CX 23 9,
+  .CX 10 8,
+  .CX 11 8,
+  .CX 16 8,
+  .CX 17 8,
+  .CX 18 8,
+  .CX 20 8,
+  .CX 22 8,
+  .CX 23 8,
+  .CX 28 8,
+  .CX 69 8,
+  .CX 70 8,
+  .CX 75 8,
+  .CX 10 9,
+  .CX 16 9,
+  .CX 17 9,
+  .CX 18 9,
+  .CX 21 9,
+  .CX 22 9,
+  .CX 25 9,
+  .CX 27 9,
+  .CX 44 9,
+  .CX 50 9,
+  .CX 51 9
 ]
 
 def enter1FBBlock15 : Program := [
+  .CX 52 9,
+  .CCX 8 9 77,
+  .CX 52 9,
+  .CX 51 9,
+  .CX 50 9,
+  .CX 44 9,
+  .CX 27 9,
+  .CX 25 9,
+  .CX 22 9,
+  .CX 21 9,
+  .CX 18 9,
+  .CX 17 9,
+  .CX 16 9,
+  .CX 10 9,
   .CX 75 8,
-  .CCX 10 8 84,
-  .CX 75 8,
+  .CX 70 8,
   .CX 69 8,
-  .CX 57 8,
-  .CX 52 8,
-  .CX 50 8,
-  .CX 49 8,
-  .CX 43 8,
-  .CX 42 8,
-  .CX 27 8,
-  .CX 26 8,
-  .CX 24 8,
+  .CX 28 8,
+  .CX 23 8,
   .CX 22 8,
-  .CX 21 8,
   .CX 20 8,
-  .CX 19 8,
-  .CX 12 8,
+  .CX 18 8,
+  .CX 17 8,
+  .CX 16 8,
   .CX 11 8,
-  .CX 83 10,
-  .CX 78 10,
-  .CX 75 10,
-  .CX 33 10,
-  .CX 28 10,
-  .CX 25 10,
-  .CX 21 10,
-  .CX 16 10,
-  .CX 11 10,
-  .CX 8 10,
-  .CX 34 9
+  .CX 10 8,
+  .CX 18 17,
+  .CX 23 17,
+  .CX 28 17,
+  .CX 49 17
 ]
 
 def enter1FBBlock16 : Program := [
-  .CX 9 34,
-  .CX 34 9,
-  .CX 78 9,
-  .CX 9 78,
-  .CX 78 9,
-  .CX 12 9,
-  .CX 9 12,
-  .CX 12 9,
-  .CX 123 9,
-  .CX 9 123,
-  .CX 123 9,
-  .CX 64 9,
-  .CX 9 64,
-  .CX 64 9,
-  .CX 84 9,
-  .CX 9 84,
-  .CX 84 9,
-  .CX 11 9,
-  .CX 9 11,
-  .CX 11 9,
-  .CX 28 9,
-  .CX 9 28,
-  .CX 28 9,
-  .CX 10 9,
-  .CX 9 10,
-  .CX 10 9,
-  .CX 75 4,
-  .CX 4 75,
-  .CX 75 4,
-  .CX 42 4
+  .CX 70 17,
+  .CX 22 14,
+  .CCX 17 14 78,
+  .CX 22 14,
+  .CX 70 17,
+  .CX 49 17,
+  .CX 28 17,
+  .CX 23 17,
+  .CX 18 17,
+  .CX 11 8,
+  .CX 16 8,
+  .CX 17 8,
+  .CX 18 8,
+  .CX 19 8,
+  .CX 20 8,
+  .CX 22 8,
+  .CX 28 8,
+  .CX 44 8,
+  .CX 50 8,
+  .CX 51 8,
+  .CX 52 8,
+  .CX 69 8,
+  .CX 70 8,
+  .CX 76 8,
+  .CX 77 8,
+  .CX 2 1,
+  .CX 5 1,
+  .CX 12 1,
+  .CX 16 1,
+  .CX 23 1
 ]
 
 def enter1FBBlock17 : Program := [
-  .CX 4 42,
-  .CX 42 4,
-  .CX 25 4,
-  .CX 4 25,
-  .CX 25 4,
-  .CX 16 4,
-  .CX 4 16,
-  .CX 16 4,
-  .CX 83 4,
-  .CX 4 83,
-  .CX 83 4,
-  .CX 27 4,
-  .CX 4 27,
-  .CX 27 4,
-  .CX 69 1,
-  .CX 1 69,
-  .CX 69 1,
+  .CX 25 1,
+  .CX 28 1,
   .CX 33 1,
-  .CX 1 33,
+  .CX 34 1,
+  .CX 41 1,
+  .CX 43 1,
+  .CX 52 1,
+  .CX 64 1,
+  .CX 69 1,
+  .CX 77 1,
+  .CCX 8 1 83,
+  .CX 77 1,
+  .CX 69 1,
+  .CX 64 1,
+  .CX 52 1,
+  .CX 43 1,
+  .CX 41 1,
+  .CX 34 1,
   .CX 33 1,
-  .CX 41 1,
-  .CX 1 41,
-  .CX 41 1,
-  .CX 24 1,
-  .CX 1 24,
-  .CX 24 1,
-  .CX 13 1,
-  .CX 1 13,
-  .CX 13 1,
-  .CX 121 1
+  .CX 28 1,
+  .CX 25 1,
+  .CX 23 1,
+  .CX 16 1,
+  .CX 12 1,
+  .CX 5 1,
+  .CX 2 1,
+  .CX 77 8,
+  .CX 76 8,
+  .CX 70 8,
+  .CX 69 8
 ]
 
 def enter1FBBlock18 : Program := [
-  .CX 1 121,
-  .CX 121 1,
-  .CX 59 1,
-  .CX 1 59,
-  .CX 59 1,
-  .CX 76 1,
-  .CX 1 76,
-  .CX 76 1,
-  .CX 8 1,
-  .CX 1 8,
-  .CX 8 1,
-  .CX 52 1,
-  .CX 1 52,
-  .CX 52 1,
-  .CX 5 1,
-  .CX 1 5,
-  .CX 5 1,
-  .CX 17 1,
-  .CX 1 17,
-  .CX 17 1,
-  .CX 22 1,
-  .CX 1 22,
-  .CX 22 1,
-  .CX 50 1,
-  .CX 1 50,
-  .CX 50 1,
-  .CX 77 1,
-  .CX 1 77,
-  .CX 77 1,
-  .CX 57 1
+  .CX 52 8,
+  .CX 51 8,
+  .CX 50 8,
+  .CX 44 8,
+  .CX 28 8,
+  .CX 22 8,
+  .CX 20 8,
+  .CX 19 8,
+  .CX 18 8,
+  .CX 17 8,
+  .CX 16 8,
+  .CX 11 8,
+  .CX 59 18,
+  .CX 18 59,
+  .CX 59 18,
+  .CX 69 18,
+  .CX 18 69,
+  .CX 69 18,
+  .CX 121 13,
+  .CX 13 121,
+  .CX 121 13,
+  .CX 51 13,
+  .CX 13 51,
+  .CX 51 13,
+  .CX 57 1,
+  .CX 1 57,
+  .CX 57 1,
+  .CX 43 1,
+  .CX 1 43,
+  .CX 43 1
 ]
 
 def enter1FBBlock19 : Program := [
-  .CX 1 57,
-  .CX 57 1,
-  .CX 11 123,
-  .CX 10 11,
-  .CX 10 7,
-  .CX 10 5,
-  .CX 9 123,
-  .CX 9 11,
-  .CX 9 10,
-  .CX 27 11,
-  .CX 27 10,
-  .CX 27 9,
-  .CX 8 123,
-  .CX 8 9,
-  .CX 12 123,
-  .CX 12 10,
-  .CX 12 9,
-  .CX 12 8,
-  .CX 28 12,
-  .CX 28 11,
-  .CX 28 10,
-  .CX 28 8,
-  .CX 52 28,
-  .CX 52 11,
-  .CX 52 10,
-  .CX 57 52,
-  .CX 57 121,
-  .CX 57 14,
-  .CX 42 28,
-  .CX 42 121
+  .CX 5 1,
+  .CX 1 5,
+  .CX 5 1,
+  .CX 25 1,
+  .CX 1 25,
+  .CX 25 1,
+  .CX 6 1,
+  .CX 1 6,
+  .CX 6 1,
+  .CX 64 1,
+  .CX 1 64,
+  .CX 64 1,
+  .CX 44 1,
+  .CX 1 44,
+  .CX 44 1,
+  .CX 7 1,
+  .CX 1 7,
+  .CX 7 1,
+  .CX 21 1,
+  .CX 1 21,
+  .CX 21 1,
+  .CX 49 1,
+  .CX 1 49,
+  .CX 49 1,
+  .CX 15 1,
+  .CX 1 15,
+  .CX 15 1,
+  .CX 83 1,
+  .CX 1 83,
+  .CX 83 1
 ]
 
 def enter1FBBlock20 : Program := [
-  .CX 42 11,
-  .CX 42 10,
-  .CX 33 123,
-  .CX 25 8,
-  .CX 25 7,
-  .CX 7 25,
-  .CX 1 123,
-  .CX 1 12,
-  .CX 1 7,
-  .CX 1 5,
-  .CX 1 2,
-  .CX 5 123,
-  .CX 77 123,
-  .CX 77 8,
-  .CX 77 5,
-  .CX 41 123,
-  .CX 41 10,
-  .CX 41 9,
-  .CX 41 8,
-  .CX 41 7,
-  .CX 34 50,
-  .CX 34 42,
-  .CX 34 41,
-  .CX 34 123,
-  .CX 34 8,
-  .CX 6 50,
-  .CX 6 42,
-  .CX 6 41,
-  .CX 6 34,
-  .CX 6 33
+  .CX 11 1,
+  .CX 1 11,
+  .CX 11 1,
+  .CX 9 1,
+  .CX 1 9,
+  .CX 9 1,
+  .CX 42 1,
+  .CX 1 42,
+  .CX 42 1,
+  .CX 50 1,
+  .CX 1 50,
+  .CX 50 1,
+  .CX 28 0,
+  .CX 0 28,
+  .CX 28 0,
+  .CX 24 0,
+  .CX 0 24,
+  .CX 24 0,
+  .CX 26 0,
+  .CX 0 26,
+  .CX 26 0,
+  .CX 76 0,
+  .CX 0 76,
+  .CX 76 0,
+  .CX 10 0,
+  .CX 0 10,
+  .CX 10 0,
+  .CX 41 0,
+  .CX 0 41,
+  .CX 41 0
 ]
 
 def enter1FBBlock21 : Program := [
-  .CX 4 12,
-  .CX 4 7,
-  .CX 4 6,
-  .CX 4 5,
-  .CX 4 2,
-  .CX 4 1,
-  .CX 13 123,
-  .CX 13 121,
-  .CX 13 12,
-  .CX 13 8,
-  .CX 16 15,
-  .CX 16 13,
-  .CX 16 10,
-  .CX 16 9,
-  .CX 16 7,
-  .CX 16 6,
-  .CX 16 5,
-  .CX 16 4,
-  .CX 16 2,
-  .CX 16 1,
-  .CX 26 34,
-  .CX 26 12,
-  .CX 26 8,
-  .CX 26 7,
-  .CX 26 5,
-  .CX 26 3,
-  .CX 24 26,
-  .CX 24 123,
-  .CX 24 16,
-  .CX 24 15
+  .CX 8 0,
+  .CX 0 8,
+  .CX 8 0,
+  .CX 34 0,
+  .CX 0 34,
+  .CX 34 0,
+  .CX 4 0,
+  .CX 0 4,
+  .CX 4 0,
+  .CX 78 0,
+  .CX 0 78,
+  .CX 78 0,
+  .CX 17 0,
+  .CX 0 17,
+  .CX 17 0,
+  .CX 16 0,
+  .CX 0 16,
+  .CX 16 0,
+  .CX 12 0,
+  .CX 0 12,
+  .CX 12 0,
+  .CX 123 0,
+  .CX 0 123,
+  .CX 123 0,
+  .CX 52 0,
+  .CX 0 52,
+  .CX 52 0,
+  .CX 0 34,
+  .CX 0 13,
+  .CX 0 10
 ]
 
 def enter1FBBlock22 : Program := [
+  .CX 0 7,
+  .CX 0 1,
+  .CX 1 123,
+  .CX 1 13,
+  .CX 1 12,
+  .CX 1 10,
+  .CX 1 9,
+  .CX 1 8,
+  .CX 1 7,
+  .CX 1 2,
+  .CX 13 121,
+  .CX 13 8,
+  .CX 13 7,
+  .CX 13 5,
+  .CX 13 0,
+  .CX 7 34,
+  .CX 7 12,
+  .CX 7 9,
+  .CX 7 8,
+  .CX 7 2,
+  .CX 7 1,
+  .CX 12 10,
+  .CX 12 8,
+  .CX 12 5,
+  .CX 10 34,
+  .CX 10 9,
+  .CX 10 8,
+  .CX 10 5,
+  .CX 9 34,
+  .CX 9 123
+]
+
+def enter1FBBlock23 : Program := [
+  .CX 9 12,
+  .CX 34 123,
+  .CX 34 10,
+  .CX 11 123,
+  .CX 17 34,
+  .CX 17 121,
+  .CX 17 14,
+  .CX 18 10,
+  .CX 44 123,
+  .CX 43 123,
+  .CX 43 9,
+  .CX 43 8,
+  .CX 43 5,
+  .CX 15 13,
+  .CX 8 5,
+  .CX 5 123,
+  .CX 28 0,
+  .CX 50 28,
+  .CX 50 121,
+  .CX 50 13,
+  .CX 50 5,
+  .CX 4 123,
+  .CX 4 7,
+  .CX 4 5,
+  .CX 6 123,
+  .CX 6 7,
+  .CX 6 4,
+  .CX 6 0,
+  .CX 42 49,
+  .CX 42 44
+]
+
+def enter1FBBlock24 : Program := [
+  .CX 42 41,
+  .CX 42 34,
+  .CX 42 123,
+  .CX 42 9,
+  .CX 26 42,
+  .CX 26 123,
+  .CX 26 12,
+  .CX 26 9,
+  .CX 26 8,
+  .CX 26 5,
+  .CX 26 3,
+  .CX 57 69,
+  .CX 57 52,
+  .CX 57 51,
+  .CX 57 49,
+  .CX 57 44,
+  .CX 57 41,
+  .CX 57 26,
+  .CX 57 1,
+  .CX 16 57,
+  .CX 16 26,
+  .CX 16 18,
+  .CX 16 123,
+  .CX 16 121,
+  .CX 16 15,
+  .CX 16 13,
+  .CX 16 12,
+  .CX 16 10,
+  .CX 16 9,
+  .CX 16 8
+]
+
+def enter1FBBlock25 : Program := [
+  .CX 16 7,
+  .CX 16 3,
+  .CX 16 2,
+  .CX 16 1,
+  .CX 16 0,
+  .CX 3 26,
+  .CX 24 123,
+  .CX 24 121,
+  .CX 24 16,
+  .CX 24 15,
   .CX 24 13,
-  .CX 24 12,
+  .CX 24 10,
+  .CX 24 9,
+  .CX 24 7,
   .CX 24 6,
   .CX 24 4,
   .CX 24 3,
   .CX 24 2,
   .CX 24 1,
-  .CX 83 123,
-  .CX 83 12,
-  .CX 83 10,
-  .CX 83 9,
-  .CX 83 8,
-  .CX 3 26,
-  .CX 69 84,
-  .CX 69 83,
-  .CX 69 78,
-  .CX 69 77,
-  .CX 69 76,
-  .CX 69 64,
-  .CX 69 59,
-  .CX 69 50,
-  .CX 69 42,
-  .CX 69 41,
-  .CX 69 26,
-  .CX 69 1,
-  .CX 22 69,
-  .CX 22 123,
-  .CX 22 16,
-  .CX 22 15,
-  .CX 22 13
-]
-
-def enter1FBBlock23 : Program := [
-  .CX 22 11,
-  .CX 22 8,
-  .CX 22 7,
-  .CX 22 5,
-  .CX 22 3,
-  .CX 14 57,
-  .CX 14 52,
-  .CX 15 121,
-  .CX 17 5,
-  .CX 75 84,
-  .CX 75 52,
-  .CX 75 50,
-  .CX 75 34,
-  .CX 75 27,
-  .CX 75 25,
-  .CX 75 24,
-  .CX 75 4,
-  .CX 70 22,
-  .CX 70 123,
-  .CX 70 121,
-  .CX 58 15,
-  .CX 58 13,
-  .CX 51 121,
-  .CX 51 13,
-  .CX 51 5,
-  .CX 49 123,
-  .CX 49 7,
-  .CX 49 5,
-  .CX 49 4,
-  .CX 44 123
-]
-
-def enter1FBBlock24 : Program := [
-  .CX 44 12,
-  .CX 44 7,
-  .CX 44 5,
-  .CX 44 2,
-  .CX 44 1,
-  .CX 44 0,
-  .CX 43 123,
-  .CX 43 121,
-  .CX 23 123,
-  .CX 23 15,
-  .CX 23 14,
-  .CX 23 13,
-  .CX 23 12,
-  .CX 23 8,
-  .CX 21 12,
-  .CX 21 11,
-  .CX 21 10,
-  .CX 21 8,
-  .CX 21 5,
-  .CX 21 2,
-  .CX 20 8,
-  .CX 20 1,
-  .CX 19 17,
-  .CX 19 12,
-  .CX 19 5,
-  .CX 19 2,
-  .CX 19 1,
-  .CX 19 0,
-  .CX 18 75,
-  .CX 18 22
-]
-
-def enter1FBBlock25 : Program := [
-  .CX 18 123,
-  .CX 18 121,
-  .CX 18 16,
-  .CX 18 15,
-  .CX 18 13,
-  .CX 18 11,
-  .CX 18 8,
-  .CX 18 7,
-  .CX 18 5,
-  .CX 18 3,
-  .X 10,
-  .X 121,
-  .X 123,
-  .measureX 18 [] [.Z 6, .Z 16, .CZ 0 6, .CZ 1 2, .CZ 1 5, .CZ 2 6, .CZ 2 7, .CZ 2 16, .CZ 4 6, .CZ 5 16, .CZ 7 16, .CZ 9 16, .CZ 11 16, .CZ 14 16, .CZ 16 121, .CZ 16 123, .CZ 1 17, .CZ 6 17, .CZ 2 22, .CZ 7 22, .CZ 2 19, .CZ 2 20, .CZ 0 21, .CZ 1 21, .CZ 2 24, .CZ 7 24, .CZ 2 25, .CZ 1 26, .CZ 0 33, .CZ 1 44, .CZ 0 59, .CZ 6 59, .CZ 16 59, .CZ 33 59, .CZ 26 64, .CZ 0 69, .CZ 6 69, .CZ 24 69, .CZ 25 69, .CZ 7 75, .CZ 0 76, .CZ 2 76, .CZ 6 76, .CZ 7 76, .CZ 0 49, .CZ 0 60, .CZ 6 60, .CZ 7 60, .CZ 24 60, .CZ 25 60, .CZ 6 63, .CZ 7 63, .CZ 24 63, .CZ 25 63, .CZ 6 84],
-  .measureX 70 [] [.Z 16, .CZ 0 4, .CZ 0 16, .CZ 4 5, .CZ 4 6, .CZ 4 7, .CZ 4 16, .CZ 5 6, .CZ 5 16, .CZ 6 7, .CZ 7 16, .CZ 6 17, .CZ 4 22, .CZ 6 22, .CZ 7 22, .CZ 11 22, .CZ 22 123, .CZ 0 19, .CZ 1 19, .CZ 6 19, .CZ 0 20, .CZ 5 20, .CZ 1 21, .CZ 0 24, .CZ 5 24, .CZ 7 24, .CZ 6 25, .CZ 19 76, .CZ 21 76, .CZ 19 60, .CZ 20 60, .CZ 22 63, .CZ 19 63, .CZ 20 63, .CZ 20 84],
-  .measureX 84 [] [.Z 1, .Z 4, .Z 6, .Z 16, .CZ 0 4, .CZ 0 6, .CZ 1 4, .CZ 1 7, .CZ 1 16, .CZ 2 4, .CZ 2 6, .CZ 2 7, .CZ 2 16, .CZ 4 6, .CZ 4 7, .CZ 6 7, .CZ 6 17, .CZ 0 22, .CZ 2 22, .CZ 6 22, .CZ 2 19, .CZ 6 19, .CZ 1 20, .CZ 2 20, .CZ 0 21, .CZ 1 21, .CZ 0 24, .CZ 1 24, .CZ 7 24, .CZ 2 25, .CZ 6 25, .CZ 0 33, .CZ 0 59, .CZ 2 59, .CZ 6 59, .CZ 33 59, .CZ 0 69, .CZ 6 69, .CZ 7 69, .CZ 24 69, .CZ 25 69, .CZ 0 76, .CZ 2 76, .CZ 7 76, .CZ 20 76, .CZ 21 76, .CZ 0 49, .CZ 0 60, .CZ 4 60, .CZ 6 60, .CZ 7 60, .CZ 20 60, .CZ 25 60, .CZ 4 63, .CZ 6 63, .CZ 7 63, .CZ 22 63, .CZ 20 63, .CZ 25 63],
-  .measureX 63 [] [.CZ 0 4, .CZ 0 6, .CZ 1 2, .CZ 1 5, .CZ 1 6, .CZ 2 5, .CZ 4 5, .CZ 4 6, .CZ 4 7, .CZ 5 6, .CZ 5 7, .CZ 6 7, .CZ 7 16, .CZ 1 17, .CZ 6 17, .CZ 7 17, .CZ 0 22, .CZ 7 22, .CZ 1 19, .CZ 5 19, .CZ 6 19, .CZ 0 20, .CZ 1 20, .CZ 5 20, .CZ 1 21, .CZ 5 21, .CZ 0 24, .CZ 5 24, .CZ 7 24, .CZ 6 25, .CZ 0 33, .CZ 1 33, .CZ 0 59, .CZ 2 59, .CZ 6 59, .CZ 33 59, .CZ 0 69, .CZ 5 69, .CZ 0 76, .CZ 0 49, .CZ 5 49, .CZ 0 60, .CZ 5 60],
-  .measureX 83 [] [.Z 1, .CZ 1 2, .CZ 1 7, .CZ 4 6, .CZ 4 7, .CZ 4 9, .CZ 6 7, .CZ 6 16, .CZ 7 10, .CZ 7 16, .CZ 12 16, .CZ 14 16, .CZ 16 121, .CZ 6 22, .CZ 7 22, .CZ 9 22, .CZ 10 22, .CZ 1 19, .CZ 6 19, .CZ 10 19, .CZ 0 20, .CZ 1 20, .CZ 10 20, .CZ 1 21, .CZ 1 24, .CZ 12 24, .CZ 6 25, .CZ 10 25, .CZ 1 26, .CZ 9 27, .CZ 10 27, .CZ 12 27, .CZ 16 27, .CZ 2 59, .CZ 26 64, .CZ 7 69, .CZ 24 69, .CZ 7 75, .CZ 10 49],
-  .measureX 78 [] [.Z 1, .CZ 1 2, .CZ 1 3, .CZ 1 6, .CZ 0 22, .CZ 9 22, .CZ 12 22, .CZ 1 21, .CZ 1 24, .CZ 7 24, .CZ 1 25, .CZ 1 26, .CZ 22 27, .CZ 2 59, .CZ 3 64, .CZ 26 64, .CZ 6 69, .CZ 24 69, .CZ 25 69, .CZ 7 75],
-  .measureX 77 [] [.Z 1, .CZ 3 10, .CZ 4 16, .CZ 6 16, .CZ 8 16, .CZ 10 16, .CZ 12 16, .CZ 14 16, .CZ 16 121, .CZ 6 22, .CZ 9 22, .CZ 10 22, .CZ 12 22, .CZ 10 24, .CZ 10 26, .CZ 16 27, .CZ 22 27, .CZ 10 69, .CZ 10 75],
-  .measureX 60 [] [.CZ 1 2, .CZ 1 7, .CZ 4 6, .CZ 4 7, .CZ 6 7, .CZ 7 16, .CZ 7 22, .CZ 1 19, .CZ 6 19, .CZ 0 20, .CZ 6 25, .CZ 1 26, .CZ 2 59, .CZ 26 64, .CZ 7 69, .CZ 7 75, .CZ 2 76],
-  .measureX 49 [] [.CZ 1 7, .CZ 4 6, .CZ 4 7, .CZ 4 16, .CZ 6 7, .CZ 0 22, .CZ 6 22, .CZ 1 19, .CZ 6 19, .CZ 0 20, .CZ 6 25, .CZ 7 69, .CZ 7 75],
-  .measureX 76 [] [.Z 1, .Z 16, .CZ 1 5, .CZ 1 16, .CZ 4 16, .CZ 5 16, .CZ 1 17, .CZ 1 22, .CZ 1 19, .CZ 1 44, .CZ 16 59],
-  .measureX 75 [] [.Z 4, .CZ 4 16, .CZ 6 16, .CZ 6 22, .CZ 1 24, .CZ 24 69],
-  .measureX 69 [] [.Z 1, .CZ 1 2, .CZ 1 20, .CZ 1 21, .CZ 1 26, .CZ 2 59, .CZ 26 64],
-  .measureX 64 [] [.Z 1, .CZ 1 2, .CZ 1 20, .CZ 1 21, .CZ 2 59],
-  .measureX 59 [] [.Z 1, .CZ 0 1, .CZ 1 19, .CZ 1 44],
-  .measureX 44 [] [.Z 11, .Z 16, .CZ 0 16, .CZ 1 16, .CZ 2 16, .CZ 3 11, .CZ 3 12, .CZ 4 5, .CZ 4 11, .CZ 4 12, .CZ 6 11, .CZ 6 12, .CZ 6 16, .CZ 7 12, .CZ 7 16, .CZ 8 16, .CZ 9 11, .CZ 9 12, .CZ 10 12, .CZ 10 16, .CZ 11 16, .CZ 11 123, .CZ 12 16, .CZ 14 16, .CZ 15 16, .CZ 4 51, .CZ 4 17, .CZ 0 22, .CZ 1 22, .CZ 2 22, .CZ 6 22, .CZ 8 22, .CZ 10 22, .CZ 11 22, .CZ 15 22, .CZ 12 19, .CZ 12 20, .CZ 8 21, .CZ 15 21, .CZ 12 24, .CZ 12 25, .CZ 11 26, .CZ 12 26, .CZ 11 27, .CZ 12 27, .CZ 11 28, .CZ 14 43, .CZ 28 43, .CZ 11 42, .CZ 12 42],
-  .measureX 57 [] [.Z 13, .Z 14, .Z 16, .CZ 13 121, .CZ 14 16, .CZ 16 121, .CZ 4 23, .CZ 23 52],
-  .measureX 58 [] [.Z 13, .CZ 13 16, .CZ 4 23, .CZ 23 28, .CZ 23 52]
+  .CX 59 18,
+  .CX 59 123,
+  .CX 59 121,
+  .CX 59 16,
+  .CX 59 15,
+  .CX 59 13,
+  .CX 59 12,
+  .CX 59 10,
+  .CX 59 9,
+  .CX 59 8,
+  .CX 59 7
 ]
 
 def enter1FBBlock26 : Program := [
-  .X 52,
-  .measureX 52 [] [.Z 9, .Z 10, .Z 12, .Z 13, .Z 14, .CZ 1 10, .CZ 3 10, .CZ 4 8, .CZ 4 9, .CZ 4 10, .CZ 4 12, .CZ 4 16, .CZ 6 16, .CZ 8 16, .CZ 9 10, .CZ 13 121, .CZ 8 22, .CZ 9 22, .CZ 12 22, .CZ 10 24, .CZ 12 24, .CZ 10 26, .CZ 1 27, .CZ 3 27, .CZ 4 27, .CZ 6 27, .CZ 7 27, .CZ 10 27, .CZ 12 27, .CZ 22 27, .CZ 19 27, .CZ 20 27, .CZ 24 27, .CZ 25 27, .CZ 26 27, .CZ 4 28, .CZ 27 34],
-  .measureX 50 [] [.Z 1, .Z 4, .Z 6, .Z 8, .Z 12, .Z 16, .CZ 3 12, .CZ 4 9, .CZ 4 12, .CZ 4 16, .CZ 6 12, .CZ 6 16, .CZ 7 12, .CZ 7 16, .CZ 8 16, .CZ 9 10, .CZ 9 12, .CZ 9 16, .CZ 13 15, .CZ 15 16, .CZ 15 51, .CZ 12 23, .CZ 0 22, .CZ 7 22, .CZ 9 22, .CZ 12 19, .CZ 12 20, .CZ 12 24, .CZ 12 25, .CZ 12 26, .CZ 9 27, .CZ 12 27, .CZ 16 27, .CZ 12 42],
-  .measureX 42 [] [.Z 1, .Z 6, .Z 8, .Z 12, .CZ 4 9, .CZ 4 16, .CZ 6 16, .CZ 7 16, .CZ 8 16, .CZ 9 10, .CZ 9 16, .CZ 12 16, .CZ 14 16, .CZ 16 121, .CZ 0 22, .CZ 1 22, .CZ 7 22, .CZ 9 22, .CZ 12 22, .CZ 9 27, .CZ 23 28],
-  .measureX 41 [] [.Z 1, .Z 6, .Z 8, .Z 12, .Z 16, .CZ 4 9, .CZ 4 16, .CZ 7 16, .CZ 8 16, .CZ 9 10, .CZ 12 16, .CZ 0 22, .CZ 6 22, .CZ 7 22, .CZ 9 22, .CZ 9 27, .CZ 16 27],
-  .measureX 34 [] [.Z 4, .Z 6, .Z 8, .Z 12, .Z 16, .CZ 4 9, .CZ 7 16, .CZ 8 16, .CZ 9 10, .CZ 9 16, .CZ 0 22, .CZ 6 22, .CZ 7 22, .CZ 9 22, .CZ 9 27],
-  .measureX 33 [] [.Z 6, .Z 16, .CZ 0 16, .CZ 1 16, .CZ 2 16, .CZ 9 16, .CZ 11 16, .CZ 14 16, .CZ 16 121, .CZ 16 123, .CZ 0 22, .CZ 1 22, .CZ 2 22, .CZ 7 22],
-  .measureX 43 [] [.CZ 8 16, .CZ 13 15, .CZ 15 51, .CZ 4 23, .CZ 8 23, .CZ 11 23, .CZ 23 123, .CZ 23 27, .CZ 23 28],
-  .X 28,
-  .measureX 28 [] [.Z 9, .Z 10, .Z 16, .CZ 4 9, .CZ 9 10, .CZ 9 16, .CZ 10 16, .CZ 2 22, .CZ 6 22, .CZ 9 22, .CZ 9 27],
-  .measureX 27 [] [.Z 4, .Z 8, .Z 12, .Z 16, .Z 123, .CZ 4 16, .CZ 6 16, .CZ 8 16, .CZ 9 16, .CZ 10 12, .CZ 10 123, .CZ 1 22, .CZ 6 22],
-  .measureX 26 [] [.Z 1, .Z 3, .CZ 4 16, .CZ 9 16, .CZ 12 16, .CZ 14 16, .CZ 16 121, .CZ 1 22, .CZ 12 22],
-  .measureX 25 [] [.Z 4, .Z 7, .CZ 4 16, .CZ 6 16, .CZ 7 16, .CZ 6 22],
-  .measureX 24 [] [.Z 4, .CZ 4 16, .CZ 6 16, .CZ 6 22],
-  .measureX 21 [] [.CZ 2 22, .CZ 6 22],
-  .measureX 20 [] [.CZ 1 22, .CZ 6 22],
-  .measureX 19 [] [.CZ 0 22, .CZ 7 22],
-  .measureX 22 [] [.Z 16, .CZ 4 16, .CZ 9 16, .CZ 14 16, .CZ 16 121],
-  .measureX 23 [] [.CZ 13 15, .CZ 15 16, .CZ 15 51],
-  .measureX 17 [] [.Z 5, .CZ 0 16, .CZ 5 16],
-  .measureX 51 [] [.Z 16, .CZ 13 16]
+  .CX 59 3,
+  .CX 59 2,
+  .CX 59 1,
+  .CX 59 0,
+  .CX 83 17,
+  .CX 83 121,
+  .CX 83 15,
+  .CX 14 34,
+  .CX 14 17,
+  .CX 41 123,
+  .CX 2 123,
+  .CX 21 43,
+  .CX 21 7,
+  .CX 64 50,
+  .CX 64 49,
+  .CX 64 44,
+  .CX 64 42,
+  .CX 64 41,
+  .CX 64 28,
+  .CX 64 21,
+  .CX 64 6,
+  .CX 25 123,
+  .CX 25 5,
+  .CX 78 76,
+  .CX 78 69,
+  .CX 78 64,
+  .CX 78 59,
+  .CX 78 50,
+  .CX 78 49,
+  .CX 78 43
 ]
 
-def enter1FB : Program := WSlimTree.joinL enter1FBBlock0 [enter1FBBlock1, enter1FBBlock2, enter1FBBlock3, enter1FBBlock4, enter1FBBlock5, enter1FBBlock6, enter1FBBlock7, enter1FBBlock8, enter1FBBlock9, enter1FBBlock10, enter1FBBlock11, enter1FBBlock12, enter1FBBlock13, enter1FBBlock14, enter1FBBlock15, enter1FBBlock16, enter1FBBlock17, enter1FBBlock18, enter1FBBlock19, enter1FBBlock20, enter1FBBlock21, enter1FBBlock22, enter1FBBlock23, enter1FBBlock24, enter1FBBlock25, enter1FBBlock26]
+def enter1FBBlock27 : Program := [
+  .CX 78 42,
+  .CX 78 41,
+  .CX 78 34,
+  .CX 78 28,
+  .CX 78 24,
+  .CX 78 4,
+  .CX 77 123,
+  .CX 77 10,
+  .CX 77 9,
+  .CX 75 41,
+  .CX 75 123,
+  .CX 75 9,
+  .CX 75 8,
+  .CX 70 17,
+  .CX 70 123,
+  .CX 70 121,
+  .CX 70 10,
+  .CX 63 78,
+  .CX 33 123,
+  .CX 33 121,
+  .CX 27 21,
+  .CX 27 8,
+  .CX 27 7,
+  .CX 27 5,
+  .CX 23 123,
+  .CX 23 121,
+  .CX 23 16,
+  .CX 23 15,
+  .CX 23 13,
+  .CX 23 6
+]
+
+def enter1FBBlock28 : Program := [
+  .CX 23 4,
+  .CX 23 0,
+  .CX 22 123,
+  .CX 22 15,
+  .CX 22 14,
+  .CX 22 10,
+  .CX 20 12,
+  .CX 20 10,
+  .CX 20 9,
+  .CX 20 5,
+  .CX 20 2,
+  .CX 19 123,
+  .CX 19 10,
+  .CX 19 9,
+  .CX 19 8,
+  .CX 19 1,
+  .X 10,
+  .X 121,
+  .X 123,
+  .measureX 83 [] [.Z 13, .Z 15, .Z 16, .CZ 13 16, .CZ 8 22, .CZ 12 22, .CZ 22 75],
+  .measureX 75 [] [.Z 4, .Z 5, .Z 7, .Z 8, .Z 9, .Z 15, .Z 123, .CZ 0 3, .CZ 0 4, .CZ 0 5, .CZ 0 6, .CZ 0 7, .CZ 0 12, .CZ 0 15, .CZ 1 5, .CZ 1 6, .CZ 1 8, .CZ 1 9, .CZ 1 10, .CZ 1 12, .CZ 1 16, .CZ 2 3, .CZ 2 16, .CZ 3 8, .CZ 3 12, .CZ 3 13, .CZ 3 15, .CZ 4 5, .CZ 4 6, .CZ 4 8, .CZ 4 13, .CZ 4 16, .CZ 5 7, .CZ 5 16, .CZ 6 7, .CZ 6 10, .CZ 6 12, .CZ 7 15, .CZ 7 16, .CZ 8 12, .CZ 8 16, .CZ 9 10, .CZ 9 12, .CZ 9 16, .CZ 10 12, .CZ 10 123, .CZ 12 16, .CZ 14 15, .CZ 16 121, .CZ 1 17, .CZ 15 17, .CZ 1 22, .CZ 4 22, .CZ 6 22, .CZ 8 22, .CZ 9 22, .CZ 10 22, .CZ 11 22, .CZ 12 22, .CZ 22 123, .CZ 0 18, .CZ 2 18, .CZ 4 18, .CZ 5 18, .CZ 6 18, .CZ 8 18, .CZ 12 18, .CZ 15 18, .CZ 0 19, .CZ 1 19, .CZ 8 19, .CZ 10 19, .CZ 12 19, .CZ 13 19, .CZ 15 19, .CZ 1 20, .CZ 7 21, .CZ 15 21, .CZ 1 24, .CZ 8 24, .CZ 12 24, .CZ 13 24, .CZ 15 24, .CZ 0 25, .CZ 1 25, .CZ 5 25, .CZ 0 26, .CZ 1 26, .CZ 2 26, .CZ 8 26, .CZ 12 26, .CZ 13 26, .CZ 15 26, .CZ 1 28, .CZ 6 28, .CZ 12 28, .CZ 15 28, .CZ 1 34, .CZ 0 41, .CZ 1 41, .CZ 3 41, .CZ 5 41, .CZ 6 41, .CZ 9 41, .CZ 13 41, .CZ 15 41, .CZ 17 41, .CZ 22 41, .CZ 19 41, .CZ 20 41, .CZ 25 41, .CZ 26 41, .CZ 28 41, .CZ 34 41, .CZ 8 42, .CZ 4 33, .CZ 6 33, .CZ 8 33, .CZ 9 33, .CZ 12 33, .CZ 14 33, .CZ 15 33, .CZ 33 42, .CZ 11 70, .CZ 0 43, .CZ 5 43, .CZ 12 50, .CZ 2 51, .CZ 26 52, .CZ 10 57, .CZ 24 57, .CZ 10 59],
+  .measureX 77 [] [.Z 4, .Z 8, .Z 12, .Z 123, .CZ 0 2, .CZ 0 5, .CZ 0 6, .CZ 0 7, .CZ 1 2, .CZ 1 3, .CZ 1 4, .CZ 1 9, .CZ 1 10, .CZ 1 13, .CZ 1 15, .CZ 1 16, .CZ 2 4, .CZ 2 6, .CZ 3 5, .CZ 3 12, .CZ 4 7, .CZ 4 8, .CZ 4 10, .CZ 4 12, .CZ 4 16, .CZ 5 7, .CZ 6 7, .CZ 6 9, .CZ 6 12, .CZ 6 13, .CZ 6 15, .CZ 6 16, .CZ 7 16, .CZ 9 10, .CZ 9 16, .CZ 10 123, .CZ 1 17, .CZ 6 17, .CZ 2 18, .CZ 6 18, .CZ 7 18, .CZ 8 18, .CZ 10 18, .CZ 11 18, .CZ 18 123, .CZ 7 19, .CZ 0 20, .CZ 1 20, .CZ 7 20, .CZ 1 21, .CZ 6 21, .CZ 0 24, .CZ 1 24, .CZ 12 24, .CZ 1 25, .CZ 2 25, .CZ 5 25, .CZ 6 25, .CZ 5 26, .CZ 12 26, .CZ 6 28, .CZ 1 34, .CZ 6 34, .CZ 0 41, .CZ 1 41, .CZ 3 41, .CZ 5 41, .CZ 6 41, .CZ 9 41, .CZ 10 41, .CZ 12 41, .CZ 13 41, .CZ 15 41, .CZ 17 41, .CZ 19 41, .CZ 20 41, .CZ 25 41, .CZ 26 41, .CZ 28 41, .CZ 34 41, .CZ 0 42, .CZ 0 43, .CZ 5 43, .CZ 0 44, .CZ 1 50, .CZ 0 51, .CZ 2 51, .CZ 3 51, .CZ 16 51, .CZ 24 51, .CZ 25 51, .CZ 26 51, .CZ 42 51, .CZ 44 51, .CZ 26 52, .CZ 6 57, .CZ 21 57, .CZ 24 57, .CZ 7 59, .CZ 10 64, .CZ 0 58, .CZ 2 58, .CZ 6 58, .CZ 19 58, .CZ 25 58, .CZ 0 69, .CZ 4 69, .CZ 6 69, .CZ 19 69, .CZ 25 69, .CZ 2 76, .CZ 19 76, .CZ 20 76, .CZ 58 76, .CZ 69 76, .CZ 4 60, .CZ 6 60, .CZ 19 60, .CZ 25 60, .CZ 60 76, .CZ 6 78],
+  .measureX 27 [] [.Z 6, .Z 16, .CZ 0 1, .CZ 0 3, .CZ 0 6, .CZ 0 9, .CZ 0 10, .CZ 0 12, .CZ 0 13, .CZ 0 15, .CZ 1 2, .CZ 1 5, .CZ 1 7, .CZ 1 8, .CZ 1 10, .CZ 3 5, .CZ 3 8, .CZ 3 10, .CZ 4 7, .CZ 4 10, .CZ 5 6, .CZ 5 9, .CZ 5 12, .CZ 5 13, .CZ 5 15, .CZ 6 7, .CZ 6 8, .CZ 6 16, .CZ 7 10, .CZ 8 12, .CZ 8 13, .CZ 8 15, .CZ 9 10, .CZ 9 16, .CZ 10 12, .CZ 10 16, .CZ 0 17, .CZ 5 17, .CZ 8 17, .CZ 1 18, .CZ 5 18, .CZ 8 18, .CZ 0 19, .CZ 1 19, .CZ 5 19, .CZ 7 19, .CZ 8 19, .CZ 0 20, .CZ 1 20, .CZ 5 20, .CZ 8 20, .CZ 6 21, .CZ 10 21, .CZ 1 24, .CZ 10 24, .CZ 0 25, .CZ 5 25, .CZ 8 25, .CZ 10 25, .CZ 0 26, .CZ 1 26, .CZ 5 26, .CZ 8 26, .CZ 10 26, .CZ 0 28, .CZ 5 28, .CZ 8 28, .CZ 0 34, .CZ 5 34, .CZ 8 34, .CZ 10 41, .CZ 2 51, .CZ 26 52, .CZ 7 57, .CZ 10 57, .CZ 24 57, .CZ 7 59, .CZ 10 59],
+  .measureX 63 [] [.Z 5, .Z 16, .CZ 0 1, .CZ 0 16, .CZ 1 4, .CZ 1 5, .CZ 1 6, .CZ 1 7, .CZ 1 16, .CZ 2 4, .CZ 4 6, .CZ 4 7, .CZ 9 16, .CZ 11 16, .CZ 14 16, .CZ 16 121, .CZ 16 123, .CZ 1 18, .CZ 2 18, .CZ 7 18, .CZ 0 19, .CZ 1 19, .CZ 1 20, .CZ 1 24, .CZ 2 24, .CZ 1 25, .CZ 6 25, .CZ 1 28, .CZ 1 50, .CZ 16 51, .CZ 7 57, .CZ 7 59, .CZ 6 58, .CZ 19 58, .CZ 20 58, .CZ 4 69, .CZ 19 69, .CZ 24 69, .CZ 4 60, .CZ 18 60, .CZ 19 60, .CZ 24 60, .CZ 6 78],
+  .measureX 78 [] [.Z 1, .Z 4, .Z 5, .Z 6, .Z 7, .CZ 0 1, .CZ 0 2, .CZ 0 3, .CZ 1 2, .CZ 1 4, .CZ 1 16, .CZ 2 4, .CZ 2 7, .CZ 4 6, .CZ 4 16, .CZ 5 16, .CZ 6 16, .CZ 1 19, .CZ 7 19, .CZ 0 20, .CZ 1 20, .CZ 7 20, .CZ 1 21, .CZ 2 21, .CZ 6 21, .CZ 7 21, .CZ 0 24, .CZ 2 24, .CZ 0 25, .CZ 0 26, .CZ 1 26, .CZ 1 28, .CZ 0 42, .CZ 0 44, .CZ 1 50, .CZ 0 51, .CZ 2 51, .CZ 3 51, .CZ 16 51, .CZ 24 51, .CZ 25 51, .CZ 26 51, .CZ 42 51, .CZ 44 51, .CZ 26 52, .CZ 0 57, .CZ 24 57, .CZ 0 59, .CZ 0 58, .CZ 2 58, .CZ 7 58, .CZ 19 58, .CZ 20 58, .CZ 0 69, .CZ 4 69, .CZ 7 69, .CZ 21 69, .CZ 24 69, .CZ 4 60, .CZ 7 60, .CZ 18 60, .CZ 21 60, .CZ 24 60],
+  .measureX 23 [] [.Z 5, .Z 7, .CZ 1 4, .CZ 1 5, .CZ 1 7, .CZ 1 16, .CZ 2 4, .CZ 2 6, .CZ 2 7, .CZ 5 6, .CZ 6 7, .CZ 7 16, .CZ 11 16, .CZ 16 123, .CZ 4 18, .CZ 5 18, .CZ 11 18, .CZ 18 123, .CZ 2 19, .CZ 5 19, .CZ 1 20, .CZ 2 21, .CZ 7 21, .CZ 0 24, .CZ 5 24, .CZ 1 25, .CZ 2 25, .CZ 6 25, .CZ 1 28, .CZ 1 50, .CZ 16 51, .CZ 0 57, .CZ 6 57, .CZ 7 57, .CZ 21 57, .CZ 0 59, .CZ 7 58, .CZ 19 58, .CZ 25 58, .CZ 4 69, .CZ 6 69, .CZ 7 69, .CZ 21 69, .CZ 25 69, .CZ 2 76, .CZ 19 76, .CZ 20 76, .CZ 58 76, .CZ 69 76, .CZ 4 60, .CZ 6 60, .CZ 7 60, .CZ 21 60, .CZ 25 60, .CZ 60 76],
+  .measureX 60 [] [.Z 5, .CZ 0 2, .CZ 0 16, .CZ 1 3, .CZ 1 5, .CZ 1 16, .CZ 2 5, .CZ 3 5, .CZ 5 16, .CZ 1 18, .CZ 5 18, .CZ 1 19, .CZ 5 19, .CZ 0 20, .CZ 5 20, .CZ 0 24, .CZ 1 24, .CZ 0 25, .CZ 1 25, .CZ 1 26, .CZ 25 26, .CZ 1 28, .CZ 0 42, .CZ 1 42, .CZ 0 44, .CZ 1 44, .CZ 1 50, .CZ 0 51, .CZ 3 51, .CZ 16 51, .CZ 24 51, .CZ 25 51, .CZ 26 51, .CZ 42 51, .CZ 44 51, .CZ 0 57, .CZ 5 57, .CZ 0 59, .CZ 5 59, .CZ 0 58, .CZ 0 69, .CZ 5 69],
+  .measureX 76 [] [.Z 4, .Z 7, .CZ 0 1, .CZ 0 3, .CZ 1 3, .CZ 3 5, .CZ 4 7, .CZ 4 16, .CZ 6 7, .CZ 6 16, .CZ 7 18, .CZ 0 19, .CZ 7 19, .CZ 1 21, .CZ 7 21, .CZ 1 24, .CZ 1 25, .CZ 0 26, .CZ 25 26, .CZ 3 52, .CZ 21 57, .CZ 24 57, .CZ 7 59],
+  .measureX 69 [] [.Z 4, .Z 16, .CZ 1 2, .CZ 2 16, .CZ 6 16, .CZ 6 18, .CZ 1 24, .CZ 1 26, .CZ 2 51, .CZ 26 52, .CZ 24 57, .CZ 2 58],
+  .measureX 58 [] [.Z 1, .CZ 0 3, .CZ 1 5, .CZ 1 16, .CZ 3 5, .CZ 4 16, .CZ 5 16, .CZ 1 18, .CZ 0 26, .CZ 25 26, .CZ 1 28, .CZ 1 50, .CZ 16 51]
+]
+
+def enter1FBBlock29 : Program := [
+  .measureX 64 [] [.Z 4, .CZ 1 7, .CZ 4 7, .CZ 4 16, .CZ 6 7, .CZ 0 18, .CZ 7 19, .CZ 6 21, .CZ 7 57, .CZ 7 59],
+  .measureX 59 [] [.Z 4, .CZ 4 16, .CZ 6 16, .CZ 6 18, .CZ 1 24, .CZ 24 57],
+  .measureX 57 [] [.Z 1, .CZ 1 2, .CZ 1 19, .CZ 1 20, .CZ 1 26, .CZ 2 51, .CZ 26 52],
+  .measureX 52 [] [.Z 1, .CZ 1 2, .CZ 1 19, .CZ 1 20, .CZ 2 51],
+  .measureX 51 [] [.Z 1, .CZ 1 28, .CZ 1 50],
+  .measureX 50 [] [.Z 6, .CZ 0 4, .CZ 0 8, .CZ 0 15, .CZ 1 8, .CZ 1 15, .CZ 1 16, .CZ 2 16, .CZ 3 8, .CZ 3 15, .CZ 4 6, .CZ 5 16, .CZ 6 16, .CZ 7 8, .CZ 7 15, .CZ 7 16, .CZ 8 10, .CZ 8 12, .CZ 8 13, .CZ 8 16, .CZ 9 15, .CZ 10 15, .CZ 10 16, .CZ 12 15, .CZ 12 16, .CZ 13 15, .CZ 13 16, .CZ 14 16, .CZ 15 16, .CZ 8 17, .CZ 15 17, .CZ 1 22, .CZ 10 22, .CZ 12 22, .CZ 22 123, .CZ 1 18, .CZ 2 18, .CZ 5 18, .CZ 10 18, .CZ 12 18, .CZ 8 19, .CZ 15 19, .CZ 8 20, .CZ 15 20, .CZ 8 21, .CZ 15 21, .CZ 8 26, .CZ 15 26, .CZ 4 28, .CZ 8 28, .CZ 15 28, .CZ 8 34, .CZ 15 34, .CZ 22 41, .CZ 22 42, .CZ 4 33, .CZ 6 33, .CZ 8 33, .CZ 9 33, .CZ 10 33, .CZ 12 33, .CZ 14 33, .CZ 33 42, .CZ 11 70, .CZ 12 70],
+  .measureX 49 [] [.Z 1, .Z 4, .Z 6, .Z 8, .Z 9, .Z 12, .Z 15, .CZ 0 12, .CZ 1 9, .CZ 3 12, .CZ 4 9, .CZ 4 12, .CZ 4 16, .CZ 6 9, .CZ 6 12, .CZ 7 12, .CZ 7 16, .CZ 8 16, .CZ 9 10, .CZ 9 12, .CZ 10 12, .CZ 12 13, .CZ 12 15, .CZ 13 15, .CZ 14 15, .CZ 12 17, .CZ 15 17, .CZ 0 18, .CZ 1 18, .CZ 6 18, .CZ 7 18, .CZ 12 19, .CZ 12 20, .CZ 12 21, .CZ 12 26, .CZ 12 28, .CZ 12 34, .CZ 9 41, .CZ 12 41, .CZ 12 70],
+  .measureX 44 [] [.Z 2, .Z 5, .Z 6, .Z 8, .Z 9, .Z 12, .Z 16, .CZ 1 9, .CZ 1 16, .CZ 2 16, .CZ 4 9, .CZ 5 16, .CZ 6 9, .CZ 6 16, .CZ 7 16, .CZ 8 16, .CZ 9 10, .CZ 9 12, .CZ 11 16, .CZ 12 16, .CZ 16 123, .CZ 1 18, .CZ 6 18, .CZ 12 18, .CZ 9 41],
+  .measureX 43 [] [.Z 4, .Z 7, .Z 16, .CZ 0 12, .CZ 3 12, .CZ 4 12, .CZ 4 16, .CZ 6 12, .CZ 6 16, .CZ 7 12, .CZ 7 16, .CZ 9 16, .CZ 12 13, .CZ 12 15, .CZ 12 16, .CZ 12 17, .CZ 6 18, .CZ 12 18, .CZ 12 19, .CZ 12 20, .CZ 12 21, .CZ 12 26, .CZ 12 28, .CZ 12 34, .CZ 12 41],
+  .measureX 70 [] [.CZ 14 16, .CZ 16 121, .CZ 4 22, .CZ 6 22, .CZ 8 22, .CZ 9 22, .CZ 10 22, .CZ 12 22, .CZ 22 42],
+  .measureX 33 [] [.CZ 8 16, .CZ 15 16, .CZ 1 22, .CZ 10 22, .CZ 11 22, .CZ 22 123, .CZ 22 41, .CZ 22 42],
+  .measureX 42 [] [.Z 4, .Z 6, .Z 8, .Z 9, .Z 12, .Z 16, .CZ 1 9, .CZ 4 9, .CZ 6 9, .CZ 7 16, .CZ 8 16, .CZ 9 10, .CZ 9 12, .CZ 0 18, .CZ 6 18, .CZ 7 18, .CZ 9 41],
+  .measureX 41 [] [.Z 1, .Z 4, .Z 6, .Z 8, .Z 9, .Z 123, .CZ 4 16, .CZ 7 16, .CZ 8 16, .CZ 10 12, .CZ 10 123, .CZ 12 16, .CZ 14 16, .CZ 16 121, .CZ 0 18, .CZ 6 18, .CZ 7 18, .CZ 12 18],
+  .X 34,
+  .measureX 34 [] [.Z 4, .Z 8, .Z 9, .Z 10, .Z 12, .Z 13, .Z 14, .Z 16, .CZ 4 16, .CZ 6 16, .CZ 8 16, .CZ 10 16, .CZ 12 16, .CZ 13 121, .CZ 2 18, .CZ 12 18],
+  .measureX 28 [] [.Z 0, .Z 4, .Z 6, .Z 16, .CZ 4 16, .CZ 6 16, .CZ 13 16, .CZ 0 18, .CZ 7 18],
+  .measureX 26 [] [.Z 1, .Z 3, .CZ 4 16, .CZ 9 16, .CZ 12 16, .CZ 14 16, .CZ 16 121, .CZ 1 18, .CZ 12 18],
+  .measureX 25 [] [.Z 5, .CZ 0 16, .CZ 5 16, .CZ 0 18, .CZ 7 18],
+  .measureX 24 [] [.Z 4, .CZ 4 16, .CZ 6 16, .CZ 6 18],
+  .measureX 21 [] [.Z 6, .Z 7, .CZ 7 16, .CZ 6 18],
+  .measureX 20 [] [.CZ 2 18, .CZ 6 18],
+  .measureX 19 [] [.CZ 1 18, .CZ 6 18],
+  .measureX 18 [] [.Z 16, .CZ 4 16, .CZ 9 16, .CZ 14 16, .CZ 16 121],
+  .measureX 22 [] [.Z 15, .CZ 13 15, .CZ 14 15, .CZ 15 17],
+  .measureX 17 [] [.Z 14, .Z 15, .CZ 13 16, .CZ 13 121]
+]
+
+def enter1FB : Program := WSlimTree.joinL enter1FBBlock0 [enter1FBBlock1, enter1FBBlock2, enter1FBBlock3, enter1FBBlock4, enter1FBBlock5, enter1FBBlock6, enter1FBBlock7, enter1FBBlock8, enter1FBBlock9, enter1FBBlock10, enter1FBBlock11, enter1FBBlock12, enter1FBBlock13, enter1FBBlock14, enter1FBBlock15, enter1FBBlock16, enter1FBBlock17, enter1FBBlock18, enter1FBBlock19, enter1FBBlock20, enter1FBBlock21, enter1FBBlock22, enter1FBBlock23, enter1FBBlock24, enter1FBBlock25, enter1FBBlock26, enter1FBBlock27, enter1FBBlock28, enter1FBBlock29]
 
 -- switch1FA: T=31, M=31, slots=930, dirty_ccx=0, len=591, source=raw_best(raw_best_switch1FA.pkl)
 def switch1FABlock0 : Program := [
@@ -39315,13 +39581,19 @@ def leave1FBlock26 : Program := [
 
 def leave1F : Program := WSlimTree.joinL leave1FBlock0 [leave1FBlock1, leave1FBlock2, leave1FBlock3, leave1FBlock4, leave1FBlock5, leave1FBlock6, leave1FBlock7, leave1FBlock8, leave1FBlock9, leave1FBlock10, leave1FBlock11, leave1FBlock12, leave1FBlock13, leave1FBlock14, leave1FBlock15, leave1FBlock16, leave1FBlock17, leave1FBlock18, leave1FBlock19, leave1FBlock20, leave1FBlock21, leave1FBlock22, leave1FBlock23, leave1FBlock24, leave1FBlock25, leave1FBlock26]
 
+private theorem enter0F_all :
+    (GatePhysical enter0F ∧ toffoliCount enter0F = 32 ∧
+      measurementCount enter0F = 29 ∧ gateSlots enter0F = 1312) ∧
+    (∀ x ∈ wires enter0F, usedMaskBRaw.testBit x = true) :=
+  WSlimBlock.blockOkAll_sound (fun q => usedMaskBRaw.testBit q) enter0F 32 29 1312
+    (by simp only [enter0F, WSlimTree.joinL_cons, FS2gFrame.rwa_joinL_nil]; decide +kernel)
+
 theorem enter0F_counts : GatePhysical enter0F ∧ toffoliCount enter0F = 32 ∧
     measurementCount enter0F = 29 ∧ gateSlots enter0F = 1312 :=
-  WSlimBlock.blockOk_sound _ _ _ _ (by simp only [enter0F, WSlimTree.joinL_cons, FS2gFrame.rwa_joinL_nil]; decide +kernel)
+  enter0F_all.1
 
 theorem enter0F_scope_used : ∀ x ∈ wires enter0F, x ∈ FS2gFrame.usedColsL ∨ x = 121 ∨ x = 123 := fun x hx =>
-  testBit_usedMaskBRaw_imp x (@StairSiteAvoidance.allSites_sound (fun q => usedMaskBRaw.testBit q) enter0F
-    (by simp only [enter0F, WSlimTree.joinL_cons, FS2gFrame.rwa_joinL_nil]; decide +kernel) x hx)
+  testBit_usedMaskBRaw_imp x (enter0F_all.2 x hx)
 
 theorem enter0F_scope : ∀ x ∈ wires enter0F, x < 125 := fun x hx => by
   rcases enter0F_scope_used x hx with hu | rfl | rfl
@@ -39329,13 +39601,19 @@ theorem enter0F_scope : ∀ x ∈ wires enter0F, x < 125 := fun x hx => by
   · decide
   · decide
 
+private theorem switch0FA_all :
+    (GatePhysical switch0FA ∧ toffoliCount switch0FA = 30 ∧
+      measurementCount switch0FA = 30 ∧ gateSlots switch0FA = 944) ∧
+    (∀ x ∈ wires switch0FA, usedMaskARaw.testBit x = true) :=
+  WSlimBlock.blockOkAll_sound (fun q => usedMaskARaw.testBit q) switch0FA 30 30 944
+    (by simp only [switch0FA, WSlimTree.joinL_cons, FS2gFrame.rwa_joinL_nil]; decide +kernel)
+
 theorem switch0FA_counts : GatePhysical switch0FA ∧ toffoliCount switch0FA = 30 ∧
     measurementCount switch0FA = 30 ∧ gateSlots switch0FA = 944 :=
-  WSlimBlock.blockOk_sound _ _ _ _ (by simp only [switch0FA, WSlimTree.joinL_cons, FS2gFrame.rwa_joinL_nil]; decide +kernel)
+  switch0FA_all.1
 
 theorem switch0FA_scope_used : ∀ x ∈ wires switch0FA, x ∈ FS2gFrame.usedColsL ∨ x = 121 ∨ x = 122 ∨ x = 123 ∨ x = 124 := fun x hx =>
-  testBit_usedMaskARaw_imp x (@StairSiteAvoidance.allSites_sound (fun q => usedMaskARaw.testBit q) switch0FA
-    (by simp only [switch0FA, WSlimTree.joinL_cons, FS2gFrame.rwa_joinL_nil]; decide +kernel) x hx)
+  testBit_usedMaskARaw_imp x (switch0FA_all.2 x hx)
 
 theorem switch0FA_scope : ∀ x ∈ wires switch0FA, x < 125 := fun x hx => by
   rcases switch0FA_scope_used x hx with hu | rfl | rfl | rfl | rfl
@@ -39345,13 +39623,19 @@ theorem switch0FA_scope : ∀ x ∈ wires switch0FA, x < 125 := fun x hx => by
   · decide
   · decide
 
+private theorem switch0FB_all :
+    (GatePhysical switch0FB ∧ toffoliCount switch0FB = 30 ∧
+      measurementCount switch0FB = 30 ∧ gateSlots switch0FB = 944) ∧
+    (∀ x ∈ wires switch0FB, usedMaskBRaw.testBit x = true) :=
+  WSlimBlock.blockOkAll_sound (fun q => usedMaskBRaw.testBit q) switch0FB 30 30 944
+    (by simp only [switch0FB, WSlimTree.joinL_cons, FS2gFrame.rwa_joinL_nil]; decide +kernel)
+
 theorem switch0FB_counts : GatePhysical switch0FB ∧ toffoliCount switch0FB = 30 ∧
     measurementCount switch0FB = 30 ∧ gateSlots switch0FB = 944 :=
-  WSlimBlock.blockOk_sound _ _ _ _ (by simp only [switch0FB, WSlimTree.joinL_cons, FS2gFrame.rwa_joinL_nil]; decide +kernel)
+  switch0FB_all.1
 
 theorem switch0FB_scope_used : ∀ x ∈ wires switch0FB, x ∈ FS2gFrame.usedColsL ∨ x = 121 ∨ x = 123 := fun x hx =>
-  testBit_usedMaskBRaw_imp x (@StairSiteAvoidance.allSites_sound (fun q => usedMaskBRaw.testBit q) switch0FB
-    (by simp only [switch0FB, WSlimTree.joinL_cons, FS2gFrame.rwa_joinL_nil]; decide +kernel) x hx)
+  testBit_usedMaskBRaw_imp x (switch0FB_all.2 x hx)
 
 theorem switch0FB_scope : ∀ x ∈ wires switch0FB, x < 125 := fun x hx => by
   rcases switch0FB_scope_used x hx with hu | rfl | rfl
@@ -39359,13 +39643,19 @@ theorem switch0FB_scope : ∀ x ∈ wires switch0FB, x < 125 := fun x hx => by
   · decide
   · decide
 
+private theorem leave0F_all :
+    (GatePhysical leave0F ∧ toffoliCount leave0F = 36 ∧
+      measurementCount leave0F = 39 ∧ gateSlots leave0F = 2366) ∧
+    (∀ x ∈ wires leave0F, usedMaskARaw.testBit x = true) :=
+  WSlimBlock.blockOkAll_sound (fun q => usedMaskARaw.testBit q) leave0F 36 39 2366
+    (by simp only [leave0F, WSlimTree.joinL_cons, FS2gFrame.rwa_joinL_nil]; decide +kernel)
+
 theorem leave0F_counts : GatePhysical leave0F ∧ toffoliCount leave0F = 36 ∧
     measurementCount leave0F = 39 ∧ gateSlots leave0F = 2366 :=
-  WSlimBlock.blockOk_sound _ _ _ _ (by simp only [leave0F, WSlimTree.joinL_cons, FS2gFrame.rwa_joinL_nil]; decide +kernel)
+  leave0F_all.1
 
 theorem leave0F_scope_used : ∀ x ∈ wires leave0F, x ∈ FS2gFrame.usedColsL ∨ x = 121 ∨ x = 122 ∨ x = 123 ∨ x = 124 := fun x hx =>
-  testBit_usedMaskARaw_imp x (@StairSiteAvoidance.allSites_sound (fun q => usedMaskARaw.testBit q) leave0F
-    (by simp only [leave0F, WSlimTree.joinL_cons, FS2gFrame.rwa_joinL_nil]; decide +kernel) x hx)
+  testBit_usedMaskARaw_imp x (leave0F_all.2 x hx)
 
 theorem leave0F_scope : ∀ x ∈ wires leave0F, x < 125 := fun x hx => by
   rcases leave0F_scope_used x hx with hu | rfl | rfl | rfl | rfl
@@ -39375,13 +39665,19 @@ theorem leave0F_scope : ∀ x ∈ wires leave0F, x < 125 := fun x hx => by
   · decide
   · decide
 
+private theorem leave0FB_all :
+    (GatePhysical leave0FB ∧ toffoliCount leave0FB = 36 ∧
+      measurementCount leave0FB = 39 ∧ gateSlots leave0FB = 2366) ∧
+    (∀ x ∈ wires leave0FB, usedMaskBRaw.testBit x = true) :=
+  WSlimBlock.blockOkAll_sound (fun q => usedMaskBRaw.testBit q) leave0FB 36 39 2366
+    (by simp only [leave0FB, WSlimTree.joinL_cons, FS2gFrame.rwa_joinL_nil]; decide +kernel)
+
 theorem leave0FB_counts : GatePhysical leave0FB ∧ toffoliCount leave0FB = 36 ∧
     measurementCount leave0FB = 39 ∧ gateSlots leave0FB = 2366 :=
-  WSlimBlock.blockOk_sound _ _ _ _ (by simp only [leave0FB, WSlimTree.joinL_cons, FS2gFrame.rwa_joinL_nil]; decide +kernel)
+  leave0FB_all.1
 
 theorem leave0FB_scope_used : ∀ x ∈ wires leave0FB, x ∈ FS2gFrame.usedColsL ∨ x = 121 ∨ x = 123 := fun x hx =>
-  testBit_usedMaskBRaw_imp x (@StairSiteAvoidance.allSites_sound (fun q => usedMaskBRaw.testBit q) leave0FB
-    (by simp only [leave0FB, WSlimTree.joinL_cons, FS2gFrame.rwa_joinL_nil]; decide +kernel) x hx)
+  testBit_usedMaskBRaw_imp x (leave0FB_all.2 x hx)
 
 theorem leave0FB_scope : ∀ x ∈ wires leave0FB, x < 125 := fun x hx => by
   rcases leave0FB_scope_used x hx with hu | rfl | rfl
@@ -39389,13 +39685,19 @@ theorem leave0FB_scope : ∀ x ∈ wires leave0FB, x < 125 := fun x hx => by
   · decide
   · decide
 
-theorem enter1F_counts : GatePhysical enter1F ∧ toffoliCount enter1F = 39 ∧
-    measurementCount enter1F = 36 ∧ gateSlots enter1F = 1406 :=
-  WSlimBlock.blockOk_sound _ _ _ _ (by simp only [enter1F, WSlimTree.joinL_cons, FS2gFrame.rwa_joinL_nil]; decide +kernel)
+private theorem enter1F_all :
+    (GatePhysical enter1F ∧ toffoliCount enter1F = 38 ∧
+      measurementCount enter1F = 35 ∧ gateSlots enter1F = 1786) ∧
+    (∀ x ∈ wires enter1F, usedMaskARaw.testBit x = true) :=
+  WSlimBlock.blockOkAll_sound (fun q => usedMaskARaw.testBit q) enter1F 38 35 1786
+    (by simp only [enter1F, WSlimTree.joinL_cons, FS2gFrame.rwa_joinL_nil]; decide +kernel)
+
+theorem enter1F_counts : GatePhysical enter1F ∧ toffoliCount enter1F = 38 ∧
+    measurementCount enter1F = 35 ∧ gateSlots enter1F = 1786 :=
+  enter1F_all.1
 
 theorem enter1F_scope_used : ∀ x ∈ wires enter1F, x ∈ FS2gFrame.usedColsL ∨ x = 121 ∨ x = 122 ∨ x = 123 ∨ x = 124 := fun x hx =>
-  testBit_usedMaskARaw_imp x (@StairSiteAvoidance.allSites_sound (fun q => usedMaskARaw.testBit q) enter1F
-    (by simp only [enter1F, WSlimTree.joinL_cons, FS2gFrame.rwa_joinL_nil]; decide +kernel) x hx)
+  testBit_usedMaskARaw_imp x (enter1F_all.2 x hx)
 
 theorem enter1F_scope : ∀ x ∈ wires enter1F, x < 125 := fun x hx => by
   rcases enter1F_scope_used x hx with hu | rfl | rfl | rfl | rfl
@@ -39405,13 +39707,19 @@ theorem enter1F_scope : ∀ x ∈ wires enter1F, x < 125 := fun x hx => by
   · decide
   · decide
 
-theorem enter1FB_counts : GatePhysical enter1FB ∧ toffoliCount enter1FB = 39 ∧
-    measurementCount enter1FB = 36 ∧ gateSlots enter1FB = 1406 :=
-  WSlimBlock.blockOk_sound _ _ _ _ (by simp only [enter1FB, WSlimTree.joinL_cons, FS2gFrame.rwa_joinL_nil]; decide +kernel)
+private theorem enter1FB_all :
+    (GatePhysical enter1FB ∧ toffoliCount enter1FB = 38 ∧
+      measurementCount enter1FB = 35 ∧ gateSlots enter1FB = 1786) ∧
+    (∀ x ∈ wires enter1FB, usedMaskBRaw.testBit x = true) :=
+  WSlimBlock.blockOkAll_sound (fun q => usedMaskBRaw.testBit q) enter1FB 38 35 1786
+    (by simp only [enter1FB, WSlimTree.joinL_cons, FS2gFrame.rwa_joinL_nil]; decide +kernel)
+
+theorem enter1FB_counts : GatePhysical enter1FB ∧ toffoliCount enter1FB = 38 ∧
+    measurementCount enter1FB = 35 ∧ gateSlots enter1FB = 1786 :=
+  enter1FB_all.1
 
 theorem enter1FB_scope_used : ∀ x ∈ wires enter1FB, x ∈ FS2gFrame.usedColsL ∨ x = 121 ∨ x = 123 := fun x hx =>
-  testBit_usedMaskBRaw_imp x (@StairSiteAvoidance.allSites_sound (fun q => usedMaskBRaw.testBit q) enter1FB
-    (by simp only [enter1FB, WSlimTree.joinL_cons, FS2gFrame.rwa_joinL_nil]; decide +kernel) x hx)
+  testBit_usedMaskBRaw_imp x (enter1FB_all.2 x hx)
 
 theorem enter1FB_scope : ∀ x ∈ wires enter1FB, x < 125 := fun x hx => by
   rcases enter1FB_scope_used x hx with hu | rfl | rfl
@@ -39419,13 +39727,19 @@ theorem enter1FB_scope : ∀ x ∈ wires enter1FB, x < 125 := fun x hx => by
   · decide
   · decide
 
+private theorem switch1FA_all :
+    (GatePhysical switch1FA ∧ toffoliCount switch1FA = 30 ∧
+      measurementCount switch1FA = 30 ∧ gateSlots switch1FA = 1031) ∧
+    (∀ x ∈ wires switch1FA, usedMaskARaw.testBit x = true) :=
+  WSlimBlock.blockOkAll_sound (fun q => usedMaskARaw.testBit q) switch1FA 30 30 1031
+    (by simp only [switch1FA, WSlimTree.joinL_cons, FS2gFrame.rwa_joinL_nil]; decide +kernel)
+
 theorem switch1FA_counts : GatePhysical switch1FA ∧ toffoliCount switch1FA = 30 ∧
     measurementCount switch1FA = 30 ∧ gateSlots switch1FA = 1031 :=
-  WSlimBlock.blockOk_sound _ _ _ _ (by simp only [switch1FA, WSlimTree.joinL_cons, FS2gFrame.rwa_joinL_nil]; decide +kernel)
+  switch1FA_all.1
 
 theorem switch1FA_scope_used : ∀ x ∈ wires switch1FA, x ∈ FS2gFrame.usedColsL ∨ x = 121 ∨ x = 122 ∨ x = 123 ∨ x = 124 := fun x hx =>
-  testBit_usedMaskARaw_imp x (@StairSiteAvoidance.allSites_sound (fun q => usedMaskARaw.testBit q) switch1FA
-    (by simp only [switch1FA, WSlimTree.joinL_cons, FS2gFrame.rwa_joinL_nil]; decide +kernel) x hx)
+  testBit_usedMaskARaw_imp x (switch1FA_all.2 x hx)
 
 theorem switch1FA_scope : ∀ x ∈ wires switch1FA, x < 125 := fun x hx => by
   rcases switch1FA_scope_used x hx with hu | rfl | rfl | rfl | rfl
@@ -39435,13 +39749,19 @@ theorem switch1FA_scope : ∀ x ∈ wires switch1FA, x < 125 := fun x hx => by
   · decide
   · decide
 
+private theorem switch1FB_all :
+    (GatePhysical switch1FB ∧ toffoliCount switch1FB = 30 ∧
+      measurementCount switch1FB = 30 ∧ gateSlots switch1FB = 1016) ∧
+    (∀ x ∈ wires switch1FB, usedMaskBRaw.testBit x = true) :=
+  WSlimBlock.blockOkAll_sound (fun q => usedMaskBRaw.testBit q) switch1FB 30 30 1016
+    (by simp only [switch1FB, WSlimTree.joinL_cons, FS2gFrame.rwa_joinL_nil]; decide +kernel)
+
 theorem switch1FB_counts : GatePhysical switch1FB ∧ toffoliCount switch1FB = 30 ∧
     measurementCount switch1FB = 30 ∧ gateSlots switch1FB = 1016 :=
-  WSlimBlock.blockOk_sound _ _ _ _ (by simp only [switch1FB, WSlimTree.joinL_cons, FS2gFrame.rwa_joinL_nil]; decide +kernel)
+  switch1FB_all.1
 
 theorem switch1FB_scope_used : ∀ x ∈ wires switch1FB, x ∈ FS2gFrame.usedColsL ∨ x = 121 ∨ x = 123 := fun x hx =>
-  testBit_usedMaskBRaw_imp x (@StairSiteAvoidance.allSites_sound (fun q => usedMaskBRaw.testBit q) switch1FB
-    (by simp only [switch1FB, WSlimTree.joinL_cons, FS2gFrame.rwa_joinL_nil]; decide +kernel) x hx)
+  testBit_usedMaskBRaw_imp x (switch1FB_all.2 x hx)
 
 theorem switch1FB_scope : ∀ x ∈ wires switch1FB, x < 125 := fun x hx => by
   rcases switch1FB_scope_used x hx with hu | rfl | rfl
@@ -39449,13 +39769,19 @@ theorem switch1FB_scope : ∀ x ∈ wires switch1FB, x < 125 := fun x hx => by
   · decide
   · decide
 
+private theorem leave1F_all :
+    (GatePhysical leave1F ∧ toffoliCount leave1F = 29 ∧
+      measurementCount leave1F = 32 ∧ gateSlots leave1F = 2089) ∧
+    (∀ x ∈ wires leave1F, usedMaskBRaw.testBit x = true) :=
+  WSlimBlock.blockOkAll_sound (fun q => usedMaskBRaw.testBit q) leave1F 29 32 2089
+    (by simp only [leave1F, WSlimTree.joinL_cons, FS2gFrame.rwa_joinL_nil]; decide +kernel)
+
 theorem leave1F_counts : GatePhysical leave1F ∧ toffoliCount leave1F = 29 ∧
     measurementCount leave1F = 32 ∧ gateSlots leave1F = 2089 :=
-  WSlimBlock.blockOk_sound _ _ _ _ (by simp only [leave1F, WSlimTree.joinL_cons, FS2gFrame.rwa_joinL_nil]; decide +kernel)
+  leave1F_all.1
 
 theorem leave1F_scope_used : ∀ x ∈ wires leave1F, x ∈ FS2gFrame.usedColsL ∨ x = 121 ∨ x = 123 := fun x hx =>
-  testBit_usedMaskBRaw_imp x (@StairSiteAvoidance.allSites_sound (fun q => usedMaskBRaw.testBit q) leave1F
-    (by simp only [leave1F, WSlimTree.joinL_cons, FS2gFrame.rwa_joinL_nil]; decide +kernel) x hx)
+  testBit_usedMaskBRaw_imp x (leave1F_all.2 x hx)
 
 theorem leave1F_scope : ∀ x ∈ wires leave1F, x < 125 := fun x hx => by
   rcases leave1F_scope_used x hx with hu | rfl | rfl
@@ -40471,8 +40797,8 @@ theorem otenFRaw_exact_counts (tag : Wire) (j : Nat) (rev : Bool) (H1 C1 T1 H2 C
       toffoliCount fused + 47 = toffoliCount stock ∧
       measurementCount fused + 20 = measurementCount stock) ∧
     (rev = true →
-      toffoliCount fused + 43 = toffoliCount stock ∧
-      measurementCount fused + 15 = measurementCount stock) := by
+      toffoliCount fused + 44 = toffoliCount stock ∧
+      measurementCount fused + 16 = measurementCount stock) := by
   have hfE0 := fieldHookExt24_counts tag j .enter0
   have hfS0 := fieldHookExt24_counts tag j .switch0
   have hfL0 := fieldHookExt24_counts tag j .leave0
@@ -40576,8 +40902,8 @@ theorem sten132Stock_exact_counts (d : Bool) (j : Nat) (hj1 : 10 ≤ j) (hj2 : j
 -- [VERIFY-IN-LEAN] Full-span replacement of `sten132_exact_counts`; `hst` proved inline so no
 -- internal helper from the uninspected span `MainW3.lean:32040-32259` is referenced.
 theorem sten132_exact_counts (d : Bool) (j : Nat) (hj1 : 10 ≤ j) (hj2 : j ≤ 74) :
-    toffoliCount (sten132 j (!d)) + (if d then 47 else 43) = toffoliCount (StairPacket.WindowFieldCosts.sten j (!d)) ∧
-    measurementCount (sten132 j (!d)) + (if d then 20 else 15) =
+    toffoliCount (sten132 j (!d)) + (if d then 47 else 44) = toffoliCount (StairPacket.WindowFieldCosts.sten j (!d)) ∧
+    measurementCount (sten132 j (!d)) + (if d then 20 else 16) =
       measurementCount (StairPacket.WindowFieldCosts.sten j (!d)) := by
   have hraw : ∀ k, 10 ≤ k → k ≤ 84 →
       toffoliCount (rawPk132 d k) = toffoliCount (StairPacket.WindowFieldCosts.spk d k) ∧
@@ -40611,8 +40937,8 @@ theorem sten132_exact_counts (d : Bool) (j : Nat) (hj1 : 10 ≤ j) (hj2 : j ≤ 
         (AHF.pkHRaw132 j) (AHF.pkCRaw132 false j) (AHF.pkTRaw132 j)
         hH1T hH1M hT1T hT1M hH0T hH0M hT0T hT0M).2 rfl
     rw [← AHF.rawPk132_split_raw false (j + 1), ← AHF.rawPk132_split_raw false j] at h1
-    change toffoliCount (sten132 j true) + 43 = toffoliCount (sten132Stock j true) ∧
-      measurementCount (sten132 j true) + 15 = measurementCount (sten132Stock j true) at h1
+    change toffoliCount (sten132 j true) + 44 = toffoliCount (sten132Stock j true) ∧
+      measurementCount (sten132 j true) + 16 = measurementCount (sten132Stock j true) at h1
     simp only [Bool.false_eq_true, ↓reduceIte, Bool.not_false] at hst ⊢
     exact ⟨by omega, by omega⟩
   · have h0 := (AHF.otenFRaw_exact_counts archTag132 j false
@@ -46474,8 +46800,8 @@ theorem otenFRaw_exact_counts (tag : Wire) (j : Nat) (rev : Bool) (H1 C1 T1 H2 C
       toffoliCount fused + 47 = toffoliCount stock ∧
       measurementCount fused + 20 = measurementCount stock) ∧
     (rev = true →
-      toffoliCount fused + 43 = toffoliCount stock ∧
-      measurementCount fused + 15 = measurementCount stock) := by
+      toffoliCount fused + 44 = toffoliCount stock ∧
+      measurementCount fused + 16 = measurementCount stock) := by
   intro stock fused
   dsimp only [fused]
   rw [← ahf_otenFRaw_eq]

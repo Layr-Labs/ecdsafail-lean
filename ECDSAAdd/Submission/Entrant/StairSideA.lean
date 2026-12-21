@@ -16878,7 +16878,7 @@ open Arithmetic MappedCompressed Partial StairArchiveGates
 set_option maxRecDepth 200000
 set_option maxHeartbeats 4000000
 
-theorem part9 : toffoliCount (archiveLoad240 false) = 41 ∧ measurementCount (archiveLoad240 false) = 49 := by
+theorem part9 : toffoliCount (archiveLoad240 false) = 40 ∧ measurementCount (archiveLoad240 false) = 47 := by
   have mv : toffoliCount moveLoad240 = 0 ∧ measurementCount moveLoad240 = 0 := by decide
   simpa (config := { implicitDefEqProofs := false }) only [archiveLoad240, toffoliCount_append, measurementCount_append,
     (renameProgram_counts _ _).1, (renameProgram_counts _ _).2, mv.1, mv.2, Nat.add_zero] using
@@ -16956,7 +16956,7 @@ open Arithmetic MappedCompressed Partial StairArchiveGates
 set_option maxRecDepth 200000
 set_option maxHeartbeats 4000000
 
-theorem part25 : toffoliCount (archiveLoad240 true) = 40 ∧ measurementCount (archiveLoad240 true) = 47 := by
+theorem part25 : toffoliCount (archiveLoad240 true) = 39 ∧ measurementCount (archiveLoad240 true) = 46 := by
   have mv : toffoliCount moveLoad240 = 0 ∧ measurementCount moveLoad240 = 0 := by decide
   simpa (config := { implicitDefEqProofs := false }) only [archiveLoad240, toffoliCount_append, measurementCount_append,
     (renameProgram_counts _ _).1, (renameProgram_counts _ _).2, mv.1, mv.2, Nat.add_zero] using
@@ -16995,7 +16995,7 @@ open Arithmetic MappedCompressed Partial StairArchiveGates
 set_option maxRecDepth 200000
 set_option maxHeartbeats 4000000
 
-theorem part43 : toffoliCount (archiveRestore240 false) = 50 ∧ measurementCount (archiveRestore240 false) = 43 := by
+theorem part43 : toffoliCount (archiveRestore240 false) = 46 ∧ measurementCount (archiveRestore240 false) = 39 := by
   have mv : toffoliCount moveRestore240 = 0 ∧ measurementCount moveRestore240 = 0 := by decide
   simpa (config := { implicitDefEqProofs := false }) only [archiveRestore240, toffoliCount_append, measurementCount_append,
     (renameProgram_counts _ _).1, (renameProgram_counts _ _).2, mv.1, mv.2, Nat.add_zero] using
@@ -17105,7 +17105,7 @@ set_option maxRecDepth 180000
 set_option maxHeartbeats 3000000
 set_option linter.unusedSimpArgs false
 
-theorem part9 : gateSlots (archiveLoad240 false) ≤ 3659 := by
+theorem part9 : gateSlots (archiveLoad240 false) ≤ 3833 := by
   have move : gateSlots moveLoad240 = 33 := by decide +kernel
   simp only [archiveLoad240,gateSlots_append,rename_gateSlots,Bool.false_eq_true,if_true,if_false,ReducedWindowArchives.load1_counts.2.2.2,move]
   decide
@@ -17157,7 +17157,7 @@ set_option maxRecDepth 180000
 set_option maxHeartbeats 3000000
 set_option linter.unusedSimpArgs false
 
-theorem part25 : gateSlots (archiveLoad240 true) ≤ 3915 := by
+theorem part25 : gateSlots (archiveLoad240 true) ≤ 4533 := by
   have move : gateSlots moveLoad240 = 33 := by decide +kernel
   simp only [archiveLoad240,gateSlots_append,rename_gateSlots,Bool.false_eq_true,if_true,if_false,ReducedWindowArchives.load0_counts.2.2.2,move]
   decide
@@ -24819,10 +24819,10 @@ private theorem of_member {P:Program} {g:Instr} {q:Wire} (inP:g∈P) (hit:q∈g.
     · exact Or.inr (ih tail)
 
 private def marks : Bool → Bool → List Nat
-  | false, false => [0, 0, 1, 2, 3, 5, 5, 100, 6, 48, 9, 12, 16, 227, 26, 27, 0, 1, 2, 3, 7, 10, 13]
-  | false, true => [1, 1, 2, 3, 4, 6, 6, 75, 0, 12, 9, 0, 15, 238, 20, 21, 0, 1, 2, 3, 4, 7, 10]
-  | true, false => [28, 24, 30, 25, 39, 26, 47, 33, 41, 34, 43, 55, 50, 57, 65, 72, 76, 83, 100, 84, 23, 118, 87]
-  | true, true => [0, 3, 63, 3, 86, 4, 77, 5, 6, 7, 8, 9, 63, 10, 11, 12, 13, 14, 15, 16, 0, 36, 1]
+  | false, false => [0, 0, 2, 1, 3, 79, 41, 89, 8, 26, 13, 5, 10, 162, 11, 12, 0, 1, 2, 3, 5, 8, 10]
+  | false, true => [1, 1, 3, 2, 4, 6, 6, 69, 0, 12, 9, 0, 15, 251, 20, 21, 0, 1, 2, 3, 4, 7, 10]
+  | true, false => [0, 0, 5, 1, 6, 10, 13, 18, 14, 19, 23, 27, 28, 29, 30, 23, 26, 35, 31, 36, 2, 90, 62]
+  | true, true => [0, 3, 59, 3, 158, 4, 59, 5, 6, 7, 8, 9, 46, 10, 11, 12, 13, 14, 15, 16, 0, 106, 1]
 
 private theorem marked (loading select:Bool) : ∀i:Fin 23,
     ((program (op loading select))[(marks loading select).getD i 0]?).any
