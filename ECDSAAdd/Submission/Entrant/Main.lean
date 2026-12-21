@@ -89637,6 +89637,3036 @@ Modular structure (exact 1-to-1 mirror of `W4_N1_SeamAMul`):
   (discharged in `W4_N1_SeamADX`).
 -/
 
+
+section
+set_option autoImplicit false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 12000000
+set_option linter.unusedVariables false
+set_option linter.unusedSimpArgs false
+
+namespace ECDSAAdd.Entrant.W4_Q1518_SweepConstGeWire
+
+open ECDSAAdd Arithmetic Challenge RecordedQuantum MappedCompressed Secp256k1 BalancedField
+open Baselines ControlledPointLayout CompressedPointDialog
+open StairPhysicalLayout StairSiteAvoidance Stair44PointMap Stair44Outer StairConcreteAssembly StairPacket
+open W4_Q1518_Walk380 W4_Q1518_OuterSquare W4_Q1518_LoanDefs W4_Q1518_ShadowBridge W4_Q1518_Assembly
+open W4_Q1518_Late450 W4_Q1518_Late450_Stack Rolling1588Lifetime
+open W4_Q1518_ShadowCodec450 W4_Q1518_ShadowCodec450Bridge W4_Q1518_ShadowCodec450Core
+
+/-! ## 1. General Wire-Update Commutation & Bit-Length Helpers -/
+
+private def setWire (s : State) (w : Wire) (b : Bool) : State :=
+  ⟨s.phase, writeBit s.basis w b⟩
+
+private theorem run_setWire_comm (P : Program) (m : List Bool) (s : State) (w : Wire) (b : Bool)
+    (hw : w ∉ wires P) :
+    run P m (setWire s w b) = setWire (run P m s) w b := by
+  have hAg : ∀ q ∈ wires P, (setWire s w b).basis q = s.basis q := fun q hq => by
+    have hne : q ≠ w := fun e => hw (e ▸ hq)
+    simp [setWire, writeBit, Function.update, hne]
+  have hloc := Arithmetic.run_local_increment P (setWire s w b) s m hAg
+  apply State.extensionality
+  · have hph := hloc.1
+    change ((run P m (setWire s w b)).phase ^^ s.phase) = ((run P m s).phase ^^ s.phase) at hph
+    have hxor : ∀ x y z : Bool, (x ^^ z) = (y ^^ z) → x = y := by decide
+    exact hxor _ _ _ hph
+  · funext q
+    by_cases hqw : q = w
+    · subst hqw
+      rw [run_preserves_outside P m (setWire s q b) q hw]
+      simp [setWire, writeBit, Function.update]
+    · have hR : (setWire (run P m s) w b).basis q = (run P m s).basis q := by
+        simp [setWire, writeBit, Function.update, hqw]
+      rw [hR]
+      by_cases hqp : q ∈ wires P
+      · exact hloc.2 q hqp
+      · rw [run_preserves_outside P m (setWire s w b) q hqp, run_preserves_outside P m s q hqp]
+        simp [setWire, writeBit, Function.update, hqw]
+
+private theorem natBitLength_lt_iff (w k : Nat) (hk : 1 ≤ k) :
+    StairCodec.natBitLength w < k ↔ w < 2 ^ (k - 1) := by
+  by_cases hw : w = 0
+  · subst hw
+    have hpow : 0 < 2 ^ (k - 1) := Nat.pow_pos (by decide)
+    simp [StairCodec.natBitLength, hpow]
+    omega
+  · have hdef : StairCodec.natBitLength w = Nat.log2 w + 1 := by
+      unfold StairCodec.natBitLength
+      simp [hw]
+    rw [hdef]
+    constructor
+    · intro hlt
+      exact (Nat.log2_lt hw).mp (by omega)
+    · intro hlt
+      have := (Nat.log2_lt hw).mpr hlt
+      omega
+
+private theorem mem_decSites_of_cases (L : StairCodec.Layout) (B : Nat) (q : Wire)
+    (h : q ∈ StairCodec.reg L.S B ∨ q ∈ StairCodec.reg L.D B ∨
+      q ∈ StairCodec.reg L.A (StairCodec.bitWidth B) ∨ q = L.z ∨ q = L.t ∨
+      q ∈ (StairCodec.lowDecoder L B).sites ∨ q ∈ (StairCodec.highDecoder L B).sites) :
+    q ∈ decSites L B := by
+  simp only [decSites, List.mem_append, List.mem_cons, List.not_mem_nil, or_false]
+  rcases h with h | h | h | h | h | h | h <;> simp only [h, true_or, or_true]
+
+theorem run_eq_of_agree_support {P Q : Program} (hsub : wires P ⊆ wires Q)
+    (m : List Bool) (s1 s2 : State)
+    (hag : ∀ q ∈ wires Q, s1.basis q = s2.basis q)
+    (hrun : run P m s2 = run Q m s2) :
+    run P m s1 = run Q m s1 := by
+  have h1 := Arithmetic.run_local_increment P s1 s2 m (fun q hq => hag q (hsub hq))
+  have h2 := Arithmetic.run_local_increment Q s1 s2 m hag
+  apply State.extensionality
+  · have hp1 := h1.1; have hp2 := h2.1
+    rw [hrun] at hp1
+    have hxor : ∀ a b c : Bool, (a ^^ c) = (b ^^ c) → a = b := by decide
+    exact hxor _ _ _ (hp1.trans hp2.symm)
+  · funext q
+    by_cases hq : q ∈ wires Q
+    · by_cases hp : q ∈ wires P
+      · rw [h1.2 q hp, h2.2 q hq, hrun]
+      · rw [run_preserves_outside P m s1 q hp, h2.2 q hq, ← hrun, run_preserves_outside P m s2 q hp, hag q hq]
+    · have hp : q ∉ wires P := fun h => hq (hsub h)
+      rw [run_preserves_outside P m s1 q hp, run_preserves_outside Q m s1 q hq]
+
+/-! ## 2. Fused `packDec` (`ZeroT_ConstGe` for `pack`) -/
+
+def toggleUncond (z fU : Wire) : Program := [.CX z fU, .X fU]
+def toggleCtrl (fF z fU : Wire) : Program := [.CCX fF z fU, .CX fF fU]
+
+theorem toggleUncond_run (z fU : Wire) (hne : z ≠ fU) (s : State) (m : List Bool) :
+    run (toggleUncond z fU) m s = setWire s fU (s.basis fU ^^ !s.basis z) := by
+  unfold toggleUncond setWire
+  apply State.extensionality
+  · simp [run]
+  · funext q
+    by_cases hq : q = fU
+    · subst hq
+      simp only [run, writeBit, Function.update, hne, ↓reduceDIte, ↓reduceIte]
+      cases s.basis q <;> cases s.basis z <;> rfl
+    · simp [run, writeBit, Function.update, hq]
+
+theorem toggleCtrl_run (fF z fU : Wire) (h1 : fF ≠ fU) (h2 : z ≠ fU) (s : State) (m : List Bool) :
+    run (toggleCtrl fF z fU) m s = setWire s fU (s.basis fU ^^ (s.basis fF && !s.basis z)) := by
+  unfold toggleCtrl setWire
+  apply State.extensionality
+  · simp [run]
+  · funext q
+    by_cases hq : q = fU
+    · subst hq
+      simp only [run, writeBit, Function.update, h1, h2, ↓reduceDIte, ↓reduceIte]
+      cases s.basis q <;> cases s.basis fF <;> cases s.basis z <;> rfl
+    · simp [run, writeBit, Function.update, hq]
+
+def packDecHi (L : StairCodec.Layout) (B thresh : Nat) : Program :=
+  let ld := StairCodec.lowDecoder L B
+  let hd := StairCodec.highDecoder L B
+  [.X L.z] ++ StairCodec.decoderInit ld (StairCodec.lowBits L B) ++
+  StairCodec.decoderInit hd (StairCodec.highBits L B) ++
+  StairCodec.packFirstStep L B ++
+  (((List.range (B - 2)).reverse.take (B - 1 - thresh)).flatMap (StairCodec.packStep L B))
+
+def packDecLo (L : StairCodec.Layout) (B thresh : Nat) : Program :=
+  let ld := StairCodec.lowDecoder L B
+  let hd := StairCodec.highDecoder L B
+  (((List.range (B - 2)).reverse.drop (B - 1 - thresh)).flatMap (StairCodec.packStep L B)) ++
+  [.measureX L.z [] [.CZ (StairCodec.outAt hd 0 L.z) (StairCodec.outAt ld 0 L.z)]] ++
+  StairCodec.PackA.eraseDecoderA hd ++ StairCodec.PackA.eraseDecoderA ld
+
+def packDecFused (L : StairCodec.Layout) (B thresh : Nat) (toggle : Program) : Program :=
+  packDecHi L B thresh ++ toggle ++ packDecLo L B thresh
+
+theorem packDec_eq_hi_lo (L : StairCodec.Layout) (B thresh : Nat) :
+    packDec L B = packDecHi L B thresh ++ packDecLo L B thresh := by
+  unfold packDec packDecHi packDecLo
+  have hsplit : (List.range (B - 2)).reverse =
+      (List.range (B - 2)).reverse.take (B - 1 - thresh) ++
+      (List.range (B - 2)).reverse.drop (B - 1 - thresh) := (List.take_append_drop _ _).symm
+  conv_lhs => rw [hsplit]
+  simp only [List.flatMap_append, List.append_assoc]
+
+theorem packDecFused_counts (L : StairCodec.Layout) (B thresh : Nat) (toggle : Program) :
+    toffoliCount (packDecFused L B thresh toggle) = toffoliCount (packDec L B) + toffoliCount toggle ∧
+    measurementCount (packDecFused L B thresh toggle) = measurementCount (packDec L B) + measurementCount toggle ∧
+    Challenge.gateSlots (packDecFused L B thresh toggle) = Challenge.gateSlots (packDec L B) + Challenge.gateSlots toggle := by
+  rw [packDec_eq_hi_lo L B thresh]
+  unfold packDecFused
+  simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append]
+  omega
+
+theorem packDecFused_physical (L : StairCodec.Layout) (B thresh : Nat) (toggle : Program)
+    (hp : GatePhysical (packDec L B)) (ht : GatePhysical toggle) :
+    GatePhysical (packDecFused L B thresh toggle) := by
+  rw [packDec_eq_hi_lo L B thresh, gatePhysical_append] at hp
+  unfold packDecFused
+  rw [gatePhysical_append, gatePhysical_append]
+  exact ⟨⟨hp.1, ht⟩, hp.2⟩
+
+theorem packDecLo_wires_sub (L : StairCodec.Layout) (B thresh : Nat) :
+    wires (packDecLo L B thresh) ⊆ wires (packDec L B) := by
+  rw [packDec_eq_hi_lo L B thresh, wires_append]
+  exact Finset.subset_union_right
+
+theorem packDecFused_wires (L : StairCodec.Layout) (B thresh : Nat) (toggle : Program) :
+    wires (packDecFused L B thresh toggle) = wires (packDec L B) ∪ wires toggle := by
+  rw [packDec_eq_hi_lo L B thresh]
+  unfold packDecFused
+  simp only [wires_append]
+  ext q; simp only [Finset.mem_union]; tauto
+
+private theorem packStep_range_inv (L : StairCodec.Layout) (B u v : Nat) (sigma : Bool)
+    (hd : StairCodec.CodecDomain B u v sigma) (hn : L.Nodup B) :
+    ∀ (n r : Nat), n ≤ r → r ≤ B - 2 →
+      ∀ (st : StairCodec.SweepState) (s : State) (m : List Bool),
+        StairCodec.PackSweepInvariant B u v sigma r st →
+        StairCodec.RealizesUnpackSweep L B st s.basis →
+        let progSteps := (((List.range r).reverse.take n).flatMap (StairCodec.packStep L B))
+        ∃ st',
+          StairCodec.PackSweepInvariant B u v sigma (r - n) st' ∧
+          StairCodec.RealizesUnpackSweep L B st' (run progSteps m s).basis
+  | 0, r, _, _, st, s, m, hinv, hreal => by
+      simpa using ⟨st, hinv, hreal⟩
+  | n + 1, r, hnr, hrB, st, s, m, hinv, hreal => by
+      have hrpos : 0 < r := by omega
+      have htake : (List.range r).reverse.take (n + 1) = (r - 1) :: (List.range (r - 1)).reverse.take n := by
+        cases r with
+        | zero => omega
+        | succ r' =>
+          rw [List.range_succ, List.reverse_append, List.reverse_singleton, List.singleton_append, List.take_succ_cons]
+          rfl
+      have hstep := StairCodec.PackA.packStep_correctA L B u v r sigma hd hn hrpos (by omega) st s
+        (m.take (measurementCount (StairCodec.packStep L B (r - 1)))) hinv hreal
+      have hih := packStep_range_inv L B u v sigma hd hn n (r - 1) (by omega) (by omega)
+        (StairCodec.packSweepStep B r st) _ (m.drop (measurementCount (StairCodec.packStep L B (r - 1))))
+        hstep.2.1 hstep.2.2
+      obtain ⟨st', hinv', hreal'⟩ := hih
+      refine ⟨st', by simpa [show r - 1 - n = r - (n + 1) by omega] using hinv', ?_⟩
+      change StairCodec.RealizesUnpackSweep L B st' (run (((List.range r).reverse.take (n + 1)).flatMap (StairCodec.packStep L B)) m s).basis
+      rw [htake, List.flatMap_cons, run_append]
+      exact hreal'
+
+private theorem regValue_testBit : ∀ (r : List Wire) (b : BasisState) (i : Nat),
+    i < r.length → (regValue r b).testBit i = b (r.getD i 0)
+  | [], _, _, hi => absurd hi (Nat.not_lt_zero _)
+  | a :: as, b, 0, _ => by
+      cases h : b a <;> simp [regValue, h, Nat.testBit_eq_decide_div_mod_eq, Nat.add_mod]
+  | a :: as, b, i + 1, hi => by
+      have ih := regValue_testBit as b i (by simp at hi; omega)
+      change ((if b a then 1 else 0) + 2 * regValue as b).testBit (i + 1) = b (as.getD i 0)
+      cases h : b a <;> simp [h, Nat.testBit_succ, Nat.add_div, ih]
+
+/-- Exact value of `L.z` right after `packDecHi L B thresh` on any valid codec-mid state. -/
+theorem packDecHi_z_eq (L : StairCodec.Layout) (B thresh u v : Nat) (sigma : Bool)
+    (hd : StairCodec.CodecDomain B u v sigma) (hnd : (decSites L B).Nodup)
+    (hth1 : 1 ≤ thresh) (hthB : thresh ≤ B - 1)
+    (s : State) (m : List Bool)
+    (hS : regValue (StairCodec.reg L.S B) s.basis = v - 1)
+    (hDlo : regValue (StairCodec.reg L.D (B - 1)) s.basis = u - sigma.toNat)
+    (hDsign : s.basis (L.D (B - 1)) = sigma)
+    (hWork : StairCodec.cleanOn (decWorkSites L B) s.basis) :
+    (run (packDecHi L B thresh) m s).basis L.z = !decide (thresh ≤ StairCodec.natBitLength (u - sigma.toNat)) := by
+  have hB : 3 ≤ B := hd.1
+  let Lv := virtLayout L B
+  have hvn : Lv.Nodup B := virtLayout_nodup L B hnd
+  have hS_nd : (StairCodec.reg L.S B).Nodup := StairCodec.S_nodup Lv B hvn
+  have hD_nd : (StairCodec.reg L.D B).Nodup := StairCodec.D_nodup Lv B hvn
+  let sWord := u + v
+  let dWord := StairCodec.signedWord B u sigma
+  let b0 : BasisState := fun q =>
+    if q ∈ StairCodec.reg L.S B then sWord.testBit ((StairCodec.reg L.S B).idxOf q)
+    else if q ∈ StairCodec.reg L.D B then dWord.testBit ((StairCodec.reg L.D B).idxOf q)
+    else if q ∈ StairCodec.workSites Lv B then false
+    else s.basis q
+  let s0 : State := ⟨s.phase, b0⟩
+  have hS0_bit : ∀ i < B, b0 (L.S i) = sWord.testBit i := by
+    intro i hi
+    have hmem : L.S i ∈ StairCodec.reg L.S B := StairCodec.reg_mem L.S B i hi
+    have hidx : (StairCodec.reg L.S B).idxOf (L.S i) = i := by
+      have hg : (StairCodec.reg L.S B)[i]'(by simp [StairCodec.reg, hi]) = L.S i := by simp [StairCodec.reg]
+      rw [← hg, List.Nodup.idxOf_getElem hS_nd]
+    simp [b0, hmem, hidx]
+  have hD0_bit : ∀ i < B, b0 (L.D i) = dWord.testBit i := by
+    intro i hi
+    have hmem : L.D i ∈ StairCodec.reg L.D B := StairCodec.reg_mem L.D B i hi
+    have hnotS : L.D i ∉ StairCodec.reg L.S B := fun hs =>
+      StairCodec.sep_S_rest Lv B hvn hs (List.mem_append_left _ hmem) rfl
+    have hidx : (StairCodec.reg L.D B).idxOf (L.D i) = i := by
+      have hg : (StairCodec.reg L.D B)[i]'(by simp [StairCodec.reg, hi]) = L.D i := by simp [StairCodec.reg]
+      rw [← hg, List.Nodup.idxOf_getElem hD_nd]
+    simp [b0, hnotS, hmem, hidx]
+  have hS0_val : regValue (StairCodec.reg Lv.S B) b0 = u + v := by
+    apply StairCodec.regValue_eq_of_bits _ _ (u + v)
+    · simp only [StairCodec.reg, List.length_map, List.length_range]
+      have hw_lt := StairCodec.domain_w_lt_top B u v sigma hd
+      have hv_lt := StairCodec.domain_v_lt_top B u v sigma hd
+      have h2B : 2 ^ B = 2 ^ (B - 1) + 2 ^ (B - 1) := by
+        have h1 : 2 ^ B = 2 ^ (B - 1) * 2 := by
+          conv_lhs => rw [show B = (B - 1) + 1 by omega, Nat.pow_succ]
+        omega
+      cases sigma <;> simp only [Bool.toNat_false, Bool.toNat_true] at hw_lt <;> omega
+    · intro i hi
+      have hi' : i < B := by simpa [StairCodec.reg] using hi
+      rw [List.getD_eq_getElem _ _ hi]; simp only [StairCodec.reg, List.getElem_map, List.getElem_range]
+      exact hS0_bit i hi'
+  have hD0_val : regValue (StairCodec.reg Lv.D B) b0 = StairCodec.signedWord B u sigma := by
+    apply StairCodec.regValue_eq_of_bits _ _ dWord
+    · simp only [StairCodec.reg, List.length_map, List.length_range]
+      dsimp only [dWord]; unfold StairCodec.signedWord
+      cases sigma <;> simp [Nat.mod_lt _ (Nat.two_pow_pos B)]
+    · intro i hi
+      have hi' : i < B := by simpa [StairCodec.reg] using hi
+      rw [List.getD_eq_getElem _ _ hi]; simp only [StairCodec.reg, List.getElem_map, List.getElem_range]
+      exact hD0_bit i hi'
+  have hW0_clean : StairCodec.cleanOn (StairCodec.workSites Lv B) b0 := by
+    intro q hq
+    have hnotS : q ∉ StairCodec.reg L.S B := fun hs =>
+      StairCodec.sep_S_rest Lv B hvn hs (List.mem_append_right _ hq) rfl
+    have hnotD : q ∉ StairCodec.reg L.D B := fun hd' =>
+      StairCodec.sep_D_work Lv B hvn hd' hq rfl
+    simp [b0, hnotS, hnotD, hq]
+  have hci : StairCodec.CodecInput Lv B u v sigma s0.basis := ⟨hS0_val, hD0_val, hW0_clean⟩
+  let mA := List.replicate (measurementCount (StairCodec.PackA.packArithmeticA Lv B)) false
+  have hAr := StairCodec.PackA.packArithmetic_correctA Lv B u v sigma hd hvn s0 mA hci
+  obtain ⟨sA, hsA⟩ : ∃ z, run (StairCodec.PackA.packArithmeticA Lv B) mA s0 = z := ⟨_, rfl⟩
+  rw [hsA] at hAr
+  have hArS0 : sA.basis (L.S 0) = false := hAr.2.2.2.1
+  have hArSi : ∀ i, 0 < i → i < B → sA.basis (L.S i) = (v - 1).testBit i := hAr.2.2.2.2.1
+  have hArDlo : regValue (StairCodec.reg L.D (B - 1)) sA.basis = u - sigma.toNat := hAr.2.1
+  have hArDsign : sA.basis (L.D (B - 1)) = sigma := hAr.2.2.1
+  have hArW : StairCodec.cleanOn (decWorkSites L B) sA.basis := fun q hq => by
+    apply hAr.2.2.2.2.2 q
+    simp only [decWorkSites, List.mem_append, List.mem_cons, List.not_mem_nil, or_false, or_assoc] at hq
+    simp only [StairCodec.workSites, List.mem_append, List.mem_cons, List.not_mem_nil, or_false, or_assoc]
+    rcases hq with h | h | h | h | h
+    · exact Or.inl h
+    · exact Or.inr (Or.inr (Or.inl h))
+    · exact Or.inr (Or.inr (Or.inr (Or.inl h)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h))))
+  have hAgree_dec : ∀ q ∈ decSites L B, sA.basis q = s.basis q := by
+    intro q hq
+    simp only [decSites, List.mem_append, List.mem_cons, List.not_mem_nil, or_false, or_assoc] at hq
+    rcases hq with hSq | hDq | hAq | hzq | htq | hlq | hhq
+    · simp only [StairCodec.reg, List.mem_map, List.mem_range] at hSq
+      obtain ⟨i, hi, rfl⟩ := hSq
+      have hts := regValue_testBit (StairCodec.reg L.S B) s.basis i (by simp [StairCodec.reg]; omega)
+      rw [hS] at hts
+      have hge : (StairCodec.reg L.S B).getD i 0 = L.S i := by
+        rw [List.getD_eq_getElem _ _ (by simp [StairCodec.reg]; omega)]; simp [StairCodec.reg]
+      rw [hge] at hts
+      by_cases hi0 : i = 0
+      · subst hi0
+        have hv0 : (v - 1).testBit 0 = false := by
+          rw [Nat.testBit_zero]; have h1 := hd.2.1; have h2 := hd.2.2.1
+          simp [show (v - 1) % 2 = 0 by omega]
+        rw [hArS0, ← hts, hv0]
+      · rw [hArSi i (by omega) hi, ← hts]
+    · simp only [StairCodec.reg, List.mem_map, List.mem_range] at hDq
+      obtain ⟨i, hi, rfl⟩ := hDq
+      by_cases hiTop : i = B - 1
+      · subst hiTop; rw [hArDsign, hDsign]
+      · have hilt : i < B - 1 := by omega
+        have htA := regValue_testBit (StairCodec.reg L.D (B - 1)) sA.basis i (by simp [StairCodec.reg]; omega)
+        have htS := regValue_testBit (StairCodec.reg L.D (B - 1)) s.basis i (by simp [StairCodec.reg]; omega)
+        rw [hArDlo] at htA; rw [hDlo] at htS
+        have hge : (StairCodec.reg L.D (B - 1)).getD i 0 = L.D i := by
+          rw [List.getD_eq_getElem _ _ (by simp [StairCodec.reg]; omega)]; simp [StairCodec.reg]
+        rw [← hge, ← htA, htS]
+    · rw [hArW q (by simp [decWorkSites, hAq]), hWork q (by simp [decWorkSites, hAq])]
+    · subst hzq; rw [hArW L.z (by simp [decWorkSites]), hWork L.z (by simp [decWorkSites])]
+    · subst htq; rw [hArW L.t (by simp [decWorkSites]), hWork L.t (by simp [decWorkSites])]
+    · rw [hArW q (by simp [decWorkSites, hlq]), hWork q (by simp [decWorkSites, hlq])]
+    · rw [hArW q (by simp [decWorkSites, hhq]), hWork q (by simp [decWorkSites, hhq])]
+  have hhi_sub : wires (packDecHi L B thresh) ⊆ (decSites L B).toFinset := by
+    intro q hq
+    have h1 : q ∈ wires (packDec L B) := by
+      rw [packDec_eq_hi_lo L B thresh, wires_append]; exact Finset.mem_union_left _ hq
+    exact packDec_wires_sub L B hB hnd h1
+  have hz_in : L.z ∈ wires (packDecHi L B thresh) := by
+    unfold packDecHi
+    simp only [wires_append, Finset.mem_union]
+    left; left; left; left; simp [wires, Instr.wires]
+  have hEqZ : (run (packDecHi L B thresh) m s).basis L.z = (run (packDecHi Lv B thresh) m sA).basis Lv.z :=
+    ((Arithmetic.run_local_increment (packDecHi L B thresh) sA s m
+      (fun q hq => hAgree_dec q (List.mem_toFinset.mp (hhi_sub hq)))).2 L.z hz_in).symm
+  rw [hEqZ]
+  let pInitRest := [.X Lv.z] ++ StairCodec.decoderInit (StairCodec.lowDecoder Lv B) (StairCodec.lowBits Lv B) ++
+    StairCodec.decoderInit (StairCodec.highDecoder Lv B) (StairCodec.highBits Lv B)
+  have hpInit_mc : measurementCount pInitRest = 0 := by
+    have hlo := (StairCodec.decoderInit_counts (StairCodec.lowDecoder Lv B) (StairCodec.lowBits Lv B)).2
+    have hhi := (StairCodec.decoderInit_counts (StairCodec.highDecoder Lv B) (StairCodec.highBits Lv B)).2
+    simp [pInitRest, measurementCount_append, measurementCount, hlo, hhi]
+  have hInit := StairCodec.PackA.packInit_correctA Lv B u v sigma hd hvn s0 mA hci
+  have hInit_eq : run (StairCodec.PackA.packInitA Lv B) mA s0 = run pInitRest [] sA := by
+    have hsp : StairCodec.PackA.packInitA Lv B = StairCodec.PackA.packArithmeticA Lv B ++ pInitRest := by
+      unfold StairCodec.PackA.packInitA pInitRest; simp only [List.append_assoc]
+    rw [hsp, run_append, show mA.take (measurementCount (StairCodec.PackA.packArithmeticA Lv B)) = mA by
+      simp [mA], hsA, show mA.drop (measurementCount (StairCodec.PackA.packArithmeticA Lv B)) = [] by simp [mA]]
+  rw [hInit_eq] at hInit
+  have hfs_eq : run (StairCodec.packFirstStep Lv B ++ (((List.range (B - 2)).reverse.take (B - 1 - thresh)).flatMap (StairCodec.packStep Lv B))) m (run pInitRest [] sA) =
+      run (StairCodec.packStep Lv B (B - 2) ++ (((List.range (B - 2)).reverse.take (B - 1 - thresh)).flatMap (StairCodec.packStep Lv B))) m (run pInitRest [] sA) := by
+    exact StairCodec.packFirstStep_run_suffix Lv B _ _ m (by
+      have hreal := hInit.2.2
+      rw [hreal.2.1]; exact (hInit.2.1.2.1.trans (by simp [StairCodec.domain_w_lt_top B u v sigma hd])))
+  have hHi_split : packDecHi Lv B thresh =
+      pInitRest ++ (StairCodec.packFirstStep Lv B ++ (((List.range (B - 2)).reverse.take (B - 1 - thresh)).flatMap (StairCodec.packStep Lv B))) := by
+    unfold packDecHi pInitRest; simp only [List.append_assoc]
+  rw [hHi_split, run_append, hpInit_mc, List.take_zero, List.drop_zero, hfs_eq, run_append]
+  have hStep0 := StairCodec.PackA.packStep_correctA Lv B u v (B - 1) sigma hd hvn (by omega) (le_refl _)
+    (StairCodec.initialSweepState B (u - sigma.toNat) v) (run pInitRest [] sA)
+    (m.take (measurementCount (StairCodec.packStep Lv B (B - 2)))) hInit.2.1 hInit.2.2
+  have hB1 : B - 1 - 1 = B - 2 := by omega
+  rw [hB1] at hStep0
+  obtain ⟨st', hinv', hreal'⟩ := packStep_range_inv Lv B u v sigma hd hvn (B - 1 - thresh) (B - 2)
+    (by omega) (le_refl _) _ _ (m.drop (measurementCount (StairCodec.packStep Lv B (B - 2))))
+    hStep0.2.1 hStep0.2.2
+  rw [hreal'.2.1, hinv'.2.1]
+  have hsub : B - 2 - (B - 1 - thresh) = thresh - 1 := by omega
+  rw [hsub]
+  have hiff := natBitLength_lt_iff (u - sigma.toNat) thresh hth1
+  by_cases hc : thresh ≤ StairCodec.natBitLength (u - sigma.toNat)
+  · have hlt : ¬ (u - sigma.toNat < 2 ^ (thresh - 1)) := fun h => by have := hiff.mpr h; omega
+    simp [hc, hlt]
+  · have hlt : u - sigma.toNat < 2 ^ (thresh - 1) := hiff.mp (by omega)
+    simp [hc, hlt]
+
+/-- Generic fused-pack equivalence (unconditional `constGeUncond`, for `410/425/450`). -/
+theorem packDecFused_eq_uncond (L : StairCodec.Layout) (B thresh u v : Nat) (sigma : Bool) (fU : Wire)
+    (hd : StairCodec.CodecDomain B u v sigma) (hnd : (decSites L B).Nodup)
+    (hth1 : 1 ≤ thresh) (hthB : thresh ≤ B - 1)
+    (hfU : fU ∉ decSites L B)
+    (s : State) (m : List Bool)
+    (hS : regValue (StairCodec.reg L.S B) s.basis = v - 1)
+    (hDlo : regValue (StairCodec.reg L.D (B - 1)) s.basis = u - sigma.toNat)
+    (hDsign : s.basis (L.D (B - 1)) = sigma)
+    (hWork : StairCodec.cleanOn (decWorkSites L B) s.basis) :
+    run (packDecFused L B thresh (toggleUncond L.z fU)) m s =
+      setWire (run (packDec L B) m s) fU
+        (s.basis fU ^^ decide (thresh ≤ StairCodec.natBitLength (u - sigma.toNat))) := by
+  have hB : 3 ≤ B := hd.1
+  have hfU_not_pack : fU ∉ wires (packDec L B) := fun hw =>
+    hfU (List.mem_toFinset.mp (packDec_wires_sub L B hB hnd hw))
+  have hfU_not_hi : fU ∉ wires (packDecHi L B thresh) := fun hw =>
+    hfU_not_pack (by rw [packDec_eq_hi_lo L B thresh, wires_append]; exact Finset.mem_union_left _ hw)
+  have hfU_not_lo : fU ∉ wires (packDecLo L B thresh) := fun hw =>
+    hfU_not_pack (packDecLo_wires_sub L B thresh hw)
+  have hz_ne : L.z ≠ fU := fun e => hfU (e ▸ by simp [decSites])
+  have ht_mc : measurementCount (toggleUncond L.z fU) = 0 := rfl
+  unfold packDecFused
+  rw [run_append (packDecHi L B thresh ++ toggleUncond L.z fU), measurementCount_append, ht_mc, Nat.add_zero,
+      run_append (packDecHi L B thresh), List.take_take, Nat.min_self,
+      toggleUncond_run L.z fU hz_ne,
+      run_preserves_outside (packDecHi L B thresh) _ s fU hfU_not_hi,
+      packDecHi_z_eq L B thresh u v sigma hd hnd hth1 hthB s _ hS hDlo hDsign hWork,
+      Bool.not_not,
+      run_setWire_comm (packDecLo L B thresh) _ _ fU _ hfU_not_lo]
+  congr 1
+  rw [packDec_eq_hi_lo L B thresh, run_append]
+
+/-- Generic fused-pack equivalence (controlled `constGeToggle`, for `380`). -/
+theorem packDecFused_eq_ctrl (L : StairCodec.Layout) (B thresh u v : Nat) (sigma : Bool) (fF fU : Wire)
+    (hd : StairCodec.CodecDomain B u v sigma) (hnd : (decSites L B).Nodup)
+    (hth1 : 1 ≤ thresh) (hthB : thresh ≤ B - 1)
+    (hfF : fF ∉ decSites L B) (hfU : fU ∉ decSites L B) (hfFU : fF ≠ fU)
+    (s : State) (m : List Bool)
+    (hS : regValue (StairCodec.reg L.S B) s.basis = v - 1)
+    (hDlo : regValue (StairCodec.reg L.D (B - 1)) s.basis = u - sigma.toNat)
+    (hDsign : s.basis (L.D (B - 1)) = sigma)
+    (hWork : StairCodec.cleanOn (decWorkSites L B) s.basis) :
+    run (packDecFused L B thresh (toggleCtrl fF L.z fU)) m s =
+      setWire (run (packDec L B) m s) fU
+        (s.basis fU ^^ (s.basis fF && decide (thresh ≤ StairCodec.natBitLength (u - sigma.toNat)))) := by
+  have hB : 3 ≤ B := hd.1
+  have hfU_not_pack : fU ∉ wires (packDec L B) := fun hw =>
+    hfU (List.mem_toFinset.mp (packDec_wires_sub L B hB hnd hw))
+  have hfF_not_hi : fF ∉ wires (packDecHi L B thresh) := fun hw =>
+    hfF (List.mem_toFinset.mp (packDec_wires_sub L B hB hnd
+      (by rw [packDec_eq_hi_lo L B thresh, wires_append]; exact Finset.mem_union_left _ hw)))
+  have hfU_not_hi : fU ∉ wires (packDecHi L B thresh) := fun hw =>
+    hfU_not_pack (by rw [packDec_eq_hi_lo L B thresh, wires_append]; exact Finset.mem_union_left _ hw)
+  have hfU_not_lo : fU ∉ wires (packDecLo L B thresh) := fun hw =>
+    hfU_not_pack (packDecLo_wires_sub L B thresh hw)
+  have hz_ne : L.z ≠ fU := fun e => hfU (e ▸ by simp [decSites])
+  have ht_mc : measurementCount (toggleCtrl fF L.z fU) = 0 := rfl
+  unfold packDecFused
+  rw [run_append (packDecHi L B thresh ++ toggleCtrl fF L.z fU), measurementCount_append, ht_mc, Nat.add_zero,
+      run_append (packDecHi L B thresh), List.take_take, Nat.min_self,
+      toggleCtrl_run fF L.z fU hfFU hz_ne,
+      run_preserves_outside (packDecHi L B thresh) _ s fU hfU_not_hi,
+      run_preserves_outside (packDecHi L B thresh) _ s fF hfF_not_hi,
+      packDecHi_z_eq L B thresh u v sigma hd hnd hth1 hthB s _ hS hDlo hDsign hWork,
+      Bool.not_not,
+      run_setWire_comm (packDecLo L B thresh) _ _ fU _ hfU_not_lo]
+  congr 1
+  rw [packDec_eq_hi_lo L B thresh, run_append]
+
+/-! ## 3. Fused `unpackDecOpt` (`ZeroT_ConstGe` for `unpack`) -/
+
+def unpackDecLo (L : StairCodec.Layout) (B thresh : Nat) (high : Program) : Program :=
+  let ld := StairCodec.lowDecoder L B
+  let hd := StairCodec.highDecoder L B
+  ld.program ++ high ++
+  [.CCX (StairCodec.outAt hd 0 L.z) (StairCodec.outAt ld 0 L.z) L.z] ++
+  unpackSweepOpt L B 0 (thresh - 1)
+
+def unpackDecHi (L : StairCodec.Layout) (B thresh : Nat) : Program :=
+  unpackSweepOpt L B (thresh - 1) (B - 1 - thresh) ++
+  StairCodec.unpackLastStep L B ++
+  unpackCleanupNoX L B
+
+def unpackDecFused (L : StairCodec.Layout) (B thresh : Nat) (high toggle : Program) : Program :=
+  unpackDecLo L B thresh high ++ toggle ++ unpackDecHi L B thresh
+
+private theorem unpackSweepOpt_split (L : StairCodec.Layout) (B : Nat) :
+    ∀ (a b j : Nat), unpackSweepOpt L B j (a + b) =
+      unpackSweepOpt L B j a ++ unpackSweepOpt L B (j + a) b
+  | 0, b, j => by simp [unpackSweepOpt]
+  | a + 1, b, j => by
+      rw [Nat.add_right_comm, unpackSweepOpt, unpackSweepOpt,
+          unpackSweepOpt_split L B a b (j + 1), List.append_assoc,
+          show j + 1 + a = j + (a + 1) by omega]
+
+theorem unpackDecOptWithHigh_eq_lo_hi (L : StairCodec.Layout) (B thresh : Nat) (high : Program)
+    (hth1 : 1 ≤ thresh) (hthB : thresh ≤ B - 1) :
+    unpackDecOptWithHigh L B high = unpackDecLo L B thresh high ++ unpackDecHi L B thresh := by
+  unfold unpackDecOptWithHigh unpackSweepPrefixOptWithHigh unpackDecLo unpackDecHi
+  have hsum : (thresh - 1) + (B - 1 - thresh) = B - 2 := by omega
+  have hsp : (List.range (B - 2)).flatMap (unpackStepOpt L B) =
+      unpackSweepOpt L B 0 (thresh - 1) ++ unpackSweepOpt L B (thresh - 1) (B - 1 - thresh) := by
+    rw [List.range_eq_range', ← unpackSweepOpt_eq_range L B 0 (B - 2)]
+    have h := unpackSweepOpt_split L B (thresh - 1) (B - 1 - thresh) 0
+    rwa [hsum, Nat.zero_add] at h
+  dsimp only
+  rw [hsp]
+  simp only [List.append_assoc]
+
+theorem unpackDecFused_counts (L : StairCodec.Layout) (B thresh : Nat) (high toggle : Program)
+    (hth1 : 1 ≤ thresh) (hthB : thresh ≤ B - 1) :
+    toffoliCount (unpackDecFused L B thresh high toggle) =
+      toffoliCount (unpackDecOptWithHigh L B high) + toffoliCount toggle ∧
+    measurementCount (unpackDecFused L B thresh high toggle) =
+      measurementCount (unpackDecOptWithHigh L B high) + measurementCount toggle ∧
+    Challenge.gateSlots (unpackDecFused L B thresh high toggle) =
+      Challenge.gateSlots (unpackDecOptWithHigh L B high) + Challenge.gateSlots toggle := by
+  rw [unpackDecOptWithHigh_eq_lo_hi L B thresh high hth1 hthB]
+  unfold unpackDecFused
+  simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append]
+  omega
+
+theorem unpackDecFused_physical (L : StairCodec.Layout) (B thresh : Nat) (high toggle : Program)
+    (hth1 : 1 ≤ thresh) (hthB : thresh ≤ B - 1)
+    (hp : GatePhysical (unpackDecOptWithHigh L B high)) (ht : GatePhysical toggle) :
+    GatePhysical (unpackDecFused L B thresh high toggle) := by
+  rw [unpackDecOptWithHigh_eq_lo_hi L B thresh high hth1 hthB, gatePhysical_append] at hp
+  unfold unpackDecFused
+  rw [gatePhysical_append, gatePhysical_append]
+  exact ⟨⟨hp.1, ht⟩, hp.2⟩
+
+theorem unpackDecFused_wires (L : StairCodec.Layout) (B thresh : Nat) (high toggle : Program)
+    (hth1 : 1 ≤ thresh) (hthB : thresh ≤ B - 1) :
+    wires (unpackDecFused L B thresh high toggle) = wires (unpackDecOptWithHigh L B high) ∪ wires toggle := by
+  rw [unpackDecOptWithHigh_eq_lo_hi L B thresh high hth1 hthB]
+  unfold unpackDecFused
+  simp only [wires_append]
+  ext q; simp only [Finset.mem_union]; tauto
+
+theorem unpackDecLo_wires_sub (L : StairCodec.Layout) (B thresh : Nat) (high : Program)
+    (hB : 3 ≤ B) (hth1 : 1 ≤ thresh) (hthB : thresh ≤ B - 1)
+    (hhigh_wires : wires high ⊆ (decSites L B).toFinset) :
+    wires (unpackDecLo L B thresh high) ⊆ (decSites L B).toFinset := by
+  intro q hq
+  unfold unpackDecLo at hq
+  simp only [wires_append, Finset.mem_union] at hq
+  rcases hq with (((h | h) | h) | h)
+  · have hm := StairCodec.oneHot_program_support (StairCodec.lowBits L B) L.lowWork h
+    rcases List.mem_append.mp (List.mem_toFinset.mp hm) with ha | hl
+    · exact List.mem_toFinset.mpr (mem_decSites_of_cases L B q (Or.inr (Or.inr (Or.inl (List.mem_of_mem_take ha)))))
+    · exact List.mem_toFinset.mpr (mem_decSites_of_cases L B q (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hl)))))))
+  · exact hhigh_wires h
+  · have hsw : q ∈ wires (unpackDecOpt L B) := by
+      rw [unpackDecOpt.eq_def, unpackDecOptWithHigh.eq_def, unpackSweepPrefixOptWithHigh.eq_def]
+      simp only [wires_append, Finset.mem_union]
+      exact Or.inl (Or.inl (Or.inl (Or.inr h)))
+    exact unpackDecOpt_wires_sub L B hB hsw
+  · have hsw : q ∈ wires (unpackDecOpt L B) := by
+      rw [unpackDecOpt.eq_def, unpackDecOptWithHigh.eq_def, unpackSweepPrefixOptWithHigh.eq_def]
+      have hsum : (thresh - 1) + (B - 1 - thresh) = B - 2 := by omega
+      have hsp : (List.range (B - 2)).flatMap (unpackStepOpt L B) =
+          unpackSweepOpt L B 0 (thresh - 1) ++ unpackSweepOpt L B (thresh - 1) (B - 1 - thresh) := by
+        rw [List.range_eq_range', ← unpackSweepOpt_eq_range L B 0 (B - 2)]
+        have h' := unpackSweepOpt_split L B (thresh - 1) (B - 1 - thresh) 0
+        rwa [hsum, Nat.zero_add] at h'
+      dsimp only
+      rw [hsp]
+      simp only [wires_append, Finset.mem_union]
+      exact Or.inl (Or.inl (Or.inr (Or.inl h)))
+    exact unpackDecOpt_wires_sub L B hB hsw
+
+theorem compactCode_virt (L : StairCodec.Layout) (B u v : Nat) (sigma : Bool)
+    (hB : 3 ≤ B) (s : State) (hc : CompactCodeDec L B u v sigma s.basis) :
+    StairCodec.CompactCode (virtLayout L B) B u v sigma
+      (fun q => if q ∈ StairCodec.reg (virtLayout L B).C (B - 2) then false else s.basis q) := by
+  let Lv := virtLayout L B
+  let b0 : BasisState := fun q => if q ∈ StairCodec.reg Lv.C (B - 2) then false else s.basis q
+  have hC_out : ∀ q ∈ decSites L B, q ∉ StairCodec.reg Lv.C (B - 2) := by
+    intro q hq hm
+    have hlt : q < (decSites L B).foldr max 0 + 1 := Nat.lt_succ_of_le (le_foldr_max _ q hq)
+    simp only [StairCodec.reg, Lv, virtLayout, List.mem_map, List.mem_range] at hm
+    obtain ⟨i, _, rfl⟩ := hm
+    exact absurd hlt (Nat.not_lt.mpr (Nat.le_add_right _ _))
+  have hag0 : ∀ q ∈ decSites L B, b0 q = s.basis q := fun q hq => by simp [b0, hC_out q hq]
+  have hlo_eq : StairCodec.lowDecoder Lv B = StairCodec.lowDecoder L B := rfl
+  have hhi_eq : StairCodec.highDecoder Lv B = StairCodec.highDecoder L B := rfl
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · change regValue (StairCodec.reg L.A (StairCodec.bitWidth B)) b0 = StairCodec.natBitLength (u - sigma.toNat)
+    rw [regValue_congr _ _ _ (fun q hq => hag0 q (mem_decSites_of_cases L B q (Or.inr (Or.inr (Or.inl hq)))))]; exact hc.1
+  · change regValue (StairCodec.reg L.D (B - 2)) b0 = StairCodec.compactF B (u - sigma.toNat) v
+    rw [regValue_congr _ _ _ (fun q hq => hag0 q (mem_decSites_of_cases L B q (Or.inr (Or.inl (StairCodec.reg_mem_mono L.D (B - 2) B (by omega) hq)))))]; exact hc.2.1
+  · change b0 (L.D (B - 2)) = false
+    rw [hag0 _ (mem_decSites_of_cases L B _ (Or.inr (Or.inl (StairCodec.reg_mem L.D B (B - 2) (by omega)))))]; exact hc.2.2.1
+  · change b0 (L.D (B - 1)) = sigma
+    rw [hag0 _ (mem_decSites_of_cases L B _ (Or.inr (Or.inl (StairCodec.reg_mem L.D B (B - 1) (by omega)))))]; exact hc.2.2.2.1
+  · change regValue (StairCodec.reg L.S B) b0 = 0
+    rw [regValue_congr _ _ _ (fun q hq => hag0 q (mem_decSites_of_cases L B q (Or.inl hq)))]; exact hc.2.2.2.2.1
+  · intro q hq
+    simp only [StairCodec.workSites, List.mem_append, List.mem_cons, List.not_mem_nil, or_false, hlo_eq, hhi_eq] at hq
+    rcases hq with (((hC | (rfl | rfl)) | hl) | hh)
+    · simp [b0, hC]
+    · change b0 L.z = false; rw [hag0 _ (mem_decSites_of_cases L B _ (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))]; exact hc.2.2.2.2.2 L.z (by simp)
+    · change b0 L.t = false; rw [hag0 _ (mem_decSites_of_cases L B _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))]; exact hc.2.2.2.2.2 L.t (by simp)
+    · change b0 q = false; rw [hlo_eq] at hl; rw [hag0 _ (mem_decSites_of_cases L B _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hl)))))))]; exact hc.2.2.2.2.2 q (by simp [hl])
+    · change b0 q = false; rw [hhi_eq] at hh; rw [hag0 _ (mem_decSites_of_cases L B _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hh)))))))]; exact hc.2.2.2.2.2 q (by simp [hh])
+
+private theorem unpackSweepOpt_virt (L : StairCodec.Layout) (B : Nat) :
+    ∀ n j, unpackSweepOpt (virtLayout L B) B j n = unpackSweepOpt L B j n
+  | 0, _ => rfl
+  | n + 1, j => by simp only [unpackSweepOpt, unpackSweepOpt_virt L B n (j + 1)]; rfl
+
+private theorem unpackDecLo_virt (L : StairCodec.Layout) (B thresh : Nat) (high : Program) :
+    unpackDecLo (virtLayout L B) B thresh high = unpackDecLo L B thresh high := by
+  unfold unpackDecLo; rw [unpackSweepOpt_virt]; rfl
+
+/-- Exact value of `L.z` right after `unpackDecLo L B thresh high`. -/
+theorem unpackDecLo_z_eq (L : StairCodec.Layout) (B thresh u v : Nat) (sigma : Bool) (high : Program)
+    (hd : StairCodec.CodecDomain B u v sigma) (hnd : (decSites L B).Nodup)
+    (hth1 : 1 ≤ thresh) (hthB : thresh ≤ B - 1)
+    (hhigh_mc : measurementCount high = 0)
+    (hhigh_wires : wires high ⊆ (decSites L B).toFinset)
+    (s : State) (m : List Bool)
+    (hc : CompactCodeDec L B u v sigma s.basis)
+    (hhi_run : run high [] (run (StairCodec.lowDecoder L B).program []
+        ⟨s.phase, fun q => if q ∈ StairCodec.reg (virtLayout L B).C (B - 2) then false else s.basis q⟩) =
+      run (StairCodec.highDecoder L B).program [] (run (StairCodec.lowDecoder L B).program []
+        ⟨s.phase, fun q => if q ∈ StairCodec.reg (virtLayout L B).C (B - 2) then false else s.basis q⟩)) :
+    (run (unpackDecLo L B thresh high) m s).basis L.z =
+      !decide (thresh ≤ StairCodec.natBitLength (u - sigma.toNat)) := by
+  have hB : 3 ≤ B := hd.1
+  let Lv := virtLayout L B
+  have hvn : Lv.Nodup B := virtLayout_nodup L B hnd
+  let s0 : State := ⟨s.phase, fun q => if q ∈ StairCodec.reg Lv.C (B - 2) then false else s.basis q⟩
+  have hC_out : ∀ q ∈ decSites L B, q ∉ StairCodec.reg Lv.C (B - 2) := by
+    intro q hq hm
+    have hlt : q < (decSites L B).foldr max 0 + 1 := Nat.lt_succ_of_le (le_foldr_max _ q hq)
+    simp only [StairCodec.reg, Lv, virtLayout, List.mem_map, List.mem_range] at hm
+    obtain ⟨i, _, rfl⟩ := hm
+    exact absurd hlt (Nat.not_lt.mpr (Nat.le_add_right _ _))
+  have hlo_sub := unpackDecLo_wires_sub L B thresh high hB hth1 hthB hhigh_wires
+  have hz_in : L.z ∈ wires (unpackDecLo L B thresh high) := by
+    unfold unpackDecLo
+    simp only [wires_append, Finset.mem_union]
+    left; right; simp [wires, Instr.wires]
+  have hAg0 : ∀ q ∈ wires (unpackDecLo L B thresh high), s0.basis q = s.basis q := fun q hq => by
+    simp [s0, hC_out q (List.mem_toFinset.mp (hlo_sub hq))]
+  have hEqZ : (run (unpackDecLo L B thresh high) m s).basis L.z =
+      (run (unpackDecLo Lv B thresh high) m s0).basis Lv.z := by
+    rw [unpackDecLo_virt]
+    exact ((Arithmetic.run_local_increment (unpackDecLo L B thresh high) s0 s m hAg0).2 L.z hz_in).symm
+  rw [hEqZ]
+  have hlm : measurementCount (StairCodec.lowDecoder Lv B).program = 0 := StairCodec.oneHot_program_measurements _ _
+  have hhm : measurementCount (StairCodec.highDecoder Lv B).program = 0 := StairCodec.oneHot_program_measurements _ _
+  have hcc0 : StairCodec.CompactCode Lv B u v sigma s0.basis := compactCode_virt L B u v sigma hB s hc
+  let decInit := (StairCodec.lowDecoder Lv B).program ++ (StairCodec.highDecoder Lv B).program ++
+    [.CCX (StairCodec.outAt (StairCodec.highDecoder Lv B) 0 Lv.z) (StairCodec.outAt (StairCodec.lowDecoder Lv B) 0 Lv.z) Lv.z]
+  have hinit := StairCodec.compact_unpack_sweep_n Lv B u v sigma hd hvn s0 [] hcc0 0 (by omega)
+  simp only [StairCodec.unpackSweepProgram, StairCodec.unpackSweepRun, List.append_nil] at hinit
+  have hinv0 := StairCodec.initialUnpackSweepState_invariant B u v sigma hd
+  have hrun_lo : run (unpackDecLo Lv B thresh high) m s0 =
+      run (unpackSweepOpt Lv B 0 (thresh - 1)) m (run decInit [] s0) := by
+    unfold unpackDecLo
+    rw [run_append, run_append, run_append]
+    simp only [measurementCount_append, hlm, hhigh_mc, measurementCount, Nat.add_zero, List.take_zero, List.drop_zero]
+    have hhi' : run high [] (run (StairCodec.lowDecoder Lv B).program [] s0) =
+        run (StairCodec.highDecoder Lv B).program [] (run (StairCodec.lowDecoder Lv B).program [] s0) := hhi_run
+    rw [hhi']
+    simp only [decInit, run_append, measurementCount_append, hlm, hhm, measurementCount, Nat.add_zero, List.take_zero, List.drop_zero]
+  rw [hrun_lo]
+  have hsw := unpackSweepOpt_correct Lv B u v sigma hd hvn (thresh - 1) 0 (by omega)
+    (StairCodec.initialUnpackSweepState B (u - sigma.toNat) v) (run decInit [] s0) m hinv0 hinit.2
+  have hinv1 := StairCodec.unpackSweepRun_invariant B u v sigma 0 (thresh - 1) hd (by omega)
+    (StairCodec.initialUnpackSweepState B (u - sigma.toNat) v) hinv0
+  rw [Nat.zero_add] at hinv1
+  rw [hsw.2.2.1, hinv1.2.1]
+  have hiff := natBitLength_lt_iff (u - sigma.toNat) thresh hth1
+  by_cases hc' : thresh ≤ StairCodec.natBitLength (u - sigma.toNat)
+  · have hlt : ¬ (u - sigma.toNat < 2 ^ (thresh - 1)) := fun h => by have := hiff.mpr h; omega
+    simp [hc', hlt]
+  · have hlt : u - sigma.toNat < 2 ^ (thresh - 1) := hiff.mp (by omega)
+    simp [hc', hlt]
+
+/-- Generic fused-unpack equivalence (unconditional `constGeUncond`, for `410/425/450`). -/
+theorem unpackDecFused_eq_uncond (L : StairCodec.Layout) (B thresh u v : Nat) (sigma : Bool)
+    (high : Program) (fU : Wire)
+    (hd : StairCodec.CodecDomain B u v sigma) (hnd : (decSites L B).Nodup)
+    (hth1 : 1 ≤ thresh) (hthB : thresh ≤ B - 1)
+    (hhigh_mc : measurementCount high = 0)
+    (hhigh_wires : wires high ⊆ (decSites L B).toFinset)
+    (hfU : fU ∉ decSites L B)
+    (s : State) (m : List Bool)
+    (hc : CompactCodeDec L B u v sigma s.basis)
+    (hhi_run : run high [] (run (StairCodec.lowDecoder L B).program []
+        ⟨s.phase, fun q => if q ∈ StairCodec.reg (virtLayout L B).C (B - 2) then false else s.basis q⟩) =
+      run (StairCodec.highDecoder L B).program [] (run (StairCodec.lowDecoder L B).program []
+        ⟨s.phase, fun q => if q ∈ StairCodec.reg (virtLayout L B).C (B - 2) then false else s.basis q⟩)) :
+    run (unpackDecFused L B thresh high (toggleUncond L.z fU)) m s =
+      run (unpackDecOptWithHigh L B high) m
+        (setWire s fU (s.basis fU ^^ decide (thresh ≤ StairCodec.natBitLength (u - sigma.toNat)))) := by
+  have hB : 3 ≤ B := hd.1
+  have hfU_not_lo : fU ∉ wires (unpackDecLo L B thresh high) := fun hw =>
+    hfU (List.mem_toFinset.mp (unpackDecLo_wires_sub L B thresh high hB hth1 hthB hhigh_wires hw))
+  have hz_ne : L.z ≠ fU := fun e => hfU (e ▸ by simp [decSites])
+  have ht_mc : measurementCount (toggleUncond L.z fU) = 0 := rfl
+  rw [unpackDecOptWithHigh_eq_lo_hi L B thresh high hth1 hthB]
+  unfold unpackDecFused
+  rw [run_append (unpackDecLo L B thresh high ++ toggleUncond L.z fU), measurementCount_append, ht_mc, Nat.add_zero,
+      run_append (unpackDecLo L B thresh high), List.take_take, Nat.min_self,
+      toggleUncond_run L.z fU hz_ne,
+      run_preserves_outside (unpackDecLo L B thresh high) _ s fU hfU_not_lo,
+      unpackDecLo_z_eq L B thresh u v sigma high hd hnd hth1 hthB hhigh_mc hhigh_wires s _ hc hhi_run,
+      Bool.not_not,
+      run_append (unpackDecLo L B thresh high),
+      run_setWire_comm (unpackDecLo L B thresh high) _ s fU _ hfU_not_lo]
+
+/-! ## 4. `GF2Cut132` (`B = 132`, `j = 114`, `-1 T`) + Controlled Fused Unpack (`-7 T, -7 M`) -/
+
+def unpackStep132_114_GF2 (L : StairCodec.Layout) : Program :=
+  let hd := StairCodec.highDecoder L 132
+  let ld := StairCodec.lowDecoder L 132
+  [.X L.t,
+   .CX (StairCodec.outAt hd 7 L.z) L.t,
+   .CX (StairCodec.outAt ld 0 L.z) L.t,
+   .CX (StairCodec.outAt ld 1 L.z) L.t,
+   .CX (StairCodec.outAt ld 2 L.z) L.t,
+   .CX (StairCodec.outAt ld 3 L.z) L.t] ++
+  (StairCodec.unpackStep L 132 114).tail
+
+def unpackDecHi132_GF2 (L : StairCodec.Layout) (thresh : Nat) : Program :=
+  unpackSweepOpt L 132 (thresh - 1) (114 - (thresh - 1)) ++
+  unpackStep132_114_GF2 L ++
+  unpackSweepOpt L 132 115 (130 - 115) ++
+  StairCodec.unpackLastStep L 132 ++
+  unpackCleanupNoX L 132
+
+def unpackDecFused132 (L : StairCodec.Layout) (thresh : Nat) (high toggle : Program) : Program :=
+  unpackDecLo L 132 thresh high ++ toggle ++ unpackDecHi132_GF2 L thresh
+
+private theorem gf2_132_114_exact :
+    ∀ a : Fin 132,
+      (true ^^ (decide (115 ≤ a.val ∧ a.val / 16 = 7)) ^^
+        (if a.val < 115 then true else decide (a.val % 16 = 0)) ^^
+        (if a.val < 115 then false else decide (a.val % 16 = 1)) ^^
+        (if a.val < 115 then false else decide (a.val % 16 = 2)) ^^
+        (if a.val < 115 then false else decide (a.val % 16 = 3))) =
+      decide (a.val = 115) := by decide +kernel
+
+private theorem outAt_ne_t_132 (L : StairCodec.Layout) (hn : L.Nodup 132) :
+    (∀ k, StairCodec.outAt (StairCodec.highDecoder L 132) k L.z ≠ L.t) ∧
+    (∀ k, StairCodec.outAt (StairCodec.lowDecoder L 132) k L.z ≠ L.t) := by
+  have hzt : L.z ≠ L.t := StairCodec.sep_z_t L 132 hn
+  have hA_ne_t : ∀ q ∈ StairCodec.reg L.A (StairCodec.bitWidth 132), q ≠ L.t := fun q hq =>
+    StairCodec.sep_A_rest L 132 hn hq (by simp [StairCodec.workSites])
+  have hD_ne_t : ∀ q ∈ (StairCodec.lowDecoder L 132).sites ++ (StairCodec.highDecoder L 132).sites, q ≠ L.t := fun q hq =>
+    (StairCodec.sep_ZT_decoders L 132 hn (by simp) hq).symm
+  constructor <;> intro k
+  · by_cases hk : k < (StairCodec.highDecoder L 132).outputs.length
+    · have hmem : StairCodec.outAt (StairCodec.highDecoder L 132) k L.z ∈ (StairCodec.highDecoder L 132).outputs := by
+        unfold StairCodec.outAt; rw [List.getD_eq_getElem _ _ hk]; exact List.getElem_mem hk
+      rcases List.mem_append.mp ((StairCodec.oneHot_structural _ _).2.1 _ hmem) with ha | hh
+      · exact hA_ne_t _ (List.mem_of_mem_drop ha)
+      · exact hD_ne_t _ (List.mem_append_right _ hh)
+    · unfold StairCodec.outAt; rw [List.getD_eq_default _ _ (Nat.le_of_not_lt hk)]; exact hzt
+  · by_cases hk : k < (StairCodec.lowDecoder L 132).outputs.length
+    · have hmem : StairCodec.outAt (StairCodec.lowDecoder L 132) k L.z ∈ (StairCodec.lowDecoder L 132).outputs := by
+        unfold StairCodec.outAt; rw [List.getD_eq_getElem _ _ hk]; exact List.getElem_mem hk
+      rcases List.mem_append.mp ((StairCodec.oneHot_structural _ _).2.1 _ hmem) with ha | hl
+      · exact hA_ne_t _ (List.mem_of_mem_take ha)
+      · exact hD_ne_t _ (List.mem_append_left _ hl)
+    · unfold StairCodec.outAt; rw [List.getD_eq_default _ _ (Nat.le_of_not_lt hk)]; exact hzt
+
+theorem unpackStep132_114_GF2_run (L : StairCodec.Layout) (u v : Nat) (sigma : Bool)
+    (hd : StairCodec.CodecDomain 132 u v sigma) (hn : L.Nodup 132)
+    (st : StairCodec.SweepState) (s : State) (m : List Bool)
+    (hinv : StairCodec.UnpackSweepInvariant 132 u v sigma 114 st)
+    (hreal : StairCodec.RealizesUnpackSweep L 132 st s.basis) :
+    run (unpackStep132_114_GF2 L) m s = run (unpackStepOpt L 132 114) m s := by
+  have hkind : W4_ShadowCodec.findCutKind 132 114 = 0 := by decide
+  have hopt : unpackStepOpt L 132 114 = StairCodec.unpackStep L 132 114 := by
+    unfold unpackStepOpt; rw [hkind]; rfl
+  rw [hopt]
+  let hd132 := StairCodec.highDecoder L 132
+  let ld132 := StairCodec.lowDecoder L 132
+  let frontNew : Program :=
+    [.X L.t,
+     .CX (StairCodec.outAt hd132 7 L.z) L.t,
+     .CX (StairCodec.outAt ld132 0 L.z) L.t,
+     .CX (StairCodec.outAt ld132 1 L.z) L.t,
+     .CX (StairCodec.outAt ld132 2 L.z) L.t,
+     .CX (StairCodec.outAt ld132 3 L.z) L.t]
+  let frontOld : Program :=
+    [.CCX (StairCodec.outAt hd132 7 L.z) (StairCodec.outAt ld132 3 L.z) L.t]
+  have hOld_eq : StairCodec.unpackStep L 132 114 = frontOld ++ (StairCodec.unpackStep L 132 114).tail := rfl
+  have hNew_eq : unpackStep132_114_GF2 L = frontNew ++ (StairCodec.unpackStep L 132 114).tail := rfl
+  rw [hOld_eq, hNew_eq, run_append frontNew, run_append frontOld]
+  have hmcN : measurementCount frontNew = 0 := rfl
+  have hmcO : measurementCount frontOld = 0 := rfl
+  rw [hmcN, hmcO, List.take_zero, List.drop_zero]
+  congr 1
+  obtain ⟨hHne, hLne⟩ := outAt_ne_t_132 L hn
+  rcases hreal with ⟨ha, hz, ht, hdrail, hsrail, hlow, hhigh⟩
+  have haBound : st.a < 2 ^ StairCodec.bitWidth 132 := by
+    rw [← ha]
+    simpa [StairCodec.reg] using regValue_lt (StairCodec.reg L.A (StairCodec.bitWidth 132)) s.basis
+  have hbw : StairCodec.bitWidth 132 = 8 := by decide
+  have hH7 : s.basis (StairCodec.outAt hd132 7 L.z) = decide (7 = st.a / 16) := by
+    simpa [hd132, hbw] using (StairCodec.pairDecoder_parts_of_sites L 132 st.a 115 hn s.basis ha haBound (by decide) hlow hhigh).1
+  have hL0 : s.basis (StairCodec.outAt ld132 0 L.z) = decide (0 = st.a % 16) := by
+    simpa [ld132, hbw] using (StairCodec.pairDecoder_parts_of_sites L 132 st.a 0 hn s.basis ha haBound (by decide) hlow hhigh).2
+  have hL1 : s.basis (StairCodec.outAt ld132 1 L.z) = decide (1 = st.a % 16) := by
+    simpa [ld132, hbw] using (StairCodec.pairDecoder_parts_of_sites L 132 st.a 1 hn s.basis ha haBound (by decide) hlow hhigh).2
+  have hL2 : s.basis (StairCodec.outAt ld132 2 L.z) = decide (2 = st.a % 16) := by
+    simpa [ld132, hbw] using (StairCodec.pairDecoder_parts_of_sites L 132 st.a 2 hn s.basis ha haBound (by decide) hlow hhigh).2
+  have hL3 : s.basis (StairCodec.outAt ld132 3 L.z) = decide (3 = st.a % 16) := by
+    simpa [ld132, hbw] using (StairCodec.pairDecoder_parts_of_sites L 132 st.a 3 hn s.basis ha haBound (by decide) hlow hhigh).2
+  have ha_lt : StairCodec.natBitLength (u - sigma.toNat) < 132 := by
+    have := StairCodec.domain_w_bitLength_le 132 u v sigma hd; omega
+  have hst_a : st.a = if 114 < StairCodec.natBitLength (u - sigma.toNat) then StairCodec.natBitLength (u - sigma.toNat) else 0 := by
+    have h := hinv.2.2.1
+    by_cases hc : 114 < StairCodec.natBitLength (u - sigma.toNat)
+    · have hge : 2 ^ 114 ≤ u - sigma.toNat := by
+        have := (natBitLength_lt_iff (u - sigma.toNat) 115 (by decide)).not.mp (by omega)
+        omega
+      simpa [hc, hge, Nat.not_lt.mpr hge] using h
+    · have hlt : u - sigma.toNat < 2 ^ 114 := (natBitLength_lt_iff (u - sigma.toNat) 115 (by decide)).mp (by omega)
+      simpa [hc, hlt] using h
+  have hgf := gf2_132_114_exact ⟨StairCodec.natBitLength (u - sigma.toNat), ha_lt⟩
+  have hbit_eq :
+      (true ^^ s.basis (StairCodec.outAt hd132 7 L.z) ^^
+        s.basis (StairCodec.outAt ld132 0 L.z) ^^
+        s.basis (StairCodec.outAt ld132 1 L.z) ^^
+        s.basis (StairCodec.outAt ld132 2 L.z) ^^
+        s.basis (StairCodec.outAt ld132 3 L.z)) =
+      (s.basis (StairCodec.outAt hd132 7 L.z) && s.basis (StairCodec.outAt ld132 3 L.z)) := by
+    rw [hH7, hL0, hL1, hL2, hL3, hst_a]
+    by_cases hc : 114 < StairCodec.natBitLength (u - sigma.toNat)
+    · have h115 : 115 ≤ StairCodec.natBitLength (u - sigma.toNat) := by omega
+      have hnotlt : ¬ StairCodec.natBitLength (u - sigma.toNat) < 115 := by omega
+      simp only [hc, ↓reduceIte]
+      have hgf' : (true ^^ decide (7 = StairCodec.natBitLength (u - sigma.toNat) / 16) ^^
+          decide (0 = StairCodec.natBitLength (u - sigma.toNat) % 16) ^^
+          decide (1 = StairCodec.natBitLength (u - sigma.toNat) % 16) ^^
+          decide (2 = StairCodec.natBitLength (u - sigma.toNat) % 16) ^^
+          decide (3 = StairCodec.natBitLength (u - sigma.toNat) % 16)) =
+          decide (StairCodec.natBitLength (u - sigma.toNat) = 115) := by
+        simpa [h115, hnotlt, eq_comm] using hgf
+      have hrhs : (decide (7 = StairCodec.natBitLength (u - sigma.toNat) / 16) &&
+          decide (3 = StairCodec.natBitLength (u - sigma.toNat) % 16)) =
+          decide (StairCodec.natBitLength (u - sigma.toNat) = 115) := by
+        by_cases h1 : StairCodec.natBitLength (u - sigma.toNat) = 115
+        · simp [h1]
+        · simp only [h1, decide_false, Bool.and_eq_false_iff, decide_eq_false_iff_not]
+          omega
+      exact hgf'.trans hrhs.symm
+    · simp [hc]
+  apply State.extensionality
+  · simp [frontNew, frontOld, run]
+  · funext q
+    by_cases hqt : q = L.t
+    · subst hqt
+      dsimp only [frontNew, frontOld, hd132, ld132]
+      simp only [run, writeBit, Function.update, hHne 7, hLne 0, hLne 1, hLne 2, hLne 3, ↓reduceDIte, ↓reduceIte]
+      have hxor_assoc : ∀ t a b c d e : Bool,
+          (((((!t ^^ a) ^^ b) ^^ c) ^^ d) ^^ e) = (t ^^ (true ^^ a ^^ b ^^ c ^^ d ^^ e)) := by decide
+      rw [hxor_assoc]
+      exact congrArg (s.basis L.t ^^ ·) hbit_eq
+    · simp [frontNew, frontOld, run, writeBit, Function.update, hqt]
+
+private theorem outAt_mem_decSites (L : StairCodec.Layout) (B k : Nat) :
+    StairCodec.outAt (StairCodec.highDecoder L B) k L.z ∈ decSites L B ∧
+    StairCodec.outAt (StairCodec.lowDecoder L B) k L.z ∈ decSites L B := by
+  constructor
+  · by_cases hk : k < (StairCodec.highDecoder L B).outputs.length
+    · have hmem : StairCodec.outAt (StairCodec.highDecoder L B) k L.z ∈ (StairCodec.highDecoder L B).outputs := by
+        unfold StairCodec.outAt; rw [List.getD_eq_getElem _ _ hk]; exact List.getElem_mem hk
+      rcases List.mem_append.mp ((StairCodec.oneHot_structural _ _).2.1 _ hmem) with ha | hh
+      · exact mem_decSites_of_cases L B _ (Or.inr (Or.inr (Or.inl (List.mem_of_mem_drop ha))))
+      · exact mem_decSites_of_cases L B _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hh))))))
+    · unfold StairCodec.outAt; rw [List.getD_eq_default _ _ (Nat.le_of_not_lt hk)]
+      exact mem_decSites_of_cases L B _ (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+  · by_cases hk : k < (StairCodec.lowDecoder L B).outputs.length
+    · have hmem : StairCodec.outAt (StairCodec.lowDecoder L B) k L.z ∈ (StairCodec.lowDecoder L B).outputs := by
+        unfold StairCodec.outAt; rw [List.getD_eq_getElem _ _ hk]; exact List.getElem_mem hk
+      rcases List.mem_append.mp ((StairCodec.oneHot_structural _ _).2.1 _ hmem) with ha | hl
+      · exact mem_decSites_of_cases L B _ (Or.inr (Or.inr (Or.inl (List.mem_of_mem_take ha))))
+      · exact mem_decSites_of_cases L B _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hl))))))
+    · unfold StairCodec.outAt; rw [List.getD_eq_default _ _ (Nat.le_of_not_lt hk)]
+      exact mem_decSites_of_cases L B _ (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+
+theorem unpackStep132_114_GF2_wires_sub (L : StairCodec.Layout) :
+    wires (unpackStep132_114_GF2 L) ⊆ (decSites L 132).toFinset := by
+  intro q hq
+  unfold unpackStep132_114_GF2 at hq
+  rw [wires_append, Finset.mem_union] at hq
+  rcases hq with hF | hT
+  · simp only [wires, Instr.wires, List.foldr, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton, Finset.notMem_empty, or_false, or_assoc] at hF
+    rcases hF with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact List.mem_toFinset.mpr (mem_decSites_of_cases L 132 _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
+    · exact List.mem_toFinset.mpr (outAt_mem_decSites L 132 7).1
+    · exact List.mem_toFinset.mpr (mem_decSites_of_cases L 132 _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
+    · exact List.mem_toFinset.mpr (outAt_mem_decSites L 132 0).2
+    · exact List.mem_toFinset.mpr (mem_decSites_of_cases L 132 _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
+    · exact List.mem_toFinset.mpr (outAt_mem_decSites L 132 1).2
+    · exact List.mem_toFinset.mpr (mem_decSites_of_cases L 132 _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
+    · exact List.mem_toFinset.mpr (outAt_mem_decSites L 132 2).2
+    · exact List.mem_toFinset.mpr (mem_decSites_of_cases L 132 _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
+    · exact List.mem_toFinset.mpr (outAt_mem_decSites L 132 3).2
+    · exact List.mem_toFinset.mpr (mem_decSites_of_cases L 132 _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
+  · have hsw : q ∈ wires (unpackDecOpt L 132) := by
+      rw [unpackDecOpt.eq_def, unpackDecOptWithHigh.eq_def, unpackSweepPrefixOptWithHigh.eq_def]
+      have hsp : (List.range 130).flatMap (unpackStepOpt L 132) =
+          unpackSweepOpt L 132 0 114 ++ (unpackStepOpt L 132 114 ++ unpackSweepOpt L 132 115 15) := by
+        rw [List.range_eq_range', ← unpackSweepOpt_eq_range L 132 0 130]
+        simpa using unpackSweepOpt_split L 132 114 16 0
+      dsimp only; rw [hsp]; simp only [wires_append, Finset.mem_union]
+      have hopt : unpackStepOpt L 132 114 = StairCodec.unpackStep L 132 114 := by
+        unfold unpackStepOpt; rw [show W4_ShadowCodec.findCutKind 132 114 = 0 by decide]; rfl
+      have hstep_sub : wires (StairCodec.unpackStep L 132 114).tail ⊆ wires (unpackStepOpt L 132 114) := by
+        rw [hopt]
+        have heq : StairCodec.unpackStep L 132 114 =
+            [.CCX (StairCodec.outAt (StairCodec.highDecoder L 132) 7 L.z) (StairCodec.outAt (StairCodec.lowDecoder L 132) 3 L.z) L.t] ++
+            (StairCodec.unpackStep L 132 114).tail := rfl
+        rw [heq, wires_append]; exact Finset.subset_union_right
+      exact Or.inl (Or.inl (Or.inr (Or.inr (Or.inl (hstep_sub hT)))))
+    exact unpackDecOpt_wires_sub L 132 (by decide) hsw
+
+theorem unpackDecFused132_counts (L : StairCodec.Layout) (high toggle : Program) :
+    toffoliCount (unpackDecFused132 L 74 high toggle) + 1 =
+      toffoliCount (unpackDecOptWithHigh L 132 high) + toffoliCount toggle ∧
+    measurementCount (unpackDecFused132 L 74 high toggle) =
+      measurementCount (unpackDecOptWithHigh L 132 high) + measurementCount toggle ∧
+    Challenge.gateSlots (unpackDecFused132 L 74 high toggle) =
+      Challenge.gateSlots (unpackDecOptWithHigh L 132 high) + Challenge.gateSlots toggle + 5 := by
+  have hkind : W4_ShadowCodec.findCutKind 132 114 = 0 := by decide
+  have hstep_eq : unpackStepOpt L 132 114 =
+      [.CCX (StairCodec.outAt (StairCodec.highDecoder L 132) 7 L.z) (StairCodec.outAt (StairCodec.lowDecoder L 132) 3 L.z) L.t] ++
+      (StairCodec.unpackStep L 132 114).tail := by
+    unfold unpackStepOpt; rw [hkind]; rfl
+  have hhi_split : unpackDecHi L 132 74 =
+      unpackSweepOpt L 132 73 41 ++ unpackStepOpt L 132 114 ++
+      unpackSweepOpt L 132 115 15 ++ StairCodec.unpackLastStep L 132 ++ unpackCleanupNoX L 132 := by
+    unfold unpackDecHi
+    have h1 : unpackSweepOpt L 132 73 57 = unpackSweepOpt L 132 73 41 ++ unpackSweepOpt L 132 114 16 := by
+      simpa using unpackSweepOpt_split L 132 41 16 73
+    have h2 : unpackSweepOpt L 132 114 16 = unpackStepOpt L 132 114 ++ unpackSweepOpt L 132 115 15 := rfl
+    rw [show 132 - 1 - 74 = 57 by decide, show 74 - 1 = 73 by decide, h1, h2]
+    simp only [List.append_assoc]
+  rw [unpackDecOptWithHigh_eq_lo_hi L 132 74 high (by decide) (by decide), hhi_split]
+  unfold unpackDecFused132 unpackDecHi132_GF2 unpackStep132_114_GF2
+  rw [show 74 - 1 = 73 by decide, show 114 - 73 = 41 by decide, show 130 - 115 = 15 by decide, hstep_eq]
+  simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots, List.map_append, List.sum_append,
+    toffoliCount, measurementCount, List.map, List.sum_cons, List.sum_nil, Challenge.instructionSlots]
+  omega
+
+/-- Full controlled fused-unpack equivalence for `B = 132` (`thresh = 74`, `constGeToggle` + `GF2Cut132`!). -/
+theorem unpackDecFused132_eq_ctrl (L : StairCodec.Layout) (u v : Nat) (sigma : Bool)
+    (high : Program) (fF fU : Wire)
+    (hd : StairCodec.CodecDomain 132 u v sigma) (hnd : (decSites L 132).Nodup)
+    (hhigh_mc : measurementCount high = 0)
+    (hhigh_wires : wires high ⊆ (decSites L 132).toFinset)
+    (hfF : fF ∉ decSites L 132) (hfU : fU ∉ decSites L 132) (hfFU : fF ≠ fU)
+    (s : State) (m : List Bool)
+    (hc : CompactCodeDec L 132 u v sigma s.basis)
+    (hhi_run : run high [] (run (StairCodec.lowDecoder L 132).program []
+        ⟨s.phase, fun q => if q ∈ StairCodec.reg (virtLayout L 132).C 130 then false else s.basis q⟩) =
+      run (StairCodec.highDecoder L 132).program [] (run (StairCodec.lowDecoder L 132).program []
+        ⟨s.phase, fun q => if q ∈ StairCodec.reg (virtLayout L 132).C 130 then false else s.basis q⟩)) :
+    run (unpackDecFused132 L 74 high (toggleCtrl fF L.z fU)) m s =
+      run (unpackDecOptWithHigh L 132 high) m
+        (setWire s fU (s.basis fU ^^ (s.basis fF && decide (74 ≤ StairCodec.natBitLength (u - sigma.toNat))))) := by
+  have hmc_step : measurementCount (unpackStep132_114_GF2 L) = measurementCount (unpackStepOpt L 132 114) := by
+    have hkind : W4_ShadowCodec.findCutKind 132 114 = 0 := by decide
+    unfold unpackStep132_114_GF2 unpackStepOpt
+    rw [hkind]
+    change measurementCount ([.X L.t, .CX _ L.t, .CX _ L.t, .CX _ L.t, .CX _ L.t, .CX _ L.t] ++ (StairCodec.unpackStep L 132 114).tail) =
+      measurementCount ([.CCX _ _ L.t] ++ (StairCodec.unpackStep L 132 114).tail)
+    simp only [measurementCount_append, measurementCount]
+  have hhi_split_old : unpackDecHi L 132 74 =
+      unpackSweepOpt L 132 73 41 ++ unpackStepOpt L 132 114 ++
+      unpackSweepOpt L 132 115 15 ++ StairCodec.unpackLastStep L 132 ++ unpackCleanupNoX L 132 := by
+    unfold unpackDecHi
+    have h1 : unpackSweepOpt L 132 73 57 = unpackSweepOpt L 132 73 41 ++ unpackSweepOpt L 132 114 16 := by
+      simpa using unpackSweepOpt_split L 132 41 16 73
+    have h2 : unpackSweepOpt L 132 114 16 = unpackStepOpt L 132 114 ++ unpackSweepOpt L 132 115 15 := rfl
+    rw [show 132 - 1 - 74 = 57 by decide, show 74 - 1 = 73 by decide, h1, h2]
+    simp only [List.append_assoc]
+  have hfU_not_lo : fU ∉ wires (unpackDecLo L 132 74 high) := fun hw =>
+    hfU (List.mem_toFinset.mp (unpackDecLo_wires_sub L 132 74 high (by decide) (by decide) (by decide) hhigh_wires hw))
+  have hfF_not_lo : fF ∉ wires (unpackDecLo L 132 74 high) := fun hw =>
+    hfF (List.mem_toFinset.mp (unpackDecLo_wires_sub L 132 74 high (by decide) (by decide) (by decide) hhigh_wires hw))
+  have hz_ne : L.z ≠ fU := fun e => hfU (e ▸ by simp [decSites])
+  have ht_mc : measurementCount (toggleCtrl fF L.z fU) = 0 := rfl
+  let sFlip := setWire s fU (s.basis fU ^^ (s.basis fF && decide (74 ≤ StairCodec.natBitLength (u - sigma.toNat))))
+  have hFusedEqOld : run (unpackDecFused L 132 74 high (toggleCtrl fF L.z fU)) m s =
+      run (unpackDecOptWithHigh L 132 high) m sFlip := by
+    rw [unpackDecOptWithHigh_eq_lo_hi L 132 74 high (by decide) (by decide)]
+    unfold unpackDecFused
+    rw [run_append (unpackDecLo L 132 74 high ++ toggleCtrl fF L.z fU), measurementCount_append, ht_mc, Nat.add_zero,
+        run_append (unpackDecLo L 132 74 high), List.take_take, Nat.min_self,
+        toggleCtrl_run fF L.z fU hfFU hz_ne,
+        run_preserves_outside (unpackDecLo L 132 74 high) _ s fU hfU_not_lo,
+        run_preserves_outside (unpackDecLo L 132 74 high) _ s fF hfF_not_lo,
+        unpackDecLo_z_eq L 132 74 u v sigma high hd hnd (by decide) (by decide) hhigh_mc hhigh_wires s _ hc hhi_run,
+        Bool.not_not,
+        run_append (unpackDecLo L 132 74 high),
+        run_setWire_comm (unpackDecLo L 132 74 high) _ s fU _ hfU_not_lo]
+  rw [← hFusedEqOld]
+  unfold unpackDecFused132 unpackDecFused unpackDecHi132_GF2
+  rw [show 74 - 1 = 73 by decide, show 114 - 73 = 41 by decide, show 130 - 115 = 15 by decide, hhi_split_old]
+  have hlo_mc : measurementCount (unpackDecLo L 132 74 high ++ toggleCtrl fF L.z fU) =
+      measurementCount (unpackDecLo L 132 74 high) := by simp [measurementCount_append, ht_mc]
+  rw [run_append (unpackDecLo L 132 74 high ++ toggleCtrl fF L.z fU),
+      run_append (unpackDecLo L 132 74 high ++ toggleCtrl fF L.z fU)]
+  set mid1 := run (unpackDecLo L 132 74 high ++ toggleCtrl fF L.z fU)
+    (m.take (measurementCount (unpackDecLo L 132 74 high ++ toggleCtrl fF L.z fU))) s
+  set mHi := m.drop (measurementCount (unpackDecLo L 132 74 high ++ toggleCtrl fF L.z fU))
+  simp only [List.append_assoc, run_append, hmc_step]
+  set mid114 := run (unpackSweepOpt L 132 73 41) (mHi.take (measurementCount (unpackSweepOpt L 132 73 41))) mid1
+  set m114 := (mHi.drop (measurementCount (unpackSweepOpt L 132 73 41))).take (measurementCount (unpackStepOpt L 132 114))
+  have h114_eq : run (unpackStep132_114_GF2 L) m114 mid114 = run (unpackStepOpt L 132 114) m114 mid114 := by
+    let Lv := virtLayout L 132
+    have hvn : Lv.Nodup 132 := virtLayout_nodup L 132 hnd
+    have hC_out : ∀ q ∈ decSites L 132, q ∉ StairCodec.reg Lv.C 130 := by
+      intro q hq hm
+      have hlt : q < (decSites L 132).foldr max 0 + 1 := Nat.lt_succ_of_le (le_foldr_max _ q hq)
+      simp only [StairCodec.reg, Lv, virtLayout, List.mem_map, List.mem_range] at hm
+      obtain ⟨i, _, rfl⟩ := hm
+      exact absurd hlt (Nat.not_lt.mpr (Nat.le_add_right _ _))
+    let s0 : State := ⟨s.phase, fun q => if q ∈ StairCodec.reg Lv.C 130 then false else s.basis q⟩
+    have hcc0 : StairCodec.CompactCode Lv 132 u v sigma s0.basis := compactCode_virt L 132 u v sigma (by decide) s hc
+    let pPre114 := unpackDecLo L 132 74 high ++ unpackSweepOpt L 132 73 41
+    have hpPre114_sub : wires pPre114 ⊆ (decSites L 132).toFinset := by
+      intro q hq
+      unfold pPre114 at hq
+      rw [wires_append, Finset.mem_union] at hq
+      rcases hq with h | h
+      · exact unpackDecLo_wires_sub L 132 74 high (by decide) (by decide) (by decide) hhigh_wires h
+      · have hsw : q ∈ wires (unpackDecOpt L 132) := by
+          rw [unpackDecOpt.eq_def, unpackDecOptWithHigh.eq_def, unpackSweepPrefixOptWithHigh.eq_def]
+          have hsp : (List.range 130).flatMap (unpackStepOpt L 132) =
+              unpackSweepOpt L 132 0 73 ++ (unpackSweepOpt L 132 73 41 ++ unpackSweepOpt L 132 114 16) := by
+            rw [List.range_eq_range', ← unpackSweepOpt_eq_range L 132 0 130]
+            have ha := unpackSweepOpt_split L 132 73 57 0
+            have hb := unpackSweepOpt_split L 132 41 16 73
+            simpa using ha.trans (by rw [hb])
+          dsimp only; rw [hsp]; simp only [wires_append, Finset.mem_union]
+          exact Or.inl (Or.inl (Or.inr (Or.inr (Or.inl h))))
+        exact unpackDecOpt_wires_sub L 132 (by decide) hsw
+    have hfU_not_41 : fU ∉ wires (unpackSweepOpt L 132 73 41) := fun hw =>
+      hfU (List.mem_toFinset.mp (hpPre114_sub (by rw [wires_append]; exact Finset.mem_union_right _ hw)))
+    have hmid114_eq : mid114 = setWire (run pPre114 m s) fU
+        (s.basis fU ^^ (s.basis fF && decide (74 ≤ StairCodec.natBitLength (u - sigma.toNat)))) := by
+      have hmid1_eq : mid1 = setWire (run (unpackDecLo L 132 74 high) (m.take (measurementCount (unpackDecLo L 132 74 high))) s) fU
+          (s.basis fU ^^ (s.basis fF && decide (74 ≤ StairCodec.natBitLength (u - sigma.toNat)))) := by
+        simp only [mid1, hlo_mc, run_append, List.take_take, Nat.min_self]
+        rw [toggleCtrl_run fF L.z fU hfFU hz_ne,
+            run_preserves_outside (unpackDecLo L 132 74 high) _ s fU hfU_not_lo,
+            run_preserves_outside (unpackDecLo L 132 74 high) _ s fF hfF_not_lo,
+            unpackDecLo_z_eq L 132 74 u v sigma high hd hnd (by decide) (by decide) hhigh_mc hhigh_wires s _ hc hhi_run,
+            Bool.not_not]
+      simp only [mid114, hmid1_eq]
+      rw [run_setWire_comm (unpackSweepOpt L 132 73 41) _ _ fU _ hfU_not_41]
+      congr 1
+      unfold pPre114
+      rw [run_append]
+      simp only [mHi, hlo_mc]
+      exact run_take (unpackSweepOpt L 132 73 41) _ _
+    -- Show `run pPre114 m s0` reaches `RealizesUnpackSweep Lv 132` at `j = 114`!
+    have hlm : measurementCount (StairCodec.lowDecoder Lv 132).program = 0 := StairCodec.oneHot_program_measurements _ _
+    have hhm : measurementCount (StairCodec.highDecoder Lv 132).program = 0 := StairCodec.oneHot_program_measurements _ _
+    let decInit := (StairCodec.lowDecoder Lv 132).program ++ (StairCodec.highDecoder Lv 132).program ++
+      [.CCX (StairCodec.outAt (StairCodec.highDecoder Lv 132) 0 Lv.z) (StairCodec.outAt (StairCodec.lowDecoder Lv 132) 0 Lv.z) Lv.z]
+    have hinit := StairCodec.compact_unpack_sweep_n Lv 132 u v sigma hd hvn s0 [] hcc0 0 (by decide)
+    simp only [StairCodec.unpackSweepProgram, StairCodec.unpackSweepRun, List.append_nil] at hinit
+    have hinv0 := StairCodec.initialUnpackSweepState_invariant 132 u v sigma hd
+    have hpPre_eq_114 : run pPre114 m s0 = run (unpackSweepOpt Lv 132 0 114) m (run decInit [] s0) := by
+      have hsp114 : unpackSweepOpt Lv 132 0 114 = unpackSweepOpt Lv 132 0 73 ++ unpackSweepOpt Lv 132 73 41 := by
+        simpa using unpackSweepOpt_split Lv 132 73 41 0
+      have hlo_v : unpackDecLo Lv 132 74 high = unpackDecLo L 132 74 high := unpackDecLo_virt L 132 74 high
+      have hsw_v : unpackSweepOpt Lv 132 73 41 = unpackSweepOpt L 132 73 41 := unpackSweepOpt_virt L 132 41 73
+      have hp_eq : pPre114 =
+          ((StairCodec.lowDecoder Lv 132).program ++ high ++
+           [.CCX (StairCodec.outAt (StairCodec.highDecoder Lv 132) 0 Lv.z) (StairCodec.outAt (StairCodec.lowDecoder Lv 132) 0 Lv.z) Lv.z]) ++
+          unpackSweepOpt Lv 132 0 114 := by
+        unfold pPre114; rw [← hlo_v, ← hsw_v, hsp114]; unfold unpackDecLo
+        simp only [List.append_assoc]
+      rw [hp_eq, run_append]
+      have hmc_init : measurementCount ((StairCodec.lowDecoder Lv 132).program ++ high ++
+          [.CCX (StairCodec.outAt (StairCodec.highDecoder Lv 132) 0 Lv.z) (StairCodec.outAt (StairCodec.lowDecoder Lv 132) 0 Lv.z) Lv.z]) = 0 := by
+        simp [measurementCount_append, hlm, hhigh_mc, measurementCount]
+      rw [hmc_init, List.take_zero, List.drop_zero]
+      congr 1
+      rw [run_append, run_append]
+      simp only [measurementCount_append, hlm, hhigh_mc, measurementCount, Nat.add_zero, List.take_zero, List.drop_zero]
+      have hhi' : run high [] (run (StairCodec.lowDecoder Lv 132).program [] s0) =
+          run (StairCodec.highDecoder Lv 132).program [] (run (StairCodec.lowDecoder Lv 132).program [] s0) := hhi_run
+      rw [hhi']
+      simp only [decInit, run_append, measurementCount_append, hlm, hhm, measurementCount, Nat.add_zero, List.take_zero, List.drop_zero]
+    have hsw114 := unpackSweepOpt_correct Lv 132 u v sigma hd hvn 114 0 (by decide)
+      (StairCodec.initialUnpackSweepState 132 (u - sigma.toNat) v) (run decInit [] s0) m hinv0 hinit.2
+    have hinv114 := StairCodec.unpackSweepRun_invariant 132 u v sigma 0 114 hd (by decide)
+      (StairCodec.initialUnpackSweepState 132 (u - sigma.toNat) v) hinv0
+    rw [Nat.zero_add] at hinv114
+    rw [← hpPre_eq_114] at hsw114
+    have hstep_s0 : run (unpackStep132_114_GF2 L) m114 (run pPre114 m s0) =
+        run (unpackStepOpt L 132 114) m114 (run pPre114 m s0) :=
+      unpackStep132_114_GF2_run Lv u v sigma hd hvn _ (run pPre114 m s0) m114 hinv114 hsw114.2
+    -- Transfer from `run pPre114 m s0` to `mid114` by `decSites` agreement!
+    have hAg114 : ∀ q ∈ decSites L 132, mid114.basis q = (run pPre114 m s0).basis q := by
+      intro q hq
+      have hne : q ≠ fU := fun e => hfU (e ▸ hq)
+      rw [hmid114_eq]
+      simp only [setWire, writeBit, Function.update, hne, ↓reduceIte]
+      by_cases hp : q ∈ wires pPre114
+      · exact (Arithmetic.run_local_increment pPre114 s s0 m
+          (fun w hw => (by simp [s0, hC_out w (List.mem_toFinset.mp (hpPre114_sub hw))] : s0.basis w = s.basis w).symm)).2 q hp
+      · rw [run_preserves_outside pPre114 m s q hp, run_preserves_outside pPre114 m s0 q hp]
+        simp [s0, hC_out q hq]
+    have hstep_old_sub : wires (unpackStepOpt L 132 114) ⊆ (decSites L 132).toFinset := by
+      intro q hq
+      have hsw : q ∈ wires (unpackDecOpt L 132) := by
+        rw [unpackDecOpt.eq_def, unpackDecOptWithHigh.eq_def, unpackSweepPrefixOptWithHigh.eq_def]
+        have hsp : (List.range 130).flatMap (unpackStepOpt L 132) =
+            unpackSweepOpt L 132 0 114 ++ (unpackStepOpt L 132 114 ++ unpackSweepOpt L 132 115 15) := by
+          rw [List.range_eq_range', ← unpackSweepOpt_eq_range L 132 0 130]
+          simpa using unpackSweepOpt_split L 132 114 16 0
+        dsimp only; rw [hsp]; simp only [wires_append, Finset.mem_union]
+        exact Or.inl (Or.inl (Or.inr (Or.inr (Or.inl hq))))
+      exact unpackDecOpt_wires_sub L 132 (by decide) hsw
+    have h1 := Arithmetic.run_local_increment (unpackStep132_114_GF2 L) mid114 (run pPre114 m s0) m114
+      (fun q hq => hAg114 q (List.mem_toFinset.mp (unpackStep132_114_GF2_wires_sub L hq)))
+    have h2 := Arithmetic.run_local_increment (unpackStepOpt L 132 114) mid114 (run pPre114 m s0) m114
+      (fun q hq => hAg114 q (List.mem_toFinset.mp (hstep_old_sub hq)))
+    apply State.extensionality
+    · have hp1 := h1.1; have hp2 := h2.1
+      rw [hstep_s0] at hp1
+      have hxor : ∀ a b c : Bool, (a ^^ c) = (b ^^ c) → a = b := by decide
+      exact hxor _ _ _ (hp1.trans hp2.symm)
+    · funext q
+      by_cases hq : q ∈ decSites L 132
+      · by_cases hp : q ∈ wires (unpackStep132_114_GF2 L)
+        · by_cases ho : q ∈ wires (unpackStepOpt L 132 114)
+          · rw [h1.2 q hp, h2.2 q ho, hstep_s0]
+          · rw [h1.2 q hp, run_preserves_outside (unpackStepOpt L 132 114) m114 mid114 q ho, hstep_s0,
+                run_preserves_outside (unpackStepOpt L 132 114) m114 _ q ho, hAg114 q hq]
+        · by_cases ho : q ∈ wires (unpackStepOpt L 132 114)
+          · rw [run_preserves_outside (unpackStep132_114_GF2 L) m114 mid114 q hp, h2.2 q ho, ← hstep_s0,
+                run_preserves_outside (unpackStep132_114_GF2 L) m114 _ q hp, hAg114 q hq]
+          · rw [run_preserves_outside (unpackStep132_114_GF2 L) m114 mid114 q hp,
+                run_preserves_outside (unpackStepOpt L 132 114) m114 mid114 q ho]
+      · have hp : q ∉ wires (unpackStep132_114_GF2 L) := fun h => hq (List.mem_toFinset.mp (unpackStep132_114_GF2_wires_sub L h))
+        have ho : q ∉ wires (unpackStepOpt L 132 114) := fun h => hq (List.mem_toFinset.mp (hstep_old_sub h))
+        rw [run_preserves_outside (unpackStep132_114_GF2 L) m114 mid114 q hp,
+            run_preserves_outside (unpackStepOpt L 132 114) m114 mid114 q ho]
+  rw [h114_eq]
+
+theorem unpackDecFused132_physical (L : StairCodec.Layout) (high toggle : Program)
+    (hnd : (decSites L 132).Nodup)
+    (hp : GatePhysical (unpackDecOptWithHigh L 132 high)) (ht : GatePhysical toggle) :
+    GatePhysical (unpackDecFused132 L 74 high toggle) := by
+  have hkind : W4_ShadowCodec.findCutKind 132 114 = 0 := by decide
+  have hstep_eq : unpackStepOpt L 132 114 =
+      [.CCX (StairCodec.outAt (StairCodec.highDecoder L 132) 7 L.z) (StairCodec.outAt (StairCodec.lowDecoder L 132) 3 L.z) L.t] ++
+      (StairCodec.unpackStep L 132 114).tail := by
+    unfold unpackStepOpt; rw [hkind]; rfl
+  have hhi_split : unpackDecHi L 132 74 =
+      unpackSweepOpt L 132 73 41 ++ unpackStepOpt L 132 114 ++
+      unpackSweepOpt L 132 115 15 ++ StairCodec.unpackLastStep L 132 ++ unpackCleanupNoX L 132 := by
+    unfold unpackDecHi
+    have h1 : unpackSweepOpt L 132 73 57 = unpackSweepOpt L 132 73 41 ++ unpackSweepOpt L 132 114 16 := by
+      simpa using unpackSweepOpt_split L 132 41 16 73
+    have h2 : unpackSweepOpt L 132 114 16 = unpackStepOpt L 132 114 ++ unpackSweepOpt L 132 115 15 := rfl
+    rw [show 132 - 1 - 74 = 57 by decide, show 74 - 1 = 73 by decide, h1, h2]
+    simp only [List.append_assoc]
+  rw [unpackDecOptWithHigh_eq_lo_hi L 132 74 high (by decide) (by decide), hhi_split, hstep_eq] at hp
+  simp only [gatePhysical_append] at hp
+  obtain ⟨hHne, hLne⟩ := outAt_ne_t_132 (virtLayout L 132) (virtLayout_nodup L 132 hnd)
+  have hfront : GatePhysical
+      [.X L.t,
+       .CX (StairCodec.outAt (StairCodec.highDecoder L 132) 7 L.z) L.t,
+       .CX (StairCodec.outAt (StairCodec.lowDecoder L 132) 0 L.z) L.t,
+       .CX (StairCodec.outAt (StairCodec.lowDecoder L 132) 1 L.z) L.t,
+       .CX (StairCodec.outAt (StairCodec.lowDecoder L 132) 2 L.z) L.t,
+       .CX (StairCodec.outAt (StairCodec.lowDecoder L 132) 3 L.z) L.t] := by
+    simp only [GatePhysical, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true,
+      and_true, PhysicalInstr, ProperGate]
+    exact ⟨trivial, hHne 7, hLne 0, hLne 1, hLne 2, hLne 3⟩
+  unfold unpackDecFused132 unpackDecHi132_GF2 unpackStep132_114_GF2
+  rw [show 74 - 1 = 73 by decide, show 114 - 73 = 41 by decide, show 130 - 115 = 15 by decide]
+  simp only [gatePhysical_append]
+  exact ⟨⟨hp.1, ht⟩, ⟨⟨⟨⟨hp.2.1.1.1.1, ⟨hfront, hp.2.1.1.1.2.2⟩⟩, hp.2.1.1.2⟩, hp.2.1.2⟩, hp.2.2⟩⟩
+
+/-! ## Part B: Concrete Checkpoint Bodies (`380, 410, 425, 450`) -/
+
+open W4_Q1518_ShadowBridge W4_Q1518_ShadowSpec W4_Q1518_ShadowCodec450
+
+private def S62_lit : List Wire := [466, 467, 468, 469, 470, 471, 472, 473, 474, 475, 476, 477, 478, 479, 480, 481, 482, 483, 484, 485, 486, 487, 488, 489, 490, 491, 492, 493, 494, 495, 496, 497, 498, 499, 500, 501, 502, 503, 504, 505, 506, 507, 508, 509, 510, 511, 512, 513, 514, 515, 516, 517, 518, 519, 520, 521, 522, 523, 524, 525, 526, 2425]
+private def D62_lit : List Wire := [1051, 1056, 1061, 1066, 1071, 1076, 1081, 1086, 1091, 1096, 1101, 1106, 1111, 1116, 1750, 1747, 1745, 1742, 1740, 1737, 1735, 1732, 1730, 1727, 1725, 1722, 1181, 1186, 1191, 1196, 1201, 1206, 1211, 1216, 1221, 1226, 1231, 1236, 1241, 1246, 1251, 1256, 1261, 1266, 1271, 1276, 1281, 1286, 1291, 1296, 1812, 1807, 1802, 1797, 1792, 1787, 1782, 1777, 1772, 1767, 1762, 1757]
+private def A6_lit : List Wire := [1619, 1618, 1616, 1614, 1613, 1611]
+private def C44_lit : List Wire := [1053, 1058, 1063, 1068, 1073, 1078, 1083, 1088, 1093, 1098, 1103, 1108, 1113, 1118, 1720, 1717, 1715, 1712, 1710, 1707, 1705, 1702, 1700, 1697, 1695, 1692, 1183, 1188, 1193, 1198, 1203, 1208, 1213, 1218, 1223, 1228, 1233, 1238, 1243, 1248, 1253]
+private def C6_lit : List Wire := [1053, 1058, 1063, 1068, 1073, 1078]
+private def decWorkNoA_lit : List Wire := [1053, 1058, 1063, 1068, 1073, 1078, 1083, 1088, 1093, 1098, 1103, 1108, 1113, 1118, 1720, 1717, 1715, 1712, 1710, 1707, 1705, 1702, 1700, 1697, 1695, 1692, 1183, 1188]
+private def unrelFlat_lit : List Wire := [526, 1757, 466, 1051, 467, 1056, 468, 1061, 469, 1066, 470, 1071, 471, 1076, 472, 1081, 473, 1086, 474, 1091, 475, 1096, 476, 1101, 477, 1106, 478, 1111, 479, 1116, 480, 1750, 481, 1747, 482, 1745, 483, 1742, 484, 1740, 485, 1737, 486, 1735, 487, 1732, 488, 1730, 489, 1727, 490, 1725, 491, 1722, 492, 1181, 493, 1186, 494, 1191, 495, 1196, 496, 1201, 497, 1206, 498, 1211, 499, 1216, 500, 1221, 501, 1226, 502, 1231, 503, 1236, 504, 1241, 505, 1246, 506, 1251, 507, 1256, 508, 1261, 509, 1266, 510, 1271, 511, 1276, 512, 1281, 513, 1286, 514, 1291, 515, 1296, 516, 1812, 517, 1807, 518, 1802, 519, 1797, 520, 1792, 521, 1787, 522, 1782, 523, 1777, 524, 1772, 525, 1767]
+
+private theorem S62_eq_lit : W4_ShadowCodec.reg layout450Q1518.S 62 = S62_lit := by
+  (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+private theorem D62_eq_lit : W4_ShadowCodec.reg layout450Q1518.D 62 = D62_lit := by
+  (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+private theorem A6_eq_lit : W4_ShadowCodec.reg layout450Q1518.A 6 = A6_lit := by
+  (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+private theorem C44_eq_lit : W4_ShadowCodec.reg layout450Q1518.C (39 + 2) = C44_lit := by
+  (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+private theorem C6_eq_lit : W4_ShadowCodec.reg layout450Q1518.C 6 = C6_lit := by
+  (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+private theorem decWorkNoA_eq_lit :
+    [codecLayout450.z, codecLayout450.t] ++ (StairCodec.lowDecoder codecLayout450 62).sites ++
+      (StairCodec.highDecoder codecLayout450 62).sites = decWorkNoA_lit := by
+  (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+private theorem unrelFlat_eq_lit : (unrelPairs62.flatMap fun p => [p.1, p.2]) = unrelFlat_lit := by
+  (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+private theorem flags450_vals_local :
+    flagF450 = 1278 ∧ flagU450 = 1283 ∧ flagN450 = 1288 := by
+  (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+
+private theorem all_mem_of_lit {l1 l2 : List Wire} (h : l1.all (fun w => l2.contains w) = true) :
+    ∀ q ∈ l1, q ∈ l2 := fun q hq => List.contains_iff_mem.mp (List.all_eq_true.mp h q hq)
+
+private theorem all_disj_of_lit {l1 l2 : List Wire} (h : l1.all (fun w => !(l2.contains w)) = true) :
+    ∀ q ∈ l1, q ∉ l2 := fun q hq hm => by
+  have hb := List.all_eq_true.mp h q hq
+  rw [List.contains_iff_mem.mpr hm] at hb; cases hb
+
+private theorem decWorkSites450_eq : decWorkSites codecLayout450 62 = A6_lit ++ decWorkNoA_lit := by
+  have hA : StairCodec.reg codecLayout450.A (StairCodec.bitWidth 62) = A6_lit := by
+    rw [show StairCodec.bitWidth 62 = 6 by decide, show codecLayout450.A = layout450Q1518.A by rw [codecLayout450.eq_def],
+      ← shadow_reg_eq_codec_reg]; exact A6_eq_lit
+  unfold decWorkSites
+  rw [hA, List.append_assoc, List.append_assoc, ← List.append_assoc [codecLayout450.z, codecLayout450.t], decWorkNoA_eq_lit]
+
+private theorem decWork_in_C_A_450 :
+    (∀ q ∈ decWorkSites codecLayout450 62,
+      q ∈ W4_ShadowCodec.reg layout450Q1518.A 6 ∨ q ∈ W4_ShadowCodec.reg layout450Q1518.C (39 + 2)) ∧
+    (∀ q ∈ W4_ShadowCodec.reg layout450Q1518.C 6,
+      q ∈ [codecLayout450.z, codecLayout450.t] ++ (StairCodec.lowDecoder codecLayout450 62).sites ++
+        (StairCodec.highDecoder codecLayout450 62).sites) := by
+  have h1 : ∀ q ∈ A6_lit ++ decWorkNoA_lit, q ∈ A6_lit ++ C44_lit := all_mem_of_lit (by decide +kernel)
+  have h2 : ∀ q ∈ C6_lit, q ∈ decWorkNoA_lit := all_mem_of_lit (by decide +kernel)
+  refine ⟨fun q hq => ?_, fun q hq => ?_⟩
+  · rw [decWorkSites450_eq] at hq
+    rw [A6_eq_lit, C44_eq_lit]; exact List.mem_append.mp (h1 q hq)
+  · rw [C6_eq_lit] at hq; rw [decWorkNoA_eq_lit]; exact h2 q hq
+
+private theorem parts450_sep :
+    ∀ q ∈ W4_ShadowCodec.reg layout450Q1518.A 6 ++ W4_ShadowCodec.reg layout450Q1518.C (39 + 2),
+      q ≠ flagF450 ∧ q ≠ flagU450 ∧ q ≠ flagN450 ∧
+      q ∉ W4_ShadowCodec.reg layout450Q1518.S 62 ∧ q ∉ W4_ShadowCodec.reg layout450Q1518.D 62 := by
+  have hd : ∀ q ∈ A6_lit ++ C44_lit, q ∉ ([1278, 1283, 1288] ++ S62_lit ++ D62_lit) :=
+    all_disj_of_lit (by decide +kernel)
+  intro q hq
+  rw [A6_eq_lit, C44_eq_lit] at hq
+  rw [flags450_vals_local.1, flags450_vals_local.2.1, flags450_vals_local.2.2, S62_eq_lit, D62_eq_lit]
+  have h := hd q hq
+  simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false, not_or] at h
+  exact ⟨h.1.1.1, h.1.1.2.1, h.1.1.2.2, h.1.2, h.2⟩
+
+private theorem rel62_omits_unrel :
+    layout450Q1518.S 61 ∉ unrelPairs62.flatMap (fun p => [p.1, p.2]) ∧
+    bSite62Eff 60 ∉ unrelPairs62.flatMap (fun p => [p.1, p.2]) := by
+  have hS61 : layout450Q1518.S 61 = 2425 := by (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+  have hB60 : bSite62Eff 60 = 1762 := by (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+  rw [hS61, hB60, unrelFlat_eq_lit]
+  decide +kernel
+
+def pack380BodyG0_Z : Program :=
+  shadowPackPreG0 layout380Aligned 132 73 flagU380 flagN380 ++
+  packDecFused codecLayout380 132 74 (toggleCtrl flagF380 codecLayout380.z flagU380) ++
+  relocate132
+
+def unpack380BodyG0_Z : Program :=
+  unrelocate132 ++
+  unpackDecFused132 codecLayout380 74 (high132Program codecLayout380)
+    (toggleCtrl flagF380 codecLayout380.z flagU380) ++
+  W4_ShadowCodecBridge.shadowUnpackPostG0 layout380Aligned 132 73 flagU380 flagN380
+
+def firstPack380Tail_Z : Program :=
+  phaseBMove132Full ++ renameProgram StairPhysicalLayout.phaseRelabel pack380BodyG0_Z
+
+def firstUnpack380Head_Z : Program :=
+  renameProgram StairPhysicalLayout.phaseRelabel unpack380BodyG0_Z ++ phaseBReturn132Full
+
+def pack410BodyG0_Z : Program :=
+  shadowPack0bPreG0 layout410Aligned 102 58 flagF410 flagU410 flagN410 ++
+  packDecFused codecLayout410 102 60 (toggleUncond codecLayout410.z flagU410) ++
+  relocate102
+
+def unpack410BodyG0_Z : Program :=
+  unrelocate102 ++
+  unpackDecFused codecLayout410 102 60 (high102Program codecLayout410)
+    (toggleUncond codecLayout410.z flagU410) ++
+  W4_ShadowCodecBridge.shadowUnpack0bPostG0 layout410Aligned 102 58 flagF410 flagU410 flagN410
+
+def pack425BodyG0_Z : Program :=
+  shadowPack0bPreG0 layout425Q1518 87 51 flagF425 flagU425 flagN425 ++
+  packDecFused codecLayout425 87 53 (toggleUncond codecLayout425.z flagU425) ++
+  relocate87Eff
+
+def unpack425BodyG0_Z : Program :=
+  unrelocate87Eff ++
+  unpackDecFused codecLayout425 87 53 (StairCodec.highProgram codecLayout425 87)
+    (toggleUncond codecLayout425.z flagU425) ++
+  W4_ShadowCodecBridge.shadowUnpack0bPostG0 layout425Q1518 87 51 flagF425 flagU425 flagN425
+
+def pack450BodyG0_Z : Program :=
+  shadowPack0bPreG0 layout450Q1518 62 39 flagF450 flagU450 flagN450 ++
+  packDecFused codecLayout450 62 41 (toggleUncond codecLayout450.z flagU450) ++
+  relocate62Eff
+
+def unpack450BodyG0_Z : Program :=
+  unrelocate62Eff ++
+  unpackDecFused codecLayout450 62 41 (StairCodec.highProgram codecLayout450 62)
+    (toggleUncond codecLayout450.z flagU450) ++
+  W4_ShadowCodecBridge.shadowUnpack0bPostG0 layout450Q1518 62 39 flagF450 flagU450 flagN450
+
+/-! ### B.1 Exact Count Deltas (`-76 T, -78 M` across 14 sites!) -/
+
+private def constGeGs : Nat → Nat → Nat
+  | 0, _ => 1
+  | n + 1, k => (if k % 2 = 0 then 3 else 13) + constGeGs n (k / 2)
+
+private theorem constGeRec_counts : ∀ (A anc : List Wire) (K : Nat) (f3 f4 cur : Wire),
+    A.length = anc.length →
+    toffoliCount (W4_ShadowCodec.constGeRec A anc K f3 f4 cur) = A.length + 1 ∧
+    measurementCount (W4_ShadowCodec.constGeRec A anc K f3 f4 cur) = A.length ∧
+    f3 ∈ wires (W4_ShadowCodec.constGeRec A anc K f3 f4 cur) ∧
+    f4 ∈ wires (W4_ShadowCodec.constGeRec A anc K f3 f4 cur) ∧
+    Challenge.gateSlots (W4_ShadowCodec.constGeRec A anc K f3 f4 cur) = constGeGs A.length K
+  | [], _, _, _, _, _, _ => by
+      refine ⟨rfl, rfl, ?_, ?_, rfl⟩ <;> simp [W4_ShadowCodec.constGeRec, wires, Instr.wires]
+  | a :: as, w :: ws, K, f3, f4, cur, hlen => by
+      have ih := constGeRec_counts as ws (K / 2) f3 f4 w (by simpa using hlen)
+      unfold W4_ShadowCodec.constGeRec
+      split_ifs with h
+      · simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append,
+          wires_append, Finset.mem_union]
+        refine ⟨by simp [toffoliCount, ih.1]; omega,
+                by simp [measurementCount, ih.2.1],
+                Or.inl (Or.inr ih.2.2.1),
+                Or.inl (Or.inr ih.2.2.2.1),
+                ?_⟩
+        have h1 : Challenge.gateSlots [.CCX a cur w] = 1 := rfl
+        have h2 : Challenge.gateSlots [.measureX w [] [.CZ a cur]] = 2 := rfl
+        rw [h1, h2, ih.2.2.2.2]; simp only [List.length_cons, constGeGs, if_pos h]; omega
+      · simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append,
+          wires_append, Finset.mem_union]
+        refine ⟨by simp [toffoliCount, ih.1]; omega,
+                by simp [measurementCount, ih.2.1],
+                Or.inl (Or.inr ih.2.2.1),
+                Or.inl (Or.inr ih.2.2.2.1),
+                ?_⟩
+        have h1 : Challenge.gateSlots [.X a, .X cur, .CCX a cur w, .X w, .X cur, .X a] = 6 := rfl
+        have h2 : Challenge.gateSlots [.X a, .X cur, .X w, .measureX w [] [.CZ a cur], .X cur, .X a] = 7 := rfl
+        rw [h1, h2, ih.2.2.2.2]; simp only [List.length_cons, constGeGs, if_neg h]; omega
+  | _ :: _, [], _, _, _, _, hlen => by simp at hlen
+
+private theorem constGeUncondRec_counts : ∀ (A anc : List Wire) (K : Nat) (f4 cur : Wire),
+    A.length = anc.length →
+    toffoliCount (W4_ShadowCodecBridge.constGeUncondRec A anc K f4 cur) = A.length ∧
+    measurementCount (W4_ShadowCodecBridge.constGeUncondRec A anc K f4 cur) = A.length ∧
+    f4 ∈ wires (W4_ShadowCodecBridge.constGeUncondRec A anc K f4 cur) ∧
+    Challenge.gateSlots (W4_ShadowCodecBridge.constGeUncondRec A anc K f4 cur) = constGeGs A.length K
+  | [], _, _, _, _, _ => by
+      refine ⟨rfl, rfl, ?_, rfl⟩; simp [W4_ShadowCodecBridge.constGeUncondRec, wires, Instr.wires]
+  | a :: as, w :: ws, K, f4, cur, hlen => by
+      have ih := constGeUncondRec_counts as ws (K / 2) f4 w (by simpa using hlen)
+      unfold W4_ShadowCodecBridge.constGeUncondRec
+      split_ifs with h
+      · simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append,
+          wires_append, Finset.mem_union]
+        refine ⟨by simp [toffoliCount, ih.1]; omega,
+                by simp [measurementCount, ih.2.1],
+                Or.inl (Or.inr ih.2.2.1),
+                ?_⟩
+        have h1 : Challenge.gateSlots [.CCX a cur w] = 1 := rfl
+        have h2 : Challenge.gateSlots [.measureX w [] [.CZ a cur]] = 2 := rfl
+        rw [h1, h2, ih.2.2.2]; simp only [List.length_cons, constGeGs, if_pos h]; omega
+      · simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append,
+          wires_append, Finset.mem_union]
+        refine ⟨by simp [toffoliCount, ih.1]; omega,
+                by simp [measurementCount, ih.2.1],
+                Or.inl (Or.inr ih.2.2.1),
+                ?_⟩
+        have h1 : Challenge.gateSlots [.X a, .X cur, .CCX a cur w, .X w, .X cur, .X a] = 6 := rfl
+        have h2 : Challenge.gateSlots [.X a, .X cur, .X w, .measureX w [] [.CZ a cur], .X cur, .X a] = 7 := rfl
+        rw [h1, h2, ih.2.2.2]; simp only [List.length_cons, constGeGs, if_neg h]; omega
+  | _ :: _, [], _, _, _, hlen => by simp at hlen
+
+private theorem constGe_380_info (L : W4_ShadowCodec.Layout) (f3 f4 : Wire) :
+    toffoliCount (W4_ShadowCodec.constGeToggle L 132 73 f3 f4) = 7 ∧
+    measurementCount (W4_ShadowCodec.constGeToggle L 132 73 f3 f4) = 6 ∧
+    Challenge.gateSlots (W4_ShadowCodec.constGeToggle L 132 73 f3 f4) = 59 ∧
+    f3 ∈ wires (W4_ShadowCodec.constGeToggle L 132 73 f3 f4) ∧
+    f4 ∈ wires (W4_ShadowCodec.constGeToggle L 132 73 f3 f4) := by
+  have hbw : W4_ShadowCodec.bitWidth 132 = 8 := by decide
+  have heq : W4_ShadowCodec.constGeToggle L 132 73 f3 f4 =
+      W4_ShadowCodec.constGeRec ((W4_ShadowCodec.reg L.A 8).drop 2) ((W4_ShadowCodec.reg L.C 8).drop 2) 45 f3 f4 (L.A 1) := by
+    unfold W4_ShadowCodec.constGeToggle; rw [hbw]
+    simp [W4_ShadowCodec.reg, List.range_succ_eq_map, W4_ShadowCodec.constGeSkip]
+  rw [heq]
+  have hr := constGeRec_counts ((W4_ShadowCodec.reg L.A 8).drop 2) ((W4_ShadowCodec.reg L.C 8).drop 2) 45 f3 f4 (L.A 1)
+    (by simp [W4_ShadowCodec.reg])
+  have hlen : ((W4_ShadowCodec.reg L.A 8).drop 2).length = 6 := by simp [W4_ShadowCodec.reg]
+  rw [hlen] at hr
+  exact ⟨hr.1, hr.2.1, hr.2.2.2.2, hr.2.2.1, hr.2.2.2.1⟩
+
+private theorem constGe_410_info (L : W4_ShadowCodec.Layout) (f4 : Wire) :
+    toffoliCount (W4_ShadowCodecBridge.constGeUncond L 102 58 f4) = 4 ∧
+    measurementCount (W4_ShadowCodecBridge.constGeUncond L 102 58 f4) = 4 ∧
+    Challenge.gateSlots (W4_ShadowCodecBridge.constGeUncond L 102 58 f4) = 23 ∧
+    f4 ∈ wires (W4_ShadowCodecBridge.constGeUncond L 102 58 f4) := by
+  have hbw : W4_ShadowCodec.bitWidth 102 = 7 := by decide
+  have heq : W4_ShadowCodecBridge.constGeUncond L 102 58 f4 =
+      W4_ShadowCodecBridge.constGeUncondRec ((W4_ShadowCodec.reg L.A 7).drop 3) ((W4_ShadowCodec.reg L.C 7).drop 3) 8 f4 (L.A 2) := by
+    unfold W4_ShadowCodecBridge.constGeUncond; rw [hbw]
+    simp [W4_ShadowCodec.reg, List.range_succ_eq_map, W4_ShadowCodecBridge.constGeUncondSkip]
+  rw [heq]
+  have hr := constGeUncondRec_counts ((W4_ShadowCodec.reg L.A 7).drop 3) ((W4_ShadowCodec.reg L.C 7).drop 3) 8 f4 (L.A 2)
+    (by simp [W4_ShadowCodec.reg])
+  have hlen : ((W4_ShadowCodec.reg L.A 7).drop 3).length = 4 := by simp [W4_ShadowCodec.reg]
+  rw [hlen] at hr
+  exact ⟨hr.1, hr.2.1, hr.2.2.2, hr.2.2.1⟩
+
+private theorem constGe_425_info (L : W4_ShadowCodec.Layout) (f4 : Wire) :
+    toffoliCount (W4_ShadowCodecBridge.constGeUncond L 87 51 f4) = 6 ∧
+    measurementCount (W4_ShadowCodecBridge.constGeUncond L 87 51 f4) = 6 ∧
+    Challenge.gateSlots (W4_ShadowCodecBridge.constGeUncond L 87 51 f4) = 49 ∧
+    f4 ∈ wires (W4_ShadowCodecBridge.constGeUncond L 87 51 f4) := by
+  have hbw : W4_ShadowCodec.bitWidth 87 = 7 := by decide
+  have heq : W4_ShadowCodecBridge.constGeUncond L 87 51 f4 =
+      W4_ShadowCodecBridge.constGeUncondRec ((W4_ShadowCodec.reg L.A 7).drop 1) ((W4_ShadowCodec.reg L.C 7).drop 1) 37 f4 (L.A 0) := by
+    unfold W4_ShadowCodecBridge.constGeUncond; rw [hbw]
+    simp [W4_ShadowCodec.reg, List.range_succ_eq_map, W4_ShadowCodecBridge.constGeUncondSkip]
+  rw [heq]
+  have hr := constGeUncondRec_counts ((W4_ShadowCodec.reg L.A 7).drop 1) ((W4_ShadowCodec.reg L.C 7).drop 1) 37 f4 (L.A 0)
+    (by simp [W4_ShadowCodec.reg])
+  have hlen : ((W4_ShadowCodec.reg L.A 7).drop 1).length = 6 := by simp [W4_ShadowCodec.reg]
+  rw [hlen] at hr
+  exact ⟨hr.1, hr.2.1, hr.2.2.2, hr.2.2.1⟩
+
+private theorem constGe_450_info (L : W4_ShadowCodec.Layout) (f4 : Wire) :
+    toffoliCount (W4_ShadowCodecBridge.constGeUncond L 62 39 f4) = 5 ∧
+    measurementCount (W4_ShadowCodecBridge.constGeUncond L 62 39 f4) = 5 ∧
+    Challenge.gateSlots (W4_ShadowCodecBridge.constGeUncond L 62 39 f4) = 46 ∧
+    f4 ∈ wires (W4_ShadowCodecBridge.constGeUncond L 62 39 f4) := by
+  have hbw : W4_ShadowCodec.bitWidth 62 = 6 := by decide
+  have heq : W4_ShadowCodecBridge.constGeUncond L 62 39 f4 =
+      W4_ShadowCodecBridge.constGeUncondRec ((W4_ShadowCodec.reg L.A 6).drop 1) ((W4_ShadowCodec.reg L.C 6).drop 1) 11 f4 (L.A 0) := by
+    unfold W4_ShadowCodecBridge.constGeUncond; rw [hbw]
+    simp [W4_ShadowCodec.reg, List.range_succ_eq_map, W4_ShadowCodecBridge.constGeUncondSkip]
+  rw [heq]
+  have hr := constGeUncondRec_counts ((W4_ShadowCodec.reg L.A 6).drop 1) ((W4_ShadowCodec.reg L.C 6).drop 1) 11 f4 (L.A 0)
+    (by simp [W4_ShadowCodec.reg])
+  have hlen : ((W4_ShadowCodec.reg L.A 6).drop 1).length = 5 := by simp [W4_ShadowCodec.reg]
+  rw [hlen] at hr
+  exact ⟨hr.1, hr.2.1, hr.2.2.2, hr.2.2.1⟩
+
+private theorem constGe_exact_counts :
+    (toffoliCount (W4_ShadowCodec.constGeToggle layout380Aligned 132 73 flagF380 flagU380) = 7 ∧
+     measurementCount (W4_ShadowCodec.constGeToggle layout380Aligned 132 73 flagF380 flagU380) = 6 ∧
+     Challenge.gateSlots (W4_ShadowCodec.constGeToggle layout380Aligned 132 73 flagF380 flagU380) = 59) ∧
+    (toffoliCount (W4_ShadowCodecBridge.constGeUncond layout410Aligned 102 58 flagU410) = 4 ∧
+     measurementCount (W4_ShadowCodecBridge.constGeUncond layout410Aligned 102 58 flagU410) = 4 ∧
+     Challenge.gateSlots (W4_ShadowCodecBridge.constGeUncond layout410Aligned 102 58 flagU410) = 23) ∧
+    (toffoliCount (W4_ShadowCodecBridge.constGeUncond layout425Q1518 87 51 flagU425) = 6 ∧
+     measurementCount (W4_ShadowCodecBridge.constGeUncond layout425Q1518 87 51 flagU425) = 6 ∧
+     Challenge.gateSlots (W4_ShadowCodecBridge.constGeUncond layout425Q1518 87 51 flagU425) = 49) ∧
+    (toffoliCount (W4_ShadowCodecBridge.constGeUncond layout450Q1518 62 39 flagU450) = 5 ∧
+     measurementCount (W4_ShadowCodecBridge.constGeUncond layout450Q1518 62 39 flagU450) = 5 ∧
+     Challenge.gateSlots (W4_ShadowCodecBridge.constGeUncond layout450Q1518 62 39 flagU450) = 46) :=
+  ⟨⟨(constGe_380_info _ _ _).1, (constGe_380_info _ _ _).2.1, (constGe_380_info _ _ _).2.2.1⟩,
+   ⟨(constGe_410_info _ _).1, (constGe_410_info _ _).2.1, (constGe_410_info _ _).2.2.1⟩,
+   ⟨(constGe_425_info _ _).1, (constGe_425_info _ _).2.1, (constGe_425_info _ _).2.2.1⟩,
+   ⟨(constGe_450_info _ _).1, (constGe_450_info _ _).2.1, (constGe_450_info _ _).2.2.1⟩⟩
+
+private theorem toggleCtrl_counts (a b c : Wire) :
+    toffoliCount (toggleCtrl a b c) = 1 ∧ measurementCount (toggleCtrl a b c) = 0 ∧
+    Challenge.gateSlots (toggleCtrl a b c) = 2 := ⟨rfl, rfl, rfl⟩
+
+private theorem toggleUncond_counts (a b : Wire) :
+    toffoliCount (toggleUncond a b) = 0 ∧ measurementCount (toggleUncond a b) = 0 ∧
+    Challenge.gateSlots (toggleUncond a b) = 2 := ⟨rfl, rfl, rfl⟩
+
+private theorem add_mid_eq {a b c d e f k : Nat} (h1 : b = d + e) (h2 : e + k = f) :
+    a + b + c + k = a + d + f + c := by omega
+
+private theorem add_mid_eq_sub1 {a b c d e f k : Nat} (h1 : b + 1 = d + e) (h2 : e + k = f + 1) :
+    a + b + c + k = a + f + d + c := by omega
+
+private theorem add_mid_eq_u {a b c d e f k : Nat} (h1 : b = d + e) (h2 : e + k = f) :
+    a + b + c + k = a + f + d + c := by omega
+
+theorem pack380BodyG0_Z_counts :
+    toffoliCount pack380BodyG0_Z + 6 = toffoliCount pack380BodyG0 ∧
+    measurementCount pack380BodyG0_Z + 6 = measurementCount pack380BodyG0 ∧
+    Challenge.gateSlots pack380BodyG0_Z + 57 = Challenge.gateSlots pack380BodyG0 := by
+  have hc := packDecFused_counts codecLayout380 132 74 (toggleCtrl flagF380 codecLayout380.z flagU380)
+  have ht := toggleCtrl_counts flagF380 codecLayout380.z flagU380
+  have hg := constGe_exact_counts.1
+  rw [pack380BodyG0_Z.eq_def, pack380BodyG0.eq_def]
+  simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append]
+  refine ⟨?_, ?_, ?_⟩
+  · apply add_mid_eq hc.1; rw [ht.1, hg.1]
+  · apply add_mid_eq hc.2.1; rw [ht.2.1, hg.2.1]
+  · apply add_mid_eq hc.2.2; rw [ht.2.2, hg.2.2]
+
+theorem unpack380BodyG0_Z_counts :
+    toffoliCount unpack380BodyG0_Z + 7 = toffoliCount unpack380BodyG0_S ∧
+    measurementCount unpack380BodyG0_Z + 6 = measurementCount unpack380BodyG0_S ∧
+    Challenge.gateSlots unpack380BodyG0_Z + 52 = Challenge.gateSlots unpack380BodyG0_S := by
+  have hc := unpackDecFused132_counts codecLayout380 (high132Program codecLayout380)
+    (toggleCtrl flagF380 codecLayout380.z flagU380)
+  have ht := toggleCtrl_counts flagF380 codecLayout380.z flagU380
+  have hg := constGe_exact_counts.1
+  rw [unpack380BodyG0_Z.eq_def, unpack380BodyG0_S.eq_def]
+  simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append]
+  have hgs : ∀ a b c d e f : Nat, b = d + e + 5 → e = 2 → f = 59 → a + b + c + 52 = a + f + d + c := by omega
+  refine ⟨?_, ?_, ?_⟩
+  · apply add_mid_eq_sub1 hc.1; rw [ht.1, hg.1]
+  · apply add_mid_eq_u hc.2.1; rw [ht.2.1, hg.2.1]
+  · exact hgs _ _ _ _ _ _ hc.2.2 ht.2.2 hg.2.2
+
+theorem pack410BodyG0_Z_counts :
+    toffoliCount pack410BodyG0_Z + 4 = toffoliCount pack410BodyG0 ∧
+    measurementCount pack410BodyG0_Z + 4 = measurementCount pack410BodyG0 ∧
+    Challenge.gateSlots pack410BodyG0_Z + 21 = Challenge.gateSlots pack410BodyG0 := by
+  have hc := packDecFused_counts codecLayout410 102 60 (toggleUncond codecLayout410.z flagU410)
+  have ht := toggleUncond_counts codecLayout410.z flagU410
+  have hg := constGe_exact_counts.2.1
+  rw [pack410BodyG0_Z.eq_def, pack410BodyG0.eq_def]
+  simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append]
+  refine ⟨?_, ?_, ?_⟩
+  · apply add_mid_eq hc.1; rw [ht.1, hg.1]
+  · apply add_mid_eq hc.2.1; rw [ht.2.1, hg.2.1]
+  · apply add_mid_eq hc.2.2; rw [ht.2.2, hg.2.2]
+
+theorem unpack410BodyG0_Z_counts :
+    toffoliCount unpack410BodyG0_Z + 4 = toffoliCount unpack410BodyG0_S ∧
+    measurementCount unpack410BodyG0_Z + 4 = measurementCount unpack410BodyG0_S ∧
+    Challenge.gateSlots unpack410BodyG0_Z + 21 = Challenge.gateSlots unpack410BodyG0_S := by
+  have hc := unpackDecFused_counts codecLayout410 102 60 (high102Program codecLayout410)
+    (toggleUncond codecLayout410.z flagU410) (by decide) (by decide)
+  have ht := toggleUncond_counts codecLayout410.z flagU410
+  have hg := constGe_exact_counts.2.1
+  rw [unpack410BodyG0_Z.eq_def, unpack410BodyG0_S.eq_def]
+  simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append]
+  refine ⟨?_, ?_, ?_⟩
+  · apply add_mid_eq_u hc.1; rw [ht.1, hg.1]
+  · apply add_mid_eq_u hc.2.1; rw [ht.2.1, hg.2.1]
+  · apply add_mid_eq_u hc.2.2; rw [ht.2.2, hg.2.2]
+
+theorem pack425BodyG0_Z_counts :
+    toffoliCount pack425BodyG0_Z + 6 = toffoliCount pack425BodyG0 ∧
+    measurementCount pack425BodyG0_Z + 6 = measurementCount pack425BodyG0 ∧
+    Challenge.gateSlots pack425BodyG0_Z + 47 = Challenge.gateSlots pack425BodyG0 := by
+  have hc := packDecFused_counts codecLayout425 87 53 (toggleUncond codecLayout425.z flagU425)
+  have ht := toggleUncond_counts codecLayout425.z flagU425
+  have hg := constGe_exact_counts.2.2.1
+  rw [pack425BodyG0_Z.eq_def, pack425BodyG0.eq_def]
+  simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append]
+  refine ⟨?_, ?_, ?_⟩
+  · apply add_mid_eq hc.1; rw [ht.1, hg.1]
+  · apply add_mid_eq hc.2.1; rw [ht.2.1, hg.2.1]
+  · apply add_mid_eq hc.2.2; rw [ht.2.2, hg.2.2]
+
+theorem unpack425BodyG0_Z_counts :
+    toffoliCount unpack425BodyG0_Z + 6 = toffoliCount unpack425BodyG0 ∧
+    measurementCount unpack425BodyG0_Z + 6 = measurementCount unpack425BodyG0 ∧
+    Challenge.gateSlots unpack425BodyG0_Z + 47 = Challenge.gateSlots unpack425BodyG0 := by
+  have hc := unpackDecFused_counts codecLayout425 87 53 (StairCodec.highProgram codecLayout425 87)
+    (toggleUncond codecLayout425.z flagU425) (by decide) (by decide)
+  have ht := toggleUncond_counts codecLayout425.z flagU425
+  have hg := constGe_exact_counts.2.2.1
+  rw [unpack425BodyG0_Z.eq_def, unpack425BodyG0.eq_def, unpackDecOpt.eq_def]
+  simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append]
+  refine ⟨?_, ?_, ?_⟩
+  · apply add_mid_eq_u hc.1; rw [ht.1, hg.1]
+  · apply add_mid_eq_u hc.2.1; rw [ht.2.1, hg.2.1]
+  · apply add_mid_eq_u hc.2.2; rw [ht.2.2, hg.2.2]
+
+theorem pack450BodyG0_Z_counts :
+    toffoliCount pack450BodyG0_Z + 5 = toffoliCount pack450BodyG0 ∧
+    measurementCount pack450BodyG0_Z + 5 = measurementCount pack450BodyG0 ∧
+    Challenge.gateSlots pack450BodyG0_Z + 44 = Challenge.gateSlots pack450BodyG0 := by
+  have hc := packDecFused_counts codecLayout450 62 41 (toggleUncond codecLayout450.z flagU450)
+  have ht := toggleUncond_counts codecLayout450.z flagU450
+  have hg := constGe_exact_counts.2.2.2
+  rw [pack450BodyG0_Z.eq_def, pack450BodyG0.eq_def]
+  simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append]
+  refine ⟨?_, ?_, ?_⟩
+  · apply add_mid_eq hc.1; rw [ht.1, hg.1]
+  · apply add_mid_eq hc.2.1; rw [ht.2.1, hg.2.1]
+  · apply add_mid_eq hc.2.2; rw [ht.2.2, hg.2.2]
+
+theorem unpack450BodyG0_Z_counts :
+    toffoliCount unpack450BodyG0_Z + 5 = toffoliCount unpack450BodyG0 ∧
+    measurementCount unpack450BodyG0_Z + 5 = measurementCount unpack450BodyG0 ∧
+    Challenge.gateSlots unpack450BodyG0_Z + 44 = Challenge.gateSlots unpack450BodyG0 := by
+  have hc := unpackDecFused_counts codecLayout450 62 41 (StairCodec.highProgram codecLayout450 62)
+    (toggleUncond codecLayout450.z flagU450) (by decide) (by decide)
+  have ht := toggleUncond_counts codecLayout450.z flagU450
+  have hg := constGe_exact_counts.2.2.2
+  rw [unpack450BodyG0_Z.eq_def, unpack450BodyG0.eq_def, unpackDecOpt.eq_def]
+  simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append]
+  refine ⟨?_, ?_, ?_⟩
+  · apply add_mid_eq_u hc.1; rw [ht.1, hg.1]
+  · apply add_mid_eq_u hc.2.1; rw [ht.2.1, hg.2.1]
+  · apply add_mid_eq_u hc.2.2; rw [ht.2.2, hg.2.2]
+
+/-! ### B.2 Wire Inclusion (`wires newBody ⊆ wires oldBody`) & `GatePhysical` -/
+
+private theorem z_mem_packDec (L : StairCodec.Layout) (B : Nat) : L.z ∈ wires (packDec L B) := by
+  unfold packDec; simp [wires_append, wires, Instr.wires]
+
+private theorem z_mem_unpackDec (L : StairCodec.Layout) (B : Nat) (high : Program) :
+    L.z ∈ wires (unpackDecOptWithHigh L B high) := by
+  unfold unpackDecOptWithHigh unpackSweepPrefixOptWithHigh
+  simp only [wires_append, Finset.mem_union]
+  left; left; left; right; simp [wires, Instr.wires]
+
+private theorem constGe_flag_mems :
+    (flagF380 ∈ wires (W4_ShadowCodec.constGeToggle layout380Aligned 132 73 flagF380 flagU380) ∧
+     flagU380 ∈ wires (W4_ShadowCodec.constGeToggle layout380Aligned 132 73 flagF380 flagU380)) ∧
+    flagU410 ∈ wires (W4_ShadowCodecBridge.constGeUncond layout410Aligned 102 58 flagU410) ∧
+    flagU425 ∈ wires (W4_ShadowCodecBridge.constGeUncond layout425Q1518 87 51 flagU425) ∧
+    flagU450 ∈ wires (W4_ShadowCodecBridge.constGeUncond layout450Q1518 62 39 flagU450) :=
+  ⟨⟨(constGe_380_info _ _ _).2.2.2.1, (constGe_380_info _ _ _).2.2.2.2⟩,
+   (constGe_410_info _ _).2.2.2, (constGe_425_info _ _).2.2.2, (constGe_450_info _ _).2.2.2⟩
+
+theorem pack380BodyG0_Z_wires_sub : wires pack380BodyG0_Z ⊆ wires pack380BodyG0 := by
+  intro q hq
+  rw [pack380BodyG0_Z.eq_def] at hq; rw [pack380BodyG0.eq_def]
+  simp only [wires_append, packDecFused_wires, Finset.mem_union] at hq ⊢
+  rcases hq with (hpre | (hdec | htog)) | hrel
+  · exact Or.inl (Or.inl (Or.inl hpre))
+  · exact Or.inl (Or.inl (Or.inr hdec))
+  · simp only [toggleCtrl, wires, Instr.wires, List.foldr, Finset.mem_union, Finset.mem_insert,
+      Finset.mem_singleton, Finset.notMem_empty, or_false, or_assoc] at htog
+    rcases htog with rfl | rfl | rfl | rfl | rfl
+    · exact Or.inl (Or.inr constGe_flag_mems.1.1)
+    · exact Or.inl (Or.inl (Or.inr (z_mem_packDec codecLayout380 132)))
+    · exact Or.inl (Or.inr constGe_flag_mems.1.2)
+    · exact Or.inl (Or.inr constGe_flag_mems.1.1)
+    · exact Or.inl (Or.inr constGe_flag_mems.1.2)
+  · exact Or.inr hrel
+
+theorem pack410BodyG0_Z_wires_sub : wires pack410BodyG0_Z ⊆ wires pack410BodyG0 := by
+  intro q hq
+  rw [pack410BodyG0_Z.eq_def] at hq; rw [pack410BodyG0.eq_def]
+  simp only [wires_append, packDecFused_wires, Finset.mem_union] at hq ⊢
+  rcases hq with (hpre | (hdec | htog)) | hrel
+  · exact Or.inl (Or.inl (Or.inl hpre))
+  · exact Or.inl (Or.inl (Or.inr hdec))
+  · simp only [toggleUncond, wires, Instr.wires, List.foldr, Finset.mem_union, Finset.mem_insert,
+      Finset.mem_singleton, Finset.notMem_empty, or_false, or_assoc] at htog
+    rcases htog with rfl | rfl | rfl
+    · exact Or.inl (Or.inl (Or.inr (z_mem_packDec codecLayout410 102)))
+    · exact Or.inl (Or.inr constGe_flag_mems.2.1)
+    · exact Or.inl (Or.inr constGe_flag_mems.2.1)
+  · exact Or.inr hrel
+
+theorem pack425BodyG0_Z_wires_sub : wires pack425BodyG0_Z ⊆ wires pack425BodyG0 := by
+  intro q hq
+  rw [pack425BodyG0_Z.eq_def] at hq; rw [pack425BodyG0.eq_def]
+  simp only [wires_append, packDecFused_wires, Finset.mem_union] at hq ⊢
+  rcases hq with (hpre | (hdec | htog)) | hrel
+  · exact Or.inl (Or.inl (Or.inl hpre))
+  · exact Or.inl (Or.inl (Or.inr hdec))
+  · simp only [toggleUncond, wires, Instr.wires, List.foldr, Finset.mem_union, Finset.mem_insert,
+      Finset.mem_singleton, Finset.notMem_empty, or_false, or_assoc] at htog
+    rcases htog with rfl | rfl | rfl
+    · exact Or.inl (Or.inl (Or.inr (z_mem_packDec codecLayout425 87)))
+    · exact Or.inl (Or.inr constGe_flag_mems.2.2.1)
+    · exact Or.inl (Or.inr constGe_flag_mems.2.2.1)
+  · exact Or.inr hrel
+
+theorem pack450BodyG0_Z_wires_sub : wires pack450BodyG0_Z ⊆ wires pack450BodyG0 := by
+  intro q hq
+  rw [pack450BodyG0_Z.eq_def] at hq; rw [pack450BodyG0.eq_def]
+  simp only [wires_append, packDecFused_wires, Finset.mem_union] at hq ⊢
+  rcases hq with (hpre | (hdec | htog)) | hrel
+  · exact Or.inl (Or.inl (Or.inl hpre))
+  · exact Or.inl (Or.inl (Or.inr hdec))
+  · simp only [toggleUncond, wires, Instr.wires, List.foldr, Finset.mem_union, Finset.mem_insert,
+      Finset.mem_singleton, Finset.notMem_empty, or_false, or_assoc] at htog
+    rcases htog with rfl | rfl | rfl
+    · exact Or.inl (Or.inl (Or.inr (z_mem_packDec codecLayout450 62)))
+    · exact Or.inl (Or.inr constGe_flag_mems.2.2.2)
+    · exact Or.inl (Or.inr constGe_flag_mems.2.2.2)
+  · exact Or.inr hrel
+
+private theorem mem_wires_flatMap {α : Type} {l : List α} {f : α → Program} {a : α} {q : Wire}
+    (ha : a ∈ l) (hq : q ∈ wires (f a)) : q ∈ wires (l.flatMap f) := by
+  induction l with
+  | nil => cases ha
+  | cons x xs ih =>
+    simp only [List.flatMap_cons, wires_append, Finset.mem_union]
+    rcases List.mem_cons.mp ha with rfl | hxs
+    · exact Or.inl hq
+    · exact Or.inr (ih hxs)
+
+private theorem ld380_0123_mem_lowDec_gen (L : StairCodec.Layout) :
+    StairCodec.outAt (StairCodec.lowDecoder L 132) 0 L.z ∈ wires (StairCodec.lowDecoder L 132).program ∧
+    StairCodec.outAt (StairCodec.lowDecoder L 132) 1 L.z ∈ wires (StairCodec.lowDecoder L 132).program ∧
+    StairCodec.outAt (StairCodec.lowDecoder L 132) 2 L.z ∈ wires (StairCodec.lowDecoder L 132).program ∧
+    StairCodec.outAt (StairCodec.lowDecoder L 132) 3 L.z ∈ wires (StairCodec.lowDecoder L 132).program := by
+  have hbw : StairCodec.bitWidth 132 = 8 := by decide
+  have hbits : StairCodec.lowBits L 132 = [L.A 0, L.A 1, L.A 2, L.A 3] := by
+    unfold StairCodec.lowBits; rw [hbw]; simp [StairCodec.reg, List.range_succ_eq_map]
+  have h1 : (StairCodec.oneHot [L.A 3] L.lowWork).used = 1 ∧ (StairCodec.oneHot [L.A 3] L.lowWork).outputs.length = 2 := by
+    rw [StairCodec.oneHot]; exact ⟨rfl, rfl⟩
+  have h2 : (StairCodec.oneHot [L.A 2, L.A 3] L.lowWork).used = 5 ∧ (StairCodec.oneHot [L.A 2, L.A 3] L.lowWork).outputs.length = 4 := by
+    rw [StairCodec.oneHot]; dsimp only; rw [h1.1, h1.2]
+    have hL : (List.range 2).map (fun i => L.lowWork (1 + 2 + i)) = [L.lowWork 3, L.lowWork 4] := by simp [List.range_succ_eq_map]
+    have hR : (List.range 2).map (fun i => L.lowWork (1 + i)) = [L.lowWork 1, L.lowWork 2] := by simp [List.range_succ_eq_map]
+    rw [hL, hR]; exact ⟨rfl, rfl⟩
+  have h3 : (StairCodec.oneHot [L.A 1, L.A 2, L.A 3] L.lowWork).used = 13 ∧ (StairCodec.oneHot [L.A 1, L.A 2, L.A 3] L.lowWork).outputs.length = 8 := by
+    rw [StairCodec.oneHot]; dsimp only; rw [h2.1, h2.2]
+    have hL : (List.range 4).map (fun i => L.lowWork (5 + 4 + i)) = [L.lowWork 9, L.lowWork 10, L.lowWork 11, L.lowWork 12] := by simp [List.range_succ_eq_map]
+    have hR : (List.range 4).map (fun i => L.lowWork (5 + i)) = [L.lowWork 5, L.lowWork 6, L.lowWork 7, L.lowWork 8] := by simp [List.range_succ_eq_map]
+    rw [hL, hR]; exact ⟨rfl, rfl⟩
+  have hout :
+      StairCodec.outAt (StairCodec.oneHot [L.A 0, L.A 1, L.A 2, L.A 3] L.lowWork) 0 L.z = L.lowWork 21 ∧
+      StairCodec.outAt (StairCodec.oneHot [L.A 0, L.A 1, L.A 2, L.A 3] L.lowWork) 1 L.z = L.lowWork 13 ∧
+      StairCodec.outAt (StairCodec.oneHot [L.A 0, L.A 1, L.A 2, L.A 3] L.lowWork) 2 L.z = L.lowWork 22 ∧
+      StairCodec.outAt (StairCodec.oneHot [L.A 0, L.A 1, L.A 2, L.A 3] L.lowWork) 3 L.z = L.lowWork 14 := by
+    unfold StairCodec.outAt
+    rw [StairCodec.oneHot]; dsimp only; rw [h3.1, h3.2]
+    have hL : (List.range 8).map (fun i => L.lowWork (13 + 8 + i)) =
+        [L.lowWork 21, L.lowWork 22, L.lowWork 23, L.lowWork 24, L.lowWork 25, L.lowWork 26, L.lowWork 27, L.lowWork 28] := by
+      simp [List.range_succ_eq_map]
+    have hR : (List.range 8).map (fun i => L.lowWork (13 + i)) =
+        [L.lowWork 13, L.lowWork 14, L.lowWork 15, L.lowWork 16, L.lowWork 17, L.lowWork 18, L.lowWork 19, L.lowWork 20] := by
+      simp [List.range_succ_eq_map]
+    rw [hL, hR]
+    exact ⟨rfl, rfl, rfl, rfl⟩
+  have hzero : ∀ i < 8,
+      L.lowWork (21 + i) ∈ wires (StairCodec.oneHot [L.A 0, L.A 1, L.A 2, L.A 3] L.lowWork).program ∧
+      L.lowWork (13 + i) ∈ wires (StairCodec.oneHot [L.A 0, L.A 1, L.A 2, L.A 3] L.lowWork).program := by
+    intro i hi
+    rw [StairCodec.oneHot]; dsimp only; rw [h3.1, h3.2]
+    simp only [wires_append, Finset.mem_union]
+    have hmem : ∀ q ∈ wires
+        [.CX ((StairCodec.oneHot [L.A 1, L.A 2, L.A 3] L.lowWork).outputs.getD i (L.A 0)) (L.lowWork (21 + i)),
+         .CX (L.lowWork (13 + i)) (L.lowWork (21 + i))],
+        q ∈ wires ((List.range 8).flatMap (fun j =>
+          [.CX ((StairCodec.oneHot [L.A 1, L.A 2, L.A 3] L.lowWork).outputs.getD j (L.A 0))
+               (((List.range 8).map (fun k => L.lowWork (13 + 8 + k))).getD j (L.A 0)),
+           .CX (((List.range 8).map (fun k => L.lowWork (13 + k))).getD j (L.A 0))
+               (((List.range 8).map (fun k => L.lowWork (13 + 8 + k))).getD j (L.A 0))])) := by
+      intro q hq
+      refine mem_wires_flatMap (List.mem_range.mpr hi) ?_
+      have hz : ((List.range 8).map (fun k => L.lowWork (13 + 8 + k))).getD i (L.A 0) = L.lowWork (21 + i) := by
+        rw [List.getD_eq_getElem _ _ (by simp; omega)]; simp
+      have ho : ((List.range 8).map (fun k => L.lowWork (13 + k))).getD i (L.A 0) = L.lowWork (13 + i) := by
+        rw [List.getD_eq_getElem _ _ (by simp; omega)]; simp
+      rw [hz, ho]; exact hq
+    exact ⟨Or.inr (hmem _ (by simp [wires, Instr.wires])),
+           Or.inr (hmem _ (by simp [wires, Instr.wires]))⟩
+  unfold StairCodec.lowDecoder; rw [hbits, hout.1, hout.2.1, hout.2.2.1, hout.2.2.2]
+  exact ⟨(hzero 0 (by decide)).1, (hzero 0 (by decide)).2,
+         (hzero 1 (by decide)).1, (hzero 1 (by decide)).2⟩
+
+theorem unpackDecFused132_wires_sub_old (L : StairCodec.Layout) (high toggle : Program) :
+    wires (unpackDecFused132 L 74 high toggle) ⊆
+      wires (unpackDecOptWithHigh L 132 high) ∪ wires toggle := by
+  have hkind : W4_ShadowCodec.findCutKind 132 114 = 0 := by decide
+  have hstep_eq : unpackStepOpt L 132 114 =
+      [.CCX (StairCodec.outAt (StairCodec.highDecoder L 132) 7 L.z)
+            (StairCodec.outAt (StairCodec.lowDecoder L 132) 3 L.z) L.t] ++
+      (StairCodec.unpackStep L 132 114).tail := by
+    unfold unpackStepOpt; rw [hkind]; rfl
+  have hhi_split : unpackDecHi L 132 74 =
+      unpackSweepOpt L 132 73 41 ++ unpackStepOpt L 132 114 ++
+      unpackSweepOpt L 132 115 15 ++ StairCodec.unpackLastStep L 132 ++
+      unpackCleanupNoX L 132 := by
+    unfold unpackDecHi
+    have h1 : unpackSweepOpt L 132 73 57 = unpackSweepOpt L 132 73 41 ++ unpackSweepOpt L 132 114 16 := by
+      simpa using unpackSweepOpt_split L 132 41 16 73
+    have h2 : unpackSweepOpt L 132 114 16 = unpackStepOpt L 132 114 ++ unpackSweepOpt L 132 115 15 := rfl
+    rw [show 132 - 1 - 74 = 57 by decide, show 74 - 1 = 73 by decide, h1, h2]
+    simp only [List.append_assoc]
+  have hlo_mem : ∀ w ∈ wires (StairCodec.lowDecoder L 132).program,
+      w ∈ wires (unpackDecLo L 132 74 high) := fun w hw => by
+    unfold unpackDecLo; simp only [wires_append, Finset.mem_union]; exact Or.inl (Or.inl (Or.inl hw))
+  have hld := ld380_0123_mem_lowDec_gen L
+  intro q hq
+  rw [unpackDecOptWithHigh_eq_lo_hi L 132 74 high (by decide) (by decide), hhi_split, hstep_eq]
+  rw [unpackDecFused132.eq_def, unpackDecHi132_GF2.eq_def, unpackStep132_114_GF2.eq_def] at hq
+  rw [show 74 - 1 = 73 by decide, show 114 - 73 = 41 by decide, show 130 - 115 = 15 by decide] at hq
+  simp only [wires_append, Finset.mem_union] at hq ⊢
+  rcases hq with (hlo | htog) | ((((hs41 | (hF | hT)) | hs15) | hlast) | hcl)
+  · exact Or.inl (Or.inl hlo)
+  · exact Or.inr htog
+  · exact Or.inl (Or.inr (Or.inl (Or.inl (Or.inl (Or.inl hs41)))))
+  · simp only [wires, Instr.wires, List.foldr, Finset.mem_union, Finset.mem_insert,
+      Finset.mem_singleton, Finset.notMem_empty, or_false, or_assoc] at hF
+    rcases hF with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact Or.inl (Or.inr (Or.inl (Or.inl (Or.inl (Or.inr (Or.inl (by simp [wires, Instr.wires])))))))
+    · exact Or.inl (Or.inr (Or.inl (Or.inl (Or.inl (Or.inr (Or.inl (by simp [wires, Instr.wires])))))))
+    · exact Or.inl (Or.inr (Or.inl (Or.inl (Or.inl (Or.inr (Or.inl (by simp [wires, Instr.wires])))))))
+    · exact Or.inl (Or.inl (hlo_mem _ hld.1))
+    · exact Or.inl (Or.inr (Or.inl (Or.inl (Or.inl (Or.inr (Or.inl (by simp [wires, Instr.wires])))))))
+    · exact Or.inl (Or.inl (hlo_mem _ hld.2.1))
+    · exact Or.inl (Or.inr (Or.inl (Or.inl (Or.inl (Or.inr (Or.inl (by simp [wires, Instr.wires])))))))
+    · exact Or.inl (Or.inl (hlo_mem _ hld.2.2.1))
+    · exact Or.inl (Or.inr (Or.inl (Or.inl (Or.inl (Or.inr (Or.inl (by simp [wires, Instr.wires])))))))
+    · exact Or.inl (Or.inl (hlo_mem _ hld.2.2.2))
+    · exact Or.inl (Or.inr (Or.inl (Or.inl (Or.inl (Or.inr (Or.inl (by simp [wires, Instr.wires])))))))
+  · exact Or.inl (Or.inr (Or.inl (Or.inl (Or.inl (Or.inr (Or.inr hT))))))
+  · exact Or.inl (Or.inr (Or.inl (Or.inl (Or.inr hs15))))
+  · exact Or.inl (Or.inr (Or.inl (Or.inr hlast)))
+  · exact Or.inl (Or.inr (Or.inr hcl))
+
+theorem unpack380BodyG0_Z_wires_sub : wires unpack380BodyG0_Z ⊆ wires unpack380BodyG0_S := by
+  intro q hq
+  rw [unpack380BodyG0_Z.eq_def] at hq; rw [unpack380BodyG0_S.eq_def]
+  simp only [wires_append, Finset.mem_union] at hq ⊢
+  rcases hq with (hunrel | hdec) | hpost
+  · exact Or.inl (Or.inl (Or.inl hunrel))
+  · rcases Finset.mem_union.mp (unpackDecFused132_wires_sub_old codecLayout380 _ _ hdec) with hd | htog
+    · exact Or.inl (Or.inr hd)
+    · simp only [toggleCtrl, wires, Instr.wires, List.foldr, Finset.mem_union, Finset.mem_insert,
+        Finset.mem_singleton, Finset.notMem_empty, or_false, or_assoc] at htog
+      rcases htog with rfl | rfl | rfl | rfl | rfl
+      · exact Or.inl (Or.inl (Or.inr constGe_flag_mems.1.1))
+      · exact Or.inl (Or.inr (z_mem_unpackDec codecLayout380 132 _))
+      · exact Or.inl (Or.inl (Or.inr constGe_flag_mems.1.2))
+      · exact Or.inl (Or.inl (Or.inr constGe_flag_mems.1.1))
+      · exact Or.inl (Or.inl (Or.inr constGe_flag_mems.1.2))
+  · exact Or.inr hpost
+
+theorem unpack410BodyG0_Z_wires_sub : wires unpack410BodyG0_Z ⊆ wires unpack410BodyG0_S := by
+  intro q hq
+  rw [unpack410BodyG0_Z.eq_def] at hq; rw [unpack410BodyG0_S.eq_def]
+  simp only [wires_append, unpackDecFused_wires codecLayout410 102 60 _ _ (by decide) (by decide), Finset.mem_union] at hq ⊢
+  rcases hq with (hunrel | (hdec | htog)) | hpost
+  · exact Or.inl (Or.inl (Or.inl hunrel))
+  · exact Or.inl (Or.inr hdec)
+  · simp only [toggleUncond, wires, Instr.wires, List.foldr, Finset.mem_union, Finset.mem_insert,
+      Finset.mem_singleton, Finset.notMem_empty, or_false, or_assoc] at htog
+    rcases htog with rfl | rfl | rfl
+    · exact Or.inl (Or.inr (z_mem_unpackDec codecLayout410 102 _))
+    · exact Or.inl (Or.inl (Or.inr constGe_flag_mems.2.1))
+    · exact Or.inl (Or.inl (Or.inr constGe_flag_mems.2.1))
+  · exact Or.inr hpost
+
+theorem unpack425BodyG0_Z_wires_sub : wires unpack425BodyG0_Z ⊆ wires unpack425BodyG0 := by
+  intro q hq
+  rw [unpack425BodyG0_Z.eq_def] at hq; rw [unpack425BodyG0.eq_def, unpackDecOpt.eq_def]
+  simp only [wires_append, unpackDecFused_wires codecLayout425 87 53 _ _ (by decide) (by decide), Finset.mem_union] at hq ⊢
+  rcases hq with (hunrel | (hdec | htog)) | hpost
+  · exact Or.inl (Or.inl (Or.inl hunrel))
+  · exact Or.inl (Or.inr hdec)
+  · simp only [toggleUncond, wires, Instr.wires, List.foldr, Finset.mem_union, Finset.mem_insert,
+      Finset.mem_singleton, Finset.notMem_empty, or_false, or_assoc] at htog
+    rcases htog with rfl | rfl | rfl
+    · exact Or.inl (Or.inr (z_mem_unpackDec codecLayout425 87 _))
+    · exact Or.inl (Or.inl (Or.inr constGe_flag_mems.2.2.1))
+    · exact Or.inl (Or.inl (Or.inr constGe_flag_mems.2.2.1))
+  · exact Or.inr hpost
+
+theorem unpack450BodyG0_Z_wires_sub : wires unpack450BodyG0_Z ⊆ wires unpack450BodyG0 := by
+  intro q hq
+  rw [unpack450BodyG0_Z.eq_def] at hq; rw [unpack450BodyG0.eq_def, unpackDecOpt.eq_def]
+  simp only [wires_append, unpackDecFused_wires codecLayout450 62 41 _ _ (by decide) (by decide), Finset.mem_union] at hq ⊢
+  rcases hq with (hunrel | (hdec | htog)) | hpost
+  · exact Or.inl (Or.inl (Or.inl hunrel))
+  · exact Or.inl (Or.inr hdec)
+  · simp only [toggleUncond, wires, Instr.wires, List.foldr, Finset.mem_union, Finset.mem_insert,
+      Finset.mem_singleton, Finset.notMem_empty, or_false, or_assoc] at htog
+    rcases htog with rfl | rfl | rfl
+    · exact Or.inl (Or.inr (z_mem_unpackDec codecLayout450 62 _))
+    · exact Or.inl (Or.inl (Or.inr constGe_flag_mems.2.2.2))
+    · exact Or.inl (Or.inl (Or.inr constGe_flag_mems.2.2.2))
+  · exact Or.inr hpost
+
+private def instrPhysB : Instr → Bool
+  | .X _ => true
+  | .CX a b => a != b
+  | .CCX a b c => (a != c) && (b != c)
+  | .measureX _ _ _ => true
+
+private theorem gatePhysical_of_allB (P : Program) (h : P.all instrPhysB = true) : GatePhysical P := by
+  intro g hg
+  have hb := List.all_eq_true.mp h g hg
+  cases g with
+  | X _ => trivial
+  | CX a b => exact bne_iff_ne.mp hb
+  | CCX a b c =>
+    simp only [instrPhysB, Bool.and_eq_true, bne_iff_ne] at hb
+    exact hb
+  | measureX _ _ _ => trivial
+
+private theorem gatePhysical_rename_on {P : Program} {f : Wire → Wire} {n : Nat}
+    (hp : GatePhysical P) (hw : wires P ⊆ Finset.range n)
+    (hinj : ∀ a < n, ∀ b < n, f a = f b → a = b) :
+    GatePhysical (renameProgram f P) := by
+  intro g hg
+  unfold renameProgram at hg
+  rcases List.mem_map.mp hg with ⟨i, hi, rfl⟩
+  have hpi := hp i hi
+  have hsub : Instr.wires i ⊆ Finset.range n := fun q hq =>
+    hw (by
+      clear hg hp hpi hinj hw
+      induction P with
+      | nil => cases hi
+      | cons a t ih =>
+        simp only [wires, List.foldr_cons, Finset.mem_union]
+        rcases List.mem_cons.mp hi with rfl | ht
+        · exact Or.inl hq
+        · exact Or.inr (ih ht))
+  cases i with
+  | X a => trivial
+  | CX a b =>
+    intro e
+    have ha : a < n := Finset.mem_range.mp (hsub (by simp [Instr.wires]))
+    have hb : b < n := Finset.mem_range.mp (hsub (by simp [Instr.wires]))
+    exact hpi (hinj a ha b hb e)
+  | CCX a b c =>
+    have ha : a < n := Finset.mem_range.mp (hsub (by simp [Instr.wires]))
+    have hb : b < n := Finset.mem_range.mp (hsub (by simp [Instr.wires]))
+    have hc : c < n := Finset.mem_range.mp (hsub (by simp [Instr.wires]))
+    exact ⟨fun e => hpi.1 (hinj a ha c hc e), fun e => hpi.2 (hinj b hb c hc e)⟩
+  | measureX _ _ _ => trivial
+
+private theorem toggle_physical_all :
+    GatePhysical (toggleCtrl flagF380 codecLayout380.z flagU380) ∧
+    GatePhysical (toggleUncond codecLayout410.z flagU410) ∧
+    GatePhysical (toggleUncond codecLayout425.z flagU425) ∧
+    GatePhysical (toggleUncond codecLayout450.z flagU450) := by
+  have hz380 : codecLayout380.z ≠ flagU380 := fun e => by
+    have hnd := decSites_disjoint_flags.1
+    simp only [List.cons_append, List.nil_append, List.nodup_cons, List.mem_cons, List.mem_append, not_or] at hnd
+    exact hnd.2.1.2 (e ▸ by simp [decSites])
+  have hf380 : flagF380 ≠ flagU380 := by decide
+  have hz410 : codecLayout410.z ≠ flagU410 := fun e => by
+    have hnd := decSites_disjoint_flags.2.1
+    simp only [List.cons_append, List.nil_append, List.nodup_cons, List.mem_cons, List.mem_append, not_or] at hnd
+    exact hnd.2.1.2 (e ▸ by simp [decSites])
+  have hz425 : codecLayout425.z ≠ flagU425 := fun e => by
+    have hnd := decSites_disjoint_flags.2.2
+    simp only [List.cons_append, List.nil_append, List.nodup_cons, List.mem_cons, List.mem_append, not_or] at hnd
+    exact hnd.2.1.2 (e ▸ by simp [decSites])
+  have hz450 : codecLayout450.z ≠ flagU450 := fun e => by
+    have hnd := sites450_nodup_and_good.2.2.1
+    simp only [List.cons_append, List.nil_append, List.nodup_cons, List.mem_cons, List.mem_append, not_or] at hnd
+    exact hnd.2.1.2 (e ▸ by simp [decSites])
+  simp only [toggleCtrl, toggleUncond, GatePhysical, List.forall_mem_cons, List.not_mem_nil,
+    false_implies, implies_true, and_true, PhysicalInstr, ProperGate]
+  exact ⟨⟨⟨hf380, hz380⟩, hf380⟩, hz410, hz425, hz450⟩
+
+private theorem high132Program_physical (L : StairCodec.Layout) (hnd : (decSites L 132).Nodup) :
+    GatePhysical (high132Program L) := by
+  have hdp : GatePhysical decoder132Pruned := gatePhysical_of_allB _ (by decide)
+  have hdw : wires decoder132Pruned ⊆ Finset.range 33 := fun q hq =>
+    Finset.mem_range.mpr (of_decide_eq_true (StairWireCheck.allSites_sound (fun w => decide (w < 33)) _ (by decide) q hq))
+  have hvn := virtLayout_nodup L 132 hnd
+  have hpool : StairCodec.reg (high132Map (virtLayout L 132)) 33 =
+      (StairCodec.highDecoder (virtLayout L 132) 132).sites ++
+        StairCodec.highBits (virtLayout L 132) 132 := by
+    have h1 : StairCodec.highDecoder (virtLayout L 132) 132 =
+        StairCodec.highDecoder { virtLayout L 132 with A := fun i => (virtLayout L 132).A (i + 1) } 87 := by
+      unfold StairCodec.highDecoder StairCodec.highBits; rfl
+    have h2 : StairCodec.highBits (virtLayout L 132) 132 =
+        StairCodec.highBits { virtLayout L 132 with A := fun i => (virtLayout L 132).A (i + 1) } 87 := by
+      unfold StairCodec.highBits; rfl
+    rw [h1, h2]
+    exact StairCodec.high87_pool { virtLayout L 132 with A := fun i => (virtLayout L 132).A (i + 1) }
+  have hmap : high132Map (virtLayout L 132) = high132Map L := rfl
+  have hreg : (StairCodec.reg (high132Map L) 33).Nodup := by
+    rw [← hmap, hpool, List.nodup_append_comm]
+    exact StairCodec.highDecoder_nodup _ 132 hvn
+  exact gatePhysical_rename_on hdp hdw (fun a ha b hb e => by
+    by_contra hne; exact StairCodec.reg_ne _ 33 a b hreg ha hb hne e)
+
+private theorem high102Program_physical (L : StairCodec.Layout) (hnd : (decSites L 102).Nodup) :
+    GatePhysical (high102Program L) := by
+  have hdp : GatePhysical decoder102Pruned := gatePhysical_of_allB _ (by decide)
+  have hdw : wires decoder102Pruned ⊆ Finset.range 33 := fun q hq =>
+    Finset.mem_range.mpr (of_decide_eq_true (StairWireCheck.allSites_sound (fun w => decide (w < 33)) _ (by decide) q hq))
+  have hvn := virtLayout_nodup L 102 hnd
+  have hpool : StairCodec.reg (StairCodec.high87Map (virtLayout L 102)) 33 =
+      (StairCodec.highDecoder (virtLayout L 102) 102).sites ++
+        StairCodec.highBits (virtLayout L 102) 102 := by
+    have h1 : StairCodec.highDecoder (virtLayout L 102) 102 =
+        StairCodec.highDecoder (virtLayout L 102) 87 := by
+      unfold StairCodec.highDecoder StairCodec.highBits; rfl
+    have h2 : StairCodec.highBits (virtLayout L 102) 102 =
+        StairCodec.highBits (virtLayout L 102) 87 := by
+      unfold StairCodec.highBits; rfl
+    rw [h1, h2]
+    exact StairCodec.high87_pool _
+  have hmap : StairCodec.high87Map (virtLayout L 102) = StairCodec.high87Map L := rfl
+  have hreg : (StairCodec.reg (StairCodec.high87Map L) 33).Nodup := by
+    rw [← hmap, hpool, List.nodup_append_comm]
+    exact StairCodec.highDecoder_nodup _ 102 hvn
+  exact gatePhysical_rename_on hdp hdw (fun a ha b hb e => by
+    by_contra hne; exact StairCodec.reg_ne _ 33 a b hreg ha hb hne e)
+
+theorem bodies_Z_physical :
+    GatePhysical pack380BodyG0_Z ∧ GatePhysical unpack380BodyG0_Z ∧
+    GatePhysical pack410BodyG0_Z ∧ GatePhysical unpack410BodyG0_Z ∧
+    GatePhysical pack425BodyG0_Z ∧ GatePhysical unpack425BodyG0_Z ∧
+    GatePhysical pack450BodyG0_Z ∧ GatePhysical unpack450BodyG0_Z := by
+  have hcb := W4_Q1518_ShadowBridge.checkpoint_bodies_physical
+  have hp380 : GatePhysical pack380BodyG0 := hcb.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have hu380 : GatePhysical unpack380BodyG0 := hcb.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have hp410 : GatePhysical pack410BodyG0 := hcb.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have hu410 : GatePhysical unpack410BodyG0 := hcb.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have hp425 : GatePhysical pack425BodyG0 := hcb.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have hu425 : GatePhysical unpack425BodyG0 := hcb.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
+  have hp450 : GatePhysical pack450BodyG0 := by
+    have h := W4_Q1518_ShadowCodec450Core.newDiv450Core_phys
+    rw [W4_Q1518_ShadowCodec450Core.newDiv450Core.eq_def] at h
+    rw [gatePhysical_append] at h
+    exact h.2
+  have hu450 : GatePhysical unpack450BodyG0 := by
+    have h := W4_Q1518_ShadowCodec450Core.newMul450Core_phys
+    rw [W4_Q1518_ShadowCodec450Core.newMul450Core.eq_def] at h
+    rw [gatePhysical_append, gatePhysical_append] at h
+    exact h.1.1
+  have h132_phys : GatePhysical (high132Program codecLayout380) :=
+    high132Program_physical codecLayout380 sites380_410_425_nodup_and_good.2.1
+  have h102_phys : GatePhysical (high102Program codecLayout410) :=
+    high102Program_physical codecLayout410 sites380_410_425_nodup_and_good.2.2.2.1
+  rw [pack380BodyG0.eq_def] at hp380; rw [unpack380BodyG0.eq_def, unpackDecOpt.eq_def] at hu380
+  rw [pack410BodyG0.eq_def] at hp410; rw [unpack410BodyG0.eq_def, unpackDecOpt.eq_def] at hu410
+  rw [pack425BodyG0.eq_def] at hp425; rw [unpack425BodyG0.eq_def, unpackDecOpt.eq_def] at hu425
+  rw [pack450BodyG0.eq_def] at hp450; rw [unpack450BodyG0.eq_def, unpackDecOpt.eq_def] at hu450
+  simp only [gatePhysical_append] at hp380 hu380 hp410 hu410 hp425 hu425 hp450 hu450
+  have hu380S_dec : GatePhysical (unpackDecOptWithHigh codecLayout380 132 (high132Program codecLayout380)) := by
+    rw [unpackDecOptWithHigh.eq_def, unpackSweepPrefixOptWithHigh.eq_def] at hu380 ⊢
+    simp only [gatePhysical_append] at hu380 ⊢
+    exact ⟨⟨⟨⟨⟨hu380.1.2.1.1.1.1.1, h132_phys⟩, hu380.1.2.1.1.1.2⟩, hu380.1.2.1.1.2⟩, hu380.1.2.1.2⟩, hu380.1.2.2⟩
+  have hu410S_dec : GatePhysical (unpackDecOptWithHigh codecLayout410 102 (high102Program codecLayout410)) := by
+    rw [unpackDecOptWithHigh.eq_def, unpackSweepPrefixOptWithHigh.eq_def] at hu410 ⊢
+    simp only [gatePhysical_append] at hu410 ⊢
+    exact ⟨⟨⟨⟨⟨hu410.1.2.1.1.1.1.1, h102_phys⟩, hu410.1.2.1.1.1.2⟩, hu410.1.2.1.1.2⟩, hu410.1.2.1.2⟩, hu410.1.2.2⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [pack380BodyG0_Z.eq_def]; simp only [gatePhysical_append]
+    exact ⟨⟨hp380.1.1.1, packDecFused_physical _ _ _ _ hp380.1.1.2 toggle_physical_all.1⟩, hp380.2⟩
+  · rw [unpack380BodyG0_Z.eq_def]; simp only [gatePhysical_append]
+    exact ⟨⟨hu380.1.1.1, unpackDecFused132_physical codecLayout380 _ _ sites380_410_425_nodup_and_good.2.1 hu380S_dec toggle_physical_all.1⟩, hu380.2⟩
+  · rw [pack410BodyG0_Z.eq_def]; simp only [gatePhysical_append]
+    exact ⟨⟨hp410.1.1.1, packDecFused_physical _ _ _ _ hp410.1.1.2 toggle_physical_all.2.1⟩, hp410.2⟩
+  · rw [unpack410BodyG0_Z.eq_def]; simp only [gatePhysical_append]
+    exact ⟨⟨hu410.1.1.1, unpackDecFused_physical _ _ _ _ _ (by decide) (by decide) hu410S_dec toggle_physical_all.2.1⟩, hu410.2⟩
+  · rw [pack425BodyG0_Z.eq_def]; simp only [gatePhysical_append]
+    exact ⟨⟨hp425.1.1.1, packDecFused_physical _ _ _ _ hp425.1.1.2 toggle_physical_all.2.2.1⟩, hp425.2⟩
+  · rw [unpack425BodyG0_Z.eq_def]; simp only [gatePhysical_append]
+    exact ⟨⟨hu425.1.1.1, unpackDecFused_physical _ _ _ _ _ (by decide) (by decide) hu425.1.2 toggle_physical_all.2.2.1⟩, hu425.2⟩
+  · rw [pack450BodyG0_Z.eq_def]; simp only [gatePhysical_append]
+    exact ⟨⟨hp450.1.1.1, packDecFused_physical _ _ _ _ hp450.1.1.2 toggle_physical_all.2.2.2⟩, hp450.2⟩
+  · rw [unpack450BodyG0_Z.eq_def]; simp only [gatePhysical_append]
+    exact ⟨⟨hu450.1.1.1, unpackDecFused_physical _ _ _ _ _ (by decide) (by decide) hu450.1.2 toggle_physical_all.2.2.2⟩, hu450.2⟩
+
+/-! ### B.3 Generic Body-Glue Helpers & Semantic Equivalence for ALL 8 Bodies -/
+
+theorem packBody_glue {pre decFused decOld cGe rel : Program} (s : State) (m : List Bool)
+    (hmc : measurementCount decFused = measurementCount decOld)
+    (hmid : ∀ m1 m2,
+      run decFused m2 (run pre m1 s) =
+        run cGe [] (run decOld m2 (run pre m1 s))) :
+    ∃ m', run (pre ++ decFused ++ rel) m s = run (pre ++ decOld ++ cGe ++ rel) m' s := by
+  let m1 := m.take (measurementCount pre)
+  let mR1 := m.drop (measurementCount pre)
+  let m2 := mR1.take (measurementCount decOld)
+  let m4 := mR1.drop (measurementCount decOld)
+  refine ⟨WindowFieldJourney.joinTapes pre m1
+    (WindowFieldJourney.joinTapes decOld m2 (WindowFieldJourney.joinTapes cGe [] m4)), ?_⟩
+  rw [List.append_assoc pre decFused rel, run_append pre, run_append decFused, hmc]
+  rw [List.append_assoc pre decOld, List.append_assoc pre, List.append_assoc decOld,
+      WindowFieldJourney.joined, WindowFieldJourney.joined, WindowFieldJourney.joined, hmid m1 m2]
+
+theorem unpackBody_glue {unrel decFused decOld cGe post : Program} (s : State) (m : List Bool)
+    (hmc_u : measurementCount unrel = 0)
+    (hmc_d : measurementCount decFused = measurementCount decOld)
+    (hmid : ∀ m2,
+      run decFused m2 (run unrel [] s) =
+        run decOld m2 (run cGe [] (run unrel [] s))) :
+    ∃ m', run (unrel ++ decFused ++ post) m s = run (unrel ++ cGe ++ decOld ++ post) m' s := by
+  refine ⟨WindowFieldJourney.joinTapes cGe [] m, ?_⟩
+  rw [List.append_assoc unrel decFused post, run_append unrel, hmc_u, List.take_zero, List.drop_zero,
+      run_append decFused, hmc_d]
+  rw [List.append_assoc unrel cGe, List.append_assoc unrel, List.append_assoc cGe,
+      run_append unrel, hmc_u, List.take_zero, List.drop_zero,
+      WindowFieldJourney.joined, run_append decOld, hmid]
+
+theorem state_eq_setWire_of_constGe {s2 s3 : State} {fU : Wire} {b : Bool}
+    (hph : s3.phase = s2.phase) (hfU : s3.basis fU = b)
+    (hout : ∀ q, q ≠ fU → s3.basis q = s2.basis q) :
+    s3 = setWire s2 fU b := by
+  apply State.extensionality
+  · exact hph
+  · funext q
+    by_cases hq : q = fU
+    · subst hq; simp [setWire, writeBit, Function.update, hfU]
+    · simp [setWire, writeBit, Function.update, hq, hout q hq]
+
+theorem maskDisj_sound {a b : List Wire}
+    (h : (StairLoan.maskOf a &&& StairLoan.maskOf b) = 0) :
+    ∀ q ∈ a, q ∉ b := by
+  intro q hqa hqb
+  have h1 : (StairLoan.maskOf a).testBit q = true := (StairLoan.testBit_maskOf a q).trans (decide_eq_true hqa)
+  have h2 : (StairLoan.maskOf b).testBit q = true := (StairLoan.testBit_maskOf b q).trans (decide_eq_true hqb)
+  have h0 : (StairLoan.maskOf a &&& StairLoan.maskOf b).testBit q = false := by rw [h]; simp
+  rw [Nat.testBit_and, h1, h2] at h0
+  simp at h0
+
+theorem maskSub_sound {a b : List Wire}
+    (h : (StairLoan.maskOf a &&& StairLoan.maskOf b) = StairLoan.maskOf a) :
+    ∀ q ∈ a, q ∈ b := by
+  intro q hqa
+  have h1 : (StairLoan.maskOf a).testBit q = true := (StairLoan.testBit_maskOf a q).trans (decide_eq_true hqa)
+  have h2 : (StairLoan.maskOf a &&& StairLoan.maskOf b).testBit q = true := by rw [h]; exact h1
+  rw [Nat.testBit_and, h1, Bool.true_and] at h2
+  exact of_decide_eq_true ((StairLoan.testBit_maskOf b q).symm.trans h2)
+
+/-- `t = 380` pack equivalence (`-6 T, -6 M`). -/
+theorem pack380BodyG0_Z_eq (u v : Nat) (σ : Bool) (h : SkywalkAny 132 73 u v σ)
+    (s : State) (m : List Bool)
+    (hsh : OrientedShadow layout380Aligned 132 73 flagF380 flagU380 flagN380 u v σ s.basis)
+    (hA0 : ∀ q ∈ W4_ShadowCodec.reg layout380Aligned.A 8, s.basis q = false) :
+    ∃ m', run pack380BodyG0_Z m s = run pack380BodyG0 m' s := by
+  have hall := sites380_sub_nodup.2.2.2.2
+  have hflags_not_dec : flagF380 ∉ decSites codecLayout380 132 ∧ flagU380 ∉ decSites codecLayout380 132 := by
+    have hnd := decSites_disjoint_flags.1
+    simp only [List.cons_append, List.nil_append, List.nodup_cons, List.mem_cons, List.mem_append, not_or] at hnd
+    exact ⟨hnd.1.2.2, hnd.2.1.2⟩
+  have hfFU : flagF380 ≠ flagU380 := by decide
+  have hmc : measurementCount (packDecFused codecLayout380 132 74 (toggleCtrl flagF380 codecLayout380.z flagU380)) =
+      measurementCount (packDec codecLayout380 132) := by
+    have hc := (packDecFused_counts codecLayout380 132 74 (toggleCtrl flagF380 codecLayout380.z flagU380)).2.1
+    have ht : measurementCount (toggleCtrl flagF380 codecLayout380.z flagU380) = 0 := rfl
+    rw [hc, ht, Nat.add_zero]
+  rw [pack380BodyG0_Z.eq_def, pack380BodyG0.eq_def]
+  refine packBody_glue s m hmc (fun m1 m2 => ?_)
+  obtain ⟨s1, hs1⟩ : ∃ z, run (shadowPackPreG0 layout380Aligned 132 73 flagU380 flagN380) m1 s = z := ⟨_, rfl⟩
+  rw [hs1]
+  have hp1 := shadowPackPreG0_to_codecMid_any layout380Aligned 132 73 flagU380 flagN380 u v σ h s m1
+    sites380_sub_nodup.1 hsh.hsgn hsh.hSlo hsh.hDlo hsh.hShi hsh.hDhi hsh.hC0
+    (by rw [hsh.hf4]; exact f4_high_split_any h)
+  rw [hs1] at hp1
+  have hs1_work : StairCodec.cleanOn (decWorkSites codecLayout380 132) s1.basis := by
+    intro q hq
+    have hmem := List.all_eq_true.mp decWork_in_C_A_380.1 q hq
+    simp only [Bool.or_eq_true, List.contains_iff_mem] at hmem
+    rcases hmem with hA | hC
+    · have hcnt := List.nodup_iff_count_le_one.mp hall q; simp only [List.count_cons, List.count_append, List.count_nil] at hcnt
+      have hpos := List.count_pos_iff.mpr hA
+      have hqs : q ≠ flagN380 := fun e => by subst e; simp at hcnt; omega
+      have hqS : q ∉ W4_ShadowCodec.reg layout380Aligned.S 132 := fun hm => by have := List.count_pos_iff.mpr hm; omega
+      have hqD : q ∉ W4_ShadowCodec.reg layout380Aligned.D 132 := fun hm => by have := List.count_pos_iff.mpr hm; omega
+      rw [hp1.2.2.2 q hqs hqS hqD, hA0 q hA]
+    · exact hp1.2.1.hC0 q hC
+  have hS1 : regValue (StairCodec.reg codecLayout380.S 132) s1.basis = v - 1 := by
+    rw [← shadow_reg_eq_codec_reg, ← shadow_regValue_eq_codec]; exact hp1.2.1.hS
+  have hDlo1 : regValue (StairCodec.reg codecLayout380.D 131) s1.basis = u - σ.toNat := by
+    rw [← shadow_reg_eq_codec_reg, ← shadow_regValue_eq_codec]; exact hp1.2.1.hDlo
+  rw [packDecFused_eq_ctrl codecLayout380 132 74 u v σ flagF380 flagU380 h.toCodecDomain
+      sites380_410_425_nodup_and_good.2.1 (by decide) (by decide) hflags_not_dec.1 hflags_not_dec.2 hfFU
+      s1 m2 hS1 hDlo1 hp1.2.1.hDsign hs1_work]
+  obtain ⟨s2, hs2⟩ : ∃ z, run (packDec codecLayout380 132) m2 s1 = z := ⟨_, rfl⟩
+  rw [hs2]
+  have hp2 := packDec_run codecLayout380 132 u v σ h.toCodecDomain sites380_410_425_nodup_and_good.2.1
+    s1 m2 hS1 hDlo1 hp1.2.1.hDsign hs1_work
+  rw [hs2] at hp2
+  have hdec_C8 : ∀ q ∈ W4_ShadowCodec.reg layout380Aligned.C 8, s2.basis q = false := by
+    have hsub : ∀ q ∈ W4_ShadowCodec.reg layout380Aligned.C 8,
+        q ∈ [codecLayout380.z, codecLayout380.t] ++ (StairCodec.lowDecoder codecLayout380 132).sites ++
+          (StairCodec.highDecoder codecLayout380 132).sites :=
+      maskSub_sound (by decide +kernel)
+    intro q hq; exact hp2.2.1.2.2.2.2.2 q (hsub q hq)
+  have hp3 := W4_ShadowCodec.constGeToggle_run layout380Aligned 132 73 flagF380 flagU380 s2 []
+    (by decide) sites380_sub_nodup.2.1 hdec_C8
+  have hs2_A : W4_ShadowCodec.regValue (W4_ShadowCodec.reg layout380Aligned.A 8) s2.basis =
+      StairCodec.natBitLength (u - σ.toNat) := by
+    rw [shadow_reg_eq_codec_reg, shadow_regValue_eq_codec]; exact hp2.2.1.1
+  symm
+  refine state_eq_setWire_of_constGe hp3.1 ?_ hp3.2.2
+  have hbw : W4_ShadowCodec.bitWidth 132 = 8 := by decide
+  rw [hp3.2.1, hbw, hp2.2.2 flagU380 hflags_not_dec.2, hp2.2.2 flagF380 hflags_not_dec.1, hs2_A]
+
+/-- `t = 410` pack equivalence (`-4 T, -4 M`). -/
+theorem pack410BodyG0_Z_eq (u v : Nat) (σ : Bool) (h : SkywalkAny 102 58 u v σ)
+    (s : State) (m : List Bool)
+    (hsh : OrientedShadow layout410Aligned 102 58 flagF410 flagU410 flagN410 u v σ s.basis)
+    (hA0 : ∀ q ∈ W4_ShadowCodec.reg layout410Aligned.A 7, s.basis q = false) :
+    ∃ m', run pack410BodyG0_Z m s = run pack410BodyG0 m' s := by
+  have hall := sites410_sub_nodup.2.2.2.2
+  have hflagU_not_dec : flagU410 ∉ decSites codecLayout410 102 := by
+    have hnd := decSites_disjoint_flags.2.1
+    simp only [List.cons_append, List.nil_append, List.nodup_cons, List.mem_cons, List.mem_append, not_or] at hnd
+    exact hnd.2.1.2
+  have hmc : measurementCount (packDecFused codecLayout410 102 60 (toggleUncond codecLayout410.z flagU410)) =
+      measurementCount (packDec codecLayout410 102) := by
+    have hc := (packDecFused_counts codecLayout410 102 60 (toggleUncond codecLayout410.z flagU410)).2.1
+    have ht : measurementCount (toggleUncond codecLayout410.z flagU410) = 0 := rfl
+    rw [hc, ht, Nat.add_zero]
+  rw [pack410BodyG0_Z.eq_def, pack410BodyG0.eq_def]
+  refine packBody_glue s m hmc (fun m1 m2 => ?_)
+  obtain ⟨s1, hs1⟩ : ∃ z, run (shadowPack0bPreG0 layout410Aligned 102 58 flagF410 flagU410 flagN410) m1 s = z := ⟨_, rfl⟩
+  rw [hs1]
+  have hp1 := shadowPack0bPreG0_to_codecMid_any layout410Aligned 102 58 flagF410 flagU410 flagN410 u v σ h s m1
+    sites410_sub_nodup.1 hsh
+  rw [hs1] at hp1
+  have hs1_work : StairCodec.cleanOn (decWorkSites codecLayout410 102) s1.basis := by
+    intro q hq
+    have hmem := List.all_eq_true.mp decWork_in_C_A_410.1 q hq
+    simp only [Bool.or_eq_true, List.contains_iff_mem] at hmem
+    rcases hmem with hA | hC
+    · have hcnt := List.nodup_iff_count_le_one.mp hall q; simp only [List.count_cons, List.count_append, List.count_nil] at hcnt
+      have hpos := List.count_pos_iff.mpr hA
+      have h1 : q ≠ flagF410 := fun e => by subst e; simp at hcnt; omega
+      have h2 : q ≠ flagU410 := fun e => by subst e; simp at hcnt; omega
+      have h3 : q ≠ flagN410 := fun e => by subst e; simp at hcnt; omega
+      have h4 : q ∉ W4_ShadowCodec.reg layout410Aligned.S 102 := fun hm => by have := List.count_pos_iff.mpr hm; omega
+      have h5 : q ∉ W4_ShadowCodec.reg layout410Aligned.D 102 := fun hm => by have := List.count_pos_iff.mpr hm; omega
+      rw [hp1.2.2.2.2 q h1 h2 h3 h4 h5, hA0 q hA]
+    · exact hp1.2.1.hC0 q hC
+  have hS1 : regValue (StairCodec.reg codecLayout410.S 102) s1.basis = v - 1 := by
+    rw [← shadow_reg_eq_codec_reg, ← shadow_regValue_eq_codec]; exact hp1.2.1.hS
+  have hDlo1 : regValue (StairCodec.reg codecLayout410.D 101) s1.basis = u - σ.toNat := by
+    rw [← shadow_reg_eq_codec_reg, ← shadow_regValue_eq_codec]; exact hp1.2.1.hDlo
+  rw [packDecFused_eq_uncond codecLayout410 102 60 u v σ flagU410 h.toCodecDomain
+      sites380_410_425_nodup_and_good.2.2.2.1 (by decide) (by decide) hflagU_not_dec
+      s1 m2 hS1 hDlo1 hp1.2.1.hDsign hs1_work]
+  obtain ⟨s2, hs2⟩ : ∃ z, run (packDec codecLayout410 102) m2 s1 = z := ⟨_, rfl⟩
+  rw [hs2]
+  have hp2 := packDec_run codecLayout410 102 u v σ h.toCodecDomain sites380_410_425_nodup_and_good.2.2.2.1
+    s1 m2 hS1 hDlo1 hp1.2.1.hDsign hs1_work
+  rw [hs2] at hp2
+  have hdec_C7 : ∀ q ∈ W4_ShadowCodec.reg layout410Aligned.C 7, s2.basis q = false := by
+    have hsub : ∀ q ∈ W4_ShadowCodec.reg layout410Aligned.C 7,
+        q ∈ [codecLayout410.z, codecLayout410.t] ++ (StairCodec.lowDecoder codecLayout410 102).sites ++
+          (StairCodec.highDecoder codecLayout410 102).sites :=
+      maskSub_sound (by decide +kernel)
+    intro q hq; exact hp2.2.1.2.2.2.2.2 q (hsub q hq)
+  have hp3 := W4_ShadowCodecBridge.constGeUncond_run layout410Aligned 102 58 flagU410 s2 []
+    (by decide) sites410_sub_nodup.2.1 hdec_C7
+  have hs2_A : W4_ShadowCodec.regValue (W4_ShadowCodec.reg layout410Aligned.A 7) s2.basis =
+      StairCodec.natBitLength (u - σ.toNat) := by
+    rw [shadow_reg_eq_codec_reg, shadow_regValue_eq_codec]; exact hp2.2.1.1
+  symm
+  refine state_eq_setWire_of_constGe hp3.1 ?_ hp3.2.2
+  have hbw : W4_ShadowCodec.bitWidth 102 = 7 := by decide
+  rw [hp3.2.1, hbw, hp2.2.2 flagU410 hflagU_not_dec, hs2_A]
+
+theorem codecLayout425_S_eq : codecLayout425.S = layout425Q1518.S := by
+  rw [codecLayout425.eq_def]
+theorem codecLayout425_D_eq : codecLayout425.D = layout425Q1518.D := by
+  rw [codecLayout425.eq_def]
+theorem codecLayout425_A_eq : codecLayout425.A = layout425Q1518.A := by
+  rw [codecLayout425.eq_def]
+
+/-- `t = 425` pack equivalence (`-6 T, -6 M`). -/
+
+private theorem codecLayout450_S_eq : codecLayout450.S = layout450Q1518.S := by
+  rw [codecLayout450.eq_def]
+private theorem codecLayout450_D_eq : codecLayout450.D = layout450Q1518.D := by
+  rw [codecLayout450.eq_def]
+private theorem codecLayout450_A_eq : codecLayout450.A = layout450Q1518.A := by
+  rw [codecLayout450.eq_def]
+
+theorem movePairs_meas0 : ∀ (l : List (Wire × Wire)),
+    measurementCount (l.flatMap fun p => StairPhysicalLayout.moveWire p.1 p.2) = 0
+  | [] => rfl
+  | _ :: t => by
+      simp only [List.flatMap_cons, measurementCount_append, movePairs_meas0 t]; rfl
+
+/-- `t = 450` pack equivalence (`-5 T, -5 M`). -/
+theorem pack450BodyG0_Z_eq (u v : Nat) (σ : Bool) (h : SkywalkAny 62 39 u v σ)
+    (s : State) (m : List Bool)
+    (hsh : OrientedShadow layout450Q1518 62 39 flagF450 flagU450 flagN450 u v σ s.basis)
+    (hA0 : ∀ q ∈ W4_ShadowCodec.reg layout450Q1518.A 6, s.basis q = false) :
+    ∃ m', run pack450BodyG0_Z m s = run pack450BodyG0 m' s := by
+  have hflagU_not_dec : flagU450 ∉ decSites codecLayout450 62 := by
+    have hnd := sites450_nodup_and_good.2.2.1
+    simp only [List.cons_append, List.nil_append, List.nodup_cons, List.mem_cons, List.mem_append, not_or] at hnd
+    exact hnd.2.1.2
+  have hmc : measurementCount (packDecFused codecLayout450 62 41 (toggleUncond codecLayout450.z flagU450)) =
+      measurementCount (packDec codecLayout450 62) := by
+    have hc := (packDecFused_counts codecLayout450 62 41 (toggleUncond codecLayout450.z flagU450)).2.1
+    have ht : measurementCount (toggleUncond codecLayout450.z flagU450) = 0 := rfl
+    rw [hc, ht, Nat.add_zero]
+  rw [pack450BodyG0_Z.eq_def, pack450BodyG0.eq_def]
+  refine packBody_glue s m hmc (fun m1 m2 => ?_)
+  obtain ⟨s1, hs1⟩ : ∃ z, run (shadowPack0bPreG0 layout450Q1518 62 39 flagF450 flagU450 flagN450) m1 s = z := ⟨_, rfl⟩
+  rw [hs1]
+  have hp1 := shadowPack0bPreG0_to_codecMid_any layout450Q1518 62 39 flagF450 flagU450 flagN450 u v σ h s m1
+    sites450_nodup_and_good.2.2.2.1 hsh
+  rw [hs1] at hp1
+  have hs1_work : StairCodec.cleanOn (decWorkSites codecLayout450 62) s1.basis := by
+    intro q hq
+    rcases decWork_in_C_A_450.1 q hq with hA | hC
+    · obtain ⟨h1, h2, h3, h4, h5⟩ := parts450_sep q (List.mem_append_left _ hA)
+      rw [hp1.2.2.2.2 q h1 h2 h3 h4 h5, hA0 q hA]
+    · exact hp1.2.1.hC0 q hC
+  have hS1 : regValue (StairCodec.reg codecLayout450.S 62) s1.basis = v - 1 := by
+    rw [codecLayout450_S_eq, ← shadow_reg_eq_codec_reg, ← shadow_regValue_eq_codec]; exact hp1.2.1.hS
+  have hDlo1 : regValue (StairCodec.reg codecLayout450.D 61) s1.basis = u - σ.toNat := by
+    rw [codecLayout450_D_eq, ← shadow_reg_eq_codec_reg, ← shadow_regValue_eq_codec]; exact hp1.2.1.hDlo
+  have hDsign1 : s1.basis (codecLayout450.D 61) = σ := by
+    rw [codecLayout450_D_eq]; exact hp1.2.1.hDsign
+  rw [packDecFused_eq_uncond codecLayout450 62 41 u v σ flagU450 h.toCodecDomain
+      sites450_nodup_and_good.2.1 (by decide) (by decide) hflagU_not_dec
+      s1 m2 hS1 hDlo1 hDsign1 hs1_work]
+  obtain ⟨s2, hs2⟩ : ∃ z, run (packDec codecLayout450 62) m2 s1 = z := ⟨_, rfl⟩
+  rw [hs2]
+  have hp2 := packDec_run codecLayout450 62 u v σ h.toCodecDomain sites450_nodup_and_good.2.1
+    s1 m2 hS1 hDlo1 hDsign1 hs1_work
+  rw [hs2] at hp2
+  have hdec_C6 : ∀ q ∈ W4_ShadowCodec.reg layout450Q1518.C 6, s2.basis q = false :=
+    fun q hq => hp2.2.1.2.2.2.2.2 q (decWork_in_C_A_450.2 q hq)
+  have hp3 := W4_ShadowCodecBridge.constGeUncond_run layout450Q1518 62 39 flagU450 s2 []
+    (by decide) sites450_nodup_and_good.2.2.2.2.1 hdec_C6
+  have hs2_A : W4_ShadowCodec.regValue (W4_ShadowCodec.reg layout450Q1518.A 6) s2.basis =
+      StairCodec.natBitLength (u - σ.toNat) := by
+    rw [← codecLayout450_A_eq, shadow_reg_eq_codec_reg, shadow_regValue_eq_codec]; exact hp2.2.1.1
+  symm
+  refine state_eq_setWire_of_constGe hp3.1 ?_ hp3.2.2
+  have hbw : W4_ShadowCodec.bitWidth 62 = 6 := by decide
+  rw [hp3.2.1, hbw, hp2.2.2 flagU450 hflagU_not_dec, hs2_A]
+
+/-- Helper: `regValue` agreement from pointwise bit agreement on `StairCodec.reg`. -/
+theorem regValue_eq_of_pointwise (f g : Nat → Wire) (b1 b2 : BasisState) :
+    ∀ n, (∀ i, i < n → b1 (f i) = b2 (g i)) →
+      regValue (StairCodec.reg f n) b1 = regValue (StairCodec.reg g n) b2
+  | 0, _ => rfl
+  | n + 1, h => by
+    apply StairCodec.regValue_eq_of_bits
+    · simp only [StairCodec.reg, List.length_map, List.length_range]
+      simpa [StairCodec.reg] using regValue_lt (StairCodec.reg g (n + 1)) b2
+    · intro i hi
+      have hilt : i < n + 1 := by simpa [StairCodec.reg] using hi
+      have hg1 : (StairCodec.reg f (n + 1)).getD i 0 = f i := by
+        rw [List.getD_eq_getElem _ _ hi]; simp [StairCodec.reg]
+      have hg2 : (StairCodec.reg g (n + 1)).getD i 0 = g i := by
+        rw [List.getD_eq_getElem _ _ (by simp [StairCodec.reg]; omega)]; simp [StairCodec.reg]
+      rw [hg1, h i hilt, ← hg2, regValue_testBit _ _ _ (by simp [StairCodec.reg]; omega)]
+
+theorem regValue_zero_of_all_false (r : List Wire) (b : BasisState) (h : ∀ q ∈ r, b q = false) :
+    regValue r b = 0 := by
+  induction r with
+  | nil => rfl
+  | cons a t ih =>
+    have ha := h a (List.mem_cons_self ..)
+    have ht := ih (fun q hq => h q (List.mem_cons_of_mem _ hq))
+    change (if b a then 1 else 0) + 2 * regValue t b = 0
+    rw [ha, ht]; rfl
+
+/-- Generic `CompactCodeDec` after `unrelPairs = [(L.S (B-2), L.D (B-1))] ++ range(B-2).map (S i, D i)`. -/
+theorem compactCodeDec_of_unrel (L : StairCodec.Layout) (B u v : Nat) (σ : Bool)
+    (s s1 : State)
+    (hB : 3 ≤ B)
+    (pairs : List (Wire × Wire))
+    (hpairs : pairs = [(L.S (B - 2), L.D (B - 1))] ++ (List.range (B - 2)).map (fun i => (L.S i, L.D i)))
+    (hp1 : (∀ p ∈ pairs, s1.basis p.1 = false ∧ s1.basis p.2 = s.basis p.1) ∧
+           (∀ q, q ∉ pairs.flatMap (fun p => [p.1, p.2]) → s1.basis q = s.basis q))
+    (hA_out : ∀ q ∈ StairCodec.reg L.A (StairCodec.bitWidth B), q ∉ pairs.flatMap (fun p => [p.1, p.2]))
+    (hD2_out : L.D (B - 2) ∉ pairs.flatMap (fun p => [p.1, p.2]))
+    (hS1_out : L.S (B - 1) ∉ pairs.flatMap (fun p => [p.1, p.2]))
+    (hW_out : ∀ q ∈ [L.z, L.t] ++ (StairCodec.lowDecoder L B).sites ++ (StairCodec.highDecoder L B).sites,
+      q ∉ pairs.flatMap (fun p => [p.1, p.2]))
+    (hA : regValue (StairCodec.reg L.A (StairCodec.bitWidth B)) s.basis = StairCodec.natBitLength (u - σ.toNat))
+    (hS : regValue (StairCodec.reg L.S (B - 2)) s.basis = StairCodec.compactF B (u - σ.toNat) v)
+    (hSign : s.basis (L.S (B - 2)) = σ)
+    (hSlast : s.basis (L.S (B - 1)) = false)
+    (hD2 : s.basis (L.D (B - 2)) = false)
+    (hW0 : ∀ q ∈ [L.z, L.t] ++ (StairCodec.lowDecoder L B).sites ++ (StairCodec.highDecoder L B).sites, s.basis q = false) :
+    CompactCodeDec L B u v σ s1.basis := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [regValue_congr _ _ _ (fun q hq => hp1.2 q (hA_out q hq))]; exact hA
+  · rw [regValue_eq_of_pointwise L.D L.S s1.basis s.basis (B - 2) (fun i hi => by
+      exact (hp1.1 (L.S i, L.D i) (by rw [hpairs]; exact List.mem_append_right _ (List.mem_map.mpr ⟨i, List.mem_range.mpr hi, rfl⟩))).2)]
+    exact hS
+  · rw [hp1.2 _ hD2_out, hD2]
+  · exact ((hp1.1 (L.S (B - 2), L.D (B - 1)) (by rw [hpairs]; simp)).2).trans hSign
+  · apply regValue_zero_of_all_false
+    intro q hq
+    simp only [StairCodec.reg, List.mem_map, List.mem_range] at hq
+    obtain ⟨i, hi, rfl⟩ := hq
+    by_cases hi1 : i = B - 1
+    · subst hi1; rw [hp1.2 _ hS1_out, hSlast]
+    · by_cases hi2 : i = B - 2
+      · subst hi2; exact (hp1.1 (L.S (B - 2), L.D (B - 1)) (by rw [hpairs]; simp)).1
+      · exact (hp1.1 (L.S i, L.D i) (by rw [hpairs]; exact List.mem_append_right _ (List.mem_map.mpr ⟨i, List.mem_range.mpr (by omega), rfl⟩))).1
+  · intro q hq; rw [hp1.2 q (hW_out q hq), hW0 q hq]
+
+private theorem high132_wires_in_dec_gen (L : StairCodec.Layout) :
+    wires (high132Program L) ⊆ (decSites L 132).toFinset := by
+  have hdw : wires decoder132Pruned ⊆ Finset.range 33 := fun q hq =>
+    Finset.mem_range.mpr (of_decide_eq_true (StairWireCheck.allSites_sound (fun w => decide (w < 33)) _ (by decide) q hq))
+  intro q hq
+  rw [high132Program, renameProgram_support, Finset.mem_image] at hq
+  obtain ⟨u, hu, rfl⟩ := hq
+  have hu33 : u < 33 := Finset.mem_range.mp (hdw hu)
+  have hmem : high132Map L u ∈ StairCodec.reg (high132Map L) 33 := StairCodec.reg_mem _ 33 u hu33
+  have hpool : StairCodec.reg (high132Map L) 33 = (StairCodec.highDecoder L 132).sites ++ StairCodec.highBits L 132 := by
+    have h1 : StairCodec.highDecoder L 132 = StairCodec.highDecoder { L with A := fun i => L.A (i + 1) } 87 := by
+      unfold StairCodec.highDecoder StairCodec.highBits; rfl
+    have h2 : StairCodec.highBits L 132 = StairCodec.highBits { L with A := fun i => L.A (i + 1) } 87 := by
+      unfold StairCodec.highBits; rfl
+    rw [h1, h2]; exact StairCodec.high87_pool { L with A := fun i => L.A (i + 1) }
+  rw [hpool, List.mem_append] at hmem
+  rcases hmem with hh | ha
+  · exact List.mem_toFinset.mpr (mem_decSites_of_cases L 132 _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hh)))))))
+  · exact List.mem_toFinset.mpr (mem_decSites_of_cases L 132 _ (Or.inr (Or.inr (Or.inl (List.mem_of_mem_drop ha)))))
+
+theorem high132_wires_in_dec :
+    wires (high132Program codecLayout380) ⊆ (decSites codecLayout380 132).toFinset :=
+  high132_wires_in_dec_gen codecLayout380
+
+private theorem high102_wires_in_dec_gen (L : StairCodec.Layout) :
+    wires (high102Program L) ⊆ (decSites L 102).toFinset := by
+  have hdw : wires decoder102Pruned ⊆ Finset.range 33 := fun q hq =>
+    Finset.mem_range.mpr (of_decide_eq_true (StairWireCheck.allSites_sound (fun w => decide (w < 33)) _ (by decide) q hq))
+  intro q hq
+  rw [high102Program, renameProgram_support, Finset.mem_image] at hq
+  obtain ⟨u, hu, rfl⟩ := hq
+  have hu33 : u < 33 := Finset.mem_range.mp (hdw hu)
+  have hmem : StairCodec.high87Map L u ∈ StairCodec.reg (StairCodec.high87Map L) 33 := StairCodec.reg_mem _ 33 u hu33
+  have hpool : StairCodec.reg (StairCodec.high87Map L) 33 = (StairCodec.highDecoder L 102).sites ++ StairCodec.highBits L 102 := by
+    have h1 : StairCodec.highDecoder L 102 = StairCodec.highDecoder L 87 := by
+      unfold StairCodec.highDecoder StairCodec.highBits; rfl
+    have h2 : StairCodec.highBits L 102 = StairCodec.highBits L 87 := by
+      unfold StairCodec.highBits; rfl
+    rw [h1, h2]; exact StairCodec.high87_pool L
+  rw [hpool, List.mem_append] at hmem
+  rcases hmem with hh | ha
+  · exact List.mem_toFinset.mpr (mem_decSites_of_cases L 102 _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hh)))))))
+  · exact List.mem_toFinset.mpr (mem_decSites_of_cases L 102 _ (Or.inr (Or.inr (Or.inl (List.mem_of_mem_drop ha)))))
+
+theorem high102_wires_in_dec :
+    wires (high102Program codecLayout410) ⊆ (decSites codecLayout410 102).toFinset :=
+  high102_wires_in_dec_gen codecLayout410
+
+theorem high87_wires_in_dec :
+    wires (StairCodec.highProgram codecLayout425 87) ⊆ (decSites codecLayout425 87).toFinset := by
+  intro q hq
+  have h1 : q ∈ wires (unpackDecOpt codecLayout425 87) := by
+    rw [unpackDecOpt.eq_def, unpackDecOptWithHigh.eq_def, unpackSweepPrefixOptWithHigh.eq_def]
+    simp only [wires_append, Finset.mem_union]
+    exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inr hq))))
+  exact unpackDecOpt_wires_sub codecLayout425 87 (by decide) h1
+
+private theorem high62_wires_in_dec :
+    wires (StairCodec.highProgram codecLayout450 62) ⊆ (decSites codecLayout450 62).toFinset := by
+  intro q hq
+  rw [StairCodec.highProgram_62] at hq
+  have hm := StairCodec.oneHot_program_support (StairCodec.highBits codecLayout450 62) codecLayout450.highWork hq
+  rcases List.mem_append.mp (List.mem_toFinset.mp hm) with ha | hh
+  · exact List.mem_toFinset.mpr (mem_decSites_of_cases codecLayout450 62 q (Or.inr (Or.inr (Or.inl (List.mem_of_mem_drop ha)))))
+  · exact List.mem_toFinset.mpr (mem_decSites_of_cases codecLayout450 62 q (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hh)))))))
+
+theorem layout425_D_eq : layout425Q1518.D = bSite87Eff := by
+  rw [layout425Q1518.eq_def]
+private theorem layout450_D_eq : layout450Q1518.D = bSite62Eff := by
+  rw [layout450Q1518.eq_def]
+
+theorem lowDecoder_virt (L : StairCodec.Layout) (B : Nat) :
+    StairCodec.lowDecoder (virtLayout L B) B = StairCodec.lowDecoder L B := rfl
+
+theorem highDecoder_virt (L : StairCodec.Layout) (B : Nat) :
+    StairCodec.highDecoder (virtLayout L B) B = StairCodec.highDecoder L B := rfl
+
+theorem high132Program_virt (L : StairCodec.Layout) :
+    high132Program (virtLayout L 132) = high132Program L := rfl
+
+theorem high102Program_virt (L : StairCodec.Layout) :
+    high102Program (virtLayout L 102) = high102Program L := rfl
+
+theorem highProgram_virt (L : StairCodec.Layout) (B : Nat) :
+    StairCodec.highProgram (virtLayout L B) B = StairCodec.highProgram L B := rfl
+
+theorem highBits_132_getD (L : StairCodec.Layout) (i : Nat) (hi : i < 4) :
+    (StairCodec.highBits L 132).getD i 0 = L.A (4 + i) := by
+  have hbw : StairCodec.bitWidth 132 = 8 := by decide
+  unfold StairCodec.highBits; rw [hbw]
+  have hreg : StairCodec.reg L.A 8 = [L.A 0, L.A 1, L.A 2, L.A 3, L.A 4, L.A 5, L.A 6, L.A 7] := by
+    simp [StairCodec.reg, List.range_succ_eq_map]
+  rw [hreg]; interval_cases i <;> rfl
+
+theorem highBits_102_getD (L : StairCodec.Layout) (i : Nat) (hi : i < 4) :
+    (StairCodec.highBits L 102).getD i 0 = L.A (3 + i) := by
+  have hbw : StairCodec.bitWidth 102 = 7 := by decide
+  unfold StairCodec.highBits; rw [hbw]
+  have hreg : StairCodec.reg L.A 7 = [L.A 0, L.A 1, L.A 2, L.A 3, L.A 4, L.A 5, L.A 6] := by
+    simp [StairCodec.reg, List.range_succ_eq_map]
+  rw [hreg]; interval_cases i <;> rfl
+
+theorem highBits_87_getD (L : StairCodec.Layout) (i : Nat) (hi : i < 4) :
+    (StairCodec.highBits L 87).getD i 0 = L.A (3 + i) := by
+  have hbw : StairCodec.bitWidth 87 = 7 := by decide
+  unfold StairCodec.highBits; rw [hbw]
+  have hreg : StairCodec.reg L.A 7 = [L.A 0, L.A 1, L.A 2, L.A 3, L.A 4, L.A 5, L.A 6] := by
+    simp [StairCodec.reg, List.range_succ_eq_map]
+  rw [hreg]; interval_cases i <;> rfl
+
+
+theorem hhi_run_87 (L : StairCodec.Layout) (u v : Nat) (σ : Bool)
+    (hd : StairCodec.CodecDomain 87 u v σ) (hnd : (decSites L 87).Nodup)
+    (s1 : State) (hcc1 : CompactCodeDec L 87 u v σ s1.basis) :
+    run (StairCodec.highProgram L 87) []
+      (run (StairCodec.lowDecoder L 87).program []
+        ⟨s1.phase, fun q => if q ∈ StairCodec.reg (virtLayout L 87).C 85 then false else s1.basis q⟩) =
+    run (StairCodec.highDecoder L 87).program []
+      (run (StairCodec.lowDecoder L 87).program []
+        ⟨s1.phase, fun q => if q ∈ StairCodec.reg (virtLayout L 87).C 85 then false else s1.basis q⟩) := by
+  let Lv := virtLayout L 87
+  have hvn : Lv.Nodup 87 := virtLayout_nodup L 87 hnd
+  let s0 : State := ⟨s1.phase, fun q => if q ∈ StairCodec.reg Lv.C 85 then false else s1.basis q⟩
+  have hcc0 := compactCode_virt L 87 u v σ (by decide) s1 hcc1
+  rcases hcc0 with ⟨hvalue, _, _, _, _, hclean⟩
+  have hlen := StairCodec.domain_w_bitLength_le 87 u v σ hd
+  change StairCodec.natBitLength (u - σ.toNat) ≤ 86 at hlen
+  have hlo := StairCodec.lowDecoder_output Lv 87 (StairCodec.natBitLength (u - σ.toNat)) hvn s0 []
+    hvalue (by change _ < 128; omega)
+    (fun q hq => hclean q (List.mem_append_left _ (List.mem_append_right _ hq)))
+  rw [← highProgram_virt L 87, ← highDecoder_virt L 87, ← lowDecoder_virt L 87, StairCodec.highProgram_87]
+  exact StairCodec.high87_run Lv hvn (StairCodec.natBitLength (u - σ.toNat) / 8) (by omega)
+    (run (StairCodec.lowDecoder Lv 87).program [] s0) []
+    (fun i hi => by
+      rw [hlo.2.1 (Lv.A (3 + i)) (fun hq =>
+        StairCodec.sep_A_rest Lv 87 hvn (StairCodec.reg_mem Lv.A _ (3 + i) (by change 3 + i < 7; omega))
+          (List.mem_append_left _ (List.mem_append_right _ hq)) rfl)]
+      have hh := StairCodec.highBits_read Lv 87 (StairCodec.natBitLength (u - σ.toNat)) i s0.basis
+        hvalue (by change i < 4; exact hi)
+      rw [highBits_87_getD Lv i hi] at hh; exact hh)
+    (fun q hq => by
+      rw [hlo.2.1 q (fun hlq => StairCodec.sep_low_high Lv 87 hvn hlq hq rfl)]
+      exact hclean q (List.mem_append_right _ hq))
+
+/-- `t = 380` unpack equivalence (`-7 T, -7 M`, includes `GF2Cut132` `-1 T`!). -/
+
+theorem unpack450BodyG0_Z_eq (u v : Nat) (σ : Bool) (h : SkywalkAny 62 39 u v σ)
+    (s : State) (m : List Bool) (hrest : RestState450 u v σ s.basis) :
+    ∃ m', run unpack450BodyG0_Z m s = run unpack450BodyG0 m' s := by
+  have hflagU_not_dec : flagU450 ∉ decSites codecLayout450 62 := by
+    have hnd := sites450_nodup_and_good.2.2.1
+    simp only [List.cons_append, List.nil_append, List.nodup_cons, List.mem_cons, List.mem_append, not_or] at hnd
+    exact hnd.2.1.2
+  have hmc_d : measurementCount (unpackDecFused codecLayout450 62 41 (StairCodec.highProgram codecLayout450 62)
+      (toggleUncond codecLayout450.z flagU450)) =
+      measurementCount (unpackDecOpt codecLayout450 62) := by
+    have hc := (unpackDecFused_counts codecLayout450 62 41 (StairCodec.highProgram codecLayout450 62)
+      (toggleUncond codecLayout450.z flagU450) (by decide) (by decide)).2.1
+    have ht : measurementCount (toggleUncond codecLayout450.z flagU450) = 0 := rfl
+    rw [unpackDecOpt.eq_def, hc, ht, Nat.add_zero]
+  have hm_unrel : measurementCount unrelocate62Eff = 0 := by
+    rw [relocate62Eff_eq_pairs.2]; exact movePairs_meas0 unrelPairs62
+  rw [unpack450BodyG0_Z.eq_def, unpack450BodyG0.eq_def]
+  refine unpackBody_glue s m hm_unrel hmc_d (fun m2 => ?_)
+  have hdst0 : ∀ p ∈ unrelPairs62, s.basis p.2 = false := by
+    intro p hp; simp only [unrelPairs62, List.mem_append, List.mem_map, List.mem_range, List.mem_singleton] at hp
+    rcases hp with rfl | ⟨i, hi, rfl⟩
+    · exact hrest.hD0 _ (by rw [layout450_D_eq]; simp only [W4_ShadowCodec.reg, List.mem_map, List.mem_range]; exact ⟨61, by decide, rfl⟩)
+    · exact hrest.hD0 _ (by rw [layout450_D_eq]; simp only [W4_ShadowCodec.reg, List.mem_map, List.mem_range]; exact ⟨i, by omega, rfl⟩)
+  have hp1 := movePairs_spec unrelPairs62 s [] sites450_nodup_and_good.2.2.2.2.2.2.1 hdst0
+  rw [← relocate62Eff_eq_pairs.2] at hp1
+  obtain ⟨s1, hs1⟩ : ∃ z, run unrelocate62Eff [] s = z := ⟨_, rfl⟩
+  rw [hs1] at hp1 ⊢
+  have hdisj :
+      (∀ q ∈ StairCodec.reg codecLayout450.A 6, q ∉ unrelPairs62.flatMap fun p => [p.1, p.2]) ∧
+      codecLayout450.D 60 ∉ unrelPairs62.flatMap (fun p => [p.1, p.2]) ∧
+      codecLayout450.S 61 ∉ unrelPairs62.flatMap (fun p => [p.1, p.2]) ∧
+      (∀ q ∈ [codecLayout450.z, codecLayout450.t] ++ (StairCodec.lowDecoder codecLayout450 62).sites ++
+          (StairCodec.highDecoder codecLayout450 62).sites, q ∉ unrelPairs62.flatMap fun p => [p.1, p.2]) ∧
+      (∀ q ∈ W4_ShadowCodec.reg layout450Q1518.C 6, q ∉ unrelPairs62.flatMap fun p => [p.1, p.2]) ∧
+      (∀ q ∈ [codecLayout450.z, codecLayout450.t] ++ (StairCodec.lowDecoder codecLayout450 62).sites ++
+          (StairCodec.highDecoder codecLayout450 62).sites, q ∈ W4_ShadowCodec.reg layout450Q1518.C (39 + 2)) := by
+    have hA_lit : StairCodec.reg codecLayout450.A 6 = W4_ShadowCodec.reg layout450Q1518.A 6 := by
+      rw [codecLayout450_A_eq, shadow_reg_eq_codec_reg]
+    have hD1 : ∀ q ∈ W4_ShadowCodec.reg layout450Q1518.A 6 ++
+        ([codecLayout450.z, codecLayout450.t] ++ (StairCodec.lowDecoder codecLayout450 62).sites ++
+          (StairCodec.highDecoder codecLayout450 62).sites) ++ W4_ShadowCodec.reg layout450Q1518.C 6,
+        q ∉ unrelPairs62.flatMap fun p => [p.1, p.2] := by
+      rw [A6_eq_lit, decWorkNoA_eq_lit, C6_eq_lit, unrelFlat_eq_lit]
+      exact maskDisj_sound (by decide +kernel)
+    have hS1 : ∀ q ∈ [codecLayout450.z, codecLayout450.t] ++ (StairCodec.lowDecoder codecLayout450 62).sites ++
+          (StairCodec.highDecoder codecLayout450 62).sites,
+        q ∈ W4_ShadowCodec.reg layout450Q1518.C (39 + 2) := by
+      rw [decWorkNoA_eq_lit, C44_eq_lit]
+      exact maskSub_sound (by decide +kernel)
+    refine ⟨fun q hq => hD1 q (by rw [hA_lit] at hq; simp [hq]),
+            by rw [codecLayout450_D_eq, layout450_D_eq]; exact rel62_omits_unrel.2,
+            by rw [codecLayout450_S_eq]; exact rel62_omits_unrel.1,
+            fun q hq => hD1 q (List.mem_append_left _ (List.mem_append_right _ hq)),
+            fun q hq => hD1 q (by simp [hq]), hS1⟩
+  have hunrel450_eq : unrelPairs62 = [(codecLayout450.S (62 - 2), codecLayout450.D (62 - 1))] ++
+      (List.range (62 - 2)).map (fun i => (codecLayout450.S i, codecLayout450.D i)) := by
+    rw [codecLayout450_S_eq, codecLayout450_D_eq, layout450_D_eq]; rfl
+  have hcc1 : CompactCodeDec codecLayout450 62 u v σ s1.basis :=
+    compactCodeDec_of_unrel codecLayout450 62 u v σ s s1 (by decide) unrelPairs62 hunrel450_eq
+      ⟨hp1.2.1, hp1.2.2⟩ hdisj.1 hdisj.2.1 hdisj.2.2.1 hdisj.2.2.2.1
+      (by rw [show StairCodec.bitWidth 62 = 6 by decide]; exact hrest.hA.trans (natBitLength_eq_bitLen _).symm)
+      hrest.hS
+      (by rw [codecLayout450_S_eq]; exact hrest.hSign)
+      (by rw [codecLayout450_S_eq]; exact hrest.hS61)
+      (by rw [codecLayout450_D_eq]; exact hrest.hD0 _ (by simp only [W4_ShadowCodec.reg, List.mem_map, List.mem_range]; exact ⟨60, by decide, rfl⟩))
+      (fun q hq => hrest.hC0 q (hdisj.2.2.2.2.2 q hq))
+  have hhigh_mc : measurementCount (StairCodec.highProgram codecLayout450 62) = 0 :=
+    (StairCodec.highProgram_counts codecLayout450 62).2.trans (StairCodec.oneHot_program_measurements _ _)
+  have hhi_run : run (StairCodec.highProgram codecLayout450 62) []
+      (run (StairCodec.lowDecoder codecLayout450 62).program []
+        ⟨s1.phase, fun q => if q ∈ StairCodec.reg (virtLayout codecLayout450 62).C 60 then false else s1.basis q⟩) =
+      run (StairCodec.highDecoder codecLayout450 62).program []
+      (run (StairCodec.lowDecoder codecLayout450 62).program []
+        ⟨s1.phase, fun q => if q ∈ StairCodec.reg (virtLayout codecLayout450 62).C 60 then false else s1.basis q⟩) := by
+    rw [StairCodec.highProgram_62]
+  rw [unpackDecOpt.eq_def]
+  rw [unpackDecFused_eq_uncond codecLayout450 62 41 u v σ (StairCodec.highProgram codecLayout450 62) flagU450
+      h.toCodecDomain sites450_nodup_and_good.2.1 (by decide) (by decide) hhigh_mc high62_wires_in_dec
+      hflagU_not_dec s1 m2 hcc1 hhi_run]
+  have hs1_C6 : ∀ q ∈ W4_ShadowCodec.reg layout450Q1518.C 6, s1.basis q = false := fun q hq => by
+    rw [hp1.2.2 q (hdisj.2.2.2.2.1 q hq)]
+    exact hrest.hC0 q (by
+      simp only [W4_ShadowCodec.reg, List.mem_map, List.mem_range] at hq ⊢
+      obtain ⟨i, hi, rfl⟩ := hq; exact ⟨i, by omega, rfl⟩)
+  have hp2 := W4_ShadowCodecBridge.constGeUncond_run layout450Q1518 62 39 flagU450 s1 []
+    (by decide) sites450_nodup_and_good.2.2.2.2.1 hs1_C6
+  apply congrArg (run (unpackDecOptWithHigh codecLayout450 62 (StairCodec.highProgram codecLayout450 62)) m2)
+  symm
+  refine state_eq_setWire_of_constGe hp2.1 ?_ hp2.2.2
+  have hbw : W4_ShadowCodec.bitWidth 62 = 6 := by decide
+  have hs1_A : W4_ShadowCodec.regValue (W4_ShadowCodec.reg layout450Q1518.A 6) s1.basis =
+      StairCodec.natBitLength (u - σ.toNat) := by
+    rw [← codecLayout450_A_eq, shadow_reg_eq_codec_reg, shadow_regValue_eq_codec]; exact hcc1.1
+  rw [hp2.2.1, hbw, hs1_A]
+
+end ECDSAAdd.Entrant.W4_Q1518_SweepConstGeWire
+end
+
+section
+set_option autoImplicit false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 12000000
+set_option linter.unusedVariables false
+set_option linter.unusedSimpArgs false
+
+namespace ECDSAAdd.Entrant.W4_Q1518_SweepConstGeWire
+
+open ECDSAAdd Arithmetic Challenge RecordedQuantum MappedCompressed Secp256k1 BalancedField
+open Baselines ControlledPointLayout CompressedPointDialog
+open StairPhysicalLayout StairSiteAvoidance Stair44PointMap Stair44Outer StairConcreteAssembly StairPacket
+open W4_Q1518_Walk380 W4_Q1518_OuterSquare W4_Q1518_LoanDefs W4_Q1518_ShadowBridge W4_Q1518_Assembly
+open W4_Q1518_Late450 W4_Q1518_Late450_Stack Rolling1588Lifetime
+open W4_Q1518_ShadowCodec450 W4_Q1518_ShadowCodec450Bridge W4_Q1518_ShadowCodec450Core
+open W4_Q1518_ShadowSpec W4_N1_Total N1SeamACodec
+
+theorem pack425BodyG0_Z_eq (u v : Nat) (σ : Bool) (h : SkywalkAny 87 51 u v σ)
+    (s : State) (m : List Bool)
+    (hsh : OrientedShadow layout425Q1518 87 51 flagF425 flagU425 flagN425 u v σ s.basis)
+    (hA0 : ∀ q ∈ W4_ShadowCodec.reg layout425Q1518.A 7, s.basis q = false) :
+    ∃ m', run pack425BodyG0_Z m s = run pack425BodyG0 m' s := by
+  have hflagU_not_dec : flagU425 ∉ decSites codecLayout425 87 := by
+    have hnd := decSites_disjoint_flags.2.2
+    simp only [List.cons_append, List.nil_append, List.nodup_cons, List.mem_cons, List.mem_append, not_or] at hnd
+    exact hnd.2.1.2
+  have hmc : measurementCount (packDecFused codecLayout425 87 53 (toggleUncond codecLayout425.z flagU425)) =
+      measurementCount (packDec codecLayout425 87) := by
+    have hc := (packDecFused_counts codecLayout425 87 53 (toggleUncond codecLayout425.z flagU425)).2.1
+    have ht : measurementCount (toggleUncond codecLayout425.z flagU425) = 0 := rfl
+    rw [hc, ht, Nat.add_zero]
+  rw [pack425BodyG0_Z.eq_def, pack425BodyG0.eq_def]
+  refine packBody_glue s m hmc (fun m1 m2 => ?_)
+  obtain ⟨s1, hs1⟩ : ∃ z, run (shadowPack0bPreG0 layout425Q1518 87 51 flagF425 flagU425 flagN425) m1 s = z := ⟨_, rfl⟩
+  rw [hs1]
+  have hp1 := shadowPack0bPreG0_to_codecMid_any layout425Q1518 87 51 flagF425 flagU425 flagN425 u v σ h s m1
+    sites425_sub_nodup.1 hsh
+  rw [hs1] at hp1
+  have hs1_work : StairCodec.cleanOn (decWorkSites codecLayout425 87) s1.basis := by
+    intro q hq
+    rcases decWork_in_C_A_425.1 q hq with hA | hC
+    · obtain ⟨h1, h2, h3, h4, h5⟩ := parts425_sep q (List.mem_append_left _ hA)
+      rw [hp1.2.2.2.2 q h1 h2 h3 h4 h5, hA0 q hA]
+    · exact hp1.2.1.hC0 q hC
+  have hS1 : regValue (StairCodec.reg codecLayout425.S 87) s1.basis = v - 1 := by
+    rw [codecLayout425_S_eq, ← shadow_reg_eq_codec_reg, ← shadow_regValue_eq_codec]; exact hp1.2.1.hS
+  have hDlo1 : regValue (StairCodec.reg codecLayout425.D 86) s1.basis = u - σ.toNat := by
+    rw [codecLayout425_D_eq, ← shadow_reg_eq_codec_reg, ← shadow_regValue_eq_codec]; exact hp1.2.1.hDlo
+  have hDsign1 : s1.basis (codecLayout425.D 86) = σ := by
+    rw [codecLayout425_D_eq]; exact hp1.2.1.hDsign
+  rw [packDecFused_eq_uncond codecLayout425 87 53 u v σ flagU425 h.toCodecDomain
+      sites380_410_425_nodup_and_good.2.2.2.2.2.1 (by decide) (by decide) hflagU_not_dec
+      s1 m2 hS1 hDlo1 hDsign1 hs1_work]
+  obtain ⟨s2, hs2⟩ : ∃ z, run (packDec codecLayout425 87) m2 s1 = z := ⟨_, rfl⟩
+  rw [hs2]
+  have hp2 := packDec_run codecLayout425 87 u v σ h.toCodecDomain sites380_410_425_nodup_and_good.2.2.2.2.2.1
+    s1 m2 hS1 hDlo1 hDsign1 hs1_work
+  rw [hs2] at hp2
+  have hdec_C7 : ∀ q ∈ W4_ShadowCodec.reg layout425Q1518.C 7, s2.basis q = false :=
+    fun q hq => hp2.2.1.2.2.2.2.2 q (dec_C7_425 q hq)
+  have hp3 := W4_ShadowCodecBridge.constGeUncond_run layout425Q1518 87 51 flagU425 s2 []
+    (by decide) sites425_sub_nodup.2.1 hdec_C7
+  have hs2_A : W4_ShadowCodec.regValue (W4_ShadowCodec.reg layout425Q1518.A 7) s2.basis =
+      StairCodec.natBitLength (u - σ.toNat) := by
+    rw [← codecLayout425_A_eq, shadow_reg_eq_codec_reg, shadow_regValue_eq_codec]; exact hp2.2.1.1
+  symm
+  refine state_eq_setWire_of_constGe hp3.1 ?_ hp3.2.2
+  have hbw : W4_ShadowCodec.bitWidth 87 = 7 := by decide
+  rw [hp3.2.1, hbw, hp2.2.2 flagU425 hflagU_not_dec, hs2_A]
+
+
+private theorem hhi_run_132 (L : StairCodec.Layout) (u v : Nat) (σ : Bool)
+    (hd : StairCodec.CodecDomain 132 u v σ) (hnd : (decSites L 132).Nodup)
+    (s1 : State) (hcc1 : CompactCodeDec L 132 u v σ s1.basis) :
+    run (high132Program L) []
+      (run (StairCodec.lowDecoder L 132).program []
+        ⟨s1.phase, fun q => if q ∈ StairCodec.reg (virtLayout L 132).C 130 then false else s1.basis q⟩) =
+    run (StairCodec.highDecoder L 132).program []
+      (run (StairCodec.lowDecoder L 132).program []
+        ⟨s1.phase, fun q => if q ∈ StairCodec.reg (virtLayout L 132).C 130 then false else s1.basis q⟩) := by
+  let Lv := virtLayout L 132
+  have hvn : Lv.Nodup 132 := virtLayout_nodup L 132 hnd
+  let s0 : State := ⟨s1.phase, fun q => if q ∈ StairCodec.reg Lv.C 130 then false else s1.basis q⟩
+  have hcc0 := compactCode_virt L 132 u v σ (by decide) s1 hcc1
+  rcases hcc0 with ⟨hvalue, _, _, _, _, hclean⟩
+  have hlen := StairCodec.domain_w_bitLength_le 132 u v σ hd
+  change StairCodec.natBitLength (u - σ.toNat) ≤ 131 at hlen
+  have hlo := StairCodec.lowDecoder_output Lv 132 (StairCodec.natBitLength (u - σ.toNat)) hvn s0 []
+    hvalue (by change _ < 256; omega)
+    (fun q hq => hclean q (List.mem_append_left _ (List.mem_append_right _ hq)))
+  rw [← high132Program_virt L, ← highDecoder_virt L 132, ← lowDecoder_virt L 132]
+  exact run_high132Program_eq Lv hvn (StairCodec.natBitLength (u - σ.toNat) / 16) (by omega)
+    (run (StairCodec.lowDecoder Lv 132).program [] s0) []
+    (fun i hi => by
+      rw [hlo.2.1 (Lv.A (4 + i)) (fun hq =>
+        StairCodec.sep_A_rest Lv 132 hvn (StairCodec.reg_mem Lv.A _ (4 + i) (by change 4 + i < 8; omega))
+          (List.mem_append_left _ (List.mem_append_right _ hq)) rfl)]
+      have hh := StairCodec.highBits_read Lv 132 (StairCodec.natBitLength (u - σ.toNat)) i s0.basis
+        hvalue (by change i < 4; exact hi)
+      rw [highBits_132_getD Lv i hi] at hh; exact hh)
+    (fun q hq => by
+      rw [hlo.2.1 q (fun hlq => StairCodec.sep_low_high Lv 132 hvn hlq hq rfl)]
+      exact hclean q (List.mem_append_right _ hq))
+
+private theorem hhi_run_102 (L : StairCodec.Layout) (u v : Nat) (σ : Bool)
+    (hd : StairCodec.CodecDomain 102 u v σ) (hnd : (decSites L 102).Nodup)
+    (s1 : State) (hcc1 : CompactCodeDec L 102 u v σ s1.basis) :
+    run (high102Program L) []
+      (run (StairCodec.lowDecoder L 102).program []
+        ⟨s1.phase, fun q => if q ∈ StairCodec.reg (virtLayout L 102).C 100 then false else s1.basis q⟩) =
+    run (StairCodec.highDecoder L 102).program []
+      (run (StairCodec.lowDecoder L 102).program []
+        ⟨s1.phase, fun q => if q ∈ StairCodec.reg (virtLayout L 102).C 100 then false else s1.basis q⟩) := by
+  let Lv := virtLayout L 102
+  have hvn : Lv.Nodup 102 := virtLayout_nodup L 102 hnd
+  let s0 : State := ⟨s1.phase, fun q => if q ∈ StairCodec.reg Lv.C 100 then false else s1.basis q⟩
+  have hcc0 := compactCode_virt L 102 u v σ (by decide) s1 hcc1
+  rcases hcc0 with ⟨hvalue, _, _, _, _, hclean⟩
+  have hlen := StairCodec.domain_w_bitLength_le 102 u v σ hd
+  change StairCodec.natBitLength (u - σ.toNat) ≤ 101 at hlen
+  have hlo := StairCodec.lowDecoder_output Lv 102 (StairCodec.natBitLength (u - σ.toNat)) hvn s0 []
+    hvalue (by change _ < 128; omega)
+    (fun q hq => hclean q (List.mem_append_left _ (List.mem_append_right _ hq)))
+  rw [← high102Program_virt L, ← highDecoder_virt L 102, ← lowDecoder_virt L 102]
+  exact run_high102Program_eq Lv hvn (StairCodec.natBitLength (u - σ.toNat) / 8) (by omega)
+    (run (StairCodec.lowDecoder Lv 102).program [] s0) []
+    (fun i hi => by
+      rw [hlo.2.1 (Lv.A (3 + i)) (fun hq =>
+        StairCodec.sep_A_rest Lv 102 hvn (StairCodec.reg_mem Lv.A _ (3 + i) (by change 3 + i < 7; omega))
+          (List.mem_append_left _ (List.mem_append_right _ hq)) rfl)]
+      have hh := StairCodec.highBits_read Lv 102 (StairCodec.natBitLength (u - σ.toNat)) i s0.basis
+        hvalue (by change i < 4; exact hi)
+      rw [highBits_102_getD Lv i hi] at hh; exact hh)
+    (fun q hq => by
+      rw [hlo.2.1 q (fun hlq => StairCodec.sep_low_high Lv 102 hvn hlq hq rfl)]
+      exact hclean q (List.mem_append_right _ hq))
+
+
+theorem unpack380BodyG0_Z_eq (u v : Nat) (σ : Bool) (h : SkywalkAny 132 73 u v σ)
+    (s : State) (m : List Bool) (hrest : RestState380 u v σ s.basis) :
+    ∃ m', run unpack380BodyG0_Z m s = run unpack380BodyG0_S m' s := by
+  have hflags_not_dec : flagF380 ∉ decSites codecLayout380 132 ∧ flagU380 ∉ decSites codecLayout380 132 := by
+    have hnd := decSites_disjoint_flags.1
+    simp only [List.cons_append, List.nil_append, List.nodup_cons, List.mem_cons, List.mem_append, not_or] at hnd
+    exact ⟨hnd.1.2.2, hnd.2.1.2⟩
+  have hfFU : flagF380 ≠ flagU380 := by decide
+  have hmc_d : measurementCount (unpackDecFused132 codecLayout380 74 (high132Program codecLayout380)
+      (toggleCtrl flagF380 codecLayout380.z flagU380)) =
+      measurementCount (unpackDecOptWithHigh codecLayout380 132 (high132Program codecLayout380)) := by
+    have hc := (unpackDecFused132_counts codecLayout380 (high132Program codecLayout380)
+      (toggleCtrl flagF380 codecLayout380.z flagU380)).2.1
+    have ht : measurementCount (toggleCtrl flagF380 codecLayout380.z flagU380) = 0 := rfl
+    rw [hc, ht, Nat.add_zero]
+  have hm_unrel : measurementCount unrelocate132 = 0 := relocate_132_102_verified.2.2.2.2.1
+  rw [unpack380BodyG0_Z.eq_def, unpack380BodyG0_S.eq_def]
+  refine unpackBody_glue s m hm_unrel hmc_d (fun m2 => ?_)
+  let pairs132 : List (Wire × Wire) :=
+    [(layout380Aligned.S 130, dSite132 131)] ++ (List.range 130).map (fun i => (layout380Aligned.S i, dSite132 i))
+  have hdst0 : ∀ p ∈ pairs132, s.basis p.2 = false := by
+    intro p hp; simp only [pairs132, List.mem_append, List.mem_map, List.mem_range, List.mem_singleton] at hp
+    rcases hp with rfl | ⟨i, hi, rfl⟩
+    · exact hrest.hD0 _ (by simp only [W4_ShadowCodec.reg, List.mem_map, List.mem_range]; exact ⟨131, by decide, rfl⟩)
+    · exact hrest.hD0 _ (by simp only [W4_ShadowCodec.reg, List.mem_map, List.mem_range]; exact ⟨i, by omega, rfl⟩)
+  have hnd_p : (pairs132.flatMap fun p => [p.1, p.2]).Nodup := sites380_sub_nodup.2.2.2.1
+  have hp1 := movePairs_spec pairs132 s [] hnd_p hdst0
+  rw [← relocate132_eq_pairs.2] at hp1
+  obtain ⟨s1, hs1⟩ : ∃ z, run unrelocate132 [] s = z := ⟨_, rfl⟩
+  rw [hs1] at hp1 ⊢
+  have hdisj :
+      (∀ q ∈ StairCodec.reg codecLayout380.A 8, q ∉ pairs132.flatMap fun p => [p.1, p.2]) ∧
+      codecLayout380.D 130 ∉ pairs132.flatMap (fun p => [p.1, p.2]) ∧
+      codecLayout380.S 131 ∉ pairs132.flatMap (fun p => [p.1, p.2]) ∧
+      (∀ q ∈ [codecLayout380.z, codecLayout380.t] ++ (StairCodec.lowDecoder codecLayout380 132).sites ++
+          (StairCodec.highDecoder codecLayout380 132).sites, q ∉ pairs132.flatMap fun p => [p.1, p.2]) ∧
+      (∀ q ∈ W4_ShadowCodec.reg layout380Aligned.C 8, q ∉ pairs132.flatMap fun p => [p.1, p.2]) ∧
+      (∀ q ∈ [codecLayout380.z, codecLayout380.t] ++ (StairCodec.lowDecoder codecLayout380 132).sites ++
+          (StairCodec.highDecoder codecLayout380 132).sites, q ∈ W4_ShadowCodec.reg layout380Aligned.C 75) := by
+    have hD1 : ∀ q ∈ StairCodec.reg codecLayout380.A 8 ++ [codecLayout380.D 130, codecLayout380.S 131] ++
+        ([codecLayout380.z, codecLayout380.t] ++ (StairCodec.lowDecoder codecLayout380 132).sites ++
+          (StairCodec.highDecoder codecLayout380 132).sites) ++ W4_ShadowCodec.reg layout380Aligned.C 8,
+        q ∉ pairs132.flatMap fun p => [p.1, p.2] := maskDisj_sound (by decide +kernel)
+    have hS1 : ∀ q ∈ [codecLayout380.z, codecLayout380.t] ++ (StairCodec.lowDecoder codecLayout380 132).sites ++
+          (StairCodec.highDecoder codecLayout380 132).sites,
+        q ∈ W4_ShadowCodec.reg layout380Aligned.C 75 := maskSub_sound (by decide +kernel)
+    refine ⟨fun q hq => hD1 q (by simp [hq]), hD1 _ (by simp), hD1 _ (by simp),
+            fun q hq => hD1 q (List.mem_append_left _ (List.mem_append_right _ hq)),
+            fun q hq => hD1 q (by simp [hq]), hS1⟩
+  have hcc1 : CompactCodeDec codecLayout380 132 u v σ s1.basis :=
+    compactCodeDec_of_unrel codecLayout380 132 u v σ s s1 (by decide) pairs132 rfl
+      ⟨hp1.2.1, hp1.2.2⟩ hdisj.1 hdisj.2.1 hdisj.2.2.1 hdisj.2.2.2.1
+      (hrest.hA.trans (natBitLength_eq_bitLen _).symm)
+      hrest.hS hrest.hSign hrest.hS131
+      (hrest.hD0 _ (by simp only [W4_ShadowCodec.reg, List.mem_map, List.mem_range]; exact ⟨130, by decide, rfl⟩))
+      (fun q hq => hrest.hC0 q (hdisj.2.2.2.2.2 q hq))
+  have hhigh_mc : measurementCount (high132Program codecLayout380) = 0 := by
+    rw [high132Program, (renameProgram_counts _ _).2]; decide
+  rw [unpackDecFused132_eq_ctrl codecLayout380 u v σ (high132Program codecLayout380) flagF380 flagU380
+      h.toCodecDomain sites380_410_425_nodup_and_good.2.1 hhigh_mc high132_wires_in_dec
+      hflags_not_dec.1 hflags_not_dec.2 hfFU s1 m2 hcc1
+      (hhi_run_132 codecLayout380 u v σ h.toCodecDomain sites380_410_425_nodup_and_good.2.1 s1 hcc1)]
+  have hs1_C8 : ∀ q ∈ W4_ShadowCodec.reg layout380Aligned.C 8, s1.basis q = false := fun q hq => by
+    rw [hp1.2.2 q (hdisj.2.2.2.2.1 q hq)]
+    exact hrest.hC0 q (by
+      simp only [W4_ShadowCodec.reg, List.mem_map, List.mem_range] at hq ⊢
+      obtain ⟨i, hi, rfl⟩ := hq; exact ⟨i, by omega, rfl⟩)
+  have hp2 := W4_ShadowCodec.constGeToggle_run layout380Aligned 132 73 flagF380 flagU380 s1 []
+    (by decide) sites380_sub_nodup.2.1 hs1_C8
+  apply congrArg (run (unpackDecOptWithHigh codecLayout380 132 (high132Program codecLayout380)) m2)
+  symm
+  refine state_eq_setWire_of_constGe hp2.1 ?_ hp2.2.2
+  have hbw : W4_ShadowCodec.bitWidth 132 = 8 := by decide
+  have hs1_A : W4_ShadowCodec.regValue (W4_ShadowCodec.reg layout380Aligned.A 8) s1.basis =
+      StairCodec.natBitLength (u - σ.toNat) := by
+    rw [shadow_reg_eq_codec_reg, shadow_regValue_eq_codec]; exact hcc1.1
+  rw [hp2.2.1, hbw, hs1_A]
+
+/-- `t = 410` unpack equivalence (`-4 T, -4 M`). -/
+theorem unpack410BodyG0_Z_eq (u v : Nat) (σ : Bool) (h : SkywalkAny 102 58 u v σ)
+    (s : State) (m : List Bool) (hrest : RestState410 u v σ s.basis) :
+    ∃ m', run unpack410BodyG0_Z m s = run unpack410BodyG0_S m' s := by
+  have hflagU_not_dec : flagU410 ∉ decSites codecLayout410 102 := by
+    have hnd := decSites_disjoint_flags.2.1
+    simp only [List.cons_append, List.nil_append, List.nodup_cons, List.mem_cons, List.mem_append, not_or] at hnd
+    exact hnd.2.1.2
+  have hmc_d : measurementCount (unpackDecFused codecLayout410 102 60 (high102Program codecLayout410)
+      (toggleUncond codecLayout410.z flagU410)) =
+      measurementCount (unpackDecOptWithHigh codecLayout410 102 (high102Program codecLayout410)) := by
+    have hc := (unpackDecFused_counts codecLayout410 102 60 (high102Program codecLayout410)
+      (toggleUncond codecLayout410.z flagU410) (by decide) (by decide)).2.1
+    have ht : measurementCount (toggleUncond codecLayout410.z flagU410) = 0 := rfl
+    rw [hc, ht, Nat.add_zero]
+  have hm_unrel : measurementCount unrelocate102 = 0 :=
+    relocate_132_102_verified.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  rw [unpack410BodyG0_Z.eq_def, unpack410BodyG0_S.eq_def]
+  refine unpackBody_glue s m hm_unrel hmc_d (fun m2 => ?_)
+  let pairs102 : List (Wire × Wire) :=
+    [(layout410Aligned.S 100, dSite102 101)] ++ (List.range 100).map (fun i => (layout410Aligned.S i, dSite102 i))
+  have hdst0 : ∀ p ∈ pairs102, s.basis p.2 = false := by
+    intro p hp; simp only [pairs102, List.mem_append, List.mem_map, List.mem_range, List.mem_singleton] at hp
+    rcases hp with rfl | ⟨i, hi, rfl⟩
+    · exact hrest.hD0 _ (by simp only [W4_ShadowCodec.reg, List.mem_map, List.mem_range]; exact ⟨101, by decide, rfl⟩)
+    · exact hrest.hD0 _ (by simp only [W4_ShadowCodec.reg, List.mem_map, List.mem_range]; exact ⟨i, by omega, rfl⟩)
+  have hnd_p : (pairs102.flatMap fun p => [p.1, p.2]).Nodup := sites410_sub_nodup.2.2.2.1
+  have hp1 := movePairs_spec pairs102 s [] hnd_p hdst0
+  rw [← relocate102_eq_pairs.2] at hp1
+  obtain ⟨s1, hs1⟩ : ∃ z, run unrelocate102 [] s = z := ⟨_, rfl⟩
+  rw [hs1] at hp1 ⊢
+  have hdisj :
+      (∀ q ∈ StairCodec.reg codecLayout410.A 7, q ∉ pairs102.flatMap fun p => [p.1, p.2]) ∧
+      codecLayout410.D 100 ∉ pairs102.flatMap (fun p => [p.1, p.2]) ∧
+      codecLayout410.S 101 ∉ pairs102.flatMap (fun p => [p.1, p.2]) ∧
+      (∀ q ∈ [codecLayout410.z, codecLayout410.t] ++ (StairCodec.lowDecoder codecLayout410 102).sites ++
+          (StairCodec.highDecoder codecLayout410 102).sites, q ∉ pairs102.flatMap fun p => [p.1, p.2]) ∧
+      (∀ q ∈ W4_ShadowCodec.reg layout410Aligned.C 7, q ∉ pairs102.flatMap fun p => [p.1, p.2]) ∧
+      (∀ q ∈ [codecLayout410.z, codecLayout410.t] ++ (StairCodec.lowDecoder codecLayout410 102).sites ++
+          (StairCodec.highDecoder codecLayout410 102).sites, q ∈ W4_ShadowCodec.reg layout410Aligned.C 60) := by
+    have hD1 : ∀ q ∈ StairCodec.reg codecLayout410.A 7 ++ [codecLayout410.D 100, codecLayout410.S 101] ++
+        ([codecLayout410.z, codecLayout410.t] ++ (StairCodec.lowDecoder codecLayout410 102).sites ++
+          (StairCodec.highDecoder codecLayout410 102).sites) ++ W4_ShadowCodec.reg layout410Aligned.C 7,
+        q ∉ pairs102.flatMap fun p => [p.1, p.2] := maskDisj_sound (by decide +kernel)
+    have hS1 : ∀ q ∈ [codecLayout410.z, codecLayout410.t] ++ (StairCodec.lowDecoder codecLayout410 102).sites ++
+          (StairCodec.highDecoder codecLayout410 102).sites,
+        q ∈ W4_ShadowCodec.reg layout410Aligned.C 60 := maskSub_sound (by decide +kernel)
+    refine ⟨fun q hq => hD1 q (by simp [hq]), hD1 _ (by simp), hD1 _ (by simp),
+            fun q hq => hD1 q (List.mem_append_left _ (List.mem_append_right _ hq)),
+            fun q hq => hD1 q (by simp [hq]), hS1⟩
+  have hcc1 : CompactCodeDec codecLayout410 102 u v σ s1.basis :=
+    compactCodeDec_of_unrel codecLayout410 102 u v σ s s1 (by decide) pairs102 rfl
+      ⟨hp1.2.1, hp1.2.2⟩ hdisj.1 hdisj.2.1 hdisj.2.2.1 hdisj.2.2.2.1
+      (hrest.hA.trans (natBitLength_eq_bitLen _).symm)
+      hrest.hS hrest.hSign hrest.hS101
+      (hrest.hD0 _ (by simp only [W4_ShadowCodec.reg, List.mem_map, List.mem_range]; exact ⟨100, by decide, rfl⟩))
+      (fun q hq => hrest.hC0 q (hdisj.2.2.2.2.2 q hq))
+  have hhigh_mc : measurementCount (high102Program codecLayout410) = 0 := by
+    rw [high102Program, (renameProgram_counts _ _).2]; decide
+  rw [unpackDecFused_eq_uncond codecLayout410 102 60 u v σ (high102Program codecLayout410) flagU410
+      h.toCodecDomain sites380_410_425_nodup_and_good.2.2.2.1 (by decide) (by decide) hhigh_mc high102_wires_in_dec
+      hflagU_not_dec s1 m2 hcc1
+      (hhi_run_102 codecLayout410 u v σ h.toCodecDomain sites380_410_425_nodup_and_good.2.2.2.1 s1 hcc1)]
+  have hs1_C7 : ∀ q ∈ W4_ShadowCodec.reg layout410Aligned.C 7, s1.basis q = false := fun q hq => by
+    rw [hp1.2.2 q (hdisj.2.2.2.2.1 q hq)]
+    exact hrest.hC0 q (by
+      simp only [W4_ShadowCodec.reg, List.mem_map, List.mem_range] at hq ⊢
+      obtain ⟨i, hi, rfl⟩ := hq; exact ⟨i, by omega, rfl⟩)
+  have hp2 := W4_ShadowCodecBridge.constGeUncond_run layout410Aligned 102 58 flagU410 s1 []
+    (by decide) sites410_sub_nodup.2.1 hs1_C7
+  apply congrArg (run (unpackDecOptWithHigh codecLayout410 102 (high102Program codecLayout410)) m2)
+  symm
+  refine state_eq_setWire_of_constGe hp2.1 ?_ hp2.2.2
+  have hbw : W4_ShadowCodec.bitWidth 102 = 7 := by decide
+  have hs1_A : W4_ShadowCodec.regValue (W4_ShadowCodec.reg layout410Aligned.A 7) s1.basis =
+      StairCodec.natBitLength (u - σ.toNat) := by
+    rw [shadow_reg_eq_codec_reg, shadow_regValue_eq_codec]; exact hcc1.1
+  rw [hp2.2.1, hbw, hs1_A]
+
+/-- `t = 425` unpack equivalence (`-6 T, -6 M`). -/
+theorem unpack425BodyG0_Z_eq (u v : Nat) (σ : Bool) (h : SkywalkAny 87 51 u v σ)
+    (s : State) (m : List Bool) (hrest : RestState425 u v σ s.basis) :
+    ∃ m', run unpack425BodyG0_Z m s = run unpack425BodyG0 m' s := by
+  have hflagU_not_dec : flagU425 ∉ decSites codecLayout425 87 := by
+    have hnd := decSites_disjoint_flags.2.2
+    simp only [List.cons_append, List.nil_append, List.nodup_cons, List.mem_cons, List.mem_append, not_or] at hnd
+    exact hnd.2.1.2
+  have hmc_d : measurementCount (unpackDecFused codecLayout425 87 53 (StairCodec.highProgram codecLayout425 87)
+      (toggleUncond codecLayout425.z flagU425)) =
+      measurementCount (unpackDecOpt codecLayout425 87) := by
+    have hc := (unpackDecFused_counts codecLayout425 87 53 (StairCodec.highProgram codecLayout425 87)
+      (toggleUncond codecLayout425.z flagU425) (by decide) (by decide)).2.1
+    have ht : measurementCount (toggleUncond codecLayout425.z flagU425) = 0 := rfl
+    rw [unpackDecOpt.eq_def, hc, ht, Nat.add_zero]
+  have hm_unrel : measurementCount unrelocate87Eff = 0 := by
+    rw [relocate87Eff_eq_pairs.2]; exact movePairs_meas0 unrelPairs87
+  rw [unpack425BodyG0_Z.eq_def, unpack425BodyG0.eq_def]
+  refine unpackBody_glue s m hm_unrel hmc_d (fun m2 => ?_)
+  have hdst0 : ∀ p ∈ unrelPairs87, s.basis p.2 = false := by
+    intro p hp; simp only [unrelPairs87, List.mem_append, List.mem_map, List.mem_range, List.mem_singleton] at hp
+    rcases hp with rfl | ⟨i, hi, rfl⟩
+    · exact hrest.hD0 _ (by simp only [W4_ShadowCodec.reg, List.mem_map, List.mem_range]; exact ⟨86, by decide, rfl⟩)
+    · exact hrest.hD0 _ (by simp only [W4_ShadowCodec.reg, List.mem_map, List.mem_range]; exact ⟨i, by omega, rfl⟩)
+  have hp1 := movePairs_spec unrelPairs87 s [] sites425_sub_nodup.2.2.2.1 hdst0
+  rw [← relocate87Eff_eq_pairs.2] at hp1
+  obtain ⟨s1, hs1⟩ : ∃ z, run unrelocate87Eff [] s = z := ⟨_, rfl⟩
+  rw [hs1] at hp1 ⊢
+  have hdisj :
+      (∀ q ∈ StairCodec.reg codecLayout425.A 7, q ∉ unrelPairs87.flatMap fun p => [p.1, p.2]) ∧
+      codecLayout425.D 85 ∉ unrelPairs87.flatMap (fun p => [p.1, p.2]) ∧
+      codecLayout425.S 86 ∉ unrelPairs87.flatMap (fun p => [p.1, p.2]) ∧
+      (∀ q ∈ [codecLayout425.z, codecLayout425.t] ++ (StairCodec.lowDecoder codecLayout425 87).sites ++
+          (StairCodec.highDecoder codecLayout425 87).sites, q ∉ unrelPairs87.flatMap fun p => [p.1, p.2]) ∧
+      (∀ q ∈ W4_ShadowCodec.reg layout425Q1518.C 7, q ∉ unrelPairs87.flatMap fun p => [p.1, p.2]) ∧
+      (∀ q ∈ [codecLayout425.z, codecLayout425.t] ++ (StairCodec.lowDecoder codecLayout425 87).sites ++
+          (StairCodec.highDecoder codecLayout425 87).sites, q ∈ W4_ShadowCodec.reg layout425Q1518.C 53) := by
+    have hA_disj : ∀ q ∈ StairCodec.reg codecLayout425.A 7, q ∉ unrelPairs87.flatMap fun p => [p.1, p.2] := by
+      intro q hq
+      have hqA : q ∈ W4_ShadowCodec.reg layout425Q1518.A 7 := by
+        rw [← codecLayout425_A_eq, shadow_reg_eq_codec_reg]; exact hq
+      obtain ⟨_, _, _, hS, hD⟩ := parts425_sep q (List.mem_append_left _ hqA)
+      exact (not_mem_rel87 hS hD).2
+    have hC53_disj : ∀ q ∈ W4_ShadowCodec.reg layout425Q1518.C 53, q ∉ unrelPairs87.flatMap fun p => [p.1, p.2] := by
+      intro q hq
+      obtain ⟨_, _, _, hS, hD⟩ := parts425_sep q (List.mem_append_right _ hq)
+      exact (not_mem_rel87 hS hD).2
+    have hD85_eq : codecLayout425.D 85 = 1043 := by
+      rw [codecLayout425_D_eq]; (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+    have hS86_eq : codecLayout425.S 86 = 2425 := by
+      rw [codecLayout425_S_eq]; (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+    have hD85 : codecLayout425.D 85 ∉ unrelPairs87.flatMap (fun p => [p.1, p.2]) := by
+      rw [hD85_eq, relPairs87_flat_eq.2]; exact notMem_of_mask (by rw [mask_unrel87]; decide +kernel)
+    have hS86 : codecLayout425.S 86 ∉ unrelPairs87.flatMap (fun p => [p.1, p.2]) := by
+      rw [hS86_eq, relPairs87_flat_eq.2]; exact notMem_of_mask (by rw [mask_unrel87]; decide +kernel)
+    refine ⟨hA_disj, hD85, hS86,
+            fun q hq => hC53_disj q (dec_work_in_C53_425 q hq),
+            fun q hq => hC53_disj q (dec_work_in_C53_425 q (dec_C7_425 q hq)),
+            dec_work_in_C53_425⟩
+  have hunrel425_eq : unrelPairs87 = [(codecLayout425.S (87 - 2), codecLayout425.D (87 - 1))] ++
+      (List.range (87 - 2)).map (fun i => (codecLayout425.S i, codecLayout425.D i)) := by
+    rw [codecLayout425_S_eq, codecLayout425_D_eq, layout425_D_eq]; rfl
+  have hcc1 : CompactCodeDec codecLayout425 87 u v σ s1.basis :=
+    compactCodeDec_of_unrel codecLayout425 87 u v σ s s1 (by decide) unrelPairs87 hunrel425_eq
+      ⟨hp1.2.1, hp1.2.2⟩ hdisj.1 hdisj.2.1 hdisj.2.2.1 hdisj.2.2.2.1
+      (by rw [codecLayout425_A_eq, show StairCodec.bitWidth 87 = 7 by decide]; exact hrest.hA.trans (natBitLength_eq_bitLen _).symm)
+      (by rw [codecLayout425_S_eq]; exact hrest.hS)
+      (by rw [codecLayout425_S_eq]; exact hrest.hSign)
+      (by rw [codecLayout425_S_eq]; exact hrest.hS86)
+      (by rw [codecLayout425_D_eq]; exact hrest.hD0 _ (by simp only [W4_ShadowCodec.reg, List.mem_map, List.mem_range]; exact ⟨85, by decide, rfl⟩))
+      (fun q hq => hrest.hC0 q (hdisj.2.2.2.2.2 q hq))
+  have hhigh_mc : measurementCount (StairCodec.highProgram codecLayout425 87) = 0 :=
+    (StairCodec.highProgram_counts codecLayout425 87).2.trans (StairCodec.oneHot_program_measurements _ _)
+  rw [unpackDecOpt.eq_def]
+  rw [unpackDecFused_eq_uncond codecLayout425 87 53 u v σ (StairCodec.highProgram codecLayout425 87) flagU425
+      h.toCodecDomain sites380_410_425_nodup_and_good.2.2.2.2.2.1 (by decide) (by decide) hhigh_mc high87_wires_in_dec
+      hflagU_not_dec s1 m2 hcc1
+      (hhi_run_87 codecLayout425 u v σ h.toCodecDomain sites380_410_425_nodup_and_good.2.2.2.2.2.1 s1 hcc1)]
+  have hs1_C7 : ∀ q ∈ W4_ShadowCodec.reg layout425Q1518.C 7, s1.basis q = false := fun q hq => by
+    rw [hp1.2.2 q (hdisj.2.2.2.2.1 q hq)]
+    exact hrest.hC0 q (by
+      simp only [W4_ShadowCodec.reg, List.mem_map, List.mem_range] at hq ⊢
+      obtain ⟨i, hi, rfl⟩ := hq; exact ⟨i, by omega, rfl⟩)
+  have hp2 := W4_ShadowCodecBridge.constGeUncond_run layout425Q1518 87 51 flagU425 s1 []
+    (by decide) sites425_sub_nodup.2.1 hs1_C7
+  apply congrArg (run (unpackDecOptWithHigh codecLayout425 87 (StairCodec.highProgram codecLayout425 87)) m2)
+  symm
+  refine state_eq_setWire_of_constGe hp2.1 ?_ hp2.2.2
+  have hbw : W4_ShadowCodec.bitWidth 87 = 7 := by decide
+  have hs1_A : W4_ShadowCodec.regValue (W4_ShadowCodec.reg layout425Q1518.A 7) s1.basis =
+      StairCodec.natBitLength (u - σ.toNat) := by
+    rw [← codecLayout425_A_eq, shadow_reg_eq_codec_reg, shadow_regValue_eq_codec]; exact hcc1.1
+  rw [hp2.2.1, hbw, hs1_A]
+
+
+end ECDSAAdd.Entrant.W4_Q1518_SweepConstGeWire
+end
+
 section
 set_option maxRecDepth 40000
 
@@ -91614,7 +94644,7 @@ attribute [local irreducible] ECDSAAdd.run ECDSAAdd.measurementCount rowSwapPerm
     the Seam tail (`parkFlags425Seg ++ packW ++ exitLoadP ++ move102To87Full ++ pack425BodyG0`)
     produces the **EXACT SAME STATE** (every wire + phase) as the stock tail
     (`(portalInvM ++ Wx) ++ packW ++ exitLoadP ++ move102To87 ++ rowSwapPerm24C87 (pack 87)`)! -/
-theorem tail425_postOrient_seam_eq (u v : Nat) (σ : Bool) (h : SkywalkAny 87 51 u v σ)
+private theorem tail425_postOrient_seam_both (u v : Nat) (σ : Bool) (h : SkywalkAny 87 51 u v σ)
     (s : State) (mA : List Bool)
     (hsh : RawShadow425 u v σ (pullState phiSeg102' s).basis)
     (hpark0 : s.basis (dSite102 91) = false ∧ s.basis (dSite102 92) = false ∧ s.basis (dSite102 93) = false)
@@ -91628,12 +94658,17 @@ theorem tail425_postOrient_seam_eq (u v : Nat) (σ : Bool) (h : SkywalkAny 87 51
         (run (renameProgram phiSeg102' (Shadow20.MixedWindow.packW true 425 415 ++ Shadow7.exitLoadP 425 true)) mW
           (run (renameProgram phiSeg102' (Shadow20.MergeCut.portalInvM ++ Shadow20.MergeCut.Wx)) mPort s))
       ∀ q ∈ W4_ShadowCodec.reg layout425Q1518.A 7, sB2.basis q = false) :
-    ∃ m0 : List Bool,
+    (∃ m0 : List Bool,
       run (renameProgram phiSeg102' (parkFlags425Seg ++ (Shadow20.MixedWindow.packW true 425 415 ++ Shadow7.exitLoadP 425 true)) ++
            move102To87Full ++ pack425BodyG0) mA s =
       run (renameProgram phiSeg102' ((Shadow20.MergeCut.portalInvM ++ Shadow20.MergeCut.Wx) ++
              (Shadow20.MixedWindow.packW true 425 415 ++ Shadow7.exitLoadP 425 true)) ++
-           move102To87 ++ renameProgram rowSwapPerm24C87 (StairPhysicalPrimitives.pack 87)) m0 s := by
+           move102To87 ++ renameProgram rowSwapPerm24C87 (StairPhysicalPrimitives.pack 87)) m0 s) ∧
+    (∃ mA' : List Bool,
+      run (renameProgram phiSeg102' (parkFlags425Seg ++ (Shadow20.MixedWindow.packW true 425 415 ++ Shadow7.exitLoadP 425 true)) ++
+           move102To87Full ++ W4_Q1518_SweepConstGeWire.pack425BodyG0_Z) mA s =
+      run (renameProgram phiSeg102' (parkFlags425Seg ++ (Shadow20.MixedWindow.packW true 425 415 ++ Shadow7.exitLoadP 425 true)) ++
+           move102To87Full ++ pack425BodyG0) mA' s) := by
   -- 0. Measurement bookkeeping
   have hmPark : measurementCount progPark425 = 0 := by
     rw [progPark425, phiSeg102'_parkFlags425_eq.1]; exact mc_movePairs_425 _
@@ -91646,10 +94681,22 @@ theorem tail425_postOrient_seam_eq (u v : Nat) (σ : Bool) (h : SkywalkAny 87 51
     simp only [List.length_append, List.length_replicate, List.length_take]; omega
   have hPortLen : (List.replicate (measurementCount progPortInv425) false).length = measurementCount progPortInv425 :=
     List.length_replicate ..
-  refine ⟨List.replicate (measurementCount progPortInv425) false ++
-      ((mA.take (measurementCount progW425F) ++
-        List.replicate (measurementCount progW425F - (mA.take (measurementCount progW425F)).length) false) ++
-       List.replicate (measurementCount progPack87C) false), ?_⟩
+  suffices hBoth :
+      run (renameProgram phiSeg102' (parkFlags425Seg ++ (Shadow20.MixedWindow.packW true 425 415 ++ Shadow7.exitLoadP 425 true)) ++
+           move102To87Full ++ pack425BodyG0) mA s =
+      run (renameProgram phiSeg102' ((Shadow20.MergeCut.portalInvM ++ Shadow20.MergeCut.Wx) ++
+             (Shadow20.MixedWindow.packW true 425 415 ++ Shadow7.exitLoadP 425 true)) ++
+           move102To87 ++ renameProgram rowSwapPerm24C87 (StairPhysicalPrimitives.pack 87))
+        (List.replicate (measurementCount progPortInv425) false ++
+          ((mA.take (measurementCount progW425F) ++
+            List.replicate (measurementCount progW425F - (mA.take (measurementCount progW425F)).length) false) ++
+           List.replicate (measurementCount progPack87C) false)) s ∧
+      (∃ mA' : List Bool,
+        run (renameProgram phiSeg102' (parkFlags425Seg ++ (Shadow20.MixedWindow.packW true 425 415 ++ Shadow7.exitLoadP 425 true)) ++
+             move102To87Full ++ W4_Q1518_SweepConstGeWire.pack425BodyG0_Z) mA s =
+        run (renameProgram phiSeg102' (parkFlags425Seg ++ (Shadow20.MixedWindow.packW true 425 415 ++ Shadow7.exitLoadP 425 true)) ++
+             move102To87Full ++ pack425BodyG0) mA' s) from
+    ⟨⟨_, hBoth.1⟩, hBoth.2⟩
   rw [show renameProgram phiSeg102' (parkFlags425Seg ++ (Shadow20.MixedWindow.packW true 425 415 ++ Shadow7.exitLoadP 425 true)) =
         progPark425 ++ progW425F from Six505.rename_append _ _ _,
       List.append_assoc (progPark425 ++ progW425F) move102To87Full pack425BodyG0,
@@ -91994,6 +95041,16 @@ theorem tail425_postOrient_seam_eq (u v : Nat) (σ : Bool) (h : SkywalkAny 87 51
   dsimp only at hA_fin hB_fin
   rw [houtA] at hA_fin
   rw [cp_pack_eq, show renameProgram rowSwapPerm24C87 (StairPhysicalPrimitives.pack 87) = progPack87C from rfl, houtB] at hB_fin
+  refine And.intro ?_ (by
+    obtain ⟨mPkA', hmPkA'⟩ := W4_Q1518_SweepConstGeWire.pack425BodyG0_Z_eq u v σ h sA2 mPkA hsA2_sh hA0_sA2
+    refine ⟨WindowFieldJourney.joinTapes progW425F mW mPkA', ?_⟩
+    rw [List.append_assoc (progPark425 ++ progW425F) move102To87Full W4_Q1518_SweepConstGeWire.pack425BodyG0_Z,
+        List.append_assoc progPark425 progW425F (move102To87Full ++ W4_Q1518_SweepConstGeWire.pack425BodyG0_Z),
+        run_append0_425 progPark425 _ hmPark, run_append progW425F (move102To87Full ++ W4_Q1518_SweepConstGeWire.pack425BodyG0_Z),
+        run_append0_425 move102To87Full W4_Q1518_SweepConstGeWire.pack425BodyG0_Z hmMoveFull,
+        hsA0, hmW, hmPkA, hsA1, hsA2, hmPkA',
+        run_append0_425 progPark425 _ hmPark, WindowFieldJourney.joined progW425F,
+        run_append0_425 move102To87Full pack425BodyG0 hmMoveFull, hsA0, hsA1, hsA2])
   rw [houtA, houtB]
   refine State.extensionality _ _ (hA_fin.1.trans (hA2_run.1.trans (hph1.trans (hB_fin.1.trans hB2_run.1).symm))) ?_
   funext q
@@ -92121,6 +95178,28 @@ theorem tail425_postOrient_seam_eq (u v : Nat) (σ : Bool) (h : SkywalkAny 87 51
           have hpk := hB_fin.2.2 (rowSwapPerm24C87.symm q) hr.1 hr.2
           rw [rowSwapPerm24C87.apply_symm_apply] at hpk
           exact hpk.symm
+
+theorem tail425_postOrient_seam_eq (u v : Nat) (σ : Bool) (h : SkywalkAny 87 51 u v σ)
+    (s : State) (mA : List Bool)
+    (hsh : RawShadow425 u v σ (pullState phiSeg102' s).basis)
+    (hpark0 : s.basis (dSite102 91) = false ∧ s.basis (dSite102 92) = false ∧ s.basis (dSite102 93) = false)
+    (hStockClean : ∀ (mPort mW : List Bool),
+      let sB2 := run move102To87 []
+        (run (renameProgram phiSeg102' (Shadow20.MixedWindow.packW true 425 415 ++ Shadow7.exitLoadP 425 true)) mW
+          (run (renameProgram phiSeg102' (Shadow20.MergeCut.portalInvM ++ Shadow20.MergeCut.Wx)) mPort s))
+      ∀ q ∈ stockClean87Raw, sB2.basis (rowSwapPerm24C87 q) = false)
+    (hStockA0 : ∀ (mPort mW : List Bool),
+      let sB2 := run move102To87 []
+        (run (renameProgram phiSeg102' (Shadow20.MixedWindow.packW true 425 415 ++ Shadow7.exitLoadP 425 true)) mW
+          (run (renameProgram phiSeg102' (Shadow20.MergeCut.portalInvM ++ Shadow20.MergeCut.Wx)) mPort s))
+      ∀ q ∈ W4_ShadowCodec.reg layout425Q1518.A 7, sB2.basis q = false) :
+    ∃ m0 : List Bool,
+      run (renameProgram phiSeg102' (parkFlags425Seg ++ (Shadow20.MixedWindow.packW true 425 415 ++ Shadow7.exitLoadP 425 true)) ++
+           move102To87Full ++ pack425BodyG0) mA s =
+      run (renameProgram phiSeg102' ((Shadow20.MergeCut.portalInvM ++ Shadow20.MergeCut.Wx) ++
+             (Shadow20.MixedWindow.packW true 425 415 ++ Shadow7.exitLoadP 425 true)) ++
+           move102To87 ++ renameProgram rowSwapPerm24C87 (StairPhysicalPrimitives.pack 87)) m0 s :=
+  (tail425_postOrient_seam_both u v σ h s mA hsh hpark0 hStockClean hStockA0).1
 
 /-! ## 4. Opaque-FVar `tail425_seam_eq_aux`, `tail425_seam_eq`, and `dxSeamCore_proved` -/
 
@@ -92330,6 +95409,57 @@ theorem tail425_seam_eq (u v : Nat) (σ : Bool) (h : SkywalkAny 87 51 u v σ)
 /-- **D3 `DXSeamCore` (PROVED).** Verbatim discharge of `N1SeamADiv.DXSeamCore` (`W4_N1_SeamADiv.lean:867`). -/
 theorem dxSeamCore_proved : N1SeamADiv.DXSeamCore :=
   fun u v σ h s mA hAfter => tail425_seam_eq u v σ h s mA hAfter
+
+theorem tail425_seam_eq_Z (u v : Nat) (σ : Bool) (h : SkywalkAny 87 51 u v σ)
+    (s : State) (mA : List Bool)
+    (hAfter : N1SeamADiv.DXAfterOrient u v σ
+      (run N1SeamADiv.pre425Orient (mA.take (measurementCount N1SeamADiv.pre425Orient)) s)) :
+    ∃ mA' : List Bool,
+      run (renameProgram phiSeg102' N1SeamADiv.tail425SeamRaw ++ move102To87Full ++ W4_Q1518_SweepConstGeWire.pack425BodyG0_Z) mA s =
+      run N1SeamADiv.dxTailVA mA' s := by
+  let LP := Shadow20.MergeCut.leaveX ++ ParkEndpoint425.parkP425
+  let LO := lowOrientCut425Seg_43
+  let O := Shadow20.MergeCut.orientO
+  let PF := parkFlags425Seg
+  let W := Shadow20.MixedWindow.packW true 425 415 ++ Shadow7.exitLoadP 425 true
+  rw [pre425Orient_shape] at hAfter
+  have hPreEq := preEq_425_aux LP u v σ h s mA hAfter.hsh
+  have hmcLO : measurementCount (renameProgram phiSeg102' (LP ++ LO)) =
+      measurementCount (renameProgram phiSeg102' (LP ++ O)) := by
+    simp only [(renameProgram_counts _ _).2, measurementCount_append, LO, O, mc_orientO_zero, mc_lowOrient43_zero]
+  have hmcLP_LO : measurementCount (renameProgram phiSeg102' (LP ++ LO)) =
+      measurementCount (renameProgram phiSeg102' LP) := by
+    simp only [(renameProgram_counts _ _).2, measurementCount_append, LO, mc_lowOrient43_zero, Nat.add_zero]
+  have hPreM :
+      run (renameProgram phiSeg102' (LP ++ LO)) (mA.take (measurementCount (renameProgram phiSeg102' (LP ++ LO)))) s =
+      run (renameProgram phiSeg102' (LP ++ O)) (mA.take (measurementCount (renameProgram phiSeg102' (LP ++ O)))) s := by
+    have htO : measurementCount (renameProgram phiSeg102' (LP ++ O)) = measurementCount (renameProgram phiSeg102' LP) := by
+      rw [← hmcLO, hmcLP_LO]
+    rw [hmcLP_LO, htO, Six505.rename_append phiSeg102' LP LO, Six505.rename_append phiSeg102' LP O,
+        run_append (renameProgram phiSeg102' LP), run_append (renameProgram phiSeg102' LP),
+        List.take_take, Nat.min_self]
+    have hm1 : measurementCount (renameProgram phiSeg102' LO) = 0 := by rw [(renameProgram_counts _ _).2]; exact mc_lowOrient43_zero
+    have hm2 : measurementCount (renameProgram phiSeg102' O) = 0 := by rw [(renameProgram_counts _ _).2]; exact mc_orientO_zero
+    rw [← run_take (p := renameProgram phiSeg102' LO), ← run_take (p := renameProgram phiSeg102' O),
+        hm1, hm2, List.take_zero]
+    exact hPreEq
+  obtain ⟨mTail', hmTail'⟩ := (tail425_postOrient_seam_both u v σ h
+    (run (renameProgram phiSeg102' (LP ++ O)) (mA.take (measurementCount (renameProgram phiSeg102' (LP ++ O)))) s)
+    (mA.drop (measurementCount (renameProgram phiSeg102' (LP ++ O))))
+    hAfter.hsh hAfter.hpark0 hAfter.hStockClean hAfter.hStockA0).2
+  refine ⟨WindowFieldJourney.joinTapes (renameProgram phiSeg102' (LP ++ LO))
+      (mA.take (measurementCount (renameProgram phiSeg102' (LP ++ LO)))) mTail', ?_⟩
+  unfold N1SeamADiv.dxTailVA
+  rw [tail425SeamRaw_shape, Six505.rename_append phiSeg102' (LP ++ LO) (PF ++ W),
+      List.append_assoc (renameProgram phiSeg102' (LP ++ LO) ++ renameProgram phiSeg102' (PF ++ W)) move102To87Full W4_Q1518_SweepConstGeWire.pack425BodyG0_Z,
+      List.append_assoc (renameProgram phiSeg102' (LP ++ LO)) (renameProgram phiSeg102' (PF ++ W)) (move102To87Full ++ W4_Q1518_SweepConstGeWire.pack425BodyG0_Z),
+      run_append (renameProgram phiSeg102' (LP ++ LO)), hPreM, hmcLO,
+      ← List.append_assoc (renameProgram phiSeg102' (PF ++ W)) move102To87Full W4_Q1518_SweepConstGeWire.pack425BodyG0_Z,
+      hmTail']
+  rw [List.append_assoc (renameProgram phiSeg102' (LP ++ LO) ++ renameProgram phiSeg102' (PF ++ W)) move102To87Full pack425BodyG0,
+      List.append_assoc (renameProgram phiSeg102' (LP ++ LO)) (renameProgram phiSeg102' (PF ++ W)) (move102To87Full ++ pack425BodyG0),
+      WindowFieldJourney.joined (renameProgram phiSeg102' (LP ++ LO)), ← hmcLO, hPreM, hmcLO,
+      ← List.append_assoc (renameProgram phiSeg102' (PF ++ W)) move102To87Full pack425BodyG0]
 
 end ShapeIrreducible
 end SeamCoreIrreducible
@@ -115531,13 +118661,20 @@ private theorem placedOutput24_basis (s : State) (m : List Bool) (q : Wire) :
     (run (renameProgram rowSwapPerm24C87 W4_Bridge450RowShape.nativePrefix) m s).basis (rowSwapPerm24C87 q) := by
   rw [placedOutput24_eq_local, pullState_basis_local]
 
-private theorem div_seg450_local_eq (H : DivMainHooks)
+private theorem div_seg450_local_both (H : DivMainHooks)
     {o s : State} (F : StairConcreteAssembly.EntryFrame s)
     (ag : OddStockLockstep.AgreeOutsideR o s)
     (hR : regValue OddStockLockstep.fieldR o.basis = P1Life.oddWord (F.Y / 2))
     (m84 mPre mCore : List Bool) :
-    ∃ m', run newDiv450Core mCore (run pre450DivOpt mPre (StairField2V3Seg.pullIn (run N1D1.divTo84D1 m84 o))) =
-      run oldDiv450Core m' (run pre450DivOpt mPre (StairField2V3Seg.pullIn (run N1D1.divTo84D1 m84 o))) := by
+    (∃ m', run newDiv450Core mCore (run pre450DivOpt mPre (StairField2V3Seg.pullIn (run N1D1.divTo84D1 m84 o))) =
+      run oldDiv450Core m' (run pre450DivOpt mPre (StairField2V3Seg.pullIn (run N1D1.divTo84D1 m84 o)))) ∧
+    (∃ s_out : State,
+      (∀ mC, run newDiv450Core mC (run pre450DivOpt mPre (StairField2V3Seg.pullIn (run N1D1.divTo84D1 m84 o))) = s_out) ∧
+      (∀ mO, run oldDiv450Core mO (run pre450DivOpt mPre (StairField2V3Seg.pullIn (run N1D1.divTo84D1 m84 o))) = s_out) ∧
+      RestState450
+        (StairBridgeDomain.realNatState F.x ECDSAAdd.p 450).u
+        (StairBridgeDomain.realNatState F.x ECDSAAdd.p 450).v
+        (StairBridgeDomain.realSign F.x ECDSAAdd.p 450) s_out.basis) := by
   obtain ⟨a, ha⟩ : ∃ z, run N1D1.divTo84D1 m84 o = z := ⟨_, rfl⟩
   rw [ha]
   obtain ⟨s_in, hs_in⟩ : ∃ z, run pre450DivOpt mPre (StairField2V3Seg.pullIn a) = z := ⟨_, rfl⟩
@@ -116026,19 +119163,56 @@ private theorem div_seg450_local_eq (H : DivMainHooks)
     · exact zero_of_endpointCheck62M hstock62 hep
     · exact hs3 q (of_decide_eq_true ((StairLoan.testBit_maskOf _ q).symm.trans hsc))
   -- Apply `div450_core_eq`!
-  have hRes := div450_core_eq
-    (StairBridgeDomain.realNatState F.x ECDSAAdd.p 450).u
-    (StairBridgeDomain.realNatState F.x ECDSAAdd.p 450).v
-    (StairBridgeDomain.realSign F.x ECDSAAdd.p 450)
-    (skywalkAny450 F.x F.x_pos F.x_lt)
-    (Shadow20.MixedChain425_h31.row88_h31 F.x ECDSAAdd.p)
-    (Shadow20.MixedChain425_h31.key88_h31_saved F.x good).1
-    s_in mCore hind
-    (by
-      dsimp only
-      rw [← hAL_eq_div, hs_post0, hs_out]
-      exact ⟨hRestOut, hCleanOut, hFramePost⟩)
-  exact hRes
+  have hCond :
+      RestState450Full
+        (StairBridgeDomain.realNatState F.x ECDSAAdd.p 450).u
+        (StairBridgeDomain.realNatState F.x ECDSAAdd.p 450).v
+        (StairBridgeDomain.realSign F.x ECDSAAdd.p 450) s_out.basis ∧
+      (∀ q ∈ stash87 ++ move12Dst87, s_out.basis q = false) ∧
+      ArchivePortAction.Frame TailB2.ArchiveSeg88.codePorts (ArchivePortAction.startCols false true)
+        (Shadow20.MixedChain425_h31.row88_h31 F.x ECDSAAdd.p)
+        (pullState (rowSwapPerm24 87) (run (A_old_div ++ L_arch_div) [] s_in)) := by
+    rw [hs_post0]
+    exact ⟨hRestOut, hCleanOut, hFramePost⟩
+  have hCoreAll : ∀ mC, ∃ m', run newDiv450Core mC s_in = run oldDiv450Core m' s_in := fun mC =>
+    div450_core_eq
+      (StairBridgeDomain.realNatState F.x ECDSAAdd.p 450).u
+      (StairBridgeDomain.realNatState F.x ECDSAAdd.p 450).v
+      (StairBridgeDomain.realSign F.x ECDSAAdd.p 450)
+      (skywalkAny450 F.x F.x_pos F.x_lt)
+      (Shadow20.MixedChain425_h31.row88_h31 F.x ECDSAAdd.p)
+      (Shadow20.MixedChain425_h31.key88_h31_saved F.x good).1
+      s_in mC hind
+      (by
+        dsimp only
+        rw [← hAL_eq_div, hs_out]
+        exact hCond)
+  refine ⟨hCoreAll mCore, s_out, fun mC => ?_, fun mO => (hind mO).trans hs_out, hRestOut.rest⟩
+  obtain ⟨m', hm'⟩ := hCoreAll mC
+  exact (hm'.trans (hind m')).trans hs_out
+
+private theorem div_seg450_local_eq (H : DivMainHooks)
+    {o s : State} (F : StairConcreteAssembly.EntryFrame s)
+    (ag : OddStockLockstep.AgreeOutsideR o s)
+    (hR : regValue OddStockLockstep.fieldR o.basis = P1Life.oddWord (F.Y / 2))
+    (m84 mPre mCore : List Bool) :
+    ∃ m', run newDiv450Core mCore (run pre450DivOpt mPre (StairField2V3Seg.pullIn (run N1D1.divTo84D1 m84 o))) =
+      run oldDiv450Core m' (run pre450DivOpt mPre (StairField2V3Seg.pullIn (run N1D1.divTo84D1 m84 o))) :=
+  (div_seg450_local_both H F ag hR m84 mPre mCore).1
+
+theorem div_seg450_local_out_spec (H : DivMainHooks)
+    {o s : State} (F : StairConcreteAssembly.EntryFrame s)
+    (ag : OddStockLockstep.AgreeOutsideR o s)
+    (hR : regValue OddStockLockstep.fieldR o.basis = P1Life.oddWord (F.Y / 2))
+    (m84 mPre : List Bool) :
+    ∃ s_out : State,
+      (∀ mC, run newDiv450Core mC (run pre450DivOpt mPre (StairField2V3Seg.pullIn (run N1D1.divTo84D1 m84 o))) = s_out) ∧
+      (∀ mO, run oldDiv450Core mO (run pre450DivOpt mPre (StairField2V3Seg.pullIn (run N1D1.divTo84D1 m84 o))) = s_out) ∧
+      RestState450
+        (StairBridgeDomain.realNatState F.x ECDSAAdd.p 450).u
+        (StairBridgeDomain.realNatState F.x ECDSAAdd.p 450).v
+        (StairBridgeDomain.realSign F.x ECDSAAdd.p 450) s_out.basis :=
+  (div_seg450_local_both H F ag hR m84 mPre []).2
 
 private theorem divTo90PC_Codec450_to_V1a (H : DivMainHooks)
     {o s : State} (F : StairConcreteAssembly.EntryFrame s)
@@ -116298,13 +119472,3782 @@ theorem certificateCodec450_main : Challenge.Certificate entryCodec450 boundsCod
 end ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire
 end
 
+
 section
--- Wave3Certificate (late450 + ShadowCodec450)
+set_option autoImplicit false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 12000000
+set_option linter.unusedVariables false
+set_option linter.unusedSimpArgs false
+
+namespace ECDSAAdd.Entrant.W4_Q1518_SweepConstGeWire
+
+open private
+  ECDSAAdd.Entrant.W3_ContractsB3.multiplicationRow84Sign
+  actualInitialFrame
+  fieldOpeningInput
+  from ECDSAAdd.Submission.Entrant.Wave3Initial
+
+open ECDSAAdd Arithmetic Challenge RecordedQuantum MappedCompressed Secp256k1 BalancedField
+open Baselines ControlledPointLayout CompressedPointDialog
+open StairPhysicalLayout StairSiteAvoidance Stair44PointMap Stair44Outer StairConcreteAssembly StairPacket
+open W4_Q1518_Walk380 W4_Q1518_OuterSquare W4_Q1518_LoanDefs W4_Q1518_ShadowBridge W4_Q1518_Assembly
+open W4_Q1518_Late450 W4_Q1518_Late450_Stack Rolling1588Lifetime
+open W4_Q1518_ShadowCodec450 W4_Q1518_ShadowCodec450Bridge W4_Q1518_ShadowCodec450Core W4_Q1518_ShadowCodec450Wire
+open W4_Q1518_ShadowSpec W4_N1_Total N1SeamACodec
+
+section PartC
+
+/-! ## Part C: End-to-End Integration of All 14 `SweepConstGe` Sites (`-76 T, -74 M`) -/
+
+/-! ### C.1 Program Definitions (`_Z` variants of all 14 checkpoint sites) -/
+
+def newDiv450Core_Z : Program :=
+  renameProgram (rowSwapPerm24 87)
+    (orient450_cut32 ++ parkFlags450Seg ++ TailB2.ArchiveSeg88.loadP) ++
+  move87To62Full ++
+  pack450BodyG0_Z
+
+def newMul450Core_Z : Program :=
+  unpack450BodyG0_Z ++
+  move62To87Full ++
+  renameProgram (rowSwapPerm24 87)
+    (TailB2.ArchiveSeg88.restoreP ++ unparkFlags450Seg ++ orientR450_cut32 ++ d26M450)
+
+def cutRow380Div_Z : Program :=
+  unpack380BodyG0_Z ++ moveF3_380_in ++ core380To410F_S ++
+    move132To102Full ++ pack410BodyG0_Z ++ row380PacketsDiv
+
+def cutRow410Div_Z : Program :=
+  unpack410BodyG0_Z ++ core410To425F_S ++ move102To87Full ++ pack425BodyG0_Z ++
+    (signErasePay (signPayUpToOpen 84 82) ++
+      hostedPacket24NoDp (hosts1518 87 false) (depth1518 87 false) 82 ++
+      oten87_24 83 false ++
+      signBracketPay (signPayUpTo 84))
+
+def archiveSeg450Ext24Div_Z : Program :=
+  unpack425BodyG0_Z ++
+    renameProgram (rowSwapPerm24 87) (renameProgram TailB2.phiSeg87' preCore450Div_S) ++
+    newDiv450Core_Z ++
+    e138Placed450
+
+def archiveRow450Ext24Div_Z : Program :=
+  archiveSeg450Ext24Div_Z ++ archivePacketsExt24F
+
+def entryTailPrefix_Z : Program :=
+  group75SignExt24 true ++
+    cutRow380Div_Z ++
+    cutRow410Div_Z ++
+    archiveRow450Ext24Div_Z ++
+    cutRowHighDiv_PC 62 47 450 465 90 3 ++
+    cutRowHighDiv_PC 47 32 465 480 93 3 ++
+    cutRowHighDiv_PC 32 22 480 490 96 2 ++
+    cutRowHighDiv_PC 22 12 490 500 98 2 ++
+    forwardLastExt24_PC
+
+def entryFieldHosted_Z : Program :=
+  StairSchedule.fieldRename
+    (firstPacketQ1518 true ++ FourScratchWindow.clearProgram ++
+      renameProgram Prefix1590.borrow entryTailPrefix_Z) ++
+    setupOpen100 ++ StairSchedule.hostedX ++ WindowParityCaller.signWin ++
+    StairSchedule.fieldRename entryLowSuffix_Stack ++
+    StairSchedule.hostedX ++ WindowFieldParity.setup
+
+def archiveSeg450Ext24Mul_Z : Program :=
+  newMul450Core_Z ++
+    renameProgram (rowSwapPerm24 87) (renameProgram TailB2.phiSeg87' postCore450Mul_S) ++
+    pack425BodyG0_Z
+
+def archiveRow450Ext24Mul_Z : Program :=
+  archivePacketsExt24R ++ archiveSeg450Ext24Mul_Z
+
+def cutRow410Mul_Z : Program :=
+  (signErasePay (signPayUpTo 84) ++
+    oten87_24 83 true ++
+    hostedPacket24NoEp (hosts1518 87 false) (depth1518 87 false) 82 ++
+    signBracketPay (signPayUpToOpen 84 82)) ++
+    unpack425BodyG0_Z ++ move87To102Full ++ core410To425R_S ++ pack410BodyG0_Z
+
+def cutRow380Mul_Z : Program :=
+  row380PacketsMul ++ unpack410BodyG0_Z ++ move102To132Full ++
+    core380To410R_S ++ moveF3_380_out ++ pack380BodyG0_Z
+
+def exitHeadSuffix_Z : Program :=
+  reverseLastExt24_PC ++
+    cutRowHighMul_PC 22 12 490 500 98 2 ++
+    cutRowHighMul_PC 32 22 480 490 96 2 ++
+    cutRowHighMul_PC 47 32 465 480 93 3 ++
+    cutRowHighMul_PC 62 47 450 465 90 3 ++
+    archiveRow450Ext24Mul_Z ++
+    cutRow410Mul_Z ++
+    cutRow380Mul_Z ++
+    group75SignExt24 false
+
+def exitFieldHosted_Z : Program :=
+  WindowFieldParity.setup ++ StairSchedule.hostedX ++
+    StairSchedule.fieldRename exitLowPrefix_Stack ++
+    setupOpen100 ++ StairSchedule.hostedX ++ WindowParityCaller.signWin ++
+    StairSchedule.fieldRename
+      (renameProgram Prefix1590.borrow exitHeadSuffix_Z ++
+        FourScratchWindow.unprefix ++ firstPacketQ1518 false)
+
+def divide_Stack_Z : Program :=
+  phasePlace walkTrue380F_S ++
+    phasePlace firstPack380Tail_Z ++
+    kernelPlace entryFieldHosted_Z ++
+    phasePlace reverseEnd ++
+    phasePlace (walkFalse450Ext24R_S 55) ++
+    phasePlace (renameProgram Stair44WalkMap.first (FrontierEntry1591NativeH.inverse base))
+
+def multiply_Stack_Z_raw (k : Nat) : Program :=
+  phasePlace (walkFalse450Ext24F_S 54) ++
+    phasePlace forwardEnd ++
+    kernelPlace exitFieldHosted_Z ++
+    phasePlace firstUnpack380Head_Z ++
+    phasePlace walkTrue380R_S ++
+    exitX1518 k
+
+def mulBody_Z : Program :=
+  phasePlace (walkFalse450Ext24F_S 54) ++ phasePlace Stair44Outer.forwardEnd ++
+    kernelPlace exitFieldHosted_Z ++ phasePlace firstUnpack380Head_Z ++ phasePlace walkTrue380R_S
+
+def divHead_Z : Program :=
+  renameProgram phaseHost (Stair44Kernel.firstR ++ walkTrue380F_S ++ firstPack380Tail_Z) ++
+    entryFieldHosted_Z ++ renameProgram phaseHost Stair44Outer.reverseEnd
+
+def divRaw_Z : Program :=
+  divHead_Z ++ N1Skel.divTailS
+
+def mulRaw_Z (k : Nat) : Program :=
+  renameProgram phaseHost (Stair44Kernel.firstR ++ walkFalse450Ext24F_S 54 ++ Stair44Outer.forwardEnd) ++
+    exitFieldHosted_Z ++ renameProgram phaseHost (firstUnpack380Head_Z ++ walkTrue380R_S ++
+      renameProgram Stair44Kernel.rawX (ParityXExitInverse23Kernel.x1N k))
+
+def mulAfterExit_Z (k : Nat) : Program :=
+  phasePlace (renameProgram Stair44WalkMap.rest (Shadow7.exitLoadP 450 false ++ Rolling1588TickGap.forward false 451 54)) ++
+  phasePlace forwardEnd ++
+  kernelPlace exitFieldHosted_Z ++
+  phasePlace firstUnpack380Head_Z ++
+  phasePlace walkTrue380R_S ++
+  exitX1518 k
+
+def multiply_Stack_Z (k : Nat) : Program :=
+  KCutStack.mulBeforeExit ++ KCutStack.tinyMulExit_cut ++ mulAfterExit_Z k
+
+/-! ### C.2 Generic Congruence Helpers for Wires, Physicality, Counts, `PieceOK` -/
+
+private theorem renameProgram_app_z (f : Wire → Wire) (A B : Program) :
+    renameProgram f (A ++ B) = renameProgram f A ++ renameProgram f B := List.map_append
+
+private theorem fieldRename_app_z (A B : Program) :
+    StairSchedule.fieldRename (A ++ B) = StairSchedule.fieldRename A ++ StairSchedule.fieldRename B := by
+  simp only [StairSchedule.fieldRename, StairSchedule.parityRename, renameProgram, List.map_append]
+
+private theorem kernelPlace_app_z (A B : Program) :
+    kernelPlace (A ++ B) = kernelPlace A ++ kernelPlace B := by
+  simp only [kernelPlace, renameProgram, List.map_append]
+
+private theorem phasePlace_app_z (A B : Program) :
+    phasePlace (A ++ B) = phasePlace A ++ phasePlace B := by
+  simp only [phasePlace, kernelPlace, renameProgram, List.map_append]
+
+private theorem wires_app_sub {A1 A2 B1 B2 : Program}
+    (hA : wires A1 ⊆ wires A2) (hB : wires B1 ⊆ wires B2) :
+    wires (A1 ++ B1) ⊆ wires (A2 ++ B2) := by
+  intro q hq; rw [wires_append, Finset.mem_union] at hq ⊢
+  exact hq.elim (fun h => Or.inl (hA h)) (fun h => Or.inr (hB h))
+
+private theorem wires_ren_sub (f : Wire → Wire) {A B : Program} (h : wires A ⊆ wires B) :
+    wires (renameProgram f A) ⊆ wires (renameProgram f B) := by
+  intro q hq
+  rw [renameProgram_support, Finset.mem_image] at hq ⊢
+  obtain ⟨u, hu, rfl⟩ := hq
+  exact ⟨u, h hu, rfl⟩
+
+private theorem pieceOK_of_wires_sub {H : List Wire} {f : Wire → Wire} {P Q : Program}
+    (hsub : wires P ⊆ wires Q) (hQ : PieceOK H f Q) : PieceOK H f P :=
+  ⟨fun q hq => hQ.1 q (hsub hq), fun q hq => hQ.2 q (hsub hq)⟩
+
+private theorem gatePhysical_of_rename_sub {f : Wire → Wire} (hf : Function.Injective f)
+    {P Q : Program} (hP : GatePhysical P) : GatePhysical (renameProgram f P) :=
+  gatePhysical_rename f hf P hP
+
+private theorem gatePhysical_app_cong {A1 A2 B1 B2 : Program}
+    (h : GatePhysical (A2 ++ B2))
+    (hA : GatePhysical A2 → GatePhysical A1)
+    (hB : GatePhysical B2 → GatePhysical B1) :
+    GatePhysical (A1 ++ B1) := by
+  rw [gatePhysical_append] at h ⊢
+  exact ⟨hA h.1, hB h.2⟩
+
+private theorem gatePhysical_ren_cong {f : Wire → Wire} (hf : Function.Injective f)
+    {A1 A2 : Program} (h : GatePhysical (renameProgram f A2))
+    (hA : GatePhysical A2 → GatePhysical A1) :
+    GatePhysical (renameProgram f A1) :=
+  gatePhysical_rename f hf A1 (hA (by
+    intro g hg
+    have hmem : renameInstr f g ∈ renameProgram f A2 := List.mem_map_of_mem hg
+    have hp := h _ hmem
+    cases g with
+    | X _ => trivial
+    | CX a b => exact fun e => hp (congrArg f e)
+    | CCX a b c => exact ⟨fun e => hp.1 (congrArg f e), fun e => hp.2 (congrArg f e)⟩
+    | measureX _ _ _ => trivial))
+
+private theorem wires_fieldRename_sub {A B : Program} (h : wires A ⊆ wires B) :
+    wires (StairSchedule.fieldRename A) ⊆ wires (StairSchedule.fieldRename B) := by
+  unfold StairSchedule.fieldRename StairSchedule.parityRename
+  exact wires_ren_sub _ (wires_ren_sub _ h)
+
+private theorem gatePhysical_fieldRename_cong {A1 A2 : Program}
+    (h : GatePhysical (StairSchedule.fieldRename A2))
+    (hA : GatePhysical A2 → GatePhysical A1) :
+    GatePhysical (StairSchedule.fieldRename A1) := by
+  unfold StairSchedule.fieldRename StairSchedule.parityRename at h ⊢
+  exact gatePhysical_ren_cong (Equiv.injective _) h (fun h' =>
+    gatePhysical_ren_cong HostOB5.hostSwap_injective h' hA)
+
+private theorem gatePhysical_ren_injOn {f : Wire → Wire} {D : Finset Wire}
+    (hf : ∀ a ∈ D, ∀ b ∈ D, f a = f b → a = b)
+    {P : Program} (hP : GatePhysical P) (hW : wires P ⊆ D) :
+    GatePhysical (renameProgram f P) := by
+  intro g hg
+  rcases List.mem_map.mp hg with ⟨i, hi, rfl⟩
+  have hpi := hP i hi
+  have hsub : Instr.wires i ⊆ D := fun q hq => hW (by
+    clear hg hP hpi hf hW
+    induction P with
+    | nil => cases hi
+    | cons a t ih =>
+      simp only [wires, List.foldr_cons, Finset.mem_union]
+      rcases List.mem_cons.mp hi with rfl | ht
+      · exact Or.inl hq
+      · exact Or.inr (ih ht))
+  cases i with
+  | X _ => trivial
+  | CX a b =>
+    intro e
+    exact hpi (hf a (hsub (by simp [Instr.wires])) b (hsub (by simp [Instr.wires])) e)
+  | CCX a b c =>
+    have ha : a ∈ D := hsub (by simp [Instr.wires])
+    have hb : b ∈ D := hsub (by simp [Instr.wires])
+    have hc : c ∈ D := hsub (by simp [Instr.wires])
+    exact ⟨fun e => hpi.1 (hf a ha c hc e), fun e => hpi.2 (hf b hb c hc e)⟩
+  | measureX _ _ _ => trivial
+
+private theorem gatePhysical_kernelPlace_cong {A1 A2 : Program}
+    (h : GatePhysical (kernelPlace A2))
+    (hsub : wires A1 ⊆ wires A2) (hdom : wires A2 ⊆ StairSemanticFinal.callerDomain)
+    (hA : GatePhysical A2 → GatePhysical A1) :
+    GatePhysical (kernelPlace A1) := by
+  unfold kernelPlace at h ⊢
+  have hinj := StairSemanticFinal.wireFn2_injOn_caller layout layout_widths layout_nodup
+  have hA2 : GatePhysical A2 := by
+    intro g hg
+    have hp := h _ (List.mem_map_of_mem hg)
+    cases g with
+    | X _ => trivial
+    | CX a b => exact fun e => hp (congrArg _ e)
+    | CCX a b c => exact ⟨fun e => hp.1 (congrArg _ e), fun e => hp.2 (congrArg _ e)⟩
+    | measureX _ _ _ => trivial
+  exact gatePhysical_ren_injOn hinj (hA hA2) (hsub.trans hdom)
+
+private theorem gatePhysical_phasePlace_cong {A1 A2 : Program}
+    (h : GatePhysical (phasePlace A2))
+    (hsub : wires A1 ⊆ wires A2) (hdom : wires (renameProgram phaseHost A2) ⊆ StairSemanticFinal.callerDomain)
+    (hA : GatePhysical A2 → GatePhysical A1) :
+    GatePhysical (phasePlace A1) := by
+  unfold phasePlace at h ⊢
+  exact gatePhysical_kernelPlace_cong h (wires_ren_sub _ hsub) hdom
+    (fun h' => gatePhysical_ren_cong (Equiv.injective _) h' hA)
+
+/-! ### C.3 Static Contracts for `divide_Stack_Z` & `multiply_Stack_Z` -/
+
+attribute [local irreducible]
+  ECDSAAdd.run ECDSAAdd.wires ECDSAAdd.toffoliCount ECDSAAdd.measurementCount
+  Challenge.gateSlots GatePhysical
+  pack380BodyG0 unpack380BodyG0_S pack410BodyG0 unpack410BodyG0_S
+  pack425BodyG0 unpack425BodyG0 pack450BodyG0 unpack450BodyG0
+  pack380BodyG0_Z unpack380BodyG0_Z pack410BodyG0_Z unpack410BodyG0_Z
+  pack425BodyG0_Z unpack425BodyG0_Z pack450BodyG0_Z unpack450BodyG0_Z
+  group75SignExt24 moveF3_380_in moveF3_380_out core380To410F_S core380To410R_S
+  move132To102Full move102To132Full row380PacketsDiv row380PacketsMul
+  core410To425F_S core410To425R_S move102To87Full move87To102Full
+  preCore450Div_S postCore450Mul_S move87To62Full move62To87Full
+  e138Placed450 archivePacketsExt24F archivePacketsExt24R
+  cutRowHighDiv_PC cutRowHighMul_PC forwardLastExt24_PC reverseLastExt24_PC
+  firstPacketQ1518 FourScratchWindow.clearProgram FourScratchWindow.unprefix
+  setupOpen100 StairSchedule.hostedX WindowParityCaller.signWin
+  entryLowSuffix_Stack exitLowPrefix_Stack WindowFieldParity.setup
+  walkTrue380F_S walkTrue380R_S walkFalse450Ext24R_S
+  phaseBMove132Full phaseBReturn132Full reverseEnd forwardEnd exitX1518
+  Stair44Kernel.firstR N1Skel.divTailS
+  signErasePay hostedPacket24NoDp hostedPacket24NoEp oten87_24 signBracketPay
+  orient450_cut32 parkFlags450Seg unparkFlags450Seg orientR450_cut32 d26M450
+  TailB2.ArchiveSeg88.loadP TailB2.ArchiveSeg88.restoreP
+
+private theorem wires_newDiv450Core_Z : wires newDiv450Core_Z ⊆ wires newDiv450Core := by
+  unfold newDiv450Core_Z newDiv450Core; simp only [List.append_assoc]
+  exact wires_app_sub (Finset.Subset.refl _) (wires_app_sub (Finset.Subset.refl _) pack450BodyG0_Z_wires_sub)
+
+private theorem wires_newMul450Core_Z : wires newMul450Core_Z ⊆ wires newMul450Core := by
+  unfold newMul450Core_Z newMul450Core; simp only [List.append_assoc]
+  exact wires_app_sub unpack450BodyG0_Z_wires_sub (Finset.Subset.refl _)
+
+private theorem wires_cutRow380Div_Z : wires cutRow380Div_Z ⊆ wires cutRow380Div_S := by
+  unfold cutRow380Div_Z cutRow380Div_S; simp only [List.append_assoc]
+  exact wires_app_sub unpack380BodyG0_Z_wires_sub (wires_app_sub (Finset.Subset.refl _)
+    (wires_app_sub (Finset.Subset.refl _) (wires_app_sub (Finset.Subset.refl _)
+      (wires_app_sub pack410BodyG0_Z_wires_sub (Finset.Subset.refl _)))))
+
+private theorem wires_cutRow410Div_Z : wires cutRow410Div_Z ⊆ wires cutRow410Div_PC := by
+  unfold cutRow410Div_Z cutRow410Div_PC; simp only [List.append_assoc]
+  exact wires_app_sub unpack410BodyG0_Z_wires_sub (wires_app_sub (Finset.Subset.refl _)
+    (wires_app_sub (Finset.Subset.refl _) (wires_app_sub pack425BodyG0_Z_wires_sub (Finset.Subset.refl _))))
+
+private theorem wires_archiveSeg450Div_Z : wires archiveSeg450Ext24Div_Z ⊆ wires archiveSeg450Ext24Div_Codec450 := by
+  unfold archiveSeg450Ext24Div_Z archiveSeg450Ext24Div_Codec450; simp only [List.append_assoc]
+  exact wires_app_sub unpack425BodyG0_Z_wires_sub (wires_app_sub (Finset.Subset.refl _)
+    (wires_app_sub wires_newDiv450Core_Z (Finset.Subset.refl _)))
+
+private theorem wires_entryTailPrefix_Z : wires entryTailPrefix_Z ⊆ wires entryTailPrefix_Codec450 := by
+  unfold entryTailPrefix_Z entryTailPrefix_Codec450 archiveRow450Ext24Div_Z archiveRow450Ext24Div_Codec450
+  simp only [List.append_assoc]
+  exact wires_app_sub (Finset.Subset.refl _) (wires_app_sub wires_cutRow380Div_Z
+    (wires_app_sub wires_cutRow410Div_Z (wires_app_sub wires_archiveSeg450Div_Z (Finset.Subset.refl _))))
+
+private theorem wires_entryFieldHosted_Z : wires entryFieldHosted_Z ⊆ wires entryFieldHosted_Codec450 := by
+  unfold entryFieldHosted_Z entryFieldHosted_Codec450; simp only [List.append_assoc]
+  exact wires_app_sub
+    (wires_fieldRename_sub (wires_app_sub (Finset.Subset.refl _) (wires_app_sub (Finset.Subset.refl _)
+      (wires_ren_sub _ wires_entryTailPrefix_Z))))
+    (Finset.Subset.refl _)
+
+private theorem wires_archiveSeg450Mul_Z : wires archiveSeg450Ext24Mul_Z ⊆ wires archiveSeg450Ext24Mul_Codec450 := by
+  unfold archiveSeg450Ext24Mul_Z archiveSeg450Ext24Mul_Codec450; simp only [List.append_assoc]
+  exact wires_app_sub wires_newMul450Core_Z (wires_app_sub (Finset.Subset.refl _) pack425BodyG0_Z_wires_sub)
+
+private theorem wires_cutRow410Mul_Z : wires cutRow410Mul_Z ⊆ wires cutRow410Mul_PC := by
+  unfold cutRow410Mul_Z cutRow410Mul_PC; simp only [List.append_assoc]
+  exact wires_app_sub (Finset.Subset.refl _) (wires_app_sub (Finset.Subset.refl _)
+    (wires_app_sub (Finset.Subset.refl _) (wires_app_sub (Finset.Subset.refl _)
+      (wires_app_sub unpack425BodyG0_Z_wires_sub (wires_app_sub (Finset.Subset.refl _)
+        (wires_app_sub (Finset.Subset.refl _) pack410BodyG0_Z_wires_sub))))))
+
+private theorem wires_cutRow380Mul_Z : wires cutRow380Mul_Z ⊆ wires cutRow380Mul_S := by
+  unfold cutRow380Mul_Z cutRow380Mul_S; simp only [List.append_assoc]
+  exact wires_app_sub (Finset.Subset.refl _) (wires_app_sub unpack410BodyG0_Z_wires_sub
+    (wires_app_sub (Finset.Subset.refl _) (wires_app_sub (Finset.Subset.refl _)
+      (wires_app_sub (Finset.Subset.refl _) pack380BodyG0_Z_wires_sub))))
+
+private theorem wires_exitHeadSuffix_Z : wires exitHeadSuffix_Z ⊆ wires exitHeadSuffix_Codec450 := by
+  unfold exitHeadSuffix_Z exitHeadSuffix_Codec450 archiveRow450Ext24Mul_Z archiveRow450Ext24Mul_Codec450
+  simp only [List.append_assoc]
+  exact wires_app_sub (Finset.Subset.refl _) (wires_app_sub (Finset.Subset.refl _)
+    (wires_app_sub (Finset.Subset.refl _) (wires_app_sub (Finset.Subset.refl _)
+      (wires_app_sub (Finset.Subset.refl _) (wires_app_sub (Finset.Subset.refl _)
+        (wires_app_sub wires_archiveSeg450Mul_Z
+          (wires_app_sub wires_cutRow410Mul_Z (wires_app_sub wires_cutRow380Mul_Z (Finset.Subset.refl _)))))))))
+
+private theorem wires_exitFieldHosted_Z : wires exitFieldHosted_Z ⊆ wires exitFieldHosted_Codec450 := by
+  unfold exitFieldHosted_Z exitFieldHosted_Codec450; simp only [List.append_assoc]
+  exact wires_app_sub (Finset.Subset.refl _) (wires_app_sub (Finset.Subset.refl _)
+    (wires_app_sub (Finset.Subset.refl _) (wires_app_sub (Finset.Subset.refl _)
+      (wires_app_sub (Finset.Subset.refl _) (wires_app_sub (Finset.Subset.refl _)
+        (wires_fieldRename_sub (wires_app_sub (wires_ren_sub _ wires_exitHeadSuffix_Z) (Finset.Subset.refl _))))))))
+
+private theorem wires_firstPack380Tail_Z : wires firstPack380Tail_Z ⊆ wires firstPack380Tail := by
+  unfold firstPack380Tail_Z firstPack380Tail
+  exact wires_app_sub (Finset.Subset.refl _) (wires_ren_sub _ pack380BodyG0_Z_wires_sub)
+
+private theorem wires_firstUnpack380Head_Z : wires firstUnpack380Head_Z ⊆ wires firstUnpack380Head_S := by
+  unfold firstUnpack380Head_Z firstUnpack380Head_S
+  exact wires_app_sub (wires_ren_sub _ unpack380BodyG0_Z_wires_sub) (Finset.Subset.refl _)
+
+theorem wires_divide_Stack_Z : wires divide_Stack_Z ⊆ wires divide_Stack_Codec450 := by
+  unfold divide_Stack_Z divide_Stack_Codec450; simp only [List.append_assoc]
+  exact wires_app_sub (Finset.Subset.refl _) (wires_app_sub
+    (wires_ren_sub _ (wires_ren_sub _ wires_firstPack380Tail_Z))
+    (wires_app_sub (wires_ren_sub _ wires_entryFieldHosted_Z) (Finset.Subset.refl _)))
+
+theorem wires_multiply_Stack_Z_raw (k : Nat) :
+    wires (multiply_Stack_Z_raw k) ⊆ wires (multiply_Stack_Codec450_raw k) := by
+  unfold multiply_Stack_Z_raw multiply_Stack_Codec450_raw; simp only [List.append_assoc]
+  exact wires_app_sub (Finset.Subset.refl _) (wires_app_sub (Finset.Subset.refl _)
+    (wires_app_sub (wires_ren_sub _ wires_exitFieldHosted_Z)
+      (wires_app_sub (wires_ren_sub _ (wires_ren_sub _ wires_firstUnpack380Head_Z)) (Finset.Subset.refl _))))
+
+theorem wires_divRaw_Z : wires divRaw_Z ⊆ wires divRawCodec450 := by
+  unfold divRaw_Z divRawCodec450 divHead_Z divHeadCodec450 N1Skel.divHeadOf
+  simp only [renameProgram_app_z, List.append_assoc]
+  exact wires_app_sub (Finset.Subset.refl _) (wires_app_sub (Finset.Subset.refl _)
+    (wires_app_sub (wires_ren_sub _ wires_firstPack380Tail_Z)
+      (wires_app_sub wires_entryFieldHosted_Z (Finset.Subset.refl _))))
+
+theorem wires_mulRaw_Z (k : Nat) : wires (mulRaw_Z k) ⊆ wires (mulRawCodec450 k) := by
+  unfold mulRaw_Z mulRawCodec450
+  simp only [renameProgram_app_z, List.append_assoc]
+  exact wires_app_sub (Finset.Subset.refl _) (wires_app_sub (Finset.Subset.refl _)
+    (wires_app_sub (Finset.Subset.refl _) (wires_app_sub wires_exitFieldHosted_Z
+      (wires_app_sub (wires_ren_sub _ wires_firstUnpack380Head_Z) (Finset.Subset.refl _)))))
+
+theorem div_pieceOK_Z : PieceOK W4_Q1518_SquareB.holes68 UG divide_Stack_Z :=
+  pieceOK_of_wires_sub wires_divide_Stack_Z div_pieceOK_Codec450
+
+theorem mul_pieceOK_Z (k : Nat) : PieceOK W4_Q1518_SquareB.holes68 UG (multiply_Stack_Z_raw k) :=
+  pieceOK_of_wires_sub (wires_multiply_Stack_Z_raw k) (mul_pieceOK_Codec450 k)
+
+theorem divSites_Z : wires divRaw_Z ⊆ StairSemanticFinal.callerDomain :=
+  wires_divRaw_Z.trans divSites_Codec450
+
+theorem mulSites_Z (k : Nat) : wires (mulRaw_Z k) ⊆ StairSemanticFinal.callerDomain :=
+  (wires_mulRaw_Z k).trans (mulSites_Codec450 k)
+
+theorem div_physical_Z : GatePhysical divide_Stack_Z := by
+  have hold := div_physical_Codec450
+  have hds := divSites_Codec450
+  have hb := bodies_Z_physical
+  unfold divRawCodec450 divHeadCodec450 N1Skel.divHeadOf at hds
+  have hdom_fp : wires (renameProgram phaseHost firstPack380Tail) ⊆ StairSemanticFinal.callerDomain := fun q hq => by
+    apply hds
+    simp only [renameProgram_app_z, List.append_assoc, wires_append, Finset.mem_union]
+    exact Or.inr (Or.inr (Or.inl hq))
+  have hdom_ef : wires entryFieldHosted_Codec450 ⊆ StairSemanticFinal.callerDomain := fun q hq => by
+    apply hds
+    simp only [renameProgram_app_z, List.append_assoc, wires_append, Finset.mem_union]
+    exact Or.inr (Or.inr (Or.inr (Or.inl hq)))
+  have h_p380 : GatePhysical firstPack380Tail → GatePhysical firstPack380Tail_Z := fun h => by
+    unfold firstPack380Tail at h; unfold firstPack380Tail_Z
+    simp only [List.append_assoc, gatePhysical_append] at h ⊢
+    exact ⟨h.1, gatePhysical_rename _ StairPhysicalV3.phaseRelabel_injective _ hb.1⟩
+  have h_c380 : GatePhysical cutRow380Div_S → GatePhysical cutRow380Div_Z := fun h => by
+    unfold cutRow380Div_S at h; unfold cutRow380Div_Z
+    simp only [List.append_assoc, gatePhysical_append] at h ⊢
+    exact ⟨hb.2.1, h.2.1, h.2.2.1, h.2.2.2.1, hb.2.2.1, h.2.2.2.2.2⟩
+  have h_c410 : GatePhysical cutRow410Div_PC → GatePhysical cutRow410Div_Z := fun h => by
+    unfold cutRow410Div_PC at h; unfold cutRow410Div_Z
+    simp only [List.append_assoc, gatePhysical_append] at h ⊢
+    exact ⟨hb.2.2.2.1, h.2.1, h.2.2.1, hb.2.2.2.2.1, h.2.2.2.2⟩
+  have h_nd450 : GatePhysical newDiv450Core → GatePhysical newDiv450Core_Z := fun h => by
+    unfold newDiv450Core at h; unfold newDiv450Core_Z
+    simp only [List.append_assoc, gatePhysical_append] at h ⊢
+    exact ⟨h.1, h.2.1, hb.2.2.2.2.2.2.1⟩
+  have h_as450 : GatePhysical archiveSeg450Ext24Div_Codec450 → GatePhysical archiveSeg450Ext24Div_Z := fun h => by
+    unfold archiveSeg450Ext24Div_Codec450 at h; unfold archiveSeg450Ext24Div_Z
+    simp only [List.append_assoc, gatePhysical_append] at h ⊢
+    exact ⟨hb.2.2.2.2.2.1, h.2.1, h_nd450 h.2.2.1, h.2.2.2⟩
+  have h_etp : GatePhysical entryTailPrefix_Codec450 → GatePhysical entryTailPrefix_Z := fun h => by
+    unfold entryTailPrefix_Codec450 archiveRow450Ext24Div_Codec450 at h
+    unfold entryTailPrefix_Z archiveRow450Ext24Div_Z
+    simp only [List.append_assoc, gatePhysical_append] at h ⊢
+    exact ⟨h.1, h_c380 h.2.1, h_c410 h.2.2.1, h_as450 h.2.2.2.1, h.2.2.2.2⟩
+  have h_ef : GatePhysical entryFieldHosted_Codec450 → GatePhysical entryFieldHosted_Z := fun h => by
+    unfold entryFieldHosted_Codec450 at h; unfold entryFieldHosted_Z
+    simp only [List.append_assoc, gatePhysical_append] at h ⊢
+    refine ⟨gatePhysical_fieldRename_cong h.1 (fun h1 => by
+      simp only [List.append_assoc, gatePhysical_append] at h1 ⊢
+      exact ⟨h1.1, h1.2.1, gatePhysical_ren_cong (Equiv.injective _) h1.2.2 h_etp⟩), h.2⟩
+  unfold divide_Stack_Codec450 at hold; unfold divide_Stack_Z
+  simp only [List.append_assoc, gatePhysical_append] at hold ⊢
+  exact ⟨hold.1,
+    gatePhysical_phasePlace_cong hold.2.1 wires_firstPack380Tail_Z hdom_fp h_p380,
+    gatePhysical_kernelPlace_cong hold.2.2.1 wires_entryFieldHosted_Z hdom_ef h_ef,
+    hold.2.2.2⟩
+
+theorem mul_physical_Z (k : Nat) : GatePhysical (multiply_Stack_Z_raw k) := by
+  have hold := mul_physical_Codec450 k
+  have hms := mulSites_Codec450 k
+  have hb := bodies_Z_physical
+  unfold mulRawCodec450 at hms
+  have hdom_ef : wires exitFieldHosted_Codec450 ⊆ StairSemanticFinal.callerDomain := fun q hq => by
+    apply hms
+    simp only [renameProgram_app_z, List.append_assoc, wires_append, Finset.mem_union]
+    exact Or.inr (Or.inr (Or.inr (Or.inl hq)))
+  have hdom_fu : wires (renameProgram phaseHost firstUnpack380Head_S) ⊆ StairSemanticFinal.callerDomain := fun q hq => by
+    apply hms
+    simp only [renameProgram_app_z, List.append_assoc, wires_append, Finset.mem_union]
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hq))))
+  have h_nm450 : GatePhysical newMul450Core → GatePhysical newMul450Core_Z := fun h => by
+    unfold newMul450Core at h; unfold newMul450Core_Z
+    simp only [List.append_assoc, gatePhysical_append] at h ⊢
+    exact ⟨hb.2.2.2.2.2.2.2, h.2⟩
+  have h_as450 : GatePhysical archiveSeg450Ext24Mul_Codec450 → GatePhysical archiveSeg450Ext24Mul_Z := fun h => by
+    unfold archiveSeg450Ext24Mul_Codec450 at h; unfold archiveSeg450Ext24Mul_Z
+    simp only [List.append_assoc, gatePhysical_append] at h ⊢
+    exact ⟨h_nm450 h.1, h.2.1, hb.2.2.2.2.1⟩
+  have h_c410 : GatePhysical cutRow410Mul_PC → GatePhysical cutRow410Mul_Z := fun h => by
+    unfold cutRow410Mul_PC at h; unfold cutRow410Mul_Z
+    simp only [List.append_assoc, gatePhysical_append] at h ⊢
+    exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, hb.2.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2.1, hb.2.2.1⟩
+  have h_c380 : GatePhysical cutRow380Mul_S → GatePhysical cutRow380Mul_Z := fun h => by
+    unfold cutRow380Mul_S at h; unfold cutRow380Mul_Z
+    simp only [List.append_assoc, gatePhysical_append] at h ⊢
+    exact ⟨h.1, hb.2.2.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, hb.1⟩
+  have h_ehs : GatePhysical exitHeadSuffix_Codec450 → GatePhysical exitHeadSuffix_Z := fun h => by
+    unfold exitHeadSuffix_Codec450 archiveRow450Ext24Mul_Codec450 at h
+    unfold exitHeadSuffix_Z archiveRow450Ext24Mul_Z
+    simp only [List.append_assoc, gatePhysical_append] at h ⊢
+    exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1,
+      h_as450 h.2.2.2.2.2.2.1, h_c410 h.2.2.2.2.2.2.2.1, h_c380 h.2.2.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.2.2⟩
+  have h_ef : GatePhysical exitFieldHosted_Codec450 → GatePhysical exitFieldHosted_Z := fun h => by
+    unfold exitFieldHosted_Codec450 at h; unfold exitFieldHosted_Z
+    simp only [List.append_assoc, gatePhysical_append] at h ⊢
+    refine ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1,
+      gatePhysical_fieldRename_cong h.2.2.2.2.2.2 (fun h1 => by
+        simp only [List.append_assoc, gatePhysical_append] at h1 ⊢
+        exact ⟨gatePhysical_ren_cong (Equiv.injective _) h1.1 h_ehs, h1.2⟩)⟩
+  have h_u380 : GatePhysical firstUnpack380Head_S → GatePhysical firstUnpack380Head_Z := fun h => by
+    unfold firstUnpack380Head_S at h; unfold firstUnpack380Head_Z
+    simp only [List.append_assoc, gatePhysical_append] at h ⊢
+    exact ⟨gatePhysical_rename _ StairPhysicalV3.phaseRelabel_injective _ hb.2.1, h.2⟩
+  unfold multiply_Stack_Codec450_raw at hold; unfold multiply_Stack_Z_raw
+  simp only [List.append_assoc, gatePhysical_append] at hold ⊢
+  exact ⟨hold.1, hold.2.1,
+    gatePhysical_kernelPlace_cong hold.2.2.1 wires_exitFieldHosted_Z hdom_ef h_ef,
+    gatePhysical_phasePlace_cong hold.2.2.2.1 wires_firstUnpack380Head_Z hdom_fu h_u380,
+    hold.2.2.2.2⟩
+
+private theorem ren_tm_s (f : Wire → Wire) (P : Program) :
+    toffoliCount (renameProgram f P) = toffoliCount P ∧
+    measurementCount (renameProgram f P) = measurementCount P ∧
+    Challenge.gateSlots (renameProgram f P) = Challenge.gateSlots P :=
+  ⟨(renameProgram_counts f P).1, (renameProgram_counts f P).2, Baselines.rename_gateSlots f P⟩
+
+private theorem fld_tm_s (P : Program) :
+    toffoliCount (StairSchedule.fieldRename P) = toffoliCount P ∧
+    measurementCount (StairSchedule.fieldRename P) = measurementCount P ∧
+    Challenge.gateSlots (StairSchedule.fieldRename P) = Challenge.gateSlots P := by
+  unfold StairSchedule.fieldRename StairSchedule.parityRename
+  exact ⟨(ren_tm_s _ _).1.trans (ren_tm_s _ P).1, (ren_tm_s _ _).2.1.trans (ren_tm_s _ P).2.1,
+    (ren_tm_s _ _).2.2.trans (ren_tm_s _ P).2.2⟩
+
+private def CountDelta (P Q : Program) (dT dM dS : Nat) : Prop :=
+  toffoliCount P + dT = toffoliCount Q ∧
+  measurementCount P + dM = measurementCount Q ∧
+  Challenge.gateSlots P + dS = Challenge.gateSlots Q
+
+private theorem CountDelta.refl (P : Program) : CountDelta P P 0 0 0 :=
+  ⟨Nat.add_zero _, Nat.add_zero _, Nat.add_zero _⟩
+
+private theorem CountDelta.app {A1 A2 B1 B2 : Program} {t1 m1 s1 t2 m2 s2 : Nat}
+    (hA : CountDelta A1 A2 t1 m1 s1) (hB : CountDelta B1 B2 t2 m2 s2) :
+    CountDelta (A1 ++ B1) (A2 ++ B2) (t1 + t2) (m1 + m2) (s1 + s2) := by
+  unfold CountDelta at hA hB ⊢
+  simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append]
+  exact ⟨by omega, by omega, by omega⟩
+
+private theorem CountDelta.ren (f : Wire → Wire) {A1 A2 : Program} {t m s : Nat}
+    (h : CountDelta A1 A2 t m s) : CountDelta (renameProgram f A1) (renameProgram f A2) t m s := by
+  unfold CountDelta at h ⊢
+  rw [(ren_tm_s f A1).1, (ren_tm_s f A2).1, (ren_tm_s f A1).2.1, (ren_tm_s f A2).2.1,
+      (ren_tm_s f A1).2.2, (ren_tm_s f A2).2.2]
+  exact h
+
+private theorem CountDelta.fld {A1 A2 : Program} {t m s : Nat}
+    (h : CountDelta A1 A2 t m s) : CountDelta (StairSchedule.fieldRename A1) (StairSchedule.fieldRename A2) t m s := by
+  unfold StairSchedule.fieldRename StairSchedule.parityRename
+  exact (h.ren _).ren _
+
+private theorem CountDelta.kp {A1 A2 : Program} {t m s : Nat}
+    (h : CountDelta A1 A2 t m s) : CountDelta (kernelPlace A1) (kernelPlace A2) t m s :=
+  h.ren _
+
+private theorem CountDelta.pp {A1 A2 : Program} {t m s : Nat}
+    (h : CountDelta A1 A2 t m s) : CountDelta (phasePlace A1) (phasePlace A2) t m s :=
+  (h.ren _).kp
+
+private theorem CountDelta.cast {A1 A2 : Program} {t1 m1 s1 t2 m2 s2 : Nat}
+    (h : CountDelta A1 A2 t1 m1 s1) (ht : t1 = t2) (hm : m1 = m2) (hs : s1 = s2) :
+    CountDelta A1 A2 t2 m2 s2 := by
+  subst ht; subst hm; subst hs; exact h
+
+private theorem CountDelta.elim {P Q : Program} {dT dM dS : Nat} (h : CountDelta P Q dT dM dS) :
+    toffoliCount P + dT = toffoliCount Q ∧
+    measurementCount P + dM = measurementCount Q ∧
+    Challenge.gateSlots P + dS = Challenge.gateSlots Q := h
+
+attribute [local irreducible] CountDelta
+
+theorem div_counts_Z_delta :
+    toffoliCount divide_Stack_Z + 38 = toffoliCount divide_Stack_Codec450 ∧
+    measurementCount divide_Stack_Z + 37 = measurementCount divide_Stack_Codec450 ∧
+    Challenge.gateSlots divide_Stack_Z + 289 = Challenge.gateSlots divide_Stack_Codec450 := by
+  apply CountDelta.elim
+  have hp380 : CountDelta pack380BodyG0_Z pack380BodyG0 6 6 57 := by unfold CountDelta; exact pack380BodyG0_Z_counts
+  have hu380 : CountDelta unpack380BodyG0_Z unpack380BodyG0_S 7 6 52 := by unfold CountDelta; exact unpack380BodyG0_Z_counts
+  have hp410 : CountDelta pack410BodyG0_Z pack410BodyG0 4 4 21 := by unfold CountDelta; exact pack410BodyG0_Z_counts
+  have hu410 : CountDelta unpack410BodyG0_Z unpack410BodyG0_S 4 4 21 := by unfold CountDelta; exact unpack410BodyG0_Z_counts
+  have hp425 : CountDelta pack425BodyG0_Z pack425BodyG0 6 6 47 := by unfold CountDelta; exact pack425BodyG0_Z_counts
+  have hu425 : CountDelta unpack425BodyG0_Z unpack425BodyG0 6 6 47 := by unfold CountDelta; exact unpack425BodyG0_Z_counts
+  have hp450 : CountDelta pack450BodyG0_Z pack450BodyG0 5 5 44 := by unfold CountDelta; exact pack450BodyG0_Z_counts
+  have h1 : CountDelta newDiv450Core_Z newDiv450Core 5 5 44 := by
+    unfold newDiv450Core_Z newDiv450Core; simp only [List.append_assoc]
+    exact ((CountDelta.refl _).app ((CountDelta.refl _).app hp450)).cast rfl rfl rfl
+  have h2 : CountDelta archiveSeg450Ext24Div_Z archiveSeg450Ext24Div_Codec450 11 11 91 := by
+    unfold archiveSeg450Ext24Div_Z archiveSeg450Ext24Div_Codec450; simp only [List.append_assoc]
+    exact (hu425.app ((CountDelta.refl _).app (h1.app (CountDelta.refl _)))).cast rfl rfl rfl
+  have h3 : CountDelta cutRow380Div_Z cutRow380Div_S 11 10 73 := by
+    unfold cutRow380Div_Z cutRow380Div_S; simp only [List.append_assoc]
+    exact (hu380.app ((CountDelta.refl _).app ((CountDelta.refl _).app
+      ((CountDelta.refl _).app (hp410.app (CountDelta.refl _)))))).cast rfl rfl rfl
+  have h4 : CountDelta cutRow410Div_Z cutRow410Div_PC 10 10 68 := by
+    unfold cutRow410Div_Z cutRow410Div_PC; simp only [List.append_assoc]
+    exact (hu410.app ((CountDelta.refl _).app ((CountDelta.refl _).app
+      (hp425.app (CountDelta.refl _))))).cast rfl rfl rfl
+  have h5 : CountDelta entryTailPrefix_Z entryTailPrefix_Codec450 32 31 232 := by
+    unfold entryTailPrefix_Z entryTailPrefix_Codec450 archiveRow450Ext24Div_Z archiveRow450Ext24Div_Codec450
+    simp only [List.append_assoc]
+    exact ((CountDelta.refl _).app (h3.app (h4.app (h2.app (CountDelta.refl _))))).cast rfl rfl rfl
+  have h6 : CountDelta entryFieldHosted_Z entryFieldHosted_Codec450 32 31 232 := by
+    unfold entryFieldHosted_Z entryFieldHosted_Codec450; simp only [List.append_assoc]
+    exact ((((CountDelta.refl _).app ((CountDelta.refl _).app (h5.ren _))).fld).app
+      (CountDelta.refl _)).cast rfl rfl rfl
+  have h7 : CountDelta firstPack380Tail_Z firstPack380Tail 6 6 57 := by
+    unfold firstPack380Tail_Z firstPack380Tail
+    exact ((CountDelta.refl _).app (hp380.ren _)).cast rfl rfl rfl
+  unfold divide_Stack_Z divide_Stack_Codec450; simp only [List.append_assoc]
+  exact ((CountDelta.refl _).app (h7.pp.app (h6.kp.app (CountDelta.refl _)))).cast rfl rfl rfl
+
+theorem mul_counts_Z_delta (k : Nat) :
+    toffoliCount (multiply_Stack_Z_raw k) + 38 = toffoliCount (multiply_Stack_Codec450_raw k) ∧
+    measurementCount (multiply_Stack_Z_raw k) + 37 = measurementCount (multiply_Stack_Codec450_raw k) ∧
+    Challenge.gateSlots (multiply_Stack_Z_raw k) + 289 = Challenge.gateSlots (multiply_Stack_Codec450_raw k) := by
+  apply CountDelta.elim
+  have hp380 : CountDelta pack380BodyG0_Z pack380BodyG0 6 6 57 := by unfold CountDelta; exact pack380BodyG0_Z_counts
+  have hu380 : CountDelta unpack380BodyG0_Z unpack380BodyG0_S 7 6 52 := by unfold CountDelta; exact unpack380BodyG0_Z_counts
+  have hp410 : CountDelta pack410BodyG0_Z pack410BodyG0 4 4 21 := by unfold CountDelta; exact pack410BodyG0_Z_counts
+  have hu410 : CountDelta unpack410BodyG0_Z unpack410BodyG0_S 4 4 21 := by unfold CountDelta; exact unpack410BodyG0_Z_counts
+  have hp425 : CountDelta pack425BodyG0_Z pack425BodyG0 6 6 47 := by unfold CountDelta; exact pack425BodyG0_Z_counts
+  have hu425 : CountDelta unpack425BodyG0_Z unpack425BodyG0 6 6 47 := by unfold CountDelta; exact unpack425BodyG0_Z_counts
+  have hu450 : CountDelta unpack450BodyG0_Z unpack450BodyG0 5 5 44 := by unfold CountDelta; exact unpack450BodyG0_Z_counts
+  have h1 : CountDelta newMul450Core_Z newMul450Core 5 5 44 := by
+    unfold newMul450Core_Z newMul450Core; simp only [List.append_assoc]
+    exact (hu450.app (CountDelta.refl _)).cast rfl rfl rfl
+  have h2 : CountDelta archiveSeg450Ext24Mul_Z archiveSeg450Ext24Mul_Codec450 11 11 91 := by
+    unfold archiveSeg450Ext24Mul_Z archiveSeg450Ext24Mul_Codec450; simp only [List.append_assoc]
+    exact (h1.app ((CountDelta.refl _).app hp425)).cast rfl rfl rfl
+  have h3 : CountDelta cutRow410Mul_Z cutRow410Mul_PC 10 10 68 := by
+    unfold cutRow410Mul_Z cutRow410Mul_PC; simp only [List.append_assoc]
+    exact ((CountDelta.refl _).app ((CountDelta.refl _).app ((CountDelta.refl _).app ((CountDelta.refl _).app
+      (hu425.app ((CountDelta.refl _).app ((CountDelta.refl _).app hp410))))))).cast rfl rfl rfl
+  have h4 : CountDelta cutRow380Mul_Z cutRow380Mul_S 10 10 78 := by
+    unfold cutRow380Mul_Z cutRow380Mul_S; simp only [List.append_assoc]
+    exact ((CountDelta.refl _).app (hu410.app ((CountDelta.refl _).app
+      ((CountDelta.refl _).app ((CountDelta.refl _).app hp380))))).cast rfl rfl rfl
+  have h5 : CountDelta exitHeadSuffix_Z exitHeadSuffix_Codec450 31 31 237 := by
+    unfold exitHeadSuffix_Z exitHeadSuffix_Codec450 archiveRow450Ext24Mul_Z archiveRow450Ext24Mul_Codec450
+    simp only [List.append_assoc]
+    exact ((CountDelta.refl _).app ((CountDelta.refl _).app ((CountDelta.refl _).app
+      ((CountDelta.refl _).app ((CountDelta.refl _).app ((CountDelta.refl _).app
+        (h2.app (h3.app (h4.app (CountDelta.refl _)))))))))).cast rfl rfl rfl
+  have h6 : CountDelta exitFieldHosted_Z exitFieldHosted_Codec450 31 31 237 := by
+    unfold exitFieldHosted_Z exitFieldHosted_Codec450; simp only [List.append_assoc]
+    exact ((CountDelta.refl _).app ((CountDelta.refl _).app ((CountDelta.refl _).app
+      ((CountDelta.refl _).app ((CountDelta.refl _).app ((CountDelta.refl _).app
+        (((h5.ren _).app (CountDelta.refl _)).fld))))))).cast rfl rfl rfl
+  have h7 : CountDelta firstUnpack380Head_Z firstUnpack380Head_S 7 6 52 := by
+    unfold firstUnpack380Head_Z firstUnpack380Head_S
+    exact ((hu380.ren _).app (CountDelta.refl _)).cast rfl rfl rfl
+  unfold multiply_Stack_Z_raw multiply_Stack_Codec450_raw; simp only [List.append_assoc]
+  exact ((CountDelta.refl _).app ((CountDelta.refl _).app (h6.kp.app (h7.pp.app (CountDelta.refl _))))).cast rfl rfl rfl
+
+theorem div_mul_counts_Z (k : Nat) :
+    toffoliCount divide_Stack_Z + toffoliCount (multiply_Stack_Z_raw k) ≤
+      toffoliCount StairPacket.WindowParityCaller.divideNC +
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19237 ∧
+    measurementCount divide_Stack_Z + measurementCount (multiply_Stack_Z_raw k) ≤
+      measurementCount StairPacket.WindowParityCaller.divideNC +
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22671 ∧
+    Challenge.gateSlots divide_Stack_Z + Challenge.gateSlots (multiply_Stack_Z_raw k) ≤
+      Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 15446033 := by
+  have hC := div_mul_counts_Codec450 k
+  have hD := div_counts_Z_delta
+  have hM := mul_counts_Z_delta k
+  exact ⟨by omega, by omega, by omega⟩
+
+theorem division_shape_Z :
+    FrontierEntry1591Callers.entry divRaw_Z layout = Stair44Splits.tick ++ divide_Stack_Z := by
+  change kernelPlace divRaw_Z = _
+  simp only [divRaw_Z, divHead_Z, N1Skel.divTailS, divide_Stack_Z,
+    kernelPlace, phasePlace, Six505.rename_append, List.append_assoc]
+  change phasePlace Stair44Kernel.firstR ++ _ = Stair44Splits.tick ++ _
+  rw [Stair44Splits.tick_eq]
+
+theorem multiply_eq_body_exit_Z (k : Nat) :
+    multiply_Stack_Z_raw k = mulBody_Z ++ exitX1518 k := by
+  unfold multiply_Stack_Z_raw mulBody_Z
+  simp only [List.append_assoc]
+
+theorem mulSplit_Z (k : Nat) :
+    FrontierEntry1591Callers.exit (mulRaw_Z k) layout =
+      Stair44Splits.tick ++ (mulBody_Z ++ Stair44PointMap.switchX (phasePlace (ParityXExitInverse23Kernel.x1N k))) := by
+  change kernelPlace (mulRaw_Z k) = _
+  simp only [mulRaw_Z, mulBody_Z, kernelPlace, phasePlace, Six505.rename_append, List.append_assoc]
+  change phasePlace Stair44Kernel.firstR ++ _ = Stair44Splits.tick ++ _
+  rw [Stair44Splits.tick_eq]
+  have hsw : Stair44PointMap.switchX (phasePlace (ParityXExitInverse23Kernel.x1N k)) =
+      phasePlace (renameProgram Stair44Kernel.rawX (ParityXExitInverse23Kernel.x1N k)) :=
+    (Stair44Splits.placeMove Stair44Kernel.rawX Stair44PointMap.duringX
+      (fun q => (Stair44Placement.maps q).2.1) _).symm
+  simp only [phasePlace, kernelPlace] at hsw
+  rw [hsw]
+
+theorem mulBody_avoids_omit24_Z :
+    ∀ q ∈ omit24Phys, q ∉ wires mulBody_Z := by
+  have hmul := mul_pieceOK_Z 0
+  rw [multiply_eq_body_exit_Z] at hmul
+  intro q hq hw
+  have hno := hmul.2 q (by rw [wires_append, Finset.mem_union]; exact Or.inl hw)
+  rw [N1Routed.omit24_fix_UG q hq] at hno
+  exact hno (List.mem_append_right _ hq)
+
+theorem multiply_Stack_Z_raw_split (k : Nat) :
+    multiply_Stack_Z_raw k = KCutStack.mulBeforeExit ++ KCutStack.tinyMulExit ++ mulAfterExit_Z k := by
+  simp only [multiply_Stack_Z_raw, walkFalse450Ext24F_S, mixedFalse450Ext24F_S, forwardSuffix450P_S, exitNew450F_S,
+    KCutStack.mulBeforeExit, KCutStack.tinyMulExit, mulAfterExit_Z,
+    phasePlace_app_z, renameProgram_app_z, List.flatten_append, List.flatten_cons, List.flatten_nil,
+    List.append_nil, List.append_assoc]
+
+theorem multiply_Stack_Z_cut_spec (k : Nat) :
+    ReadoutCut.CutM (multiply_Stack_Z k) (multiply_Stack_Z_raw k) 1 := by
+  rw [multiply_Stack_Z_raw_split k]
+  exact (((ReadoutCut.CutM.refl _).app (KCut.cutM_absorb KCutStack.okTinyMul)).app
+    (ReadoutCut.CutM.refl _)).cast (by omega)
+
+/-! ### C.4 Generic Semantic Combinators -/
+
+theorem runEq_mid_any (A P1 P2 B : Program) (m : List Bool) (s : State)
+    (hmid : ∀ mA mP, ∃ mP', run P1 mP (run A mA s) = run P2 mP' (run A mA s)) :
+    ∃ m', run (A ++ P1 ++ B) m s = run (A ++ P2 ++ B) m' s := by
+  let mA := m.take (measurementCount A)
+  let mR := m.drop (measurementCount A)
+  let mP := mR.take (measurementCount P1)
+  let mB := mR.drop (measurementCount P1)
+  obtain ⟨mP', hmP'⟩ := hmid mA mP
+  refine ⟨WindowFieldJourney.joinTapes A mA (WindowFieldJourney.joinTapes P2 mP' mB), ?_⟩
+  rw [List.append_assoc A P1 B, run_append A, run_append P1]
+  rw [List.append_assoc A P2 B, WindowFieldJourney.joined, WindowFieldJourney.joined, hmP']
+
+theorem runEq_rename_inj {f : Wire → Wire} (hf : Function.Injective f)
+    {P1 P2 : Program} {s : State} {m : List Bool}
+    (h : ∃ m', run P1 m (pullState f s) = run P2 m' (pullState f s)) :
+    ∃ m', run (renameProgram f P1) m s = run (renameProgram f P2) m' s := by
+  obtain ⟨m', hm'⟩ := h
+  refine ⟨m', ?_⟩
+  apply State.extensionality
+  · have h1 := congrArg State.phase (run_rename f hf P1 m s)
+    have h2 := congrArg State.phase (run_rename f hf P2 m' s)
+    dsimp only [pullState] at h1 h2 ⊢
+    exact h1.trans ((congrArg State.phase hm').trans h2.symm)
+  · funext w
+    by_cases hw : ∃ u, f u = w
+    · obtain ⟨u, rfl⟩ := hw
+      have h1 := congrFun (congrArg State.basis (run_rename f hf P1 m s)) u
+      have h2 := congrFun (congrArg State.basis (run_rename f hf P2 m' s)) u
+      dsimp only [pullState] at h1 h2 ⊢
+      exact h1.trans ((congrFun (congrArg State.basis hm') u).trans h2.symm)
+    · have hnot1 : w ∉ wires (renameProgram f P1) := by
+        rw [renameProgram_support, Finset.mem_image]; rintro ⟨u, _, hu⟩; exact hw ⟨u, hu⟩
+      have hnot2 : w ∉ wires (renameProgram f P2) := by
+        rw [renameProgram_support, Finset.mem_image]; rintro ⟨u, _, hu⟩; exact hw ⟨u, hu⟩
+      rw [run_preserves_outside _ m s w hnot1, run_preserves_outside _ m' s w hnot2]
+
+theorem runEq_liftF {P1 P2 : Program} {s : State} {m : List Bool}
+    (h : ∃ m', run P1 m (StairField2V3Seg.pullIn s) = run P2 m' (StairField2V3Seg.pullIn s)) :
+    ∃ m', run (StairField2V3Entry.liftF P1) m s = run (StairField2V3Entry.liftF P2) m' s := by
+  obtain ⟨m', hm'⟩ := h
+  refine ⟨m', ?_⟩
+  rw [StairField2V3Seg.liftF_run, StairField2V3Seg.liftF_run]
+  exact congrArg StairField2V3Seg.pullOut hm'
+
+theorem runEq_of_local_agree_ex {P1 P2 : Program} (hsub : wires P1 ⊆ wires P2)
+    {s1 s2 : State} {m : List Bool}
+    (hag : ∀ q ∈ wires P2, s1.basis q = s2.basis q)
+    (h : ∃ m', run P1 m s2 = run P2 m' s2) :
+    ∃ m', run P1 m s1 = run P2 m' s1 := by
+  obtain ⟨m', hm'⟩ := h
+  refine ⟨m', ?_⟩
+  have h1 := Arithmetic.run_local_increment P1 s1 s2 m (fun q hq => hag q (hsub hq))
+  have h2 := Arithmetic.run_local_increment P2 s1 s2 m' hag
+  apply State.extensionality
+  · have hp := h1.1
+    rw [hm'] at hp
+    have hph := hp.trans h2.1.symm
+    have hxor : ∀ a b c : Bool, (a ^^ c) = (b ^^ c) → a = b := by decide
+    have hxor2 : ∀ a b c d : Bool, (a ^^ c) = (b ^^ d) → c = d → a = b := by decide
+    have h1' : ((run P1 m s1).phase ^^ s1.phase) = ((run P2 m' s1).phase ^^ s1.phase) := by
+      have : ((run P2 m' s2).phase ^^ s2.phase) = ((run P2 m' s1).phase ^^ s1.phase) := h2.1.symm
+      exact hp.trans this
+    exact hxor _ _ _ h1'
+  · funext q
+    by_cases hq2 : q ∈ wires P2
+    · by_cases hq1 : q ∈ wires P1
+      · rw [h1.2 q hq1, hm', ← h2.2 q hq2]
+      · rw [run_preserves_outside P1 m s1 q hq1, hag q hq2,
+            ← run_preserves_outside P1 m s2 q hq1, hm', ← h2.2 q hq2]
+    · have hq1 : q ∉ wires P1 := fun h => hq2 (hsub h)
+      rw [run_preserves_outside P1 m s1 q hq1, run_preserves_outside P2 m' s1 q hq2]
+
+
+end PartC
+
+section PartD0
+
+/-! ## Part D.0: Universal `pack425`/`pack450` Reversibility & `SimAt` Helpers -/
+
+theorem pack_all_phys :
+    GatePhysical pack380BodyG0 ∧ GatePhysical pack410BodyG0 ∧
+    GatePhysical pack425BodyG0 ∧ GatePhysical pack450BodyG0 := by
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, p380, _, p410, _, p425, _⟩ :=
+    W4_Q1518_ShadowBridge.checkpoint_bodies_physical
+  have h := W4_Q1518_ShadowCodec450Core.newDiv450Core_phys
+  unfold newDiv450Core at h
+  rw [gatePhysical_append] at h
+  exact ⟨p380, p410, p425, h.2⟩
+
+theorem pack425_pack450_phys :
+    GatePhysical pack425BodyG0 ∧ GatePhysical pack450BodyG0 :=
+  ⟨pack_all_phys.2.2.1, pack_all_phys.2.2.2⟩
+
+private theorem regValue_bit_eq {ws : List Wire} {b1 b2 : BasisState}
+    (h : ECDSAAdd.regValue ws b1 = ECDSAAdd.regValue ws b2) :
+    ∀ i (hi : i < ws.length), b1 (ws[i]) = b2 (ws[i]) := by
+  induction ws with
+  | nil => intro i hi; cases hi
+  | cons w rest ih =>
+    intro i hi
+    change (if b1 w = true then 1 else 0) + 2 * ECDSAAdd.regValue rest b1 =
+           (if b2 w = true then 1 else 0) + 2 * ECDSAAdd.regValue rest b2 at h
+    have hmod : b1 w = b2 w ∧ ECDSAAdd.regValue rest b1 = ECDSAAdd.regValue rest b2 := by
+      cases hb1 : b1 w <;> cases hb2 : b2 w <;> simp only [hb1, hb2, ↓reduceIte, Bool.false_eq_true] at h ⊢
+      · exact ⟨trivial, by omega⟩
+      · omega
+      · omega
+      · exact ⟨trivial, by omega⟩
+    cases i with
+    | zero => exact hmod.1
+    | succ j => exact ih hmod.2 j (Nat.lt_of_succ_lt_succ hi)
+
+theorem restState380_eq_on_sites {u v : Nat} {σ : Bool} {b1 b2 : BasisState}
+    (h1 : RestState380 u v σ b1) (h2 : RestState380 u v σ b2) :
+    ∀ q ∈ sites380All, q ≠ letter380F → b1 q = b2 q := by
+  intro q hq hne
+  unfold sites380All at hq
+  simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hq
+  rcases hq with ((((rfl | rfl | rfl | rfl) | hS) | hD) | hC) | hA
+  · exact absurd rfl hne
+  · exact h1.hF3.trans h2.hF3.symm
+  · exact h1.hF4.trans h2.hF4.symm
+  · exact h1.hFN.trans h2.hFN.symm
+  · simp only [W4_ShadowCodec.reg, List.mem_map, List.mem_range] at hS
+    obtain ⟨i, hi, rfl⟩ := hS
+    by_cases hi130 : i < 130
+    · have hb := regValue_bit_eq (h1.hS.trans h2.hS.symm) i (by simp [StairCodec.reg, hi130])
+      simpa only [StairCodec.reg, List.getElem_map, List.getElem_range] using hb
+    · by_cases hi131 : i = 130
+      · subst hi131; exact h1.hSign.trans h2.hSign.symm
+      · have : i = 131 := by omega
+        subst this; exact h1.hS131.trans h2.hS131.symm
+  · exact (h1.hD0 q hD).trans (h2.hD0 q hD).symm
+  · exact (h1.hC0 q hC).trans (h2.hC0 q hC).symm
+  · simp only [W4_ShadowCodec.reg, List.mem_map, List.mem_range] at hA
+    obtain ⟨i, hi, rfl⟩ := hA
+    have hb := regValue_bit_eq (h1.hA.trans h2.hA.symm) i (by simp [StairCodec.reg, hi])
+    simpa only [StairCodec.reg, List.getElem_map, List.getElem_range] using hb
+
+theorem restState410_eq_on_sites {u v : Nat} {σ : Bool} {b1 b2 : BasisState}
+    (h1 : RestState410 u v σ b1) (h2 : RestState410 u v σ b2) :
+    ∀ q ∈ sites410All, q ≠ letter410F → b1 q = b2 q := by
+  intro q hq hne
+  unfold sites410All at hq
+  simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hq
+  rcases hq with ((((rfl | rfl | rfl | rfl) | hS) | hD) | hC) | hA
+  · exact absurd rfl hne
+  · exact h1.hF3.trans h2.hF3.symm
+  · exact h1.hF4.trans h2.hF4.symm
+  · exact h1.hFN.trans h2.hFN.symm
+  · simp only [W4_ShadowCodec.reg, List.mem_map, List.mem_range] at hS
+    obtain ⟨i, hi, rfl⟩ := hS
+    by_cases hi100 : i < 100
+    · have hb := regValue_bit_eq (h1.hS.trans h2.hS.symm) i (by simp [StairCodec.reg, hi100])
+      simpa only [StairCodec.reg, List.getElem_map, List.getElem_range] using hb
+    · by_cases hi101 : i = 100
+      · subst hi101; exact h1.hSign.trans h2.hSign.symm
+      · have : i = 101 := by omega
+        subst this; exact h1.hS101.trans h2.hS101.symm
+  · exact (h1.hD0 q hD).trans (h2.hD0 q hD).symm
+  · exact (h1.hC0 q hC).trans (h2.hC0 q hC).symm
+  · simp only [W4_ShadowCodec.reg, List.mem_map, List.mem_range] at hA
+    obtain ⟨i, hi, rfl⟩ := hA
+    have hb := regValue_bit_eq (h1.hA.trans h2.hA.symm) i (by simp [StairCodec.reg, hi])
+    simpa only [StairCodec.reg, List.getElem_map, List.getElem_range] using hb
+
+attribute [local irreducible] ECDSAAdd.run pack380BodyG0 unpack380BodyG0 pack380BodyG0_Z
+  pack410BodyG0 unpack410BodyG0 pack410BodyG0_Z in
+theorem pack380_Z_of_rest_out (u v : Nat) (σ : Bool) (h : SkywalkAny 132 73 u v σ)
+    (s_pre s_out : State)
+    (hrun : ∀ mP, run pack380BodyG0 mP s_pre = s_out)
+    (hrest : RestState380 u v σ s_out.basis) (mP : List Bool) :
+    ∃ mP', run pack380BodyG0_Z mP s_pre = run pack380BodyG0 mP' s_pre := by
+  obtain ⟨s_canon, hs_canon⟩ : ∃ z, run unpack380BodyG0 [] s_out = z := ⟨_, rfl⟩
+  have hunp := W4_Q1518_ShadowSpec.unpack380BodyG0_spec u v σ h s_out [] hrest
+  dsimp only at hunp
+  rw [hs_canon] at hunp
+  have hcanon_run : ∀ t, run pack380BodyG0 t s_canon = s_out := by
+    intro t
+    have hpk := W4_Q1518_ShadowSpec.pack380BodyG0_spec u v σ h s_canon t hunp.2.1 hunp.2.2.1
+    dsimp only at hpk
+    apply State.extensionality _ _ (hpk.1.trans hunp.1)
+    funext q
+    by_cases hlet : q = letter380F
+    · subst hlet
+      rw [run_preserves_outside pack380BodyG0 t s_canon letter380F W4_Q1518_Rejoin380.letter380F_avoid.1,
+          ← hs_canon, run_preserves_outside unpack380BodyG0 [] s_out letter380F W4_Q1518_Rejoin380.letter380F_avoid.2]
+    · by_cases hq : q ∈ sites380All
+      · exact restState380_eq_on_sites hpk.2.1 hrest q hq hlet
+      · exact (hpk.2.2 q hq).trans (hunp.2.2.2 q hq)
+  have heq : s_pre = s_canon :=
+    N1SeamACodec.run_forall_tape_inj pack380BodyG0 pack_all_phys.1 s_pre s_canon
+      (fun t => (hrun t).trans (hcanon_run t).symm)
+  rw [heq]
+  exact pack380BodyG0_Z_eq u v σ h s_canon mP hunp.2.1 hunp.2.2.1
+
+theorem pack380_Z_of_prefix_rest_out (Pre : Program) (u v : Nat) (σ : Bool)
+    (h : SkywalkAny 132 73 u v σ) (s_in s_out : State)
+    (hrun : ∀ m, run (Pre ++ pack380BodyG0) m s_in = s_out)
+    (hrest : RestState380 u v σ s_out.basis) (m : List Bool) :
+    ∃ m', run (Pre ++ pack380BodyG0_Z) m s_in = run (Pre ++ pack380BodyG0) m' s_in := by
+  let mPre := m.take (measurementCount Pre)
+  let mP := m.drop (measurementCount Pre)
+  have hsuf : ∀ t, run pack380BodyG0 t (run Pre mPre s_in) = s_out :=
+    N1SeamAMul.run_suffix_all Pre pack380BodyG0 s_in s_out hrun mPre
+  obtain ⟨mP', hmP'⟩ := pack380_Z_of_rest_out u v σ h (run Pre mPre s_in) s_out hsuf hrest mP
+  refine ⟨WindowFieldJourney.joinTapes Pre mPre mP', ?_⟩
+  rw [run_append Pre pack380BodyG0_Z, WindowFieldJourney.joined, hmP']
+
+attribute [local irreducible] ECDSAAdd.run pack380BodyG0 unpack380BodyG0 pack380BodyG0_Z
+  pack410BodyG0 unpack410BodyG0 pack410BodyG0_Z in
+theorem pack410_Z_of_rest_out (u v : Nat) (σ : Bool) (h : SkywalkAny 102 58 u v σ)
+    (s_pre s_out : State)
+    (hrun : ∀ mP, run pack410BodyG0 mP s_pre = s_out)
+    (hrest : RestState410 u v σ s_out.basis) (mP : List Bool) :
+    ∃ mP', run pack410BodyG0_Z mP s_pre = run pack410BodyG0 mP' s_pre := by
+  obtain ⟨s_canon, hs_canon⟩ : ∃ z, run unpack410BodyG0 [] s_out = z := ⟨_, rfl⟩
+  have hunp := W4_Q1518_ShadowSpec.unpack410BodyG0_spec u v σ h s_out [] hrest
+  dsimp only at hunp
+  rw [hs_canon] at hunp
+  have hcanon_run : ∀ t, run pack410BodyG0 t s_canon = s_out := by
+    intro t
+    have hpk := W4_Q1518_ShadowSpec.pack410BodyG0_spec u v σ h s_canon t hunp.2.1 hunp.2.2.1
+    dsimp only at hpk
+    apply State.extensionality _ _ (hpk.1.trans hunp.1)
+    funext q
+    by_cases hlet : q = letter410F
+    · subst hlet
+      rw [run_preserves_outside pack410BodyG0 t s_canon letter410F W4_Q1518_Rejoin380.letter410F_avoid.1,
+          ← hs_canon, run_preserves_outside unpack410BodyG0 [] s_out letter410F W4_Q1518_Rejoin380.letter410F_avoid.2]
+    · by_cases hq : q ∈ sites410All
+      · exact restState410_eq_on_sites hpk.2.1 hrest q hq hlet
+      · exact (hpk.2.2 q hq).trans (hunp.2.2.2 q hq)
+  have heq : s_pre = s_canon :=
+    N1SeamACodec.run_forall_tape_inj pack410BodyG0 pack_all_phys.2.1 s_pre s_canon
+      (fun t => (hrun t).trans (hcanon_run t).symm)
+  rw [heq]
+  exact pack410BodyG0_Z_eq u v σ h s_canon mP hunp.2.1 hunp.2.2.1
+
+theorem pack410_Z_of_prefix_rest_out (Pre : Program) (u v : Nat) (σ : Bool)
+    (h : SkywalkAny 102 58 u v σ) (s_in s_out : State)
+    (hrun : ∀ m, run (Pre ++ pack410BodyG0) m s_in = s_out)
+    (hrest : RestState410 u v σ s_out.basis) (m : List Bool) :
+    ∃ m', run (Pre ++ pack410BodyG0_Z) m s_in = run (Pre ++ pack410BodyG0) m' s_in := by
+  let mPre := m.take (measurementCount Pre)
+  let mP := m.drop (measurementCount Pre)
+  have hsuf : ∀ t, run pack410BodyG0 t (run Pre mPre s_in) = s_out :=
+    N1SeamAMul.run_suffix_all Pre pack410BodyG0 s_in s_out hrun mPre
+  obtain ⟨mP', hmP'⟩ := pack410_Z_of_rest_out u v σ h (run Pre mPre s_in) s_out hsuf hrest mP
+  refine ⟨WindowFieldJourney.joinTapes Pre mPre mP', ?_⟩
+  rw [run_append Pre pack410BodyG0_Z, WindowFieldJourney.joined, hmP']
+
+theorem restState450_eq_on_sites {u v : Nat} {σ : Bool} {b1 b2 : BasisState}
+    (h1 : RestState450 u v σ b1) (h2 : RestState450 u v σ b2) :
+    ∀ q ∈ sites450BodyG0, b1 q = b2 q := by
+  intro q hq
+  unfold sites450BodyG0 at hq
+  simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hq
+  rcases hq with ((((rfl | rfl | rfl) | hS) | hD) | hC) | hA
+  · exact h1.hF3.trans h2.hF3.symm
+  · exact h1.hF4.trans h2.hF4.symm
+  · exact h1.hFN.trans h2.hFN.symm
+  · simp only [W4_ShadowCodec.reg, List.mem_map, List.mem_range] at hS
+    obtain ⟨i, hi, rfl⟩ := hS
+    by_cases hi60 : i < 60
+    · have hb := regValue_bit_eq (h1.hS.trans h2.hS.symm) i (by simp [StairCodec.reg, hi60])
+      simp only [StairCodec.reg, List.getElem_map, List.getElem_range] at hb
+      have hSe : codecLayout450.S = layout450Q1518.S := by rw [codecLayout450.eq_def]
+      rw [hSe] at hb; exact hb
+    · by_cases hi61 : i = 60
+      · subst hi61; exact h1.hSign.trans h2.hSign.symm
+      · have : i = 61 := by omega
+        subst this; exact h1.hS61.trans h2.hS61.symm
+  · exact (h1.hD0 q hD).trans (h2.hD0 q hD).symm
+  · exact (h1.hC0 q hC).trans (h2.hC0 q hC).symm
+  · simp only [W4_ShadowCodec.reg, List.mem_map, List.mem_range] at hA
+    obtain ⟨i, hi, rfl⟩ := hA
+    have hb := regValue_bit_eq (h1.hA.trans h2.hA.symm) i (by simp [StairCodec.reg, hi])
+    simp only [StairCodec.reg, List.getElem_map, List.getElem_range] at hb
+    have hAe : codecLayout450.A = layout450Q1518.A := by rw [codecLayout450.eq_def]
+    rw [hAe] at hb; exact hb
+
+attribute [local irreducible] ECDSAAdd.run pack425BodyG0 unpack425BodyG0 pack425BodyG0_Z
+  pack450BodyG0 unpack450BodyG0 pack450BodyG0_Z in
+theorem pack425_Z_of_rest_out (u v : Nat) (σ : Bool) (h : SkywalkAny 87 51 u v σ)
+    (s_pre s_out : State)
+    (hrun : ∀ mP, run pack425BodyG0 mP s_pre = s_out)
+    (hrest : RestState425 u v σ s_out.basis) (mP : List Bool) :
+    ∃ mP', run pack425BodyG0_Z mP s_pre = run pack425BodyG0 mP' s_pre := by
+  obtain ⟨s_canon, hs_canon⟩ : ∃ z, run unpack425BodyG0 [] s_out = z := ⟨_, rfl⟩
+  have hunp := N1SeamACodec.unpack425BodyG0_spec u v σ h s_out [] hrest
+  dsimp only at hunp
+  rw [hs_canon] at hunp
+  have hcanon_run : ∀ t, run pack425BodyG0 t s_canon = s_out := by
+    intro t
+    have hpk := N1SeamACodec.pack425BodyG0_spec u v σ h s_canon t hunp.2.1 hunp.2.2.1
+    dsimp only at hpk
+    apply State.extensionality _ _ (hpk.1.trans hunp.1)
+    funext q
+    by_cases hq : q ∈ N1SeamACodec.sites425BodyG0
+    · exact N1SeamACodec.restState425_eq_on_sites hpk.2.1 hrest q hq
+    · exact (hpk.2.2 q hq).trans (hunp.2.2.2 q hq)
+  have heq : s_pre = s_canon :=
+    N1SeamACodec.run_forall_tape_inj pack425BodyG0 pack425_pack450_phys.1 s_pre s_canon
+      (fun t => (hrun t).trans (hcanon_run t).symm)
+  rw [heq]
+  exact pack425BodyG0_Z_eq u v σ h s_canon mP hunp.2.1 hunp.2.2.1
+
+theorem pack425_Z_of_prefix_rest_out (Pre : Program) (u v : Nat) (σ : Bool)
+    (h : SkywalkAny 87 51 u v σ) (s_in s_out : State)
+    (hrun : ∀ m, run (Pre ++ pack425BodyG0) m s_in = s_out)
+    (hrest : RestState425 u v σ s_out.basis) (m : List Bool) :
+    ∃ m', run (Pre ++ pack425BodyG0_Z) m s_in = run (Pre ++ pack425BodyG0) m' s_in := by
+  let mPre := m.take (measurementCount Pre)
+  let mP := m.drop (measurementCount Pre)
+  have hsuf : ∀ t, run pack425BodyG0 t (run Pre mPre s_in) = s_out :=
+    N1SeamAMul.run_suffix_all Pre pack425BodyG0 s_in s_out hrun mPre
+  obtain ⟨mP', hmP'⟩ := pack425_Z_of_rest_out u v σ h (run Pre mPre s_in) s_out hsuf hrest mP
+  refine ⟨WindowFieldJourney.joinTapes Pre mPre mP', ?_⟩
+  rw [run_append Pre pack425BodyG0_Z, WindowFieldJourney.joined, hmP']
+
+attribute [local irreducible] ECDSAAdd.run pack425BodyG0 unpack425BodyG0 pack425BodyG0_Z
+  pack450BodyG0 unpack450BodyG0 pack450BodyG0_Z in
+theorem pack450_Z_of_rest_out (u v : Nat) (σ : Bool) (h : SkywalkAny 62 39 u v σ)
+    (s_pre s_out : State)
+    (hrun : ∀ mP, run pack450BodyG0 mP s_pre = s_out)
+    (hrest : RestState450 u v σ s_out.basis) (mP : List Bool) :
+    ∃ mP', run pack450BodyG0_Z mP s_pre = run pack450BodyG0 mP' s_pre := by
+  obtain ⟨s_canon, hs_canon⟩ : ∃ z, run unpack450BodyG0 [] s_out = z := ⟨_, rfl⟩
+  have hunp := W4_Q1518_ShadowCodec450.unpack450BodyG0_spec u v σ h s_out [] hrest
+  dsimp only at hunp
+  rw [hs_canon] at hunp
+  have hcanon_run : ∀ t, run pack450BodyG0 t s_canon = s_out := by
+    intro t
+    have hpk := W4_Q1518_ShadowCodec450.pack450BodyG0_spec u v σ h s_canon t hunp.2.1 hunp.2.2.1
+    dsimp only at hpk
+    apply State.extensionality _ _ (hpk.1.trans hunp.1)
+    funext q
+    by_cases hq : q ∈ sites450BodyG0
+    · exact restState450_eq_on_sites hpk.2.1 hrest q hq
+    · exact (hpk.2.2 q hq).trans (hunp.2.2.2 q hq)
+  have heq : s_pre = s_canon :=
+    N1SeamACodec.run_forall_tape_inj pack450BodyG0 pack425_pack450_phys.2 s_pre s_canon
+      (fun t => (hrun t).trans (hcanon_run t).symm)
+  rw [heq]
+  exact pack450BodyG0_Z_eq u v σ h s_canon mP hunp.2.1 hunp.2.2.1
+
+theorem pack450_Z_of_prefix_rest_out (Pre : Program) (u v : Nat) (σ : Bool)
+    (h : SkywalkAny 62 39 u v σ) (s_in s_out : State)
+    (hrun : ∀ m, run (Pre ++ pack450BodyG0) m s_in = s_out)
+    (hrest : RestState450 u v σ s_out.basis) (m : List Bool) :
+    ∃ m', run (Pre ++ pack450BodyG0_Z) m s_in = run (Pre ++ pack450BodyG0) m' s_in := by
+  let mPre := m.take (measurementCount Pre)
+  let mP := m.drop (measurementCount Pre)
+  have hsuf : ∀ t, run pack450BodyG0 t (run Pre mPre s_in) = s_out :=
+    N1SeamAMul.run_suffix_all Pre pack450BodyG0 s_in s_out hrun mPre
+  obtain ⟨mP', hmP'⟩ := pack450_Z_of_rest_out u v σ h (run Pre mPre s_in) s_out hsuf hrest mP
+  refine ⟨WindowFieldJourney.joinTapes Pre mPre mP', ?_⟩
+  rw [run_append Pre pack450BodyG0_Z, WindowFieldJourney.joined, hmP']
+
+theorem simAt_of_ex {t : State} {P Q : Program}
+    (h : ∀ m, ∃ m', run P m t = run Q m' t) : N1KM.SimAt t P Q := by
+  intro m
+  obtain ⟨m1, hm1⟩ := h m
+  obtain ⟨m2, hlen, hrun⟩ := N1KM.exists_tape_len Q m1 t
+  exact ⟨m2, hlen, hm1.trans hrun⟩
+
+theorem simAt_trans_z {t : State} {P Q R : Program}
+    (h1 : N1KM.SimAt t P Q) (h2 : N1KM.SimAt t Q R) : N1KM.SimAt t P R := by
+  intro m
+  obtain ⟨m1, _, e1⟩ := h1 m
+  obtain ⟨m2, hlen, e2⟩ := h2 m1
+  exact ⟨m2, hlen, e1.trans e2⟩
+
+theorem simAt_row_z {t : State} {P Q : Program}
+    (h : ∀ m, ∃ m', run P m (N1KM.rowPull t) = run Q m' (N1KM.rowPull t)) :
+    N1KM.SimAt t (N1KM.rowP P) (N1KM.rowP Q) := by
+  apply simAt_of_ex
+  intro m
+  obtain ⟨m', hm'⟩ := h m
+  refine ⟨m', ?_⟩
+  have hP : N1KM.rowP P = StairField2V3Entry.liftF P := rfl
+  have hQ : N1KM.rowP Q = StairField2V3Entry.liftF Q := rfl
+  have hPull : N1KM.rowPull t = StairField2V3Seg.pullIn t :=
+    State.extensionality _ _ rfl (funext fun _ => rfl)
+  rw [hP, hQ, StairField2V3Seg.liftF_run, StairField2V3Seg.liftF_run, ← hPull, hm']
+
+
+end PartD0
+
+section PartDMul
+
+/-! ## Part D.1: Multiply Semantic Proof (`mulRunEq_Z`, 7 sites = `-38 T, -37 M`) -/
+
+def archiveSeg450Ext24Mul_Z_noRS : Program :=
+  newMul450Core_Z ++
+    renameProgram (rowSwapPerm24 87) (renameProgram TailB2.phiSeg87' postCore450Mul_noRS) ++
+    pack425BodyG0_Z
+
+def cutRow410Mul_Z_noRS : Program :=
+  (signErasePay (signPayUpTo 84) ++
+    oten87_24 83 true ++
+    hostedPacket24NoEp (hosts1518 87 false) (depth1518 87 false) 82 ++
+    signBracketPay (signPayUpToOpen 84 82)) ++
+    unpack425BodyG0_Z ++ move87To102Full ++ N1KM.core410To425R_noRS ++ pack410BodyG0_Z
+
+def cutRow380Mul_Z_noRS : Program :=
+  row380PacketsMul ++ unpack410BodyG0_Z ++ move102To132Full ++
+    N1KM.core380To410R_noRS ++ moveF3_380_out ++ pack380BodyG0_Z
+
+def S6_Z : Program := N1KM.rowP archiveSeg450Ext24Mul_Z_noRS
+def S7_Z : Program := N1KM.rowP cutRow410Mul_Z_noRS
+def S8_Z : Program := N1KM.rowP cutRow380Mul_Z_noRS
+def S9_Z : Program := renameProgram phaseHost firstUnpack380Head_Z
+
+def mulRawNoRS_Z (k : Nat) : Program :=
+  N1KM.frame N1KM.S0 N1KM.S1 N1KM.S2 N1KM.S3 N1KM.S4 N1KM.S5 S6_Z S7_Z S8_Z S9_Z k
+
+private theorem pullState_basis_z (f : Wire → Wire) (st : State) (q : Wire) :
+    (pullState f st).basis q = st.basis (f q) := rfl
+
+private theorem ren_app_m (f : Wire → Wire) (A B : Program) :
+    renameProgram f (A ++ B) = renameProgram f A ++ renameProgram f B := List.map_append
+
+private theorem fld_app_m (A B : Program) :
+    StairSchedule.fieldRename (A ++ B) = StairSchedule.fieldRename A ++ StairSchedule.fieldRename B := by
+  simp only [StairSchedule.fieldRename, StairSchedule.parityRename, renameProgram, List.map_append]
+
+/-! ### Step 1: `mulRaw_Z k` → `mulRawNoRS_Z k` (`N1KDd.Sim`) -/
+
+private theorem archiveSeg450Mul_Z_sim
+    (hUnl : N1KDd.Sim (renameProgram TailB2.phiSeg87' unleaveXE5_S)
+      (renameProgram TailB2.phiSeg87' (ccxToCxAt 168 false (ccxToCxAt 82 true Shadow20.MergeCut_h31.unleaveXE5_h31))))
+    (hE45R : N1KDd.Sim (renameProgram TailB2.phiSeg87' edge45P_newR_S.flatten)
+      (renameProgram TailB2.phiSeg87' Shadow20.MergeCut_h31.edge45P_h31.newR.flatten)) :
+    N1KDd.Sim archiveSeg450Ext24Mul_Z archiveSeg450Ext24Mul_Z_noRS := by
+  unfold archiveSeg450Ext24Mul_Z archiveSeg450Ext24Mul_Z_noRS postCore450Mul_S postCore450Mul_noRS
+  refine ((N1KDd.Sim.refl _).app ?_).app (N1KDd.Sim.refl _)
+  apply N1KDd.Sim.rename_inj _ (Equiv.injective _)
+  simp only [Six505.rename_append]
+  refine (((N1KDd.Sim.refl _).app hUnl).app ?_).app (N1KDd.Sim.refl _)
+  simp only [List.flatten_append, Six505.rename_append]
+  exact ((N1KDd.Sim.refl _).app hE45R).app (N1KDd.Sim.refl _)
+
+theorem mulRaw_Z_sim_noRS
+    (hUnl : N1KDd.Sim (renameProgram TailB2.phiSeg87' unleaveXE5_S)
+      (renameProgram TailB2.phiSeg87' (ccxToCxAt 168 false (ccxToCxAt 82 true Shadow20.MergeCut_h31.unleaveXE5_h31))))
+    (hE45R : N1KDd.Sim (renameProgram TailB2.phiSeg87' edge45P_newR_S.flatten)
+      (renameProgram TailB2.phiSeg87' Shadow20.MergeCut_h31.edge45P_h31.newR.flatten))
+    (k : Nat) :
+    N1KDd.Sim (mulRaw_Z k) (mulRawNoRS_Z k) := by
+  have hen : N1KDd.exitNew450F_noRS = N1KM.exitNew450F_noRS := by
+    unfold N1KDd.exitNew450F_noRS N1KM.exitNew450F_noRS; rfl
+  have hfs : N1KDd.forwardSuffix450P_noRS = N1KM.forwardSuffix450P_noRS := by
+    unfold N1KDd.forwardSuffix450P_noRS N1KM.forwardSuffix450P_noRS; rw [hen]
+  have hmix : N1KDd.mixedFalse450Ext24F_noRS = N1KM.mixedFalse450Ext24F_noRS := by
+    unfold N1KDd.mixedFalse450Ext24F_noRS N1KM.mixedFalse450Ext24F_noRS; rw [hfs]
+  have hS0 : N1KM.S0 = renameProgram phaseHost (N1KDd.walkFalse450Ext24F_noRS 54) := by
+    unfold N1KM.S0 N1KM.walkFalse450Ext24F_noRS N1KDd.walkFalse450Ext24F_noRS; rw [hmix]
+  have hc410 : N1KDd.core410To425R_noRS = N1KM.core410To425R_noRS := by
+    unfold N1KDd.core410To425R_noRS N1KM.core410To425R_noRS; rfl
+  have hc380 : N1KDd.core380To410R_noRS = N1KM.core380To410R_noRS := by
+    unfold N1KDd.core380To410R_noRS N1KM.core380To410R_noRS; rfl
+  have hframe : mulRawNoRS_Z k =
+      renameProgram phaseHost (Stair44Kernel.firstR ++ N1KDd.walkFalse450Ext24F_noRS 54 ++ Stair44Outer.forwardEnd) ++
+      (WindowFieldParity.setup ++ StairSchedule.hostedX ++
+        StairSchedule.fieldRename exitLowPrefix_Stack ++
+        setupOpen100 ++ StairSchedule.hostedX ++ WindowParityCaller.signWin ++
+        StairSchedule.fieldRename
+          (renameProgram Prefix1590.borrow
+            (reverseLastExt24_PC ++
+              cutRowHighMul_PC 22 12 490 500 98 2 ++
+              cutRowHighMul_PC 32 22 480 490 96 2 ++
+              cutRowHighMul_PC 47 32 465 480 93 3 ++
+              cutRowHighMul_PC 62 47 450 465 90 3 ++
+              (archivePacketsExt24R ++ archiveSeg450Ext24Mul_Z_noRS) ++
+              cutRow410Mul_Z_noRS ++
+              cutRow380Mul_Z_noRS ++
+              group75SignExt24 false) ++
+            FourScratchWindow.unprefix ++ firstPacketQ1518 false)) ++
+      renameProgram phaseHost (firstUnpack380Head_Z ++ walkTrue380R_Opt ++
+        renameProgram Stair44Kernel.rawX (ParityXExitInverse23Kernel.x1N k)) := by
+    unfold mulRawNoRS_Z N1KM.frame
+    rw [hS0]
+    unfold N1KM.S1 N1KM.S2 N1KM.S3 N1KM.S4 N1KM.S5 S6_Z S7_Z S8_Z S9_Z
+      N1KM.cA0 N1KM.cA1 N1KM.cA6 N1KM.cA9 N1KM.cA10 N1KM.win1 N1KM.rowP
+    simp only [exitLowPrefix_Stack, ren_app_m, fld_app_m, List.append_assoc]
+  rw [hframe]
+  unfold mulRaw_Z exitFieldHosted_Z exitHeadSuffix_Z archiveRow450Ext24Mul_Z
+  refine (N1KDd.Sim.app (N1KDd.Sim.rename_inj _ (Equiv.injective _)
+      (((N1KDd.Sim.refl _).app (N1KDd.walkFalse450Ext24F_S_sim 54)).app (N1KDd.Sim.refl _)))
+    ?_).app (N1KDd.Sim.rename_inj _ (Equiv.injective _)
+      (((N1KDd.Sim.refl _).app N1KDd.walkTrue380R_S_sim).app (N1KDd.Sim.refl _)))
+  refine (N1KDd.Sim.refl _).app (N1KDd.Sim.fieldRename
+    ((((N1KDd.Sim.rename_inj _ (Equiv.injective _) ?_).app (N1KDd.Sim.refl _)).app (N1KDd.Sim.refl _))))
+  refine (((((N1KDd.Sim.refl _).app ((N1KDd.Sim.refl _).app (archiveSeg450Mul_Z_sim hUnl hE45R))).app ?_).app ?_).app
+    (N1KDd.Sim.refl _))
+  · unfold cutRow410Mul_Z cutRow410Mul_Z_noRS; rw [← hc410]
+    exact ((N1KDd.Sim.refl _).app N1KDd.core410To425R_S_sim).app (N1KDd.Sim.refl _)
+  · unfold cutRow380Mul_Z cutRow380Mul_Z_noRS; rw [← hc380]
+    exact (((N1KDd.Sim.refl _).app N1KDd.core380To410R_S_sim).app (N1KDd.Sim.refl _)).app (N1KDd.Sim.refl _)
+
+/-! ### Step 2: Window 9 (`win9_Z`, M7: `unpack380BodyG0_Z`, `-7 T`) -/
+
+theorem win9_Z (k : Nat) : N1KM.WinOK k N1KM.VP9 S9_Z N1KM.V9 := by
+  intro o ho m
+  obtain ⟨u, v, σ, hsky, hrest⟩ := N1KM.sup9 k o ho m
+  apply simAt_of_ex
+  intro m9
+  unfold S9_Z N1KM.V9
+  apply runEq_rename_inj Rolling1588Lifetime.phaseHost.injective
+  have h1 : ∃ m1, run firstUnpack380Head_Z m9 (pullState phaseHost (run N1KM.VP9 m o)) =
+      run firstUnpack380Head_S m1 (pullState phaseHost (run N1KM.VP9 m o)) := by
+    unfold firstUnpack380Head_Z firstUnpack380Head_S
+    have hZ := runEq_mid_any [] (renameProgram phaseRelabel unpack380BodyG0_Z)
+      (renameProgram phaseRelabel unpack380BodyG0_S) phaseBReturn132Full m9
+      (pullState phaseHost (run N1KM.VP9 m o)) (fun _ mP => by
+        exact runEq_rename_inj StairPhysicalV3.phaseRelabel_injective
+          (unpack380BodyG0_Z_eq u v σ hsky _ mP hrest))
+    simpa only [List.nil_append] using hZ
+  obtain ⟨m1, hm1⟩ := h1
+  exact ⟨m1, hm1.trans (W4_N1_Total.run_firstUnpack380Head_S_eq u v σ hsky _ m1 hrest)⟩
+
+/-! ### Step 3: Window 8 (`win8_Z`, M5: `unpack410BodyG0_Z` `-4 T` + M6: `pack380BodyG0_Z` `-6 T`) -/
+
+private theorem cut380Pre_eq_from_pre8 (s : State) (h : N1KM.Pre8 s) (m : List Bool) :
+    ∃ m', run (row380PacketsMul ++ unpack410BodyG0_Z ++ move102To132Full ++
+        N1KM.core380To410R_noRS ++ moveF3_380_out) m s =
+      run (row380PacketsMul ++ unpack410BodyG0 ++ move102To132Full ++
+        renameProgram phiSeg132' core380To410R_Opt ++ moveF3_380_out) m' s := by
+  -- Step 8a (M5): `unpack410BodyG0_Z` -> `unpack410BodyG0_S`
+  have hS1 : ∃ m1,
+      run (row380PacketsMul ++ unpack410BodyG0_Z ++
+        (move102To132Full ++ N1KM.core380To410R_noRS ++ moveF3_380_out)) m s =
+      run (row380PacketsMul ++ unpack410BodyG0_S ++
+        (move102To132Full ++ N1KM.core380To410R_noRS ++ moveF3_380_out)) m1 s :=
+    runEq_mid_any row380PacketsMul unpack410BodyG0_Z unpack410BodyG0_S _ m s (fun m1 mP => by
+      obtain ⟨u, v, σ, hsky, hrest⟩ := h.rest m1
+      exact unpack410BodyG0_Z_eq u v σ hsky _ mP hrest)
+  obtain ⟨m1, hm1⟩ := hS1
+  -- Step 8b: `N1KM.cut380_eqFrom` prefix (`unpack410BodyG0_S` -> `unpack410BodyG0`, `core380To410R_noRS` -> `core380To410R_Opt`)
+  have hEq : N1KM.EqFrom s
+      (row380PacketsMul ++ unpack410BodyG0_S ++ move102To132Full ++ N1KM.core380To410R_noRS ++ moveF3_380_out)
+      (row380PacketsMul ++ unpack410BodyG0 ++ move102To132Full ++ renameProgram phiSeg132' core380To410R_Opt ++ moveF3_380_out) := by
+    rw [N1KM.core380R_split.1, N1KM.core380R_split.2]
+    refine N1KM.EqFrom.app_same ?_ _
+    refine N1KM.EqFrom.app (N1KM.EqFrom.app_same (N1KM.EqFrom.app (N1KM.EqFrom.refl _ _) N1KM.unpack410BodyG0_S_mc ?_) _) ?_ ?_
+    · intro mA mU
+      obtain ⟨u, v, σ, hsky, hrest⟩ := h.rest mA
+      exact W4_N1_Total.run_unpack410BodyG0_S_eq u v σ hsky _ mU hrest
+    · simp only [measurementCount_append, (renameProgram_counts _ _).2, N1KM.dropCtlW_mc]
+    · intro mA mE
+      rw [run_append (renameProgram phiSeg132' N1KM.head380R), run_append (renameProgram phiSeg132' N1KM.head380R)]
+      apply W4_N1_Total.run_enterInvP15E_e1_dropCtlW
+      rw [run_append (row380PacketsMul ++ unpack410BodyG0), run_append row380PacketsMul]
+      exact h.zero _ _ _ _
+  refine ⟨m1, ?_⟩
+  simp only [List.append_assoc] at hm1 ⊢
+  rw [hm1]
+  have h2 := hEq.2 m1
+  simp only [List.append_assoc] at h2
+  exact h2
+
+attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires ECDSAAdd.measurementCount renameProgram
+  StairField13V3.cut N1Mul.before21N1 W4_Q1518_Assembly.cutRow410Mul
+  W4_Q1518_Assembly.row410PacketsMul N1Mul.cut410WalkR W4_Q1518_Assembly.row380PacketsMul
+  N1Mul.uAfter380Walk N1Mul.open380 N1KM.VP8 N1KM.rowPull
+  unpack410BodyG0 unpack410BodyG0_S unpack410BodyG0_Z
+  pack380BodyG0 pack380BodyG0_Z move102To132Full moveF3_380_out
+  N1KM.core380To410R_noRS core380To410R_Opt core380To410R'
+  N1Mul.cut380WalkR cutRow380Mul_Z_noRS cutRow380Mul_Opt in
+theorem win8_Z (k : Nat) : N1KM.WinOK k N1KM.VP8 S8_Z N1KM.V8 := by
+  intro o ho m
+  have hsup8 := N1KM.sup8 k o ho m
+  obtain ⟨s, F, ag, hv⟩ := ho
+  obtain ⟨t1, m410, hvp8⟩ := ECDSAAdd.Entrant.N1KM.vp8_run_eq ⟨s, F, ag, hv⟩ m
+  obtain ⟨u21, r21, fit21, rel21⟩ := N1Mul.mulN1_cut21 N1Row450.row450N1_proved k F ag hv t1
+  obtain ⟨u0, pair0⟩ := N1Mul.opening24_pair k F ag []
+  obtain ⟨rb, hist⟩ := ExteriorEntryCut.history (W4_Opening450StockPair.old_opening_pair k F ag u0 pair0).labels
+  obtain ⟨raw0, stage0, matched0⟩ := W3_ContractsB3.multiplicationStockPackedWitness k F []
+  obtain ⟨a21, ha21⟩ : ∃ z, run N1Mul.before21N1 t1 o = z := ⟨_, rfl⟩
+  rw [ha21] at fit21 hvp8
+  have I : N1Walk380.TransferIn k F a21 r21 raw0 u21 [] := ⟨rb, hist, fit21, rel21, stage0, matched0⟩
+  have good := StockWalkEndpoints.bounds F.x F.x_pos F.x_lt
+  have norm := StockNativeCompare.normalized true F.x good
+  have hclear01 := W3_ContractsB3.stage45_clear01 F.x raw0 stage0
+  let mP := m410.take (measurementCount W4_Q1518_Assembly.row410PacketsMul)
+  let mW := m410.drop (measurementCount W4_Q1518_Assembly.row410PacketsMul)
+  have hpull : N1KM.rowPull (run N1KM.VP8 m o) =
+      run N1Mul.cut410WalkR mW (run W4_Q1518_Assembly.row410PacketsMul mP (StairField2V3Seg.pullIn a21)) := by
+    rw [ECDSAAdd.Entrant.N1KM.rowPull_eq_pullIn, hvp8, StairField2V3RecScratch.pullIn_liftF, N1Walk380.cutRow410_split, run_append]
+  have hp2 : ∀ (m1 : List Bool) (q : Wire), N1Walk380.classW2 q = true →
+      (run row380PacketsMul m1 (N1KM.rowPull (run N1KM.VP8 m o))).basis q =
+        (N1Mul.uAfter380Walk [] [] raw0).basis (StairPhysicalLayout.phaseRelabel q) := by
+    intro m1 q hq
+    rw [hpull]
+    exact N1Walk380.atP2Outlet W4_N1_Walk410Mul.walk410MulN1 N1Row410.row410StepSpec_proved
+      N1AfterP2.afterP2H ECDSAAdd.Entrant.N1KM.walk410ScratchN1 N1Walk380Act.bank77 ECDSAAdd.Entrant.N1KM.inletOwnN1 ECDSAAdd.Entrant.N1KM.raw410N1
+      k F a21 r21 raw0 u21 [] mP mW m1 I q hq
+  unfold S8_Z N1KM.V8
+  apply simAt_row_z
+  intro m8
+  obtain ⟨preZ, hpreZ⟩ : ∃ P, row380PacketsMul ++ unpack410BodyG0_Z ++ move102To132Full ++ N1KM.core380To410R_noRS ++ moveF3_380_out = P := ⟨_, rfl⟩
+  obtain ⟨preOpt, hpreOpt⟩ : ∃ P, row380PacketsMul ++ unpack410BodyG0 ++ move102To132Full ++ renameProgram phiSeg132' core380To410R_Opt ++ moveF3_380_out = P := ⟨_, rfl⟩
+  have hsplitZ : cutRow380Mul_Z_noRS = preZ ++ pack380BodyG0_Z := by
+    rw [← hpreZ]; unfold cutRow380Mul_Z_noRS; rfl
+  have hsplitOpt : cutRow380Mul_Opt = preOpt ++ pack380BodyG0 := by
+    rw [← hpreOpt]; unfold cutRow380Mul_Opt; rfl
+  rw [hsplitZ, hsplitOpt, run_append preZ]
+  obtain ⟨mPre', hmPre'⟩ := cut380Pre_eq_from_pre8 (N1KM.rowPull (run N1KM.VP8 m o)) hsup8 (m8.take (measurementCount preZ))
+  rw [hpreZ, hpreOpt] at hmPre'
+  rw [hmPre']
+  -- Now replace `pack380BodyG0_Z` -> `pack380BodyG0` on `run preOpt mPre' (rowPull (run VP8 m o))`!
+  obtain ⟨wPreOpt, hwPreOpt⟩ : ∃ P, unpack410BodyG0 ++ move102To132Full ++ renameProgram phiSeg132' core380To410R_Opt ++ moveF3_380_out = P := ⟨_, rfl⟩
+  obtain ⟨wPre, hwPre⟩ : ∃ P, unpack410BodyG0 ++ move102To132Full ++ renameProgram phiSeg132' core380To410R' ++ moveF3_380_out = P := ⟨_, rfl⟩
+  have hRelPre : Shadow20.MergeCut.Rel 14 wPreOpt wPre := by
+    rw [← hwPreOpt, ← hwPre]
+    exact N1Cuts404.Rel_cong_left
+      (N1Cuts404.Rel_cong_last (N1Cuts404.rel395_renameOn_op _ N1Cuts404.rel_core380R N1Cuts404.phi_core380R'))
+  have hpreOptSplit : preOpt = row380PacketsMul ++ wPreOpt := by
+    rw [← hpreOpt, ← hwPreOpt]; simp only [List.append_assoc]
+  have hwalkRSplit : N1Mul.cut380WalkR = wPre ++ pack380BodyG0 := by
+    rw [← hwPre]; unfold N1Mul.cut380WalkR; rfl
+  obtain ⟨mRow, hmRow⟩ : ∃ t, mPre'.take (measurementCount row380PacketsMul) = t := ⟨_, rfl⟩
+  obtain ⟨mWalk, hmWalk⟩ : ∃ t, mPre'.drop (measurementCount row380PacketsMul) = t := ⟨_, rfl⟩
+  obtain ⟨mPk, hmPk⟩ : ∃ t, m8.drop (measurementCount preZ) = t := ⟨_, rfl⟩
+  rw [hmPk]
+  obtain ⟨stRow, hstRow⟩ : ∃ z, run row380PacketsMul mRow (N1KM.rowPull (run N1KM.VP8 m o)) = z := ⟨_, rfl⟩
+  obtain ⟨stU, hstU⟩ : ∃ z, pullState StairPhysicalLayout.phaseRelabel (N1Mul.uAfter380Walk [] [] raw0) = z := ⟨_, rfl⟩
+  have hstPre : run preOpt mPre' (N1KM.rowPull (run N1KM.VP8 m o)) = run wPre mWalk stRow := by
+    rw [hpreOptSplit, run_append row380PacketsMul, hmRow, hmWalk, hstRow, hRelPre.run_eq]
+  have hAgreeWalk : ∀ q ∈ wires N1Mul.cut380WalkR, stRow.basis q = stU.basis q := fun q hq => by
+    rw [← hstRow, ← hstU, pullState_basis_z]
+    exact hp2 mRow q (N1Walk380.w2_classW2 q hq)
+  have hAgreePre : ∀ q ∈ wires wPre, stRow.basis q = stU.basis q := fun q hq =>
+    hAgreeWalk q (by rw [hwalkRSplit, wires_append, Finset.mem_union]; exact Or.inl hq)
+  have hAgreePk : ∀ q ∈ wires pack380BodyG0, (run wPre mWalk stRow).basis q = (run wPre mWalk stU).basis q := by
+    intro q hq
+    by_cases hw : q ∈ wires wPre
+    · exact (Arithmetic.run_local_increment wPre stRow stU mWalk hAgreePre).2 q hw
+    · rw [run_preserves_outside wPre mWalk stRow q hw, run_preserves_outside wPre mWalk stU q hw]
+      exact hAgreeWalk q (by rw [hwalkRSplit, wires_append, Finset.mem_union]; exact Or.inr hq)
+  -- Stock `cut380WalkR` on `stU` = `pullState phaseRelabel (open380 raw0)` (which satisfies `RestState380`)!
+  have hStockRun : ∀ mR, run (wPre ++ pack380BodyG0) mR stU =
+      pullState StairPhysicalLayout.phaseRelabel (N1Mul.open380 raw0) := by
+    intro mR
+    rw [← hwalkRSplit, ← hstU]
+    have hO := N1Walk380Act.walk380Mul_of_rejoin F.x good raw0 stage0 norm hclear01 [] [] mR
+    have hren := run_rename StairPhysicalLayout.phaseRelabel StairPhysicalV3.phaseRelabel_injective
+      N1Mul.cut380WalkR mR (N1Mul.uAfter380Walk [] [] raw0)
+    unfold N1Mul.open380
+    exact hren.symm.trans (congrArg (pullState StairPhysicalLayout.phaseRelabel) hO)
+  obtain ⟨u380, v380, σ380, hSky380, hRest380⟩ := ECDSAAdd.Entrant.N1KM.open380_rest380 F.x good raw0 stage0 norm
+  have hPkU : ∃ mPk', run pack380BodyG0_Z mPk (run wPre mWalk stU) =
+      run pack380BodyG0 mPk' (run wPre mWalk stU) :=
+    pack380_Z_of_rest_out u380 v380 σ380 hSky380 (run wPre mWalk stU)
+      (pullState StairPhysicalLayout.phaseRelabel (N1Mul.open380 raw0))
+      (N1SeamAMul.run_suffix_all wPre pack380BodyG0 stU _ hStockRun mWalk) hRest380 mPk
+  obtain ⟨mPk', hmPk'⟩ := runEq_of_local_agree_ex pack380BodyG0_Z_wires_sub hAgreePk hPkU
+  refine ⟨WindowFieldJourney.joinTapes preOpt mPre' mPk', ?_⟩
+  rw [WindowFieldJourney.joined, hstPre, hmPk']
+
+/-! ### Step 4: Window 7 (`win7_Z`, M3: `unpack425BodyG0_Z` `-6 T` + M4: `pack410BodyG0_Z` `-4 T`) -/
+
+private def M2_7_Z : Program :=
+  unpack425BodyG0_Z ++ move87To102Full ++ renameProgram phiSeg102' (Shadow7.exitRestoreP 425 true)
+
+private def B7_Z_noRS : Program :=
+  ECDSAAdd.Entrant.N1KM.B7_mid ++
+    renameProgram phiSeg102' (dropCtlW 425 (Shadow15End.EnterJ15E.enterInvP15E Shadow20.MixedWindow425.e3)) ++
+    pack410BodyG0_Z
+
+private def cutRow410Mul_Z_dropOnly : Program :=
+  ECDSAAdd.Entrant.N1KM.A7 ++ ECDSAAdd.Entrant.N1KM.E7 ++ ECDSAAdd.Entrant.N1KM.M1_7 ++
+    ECDSAAdd.Entrant.N1KM.xorInto7 WindowFieldCosts.signHost (signPayUpTo 84) ++
+    M2_7_Z ++ ECDSAAdd.Entrant.N1KM.D7 ++ B7_Z_noRS
+
+private def cutRow410Mul_Z_mid : Program :=
+  (row410PacketsMul ++ unpack425BodyG0 ++ move87To102Full ++
+    renameProgram phiSeg102' ECDSAAdd.Entrant.N1KM.preListR425.flatten) ++
+  renameProgram phiSeg102' (dropCtlW 425 (Shadow15End.EnterJ15E.enterInvP15E Shadow20.MixedWindow425.e3)) ++
+  pack410BodyG0_Z
+
+private theorem wires_M2_7_Z_sub : wires M2_7_Z ⊆ wires ECDSAAdd.Entrant.N1KM.M2_7 := by
+  unfold M2_7_Z ECDSAAdd.Entrant.N1KM.M2_7
+  intro q hq
+  simp only [wires_append, Finset.mem_union] at hq ⊢
+  rcases hq with (h1 | h2) | h3
+  · exact Or.inl (Or.inl (unpack425BodyG0_Z_wires_sub h1))
+  · exact Or.inl (Or.inr h2)
+  · exact Or.inr h3
+
+private theorem cutRow410Mul_Z_noRS_split :
+    cutRow410Mul_Z_noRS =
+      ECDSAAdd.Entrant.N1KM.A7 ++ ECDSAAdd.Entrant.N1KM.M1_7 ++
+        ECDSAAdd.Entrant.N1KM.xorInto7 WindowFieldCosts.signHost (signPayUpToOpen 84 82) ++
+        M2_7_Z ++ B7_Z_noRS := by
+  unfold cutRow410Mul_Z_noRS N1KM.core410To425R_noRS signBracketPay
+    ECDSAAdd.Entrant.N1KM.A7 ECDSAAdd.Entrant.N1KM.M1_7 M2_7_Z B7_Z_noRS ECDSAAdd.Entrant.N1KM.B7_mid
+  simp only [List.flatten_cons, List.flatten_nil, List.append_nil,
+    ECDSAAdd.Entrant.N1KM.ren_appAux_p_w4n1kmw, ← ECDSAAdd.Entrant.N1KM.xorInto7_signHost, List.append_assoc]
+
+private theorem cutRow410Mul_Z_dropOnly_eq_pre :
+    cutRow410Mul_Z_dropOnly =
+      row410PacketsMul ++ unpack425BodyG0_Z ++
+        (move87To102Full ++ renameProgram phiSeg102' ECDSAAdd.Entrant.N1KM.preListR425.flatten ++
+          renameProgram phiSeg102' (dropCtlW 425 (Shadow15End.EnterJ15E.enterInvP15E Shadow20.MixedWindow425.e3)) ++
+          pack410BodyG0_Z) := by
+  unfold cutRow410Mul_Z_dropOnly
+  rw [← ECDSAAdd.Entrant.N1KM.row410PacketsMul_eq_AE7]
+  unfold M2_7_Z ECDSAAdd.Entrant.N1KM.D7 B7_Z_noRS ECDSAAdd.Entrant.N1KM.B7_mid ECDSAAdd.Entrant.N1KM.preListR425
+  simp only [List.flatten_cons, List.flatten_nil, List.append_nil,
+    ECDSAAdd.Entrant.N1KM.ren_appAux_p_w4n1kmw, List.append_assoc]
+  rw [ECDSAAdd.Entrant.N1KM.unpackW425_415_split]
+  simp only [List.append_assoc]
+
+private theorem cutRow410Mul_Z_mid_eq_pre :
+    cutRow410Mul_Z_mid =
+      row410PacketsMul ++ unpack425BodyG0 ++
+        (move87To102Full ++ renameProgram phiSeg102' ECDSAAdd.Entrant.N1KM.preListR425.flatten ++
+          renameProgram phiSeg102' (dropCtlW 425 (Shadow15End.EnterJ15E.enterInvP15E Shadow20.MixedWindow425.e3)) ++
+          pack410BodyG0_Z) := by
+  unfold cutRow410Mul_Z_mid
+  simp only [List.append_assoc]
+
+private theorem stock410In_rest425 (x : Nat) (good : WideReference.Bounds x ECDSAAdd.p) (raw : State)
+    (stage : Rolling1588.Integer.Stage base true x ECDSAAdd.p 45 raw.basis)
+    (norm : StockWalkWindow.NewNormalized true x)
+    (hclear01 : raw.basis (base (Placement5.H 0)) = false ∧
+      raw.basis (base (Placement5.H 1)) = false) :
+    RestState425
+      (StairBridgeDomain.realNatState x ECDSAAdd.p 425).u
+      (StairBridgeDomain.realNatState x ECDSAAdd.p 425).v
+      (StairBridgeDomain.realSign x ECDSAAdd.p 425)
+      (N1SeamAMul.stock410In raw).basis := by
+  have hsky := N1SeamACodec.skywalkAny425 x good.nonzero good.small
+  have hstk := ECDSAAdd.Entrant.N1SeamAMulStock.front425_stock87 x good raw stage norm hclear01
+  have hpk := N1SeamACodec.stockPack87C_spec _ _ _ hsky _ [] hstk
+  dsimp only at hpk
+  rw [N1SeamACodec.cp_pack_eq, ← ECDSAAdd.Entrant.N1SeamAMulStock.front425_pack x good raw stage norm hclear01] at hpk
+  exact hpk.2.1.rest
+
+attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires ECDSAAdd.measurementCount renameProgram
+  unpack425BodyG0 unpack425BodyG0_Z move87To102Full N1SeamAMul.stock410In in
+private theorem stock410In_M2_7_Z_zero_1657 (x : Nat) (good : WideReference.Bounds x ECDSAAdd.p) (raw : State)
+    (stage : Rolling1588.Integer.Stage base true x ECDSAAdd.p 45 raw.basis)
+    (norm : StockWalkWindow.NewNormalized true x)
+    (hclear01 : raw.basis (base (Placement5.H 0)) = false ∧
+      raw.basis (base (Placement5.H 1)) = false)
+    (m2 : List Bool) :
+    (run M2_7_Z m2 (N1SeamAMul.stock410In raw)).basis 1657 = false := by
+  have hrest := stock410In_rest425 x good raw stage norm hclear01
+  have hsky := N1SeamACodec.skywalkAny425 x good.nonzero good.small
+  have hZ : ∃ m2', run M2_7_Z m2 (N1SeamAMul.stock410In raw) =
+      run ECDSAAdd.Entrant.N1KM.M2_7 m2' (N1SeamAMul.stock410In raw) := by
+    unfold M2_7_Z ECDSAAdd.Entrant.N1KM.M2_7
+    rw [List.append_assoc unpack425BodyG0_Z, List.append_assoc unpack425BodyG0,
+        run_append unpack425BodyG0_Z]
+    obtain ⟨mU', hmU'⟩ := unpack425BodyG0_Z_eq _ _ _ hsky (N1SeamAMul.stock410In raw)
+      (m2.take (measurementCount unpack425BodyG0_Z)) hrest
+    refine ⟨WindowFieldJourney.joinTapes unpack425BodyG0 mU' (m2.drop (measurementCount unpack425BodyG0_Z)), ?_⟩
+    rw [WindowFieldJourney.joined, hmU']
+  obtain ⟨m2', hm2'⟩ := hZ
+  rw [hm2']
+  exact ECDSAAdd.Entrant.N1KM.stock410In_M2_7_zero_1657 x good raw stage norm hclear01 m2'
+
+attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires ECDSAAdd.measurementCount renameProgram
+  N1Mul.before21N1 N1KM.VP7 N1KM.rowPull S7_Z N1KM.V7
+  cutRow410Mul_Z_noRS cutRow410Mul_Opt cutRow410Mul_Z_dropOnly cutRow410Mul_Z_mid
+  row410PacketsMul unpack425BodyG0 unpack425BodyG0_Z move87To102Full
+  pack410BodyG0 pack410BodyG0_Z ECDSAAdd.Entrant.N1KM.preListR425
+  ECDSAAdd.Entrant.N1KM.A7 ECDSAAdd.Entrant.N1KM.E7 ECDSAAdd.Entrant.N1KM.D7
+  ECDSAAdd.Entrant.N1KM.M1_7 ECDSAAdd.Entrant.N1KM.M2_7 M2_7_Z B7_Z_noRS ECDSAAdd.Entrant.N1KM.B7_mid
+  oten87_24 hostedPacket24NoEp signErasePay signBracketPay
+  N1SeamAMul.meVA N1SeamAMul.meV0 N1SeamAMul.stock410In
+  W3_ContractsB3.multiplicationPacked425 core410To425R_Opt N1Mul.cut410WalkR in
+theorem win7_Z (k : Nat) : N1KM.WinOK k N1KM.VP7 S7_Z N1KM.V7 := by
+  intro o ho m
+  obtain ⟨s, F, ag, hv⟩ := ho
+  have hvp7 := ECDSAAdd.Entrant.N1KM.vp7_run_eq ⟨s, F, ag, hv⟩ m
+  obtain ⟨u21, r21, fit21, rel21⟩ := N1Mul.mulN1_cut21 N1Row450.row450N1_proved k F ag hv m
+  obtain ⟨u0, pair0⟩ := N1Mul.opening24_pair k F ag []
+  obtain ⟨rb, hist⟩ := ExteriorEntryCut.history (W4_Opening450StockPair.old_opening_pair k F ag u0 pair0).labels
+  obtain ⟨raw0, stage0, matched0⟩ := W3_ContractsB3.multiplicationStockPackedWitness k F []
+  obtain ⟨a21, ha21⟩ : ∃ z, run N1Mul.before21N1 m o = z := ⟨_, rfl⟩
+  rw [ha21] at fit21 hvp7
+  have I : N1Walk380.TransferIn k F a21 r21 raw0 u21 [] := ⟨rb, hist, fit21, rel21, stage0, matched0⟩
+  have good := StockWalkEndpoints.bounds F.x F.x_pos F.x_lt
+  have norm := StockNativeCompare.normalized true F.x good
+  have hclear01 := W3_ContractsB3.stage45_clear01 F.x raw0 stage0
+  obtain ⟨origin, ctx, en, tr, cut85, tag85, ready85, _⟩ :=
+    W3_ContractsB3.multiplicationStockCut21Ready k F r21 u21 rel21
+  have sign84 := ECDSAAdd.Entrant.W3_ContractsB3.multiplicationRow84Sign F.x _ rb hist origin ctx tr
+    (StairField2V3Seg.pullIn a21) (StairField2V3Seg.pullIn r21) fit21 cut85.ocut ready85
+  rw [S7_Z, N1KM.V7, hvp7]
+  apply simAt_row_z
+  rw [ECDSAAdd.Entrant.N1KM.rowPull_eq_pullIn]
+  -- Stage 7A: PackCut on packet 82 (`cutRow410Mul_Z_noRS` -> `cutRow410Mul_Z_dropOnly`)
+  have hwordA : ∀ tA : List Bool, ∃ y < 1024, MeasuredCodec5.legalNat y = true ∧
+      W4_Mul450StageWord.wordF ECDSAAdd.Entrant.N1KM.f82
+        (run ECDSAAdd.Entrant.N1KM.A7 tA (StairField2V3Seg.pullIn a21))
+        (MeasuredCodec5.bitRun PackCutExit.E138x y) := by
+    intro tA
+    have hA_split : ECDSAAdd.Entrant.N1KM.A7 = (signErasePay (signPayUpTo 84) ++ oten87_24 83 true) ++
+        hostedPacket24NoEp (hosts1518 87 false) (depth1518 87 false) 82 := by
+      unfold ECDSAAdd.Entrant.N1KM.A7; rfl
+    rw [hA_split, run_append]
+    obtain ⟨tA1, htA1⟩ : ∃ t, tA.take (measurementCount (signErasePay (signPayUpTo 84) ++ oten87_24 83 true)) = t := ⟨_, rfl⟩
+    obtain ⟨tA2, htA2⟩ : ∃ t, tA.drop (measurementCount (signErasePay (signPayUpTo 84) ++ oten87_24 83 true)) = t := ⟨_, rfl⟩
+    rw [htA1, htA2]
+    obtain ⟨n1, hfit1, hcut1, hsign1⟩ := ECDSAAdd.Entrant.N1KM.oten87_step_83 F.x _ rb origin ctx en tr hist
+      tA1 (StairField2V3Seg.pullIn a21) (StairField2V3Seg.pullIn r21) fit21 cut85 sign84 tag85
+    exact ECDSAAdd.Entrant.N1KM.hosted82_word _ _ origin ctx en _ _ tA2 hfit1 hcut1 hsign1
+  have hStage7A : N1KM.SimAt (StairField2V3Seg.pullIn a21) cutRow410Mul_Z_noRS cutRow410Mul_Z_dropOnly := by
+    have hdrop_def : cutRow410Mul_Z_dropOnly =
+        ECDSAAdd.Entrant.N1KM.A7 ++ ECDSAAdd.Entrant.N1KM.E7 ++ ECDSAAdd.Entrant.N1KM.M1_7 ++
+          ECDSAAdd.Entrant.N1KM.xorInto7 WindowFieldCosts.signHost (signPayUpTo 84) ++
+          M2_7_Z ++ ECDSAAdd.Entrant.N1KM.D7 ++ B7_Z_noRS := by
+      unfold cutRow410Mul_Z_dropOnly; rfl
+    rw [cutRow410Mul_Z_noRS_split, hdrop_def]
+    refine ECDSAAdd.Entrant.N1KM.row_cut_xor_m2z5 WindowFieldCosts.signHost
+      ECDSAAdd.Entrant.N1KM.A7 ECDSAAdd.Entrant.N1KM.E7 ECDSAAdd.Entrant.N1KM.M1_7
+      M2_7_Z ECDSAAdd.Entrant.N1KM.D7 B7_Z_noRS ECDSAAdd.Entrant.N1KM.W82 1657
+      ECDSAAdd.Entrant.N1KM.mem_1657_W82 (signPayUpTo 84) (signPayUpToOpen 84 82)
+      ECDSAAdd.Entrant.N1KM.wires_E7_sub ECDSAAdd.Entrant.N1KM.wires_D7_sub
+      ECDSAAdd.Entrant.N1KM.M1_7_avoids_W82
+      (fun q hq hne hw => ECDSAAdd.Entrant.N1KM.M2_7_avoids_W82No5 q hq hne (wires_M2_7_Z_sub hw))
+      ECDSAAdd.Entrant.N1KM.signHost_not_W82 ECDSAAdd.Entrant.N1KM.signHost_not_pay84
+      ECDSAAdd.Entrant.N1KM.signHost_not_pay84Open (StairField2V3Seg.pullIn a21) ?_ ?_ ?_ ?_
+    · intro tA me
+      obtain ⟨y, hy, hl, hw⟩ := hwordA tA
+      exact (ECDSAAdd.Entrant.N1KM.word_packCut_conseq82 _ y hy hl hw me []).1
+    · intro tA me m1 m2 hlenA hlenE hlen1
+      have hmP : run (ECDSAAdd.Entrant.N1KM.xorInto7 WindowFieldCosts.signHost (signPayUpTo 84)) []
+          (run ECDSAAdd.Entrant.N1KM.M1_7 m1
+            (run ECDSAAdd.Entrant.N1KM.E7 me (run ECDSAAdd.Entrant.N1KM.A7 tA (StairField2V3Seg.pullIn a21)))) =
+          run row410PacketsMul (tA ++ (me ++ (m1 ++ []))) (StairField2V3Seg.pullIn a21) := by
+        rw [ECDSAAdd.Entrant.N1KM.row410PacketsMul_eq_AE7]
+        simp only [List.append_assoc]
+        rw [ECDSAAdd.Entrant.N1KM.run_append_exact ECDSAAdd.Entrant.N1KM.A7 _ tA _ _ hlenA,
+            ECDSAAdd.Entrant.N1KM.run_append_exact ECDSAAdd.Entrant.N1KM.E7 _ me _ _ hlenE,
+            ECDSAAdd.Entrant.N1KM.run_append_exact ECDSAAdd.Entrant.N1KM.M1_7 _ m1 _ _ hlen1]
+      rw [hmP]
+      have hat := N1Walk380.at410Inlet_cls N1Row410.row410StepSpec_proved k F a21 r21 raw0 u21 []
+        (tA ++ (me ++ (m1 ++ []))) I
+      have hag : (run M2_7_Z m2 (run row410PacketsMul (tA ++ (me ++ (m1 ++ []))) (StairField2V3Seg.pullIn a21))).basis 1657 =
+          (run M2_7_Z m2 (N1SeamAMul.stock410In raw0)).basis 1657 :=
+        W4_Mul450StageWord.run_agree_at M2_7_Z _ (N1SeamAMul.stock410In raw0) m2
+          (fun q hq => by
+            rw [ECDSAAdd.Entrant.N1KM.stock410In_basis]
+            exact hat q (N1SeamAMulCov.meCover_proved q (ECDSAAdd.Entrant.N1KM.wires_M2_7_sub_meVA (wires_M2_7_Z_sub hq))))
+          1657 (by rw [ECDSAAdd.Entrant.N1KM.stock410In_basis]; exact hat 1657 ECDSAAdd.Entrant.N1KM.f82_facts.2.2.2.2.2.1)
+      rw [hag]
+      exact stock410In_M2_7_Z_zero_1657 F.x good raw0 stage0 norm hclear01 m2
+    · intro tA me md
+      obtain ⟨y, hy, hl, hw⟩ := hwordA tA
+      exact (ECDSAAdd.Entrant.N1KM.word_packCut_conseq82 _ y hy hl hw me md).2.1
+    · intro tA me m1
+      obtain ⟨y, hy, hl, hw⟩ := hwordA tA
+      have hcon := (ECDSAAdd.Entrant.N1KM.word_packCut_conseq82 _ y hy hl hw me []).2.2
+      obtain ⟨xA, hxA⟩ : ∃ z, run ECDSAAdd.Entrant.N1KM.A7 tA (StairField2V3Seg.pullIn a21) = z := ⟨_, rfl⟩
+      rw [hxA] at hcon ⊢
+      have hlocM1 := Arithmetic.run_local_increment ECDSAAdd.Entrant.N1KM.M1_7
+        (run ECDSAAdd.Entrant.N1KM.E7 me xA) xA m1 (fun q hq =>
+        run_preserves_outside ECDSAAdd.Entrant.N1KM.E7 me xA q (fun h =>
+          ECDSAAdd.Entrant.N1KM.M1_7_avoids_W82 q (ECDSAAdd.Entrant.N1KM.wires_E7_sub h) hq))
+      have hout : ∀ q, q ∉ ECDSAAdd.Entrant.N1KM.W82 →
+          (run ECDSAAdd.Entrant.N1KM.M1_7 m1 (run ECDSAAdd.Entrant.N1KM.E7 me xA)).basis q =
+          (run ECDSAAdd.Entrant.N1KM.M1_7 m1 xA).basis q := by
+        intro q hq
+        by_cases hm : q ∈ wires ECDSAAdd.Entrant.N1KM.M1_7
+        · exact hlocM1.2 q hm
+        · rw [run_preserves_outside ECDSAAdd.Entrant.N1KM.M1_7 m1 (run ECDSAAdd.Entrant.N1KM.E7 me xA) q hm,
+              run_preserves_outside ECDSAAdd.Entrant.N1KM.M1_7 m1 xA q hm,
+              run_preserves_outside ECDSAAdd.Entrant.N1KM.E7 me xA q (fun h => hq (ECDSAAdd.Entrant.N1KM.wires_E7_sub h))]
+      unfold signPayUpTo signPayUpToOpen
+      apply ECDSAAdd.Entrant.N1KM.parity_flatMap_swap7
+      intro j hj
+      by_cases h82 : j = 82
+      · subst h82
+        rw [if_pos rfl, ECDSAAdd.Entrant.N1KM.signPkSites82_eq, ECDSAAdd.Entrant.N1KM.open8_82_eq]
+        have hL : (ECDSAAdd.Entrant.N1KM.closedIdx82.map ECDSAAdd.Entrant.N1KM.f82).map
+              (run ECDSAAdd.Entrant.N1KM.M1_7 m1 (run ECDSAAdd.Entrant.N1KM.E7 me xA)).basis =
+            ECDSAAdd.Entrant.N1KM.closedIdx82.map (fun i =>
+              (run ECDSAAdd.Entrant.N1KM.E7 me xA).basis (ECDSAAdd.Entrant.N1KM.f82 i)) := by
+          simp only [List.map_map, Function.comp_def]
+          exact List.map_congr_left (fun i _ =>
+            run_preserves_outside ECDSAAdd.Entrant.N1KM.M1_7 m1 (run ECDSAAdd.Entrant.N1KM.E7 me xA)
+              (ECDSAAdd.Entrant.N1KM.f82 i)
+              (ECDSAAdd.Entrant.N1KM.M1_7_avoids_W82 _ ((ECDSAAdd.Entrant.N1KM.mem_W82_iff _).mpr ⟨i, rfl⟩)))
+        have hR : (ECDSAAdd.Entrant.N1KM.openIdx82.map ECDSAAdd.Entrant.N1KM.f82).map
+              (run ECDSAAdd.Entrant.N1KM.M1_7 m1 xA).basis =
+            ECDSAAdd.Entrant.N1KM.openIdx82.map (fun i => xA.basis (ECDSAAdd.Entrant.N1KM.f82 i)) := by
+          simp only [List.map_map, Function.comp_def]
+          exact List.map_congr_left (fun i _ =>
+            run_preserves_outside ECDSAAdd.Entrant.N1KM.M1_7 m1 xA (ECDSAAdd.Entrant.N1KM.f82 i)
+              (ECDSAAdd.Entrant.N1KM.M1_7_avoids_W82 _ ((ECDSAAdd.Entrant.N1KM.mem_W82_iff _).mpr ⟨i, rfl⟩)))
+        rw [hL, hR]; exact hcon
+      · rw [if_neg h82]
+        exact congrArg TraceParity5.parity (List.map_congr_left (fun q hq =>
+          hout q (ECDSAAdd.Entrant.N1KM.pay84_disj_W82 hj h82 hq)))
+  -- Stage 7A2 (M3): `unpack425BodyG0_Z` -> `unpack425BodyG0` (`cutRow410Mul_Z_dropOnly` -> `cutRow410Mul_Z_mid`)
+  have hStage7A2 : N1KM.SimAt (StairField2V3Seg.pullIn a21) cutRow410Mul_Z_dropOnly cutRow410Mul_Z_mid := by
+    apply simAt_of_ex
+    intro mD
+    rw [cutRow410Mul_Z_dropOnly_eq_pre, cutRow410Mul_Z_mid_eq_pre]
+    refine runEq_mid_any row410PacketsMul unpack425BodyG0_Z unpack425BodyG0 _ mD (StairField2V3Seg.pullIn a21) (fun mA mU => ?_)
+    have hat := N1Walk380.at410Inlet_cls N1Row410.row410StepSpec_proved k F a21 r21 raw0 u21 [] mA I
+    have hag : ∀ q ∈ wires unpack425BodyG0,
+        (run row410PacketsMul mA (StairField2V3Seg.pullIn a21)).basis q = (N1SeamAMul.stock410In raw0).basis q := by
+      intro q hq
+      rw [ECDSAAdd.Entrant.N1KM.stock410In_basis]
+      have hm2 : q ∈ wires ECDSAAdd.Entrant.N1KM.M2_7 := by
+        unfold ECDSAAdd.Entrant.N1KM.M2_7; simp only [wires_append, Finset.mem_union]; exact Or.inl (Or.inl hq)
+      exact hat q (N1SeamAMulCov.meCover_proved q (ECDSAAdd.Entrant.N1KM.wires_M2_7_sub_meVA hm2))
+    exact runEq_of_local_agree_ex unpack425BodyG0_Z_wires_sub hag
+      (unpack425BodyG0_Z_eq _ _ _ (N1SeamACodec.skywalkAny425 F.x good.nonzero good.small) _ mU
+        (stock410In_rest425 F.x good raw0 stage0 norm hclear01))
+  -- Stage 7B: `dropCtlW 425` (`cutRow410Mul_Z_mid` -> `row410PacketsMul ++ mePre ++ pack410BodyG0_Z`)
+  obtain ⟨mePre, hmePre⟩ : ∃ P, unpack425BodyG0 ++ move87To102Full ++ renameProgram phiSeg102' core410To425R_Opt = P := ⟨_, rfl⟩
+  have hStage7B : N1KM.SimAt (StairField2V3Seg.pullIn a21) cutRow410Mul_Z_mid (row410PacketsMul ++ mePre ++ pack410BodyG0_Z) := by
+    have hRsplit : row410PacketsMul ++ mePre ++ pack410BodyG0_Z =
+        (row410PacketsMul ++ unpack425BodyG0 ++ move87To102Full ++
+          renameProgram phiSeg102' ECDSAAdd.Entrant.N1KM.preListR425.flatten) ++
+        renameProgram phiSeg102' (Shadow15End.EnterJ15E.enterInvP15E Shadow20.MixedWindow425.e3) ++
+        pack410BodyG0_Z := by
+      rw [← hmePre]
+      unfold core410To425R_Opt ECDSAAdd.Entrant.N1KM.preListR425
+      simp only [List.flatten_cons, List.flatten_nil, List.append_nil,
+        ECDSAAdd.Entrant.N1KM.ren_appAux_p_w4n1kmw, List.append_assoc]
+    rw [hRsplit]
+    unfold cutRow410Mul_Z_mid
+    apply N1KM.SimAt.of_eqFrom
+    refine N1KM.EqFrom.app_same ?_ pack410BodyG0_Z
+    refine N1KM.EqFrom.app (N1KM.EqFrom.refl _ _) ?_ ?_
+    · rw [(renameProgram_counts _ _).2, (renameProgram_counts _ _).2, N1KM.dropCtlW_mc]
+    · intro mPre mE
+      have hzw_pre : (run (row410PacketsMul ++ unpack425BodyG0 ++ move87To102Full ++
+          renameProgram phiSeg102' ECDSAAdd.Entrant.N1KM.preListR425.flatten) mPre (StairField2V3Seg.pullIn a21)).basis zeroWire = false := by
+        rw [run_append (row410PacketsMul ++ unpack425BodyG0 ++ move87To102Full),
+            run_append (row410PacketsMul ++ unpack425BodyG0),
+            run_append row410PacketsMul]
+        apply ECDSAAdd.Entrant.N1KM.ren_preListR425_preserves_zw
+        apply W4_N1_Total.basis_false_preserved_of_writesNot zeroWire move87To102Full _ _ _ ECDSAAdd.Entrant.N1KM.wnz_move87To102
+        apply W4_N1_Total.zeroWire_preserved_unpack425
+        have hzw733 : zeroWire = 733 := rfl
+        have hperm733 : rowSwapPerm24C87 (StairPhysicalLayout.phaseRelabel 733) = 733 := by
+          rw [StairPhysicalV3.phaseRelabel_eqB]
+          change W4_Q1518_Walk380.swapPerm rowSwapPairs24C87 _ = 733
+          rw [W4_Q1518_Walk380.swapPerm_eqB]
+          exact ECDSAAdd.Entrant.N1KM.f82_facts.2.2.2.2.2.2.2.2.2
+        rw [hzw733, N1Walk380.at410Inlet_cls N1Row410.row410StepSpec_proved k F a21 r21 raw0 u21 [] _ I 733
+              ECDSAAdd.Entrant.N1KM.f82_facts.2.2.2.2.2.2.1, hperm733]
+        exact N1Walk380.packed425Zero F.x good raw0 stage0 733
+          (Or.inr (List.contains_iff_mem.mp ECDSAAdd.Entrant.N1KM.f82_facts.2.2.2.2.2.2.2.1))
+      exact W4_N1_Total.run_enterInvP15E_e3_dropCtlW _ mE hzw_pre
+  -- Stage 7C (M4): `pack410BodyG0_Z` -> `pack410BodyG0` (`row410PacketsMul ++ mePre ++ pack410BodyG0_Z` -> `cutRow410Mul_Opt`)
+  have hStage7C : N1KM.SimAt (StairField2V3Seg.pullIn a21) (row410PacketsMul ++ mePre ++ pack410BodyG0_Z) cutRow410Mul_Opt := by
+    have hOptSplit : cutRow410Mul_Opt = row410PacketsMul ++ (mePre ++ pack410BodyG0) := by
+      rw [← hmePre]; unfold cutRow410Mul_Opt; simp only [List.append_assoc]
+    have hmeVA : N1SeamAMul.meVA = mePre ++ pack410BodyG0 := by
+      rw [← hmePre]; unfold N1SeamAMul.meVA; simp only [List.append_assoc]
+    apply simAt_of_ex
+    intro mC
+    rw [List.append_assoc row410PacketsMul mePre pack410BodyG0_Z, hOptSplit]
+    obtain ⟨mA, hmA⟩ : ∃ t, mC.take (measurementCount row410PacketsMul) = t := ⟨_, rfl⟩
+    obtain ⟨mB, hmB⟩ : ∃ t, mC.drop (measurementCount row410PacketsMul) = t := ⟨_, rfl⟩
+    rw [run_append row410PacketsMul, hmA, hmB]
+    obtain ⟨stRow, hstRow⟩ : ∃ z, run row410PacketsMul mA (StairField2V3Seg.pullIn a21) = z := ⟨_, rfl⟩
+    rw [hstRow]
+    obtain ⟨stIn, hstIn⟩ : ∃ z, N1SeamAMul.stock410In raw0 = z := ⟨_, rfl⟩
+    have hat := N1Walk380.at410Inlet_cls N1Row410.row410StepSpec_proved k F a21 r21 raw0 u21 [] mA I
+    have hagVA : ∀ q ∈ wires N1SeamAMul.meVA, stRow.basis q = stIn.basis q := fun q hq => by
+      rw [← hstRow, ← hstIn, ECDSAAdd.Entrant.N1KM.stock410In_basis]
+      exact hat q (N1SeamAMulCov.meCover_proved q hq)
+    have hsubZ : wires (mePre ++ pack410BodyG0_Z) ⊆ wires (mePre ++ pack410BodyG0) := by
+      intro q hq; simp only [wires_append, Finset.mem_union] at hq ⊢
+      exact hq.elim Or.inl (fun h => Or.inr (pack410BodyG0_Z_wires_sub h))
+    -- On `stIn`: `mePre ++ pack410BodyG0 = meVA` runs identically to `pullState phaseRelabel (run (ren phaseRelabel pack410BodyG0) [] (s3Canon raw0))`!
+    obtain ⟨sOut410, hsOut410⟩ : ∃ z,
+        pullState StairPhysicalLayout.phaseRelabel
+          (run (renameProgram StairPhysicalLayout.phaseRelabel pack410BodyG0) [] (W4_N1_Walk410Scratch.s3Canon raw0)) = z := ⟨_, rfl⟩
+    have hRunOut : ∀ mR, run (mePre ++ pack410BodyG0) mR stIn = sOut410 := by
+      intro mR
+      obtain ⟨mR', hmR'⟩ := N1SeamAMulStock.meStock_proved F.x good raw0 stage0 norm hclear01 mR
+      rw [← hmeVA, ← hstIn, hmR']
+      unfold N1SeamAMul.meV0 N1SeamAMul.stock410In
+      have h410eq : N1Mul.cut410WalkR = W4_Q1518_Sem410.cut410WalkR := by
+        unfold N1Mul.cut410WalkR W4_Q1518_Sem410.cut410WalkR; rfl
+      rw [h410eq]
+      have hren := run_rename StairPhysicalLayout.phaseRelabel StairPhysicalV3.phaseRelabel_injective
+        W4_Q1518_Sem410.cut410WalkR mR' (pullState rowSwapPerm24C87 (W3_ContractsB3.multiplicationPacked425 [] raw0))
+      have hw410 := W4_N1_Walk410Scratch.walk410Rev_eq_pack_s3Canon F.x good raw0 stage0 norm hclear01 [] mR'
+      exact hren.symm.trans ((congrArg (pullState StairPhysicalLayout.phaseRelabel) hw410).trans hsOut410)
+    obtain ⟨hsky410, hsh410, hA410⟩ := W4_N1_Walk410Scratch.s3Canon_oriented F.x good raw0 stage0
+    have hRestOut : RestState410
+        (WideReference.unsigned 410 F.x ECDSAAdd.p).u
+        (WideReference.unsigned 410 F.x ECDSAAdd.p).v
+        (StairBridgeDomain.realSign F.x ECDSAAdd.p 410) sOut410.basis := by
+      rw [← hsOut410]
+      have hren := run_rename StairPhysicalLayout.phaseRelabel StairPhysicalV3.phaseRelabel_injective
+        pack410BodyG0 [] (W4_N1_Walk410Scratch.s3Canon raw0)
+      rw [hren]
+      exact (W4_Q1518_ShadowSpec.pack410BodyG0_spec _ _ _ hsky410 _ [] hsh410
+        (fun q hq => by rw [pullState_basis_z]; exact hA410 q hq)).2.1
+    have hOnIn : ∃ mB', run (mePre ++ pack410BodyG0_Z) mB stIn = run (mePre ++ pack410BodyG0) mB' stIn :=
+      pack410_Z_of_prefix_rest_out mePre _ _ _ hsky410 stIn sOut410 hRunOut hRestOut mB
+    obtain ⟨mB', hmB'⟩ := runEq_of_local_agree_ex hsubZ (by rw [← hmeVA]; exact hagVA) hOnIn
+    refine ⟨WindowFieldJourney.joinTapes row410PacketsMul mA mB', ?_⟩
+    rw [WindowFieldJourney.joined, hstRow, hmB']
+  intro m7
+  obtain ⟨m1, _, e1⟩ := hStage7A m7
+  obtain ⟨m2, _, e2⟩ := hStage7A2 m1
+  obtain ⟨m3, _, e3⟩ := hStage7B m2
+  obtain ⟨m4, _, e4⟩ := hStage7C m3
+  exact ⟨m4, ((e1.trans e2).trans e3).trans e4⟩
+
+/-! ### Step 5: Window 6 (`win6_Z`, M1: `unpack450BodyG0_Z` `-5 T` + M2: `pack425BodyG0_Z` `-6 T`) -/
+
+private theorem pullState_eq_self_z {f : Wire → Wire} {st : State}
+    (h : ∀ q, st.basis (f q) = st.basis q) : pullState f st = st :=
+  State.extensionality _ _ rfl (funext h)
+
+private theorem swapPermB_basis_eq (ps : List (Wire × Wire)) (b : BasisState)
+    (hp : ∀ p ∈ ps, b p.1 = false ∧ b p.2 = false) (q : Wire) :
+    b (W4_Q1518_Walk380.swapPermB ps q) = b q := by
+  induction ps with
+  | nil => rfl
+  | cons p rest ih =>
+    obtain ⟨hp1, hp2⟩ := hp p (List.mem_cons_self ..)
+    have hih := ih (fun x hx => hp x (List.mem_cons_of_mem _ hx))
+    unfold W4_Q1518_Walk380.swapPermB StairPlaceFast.swB
+    cases h1 : Nat.beq (W4_Q1518_Walk380.swapPermB rest q) p.1 <;> simp only [cond_true, cond_false]
+    · cases h2 : Nat.beq (W4_Q1518_Walk380.swapPermB rest q) p.2 <;> simp only [cond_true, cond_false]
+      · exact hih
+      · rw [hp1, ← hih, Nat.eq_of_beq_eq_true h2, hp2]
+    · rw [hp2, ← hih, Nat.eq_of_beq_eq_true h1, hp1]
+
+attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires ECDSAAdd.measurementCount renameProgram
+  W3_ContractsB3.bridge425Stock StairField13V3.cut in
+private theorem outV_restState425 (k : Nat) {s : State} (F : StairConcreteAssembly.ExitFrame k s)
+    (v r : State) (tape : List Bool) (c : W4_Mul450Join.Cut20 k F v r tape) :
+    RestState425
+      (StairBridgeDomain.realNatState F.x ECDSAAdd.p 425).u
+      (StairBridgeDomain.realNatState F.x ECDSAAdd.p 425).v
+      (StairBridgeDomain.realSign F.x ECDSAAdd.p 425)
+      (run (W3_ContractsB3.bridge425Stock false) [] (W4_Mul450Inverse.virtual v r)).basis := by
+  obtain ⟨outV, houtV⟩ : ∃ z, run (W3_ContractsB3.bridge425Stock false) [] (W4_Mul450Inverse.virtual v r) = z := ⟨_, rfl⟩
+  rw [houtV]
+  have exit := W3_ContractsB3.mulStockPin21 k F (WindowFieldJourney.joinTapes (StairField13V3.cut (StairField13V3Clean.xps k) 20) tape [])
+  rw [W3_ContractsB3.bridge425MultiplicationCut, WindowFieldJourney.joined] at exit
+  obtain ⟨clear, notRY⟩ := W3_ContractsB3.bridge425Support false
+  have avoidsBanks : WindowFieldMask.avoids (W3_ContractsB3.bridge425Stock false) WindowFieldMask.allBanks :=
+    fun q mem => clear q ((ExteriorPorts.whole_iff q).mp mem)
+  have fitStock := WindowFieldMask.plain (W3_ContractsB3.bridge425Stock false) _ _ []
+    (W4_Mul450Inverse.virtual v r) (StairField2V3Seg.pullIn r) c.fit avoidsBanks
+  rw [houtV] at fitStock
+  have relStock := OddStockLockstep.oddRel_disjoint (StairField2V3Entry.liftF (W3_ContractsB3.bridge425Stock false))
+    (OddStockLockstep.disjoint_ryWires_liftF notRY) c.odd []
+  obtain ⟨b21, hb21⟩ : ∃ z, run (StairField2V3Entry.liftF (W3_ContractsB3.bridge425Stock false)) []
+      (run (StairField13V3.cut (StairField13V3Clean.xps k) 20) tape s) = z := ⟨_, rfl⟩
+  rw [hb21] at exit relStock
+  have hEqB21 : ∀ q, q ∉ WindowFieldMask.allBanks → q ∉ OddStockLockstep.ryWires →
+      outV.basis q = (StairField2V3Seg.pullIn b21).basis q := fun q hnb hnry => by
+    exact (fitStock.outside q hnb).trans
+      ((congrArg (fun X => X.basis q) (StairField2V3RecScratch.pullIn_liftF (W3_ContractsB3.bridge425Stock false) [] r)).symm.trans
+        ((OddStockLockstep.pullIn_agreeRY relStock.1).2 q hnry))
+  have oPay : ∀ r ∈ StairPhysicalLayout.futurePayload 87, outV.basis r = StairField2V3Seg.cmpBits 87 F.x r := by
+    intro q hq
+    obtain ⟨hnb, hnry⟩ := W4_Mul450InvKey.rowClear q (Or.inl hq)
+    rw [hEqB21 q hnb hnry]
+    obtain ⟨_, _, _, _, _, hcmp⟩ := exit
+    exact (hcmp q hq).2
+  have oScr : ∀ r ∈ StairPhysicalLayout.rowSites 87 ++ StairField2V3Seg.allBC,
+      r ∉ StairPhysicalLayout.futurePayload 87 → outV.basis r = false := by
+    intro q hq hnf
+    have hsc : q ∈ StairField2V3Seg.scratchT 87 62 := by
+      unfold StairField2V3Seg.scratchT
+      rw [List.mem_filter]
+      refine ⟨?_, decide_eq_true hnf⟩
+      rcases List.mem_append.mp hq with h | h
+      · exact List.mem_append_left _ (List.mem_append_left _ h)
+      · exact List.mem_append_right _ h
+    obtain ⟨hnb, hnry⟩ := W4_Mul450InvKey.rowClear q (Or.inr (Or.inr hsc))
+    rw [hEqB21 q hnb hnry]
+    exact ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.scratch87_zero_of_record exit q hsc
+  have outClean : ∀ q ∈ N1Row450.swapIn24, outV.basis q = false := by
+    intro q hq
+    obtain ⟨hnb, hnry⟩ := ECDSAAdd.Entrant.N1Row450.wiresSafe24 q hq
+    rw [hEqB21 q hnb hnry]
+    exact N1Row450.endpointClean24 (Or.inl rfl) exit q hq
+  have hFull := N1SeamACodec.restState425Full_of_cmpBits_pull F.x F.x_pos F.x_lt outV oPay oScr
+  rw [N1SeamAMul.pull_C87_eq_R87 outV (N1SeamAMul.u_spare_clean F.x outV oPay oScr)] at hFull
+  have hFix : pullState (rowSwapPerm24 87).symm outV = outV := by
+    have hPairs : ∀ p ∈ W4_Q1518_Walk380.rowSwapPairs24 87, outV.basis p.1 = false ∧ outV.basis p.2 = false := by
+      intro p hp
+      have hm := List.of_mem_zip (show p ∈ rowOmit24.zip (W4_Q1518_Roles.rowTargets24 87) from hp)
+      exact ⟨outClean p.1 (by unfold N1Row450.swapIn24; simp only [List.mem_append]; exact Or.inl (Or.inl (Or.inl hm.1))),
+             outClean p.2 (by unfold N1Row450.swapIn24; simp only [List.mem_append]; exact Or.inl (Or.inl (Or.inr hm.2)))⟩
+    apply pullState_eq_self_z
+    intro q
+    have hsym : (rowSwapPerm24 87).symm q = rowSwapPerm24 87 q :=
+      (Equiv.symm_apply_eq _).mpr (ECDSAAdd.Entrant.W4_Q1518_Sem410.rowSwap24_87_invol q).symm
+    rw [hsym, rowSwapPerm24_eqB, rowSwap24B]
+    exact swapPermB_basis_eq _ outV.basis hPairs q
+  rw [hFix] at hFull
+  exact hFull.rest
+
+attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires ECDSAAdd.measurementCount renameProgram
+  postCore450Mul_noRS archiveSeg450Ext24Mul_Z_noRS archiveSeg450Ext24Mul_Opt_h31
+  newMul450Core newMul450Core_Z unpack450BodyG0 unpack450BodyG0_Z
+  pack425BodyG0 pack425BodyG0_Z W4_N1_Total.archiveSeg450MulPrefix
+  N1KM.head450V Shadow15End.EnterJ15E.enterInvP15E
+  N1KM.VP6 S6_Z N1KM.V6 StairField2V3Entry.liftF N1KM.rowP
+  N1Cuts404.archiveSeg450Mul_A N1Row450.returnSeam24 N1Row450.returnMiddle24
+  N1Row450.reverseThroughBanks24 archivePacketsExt24R N1SeamAMul.afterA
+  N1SeamAMul.inverseTail24_A N1SeamAMul.core450RY_A hostedPacket85Ext24 W4_Hosted450Facts.encode85
+  W3_Walk395.signBracketPay W4_Q1518_Walk380.signBracketPay
+  W4_Packet85Codec.returnCodec move12_62_87 TailB2.ArchiveSeg88.restoreP
+  W3_ContractsB3.bridge425Stock Rolling1588.codeDecodeAt in
+theorem win6_Z (k : Nat) : N1KM.WinOK k N1KM.VP6 S6_Z N1KM.V6 := by
+  intro o ho m
+  have hsup6 : N1KM.Pre6 (N1KM.rowPull (run N1KM.VP6 m o)) := N1KM.sup6 k o ho m
+  obtain ⟨s, F, ag, hv⟩ := ho
+  obtain ⟨mPre, hmPre⟩ : ∃ t, m.take (measurementCount (N1Mul.throughXps10N1 ++ StairField2V3Entry.liftF N1Mul.reverseThrough90N1)) = t := ⟨_, rfl⟩
+  obtain ⟨mPack, hmPack⟩ : ∃ t, m.drop (measurementCount (N1Mul.throughXps10N1 ++ StairField2V3Entry.liftF N1Mul.reverseThrough90N1)) = t := ⟨_, rfl⟩
+  obtain ⟨t10, ht10⟩ : ∃ t, mPre.take (measurementCount N1Mul.throughXps10N1) = t := ⟨_, rfl⟩
+  obtain ⟨mR, hmR⟩ : ∃ t, mPre.drop (measurementCount N1Mul.throughXps10N1) = t := ⟨_, rfl⟩
+  obtain ⟨a10, ha10⟩ : ∃ z, run N1Mul.throughXps10N1 t10 o = z := ⟨_, rfl⟩
+  obtain ⟨u10, n10, fit10, frames10, rel10, saved10, parity10⟩ := N1Mul.mulN1_at10 k F ag hv t10
+  rw [ha10] at fit10 saved10 parity10
+  obtain ⟨u19, r19, fit19, rel19, frames19, saved19⟩ :=
+    N1Mul.mulN1_10_to_19 k F (Shadow20.MixedGeo425.fieldRows (StockRowVector.rows F.x ECDSAAdd.p))
+      (StairField2V3Seg.pullIn a10) _ u10 mR fit10 frames10 rel10 saved10 parity10
+  obtain ⟨a19, ha19⟩ : ∃ z, run (StairField2V3Entry.liftF N1Mul.reverseThrough90N1) mR a10 = z := ⟨_, rfl⟩
+  have pull19 : StairField2V3Seg.pullIn a19 = run N1Mul.reverseThrough90N1 mR (StairField2V3Seg.pullIn a10) := by
+    rw [← ha19]; exact StairField2V3RecScratch.pullIn_liftF _ _ _
+  rw [← pull19] at fit19 saved19
+  obtain ⟨mB, hmB⟩ : ∃ t, mPack.take (measurementCount (StairField2V3Entry.liftF N1Row450.reverseThroughBanks24)) = t := ⟨_, rfl⟩
+  obtain ⟨mHS, hmHS⟩ : ∃ t, mPack.drop (measurementCount (StairField2V3Entry.liftF N1Row450.reverseThroughBanks24)) = t := ⟨_, rfl⟩
+  obtain ⟨tSpan, r86, rec, match86, fit86, vals86, frames86, win86⟩ :=
+    N1Row450.reverse_cut86_24 k F a19 r19 u19 mB fit19 frames19 rel19 saved19
+  obtain ⟨a86, ha86⟩ : ∃ z, run (StairField2V3Entry.liftF N1Row450.reverseThroughBanks24) mB a19 = z := ⟨_, rfl⟩
+  rw [ha86] at fit86 vals86
+  obtain ⟨mH, hmH⟩ : ∃ t, mHS.take (measurementCount (hostedPacket85Ext24 false)) = t := ⟨_, rfl⟩
+  obtain ⟨mS, hmS⟩ : ∃ t, mHS.drop (measurementCount (hostedPacket85Ext24 false)) = t := ⟨_, rfl⟩
+  obtain ⟨H, hH⟩ : ∃ st : State, run (hostedPacket85Ext24 false) mH (StairField2V3Seg.pullIn a86) = st := ⟨_, rfl⟩
+  obtain ⟨x85, hx85, hl85, word85⟩ :=
+    N1Row450.hosted_of_ref24 N1Row450.ref_hosted_spec24 k F a86 r86 rec u19 tSpan mH match86 fit86 vals86 frames86 win86
+  obtain ⟨m', hm'⟩ : ∃ t, WindowFieldJourney.joinTapes (hostedPacket85Ext24 false) mH [] = t := ⟨_, rfl⟩
+  obtain ⟨tape, r20, rec20, match85, fit20, saved20, frames20, win20⟩ :=
+    N1Row450.packet85_step24 k F a86 r86 rec u19 tSpan m' match86 fit86 vals86 frames86 win86
+  have hA' : StairField2V3Seg.pullIn (run (StairField2V3Entry.liftF (N1Div.A2.fullPacket24 false)) m' a86) =
+      run W4_Hosted450Facts.encode85 [] H := by
+    rw [StairField2V3RecScratch.pullIn_liftF, N1Row450.fullPacket24_split_reverse, ← hm', WindowFieldJourney.joined, hH]
+  have good := StockWalkEndpoints.bounds F.x F.x_pos F.x_lt
+  have code (j : Nat) (_ : j ∈ WindowFieldMask.bankIds) :
+      (W3_ContractsB3.lateRowsCode false j).take 16 = (ArchivePortAction.code false).take 16 :=
+    WindowFieldView.initial_signCode false j
+  rw [hA'] at fit20 saved20
+  have first := W4_Mul450Cut20.restore_cut85 F.x good _ _ _ r20 _ rec20 [] match85 fit20 saved20 frames20 win20 code
+  have cleanH : ∀ i ∈ [0, 5, 9, 10, 11], H.basis (WindowFieldCosts.prefixLoanPort i) = false := fun i hi => by
+    rw [← run_preserves_outside W4_Hosted450Facts.encode85 [] H _ (W4_Mul450Return.loans_avoid i hi)]
+    exact first.2.2.2.2.1 i hi
+  have usedH : regValue WindowFieldCosts.p0Sites H.basis ∈ TagPack1542.used7 := by
+    rw [← W4_Mul450Return.p0_kept H []]
+    exact first.2.2.2.2.2.1
+  have second := W4_Mul450Cut20.restore_cut85 F.x good _ _ _ r20 _ rec20 mS match85 fit20 saved20 frames20 win20 code
+  obtain ⟨fitB, oddB, -, savedB, -, -, -⟩ := second
+  have hVP6_eq : N1KM.rowPull (run N1KM.VP6 m o) =
+      run (W4_Q1518_Walk380.signBracketPay pay85OpenExt24) mS H := by
+    rw [ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.rowPull_eq_pullIn_local,
+        ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.vp6_split_local,
+        run_append, hmPre, hmPack, run_append N1Mul.throughXps10N1,
+        ht10, hmR, ha10, ha19,
+        ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.archPackets_split_local,
+        StairField13V3Clean.liftF_append,
+        run_append (StairField2V3Entry.liftF N1Row450.reverseThroughBanks24), hmB, hmHS, ha86,
+        StairField2V3RecScratch.pullIn_liftF, run_append (hostedPacket85Ext24 false), hmH, hmS, hH]
+  obtain ⟨st, hst⟩ : ∃ z, N1KM.rowPull (run N1KM.VP6 m o) = z := ⟨_, rfl⟩
+  rw [hst] at hsup6 hVP6_eq
+  obtain ⟨out, hout⟩ : ∃ z, run (W3_Walk395.signBracketPay (W3_Walk395.signPayUpTo 89)) mS (run W4_Hosted450Facts.encode85 [] H) = z := ⟨_, rfl⟩
+  rw [hout] at fitB savedB
+  have hBracket : run W4_Hosted450Facts.encode85 [] st = out := by
+    have hwordE : W4_Packet85Codec.wordAt H (MeasuredCodec5.bitRun PackCutTrip.E138 x85) := by
+      rw [(W4_Packet85SignParity.word_parity x85 hx85 hl85).1, ← hH]
+      exact word85
+    rw [hVP6_eq, ← hout, N1Div.A2.pay85Open_eq, N1Div.Clear24.signBracketPay_eq]
+    exact W4_Mul450Return.bracket_open_encode H mS [] x85 hx85 hl85 hwordE cleanH usedH
+  have hSt_out : ∀ q ∈ checkWiresMul ++ port88Wires, st.basis q = out.basis q := by
+    intro q hq
+    have hne : q ∉ wires W4_Hosted450Facts.encode85 :=
+      ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.mask_avoid_sound
+        ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.mul450_wire_checks.2.2.1 (by
+        rcases List.mem_append.mp hq with h | h
+        · exact List.mem_append_left _ h
+        · exact List.mem_append_right _ (List.mem_append_left _ h))
+    rw [← run_preserves_outside W4_Hosted450Facts.encode85 [] st q hne, hBracket]
+  obtain ⟨b, hb⟩ : ∃ z, run (StairField13V3.cut (StairField13V3Clean.xps k) 20) tape s = z := ⟨_, rfl⟩
+  rw [hb] at fitB oddB
+  have agreeRY := (OddStockLockstep.pullIn_agreeRY oddB.1).2
+  have hSt_b : ∀ q ∈ checkWiresMul, st.basis q = (StairField2V3Seg.pullIn b).basis q := by
+    intro q hq
+    rw [hSt_out q (List.mem_append_left _ hq)]
+    have hnb : q ∉ WindowFieldMask.allBanks := fun hb =>
+      ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.not_mem_of_mask_and_zero
+        ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.mul450_wire_checks.1 hq
+        (List.mem_append_left _
+          (W4_Bank450Join.archives_lit ▸ (ExteriorPorts.whole_iff q).mp hb))
+    have hnex : q ∉ W4_Bank450Join.extraPorts := fun hex => by
+      have hm : q ∈ ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.extraPortsList := by
+        unfold W4_Bank450Join.extraPorts at hex
+        rcases Finset.mem_union.mp hex with h86 | h88
+        · obtain ⟨i, rfl⟩ := (W4_Bank450Boundary.stored_iff 86 q).mp h86
+          exact List.mem_append_left _ (List.mem_map.mpr ⟨i.val, List.mem_range.mpr i.isLt, rfl⟩)
+        · obtain ⟨i, rfl⟩ := (W4_Bank450Boundary.stored_iff 88 q).mp h88
+          exact List.mem_append_right _ (List.mem_map.mpr ⟨i.val, List.mem_range.mpr i.isLt, rfl⟩)
+      exact ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.not_mem_of_mask_and_zero
+        ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.mul450_wire_checks.1 hq (List.mem_append_right _ hm)
+    have hnry : q ∉ OddStockLockstep.ryWires :=
+      (OddStockLockstep.notRY_iff q).mp (List.all_eq_true.mp ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.mul450_wire_checks.2.1 q hq)
+    have hV := (fitB.outside q hnb).trans (agreeRY q hnry)
+    have hm : (WindowFieldMask.mask W4_Bank450Join.extraPorts
+        (StairField2V3Seg.pullIn (W3_ContractsB3.setRowSign r20 (b.basis W3_ContractsB3.rowSignWire))) out).basis q =
+        out.basis q := by
+      unfold WindowFieldMask.mask; dsimp only; rw [if_neg hnex]
+    rw [hm] at hV
+    exact hV
+  obtain ⟨_, _, hs1, _, hs3⟩ := W4_Mul450InvKey.stock20 k F tape
+  have hstock := W3_ContractsB3.mulStockPin20 k F tape
+  rw [hb] at hs1 hs3 hstock
+  have hrest : RestState450Full
+      (StairBridgeDomain.realNatState F.x ECDSAAdd.p 450).u
+      (StairBridgeDomain.realNatState F.x ECDSAAdd.p 450).v
+      (StairBridgeDomain.realSign F.x ECDSAAdd.p 450)
+      st.basis :=
+    ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.restState450Full_of_stock62 F.x_pos F.x_lt hstock hs1 hs3 (fun q hq => hSt_b q (List.mem_append_left _ hq))
+  have hextra0 : ∀ q ∈ extraCleanWiresMul, st.basis q = false := by
+    intro q hq
+    rw [hSt_b q (List.mem_append_right _ hq)]
+    have hall := List.all_eq_true.mp ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.mul450_wire_checks.2.2.2.2.2 q hq
+    simp only [Bool.or_eq_true] at hall
+    rcases hall with hep | hsc
+    · exact ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.zero_of_endpointCheck62M hstock hep
+    · exact hs3 q (of_decide_eq_true ((StairLoan.testBit_maskOf _ q).symm.trans hsc))
+  have hcleanExtra : ∀ q ∈ stash87 ++ move12Dst87, st.basis q = false :=
+    fun q hq => hextra0 q (List.mem_append_left _ hq)
+  have hrest88 : ∀ i : Fin 157, 16 ≤ i.val →
+      rowSwap24B 87 (TailB2.ArchiveSeg88.codePorts i) ∉ W4_ShadowCodec.reg layout450Q1518.A 6 →
+      st.basis (rowSwap24B 87 (TailB2.ArchiveSeg88.codePorts i)) = false := by
+    intro i hi hnotA
+    apply hextra0
+    apply List.mem_append_right
+    unfold codePortsRest88
+    rw [List.mem_filter]
+    refine ⟨?_, ?_⟩
+    · refine List.mem_map.mpr ⟨i.val, List.mem_filter.mpr ⟨List.mem_range.mpr i.isLt, decide_eq_true hi⟩, ?_⟩
+      rfl
+    · simp [List.contains_iff_mem, hnotA]
+  have hbank88 : ∀ i : Fin 16,
+      st.basis (rowSwap24B 87 (TailB2.ArchiveSeg88.codePorts ⟨i.val, by omega⟩)) =
+        (CodecBitSliceVerify.get (ArchivePortAction.startCols false true) i.val).testBit
+          (Shadow20.MixedChain425_h31.row88_h31 F.x ECDSAAdd.p) := fun i => by
+    rw [ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.port88_eq_rowSwap87 i,
+        ← run_preserves_outside W4_Hosted450Facts.encode85 [] st _
+          (ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.port88_not_encode85 i),
+        hBracket, savedB.bytes88 i, ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.code_true_eq_startCols]
+  -- Now prove `SimAt (run N1KM.VP6 m o) S6_Z N1KM.V6`!
+  unfold S6_Z N1KM.V6
+  apply simAt_row_z
+  intro m6
+  rw [hst]
+  -- Step 6a (M1) + Bridge: replace `newMul450Core_Z ++ ren postCore450Mul_noRS` with `preMul425Opt`!
+  obtain ⟨preMul425Opt, hpreMul425Opt⟩ : ∃ P,
+      W4_N1_Total.archiveSeg450MulPrefix ++
+        renameProgram (rowSwapPerm24 87) (renameProgram TailB2.phiSeg87'
+          (N1KM.head450V ++ Shadow15End.EnterJ15E.enterInvP15E Shadow20.MixedWindow425.e4)) = P := ⟨_, rfl⟩
+  have hOptSplit : archiveSeg450Ext24Mul_Opt_h31 = preMul425Opt ++ pack425BodyG0 := by
+    rw [← hpreMul425Opt, N1KM.seg450_split.2]
+  have hZSplit : archiveSeg450Ext24Mul_Z_noRS =
+      (newMul450Core_Z ++ renameProgram (rowSwapPerm24 87) (renameProgram TailB2.phiSeg87' postCore450Mul_noRS)) ++
+      pack425BodyG0_Z := by
+    unfold archiveSeg450Ext24Mul_Z_noRS; rfl
+  rw [hZSplit, run_append (newMul450Core_Z ++ renameProgram (rowSwapPerm24 87) (renameProgram TailB2.phiSeg87' postCore450Mul_noRS))]
+  obtain ⟨m12, hm12⟩ : ∃ t, m6.take (measurementCount (newMul450Core_Z ++ renameProgram (rowSwapPerm24 87) (renameProgram TailB2.phiSeg87' postCore450Mul_noRS))) = t := ⟨_, rfl⟩
+  obtain ⟨mPk, hmPk⟩ : ∃ t, m6.drop (measurementCount (newMul450Core_Z ++ renameProgram (rowSwapPerm24 87) (renameProgram TailB2.phiSeg87' postCore450Mul_noRS))) = t := ⟨_, rfl⟩
+  rw [hm12, hmPk]
+  -- M1: `newMul450Core_Z` -> `newMul450Core` on `st`
+  have hM1 : ∀ mC, ∃ mC', run newMul450Core_Z mC st = run newMul450Core mC' st := by
+    intro mC
+    unfold newMul450Core_Z newMul450Core
+    rw [List.append_assoc unpack450BodyG0_Z, List.append_assoc unpack450BodyG0, run_append unpack450BodyG0_Z]
+    obtain ⟨mU', hmU'⟩ := unpack450BodyG0_Z_eq _ _ _ (W4_Q1518_ShadowCodec450.skywalkAny450 F.x F.x_pos F.x_lt) st
+      (mC.take (measurementCount unpack450BodyG0_Z)) hrest.rest
+    refine ⟨WindowFieldJourney.joinTapes unpack450BodyG0 mU' (mC.drop (measurementCount unpack450BodyG0_Z)), ?_⟩
+    rw [WindowFieldJourney.joined, hmU']
+  -- Combine M1 + `mul450_core_eq` + `seg450_codec450_post_core` -> `run preMul425Opt mPreOpt st`
+  have hPreToOpt : ∃ mPreOpt,
+      run (newMul450Core_Z ++ renameProgram (rowSwapPerm24 87) (renameProgram TailB2.phiSeg87' postCore450Mul_noRS)) m12 st =
+      run preMul425Opt mPreOpt st := by
+    rw [run_append newMul450Core_Z]
+    obtain ⟨m1', hm1'⟩ := hM1 (m12.take (measurementCount newMul450Core_Z))
+    rw [hm1']
+    obtain ⟨m2', hm2'⟩ := mul450_core_eq _ _ _ (W4_Q1518_ShadowCodec450.skywalkAny450 F.x F.x_pos F.x_lt)
+      (Shadow20.MixedChain425_h31.row88_h31 F.x ECDSAAdd.p)
+      (Shadow20.MixedChain425_h31.key88_h31_saved F.x good).1
+      st m1' hrest hcleanExtra hbank88 hrest88
+    rw [hm2', ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.oldMul450Core_cut24_split,
+        run_append W4_N1_Total.archiveSeg450MulPrefix]
+    obtain ⟨mA, hmA⟩ : ∃ t, m2'.take (measurementCount W4_N1_Total.archiveSeg450MulPrefix) = t := ⟨_, rfl⟩
+    obtain ⟨mP, hmP⟩ : ∃ t, m2'.drop (measurementCount W4_N1_Total.archiveSeg450MulPrefix) = t := ⟨_, rfl⟩
+    rw [hmA, hmP]
+    obtain ⟨xMid, hxMid⟩ : ∃ z, run W4_N1_Total.archiveSeg450MulPrefix mA st = z := ⟨_, rfl⟩
+    rw [hxMid]
+    have hComb : run (renameProgram (rowSwapPerm24 87) (renameProgram TailB2.phiSeg87' postCore450Mul_noRS))
+          (m12.drop (measurementCount newMul450Core_Z))
+          (run (renameProgram (rowSwapPerm24 87) (renameProgram TailB2.phiSeg87' portalC450_cut24)) mP xMid) =
+        run (renameProgram (rowSwapPerm24 87) (renameProgram TailB2.phiSeg87' (portalC450_cut24 ++ postCore450Mul_noRS)))
+          (WindowFieldJourney.joinTapes (renameProgram (rowSwapPerm24 87) (renameProgram TailB2.phiSeg87' portalC450_cut24)) mP
+            (m12.drop (measurementCount newMul450Core_Z)))
+          xMid := by
+      rw [ren_app_m, ren_app_m, WindowFieldJourney.joined]
+    rw [hComb, ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.seg450_codec450_post_core xMid _ (by rw [← hxMid]; exact hsup6.w440 mA)]
+    refine ⟨WindowFieldJourney.joinTapes W4_N1_Total.archiveSeg450MulPrefix mA
+      (WindowFieldJourney.joinTapes (renameProgram (rowSwapPerm24 87) (renameProgram TailB2.phiSeg87' portalC450_cut24)) mP
+        (m12.drop (measurementCount newMul450Core_Z))), ?_⟩
+    rw [← hpreMul425Opt, WindowFieldJourney.joined, hxMid]
+  obtain ⟨mPreOpt, hmPreOpt⟩ := hPreToOpt
+  rw [hmPreOpt]
+  -- Step 6b (M2): `pack425BodyG0_Z` -> `pack425BodyG0` on `s_pre := run preMul425Opt mPreOpt st`!
+  obtain ⟨s_pre, hs_pre⟩ : ∃ z, run preMul425Opt mPreOpt st = z := ⟨_, rfl⟩
+  rw [hs_pre]
+  -- Express `run pack425BodyG0 t s_pre` via `returnSeam24 ++ afterA` and `keyEq24_A_proved`!
+  obtain ⟨seamTail, hseamTail⟩ : ∃ P,
+      renameProgram (rowSwapPerm24 62) (checkpointPrimitives.unpack 62) ++
+        move12_62_87 ++
+        renameProgram rowSwapPerm24C87 (TailB2.ArchiveSeg88.restoreP ++ checkpointPrimitives.orientR 450) ++
+        W4_Packet85Codec.returnCodec = P := ⟨_, rfl⟩
+  obtain ⟨afterPre, hafterPre⟩ : ∃ P,
+      renameProgram (rowSwapPerm24 87) (renameProgram TailB2.phiSeg87' N1SeamAMul.core450RY_A) = P := ⟨_, rfl⟩
+  have hArchA_split : N1Cuts404.archiveSeg450Mul_A = (seamTail ++ afterPre) ++ pack425BodyG0 := by
+    have hms := N1SeamAMul.multiply_shapeA
+    have h0 : N1SeamAMul.archiveRow450A = archivePacketsExt24R ++ N1Cuts404.archiveSeg450Mul_A := by
+      unfold N1SeamAMul.archiveRow450A N1SeamAMul.archiveSeg450Mul_A N1Cuts404.archiveSeg450Mul_A
+        N1SeamAMul.core450RY_A N1Cuts404.core450RY_A
+      rfl
+    have h1 : N1Row450.returnSeam24 =
+        hostedPacket85Ext24 false ++ W4_Q1518_Walk380.signBracketPay pay85OpenExt24 ++ seamTail := by
+      rw [← hseamTail]; unfold N1Row450.returnSeam24 N1Row450.returnMiddle24; simp only [List.append_assoc]
+    have h2 : N1SeamAMul.afterA = afterPre ++ pack425BodyG0 := by
+      rw [← hafterPre]; unfold N1SeamAMul.afterA; rfl
+    rw [h0, ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.archPackets_split_local, h1, h2] at hms
+    simp only [List.append_assoc] at hms ⊢
+    exact List.append_cancel_left (List.append_cancel_left (List.append_cancel_left hms))
+  have hSeamEq : N1Row450.returnSeam24 =
+      hostedPacket85Ext24 false ++ W4_Q1518_Walk380.signBracketPay pay85OpenExt24 ++ seamTail := by
+    rw [← hseamTail]; unfold N1Row450.returnSeam24 N1Row450.returnMiddle24; simp only [List.append_assoc]
+  have hAfterEq : N1SeamAMul.afterA = afterPre ++ pack425BodyG0 := by
+    rw [← hafterPre]; unfold N1SeamAMul.afterA; rfl
+  -- Compare `measurementCount preMul425Opt` and `measurementCount (seamTail ++ afterPre)`:
+  have hRelFull : ∀ m, run (preMul425Opt ++ pack425BodyG0) m st = run ((seamTail ++ afterPre) ++ pack425BodyG0) m st := by
+    intro m'
+    rw [← hOptSplit, ← hArchA_split]
+    exact N1RelC.relSeg_mul.run_eq m' st
+  have hMcEq : measurementCount preMul425Opt = measurementCount (seamTail ++ afterPre) := by
+    have h1 : measurementCount (preMul425Opt ++ pack425BodyG0) = measurementCount ((seamTail ++ afterPre) ++ pack425BodyG0) := by
+      rw [← hOptSplit, ← hArchA_split]; exact N1RelC.relSeg_mul.mc_eq
+    simp only [measurementCount_append] at h1 ⊢; omega
+  obtain ⟨mPreFit, hmPreFit_len, hmPreFit_run⟩ := N1SeamACodec.run_fit preMul425Opt mPreOpt st
+  have hPreEq : ∀ t, run pack425BodyG0 t s_pre =
+      run pack425BodyG0 t (run (seamTail ++ afterPre) mPreFit st) := by
+    intro t
+    have h1 := hRelFull (mPreFit ++ t)
+    rw [run_append preMul425Opt, run_append (seamTail ++ afterPre),
+        show (mPreFit ++ t).take (measurementCount preMul425Opt) = mPreFit by rw [← hmPreFit_len, List.take_left],
+        show (mPreFit ++ t).drop (measurementCount preMul425Opt) = t by rw [← hmPreFit_len, List.drop_left],
+        ← hMcEq,
+        show (mPreFit ++ t).take (measurementCount preMul425Opt) = mPreFit by rw [← hmPreFit_len, List.take_left],
+        show (mPreFit ++ t).drop (measurementCount preMul425Opt) = t by rw [← hmPreFit_len, List.drop_left],
+        hmPreFit_run, hs_pre] at h1
+    exact h1
+  -- Now fix `mHead` (for `seamTail`) and `mAfterPre` (for `afterPre`) from `mPreFit`:
+  obtain ⟨mHead, hmHead⟩ : ∃ t, mPreFit.take (measurementCount seamTail) = t := ⟨_, rfl⟩
+  obtain ⟨mAfterPre, hmAfterPre⟩ : ∃ t, mPreFit.drop (measurementCount seamTail) = t := ⟨_, rfl⟩
+  obtain ⟨mSeam, hmSeam⟩ : ∃ t, WindowFieldJourney.joinTapes (hostedPacket85Ext24 false) mH
+      (WindowFieldJourney.joinTapes (W4_Q1518_Walk380.signBracketPay pay85OpenExt24) mS mHead) = t := ⟨_, rfl⟩
+  have hSeamRunH : run (hostedPacket85Ext24 false) mSeam (StairField2V3Seg.pullIn a86) = H := by
+    have hnil : ∀ (t : List Bool) (x : State), run [] t x = x := fun _ _ => by unfold run; rfl
+    have h1 := WindowFieldJourney.joined (hostedPacket85Ext24 false) [] mH
+      (WindowFieldJourney.joinTapes (W4_Q1518_Walk380.signBracketPay pay85OpenExt24) mS mHead)
+      (StairField2V3Seg.pullIn a86)
+    rw [List.append_nil, hnil, hmSeam] at h1
+    exact h1.trans hH
+  have hWordSeam : W4_Packet85Codec.wordAt (run (hostedPacket85Ext24 false) mSeam (StairField2V3Seg.pullIn a86))
+      (MeasuredCodec5.bitRun PackCutExit.E138x x85) := by
+    rw [hSeamRunH, ← hH]; exact word85
+  obtain ⟨mb, t1, t2, t3, hshape⟩ := N1SeamAMul.return_shape_state (StairField2V3Seg.pullIn a86) mSeam [] []
+    x85 hx85 hl85 hWordSeam (by rw [hSeamRunH]; exact cleanH) (by rw [hSeamRunH]; exact usedH)
+  have hPhys : run (N1Div.A2.fullPacket24 false) (WindowFieldJourney.joinTapes (hostedPacket85Ext24 false) mSeam []) (StairField2V3Seg.pullIn a86) =
+      run W4_Hosted450Facts.encode85 [] H := by
+    rw [N1Row450.fullPacket24_split_reverse, WindowFieldJourney.joined, hSeamRunH]
+  rw [hPhys] at hshape
+  have secondB := W4_Mul450Cut20.restore_cut85 F.x good _ _ _ r20 _ rec20 mb match85 fit20 saved20 frames20 win20 code
+  obtain ⟨fitB2, oddB2, framesB2, savedB2, -, -, -⟩ := secondB
+  have hClosed : W4_Packet85Codec.wordAt
+      (run (W3_Walk395.signBracketPay (W3_Walk395.signPayUpTo 89)) mb (run W4_Hosted450Facts.encode85 [] H))
+      (MeasuredCodec5.bitRun (Rolling1588.codeEncode true) x85) := by
+    have e138 : W4_Packet85Codec.wordAt H (MeasuredCodec5.bitRun PackCutTrip.E138 x85) := by
+      rw [(W4_Packet85SignParity.word_parity x85 hx85 hl85).1, ← hH]
+      exact word85
+    exact ECDSAAdd.Entrant.N1Row450.closed_bracket_word24 _ _ _ (W4_Packet85OpenSign.closed_word H [] x85 hx85 hl85 e138)
+  obtain ⟨V2, hV2⟩ : ∃ z, run (W3_Walk395.signBracketPay (W3_Walk395.signPayUpTo 89)) mb (run W4_Hosted450Facts.encode85 [] H) = z := ⟨_, rfl⟩
+  rw [hV2] at hshape fitB2 savedB2 hClosed
+  obtain ⟨rSigned, hrSigned⟩ : ∃ z, W3_ContractsB3.setRowSign r20 (b.basis W3_ContractsB3.rowSignWire) = z := ⟨_, rfl⟩
+  rw [hb, hrSigned] at fitB2 framesB2
+  rw [hb, hrSigned, ← hb] at oddB2
+  have hCut20 : W4_Mul450Join.Cut20 k F V2 rSigned tape :=
+    ⟨fitB2, oddB2, framesB2, savedB2, ⟨x85, hx85, hl85, hClosed⟩⟩
+  obtain ⟨outV, houtV⟩ : ∃ z, run (W3_ContractsB3.bridge425Stock false) [] (W4_Mul450Inverse.virtual V2 rSigned) = z := ⟨_, rfl⟩
+  have hSeamOut : run seamTail mHead st =
+      run (renameProgram rowSwapPerm24C87 (TailB2.ArchiveSeg88.restoreP ++ checkpointPrimitives.orientR 450)) t3
+        (run move12_62_87 t2 (run (renameProgram (rowSwapPerm24 62) (checkpointPrimitives.unpack 62)) t1
+          (run (Rolling1588.codeDecodeAt true W4_Packet85Codec.port) [] V2))) := by
+    rw [← hshape, hSeamEq, List.append_assoc (hostedPacket85Ext24 false), ← hmSeam,
+        WindowFieldJourney.joined, WindowFieldJourney.joined, hH, ← hVP6_eq]
+  have hRunPackOut : ∀ t, run pack425BodyG0 t s_pre = outV := by
+    intro t
+    rw [hPreEq t, run_append seamTail afterPre, hmHead, hmAfterPre, hSeamOut]
+    have hJ : run pack425BodyG0 t (run afterPre mAfterPre
+        (run (renameProgram rowSwapPerm24C87 (TailB2.ArchiveSeg88.restoreP ++ checkpointPrimitives.orientR 450)) t3
+          (run move12_62_87 t2 (run (renameProgram (rowSwapPerm24 62) (checkpointPrimitives.unpack 62)) t1
+            (run (Rolling1588.codeDecodeAt true W4_Packet85Codec.port) [] V2))))) =
+      run N1SeamAMul.inverseTail24_A
+        (WindowFieldJourney.joinTapes (Rolling1588.codeDecodeAt true W4_Packet85Codec.port) []
+          (WindowFieldJourney.joinTapes (renameProgram (rowSwapPerm24 62) (checkpointPrimitives.unpack 62)) t1
+            (WindowFieldJourney.joinTapes move12_62_87 t2
+              (WindowFieldJourney.joinTapes (renameProgram rowSwapPerm24C87 (TailB2.ArchiveSeg88.restoreP ++ checkpointPrimitives.orientR 450)) t3
+                (WindowFieldJourney.joinTapes afterPre mAfterPre t))))) V2 := by
+      unfold N1SeamAMul.inverseTail24_A
+      rw [WindowFieldJourney.joined, WindowFieldJourney.joined, WindowFieldJourney.joined, WindowFieldJourney.joined,
+          hAfterEq, WindowFieldJourney.joined]
+    rw [hJ, N1SeamAMul.keyEq24_A_proved k F V2 rSigned tape _ hCut20, houtV]
+  have hRest425Out : RestState425
+      (StairBridgeDomain.realNatState F.x ECDSAAdd.p 425).u
+      (StairBridgeDomain.realNatState F.x ECDSAAdd.p 425).v
+      (StairBridgeDomain.realSign F.x ECDSAAdd.p 425) outV.basis := by
+    rw [← houtV]; exact outV_restState425 k F V2 rSigned tape hCut20
+  obtain ⟨mPk', hmPk'⟩ := pack425_Z_of_rest_out _ _ _ (N1SeamACodec.skywalkAny425 F.x F.x_pos F.x_lt)
+    s_pre outV hRunPackOut hRest425Out mPk
+  refine ⟨WindowFieldJourney.joinTapes preMul425Opt mPreOpt mPk', ?_⟩
+  rw [hOptSplit, WindowFieldJourney.joined, hs_pre, hmPk']
+
+/-! ### Step 6: `simAt_frame_Z` & `mulRunEq_Z` (ALL 7 Multiply Sites = `-38 T, -37 M`) -/
+
+attribute [local irreducible]
+  N1KM.S0 N1KM.S1 N1KM.S2 N1KM.S3 N1KM.S4 N1KM.S5 S6_Z S7_Z S8_Z S9_Z
+  N1KM.V0 N1KM.V1 N1KM.V2 N1KM.V3 N1KM.V4 N1KM.V5 N1KM.V6 N1KM.V7 N1KM.V8 N1KM.V9
+  N1KM.cA0 N1KM.cA1 N1KM.cA6 N1KM.cA9 N1KM.cA10
+  N1KM.mulRawV1a N1Skel.mulRawN1 mulRaw_Z mulRawNoRS_Z in
+theorem simAt_frame_Z {k : Nat} {o : State} (ho : N1KM.MulInit k o) :
+    N1KM.SimAt o (mulRawNoRS_Z k) (N1KM.frame N1KM.V0 N1KM.V1 N1KM.V2 N1KM.V3 N1KM.V4 N1KM.V5 N1KM.V6 N1KM.V7 N1KM.V8 N1KM.V9 k) := by
+  unfold mulRawNoRS_Z N1KM.frame
+  refine N1KM.SimAt.snoc_same ?_ _
+  refine N1KM.SimAt.snoc ?_ (fun m _ => win9_Z k o ho m)
+  refine N1KM.SimAt.snoc_same ?_ _
+  refine N1KM.SimAt.snoc ?_ (fun m _ => win8_Z k o ho m)
+  refine N1KM.SimAt.snoc ?_ (fun m _ => win7_Z k o ho m)
+  refine N1KM.SimAt.snoc ?_ (fun m _ => win6_Z k o ho m)
+  refine N1KM.SimAt.snoc_same ?_ _
+  refine N1KM.SimAt.snoc ?_ (fun m _ => N1KM.win5 k o ho m)
+  refine N1KM.SimAt.snoc ?_ (fun m _ => N1KM.win4 k o ho m)
+  refine N1KM.SimAt.snoc ?_ (fun m _ => N1KM.win3 k o ho m)
+  refine N1KM.SimAt.snoc ?_ (fun m _ => N1KM.win2 k o ho m)
+  refine N1KM.SimAt.snoc ?_ (fun m _ => N1KM.win1_proved k o ho m)
+  refine N1KM.SimAt.snoc_same ?_ _
+  refine N1KM.SimAt.snoc ?_ (fun m _ => N1KM.win0 k o ho m)
+  exact N1KM.SimAt.refl o _
+
+attribute [local irreducible] N1KM.mulRawV1a N1Skel.mulRawN1 mulRaw_Z mulRawNoRS_Z in
+theorem mulRunEq_Z
+    (hUnl : N1KDd.Sim (renameProgram TailB2.phiSeg87' unleaveXE5_S)
+      (renameProgram TailB2.phiSeg87' (ccxToCxAt 168 false (ccxToCxAt 82 true Shadow20.MergeCut_h31.unleaveXE5_h31))))
+    (hE45R : N1KDd.Sim (renameProgram TailB2.phiSeg87' edge45P_newR_S.flatten)
+      (renameProgram TailB2.phiSeg87' Shadow20.MergeCut_h31.edge45P_h31.newR.flatten))
+    (k : Nat) :
+    N1Skel.MulRunEq k (mulRaw_Z k) (N1Skel.mulRawN1 N1Skel.VS k) := by
+  have hRS : N1Skel.MulRunEq k (mulRaw_Z k) (mulRawNoRS_Z k) :=
+    N1KDd.mulRunEq_of_sim (mulRaw_Z_sim_noRS hUnl hE45R k)
+  have hNoRS : N1Skel.MulRunEq k (mulRawNoRS_Z k) (N1Skel.mulRawN1 N1Skel.VS k) := by
+    intro s o F ag hv m
+    obtain ⟨m', _, e⟩ := simAt_frame_Z (k := k) (o := o) ⟨s, F, ag, hv⟩ m
+    refine ⟨m', ?_⟩
+    rw [← ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.mulRawV1a_eq_skel_local k, N1KM.mulRawV1a_frame]
+    exact e
+  intro s o F ag hv m
+  obtain ⟨m1, e1⟩ := hRS F ag hv m
+  obtain ⟨m2, e2⟩ := hNoRS F ag hv m1
+  exact ⟨m2, e1.trans e2⟩
+
+
+end PartDMul
+
+section PartDDiv
+
+/-! ## Part D.2: Division Semantics (`divRunEq_Z`, All 7 Sites `D1..D7`, `-38 T, -37 M`) -/
+
+private theorem fieldRename_app_d (A B : Program) :
+    StairSchedule.fieldRename (A ++ B) = StairSchedule.fieldRename A ++ StairSchedule.fieldRename B := by
+  simp only [StairSchedule.fieldRename, StairSchedule.parityRename, renameProgram, List.map_append]
+
+private theorem renameProgram_app_d (f : Wire → Wire) (A B : Program) :
+    renameProgram f (A ++ B) = renameProgram f A ++ renameProgram f B := List.map_append
+
+/-! ### Step 1: Basis `733 = false` Preservation through `unpack*_Z` -/
+
+private theorem not_mem_733_toggles :
+    733 ∉ wires (toggleCtrl flagF380 codecLayout380.z flagU380) ∧
+    733 ∉ wires (toggleUncond codecLayout410.z flagU410) ∧
+    733 ∉ wires (toggleUncond codecLayout425.z flagU425) := by
+  refine ⟨by (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel),
+          by (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel),
+          by (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)⟩
+
+attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires ECDSAAdd.measurementCount renameProgram
+  unrelocate132 unrelocate102 unrelocate87Eff moveF3_380_in
+  unpackDecFused132 unpackDecFused high132Program high102Program StairCodec.highProgram
+  W4_ShadowCodecBridge.shadowUnpackPostG0 W4_ShadowCodecBridge.shadowUnpack0bPostG0 in
+theorem basis_733_preserved_unpack380_Z_move (m : List Bool) (s : State) (h0 : s.basis 733 = false) :
+    (run (unpack380BodyG0_Z ++ moveF3_380_in) m s).basis 733 = false := by
+  rw [unpack380BodyG0_Z.eq_def]
+  simp only [List.append_assoc, run_append]
+  apply ECDSAAdd.Entrant.N1KDc.basis_false_preserved_of_writesNot 733 moveF3_380_in _ _ _ ECDSAAdd.Entrant.N1KDc.unpack_pre_writesNot_733.2.2.1
+  apply ECDSAAdd.Entrant.N1KDc.basis_false_preserved_of_not_mem 733 _ ECDSAAdd.Entrant.N1KDc.not_mem_unpack380_tail.2
+  have h733 : 733 ∉ wires (unpackDecFused132 codecLayout380 74 (high132Program codecLayout380)
+      (toggleCtrl flagF380 codecLayout380.z flagU380)) := fun hm => by
+    rcases Finset.mem_union.mp (ECDSAAdd.Entrant.W4_Q1518_SweepConstGeWire.unpackDecFused132_wires_sub_old _ _ _ hm) with h1 | h2
+    · exact ECDSAAdd.Entrant.N1KDc.not_mem_unpack380_tail.1 h1
+    · exact not_mem_733_toggles.1 h2
+  apply ECDSAAdd.Entrant.N1KDc.basis_false_preserved_of_not_mem 733 _ h733
+  exact ECDSAAdd.Entrant.N1KDc.basis_false_preserved_of_writesNot 733 _ _ s h0 ECDSAAdd.Entrant.N1KDc.unpack_pre_writesNot_733.1
+
+attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires ECDSAAdd.measurementCount renameProgram
+  unrelocate132 unrelocate102 unrelocate87Eff moveF3_380_in
+  unpackDecFused132 unpackDecFused high132Program high102Program StairCodec.highProgram
+  W4_ShadowCodecBridge.shadowUnpackPostG0 W4_ShadowCodecBridge.shadowUnpack0bPostG0 in
+theorem basis_733_preserved_unpack410_Z (m : List Bool) (s : State) (h0 : s.basis 733 = false) :
+    (run unpack410BodyG0_Z m s).basis 733 = false := by
+  rw [unpack410BodyG0_Z.eq_def]
+  simp only [List.append_assoc, run_append]
+  apply ECDSAAdd.Entrant.N1KDc.basis_false_preserved_of_not_mem 733 _ ECDSAAdd.Entrant.N1KDc.not_mem_unpack410_tail.2
+  have h733 : 733 ∉ wires (unpackDecFused codecLayout410 102 60 (high102Program codecLayout410)
+      (toggleUncond codecLayout410.z flagU410)) := fun hm => by
+    rw [unpackDecFused_wires codecLayout410 102 60 _ _ (by decide) (by decide), Finset.mem_union] at hm
+    rcases hm with h1 | h2
+    · exact ECDSAAdd.Entrant.N1KDc.not_mem_unpack410_tail.1 h1
+    · exact not_mem_733_toggles.2.1 h2
+  apply ECDSAAdd.Entrant.N1KDc.basis_false_preserved_of_not_mem 733 _ h733
+  exact ECDSAAdd.Entrant.N1KDc.basis_false_preserved_of_writesNot 733 _ _ s h0 ECDSAAdd.Entrant.N1KDc.unpack_pre_writesNot_733.2.2.2.1
+
+attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires ECDSAAdd.measurementCount renameProgram
+  unrelocate132 unrelocate102 unrelocate87Eff moveF3_380_in
+  unpackDecFused132 unpackDecFused high132Program high102Program StairCodec.highProgram
+  W4_ShadowCodecBridge.shadowUnpackPostG0 W4_ShadowCodecBridge.shadowUnpack0bPostG0 in
+theorem basis_733_preserved_unpack425_Z (m : List Bool) (s : State) (h0 : s.basis 733 = false) :
+    (run unpack425BodyG0_Z m s).basis 733 = false := by
+  rw [unpack425BodyG0_Z.eq_def, unrelocate87Eff.eq_def]
+  simp only [List.append_assoc, run_append]
+  apply ECDSAAdd.Entrant.N1KDc.basis_false_preserved_of_not_mem 733 _ ECDSAAdd.Entrant.N1KDc.not_mem_unpack425_tail.2
+  have h733 : 733 ∉ wires (unpackDecFused codecLayout425 87 53 (StairCodec.highProgram codecLayout425 87)
+      (toggleUncond codecLayout425.z flagU425)) := fun hm => by
+    rw [unpackDecFused_wires codecLayout425 87 53 _ _ (by decide) (by decide), Finset.mem_union] at hm
+    rcases hm with h1 | h2
+    · exact ECDSAAdd.Entrant.N1KDc.not_mem_unpack425_tail.1 h1
+    · exact not_mem_733_toggles.2.2 h2
+  apply ECDSAAdd.Entrant.N1KDc.basis_false_preserved_of_not_mem 733 _ h733
+  apply ECDSAAdd.Entrant.N1KDc.basis_false_preserved_of_writesNot 733 _ _ s h0
+  rw [ECDSAAdd.Entrant.N1KDc.writesNot_rename_perm, ECDSAAdd.Entrant.N1KDc.unpack_pre_writesNot_733.2.2.2.2.2.2.2]
+  exact ECDSAAdd.Entrant.N1KDc.unpack_pre_writesNot_733.2.2.2.2.2.1
+
+/-! ### Step 2: Intermediate Division Programs & Stages 1–2 (`divRaw_Z` → `divRawNoRS_Z` → `divRawPC_PD_Z`) -/
+
+def cutRow380Div_Z_noRS : Program :=
+  unpack380BodyG0_Z ++ moveF3_380_in ++ N1KDc.core380To410F_noRS ++
+    move132To102Full ++ pack410BodyG0_Z ++ row380PacketsDiv
+
+def cutRow410Div_Z_noRS : Program :=
+  unpack410BodyG0_Z ++ N1KDc.core410To425F_noRS ++ move102To87Full ++ pack425BodyG0_Z ++
+    row410PacketsDiv_PC
+
+def archiveSeg450Ext24Div_Z_noRS : Program :=
+  unpack425BodyG0_Z ++
+    renameProgram (rowSwapPerm24 87) (renameProgram TailB2.phiSeg87' preCore450Div_noRS) ++
+    newDiv450Core_Z ++
+    e138Placed450
+
+def entryTailPrefix_Z_noRS : Program :=
+  group75SignExt24 true ++
+    cutRow380Div_Z_noRS ++
+    cutRow410Div_Z_noRS ++
+    archiveSeg450Ext24Div_Z_noRS ++ archivePacketsExt24F ++
+    cutRowHighDiv_PC 62 47 450 465 90 3 ++
+    cutRowHighDiv_PC 47 32 465 480 93 3 ++
+    cutRowHighDiv_PC 32 22 480 490 96 2 ++
+    cutRowHighDiv_PC 22 12 490 500 98 2 ++
+    forwardLastExt24_PC
+
+def entryFieldHosted_Z_noRS : Program :=
+  StairSchedule.fieldRename
+    (firstPacketQ1518 true ++ FourScratchWindow.clearProgram ++
+      renameProgram Prefix1590.borrow entryTailPrefix_Z_noRS) ++
+    setupOpen100 ++ StairSchedule.hostedX ++ WindowParityCaller.signWin ++
+    StairSchedule.fieldRename entryLowSuffix_Stack ++
+    StairSchedule.hostedX ++ WindowFieldParity.setup
+
+def divRawNoRS_Z : Program :=
+  renameProgram phaseHost (Stair44Kernel.firstR ++ walkTrue380F_Opt ++ firstPack380Tail_Z) ++
+    entryFieldHosted_Z_noRS ++ renameProgram phaseHost Stair44Outer.reverseEnd ++ N1KDc.divTailNoRS
+
+def cutRow380Div_Z_PD : Program :=
+  unpack380BodyG0_Z ++ moveF3_380_in ++ renameProgram phiSeg132' core380To410F_Opt ++
+    move132To102Full ++ pack410BodyG0_Z ++ row380PacketsDiv
+
+def cutRow380Div_Opt_P410Z : Program :=
+  unpack380BodyG0 ++ moveF3_380_in ++ renameProgram phiSeg132' core380To410F_Opt ++
+    move132To102Full ++ pack410BodyG0_Z ++ row380PacketsDiv
+
+def cutRow410Div_Z_PC_PD : Program :=
+  unpack410BodyG0_Z ++ renameProgram phiSeg102' core410To425F_PC ++
+    move102To87Full ++ pack425BodyG0_Z ++ row410PacketsDiv_PC
+
+def cutRow410Div_Z_PCOnly : Program :=
+  unpack410BodyG0 ++ renameProgram phiSeg102' core410To425F_PC ++
+    move102To87Full ++ pack425BodyG0_Z ++ row410PacketsDiv_PC
+
+def cutRow410Div_Z_Opt : Program :=
+  unpack410BodyG0 ++ renameProgram phiSeg102' core410To425F_Opt ++
+    move102To87Full ++ pack425BodyG0_Z ++ row410PacketsDiv
+
+def archiveSeg450Ext24Div_Z_Opt : Program :=
+  unpack425BodyG0_Z ++
+    renameProgram (rowSwapPerm24 87) (renameProgram TailB2.phiSeg87' preCore450Div_Opt) ++
+    newDiv450Core_Z ++
+    e138Placed450
+
+def archiveSeg450Ext24Div_P450Z_Opt : Program :=
+  unpack425BodyG0 ++
+    renameProgram (rowSwapPerm24 87) (renameProgram TailB2.phiSeg87' preCore450Div_Opt) ++
+    newDiv450Core_Z ++
+    e138Placed450
+
+def entryTailPrefix_Z_PC_PD : Program :=
+  group75SignExt24 true ++
+    cutRow380Div_Z_PD ++
+    cutRow410Div_Z_PC_PD ++
+    archiveSeg450Ext24Div_Z_Opt ++ archivePacketsExt24F ++
+    cutRowHighDiv_PC 62 47 450 465 90 3 ++
+    cutRowHighDiv_PC 47 32 465 480 93 3 ++
+    cutRowHighDiv_PC 32 22 480 490 96 2 ++
+    cutRowHighDiv_PC 22 12 490 500 98 2 ++
+    forwardLastExt24_PC
+
+def entryFieldHosted_Z_PC_PD : Program :=
+  StairSchedule.fieldRename
+    (firstPacketQ1518 true ++ FourScratchWindow.clearProgram ++
+      renameProgram Prefix1590.borrow entryTailPrefix_Z_PC_PD) ++
+    setupOpen100 ++ StairSchedule.hostedX ++ WindowParityCaller.signWin ++
+    StairSchedule.fieldRename entryLowSuffix_Stack ++
+    StairSchedule.hostedX ++ WindowFieldParity.setup
+
+def divRawPC_PD_Z : Program :=
+  renameProgram phaseHost (Stair44Kernel.firstR ++ walkTrue380F_Opt ++ firstPack380Tail_Z) ++
+    entryFieldHosted_Z_PC_PD ++ renameProgram phaseHost Stair44Outer.reverseEnd ++ N1KDPruned.divTail
+
+def entryTailPrefix_Z_PC : Program :=
+  group75SignExt24 true ++
+    cutRow380Div_Opt ++
+    cutRow410Div_Z_PCOnly ++
+    archiveSeg450Ext24Div_Z_Opt ++ archivePacketsExt24F ++
+    cutRowHighDiv_PC 62 47 450 465 90 3 ++
+    cutRowHighDiv_PC 47 32 465 480 93 3 ++
+    cutRowHighDiv_PC 32 22 480 490 96 2 ++
+    cutRowHighDiv_PC 22 12 490 500 98 2 ++
+    forwardLastExt24_PC
+
+def entryFieldHosted_Z_PC : Program :=
+  StairSchedule.fieldRename
+    (firstPacketQ1518 true ++ FourScratchWindow.clearProgram ++
+      renameProgram Prefix1590.borrow entryTailPrefix_Z_PC) ++
+    setupOpen100 ++ StairSchedule.hostedX ++ WindowParityCaller.signWin ++
+    StairSchedule.fieldRename entryLowSuffix_Stack ++
+    StairSchedule.hostedX ++ WindowFieldParity.setup
+
+def divRawPC_Z : Program :=
+  N1KDPruned.divHeadOf walkTrue380F_Opt entryFieldHosted_Z_PC ++ N1KDPruned.divTail
+
+def divTo90PC_Z : Program :=
+  N1KDPackCut.divTo90Of walkTrue380F_Opt cutRow380Div_Opt cutRow410Div_Z_PCOnly archiveSeg450Ext24Div_Z_Opt
+
+def divTo90V1a_Z : Program :=
+  N1KDPackCut.divTo90Of walkTrue380F_Opt cutRow380Div_Opt cutRow410Div_Z_Opt archiveSeg450Ext24Div_Z_Opt
+
+def divTo90V1a_D6_Z : Program :=
+  N1KDPackCut.divTo90Of walkTrue380F_Opt cutRow380Div_Opt cutRow410Div_Opt archiveSeg450Ext24Div_Z_Opt
+
+def divTo90V1a_D7_Z : Program :=
+  N1KDPackCut.divTo90Of walkTrue380F_Opt cutRow380Div_Opt cutRow410Div_Opt archiveSeg450Ext24Div_P450Z_Opt
+
+def dxVA_Z : Program :=
+  unpack410BodyG0 ++ renameProgram phiSeg102' core410To425F_Opt ++ move102To87Full ++ pack425BodyG0_Z
+
+def DXStockSpec_Z : Prop :=
+  ∀ (x : Nat) (good : WideReference.Bounds x ECDSAAdd.p) (raw : State)
+    (stage : Rolling1588.Integer.Stage base true x ECDSAAdd.p 45 raw.basis)
+    (norm : StockWalkWindow.NewNormalized true x)
+    (hclear01 : raw.basis (base (Placement5.H 0)) = false ∧
+      raw.basis (base (Placement5.H 1)) = false)
+    (m1 m2 t : List Bool),
+    ∃ t',
+      run dxVA_Z t (pullState phaseRelabel (W4_Q1518_Sem410.uAfter380Walk m1 m2 raw)) =
+      run N1SeamADiv.dxVA t' (pullState phaseRelabel (W4_Q1518_Sem410.uAfter380Walk m1 m2 raw))
+
+def Seg450DivSpec_Z : Prop :=
+  ∀ {o s : State} (F : StairConcreteAssembly.EntryFrame s)
+    (ag : OddStockLockstep.AgreeOutsideR o s)
+    (hR : regValue OddStockLockstep.fieldR o.basis = P1Life.oddWord (F.Y / 2))
+    (m84 mPre mCore : List Bool),
+    ∃ m',
+      run newDiv450Core_Z mCore (run ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.pre450DivOpt mPre
+        (StairField2V3Seg.pullIn (run N1D1.divTo84D1 m84 o))) =
+      run oldDiv450Core m' (run ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.pre450DivOpt mPre
+        (StairField2V3Seg.pullIn (run N1D1.divTo84D1 m84 o)))
+
+attribute [local irreducible]
+  ECDSAAdd.run ECDSAAdd.wires ECDSAAdd.measurementCount renameProgram
+  walkTrue380F_S walkTrue380F_Opt W4_Q1518_Assembly.walkTrue380F
+  firstPack380Tail_Z firstPack380Tail phaseBMove132Full
+  unpack380BodyG0 unpack380BodyG0_S unpack380BodyG0_Z pack380BodyG0 pack380BodyG0_Z
+  pack410BodyG0 pack410BodyG0_Z unpack410BodyG0 unpack410BodyG0_S unpack410BodyG0_Z
+  pack425BodyG0 pack425BodyG0_Z unpack425BodyG0 unpack425BodyG0_Z
+  pack450BodyG0 pack450BodyG0_Z newDiv450Core newDiv450Core_Z oldDiv450Core
+  moveF3_380_in move132To102Full move102To87Full move87To62Full
+  core380To410F_S core410To425F_S N1KDc.core380To410F_noRS N1KDc.core410To425F_noRS
+  core380To410F_Opt core410To425F_PC core410To425F_Opt
+  row380PacketsDiv row410PacketsDiv row410PacketsDiv_PC
+  preCore450Div_noRS preCore450Div_Opt e138Placed450 archivePacketsExt24F
+  group75SignExt24 firstPacketQ1518 FourScratchWindow.clearProgram
+  setupOpen100 StairSchedule.hostedX WindowParityCaller.signWin
+  entryLowSuffix_Stack WindowFieldParity.setup Stair44Outer.reverseEnd Stair44Kernel.firstR
+  cutRowHighDiv_PC forwardLastExt24_PC N1Skel.divTailS N1KDc.divTailNoRS N1KDPruned.divTail
+  N1KDPackCut.divTail N1KDPackCut.post90_PC N1KDPackCut.post90_V0 N1Div.Div2.packets24
+  ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.pre450DivOpt
+
+theorem divRaw_Z_sim_noRS (H : DivMainHooks) : N1KDd.Sim divRaw_Z divRawNoRS_Z := by
+  have hTail : N1KDd.Sim N1Skel.divTailS N1KDc.divTailNoRS := by
+    unfold N1Skel.divTailS N1KDc.divTailNoRS
+    exact N1KDd.Sim.rename_inj _ (Equiv.injective _)
+      ((N1KDd.walkFalse450Ext24R_S_sim 55).app (N1KDd.Sim.refl _))
+  have hc380 : N1KDc.core380To410F_noRS = N1KDd.core380To410F_noRS := by
+    unfold N1KDc.core380To410F_noRS N1KDd.core380To410F_noRS; rfl
+  have hc410 : N1KDc.core410To425F_noRS = N1KDd.core410To425F_noRS := by
+    unfold N1KDc.core410To425F_noRS N1KDd.core410To425F_noRS; rfl
+  have hPre450 : N1KDd.Sim
+      (renameProgram TailB2.phiSeg87' preCore450Div_S)
+      (renameProgram TailB2.phiSeg87' preCore450Div_noRS) := by
+    unfold preCore450Div_S preCore450Div_noRS; dsimp only
+    simp only [renameProgram_app_d, List.flatten_append]
+    refine (((N1KDd.Sim.refl _).app ?_).app H.hLvE5).app (N1KDd.Sim.refl _)
+    exact (((N1KDd.Sim.refl _).app H.hE45F).app (N1KDd.Sim.refl _))
+  have hSeg450 : N1KDd.Sim archiveSeg450Ext24Div_Z archiveSeg450Ext24Div_Z_noRS := by
+    unfold archiveSeg450Ext24Div_Z archiveSeg450Ext24Div_Z_noRS
+    exact ((((N1KDd.Sim.refl _).app (N1KDd.Sim.rename_inj _ (Equiv.injective _) hPre450)).app
+      (N1KDd.Sim.refl _)).app (N1KDd.Sim.refl _))
+  have h380 : N1KDd.Sim cutRow380Div_Z cutRow380Div_Z_noRS := by
+    unfold cutRow380Div_Z cutRow380Div_Z_noRS; rw [hc380]
+    exact (((((N1KDd.Sim.refl _).app (N1KDd.Sim.refl _)).app N1KDd.core380To410F_S_sim).app
+      (N1KDd.Sim.refl _)).app (N1KDd.Sim.refl _)).app (N1KDd.Sim.refl _)
+  have h410 : N1KDd.Sim cutRow410Div_Z cutRow410Div_Z_noRS := by
+    unfold cutRow410Div_Z cutRow410Div_Z_noRS row410PacketsDiv_PC; rw [hc410]
+    exact ((((N1KDd.Sim.refl _).app N1KDd.core410To425F_S_sim).app (N1KDd.Sim.refl _)).app
+      (N1KDd.Sim.refl _)).app (N1KDd.Sim.refl _)
+  unfold divRaw_Z divRawNoRS_Z divHead_Z
+  refine N1KDd.Sim.app ?_ hTail
+  refine (N1KDd.Sim.app
+    (N1KDd.Sim.rename_inj _ (Equiv.injective _)
+      (((N1KDd.Sim.refl _).app N1KDd.walkTrue380F_S_sim).app (N1KDd.Sim.refl _))) ?_).app (N1KDd.Sim.refl _)
+  unfold entryFieldHosted_Z entryFieldHosted_Z_noRS
+  refine (((((((N1KDd.Sim.fieldRename ?_).app (N1KDd.Sim.refl _)).app (N1KDd.Sim.refl _)).app
+    (N1KDd.Sim.refl _)).app (N1KDd.Sim.refl _)).app (N1KDd.Sim.refl _)).app (N1KDd.Sim.refl _))
+  refine ((N1KDd.Sim.refl _).app (N1KDd.Sim.refl _)).app (N1KDd.Sim.rename_inj _ (Equiv.injective _) ?_)
+  unfold entryTailPrefix_Z entryTailPrefix_Z_noRS archiveRow450Ext24Div_Z
+  simp only [List.append_assoc]
+  exact (N1KDd.Sim.refl _).app (h380.app (h410.app (hSeg450.app (N1KDd.Sim.refl _))))
+
+theorem divRawNoRS_Z_run_eq (H : DivMainHooks) (m : List Bool) (s : State) :
+    run divRawNoRS_Z m s = run divRawPC_PD_Z m s := by
+  have hA1 : ∀ m0 s0, (run (group75SignExt24 true ++ (unpack380BodyG0_Z ++ moveF3_380_in)) m0 s0).basis 733 = false :=
+    fun m0 s0 => by rw [run_append]; exact basis_733_preserved_unpack380_Z_move _ _ (ECDSAAdd.Entrant.N1KDc.basis_733_false_after_group75 _ s0)
+  have hA2 : ∀ m0 s0, (run ((move132To102Full ++ pack410BodyG0_Z ++ row380PacketsDiv) ++ unpack410BodyG0_Z) m0 s0).basis 733 = false :=
+    fun m0 s0 => by
+      rw [run_append, run_append (move132To102Full ++ pack410BodyG0_Z)]
+      exact basis_733_preserved_unpack410_Z _ _ (ECDSAAdd.Entrant.N1KDc.basis_733_false_after_row380PacketsDiv _ _)
+  have hA3 : ∀ m0 s0, (run ((move102To87Full ++ pack425BodyG0_Z ++ row410PacketsDiv_PC) ++ unpack425BodyG0_Z) m0 s0).basis 733 = false :=
+    fun m0 s0 => by
+      rw [run_append, run_append (move102To87Full ++ pack425BodyG0_Z)]
+      exact basis_733_preserved_unpack425_Z _ _ (ECDSAAdd.Entrant.N1KDc.basis_733_false_after_row410PacketsDiv_PC _ _)
+  let tail450 : Program :=
+    newDiv450Core_Z ++ e138Placed450 ++ archivePacketsExt24F ++
+    cutRowHighDiv_PC 62 47 450 465 90 3 ++ cutRowHighDiv_PC 47 32 465 480 93 3 ++
+    cutRowHighDiv_PC 32 22 480 490 96 2 ++ cutRowHighDiv_PC 22 12 490 500 98 2 ++
+    forwardLastExt24_PC
+  have hPref : ∀ m0 s0, run entryTailPrefix_Z_noRS m0 s0 = run entryTailPrefix_Z_PC_PD m0 s0 := by
+    have hL : entryTailPrefix_Z_noRS =
+        (group75SignExt24 true ++ (unpack380BodyG0_Z ++ moveF3_380_in)) ++
+        (N1KDc.core380To410F_noRS ++
+          (((move132To102Full ++ pack410BodyG0_Z ++ row380PacketsDiv) ++ unpack410BodyG0_Z) ++
+            (N1KDc.core410To425F_noRS ++
+              (((move102To87Full ++ pack425BodyG0_Z ++ row410PacketsDiv_PC) ++ unpack425BodyG0_Z) ++
+                (renameProgram (rowSwapPerm24 87) (renameProgram TailB2.phiSeg87' preCore450Div_noRS) ++ tail450))))) := by
+      unfold entryTailPrefix_Z_noRS cutRow380Div_Z_noRS cutRow410Div_Z_noRS archiveSeg450Ext24Div_Z_noRS
+      dsimp only [tail450]; simp only [List.append_assoc]
+    have hR : entryTailPrefix_Z_PC_PD =
+        (group75SignExt24 true ++ (unpack380BodyG0_Z ++ moveF3_380_in)) ++
+        (renameProgram phiSeg132' core380To410F_Opt ++
+          (((move132To102Full ++ pack410BodyG0_Z ++ row380PacketsDiv) ++ unpack410BodyG0_Z) ++
+            (renameProgram phiSeg102' core410To425F_PC ++
+              (((move102To87Full ++ pack425BodyG0_Z ++ row410PacketsDiv_PC) ++ unpack425BodyG0_Z) ++
+                (renameProgram (rowSwapPerm24 87) (renameProgram TailB2.phiSeg87' preCore450Div_Opt) ++ tail450))))) := by
+      unfold entryTailPrefix_Z_PC_PD cutRow380Div_Z_PD cutRow410Div_Z_PC_PD archiveSeg450Ext24Div_Z_Opt
+      dsimp only [tail450]; simp only [List.append_assoc]
+    intro m0 s0; rw [hL, hR]
+    exact ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.run_chain_733 hA1 H.hCore380 H.hMc380
+      (ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.run_chain_733 hA2 H.hCore410 H.hMc410
+        (ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.run_chain_733 hA3
+          ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.preCore450Div_noRS_run_eq
+          ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.mc_preCore450Div_noRS_eq
+          (fun _ _ => rfl))) m0 s0
+  have hMcPref : measurementCount entryTailPrefix_Z_noRS = measurementCount entryTailPrefix_Z_PC_PD := by
+    unfold entryTailPrefix_Z_noRS entryTailPrefix_Z_PC_PD cutRow380Div_Z_noRS cutRow380Div_Z_PD
+      cutRow410Div_Z_noRS cutRow410Div_Z_PC_PD archiveSeg450Ext24Div_Z_noRS archiveSeg450Ext24Div_Z_Opt
+    simp only [measurementCount_append, H.hMc380, H.hMc410,
+      ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.mc_preCore450Div_noRS_eq]
+  have hLift : ∀ m0 s0,
+      run (StairField2V3Entry.liftF entryTailPrefix_Z_noRS) m0 s0 =
+      run (StairField2V3Entry.liftF entryTailPrefix_Z_PC_PD) m0 s0 := fun m0 s0 =>
+    W3_ContractsB3.liftsEqOfRun entryTailPrefix_Z_noRS entryTailPrefix_Z_PC_PD m0 s0 (hPref m0 _)
+  have hMcLift : measurementCount (StairField2V3Entry.liftF entryTailPrefix_Z_noRS) =
+      measurementCount (StairField2V3Entry.liftF entryTailPrefix_Z_PC_PD) := by
+    unfold StairField2V3Entry.liftF StairSchedule.fieldRename StairSchedule.parityRename
+    simp only [(renameProgram_counts _ _).2]; exact hMcPref
+  have hHead : ∀ m0 s0,
+      run (renameProgram phaseHost (Stair44Kernel.firstR ++ walkTrue380F_Opt ++ firstPack380Tail_Z) ++
+        entryFieldHosted_Z_noRS ++ renameProgram phaseHost Stair44Outer.reverseEnd) m0 s0 =
+      run (renameProgram phaseHost (Stair44Kernel.firstR ++ walkTrue380F_Opt ++ firstPack380Tail_Z) ++
+        entryFieldHosted_Z_PC_PD ++ renameProgram phaseHost Stair44Outer.reverseEnd) m0 s0 := by
+    have hL_eq : ∀ {A1 A2 B : Program}, (∀ m s, run A1 m s = run A2 m s) →
+        measurementCount A1 = measurementCount A2 → ∀ m s, run (A1 ++ B) m s = run (A2 ++ B) m s := by
+      intro A1 A2 B hA hmc m s; rw [run_append A1, run_append A2, hmc, hA]
+    have hR_eq : ∀ {A B1 B2 : Program}, (∀ m s, run B1 m s = run B2 m s) →
+        ∀ m s, run (A ++ B1) m s = run (A ++ B2) m s := by
+      intro A B1 B2 hB m s; rw [run_append A, run_append A, hB]
+    intro m0 s0
+    unfold entryFieldHosted_Z_noRS entryFieldHosted_Z_PC_PD
+    simp only [fieldRename_app_d, List.append_assoc]
+    have hbor : ∀ P : Program, StairSchedule.fieldRename (renameProgram Prefix1590.borrow P) = StairField2V3Entry.liftF P :=
+      fun _ => rfl
+    simp only [hbor]
+    exact hR_eq (hR_eq (hR_eq (hL_eq hLift hMcLift))) m0 s0
+  have hMcHead : measurementCount (renameProgram phaseHost (Stair44Kernel.firstR ++ walkTrue380F_Opt ++ firstPack380Tail_Z) ++
+        entryFieldHosted_Z_noRS ++ renameProgram phaseHost Stair44Outer.reverseEnd) =
+      measurementCount (renameProgram phaseHost (Stair44Kernel.firstR ++ walkTrue380F_Opt ++ firstPack380Tail_Z) ++
+        entryFieldHosted_Z_PC_PD ++ renameProgram phaseHost Stair44Outer.reverseEnd) := by
+    unfold entryFieldHosted_Z_noRS entryFieldHosted_Z_PC_PD
+    have hbor : ∀ P : Program, StairSchedule.fieldRename (renameProgram Prefix1590.borrow P) = StairField2V3Entry.liftF P :=
+      fun _ => rfl
+    simp only [fieldRename_app_d, hbor, measurementCount_append, hMcLift]
+  have hTailEq : N1KDPruned.divTail = N1KDc.divTail := by
+    unfold N1KDPruned.divTail N1KDc.divTail; rfl
+  unfold divRawNoRS_Z divRawPC_PD_Z
+  rw [run_append (renameProgram phaseHost (Stair44Kernel.firstR ++ walkTrue380F_Opt ++ firstPack380Tail_Z) ++
+        entryFieldHosted_Z_noRS ++ renameProgram phaseHost Stair44Outer.reverseEnd),
+      run_append (renameProgram phaseHost (Stair44Kernel.firstR ++ walkTrue380F_Opt ++ firstPack380Tail_Z) ++
+        entryFieldHosted_Z_PC_PD ++ renameProgram phaseHost Stair44Outer.reverseEnd),
+      hMcHead, hHead, hTailEq]
+  exact ECDSAAdd.Entrant.N1KDc.run_divTailNoRS_eq _ _
+
+/-! ### Step 3: D1 (`pack380BodyG0_Z`), D2 (`unpack380BodyG0_Z`), D3 (`pack410BodyG0_Z`), D4 (`unpack410BodyG0_Z`) -/
+
+private theorem firstPack380Tail_Z_rest_fixed :
+    renameProgram Stair44WalkMap.rest firstPack380Tail_Z = firstPack380Tail_Z := by
+  apply (renameProgram_congr_support _ id _ ?_).trans (StairField2V3Win.renameProgram_id' _)
+  intro q used
+  have hsub : wires firstPack380Tail_Z ⊆ wires firstPack380Tail := by
+    unfold firstPack380Tail_Z firstPack380Tail
+    intro w hw; rw [wires_append, Finset.mem_union] at hw ⊢
+    exact hw.elim Or.inl (fun h => Or.inr (by
+      rw [renameProgram_support, Finset.mem_image] at h ⊢
+      obtain ⟨u, hu, rfl⟩ := h; exact ⟨u, pack380BodyG0_Z_wires_sub hu, rfl⟩))
+  exact of_decide_eq_true (StairWireCheck.allSites_sound _ _ N1Open380.tail380Checked q (hsub used))
+
+private theorem cut380OpeningShape_Z :
+    W4_Q1518_Assembly.walkTrue380F ++ firstPack380Tail_Z =
+      StockWalkPrefix.first true ++ renameProgram Stair44WalkMap.rest
+        (W4_Q1518_Assembly.mixedTrue380F ++ firstPack380Tail_Z) := by
+  unfold W4_Q1518_Assembly.walkTrue380F StockWalkPrefix.first Stair44WalkRun.forward
+  simp only [Six505.rename_append, firstPack380Tail_Z_rest_fixed, List.append_assoc]
+
+theorem opening380_Z_to_opt
+    {o s : State} (F : StairConcreteAssembly.EntryFrame s)
+    (ag : OddStockLockstep.AgreeOutsideR o s) (m : List Bool) :
+    ∃ m',
+      run (renameProgram phaseHost (Stair44Kernel.firstR ++ walkTrue380F_Opt ++ firstPack380Tail_Z)) m o =
+      run (renameProgram phaseHost (Stair44Kernel.firstR ++ walkTrue380F_Opt ++ firstPack380Tail)) m' o := by
+  -- 1. Replace `walkTrue380F_Opt` -> `walkTrue380F` on both sides via `N1Cuts404.rel_walk380F`
+  have hRelWalkZ : Shadow20.MergeCut.Rel 14
+      (renameProgram phaseHost (Stair44Kernel.firstR ++ walkTrue380F_Opt ++ firstPack380Tail_Z))
+      (renameProgram phaseHost (Stair44Kernel.firstR ++ W4_Q1518_Assembly.walkTrue380F ++ firstPack380Tail_Z)) :=
+    N1Cuts404.rel395_rename_op _ phaseHost.injective (N1Cuts404.Rel_cong_mid N1Cuts404.rel_walk380F)
+  rw [hRelWalkZ.run_eq]
+  suffices h : ∃ m',
+      run (renameProgram phaseHost (Stair44Kernel.firstR ++ W4_Q1518_Assembly.walkTrue380F ++ firstPack380Tail_Z)) m o =
+      run N1D1.opening380 m' o by
+    obtain ⟨m', hm'⟩ := h
+    refine ⟨m', hm'.trans (ECDSAAdd.Entrant.N1KDPruned.opening380_Opt_eq_run m' o).symm⟩
+  have hFormZ : renameProgram phaseHost (Stair44Kernel.firstR ++ W4_Q1518_Assembly.walkTrue380F ++ firstPack380Tail_Z) =
+      renameProgram phaseHost (Stair44Kernel.firstR ++ (W4_Q1518_Assembly.walkTrue380F ++ firstPack380Tail_Z)) := by
+    rw [List.append_assoc]
+  have hForm0 : N1D1.opening380 =
+      renameProgram phaseHost (Stair44Kernel.firstR ++ (W4_Q1518_Assembly.walkTrue380F ++ firstPack380Tail)) := by
+    unfold N1D1.opening380; rw [List.append_assoc]
+  rw [hFormZ, hForm0]
+  apply runEq_rename_inj phaseHost.injective
+  rw [(fieldOpeningInput F ag).2]
+  obtain ⟨t0, ht0⟩ : ∃ z, m.take (measurementCount Stair44Kernel.firstR) = z := ⟨_, rfl⟩
+  obtain ⟨t1, ht1⟩ : ∃ z, m.drop (measurementCount Stair44Kernel.firstR) = z := ⟨_, rfl⟩
+  obtain ⟨z, hz⟩ : ∃ z, run Stair44Kernel.firstR t0 o = z := ⟨_, rfl⟩
+  rw [run_append Stair44Kernel.firstR, ht0, ht1, hz]
+  obtain ⟨tF, htF⟩ : ∃ z, t1.take (measurementCount (StockWalkPrefix.first true)) = z := ⟨_, rfl⟩
+  obtain ⟨tM, htM⟩ : ∃ z, t1.drop (measurementCount (StockWalkPrefix.first true)) = z := ⟨_, rfl⟩
+  obtain ⟨raw, stage, pin⟩ := actualInitialFrame F ag t0 tF z hz
+  have good := StockWalkEndpoints.bounds F.x F.x_pos F.x_lt
+  have norm := StockNativeCompare.normalized true F.x good
+  have hStep : ∃ tM',
+      run (renameProgram Stair44WalkMap.rest (W4_Q1518_Assembly.mixedTrue380F ++ firstPack380Tail_Z)) tM
+          (run (StockWalkPrefix.first true) tF z) =
+      run (renameProgram Stair44WalkMap.rest (W4_Q1518_Assembly.mixedTrue380F ++ firstPack380Tail)) tM'
+          (run (StockWalkPrefix.first true) tF z) := by
+    apply runEq_rename_inj Stair44WalkMap.rest.injective
+    rw [pin]
+    have hSplitZ : run (W4_Q1518_Assembly.mixedTrue380F ++ firstPack380Tail_Z) tM (pullState (OB5.sig 44) raw) =
+        run (renameProgram StairPhysicalLayout.phaseRelabel pack380BodyG0_Z)
+          (tM.drop (measurementCount W4_Q1518_Assembly.mixedTrue380F)) (W4_Q1518_Rejoin380.sbm380 raw tM) := by
+      rw [run_append W4_Q1518_Assembly.mixedTrue380F, firstPack380Tail_Z,
+          run_append phaseBMove132Full, W4_Q1518_Rejoin380.phaseBMove132Full_meas0,
+          List.take_zero, List.drop_zero]
+      rfl
+    rw [hSplitZ]
+    obtain ⟨⟨u, v, σ, h380, hsh380, hA380⟩, -, -, -⟩ := W4_Q1518_B1cN1.ex380_bundle F.x good raw stage norm tM
+    obtain ⟨mP', hmP'⟩ := runEq_rename_inj StairPhysicalV3.phaseRelabel_injective
+      (pack380BodyG0_Z_eq u v σ h380 (pullState StairPhysicalLayout.phaseRelabel (W4_Q1518_Rejoin380.sbm380 raw tM))
+        (tM.drop (measurementCount W4_Q1518_Assembly.mixedTrue380F)) hsh380
+        (fun q hq => by rw [W4_Q1518_Rejoin380.pull_basis380]; exact hA380 q hq))
+    refine ⟨WindowFieldJourney.joinTapes W4_Q1518_Assembly.mixedTrue380F
+        (tM.take (measurementCount W4_Q1518_Assembly.mixedTrue380F)) mP', ?_⟩
+    rw [hmP', WindowFieldJourney.joined W4_Q1518_Assembly.mixedTrue380F firstPack380Tail,
+        firstPack380Tail, run_append phaseBMove132Full,
+        W4_Q1518_Rejoin380.phaseBMove132Full_meas0, List.take_zero, List.drop_zero]
+    unfold W4_Q1518_Rejoin380.sbm380
+    rfl
+  obtain ⟨tM', htM'⟩ := hStep
+  refine ⟨WindowFieldJourney.joinTapes Stair44Kernel.firstR t0
+      (WindowFieldJourney.joinTapes (StockWalkPrefix.first true) tF tM'), ?_⟩
+  rw [cut380OpeningShape_Z, run_append (StockWalkPrefix.first true), htF, htM, htM']
+  rw [WindowFieldJourney.joined Stair44Kernel.firstR, hz, N1Open380.cut380OpeningShape,
+      WindowFieldJourney.joined (StockWalkPrefix.first true)]
+
+private def cut380WalkF_pre : Program :=
+  unpack380BodyG0 ++ moveF3_380_in ++ renameProgram phiSeg132' W4_Q1518_Assembly.core380To410F' ++ move132To102Full
+
+private def cut380WalkF_Opt_pre : Program :=
+  unpack380BodyG0 ++ moveF3_380_in ++ renameProgram phiSeg132' core380To410F_Opt ++ move132To102Full
+
+attribute [local irreducible] cut380WalkF_pre cut380WalkF_Opt_pre in
+private theorem cut380WalkF_pack410_Z_eq (x : Nat) (good : WideReference.Bounds x ECDSAAdd.p) (raw : State)
+    (stage : Rolling1588.Integer.Stage base true x ECDSAAdd.p 45 raw.basis)
+    (norm : StockWalkWindow.NewNormalized true x) (t m : List Bool) :
+    ∃ m',
+      run (cut380WalkF_pre ++ pack410BodyG0_Z) m (pullState phaseRelabel (N1Open380.openingPacked380 t raw)) =
+      run W4_Q1518_Sem380.cut380WalkF m' (pullState phaseRelabel (N1Open380.openingPacked380 t raw)) := by
+  have hCutEq : W4_Q1518_Sem380.cut380WalkF = cut380WalkF_pre ++ pack410BodyG0 := by
+    unfold W4_Q1518_Sem380.cut380WalkF cut380WalkF_pre; simp only [List.append_assoc]
+  rw [hCutEq]
+  have hPreRen : renameProgram phaseRelabel cut380WalkF_pre =
+      renameProgram phaseRelabel unpack380BodyG0 ++
+        renameProgram phaseRelabel moveF3_380_in ++
+        W4_Q1518_Rejoin380.coreF380R ++
+        renameProgram phaseRelabel move132To102Full := by
+    unfold cut380WalkF_pre W4_Q1518_Rejoin380.coreF380R
+    simp only [renameProgram_app_d, List.append_assoc]
+  have hPreEq : ∃ (X : State),
+      run cut380WalkF_pre (m.take (measurementCount cut380WalkF_pre))
+          (pullState phaseRelabel (N1Open380.openingPacked380 t raw)) = pullState phaseRelabel X ∧
+      X.basis = (W4_Q1518_Rejoin380.s3Of380 (W4_Q1518_Rejoin380.sbm380 raw t)).basis := by
+    obtain ⟨mPre, hmPre⟩ : ∃ z, m.take (measurementCount cut380WalkF_pre) = z := ⟨_, rfl⟩
+    rw [hmPre]
+    obtain ⟨X, hX⟩ : ∃ z, run (renameProgram phaseRelabel cut380WalkF_pre) mPre (N1Open380.openingPacked380 t raw) = z := ⟨_, rfl⟩
+    refine ⟨X, ?_, ?_⟩
+    · rw [← hX, run_rename phaseRelabel StairPhysicalV3.phaseRelabel_injective]
+    · rw [← hX, N1Exit380.openingPacked380_eq_pack t raw, hPreRen]
+      obtain ⟨⟨u, v, σ, h380, hsh380, hA380⟩, -, -, -⟩ := W4_Q1518_B1cN1.ex380_bundle x good raw stage norm t
+      simp only [List.append_assoc]
+      rw [run_append (renameProgram phaseRelabel unpack380BodyG0),
+          W4_Q1518_Rejoin380.unpack380_pack380_rel u v σ h380 _ hsh380 hA380,
+          run_append (renameProgram phaseRelabel moveF3_380_in),
+          W4_Q1518_Rejoin380.run_meas0_380 _
+            (W4_Q1518_Rejoin380.ren_meas0_380 _ W4_Q1518_Rejoin380.moveF3_in_meas0) (List.take _ _)]
+      have hs1 : run (renameProgram phaseRelabel moveF3_380_in) [] (W4_Q1518_Rejoin380.sbm380 raw t) =
+          W4_Q1518_Rejoin380.s1Of380 (W4_Q1518_Rejoin380.sbm380 raw t) := rfl
+      rw [hs1, run_append W4_Q1518_Rejoin380.coreF380R,
+          W4_Q1518_Rejoin380.run_meas0_380 _
+            (W4_Q1518_Rejoin380.ren_meas0_380 _ W4_Q1518_Rejoin380.move132To102Full_meas0)]
+      exact Arithmetic.run_basis_records _ _ _ _ _ (W4_Q1518_Rejoin380.core_basis380 _ _)
+  obtain ⟨X, hXeq, hXbasis⟩ := hPreEq
+  obtain ⟨hsh410, hA410, -, -, -⟩ := N1Stock410.s3_concrete_facts x good raw stage norm t
+  have hpb : (pullState phaseRelabel X).basis =
+      (pullState phaseRelabel (W4_Q1518_Rejoin380.s3Of380 (W4_Q1518_Rejoin380.sbm380 raw t))).basis := by
+    funext q; exact congrFun hXbasis (phaseRelabel q)
+  rw [← hpb] at hsh410
+  have hA410' : ∀ q ∈ W4_ShadowCodec.reg layout410Aligned.A 7, (pullState phaseRelabel X).basis q = false := by
+    intro q hq; rw [hpb, W4_Q1518_Rejoin380.pull_basis380]; exact hA410 q hq
+  rw [run_append cut380WalkF_pre pack410BodyG0_Z, hXeq]
+  obtain ⟨mP', hmP'⟩ := pack410BodyG0_Z_eq _ _ _ (W4_Q1518_B1cN1.skywalk410 x good)
+    (pullState phaseRelabel X) (m.drop (measurementCount cut380WalkF_pre)) hsh410 hA410'
+  refine ⟨WindowFieldJourney.joinTapes cut380WalkF_pre (m.take (measurementCount cut380WalkF_pre)) mP', ?_⟩
+  rw [WindowFieldJourney.joined cut380WalkF_pre pack410BodyG0, hXeq, hmP']
+
+/-! ### Step 3b: D2 + D3 + D4 (`divSteps_380_410_Z`) -/
+
+private theorem divSteps_of_cut76_Z
+    {o s : State} (F : StairConcreteAssembly.EntryFrame s)
+    (ag : OddStockLockstep.AgreeOutsideR o s)
+    (t0 n : List Bool) (rows : Nat → Nat)
+    (rb : ∀ j ∈ WindowFieldMask.bankIds, rows j < 63145)
+    (origin : BasisState) (ctx : FrontierReplay1591.Context origin)
+    (en : origin (base 2400) = true) (tr : StairField2V3Seg.TraceOK F.x origin)
+    (hist : ∀ j ∈ WindowFieldMask.bankIds,
+      StairPacket.ArchiveStockRows.Chronology (5 * j - 5) F.x ECDSAAdd.p (rows j))
+    (a76 r : State)
+    (hinit425 : WindowFieldMask.Fits rows (WindowFieldJourney.initialCode true)
+      (StairField2V3Seg.pullIn (run ExteriorDivReady.beginW t0 o))
+      (StairField2V3Seg.pullIn (run (StairField13V3.cut StairField13V3Clean.eps 1) n o)))
+    (fit76 : N1G75V3.Fits75V3 rows (W4_Q1518_SemKernel.midCode75 true) (StairField2V3Seg.pullIn a76) r)
+    (cut76 : W3_ContractsB3a.OCutExt 76 origin r)
+    (tag76 : regValue WindowFieldCosts.p0Sites r.basis ∈ TagPack1542.used7)
+    (kept : ∀ q ∈ W4_Q1518_SemKernel.diff380,
+      (StairField2V3Seg.pullIn a76).basis q = (StairField2V3Seg.pullIn (run N1D1.opening380 t0 o)).basis q ∧
+        r.basis q = (StairField2V3Seg.pullIn (run (StairField13V3.cut StairField13V3Clean.eps 1) n o)).basis q)
+    (kf3 : (StairField2V3Seg.pullIn a76).basis W4_Q1518_Walk380.f3Host132 =
+      (StairField2V3Seg.pullIn (run N1D1.opening380 t0 o)).basis W4_Q1518_Walk380.f3Host132)
+    (hf3r : r.basis W4_Q1518_Walk380.f3Host132 =
+      (StairField2V3Seg.pullIn (run (StairField13V3.cut StairField13V3Clean.eps 1) n o)).basis
+        W4_Q1518_Walk380.f3Host132)
+    (hpre76 : WindowFieldCosts.prefixParityValue (regValue WindowFieldCosts.p0Sites r.basis) =
+      TraceParity5.xorRange 5 (TraceParity5.rawS F.x)) :
+    (∀ mU : List Bool, ∃ mU',
+      run (StairField2V3Entry.liftF unpack380BodyG0_Z) mU a76 =
+        run (StairField2V3Entry.liftF unpack380BodyG0) mU' a76) ∧
+    (∀ mRow : List Bool, ∃ mRow',
+      run (StairField2V3Entry.liftF cutRow380Div_Opt_P410Z) mRow a76 =
+        run (StairField2V3Entry.liftF cutRow380Div_Opt) mRow' a76) ∧
+    (∀ mRow mU2 : List Bool, ∃ mU2',
+      run (StairField2V3Entry.liftF unpack410BodyG0_Z) mU2
+        (run (StairField2V3Entry.liftF cutRow380Div_Opt) mRow a76) =
+      run (StairField2V3Entry.liftF unpack410BodyG0) mU2'
+        (run (StairField2V3Entry.liftF cutRow380Div_Opt) mRow a76)) := by
+  obtain ⟨a, ha⟩ : ∃ z, StairField2V3Seg.pullIn a76 = z := ⟨_, rfl⟩
+  rw [ha] at fit76 kept kf3
+  obtain ⟨raw, t, stage, hu, _⟩ := N1Open380.placedOpeningPair380 N1D1Act.open380Rest F ag t0
+  have good := StockWalkEndpoints.bounds F.x F.x_pos F.x_lt
+  have norm := StockNativeCompare.normalized true F.x good
+  have hA1 : StairField2V3Seg.pullIn (run N1D1.opening380 t0 o) =
+      pullState phaseRelabel (N1Open380.openingPacked380 t raw) :=
+    N1DivWalk380Stock.pullIn_eq_pullState_relabel _ _ hu
+  have hkeptA : ∀ q ∈ W4_Q1518_SemKernel.diff380,
+      a.basis q = (StairField2V3Seg.pullIn (run N1D1.opening380 t0 o)).basis q := fun q hq => (kept q hq).1
+  have hwalkA : ∀ q ∈ wires W4_Q1518_Sem380.cut380WalkF, q ∉ W4_Q1518_SemKernel.diff380 →
+      a.basis q = (StairField2V3Seg.pullIn (run N1D1.opening380 t0 o)).basis q := by
+    intro q hq hd
+    by_cases hf : q = W4_Q1518_Walk380.f3Host132
+    · rw [hf]; exact kf3
+    · rw [N1DivCuts2.a_walk_zero ctx fit76 cut76 hq hd hf]
+      exact (N1DivCuts2.a1_walk_zero F ag t0 hq hd hf).symm
+  have hAgree : ∀ q ∈ wires W4_Q1518_Sem380.cut380WalkF,
+      a.basis q = (StairField2V3Seg.pullIn (run N1D1.opening380 t0 o)).basis q := by
+    intro q hq
+    by_cases hd : q ∈ W4_Q1518_SemKernel.diff380
+    · exact hkeptA q hd
+    · exact hwalkA q hq hd
+  refine ⟨?_, ?_, ?_⟩
+  · -- D2: `unpack380BodyG0_Z` -> `unpack380BodyG0` at `a76`
+    intro mU
+    apply runEq_liftF
+    rw [ha]
+    obtain ⟨u380, v380, σ380, hSky380, hRest380⟩ := ECDSAAdd.Entrant.N1KDPruned.openingPacked380_restState F.x good raw stage norm t
+    obtain ⟨op380, hop380⟩ : ∃ z, N1Open380.openingPacked380 t raw = z := ⟨_, rfl⟩
+    rw [hop380] at hRest380 hA1
+    have hRef380 : ∃ m', run unpack380BodyG0_Z mU (StairField2V3Seg.pullIn (run N1D1.opening380 t0 o)) =
+        run unpack380BodyG0 m' (StairField2V3Seg.pullIn (run N1D1.opening380 t0 o)) := by
+      rw [hA1]
+      obtain ⟨m', hm'⟩ := unpack380BodyG0_Z_eq u380 v380 σ380 hSky380 _ mU hRest380
+      exact ⟨m', hm'.trans (W4_N1_Total.run_unpack380BodyG0_S_eq u380 v380 σ380 hSky380 _ m' hRest380)⟩
+    have hsub380 : wires unpack380BodyG0_Z ⊆ wires unpack380BodyG0 :=
+      unpack380BodyG0_Z_wires_sub.trans ECDSAAdd.Entrant.N1KDPruned.unpack380BodyG0_S_wires_sub
+    exact runEq_of_local_agree_ex hsub380 (fun q hq => hAgree q (ECDSAAdd.Entrant.N1KDPruned.unpack380_wires_sub_cut380WalkF hq)) hRef380
+  · -- D3: `cutRow380Div_Opt_P410Z` -> `cutRow380Div_Opt` at `a76`
+    intro mRow
+    apply runEq_liftF
+    rw [ha]
+    have hSplitZ : cutRow380Div_Opt_P410Z = (cut380WalkF_Opt_pre ++ pack410BodyG0_Z) ++ row380PacketsDiv := by
+      unfold cutRow380Div_Opt_P410Z cut380WalkF_Opt_pre; simp only [List.append_assoc]
+    have hSplit0 : cutRow380Div_Opt = (cut380WalkF_Opt_pre ++ pack410BodyG0) ++ row380PacketsDiv := by
+      unfold cutRow380Div_Opt cut380WalkF_Opt_pre; simp only [List.append_assoc]
+    have hRelPre : Shadow20.MergeCut.Rel 14 cut380WalkF_Opt_pre cut380WalkF_pre := by
+      unfold cut380WalkF_Opt_pre cut380WalkF_pre
+      exact N1Cuts404.Rel_cong_left (N1Cuts404.Rel_cong_last
+        (N1Cuts404.rel395_renameOn_op _ N1Cuts404.rel_core380F N1Cuts404.phi_core380F'))
+    rw [hSplitZ, hSplit0]
+    refine N1SeamACodec.runEq_suffix row380PacketsDiv mRow a (fun mW => ?_)
+    have hOptToPreZ : run (cut380WalkF_Opt_pre ++ pack410BodyG0_Z) mW a =
+        run (cut380WalkF_pre ++ pack410BodyG0_Z) mW a := by
+      rw [run_append cut380WalkF_Opt_pre, run_append cut380WalkF_pre, hRelPre.mc_eq, hRelPre.run_eq]
+    have hPreToOpt0 : ∀ mW', run (cut380WalkF_pre ++ pack410BodyG0) mW' a =
+        run (cut380WalkF_Opt_pre ++ pack410BodyG0) mW' a := fun mW' => by
+      rw [run_append cut380WalkF_pre, run_append cut380WalkF_Opt_pre, hRelPre.mc_eq, hRelPre.run_eq]
+    have hCutEq : cut380WalkF_pre ++ pack410BodyG0 = W4_Q1518_Sem380.cut380WalkF := by
+      unfold cut380WalkF_pre W4_Q1518_Sem380.cut380WalkF; simp only [List.append_assoc]
+    have hSubW : wires (cut380WalkF_pre ++ pack410BodyG0_Z) ⊆ wires W4_Q1518_Sem380.cut380WalkF := by
+      rw [← hCutEq]; intro q hq; rw [wires_append, Finset.mem_union] at hq ⊢
+      exact hq.elim Or.inl (fun h => Or.inr (pack410BodyG0_Z_wires_sub h))
+    rw [hOptToPreZ]
+    have hOnA1 : ∃ mW', run (cut380WalkF_pre ++ pack410BodyG0_Z) mW (StairField2V3Seg.pullIn (run N1D1.opening380 t0 o)) =
+        run W4_Q1518_Sem380.cut380WalkF mW' (StairField2V3Seg.pullIn (run N1D1.opening380 t0 o)) := by
+      rw [hA1]; exact cut380WalkF_pack410_Z_eq F.x good raw stage norm t mW
+    obtain ⟨mW', hmW'⟩ := runEq_of_local_agree_ex hSubW hAgree hOnA1
+    refine ⟨mW', hmW'.trans ?_⟩
+    rw [← hCutEq, hPreToOpt0]
+  · -- D4: `unpack410BodyG0_Z` -> `unpack410BodyG0` after `cutRow380Div_Opt`
+    intro mRow mU2
+    apply runEq_liftF
+    have hPullRow : StairField2V3Seg.pullIn (run (StairField2V3Entry.liftF cutRow380Div_Opt) mRow a76) =
+        run W4_Q1518_Assembly.row380PacketsDiv
+          (mRow.drop (measurementCount W4_Q1518_Sem380.cut380WalkF))
+          (run W4_Q1518_Sem380.cut380WalkF
+            (mRow.take (measurementCount W4_Q1518_Sem380.cut380WalkF)) a) := by
+      rw [StairField2V3RecScratch.pullIn_liftF, ha, N1Cuts404.rel_cutRow380Div.run_eq,
+        W4_Q1518_Sem380.cutRow380Div_split, run_append]
+    rw [hPullRow]
+    obtain ⟨m1, hm1⟩ : ∃ z, mRow.take (measurementCount W4_Q1518_Sem380.cut380WalkF) = z := ⟨_, rfl⟩
+    obtain ⟨m2, hm2⟩ : ∃ z, mRow.drop (measurementCount W4_Q1518_Sem380.cut380WalkF) = z := ⟨_, rfl⟩
+    rw [hm1, hm2]
+    have hfutA : ∀ q ∈ W4_Q1518_Roles.rowFutHosts1518 102, q ∉ wires W4_Q1518_Sem380.cut380WalkF →
+        a.basis q = false := by
+      intro q hq hw
+      rcases N1DivCuts2.fut_cls hq with hh | hf | ⟨hb, hd, hf, hz⟩
+      · exact fit76.hostsClean q hh
+      · exact absurd (by rw [hf]; exact N1DivCuts2.f3_mem_walk380) hw
+      · rw [fit76.outside q (fun h75 => hb (N1DivCuts.banks75_sub h75)) hd hf]
+        rcases hz with rz | sc
+        · exact N1Walk380.recordedZero cut76 q rz
+        · exact N1Walk380.scratchZero ctx cut76.ocut q sc
+    have R := N1DivS1W.divS1W_of W4_N1_Walk410Mul.walk410MulN1 F ag t0 m1 a hkeptA kf3 hwalkA hfutA
+    have hU := N1DivWalk380Stock.divWalk380Stock_of W4_N1_Walk410Mul.walk410MulN1 F ag t0 m1
+    obtain ⟨_, hbZ⟩ := N1DivWalk410Stock.divWalk410Stock_of_div N1Walk410Div.walk410DivN1 F ag t0 m1 []
+    obtain ⟨b, hb⟩ : ∃ z, StairField2V3Seg.pullIn (run ExteriorDivReady.beginW t0 o) = z := ⟨_, rfl⟩
+    rw [hb] at R hinit425 hU hbZ
+    obtain ⟨U, hUdef⟩ : ∃ z, run W4_Q1518_Sem380.cut380WalkF m1
+        (StairField2V3Seg.pullIn (run N1D1.opening380 t0 o)) = z := ⟨_, rfl⟩
+    rw [hUdef] at hU
+    have hLoc := (Arithmetic.run_local_increment W4_Q1518_Sem380.cut380WalkF a _ m1 hAgree).2
+    rw [hUdef] at hLoc
+    obtain ⟨a2, ha2⟩ : ∃ z, run W4_Q1518_Sem380.cut380WalkF m1 a = z := ⟨_, rfl⟩
+    rw [ha2] at R hLoc
+    have a2U : ∀ q ∈ W4_Q1518_SemKernel.diff380, a2.basis q = U.basis q := by
+      intro q hq
+      by_cases hw : q ∈ wires W4_Q1518_Sem380.cut380WalkF
+      · exact hLoc q hw
+      · rw [← ha2, ← hUdef, run_preserves_outside _ m1 a q hw, run_preserves_outside _ m1 _ q hw]
+        exact hkeptA q hq
+    obtain ⟨n76, _, out3, _, cut82m, fut3, _⟩ := N1DivCuts2.s2_outlet2 F.x rows rb origin ctx en tr hist m2
+      (N1DivSpecs.virt425 b a) a2 r
+      (N1DivCuts.virt_fits fit76 hinit425 (fun q hq => (kept q hq).2) hf3r) cut76 tag76 hpre76 R
+    obtain ⟨R82, hR82⟩ : ∃ z, run (WindowFieldCosts.ogroup true 76 6) n76 r = z := ⟨_, rfl⟩
+    have hmix : run (WindowFieldCosts.ogroup true 76 6) n76 (N1Bridge.mixRef N1Mul.S93 a2 r) =
+        N1Bridge.mixRef N1Mul.S93 a2 R82 := by
+      rw [← hR82]; exact N1Bridge.run_mixRef N1Mul.S93 a2 _ N1DivCuts.g76_6_avoids_S93_true n76 r
+    rw [hmix] at out3 cut82m
+    have cut82 : W3_ContractsB3a.OCutExt 82 origin R82 := N1MulCuts.ocutExt_unmix cut82m
+    obtain ⟨a3, ha3⟩ : ∃ z, run W4_Q1518_Assembly.row380PacketsDiv m2 a2 = z := ⟨_, rfl⟩
+    rw [ha3] at out3 fut3
+    have a3S93 : ∀ q ∈ N1Mul.S93, a3.basis q = U.basis q := by
+      intro q hS
+      have hnb : q ∉ WindowFieldMask.allBanks := fun hb => N1MulCuts.allBanks_not_S93 hb hS
+      rw [out3 q hnb (N1DivCuts2.S93_not_surf hS), N1Bridge.mixRef_on _ _ _ q hS]
+      exact a2U q (N1DivCuts2.S93_diff hS)
+    have a3X22 : ∀ q ∈ N1P2Sup.X22, a3.basis q = U.basis q := by
+      intro q hX
+      rw [← ha3, run_preserves_outside _ m2 a2 q (N1P2SupDiv.X22_off_row380PacketsDiv q hX)]
+      exact a2U q (N1MulCuts.X22_diff380 hX)
+    have a3tag : ∀ q ∈ ([1648, 1646] : List Wire), a3.basis q = U.basis q := by
+      intro q hT
+      rw [fut3 q (N1AfterP2.tag_fut q hT), hU.fut102 q (N1DivCuts2.tag_fut102 hT)]
+    have a3walk : ∀ q ∈ wires W4_Q1518_Sem410.cut410WalkF, a3.basis q = U.basis q := by
+      intro q hq
+      by_cases hS : q ∈ N1Mul.S93
+      · exact a3S93 q hS
+      by_cases hX : q ∈ N1P2Sup.X22
+      · exact a3X22 q hX
+      by_cases hT : q ∈ ([1648, 1646] : List Wire)
+      · exact a3tag q hT
+      rcases N1DivClass.divClass_spec (N1DivClass.w410_support hq) with h | h | h | ⟨hnb, hz, hnu⟩
+      · exact absurd h hS
+      · exact absurd h hX
+      · exact absurd h hT
+      · rw [out3 q hnb hnu, N1Bridge.mixRef_off _ _ _ q hS, hU.outside q hS (N1DivCuts2.not_b83 hnb) hnu,
+          hbZ q hq hS hX hT]
+        rcases hz with rz | sc
+        · exact N1Walk380.recordedZero cut82 q rz
+        · exact N1Walk380.scratchZero ctx cut82.ocut q sc
+    have hU_eq : U = pullState phaseRelabel (N1Mul.uAfter380Walk t m1 raw) := by
+      rw [← hUdef, hA1, N1DivWalk380Stock.cut380WalkF_sem380_eq,
+        ← run_rename _ StairPhysicalV3.phaseRelabel_injective,
+        N1DivWalk380Stock.uAfter380Walk_of_open380]
+    obtain ⟨hRest410, -⟩ := N1Stock410.uAfter380Walk_pack410_spec F.x good raw stage norm t m1
+    obtain ⟨u410, hu410⟩ : ∃ z, N1Mul.uAfter380Walk t m1 raw = z := ⟨_, rfl⟩
+    rw [hu410] at hRest410 hU_eq
+    have hRef410 : ∃ m', run unpack410BodyG0_Z mU2 U = run unpack410BodyG0 m' U := by
+      rw [hU_eq]
+      obtain ⟨m', hm'⟩ := unpack410BodyG0_Z_eq _ _ _ (W4_Q1518_B1cN1.skywalk410 F.x good) (pullState phaseRelabel u410) mU2 hRest410
+      exact ⟨m', hm'.trans (W4_N1_Total.run_unpack410BodyG0_S_eq _ _ _ (W4_Q1518_B1cN1.skywalk410 F.x good) (pullState phaseRelabel u410) m' hRest410)⟩
+    have hsub410 : wires unpack410BodyG0_Z ⊆ wires unpack410BodyG0 :=
+      unpack410BodyG0_Z_wires_sub.trans ECDSAAdd.Entrant.N1KDPruned.unpack410BodyG0_S_wires_sub
+    rw [ha2, ha3]
+    exact runEq_of_local_agree_ex hsub410 (fun q hq => a3walk q (ECDSAAdd.Entrant.N1KDPruned.unpack410_wires_sub_cut410WalkF hq)) hRef410
+
+private theorem divSteps_380_410_Z
+    {o s : State} (F : StairConcreteAssembly.EntryFrame s)
+    (ag : OddStockLockstep.AgreeOutsideR o s)
+    (hR : regValue OddStockLockstep.fieldR o.basis = P1Life.oddWord (F.Y / 2))
+    (t0 t1 t2 t3 : List Bool) :
+    let a76 := run (StairField2V3Entry.liftF (group75SignExt24 true)) t3
+      (run (StairSchedule.fieldRename FourScratchWindow.clearProgram) t2
+        (run (StairSchedule.fieldRename (firstPacketQ1518 true)) t1
+          (run N1D1.opening380 t0 o)))
+    (∀ mU : List Bool, ∃ mU', run (StairField2V3Entry.liftF unpack380BodyG0_Z) mU a76 =
+      run (StairField2V3Entry.liftF unpack380BodyG0) mU' a76) ∧
+    (∀ mRow : List Bool, ∃ mRow', run (StairField2V3Entry.liftF cutRow380Div_Opt_P410Z) mRow a76 =
+      run (StairField2V3Entry.liftF cutRow380Div_Opt) mRow' a76) ∧
+    (∀ mRow mU2 : List Bool, ∃ mU2',
+      run (StairField2V3Entry.liftF unpack410BodyG0_Z) mU2 (run (StairField2V3Entry.liftF cutRow380Div_Opt) mRow a76) =
+      run (StairField2V3Entry.liftF unpack410BodyG0) mU2' (run (StairField2V3Entry.liftF cutRow380Div_Opt) mRow a76)) := by
+  let rows := StairPacket.ExteriorPorts.fieldRows (StairPacket.StockRowVector.rows F.x ECDSAAdd.p)
+  have hOpenSpec : N1D1.Opening380SpecV3D1 :=
+    N1Open380.opening380V3_D1
+      (N1Open380.opening380V3_of N1D1Act.open380Rest N1Exit380.exit380N1
+        (N1Out380.outside380_of (N1Rejoin410.rejoin410Basis_of W4_N1_Walk410Mul.walk410MulN1)
+          N1D1Act.open380ZeroC))
+  obtain ⟨n, rb, hist, hinit425⟩ := W3_ContractsB3.divisionRecordedOpening F ag t0
+  obtain ⟨ph, sign1, hosts, roles, ext⟩ := hOpenSpec F ag t0
+  have fit1 := N1D1.initialFits75V3_from425 rows _ _ _ _ hinit425 ph ext hosts roles
+  obtain ⟨n3, nG, origin, ctx, en, tr, rel3, cut1, tag, ready, fit76, cut76, kept, kf3, hf3r⟩ :=
+    N1D1V4.divisionThroughGroup75PV4 F (run N1D1.opening380 t0 o) rows rb hist n t1 t2 t3 ag hR fit1 sign1
+  have coord : StairField2V3Seg.pullIn (run (StairField2V3Entry.liftF (WindowFieldCosts.ogroup true 1 75)) nG
+      (run (StairSchedule.fieldRename FourScratchWindow.clearProgram) t2
+        (run (StairSchedule.fieldRename (JointOdd1588.hostedFirstPacketOdd WindowCallerCosts.oddFirstHalf true)) t1
+          (run (StairField13V3.cut StairField13V3Clean.eps 1) n o)))) =
+      run (WindowFieldCosts.ogroup true 1 75) nG (StairField2V3Seg.pullIn
+        (run (StairSchedule.fieldRename FourScratchWindow.clearProgram) t2
+          (run (StairSchedule.fieldRename (JointOdd1588.hostedFirstPacketOdd WindowCallerCosts.oddFirstHalf true)) t1
+            (run (StairField13V3.cut StairField13V3Clean.eps 1) n o)))) :=
+    StairField2V3RecScratch.pullIn_liftF _ _ _
+  have cut76' := cut76.ocut
+  rw [coord] at cut76'
+  obtain ⟨tag76, _⟩ := N1D1.divisionRow76Ready F.x origin ctx tr _ nG cut1 ready tag cut76'
+  rw [← coord] at tag76
+  have hpre76 := N1D1V4.pre76_of_rel3 F _ n3 nG rel3
+  exact divSteps_of_cut76_Z F ag t0 n rows rb origin ctx en tr hist _ _ hinit425 fit76 cut76 tag76 kept kf3 hf3r hpre76
+
+theorem divRawPC_PD_Z_to_PC_Z
+    {o s : State} (F : StairConcreteAssembly.EntryFrame s)
+    (ag : OddStockLockstep.AgreeOutsideR o s)
+    (hR : regValue OddStockLockstep.fieldR o.basis = P1Life.oddWord (F.Y / 2))
+    (m : List Bool) :
+    ∃ m', run divRawPC_PD_Z m o = run divRawPC_Z m' o := by
+  let tailInner : Program :=
+    renameProgram phiSeg102' core410To425F_PC ++ move102To87Full ++ pack425BodyG0_Z ++ row410PacketsDiv_PC ++
+      archiveSeg450Ext24Div_Z_Opt ++ archivePacketsExt24F ++
+      cutRowHighDiv_PC 62 47 450 465 90 3 ++ cutRowHighDiv_PC 47 32 465 480 93 3 ++
+      cutRowHighDiv_PC 32 22 480 490 96 2 ++ cutRowHighDiv_PC 22 12 490 500 98 2 ++
+      forwardLastExt24_PC
+  let tailOuter : Program :=
+    setupOpen100 ++ StairSchedule.hostedX ++ WindowParityCaller.signWin ++
+      StairSchedule.fieldRename entryLowSuffix_Stack ++
+      StairSchedule.hostedX ++ WindowFieldParity.setup ++
+      renameProgram phaseHost Stair44Outer.reverseEnd ++ N1KDPruned.divTail
+  let mid75 : Program :=
+    StairSchedule.fieldRename (firstPacketQ1518 true) ++
+      StairSchedule.fieldRename FourScratchWindow.clearProgram ++
+      StairField2V3Entry.liftF (group75SignExt24 true)
+  let rest380 : Program :=
+    StairField2V3Entry.liftF (moveF3_380_in ++ renameProgram phiSeg132' core380To410F_Opt ++
+      move132To102Full ++ pack410BodyG0_Z ++ row380PacketsDiv)
+  have hbor : ∀ P : Program, StairSchedule.fieldRename (renameProgram Prefix1590.borrow P) = StairField2V3Entry.liftF P :=
+    fun _ => rfl
+  have hL : divRawPC_PD_Z =
+      renameProgram phaseHost (Stair44Kernel.firstR ++ walkTrue380F_Opt ++ firstPack380Tail_Z) ++
+        (mid75 ++ StairField2V3Entry.liftF unpack380BodyG0_Z ++ rest380 ++
+          StairField2V3Entry.liftF unpack410BodyG0_Z ++ (StairField2V3Entry.liftF tailInner ++ tailOuter)) := by
+    unfold divRawPC_PD_Z entryFieldHosted_Z_PC_PD entryTailPrefix_Z_PC_PD cutRow380Div_Z_PD cutRow410Div_Z_PC_PD
+    dsimp only [mid75, rest380, tailInner, tailOuter]
+    simp only [fieldRename_app_d, hbor, StairField13V3Clean.liftF_append, List.append_assoc]
+  have hR' : divRawPC_Z =
+      renameProgram phaseHost (Stair44Kernel.firstR ++ walkTrue380F_Opt ++ firstPack380Tail) ++
+        (mid75 ++ StairField2V3Entry.liftF cutRow380Div_Opt ++
+          StairField2V3Entry.liftF unpack410BodyG0 ++ (StairField2V3Entry.liftF tailInner ++ tailOuter)) := by
+    unfold divRawPC_Z N1KDPruned.divHeadOf entryFieldHosted_Z_PC entryTailPrefix_Z_PC cutRow410Div_Z_PCOnly
+    dsimp only [mid75, tailInner, tailOuter]
+    simp only [fieldRename_app_d, hbor, StairField13V3Clean.liftF_append, List.append_assoc]
+  rw [hL, hR']
+  -- Step 3.1 (D1): `firstPack380Tail_Z` -> `firstPack380Tail`
+  obtain ⟨m1, hm1⟩ : ∃ m1,
+      run (renameProgram phaseHost (Stair44Kernel.firstR ++ walkTrue380F_Opt ++ firstPack380Tail_Z) ++
+        (mid75 ++ StairField2V3Entry.liftF unpack380BodyG0_Z ++ rest380 ++
+          StairField2V3Entry.liftF unpack410BodyG0_Z ++ (StairField2V3Entry.liftF tailInner ++ tailOuter))) m o =
+      run (renameProgram phaseHost (Stair44Kernel.firstR ++ walkTrue380F_Opt ++ firstPack380Tail) ++
+        (mid75 ++ StairField2V3Entry.liftF unpack380BodyG0_Z ++ rest380 ++
+          StairField2V3Entry.liftF unpack410BodyG0_Z ++ (StairField2V3Entry.liftF tailInner ++ tailOuter))) m1 o :=
+    N1SeamACodec.runEq_suffix _ m o (fun t => opening380_Z_to_opt F ag t)
+  rw [hm1]
+  -- Step 3.2 (D2): `unpack380BodyG0_Z` -> `unpack380BodyG0`
+  let pre75 : Program := renameProgram phaseHost (Stair44Kernel.firstR ++ walkTrue380F_Opt ++ firstPack380Tail) ++ mid75
+  have hPre75_a76 : ∀ mP, ∃ t0 t1 t2 t3,
+      run pre75 mP o =
+        run (StairField2V3Entry.liftF (group75SignExt24 true)) t3
+          (run (StairSchedule.fieldRename FourScratchWindow.clearProgram) t2
+            (run (StairSchedule.fieldRename (firstPacketQ1518 true)) t1
+              (run N1D1.opening380 t0 o))) := fun mP => by
+    dsimp only [pre75, mid75]
+    rw [run_append (renameProgram phaseHost (Stair44Kernel.firstR ++ walkTrue380F_Opt ++ firstPack380Tail)),
+        ECDSAAdd.Entrant.N1KDPruned.opening380_Opt_eq_run,
+        run_append (StairSchedule.fieldRename (firstPacketQ1518 true) ++ StairSchedule.fieldRename FourScratchWindow.clearProgram),
+        run_append (StairSchedule.fieldRename (firstPacketQ1518 true))]
+    exact ⟨_, _, _, _, rfl⟩
+  have hS2 : ∃ m2,
+      run (pre75 ++ StairField2V3Entry.liftF unpack380BodyG0_Z ++
+        (rest380 ++ StairField2V3Entry.liftF unpack410BodyG0_Z ++ (StairField2V3Entry.liftF tailInner ++ tailOuter))) m1 o =
+      run (pre75 ++ StairField2V3Entry.liftF unpack380BodyG0 ++
+        (rest380 ++ StairField2V3Entry.liftF unpack410BodyG0_Z ++ (StairField2V3Entry.liftF tailInner ++ tailOuter))) m2 o := by
+    refine runEq_mid_any pre75 _ _ _ m1 o (fun mP mU => ?_)
+    obtain ⟨t0, t1, t2, t3, heq⟩ := hPre75_a76 mP
+    rw [heq]; exact (divSteps_380_410_Z F ag hR t0 t1 t2 t3).1 mU
+  -- Step 3.3 (D3): `cutRow380Div_Opt_P410Z` -> `cutRow380Div_Opt`
+  have hMerge : StairField2V3Entry.liftF unpack380BodyG0 ++ rest380 =
+      StairField2V3Entry.liftF cutRow380Div_Opt_P410Z := by
+    unfold cutRow380Div_Opt_P410Z; dsimp only [rest380]
+    simp only [StairField13V3Clean.liftF_append, List.append_assoc]
+  have hS3 : ∀ m2, ∃ m3,
+      run (pre75 ++ StairField2V3Entry.liftF cutRow380Div_Opt_P410Z ++
+        (StairField2V3Entry.liftF unpack410BodyG0_Z ++ (StairField2V3Entry.liftF tailInner ++ tailOuter))) m2 o =
+      run (pre75 ++ StairField2V3Entry.liftF cutRow380Div_Opt ++
+        (StairField2V3Entry.liftF unpack410BodyG0_Z ++ (StairField2V3Entry.liftF tailInner ++ tailOuter))) m3 o := fun m2 => by
+    refine runEq_mid_any pre75 _ _ _ m2 o (fun mP mRow => ?_)
+    obtain ⟨t0, t1, t2, t3, heq⟩ := hPre75_a76 mP
+    rw [heq]; exact (divSteps_380_410_Z F ag hR t0 t1 t2 t3).2.1 mRow
+  -- Step 3.4 (D4): `unpack410BodyG0_Z` -> `unpack410BodyG0`
+  have hS4 : ∀ m3, ∃ m4,
+      run ((pre75 ++ StairField2V3Entry.liftF cutRow380Div_Opt) ++ StairField2V3Entry.liftF unpack410BodyG0_Z ++
+        (StairField2V3Entry.liftF tailInner ++ tailOuter)) m3 o =
+      run ((pre75 ++ StairField2V3Entry.liftF cutRow380Div_Opt) ++ StairField2V3Entry.liftF unpack410BodyG0 ++
+        (StairField2V3Entry.liftF tailInner ++ tailOuter)) m4 o := fun m3 => by
+    refine runEq_mid_any (pre75 ++ StairField2V3Entry.liftF cutRow380Div_Opt) _ _ _ m3 o (fun mPR mU2 => ?_)
+    rw [run_append pre75]
+    obtain ⟨t0, t1, t2, t3, heq⟩ := hPre75_a76 (mPR.take (measurementCount pre75))
+    rw [heq]; exact (divSteps_380_410_Z F ag hR t0 t1 t2 t3).2.2 _ mU2
+  have hA1 : renameProgram phaseHost (Stair44Kernel.firstR ++ walkTrue380F_Opt ++ firstPack380Tail) ++
+        (mid75 ++ StairField2V3Entry.liftF unpack380BodyG0_Z ++ rest380 ++
+          StairField2V3Entry.liftF unpack410BodyG0_Z ++ (StairField2V3Entry.liftF tailInner ++ tailOuter)) =
+      pre75 ++ StairField2V3Entry.liftF unpack380BodyG0_Z ++
+        (rest380 ++ StairField2V3Entry.liftF unpack410BodyG0_Z ++ (StairField2V3Entry.liftF tailInner ++ tailOuter)) := by
+    dsimp only [pre75]; simp only [List.append_assoc]
+  have hA2 : pre75 ++ StairField2V3Entry.liftF unpack380BodyG0 ++
+        (rest380 ++ StairField2V3Entry.liftF unpack410BodyG0_Z ++ (StairField2V3Entry.liftF tailInner ++ tailOuter)) =
+      pre75 ++ StairField2V3Entry.liftF cutRow380Div_Opt_P410Z ++
+        (StairField2V3Entry.liftF unpack410BodyG0_Z ++ (StairField2V3Entry.liftF tailInner ++ tailOuter)) := by
+    rw [← hMerge]; simp only [List.append_assoc]
+  have hA3 : pre75 ++ StairField2V3Entry.liftF cutRow380Div_Opt ++
+        (StairField2V3Entry.liftF unpack410BodyG0_Z ++ (StairField2V3Entry.liftF tailInner ++ tailOuter)) =
+      (pre75 ++ StairField2V3Entry.liftF cutRow380Div_Opt) ++ StairField2V3Entry.liftF unpack410BodyG0_Z ++
+        (StairField2V3Entry.liftF tailInner ++ tailOuter) := by
+    simp only [List.append_assoc]
+  have hA4 : (pre75 ++ StairField2V3Entry.liftF cutRow380Div_Opt) ++ StairField2V3Entry.liftF unpack410BodyG0 ++
+        (StairField2V3Entry.liftF tailInner ++ tailOuter) =
+      renameProgram phaseHost (Stair44Kernel.firstR ++ walkTrue380F_Opt ++ firstPack380Tail) ++
+        (mid75 ++ StairField2V3Entry.liftF cutRow380Div_Opt ++
+          StairField2V3Entry.liftF unpack410BodyG0 ++ (StairField2V3Entry.liftF tailInner ++ tailOuter)) := by
+    dsimp only [pre75]; simp only [List.append_assoc]
+  obtain ⟨m2, hm2⟩ := hS2
+  obtain ⟨m3, hm3⟩ := hS3 m2
+  obtain ⟨m4, hm4⟩ := hS4 m3
+  refine ⟨m4, ?_⟩
+  rw [hA1, hm2, hA2, hm3, hA3, hm4, hA4]
+
+/-! ### Step 4: D5a (`pack425BodyG0_Z_zero_1657` + `row82_PC_step_Z`), D5b (`dx_seg_on_divPre_Z`), D6 (`unpack425BodyG0_Z`), D7 (`pack450BodyG0_Z`) -/
+
+private def M1_82_Z : Program :=
+  renameProgram phiSeg102' (Shadow7.exitLoadP 425 true) ++ move102To87Full ++ pack425BodyG0_Z
+
+private theorem M1_82_Z_wires_sub : wires M1_82_Z ⊆ wires N1KDPackCut.M1_82 := by
+  unfold M1_82_Z N1KDPackCut.M1_82
+  intro q hq; simp only [wires_append, Finset.mem_union] at hq ⊢
+  rcases hq with (h1 | h2) | h3
+  · exact Or.inl (Or.inl h1)
+  · exact Or.inl (Or.inr h2)
+  · exact Or.inr (pack425BodyG0_Z_wires_sub h3)
+
+private theorem M1_82_Z_avoids_no5 (q : Wire) (hq : q ∈ ECDSAAdd.Entrant.N1KDPackCut.W82) (hne : q ≠ 1657) :
+    q ∉ wires M1_82_Z :=
+  fun hm => ECDSAAdd.Entrant.N1KDPackCut.M1_82_avoids_no5 q hq hne (M1_82_Z_wires_sub hm)
+
+private theorem wires_movePairs_sub_z : ∀ (ps : List (Wire × Wire)) (q : Wire),
+    q ∈ wires (ps.flatMap (fun p => moveWire p.1 p.2)) → q ∈ ps.flatMap (fun p => [p.1, p.2])
+  | [], _, h => by simp [wires] at h
+  | p :: rest, q, h => by
+      simp only [List.flatMap_cons, wires_append, Finset.mem_union, List.mem_append,
+        List.mem_cons, List.not_mem_nil, or_false] at h ⊢
+      rcases h with h1 | h2
+      · unfold moveWire at h1
+        simp only [wires, List.foldr_cons, List.foldr_nil, Instr.wires, Finset.mem_union,
+          Finset.mem_insert, Finset.mem_singleton, Finset.notMem_empty, or_false] at h1
+        exact Or.inl (by tauto)
+      · exact Or.inr (wires_movePairs_sub_z rest q h2)
+
+attribute [local irreducible]
+  shadowPack0bPreG0 packDecHi toggleUncond StairCodec.lowDecoder StairCodec.highDecoder
+  StairCodec.packStep StairCodec.PackA.eraseDecoderA W4_ShadowCodecBridge.constGeUncond relPairs87 in
+private theorem pack425BodyG0_Z_zero_1657 (m : List Bool) (s : State) :
+    (run pack425BodyG0_Z m s).basis 1657 = false := by
+  let ld := StairCodec.lowDecoder codecLayout425 87
+  let hd := StairCodec.highDecoder codecLayout425 87
+  let step4 := StairCodec.packStep codecLayout425 87 4
+  let midPartZ : Program :=
+    step4.drop 11 ++
+    ([3, 2, 1, 0].flatMap (StairCodec.packStep codecLayout425 87)) ++
+    [Instr.measureX codecLayout425.z []
+      [Correction.CZ (StairCodec.outAt hd 0 codecLayout425.z)
+                     (StairCodec.outAt ld 0 codecLayout425.z)]] ++
+    StairCodec.PackA.eraseDecoderA hd ++
+    StairCodec.PackA.eraseDecoderA ld
+  let relPre : Program := (relPairs87.take 81).flatMap (fun p => moveWire p.1 p.2)
+  let relPost : Program := (relPairs87.drop 82).flatMap (fun p => moveWire p.1 p.2)
+  have hDropSplit : (List.range 85).reverse.drop 33 =
+      (((List.range 47).map (· + 5)).reverse ++ [4]) ++ [3, 2, 1, 0] := by decide
+  have hsplit : pack425BodyG0_Z =
+      (shadowPack0bPreG0 layout425Q1518 87 51 flagF425 flagU425 flagN425 ++
+        packDecHi codecLayout425 87 53 ++
+        toggleUncond codecLayout425.z flagU425 ++
+        (((List.range 47).map (· + 5)).reverse.flatMap (StairCodec.packStep codecLayout425 87)) ++
+        step4.take 10) ++
+      [Instr.measureX 522 [] [Correction.CZ 1071 1053]] ++
+      (midPartZ ++ relPre) ++
+      [Instr.CX 1657 522, Instr.CX 522 1657] ++ relPost := by
+    unfold pack425BodyG0_Z packDecFused packDecLo
+    rw [show 87 - 2 = 85 by decide, show 87 - 1 - 53 = 33 by decide, hDropSplit,
+        List.flatMap_append, List.flatMap_append, List.flatMap_singleton,
+        ECDSAAdd.Entrant.N1KDPackCut.pack425_step4_and_reloc_b.2.1, N1SeamACodec.relocate87Eff_eq_pairs.1]
+    conv_lhs =>
+      arg 2
+      rw [ECDSAAdd.Entrant.N1KDPackCut.pack425_step4_and_reloc_b.2.2.1, List.flatMap_append, List.flatMap_append,
+        List.flatMap_singleton]
+    simp only [midPartZ, relPre, relPost, ld, hd, step4, moveWire, List.append_assoc]
+  have hMb : (522 : Wire) ∉ wires (midPartZ ++ relPre) := by
+    rw [wires_append, Finset.mem_union]
+    rintro (h1 | h2)
+    · have h1' : 522 ∈ wires (midPartZ ++ W4_ShadowCodecBridge.constGeUncond layout425Q1518 87 51 flagU425) := by
+        rw [wires_append]; exact Finset.mem_union_left _ h1
+      have hc := StairWireCheck.allSites_sound _ _ ECDSAAdd.Entrant.N1KDPackCut.pack425_step4_and_reloc_b.2.2.2.1 522 h1'
+      simp at hc
+    · have hm := wires_movePairs_sub_z (relPairs87.take 81) 522 h2
+      rw [List.mem_flatMap] at hm
+      obtain ⟨p, hp, hmem⟩ := hm
+      have ha := List.all_eq_true.mp ECDSAAdd.Entrant.N1KDPackCut.pack425_step4_and_reloc_b.2.2.2.2.1 p hp
+      simp only [Bool.and_eq_true, bne_iff_ne] at ha
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem
+      rcases hmem with h | h
+      · exact ha.1 h.symm
+      · exact ha.2 h.symm
+  have hTa : (1657 : Wire) ∉ wires relPost := by
+    intro h2
+    have hm := wires_movePairs_sub_z (relPairs87.drop 82) 1657 h2
+    rw [List.mem_flatMap] at hm
+    obtain ⟨p, hp, hmem⟩ := hm
+    have ha := List.all_eq_true.mp ECDSAAdd.Entrant.N1KDPackCut.pack425_step4_and_reloc_b.2.2.2.2.2 p hp
+    simp only [Bool.and_eq_true, bne_iff_ne] at ha
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem
+    rcases hmem with h | h
+    · exact ha.1 h.symm
+    · exact ha.2 h.symm
+  rw [hsplit]
+  exact ECDSAAdd.Entrant.N1KDPackCut.run_measureX_move_zero _ (midPartZ ++ relPre) relPost []
+    [Correction.CZ 1071 1053] 1657 522 (by decide) hMb hTa m s
+
+attribute [local irreducible] M1_82_Z in
+private theorem M1_82_Z_zero_1657 (m1 : List Bool) (s : State) :
+    (run M1_82_Z m1 s).basis 1657 = false := by
+  have heq : M1_82_Z = (renameProgram phiSeg102' (Shadow7.exitLoadP 425 true) ++ move102To87Full) ++ pack425BodyG0_Z := by
+    unfold M1_82_Z; rfl
+  rw [heq, run_append]
+  exact pack425BodyG0_Z_zero_1657 _ _
+
+private theorem cutRow410Div_Z_PCOnly_split82 :
+    cutRow410Div_Z_PCOnly =
+      (ECDSAAdd.Entrant.N1KDPackCut.pre82 ++ renameProgram (MeasuredCodec5.label ECDSAAdd.Entrant.N1KDPackCut.f82) PackCutTrip.E138) ++
+      M1_82_Z ++ N1KDPackCut.xorInto WindowFieldCosts.signHost (signPayUpToOpen 84 82) ++
+      WindowFieldCosts.placedPrefix true ++ ECDSAAdd.Entrant.N1KDPackCut.B82 := by
+  have hE138 : renameProgram phiSeg102' packW425_415_PC =
+      renameProgram (MeasuredCodec5.label ECDSAAdd.Entrant.N1KDPackCut.f82) PackCutTrip.E138 :=
+    ECDSAAdd.Entrant.N1KDPackCut.rename_phi102_sig425_h410 PackCutTrip.E138 PackCutTrip.supp.1
+  unfold cutRow410Div_Z_PCOnly core410To425F_PC row410PacketsDiv_PC signErasePay
+    ECDSAAdd.Entrant.N1KDPackCut.pre82 M1_82_Z ECDSAAdd.Entrant.N1KDPackCut.B82
+  simp only [List.flatten_cons, List.flatten_nil, List.append_nil, Six505.rename_append, hE138,
+    ← ECDSAAdd.Entrant.N1KDPackCut.xorInto_signHost, List.append_assoc]
+
+private theorem cutRow410Div_Z_Opt_split82 :
+    cutRow410Div_Z_Opt =
+      (ECDSAAdd.Entrant.N1KDPackCut.pre82 ++ renameProgram (MeasuredCodec5.label ECDSAAdd.Entrant.N1KDPackCut.f82) PackCutTrip.E138) ++
+      renameProgram (MeasuredCodec5.label ECDSAAdd.Entrant.N1KDPackCut.f82) Rolling1588.ep ++
+      M1_82_Z ++ N1KDPackCut.xorInto WindowFieldCosts.signHost (signPayUpTo 84) ++
+      WindowFieldCosts.placedPrefix true ++
+      renameProgram (MeasuredCodec5.label ECDSAAdd.Entrant.N1KDPackCut.f82) Rolling1588.dp ++
+      ECDSAAdd.Entrant.N1KDPackCut.B82 := by
+  have hE138 : renameProgram phiSeg102' packW425_415_PC =
+      renameProgram (MeasuredCodec5.label ECDSAAdd.Entrant.N1KDPackCut.f82) PackCutTrip.E138 :=
+    ECDSAAdd.Entrant.N1KDPackCut.rename_phi102_sig425_h410 PackCutTrip.E138 PackCutTrip.supp.1
+  have hep : renameProgram phiSeg102'
+        (renameProgram (OB5.sig 425)
+          (renameProgram (MeasuredCodec5.label (History5.historyMap base 410)) Rolling1588.ep)) =
+      renameProgram (MeasuredCodec5.label ECDSAAdd.Entrant.N1KDPackCut.f82) Rolling1588.ep :=
+    ECDSAAdd.Entrant.N1KDPackCut.rename_phi102_sig425_h410 Rolling1588.ep PackCutTrip.supp.2.1
+  have hdx : dxVA_Z = ECDSAAdd.Entrant.N1KDPackCut.pre82 ++
+      renameProgram phiSeg102' (Shadow20.MixedWindow.packW true 425 415) ++ M1_82_Z := by
+    unfold dxVA_Z core410To425F_Opt ECDSAAdd.Entrant.N1KDPackCut.pre82 M1_82_Z
+    simp only [List.flatten_cons, List.flatten_nil, List.append_nil, Six505.rename_append, List.append_assoc]
+  have h1 : cutRow410Div_Z_Opt = dxVA_Z ++ row410PacketsDiv := rfl
+  rw [h1, hdx, ECDSAAdd.Entrant.N1KDPackCut.packW425_415_reinsert, Six505.rename_append, hE138, hep]
+  unfold row410PacketsDiv signErasePay ECDSAAdd.Entrant.N1KDPackCut.B82
+  rw [ECDSAAdd.Entrant.N1KDPackCut.rowGroup82_split, ← ECDSAAdd.Entrant.N1KDPackCut.xorInto_signHost]
+  simp only [List.append_assoc]
+
+attribute [local irreducible] M1_82_Z ECDSAAdd.Entrant.N1KDPackCut.pre82 ECDSAAdd.Entrant.N1KDPackCut.B82
+  cutRow410Div_Z_PCOnly cutRow410Div_Z_Opt WindowFieldCosts.placedPrefix
+  PackCutTrip.E138 Rolling1588.ep Rolling1588.dp signPayUpTo signPayUpToOpen
+  N1SeamADiv.divPre in
+theorem row82_PC_step_Z {o s : State} (F : StairConcreteAssembly.EntryFrame s)
+    (ag : OddStockLockstep.AgreeOutsideR o s)
+    (hR : regValue OddStockLockstep.fieldR o.basis = P1Life.oddWord (F.Y / 2))
+    (m0 t : List Bool) :
+    ∃ t', run cutRow410Div_Z_PCOnly t (StairField2V3Seg.pullIn (run N1SeamADiv.divPre m0 o)) =
+          run cutRow410Div_Z_Opt t' (StairField2V3Seg.pullIn (run N1SeamADiv.divPre m0 o)) := by
+  obtain ⟨a, ha⟩ : ∃ z, z = StairField2V3Seg.pullIn (run N1SeamADiv.divPre m0 o) := ⟨_, rfl⟩
+  rw [← ha]
+  let E138p := renameProgram (MeasuredCodec5.label ECDSAAdd.Entrant.N1KDPackCut.f82) PackCutTrip.E138
+  let E82 := renameProgram (MeasuredCodec5.label ECDSAAdd.Entrant.N1KDPackCut.f82) Rolling1588.ep
+  let D82 := renameProgram (MeasuredCodec5.label ECDSAAdd.Entrant.N1KDPackCut.f82) Rolling1588.dp
+  have hE : wires E82 ⊆ ECDSAAdd.Entrant.N1KDPackCut.W82 := by
+    intro q hq; rw [renameProgram_support, Finset.mem_image] at hq
+    obtain ⟨v, hv, rfl⟩ := hq; exact Finset.mem_image.mpr ⟨v, PackCutTrip.supp.2.1 hv, rfl⟩
+  have hD : wires D82 ⊆ ECDSAAdd.Entrant.N1KDPackCut.W82 := by
+    intro q hq; rw [renameProgram_support, Finset.mem_image] at hq
+    obtain ⟨v, hv, rfl⟩ := hq; exact Finset.mem_image.mpr ⟨v, PackCutTrip.supp.2.2 hv, rfl⟩
+  have htgtW : WindowFieldCosts.signHost ∉ ECDSAAdd.Entrant.N1KDPackCut.W82 := fun hm => by
+    have hc := ECDSAAdd.Entrant.N1KDPackCut.f82Lit_facts.2.2.2.2.2.2.2.2.2.2
+    rw [ECDSAAdd.Entrant.N1KDPackCut.mW82_testBit_of_mem hm] at hc; exact Bool.noConfusion hc
+  have hleg_a : ∀ tP : List Bool, MeasuredCodec5.legalAt ECDSAAdd.Entrant.N1KDPackCut.f82
+      (run ECDSAAdd.Entrant.N1KDPackCut.pre82 tP a).basis := fun tP => by
+    rw [ha]; exact ECDSAAdd.Entrant.N1KDPackCut.row82_pre_legal F ag hR m0 tP
+  have hfacts : ∀ (tA me : List Bool),
+      let xS := run (ECDSAAdd.Entrant.N1KDPackCut.pre82 ++ E138p) tA a
+      let yS := run E82 me xS
+      TraceParity5.parity (ECDSAAdd.Entrant.N1KDPackCut.closedIdx.map (fun i => yS.basis (ECDSAAdd.Entrant.N1KDPackCut.f82 i))) =
+        TraceParity5.parity (ECDSAAdd.Entrant.N1KDPackCut.openIdx.map (fun i => xS.basis (ECDSAAdd.Entrant.N1KDPackCut.f82 i))) ∧
+      xS.basis 1657 = false ∧ yS.basis 1657 = false := by
+    intro tA me
+    have hleg := hleg_a (tA.take (measurementCount ECDSAAdd.Entrant.N1KDPackCut.pre82))
+    dsimp only; rw [run_append ECDSAAdd.Entrant.N1KDPackCut.pre82 E138p tA a]
+    have hf := ECDSAAdd.Entrant.N1KDPackCut.placed_E138_and_ep_facts ECDSAAdd.Entrant.N1KDPackCut.f82
+      ECDSAAdd.Entrant.N1KDPackCut.f82_inj _ hleg (tA.drop (measurementCount ECDSAAdd.Entrant.N1KDPackCut.pre82)) me
+    rw [ECDSAAdd.Entrant.N1KDPackCut.f82_basic.2.2.2.2] at hf; exact hf
+  have htrip : ∀ (tA me md : List Bool),
+      run D82 md (run E82 me (run (ECDSAAdd.Entrant.N1KDPackCut.pre82 ++ E138p) tA a)) =
+      run (ECDSAAdd.Entrant.N1KDPackCut.pre82 ++ E138p) tA a := by
+    intro tA me md
+    have hleg := hleg_a (tA.take (measurementCount ECDSAAdd.Entrant.N1KDPackCut.pre82))
+    rw [run_append ECDSAAdd.Entrant.N1KDPackCut.pre82 E138p tA a]
+    exact PackCutTrip.placed_trip ECDSAAdd.Entrant.N1KDPackCut.f82 ECDSAAdd.Entrant.N1KDPackCut.f82_inj _ hleg _ me md
+  have hpar : ∀ (tA me m1 : List Bool),
+      TraceParity5.parity ((signPayUpTo 84).map (run M1_82_Z m1 (run E82 me (run (ECDSAAdd.Entrant.N1KDPackCut.pre82 ++ E138p) tA a))).basis) =
+      TraceParity5.parity ((signPayUpToOpen 84 82).map (run M1_82_Z m1 (run (ECDSAAdd.Entrant.N1KDPackCut.pre82 ++ E138p) tA a)).basis) := by
+    intro tA me m1
+    obtain ⟨xS, hxS⟩ : ∃ z, z = run (ECDSAAdd.Entrant.N1KDPackCut.pre82 ++ E138p) tA a := ⟨_, rfl⟩
+    obtain ⟨yS, hyS⟩ : ∃ z, z = run E82 me xS := ⟨_, rfl⟩
+    have hfx : TraceParity5.parity (ECDSAAdd.Entrant.N1KDPackCut.closedIdx.map (fun i => yS.basis (ECDSAAdd.Entrant.N1KDPackCut.f82 i))) =
+        TraceParity5.parity (ECDSAAdd.Entrant.N1KDPackCut.openIdx.map (fun i => xS.basis (ECDSAAdd.Entrant.N1KDPackCut.f82 i))) ∧
+        xS.basis 1657 = false ∧ yS.basis 1657 = false := by
+      rw [hyS, hxS]; exact hfacts tA me
+    rw [← hxS, ← hyS]
+    have hxy_M1 : ∀ q ∈ wires M1_82_Z, yS.basis q = xS.basis q := by
+      intro q hq
+      by_cases hW : q ∈ ECDSAAdd.Entrant.N1KDPackCut.W82
+      · by_cases h5 : q = 1657
+        · subst h5; exact hfx.2.2.trans hfx.2.1.symm
+        · exact absurd hq (M1_82_Z_avoids_no5 q hW h5)
+      · rw [hyS]; exact run_preserves_outside E82 me xS q (fun h => hW (hE h))
+    have hloc := (Arithmetic.run_local_increment M1_82_Z yS xS m1 hxy_M1).2
+    have hxy_out : ∀ q, q ∉ ECDSAAdd.Entrant.N1KDPackCut.W82 → (run M1_82_Z m1 yS).basis q = (run M1_82_Z m1 xS).basis q := by
+      intro q hq
+      by_cases hw : q ∈ wires M1_82_Z
+      · exact hloc q hw
+      · rw [run_preserves_outside M1_82_Z m1 yS q hw, run_preserves_outside M1_82_Z m1 xS q hw, hyS]
+        exact run_preserves_outside E82 me xS q (fun h => hq (hE h))
+    unfold signPayUpTo signPayUpToOpen
+    apply ECDSAAdd.Entrant.N1KDPackCut.parity_flatMap_swap (List.range' 1 84)
+    intro k hk
+    by_cases hk82 : k = 82
+    · subst hk82
+      rw [if_pos rfl, ECDSAAdd.Entrant.N1KDPackCut.signPkSites82_eq, ECDSAAdd.Entrant.N1KDPackCut.open8_82_eq,
+          List.map_map, List.map_map]
+      have hcl : ∀ i ∈ ECDSAAdd.Entrant.N1KDPackCut.closedIdx,
+          (run M1_82_Z m1 yS).basis (ECDSAAdd.Entrant.N1KDPackCut.f82 i) = yS.basis (ECDSAAdd.Entrant.N1KDPackCut.f82 i) := fun i hi =>
+        run_preserves_outside M1_82_Z m1 yS (ECDSAAdd.Entrant.N1KDPackCut.f82 i)
+          (M1_82_Z_avoids_no5 (ECDSAAdd.Entrant.N1KDPackCut.f82 i) ((ECDSAAdd.Entrant.N1KDPackCut.mem_W82_iff _).mpr ⟨i, rfl⟩) (by
+            intro e
+            have h5 : i = ⟨5, by decide⟩ := ECDSAAdd.Entrant.N1KDPackCut.f82_inj (e.trans ECDSAAdd.Entrant.N1KDPackCut.f82_basic.2.2.2.2.symm)
+            subst h5; exact absurd hi (by decide)))
+      have hop : ∀ i ∈ ECDSAAdd.Entrant.N1KDPackCut.openIdx,
+          (run M1_82_Z m1 xS).basis (ECDSAAdd.Entrant.N1KDPackCut.f82 i) = xS.basis (ECDSAAdd.Entrant.N1KDPackCut.f82 i) := fun i hi =>
+        run_preserves_outside M1_82_Z m1 xS (ECDSAAdd.Entrant.N1KDPackCut.f82 i)
+          (M1_82_Z_avoids_no5 (ECDSAAdd.Entrant.N1KDPackCut.f82 i) ((ECDSAAdd.Entrant.N1KDPackCut.mem_W82_iff _).mpr ⟨i, rfl⟩) (by
+            intro e
+            have h5 : i = ⟨5, by decide⟩ := ECDSAAdd.Entrant.N1KDPackCut.f82_inj (e.trans ECDSAAdd.Entrant.N1KDPackCut.f82_basic.2.2.2.2.symm)
+            subst h5; exact absurd hi (by decide)))
+      simp only [Function.comp_def]
+      rw [List.map_congr_left hcl, List.map_congr_left hop]
+      exact hfx.1
+    · rw [if_neg hk82]
+      apply congrArg TraceParity5.parity
+      apply List.map_congr_left
+      intro q hq
+      exact hxy_out q (ECDSAAdd.Entrant.N1KDPackCut.pay84_disj_W82 hk hk82 hq)
+  rw [cutRow410Div_Z_PCOnly_split82, cutRow410Div_Z_Opt_split82]
+  exact ECDSAAdd.Entrant.N1KDPackCut.row_cut_xor_target_z5 WindowFieldCosts.signHost
+    (ECDSAAdd.Entrant.N1KDPackCut.pre82 ++ E138p) E82 M1_82_Z
+    (WindowFieldCosts.placedPrefix true) D82 ECDSAAdd.Entrant.N1KDPackCut.B82
+    ECDSAAdd.Entrant.N1KDPackCut.W82 1657 (signPayUpTo 84) (signPayUpToOpen 84 82)
+    hE hD M1_82_Z_avoids_no5 ECDSAAdd.Entrant.N1KDPackCut.M2_82_avoids htgtW
+    ECDSAAdd.Entrant.N1KDPackCut.signHost_not_pay84 ECDSAAdd.Entrant.N1KDPackCut.signHost_not_pay84Open a t
+    (fun tA me => (hfacts tA me).2) (fun tA m1 => M1_82_Z_zero_1657 m1 _) htrip hpar
+
+theorem dx_seg_on_divPre_Z (hDX_Z : DXStockSpec_Z) {o s : State}
+    (F : StairConcreteAssembly.EntryFrame s) (ag : OddStockLockstep.AgreeOutsideR o s)
+    (hR : regValue OddStockLockstep.fieldR o.basis = P1Life.oddWord (F.Y / 2)) (m0 t : List Bool) :
+    ∃ t', run cutRow410Div_Z_Opt t (StairField2V3Seg.pullIn (run N1SeamADiv.divPre m0 o)) =
+          run cutRow410Div_Opt t' (StairField2V3Seg.pullIn (run N1SeamADiv.divPre m0 o)) := by
+  obtain ⟨raw, tRaw, m1, stage, hag⟩ := N1SeamADiv.divPre_agree_stock_U F ag hR m0
+  have good := StockWalkEndpoints.bounds F.x F.x_pos F.x_lt
+  have norm := StockNativeCompare.normalized true F.x good
+  have c01 := W3_ContractsB3.stage45_clear01 F.x raw stage
+  have hSplitZ : cutRow410Div_Z_Opt = dxVA_Z ++ row410PacketsDiv := by
+    unfold cutRow410Div_Z_Opt dxVA_Z; rfl
+  rw [hSplitZ, N1SeamADiv.cutRow410Div_Opt_split]
+  refine N1SeamACodec.runEq_suffix row410PacketsDiv t _ (fun t0 => ?_)
+  have hSubVA : wires dxVA_Z ⊆ wires N1SeamADiv.dxVA := by
+    unfold dxVA_Z N1SeamADiv.dxVA; intro q hq
+    simp only [wires_append, Finset.mem_union] at hq ⊢
+    rcases hq with ((h1 | h2) | h3) | h4
+    · exact Or.inl (Or.inl (Or.inl h1))
+    · exact Or.inl (Or.inl (Or.inr h2))
+    · exact Or.inl (Or.inr h3)
+    · exact Or.inr (pack425BodyG0_Z_wires_sub h4)
+  have hagVA : ∀ q ∈ wires N1SeamADiv.dxVA,
+      (StairField2V3Seg.pullIn (run N1SeamADiv.divPre m0 o)).basis q =
+      (pullState phaseRelabel (W4_Q1518_Sem410.uAfter380Walk tRaw m1 raw)).basis q :=
+    fun q hq => hag q (N1SeamADiv.dxCover_proved.1 q hq) (N1SeamADiv.dxCover_proved.2 q hq)
+  exact runEq_of_local_agree_ex hSubVA hagVA (hDX_Z F.x good raw stage norm c01 tRaw m1 t0)
+
+attribute [local irreducible]
+  divTo90PC_Z divTo90V1a_Z divTo90V1a_D6_Z divTo90V1a_D7_Z
+  N1KDPackCut.divPre_Opt N1KDPackCut.divTo90V1a N1D1.divTo84D1 N1SeamADiv.divPre
+  archiveSeg450Ext24Div_Z_Opt archiveSeg450Ext24Div_P450Z_Opt archiveSeg450Ext24Div_Opt_h31
+  cutRow410Div_Z_PCOnly cutRow410Div_Z_Opt cutRow410Div_Opt dxVA_Z N1SeamADiv.dxVA in
+theorem divTo90PC_Z_to_V1a (hDX_Z : DXStockSpec_Z) (hSeg450_Z : Seg450DivSpec_Z)
+    {o s : State} (F : StairConcreteAssembly.EntryFrame s)
+    (ag : OddStockLockstep.AgreeOutsideR o s)
+    (hR : regValue OddStockLockstep.fieldR o.basis = P1Life.oddWord (F.Y / 2))
+    (m : List Bool) :
+    ∃ m', run divTo90PC_Z m o = run N1KDPackCut.divTo90V1a m' o := by
+  -- Step 4a (D5a): `divTo90PC_Z` -> `divTo90V1a_Z`
+  have hSplitPC : divTo90PC_Z = N1KDPackCut.divPre_Opt ++
+      (StairField2V3Entry.liftF cutRow410Div_Z_PCOnly ++
+        (StairField2V3Entry.liftF (archiveSeg450Ext24Div_Z_Opt ++ N1Div.Div2.packets24) ++
+          StairField2V3Entry.liftF (W4_Q1518_Walk380.signBracketPay (W4_Q1518_Walk380.signPayUpTo 89)))) := by
+    unfold divTo90PC_Z N1KDPackCut.divTo90Of N1KDPackCut.divPre_Opt
+    simp only [StairField13V3Clean.liftF_append, List.append_assoc]
+  have hSplitV1aZ : divTo90V1a_Z = N1KDPackCut.divPre_Opt ++
+      (StairField2V3Entry.liftF cutRow410Div_Z_Opt ++
+        (StairField2V3Entry.liftF (archiveSeg450Ext24Div_Z_Opt ++ N1Div.Div2.packets24) ++
+          StairField2V3Entry.liftF (W4_Q1518_Walk380.signBracketPay (W4_Q1518_Walk380.signPayUpTo 89)))) := by
+    unfold divTo90V1a_Z N1KDPackCut.divTo90Of N1KDPackCut.divPre_Opt
+    simp only [StairField13V3Clean.liftF_append, List.append_assoc]
+  have hSplitD6 : divTo90V1a_D6_Z = N1KDPackCut.divPre_Opt ++
+      (StairField2V3Entry.liftF cutRow410Div_Opt ++
+        (StairField2V3Entry.liftF (archiveSeg450Ext24Div_Z_Opt ++ N1Div.Div2.packets24) ++
+          StairField2V3Entry.liftF (W4_Q1518_Walk380.signBracketPay (W4_Q1518_Walk380.signPayUpTo 89)))) := by
+    unfold divTo90V1a_D6_Z N1KDPackCut.divTo90Of N1KDPackCut.divPre_Opt
+    simp only [StairField13V3Clean.liftF_append, List.append_assoc]
+  obtain ⟨m1, hm1⟩ : ∃ m1, run divTo90PC_Z m o = run divTo90V1a_Z m1 o := by
+    rw [hSplitPC, hSplitV1aZ]
+    refine N1SeamACodec.runEq_mid N1KDPackCut.divPre_Opt cutRow410Div_Z_PCOnly cutRow410Div_Z_Opt _ m o (fun t => ?_)
+    rw [ECDSAAdd.Entrant.N1KDPackCut.rel_divPre_Opt.run_eq]
+    exact row82_PC_step_Z F ag hR m t
+  -- Step 4b (D5b): `divTo90V1a_Z` -> `divTo90V1a_D6_Z` (`pack425BodyG0_Z` -> `pack425BodyG0`)
+  obtain ⟨m2, hm2⟩ : ∃ m2, run divTo90V1a_Z m1 o = run divTo90V1a_D6_Z m2 o := by
+    rw [hSplitV1aZ, hSplitD6]
+    refine N1SeamACodec.runEq_mid N1KDPackCut.divPre_Opt cutRow410Div_Z_Opt cutRow410Div_Opt _ m1 o (fun t => ?_)
+    rw [ECDSAAdd.Entrant.N1KDPackCut.rel_divPre_Opt.run_eq]
+    exact dx_seg_on_divPre_Z hDX_Z F ag hR m1 t
+  -- Step 4c (D6): `divTo90V1a_D6_Z` -> `divTo90V1a_D7_Z` (`unpack425BodyG0_Z` -> `unpack425BodyG0`)
+  have hDX : N1SeamADiv.DXStockSpec :=
+    N1SeamADiv.dxStockSpec_of N1SeamADivCore.dxSeamCore_proved N1SeamADivDisch.dxStockDischarge_proved
+  let sufD6 := StairField2V3Entry.liftF
+    (renameProgram (rowSwapPerm24 87) (renameProgram TailB2.phiSeg87' preCore450Div_Opt) ++
+      newDiv450Core_Z ++ e138Placed450 ++ N1Div.Div2.packets24 ++
+      W4_Q1518_Walk380.signBracketPay (W4_Q1518_Walk380.signPayUpTo 89))
+  have hSplitD6_u : divTo90V1a_D6_Z =
+      (N1KDPackCut.divPre_Opt ++ StairField2V3Entry.liftF cutRow410Div_Opt) ++
+      (StairField2V3Entry.liftF unpack425BodyG0_Z ++ sufD6) := by
+    unfold divTo90V1a_D6_Z N1KDPackCut.divTo90Of N1KDPackCut.divPre_Opt archiveSeg450Ext24Div_Z_Opt
+    dsimp only [sufD6]; simp only [StairField13V3Clean.liftF_append, List.append_assoc]
+  have hSplitD7_u : divTo90V1a_D7_Z =
+      (N1KDPackCut.divPre_Opt ++ StairField2V3Entry.liftF cutRow410Div_Opt) ++
+      (StairField2V3Entry.liftF unpack425BodyG0 ++ sufD6) := by
+    unfold divTo90V1a_D7_Z N1KDPackCut.divTo90Of N1KDPackCut.divPre_Opt archiveSeg450Ext24Div_P450Z_Opt
+    dsimp only [sufD6]; simp only [StairField13V3Clean.liftF_append, List.append_assoc]
+  obtain ⟨m3, hm3⟩ : ∃ m3, run divTo90V1a_D6_Z m2 o = run divTo90V1a_D7_Z m3 o := by
+    rw [hSplitD6_u, hSplitD7_u]
+    refine N1SeamACodec.runEq_mid (N1KDPackCut.divPre_Opt ++ StairField2V3Entry.liftF cutRow410Div_Opt)
+      unpack425BodyG0_Z unpack425BodyG0 sufD6 m2 o (fun mU => ?_)
+    let m84_opt := m2.take (measurementCount (N1KDPackCut.divPre_Opt ++ StairField2V3Entry.liftF cutRow410Div_Opt))
+    let m0 := m84_opt.take (measurementCount N1KDPackCut.divPre_Opt)
+    let t410 := m84_opt.drop (measurementCount N1KDPackCut.divPre_Opt)
+    obtain ⟨t410', ht410'⟩ := N1SeamADiv.dx_seg_on_divPre_of hDX F ag hR m0 t410
+    obtain ⟨m0', hm0_len, hm0_run⟩ := N1SeamACodec.run_fit N1SeamADiv.divPre m0 o
+    have h84Eq : StairField2V3Seg.pullIn (run (N1KDPackCut.divPre_Opt ++ StairField2V3Entry.liftF cutRow410Div_Opt) m2 o) =
+        StairField2V3Seg.pullIn (run N1D1.divTo84D1 (m0' ++ t410') o) := by
+      rw [← run_take, run_append N1KDPackCut.divPre_Opt, StairField2V3RecScratch.pullIn_liftF,
+          ECDSAAdd.Entrant.N1KDPackCut.rel_divPre_Opt.run_eq, ht410', N1SeamADiv.divTo84_eq,
+          run_append N1SeamADiv.divPre,
+          show (m0' ++ t410').take (measurementCount N1SeamADiv.divPre) = m0' by rw [← hm0_len, List.take_left],
+          show (m0' ++ t410').drop (measurementCount N1SeamADiv.divPre) = t410' by rw [← hm0_len, List.drop_left],
+          hm0_run, StairField2V3RecScratch.pullIn_liftF]
+    rw [h84Eq]
+    have hPacked := N1SeamADiv.packed87_of_divPre_cut410 F ag hR (m0' ++ t410')
+    rw [← N1SeamADiv.divTo84_eq] at hPacked
+    obtain ⟨u425, v425, σ425, hSky425, hRest425, -⟩ := hPacked
+    exact unpack425BodyG0_Z_eq u425 v425 σ425 hSky425 _ mU hRest425.rest
+  -- Step 4d (D7): `divTo90V1a_D7_Z` -> `N1KDPackCut.divTo90V1a` (`newDiv450Core_Z` -> `oldDiv450Core`)
+  let suf450 := StairField2V3Entry.liftF (e138Placed450 ++ N1Div.Div2.packets24 ++
+    W4_Q1518_Walk380.signBracketPay (W4_Q1518_Walk380.signPayUpTo 89))
+  have hArchOld : archiveSeg450Ext24Div_Opt_h31 false =
+      ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.pre450DivOpt ++ oldDiv450Core ++ e138Placed450 := by
+    unfold archiveSeg450Ext24Div_Opt_h31 oldDiv450Core e138Placed450
+      ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.pre450DivOpt
+    rw [← ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.hCoreOptEq_div]
+    simp only [Bool.false_eq_true, ↓reduceIte, renameProgram_app_d, List.append_assoc]
+  have hSplitNew : divTo90V1a_D7_Z =
+      (N1KDPackCut.divPre_Opt ++ StairField2V3Entry.liftF cutRow410Div_Opt ++
+        StairField2V3Entry.liftF ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.pre450DivOpt) ++
+      (StairField2V3Entry.liftF newDiv450Core_Z ++ suf450) := by
+    unfold divTo90V1a_D7_Z N1KDPackCut.divTo90Of N1KDPackCut.divPre_Opt archiveSeg450Ext24Div_P450Z_Opt
+      ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.pre450DivOpt
+    dsimp only [suf450]; simp only [StairField13V3Clean.liftF_append, List.append_assoc]
+  have hSplitOld : N1KDPackCut.divTo90V1a =
+      (N1KDPackCut.divPre_Opt ++ StairField2V3Entry.liftF cutRow410Div_Opt ++
+        StairField2V3Entry.liftF ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.pre450DivOpt) ++
+      (StairField2V3Entry.liftF oldDiv450Core ++ suf450) := by
+    unfold N1KDPackCut.divTo90V1a N1KDPackCut.divTo90Of N1KDPackCut.divPre_Opt
+    rw [hArchOld]; dsimp only [suf450]
+    simp only [StairField13V3Clean.liftF_append, List.append_assoc]
+  obtain ⟨m4, hm4⟩ : ∃ m4, run divTo90V1a_D7_Z m3 o = run N1KDPackCut.divTo90V1a m4 o := by
+    rw [hSplitNew, hSplitOld]
+    refine N1SeamACodec.runEq_mid
+      (N1KDPackCut.divPre_Opt ++ StairField2V3Entry.liftF cutRow410Div_Opt ++
+        StairField2V3Entry.liftF ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.pre450DivOpt)
+      newDiv450Core_Z oldDiv450Core suf450 m3 o (fun mCore => ?_)
+    let m12 := m3.take (measurementCount (N1KDPackCut.divPre_Opt ++ StairField2V3Entry.liftF cutRow410Div_Opt ++
+      StairField2V3Entry.liftF ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.pre450DivOpt))
+    let m84_opt := m12.take (measurementCount (N1KDPackCut.divPre_Opt ++ StairField2V3Entry.liftF cutRow410Div_Opt))
+    let mPre := m12.drop (measurementCount (N1KDPackCut.divPre_Opt ++ StairField2V3Entry.liftF cutRow410Div_Opt))
+    let m0 := m84_opt.take (measurementCount N1KDPackCut.divPre_Opt)
+    let t410 := m84_opt.drop (measurementCount N1KDPackCut.divPre_Opt)
+    obtain ⟨t410', ht410'⟩ := N1SeamADiv.dx_seg_on_divPre_of hDX F ag hR m0 t410
+    obtain ⟨m0', hm0_len, hm0_run⟩ := N1SeamACodec.run_fit N1SeamADiv.divPre m0 o
+    have h84Eq : StairField2V3Seg.pullIn
+        (run (N1KDPackCut.divPre_Opt ++ StairField2V3Entry.liftF cutRow410Div_Opt ++
+          StairField2V3Entry.liftF ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.pre450DivOpt) m3 o) =
+        run ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.pre450DivOpt mPre
+          (StairField2V3Seg.pullIn (run N1D1.divTo84D1 (m0' ++ t410') o)) := by
+      rw [← run_take, run_append (N1KDPackCut.divPre_Opt ++ StairField2V3Entry.liftF cutRow410Div_Opt),
+          StairField2V3RecScratch.pullIn_liftF,
+          run_append N1KDPackCut.divPre_Opt, StairField2V3RecScratch.pullIn_liftF,
+          ECDSAAdd.Entrant.N1KDPackCut.rel_divPre_Opt.run_eq, ht410', N1SeamADiv.divTo84_eq,
+          run_append N1SeamADiv.divPre,
+          show (m0' ++ t410').take (measurementCount N1SeamADiv.divPre) = m0' by rw [← hm0_len, List.take_left],
+          show (m0' ++ t410').drop (measurementCount N1SeamADiv.divPre) = t410' by rw [← hm0_len, List.drop_left],
+          hm0_run, StairField2V3RecScratch.pullIn_liftF]
+    rw [h84Eq]
+    exact hSeg450_Z F ag hR (m0' ++ t410') mPre mCore
+  exact ⟨m4, ((hm1.trans hm2).trans hm3).trans hm4⟩
+
+theorem divRawPC_Z_to_V1a (hDX_Z : DXStockSpec_Z) (hSeg450_Z : Seg450DivSpec_Z) :
+    N1Skel.HeadRunEq divRawPC_Z (N1Skel.divRawN1 N1Skel.VS) := by
+  intro o s F ag hR m
+  have h1 : divRawPC_Z = (divTo90PC_Z ++ N1KDPackCut.post90_PC) ++ N1KDPackCut.divTail := by
+    have hHead : N1KDPruned.divHeadOf walkTrue380F_Opt entryFieldHosted_Z_PC =
+        divTo90PC_Z ++ N1KDPackCut.post90_PC := by
+      have hbor : ∀ P : Program,
+          StairSchedule.fieldRename (renameProgram Prefix1590.borrow P) = StairField2V3Entry.liftF P :=
+        fun _ => rfl
+      unfold N1KDPruned.divHeadOf entryFieldHosted_Z_PC entryTailPrefix_Z_PC entryLowSuffix_Stack
+      simp only [archivePacketsExt24F, fieldRename_app_d, hbor, StairField13V3Clean.liftF_append, List.append_assoc]
+      unfold divTo90PC_Z N1KDPackCut.divTo90Of N1Div.Div2.packets24 N1KDPackCut.post90_PC
+        N1KDPackCut.row100Tail_PC N1KDPackCut.postRow100Div N1KDPackCut.upperDivision24_PC
+        N1Ends24.divisionEndpoint24' W3_ContractsB3.divisionEndTail W3_ContractsB3.divisionEndClear
+        StairPacket.ExteriorDivPieces.post
+      simp only [StairField13V3Clean.liftF_append, List.append_assoc]
+    unfold divRawPC_Z
+    have ht : N1KDPruned.divTail = N1KDPackCut.divTail := by
+      unfold N1KDPruned.divTail N1KDPackCut.divTail; rfl
+    rw [hHead, ht]
+  have h2 : N1Skel.divRawN1 N1Skel.VS = (N1KDPackCut.divTo90V1a ++ N1KDPackCut.post90_V0) ++ N1KDPackCut.divTail := by
+    have hv : N1Skel.divRawN1 N1Skel.VS = N1KDPackCut.divRawV1a := by
+      unfold N1KDPackCut.divRawV1a N1KDPackCut.divHeadV1a N1KDPackCut.divHeadOf N1KDPackCut.divTail
+        N1Skel.divRawN1 N1Skel.divHeadN1 N1Skel.divHeadOf N1Skel.divTail N1Skel.walkT380F N1Skel.VS
+      rfl
+    rw [hv]; unfold N1KDPackCut.divRawV1a; rw [N1KDPackCut.divHeadV1a_split_90]
+  rw [h1, h2]
+  exact ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.run_head_step_local divTo90PC_Z N1KDPackCut.divTo90V1a
+    N1KDPackCut.post90_PC N1KDPackCut.post90_V0 N1KDPackCut.divTail o m
+    (fun m1 => divTo90PC_Z_to_V1a hDX_Z hSeg450_Z F ag hR m1)
+    (fun m1 m2 => by
+      rcases N1KDPackCut.seamTo90_proved F ag hR m1 with ⟨m1', e⟩
+      rw [e]
+      exact N1KDPackCut.post90_PC_step F ag hR m1' m2)
+
+theorem divRunEq_Z (H : DivMainHooks) (hDX_Z : DXStockSpec_Z) (hSeg450_Z : Seg450DivSpec_Z) :
+    N1Skel.HeadRunEq divRaw_Z (N1Skel.divRawN1 N1Skel.VS) := by
+  have h1 : N1Skel.HeadRunEq divRaw_Z divRawNoRS_Z :=
+    N1KDd.headRunEq_of_sim (divRaw_Z_sim_noRS H)
+  have h2 : N1Skel.HeadRunEq divRawNoRS_Z divRawPC_PD_Z :=
+    fun _ _ _ m => ⟨m, divRawNoRS_Z_run_eq H m _⟩
+  have h3 : N1Skel.HeadRunEq divRawPC_PD_Z divRawPC_Z :=
+    fun F ag hR m => divRawPC_PD_Z_to_PC_Z F ag hR m
+  have h4 : N1Skel.HeadRunEq divRawPC_Z (N1Skel.divRawN1 N1Skel.VS) :=
+    divRawPC_Z_to_V1a hDX_Z hSeg450_Z
+  intro o s F ag hR m
+  obtain ⟨m1, e1⟩ := h1 F ag hR m
+  obtain ⟨m2, e2⟩ := h2 F ag hR m1
+  obtain ⟨m3, e3⟩ := h3 F ag hR m2
+  obtain ⟨m4, e4⟩ := h4 F ag hR m3
+  exact ⟨m4, ((e1.trans e2).trans e3).trans e4⟩
+
+/-! ### Step 5: Final Certificate (`certificateSweepConstGe`, Score `3,066,948,984`) -/
+
+theorem divisionKernelSweepConstGe (H : DivMainHooks) (hDX_Z : DXStockSpec_Z) (hSeg450_Z : Seg450DivSpec_Z) :
+    SqOddContract.EntryCorrectOddNC divRaw_Z :=
+  N1Skel.entryCorrect_of_runEq (divRunEq_Z H hDX_Z hSeg450_Z) N1Skel.divisionKernelN1
+
+theorem multiplicationKernelSweepConstGe
+    (hUnl : N1KDd.Sim (renameProgram TailB2.phiSeg87' unleaveXE5_S)
+      (renameProgram TailB2.phiSeg87' (ccxToCxAt 168 false (ccxToCxAt 82 true Shadow20.MergeCut_h31.unleaveXE5_h31))))
+    (hE45R : N1KDd.Sim (renameProgram TailB2.phiSeg87' edge45P_newR_S.flatten)
+      (renameProgram TailB2.phiSeg87' Shadow20.MergeCut_h31.edge45P_h31.newR.flatten))
+    (k : Nat) (hk : k < ECDSAAdd.p) :
+    SqOddContract.ExitMatchesOddNC (renameProgram Stair44Kernel.outMap.symm (mulRaw_Z k)) k :=
+  W4_MulKernel450.contractFromWhole k hk (mulRaw_Z k)
+    (N1Skel.mulWhole_of_runEq (mulRunEq_Z hUnl hE45R k) (N1Skel.mulWholeN1 k hk))
+
+theorem semanticSweepConstGe_raw (H : DivMainHooks) (hDX_Z : DXStockSpec_Z) (hSeg450_Z : Seg450DivSpec_Z)
+    (hUnl : N1KDd.Sim (renameProgram TailB2.phiSeg87' unleaveXE5_S)
+      (renameProgram TailB2.phiSeg87' (ccxToCxAt 168 false (ccxToCxAt 82 true Shadow20.MergeCut_h31.unleaveXE5_h31))))
+    (hE45R : N1KDd.Sim (renameProgram TailB2.phiSeg87' edge45P_newR_S.flatten)
+      (renameProgram TailB2.phiSeg87' Shadow20.MergeCut_h31.edge45P_h31.newR.flatten))
+    (sqP : Fp → Program) (hSq : ∀ k : Fp, SqOddContract.SquareOddNC (sqP k) k)
+    (C : Point) (b : Bool) (R : Point) :
+    Triple (encodes b R) (N1Routed.programOfP divide_Stack_Z multiply_Stack_Z_raw sqP C)
+      (encodes b (if b then R + C else R)) :=
+  fun s fresh hs =>
+    match C with
+    | .zero =>
+      AboveFieldPointDevelop.program_correct_Q .zero b R s fresh hs
+    | @WeierstrassCurve.Affine.Point.some _ _ _ _ _ hc =>
+      match N1RoutedV1a.routedGenP_of divide_Stack_Z multiply_Stack_Z_raw sqP hSq
+          divRaw_Z mulRaw_Z mulBody_Z
+          (divisionKernelSweepConstGe H hDX_Z hSeg450_Z)
+          (multiplicationKernelSweepConstGe hUnl hE45R)
+          divSites_Z mulSites_Z division_shape_Z
+          multiply_eq_body_exit_Z mulSplit_Z mulBody_avoids_omit24_Z
+          hc b R s fresh hs with
+      | ⟨old, eq⟩ =>
+        let spec := AboveFieldPointDevelop.program_correct_Q (.some hc) b R s old hs
+        Eq.mp
+          (congrArg
+            (fun st : State => st.phase = s.phase ∧
+              encodes b (if b then R + (.some hc) else R) st.basis)
+            eq.symm)
+          spec
+
+theorem contractsSweepConstGe_raw (H : DivMainHooks) (hDX_Z : DXStockSpec_Z) (hSeg450_Z : Seg450DivSpec_Z)
+    (hUnl : N1KDd.Sim (renameProgram TailB2.phiSeg87' unleaveXE5_S)
+      (renameProgram TailB2.phiSeg87' (ccxToCxAt 168 false (ccxToCxAt 82 true Shadow20.MergeCut_h31.unleaveXE5_h31))))
+    (hE45R : N1KDd.Sim (renameProgram TailB2.phiSeg87' edge45P_newR_S.flatten)
+      (renameProgram TailB2.phiSeg87' Shadow20.MergeCut_h31.edge45P_h31.newR.flatten))
+    (sqP : Fp → Program) (hSq : ∀ k : Fp, SqOddContract.SquareOddNC (sqP k) k) :
+    N1CertV1aT4.ContractsP divide_Stack_Z multiply_Stack_Z_raw sqP 19237 22671 15446033 where
+  div_pieceOK := div_pieceOK_Z
+  mul_pieceOK := mul_pieceOK_Z
+  div_physical := div_physical_Z
+  mul_physical := mul_physical_Z
+  div_mul_counts := div_mul_counts_Z
+  semantic := semanticSweepConstGe_raw H hDX_Z hSeg450_Z hUnl hE45R sqP hSq
+
+theorem contractsSweepConstGe (H : DivMainHooks) (hDX_Z : DXStockSpec_Z) (hSeg450_Z : Seg450DivSpec_Z)
+    (hUnl : N1KDd.Sim (renameProgram TailB2.phiSeg87' unleaveXE5_S)
+      (renameProgram TailB2.phiSeg87' (ccxToCxAt 168 false (ccxToCxAt 82 true Shadow20.MergeCut_h31.unleaveXE5_h31))))
+    (hE45R : N1KDd.Sim (renameProgram TailB2.phiSeg87' edge45P_newR_S.flatten)
+      (renameProgram TailB2.phiSeg87' Shadow20.MergeCut_h31.edge45P_h31.newR.flatten))
+    (sqP : Fp → Program) (hSq : ∀ k : Fp, SqOddContract.SquareOddNC (sqP k) k) :
+    N1CertV1aT4.ContractsP divide_Stack_Z multiply_Stack_Z sqP 19236 22671 15446033 :=
+  KCutStack.contractsP_of_cutM (by decide) (contractsSweepConstGe_raw H hDX_Z hSeg450_Z hUnl hE45R sqP hSq)
+    (ReadoutCut.CutM.refl divide_Stack_Z) multiply_Stack_Z_cut_spec
+
+def entrySweepConstGe : Challenge.Entry :=
+  N1CertV1aT4.entryOfP divide_Stack_Z multiply_Stack_Z OptSquare.squareCut
+
+def boundsSweepConstGe : Challenge.Bounds := ⟨2020388, 1513355, 1518, 72000000⟩
+
+theorem certificateSweepConstGe (H : DivMainHooks) (hDX_Z : DXStockSpec_Z) (hSeg450_Z : Seg450DivSpec_Z)
+    (hUnl : N1KDd.Sim (renameProgram TailB2.phiSeg87' unleaveXE5_S)
+      (renameProgram TailB2.phiSeg87' (ccxToCxAt 168 false (ccxToCxAt 82 true Shadow20.MergeCut_h31.unleaveXE5_h31))))
+    (hE45R : N1KDd.Sim (renameProgram TailB2.phiSeg87' edge45P_newR_S.flatten)
+      (renameProgram TailB2.phiSeg87' Shadow20.MergeCut_h31.edge45P_h31.newR.flatten)) :
+    Challenge.Certificate entrySweepConstGe boundsSweepConstGe :=
+  N1CertV1aT4.certificateP_of divide_Stack_Z multiply_Stack_Z
+    OptSquare.squareCut N1CertRung4.sqOpt
+    (contractsSweepConstGe H hDX_Z hSeg450_Z hUnl hE45R OptSquare.squareCut N1CertRung4.sqOpt.odd_ok)
+    boundsSweepConstGe (by decide) (by decide) (by decide) (by decide)
+
+
+
+end PartDDiv
+
+section DischargeHooks
+attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires ECDSAAdd.measurementCount renameProgram
+  dxVA_Z N1SeamADiv.dxVA N1SeamADiv.dxPrefix410 N1SeamADiv.dxTailVA
+  N1SeamADiv.tail425SeamRaw move102To87Full pack425BodyG0 pack425BodyG0_Z
+  newDiv450Core newDiv450Core_Z oldDiv450Core pack450BodyG0 pack450BodyG0_Z
+  ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.pre450DivOpt N1D1.divTo84D1
+
+theorem dxStockSpec_Z_proved : DXStockSpec_Z := by
+  intro x good raw stage norm hclear01 m1 m2 t
+  have hSplitZ : dxVA_Z = N1SeamADiv.dxPrefix410 ++
+      (renameProgram phiSeg102' N1SeamADiv.tail425SeamRaw ++ move102To87Full ++ pack425BodyG0_Z) := by
+    unfold dxVA_Z N1SeamADiv.dxPrefix410 N1SeamADiv.tail425SeamRaw N1SeamADiv.core410MidF core410To425F_Opt
+    simp only [List.flatten_cons, List.flatten_nil, List.append_nil, Six505.rename_append, List.append_assoc]
+  rw [hSplitZ, N1SeamADiv.dxVA_split]
+  refine N1SeamACodec.runEq_prefix N1SeamADiv.dxPrefix410 t
+    (pullState phaseRelabel (W4_Q1518_Sem410.uAfter380Walk m1 m2 raw)) (fun tTail => ?_)
+  exact N1SeamADivCore.tail425_seam_eq_Z _ _ _ (N1SeamACodec.skywalkAny425 x good.nonzero good.small) _ tTail
+    (N1SeamADivDisch.dxStockDischarge_proved x good raw stage norm hclear01 m1 m2 _ tTail)
+
+theorem seg450DivSpec_Z_proved : Seg450DivSpec_Z := by
+  intro o s F ag hR m84 mPre mCore
+  obtain ⟨s_out, hNew, hOld, hRest⟩ :=
+    W4_Q1518_ShadowCodec450Wire.div_seg450_local_out_spec
+      ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.divMainHooks F ag hR m84 mPre
+  obtain ⟨s_in, hs_in⟩ : ∃ z, run ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.pre450DivOpt mPre
+      (StairField2V3Seg.pullIn (run N1D1.divTo84D1 m84 o)) = z := ⟨_, rfl⟩
+  rw [hs_in] at hNew hOld ⊢
+  have hNewDef : newDiv450Core =
+      (renameProgram (rowSwapPerm24 87) (orient450_cut32 ++ parkFlags450Seg ++ TailB2.ArchiveSeg88.loadP) ++ move87To62Full) ++
+        pack450BodyG0 := by
+    unfold newDiv450Core; rfl
+  have hNewSplit : ∀ mC, run ((renameProgram (rowSwapPerm24 87)
+      (orient450_cut32 ++ parkFlags450Seg ++ TailB2.ArchiveSeg88.loadP) ++ move87To62Full) ++ pack450BodyG0) mC s_in = s_out := by
+    intro mC; rw [← hNewDef]; exact hNew mC
+  obtain ⟨mCore', hmCore'⟩ := pack450_Z_of_prefix_rest_out
+    (renameProgram (rowSwapPerm24 87) (orient450_cut32 ++ parkFlags450Seg ++ TailB2.ArchiveSeg88.loadP) ++ move87To62Full)
+    _ _ _ (W4_Q1518_ShadowCodec450.skywalkAny450 F.x F.x_pos F.x_lt) s_in s_out hNewSplit hRest mCore
+  refine ⟨[], ?_⟩
+  have hZdef : newDiv450Core_Z =
+      (renameProgram (rowSwapPerm24 87) (orient450_cut32 ++ parkFlags450Seg ++ TailB2.ArchiveSeg88.loadP) ++ move87To62Full) ++
+        pack450BodyG0_Z := by
+    unfold newDiv450Core_Z; rfl
+  rw [hZdef, hmCore']
+  exact (hNewSplit mCore').trans (hOld []).symm
+
+theorem certificateSweepConstGe_main : Challenge.Certificate entrySweepConstGe boundsSweepConstGe :=
+  certificateSweepConstGe
+    ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.divMainHooks
+    dxStockSpec_Z_proved
+    seg450DivSpec_Z_proved
+    N1KDd.ren_unleaveXE5_sim
+    N1KDd.ren_edge45P_R_sim
+end DischargeHooks
+
+end ECDSAAdd.Entrant.W4_Q1518_SweepConstGeWire
+end
+
+section
+-- Wave4Certificate (late450 + ShadowCodec450 + SweepConstGeWire: 14 sites, -76 T, -74 M)
 namespace ECDSAAdd.Entrant
 
-def entry : Challenge.Entry := ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.entryCodec450
-def bounds : Challenge.Bounds := ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.boundsCodec450
-theorem certificate : Challenge.Certificate entry bounds := ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.certificateCodec450_main
+def entry : Challenge.Entry := ECDSAAdd.Entrant.W4_Q1518_SweepConstGeWire.entrySweepConstGe
+def bounds : Challenge.Bounds := ECDSAAdd.Entrant.W4_Q1518_SweepConstGeWire.boundsSweepConstGe
+theorem certificate : Challenge.Certificate entry bounds := ECDSAAdd.Entrant.W4_Q1518_SweepConstGeWire.certificateSweepConstGe_main
 
 end ECDSAAdd.Entrant
 end
