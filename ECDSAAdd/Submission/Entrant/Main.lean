@@ -77373,11 +77373,11 @@ open ECDSAAdd.Entrant.W4_Q1518_ContractsA3 in
 theorem div_mul_counts_N1_v1a (k : Nat) :
     toffoliCount (divideQ1518_450_h31 .v1a) + toffoliCount (multiplyQ1518_450_h31 .v1a k) + sqB1518Stage.deltaT ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19800 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19781 ∧
     measurementCount (divideQ1518_450_h31 .v1a) + measurementCount (multiplyQ1518_450_h31 .v1a k) +
         sqB1518Stage.deltaM ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
-        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22920 ∧
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22901 ∧
     Challenge.gateSlots (divideQ1518_450_h31 .v1a) + Challenge.gateSlots (multiplyQ1518_450_h31 .v1a k) +
         sqB1518Stage.deltaSlots ≤
       Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 20937161 := by
@@ -110842,13 +110842,13 @@ abbrev VS : Variant := .v1a
     2006620 + 22083 exactly; `.v1a` adds the 24th Fredkin pair and `measureX 528` (+1 T, +1 M), so `dT` 22084.
     `dM` 23806 (owner 11:50Z decision): n1-counts 22c9787 `div_mul_counts_N1_v1a` proves 23806 because A3's M constant
     is 4 loose; A3 is not tightened. M does not enter the score (Q x T). -/
-def dT : Nat := 19800
-def dM : Nat := 22920
+def dT : Nat := 19781
+def dM : Nat := 22901
 def dS : Nat := 20937161
 
 /-- N+1 = `.v1a` + stack: T `dTS = 20382`, M `dMS = 23290`, slots `20934429`. -/
-def dTS : Nat := 19496
-def dMS : Nat := 22860
+def dTS : Nat := 19477
+def dMS : Nat := 22841
 
 
 /-! ## 1. Contract bundle and certificate (glue copied from Q18A `W4_Q1518_Assembly`, real)
@@ -111788,25 +111788,25 @@ theorem semanticStackP (sqP : Fp → Program)
 theorem div_mul_counts_StackP (k : Nat) :
     toffoliCount divide_Stack_v1a + toffoliCount (multiply_Stack k) ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19424 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19405 ∧
     measurementCount divide_Stack_v1a + measurementCount (multiply_Stack k) ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
-        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22860 ∧
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22841 ∧
     Challenge.gateSlots divide_Stack_v1a + Challenge.gateSlots (multiply_Stack k) ≤
       Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 15446611 := by
   have h := N1Skel.div_mul_counts_S k
   have e1 : sqB1518Stage.deltaT = 72 := rfl
   have e2 : sqB1518Stage.deltaM = 0 := rfl
   have e3 : sqB1518Stage.deltaSlots = 5490550 := rfl
-  have e4 : N1Skel.dTS = 19496 := rfl
-  have e5 : N1Skel.dMS = 22860 := rfl
+  have e4 : N1Skel.dTS = 19477 := rfl
+  have e5 : N1Skel.dMS = 22841 := rfl
   have e6 : N1Skel.dS = 20937161 := rfl
   rw [e1, e2, e3, e4, e5, e6] at h
   exact ⟨by omega, by omega, by omega⟩
 
 theorem contractsStackP (sqP : Fp → Program)
     (hSq : ∀ k : Fp, SqOddContract.SquareOddNC (sqP k) k) :
-    ContractsP divide_Stack_v1a multiply_Stack sqP 19424 22860 15446611 where
+    ContractsP divide_Stack_v1a multiply_Stack sqP 19405 22841 15446611 where
   div_pieceOK := N1RoutedStackP.div_pieceOK_S
   mul_pieceOK := N1RoutedStackP.mul_pieceOK_S
   div_physical := N1Skel.div_physical_S
@@ -112606,7 +112606,7 @@ theorem contractsP_of_cutM {D' D : Program} {Mu' Mu : Nat → Program} {sqP : Fp
 
 theorem contractsStackP_cut (sqP : Fp → Program)
     (hSq : ∀ k : Fp, SqOddContract.SquareOddNC (sqP k) k) :
-    N1CertV1aT4.ContractsP divide_Stack_v1a_cut multiply_Stack_cut sqP 19422 22860 15446611 :=
+    N1CertV1aT4.ContractsP divide_Stack_v1a_cut multiply_Stack_cut sqP 19403 22841 15446611 :=
   contractsP_of_cutM (by decide) (N1CertStackT4.contractsStackP sqP hSq)
     divide_Stack_v1a_cut_spec multiply_Stack_cut_spec
 
@@ -113674,7 +113674,7 @@ def entryRung4 : Challenge.Entry :=
 /-- Held-carry Karatsuba Toom-4 leaves (`k2OddHeld` on `R2` and `k2HeldV3` on `R1, R5, R6`),
     partial-spill no-top `R4` (`OptSquare`), the 21-op interpolation, and fused bank hooks `oten62_24` on
     banks `86` and `88` (`cryptography.consulting`): `T = 2006621 + 20308 - 5271 = 2,021,658`. -/
-def boundsRung4 : Challenge.Bounds := ⟨2020706, 1513952, 1518, 72000000⟩
+def boundsRung4 : Challenge.Bounds := ⟨2020687, 1513933, 1518, 72000000⟩
 
 theorem certificateRung4 : Challenge.Certificate entryRung4 boundsRung4 :=
   N1CertV1aT4.certificateP_of KCutStack.divide_Stack_v1a_cut KCutStack.multiply_Stack_cut
@@ -114118,10 +114118,10 @@ theorem mul_physical_Codec450 (k : Nat) : GatePhysical (multiply_Stack_Codec450_
 theorem div_mul_counts_Codec450 (k : Nat) :
     toffoliCount divide_Stack_Codec450 + toffoliCount (multiply_Stack_Codec450_raw k) ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19344 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19325 ∧
     measurementCount divide_Stack_Codec450 + measurementCount (multiply_Stack_Codec450_raw k) ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
-        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22778 ∧
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22759 ∧
     Challenge.gateSlots divide_Stack_Codec450 + Challenge.gateSlots (multiply_Stack_Codec450_raw k) ≤
       Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 15446611 := by
   have hS := N1CertStackT4.div_mul_counts_StackP k
@@ -116215,7 +116215,7 @@ theorem contractsCodec450_raw (H : DivMainHooks)
     (hE45R : N1KDd.Sim (renameProgram TailB2.phiSeg87' edge45P_newR_S.flatten)
       (renameProgram TailB2.phiSeg87' Shadow20.MergeCut_h31.edge45P_h31.newR.flatten))
     (sqP : Fp → Program) (hSq : ∀ k : Fp, SqOddContract.SquareOddNC (sqP k) k) :
-    N1CertV1aT4.ContractsP divide_Stack_Codec450 multiply_Stack_Codec450_raw sqP 19344 22778 15446611 where
+    N1CertV1aT4.ContractsP divide_Stack_Codec450 multiply_Stack_Codec450_raw sqP 19325 22759 15446611 where
   div_pieceOK := div_pieceOK_Codec450
   mul_pieceOK := mul_pieceOK_Codec450
   div_physical := div_physical_Codec450
@@ -116229,14 +116229,14 @@ theorem contractsCodec450 (H : DivMainHooks)
     (hE45R : N1KDd.Sim (renameProgram TailB2.phiSeg87' edge45P_newR_S.flatten)
       (renameProgram TailB2.phiSeg87' Shadow20.MergeCut_h31.edge45P_h31.newR.flatten))
     (sqP : Fp → Program) (hSq : ∀ k : Fp, SqOddContract.SquareOddNC (sqP k) k) :
-    N1CertV1aT4.ContractsP divide_Stack_Codec450 multiply_Stack_Codec450 sqP 19343 22778 15446611 :=
+    N1CertV1aT4.ContractsP divide_Stack_Codec450 multiply_Stack_Codec450 sqP 19324 22759 15446611 :=
   KCutStack.contractsP_of_cutM (by decide) (contractsCodec450_raw H hUnl hE45R sqP hSq)
     (ReadoutCut.CutM.refl divide_Stack_Codec450) multiply_Stack_Codec450_cut_spec
 
 def entryCodec450 : Challenge.Entry :=
   N1CertV1aT4.entryOfP divide_Stack_Codec450 multiply_Stack_Codec450 OptSquare.squareCut
 
-def boundsCodec450 : Challenge.Bounds := ⟨2020627, 1513616, 1518, 72000000⟩
+def boundsCodec450 : Challenge.Bounds := ⟨2020608, 1513597, 1518, 72000000⟩
 
 theorem certificateCodec450 (H : DivMainHooks)
     (hUnl : N1KDd.Sim (renameProgram TailB2.phiSeg87' unleaveXE5_S)
