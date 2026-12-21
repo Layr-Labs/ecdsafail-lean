@@ -43072,8 +43072,8 @@ theorem e4block_h31_counts :
 
 
 theorem mixed450_h31_counts :
-    toffoliCount forward450_h31 = 130146 ∧
-    toffoliCount reverse450_h31 = 129919 ∧
+    toffoliCount forward450_h31 = 130132 ∧
+    toffoliCount reverse450_h31 = 129905 ∧
     measurementCount forward450_h31 = 67180 ∧
     measurementCount reverse450_h31 = 66977 := by
   have h450 := mixed450_counts
@@ -43298,8 +43298,8 @@ theorem mixedCut450_h31_run_eq :
    funext fun m => funext fun s => rev_mixed450_h31_cut.run_eq m s⟩
 
 theorem mixedCut450_h31_counts :
-    toffoliCount forward450Cut_h31 = 130046 ∧
-    toffoliCount reverse450Cut_h31 = 129819 ∧
+    toffoliCount forward450Cut_h31 = 130032 ∧
+    toffoliCount reverse450Cut_h31 = 129805 ∧
     measurementCount forward450Cut_h31 = 67180 ∧
     measurementCount reverse450Cut_h31 = 66977 := by
   have hmc := mixed450_h31_counts
@@ -44174,8 +44174,8 @@ theorem reverse_run_eq450P_h31 : run reverse450MP_h31 = run reverse450_h31 :=
 
 /-- Exact counts (`-48 T / -24 M` forward, `-48 T / -24 M` reverse vs old `129844 / 129712 T`, `67252 / 67121 M`). -/
 theorem mixed450P_h31_counts :
-    toffoliCount forward450MP_h31 = 129772 ∧
-    toffoliCount reverse450MP_h31 = 129544 ∧
+    toffoliCount forward450MP_h31 = 129758 ∧
+    toffoliCount reverse450MP_h31 = 129530 ∧
     measurementCount forward450MP_h31 = 67180 ∧
     measurementCount reverse450MP_h31 = 66977 := by
   have h0 := mixedCut450_h31_counts
@@ -44238,8 +44238,8 @@ private theorem walkFalse450P_h31_add (c : Cost) (tail : Nat) :
   constructor <;> omega
 
 theorem exactWalksFalse450P_h31 (tail : Nat) :
-    toffoliCount (forward450P_h31 tail) + 40912 = toffoliCount (Stair44WalkRun.forward false (435 + tail)) ∧
-    toffoliCount (backward450P_h31 tail) + 41125 = toffoliCount (Stair44WalkRun.backward false (435 + tail)) ∧
+    toffoliCount (forward450P_h31 tail) + 40926 = toffoliCount (Stair44WalkRun.forward false (435 + tail)) ∧
+    toffoliCount (backward450P_h31 tail) + 41139 = toffoliCount (Stair44WalkRun.backward false (435 + tail)) ∧
     measurementCount (forward450P_h31 tail) + 18350 = measurementCount (Stair44WalkRun.forward false (435 + tail)) ∧
     measurementCount (backward450P_h31 tail) + 18192 = measurementCount (Stair44WalkRun.backward false (435 + tail)) := by
   have sf := StockWindowCosts420.stock450from45 false

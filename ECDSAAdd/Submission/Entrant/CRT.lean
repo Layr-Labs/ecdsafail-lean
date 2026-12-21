@@ -20866,58 +20866,75 @@ def primaryShift8_20 : Program := [
 ]
 
 def order11_2047_20 : Program := [
-  .CX 9 8, .CX 9 7, .CX 9 6, .CX 9 5, .CX 9 0, .CX 8 9,
-  .CX 8 7, .CX 8 6, .CX 8 5, .CX 8 4, .CX 8 2, .CX 8 1,
-  .CX 9 8, .CX 7 9, .CX 7 5, .CX 7 4, .CX 7 2, .CX 9 7,
-  .CX 6 7, .CX 6 3, .CX 7 6, .CX 5 9, .CX 5 4, .CX 9 5,
-  .CX 4 8, .CX 8 4, .CX 3 6, .CX 6 3, .CX 2 4, .CX 4 2,
-  .CX 1 2, .CX 2 1, .CX 22 20, .CX 24 20, .CX 26 20, .CX 27 20,
-  .CX 29 20, .CX 31 20, .CX 33 20, .CX 35 20, .CX 37 20, .CX 38 20,
-  .CX 40 20, .CX 42 20, .CCX 20 0 1, .CCX 20 2 3, .CCX 20 4 5, .CCX 20 6 7,
-  .CCX 20 8 9, .CX 9 6, .CX 9 4, .CX 9 2, .CX 8 9, .CX 8 7,
-  .CX 8 6, .CX 9 8, .CX 7 9, .CX 7 8, .CX 7 6, .CX 8 7,
-  .CX 6 7, .CX 6 5, .CX 6 4, .CX 7 6, .CX 5 7, .CX 5 6,
-  .CX 5 4, .CX 6 5, .CX 4 5, .CX 4 3, .CX 4 2, .CX 5 4,
-  .CX 3 5, .CX 3 4, .CX 3 2, .CX 4 3, .CX 2 3, .CX 2 1,
-  .CX 2 0, .CX 3 2, .CX 1 3, .CX 1 2, .CX 1 0, .CX 2 1,
-  .CX 22 20, .CX 25 20, .CX 26 20, .CX 28 20, .CX 29 20, .CX 32 20,
-  .CX 33 20, .CX 36 20, .CX 37 20, .CX 39 20, .CX 40 20, .CCX 20 0 1,
-  .CCX 20 2 3, .CCX 20 4 5, .CCX 20 6 7, .CCX 20 8 9, .CX 9 6, .CX 9 5,
-  .CX 9 3, .CX 9 1, .CX 8 9, .CX 8 7, .CX 8 6, .CX 8 5,
-  .CX 8 4, .CX 7 9, .CX 7 8, .CX 7 6, .CX 8 7, .CX 6 7,
-  .CX 6 5, .CX 6 4, .CX 6 3, .CX 6 2, .CX 5 7, .CX 5 6,
-  .CX 5 4, .CX 6 5, .CX 4 5, .CX 4 3, .CX 4 2, .CX 4 1,
-  .CX 4 0, .CX 3 5, .CX 3 4, .CX 3 2, .CX 4 3, .CX 2 3,
-  .CX 2 1, .CX 1 3, .CX 1 2, .CX 1 0, .CX 2 1, .CX 22 20,
-  .CX 23 20, .CX 25 20, .CX 28 20, .CX 31 20, .CX 33 20, .CX 34 20,
-  .CX 36 20, .CX 39 20, .CX 42 20, .CCX 20 0 1, .CCX 20 2 3, .CCX 20 4 5,
-  .CCX 20 6 7, .CCX 20 8 9, .CX 9 8, .CX 9 5, .CX 9 4, .CX 8 9,
-  .CX 8 5, .CX 8 1, .CX 7 8, .CX 7 5, .CX 7 4, .CX 7 2,
-  .CX 6 7, .CX 6 3, .CX 6 2, .CX 6 1, .CX 6 0, .CX 5 9,
-  .CX 5 8, .CX 5 4, .CX 8 5, .CX 4 5, .CX 4 2, .CX 5 4,
-  .CX 3 7, .CX 3 6, .CX 3 2, .CX 6 3, .CX 2 4, .CX 4 2,
-  .CX 1 2, .CX 1 0, .CX 2 1, .CX 23 20, .CX 24 20, .CX 28 20,
-  .CX 29 20, .CX 30 20, .CX 31 20, .CX 34 20, .CX 35 20, .CX 39 20,
-  .CX 40 20, .CX 41 20, .CX 42 20, .CCX 20 0 1, .CCX 20 2 3, .CCX 20 4 5,
-  .CCX 20 6 7, .CCX 20 8 9, .CX 9 8, .CX 9 6, .CX 9 5, .CX 9 4,
-  .CX 9 2, .CX 9 1, .CX 9 0, .CX 8 9, .CX 8 6, .CX 9 8,
-  .CX 7 8, .CX 7 4, .CX 7 3, .CX 7 2, .CX 7 1, .CX 8 7,
-  .CX 6 8, .CX 8 6, .CX 5 9, .CX 5 7, .CX 5 6, .CX 5 4,
-  .CX 5 3, .CX 5 1, .CX 5 0, .CX 4 6, .CX 4 1, .CX 6 4,
-  .CX 3 4, .CX 3 2, .CX 4 3, .CX 2 9, .CX 2 7, .CX 2 6,
-  .CX 2 5, .CX 2 3, .CX 2 1, .CX 2 0, .CX 3 2, .CX 1 6,
-  .CX 1 0, .CX 6 1, .CX 23 20, .CX 24 20, .CX 25 20, .CX 26 20,
-  .CX 27 20, .CX 28 20, .CX 29 20, .CX 34 20, .CX 35 20, .CX 36 20,
-  .CX 37 20, .CX 38 20, .CX 39 20, .CX 40 20, .CCX 20 0 1, .CCX 20 2 3,
-  .CCX 20 4 5, .CCX 20 6 7, .CCX 20 8 9, .CX 9 7, .CX 9 5, .CX 9 4,
-  .CX 8 9, .CX 8 6, .CX 8 5, .CX 8 4, .CX 9 8, .CX 7 8,
-  .CX 7 6, .CX 8 7, .CX 6 9, .CX 6 5, .CX 6 4, .CX 9 6,
-  .CX 5 9, .CX 5 4, .CX 9 5, .CX 3 9, .CX 3 8, .CX 3 7,
-  .CX 3 6, .CX 3 5, .CX 3 4, .CX 3 2, .CX 3 0, .CX 2 3,
-  .CX 3 2, .CX 1 2, .CX 1 0, .CX 2 1, .CX 22 20, .CX 23 20,
-  .CX 24 20, .CX 25 20, .CX 26 20, .CX 30 20, .CX 31 20, .CX 32 20,
-  .CX 33 20, .CX 34 20, .CX 35 20, .CX 36 20, .CX 37 20, .CX 41 20,
-  .CX 42 20
+  .CX 9 8, .CX 8 9, .CX 8 7, .CX 8 6, .CX 8 4, .CX 8 2,
+  .CX 8 1, .CX 8 0, .CX 7 8, .CX 7 1, .CX 8 7, .CX 6 9,
+  .CX 6 8, .CX 6 7, .CX 6 4, .CX 6 3, .CX 6 2, .CX 7 6,
+  .CX 5 3, .CX 5 0, .CX 4 9, .CX 4 3, .CX 9 4, .CX 3 8,
+  .CX 3 5, .CX 5 3, .CX 2 8, .CX 2 7, .CX 7 2, .CX 1 9,
+  .CX 1 8, .CX 1 6, .CX 6 1, .CX 0 9, .CX 0 8, .CX 0 6,
+  .CX 0 4, .CX 0 3, .CX 0 1, .CX 1 0, .CX 24 20, .CX 25 20,
+  .CX 26 20, .CX 30 20, .CX 31 20, .CX 32 20, .CX 35 20, .CX 36 20,
+  .CX 37 20, .CX 41 20, .CX 42 20, .CCX 20 7 2, .CCX 20 8 3, .CCX 20 9 4,
+  .CX 23 20, .CX 26 20, .CX 27 20, .CX 30 20, .CX 34 20, .CX 37 20,
+  .CX 38 20, .CX 41 20, .CCX 20 5 0, .CCX 20 6 1, .CX 9 8, .CX 9 6,
+  .CX 9 4, .CX 9 3, .CX 9 1, .CX 8 3, .CX 8 2, .CX 8 1,
+  .CX 7 8, .CX 7 6, .CX 7 4, .CX 7 2, .CX 7 1, .CX 6 9,
+  .CX 6 8, .CX 6 7, .CX 6 4, .CX 6 3, .CX 6 2, .CX 6 1,
+  .CX 7 6, .CX 5 9, .CX 5 8, .CX 5 7, .CX 5 4, .CX 7 5,
+  .CX 4 5, .CX 4 2, .CX 5 4, .CX 3 9, .CX 3 8, .CX 3 7,
+  .CX 3 2, .CX 3 1, .CX 7 3, .CX 2 9, .CX 2 8, .CX 2 6,
+  .CX 2 1, .CX 6 2, .CX 1 9, .CX 1 8, .CX 1 7, .CX 1 6,
+  .CX 1 2, .CX 2 1, .CX 0 8, .CX 0 6, .CX 0 3, .CX 0 2,
+  .CX 2 0, .CX 24 20, .CX 26 20, .CX 28 20, .CX 30 20, .CX 31 20,
+  .CX 35 20, .CX 37 20, .CX 39 20, .CX 41 20, .CX 42 20, .CCX 20 8 3,
+  .CCX 20 9 4, .CX 23 20, .CX 26 20, .CX 27 20, .CX 30 20, .CX 34 20,
+  .CX 37 20, .CX 38 20, .CX 41 20, .CCX 20 5 0, .CCX 20 6 1, .CCX 20 7 2,
+  .CX 23 20, .CX 25 20, .CX 26 20, .CX 27 20, .CX 28 20, .CX 30 20,
+  .CX 32 20, .CX 34 20, .CX 36 20, .CX 37 20, .CX 38 20, .CX 39 20,
+  .CX 41 20, .CX 9 4, .CX 9 0, .CX 8 9, .CX 8 5, .CX 8 3,
+  .CX 7 2, .CX 7 1, .CX 7 0, .CX 6 5, .CX 5 9, .CX 5 0,
+  .CX 9 5, .CX 4 8, .CX 4 7, .CX 4 3, .CX 4 0, .CX 7 4,
+  .CX 3 9, .CX 3 8, .CX 3 7, .CX 3 5, .CX 3 4, .CX 3 2,
+  .CX 3 1, .CX 3 0, .CX 4 3, .CX 2 4, .CX 2 1, .CX 2 0,
+  .CX 4 2, .CX 1 8, .CX 1 7, .CX 1 5, .CX 1 4, .CX 1 3,
+  .CX 1 2, .CX 1 0, .CX 0 9, .CCX 20 0 1, .CX 7 0, .CX 6 0,
+  .CX 5 0, .CX 4 7, .CX 4 1, .CX 1 4, .CX 1 0, .CX 4 1,
+  .CX 0 7, .CX 7 0, .CCX 20 0 1, .CX 9 8, .CX 9 0, .CX 8 9,
+  .CX 9 8, .CX 3 9, .CX 3 8, .CX 3 7, .CX 3 6, .CX 3 5,
+  .CX 3 4, .CX 3 2, .CX 3 1, .CX 2 9, .CX 2 8, .CX 2 7,
+  .CX 2 6, .CX 2 5, .CX 2 4, .CX 2 3, .CX 2 1, .CX 1 3,
+  .CX 1 0, .CX 3 1, .CX 0 8, .CX 8 0, .CCX 20 0 1, .CX 9 8,
+  .CX 9 7, .CX 9 5, .CX 9 4, .CX 9 3, .CX 9 1, .CX 9 0,
+  .CX 8 9, .CX 8 3, .CX 7 8, .CX 7 5, .CX 6 9, .CX 9 6,
+  .CX 5 6, .CX 6 5, .CX 4 9, .CX 4 5, .CX 4 2, .CX 4 1,
+  .CX 4 0, .CX 5 4, .CX 3 9, .CX 3 8, .CX 3 5, .CX 3 2,
+  .CX 3 1, .CX 5 3, .CX 2 9, .CX 2 8, .CX 2 6, .CX 2 5,
+  .CX 5 2, .CX 1 9, .CX 1 8, .CX 1 5, .CX 1 4, .CX 1 3,
+  .CX 1 2, .CX 2 1, .CX 0 9, .CX 0 4, .CX 4 0, .CX 23 20,
+  .CX 24 20, .CX 29 20, .CX 30 20, .CX 32 20, .CX 34 20, .CX 35 20,
+  .CX 40 20, .CX 41 20, .CCX 20 5 0, .CCX 20 6 1, .CCX 20 7 2, .CX 23 20,
+  .CX 26 20, .CX 27 20, .CX 30 20, .CX 34 20, .CX 37 20, .CX 38 20,
+  .CX 41 20, .CCX 20 8 3, .CCX 20 9 4, .CX 9 7, .CX 9 5, .CX 8 6,
+  .CX 8 5, .CX 8 4, .CX 8 1, .CX 8 0, .CX 7 9, .CX 7 8,
+  .CX 7 5, .CX 7 3, .CX 6 9, .CX 9 6, .CX 5 9, .CX 5 8,
+  .CX 5 1, .CX 5 0, .CX 8 5, .CX 4 7, .CX 4 6, .CX 4 3,
+  .CX 4 1, .CX 4 0, .CX 6 4, .CX 3 9, .CX 3 8, .CX 3 7,
+  .CX 3 4, .CX 3 1, .CX 2 8, .CX 2 3, .CX 3 2, .CX 1 8,
+  .CX 1 5, .CX 1 0, .CX 5 1, .CX 0 9, .CX 0 8, .CX 24 20,
+  .CX 26 20, .CX 28 20, .CX 30 20, .CX 31 20, .CX 35 20, .CX 37 20,
+  .CX 39 20, .CX 41 20, .CX 42 20, .CCX 20 5 0, .CCX 20 6 1, .CCX 20 7 2,
+  .CCX 20 8 3, .CCX 20 9 4, .CX 9 6, .CX 9 4, .CX 9 1, .CX 8 7,
+  .CX 8 3, .CX 8 2, .CX 7 8, .CX 7 2, .CX 8 7, .CX 6 9,
+  .CX 6 1, .CX 9 6, .CX 5 9, .CX 5 8, .CX 5 7, .CX 5 6,
+  .CX 5 0, .CX 4 5, .CX 4 3, .CX 4 2, .CX 4 1, .CX 4 0,
+  .CX 5 4, .CX 3 6, .CX 3 5, .CX 3 4, .CX 3 2, .CX 3 1,
+  .CX 3 0, .CX 4 3, .CX 2 7, .CX 2 6, .CX 2 5, .CX 2 4,
+  .CX 2 3, .CX 2 1, .CX 2 0, .CX 3 2, .CX 1 8, .CX 1 7,
+  .CX 1 6, .CX 1 5, .CX 1 4, .CX 1 3, .CX 1 2, .CX 1 0,
+  .CX 2 1, .CX 0 9, .CX 0 8, .CX 0 7, .CX 0 6, .CX 0 5,
+  .CX 0 4, .CX 0 3, .CX 0 2, .CX 0 1, .CX 1 0, .CX 23 20,
+  .CX 26 20, .CX 28 20, .CX 29 20, .CX 31 20, .CX 32 20, .CX 34 20,
+  .CX 37 20, .CX 39 20, .CX 40 20, .CX 42 20
 ]
 
 def order13_8191_20 : Program := [
@@ -21102,16 +21119,16 @@ def measuredField20 : Nat → Nat × Nat × Nat × Nat
   | 115 => (15,6,888,896)
   | 117 => (15,6,853,853)
   | 257 => (12,0,104,104)
-  | 2047 => (25,0,307,307)
+  | 2047 => (23,0,412,412)
   | 8191 => (30,0,386,386)
   | _ => (0,0,0,0)
 
 def measuredCosts20 : Nat → Nat × Nat × Nat × Nat
-  | 84 => (189,32,12119,12057)
-  | 94 => (214,50,16496,16526)
+  | 84 => (187,32,12224,12162)
+  | 94 => (212,50,16601,16631)
   | 104 => (239,62,19764,19716)
-  | 113 => (262,61,21937,21974)
-  | 123 => (288,71,25559,25626)
+  | 113 => (260,61,22042,22079)
+  | 123 => (286,71,25664,25731)
   | _ => (0,0,0,0)
 
 /-! ## Exact resource counts (symbolic, < 0.2s total) -/
@@ -25127,7 +25144,7 @@ def field (mir : Bool) : Program := CRTBarrel20.components20 104 mir 0 factors
 def logicalProgram (mir : Bool) : Program :=
   circuit 104 84 21 133 pivotPlan paritySourcesTable field mir
 def bounds (mir : Bool) : CRTBarrel20.Count :=
-  if mir then ⟨189, 52, 16075⟩ else ⟨209, 32, 16111⟩
+  if mir then ⟨187, 52, 16180⟩ else ⟨207, 32, 16216⟩
 end ECDSAAdd.Entrant.StairPacket.CRTResidueEarly185
 end
 
@@ -25426,7 +25443,7 @@ def field (mir : Bool) : Program := CRTBarrel20.components20 113 mir 0 factors
 def logicalProgram (mir : Bool) : Program :=
   circuit 113 94 21 142 pivotPlan paritySourcesTable field mir
 def bounds (mir : Bool) : CRTBarrel20.Count :=
-  if mir then ⟨214, 69, 20766⟩ else ⟨233, 50, 20803⟩
+  if mir then ⟨212, 69, 20871⟩ else ⟨231, 50, 20908⟩
 end ECDSAAdd.Entrant.StairPacket.CRTResidueEarly205
 end
 
@@ -26028,7 +26045,7 @@ def field (mir : Bool) : Program := CRTBarrel20.components20 123 mir 0 factors
 def logicalProgram (mir : Bool) : Program :=
   circuit 123 114 21 152 pivotPlan paritySourcesTable field mir
 def bounds (mir : Bool) : CRTBarrel20.Count :=
-  if mir then ⟨264, 71, 23219⟩ else ⟨273, 62, 23258⟩
+  if mir then ⟨262, 71, 23324⟩ else ⟨271, 62, 23363⟩
 end ECDSAAdd.Entrant.StairPacket.CRTResidueEarly245
 end
 

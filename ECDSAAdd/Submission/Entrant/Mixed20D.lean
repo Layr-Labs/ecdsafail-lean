@@ -1011,7 +1011,7 @@ theorem physical_result (logicalRun : CoordinateAction) (coordinates : BasisCert
 
 
 def bounds (mir : Bool) : CRTBarrel20.Count :=
-  if mir then ⟨260, 58, 21086⟩ else ⟨260, 58, 21133⟩
+  if mir then ⟨258, 58, 21191⟩ else ⟨258, 58, 21238⟩
 
 theorem width_at_start : Shadow20.liveW20 265 = 113 := by decide +kernel
 
@@ -2078,7 +2078,7 @@ theorem physical_result (logicalRun : CoordinateAction) (coordinates : BasisCert
 
 
 def bounds (mir : Bool) : CRTBarrel20.Count :=
-  if mir then ⟨237, 49, 18756⟩ else ⟨237, 49, 18748⟩
+  if mir then ⟨235, 49, 18861⟩ else ⟨235, 49, 18853⟩
 
 theorem width_at_start : Shadow20.liveW20 285 = 104 := by decide +kernel
 
@@ -3142,7 +3142,7 @@ theorem physical_result (logicalRun : CoordinateAction) (coordinates : BasisCert
 
 
 def bounds (mir : Bool) : CRTBarrel20.Count :=
-  if mir then ⟨212, 38, 15003⟩ else ⟨212, 38, 15029⟩
+  if mir then ⟨210, 38, 15108⟩ else ⟨210, 38, 15134⟩
 
 theorem width_at_start : Shadow20.liveW20 305 = 94 := by decide +kernel
 
@@ -4205,7 +4205,7 @@ theorem physical_result (logicalRun : CoordinateAction) (coordinates : BasisCert
 
 
 def bounds (mir : Bool) : CRTBarrel20.Count :=
-  if mir then ⟨187, 37, 12892⟩ else ⟨187, 37, 12954⟩
+  if mir then ⟨185, 37, 12997⟩ else ⟨185, 37, 13059⟩
 
 theorem width_at_start : Shadow20.liveW20 325 = 84 := by decide +kernel
 
