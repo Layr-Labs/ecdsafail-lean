@@ -8761,12 +8761,12 @@ private theorem leave150Red_gates_ok :
 
 attribute [local irreducible] CRTBarrel.barrel GateMirror.forward inverse toffoliCount measurementCount gateSlots in
 theorem leave150To20Red_counts :
-    toffoliCount leave150To20Red = 450 ∧
-    toffoliCount leaveInv150To20Red = 453 ∧
+    toffoliCount leave150To20Red = 448 ∧
+    toffoliCount leaveInv150To20Red = 451 ∧
     measurementCount leave150To20Red = 270 ∧
     measurementCount leaveInv150To20Red = 267 ∧
-    gateSlots leave150To20Red = 11679 ∧
-    gateSlots leaveInv150To20Red = 11697 := by
+    gateSlots leave150To20Red = 11636 ∧
+    gateSlots leaveInv150To20Red = 11654 := by
   have hs := leave150Red_sum_counts
   have cb : Counts (CRTBarrel.before 150) ((CRTBarrel.before 150).countP isCCX)
       ((CRTBarrel.before 150).countP isMake) ((CRTBarrel.before 150).countP isPop)
@@ -8779,12 +8779,12 @@ theorem leave150To20Red_counts :
   obtain ⟨f1, f2, f3⟩ := CRTBarrel.barrel_metrics ⟨7, by decide⟩ (by decide) (by decide) false
   obtain ⟨g1, g2, g3⟩ := CRTBarrel.barrel_metrics ⟨7, by decide⟩ (by decide) (by decide) true
   have hs7 : start ⟨7, by decide⟩ = 150 := rfl
-  have hbt0 : CRTBarrel.barrelT 150 false = 167 := by decide
-  have hbt1 : CRTBarrel.barrelT 150 true = 152 := by decide
+  have hbt0 : CRTBarrel.barrelT 150 false = 165 := by decide
+  have hbt1 : CRTBarrel.barrelT 150 true = 150 := by decide
   have hbm0 : CRTBarrel.barrelM 150 false = 19 := by decide
   have hbm1 : CRTBarrel.barrelM 150 true = 34 := by decide
-  have hbs0 : CRTBarrel.barrelSlots 150 false = 9859 := by decide
-  have hbs1 : CRTBarrel.barrelSlots 150 true = 9895 := by decide
+  have hbs0 : CRTBarrel.barrelSlots 150 false = 9816 := by decide
+  have hbs1 : CRTBarrel.barrelSlots 150 true = 9852 := by decide
   rw [hs7, hbt0] at f1; rw [hs7, hbm0] at f2; rw [hs7, hbs0] at f3
   rw [hs7, hbt1] at g1; rw [hs7, hbm1] at g2; rw [hs7, hbs1] at g3
   simp only [leave150To20Red, leaveInv150To20Red, toffoliCount_append, measurementCount_append, gateSlots_append]
