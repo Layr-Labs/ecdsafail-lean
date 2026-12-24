@@ -62,7 +62,7 @@ attribute [local irreducible] run measurementCount SkywalkNat.step SkywalkTrace.
   leaveE4_h31 leaveInvE4_h31 leaveP15E leaveInvP15E leaveE5 leaveInvE5
 
 open private bank86_cells_mem from ECDSAAdd.Submission.Entrant.MainA
-open private keep_leave15E keep_cells_15E flags15_eq from ECDSAAdd.Submission.Entrant.MainW3
+open private keep_leave15E keep_cells_15E flags15_eq from ECDSAAdd.Submission.Entrant.MainW3Part1
 -- fix_private: keep_savedKey425:public@MainW3 bank_tick_match425:public@MainW3 bank_cells_mem425:public@MainW3 trace_drop_k:public@MainW3 endRaw_phase_gen:public@MainW3 chunk1_checked:public@MainW3 chunk2_checked:public@MainW3 chunk3_checked:public@MainW3 chunk4_checked:public@MainW3 step15E_next_checked:public@MainW3 step15E_e3_to_e4_checked:public@MainW3
 
 private theorem pullState_phase' (f : Wire → Wire) (s : State) : (pullState f s).phase = s.phase := rfl
@@ -1362,7 +1362,7 @@ open private ot_native_safe
   placedPrefix_run
   packetUses
   from ECDSAAdd.Submission.Entrant.MainM0
-open private signHost_outside_surface signHost_outside_banks cut_packet_parity_odd from ECDSAAdd.Submission.Entrant.MainW3
+open private signHost_outside_surface signHost_outside_banks cut_packet_parity_odd from ECDSAAdd.Submission.Entrant.MainW3Part1
 attribute [local irreducible] run measurementCount wires renameProgram toffoliCount
   WindowFieldCosts.opk WindowFieldCosts.ogroup WindowFieldCosts.oten
   StairArchiveRelease.fieldHook
@@ -3982,7 +3982,7 @@ open ECDSAAdd.Entrant.StairPacket.Shadow20.MixedChain425 (chunk2_checked)
 open ECDSAAdd.Entrant.StairPacket.Shadow20.MixedChain425 (chunk3_checked)
 open ECDSAAdd.Entrant.StairPacket.Shadow20.MixedChain425 (chunk4_checked)
 open ECDSAAdd.Entrant.StairPacket.Shadow20.MixedChain425 (step15E_next_checked)
-open private step15E_last_checked chunk7_checked watch15E_congrPlus from ECDSAAdd.Submission.Entrant.MainW3
+open private step15E_last_checked chunk7_checked watch15E_congrPlus from ECDSAAdd.Submission.Entrant.MainW3Part1
 
 private def prB (r : Wire) : Wire := StairPlaceFast.phaseHostB (StairPlaceFast.fieldPlaceB r)
 private theorem phaseRelabel_eq_prB (r : Wire) : StairPhysicalLayout.phaseRelabel r = prB r :=
@@ -21336,7 +21336,7 @@ attribute [local irreducible] run wires measurementCount renameProgram cut
 
 
 open WindowFieldView
-open private WindowFieldView.ref_avoids_tag_ready WindowFieldView.signHost_outside_banks WindowFieldView.p0_in_tag from ECDSAAdd.Submission.Entrant.MainW3
+open private WindowFieldView.ref_avoids_tag_ready WindowFieldView.signHost_outside_banks WindowFieldView.p0_in_tag from ECDSAAdd.Submission.Entrant.MainW3Part1
 
 private theorem divisionRow79Sign_shape : signPayUpTo 84 = WindowFieldCosts.signPayload := by
   unfold signPayUpTo WindowFieldCosts.signPayload
@@ -22101,7 +22101,7 @@ open StairLoanExitReachX StairLoanField7Transport StairPhysicalLayout StairOuter
 open StairPacket StockArchiveBanks WindowFieldMask WindowFieldView WindowFieldJourney OddStockLockstep
 open W3_Roles W3_Walk395 W3_Assembly W3_ContractsB3a
 
-open private OddStockLockstep.odd_cut_tagReady OddStockLockstep.odd_cut_signReady OddStockLockstep.sign_cut_sites_off WindowFieldView.signHost_outside_banks WindowFieldView.p0_in_tag from ECDSAAdd.Submission.Entrant.MainA ECDSAAdd.Submission.Entrant.MainW3
+open private OddStockLockstep.odd_cut_tagReady OddStockLockstep.odd_cut_signReady OddStockLockstep.sign_cut_sites_off WindowFieldView.signHost_outside_banks WindowFieldView.p0_in_tag from ECDSAAdd.Submission.Entrant.MainA ECDSAAdd.Submission.Entrant.MainW3Part1
 open private WindowFieldView.tagData_avoids_opk from ECDSAAdd.Submission.Entrant.MainM0
 
 set_option Elab.async false

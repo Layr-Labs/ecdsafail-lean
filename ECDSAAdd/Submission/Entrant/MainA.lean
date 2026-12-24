@@ -22688,7 +22688,7 @@ open private ot_native_safe
   packetUses
   from ECDSAAdd.Submission.Entrant.MainM0
 
-open private signHost_outside_surface signHost_outside_banks cut_packet_parity_odd from ECDSAAdd.Submission.Entrant.MainW3
+open private signHost_outside_surface signHost_outside_banks cut_packet_parity_odd from ECDSAAdd.Submission.Entrant.MainW3Part1
 
 private def pathB3a (d : Bool) : Nat → List Leg → Bool
   | _, [] => true
@@ -23474,7 +23474,7 @@ open private ECDSAAdd.Entrant.StairPacket.Shadow20.LeaveCut20.leaveBefore20_inBo
   ECDSAAdd.Entrant.StairPacket.Shadow20.LeaveCut20.leaveAfter20_inBox
   from ECDSAAdd.Submission.Entrant.Mixed20D
 open private ECDSAAdd.Entrant.W4_Q1518_ContractsA1.end15_er_avoids_band ECDSAAdd.Entrant.W4_Q1518_ContractsA1.leave15C_box2 ECDSAAdd.Entrant.W4_Q1518_ContractsA1.leave15EC_avoids_band ECDSAAdd.Entrant.W4_Q1518_ContractsA1.leave15EC_sublist_w4 ECDSAAdd.Entrant.W4_Q1518_ContractsA1.leave20C_avoids_band ECDSAAdd.Entrant.W4_Q1518_ContractsA1.midSpan24_rebound_cov ECDSAAdd.Entrant.W4_Q1518_ContractsA1.short67_er_avoids_band ECDSAAdd.Entrant.W4_Q1518_ContractsA1.unleave15EC_sublist_w4 ECDSAAdd.Entrant.W4_Q1518_ContractsA1.wide_er_avoids_band
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainW3Part1
 open W4_Q1518_ContractsA1 (end15_er_avoids_band leave15C_box2 leave15EC_avoids_band leave15EC_sublist_w4 leave20C_avoids_band midSpan24_rebound_cov short67_er_avoids_band unleave15EC_sublist_w4 wide_er_avoids_band)
 
 open Shadow20.MergeCut (reverseLowerRel revF_19 revFacts_of)
@@ -24087,7 +24087,7 @@ open private ECDSAAdd.Entrant.StairPacket.Shadow20.LeaveCut20.leaveBefore20_inBo
   ECDSAAdd.Entrant.StairPacket.Shadow20.LeaveCut20.leaveAfter20_inBox
   from ECDSAAdd.Submission.Entrant.Mixed20D
 open private ECDSAAdd.Entrant.W4_Q1518_ContractsA1.end15_er_avoids_band ECDSAAdd.Entrant.W4_Q1518_ContractsA1.leave15C_box2 ECDSAAdd.Entrant.W4_Q1518_ContractsA1.leave15EC_avoids_band ECDSAAdd.Entrant.W4_Q1518_ContractsA1.leave15EC_sublist_w4 ECDSAAdd.Entrant.W4_Q1518_ContractsA1.leave20C_avoids_band ECDSAAdd.Entrant.W4_Q1518_ContractsA1.midSpan24_rebound_cov ECDSAAdd.Entrant.W4_Q1518_ContractsA1.short67_er_avoids_band ECDSAAdd.Entrant.W4_Q1518_ContractsA1.unleave15EC_sublist_w4 ECDSAAdd.Entrant.W4_Q1518_ContractsA1.wide_er_avoids_band
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainW3Part1
 open W4_Q1518_ContractsA1 (end15_er_avoids_band leave15C_box2 leave15EC_avoids_band leave15EC_sublist_w4 leave20C_avoids_band midSpan24_rebound_cov short67_er_avoids_band unleave15EC_sublist_w4 wide_er_avoids_band)
 
 open Shadow20.MergeCut (reverseLowerRel revF_19 revFacts_of)
@@ -24171,7 +24171,7 @@ open private ECDSAAdd.Entrant.StairPacket.Shadow20.LeaveCut20.leaveBefore20_inBo
   ECDSAAdd.Entrant.StairPacket.Shadow20.LeaveCut20.leaveAfter20_inBox
   from ECDSAAdd.Submission.Entrant.Mixed20D
 open private ECDSAAdd.Entrant.W4_Q1518_ContractsA1.end15_er_avoids_band ECDSAAdd.Entrant.W4_Q1518_ContractsA1.leave15C_box2 ECDSAAdd.Entrant.W4_Q1518_ContractsA1.leave15EC_avoids_band ECDSAAdd.Entrant.W4_Q1518_ContractsA1.leave15EC_sublist_w4 ECDSAAdd.Entrant.W4_Q1518_ContractsA1.leave20C_avoids_band ECDSAAdd.Entrant.W4_Q1518_ContractsA1.midSpan24_rebound_cov ECDSAAdd.Entrant.W4_Q1518_ContractsA1.short67_er_avoids_band ECDSAAdd.Entrant.W4_Q1518_ContractsA1.unleave15EC_sublist_w4 ECDSAAdd.Entrant.W4_Q1518_ContractsA1.wide_er_avoids_band
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainW3Part1
 open W4_Q1518_ContractsA1 (end15_er_avoids_band leave15C_box2 leave15EC_avoids_band leave15EC_sublist_w4 leave20C_avoids_band midSpan24_rebound_cov short67_er_avoids_band unleave15EC_sublist_w4 wide_er_avoids_band)
 
 open Shadow20.MergeCut (reverseLowerRel revF_19 revFacts_of)
@@ -33656,7 +33656,7 @@ open ECDSAAdd.Entrant.StairPacket.Shadow15End.LeaveCut15E
 open SkywalkNat IntegerHigh
 
 open private afterPart15E_valid before15E_valid barrel15E_mid_rt run_basis_any15E state_eq_of_pb15E
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainW3Part1
 
 set_option maxRecDepth 30000
 set_option maxHeartbeats 5000000
@@ -34280,7 +34280,7 @@ open private
   before15EPreClean_split4 before15E_split_core beforeRow15E_eq fix0P15E_split5 fix0P15E_scanSplit
   fix2P15E_splitMid entryLeave15EClean preMid15E postMid15E selXor6_15E before15E_splitSel
   cell15_15E suffix15_15E scanPort15E lastTwo15E_zero ccx_basis_false15E adjust15E_pair scanRow15_eq_b2
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainW3Part1
 open ECDSAAdd.Entrant.StairPacket.Shadow15End.LeaveCut15E (tb_shl15E tb_int15E)
 
 set_option maxRecDepth 30000
@@ -35547,7 +35547,7 @@ open private
   cells15E_eq swaps15E_not_target swaps15E_ge_2055
   box15E_of_leaveBox15E origin_phase15E flagEq15E
   recorded_equal15E cells15E_eq_local addG_all15E chainG_all15E
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainW3Part1
 
 set_option maxRecDepth 30000
 set_option maxHeartbeats 6000000
@@ -43072,10 +43072,10 @@ theorem e4block_h31_counts :
 
 
 theorem mixed450_h31_counts :
-    toffoliCount forward450_h31 = 130115 ∧
-    toffoliCount reverse450_h31 = 129888 ∧
-    measurementCount forward450_h31 = 67112 ∧
-    measurementCount reverse450_h31 = 66909 := by
+    toffoliCount forward450_h31 = 130146 ∧
+    toffoliCount reverse450_h31 = 129919 ∧
+    measurementCount forward450_h31 = 67180 ∧
+    measurementCount reverse450_h31 = 66977 := by
   have h450 := mixed450_counts
   have he4o := e4block_counts
   have he4n := e4block_h31_counts
@@ -43298,10 +43298,10 @@ theorem mixedCut450_h31_run_eq :
    funext fun m => funext fun s => rev_mixed450_h31_cut.run_eq m s⟩
 
 theorem mixedCut450_h31_counts :
-    toffoliCount forward450Cut_h31 = 130015 ∧
-    toffoliCount reverse450Cut_h31 = 129788 ∧
-    measurementCount forward450Cut_h31 = 67112 ∧
-    measurementCount reverse450Cut_h31 = 66909 := by
+    toffoliCount forward450Cut_h31 = 130046 ∧
+    toffoliCount reverse450Cut_h31 = 129819 ∧
+    measurementCount forward450Cut_h31 = 67180 ∧
+    measurementCount reverse450Cut_h31 = 66977 := by
   have hmc := mixed450_h31_counts
   have htf := fwd_mixed450_h31_cut.tc_eq
   have htr := rev_mixed450_h31_cut.tc_eq
@@ -44174,10 +44174,10 @@ theorem reverse_run_eq450P_h31 : run reverse450MP_h31 = run reverse450_h31 :=
 
 /-- Exact counts (`-48 T / -24 M` forward, `-48 T / -24 M` reverse vs old `129844 / 129712 T`, `67252 / 67121 M`). -/
 theorem mixed450P_h31_counts :
-    toffoliCount forward450MP_h31 = 129741 ∧
-    toffoliCount reverse450MP_h31 = 129513 ∧
-    measurementCount forward450MP_h31 = 67112 ∧
-    measurementCount reverse450MP_h31 = 66909 := by
+    toffoliCount forward450MP_h31 = 129772 ∧
+    toffoliCount reverse450MP_h31 = 129544 ∧
+    measurementCount forward450MP_h31 = 67180 ∧
+    measurementCount reverse450MP_h31 = 66977 := by
   have h0 := mixedCut450_h31_counts
   have ft := fwdRel450P_h31.tc_eq; have fm := fwdRel450P_h31.mc_eq
   have rt := revRel450P_h31.tc_eq; have rm := revRel450P_h31.mc_eq
@@ -44238,10 +44238,10 @@ private theorem walkFalse450P_h31_add (c : Cost) (tail : Nat) :
   constructor <;> omega
 
 theorem exactWalksFalse450P_h31 (tail : Nat) :
-    toffoliCount (forward450P_h31 tail) + 40943 = toffoliCount (Stair44WalkRun.forward false (435 + tail)) ∧
-    toffoliCount (backward450P_h31 tail) + 41156 = toffoliCount (Stair44WalkRun.backward false (435 + tail)) ∧
-    measurementCount (forward450P_h31 tail) + 18418 = measurementCount (Stair44WalkRun.forward false (435 + tail)) ∧
-    measurementCount (backward450P_h31 tail) + 18260 = measurementCount (Stair44WalkRun.backward false (435 + tail)) := by
+    toffoliCount (forward450P_h31 tail) + 40912 = toffoliCount (Stair44WalkRun.forward false (435 + tail)) ∧
+    toffoliCount (backward450P_h31 tail) + 41125 = toffoliCount (Stair44WalkRun.backward false (435 + tail)) ∧
+    measurementCount (forward450P_h31 tail) + 18350 = measurementCount (Stair44WalkRun.forward false (435 + tail)) ∧
+    measurementCount (backward450P_h31 tail) + 18192 = measurementCount (Stair44WalkRun.backward false (435 + tail)) := by
   have sf := StockWindowCosts420.stock450from45 false
   have mcw := mixed450P_h31_counts
   have t := walkFalse450P_h31_add tc tail
