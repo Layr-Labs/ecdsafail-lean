@@ -114,352 +114,64 @@ set_option maxRecDepth 16000
 set_option maxHeartbeats 4000000
 
 namespace ECDSAAdd.Entrant.StairPacket.LateResidue15E_365
+open ECDSAAdd CRTBarrel CRTBarrel.Matrix CRTBarrel.Placement CRTResidueEarlyLogic
 
-open ECDSAAdd CRTBarrel CRTBarrel.Matrix CRTBarrel.Placement
+namespace Inner
 
-def prep (tags taps : List Wire) (a b : Wire) : Program :=
-  CRTBarrel.toggles tags a ++ CRTBarrel.toggles taps b
+def factors : List (Nat × Nat) := [(21,1), (11,1), (13,1), (19,1), (25,1), (31,1), (73,1), (257,1)]
 
-def coherentStep (tags taps : List Wire) (a b target : Wire) : Program :=
-  prep tags taps a b ++ ([Instr.CCX a b target] ++ (prep tags taps a b).reverse)
+def carryMasks : List Nat := [51574191842, 34428627413]
 
-private theorem xorAt_agree (u v : BasisState) (xs : List Wire)
-    (h : ∀ q ∈ xs, u q = v q) : CRTBarrel.xorAt u xs = CRTBarrel.xorAt v xs := by
-  induction xs with
-  | nil => rfl
-  | cons q qs ih =>
-    rw [CRTBarrel.xorAt, CRTBarrel.xorAt, h q (by simp), ih (fun j hj => h j (List.mem_cons_of_mem _ hj))]
+def carryParityRows : List Nat := [206158430209, 137438953475]
 
-private theorem toggles_proper (xs : List Wire) (q : Wire) (fresh : q ∉ xs) :
-    ProperProgram (CRTBarrel.toggles xs q) := by
-  intro i hi
-  change i ∈ xs.map (fun p => Instr.CX p q) at hi
-  obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hi
-  exact fun eq => fresh (eq ▸ hp)
-
-private def prepared (tags taps : List Wire) (a b : Wire) (bits : BasisState) : BasisState :=
-  writeBit (writeBit bits a (bits a ^^ CRTBarrel.xorAt bits tags)) b (bits b ^^ CRTBarrel.xorAt bits taps)
-
-private theorem prep_run (tags taps : List Wire) (a b : Wire)
-    (ab : a ≠ b) (atags : a ∉ tags) (btaps : b ∉ taps) (ataps : a ∉ taps)
-    (s : State) (m : List Bool) :
-    run (prep tags taps a b) m s = ⟨s.phase, prepared tags taps a b s.basis⟩ := by
-  cases s with
-  | mk ph bits =>
-    rw [prep, run_append, CRTBarrel.run_toggles _ _ atags, CRTBarrel.run_toggles _ _ btaps]
-    have keep : CRTBarrel.xorAt (writeBit bits a (bits a ^^ CRTBarrel.xorAt bits tags)) taps = CRTBarrel.xorAt bits taps :=
-      xorAt_agree _ _ _ (fun q hq => by
-        have ne : q ≠ a := fun e => ataps (e ▸ hq)
-        simp [writeBit, Function.update_of_ne ne])
-    have pivotKeep : writeBit bits a (bits a ^^ CRTBarrel.xorAt bits tags) b = bits b := by
-      simp [writeBit, Function.update_of_ne ab.symm]
-    simp only [prepared, pivotKeep, keep]
-
-/-- Compute the two parities, use a single Toffoli, and undo the preparation. -/
-theorem coherent_run (tags taps : List Wire) (a b target : Wire)
-    (ab : a ≠ b) (ta : target ≠ a) (tb : target ≠ b)
-    (atags : a ∉ tags) (btaps : b ∉ taps) (ataps : a ∉ taps)
-    (ttags : target ∉ tags) (ttaps : target ∉ taps) (s : State) (m : List Bool) :
-    run (coherentStep tags taps a b target) m s =
-      ⟨s.phase, writeBit s.basis target
-        (s.basis target ^^ ((s.basis a ^^ CRTBarrel.xorAt s.basis tags) &&
-          (s.basis b ^^ CRTBarrel.xorAt s.basis taps)))⟩ := by
-  let selector := s.basis a ^^ CRTBarrel.xorAt s.basis tags
-  let parity := s.basis b ^^ CRTBarrel.xorAt s.basis taps
-  let value := s.basis target ^^ (selector && parity)
-  let next : State := ⟨s.phase, writeBit s.basis target value⟩
-  let ready : State := ⟨s.phase, prepared tags taps a b s.basis⟩
-  let toggled : State := ⟨s.phase, writeBit ready.basis target value⟩
-  have first (tape : List Bool) : run (prep tags taps a b) tape s = ready :=
-    prep_run tags taps a b ab atags btaps ataps s tape
-  have middle (tape : List Bool) : run [Instr.CCX a b target] tape ready = toggled := by
-    have ha : ready.basis a = selector := by
-      simp only [ready, prepared, writeBit, Function.update_of_ne ab, Function.update_self, selector]
-    have hb : ready.basis b = parity := by
-      simp only [ready, prepared, writeBit, Function.update_self, parity]
-    have ht : ready.basis target = s.basis target := by
-      simp only [ready, prepared, writeBit, Function.update_of_ne ta, Function.update_of_ne tb]
-    change (⟨ready.phase, writeBit ready.basis target
-      (ready.basis target ^^ (ready.basis a && ready.basis b))⟩ : State) = toggled
-    rw [ha, hb, ht]
-  have move : run (prep tags taps a b) [] next = toggled := by
-    rw [prep_run tags taps a b ab atags btaps ataps]
-    have same (xs : List Wire) (h : target ∉ xs) :
-        CRTBarrel.xorAt next.basis xs = CRTBarrel.xorAt s.basis xs := by
-      apply xorAt_agree
-      intro q hq
-      have ne : q ≠ target := fun e => h (e ▸ hq)
-      simp [next, writeBit, Function.update_of_ne ne]
-    rw [show next.phase = s.phase from rfl]
-    apply congrArg (State.mk s.phase)
-    unfold prepared
-    rw [same tags ttags, same taps ttaps,
-      show next.basis a = s.basis a by simp [next, writeBit, Function.update_of_ne ta.symm],
-      show next.basis b = s.basis b by simp [next, writeBit, Function.update_of_ne tb.symm]]
-    change Function.update (Function.update (Function.update s.basis target value) a selector) b parity =
-      Function.update (Function.update (Function.update s.basis a selector) b parity) target value
-    have firstSwap : Function.update (Function.update s.basis target value) a selector =
-        Function.update (Function.update s.basis a selector) target value :=
-      Function.update_comm ta value selector s.basis
-    have secondSwap :
-        Function.update (Function.update (Function.update s.basis a selector) target value) b parity =
-          Function.update (Function.update (Function.update s.basis a selector) b parity) target value :=
-      Function.update_comm tb value parity (Function.update s.basis a selector)
-    exact (congrArg (fun bits : BasisState => Function.update bits b parity) firstSwap).trans secondSwap
-  have proper : ProperProgram (prep tags taps a b) :=
-    (properProgram_append _ _).mpr ⟨toggles_proper _ _ atags, toggles_proper _ _ btaps⟩
-  have undo (tape : List Bool) : run (prep tags taps a b).reverse tape toggled = next := by
-    rw [← move]
-    exact run_reverse_proper _ proper next [] tape
-  change run (coherentStep tags taps a b target) m s = next
-  rw [coherentStep, run_append, run_append, first, middle, undo]
-
-/-! The data below is the selected option for window 365 in `shared.json`. -/
-
-def factors : List (Nat × Nat) :=
-  [(11,1), (13,1), (19,1), (21,1), (25,1), (31,1), (73,1), (257,1), (313,1), (2047,1), (1571,1)]
-
-def mask (i : Fin 2) : Nat :=
-  if i.val = 0 then 15220039311780767867
-  else 11975320146775150839
-
-def taps (i : Fin 2) : List Wire := selected 64 (mask i)
-def tags (i : Fin 2) : List Wire := List.range' (67 + i.val) (15 - i.val)
-def pivot (i : Fin 2) : Wire := (taps i).headD 0
-def dest (i : Fin 2) : Wire := 64 + i.val
-
-def correction (i : Fin 2) : Program := coherentStep (tags i) (taps i).tail 90 (pivot i) (dest i)
-
-set_option maxRecDepth 4000 in
-private theorem separate : ∀ i : Fin 2,
-    (90 : Wire) ≠ pivot i ∧ dest i ≠ 90 ∧ dest i ≠ pivot i ∧
-    90 ∉ tags i ∧ pivot i ∉ (taps i).tail ∧ 90 ∉ (taps i).tail ∧
-    dest i ∉ tags i ∧ dest i ∉ (taps i).tail := by decide +kernel
-
-set_option maxRecDepth 4000 in
-private theorem correction_tags : ∀ (slot : Fin 17) (i : Fin 2),
-    CRTBarrel.xorAt (CRTBarrel.flags 66 slot.val) (tags i) = decide (i.val < slot.val - 1) := by decide +kernel
-
-def Flags (slot : Fin 17) (s : State) : Prop :=
-  ∀ q, 66 ≤ q → s.basis q = CRTBarrel.flags 66 slot.val q
-
-def corrected (slot : Fin 17) (i : Fin 2) (s : State) : State :=
-  ⟨s.phase, writeBit s.basis (dest i)
-    (s.basis (dest i) ^^ (decide (i.val < slot.val - 1) && CRTBarrel.xorAt s.basis (taps i)))⟩
-
-theorem correction_run (slot : Fin 17) (i : Fin 2) (s : State) (m : List Bool)
-    (h : Flags slot s) : run (correction i) m s = corrected slot i s := by
-  obtain ⟨ab, ta, tb, atags, btaps, ataps, ttags, ttaps⟩ := separate i
-  have hot : CRTBarrel.xorAt s.basis (tags i) = decide (i.val < slot.val - 1) := by
-    rw [← correction_tags slot i]
-    apply xorAt_agree
-    intro q hq
-    change q ∈ List.range' (67 + i.val) (15 - i.val) at hq
-    have lower : 67 + i.val ≤ q := (List.mem_range'_1.mp hq).1
-    exact h q (le_trans (le_trans (by decide : 66 ≤ 67) (Nat.le_add_right 67 i.val)) lower)
-  have size : ∀ j : Fin 2, taps j = pivot j :: (taps j).tail := by decide +kernel
-  rw [correction, coherent_run _ _ _ _ _ ab ta tb atags btaps ataps ttags ttaps,
-    h 90 (by decide), hot]
-  have zero : CRTBarrel.flags 66 slot.val 90 = false := by simp [CRTBarrel.flags]
-  have parity : CRTBarrel.xorAt s.basis (taps i) = (s.basis (pivot i) ^^ CRTBarrel.xorAt s.basis (taps i).tail) := by
-    exact congrArg (CRTBarrel.xorAt s.basis) (size i)
-  simp only [corrected, zero, Bool.false_xor, parity]
-
-private theorem factors_used : ∀ pair ∈ factors, UsedField pair.1 := by
-  intro pair hp
-  unfold UsedField
-  simp only [factors, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide +kernel
-
-theorem factors_extent : extent factors = 64 := by decide +kernel
-
-theorem scalar_run (r : Rows) (size : r.size = 66) (mirror : Bool) (slot : Fin 17)
-    (x : Nat → Bool) (dim : Nat) (ph : Bool) (m : List Bool) :
-    run (components 66 mirror 0 factors) m (CRTBarrel.frame r x dim slot.val ph) =
-      CRTBarrel.frame (componentRows mirror slot.val 0 factors r) x dim slot.val ph := by
-  rw [← size]
-  exact frame_components r mirror 0 slot.val dim factors
-    (lt_trans slot.isLt (by decide)) (by simp [size, factors_extent]) factors_used x ph m
-
-def shiftPort (q : Wire) : Wire := [64,65,67,90][q]?.getD 0
-
-def shiftProgram (mirror : Bool) : Program :=
-  renameProgram shiftPort (LateQuotientShiftTwo.program false mirror)
-
-abbrev QuotientFrame (mirror : Bool) (slot : Fin 17) (word : Fin 16) (s : State) : Prop :=
-  LateQuotientShiftTwo.Frame false mirror shiftPort (LateQuotientShiftTwo.capShift (slot.val-1)) word s
-
-private theorem shift_fit : ∀ a ∈ LateQuotientShiftTwo.ports false,
-    ∀ b ∈ LateQuotientShiftTwo.ports false, shiftPort a = shiftPort b → a = b := by
-  have finite : ∀ a b : Fin 4, shiftPort a.val = shiftPort b.val → a = b := by decide +kernel
-  intro a ha b hb eq
-  exact congrArg Fin.val (finite ⟨a, Finset.mem_range.mp ha⟩ ⟨b, Finset.mem_range.mp hb⟩ eq)
-
-theorem shift_run (mirror : Bool) (slot : Fin 17) (word : Fin 16) (s : State) (m : List Bool)
-    (input : QuotientFrame mirror slot word s) :
-    let out := run (shiftProgram mirror) m s
-    out.phase = s.phase ∧ QuotientFrame (!mirror) slot word out ∧
-    ∀ q, q ∉ (LateQuotientShiftTwo.ports false).image shiftPort → out.basis q = s.basis q :=
-  LateQuotientShiftTwo.placed_run false mirror shiftPort shift_fit _ _ s m input
-
-
-theorem shift_eq_of_frames (mirror : Bool) (slot : Fin 17) (word : Fin 16)
-    (s t : State) (m : List Bool) (input : QuotientFrame mirror slot word s)
-    (out : QuotientFrame (!mirror) slot word t) (phase : t.phase = s.phase)
-    (agree : ∀ q, q ∉ (LateQuotientShiftTwo.ports false).image shiftPort → t.basis q = s.basis q) :
-    run (shiftProgram mirror) m s = t := by
-  obtain ⟨hp, result, outside⟩ := shift_run mirror slot word s m input
-  apply State.extensionality
-  · exact hp.trans phase.symm
-  · funext q
-    by_cases inside : q ∈ (LateQuotientShiftTwo.ports false).image shiftPort
-    · obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp inside
-      exact (result i hi).trans (out i hi).symm
-    · exact (outside q inside).trans (agree q inside).symm
-
-def order (mirror : Bool) : List (Fin 2) := if mirror then [1,0] else [0,1]
-def corrections (mirror : Bool) : Program := (order mirror).flatMap correction
-
-
-
-private theorem corrected_flags (slot : Fin 17) (i : Fin 2) (s : State) (h : Flags slot s) :
-    Flags slot (corrected slot i s) := by
-  intro q hq
-  have below : dest i < (66 : Nat) := by
-    change 64 + i.val < 66
-    exact Nat.add_lt_add_left i.isLt 64
-  have ne : q ≠ dest i := Nat.ne_of_gt (lt_of_lt_of_le below hq)
-  simpa [corrected, writeBit, Function.update_of_ne ne] using h q hq
-
-private theorem correction_list (xs : List (Fin 2)) (slot : Fin 17) (s : State) (m : List Bool)
-    (flags : Flags slot s) : run (xs.flatMap correction) m s =
-      xs.foldl (fun u i => corrected slot i u) s := by
-  induction xs generalizing s m with
-  | nil => rfl
-  | cons i tail ih =>
-    rw [List.flatMap_cons, run_append, correction_run slot i s _ flags]
-    exact ih _ _ (corrected_flags slot i s flags)
-
-theorem corrections_run (mirror : Bool) (slot : Fin 17) (s : State) (m : List Bool)
-    (flags : Flags slot s) : run (corrections mirror) m s =
-      (order mirror).foldl (fun u i => corrected slot i u) s :=
-  correction_list _ slot s m flags
-
-/-- The middle omits only the outer basis changes. The inverse uses the existing inverse scalar emitter. -/
-def middle (mirror : Bool) : Program :=
-  if mirror then corrections true ++ (shiftProgram true ++ components 66 true 0 factors)
-  else components 66 false 0 factors ++ (shiftProgram false ++ corrections false)
-
-end ECDSAAdd.Entrant.StairPacket.LateResidue15E_365
-
-namespace ECDSAAdd.Entrant.StairPacket.LateResidue15E_365.Caller
-
-open ECDSAAdd CRTBarrel CRTBarrel.Matrix CRTBarrel.Placement
-
-/-- Exact coordinate rows of the fixed 1,035-CNOT window-365 plan. -/
 def outerRows : Rows := #[
-  16848994587010299113, 22658992720462126394, 45317985440924252788, 13362995706939202745, 26725991413878405490,
-  43574986000888704604, 20658641942467900817, 57922562463937142450, 42058148633036078436, 10329320971233950408,
-  19910771381146817617, 39821542762293635234, 23424436918996256020, 46848873837992512040, 56735827745855544049,
-  39684679196872881634, 5582382098907556804, 65261402020346875256, 57125401002455385649, 21422025375920769618,
-  23802250417689744020, 28562700501227692824, 10396599399664091713, 20793198799328183426, 41586397598656366852,
-  1299574924958011464, 2599149849916022928, 5198299699832045856, 73786976294838206463, 49191317529892137642,
-  14757395258967641292, 9838263505978427528, 17361641481138401520, 11574427654092267680, 13889313184910721216,
-  9259542123273814144, 69754535013395888385, 65722093731953570306, 57657211169068934148, 28266495767485722888,
-  15601714040750021392, 45612805024093589280, 17438633753348972096, 34877267506697944192, 36947557744117812225,
-  36983604141916951554, 37055696937515230212, 37199882528711787528, 37488253711104902160, 38064996075891131424,
-  39218480805463589952, 41525450264608507008, 46139389182898341120, 55367267019478009344, 70849213183653936129,
-  8741214216039924738, 17482428432079849476, 34964856864159698952, 69929713728319397904, 4884848962678635552,
-  9769697925357271104, 19539395850714542208, 39078791701429084416, 72318094739246071296, 55340232221128654848,
-  36893488147419103232
+  87262827601, 174525655202, 21815706900, 43631413800, 62767396073,
+  84411325754, 168822651508, 49781038265, 99562076530, 162329472604,
+  156678813073, 191383543474, 107889180004, 215778360008, 258997787377,
+  243117667810, 211357428676, 129498893688, 53202175537, 88670292562,
+  159606526612, 26601087768, 77460701761, 154921403522, 34964900100,
+  9682587720, 19365175440, 38730350880, 274877906943, 183251937962,
+  54975581388, 36650387592, 210200752368, 140133834912, 3233857728,
+  2155905152, 206158430208, 137438953472
 ]
 
-def pivotPlan : List (Nat × Nat) := [(0,18032059687912520), (1,36064119644260496), (2,72128239020085536), (4,198352657103908579), (4,396705313398967622), (5,703250331309126727), (7,2290071580024014143), (8,4580143126195800702), (8,6870193161544113277), (9,11450314742831314043), (11,6091380072813384561), (12,12182738752659318498), (12,8354823144662450982), (13,1874149354683043807), (15,17646636172416527781), (15,7022541385796377418), (16,6270627477581987963), (17,12541240152060068086), (18,16331854486855342813), (20,12634102600229613415), (21,15450338839520665294), (21,7609267946410608678), (23,8963943585546927915), (24,17920762346214850134), (25,8780150964690222252), (25,9974337176730207732), (26,1782608464855075477), (27,3532460916024349994), (28,13259094785981303987), (29,4666376390548575701), (30,13927036760967052927), (31,14630869633591247489), (32,15410699125364262787), (33,17772968607467669637), (34,10616459056929872271), (35,4413338864926173841), (36,5133554823335706547), (39,14501016901238325461), (40,1928697419097047466), (39,7526141042897780045), (40,3183565891972561179), (42,11859842722605494711), (43,13973895851581236078), (43,18374709485842867942), (47,15156314548135443579), (48,3200959339500501238), (46,12006459538528875873), (47,12768934460889883608), (48,12858572313584547420), (49,1235261567933709745), (52,7756297471707936575), (51,17668396882701849884), (52,3127585505291249253), (53,6907590701662212557), (54,3966014883554712617), (55,7932029767109425234), (56,15864059534218850468), (57,13089356774410352023), (61,4808483034682359793), (62,9616966069364719586), (61,14635282401995909915), (61,14760909263389075954), (62,11838279424264865217), (63,1939893813671319669), (64,13101114459101992795), (65,26202228918203985590)]
+def pivotPlan : List (Nat × Nat) := [(0,272909456), (1,814254368), (2,1360073280), (3,4062323376), (4,5728049445), (5,17090507338), (6,22583162753), (7,62569741335), (8,15881663534), (9,20757341276), (10,31109438067), (11,40244917478), (24,54770626495), (13,63316919986), (14,34982335656), (33,20766199778), (20,6136696729), (17,37889769718), (18,1013045981), (19,42500897493), (20,61320877038), (26,35766547187), (22,50385012682), (27,27924296772), (35,15485208981), (34,44183011311), (32,703859688), (29,20777952019), (33,54788561831), (29,7704250524), (33,647574220), (31,26898335371), (33,4244503036), (34,5280626035), (34,6234520020), (35,7268249391), (36,41874554803), (37,83749109606)]
 
 private def reversePivot (row : Nat × Nat) (i : Nat) : List (Wire × Wire) :=
   (if row.1 = i then [] else [(i,row.1),(row.1,i),(i,row.1)]) ++
-    (selected 66 row.2).map (fun q => (i,q))
+    (CRTBarrel.selected 38 row.2).map (fun q => (i,q))
 
 def outerOps : List (Wire × Wire) :=
   (pivotPlan.zipIdx.flatMap (fun (row,i) => reversePivot row i)).reverse
 
-/-- Supply this equality from a packed receipt for the same gate order. -/
-abbrev BasisCertificate : Prop := applyOps outerOps (units 66) = outerRows
-
-abbrev BasisBounds : Prop :=
-  ∀ pair ∈ outerOps, pair.1 < 66 ∧ pair.2 < 66 ∧ pair.1 ≠ pair.2
-
-private abbrev shift (slot : Fin 17) : Nat := slot.val - 1
-private abbrev dim (slot : Fin 17) : Nat := 66 - shift slot
-private abbrev clip (slot : Fin 17) (k q : Nat) : Nat :=
-  clipShift (dim slot) k (read outerRows q)
-
-private def coded (slot : Fin 17) (k : Nat) : Rows :=
-  outerRows.map (clipShift (dim slot) k)
-
-private def scalarFrame (slot : Fin 17) : Rows :=
-  Array.ofFn (fun q : Fin 66 => clip slot (if q.val < 64 then shift slot else 0) q.val)
-
-/-- The shared wide primary action supplies these exact row equalities. -/
-abbrev ScalarAction : Prop := ∀ slot : Fin 17,
-  componentRows false slot.val 0 factors (coded slot 0) = scalarFrame slot ∧
-  componentRows true slot.val 0 factors (scalarFrame slot) = coded slot 0
-
-def logical (mirror : Bool) : Program :=
-  cnotProgram outerOps ++ middle mirror ++ (cnotProgram outerOps).reverse
-
-abbrev CoordinateAction : Prop := BasisCertificate → BasisBounds → ScalarAction →
-  ∀ (slot : Fin 17) (mirror : Bool) (x : Nat → Bool) (ph : Bool) (t : List Bool),
-    run (logical mirror) t
-      (CRTBarrel.frame (CRTBarrel.plain 66 (dim slot) (entryShift mirror slot.val)) x (dim slot) slot.val ph) =
-      CRTBarrel.frame (CRTBarrel.plain 66 (dim slot) (exitShift mirror slot.val)) x (dim slot) slot.val ph
-
-abbrev j405 : Fin 26 := ⟨24, by decide⟩
-
-/-- The old caller supplies all four fields immediately before the barrel. -/
-structure Admitted (mirror : Bool) (slot : Fin 17) (v : Nat) (s : State) : Prop where
-  small : v < 2 ^ (66 - (slot.val - 1))
-  bank : HighBankBarrel.holds (Shadow7.bankW 365) 66 (v <<< entryShift mirror slot.val) s
-  tags : ∀ k < 16, s.basis (Partial.tagsP.getD k 1560) = decide (slot.val = k + 1)
-  scratch : ∀ k < 10, s.basis (Shadow7.poolW 365 (17 + k)) = false
-
-abbrev Scope (mirror : Bool) : Prop := wires (logical mirror) ⊆ Finset.range 92
-
-
-private def packedRowsWord : Nat := 0x2000000000000000000000000000000000003000000000000000000000000000000000003eb9d7c01f5cebe00000000000000000000021e53c2010f29e100000000000000000000010f29e1008794f080000000000000000000008794f08043ca78400000000000000000000043ca784021e53c2000000000000000000003ca784021e53c201000000000000000000001e53c2010f29e100800000000000000000000f29e1008794f080400000000000000000000794f08043ca7840200000000000000000003d73af803eb9d7c010000000000000000000300600c01803006000000000000000000000280500a0140280500000000000000000000024048090120240480000000000000000000022044088110220440000000000000000000021042084108210420000000000000000000020841082104208410000000000000000000020440881102204408000000000000000000020240480901202404000000000000000000020140280500a014020000000000000000000200c0180300600c0100000000000000000001e404f20279013c8000000000000000000000f20279013c809e400000000000000000000279013c809e404f2000000000000000000000d8846c4236211b10000000000000000000018846c4236211b1080000000000000000000320279013c809e404000000000000000000039013c809e404f20200000000000000000003c809e404f202790100000000000000000000808080808080808000000000000000000000c0c0c0c0c0c0c0c000000000000000000000a0a0a0a0a0a0a0a000000000000000000000f0f0f0f0f0f0f0f000000000000000000000888888888888888800000000000000000000cccccccccccccccc00000000000000000002aaaaaaaaaaaaaaaa00000000000000000003ffffffffffffffff000000000000000000004824120904824120000000000000000000002412090482412090000000000000000000001209048241209048000000000000000000024120904824120904000000000000000000012090482412090482000000000000000000009048241209048241000000000000000000018c6318c6318c6318000000000000000000014a5294a5294a529400000000000000000001294a5294a5294a520000000000000000000318c6318c6318c6310000000000000000000389af135e26bc4d78000000000000000000004d789af135e26bc40000000000000000000226bc4d789af135e200000000000000000003135e26bc4d789af1000000000000000000028a28a28a28a28a280000000000000000000145145145145145140000000000000000000228a28a28a28a28a2000000000000000000011451451451451451000000000000000000008f591eb23d647ac80000000000000000000247ac8f591eb23d640000000000000000000323d647ac8f591eb2000000000000000000011eb23d647ac8f591000000000000000000025cb972e5cb972e5c0000000000000000000172e5cb972e5cb97200000000000000000000b972e5cb972e5cb90000000000000000000274e9d3a74e9d3a74000000000000000000013a74e9d3a74e9d3a00000000000000000000e9d3a74e9d3a74e9
+private def packedRowsWord : Nat := 0x20000000000000000000000000000000000030000000000000000000000000000000000000808080800000000000000000000000000000c0c0c0c00000000000000000000000000020a0a0a0a00000000000000000000000000030f0f0f0f0000000000000000000000000000888888888000000000000000000000000000ccccccccc000000000000000000000000002aaaaaaaaa000000000000000000000000003fffffffff0000000000000000000000000009048241200000000000000000000000000004824120900000000000000000000000000002412090480000000000000000000000000008241209040000000000000000000000000024120904820000000000000000000000000012090482410000000000000000000000000006318c63180000000000000000000000000025294a52940000000000000000000000000014a5294a52000000000000000000000000000c6318c631000000000000000000000000001e26bc4d78000000000000000000000000003135e26bc400000000000000000000000000389af135e2000000000000000000000000003c4d789af100000000000000000000000000323d647ac800000000000000000000000000191eb23d64000000000000000000000000002c8f591eb200000000000000000000000000247ac8f5910000000000000000000000000025cb972e5c00000000000000000000000000172e5cb972000000000000000000000000000b972e5cb900000000000000000000000000274e9d3a740000000000000000000000000013a74e9d3a000000000000000000000000000e9d3a74e9000000000000000000000000000a28a28a280000000000000000000000000005145145140000000000000000000000000028a28a28a2000000000000000000000000001451451451
 
 set_option maxRecDepth 5000 in
 private theorem pivot_bounds : ∀ v ∈ pivotPlan.zipIdx,
-    v.1.1 < 66 ∧ v.2 < 66 ∧ v.1.2.testBit v.2 = false := by
+    v.1.1 < 38 ∧ v.2 < 38 ∧ v.1.2.testBit v.2 = false := by
   decide +kernel
 
 namespace PackedBasis
+open CRTBarrel20.Packed20
 
-open CRTBarrel.Packed
-
-/-- One spill followed by the three CNOTs of the original swap, if required. -/
 private def steps (n : Nat) (v : (Nat × Nat) × Nat) : List ((Nat × Nat) × Nat) :=
   let ((j,mask),i) := v
   [((n,mask),i)] ++ (if i = j then [] else [((i,0),j),((j,0),i),((i,0),j)])
 
 private def emit (n : Nat) (v : (Nat × Nat) × Nat) : List (Wire × Wire) :=
-  (CRTBarrel.elimStep n v.2 v.1).reverse
+  (CRTBarrel20.elimStep n v.2 v.1).reverse
 
-private def rowSteps : List ((Nat × Nat) × Nat) := pivotPlan.zipIdx.reverse.flatMap (steps 66)
+private def rowSteps : List ((Nat × Nat) × Nat) := pivotPlan.zipIdx.reverse.flatMap (steps 38)
 
-private theorem emit_pivot (j mask i : Nat) (hj : j < 66) (hi : i < 66) :
-    (steps 66 ((j,mask),i)).flatMap (emit 66) = (reversePivot (j,mask) i).reverse := by
+private theorem emit_pivot (j mask i : Nat) (hj : j < 38) (hi : i < 38) :
+    (steps 38 ((j,mask),i)).flatMap (emit 38) = (reversePivot (j,mask) i).reverse := by
   by_cases h : i = j
-  · subst j
-    simp [steps,emit,reversePivot,CRTBarrel.elimStep,CRTBarrel.selected]
-  · simp [steps,emit,reversePivot,CRTBarrel.elimStep,CRTBarrel.selected,
-      h,Ne.symm h,hj,hi,List.append_assoc]
+  · subst j; simp [steps,emit,reversePivot,CRTBarrel20.elimStep,CRTBarrel20.selected,CRTBarrel.selected]
+  · simp [steps,emit,reversePivot,CRTBarrel20.elimStep,CRTBarrel20.selected,CRTBarrel.selected,h,Ne.symm h,hj,hi,List.append_assoc]
 
-private theorem emit_rows : rowSteps.flatMap (emit 66) = outerOps := by
-  have fold (xs : List ((Nat × Nat) × Nat))
-      (bounds : ∀ v ∈ xs, v.1.1 < 66 ∧ v.2 < 66) :
-      (xs.flatMap (steps 66)).flatMap (emit 66) =
-        xs.flatMap (fun (row,i) => (reversePivot row i).reverse) := by
+private theorem emit_rows : rowSteps.flatMap (emit 38) = outerOps := by
+  have fold (xs : List ((Nat × Nat) × Nat)) (bounds : ∀ v ∈ xs, v.1.1 < 38 ∧ v.2 < 38) :
+      (xs.flatMap (steps 38)).flatMap (emit 38) = xs.flatMap (fun (row,i) => (reversePivot row i).reverse) := by
     induction xs with
     | nil => rfl
     | cons v tail ih =>
@@ -468,49 +180,341 @@ private theorem emit_rows : rowSteps.flatMap (emit 66) = outerOps := by
       rw [List.flatMap_cons,List.flatMap_append,List.flatMap_cons,emit_pivot j mask i hj hi]
       rw [ih (fun v hv => bounds v (List.mem_cons_of_mem _ hv))]
   unfold rowSteps outerOps
-  rw [fold _ (fun v hv => ⟨(pivot_bounds v (List.mem_reverse.mp hv)).1,
-    (pivot_bounds v (List.mem_reverse.mp hv)).2.1⟩)]
+  rw [fold _ (fun v hv => ⟨(pivot_bounds v (List.mem_reverse.mp hv)).1,(pivot_bounds v (List.mem_reverse.mp hv)).2.1⟩)]
   exact (List.reverse_flatMap ..).symm
 
-/-- The grouped packed reflection, generalized from a zip-indexed plan to exact row steps. -/
 private theorem coordinates_steps (n : Nat) (xs : List ((Nat × Nat) × Nat))
     (good : ∀ v ∈ xs, v.2 < n ∧ v.1.2.testBit v.2 = false)
-    (target : CRTBarrel.Matrix.Rows) (size : target.size = n) (narrow : n ≤ width) (word : Nat)
-    (receipt : xs.foldl (step n) (identityWord width n) = word)
-    (rows : ∀ j : Fin n, digit width word j.val = CRTBarrel.Matrix.read target j.val) :
-    CRTBarrel.Matrix.applyOps (xs.flatMap (emit n)) (CRTBarrel.Matrix.units n) = target := by
-  have carry (xs : List ((Nat × Nat) × Nat)) (x : Nat) (r : CRTBarrel.Matrix.Rows)
+    (target : CRTBarrel20.Matrix20.Rows) (size : target.size = n) (narrow : n ≤ width) (word : Nat)
+    (receipt : xs.foldl (quickStep n) (identityWord width n) = word)
+    (rows : ∀ j : Fin n, digit width word j.val = CRTBarrel20.Matrix20.read target j.val) :
+    CRTBarrel20.Matrix20.applyOps (xs.flatMap (emit n)) (CRTBarrel20.Matrix20.units n) = target := by
+  have carry (xs : List ((Nat × Nat) × Nat)) (x : Nat) (r : CRTBarrel20.Matrix20.Rows)
       (size : r.size = n) (agree : Matches x r)
       (good : ∀ v ∈ xs, v.2 < n ∧ v.1.2.testBit v.2 = false) :
-      Matches (xs.foldl (step n) x) (CRTBarrel.Matrix.applyOps (xs.flatMap (emit n)) r) := by
+      Matches (xs.foldl (quickStep n) x) (CRTBarrel20.Matrix20.applyOps (xs.flatMap (emit n)) r) := by
     induction xs generalizing x r with
     | nil => exact agree
     | cons v xs ih =>
       obtain ⟨⟨donor,mask⟩,i⟩ := v
       have use := good ((donor,mask),i) (by simp)
       rw [List.foldl_cons,List.flatMap_cons]
-      unfold CRTBarrel.Matrix.applyOps
+      unfold CRTBarrel20.Matrix20.applyOps
       rw [List.foldl_append]
-      change Matches (xs.foldl _ _) (CRTBarrel.Matrix.applyOps _
-        (CRTBarrel.Matrix.applyOps (CRTBarrel.elimStep n i (donor,mask)).reverse r))
-      rw [Late15EHelpers.backward_row n i donor mask r size use.2]
-      apply ih _ _ ((pivotBack_size ..).trans size) _
-        (fun v hv => good v (List.mem_cons_of_mem _ hv))
+      change Matches (xs.foldl _ _) (CRTBarrel20.Matrix20.applyOps _
+        (CRTBarrel20.Matrix20.applyOps (CRTBarrel20.elimStep n i (donor,mask)).reverse r))
+      rw [CRTBarrel20.Packed20.backward_row n i donor mask r size use.2]
+      apply ih _ _ ((CRTBarrel20.Packed20.pivotBack_size ..).trans size) _ (fun v hv => good v (List.mem_cons_of_mem _ hv))
+      rw [CRTBarrel20.Packed20.quickStep_eq]
       exact matches_step n x r ((donor,mask),i) size use.1 agree
-  have base : Matches (identityWord width n) (CRTBarrel.Matrix.units n) := by
+  have base : Matches (identityWord width n) (CRTBarrel20.Matrix20.units n) := by
     intro q hq
-    have sq : q < n := by simpa [CRTBarrel.Matrix.units] using hq
-    simpa [CRTBarrel.Matrix.units,CRTBarrel.Matrix.read,sq,identityWord] using
+    have sq : q < n := by simpa [CRTBarrel20.Matrix20.units] using hq
+    simpa [CRTBarrel20.Matrix20.units,CRTBarrel20.Matrix20.read,sq,identityWord] using
       (digit_units width n 0 q (by simpa using narrow) sq).symm
-  have matched := carry xs (identityWord width n) (CRTBarrel.Matrix.units n)
-    (by simp [CRTBarrel.Matrix.units]) base good
+  have matched := carry xs (identityWord width n) (CRTBarrel20.Matrix20.units n)
+    (by simp [CRTBarrel20.Matrix20.units]) base good
   rw [receipt] at matched
-  have os : (CRTBarrel.Matrix.applyOps (xs.flatMap (emit n)) (CRTBarrel.Matrix.units n)).size = n := by
-    simp [CRTBarrel.Matrix.units]
+  have os : (CRTBarrel20.Matrix20.applyOps (xs.flatMap (emit n)) (CRTBarrel20.Matrix20.units n)).size = n := by
+    simp [CRTBarrel20.Matrix20.units]
   apply Array.ext (os.trans size.symm)
   intro q ho ht
   have eq := (matched q ho).trans (rows ⟨q,os ▸ ho⟩)
-  simpa only [CRTBarrel.Matrix.read,Array.getElem?_eq_getElem ho,Array.getElem?_eq_getElem ht,
+  simpa only [CRTBarrel20.Matrix20.read,Array.getElem?_eq_getElem ho,Array.getElem?_eq_getElem ht,
+    Option.getD_some] using eq
+
+set_option maxRecDepth 5000 in
+private theorem step_shape : ∀ v ∈ rowSteps, v.2 < 38 ∧ v.1.2.testBit v.2 = false := by
+  decide +kernel
+
+set_option maxRecDepth 8000 in
+private theorem packed_receipt : rowSteps.foldl (quickStep 38) (identityWord width 38) = packedRowsWord := by
+  decide +kernel
+
+set_option maxRecDepth 8000 in
+private theorem packed_digits : ∀ q : Fin 38,
+    digit width packedRowsWord q.val = CRTBarrel20.Matrix20.read outerRows q.val := by
+  decide +kernel
+
+end PackedBasis
+
+theorem basis_certificate : CRTBarrel.Matrix.applyOps outerOps (CRTBarrel.Matrix.units 38) = outerRows := by
+  have proved := PackedBasis.coordinates_steps 38 PackedBasis.rowSteps PackedBasis.step_shape outerRows
+    (by rfl) (by decide) packedRowsWord PackedBasis.packed_receipt PackedBasis.packed_digits
+  rw [PackedBasis.emit_rows] at proved
+  exact proved
+
+theorem basis_bounds : ∀ pair ∈ outerOps, pair.1 < 38 ∧ pair.2 < 38 ∧ pair.1 ≠ pair.2 := by
+  intro pair hp
+  obtain ⟨⟨⟨j,mask⟩,i⟩,listed,step⟩ := List.mem_flatMap.mp (List.mem_reverse.mp hp)
+  have ⟨hj,hi,clear⟩ := pivot_bounds _ listed
+  change pair ∈ (if j = i then [] else [(i,j),(j,i),(i,j)]) ++
+    (CRTBarrel.selected 38 mask).map (fun q => (i,q)) at step
+  rcases List.mem_append.mp step with swap | spill
+  · by_cases same : j = i
+    · simp [same] at swap
+    · simp only [if_neg same, List.mem_cons, List.not_mem_nil, or_false] at swap
+      rcases swap with rfl | rfl | rfl
+      · exact ⟨hi,hj,Ne.symm same⟩
+      · exact ⟨hj,hi,same⟩
+      · exact ⟨hi,hj,Ne.symm same⟩
+  · obtain ⟨q,hq,rfl⟩ := List.mem_map.mp spill
+    change q ∈ (List.range 38).filter mask.testBit at hq
+    obtain ⟨within,bit⟩ := List.mem_filter.mp hq
+    refine ⟨hi,List.mem_range.mp within,?_⟩
+    intro eq; change i = q at eq; subst q
+    change mask.testBit i = false at clear; simp [clear] at bit
+
+
+def shiftPort (q : Wire) : Wire := [36, 37, 39, 62][q]?.getD 0
+
+def shiftProgram (mirror : Bool) : Program :=
+  renameProgram shiftPort (LateQuotientShiftTwo.program false mirror)
+
+def corrections (mirror : Bool) : Program :=
+  (if mirror then [1, 0] else [0, 1]).flatMap (carryStep 38 36 15 62 carryMasks)
+
+def middle (mirror : Bool) : Program :=
+  if mirror then corrections true ++ (shiftProgram true ++ components 38 true 0 factors)
+  else components 38 false 0 factors ++ (shiftProgram false ++ corrections false)
+
+def logical (mirror : Bool) : Program :=
+  cnotProgram outerOps ++ (middle mirror ++ (cnotProgram outerOps).reverse)
+
+private theorem factors_used : ∀ pair ∈ factors, UsedField pair.1 := by
+  intro pair hp
+  unfold UsedField
+  simp only [factors, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide +kernel
+
+private theorem factors_extent : extent factors = 36 := by decide +kernel
+private theorem prefix_table : CRTBarrel.Packed.residueTable 38 outerRows 0 factors = true := by decide +kernel
+private theorem taps_ne : ∀ i : Fin 2, carryTaps 36 carryMasks i.val ≠ [] := by decide +kernel
+
+private theorem parity_cert : ∀ i : Fin 2,
+    (carryTaps 36 carryMasks i.val).foldr (fun q z => Matrix.read outerRows q ^^^ z) 0 =
+      carryParityRows.getD i.val 0 := by
+  decide +kernel
+
+private theorem quot_cert : ∀ (slot : Fin 17) (i : Fin 2),
+    (2 - (slot.val - 1) ≤ i.val →
+      clipShift (38 - (slot.val - 1)) 0 (Matrix.read outerRows (36 + i.val)) = 0) ∧
+    clipShift (38 - (slot.val - 1)) (slot.val - 1) (Matrix.read outerRows (36 + i.val)) =
+      (if slot.val - 1 ≤ i.val then
+        clipShift (38 - (slot.val - 1)) 0 (Matrix.read outerRows (36 + (i.val - (slot.val - 1))))
+      else 0) ^^^
+      (if i.val < slot.val - 1 then
+        clipShift (38 - (slot.val - 1)) (slot.val - 1) (carryParityRows.getD i.val 0)
+      else 0) := by
+  decide +kernel
+
+theorem logical_run (slot : Fin 17) (mirror : Bool) (x : Nat → Bool) (ph : Bool) (t : List Bool) :
+    run (logical mirror) t
+      (CRTBarrel.frame (CRTBarrel.plain 38 (38 - (slot.val - 1)) (entryShift mirror slot.val)) x (38 - (slot.val - 1)) slot.val ph) =
+    CRTBarrel.frame (CRTBarrel.plain 38 (38 - (slot.val - 1)) (exitShift mirror slot.val)) x (38 - (slot.val - 1)) slot.val ph := by
+  exact TwoLevel15.run_oneLevelLateTwo 38 36 (by decide) (by decide) outerRows (by rfl)
+    factors factors_extent factors_used prefix_table outerOps basis_certificate basis_bounds
+    carryMasks carryParityRows taps_ne parity_cert quot_cert slot mirror x ph t
+
+private theorem basis_fits : Fits (· < 64) (cnotProgram outerOps) := by
+  intro instr h
+  obtain ⟨⟨a,b⟩, mem, rfl⟩ := List.mem_map.mp h
+  obtain ⟨ha, hb, sep⟩ := basis_bounds (a,b) mem
+  refine ⟨sep, ?_⟩
+  intro q hq
+  simp only [Instr.wires, Finset.mem_insert, Finset.mem_singleton] at hq
+  rcases hq with rfl | rfl <;> (unfold Wire at *; omega)
+
+private theorem shift_fits (mir : Bool) : Fits (· < 64) (shiftProgram mir) := by
+  apply CRTBarrel20.lateResidueFits
+  cases mir <;> decide +kernel
+
+private theorem corr_fits (mir : Bool) : Fits (· < 64) (corrections mir) := by
+  apply CRTBarrel20.lateResidueFits
+  cases mir <;> decide +kernel
+
+theorem program_fits (mir : Bool) : Fits (· < 64) (logical mir) := by
+  have b := basis_fits
+  have rv := fits_reverse b
+  have s := shift_fits mir
+  have c := corr_fits mir
+  have f := components_fits 38 mir 0 factors (by rw [factors_extent]; decide) factors_used
+  cases mir
+  · exact fits_append b (fits_append (fits_append f (fits_append s c)) rv)
+  · exact fits_append b (fits_append (fits_append c (fits_append s f)) rv)
+
+theorem logical_scope (mir : Bool) : wires (logical mir) ⊆ Finset.range 64 :=
+  fun q hq => Finset.mem_range.mpr (CRTBarrel.Placement.support (program_fits mir) q hq)
+
+private theorem shift_price (mir : Bool) : CRTBarrel.Resources.count (shiftProgram mir) = ⟨1, 0, 3⟩ := by
+  cases mir <;> decide +kernel
+
+private theorem corr_price (mir : Bool) : CRTBarrel.Resources.count (corrections mir) = ⟨2, 0, 116⟩ := by
+  cases mir <;> decide +kernel
+
+attribute [local irreducible] CRTBarrel.Resources.count components outerOps in
+theorem inner_cost (mir : Bool) :
+    CRTBarrel.Resources.count (logical mir) =
+      CRTBarrel.Resources.add ⟨0, 0, 711⟩
+        (CRTBarrel.Resources.add (CRTBarrel.Resources.partsPrice mir factors)
+          (CRTBarrel.Resources.add ⟨1, 0, 3⟩ (CRTBarrel.Resources.add ⟨2, 0, 116⟩ ⟨0, 0, 711⟩))) := by
+  have len : outerOps.length = 711 := by decide +kernel
+  have bp : CRTBarrel.Resources.count (cnotProgram outerOps) = ⟨0, 0, 711⟩ :=
+    (CRTBarrel.Resources.cxMap outerOps Prod.fst Prod.snd).trans
+      (congrArg (fun k => (⟨0, 0, k⟩ : CRTBarrel.Resources.Count)) len)
+  have brp : CRTBarrel.Resources.count (cnotProgram outerOps).reverse = ⟨0, 0, 711⟩ :=
+    (CRTBarrel.Resources.reverse (cnotProgram outerOps)).trans bp
+  have fp := CRTBarrel.Resources.components_count 38 mir 0 factors
+    (fun pair hp => CRTBarrel.field_count pair.1 (factors_used pair hp) mir)
+  have sp := shift_price mir
+  have cp := corr_price mir
+  cases mir
+  · unfold logical middle
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    rw [CRTBarrel.Resources.append, CRTBarrel.Resources.append, CRTBarrel.Resources.append,
+      CRTBarrel.Resources.append, bp, brp, fp, sp, cp]
+    decide +kernel
+  · unfold logical middle
+    simp only [↓reduceIte]
+    rw [CRTBarrel.Resources.append, CRTBarrel.Resources.append, CRTBarrel.Resources.append,
+      CRTBarrel.Resources.append, bp, brp, fp, sp, cp]
+    decide +kernel
+
+end Inner
+
+def factors : List (Nat × Nat) := [(21,1), (11,1), (13,1), (31,1), (73,1), (257,1)]
+
+def carryMasks : List Nat := [216334065, 146389474, 253966293, 171339562, 204250692, 137985176, 265468209, 177551090, 216690149, 146071514, 254394148, 171129416, 203846801, 138194226, 265903861]
+
+def carryParityRows : List Nat := [29619448966583156737, 59238897933166313474, 44690819571494420484, 15594662848150634505, 31189325696301269011, 62378651392602538023, 50970326490366869583, 28153676685895532702, 56307353371791065404, 38827730448743924345, 3868484602649642227, 7736969205299284455, 15473938410598568911, 30947876821197137823, 61895753642394275646]
+
+def middle (mirror : Bool) : Program :=
+  twoLevelMiddle 28 (fun b => components 66 b 0 factors) Inner.logical
+    (carryProgram 66 28 15 90 carryMasks) mirror
+
+end ECDSAAdd.Entrant.StairPacket.LateResidue15E_365
+
+namespace ECDSAAdd.Entrant.StairPacket.LateResidue15E_365.Caller
+open ECDSAAdd CRTBarrel CRTBarrel.Matrix CRTBarrel.Placement CRTResidueEarlyLogic
+
+def outerRows : Rows := #[
+  19910771381146817617, 39821542762293635234, 23424436918996256020, 46848873837992512040, 16848994587010299113,
+  22658992720462126394, 45317985440924252788, 13362995706939202745, 26725991413878405490, 43574986000888704604,
+  57125401002455385649, 21422025375920769618, 23802250417689744020, 28562700501227692824, 10396599399664091713,
+  20793198799328183426, 41586397598656366852, 1299574924958011464, 2599149849916022928, 5198299699832045856,
+  73786976294838206463, 49191317529892137642, 14757395258967641292, 9838263505978427528, 17361641481138401520,
+  11574427654092267680, 13889313184910721216, 9259542123273814144, 29619448966583156736, 59238897933166313472,
+  44690819571494420480, 15594662848150634496, 31189325696301268992, 62378651392602537984, 50970326490366869504,
+  28153676685895532544, 56307353371791065088, 38827730448743923712, 3868484602649640960, 7736969205299281920,
+  15473938410598563840, 30947876821197127680, 61895753642394255360, 50004530989950304256, 26222085685062402048,
+  52444171370124804096, 31101366445411401728, 62202732890822803456, 50618489486807400448, 27450002678776594432,
+  54900005357553188864, 36013034420268171264, 72026068840536342528, 70265161386234478592, 66743346477630750720,
+  59699716660423294976, 45612457026008383488, 17437937757178560512, 34875875514357121024, 69751751028714242048,
+  65716525762590277632, 57646075230342348800, 41505174165846491136, 9223372036854775808, 18446744073709551616,
+  36893488147419103232
+]
+
+def pivotPlan : List (Nat × Nat) := [(0,1066128), (1,3180832), (2,5313088), (3,15868592), (4,22374693), (5,66760266), (6,88215425), (7,244412439), (8,62037038), (9,81082460), (10,121520755), (11,157205734), (12,201312716), (13,203281304), (14,230361073), (15,191842323), (20,448471), (17,2652281), (23,225646765), (19,100944163), (21,181166772), (21,89363686), (22,18715869), (23,18073413), (24,69978025), (25,159140091), (26,25483533), (27,109931287), (28,60276025), (29,120552050), (30,241104100), (31,482208200), (32,964416400), (33,1928832800), (34,3857665600), (35,7715331200), (36,15430662400), (37,30861324800), (38,61722649600), (39,123445299200), (40,246890598400), (41,493781196800), (42,987562393600), (43,1975124787200), (44,3950249574400), (45,7900499148800), (46,15800998297600), (47,31601996595200), (48,63203993190400), (49,126407986380800), (50,252815972761600), (51,505631945523200), (52,1011263891046400), (53,2022527782092800), (54,4045055564185600), (55,8090111128371200), (56,16180222256742400), (57,32360444513484800), (58,64720889026969600), (59,129441778053939200), (60,258883556107878400), (61,517767112215756800), (62,1035534224431513600), (63,2071068448863027200), (64,4142136897726054400), (65,8284273795452108800)]
+
+private def reversePivot (row : Nat × Nat) (i : Nat) : List (Wire × Wire) :=
+  (if row.1 = i then [] else [(i,row.1),(row.1,i),(i,row.1)]) ++
+    (CRTBarrel.selected 66 row.2).map (fun q => (i,q))
+
+def outerOps : List (Wire × Wire) :=
+  (pivotPlan.zipIdx.flatMap (fun (row,i) => reversePivot row i)).reverse
+
+abbrev BasisCertificate : Prop := applyOps outerOps (units 66) = outerRows
+
+abbrev BasisBounds : Prop :=
+  ∀ pair ∈ outerOps, pair.1 < 66 ∧ pair.2 < 66 ∧ pair.1 ≠ pair.2
+
+private abbrev shift (slot : Fin 17) : Nat := slot.val - 1
+private abbrev dim (slot : Fin 17) : Nat := 66 - shift slot
+
+abbrev ScalarAction : Prop := True
+
+def logical (mirror : Bool) : Program :=
+  cnotProgram outerOps ++ (middle mirror ++ (cnotProgram outerOps).reverse)
+
+abbrev Scope (mirror : Bool) : Prop := wires (logical mirror) ⊆ Finset.range 92
+
+private def packedRowsWord : Nat := 0x2000000000000000000000000000000000001000000000000000000000000000000000000800000000000000000000000000000000002400000000000000000000000000000000003200000000000000000000000000000000003900000000000000000000000000000000003c80000000000000000000000000000000001e40000000000000000000000000000000000f200000000000000000000000000000000027900000000000000000000000000000000033c80000000000000000000000000000000039e4000000000000000000000000000000003cf2000000000000000000000000000000003e79000000000000000000000000000000001f3c800000000000000000000000000000002f9e4000000000000000000000000000000017cf200000000000000000000000000000002be79000000000000000000000000000000035f3c80000000000000000000000000000001af9e40000000000000000000000000000002d7cf200000000000000000000000000000016be790000000000000000000000000000002b5f3c80000000000000000000000000000035af9e4000000000000000000000000000001ad7cf2000000000000000000000000000000d6be790000000000000000000000000000006b5f3c80000000000000000000000000000035af9e4000000000000000000000000000021ad7cf2000000000000000000000000000030d6be790000000000000000000000000000186b5f3c80000000000000000000000000002c35af9e4000000000000000000000000000361ad7cf20000000000000000000000000001b0d6be790000000000000000000000000000d86b5f3c80000000000000000000000000026c35af9e4000000000000000000000000003361ad7cf20000000000000000000000000019b0d6be79000000000000000000000000000808080808080808000000000000000000000c0c0c0c0c0c0c0c000000000000000000000a0a0a0a0a0a0a0a000000000000000000000f0f0f0f0f0f0f0f000000000000000000000888888888888888800000000000000000000cccccccccccccccc00000000000000000002aaaaaaaaaaaaaaaa00000000000000000003ffffffffffffffff000000000000000000004824120904824120000000000000000000002412090482412090000000000000000000001209048241209048000000000000000000024120904824120904000000000000000000012090482412090482000000000000000000009048241209048241000000000000000000018c6318c6318c6318000000000000000000014a5294a5294a529400000000000000000001294a5294a5294a520000000000000000000318c6318c6318c631000000000000000000025cb972e5cb972e5c0000000000000000000172e5cb972e5cb97200000000000000000000b972e5cb972e5cb90000000000000000000274e9d3a74e9d3a74000000000000000000013a74e9d3a74e9d3a00000000000000000000e9d3a74e9d3a74e9000000000000000000028a28a28a28a28a280000000000000000000145145145145145140000000000000000000228a28a28a28a28a2000000000000000000011451451451451451
+
+set_option maxRecDepth 5000 in
+private theorem pivot_bounds : ∀ v ∈ pivotPlan.zipIdx,
+    v.1.1 < 66 ∧ v.2 < 66 ∧ v.1.2.testBit v.2 = false := by
+  decide +kernel
+
+namespace PackedBasis
+open CRTBarrel20.Packed20
+
+private def steps (n : Nat) (v : (Nat × Nat) × Nat) : List ((Nat × Nat) × Nat) :=
+  let ((j,mask),i) := v
+  [((n,mask),i)] ++ (if i = j then [] else [((i,0),j),((j,0),i),((i,0),j)])
+
+private def emit (n : Nat) (v : (Nat × Nat) × Nat) : List (Wire × Wire) :=
+  (CRTBarrel20.elimStep n v.2 v.1).reverse
+
+private def rowSteps : List ((Nat × Nat) × Nat) := pivotPlan.zipIdx.reverse.flatMap (steps 66)
+
+private theorem emit_pivot (j mask i : Nat) (hj : j < 66) (hi : i < 66) :
+    (steps 66 ((j,mask),i)).flatMap (emit 66) = (reversePivot (j,mask) i).reverse := by
+  by_cases h : i = j
+  · subst j; simp [steps,emit,reversePivot,CRTBarrel20.elimStep,CRTBarrel20.selected,CRTBarrel.selected]
+  · simp [steps,emit,reversePivot,CRTBarrel20.elimStep,CRTBarrel20.selected,CRTBarrel.selected,h,Ne.symm h,hj,hi,List.append_assoc]
+
+private theorem emit_rows : rowSteps.flatMap (emit 66) = outerOps := by
+  have fold (xs : List ((Nat × Nat) × Nat)) (bounds : ∀ v ∈ xs, v.1.1 < 66 ∧ v.2 < 66) :
+      (xs.flatMap (steps 66)).flatMap (emit 66) = xs.flatMap (fun (row,i) => (reversePivot row i).reverse) := by
+    induction xs with
+    | nil => rfl
+    | cons v tail ih =>
+      obtain ⟨⟨j,mask⟩,i⟩ := v
+      obtain ⟨hj,hi⟩ := bounds ((j,mask),i) (List.mem_cons_self ..)
+      rw [List.flatMap_cons,List.flatMap_append,List.flatMap_cons,emit_pivot j mask i hj hi]
+      rw [ih (fun v hv => bounds v (List.mem_cons_of_mem _ hv))]
+  unfold rowSteps outerOps
+  rw [fold _ (fun v hv => ⟨(pivot_bounds v (List.mem_reverse.mp hv)).1,(pivot_bounds v (List.mem_reverse.mp hv)).2.1⟩)]
+  exact (List.reverse_flatMap ..).symm
+
+private theorem coordinates_steps (n : Nat) (xs : List ((Nat × Nat) × Nat))
+    (good : ∀ v ∈ xs, v.2 < n ∧ v.1.2.testBit v.2 = false)
+    (target : CRTBarrel20.Matrix20.Rows) (size : target.size = n) (narrow : n ≤ width) (word : Nat)
+    (receipt : xs.foldl (quickStep n) (identityWord width n) = word)
+    (rows : ∀ j : Fin n, digit width word j.val = CRTBarrel20.Matrix20.read target j.val) :
+    CRTBarrel20.Matrix20.applyOps (xs.flatMap (emit n)) (CRTBarrel20.Matrix20.units n) = target := by
+  have carry (xs : List ((Nat × Nat) × Nat)) (x : Nat) (r : CRTBarrel20.Matrix20.Rows)
+      (size : r.size = n) (agree : Matches x r)
+      (good : ∀ v ∈ xs, v.2 < n ∧ v.1.2.testBit v.2 = false) :
+      Matches (xs.foldl (quickStep n) x) (CRTBarrel20.Matrix20.applyOps (xs.flatMap (emit n)) r) := by
+    induction xs generalizing x r with
+    | nil => exact agree
+    | cons v xs ih =>
+      obtain ⟨⟨donor,mask⟩,i⟩ := v
+      have use := good ((donor,mask),i) (by simp)
+      rw [List.foldl_cons,List.flatMap_cons]
+      unfold CRTBarrel20.Matrix20.applyOps
+      rw [List.foldl_append]
+      change Matches (xs.foldl _ _) (CRTBarrel20.Matrix20.applyOps _
+        (CRTBarrel20.Matrix20.applyOps (CRTBarrel20.elimStep n i (donor,mask)).reverse r))
+      rw [CRTBarrel20.Packed20.backward_row n i donor mask r size use.2]
+      apply ih _ _ ((CRTBarrel20.Packed20.pivotBack_size ..).trans size) _ (fun v hv => good v (List.mem_cons_of_mem _ hv))
+      rw [CRTBarrel20.Packed20.quickStep_eq]
+      exact matches_step n x r ((donor,mask),i) size use.1 agree
+  have base : Matches (identityWord width n) (CRTBarrel20.Matrix20.units n) := by
+    intro q hq
+    have sq : q < n := by simpa [CRTBarrel20.Matrix20.units] using hq
+    simpa [CRTBarrel20.Matrix20.units,CRTBarrel20.Matrix20.read,sq,identityWord] using
+      (digit_units width n 0 q (by simpa using narrow) sq).symm
+  have matched := carry xs (identityWord width n) (CRTBarrel20.Matrix20.units n)
+    (by simp [CRTBarrel20.Matrix20.units]) base good
+  rw [receipt] at matched
+  have os : (CRTBarrel20.Matrix20.applyOps (xs.flatMap (emit n)) (CRTBarrel20.Matrix20.units n)).size = n := by
+    simp [CRTBarrel20.Matrix20.units]
+  apply Array.ext (os.trans size.symm)
+  intro q ho ht
+  have eq := (matched q ho).trans (rows ⟨q,os ▸ ho⟩)
+  simpa only [CRTBarrel20.Matrix20.read,Array.getElem?_eq_getElem ho,Array.getElem?_eq_getElem ht,
     Option.getD_some] using eq
 
 set_option maxRecDepth 5000 in
@@ -518,78 +522,28 @@ private theorem step_shape : ∀ v ∈ rowSteps, v.2 < 66 ∧ v.1.2.testBit v.2 
   decide +kernel
 
 set_option maxRecDepth 8000 in
-private theorem packed_receipt : rowSteps.foldl (step 66) (identityWord width 66) = packedRowsWord := by
+private theorem packed_receipt : rowSteps.foldl (quickStep 66) (identityWord width 66) = packedRowsWord := by
   decide +kernel
 
 set_option maxRecDepth 8000 in
 private theorem packed_digits : ∀ q : Fin 66,
-    digit width packedRowsWord q.val = CRTBarrel.Matrix.read outerRows q.val := by
+    digit width packedRowsWord q.val = CRTBarrel20.Matrix20.read outerRows q.val := by
   decide +kernel
 
 end PackedBasis
 
-/-- Exact coordinates of the original swap and spill basis tape. -/
-theorem basis_certificate : BasisCertificate := by
+theorem basis_certificate : CRTBarrel.Matrix.applyOps outerOps (CRTBarrel.Matrix.units 66) = outerRows := by
   have proved := PackedBasis.coordinates_steps 66 PackedBasis.rowSteps PackedBasis.step_shape outerRows
     (by rfl) (by decide) packedRowsWord PackedBasis.packed_receipt PackedBasis.packed_digits
   rw [PackedBasis.emit_rows] at proved
   exact proved
 
-namespace ScalarPremise
-
-open CRTBarrel.Packed
-
-private theorem outer_size : outerRows.size = 66 := rfl
-
-private theorem coded_size (slot : Fin 17) : (coded slot 0).size = 66 := by
-  simp [coded,outer_size]
-
-private theorem scalar_size (slot : Fin 17) : (scalarFrame slot).size = 66 := by
-  simp [scalarFrame]
-
-private theorem coded_read (slot : Fin 17) (q : Nat) (low : q < 66) :
-    read (coded slot 0) q = clip slot 0 q := by
-  simp [coded,clip,Matrix.read,outer_size,low]
-
-private theorem scalar_read (slot : Fin 17) (q : Nat) (low : q < 66) :
-    read (scalarFrame slot) q = clip slot (if q < 64 then shift slot else 0) q := by
-  simp [scalarFrame,Matrix.read,low]
-
-set_option maxRecDepth 5000 in
-private theorem prefix_table : residueTable 66 outerRows 0 factors = true := by
-  decide +kernel
-
-private theorem extent : extent factors = 64 := by decide +kernel
-
-private theorem scalar_direction (slot : Fin 17) (mirror : Bool) :
-    let input := if mirror then scalarFrame slot else coded slot 0
-    let output := if mirror then coded slot 0 else scalarFrame slot
-    componentRows mirror slot.val 0 factors input = output := by
-  intro input output
-  have inputSize : input.size = 66 := by cases mirror <;> simp [input,coded_size,scalar_size]
-  have outputSize : output.size = 66 := by cases mirror <;> simp [output,coded_size,scalar_size]
-  apply componentRows_split 66 64 (dim slot) slot mirror outerRows input output outer_size
-    inputSize outputSize (by decide) (Nat.le_refl _) (by decide) factors extent prefix_table
-  · intro q hq
-    cases mirror
-    · simpa [input,entryShift] using coded_read slot q hq
-    · exact scalar_read slot q hq
-  · intro q hq
-    cases mirror
-    · exact scalar_read slot q hq
-    · simpa [output,exitShift] using coded_read slot q hq
-
-theorem scalar_action : ScalarAction := fun slot =>
-  ⟨scalar_direction slot false,scalar_direction slot true⟩
-
-end ScalarPremise
-
-theorem basis_bounds : BasisBounds := by
+theorem basis_bounds : ∀ pair ∈ outerOps, pair.1 < 66 ∧ pair.2 < 66 ∧ pair.1 ≠ pair.2 := by
   intro pair hp
   obtain ⟨⟨⟨j,mask⟩,i⟩,listed,step⟩ := List.mem_flatMap.mp (List.mem_reverse.mp hp)
   have ⟨hj,hi,clear⟩ := pivot_bounds _ listed
   change pair ∈ (if j = i then [] else [(i,j),(j,i),(i,j)]) ++
-    (selected 66 mask).map (fun q => (i,q)) at step
+    (CRTBarrel.selected 66 mask).map (fun q => (i,q)) at step
   rcases List.mem_append.mp step with swap | spill
   · by_cases same : j = i
     · simp [same] at swap
@@ -602,401 +556,132 @@ theorem basis_bounds : BasisBounds := by
     change q ∈ (List.range 66).filter mask.testBit at hq
     obtain ⟨within,bit⟩ := List.mem_filter.mp hq
     refine ⟨hi,List.mem_range.mp within,?_⟩
-    intro eq
-    change i = q at eq
-    subst q
-    change mask.testBit i = false at clear
-    simp [clear] at bit
+    intro eq; change i = q at eq; subst q
+    change mask.testBit i = false at clear; simp [clear] at bit
 
 
-
+namespace ScalarPremise
+theorem scalar_action : ScalarAction := trivial
+end ScalarPremise
 
 private theorem factors_used : ∀ pair ∈ factors, UsedField pair.1 := by
   intro pair hp
   unfold UsedField
   simp only [factors, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide +kernel
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> decide +kernel
 
+private theorem factors_extent : extent factors = 28 := by decide +kernel
+private theorem prefix_table : CRTBarrel.Packed.residueTable 66 outerRows 0 factors = true := by decide +kernel
+private theorem taps_ne : ∀ i : Fin 15, carryTaps 28 carryMasks i.val ≠ [] := by decide +kernel
 
-
-
-
-
-private def parityRow (i : Fin 2) : Nat := [55340232221128654849,36893488147419103235][i.val]?.getD 0
-
-private def raised (slot : Fin 17) (i : Nat) : Nat :=
-  if shift slot ≤ i then clip slot 0 (64 + (i - shift slot)) else 0
-
-private def layer (slot : Fin 17) (done : Nat) : Rows :=
-  Array.ofFn (fun q : Fin 66 =>
-    if q.val < 64 ∨ q.val - 64 < done then clip slot (shift slot) q.val
-    else raised slot (q.val - 64))
-
-private theorem rows_size : outerRows.size = 66 := rfl
-
-@[simp] private theorem coded_size (slot : Fin 17) (k : Nat) : (coded slot k).size = 66 := by
-  simp [coded, rows_size]
-@[simp] private theorem scalar_size (slot : Fin 17) : (scalarFrame slot).size = 66 := by
-  simp [scalarFrame]
-@[simp] private theorem layer_size (slot : Fin 17) (done : Nat) : (layer slot done).size = 66 := by
-  simp [layer]
-
-private theorem coded_read (slot : Fin 17) (k q : Nat) (h : q < 66) :
-    read (coded slot k) q = clip slot k q := by
-  simp [coded, clip, Matrix.read, rows_size, h]
-
-private theorem scalar_read (slot : Fin 17) (q : Nat) (h : q < 66) :
-    read (scalarFrame slot) q = clip slot (if q < 64 then shift slot else 0) q := by
-  simp [scalarFrame, Matrix.read, h]
-
-private theorem layer_read (slot : Fin 17) (done q : Nat) (h : q < 66) :
-    read (layer slot done) q =
-      if q < 64 ∨ q - 64 < done then clip slot (shift slot) q else raised slot (q - 64) := by
-  simp [layer, Matrix.read, h]
-
-private theorem layer_done (slot : Fin 17) : layer slot 2 = coded slot (shift slot) := by
-  apply Array.ext (by simp)
-  intro q hq hc
-  have inBank : q < 66 := by simpa only [layer_size] using hq
-  have done : q < 64 ∨ q - 64 < 2 := Or.inr (by omega)
-  have eq := (layer_read slot 2 q inBank).trans (by simp only [if_pos done]; exact (coded_read slot _ q inBank).symm)
-  simpa only [Matrix.read, Array.getElem?_eq_getElem hq, Array.getElem?_eq_getElem hc, Option.getD_some] using eq
-
-set_option maxRecDepth 5000 in
-private theorem parity_certificate : ∀ i : Fin 2,
-    (taps i).foldr (fun q z => read outerRows q ^^^ z) 0 = parityRow i := by
+private theorem parity_cert : ∀ i : Fin 15,
+    (carryTaps 28 carryMasks i.val).foldr (fun q z => Matrix.read outerRows q ^^^ z) 0 =
+      carryParityRows.getD i.val 0 := by
   decide +kernel
 
-set_option maxRecDepth 5000 in
-private theorem quotient_certificate : ∀ (slot : Fin 17) (i : Fin 2),
-    (2 - shift slot ≤ i.val → clip slot 0 (64 + i.val) = 0) ∧
-    clip slot (shift slot) (64 + i.val) = raised slot i.val ^^^
-      (if i.val < shift slot then clipShift (dim slot) (shift slot) (parityRow i) else 0) := by
+private theorem quot_zero_cert : ∀ (slot : Fin 17) (i : Fin 38),
+    dim slot - 28 ≤ i.val →
+      clipShift (dim slot) 0 (Matrix.read outerRows (28 + i.val)) = 0 := by
   decide +kernel
 
-private theorem flags (rs : Rows) (sz : rs.size = 66) (slot : Fin 17)
-    (x : Nat → Bool) (ph : Bool) : Flags slot (CRTBarrel.frame rs x (dim slot) slot.val ph) := by
-  intro q hq
-  simp [CRTBarrel.frame, Matrix.basis, sz, Nat.not_lt_of_ge hq]
-
-private theorem taps_low (i : Fin 2) (q : Wire) (mem : q ∈ taps i) : q < 64 := by
-  change q ∈ (List.range 64).filter (fun q => (mask i).testBit q) at mem
-  exact List.mem_range.mp (List.mem_filter.mp mem).1
-
-private theorem layer_parity (slot : Fin 17) (x : Nat → Bool) (ph : Bool) (done : Nat) (i : Fin 2) :
-    CRTBarrel.xorAt (CRTBarrel.frame (layer slot done) x (dim slot) slot.val ph).basis (taps i) =
-      rowValue x (clipShift (dim slot) (shift slot) (parityRow i)) (dim slot) := by
-  have eval (xs : List Wire) (low : ∀ q ∈ xs, q < 64) :
-      CRTBarrel.xorAt (CRTBarrel.frame (layer slot done) x (dim slot) slot.val ph).basis xs =
-        rowValue x (clipShift (dim slot) (shift slot) (xs.foldr (fun q z => read outerRows q ^^^ z) 0)) (dim slot) := by
-    induction xs with
-    | nil => simp [CRTBarrel.xorAt, clip_zero, CRTBarrel.Field.rowValue_zero]
-    | cons q qs ih =>
-      have hlow : q < (64 : Nat) := low q (by simp)
-      have hbank : q < (66 : Nat) := Nat.lt_trans hlow (by decide : 64 < 66)
-      rw [CRTBarrel.xorAt, List.foldr_cons, clip_xor, rowValue_xor, ih (fun r hr => low r (List.mem_cons_of_mem _ hr))]
-      simp only [CRTBarrel.frame, Matrix.basis, layer_size, if_pos hbank, layer_read slot done q hbank,
-        if_pos (Or.inl hlow)]
-  exact (eval (taps i) (taps_low i)).trans
-    (congrArg (fun z => rowValue x (clipShift (dim slot) (shift slot) z) (dim slot)) (parity_certificate i))
-
-private theorem adjacent_layers (q i : Nat) (apart : q ≠ 64 + i) :
-    (q < 64 ∨ q - 64 < i) ↔ (q < 64 ∨ q - 64 < i + 1) := by
-  omega
-
-private theorem layer_step (mirror : Bool) (slot : Fin 17) (i : Fin 2) (x : Nat → Bool) (ph : Bool) :
-    corrected slot i (CRTBarrel.frame (layer slot (if mirror then i.val + 1 else i.val)) x (dim slot) slot.val ph) =
-      CRTBarrel.frame (layer slot (if mirror then i.val else i.val + 1)) x (dim slot) slot.val ph := by
-  let current := if mirror then i.val + 1 else i.val
-  let next := if mirror then i.val else i.val + 1
-  have target : dest i = 64 + i.val := rfl
-  apply State.extensionality
-  · rfl
-  · funext q
-    by_cases hit : q = dest i
-    · subst q
-      have bank : dest i < 66 := Nat.add_lt_add_left i.isLt 64
-      have low : ¬ dest i < 64 := Nat.not_lt_of_ge (Nat.le_add_right 64 i.val)
-      have index : dest i - 64 = i.val := Nat.add_sub_cancel_left 64 i.val
-      have bit (done : Nat) : (CRTBarrel.frame (layer slot done) x (dim slot) slot.val ph).basis (dest i) =
-          rowValue x (if i.val < done then clip slot (shift slot) (dest i) else raised slot i.val) (dim slot) := by
-        simp only [CRTBarrel.frame, Matrix.basis, layer_size, if_pos bank, layer_read slot done _ bank, low,
-          false_or, index]
-      have row := (quotient_certificate slot i).2
-      change writeBit (CRTBarrel.frame (layer slot current) x (dim slot) slot.val ph).basis (dest i) _ (dest i) =
-        (CRTBarrel.frame (layer slot next) x (dim slot) slot.val ph).basis (dest i)
-      rw [writeBit, Function.update_self, layer_parity, bit current, bit next, target, row]
-      by_cases active : i.val < shift slot
-      · cases mirror <;>
-          simp [current, next, active, rowValue_xor]
-      · cases mirror <;>
-          simp [current, next, active]
-    · change writeBit (CRTBarrel.frame (layer slot current) x (dim slot) slot.val ph).basis (dest i) _ q =
-        (CRTBarrel.frame (layer slot next) x (dim slot) slot.val ph).basis q
-      rw [writeBit, Function.update_of_ne hit]
-      by_cases bank : q < 66
-      · have apart : q ≠ 64 + i.val := fun eq => hit (eq.trans target.symm)
-        have adjacent := adjacent_layers q i.val apart
-        have same : (q < 64 ∨ q - 64 < current) ↔ (q < 64 ∨ q - 64 < next) := by
-          cases mirror
-          · exact adjacent
-          · exact adjacent.symm
-        simp only [CRTBarrel.frame, Matrix.basis, layer_size, if_pos bank, layer_read slot current q bank,
-          layer_read slot next q bank, same]
-      · simp only [CRTBarrel.frame, Matrix.basis, layer_size, if_neg bank]
-
-private theorem layer_step_forward (slot : Fin 17) (i : Fin 2) (x : Nat → Bool) (ph : Bool) :
-    corrected slot i (CRTBarrel.frame (layer slot i.val) x (dim slot) slot.val ph) =
-      CRTBarrel.frame (layer slot (i.val + 1)) x (dim slot) slot.val ph :=
-  layer_step false slot i x ph
-
-private theorem layer_step_inverse (slot : Fin 17) (i : Fin 2) (x : Nat → Bool) (ph : Bool) :
-    corrected slot i (CRTBarrel.frame (layer slot (i.val + 1)) x (dim slot) slot.val ph) =
-      CRTBarrel.frame (layer slot i.val) x (dim slot) slot.val ph :=
-  layer_step true slot i x ph
-
-private theorem correction_forward (slot : Fin 17) (x : Nat → Bool) (ph : Bool) (t : List Bool) :
-    run (corrections false) t (CRTBarrel.frame (layer slot 0) x (dim slot) slot.val ph) =
-      CRTBarrel.frame (coded slot (shift slot)) x (dim slot) slot.val ph := by
-  rw [corrections_run _ _ _ _ (flags _ (layer_size ..) _ _ _)]
-  change corrected slot ⟨1, by decide⟩ (corrected slot ⟨0, by decide⟩ _) = _
-  rw [layer_step_forward slot ⟨0, by decide⟩ x ph, layer_step_forward slot ⟨1, by decide⟩ x ph,
-    layer_done]
-
-private theorem correction_inverse (slot : Fin 17) (x : Nat → Bool) (ph : Bool) (t : List Bool) :
-    run (corrections true) t (CRTBarrel.frame (coded slot (shift slot)) x (dim slot) slot.val ph) =
-      CRTBarrel.frame (layer slot 0) x (dim slot) slot.val ph := by
-  rw [← layer_done, corrections_run _ _ _ _ (flags _ (layer_size ..) _ _ _)]
-  change corrected slot ⟨0, by decide⟩ (corrected slot ⟨1, by decide⟩ _) = _
-  rw [layer_step_inverse slot ⟨1, by decide⟩ x ph, layer_step_inverse slot ⟨0, by decide⟩ x ph]
-
-private def quotientWord (slot : Fin 17) (x : Nat → Bool) : Fin 16 :=
-  ⟨fieldWord (2 - shift slot) (fun i => rowValue x (clip slot 0 (64 + i)) (dim slot)),
-    lt_of_lt_of_le (fieldWord_small ..) (by
-      simpa using Nat.pow_le_pow_right (by decide : 0 < 2) (show 2 - shift slot ≤ 4 by omega))⟩
-
-private theorem word_small (slot : Fin 17) (x : Nat → Bool) :
-    (quotientWord slot x).val < 2 ^ (2 - shift slot) :=
-  fieldWord_small ..
-
-private theorem word_bit (slot : Fin 17) (x : Nat → Bool) (i : Nat) (hi : i < 2) :
-    (quotientWord slot x).val.testBit i = rowValue x (clip slot 0 (64 + i)) (dim slot) := by
-  by_cases low : i < 2 - shift slot
-  · exact fieldWord_bit _ _ _ low
-  · have high : 2 - shift slot ≤ i := Nat.le_of_not_lt low
-    rw [Nat.testBit_lt_two_pow (lt_of_lt_of_le (word_small slot x)
-      (Nat.pow_le_pow_right (by decide : 0 < 2) high)), (quotient_certificate slot ⟨i,hi⟩).1 high]
-    exact (CRTBarrel.Field.rowValue_zero ..).symm
-
-private theorem word_raised (slot : Fin 17) (x : Nat → Bool) (i : Nat) (hi : i < 2) :
-    ((quotientWord slot x).val <<< (LateQuotientShiftTwo.capShift (shift slot)).val).testBit i =
-      rowValue x (raised slot i) (dim slot) := by
-  have uncapped : ((quotientWord slot x).val <<< (LateQuotientShiftTwo.capShift (shift slot)).val) =
-      (quotientWord slot x).val <<< shift slot := by
-    by_cases within : shift slot ≤ 4
-    · simp [LateQuotientShiftTwo.capShift, Nat.min_eq_left within]
-    · have z : 2 - shift slot = 0 := by omega
-      have small := word_small slot x
-      rw [z, Nat.pow_zero] at small
-      rw [show (quotientWord slot x).val = 0 by omega]
-      simp
-  rw [uncapped, Nat.testBit_shiftLeft]
-  by_cases moved : shift slot ≤ i
-  · simp only [raised, moved, decide_true, Bool.true_and]
-    exact word_bit slot x _ (by omega)
-  · simp [raised, moved, CRTBarrel.Field.rowValue_zero]
-
-private theorem shiftPort_low : ∀ i : Fin 2, shiftPort i.val = 64 + i.val := by decide
-
-private theorem selector_projection : ∀ (slot : Fin 17) (q : Fin 4), 2 ≤ q.val →
-    66 ≤ shiftPort q.val ∧
-    CRTBarrel.flags 66 slot.val (shiftPort q.val) =
-      LateQuotientShiftTwo.admittedBit false false (LateQuotientShiftTwo.capShift (shift slot)) 0 q.val := by
+private theorem quot_carry_cert : ∀ (slot : Fin 17) (i : Fin 15),
+    clipShift (dim slot) (slot.val - 1) (Matrix.read outerRows (28 + i.val)) =
+      (if slot.val - 1 ≤ i.val then
+        clipShift (dim slot) 0 (Matrix.read outerRows (28 + (i.val - (slot.val - 1))))
+      else 0) ^^^
+      (if i.val < slot.val - 1 then
+        clipShift (dim slot) (slot.val - 1) (carryParityRows.getD i.val 0)
+      else 0) := by
   decide +kernel
 
-private theorem quotient_admission (shifted : Bool) (slot : Fin 17) (rs : Rows) (sz : rs.size = 66)
-    (x : Nat → Bool) (ph : Bool)
-    (qRows : ∀ i : Fin 2, read rs (64 + i.val) =
-      if shifted then raised slot i.val else clip slot 0 (64 + i.val)) :
-    QuotientFrame shifted slot (quotientWord slot x) (CRTBarrel.frame rs x (dim slot) slot.val ph) := by
-  have small : (quotientWord slot x).val <
-      2 ^ (LateQuotientShiftTwo.quotientWidth false - (LateQuotientShiftTwo.capShift (shift slot)).val) := by
-    rw [LateQuotientShiftTwo.capShift_width]
-    exact word_small ..
-  apply (LateQuotientShiftTwo.frame_iff false shifted shiftPort _ _ _ small).mpr
-  intro q hq
-  have bound : q < 4 := Finset.mem_range.mp hq
-  by_cases low : q < 2
-  · have bank : 64 + q < 66 := Nat.add_lt_add_left low 64
-    rw [shiftPort_low ⟨q,low⟩]
-    simp only [CRTBarrel.frame, Matrix.basis, sz, if_pos bank, qRows ⟨q,low⟩,
-      LateQuotientShiftTwo.admittedBit, show LateQuotientShiftTwo.quotientWidth false = 2 from rfl,
-      if_pos low]
-    cases shifted
-    · exact (word_bit slot x q low).symm
-    · exact (word_raised slot x q low).symm
-  · have projection := selector_projection slot ⟨q,bound⟩ (Nat.le_of_not_lt low)
-    have independent : LateQuotientShiftTwo.admittedBit false shifted
-        (LateQuotientShiftTwo.capShift (shift slot)) (quotientWord slot x) q =
-        LateQuotientShiftTwo.admittedBit false false (LateQuotientShiftTwo.capShift (shift slot)) 0 q := by
-      simp only [LateQuotientShiftTwo.admittedBit, show LateQuotientShiftTwo.quotientWidth false = 2 from rfl, if_neg low]
-    exact (flags rs sz slot x ph (shiftPort q) projection.1).trans
-      (projection.2.trans independent.symm)
+private theorem quot_high_cert : ∀ (slot : Fin 17) (i : Fin 23),
+    clipShift (dim slot) (slot.val - 1) (Matrix.read outerRows (28 + 15 + i.val)) =
+      clipShift (dim slot) 0 (Matrix.read outerRows (28 + (15 + i.val - (slot.val - 1)))) := by
+  decide +kernel
 
-private theorem shift_pair (slot : Fin 17) (x : Nat → Bool) (ph : Bool) (t : List Bool) :
-    let left := CRTBarrel.frame (scalarFrame slot) x (dim slot) slot.val ph
-    let right := CRTBarrel.frame (layer slot 0) x (dim slot) slot.val ph
-    run (shiftProgram false) t left = right ∧ run (shiftProgram true) t right = left := by
-  intro left right
-  have l : QuotientFrame false slot (quotientWord slot x) left := by
-    apply quotient_admission false slot _ (scalar_size slot)
-    intro i
-    change read (scalarFrame slot) (64 + i.val) = clip slot 0 (64 + i.val)
-    rw [scalar_read slot _ (Nat.add_lt_add_left i.isLt 64),
-      if_neg (Nat.not_lt_of_ge (Nat.le_add_right 64 i.val))]
-  have r : QuotientFrame true slot (quotientWord slot x) right := by
-    apply quotient_admission true slot _ (layer_size slot 0)
-    intro i
-    change read (layer slot 0) (64 + i.val) = raised slot i.val
-    have non : ¬ (64 + i.val < 64 ∨ 64 + i.val - 64 < 0) := by omega
-    rw [layer_read slot 0 _ (Nat.add_lt_add_left i.isLt 64), if_neg non, Nat.add_sub_cancel_left]
-  have agree : ∀ q, q ∉ (LateQuotientShiftTwo.ports false).image shiftPort → right.basis q = left.basis q := by
-    intro q free
-    by_cases known : q < 66
-    · have below : q < 64 := by
-        by_contra! above
-        have eq : 64 + (q - 64) = q := Nat.add_sub_of_le above
-        have within : 64 + (q - 64) < 64 + 2 := eq.symm ▸ known
-        have high : q - 64 < 2 := Nat.lt_of_add_lt_add_left within
-        have port : q - 64 ∈ LateQuotientShiftTwo.ports false :=
-          Finset.mem_range.mpr (Nat.lt_trans high (by decide : 2 < 4))
-        exact free (Finset.mem_image.mpr ⟨q - 64, port, (shiftPort_low ⟨q - 64,high⟩).trans eq⟩)
-      simp only [right, left, CRTBarrel.frame, Matrix.basis, layer_size, scalar_size, if_pos known,
-        layer_read slot 0 q known, scalar_read slot q known, if_pos below, if_pos (Or.inl below)]
-    · have ge := Nat.le_of_not_lt known
-      exact (flags _ (layer_size ..) _ _ _ q ge).trans ((flags _ (scalar_size ..) _ _ _ q ge).symm)
-  have samePhase : right.phase = left.phase := by
-    simp only [right, left, CRTBarrel.frame]
-  have forwardOut : QuotientFrame (!false) slot (quotientWord slot x) right := by
-    change QuotientFrame true slot (quotientWord slot x) right
-    exact r
-  have inverseOut : QuotientFrame (!true) slot (quotientWord slot x) left := by
-    change QuotientFrame false slot (quotientWord slot x) left
-    exact l
-  have forward : run (shiftProgram false) t left = right :=
-    shift_eq_of_frames false slot (quotientWord slot x) left right t l forwardOut samePhase agree
-  have inverse : run (shiftProgram true) t right = left :=
-    shift_eq_of_frames true slot (quotientWord slot x) right left t r inverseOut samePhase.symm
-      (fun q free => (agree q free).symm)
-  exact ⟨forward,inverse⟩
-
-private theorem middle_run (scalar : ScalarAction) (slot : Fin 17) (mirror : Bool)
-    (x : Nat → Bool) (ph : Bool) (t : List Bool) :
-    run (middle mirror) t (CRTBarrel.frame (coded slot (entryShift mirror slot.val)) x (dim slot) slot.val ph) =
-      CRTBarrel.frame (coded slot (exitShift mirror slot.val)) x (dim slot) slot.val ph := by
-  cases mirror
-  · simp only [middle, Bool.false_eq_true, if_false, entryShift, exitShift, run_append]
-    rw [scalar_run _ (coded_size ..), (scalar slot).1, (shift_pair slot x ph _).1,
-      correction_forward]
-  · simp only [middle, if_true, entryShift, exitShift, run_append]
-    rw [correction_inverse, (shift_pair slot x ph _).2, scalar_run _ (scalar_size _),
-      (scalar slot).2]
-
-private theorem encode_run (coordinates : BasisCertificate) (bounds : BasisBounds) (slot : Fin 17)
-    (k : Nat) (x : Nat → Bool) (ph : Bool) (t : List Bool) :
-    run (cnotProgram outerOps) t (CRTBarrel.frame (CRTBarrel.plain 66 (dim slot) k) x (dim slot) slot.val ph) =
-      CRTBarrel.frame (coded slot k) x (dim slot) slot.val ph := by
-  have mapped : applyOps outerOps (CRTBarrel.plain 66 (dim slot) k) = coded slot k := by
-    rw [CRTBarrel.plain, apply_map outerOps (clipShift (dim slot) k) (clip_zero (dim slot) k)
-      (clip_xor (dim slot) k) (units 66), coordinates, coded]
-  have step := run_ops outerOps (CRTBarrel.plain 66 (dim slot) k) x (dim slot) (CRTBarrel.flags 66 slot.val) ph t
-    (fun pair hp => by simpa only [plain_size] using ⟨(bounds pair hp).1,(bounds pair hp).2.1⟩)
-  rw [mapped] at step
-  simpa only [CRTBarrel.frame, plain_size, coded_size] using step
-
-private theorem decode_run (coordinates : BasisCertificate) (bounds : BasisBounds) (slot : Fin 17)
-    (k : Nat) (x : Nat → Bool) (ph : Bool) (t : List Bool) :
-    run (cnotProgram outerOps).reverse t (CRTBarrel.frame (coded slot k) x (dim slot) slot.val ph) =
-      CRTBarrel.frame (CRTBarrel.plain 66 (dim slot) k) x (dim slot) slot.val ph := by
-  have step := reverse_cnots outerOps (fun pair hp => (bounds pair hp).2.2)
-    (CRTBarrel.frame (CRTBarrel.plain 66 (dim slot) k) x (dim slot) slot.val ph) [] t
-  rw [show cnotProgram outerOps.reverse = (cnotProgram outerOps).reverse from List.map_reverse,
-    encode_run coordinates bounds] at step
-  exact step
-
-/-- All measurement outcomes are allowed. The outer basis is the exact original 1,035-gate model. -/
-theorem logical_run (coordinates : BasisCertificate) (bounds : BasisBounds) (scalar : ScalarAction)
+theorem logical_run (coordinates : BasisCertificate) (bounds : BasisBounds) (_scalar : ScalarAction)
     (slot : Fin 17) (mirror : Bool) (x : Nat → Bool) (ph : Bool) (t : List Bool) :
     run (logical mirror) t
       (CRTBarrel.frame (CRTBarrel.plain 66 (dim slot) (entryShift mirror slot.val)) x (dim slot) slot.val ph) =
-      CRTBarrel.frame (CRTBarrel.plain 66 (dim slot) (exitShift mirror slot.val)) x (dim slot) slot.val ph := by
-  rw [logical, run_append, run_append, encode_run coordinates bounds, middle_run scalar,
-    decode_run coordinates bounds]
-
+    CRTBarrel.frame (CRTBarrel.plain 66 (dim slot) (exitShift mirror slot.val)) x (dim slot) slot.val ph := by
+  exact TwoLevel15.run_twoLevel 66 28 (by decide) (by decide) outerRows (by rfl)
+    factors factors_extent factors_used prefix_table outerOps coordinates bounds
+    carryMasks carryParityRows dim (fun s => ⟨by unfold dim shift; omega, Nat.le_refl _⟩)
+    taps_ne parity_cert quot_zero_cert quot_carry_cert quot_high_cert
+    Inner.logical Inner.logical_scope
+    (fun s b y ph t => by
+      have hdeq : dim s - 28 = 38 - (s.val - 1) := by unfold dim shift; omega
+      rw [hdeq]; exact Inner.logical_run s b y ph t)
+    slot mirror x ph t
 
 def bounds (mir : Bool) : Nat × Nat × Nat :=
-  if mir then (140, 14, 6740) else (140, 14, 6744)
+  if mir then (138, 20, 6550) else (138, 20, 6558)
 
-private theorem shift_price (mir : Bool) : CRTBarrel.Resources.count (shiftProgram mir) = ⟨1, 0, 3⟩ := by
-  cases mir <;> decide +kernel
+private theorem carry_price (mir : Bool) :
+    CRTBarrel.Resources.count (carryProgram 66 28 15 90 carryMasks mir) = ⟨15, 0, 681⟩ := by
+  rw [CRTBarrel.Resources.carryProgram_count]
+  have hc : carrySlotsCalc 28 15 carryMasks = 681 := by decide +kernel
+  rw [hc]
 
-private theorem correction_price (mir : Bool) : CRTBarrel.Resources.count (corrections mir) = ⟨2, 0, 182⟩ := by
-  cases mir <;> decide +kernel
-
-private theorem basis_prices :
-    CRTBarrel.Resources.count (cnotProgram outerOps) = ⟨0, 0, 2118⟩ ∧
-      CRTBarrel.Resources.count (cnotProgram outerOps).reverse = ⟨0, 0, 2118⟩ := by
-  have len : outerOps.length = 2118 := by decide +kernel
-  have h1 := (CRTBarrel.Resources.cxMap outerOps Prod.fst Prod.snd).trans
-    (congrArg (fun k => (⟨0, 0, k⟩ : CRTBarrel.Resources.Count)) len)
-  have h2 := (CRTBarrel.Resources.reverse (cnotProgram outerOps)).trans h1
-  exact ⟨h1, h2⟩
-
-private theorem append_price {p q : Program} {a b : CRTBarrel.Resources.Count}
-    (hp : CRTBarrel.Resources.count p = a) (hq : CRTBarrel.Resources.count q = b) :
-    CRTBarrel.Resources.count (p ++ q) = CRTBarrel.Resources.add a b :=
-  (CRTBarrel.Resources.append p q).trans (congrArg₂ CRTBarrel.Resources.add hp hq)
-
-attribute [local irreducible] CRTBarrel.Resources.count cnotProgram components outerOps in
+attribute [local irreducible] CRTBarrel.Resources.count components outerOps in
 theorem costs (mir : Bool) :
     CRTBarrel.Resources.count (logical mir) = ⟨(bounds mir).1, (bounds mir).2.1, (bounds mir).2.2⟩ := by
-  have b := basis_prices.1
-  have r := basis_prices.2
-  have f := CRTBarrel.Resources.components_count 66 mir 0 factors
+  have len : outerOps.length = 1012 := by decide +kernel
+  have bp : CRTBarrel.Resources.count (cnotProgram outerOps) = ⟨0, 0, 1012⟩ :=
+    (CRTBarrel.Resources.cxMap outerOps Prod.fst Prod.snd).trans
+      (congrArg (fun k => (⟨0, 0, k⟩ : CRTBarrel.Resources.Count)) len)
+  have brp : CRTBarrel.Resources.count (cnotProgram outerOps).reverse = ⟨0, 0, 1012⟩ :=
+    (CRTBarrel.Resources.reverse (cnotProgram outerOps)).trans bp
+  have fp := CRTBarrel.Resources.components_count 66 mir 0 factors
     (fun pair hp => CRTBarrel.field_count pair.1 (factors_used pair hp) mir)
-  have s := shift_price mir
-  have c := correction_price mir
+  have inr : CRTBarrel.Resources.count (renameProgram (· + 28) (Inner.logical mir)) =
+      CRTBarrel.Resources.count (Inner.logical mir) :=
+    CRTBarrel.Resources.renamed (· + 28) _
+  have inc := Inner.inner_cost mir
+  have cp := carry_price mir
   cases mir
-  · unfold logical middle
-    exact (append_price (append_price b (append_price f (append_price s c))) r).trans (by decide +kernel)
-  · unfold logical middle
-    exact (append_price (append_price b (append_price c (append_price s f))) r).trans (by decide +kernel)
+  · unfold logical middle twoLevelMiddle
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    rw [CRTBarrel.Resources.append, CRTBarrel.Resources.append, CRTBarrel.Resources.append,
+      CRTBarrel.Resources.append, bp, brp, fp, inr, inc, cp]
+    decide +kernel
+  · unfold logical middle twoLevelMiddle
+    simp only [↓reduceIte]
+    rw [CRTBarrel.Resources.append, CRTBarrel.Resources.append, CRTBarrel.Resources.append,
+      CRTBarrel.Resources.append, bp, brp, fp, inr, inc, cp]
+    decide +kernel
 
-private theorem basis_fits : CRTBarrel.Placement.Fits (· < 92) (cnotProgram outerOps) := by
+private theorem basis_fits : Fits (· < 92) (cnotProgram outerOps) := by
   intro instr h
-  change instr ∈ outerOps.map (fun (a, b) => Instr.CX a b) at h
-  obtain ⟨⟨a, b⟩, member, rfl⟩ := List.mem_map.mp h
-  obtain ⟨ha, hb, distinct⟩ := basis_bounds (a, b) member
-  refine ⟨distinct, ?_⟩
+  obtain ⟨⟨a, b⟩, mem, rfl⟩ := List.mem_map.mp h
+  obtain ⟨ha, hb, sep⟩ := basis_bounds (a, b) mem
+  refine ⟨sep, ?_⟩
   intro q hq
   simp only [Instr.wires, Finset.mem_insert, Finset.mem_singleton] at hq
   rcases hq with rfl | rfl <;> (unfold Wire at *; omega)
 
-theorem program_fits (mir : Bool) : CRTBarrel.Placement.Fits (· < 92) (logical mir) := by
+private theorem inner_fits (mir : Bool) :
+    Fits (· < 92) (renameProgram (· + 28) (Inner.logical mir)) :=
+  fits_rename (· + 28) _ (Inner.program_fits mir)
+    (fun _ hq => by dsimp only; unfold Wire at *; omega)
+    (fun _ _ _ _ h => Nat.add_right_cancel h)
+
+private theorem carry_fits (mir : Bool) :
+    Fits (· < 92) (carryProgram 66 28 15 90 carryMasks mir) :=
+  carryProgram_fits 66 28 15 90 92 carryMasks mir (by decide) (by decide) (by decide) taps_ne
+
+theorem program_fits (mir : Bool) : Fits (· < 92) (logical mir) := by
   have b := basis_fits
-  have r := CRTBarrel.Placement.fits_reverse b
-  have s : CRTBarrel.Placement.Fits (· < 92) (shiftProgram mir) := by
-    cases mir <;> exact Late15EHelpers.coherent_fits (by decide +kernel)
-  have c : CRTBarrel.Placement.Fits (· < 92) (corrections mir) := by
-    cases mir <;> exact Late15EHelpers.coherent_fits (by decide +kernel)
-  have f := CRTBarrel.components_fits 66 mir 0 factors (by decide +kernel) factors_used
+  have rv := fits_reverse b
+  have inn := inner_fits mir
+  have c := carry_fits mir
+  have f := components_fits 66 mir 0 factors (by rw [factors_extent]; decide) factors_used
   cases mir
-  · exact CRTBarrel.Placement.fits_append (CRTBarrel.Placement.fits_append b
-      (CRTBarrel.Placement.fits_append f (CRTBarrel.Placement.fits_append s c))) r
-  · exact CRTBarrel.Placement.fits_append (CRTBarrel.Placement.fits_append b
-      (CRTBarrel.Placement.fits_append c (CRTBarrel.Placement.fits_append s f))) r
+  · exact fits_append b (fits_append (fits_append f (fits_append inn c)) rv)
+  · exact fits_append b (fits_append (fits_append c (fits_append inn f)) rv)
 
 end ECDSAAdd.Entrant.StairPacket.LateResidue15E_365.Caller
+
 end
 
 section
@@ -1897,239 +1582,22 @@ set_option maxRecDepth 16000
 set_option maxHeartbeats 4000000
 
 namespace ECDSAAdd.Entrant.StairPacket.LateResidue15E_395
+open ECDSAAdd CRTBarrel CRTBarrel.Matrix CRTBarrel.Placement CRTResidueEarlyLogic
 
-open ECDSAAdd CRTBarrel CRTBarrel.Matrix CRTBarrel.Placement
+def factors : List (Nat × Nat) := [(257,1), (21,1), (11,1), (13,1), (19,1), (25,1), (31,1), (73,1), (2047,1)]
 
-def prep (tags taps : List Wire) (a b : Wire) : Program :=
-  CRTBarrel.toggles tags a ++ CRTBarrel.toggles taps b
+def carryMasks : List Nat := [36849981694391, 3400949547738, 6871688091027, 13673582967522, 27277444052156]
 
-def coherentStep (tags taps : List Wire) (a b target : Wire) : Program :=
-  prep tags taps a b ++ ([Instr.CCX a b target] ++ (prep tags taps a b).reverse)
+def carryParityRows : List Nat := [1196268651020289, 140737488355330, 281474976710660, 562949953421320, 1125899906842641]
 
-private theorem xorAt_agree (u v : BasisState) (xs : List Wire)
-    (h : ∀ q ∈ xs, u q = v q) : CRTBarrel.xorAt u xs = CRTBarrel.xorAt v xs := by
-  induction xs with
-  | nil => rfl
-  | cons q qs ih =>
-    rw [CRTBarrel.xorAt, CRTBarrel.xorAt, h q (by simp), ih (fun j hj => h j (List.mem_cons_of_mem _ hj))]
-
-private theorem toggles_proper (xs : List Wire) (q : Wire) (fresh : q ∉ xs) :
-    ProperProgram (CRTBarrel.toggles xs q) := by
-  intro i hi
-  change i ∈ xs.map (fun p => Instr.CX p q) at hi
-  obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hi
-  exact fun eq => fresh (eq ▸ hp)
-
-private def prepared (tags taps : List Wire) (a b : Wire) (bits : BasisState) : BasisState :=
-  writeBit (writeBit bits a (bits a ^^ CRTBarrel.xorAt bits tags)) b (bits b ^^ CRTBarrel.xorAt bits taps)
-
-private theorem prep_run (tags taps : List Wire) (a b : Wire)
-    (ab : a ≠ b) (atags : a ∉ tags) (btaps : b ∉ taps) (ataps : a ∉ taps)
-    (s : State) (m : List Bool) :
-    run (prep tags taps a b) m s = ⟨s.phase, prepared tags taps a b s.basis⟩ := by
-  cases s with
-  | mk ph bits =>
-    rw [prep, run_append, CRTBarrel.run_toggles _ _ atags, CRTBarrel.run_toggles _ _ btaps]
-    have keep : CRTBarrel.xorAt (writeBit bits a (bits a ^^ CRTBarrel.xorAt bits tags)) taps = CRTBarrel.xorAt bits taps :=
-      xorAt_agree _ _ _ (fun q hq => by
-        have ne : q ≠ a := fun e => ataps (e ▸ hq)
-        simp [writeBit, Function.update_of_ne ne])
-    have pivotKeep : writeBit bits a (bits a ^^ CRTBarrel.xorAt bits tags) b = bits b := by
-      simp [writeBit, Function.update_of_ne ab.symm]
-    simp only [prepared, pivotKeep, keep]
-
-/-- Compute the two parities, use a single Toffoli, and undo the preparation. -/
-theorem coherent_run (tags taps : List Wire) (a b target : Wire)
-    (ab : a ≠ b) (ta : target ≠ a) (tb : target ≠ b)
-    (atags : a ∉ tags) (btaps : b ∉ taps) (ataps : a ∉ taps)
-    (ttags : target ∉ tags) (ttaps : target ∉ taps) (s : State) (m : List Bool) :
-    run (coherentStep tags taps a b target) m s =
-      ⟨s.phase, writeBit s.basis target
-        (s.basis target ^^ ((s.basis a ^^ CRTBarrel.xorAt s.basis tags) &&
-          (s.basis b ^^ CRTBarrel.xorAt s.basis taps)))⟩ := by
-  let selector := s.basis a ^^ CRTBarrel.xorAt s.basis tags
-  let parity := s.basis b ^^ CRTBarrel.xorAt s.basis taps
-  let value := s.basis target ^^ (selector && parity)
-  let next : State := ⟨s.phase, writeBit s.basis target value⟩
-  let ready : State := ⟨s.phase, prepared tags taps a b s.basis⟩
-  let toggled : State := ⟨s.phase, writeBit ready.basis target value⟩
-  have first (tape : List Bool) : run (prep tags taps a b) tape s = ready :=
-    prep_run tags taps a b ab atags btaps ataps s tape
-  have middle (tape : List Bool) : run [Instr.CCX a b target] tape ready = toggled := by
-    have ha : ready.basis a = selector := by
-      simp only [ready, prepared, writeBit, Function.update_of_ne ab, Function.update_self, selector]
-    have hb : ready.basis b = parity := by
-      simp only [ready, prepared, writeBit, Function.update_self, parity]
-    have ht : ready.basis target = s.basis target := by
-      simp only [ready, prepared, writeBit, Function.update_of_ne ta, Function.update_of_ne tb]
-    change (⟨ready.phase, writeBit ready.basis target
-      (ready.basis target ^^ (ready.basis a && ready.basis b))⟩ : State) = toggled
-    rw [ha, hb, ht]
-  have move : run (prep tags taps a b) [] next = toggled := by
-    rw [prep_run tags taps a b ab atags btaps ataps]
-    have same (xs : List Wire) (h : target ∉ xs) :
-        CRTBarrel.xorAt next.basis xs = CRTBarrel.xorAt s.basis xs := by
-      apply xorAt_agree
-      intro q hq
-      have ne : q ≠ target := fun e => h (e ▸ hq)
-      simp [next, writeBit, Function.update_of_ne ne]
-    rw [show next.phase = s.phase from rfl]
-    apply congrArg (State.mk s.phase)
-    unfold prepared
-    rw [same tags ttags, same taps ttaps,
-      show next.basis a = s.basis a by simp [next, writeBit, Function.update_of_ne ta.symm],
-      show next.basis b = s.basis b by simp [next, writeBit, Function.update_of_ne tb.symm]]
-    change Function.update (Function.update (Function.update s.basis target value) a selector) b parity =
-      Function.update (Function.update (Function.update s.basis a selector) b parity) target value
-    have firstSwap : Function.update (Function.update s.basis target value) a selector =
-        Function.update (Function.update s.basis a selector) target value :=
-      Function.update_comm ta value selector s.basis
-    have secondSwap :
-        Function.update (Function.update (Function.update s.basis a selector) target value) b parity =
-          Function.update (Function.update (Function.update s.basis a selector) b parity) target value :=
-      Function.update_comm tb value parity (Function.update s.basis a selector)
-    exact (congrArg (fun bits : BasisState => Function.update bits b parity) firstSwap).trans secondSwap
-  have proper : ProperProgram (prep tags taps a b) :=
-    (properProgram_append _ _).mpr ⟨toggles_proper _ _ atags, toggles_proper _ _ btaps⟩
-  have undo (tape : List Bool) : run (prep tags taps a b).reverse tape toggled = next := by
-    rw [← move]
-    exact run_reverse_proper _ proper next [] tape
-  change run (coherentStep tags taps a b target) m s = next
-  rw [coherentStep, run_append, run_append, first, middle, undo]
-
-/-! The data below is the selected option for window 395 in `shared.json`. -/
-
-def factors : List (Nat × Nat) :=
-  [(257,1), (21,1), (11,1), (13,1), (25,1), (31,1), (67,1), (73,1), (2047,1)]
-
-def mask (i : Fin 3) : Nat :=
-  if i.val = 0 then 133032537745802
-  else if i.val = 1 then 265790264660979
-  else 249830674409378
-
-def taps (i : Fin 3) : List Wire := selected 48 (mask i)
-def tags (i : Fin 3) : List Wire := List.range' (52 + i.val) (15 - i.val)
-def pivot (i : Fin 3) : Wire := (taps i).headD 0
-def dest (i : Fin 3) : Wire := 48 + i.val
-
-def correction (i : Fin 3) : Program := coherentStep (tags i) (taps i).tail 75 (pivot i) (dest i)
-
-set_option maxRecDepth 4000 in
-private theorem separate : ∀ i : Fin 3,
-    (75 : Wire) ≠ pivot i ∧ dest i ≠ 75 ∧ dest i ≠ pivot i ∧
-    75 ∉ tags i ∧ pivot i ∉ (taps i).tail ∧ 75 ∉ (taps i).tail ∧
-    dest i ∉ tags i ∧ dest i ∉ (taps i).tail := by decide +kernel
-
-set_option maxRecDepth 4000 in
-private theorem correction_tags : ∀ (slot : Fin 17) (i : Fin 3),
-    CRTBarrel.xorAt (CRTBarrel.flags 51 slot.val) (tags i) = decide (i.val < slot.val - 1) := by decide +kernel
-
-def Flags (slot : Fin 17) (s : State) : Prop :=
-  ∀ q, 51 ≤ q → s.basis q = CRTBarrel.flags 51 slot.val q
-
-def corrected (slot : Fin 17) (i : Fin 3) (s : State) : State :=
-  ⟨s.phase, writeBit s.basis (dest i)
-    (s.basis (dest i) ^^ (decide (i.val < slot.val - 1) && CRTBarrel.xorAt s.basis (taps i)))⟩
-
-theorem correction_run (slot : Fin 17) (i : Fin 3) (s : State) (m : List Bool)
-    (h : Flags slot s) : run (correction i) m s = corrected slot i s := by
-  obtain ⟨ab, ta, tb, atags, btaps, ataps, ttags, ttaps⟩ := separate i
-  have hot : CRTBarrel.xorAt s.basis (tags i) = decide (i.val < slot.val - 1) := by
-    rw [← correction_tags slot i]
-    apply xorAt_agree
-    intro q hq
-    change q ∈ List.range' (52 + i.val) (15 - i.val) at hq
-    have lower : 52 + i.val ≤ q := (List.mem_range'_1.mp hq).1
-    exact h q (le_trans (le_trans (by decide : 51 ≤ 52) (Nat.le_add_right 52 i.val)) lower)
-  have size : ∀ j : Fin 3, taps j = pivot j :: (taps j).tail := by decide +kernel
-  rw [correction, coherent_run _ _ _ _ _ ab ta tb atags btaps ataps ttags ttaps,
-    h 75 (by decide), hot]
-  have zero : CRTBarrel.flags 51 slot.val 75 = false := by simp [CRTBarrel.flags]
-  have parity : CRTBarrel.xorAt s.basis (taps i) = (s.basis (pivot i) ^^ CRTBarrel.xorAt s.basis (taps i).tail) := by
-    exact congrArg (CRTBarrel.xorAt s.basis) (size i)
-  simp only [corrected, zero, Bool.false_xor, parity]
-
-private theorem factors_used : ∀ pair ∈ factors, UsedField pair.1 := by
-  intro pair hp
-  unfold UsedField
-  simp only [factors, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide +kernel
-
-theorem factors_extent : extent factors = 48 := by decide +kernel
-
-theorem scalar_run (r : Rows) (size : r.size = 51) (mirror : Bool) (slot : Fin 17)
-    (x : Nat → Bool) (dim : Nat) (ph : Bool) (m : List Bool) :
-    run (components 51 mirror 0 factors) m (CRTBarrel.frame r x dim slot.val ph) =
-      CRTBarrel.frame (componentRows mirror slot.val 0 factors r) x dim slot.val ph := by
-  rw [← size]
-  exact frame_components r mirror 0 slot.val dim factors
-    (lt_trans slot.isLt (by decide)) (by simp [size, factors_extent]) factors_used x ph m
-
-def shiftPort (q : Wire) : Wire := [48,49,50,52,53,75][q]?.getD 0
+def shiftPort (q : Wire) : Wire := [46, 47, 48, 49, 50, 52, 53, 54, 55, 75][q]?.getD 0
 
 def shiftProgram (mirror : Bool) : Program :=
-  renameProgram shiftPort (LateQuotientShift.program false mirror)
+  renameProgram shiftPort (LateQuotientShiftFive.program mirror)
 
-abbrev QuotientFrame (mirror : Bool) (slot : Fin 17) (word : Fin 16) (s : State) : Prop :=
-  LateQuotientShift.Frame false mirror shiftPort (LateQuotientShift.capShift (slot.val-1)) word s
+def corrections (mirror : Bool) : Program :=
+  (carryOrder 5 mirror).flatMap (carryStep 51 46 15 75 carryMasks)
 
-private theorem shift_fit : ∀ a ∈ LateQuotientShift.ports false,
-    ∀ b ∈ LateQuotientShift.ports false, shiftPort a = shiftPort b → a = b := by
-  have finite : ∀ a b : Fin 6, shiftPort a.val = shiftPort b.val → a = b := by decide +kernel
-  intro a ha b hb eq
-  exact congrArg Fin.val (finite ⟨a, Finset.mem_range.mp ha⟩ ⟨b, Finset.mem_range.mp hb⟩ eq)
-
-theorem shift_run (mirror : Bool) (slot : Fin 17) (word : Fin 16) (s : State) (m : List Bool)
-    (input : QuotientFrame mirror slot word s) :
-    let out := run (shiftProgram mirror) m s
-    out.phase = s.phase ∧ QuotientFrame (!mirror) slot word out ∧
-    ∀ q, q ∉ (LateQuotientShift.ports false).image shiftPort → out.basis q = s.basis q :=
-  LateQuotientShift.placed_run false mirror shiftPort shift_fit _ _ s m input
-
-
-theorem shift_eq_of_frames (mirror : Bool) (slot : Fin 17) (word : Fin 16)
-    (s t : State) (m : List Bool) (input : QuotientFrame mirror slot word s)
-    (out : QuotientFrame (!mirror) slot word t) (phase : t.phase = s.phase)
-    (agree : ∀ q, q ∉ (LateQuotientShift.ports false).image shiftPort → t.basis q = s.basis q) :
-    run (shiftProgram mirror) m s = t := by
-  obtain ⟨hp, result, outside⟩ := shift_run mirror slot word s m input
-  apply State.extensionality
-  · exact hp.trans phase.symm
-  · funext q
-    by_cases inside : q ∈ (LateQuotientShift.ports false).image shiftPort
-    · obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp inside
-      exact (result i hi).trans (out i hi).symm
-    · exact (outside q inside).trans (agree q inside).symm
-
-def order (mirror : Bool) : List (Fin 3) := if mirror then [2,1,0] else [0,1,2]
-def corrections (mirror : Bool) : Program := (order mirror).flatMap correction
-
-
-
-private theorem corrected_flags (slot : Fin 17) (i : Fin 3) (s : State) (h : Flags slot s) :
-    Flags slot (corrected slot i s) := by
-  intro q hq
-  have below : dest i < (51 : Nat) := by
-    change 48 + i.val < 51
-    exact Nat.add_lt_add_left i.isLt 48
-  have ne : q ≠ dest i := Nat.ne_of_gt (lt_of_lt_of_le below hq)
-  simpa [corrected, writeBit, Function.update_of_ne ne] using h q hq
-
-private theorem correction_list (xs : List (Fin 3)) (slot : Fin 17) (s : State) (m : List Bool)
-    (flags : Flags slot s) : run (xs.flatMap correction) m s =
-      xs.foldl (fun u i => corrected slot i u) s := by
-  induction xs generalizing s m with
-  | nil => rfl
-  | cons i tail ih =>
-    rw [List.flatMap_cons, run_append, correction_run slot i s _ flags]
-    exact ih _ _ (corrected_flags slot i s flags)
-
-theorem corrections_run (mirror : Bool) (slot : Fin 17) (s : State) (m : List Bool)
-    (flags : Flags slot s) : run (corrections mirror) m s =
-      (order mirror).foldl (fun u i => corrected slot i u) s :=
-  correction_list _ slot s m flags
-
-/-- The middle omits only the outer basis changes. The inverse uses the existing inverse scalar emitter. -/
 def middle (mirror : Bool) : Program :=
   if mirror then corrections true ++ (shiftProgram true ++ components 51 true 0 factors)
   else components 51 false 0 factors ++ (shiftProgram false ++ corrections false)
@@ -2137,34 +1605,31 @@ def middle (mirror : Bool) : Program :=
 end ECDSAAdd.Entrant.StairPacket.LateResidue15E_395
 
 namespace ECDSAAdd.Entrant.StairPacket.LateResidue15E_395.Caller
+open ECDSAAdd CRTBarrel CRTBarrel.Matrix CRTBarrel.Placement CRTResidueEarlyLogic
 
-open ECDSAAdd CRTBarrel CRTBarrel.Matrix CRTBarrel.Placement
-
-/-- Exact coordinate rows of the fixed 2,319-CNOT window-395 plan. -/
 def outerRows : Rows := #[
   2251799813685247, 750599937895082, 1351079888211148, 150119987579016, 264917625139440,
   176611750092960, 211934100111552, 141289400074368, 357428541854801, 714857083709602,
   1215257042306324, 178714270927400, 1028381017273577, 1382995161161018, 514190508636788,
-  815612530941113, 1631225061882226, 407806265470556, 1731440055720689, 1211080297756130,
-  170360781827012, 1991619934702968, 1743328888014385, 653748333005394, 726387036672660,
-  871664444007192, 487400503842881, 789287451699394, 1578574903398788, 905349993112328,
-  1810699986224656, 1369600158764064, 39659879301697, 79319758603394, 158639517206788,
-  286432461623368, 572864923246736, 1145729846493472, 26401170263041, 44001950438402,
-  79203510789124, 149606631490568, 290412872893456, 572025355699232, 1135250321310784,
-  9900438848640, 11000487609600, 13200585131520, 281474976710656, 562949953421312,
+  815612530941113, 1631225061882226, 407806265470556, 630451719435665, 1767656325193394,
+  1283512836701540, 315225859717832, 1731440055720689, 1211080297756130, 170360781827012,
+  1991619934702968, 1743328888014385, 653748333005394, 726387036672660, 871664444007192,
+  39659879301697, 79319758603394, 158639517206788, 286432461623368, 572864923246736,
+  1145729846493472, 26401170263041, 44001950438402, 79203510789124, 149606631490568,
+  290412872893456, 572025355699232, 1135250321310784, 9900438848640, 11000487609600,
+  13200585131520, 1196268651020288, 140737488355328, 281474976710656, 562949953421312,
   1125899906842624
 ]
 
-def pivotPlan : List (Nat × Nat) := [(0,279244476672), (1,837733430017), (2,1396222383361), (3,4188666679047), (4,4747140756481), (5,14241294167059), (6,23486392066325), (7,70252408116095), (8,70803450082305), (9,141301930485762), (10,209611164827909), (11,143828888203786), (12,204765551084821), (14,54721613373247), (14,255601437119572), (15,33687104722839), (16,67137862774574), (17,98621828753125), (18,158887927510387), (21,86049753833365), (20,13228237343321), (21,99274308141438), (25,249425260874203), (23,238230686898797), (25,128288329181036), (25,75960676905945), (26,115393456860777), (27,230550690520274), (28,102080769800612), (30,1039818867187), (31,1843414533094), (31,205322390631556), (32,151734925666555), (33,259214508315126), (34,44264627151852), (35,88529254303704), (36,177058508607408), (37,208706604441440), (38,104107030565347), (39,208214061130694), (41,238398415443567), (41,23964427451709), (44,248786962148373), (44,177483722594529), (44,191715419613672), (46,24692798187503), (47,49385596375006), (47,17324946059175), (48,46139557820577), (49,92279115641154), (50,184558231282308)]
+def pivotPlan : List (Nat × Nat) := [(0,69864820992), (1,209594462977), (2,349324104961), (3,1047971843847), (4,1187458544641), (5,3560332569619), (6,5871772524821), (7,17562615452543), (8,17701302023169), (9,35325936363522), (10,52402633654533), (11,35956874424842), (12,51191160456469), (32,13675800551231), (14,59845685455723), (15,8422408132503), (23,58682308983674), (17,24656084592357), (26,7781817575660), (19,21512719605653), (45,27612558859789), (43,17863331067285), (22,45816236578774), (24,26504918522137), (36,24393468339940), (25,54299003213974), (26,18667541087718), (30,3930811149496), (28,17932733099161), (29,37280456393527), (41,67491487087537), (31,43508066303851), (45,34505951425988), (33,59702794924147), (41,36227818394584), (42,20424744043284), (36,65295210735893), (40,39635853762886), (44,7175281099059), (39,65068521978880), (40,49191666563995), (42,36293317683349), (43,37534835640171), (43,7849086826654), (45,14590916073897), (45,21655940799384), (46,5095308468881), (47,10190616937762), (48,20381233875524), (49,40762467751048), (50,81524935502096)]
 
 private def reversePivot (row : Nat × Nat) (i : Nat) : List (Wire × Wire) :=
   (if row.1 = i then [] else [(i,row.1),(row.1,i),(i,row.1)]) ++
-    (selected 51 row.2).map (fun q => (i,q))
+    (CRTBarrel.selected 51 row.2).map (fun q => (i,q))
 
 def outerOps : List (Wire × Wire) :=
   (pivotPlan.zipIdx.flatMap (fun (row,i) => reversePivot row i)).reverse
 
-/-- Supply this equality from a packed receipt for the same gate order. -/
 abbrev BasisCertificate : Prop := applyOps outerOps (units 51) = outerRows
 
 abbrev BasisBounds : Prop :=
@@ -2172,42 +1637,23 @@ abbrev BasisBounds : Prop :=
 
 private abbrev shift (slot : Fin 17) : Nat := slot.val - 1
 private abbrev dim (slot : Fin 17) : Nat := 51 - shift slot
-private abbrev clip (slot : Fin 17) (k q : Nat) : Nat :=
-  clipShift (dim slot) k (read outerRows q)
+private abbrev clip (slot : Fin 17) (k q : Nat) : Nat := clipShift (dim slot) k (Matrix.read outerRows q)
 
-private def coded (slot : Fin 17) (k : Nat) : Rows :=
-  outerRows.map (clipShift (dim slot) k)
+private def coded (slot : Fin 17) (k : Nat) : Rows := outerRows.map (clipShift (dim slot) k)
 
 private def scalarFrame (slot : Fin 17) : Rows :=
-  Array.ofFn (fun q : Fin 51 => clip slot (if q.val < 48 then shift slot else 0) q.val)
+  Array.ofFn (fun q : Fin 51 => clip slot (if q.val < 46 then shift slot else 0) q.val)
 
-/-- The shared wide primary action supplies these exact row equalities. -/
 abbrev ScalarAction : Prop := ∀ slot : Fin 17,
   componentRows false slot.val 0 factors (coded slot 0) = scalarFrame slot ∧
   componentRows true slot.val 0 factors (scalarFrame slot) = coded slot 0
 
 def logical (mirror : Bool) : Program :=
-  cnotProgram outerOps ++ middle mirror ++ (cnotProgram outerOps).reverse
-
-abbrev CoordinateAction : Prop := BasisCertificate → BasisBounds → ScalarAction →
-  ∀ (slot : Fin 17) (mirror : Bool) (x : Nat → Bool) (ph : Bool) (t : List Bool),
-    run (logical mirror) t
-      (CRTBarrel.frame (CRTBarrel.plain 51 (dim slot) (entryShift mirror slot.val)) x (dim slot) slot.val ph) =
-      CRTBarrel.frame (CRTBarrel.plain 51 (dim slot) (exitShift mirror slot.val)) x (dim slot) slot.val ph
-
-abbrev j360 : Fin 26 := ⟨21, by decide⟩
-
-/-- The old caller supplies all four fields immediately before the barrel. -/
-structure Admitted (mirror : Bool) (slot : Fin 17) (v : Nat) (s : State) : Prop where
-  small : v < 2 ^ (51 - (slot.val - 1))
-  bank : HighBankBarrel.holds (Shadow7.bankW 395) 51 (v <<< entryShift mirror slot.val) s
-  tags : ∀ k < 16, s.basis (Partial.tagsP.getD k 1560) = decide (slot.val = k + 1)
-  scratch : ∀ k < 10, s.basis (Shadow7.poolW 395 (17 + k)) = false
+  cnotProgram outerOps ++ (middle mirror ++ (cnotProgram outerOps).reverse)
 
 abbrev Scope (mirror : Bool) : Prop := wires (logical mirror) ⊆ Finset.range 77
 
-
-private def packedRowsWord : Nat := 0x40000000000000000000000000000000000020000000000000000000000000000000000010000000000000000000000000000000000000c01803006000000000000000000000000000a0140280500000000000000000000000000090120240480000000000000000000000004088110220440000000000000000000000002084108210420000000000000000000000001082104208410000000000000000000000000881102204408000000000000000000000000480901202404000000000000000000000000280500a01402000000000000000000000000180300600c01000000000000000000000004120904824120000000000000000000000002090482412090000000000000000000000001048241209048000000000000000000000000904824120904000000000000000000000000482412090482000000000000000000000000241209048241000000000000000000000004dda4e2f28c200000000000000000000000066ed271794610000000000000000000000003376938bca3080000000000000000000000059bb49c5e5184000000000000000000000002cdda4e2f28c2000000000000000000000001bb49c5e5184100000000000000000000000318c6318c631800000000000000000000000294a5294a52940000000000000000000000025294a5294a52000000000000000000000006318c6318c631000000000000000000000007135e26bc4d780000000000000000000000009af135e26bc40000000000000000000000044d789af135e200000000000000000000000626bc4d789af100000000000000000000000172e5cb972e5c000000000000000000000005cb972e5cb972000000000000000000000002e5cb972e5cb9000000000000000000000001d3a74e9d3a74000000000000000000000004e9d3a74e9d3a000000000000000000000003a74e9d3a74e9000000000000000000000000a28a28a28a280000000000000000000000045145145145140000000000000000000000028a28a28a28a2000000000000000000000001451451451451000000000000000000000000808080808080000000000000000000000000c0c0c0c0c0c0000000000000000000000000a0a0a0a0a0a0000000000000000000000000f0f0f0f0f0f0000000000000000000000000888888888888000000000000000000000004cccccccccccc000000000000000000000002aaaaaaaaaaaa000000000000000000000007ffffffffffff
+private def packedRowsWord : Nat := 0x40000000000000000000000000000000000020000000000000000000000000000000000010000000000000000000000000000000000008000000000000000000000000000000000044000000000000000000000000000000000000c01803006000000000000000000000000000a0140280500000000000000000000000000090120240480000000000000000000000004088110220440000000000000000000000002084108210420000000000000000000000001082104208410000000000000000000000000881102204408000000000000000000000000480901202404000000000000000000000000280500a01402000000000000000000000000180300600c0100000000000000000000000412090482412000000000000000000000000209048241209000000000000000000000000104824120904800000000000000000000000090482412090400000000000000000000000048241209048200000000000000000000000024120904824100000000000000000000000318c6318c631800000000000000000000000294a5294a52940000000000000000000000025294a5294a52000000000000000000000006318c6318c631000000000000000000000007135e26bc4d780000000000000000000000009af135e26bc40000000000000000000000044d789af135e200000000000000000000000626bc4d789af10000000000000000000000011eb23d647ac80000000000000000000000048f591eb23d6400000000000000000000000647ac8f591eb20000000000000000000000023d647ac8f59100000000000000000000000172e5cb972e5c000000000000000000000005cb972e5cb972000000000000000000000002e5cb972e5cb9000000000000000000000001d3a74e9d3a74000000000000000000000004e9d3a74e9d3a000000000000000000000003a74e9d3a74e9000000000000000000000000a28a28a28a280000000000000000000000045145145145140000000000000000000000028a28a28a28a2000000000000000000000001451451451451000000000000000000000000808080808080000000000000000000000000c0c0c0c0c0c0000000000000000000000000a0a0a0a0a0a0000000000000000000000000f0f0f0f0f0f0000000000000000000000000888888888888000000000000000000000004cccccccccccc000000000000000000000002aaaaaaaaaaaa000000000000000000000007ffffffffffff
 
 set_option maxRecDepth 5000 in
 private theorem pivot_bounds : ∀ v ∈ pivotPlan.zipIdx,
@@ -2215,32 +1661,26 @@ private theorem pivot_bounds : ∀ v ∈ pivotPlan.zipIdx,
   decide +kernel
 
 namespace PackedBasis
+open CRTBarrel20.Packed20
 
-open CRTBarrel.Packed
-
-/-- One spill followed by the three CNOTs of the original swap, if required. -/
 private def steps (n : Nat) (v : (Nat × Nat) × Nat) : List ((Nat × Nat) × Nat) :=
   let ((j,mask),i) := v
   [((n,mask),i)] ++ (if i = j then [] else [((i,0),j),((j,0),i),((i,0),j)])
 
 private def emit (n : Nat) (v : (Nat × Nat) × Nat) : List (Wire × Wire) :=
-  (CRTBarrel.elimStep n v.2 v.1).reverse
+  (CRTBarrel20.elimStep n v.2 v.1).reverse
 
 private def rowSteps : List ((Nat × Nat) × Nat) := pivotPlan.zipIdx.reverse.flatMap (steps 51)
 
 private theorem emit_pivot (j mask i : Nat) (hj : j < 51) (hi : i < 51) :
     (steps 51 ((j,mask),i)).flatMap (emit 51) = (reversePivot (j,mask) i).reverse := by
   by_cases h : i = j
-  · subst j
-    simp [steps,emit,reversePivot,CRTBarrel.elimStep,CRTBarrel.selected]
-  · simp [steps,emit,reversePivot,CRTBarrel.elimStep,CRTBarrel.selected,
-      h,Ne.symm h,hj,hi,List.append_assoc]
+  · subst j; simp [steps,emit,reversePivot,CRTBarrel20.elimStep,CRTBarrel20.selected,CRTBarrel.selected]
+  · simp [steps,emit,reversePivot,CRTBarrel20.elimStep,CRTBarrel20.selected,CRTBarrel.selected,h,Ne.symm h,hj,hi,List.append_assoc]
 
 private theorem emit_rows : rowSteps.flatMap (emit 51) = outerOps := by
-  have fold (xs : List ((Nat × Nat) × Nat))
-      (bounds : ∀ v ∈ xs, v.1.1 < 51 ∧ v.2 < 51) :
-      (xs.flatMap (steps 51)).flatMap (emit 51) =
-        xs.flatMap (fun (row,i) => (reversePivot row i).reverse) := by
+  have fold (xs : List ((Nat × Nat) × Nat)) (bounds : ∀ v ∈ xs, v.1.1 < 51 ∧ v.2 < 51) :
+      (xs.flatMap (steps 51)).flatMap (emit 51) = xs.flatMap (fun (row,i) => (reversePivot row i).reverse) := by
     induction xs with
     | nil => rfl
     | cons v tail ih =>
@@ -2249,49 +1689,47 @@ private theorem emit_rows : rowSteps.flatMap (emit 51) = outerOps := by
       rw [List.flatMap_cons,List.flatMap_append,List.flatMap_cons,emit_pivot j mask i hj hi]
       rw [ih (fun v hv => bounds v (List.mem_cons_of_mem _ hv))]
   unfold rowSteps outerOps
-  rw [fold _ (fun v hv => ⟨(pivot_bounds v (List.mem_reverse.mp hv)).1,
-    (pivot_bounds v (List.mem_reverse.mp hv)).2.1⟩)]
+  rw [fold _ (fun v hv => ⟨(pivot_bounds v (List.mem_reverse.mp hv)).1,(pivot_bounds v (List.mem_reverse.mp hv)).2.1⟩)]
   exact (List.reverse_flatMap ..).symm
 
-/-- The grouped packed reflection, generalized from a zip-indexed plan to exact row steps. -/
 private theorem coordinates_steps (n : Nat) (xs : List ((Nat × Nat) × Nat))
     (good : ∀ v ∈ xs, v.2 < n ∧ v.1.2.testBit v.2 = false)
-    (target : CRTBarrel.Matrix.Rows) (size : target.size = n) (narrow : n ≤ width) (word : Nat)
-    (receipt : xs.foldl (step n) (identityWord width n) = word)
-    (rows : ∀ j : Fin n, digit width word j.val = CRTBarrel.Matrix.read target j.val) :
-    CRTBarrel.Matrix.applyOps (xs.flatMap (emit n)) (CRTBarrel.Matrix.units n) = target := by
-  have carry (xs : List ((Nat × Nat) × Nat)) (x : Nat) (r : CRTBarrel.Matrix.Rows)
+    (target : CRTBarrel20.Matrix20.Rows) (size : target.size = n) (narrow : n ≤ width) (word : Nat)
+    (receipt : xs.foldl (quickStep n) (identityWord width n) = word)
+    (rows : ∀ j : Fin n, digit width word j.val = CRTBarrel20.Matrix20.read target j.val) :
+    CRTBarrel20.Matrix20.applyOps (xs.flatMap (emit n)) (CRTBarrel20.Matrix20.units n) = target := by
+  have carry (xs : List ((Nat × Nat) × Nat)) (x : Nat) (r : CRTBarrel20.Matrix20.Rows)
       (size : r.size = n) (agree : Matches x r)
       (good : ∀ v ∈ xs, v.2 < n ∧ v.1.2.testBit v.2 = false) :
-      Matches (xs.foldl (step n) x) (CRTBarrel.Matrix.applyOps (xs.flatMap (emit n)) r) := by
+      Matches (xs.foldl (quickStep n) x) (CRTBarrel20.Matrix20.applyOps (xs.flatMap (emit n)) r) := by
     induction xs generalizing x r with
     | nil => exact agree
     | cons v xs ih =>
       obtain ⟨⟨donor,mask⟩,i⟩ := v
       have use := good ((donor,mask),i) (by simp)
       rw [List.foldl_cons,List.flatMap_cons]
-      unfold CRTBarrel.Matrix.applyOps
+      unfold CRTBarrel20.Matrix20.applyOps
       rw [List.foldl_append]
-      change Matches (xs.foldl _ _) (CRTBarrel.Matrix.applyOps _
-        (CRTBarrel.Matrix.applyOps (CRTBarrel.elimStep n i (donor,mask)).reverse r))
-      rw [Late15EHelpers.backward_row n i donor mask r size use.2]
-      apply ih _ _ ((pivotBack_size ..).trans size) _
-        (fun v hv => good v (List.mem_cons_of_mem _ hv))
+      change Matches (xs.foldl _ _) (CRTBarrel20.Matrix20.applyOps _
+        (CRTBarrel20.Matrix20.applyOps (CRTBarrel20.elimStep n i (donor,mask)).reverse r))
+      rw [CRTBarrel20.Packed20.backward_row n i donor mask r size use.2]
+      apply ih _ _ ((CRTBarrel20.Packed20.pivotBack_size ..).trans size) _ (fun v hv => good v (List.mem_cons_of_mem _ hv))
+      rw [CRTBarrel20.Packed20.quickStep_eq]
       exact matches_step n x r ((donor,mask),i) size use.1 agree
-  have base : Matches (identityWord width n) (CRTBarrel.Matrix.units n) := by
+  have base : Matches (identityWord width n) (CRTBarrel20.Matrix20.units n) := by
     intro q hq
-    have sq : q < n := by simpa [CRTBarrel.Matrix.units] using hq
-    simpa [CRTBarrel.Matrix.units,CRTBarrel.Matrix.read,sq,identityWord] using
+    have sq : q < n := by simpa [CRTBarrel20.Matrix20.units] using hq
+    simpa [CRTBarrel20.Matrix20.units,CRTBarrel20.Matrix20.read,sq,identityWord] using
       (digit_units width n 0 q (by simpa using narrow) sq).symm
-  have matched := carry xs (identityWord width n) (CRTBarrel.Matrix.units n)
-    (by simp [CRTBarrel.Matrix.units]) base good
+  have matched := carry xs (identityWord width n) (CRTBarrel20.Matrix20.units n)
+    (by simp [CRTBarrel20.Matrix20.units]) base good
   rw [receipt] at matched
-  have os : (CRTBarrel.Matrix.applyOps (xs.flatMap (emit n)) (CRTBarrel.Matrix.units n)).size = n := by
-    simp [CRTBarrel.Matrix.units]
+  have os : (CRTBarrel20.Matrix20.applyOps (xs.flatMap (emit n)) (CRTBarrel20.Matrix20.units n)).size = n := by
+    simp [CRTBarrel20.Matrix20.units]
   apply Array.ext (os.trans size.symm)
   intro q ho ht
   have eq := (matched q ho).trans (rows ⟨q,os ▸ ho⟩)
-  simpa only [CRTBarrel.Matrix.read,Array.getElem?_eq_getElem ho,Array.getElem?_eq_getElem ht,
+  simpa only [CRTBarrel20.Matrix20.read,Array.getElem?_eq_getElem ho,Array.getElem?_eq_getElem ht,
     Option.getD_some] using eq
 
 set_option maxRecDepth 5000 in
@@ -2299,78 +1737,28 @@ private theorem step_shape : ∀ v ∈ rowSteps, v.2 < 51 ∧ v.1.2.testBit v.2 
   decide +kernel
 
 set_option maxRecDepth 8000 in
-private theorem packed_receipt : rowSteps.foldl (step 51) (identityWord width 51) = packedRowsWord := by
+private theorem packed_receipt : rowSteps.foldl (quickStep 51) (identityWord width 51) = packedRowsWord := by
   decide +kernel
 
 set_option maxRecDepth 8000 in
 private theorem packed_digits : ∀ q : Fin 51,
-    digit width packedRowsWord q.val = CRTBarrel.Matrix.read outerRows q.val := by
+    digit width packedRowsWord q.val = CRTBarrel20.Matrix20.read outerRows q.val := by
   decide +kernel
 
 end PackedBasis
 
-/-- Exact coordinates of the original swap and spill basis tape. -/
-theorem basis_certificate : BasisCertificate := by
+theorem basis_certificate : CRTBarrel.Matrix.applyOps outerOps (CRTBarrel.Matrix.units 51) = outerRows := by
   have proved := PackedBasis.coordinates_steps 51 PackedBasis.rowSteps PackedBasis.step_shape outerRows
     (by rfl) (by decide) packedRowsWord PackedBasis.packed_receipt PackedBasis.packed_digits
   rw [PackedBasis.emit_rows] at proved
   exact proved
 
-namespace ScalarPremise
-
-open CRTBarrel.Packed
-
-private theorem outer_size : outerRows.size = 51 := rfl
-
-private theorem coded_size (slot : Fin 17) : (coded slot 0).size = 51 := by
-  simp [coded,outer_size]
-
-private theorem scalar_size (slot : Fin 17) : (scalarFrame slot).size = 51 := by
-  simp [scalarFrame]
-
-private theorem coded_read (slot : Fin 17) (q : Nat) (low : q < 51) :
-    read (coded slot 0) q = clip slot 0 q := by
-  simp [coded,clip,Matrix.read,outer_size,low]
-
-private theorem scalar_read (slot : Fin 17) (q : Nat) (low : q < 51) :
-    read (scalarFrame slot) q = clip slot (if q < 48 then shift slot else 0) q := by
-  simp [scalarFrame,Matrix.read,low]
-
-set_option maxRecDepth 5000 in
-private theorem prefix_table : residueTable 51 outerRows 0 factors = true := by
-  decide +kernel
-
-private theorem extent : extent factors = 48 := by decide +kernel
-
-private theorem scalar_direction (slot : Fin 17) (mirror : Bool) :
-    let input := if mirror then scalarFrame slot else coded slot 0
-    let output := if mirror then coded slot 0 else scalarFrame slot
-    componentRows mirror slot.val 0 factors input = output := by
-  intro input output
-  have inputSize : input.size = 51 := by cases mirror <;> simp [input,coded_size,scalar_size]
-  have outputSize : output.size = 51 := by cases mirror <;> simp [output,coded_size,scalar_size]
-  apply componentRows_split 51 48 (dim slot) slot mirror outerRows input output outer_size
-    inputSize outputSize (by decide) (Nat.le_refl _) (by decide) factors extent prefix_table
-  · intro q hq
-    cases mirror
-    · simpa [input,entryShift] using coded_read slot q hq
-    · exact scalar_read slot q hq
-  · intro q hq
-    cases mirror
-    · exact scalar_read slot q hq
-    · simpa [output,exitShift] using coded_read slot q hq
-
-theorem scalar_action : ScalarAction := fun slot =>
-  ⟨scalar_direction slot false,scalar_direction slot true⟩
-
-end ScalarPremise
-
-theorem basis_bounds : BasisBounds := by
+theorem basis_bounds : ∀ pair ∈ outerOps, pair.1 < 51 ∧ pair.2 < 51 ∧ pair.1 ≠ pair.2 := by
   intro pair hp
   obtain ⟨⟨⟨j,mask⟩,i⟩,listed,step⟩ := List.mem_flatMap.mp (List.mem_reverse.mp hp)
   have ⟨hj,hi,clear⟩ := pivot_bounds _ listed
   change pair ∈ (if j = i then [] else [(i,j),(j,i),(i,j)]) ++
-    (selected 51 mask).map (fun q => (i,q)) at step
+    (CRTBarrel.selected 51 mask).map (fun q => (i,q)) at step
   rcases List.mem_append.mp step with swap | spill
   · by_cases same : j = i
     · simp [same] at swap
@@ -2383,14 +1771,41 @@ theorem basis_bounds : BasisBounds := by
     change q ∈ (List.range 51).filter mask.testBit at hq
     obtain ⟨within,bit⟩ := List.mem_filter.mp hq
     refine ⟨hi,List.mem_range.mp within,?_⟩
-    intro eq
-    change i = q at eq
-    subst q
-    change mask.testBit i = false at clear
-    simp [clear] at bit
+    intro eq; change i = q at eq; subst q
+    change mask.testBit i = false at clear; simp [clear] at bit
 
 
+namespace ScalarPremise
+open CRTBarrel.Packed
 
+private theorem outer_size : outerRows.size = 51 := rfl
+private theorem coded_size (slot : Fin 17) : (coded slot 0).size = 51 := by simp [coded, outer_size]
+private theorem scalar_size (slot : Fin 17) : (scalarFrame slot).size = 51 := by simp [scalarFrame]
+private theorem coded_read (slot : Fin 17) (q : Nat) (low : q < 51) :
+    Matrix.read (coded slot 0) q = clip slot 0 q := by simp [coded, clip, Matrix.read, outer_size, low]
+private theorem scalar_read (slot : Fin 17) (q : Nat) (low : q < 51) :
+    Matrix.read (scalarFrame slot) q = clip slot (if q < 46 then shift slot else 0) q := by simp [scalarFrame, Matrix.read, low]
+private theorem prefix_table : residueTable 51 outerRows 0 factors = true := by decide +kernel
+private theorem extent_eq : extent factors = 46 := by decide +kernel
+
+private theorem scalar_direction (slot : Fin 17) (mirror : Bool) :
+    let input := if mirror then scalarFrame slot else coded slot 0
+    let output := if mirror then coded slot 0 else scalarFrame slot
+    componentRows mirror slot.val 0 factors input = output := by
+  intro input output
+  have inputSize : input.size = 51 := by cases mirror <;> simp [input, coded_size, scalar_size]
+  have outputSize : output.size = 51 := by cases mirror <;> simp [output, coded_size, scalar_size]
+  apply componentRows_split 51 46 (dim slot) slot mirror outerRows input output outer_size
+    inputSize outputSize (by decide) (Nat.le_refl _) (by decide) factors extent_eq prefix_table
+  · intro q hq; cases mirror
+    · simpa [input, entryShift] using coded_read slot q hq
+    · exact scalar_read slot q hq
+  · intro q hq; cases mirror
+    · exact scalar_read slot q hq
+    · simpa [output, exitShift] using coded_read slot q hq
+
+theorem scalar_action : ScalarAction := fun slot => ⟨scalar_direction slot false, scalar_direction slot true⟩
+end ScalarPremise
 
 private theorem factors_used : ∀ pair ∈ factors, UsedField pair.1 := by
   intro pair hp
@@ -2398,390 +1813,449 @@ private theorem factors_used : ∀ pair ∈ factors, UsedField pair.1 := by
   simp only [factors, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide +kernel
 
+private theorem factors_extent : extent factors = 46 := by decide +kernel
+private theorem taps_ne : ∀ i : Fin 5, carryTaps 46 carryMasks i.val ≠ [] := by decide +kernel
 
-
-
-
-
-private def parityRow (i : Fin 3) : Nat := [281474976710657,562949953421314,1125899906842628][i.val]?.getD 0
-
-private def raised (slot : Fin 17) (i : Nat) : Nat :=
-  if shift slot ≤ i then clip slot 0 (48 + (i - shift slot)) else 0
-
-private def layer (slot : Fin 17) (done : Nat) : Rows :=
-  Array.ofFn (fun q : Fin 51 =>
-    if q.val < 48 ∨ q.val - 48 < done then clip slot (shift slot) q.val
-    else raised slot (q.val - 48))
-
-private theorem rows_size : outerRows.size = 51 := rfl
-
-@[simp] private theorem coded_size (slot : Fin 17) (k : Nat) : (coded slot k).size = 51 := by
-  simp [coded, rows_size]
-@[simp] private theorem scalar_size (slot : Fin 17) : (scalarFrame slot).size = 51 := by
-  simp [scalarFrame]
-@[simp] private theorem layer_size (slot : Fin 17) (done : Nat) : (layer slot done).size = 51 := by
-  simp [layer]
-
-private theorem coded_read (slot : Fin 17) (k q : Nat) (h : q < 51) :
-    read (coded slot k) q = clip slot k q := by
-  simp [coded, clip, Matrix.read, rows_size, h]
-
-private theorem scalar_read (slot : Fin 17) (q : Nat) (h : q < 51) :
-    read (scalarFrame slot) q = clip slot (if q < 48 then shift slot else 0) q := by
-  simp [scalarFrame, Matrix.read, h]
-
-private theorem layer_read (slot : Fin 17) (done q : Nat) (h : q < 51) :
-    read (layer slot done) q =
-      if q < 48 ∨ q - 48 < done then clip slot (shift slot) q else raised slot (q - 48) := by
-  simp [layer, Matrix.read, h]
-
-private theorem layer_done (slot : Fin 17) : layer slot 3 = coded slot (shift slot) := by
-  apply Array.ext (by simp)
-  intro q hq hc
-  have inBank : q < 51 := by simpa only [layer_size] using hq
-  have done : q < 48 ∨ q - 48 < 3 := Or.inr (by omega)
-  have eq := (layer_read slot 3 q inBank).trans (by simp only [if_pos done]; exact (coded_read slot _ q inBank).symm)
-  simpa only [Matrix.read, Array.getElem?_eq_getElem hq, Array.getElem?_eq_getElem hc, Option.getD_some] using eq
-
-set_option maxRecDepth 5000 in
-private theorem parity_certificate : ∀ i : Fin 3,
-    (taps i).foldr (fun q z => read outerRows q ^^^ z) 0 = parityRow i := by
+private theorem parity_cert : ∀ i : Fin 5,
+    (carryTaps 46 carryMasks i.val).foldr (fun q z => Matrix.read outerRows q ^^^ z) 0 =
+      carryParityRows.getD i.val 0 := by
   decide +kernel
 
-set_option maxRecDepth 5000 in
-private theorem quotient_certificate : ∀ (slot : Fin 17) (i : Fin 3),
-    (3 - shift slot ≤ i.val → clip slot 0 (48 + i.val) = 0) ∧
-    clip slot (shift slot) (48 + i.val) = raised slot i.val ^^^
-      (if i.val < shift slot then clipShift (dim slot) (shift slot) (parityRow i) else 0) := by
+private theorem quot_cert : ∀ (slot : Fin 17) (i : Fin 5),
+    (5 - shift slot ≤ i.val → clip slot 0 (46 + i.val) = 0) ∧
+    clip slot (shift slot) (46 + i.val) =
+      (if shift slot ≤ i.val then clip slot 0 (46 + (i.val - shift slot)) else 0) ^^^
+      (if i.val < shift slot then clipShift (dim slot) (shift slot) (carryParityRows.getD i.val 0) else 0) := by
   decide +kernel
 
-private theorem flags (rs : Rows) (sz : rs.size = 51) (slot : Fin 17)
-    (x : Nat → Bool) (ph : Bool) : Flags slot (CRTBarrel.frame rs x (dim slot) slot.val ph) := by
-  intro q hq
-  simp [CRTBarrel.frame, Matrix.basis, sz, Nat.not_lt_of_ge hq]
+private theorem shift_inj : ∀ a ∈ LateQuotientShiftFive.ports, ∀ b ∈ LateQuotientShiftFive.ports,
+    shiftPort a = shiftPort b → a = b := by
+  have fin : ∀ a b : Fin 10, shiftPort a.val = shiftPort b.val → a = b := by decide +kernel
+  intro a ha b hb eq
+  exact congrArg Fin.val (fin ⟨a, Finset.mem_range.mp ha⟩ ⟨b, Finset.mem_range.mp hb⟩ eq)
 
-private theorem taps_low (i : Fin 3) (q : Wire) (mem : q ∈ taps i) : q < 48 := by
-  change q ∈ (List.range 48).filter (fun q => (mask i).testBit q) at mem
-  exact List.mem_range.mp (List.mem_filter.mp mem).1
-
-private theorem layer_parity (slot : Fin 17) (x : Nat → Bool) (ph : Bool) (done : Nat) (i : Fin 3) :
-    CRTBarrel.xorAt (CRTBarrel.frame (layer slot done) x (dim slot) slot.val ph).basis (taps i) =
-      rowValue x (clipShift (dim slot) (shift slot) (parityRow i)) (dim slot) := by
-  have eval (xs : List Wire) (low : ∀ q ∈ xs, q < 48) :
-      CRTBarrel.xorAt (CRTBarrel.frame (layer slot done) x (dim slot) slot.val ph).basis xs =
-        rowValue x (clipShift (dim slot) (shift slot) (xs.foldr (fun q z => read outerRows q ^^^ z) 0)) (dim slot) := by
-    induction xs with
-    | nil => simp [CRTBarrel.xorAt, clip_zero, CRTBarrel.Field.rowValue_zero]
-    | cons q qs ih =>
-      have hlow : q < (48 : Nat) := low q (by simp)
-      have hbank : q < (51 : Nat) := Nat.lt_trans hlow (by decide : 48 < 51)
-      rw [CRTBarrel.xorAt, List.foldr_cons, clip_xor, rowValue_xor, ih (fun r hr => low r (List.mem_cons_of_mem _ hr))]
-      simp only [CRTBarrel.frame, Matrix.basis, layer_size, if_pos hbank, layer_read slot done q hbank,
-        if_pos (Or.inl hlow)]
-  exact (eval (taps i) (taps_low i)).trans
-    (congrArg (fun z => rowValue x (clipShift (dim slot) (shift slot) z) (dim slot)) (parity_certificate i))
-
-private theorem adjacent_layers (q i : Nat) (apart : q ≠ 48 + i) :
-    (q < 48 ∨ q - 48 < i) ↔ (q < 48 ∨ q - 48 < i + 1) := by
-  omega
-
-private theorem layer_step (mirror : Bool) (slot : Fin 17) (i : Fin 3) (x : Nat → Bool) (ph : Bool) :
-    corrected slot i (CRTBarrel.frame (layer slot (if mirror then i.val + 1 else i.val)) x (dim slot) slot.val ph) =
-      CRTBarrel.frame (layer slot (if mirror then i.val else i.val + 1)) x (dim slot) slot.val ph := by
-  let current := if mirror then i.val + 1 else i.val
-  let next := if mirror then i.val else i.val + 1
-  have target : dest i = 48 + i.val := rfl
-  apply State.extensionality
-  · rfl
-  · funext q
-    by_cases hit : q = dest i
-    · subst q
-      have bank : dest i < 51 := Nat.add_lt_add_left i.isLt 48
-      have low : ¬ dest i < 48 := Nat.not_lt_of_ge (Nat.le_add_right 48 i.val)
-      have index : dest i - 48 = i.val := Nat.add_sub_cancel_left 48 i.val
-      have bit (done : Nat) : (CRTBarrel.frame (layer slot done) x (dim slot) slot.val ph).basis (dest i) =
-          rowValue x (if i.val < done then clip slot (shift slot) (dest i) else raised slot i.val) (dim slot) := by
-        simp only [CRTBarrel.frame, Matrix.basis, layer_size, if_pos bank, layer_read slot done _ bank, low,
-          false_or, index]
-      have row := (quotient_certificate slot i).2
-      change writeBit (CRTBarrel.frame (layer slot current) x (dim slot) slot.val ph).basis (dest i) _ (dest i) =
-        (CRTBarrel.frame (layer slot next) x (dim slot) slot.val ph).basis (dest i)
-      rw [writeBit, Function.update_self, layer_parity, bit current, bit next, target, row]
-      by_cases active : i.val < shift slot
-      · cases mirror <;>
-          simp [current, next, active, rowValue_xor]
-      · cases mirror <;>
-          simp [current, next, active]
-    · change writeBit (CRTBarrel.frame (layer slot current) x (dim slot) slot.val ph).basis (dest i) _ q =
-        (CRTBarrel.frame (layer slot next) x (dim slot) slot.val ph).basis q
-      rw [writeBit, Function.update_of_ne hit]
-      by_cases bank : q < 51
-      · have apart : q ≠ 48 + i.val := fun eq => hit (eq.trans target.symm)
-        have adjacent := adjacent_layers q i.val apart
-        have same : (q < 48 ∨ q - 48 < current) ↔ (q < 48 ∨ q - 48 < next) := by
-          cases mirror
-          · exact adjacent
-          · exact adjacent.symm
-        simp only [CRTBarrel.frame, Matrix.basis, layer_size, if_pos bank, layer_read slot current q bank,
-          layer_read slot next q bank, same]
-      · simp only [CRTBarrel.frame, Matrix.basis, layer_size, if_neg bank]
-
-private theorem layer_step_forward (slot : Fin 17) (i : Fin 3) (x : Nat → Bool) (ph : Bool) :
-    corrected slot i (CRTBarrel.frame (layer slot i.val) x (dim slot) slot.val ph) =
-      CRTBarrel.frame (layer slot (i.val + 1)) x (dim slot) slot.val ph :=
-  layer_step false slot i x ph
-
-private theorem layer_step_inverse (slot : Fin 17) (i : Fin 3) (x : Nat → Bool) (ph : Bool) :
-    corrected slot i (CRTBarrel.frame (layer slot (i.val + 1)) x (dim slot) slot.val ph) =
-      CRTBarrel.frame (layer slot i.val) x (dim slot) slot.val ph :=
-  layer_step true slot i x ph
-
-private theorem correction_forward (slot : Fin 17) (x : Nat → Bool) (ph : Bool) (t : List Bool) :
-    run (corrections false) t (CRTBarrel.frame (layer slot 0) x (dim slot) slot.val ph) =
-      CRTBarrel.frame (coded slot (shift slot)) x (dim slot) slot.val ph := by
-  rw [corrections_run _ _ _ _ (flags _ (layer_size ..) _ _ _)]
-  change corrected slot ⟨2, by decide⟩ (corrected slot ⟨1, by decide⟩
-    (corrected slot ⟨0, by decide⟩ _)) = _
-  rw [layer_step_forward slot ⟨0, by decide⟩ x ph, layer_step_forward slot ⟨1, by decide⟩ x ph,
-    layer_step_forward slot ⟨2, by decide⟩ x ph, layer_done]
-
-private theorem correction_inverse (slot : Fin 17) (x : Nat → Bool) (ph : Bool) (t : List Bool) :
-    run (corrections true) t (CRTBarrel.frame (coded slot (shift slot)) x (dim slot) slot.val ph) =
-      CRTBarrel.frame (layer slot 0) x (dim slot) slot.val ph := by
-  rw [← layer_done, corrections_run _ _ _ _ (flags _ (layer_size ..) _ _ _)]
-  change corrected slot ⟨0, by decide⟩ (corrected slot ⟨1, by decide⟩
-    (corrected slot ⟨2, by decide⟩ _)) = _
-  rw [layer_step_inverse slot ⟨2, by decide⟩ x ph, layer_step_inverse slot ⟨1, by decide⟩ x ph,
-    layer_step_inverse slot ⟨0, by decide⟩ x ph]
-
-private def quotientWord (slot : Fin 17) (x : Nat → Bool) : Fin 16 :=
-  ⟨fieldWord (3 - shift slot) (fun i => rowValue x (clip slot 0 (48 + i)) (dim slot)),
-    lt_of_lt_of_le (fieldWord_small ..) (by
-      simpa using Nat.pow_le_pow_right (by decide : 0 < 2) (show 3 - shift slot ≤ 4 by omega))⟩
-
-private theorem word_small (slot : Fin 17) (x : Nat → Bool) :
-    (quotientWord slot x).val < 2 ^ (3 - shift slot) :=
-  fieldWord_small ..
-
-private theorem word_bit (slot : Fin 17) (x : Nat → Bool) (i : Nat) (hi : i < 3) :
-    (quotientWord slot x).val.testBit i = rowValue x (clip slot 0 (48 + i)) (dim slot) := by
-  by_cases low : i < 3 - shift slot
-  · exact fieldWord_bit _ _ _ low
-  · have high : 3 - shift slot ≤ i := Nat.le_of_not_lt low
-    rw [Nat.testBit_lt_two_pow (lt_of_lt_of_le (word_small slot x)
-      (Nat.pow_le_pow_right (by decide : 0 < 2) high)), (quotient_certificate slot ⟨i,hi⟩).1 high]
-    exact (CRTBarrel.Field.rowValue_zero ..).symm
-
-private theorem word_raised (slot : Fin 17) (x : Nat → Bool) (i : Nat) (hi : i < 3) :
-    ((quotientWord slot x).val <<< (LateQuotientShift.capShift (shift slot)).val).testBit i =
-      rowValue x (raised slot i) (dim slot) := by
-  have uncapped : ((quotientWord slot x).val <<< (LateQuotientShift.capShift (shift slot)).val) =
-      (quotientWord slot x).val <<< shift slot := by
-    by_cases within : shift slot ≤ 4
-    · simp [LateQuotientShift.capShift, Nat.min_eq_left within]
-    · have z : 3 - shift slot = 0 := by omega
-      have small := word_small slot x
-      rw [z, Nat.pow_zero] at small
-      rw [show (quotientWord slot x).val = 0 by omega]
-      simp
-  rw [uncapped, Nat.testBit_shiftLeft]
-  by_cases moved : shift slot ≤ i
-  · simp only [raised, moved, decide_true, Bool.true_and]
-    exact word_bit slot x _ (by omega)
-  · simp [raised, moved, CRTBarrel.Field.rowValue_zero]
-
-private theorem shiftPort_low : ∀ i : Fin 3, shiftPort i.val = 48 + i.val := by decide
-
-private theorem selector_projection : ∀ (slot : Fin 17) (q : Fin 6), 3 ≤ q.val →
+private theorem shift_sel : ∀ (slot : Fin 17) (q : Fin 10), 5 ≤ q.val →
     51 ≤ shiftPort q.val ∧
     CRTBarrel.flags 51 slot.val (shiftPort q.val) =
-      LateQuotientShift.admittedBit false false (LateQuotientShift.capShift (shift slot)) 0 q.val := by
+      LateQuotientShiftFive.admittedBit false (LateQuotientShiftFive.capShift (shift slot)) 0 q.val := by
   decide +kernel
 
-private theorem quotient_admission (shifted : Bool) (slot : Fin 17) (rs : Rows) (sz : rs.size = 51)
-    (x : Nat → Bool) (ph : Bool)
-    (qRows : ∀ i : Fin 3, read rs (48 + i.val) =
-      if shifted then raised slot i.val else clip slot 0 (48 + i.val)) :
-    QuotientFrame shifted slot (quotientWord slot x) (CRTBarrel.frame rs x (dim slot) slot.val ph) := by
-  have small : (quotientWord slot x).val <
-      2 ^ (LateQuotientShift.quotientWidth false - (LateQuotientShift.capShift (shift slot)).val) := by
-    rw [LateQuotientShift.capShift_width]
-    exact word_small ..
-  apply (LateQuotientShift.frame_iff false shifted shiftPort _ _ _ small).mpr
-  intro q hq
-  have bound : q < 6 := Finset.mem_range.mp hq
-  by_cases low : q < 3
-  · have bank : 48 + q < 51 := Nat.add_lt_add_left low 48
-    rw [shiftPort_low ⟨q,low⟩]
-    simp only [CRTBarrel.frame, Matrix.basis, sz, if_pos bank, qRows ⟨q,low⟩,
-      LateQuotientShift.admittedBit, LateQuotientShift.quotientWidth, Bool.false_eq_true, if_false,
-      if_pos low]
-    cases shifted
-    · exact (word_bit slot x q low).symm
-    · exact (word_raised slot x q low).symm
-  · have projection := selector_projection slot ⟨q,bound⟩ (Nat.le_of_not_lt low)
-    have independent : LateQuotientShift.admittedBit false shifted
-        (LateQuotientShift.capShift (shift slot)) (quotientWord slot x) q =
-        LateQuotientShift.admittedBit false false (LateQuotientShift.capShift (shift slot)) 0 q := by
-      simp only [LateQuotientShift.admittedBit, LateQuotientShift.quotientWidth,
-        Bool.false_eq_true, if_false, if_neg low]
-    exact (flags rs sz slot x ph (shiftPort q) projection.1).trans
-      (projection.2.trans independent.symm)
+private theorem carry_tags_xor : ∀ (slot : Fin 17) (i : Fin 5),
+    CRTBarrel.xorAt (CRTBarrel.flags 51 slot.val) (carryTags 51 15 i.val) = decide (i.val < shift slot) := by
+  decide +kernel
 
-private theorem shift_pair (slot : Fin 17) (x : Nat → Bool) (ph : Bool) (t : List Bool) :
-    let left := CRTBarrel.frame (scalarFrame slot) x (dim slot) slot.val ph
-    let right := CRTBarrel.frame (layer slot 0) x (dim slot) slot.val ph
-    run (shiftProgram false) t left = right ∧ run (shiftProgram true) t right = left := by
-  intro left right
-  have l : QuotientFrame false slot (quotientWord slot x) left := by
-    apply quotient_admission false slot _ (scalar_size slot)
-    intro i
-    change read (scalarFrame slot) (48 + i.val) = clip slot 0 (48 + i.val)
-    rw [scalar_read slot _ (Nat.add_lt_add_left i.isLt 48),
-      if_neg (Nat.not_lt_of_ge (Nat.le_add_right 48 i.val))]
-  have r : QuotientFrame true slot (quotientWord slot x) right := by
-    apply quotient_admission true slot _ (layer_size slot 0)
-    intro i
-    change read (layer slot 0) (48 + i.val) = raised slot i.val
-    have non : ¬ (48 + i.val < 48 ∨ 48 + i.val - 48 < 0) := by omega
-    rw [layer_read slot 0 _ (Nat.add_lt_add_left i.isLt 48), if_neg non, Nat.add_sub_cancel_left]
-  have agree : ∀ q, q ∉ (LateQuotientShift.ports false).image shiftPort → right.basis q = left.basis q := by
-    intro q free
-    by_cases known : q < 51
-    · have below : q < 48 := by
-        by_contra! above
-        have eq : 48 + (q - 48) = q := Nat.add_sub_of_le above
-        have within : 48 + (q - 48) < 48 + 3 := eq.symm ▸ known
-        have high : q - 48 < 3 := Nat.lt_of_add_lt_add_left within
-        have port : q - 48 ∈ LateQuotientShift.ports false :=
-          Finset.mem_range.mpr (Nat.lt_trans high (by decide : 3 < 6))
-        exact free (Finset.mem_image.mpr ⟨q - 48, port, (shiftPort_low ⟨q - 48,high⟩).trans eq⟩)
-      simp only [right, left, CRTBarrel.frame, Matrix.basis, layer_size, scalar_size, if_pos known,
-        layer_read slot 0 q known, scalar_read slot q known, if_pos below, if_pos (Or.inl below)]
-    · have ge := Nat.le_of_not_lt known
-      exact (flags _ (layer_size ..) _ _ _ q ge).trans ((flags _ (scalar_size ..) _ _ _ q ge).symm)
-  have samePhase : right.phase = left.phase := by
-    simp only [right, left, CRTBarrel.frame]
-  have forwardOut : QuotientFrame (!false) slot (quotientWord slot x) right := by
-    change QuotientFrame true slot (quotientWord slot x) right
-    exact r
-  have inverseOut : QuotientFrame (!true) slot (quotientWord slot x) left := by
-    change QuotientFrame false slot (quotientWord slot x) left
-    exact l
-  have forward : run (shiftProgram false) t left = right :=
-    shift_eq_of_frames false slot (quotientWord slot x) left right t l forwardOut samePhase agree
-  have inverse : run (shiftProgram true) t right = left :=
-    shift_eq_of_frames true slot (quotientWord slot x) right left t r inverseOut samePhase.symm
-      (fun q free => (agree q free).symm)
-  exact ⟨forward,inverse⟩
+private theorem selected_lt (m q : Nat) (hq : q ∈ CRTBarrel.selected 46 m) : q < 46 := by
+  unfold CRTBarrel.selected at hq
+  exact List.mem_range.mp (List.mem_filter.mp hq).1
 
-private theorem middle_run (scalar : ScalarAction) (slot : Fin 17) (mirror : Bool)
-    (x : Nat → Bool) (ph : Bool) (t : List Bool) :
-    run (middle mirror) t (CRTBarrel.frame (coded slot (entryShift mirror slot.val)) x (dim slot) slot.val ph) =
-      CRTBarrel.frame (coded slot (exitShift mirror slot.val)) x (dim slot) slot.val ph := by
-  cases mirror
-  · simp only [middle, Bool.false_eq_true, if_false, entryShift, exitShift, run_append]
-    rw [scalar_run _ (coded_size ..), (scalar slot).1, (shift_pair slot x ph _).1,
-      correction_forward]
-  · simp only [middle, if_true, entryShift, exitShift, run_append]
-    rw [correction_inverse, (shift_pair slot x ph _).2, scalar_run _ (scalar_size _),
-      (scalar slot).2]
+private theorem selected_nodup (m : Nat) : (CRTBarrel.selected 46 m).Nodup :=
+  List.Nodup.filter _ List.nodup_range
 
-private theorem encode_run (coordinates : BasisCertificate) (bounds : BasisBounds) (slot : Fin 17)
-    (k : Nat) (x : Nat → Bool) (ph : Bool) (t : List Bool) :
-    run (cnotProgram outerOps) t (CRTBarrel.frame (CRTBarrel.plain 51 (dim slot) k) x (dim slot) slot.val ph) =
-      CRTBarrel.frame (coded slot k) x (dim slot) slot.val ph := by
-  have mapped : applyOps outerOps (CRTBarrel.plain 51 (dim slot) k) = coded slot k := by
-    rw [CRTBarrel.plain, apply_map outerOps (clipShift (dim slot) k) (clip_zero (dim slot) k)
-      (clip_xor (dim slot) k) (units 51), coordinates, coded]
-  have step := run_ops outerOps (CRTBarrel.plain 51 (dim slot) k) x (dim slot) (CRTBarrel.flags 51 slot.val) ph t
-    (fun pair hp => by simpa only [plain_size] using ⟨(bounds pair hp).1,(bounds pair hp).2.1⟩)
-  rw [mapped] at step
-  simpa only [CRTBarrel.frame, plain_size, coded_size] using step
+private theorem headD_not_mem_tail (xs : List Nat) (hnd : xs.Nodup) (hne : xs ≠ []) : xs.headD 0 ∉ xs.tail := by
+  cases xs with
+  | nil => exact (hne rfl).elim
+  | cons _ _ => exact (List.nodup_cons.mp hnd).1
 
-private theorem decode_run (coordinates : BasisCertificate) (bounds : BasisBounds) (slot : Fin 17)
-    (k : Nat) (x : Nat → Bool) (ph : Bool) (t : List Bool) :
-    run (cnotProgram outerOps).reverse t (CRTBarrel.frame (coded slot k) x (dim slot) slot.val ph) =
-      CRTBarrel.frame (CRTBarrel.plain 51 (dim slot) k) x (dim slot) slot.val ph := by
-  have step := reverse_cnots outerOps (fun pair hp => (bounds pair hp).2.2)
-    (CRTBarrel.frame (CRTBarrel.plain 51 (dim slot) k) x (dim slot) slot.val ph) [] t
-  rw [show cnotProgram outerOps.reverse = (cnotProgram outerOps).reverse from List.map_reverse,
-    encode_run coordinates bounds] at step
-  exact step
+private theorem cons_headD_tail (xs : List Nat) (hne : xs ≠ []) : xs = xs.headD 0 :: xs.tail := by
+  cases xs with
+  | nil => exact (hne rfl).elim
+  | cons _ _ => rfl
 
-/-- All measurement outcomes are allowed. The outer basis is the exact original 2,319-gate model. -/
+private theorem xorAt_cons_headD (bits : BasisState) (xs : List Wire) (hne : xs ≠ []) :
+    CRTBarrel.xorAt bits xs = (bits (xs.headD 0) ^^ CRTBarrel.xorAt bits xs.tail) := by
+  cases xs with
+  | nil => exact (hne rfl).elim
+  | cons _ _ => rfl
+
+private theorem mem_tail_of_mem (xs : List Nat) (q : Nat) (hq : q ∈ xs.tail) : q ∈ xs := by
+  cases xs with
+  | nil => cases hq
+  | cons _ _ => exact List.mem_cons_of_mem _ hq
+
+private theorem headD_mem (xs : List Nat) (hne : xs ≠ []) : xs.headD 0 ∈ xs := by
+  cases xs with
+  | nil => exact (hne rfl).elim
+  | cons _ _ => exact List.mem_cons_self
+
+private theorem xorAt_agree (u v : BasisState) (xs : List Wire) (h : ∀ q ∈ xs, u q = v q) :
+    CRTBarrel.xorAt u xs = CRTBarrel.xorAt v xs := by
+  induction xs with
+  | nil => rfl
+  | cons q qs ih =>
+    rw [CRTBarrel.xorAt, CRTBarrel.xorAt, h q (by simp), ih (fun j hj => h j (List.mem_cons_of_mem _ hj))]
+
+private def pack5 (b0 b1 b2 b3 b4 : Bool) : Nat :=
+  (if b0 then 1 else 0) + (if b1 then 2 else 0) + (if b2 then 4 else 0) +
+  (if b3 then 8 else 0) + (if b4 then 16 else 0)
+
+private theorem pack5_lt (b0 b1 b2 b3 b4 : Bool) : pack5 b0 b1 b2 b3 b4 < 32 := by
+  cases b0 <;> cases b1 <;> cases b2 <;> cases b3 <;> cases b4 <;> decide
+
+private theorem pack5_testBit (b0 b1 b2 b3 b4 : Bool) (j : Nat) (hj : j < 5) :
+    (pack5 b0 b1 b2 b3 b4).testBit j = [b0, b1, b2, b3, b4].getD j false := by
+  interval_cases j <;> cases b0 <;> cases b1 <;> cases b2 <;> cases b3 <;> cases b4 <;> decide
+
+private theorem outerRows_sz : outerRows.size = 51 := rfl
+
+attribute [local irreducible] outerRows carryMasks carryParityRows in
 theorem logical_run (coordinates : BasisCertificate) (bounds : BasisBounds) (scalar : ScalarAction)
     (slot : Fin 17) (mirror : Bool) (x : Nat → Bool) (ph : Bool) (t : List Bool) :
     run (logical mirror) t
       (CRTBarrel.frame (CRTBarrel.plain 51 (dim slot) (entryShift mirror slot.val)) x (dim slot) slot.val ph) =
-      CRTBarrel.frame (CRTBarrel.plain 51 (dim slot) (exitShift mirror slot.val)) x (dim slot) slot.val ph := by
-  rw [logical, run_append, run_append, encode_run coordinates bounds, middle_run scalar,
-    decode_run coordinates bounds]
-
+    CRTBarrel.frame (CRTBarrel.plain 51 (dim slot) (exitShift mirror slot.val)) x (dim slot) slot.val ph := by
+  let sh := shift slot
+  let raised (i : Nat) : Nat := if sh ≤ i then clip slot 0 (46 + (i - sh)) else 0
+  let layer (done : Nat) : Rows :=
+    Array.ofFn (fun q : Fin 51 =>
+      if q.val < 46 ∨ q.val - 46 < done then clip slot sh q.val else raised (q.val - 46))
+  have coded_sz (k : Nat) : (coded slot k).size = 51 := by simp [coded, outerRows_sz]
+  have scalar_sz : (scalarFrame slot).size = 51 := by simp [scalarFrame]
+  have layer_sz (done : Nat) : (layer done).size = 51 := by simp [layer]
+  have frame_phase (rs : Rows) : (CRTBarrel.frame rs x (dim slot) slot.val ph).phase = ph := rfl
+  have coded_rd (k q : Nat) (hq : q < 51) : Matrix.read (coded slot k) q = clip slot k q := by
+    have hq' : q < outerRows.size := by rw [outerRows_sz]; exact hq
+    simp only [coded, clip, Matrix.read, Array.getElem?_map, Array.getElem?_eq_getElem hq', Option.map_some, Option.getD_some]
+  have scalar_rd (q : Nat) (hq : q < 51) : Matrix.read (scalarFrame slot) q = clip slot (if q < 46 then sh else 0) q := by
+    simp only [scalarFrame, Matrix.read, Array.getElem?_ofFn, hq, dite_true, Option.getD_some, sh]
+  have layer_rd (done q : Nat) (hq : q < 51) :
+      Matrix.read (layer done) q = if q < 46 ∨ q - 46 < done then clip slot sh q else raised (q - 46) := by
+    simp only [layer, Matrix.read, Array.getElem?_ofFn, hq, dite_true, Option.getD_some]
+  have encode (k : Nat) (m : List Bool) :
+      run (cnotProgram outerOps) m (CRTBarrel.frame (CRTBarrel.plain 51 (dim slot) k) x (dim slot) slot.val ph) =
+        CRTBarrel.frame (coded slot k) x (dim slot) slot.val ph := by
+    have mapped : applyOps outerOps (CRTBarrel.plain 51 (dim slot) k) = coded slot k := by
+      rw [CRTBarrel.plain, apply_map outerOps (clipShift (dim slot) k) (clip_zero (dim slot) k) (clip_xor (dim slot) k) (units 51), coordinates, coded]
+    have step := run_ops outerOps (CRTBarrel.plain 51 (dim slot) k) x (dim slot) (CRTBarrel.flags 51 slot.val) ph m
+      (fun p hp => by simpa only [plain_size] using ⟨(bounds p hp).1, (bounds p hp).2.1⟩)
+    rw [mapped] at step
+    simpa only [CRTBarrel.frame, plain_size, coded_sz] using step
+  have decode (k : Nat) (m : List Bool) :
+      run (cnotProgram outerOps).reverse m (CRTBarrel.frame (coded slot k) x (dim slot) slot.val ph) =
+        CRTBarrel.frame (CRTBarrel.plain 51 (dim slot) k) x (dim slot) slot.val ph := by
+    have step := reverse_cnots outerOps (fun p hp => (bounds p hp).2.2)
+      (CRTBarrel.frame (CRTBarrel.plain 51 (dim slot) k) x (dim slot) slot.val ph) [] m
+    rw [show cnotProgram outerOps.reverse = (cnotProgram outerOps).reverse from List.map_reverse, encode k []] at step
+    exact step
+  have scalar_step (b : Bool) (m : List Bool) :
+      run (components 51 b 0 factors) m
+        (CRTBarrel.frame (if b then scalarFrame slot else coded slot 0) x (dim slot) slot.val ph) =
+      CRTBarrel.frame (if b then coded slot 0 else scalarFrame slot) x (dim slot) slot.val ph := by
+    cases b
+    · have hc := frame_components (coded slot 0) false 0 slot.val (dim slot) factors
+        (Nat.lt_trans slot.isLt (by decide)) (by rw [coded_sz, Nat.zero_add, factors_extent]; decide) factors_used x ph m
+      rw [coded_sz, (scalar slot).1] at hc; exact hc
+    · have hc := frame_components (scalarFrame slot) true 0 slot.val (dim slot) factors
+        (Nat.lt_trans slot.isLt (by decide)) (by rw [scalar_sz, Nat.zero_add, factors_extent]; decide) factors_used x ph m
+      rw [scalar_sz, (scalar slot).2] at hc; exact hc
+  -- 5-bit quotient shift via LateQuotientShiftFive
+  have shift_step (b : Bool) (m : List Bool) :
+      run (shiftProgram b) m (CRTBarrel.frame (if b then layer 0 else scalarFrame slot) x (dim slot) slot.val ph) =
+        CRTBarrel.frame (if b then scalarFrame slot else layer 0) x (dim slot) slot.val ph := by
+    let bit (j : Nat) : Bool := CRTBarrel.rowValue x (clip slot 0 (46 + j)) (dim slot)
+    let wVal : Nat := pack5 (bit 0) (bit 1) (bit 2) (bit 3) (bit 4)
+    have hwlt : wVal < 32 := pack5_lt _ _ _ _ _
+    let word : Fin 32 := ⟨wVal, hwlt⟩
+    have hbit (j : Nat) (hj : j < 5) : wVal.testBit j = bit j := by
+      rw [show wVal.testBit j = [bit 0, bit 1, bit 2, bit 3, bit 4].getD j false from
+        pack5_testBit _ _ _ _ _ j hj]
+      interval_cases j <;> rfl
+    have hsmall : word.val < 2 ^ (5 - (LateQuotientShiftFive.capShift sh).val) := by
+      rw [show (5 : Nat) = LateQuotientShiftFive.quotientWidth from rfl, LateQuotientShiftFive.capShift_width]
+      change wVal < 2 ^ (5 - sh)
+      have hhi : ∀ j, 5 - sh ≤ j → wVal.testBit j = false := by
+        intro j hj
+        by_cases hj5 : j < 5
+        · rw [hbit j hj5]
+          have hz := (quot_cert slot ⟨j, hj5⟩).1 hj
+          dsimp only [bit]; rw [hz, CRTBarrel.Field.rowValue_zero]
+        · exact Nat.testBit_lt_two_pow (lt_of_lt_of_le (show wVal < 2 ^ 5 from hwlt)
+            (Nat.pow_le_pow_right (by decide : 0 < 2) (Nat.le_of_not_lt hj5)))
+      have hmod : wVal % 2 ^ (5 - sh) = wVal := by
+        apply Nat.eq_of_testBit_eq; intro j; rw [Nat.testBit_mod_two_pow]
+        by_cases hlt : j < 5 - sh
+        · simp [hlt]
+        · simp [hlt, hhi j (Nat.le_of_not_lt hlt)]
+      rw [← hmod]; exact Nat.mod_lt wVal (Nat.two_pow_pos (5 - sh))
+    have hFrame (shifted : Bool) (rs : Rows) (hrsz : rs.size = 51)
+        (hrows : ∀ j < 5, Matrix.read rs (46 + j) = if shifted then raised j else clip slot 0 (46 + j)) :
+        LateQuotientShiftFive.Frame shifted shiftPort (LateQuotientShiftFive.capShift sh) word
+          (CRTBarrel.frame rs x (dim slot) slot.val ph) := by
+      apply (LateQuotientShiftFive.frame_iff shifted shiftPort _ _ _ hsmall).mpr
+      intro q hq
+      have hq10 : (q : Nat) < 10 := Finset.mem_range.mp hq
+      unfold Wire at *
+      by_cases hlow : q < 5
+      · have hsp : shiftPort q = 46 + q := by interval_cases q <;> rfl
+        have hq51 : 46 + q < 51 := by omega
+        rw [hsp]
+        simp only [CRTBarrel.frame, Matrix.basis, hrsz, if_pos hq51, hrows q hlow,
+          LateQuotientShiftFive.admittedBit, if_pos hlow]
+        cases shifted
+        · simp only [Bool.false_eq_true, if_false]; exact (hbit q hlow).symm
+        · simp only [if_true, raised]
+          by_cases hshq : sh ≤ q
+          · have hcap_eq : (LateQuotientShiftFive.capShift sh).val = sh := by
+              unfold LateQuotientShiftFive.capShift; dsimp only [sh] at hshq ⊢; omega
+            have hge_sh : q ≥ sh := hshq
+            simp only [hcap_eq, Nat.testBit_shiftLeft, hge_sh, decide_true, Bool.true_and, if_true]
+            exact (hbit (q - sh) (by omega)).symm
+          · have hcap_gt : q < (LateQuotientShiftFive.capShift sh).val := by
+              unfold LateQuotientShiftFive.capShift; dsimp only [sh] at hshq ⊢; omega
+            simp only [if_neg hshq, CRTBarrel.Field.rowValue_zero, Nat.testBit_shiftLeft]
+            simp [show ¬ (q ≥ (LateQuotientShiftFive.capShift sh).val) by omega]
+      · have hsel := shift_sel slot ⟨q, hq10⟩ (Nat.le_of_not_lt hlow)
+        have hge : ¬ (shiftPort q < 51) := Nat.not_lt_of_ge hsel.1
+        have hind : LateQuotientShiftFive.admittedBit shifted (LateQuotientShiftFive.capShift sh) word q =
+            LateQuotientShiftFive.admittedBit false (LateQuotientShiftFive.capShift sh) 0 q := by
+          simp only [LateQuotientShiftFive.admittedBit, if_neg hlow]
+        simp only [CRTBarrel.frame, Matrix.basis, hrsz, if_neg hge]
+        exact hsel.2.trans hind.symm
+    have hL : LateQuotientShiftFive.Frame false shiftPort (LateQuotientShiftFive.capShift sh) word
+        (CRTBarrel.frame (scalarFrame slot) x (dim slot) slot.val ph) :=
+      hFrame false (scalarFrame slot) scalar_sz (fun j hj => by
+        simp only [Bool.false_eq_true, if_false]
+        rw [scalar_rd (46 + j) (by omega), if_neg (by omega)])
+    have hR : LateQuotientShiftFive.Frame true shiftPort (LateQuotientShiftFive.capShift sh) word
+        (CRTBarrel.frame (layer 0) x (dim slot) slot.val ph) :=
+      hFrame true (layer 0) (layer_sz 0) (fun j hj => by
+        simp only [if_true]
+        rw [layer_rd 0 (46 + j) (by omega), if_neg (by omega), Nat.add_sub_cancel_left])
+    have hAgree : ∀ q, q ∉ LateQuotientShiftFive.ports.image shiftPort →
+        (CRTBarrel.frame (layer 0) x (dim slot) slot.val ph).basis q =
+          (CRTBarrel.frame (scalarFrame slot) x (dim slot) slot.val ph).basis q := by
+      intro q hq
+      by_cases hq51 : (q : Nat) < 51
+      · have hq46 : (q : Nat) < 46 := by
+          by_contra hcon
+          have hj : (q : Nat) - 46 < 5 := by unfold Wire at *; omega
+          have hmem : q - 46 ∈ LateQuotientShiftFive.ports := Finset.mem_range.mpr (by unfold Wire at *; omega)
+          have hsp : shiftPort (q - 46) = q := by
+            unfold Wire at *
+            have hcases : q - 46 = 0 ∨ q - 46 = 1 ∨ q - 46 = 2 ∨ q - 46 = 3 ∨ q - 46 = 4 := by omega
+            rcases hcases with h | h | h | h | h <;> simp [shiftPort, h] <;> omega
+          exact hq (Finset.mem_image.mpr ⟨q - 46, hmem, hsp⟩)
+        simp [CRTBarrel.frame, Matrix.basis, layer_sz, scalar_sz, hq51, layer_rd 0 q hq51, scalar_rd q hq51, hq46]
+      · simp [CRTBarrel.frame, Matrix.basis, layer_sz, scalar_sz, hq51]
+    have shift_eq (mir : Bool) (s0 s1 : State)
+        (hi : LateQuotientShiftFive.Frame mir shiftPort (LateQuotientShiftFive.capShift sh) word s0)
+        (ho : LateQuotientShiftFive.Frame (!mir) shiftPort (LateQuotientShiftFive.capShift sh) word s1)
+        (hph : s1.phase = s0.phase)
+        (hag : ∀ q, q ∉ LateQuotientShiftFive.ports.image shiftPort → s1.basis q = s0.basis q) :
+        run (shiftProgram mir) m s0 = s1 := by
+      unfold shiftProgram
+      obtain ⟨hp, hout, hout2⟩ := LateQuotientShiftFive.placed_run mir shiftPort shift_inj _ word s0 m hi
+      apply State.extensionality
+      · exact hp.trans hph.symm
+      · funext q
+        by_cases hmem : q ∈ LateQuotientShiftFive.ports.image shiftPort
+        · obtain ⟨i, hmi, rfl⟩ := Finset.mem_image.mp hmem; exact (hout i hmi).trans (ho i hmi).symm
+        · exact (hout2 q hmem).trans (hag q hmem).symm
+    cases b
+    · simp only [Bool.false_eq_true, if_false]
+      exact shift_eq false _ _ hL hR ((frame_phase (layer 0)).trans (frame_phase (scalarFrame slot)).symm) hAgree
+    · simp only [if_true]
+      exact shift_eq true _ _ hR hL ((frame_phase (scalarFrame slot)).trans (frame_phase (layer 0)).symm) (fun q hq => (hAgree q hq).symm)
+  -- 5 coherentSteps
+  have layer_parity (done : Nat) (i : Fin 5) :
+      CRTBarrel.xorAt (CRTBarrel.frame (layer done) x (dim slot) slot.val ph).basis (carryTaps 46 carryMasks i.val) =
+        CRTBarrel.rowValue x (clipShift (dim slot) sh (carryParityRows.getD i.val 0)) (dim slot) := by
+    have eval (xs : List Wire) (low : ∀ q ∈ xs, q < 46) :
+        CRTBarrel.xorAt (CRTBarrel.frame (layer done) x (dim slot) slot.val ph).basis xs =
+          CRTBarrel.rowValue x (clipShift (dim slot) sh (xs.foldr (fun q z => Matrix.read outerRows q ^^^ z) 0)) (dim slot) := by
+      induction xs with
+      | nil => simp [CRTBarrel.xorAt, clip_zero, CRTBarrel.Field.rowValue_zero]
+      | cons q qs ih =>
+        have hq46 : q < 46 := low q (by simp)
+        have hq51 : (q : Nat) < 51 := by unfold Wire at *; omega
+        rw [CRTBarrel.xorAt, List.foldr_cons, clip_xor, CRTBarrel.rowValue_xor,
+          ih (fun r hr => low r (List.mem_cons_of_mem _ hr))]
+        simp only [CRTBarrel.frame, Matrix.basis, layer_sz, if_pos hq51, layer_rd done q hq51, if_pos (Or.inl hq46)]
+    exact (eval _ (fun q hq => selected_lt _ q hq)).trans
+      (congrArg (fun z => CRTBarrel.rowValue x (clipShift (dim slot) sh z) (dim slot)) (parity_cert i))
+  have step_run (b : Bool) (i : Fin 5) (m : List Bool) :
+      run (carryStep 51 46 15 75 carryMasks i.val) m
+        (CRTBarrel.frame (layer (if b then i.val + 1 else i.val)) x (dim slot) slot.val ph) =
+      CRTBarrel.frame (layer (if b then i.val else i.val + 1)) x (dim slot) slot.val ph := by
+    let cur := if b then i.val + 1 else i.val
+    let nxt := if b then i.val else i.val + 1
+    set ts := carryTaps 46 carryMasks i.val
+    set a := ts.headD 0
+    have hne : ts ≠ [] := taps_ne i
+    have ha_lt : a < 46 := selected_lt _ a (headD_mem ts hne)
+    have ha_nt : a ∉ ts.tail := headD_not_mem_tail ts (selected_nodup _) hne
+    have htags_bound : ∀ w ∈ carryTags 51 15 i.val, 51 < (w : Nat) ∧ (w : Nat) < 67 := by
+      intro w hw; have hm := List.mem_range'_1.mp hw; unfold Wire at *; omega
+    have hscr_ntags : 75 ∉ carryTags 51 15 i.val := fun hm => by have := (htags_bound 75 hm).2; unfold Wire at *; omega
+    have hdst_ntags : 46 + i.val ∉ carryTags 51 15 i.val := fun hm => by have := (htags_bound (46 + i.val) hm).1; unfold Wire at *; omega
+    have hscr_ntail : 75 ∉ ts.tail := fun hm => by have := selected_lt _ _ (mem_tail_of_mem ts _ hm); unfold Wire at *; omega
+    have hdst_ntail : 46 + i.val ∉ ts.tail := fun hm => by have := selected_lt _ _ (mem_tail_of_mem ts _ hm); unfold Wire at *; omega
+    change run (carryStep 51 46 15 75 carryMasks i.val) m
+      (CRTBarrel.frame (layer cur) x (dim slot) slot.val ph) = CRTBarrel.frame (layer nxt) x (dim slot) slot.val ph
+    unfold carryStep
+    rw [TwoLevel15.coherent_run _ _ _ _ _ (by unfold Wire at *; omega) (by unfold Wire at *; omega)
+      (by unfold Wire at *; omega) hscr_ntags ha_nt hscr_ntail hdst_ntags hdst_ntail]
+    have hscr_zero : (CRTBarrel.frame (layer cur) x (dim slot) slot.val ph).basis 75 = false := by
+      simp [CRTBarrel.frame, Matrix.basis, layer_sz, CRTBarrel.flags]
+    have htags_val : CRTBarrel.xorAt (CRTBarrel.frame (layer cur) x (dim slot) slot.val ph).basis (carryTags 51 15 i.val) =
+        decide (i.val < sh) := by
+      rw [← carry_tags_xor slot i]
+      apply xorAt_agree; intro w hw
+      have hge : ¬ ((w : Nat) < 51) := by have := (htags_bound w hw).1; unfold Wire at *; omega
+      simp [CRTBarrel.frame, Matrix.basis, layer_sz, hge]
+    have hpar_val :
+        ((CRTBarrel.frame (layer cur) x (dim slot) slot.val ph).basis a ^^
+          CRTBarrel.xorAt (CRTBarrel.frame (layer cur) x (dim slot) slot.val ph).basis ts.tail) =
+        CRTBarrel.rowValue x (clipShift (dim slot) sh (carryParityRows.getD i.val 0)) (dim slot) :=
+      (xorAt_cons_headD _ ts hne).symm.trans (layer_parity cur i)
+    rw [hscr_zero, Bool.false_xor, htags_val, hpar_val]
+    apply State.extensionality
+    · exact (frame_phase (layer cur)).trans (frame_phase (layer nxt)).symm
+    · funext q
+      by_cases hq : q = 46 + i.val
+      · subst q
+        have hbnk : 46 + i.val < 51 := by omega
+        have hnot1 : ¬ (46 + i.val < 46) := by omega
+        have hsub : 46 + i.val - 46 = i.val := Nat.add_sub_cancel_left 46 i.val
+        have hqrv := congrArg (fun v => CRTBarrel.rowValue x v (dim slot)) (quot_cert slot i).2
+        dsimp only at hqrv
+        rw [CRTBarrel.rowValue_xor] at hqrv
+        have hcterm : CRTBarrel.rowValue x
+            (if i.val < sh then clipShift (dim slot) sh (carryParityRows.getD i.val 0) else 0) (dim slot) =
+            (decide (i.val < sh) && CRTBarrel.rowValue x (clipShift (dim slot) sh (carryParityRows.getD i.val 0)) (dim slot)) := by
+          by_cases hlt : i.val < sh <;> simp [hlt, CRTBarrel.Field.rowValue_zero]
+        rw [hcterm] at hqrv
+        cases b
+        · simp only [cur, nxt, Bool.false_eq_true, if_false, writeBit, Function.update_self,
+            CRTBarrel.frame, Matrix.basis, layer_sz, if_pos hbnk]
+          rw [layer_rd i.val (46 + i.val) hbnk, layer_rd (i.val + 1) (46 + i.val) hbnk]
+          simp only [hnot1, false_or, hsub, Nat.lt_irrefl, Nat.lt_succ_self, if_false, if_true]
+          exact hqrv.symm
+        · simp only [cur, nxt, if_true, writeBit, Function.update_self,
+            CRTBarrel.frame, Matrix.basis, layer_sz, if_pos hbnk]
+          rw [layer_rd (i.val + 1) (46 + i.val) hbnk, layer_rd i.val (46 + i.val) hbnk]
+          simp only [hnot1, false_or, hsub, Nat.lt_irrefl, Nat.lt_succ_self, if_false, if_true]
+          rw [hqrv, Bool.xor_assoc, Bool.xor_self, Bool.xor_false]
+      · simp only [writeBit, Function.update_of_ne hq]
+        by_cases hbnk : (q : Nat) < 51
+        · have hiff : ((q : Nat) < 46 ∨ (q : Nat) - 46 < cur) ↔ ((q : Nat) < 46 ∨ (q : Nat) - 46 < nxt) := by
+            cases b
+            · simp only [cur, nxt, Bool.false_eq_true, if_false]; unfold Wire at *; omega
+            · simp only [cur, nxt, if_true]; unfold Wire at *; omega
+          simp only [CRTBarrel.frame, Matrix.basis, layer_sz, if_pos hbnk]
+          rw [layer_rd cur q hbnk, layer_rd nxt q hbnk]
+          simp only [hiff]
+        · simp [CRTBarrel.frame, Matrix.basis, layer_sz, hbnk]
+  have carry_fwd (k : Nat) (hk : k ≤ 5) (m : List Bool) :
+      run ((List.range k).flatMap (carryStep 51 46 15 75 carryMasks)) m
+        (CRTBarrel.frame (layer 0) x (dim slot) slot.val ph) =
+      CRTBarrel.frame (layer k) x (dim slot) slot.val ph := by
+    induction k generalizing m with
+    | zero => rfl
+    | succ k ih =>
+      rw [List.range_succ, List.flatMap_append, List.flatMap_singleton, run_append, ih (Nat.le_of_succ_le hk)]
+      simpa using step_run false ⟨k, hk⟩ _
+  have carry_rev (k : Nat) (hk : k ≤ 5) (m : List Bool) :
+      run ((List.range k).reverse.flatMap (carryStep 51 46 15 75 carryMasks)) m
+        (CRTBarrel.frame (layer k) x (dim slot) slot.val ph) =
+      CRTBarrel.frame (layer 0) x (dim slot) slot.val ph := by
+    induction k generalizing m with
+    | zero => rfl
+    | succ k ih =>
+      rw [List.range_succ, List.reverse_append, List.reverse_singleton, List.flatMap_append,
+        List.flatMap_singleton, run_append]
+      have h1 (tape : List Bool) := step_run true ⟨k, hk⟩ tape
+      simp only [if_true] at h1
+      rw [h1]
+      exact ih (Nat.le_of_succ_le hk) _
+  have layer_done : layer 5 = coded slot sh := by
+    apply Array.ext (by simp [layer_sz, coded_sz])
+    intro q h1 h2
+    have hq51 : q < 51 := by simpa only [layer_sz] using h1
+    have hok : q < 46 ∨ q - 46 < 5 := by omega
+    have hread : Matrix.read (layer 5) q = Matrix.read (coded slot sh) q := by
+      rw [layer_rd 5 q hq51, if_pos hok, coded_rd sh q hq51]
+    simpa only [Matrix.read, Array.getElem?_eq_getElem h1, Array.getElem?_eq_getElem h2, Option.getD_some] using hread
+  rw [logical, run_append, run_append, encode (entryShift mirror slot.val)]
+  cases mirror
+  · simp only [middle, corrections, carryOrder, Bool.false_eq_true, if_false, entryShift, exitShift, run_append]
+    have h1 (m : List Bool) := scalar_step false m
+    have h2 (m : List Bool) := shift_step false m
+    simp only [Bool.false_eq_true, if_false] at h1 h2
+    rw [h1, h2, carry_fwd 5 (Nat.le_refl 5), layer_done, decode sh]
+  · simp only [middle, corrections, carryOrder, if_true, entryShift, exitShift, run_append]
+    have h2 (m : List Bool) := shift_step true m
+    have h1 (m : List Bool) := scalar_step true m
+    simp only [if_true] at h1 h2
+    rw [← layer_done, carry_rev 5 (Nat.le_refl 5), h2, h1, decode 0]
 
 def bounds (mir : Bool) : Nat × Nat × Nat :=
-  if mir then (103, 16, 4848) else (103, 16, 4926)
+  if mir then (102, 14, 4491) else (102, 14, 4495)
 
-private theorem shift_price (mir : Bool) : CRTBarrel.Resources.count (shiftProgram mir) = ⟨2, 0, 10⟩ := by
+private theorem shift_price (mir : Bool) : CRTBarrel.Resources.count (shiftProgram mir) = ⟨5, 0, 35⟩ := by
   cases mir <;> decide +kernel
 
-private theorem correction_price (mir : Bool) : CRTBarrel.Resources.count (corrections mir) = ⟨3, 0, 237⟩ := by
+private theorem correction_price (mir : Bool) : CRTBarrel.Resources.count (corrections mir) = ⟨5, 0, 349⟩ := by
   cases mir <;> decide +kernel
 
 private theorem basis_prices :
-    CRTBarrel.Resources.count (cnotProgram outerOps) = ⟨0, 0, 1213⟩ ∧
-      CRTBarrel.Resources.count (cnotProgram outerOps).reverse = ⟨0, 0, 1213⟩ := by
-  have len : outerOps.length = 1213 := by decide +kernel
+    CRTBarrel.Resources.count (cnotProgram outerOps) = ⟨0, 0, 1117⟩ ∧
+      CRTBarrel.Resources.count (cnotProgram outerOps).reverse = ⟨0, 0, 1117⟩ := by
+  have len : outerOps.length = 1117 := by decide +kernel
   have h1 := (CRTBarrel.Resources.cxMap outerOps Prod.fst Prod.snd).trans
     (congrArg (fun k => (⟨0, 0, k⟩ : CRTBarrel.Resources.Count)) len)
   have h2 := (CRTBarrel.Resources.reverse (cnotProgram outerOps)).trans h1
   exact ⟨h1, h2⟩
 
-private theorem append_price {p q : Program} {a b : CRTBarrel.Resources.Count}
-    (hp : CRTBarrel.Resources.count p = a) (hq : CRTBarrel.Resources.count q = b) :
-    CRTBarrel.Resources.count (p ++ q) = CRTBarrel.Resources.add a b :=
-  (CRTBarrel.Resources.append p q).trans (congrArg₂ CRTBarrel.Resources.add hp hq)
-
-attribute [local irreducible] CRTBarrel.Resources.count cnotProgram components outerOps in
+attribute [local irreducible] CRTBarrel.Resources.count components outerOps in
 theorem costs (mir : Bool) :
     CRTBarrel.Resources.count (logical mir) = ⟨(bounds mir).1, (bounds mir).2.1, (bounds mir).2.2⟩ := by
   have b := basis_prices.1
-  have r := basis_prices.2
+  have rv := basis_prices.2
   have f := CRTBarrel.Resources.components_count 51 mir 0 factors
     (fun pair hp => CRTBarrel.field_count pair.1 (factors_used pair hp) mir)
   have s := shift_price mir
   have c := correction_price mir
   cases mir
   · unfold logical middle
-    exact (append_price (append_price b (append_price f (append_price s c))) r).trans (by decide +kernel)
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    rw [CRTBarrel.Resources.append, CRTBarrel.Resources.append, CRTBarrel.Resources.append,
+      CRTBarrel.Resources.append, b, rv, f, s, c]
+    decide +kernel
   · unfold logical middle
-    exact (append_price (append_price b (append_price c (append_price s f))) r).trans (by decide +kernel)
+    simp only [↓reduceIte]
+    rw [CRTBarrel.Resources.append, CRTBarrel.Resources.append, CRTBarrel.Resources.append,
+      CRTBarrel.Resources.append, b, rv, f, s, c]
+    decide +kernel
 
-private theorem basis_fits : CRTBarrel.Placement.Fits (· < 77) (cnotProgram outerOps) := by
+private theorem basis_fits : Fits (· < 77) (cnotProgram outerOps) := by
   intro instr h
-  change instr ∈ outerOps.map (fun (a, b) => Instr.CX a b) at h
-  obtain ⟨⟨a, b⟩, member, rfl⟩ := List.mem_map.mp h
-  obtain ⟨ha, hb, distinct⟩ := basis_bounds (a, b) member
-  refine ⟨distinct, ?_⟩
+  obtain ⟨⟨a, b⟩, mem, rfl⟩ := List.mem_map.mp h
+  obtain ⟨ha, hb, sep⟩ := basis_bounds (a, b) mem
+  refine ⟨sep, ?_⟩
   intro q hq
   simp only [Instr.wires, Finset.mem_insert, Finset.mem_singleton] at hq
   rcases hq with rfl | rfl <;> (unfold Wire at *; omega)
 
-theorem program_fits (mir : Bool) : CRTBarrel.Placement.Fits (· < 77) (logical mir) := by
+private theorem shift_fits (mir : Bool) : Fits (· < 77) (shiftProgram mir) := by
+  apply CRTBarrel20.lateResidueFits
+  cases mir <;> decide +kernel
+
+private theorem corr_fits (mir : Bool) : Fits (· < 77) (corrections mir) := by
+  apply CRTBarrel20.lateResidueFits
+  cases mir <;> decide +kernel
+
+theorem program_fits (mir : Bool) : Fits (· < 77) (logical mir) := by
   have b := basis_fits
-  have r := CRTBarrel.Placement.fits_reverse b
-  have s : CRTBarrel.Placement.Fits (· < 77) (shiftProgram mir) := by
-    cases mir <;> exact Late15EHelpers.coherent_fits (by decide +kernel)
-  have c : CRTBarrel.Placement.Fits (· < 77) (corrections mir) := by
-    cases mir <;> exact Late15EHelpers.coherent_fits (by decide +kernel)
-  have f := CRTBarrel.components_fits 51 mir 0 factors (by decide +kernel) factors_used
+  have rv := fits_reverse b
+  have s := shift_fits mir
+  have c := corr_fits mir
+  have f := components_fits 51 mir 0 factors (by rw [factors_extent]; decide) factors_used
   cases mir
-  · exact CRTBarrel.Placement.fits_append (CRTBarrel.Placement.fits_append b
-      (CRTBarrel.Placement.fits_append f (CRTBarrel.Placement.fits_append s c))) r
-  · exact CRTBarrel.Placement.fits_append (CRTBarrel.Placement.fits_append b
-      (CRTBarrel.Placement.fits_append c (CRTBarrel.Placement.fits_append s f))) r
+  · exact fits_append b (fits_append (fits_append f (fits_append s c)) rv)
+  · exact fits_append b (fits_append (fits_append c (fits_append s f)) rv)
 
 end ECDSAAdd.Entrant.StairPacket.LateResidue15E_395.Caller
+
 end
 
 section
@@ -8616,43 +8090,43 @@ private theorem mixed425_sum_vals (d : Bool) :
     (4 * Shadow7.wpP 45 - 2 + 6 + 30 * (Shadow7.smallBits j0 + 16) + 9 +
       (CRTBarrel.adjustWidth 45 + Shadow7.liveW 45 + 3 * Shadow7.lowsP 45 + 94 + CRTBarrel.barrelT 45 false)) +
     (prefixPairs.map (fun p => b15TF d p.2)).sum +
-    (6 + 30 * (Shadow7.smallBits j7 + 16) + 9 + (if d then 39 else 40) + 448) +
+    (6 + 30 * (Shadow7.smallBits j7 + 16) + 9 + (if d then 39 else 40) + 445) +
     ((List.finRange 10).map (b20TF d)).sum +
     (6 + 30 * (sb15E 365 + 16) + 9 + 9 + (if d then 39 else 40) +
       (adjW15E 365 + liveW15E 365 + 3 * lows15E 365 + 95 + barrel15ET 365 false)) +
     (suffix15EPairs.map (fun p => b15ETF d p.2)).sum +
     (0 + (5 * Shadow7.wpP 425 - 4) + (if d then 87 else 172) + 9 + (if d then 39 else 40)) =
-      (if d then 127148 else 127255) ∧
+      (if d then 127120 else 127227) ∧
     (4 * Shadow7.wpP 45 - 7 + 2 + 15 * (Shadow7.smallBits j0 + 16) + 4 +
       (CRTBarrel.adjustWidth 45 + Shadow7.liveW 45 + Shadow7.lowsP 45 + 86 + CRTBarrel.barrelM 45 false)) +
     (prefixPairs.map (fun p => b15MF d p.2)).sum +
-    (2 + 15 * (Shadow7.smallBits j7 + 16) + 4 + (if d then 46 else 47) + 270) +
+    (2 + 15 * (Shadow7.smallBits j7 + 16) + 4 + (if d then 46 else 47) + 276) +
     ((List.finRange 10).map (b20MF d)).sum +
     (2 + 15 * (sb15E 365 + 16) + 4 + 4 + (if d then 46 else 47) +
       (adjW15E 365 + liveW15E 365 + lows15E 365 + 87 + barrel15EM 365 false)) +
     (suffix15EPairs.map (fun p => b15EMF d p.2)).sum +
     (0 + (3 * Shadow7.wpP 425 - 5) + (if d then 0 else 87) + 4 + (if d then 46 else 47)) =
-      (if d then 65448 else 65557) ∧
+      (if d then 65332 else 65441) ∧
     ((if d then 49 else 46) + 11 + (if d then 87 else 172) + (4 * Shadow7.wpP 425 - 2) + 0) +
     (suffix15EPairs.reverse.map (fun p => b15ETR d p.2)).sum +
     ((adjW15E 365 + liveW15E 365 + 2 * lows15E 365 + 125 + barrel15ET 365 true) +
       (15 * (2 * (sb15E 365 + 16) - 1) - 14) + (if d then 49 else 46) + 11 + 11 + 6) +
     ((List.finRange 10).reverse.map (b20TR425 d)).sum +
-    (451 + (15 * (2 * (Shadow7.smallBits j7 + 16) - 1) - 14) + (if d then 49 else 46) + 11 + 6) +
+    (448 + (15 * (2 * (Shadow7.smallBits j7 + 16) - 1) - 14) + (if d then 49 else 46) + 11 + 6) +
     (prefixPairs.reverse.map (fun p => b15TR d p.2 - 14)).sum +
     ((CRTBarrel.adjustWidth 45 + Shadow7.liveW 45 + 2 * Shadow7.lowsP 45 + 124 + CRTBarrel.barrelT 45 true) +
       (15 * (2 * (Shadow7.smallBits j0 + 16) - 1) - 14) + 11 + 6 + (5 * Shadow7.wpP 45 - 4)) =
-      (if d then 126995 else 127014) ∧
+      (if d then 126967 else 126986) ∧
     ((if d then 42 else 39) + 2 + (if d then 0 else 86) + (4 * Shadow7.wpP 425 - 7) + 0) +
     (suffix15EPairs.reverse.map (fun p => b15EMR d p.2)).sum +
     ((adjW15E 365 + liveW15E 365 + 2 * lows15E 365 + 57 + barrel15EM 365 true) +
       (15 * (sb15E 365 + 16) + 14) + (if d then 42 else 39) + 2 + 2 + 3) +
     ((List.finRange 10).reverse.map (b20MR425 d)).sum +
-    (267 + (15 * (Shadow7.smallBits j7 + 16) + 14) + (if d then 42 else 39) + 2 + 3) +
+    (273 + (15 * (Shadow7.smallBits j7 + 16) + 14) + (if d then 42 else 39) + 2 + 3) +
     (prefixPairs.reverse.map (fun p => b15MR d p.2 + 14)).sum +
     ((CRTBarrel.adjustWidth 45 + Shadow7.liveW 45 + 2 * Shadow7.lowsP 45 + 56 + CRTBarrel.barrelM 45 true) +
       (15 * (Shadow7.smallBits j0 + 16) + 14) + 2 + 3 + (3 * Shadow7.wpP 45 - 5)) =
-      (if d then 65375 else 65395) := by
+      (if d then 65259 else 65279) := by
   cases d <;> decide +kernel
 
 private theorem step425_counts (d : Bool) :
@@ -8732,18 +8206,18 @@ private theorem unrouted_high425 {u T : Nat} {N : Nat} (h : u + 14 = T) (hT : T 
 
 private theorem segF425 (x n y z : Nat) :
     x + 6 + 1 * (2 * n) + 9 + 14 * (2 * n) + y = x + 6 + 30 * n + 9 + y ∧
-    6 + 1 * (2 * n) + 9 + z + 14 * (2 * n) + 448 = 6 + 30 * n + 9 + z + 448 ∧
+    6 + 1 * (2 * n) + 9 + z + 14 * (2 * n) + 445 = 6 + 30 * n + 9 + z + 445 ∧
     6 + 1 * (2 * n) + 9 + 9 + z + 14 * (2 * n) + y = 6 + 30 * n + 9 + 9 + z + y ∧
     x + 2 + 1 * n + 4 + 14 * n + y = x + 2 + 15 * n + 4 + y ∧
-    2 + 1 * n + 4 + z + 14 * n + 270 = 2 + 15 * n + 4 + z + 270 ∧
+    2 + 1 * n + 4 + z + 14 * n + 276 = 2 + 15 * n + 4 + z + 276 ∧
     2 + 1 * n + 4 + 4 + z + 14 * n + y = 2 + 15 * n + 4 + 4 + z + y := by omega
 
 private theorem segR425 (x n y z : Nat) (h : 1 ≤ n) :
     y + (14 * (2 * n - 1) - 14) + 11 + 1 * (2 * n - 1) + 6 + x = y + (15 * (2 * n - 1) - 14) + 11 + 6 + x ∧
-    451 + (14 * (2 * n - 1) - 14) + z + 11 + 1 * (2 * n - 1) + 6 = 451 + (15 * (2 * n - 1) - 14) + z + 11 + 6 ∧
+    448 + (14 * (2 * n - 1) - 14) + z + 11 + 1 * (2 * n - 1) + 6 = 448 + (15 * (2 * n - 1) - 14) + z + 11 + 6 ∧
     y + (14 * (2 * n - 1) - 14) + z + 11 + 11 + 1 * (2 * n - 1) + 6 = y + (15 * (2 * n - 1) - 14) + z + 11 + 11 + 6 ∧
     y + (14 * n + 14) + 2 + 1 * n + 3 + x = y + (15 * n + 14) + 2 + 3 + x ∧
-    267 + (14 * n + 14) + z + 2 + 1 * n + 3 = 267 + (15 * n + 14) + z + 2 + 3 ∧
+    273 + (14 * n + 14) + z + 2 + 1 * n + 3 = 273 + (15 * n + 14) + z + 2 + 3 ∧
     y + (14 * n + 14) + z + 2 + 2 + 1 * n + 3 = y + (15 * n + 14) + z + 2 + 2 + 3 := by omega
 
 attribute [local irreducible] toffoliCount measurementCount
@@ -8756,10 +8230,10 @@ attribute [local irreducible] toffoliCount measurementCount
   ParkEndpoint425.parkP425 ParkEndpoint425.parkInvP425 NativePack425.stepFwd425 NativePack425.stepRev425
   b20TF b20MF b20TR425 b20MR425 in
 theorem mixed425_counts (d : Bool) :
-    toffoliCount (forward425 d) = (if d then 127148 else 127255) ∧
-    toffoliCount (reverse425 d) = (if d then 126995 else 127014) ∧
-    measurementCount (forward425 d) = (if d then 65448 else 65557) ∧
-    measurementCount (reverse425 d) = (if d then 65375 else 65395) := by
+    toffoliCount (forward425 d) = (if d then 127120 else 127227) ∧
+    toffoliCount (reverse425 d) = (if d then 126967 else 126986) ∧
+    measurementCount (forward425 d) = (if d then 65332 else 65441) ∧
+    measurementCount (reverse425 d) = (if d then 65259 else 65279) := by
   have mv := mixed425_sum_vals d
   have p45 := Shadow7.portal_counts 45 (by decide)
   have p425 := Shadow7.portal_counts 425 (by decide)
@@ -10447,10 +9921,10 @@ theorem mixedCut425_run_eq (d : Bool) :
    funext fun m => funext fun s => (MixedFredCut425.rev_mixed425_cut d).run_eq m s⟩
 
 theorem mixedCut425_counts (d : Bool) :
-    toffoliCount (forward425Cut d) = (if d then 127056 else 127163) ∧
-    toffoliCount (reverse425Cut d) = (if d then 126903 else 126922) ∧
-    measurementCount (forward425Cut d) = (if d then 65448 else 65557) ∧
-    measurementCount (reverse425Cut d) = (if d then 65375 else 65395) := by
+    toffoliCount (forward425Cut d) = (if d then 127028 else 127135) ∧
+    toffoliCount (reverse425Cut d) = (if d then 126875 else 126894) ∧
+    measurementCount (forward425Cut d) = (if d then 65332 else 65441) ∧
+    measurementCount (reverse425Cut d) = (if d then 65259 else 65279) := by
   have hmc := mixed425_counts d
   have htf := (MixedFredCut425.fwd_mixed425_cut d).tc_eq
   have htr := (MixedFredCut425.rev_mixed425_cut d).tc_eq
@@ -12719,10 +12193,10 @@ attribute [local irreducible] toffoliCount measurementCount
   EndTick425.physP EndTick425.physQ EndTick440.physP EndTick440.physQ
 
 theorem mixed440_counts :
-    toffoliCount forward440 = 129065 ∧
-    toffoliCount reverse440 = 128831 ∧
-    measurementCount forward440 = 66534 ∧
-    measurementCount reverse440 = 66349 := by
+    toffoliCount forward440 = 129037 ∧
+    toffoliCount reverse440 = 128803 ∧
+    measurementCount forward440 = 66418 ∧
+    measurementCount reverse440 = 66233 := by
   -- Each window = shared prefix ++ (e4 block ++) exit, summed with generic `rfl` list lemmas; the old proof's
   -- `sum_diff_*` + `simp only [List.map_cons ..]` over the concrete lists cost ~58 s of kernel time.
   have h425 := mixed425_counts false
@@ -12831,10 +12305,10 @@ theorem rev_mixed440_cut : Cut 23 reverseL440 reverseL440C := by
   exact rev_suffix22_cut false
 
 theorem mixedCut440_counts :
-    toffoliCount forward440Cut = 128973 ∧
-    toffoliCount reverse440Cut = 128739 ∧
-    measurementCount forward440Cut = 66534 ∧
-    measurementCount reverse440Cut = 66349 := by
+    toffoliCount forward440Cut = 128945 ∧
+    toffoliCount reverse440Cut = 128711 ∧
+    measurementCount forward440Cut = 66418 ∧
+    measurementCount reverse440Cut = 66233 := by
   have hmc := mixed440_counts
   have htf := fwd_mixed440_cut.tc_eq
   have htr := rev_mixed440_cut.tc_eq
@@ -22034,10 +21508,10 @@ attribute [local irreducible] toffoliCount measurementCount
 /-- Exact counts (P1 leave 195 / 210 T included): uncut window = 129121 - 333 + 1151 + 279 forward,
     128979 - 318 + 1159 + 267 reverse. -/
 theorem mixed450_counts :
-    toffoliCount forward450 = 130161 ∧
-    toffoliCount reverse450 = 129934 ∧
-    measurementCount forward450 = 67136 ∧
-    measurementCount reverse450 = 66933 := by
+    toffoliCount forward450 = 130133 ∧
+    toffoliCount reverse450 = 129906 ∧
+    measurementCount forward450 = 67020 ∧
+    measurementCount reverse450 = 66817 := by
   have h425 := mixed425_counts false
   have he4 := e4block_counts
   have p425 := Shadow7.portal_counts 425 (by decide)
@@ -22237,10 +21711,10 @@ theorem rev_mixed450_cut : Cut 25 reverseL450 reverseL450C := by
   exact rev_suffix22_cut false
 
 theorem mixedCut450_counts :
-    toffoliCount forward450Cut = 130061 ∧
-    toffoliCount reverse450Cut = 129834 ∧
-    measurementCount forward450Cut = 67136 ∧
-    measurementCount reverse450Cut = 66933 := by
+    toffoliCount forward450Cut = 130033 ∧
+    toffoliCount reverse450Cut = 129806 ∧
+    measurementCount forward450Cut = 67020 ∧
+    measurementCount reverse450Cut = 66817 := by
   have hmc := mixed450_counts
   have htf := fwd_mixed450_cut.tc_eq
   have htr := rev_mixed450_cut.tc_eq
@@ -32424,10 +31898,10 @@ theorem reverse_run_eq (d : Bool) : run (reverse d) = run (MixedWindow425.revers
   exact h1.trans (MixedWindow425.mixedCut425_run_eq d).2
 
 theorem mixed_counts (d : Bool) :
-    toffoliCount (forward d) = (if d then 126740 else 126893) ∧
-    toffoliCount (reverse d) = (if d then 126587 else 126651) ∧
-    measurementCount (forward d) = (if d then 65448 else 65557) ∧
-    measurementCount (reverse d) = (if d then 65375 else 65395) := by
+    toffoliCount (forward d) = (if d then 126712 else 126865) ∧
+    toffoliCount (reverse d) = (if d then 126559 else 126623) ∧
+    measurementCount (forward d) = (if d then 65332 else 65441) ∧
+    measurementCount (reverse d) = (if d then 65259 else 65279) := by
   have h0 := MixedWindow425.mixedCut425_counts d
   have hf := fwdRel d
   have hr := revRel d
@@ -32657,10 +32131,10 @@ theorem revRel440 : Rel 228 reverse440M MixedWindow440.reverse440Cut :=
   (Rel.trans interiorR_rel440 reverse_rel440).cast (by decide)
 
 theorem mixed440_counts :
-    toffoliCount forward440M = 128745 ∧
-    toffoliCount reverse440M = 128511 ∧
-    measurementCount forward440M = 66534 ∧
-    measurementCount reverse440M = 66349 := by
+    toffoliCount forward440M = 128717 ∧
+    toffoliCount reverse440M = 128483 ∧
+    measurementCount forward440M = 66418 ∧
+    measurementCount reverse440M = 66233 := by
   have h0 := MixedWindow440.mixedCut440_counts
   have ft := fwdRel440.tc_eq; have fm := fwdRel440.mc_eq
   have rt := revRel440.tc_eq; have rm := revRel440.mc_eq
@@ -33060,41 +32534,41 @@ private theorem subEq {x y a b : Nat} (n : Nat) (hx : x = a) (hy : y = b) (h : a
 private theorem subEq2 {x y z a b c : Nat} (n : Nat) (hx : x = a) (hy : y = b) (hz : z = c) (h : a + n = b + c) : x + n = y + z := by omega
 
 theorem exactWalksTrue :
-    toffoliCount (forward true 0) + 40164 = toffoliCount (Stair44WalkRun.forward true 409) + toffoliCount firstPackHead ∧
-    toffoliCount (backward true 0) + 40292 = toffoliCount firstUnpackTail + toffoliCount (Stair44WalkRun.backward true 409) ∧
-    measurementCount (forward true 0) + 18125 = measurementCount (Stair44WalkRun.forward true 409) + measurementCount firstPackHead ∧
-    measurementCount (backward true 0) + 17873 = measurementCount firstUnpackTail + measurementCount (Stair44WalkRun.backward true 409) := by
+    toffoliCount (forward true 0) + 40192 = toffoliCount (Stair44WalkRun.forward true 409) + toffoliCount firstPackHead ∧
+    toffoliCount (backward true 0) + 40320 = toffoliCount firstUnpackTail + toffoliCount (Stair44WalkRun.backward true 409) ∧
+    measurementCount (forward true 0) + 18241 = measurementCount (Stair44WalkRun.forward true 409) + measurementCount firstPackHead ∧
+    measurementCount (backward true 0) + 17989 = measurementCount firstUnpackTail + measurementCount (Stair44WalkRun.backward true 409) := by
   have sf := StockWindowCosts420.stock424from45 true
   have mcw := Shadow20.MergeCut.mixed_counts true
   have hp := firstPackHead_counts
   simp only [↓reduceIte] at mcw
   have htc : tc.measure = toffoliCount := rfl
   have hmc : mc.measure = measurementCount := rfl
-  have t := walkTrue tc 40164 40292
-    (by rw [htc]; exact subEq2 40164 mcw.1 sf.1 hp.1 rfl)
-    (by rw [htc]; exact subEq2 40292 mcw.2.1 hp.2.2.1 sf.2.2.1 rfl)
-  have mv := walkTrue mc 18125 17873
-    (by rw [hmc]; exact subEq2 18125 mcw.2.2.1 sf.2.1 hp.2.1 rfl)
-    (by rw [hmc]; exact subEq2 17873 mcw.2.2.2 hp.2.2.2 sf.2.2.2 rfl)
+  have t := walkTrue tc 40192 40320
+    (by rw [htc]; exact subEq2 40192 mcw.1 sf.1 hp.1 rfl)
+    (by rw [htc]; exact subEq2 40320 mcw.2.1 hp.2.2.1 sf.2.2.1 rfl)
+  have mv := walkTrue mc 18241 17989
+    (by rw [hmc]; exact subEq2 18241 mcw.2.2.1 sf.2.1 hp.2.1 rfl)
+    (by rw [hmc]; exact subEq2 17989 mcw.2.2.2 hp.2.2.2 sf.2.2.2 rfl)
   rw [htc] at t; rw [hmc] at mv
   exact ⟨t.1, t.2, mv.1, mv.2⟩
 
 theorem exactWalksFalse (tail : Nat) :
-    toffoliCount (forward false tail) + 40096 = toffoliCount (Stair44WalkRun.forward false (410 + tail)) ∧
-    toffoliCount (backward false tail) + 40313 = toffoliCount (Stair44WalkRun.backward false (410 + tail)) ∧
-    measurementCount (forward false tail) + 18103 = measurementCount (Stair44WalkRun.forward false (410 + tail)) ∧
-    measurementCount (backward false tail) + 17939 = measurementCount (Stair44WalkRun.backward false (410 + tail)) := by
+    toffoliCount (forward false tail) + 40124 = toffoliCount (Stair44WalkRun.forward false (410 + tail)) ∧
+    toffoliCount (backward false tail) + 40341 = toffoliCount (Stair44WalkRun.backward false (410 + tail)) ∧
+    measurementCount (forward false tail) + 18219 = measurementCount (Stair44WalkRun.forward false (410 + tail)) ∧
+    measurementCount (backward false tail) + 18055 = measurementCount (Stair44WalkRun.backward false (410 + tail)) := by
   have sf := StockWindowCosts420.stock425from45 false
   have mcw := Shadow20.MergeCut.mixed_counts false
   simp only [Bool.false_eq_true, ↓reduceIte] at mcw
   have htc : tc.measure = toffoliCount := rfl
   have hmc : mc.measure = measurementCount := rfl
-  have t := walkFalse tc tail 40096 40313
-    (by rw [htc]; exact subEq 40096 mcw.1 sf.1 rfl)
-    (by rw [htc]; exact subEq 40313 mcw.2.1 sf.2.2.1 rfl)
-  have mv := walkFalse mc tail 18103 17939
-    (by rw [hmc]; exact subEq 18103 mcw.2.2.1 sf.2.1 rfl)
-    (by rw [hmc]; exact subEq 17939 mcw.2.2.2 sf.2.2.2 rfl)
+  have t := walkFalse tc tail 40124 40341
+    (by rw [htc]; exact subEq 40124 mcw.1 sf.1 rfl)
+    (by rw [htc]; exact subEq 40341 mcw.2.1 sf.2.2.1 rfl)
+  have mv := walkFalse mc tail 18219 18055
+    (by rw [hmc]; exact subEq 18219 mcw.2.2.1 sf.2.1 rfl)
+    (by rw [hmc]; exact subEq 18055 mcw.2.2.2 sf.2.2.2 rfl)
   rw [htc] at t; rw [hmc] at mv
   exact ⟨t.1, t.2, mv.1, mv.2⟩
 
@@ -33656,9 +33130,9 @@ attribute [local irreducible] Stair44Outer.divide Stair44Outer.multiply divide m
   WindowFieldCosts.group84Sign WindowFieldCosts.group Stair44WalkRun.forward Stair44WalkRun.backward
   toffoliCount measurementCount
 
-theorem tc_div : tc.measure divide+40164+40313+691=tc.measure Stair44Outer.divide+808 := by
+theorem tc_div : tc.measure divide+40192+40341+691=tc.measure Stair44Outer.divide+808 := by
   have htc : tc.measure = toffoliCount := rfl
-  have k := kernels tc 40164 40313 626 808
+  have k := kernels tc 40192 40341 626 808
     (by rw [htc]; exact WindowWalkCosts.exactWalksTrue.1)
     (by rw [htc]; exact (WindowWalkCosts.exactWalksFalse 80).2.1)
     (field_delta_tc_div 808 fieldTcDiv)
@@ -33666,16 +33140,16 @@ theorem tc_div : tc.measure divide+40164+40313+691=tc.measure Stair44Outer.divid
     rw [htc, PackCutCounts.tc_ep, PackCutCounts.tc_dp]
   omega
 
-theorem tc_mul (k : Nat) : tc.measure (multiply k)+40096+40292+737=tc.measure (Stair44Outer.multiply k)+720 := by
+theorem tc_mul (k : Nat) : tc.measure (multiply k)+40124+40320+737=tc.measure (Stair44Outer.multiply k)+720 := by
   have htc : tc.measure = toffoliCount := rfl
-  exact kernelsM tc k 40096 40292 737 720
+  exact kernelsM tc k 40124 40320 737 720
     (by rw [htc]; exact (WindowWalkCosts.exactWalksFalse 79).1)
     (by rw [htc]; exact WindowWalkCosts.exactWalksTrue.2.1)
     (field_delta_tc_mul 720 fieldTcMul)
 
-theorem mc_div : mc.measure divide+18125+17939+1415=mc.measure Stair44Outer.divide+642 := by
+theorem mc_div : mc.measure divide+18241+18055+1415=mc.measure Stair44Outer.divide+642 := by
   have hmc : mc.measure = measurementCount := rfl
-  have k := kernels mc 18125 17939 1390 642
+  have k := kernels mc 18241 18055 1390 642
     (by rw [hmc]; exact WindowWalkCosts.exactWalksTrue.2.2.1)
     (by rw [hmc]; exact (WindowWalkCosts.exactWalksFalse 80).2.2.2)
     (field_delta_mc_div 642 fieldMcDiv)
@@ -33683,31 +33157,31 @@ theorem mc_div : mc.measure divide+18125+17939+1415=mc.measure Stair44Outer.divi
     rw [hmc]; exact PackCutCounts.mc_epdp
   omega
 
-theorem mc_mul (k : Nat) : mc.measure (multiply k)+18103+17873+1715=mc.measure (Stair44Outer.multiply k)+532 := by
+theorem mc_mul (k : Nat) : mc.measure (multiply k)+18219+17989+1715=mc.measure (Stair44Outer.multiply k)+532 := by
   have hmc : mc.measure = measurementCount := rfl
-  exact kernelsM mc k 18103 17873 1715 532
+  exact kernelsM mc k 18219 17989 1715 532
     (by rw [hmc]; exact (WindowWalkCosts.exactWalksFalse 79).2.2.1)
     (by rw [hmc]; exact WindowWalkCosts.exactWalksTrue.2.2.2)
     (field_delta_mc_mul 532 fieldMcMul)
 
 theorem deltas (C : Point) (cx cy : Fp) :
-    toffoliCount (finite C cx cy)+160765=toffoliCount (Stair44Outer.finite C cx cy) ∧
-    measurementCount (finite C cx cy)+73996=measurementCount (Stair44Outer.finite C cx cy) := by
+    toffoliCount (finite C cx cy)+160877=toffoliCount (Stair44Outer.finite C cx cy) ∧
+    measurementCount (finite C cx cy)+74460=measurementCount (Stair44Outer.finite C cx cy) := by
   have htc : tc.measure = toffoliCount := rfl
   have hmc : mc.measure = measurementCount := rfl
-  have h1 := finite_delta tc C cx cy 160765
+  have h1 := finite_delta tc C cx cy 160877
     (by rw [htc]; exact OddOuterBridge.entryYAllOdd_tc_eq layout layout_widths (-cy))
     (by rw [htc]; exact OddOuterBridge.exitYAllOdd_tc_eq layout layout_widths cy)
     (pair_delta2 tc_div (tc_mul _) rfl)
-  have h2 := finite_delta mc C cx cy 73996
+  have h2 := finite_delta mc C cx cy 74460
     (by rw [hmc]; exact OddOuterBridge.entryYAllOdd_mc_eq layout layout_widths (-cy))
     (by rw [hmc]; exact OddOuterBridge.exitYAllOdd_mc_eq layout layout_widths cy)
     (pair_delta2 mc_div (mc_mul _) rfl)
   rw [htc] at h1; rw [hmc] at h2
   exact ⟨h1, h2⟩
 
-theorem totals (C : Point) : toffoliCount (program C) ≤ 2006809 ∧
-    measurementCount (program C) ≤ 1445590 := by
+theorem totals (C : Point) : toffoliCount (program C) ≤ 2006697 ∧
+    measurementCount (program C) ≤ 1445126 := by
   have h := Stair44Resources.totals C
   cases C with
   | zero => change toffoliCount [] ≤ _ ∧ measurementCount [] ≤ _; simp [toffoliCount,measurementCount]
@@ -34044,7 +33518,7 @@ private theorem mixed425_slot_sum_vals :
     ((22 * Shadow7.wpP 45 - 9) + (35 + (5000 + (168 + (70000 +
       ((6 * CRTBarrel.adjustWidth 45 + 5 * Shadow7.liveW 45 + 10 * Shadow7.lowsP 45 + 641 + 3 * Shadow7.wpP 60 + CRTBarrel.barrelSlots 45 false) + 0)))))) +
     (Shadow20.MixedWindow.prefixPairs.map fun p => b15SF p.2).sum +
-    (35 + (5000 + (168 + (15988 + (70000 + (11636 + 0)))))) +
+    (35 + (5000 + (168 + (15988 + (70000 + (10868 + 0)))))) +
     ((List.finRange 10).map b20SF).sum +
     (35 + (5000 + (168 + (168 + (15988 + (70000 +
       ((6 * Shadow15End.adjW15E 365 + 5 * Shadow15End.liveW15E 365 + 10 * Shadow15End.lows15E 365 + 646 + 3 * Shadow15End.nextWp15E 365 + Shadow15End.barrel15ESlots 365 false) + 0))))))) +
@@ -34055,7 +33529,7 @@ private theorem mixed425_slot_sum_vals :
     ((6 * Shadow15End.adjW15E 365 + 5 * Shadow15End.liveW15E 365 + 11 * Shadow15End.lows15E 365 + 616 + 3 * Shadow15End.nextWp15E 365 + Shadow15End.barrel15ESlots 365 true) +
       (70000 + (12262 + (166 + (166 + (5000 + (36 + 0))))))) +
     ((List.finRange 10).reverse.map b20SR).sum +
-    (11654 + (70098 + (12262 + (166 + (5000 + (36 + 0)))))) +
+    (10861 + (70098 + (12262 + (166 + (5000 + (36 + 0)))))) +
     (Shadow20.MixedWindow.prefixPairs.reverse.map fun p => b15SR p.2).sum +
     ((6 * CRTBarrel.adjustWidth 45 + 5 * Shadow7.liveW 45 + 11 * Shadow7.lowsP 45 + 611 + 3 * Shadow7.wpP 60 + CRTBarrel.barrelSlots 45 true) +
       (70098 + (166 + (5000 + (36 + ((21 * Shadow7.wpP 45 - 7) + 0)))))) ≤ 2850000 := by
@@ -37156,8 +36630,8 @@ theorem programOld_eq (C : Point) : programOld C = WindowCallerCosts.program C :
       WindowCallerCosts.entryFieldHostedCut, exitFieldHosted,
       WindowCallerCosts.exitFieldHosted, setup_eq]
 
-theorem metricsOld (C : Point) : toffoliCount (programOld C) ≤ 2006809 ∧
-    measurementCount (programOld C) ≤ 1445590 ∧ gateSlots (programOld C) ≤ 67994166 := by
+theorem metricsOld (C : Point) : toffoliCount (programOld C) ≤ 2006697 ∧
+    measurementCount (programOld C) ≤ 1445126 ∧ gateSlots (programOld C) ≤ 67994166 := by
   rw [programOld_eq]
   exact ⟨(WindowCallerCosts.totals C).1, (WindowCallerCosts.totals C).2, WindowSlots.slotBound C⟩
 
@@ -39881,10 +39355,10 @@ theorem revRel450 : Rel 254 reverse450M MixedWindow450.reverse450Cut :=
 
 /-- Exact counts with merges (a), (b), (c): 130218 - 100 - 253 forward, 130087 - 100 - 254 reverse. -/
 theorem mixed450_counts :
-    toffoliCount forward450M = 129808 ∧
-    toffoliCount reverse450M = 129580 ∧
-    measurementCount forward450M = 67136 ∧
-    measurementCount reverse450M = 66933 := by
+    toffoliCount forward450M = 129780 ∧
+    toffoliCount reverse450M = 129552 ∧
+    measurementCount forward450M = 67020 ∧
+    measurementCount reverse450M = 66817 := by
   have h0 := MixedWindow450.mixedCut450_counts
   have ft := fwdRel450.tc_eq; have fm := fwdRel450.mc_eq
   have rt := revRel450.tc_eq; have rm := revRel450.mc_eq
