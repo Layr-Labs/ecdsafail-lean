@@ -1,3 +1,4 @@
+import ECDSAAdd.Submission.Entrant.OptSquareR34
 import ECDSAAdd.Challenge.Contract
 import ECDSAAdd.Framework.Semantics
 import ECDSAAdd.Framework.WireRename
@@ -77373,11 +77374,11 @@ open ECDSAAdd.Entrant.W4_Q1518_ContractsA3 in
 theorem div_mul_counts_N1_v1a (k : Nat) :
     toffoliCount (divideQ1518_450_h31 .v1a) + toffoliCount (multiplyQ1518_450_h31 .v1a k) + sqB1518Stage.deltaT ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19769 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19750 ∧
     measurementCount (divideQ1518_450_h31 .v1a) + measurementCount (multiplyQ1518_450_h31 .v1a k) +
         sqB1518Stage.deltaM ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
-        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22887 ∧
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22868 ∧
     Challenge.gateSlots (divideQ1518_450_h31 .v1a) + Challenge.gateSlots (multiplyQ1518_450_h31 .v1a k) +
         sqB1518Stage.deltaSlots ≤
       Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 20937161 := by
@@ -113972,13 +113973,13 @@ abbrev VS : Variant := .v1a
     2006620 + 22083 exactly; `.v1a` adds the 24th Fredkin pair and `measureX 528` (+1 T, +1 M), so `dT` 22084.
     `dM` 23806 (owner 11:50Z decision): n1-counts 22c9787 `div_mul_counts_N1_v1a` proves 23806 because A3's M constant
     is 4 loose; A3 is not tightened. M does not enter the score (Q x T). -/
-def dT : Nat := 19769
-def dM : Nat := 22887
+def dT : Nat := 19750
+def dM : Nat := 22868
 def dS : Nat := 20937161
 
 /-- N+1 = `.v1a` + stack: T `dTS = 20382`, M `dMS = 23290`, slots `20934429`. -/
-def dTS : Nat := 19465
-def dMS : Nat := 22827
+def dTS : Nat := 19446
+def dMS : Nat := 22808
 
 
 /-! ## 1. Contract bundle and certificate (glue copied from Q18A `W4_Q1518_Assembly`, real)
@@ -114918,25 +114919,25 @@ theorem semanticStackP (sqP : Fp → Program)
 theorem div_mul_counts_StackP (k : Nat) :
     toffoliCount divide_Stack_v1a + toffoliCount (multiply_Stack k) ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19393 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19374 ∧
     measurementCount divide_Stack_v1a + measurementCount (multiply_Stack k) ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
-        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22827 ∧
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22808 ∧
     Challenge.gateSlots divide_Stack_v1a + Challenge.gateSlots (multiply_Stack k) ≤
       Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 15446611 := by
   have h := N1Skel.div_mul_counts_S k
   have e1 : sqB1518Stage.deltaT = 72 := rfl
   have e2 : sqB1518Stage.deltaM = 0 := rfl
   have e3 : sqB1518Stage.deltaSlots = 5490550 := rfl
-  have e4 : N1Skel.dTS = 19465 := rfl
-  have e5 : N1Skel.dMS = 22827 := rfl
+  have e4 : N1Skel.dTS = 19446 := rfl
+  have e5 : N1Skel.dMS = 22808 := rfl
   have e6 : N1Skel.dS = 20937161 := rfl
   rw [e1, e2, e3, e4, e5, e6] at h
   exact ⟨by omega, by omega, by omega⟩
 
 theorem contractsStackP (sqP : Fp → Program)
     (hSq : ∀ k : Fp, SqOddContract.SquareOddNC (sqP k) k) :
-    ContractsP divide_Stack_v1a multiply_Stack sqP 19393 22827 15446611 where
+    ContractsP divide_Stack_v1a multiply_Stack sqP 19374 22808 15446611 where
   div_pieceOK := N1RoutedStackP.div_pieceOK_S
   mul_pieceOK := N1RoutedStackP.mul_pieceOK_S
   div_physical := N1Skel.div_physical_S
@@ -115736,12 +115737,1554 @@ theorem contractsP_of_cutM {D' D : Program} {Mu' Mu : Nat → Program} {sqP : Fp
 
 theorem contractsStackP_cut (sqP : Fp → Program)
     (hSq : ∀ k : Fp, SqOddContract.SquareOddNC (sqP k) k) :
-    N1CertV1aT4.ContractsP divide_Stack_v1a_cut multiply_Stack_cut sqP 19391 22827 15446611 :=
+    N1CertV1aT4.ContractsP divide_Stack_v1a_cut multiply_Stack_cut sqP 19372 22808 15446611 :=
   contractsP_of_cutM (by decide) (N1CertStackT4.contractsStackP sqP hSq)
     divide_Stack_v1a_cut_spec multiply_Stack_cut_spec
 
 end ECDSAAdd.Entrant.KCutStack
 end
+
+
+section Sym6Optimizer
+set_option linter.unusedVariables false
+
+namespace ECDSAAdd.Entrant.Sym6Opt
+
+open ECDSAAdd ECDSAAdd.Arithmetic
+
+private theorem wb_self (b : BasisState) (q : Wire) (val : Bool) :
+    writeBit b q val q = val := by
+  simp [writeBit]
+
+private theorem wb_ne {b : BasisState} {q w : Wire} (val : Bool) (h : w ≠ q) :
+    writeBit b q val w = b w := by
+  simp [writeBit, h]
+
+private theorem gp_nil : GatePhysical [] :=
+  fun _ h => nomatch h
+
+private theorem gp_x (t : Wire) : GatePhysical [.X t] :=
+  fun j hj => by simp at hj; subst hj; trivial
+
+private theorem gp_cx {a t : Wire} (h : a ≠ t) : GatePhysical [.CX a t] :=
+  fun j hj => by simp at hj; subst hj; exact h
+
+private theorem gp_xnor {a b t : Wire} (ha : a ≠ t) (hb : b ≠ t) :
+    GatePhysical [.X t, .CX a t, .CX b t] :=
+  fun j hj => by
+    simp at hj
+    rcases hj with rfl | rfl | rfl
+    · trivial
+    · exact ha
+    · exact hb
+
+private theorem run_x_basis (t : Wire) (m : List Bool) (s : State) :
+    (run [.X t] m s).basis = writeBit s.basis t (!s.basis t) := by
+  cases s; rfl
+
+private theorem run_cx_basis (a t : Wire) (m : List Bool) (s : State) :
+    (run [.CX a t] m s).basis = writeBit s.basis t (s.basis t ^^ s.basis a) := by
+  cases s; rfl
+
+private theorem run_ccx_basis (a b t : Wire) (m : List Bool) (s : State) :
+    (run [.CCX a b t] m s).basis = writeBit s.basis t (s.basis t ^^ (s.basis a && s.basis b)) := by
+  cases s; rfl
+
+inductive TTree where
+  | leaf (b : Bool)
+  | node (lo hi : TTree)
+deriving DecidableEq, Repr
+
+def TTree.eval (env : Nat → Bool) : List Nat → TTree → Bool
+  | _,       .leaf b     => b
+  | [],      .node lo _  => lo.eval env []
+  | x :: xs, .node lo hi => if env x then hi.eval env xs else lo.eval env xs
+
+def TTree.not : TTree → TTree
+  | .leaf b     => .leaf (!b)
+  | .node lo hi => .node lo.not hi.not
+
+theorem TTree.eval_not (env : Nat → Bool) (vs : List Nat) (t : TTree) :
+    t.not.eval env vs = !(t.eval env vs) := by
+  induction t generalizing vs with
+  | leaf b => rfl
+  | node lo hi ihL ihH =>
+    cases vs with
+    | nil => exact ihL []
+    | cons x xs =>
+      simp only [TTree.not, TTree.eval]
+      cases env x
+      · exact ihL xs
+      · exact ihH xs
+
+def TTree.isConst (b : Bool) : TTree → Bool
+  | .leaf c     => c == b
+  | .node lo hi => lo.isConst b && hi.isConst b
+
+theorem TTree.isConst_sound (env : Nat → Bool) (vs : List Nat) (t : TTree) (b : Bool)
+    (h : t.isConst b = true) : t.eval env vs = b := by
+  induction t generalizing vs with
+  | leaf c =>
+    simp only [TTree.isConst, beq_iff_eq] at h
+    exact h
+  | node lo hi ihL ihH =>
+    simp only [TTree.isConst, Bool.and_eq_true] at h
+    cases vs with
+    | nil => exact ihL [] h.1
+    | cons x xs =>
+      simp only [TTree.eval]
+      cases env x
+      · exact ihL xs h.1
+      · exact ihH xs h.2
+
+def TTree.ofFun : List Nat → ((Nat → Bool) → Bool) → TTree
+  | [],      f => .leaf (f (fun _ => false))
+  | x :: xs, f =>
+      .node (TTree.ofFun xs (fun e => f (fun y => if y = x then false else e y)))
+            (TTree.ofFun xs (fun e => f (fun y => if y = x then true  else e y)))
+
+theorem TTree.eval_ofFun (vs : List Nat) (f : (Nat → Bool) → Bool)
+    (hf : ∀ e1 e2 : Nat → Bool, (∀ y ∈ vs, e1 y = e2 y) → f e1 = f e2)
+    (env : Nat → Bool) :
+    (TTree.ofFun vs f).eval env vs = f env := by
+  induction vs generalizing f with
+  | nil =>
+    simp only [TTree.ofFun, TTree.eval]
+    exact hf _ _ (fun _ h => nomatch h)
+  | cons x xs ih =>
+    simp only [TTree.ofFun, TTree.eval]
+    cases hx : env x
+    · rw [ih (fun e => f (fun y => if y = x then false else e y)) (fun e1 e2 he =>
+        hf _ _ (fun y hy => by
+          rcases List.mem_cons.mp hy with rfl | hys
+          · simp
+          · by_cases hyx : y = x
+            · simp [hyx]
+            · simp [hyx, he y hys]))]
+      exact hf _ _ (fun y hy => by
+        by_cases hyx : y = x
+        · subst hyx; simp [hx]
+        · simp [hyx])
+    · rw [ih (fun e => f (fun y => if y = x then true else e y)) (fun e1 e2 he =>
+        hf _ _ (fun y hy => by
+          rcases List.mem_cons.mp hy with rfl | hys
+          · simp
+          · by_cases hyx : y = x
+            · simp [hyx]
+            · simp [hyx, he y hys]))]
+      exact hf _ _ (fun y hy => by
+        by_cases hyx : y = x
+        · subst hyx; simp [hx]
+        · simp [hyx])
+
+theorem TTree.eval_congr {e1 e2 : Nat → Bool} (vs : List Nat) (t : TTree)
+    (h : ∀ y ∈ vs, e1 y = e2 y) : t.eval e1 vs = t.eval e2 vs := by
+  induction t generalizing vs with
+  | leaf b => rfl
+  | node lo hi ihL ihH =>
+    cases vs with
+    | nil => exact ihL [] (fun _ hm => nomatch hm)
+    | cons x xs =>
+      simp only [TTree.eval, h x List.mem_cons_self]
+      cases e2 x
+      · exact ihL xs (fun y hy => h y (List.mem_cons_of_mem _ hy))
+      · exact ihH xs (fun y hy => h y (List.mem_cons_of_mem _ hy))
+
+def eraseAt : Nat → List Nat → List Nat
+  | _,     []      => []
+  | 0,     _ :: xs => xs
+  | i + 1, x :: xs => x :: eraseAt i xs
+
+theorem eraseAt_nil (i : Nat) : eraseAt i [] = [] := by
+  cases i <;> rfl
+
+theorem mem_eraseAt {y : Nat} (i : Nat) (vs : List Nat) (h : y ∈ eraseAt i vs) : y ∈ vs := by
+  induction vs generalizing i with
+  | nil => rw [eraseAt_nil] at h; exact nomatch h
+  | cons x xs ih =>
+    cases i with
+    | zero => exact List.mem_cons_of_mem _ h
+    | succ j =>
+      simp only [eraseAt] at h
+      rcases List.mem_cons.mp h with rfl | h'
+      · exact List.mem_cons_self
+      · exact List.mem_cons_of_mem _ (ih j h')
+
+def TTree.indepAt : Nat → TTree → Bool
+  | _,     .leaf _     => true
+  | 0,     .node lo hi => lo == hi
+  | i + 1, .node lo hi => lo.indepAt i && hi.indepAt i
+
+def TTree.dropAt : Nat → TTree → TTree
+  | _,     .leaf b     => .leaf b
+  | 0,     .node lo _  => lo
+  | i + 1, .node lo hi => .node (lo.dropAt i) (hi.dropAt i)
+
+theorem TTree.dropAt_sound (env : Nat → Bool) (i : Nat) (vs : List Nat) (t : TTree)
+    (h : t.indepAt i = true) : (t.dropAt i).eval env (eraseAt i vs) = t.eval env vs := by
+  induction t generalizing i vs with
+  | leaf b =>
+    cases i <;> rfl
+  | node lo hi ihL ihH =>
+    cases i with
+    | zero =>
+      simp only [TTree.indepAt, beq_iff_eq] at h
+      subst h
+      cases vs with
+      | nil => rfl
+      | cons x xs =>
+        simp only [TTree.dropAt, eraseAt, TTree.eval]
+        cases env x <;> rfl
+    | succ j =>
+      simp only [TTree.indepAt, Bool.and_eq_true] at h
+      cases vs with
+      | nil =>
+        rw [eraseAt_nil]
+        simp only [TTree.dropAt, TTree.eval]
+        have h0 := ihL j [] h.1
+        rwa [eraseAt_nil] at h0
+      | cons x xs =>
+        simp only [TTree.dropAt, eraseAt, TTree.eval]
+        cases env x
+        · exact ihL j xs h.1
+        · exact ihH j xs h.2
+
+def pruneLoop : Nat → List Nat → TTree → List Nat × TTree
+  | 0,     vs, t => (vs, t)
+  | k + 1, vs, t =>
+      if t.indepAt k then pruneLoop k (eraseAt k vs) (t.dropAt k)
+      else pruneLoop k vs t
+
+theorem pruneLoop_sound (env : Nat → Bool) (k : Nat) (vs : List Nat) (t : TTree) :
+    (pruneLoop k vs t).2.eval env (pruneLoop k vs t).1 = t.eval env vs ∧
+    (∀ y ∈ (pruneLoop k vs t).1, y ∈ vs) := by
+  induction k generalizing vs t with
+  | zero => exact ⟨rfl, fun _ h => h⟩
+  | succ k ih =>
+    simp only [pruneLoop]
+    by_cases h : t.indepAt k = true
+    · simp only [h, ↓reduceIte]
+      obtain ⟨he, hm⟩ := ih (eraseAt k vs) (t.dropAt k)
+      exact ⟨he.trans (TTree.dropAt_sound env k vs t h), fun y hy => mem_eraseAt k vs (hm y hy)⟩
+    · simp only [h, Bool.false_eq_true, ↓reduceIte]
+      exact ih vs t
+
+structure Val6 where
+  vars : List Nat
+  tree : TTree
+deriving DecidableEq, Repr
+
+def Val6.eval (env : Nat → Bool) (v : Val6) : Bool :=
+  v.tree.eval env v.vars
+
+def Val6.const (b : Bool) : Val6 := ⟨[], .leaf b⟩
+
+def Val6.fresh (id : Nat) : Val6 := ⟨[id], .node (.leaf false) (.leaf true)⟩
+
+def Val6.not (v : Val6) : Val6 := ⟨v.vars, v.tree.not⟩
+
+def Val6.canon (v : Val6) : Val6 :=
+  let (vs', t') := pruneLoop v.vars.length v.vars v.tree
+  ⟨vs', t'⟩
+
+theorem Val6.eval_const (env : Nat → Bool) (b : Bool) : (Val6.const b).eval env = b := rfl
+
+theorem Val6.eval_fresh (env : Nat → Bool) (id : Nat) : (Val6.fresh id).eval env = env id := by
+  simp only [Val6.fresh, Val6.eval, TTree.eval]
+  cases env id <;> rfl
+
+theorem Val6.eval_not (env : Nat → Bool) (v : Val6) : v.not.eval env = !(v.eval env) :=
+  TTree.eval_not env v.vars v.tree
+
+theorem Val6.eval_canon (env : Nat → Bool) (v : Val6) :
+    v.canon.eval env = v.eval env ∧ (∀ y ∈ v.canon.vars, y ∈ v.vars) :=
+  pruneLoop_sound env v.vars.length v.vars v.tree
+
+theorem Val6.eval_congr {e1 e2 : Nat → Bool} (v : Val6)
+    (h : ∀ y ∈ v.vars, e1 y = e2 y) : v.eval e1 = v.eval e2 :=
+  TTree.eval_congr v.vars v.tree h
+
+def mergeVarsAux : List Nat → List Nat → Option (List Nat)
+  | acc, [] => if acc.length ≤ 6 then some acc else none
+  | acc, y :: ys =>
+      if acc.contains y then mergeVarsAux acc ys
+      else
+        let acc' := acc ++ [y]
+        if acc'.length ≤ 6 then mergeVarsAux acc' ys else none
+
+def mergeVars (v1 v2 : List Nat) : Option (List Nat) :=
+  if v1.length ≤ 6 then mergeVarsAux v1 v2 else none
+
+theorem mergeVarsAux_sub {acc ys res : List Nat} (h : mergeVarsAux acc ys = some res) :
+    (∀ x ∈ acc, x ∈ res) ∧ (∀ y ∈ ys, y ∈ res) := by
+  induction ys generalizing acc with
+  | nil =>
+    simp only [mergeVarsAux] at h
+    split at h
+    · injection h with h; subst h; exact ⟨fun _ hx => hx, fun _ hy => nomatch hy⟩
+    · contradiction
+  | cons y ys ih =>
+    simp only [mergeVarsAux] at h
+    by_cases hc : acc.contains y = true
+    · simp only [hc, ↓reduceIte] at h
+      obtain ⟨h1, h2⟩ := ih h
+      refine ⟨h1, fun z hz => ?_⟩
+      rcases List.mem_cons.mp hz with rfl | hzs
+      · exact h1 z (List.contains_iff_mem.mp hc)
+      · exact h2 z hzs
+    · simp only [hc, Bool.false_eq_true, ↓reduceIte] at h
+      split at h
+      · obtain ⟨h1, h2⟩ := ih h
+        refine ⟨fun x hx => h1 x (List.mem_append_left _ hx), fun z hz => ?_⟩
+        rcases List.mem_cons.mp hz with rfl | hzs
+        · exact h1 z (List.mem_append_right _ (List.mem_singleton_self _))
+        · exact h2 z hzs
+      · contradiction
+
+theorem mergeVars_sub {v1 v2 res : List Nat} (h : mergeVars v1 v2 = some res) :
+    (∀ x ∈ v1, x ∈ res) ∧ (∀ y ∈ v2, y ∈ res) := by
+  simp only [mergeVars] at h
+  split at h
+  · exact mergeVarsAux_sub h
+  · contradiction
+
+theorem mergeVarsAux_bound {acc ys vs : List Nat} {n : Nat}
+    (hm : mergeVarsAux acc ys = some vs)
+    (h1 : ∀ y ∈ acc, y < n) (h2 : ∀ y ∈ ys, y < n) : ∀ y ∈ vs, y < n := by
+  induction ys generalizing acc with
+  | nil =>
+    simp only [mergeVarsAux] at hm
+    split at hm
+    · injection hm with hm; subst hm; exact h1
+    · contradiction
+  | cons z zs ih =>
+    simp only [mergeVarsAux] at hm
+    have hz : z < n := h2 z List.mem_cons_self
+    have hzs : ∀ y ∈ zs, y < n := fun y hy => h2 y (List.mem_cons_of_mem _ hy)
+    by_cases hc : acc.contains z = true
+    · simp only [hc, ↓reduceIte] at hm
+      exact ih hm h1 hzs
+    · simp only [hc, Bool.false_eq_true, ↓reduceIte] at hm
+      split at hm
+      · refine ih hm (fun y hy => ?_) hzs
+        rcases List.mem_append.mp hy with ha | hsingle
+        · exact h1 y ha
+        · rw [List.mem_singleton.mp hsingle]; exact hz
+      · contradiction
+
+theorem mergeVars_bound {v1 v2 vs : List Nat} {n : Nat}
+    (hm : mergeVars v1 v2 = some vs)
+    (h1 : ∀ y ∈ v1, y < n) (h2 : ∀ y ∈ v2, y < n) : ∀ y ∈ vs, y < n := by
+  simp only [mergeVars] at hm
+  split at hm
+  · exact mergeVarsAux_bound hm h1 h2
+  · contradiction
+
+def liftTree (v : Val6) (vs : List Nat) : TTree :=
+  TTree.ofFun vs (fun e => v.eval e)
+
+theorem eval_liftTree (v : Val6) (vs : List Nat) (hsub : ∀ x ∈ v.vars, x ∈ vs) (env : Nat → Bool) :
+    (liftTree v vs).eval env vs = v.eval env :=
+  TTree.eval_ofFun vs (fun e => v.eval e)
+    (fun _ _ he => Val6.eval_congr v (fun y hy => he y (hsub y hy))) env
+
+def xorTree (v1 v2 : Val6) (vs : List Nat) : TTree :=
+  TTree.ofFun vs (fun e => v1.eval e ^^ v2.eval e)
+
+theorem eval_xorTree (v1 v2 : Val6) (vs : List Nat)
+    (h1 : ∀ x ∈ v1.vars, x ∈ vs) (h2 : ∀ x ∈ v2.vars, x ∈ vs) (env : Nat → Bool) :
+    (xorTree v1 v2 vs).eval env vs = (v1.eval env ^^ v2.eval env) :=
+  TTree.eval_ofFun vs (fun e => v1.eval e ^^ v2.eval e)
+    (fun e1 e2 he => by
+      dsimp only
+      rw [Val6.eval_congr v1 (fun y hy => he y (h1 y hy)),
+          Val6.eval_congr v2 (fun y hy => he y (h2 y hy))]) env
+
+def andTree (v1 v2 : Val6) (vs : List Nat) : TTree :=
+  TTree.ofFun vs (fun e => v1.eval e && v2.eval e)
+
+theorem eval_andTree (v1 v2 : Val6) (vs : List Nat)
+    (h1 : ∀ x ∈ v1.vars, x ∈ vs) (h2 : ∀ x ∈ v2.vars, x ∈ vs) (env : Nat → Bool) :
+    (andTree v1 v2 vs).eval env vs = (v1.eval env && v2.eval env) :=
+  TTree.eval_ofFun vs (fun e => v1.eval e && v2.eval e)
+    (fun e1 e2 he => by
+      dsimp only
+      rw [Val6.eval_congr v1 (fun y hy => he y (h1 y hy)),
+          Val6.eval_congr v2 (fun y hy => he y (h2 y hy))]) env
+
+abbrev SymEnv := List (Wire × Val6)
+
+def envLookup : SymEnv → Wire → Option Val6
+  | [],            _ => none
+  | (w, v) :: rest, q => if q == w then some v else envLookup rest q
+
+def envSet : SymEnv → Wire → Val6 → SymEnv
+  | [],            q, v => [(q, v)]
+  | (w, u) :: rest, q, v => if q == w then (q, v) :: rest else (w, u) :: envSet rest q v
+
+theorem envLookup_set_self (e : SymEnv) (q : Wire) (v : Val6) :
+    envLookup (envSet e q v) q = some v := by
+  induction e with
+  | nil => simp [envSet, envLookup]
+  | cons p rest ih =>
+    rcases p with ⟨w, u⟩
+    simp only [envSet]
+    by_cases h : (q == w) = true
+    · simp [h, envLookup]
+    · simp [h, envLookup, ih]
+
+theorem envLookup_set_ne (e : SymEnv) {q r : Wire} (v : Val6) (hne : r ≠ q) :
+    envLookup (envSet e q v) r = envLookup e r := by
+  have hbeq : (r == q) = false := beq_false_of_ne hne
+  induction e with
+  | nil => simp [envSet, envLookup, hbeq]
+  | cons p rest ih =>
+    rcases p with ⟨w, u⟩
+    simp only [envSet]
+    by_cases h : (q == w) = true
+    · have hqw : q = w := beq_iff_eq.mp h
+      subst hqw
+      simp [envLookup, hbeq]
+    · simp only [h, Bool.false_eq_true, ↓reduceIte, envLookup]
+      by_cases hrw : (r == w) = true
+      · simp [hrw]
+      · simp [hrw, ih]
+
+def AllTracked (trk : Wire → Bool) (e : SymEnv) : Prop :=
+  ∀ w v, envLookup e w = some v → trk w = true
+
+theorem allTracked_set {trk : Wire → Bool} {e : SymEnv} {q : Wire} {v : Val6}
+    (he : AllTracked trk e) (hq : trk q = true) : AllTracked trk (envSet e q v) := by
+  intro w u hlu
+  by_cases hwq : w = q
+  · subst hwq; exact hq
+  · rw [envLookup_set_ne e v hwq] at hlu
+    exact he w u hlu
+
+def EnvValid (trk : Wire → Bool) (nextId : Nat) (den : Nat → Bool) (e : SymEnv) (b : BasisState) : Prop :=
+  AllTracked trk e ∧
+  ∀ w v, envLookup e w = some v → (∀ y ∈ v.vars, y < nextId) ∧ v.eval den = b w
+
+theorem envValid_write_untracked {trk : Wire → Bool} {nextId : Nat} {den : Nat → Bool} {e : SymEnv}
+    {b : BasisState} {q : Wire} (hv : EnvValid trk nextId den e b) (hq : trk q = false) (val : Bool) :
+    EnvValid trk nextId den e (writeBit b q val) := by
+  refine ⟨hv.1, fun w v hlu => ?_⟩
+  have hwq : w ≠ q := fun he => by subst he; rw [hv.1 w v hlu] at hq; contradiction
+  obtain ⟨hbd, hev⟩ := hv.2 w v hlu
+  exact ⟨hbd, hev.trans (wb_ne val hwq).symm⟩
+
+theorem envValid_set_write {trk : Wire → Bool} {nextId : Nat} {den : Nat → Bool} {e : SymEnv}
+    {b : BasisState} {q : Wire} {v : Val6} {val : Bool}
+    (hv : EnvValid trk nextId den e b) (hq : trk q = true)
+    (hvars : ∀ y ∈ v.vars, y < nextId) (heval : v.eval den = val) :
+    EnvValid trk nextId den (envSet e q v) (writeBit b q val) := by
+  refine ⟨allTracked_set hv.1 hq, fun w u hlu => ?_⟩
+  by_cases hwq : w = q
+  · subst hwq
+    rw [envLookup_set_self] at hlu
+    injection hlu with hlu; subst hlu
+    exact ⟨hvars, heval.trans (wb_self b w val).symm⟩
+  · rw [envLookup_set_ne e v hwq] at hlu
+    obtain ⟨hbd, hev⟩ := hv.2 w u hlu
+    exact ⟨hbd, hev.trans (wb_ne val hwq).symm⟩
+
+theorem envValid_mint_write {trk : Wire → Bool} {nextId : Nat} {den : Nat → Bool} {e : SymEnv}
+    {b : BasisState} {q : Wire} (hv : EnvValid trk nextId den e b) (hq : trk q = true) (val : Bool) :
+    ∃ den' : Nat → Bool,
+      (∀ y < nextId, den' y = den y) ∧
+      den' nextId = val ∧
+      EnvValid trk (nextId + 1) den' (envSet e q (Val6.fresh nextId)) (writeBit b q val) := by
+  let den' : Nat → Bool := fun y => if y = nextId then val else den y
+  have hpres : ∀ y < nextId, den' y = den y := fun y hy => by
+    have hne : y ≠ nextId := Nat.ne_of_lt hy
+    simp [den', hne]
+  have hself : den' nextId = val := by simp [den']
+  refine ⟨den', hpres, hself, allTracked_set hv.1 hq, fun w u hlu => ?_⟩
+  by_cases hwq : w = q
+  · subst hwq
+    rw [envLookup_set_self] at hlu
+    injection hlu with hlu; subst hlu
+    refine ⟨fun y hy => by simp [Val6.fresh] at hy; omega, ?_⟩
+    rw [Val6.eval_fresh, hself, wb_self]
+  · rw [envLookup_set_ne e _ hwq] at hlu
+    obtain ⟨hbd, hev⟩ := hv.2 w u hlu
+    refine ⟨fun y hy => Nat.lt_succ_of_lt (hbd y hy), ?_⟩
+    rw [Val6.eval_congr u (fun y hy => hpres y (hbd y hy)), hev, wb_ne val hwq]
+
+theorem envValid_mint_set {trk : Wire → Bool} {nextId : Nat} {den : Nat → Bool} {e : SymEnv}
+    {b : BasisState} {q : Wire} (hv : EnvValid trk nextId den e b) (hq : trk q = true) :
+    ∃ den' : Nat → Bool,
+      (∀ y < nextId, den' y = den y) ∧
+      den' nextId = b q ∧
+      EnvValid trk (nextId + 1) den' (envSet e q (Val6.fresh nextId)) b := by
+  have hw : writeBit b q (b q) = b := by
+    funext w; by_cases hwq : w = q
+    · subst hwq; exact wb_self b w (b w)
+    · exact wb_ne (b q) hwq
+  obtain ⟨den', hp, hs, hv'⟩ := envValid_mint_write hv hq (b q)
+  rw [hw] at hv'
+  exact ⟨den', hp, hs, hv'⟩
+
+def getOrMint (trk : Wire → Bool) (w : Wire) (e : SymEnv) (nextId : Nat) :
+    Option Val6 × SymEnv × Nat :=
+  if trk w then
+    match envLookup e w with
+    | some v => (some v, e, nextId)
+    | none   =>
+        let v := Val6.fresh nextId
+        (some v, envSet e w v, nextId + 1)
+  else
+    (none, e, nextId)
+
+theorem getOrMint_sound (trk : Wire → Bool) (w : Wire) (e : SymEnv) (nextId : Nat)
+    (den : Nat → Bool) (b : BasisState) (hv : EnvValid trk nextId den e b) :
+    let r := getOrMint trk w e nextId
+    ∃ den' : Nat → Bool,
+      (∀ y < nextId, den' y = den y) ∧
+      nextId ≤ r.2.2 ∧
+      EnvValid trk r.2.2 den' r.2.1 b ∧
+      (∀ v, r.1 = some v → (∀ y ∈ v.vars, y < r.2.2) ∧ v.eval den' = b w) := by
+  dsimp only [getOrMint]
+  by_cases htw : trk w = true
+  · rw [if_pos htw]
+    cases hlu : envLookup e w with
+    | some v =>
+      dsimp only
+      obtain ⟨hbd, hev⟩ := hv.2 w v hlu
+      exact ⟨den, fun _ _ => rfl, Nat.le_refl _, hv, fun u hu => by injection hu with hu; subst hu; exact ⟨hbd, hev⟩⟩
+    | none =>
+      dsimp only
+      obtain ⟨den', hpres, hself, hv'⟩ := envValid_mint_set hv htw
+      refine ⟨den', hpres, Nat.le_succ _, hv', fun u hu => ?_⟩
+      injection hu with hu; subst hu
+      exact ⟨fun y hy => by simp [Val6.fresh] at hy; omega, (Val6.eval_fresh den' nextId).trans hself⟩
+  · rw [if_neg htw]; dsimp only
+    exact ⟨den, fun _ _ => rfl, Nat.le_refl _, hv, fun _ hu => nomatch hu⟩
+
+def tryCutCCX (a b t : Wire) (ova ovb : Option Val6) :
+    Option (Program × Nat × Nat × Option Val6) :=
+  if a != t && b != t then
+    match ova, ovb with
+    | some va, some vb =>
+        if va.tree.isConst false then some ([], 1, 0, some (Val6.const false))
+        else if vb.tree.isConst false then some ([], 1, 0, some (Val6.const false))
+        else if va.tree.isConst true then some ([.CX b t], 0, 0, some vb)
+        else if vb.tree.isConst true then some ([.CX a t], 0, 0, some va)
+        else
+          match mergeVars va.vars vb.vars with
+          | some vs =>
+              let tAnd := andTree va vb vs
+              let vProd := (Val6.mk vs tAnd).canon
+              if tAnd.isConst false then some ([], 1, 0, some (Val6.const false))
+              else if tAnd.isConst true then some ([.X t], 0, 0, some (Val6.const true))
+              else if tAnd == liftTree va vs then some ([.CX a t], 0, 0, some va)
+              else if tAnd == liftTree vb vs then some ([.CX b t], 0, 0, some vb)
+              else if tAnd == (xorTree va vb vs).not then some ([.X t, .CX a t, .CX b t], 0, 2, some vProd)
+              else none
+          | none => none
+    | some va, none =>
+        if va.tree.isConst false then some ([], 1, 0, some (Val6.const false))
+        else if va.tree.isConst true then some ([.CX b t], 0, 0, none)
+        else none
+    | none, some vb =>
+        if vb.tree.isConst false then some ([], 1, 0, some (Val6.const false))
+        else if vb.tree.isConst true then some ([.CX a t], 0, 0, none)
+        else none
+    | none, none => none
+  else none
+
+def andProdOpt (ova ovb : Option Val6) : Option Val6 :=
+  match ova, ovb with
+  | some va, some vb =>
+      match mergeVars va.vars vb.vars with
+      | some vs => some (Val6.mk vs (andTree va vb vs)).canon
+      | none    => none
+  | _, _ => none
+
+private theorem ccx_eq_nil (a b t : Wire) (s : State) (m : List Bool)
+    (h0 : (s.basis a && s.basis b) = false) :
+    run [] m s = run [.CCX a b t] m s := by
+  cases s with
+  | mk ph bs =>
+    dsimp only at h0
+    simp only [run]
+    congr 1; funext w
+    by_cases hw : w = t
+    · subst hw; rw [wb_self, h0, Bool.xor_false]
+    · rw [wb_ne _ hw]
+
+private theorem ccx_eq_x (a b t : Wire) (s : State) (m : List Bool)
+    (h1 : (s.basis a && s.basis b) = true) :
+    run [.X t] m s = run [.CCX a b t] m s := by
+  cases s with
+  | mk ph bs =>
+    dsimp only at h1
+    simp only [run]
+    congr 1; funext w
+    by_cases hw : w = t
+    · subst hw; rw [wb_self, wb_self, h1, Bool.xor_true]
+    · rw [wb_ne _ hw, wb_ne _ hw]
+
+private theorem ccx_eq_cx_a (a b t : Wire) (s : State) (m : List Bool)
+    (ha : (s.basis a && s.basis b) = s.basis a) :
+    run [.CX a t] m s = run [.CCX a b t] m s := by
+  cases s with
+  | mk ph bs =>
+    dsimp only at ha
+    simp only [run]
+    congr 1; funext w
+    by_cases hw : w = t
+    · subst hw; rw [wb_self, wb_self, ha]
+    · rw [wb_ne _ hw, wb_ne _ hw]
+
+private theorem ccx_eq_cx_b (a b t : Wire) (s : State) (m : List Bool)
+    (hb : (s.basis a && s.basis b) = s.basis b) :
+    run [.CX b t] m s = run [.CCX a b t] m s := by
+  cases s with
+  | mk ph bs =>
+    dsimp only at hb
+    simp only [run]
+    congr 1; funext w
+    by_cases hw : w = t
+    · subst hw; rw [wb_self, wb_self, hb]
+    · rw [wb_ne _ hw, wb_ne _ hw]
+
+private theorem ccx_eq_xnor (a b t : Wire) (hat : a ≠ t) (hbt : b ≠ t) (s : State) (m : List Bool)
+    (hx : (s.basis a && s.basis b) = !(s.basis a ^^ s.basis b)) :
+    run [.X t, .CX a t, .CX b t] m s = run [.CCX a b t] m s := by
+  cases s with
+  | mk ph bs =>
+    dsimp only at hx
+    simp only [run]
+    congr 1; funext w
+    by_cases hw : w = t
+    · subst hw
+      rw [wb_self, wb_self, wb_self, wb_ne _ hat, wb_ne _ hbt, wb_ne _ hbt, wb_self, hx]
+      cases bs w <;> cases bs a <;> cases bs b <;> rfl
+    · rw [wb_ne _ hw, wb_ne _ hw, wb_ne _ hw, wb_ne _ hw]
+
+theorem tryCutCCX_static (a b t : Wire) (ova ovb : Option Val6)
+    {rep : Program} {zc es : Nat} {oprod : Option Val6}
+    (hcut : tryCutCCX a b t ova ovb = some (rep, zc, es, oprod)) :
+    toffoliCount rep = 0 ∧
+    measurementCount rep = 0 ∧
+    Challenge.gateSlots rep + zc = 1 + es ∧
+    wires rep ⊆ wires [.CCX a b t] ∧
+    (GatePhysical [.CCX a b t] → GatePhysical rep) := by
+  simp only [tryCutCCX] at hcut
+  by_cases hne : (a != t && b != t) = true
+  · rw [if_pos hne] at hcut
+    simp only [Bool.and_eq_true, bne_iff_ne] at hne
+    obtain ⟨hat, hbt⟩ := hne
+    have hgp_nil : GatePhysical [.CCX a b t] → GatePhysical [] := fun _ => gp_nil
+    have hgp_x : GatePhysical [.CCX a b t] → GatePhysical [.X t] := fun _ => gp_x t
+    have hgp_cxa : GatePhysical [.CCX a b t] → GatePhysical [.CX a t] := fun _ => gp_cx hat
+    have hgp_cxb : GatePhysical [.CCX a b t] → GatePhysical [.CX b t] := fun _ => gp_cx hbt
+    have hgp_xnor : GatePhysical [.CCX a b t] → GatePhysical [.X t, .CX a t, .CX b t] :=
+      fun _ => gp_xnor hat hbt
+    have hw_nil : wires [] ⊆ wires [.CCX a b t] := fun _ h => nomatch h
+    have hw_x : wires [.X t] ⊆ wires [.CCX a b t] := by
+      intro w hw; simp [wires, Instr.wires] at hw ⊢; tauto
+    have hw_cxa : wires [.CX a t] ⊆ wires [.CCX a b t] := by
+      intro w hw; simp [wires, Instr.wires] at hw ⊢; tauto
+    have hw_cxb : wires [.CX b t] ⊆ wires [.CCX a b t] := by
+      intro w hw; simp [wires, Instr.wires] at hw ⊢; tauto
+    have hw_xnor : wires [.X t, .CX a t, .CX b t] ⊆ wires [.CCX a b t] := by
+      intro w hw; simp [wires, Instr.wires] at hw ⊢; tauto
+    cases ova with
+    | some va =>
+      cases ovb with
+      | some vb =>
+        dsimp only at hcut
+        by_cases c1 : va.tree.isConst false = true
+        · rw [if_pos c1] at hcut; injection hcut with hcut
+          rcases Prod.mk.injEq .. |>.mp hcut with ⟨rfl, h2⟩; rcases Prod.mk.injEq .. |>.mp h2 with ⟨rfl, rfl, _⟩
+          exact ⟨rfl, rfl, rfl, hw_nil, hgp_nil⟩
+        · rw [if_neg c1] at hcut
+          by_cases c2 : vb.tree.isConst false = true
+          · rw [if_pos c2] at hcut; injection hcut with hcut
+            rcases Prod.mk.injEq .. |>.mp hcut with ⟨rfl, h2⟩; rcases Prod.mk.injEq .. |>.mp h2 with ⟨rfl, rfl, _⟩
+            exact ⟨rfl, rfl, rfl, hw_nil, hgp_nil⟩
+          · rw [if_neg c2] at hcut
+            by_cases c3 : va.tree.isConst true = true
+            · rw [if_pos c3] at hcut; injection hcut with hcut
+              rcases Prod.mk.injEq .. |>.mp hcut with ⟨rfl, h2⟩; rcases Prod.mk.injEq .. |>.mp h2 with ⟨rfl, rfl, _⟩
+              exact ⟨rfl, rfl, rfl, hw_cxb, hgp_cxb⟩
+            · rw [if_neg c3] at hcut
+              by_cases c4 : vb.tree.isConst true = true
+              · rw [if_pos c4] at hcut; injection hcut with hcut
+                rcases Prod.mk.injEq .. |>.mp hcut with ⟨rfl, h2⟩; rcases Prod.mk.injEq .. |>.mp h2 with ⟨rfl, rfl, _⟩
+                exact ⟨rfl, rfl, rfl, hw_cxa, hgp_cxa⟩
+              · rw [if_neg c4] at hcut
+                cases hm : mergeVars va.vars vb.vars with
+                | none => rw [hm] at hcut; contradiction
+                | some vs =>
+                  rw [hm] at hcut; dsimp only at hcut
+                  by_cases m1 : (andTree va vb vs).isConst false = true
+                  · rw [if_pos m1] at hcut; injection hcut with hcut
+                    rcases Prod.mk.injEq .. |>.mp hcut with ⟨rfl, h2⟩; rcases Prod.mk.injEq .. |>.mp h2 with ⟨rfl, rfl, _⟩
+                    exact ⟨rfl, rfl, rfl, hw_nil, hgp_nil⟩
+                  · rw [if_neg m1] at hcut
+                    by_cases m2 : (andTree va vb vs).isConst true = true
+                    · rw [if_pos m2] at hcut; injection hcut with hcut
+                      rcases Prod.mk.injEq .. |>.mp hcut with ⟨rfl, h2⟩; rcases Prod.mk.injEq .. |>.mp h2 with ⟨rfl, rfl, _⟩
+                      exact ⟨rfl, rfl, rfl, hw_x, hgp_x⟩
+                    · rw [if_neg m2] at hcut
+                      by_cases m3 : (andTree va vb vs == liftTree va vs) = true
+                      · rw [if_pos m3] at hcut; injection hcut with hcut
+                        rcases Prod.mk.injEq .. |>.mp hcut with ⟨rfl, h2⟩; rcases Prod.mk.injEq .. |>.mp h2 with ⟨rfl, rfl, _⟩
+                        exact ⟨rfl, rfl, rfl, hw_cxa, hgp_cxa⟩
+                      · rw [if_neg m3] at hcut
+                        by_cases m4 : (andTree va vb vs == liftTree vb vs) = true
+                        · rw [if_pos m4] at hcut; injection hcut with hcut
+                          rcases Prod.mk.injEq .. |>.mp hcut with ⟨rfl, h2⟩; rcases Prod.mk.injEq .. |>.mp h2 with ⟨rfl, rfl, _⟩
+                          exact ⟨rfl, rfl, rfl, hw_cxb, hgp_cxb⟩
+                        · rw [if_neg m4] at hcut
+                          by_cases m5 : (andTree va vb vs == (xorTree va vb vs).not) = true
+                          · rw [if_pos m5] at hcut; injection hcut with hcut
+                            rcases Prod.mk.injEq .. |>.mp hcut with ⟨rfl, h2⟩; rcases Prod.mk.injEq .. |>.mp h2 with ⟨rfl, rfl, _⟩
+                            exact ⟨rfl, rfl, rfl, hw_xnor, hgp_xnor⟩
+                          · rw [if_neg m5] at hcut; contradiction
+      | none =>
+        dsimp only at hcut
+        by_cases c1 : va.tree.isConst false = true
+        · rw [if_pos c1] at hcut; injection hcut with hcut
+          rcases Prod.mk.injEq .. |>.mp hcut with ⟨rfl, h2⟩; rcases Prod.mk.injEq .. |>.mp h2 with ⟨rfl, rfl, _⟩
+          exact ⟨rfl, rfl, rfl, hw_nil, hgp_nil⟩
+        · rw [if_neg c1] at hcut
+          by_cases c2 : va.tree.isConst true = true
+          · rw [if_pos c2] at hcut; injection hcut with hcut
+            rcases Prod.mk.injEq .. |>.mp hcut with ⟨rfl, h2⟩; rcases Prod.mk.injEq .. |>.mp h2 with ⟨rfl, rfl, _⟩
+            exact ⟨rfl, rfl, rfl, hw_cxb, hgp_cxb⟩
+          · rw [if_neg c2] at hcut; contradiction
+    | none =>
+      cases ovb with
+      | some vb =>
+        dsimp only at hcut
+        by_cases c1 : vb.tree.isConst false = true
+        · rw [if_pos c1] at hcut; injection hcut with hcut
+          rcases Prod.mk.injEq .. |>.mp hcut with ⟨rfl, h2⟩; rcases Prod.mk.injEq .. |>.mp h2 with ⟨rfl, rfl, _⟩
+          exact ⟨rfl, rfl, rfl, hw_nil, hgp_nil⟩
+        · rw [if_neg c1] at hcut
+          by_cases c2 : vb.tree.isConst true = true
+          · rw [if_pos c2] at hcut; injection hcut with hcut
+            rcases Prod.mk.injEq .. |>.mp hcut with ⟨rfl, h2⟩; rcases Prod.mk.injEq .. |>.mp h2 with ⟨rfl, rfl, _⟩
+            exact ⟨rfl, rfl, rfl, hw_cxa, hgp_cxa⟩
+          · rw [if_neg c2] at hcut; contradiction
+      | none => dsimp only at hcut; contradiction
+  · rw [if_neg hne] at hcut; contradiction
+
+theorem tryCutCCX_sound (a b t : Wire) (ova ovb : Option Val6)
+    (n : Nat) (den : Nat → Bool) (s : State)
+    (hva : ∀ va, ova = some va → (∀ y ∈ va.vars, y < n) ∧ va.eval den = s.basis a)
+    (hvb : ∀ vb, ovb = some vb → (∀ y ∈ vb.vars, y < n) ∧ vb.eval den = s.basis b)
+    {rep : Program} {zc es : Nat} {oprod : Option Val6}
+    (hcut : tryCutCCX a b t ova ovb = some (rep, zc, es, oprod)) :
+    (∀ m, run rep m s = run [.CCX a b t] m s) ∧
+    (∀ vp, oprod = some vp → (∀ y ∈ vp.vars, y < n) ∧ vp.eval den = (s.basis a && s.basis b)) := by
+  simp only [tryCutCCX] at hcut
+  by_cases hne : (a != t && b != t) = true
+  · rw [if_pos hne] at hcut
+    simp only [Bool.and_eq_true, bne_iff_ne] at hne
+    obtain ⟨hat, hbt⟩ := hne
+    cases ova with
+    | some va =>
+      obtain ⟨hva_bd, hva_ev⟩ := hva va rfl
+      cases ovb with
+      | some vb =>
+        obtain ⟨hvb_bd, hvb_ev⟩ := hvb vb rfl
+        dsimp only at hcut
+        by_cases c1 : va.tree.isConst false = true
+        · rw [if_pos c1] at hcut; injection hcut with hcut
+          rcases Prod.mk.injEq .. |>.mp hcut with ⟨rfl, h2⟩; rcases Prod.mk.injEq .. |>.mp h2 with ⟨rfl, rfl, rfl⟩
+          have ha0 : s.basis a = false := hva_ev.symm.trans (TTree.isConst_sound den va.vars va.tree false c1)
+          have hp0 : (s.basis a && s.basis b) = false := by rw [ha0]; rfl
+          refine ⟨fun m => ccx_eq_nil a b t s m hp0, fun vp hvp => ?_⟩
+          injection hvp with hvp; subst hvp; exact ⟨(fun _ h => nomatch h), hp0.symm⟩
+        · rw [if_neg c1] at hcut
+          by_cases c2 : vb.tree.isConst false = true
+          · rw [if_pos c2] at hcut; injection hcut with hcut
+            rcases Prod.mk.injEq .. |>.mp hcut with ⟨rfl, h2⟩; rcases Prod.mk.injEq .. |>.mp h2 with ⟨rfl, rfl, rfl⟩
+            have hb0 : s.basis b = false := hvb_ev.symm.trans (TTree.isConst_sound den vb.vars vb.tree false c2)
+            have hp0 : (s.basis a && s.basis b) = false := by rw [hb0, Bool.and_false]
+            refine ⟨fun m => ccx_eq_nil a b t s m hp0, fun vp hvp => ?_⟩
+            injection hvp with hvp; subst hvp; exact ⟨(fun _ h => nomatch h), hp0.symm⟩
+          · rw [if_neg c2] at hcut
+            by_cases c3 : va.tree.isConst true = true
+            · rw [if_pos c3] at hcut; injection hcut with hcut
+              rcases Prod.mk.injEq .. |>.mp hcut with ⟨rfl, h2⟩; rcases Prod.mk.injEq .. |>.mp h2 with ⟨rfl, rfl, rfl⟩
+              have ha1 : s.basis a = true := hva_ev.symm.trans (TTree.isConst_sound den va.vars va.tree true c3)
+              have hpb : (s.basis a && s.basis b) = s.basis b := by rw [ha1, Bool.true_and]
+              refine ⟨fun m => ccx_eq_cx_b a b t s m hpb, fun vp hvp => ?_⟩
+              injection hvp with hvp; subst hvp; exact ⟨hvb_bd, hvb_ev.trans hpb.symm⟩
+            · rw [if_neg c3] at hcut
+              by_cases c4 : vb.tree.isConst true = true
+              · rw [if_pos c4] at hcut; injection hcut with hcut
+                rcases Prod.mk.injEq .. |>.mp hcut with ⟨rfl, h2⟩; rcases Prod.mk.injEq .. |>.mp h2 with ⟨rfl, rfl, rfl⟩
+                have hb1 : s.basis b = true := hvb_ev.symm.trans (TTree.isConst_sound den vb.vars vb.tree true c4)
+                have hpa : (s.basis a && s.basis b) = s.basis a := by rw [hb1, Bool.and_true]
+                refine ⟨fun m => ccx_eq_cx_a a b t s m hpa, fun vp hvp => ?_⟩
+                injection hvp with hvp; subst hvp; exact ⟨hva_bd, hva_ev.trans hpa.symm⟩
+              · rw [if_neg c4] at hcut
+                cases hm : mergeVars va.vars vb.vars with
+                | none => rw [hm] at hcut; contradiction
+                | some vs =>
+                  rw [hm] at hcut; dsimp only at hcut
+                  obtain ⟨hsubA, hsubB⟩ := mergeVars_sub hm
+                  have hvs_bd : ∀ y ∈ vs, y < n := mergeVars_bound hm hva_bd hvb_bd
+                  have hand_ev : (andTree va vb vs).eval den vs = (s.basis a && s.basis b) := by
+                    rw [eval_andTree va vb vs hsubA hsubB den, hva_ev, hvb_ev]
+                  by_cases m1 : (andTree va vb vs).isConst false = true
+                  · rw [if_pos m1] at hcut; injection hcut with hcut
+                    rcases Prod.mk.injEq .. |>.mp hcut with ⟨rfl, h2⟩; rcases Prod.mk.injEq .. |>.mp h2 with ⟨rfl, rfl, rfl⟩
+                    have hp0 : (s.basis a && s.basis b) = false :=
+                      hand_ev.symm.trans (TTree.isConst_sound den vs _ false m1)
+                    refine ⟨fun m => ccx_eq_nil a b t s m hp0, fun vp hvp => ?_⟩
+                    injection hvp with hvp; subst hvp; exact ⟨(fun _ h => nomatch h), hp0.symm⟩
+                  · rw [if_neg m1] at hcut
+                    by_cases m2 : (andTree va vb vs).isConst true = true
+                    · rw [if_pos m2] at hcut; injection hcut with hcut
+                      rcases Prod.mk.injEq .. |>.mp hcut with ⟨rfl, h2⟩; rcases Prod.mk.injEq .. |>.mp h2 with ⟨rfl, rfl, rfl⟩
+                      have hp1 : (s.basis a && s.basis b) = true :=
+                        hand_ev.symm.trans (TTree.isConst_sound den vs _ true m2)
+                      refine ⟨fun m => ccx_eq_x a b t s m hp1, fun vp hvp => ?_⟩
+                      injection hvp with hvp; subst hvp; exact ⟨(fun _ h => nomatch h), hp1.symm⟩
+                    · rw [if_neg m2] at hcut
+                      by_cases m3 : (andTree va vb vs == liftTree va vs) = true
+                      · rw [if_pos m3] at hcut; injection hcut with hcut
+                        rcases Prod.mk.injEq .. |>.mp hcut with ⟨rfl, h2⟩; rcases Prod.mk.injEq .. |>.mp h2 with ⟨rfl, rfl, rfl⟩
+                        have hteq : andTree va vb vs = liftTree va vs := beq_iff_eq.mp m3
+                        have hpa : (s.basis a && s.basis b) = s.basis a := by
+                          rw [← hand_ev, hteq, eval_liftTree va vs hsubA den, hva_ev]
+                        refine ⟨fun m => ccx_eq_cx_a a b t s m hpa, fun vp hvp => ?_⟩
+                        injection hvp with hvp; subst hvp; exact ⟨hva_bd, hva_ev.trans hpa.symm⟩
+                      · rw [if_neg m3] at hcut
+                        by_cases m4 : (andTree va vb vs == liftTree vb vs) = true
+                        · rw [if_pos m4] at hcut; injection hcut with hcut
+                          rcases Prod.mk.injEq .. |>.mp hcut with ⟨rfl, h2⟩; rcases Prod.mk.injEq .. |>.mp h2 with ⟨rfl, rfl, rfl⟩
+                          have hteq : andTree va vb vs = liftTree vb vs := beq_iff_eq.mp m4
+                          have hpb : (s.basis a && s.basis b) = s.basis b := by
+                            rw [← hand_ev, hteq, eval_liftTree vb vs hsubB den, hvb_ev]
+                          refine ⟨fun m => ccx_eq_cx_b a b t s m hpb, fun vp hvp => ?_⟩
+                          injection hvp with hvp; subst hvp; exact ⟨hvb_bd, hvb_ev.trans hpb.symm⟩
+                        · rw [if_neg m4] at hcut
+                          by_cases m5 : (andTree va vb vs == (xorTree va vb vs).not) = true
+                          · rw [if_pos m5] at hcut; injection hcut with hcut
+                            rcases Prod.mk.injEq .. |>.mp hcut with ⟨rfl, h2⟩; rcases Prod.mk.injEq .. |>.mp h2 with ⟨rfl, rfl, rfl⟩
+                            have hteq : andTree va vb vs = (xorTree va vb vs).not := beq_iff_eq.mp m5
+                            have hpx : (s.basis a && s.basis b) = !(s.basis a ^^ s.basis b) := by
+                              rw [← hand_ev, hteq, TTree.eval_not, eval_xorTree va vb vs hsubA hsubB den, hva_ev, hvb_ev]
+                            refine ⟨fun m => ccx_eq_xnor a b t hat hbt s m hpx, fun vp hvp => ?_⟩
+                            injection hvp with hvp; subst hvp
+                            obtain ⟨hcev, hcsub⟩ := Val6.eval_canon den (Val6.mk vs (andTree va vb vs))
+                            exact ⟨fun y hy => hvs_bd y (hcsub y hy), hcev.trans hand_ev⟩
+                          · rw [if_neg m5] at hcut; contradiction
+      | none =>
+        dsimp only at hcut
+        by_cases c1 : va.tree.isConst false = true
+        · rw [if_pos c1] at hcut; injection hcut with hcut
+          rcases Prod.mk.injEq .. |>.mp hcut with ⟨rfl, h2⟩; rcases Prod.mk.injEq .. |>.mp h2 with ⟨rfl, rfl, rfl⟩
+          have ha0 : s.basis a = false := hva_ev.symm.trans (TTree.isConst_sound den va.vars va.tree false c1)
+          have hp0 : (s.basis a && s.basis b) = false := by rw [ha0]; rfl
+          refine ⟨fun m => ccx_eq_nil a b t s m hp0, fun vp hvp => ?_⟩
+          injection hvp with hvp; subst hvp; exact ⟨(fun _ h => nomatch h), hp0.symm⟩
+        · rw [if_neg c1] at hcut
+          by_cases c2 : va.tree.isConst true = true
+          · rw [if_pos c2] at hcut; injection hcut with hcut
+            rcases Prod.mk.injEq .. |>.mp hcut with ⟨rfl, h2⟩; rcases Prod.mk.injEq .. |>.mp h2 with ⟨rfl, rfl, rfl⟩
+            have ha1 : s.basis a = true := hva_ev.symm.trans (TTree.isConst_sound den va.vars va.tree true c2)
+            have hpb : (s.basis a && s.basis b) = s.basis b := by rw [ha1, Bool.true_and]
+            exact ⟨fun m => ccx_eq_cx_b a b t s m hpb, fun _ h => nomatch h⟩
+          · rw [if_neg c2] at hcut; contradiction
+    | none =>
+      cases ovb with
+      | some vb =>
+        obtain ⟨hvb_bd, hvb_ev⟩ := hvb vb rfl
+        dsimp only at hcut
+        by_cases c1 : vb.tree.isConst false = true
+        · rw [if_pos c1] at hcut; injection hcut with hcut
+          rcases Prod.mk.injEq .. |>.mp hcut with ⟨rfl, h2⟩; rcases Prod.mk.injEq .. |>.mp h2 with ⟨rfl, rfl, rfl⟩
+          have hb0 : s.basis b = false := hvb_ev.symm.trans (TTree.isConst_sound den vb.vars vb.tree false c1)
+          have hp0 : (s.basis a && s.basis b) = false := by rw [hb0, Bool.and_false]
+          refine ⟨fun m => ccx_eq_nil a b t s m hp0, fun vp hvp => ?_⟩
+          injection hvp with hvp; subst hvp; exact ⟨(fun _ h => nomatch h), hp0.symm⟩
+        · rw [if_neg c1] at hcut
+          by_cases c2 : vb.tree.isConst true = true
+          · rw [if_pos c2] at hcut; injection hcut with hcut
+            rcases Prod.mk.injEq .. |>.mp hcut with ⟨rfl, h2⟩; rcases Prod.mk.injEq .. |>.mp h2 with ⟨rfl, rfl, rfl⟩
+            have hb1 : s.basis b = true := hvb_ev.symm.trans (TTree.isConst_sound den vb.vars vb.tree true c2)
+            have hpa : (s.basis a && s.basis b) = s.basis a := by rw [hb1, Bool.and_true]
+            exact ⟨fun m => ccx_eq_cx_a a b t s m hpa, fun _ h => nomatch h⟩
+          · rw [if_neg c2] at hcut; contradiction
+      | none => dsimp only at hcut; contradiction
+  · rw [if_neg hne] at hcut; contradiction
+
+theorem andProdOpt_sound (ova ovb : Option Val6) (n : Nat) (den : Nat → Bool) (ba bb : Bool)
+    (hva : ∀ va, ova = some va → (∀ y ∈ va.vars, y < n) ∧ va.eval den = ba)
+    (hvb : ∀ vb, ovb = some vb → (∀ y ∈ vb.vars, y < n) ∧ vb.eval den = bb) :
+    ∀ vp, andProdOpt ova ovb = some vp → (∀ y ∈ vp.vars, y < n) ∧ vp.eval den = (ba && bb) := by
+  intro vp hvp
+  cases ova with
+  | none => simp [andProdOpt] at hvp
+  | some va =>
+    cases ovb with
+    | none => simp [andProdOpt] at hvp
+    | some vb =>
+      dsimp only [andProdOpt] at hvp
+      cases hm : mergeVars va.vars vb.vars with
+      | none => rw [hm] at hvp; contradiction
+      | some vs =>
+        rw [hm] at hvp; injection hvp with hvp; subst hvp
+        obtain ⟨hbdA, hevA⟩ := hva va rfl
+        obtain ⟨hbdB, hevB⟩ := hvb vb rfl
+        obtain ⟨hsubA, hsubB⟩ := mergeVars_sub hm
+        have hvs_bd := mergeVars_bound hm hbdA hbdB
+        obtain ⟨hcev, hcsub⟩ := Val6.eval_canon den (Val6.mk vs (andTree va vb vs))
+        refine ⟨fun y hy => hvs_bd y (hcsub y hy), ?_⟩
+        rw [hcev]; change (andTree va vb vs).eval den vs = _
+        rw [eval_andTree va vb vs hsubA hsubB den, hevA, hevB]
+
+def updateXorTarget (trk : Wire → Bool) (t : Wire) (oprod : Option Val6) (e : SymEnv) (nextId : Nat) :
+    SymEnv × Nat :=
+  if trk t then
+    match oprod with
+    | some vp =>
+        let (ovt, e1, n1) := getOrMint trk t e nextId
+        match ovt with
+        | some vt =>
+            match mergeVars vt.vars vp.vars with
+            | some vs => (envSet e1 t (Val6.mk vs (xorTree vt vp vs)).canon, n1)
+            | none    => (envSet e1 t (Val6.fresh n1), n1 + 1)
+        | none => (envSet e1 t (Val6.fresh n1), n1 + 1)
+    | none => (envSet e t (Val6.fresh nextId), nextId + 1)
+  else (e, nextId)
+
+theorem updateXorTarget_sound (trk : Wire → Bool) (t : Wire) (oprod : Option Val6)
+    (e : SymEnv) (n : Nat) (den : Nat → Bool) (b : BasisState) (delta : Bool)
+    (hv : EnvValid trk n den e b)
+    (hp : ∀ vp, oprod = some vp → (∀ y ∈ vp.vars, y < n) ∧ vp.eval den = delta) :
+    ∃ den' : Nat → Bool,
+      EnvValid trk (updateXorTarget trk t oprod e n).2 den' (updateXorTarget trk t oprod e n).1
+        (writeBit b t (b t ^^ delta)) := by
+  dsimp only [updateXorTarget]
+  by_cases htt : trk t = true
+  · rw [if_pos htt]
+    cases oprod with
+    | none =>
+      dsimp only
+      obtain ⟨den', _, _, hv'⟩ := envValid_mint_write hv htt (b t ^^ delta)
+      exact ⟨den', hv'⟩
+    | some vp =>
+      dsimp only
+      obtain ⟨hvp_bd, hvp_ev⟩ := hp vp rfl
+      obtain ⟨den1, hpres1, hle1, hv1, hvt1⟩ := getOrMint_sound trk t e n den b hv
+      have hvp_bd1 : ∀ y ∈ vp.vars, y < (getOrMint trk t e n).2.2 := fun y hy => Nat.lt_of_lt_of_le (hvp_bd y hy) hle1
+      have hvp_ev1 : vp.eval den1 = delta :=
+        (Val6.eval_congr vp (fun y hy => hpres1 y (hvp_bd y hy))).trans hvp_ev
+      rcases hgm : getOrMint trk t e n with ⟨ovt, e1, n1⟩
+      rw [hgm] at hv1 hvt1 hvp_bd1
+      dsimp only at hv1 hvt1 hvp_bd1 ⊢
+      cases ovt with
+      | none =>
+        dsimp only
+        obtain ⟨den', _, _, hv'⟩ := envValid_mint_write hv1 htt (b t ^^ delta)
+        exact ⟨den', hv'⟩
+      | some vt =>
+        dsimp only
+        obtain ⟨hvt_bd1, hvt_ev1⟩ := hvt1 vt rfl
+        cases hm : mergeVars vt.vars vp.vars with
+        | none =>
+          dsimp only
+          obtain ⟨den', _, _, hv'⟩ := envValid_mint_write hv1 htt (b t ^^ delta)
+          exact ⟨den', hv'⟩
+        | some vs =>
+          dsimp only
+          obtain ⟨hsubT, hsubP⟩ := mergeVars_sub hm
+          have hvs_bd : ∀ y ∈ vs, y < n1 := mergeVars_bound hm hvt_bd1 hvp_bd1
+          obtain ⟨hcev, hcsub⟩ := Val6.eval_canon den1 (Val6.mk vs (xorTree vt vp vs))
+          have hx_ev : (Val6.mk vs (xorTree vt vp vs)).canon.eval den1 = (b t ^^ delta) := by
+            rw [hcev]; change (xorTree vt vp vs).eval den1 vs = _
+            rw [eval_xorTree vt vp vs hsubT hsubP den1, hvt_ev1, hvp_ev1]
+          exact ⟨den1, envValid_set_write hv1 htt (fun y hy => hvs_bd y (hcsub y hy)) hx_ev⟩
+  · rw [if_neg htt]; dsimp only
+    exact ⟨den, envValid_write_untracked hv (Bool.eq_false_iff.mpr htt) (b t ^^ delta)⟩
+
+def optStep (trk : Wire → Bool) (i : Instr) (e : SymEnv) (nextId : Nat) :
+    Program × SymEnv × Nat × Nat × Nat × Nat :=
+  match i with
+  | .X t =>
+      if trk t then
+        let (ovt, e1, n1) := getOrMint trk t e nextId
+        match ovt with
+        | some vt => ([.X t], envSet e1 t vt.not, n1, 0, 0, 0)
+        | none    => ([.X t], envSet e1 t (Val6.fresh n1), n1 + 1, 0, 0, 0)
+      else ([.X t], e, nextId, 0, 0, 0)
+  | .measureX t c0 c1 =>
+      if trk t then ([.measureX t c0 c1], envSet e t (Val6.const false), nextId, 0, 0, 0)
+      else ([.measureX t c0 c1], e, nextId, 0, 0, 0)
+  | .CX a t =>
+      if trk t then
+        let (ova, e1, n1) := getOrMint trk a e nextId
+        let (e2, n2) := updateXorTarget trk t ova e1 n1
+        ([.CX a t], e2, n2, 0, 0, 0)
+      else ([.CX a t], e, nextId, 0, 0, 0)
+  | .CCX a b t =>
+      let (ova, e1, n1) := getOrMint trk a e nextId
+      let (ovb, e2, n2) := getOrMint trk b e1 n1
+      match tryCutCCX a b t ova ovb with
+      | some (rep, zc, es, oprod) =>
+          let (e3, n3) := updateXorTarget trk t oprod e2 n2
+          (rep, e3, n3, 1, zc, es)
+      | none =>
+          let (e3, n3) := updateXorTarget trk t (andProdOpt ova ovb) e2 n2
+          ([.CCX a b t], e3, n3, 0, 0, 0)
+
+theorem optStep_sound (trk : Wire → Bool) (i : Instr) (e : SymEnv) (n : Nat) :
+    let (rep, e', n', dt, dz, de) := optStep trk i e n
+    toffoliCount rep + dt = toffoliCount [i] ∧
+    measurementCount rep = measurementCount [i] ∧
+    Challenge.gateSlots rep + dz = Challenge.gateSlots [i] + de ∧
+    wires rep ⊆ wires [i] ∧
+    (GatePhysical [i] → GatePhysical rep) ∧
+    (∀ den s m, EnvValid trk n den e s.basis →
+      run rep m s = run [i] m s ∧
+      ∃ den', EnvValid trk n' den' e' (run [i] m s).basis) := by
+  cases i with
+  | X t =>
+    dsimp only [optStep]
+    by_cases htt : trk t = true
+    · rw [if_pos htt]
+      rcases hgm : getOrMint trk t e n with ⟨ovt, e1, n1⟩
+      cases ovt with
+      | some vt =>
+        dsimp only
+        refine ⟨rfl, rfl, rfl, Finset.Subset.refl _, id, fun den s m hv => ⟨rfl, ?_⟩⟩
+        obtain ⟨den1, _, _, hv1, hvt1⟩ := getOrMint_sound trk t e n den s.basis hv
+        rw [hgm] at hv1 hvt1; dsimp only at hv1 hvt1
+        obtain ⟨hbd, hev⟩ := hvt1 vt rfl
+        rw [run_x_basis]
+        exact ⟨den1, envValid_set_write hv1 htt hbd ((Val6.eval_not den1 vt).trans (congrArg Bool.not hev))⟩
+      | none =>
+        dsimp only
+        refine ⟨rfl, rfl, rfl, Finset.Subset.refl _, id, fun den s m hv => ⟨rfl, ?_⟩⟩
+        obtain ⟨den1, _, _, hv1, _⟩ := getOrMint_sound trk t e n den s.basis hv
+        rw [hgm] at hv1; dsimp only at hv1
+        rw [run_x_basis]
+        obtain ⟨den', _, _, hv'⟩ := envValid_mint_write hv1 htt (!s.basis t)
+        exact ⟨den', hv'⟩
+    · rw [if_neg htt]; dsimp only
+      refine ⟨rfl, rfl, rfl, Finset.Subset.refl _, id, fun den s m hv => ⟨rfl, ?_⟩⟩
+      rw [run_x_basis]
+      exact ⟨den, envValid_write_untracked hv (Bool.eq_false_iff.mpr htt) (!s.basis t)⟩
+  | measureX t c0 c1 =>
+    dsimp only [optStep]
+    by_cases htt : trk t = true
+    · rw [if_pos htt]; dsimp only
+      refine ⟨rfl, rfl, rfl, Finset.Subset.refl _, id, fun den s m hv => ⟨rfl, ?_⟩⟩
+      have hmb : (run [.measureX t c0 c1] m s).basis = writeBit s.basis t false := by
+        simp [run, measureAndCorrect, correct_basis]
+      rw [hmb]
+      exact ⟨den, envValid_set_write hv htt (fun _ h => nomatch h) rfl⟩
+    · rw [if_neg htt]; dsimp only
+      refine ⟨rfl, rfl, rfl, Finset.Subset.refl _, id, fun den s m hv => ⟨rfl, ?_⟩⟩
+      have hmb : (run [.measureX t c0 c1] m s).basis = writeBit s.basis t false := by
+        simp [run, measureAndCorrect, correct_basis]
+      rw [hmb]
+      exact ⟨den, envValid_write_untracked hv (Bool.eq_false_iff.mpr htt) false⟩
+  | CX a t =>
+    dsimp only [optStep]
+    by_cases htt : trk t = true
+    · rw [if_pos htt]
+      rcases hgm : getOrMint trk a e n with ⟨ova, e1, n1⟩
+      rcases hux : updateXorTarget trk t ova e1 n1 with ⟨e2, n2⟩
+      dsimp only
+      refine ⟨rfl, rfl, rfl, Finset.Subset.refl _, id, fun den s m hv => ⟨rfl, ?_⟩⟩
+      obtain ⟨den1, _, _, hv1, hva1⟩ := getOrMint_sound trk a e n den s.basis hv
+      rw [hgm] at hv1 hva1; dsimp only at hv1 hva1
+      have hux_s := updateXorTarget_sound trk t ova e1 n1 den1 s.basis (s.basis a) hv1 hva1
+      rw [hux] at hux_s; dsimp only at hux_s; rw [run_cx_basis]; exact hux_s
+    · rw [if_neg htt]; dsimp only
+      refine ⟨rfl, rfl, rfl, Finset.Subset.refl _, id, fun den s m hv => ⟨rfl, ?_⟩⟩
+      rw [run_cx_basis]
+      exact ⟨den, envValid_write_untracked hv (Bool.eq_false_iff.mpr htt) (s.basis t ^^ s.basis a)⟩
+  | CCX a b t =>
+    dsimp only [optStep]
+    rcases hgma : getOrMint trk a e n with ⟨ova, e1, n1⟩
+    rcases hgmb : getOrMint trk b e1 n1 with ⟨ovb, e2, n2⟩
+    dsimp only
+    cases hcut : tryCutCCX a b t ova ovb with
+    | some q =>
+      rcases q with ⟨rep, zc, es, oprod⟩
+      dsimp only
+      rcases hux : updateXorTarget trk t oprod e2 n2 with ⟨e3, n3⟩
+      dsimp only
+      obtain ⟨htc, hmc, hgs, hw, hgp⟩ := tryCutCCX_static a b t ova ovb hcut
+      refine ⟨by rw [htc]; rfl, hmc, hgs, hw, hgp, fun den s m hv => ?_⟩
+      obtain ⟨den1, _, _, hv1, hva1⟩ := getOrMint_sound trk a e n den s.basis hv
+      rw [hgma] at hv1 hva1; dsimp only at hv1 hva1
+      obtain ⟨den2, hpres2, hle2, hv2, hvb2⟩ := getOrMint_sound trk b e1 n1 den1 s.basis hv1
+      rw [hgmb] at hle2 hv2 hvb2; dsimp only at hle2 hv2 hvb2
+      have hva2 : ∀ va, ova = some va → (∀ y ∈ va.vars, y < n2) ∧ va.eval den2 = s.basis a := by
+        intro va hva_eq
+        obtain ⟨hbd, hev⟩ := hva1 va hva_eq
+        exact ⟨fun y hy => Nat.lt_of_lt_of_le (hbd y hy) hle2,
+               (Val6.eval_congr va (fun y hy => hpres2 y (hbd y hy))).trans hev⟩
+      obtain ⟨hrun, hprod⟩ := tryCutCCX_sound a b t ova ovb n2 den2 s hva2 hvb2 hcut
+      have hux_s := updateXorTarget_sound trk t oprod e2 n2 den2 s.basis (s.basis a && s.basis b) hv2 hprod
+      rw [hux] at hux_s; dsimp only at hux_s
+      rw [run_ccx_basis]
+      exact ⟨hrun m, hux_s⟩
+    | none =>
+      rcases hux : updateXorTarget trk t (andProdOpt ova ovb) e2 n2 with ⟨e3, n3⟩
+      dsimp only
+      refine ⟨rfl, rfl, rfl, Finset.Subset.refl _, id, fun den s m hv => ⟨rfl, ?_⟩⟩
+      obtain ⟨den1, _, _, hv1, hva1⟩ := getOrMint_sound trk a e n den s.basis hv
+      rw [hgma] at hv1 hva1; dsimp only at hv1 hva1
+      obtain ⟨den2, hpres2, hle2, hv2, hvb2⟩ := getOrMint_sound trk b e1 n1 den1 s.basis hv1
+      rw [hgmb] at hle2 hv2 hvb2; dsimp only at hle2 hv2 hvb2
+      have hva2 : ∀ va, ova = some va → (∀ y ∈ va.vars, y < n2) ∧ va.eval den2 = s.basis a := by
+        intro va hva_eq
+        obtain ⟨hbd, hev⟩ := hva1 va hva_eq
+        exact ⟨fun y hy => Nat.lt_of_lt_of_le (hbd y hy) hle2,
+               (Val6.eval_congr va (fun y hy => hpres2 y (hbd y hy))).trans hev⟩
+      have hprod2 := andProdOpt_sound ova ovb n2 den2 (s.basis a) (s.basis b) hva2 hvb2
+      have hux_s := updateXorTarget_sound trk t (andProdOpt ova ovb) e2 n2 den2 s.basis (s.basis a && s.basis b) hv2 hprod2
+      rw [hux] at hux_s; dsimp only at hux_s
+      rw [run_ccx_basis]
+      exact hux_s
+
+def optFwd (trk : Wire → Bool) : Program → SymEnv → Nat → Program × Nat × Nat × Nat
+  | [],      _, _ => ([], 0, 0, 0)
+  | i :: is, e, n =>
+      let (rep, e', n', dt, dz, de) := optStep trk i e n
+      let (rest, sT, zC, eS) := optFwd trk is e' n'
+      (rep ++ rest, dt + sT, dz + zC, de + eS)
+
+private def forceTree : TTree → Bool
+  | .leaf false => true
+  | .leaf true  => true
+  | .node l r   => forceTree l && forceTree r
+
+private theorem forceTree_true : ∀ t : TTree, forceTree t = true
+  | .leaf false => rfl
+  | .leaf true  => rfl
+  | .node l r   => by simp only [forceTree, forceTree_true l, forceTree_true r]; rfl
+
+private def forceNat : Nat → Bool
+  | 0     => true
+  | _ + 1 => true
+
+private theorem forceNat_true : ∀ k : Nat, forceNat k = true
+  | 0     => rfl
+  | _ + 1 => rfl
+
+private def forceNats : List Nat → Bool
+  | []      => true
+  | x :: xs => forceNat x && forceNats xs
+
+private theorem forceNats_true : ∀ xs : List Nat, forceNats xs = true
+  | []      => rfl
+  | x :: xs => by simp only [forceNats, forceNat_true x, forceNats_true xs]; rfl
+
+private def forceEnv : SymEnv → Bool
+  | []          => true
+  | (w, v) :: es => forceNat w && forceNats v.vars && forceTree v.tree && forceEnv es
+
+private theorem forceEnv_true : ∀ e : SymEnv, forceEnv e = true
+  | []           => rfl
+  | (w, v) :: es => by
+      simp only [forceEnv, forceNat_true w, forceNats_true v.vars, forceTree_true v.tree, forceEnv_true es]
+      rfl
+
+private def forceState (e : SymEnv) (n sT zC eS : Nat) : Bool :=
+  forceEnv e && forceNat n && forceNat sT && forceNat zC && forceNat eS
+
+private theorem forceState_true (e : SymEnv) (n sT zC eS : Nat) :
+    forceState e n sT zC eS = true := by
+  simp only [forceState, forceEnv_true, forceNat_true]; rfl
+
+private def addIfPos (acc d : Nat) : Nat :=
+  match d with
+  | 0 => acc
+  | _ => acc + d
+
+private theorem addIfPos_eq (acc d : Nat) : addIfPos acc d = acc + d := by
+  cases d <;> simp [addIfPos]
+
+private theorem tryCutCCX_none_none (a b t : Wire) : tryCutCCX a b t none none = none := by
+  unfold tryCutCCX
+  split_ifs <;> rfl
+
+def optMeta (trk : Wire → Bool) : Program → SymEnv → Nat → Nat → Nat → Nat → Nat × Nat × Nat
+  | [],      _, _, sT, zC, eS => (sT, zC, eS)
+  | i :: is, e, n, sT, zC, eS =>
+      match i with
+      | .X t =>
+          if trk t then
+            match optStep trk (.X t) e n with
+            | (_, e', n', _, _, _) =>
+                if forceState e' n' sT zC eS then optMeta trk is e' n' sT zC eS else (0, 0, 0)
+          else optMeta trk is e n sT zC eS
+      | .measureX t c0 c1 =>
+          if trk t then
+            match optStep trk (.measureX t c0 c1) e n with
+            | (_, e', n', _, _, _) =>
+                if forceState e' n' sT zC eS then optMeta trk is e' n' sT zC eS else (0, 0, 0)
+          else optMeta trk is e n sT zC eS
+      | .CX a t =>
+          if trk t then
+            match optStep trk (.CX a t) e n with
+            | (_, e', n', _, _, _) =>
+                if forceState e' n' sT zC eS then optMeta trk is e' n' sT zC eS else (0, 0, 0)
+          else optMeta trk is e n sT zC eS
+      | .CCX a b t =>
+          if !trk a && !trk b && !trk t then
+            optMeta trk is e n sT zC eS
+          else
+            match optStep trk (.CCX a b t) e n with
+            | (_, e', n', dt, dz, de) =>
+                let sT' := addIfPos sT dt
+                let zC' := addIfPos zC dz
+                let eS' := addIfPos eS de
+                if forceState e' n' sT' zC' eS' then optMeta trk is e' n' sT' zC' eS' else (0, 0, 0)
+
+def optMetaFull (trk : Wire → Bool) :
+    Program → SymEnv → Nat → Nat → Nat → Nat → SymEnv × Nat × Nat × Nat × Nat
+  | [],      e, n, sT, zC, eS => (e, n, sT, zC, eS)
+  | i :: is, e, n, sT, zC, eS =>
+      match i with
+      | .X t =>
+          if trk t then
+            match optStep trk (.X t) e n with
+            | (_, e', n', _, _, _) =>
+                if forceState e' n' sT zC eS then optMetaFull trk is e' n' sT zC eS else (e', n', 0, 0, 0)
+          else optMetaFull trk is e n sT zC eS
+      | .measureX t c0 c1 =>
+          if trk t then
+            match optStep trk (.measureX t c0 c1) e n with
+            | (_, e', n', _, _, _) =>
+                if forceState e' n' sT zC eS then optMetaFull trk is e' n' sT zC eS else (e', n', 0, 0, 0)
+          else optMetaFull trk is e n sT zC eS
+      | .CX a t =>
+          if trk t then
+            match optStep trk (.CX a t) e n with
+            | (_, e', n', _, _, _) =>
+                if forceState e' n' sT zC eS then optMetaFull trk is e' n' sT zC eS else (e', n', 0, 0, 0)
+          else optMetaFull trk is e n sT zC eS
+      | .CCX a b t =>
+          if !trk a && !trk b && !trk t then
+            optMetaFull trk is e n sT zC eS
+          else
+            match optStep trk (.CCX a b t) e n with
+            | (_, e', n', dt, dz, de) =>
+                let sT' := addIfPos sT dt
+                let zC' := addIfPos zC dz
+                let eS' := addIfPos eS de
+                if forceState e' n' sT' zC' eS' then optMetaFull trk is e' n' sT' zC' eS' else (e', n', 0, 0, 0)
+
+theorem optMetaFull_meta (trk : Wire → Bool) (p : Program) (e : SymEnv) (n sT zC eS : Nat) :
+    (optMetaFull trk p e n sT zC eS).2.2 = optMeta trk p e n sT zC eS := by
+  induction p generalizing e n sT zC eS with
+  | nil => rfl
+  | cons i is ih =>
+    cases i with
+    | X t =>
+      simp only [optMetaFull, optMeta]
+      by_cases ht : trk t = true
+      · rw [if_pos ht, if_pos ht]
+        rcases optStep trk (.X t) e n with ⟨_, e', n', _, _, _⟩
+        dsimp only
+        rw [if_pos (forceState_true ..), if_pos (forceState_true ..), ih]
+      · rw [if_neg ht, if_neg ht, ih]
+    | measureX t c0 c1 =>
+      simp only [optMetaFull, optMeta]
+      by_cases ht : trk t = true
+      · rw [if_pos ht, if_pos ht]
+        rcases optStep trk (.measureX t c0 c1) e n with ⟨_, e', n', _, _, _⟩
+        dsimp only
+        rw [if_pos (forceState_true ..), if_pos (forceState_true ..), ih]
+      · rw [if_neg ht, if_neg ht, ih]
+    | CX a t =>
+      simp only [optMetaFull, optMeta]
+      by_cases ht : trk t = true
+      · rw [if_pos ht, if_pos ht]
+        rcases optStep trk (.CX a t) e n with ⟨_, e', n', _, _, _⟩
+        dsimp only
+        rw [if_pos (forceState_true ..), if_pos (forceState_true ..), ih]
+      · rw [if_neg ht, if_neg ht, ih]
+    | CCX a b t =>
+      simp only [optMetaFull, optMeta]
+      by_cases hall : (!trk a && !trk b && !trk t) = true
+      · rw [if_pos hall, if_pos hall, ih]
+      · rw [if_neg hall, if_neg hall]
+        rcases optStep trk (.CCX a b t) e n with ⟨_, e', n', dt, dz, de⟩
+        dsimp only
+        rw [if_pos (forceState_true ..), if_pos (forceState_true ..), ih]
+
+theorem optMetaFull_append (trk : Wire → Bool) (A B : Program) (e : SymEnv) (n sT zC eS : Nat) :
+    optMetaFull trk (A ++ B) e n sT zC eS =
+      let (e1, n1, t1, z1, s1) := optMetaFull trk A e n sT zC eS
+      optMetaFull trk B e1 n1 t1 z1 s1 := by
+  induction A generalizing e n sT zC eS with
+  | nil => rfl
+  | cons i is ih =>
+    cases i with
+    | X t =>
+      simp only [List.cons_append, optMetaFull]
+      by_cases ht : trk t = true
+      · rw [if_pos ht, if_pos ht]
+        rcases optStep trk (.X t) e n with ⟨_, e', n', _, _, _⟩
+        dsimp only
+        rw [if_pos (forceState_true ..), if_pos (forceState_true ..), ih]
+      · rw [if_neg ht, if_neg ht, ih]
+    | measureX t c0 c1 =>
+      simp only [List.cons_append, optMetaFull]
+      by_cases ht : trk t = true
+      · rw [if_pos ht, if_pos ht]
+        rcases optStep trk (.measureX t c0 c1) e n with ⟨_, e', n', _, _, _⟩
+        dsimp only
+        rw [if_pos (forceState_true ..), if_pos (forceState_true ..), ih]
+      · rw [if_neg ht, if_neg ht, ih]
+    | CX a t =>
+      simp only [List.cons_append, optMetaFull]
+      by_cases ht : trk t = true
+      · rw [if_pos ht, if_pos ht]
+        rcases optStep trk (.CX a t) e n with ⟨_, e', n', _, _, _⟩
+        dsimp only
+        rw [if_pos (forceState_true ..), if_pos (forceState_true ..), ih]
+      · rw [if_neg ht, if_neg ht, ih]
+    | CCX a b t =>
+      simp only [List.cons_append, optMetaFull]
+      by_cases hall : (!trk a && !trk b && !trk t) = true
+      · rw [if_pos hall, if_pos hall, ih]
+      · rw [if_neg hall, if_neg hall]
+        rcases optStep trk (.CCX a b t) e n with ⟨_, e', n', dt, dz, de⟩
+        dsimp only
+        rw [if_pos (forceState_true ..), if_pos (forceState_true ..), ih]
+
+def splitAtRev : Nat → Program → Program → Program × Program
+  | 0,     acc, P       => (acc, P)
+  | _ + 1, acc, []      => (acc, [])
+  | k + 1, acc, i :: is => splitAtRev k (i :: acc) is
+
+theorem splitAtRev_eq (k : Nat) (acc P : Program) :
+    splitAtRev k acc P = ((P.take k).reverse ++ acc, P.drop k) := by
+  induction k generalizing acc P with
+  | zero => simp [splitAtRev]
+  | succ k ih =>
+    cases P with
+    | nil => simp [splitAtRev]
+    | cons i is =>
+      simp only [splitAtRev, List.take_succ_cons, List.drop_succ_cons, List.reverse_cons,
+        List.append_assoc, List.singleton_append]
+      exact ih (i :: acc) is
+
+def optChainOK (trk : Wire → Bool) :
+    Program → SymEnv → Nat → Nat → Nat → Nat →
+    List (Nat × SymEnv × Nat × Nat × Nat × Nat) →
+    SymEnv × Nat × Nat × Nat × Nat → Bool
+  | P, e, n, sT, zC, eS, [], fin =>
+      decide (optMetaFull trk P e n sT zC eS = fin)
+  | P, e, n, sT, zC, eS, (k, e', n', t', z', s') :: rest, fin =>
+      match splitAtRev k [] P with
+      | (revChunk, tailP) =>
+          decide (optMetaFull trk revChunk.reverse e n sT zC eS = (e', n', t', z', s')) &&
+          optChainOK trk tailP e' n' t' z' s' rest fin
+
+theorem optMetaFull_of_chainOK (trk : Wire → Bool) (P : Program) (e : SymEnv) (n sT zC eS : Nat)
+    (cs : List (Nat × SymEnv × Nat × Nat × Nat × Nat)) (fin : SymEnv × Nat × Nat × Nat × Nat)
+    (h : optChainOK trk P e n sT zC eS cs fin = true) :
+    optMetaFull trk P e n sT zC eS = fin := by
+  induction cs generalizing P e n sT zC eS with
+  | nil =>
+    simpa [optChainOK] using h
+  | cons c rest ih =>
+    rcases c with ⟨k, e', n', t', z', s'⟩
+    simp only [optChainOK, splitAtRev_eq, List.append_nil, List.reverse_reverse,
+      Bool.and_eq_true, decide_eq_true_eq] at h
+    conv_lhs => rw [← List.take_append_drop k P]
+    rw [optMetaFull_append, h.1]
+    exact ih (P.drop k) e' n' t' z' s' h.2
+
+theorem optMeta_of_chainOK (trk : Wire → Bool) (P : Program) (e : SymEnv) (n sT zC eS : Nat)
+    (cs : List (Nat × SymEnv × Nat × Nat × Nat × Nat)) (eF : SymEnv) (nF tF zF sF : Nat)
+    (h : optChainOK trk P e n sT zC eS cs (eF, nF, tF, zF, sF) = true) :
+    optMeta trk P e n sT zC eS = (tF, zF, sF) := by
+  rw [← optMetaFull_meta, optMetaFull_of_chainOK trk P e n sT zC eS cs (eF, nF, tF, zF, sF) h]
+
+theorem optMeta_eq (trk : Wire → Bool) (p : Program) (e : SymEnv) (n sT zC eS : Nat) :
+    optMeta trk p e n sT zC eS =
+      (sT + (optFwd trk p e n).2.1, zC + (optFwd trk p e n).2.2.1, eS + (optFwd trk p e n).2.2.2) := by
+  induction p generalizing e n sT zC eS with
+  | nil => simp [optMeta, optFwd]
+  | cons i is ih =>
+    cases i with
+    | X t =>
+      simp only [optMeta, optFwd]
+      by_cases ht : trk t = true
+      · rw [if_pos ht]
+        have hs0 : (optStep trk (.X t) e n).2.2.2 = (0, 0, 0) := by
+          simp only [optStep, ht, ↓reduceIte]
+          rcases getOrMint trk t e n with ⟨ov, e1, n1⟩
+          cases ov <;> rfl
+        rcases hs : optStep trk (.X t) e n with ⟨rep, e', n', dt, dz, de⟩
+        rw [hs] at hs0; dsimp only at hs0 ⊢
+        rw [if_pos (forceState_true ..)]
+        rcases Prod.mk.injEq .. |>.mp hs0 with ⟨rfl, h2⟩
+        rcases Prod.mk.injEq .. |>.mp h2 with ⟨rfl, rfl⟩
+        rcases h : optFwd trk is e' n' with ⟨rest, t', z', s'⟩
+        rw [ih]; simp [h]
+      · rw [if_neg ht]
+        have hs : optStep trk (.X t) e n = ([.X t], e, n, 0, 0, 0) := by simp [optStep, ht]
+        rw [hs]
+        rcases h : optFwd trk is e n with ⟨rest, t', z', s'⟩
+        rw [ih]; simp [h]
+    | measureX t c0 c1 =>
+      simp only [optMeta, optFwd]
+      by_cases ht : trk t = true
+      · rw [if_pos ht]
+        have hs : optStep trk (.measureX t c0 c1) e n = ([.measureX t c0 c1], envSet e t (Val6.const false), n, 0, 0, 0) := by
+          simp [optStep, ht]
+        rw [hs]; dsimp only
+        rw [if_pos (forceState_true ..)]
+        rcases h : optFwd trk is (envSet e t (Val6.const false)) n with ⟨rest, t', z', s'⟩
+        rw [ih]; simp [h]
+      · rw [if_neg ht]
+        have hs : optStep trk (.measureX t c0 c1) e n = ([.measureX t c0 c1], e, n, 0, 0, 0) := by
+          simp [optStep, ht]
+        rw [hs]
+        rcases h : optFwd trk is e n with ⟨rest, t', z', s'⟩
+        rw [ih]; simp [h]
+    | CX a t =>
+      simp only [optMeta, optFwd]
+      by_cases ht : trk t = true
+      · rw [if_pos ht]
+        have hs0 : (optStep trk (.CX a t) e n).2.2.2 = (0, 0, 0) := by
+          simp only [optStep, ht, ↓reduceIte]
+        rcases hs : optStep trk (.CX a t) e n with ⟨rep, e', n', dt, dz, de⟩
+        rw [hs] at hs0; dsimp only at hs0 ⊢
+        rw [if_pos (forceState_true ..)]
+        rcases Prod.mk.injEq .. |>.mp hs0 with ⟨rfl, h2⟩
+        rcases Prod.mk.injEq .. |>.mp h2 with ⟨rfl, rfl⟩
+        rcases h : optFwd trk is e' n' with ⟨rest, t', z', s'⟩
+        rw [ih]; simp [h]
+      · rw [if_neg ht]
+        have hs : optStep trk (.CX a t) e n = ([.CX a t], e, n, 0, 0, 0) := by simp [optStep, ht]
+        rw [hs]
+        rcases h : optFwd trk is e n with ⟨rest, t', z', s'⟩
+        rw [ih]; simp [h]
+    | CCX a b t =>
+      simp only [optMeta, optFwd]
+      by_cases hall : (!trk a && !trk b && !trk t) = true
+      · rw [if_pos hall]
+        have ha : trk a = false := by revert hall; cases trk a <;> simp
+        have hb : trk b = false := by revert hall; cases trk b <;> simp
+        have ht : trk t = false := by revert hall; cases trk t <;> simp
+        have hs : optStep trk (.CCX a b t) e n = ([.CCX a b t], e, n, 0, 0, 0) := by
+          simp [optStep, getOrMint, ha, hb, tryCutCCX_none_none, updateXorTarget, ht]
+        rw [hs]
+        rcases h : optFwd trk is e n with ⟨rest, t', z', s'⟩
+        rw [ih]; simp [h]
+      · rw [if_neg hall]
+        rcases hs : optStep trk (.CCX a b t) e n with ⟨rep, e', n', dt, dz, de⟩
+        rcases h : optFwd trk is e' n' with ⟨rest, t', z', s'⟩
+        dsimp only
+        rw [if_pos (forceState_true ..), addIfPos_eq, addIfPos_eq, addIfPos_eq, ih]
+        simp only [h, Prod.mk.injEq]
+        omega
+
+theorem optFwd_sound (trk : Wire → Bool) (p : Program) (e : SymEnv) (n : Nat) :
+    let (out, sT, zC, eS) := optFwd trk p e n
+    toffoliCount out + sT = toffoliCount p ∧
+    measurementCount out = measurementCount p ∧
+    Challenge.gateSlots out + zC = Challenge.gateSlots p + eS ∧
+    wires out ⊆ wires p ∧
+    (GatePhysical p → GatePhysical out) ∧
+    (∀ den s m, EnvValid trk n den e s.basis → run out m s = run p m s) := by
+  induction p generalizing e n with
+  | nil =>
+    dsimp only [optFwd]
+    exact ⟨rfl, rfl, rfl, Finset.Subset.refl _, id, fun _ _ _ _ => rfl⟩
+  | cons i is ih =>
+    dsimp only [optFwd]
+    have h1 := optStep_sound trk i e n
+    rcases hs : optStep trk i e n with ⟨rep, e', n', dt, dz, de⟩
+    rw [hs] at h1; dsimp only at h1 ⊢
+    have h2 := ih e' n'
+    rcases hf : optFwd trk is e' n' with ⟨rest, sT, zC, eS⟩
+    rw [hf] at h2; dsimp only at h2 ⊢
+    have hcons : i :: is = [i] ++ is := rfl
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [hcons, toffoliCount_append, toffoliCount_append]; omega
+    · rw [hcons, measurementCount_append, measurementCount_append, h1.2.1, h2.2.1]
+    · rw [hcons, Challenge.gateSlots_append, Challenge.gateSlots_append]; omega
+    · rw [hcons, wires_append, wires_append]
+      intro w hw
+      rcases Finset.mem_union.mp hw with ha | hb
+      · exact Finset.mem_union_left _ (h1.2.2.2.1 ha)
+      · exact Finset.mem_union_right _ (h2.2.2.2.1 hb)
+    · rw [hcons, gatePhysical_append, gatePhysical_append]
+      exact fun ⟨hp1, hp2⟩ => ⟨h1.2.2.2.2.1 hp1, h2.2.2.2.2.1 hp2⟩
+    · intro den s m hv
+      obtain ⟨hr1, den', hv'⟩ := h1.2.2.2.2.2 den s (m.take (measurementCount [i])) hv
+      rw [hcons, run_append rep rest, run_append [i] is, h1.2.1, hr1]
+      exact h2.2.2.2.2.2 den' _ _ hv'
+
+def initZeroEnv (trk : Wire → Bool) : List Wire → SymEnv
+  | []      => []
+  | w :: ws => if trk w then envSet (initZeroEnv trk ws) w (Val6.const false) else initZeroEnv trk ws
+
+theorem envValid_empty (trk : Wire → Bool) (b : BasisState) :
+    EnvValid trk 0 (fun _ => false) [] b :=
+  ⟨(fun _ _ h => nomatch h), (fun _ _ h => nomatch h)⟩
+
+def optProg (trk : Wire → Bool) (p : Program) (e : SymEnv) (n : Nat) : Program :=
+  (optFwd trk p e n).1
+
+theorem optFwd_props_of_meta (trk : Wire → Bool) (P' P : Program) (e : SymEnv)
+    (n tF zF sF : Nat) (hP' : P' = optProg trk P e n) (hsz : sF ≤ zF)
+    (hm : optMeta trk P e n 0 0 0 = (tF, zF, sF)) :
+    toffoliCount P' + tF = toffoliCount P ∧
+    measurementCount P' = measurementCount P ∧
+    Challenge.gateSlots P' ≤ Challenge.gateSlots P ∧
+    wires P' ⊆ wires P ∧
+    (GatePhysical P → GatePhysical P') ∧
+    (∀ den s m, EnvValid trk n den e s.basis → run P' m s = run P m s) := by
+  subst hP'
+  unfold optProg
+  have hsnd := optFwd_sound trk P e n
+  have hmeq := optMeta_eq trk P e n 0 0 0
+  rcases hf : optFwd trk P e n with ⟨out, sT, zC, eS⟩
+  rw [hf] at hsnd hmeq
+  dsimp only at hsnd hmeq ⊢
+  rw [hm] at hmeq
+  rcases Prod.mk.injEq .. |>.mp hmeq with ⟨hsT, h2⟩
+  rcases Prod.mk.injEq .. |>.mp h2 with ⟨hzC, heS⟩
+  exact ⟨by have := hsnd.1; omega, hsnd.2.1, by have := hsnd.2.2.1; omega,
+    hsnd.2.2.2.1, hsnd.2.2.2.2.1, hsnd.2.2.2.2.2⟩
+
+theorem envValid_initZero (trk : Wire → Bool) (ws : List Wire) (b : BasisState)
+    (hz : ∀ w ∈ ws, b w = false) :
+    EnvValid trk 0 (fun _ => false) (initZeroEnv trk ws) b := by
+  induction ws with
+  | nil => exact envValid_empty trk b
+  | cons w ws ih =>
+    have ih' := ih (fun u hu => hz u (List.mem_cons_of_mem _ hu))
+    simp only [initZeroEnv]
+    by_cases htw : trk w = true
+    · rw [if_pos htw]
+      have hwb : writeBit b w false = b := by
+        funext u
+        by_cases huw : u = w
+        · subst huw; rw [wb_self, hz u List.mem_cons_self]
+        · exact wb_ne false huw
+      have hs := envValid_set_write ih' htw (v := Val6.const false) (val := false) (fun _ h => nomatch h) rfl
+      rwa [hwb] at hs
+    · rw [if_neg htw]
+      exact ih'
+
+end ECDSAAdd.Entrant.Sym6Opt
+end Sym6Optimizer
 
 
 section
@@ -116694,7 +118237,7 @@ attribute [local irreducible] coreO24_Cut OptSquareMidCutV2.coreO24_Opt38 in
 theorem coreO24_Cut_static :
     (∀ w ∈ wires coreO24_Cut, w ∈ toom4U) ∧
     ECDSAAdd.Arithmetic.GatePhysical coreO24_Cut ∧
-    toffoliCount coreO24_Cut = 42212 ∧
+    toffoliCount coreO24_Cut = 42195 ∧
     measurementCount coreO24_Cut ≤ 44311 ∧
     Challenge.gateSlots coreO24_Cut ≤ 712011 := by
   obtain ⟨hW, hP, hT, hM, hS⟩ := OptSquareMidCutV2.coreO24_Opt38_static
@@ -116752,7 +118295,7 @@ private theorem fanY_slots_opt : Challenge.gateSlots SquareOdd.fanY = 255 := by
 
 attribute [local irreducible] OptSquare.coreO24_Cut W4_Q1518_SquareB.routed24 in
 private theorem squareOpt_counts (k : Fp) :
-    toffoliCount (OptSquare.squareCut k) = 43234 ∧
+    toffoliCount (OptSquare.squareCut k) = 43217 ∧
     measurementCount (OptSquare.squareCut k) ≤ 45338 ∧
     Challenge.gateSlots (OptSquare.squareCut k) ≤ 737524 := by
   obtain ⟨_, _, hT, hM, hS⟩ := OptSquare.coreO24_Cut_static
@@ -116775,7 +118318,7 @@ private theorem UG_eq_ugB_opt (q : Wire) : UG q = StairPlaceFast.ugB q := StairP
 attribute [local irreducible] OptSquare.coreO24_Cut W4_Q1518_SquareB.routed24 in
 /-- Optimized 1,005-wire Toom-4 square using odd/even held-carry Karatsuba (`R2`, `R1`, `R5`, `R6`),
     partial-spill no-top `R4` and the 21-op interpolation (credit `5,271 T`, `+2,163 T` over stock Toom-4 leaves). -/
-theorem sqOpt : N1CertV1aT4.SquareP OptSquare.squareCut 5271 45338 737524 where
+theorem sqOpt : N1CertV1aT4.SquareP OptSquare.squareCut 5288 45338 737524 where
   odd_ok k := OptSquare.squareCut_oddNC k
   phys k := by
     rw [OptSquare.squareCut, gatePhysical_append, gatePhysical_append, gatePhysical_append]
@@ -117265,10 +118808,10 @@ theorem mul_physical_Codec450 (k : Nat) : GatePhysical (multiply_Stack_Codec450_
 theorem div_mul_counts_Codec450 (k : Nat) :
     toffoliCount divide_Stack_Codec450 + toffoliCount (multiply_Stack_Codec450_raw k) ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19313 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19294 ∧
     measurementCount divide_Stack_Codec450 + measurementCount (multiply_Stack_Codec450_raw k) ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
-        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22745 ∧
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22726 ∧
     Challenge.gateSlots divide_Stack_Codec450 + Challenge.gateSlots (multiply_Stack_Codec450_raw k) ≤
       Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 15446611 := by
   have hS := N1CertStackT4.div_mul_counts_StackP k
@@ -119406,7 +120949,7 @@ theorem contractsCodec450_raw (H : DivMainHooks)
     (hE45R : N1KDd.Sim (renameProgram TailB2.phiSeg87' edge45P_newR_S.flatten)
       (renameProgram TailB2.phiSeg87' Shadow20.MergeCut_h31.edge45P_h31.newR.flatten))
     (sqP : Fp → Program) (hSq : ∀ k : Fp, SqOddContract.SquareOddNC (sqP k) k) :
-    N1CertV1aT4.ContractsP divide_Stack_Codec450 multiply_Stack_Codec450_raw sqP 19313 22745 15446611 where
+    N1CertV1aT4.ContractsP divide_Stack_Codec450 multiply_Stack_Codec450_raw sqP 19294 22726 15446611 where
   div_pieceOK := div_pieceOK_Codec450
   mul_pieceOK := mul_pieceOK_Codec450
   div_physical := div_physical_Codec450
@@ -119420,7 +120963,7 @@ theorem contractsCodec450 (H : DivMainHooks)
     (hE45R : N1KDd.Sim (renameProgram TailB2.phiSeg87' edge45P_newR_S.flatten)
       (renameProgram TailB2.phiSeg87' Shadow20.MergeCut_h31.edge45P_h31.newR.flatten))
     (sqP : Fp → Program) (hSq : ∀ k : Fp, SqOddContract.SquareOddNC (sqP k) k) :
-    N1CertV1aT4.ContractsP divide_Stack_Codec450 multiply_Stack_Codec450 sqP 19312 22745 15446611 :=
+    N1CertV1aT4.ContractsP divide_Stack_Codec450 multiply_Stack_Codec450 sqP 19293 22726 15446611 :=
   KCutStack.contractsP_of_cutM (by decide) (contractsCodec450_raw H hUnl hE45R sqP hSq)
     (ReadoutCut.CutM.refl divide_Stack_Codec450) multiply_Stack_Codec450_cut_spec
 
@@ -120154,10 +121697,10 @@ theorem mul_counts_Z_delta (k : Nat) :
 theorem div_mul_counts_Z (k : Nat) :
     toffoliCount divide_Stack_Z + toffoliCount (multiply_Stack_Z_raw k) ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19237 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19218 ∧
     measurementCount divide_Stack_Z + measurementCount (multiply_Stack_Z_raw k) ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
-        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22671 ∧
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22652 ∧
     Challenge.gateSlots divide_Stack_Z + Challenge.gateSlots (multiply_Stack_Z_raw k) ≤
       Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 15446033 := by
   have hC := div_mul_counts_Codec450 k
@@ -123146,7 +124689,7 @@ theorem contractsSweepConstGe_raw (H : DivMainHooks) (hDX_Z : DXStockSpec_Z) (hS
     (hE45R : N1KDd.Sim (renameProgram TailB2.phiSeg87' edge45P_newR_S.flatten)
       (renameProgram TailB2.phiSeg87' Shadow20.MergeCut_h31.edge45P_h31.newR.flatten))
     (sqP : Fp → Program) (hSq : ∀ k : Fp, SqOddContract.SquareOddNC (sqP k) k) :
-    N1CertV1aT4.ContractsP divide_Stack_Z multiply_Stack_Z_raw sqP 19237 22671 15446033 where
+    N1CertV1aT4.ContractsP divide_Stack_Z multiply_Stack_Z_raw sqP 19218 22652 15446033 where
   div_pieceOK := div_pieceOK_Z
   mul_pieceOK := mul_pieceOK_Z
   div_physical := div_physical_Z
@@ -123154,20 +124697,213 @@ theorem contractsSweepConstGe_raw (H : DivMainHooks) (hDX_Z : DXStockSpec_Z) (hS
   div_mul_counts := div_mul_counts_Z
   semantic := semanticSweepConstGe_raw H hDX_Z hSeg450_Z hUnl hE45R sqP hSq
 
+section Arch450Cut
+set_option linter.unusedVariables false
+private def fkpZ (P : Program) : Program := kernelPlace (StairSchedule.fieldRename P)
+private def bkpZ (P : Program) : Program := kernelPlace (StairSchedule.fieldRename (renameProgram Prefix1590.borrow P))
+
+private theorem cutM_fieldRename {P' P : Program} {n : Nat} (h : ReadoutCut.CutM P' P n) :
+    ReadoutCut.CutM (StairSchedule.fieldRename P') (StairSchedule.fieldRename P) n := by
+  unfold StairSchedule.fieldRename StairSchedule.parityRename
+  exact (h.rename _ HostOB5.hostSwap_injective).rename _ (Equiv.injective _)
+
+private theorem cutM_kernelPlace {P' P : Program} {n : Nat}
+    (h : ReadoutCut.CutM P' P n)
+    (hdom : wires P ⊆ StairSemanticFinal.callerDomain) :
+    ReadoutCut.CutM (kernelPlace P') (kernelPlace P) n := by
+  unfold kernelPlace
+  have hinj := StairSemanticFinal.wireFn2_injOn_caller layout layout_widths layout_nodup
+  exact h.renameOn _ (fun a ha b hb e => hinj a (hdom ha) b (hdom hb) e)
+
+private theorem cutM_bkpZ {P' P : Program} {n : Nat}
+    (h : ReadoutCut.CutM P' P n)
+    (hdom : wires (StairSchedule.fieldRename (renameProgram Prefix1590.borrow P)) ⊆ StairSemanticFinal.callerDomain) :
+    ReadoutCut.CutM (bkpZ P') (bkpZ P) n :=
+  cutM_kernelPlace (cutM_fieldRename (h.rename _ (Equiv.injective _))) hdom
+
+private theorem hdom_of_entryTail {P : Program} (hsub : wires P ⊆ wires entryTailPrefix_Z) :
+    wires (StairSchedule.fieldRename (renameProgram Prefix1590.borrow P)) ⊆ StairSemanticFinal.callerDomain := by
+  intro q hq
+  have h1 : q ∈ wires (StairSchedule.fieldRename (renameProgram Prefix1590.borrow entryTailPrefix_Z)) :=
+    wires_fieldRename_sub (wires_ren_sub _ hsub) hq
+  have h2 : q ∈ wires entryFieldHosted_Z := by
+    unfold entryFieldHosted_Z
+    simp only [fieldRename_app_z, List.append_assoc, wires_append, Finset.mem_union]
+    tauto
+  have h3 : q ∈ wires entryFieldHosted_Codec450 := wires_entryFieldHosted_Z h2
+  have hds := divSites_Codec450
+  unfold divRawCodec450 divHeadCodec450 N1Skel.divHeadOf at hds
+  apply hds
+  simp only [renameProgram_app_z, List.append_assoc, wires_append, Finset.mem_union]
+  tauto
+
+private def optProg (trk : Wire → Bool) (M : Program) : Program :=
+  ECDSAAdd.Entrant.Sym6Opt.optProg trk M [] 0
+
+private theorem cutM_optProg (trk : Wire → Bool) (M : Program) (n zC eS : Nat)
+    (hm : ECDSAAdd.Entrant.Sym6Opt.optMeta trk M [] 0 0 0 0 = (n, zC, eS))
+    (hsl : eS ≤ zC) :
+    ReadoutCut.CutM (optProg trk M) M n := by
+  have h := ECDSAAdd.Entrant.Sym6Opt.optFwd_props_of_meta trk (optProg trk M) M [] 0 n zC eS rfl hsl hm
+  exact ⟨fun s m => ⟨m, h.2.2.2.2.2 (fun _ => false) s m (ECDSAAdd.Entrant.Sym6Opt.envValid_empty trk s.basis)⟩,
+    h.2.2.2.2.1, h.2.2.2.1, h.1, le_of_eq h.2.1, h.2.2.1⟩
+
+def trkArch450_min (w : Wire) : Bool :=
+  w == 492 || w == 1043 || w == 1053 || w == 1058 || w == 1063 || w == 1203 || w == 1288 || w == 1293
+
+private def div450Pre_S : Program :=
+  dropCtlW 440 (Shadow15End.EnterJ15E.enterP15E Shadow20.MixedWindow425.e4) ++
+    ((TailB3_h31.coreL450FY_h31.drop 2).take 2).flatten
+
+private def div450Mid_S : Program :=
+  (edge45P_newF_S ++ (TailB3_h31.coreL450FY_h31.drop 7).take 2).flatten ++ leaveXE5_S
+
+private def div450Post_S : Program :=
+  TailB3_h31.coreL450FY_h31.getD 10 []
+
+private theorem preCore450Div_S_split :
+    preCore450Div_S = div450Pre_S ++ div450Mid_S ++ div450Post_S := by
+  unfold preCore450Div_S div450Pre_S div450Mid_S div450Post_S
+  dsimp only
+  simp only [List.flatten_append, List.append_assoc]
+
+private def div450Mid_comp : Program :=
+  renameProgram (rowSwap24B 87) (renameProgram TailB2.phiSeg87' div450Mid_S)
+
+private def divPreCore450_raw : Program :=
+  renameProgram (rowSwapPerm24 87) (renameProgram TailB2.phiSeg87' preCore450Div_S)
+
+private def divPreCore450_head : Program :=
+  renameProgram (rowSwapPerm24 87) (renameProgram TailB2.phiSeg87' div450Pre_S)
+
+private def divPreCore450_tail : Program :=
+  renameProgram (rowSwapPerm24 87) (renameProgram TailB2.phiSeg87' div450Post_S)
+
+private theorem divPreCore450_raw_split :
+    divPreCore450_raw = divPreCore450_head ++ div450Mid_comp ++ divPreCore450_tail := by
+  unfold divPreCore450_raw divPreCore450_head divPreCore450_tail
+  rw [preCore450Div_S_split]
+  simp only [renameProgram_app_z, List.append_assoc]
+  have hfn : (rowSwapPerm24 87 : Wire → Wire) = rowSwap24B 87 := funext (rowSwapPerm24_eqB 87)
+  rw [hfn]
+  rfl
+
+private def cs_Arch450 : List (Nat × Sym6Opt.SymEnv × Nat × Nat × Nat × Nat) :=
+  [(500, [(492, ⟨[8], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[4], (.node (.leaf true) (.leaf false))⟩), (1203, ⟨[7], (.node (.leaf false) (.leaf true))⟩), (1043, ⟨[12], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[], (.leaf false)⟩), (1293, ⟨[], (.leaf false)⟩)], 13, 0, 0, 0),
+   (500, [(492, ⟨[8], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[4], (.node (.leaf true) (.leaf false))⟩), (1203, ⟨[7], (.node (.leaf false) (.leaf true))⟩), (1043, ⟨[13], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[], (.leaf false)⟩), (1293, ⟨[], (.leaf false)⟩)], 14, 0, 0, 0),
+   (500, [(492, ⟨[8], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[4], (.node (.leaf true) (.leaf false))⟩), (1203, ⟨[7], (.node (.leaf false) (.leaf true))⟩), (1043, ⟨[13], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[], (.leaf false)⟩), (1293, ⟨[], (.leaf false)⟩)], 14, 0, 0, 0),
+   (500, [(492, ⟨[8], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[4], (.node (.leaf true) (.leaf false))⟩), (1203, ⟨[7], (.node (.leaf false) (.leaf true))⟩), (1043, ⟨[13], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[], (.leaf false)⟩), (1293, ⟨[], (.leaf false)⟩)], 14, 0, 0, 0),
+   (500, [(492, ⟨[8], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[4], (.node (.leaf true) (.leaf false))⟩), (1203, ⟨[7], (.node (.leaf false) (.leaf true))⟩), (1043, ⟨[15], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[], (.leaf false)⟩), (1293, ⟨[], (.leaf false)⟩)], 16, 0, 0, 0),
+   (500, [(492, ⟨[16], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[4], (.node (.leaf true) (.leaf false))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[15], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[], (.leaf false)⟩), (1293, ⟨[], (.leaf false)⟩)], 18, 0, 0, 0),
+   (500, [(492, ⟨[22], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[], (.leaf false)⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 35, 0, 0, 0),
+   (500, [(492, ⟨[52], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[54], (.node (.leaf false) (.leaf true))⟩), (1063, ⟨[55], (.node (.leaf false) (.leaf true))⟩), (1053, ⟨[53], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 56, 0, 0, 0),
+   (500, [(492, ⟨[52], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[54], (.node (.leaf false) (.leaf true))⟩), (1063, ⟨[67], (.node (.leaf false) (.leaf true))⟩), (1053, ⟨[53], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[68], (.node (.leaf false) (.leaf true))⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 69, 0, 0, 0),
+   (500, [(492, ⟨[52], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[71], (.node (.leaf false) (.leaf true))⟩), (1063, ⟨[70], (.node (.leaf false) (.leaf true))⟩), (1053, ⟨[53], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[69], (.node (.leaf false) (.leaf true))⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 72, 0, 0, 0),
+   (500, [(492, ⟨[77], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[79], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 80, 0, 0, 0),
+   (500, [(492, ⟨[95], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[], (.leaf false)⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 96, 0, 0, 0),
+   (500, [(492, ⟨[97], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[], (.leaf false)⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 114, 0, 0, 0),
+   (500, [(492, ⟨[117], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[127], (.node (.leaf false) (.leaf true))⟩), (1063, ⟨[129], (.node (.leaf false) (.leaf true))⟩), (1053, ⟨[123], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 134, 0, 0, 0),
+   (500, [(492, ⟨[137], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[147], (.node (.leaf false) (.leaf true))⟩), (1063, ⟨[149], (.node (.leaf false) (.leaf true))⟩), (1053, ⟨[143], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[151], (.node (.leaf false) (.leaf true))⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 152, 0, 0, 0),
+   (500, [(492, ⟨[155], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[165], (.node (.leaf false) (.leaf true))⟩), (1063, ⟨[167], (.node (.leaf false) (.leaf true))⟩), (1053, ⟨[161], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 168, 0, 0, 0),
+   (500, [(492, ⟨[174], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[], (.leaf false)⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 175, 0, 0, 0),
+   (500, [(492, ⟨[192], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[], (.leaf false)⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 193, 0, 0, 0),
+   (500, [(492, ⟨[194], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[], (.leaf false)⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 211, 0, 0, 0),
+   (500, [(492, ⟨[214], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[224], (.node (.leaf false) (.leaf true))⟩), (1063, ⟨[226], (.node (.leaf false) (.leaf true))⟩), (1053, ⟨[220], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 231, 0, 0, 0),
+   (500, [(492, ⟨[234], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[244], (.node (.leaf false) (.leaf true))⟩), (1063, ⟨[246], (.node (.leaf false) (.leaf true))⟩), (1053, ⟨[240], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[250], (.node (.leaf false) (.leaf true))⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 251, 0, 0, 0),
+   (500, [(492, ⟨[251], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[259], (.node (.leaf true) (.leaf false))⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[256], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[260], (.node (.leaf false) (.leaf true))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 261, 1, 0, 0),
+   (500, [(492, ⟨[251], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[259], (.node (.leaf true) (.leaf false))⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[256], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[260], (.node (.leaf false) (.leaf true))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 261, 1, 0, 0),
+   (500, [(492, ⟨[251], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[259], (.node (.leaf true) (.leaf false))⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[256], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[260], (.node (.leaf false) (.leaf true))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 261, 1, 0, 0),
+   (500, [(492, ⟨[251], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[259], (.node (.leaf true) (.leaf false))⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[256], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[260], (.node (.leaf false) (.leaf true))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 261, 1, 0, 0),
+   (500, [(492, ⟨[251], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[262], (.node (.leaf true) (.leaf false))⟩), (1063, ⟨[263], (.node (.leaf false) (.leaf true))⟩), (1053, ⟨[256], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[261], (.node (.leaf false) (.leaf true))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 264, 1, 0, 0)]
+
+private def fin_Arch450 : Sym6Opt.SymEnv × Nat × Nat × Nat × Nat :=
+  ([(492, ⟨[251], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[267], (.node (.leaf false) (.leaf true))⟩), (1063, ⟨[268], (.node (.leaf false) (.leaf true))⟩), (1053, ⟨[266], (.node (.leaf true) (.leaf false))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[270], (.node (.leaf false) (.leaf true))⟩), (1293, ⟨[261], (.node (.leaf false) (.leaf true))⟩)], 271, 1, 0, 0)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 200000 in
+private theorem okArch450_chain :
+    ECDSAAdd.Entrant.Sym6Opt.optChainOK trkArch450_min div450Mid_comp [] 0 0 0 0 cs_Arch450 fin_Arch450 = true := by
+  decide +kernel
+
+private theorem okArch450_sym6 :
+    ECDSAAdd.Entrant.Sym6Opt.optMeta trkArch450_min div450Mid_comp [] 0 0 0 0 = (1, 0, 0) :=
+  ECDSAAdd.Entrant.Sym6Opt.optMeta_of_chainOK trkArch450_min div450Mid_comp [] 0 0 0 0
+    cs_Arch450 fin_Arch450.1 271 1 0 0 okArch450_chain
+
+private def divPreCore450_opt : Program :=
+  divPreCore450_head ++ optProg trkArch450_min div450Mid_comp ++ divPreCore450_tail
+
+private theorem wires_divPreCore450_sub : wires divPreCore450_raw ⊆ wires entryTailPrefix_Z := by
+  intro q hq
+  have hdef : entryTailPrefix_Z = group75SignExt24 true ++ cutRow380Div_Z ++ cutRow410Div_Z ++
+      unpack425BodyG0_Z ++ divPreCore450_raw ++ newDiv450Core_Z ++ e138Placed450 ++ archivePacketsExt24F ++
+      cutRowHighDiv_PC 62 47 450 465 90 3 ++ cutRowHighDiv_PC 47 32 465 480 93 3 ++
+      cutRowHighDiv_PC 32 22 480 490 96 2 ++ cutRowHighDiv_PC 22 12 490 500 98 2 ++ forwardLastExt24_PC := by
+    simp only [entryTailPrefix_Z, archiveRow450Ext24Div_Z, archiveSeg450Ext24Div_Z, divPreCore450_raw, List.append_assoc]
+  rw [hdef]
+  simp only [List.append_assoc, wires_append, Finset.mem_union]
+  tauto
+
+def divBefore450_Z : Program :=
+  phasePlace walkTrue380F_S ++
+    phasePlace firstPack380Tail_Z ++
+    fkpZ (firstPacketQ1518 true ++ FourScratchWindow.clearProgram) ++
+    bkpZ (group75SignExt24 true ++ cutRow380Div_Z ++ cutRow410Div_Z ++ unpack425BodyG0_Z)
+
+def divAfter450_Z : Program :=
+  bkpZ (newDiv450Core_Z ++ e138Placed450 ++ archivePacketsExt24F ++
+        cutRowHighDiv_PC 62 47 450 465 90 3 ++
+        cutRowHighDiv_PC 47 32 465 480 93 3 ++
+        cutRowHighDiv_PC 32 22 480 490 96 2 ++
+        cutRowHighDiv_PC 22 12 490 500 98 2 ++
+        forwardLastExt24_PC) ++
+    kernelPlace (setupOpen100 ++ StairSchedule.hostedX ++ WindowParityCaller.signWin ++
+      StairSchedule.fieldRename entryLowSuffix_Stack ++
+      StairSchedule.hostedX ++ WindowFieldParity.setup) ++
+    phasePlace reverseEnd ++
+    phasePlace (walkFalse450Ext24R_S 55) ++
+    phasePlace (renameProgram Stair44WalkMap.first (FrontierEntry1591NativeH.inverse base))
+
+theorem divide_Stack_Z_split450 :
+    divide_Stack_Z = divBefore450_Z ++ bkpZ divPreCore450_raw ++ divAfter450_Z := by
+  simp only [divide_Stack_Z, entryFieldHosted_Z, entryTailPrefix_Z,
+    archiveRow450Ext24Div_Z, archiveSeg450Ext24Div_Z, divPreCore450_raw,
+    divBefore450_Z, divAfter450_Z, fkpZ, bkpZ,
+    kernelPlace_app_z, fieldRename_app_z, renameProgram_app_z, List.append_assoc]
+
+def divide_Stack_Z2 : Program :=
+  divBefore450_Z ++ bkpZ divPreCore450_opt ++ divAfter450_Z
+
+attribute [local irreducible] divPreCore450_head div450Mid_comp divPreCore450_tail optProg in
+private theorem divPreCore450_opt_cut : ReadoutCut.CutM divPreCore450_opt divPreCore450_raw 1 := by
+  have hm := okArch450_sym6
+  rw [divPreCore450_raw_split]
+  unfold divPreCore450_opt
+  exact (((ReadoutCut.CutM.refl _).app (cutM_optProg _ _ 1 0 0 hm (by omega))).app
+    (ReadoutCut.CutM.refl _)).cast (by omega)
+
+attribute [local irreducible] divBefore450_Z divAfter450_Z divPreCore450_raw divPreCore450_opt bkpZ in
+theorem divide_Stack_Z2_cut_spec : ReadoutCut.CutM divide_Stack_Z2 divide_Stack_Z 1 := by
+  have hmid : ReadoutCut.CutM (bkpZ divPreCore450_opt) (bkpZ divPreCore450_raw) 1 :=
+    cutM_bkpZ divPreCore450_opt_cut (hdom_of_entryTail wires_divPreCore450_sub)
+  rw [divide_Stack_Z_split450]
+  unfold divide_Stack_Z2
+  exact (((ReadoutCut.CutM.refl _).app hmid).app (ReadoutCut.CutM.refl _)).cast (by omega)
+
 theorem contractsSweepConstGe (H : DivMainHooks) (hDX_Z : DXStockSpec_Z) (hSeg450_Z : Seg450DivSpec_Z)
     (hUnl : N1KDd.Sim (renameProgram TailB2.phiSeg87' unleaveXE5_S)
       (renameProgram TailB2.phiSeg87' (ccxToCxAt 168 false (ccxToCxAt 82 true Shadow20.MergeCut_h31.unleaveXE5_h31))))
     (hE45R : N1KDd.Sim (renameProgram TailB2.phiSeg87' edge45P_newR_S.flatten)
       (renameProgram TailB2.phiSeg87' Shadow20.MergeCut_h31.edge45P_h31.newR.flatten))
     (sqP : Fp → Program) (hSq : ∀ k : Fp, SqOddContract.SquareOddNC (sqP k) k) :
-    N1CertV1aT4.ContractsP divide_Stack_Z multiply_Stack_Z sqP 19236 22671 15446033 :=
+    N1CertV1aT4.ContractsP divide_Stack_Z2 multiply_Stack_Z sqP 19216 22652 15446033 :=
   KCutStack.contractsP_of_cutM (by decide) (contractsSweepConstGe_raw H hDX_Z hSeg450_Z hUnl hE45R sqP hSq)
-    (ReadoutCut.CutM.refl divide_Stack_Z) multiply_Stack_Z_cut_spec
+    divide_Stack_Z2_cut_spec multiply_Stack_Z_cut_spec
 
 def entrySweepConstGe : Challenge.Entry :=
-  N1CertV1aT4.entryOfP divide_Stack_Z multiply_Stack_Z OptSquare.squareCut
+  N1CertV1aT4.entryOfP divide_Stack_Z2 multiply_Stack_Z OptSquare.squareCut
 
-def boundsSweepConstGe : Challenge.Bounds := ⟨2020144, 1512619, 1518, 72000000⟩
+def boundsSweepConstGe : Challenge.Bounds := ⟨2020107, 1512600, 1518, 72000000⟩
 
 theorem certificateSweepConstGe (H : DivMainHooks) (hDX_Z : DXStockSpec_Z) (hSeg450_Z : Seg450DivSpec_Z)
     (hUnl : N1KDd.Sim (renameProgram TailB2.phiSeg87' unleaveXE5_S)
@@ -123175,10 +124911,11 @@ theorem certificateSweepConstGe (H : DivMainHooks) (hDX_Z : DXStockSpec_Z) (hSeg
     (hE45R : N1KDd.Sim (renameProgram TailB2.phiSeg87' edge45P_newR_S.flatten)
       (renameProgram TailB2.phiSeg87' Shadow20.MergeCut_h31.edge45P_h31.newR.flatten)) :
     Challenge.Certificate entrySweepConstGe boundsSweepConstGe :=
-  N1CertV1aT4.certificateP_of divide_Stack_Z multiply_Stack_Z
+  N1CertV1aT4.certificateP_of divide_Stack_Z2 multiply_Stack_Z
     OptSquare.squareCut N1CertRung4.sqOpt
     (contractsSweepConstGe H hDX_Z hSeg450_Z hUnl hE45R OptSquare.squareCut N1CertRung4.sqOpt.odd_ok)
     boundsSweepConstGe (by decide) (by decide) (by decide) (by decide)
+end Arch450Cut
 
 
 
@@ -123242,12 +124979,1089 @@ end ECDSAAdd.Entrant.W4_Q1518_SweepConstGeWire
 end
 
 section
--- Wave4Certificate (late450 + ShadowCodec450 + SweepConstGeWire: 14 sites, -76 T, -74 M)
+set_option autoImplicit false
+set_option maxRecDepth 200000
+set_option linter.unusedVariables false
+
+namespace ECDSAAdd.Entrant.OptSquareR34SuperWire
+
+open ECDSAAdd Challenge ECDSAAdd.Secp256k1 ECDSAAdd.Arithmetic StairSiteAvoidance
+open W4_Toom4_Square W4_Toom4_Sem W4_Toom4_Arith7
+open ECDSAAdd.Entrant.MeasCut
+
+private def lFast_R34 : LeafRegs := ⟨[4180, 4115, 4263, 4264, 4265, 4183, 4266, 4182, 4267, 4181, 4268, 4247, 4269, 4248, 4270, 4249, 4271, 4250, 4272, 4472, 4273, 4477, 4274, 4473, 4275, 4476, 4276, 4474, 4277, 4475, 4278, 4246, 4279, 4311, 4280, 4310, 4281, 4309, 4282, 4308, 4283, 4307, 4284, 4306, 4285, 4305, 4286, 4304, 4287, 4303, 4288, 4302, 4289, 4301, 4290, 4300, 4291, 4299, 4292, 4298, 4293, 4297, 4294, 4296, 4295, 5636, 5635, 5634, 5633, 5632, 5631, 5630, 5629, 5628, 5627, 5626, 5625, 5624, 5623, 5622, 5621, 5620, 5619, 5618, 5617, 5616, 5615, 5614, 5613, 5612, 5611, 5610, 5609, 5608, 5607, 5606, 5605, 5604, 5603, 5602, 5601, 5600, 5599, 5598, 5597, 5596, 5595, 5594, 5593, 5592, 5591, 5590, 5555, 5556, 5554, 5557, 5553, 5558, 5552, 5559, 5551, 5560, 5550, 5561, 5549], [4312, 4313, 4314, 4315, 4316, 4317, 4318, 4319, 4320, 4321, 4322, 4323, 4324, 4325, 4326, 4327, 4328, 4329, 4330, 4331, 4332, 4333, 4334, 4335, 4336, 4337, 4338, 4339, 4340, 4341, 4342, 4343, 4344, 4345, 4346, 4347, 4348, 4349, 4350, 4351, 4352, 4353, 4354, 4355, 4356, 4357, 4358, 4359, 4360, 4361, 4362, 4363, 4364, 4365, 4366, 4367, 4368, 4369, 4370, 4371, 4372, 4373, 4374, 4375, 4376, 4377, 4378, 4379, 4380, 4381, 4382, 4383, 4384, 4385, 4386, 4387, 4388, 4389, 4390, 4391, 4392, 4393, 4394, 4395, 4396, 4397, 4398, 4399, 4400, 4401, 4402, 4403, 4404, 4405, 4406, 4407, 4408, 4409, 4410, 4411, 4412, 4413, 4414, 4415, 4416, 4417, 4418, 4419, 4420, 4421, 4422, 4423, 4424, 4425, 4426, 4427, 4428, 4429, 4430, 4431, 4432, 4433, 4434, 4435, 4436, 4437, 4438, 4439, 4440, 4441, 4442, 4443], [4893, 4892, 4891, 4890, 4889, 4888, 4887, 4886, 4832, 4629, 4628, 4627, 4626, 4625, 4624, 4623, 4622, 4621, 4620, 4619, 4618, 4617, 4616, 4615, 4614, 4613, 4612, 4611, 4610, 4609, 4608, 4607, 4606, 4605, 4604, 4603, 4602, 4601, 4600, 4599, 4598, 4597, 4596, 4595, 4594, 4593, 4592, 4591, 4590, 4589, 4588, 4587, 4586, 4585, 4584, 4583, 4582, 4581, 4580, 4579, 4578, 4577, 4576, 4575, 4574, 4573, 4572, 4571, 4570, 4569, 4568, 4567, 4566, 4565, 4564, 4563, 4562, 4561, 4560, 4559, 4558, 4557, 4556, 4555, 4554, 4553, 4552, 4551, 4550, 4549, 4548, 4547, 4546, 4545, 4544, 4543, 4542, 4541, 4540, 4539, 4538, 4537, 4536, 4535, 4534, 4533, 4532, 4531, 4530, 4529, 4528, 4527, 4526, 4525, 4524, 4523, 4522, 4521, 4520, 4519, 4518, 4517, 4516, 4515, 4514, 4513, 4512, 4511, 4510, 4509], [4251, 5030, 5031, 5032, 5096, 5033, 5095, 5034, 5094, 5035, 5093, 5036, 5092, 5037, 5091, 5038, 5090, 5039, 5089, 5040, 5088, 5041, 5087, 5042, 5086, 5043, 5085, 5044, 5084, 5045, 5083, 5046, 5082, 5047, 5081, 5048, 5080, 5049, 5079, 5050, 5078, 5051, 5077, 5052, 5076, 5053, 5075, 5054, 5074, 5055, 5073, 5056, 5072, 5057, 5071, 5058, 5070, 5059, 5069, 5060, 5068, 5061, 5067, 5062, 5066, 5063, 5065, 5064, 5452, 5451, 5450, 5449, 5448, 5447, 5446, 5445, 5444, 5443, 5442, 5441, 5440, 5439, 5438, 5437, 5436, 5435, 5434, 5433, 5432, 5431, 5430, 5429, 5428, 5427, 5426, 5425, 5424, 5423, 5422, 5421, 5420, 5419, 5418, 5417, 5416, 5415, 5414, 5413, 5412, 5411, 5410, 5409, 5408, 5407, 5406, 5405, 5404, 5403, 5402, 5399, 5143, 5142, 5141, 5140, 5139, 5138, 5137, 5136, 5135, 5134, 5133, 5132, 5131, 5130, 5129, 5128], [5028, 5027, 5127, 5026, 5126, 5025, 5125, 5024, 5124, 5023, 5123, 5022, 5122, 5020, 5121, 5018, 5120, 5017, 5119, 5015, 5118, 5013, 5117, 5012, 5116, 5010, 5115, 5008, 5114, 5007, 5113, 5005, 5112, 5003, 5111, 5002, 5110, 5000, 4958, 4998, 4959, 4997, 4960, 4995, 4961, 4993, 4962, 4992, 4963, 4990, 4965, 4988, 4967, 4987, 4968, 4985, 4970, 4983, 4972, 4982, 4973, 4980, 4975, 4978, 4977, 5453, 5454, 5455, 5456, 5457, 5458, 5459, 5460, 5461, 5462, 5463, 5464, 5465, 5466, 5467, 5468, 5469, 5470, 5471, 5472, 5473, 5474, 5475, 5476, 5477, 5478, 5479, 5480, 5481, 5482, 5483, 5484, 5485, 5486, 5487, 5488, 5489, 5490, 5491, 5492, 5493, 5494, 5495, 5496, 5497, 5498, 5499, 5500, 5501, 5502, 5503, 5504, 5505, 5506, 5507, 5508, 5509, 5510, 5511, 5512, 5513, 5514, 5515, 5516, 5517, 5518, 5519, 5520, 5521, 5522], [4478, 4471, 4479, 4470, 4480, 4469, 4481, 4468, 4482, 4467, 4483, 4466, 4484, 4465, 4485, 4464, 4486, 4463, 4487, 4462, 4488, 4461, 4489, 4460, 4490, 4459, 4491, 4458, 4492, 4457, 4493, 4456, 4494, 4455, 4495, 4454, 4496, 4453, 4497, 4452, 4498, 4451, 4499, 4450, 4500, 4449, 4501, 4448, 4502, 4447, 4503, 4446, 4504, 4445, 4505, 4444, 4506, 4507, 4508, 4957, 4956, 4955, 4894, 4954, 4895, 4953, 4896, 4952, 4897, 4951, 4898, 4950, 4899, 4949, 4900, 4948, 4901, 4947, 4902, 4946, 4903, 4945, 4904, 4944, 4905, 4943, 4906, 4942, 4907, 4941, 4908, 4940, 4909, 4939, 4910, 4938, 4911, 4937, 4912, 4936, 4913, 4935, 4914, 4934, 4915, 4933, 4916, 4932, 4917, 4931, 4918, 4930, 4919, 4929, 4920, 4928, 4921, 4927, 4922, 4926, 4923, 4925, 4924, 5109, 5108, 5107, 5106, 5105, 5104, 5103, 5102, 5101, 5100, 5099, 5098, 5097], [4179, 4178, 4177, 4176, 4175, 4174, 4173, 4172, 4171, 4170, 4169, 4168, 4167, 4166, 4165, 4164, 4163, 4162, 4161, 4160, 4159, 4158, 4157, 4156, 4155, 4154, 4153, 4152, 4151, 4150, 4149, 4148, 4147, 4146, 4145, 4144, 4143, 4142, 4141, 4140, 4139, 4138, 4137, 4136, 4135, 4134, 4133, 4132, 4131, 4130, 4129, 4128, 4127, 4126, 4125, 4124, 4123, 4122, 4121, 4120, 4119, 4118, 4117, 4116, 4245, 4244, 4243, 4242, 4241, 4240, 4239, 4238, 4237, 4236, 4235, 4234, 4233, 4232, 4231, 4230, 4229, 4228, 4227, 4226, 4225, 4224, 4223, 4222, 4221, 4220, 4219, 4218, 4217, 4216, 4215, 4214, 4213, 4212, 4211, 4210, 4209, 4208, 4207, 4206, 4205, 4204, 4203, 4202, 4201, 4200, 4199, 4198, 4197, 4196, 4195, 4194, 4193, 4192, 4191, 4190, 4189, 4188, 4187, 4186, 4185, 4184]⟩
+private def p37Fast_R34 : Pool := [4258, 4257, 4256, 5562, 4255, 5548, 4254, 5563, 4253, 5547, 4252, 5564, 5029, 5546, 5523, 5565, 5589, 5545, 5588, 5566, 5587, 5544, 5524, 5567, 5586, 5543, 5525, 5568, 5585, 5542, 5526, 5569, 5584, 5541, 5527, 5570, 5583, 5540, 5528, 5571, 5582, 5539, 5529, 5572, 5581, 5538, 5530, 5573, 5580, 5537, 5531, 5574, 5579, 5536, 5532, 5575, 5578, 5535, 5533, 5576, 5577, 5534, 4259, 4260, 4261, 4262, 5637, 5638, 5639, 5640, 5641, 5642, 5643, 5644, 5645, 5646, 5647, 5648, 5649, 5650, 5651, 5652, 5653, 5654, 5655]
+private def iRegsFast_R34 : InterpRegs := ⟨[4180, 4115, 4263, 4264, 4265, 4183, 4266, 4182, 4267, 4181, 4268, 4247, 4269, 4248, 4270, 4249, 4271, 4250, 4272, 4472, 4273, 4477, 4274, 4473, 4275, 4476, 4276, 4474, 4277, 4475, 4278, 4246, 4279, 4311, 4280, 4310, 4281, 4309, 4282, 4308, 4283, 4307, 4284, 4306, 4285, 4305, 4286, 4304, 4287, 4303, 4288, 4302, 4289, 4301, 4290, 4300, 4291, 4299, 4292, 4298, 4293, 4297, 4294, 4296, 4295, 5636, 5635, 5634, 5633, 5632, 5631, 5630, 5629, 5628, 5627, 5626, 5625, 5624, 5623, 5622, 5621, 5620, 5619, 5618, 5617, 5616, 5615, 5614, 5613, 5612, 5611, 5610, 5609, 5608, 5607, 5606, 5605, 5604, 5603, 5602, 5601, 5600, 5599, 5598, 5597, 5596, 5595, 5594, 5593, 5592, 5591, 5590, 5555, 5556, 5554, 5557, 5553, 5558, 5552, 5559, 5551, 5560, 5550, 5561, 5549], [5026, 5126, 5025, 5125, 5024, 5124, 5023, 5123, 5022, 5122, 5020, 5121, 5018, 5120, 5017, 5119, 5015, 5118, 5013, 5117, 5012, 5116, 5010, 5115, 5008, 5114, 5007, 5113, 5005, 5112, 5003, 5111, 5002, 5110, 5000, 4958, 4998, 4959, 4997, 4960, 4995, 4961, 4993, 4962, 4992, 4963, 4990, 4965, 4988, 4967, 4987, 4968, 4985, 4970, 4983, 4972, 4982, 4973, 4980, 4975, 4978, 4977, 5453, 5454, 5455, 5456, 5457, 5458, 5459, 5460, 5461, 5462, 5463, 5464, 5465, 5466, 5467, 5468, 5469, 5470, 5471, 5472, 5473, 5474, 5475, 5476, 5477, 5478, 5479, 5480, 5481, 5482, 5483, 5484, 5485, 5486, 5487, 5488, 5489, 5490, 5491, 5492, 5493, 5494, 5495, 5496, 5497, 5498, 5499, 5500, 5501, 5502, 5503, 5504, 5505, 5506, 5507, 5508, 5509, 5510, 5511, 5512, 5513, 5514, 5515, 5516, 5517, 5518], [4312, 4313, 4314, 4315, 4316, 4317, 4318, 4319, 4320, 4321, 4322, 4323, 4324, 4325, 4326, 4327, 4328, 4329, 4330, 4331, 4332, 4333, 4334, 4335, 4336, 4337, 4338, 4339, 4340, 4341, 4342, 4343, 4344, 4345, 4346, 4347, 4348, 4349, 4350, 4351, 4352, 4353, 4354, 4355, 4356, 4357, 4358, 4359, 4360, 4361, 4362, 4363, 4364, 4365, 4366, 4367, 4368, 4369, 4370, 4371, 4372, 4373, 4374, 4375, 4376, 4377, 4378, 4379, 4380, 4381, 4382, 4383, 4384, 4385, 4386, 4387, 4388, 4389, 4390, 4391, 4392, 4393, 4394, 4395, 4396, 4397, 4398, 4399, 4400, 4401, 4402, 4403, 4404, 4405, 4406, 4407, 4408, 4409, 4410, 4411, 4412, 4413, 4414, 4415, 4416, 4417, 4418, 4419, 4420, 4421, 4422, 4423, 4424, 4425, 4426, 4427, 4428, 4429, 4430, 4431, 4432, 4433, 4434, 4435, 4436, 4437, 4438, 4439, 4440, 4441], [4892, 4891, 4890, 4889, 4888, 4887, 4886, 4832, 4629, 4628, 4627, 4626, 4625, 4624, 4623, 4622, 4621, 4620, 4619, 4618, 4617, 4616, 4615, 4614, 4613, 4612, 4611, 4610, 4609, 4608, 4607, 4606, 4605, 4604, 4603, 4602, 4601, 4600, 4599, 4598, 4597, 4596, 4595, 4594, 4593, 4592, 4591, 4590, 4589, 4588, 4587, 4586, 4585, 4584, 4583, 4582, 4581, 4580, 4579, 4578, 4577, 4576, 4575, 4574, 4573, 4572, 4571, 4570, 4569, 4568, 4567, 4566, 4565, 4564, 4563, 4562, 4561, 4560, 4559, 4558, 4557, 4556, 4555, 4554, 4553, 4552, 4551, 4550, 4549, 4548, 4547, 4546, 4545, 4544, 4543, 4542, 4541, 4540, 4539, 4538, 4537, 4536, 4535, 4534, 4533, 4532, 4531, 4530, 4529, 4528, 4527, 4526, 4525, 4524, 4523, 4522, 4521, 4520, 4519, 4518, 4517, 4516, 4515, 4514, 4513, 4512, 4511, 4510, 4509, 4258], [5031, 5032, 5096, 5033, 5095, 5034, 5094, 5035, 5093, 5036, 5092, 5037, 5091, 5038, 5090, 5039, 5089, 5040, 5088, 5041, 5087, 5042, 5086, 5043, 5085, 5044, 5084, 5045, 5083, 5046, 5082, 5047, 5081, 5048, 5080, 5049, 5079, 5050, 5078, 5051, 5077, 5052, 5076, 5053, 5075, 5054, 5074, 5055, 5073, 5056, 5072, 5057, 5071, 5058, 5070, 5059, 5069, 5060, 5068, 5061, 5067, 5062, 5066, 5063, 5065, 5064, 5452, 5451, 5450, 5449, 5448, 5447, 5446, 5445, 5444, 5443, 5442, 5441, 5440, 5439, 5438, 5437, 5436, 5435, 5434, 5433, 5432, 5431, 5430, 5429, 5428, 5427, 5426, 5425, 5424, 5423, 5422, 5421, 5420, 5419, 5418, 5417, 5416, 5415, 5414, 5413, 5412, 5411, 5410, 5409, 5408, 5407, 5406, 5405, 5404, 5403, 5402, 5399, 5143, 5142, 5141, 5140, 5139, 5138, 5137, 5136, 5135, 5134, 5133, 5132, 5131], [4479, 4470, 4480, 4469, 4481, 4468, 4482, 4467, 4483, 4466, 4484, 4465, 4485, 4464, 4486, 4463, 4487, 4462, 4488, 4461, 4489, 4460, 4490, 4459, 4491, 4458, 4492, 4457, 4493, 4456, 4494, 4455, 4495, 4454, 4496, 4453, 4497, 4452, 4498, 4451, 4499, 4450, 4500, 4449, 4501, 4448, 4502, 4447, 4503, 4446, 4504, 4445, 4505, 4444, 4506, 4507, 4508, 4957, 4956, 4955, 4894, 4954, 4895, 4953, 4896, 4952, 4897, 4951, 4898, 4950, 4899, 4949, 4900, 4948, 4901, 4947, 4902, 4946, 4903, 4945, 4904, 4944, 4905, 4943, 4906, 4942, 4907, 4941, 4908, 4940, 4909, 4939, 4910, 4938, 4911, 4937, 4912, 4936, 4913, 4935, 4914, 4934, 4915, 4933, 4916, 4932, 4917, 4931, 4918, 4930, 4919, 4929, 4920, 4928, 4921, 4927, 4922, 4926, 4923, 4925, 4924, 5109, 5108, 5107, 5106, 5105, 5104, 5103], [4179, 4178, 4177, 4176, 4175, 4174, 4173, 4172, 4171, 4170, 4169, 4168, 4167, 4166, 4165, 4164, 4163, 4162, 4161, 4160, 4159, 4158, 4157, 4156, 4155, 4154, 4153, 4152, 4151, 4150, 4149, 4148, 4147, 4146, 4145, 4144, 4143, 4142, 4141, 4140, 4139, 4138, 4137, 4136, 4135, 4134, 4133, 4132, 4131, 4130, 4129, 4128, 4127, 4126, 4125, 4124, 4123, 4122, 4121, 4120, 4119, 4118, 4117, 4116, 4245, 4244, 4243, 4242, 4241, 4240, 4239, 4238, 4237, 4236, 4235, 4234, 4233, 4232, 4231, 4230, 4229, 4228, 4227, 4226, 4225, 4224, 4223, 4222, 4221, 4220, 4219, 4218, 4217, 4216, 4215, 4214, 4213, 4212, 4211, 4210, 4209, 4208, 4207, 4206, 4205, 4204, 4203, 4202, 4201, 4200, 4199, 4198, 4197, 4196, 4195, 4194, 4193, 4192, 4191, 4190, 4189, 4188, 4187, 4186, 4185, 4184]⟩
+private def iKeptFast_R34 : OptSquareR34.InterpKeptR34 := ⟨[⟨0, 82, 5562⟩], [⟨0, 84, 5127⟩], [⟨0, 80, 5643⟩], [⟨0, 81, 5641⟩], [⟨0, 81, 5642⟩], [⟨0, 80, 5585⟩], [⟨0, 80, 4443⟩], [⟨0, 78, 5544⟩], [⟨0, 78, 5524⟩], [⟨0, 79, 5030⟩], [⟨0, 77, 5639⟩], [⟨1, 78, 5128⟩], [⟨0, 79, 5130⟩], [⟨0, 78, 5525⟩], [⟨0, 75, 4262⟩], [⟨3, 80, 5097⟩], [⟨0, 83, 5098⟩], [⟨0, 83, 4257⟩], [⟨0, 76, 5540⟩], [⟨0, 78, 5571⟩], [⟨0, 81, 5582⟩]⟩
+private def p38Fast_R34 : Pool := [5028, 5027, 5522, 5521, 5520, 5519, 5570, 5527, 5541, 5584, 5569, 5538, 5581, 5572, 4251, 5526, 5542, 5567, 5586, 5543, 5583, 4256, 4893, 5587, 4471, 4478, 4259, 4260, 4442, 5100, 5101, 5577, 5576, 5533, 5535, 5578, 5644, 5645, 5646, 5129, 4261, 5575, 5532, 5536, 5579, 5574, 5531, 5537, 5580, 5573, 5530, 5528, 4255, 5655, 5654, 5653, 5652, 5651, 5650, 5649, 5648, 5647, 5638, 5637, 5534, 5548, 4254, 5563, 4253, 5547, 4252, 5564, 5029, 5546, 5523, 5565, 5589, 5545, 5588, 5566, 5640, 5568, 5099, 5102, 5529, 5539]
+private def c4_130Fast_R34 : List Wire := [5031, 5032, 5096, 5033, 5095, 5034, 5094, 5035, 5093, 5036, 5092, 5037, 5091, 5038, 5090, 5039, 5089, 5040, 5088, 5041, 5087, 5042, 5086, 5043, 5085, 5044, 5084, 5045, 5083, 5046, 5082, 5047, 5081, 5048, 5080, 5049, 5079, 5050, 5078, 5051, 5077, 5052, 5076, 5053, 5075, 5054, 5074, 5055, 5073, 5056, 5072, 5057, 5071, 5058, 5070, 5059, 5069, 5060, 5068, 5061, 5067, 5062, 5066, 5063, 5065, 5064, 5452, 5451, 5450, 5449, 5448, 5447, 5446, 5445, 5444, 5443, 5442, 5441, 5440, 5439, 5438, 5437, 5436, 5435, 5434, 5433, 5432, 5431, 5430, 5429, 5428, 5427, 5426, 5425, 5424, 5423, 5422, 5421, 5420, 5419, 5418, 5417, 5416, 5415, 5414, 5413, 5412, 5411, 5410, 5409, 5408, 5407, 5406, 5405, 5404, 5403, 5402, 5399, 5143, 5142, 5141, 5140, 5139, 5138, 5137, 5136, 5135, 5134, 5133, 5132]
+private def cStFast_R34 : CascadeState := ⟨5028, [⟨0, 85, 5638⟩], [⟨0, 84, 4256⟩], [⟨0, 82, 5099⟩], [⟨0, 83, 5131⟩], [⟨0, 80, 5581⟩], 5569, 5538, [5569, 5538, 4179, 4178, 4177, 4176, 4175, 4174, 4173, 4172, 4171, 4170, 4169, 4168, 4167, 4166, 4165, 4164, 4163, 4162, 4161, 4160, 4159, 4158, 4157, 4156, 4155, 4154, 4153, 4152, 4151, 4150, 4149, 4148, 4147, 4146, 4145, 4144, 4143, 4142, 4141, 4140, 4139, 4138, 4137, 4136, 4135, 4134, 4133, 4132, 4131, 4130, 4129, 4128, 4127, 4126, 4125, 4124, 4123, 4122, 4121, 4120, 4119, 4118, 4117, 4116, 4245, 4244, 4243, 4242, 4241, 4240, 4239, 4238, 4237, 4236, 4235, 4234, 4233, 4232, 4231, 4230, 4229, 4228, 4227, 4226, 4225, 4224, 4223, 4222, 4221, 4220, 4219, 4218, 4217, 4216, 4215, 4214, 4213, 4212, 4211, 4210, 4209, 4208, 4207, 4206, 4205, 4204, 4203, 4202, 4201, 4200, 4199, 4198, 4197, 4196, 4195, 4194, 4193, 4192, 4191, 4190, 4189, 4188, 4187, 4186, 4185, 4184]⟩
+private def p39Fast_R34 : Pool := [4260, 4259, 4478, 4471, 5587, 4893, 5539, 5529, 5102, 5584, 5541, 5527, 5570, 5519, 5520, 5521, 5522, 5027, 5637, 5534, 5548, 4254, 5563, 4253, 5547, 4252, 5564, 5029, 5546, 5523, 5565, 5589, 5545, 5588, 5566, 5640, 5647, 5648, 5649, 5650, 5651, 5652, 5653, 5654, 5655, 4255, 5568, 4442, 5100, 5101, 5577, 5576, 5533, 5535, 5578, 5644, 5645, 5646, 5129, 4261, 5575, 5532, 5536, 5579, 5574, 5531, 5537, 5580, 5573, 5530, 5528, 5583, 5543, 5586, 5567, 5542, 5526, 4251, 5572]
+private def p42Fast_R34 : Pool := [4260, 4259, 4478, 4471, 5587, 4893, 5539, 5529, 5533, 5547, 5541, 5527, 5570, 5519, 5520, 5521, 5522, 5027, 5534, 5637, 5548, 4253, 5563, 4254, 5584, 5649, 5650, 5029, 5546, 5523, 5565, 5589, 5545, 5588, 5566, 5640, 5647, 4442, 4252, 5564, 5543, 5654, 5653, 5652, 5655, 4255, 5568, 5648, 5100, 5101, 5577, 5536, 5102, 5535, 5645, 5644, 5578, 4261, 5129, 5646, 5574, 5579, 5576, 5532, 5575, 5531, 5537, 5580, 5573, 5530, 5528, 5583, 5651, 5567, 5586, 5542, 5526, 4251, 5572]
+private def c4_131Fast_R34 : List Wire := [5031, 5032, 5096, 5033, 5095, 5034, 5094, 5035, 5093, 5036, 5092, 5037, 5091, 5038, 5090, 5039, 5089, 5040, 5088, 5041, 5087, 5042, 5086, 5043, 5085, 5044, 5084, 5045, 5083, 5046, 5082, 5047, 5081, 5048, 5080, 5049, 5079, 5050, 5078, 5051, 5077, 5052, 5076, 5053, 5075, 5054, 5074, 5055, 5073, 5056, 5072, 5057, 5071, 5058, 5070, 5059, 5069, 5060, 5068, 5061, 5067, 5062, 5066, 5063, 5065, 5064, 5452, 5451, 5450, 5449, 5448, 5447, 5446, 5445, 5444, 5443, 5442, 5441, 5440, 5439, 5438, 5437, 5436, 5435, 5434, 5433, 5432, 5431, 5430, 5429, 5428, 5427, 5426, 5425, 5424, 5423, 5422, 5421, 5420, 5419, 5418, 5417, 5416, 5415, 5414, 5413, 5412, 5411, 5410, 5409, 5408, 5407, 5406, 5405, 5404, 5403, 5402, 5399, 5143, 5142, 5141, 5140, 5139, 5138, 5137, 5136, 5135, 5134, 5133, 5132, 5131]
+private def p43Fast_R34 : Pool := [5028, 5027, 5522, 5521, 5520, 5519, 5570, 5527, 5541, 5547, 5538, 5569, 5581, 5572, 4251, 5526, 5542, 5586, 5567, 5651, 5583, 4256, 4893, 5587, 4471, 4478, 4259, 4260, 5648, 5100, 5101, 5577, 5536, 5102, 5535, 5645, 5644, 5578, 4261, 5129, 5646, 5574, 5579, 5576, 5532, 5575, 5531, 5537, 5580, 5573, 5530, 5528, 4255, 5655, 5652, 5653, 5654, 5543, 5564, 4252, 4442, 5647, 5638, 5534, 5637, 5548, 4253, 5563, 4254, 5584, 5649, 5650, 5029, 5546, 5523, 5565, 5589, 5545, 5588, 5566, 5640, 5568, 5099, 5533, 5529, 5539]
+
+private def iRegs130Fast_R34 : InterpRegs := { iRegsFast_R34 with c4 := c4_130Fast_R34 }
+private def iRegs131Fast_R34 : InterpRegs := { iRegsFast_R34 with c4 := c4_131Fast_R34 }
+
+private theorem prod3_eq_of_snd_r34 {α β γ : Type} {x : α × β × γ} {b : β} {c : γ}
+    (h : x.2 = (b, c)) : x = (x.1, b, c) := by
+  rcases x with ⟨a, b', c'⟩; simp_all
+
+private theorem prod4_eq_of_snd_r34 {α β γ δ : Type} {x : α × β × γ × δ} {b : β} {c : γ} {d : δ}
+    (h : x.2 = (b, c, d)) : x = (x.1, b, c, d) := by
+  rcases x with ⟨a, b', c', d'⟩; simp_all
+
+private theorem prod4_eq_of_snd2_r34 {α β γ δ : Type} {x : α × β × γ × δ} {c : γ} {d : δ}
+    (h : x.2.2 = (c, d)) : x = (x.1, x.2.1, c, d) := by
+  rcases x with ⟨a, b, c', d'⟩; simp_all
+
+private theorem leafRegs_eq_r34 {a b : LeafRegs}
+    (h0 : a.r0Hi = b.r0Hi) (h1 : a.r1 = b.r1) (h2 : a.r2 = b.r2)
+    (h3 : a.r3 = b.r3) (h4 : a.r4 = b.r4) (h5 : a.r5 = b.r5) (h6 : a.r6Hi = b.r6Hi) : a = b := by
+  cases a; cases b; simp_all
+
+private theorem interpRegs_eq_r34 {a b : InterpRegs}
+    (h0 : a.r0Hi = b.r0Hi) (h1 : a.c1Hi = b.c1Hi) (h2 : a.c2 = b.c2)
+    (h3 : a.c3 = b.c3) (h4 : a.c4 = b.c4) (h5 : a.c5Hi = b.c5Hi) (h6 : a.r6Hi = b.r6Hi) : a = b := by
+  cases a; cases b; simp_all
+
+private theorem interpKeptR34_eq {a b : OptSquareR34.InterpKeptR34}
+    (h01 : a.k01 = b.k01) (h02 : a.k02 = b.k02) (h03 : a.k03 = b.k03)
+    (h04 : a.k04 = b.k04) (h05 : a.k05 = b.k05) (h06 : a.k06 = b.k06)
+    (h07 : a.k07 = b.k07) (h08 : a.k08 = b.k08) (h09 : a.k09 = b.k09)
+    (h10 : a.k10 = b.k10) (h11 : a.k11 = b.k11) (h12 : a.k12 = b.k12)
+    (h13 : a.k13 = b.k13) (h14 : a.k14 = b.k14) (h15 : a.k15 = b.k15)
+    (h16 : a.k16 = b.k16) (h17 : a.k17 = b.k17) (h18 : a.k18 = b.k18)
+    (h19 : a.k19 = b.k19) (h20 : a.k20 = b.k20) (h21 : a.k21 = b.k21) : a = b := by
+  cases a; cases b; simp_all
+
+private theorem cascadeState_eq_r34 {a b : CascadeState}
+    (h1 : a.k1 = b.k1) (h2 : a.kc2 = b.kc2) (h3 : a.kc3 = b.kc3) (h4 : a.kc4 = b.kc4)
+    (h5 : a.kc5 = b.kc5) (h6 : a.kc6 = b.kc6) (h7 : a.c6_0 = b.c6_0) (h8 : a.c6_1 = b.c6_1)
+    (h9 : a.c6 = b.c6) : a = b := by
+  cases a; cases b; simp_all
+
+private theorem h_y3_r34 : (toom4M.drop 191).headD 0 = 450 := by decide +kernel
+
+private def checkMkR34 {A B : Type} (r : A × B × LeafRegs × Pool) : Bool :=
+  match r with
+  | (_, _, ⟨r0, r1, r2, r3, r4, r5, r6⟩, p37) =>
+    r0 == lFast_R34.r0Hi && r1 == lFast_R34.r1 && r2 == lFast_R34.r2 &&
+    r3 == lFast_R34.r3 && r4 == lFast_R34.r4 && r5 == lFast_R34.r5 &&
+    r6 == lFast_R34.r6Hi && p37 == p37Fast_R34
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000000 in
+private theorem h_mk_r34 :
+    (toom4LeavesMake toom4M cleanPool1005).2.2 = (lFast_R34, p37Fast_R34) := by
+  have hb : checkMkR34 (toom4LeavesMake toom4M cleanPool1005) = true := by decide +kernel
+  rcases h : toom4LeavesMake toom4M cleanPool1005 with ⟨_, _, ⟨r0, r1, r2, r3, r4, r5, r6⟩, p37⟩
+  rw [h] at hb
+  simp only [checkMkR34, Bool.and_eq_true, beq_iff_eq] at hb
+  obtain ⟨⟨⟨⟨⟨⟨⟨h0, h1⟩, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, hp⟩ := hb
+  exact Prod.ext (leafRegs_eq_r34 h0 h1 h2 h3 h4 h5 h6) hp
+
+private def checkIfR34 (r : Program × InterpRegs × OptSquareR34.InterpKeptR34 × Pool) : Bool :=
+  match r with
+  | (_, ⟨r0, c1, c2, c3, c4, c5, r6⟩,
+     ⟨k01, k02, k03, k04, k05, k06, k07, k08, k09, k10, k11, k12, k13, k14, k15, k16, k17, k18, k19, k20, k21⟩, p38) =>
+    r0 == iRegsFast_R34.r0Hi && c1 == iRegsFast_R34.c1Hi && c2 == iRegsFast_R34.c2 &&
+    c3 == iRegsFast_R34.c3 && c4 == iRegsFast_R34.c4 && c5 == iRegsFast_R34.c5Hi &&
+    r6 == iRegsFast_R34.r6Hi &&
+    decide (k01 = iKeptFast_R34.k01) && decide (k02 = iKeptFast_R34.k02) && decide (k03 = iKeptFast_R34.k03) &&
+    decide (k04 = iKeptFast_R34.k04) && decide (k05 = iKeptFast_R34.k05) && decide (k06 = iKeptFast_R34.k06) &&
+    decide (k07 = iKeptFast_R34.k07) && decide (k08 = iKeptFast_R34.k08) && decide (k09 = iKeptFast_R34.k09) &&
+    decide (k10 = iKeptFast_R34.k10) && decide (k11 = iKeptFast_R34.k11) && decide (k12 = iKeptFast_R34.k12) &&
+    decide (k13 = iKeptFast_R34.k13) && decide (k14 = iKeptFast_R34.k14) && decide (k15 = iKeptFast_R34.k15) &&
+    decide (k16 = iKeptFast_R34.k16) && decide (k17 = iKeptFast_R34.k17) && decide (k18 = iKeptFast_R34.k18) &&
+    decide (k19 = iKeptFast_R34.k19) && decide (k20 = iKeptFast_R34.k20) && decide (k21 = iKeptFast_R34.k21) &&
+    p38 == p38Fast_R34
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000000 in
+private theorem h_if_r34 :
+    (OptSquareR34.toom4InterpFwdR34 450 lFast_R34 p37Fast_R34).2 =
+      (iRegsFast_R34, iKeptFast_R34, p38Fast_R34) := by
+  have hb : checkIfR34 (OptSquareR34.toom4InterpFwdR34 450 lFast_R34 p37Fast_R34) = true := by decide +kernel
+  rcases h : OptSquareR34.toom4InterpFwdR34 450 lFast_R34 p37Fast_R34 with
+    ⟨_, ⟨r0, c1, c2, c3, c4, c5, r6⟩,
+     ⟨k01, k02, k03, k04, k05, k06, k07, k08, k09, k10, k11, k12, k13, k14, k15, k16, k17, k18, k19, k20, k21⟩, p38⟩
+  rw [h] at hb
+  simp only [checkIfR34, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hb
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hr0, hc1⟩, hc2⟩, hc3⟩, hc4⟩, hc5⟩, hr6⟩,
+    hk01⟩, hk02⟩, hk03⟩, hk04⟩, hk05⟩, hk06⟩, hk07⟩, hk08⟩, hk09⟩, hk10⟩, hk11⟩,
+    hk12⟩, hk13⟩, hk14⟩, hk15⟩, hk16⟩, hk17⟩, hk18⟩, hk19⟩, hk20⟩, hk21⟩, hp38⟩ := hb
+  exact Prod.ext (interpRegs_eq_r34 hr0 hc1 hc2 hc3 hc4 hc5 hr6)
+    (Prod.ext (interpKeptR34_eq hk01 hk02 hk03 hk04 hk05 hk06 hk07 hk08 hk09 hk10
+      hk11 hk12 hk13 hk14 hk15 hk16 hk17 hk18 hk19 hk20 hk21) hp38)
+
+private def checkCfR34 (r : Program × List Wire × CascadeState × Pool) : Bool :=
+  match r with
+  | (_, c4_130, ⟨k1, kc2, kc3, kc4, kc5, kc6, c60, c61, c6⟩, p39) =>
+    c4_130 == c4_130Fast_R34 &&
+    k1 == cStFast_R34.k1 && decide (kc2 = cStFast_R34.kc2) && decide (kc3 = cStFast_R34.kc3) &&
+    decide (kc4 = cStFast_R34.kc4) && decide (kc5 = cStFast_R34.kc5) && decide (kc6 = cStFast_R34.kc6) &&
+    c60 == cStFast_R34.c6_0 && c61 == cStFast_R34.c6_1 && c6 == cStFast_R34.c6 && p39 == p39Fast_R34
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000000 in
+private theorem h_cf_r34 :
+    (OptSquareR34.toom4CascadeFwdR34 450 iRegsFast_R34 p38Fast_R34).2 =
+      (c4_130Fast_R34, cStFast_R34, p39Fast_R34) := by
+  have hb : checkCfR34 (OptSquareR34.toom4CascadeFwdR34 450 iRegsFast_R34 p38Fast_R34) = true := by decide +kernel
+  rcases h : OptSquareR34.toom4CascadeFwdR34 450 iRegsFast_R34 p38Fast_R34 with
+    ⟨_, c4_130, ⟨k1, kc2, kc3, kc4, kc5, kc6, c60, c61, c6⟩, p39⟩
+  rw [h] at hb
+  simp only [checkCfR34, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hb
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hc4, h1⟩, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩, h9⟩, hp⟩ := hb
+  exact Prod.ext hc4 (Prod.ext (cascadeState_eq_r34 h1 h2 h3 h4 h5 h6 h7 h8 h9) hp)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000000 in
+private theorem h_fold_p42_r34 :
+    (let (_, fSt, p40) := toom4FoldFwd iRegs130Fast_R34 cStFast_R34 4 true p39Fast_R34
+     let (_, p41) := qprogTqCtrl toom4G fSt.W_lo toom4Out p40
+     (toom4FoldRev fSt p41).2) = p42Fast_R34 := by decide +kernel
+
+private def checkCrR34 (r : Program × List Wire × Pool) : Bool :=
+  match r with
+  | (_, c4_131, p43) => c4_131 == c4_131Fast_R34 && p43 == p43Fast_R34
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000000 in
+private theorem h_cr_p43_r34 :
+    (OptSquareR34.toom4CascadeRevR34 450 iRegs130Fast_R34 c4_130Fast_R34 cStFast_R34 p42Fast_R34).2 =
+      (c4_131Fast_R34, p43Fast_R34) := by
+  have hb : checkCrR34 (OptSquareR34.toom4CascadeRevR34 450 iRegs130Fast_R34 c4_130Fast_R34 cStFast_R34 p42Fast_R34) = true := by
+    decide +kernel
+  rcases h : OptSquareR34.toom4CascadeRevR34 450 iRegs130Fast_R34 c4_130Fast_R34 cStFast_R34 p42Fast_R34 with ⟨_, c4_131, p43⟩
+  rw [h] at hb
+  simp only [checkCrR34, Bool.and_eq_true, beq_iff_eq] at hb
+  exact Prod.ext hb.1 hb.2
+
+private def fstProg_r34 {β : Type} (x : Program × β) : Program := x.1
+
+private def mkQP_r34 (out : List Wire) (G : Wire) (I : InterpRegs) (C : CascadeState) (p39 : Pool) : Program :=
+  let (_, fSt, p40) := toom4FoldFwd I C 4 true p39
+  fstProg_r34 (qprogTqCtrl G fSt.W_lo out p40)
+
+private def mkFR_r34 (out : List Wire) (G : Wire) (I : InterpRegs) (C : CascadeState) (p39 : Pool) : Program :=
+  let (_, fSt, p40) := toom4FoldFwd I C 4 true p39
+  let (_, p41) := qprogTqCtrl G fSt.W_lo out p40
+  fstProg_r34 (toom4FoldRev fSt p41)
+
+def pIF_R34 : Program := fstProg_r34 (OptSquareR34.toom4InterpFwdR34 450 lFast_R34 p37Fast_R34)
+def pCF_R34 : Program := fstProg_r34 (OptSquareR34.toom4CascadeFwdR34 450 iRegsFast_R34 p38Fast_R34)
+def pFF_R34 : Program := fstProg_r34 (toom4FoldFwd iRegs130Fast_R34 cStFast_R34 4 true p39Fast_R34)
+def pQP_R34 : Program := mkQP_r34 toom4Out toom4G iRegs130Fast_R34 cStFast_R34 p39Fast_R34
+def pFR_R34 : Program := mkFR_r34 toom4Out toom4G iRegs130Fast_R34 cStFast_R34 p39Fast_R34
+def pCR_R34 : Program :=
+  fstProg_r34 (OptSquareR34.toom4CascadeRevR34 450 iRegs130Fast_R34 c4_130Fast_R34 cStFast_R34 p42Fast_R34)
+def pIR_R34 : Program :=
+  fstProg_r34 (OptSquareR34.toom4InterpRevR34 450 iRegs131Fast_R34 iKeptFast_R34 p43Fast_R34)
+
+attribute [local irreducible] toom4LeavesMake
+  OptSquareR34.toom4InterpFwdR34 OptSquareR34.toom4CascadeFwdR34
+  toom4FoldFwd qprogTqCtrl toom4FoldRev
+  OptSquareR34.toom4CascadeRevR34 OptSquareR34.toom4InterpRevR34 in
+private theorem toom4MidR34OriginalOf_split_gen
+    (out M : List Wire) (G : Wire) (pool : Pool)
+    (y3Fast : Wire) (lFast : LeafRegs) (p37Fast : Pool)
+    (iFast i130Fast i131Fast : InterpRegs)
+    (kFast : OptSquareR34.InterpKeptR34) (p38Fast : Pool)
+    (c4_130Fast : List Wire) (cStFast : CascadeState) (p39Fast p42Fast : Pool)
+    (c4_131Fast : List Wire) (p43Fast : Pool)
+    (pIF pCF pFF pQP pFR pCR pIR : Program)
+    (hi130 : i130Fast = { iFast with c4 := c4_130Fast })
+    (hi131 : i131Fast = { iFast with c4 := c4_131Fast })
+    (hy3 : (M.drop 191).headD 0 = y3Fast)
+    (hmk : (toom4LeavesMake M pool).2.2 = (lFast, p37Fast))
+    (hif : (OptSquareR34.toom4InterpFwdR34 y3Fast lFast p37Fast).2 = (iFast, kFast, p38Fast))
+    (hcf : (OptSquareR34.toom4CascadeFwdR34 y3Fast iFast p38Fast).2 = (c4_130Fast, cStFast, p39Fast))
+    (hfp : (let (_, fSt, p40) := toom4FoldFwd i130Fast cStFast 4 true p39Fast
+            let (_, p41) := qprogTqCtrl G fSt.W_lo out p40
+            (toom4FoldRev fSt p41).2) = p42Fast)
+    (hcr : (OptSquareR34.toom4CascadeRevR34 y3Fast i130Fast c4_130Fast cStFast p42Fast).2 = (c4_131Fast, p43Fast))
+    (hpIF : pIF = fstProg_r34 (OptSquareR34.toom4InterpFwdR34 y3Fast lFast p37Fast))
+    (hpCF : pCF = fstProg_r34 (OptSquareR34.toom4CascadeFwdR34 y3Fast iFast p38Fast))
+    (hpFF : pFF = fstProg_r34 (toom4FoldFwd i130Fast cStFast 4 true p39Fast))
+    (hpQP : pQP = mkQP_r34 out G i130Fast cStFast p39Fast)
+    (hpFR : pFR = mkFR_r34 out G i130Fast cStFast p39Fast)
+    (hpCR : pCR = fstProg_r34 (OptSquareR34.toom4CascadeRevR34 y3Fast i130Fast c4_130Fast cStFast p42Fast))
+    (hpIR : pIR = fstProg_r34 (OptSquareR34.toom4InterpRevR34 y3Fast i131Fast kFast p43Fast)) :
+    OptSquareR34.toom4MidR34OriginalOf out M G pool =
+      pIF ++ pCF ++ pFF ++ pQP ++ pFR ++ pCR ++ pIR := by
+  subst hi130 hi131 hpIF hpCF hpFF hpQP hpFR hpCR hpIR
+  unfold OptSquareR34.toom4MidR34OriginalOf mkQP_r34 mkFR_r34 fstProg_r34
+  dsimp (config := { etaStruct := .none }) only
+  rw [hy3]
+  rcases h0 : toom4LeavesMake M pool with ⟨_, _, leafRegs, p37⟩
+  rw [h0] at hmk; dsimp only at hmk ⊢
+  rcases Prod.mk.injEq .. |>.mp hmk with ⟨rfl, rfl⟩
+  rcases h1 : OptSquareR34.toom4InterpFwdR34 y3Fast leafRegs p37 with ⟨p1, iRegs, iKept, p38⟩
+  rw [h1] at hif; dsimp only at hif ⊢
+  rcases Prod.mk.injEq .. |>.mp hif with ⟨rfl, hif2⟩
+  rcases Prod.mk.injEq .. |>.mp hif2 with ⟨rfl, rfl⟩
+  rcases h2 : OptSquareR34.toom4CascadeFwdR34 y3Fast iRegs p38 with ⟨p2, c4_130, cSt, p39⟩
+  rw [h2] at hcf; dsimp only at hcf ⊢
+  rcases Prod.mk.injEq .. |>.mp hcf with ⟨rfl, hcf2⟩
+  rcases Prod.mk.injEq .. |>.mp hcf2 with ⟨rfl, rfl⟩
+  rcases h3 : toom4FoldFwd { iRegs with c4 := c4_130 } cSt 4 true p39 with ⟨p3, fSt, p40⟩
+  rw [h3] at hfp; dsimp only at hfp ⊢
+  rcases h4 : qprogTqCtrl G fSt.W_lo out p40 with ⟨p4, p41⟩
+  rw [h4] at hfp; dsimp only at hfp ⊢
+  rcases h5 : toom4FoldRev fSt p41 with ⟨p5, p42⟩
+  rw [h5] at hfp; dsimp only at hfp ⊢
+  subst hfp
+  rcases h6 : OptSquareR34.toom4CascadeRevR34 y3Fast { iRegs with c4 := c4_130 } c4_130 cSt p42 with ⟨p6, c4_131, p43⟩
+  rw [h6] at hcr; dsimp only at hcr ⊢
+  rcases Prod.mk.injEq .. |>.mp hcr with ⟨rfl, rfl⟩
+  rcases h7 : OptSquareR34.toom4InterpRevR34 y3Fast { iRegs with c4 := c4_131 } iKept p43 with ⟨p7, _, _⟩
+  dsimp only
+
+theorem toom4MidR34Original_split :
+    OptSquareR34.toom4MidR34Original =
+      pIF_R34 ++ pCF_R34 ++ pFF_R34 ++ pQP_R34 ++ pFR_R34 ++ pCR_R34 ++ pIR_R34 :=
+  toom4MidR34OriginalOf_split_gen
+    toom4Out toom4M toom4G cleanPool1005
+    450 lFast_R34 p37Fast_R34
+    iRegsFast_R34 iRegs130Fast_R34 iRegs131Fast_R34
+    iKeptFast_R34 p38Fast_R34
+    c4_130Fast_R34 cStFast_R34 p39Fast_R34 p42Fast_R34
+    c4_131Fast_R34 p43Fast_R34
+    pIF_R34 pCF_R34 pFF_R34 pQP_R34 pFR_R34 pCR_R34 pIR_R34
+    rfl rfl h_y3_r34 h_mk_r34 h_if_r34 h_cf_r34 h_fold_p42_r34 h_cr_p43_r34
+    rfl rfl rfl rfl rfl rfl rfl
+
+def trkR34_IFCF (w : Wire) : Bool :=
+  w == 450 || w == 4255 || w == 4256 || w == 4312 || w == 4313 || w == 4314 ||
+  w == 4471 || w == 4478 || w == 4891 || w == 4892 || w == 4893 || w == 5031 ||
+  w == 5528 || w == 5542 || w == 5543 || w == 5548 || w == 5575 || w == 5640 ||
+  w == 5641 || w == 5642 || w == 5644 || w == 5645
+
+def e0_R34_IFCF : Sym6Opt.SymEnv :=
+  [(4255, Sym6Opt.Val6.const false),
+   (4256, Sym6Opt.Val6.const false),
+   (5528, Sym6Opt.Val6.const false),
+   (5542, Sym6Opt.Val6.const false),
+   (5543, Sym6Opt.Val6.const false),
+   (5548, Sym6Opt.Val6.const false),
+   (5575, Sym6Opt.Val6.const false),
+   (5640, Sym6Opt.Val6.const false),
+   (5641, Sym6Opt.Val6.const false),
+   (5642, Sym6Opt.Val6.const false),
+   (5644, Sym6Opt.Val6.const false),
+   (5645, Sym6Opt.Val6.const false),
+   (4313, Sym6Opt.Val6.const false),
+   (4892, Sym6Opt.Val6.const false),
+   (5031, Sym6Opt.Val6.const false),
+   (4471, Sym6Opt.Val6.const false),
+   (4312, ⟨[0], Sym6Opt.TTree.ofFun [0] (fun f => f 0)⟩),
+   (4893, ⟨[0], Sym6Opt.TTree.ofFun [0] (fun f => f 0)⟩),
+   (4314, ⟨[0, 1], Sym6Opt.TTree.ofFun [0, 1] (fun f => !f 0 && f 1)⟩),
+   (4891, ⟨[0, 2], Sym6Opt.TTree.ofFun [0, 2] (fun f => !f 0 && f 2)⟩),
+   (450,  ⟨[3], Sym6Opt.TTree.ofFun [3] (fun f => f 3)⟩),
+   (4478, ⟨[3], Sym6Opt.TTree.ofFun [3] (fun f => f 3)⟩)]
+
+def denR34 (b : BasisState) : Nat → Bool
+  | 0 => b 4312
+  | 1 => b 4314
+  | 2 => b 4891
+  | _ => b 450
+
+private theorem mem_of_envLookup_r34 {e : Sym6Opt.SymEnv} {w : Wire} {v : Sym6Opt.Val6}
+    (h : Sym6Opt.envLookup e w = some v) : (w, v) ∈ e := by
+  induction e with
+  | nil => simp [Sym6Opt.envLookup] at h
+  | cons p rest ih =>
+    rcases p with ⟨w0, v0⟩
+    simp only [Sym6Opt.envLookup] at h
+    by_cases heq : (w == w0) = true
+    · simp only [heq, ↓reduceIte, Option.some.injEq] at h
+      have hw : w = w0 := beq_iff_eq.mp heq
+      subst hw; subst h; exact List.mem_cons_self
+    · simp only [heq, Bool.false_eq_true, ↓reduceIte] at h
+      exact List.mem_cons_of_mem _ (ih h)
+
+private def p37TrackedR34 : List Wire :=
+  [4255, 4256, 5528, 5542, 5543, 5548, 5575, 5640, 5641, 5642, 5644, 5645]
+
+private def checkLeavesFastR34 (L : LeafRegs) (p37 : Pool) : Bool :=
+  L.r1.headD 0 == 4312 &&
+  (L.r1.drop 1).headD 0 == 4313 &&
+  (L.r1.drop 2).headD 0 == 4314 &&
+  L.r2.headD 0 == 4893 &&
+  (L.r2.drop 1).headD 0 == 4892 &&
+  (L.r2.drop 2).headD 0 == 4891 &&
+  (L.r3.drop 2).headD 0 == 5031 &&
+  L.r5.headD 0 == 4478 &&
+  (L.r5.drop 1).headD 0 == 4471 &&
+  p37TrackedR34.all (fun w => p37.contains w)
+
+private theorem leavesR34_ok :
+    checkLeavesFastR34 lFast_R34 p37Fast_R34 = true := by
+  decide +kernel
+
+private theorem e0_R34_valid (y0r y1 y2 y3 : Nat) (b : BasisState)
+    (hLen : W4_Toom4_Sem7a.LeafRegsLen (toom4LeavesMake toom4M cleanPool1005).2.2.1)
+    (hLv : OptSquareR34.LeafValuesR34 y0r y1 y2 y3 (toom4LeavesMake toom4M cleanPool1005).2.2.1 b)
+    (hPool : AllZero (toom4LeavesMake toom4M cleanPool1005).2.2.2 b)
+    (hY1 : (b ((toom4M.drop 191).headD 0)).toNat = y3 % 2) :
+    Sym6Opt.EnvValid trkR34_IFCF 4 (denR34 b) e0_R34_IFCF b := by
+  have hchk := leavesR34_ok
+  have hL_eq : (toom4LeavesMake toom4M cleanPool1005).2.2.1 = lFast_R34 := congrArg Prod.fst h_mk_r34
+  have hP_eq : (toom4LeavesMake toom4M cleanPool1005).2.2.2 = p37Fast_R34 := congrArg Prod.snd h_mk_r34
+  rw [hL_eq] at hLen hLv
+  rw [hP_eq] at hPool
+  set L := lFast_R34
+  set p37 := p37Fast_R34
+  change checkLeavesFastR34 L p37 = true at hchk
+  dsimp only [checkLeavesFastR34] at hchk
+  simp only [Bool.and_eq_true, beq_iff_eq] at hchk
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨hr1_0, hr1_1⟩, hr1_2⟩, hr2_0⟩, hr2_1⟩, hr2_2⟩, hr3_2⟩, hr5_0⟩, hr5_1⟩, hpAll⟩ := hchk
+  rw [h_y3_r34] at hY1
+  obtain ⟨_, hr1l, hr2l, _, _, hr5l, _⟩ := hLen
+  obtain ⟨_, hr1, hr2, hr3, _, hr5, _⟩ := hLv
+  have hpMem : ∀ {w : Wire}, w ∈ p37TrackedR34 → false = b w := fun hw =>
+    (hPool _ (List.contains_iff_mem.mp (List.all_eq_true.mp hpAll _ hw))).symm
+  refine ⟨?_, ?_⟩
+  · intro w v hlu
+    have hm := mem_of_envLookup_r34 hlu
+    simp only [e0_R34_IFCF, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hm
+    rcases hm with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> rfl
+  · intro w v hlu
+    have hm := mem_of_envLookup_r34 hlu
+    simp only [e0_R34_IFCF, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hm
+    rcases hm with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact ⟨by decide, hpMem (by decide)⟩
+    · exact ⟨by decide, hpMem (by decide)⟩
+    · exact ⟨by decide, hpMem (by decide)⟩
+    · exact ⟨by decide, hpMem (by decide)⟩
+    · exact ⟨by decide, hpMem (by decide)⟩
+    · exact ⟨by decide, hpMem (by decide)⟩
+    · exact ⟨by decide, hpMem (by decide)⟩
+    · exact ⟨by decide, hpMem (by decide)⟩
+    · exact ⟨by decide, hpMem (by decide)⟩
+    · exact ⟨by decide, hpMem (by decide)⟩
+    · exact ⟨by decide, hpMem (by decide)⟩
+    · exact ⟨by decide, hpMem (by decide)⟩
+    · refine ⟨by decide, ?_⟩
+      change false = b 4313
+      rw [← hr1_1, OptSquareMidCutV2.regBit_eq L.r1 b 1 (by omega), hr1]
+      unfold W4_Toom4_Sem7a.iv_r1
+      exact (by simp [OptSquareMidCutV2.sq_bit1] : decide _ = false).symm
+    · refine ⟨by decide, ?_⟩
+      change false = b 4892
+      rw [← hr2_1, OptSquareMidCutV2.regBit_eq L.r2 b 1 (by omega), hr2]
+      unfold W4_Toom4_Sem7a.iv_r2
+      exact (by simp [OptSquareMidCutV2.sq_bit1] : decide _ = false).symm
+    · refine ⟨by decide, ?_⟩
+      change false = b 5031
+      rw [← hr3_2]
+      exact hr3.2.2.1.symm
+    · refine ⟨by decide, ?_⟩
+      change false = b 4471
+      rw [← hr5_1, OptSquareMidCutV2.regBit_eq L.r5 b 1 (by omega), hr5]
+      unfold W4_Toom4_Sem7a.iv_r5
+      exact (by simp [OptSquareMidCutV2.sq_bit1] : decide _ = false).symm
+    · refine ⟨by decide, ?_⟩
+      cases hb0 : b 4312 <;> simp [Sym6Opt.Val6.eval, Sym6Opt.TTree.eval, Sym6Opt.TTree.ofFun, denR34, hb0]
+    · refine ⟨by decide, ?_⟩
+      have h0_1 := OptSquareMidCutV2.regBit_eq L.r1 b 0 (by omega)
+      have h0_2 := OptSquareMidCutV2.regBit_eq L.r2 b 0 (by omega)
+      simp only [List.drop_zero, Nat.pow_zero, Nat.div_one, hr1_0, hr1,
+        W4_Toom4_Sem7a.iv_r1, OptSquareMidCutV2.sq_mod2] at h0_1
+      simp only [List.drop_zero, Nat.pow_zero, Nat.div_one, hr2_0, hr2,
+        W4_Toom4_Sem7a.iv_r2, OptSquareMidCutV2.sq_mod2] at h0_2
+      have hpar := OptSquareMidCutV2.natAbs_sub_parity (W4_Toom4_Sem7a.iv_y0 y0r + y2) (y1 + y3)
+      have hmod_eq : Int.natAbs (((W4_Toom4_Sem7a.iv_y0 y0r + y2 : Nat) : Int) - ((y1 + y3 : Nat) : Int)) % 2 =
+          (W4_Toom4_Sem7a.iv_y0 y0r + y1 + y2 + y3) % 2 := by omega
+      have hb4893 : b 4893 = b 4312 := by rw [h0_2, h0_1, hmod_eq]
+      cases hb0 : b 4312 <;> simp [Sym6Opt.Val6.eval, Sym6Opt.TTree.eval, Sym6Opt.TTree.ofFun, denR34, hb4893, hb0]
+    · refine ⟨by decide, ?_⟩
+      cases hb0 : b 4312
+      · cases hb1 : b 4314 <;>
+          simp [Sym6Opt.Val6.eval, Sym6Opt.TTree.eval, Sym6Opt.TTree.ofFun, denR34, hb0, hb1]
+      · have h0 := OptSquareMidCutV2.regBit_eq L.r1 b 0 (by omega)
+        simp only [List.drop_zero, Nat.pow_zero, Nat.div_one, hr1_0, hb0, hr1,
+          W4_Toom4_Sem7a.iv_r1, OptSquareMidCutV2.sq_mod2] at h0
+        have h0' : (W4_Toom4_Sem7a.iv_y0 y0r + y1 + y2 + y3) % 2 = 1 := of_decide_eq_true h0.symm
+        have hm8 := OptSquareMidCutV2.odd_sq_mod8 (W4_Toom4_Sem7a.iv_y0 y0r + y1 + y2 + y3) h0'
+        have h2 := OptSquareMidCutV2.regBit_eq L.r1 b 2 (by omega)
+        rw [hr1_2, hr1] at h2
+        unfold W4_Toom4_Sem7a.iv_r1 at h2
+        have hb2 : b 4314 = false := h2.trans (decide_eq_false (by omega))
+        simp [Sym6Opt.Val6.eval, Sym6Opt.TTree.eval, Sym6Opt.TTree.ofFun, denR34, hb0, hb2]
+    · refine ⟨by decide, ?_⟩
+      cases hb0 : b 4312
+      · cases hb2 : b 4891 <;>
+          simp [Sym6Opt.Val6.eval, Sym6Opt.TTree.eval, Sym6Opt.TTree.ofFun, denR34, hb0, hb2]
+      · have h0 := OptSquareMidCutV2.regBit_eq L.r1 b 0 (by omega)
+        simp only [List.drop_zero, Nat.pow_zero, Nat.div_one, hr1_0, hb0, hr1,
+          W4_Toom4_Sem7a.iv_r1, OptSquareMidCutV2.sq_mod2] at h0
+        have h0' : (W4_Toom4_Sem7a.iv_y0 y0r + y1 + y2 + y3) % 2 = 1 := of_decide_eq_true h0.symm
+        have hpar := OptSquareMidCutV2.natAbs_sub_parity (W4_Toom4_Sem7a.iv_y0 y0r + y2) (y1 + y3)
+        have hm8 := OptSquareMidCutV2.odd_sq_mod8
+          (Int.natAbs (((W4_Toom4_Sem7a.iv_y0 y0r + y2 : Nat) : Int) - ((y1 + y3 : Nat) : Int))) (by omega)
+        have h2 := OptSquareMidCutV2.regBit_eq L.r2 b 2 (by omega)
+        rw [hr2_2, hr2] at h2
+        unfold W4_Toom4_Sem7a.iv_r2 at h2
+        have hb2 : b 4891 = false := h2.trans (decide_eq_false (by omega))
+        simp [Sym6Opt.Val6.eval, Sym6Opt.TTree.eval, Sym6Opt.TTree.ofFun, denR34, hb0, hb2]
+    · refine ⟨by decide, ?_⟩
+      cases hb3 : b 450 <;> simp [Sym6Opt.Val6.eval, Sym6Opt.TTree.eval, Sym6Opt.TTree.ofFun, denR34, hb3]
+    · refine ⟨by decide, ?_⟩
+      have h0_5 := OptSquareMidCutV2.regBit_eq L.r5 b 0 (by omega)
+      simp only [List.drop_zero, Nat.pow_zero, Nat.div_one, hr5_0, hr5,
+        W4_Toom4_Sem7a.iv_r5, OptSquareMidCutV2.sq_mod2] at h0_5
+      have hmod5 : (8 * W4_Toom4_Sem7a.iv_y0 y0r + 4 * y1 + 2 * y2 + y3) % 2 = y3 % 2 := by omega
+      rw [hmod5, ← hY1] at h0_5
+      cases hb3 : b 450 <;> simp [Sym6Opt.Val6.eval, Sym6Opt.TTree.eval, Sym6Opt.TTree.ofFun, denR34, h0_5, hb3]
+
+-- Subcircuit slices for R34 Sym6Opt (-23 T total: -15 T on pIF++pCF, -1 T on pFF, -7 T on pIR)
+def pIFCF_head : Program := (pIF_R34 ++ pCF_R34).take 26820
+def pIFCF_tail : Program := (pIF_R34 ++ pCF_R34).drop 26820
+
+theorem pIFCF_split : pIF_R34 ++ pCF_R34 = pIFCF_head ++ pIFCF_tail :=
+  (List.take_append_drop 26820 _).symm
+
+def pFF_pre : Program := pFF_R34.take 8068
+def pFF_mid_R34 : Program := (pFF_R34.drop 8068).take 160
+def pFF_post : Program := pFF_R34.drop (8068 + 160)
+
+theorem pFF_R34_split : pFF_R34 = pFF_pre ++ pFF_mid_R34 ++ pFF_post := by
+  dsimp only [pFF_pre, pFF_mid_R34, pFF_post]
+  conv_lhs => rw [← List.take_append_drop 8068 pFF_R34,
+                   ← List.take_append_drop 160 (pFF_R34.drop 8068)]
+  rw [List.drop_drop, Nat.add_comm 160 8068, ← List.append_assoc]
+
+def trkR34_FF (w : Wire) : Bool := w == 5652
+
+def trkR34_IR (w : Wire) : Bool :=
+  w == 4255 || w == 4256 || w == 4259 || w == 4471 || w == 4893 ||
+  w == 5129 || w == 5528 || w == 5567 || w == 5642 || w == 5644 || w == 5648
+
+private def cs_R34_IFCF : List (Nat × Sym6Opt.SymEnv × Nat × Nat × Nat × Nat) :=
+  [(500, [(4255, ⟨[], (.leaf true)⟩), (4256, ⟨[], (.leaf true)⟩), (5528, ⟨[9], (.node (.leaf false) (.leaf true))⟩), (5542, ⟨[7], (.node (.leaf false) (.leaf true))⟩), (5543, ⟨[5], (.node (.leaf false) (.leaf true))⟩), (5548, ⟨[], (.leaf true)⟩), (5575, ⟨[11], (.node (.leaf false) (.leaf true))⟩), (5640, ⟨[13], (.node (.leaf false) (.leaf true))⟩), (5641, ⟨[14, 13], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5642, ⟨[15, 14, 13], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5644, ⟨[17], (.node (.leaf false) (.leaf true))⟩), (5645, ⟨[18, 17], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4313, ⟨[], (.leaf false)⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[], (.leaf false)⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0], (.node (.leaf false) (.leaf true))⟩), (4893, ⟨[0], (.node (.leaf false) (.leaf true))⟩), (4314, ⟨[0, 1], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf false) (.leaf false)))⟩), (4891, ⟨[0, 2], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf false) (.leaf false)))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[3], (.node (.leaf false) (.leaf true))⟩)], 19, 2, 2, 0),
+   (500, [(4255, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf true)⟩), (5528, ⟨[], (.leaf false)⟩), (5542, ⟨[], (.leaf false)⟩), (5543, ⟨[], (.leaf false)⟩), (5548, ⟨[], (.leaf false)⟩), (5575, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (5640, ⟨[31, 30, 29], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5641, ⟨[30, 29], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5642, ⟨[29], (.node (.leaf false) (.leaf true))⟩), (5644, ⟨[27, 26], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5645, ⟨[26], (.node (.leaf false) (.leaf true))⟩), (4313, ⟨[], (.leaf false)⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[], (.leaf false)⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0], (.node (.leaf false) (.leaf true))⟩), (4893, ⟨[], (.leaf false)⟩), (4314, ⟨[0, 1], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf false) (.leaf false)))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[3], (.node (.leaf false) (.leaf true))⟩)], 34, 2, 2, 0),
+   (500, [(4255, ⟨[], (.leaf false)⟩), (4256, ⟨[41, 40], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5528, ⟨[43], (.node (.leaf false) (.leaf true))⟩), (5542, ⟨[], (.leaf false)⟩), (5543, ⟨[], (.leaf false)⟩), (5548, ⟨[], (.leaf false)⟩), (5575, ⟨[45], (.node (.leaf false) (.leaf true))⟩), (5640, ⟨[47], (.node (.leaf false) (.leaf true))⟩), (5641, ⟨[48, 47], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5642, ⟨[49, 48, 47], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5644, ⟨[], (.leaf false)⟩), (5645, ⟨[], (.leaf false)⟩), (4313, ⟨[], (.leaf false)⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[], (.leaf false)⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0], (.node (.leaf false) (.leaf true))⟩), (4893, ⟨[40], (.node (.leaf false) (.leaf true))⟩), (4314, ⟨[0, 1], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf false) (.leaf false)))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[3], (.node (.leaf false) (.leaf true))⟩)], 50, 2, 2, 0),
+   (500, [(4255, ⟨[68], (.node (.leaf false) (.leaf true))⟩), (4256, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (5542, ⟨[], (.leaf false)⟩), (5543, ⟨[], (.leaf false)⟩), (5548, ⟨[69, 68], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5575, ⟨[], (.leaf false)⟩), (5640, ⟨[], (.leaf false)⟩), (5641, ⟨[], (.leaf false)⟩), (5642, ⟨[], (.leaf false)⟩), (5644, ⟨[], (.leaf false)⟩), (5645, ⟨[], (.leaf false)⟩), (4313, ⟨[], (.leaf false)⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[], (.leaf false)⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0], (.node (.leaf false) (.leaf true))⟩), (4893, ⟨[], (.leaf false)⟩), (4314, ⟨[0, 1], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf false) (.leaf false)))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[3], (.node (.leaf false) (.leaf true))⟩)], 70, 2, 2, 0),
+   (500, [(4255, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (5542, ⟨[], (.leaf false)⟩), (5543, ⟨[], (.leaf false)⟩), (5548, ⟨[], (.leaf false)⟩), (5575, ⟨[], (.leaf false)⟩), (5640, ⟨[], (.leaf true)⟩), (5641, ⟨[], (.leaf false)⟩), (5642, ⟨[], (.leaf false)⟩), (5644, ⟨[], (.leaf false)⟩), (5645, ⟨[], (.leaf false)⟩), (4313, ⟨[], (.leaf false)⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[], (.leaf false)⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0], (.node (.leaf false) (.leaf true))⟩), (4893, ⟨[], (.leaf false)⟩), (4314, ⟨[0, 1], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf false) (.leaf false)))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[3], (.node (.leaf false) (.leaf true))⟩)], 86, 2, 2, 0),
+   (500, [(4255, ⟨[92, 91], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4256, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (5542, ⟨[87], (.node (.leaf false) (.leaf true))⟩), (5543, ⟨[89], (.node (.leaf false) (.leaf true))⟩), (5548, ⟨[91], (.node (.leaf false) (.leaf true))⟩), (5575, ⟨[94], (.node (.leaf false) (.leaf true))⟩), (5640, ⟨[], (.leaf true)⟩), (5641, ⟨[], (.leaf false)⟩), (5642, ⟨[], (.leaf false)⟩), (5644, ⟨[0], (.node (.leaf true) (.leaf false))⟩), (5645, ⟨[0], (.node (.leaf true) (.leaf false))⟩), (4313, ⟨[0], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[], (.leaf false)⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0], (.node (.leaf true) (.leaf false))⟩), (4893, ⟨[], (.leaf false)⟩), (4314, ⟨[0, 1], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf true)))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[3], (.node (.leaf false) (.leaf true))⟩)], 95, 5, 3, 2),
+   (500, [(4255, ⟨[114], (.node (.leaf false) (.leaf true))⟩), (4256, ⟨[108, 107], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5528, ⟨[110], (.node (.leaf false) (.leaf true))⟩), (5542, ⟨[], (.leaf false)⟩), (5543, ⟨[], (.leaf false)⟩), (5548, ⟨[115, 114], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5575, ⟨[112], (.node (.leaf false) (.leaf true))⟩), (5640, ⟨[], (.leaf true)⟩), (5641, ⟨[], (.leaf false)⟩), (5642, ⟨[], (.leaf false)⟩), (5644, ⟨[], (.leaf false)⟩), (5645, ⟨[], (.leaf false)⟩), (4313, ⟨[0], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[], (.leaf false)⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0], (.node (.leaf false) (.leaf true))⟩), (4893, ⟨[107], (.node (.leaf false) (.leaf true))⟩), (4314, ⟨[0, 1], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf true)))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[3], (.node (.leaf false) (.leaf true))⟩)], 116, 5, 3, 2),
+   (500, [(4255, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (5542, ⟨[], (.leaf false)⟩), (5543, ⟨[], (.leaf false)⟩), (5548, ⟨[122], (.node (.leaf false) (.leaf true))⟩), (5575, ⟨[], (.leaf false)⟩), (5640, ⟨[3, 0], (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (5641, ⟨[], (.leaf false)⟩), (5642, ⟨[], (.leaf false)⟩), (5644, ⟨[], (.leaf false)⟩), (5645, ⟨[], (.leaf false)⟩), (4313, ⟨[0, 3], (.node (.node (.leaf false) (.leaf false)) (.node (.leaf true) (.leaf false)))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[], (.leaf false)⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0], (.node (.leaf false) (.leaf true))⟩), (4893, ⟨[], (.leaf false)⟩), (4314, ⟨[120], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[3], (.node (.leaf false) (.leaf true))⟩)], 123, 6, 4, 2),
+   (500, [(4255, ⟨[123, 122], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4256, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (5542, ⟨[], (.leaf false)⟩), (5543, ⟨[], (.leaf false)⟩), (5548, ⟨[122], (.node (.leaf false) (.leaf true))⟩), (5575, ⟨[], (.leaf false)⟩), (5640, ⟨[3, 0], (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[], (.leaf false)⟩), (5644, ⟨[], (.leaf false)⟩), (5645, ⟨[], (.leaf false)⟩), (4313, ⟨[0, 3], (.node (.node (.leaf false) (.leaf false)) (.node (.leaf true) (.leaf false)))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[], (.leaf false)⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0], (.node (.leaf false) (.leaf true))⟩), (4893, ⟨[], (.leaf false)⟩), (4314, ⟨[120], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[3], (.node (.leaf false) (.leaf true))⟩)], 145, 6, 4, 2),
+   (500, [(4255, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (5542, ⟨[], (.leaf false)⟩), (5543, ⟨[], (.leaf false)⟩), (5548, ⟨[], (.leaf false)⟩), (5575, ⟨[], (.leaf false)⟩), (5640, ⟨[], (.leaf false)⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[], (.leaf false)⟩), (5644, ⟨[], (.leaf false)⟩), (5645, ⟨[], (.leaf false)⟩), (4313, ⟨[0, 3], (.node (.node (.leaf true) (.leaf true)) (.node (.leaf false) (.leaf true)))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[], (.leaf false)⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0, 3], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (4893, ⟨[], (.leaf false)⟩), (4314, ⟨[146], (.node (.leaf true) (.leaf false))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[3], (.node (.leaf false) (.leaf true))⟩)], 163, 6, 4, 2),
+   (500, [(4255, ⟨[], (.leaf false)⟩), (4256, ⟨[169], (.node (.leaf false) (.leaf true))⟩), (5528, ⟨[167], (.node (.leaf false) (.leaf true))⟩), (5542, ⟨[174], (.node (.leaf false) (.leaf true))⟩), (5543, ⟨[172], (.node (.leaf false) (.leaf true))⟩), (5548, ⟨[], (.leaf false)⟩), (5575, ⟨[163], (.node (.leaf false) (.leaf true))⟩), (5640, ⟨[], (.leaf false)⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[], (.leaf false)⟩), (5644, ⟨[177, 176], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5645, ⟨[176], (.node (.leaf false) (.leaf true))⟩), (4313, ⟨[0, 3], (.node (.node (.leaf true) (.leaf true)) (.node (.leaf false) (.leaf true)))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[], (.leaf false)⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0, 3], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (4893, ⟨[170, 169], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4314, ⟨[165], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[3], (.node (.leaf false) (.leaf true))⟩)], 178, 6, 4, 2),
+   (500, [(4255, ⟨[194, 193], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4256, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (5542, ⟨[], (.leaf false)⟩), (5543, ⟨[], (.leaf false)⟩), (5548, ⟨[193], (.node (.leaf false) (.leaf true))⟩), (5575, ⟨[], (.leaf false)⟩), (5640, ⟨[191, 183, 182], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[], (.leaf false)⟩), (5645, ⟨[], (.leaf false)⟩), (4313, ⟨[0, 3], (.node (.node (.leaf true) (.leaf true)) (.node (.leaf false) (.leaf true)))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[], (.leaf false)⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0, 3], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (4893, ⟨[], (.leaf false)⟩), (4314, ⟨[165], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[3], (.node (.leaf false) (.leaf true))⟩)], 195, 6, 4, 2),
+   (500, [(4255, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (5542, ⟨[], (.leaf false)⟩), (5543, ⟨[], (.leaf false)⟩), (5548, ⟨[], (.leaf false)⟩), (5575, ⟨[], (.leaf false)⟩), (5640, ⟨[], (.leaf false)⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[], (.leaf false)⟩), (5645, ⟨[], (.leaf false)⟩), (4313, ⟨[0, 3], (.node (.node (.leaf false) (.leaf false)) (.node (.leaf true) (.leaf false)))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[], (.leaf false)⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0, 3], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4893, ⟨[], (.leaf false)⟩), (4314, ⟨[165], (.node (.leaf true) (.leaf false))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[3], (.node (.leaf false) (.leaf true))⟩)], 203, 6, 4, 2),
+   (500, [(4255, ⟨[208], (.node (.leaf false) (.leaf true))⟩), (4256, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (5542, ⟨[], (.leaf false)⟩), (5543, ⟨[213], (.node (.leaf false) (.leaf true))⟩), (5548, ⟨[209, 208], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5575, ⟨[], (.leaf false)⟩), (5640, ⟨[211], (.node (.leaf false) (.leaf true))⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[206, 205], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5645, ⟨[205], (.node (.leaf false) (.leaf true))⟩), (4313, ⟨[0, 3], (.node (.node (.leaf false) (.leaf false)) (.node (.leaf true) (.leaf false)))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[], (.leaf false)⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0, 3], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4893, ⟨[], (.leaf false)⟩), (4314, ⟨[203], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[3], (.node (.leaf false) (.leaf true))⟩)], 224, 8, 6, 2),
+   (500, [(4255, ⟨[], (.leaf false)⟩), (4256, ⟨[234], (.node (.leaf false) (.leaf true))⟩), (5528, ⟨[232], (.node (.leaf false) (.leaf true))⟩), (5542, ⟨[], (.leaf false)⟩), (5543, ⟨[], (.leaf false)⟩), (5548, ⟨[], (.leaf false)⟩), (5575, ⟨[230], (.node (.leaf false) (.leaf true))⟩), (5640, ⟨[], (.leaf false)⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[], (.leaf false)⟩), (5645, ⟨[], (.leaf false)⟩), (4313, ⟨[0, 3, 2, 1], (.node (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))) (.node (.node (.node (.leaf true) (.leaf true)) (.node (.leaf true) (.leaf true))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false)))))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[], (.leaf false)⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0, 3], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4893, ⟨[], (.leaf false)⟩), (4314, ⟨[228], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[3], (.node (.leaf false) (.leaf true))⟩)], 246, 8, 6, 2),
+   (500, [(4255, ⟨[254], (.node (.leaf false) (.leaf true))⟩), (4256, ⟨[262, 261], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5528, ⟨[264], (.node (.leaf false) (.leaf true))⟩), (5542, ⟨[], (.leaf false)⟩), (5543, ⟨[259], (.node (.leaf false) (.leaf true))⟩), (5548, ⟨[255, 254], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5575, ⟨[266], (.node (.leaf false) (.leaf true))⟩), (5640, ⟨[257], (.node (.leaf false) (.leaf true))⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[268], (.node (.leaf false) (.leaf true))⟩), (5645, ⟨[269], (.node (.leaf false) (.leaf true))⟩), (4313, ⟨[250], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[], (.leaf false)⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0, 3], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (4893, ⟨[261], (.node (.leaf false) (.leaf true))⟩), (4314, ⟨[252], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[3], (.node (.leaf false) (.leaf true))⟩)], 270, 9, 7, 2),
+   (500, [(4255, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (5542, ⟨[281], (.node (.leaf false) (.leaf true))⟩), (5543, ⟨[], (.leaf false)⟩), (5548, ⟨[], (.leaf false)⟩), (5575, ⟨[286], (.node (.leaf false) (.leaf true))⟩), (5640, ⟨[], (.leaf false)⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[284, 283], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5645, ⟨[283], (.node (.leaf false) (.leaf true))⟩), (4313, ⟨[250], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[0, 3], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0, 3], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (4893, ⟨[], (.leaf false)⟩), (4314, ⟨[252], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[3], (.node (.leaf false) (.leaf true))⟩)], 287, 9, 7, 2),
+   (500, [(4255, ⟨[], (.leaf false)⟩), (4256, ⟨[299, 298], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5528, ⟨[301], (.node (.leaf false) (.leaf true))⟩), (5542, ⟨[308], (.node (.leaf false) (.leaf true))⟩), (5543, ⟨[], (.leaf false)⟩), (5548, ⟨[], (.leaf false)⟩), (5575, ⟨[303], (.node (.leaf false) (.leaf true))⟩), (5640, ⟨[], (.leaf false)⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[305], (.node (.leaf false) (.leaf true))⟩), (5645, ⟨[306, 305], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4313, ⟨[250], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[0, 3], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0, 3], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (4893, ⟨[298], (.node (.leaf false) (.leaf true))⟩), (4314, ⟨[252], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[3], (.node (.leaf false) (.leaf true))⟩)], 309, 9, 7, 2),
+   (500, [(4255, ⟨[325], (.node (.leaf false) (.leaf true))⟩), (4256, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (5542, ⟨[332], (.node (.leaf false) (.leaf true))⟩), (5543, ⟨[330], (.node (.leaf false) (.leaf true))⟩), (5548, ⟨[326, 325], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5575, ⟨[], (.leaf false)⟩), (5640, ⟨[328], (.node (.leaf false) (.leaf true))⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[], (.leaf false)⟩), (5645, ⟨[], (.leaf false)⟩), (4313, ⟨[250], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[0, 3], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0, 3], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (4893, ⟨[], (.leaf false)⟩), (4314, ⟨[252], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[3], (.node (.leaf false) (.leaf true))⟩)], 333, 9, 7, 2),
+   (500, [(4255, ⟨[352, 351], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4256, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (5542, ⟨[345], (.node (.leaf false) (.leaf true))⟩), (5543, ⟨[347], (.node (.leaf false) (.leaf true))⟩), (5548, ⟨[351], (.node (.leaf false) (.leaf true))⟩), (5575, ⟨[], (.leaf false)⟩), (5640, ⟨[349], (.node (.leaf false) (.leaf true))⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[342], (.node (.leaf false) (.leaf true))⟩), (5645, ⟨[343, 342], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4313, ⟨[250], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[0, 3], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0, 3], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (4893, ⟨[], (.leaf false)⟩), (4314, ⟨[252], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[3], (.node (.leaf false) (.leaf true))⟩)], 353, 9, 7, 2),
+   (500, [(4255, ⟨[], (.leaf false)⟩), (4256, ⟨[370, 369], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5528, ⟨[372], (.node (.leaf false) (.leaf true))⟩), (5542, ⟨[], (.leaf false)⟩), (5543, ⟨[], (.leaf false)⟩), (5548, ⟨[], (.leaf false)⟩), (5575, ⟨[374], (.node (.leaf false) (.leaf true))⟩), (5640, ⟨[], (.leaf false)⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[], (.leaf false)⟩), (5645, ⟨[], (.leaf false)⟩), (4313, ⟨[250], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[0, 3], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0, 3], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (4893, ⟨[369], (.node (.leaf false) (.leaf true))⟩), (4314, ⟨[252], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[3], (.node (.leaf false) (.leaf true))⟩)], 375, 9, 7, 2),
+   (500, [(4255, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (5542, ⟨[388], (.node (.leaf false) (.leaf true))⟩), (5543, ⟨[390], (.node (.leaf false) (.leaf true))⟩), (5548, ⟨[], (.leaf false)⟩), (5575, ⟨[], (.leaf false)⟩), (5640, ⟨[392], (.node (.leaf false) (.leaf true))⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[], (.leaf false)⟩), (5645, ⟨[], (.leaf false)⟩), (4313, ⟨[250], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[0, 3], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0, 3], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (4893, ⟨[], (.leaf false)⟩), (4314, ⟨[252], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[3], (.node (.leaf false) (.leaf true))⟩)], 393, 9, 7, 2),
+   (500, [(4255, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (5542, ⟨[388], (.node (.leaf false) (.leaf true))⟩), (5543, ⟨[390], (.node (.leaf false) (.leaf true))⟩), (5548, ⟨[], (.leaf false)⟩), (5575, ⟨[], (.leaf false)⟩), (5640, ⟨[392], (.node (.leaf false) (.leaf true))⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[], (.leaf false)⟩), (5645, ⟨[], (.leaf false)⟩), (4313, ⟨[250], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[0, 3], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0, 3], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (4893, ⟨[], (.leaf false)⟩), (4314, ⟨[252], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[3], (.node (.leaf false) (.leaf true))⟩)], 411, 9, 7, 2),
+   (500, [(4255, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (5542, ⟨[], (.leaf false)⟩), (5543, ⟨[], (.leaf false)⟩), (5548, ⟨[], (.leaf false)⟩), (5575, ⟨[], (.leaf false)⟩), (5640, ⟨[], (.leaf false)⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[], (.leaf false)⟩), (5645, ⟨[], (.leaf false)⟩), (4313, ⟨[250], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[0, 3], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0, 3], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (4893, ⟨[], (.leaf false)⟩), (4314, ⟨[252], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[3], (.node (.leaf false) (.leaf true))⟩)], 431, 9, 7, 2),
+   (500, [(4255, ⟨[], (.leaf false)⟩), (4256, ⟨[437], (.node (.leaf false) (.leaf true))⟩), (5528, ⟨[435], (.node (.leaf false) (.leaf true))⟩), (5542, ⟨[], (.leaf false)⟩), (5543, ⟨[447], (.node (.leaf false) (.leaf true))⟩), (5548, ⟨[443], (.node (.leaf false) (.leaf true))⟩), (5575, ⟨[433], (.node (.leaf false) (.leaf true))⟩), (5640, ⟨[445], (.node (.leaf false) (.leaf true))⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[441, 440], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5645, ⟨[440], (.node (.leaf false) (.leaf true))⟩), (4313, ⟨[250], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[431], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0, 3], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (4893, ⟨[438, 437], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4314, ⟨[252], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[3], (.node (.leaf false) (.leaf true))⟩)], 451, 10, 8, 2),
+   (500, [(4255, ⟨[459], (.node (.leaf false) (.leaf true))⟩), (4256, ⟨[473, 472], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5528, ⟨[475], (.node (.leaf false) (.leaf true))⟩), (5542, ⟨[461], (.node (.leaf false) (.leaf true))⟩), (5543, ⟨[463], (.node (.leaf false) (.leaf true))⟩), (5548, ⟨[467], (.node (.leaf false) (.leaf true))⟩), (5575, ⟨[], (.leaf false)⟩), (5640, ⟨[465], (.node (.leaf false) (.leaf true))⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[469], (.node (.leaf false) (.leaf true))⟩), (5645, ⟨[470, 469], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4313, ⟨[250], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[458], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0, 3], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (4893, ⟨[472], (.node (.leaf false) (.leaf true))⟩), (4314, ⟨[252], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[3], (.node (.leaf false) (.leaf true))⟩)], 476, 10, 8, 2),
+   (500, [(4255, ⟨[483], (.node (.leaf false) (.leaf true))⟩), (4256, ⟨[487], (.node (.leaf false) (.leaf true))⟩), (5528, ⟨[485], (.node (.leaf false) (.leaf true))⟩), (5542, ⟨[], (.leaf false)⟩), (5543, ⟨[], (.leaf false)⟩), (5548, ⟨[493], (.node (.leaf false) (.leaf true))⟩), (5575, ⟨[], (.leaf false)⟩), (5640, ⟨[], (.leaf false)⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[491, 490], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5645, ⟨[490], (.node (.leaf false) (.leaf true))⟩), (4313, ⟨[250], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[458], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0, 3], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (4893, ⟨[488, 487], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4314, ⟨[252], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[3], (.node (.leaf false) (.leaf true))⟩)], 494, 10, 8, 2),
+   (500, [(4255, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (5542, ⟨[], (.leaf false)⟩), (5543, ⟨[], (.leaf false)⟩), (5548, ⟨[], (.leaf false)⟩), (5575, ⟨[503], (.node (.leaf false) (.leaf true))⟩), (5640, ⟨[], (.leaf false)⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[], (.leaf false)⟩), (5645, ⟨[], (.leaf false)⟩), (4313, ⟨[250], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[458], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0, 3], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (4893, ⟨[], (.leaf false)⟩), (4314, ⟨[252], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[3], (.node (.leaf false) (.leaf true))⟩)], 504, 10, 8, 2),
+   (500, [(4255, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (5542, ⟨[527], (.node (.leaf false) (.leaf true))⟩), (5543, ⟨[525], (.node (.leaf false) (.leaf true))⟩), (5548, ⟨[521], (.node (.leaf false) (.leaf true))⟩), (5575, ⟨[], (.leaf false)⟩), (5640, ⟨[523], (.node (.leaf false) (.leaf true))⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[519, 518], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5645, ⟨[518], (.node (.leaf false) (.leaf true))⟩), (4313, ⟨[515], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[458], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0, 3], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (4893, ⟨[], (.leaf false)⟩), (4314, ⟨[516], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[3], (.node (.leaf false) (.leaf true))⟩)], 528, 10, 8, 2),
+   (500, [(4255, ⟨[549], (.node (.leaf false) (.leaf true))⟩), (4256, ⟨[], (.leaf false)⟩), (5528, ⟨[551], (.node (.leaf false) (.leaf true))⟩), (5542, ⟨[], (.leaf false)⟩), (5543, ⟨[], (.leaf false)⟩), (5548, ⟨[], (.leaf false)⟩), (5575, ⟨[], (.leaf false)⟩), (5640, ⟨[], (.leaf false)⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[], (.leaf false)⟩), (5645, ⟨[], (.leaf false)⟩), (4313, ⟨[547], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[458], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0, 3, 458], (.node (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))) (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))))⟩), (4893, ⟨[], (.leaf false)⟩), (4314, ⟨[546], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[3], (.node (.leaf false) (.leaf true))⟩)], 552, 10, 8, 2),
+   (500, [(4255, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (5542, ⟨[], (.leaf false)⟩), (5543, ⟨[], (.leaf false)⟩), (5548, ⟨[], (.leaf false)⟩), (5575, ⟨[], (.leaf false)⟩), (5640, ⟨[], (.leaf false)⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[], (.leaf false)⟩), (5645, ⟨[], (.leaf false)⟩), (4313, ⟨[547], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[458], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[], (.leaf true)⟩), (4312, ⟨[0, 3, 458], (.node (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))) (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))))⟩), (4893, ⟨[], (.leaf false)⟩), (4314, ⟨[546], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[3], (.node (.leaf true) (.leaf false))⟩)], 567, 10, 8, 2),
+   (500, [(4255, ⟨[], (.leaf false)⟩), (4256, ⟨[573, 572], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5528, ⟨[], (.leaf false)⟩), (5542, ⟨[568], (.node (.leaf false) (.leaf true))⟩), (5543, ⟨[], (.leaf false)⟩), (5548, ⟨[], (.leaf false)⟩), (5575, ⟨[570], (.node (.leaf false) (.leaf true))⟩), (5640, ⟨[], (.leaf false)⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[], (.leaf false)⟩), (5645, ⟨[], (.leaf false)⟩), (4313, ⟨[547], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[458], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[], (.leaf true)⟩), (4312, ⟨[0, 3, 458], (.node (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))) (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))))⟩), (4893, ⟨[572], (.node (.leaf false) (.leaf true))⟩), (4314, ⟨[546], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[3], (.node (.leaf true) (.leaf false))⟩)], 590, 12, 9, 2),
+   (500, [(4255, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (5542, ⟨[], (.leaf false)⟩), (5543, ⟨[], (.leaf false)⟩), (5548, ⟨[598], (.node (.leaf false) (.leaf true))⟩), (5575, ⟨[], (.leaf false)⟩), (5640, ⟨[], (.leaf false)⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[596, 595], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5645, ⟨[595], (.node (.leaf false) (.leaf true))⟩), (4313, ⟨[547], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[458], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[593], (.node (.leaf false) (.leaf true))⟩), (4312, ⟨[0, 3, 458], (.node (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))) (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))))⟩), (4893, ⟨[], (.leaf false)⟩), (4314, ⟨[546], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[], (.leaf true)⟩)], 612, 12, 9, 2),
+   (500, [(4255, ⟨[620], (.node (.leaf false) (.leaf true))⟩), (4256, ⟨[616, 615], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5528, ⟨[618], (.node (.leaf false) (.leaf true))⟩), (5542, ⟨[], (.leaf false)⟩), (5543, ⟨[], (.leaf false)⟩), (5548, ⟨[], (.leaf false)⟩), (5575, ⟨[], (.leaf false)⟩), (5640, ⟨[622], (.node (.leaf false) (.leaf true))⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[], (.leaf false)⟩), (5645, ⟨[], (.leaf false)⟩), (4313, ⟨[547], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[458], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[593], (.node (.leaf true) (.leaf false))⟩), (4312, ⟨[0, 3, 458], (.node (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))) (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))))⟩), (4893, ⟨[615], (.node (.leaf false) (.leaf true))⟩), (4314, ⟨[546], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[], (.leaf false)⟩)], 623, 12, 9, 2),
+   (500, [(4255, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (5542, ⟨[646], (.node (.leaf false) (.leaf true))⟩), (5543, ⟨[644], (.node (.leaf false) (.leaf true))⟩), (5548, ⟨[], (.leaf false)⟩), (5575, ⟨[], (.leaf false)⟩), (5640, ⟨[], (.leaf false)⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[], (.leaf false)⟩), (5645, ⟨[], (.leaf false)⟩), (4313, ⟨[547], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[458], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[593], (.node (.leaf true) (.leaf false))⟩), (4312, ⟨[0, 3, 458], (.node (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))) (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))))⟩), (4893, ⟨[], (.leaf false)⟩), (4314, ⟨[546], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[], (.leaf false)⟩)], 647, 12, 9, 2),
+   (500, [(4255, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (5542, ⟨[], (.leaf false)⟩), (5543, ⟨[], (.leaf false)⟩), (5548, ⟨[], (.leaf false)⟩), (5575, ⟨[], (.leaf false)⟩), (5640, ⟨[], (.leaf false)⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[], (.leaf false)⟩), (5645, ⟨[], (.leaf false)⟩), (4313, ⟨[547], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[458], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[668], (.node (.leaf false) (.leaf true))⟩), (4312, ⟨[0, 3, 458], (.node (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))) (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))))⟩), (4893, ⟨[], (.leaf false)⟩), (4314, ⟨[546], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[669, 668], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩)], 670, 12, 9, 2),
+   (500, [(4255, ⟨[673], (.node (.leaf false) (.leaf true))⟩), (4256, ⟨[688], (.node (.leaf false) (.leaf true))⟩), (5528, ⟨[671], (.node (.leaf false) (.leaf true))⟩), (5542, ⟨[684], (.node (.leaf false) (.leaf true))⟩), (5543, ⟨[686], (.node (.leaf false) (.leaf true))⟩), (5548, ⟨[677], (.node (.leaf false) (.leaf true))⟩), (5575, ⟨[682], (.node (.leaf false) (.leaf true))⟩), (5640, ⟨[675], (.node (.leaf false) (.leaf true))⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[679], (.node (.leaf false) (.leaf true))⟩), (5645, ⟨[680, 679], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4313, ⟨[547], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[458], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[668], (.node (.leaf false) (.leaf true))⟩), (4312, ⟨[0, 3, 458], (.node (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))) (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))))⟩), (4893, ⟨[689, 688], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4314, ⟨[546], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[669, 668], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩)], 690, 12, 9, 2),
+   (500, [(4255, ⟨[], (.leaf false)⟩), (4256, ⟨[692, 691], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5528, ⟨[], (.leaf false)⟩), (5542, ⟨[696], (.node (.leaf false) (.leaf true))⟩), (5543, ⟨[694], (.node (.leaf false) (.leaf true))⟩), (5548, ⟨[], (.leaf false)⟩), (5575, ⟨[698], (.node (.leaf false) (.leaf true))⟩), (5640, ⟨[], (.leaf false)⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[], (.leaf false)⟩), (5645, ⟨[], (.leaf false)⟩), (4313, ⟨[547], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[458], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0, 3, 458], (.node (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))) (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))))⟩), (4893, ⟨[691], (.node (.leaf false) (.leaf true))⟩), (4314, ⟨[546], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf false) (.leaf false)) (.node (.leaf false) (.leaf false))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[], (.leaf false)⟩)], 699, 12, 9, 2),
+   (500, [(4255, ⟨[], (.leaf false)⟩), (4256, ⟨[712], (.node (.leaf false) (.leaf true))⟩), (5528, ⟨[], (.leaf false)⟩), (5542, ⟨[708], (.node (.leaf false) (.leaf true))⟩), (5543, ⟨[710], (.node (.leaf false) (.leaf true))⟩), (5548, ⟨[], (.leaf false)⟩), (5575, ⟨[706], (.node (.leaf false) (.leaf true))⟩), (5640, ⟨[], (.leaf false)⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[703], (.node (.leaf false) (.leaf true))⟩), (5645, ⟨[704, 703], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4313, ⟨[547], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[458], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0, 3, 458], (.node (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))) (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))))⟩), (4893, ⟨[713, 712], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4314, ⟨[546], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[0, 2, 1], (.node (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))) (.node (.node (.leaf true) (.leaf true)) (.node (.leaf true) (.leaf true))))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[], (.leaf false)⟩)], 714, 12, 9, 2),
+   (500, [(4255, ⟨[742], (.node (.leaf false) (.leaf true))⟩), (4256, ⟨[], (.leaf false)⟩), (5528, ⟨[740], (.node (.leaf false) (.leaf true))⟩), (5542, ⟨[], (.leaf false)⟩), (5543, ⟨[], (.leaf false)⟩), (5548, ⟨[], (.leaf false)⟩), (5575, ⟨[], (.leaf false)⟩), (5640, ⟨[744], (.node (.leaf false) (.leaf true))⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[], (.leaf false)⟩), (5645, ⟨[], (.leaf false)⟩), (4313, ⟨[547], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[458], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[737], (.node (.leaf false) (.leaf true))⟩), (4312, ⟨[0, 3, 458], (.node (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))) (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))))⟩), (4893, ⟨[], (.leaf false)⟩), (4314, ⟨[546], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[735], (.node (.leaf false) (.leaf true))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[738, 737], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩)], 745, 12, 9, 2),
+   (500, [(4255, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (5542, ⟨[], (.leaf false)⟩), (5543, ⟨[], (.leaf false)⟩), (5548, ⟨[], (.leaf false)⟩), (5575, ⟨[], (.leaf false)⟩), (5640, ⟨[], (.leaf false)⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[], (.leaf false)⟩), (5645, ⟨[], (.leaf false)⟩), (4313, ⟨[547], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[458], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0, 3, 458], (.node (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))) (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))))⟩), (4893, ⟨[], (.leaf false)⟩), (4314, ⟨[546], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[735], (.node (.leaf true) (.leaf false))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[], (.leaf false)⟩)], 752, 12, 9, 2),
+   (500, [(4255, ⟨[759], (.node (.leaf false) (.leaf true))⟩), (4256, ⟨[767, 766], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5528, ⟨[761], (.node (.leaf false) (.leaf true))⟩), (5542, ⟨[771], (.node (.leaf false) (.leaf true))⟩), (5543, ⟨[769], (.node (.leaf false) (.leaf true))⟩), (5548, ⟨[755], (.node (.leaf false) (.leaf true))⟩), (5575, ⟨[], (.leaf false)⟩), (5640, ⟨[757], (.node (.leaf false) (.leaf true))⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[], (.leaf false)⟩), (5645, ⟨[], (.leaf false)⟩), (4313, ⟨[547], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[458], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[764, 763], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4312, ⟨[0, 3, 458], (.node (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))) (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))))⟩), (4893, ⟨[766], (.node (.leaf false) (.leaf true))⟩), (4314, ⟨[546], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[753], (.node (.leaf false) (.leaf true))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[763], (.node (.leaf false) (.leaf true))⟩)], 779, 13, 10, 2),
+   (500, [(4255, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (5542, ⟨[], (.leaf false)⟩), (5543, ⟨[], (.leaf false)⟩), (5548, ⟨[], (.leaf false)⟩), (5575, ⟨[791], (.node (.leaf false) (.leaf true))⟩), (5640, ⟨[], (.leaf false)⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[788], (.node (.leaf false) (.leaf true))⟩), (5645, ⟨[789, 788], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4313, ⟨[547], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[458], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0, 3, 458], (.node (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))) (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))))⟩), (4893, ⟨[], (.leaf false)⟩), (4314, ⟨[546], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[753], (.node (.leaf false) (.leaf true))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[], (.leaf false)⟩)], 810, 13, 10, 2),
+   (500, [(4255, ⟨[], (.leaf false)⟩), (4256, ⟨[817, 816], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5528, ⟨[], (.leaf true)⟩), (5542, ⟨[821], (.node (.leaf false) (.leaf true))⟩), (5543, ⟨[819], (.node (.leaf false) (.leaf true))⟩), (5548, ⟨[], (.leaf false)⟩), (5575, ⟨[823], (.node (.leaf false) (.leaf true))⟩), (5640, ⟨[], (.leaf false)⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[], (.leaf false)⟩), (5645, ⟨[], (.leaf false)⟩), (4313, ⟨[547], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[458], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[814, 813], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4312, ⟨[0, 3, 458], (.node (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))) (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))))⟩), (4893, ⟨[816], (.node (.leaf false) (.leaf true))⟩), (4314, ⟨[546], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[753], (.node (.leaf false) (.leaf true))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[813], (.node (.leaf false) (.leaf true))⟩)], 824, 14, 11, 2),
+   (500, [(4255, ⟨[839], (.node (.leaf false) (.leaf true))⟩), (4256, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf true)⟩), (5542, ⟨[], (.leaf false)⟩), (5543, ⟨[], (.leaf false)⟩), (5548, ⟨[], (.leaf false)⟩), (5575, ⟨[], (.leaf false)⟩), (5640, ⟨[], (.leaf false)⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[], (.leaf false)⟩), (5645, ⟨[], (.leaf false)⟩), (4313, ⟨[547], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[458], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0, 3, 458], (.node (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))) (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))))⟩), (4893, ⟨[], (.leaf false)⟩), (4314, ⟨[546], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[753], (.node (.leaf false) (.leaf true))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[], (.leaf false)⟩)], 840, 14, 11, 2),
+   (500, [(4255, ⟨[853], (.node (.leaf false) (.leaf true))⟩), (4256, ⟨[], (.leaf false)⟩), (5528, ⟨[855], (.node (.leaf false) (.leaf true))⟩), (5542, ⟨[], (.leaf false)⟩), (5543, ⟨[], (.leaf false)⟩), (5548, ⟨[], (.leaf false)⟩), (5575, ⟨[], (.leaf false)⟩), (5640, ⟨[], (.leaf false)⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[], (.leaf false)⟩), (5645, ⟨[], (.leaf false)⟩), (4313, ⟨[547], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[458], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0, 3, 458], (.node (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))) (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))))⟩), (4893, ⟨[], (.leaf false)⟩), (4314, ⟨[546], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[753], (.node (.leaf false) (.leaf true))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[], (.leaf false)⟩)], 856, 14, 11, 2),
+   (500, [(4255, ⟨[853], (.node (.leaf false) (.leaf true))⟩), (4256, ⟨[], (.leaf false)⟩), (5528, ⟨[855], (.node (.leaf false) (.leaf true))⟩), (5542, ⟨[], (.leaf false)⟩), (5543, ⟨[], (.leaf false)⟩), (5548, ⟨[884], (.node (.leaf false) (.leaf true))⟩), (5575, ⟨[861], (.node (.leaf false) (.leaf true))⟩), (5640, ⟨[878], (.node (.leaf false) (.leaf true))⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[872], (.node (.leaf false) (.leaf true))⟩), (5645, ⟨[868], (.node (.leaf false) (.leaf true))⟩), (4313, ⟨[547], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[458], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0, 3, 458], (.node (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))) (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))))⟩), (4893, ⟨[], (.leaf false)⟩), (4314, ⟨[546], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[753], (.node (.leaf false) (.leaf true))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[], (.leaf false)⟩)], 885, 14, 11, 2),
+   (500, [(4255, ⟨[], (.leaf false)⟩), (4256, ⟨[940], (.node (.leaf false) (.leaf true))⟩), (5528, ⟨[], (.leaf false)⟩), (5542, ⟨[952], (.node (.leaf false) (.leaf true))⟩), (5543, ⟨[946], (.node (.leaf false) (.leaf true))⟩), (5548, ⟨[], (.leaf false)⟩), (5575, ⟨[], (.leaf false)⟩), (5640, ⟨[], (.leaf false)⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[], (.leaf false)⟩), (5645, ⟨[], (.leaf false)⟩), (4313, ⟨[547], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[458], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[929], (.node (.leaf false) (.leaf true))⟩), (4312, ⟨[0, 3, 458], (.node (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))) (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))))⟩), (4893, ⟨[936], (.node (.leaf false) (.leaf true))⟩), (4314, ⟨[546], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[753], (.node (.leaf false) (.leaf true))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[925], (.node (.leaf false) (.leaf true))⟩)], 953, 14, 11, 2),
+   (500, [(4255, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (5542, ⟨[], (.leaf false)⟩), (5543, ⟨[], (.leaf false)⟩), (5548, ⟨[], (.leaf false)⟩), (5575, ⟨[], (.leaf false)⟩), (5640, ⟨[966], (.node (.leaf false) (.leaf true))⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[], (.leaf false)⟩), (5645, ⟨[], (.leaf false)⟩), (4313, ⟨[547], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[458], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0, 3, 458], (.node (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))) (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))))⟩), (4893, ⟨[], (.leaf false)⟩), (4314, ⟨[546], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[753], (.node (.leaf false) (.leaf true))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[], (.leaf false)⟩)], 967, 14, 11, 2),
+   (500, [(4255, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (5542, ⟨[], (.leaf false)⟩), (5543, ⟨[], (.leaf false)⟩), (5548, ⟨[968], (.node (.leaf false) (.leaf true))⟩), (5575, ⟨[], (.leaf false)⟩), (5640, ⟨[966], (.node (.leaf false) (.leaf true))⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[], (.leaf false)⟩), (5645, ⟨[], (.leaf false)⟩), (4313, ⟨[547], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[458], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0, 3, 458], (.node (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))) (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))))⟩), (4893, ⟨[], (.leaf false)⟩), (4314, ⟨[546], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[753], (.node (.leaf false) (.leaf true))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[], (.leaf false)⟩)], 994, 14, 11, 2),
+   (500, [(4255, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (5542, ⟨[], (.leaf false)⟩), (5543, ⟨[], (.leaf false)⟩), (5548, ⟨[], (.leaf false)⟩), (5575, ⟨[], (.leaf false)⟩), (5640, ⟨[], (.leaf false)⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[], (.leaf false)⟩), (5645, ⟨[], (.leaf false)⟩), (4313, ⟨[547], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[458], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[0, 3, 458], (.node (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))) (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))))⟩), (4893, ⟨[], (.leaf false)⟩), (4314, ⟨[546], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[753], (.node (.leaf false) (.leaf true))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[], (.leaf false)⟩)], 1021, 14, 11, 2),
+   (500, [(4255, ⟨[], (.leaf false)⟩), (4256, ⟨[1026], (.node (.leaf false) (.leaf true))⟩), (5528, ⟨[], (.leaf false)⟩), (5542, ⟨[1022], (.node (.leaf false) (.leaf true))⟩), (5543, ⟨[1024], (.node (.leaf false) (.leaf true))⟩), (5548, ⟨[], (.leaf false)⟩), (5575, ⟨[], (.leaf false)⟩), (5640, ⟨[], (.leaf false)⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[], (.leaf false)⟩), (5645, ⟨[], (.leaf false)⟩), (4313, ⟨[547], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[458], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[1029], (.node (.leaf false) (.leaf true))⟩), (4312, ⟨[0, 3, 458], (.node (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))) (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))))⟩), (4893, ⟨[1027, 1026], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4314, ⟨[546], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[753], (.node (.leaf false) (.leaf true))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[1030, 1029], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩)], 1042, 14, 11, 2),
+   (500, [(4255, ⟨[1050], (.node (.leaf false) (.leaf true))⟩), (4256, ⟨[1062, 1061], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5528, ⟨[1051, 1050], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5542, ⟨[1066], (.node (.leaf false) (.leaf true))⟩), (5543, ⟨[1064], (.node (.leaf false) (.leaf true))⟩), (5548, ⟨[], (.leaf false)⟩), (5575, ⟨[1053], (.node (.leaf false) (.leaf true))⟩), (5640, ⟨[], (.leaf false)⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[1056, 1055], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5645, ⟨[1055], (.node (.leaf false) (.leaf true))⟩), (4313, ⟨[1047], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[458], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[1059, 1058], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4312, ⟨[1046], (.node (.leaf false) (.leaf true))⟩), (4893, ⟨[1061], (.node (.leaf false) (.leaf true))⟩), (4314, ⟨[1048], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[753], (.node (.leaf false) (.leaf true))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[1058], (.node (.leaf false) (.leaf true))⟩)], 1071, 14, 11, 2)]
+
+private def fin_R34_IFCF : Sym6Opt.SymEnv × Nat × Nat × Nat × Nat :=
+  ([(4255, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (5542, ⟨[], (.leaf false)⟩), (5543, ⟨[1088], (.node (.leaf false) (.leaf true))⟩), (5548, ⟨[], (.leaf false)⟩), (5575, ⟨[], (.leaf false)⟩), (5640, ⟨[], (.leaf false)⟩), (5641, ⟨[138, 137, 136], (.node (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false))) (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true))))⟩), (5642, ⟨[183, 182], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[], (.leaf false)⟩), (5645, ⟨[], (.leaf false)⟩), (4313, ⟨[1079], (.node (.leaf false) (.leaf true))⟩), (4892, ⟨[], (.leaf false)⟩), (5031, ⟨[458], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[], (.leaf false)⟩), (4312, ⟨[1080], (.node (.leaf false) (.leaf true))⟩), (4893, ⟨[], (.leaf false)⟩), (4314, ⟨[1078], (.node (.leaf false) (.leaf true))⟩), (4891, ⟨[1086], (.node (.leaf false) (.leaf true))⟩), (450, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4478, ⟨[], (.leaf false)⟩)], 1089, 15, 12, 2)
+
+private def cs_R34_FF : List (Nat × Sym6Opt.SymEnv × Nat × Nat × Nat × Nat) :=
+  []
+
+private def fin_R34_FF : Sym6Opt.SymEnv × Nat × Nat × Nat × Nat :=
+  ([(5652, ⟨[], (.leaf true)⟩)], 0, 1, 0, 0)
+
+private def cs_R34_IR : List (Nat × Sym6Opt.SymEnv × Nat × Nat × Nat × Nat) :=
+  [(500, [(5567, ⟨[1], (.node (.leaf false) (.leaf true))⟩), (4256, ⟨[3], (.node (.leaf false) (.leaf true))⟩), (4893, ⟨[4, 3], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4471, ⟨[], (.leaf false)⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[], (.leaf false)⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[], (.leaf false)⟩)], 24, 0, 0, 0),
+   (500, [(5567, ⟨[42], (.node (.leaf false) (.leaf true))⟩), (4256, ⟨[40, 39], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4893, ⟨[39], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[37], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[35], (.node (.leaf false) (.leaf true))⟩), (5648, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (5644, ⟨[31], (.node (.leaf false) (.leaf true))⟩), (5129, ⟨[29], (.node (.leaf false) (.leaf true))⟩), (5528, ⟨[27, 26], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4255, ⟨[26], (.node (.leaf false) (.leaf true))⟩)], 43, 0, 0, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[], (.leaf false)⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[], (.leaf false)⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[], (.leaf false)⟩)], 50, 0, 0, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[], (.leaf false)⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[], (.leaf false)⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[], (.leaf false)⟩)], 83, 0, 0, 0),
+   (500, [(5567, ⟨[109], (.node (.leaf false) (.leaf true))⟩), (4256, ⟨[103], (.node (.leaf false) (.leaf true))⟩), (4893, ⟨[99], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[92], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[86], (.node (.leaf false) (.leaf true))⟩), (5648, ⟨[83], (.node (.leaf false) (.leaf true))⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[], (.leaf false)⟩)], 110, 0, 0, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[], (.leaf false)⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[], (.leaf false)⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf true)⟩), (4255, ⟨[], (.leaf false)⟩)], 131, 0, 0, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[], (.leaf false)⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[], (.leaf false)⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf true)⟩), (4255, ⟨[], (.leaf false)⟩)], 137, 0, 0, 0),
+   (500, [(5567, ⟨[142], (.node (.leaf false) (.leaf true))⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[], (.leaf false)⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[], (.leaf false)⟩), (5644, ⟨[138], (.node (.leaf false) (.leaf true))⟩), (5129, ⟨[140], (.node (.leaf false) (.leaf true))⟩), (5528, ⟨[], (.leaf true)⟩), (4255, ⟨[], (.leaf false)⟩)], 156, 1, 1, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[], (.leaf false)⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[], (.leaf false)⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[159], (.node (.leaf false) (.leaf true))⟩)], 160, 1, 1, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[], (.leaf false)⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[], (.leaf false)⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[], (.leaf false)⟩)], 188, 1, 1, 0),
+   (500, [(5567, ⟨[193], (.node (.leaf false) (.leaf true))⟩), (4256, ⟨[195], (.node (.leaf false) (.leaf true))⟩), (4893, ⟨[196, 195], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4471, ⟨[198], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[200], (.node (.leaf false) (.leaf true))⟩), (5648, ⟨[202], (.node (.leaf false) (.leaf true))⟩), (5644, ⟨[189], (.node (.leaf false) (.leaf true))⟩), (5129, ⟨[191], (.node (.leaf false) (.leaf true))⟩), (5528, ⟨[204], (.node (.leaf false) (.leaf true))⟩), (4255, ⟨[206], (.node (.leaf false) (.leaf true))⟩)], 207, 1, 1, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[], (.leaf false)⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[], (.leaf false)⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[], (.leaf false)⟩)], 216, 1, 1, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[], (.leaf false)⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[], (.leaf false)⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[], (.leaf false)⟩)], 231, 1, 1, 0),
+   (500, [(5567, ⟨[244], (.node (.leaf false) (.leaf true))⟩), (4256, ⟨[242, 241], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4893, ⟨[241], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[231], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[233], (.node (.leaf false) (.leaf true))⟩), (5648, ⟨[235], (.node (.leaf false) (.leaf true))⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[246], (.node (.leaf false) (.leaf true))⟩), (5528, ⟨[237], (.node (.leaf false) (.leaf true))⟩), (4255, ⟨[239], (.node (.leaf false) (.leaf true))⟩)], 247, 1, 1, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[], (.leaf false)⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[], (.leaf false)⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[], (.leaf false)⟩)], 257, 1, 1, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[], (.leaf false)⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[], (.leaf false)⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[], (.leaf false)⟩)], 266, 1, 1, 0),
+   (500, [(5567, ⟨[270], (.node (.leaf false) (.leaf true))⟩), (4256, ⟨[268, 267], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4893, ⟨[267], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[], (.leaf false)⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[], (.leaf false)⟩), (5644, ⟨[274], (.node (.leaf false) (.leaf true))⟩), (5129, ⟨[272], (.node (.leaf false) (.leaf true))⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[], (.leaf false)⟩)], 285, 1, 1, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[], (.leaf false)⟩), (4259, ⟨[], (.leaf true)⟩), (5648, ⟨[], (.leaf false)⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[], (.leaf false)⟩), (5528, ⟨[286], (.node (.leaf false) (.leaf true))⟩), (4255, ⟨[288], (.node (.leaf false) (.leaf true))⟩)], 289, 1, 1, 0),
+   (500, [(5567, ⟨[301], (.node (.leaf false) (.leaf true))⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[], (.leaf false)⟩), (4259, ⟨[], (.leaf true)⟩), (5648, ⟨[], (.leaf false)⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[], (.leaf false)⟩)], 302, 2, 1, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[], (.leaf false)⟩), (4259, ⟨[], (.leaf true)⟩), (5648, ⟨[], (.leaf false)⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[], (.leaf false)⟩)], 319, 2, 1, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[], (.leaf true)⟩), (4259, ⟨[320], (.node (.leaf false) (.leaf true))⟩), (5648, ⟨[], (.leaf false)⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[], (.leaf false)⟩)], 321, 2, 1, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[], (.leaf false)⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[], (.leaf false)⟩), (5644, ⟨[335], (.node (.leaf false) (.leaf true))⟩), (5129, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[], (.leaf false)⟩)], 336, 4, 3, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[], (.leaf false)⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[], (.leaf false)⟩), (5644, ⟨[335], (.node (.leaf false) (.leaf true))⟩), (5129, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[], (.leaf false)⟩)], 352, 4, 3, 0),
+   (500, [(5567, ⟨[355], (.node (.leaf false) (.leaf true))⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[357], (.node (.leaf false) (.leaf true))⟩), (5648, ⟨[], (.leaf true)⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[], (.leaf false)⟩)], 358, 4, 3, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[375], (.node (.leaf false) (.leaf true))⟩), (4893, ⟨[376, 375], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[365, 364], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[], (.leaf false)⟩), (5528, ⟨[373], (.node (.leaf false) (.leaf true))⟩), (4255, ⟨[371], (.node (.leaf false) (.leaf true))⟩)], 377, 4, 3, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[365, 364], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[], (.leaf false)⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[371], (.node (.leaf false) (.leaf true))⟩)], 391, 4, 3, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[365, 364], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (5644, ⟨[393], (.node (.leaf false) (.leaf true))⟩), (5129, ⟨[391], (.node (.leaf false) (.leaf true))⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[], (.leaf false)⟩)], 398, 4, 3, 0),
+   (500, [(5567, ⟨[401], (.node (.leaf false) (.leaf true))⟩), (4256, ⟨[406, 405], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4893, ⟨[405], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[399], (.node (.leaf false) (.leaf true))⟩), (5648, ⟨[365, 364], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (5644, ⟨[403], (.node (.leaf false) (.leaf true))⟩), (5129, ⟨[391], (.node (.leaf false) (.leaf true))⟩), (5528, ⟨[408], (.node (.leaf false) (.leaf true))⟩), (4255, ⟨[], (.leaf false)⟩)], 409, 4, 3, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[414], (.node (.leaf false) (.leaf true))⟩), (4893, ⟨[415, 414], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[365, 364], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (5644, ⟨[417], (.node (.leaf false) (.leaf true))⟩), (5129, ⟨[391], (.node (.leaf true) (.leaf false))⟩), (5528, ⟨[412], (.node (.leaf false) (.leaf true))⟩), (4255, ⟨[], (.leaf false)⟩)], 418, 4, 3, 0),
+   (500, [(5567, ⟨[427], (.node (.leaf false) (.leaf true))⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[365, 364], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[421], (.node (.leaf true) (.leaf false))⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[], (.leaf true)⟩)], 428, 5, 3, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[365, 364], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[421], (.node (.leaf true) (.leaf false))⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[], (.leaf true)⟩)], 442, 5, 3, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[450], (.node (.leaf false) (.leaf true))⟩), (4893, ⟨[451, 450], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[446], (.node (.leaf false) (.leaf true))⟩), (5648, ⟨[365, 364], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[421], (.node (.leaf true) (.leaf false))⟩), (5528, ⟨[448], (.node (.leaf false) (.leaf true))⟩), (4255, ⟨[444], (.node (.leaf false) (.leaf true))⟩)], 452, 5, 3, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[465, 464], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4893, ⟨[464], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[365, 364], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (5644, ⟨[462], (.node (.leaf false) (.leaf true))⟩), (5129, ⟨[455], (.node (.leaf false) (.leaf true))⟩), (5528, ⟨[467], (.node (.leaf false) (.leaf true))⟩), (4255, ⟨[], (.leaf false)⟩)], 468, 5, 3, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[365, 364], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[455], (.node (.leaf false) (.leaf true))⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[], (.leaf false)⟩)], 480, 5, 3, 0),
+   (500, [(5567, ⟨[481], (.node (.leaf false) (.leaf true))⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[485], (.node (.leaf false) (.leaf true))⟩), (5648, ⟨[365, 364], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[455, 488], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[483], (.node (.leaf false) (.leaf true))⟩)], 489, 5, 3, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[494, 493], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4893, ⟨[493], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[498], (.node (.leaf false) (.leaf true))⟩), (5648, ⟨[365, 364], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[455, 488], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5528, ⟨[496], (.node (.leaf false) (.leaf true))⟩), (4255, ⟨[500], (.node (.leaf false) (.leaf true))⟩)], 501, 5, 3, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[365, 364], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[455, 488], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[], (.leaf false)⟩)], 511, 5, 3, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[365, 364], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[517], (.node (.leaf true) (.leaf false))⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[], (.leaf false)⟩)], 521, 5, 3, 0),
+   (500, [(5567, ⟨[524], (.node (.leaf false) (.leaf true))⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[365, 364], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (5644, ⟨[526], (.node (.leaf false) (.leaf true))⟩), (5129, ⟨[517], (.node (.leaf true) (.leaf false))⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[522], (.node (.leaf false) (.leaf true))⟩)], 537, 5, 3, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[542, 541], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4893, ⟨[541], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[546], (.node (.leaf false) (.leaf true))⟩), (5648, ⟨[365, 364], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (5644, ⟨[548], (.node (.leaf false) (.leaf true))⟩), (5129, ⟨[517], (.node (.leaf false) (.leaf true))⟩), (5528, ⟨[544], (.node (.leaf false) (.leaf true))⟩), (4255, ⟨[], (.leaf false)⟩)], 549, 5, 3, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[559], (.node (.leaf false) (.leaf true))⟩), (5648, ⟨[550], (.node (.leaf false) (.leaf true))⟩), (5644, ⟨[557], (.node (.leaf false) (.leaf true))⟩), (5129, ⟨[551], (.node (.leaf true) (.leaf false))⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[], (.leaf false)⟩)], 560, 5, 3, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[550], (.node (.leaf false) (.leaf true))⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[551], (.node (.leaf true) (.leaf false))⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[], (.leaf false)⟩)], 575, 5, 3, 0),
+   (500, [(5567, ⟨[578], (.node (.leaf false) (.leaf true))⟩), (4256, ⟨[581, 580], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4893, ⟨[580], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[585], (.node (.leaf false) (.leaf true))⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[551], (.node (.leaf true) (.leaf false))⟩), (5528, ⟨[583], (.node (.leaf false) (.leaf true))⟩), (4255, ⟨[576], (.node (.leaf false) (.leaf true))⟩)], 586, 5, 3, 0),
+   (500, [(5567, ⟨[596], (.node (.leaf false) (.leaf true))⟩), (4256, ⟨[593], (.node (.leaf false) (.leaf true))⟩), (4893, ⟨[594, 593], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[585], (.node (.leaf true) (.leaf false))⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[551], (.node (.leaf true) (.leaf false))⟩), (5528, ⟨[591], (.node (.leaf false) (.leaf true))⟩), (4255, ⟨[598], (.node (.leaf false) (.leaf true))⟩)], 599, 5, 3, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[585], (.node (.leaf true) (.leaf false))⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[551], (.node (.leaf true) (.leaf false))⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[], (.leaf false)⟩)], 609, 5, 3, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[612], (.node (.leaf false) (.leaf true))⟩), (5648, ⟨[585], (.node (.leaf false) (.leaf true))⟩), (5644, ⟨[610], (.node (.leaf false) (.leaf true))⟩), (5129, ⟨[551], (.node (.leaf true) (.leaf false))⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[614], (.node (.leaf false) (.leaf true))⟩)], 615, 5, 3, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[623], (.node (.leaf false) (.leaf true))⟩), (5648, ⟨[616], (.node (.leaf false) (.leaf true))⟩), (5644, ⟨[625], (.node (.leaf false) (.leaf true))⟩), (5129, ⟨[551], (.node (.leaf true) (.leaf false))⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[621], (.node (.leaf false) (.leaf true))⟩)], 626, 5, 3, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[616], (.node (.leaf false) (.leaf true))⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[551], (.node (.leaf true) (.leaf false))⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[], (.leaf false)⟩), (5642, ⟨[], (.leaf false)⟩)], 640, 5, 3, 0),
+   (500, [(5567, ⟨[646], (.node (.leaf false) (.leaf true))⟩), (4256, ⟨[643], (.node (.leaf false) (.leaf true))⟩), (4893, ⟨[644, 643], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[616], (.node (.leaf false) (.leaf true))⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[551], (.node (.leaf true) (.leaf false))⟩), (5528, ⟨[641], (.node (.leaf false) (.leaf true))⟩), (4255, ⟨[], (.leaf false)⟩), (5642, ⟨[], (.leaf false)⟩)], 647, 5, 3, 0),
+   (500, [(5567, ⟨[654], (.node (.leaf false) (.leaf true))⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[648], (.node (.leaf true) (.leaf false))⟩), (5644, ⟨[652], (.node (.leaf false) (.leaf true))⟩), (5129, ⟨[551], (.node (.leaf true) (.leaf false))⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[], (.leaf false)⟩), (5642, ⟨[], (.leaf false)⟩)], 655, 5, 3, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[648], (.node (.leaf true) (.leaf false))⟩), (5644, ⟨[652], (.node (.leaf false) (.leaf true))⟩), (5129, ⟨[551], (.node (.leaf true) (.leaf false))⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[], (.leaf false)⟩), (5642, ⟨[], (.leaf false)⟩)], 669, 5, 3, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[648], (.node (.leaf false) (.leaf true))⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[551], (.node (.leaf true) (.leaf false))⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[670], (.node (.leaf false) (.leaf true))⟩), (5642, ⟨[], (.leaf true)⟩)], 671, 5, 3, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[680, 679], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4893, ⟨[679], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[648, 675], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[551], (.node (.leaf true) (.leaf false))⟩), (5528, ⟨[682], (.node (.leaf false) (.leaf true))⟩), (4255, ⟨[], (.leaf false)⟩), (5642, ⟨[], (.leaf true)⟩)], 683, 6, 3, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[680, 679], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (4893, ⟨[679], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[648, 675], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf true)))⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[551], (.node (.leaf true) (.leaf false))⟩), (5528, ⟨[682], (.node (.leaf false) (.leaf true))⟩), (4255, ⟨[], (.leaf false)⟩), (5642, ⟨[], (.leaf true)⟩)], 695, 6, 3, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[648, 675], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[699], (.node (.leaf false) (.leaf true))⟩), (5129, ⟨[551], (.node (.leaf true) (.leaf false))⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[], (.leaf false)⟩), (5642, ⟨[697], (.node (.leaf false) (.leaf true))⟩)], 700, 6, 3, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[648, 675], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[705], (.node (.leaf false) (.leaf true))⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[710], (.node (.leaf false) (.leaf true))⟩), (5642, ⟨[], (.leaf false)⟩)], 711, 6, 3, 0),
+   (500, [(5567, ⟨[712], (.node (.leaf false) (.leaf true))⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[648, 675], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[714], (.node (.leaf false) (.leaf true))⟩), (5129, ⟨[705], (.node (.leaf false) (.leaf true))⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[710], (.node (.leaf false) (.leaf true))⟩), (5642, ⟨[716], (.node (.leaf false) (.leaf true))⟩)], 727, 6, 3, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf true)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[648, 675], (.node (.node (.leaf false) (.leaf true)) (.node (.leaf true) (.leaf false)))⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[705], (.node (.leaf false) (.leaf true))⟩), (5528, ⟨[731], (.node (.leaf false) (.leaf true))⟩), (4255, ⟨[], (.leaf false)⟩), (5642, ⟨[], (.leaf false)⟩)], 732, 6, 3, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf true)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[739], (.node (.leaf false) (.leaf true))⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[705], (.node (.leaf false) (.leaf true))⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[], (.leaf false)⟩), (5642, ⟨[], (.leaf false)⟩)], 744, 7, 4, 0),
+   (500, [(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf true)⟩), (4893, ⟨[], (.leaf false)⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[749], (.node (.leaf false) (.leaf true))⟩), (5648, ⟨[739], (.node (.leaf false) (.leaf true))⟩), (5644, ⟨[745], (.node (.leaf false) (.leaf true))⟩), (5129, ⟨[705], (.node (.leaf false) (.leaf true))⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[], (.leaf false)⟩), (5642, ⟨[747], (.node (.leaf false) (.leaf true))⟩)], 759, 7, 4, 0)]
+
+private def fin_R34_IR : Sym6Opt.SymEnv × Nat × Nat × Nat × Nat :=
+  ([(5567, ⟨[], (.leaf false)⟩), (4256, ⟨[], (.leaf false)⟩), (4893, ⟨[762], (.node (.leaf false) (.leaf true))⟩), (4471, ⟨[353], (.node (.leaf false) (.leaf true))⟩), (4259, ⟨[], (.leaf false)⟩), (5648, ⟨[739], (.node (.leaf false) (.leaf true))⟩), (5644, ⟨[], (.leaf false)⟩), (5129, ⟨[705], (.node (.leaf false) (.leaf true))⟩), (5528, ⟨[], (.leaf false)⟩), (4255, ⟨[], (.leaf false)⟩), (5642, ⟨[], (.leaf false)⟩)], 763, 7, 4, 0)
+
+def sitesF_R34 : List Site :=
+  [⟨116, 141, 5651, 4305, 5586⟩, ⟨216, 427, 5535, 4277, 5570⟩, ⟨612, 540, 5647, 4574, 5637⟩,
+   ⟨680, 107, 4471, 4603, 5587⟩, ⟨752, 110, 5647, 4373, 5640⟩, ⟨826, 113, 5587, 4335, 4893⟩,
+   ⟨902, 116, 5640, 4965, 5566⟩, ⟨980, 105, 4893, 5123, 5548⟩]
+
+def sitesQ_R34 : List Site := [⟨3846, 1209, 5576, 33, 5101⟩]
+
+def sitesQF_R34 : List Site := [⟨5026, 1133, 4113, 4471, 5567⟩]
+
+private def checkQFAndR_R34 (base : Program) : Bool :=
+  let qf := cutApply base 0 sitesQF_R34
+  scanOK base 0 sitesQF_R34 &&
+  decide (qf[7130]? = some (.CCX 4893 4574 5574)) &&
+  decide (qf[7130 + 1 + 2795]? = some (.measureX 5574 [] [.CZ 5579 4192])) &&
+  chainOK ((qf.drop (7130 + 1)).take 2795) false (anchor 5574 [] [.CZ 5579 4192])
+    [(2236, false, [(5574, 5574)]), (1677, false, [(5574, 5574)]),
+     (1118, false, [(5574, 5574)]), (559, false, [(5574, 5574)])] false [(5574, 5574)]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000000 in
+private theorem okR34_IFCF_chain :
+    Sym6Opt.optChainOK trkR34_IFCF pIFCF_head e0_R34_IFCF 4 0 0 0 cs_R34_IFCF fin_R34_IFCF = true := by
+  decide +kernel
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000000 in
+private theorem okR34_FF_chain :
+    Sym6Opt.optChainOK trkR34_FF pFF_mid_R34 [] 0 0 0 0 cs_R34_FF fin_R34_FF = true := by
+  decide +kernel
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000000 in
+private theorem okR34_IR_chain :
+    Sym6Opt.optChainOK trkR34_IR pIR_R34 [] 0 0 0 0 cs_R34_IR fin_R34_IR = true := by
+  decide +kernel
+
+private theorem pIFCF_sym6_meta :
+    Sym6Opt.optMeta trkR34_IFCF pIFCF_head e0_R34_IFCF 4 0 0 0 = (15, 12, 2) :=
+  Sym6Opt.optMeta_of_chainOK trkR34_IFCF pIFCF_head e0_R34_IFCF 4 0 0 0 cs_R34_IFCF
+    fin_R34_IFCF.1 1089 15 12 2 okR34_IFCF_chain
+
+private theorem pFF_sym6_meta :
+    Sym6Opt.optMeta trkR34_FF pFF_mid_R34 [] 0 0 0 0 = (1, 0, 0) :=
+  Sym6Opt.optMeta_of_chainOK trkR34_FF pFF_mid_R34 [] 0 0 0 0 cs_R34_FF
+    fin_R34_FF.1 0 1 0 0 okR34_FF_chain
+
+private theorem pIR_sym6_meta :
+    Sym6Opt.optMeta trkR34_IR pIR_R34 [] 0 0 0 0 = (7, 4, 0) :=
+  Sym6Opt.optMeta_of_chainOK trkR34_IR pIR_R34 [] 0 0 0 0 cs_R34_IR
+    fin_R34_IR.1 763 7 4 0 okR34_IR_chain
+
+def pIFCF_head_sym6 : Program := Sym6Opt.optProg trkR34_IFCF pIFCF_head e0_R34_IFCF 4
+def pIFCF_sym6 : Program := pIFCF_head_sym6 ++ pIFCF_tail
+
+def pFF_mid_sym6 : Program := Sym6Opt.optProg trkR34_FF pFF_mid_R34 [] 0
+def pFF_R34_sym6 : Program := pFF_pre ++ pFF_mid_sym6 ++ pFF_post
+
+def pIR_R34_sym6 : Program := Sym6Opt.optProg trkR34_IR pIR_R34 [] 0
+
+def toom4MidR34_Sym6 : Program :=
+  pIFCF_sym6 ++ pFF_R34_sym6 ++ pQP_R34 ++ pFR_R34 ++ pCR_R34 ++ pIR_R34_sym6
+
+def coreO24_R34_Sym6 : Program :=
+  OptSquareR34.leavesMakeR34 ++ toom4MidR34_Sym6 ++ OptSquareR34.leavesClearR34
+
+private theorem pIFCF_head_sym6_props :
+    toffoliCount pIFCF_head_sym6 + 15 = toffoliCount pIFCF_head ∧
+    measurementCount pIFCF_head_sym6 = measurementCount pIFCF_head ∧
+    Challenge.gateSlots pIFCF_head_sym6 ≤ Challenge.gateSlots pIFCF_head ∧
+    wires pIFCF_head_sym6 ⊆ wires pIFCF_head ∧
+    (GatePhysical pIFCF_head → GatePhysical pIFCF_head_sym6) ∧
+    (∀ den s m, Sym6Opt.EnvValid trkR34_IFCF 4 den e0_R34_IFCF s.basis → run pIFCF_head_sym6 m s = run pIFCF_head m s) :=
+  Sym6Opt.optFwd_props_of_meta trkR34_IFCF pIFCF_head_sym6 pIFCF_head e0_R34_IFCF 4 15 12 2 rfl (by decide) pIFCF_sym6_meta
+
+private theorem pFF_mid_sym6_props :
+    toffoliCount pFF_mid_sym6 + 1 = toffoliCount pFF_mid_R34 ∧
+    measurementCount pFF_mid_sym6 = measurementCount pFF_mid_R34 ∧
+    Challenge.gateSlots pFF_mid_sym6 ≤ Challenge.gateSlots pFF_mid_R34 ∧
+    wires pFF_mid_sym6 ⊆ wires pFF_mid_R34 ∧
+    (GatePhysical pFF_mid_R34 → GatePhysical pFF_mid_sym6) ∧
+    (∀ s m, run pFF_mid_sym6 m s = run pFF_mid_R34 m s) := by
+  have h := Sym6Opt.optFwd_props_of_meta trkR34_FF pFF_mid_sym6 pFF_mid_R34 [] 0 1 0 0 rfl (by decide) pFF_sym6_meta
+  exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1,
+    fun s m => h.2.2.2.2.2 (fun _ => false) s m (Sym6Opt.envValid_empty trkR34_FF s.basis)⟩
+
+private theorem pIR_sym6_props :
+    toffoliCount pIR_R34_sym6 + 7 = toffoliCount pIR_R34 ∧
+    measurementCount pIR_R34_sym6 = measurementCount pIR_R34 ∧
+    Challenge.gateSlots pIR_R34_sym6 ≤ Challenge.gateSlots pIR_R34 ∧
+    wires pIR_R34_sym6 ⊆ wires pIR_R34 ∧
+    (GatePhysical pIR_R34 → GatePhysical pIR_R34_sym6) ∧
+    (∀ s m, run pIR_R34_sym6 m s = run pIR_R34 m s) := by
+  have h := Sym6Opt.optFwd_props_of_meta trkR34_IR pIR_R34_sym6 pIR_R34 [] 0 7 4 0 rfl (by decide) pIR_sym6_meta
+  exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1,
+    fun s m => h.2.2.2.2.2 (fun _ => false) s m (Sym6Opt.envValid_empty trkR34_IR s.basis)⟩
+
+attribute [local irreducible] toom4Out toom4M cleanPool1005 toom4LeavesMake
+  OptSquareR34.toom4InterpFwdR34 OptSquareR34.toom4CascadeFwdR34
+  toom4FoldFwd qprogTqCtrl toom4FoldRev
+  OptSquareR34.toom4CascadeRevR34 OptSquareR34.toom4InterpRevR34
+  OptSquareR34.toom4LeavesMakeR34 OptSquareR34.toom4LeavesClearR34
+  OptSquareR34.toom4BackTupleR34Of OptSquareR34.toom4MidPreIRR34Of
+  pIF_R34 pCF_R34 pIFCF_head pIFCF_tail pIFCF_head_sym6
+  pFF_R34 pFF_pre pFF_mid_R34 pFF_post pFF_mid_sym6
+  pQP_R34 pFR_R34 pCR_R34 pIR_R34 pIR_R34_sym6 in
+theorem coreO24_R34_Sym6_spec : W4_Toom4_Outer.CoreToom4Spec coreO24_R34_Sym6 := by
+  refine OptSquareR34.coreO24_R34_spec_gen toom4Out toom4M toom4G cleanPool1005 toom4MidR34_Sym6
+    (fun tape s y0r y1 y2 y3 hL hLv1 hP37 hY1 _ _ _ _ _ => ?_)
+    toom4AllWires_nodup toom4Out_length toom4M_length cleanPool1005_length
+  change run toom4MidR34_Sym6 tape s = run OptSquareR34.toom4MidR34Original tape s
+  obtain ⟨_, h1_mc, _, _, _, h1_run⟩ := pIFCF_head_sym6_props
+  obtain ⟨_, h2_mc, _, _, _, h2_run⟩ := pFF_mid_sym6_props
+  obtain ⟨_, _, _, _, _, h3_run⟩ := pIR_sym6_props
+  have hv := e0_R34_valid y0r y1 y2 y3 s.basis hL hLv1 hP37 hY1
+  set midStatic := pFF_post ++ pQP_R34 ++ pFR_R34 ++ pCR_R34
+  have hNew : toom4MidR34_Sym6 =
+      pIFCF_head_sym6 ++ (pIFCF_tail ++ pFF_pre ++ (pFF_mid_sym6 ++ (midStatic ++ pIR_R34_sym6))) := by
+    simp only [toom4MidR34_Sym6, pIFCF_sym6, pFF_R34_sym6, midStatic, List.append_assoc]
+  have hOld : OptSquareR34.toom4MidR34Original =
+      pIFCF_head ++ (pIFCF_tail ++ pFF_pre ++ (pFF_mid_R34 ++ (midStatic ++ pIR_R34))) := by
+    rw [toom4MidR34Original_split]
+    have h12 : pIF_R34 ++ pCF_R34 ++ pFF_R34 ++ pQP_R34 ++ pFR_R34 ++ pCR_R34 ++ pIR_R34 =
+        (pIF_R34 ++ pCF_R34) ++ pFF_R34 ++ pQP_R34 ++ pFR_R34 ++ pCR_R34 ++ pIR_R34 := by
+      simp only [List.append_assoc]
+    rw [h12, pIFCF_split, pFF_R34_split]
+    simp only [midStatic, List.append_assoc]
+  rw [hNew, hOld]
+  rw [run_append pIFCF_head_sym6, run_append pIFCF_head, h1_mc, h1_run (denR34 s.basis) s _ hv]
+  generalize run pIFCF_head (tape.take (measurementCount pIFCF_head)) s = sA
+  generalize tape.drop (measurementCount pIFCF_head) = tA
+  rw [run_append (pIFCF_tail ++ pFF_pre), run_append (pIFCF_tail ++ pFF_pre)]
+  generalize run (pIFCF_tail ++ pFF_pre) (tA.take (measurementCount (pIFCF_tail ++ pFF_pre))) sA = sB
+  generalize tA.drop (measurementCount (pIFCF_tail ++ pFF_pre)) = tB
+  rw [run_append pFF_mid_sym6, run_append pFF_mid_R34, h2_mc, h2_run]
+  generalize run pFF_mid_R34 (tB.take (measurementCount pFF_mid_R34)) sB = sC
+  generalize tB.drop (measurementCount pFF_mid_R34) = tC
+  rw [run_append midStatic, run_append midStatic, h3_run]
+
+private theorem coreR34_tc_val :
+    (OptSquareR34.toom4LeavesMakeR34Cnt 85).tc +
+    (OptSquareR34.buildToom4MidCntR34 85 4 true).2.1.tc +
+    (OptSquareR34.toom4LeavesClearR34Cnt 85).tc = 42109 := by decide
+
+private theorem coreR34_mc_val :
+    (OptSquareR34.toom4LeavesMakeR34Cnt 85).mc +
+    (OptSquareR34.buildToom4MidCntR34 85 4 true).2.1.mc +
+    (OptSquareR34.toom4LeavesClearR34Cnt 85).mc = 41988 := by decide
+
+private theorem coreR34_sl_val :
+    (OptSquareR34.toom4LeavesMakeR34Cnt 85).sl +
+    (OptSquareR34.buildToom4MidCntR34 85 4 true).2.1.sl +
+    (OptSquareR34.toom4LeavesClearR34Cnt 85).sl = 626550 := by decide
+
+attribute [local irreducible] OptSquareR34.leavesMakeR34 OptSquareR34.leavesClearR34
+  pIF_R34 pCF_R34 pIFCF_head pIFCF_tail pIFCF_head_sym6
+  pFF_R34 pFF_pre pFF_mid_R34 pFF_post pFF_mid_sym6
+  pQP_R34 pFR_R34 pCR_R34 pIR_R34 pIR_R34_sym6 in
+theorem coreO24_R34_Sym6_static :
+    (∀ w ∈ wires coreO24_R34_Sym6, w ∈ toom4U) ∧
+    GatePhysical coreO24_R34_Sym6 ∧
+    toffoliCount coreO24_R34_Sym6 = 42086 ∧
+    measurementCount coreO24_R34_Sym6 ≤ 41988 ∧
+    Challenge.gateSlots coreO24_R34_Sym6 ≤ 626550 := by
+  obtain ⟨hW0, hP0, hT0, hM0, hS0⟩ := OptSquareR34.coreO24_R34_raw_static
+  rw [coreR34_tc_val] at hT0
+  rw [coreR34_mc_val] at hM0
+  rw [coreR34_sl_val] at hS0
+  have hRaw :
+      (∀ w ∈ wires OptSquareR34.coreO24_R34_raw, w ∈ toom4U) ∧
+      GatePhysical OptSquareR34.coreO24_R34_raw ∧
+      toffoliCount OptSquareR34.coreO24_R34_raw = 42094 + 15 ∧
+      measurementCount OptSquareR34.coreO24_R34_raw ≤ 41988 ∧
+      Challenge.gateSlots OptSquareR34.coreO24_R34_raw ≤ 626550 :=
+    ⟨hW0, hP0, hT0, le_of_eq hM0, hS0⟩
+  obtain ⟨h1_t, h1_m, h1_s, h1_w, h1_p, _⟩ := pIFCF_head_sym6_props
+  obtain ⟨h2_t, h2_m, h2_s, h2_w, h2_p, _⟩ := pFF_mid_sym6_props
+  obtain ⟨h3_t, h3_m, h3_s, h3_w, h3_p, _⟩ := pIR_sym6_props
+  have hSp0 : OptSquareR34.coreO24_R34_raw =
+      OptSquareR34.leavesMakeR34 ++ pIFCF_head ++
+      (pIFCF_tail ++ pFF_R34 ++ pQP_R34 ++ pFR_R34 ++ pCR_R34 ++ pIR_R34 ++ OptSquareR34.leavesClearR34) := by
+    unfold OptSquareR34.coreO24_R34_raw
+    rw [toom4MidR34Original_split]
+    have h12 : pIF_R34 ++ pCF_R34 ++ pFF_R34 ++ pQP_R34 ++ pFR_R34 ++ pCR_R34 ++ pIR_R34 =
+        (pIF_R34 ++ pCF_R34) ++ pFF_R34 ++ pQP_R34 ++ pFR_R34 ++ pCR_R34 ++ pIR_R34 := by
+      simp only [List.append_assoc]
+    rw [h12, pIFCF_split]
+    simp only [List.append_assoc]
+  rw [hSp0] at hRaw
+  have hSt1 := OptSquareMidCutV2.mid_replace OptSquareR34.leavesMakeR34 pIFCF_head pIFCF_head_sym6
+    (pIFCF_tail ++ pFF_R34 ++ pQP_R34 ++ pFR_R34 ++ pCR_R34 ++ pIR_R34 ++ OptSquareR34.leavesClearR34)
+    toom4U 15 42094 41988 626550 h1_t h1_m h1_s h1_w h1_p hRaw
+  have hSp1 : OptSquareR34.leavesMakeR34 ++ pIFCF_head_sym6 ++
+      (pIFCF_tail ++ pFF_R34 ++ pQP_R34 ++ pFR_R34 ++ pCR_R34 ++ pIR_R34 ++ OptSquareR34.leavesClearR34) =
+      (OptSquareR34.leavesMakeR34 ++ pIFCF_head_sym6 ++ pIFCF_tail ++ pFF_pre) ++ pFF_mid_R34 ++
+      (pFF_post ++ pQP_R34 ++ pFR_R34 ++ pCR_R34 ++ pIR_R34 ++ OptSquareR34.leavesClearR34) := by
+    rw [pFF_R34_split]
+    simp only [List.append_assoc]
+  rw [hSp1] at hSt1
+  have hSt2 := OptSquareMidCutV2.mid_replace
+    (OptSquareR34.leavesMakeR34 ++ pIFCF_head_sym6 ++ pIFCF_tail ++ pFF_pre) pFF_mid_R34 pFF_mid_sym6
+    (pFF_post ++ pQP_R34 ++ pFR_R34 ++ pCR_R34 ++ pIR_R34 ++ OptSquareR34.leavesClearR34)
+    toom4U 1 42093 41988 626550 h2_t h2_m h2_s h2_w h2_p hSt1
+  have hSp2 : (OptSquareR34.leavesMakeR34 ++ pIFCF_head_sym6 ++ pIFCF_tail ++ pFF_pre) ++ pFF_mid_sym6 ++
+      (pFF_post ++ pQP_R34 ++ pFR_R34 ++ pCR_R34 ++ pIR_R34 ++ OptSquareR34.leavesClearR34) =
+      (OptSquareR34.leavesMakeR34 ++ pIFCF_head_sym6 ++ pIFCF_tail ++ pFF_pre ++ pFF_mid_sym6 ++ pFF_post ++
+        pQP_R34 ++ pFR_R34 ++ pCR_R34) ++ pIR_R34 ++ OptSquareR34.leavesClearR34 := by
+    simp only [List.append_assoc]
+  rw [hSp2] at hSt2
+  have hSt3 := OptSquareMidCutV2.mid_replace
+    (OptSquareR34.leavesMakeR34 ++ pIFCF_head_sym6 ++ pIFCF_tail ++ pFF_pre ++ pFF_mid_sym6 ++ pFF_post ++
+      pQP_R34 ++ pFR_R34 ++ pCR_R34) pIR_R34 pIR_R34_sym6 OptSquareR34.leavesClearR34
+    toom4U 7 42086 41988 626550 h3_t h3_m h3_s h3_w h3_p hSt2
+  have hSp3 : coreO24_R34_Sym6 =
+      (OptSquareR34.leavesMakeR34 ++ pIFCF_head_sym6 ++ pIFCF_tail ++ pFF_pre ++ pFF_mid_sym6 ++ pFF_post ++
+        pQP_R34 ++ pFR_R34 ++ pCR_R34) ++ pIR_R34_sym6 ++ OptSquareR34.leavesClearR34 := by
+    simp only [coreO24_R34_Sym6, toom4MidR34_Sym6, pIFCF_sym6, pFF_R34_sym6, List.append_assoc]
+  rwa [← hSp3] at hSt3
+
+/-! ### 11 Measured Uncompute Cuts (`MeasCut`) on `coreO24_R34_Sym6` (`42,086 -> 42,075` T) -/
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000000 in
+theorem okF_R34 : scanOK pFR_R34 0 sitesF_R34 = true := by
+  decide +kernel
+
+def foldRevCut_R34 : Program := (cutScan pFR_R34 0 sitesF_R34).getD pFR_R34
+
+theorem cutF_R34 : Cut pFR_R34 foldRevCut_R34 8 := by
+  unfold foldRevCut_R34; exact cut_of_scanOK _ sitesF_R34 okF_R34
+
+theorem foldRevCut_R34_eq : foldRevCut_R34 = cutApply pFR_R34 0 sitesF_R34 := by
+  unfold foldRevCut_R34; exact getD_cutScan_eq _ _ okF_R34
+
+def preFR_R34 : Program :=
+  OptSquareR34.leavesMakeR34 ++ (pIFCF_sym6 ++ pFF_R34_sym6 ++ pQP_R34)
+
+def postFR_R34 : Program := pCR_R34 ++ pIR_R34_sym6 ++ OptSquareR34.leavesClearR34
+
+def coreO24_R34_Cut0 : Program := preFR_R34 ++ (foldRevCut_R34 ++ postFR_R34)
+
+attribute [local irreducible] OptSquareR34.leavesMakeR34 OptSquareR34.leavesClearR34
+  pIFCF_sym6 pFF_R34_sym6 pQP_R34 pFR_R34 pCR_R34 pIR_R34_sym6 in
+theorem coreO24_R34_Sym6_split : coreO24_R34_Sym6 = preFR_R34 ++ (pFR_R34 ++ postFR_R34) := by
+  simp only [coreO24_R34_Sym6, toom4MidR34_Sym6, preFR_R34, postFR_R34, List.append_assoc]
+
+attribute [local irreducible] preFR_R34 postFR_R34 pFR_R34 foldRevCut_R34 in
+theorem coreO24_R34_Cut0_ref : Ref coreO24_R34_Sym6 coreO24_R34_Cut0 8 :=
+  (Ref.of_cut preFR_R34 postFR_R34 cutF_R34).cast coreO24_R34_Sym6_split.symm rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000000 in
+theorem okQ_R34 : scanOK pQP_R34 0 sitesQ_R34 = true := by
+  decide +kernel
+
+def qpCut_R34 : Program := (cutScan pQP_R34 0 sitesQ_R34).getD pQP_R34
+
+theorem cutQ_R34 : Cut pQP_R34 qpCut_R34 1 := by
+  unfold qpCut_R34; exact cut_of_scanOK _ sitesQ_R34 okQ_R34
+
+theorem qpCut_R34_eq : qpCut_R34 = cutApply pQP_R34 0 sitesQ_R34 := by
+  unfold qpCut_R34; exact getD_cutScan_eq _ _ okQ_R34
+
+def preQP_R34 : Program :=
+  OptSquareR34.leavesMakeR34 ++ (pIFCF_sym6 ++ pFF_R34_sym6)
+
+attribute [local irreducible] OptSquareR34.leavesMakeR34 pIFCF_sym6 pFF_R34_sym6
+  pQP_R34 foldRevCut_R34 postFR_R34 in
+theorem coreO24_R34_Cut0_split :
+    coreO24_R34_Cut0 = preQP_R34 ++ (pQP_R34 ++ (foldRevCut_R34 ++ postFR_R34)) := by
+  simp only [coreO24_R34_Cut0, preFR_R34, preQP_R34, List.append_assoc]
+
+def coreO24_R34_Cut9 : Program := preQP_R34 ++ (qpCut_R34 ++ (foldRevCut_R34 ++ postFR_R34))
+
+attribute [local irreducible] preQP_R34 qpCut_R34 foldRevCut_R34 postFR_R34 pQP_R34 coreO24_R34_Cut0 in
+theorem coreO24_R34_Cut9_ref : Ref coreO24_R34_Sym6 coreO24_R34_Cut9 9 :=
+  coreO24_R34_Cut0_ref.trans ((Ref.of_cut preQP_R34 (foldRevCut_R34 ++ postFR_R34) cutQ_R34).cast coreO24_R34_Cut0_split.symm rfl)
+
+private theorem okQF_and_R_R34_sound (base : Program) (h : checkQFAndR_R34 base = true) :
+    scanOK base 0 sitesQF_R34 = true ∧
+    (cutApply base 0 sitesQF_R34)[7130]? = some (.CCX 4893 4574 5574) ∧
+    (cutApply base 0 sitesQF_R34)[7130 + 1 + 2795]? = some (.measureX 5574 [] [.CZ 5579 4192]) ∧
+    chainOK (((cutApply base 0 sitesQF_R34).drop (7130 + 1)).take 2795) false (anchor 5574 [] [.CZ 5579 4192])
+      [(2236, false, [(5574, 5574)]), (1677, false, [(5574, 5574)]),
+       (1118, false, [(5574, 5574)]), (559, false, [(5574, 5574)])] false [(5574, 5574)] = true := by
+  unfold checkQFAndR_R34 at h
+  dsimp only at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  exact ⟨h.1.1.1, h.1.1.2, h.1.2, h.2⟩
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000000 in
+private theorem okQF_and_R_R34_val :
+    checkQFAndR_R34 (cutApply pQP_R34 0 sitesQ_R34 ++ cutApply pFR_R34 0 sitesF_R34) = true := by
+  decide +kernel
+
+theorem okQF_R34 : scanOK (qpCut_R34 ++ foldRevCut_R34) 0 sitesQF_R34 = true := by
+  rw [qpCut_R34_eq, foldRevCut_R34_eq]; exact (okQF_and_R_R34_sound _ okQF_and_R_R34_val).1
+
+def qfCut_R34 : Program := (cutScan (qpCut_R34 ++ foldRevCut_R34) 0 sitesQF_R34).getD (qpCut_R34 ++ foldRevCut_R34)
+
+theorem cutQF_R34 : Cut (qpCut_R34 ++ foldRevCut_R34) qfCut_R34 1 := by
+  unfold qfCut_R34; exact cut_of_scanOK _ sitesQF_R34 okQF_R34
+
+attribute [local irreducible] preQP_R34 qpCut_R34 foldRevCut_R34 postFR_R34 in
+theorem coreO24_R34_Cut9_split :
+    coreO24_R34_Cut9 = preQP_R34 ++ ((qpCut_R34 ++ foldRevCut_R34) ++ postFR_R34) := by
+  simp only [coreO24_R34_Cut9, List.append_assoc]
+
+def coreO24_R34_Cut10 : Program := preQP_R34 ++ (qfCut_R34 ++ postFR_R34)
+
+attribute [local irreducible] preQP_R34 qpCut_R34 foldRevCut_R34 qfCut_R34 postFR_R34 coreO24_R34_Cut9 in
+theorem coreO24_R34_Cut10_ref : Ref coreO24_R34_Sym6 coreO24_R34_Cut10 10 :=
+  coreO24_R34_Cut9_ref.trans ((Ref.of_cut preQP_R34 postFR_R34 cutQF_R34).cast coreO24_R34_Cut9_split.symm rfl)
+
+theorem qfCut_R34_eq : qfCut_R34 = cutApply (qpCut_R34 ++ foldRevCut_R34) 0 sitesQF_R34 := by
+  unfold qfCut_R34; exact getD_cutScan_eq _ _ okQF_R34
+
+theorem okR_R34_k : qfCut_R34[7130]? = some (.CCX 4893 4574 5574) := by
+  rw [qfCut_R34_eq, qpCut_R34_eq, foldRevCut_R34_eq]; exact (okQF_and_R_R34_sound _ okQF_and_R_R34_val).2.1
+
+theorem okR_R34_m : qfCut_R34[7130 + 1 + 2795]? = some (.measureX 5574 [] [.CZ 5579 4192]) := by
+  rw [qfCut_R34_eq, qpCut_R34_eq, foldRevCut_R34_eq]; exact (okQF_and_R_R34_sound _ okQF_and_R_R34_val).2.2.1
+
+theorem okR_R34_chain : chainOK ((qfCut_R34.drop (7130 + 1)).take 2795) false (anchor 5574 [] [.CZ 5579 4192])
+    [(2236, false, [(5574, 5574)]), (1677, false, [(5574, 5574)]),
+     (1118, false, [(5574, 5574)]), (559, false, [(5574, 5574)])] false [(5574, 5574)] = true := by
+  rw [qfCut_R34_eq, qpCut_R34_eq, foldRevCut_R34_eq]; exact (okQF_and_R_R34_sound _ okQF_and_R_R34_val).2.2.2
+
+def qfCut2_R34 : Program := qfCut_R34.take 7130 ++ .measureX 5574 [] [.CZ 4893 4574] :: qfCut_R34.drop (7130 + 1)
+
+theorem cutR_R34 : Cut qfCut_R34 qfCut2_R34 1 :=
+  cut_at qfCut_R34 7130 2795 4893 4574 5574 [] [.CZ 5579 4192] okR_R34_k okR_R34_m (by decide) (by decide)
+    (pullR_of_chainOK _ _ _ _ okR_R34_chain)
+
+def coreO24_R34_Cut : Program := preQP_R34 ++ (qfCut2_R34 ++ postFR_R34)
+
+attribute [local irreducible] preQP_R34 qfCut_R34 qfCut2_R34 postFR_R34 in
+theorem coreO24_R34_Cut_ref : Ref coreO24_R34_Sym6 coreO24_R34_Cut 11 :=
+  coreO24_R34_Cut10_ref.trans ((Ref.of_cut preQP_R34 postFR_R34 cutR_R34).cast rfl rfl)
+
+attribute [local irreducible] coreO24_R34_Cut coreO24_R34_Sym6 in
+theorem coreO24_R34_Cut_spec : W4_Toom4_Outer.CoreToom4Spec coreO24_R34_Cut := by
+  intro X M Bc hX hM s m' hG hOut hMv hPool
+  have hph : ∀ m, (run coreO24_R34_Sym6 m s).phase = s.phase :=
+    fun m => (coreO24_R34_Sym6_spec X M Bc hX hM s m hG hOut hMv hPool).1
+  obtain ⟨m, e⟩ := coreO24_R34_Cut_ref.sim s hph m'
+  rw [e]
+  exact coreO24_R34_Sym6_spec X M Bc hX hM s m hG hOut hMv hPool
+
+attribute [local irreducible] coreO24_R34_Cut coreO24_R34_Sym6 in
+theorem coreO24_R34_Cut_static :
+    (∀ w ∈ wires coreO24_R34_Cut, w ∈ toom4U) ∧
+    GatePhysical coreO24_R34_Cut ∧
+    toffoliCount coreO24_R34_Cut = 42075 ∧
+    measurementCount coreO24_R34_Cut ≤ 41999 ∧
+    Challenge.gateSlots coreO24_R34_Cut ≤ 626561 := by
+  obtain ⟨hW, hP, hT, hM, hS⟩ := coreO24_R34_Sym6_static
+  have r := coreO24_R34_Cut_ref
+  refine ⟨fun w hw => hW w (r.ws hw), r.ph hP, ?_, ?_, ?_⟩
+  · have := r.tof; omega
+  · have := r.mc; omega
+  · have := r.sl; omega
+
+/-! ### Top-Level `squareR34Super` (`43,097` T, `sqR34Super` credit `5,408`) -/
+
+def squareR34Super (k : Fp) : Program :=
+  SquareOdd.fanY ++
+    renameProgram SquareOdd.rotY coreO24_R34_Cut ++
+    SquareOdd.fanY ++
+    W4_Q1518_SquareB.routed24 (k + ((ControlLoan1589BFFold.K : Fp) + (W4_Toom4_Square.foldDelta : Fp)))
+
+theorem squareR34Super_oddNC (k : Fp) : SqOddContract.SquareOddNC (squareR34Super k) k :=
+  W4_Toom4_Outer.squareToom4_oddNC_gen coreO24_R34_Cut coreO24_R34_Cut_spec k
+
+private theorem fanY_slots_r34s : Challenge.gateSlots SquareOdd.fanY = 255 := by
+  show Challenge.gateSlots ((List.range' 258 255).map (fun q => Instr.CX 513 q)) = 255
+  have h : ∀ l : List Wire, Challenge.gateSlots (l.map (fun q => Instr.CX 513 q)) = l.length := by
+    intro l
+    induction l with
+    | nil => rfl
+    | cons a l ih =>
+      simp only [List.map_cons, List.length_cons]
+      rw [show (Instr.CX 513 a :: l.map (fun q => Instr.CX 513 q)) = [Instr.CX 513 a] ++ l.map (fun q => Instr.CX 513 q)
+        from rfl, Challenge.gateSlots_append, ih]
+      simp only [Challenge.gateSlots, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
+        Challenge.instructionSlots]
+      omega
+  rw [h, List.length_range']
+
+attribute [local irreducible] coreO24_R34_Cut W4_Q1518_SquareB.routed24 in
+private theorem squareR34Super_counts (k : Fp) :
+    toffoliCount (squareR34Super k) = 43097 ∧
+    measurementCount (squareR34Super k) ≤ 43026 ∧
+    Challenge.gateSlots (squareR34Super k) ≤ 652074 := by
+  obtain ⟨_, _, hT, hM, hS⟩ := coreO24_R34_Cut_static
+  have hr := W4_Q1518_SquareB.routed24_counts (k + ((ControlLoan1589BFFold.K : Fp) + (W4_Toom4_Square.foldDelta : Fp)))
+  have hm := Stair44Square.routedMetrics (k + ((ControlLoan1589BFFold.K : Fp) + (W4_Toom4_Square.foldDelta : Fp)))
+  have he := E1ReflectedPlacement.entryR_counts StairSquareContract.L0
+    (k + ((ControlLoan1589BFFold.K : Fp) + (W4_Toom4_Square.foldDelta : Fp)))
+  have hs := E1ReflectedPlacement.entryR_slots StairSquareContract.L0
+    (k + ((ControlLoan1589BFFold.K : Fp) + (W4_Toom4_Square.foldDelta : Fp)))
+  have hrot := renameProgram_counts SquareOdd.rotY coreO24_R34_Cut
+  have hrs := Baselines.rename_gateSlots SquareOdd.rotY coreO24_R34_Cut
+  have hfan := SquareOdd.fanY_counts
+  have hfs := fanY_slots_r34s
+  rw [squareR34Super]
+  simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append]
+  refine ⟨by omega, by omega, by omega⟩
+
+private theorem UG_eq_ugB_r34s (q : Wire) : UG q = StairPlaceFast.ugB q := StairPlaceFast.ug_eqB q
+
+attribute [local irreducible] coreO24_R34_Cut W4_Q1518_SquareB.routed24 in
+theorem sqR34Super : N1CertV1aT4.SquareP squareR34Super 5408 43026 652074 where
+  odd_ok k := squareR34Super_oddNC k
+  phys k := by
+    rw [squareR34Super, gatePhysical_append, gatePhysical_append, gatePhysical_append]
+    exact ⟨⟨⟨SquareOdd.fanY_physical,
+      gatePhysical_rename _ SquareOdd.rotY.injective _ coreO24_R34_Cut_static.2.1⟩,
+      SquareOdd.fanY_physical⟩, W4_Q1518_SquareB.routed24_physical _⟩
+  piece_ok k := by
+    have hyGood : ∀ q ∈ StairSquareContract.L0.point.y,
+        W4_Q1518_SquareB.good1518B (StairPlaceFast.ugB q) = true := by
+      have h : (List.range' 258 256).all (fun q => W4_Q1518_SquareB.good1518B (StairPlaceFast.ugB q)) = true := by
+        decide +kernel
+      intro q hq; rw [SquareOdd.y_eq] at hq; exact List.all_eq_true.mp h q hq
+    have hFanOK : PieceOK W4_Q1518_SquareB.holes68 UG SquareOdd.fanY :=
+      W4_Q1518_SquareB.pieceOK_of_good1518 (fun x hx => by
+        rw [UG_eq_ugB_r34s]; exact hyGood x (SquareOdd.wires_fanY x hx))
+    have hCore : PieceOK W4_Q1518_SquareB.holes68 UG
+        (renameProgram SquareOdd.rotY coreO24_R34_Cut) := by
+      apply W4_Q1518_SquareB.pieceOK_of_good1518
+      intro x hx
+      rw [UG_eq_ugB_r34s]
+      rw [renameProgram_support, Finset.mem_image] at hx
+      obtain ⟨y, hy, rfl⟩ := hx
+      have hyU : y ∈ W4_Toom4_Wire.toom4U := coreO24_R34_Cut_static.1 y hy
+      rw [SquareOdd.rotY_apply]
+      exact List.all_eq_true.mp W4_Toom4_Wire.toom4U_good y hyU
+    rw [squareR34Super]
+    exact ((hFanOK.append hCore).append hFanOK).append (W4_Q1518_SquareB.routed24_pieceOK _)
+  creditT k := by
+    have h := (squareR34Super_counts k).1
+    have g := W4_Toom4_Wire.stockSquare_tc_ge k
+    omega
+  countM k := by
+    have h := (squareR34Super_counts k).2.1
+    omega
+  countS k := by
+    have h := (squareR34Super_counts k).2.2
+    omega
+
+def entryR34Super : Challenge.Entry :=
+  N1CertV1aT4.entryOfP
+    W4_Q1518_SweepConstGeWire.divide_Stack_Z2
+    W4_Q1518_SweepConstGeWire.multiply_Stack_Z
+    squareR34Super
+
+def boundsR34Super : Challenge.Bounds := ⟨2019987, 1510288, 1518, 72000000⟩
+
+theorem certificateR34Super_main : Challenge.Certificate entryR34Super boundsR34Super :=
+  N1CertV1aT4.certificateP_of
+    W4_Q1518_SweepConstGeWire.divide_Stack_Z2
+    W4_Q1518_SweepConstGeWire.multiply_Stack_Z
+    squareR34Super sqR34Super
+    (W4_Q1518_SweepConstGeWire.contractsSweepConstGe
+      ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.divMainHooks
+      ECDSAAdd.Entrant.W4_Q1518_SweepConstGeWire.dxStockSpec_Z_proved
+      ECDSAAdd.Entrant.W4_Q1518_SweepConstGeWire.seg450DivSpec_Z_proved
+      ECDSAAdd.Entrant.N1KDd.ren_unleaveXE5_sim
+      ECDSAAdd.Entrant.N1KDd.ren_edge45P_R_sim
+      squareR34Super sqR34Super.odd_ok)
+    boundsR34Super (by decide) (by decide) (by decide) (by decide)
+
+end ECDSAAdd.Entrant.OptSquareR34SuperWire
+end
+
+section
 namespace ECDSAAdd.Entrant
 
-def entry : Challenge.Entry := ECDSAAdd.Entrant.W4_Q1518_SweepConstGeWire.entrySweepConstGe
-def bounds : Challenge.Bounds := ECDSAAdd.Entrant.W4_Q1518_SweepConstGeWire.boundsSweepConstGe
-theorem certificate : Challenge.Certificate entry bounds := ECDSAAdd.Entrant.W4_Q1518_SweepConstGeWire.certificateSweepConstGe_main
+def entry : Challenge.Entry := ECDSAAdd.Entrant.OptSquareR34SuperWire.entryR34Super
+def bounds : Challenge.Bounds := ECDSAAdd.Entrant.OptSquareR34SuperWire.boundsR34Super
+theorem certificate : Challenge.Certificate entry bounds := ECDSAAdd.Entrant.OptSquareR34SuperWire.certificateR34Super_main
 
 end ECDSAAdd.Entrant
 end
+
