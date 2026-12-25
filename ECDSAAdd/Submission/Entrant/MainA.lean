@@ -43072,10 +43072,10 @@ theorem e4block_h31_counts :
 
 
 theorem mixed450_h31_counts :
-    toffoliCount forward450_h31 = 130085 ∧
-    toffoliCount reverse450_h31 = 129858 ∧
-    measurementCount forward450_h31 = 66996 ∧
-    measurementCount reverse450_h31 = 66793 := by
+    toffoliCount forward450_h31 = 130113 ∧
+    toffoliCount reverse450_h31 = 129886 ∧
+    measurementCount forward450_h31 = 67112 ∧
+    measurementCount reverse450_h31 = 66909 := by
   have h450 := mixed450_counts
   have he4o := e4block_counts
   have he4n := e4block_h31_counts
@@ -43298,10 +43298,10 @@ theorem mixedCut450_h31_run_eq :
    funext fun m => funext fun s => rev_mixed450_h31_cut.run_eq m s⟩
 
 theorem mixedCut450_h31_counts :
-    toffoliCount forward450Cut_h31 = 129985 ∧
-    toffoliCount reverse450Cut_h31 = 129758 ∧
-    measurementCount forward450Cut_h31 = 66996 ∧
-    measurementCount reverse450Cut_h31 = 66793 := by
+    toffoliCount forward450Cut_h31 = 130013 ∧
+    toffoliCount reverse450Cut_h31 = 129786 ∧
+    measurementCount forward450Cut_h31 = 67112 ∧
+    measurementCount reverse450Cut_h31 = 66909 := by
   have hmc := mixed450_h31_counts
   have htf := fwd_mixed450_h31_cut.tc_eq
   have htr := rev_mixed450_h31_cut.tc_eq
@@ -44174,10 +44174,10 @@ theorem reverse_run_eq450P_h31 : run reverse450MP_h31 = run reverse450_h31 :=
 
 /-- Exact counts (`-48 T / -24 M` forward, `-48 T / -24 M` reverse vs old `129844 / 129712 T`, `67252 / 67121 M`). -/
 theorem mixed450P_h31_counts :
-    toffoliCount forward450MP_h31 = 129711 ∧
-    toffoliCount reverse450MP_h31 = 129483 ∧
-    measurementCount forward450MP_h31 = 66996 ∧
-    measurementCount reverse450MP_h31 = 66793 := by
+    toffoliCount forward450MP_h31 = 129739 ∧
+    toffoliCount reverse450MP_h31 = 129511 ∧
+    measurementCount forward450MP_h31 = 67112 ∧
+    measurementCount reverse450MP_h31 = 66909 := by
   have h0 := mixedCut450_h31_counts
   have ft := fwdRel450P_h31.tc_eq; have fm := fwdRel450P_h31.mc_eq
   have rt := revRel450P_h31.tc_eq; have rm := revRel450P_h31.mc_eq
@@ -44238,10 +44238,10 @@ private theorem walkFalse450P_h31_add (c : Cost) (tail : Nat) :
   constructor <;> omega
 
 theorem exactWalksFalse450P_h31 (tail : Nat) :
-    toffoliCount (forward450P_h31 tail) + 40973 = toffoliCount (Stair44WalkRun.forward false (435 + tail)) ∧
-    toffoliCount (backward450P_h31 tail) + 41186 = toffoliCount (Stair44WalkRun.backward false (435 + tail)) ∧
-    measurementCount (forward450P_h31 tail) + 18534 = measurementCount (Stair44WalkRun.forward false (435 + tail)) ∧
-    measurementCount (backward450P_h31 tail) + 18376 = measurementCount (Stair44WalkRun.backward false (435 + tail)) := by
+    toffoliCount (forward450P_h31 tail) + 40945 = toffoliCount (Stair44WalkRun.forward false (435 + tail)) ∧
+    toffoliCount (backward450P_h31 tail) + 41158 = toffoliCount (Stair44WalkRun.backward false (435 + tail)) ∧
+    measurementCount (forward450P_h31 tail) + 18418 = measurementCount (Stair44WalkRun.forward false (435 + tail)) ∧
+    measurementCount (backward450P_h31 tail) + 18260 = measurementCount (Stair44WalkRun.backward false (435 + tail)) := by
   have sf := StockWindowCosts420.stock450from45 false
   have mcw := mixed450P_h31_counts
   have t := walkFalse450P_h31_add tc tail
