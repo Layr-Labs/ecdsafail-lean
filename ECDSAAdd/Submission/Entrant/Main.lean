@@ -116526,310 +116526,6 @@ theorem cut_at (P : Program) (k len : Nat) (x y t : Wire) (c0 c1 : List Correcti
 
 end ECDSAAdd.Entrant.MeasCut
 
-/-! ## Measured clears of four chain ends in `foldRev` -/
-
-namespace ECDSAAdd.Entrant.OptSquare
-open ECDSAAdd ECDSAAdd.Entrant ECDSAAdd.Entrant.MeasCut ECDSAAdd.Entrant.W4_Toom4_Square
-
-def sitesF : List Site := [⟨116, 141, 5653, 4305, 5572⟩, ⟨216, 427, 5638, 4277, 5535⟩, ⟨612, 540, 5570, 4574, 5521⟩, ⟨680, 107, 4471, 4603, 5530⟩, ⟨752, 110, 5570, 4373, 5655⟩, ⟨826, 113, 5530, 4335, 5573⟩, ⟨902, 116, 5655, 4965, 5027⟩, ⟨980, 105, 5573, 5123, 4893⟩]
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000000 in
-theorem okF : scanOK OptSquareMidCutV2.pFR_orig 0 sitesF = true := by decide +kernel
-
-def foldRevCut : Program := (cutScan OptSquareMidCutV2.pFR_orig 0 sitesF).getD OptSquareMidCutV2.pFR_orig
-
-theorem cutF : Cut OptSquareMidCutV2.pFR_orig foldRevCut 8 := by
-  unfold foldRevCut; exact cut_of_scanOK _ sitesF okF
-
-/-- Everything of `coreO24_Opt` before the reverse fold `pFR_orig`. -/
-def preFR : Program :=
-  leavesMakeOpt ++ (OptSquareMidCutV2.pIF_opt ++ OptSquareMidCutV2.pCF_opt ++ OptSquareMidCutV2.pFF_opt ++
-    OptSquareMidCutV2.pQP_orig)
-
-/-- Everything of `coreO24_Opt` after the reverse fold `pFR_orig`. -/
-def postFR : Program := OptSquareMidCutV2.pCR_opt ++ OptSquareMidCutV2.pIR_opt ++ leavesClearOpt
-
-/-- `coreO24_Opt38` with eight uncompute Toffolis of `foldRev` replaced by `measureX _ [] [CZ _ _]`. -/
-def coreO24_Cut0 : Program := preFR ++ (foldRevCut ++ postFR)
-
-attribute [local irreducible] leavesMakeOpt leavesClearOpt OptSquareMidCutV2.pIF_opt OptSquareMidCutV2.pCF_opt
-  OptSquareMidCutV2.pFF_opt OptSquareMidCutV2.pQP_orig OptSquareMidCutV2.pFR_orig OptSquareMidCutV2.pCR_opt
-  OptSquareMidCutV2.pIR_opt in
-theorem coreO24_Opt_split : OptSquareMidCutV2.coreO24_Opt38 = preFR ++ (OptSquareMidCutV2.pFR_orig ++ postFR) := by
-  simp only [OptSquareMidCutV2.coreO24_Opt38, OptSquareMidCutV2.toom4MidOpt38, preFR, postFR, List.append_assoc]
-
-attribute [local irreducible] preFR postFR OptSquareMidCutV2.pFR_orig foldRevCut in
-theorem coreO24_Cut0_ref : Ref OptSquareMidCutV2.coreO24_Opt38 coreO24_Cut0 8 :=
-  (Ref.of_cut preFR postFR cutF).cast coreO24_Opt_split.symm rfl
-
-/-! One more measured clear, in the `qprogTq` stage `pQP_orig` (found by running `winOK` on every `CCX` of every core stage). -/
-
-def sitesQ : List Site := [⟨3846, 1209, 5101, 33, 5099⟩]
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000000 in
-theorem okQ : scanOK OptSquareMidCutV2.pQP_orig 0 sitesQ = true := by decide +kernel
-
-def qpCut : Program := (cutScan OptSquareMidCutV2.pQP_orig 0 sitesQ).getD OptSquareMidCutV2.pQP_orig
-
-theorem cutQ : Cut OptSquareMidCutV2.pQP_orig qpCut 1 := by
-  unfold qpCut; exact cut_of_scanOK _ sitesQ okQ
-
-theorem qpCut_eq : qpCut = cutApply OptSquareMidCutV2.pQP_orig 0 sitesQ := by
-  unfold qpCut; exact getD_cutScan_eq _ _ okQ
-
-theorem foldRevCut_eq : foldRevCut = cutApply OptSquareMidCutV2.pFR_orig 0 sitesF := by
-  unfold foldRevCut; exact getD_cutScan_eq _ _ okF
-
-/-- Everything of `coreO24_Opt38` before `pQP_orig`. -/
-def preQP : Program :=
-  leavesMakeOpt ++ (OptSquareMidCutV2.pIF_opt ++ OptSquareMidCutV2.pCF_opt ++ OptSquareMidCutV2.pFF_opt)
-
-attribute [local irreducible] leavesMakeOpt OptSquareMidCutV2.pIF_opt OptSquareMidCutV2.pCF_opt
-  OptSquareMidCutV2.pFF_opt OptSquareMidCutV2.pQP_orig foldRevCut postFR in
-theorem coreO24_Cut0_split :
-    coreO24_Cut0 = preQP ++ (OptSquareMidCutV2.pQP_orig ++ (foldRevCut ++ postFR)) := by
-  simp only [coreO24_Cut0, preFR, preQP, List.append_assoc]
-
-/-- `coreO24_Opt38` with nine uncompute Toffolis replaced by measured clears (`42,402 T`). -/
-def coreO24_Cut9 : Program := preQP ++ (qpCut ++ (foldRevCut ++ postFR))
-
-attribute [local irreducible] preQP qpCut foldRevCut postFR OptSquareMidCutV2.pQP_orig coreO24_Cut0 in
-theorem coreO24_Cut9_ref : Ref OptSquareMidCutV2.coreO24_Opt38 coreO24_Cut9 9 :=
-  coreO24_Cut0_ref.trans ((Ref.of_cut preQP (foldRevCut ++ postFR) cutQ).cast coreO24_Cut0_split.symm rfl)
-
-/-! One more measured clear whose window crosses from the `qprogTq` stage into `foldRev`: the uncompute `CCX`
-at offset 5026 of `qpCut` is certified by the measurement of its target 1133 instructions later, inside
-`foldRevCut` (found by running `winOK` on every `CCX` of the merged stages `qpCut ++ foldRevCut`; a per-stage scan
-cannot see it because its window spans the stage boundary). -/
-
-def sitesQF : List Site := [⟨5026, 1133, 4113, 4471, 5529⟩]
-
-private def checkQFAndR (base : Program) : Bool :=
-  let qf := cutApply base 0 sitesQF
-  scanOK base 0 sitesQF &&
-  decide (qf[7130]? = some (.CCX 5573 4574 5029)) &&
-  decide (qf[7130 + 1 + 2795]? = some (.measureX 5029 [] [.CZ 5546 4192])) &&
-  chainOK ((qf.drop (7130 + 1)).take 2795) false (anchor 5029 [] [.CZ 5546 4192])
-    [(2236, false, [(5029, 5029)]), (1677, false, [(5029, 5029)]), (1118, false, [(5029, 5029)]),
-      (559, false, [(5029, 5029)])] false [(5029, 5029)]
-
-private theorem okQF_and_R_sound (base : Program) (h : checkQFAndR base = true) :
-    scanOK base 0 sitesQF = true ∧
-    (cutApply base 0 sitesQF)[7130]? = some (.CCX 5573 4574 5029) ∧
-    (cutApply base 0 sitesQF)[7130 + 1 + 2795]? = some (.measureX 5029 [] [.CZ 5546 4192]) ∧
-    chainOK (((cutApply base 0 sitesQF).drop (7130 + 1)).take 2795) false (anchor 5029 [] [.CZ 5546 4192])
-      [(2236, false, [(5029, 5029)]), (1677, false, [(5029, 5029)]), (1118, false, [(5029, 5029)]),
-        (559, false, [(5029, 5029)])] false [(5029, 5029)] = true := by
-  simp only [checkQFAndR, Bool.and_eq_true, decide_eq_true_eq] at h
-  exact ⟨h.1.1.1, h.1.1.2, h.1.2, h.2⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000000 in
-private theorem okQF_and_R_val :
-    checkQFAndR (cutApply OptSquareMidCutV2.pQP_orig 0 sitesQ ++ cutApply OptSquareMidCutV2.pFR_orig 0 sitesF) = true := by
-  decide +kernel
-
-theorem okQF : scanOK (qpCut ++ foldRevCut) 0 sitesQF = true := by
-  rw [qpCut_eq, foldRevCut_eq]; exact (okQF_and_R_sound _ okQF_and_R_val).1
-
-def qfCut : Program := (cutScan (qpCut ++ foldRevCut) 0 sitesQF).getD (qpCut ++ foldRevCut)
-
-theorem cutQF : Cut (qpCut ++ foldRevCut) qfCut 1 := by
-  unfold qfCut; exact cut_of_scanOK _ sitesQF okQF
-
-attribute [local irreducible] preQP qpCut foldRevCut postFR in
-theorem coreO24_Cut9_split : coreO24_Cut9 = preQP ++ ((qpCut ++ foldRevCut) ++ postFR) := by
-  simp only [coreO24_Cut9, List.append_assoc]
-
-/-- `coreO24_Opt38` with ten uncompute Toffolis replaced by measured clears (`42,401 T`). -/
-def coreO24_Cut10 : Program := preQP ++ (qfCut ++ postFR)
-
-attribute [local irreducible] preQP qpCut foldRevCut qfCut postFR coreO24_Cut9 in
-theorem coreO24_Cut10_ref : Ref OptSquareMidCutV2.coreO24_Opt38 coreO24_Cut10 10 :=
-  coreO24_Cut9_ref.trans ((Ref.of_cut preQP postFR cutQF).cast coreO24_Cut9_split.symm rfl)
-
-/-! One more measured clear with a long window: the uncompute `CCX` at offset 7130 of `qfCut` (offset 1141 of
-`foldRevCut`) is certified by the measurement of its target 2,795 instructions later. The pullback is checked in
-five chunks of 559 instructions with `chainOK`; a single `winOK` over 2,795 instructions overflows the kernel stack. -/
-
-theorem qfCut_eq : qfCut = cutApply (qpCut ++ foldRevCut) 0 sitesQF := by
-  unfold qfCut; exact getD_cutScan_eq _ _ okQF
-
-theorem okR_k : qfCut[7130]? = some (.CCX 5573 4574 5029) := by
-  rw [qfCut_eq, qpCut_eq, foldRevCut_eq]; exact (okQF_and_R_sound _ okQF_and_R_val).2.1
-
-theorem okR_m : qfCut[7130 + 1 + 2795]? = some (.measureX 5029 [] [.CZ 5546 4192]) := by
-  rw [qfCut_eq, qpCut_eq, foldRevCut_eq]; exact (okQF_and_R_sound _ okQF_and_R_val).2.2.1
-
-theorem okR_chain : chainOK ((qfCut.drop (7130 + 1)).take 2795) false (anchor 5029 [] [.CZ 5546 4192])
-    [(2236, false, [(5029, 5029)]), (1677, false, [(5029, 5029)]), (1118, false, [(5029, 5029)]),
-      (559, false, [(5029, 5029)])] false [(5029, 5029)] = true := by
-  rw [qfCut_eq, qpCut_eq, foldRevCut_eq]; exact (okQF_and_R_sound _ okQF_and_R_val).2.2.2
-
-def qfCut2 : Program := qfCut.take 7130 ++ .measureX 5029 [] [.CZ 5573 4574] :: qfCut.drop (7130 + 1)
-
-theorem cutR : Cut qfCut qfCut2 1 :=
-  cut_at qfCut 7130 2795 5573 4574 5029 [] [.CZ 5546 4192] okR_k okR_m (by decide) (by decide)
-    (pullR_of_chainOK _ _ _ _ okR_chain)
-
-/-- `coreO24_Opt38` with eleven uncompute Toffolis replaced by measured clears (`42,212 T`). -/
-def coreO24_Cut : Program := preQP ++ (qfCut2 ++ postFR)
-
-attribute [local irreducible] preQP qfCut qfCut2 postFR in
-theorem coreO24_Cut_ref : Ref OptSquareMidCutV2.coreO24_Opt38 coreO24_Cut 11 :=
-  coreO24_Cut10_ref.trans ((Ref.of_cut preQP postFR cutR).cast rfl rfl)
-
-attribute [local irreducible] coreO24_Cut OptSquareMidCutV2.coreO24_Opt38 in
-theorem coreO24_Cut_spec : W4_Toom4_Outer.CoreToom4Spec coreO24_Cut := by
-  intro X M Bc hX hM s m' hG hOut hMv hPool
-  have hph : ∀ m, (run OptSquareMidCutV2.coreO24_Opt38 m s).phase = s.phase :=
-    fun m => (OptSquareMidCutV2.coreO24_Opt38_spec X M Bc hX hM s m hG hOut hMv hPool).1
-  obtain ⟨m, e⟩ := coreO24_Cut_ref.sim s hph m'
-  rw [e]
-  exact OptSquareMidCutV2.coreO24_Opt38_spec X M Bc hX hM s m hG hOut hMv hPool
-
-attribute [local irreducible] coreO24_Cut OptSquareMidCutV2.coreO24_Opt38 in
-theorem coreO24_Cut_static :
-    (∀ w ∈ wires coreO24_Cut, w ∈ toom4U) ∧
-    ECDSAAdd.Arithmetic.GatePhysical coreO24_Cut ∧
-    toffoliCount coreO24_Cut = 42212 ∧
-    measurementCount coreO24_Cut ≤ 44311 ∧
-    Challenge.gateSlots coreO24_Cut ≤ 712011 := by
-  obtain ⟨hW, hP, hT, hM, hS⟩ := OptSquareMidCutV2.coreO24_Opt38_static
-  have r := coreO24_Cut_ref
-  refine ⟨fun w hw => hW w (r.ws hw), r.ph hP, ?_, ?_, ?_⟩
-  · have := r.tof; omega
-  · have := r.mc; omega
-  · have := r.sl; omega
-
-/-- `squareOpt` over the measured-clear core `coreO24_Cut`. -/
-def squareCut (k : Fp) : Program :=
-  SquareOdd.fanY ++
-    renameProgram SquareOdd.rotY coreO24_Cut ++
-    SquareOdd.fanY ++
-    W4_Q1518_SquareB.routed24 (k + ((ControlLoan1589BFFold.K : Fp) + (foldDelta : Fp)))
-
-theorem squareCut_oddNC (k : Fp) : SqOddContract.SquareOddNC (squareCut k) k :=
-  W4_Toom4_Outer.squareToom4_oddNC_gen coreO24_Cut coreO24_Cut_spec k
-
-end ECDSAAdd.Entrant.OptSquare
-end
-
-section
--- pasted module N1_CertRung4.lean
-set_option maxRecDepth 100000
-
-/-!
-# `N1_CertRung4`: the Rung-4 certificate = Stack + Toom-4 `pool1005` on Q1518
-
-Instantiates `N1CertV1aT4.certificateP_of` at `OptSquare.squareCut` (`OptSquare`),
-with a 5,271-Toffoli credit for the optimized square (`k2OddHeld` on `R2`, `k2HeldV3` on `R1, R5, R6`, the
-21-op interpolation) and fused archive bank hooks (`oten62_24` on banks `86` and `88`). The entry has bounds
-`⟨2021658, 1514448, 1518, 72000000⟩` and score `3,068,876,844`.
--/
-
-
-namespace ECDSAAdd.Entrant.N1CertRung4
-
-open ECDSAAdd Challenge ECDSAAdd.Secp256k1 ECDSAAdd.Arithmetic StairSiteAvoidance
-
-private theorem fanY_slots_opt : Challenge.gateSlots SquareOdd.fanY = 255 := by
-  show Challenge.gateSlots ((List.range' 258 255).map (fun q => Instr.CX 513 q)) = 255
-  have h : ∀ l : List Wire, Challenge.gateSlots (l.map (fun q => Instr.CX 513 q)) = l.length := by
-    intro l
-    induction l with
-    | nil => rfl
-    | cons a l ih =>
-      simp only [List.map_cons, List.length_cons]
-      rw [show (Instr.CX 513 a :: l.map (fun q => Instr.CX 513 q)) = [Instr.CX 513 a] ++ l.map (fun q => Instr.CX 513 q)
-        from rfl, Challenge.gateSlots_append, ih]
-      simp only [Challenge.gateSlots, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-        Challenge.instructionSlots]
-      omega
-  rw [h, List.length_range']
-
-attribute [local irreducible] OptSquare.coreO24_Cut W4_Q1518_SquareB.routed24 in
-private theorem squareOpt_counts (k : Fp) :
-    toffoliCount (OptSquare.squareCut k) = 43234 ∧
-    measurementCount (OptSquare.squareCut k) ≤ 45338 ∧
-    Challenge.gateSlots (OptSquare.squareCut k) ≤ 737524 := by
-  obtain ⟨_, _, hT, hM, hS⟩ := OptSquare.coreO24_Cut_static
-  have hr := W4_Q1518_SquareB.routed24_counts (k + ((ControlLoan1589BFFold.K : Fp) + (W4_Toom4_Square.foldDelta : Fp)))
-  have hm := Stair44Square.routedMetrics (k + ((ControlLoan1589BFFold.K : Fp) + (W4_Toom4_Square.foldDelta : Fp)))
-  have he := E1ReflectedPlacement.entryR_counts StairSquareContract.L0
-    (k + ((ControlLoan1589BFFold.K : Fp) + (W4_Toom4_Square.foldDelta : Fp)))
-  have hs := E1ReflectedPlacement.entryR_slots StairSquareContract.L0
-    (k + ((ControlLoan1589BFFold.K : Fp) + (W4_Toom4_Square.foldDelta : Fp)))
-  have hrot := renameProgram_counts SquareOdd.rotY OptSquare.coreO24_Cut
-  have hrs := Baselines.rename_gateSlots SquareOdd.rotY OptSquare.coreO24_Cut
-  have hfan := SquareOdd.fanY_counts
-  have hfs := fanY_slots_opt
-  rw [OptSquare.squareCut]
-  simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append]
-  refine ⟨by omega, by omega, by omega⟩
-
-private theorem UG_eq_ugB_opt (q : Wire) : UG q = StairPlaceFast.ugB q := StairPlaceFast.ug_eqB q
-
-attribute [local irreducible] OptSquare.coreO24_Cut W4_Q1518_SquareB.routed24 in
-/-- Optimized 1,005-wire Toom-4 square using odd/even held-carry Karatsuba (`R2`, `R1`, `R5`, `R6`),
-    partial-spill no-top `R4` and the 21-op interpolation (credit `5,271 T`, `+2,163 T` over stock Toom-4 leaves). -/
-theorem sqOpt : N1CertV1aT4.SquareP OptSquare.squareCut 5271 45338 737524 where
-  odd_ok k := OptSquare.squareCut_oddNC k
-  phys k := by
-    rw [OptSquare.squareCut, gatePhysical_append, gatePhysical_append, gatePhysical_append]
-    exact ⟨⟨⟨SquareOdd.fanY_physical,
-      gatePhysical_rename _ SquareOdd.rotY.injective _ OptSquare.coreO24_Cut_static.2.1⟩,
-      SquareOdd.fanY_physical⟩, W4_Q1518_SquareB.routed24_physical _⟩
-  piece_ok k := by
-    have hyGood : ∀ q ∈ StairSquareContract.L0.point.y,
-        W4_Q1518_SquareB.good1518B (StairPlaceFast.ugB q) = true := by
-      have h : (List.range' 258 256).all (fun q => W4_Q1518_SquareB.good1518B (StairPlaceFast.ugB q)) = true := by
-        decide +kernel
-      intro q hq; rw [SquareOdd.y_eq] at hq; exact List.all_eq_true.mp h q hq
-    have hFanOK : PieceOK W4_Q1518_SquareB.holes68 UG SquareOdd.fanY :=
-      W4_Q1518_SquareB.pieceOK_of_good1518 (fun x hx => by
-        rw [UG_eq_ugB_opt]; exact hyGood x (SquareOdd.wires_fanY x hx))
-    have hCore : PieceOK W4_Q1518_SquareB.holes68 UG
-        (renameProgram SquareOdd.rotY OptSquare.coreO24_Cut) := by
-      apply W4_Q1518_SquareB.pieceOK_of_good1518
-      intro x hx
-      rw [UG_eq_ugB_opt]
-      rw [renameProgram_support, Finset.mem_image] at hx
-      obtain ⟨y, hy, rfl⟩ := hx
-      have hyU : y ∈ W4_Toom4_Wire.toom4U := OptSquare.coreO24_Cut_static.1 y hy
-      rw [SquareOdd.rotY_apply]
-      exact List.all_eq_true.mp W4_Toom4_Wire.toom4U_good y hyU
-    rw [OptSquare.squareCut]
-    exact ((hFanOK.append hCore).append hFanOK).append (W4_Q1518_SquareB.routed24_pieceOK _)
-  creditT k := by
-    have h := (squareOpt_counts k).1
-    have g := W4_Toom4_Wire.stockSquare_tc_ge k
-    omega
-  countM k := by
-    have h := (squareOpt_counts k).2.1
-    omega
-  countS k := by
-    have h := (squareOpt_counts k).2.2
-    omega
-
-def entryRung4 : Challenge.Entry :=
-  N1CertV1aT4.entryOfP KCutStack.divide_Stack_v1a_cut KCutStack.multiply_Stack_cut
-    OptSquare.squareCut
-
-/-- Held-carry Karatsuba Toom-4 leaves (`k2OddHeld` on `R2` and `k2HeldV3` on `R1, R5, R6`),
-    partial-spill no-top `R4` (`OptSquare`), the 21-op interpolation, and fused bank hooks `oten62_24` on
-    banks `86` and `88` (`cryptography.consulting`): `T = 2006621 + 20308 - 5271 = 2,021,658`. -/
-def boundsRung4 : Challenge.Bounds := ⟨2020543, 1513765, 1518, 72000000⟩
-
-theorem certificateRung4 : Challenge.Certificate entryRung4 boundsRung4 :=
-  N1CertV1aT4.certificateP_of KCutStack.divide_Stack_v1a_cut KCutStack.multiply_Stack_cut
-    OptSquare.squareCut sqOpt
-    (KCutStack.contractsStackP_cut OptSquare.squareCut sqOpt.odd_ok)
-    boundsRung4 (by decide) (by decide) (by decide) (by decide)
-
-end ECDSAAdd.Entrant.N1CertRung4
 end
 
 /-!
@@ -119424,21 +119120,6 @@ theorem contractsCodec450 (H : DivMainHooks)
   KCutStack.contractsP_of_cutM (by decide) (contractsCodec450_raw H hUnl hE45R sqP hSq)
     (ReadoutCut.CutM.refl divide_Stack_Codec450) multiply_Stack_Codec450_cut_spec
 
-def entryCodec450 : Challenge.Entry :=
-  N1CertV1aT4.entryOfP divide_Stack_Codec450 multiply_Stack_Codec450 OptSquare.squareCut
-
-def boundsCodec450 : Challenge.Bounds := ⟨2020464, 1513429, 1518, 72000000⟩
-
-theorem certificateCodec450 (H : DivMainHooks)
-    (hUnl : N1KDd.Sim (renameProgram TailB2.phiSeg87' unleaveXE5_S)
-      (renameProgram TailB2.phiSeg87' (ccxToCxAt 168 false (ccxToCxAt 82 true Shadow20.MergeCut_h31.unleaveXE5_h31))))
-    (hE45R : N1KDd.Sim (renameProgram TailB2.phiSeg87' edge45P_newR_S.flatten)
-      (renameProgram TailB2.phiSeg87' Shadow20.MergeCut_h31.edge45P_h31.newR.flatten)) :
-    Challenge.Certificate entryCodec450 boundsCodec450 :=
-  N1CertV1aT4.certificateP_of divide_Stack_Codec450 multiply_Stack_Codec450
-    OptSquare.squareCut N1CertRung4.sqOpt
-    (contractsCodec450 H hUnl hE45R OptSquare.squareCut N1CertRung4.sqOpt.odd_ok)
-    boundsCodec450 (by decide) (by decide) (by decide) (by decide)
 
 
 private theorem divMainHooks : DivMainHooks where
@@ -119466,8 +119147,6 @@ private theorem divMainHooks : DivMainHooks where
   hAvLoad := N1SeamADiv.av_loadP
   hCoreSplit := N1SeamADiv.core450FY_head_split
 
-theorem certificateCodec450_main : Challenge.Certificate entryCodec450 boundsCodec450 :=
-  certificateCodec450 divMainHooks N1KDd.ren_unleaveXE5_sim N1KDd.ren_edge45P_R_sim
 
 end ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire
 end
@@ -123164,21 +122843,6 @@ theorem contractsSweepConstGe (H : DivMainHooks) (hDX_Z : DXStockSpec_Z) (hSeg45
   KCutStack.contractsP_of_cutM (by decide) (contractsSweepConstGe_raw H hDX_Z hSeg450_Z hUnl hE45R sqP hSq)
     (ReadoutCut.CutM.refl divide_Stack_Z) multiply_Stack_Z_cut_spec
 
-def entrySweepConstGe : Challenge.Entry :=
-  N1CertV1aT4.entryOfP divide_Stack_Z multiply_Stack_Z OptSquare.squareCut
-
-def boundsSweepConstGe : Challenge.Bounds := ⟨2020125, 1512600, 1518, 72000000⟩
-
-theorem certificateSweepConstGe (H : DivMainHooks) (hDX_Z : DXStockSpec_Z) (hSeg450_Z : Seg450DivSpec_Z)
-    (hUnl : N1KDd.Sim (renameProgram TailB2.phiSeg87' unleaveXE5_S)
-      (renameProgram TailB2.phiSeg87' (ccxToCxAt 168 false (ccxToCxAt 82 true Shadow20.MergeCut_h31.unleaveXE5_h31))))
-    (hE45R : N1KDd.Sim (renameProgram TailB2.phiSeg87' edge45P_newR_S.flatten)
-      (renameProgram TailB2.phiSeg87' Shadow20.MergeCut_h31.edge45P_h31.newR.flatten)) :
-    Challenge.Certificate entrySweepConstGe boundsSweepConstGe :=
-  N1CertV1aT4.certificateP_of divide_Stack_Z multiply_Stack_Z
-    OptSquare.squareCut N1CertRung4.sqOpt
-    (contractsSweepConstGe H hDX_Z hSeg450_Z hUnl hE45R OptSquare.squareCut N1CertRung4.sqOpt.odd_ok)
-    boundsSweepConstGe (by decide) (by decide) (by decide) (by decide)
 
 
 
@@ -123229,13 +122893,6 @@ theorem seg450DivSpec_Z_proved : Seg450DivSpec_Z := by
   rw [hZdef, hmCore']
   exact (hNewSplit mCore').trans (hOld []).symm
 
-theorem certificateSweepConstGe_main : Challenge.Certificate entrySweepConstGe boundsSweepConstGe :=
-  certificateSweepConstGe
-    ECDSAAdd.Entrant.W4_Q1518_ShadowCodec450Wire.divMainHooks
-    dxStockSpec_Z_proved
-    seg450DivSpec_Z_proved
-    N1KDd.ren_unleaveXE5_sim
-    N1KDd.ren_edge45P_R_sim
 end DischargeHooks
 
 end ECDSAAdd.Entrant.W4_Q1518_SweepConstGeWire
@@ -123245,9 +122902,6 @@ section
 -- Wave4Certificate (late450 + ShadowCodec450 + SweepConstGeWire: 14 sites, -76 T, -74 M)
 namespace ECDSAAdd.Entrant
 
-def entry : Challenge.Entry := ECDSAAdd.Entrant.W4_Q1518_SweepConstGeWire.entrySweepConstGe
-def bounds : Challenge.Bounds := ECDSAAdd.Entrant.W4_Q1518_SweepConstGeWire.boundsSweepConstGe
-theorem certificate : Challenge.Certificate entry bounds := ECDSAAdd.Entrant.W4_Q1518_SweepConstGeWire.certificateSweepConstGe_main
-
 end ECDSAAdd.Entrant
 end
+
