@@ -1,6 +1,5 @@
 import ECDSAAdd.Submission.Entrant.MainT4
 
--- ===== Consolidated OptSquareR34Part4 =====
 section Consolidated_OptSquareR34Part4
 
 set_option autoImplicit false
@@ -3990,7 +3989,7 @@ def toom4MidPreIRR34Of (out M : List Wire) (G : Wire) (pool : Pool) : Program ×
   (pIF ++ pCF ++ pFF ++ pQP ++ pFR ++ pCR, p43)
 
 def toom4BackTupleR34 : LeafRegs × Pool :=
-  toom4BackTupleR34Of toom4Out toom4M toom4G cleanPool1005
+  toom4BackTupleR34Of toom4Out toom4M toom4G cleanPool1004
 
 def leavesMakeR34 : Program :=
   toom4LeavesMakeR34 toom4M OptSquare.toom4LeafRegs OptSquare.toom4P37
@@ -3999,7 +3998,7 @@ def leavesClearR34 : Program :=
   toom4LeavesClearR34 toom4M toom4BackTupleR34.1 toom4BackTupleR34.2
 
 def toom4MidR34Original : Program :=
-  toom4MidR34OriginalOf toom4Out toom4M toom4G cleanPool1005
+  toom4MidR34OriginalOf toom4Out toom4M toom4G cleanPool1004
 
 def coreO24_R34_raw : Program :=
   leavesMakeR34 ++ toom4MidR34Original ++ leavesClearR34
@@ -4027,7 +4026,7 @@ theorem coreO24_R34_spec_gen (out M : List Wire) (G : Wire) (pool : Pool)
       ((run (toom4MidR34OriginalOf out M G pool) tape s).basis ((M.drop 191).headD 0)).toNat = y3 % 2 →
       run midOpt tape s = run (toom4MidR34OriginalOf out M G pool) tape s)
     (hnd : (out ++ M ++ [G] ++ pool).Nodup)
-    (hout : out.length = 256) (hM : M.length = 255) (hpoolLen : pool.length = 1005) :
+    (hout : out.length = 256) (hM : M.length = 255) (hpoolLen : pool.length = 1004) :
     ∀ (X Mval : Nat) (Bc : Bool) (_hX : X < p) (_hM : Mval < 2 ^ 255)
       (s0 : State) (m : List Bool),
       s0.basis G = Bc →
@@ -4305,7 +4304,7 @@ theorem coreO24_R34_spec_gen (out M : List Wire) (G : Wire) (pool : Pool)
   have hPermPool44 : List.Perm (W4_Toom4_Sem7a.leafRegsWires leafRegsBack ++ p44) pool :=
     W4_Toom4_Sem7a.perm_of_count_eq (fun w => by
       have := hPerm44.count_eq (a := w); have := hPermPool43.count_eq (a := w); simp only [List.count_append] at *; omega)
-  have hp44_ge : 85 ≤ p44.length := by
+  have hp44_ge : 84 ≤ p44.length := by
     have hlen := hPermPool44.length_eq
     have hLw_len : (W4_Toom4_Sem7a.leafRegsWires leafRegsBack).length = 920 := by
       obtain ⟨a0, a1, a2, a3, a4, a5, a6⟩ := hLb_len
@@ -4477,7 +4476,7 @@ theorem buildToom4MidR34_stat {U : List Wire} (out M : List Wire) (G : Wire) (po
     hIR.2.1, hIR.2.2.1, fun w => by
       have := hIR.2.2.2 w; have := hC131_cnt w; simp only [List.count_append] at *; omega⟩
 
-attribute [local irreducible] toom4Out toom4M cleanPool1005 toom4LeavesMake
+attribute [local irreducible] toom4Out toom4M cleanPool1004 toom4LeavesMake
   toom4InterpFwdR34 toom4CascadeFwdR34 toom4FoldFwd qprogTqCtrl toom4FoldRev
   toom4CascadeRevR34 toom4InterpRevR34 toom4LeavesMakeR34 toom4LeavesClearR34
   toom4BackTupleR34Of toom4MidR34OriginalOf toom4U in
@@ -4485,30 +4484,30 @@ theorem coreO24_R34_raw_static :
     (∀ w ∈ wires coreO24_R34_raw, w ∈ toom4U) ∧
     GatePhysical coreO24_R34_raw ∧
     toffoliCount coreO24_R34_raw =
-      (toom4LeavesMakeR34Cnt 85).tc + (buildToom4MidCntR34 85 4 true).2.1.tc + (toom4LeavesClearR34Cnt 85).tc ∧
+      (toom4LeavesMakeR34Cnt 84).tc + (buildToom4MidCntR34 84 4 true).2.1.tc + (toom4LeavesClearR34Cnt 84).tc ∧
     measurementCount coreO24_R34_raw =
-      (toom4LeavesMakeR34Cnt 85).mc + (buildToom4MidCntR34 85 4 true).2.1.mc + (toom4LeavesClearR34Cnt 85).mc ∧
+      (toom4LeavesMakeR34Cnt 84).mc + (buildToom4MidCntR34 84 4 true).2.1.mc + (toom4LeavesClearR34Cnt 84).mc ∧
     Challenge.gateSlots coreO24_R34_raw ≤
-      (toom4LeavesMakeR34Cnt 85).sl + (buildToom4MidCntR34 85 4 true).2.1.sl + (toom4LeavesClearR34Cnt 85).sl := by
-  have hMkZ := W4_Toom4_Sem7a.toom4LeavesMake_spec toom4M cleanPool1005
-    (nodup_of_count_le_local toom4AllWires_nodup (fun w => by simp only [toom4AllWires, List.count_append]; omega))
-    toom4M_length (by rw [cleanPool1005_length]; decide) ⟨false, fun _ => false⟩ [] (fun _ _ => rfl)
+      (toom4LeavesMakeR34Cnt 84).sl + (buildToom4MidCntR34 84 4 true).2.1.sl + (toom4LeavesClearR34Cnt 84).sl := by
+  have hMkZ := W4_Toom4_Sem7a.toom4LeavesMake_spec toom4M cleanPool1004
+    (nodup_of_count_le_local toom4AllWires1004_nodup (fun w => by simp only [List.count_append]; omega))
+    toom4M_length (by rw [cleanPool1004_length]; decide) ⟨false, fun _ => false⟩ [] (fun _ _ => rfl)
   obtain ⟨hL_len, hp37_l, hPerm1, _, _, _, _⟩ := hMkZ
   have hPerm1_cnt : ∀ w, (W4_Toom4_Square.leafRegsWires OptSquare.toom4LeafRegs).count w + OptSquare.toom4P37.count w =
-      cleanPool1005.count w := fun w => by
+      cleanPool1004.count w := fun w => by
     have := hPerm1.count_eq (a := w); simp only [OptSquare.toom4LeafRegs, OptSquare.toom4P37, W4_Toom4_Sem7a.leafRegsWires, W4_Toom4_Square.leafRegsWires, List.count_append] at *; omega
   have hctx_mk : CtxOK toom4U (toom4M ++ W4_Toom4_Square.leafRegsWires OptSquare.toom4LeafRegs ++ OptSquare.toom4P37) :=
     toom4U_ctxOK.of_count_le (fun w => by have := hPerm1_cnt w; simp only [List.count_append]; omega)
-  have hp37_85 : OptSquare.toom4P37.length = 85 := by
-    change (toom4LeavesMake toom4M cleanPool1005).2.2.2.length = 85
-    rw [hp37_l, cleanPool1005_length]
+  have hp37_85 : OptSquare.toom4P37.length = 84 := by
+    change (toom4LeavesMake toom4M cleanPool1004).2.2.2.length = 84
+    rw [hp37_l, cleanPool1004_length]
   have hMkStat := toom4LeavesMakeR34_stat toom4M OptSquare.toom4LeafRegs OptSquare.toom4P37 hctx_mk toom4M_length hL_len (by omega)
   rw [hp37_85] at hMkStat
-  have hMidOk : (buildToom4MidCntR34 85 4 true).1 = true := by decide
-  have hMidStat := buildToom4MidR34_stat toom4Out toom4M toom4G cleanPool1005 85
+  have hMidOk : (buildToom4MidCntR34 84 4 true).1 = true := by decide
+  have hMidStat := buildToom4MidR34_stat toom4Out toom4M toom4G cleanPool1004 84
     toom4U_ctxOK toom4Out_length toom4M_length hL_len hp37_85 hPerm1_cnt hMidOk
-  have hP44_85 : (buildToom4MidCntR34 85 4 true).2.2 = 85 := by decide
-  have hCl_p44 : toom4BackTupleR34.2.length = 85 := hMidStat.2.2.1.trans hP44_85
+  have hP44_85 : (buildToom4MidCntR34 84 4 true).2.2 = 84 := by decide
+  have hCl_p44 : toom4BackTupleR34.2.length = 84 := hMidStat.2.2.1.trans hP44_85
   have hctx_cl : CtxOK toom4U (toom4M ++ W4_Toom4_Square.leafRegsWires toom4BackTupleR34.1 ++ toom4BackTupleR34.2) :=
     toom4U_ctxOK.of_count_le (fun w => by have := hMidStat.2.2.2 w; simp only [toom4BackTupleR34, List.count_append]; omega)
   have hClStat := toom4LeavesClearR34_stat toom4M toom4BackTupleR34.1 toom4BackTupleR34.2 hctx_cl toom4M_length hMidStat.2.1 (by omega)
@@ -4552,10 +4551,9 @@ open ECDSAAdd Challenge ECDSAAdd.Secp256k1 ECDSAAdd.Arithmetic StairSiteAvoidanc
 open W4_Toom4_Square W4_Toom4_Sem W4_Toom4_Arith7
 open ECDSAAdd.Entrant.MeasCut
 
--- SPLIT_MARKER_R34_MOD
 def checkFoldAllR34Aux (pFF pQP pFR : Program) (p42 : Pool) : Bool :=
   ((((decide (p42 = p42Fast_R34) &&
-      Sym6Opt.optChainOK trkR34_FF ((pFF.drop 8068).take 160) [] 0 0 0 0 cs_R34_FF fin_R34_FF) &&
+      Sym6Opt.optChainOK trkR34_FF ((pFF.drop 8058).take 172) [] 0 0 0 0 cs_R34_FF fin_R34_FF) &&
      scanOK pFR 0 sitesF_R34) &&
     scanOK pQP 0 sitesQ_R34) &&
    checkQFAndR_R34 (cutApply pQP 0 sitesQ_R34 ++ cutApply pFR 0 sitesF_R34))
@@ -4564,7 +4562,7 @@ theorem checkFoldAllR34Aux_parts
     (pFF pQP pFR : Program) (p42 : Pool)
     (h : checkFoldAllR34Aux pFF pQP pFR p42 = true) :
     p42 = p42Fast_R34 ∧
-    Sym6Opt.optChainOK trkR34_FF ((pFF.drop 8068).take 160) [] 0 0 0 0 cs_R34_FF fin_R34_FF = true ∧
+    Sym6Opt.optChainOK trkR34_FF ((pFF.drop 8058).take 172) [] 0 0 0 0 cs_R34_FF fin_R34_FF = true ∧
     scanOK pFR 0 sitesF_R34 = true ∧
     scanOK pQP 0 sitesQ_R34 = true ∧
     checkQFAndR_R34 (cutApply pQP 0 sitesQ_R34 ++ cutApply pFR 0 sitesF_R34) = true := by
@@ -4610,7 +4608,7 @@ attribute [local irreducible] toom4LeavesMake
   OptSquareR34.toom4InterpFwdR34 OptSquareR34.toom4CascadeFwdR34
   toom4FoldFwd qprogTqCtrl toom4FoldRev
   OptSquareR34.toom4CascadeRevR34 OptSquareR34.toom4InterpRevR34 in
-theorem toom4MidR34OriginalOf_split_gen
+private theorem toom4MidR34OriginalOf_split_gen
     (out M : List Wire) (G : Wire) (pool : Pool)
     (y3Fast : Wire) (lFast : LeafRegs) (p37Fast : Pool)
     (iFast i130Fast i131Fast : InterpRegs)
@@ -4669,7 +4667,7 @@ theorem toom4MidR34Original_split :
     OptSquareR34.toom4MidR34Original =
       pIF_R34 ++ pCF_R34 ++ pFF_R34 ++ pQP_R34 ++ pFR_R34 ++ pCR_R34 ++ pIR_R34 :=
   toom4MidR34OriginalOf_split_gen
-    toom4Out toom4M toom4G cleanPool1005
+    toom4Out toom4M toom4G cleanPool1004
     450 lFast_R34 p37Fast_R34
     iRegsFast_R34 iRegs130Fast_R34 iRegs131Fast_R34
     iKeptFast_R34 p38Fast_R34
@@ -4678,6 +4676,332 @@ theorem toom4MidR34Original_split :
     pIF_R34 pCF_R34 pFF_R34 pQP_R34 pFR_R34 pCR_R34 pIR_R34
     rfl rfl h_y3_r34 h_mk_r34 h_if_r34 h_cf_r34 h_fold_p42_r34 h_cr_p43_r34
     rfl rfl rfl rfl rfl rfl rfl
+
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000000 in
+private theorem okR34_IR_chain :
+    Sym6Opt.optChainOK trkR34_IR pIR_R34 [] 0 0 0 0 cs_R34_IR fin_R34_IR = true := by
+  decide +kernel
+
+private theorem pIFCF_sym6_meta :
+    Sym6Opt.optMeta trkR34_IFCF pIFCF_head e0_R34_IFCF 4 0 0 0 = (15, 12, 2) :=
+  Sym6Opt.optMeta_of_chainOK trkR34_IFCF pIFCF_head e0_R34_IFCF 4 0 0 0 cs_R34_IFCF
+    fin_R34_IFCF.1 1250 15 12 2 okR34_IFCF_chain
+
+private theorem pFF_sym6_meta :
+    Sym6Opt.optMeta trkR34_FF pFF_mid_R34 [] 0 0 0 0 = (1, 0, 0) :=
+  Sym6Opt.optMeta_of_chainOK trkR34_FF pFF_mid_R34 [] 0 0 0 0 cs_R34_FF
+    fin_R34_FF.1 1 1 0 0 okR34_FF_chain
+
+private theorem pIR_sym6_meta :
+    Sym6Opt.optMeta trkR34_IR pIR_R34 [] 0 0 0 0 = (7, 4, 0) :=
+  Sym6Opt.optMeta_of_chainOK trkR34_IR pIR_R34 [] 0 0 0 0 cs_R34_IR
+    fin_R34_IR.1 749 7 4 0 okR34_IR_chain
+
+def pIFCF_head_sym6 : Program := Sym6Opt.optProg trkR34_IFCF pIFCF_head e0_R34_IFCF 4
+def pIFCF_sym6 : Program := pIFCF_head_sym6 ++ pIFCF_tail
+
+def pFF_mid_sym6 : Program := Sym6Opt.optProg trkR34_FF pFF_mid_R34 [] 0
+def pFF_R34_sym6 : Program := pFF_pre ++ pFF_mid_sym6 ++ pFF_post
+
+def pIR_R34_sym6 : Program := Sym6Opt.optProg trkR34_IR pIR_R34 [] 0
+
+def toom4MidR34_Sym6 : Program :=
+  pIFCF_sym6 ++ pFF_R34_sym6 ++ pQP_R34 ++ pFR_R34 ++ pCR_R34 ++ pIR_R34_sym6
+
+def coreO24_R34_Sym6 : Program :=
+  OptSquareR34.leavesMakeR34 ++ toom4MidR34_Sym6 ++ OptSquareR34.leavesClearR34
+
+private theorem pIFCF_head_sym6_props :
+    toffoliCount pIFCF_head_sym6 + 15 = toffoliCount pIFCF_head ∧
+    measurementCount pIFCF_head_sym6 = measurementCount pIFCF_head ∧
+    Challenge.gateSlots pIFCF_head_sym6 ≤ Challenge.gateSlots pIFCF_head ∧
+    wires pIFCF_head_sym6 ⊆ wires pIFCF_head ∧
+    (GatePhysical pIFCF_head → GatePhysical pIFCF_head_sym6) ∧
+    (∀ den s m, Sym6Opt.EnvValid trkR34_IFCF 4 den e0_R34_IFCF s.basis → run pIFCF_head_sym6 m s = run pIFCF_head m s) :=
+  Sym6Opt.optFwd_props_of_meta trkR34_IFCF pIFCF_head_sym6 pIFCF_head e0_R34_IFCF 4 15 12 2 rfl (by decide) pIFCF_sym6_meta
+
+private theorem pFF_mid_sym6_props :
+    toffoliCount pFF_mid_sym6 + 1 = toffoliCount pFF_mid_R34 ∧
+    measurementCount pFF_mid_sym6 = measurementCount pFF_mid_R34 ∧
+    Challenge.gateSlots pFF_mid_sym6 ≤ Challenge.gateSlots pFF_mid_R34 ∧
+    wires pFF_mid_sym6 ⊆ wires pFF_mid_R34 ∧
+    (GatePhysical pFF_mid_R34 → GatePhysical pFF_mid_sym6) ∧
+    (∀ s m, run pFF_mid_sym6 m s = run pFF_mid_R34 m s) := by
+  have h := Sym6Opt.optFwd_props_of_meta trkR34_FF pFF_mid_sym6 pFF_mid_R34 [] 0 1 0 0 rfl (by decide) pFF_sym6_meta
+  exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1,
+    fun s m => h.2.2.2.2.2 (fun _ => false) s m (Sym6Opt.envValid_empty trkR34_FF s.basis)⟩
+
+private theorem pIR_sym6_props :
+    toffoliCount pIR_R34_sym6 + 7 = toffoliCount pIR_R34 ∧
+    measurementCount pIR_R34_sym6 = measurementCount pIR_R34 ∧
+    Challenge.gateSlots pIR_R34_sym6 ≤ Challenge.gateSlots pIR_R34 ∧
+    wires pIR_R34_sym6 ⊆ wires pIR_R34 ∧
+    (GatePhysical pIR_R34 → GatePhysical pIR_R34_sym6) ∧
+    (∀ s m, run pIR_R34_sym6 m s = run pIR_R34 m s) := by
+  have h := Sym6Opt.optFwd_props_of_meta trkR34_IR pIR_R34_sym6 pIR_R34 [] 0 7 4 0 rfl (by decide) pIR_sym6_meta
+  exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1,
+    fun s m => h.2.2.2.2.2 (fun _ => false) s m (Sym6Opt.envValid_empty trkR34_IR s.basis)⟩
+
+attribute [local irreducible] toom4Out toom4M cleanPool1004 toom4LeavesMake
+  OptSquareR34.toom4InterpFwdR34 OptSquareR34.toom4CascadeFwdR34
+  toom4FoldFwd qprogTqCtrl toom4FoldRev
+  OptSquareR34.toom4CascadeRevR34 OptSquareR34.toom4InterpRevR34
+  OptSquareR34.toom4LeavesMakeR34 OptSquareR34.toom4LeavesClearR34
+  OptSquareR34.toom4BackTupleR34Of OptSquareR34.toom4MidPreIRR34Of
+  pIF_R34 pCF_R34 pIFCF_head pIFCF_tail pIFCF_head_sym6
+  pFF_R34 pFF_pre pFF_mid_R34 pFF_post pFF_mid_sym6
+  pQP_R34 pFR_R34 pCR_R34 pIR_R34 pIR_R34_sym6 in
+theorem coreO24_R34_Sym6_spec : W4_Toom4_Outer.CoreToom4Spec coreO24_R34_Sym6 := by
+  intro X Mval Bc hX hM s0 m hG hOut hMval hPool
+  refine OptSquareR34.coreO24_R34_spec_gen toom4Out toom4M toom4G cleanPool1004 toom4MidR34_Sym6
+    (fun tape s y0r y1 y2 y3 hL hLv1 hP37 hY1 _ _ _ _ _ => ?_)
+    toom4AllWires1004_nodup toom4Out_length toom4M_length cleanPool1004_length
+    X Mval Bc hX hM s0 m hG hOut hMval (fun q hq => hPool q (cleanPool1004_sub_1005 hq))
+  change run toom4MidR34_Sym6 tape s = run OptSquareR34.toom4MidR34Original tape s
+  obtain ⟨_, h1_mc, _, _, _, h1_run⟩ := pIFCF_head_sym6_props
+  obtain ⟨_, h2_mc, _, _, _, h2_run⟩ := pFF_mid_sym6_props
+  obtain ⟨_, _, _, _, _, h3_run⟩ := pIR_sym6_props
+  have hv := e0_R34_valid y0r y1 y2 y3 s.basis hL hLv1 hP37 hY1
+  set midStatic := pFF_post ++ pQP_R34 ++ pFR_R34 ++ pCR_R34
+  have hNew : toom4MidR34_Sym6 =
+      pIFCF_head_sym6 ++ (pIFCF_tail ++ pFF_pre ++ (pFF_mid_sym6 ++ (midStatic ++ pIR_R34_sym6))) := by
+    simp only [toom4MidR34_Sym6, pIFCF_sym6, pFF_R34_sym6, midStatic, List.append_assoc]
+  have hOld : OptSquareR34.toom4MidR34Original =
+      pIFCF_head ++ (pIFCF_tail ++ pFF_pre ++ (pFF_mid_R34 ++ (midStatic ++ pIR_R34))) := by
+    rw [toom4MidR34Original_split]
+    have h12 : pIF_R34 ++ pCF_R34 ++ pFF_R34 ++ pQP_R34 ++ pFR_R34 ++ pCR_R34 ++ pIR_R34 =
+        (pIF_R34 ++ pCF_R34) ++ pFF_R34 ++ pQP_R34 ++ pFR_R34 ++ pCR_R34 ++ pIR_R34 := by
+      simp only [List.append_assoc]
+    rw [h12, pIFCF_split, pFF_R34_split]
+    simp only [midStatic, List.append_assoc]
+  rw [hNew, hOld]
+  rw [run_append pIFCF_head_sym6, run_append pIFCF_head, h1_mc, h1_run (denR34 s.basis) s _ hv]
+  generalize run pIFCF_head (tape.take (measurementCount pIFCF_head)) s = sA
+  generalize tape.drop (measurementCount pIFCF_head) = tA
+  rw [run_append (pIFCF_tail ++ pFF_pre), run_append (pIFCF_tail ++ pFF_pre)]
+  generalize run (pIFCF_tail ++ pFF_pre) (tA.take (measurementCount (pIFCF_tail ++ pFF_pre))) sA = sB
+  generalize tA.drop (measurementCount (pIFCF_tail ++ pFF_pre)) = tB
+  rw [run_append pFF_mid_sym6, run_append pFF_mid_R34, h2_mc, h2_run]
+  generalize run pFF_mid_R34 (tB.take (measurementCount pFF_mid_R34)) sB = sC
+  generalize tB.drop (measurementCount pFF_mid_R34) = tC
+  rw [run_append midStatic, run_append midStatic, h3_run]
+
+private theorem coreR34_tc_val :
+    (OptSquareR34.toom4LeavesMakeR34Cnt 84).tc +
+    (OptSquareR34.buildToom4MidCntR34 84 4 true).2.1.tc +
+    (OptSquareR34.toom4LeavesClearR34Cnt 84).tc = 42121 := by decide
+
+private theorem coreR34_mc_val :
+    (OptSquareR34.toom4LeavesMakeR34Cnt 84).mc +
+    (OptSquareR34.buildToom4MidCntR34 84 4 true).2.1.mc +
+    (OptSquareR34.toom4LeavesClearR34Cnt 84).mc = 41990 := by decide
+
+private theorem coreR34_sl_val :
+    (OptSquareR34.toom4LeavesMakeR34Cnt 84).sl +
+    (OptSquareR34.buildToom4MidCntR34 84 4 true).2.1.sl +
+    (OptSquareR34.toom4LeavesClearR34Cnt 84).sl = 626612 := by decide
+
+attribute [local irreducible] OptSquareR34.leavesMakeR34 OptSquareR34.leavesClearR34
+  pIF_R34 pCF_R34 pIFCF_head pIFCF_tail pIFCF_head_sym6
+  pFF_R34 pFF_pre pFF_mid_R34 pFF_post pFF_mid_sym6
+  pQP_R34 pFR_R34 pCR_R34 pIR_R34 pIR_R34_sym6 in
+theorem coreO24_R34_Sym6_static :
+    (∀ w ∈ wires coreO24_R34_Sym6, w ∈ toom4U) ∧
+    GatePhysical coreO24_R34_Sym6 ∧
+    toffoliCount coreO24_R34_Sym6 = 42098 ∧
+    measurementCount coreO24_R34_Sym6 ≤ 41990 ∧
+    Challenge.gateSlots coreO24_R34_Sym6 ≤ 626612 := by
+  obtain ⟨hW0, hP0, hT0, hM0, hS0⟩ := OptSquareR34.coreO24_R34_raw_static
+  rw [coreR34_tc_val] at hT0
+  rw [coreR34_mc_val] at hM0
+  rw [coreR34_sl_val] at hS0
+  have hRaw :
+      (∀ w ∈ wires OptSquareR34.coreO24_R34_raw, w ∈ toom4U) ∧
+      GatePhysical OptSquareR34.coreO24_R34_raw ∧
+      toffoliCount OptSquareR34.coreO24_R34_raw = 42106 + 15 ∧
+      measurementCount OptSquareR34.coreO24_R34_raw ≤ 41990 ∧
+      Challenge.gateSlots OptSquareR34.coreO24_R34_raw ≤ 626612 :=
+    ⟨hW0, hP0, hT0, le_of_eq hM0, hS0⟩
+  obtain ⟨h1_t, h1_m, h1_s, h1_w, h1_p, _⟩ := pIFCF_head_sym6_props
+  obtain ⟨h2_t, h2_m, h2_s, h2_w, h2_p, _⟩ := pFF_mid_sym6_props
+  obtain ⟨h3_t, h3_m, h3_s, h3_w, h3_p, _⟩ := pIR_sym6_props
+  have hSp0 : OptSquareR34.coreO24_R34_raw =
+      OptSquareR34.leavesMakeR34 ++ pIFCF_head ++
+      (pIFCF_tail ++ pFF_R34 ++ pQP_R34 ++ pFR_R34 ++ pCR_R34 ++ pIR_R34 ++ OptSquareR34.leavesClearR34) := by
+    unfold OptSquareR34.coreO24_R34_raw
+    rw [toom4MidR34Original_split]
+    have h12 : pIF_R34 ++ pCF_R34 ++ pFF_R34 ++ pQP_R34 ++ pFR_R34 ++ pCR_R34 ++ pIR_R34 =
+        (pIF_R34 ++ pCF_R34) ++ pFF_R34 ++ pQP_R34 ++ pFR_R34 ++ pCR_R34 ++ pIR_R34 := by
+      simp only [List.append_assoc]
+    rw [h12, pIFCF_split]
+    simp only [List.append_assoc]
+  rw [hSp0] at hRaw
+  have hSt1 := OptSquareMidCutV2.mid_replace OptSquareR34.leavesMakeR34 pIFCF_head pIFCF_head_sym6
+    (pIFCF_tail ++ pFF_R34 ++ pQP_R34 ++ pFR_R34 ++ pCR_R34 ++ pIR_R34 ++ OptSquareR34.leavesClearR34)
+    toom4U 15 42106 41990 626612 h1_t h1_m h1_s h1_w h1_p hRaw
+  have hSp1 : OptSquareR34.leavesMakeR34 ++ pIFCF_head_sym6 ++
+      (pIFCF_tail ++ pFF_R34 ++ pQP_R34 ++ pFR_R34 ++ pCR_R34 ++ pIR_R34 ++ OptSquareR34.leavesClearR34) =
+      (OptSquareR34.leavesMakeR34 ++ pIFCF_head_sym6 ++ pIFCF_tail ++ pFF_pre) ++ pFF_mid_R34 ++
+      (pFF_post ++ pQP_R34 ++ pFR_R34 ++ pCR_R34 ++ pIR_R34 ++ OptSquareR34.leavesClearR34) := by
+    rw [pFF_R34_split]
+    simp only [List.append_assoc]
+  rw [hSp1] at hSt1
+  have hSt2 := OptSquareMidCutV2.mid_replace
+    (OptSquareR34.leavesMakeR34 ++ pIFCF_head_sym6 ++ pIFCF_tail ++ pFF_pre) pFF_mid_R34 pFF_mid_sym6
+    (pFF_post ++ pQP_R34 ++ pFR_R34 ++ pCR_R34 ++ pIR_R34 ++ OptSquareR34.leavesClearR34)
+    toom4U 1 42105 41990 626612 h2_t h2_m h2_s h2_w h2_p hSt1
+  have hSp2 : (OptSquareR34.leavesMakeR34 ++ pIFCF_head_sym6 ++ pIFCF_tail ++ pFF_pre) ++ pFF_mid_sym6 ++
+      (pFF_post ++ pQP_R34 ++ pFR_R34 ++ pCR_R34 ++ pIR_R34 ++ OptSquareR34.leavesClearR34) =
+      (OptSquareR34.leavesMakeR34 ++ pIFCF_head_sym6 ++ pIFCF_tail ++ pFF_pre ++ pFF_mid_sym6 ++ pFF_post ++
+        pQP_R34 ++ pFR_R34 ++ pCR_R34) ++ pIR_R34 ++ OptSquareR34.leavesClearR34 := by
+    simp only [List.append_assoc]
+  rw [hSp2] at hSt2
+  have hSt3 := OptSquareMidCutV2.mid_replace
+    (OptSquareR34.leavesMakeR34 ++ pIFCF_head_sym6 ++ pIFCF_tail ++ pFF_pre ++ pFF_mid_sym6 ++ pFF_post ++
+      pQP_R34 ++ pFR_R34 ++ pCR_R34) pIR_R34 pIR_R34_sym6 OptSquareR34.leavesClearR34
+    toom4U 7 42098 41990 626612 h3_t h3_m h3_s h3_w h3_p hSt2
+  have hSp3 : coreO24_R34_Sym6 =
+      (OptSquareR34.leavesMakeR34 ++ pIFCF_head_sym6 ++ pIFCF_tail ++ pFF_pre ++ pFF_mid_sym6 ++ pFF_post ++
+        pQP_R34 ++ pFR_R34 ++ pCR_R34) ++ pIR_R34_sym6 ++ OptSquareR34.leavesClearR34 := by
+    simp only [coreO24_R34_Sym6, toom4MidR34_Sym6, pIFCF_sym6, pFF_R34_sym6, List.append_assoc]
+  rwa [← hSp3] at hSt3
+
+/-! ### 11 Measured Uncompute Cuts (`MeasCut`) on `coreO24_R34_Sym6` (`42,086 -> 42,075` T) -/
+
+theorem okF_R34 : scanOK pFR_R34 0 sitesF_R34 = true := okFoldAllR34_parts.2.2.1
+
+def foldRevCut_R34 : Program := (cutScan pFR_R34 0 sitesF_R34).getD pFR_R34
+
+theorem cutF_R34 : Cut pFR_R34 foldRevCut_R34 9 := by
+  unfold foldRevCut_R34; exact cut_of_scanOK _ sitesF_R34 okF_R34
+
+theorem foldRevCut_R34_eq : foldRevCut_R34 = cutApply pFR_R34 0 sitesF_R34 := by
+  unfold foldRevCut_R34; exact getD_cutScan_eq _ _ okF_R34
+
+def preFR_R34 : Program :=
+  OptSquareR34.leavesMakeR34 ++ (pIFCF_sym6 ++ pFF_R34_sym6 ++ pQP_R34)
+
+def postFR_R34 : Program := pCR_R34 ++ pIR_R34_sym6 ++ OptSquareR34.leavesClearR34
+
+def coreO24_R34_Cut0 : Program := preFR_R34 ++ (foldRevCut_R34 ++ postFR_R34)
+
+attribute [local irreducible] OptSquareR34.leavesMakeR34 OptSquareR34.leavesClearR34
+  pIFCF_sym6 pFF_R34_sym6 pQP_R34 pFR_R34 pCR_R34 pIR_R34_sym6 in
+theorem coreO24_R34_Sym6_split : coreO24_R34_Sym6 = preFR_R34 ++ (pFR_R34 ++ postFR_R34) := by
+  simp only [coreO24_R34_Sym6, toom4MidR34_Sym6, preFR_R34, postFR_R34, List.append_assoc]
+
+attribute [local irreducible] preFR_R34 postFR_R34 pFR_R34 foldRevCut_R34 in
+theorem coreO24_R34_Cut0_ref : Ref coreO24_R34_Sym6 coreO24_R34_Cut0 9 :=
+  (Ref.of_cut preFR_R34 postFR_R34 cutF_R34).cast coreO24_R34_Sym6_split.symm rfl
+
+theorem okQ_R34 : scanOK pQP_R34 0 sitesQ_R34 = true := okFoldAllR34_parts.2.2.2.1
+
+def qpCut_R34 : Program := (cutScan pQP_R34 0 sitesQ_R34).getD pQP_R34
+
+theorem cutQ_R34 : Cut pQP_R34 qpCut_R34 1 := by
+  unfold qpCut_R34; exact cut_of_scanOK _ sitesQ_R34 okQ_R34
+
+theorem qpCut_R34_eq : qpCut_R34 = cutApply pQP_R34 0 sitesQ_R34 := by
+  unfold qpCut_R34; exact getD_cutScan_eq _ _ okQ_R34
+
+def preQP_R34 : Program :=
+  OptSquareR34.leavesMakeR34 ++ (pIFCF_sym6 ++ pFF_R34_sym6)
+
+attribute [local irreducible] OptSquareR34.leavesMakeR34 pIFCF_sym6 pFF_R34_sym6
+  pQP_R34 foldRevCut_R34 postFR_R34 in
+theorem coreO24_R34_Cut0_split :
+    coreO24_R34_Cut0 = preQP_R34 ++ (pQP_R34 ++ (foldRevCut_R34 ++ postFR_R34)) := by
+  simp only [coreO24_R34_Cut0, preFR_R34, preQP_R34, List.append_assoc]
+
+def coreO24_R34_Cut9 : Program := preQP_R34 ++ (qpCut_R34 ++ (foldRevCut_R34 ++ postFR_R34))
+
+attribute [local irreducible] preQP_R34 qpCut_R34 foldRevCut_R34 postFR_R34 pQP_R34 coreO24_R34_Cut0 in
+theorem coreO24_R34_Cut9_ref : Ref coreO24_R34_Sym6 coreO24_R34_Cut9 10 :=
+  coreO24_R34_Cut0_ref.trans ((Ref.of_cut preQP_R34 (foldRevCut_R34 ++ postFR_R34) cutQ_R34).cast coreO24_R34_Cut0_split.symm rfl)
+
+private theorem okQF_and_R_R34_sound (base : Program) (h : checkQFAndR_R34 base = true) :
+    scanOK base 0 sitesQF_R34 = true ∧
+    (cutApply base 0 sitesQF_R34)[7141]? = some (.CCX 5103 4574 5532) ∧
+    (cutApply base 0 sitesQF_R34)[7141 + 1 + 2779]? = some (.measureX 5532 [] [.CZ 5575 4192]) ∧
+    chainOK (((cutApply base 0 sitesQF_R34).drop (7141 + 1)).take 2779) false (anchor 5532 [] [.CZ 5575 4192])
+      [(2223, false, [(5532, 5532)]), (1667, false, [(5532, 5532)]), (1111, false, [(5532, 5532)]), (555, false, [(5532, 5532)])] false [(5532, 5532)] = true := by
+  unfold checkQFAndR_R34 at h
+  dsimp only at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  exact ⟨h.1.1.1, h.1.1.2, h.1.2, h.2⟩
+
+private theorem okQF_and_R_R34_val :
+    checkQFAndR_R34 (cutApply pQP_R34 0 sitesQ_R34 ++ cutApply pFR_R34 0 sitesF_R34) = true :=
+  okFoldAllR34_parts.2.2.2.2
+
+theorem okQF_R34 : scanOK (qpCut_R34 ++ foldRevCut_R34) 0 sitesQF_R34 = true := by
+  rw [qpCut_R34_eq, foldRevCut_R34_eq]; exact (okQF_and_R_R34_sound _ okQF_and_R_R34_val).1
+
+def qfCut_R34 : Program := (cutScan (qpCut_R34 ++ foldRevCut_R34) 0 sitesQF_R34).getD (qpCut_R34 ++ foldRevCut_R34)
+
+theorem cutQF_R34 : Cut (qpCut_R34 ++ foldRevCut_R34) qfCut_R34 1 := by
+  unfold qfCut_R34; exact cut_of_scanOK _ sitesQF_R34 okQF_R34
+
+attribute [local irreducible] preQP_R34 qpCut_R34 foldRevCut_R34 postFR_R34 in
+theorem coreO24_R34_Cut9_split :
+    coreO24_R34_Cut9 = preQP_R34 ++ ((qpCut_R34 ++ foldRevCut_R34) ++ postFR_R34) := by
+  simp only [coreO24_R34_Cut9, List.append_assoc]
+
+def coreO24_R34_Cut10 : Program := preQP_R34 ++ (qfCut_R34 ++ postFR_R34)
+
+attribute [local irreducible] preQP_R34 qpCut_R34 foldRevCut_R34 qfCut_R34 postFR_R34 coreO24_R34_Cut9 in
+theorem coreO24_R34_Cut10_ref : Ref coreO24_R34_Sym6 coreO24_R34_Cut10 11 :=
+  coreO24_R34_Cut9_ref.trans ((Ref.of_cut preQP_R34 postFR_R34 cutQF_R34).cast coreO24_R34_Cut9_split.symm rfl)
+
+theorem qfCut_R34_eq : qfCut_R34 = cutApply (qpCut_R34 ++ foldRevCut_R34) 0 sitesQF_R34 := by
+  unfold qfCut_R34; exact getD_cutScan_eq _ _ okQF_R34
+
+theorem okR_R34_k : qfCut_R34[7141]? = some (.CCX 5103 4574 5532) := by
+  rw [qfCut_R34_eq, qpCut_R34_eq, foldRevCut_R34_eq]; exact (okQF_and_R_R34_sound _ okQF_and_R_R34_val).2.1
+
+theorem okR_R34_m : qfCut_R34[7141 + 1 + 2779]? = some (.measureX 5532 [] [.CZ 5575 4192]) := by
+  rw [qfCut_R34_eq, qpCut_R34_eq, foldRevCut_R34_eq]; exact (okQF_and_R_R34_sound _ okQF_and_R_R34_val).2.2.1
+
+theorem okR_R34_chain : chainOK ((qfCut_R34.drop (7141 + 1)).take 2779) false (anchor 5532 [] [.CZ 5575 4192])
+    [(2223, false, [(5532, 5532)]), (1667, false, [(5532, 5532)]), (1111, false, [(5532, 5532)]), (555, false, [(5532, 5532)])] false [(5532, 5532)] = true := by
+  rw [qfCut_R34_eq, qpCut_R34_eq, foldRevCut_R34_eq]; exact (okQF_and_R_R34_sound _ okQF_and_R_R34_val).2.2.2
+
+def qfCut2_R34 : Program := qfCut_R34.take 7141 ++ .measureX 5532 [] [.CZ 5103 4574] :: qfCut_R34.drop (7141 + 1)
+
+theorem cutR_R34 : Cut qfCut_R34 qfCut2_R34 1 :=
+  cut_at qfCut_R34 7141 2779 5103 4574 5532 [] [.CZ 5575 4192] okR_R34_k okR_R34_m (by decide) (by decide)
+    (pullR_of_chainOK _ _ _ _ okR_R34_chain)
+
+def coreO24_R34_Cut : Program := preQP_R34 ++ (qfCut2_R34 ++ postFR_R34)
+
+attribute [local irreducible] preQP_R34 qfCut_R34 qfCut2_R34 postFR_R34 in
+theorem coreO24_R34_Cut_ref : Ref coreO24_R34_Sym6 coreO24_R34_Cut 12 :=
+  coreO24_R34_Cut10_ref.trans ((Ref.of_cut preQP_R34 postFR_R34 cutR_R34).cast rfl rfl)
+
+attribute [local irreducible] coreO24_R34_Cut coreO24_R34_Sym6 in
+theorem coreO24_R34_Cut_spec : W4_Toom4_Outer.CoreToom4Spec coreO24_R34_Cut := by
+  intro X M Bc hX hM s m' hG hOut hMv hPool
+  have hph : ∀ m, (run coreO24_R34_Sym6 m s).phase = s.phase :=
+    fun m => (coreO24_R34_Sym6_spec X M Bc hX hM s m hG hOut hMv hPool).1
+  obtain ⟨m, e⟩ := coreO24_R34_Cut_ref.sim s hph m'
+  rw [e]
+  exact coreO24_R34_Sym6_spec X M Bc hX hM s m hG hOut hMv hPool
+
+attribute [local irreducible] coreO24_R34_Cut coreO24_R34_Sym6 in
+theorem coreO24_R34_Cut_static :
+    (∀ w ∈ wires coreO24_R34_Cut, w ∈ toom4U) ∧
+    GatePhysical coreO24_R34_Cut ∧
+    toffoliCount coreO24_R34_Cut = 42086 ∧
+    measurementCount coreO24_R34_Cut ≤ 42002 ∧
+    Challenge.gateSlots coreO24_R34_Cut ≤ 626624 := by
+  obtain ⟨hW, hP, hT, hM, hS⟩ := coreO24_R34_Sym6_static
+  have r := coreO24_R34_Cut_ref
+  refine ⟨fun w hw => hW w (r.ws hw), r.ph hP, ?_, ?_, ?_⟩
+  · have := r.tof; omega
+  · have := r.mc; omega
+  · have := r.sl; omega
 
 
 end ECDSAAdd.Entrant.OptSquareR34SuperWire

@@ -23390,11 +23390,11 @@ open Stair44WalkSites (tick_sites packet_sites)
 attribute [local irreducible] wires renameProgram GatePhysical
 
 theorem leave150C_avoids_band :
-    (∀ q ∈ wires Shadow20.MixedFredCut425.leave150C, ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1178)) ∧
-    (∀ q ∈ wires Shadow20.MixedFredCut425.unleave150C, ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1178)) := by
+    (∀ q ∈ wires Shadow20.MixedFredCut425.leave150C, ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1181)) ∧
+    (∀ q ∈ wires Shadow20.MixedFredCut425.unleave150C, ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1181)) := by
   have hafter : Shadow20.afterRow150.all (fun g => g.wires.all (fun q => !inBand1051To1178B q)) = true := by
     decide +kernel
-  have h150_box : ∀ q : Wire, Shadow7.leaveBox2 150 q → ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1178) := by
+  have h150_box : ∀ q : Wire, Shadow7.leaveBox2 150 q → ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1181) := by
     intro q hb ⟨hlo, hhi⟩
     have hr := leaveBox2_hist_range hb (by simp only [Wire] at *; omega) (by simp only [Wire] at *; omega)
     simp only [Wire] at *; omega
@@ -23409,7 +23409,7 @@ theorem leave150C_avoids_band :
             (DeadJoin.beforeScan 150) (DeadJoin.before_scan_allW _ pieces.1))))
   have hbbF := CRTWindow.barrel_box2 ⟨7, by decide⟩ (by decide) (by decide) false
   have hbbR := CRTWindow.barrel_box2 ⟨7, by decide⟩ (by decide) (by decide) true
-  have haf : Partial.AllW (fun q => ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1178)) Shadow20.afterRow150 := fun g hg q hq =>
+  have haf : Partial.AllW (fun q => ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1181)) Shadow20.afterRow150 := fun g hg q hq =>
     not_band_of_b ((Bool.not_eq_true' _).mp (List.all_eq_true.mp (List.all_eq_true.mp hafter g hg) q hq))
   constructor
   · intro q hq
@@ -23484,68 +23484,68 @@ open Stair44WalkSites (tick_sites packet_sites)
 attribute [local irreducible] wires renameProgram GatePhysical
 
 theorem suffix_prefix_avoids_band (d : Bool) :
-    (∀ P ∈ Shadow20.MergeCut.forwardSuffixX d, ∀ q ∈ wires P, ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1178)) ∧
-    (∀ P ∈ Shadow20.MergeCut.reversePrefixX d, ∀ q ∈ wires P, ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1178)) := by
-  have hnb : ∀ {q : Wire}, (!(Nat.ble 1051 q && Nat.ble q 1178)) = true → ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1178) := by
+    (∀ P ∈ Shadow20.MergeCut.forwardSuffixX d, ∀ q ∈ wires P, ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1181)) ∧
+    (∀ P ∈ Shadow20.MergeCut.reversePrefixX d, ∀ q ∈ wires P, ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1181)) := by
+  have hnb : ∀ {q : Wire}, (!(Nat.ble 1051 q && Nat.ble q 1181)) = true → ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1181) := by
     intro q h ⟨h1, h2⟩
     have h0 := (Bool.not_eq_true' _).mp h
-    rw [show (Nat.ble 1051 q && Nat.ble q 1178) = true by
+    rw [show (Nat.ble 1051 q && Nat.ble q 1181) = true by
       simp only [Bool.and_eq_true, Nat.ble_eq]; exact ⟨h1, h2⟩] at h0
     exact Bool.false_ne_true h0.symm
-  have hno : ∀ {P : Program}, allSites (fun q => !(Nat.ble 1051 q && Nat.ble q 1178)) P = true →
-      ∀ q ∈ wires P, ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1178) := fun h q hq => hnb (allSites_sound h q hq)
-  have hpk1 : allSites (fun q => !(Nat.ble 1051 q && Nat.ble q 1178)) ParkEndpoint425.parkP425 = true ∧
-      allSites (fun q => !(Nat.ble 1051 q && Nat.ble q 1178)) ParkEndpoint425.parkInvP425 = true := by decide +kernel
-  have hp425_ops : (Shadow7.portalOps 425).all (fun g => g.wires.all (fun q => !(Nat.ble 1051 q && Nat.ble q 1178))) = true := by
+  have hno : ∀ {P : Program}, allSites (fun q => !(Nat.ble 1051 q && Nat.ble q 1181)) P = true →
+      ∀ q ∈ wires P, ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1181) := fun h q hq => hnb (allSites_sound h q hq)
+  have hpk1 : allSites (fun q => !(Nat.ble 1051 q && Nat.ble q 1181)) ParkEndpoint425.parkP425 = true ∧
+      allSites (fun q => !(Nat.ble 1051 q && Nat.ble q 1181)) ParkEndpoint425.parkInvP425 = true := by decide +kernel
+  have hp425_ops : (Shadow7.portalOps 425).all (fun g => g.wires.all (fun q => !(Nat.ble 1051 q && Nat.ble q 1181))) = true := by
     rw [Shadow7.portalOps425_m0]; decide +kernel
-  have hpCM_pre : allSites (fun q => !(Nat.ble 1051 q && Nat.ble q 1178))
+  have hpCM_pre : allSites (fun q => !(Nat.ble 1051 q && Nat.ble q 1181))
       (Shadow20.MergeCut.Wr ++ ([.CX 440 441] ++ Shadow20.MergeCut.fE 441 (Shadow20.MergeCut.sharedF ++ [Shadow20.MergeCut.topP]) ++ [.CX 440 441])) = true := by
     decide +kernel
-  have htT : allSites (fun q => !(Nat.ble 1051 q && Nat.ble q 1178)) Shadow20.MergeCut.tailT = true ∧
-      allSites (fun q => !(Nat.ble 1051 q && Nat.ble q 1178)) Shadow20.MergeCut.headT = true := by decide +kernel
-  have htw : allSites (fun q => !(Nat.ble 1051 q && Nat.ble q 1178)) Shadow20.MergeCut.tickWX = true := by decide +kernel
-  have hrx : allSites (fun q => !(Nat.ble 1051 q && Nat.ble q 1178)) Shadow20.MergeCut.recvX = true := by decide +kernel
-  have hpts : (Shadow7.loadPortsXP 425 (Partial.bTopP 425 + 1)).all (fun q => !(Nat.ble 1051 q && Nat.ble q 1178)) = true ∧
-      (Shadow7.restorePortsXP 425).all (fun q => !(Nat.ble 1051 q && Nat.ble q 1178)) = true := by decide +kernel
-  have hmv : allSites (fun q => !(Nat.ble 1051 q && Nat.ble q 1178)) (Partial.moveLoadP 425) = true ∧
-      allSites (fun q => !(Nat.ble 1051 q && Nat.ble q 1178)) (Partial.moveRestoreP 425 (Partial.bTopP 425 + 1)) = true := by decide +kernel
+  have htT : allSites (fun q => !(Nat.ble 1051 q && Nat.ble q 1181)) Shadow20.MergeCut.tailT = true ∧
+      allSites (fun q => !(Nat.ble 1051 q && Nat.ble q 1181)) Shadow20.MergeCut.headT = true := by decide +kernel
+  have htw : allSites (fun q => !(Nat.ble 1051 q && Nat.ble q 1181)) Shadow20.MergeCut.tickWX = true := by decide +kernel
+  have hrx : allSites (fun q => !(Nat.ble 1051 q && Nat.ble q 1181)) Shadow20.MergeCut.recvX = true := by decide +kernel
+  have hpts : (Shadow7.loadPortsXP 425 (Partial.bTopP 425 + 1)).all (fun q => !(Nat.ble 1051 q && Nat.ble q 1181)) = true ∧
+      (Shadow7.restorePortsXP 425).all (fun q => !(Nat.ble 1051 q && Nat.ble q 1181)) = true := by decide +kernel
+  have hmv : allSites (fun q => !(Nat.ble 1051 q && Nat.ble q 1181)) (Partial.moveLoadP 425) = true ∧
+      allSites (fun q => !(Nat.ble 1051 q && Nat.ble q 1181)) (Partial.moveRestoreP 425 (Partial.bTopP 425 + 1)) = true := by decide +kernel
   have hw_take : ∀ (n : Nat) (P : Program) (q : Wire), q ∈ wires (P.take n) → q ∈ wires P := fun n P q hq => by
     rw [← List.take_append_drop n P, wires_append, Finset.mem_union]; exact Or.inl hq
   have hw_drop : ∀ (n : Nat) (P : Program) (q : Wire), q ∈ wires (P.drop n) → q ∈ wires P := fun n P q hq => by
     rw [← List.take_append_drop n P, wires_append, Finset.mem_union]; exact Or.inr hq
-  have hp425_both := Partial.allW_programs (P := fun q => ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1178))
+  have hp425_both := Partial.allW_programs (P := fun q => ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1181))
     (fun g hg q hq => hnb (List.all_eq_true.mp (List.all_eq_true.mp hp425_ops g hg) q hq))
-  have hpiM_ok : ∀ q ∈ wires Shadow20.MergeCut.portalInvM, ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1178) := fun q hq => by
+  have hpiM_ok : ∀ q ∈ wires Shadow20.MergeCut.portalInvM, ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1181) := fun q hq => by
     unfold Shadow20.MergeCut.portalInvM at hq
     have h1 := hw_take _ _ q hq
     unfold Shadow20.MixedFredCut425.portalInvC at h1
     exact hp425_both.2 q (hw_drop _ _ q h1)
-  have hpD : ∀ q ∈ wires Shadow20.MergeCut.portD, ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1178) := fun q hq => by
+  have hpD : ∀ q ∈ wires Shadow20.MergeCut.portD, ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1181) := fun q hq => by
     unfold Shadow20.MergeCut.portD at hq
     have h1 := hw_drop _ _ q hq
     unfold Shadow20.MixedFredCut425.portalC at h1
     exact hp425_both.1 q (hw_take _ _ q h1)
-  have hpCM_ok : ∀ q ∈ wires Shadow20.MergeCut.portalCM, ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1178) := fun q hq => by
+  have hpCM_ok : ∀ q ∈ wires Shadow20.MergeCut.portalCM, ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1181) := fun q hq => by
     unfold Shadow20.MergeCut.portalCM at hq
     rw [wires_append, Finset.mem_union] at hq
     rcases hq with h1 | h2
     · exact hno hpCM_pre q h1
     · exact hpD q h2
-  have hlvF : ∀ q ∈ wires Shadow20.MergeCut.leaveX, ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1178) := by
+  have hlvF : ∀ q ∈ wires Shadow20.MergeCut.leaveX, ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1181) := by
     intro q hq
     have hsub : wires Shadow20.MergeCut.leaveX ⊆ wires (Shadow20.MixedFredCut425.leave15EC Shadow20.MixedWindow425.e3) := by
       rw [Shadow20.MergeCut.leave_split]
       intro w hw; simp only [Shadow20.MergeCut.leaveX, wires_append, Finset.mem_union] at hw ⊢
       rcases hw with h | h <;> simp only [h, true_or, or_true]
     exact (leave15EC_avoids_band Shadow20.MixedWindow425.e3).1 q (hsub hq)
-  have hlvR : ∀ q ∈ wires Shadow20.MergeCut.unleaveX, ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1178) := by
+  have hlvR : ∀ q ∈ wires Shadow20.MergeCut.unleaveX, ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1181) := by
     intro q hq
     have hsub : wires Shadow20.MergeCut.unleaveX ⊆ wires (Shadow20.MixedFredCut425.unleave15EC Shadow20.MixedWindow425.e3) := by
       rw [Shadow20.MergeCut.unleave_split]
       intro w hw; simp only [Shadow20.MergeCut.unleaveX, wires_append, Finset.mem_union] at hw ⊢
       rcases hw with h | h <;> simp only [h, true_or, or_true]
     exact (leave15EC_avoids_band Shadow20.MixedWindow425.e3).2 q (hsub hq)
-  have hexL : ∀ q ∈ wires (Shadow7.exitLoadP 425 d), ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1178) := by
+  have hexL : ∀ q ∈ wires (Shadow7.exitLoadP 425 d), ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1181) := by
     intro q hq
     rw [Shadow7.exitLoadP, wires_append, Finset.mem_union] at hq
     rcases hq with h1 | h2
@@ -23555,7 +23555,7 @@ theorem suffix_prefix_avoids_band (d : Bool) :
       rw [List.getD_eq_getElem _ _ hlt]
       exact hnb (List.all_eq_true.mp hpts.1 _ (List.getElem_mem hlt))
     · exact hno hmv.1 q h2
-  have hexR : ∀ q ∈ wires (Shadow7.exitRestoreP 425 d), ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1178) := by
+  have hexR : ∀ q ∈ wires (Shadow7.exitRestoreP 425 d), ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1181) := by
     intro q hq
     rw [Shadow7.exitRestoreP, wires_append, Finset.mem_union] at hq
     rcases hq with h1 | h2
@@ -23565,11 +23565,11 @@ theorem suffix_prefix_avoids_band (d : Bool) :
       rw [List.getD_eq_getElem _ _ hlt]
       exact hnb (List.all_eq_true.mp hpts.2 _ (List.getElem_mem hlt))
     · exact hno hmv.2 q h2
-  have hpkF : ∀ q ∈ wires (Shadow20.MixedWindow.packW d 425 415), ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1178) := by
+  have hpkF : ∀ q ∈ wires (Shadow20.MixedWindow.packW d 425 415), ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1181) := by
     intro q hq ⟨hlo, hhi⟩
     have hr := (packW_hist_range d 425 415 (by decide) (by decide) (by decide) q (by simp only [Wire] at *; omega) (by simp only [Wire] at *; omega)).1 hq
     simp only [Wire] at *; omega
-  have hpkR : ∀ q ∈ wires (Shadow20.MixedWindow.unpackW d 425 415), ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1178) := by
+  have hpkR : ∀ q ∈ wires (Shadow20.MixedWindow.unpackW d 425 415), ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1181) := by
     intro q hq ⟨hlo, hhi⟩
     have hr := (packW_hist_range d 425 415 (by decide) (by decide) (by decide) q (by simp only [Wire] at *; omega) (by simp only [Wire] at *; omega)).2 hq
     simp only [Wire] at *; omega
@@ -23608,17 +23608,17 @@ theorem suffix_prefix_avoids_band (d : Bool) :
     · exact hlvR q hq
 
 
-/-- `Post` (`136..425`) and `PreR` (`425..136`) avoid BOTH `omit24PreWalk` (`1121..1178`) AND `sh7Past22` (`1051..1103`)! -/
+/-- `Post` (`136..425`) and `PreR` (`425..136`) avoid BOTH `omit24PreWalk` (`1121..1181`) AND `sh7Past22` (`1051..1103`)! -/
 theorem postMid24_avoids_omit24_and_past22 (d : Bool) :
-    (∀ q ∈ wires ([Shadow7.routed ⟨6, by decide⟩ 1 14] ++
+    (∀ q ∈ wires ([Shadow7.routed ⟨7, by decide⟩ 1 14] ++
         edgesPostMid24To425.flatMap (fun e => e.newF ++ Shadow20.MergeCut.interiorBodyF d e.right) ++
         Shadow20.MergeCut.forwardSuffixX d).flatten,
       q ∉ omit24PreWalk ∧ q ∉ sh7Past22) ∧
     (∀ q ∈ wires (Shadow20.MergeCut.interiorPrefixR d ++
         edgesPost67To425.reverse.flatMap (fun e => e.newR ++ Shadow20.MergeCut.interiorBodyR d e.left) ++
-        edge67.newR ++ [StairPacket.TickCut.Hosted.unroutedHigh ⟨6, by decide⟩ 1 14]).flatten,
+        edge7w.newR ++ [StairPacket.TickCut.Hosted.unroutedHigh ⟨7, by decide⟩ 1 14]).flatten,
       q ∉ omit24PreWalk ∧ q ∉ sh7Past22) := by
-  have hbad_bounds : ∀ q : Nat, inBand1051To1178B q = true → 1051 ≤ q ∧ q ≤ 1178 := by
+  have hbad_bounds : ∀ q : Nat, inBand1051To1178B q = true → 1051 ≤ q ∧ q ≤ 1181 := by
     intro q hq
     unfold inBand1051To1178B at hq
     simp only [Bool.and_eq_true, decide_eq_true_eq] at hq
@@ -23647,7 +23647,7 @@ theorem postMid24_avoids_omit24_and_past22 (d : Bool) :
   have hno_of_all : ∀ {P : Program}, StairSiteAvoidance.allSites (fun q => !inBand1051To1178B q) P = true →
       ∀ q ∈ wires P, inBand1051To1178B q = false := fun h q hq =>
     (Bool.not_eq_true' _).mp (StairSiteAvoidance.allSites_sound h q hq)
-  have hno_of_band : ∀ {P : Program}, (∀ q ∈ wires P, ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1178)) →
+  have hno_of_band : ∀ {P : Program}, (∀ q ∈ wires P, ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1181)) →
       ∀ q ∈ wires P, inBand1051To1178B q = false := fun h q hq => by
     by_contra hne
     exact h q hq (hbad_bounds q (Bool.eq_true_of_not_eq_false hne))
@@ -23721,7 +23721,7 @@ theorem postMid24_avoids_omit24_and_past22 (d : Bool) :
         rw [List.getD_eq_getElem _ _ hlt]
         exact (Bool.not_eq_true' _).mp (List.all_eq_true.mp hpj.2 _ (List.getElem_mem hlt))
       · exact hno_of_all hmj.2 q h2
-  have hshort_ok : ∀ j : Fin 26, (j.val = 6 ∨ j.val = 7) →
+  have hshort_ok : ∀ j : Fin 26, (j.val = 7) →
       (∀ q ∈ wires (Shadow20.MergeCut.InteriorWindow.leaveF (.short j)), inBand1051To1178B q = false) ∧
       (∀ q ∈ wires (Shadow20.MergeCut.InteriorWindow.leaveR (.short j)), inBand1051To1178B q = false) ∧
       (∀ q ∈ wires (Shadow20.MergeCut.InteriorWindow.enterF (.short j)), inBand1051To1178B q = false) ∧
@@ -23748,7 +23748,7 @@ theorem postMid24_avoids_omit24_and_past22 (d : Bool) :
         have hr := leaveBox2_hist_range ((leave15C_box2 j (by omega)).2 q hq) (by omega) (by omega)
         simp only [StairPacket.start] at hr; omega
   have hwin_ok : ∀ w : Shadow20.MergeCut.InteriorWindow,
-      (∀ j : Fin 26, w = .short j → j.val = 6 ∨ j.val = 7) →
+      (∀ j : Fin 26, w = .short j → j.val = 7) →
       (∀ q ∈ wires w.leaveF, inBand1051To1178B q = false) ∧ (∀ q ∈ wires w.leaveR, inBand1051To1178B q = false) ∧
       (∀ q ∈ wires w.enterF, inBand1051To1178B q = false) ∧ (∀ q ∈ wires w.enterR, inBand1051To1178B q = false) ∧
       (∀ q ∈ wires w.routeF, inBand1051To1178B q = false) ∧ (∀ q ∈ wires w.routeR, inBand1051To1178B q = false) := by
@@ -23766,50 +23766,12 @@ theorem postMid24_avoids_omit24_and_past22 (d : Bool) :
       exact ⟨hno_of_band hl.1, hno_of_band hl.2, hno_of_band he.1,
         hno_of_band he.2.1, hno_of_band he.2.2.1, hno_of_band he.2.2.2⟩
   have hbody_ok : ∀ w : Shadow20.MergeCut.InteriorWindow,
-      (∀ j : Fin 26, w = .short j → j.val = 7) →
+      (∀ j : Fin 26, w ≠ .short j) →
       (∀ q ∈ wires (Shadow20.MergeCut.interiorBodyF d w).flatten, inBand1051To1178B q = false) ∧
       (∀ q ∈ wires (Shadow20.MergeCut.interiorBodyR d w).flatten, inBand1051To1178B q = false) := by
     intro w hw
     cases w with
-    | short j =>
-      have hj : j.val = 7 := hw j rfl
-      have hne0 : j.val ≠ 0 := by omega
-      constructor
-      · intro q hq
-        by_contra hne; have hb := hbad_bounds q (Bool.eq_true_of_not_eq_false hne)
-        simp only [Shadow20.MergeCut.interiorBodyF, List.flatten_cons, List.flatten_nil, List.append_nil,
-          wires_append, Finset.mem_union] at hq
-        rcases hq with hpk | har | hrt
-        · have hr := (packW_hist_range d (StairPacket.start j) (StairPacket.start j - 10)
-            (by simp [StairPacket.start]; omega) (by simp [StairPacket.start]; omega)
-            (by simp [History5.packDue, StairPacket.start]; omega) q (by omega) (by omega)).1 hpk
-          simp only [StairPacket.start] at hr; omega
-        · have ha := Shadow7.archiveLoadP_wiresW ⟨j.val - 1, by omega⟩ d (by dsimp; omega) q har
-          have hf : 1556 ≤ Shadow7.e0P (StairPacket.start ⟨j.val - 1, by omega⟩ + 15) + 6 := by
-            unfold Shadow7.e0P Shadow7.sbP StairPacket.start; omega
-          have hr := archFootW_hist_range ha (by simp [StairPacket.start]; omega) hf (by omega) (by omega)
-          simp only [StairPacket.start] at hr; omega
-        · rw [(Shadow7.fixed_route j 1 14 (by decide)).1] at hrt
-          have hr := (routed_hist_range (Shadow7.shape j) (StairPacket.start j + 14) 1 14
-            (by simp [StairPacket.start]; omega) (by simp [Shadow7.shape]) (by simp [Shadow7.shape]) q (by omega) (by omega)).1 hrt
-          simp only [Shadow7.shape, StairPacket.start] at hr; omega
-      · intro q hq
-        by_contra hne; have hb := hbad_bounds q (Bool.eq_true_of_not_eq_false hne)
-        simp only [Shadow20.MergeCut.interiorBodyR, if_neg hne0, List.flatten_cons, List.flatten_nil,
-          List.append_nil, wires_append, Finset.mem_union] at hq
-        rcases hq with hrt | har | hpk
-        · have hr := (routed_hist_range (Shadow7.shape j) (StairPacket.start j + 14) 1 14
-            (by simp [StairPacket.start]; omega) (by simp [Shadow7.shape]) (by simp [Shadow7.shape]) q (by omega) (by omega)).2 hrt
-          simp only [Shadow7.shape, StairPacket.start] at hr; omega
-        · have ha := Shadow7.archiveRestoreP_wiresW ⟨j.val - 1, by omega⟩ d (by dsimp; omega) q har
-          have hf : 1556 ≤ Shadow7.e0P (StairPacket.start ⟨j.val - 1, by omega⟩ + 15) + 6 := by
-            unfold Shadow7.e0P Shadow7.sbP StairPacket.start; omega
-          have hr := archFootW_hist_range ha (by simp [StairPacket.start]; omega) hf (by omega) (by omega)
-          simp only [StairPacket.start] at hr; omega
-        · have hr := (packW_hist_range d (StairPacket.start j) (StairPacket.start j - 10)
-            (by simp [StairPacket.start]; omega) (by simp [StairPacket.start]; omega)
-            (by simp [History5.packDue, StairPacket.start]; omega) q (by omega) (by omega)).2 hpk
-          simp only [StairPacket.start] at hr; omega
+    | short j => exact absurd rfl (hw j)
     | wide j =>
       have hj := j.isLt
       constructor
@@ -23935,24 +23897,24 @@ theorem postMid24_avoids_omit24_and_past22 (d : Bool) :
               (by simp [History5.packDue, Shadow15End.start15E]; omega) q (by omega) (by omega)).2 hpk
             simp only [Shadow15End.start15E] at hr; omega
   have hpost_b : ∀ e ∈ edgesPostMid24To425,
-      (∀ j : Fin 26, e.right = .short j → j.val = 7) ∧
-      (∀ j : Fin 26, e.left = .short j → j.val = 6 ∨ j.val = 7) := by
+      (∀ j : Fin 26, e.right ≠ .short j) ∧
+      (∀ j : Fin 26, e.left = .short j → j.val = 7) := by
     have hchk : edgesPostMid24To425.all (fun x =>
-        (match x.right with | .short j => decide (j.val = 7) | _ => true) &&
-        (match x.left with | .short j => decide (j.val = 6 ∨ j.val = 7) | _ => true)) = true := by
+        (match x.right with | .short _ => false | _ => true) &&
+        (match x.left with | .short j => decide (j.val = 7) | _ => true)) = true := by
       decide
     intro e he
     have h := Bool.and_eq_true _ _ |>.mp (List.all_eq_true.mp hchk e he)
     refine ⟨fun j hj => ?_, fun j hj => ?_⟩
-    · rw [hj] at h; exact of_decide_eq_true h.1
+    · rw [hj] at h; exact Bool.false_ne_true h.1
     · rw [hj] at h; exact of_decide_eq_true h.2
-  have hpostT : ∀ e ∈ edgesPost67To425, ∀ j : Fin 26, e.left = .short j → j.val = 7 := by
+  have hpostT : ∀ e ∈ edgesPost67To425, ∀ j : Fin 26, e.left ≠ .short j := by
     have hchk : edgesPost67To425.all (fun x =>
-        (match x.left with | .short j => decide (j.val = 7) | _ => true)) = true := by
+        (match x.left with | .short _ => false | _ => true)) = true := by
       decide
     intro e he j hj
     have h := List.all_eq_true.mp hchk e he
-    rw [hj] at h; exact of_decide_eq_true h
+    rw [hj] at h; exact Bool.false_ne_true h
   have hedge_ok : ∀ e ∈ edgesPostMid24To425,
       (∀ q ∈ wires e.newF.flatten, inBand1051To1178B q = false) ∧
       (∀ q ∈ wires e.newR.flatten, inBand1051To1178B q = false) := by
@@ -23962,7 +23924,7 @@ theorem postMid24_avoids_omit24_and_past22 (d : Bool) :
     have hsubF := (Shadow20.MergeCut.interior_localF e heI).wires_sub
     have hsubR := (reverseLowerRel e heI (revFacts_of e heI)).wires_sub
     have hL := hwin_ok e.left (hpost_b e he).2
-    have hR := hwin_ok e.right (fun j hj => Or.inr ((hpost_b e he).1 j hj))
+    have hR := hwin_ok e.right (fun j hj => absurd hj ((hpost_b e he).1 j))
     constructor
     · intro q hq
       have hq' := hsubF hq
@@ -23980,16 +23942,16 @@ theorem postMid24_avoids_omit24_and_past22 (d : Bool) :
       · exact hR.2.2.2.2.2 q h1
       · exact hR.2.2.2.1 q h2
       · exact hL.2.1 q h3
-  have h6_routed : ∀ q ∈ wires (Shadow7.routed ⟨6, by decide⟩ 1 14) ∪
-      wires (StairPacket.TickCut.Hosted.unroutedHigh ⟨6, by decide⟩ 1 14), inBand1051To1178B q = false := by
+  have h6_routed : ∀ q ∈ wires (Shadow7.routed ⟨7, by decide⟩ 1 14) ∪
+      wires (StairPacket.TickCut.Hosted.unroutedHigh ⟨7, by decide⟩ 1 14), inBand1051To1178B q = false := by
     intro q hq
     by_contra hne; have hb := hbad_bounds q (Bool.eq_true_of_not_eq_false hne)
     rcases Finset.mem_union.mp hq with h1 | h2
-    · rw [(Shadow7.fixed_route ⟨6, by decide⟩ 1 14 (by decide)).1] at h1
-      have hr := (routed_hist_range (Shadow7.shape ⟨6, by decide⟩) (StairPacket.start ⟨6, by decide⟩ + 14) 1 14
+    · rw [(Shadow7.fixed_route ⟨7, by decide⟩ 1 14 (by decide)).1] at h1
+      have hr := (routed_hist_range (Shadow7.shape ⟨7, by decide⟩) (StairPacket.start ⟨7, by decide⟩ + 14) 1 14
         (by decide) (by decide) (by decide) q (by omega) (by omega)).1 h1
       simp only [Shadow7.shape, StairPacket.start] at hr; omega
-    · have hr := (routed_hist_range (Shadow7.shape ⟨6, by decide⟩) (StairPacket.start ⟨6, by decide⟩ + 14) 1 14
+    · have hr := (routed_hist_range (Shadow7.shape ⟨7, by decide⟩) (StairPacket.start ⟨7, by decide⟩ + 14) 1 14
         (by decide) (by decide) (by decide) q (by omega) (by omega)).2 h2
       simp only [Shadow7.shape, StairPacket.start] at hr; omega
   have hsplit_bad : ∀ q, inBand1051To1178B q = false → q ∉ omit24PreWalk ∧ q ∉ sh7Past22 := by
@@ -24004,7 +23966,7 @@ theorem postMid24_avoids_omit24_and_past22 (d : Bool) :
     obtain ⟨P, hP, hqP⟩ := mem_wires_flatten hq
     rcases List.mem_append.mp hP with h1 | hsuf
     · rcases List.mem_append.mp h1 with h6 | hfm
-      · have h6' : P = Shadow7.routed ⟨6, by decide⟩ 1 14 := by simpa using h6
+      · have h6' : P = Shadow7.routed ⟨7, by decide⟩ 1 14 := by simpa using h6
         subst h6'; exact h6_routed q (Finset.mem_union_left _ hqP)
       · obtain ⟨e, he, hPe⟩ := List.mem_flatMap.mp hfm
         rcases List.mem_append.mp hPe with hnf | hbd
@@ -24015,7 +23977,7 @@ theorem postMid24_avoids_omit24_and_past22 (d : Bool) :
   · intro q hq
     apply hsplit_bad q
     obtain ⟨P, hP, hqP⟩ := mem_wires_flatten hq
-    have h67_cons : edgesPostMid24To425 = edge67 :: edgesPost67To425 := by decide
+    have h67_cons : edgesPostMid24To425 = edge7w :: edgesPost67To425 := by decide
     rcases List.mem_append.mp hP with h1 | h6
     · rcases List.mem_append.mp h1 with h1' | he67
       · rcases List.mem_append.mp h1' with hpre | hfm
@@ -24037,9 +23999,9 @@ theorem postMid24_avoids_omit24_and_past22 (d : Bool) :
           · exact (hedge_ok e he').2 q (mem_wires_of_sublist_mem (fun i hi => List.mem_flatten.mpr ⟨P, hnr, hi⟩) hqP)
           · exact (hbody_ok e.left (hpostT e (List.mem_reverse.mp he))).2 q
                 (mem_wires_of_sublist_mem (fun i hi => List.mem_flatten.mpr ⟨P, hbd, hi⟩) hqP)
-      · exact (hedge_ok edge67 (by rw [h67_cons]; exact List.mem_cons_self)).2 q
+      · exact (hedge_ok edge7w (by rw [h67_cons]; exact List.mem_cons_self)).2 q
           (mem_wires_of_sublist_mem (fun i hi => List.mem_flatten.mpr ⟨P, he67, hi⟩) hqP)
-    · have h6' : P = StairPacket.TickCut.Hosted.unroutedHigh ⟨6, by decide⟩ 1 14 := by simpa using h6
+    · have h6' : P = StairPacket.TickCut.Hosted.unroutedHigh ⟨7, by decide⟩ 1 14 := by simpa using h6
       subst h6'; exact h6_routed q (Finset.mem_union_right _ hqP)
 
 end ECDSAAdd.Entrant.W4_Q1518_ContractsA1
@@ -24204,7 +24166,7 @@ theorem mixedTrue380_cov_good :
       WindowCovered.domainW q = true ∧ q ∉ omit24PreWalk := fun {q} hb => by
     have h1 := Bool.and_eq_true _ _ |>.mp hb
     exact ⟨h1.1, fun hm => Bool.false_ne_true ((Bool.not_eq_true' _).mp h1.2 |>.symm.trans ((omit24PreWalkB_iff q).mpr hm))⟩
-  have hlv_omit : ∀ {q : Wire}, ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1178) → q ∉ omit24PreWalk := fun {q} hn hm =>
+  have hlv_omit : ∀ {q : Wire}, ¬ (1051 ≤ (q : Nat) ∧ q ≤ 1181) → q ∉ omit24PreWalk := fun {q} hn hm =>
     hn ⟨by have := omit24PreWalk_bounds hm; simp only [Wire] at *; omega, (omit24PreWalk_bounds hm).2⟩
   have htail380F_ok : ∀ q ∈ wires ([Shadow20.MixedFredCut425.leave15EC Shadow20.MixedWindow425.e0,
       ParkEndpoint380.parkP380, lowOrientCutWalk380, parkFlags380Walk,
@@ -24259,7 +24221,7 @@ theorem mixedTrue380_cov_good :
         (Shadow20.MergeCut.interiorPrefixF true ++
           edgesPreMid.flatMap (fun e => e.newF ++ Shadow20.MergeCut.interiorBodyF true e.right)).flatten ++
         rebindShadow7Mid24 (midSpan24RawF true) ++
-        ([Shadow7.routed ⟨6, by decide⟩ 1 14] ++
+        ([Shadow7.routed ⟨7, by decide⟩ 1 14] ++
           edgesPostMid24To380.flatMap (fun e => e.newF ++ Shadow20.MergeCut.interiorBodyF true e.right)).flatten ++
         ([Shadow20.MixedFredCut425.leave15EC Shadow20.MixedWindow425.e0,
           ParkEndpoint380.parkP380, lowOrientCutWalk380, parkFlags380Walk,
@@ -24269,7 +24231,7 @@ theorem mixedTrue380_cov_good :
     rcases hq with ((h1 | h2) | h3) | h4
     · exact ⟨hcovF q (by rw [hF_425, wires_append, wires_append]; exact Finset.subset_union_left (Finset.subset_union_left h1)), (hpre.1 q h1).1⟩
     · exact hmid.1 q h2
-    · have h3_in_post : q ∈ wires ([Shadow7.routed ⟨6, by decide⟩ 1 14] ++
+    · have h3_in_post : q ∈ wires ([Shadow7.routed ⟨7, by decide⟩ 1 14] ++
           edgesPostMid24To425.flatMap (fun e => e.newF ++ Shadow20.MergeCut.interiorBodyF true e.right) ++
           Shadow20.MergeCut.forwardSuffixX true).flatten := by
         refine mem_wires_of_sublist_mem (fun i hi => ?_) h3
@@ -24287,7 +24249,7 @@ theorem mixedTrue380_cov_good :
           Shadow20.MixedFredCut425.unleave15EC Shadow20.MixedWindow425.e0]).flatten ++
         (Shadow20.MergeCut.interiorBodyR true (.end15 0) ++
           edgesPost67To380.reverse.flatMap (fun e => e.newR ++ Shadow20.MergeCut.interiorBodyR true e.left) ++
-          edge67.newR ++ [StairPacket.TickCut.Hosted.unroutedHigh ⟨6, by decide⟩ 1 14]).flatten ++
+          edge7w.newR ++ [StairPacket.TickCut.Hosted.unroutedHigh ⟨7, by decide⟩ 1 14]).flatten ++
         rebindShadow7Mid24 (midSpan24RawR_exact true) ++
         (Shadow20.MergeCut.interiorBodyR true (.short 1) ++
           edgesPreMid.reverse.flatMap (fun e => e.newR ++ Shadow20.MergeCut.interiorBodyR true e.left) ++
@@ -24298,15 +24260,15 @@ theorem mixedTrue380_cov_good :
     · exact htail380R_ok q h1
     · have h2_in_preR : q ∈ wires (Shadow20.MergeCut.interiorPrefixR true ++
           edgesPost67To425.reverse.flatMap (fun e => e.newR ++ Shadow20.MergeCut.interiorBodyR true e.left) ++
-          edge67.newR ++ [StairPacket.TickCut.Hosted.unroutedHigh ⟨6, by decide⟩ 1 14]).flatten := by
+          edge7w.newR ++ [StairPacket.TickCut.Hosted.unroutedHigh ⟨7, by decide⟩ 1 14]).flatten := by
         have hpostR : (edgesPost67To425.reverse.flatMap (fun e => e.newR ++ Shadow20.MergeCut.interiorBodyR true e.left) ++
-            edge67.newR ++ [StairPacket.TickCut.Hosted.unroutedHigh ⟨6, by decide⟩ 1 14]).flatten =
+            edge7w.newR ++ [StairPacket.TickCut.Hosted.unroutedHigh ⟨7, by decide⟩ 1 14]).flatten =
             (edge23.newR ++ Shadow20.MergeCut.interiorBodyR true (.end15 2) ++
              edge12.newR ++ Shadow20.MergeCut.interiorBodyR true (.end15 1) ++
              edge01.newR).flatten ++
             (Shadow20.MergeCut.interiorBodyR true (.end15 0) ++
               edgesPost67To380.reverse.flatMap (fun e => e.newR ++ Shadow20.MergeCut.interiorBodyR true e.left) ++
-              edge67.newR ++ [StairPacket.TickCut.Hosted.unroutedHigh ⟨6, by decide⟩ 1 14]).flatten := by
+              edge7w.newR ++ [StairPacket.TickCut.Hosted.unroutedHigh ⟨7, by decide⟩ 1 14]).flatten := by
           rw [hpost67_sub]
           have h23l : edge23.left = .end15 2 := rfl
           have h12l : edge12.left = .end15 1 := rfl
@@ -24316,13 +24278,13 @@ theorem mixedTrue380_cov_good :
             List.flatten_append, List.append_nil, List.append_assoc, h23l, h12l, h01l]
         rw [List.append_assoc, List.append_assoc, List.flatten_append, wires_append]
         have hpostR' : (edgesPost67To425.reverse.flatMap (fun e => e.newR ++ Shadow20.MergeCut.interiorBodyR true e.left) ++
-            (edge67.newR ++ [StairPacket.TickCut.Hosted.unroutedHigh ⟨6, by decide⟩ 1 14])).flatten =
+            (edge7w.newR ++ [StairPacket.TickCut.Hosted.unroutedHigh ⟨7, by decide⟩ 1 14])).flatten =
             (edge23.newR ++ Shadow20.MergeCut.interiorBodyR true (.end15 2) ++
              edge12.newR ++ Shadow20.MergeCut.interiorBodyR true (.end15 1) ++
              edge01.newR).flatten ++
             (Shadow20.MergeCut.interiorBodyR true (.end15 0) ++
               edgesPost67To380.reverse.flatMap (fun e => e.newR ++ Shadow20.MergeCut.interiorBodyR true e.left) ++
-              edge67.newR ++ [StairPacket.TickCut.Hosted.unroutedHigh ⟨6, by decide⟩ 1 14]).flatten := by
+              edge7w.newR ++ [StairPacket.TickCut.Hosted.unroutedHigh ⟨7, by decide⟩ 1 14]).flatten := by
           simpa only [List.append_assoc] using hpostR
         rw [hpostR', wires_append]
         exact Finset.mem_union_right _ (Finset.mem_union_right _ h2)
@@ -24455,9 +24417,9 @@ theorem walksQ1518_pieceOK :
         StairPlaceFast.phasePlaceB (StairPhysicalLayout.phaseRelabel q) == StairPlaceFast.outerPlaceB q) = true ∧
       StairSiteAvoidance.allSites (fun q =>
         good1518B (StairPlaceFast.phasePlaceB (StairPhysicalLayout.phaseRelabel q)))
-        (shadowPackPreG0 layout380Aligned 132 73 flagU380 flagN380 ++
-         W4_ShadowCodecBridge.shadowUnpackPostG0 layout380Aligned 132 73 flagU380 flagN380 ++
-         W4_ShadowCodec.constGeToggle layout380Aligned 132 73 flagF380 flagU380 ++
+        (shadowPack0bPreG0 layout380Aligned 132 73 flagF380 flagU380 flagN380 ++
+         W4_ShadowCodecBridge.shadowUnpack0bPostG0 layout380Aligned 132 73 flagF380 flagU380 flagN380 ++
+         W4_ShadowCodecBridge.constGeUncond layout380Aligned 132 73 flagU380 ++
          relocate132 ++ unrelocate132) = true ∧
       (decSites codecLayout380 132).all (fun q =>
         good1518B (StairPlaceFast.phasePlaceB (StairPhysicalLayout.phaseRelabel q))) = true := by
@@ -25046,7 +25008,7 @@ theorem sten132_slots (d : Bool) (j : Nat) (hj1 : 10 ≤ j) (hj2 : j ≤ 74) :
     sten132Stock_slots d j hj1 hj2
   exact h0.trans (by unfold sten132Stock at heq; rw [heq])
 
-theorem nat_row_slots (d : Bool) (B k : Nat) (hdep : depth1518 B false ≤ 68) (hk1 : 10 ≤ k) (hk2 : k < 84) :
+theorem nat_row_slots (d : Bool) (B k : Nat) (hdep : depth1518 B false ≤ 69) (hk1 : 10 ≤ k) (hk2 : k < 84) :
     Challenge.gateSlots (rowGroupExt24 d B false k 1) ≤
       Challenge.gateSlots (WindowFieldCosts.rgroup d k 1) + 31000 := by
   have hs := hostedGroupExt24_slots_le (hosts1518 B false) OddFullPass.P1LifeLoan.hostPlan1542 d
@@ -25062,7 +25024,7 @@ theorem nat_row_slots (d : Bool) (B k : Nat) (hdep : depth1518 B false ≤ 68) (
   unfold rowGroupExt24
   omega
 
-theorem oten_row_slots (d : Bool) (B j : Nat) (tag : Wire) (hdep : depth1518 B true ≤ 68)
+theorem oten_row_slots (d : Bool) (B j : Nat) (tag : Wire) (hdep : depth1518 B true ≤ 69)
     (hj1 : 10 ≤ j) (hj2 : j ≤ 83) :
     Challenge.gateSlots (fieldHookExt24 tag j (StairArchiveNativeCut.enter (!d)) ++
         (rowGroupExt24 d B true (if !d then j + 1 else j) 1 ++
@@ -25096,7 +25058,7 @@ theorem oten_row_slots (d : Bool) (B j : Nat) (tag : Wire) (hdep : depth1518 B t
 
 -- FS-2g AHF fused row ten-block slots (inserted right after `oten_row_slots` in MainA.lean).
 
-theorem otenF_row_slots (d : Bool) (B j : Nat) (tag : Wire) (hdep : depth1518 B true ≤ 68)
+theorem otenF_row_slots (d : Bool) (B j : Nat) (tag : Wire) (hdep : depth1518 B true ≤ 69)
     (hj1 : 10 ≤ j) (hj2 : j ≤ 83) :
     Challenge.gateSlots (W4_Q1518_Walk380.AHF.otenP24 tag (exclusiveRoles68.drop (depth1518 B true))
       (hosts1518 B true) (depth1518 B true) j (!d)) ≤
@@ -25253,7 +25215,7 @@ section
 Zero edits to `Prelude..MainA`, zero `sorry`, 100% kernel-verified under Lean 4.28.0.
 Exports:
 1. `addPrefixLoan24_760_run_eq`, `addTopLoan24_760_run_eq`, `compareBlockLoan24_760_run_eq`.
-2. `half760OddLoan24_law` (`d = 0 ∨ 6 ≤ d ≤ 68`), `half760OddLoan24_sub_std`, `basePacketExt24_wires_sub_base`.
+2. `half760OddLoan24_law` (`d = 0 ∨ 6 ≤ d ≤ 69`), `half760OddLoan24_sub_std`, `basePacketExt24_wires_sub_base`.
 3. `packetExt24_cut_frame`, `groupsExt24_cut_frame`, `rawPacketExt24_run_eq`,
    `placedFirstPacketQ1518` & `placedFirstPacketQ1518_run_eq`, `odd_hostedGroupExt24_step`.
 -/
@@ -25314,9 +25276,9 @@ attribute [local irreducible] run measurementCount wires renameProgram toffoliCo
 
 /-! ## 1. `retiredRoles68_24` Loan Primitive `run_eq` Lemmas -/
 
-/-! ## 2. `half760OddLoan24_law` (`d = 0 ∨ 6 ≤ d ≤ 68`) & Wire Containment -/
+/-! ## 2. `half760OddLoan24_law` (`d = 0 ∨ 6 ≤ d ≤ 69`) & Wire Containment -/
 
-private theorem foldLoan24_760_run_eq (d : Nat) (hd : d ≤ 68) (s : State) (m : List Bool)
+private theorem foldLoan24_760_run_eq (d : Nat) (hd : d ≤ 69) (s : State) (m : List Bool)
     (hlow : s.basis L760.lower = s.basis L760.rmsb)
     (hcar : ∀ q ∈ L760.carry, s.basis q = false) :
     ∃ n, run (foldLoan24 d L760) m s = run (P1Life.fold (base 760) L760) n s := by
@@ -25360,7 +25322,7 @@ private theorem foldLoan24_760_run_eq (d : Nat) (hd : d ≤ 68) (s : State) (m :
       exact hcar q (List.mem_of_mem_take hq)
   exact FoldLoanTopExt24.choose24_run d hd false _ x [] clean
 
-private theorem unfoldLoan24_760_run_eq (d : Nat) (hd : d ≤ 68) (s : State) (m : List Bool)
+private theorem unfoldLoan24_760_run_eq (d : Nat) (hd : d ≤ 69) (s : State) (m : List Bool)
     (hlow : s.basis L760.lower = false)
     (hcar : ∀ q ∈ L760.carry, s.basis q = false) :
     ∃ n, run (unfoldLoan24 d L760) m s = run (P1Life.unfoldStep (base 760) L760) n s := by
@@ -25413,7 +25375,7 @@ private theorem unfoldLoan24_760_run_eq (d : Nat) (hd : d ≤ 68) (s : State) (m
       exact hcar q (List.mem_of_mem_take hq)
   exact FoldLoanTopExt24.choose24_run d hd true _ x [] clean
 
-private theorem rawSubLoan24_760_run_eq (d : Nat) (hd : d ≤ 68)
+private theorem rawSubLoan24_760_run_eq (d : Nat) (hd : d ≤ 69)
     (origin : BasisState) (B : Bool) (R Y : Int)
     (hr : P1Life.OddDomain R) (hy : P1Life.OddDomain Y) (hsign : origin L760.sign = B)
     (s : State) (m : List Bool)
@@ -25758,8 +25720,8 @@ private theorem rawSubLoan24_760_run_eq (d : Nat) (hd : d ≤ 68)
     rw [hys_split]; exact hcons _ _ _
   simpa only [← hxs_val, ← hys_val, Bool.toNat_true, hsum_st2] using hext_comp
 
-/-- Extended `HalfLaw` for `half760OddLoan24 d divide` for ALL `d = 0 ∨ 6 ≤ d ≤ 68`! -/
-theorem half760OddLoan24_law (d : Nat) (divide : Bool) (hd : d = 0 ∨ (6 ≤ d ∧ d ≤ 68)) :
+/-- Extended `HalfLaw` for `half760OddLoan24 d divide` for ALL `d = 0 ∨ 6 ≤ d ≤ 69`! -/
+theorem half760OddLoan24_law (d : Nat) (divide : Bool) (hd : d = 0 ∨ (6 ≤ d ∧ d ≤ 69)) :
     RouteA.Rolling1588.HalfLaw (half760OddLoan24 d divide) divide P1Life.oddWord P1Life.oddWord := by
   rcases hd with rfl | ⟨hlo, hhi⟩
   · rw [half760OddLoan24_zero_eq divide]
@@ -26195,7 +26157,7 @@ theorem half760OddLoan24_law (d : Nat) (divide : Bool) (hd : d = 0 ∨ (6 ≤ d 
 /-! ## 3. `basePacketExt24_readSites_support`, `packetExt24_cut_frame`, `groupsExt24_cut_frame`, `rawPacketExt24_run_eq`, `odd_hostedGroupExt24_step` -/
 
 private theorem loanWindow_eq_sel24 (divide : Bool) (d k active hole w : Nat)
-    (hd : d = 0 ∨ (6 ≤ d ∧ d ≤ 68)) (hk : k < 102) (ha : active < 5) (hh : hole < 5)
+    (hd : d = 0 ∨ (6 ≤ d ∧ d ≤ 69)) (hk : k < 102) (ha : active < 5) (hh : hole < 5)
     (hne : active ≠ hole)
     (hw_lo : 515 ≤ w) (hw_hi : w ≤ 718) (hw_work : w ∈ Q6EndpointCell.workIds)
     (X Y : Fp) (state : State) (records : List Bool)
@@ -26291,7 +26253,7 @@ private theorem loanWindow_eq_sel24 (divide : Bool) (d k active hole w : Nat)
   exact ControlLoan1589.loanWindow_eq g flag c Q state records hgf hcg hcf hoff flagIn hcarryIn hkeep hcout
 
 private theorem halfWindowExt24_eq_halfWindowWith (divide : Bool) (d k active hole : Nat)
-    (hd : d = 0 ∨ (6 ≤ d ∧ d ≤ 68)) (hk : k < 102) (ha : active < 5) (hh : hole < 5)
+    (hd : d = 0 ∨ (6 ≤ d ∧ d ≤ 69)) (hk : k < 102) (ha : active < 5) (hh : hole < 5)
     (hne : active ≠ hole)
     (X Y : Fp) (state : State) (records : List Bool)
     (clean : Q6EndpointCell.Clean base state.basis)
@@ -26315,7 +26277,7 @@ private theorem halfWindowExt24_eq_halfWindowWith (divide : Bool) (d k active ho
   exact h1.trans h2.symm
 
 private theorem regular_cellExt24_frame (divide : Bool) (d j k logical physical : Nat)
-    (hd : d = 0 ∨ (6 ≤ d ∧ d ≤ 68)) (hj : j < 102) (hk : k < 3)
+    (hd : d = 0 ∨ (6 ≤ d ∧ d ≤ 69)) (hj : j < 102) (hk : k < 3)
     (used : (logical, physical) ∈ Rolling1588.activeSlots divide k)
     (origin : BasisState) (ctx : FrontierReplay1591.Context origin)
     (enabled : origin (base 2400) = true) (X Y : Fp) (state : State) (records : List Bool)
@@ -26367,7 +26329,7 @@ private theorem regular_cellExt24_frame (divide : Bool) (d j k logical physical 
     (half760OddLoan24_law d divide hd) (half760OddLoan24_support d divide hd)
     j k logical physical hj hk used origin ctx enabled X Y state records input
 
-theorem packetExt24_cut_frame (d : Nat) (divide : Bool) (hd : d = 0 ∨ (6 ≤ d ∧ d ≤ 68))
+theorem packetExt24_cut_frame (d : Nat) (divide : Bool) (hd : d = 0 ∨ (6 ≤ d ∧ d ≤ 69))
     (k : Nat) (lo : 1 ≤ k) (hi : k < 102)
     (origin : BasisState) (ctx : FrontierReplay1591.Context origin)
     (enabled : origin (base 2400) = true) (X Y : Fp) :
@@ -26467,7 +26429,7 @@ theorem packetExt24_cut_frame (d : Nat) (divide : Bool) (hd : d = 0 ∨ (6 ≤ d
     (RouteA.Rolling1588.cutFrame_zero_region P1Life.oddWord P1Life.oddWord _ origin ctx _ _ _ raw.2)
   unfold packetExt24; rw [same]; exact raw
 
-theorem groupsExt24_cut_frame (d : Nat) (divide : Bool) (hd : d = 0 ∨ (6 ≤ d ∧ d ≤ 68))
+theorem groupsExt24_cut_frame (d : Nat) (divide : Bool) (hd : d = 0 ∨ (6 ≤ d ∧ d ≤ 69))
     (j n : Nat) (lo : 1 ≤ j) (hi : j + n ≤ 102)
     (origin : BasisState) (ctx : FrontierReplay1591.Context origin)
     (enabled : origin (base 2400) = true) (X Y : Fp) :
@@ -26484,10 +26446,10 @@ theorem groupsExt24_cut_frame (d : Nat) (divide : Bool) (hd : d = 0 ∨ (6 ≤ d
     j n lo hi (X, Y)
 
 
-/-- Uniform lockstep across ANY `hostedGroupExt24 hs d dOdd start len` (`dOdd = 0 ∨ 6 ≤ dOdd ≤ 68`)
+/-- Uniform lockstep across ANY `hostedGroupExt24 hs d dOdd start len` (`dOdd = 0 ∨ 6 ≤ dOdd ≤ 69`)
     against the stock logical group `liftF (renameProgram (OB5.sig 511) (StairGroups.groups d def_ start len))`! -/
 theorem odd_hostedGroupExt24_step (hs : List Wire) (d : Bool) (dOdd def_ start len B x : Nat)
-    (hdOdd : dOdd = 0 ∨ (6 ≤ dOdd ∧ dOdd ≤ 68)) (hdef : def_ ≤ 43)
+    (hdOdd : dOdd = 0 ∨ (6 ≤ dOdd ∧ dOdd ≤ 69)) (hdef : def_ ≤ 43)
     (hlo : 1 ≤ start) (hhi : start + len ≤ 102)
     (hB_mem : B = 0 ∨ B ∈ budgets)
     (havoid_payload : B ≠ 0 → ∀ q ∈ futurePayload B,
@@ -26768,7 +26730,7 @@ open BalancedCircuit StairLoan
 
 attribute [local irreducible] StairLoan.addPrefixLoan StairLoan.addTopLoan StairLoan.compareLoan
   CoherentTail.addPrefix Q6LifetimeResearch.addTop Q6LifetimeResearch.compareChain in
-theorem half760OddLoan24_tight (d : Nat) (divide : Bool) (hd : d = 0 ∨ (6 ≤ d ∧ d ≤ 68)) :
+theorem half760OddLoan24_tight (d : Nat) (divide : Bool) (hd : d = 0 ∨ (6 ≤ d ∧ d ≤ 69)) :
     ∀ q ∈ wires (half760OddLoan24 d divide),
       (q ∈ rawHalfEnv ∨ q = base 719) ∧ q ≠ base 760 ∧ q ∉ retiredRoles68_24.take d := by
   let L := Q6EndpointCell.ports base (base 2409)
@@ -26811,7 +26773,7 @@ theorem half760OddLoan24_tight (d : Nat) (divide : Bool) (hd : d = 0 ∨ (6 ≤ 
     have he := tight760B_sound q h.1
     exact ⟨he.1, he.2, fun hm => notRet24B_sound q h.2 (List.mem_of_mem_take hm)⟩
   have hq6Banks : (retiredRoles68_24.take d ++ q6Tail.take d).Nodup := by
-    have h68 : (retiredRoles68_24.take 68 ++ q6Tail.take 68).Nodup := StairLoan.nodup_of_mask _ (by decide +kernel)
+    have h68 : (retiredRoles68_24.take 69 ++ q6Tail.take 69).Nodup := StairLoan.nodup_of_mask _ (by decide +kernel)
     exact h68.sublist (List.Sublist.append (List.take_sublist_take_left hhi) (List.take_sublist_take_left hhi))
   have hmove_rmsb : ∀ (P : Program),
       (∀ r ∈ wires P, r ∈ L.low ∨ r = L.one ∨ r = L.parity ∨ r = L.lower ∨ (r ∈ L.carry.take 254 ∧ r ∉ retiredRoles68_24.take d)) →
@@ -26859,7 +26821,7 @@ theorem half760OddLoan24_tight (d : Nat) (divide : Bool) (hd : d = 0 ∨ (6 ≤ 
     have hnd4 : (retiredRoles68_24 ++ L.low).Nodup := StairLoan.nodup_of_mask _ (by decide +kernel)
     have hnd5 : (retiredRoles68_24 ++ [L.ymsb]).Nodup := StairLoan.nodup_of_mask _ (by decide +kernel)
     have hnd6 : (retiredRoles68_24 ++ BalancedCircuit.rawTarget L).Nodup := StairLoan.nodup_of_mask _ (by decide +kernel)
-    have hnd7 : (retiredRoles68_24 ++ (q6Head :: q6Tail.take 69)).Nodup := StairLoan.nodup_of_mask _ (by decide +kernel)
+    have hnd7 : (retiredRoles68_24 ++ (q6Head :: q6Tail.take 70)).Nodup := StairLoan.nodup_of_mask _ (by decide +kernel)
     intro r hr
     have hr' := List.mem_of_mem_take hr
     refine ⟨fun hm => (List.nodup_append'.mp hnd1).2.2 hr' (List.mem_of_mem_drop (List.mem_of_mem_take hm)),
@@ -26873,7 +26835,7 @@ theorem half760OddLoan24_tight (d : Nat) (divide : Bool) (hd : d = 0 ∨ (6 ≤ 
               · exact (List.nodup_append'.mp hnd1).2.2 hr' hy
               · exact (List.nodup_append'.mp hnd5).2.2 hr' (by simp),
             fun hm => (List.nodup_append'.mp hnd6).2.2 hr' (List.mem_of_mem_drop (List.mem_of_mem_take hm)),
-            fun hm => (List.nodup_append'.mp hnd7).2.2 hr' (List.mem_cons_of_mem _ ((List.take_sublist_take_left (by omega : d + 1 ≤ 69)).subset hm)),
+            fun hm => (List.nodup_append'.mp hnd7).2.2 hr' (List.mem_cons_of_mem _ ((List.take_sublist_take_left (by omega : d + 1 ≤ 70)).subset hm)),
             fun heq => (List.nodup_append'.mp hnd7).2.2 hr' (heq ▸ List.mem_cons_self)⟩
   have hq6_len : q6Tail.length = 254 := by decide +kernel
   have hq6_nd : q6Tail.Nodup := StairLoan.nodup_of_mask _ (by decide +kernel)
@@ -27187,7 +27149,7 @@ theorem half760OddLoan24_tight (d : Nat) (divide : Bool) (hd : d = 0 ∨ (6 ≤ 
 
 end TightHalf
 theorem packetExt24_placed_sites (divide : Bool) (d j : Nat)
-    (hd : d = 0 ∨ (6 ≤ d ∧ d ≤ 68)) (hj : 1 ≤ j ∧ j < 102) :
+    (hd : d = 0 ∨ (6 ≤ d ∧ d ≤ 69)) (hj : 1 ≤ j ∧ j < 102) :
     ∀ q ∈ wires (renameProgram (OB5.sig 511) (packetExt24 divide d j)),
       (q ∈ exclusiveRoles68.drop d ∨
         (good1518B (StairPlaceFast.outerPlaceB q) = true ∧ q ∈ StairSemanticFinal.callerDomain)) ∧
@@ -27207,12 +27169,12 @@ theorem packetExt24_placed_sites (divide : Bool) (d j : Nat)
       allSites (fun q => Nat.blt q 10) (ParityCodec5New.twist ++ Rolling1588.ep) = true := by
     decide +kernel
   have hret_bd_chk : retiredRoles68_24.all (fun w => Nat.ble (base 690) w && Nat.ble w (base 764)) = true ∧
-      exclusiveRoles68.length = 68 := by
+      exclusiveRoles68.length = 69 := by
     decide +kernel
   have hdisj_gs : (List.range' 1 101).all (fun t =>
-      let w1 := if Nat.ble 30 (2 * t + 1) && Nat.ble (2 * t + 1) 53 then 2 * t + 1 + 660
-                else if Nat.ble 175 (2 * t + 1) && Nat.ble (2 * t + 1) 198 then 2 * t + 1 + 370 else 2 * t + 1 + 515
-      let pc := base (if Nat.ble 15 t && Nat.ble t 26 then 516 else w1)
+      let w1 := if Nat.ble 30 (2 * t + 1) && Nat.ble (2 * t + 1) 54 then 2 * t + 1 + 660
+                else if Nat.ble 175 (2 * t + 1) && Nat.ble (2 * t + 1) 199 then 2 * t + 1 + 370 else 2 * t + 1 + 515
+      let pc := base (if Nat.ble 15 t && Nat.ble t 27 then 516 else w1)
       let g3 := Rolling1588.g t 3
       let g4 := Rolling1588.g t 4
       let s2 := Rolling1588.s t 2
@@ -27221,46 +27183,46 @@ theorem packetExt24_placed_sites (divide : Bool) (d j : Nat)
     decide +kernel
   have h2409 : base 2409 ∈ rawHalfEnv ∧ base 2409 ≠ base 760 ∧ base 2409 ∉ retiredRoles68_24 := by decide +kernel
   have hpi0_fast_bands :
-      (List.range' 545 24).all (fun q => piExt24_0B q == Placement5.H (q - 370)) = true ∧
-      (List.range' 690 24).all (fun q => piExt24_0B q == Placement5.H (q - 660)) = true ∧
+      (List.range' 545 25).all (fun q => piExt24_0B q == Placement5.H (q - 370)) = true ∧
+      (List.range' 690 25).all (fun q => piExt24_0B q == Placement5.H (q - 660)) = true ∧
       swap24HPairs.all (fun ab =>
-        Nat.ble 1105 ab.1 && Nat.ble ab.1 1162 && (Nat.beq ((ab.1 - 1030) % 5) 0 || Nat.beq ((ab.1 - 1030) % 5) 2) &&
-        Nat.ble 1467 ab.2 && Nat.ble ab.2 1525 && (Nat.beq ((ab.2 - 1030) % 5) 0 || Nat.beq ((ab.2 - 1030) % 5) 2)) = true ∧
+        Nat.ble 1105 ab.1 && Nat.ble ab.1 1165 && (Nat.beq ((ab.1 - 1030) % 5) 0 || Nat.beq ((ab.1 - 1030) % 5) 2) &&
+        Nat.ble 1467 ab.2 && Nat.ble ab.2 1527 && (Nat.beq ((ab.2 - 1030) % 5) 0 || Nat.beq ((ab.2 - 1030) % 5) 2)) = true ∧
       (List.range 204).all (fun k =>
         piExt24_0InvB (Placement5.H k) ==
-          (if Nat.ble 30 k && Nat.ble k 53 then k + 660
-           else if Nat.ble 175 k && Nat.ble k 198 then k + 370
+          (if Nat.ble 30 k && Nat.ble k 54 then k + 660
+           else if Nat.ble 175 k && Nat.ble k 199 then k + 370
            else k + 515)) = true := by
     decide +kernel
-  have hret_pi0 : (List.range 68).all (fun k =>
+  have hret_pi0 : (List.range 69).all (fun k =>
       let w := retiredRoles68_24.getD k 0
       StairField2V3Groups.sigG (cond (Nat.blt w 16) w
-        ((if Nat.ble 545 (w - 16) && Nat.ble (w - 16) 568 then Placement5.H (w - 16 - 370)
-          else if Nat.ble 690 (w - 16) && Nat.ble (w - 16) 713 then Placement5.H (w - 16 - 660)
+        ((if Nat.ble 545 (w - 16) && Nat.ble (w - 16) 569 then Placement5.H (w - 16 - 370)
+          else if Nat.ble 690 (w - 16) && Nat.ble (w - 16) 714 then Placement5.H (w - 16 - 660)
           else StairField2V3Groups.pi0K (w - 16)) + 16)) == exclusiveRoles68.getD k 0) = true := by
     decide +kernel
   have hret_ns :
       (List.range' 1 101).all (fun t =>
         let h0 := Placement5.H (2 * t)
         let h1 := Placement5.H (2 * t + 1)
-        let w0 := if Nat.ble 30 (2 * t) && Nat.ble (2 * t) 53 then 2 * t + 660
-                  else if Nat.ble 175 (2 * t) && Nat.ble (2 * t) 198 then 2 * t + 370 else 2 * t + 515
-        let w1 := if Nat.ble 30 (2 * t + 1) && Nat.ble (2 * t + 1) 53 then 2 * t + 1 + 660
-                  else if Nat.ble 175 (2 * t + 1) && Nat.ble (2 * t + 1) 198 then 2 * t + 1 + 370 else 2 * t + 1 + 515
+        let w0 := if Nat.ble 30 (2 * t) && Nat.ble (2 * t) 54 then 2 * t + 660
+                  else if Nat.ble 175 (2 * t) && Nat.ble (2 * t) 199 then 2 * t + 370 else 2 * t + 515
+        let w1 := if Nat.ble 30 (2 * t + 1) && Nat.ble (2 * t + 1) 54 then 2 * t + 1 + 660
+                  else if Nat.ble 175 (2 * t + 1) && Nat.ble (2 * t + 1) 199 then 2 * t + 1 + 370 else 2 * t + 1 + 515
         ([h0, h1, w0, w1, 1535, 1537, 1030, 1032, 515, 516].map base).all (fun w => !(retM.testBit w) ||
           (let u0 := w - 16
-           let p0 := if Nat.ble 545 u0 && Nat.ble u0 568 then Placement5.H (u0 - 370)
-                     else if Nat.ble 690 u0 && Nat.ble u0 713 then Placement5.H (u0 - 660)
+           let p0 := if Nat.ble 545 u0 && Nat.ble u0 569 then Placement5.H (u0 - 370)
+                     else if Nat.ble 690 u0 && Nat.ble u0 714 then Placement5.H (u0 - 660)
                      else StairField2V3Groups.pi0K u0
-           let u1 := if Nat.ble 15 t && Nat.ble t 26 then
+           let u1 := if Nat.ble 15 t && Nat.ble t 27 then
                        StairPlaceFast.swB 1032 1537 (StairPlaceFast.swB 1030 1535
                          (StairPlaceFast.swB 516 1032 (StairPlaceFast.swB 515 1030
                            (StairPlaceFast.swB h1 1032 (StairPlaceFast.swB h0 1030 u0)))))
                      else
                        StairPlaceFast.swB h1 1537 (StairPlaceFast.swB h0 1535
                          (StairPlaceFast.swB w1 h1 (StairPlaceFast.swB w0 h0 u0)))
-           let p1 := if Nat.ble 545 u1 && Nat.ble u1 568 then Placement5.H (u1 - 370)
-                     else if Nat.ble 690 u1 && Nat.ble u1 713 then Placement5.H (u1 - 660)
+           let p1 := if Nat.ble 545 u1 && Nat.ble u1 569 then Placement5.H (u1 - 370)
+                     else if Nat.ble 690 u1 && Nat.ble u1 714 then Placement5.H (u1 - 660)
                      else StairField2V3Groups.pi0K u1
            StairField2V3Groups.sigG (cond (Nat.blt w 16) w (p1 + 16)) ==
              StairField2V3Groups.sigG (cond (Nat.blt w 16) w (p0 + 16))))) = true := by
@@ -27268,45 +27230,45 @@ theorem packetExt24_placed_sites (divide : Bool) (d j : Nat)
   have henv_pi0 : rawHalfEnv.all (fun w =>
       (w == base 760) || retM.testBit w ||
         outerGoodMask.testBit (StairField2V3Groups.sigG (cond (Nat.blt w 16) w
-          ((if Nat.ble 545 (w - 16) && Nat.ble (w - 16) 568 then Placement5.H (w - 16 - 370)
-            else if Nat.ble 690 (w - 16) && Nat.ble (w - 16) 713 then Placement5.H (w - 16 - 660)
+          ((if Nat.ble 545 (w - 16) && Nat.ble (w - 16) 569 then Placement5.H (w - 16 - 370)
+            else if Nat.ble 690 (w - 16) && Nat.ble (w - 16) 714 then Placement5.H (w - 16 - 660)
             else StairField2V3Groups.pi0K (w - 16)) + 16)))) = true := by
     decide +kernel
   have hspec_ok :
       (List.range' 1 101).all (fun t =>
         let h0 := Placement5.H (2 * t)
         let h1 := Placement5.H (2 * t + 1)
-        let w0 := if Nat.ble 30 (2 * t) && Nat.ble (2 * t) 53 then 2 * t + 660
-                  else if Nat.ble 175 (2 * t) && Nat.ble (2 * t) 198 then 2 * t + 370 else 2 * t + 515
-        let w1 := if Nat.ble 30 (2 * t + 1) && Nat.ble (2 * t + 1) 53 then 2 * t + 1 + 660
-                  else if Nat.ble 175 (2 * t + 1) && Nat.ble (2 * t + 1) 198 then 2 * t + 1 + 370 else 2 * t + 1 + 515
-        let pc := base (if Nat.ble 15 t && Nat.ble t 26 then 516 else w1)
+        let w0 := if Nat.ble 30 (2 * t) && Nat.ble (2 * t) 54 then 2 * t + 660
+                  else if Nat.ble 175 (2 * t) && Nat.ble (2 * t) 199 then 2 * t + 370 else 2 * t + 515
+        let w1 := if Nat.ble 30 (2 * t + 1) && Nat.ble (2 * t + 1) 54 then 2 * t + 1 + 660
+                  else if Nat.ble 175 (2 * t + 1) && Nat.ble (2 * t + 1) 199 then 2 * t + 1 + 370 else 2 * t + 1 + 515
+        let pc := base (if Nat.ble 15 t && Nat.ble t 27 then 516 else w1)
         (([h0, h1, w0, w1, 1535, 1537, 1030, 1032, 515, 516].map base).filter (fun w => rawEnvM.testBit w && !(w == pc)) ++
          (List.range 5).map (Rolling1588.g t) ++ (List.range 5).map (Rolling1588.s t)).all (fun w =>
            (w == base 760) || retM.testBit w ||
-           (let u1 := if Nat.ble 15 t && Nat.ble t 26 then
+           (let u1 := if Nat.ble 15 t && Nat.ble t 27 then
                         StairPlaceFast.swB 1032 1537 (StairPlaceFast.swB 1030 1535
                           (StairPlaceFast.swB 516 1032 (StairPlaceFast.swB 515 1030
                             (StairPlaceFast.swB h1 1032 (StairPlaceFast.swB h0 1030 (w - 16))))))
                       else
                         StairPlaceFast.swB h1 1537 (StairPlaceFast.swB h0 1535
                           (StairPlaceFast.swB w1 h1 (StairPlaceFast.swB w0 h0 (w - 16))))
-            let p1 := if Nat.ble 545 u1 && Nat.ble u1 568 then Placement5.H (u1 - 370)
-                      else if Nat.ble 690 u1 && Nat.ble u1 713 then Placement5.H (u1 - 660)
+            let p1 := if Nat.ble 545 u1 && Nat.ble u1 569 then Placement5.H (u1 - 370)
+                      else if Nat.ble 690 u1 && Nat.ble u1 714 then Placement5.H (u1 - 660)
                       else StairField2V3Groups.pi0K u1
             outerGoodMask.testBit (StairField2V3Groups.sigG (cond (Nat.blt w 16) w (p1 + 16)))))) = true := by
     decide +kernel
   -- Bridge from O(1) `piExt24_0Fast`/`piExt24_0InvH`/`sigG` to `shPi0B_A`/`shPiExtB_A`/`OB5.sig 511`:
   have hpi0_fast_eq : ∀ q : Nat,
-      (if Nat.ble 545 q && Nat.ble q 568 then Placement5.H (q - 370)
-       else if Nat.ble 690 q && Nat.ble q 713 then Placement5.H (q - 660)
+      (if Nat.ble 545 q && Nat.ble q 569 then Placement5.H (q - 370)
+       else if Nat.ble 690 q && Nat.ble q 714 then Placement5.H (q - 660)
        else StairField2V3Groups.pi0K q) = piExt24_0B q := by
     intro q
-    by_cases h1 : 545 ≤ q ∧ q ≤ 568
+    by_cases h1 : 545 ≤ q ∧ q ≤ 569
     · rw [if_pos (by simp only [Bool.and_eq_true, Nat.ble_eq]; exact h1)]
       exact (beq_iff_eq.mp (List.all_eq_true.mp hpi0_fast_bands.1 q (List.mem_range'_1.mpr ⟨h1.1, by omega⟩))).symm
     · rw [if_neg (by simp only [Bool.and_eq_true, Nat.ble_eq]; exact h1)]
-      by_cases h2 : 690 ≤ q ∧ q ≤ 713
+      by_cases h2 : 690 ≤ q ∧ q ≤ 714
       · rw [if_pos (by simp only [Bool.and_eq_true, Nat.ble_eq]; exact h2)]
         exact (beq_iff_eq.mp (List.all_eq_true.mp hpi0_fast_bands.2.1 q (List.mem_range'_1.mpr ⟨h2.1, by omega⟩))).symm
       · rw [if_neg (by simp only [Bool.and_eq_true, Nat.ble_eq]; exact h2)]
@@ -27339,8 +27301,8 @@ theorem packetExt24_placed_sites (divide : Bool) (d j : Nat)
               rw [Bool.eq_false_iff]; simp only [ne_eq, Bool.and_eq_true, Bool.or_eq_true, Nat.ble_eq, Nat.beq_eq]; intro ⟨⟨a, b⟩, c⟩; exact hh ⟨a, b, c⟩, cond_false]
             constructor <;> intro heq <;> subst heq <;> exact hh (by omega)
   have hinvH : ∀ k < 204,
-      (if Nat.ble 30 k && Nat.ble k 53 then k + 660
-       else if Nat.ble 175 k && Nat.ble k 198 then k + 370
+      (if Nat.ble 30 k && Nat.ble k 54 then k + 660
+       else if Nat.ble 175 k && Nat.ble k 199 then k + 370
        else k + 515) = piExt24_0InvB (Placement5.H k) := fun k hk =>
     (beq_iff_eq.mp (List.all_eq_true.mp hpi0_fast_bands.2.2.2 k (List.mem_range.mpr hk))).symm
   have hpi0_eq : ∀ w : Wire, cond (Nat.blt w 16) w (piExt24_0B (w - 16) + 16) = shPi0B_A w := fun w => by
@@ -27350,10 +27312,10 @@ theorem packetExt24_placed_sites (divide : Bool) (d j : Nat)
     · rw [if_neg h, show Nat.blt w 16 = false from Bool.eq_false_iff.mpr (fun e => h (Nat.blt_eq.mp e))]; rfl
   have hsp_eq : ∀ t < 102,
       ([Placement5.H (2 * t), Placement5.H (2 * t + 1),
-        (if Nat.ble 30 (2 * t) && Nat.ble (2 * t) 53 then 2 * t + 660
-         else if Nat.ble 175 (2 * t) && Nat.ble (2 * t) 198 then 2 * t + 370 else 2 * t + 515),
-        (if Nat.ble 30 (2 * t + 1) && Nat.ble (2 * t + 1) 53 then 2 * t + 1 + 660
-         else if Nat.ble 175 (2 * t + 1) && Nat.ble (2 * t + 1) 198 then 2 * t + 1 + 370 else 2 * t + 1 + 515),
+        (if Nat.ble 30 (2 * t) && Nat.ble (2 * t) 54 then 2 * t + 660
+         else if Nat.ble 175 (2 * t) && Nat.ble (2 * t) 199 then 2 * t + 370 else 2 * t + 515),
+        (if Nat.ble 30 (2 * t + 1) && Nat.ble (2 * t + 1) 54 then 2 * t + 1 + 660
+         else if Nat.ble 175 (2 * t + 1) && Nat.ble (2 * t + 1) 199 then 2 * t + 1 + 370 else 2 * t + 1 + 515),
         1535, 1537, 1030, 1032, 515, 516].map base) = piExtSpecial t := fun t ht => by
     unfold piExtSpecial
     rw [hinvH (2 * t) (by omega), hinvH (2 * t + 1) (by omega),
@@ -27363,19 +27325,19 @@ theorem packetExt24_placed_sites (divide : Bool) (d j : Nat)
         show (1030 : Nat) = Placement5.H 0 from rfl, show (1032 : Nat) = Placement5.H 1 from rfl]
   have hpiExt_eq : ∀ t < 102, ∀ w : Wire,
       (let h0 := Placement5.H (2 * t); let h1 := Placement5.H (2 * t + 1)
-       let w0 := if Nat.ble 30 (2 * t) && Nat.ble (2 * t) 53 then 2 * t + 660
-                 else if Nat.ble 175 (2 * t) && Nat.ble (2 * t) 198 then 2 * t + 370 else 2 * t + 515
-       let w1 := if Nat.ble 30 (2 * t + 1) && Nat.ble (2 * t + 1) 53 then 2 * t + 1 + 660
-                 else if Nat.ble 175 (2 * t + 1) && Nat.ble (2 * t + 1) 198 then 2 * t + 1 + 370 else 2 * t + 1 + 515
-       let u1 := if (Nat.ble 15 t && Nat.ble t 26) = true then
+       let w0 := if Nat.ble 30 (2 * t) && Nat.ble (2 * t) 54 then 2 * t + 660
+                 else if Nat.ble 175 (2 * t) && Nat.ble (2 * t) 199 then 2 * t + 370 else 2 * t + 515
+       let w1 := if Nat.ble 30 (2 * t + 1) && Nat.ble (2 * t + 1) 54 then 2 * t + 1 + 660
+                 else if Nat.ble 175 (2 * t + 1) && Nat.ble (2 * t + 1) 199 then 2 * t + 1 + 370 else 2 * t + 1 + 515
+       let u1 := if (Nat.ble 15 t && Nat.ble t 27) = true then
                    StairPlaceFast.swB 1032 1537 (StairPlaceFast.swB 1030 1535
                      (StairPlaceFast.swB 516 1032 (StairPlaceFast.swB 515 1030
                        (StairPlaceFast.swB h1 1032 (StairPlaceFast.swB h0 1030 (w - 16))))))
                  else
                    StairPlaceFast.swB h1 1537 (StairPlaceFast.swB h0 1535
                      (StairPlaceFast.swB w1 h1 (StairPlaceFast.swB w0 h0 (w - 16))))
-       let p1 := if Nat.ble 545 u1 && Nat.ble u1 568 then Placement5.H (u1 - 370)
-                 else if Nat.ble 690 u1 && Nat.ble u1 713 then Placement5.H (u1 - 660)
+       let p1 := if Nat.ble 545 u1 && Nat.ble u1 569 then Placement5.H (u1 - 370)
+                 else if Nat.ble 690 u1 && Nat.ble u1 714 then Placement5.H (u1 - 660)
                  else StairField2V3Groups.pi0K u1
        cond (Nat.blt w 16) w (p1 + 16)) = shPiExtB_A t w := fun t ht w => by
     dsimp only; rw [hpi0_fast_eq]
@@ -27388,7 +27350,7 @@ theorem packetExt24_placed_sites (divide : Bool) (d j : Nat)
           show (516 : Nat) = piExt24_0InvB (Placement5.H 1) from hinvH 1 (by decide),
           show (1535 : Nat) = Placement5.H 202 from rfl, show (1537 : Nat) = Placement5.H 203 from rfl,
           show (1030 : Nat) = Placement5.H 0 from rfl, show (1032 : Nat) = Placement5.H 1 from rfl]
-      by_cases hm : 15 ≤ t ∧ t ≤ 26
+      by_cases hm : 15 ≤ t ∧ t ≤ 27
       · rw [if_pos hm, if_pos (by simp only [Bool.and_eq_true, Nat.ble_eq]; exact hm)]
       · rw [if_neg hm, if_neg (by simp only [Bool.and_eq_true, Nat.ble_eq]; exact hm)]
   have hraw_sub_env : ∀ w ∈ rawHalfEnv, w ∈ half760Env :=
@@ -27443,13 +27405,13 @@ theorem packetExt24_placed_sites (divide : Bool) (d j : Nat)
       · have h := hgs ((u : Nat) / 2) hdiv
         exact ⟨Or.inr h.2.1, h.2.2.2.1, fun hr => h.2.2.2.2.2 (List.mem_of_mem_take hr)⟩
     have hj_mem : j ∈ List.range' 1 101 := List.mem_range'_1.mpr ⟨hj.1, by omega⟩
-    have hpc_j_eq : base (if Nat.ble 15 j && Nat.ble j 26 then 516 else
-        (if Nat.ble 30 (2 * j + 1) && Nat.ble (2 * j + 1) 53 then 2 * j + 1 + 660
-         else if Nat.ble 175 (2 * j + 1) && Nat.ble (2 * j + 1) 198 then 2 * j + 1 + 370 else 2 * j + 1 + 515)) =
+    have hpc_j_eq : base (if Nat.ble 15 j && Nat.ble j 27 then 516 else
+        (if Nat.ble 30 (2 * j + 1) && Nat.ble (2 * j + 1) 54 then 2 * j + 1 + 660
+         else if Nat.ble 175 (2 * j + 1) && Nat.ble (2 * j + 1) 199 then 2 * j + 1 + 370 else 2 * j + 1 + 515)) =
         packetCarryExt24 j := by
       unfold packetCarryExt24 w1Ext24
       rw [hinvH (2 * j + 1) (by omega), show (516 : Nat) = piExt24_0InvB (Placement5.H 1) from hinvH 1 (by decide)]
-      by_cases hm : 15 ≤ j ∧ j ≤ 26
+      by_cases hm : 15 ≤ j ∧ j ≤ 27
       · rw [if_pos hm, if_pos (by simp only [Bool.and_eq_true, Nat.ble_eq]; exact hm)]
       · rw [if_neg hm, if_neg (by simp only [Bool.and_eq_true, Nat.ble_eq]; exact hm)]
     have hdj := List.all_eq_true.mp hdisj_gs j hj_mem
@@ -27558,7 +27520,7 @@ theorem packetExt24_placed_sites (divide : Bool) (d j : Nat)
       · exact hcell 4 (Or.inr rfl) x h8
       · have ho := hon _ hdp.2.2.2.2 x h9
         exact ⟨ho.1.elim (fun a => Or.inr (Or.inl a)) (fun b => Or.inr (Or.inr b)), ho.2⟩
-  have hret_map : ∀ k < 68, OB5.sig 511 (shifted (piExt24 j) (retiredRoles68_24.getD k 0)) =
+  have hret_map : ∀ k < 69, OB5.sig 511 (shifted (piExt24 j) (retiredRoles68_24.getD k 0)) =
       exclusiveRoles68.getD k 0 := by
     intro k hk
     rw [shiftedPiExt_eqB_A]
@@ -27590,7 +27552,7 @@ theorem packetExt24_placed_sites (divide : Bool) (d j : Nat)
   · by_cases h62 : x ∈ retiredRoles68_24
     · left
       obtain ⟨k, hk, hkx⟩ := List.mem_iff_getElem.mp h62
-      have hk62 : k < 68 := by rwa [retiredRoles68_24_length] at hk
+      have hk62 : k < 69 := by rwa [retiredRoles68_24_length] at hk
       have hge : d ≤ k := by
         by_contra hlt
         apply hxnr
@@ -27616,13 +27578,13 @@ theorem packetExt24_placed_sites (divide : Bool) (d j : Nat)
       have hok : outerGoodMask.testBit (OB5.sig 511 (shPiExtB_A j x)) = true := by
         by_cases hsp : x ∈ (piExtSpecial j).filter (fun w => rawEnvM.testBit w && !(w == packetCarryExt24 j)) ++
             (List.range 5).map (Rolling1588.g j) ++ (List.range 5).map (Rolling1588.s j)
-        · have hpc_eq : base (if Nat.ble 15 j && Nat.ble j 26 then 516 else
-              (if Nat.ble 30 (2 * j + 1) && Nat.ble (2 * j + 1) 53 then 2 * j + 1 + 660
-               else if Nat.ble 175 (2 * j + 1) && Nat.ble (2 * j + 1) 198 then 2 * j + 1 + 370 else 2 * j + 1 + 515)) =
+        · have hpc_eq : base (if Nat.ble 15 j && Nat.ble j 27 then 516 else
+              (if Nat.ble 30 (2 * j + 1) && Nat.ble (2 * j + 1) 54 then 2 * j + 1 + 660
+               else if Nat.ble 175 (2 * j + 1) && Nat.ble (2 * j + 1) 199 then 2 * j + 1 + 370 else 2 * j + 1 + 515)) =
               packetCarryExt24 j := by
             unfold packetCarryExt24 w1Ext24
             rw [hinvH (2 * j + 1) (by omega), show (516 : Nat) = piExt24_0InvB (Placement5.H 1) from hinvH 1 (by decide)]
-            by_cases hm : 15 ≤ j ∧ j ≤ 26
+            by_cases hm : 15 ≤ j ∧ j ≤ 27
             · rw [if_pos hm, if_pos (by simp only [Bool.and_eq_true, Nat.ble_eq]; exact hm)]
             · rw [if_neg hm, if_neg (by simp only [Bool.and_eq_true, Nat.ble_eq]; exact hm)]
           have hm := List.all_eq_true.mp (List.all_eq_true.mp hspec_ok j (List.mem_range'_1.mpr ⟨hj.1, by omega⟩)) x (by rw [hsp_eq j hj.2, hpc_eq]; exact hsp)
@@ -27648,7 +27610,7 @@ theorem packetExt24_placed_sites (divide : Bool) (d j : Nat)
     obtain ⟨k, hk, hkeq⟩ := List.mem_iff_getElem.mp htake
     have hklen : k < d := by
       simp only [List.length_take, hret_bd_chk.2] at hk; omega
-    have hk62 : k < 68 := by omega
+    have hk62 : k < 69 := by omega
     have hmap := hret_map k hk62
     rw [List.getElem_take] at hkeq
     rw [List.getD_eq_getElem exclusiveRoles68 0 (by rw [hret_bd_chk.2]; exact hk62)] at hmap
@@ -27664,7 +27626,7 @@ theorem packetExt24_placed_sites (divide : Bool) (d j : Nat)
 
 /-- Structural `TailOK` (`PieceOK holes68 TP ∧ Good`) for EVERY `hostedGroupExt24 hs divide d first count`! -/
 private theorem hostedGroupExt24_tailOK (hs : List Wire) (divide : Bool) (d first count : Nat)
-    (hd : d = 0 ∨ (6 ≤ d ∧ d ≤ 68)) (hfirst : 1 ≤ first) (hfc : first + count ≤ 102)
+    (hd : d = 0 ∨ (6 ≤ d ∧ d ≤ 69)) (hfirst : 1 ≤ first) (hfc : first + count ≤ 102)
     (hlen : (exclusiveRoles68.drop d).length = hs.length)
     (hnd : (exclusiveRoles68.drop d ++ hs).Nodup)
     (hhs_ok : ∀ h ∈ hs, good1518B (StairPlaceFast.outerPlaceB h) = true ∧ h ∈ StairSemanticFinal.callerDomain)
@@ -27713,74 +27675,74 @@ private theorem rawPk132_tailOK (d : Bool) (k : Nat) (hk1 : 1 ≤ k) (hk2 : k �
   -- ALL closed `decide +kernel` checks FIRST (ZERO 500-digit literals, ZERO `swapPermB`, O(1) range preds + `pi0Fast`!):
   have h132_ok : (hosts1518 132 false).all (fun h =>
       outerGoodMask.testBit h && !(h == base 760) && !(h == WindowFieldCosts.signHost) &&
-      (Nat.ble 1564 h && Nat.ble h 1676 &&
-        (Nat.beq ((h - 1564) % 5) 0 || Nat.beq ((h - 1564) % 5) 2 || Nat.beq ((h - 1564) % 5) 4))) = true ∧
+      ((h == 1561) || (Nat.ble 1564 h && Nat.ble h 1676 &&
+        (Nat.beq ((h - 1564) % 5) 0 || Nat.beq ((h - 1564) % 5) 2 || Nat.beq ((h - 1564) % 5) 4)))) = true ∧
       ((exclusiveRoles68.length == (hosts1518 132 false).length) &&
       PeakNodup.nodupMask (exclusiveRoles68 ++ hosts1518 132 false) 0) = true ∧
       outerGoodMask.testBit WindowFieldCosts.signHost = true ∧
       (List.range' 736 40 ++ List.range' 777 4 ++
-        (List.range 12).flatMap (fun i => [1121 + 5 * i, 1123 + 5 * i])).all (fun y =>
+        ((List.range 12).flatMap (fun i => [1121 + 5 * i, 1123 + 5 * i]) ++ [1181])).all (fun y =>
         exclusiveRoles68.contains y) = true ∧
       (List.range' 1 75).all (fun j =>
         let q := Rolling1588.packetCarry j
         Nat.ble 534 q && Nat.ble q 682 && Nat.beq (q % 2) 0) = true := by
     decide +kernel
   have hpi0_fast_bands :
-      (List.range' 545 24).all (fun q => piExt24_0B q == Placement5.H (q - 370)) = true ∧
-      (List.range' 690 24).all (fun q => piExt24_0B q == Placement5.H (q - 660)) = true ∧
+      (List.range' 545 25).all (fun q => piExt24_0B q == Placement5.H (q - 370)) = true ∧
+      (List.range' 690 25).all (fun q => piExt24_0B q == Placement5.H (q - 660)) = true ∧
       swap24HPairs.all (fun ab =>
-        Nat.ble 1105 ab.1 && Nat.ble ab.1 1162 && (Nat.beq ((ab.1 - 1030) % 5) 0 || Nat.beq ((ab.1 - 1030) % 5) 2) &&
-        Nat.ble 1467 ab.2 && Nat.ble ab.2 1525 && (Nat.beq ((ab.2 - 1030) % 5) 0 || Nat.beq ((ab.2 - 1030) % 5) 2)) = true ∧
+        Nat.ble 1105 ab.1 && Nat.ble ab.1 1165 && (Nat.beq ((ab.1 - 1030) % 5) 0 || Nat.beq ((ab.1 - 1030) % 5) 2) &&
+        Nat.ble 1467 ab.2 && Nat.ble ab.2 1527 && (Nat.beq ((ab.2 - 1030) % 5) 0 || Nat.beq ((ab.2 - 1030) % 5) 2)) = true ∧
       (List.range 204).all (fun k =>
         piExt24_0InvB (Placement5.H k) ==
-          (if Nat.ble 30 k && Nat.ble k 53 then k + 660
-           else if Nat.ble 175 k && Nat.ble k 198 then k + 370 else k + 515)) = true := by
+          (if Nat.ble 30 k && Nat.ble k 54 then k + 660
+           else if Nat.ble 175 k && Nat.ble k 199 then k + 370 else k + 515)) = true := by
     decide +kernel
   have hraw_pi0 :
       rawHalfEnv.all (fun w =>
         let u0 := w - 16
-        let p0 := if Nat.ble 545 u0 && Nat.ble u0 568 then Placement5.H (u0 - 370)
-                  else if Nat.ble 690 u0 && Nat.ble u0 713 then Placement5.H (u0 - 660)
+        let p0 := if Nat.ble 545 u0 && Nat.ble u0 569 then Placement5.H (u0 - 370)
+                  else if Nat.ble 690 u0 && Nat.ble u0 714 then Placement5.H (u0 - 660)
                   else StairField2V3Groups.pi0K u0
         let y := StairField2V3Groups.sigG (cond (Nat.blt w 16) w (p0 + 16))
-        !(Nat.ble 1564 y && Nat.ble y 1676 &&
-          (Nat.beq ((y - 1564) % 5) 0 || Nat.beq ((y - 1564) % 5) 2 || Nat.beq ((y - 1564) % 5) 4)) &&
+        !((y == 1561) || (Nat.ble 1564 y && Nat.ble y 1676 &&
+          (Nat.beq ((y - 1564) % 5) 0 || Nat.beq ((y - 1564) % 5) 2 || Nat.beq ((y - 1564) % 5) 4))) &&
         !(y == WindowFieldCosts.signHost) &&
         (((Nat.ble 736 y && Nat.ble y 780 && !(y == 776)) ||
-          (Nat.ble 1121 y && Nat.ble y 1178 && (Nat.beq ((y - 1121) % 5) 0 || Nat.beq ((y - 1121) % 5) 2))) ||
+          (Nat.ble 1121 y && Nat.ble y 1181 && (Nat.beq ((y - 1121) % 5) 0 || Nat.beq ((y - 1121) % 5) 2))) ||
          (y == base 760) || outerGoodMask.testBit y)) = true := by
     decide +kernel
   have hraw_spec :
       (List.range' 1 75).all (fun j =>
         let h0 := Placement5.H (2 * j)
         let h1 := Placement5.H (2 * j + 1)
-        let w0 := if Nat.ble 30 (2 * j) && Nat.ble (2 * j) 53 then 2 * j + 660
-                  else if Nat.ble 175 (2 * j) && Nat.ble (2 * j) 198 then 2 * j + 370 else 2 * j + 515
-        let w1 := if Nat.ble 30 (2 * j + 1) && Nat.ble (2 * j + 1) 53 then 2 * j + 1 + 660
-                  else if Nat.ble 175 (2 * j + 1) && Nat.ble (2 * j + 1) 198 then 2 * j + 1 + 370 else 2 * j + 1 + 515
+        let w0 := if Nat.ble 30 (2 * j) && Nat.ble (2 * j) 54 then 2 * j + 660
+                  else if Nat.ble 175 (2 * j) && Nat.ble (2 * j) 199 then 2 * j + 370 else 2 * j + 515
+        let w1 := if Nat.ble 30 (2 * j + 1) && Nat.ble (2 * j + 1) 54 then 2 * j + 1 + 660
+                  else if Nat.ble 175 (2 * j + 1) && Nat.ble (2 * j + 1) 199 then 2 * j + 1 + 370 else 2 * j + 1 + 515
         let Wj := Placement5.W (2 * j + 1)
-        let w1j := if Nat.ble 15 j && Nat.ble j 26 then 516 else w1
+        let w1j := if Nat.ble 15 j && Nat.ble j 27 then 516 else w1
         let pc := Rolling1588.packetCarry j
         (([Wj, w1j, h0, h1, w0, w1, 1535, 1537, 1030, 1032, 515, 516].map base).filter
            (fun w => rawEnvM.testBit w && !(w == pc)) ++
          (List.range 5).map (Rolling1588.g j) ++ (List.range 5).map (Rolling1588.s j)).all (fun w =>
           let q0 := StairPlaceFast.swB Wj w1j (w - 16)
-          let u1 := if Nat.ble 15 j && Nat.ble j 26 then
+          let u1 := if Nat.ble 15 j && Nat.ble j 27 then
                       StairPlaceFast.swB 1032 1537 (StairPlaceFast.swB 1030 1535
                         (StairPlaceFast.swB 516 1032 (StairPlaceFast.swB 515 1030
                           (StairPlaceFast.swB h1 1032 (StairPlaceFast.swB h0 1030 q0)))))
                     else
                       StairPlaceFast.swB h1 1537 (StairPlaceFast.swB h0 1535
                         (StairPlaceFast.swB w1 h1 (StairPlaceFast.swB w0 h0 q0)))
-          let p1 := if Nat.ble 545 u1 && Nat.ble u1 568 then Placement5.H (u1 - 370)
-                    else if Nat.ble 690 u1 && Nat.ble u1 713 then Placement5.H (u1 - 660)
+          let p1 := if Nat.ble 545 u1 && Nat.ble u1 569 then Placement5.H (u1 - 370)
+                    else if Nat.ble 690 u1 && Nat.ble u1 714 then Placement5.H (u1 - 660)
                     else StairField2V3Groups.pi0K u1
           let y := StairField2V3Groups.sigG (cond (Nat.blt w 16) w (p1 + 16))
-          !(Nat.ble 1564 y && Nat.ble y 1676 &&
-            (Nat.beq ((y - 1564) % 5) 0 || Nat.beq ((y - 1564) % 5) 2 || Nat.beq ((y - 1564) % 5) 4)) &&
+          !((y == 1561) || (Nat.ble 1564 y && Nat.ble y 1676 &&
+            (Nat.beq ((y - 1564) % 5) 0 || Nat.beq ((y - 1564) % 5) 2 || Nat.beq ((y - 1564) % 5) 4))) &&
           !(y == WindowFieldCosts.signHost) &&
           (((Nat.ble 736 y && Nat.ble y 780 && !(y == 776)) ||
-            (Nat.ble 1121 y && Nat.ble y 1178 && (Nat.beq ((y - 1121) % 5) 0 || Nat.beq ((y - 1121) % 5) 2))) ||
+            (Nat.ble 1121 y && Nat.ble y 1181 && (Nat.beq ((y - 1121) % 5) 0 || Nat.beq ((y - 1121) % 5) 2))) ||
            (y == base 760) || outerGoodMask.testBit y))) = true := by
     decide +kernel
   have hsw_list : (base 2409 :: ((balancedSharedPorts base (base 2409)).r ++ (balancedSharedPorts base (base 2409)).y)).all
@@ -27805,15 +27767,15 @@ private theorem rawPk132_tailOK (d : Bool) (k : Nat) (hk1 : 1 ≤ k) (hk2 : k �
     decide +kernel
   -- ZERO `decide +kernel` below this line!
   have hpi0_fast_eq : ∀ q : Nat,
-      (if Nat.ble 545 q && Nat.ble q 568 then Placement5.H (q - 370)
-       else if Nat.ble 690 q && Nat.ble q 713 then Placement5.H (q - 660)
+      (if Nat.ble 545 q && Nat.ble q 569 then Placement5.H (q - 370)
+       else if Nat.ble 690 q && Nat.ble q 714 then Placement5.H (q - 660)
        else StairField2V3Groups.pi0K q) = piExt24_0B q := by
     intro q
-    by_cases h1 : 545 ≤ q ∧ q ≤ 568
+    by_cases h1 : 545 ≤ q ∧ q ≤ 569
     · rw [if_pos (by simp only [Bool.and_eq_true, Nat.ble_eq]; exact h1)]
       exact (beq_iff_eq.mp (List.all_eq_true.mp hpi0_fast_bands.1 q (List.mem_range'_1.mpr ⟨h1.1, by omega⟩))).symm
     · rw [if_neg (by simp only [Bool.and_eq_true, Nat.ble_eq]; exact h1)]
-      by_cases h2 : 690 ≤ q ∧ q ≤ 713
+      by_cases h2 : 690 ≤ q ∧ q ≤ 714
       · rw [if_pos (by simp only [Bool.and_eq_true, Nat.ble_eq]; exact h2)]
         exact (beq_iff_eq.mp (List.all_eq_true.mp hpi0_fast_bands.2.1 q (List.mem_range'_1.mpr ⟨h2.1, by omega⟩))).symm
       · rw [if_neg (by simp only [Bool.and_eq_true, Nat.ble_eq]; exact h2)]
@@ -27846,8 +27808,8 @@ private theorem rawPk132_tailOK (d : Bool) (k : Nat) (hk1 : 1 ≤ k) (hk2 : k �
               rw [Bool.eq_false_iff]; simp only [ne_eq, Bool.and_eq_true, Bool.or_eq_true, Nat.ble_eq, Nat.beq_eq]; intro ⟨⟨a, b⟩, c⟩; exact hh ⟨a, b, c⟩, cond_false]
             constructor <;> intro heq <;> subst heq <;> exact hh (by omega)
   have hinvH : ∀ i < 204,
-      (if Nat.ble 30 i && Nat.ble i 53 then i + 660
-       else if Nat.ble 175 i && Nat.ble i 198 then i + 370
+      (if Nat.ble 30 i && Nat.ble i 54 then i + 660
+       else if Nat.ble 175 i && Nat.ble i 199 then i + 370
        else i + 515) = piExt24_0InvB (Placement5.H i) := fun i hi =>
     (beq_iff_eq.mp (List.all_eq_true.mp hpi0_fast_bands.2.2.2 i (List.mem_range.mpr hi))).symm
   have hlen132 : exclusiveRoles68.length = (hosts1518 132 false).length :=
@@ -27880,11 +27842,11 @@ private theorem rawPk132_tailOK (d : Bool) (k : Nat) (hk1 : 1 ≤ k) (hk2 : k �
         rw [swB_id_of_ne h1' h2']
     exact heq.trans (shPiExtB_eq_pi0_of_not_special j w h3)
   let h132B (y : Wire) : Bool :=
-    Nat.ble 1564 y && Nat.ble y 1676 &&
-      (Nat.beq ((y - 1564) % 5) 0 || Nat.beq ((y - 1564) % 5) 2 || Nat.beq ((y - 1564) % 5) 4)
+    (y == 1561) || (Nat.ble 1564 y && Nat.ble y 1676 &&
+      (Nat.beq ((y - 1564) % 5) 0 || Nat.beq ((y - 1564) % 5) 2 || Nat.beq ((y - 1564) % 5) 4))
   let ex68B (y : Wire) : Bool :=
     (Nat.ble 736 y && Nat.ble y 780 && !(y == 776)) ||
-    (Nat.ble 1121 y && Nat.ble y 1178 && (Nat.beq ((y - 1121) % 5) 0 || Nat.beq ((y - 1121) % 5) 2))
+    (Nat.ble 1121 y && Nat.ble y 1181 && (Nat.beq ((y - 1121) % 5) 0 || Nat.beq ((y - 1121) % 5) 2))
   let checkRawY (y : Wire) : Bool :=
     !(h132B y) && !(y == WindowFieldCosts.signHost) &&
       (ex68B y || (y == base 760) || outerGoodMask.testBit y)
@@ -27894,26 +27856,26 @@ private theorem rawPk132_tailOK (d : Bool) (k : Nat) (hk1 : 1 ≤ k) (hk2 : k �
     · rw [if_pos h, Nat.blt_eq.mpr h]; rfl
     · rw [if_neg h, show Nat.blt w 16 = false from Bool.eq_false_iff.mpr (fun e => h (Nat.blt_eq.mp e))]; rfl
   have hw1j_eq : ∀ j < 102,
-      (if Nat.ble 15 j && Nat.ble j 26 then 516
-       else if Nat.ble 30 (2 * j + 1) && Nat.ble (2 * j + 1) 53 then 2 * j + 1 + 660
-       else if Nat.ble 175 (2 * j + 1) && Nat.ble (2 * j + 1) 198 then 2 * j + 1 + 370
+      (if Nat.ble 15 j && Nat.ble j 27 then 516
+       else if Nat.ble 30 (2 * j + 1) && Nat.ble (2 * j + 1) 54 then 2 * j + 1 + 660
+       else if Nat.ble 175 (2 * j + 1) && Nat.ble (2 * j + 1) 199 then 2 * j + 1 + 370
        else 2 * j + 1 + 515) = w1Ext24 j := fun j hj => by
     unfold w1Ext24
     rw [hinvH (2 * j + 1) (by omega), show (516 : Nat) = piExt24_0InvB (Placement5.H 1) from hinvH 1 (by decide)]
-    by_cases hm : 15 ≤ j ∧ j ≤ 26
+    by_cases hm : 15 ≤ j ∧ j ≤ 27
     · rw [if_pos hm, if_pos (by simp only [Bool.and_eq_true, Nat.ble_eq]; exact hm)]
     · rw [if_neg hm, if_neg (by simp only [Bool.and_eq_true, Nat.ble_eq]; exact hm)]
   have hrawSp_eq : ∀ j < 102,
       ([Placement5.W (2 * j + 1),
-        (if Nat.ble 15 j && Nat.ble j 26 then 516
-         else if Nat.ble 30 (2 * j + 1) && Nat.ble (2 * j + 1) 53 then 2 * j + 1 + 660
-         else if Nat.ble 175 (2 * j + 1) && Nat.ble (2 * j + 1) 198 then 2 * j + 1 + 370
+        (if Nat.ble 15 j && Nat.ble j 27 then 516
+         else if Nat.ble 30 (2 * j + 1) && Nat.ble (2 * j + 1) 54 then 2 * j + 1 + 660
+         else if Nat.ble 175 (2 * j + 1) && Nat.ble (2 * j + 1) 199 then 2 * j + 1 + 370
          else 2 * j + 1 + 515),
         Placement5.H (2 * j), Placement5.H (2 * j + 1),
-        (if Nat.ble 30 (2 * j) && Nat.ble (2 * j) 53 then 2 * j + 660
-         else if Nat.ble 175 (2 * j) && Nat.ble (2 * j) 198 then 2 * j + 370 else 2 * j + 515),
-        (if Nat.ble 30 (2 * j + 1) && Nat.ble (2 * j + 1) 53 then 2 * j + 1 + 660
-         else if Nat.ble 175 (2 * j + 1) && Nat.ble (2 * j + 1) 198 then 2 * j + 1 + 370 else 2 * j + 1 + 515),
+        (if Nat.ble 30 (2 * j) && Nat.ble (2 * j) 54 then 2 * j + 660
+         else if Nat.ble 175 (2 * j) && Nat.ble (2 * j) 199 then 2 * j + 370 else 2 * j + 515),
+        (if Nat.ble 30 (2 * j + 1) && Nat.ble (2 * j + 1) 54 then 2 * j + 1 + 660
+         else if Nat.ble 175 (2 * j + 1) && Nat.ble (2 * j + 1) 199 then 2 * j + 1 + 370 else 2 * j + 1 + 515),
         1535, 1537, 1030, 1032, 515, 516].map base) = rawSpecial j := fun j hj => by
     unfold rawSpecial piExtSpecial
     simp only [List.map_cons]
@@ -27924,22 +27886,22 @@ private theorem rawPk132_tailOK (d : Bool) (k : Nat) (hk1 : 1 ≤ k) (hk2 : k �
         show (1030 : Nat) = Placement5.H 0 from rfl, show (1032 : Nat) = Placement5.H 1 from rfl]
   have hrawPi_eq : ∀ j < 102, ∀ (w : Wire),
       (let h0 := Placement5.H (2 * j); let h1 := Placement5.H (2 * j + 1)
-       let w0 := if Nat.ble 30 (2 * j) && Nat.ble (2 * j) 53 then 2 * j + 660
-                 else if Nat.ble 175 (2 * j) && Nat.ble (2 * j) 198 then 2 * j + 370 else 2 * j + 515
-       let w1 := if Nat.ble 30 (2 * j + 1) && Nat.ble (2 * j + 1) 53 then 2 * j + 1 + 660
-                 else if Nat.ble 175 (2 * j + 1) && Nat.ble (2 * j + 1) 198 then 2 * j + 1 + 370 else 2 * j + 1 + 515
+       let w0 := if Nat.ble 30 (2 * j) && Nat.ble (2 * j) 54 then 2 * j + 660
+                 else if Nat.ble 175 (2 * j) && Nat.ble (2 * j) 199 then 2 * j + 370 else 2 * j + 515
+       let w1 := if Nat.ble 30 (2 * j + 1) && Nat.ble (2 * j + 1) 54 then 2 * j + 1 + 660
+                 else if Nat.ble 175 (2 * j + 1) && Nat.ble (2 * j + 1) 199 then 2 * j + 1 + 370 else 2 * j + 1 + 515
        let Wj := Placement5.W (2 * j + 1)
-       let w1j := if Nat.ble 15 j && Nat.ble j 26 then 516 else w1
+       let w1j := if Nat.ble 15 j && Nat.ble j 27 then 516 else w1
        let q0 := StairPlaceFast.swB Wj w1j (w - 16)
-       let u1 := if (Nat.ble 15 j && Nat.ble j 26) = true then
+       let u1 := if (Nat.ble 15 j && Nat.ble j 27) = true then
                    StairPlaceFast.swB 1032 1537 (StairPlaceFast.swB 1030 1535
                      (StairPlaceFast.swB 516 1032 (StairPlaceFast.swB 515 1030
                        (StairPlaceFast.swB h1 1032 (StairPlaceFast.swB h0 1030 q0)))))
                  else
                    StairPlaceFast.swB h1 1537 (StairPlaceFast.swB h0 1535
                      (StairPlaceFast.swB w1 h1 (StairPlaceFast.swB w0 h0 q0)))
-       let p1 := if Nat.ble 545 u1 && Nat.ble u1 568 then Placement5.H (u1 - 370)
-                 else if Nat.ble 690 u1 && Nat.ble u1 713 then Placement5.H (u1 - 660)
+       let p1 := if Nat.ble 545 u1 && Nat.ble u1 569 then Placement5.H (u1 - 370)
+                 else if Nat.ble 690 u1 && Nat.ble u1 714 then Placement5.H (u1 - 660)
                  else StairField2V3Groups.pi0K u1
        cond (Nat.blt w 16) w (p1 + 16)) =
       shRawPiExtB j w := fun j hj w => by
@@ -27953,7 +27915,7 @@ private theorem rawPk132_tailOK (d : Bool) (k : Nat) (hk1 : 1 ≤ k) (hk2 : k �
           show (516 : Nat) = piExt24_0InvB (Placement5.H 1) from hinvH 1 (by decide),
           show (1535 : Nat) = Placement5.H 202 from rfl, show (1537 : Nat) = Placement5.H 203 from rfl,
           show (1030 : Nat) = Placement5.H 0 from rfl, show (1032 : Nat) = Placement5.H 1 from rfl]
-      by_cases hm : 15 ≤ j ∧ j ≤ 26
+      by_cases hm : 15 ≤ j ∧ j ≤ 27
       · rw [if_pos hm, if_pos (by simp only [Bool.and_eq_true, Nat.ble_eq]; exact hm)]
       · rw [if_neg hm, if_neg (by simp only [Bool.and_eq_true, Nat.ble_eq]; exact hm)]
   have hraw_sub : ∀ x ∈ wires (RouteA.Rolling1588.rawBasePacket d k),
@@ -28122,13 +28084,16 @@ private theorem rawPk132_tailOK (d : Bool) (k : Nat) (hk1 : 1 ≤ k) (hk2 : k �
     · rw [Equiv.swap_apply_of_ne_of_ne h760 hnsig]
       rcases ht.2 with (hr | h7) | hg
       · have hmem : (y : Nat) ∈ List.range' 736 40 ++ List.range' 777 4 ++
-            (List.range 12).flatMap (fun i => [1121 + 5 * i, 1123 + 5 * i]) := by
+            ((List.range 12).flatMap (fun i => [1121 + 5 * i, 1123 + 5 * i]) ++ [1181]) := by
           dsimp only [ex68B, Wire] at hr ⊢
           simp only [Bool.or_eq_true, Bool.and_eq_true, Bool.not_eq_true', Nat.ble_eq, Nat.beq_eq, beq_eq_false_iff_ne] at hr
           simp only [List.mem_append, List.mem_range'_1, List.mem_flatMap, List.mem_range, List.mem_cons, List.not_mem_nil, or_false]
           rcases hr with ⟨⟨h1, h2⟩, h3⟩ | ⟨⟨h1, h2⟩, h3⟩
           · omega
-          · right; refine ⟨((y : Nat) - 1121) / 5, by omega, by omega⟩
+          · right
+            rcases Nat.eq_or_lt_of_le h2 with h1181 | hlt
+            · exact Or.inr h1181
+            · exact Or.inl ⟨((y : Nat) - 1121) / 5, by omega, by omega⟩
         exact absurd (List.contains_iff_mem.mp (List.all_eq_true.mp h132_ok.2.2.2.1 y hmem)) hrole
       · exact absurd h7 h760
       · exact outerGood_caller hg
@@ -28142,7 +28107,7 @@ private theorem scheduledRowGroups1518_tailOK :
           TailOK (rowGroupExt24 d 87 true 83 1) ∧ TailOK (rowGroupExt24 d 87 true 84 1) ∧
           TailOK (rowGroupExt24 d 62 false 85 5) ∧ TailOK (rowGroupExt24 d 47 false 90 3) ∧
           TailOK (rowGroupExt24 d 32 false 93 3) ∧ TailOK (rowGroupExt24 d 22 false 96 2) ∧
-          TailOK (rowGroupExt24 d 12 false 98 2) ∧ TailOK (hostedGroupExt24 [] d 68 100 2)) := by
+          TailOK (rowGroupExt24 d 12 false 98 2) ∧ TailOK (hostedGroupExt24 [] d 69 100 2)) := by
   -- Factored O(1)-bitmask check across all 8 row host schedules:
   -- `half760Env` checked ONCE per row via `shPi0B_A` + `piExtSpecial j ++ g j ++ s j` per packet!
   let rows : List (Nat × Bool × Nat × Nat) :=
@@ -28164,7 +28129,7 @@ private theorem scheduledRowGroups1518_tailOK :
   have hmk : ∀ (d : Bool) (B : Nat) (arch : Bool) (first count : Nat)
       (r : Nat × Bool × Nat × Nat), r ∈ rows → r.1 = B → r.2.1 = arch →
       r.2.2.1 ≤ first → first + count ≤ r.2.2.1 + r.2.2.2 →
-      (depth1518 B arch = 0 ∨ (6 ≤ depth1518 B arch ∧ depth1518 B arch ≤ 68)) → first + count ≤ 102 →
+      (depth1518 B arch = 0 ∨ (6 ≤ depth1518 B arch ∧ depth1518 B arch ≤ 69)) → first + count ≤ 102 →
       TailOK (rowGroupExt24 d B arch first count) := by
     intro d B arch first count r hr hB hA hlo hhi hd hfc
     subst hB; subst hA
@@ -28195,8 +28160,8 @@ private theorem scheduledRowGroups1518_tailOK :
         rw [shPiExtB_eq_pi0_of_not_special j w hnot_sp] at hwx
         have hno := List.all_eq_true.mp h.1.2 w hwe
         rw [hwx, hbit_x] at hno; exact Bool.false_ne_true hno
-  have htail100 : ∀ d, TailOK (hostedGroupExt24 [] d 68 100 2) := fun d =>
-    hostedGroupExt24_tailOK [] d 68 100 2 (Or.inr (by decide)) (by decide) (by decide) (by decide) (by decide)
+  have htail100 : ∀ d, TailOK (hostedGroupExt24 [] d 69 100 2) := fun d =>
+    hostedGroupExt24_tailOK [] d 69 100 2 (Or.inr (by decide)) (by decide) (by decide) (by decide) (by decide)
       (by intro _ h; cases h) (by intro _ _ _ _ h; cases h)
   exact fun d =>
     ⟨hmk d 102 false 76 1 (102, false, 76, 6) (by decide) rfl rfl (by decide) (by decide) (by decide) (by decide),
@@ -28465,7 +28430,7 @@ private theorem cutRows380_410_walk_tailOK :
       W4_ShadowCodec.reg layout410Aligned.D 102 ++
       W4_ShadowCodec.reg layout410Aligned.C 60).all (fun u => outerGoodMask.testBit u) = true := by decide +kernel
   have hcg : StairSiteAvoidance.allSites (fun u => outerGoodMask.testBit u)
-      (W4_ShadowCodec.constGeToggle layout380Aligned 132 73 flagF380 flagU380 ++
+      (W4_ShadowCodecBridge.constGeUncond layout380Aligned 132 73 flagU380 ++
        W4_ShadowCodecBridge.constGeUncond layout410Aligned 102 58 flagU410) = true := by decide +kernel
   have hr132 : StairSiteAvoidance.allSites (fun u => outerGoodMask.testBit u) (relocate132 ++ unrelocate132) = true := by decide +kernel
   have hr102 : StairSiteAvoidance.allSites (fun u => outerGoodMask.testBit u) (relocate102 ++ unrelocate102) = true := by decide +kernel
@@ -28477,13 +28442,13 @@ private theorem cutRows380_410_walk_tailOK :
     fun hsub hQ q hq => hQ q (hsub q hq)
   have hw380 := W4_Q1518_Walk380.shadowPack_wires_in_sites layout380Aligned 132 73 letter380F flagF380 flagU380 flagN380 (by decide)
   have hw410 := W4_Q1518_Walk380.shadowPack_wires_in_sites layout410Aligned 102 58 letter410F flagF410 flagU410 flagN410 (by decide)
-  have hsh380P : TailOK (shadowPackPreG0 layout380Aligned 132 73 flagU380 flagN380) := fun q hq =>
-    outerGood_caller (List.all_eq_true.mp hs380 q (hw380.1 q (by
-      unfold shadowPackPreG0 at hq; unfold W4_ShadowCodec.shadowPackPre
-      simp only [wires_append, Finset.mem_union] at hq ⊢; rcases hq with h | h <;> simp only [h, true_or, or_true])))
-  have hsh380U : TailOK (W4_ShadowCodecBridge.shadowUnpackPostG0 layout380Aligned 132 73 flagU380 flagN380) := fun q hq =>
-    outerGood_caller (List.all_eq_true.mp hs380 q (hw380.2.1 q (by
-      unfold W4_ShadowCodecBridge.shadowUnpackPostG0 at hq; unfold W4_ShadowCodec.shadowUnpackPost
+  have hsh380P : TailOK (shadowPack0bPreG0 layout380Aligned 132 73 flagF380 flagU380 flagN380) := fun q hq =>
+    outerGood_caller (List.all_eq_true.mp hs380 q (hw380.2.2.1 q (by
+      unfold shadowPack0bPreG0 at hq; unfold W4_ShadowCodecBridge.shadowPack0bPre
+      simp only [wires_append, Finset.mem_union] at hq ⊢; rcases hq with (h | h) | h <;> simp only [h, true_or, or_true])))
+  have hsh380U : TailOK (W4_ShadowCodecBridge.shadowUnpack0bPostG0 layout380Aligned 132 73 flagF380 flagU380 flagN380) := fun q hq =>
+    outerGood_caller (List.all_eq_true.mp hs380 q (hw380.2.2.2 q (by
+      unfold W4_ShadowCodecBridge.shadowUnpack0bPostG0 at hq; unfold W4_ShadowCodecBridge.shadowUnpack0bPost
       simp only [wires_append, Finset.mem_union] at hq ⊢; exact Or.inl hq)))
   have hsh410P : TailOK (shadowPack0bPreG0 layout410Aligned 102 58 flagF410 flagU410 flagN410) := fun q hq =>
     outerGood_caller (List.all_eq_true.mp hs410 q (hw410.2.2.1 q (by
@@ -28509,7 +28474,7 @@ private theorem cutRows380_410_walk_tailOK :
   have hr132T := hOK_as hr132
   have hr102T := hOK_as hr102
   have hmvT := hOK_as hmv
-  have hcg380 : TailOK (W4_ShadowCodec.constGeToggle layout380Aligned 132 73 flagF380 flagU380) :=
+  have hcg380 : TailOK (W4_ShadowCodecBridge.constGeUncond layout380Aligned 132 73 flagU380) :=
     hOK_sub (fun q hq => by rw [wires_append, Finset.mem_union]; exact Or.inl hq) hcgT
   have hcg410 : TailOK (W4_ShadowCodecBridge.constGeUncond layout410Aligned 102 58 flagU410) :=
     hOK_sub (fun q hq => by rw [wires_append, Finset.mem_union]; exact Or.inr hq) hcgT
@@ -28729,7 +28694,7 @@ private theorem firstPacketQ1518_ok (d : Bool) :
     have hsw : ∀ (a b n : Nat), Equiv.swap a b n = StairPlaceFast.swB a b n := swap_eq_swB
     have hi0 : piExt24_0InvB (Placement5.H 0) = Placement5.W 0 := by decide +kernel
     have hi1 : piExt24_0InvB (Placement5.H 1) = Placement5.W 1 := by decide +kernel
-    simp only [piExt24B, show ¬(15 ≤ (0 : Nat) ∧ (0 : Nat) ≤ 26) by decide, if_false, piExt24AB,
+    simp only [piExt24B, show ¬(15 ≤ (0 : Nat) ∧ (0 : Nat) ≤ 27) by decide, if_false, piExt24AB,
       Nat.mul_zero, Nat.zero_add, hi0, hi1, piExt24_0B, Placement5.pi, Equiv.trans_apply, hsw,
       StairField2V3Groups.pi0K_eq]
   have hsh_rel : ∀ v : Wire, shifted (piExt24 0) v = shSw24B (shifted (Placement5.pi 0) v) := by
@@ -29086,7 +29051,7 @@ private theorem sound_walkTrue380 :
     decide +kernel
   have hbatch5_small :
       StairSiteAvoidance.allSites (fun q => inDomB (StairPlaceFast.phaseHostB (StairPlaceFast.fieldPlaceB q)))
-        (W4_ShadowCodec.constGeToggle layout380Aligned 132 73 flagF380 flagU380 ++ relocate132 ++ unrelocate132) = true := by
+        (W4_ShadowCodecBridge.constGeUncond layout380Aligned 132 73 flagU380 ++ relocate132 ++ unrelocate132) = true := by
     decide +kernel
   -- ZERO `decide +kernel` below this line!
   let phaseRelabelB : Wire → Wire := fun q => StairPlaceFast.phaseHostB (StairPlaceFast.fieldPlaceB q)
@@ -29173,9 +29138,9 @@ private theorem sound_walkTrue380 :
     · rw [hbm_eqB] at h0
       exact inDomB_sound (StairSiteAvoidance.allSites_sound hbatch4 q (by rw [wires_append, Finset.mem_union]; exact Or.inl h0))
     · rw [renameProgram_support] at h1; obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp h1
-      rw [hpr_eqB]; exact inDomB_sound (List.all_eq_true.mp hs380_ph u (hw380.1 u (by
-        unfold shadowPackPreG0 at hu; unfold W4_ShadowCodec.shadowPackPre
-        simp only [wires_append, Finset.mem_union] at hu ⊢; rcases hu with h | h <;> simp only [h, true_or, or_true])))
+      rw [hpr_eqB]; exact inDomB_sound (List.all_eq_true.mp hs380_ph u (hw380.2.2.1 u (by
+        unfold shadowPack0bPreG0 at hu; unfold W4_ShadowCodecBridge.shadowPack0bPre
+        simp only [wires_append, Finset.mem_union] at hu ⊢; rcases hu with (h | h) | h <;> simp only [h, true_or, or_true])))
     · rw [renameProgram_support] at h2; obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp h2
       rw [hpr_eqB]; exact inDomB_sound (List.all_eq_true.mp hbatch3 u
         (List.mem_toFinset.mp (packDec_wires_sub _ 132 (by decide) sites380_410_425_nodup_and_good.2.1 hu)))
@@ -29196,8 +29161,8 @@ private theorem sound_walkTrue380 :
       rw [hpr_eqB]; exact inDomB_sound (List.all_eq_true.mp hbatch3 u
         (List.mem_toFinset.mp (unpackDecOpt_wires_sub _ 132 (by decide) hu)))
     · rw [renameProgram_support] at h4; obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp h4
-      rw [hpr_eqB]; exact inDomB_sound (List.all_eq_true.mp hs380_ph u (hw380.2.1 u (by
-        unfold W4_ShadowCodecBridge.shadowUnpackPostG0 at hu; unfold W4_ShadowCodec.shadowUnpackPost
+      rw [hpr_eqB]; exact inDomB_sound (List.all_eq_true.mp hs380_ph u (hw380.2.2.2 u (by
+        unfold W4_ShadowCodecBridge.shadowUnpack0bPostG0 at hu; unfold W4_ShadowCodecBridge.shadowUnpack0bPost
         simp only [wires_append, Finset.mem_union] at hu ⊢; exact Or.inl hu)))
     · rw [hbr_eqB] at h0
       exact inDomB_sound (StairSiteAvoidance.allSites_sound hbatch4 q (by rw [wires_append, Finset.mem_union]; exact Or.inr h0))
@@ -29540,7 +29505,7 @@ private theorem fieldHostedQ1518_physical :
   have hhigh : ∀ B N s e start len,
       GatePhysical (StairSchedule.forwardSegment checkpointPrimitives B N s e) →
       GatePhysical (StairSchedule.reverseSegment checkpointPrimitives B N s e) →
-      depth1518 N false ≤ 68 → start + len ≤ 102 → start + len - 1 ≤ 99 →
+      depth1518 N false ≤ 69 → start + len ≤ 102 → start + len - 1 ≤ 99 →
       GatePhysical (cutRowHighDiv B N s e start len) ∧ GatePhysical (cutRowHighMul B N s e start len) := by
     intro B N s e start len hF hR hd hfc hpay
     have hS := signLoan1518_tailOK_phys (start + len - 1) hpay
@@ -29591,14 +29556,14 @@ private theorem fieldHostedQ1518_physical :
     exact ⟨⟨⟨⟨⟨⟨⟨⟨hg75 true, hcut380D⟩, hcut410D⟩, hcut425D⟩, h62.1⟩, h47.1⟩, h32.1⟩, h22.1⟩, hlastF⟩
   have hsufD : GatePhysical entryTailSuffixQ1518 := by
     unfold entryTailSuffixQ1518; simp only [gatePhysical_append]
-    exact ⟨⟨hostedGroupExt24_physical [] true 68 100 2 (by decide) (by decide),
+    exact ⟨⟨hostedGroupExt24_physical [] true 69 100 2 (by decide) (by decide),
       gatePhysical_rename _ (OB5.sig_injective 511 (by decide)) _ endPacket760DivOddLoanExt24_physical⟩,
       StairPhysicalV3.sound_copyN.physical⟩
   have hpreM : GatePhysical exitHeadPrefixQ1518 := by
     unfold exitHeadPrefixQ1518; simp only [gatePhysical_append]
     exact ⟨⟨StairPhysicalV3.sound_copyN.physical,
       gatePhysical_rename _ (OB5.sig_injective 511 (by decide)) _ endPacket760OddLoanExt24_physical⟩,
-      hostedGroupExt24_physical [] false 68 100 2 (by decide) (by decide)⟩
+      hostedGroupExt24_physical [] false 69 100 2 (by decide) (by decide)⟩
   have hsufM : GatePhysical exitHeadSuffixQ1518 := by
     unfold exitHeadSuffixQ1518; simp only [gatePhysical_append]
     exact ⟨⟨⟨⟨⟨⟨⟨⟨hlastR, h22.2⟩, h32.2⟩, h47.2⟩, h62.2⟩, hcut425M⟩, hcut410M⟩, hcut380M⟩, hg75 false⟩
@@ -29704,7 +29669,7 @@ attribute [local irreducible] run measurementCount wires renameProgram toffoliCo
 /-! ## 1. `mixedFalse425Ext24F/R` & `walkFalse425Ext24F/R` Exact Equivalence -/
 
 /-- `WindowWalkCosts.firstPackHead` avoids `base (Placement5.H k)` for all `k < 54` (`1046..1178 < 1200`). -/
-private theorem firstPackHead_avoids_H54 (k : Nat) (hk : k < 54) :
+private theorem firstPackHead_avoids_H54 (k : Nat) (hk : k < 55) :
     base (Placement5.H k) ∉ wires WindowWalkCosts.firstPackHead := by
   have hori : StairWireCheck.allSites (fun q =>
       Nat.blt (StairV3Primitives.xRelabel q) 1044 || Nat.ble 1200 (StairV3Primitives.xRelabel q))
@@ -29749,12 +29714,12 @@ theorem stock425_holes24_zero (d : Bool) (x : Nat) (good : WideReference.Bounds 
     rcases hB with h | h
     · exact Or.inl ((omit24PreWalkB_iff q).mp h)
     · exact Or.inr ((sh7Past22B_iff q).mp h)
-  have hhi : (q : Nat) ≤ 1178 := by
+  have hhi : (q : Nat) ≤ 1181 := by
     rcases hmem with h | h
     · exact (omit24PreWalk_bounds h).2
     · exact Nat.le_trans (sh7Past22_bounds h).2 nat1103_le_1178
   obtain ⟨hfix425, hfix424⟩ := sig424_425_fixed q hhi
-  obtain ⟨k, hk, hqk⟩ : ∃ k, k < 54 ∧ base (Placement5.H k) = q := by
+  obtain ⟨k, hk, hqk⟩ : ∃ k, k < 55 ∧ base (Placement5.H k) = q := by
     rcases hmem with h | h
     · exact holeIndex_omit24 h
     · exact holeIndex_past22 h
@@ -30420,9 +30385,9 @@ private theorem seg62_bridge_chk :
     (rowOmit24 ++ W4_Q1518_Roles.rowTargets24 62 ++ W4_Q1518_Roles.rowTargets24 87).all (fun w =>
         let a := rowSwap24B 62 (swapPermB revPairs w)
         let b := rowSwap24B 87 w
-        a == b || (((rowOmit24.drop 12) ++ W4_Q1518_Roles.rowTargets24 62 ++
+        a == b || (((rowOmit24.drop 13) ++ W4_Q1518_Roles.rowTargets24 62 ++
           W4_Q1518_Roles.rowTargets24 87).contains a &&
-          ((rowOmit24.drop 12) ++ W4_Q1518_Roles.rowTargets24 62 ++
+          ((rowOmit24.drop 13) ++ W4_Q1518_Roles.rowTargets24 62 ++
             W4_Q1518_Roles.rowTargets24 87).contains b)) = true := by
   decide +kernel
 
@@ -44805,7 +44770,7 @@ def mixedFalse450Ext24F_h31 : Program :=
   (Shadow20.MergeCut.interiorPrefixF false ++
     edgesPreMid.flatMap (fun e => e.newF ++ Shadow20.MergeCut.interiorBodyF false e.right)).flatten ++
   rebindShadow7Mid24 (midSpan24RawF false) ++
-  ([Shadow7.routed ⟨6, by decide⟩ 1 14] ++
+  ([Shadow7.routed ⟨7, by decide⟩ 1 14] ++
     edgesPostMid24To425.flatMap (fun e => e.newF ++ Shadow20.MergeCut.interiorBodyF false e.right) ++
     Shadow20.MergeCut_h31.forwardSuffix450P_h31).flatten
 
@@ -44815,7 +44780,7 @@ def mixedFalse450Ext24R_h31 : Program :=
      Shadow15End.archiveRestoreP15E ⟨2, by decide⟩ false,
      Shadow20.MixedWindow.unpackW false 410 400] ++
     edgesPost67To425.reverse.flatMap (fun e => e.newR ++ Shadow20.MergeCut.interiorBodyR false e.left) ++
-    edge67.newR ++ [StairPacket.TickCut.Hosted.unroutedHigh ⟨6, by decide⟩ 1 14]).flatten ++
+    edge7w.newR ++ [StairPacket.TickCut.Hosted.unroutedHigh ⟨7, by decide⟩ 1 14]).flatten ++
   rebindShadow7Mid24 (midSpan24RawR_exact false) ++
   (Shadow20.MergeCut.interiorBodyR false (.short 1) ++
     edgesPreMid.reverse.flatMap (fun e => e.newR ++ Shadow20.MergeCut.interiorBodyR false e.left) ++
@@ -45232,9 +45197,9 @@ def high102Program (L : StairCodec.Layout) : Program :=
 
 def unpack380BodyG0_S : Program :=
   unrelocate132 ++
-  W4_ShadowCodec.constGeToggle layout380Aligned 132 73 flagF380 flagU380 ++
+  W4_ShadowCodecBridge.constGeUncond layout380Aligned 132 73 flagU380 ++
   unpackDecOptWithHigh codecLayout380 132 (high132Program codecLayout380) ++
-  W4_ShadowCodecBridge.shadowUnpackPostG0 layout380Aligned 132 73 flagU380 flagN380
+  W4_ShadowCodecBridge.shadowUnpack0bPostG0 layout380Aligned 132 73 flagF380 flagU380 flagN380
 
 def unpack410BodyG0_S : Program :=
   unrelocate102 ++
@@ -45298,11 +45263,12 @@ def interiorPrefixF_S (d : Bool) : List Program :=
 
 def midSpan24RawF_S (d : Bool) : Program :=
   (edgesMidCore24.flatMap (fun e => edgeNewF_S e ++ Shadow20.MergeCut.interiorBodyF d e.right) ++
-    edgeNewF_S edge56 ++
-    [Shadow20.MixedWindow.packW d 135 125, Shadow7.archiveLoadP ⟨5, by decide⟩ d]).flatten
+    edgeNewF_S edge67 ++
+    [Shadow20.MixedWindow.packW d 150 140, Shadow7.archiveLoadP ⟨6, by decide⟩ d]).flatten
 
 def midSpan24RawR_exact_S (d : Bool) : Program :=
-  ([Shadow7.archiveRestoreP ⟨5, by decide⟩ d, Shadow20.MixedWindow.unpackW d 135 125] ++
+  ([Shadow7.archiveRestoreP ⟨6, by decide⟩ d, Shadow20.MixedWindow.unpackW d 150 140] ++
+    edgeNewR_S edge67 ++ Shadow20.MergeCut.interiorBodyR d (.short 6) ++
     edgeNewR_S edge56 ++ Shadow20.MergeCut.interiorBodyR d (.short 5) ++
     edgeNewR_S ⟨.short 4, .short 5, 195, 7⟩ ++
     Shadow20.MergeCut.interiorBodyR d (.short 4) ++
@@ -45371,7 +45337,7 @@ def mixedTrue380F_S : Program :=
   (interiorPrefixF_S true ++
     edgesPreMid.flatMap (fun e => edgeNewF_S e ++ Shadow20.MergeCut.interiorBodyF true e.right)).flatten ++
   rebindShadow7Mid24 (midSpan24RawF_S true) ++
-  ([Shadow7.routed ⟨6, by decide⟩ 1 14] ++
+  ([Shadow7.routed ⟨7, by decide⟩ 1 14] ++
     edgesPostMid24To380.flatMap (fun e => edgeNewF_S e ++ Shadow20.MergeCut.interiorBodyF true e.right) ++
     [leave15EC_e0_cut7_S,
      ParkEndpoint380.parkP380, lowOrientCutWalk380_66, parkFlags380Walk,
@@ -45383,7 +45349,7 @@ def mixedTrue380R_S : Program :=
     unleave15EC_e0_cut7_S] ++
     Shadow20.MergeCut.interiorBodyR true (.end15 0) ++
     edgesPost67To380.reverse.flatMap (fun e => edgeNewR_S e ++ Shadow20.MergeCut.interiorBodyR true e.left) ++
-    edgeNewR_S edge67 ++ [StairPacket.TickCut.Hosted.unroutedHigh ⟨6, by decide⟩ 1 14]).flatten ++
+    edgeNewR_S edge7w ++ [StairPacket.TickCut.Hosted.unroutedHigh ⟨7, by decide⟩ 1 14]).flatten ++
   rebindShadow7Mid24 (midSpan24RawR_exact_S true) ++
   (Shadow20.MergeCut.interiorBodyR true (.short 1) ++
     edgesPreMid.reverse.flatMap (fun e => edgeNewR_S e ++ Shadow20.MergeCut.interiorBodyR true e.left) ++
@@ -45393,7 +45359,7 @@ def mixedFalse450Ext24F_S : Program :=
   (interiorPrefixF_S false ++
     edgesPreMid.flatMap (fun e => edgeNewF_S e ++ Shadow20.MergeCut.interiorBodyF false e.right)).flatten ++
   rebindShadow7Mid24 (midSpan24RawF_S false) ++
-  ([Shadow7.routed ⟨6, by decide⟩ 1 14] ++
+  ([Shadow7.routed ⟨7, by decide⟩ 1 14] ++
     edgesPostMid24To425.flatMap (fun e => edgeNewF_S e ++ Shadow20.MergeCut.interiorBodyF false e.right) ++
     forwardSuffix450P_S).flatten
 
@@ -45403,7 +45369,7 @@ def mixedFalse450Ext24R_S : Program :=
      Shadow15End.archiveRestoreP15E ⟨2, by decide⟩ false,
      Shadow20.MixedWindow.unpackW false 410 400] ++
     edgesPost67To425.reverse.flatMap (fun e => edgeNewR_S e ++ Shadow20.MergeCut.interiorBodyR false e.left) ++
-    edgeNewR_S edge67 ++ [StairPacket.TickCut.Hosted.unroutedHigh ⟨6, by decide⟩ 1 14]).flatten ++
+    edgeNewR_S edge7w ++ [StairPacket.TickCut.Hosted.unroutedHigh ⟨7, by decide⟩ 1 14]).flatten ++
   rebindShadow7Mid24 (midSpan24RawR_exact_S false) ++
   (Shadow20.MergeCut.interiorBodyR false (.short 1) ++
     edgesPreMid.reverse.flatMap (fun e => edgeNewR_S e ++ Shadow20.MergeCut.interiorBodyR false e.left) ++
@@ -45684,10 +45650,10 @@ def setupOpen100 : Program :=
   WindowFieldParity.setup.set 805 (.CX 1565 FrontierEntry1591Field.host)
 
 def tail100Div_PC : Program :=
-  hostedPacket24NoDp [] 68 100 ++ hostedGroupExt24 [] true 68 101 1
+  hostedPacket24NoDp [] 69 100 ++ hostedGroupExt24 [] true 69 101 1
 
 def tail100Mul_PC : Program :=
-  hostedGroupExt24 [] false 68 101 1 ++ hostedPacket24NoEp [] 68 100
+  hostedGroupExt24 [] false 69 101 1 ++ hostedPacket24NoEp [] 69 100
 
 /-! ## 6. Complete Stacked Assembly (`entryQ1518_450_Stack`) -/
 
