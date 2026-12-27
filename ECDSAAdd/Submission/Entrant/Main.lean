@@ -119560,57 +119560,6 @@ theorem contractsSweepConstGe_raw (H : DivMainHooks) (hDX_Z : DXStockSpec_Z) (hS
   div_mul_counts := div_mul_counts_Z
   semantic := semanticSweepConstGe_raw H hDX_Z hSeg450_Z hUnl hE45R sqP hSq
 
-section Arch450Cut
-set_option linter.unusedVariables false
-private def bkpZ (P : Program) : Program := kernelPlace (StairSchedule.fieldRename (renameProgram Prefix1590.borrow P))
-
-def trkArch450_min (w : Wire) : Bool :=
-  w == 492 || w == 1043 || w == 1053 || w == 1058 || w == 1063 || w == 1203 || w == 1288 || w == 1293
-
-private def div450Mid_S : Program :=
-  (edge45P_newF_S ++ (TailB3_h31.coreL450FY_h31.drop 7).take 2).flatten ++ leaveXE5_S
-
-private def div450Mid_comp : Program :=
-  renameProgram (rowSwap24B 87) (renameProgram TailB2.phiSeg87' div450Mid_S)
-
-private def cs_Arch450 : List (Nat × Sym6Opt.SymEnv × Nat × Nat × Nat × Nat) :=
-  [(500, [(492, ⟨[8], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[4], (.node (.leaf true) (.leaf false))⟩), (1203, ⟨[7], (.node (.leaf false) (.leaf true))⟩), (1043, ⟨[12], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[], (.leaf false)⟩), (1293, ⟨[], (.leaf false)⟩)], 13, 0, 0, 0),
-   (500, [(492, ⟨[8], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[4], (.node (.leaf true) (.leaf false))⟩), (1203, ⟨[7], (.node (.leaf false) (.leaf true))⟩), (1043, ⟨[13], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[], (.leaf false)⟩), (1293, ⟨[], (.leaf false)⟩)], 14, 0, 0, 0),
-   (500, [(492, ⟨[8], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[4], (.node (.leaf true) (.leaf false))⟩), (1203, ⟨[7], (.node (.leaf false) (.leaf true))⟩), (1043, ⟨[13], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[], (.leaf false)⟩), (1293, ⟨[], (.leaf false)⟩)], 14, 0, 0, 0),
-   (500, [(492, ⟨[8], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[4], (.node (.leaf true) (.leaf false))⟩), (1203, ⟨[7], (.node (.leaf false) (.leaf true))⟩), (1043, ⟨[13], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[], (.leaf false)⟩), (1293, ⟨[], (.leaf false)⟩)], 14, 0, 0, 0),
-   (500, [(492, ⟨[8], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[4], (.node (.leaf true) (.leaf false))⟩), (1203, ⟨[7], (.node (.leaf false) (.leaf true))⟩), (1043, ⟨[15], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[], (.leaf false)⟩), (1293, ⟨[], (.leaf false)⟩)], 16, 0, 0, 0),
-   (500, [(492, ⟨[16], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[4], (.node (.leaf true) (.leaf false))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[15], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[], (.leaf false)⟩), (1293, ⟨[], (.leaf false)⟩)], 18, 0, 0, 0),
-   (500, [(492, ⟨[22], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[], (.leaf false)⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 35, 0, 0, 0),
-   (500, [(492, ⟨[52], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[54], (.node (.leaf false) (.leaf true))⟩), (1063, ⟨[55], (.node (.leaf false) (.leaf true))⟩), (1053, ⟨[53], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 56, 0, 0, 0),
-   (500, [(492, ⟨[52], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[54], (.node (.leaf false) (.leaf true))⟩), (1063, ⟨[67], (.node (.leaf false) (.leaf true))⟩), (1053, ⟨[53], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[68], (.node (.leaf false) (.leaf true))⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 69, 0, 0, 0),
-   (500, [(492, ⟨[52], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[71], (.node (.leaf false) (.leaf true))⟩), (1063, ⟨[70], (.node (.leaf false) (.leaf true))⟩), (1053, ⟨[53], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[69], (.node (.leaf false) (.leaf true))⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 72, 0, 0, 0),
-   (500, [(492, ⟨[77], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[79], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 80, 0, 0, 0),
-   (500, [(492, ⟨[95], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[], (.leaf false)⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 96, 0, 0, 0),
-   (500, [(492, ⟨[97], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[], (.leaf false)⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 114, 0, 0, 0),
-   (500, [(492, ⟨[117], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[127], (.node (.leaf false) (.leaf true))⟩), (1063, ⟨[129], (.node (.leaf false) (.leaf true))⟩), (1053, ⟨[123], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 134, 0, 0, 0),
-   (500, [(492, ⟨[137], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[147], (.node (.leaf false) (.leaf true))⟩), (1063, ⟨[149], (.node (.leaf false) (.leaf true))⟩), (1053, ⟨[143], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[151], (.node (.leaf false) (.leaf true))⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 152, 0, 0, 0),
-   (500, [(492, ⟨[155], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[165], (.node (.leaf false) (.leaf true))⟩), (1063, ⟨[167], (.node (.leaf false) (.leaf true))⟩), (1053, ⟨[161], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 168, 0, 0, 0),
-   (500, [(492, ⟨[174], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[], (.leaf false)⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 175, 0, 0, 0),
-   (500, [(492, ⟨[192], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[], (.leaf false)⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 193, 0, 0, 0),
-   (500, [(492, ⟨[194], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[], (.leaf false)⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 211, 0, 0, 0),
-   (500, [(492, ⟨[214], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[224], (.node (.leaf false) (.leaf true))⟩), (1063, ⟨[226], (.node (.leaf false) (.leaf true))⟩), (1053, ⟨[220], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 231, 0, 0, 0),
-   (500, [(492, ⟨[234], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[244], (.node (.leaf false) (.leaf true))⟩), (1063, ⟨[246], (.node (.leaf false) (.leaf true))⟩), (1053, ⟨[240], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[250], (.node (.leaf false) (.leaf true))⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 251, 0, 0, 0),
-   (500, [(492, ⟨[251], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[259], (.node (.leaf true) (.leaf false))⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[256], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[260], (.node (.leaf false) (.leaf true))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 261, 1, 0, 0),
-   (500, [(492, ⟨[251], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[259], (.node (.leaf true) (.leaf false))⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[256], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[260], (.node (.leaf false) (.leaf true))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 261, 1, 0, 0),
-   (500, [(492, ⟨[251], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[259], (.node (.leaf true) (.leaf false))⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[256], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[260], (.node (.leaf false) (.leaf true))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 261, 1, 0, 0),
-   (500, [(492, ⟨[251], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[259], (.node (.leaf true) (.leaf false))⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[256], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[260], (.node (.leaf false) (.leaf true))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 261, 1, 0, 0),
-   (500, [(492, ⟨[251], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[262], (.node (.leaf true) (.leaf false))⟩), (1063, ⟨[263], (.node (.leaf false) (.leaf true))⟩), (1053, ⟨[256], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[261], (.node (.leaf false) (.leaf true))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 264, 1, 0, 0)]
-
-private def fin_Arch450 : Sym6Opt.SymEnv × Nat × Nat × Nat × Nat :=
-  ([(492, ⟨[251], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[267], (.node (.leaf false) (.leaf true))⟩), (1063, ⟨[268], (.node (.leaf false) (.leaf true))⟩), (1053, ⟨[266], (.node (.leaf true) (.leaf false))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[270], (.node (.leaf false) (.leaf true))⟩), (1293, ⟨[261], (.node (.leaf false) (.leaf true))⟩)], 271, 1, 0, 0)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
-private theorem okArch450_chain :
-    ECDSAAdd.Entrant.Sym6Opt.optChainOK trkArch450_min div450Mid_comp [] 0 0 0 0 cs_Arch450 fin_Arch450 = true := by
-  decide +kernel
-
-end Arch450Cut
 
 
 
@@ -119678,7 +119627,7 @@ open ECDSAAdd.Entrant.OptSquareCFull
 
 abbrev squareCFull := ECDSAAdd.Entrant.OptSquareCFull.squareCFull
 
-theorem sqCFull : N1CertV1aT4.SquareP squareCFull 5886 42510 660000 where
+theorem sqCFull : N1CertV1aT4.SquareP squareCFull 5897 42510 660000 where
   odd_ok k := squareCFull_oddNC k
   phys k := squareCFull_physical k
   piece_ok k := squareCFull_pieceOK k
@@ -129500,7 +129449,7 @@ theorem contractsUEC (sqP : Fp → Program) (hSq : ∀ k : Fp, SqOddContract.Squ
 def entryUECCFull : Challenge.Entry :=
   N1CertV1aT4.entryOfP divide_UEC multiply_UEC OptSquareCFullWire.squareCFull
 
-def boundsUECCFull : Challenge.Bounds := ⟨2018424, 1509772, 1518, 72000000⟩
+def boundsUECCFull : Challenge.Bounds := ⟨2018413, 1509772, 1518, 72000000⟩
 
 theorem certificateUECCFull : Challenge.Certificate entryUECCFull boundsUECCFull :=
   N1CertV1aT4.certificateP_of divide_UEC multiply_UEC

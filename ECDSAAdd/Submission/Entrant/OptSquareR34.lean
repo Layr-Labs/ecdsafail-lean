@@ -20458,7 +20458,7 @@ theorem coreCFull_mid_av : (buildToom4MidCntCFull 85).2.2 = 85 := by decide
 
 theorem coreCFull_tc_val :
     (OptSquareR34.toom4LeavesMakeR34Cnt 85).tc + (buildToom4MidCntCFull 85).2.1.tc +
-    (OptSquareR34.toom4LeavesClearR34Cnt 85).tc = 42110 := by decide
+    (OptSquareR34.toom4LeavesClearR34Cnt 85).tc = 42099 := by decide
 
 theorem coreCFull_mc_val :
     (OptSquareR34.toom4LeavesMakeR34Cnt 85).mc + (buildToom4MidCntCFull 85).2.1.mc +
@@ -20476,7 +20476,7 @@ attribute [local irreducible] toom4Out toom4M cleanPool1005 toom4LeavesMake
 theorem coreO24_CFull_static (V : Nat) :
     (∀ w ∈ wires (coreO24_CFull V), w ∈ toom4U) ∧
     GatePhysical (coreO24_CFull V) ∧
-    toffoliCount (coreO24_CFull V) = 42110 ∧
+    toffoliCount (coreO24_CFull V) = 42099 ∧
     measurementCount (coreO24_CFull V) = 41997 ∧
     Challenge.gateSlots (coreO24_CFull V) ≤ 645000 := by
   have hMkZ := W4_Toom4_Sem7a.toom4LeavesMake_spec toom4M cleanPool1005
@@ -20785,7 +20785,7 @@ theorem squareCFull_oddNC (k : Fp) : SqOddContract.SquareOddNC (squareCFull k) k
 
 attribute [local irreducible] coreO24_CFull routed0 in
 theorem squareCFull_counts (k : Fp) :
-    toffoliCount (squareCFull k) = 42619 ∧
+    toffoliCount (squareCFull k) = 42608 ∧
     measurementCount (squareCFull k) ≤ 42510 ∧
     Challenge.gateSlots (squareCFull k) ≤ 660000 := by
   obtain ⟨_, _, hT, hM, hS⟩ := coreO24_CFull_static (vOf k)
