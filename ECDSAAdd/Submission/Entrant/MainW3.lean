@@ -7230,8 +7230,8 @@ theorem programNC_cost (c : Cost) {cx cy : Fp} (hc : curve.toAffine.Nonsingular 
   omega
 
 /-- Toffoli, measurement and slot bounds of the NC caller: 502 Toffolis and 502 measurements fewer. -/
-theorem metricsNC (C : Point) : toffoliCount (programNC C) ≤ 2006179 ∧
-    measurementCount (programNC C) ≤ 1444610 ∧ gateSlots (programNC C) ≤ 67994118 := by
+theorem metricsNC (C : Point) : toffoliCount (programNC C) ≤ 2006091 ∧
+    measurementCount (programNC C) ≤ 1444522 ∧ gateSlots (programNC C) ≤ 67994118 := by
   have m := metricsOld C
   cases C with
   | zero =>

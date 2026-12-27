@@ -31596,10 +31596,10 @@ theorem archiveE5_dom : ∀ i : Fin 157, WindowCovered.domainW (rawPorts i) = tr
 attribute [local irreducible] ReducedWindowArchives.load0 ReducedWindowArchives.load1
   ReducedWindowArchives.restore0 ReducedWindowArchives.restore1 in
 theorem archiveE5_counts (d : Bool) :
-    toffoliCount (archiveLoadE5 d) = (if d then 39 else 40) ∧
-    measurementCount (archiveLoadE5 d) = (if d then 46 else 47) ∧
-    toffoliCount (archiveRestoreE5 d) = (if d then 49 else 46) ∧
-    measurementCount (archiveRestoreE5 d) = (if d then 42 else 39) := by
+    toffoliCount (archiveLoadE5 d) = (if d then 38 else 38) ∧
+    measurementCount (archiveLoadE5 d) = (if d then 45 else 45) ∧
+    toffoliCount (archiveRestoreE5 d) = (if d then 48 else 46) ∧
+    measurementCount (archiveRestoreE5 d) = (if d then 41 else 39) := by
   obtain ⟨l1, l2, _, l4, l5, _⟩ := moves_counts 440 (1600 + 6)
   obtain ⟨m1, m2, _, m4, m5, _⟩ := moves240_counts
   have r1 : ∀ (f : Wire → Wire) (p : Program), toffoliCount (renameProgram f p) = toffoliCount p :=
@@ -43047,8 +43047,8 @@ private theorem blockE5R_h31_def : blockE5R_h31 false =
      unpackW false 440 430, unroutedE5 0 1, enterInvE5] := rfl
 
 theorem e4block_h31_counts :
-    ((blockE4F_h31 false).map toffoliCount).sum = 1871 ∧
-    ((blockE4F_h31 false).map measurementCount).sum = 1013 ∧
+    ((blockE4F_h31 false).map toffoliCount).sum = 1869 ∧
+    ((blockE4F_h31 false).map measurementCount).sum = 1011 ∧
     ((blockE4R_h31 false).map toffoliCount).sum = 1873 ∧
     ((blockE4R_h31 false).map measurementCount).sum = 995 := by
   have ho := e4block_counts
@@ -43072,9 +43072,9 @@ theorem e4block_h31_counts :
 
 
 theorem mixed450_h31_counts :
-    toffoliCount forward450_h31 = 130085 ∧
+    toffoliCount forward450_h31 = 130037 ∧
     toffoliCount reverse450_h31 = 129858 ∧
-    measurementCount forward450_h31 = 66996 ∧
+    measurementCount forward450_h31 = 66948 ∧
     measurementCount reverse450_h31 = 66793 := by
   have h450 := mixed450_counts
   have he4o := e4block_counts
@@ -43132,8 +43132,8 @@ theorem mixed450_h31_counts :
       ((blockE5R_h31 false).map measurementCount).sum +
       ((blockE4R_h31 false).map measurementCount).sum + (sharedR.map measurementCount).sum := by
     rw [hR_new_eq, meas_flatten, split_sum, split_sum, split_sum]; ac_rfl
-  have hB5F : ((blockE5F false).map toffoliCount).sum = 6 + 90 + toffoliCount (packW false 440 430) + 40 + 810 + 195 ∧
-      ((blockE5F false).map measurementCount).sum = 2 + 45 + measurementCount (packW false 440 430) + 47 + 405 + 128 ∧
+  have hB5F : ((blockE5F false).map toffoliCount).sum = 6 + 90 + toffoliCount (packW false 440 430) + 38 + 810 + 195 ∧
+      ((blockE5F false).map measurementCount).sum = 2 + 45 + measurementCount (packW false 440 430) + 45 + 405 + 128 ∧
       ((blockE5R false).map toffoliCount).sum = 210 + 792 + 46 + toffoliCount (unpackW false 440 430) + 89 + 6 ∧
       ((blockE5R false).map measurementCount).sum = 113 + 414 + 39 + measurementCount (unpackW false 440 430) + 45 + 3 := by
     obtain ⟨a1, a2, _, a3, a4, _, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, _, a15, a16, _⟩ := e5o
@@ -43141,8 +43141,8 @@ theorem mixed450_h31_counts :
       by rw [blockE5F_old_def]; exact hsum6 _ _ _ _ _ _ _ _ _ _ _ _ a2 a6 aro.2.1 a8 a14,
       by rw [blockE5R_old_def]; exact hsum6r _ _ _ _ _ _ _ _ _ _ _ _ a15 a11 aro.2.2.1 a9 a3,
       by rw [blockE5R_old_def]; exact hsum6r _ _ _ _ _ _ _ _ _ _ _ _ a16 a12 aro.2.2.2 a10 a4⟩
-  have hB5N : ((blockE5F_h31 false).map toffoliCount).sum = 6 + 84 + toffoliCount (packW false 440 430) + 40 + 756 + 216 ∧
-      ((blockE5F_h31 false).map measurementCount).sum = 2 + 42 + measurementCount (packW false 440 430) + 47 + 378 + 137 ∧
+  have hB5N : ((blockE5F_h31 false).map toffoliCount).sum = 6 + 84 + toffoliCount (packW false 440 430) + 38 + 756 + 216 ∧
+      ((blockE5F_h31 false).map measurementCount).sum = 2 + 42 + measurementCount (packW false 440 430) + 45 + 378 + 137 ∧
       ((blockE5R_h31 false).map toffoliCount).sum = 228 + 738 + 46 + toffoliCount (unpackW false 440 430) + 83 + 6 ∧
       ((blockE5R_h31 false).map measurementCount).sum = 125 + 387 + 39 + measurementCount (unpackW false 440 430) + 42 + 3 := by
     obtain ⟨a1, a2, _, a3, a4, _, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, _, a15, a16, _⟩ := e5n
@@ -43298,9 +43298,9 @@ theorem mixedCut450_h31_run_eq :
    funext fun m => funext fun s => rev_mixed450_h31_cut.run_eq m s⟩
 
 theorem mixedCut450_h31_counts :
-    toffoliCount forward450Cut_h31 = 129985 ∧
+    toffoliCount forward450Cut_h31 = 129937 ∧
     toffoliCount reverse450Cut_h31 = 129758 ∧
-    measurementCount forward450Cut_h31 = 66996 ∧
+    measurementCount forward450Cut_h31 = 66948 ∧
     measurementCount reverse450Cut_h31 = 66793 := by
   have hmc := mixed450_h31_counts
   have htf := fwd_mixed450_h31_cut.tc_eq
@@ -44174,9 +44174,9 @@ theorem reverse_run_eq450P_h31 : run reverse450MP_h31 = run reverse450_h31 :=
 
 /-- Exact counts (`-48 T / -24 M` forward, `-48 T / -24 M` reverse vs old `129844 / 129712 T`, `67252 / 67121 M`). -/
 theorem mixed450P_h31_counts :
-    toffoliCount forward450MP_h31 = 129711 ∧
+    toffoliCount forward450MP_h31 = 129663 ∧
     toffoliCount reverse450MP_h31 = 129483 ∧
-    measurementCount forward450MP_h31 = 66996 ∧
+    measurementCount forward450MP_h31 = 66948 ∧
     measurementCount reverse450MP_h31 = 66793 := by
   have h0 := mixedCut450_h31_counts
   have ft := fwdRel450P_h31.tc_eq; have fm := fwdRel450P_h31.mc_eq
@@ -44238,9 +44238,9 @@ private theorem walkFalse450P_h31_add (c : Cost) (tail : Nat) :
   constructor <;> omega
 
 theorem exactWalksFalse450P_h31 (tail : Nat) :
-    toffoliCount (forward450P_h31 tail) + 40973 = toffoliCount (Stair44WalkRun.forward false (435 + tail)) ∧
+    toffoliCount (forward450P_h31 tail) + 41021 = toffoliCount (Stair44WalkRun.forward false (435 + tail)) ∧
     toffoliCount (backward450P_h31 tail) + 41186 = toffoliCount (Stair44WalkRun.backward false (435 + tail)) ∧
-    measurementCount (forward450P_h31 tail) + 18534 = measurementCount (Stair44WalkRun.forward false (435 + tail)) ∧
+    measurementCount (forward450P_h31 tail) + 18582 = measurementCount (Stair44WalkRun.forward false (435 + tail)) ∧
     measurementCount (backward450P_h31 tail) + 18376 = measurementCount (Stair44WalkRun.backward false (435 + tail)) := by
   have sf := StockWindowCosts420.stock450from45 false
   have mcw := mixed450P_h31_counts
