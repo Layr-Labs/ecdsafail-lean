@@ -623,10 +623,16 @@ private theorem scratch_place : ∀ i : Fin 10,
     Shadow20.place20 265 (134 + i.val) = Shadow20.poolW20 265 (22 + i.val) := by
   decide +kernel
 
-theorem placed_exact (mir : Bool) (slot : Fin 22) (v : Nat) (s : State) (tape : List Bool)
-    (h : Admitted mir slot v s) :
+private theorem placed_exact_gen
+    (mir : Bool) (slot : Fin 22) (v : Nat) (s : State) (tape : List Bool)
+    (h : Admitted mir slot v s)
+    (prg : Program)
+    (hscope : wires prg ⊆ Finset.range 144)
+    (hrun : ∀ (x : Nat → Bool) (ph : Bool) (t : List Bool),
+      run prg t (frame20 (plain20 113 (dim slot) (entryShift mir slot.val)) x (dim slot) slot.val ph) =
+      frame20 (plain20 113 (dim slot) (exitShift mir slot.val)) x (dim slot) slot.val ph) :
     HighBankBarrel.Result (Shadow20.bankW20 265) 113 (v <<< exitShift mir slot.val) s
-      (run (physical mir) tape s) := by
+      (run (renameProgram (Shadow20.place20 265) prg) tape s) := by
   let f := Shadow20.place20 265
   let pool : Finset Wire := Finset.range 144
   have inj : ∀ a ∈ pool, ∀ b ∈ pool, f a = f b → a = b :=
@@ -652,7 +658,7 @@ theorem placed_exact (mir : Bool) (slot : Fin 22) (v : Nat) (s : State) (tape : 
   let after := exitShift mir slot.val
   let beforeFrame := frame20 (plain20 113 (dim slot) before) v.testBit (dim slot) slot.val s.phase
   let afterFrame := frame20 (plain20 113 (dim slot) after) v.testBit (dim slot) slot.val s.phase
-  let out := run (physical mir) tape s
+  let out := run (renameProgram f prg) tape s
   have placeBank (q : Nat) (low : q < 113) : f q = Shadow20.bankW20 265 q := bank_place ⟨q, low⟩
   have agrees : ∀ q ∈ pool, beforeFrame.basis q = s.basis (f q) := by
     intro q hq
@@ -661,8 +667,8 @@ theorem placed_exact (mir : Bool) (slot : Fin 22) (v : Nat) (s : State) (tape : 
       exact Eq.trans (bankBit before q low) (h.bank q low).symm
     · exact other before q (Nat.le_of_not_lt low) (Finset.mem_range.mp hq)
   have moved : out.phase = afterFrame.phase ∧ ∀ q ∈ pool, out.basis (f q) = afterFrame.basis q := by
-    have result := run_rename_pool f pool inj (logical mir) (logical_scope mir) tape beforeFrame s rfl agrees
-    rw [logical_run slot mir v.testBit s.phase tape] at result
+    have result := run_rename_pool f pool inj prg hscope tape beforeFrame s rfl agrees
+    rw [hrun v.testBit s.phase tape] at result
     exact result
   refine ⟨?_, moved.1, ?_⟩
   · intro i low
@@ -675,7 +681,17 @@ theorem placed_exact (mir : Bool) (slot : Fin 22) (v : Nat) (s : State) (tape : 
       have above : 113 ≤ a := by
         by_contra! low; exact free a low (placeBank a low)
       exact Eq.trans (moved.2 a ha) (other after a above (Finset.mem_range.mp ha))
-    · exact run_rename_pool_outside f pool (logical mir) (logical_scope mir) tape s q hit
+    · exact run_rename_pool_outside f pool prg hscope tape s q hit
+
+private theorem physical_eq (mir : Bool) :
+    physical mir = renameProgram (Shadow20.place20 265) (logical mir) := rfl
+
+theorem placed_exact (mir : Bool) (slot : Fin 22) (v : Nat) (s : State) (tape : List Bool)
+    (h : Admitted mir slot v s) :
+    HighBankBarrel.Result (Shadow20.bankW20 265) 113 (v <<< exitShift mir slot.val) s
+      (run (physical mir) tape s) := by
+  rw [physical_eq mir]
+  exact placed_exact_gen mir slot v s tape h (logical mir) (logical_scope mir) (logical_run slot mir)
 
 end ECDSAAdd.Entrant.StairPacket.LateResidue265.Caller
 
@@ -1275,10 +1291,16 @@ private theorem scratch_place : ∀ i : Fin 10,
     Shadow20.place20 285 (125 + i.val) = Shadow20.poolW20 285 (22 + i.val) := by
   decide +kernel
 
-theorem placed_exact (mir : Bool) (slot : Fin 22) (v : Nat) (s : State) (tape : List Bool)
-    (h : Admitted mir slot v s) :
+private theorem placed_exact_gen
+    (mir : Bool) (slot : Fin 22) (v : Nat) (s : State) (tape : List Bool)
+    (h : Admitted mir slot v s)
+    (prg : Program)
+    (hscope : wires prg ⊆ Finset.range 135)
+    (hrun : ∀ (x : Nat → Bool) (ph : Bool) (t : List Bool),
+      run prg t (frame20 (plain20 104 (dim slot) (entryShift mir slot.val)) x (dim slot) slot.val ph) =
+      frame20 (plain20 104 (dim slot) (exitShift mir slot.val)) x (dim slot) slot.val ph) :
     HighBankBarrel.Result (Shadow20.bankW20 285) 104 (v <<< exitShift mir slot.val) s
-      (run (physical mir) tape s) := by
+      (run (renameProgram (Shadow20.place20 285) prg) tape s) := by
   let f := Shadow20.place20 285
   let pool : Finset Wire := Finset.range 135
   have inj : ∀ a ∈ pool, ∀ b ∈ pool, f a = f b → a = b :=
@@ -1304,7 +1326,7 @@ theorem placed_exact (mir : Bool) (slot : Fin 22) (v : Nat) (s : State) (tape : 
   let after := exitShift mir slot.val
   let beforeFrame := frame20 (plain20 104 (dim slot) before) v.testBit (dim slot) slot.val s.phase
   let afterFrame := frame20 (plain20 104 (dim slot) after) v.testBit (dim slot) slot.val s.phase
-  let out := run (physical mir) tape s
+  let out := run (renameProgram f prg) tape s
   have placeBank (q : Nat) (low : q < 104) : f q = Shadow20.bankW20 285 q := bank_place ⟨q, low⟩
   have agrees : ∀ q ∈ pool, beforeFrame.basis q = s.basis (f q) := by
     intro q hq
@@ -1313,8 +1335,8 @@ theorem placed_exact (mir : Bool) (slot : Fin 22) (v : Nat) (s : State) (tape : 
       exact Eq.trans (bankBit before q low) (h.bank q low).symm
     · exact other before q (Nat.le_of_not_lt low) (Finset.mem_range.mp hq)
   have moved : out.phase = afterFrame.phase ∧ ∀ q ∈ pool, out.basis (f q) = afterFrame.basis q := by
-    have result := run_rename_pool f pool inj (logical mir) (logical_scope mir) tape beforeFrame s rfl agrees
-    rw [logical_run slot mir v.testBit s.phase tape] at result
+    have result := run_rename_pool f pool inj prg hscope tape beforeFrame s rfl agrees
+    rw [hrun v.testBit s.phase tape] at result
     exact result
   refine ⟨?_, moved.1, ?_⟩
   · intro i low
@@ -1327,7 +1349,17 @@ theorem placed_exact (mir : Bool) (slot : Fin 22) (v : Nat) (s : State) (tape : 
       have above : 104 ≤ a := by
         by_contra! low; exact free a low (placeBank a low)
       exact Eq.trans (moved.2 a ha) (other after a above (Finset.mem_range.mp ha))
-    · exact run_rename_pool_outside f pool (logical mir) (logical_scope mir) tape s q hit
+    · exact run_rename_pool_outside f pool prg hscope tape s q hit
+
+private theorem physical_eq (mir : Bool) :
+    physical mir = renameProgram (Shadow20.place20 285) (logical mir) := rfl
+
+theorem placed_exact (mir : Bool) (slot : Fin 22) (v : Nat) (s : State) (tape : List Bool)
+    (h : Admitted mir slot v s) :
+    HighBankBarrel.Result (Shadow20.bankW20 285) 104 (v <<< exitShift mir slot.val) s
+      (run (physical mir) tape s) := by
+  rw [physical_eq mir]
+  exact placed_exact_gen mir slot v s tape h (logical mir) (logical_scope mir) (logical_run slot mir)
 
 end ECDSAAdd.Entrant.StairPacket.LateResidue285.Caller
 
@@ -1923,10 +1955,16 @@ private theorem scratch_place : ∀ i : Fin 10,
     Shadow20.place20 305 (115 + i.val) = Shadow20.poolW20 305 (22 + i.val) := by
   decide +kernel
 
-theorem placed_exact (mir : Bool) (slot : Fin 22) (v : Nat) (s : State) (tape : List Bool)
-    (h : Admitted mir slot v s) :
+private theorem placed_exact_gen
+    (mir : Bool) (slot : Fin 22) (v : Nat) (s : State) (tape : List Bool)
+    (h : Admitted mir slot v s)
+    (prg : Program)
+    (hscope : wires prg ⊆ Finset.range 125)
+    (hrun : ∀ (x : Nat → Bool) (ph : Bool) (t : List Bool),
+      run prg t (frame20 (plain20 94 (dim slot) (entryShift mir slot.val)) x (dim slot) slot.val ph) =
+      frame20 (plain20 94 (dim slot) (exitShift mir slot.val)) x (dim slot) slot.val ph) :
     HighBankBarrel.Result (Shadow20.bankW20 305) 94 (v <<< exitShift mir slot.val) s
-      (run (physical mir) tape s) := by
+      (run (renameProgram (Shadow20.place20 305) prg) tape s) := by
   let f := Shadow20.place20 305
   let pool : Finset Wire := Finset.range 125
   have inj : ∀ a ∈ pool, ∀ b ∈ pool, f a = f b → a = b :=
@@ -1952,7 +1990,7 @@ theorem placed_exact (mir : Bool) (slot : Fin 22) (v : Nat) (s : State) (tape : 
   let after := exitShift mir slot.val
   let beforeFrame := frame20 (plain20 94 (dim slot) before) v.testBit (dim slot) slot.val s.phase
   let afterFrame := frame20 (plain20 94 (dim slot) after) v.testBit (dim slot) slot.val s.phase
-  let out := run (physical mir) tape s
+  let out := run (renameProgram f prg) tape s
   have placeBank (q : Nat) (low : q < 94) : f q = Shadow20.bankW20 305 q := bank_place ⟨q, low⟩
   have agrees : ∀ q ∈ pool, beforeFrame.basis q = s.basis (f q) := by
     intro q hq
@@ -1961,8 +1999,8 @@ theorem placed_exact (mir : Bool) (slot : Fin 22) (v : Nat) (s : State) (tape : 
       exact Eq.trans (bankBit before q low) (h.bank q low).symm
     · exact other before q (Nat.le_of_not_lt low) (Finset.mem_range.mp hq)
   have moved : out.phase = afterFrame.phase ∧ ∀ q ∈ pool, out.basis (f q) = afterFrame.basis q := by
-    have result := run_rename_pool f pool inj (logical mir) (logical_scope mir) tape beforeFrame s rfl agrees
-    rw [logical_run slot mir v.testBit s.phase tape] at result
+    have result := run_rename_pool f pool inj prg hscope tape beforeFrame s rfl agrees
+    rw [hrun v.testBit s.phase tape] at result
     exact result
   refine ⟨?_, moved.1, ?_⟩
   · intro i low
@@ -1975,7 +2013,17 @@ theorem placed_exact (mir : Bool) (slot : Fin 22) (v : Nat) (s : State) (tape : 
       have above : 94 ≤ a := by
         by_contra! low; exact free a low (placeBank a low)
       exact Eq.trans (moved.2 a ha) (other after a above (Finset.mem_range.mp ha))
-    · exact run_rename_pool_outside f pool (logical mir) (logical_scope mir) tape s q hit
+    · exact run_rename_pool_outside f pool prg hscope tape s q hit
+
+private theorem physical_eq (mir : Bool) :
+    physical mir = renameProgram (Shadow20.place20 305) (logical mir) := rfl
+
+theorem placed_exact (mir : Bool) (slot : Fin 22) (v : Nat) (s : State) (tape : List Bool)
+    (h : Admitted mir slot v s) :
+    HighBankBarrel.Result (Shadow20.bankW20 305) 94 (v <<< exitShift mir slot.val) s
+      (run (physical mir) tape s) := by
+  rw [physical_eq mir]
+  exact placed_exact_gen mir slot v s tape h (logical mir) (logical_scope mir) (logical_run slot mir)
 
 end ECDSAAdd.Entrant.StairPacket.LateResidue305.Caller
 
@@ -2569,10 +2617,16 @@ private theorem scratch_place : ∀ i : Fin 10,
     Shadow20.place20 325 (105 + i.val) = Shadow20.poolW20 325 (22 + i.val) := by
   decide +kernel
 
-theorem placed_exact (mir : Bool) (slot : Fin 22) (v : Nat) (s : State) (tape : List Bool)
-    (h : Admitted mir slot v s) :
+private theorem placed_exact_gen
+    (mir : Bool) (slot : Fin 22) (v : Nat) (s : State) (tape : List Bool)
+    (h : Admitted mir slot v s)
+    (prg : Program)
+    (hscope : wires prg ⊆ Finset.range 115)
+    (hrun : ∀ (x : Nat → Bool) (ph : Bool) (t : List Bool),
+      run prg t (frame20 (plain20 84 (dim slot) (entryShift mir slot.val)) x (dim slot) slot.val ph) =
+      frame20 (plain20 84 (dim slot) (exitShift mir slot.val)) x (dim slot) slot.val ph) :
     HighBankBarrel.Result (Shadow20.bankW20 325) 84 (v <<< exitShift mir slot.val) s
-      (run (physical mir) tape s) := by
+      (run (renameProgram (Shadow20.place20 325) prg) tape s) := by
   let f := Shadow20.place20 325
   let pool : Finset Wire := Finset.range 115
   have inj : ∀ a ∈ pool, ∀ b ∈ pool, f a = f b → a = b :=
@@ -2598,7 +2652,7 @@ theorem placed_exact (mir : Bool) (slot : Fin 22) (v : Nat) (s : State) (tape : 
   let after := exitShift mir slot.val
   let beforeFrame := frame20 (plain20 84 (dim slot) before) v.testBit (dim slot) slot.val s.phase
   let afterFrame := frame20 (plain20 84 (dim slot) after) v.testBit (dim slot) slot.val s.phase
-  let out := run (physical mir) tape s
+  let out := run (renameProgram f prg) tape s
   have placeBank (q : Nat) (low : q < 84) : f q = Shadow20.bankW20 325 q := bank_place ⟨q, low⟩
   have agrees : ∀ q ∈ pool, beforeFrame.basis q = s.basis (f q) := by
     intro q hq
@@ -2607,8 +2661,8 @@ theorem placed_exact (mir : Bool) (slot : Fin 22) (v : Nat) (s : State) (tape : 
       exact Eq.trans (bankBit before q low) (h.bank q low).symm
     · exact other before q (Nat.le_of_not_lt low) (Finset.mem_range.mp hq)
   have moved : out.phase = afterFrame.phase ∧ ∀ q ∈ pool, out.basis (f q) = afterFrame.basis q := by
-    have result := run_rename_pool f pool inj (logical mir) (logical_scope mir) tape beforeFrame s rfl agrees
-    rw [logical_run slot mir v.testBit s.phase tape] at result
+    have result := run_rename_pool f pool inj prg hscope tape beforeFrame s rfl agrees
+    rw [hrun v.testBit s.phase tape] at result
     exact result
   refine ⟨?_, moved.1, ?_⟩
   · intro i low
@@ -2621,7 +2675,17 @@ theorem placed_exact (mir : Bool) (slot : Fin 22) (v : Nat) (s : State) (tape : 
       have above : 84 ≤ a := by
         by_contra! low; exact free a low (placeBank a low)
       exact Eq.trans (moved.2 a ha) (other after a above (Finset.mem_range.mp ha))
-    · exact run_rename_pool_outside f pool (logical mir) (logical_scope mir) tape s q hit
+    · exact run_rename_pool_outside f pool prg hscope tape s q hit
+
+private theorem physical_eq (mir : Bool) :
+    physical mir = renameProgram (Shadow20.place20 325) (logical mir) := rfl
+
+theorem placed_exact (mir : Bool) (slot : Fin 22) (v : Nat) (s : State) (tape : List Bool)
+    (h : Admitted mir slot v s) :
+    HighBankBarrel.Result (Shadow20.bankW20 325) 84 (v <<< exitShift mir slot.val) s
+      (run (physical mir) tape s) := by
+  rw [physical_eq mir]
+  exact placed_exact_gen mir slot v s tape h (logical mir) (logical_scope mir) (logical_run slot mir)
 
 end ECDSAAdd.Entrant.StairPacket.LateResidue325.Caller
 

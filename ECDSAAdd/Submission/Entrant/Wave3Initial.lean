@@ -23810,8 +23810,7 @@ namespace ECDSAAdd.Entrant.W3_SquareB
 open ECDSAAdd ECDSAAdd.Secp256k1 ECDSAAdd.Entrant ECDSAAdd.Arithmetic
 open StairSquareContract
 
-attribute [local irreducible] ECDSAAdd.wires ECDSAAdd.run ECDSAAdd.toffoliCount
-  ECDSAAdd.measurementCount Challenge.gateSlots GatePhysical W4_Q1518_SquareB.squareQ1518B
+
 
 
 end ECDSAAdd.Entrant.W3_SquareB
@@ -24346,11 +24345,9 @@ theorem early84_1518_counts (d : Bool) :
 /-! ## 4. `div_mul_counts` -/
 
 theorem div_mul_T (k : Nat) :
-    toffoliCount divideQ1518 + toffoliCount (multiplyQ1518 k) + sqB1518Stage.deltaT ≤
+    toffoliCount divideQ1518 + toffoliCount (multiplyQ1518 k) + 72 ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
         toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 22608 := by
-  have hsq : sqB1518Stage.deltaT = 72 := rfl
-  rw [hsq]
   have hwF := walkFalse425Ext24_counts 79
   have hwR := walkFalse425Ext24_counts 80
   have hw380 := walk380_cut380_410_counts
@@ -24410,11 +24407,9 @@ theorem div_mul_T (k : Nat) :
   omega
 
 theorem div_mul_M (k : Nat) :
-    measurementCount divideQ1518 + measurementCount (multiplyQ1518 k) + sqB1518Stage.deltaM ≤
+    measurementCount divideQ1518 + measurementCount (multiplyQ1518 k) + 0 ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
         measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 23330 := by
-  have hsq : sqB1518Stage.deltaM = 0 := rfl
-  rw [hsq]
   have hwF := walkFalse425Ext24_counts 79
   have hwR := walkFalse425Ext24_counts 80
   have hw380 := walk380_cut380_410_counts
