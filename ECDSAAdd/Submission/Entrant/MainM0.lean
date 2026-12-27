@@ -24202,7 +24202,16 @@ open Secp256k1 Arithmetic.CuccaroStreamedSquareWideLayout ControlledPointLayout 
   StairSquareAssembly PDSplitLeafSquare
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
-open private withSplitPark_correct cfgA_geom cfgC_geom cfg128_zeros cfgC_zeros e0_dis_bodyA e0_dis_bodyC eU_zero_of_prod0 prod_eq_of_take256 state_eq_of_out parkHostsA8 parkHostsA8_length parkHostsA8_sub perm_fixes_allowed withSplitPark_support_aux rename_wires_pad from ECDSAAdd.Submission.Entrant.MainP1
+open private cfgA_geom cfgC_geom cfgC_zeros e0_dis_bodyA e0_dis_bodyC perm_fixes_allowed rename_wires_pad from ECDSAAdd.Submission.Entrant.MainP1a
+open ECDSAAdd.Entrant.PDSplitLeafSquare (withSplitPark_correct)
+open ECDSAAdd.Entrant.PDSplitLeafSquare (cfg128_zeros)
+open ECDSAAdd.Entrant.PDSplitLeafSquare (eU_zero_of_prod0)
+open ECDSAAdd.Entrant.PDSplitLeafSquare (prod_eq_of_take256)
+open ECDSAAdd.Entrant.PDSplitLeafSquare (state_eq_of_out)
+open ECDSAAdd.Entrant.PDSplitLeafSquare (parkHostsA8)
+open ECDSAAdd.Entrant.PDSplitLeafSquare (parkHostsA8_length)
+open ECDSAAdd.Entrant.PDSplitLeafSquare (parkHostsA8_sub)
+open ECDSAAdd.Entrant.PDSplitLeafSquare (withSplitPark_support_aux)
 
 /-- The square's input register with bit 0 read from the generic flag `G0`. -/
 def srcA : List Wire := G0 :: K0.core.low.tail
