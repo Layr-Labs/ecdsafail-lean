@@ -16878,7 +16878,7 @@ open Arithmetic MappedCompressed Partial StairArchiveGates
 set_option maxRecDepth 200000
 set_option maxHeartbeats 4000000
 
-theorem part9 : toffoliCount (archiveLoad240 false) = 40 ∧ measurementCount (archiveLoad240 false) = 47 := by
+theorem part9 : toffoliCount (archiveLoad240 false) = 37 ∧ measurementCount (archiveLoad240 false) = 44 := by
   have mv : toffoliCount moveLoad240 = 0 ∧ measurementCount moveLoad240 = 0 := by decide
   simpa (config := { implicitDefEqProofs := false }) only [archiveLoad240, toffoliCount_append, measurementCount_append,
     (renameProgram_counts _ _).1, (renameProgram_counts _ _).2, mv.1, mv.2, Nat.add_zero] using
@@ -16906,7 +16906,7 @@ open Arithmetic MappedCompressed Partial StairArchiveGates
 set_option maxRecDepth 200000
 set_option maxHeartbeats 4000000
 
-theorem part57 : toffoliCount (archiveRestore240 true) = 49 ∧ measurementCount (archiveRestore240 true) = 42 := by
+theorem part57 : toffoliCount (archiveRestore240 true) = 46 ∧ measurementCount (archiveRestore240 true) = 39 := by
   have mv : toffoliCount moveRestore240 = 0 ∧ measurementCount moveRestore240 = 0 := by decide
   simpa (config := { implicitDefEqProofs := false }) only [archiveRestore240, toffoliCount_append, measurementCount_append,
     (renameProgram_counts _ _).1, (renameProgram_counts _ _).2, mv.1, mv.2, Nat.add_zero] using
@@ -16956,7 +16956,7 @@ open Arithmetic MappedCompressed Partial StairArchiveGates
 set_option maxRecDepth 200000
 set_option maxHeartbeats 4000000
 
-theorem part25 : toffoliCount (archiveLoad240 true) = 39 ∧ measurementCount (archiveLoad240 true) = 46 := by
+theorem part25 : toffoliCount (archiveLoad240 true) = 38 ∧ measurementCount (archiveLoad240 true) = 45 := by
   have mv : toffoliCount moveLoad240 = 0 ∧ measurementCount moveLoad240 = 0 := by decide
   simpa (config := { implicitDefEqProofs := false }) only [archiveLoad240, toffoliCount_append, measurementCount_append,
     (renameProgram_counts _ _).1, (renameProgram_counts _ _).2, mv.1, mv.2, Nat.add_zero] using
@@ -24820,9 +24820,9 @@ private theorem of_member {P:Program} {g:Instr} {q:Wire} (inP:g∈P) (hit:q∈g.
 
 private def marks : Bool → Bool → List Nat
   | false, false => [0, 0, 2, 1, 3, 79, 41, 89, 8, 26, 13, 5, 10, 162, 11, 12, 0, 1, 2, 3, 5, 8, 10]
-  | false, true => [1, 1, 3, 2, 4, 6, 6, 69, 0, 12, 9, 0, 15, 251, 20, 21, 0, 1, 2, 3, 4, 7, 10]
-  | true, false => [0, 0, 5, 1, 6, 10, 13, 18, 14, 19, 23, 27, 28, 29, 30, 23, 26, 35, 31, 36, 2, 90, 62]
-  | true, true => [0, 3, 59, 3, 158, 4, 59, 5, 6, 7, 8, 9, 46, 10, 11, 12, 13, 14, 15, 16, 0, 106, 1]
+  | false, true => [3, 9, 12, 1, 13, 130, 86, 59, 0, 19, 15, 0, 22, 141, 26, 27, 0, 5, 9, 12, 13, 18, 21]
+  | true, false => [0, 17, 37, 18, 4, 1, 6, 20, 7, 21, 8, 22, 9, 23, 10, 24, 3, 25, 12, 26, 2, 13, 14]
+  | true, true => [0, 3, 36, 4, 99, 5, 37, 6, 7, 8, 9, 10, 29, 11, 12, 13, 14, 15, 16, 17, 1, 67, 2]
 
 private theorem marked (loading select:Bool) : ∀i:Fin 23,
     ((program (op loading select))[(marks loading select).getD i 0]?).any

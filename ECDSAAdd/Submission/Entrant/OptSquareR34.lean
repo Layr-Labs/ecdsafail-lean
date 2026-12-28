@@ -16,7 +16,6 @@ import ECDSAAdd.Framework.RecordedPaths
 import ECDSAAdd.Framework.MeasuredLocality
 import ECDSAAdd.Submission.Entrant.MainP1
 import ECDSAAdd.Submission.Entrant.Mixed20D
-import ECDSAAdd.Submission.Entrant.MainM0
 import ECDSAAdd.Submission.Entrant.MainW3
 import ECDSAAdd.Arithmetic.MeasuredArithmeticPhysical
 import ECDSAAdd.Submission.Entrant.DeadCarry
@@ -20967,7 +20966,7 @@ open private
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.revFacts_of
   ECDSAAdd.Entrant.StairPacket.WindowPhysical.firstDom
   ECDSAAdd.Entrant.StairPacket.WindowPhysical.restDom
-  from ECDSAAdd.Submission.Entrant.MainM0
+  from ECDSAAdd.Submission.Entrant.MainW3
 
 open private
   ECDSAAdd.Entrant.Stair44WalkSites.tick_sites
@@ -20975,7 +20974,7 @@ open private
   from ECDSAAdd.Submission.Entrant.StairSideA
 
 open private ECDSAAdd.Entrant.StairPacket.Shadow15End.leave15E_inBox
-  from ECDSAAdd.Submission.Entrant.MainM0
+  from ECDSAAdd.Submission.Entrant.MainW3
 
 open private ECDSAAdd.Entrant.StairPacket.Shadow20.LeaveCut20.leaveBefore20_inBox
   ECDSAAdd.Entrant.StairPacket.Shadow20.LeaveCut20.leaveAfter20_inBox
@@ -21580,7 +21579,7 @@ open private
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.revFacts_of
   ECDSAAdd.Entrant.StairPacket.WindowPhysical.firstDom
   ECDSAAdd.Entrant.StairPacket.WindowPhysical.restDom
-  from ECDSAAdd.Submission.Entrant.MainM0
+  from ECDSAAdd.Submission.Entrant.MainW3
 
 open private
   ECDSAAdd.Entrant.Stair44WalkSites.tick_sites
@@ -21588,7 +21587,7 @@ open private
   from ECDSAAdd.Submission.Entrant.StairSideA
 
 open private ECDSAAdd.Entrant.StairPacket.Shadow15End.leave15E_inBox
-  from ECDSAAdd.Submission.Entrant.MainM0
+  from ECDSAAdd.Submission.Entrant.MainW3
 
 open private ECDSAAdd.Entrant.StairPacket.Shadow20.LeaveCut20.leaveBefore20_inBox
   ECDSAAdd.Entrant.StairPacket.Shadow20.LeaveCut20.leaveAfter20_inBox
@@ -21664,7 +21663,7 @@ open private
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.revFacts_of
   ECDSAAdd.Entrant.StairPacket.WindowPhysical.firstDom
   ECDSAAdd.Entrant.StairPacket.WindowPhysical.restDom
-  from ECDSAAdd.Submission.Entrant.MainM0
+  from ECDSAAdd.Submission.Entrant.MainW3
 
 open private
   ECDSAAdd.Entrant.Stair44WalkSites.tick_sites
@@ -21672,7 +21671,7 @@ open private
   from ECDSAAdd.Submission.Entrant.StairSideA
 
 open private ECDSAAdd.Entrant.StairPacket.Shadow15End.leave15E_inBox
-  from ECDSAAdd.Submission.Entrant.MainM0
+  from ECDSAAdd.Submission.Entrant.MainW3
 
 open private ECDSAAdd.Entrant.StairPacket.Shadow20.LeaveCut20.leaveBefore20_inBox
   ECDSAAdd.Entrant.StairPacket.Shadow20.LeaveCut20.leaveAfter20_inBox
@@ -23511,7 +23510,7 @@ open private ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR
   ECDSAAdd.Entrant.StairPacket.WindowPhysical.firstDom
   ECDSAAdd.Entrant.StairPacket.WindowPhysical.restDom
   ECDSAAdd.Entrant.StairPacket.Shadow15End.leave15E_inBox
-  from ECDSAAdd.Submission.Entrant.MainM0
+  from ECDSAAdd.Submission.Entrant.MainW3
 
 open private ECDSAAdd.Entrant.StairPacket.Shadow20.LeaveCut20.leaveBefore20_inBox
   ECDSAAdd.Entrant.StairPacket.Shadow20.LeaveCut20.leaveAfter20_inBox
@@ -26466,7 +26465,7 @@ open W4_Q1518_Assembly W4_Q1518_ContractsA1
 
 open private
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR
-  from ECDSAAdd.Submission.Entrant.MainM0
+  from ECDSAAdd.Submission.Entrant.MainW3
 
 attribute [local irreducible] run measurementCount wires renameProgram toffoliCount
 
@@ -27144,7 +27143,7 @@ set_option maxRecDepth 4096
 set_option allowUnsafeReducibility true
 
 open private ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR
-  from ECDSAAdd.Submission.Entrant.MainM0
+  from ECDSAAdd.Submission.Entrant.MainW3
 
 namespace ECDSAAdd.Entrant.N1Cuts404
 
@@ -30672,7 +30671,7 @@ open ECDSAAdd ECDSAAdd.Entrant Arithmetic Challenge RecordedQuantum MappedCompre
 
 open private
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR
-  from ECDSAAdd.Submission.Entrant.MainM0
+  from ECDSAAdd.Submission.Entrant.MainW3
 
 /-! ## 1. Primitive `gateSlots`, `wires`, `toffoliCount`, `measurementCount` Lemmas -/
 
@@ -34385,7 +34384,7 @@ open private
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.fFused
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.fOther
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.fTail
-  from ECDSAAdd.Submission.Entrant.MainM0
+  from ECDSAAdd.Submission.Entrant.MainW3
 
 private abbrev mcFHead := ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.fHead
 private abbrev mcFCut := ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.fCut
@@ -37439,7 +37438,7 @@ open ECDSAAdd ECDSAAdd.Entrant Arithmetic Challenge RecordedQuantum MappedCompre
 
 open private
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR
-  from ECDSAAdd.Submission.Entrant.MainM0
+  from ECDSAAdd.Submission.Entrant.MainW3
 
 /-! ## 0. Skeleton Interface & Verbatim `divRawNoRS` / `divRawPC_PD` Definitions -/
 
