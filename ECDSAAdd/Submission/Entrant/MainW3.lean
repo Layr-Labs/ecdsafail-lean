@@ -5214,10 +5214,10 @@ def archiveRestoreP15E (j : Fin 4) (d : Bool) : Program :=
 attribute [local irreducible] ReducedWindowArchives.load0 ReducedWindowArchives.load1
   ReducedWindowArchives.restore0 ReducedWindowArchives.restore1 in
 theorem archive15E_counts (j : Fin 4) (d : Bool) :
-    toffoliCount (archiveLoadP15E j d) = (if d then 38 else 37) ∧
-    measurementCount (archiveLoadP15E j d) = (if d then 45 else 44) ∧
-    toffoliCount (archiveRestoreP15E j d) = (if d then 46 else 46) ∧
-    measurementCount (archiveRestoreP15E j d) = (if d then 39 else 39) := by
+    toffoliCount (archiveLoadP15E j d) = (if d then 36 else 36) ∧
+    measurementCount (archiveLoadP15E j d) = (if d then 43 else 43) ∧
+    toffoliCount (archiveRestoreP15E j d) = (if d then 45 else 46) ∧
+    measurementCount (archiveRestoreP15E j d) = (if d then 38 else 39) := by
   obtain ⟨l1, l2, _, l4, l5, _⟩ := moves_counts (start15E ⟨j.val + 1, by omega⟩) (e015E (start15E ⟨j.val + 1, by omega⟩) + 6)
   obtain ⟨m1, m2, _, m4, m5, _⟩ := moves240_counts
   have r1 : ∀ (f : Wire → Wire) (p : Program), toffoliCount (renameProgram f p) = toffoliCount p :=
@@ -6400,10 +6400,10 @@ theorem exit425_dom : ∀ i : Fin 157, WindowCovered.domainW (rawPorts i) = true
   decide +kernel
 
 theorem exit425_counts (d : Bool) :
-    toffoliCount (Shadow7.exitLoadP 425 d) = (if d then 38 else 37) ∧
-    measurementCount (Shadow7.exitLoadP 425 d) = (if d then 45 else 44) ∧
-    toffoliCount (Shadow7.exitRestoreP 425 d) = (if d then 46 else 46) ∧
-    measurementCount (Shadow7.exitRestoreP 425 d) = (if d then 39 else 39) := by
+    toffoliCount (Shadow7.exitLoadP 425 d) = (if d then 36 else 36) ∧
+    measurementCount (Shadow7.exitLoadP 425 d) = (if d then 43 else 43) ∧
+    toffoliCount (Shadow7.exitRestoreP 425 d) = (if d then 45 else 46) ∧
+    measurementCount (Shadow7.exitRestoreP 425 d) = (if d then 38 else 39) := by
   have h := Shadow7.archive_counts ⟨0, by decide⟩ 425 d
   cases d
   · exact ⟨h.2.2.2.2.2.2.1.trans PartialCosts.part9.1, h.2.2.2.2.2.2.2.1.trans PartialCosts.part9.2,
@@ -7991,21 +7991,21 @@ def reverse425 (d : Bool) : Program := (reverseL425 d).flatten
 
 def b15ETF (d : Bool) (j : Fin 5) : Nat :=
   let s := start15E j
-  (if d then 53 else 52) + 30 * (sb15E s + 16) + (adjW15E s + liveW15E s + 3 * lows15E s + 95 + barrel15ET s false)
+  (if d then 51 else 51) + 30 * (sb15E s + 16) + (adjW15E s + liveW15E s + 3 * lows15E s + 95 + barrel15ET s false)
 
 def b15ETR (d : Bool) (j : Fin 5) : Nat :=
   let s := start15E j
-  (if d then 49 else 49) + 15 * (2 * (sb15E s + 16) - 1) +
+  (if d then 48 else 49) + 15 * (2 * (sb15E s + 16) - 1) +
   (adjW15E s + liveW15E s + 2 * lows15E s + 125 + barrel15ET s true)
 
 def b15EMF (d : Bool) (j : Fin 5) : Nat :=
   let s := start15E j
-  (if d then 51 else 50) + 15 * (sb15E s + 16) +
+  (if d then 49 else 49) + 15 * (sb15E s + 16) +
   (adjW15E s + liveW15E s + lows15E s + 87 + barrel15EM s false)
 
 def b15EMR (d : Bool) (j : Fin 5) : Nat :=
   let s := start15E j
-  (if d then 58 else 58) + 15 * (sb15E s + 16) +
+  (if d then 57 else 58) + 15 * (sb15E s + 16) +
   (adjW15E s + liveW15E s + 2 * lows15E s + 57 + barrel15EM s true)
 
 theorem block15EF_counts (d : Bool) (i : Fin 4) (j : Fin 5)
@@ -8048,43 +8048,43 @@ private theorem mixed425_sum_vals (d : Bool) :
     (4 * Shadow7.wpP 45 - 2 + 6 + 30 * (Shadow7.smallBits j0 + 16) + 9 +
       (CRTBarrel.adjustWidth 45 + Shadow7.liveW 45 + 3 * Shadow7.lowsP 45 + 94 + CRTBarrel.barrelT 45 false)) +
     (prefixPairs.map (fun p => b15TF d p.2)).sum +
-    (6 + 30 * (Shadow7.smallBits j7 + 16) + 9 + (if d then 38 else 37) + 445) +
+    (6 + 30 * (Shadow7.smallBits j7 + 16) + 9 + (if d then 36 else 36) + 445) +
     ((List.finRange 10).map (b20TF d)).sum +
-    (6 + 30 * (sb15E 365 + 16) + 9 + 9 + (if d then 38 else 37) +
+    (6 + 30 * (sb15E 365 + 16) + 9 + 9 + (if d then 36 else 36) +
       (adjW15E 365 + liveW15E 365 + 3 * lows15E 365 + 95 + barrel15ET 365 false)) +
     (suffix15EPairs.map (fun p => b15ETF d p.2)).sum +
-    (0 + (5 * Shadow7.wpP 425 - 4) + (if d then 87 else 172) + 9 + (if d then 38 else 37)) =
-      (if d then 127098 else 127161) ∧
+    (0 + (5 * Shadow7.wpP 425 - 4) + (if d then 87 else 172) + 9 + (if d then 36 else 36)) =
+      (if d then 127054 else 127139) ∧
     (4 * Shadow7.wpP 45 - 7 + 2 + 15 * (Shadow7.smallBits j0 + 16) + 4 +
       (CRTBarrel.adjustWidth 45 + Shadow7.liveW 45 + Shadow7.lowsP 45 + 86 + CRTBarrel.barrelM 45 false)) +
     (prefixPairs.map (fun p => b15MF d p.2)).sum +
-    (2 + 15 * (Shadow7.smallBits j7 + 16) + 4 + (if d then 45 else 44) + 276) +
+    (2 + 15 * (Shadow7.smallBits j7 + 16) + 4 + (if d then 43 else 43) + 276) +
     ((List.finRange 10).map (b20MF d)).sum +
-    (2 + 15 * (sb15E 365 + 16) + 4 + 4 + (if d then 45 else 44) +
+    (2 + 15 * (sb15E 365 + 16) + 4 + 4 + (if d then 43 else 43) +
       (adjW15E 365 + liveW15E 365 + lows15E 365 + 87 + barrel15EM 365 false)) +
     (suffix15EPairs.map (fun p => b15EMF d p.2)).sum +
-    (0 + (3 * Shadow7.wpP 425 - 5) + (if d then 0 else 87) + 4 + (if d then 45 else 44)) =
-      (if d then 65310 else 65375) ∧
-    ((if d then 46 else 46) + 11 + (if d then 87 else 172) + (4 * Shadow7.wpP 425 - 2) + 0) +
+    (0 + (3 * Shadow7.wpP 425 - 5) + (if d then 0 else 87) + 4 + (if d then 43 else 43)) =
+      (if d then 65266 else 65353) ∧
+    ((if d then 45 else 46) + 11 + (if d then 87 else 172) + (4 * Shadow7.wpP 425 - 2) + 0) +
     (suffix15EPairs.reverse.map (fun p => b15ETR d p.2)).sum +
     ((adjW15E 365 + liveW15E 365 + 2 * lows15E 365 + 125 + barrel15ET 365 true) +
-      (15 * (2 * (sb15E 365 + 16) - 1) - 14) + (if d then 46 else 46) + 11 + 11 + 6) +
+      (15 * (2 * (sb15E 365 + 16) - 1) - 14) + (if d then 45 else 46) + 11 + 11 + 6) +
     ((List.finRange 10).reverse.map (b20TR425 d)).sum +
-    (448 + (15 * (2 * (Shadow7.smallBits j7 + 16) - 1) - 14) + (if d then 46 else 46) + 11 + 6) +
+    (448 + (15 * (2 * (Shadow7.smallBits j7 + 16) - 1) - 14) + (if d then 45 else 46) + 11 + 6) +
     (prefixPairs.reverse.map (fun p => b15TR d p.2 - 14)).sum +
     ((CRTBarrel.adjustWidth 45 + Shadow7.liveW 45 + 2 * Shadow7.lowsP 45 + 124 + CRTBarrel.barrelT 45 true) +
       (15 * (2 * (Shadow7.smallBits j0 + 16) - 1) - 14) + 11 + 6 + (5 * Shadow7.wpP 45 - 4)) =
-      (if d then 126901 else 126986) ∧
-    ((if d then 39 else 39) + 2 + (if d then 0 else 86) + (4 * Shadow7.wpP 425 - 7) + 0) +
+      (if d then 126879 else 126986) ∧
+    ((if d then 38 else 39) + 2 + (if d then 0 else 86) + (4 * Shadow7.wpP 425 - 7) + 0) +
     (suffix15EPairs.reverse.map (fun p => b15EMR d p.2)).sum +
     ((adjW15E 365 + liveW15E 365 + 2 * lows15E 365 + 57 + barrel15EM 365 true) +
-      (15 * (sb15E 365 + 16) + 14) + (if d then 39 else 39) + 2 + 2 + 3) +
+      (15 * (sb15E 365 + 16) + 14) + (if d then 38 else 39) + 2 + 2 + 3) +
     ((List.finRange 10).reverse.map (b20MR425 d)).sum +
-    (273 + (15 * (Shadow7.smallBits j7 + 16) + 14) + (if d then 39 else 39) + 2 + 3) +
+    (273 + (15 * (Shadow7.smallBits j7 + 16) + 14) + (if d then 38 else 39) + 2 + 3) +
     (prefixPairs.reverse.map (fun p => b15MR d p.2 + 14)).sum +
     ((CRTBarrel.adjustWidth 45 + Shadow7.liveW 45 + 2 * Shadow7.lowsP 45 + 56 + CRTBarrel.barrelM 45 true) +
       (15 * (Shadow7.smallBits j0 + 16) + 14) + 2 + 3 + (3 * Shadow7.wpP 45 - 5)) =
-      (if d then 65193 else 65279) := by
+      (if d then 65171 else 65279) := by
   cases d <;> decide +kernel
 
 private theorem step425_counts (d : Bool) :
@@ -8188,10 +8188,10 @@ attribute [local irreducible] toffoliCount measurementCount
   ParkEndpoint425.parkP425 ParkEndpoint425.parkInvP425 NativePack425.stepFwd425 NativePack425.stepRev425
   b20TF b20MF b20TR425 b20MR425 in
 theorem mixed425_counts (d : Bool) :
-    toffoliCount (forward425 d) = (if d then 127098 else 127161) ∧
-    toffoliCount (reverse425 d) = (if d then 126901 else 126986) ∧
-    measurementCount (forward425 d) = (if d then 65310 else 65375) ∧
-    measurementCount (reverse425 d) = (if d then 65193 else 65279) := by
+    toffoliCount (forward425 d) = (if d then 127054 else 127139) ∧
+    toffoliCount (reverse425 d) = (if d then 126879 else 126986) ∧
+    measurementCount (forward425 d) = (if d then 65266 else 65353) ∧
+    measurementCount (reverse425 d) = (if d then 65171 else 65279) := by
   have mv := mixed425_sum_vals d
   have p45 := Shadow7.portal_counts 45 (by decide)
   have p425 := Shadow7.portal_counts 425 (by decide)
@@ -9879,10 +9879,10 @@ theorem mixedCut425_run_eq (d : Bool) :
    funext fun m => funext fun s => (MixedFredCut425.rev_mixed425_cut d).run_eq m s⟩
 
 theorem mixedCut425_counts (d : Bool) :
-    toffoliCount (forward425Cut d) = (if d then 127006 else 127069) ∧
-    toffoliCount (reverse425Cut d) = (if d then 126809 else 126894) ∧
-    measurementCount (forward425Cut d) = (if d then 65310 else 65375) ∧
-    measurementCount (reverse425Cut d) = (if d then 65193 else 65279) := by
+    toffoliCount (forward425Cut d) = (if d then 126962 else 127047) ∧
+    toffoliCount (reverse425Cut d) = (if d then 126787 else 126894) ∧
+    measurementCount (forward425Cut d) = (if d then 65266 else 65353) ∧
+    measurementCount (reverse425Cut d) = (if d then 65171 else 65279) := by
   have hmc := mixed425_counts d
   have htf := (MixedFredCut425.fwd_mixed425_cut d).tc_eq
   have htr := (MixedFredCut425.rev_mixed425_cut d).tc_eq
@@ -12497,8 +12497,8 @@ theorem restore_unique : Function.Injective codePorts :=
 
 
 theorem counts :
-    toffoliCount loadP = 38 ∧ measurementCount loadP = 45 ∧
-    toffoliCount restoreP = 46 ∧ measurementCount restoreP = 39 ∧
+    toffoliCount loadP = 36 ∧ measurementCount loadP = 43 ∧
+    toffoliCount restoreP = 45 ∧ measurementCount restoreP = 38 ∧
     gateSlots loadP ≤ 4600 ∧ gateSlots restoreP ≤ 4100 := by
   have hmL : toffoliCount (moves loadMoves) = 0 ∧ measurementCount (moves loadMoves) = 0 ∧
       gateSlots (moves loadMoves) ≤ 100 := by rw [loadMoves_lit]; decide +kernel
@@ -15452,10 +15452,10 @@ theorem exit450_dom : ∀ i : Fin 157, WindowCovered.domainW (rawPorts i) = true
   decide +kernel
 
 theorem exit450_counts (d : Bool) :
-    toffoliCount (Shadow7.exitLoadP 450 d) = (if d then 38 else 37) ∧
-    measurementCount (Shadow7.exitLoadP 450 d) = (if d then 45 else 44) ∧
-    toffoliCount (Shadow7.exitRestoreP 450 d) = (if d then 46 else 46) ∧
-    measurementCount (Shadow7.exitRestoreP 450 d) = (if d then 39 else 39) := by
+    toffoliCount (Shadow7.exitLoadP 450 d) = (if d then 36 else 36) ∧
+    measurementCount (Shadow7.exitLoadP 450 d) = (if d then 43 else 43) ∧
+    toffoliCount (Shadow7.exitRestoreP 450 d) = (if d then 45 else 46) ∧
+    measurementCount (Shadow7.exitRestoreP 450 d) = (if d then 38 else 39) := by
   have h := Shadow7.archive_counts ⟨0, by decide⟩ 450 d
   cases d
   · exact ⟨h.2.2.2.2.2.2.1.trans PartialCosts.part9.1, h.2.2.2.2.2.2.2.1.trans PartialCosts.part9.2,
@@ -16545,10 +16545,10 @@ theorem archiveE5_dom : ∀ i : Fin 157, WindowCovered.domainW (rawPorts i) = tr
 attribute [local irreducible] ReducedWindowArchives.load0 ReducedWindowArchives.load1
   ReducedWindowArchives.restore0 ReducedWindowArchives.restore1 in
 theorem archiveE5_counts (d : Bool) :
-    toffoliCount (archiveLoadE5 d) = (if d then 38 else 37) ∧
-    measurementCount (archiveLoadE5 d) = (if d then 45 else 44) ∧
-    toffoliCount (archiveRestoreE5 d) = (if d then 46 else 46) ∧
-    measurementCount (archiveRestoreE5 d) = (if d then 39 else 39) := by
+    toffoliCount (archiveLoadE5 d) = (if d then 36 else 36) ∧
+    measurementCount (archiveLoadE5 d) = (if d then 43 else 43) ∧
+    toffoliCount (archiveRestoreE5 d) = (if d then 45 else 46) ∧
+    measurementCount (archiveRestoreE5 d) = (if d then 38 else 39) := by
   obtain ⟨l1, l2, _, l4, l5, _⟩ := moves_counts 440 (e015E 440 + 6)
   obtain ⟨m1, m2, _, m4, m5, _⟩ := moves240_counts
   have r1 : ∀ (f : Wire → Wire) (p : Program), toffoliCount (renameProgram f p) = toffoliCount p :=
@@ -20802,8 +20802,8 @@ private theorem split_sum (P A : List Program) (f : Program → Nat) :
 
 /-- e4's block (MixedWindow440's private `b15EF_e4_counts`): 1881 / 1018 forward, 1884 / 1006 reverse. -/
 theorem e4block_counts :
-    ((block15EF false ⟨3, by decide⟩ e4).map toffoliCount).sum = 1877 ∧
-    ((block15EF false ⟨3, by decide⟩ e4).map measurementCount).sum = 1013 ∧
+    ((block15EF false ⟨3, by decide⟩ e4).map toffoliCount).sum = 1876 ∧
+    ((block15EF false ⟨3, by decide⟩ e4).map measurementCount).sum = 1012 ∧
     ((block15ER false ⟨3, by decide⟩ e4).map toffoliCount).sum = 1879 ∧
     ((block15ER false ⟨3, by decide⟩ e4).map measurementCount).sum = 1001 := by
   have e := enter15E_counts e4
@@ -20839,9 +20839,9 @@ attribute [local irreducible] toffoliCount measurementCount
 /-- Exact counts (P1 leave 195 / 210 T included): uncut window = 129121 - 333 + 1151 + 279 forward,
     128979 - 318 + 1159 + 267 reverse. -/
 theorem mixed450_counts :
-    toffoliCount forward450 = 130061 ∧
+    toffoliCount forward450 = 130037 ∧
     toffoliCount reverse450 = 129906 ∧
-    measurementCount forward450 = 66948 ∧
+    measurementCount forward450 = 66924 ∧
     measurementCount reverse450 = 66817 := by
   have h425 := mixed425_counts false
   have he4 := e4block_counts
@@ -21042,9 +21042,9 @@ theorem rev_mixed450_cut : Cut 25 reverseL450 reverseL450C := by
   exact rev_suffix22_cut false
 
 theorem mixedCut450_counts :
-    toffoliCount forward450Cut = 129961 ∧
+    toffoliCount forward450Cut = 129937 ∧
     toffoliCount reverse450Cut = 129806 ∧
-    measurementCount forward450Cut = 66948 ∧
+    measurementCount forward450Cut = 66924 ∧
     measurementCount reverse450Cut = 66817 := by
   have hmc := mixed450_counts
   have htf := fwd_mixed450_cut.tc_eq
@@ -21704,8 +21704,8 @@ theorem reloc_counts :
   decide +kernel
 
 theorem counts :
-    toffoliCount loadP = 38 ∧ measurementCount loadP = 45 ∧
-    toffoliCount restoreP = 46 ∧ measurementCount restoreP = 39 ∧
+    toffoliCount loadP = 36 ∧ measurementCount loadP = 43 ∧
+    toffoliCount restoreP = 45 ∧ measurementCount restoreP = 38 ∧
     gateSlots loadP ≤ 4700 ∧ gateSlots restoreP ≤ 4200 := by
   have hmL : toffoliCount (moves loadMoves) = 0 ∧ measurementCount (moves loadMoves) = 0 ∧
       gateSlots (moves loadMoves) ≤ 100 := by decide +kernel
@@ -30608,10 +30608,10 @@ theorem reverse_run_eq (d : Bool) : run (reverse d) = run (MixedWindow425.revers
   exact h1.trans (MixedWindow425.mixedCut425_run_eq d).2
 
 theorem mixed_counts (d : Bool) :
-    toffoliCount (forward d) = (if d then 126690 else 126799) ∧
-    toffoliCount (reverse d) = (if d then 126493 else 126623) ∧
-    measurementCount (forward d) = (if d then 65310 else 65375) ∧
-    measurementCount (reverse d) = (if d then 65193 else 65279) := by
+    toffoliCount (forward d) = (if d then 126646 else 126777) ∧
+    toffoliCount (reverse d) = (if d then 126471 else 126623) ∧
+    measurementCount (forward d) = (if d then 65266 else 65353) ∧
+    measurementCount (reverse d) = (if d then 65171 else 65279) := by
   have h0 := MixedWindow425.mixedCut425_counts d
   have hf := fwdRel d
   have hr := revRel d
@@ -31036,40 +31036,40 @@ private theorem subEq {x y a b : Nat} (n : Nat) (hx : x = a) (hy : y = b) (h : a
 private theorem subEq2 {x y z a b c : Nat} (n : Nat) (hx : x = a) (hy : y = b) (hz : z = c) (h : a + n = b + c) : x + n = y + z := by omega
 
 theorem exactWalksTrue :
-    toffoliCount (forward true 0) + 40214 = toffoliCount (Stair44WalkRun.forward true 409) + toffoliCount firstPackHead ∧
-    toffoliCount (backward true 0) + 40386 = toffoliCount firstUnpackTail + toffoliCount (Stair44WalkRun.backward true 409) ∧
-    measurementCount (forward true 0) + 18263 = measurementCount (Stair44WalkRun.forward true 409) + measurementCount firstPackHead ∧
-    measurementCount (backward true 0) + 18055 = measurementCount firstUnpackTail + measurementCount (Stair44WalkRun.backward true 409) := by
+    toffoliCount (forward true 0) + 40258 = toffoliCount (Stair44WalkRun.forward true 409) + toffoliCount firstPackHead ∧
+    toffoliCount (backward true 0) + 40408 = toffoliCount firstUnpackTail + toffoliCount (Stair44WalkRun.backward true 409) ∧
+    measurementCount (forward true 0) + 18307 = measurementCount (Stair44WalkRun.forward true 409) + measurementCount firstPackHead ∧
+    measurementCount (backward true 0) + 18077 = measurementCount firstUnpackTail + measurementCount (Stair44WalkRun.backward true 409) := by
   have sf := StockWindowCosts420.stock424from45 true
   have mcw := Shadow20.MergeCut.mixed_counts true
   have hp := firstPackHead_counts
   simp only [↓reduceIte] at mcw
   have htc : tc.measure = toffoliCount := rfl
   have hmc : mc.measure = measurementCount := rfl
-  have t := walkTrue tc 40214 40386
-    (by rw [htc]; exact subEq2 40214 mcw.1 sf.1 hp.1 rfl)
-    (by rw [htc]; exact subEq2 40386 mcw.2.1 hp.2.2.1 sf.2.2.1 rfl)
-  have mv := walkTrue mc 18263 18055
-    (by rw [hmc]; exact subEq2 18263 mcw.2.2.1 sf.2.1 hp.2.1 rfl)
-    (by rw [hmc]; exact subEq2 18055 mcw.2.2.2 hp.2.2.2 sf.2.2.2 rfl)
+  have t := walkTrue tc 40258 40408
+    (by rw [htc]; exact subEq2 40258 mcw.1 sf.1 hp.1 rfl)
+    (by rw [htc]; exact subEq2 40408 mcw.2.1 hp.2.2.1 sf.2.2.1 rfl)
+  have mv := walkTrue mc 18307 18077
+    (by rw [hmc]; exact subEq2 18307 mcw.2.2.1 sf.2.1 hp.2.1 rfl)
+    (by rw [hmc]; exact subEq2 18077 mcw.2.2.2 hp.2.2.2 sf.2.2.2 rfl)
   rw [htc] at t; rw [hmc] at mv
   exact ⟨t.1, t.2, mv.1, mv.2⟩
 
 theorem exactWalksFalse (tail : Nat) :
-    toffoliCount (forward false tail) + 40190 = toffoliCount (Stair44WalkRun.forward false (410 + tail)) ∧
+    toffoliCount (forward false tail) + 40212 = toffoliCount (Stair44WalkRun.forward false (410 + tail)) ∧
     toffoliCount (backward false tail) + 40341 = toffoliCount (Stair44WalkRun.backward false (410 + tail)) ∧
-    measurementCount (forward false tail) + 18285 = measurementCount (Stair44WalkRun.forward false (410 + tail)) ∧
+    measurementCount (forward false tail) + 18307 = measurementCount (Stair44WalkRun.forward false (410 + tail)) ∧
     measurementCount (backward false tail) + 18055 = measurementCount (Stair44WalkRun.backward false (410 + tail)) := by
   have sf := StockWindowCosts420.stock425from45 false
   have mcw := Shadow20.MergeCut.mixed_counts false
   simp only [Bool.false_eq_true, ↓reduceIte] at mcw
   have htc : tc.measure = toffoliCount := rfl
   have hmc : mc.measure = measurementCount := rfl
-  have t := walkFalse tc tail 40190 40341
-    (by rw [htc]; exact subEq 40190 mcw.1 sf.1 rfl)
+  have t := walkFalse tc tail 40212 40341
+    (by rw [htc]; exact subEq 40212 mcw.1 sf.1 rfl)
     (by rw [htc]; exact subEq 40341 mcw.2.1 sf.2.2.1 rfl)
-  have mv := walkFalse mc tail 18285 18055
-    (by rw [hmc]; exact subEq 18285 mcw.2.2.1 sf.2.1 rfl)
+  have mv := walkFalse mc tail 18307 18055
+    (by rw [hmc]; exact subEq 18307 mcw.2.2.1 sf.2.1 rfl)
     (by rw [hmc]; exact subEq 18055 mcw.2.2.2 sf.2.2.2 rfl)
   rw [htc] at t; rw [hmc] at mv
   exact ⟨t.1, t.2, mv.1, mv.2⟩
@@ -31625,9 +31625,9 @@ attribute [local irreducible] Stair44Outer.divide Stair44Outer.multiply divide m
   WindowFieldCosts.group84Sign WindowFieldCosts.group Stair44WalkRun.forward Stair44WalkRun.backward
   toffoliCount measurementCount
 
-theorem tc_div : tc.measure divide+40214+40341+691=tc.measure Stair44Outer.divide+808 := by
+theorem tc_div : tc.measure divide+40258+40341+691=tc.measure Stair44Outer.divide+808 := by
   have htc : tc.measure = toffoliCount := rfl
-  have k := kernels tc 40214 40341 626 808
+  have k := kernels tc 40258 40341 626 808
     (by rw [htc]; exact WindowWalkCosts.exactWalksTrue.1)
     (by rw [htc]; exact (WindowWalkCosts.exactWalksFalse 80).2.1)
     (field_delta_tc_div 808 fieldTcDiv)
@@ -31635,16 +31635,16 @@ theorem tc_div : tc.measure divide+40214+40341+691=tc.measure Stair44Outer.divid
     rw [htc, PackCutCounts.tc_ep, PackCutCounts.tc_dp]
   omega
 
-theorem tc_mul (k : Nat) : tc.measure (multiply k)+40190+40386+737=tc.measure (Stair44Outer.multiply k)+720 := by
+theorem tc_mul (k : Nat) : tc.measure (multiply k)+40212+40408+737=tc.measure (Stair44Outer.multiply k)+720 := by
   have htc : tc.measure = toffoliCount := rfl
-  exact kernelsM tc k 40190 40386 737 720
+  exact kernelsM tc k 40212 40408 737 720
     (by rw [htc]; exact (WindowWalkCosts.exactWalksFalse 79).1)
     (by rw [htc]; exact WindowWalkCosts.exactWalksTrue.2.1)
     (field_delta_tc_mul 720 fieldTcMul)
 
-theorem mc_div : mc.measure divide+18263+18055+1415=mc.measure Stair44Outer.divide+642 := by
+theorem mc_div : mc.measure divide+18307+18055+1415=mc.measure Stair44Outer.divide+642 := by
   have hmc : mc.measure = measurementCount := rfl
-  have k := kernels mc 18263 18055 1390 642
+  have k := kernels mc 18307 18055 1390 642
     (by rw [hmc]; exact WindowWalkCosts.exactWalksTrue.2.2.1)
     (by rw [hmc]; exact (WindowWalkCosts.exactWalksFalse 80).2.2.2)
     (field_delta_mc_div 642 fieldMcDiv)
@@ -31652,31 +31652,31 @@ theorem mc_div : mc.measure divide+18263+18055+1415=mc.measure Stair44Outer.divi
     rw [hmc]; exact PackCutCounts.mc_epdp
   omega
 
-theorem mc_mul (k : Nat) : mc.measure (multiply k)+18285+18055+1715=mc.measure (Stair44Outer.multiply k)+532 := by
+theorem mc_mul (k : Nat) : mc.measure (multiply k)+18307+18077+1715=mc.measure (Stair44Outer.multiply k)+532 := by
   have hmc : mc.measure = measurementCount := rfl
-  exact kernelsM mc k 18285 18055 1715 532
+  exact kernelsM mc k 18307 18077 1715 532
     (by rw [hmc]; exact (WindowWalkCosts.exactWalksFalse 79).2.2.1)
     (by rw [hmc]; exact WindowWalkCosts.exactWalksTrue.2.2.2)
     (field_delta_mc_mul 532 fieldMcMul)
 
 theorem deltas (C : Point) (cx cy : Fp) :
-    toffoliCount (finite C cx cy)+161031=toffoliCount (Stair44Outer.finite C cx cy) ∧
-    measurementCount (finite C cx cy)+74614=measurementCount (Stair44Outer.finite C cx cy) := by
+    toffoliCount (finite C cx cy)+161119=toffoliCount (Stair44Outer.finite C cx cy) ∧
+    measurementCount (finite C cx cy)+74702=measurementCount (Stair44Outer.finite C cx cy) := by
   have htc : tc.measure = toffoliCount := rfl
   have hmc : mc.measure = measurementCount := rfl
-  have h1 := finite_delta tc C cx cy 161031
+  have h1 := finite_delta tc C cx cy 161119
     (by rw [htc]; exact OddOuterBridge.entryYAllOdd_tc_eq layout layout_widths (-cy))
     (by rw [htc]; exact OddOuterBridge.exitYAllOdd_tc_eq layout layout_widths cy)
     (pair_delta2 tc_div (tc_mul _) rfl)
-  have h2 := finite_delta mc C cx cy 74614
+  have h2 := finite_delta mc C cx cy 74702
     (by rw [hmc]; exact OddOuterBridge.entryYAllOdd_mc_eq layout layout_widths (-cy))
     (by rw [hmc]; exact OddOuterBridge.exitYAllOdd_mc_eq layout layout_widths cy)
     (pair_delta2 mc_div (mc_mul _) rfl)
   rw [htc] at h1; rw [hmc] at h2
   exact ⟨h1, h2⟩
 
-theorem totals (C : Point) : toffoliCount (program C) ≤ 2006543 ∧
-    measurementCount (program C) ≤ 1444972 := by
+theorem totals (C : Point) : toffoliCount (program C) ≤ 2006455 ∧
+    measurementCount (program C) ≤ 1444884 := by
   have h := Stair44Resources.totals C
   cases C with
   | zero => change toffoliCount [] ≤ _ ∧ measurementCount [] ≤ _; simp [toffoliCount,measurementCount]
@@ -35122,8 +35122,8 @@ theorem programOld_eq (C : Point) : programOld C = WindowCallerCosts.program C :
       WindowCallerCosts.entryFieldHostedCut, exitFieldHosted,
       WindowCallerCosts.exitFieldHosted, setup_eq]
 
-theorem metricsOld (C : Point) : toffoliCount (programOld C) ≤ 2006543 ∧
-    measurementCount (programOld C) ≤ 1444972 ∧ gateSlots (programOld C) ≤ 67994166 := by
+theorem metricsOld (C : Point) : toffoliCount (programOld C) ≤ 2006455 ∧
+    measurementCount (programOld C) ≤ 1444884 ∧ gateSlots (programOld C) ≤ 67994166 := by
   rw [programOld_eq]
   exact ⟨(WindowCallerCosts.totals C).1, (WindowCallerCosts.totals C).2, WindowSlots.slotBound C⟩
 
@@ -37815,9 +37815,9 @@ theorem revRel450 : Rel 254 reverse450M MixedWindow450.reverse450Cut :=
 
 /-- Exact counts with merges (a), (b), (c): 130218 - 100 - 253 forward, 130087 - 100 - 254 reverse. -/
 theorem mixed450_counts :
-    toffoliCount forward450M = 129708 ∧
+    toffoliCount forward450M = 129684 ∧
     toffoliCount reverse450M = 129552 ∧
-    measurementCount forward450M = 66948 ∧
+    measurementCount forward450M = 66924 ∧
     measurementCount reverse450M = 66817 := by
   have h0 := MixedWindow450.mixedCut450_counts
   have ft := fwdRel450.tc_eq; have fm := fwdRel450.mc_eq
@@ -45902,8 +45902,8 @@ theorem programNC_cost (c : Cost) {cx cy : Fp} (hc : curve.toAffine.Nonsingular 
   omega
 
 /-- Toffoli, measurement and slot bounds of the NC caller: 502 Toffolis and 502 measurements fewer. -/
-theorem metricsNC (C : Point) : toffoliCount (programNC C) ≤ 2006025 ∧
-    measurementCount (programNC C) ≤ 1444456 ∧ gateSlots (programNC C) ≤ 67994118 := by
+theorem metricsNC (C : Point) : toffoliCount (programNC C) ≤ 2005937 ∧
+    measurementCount (programNC C) ≤ 1444368 ∧ gateSlots (programNC C) ≤ 67994118 := by
   have m := metricsOld C
   cases C with
   | zero =>
@@ -66409,1551 +66409,1691 @@ def switch0FBBlock19 : Program := [
 
 def switch0FB : Program := WSlimTree.joinL switch0FBBlock0 [switch0FBBlock1, switch0FBBlock2, switch0FBBlock3, switch0FBBlock4, switch0FBBlock5, switch0FBBlock6, switch0FBBlock7, switch0FBBlock8, switch0FBBlock9, switch0FBBlock10, switch0FBBlock11, switch0FBBlock12, switch0FBBlock13, switch0FBBlock14, switch0FBBlock15, switch0FBBlock16, switch0FBBlock17, switch0FBBlock18, switch0FBBlock19]
 
--- leave0F: T=34, M=37, slots=2349, dirty_ccx=0, len=698, source=neon_v8
+-- leave0F: T=33, M=36, slots=2697, dirty_ccx=0, len=762, source=neon_delta
 def leave0FBlock0 : Program := [
+  .CX 8 78,
+  .CX 10 78,
+  .CCX 16 78 17,
+  .CX 4 83,
+  .CX 9 83,
+  .CX 14 83,
+  .CX 122 83,
+  .CCX 16 83 18,
+  .CCX 18 12 19,
+  .CX 16 84,
+  .CX 18 84,
+  .CCX 1 84 20,
+  .CCX 2 84 21,
+  .CX 0 85,
+  .CX 1 85,
+  .CX 2 85,
+  .CX 6 85,
+  .CX 7 85,
+  .CX 11 85,
+  .CX 124 85,
+  .CCX 16 85 22,
+  .CCX 16 7 23,
+  .CX 122 84,
+  .CX 18 84,
+  .CCX 13 84 24,
   .CX 6 83,
-  .CX 7 83,
-  .CCX 7 83 17,
-  .CX 6 83,
-  .X 83,
-  .CCX 83 16 18,
-  .CX 0 84,
-  .CX 5 84,
-  .CCX 16 84 19,
-  .CX 8 85,
-  .CX 10 85,
-  .CCX 16 85 20,
-  .CX 4 86,
-  .CX 9 86,
-  .CX 14 86,
-  .CX 122 86,
-  .CCX 16 86 21,
-  .CCX 21 12 22,
-  .CX 16 91,
-  .CX 21 91,
-  .CCX 1 91 23,
-  .CCX 2 91 24,
-  .CX 0 83,
-  .CX 1 83,
-  .CX 2 83,
-  .CX 6 83,
-  .CX 11 83,
-  .CX 124 83,
-  .X 83,
-  .CCX 16 83 25
+  .CX 12 83,
+  .CX 13 83,
+  .CX 14 83,
+  .CX 122 83
 ]
 
 def leave0FBlock1 : Program := [
-  .CX 5 84,
-  .CX 7 84,
-  .CCX 91 84 26,
-  .CX 122 91,
-  .CX 21 91,
-  .CCX 13 91 27,
-  .CX 13 92,
-  .CX 27 92,
-  .CCX 15 92 28,
-  .CX 7 84,
-  .X 84,
-  .CX 122 91,
-  .CX 19 91,
-  .CCX 84 91 33,
-  .CX 2 93,
-  .CX 24 93,
-  .CCX 1 93 34,
-  .CX 6 85,
-  .CX 10 85,
-  .CX 12 85,
-  .CX 13 85,
-  .CCX 16 85 41,
-  .CX 19 91,
-  .CX 24 91,
-  .CX 11 86,
-  .CX 14 86,
-  .CX 122 86,
-  .CX 124 86,
-  .CX 23 86,
-  .CCX 91 86 42
+  .CCX 16 83 25,
+  .CX 2 86,
+  .CX 21 86,
+  .CCX 1 86 26,
+  .CX 0 86,
+  .CX 1 86,
+  .CX 4 86,
+  .CX 9 86,
+  .CX 15 86,
+  .CX 21 86,
+  .CCX 16 86 27,
+  .CX 13 84,
+  .CX 122 84,
+  .CX 18 84,
+  .CX 24 84,
+  .CX 14 91,
+  .CX 15 91,
+  .CX 23 91,
+  .CX 27 91,
+  .CCX 84 91 28,
+  .CX 0 92,
+  .CX 5 92,
+  .CX 28 92,
+  .CCX 16 92 33,
+  .CX 0 91,
+  .CX 14 91,
+  .CX 15 91,
+  .CX 17 91,
+  .CX 25 91,
+  .CX 33 91
 ]
 
 def leave0FBlock2 : Program := [
-  .CX 86 83,
-  .CX 0 83,
-  .CX 7 83,
-  .CX 9 83,
-  .CX 14 83,
-  .CX 122 83,
-  .CX 17 83,
-  .CX 42 83,
-  .CCX 33 83 43,
-  .CX 6 94,
-  .CX 17 94,
-  .CX 34 94,
-  .CX 33 99,
-  .CX 43 99,
-  .CCX 94 99 44,
+  .CCX 91 26 34,
+  .CX 1 93,
+  .CX 3 93,
+  .CX 18 93,
+  .CX 19 93,
+  .CX 20 93,
+  .CCX 93 34 41,
+  .CX 0 94,
+  .CX 22 94,
+  .CX 23 94,
+  .CX 34 99,
+  .CX 41 99,
+  .CCX 94 99 42,
   .CX 16 99,
-  .CX 44 99,
-  .CCX 4 99 49,
-  .CX 1 85,
-  .CX 2 85,
-  .CX 4 85,
-  .CX 5 85,
-  .CX 6 85,
-  .CX 10 85,
-  .CX 12 85,
-  .CX 15 85,
-  .CX 16 99,
-  .CX 49 99,
-  .CCX 85 99 50,
-  .CX 6 99
+  .CX 42 99,
+  .CCX 10 99 43,
+  .CX 8 78,
+  .CX 12 78,
+  .CX 10 100,
+  .CX 16 100,
+  .CX 124 100,
+  .CX 43 100,
+  .CCX 78 100 44,
+  .CX 8 101,
+  .CX 9 101,
+  .CX 17 101,
+  .CX 10 78,
+  .CX 124 78,
+  .CX 44 78,
+  .CCX 101 78 49
 ]
 
 def leave0FBlock3 : Program := [
-  .CX 49 99,
-  .CCX 21 99 51,
-  .CX 18 84,
-  .CX 21 84,
-  .CX 22 84,
-  .CX 26 84,
-  .CX 49 84,
-  .CX 50 84,
-  .CX 51 84,
-  .X 84,
-  .CX 3 100,
-  .CX 21 100,
-  .CX 22 100,
-  .CX 34 100,
-  .CCX 84 100 52,
-  .CX 16 100,
-  .CX 34 100,
-  .CX 49 100,
-  .CX 21 84,
-  .CX 22 84,
-  .CX 26 84,
-  .CX 49 84,
-  .CX 52 84,
-  .CCX 100 84 57,
-  .CX 3 84,
-  .CX 26 84,
-  .CX 51 84,
-  .CX 52 84,
-  .CX 6 99,
-  .CX 57 99
+  .CX 86 83,
+  .CX 1 83,
+  .CX 2 83,
+  .CX 5 83,
+  .CX 8 83,
+  .CX 11 83,
+  .CX 124 83,
+  .CCX 83 99 50,
+  .CX 8 101,
+  .CX 17 101,
+  .CX 18 101,
+  .CX 91 78,
+  .CX 0 78,
+  .CX 8 78,
+  .CX 17 78,
+  .CX 22 78,
+  .CX 43 78,
+  .CX 50 78,
+  .CCX 101 78 51,
+  .CX 0 92,
+  .CX 5 92,
+  .CX 16 92,
+  .CX 9 100,
+  .CX 10 100,
+  .CX 11 100,
+  .CX 12 100,
+  .CX 124 100,
+  .CX 44 100,
+  .CX 51 100,
+  .CCX 92 100 52
 ]
 
 def leave0FBlock4 : Program := [
-  .CCX 84 99 58,
-  .CX 21 101,
-  .CX 26 101,
-  .CX 58 101,
-  .CCX 10 101 59,
-  .CX 26 99,
-  .CX 49 99,
-  .CX 57 99,
-  .CX 58 99,
-  .CX 7 94,
-  .CX 17 94,
-  .CX 34 94,
-  .CCX 99 94 60,
-  .CX 10 91,
-  .CX 24 91,
-  .CX 59 91,
-  .CX 12 101,
-  .CX 124 101,
-  .CX 26 101,
-  .CX 42 101,
-  .CX 58 101,
-  .CCX 91 101 63,
-  .CX 10 91,
-  .CX 28 91,
-  .CX 49 91,
-  .CX 59 91,
-  .CX 11 92,
-  .CX 12 92,
-  .CX 13 92,
-  .CX 15 92
+  .CX 10 99,
+  .CX 28 99,
+  .CX 43 99,
+  .CX 92 100,
+  .CX 101 100,
+  .CX 8 100,
+  .CX 10 100,
+  .CX 11 100,
+  .CX 17 100,
+  .CX 43 100,
+  .CX 49 100,
+  .CX 52 100,
+  .CCX 99 100 57,
+  .CX 4 83,
+  .CX 11 83,
+  .CX 12 83,
+  .CX 13 83,
+  .CX 15 83,
+  .CX 124 83,
+  .CX 51 83,
+  .CCX 16 83 58,
+  .CX 10 101,
+  .CX 18 101,
+  .CX 43 101,
+  .CX 51 101,
+  .CX 52 101,
+  .CX 57 101,
+  .CCX 12 101 59,
+  .CX 16 92,
+  .CX 43 92
 ]
 
 def leave0FBlock5 : Program := [
-  .CX 19 92,
-  .CX 27 92,
-  .CX 41 92,
-  .CX 50 92,
-  .CX 59 92,
-  .CX 60 92,
-  .CX 63 92,
-  .CCX 91 92 64,
-  .CX 8 99,
-  .CX 18 99,
+  .CX 100 78,
+  .CX 9 78,
+  .CX 124 78,
+  .CX 17 78,
+  .CX 33 78,
+  .CX 43 78,
+  .CX 49 78,
+  .CX 52 78,
+  .CX 58 78,
+  .CCX 92 78 60,
+  .CX 16 99,
   .CX 20 99,
-  .CX 21 99,
-  .CX 26 99,
+  .CX 28 99,
   .CX 51 99,
-  .CX 58 99,
-  .CX 59 99,
-  .CX 60 99,
-  .CX 8 101,
-  .CX 9 101,
-  .CX 10 101,
-  .CX 20 101,
-  .CX 21 101,
-  .CX 63 101,
-  .CCX 99 101 69,
-  .CX 8 91,
-  .CX 9 91,
-  .CX 20 91,
-  .CX 21 91,
-  .CX 28 91,
-  .CX 49 91
+  .CX 13 84,
+  .CX 18 84,
+  .CX 19 84,
+  .CX 21 84,
+  .CX 24 84,
+  .CX 59 84,
+  .CCX 99 84 63,
+  .CX 0 94,
+  .CX 18 94,
+  .CX 21 94,
+  .CX 22 94,
+  .CX 34 94,
+  .CX 41 94,
+  .CX 6 84,
+  .CX 16 84,
+  .CX 18 84
 ]
 
 def leave0FBlock6 : Program := [
-  .CX 91 101,
-  .CX 21 101,
-  .CX 26 101,
-  .CX 49 101,
-  .CX 58 101,
-  .CCX 91 101 70,
-  .CX 2 93,
-  .CX 16 93,
-  .CX 24 93,
-  .CX 28 93,
-  .CX 3 100,
-  .CX 12 100,
-  .CX 16 100,
-  .CX 69 100,
-  .CCX 93 100 75,
-  .CX 16 93,
-  .CX 21 93,
-  .CX 33 93,
-  .CX 43 93,
-  .CX 44 93,
-  .CX 49 93,
-  .CX 8 100,
-  .CX 9 100,
-  .CX 10 100,
-  .CX 12 100,
-  .CX 14 100,
-  .CX 122 100,
-  .CX 70 100,
-  .CCX 93 100 76,
-  .CX 6 94
+  .CX 19 84,
+  .CX 23 84,
+  .CX 59 84,
+  .CCX 94 84 64,
+  .CX 94 84,
+  .CX 0 84,
+  .CX 6 84,
+  .CX 16 84,
+  .CX 42 84,
+  .CX 84 99,
+  .CX 91 99,
+  .CX 1 99,
+  .CX 2 99,
+  .CX 21 99,
+  .CX 22 99,
+  .CX 23 99,
+  .CX 26 99,
+  .CX 33 99,
+  .CX 43 99,
+  .CX 50 99,
+  .CX 63 99,
+  .CCX 84 99 69,
+  .CX 21 91,
+  .CX 22 91,
+  .CX 23 91,
+  .CX 33 91,
+  .CX 43 91,
+  .CX 50 91,
+  .CCX 69 91 70,
+  .CX 28 92
 ]
 
 def leave0FBlock7 : Program := [
-  .CX 7 94,
-  .CX 10 94,
-  .CX 21 94,
-  .CX 26 94,
-  .CX 58 94,
-  .CX 12 93,
-  .CX 22 93,
-  .CX 28 93,
-  .CX 33 93,
-  .CX 43 93,
-  .CX 44 93,
-  .CX 69 93,
-  .CX 75 93,
-  .CCX 94 93 77,
-  .CX 101 91,
+  .CX 43 92,
+  .CX 69 92,
+  .CX 70 92,
+  .CX 0 83,
+  .CX 5 83,
+  .CX 8 83,
+  .CX 11 83,
+  .CX 124 83,
+  .CX 64 83,
+  .CCX 92 83 75,
+  .CX 16 92,
+  .CX 75 92,
+  .CCX 4 92 76,
+  .CX 21 91,
+  .CX 22 91,
+  .CX 23 91,
+  .CX 33 91,
+  .CX 43 91,
+  .CX 50 91,
+  .CX 69 92,
+  .CX 70 92,
+  .CX 75 92,
+  .CX 76 92,
+  .CCX 91 92 77,
+  .CX 16 92,
+  .CX 76 92,
   .CX 0 84,
-  .CX 3 84,
-  .CX 26 84,
-  .CX 50 84,
-  .CX 77 84,
-  .CCX 91 84 78,
-  .CX 18 84,
-  .CX 77 84,
-  .CX 10 94,
-  .CX 21 94,
-  .CX 26 94,
-  .CX 58 94,
-  .CX 4 86,
-  .CX 9 86,
-  .CX 11 86
+  .CX 16 84,
+  .CX 34 84,
+  .CX 41 84
 ]
 
 def leave0FBlock8 : Program := [
-  .CX 124 86,
-  .CX 23 86,
-  .CX 101 91,
-  .CX 8 91,
-  .CX 9 91,
-  .CX 16 91,
-  .CX 20 91,
-  .CX 21 91,
-  .CX 12 93,
-  .CX 21 93,
-  .CX 22 93,
-  .CX 49 93,
-  .CX 69 93,
-  .CX 75 93,
-  .CX 1 85,
-  .CX 2 85,
-  .CX 4 85,
-  .CX 5 85,
-  .CX 8 85,
-  .CX 10 85,
-  .CX 13 85,
-  .CX 15 85,
-  .CX 1 83,
-  .CX 2 83,
+  .CX 42 84,
+  .CX 1 93,
+  .CX 3 93,
+  .CX 18 93,
+  .CX 19 93,
+  .CX 20 93,
+  .CX 18 94,
+  .CX 21 94,
+  .CX 23 94,
+  .CX 34 94,
+  .CX 41 94,
   .CX 4 83,
   .CX 6 83,
-  .CX 14 83,
-  .CX 122 83,
-  .CX 17 83,
-  .CX 23 83
+  .CX 11 83,
+  .CX 124 83,
+  .CX 51 83,
+  .CX 64 83,
+  .CX 0 86,
+  .CX 1 86,
+  .CX 2 86,
+  .CX 4 86,
+  .CX 9 86,
+  .CX 15 86,
+  .CX 0 91,
+  .CX 17 91,
+  .CX 23 91,
+  .CX 25 91,
+  .CX 27 91,
+  .CX 33 91,
+  .CX 9 101
 ]
 
 def leave0FBlock9 : Program := [
-  .CX 42 83,
-  .CX 11 92,
-  .CX 12 92,
-  .CX 15 92,
-  .CX 19 92,
-  .CX 41 92,
-  .CX 50 92,
-  .CX 59 92,
-  .CX 60 92,
-  .CX 63 92,
   .CX 10 101,
-  .CX 12 101,
-  .CX 16 101,
-  .CX 124 101,
-  .CX 26 101,
-  .CX 42 101,
-  .CX 49 101,
-  .CX 58 101,
-  .CX 63 101,
+  .CX 43 101,
+  .CX 51 101,
+  .CX 52 101,
+  .CX 57 101,
+  .CX 0 85,
+  .CX 1 85,
+  .CX 2 85,
+  .CX 6 85,
+  .CX 7 85,
+  .CX 11 85,
+  .CX 124 85,
   .CX 8 100,
-  .CX 9 100,
   .CX 10 100,
-  .CX 14 100,
-  .CX 122 100,
-  .CX 21 100,
-  .CX 22 100,
+  .CX 12 100,
+  .CX 17 100,
+  .CX 18 100,
+  .CX 28 100,
+  .CX 44 100,
   .CX 49 100,
-  .CX 69 100,
-  .CX 70 100,
-  .CX 8 99
+  .CX 51 100,
+  .CX 52 100,
+  .CX 9 78,
+  .CX 10 78,
+  .CX 18 78,
+  .CX 22 78,
+  .CX 23 78,
+  .CX 25 78,
+  .CX 27 78,
+  .CX 28 78
 ]
 
 def leave0FBlock10 : Program := [
-  .CX 18 99,
+  .CX 50 78,
+  .CX 51 78,
+  .CX 58 78,
+  .CX 1 99,
+  .CX 2 99,
+  .CX 10 99,
+  .CX 16 99,
+  .CX 17 99,
   .CX 20 99,
   .CX 21 99,
-  .CX 33 99,
-  .CX 43 99,
-  .CX 44 99,
-  .CX 49 99,
+  .CX 22 99,
+  .CX 25 99,
+  .CX 26 99,
+  .CX 27 99,
+  .CX 50 99,
   .CX 51 99,
-  .CX 59 99,
-  .CX 60 99,
-  .CX 5 77,
-  .CX 5 75,
-  .CX 5 70,
-  .CX 5 69,
-  .CX 5 64,
-  .CX 5 63,
-  .CX 5 60,
-  .CX 5 50,
-  .CX 5 42,
-  .CX 5 27,
-  .CX 5 26,
-  .CX 5 24,
-  .CX 5 23,
-  .CX 5 21,
-  .CX 5 19,
-  .CX 5 18,
-  .CX 5 16,
-  .CX 5 14,
-  .CX 5 10,
-  .CX 5 9
+  .CX 63 99,
+  .CX 10 75,
+  .CX 10 64,
+  .CX 10 58,
+  .CX 10 49,
+  .CX 10 43,
+  .CX 10 42,
+  .CX 10 27,
+  .CX 10 24,
+  .CX 10 21,
+  .CX 10 20,
+  .CX 10 18,
+  .CX 10 124,
+  .CX 10 122
 ]
 
 def leave0FBlock11 : Program := [
-  .CX 5 6,
-  .CX 22 78,
-  .CX 22 77,
-  .CX 22 75,
-  .CX 22 70,
-  .CX 22 69,
-  .CX 22 64,
-  .CX 22 63,
-  .CX 22 60,
-  .CX 22 59,
-  .CX 22 58,
-  .CX 22 51,
-  .CX 22 49,
-  .CX 22 42,
-  .CX 22 26,
-  .CX 22 25,
-  .CX 22 21,
-  .CX 22 18,
-  .CX 22 16,
-  .CX 22 14,
-  .CX 22 10,
-  .CX 22 9,
-  .CX 22 5,
-  .CX 5 22,
-  .CX 2 78,
-  .CX 2 76,
-  .CX 2 59,
-  .CX 2 58,
-  .CX 2 51,
-  .CX 2 50
+  .CX 10 16,
+  .CX 10 13,
+  .CX 10 12,
+  .CX 10 11,
+  .CX 10 9,
+  .CX 10 8,
+  .CX 10 7,
+  .CX 10 6,
+  .CX 10 5,
+  .CX 10 3,
+  .CX 3 77,
+  .CX 3 76,
+  .CX 3 75,
+  .CX 3 60,
+  .CX 3 58,
+  .CX 3 57,
+  .CX 3 52,
+  .CX 3 51,
+  .CX 3 50,
+  .CX 3 43,
+  .CX 3 42,
+  .CX 3 27,
+  .CX 3 22,
+  .CX 3 19,
+  .CX 3 16,
+  .CX 3 12,
+  .CX 3 10,
+  .CX 3 8,
+  .CX 3 7,
+  .CX 3 6
 ]
 
 def leave0FBlock12 : Program := [
-  .CX 2 49,
-  .CX 2 41,
-  .CX 2 34,
-  .CX 2 27,
-  .CX 2 26,
-  .CX 2 23,
-  .CX 2 19,
-  .CX 2 17,
-  .CX 2 16,
-  .CX 2 15,
-  .CX 2 13,
-  .CX 2 6,
-  .CX 2 3,
-  .CX 2 1,
-  .CX 3 77,
-  .CX 3 76,
-  .CX 3 75,
-  .CX 3 69,
-  .CX 3 64,
-  .CX 3 63,
-  .CX 3 60,
-  .CX 3 42,
-  .CX 3 27,
-  .CX 3 24,
-  .CX 3 21,
-  .CX 3 19,
-  .CX 3 18,
-  .CX 3 17,
-  .CX 3 15,
-  .CX 3 14
+  .CX 3 5,
+  .CX 10 3,
+  .CX 23 77,
+  .CX 23 64,
+  .CX 23 60,
+  .CX 23 59,
+  .CX 23 58,
+  .CX 23 57,
+  .CX 23 52,
+  .CX 23 43,
+  .CX 23 27,
+  .CX 23 25,
+  .CX 23 19,
+  .CX 23 18,
+  .CX 23 12,
+  .CX 23 6,
+  .CX 0 77,
+  .CX 0 60,
+  .CX 0 59,
+  .CX 0 58,
+  .CX 0 52,
+  .CX 0 51,
+  .CX 0 50,
+  .CX 0 49,
+  .CX 0 44,
+  .CX 0 42,
+  .CX 0 27,
+  .CX 0 122,
+  .CX 0 14,
+  .CX 0 4
 ]
 
 def leave0FBlock13 : Program := [
-  .CX 3 13,
-  .CX 3 10,
-  .CX 3 9,
-  .CX 3 6,
-  .CX 3 5,
-  .CX 3 2,
-  .CX 2 3,
-  .CX 58 75,
-  .CX 58 69,
-  .CX 58 63,
-  .CX 58 59,
-  .CX 58 51,
-  .CX 58 49,
-  .CX 58 44,
-  .CX 58 24,
-  .CX 58 23,
-  .CX 58 3,
-  .CX 3 58,
-  .CX 49 78,
-  .CX 49 77,
-  .CX 49 76,
-  .CX 49 70,
-  .CX 49 69,
-  .CX 49 64,
-  .CX 49 50,
-  .CX 49 44,
-  .CX 49 26,
-  .CX 49 18,
-  .CX 49 122,
-  .CX 49 16
+  .CX 1 77,
+  .CX 1 75,
+  .CX 1 64,
+  .CX 1 60,
+  .CX 1 57,
+  .CX 1 52,
+  .CX 1 51,
+  .CX 1 49,
+  .CX 1 43,
+  .CX 1 34,
+  .CX 1 33,
+  .CX 1 21,
+  .CX 1 2,
+  .CX 43 77,
+  .CX 43 75,
+  .CX 43 60,
+  .CX 43 59,
+  .CX 43 51,
+  .CX 43 49,
+  .CX 43 42,
+  .CX 43 24,
+  .CX 43 122,
+  .CX 43 14,
+  .CX 43 0,
+  .CX 0 43,
+  .CX 122 77,
+  .CX 122 76,
+  .CX 122 75,
+  .CX 122 64,
+  .CX 122 63
 ]
 
 def leave0FBlock14 : Program := [
-  .CX 49 15,
-  .CX 49 14,
-  .CX 49 11,
-  .CX 49 10,
-  .CX 49 9,
-  .CX 49 5,
-  .CX 21 76,
-  .CX 21 75,
-  .CX 21 63,
-  .CX 21 59,
-  .CX 21 50,
-  .CX 21 49,
-  .CX 21 44,
-  .CX 21 42,
-  .CX 21 34,
-  .CX 21 22,
-  .CX 21 122,
-  .CX 21 15,
-  .CX 21 11,
-  .CX 21 3,
-  .CX 22 21,
-  .CX 16 78,
-  .CX 16 76,
-  .CX 16 75,
-  .CX 16 70,
-  .CX 16 64,
-  .CX 16 60,
-  .CX 16 50,
-  .CX 16 27,
-  .CX 16 26
+  .CX 122 60,
+  .CX 122 57,
+  .CX 122 52,
+  .CX 122 50,
+  .CX 122 44,
+  .CX 122 26,
+  .CX 122 19,
+  .CX 122 18,
+  .CX 122 16,
+  .CX 122 14,
+  .CX 122 0,
+  .CX 5 77,
+  .CX 5 76,
+  .CX 5 49,
+  .CX 5 44,
+  .CX 5 33,
+  .CX 5 27,
+  .CX 5 26,
+  .CX 5 25,
+  .CX 5 23,
+  .CX 5 122,
+  .CX 5 16,
+  .CX 5 10,
+  .CX 5 8,
+  .CX 5 7,
+  .CX 5 6,
+  .CX 10 5,
+  .CX 9 76,
+  .CX 9 60,
+  .CX 9 52
 ]
 
 def leave0FBlock15 : Program := [
-  .CX 16 25,
-  .CX 16 24,
-  .CX 16 23,
-  .CX 16 5,
-  .CX 16 3,
-  .CX 5 16,
-  .CX 6 78,
-  .CX 6 76,
-  .CX 6 75,
-  .CX 6 70,
-  .CX 6 69,
-  .CX 6 64,
-  .CX 6 63,
-  .CX 6 60,
-  .CX 6 34,
-  .CX 6 27,
-  .CX 6 25,
-  .CX 6 21,
-  .CX 21 6,
-  .CX 19 78,
-  .CX 19 69,
-  .CX 19 64,
-  .CX 19 63,
-  .CX 19 57,
-  .CX 19 51,
-  .CX 19 44,
-  .CX 19 27,
-  .CX 19 26,
-  .CX 19 24,
-  .CX 19 2
+  .CX 9 49,
+  .CX 9 27,
+  .CX 9 25,
+  .CX 9 21,
+  .CX 9 20,
+  .CX 9 14,
+  .CX 9 3,
+  .CX 9 0,
+  .CX 3 9,
+  .CX 25 64,
+  .CX 25 63,
+  .CX 25 57,
+  .CX 25 50,
+  .CX 25 44,
+  .CX 25 42,
+  .CX 25 28,
+  .CX 25 27,
+  .CX 25 24,
+  .CX 25 23,
+  .CX 25 19,
+  .CX 25 18,
+  .CX 25 12,
+  .CX 25 6,
+  .CX 23 25,
+  .CX 8 77,
+  .CX 8 75,
+  .CX 8 60,
+  .CX 8 59,
+  .CX 8 51,
+  .CX 8 50
 ]
 
 def leave0FBlock16 : Program := [
-  .CX 2 19,
-  .CX 18 70,
-  .CX 18 69,
-  .CX 18 64,
-  .CX 18 59,
-  .CX 18 50,
-  .CX 18 44,
-  .CX 18 27,
-  .CX 18 25,
-  .CX 18 16,
-  .CX 16 18,
+  .CX 8 28,
+  .CX 8 27,
+  .CX 8 25,
+  .CX 8 22,
+  .CX 8 12,
+  .CX 8 10,
+  .CX 8 7,
+  .CX 10 8,
+  .CX 12 76,
+  .CX 12 75,
+  .CX 12 60,
+  .CX 12 57,
+  .CX 12 49,
+  .CX 12 44,
+  .CX 12 42,
+  .CX 12 28,
+  .CX 12 26,
+  .CX 12 23,
+  .CX 12 122,
+  .CX 12 16,
+  .CX 12 6,
   .CX 14 77,
-  .CX 14 27,
-  .CX 14 18,
-  .CX 14 122,
-  .CX 18 14,
-  .CX 122 76,
-  .CX 122 70,
-  .CX 122 64,
-  .CX 122 63,
-  .CX 122 42,
-  .CX 122 14,
-  .CX 122 10,
-  .CX 122 9,
-  .CX 59 76,
-  .CX 59 75,
-  .CX 59 63,
-  .CX 59 44,
-  .CX 59 17,
-  .CX 59 122
+  .CX 14 64,
+  .CX 14 58,
+  .CX 14 57,
+  .CX 14 51,
+  .CX 14 50,
+  .CX 14 49,
+  .CX 14 42,
+  .CX 14 22
 ]
 
 def leave0FBlock17 : Program := [
-  .CX 59 16,
-  .CX 59 7,
-  .CX 1 76,
-  .CX 1 75,
-  .CX 1 63,
-  .CX 1 58,
-  .CX 1 44,
-  .CX 1 41,
-  .CX 1 25,
-  .CX 1 22,
-  .CX 9 75,
-  .CX 9 63,
-  .CX 9 49,
-  .CX 9 122,
-  .CX 9 15,
-  .CX 9 14,
-  .CX 9 11,
-  .CX 14 9,
-  .CX 12 44,
-  .CX 12 27,
-  .CX 12 122,
-  .CX 12 10,
-  .CX 12 9,
-  .CX 12 8,
-  .CX 10 70,
-  .CX 10 12,
-  .CX 10 9,
-  .CX 10 8,
-  .CX 70 75,
-  .CX 70 69
+  .CX 14 19,
+  .CX 14 18,
+  .CX 14 124,
+  .CX 14 0,
+  .CX 27 77,
+  .CX 27 60,
+  .CX 27 59,
+  .CX 27 58,
+  .CX 27 57,
+  .CX 27 51,
+  .CX 27 50,
+  .CX 27 42,
+  .CX 27 28,
+  .CX 27 25,
+  .CX 25 27,
+  .CX 18 64,
+  .CX 18 60,
+  .CX 18 59,
+  .CX 18 57,
+  .CX 18 50,
+  .CX 18 24,
+  .CX 18 22,
+  .CX 18 19,
+  .CX 18 122,
+  .CX 122 18,
+  .CX 17 77,
+  .CX 17 59,
+  .CX 17 52,
+  .CX 17 50,
+  .CX 17 42
 ]
 
 def leave0FBlock18 : Program := [
-  .CX 70 64,
-  .CX 70 63,
-  .CX 70 49,
-  .CX 70 27,
-  .CX 70 15,
-  .CX 49 70,
-  .CX 43 44,
-  .CX 33 44,
-  .CX 44 76,
-  .CX 44 75,
-  .CX 44 63,
-  .CX 44 57,
-  .CX 44 49,
-  .CX 44 19,
-  .CX 44 13,
-  .CX 19 44,
-  .CX 8 76,
-  .CX 8 63,
-  .CX 8 27,
-  .CX 8 122,
-  .CX 8 12,
-  .CX 8 10,
-  .CX 12 8,
-  .CX 13 57,
-  .CX 13 27,
-  .CX 13 19,
-  .CX 13 15,
-  .CX 19 13,
-  .CX 27 77,
-  .CX 27 76
+  .CX 17 28,
+  .CX 17 25,
+  .CX 17 24,
+  .CX 4 60,
+  .CX 4 58,
+  .CX 4 52,
+  .CX 4 51,
+  .CX 4 50,
+  .CX 4 43,
+  .CX 4 24,
+  .CX 4 22,
+  .CX 43 4,
+  .CX 24 63,
+  .CX 24 51,
+  .CX 24 49,
+  .CX 24 44,
+  .CX 24 42,
+  .CX 24 28,
+  .CX 24 23,
+  .CX 24 22,
+  .CX 24 6,
+  .CX 23 24,
+  .CX 16 76,
+  .CX 16 75,
+  .CX 16 63,
+  .CX 16 50,
+  .CX 16 44,
+  .CX 16 26,
+  .CX 16 18,
+  .CX 76 77
 ]
 
 def leave0FBlock19 : Program := [
-  .CX 27 64,
-  .CX 27 13,
-  .CX 27 8,
-  .CX 20 76,
-  .CX 20 49,
-  .CX 20 15,
-  .CX 15 77,
-  .CX 15 49,
-  .CX 15 27,
-  .CX 15 13,
-  .CX 7 59,
-  .CX 7 17,
-  .CX 7 122,
-  .CX 7 16,
-  .CX 4 78,
-  .CX 4 77,
-  .CX 4 27,
-  .CX 4 0,
-  .CX 26 69,
-  .CX 26 51,
-  .CX 26 13,
-  .CX 26 5,
-  .CX 5 26,
-  .CX 51 64,
-  .CX 51 50,
-  .CX 51 8,
-  .CX 51 4,
-  .CX 4 51,
-  .CX 11 70,
-  .CX 11 63
+  .CX 76 59,
+  .CX 76 52,
+  .CX 76 50,
+  .CX 76 22,
+  .CX 76 21,
+  .CX 76 20,
+  .CX 76 16,
+  .CX 76 3,
+  .CX 3 76,
+  .CX 70 75,
+  .CX 69 75,
+  .CX 75 58,
+  .CX 75 44,
+  .CX 75 42,
+  .CX 75 27,
+  .CX 75 22,
+  .CX 75 10,
+  .CX 75 7,
+  .CX 10 75,
+  .CX 33 77,
+  .CX 33 59,
+  .CX 33 58,
+  .CX 33 52,
+  .CX 33 22,
+  .CX 33 16,
+  .CX 33 5,
+  .CX 5 33,
+  .CX 20 59,
+  .CX 20 51,
+  .CX 20 50
 ]
 
 def leave0FBlock20 : Program := [
-  .CX 11 124,
-  .CX 70 11,
-  .CX 124 43,
-  .CX 124 42,
-  .CX 124 25,
-  .CX 75 76,
-  .CX 75 15,
-  .CX 75 11,
-  .CX 11 75,
-  .CX 60 76,
-  .CX 60 15,
-  .CX 60 6,
-  .CX 6 60,
-  .CX 76 64,
-  .CX 76 14,
-  .CX 76 8,
-  .CX 14 76,
-  .CX 24 64,
-  .CX 24 11,
-  .CX 24 2,
-  .CX 2 24,
-  .CX 23 63,
-  .CX 23 13,
-  .CX 23 1,
-  .CX 1 23,
-  .CX 0 51,
-  .CX 0 50,
-  .CX 0 25,
-  .CX 51 0,
-  .CX 42 64
-]
-
-def leave0FBlock21 : Program := [
-  .CX 42 63,
-  .CX 41 15,
-  .CX 41 14,
-  .CX 28 13,
-  .CX 28 11,
-  .CX 64 13,
-  .CX 64 12,
-  .CX 12 64,
-  .CX 25 16,
-  .CX 25 13,
-  .CX 16 25,
-  .CX 63 12,
-  .CX 63 10,
-  .CX 10 63,
-  .CX 50 13,
-  .CX 50 0,
-  .CX 0 50,
-  .CX 69 11,
-  .CX 69 9,
-  .CX 9 69,
-  .CX 77 18,
-  .CX 18 77,
-  .CX 34 21,
-  .CX 21 34,
-  .CX 57 19,
-  .CX 19 57,
-  .X 8,
-  .X 13,
-  .measureX 77 [] [.Z 14, .CZ 14 26, .CZ 14 44, .CZ 14 42, .CZ 15 42, .CZ 42 49, .CZ 14 57, .CZ 14 43, .CZ 15 43, .CZ 43 49, .CZ 14 75, .CZ 14 76],
-  .measureX 76 [] [.Z 9, .Z 10, .Z 14, .CZ 1 5, .CZ 3 5, .CZ 4 6, .CZ 4 7, .CZ 6 7, .CZ 3 8, .CZ 0 9, .CZ 1 9, .CZ 2 9, .CZ 3 9, .CZ 1 10, .CZ 7 10, .CZ 9 10, .CZ 1 11, .CZ 2 11, .CZ 5 11, .CZ 9 11, .CZ 10 11, .CZ 1 12, .CZ 8 12, .CZ 10 12, .CZ 3 13, .CZ 4 13, .CZ 6 13, .CZ 12 13, .CZ 8 14, .CZ 11 14, .CZ 12 14, .CZ 13 14, .CZ 1 15, .CZ 3 15, .CZ 5 15, .CZ 6 15, .CZ 7 15, .CZ 8 15, .CZ 9 15, .CZ 10 15, .CZ 11 15, .Z 19, .CZ 5 19, .CZ 8 19, .CZ 9 19, .CZ 11 19, .CZ 14 19, .CZ 15 19, .CZ 9 16, .CZ 5 22, .CZ 10 22, .CZ 12 22, .CZ 13 22, .CZ 11 23, .CZ 9 18, .CZ 5 28, .CZ 9 28, .CZ 14 28, .CZ 15 28, .CZ 19 28, .CZ 9 78, .CZ 13 27, .CZ 19 27, .CZ 8 24, .CZ 13 24, .CZ 14 24, .CZ 24 27, .CZ 4 25, .CZ 6 25, .CZ 13 25, .CZ 4 26, .CZ 13 26, .CZ 15 26, .CZ 4 34, .CZ 5 34, .CZ 9 34, .CZ 15 34, .CZ 19 34, .CZ 5 17, .CZ 17 19, .CZ 17 26, .CZ 8 44, .CZ 9 44, .CZ 10 44, .CZ 12 44, .CZ 15 44, .CZ 17 44, .Z 49, .CZ 8 49, .CZ 11 49, .CZ 13 49, .CZ 15 49, .CZ 4 20, .CZ 6 20, .CZ 15 20, .CZ 9 50, .CZ 1 42, .CZ 8 42, .CZ 9 42, .CZ 10 42, .CZ 13 42, .CZ 14 42, .CZ 12 41, .CZ 13 41, .CZ 15 41, .CZ 41 42, .CZ 9 122, .CZ 10 122, .CZ 13 122, .CZ 12 58, .CZ 15 59, .CZ 10 63, .CZ 13 63, .CZ 13 69, .CZ 13 75]
-]
-
-def leave0FBlock22 : Program := [
-  .measureX 75 [] [.Z 10, .Z 15, .CZ 0 1, .CZ 0 2, .CZ 1 6, .CZ 2 6, .CZ 3 6, .CZ 0 7, .CZ 3 8, .CZ 6 8, .CZ 0 9, .CZ 2 9, .CZ 5 9, .CZ 8 9, .CZ 1 10, .CZ 2 10, .CZ 4 10, .CZ 5 10, .CZ 1 11, .CZ 2 11, .CZ 3 11, .CZ 6 11, .CZ 0 12, .CZ 1 12, .CZ 2 12, .CZ 9 12, .CZ 11 12, .CZ 0 13, .CZ 9 13, .CZ 1 14, .CZ 6 14, .CZ 9 14, .CZ 11 14, .CZ 1 15, .CZ 6 15, .CZ 9 15, .CZ 11 15, .CZ 13 15, .CZ 14 15, .CZ 3 52, .CZ 6 19, .CZ 0 16, .CZ 9 16, .CZ 10 16, .CZ 9 22, .CZ 6 23, .CZ 11 23, .CZ 12 23, .CZ 11 18, .Z 28, .CZ 0 28, .CZ 6 28, .CZ 9 78, .CZ 10 78, .CZ 11 78, .CZ 0 27, .CZ 6 27, .CZ 9 24, .CZ 10 24, .CZ 0 26, .CZ 4 26, .CZ 15 26, .CZ 4 34, .CZ 5 34, .CZ 9 34, .CZ 19 34, .CZ 5 17, .CZ 17 19, .CZ 17 26, .CZ 8 44, .CZ 15 44, .CZ 44 52, .CZ 17 44, .CZ 7 49, .CZ 14 49, .CZ 15 49, .CZ 25 49, .CZ 15 20, .CZ 10 50, .CZ 7 42, .CZ 9 42, .CZ 10 42, .CZ 25 42, .CZ 9 122, .CZ 10 122, .CZ 15 57, .CZ 14 58, .CZ 15 58, .CZ 43 44, .CZ 9 63, .CZ 42 63, .CZ 42 64, .CZ 15 69, .CZ 49 69, .CZ 42 69, .CZ 3 124, .CZ 7 124, .CZ 9 124, .CZ 59 124, .CZ 43 124, .CZ 3 70, .CZ 9 70, .CZ 10 70, .CZ 26 70, .CZ 42 70],
-  .X 70,
-  .measureX 70 [] [.Z 8, .Z 12, .Z 13, .Z 14, .CZ 1 5, .CZ 0 6, .CZ 3 6, .CZ 4 6, .CZ 4 7, .CZ 1 8, .CZ 3 8, .CZ 4 8, .CZ 6 8, .CZ 0 9, .CZ 2 9, .CZ 8 9, .CZ 1 10, .CZ 6 10, .CZ 7 10, .CZ 0 11, .CZ 1 11, .CZ 2 11, .CZ 3 11, .CZ 4 11, .CZ 6 11, .CZ 8 11, .CZ 3 12, .CZ 6 12, .CZ 7 12, .CZ 9 12, .CZ 11 12, .CZ 6 13, .CZ 8 13, .CZ 10 13, .CZ 12 13, .CZ 3 14, .CZ 5 14, .CZ 9 14, .CZ 10 14, .CZ 12 14, .CZ 3 15, .CZ 5 15, .CZ 12 15, .Z 19, .CZ 5 19, .CZ 8 19, .CZ 9 19, .CZ 11 19, .CZ 14 19, .CZ 15 19, .CZ 6 16, .CZ 9 16, .CZ 11 16, .CZ 8 22, .CZ 13 22, .CZ 6 23, .CZ 8 18, .CZ 9 18, .Z 28, .CZ 5 28, .CZ 10 28, .CZ 13 28, .CZ 14 28, .CZ 19 28, .CZ 9 78, .CZ 3 27, .CZ 5 27, .CZ 6 27, .CZ 19 27, .CZ 22 24, .CZ 4 25, .CZ 6 25, .CZ 8 25, .CZ 13 25, .CZ 14 25, .CZ 15 25, .CZ 13 26, .CZ 15 26, .CZ 4 34, .CZ 6 34, .CZ 9 34, .CZ 19 34, .CZ 28 34, .CZ 24 34, .CZ 5 17, .CZ 17 19, .CZ 9 44, .CZ 12 44, .CZ 15 44, .CZ 8 49, .CZ 11 49, .CZ 12 49, .CZ 4 20, .CZ 6 20, .CZ 9 20, .CZ 10 20, .CZ 11 20, .CZ 12 20, .CZ 9 50, .CZ 13 42, .CZ 14 42, .CZ 15 42, .CZ 42 49, .CZ 20 42, .CZ 9 41, .CZ 10 41, .CZ 13 58, .CZ 3 63, .CZ 6 63, .CZ 9 63, .CZ 10 63, .CZ 34 63, .CZ 42 69, .CZ 7 124],
-  .measureX 124 [] [.Z 5, .Z 7, .Z 11, .Z 14, .CZ 0 1, .CZ 0 3, .CZ 0 4, .CZ 4 5, .CZ 0 8, .CZ 3 8, .CZ 7 8, .CZ 1 9, .CZ 2 9, .CZ 3 9, .CZ 1 10, .CZ 3 10, .CZ 5 10, .CZ 7 10, .CZ 0 11, .CZ 3 11, .CZ 7 11, .CZ 8 11, .CZ 0 12, .CZ 1 12, .CZ 3 12, .CZ 4 12, .CZ 5 12, .CZ 10 12, .CZ 0 13, .CZ 4 13, .CZ 6 13, .CZ 11 13, .CZ 12 13, .CZ 2 14, .CZ 6 14, .CZ 10 14, .CZ 11 14, .CZ 13 14, .CZ 1 15, .CZ 7 15, .CZ 10 15, .CZ 13 15, .Z 21, .CZ 4 21, .CZ 7 21, .CZ 10 21, .CZ 12 21, .CZ 13 21, .CZ 2 52, .CZ 7 52, .CZ 10 52, .CZ 12 52, .CZ 13 52, .CZ 7 19, .CZ 10 19, .CZ 12 19, .CZ 13 19, .CZ 14 16, .CZ 16 52, .CZ 5 22, .CZ 15 22, .CZ 22 52, .CZ 9 23, .CZ 21 23, .CZ 8 18, .CZ 5 28, .CZ 9 28, .CZ 13 28, .CZ 21 28, .CZ 28 52, .CZ 19 28, .CZ 7 78, .CZ 10 78, .CZ 15 78, .CZ 9 27, .CZ 11 27, .CZ 21 27, .CZ 27 52, .CZ 19 27, .CZ 12 24, .CZ 24 27, .Z 25, .CZ 9 25, .CZ 13 25, .CZ 15 25, .CZ 21 25, .CZ 19 25, .CZ 25 78, .CZ 0 26, .CZ 1 26, .CZ 2 26, .CZ 5 26, .CZ 15 26, .CZ 21 26, .CZ 12 34, .CZ 14 34, .CZ 21 34, .CZ 19 34, .CZ 24 34, .CZ 3 17, .CZ 17 22, .CZ 10 44, .CZ 14 44, .CZ 21 44, .CZ 4 49, .CZ 5 49, .CZ 6 49, .CZ 11 49, .CZ 13 49, .CZ 14 49, .CZ 15 49, .CZ 49 78, .CZ 4 20, .CZ 5 20, .CZ 6 20, .CZ 10 20, .CZ 11 20, .CZ 12 20, .CZ 20 24, .CZ 20 49, .CZ 0 50, .CZ 5 50, .CZ 1 42, .CZ 8 42, .CZ 9 42, .CZ 10 42, .CZ 13 42, .CZ 14 42, .CZ 0 41, .CZ 5 41, .CZ 10 41, .CZ 12 41, .CZ 15 41, .CZ 41 42, .CZ 1 51, .CZ 9 51, .CZ 10 51, .CZ 15 51, .CZ 12 122, .CZ 14 58, .CZ 15 58, .CZ 17 58, .CZ 51 58, .CZ 15 59, .CZ 21 60, .CZ 19 60, .CZ 1 33, .CZ 2 33, .CZ 3 33, .CZ 5 33, .CZ 11 33, .CZ 21 33, .CZ 19 33, .CZ 33 42, .CZ 0 43, .CZ 4 43, .CZ 6 43, .CZ 7 43, .CZ 8 43, .CZ 9 43, .CZ 10 43, .CZ 12 43, .CZ 13 43, .CZ 14 43, .CZ 15 43, .CZ 21 43, .CZ 19 43, .CZ 42 43],
-  .X 69,
-  .measureX 69 [] [.Z 8, .Z 9, .Z 10, .Z 11, .CZ 3 4, .CZ 1 5, .CZ 1 6, .CZ 6 7, .CZ 0 9, .CZ 2 9, .CZ 5 9, .CZ 6 9, .CZ 8 9, .CZ 1 10, .CZ 3 10, .CZ 7 10, .CZ 8 10, .CZ 9 10, .CZ 3 11, .CZ 9 11, .CZ 1 12, .CZ 7 12, .CZ 9 12, .CZ 10 12, .CZ 1 13, .CZ 5 13, .CZ 7 13, .CZ 9 13, .CZ 12 13, .CZ 3 14, .CZ 9 14, .CZ 10 14, .CZ 3 15, .CZ 7 15, .CZ 9 15, .CZ 9 16, .CZ 5 22, .CZ 6 22, .CZ 9 22, .CZ 13 22, .CZ 3 28, .CZ 10 28, .CZ 14 28, .CZ 15 28, .CZ 3 27, .CZ 13 24, .CZ 6 25, .CZ 9 25, .CZ 12 25, .CZ 15 25, .CZ 13 26, .CZ 8 44, .CZ 10 44, .Z 49, .CZ 1 49, .CZ 10 49, .CZ 13 49, .CZ 14 49, .CZ 15 49, .CZ 6 20, .CZ 9 20, .CZ 12 20, .CZ 20 49, .CZ 9 50, .CZ 7 42, .CZ 10 42, .CZ 13 42, .CZ 14 42, .CZ 15 42, .CZ 25 42, .CZ 42 49, .CZ 20 42, .CZ 10 41, .CZ 1 51, .CZ 10 122, .CZ 13 122, .CZ 7 57, .CZ 25 57, .CZ 12 58, .CZ 49 58, .CZ 51 58, .CZ 14 43, .CZ 15 43, .CZ 43 49, .CZ 10 63],
-  .measureX 64 [] [.Z 15, .CZ 0 7, .CZ 4 8, .CZ 5 8, .CZ 6 8, .CZ 1 9, .CZ 3 10, .CZ 4 10, .CZ 5 10, .CZ 6 10, .CZ 7 10, .CZ 0 11, .CZ 2 11, .CZ 7 11, .CZ 7 12, .CZ 11 12, .CZ 3 13, .CZ 7 13, .CZ 11 13, .CZ 8 14, .CZ 9 14, .CZ 8 15, .CZ 10 15, .CZ 14 15, .CZ 7 16, .CZ 11 16, .CZ 10 22, .CZ 11 22, .CZ 12 22, .CZ 7 23, .CZ 8 18, .CZ 9 18, .CZ 11 18, .CZ 7 28, .CZ 10 28, .CZ 9 78, .CZ 10 78, .CZ 7 27, .CZ 3 25, .CZ 13 26, .CZ 8 44, .CZ 9 44, .CZ 12 44, .Z 49, .CZ 9 49, .CZ 10 49, .CZ 14 49, .CZ 3 20, .CZ 10 20, .CZ 9 41, .CZ 10 41, .CZ 12 58, .CZ 9 63],
-  .measureX 63 [] [.Z 6, .CZ 0 6, .CZ 1 6, .CZ 1 8, .CZ 0 9, .CZ 1 9, .CZ 2 9, .CZ 4 9, .CZ 7 9, .CZ 3 10, .CZ 6 10, .CZ 8 10, .CZ 9 10, .CZ 2 11, .CZ 3 11, .CZ 5 11, .CZ 9 11, .CZ 10 11, .CZ 3 12, .CZ 6 12, .CZ 8 12, .CZ 1 13, .CZ 5 13, .CZ 6 13, .CZ 7 13, .CZ 10 13, .CZ 12 13, .CZ 9 14, .CZ 3 15, .CZ 5 15, .CZ 6 15, .CZ 12 15, .CZ 13 15, .Z 19, .CZ 5 19, .CZ 8 19, .CZ 9 19, .CZ 11 19, .CZ 14 19, .CZ 15 19, .CZ 6 16, .CZ 9 16, .CZ 6 22, .CZ 8 22, .CZ 11 22, .CZ 12 22, .CZ 13 22, .CZ 6 23, .CZ 11 23, .CZ 5 18, .CZ 9 18, .CZ 5 28, .CZ 6 28, .CZ 9 28, .CZ 10 28, .CZ 13 28, .CZ 14 28, .CZ 19 28, .CZ 9 78, .CZ 5 27, .CZ 6 27, .CZ 19 27, .CZ 8 24, .CZ 13 24, .CZ 14 24, .CZ 18 24, .CZ 6 25, .CZ 9 25, .CZ 15 25, .CZ 14 26, .CZ 15 26, .CZ 5 34, .CZ 9 34, .CZ 15 34, .CZ 19 34, .CZ 3 17, .CZ 5 17, .CZ 17 19, .CZ 17 22, .CZ 8 44, .CZ 10 44, .CZ 13 44, .CZ 14 44, .CZ 15 44, .CZ 9 49, .CZ 12 49, .CZ 14 49, .CZ 6 20, .CZ 9 20, .CZ 1 42, .CZ 8 42, .CZ 9 42, .CZ 13 42, .CZ 14 42, .CZ 12 41, .CZ 15 41, .CZ 41 42, .CZ 9 122, .CZ 13 122, .CZ 15 58, .CZ 17 58, .CZ 15 59, .CZ 14 43, .CZ 15 43, .CZ 43 49],
-  .measureX 43 [] [.Z 0, .Z 4, .Z 6, .CZ 0 2, .CZ 0 5, .CZ 1 5, .CZ 0 7, .CZ 5 7, .CZ 0 8, .CZ 1 9, .CZ 2 9, .CZ 3 9, .CZ 4 9, .CZ 5 9, .CZ 0 10, .CZ 1 10, .CZ 3 10, .CZ 4 10, .CZ 6 10, .CZ 0 11, .CZ 1 11, .CZ 2 11, .CZ 4 11, .CZ 5 11, .CZ 6 11, .CZ 3 12, .CZ 4 12, .CZ 0 14, .CZ 1 14, .CZ 2 14, .CZ 1 15, .CZ 2 15, .CZ 5 15, .CZ 3 52, .CZ 2 19, .CZ 4 19, .CZ 6 19, .Z 16, .CZ 5 16, .CZ 10 22, .CZ 4 23, .CZ 5 23, .CZ 6 23, .CZ 8 23, .CZ 21 23, .CZ 0 28, .CZ 5 28, .CZ 23 28, .CZ 9 78, .CZ 10 78, .CZ 11 78, .CZ 12 78, .CZ 0 27, .CZ 1 27, .CZ 2 27, .CZ 7 24, .CZ 13 24, .CZ 15 24, .CZ 22 24, .CZ 24 27, .Z 25, .CZ 0 25, .CZ 5 25, .CZ 0 34, .CZ 9 34, .CZ 12 34, .CZ 19 34, .CZ 5 17, .CZ 17 19, .CZ 5 44, .CZ 44 52, .CZ 0 50, .CZ 5 50, .CZ 0 41, .CZ 5 41, .CZ 0 51, .CZ 1 51, .CZ 2 51, .CZ 9 51, .CZ 10 51, .CZ 15 51, .CZ 0 60, .CZ 3 33, .CZ 7 33, .CZ 10 33, .CZ 14 33, .CZ 22 33, .CZ 23 33, .CZ 17 33, .CZ 33 42, .CZ 33 41, .CZ 33 122],
-  .measureX 33 [] [.Z 7, .CZ 0 1, .CZ 0 3, .CZ 1 5, .CZ 3 5, .CZ 4 5, .CZ 5 6, .CZ 0 7, .CZ 1 7, .CZ 2 7, .CZ 1 8, .CZ 3 8, .CZ 4 9, .CZ 5 9, .CZ 0 10, .CZ 2 10, .CZ 4 10, .CZ 6 10, .CZ 0 11, .CZ 2 11, .CZ 3 11, .CZ 4 11, .CZ 5 11, .CZ 6 11, .CZ 1 12, .CZ 2 12, .CZ 4 12, .CZ 5 12, .CZ 1 13, .CZ 2 13, .CZ 0 14, .CZ 1 16, .CZ 2 16, .CZ 5 22, .CZ 8 22, .CZ 10 22, .CZ 11 22, .CZ 12 22, .CZ 11 23, .CZ 21 23, .CZ 0 28, .CZ 23 28, .CZ 9 78, .CZ 10 78, .CZ 11 78, .CZ 12 78, .CZ 0 27, .CZ 1 27, .CZ 2 27, .CZ 7 24, .CZ 10 24, .Z 25, .CZ 0 25, .CZ 5 25, .CZ 0 26, .CZ 13 26, .CZ 14 26, .CZ 15 26, .CZ 0 34, .CZ 2 34, .CZ 9 34, .CZ 12 34, .CZ 23 34, .CZ 24 34, .CZ 5 44, .CZ 9 44, .CZ 10 44, .CZ 13 44, .CZ 14 44, .CZ 15 44, .CZ 0 50, .CZ 5 50, .CZ 0 41, .CZ 0 51, .CZ 8 51, .CZ 9 51, .CZ 10 51, .CZ 15 51, .CZ 23 51, .CZ 41 51, .CZ 12 58, .CZ 34 58, .CZ 51 58, .CZ 0 60],
-  .measureX 60 [] [.Z 7, .CZ 4 5, .CZ 1 6, .CZ 3 6, .CZ 3 9, .CZ 5 9, .CZ 3 10, .CZ 5 10, .CZ 6 10, .CZ 0 11, .CZ 4 11, .CZ 6 11, .CZ 8 11, .CZ 9 11, .CZ 0 12, .CZ 4 12, .CZ 5 12, .CZ 5 14, .CZ 11 14, .CZ 5 15, .CZ 11 15, .CZ 0 19, .CZ 6 19, .CZ 7 19, .CZ 10 19, .CZ 12 19, .CZ 13 19, .CZ 16 19, .CZ 6 22, .CZ 8 22, .CZ 11 22, .Z 28, .CZ 5 28, .CZ 19 28, .CZ 10 78, .CZ 12 78, .CZ 5 27, .CZ 11 27, .CZ 19 27, .CZ 8 24, .CZ 23 24, .Z 25, .CZ 8 25, .CZ 1 26, .CZ 2 26, .CZ 5 26, .CZ 13 26, .CZ 14 26, .CZ 15 26, .CZ 1 34, .CZ 12 34, .CZ 19 34, .CZ 24 34, .CZ 5 17, .CZ 17 19, .CZ 5 44, .CZ 8 44, .CZ 9 44, .CZ 10 44, .CZ 12 44, .CZ 13 44, .CZ 14 44, .CZ 15 44, .CZ 23 44, .CZ 10 50, .CZ 11 51, .CZ 12 51, .CZ 8 58, .CZ 11 58, .CZ 34 58, .CZ 8 59],
-  .measureX 59 [] [.Z 9, .CZ 1 5, .CZ 2 5, .CZ 3 5, .CZ 3 6, .CZ 4 6, .CZ 5 6, .CZ 2 7, .CZ 4 7, .CZ 5 7, .CZ 6 7, .CZ 4 8, .CZ 5 8, .CZ 7 8, .CZ 0 9, .CZ 1 9, .CZ 2 9, .CZ 3 9, .CZ 4 9, .CZ 5 9, .CZ 9 10, .CZ 6 11, .CZ 7 11, .CZ 9 11, .CZ 9 12, .CZ 9 13, .CZ 6 14, .CZ 7 14, .CZ 8 14, .CZ 9 14, .CZ 6 15, .CZ 7 15, .CZ 8 15, .CZ 9 15, .CZ 9 16, .CZ 5 22, .CZ 7 22, .CZ 12 22, .CZ 7 23, .CZ 8 18, .CZ 6 28, .CZ 7 28, .CZ 6 27, .CZ 7 27, .CZ 23 24, .CZ 8 44, .CZ 9 44, .CZ 12 44, .CZ 1 51, .CZ 5 58, .CZ 12 58, .CZ 51 58],
-  .measureX 58 [] [.Z 1, .CZ 0 5, .CZ 1 5, .CZ 4 5, .CZ 4 6, .CZ 5 6, .CZ 3 8, .CZ 4 8, .CZ 6 8, .CZ 8 9, .CZ 1 10, .CZ 3 10, .CZ 2 11, .CZ 3 11, .CZ 0 12, .CZ 3 12, .CZ 4 12, .CZ 5 12, .CZ 8 14, .CZ 8 15, .CZ 4 19, .CZ 6 19, .CZ 7 19, .CZ 10 19, .CZ 12 19, .CZ 13 19, .CZ 16 19, .CZ 5 22, .CZ 10 22, .CZ 11 22, .CZ 5 23, .CZ 11 23, .CZ 8 18, .CZ 19 28, .CZ 12 78, .CZ 19 27, .Z 24, .CZ 8 24, .CZ 4 26, .CZ 5 26, .CZ 4 34, .CZ 12 34, .CZ 19 34, .CZ 24 34, .CZ 5 17, .CZ 17 19, .CZ 17 26, .CZ 5 44, .CZ 17 44, .CZ 12 51],
-  .measureX 57 [] [.Z 0, .Z 5, .CZ 0 1, .CZ 0 2, .CZ 0 3, .CZ 0 7, .CZ 1 7, .CZ 2 7, .CZ 4 7, .CZ 4 9, .CZ 0 10, .CZ 2 11, .CZ 3 11, .CZ 0 12, .CZ 2 13, .CZ 4 13, .CZ 10 13, .CZ 12 13, .CZ 0 16, .CZ 13 16, .CZ 11 22, .CZ 13 22, .CZ 7 23, .CZ 11 23, .Z 28, .CZ 0 28, .CZ 0 27, .Z 24, .CZ 13 24, .CZ 4 25, .CZ 5 26, .CZ 13 26, .CZ 14 26, .CZ 13 34, .CZ 5 44, .CZ 13 44, .CZ 14 44, .CZ 13 49, .CZ 4 20, .CZ 10 20, .CZ 11 20, .CZ 9 50, .Z 51, .CZ 13 122],
-  .measureX 122 [] [.Z 7, .Z 8, .Z 9, .Z 11, .Z 13, .Z 14, .Z 15, .CZ 3 4, .CZ 1 5, .CZ 3 5, .CZ 3 6, .CZ 3 8, .CZ 4 9, .CZ 8 9, .CZ 1 10, .CZ 2 11, .CZ 3 11, .CZ 8 14, .CZ 8 15, .CZ 10 22, .CZ 11 22, .CZ 11 23, .CZ 3 18, .CZ 8 18, .CZ 9 18, .Z 28, .CZ 13 28, .CZ 8 78, .CZ 9 27, .CZ 1 24, .CZ 4 26, .CZ 6 26, .CZ 9 26, .CZ 5 44, .CZ 9 44, .CZ 10 44, .CZ 18 44, .CZ 3 49, .CZ 26 49, .CZ 9 50],
-  .measureX 51 [] [.Z 0, .Z 5, .CZ 0 5, .CZ 1 5, .CZ 2 5, .CZ 4 6, .CZ 5 7, .CZ 3 8, .CZ 4 8, .CZ 6 8, .CZ 5 9, .CZ 8 9, .CZ 5 10, .CZ 5 11, .CZ 5 12, .CZ 5 13, .CZ 5 14, .CZ 8 14, .CZ 5 15, .CZ 8 15, .CZ 4 19, .CZ 6 19, .CZ 5 16, .CZ 8 18, .CZ 0 26, .CZ 4 26, .CZ 5 26, .CZ 4 34, .CZ 5 34, .CZ 19 34, .CZ 5 17, .CZ 17 19, .CZ 17 26, .CZ 5 44, .CZ 44 52, .CZ 17 44],
-  .measureX 41 [] [.Z 1, .Z 9, .CZ 3 8, .CZ 4 8, .CZ 5 8, .CZ 6 8, .CZ 0 9, .CZ 1 9, .CZ 2 9, .CZ 5 9, .CZ 6 9, .CZ 7 9, .CZ 1 10, .CZ 3 10, .CZ 9 10, .CZ 2 11, .CZ 9 11, .CZ 9 12, .CZ 9 13, .CZ 8 14, .CZ 9 14, .CZ 8 15, .CZ 9 15, .CZ 9 16, .CZ 10 22, .CZ 11 22, .CZ 11 23, .CZ 8 18, .CZ 13 26, .CZ 14 26, .CZ 11 44, .CZ 13 44, .CZ 14 44, .CZ 9 50],
-  .measureX 42 [] [.Z 3, .Z 4, .Z 5, .Z 6, .Z 10, .Z 12, .Z 14, .Z 15, .CZ 2 8, .CZ 4 8, .CZ 5 8, .CZ 6 8, .CZ 3 9, .CZ 8 9, .CZ 1 10, .CZ 1 11, .CZ 3 11, .CZ 8 11, .CZ 3 12, .CZ 8 14, .CZ 8 15, .CZ 8 22, .CZ 10 22, .CZ 11 22, .CZ 8 23, .Z 18, .CZ 8 18, .Z 28, .CZ 13 28, .CZ 14 28, .CZ 15 28, .CZ 9 44, .CZ 10 44, .CZ 12 44],
-  .measureX 50 [] [.Z 4, .CZ 3 4, .CZ 4 5, .CZ 4 6, .CZ 1 8, .CZ 3 8, .CZ 5 8, .CZ 6 8, .CZ 4 9, .CZ 8 9, .CZ 4 10, .CZ 5 10, .CZ 6 10, .CZ 2 11, .CZ 4 11, .CZ 4 14, .CZ 8 14, .CZ 4 15, .CZ 8 15, .CZ 8 22, .CZ 11 22, .CZ 11 23, .CZ 8 18, .CZ 4 28, .CZ 10 78, .CZ 4 27, .CZ 8 44, .CZ 11 44],
-  .measureX 20 [] [.Z 7, .CZ 0 3, .CZ 4 5, .CZ 3 9, .CZ 1 10, .CZ 3 52, .CZ 4 19, .CZ 10 22, .Z 25, .CZ 9 26, .CZ 13 26, .CZ 10 44, .CZ 13 44],
-  .measureX 49 [] [.Z 15, .CZ 15 28, .CZ 14 26, .CZ 14 44],
-  .measureX 44 [] [.Z 3, .Z 5, .Z 6, .CZ 3 4, .CZ 0 5, .CZ 1 5, .CZ 2 5, .CZ 3 5, .CZ 4 5, .CZ 3 6, .CZ 4 6, .CZ 4 8, .CZ 6 8, .CZ 3 9, .CZ 5 9, .CZ 8 9, .CZ 3 11, .CZ 5 11, .CZ 3 14, .CZ 5 14, .CZ 8 14, .CZ 3 15, .CZ 5 15, .CZ 8 15, .Z 19, .CZ 6 19, .CZ 7 19, .CZ 10 19, .CZ 12 19, .CZ 13 19, .CZ 16 19, .CZ 8 18, .CZ 3 28, .CZ 5 28, .CZ 19 28, .CZ 3 27, .CZ 5 27, .CZ 19 27, .Z 24, .CZ 4 26, .CZ 6 26, .CZ 4 34, .CZ 6 34, .CZ 19 34, .CZ 24 34, .CZ 5 17, .CZ 17 19],
-  .measureX 17 [] [.Z 3, .Z 6, .CZ 3 4, .CZ 2 5, .CZ 4 6, .CZ 5 6, .CZ 3 8, .CZ 5 8, .CZ 6 8, .CZ 3 9, .CZ 6 9, .CZ 2 11, .CZ 5 11, .CZ 6 11, .CZ 3 14, .CZ 6 14, .CZ 3 15, .CZ 6 15, .CZ 5 22, .CZ 11 22, .CZ 5 23, .CZ 11 23, .CZ 3 27, .CZ 6 27, .CZ 8 24, .CZ 11 24, .CZ 6 25, .CZ 6 26, .CZ 6 34, .CZ 28 34],
-  .measureX 34 [] [.Z 3, .Z 6, .CZ 2 5, .CZ 4 5, .CZ 5 6, .CZ 5 8, .CZ 3 9, .CZ 4 9, .CZ 6 9, .CZ 8 9, .CZ 2 11, .CZ 4 11, .CZ 5 11, .CZ 6 11, .CZ 3 14, .CZ 4 14, .CZ 6 14, .CZ 8 14, .CZ 3 15, .CZ 4 15, .CZ 6 15, .CZ 8 15, .CZ 5 22, .CZ 11 22, .CZ 5 23, .CZ 11 23, .CZ 8 18, .CZ 3 28, .CZ 4 28, .CZ 6 28, .CZ 3 27, .CZ 4 27, .CZ 6 27, .CZ 11 24],
-  .measureX 26 [] [.Z 3, .Z 11, .CZ 3 4, .CZ 4 5, .CZ 3 6, .CZ 1 8, .CZ 2 8, .CZ 3 8, .CZ 3 9, .CZ 4 10, .CZ 5 10, .CZ 6 10, .CZ 0 11, .CZ 1 11, .CZ 2 11, .CZ 7 11, .CZ 8 11, .CZ 10 11, .CZ 11 12, .CZ 11 13, .CZ 3 14, .CZ 3 15, .CZ 3 19, .CZ 4 19, .CZ 11 16, .CZ 8 23, .CZ 11 18, .CZ 3 28, .CZ 10 78, .CZ 3 27],
-  .measureX 25 [] [.CZ 0 3, .CZ 4 5, .CZ 2 7, .CZ 4 7, .CZ 5 7, .CZ 6 7, .CZ 1 8, .CZ 3 8, .CZ 7 8, .CZ 7 9, .CZ 4 10, .CZ 5 10, .CZ 6 10, .CZ 7 11, .CZ 7 14, .CZ 7 15, .CZ 3 52, .CZ 4 19, .CZ 7 22, .CZ 8 22, .CZ 7 23, .CZ 7 28, .CZ 10 78, .CZ 7 27],
-  .measureX 24 [] [.Z 5, .CZ 4 8, .CZ 5 8, .CZ 6 8, .CZ 3 11, .CZ 9 11, .CZ 11 14, .CZ 11 15, .CZ 11 18, .CZ 0 78, .CZ 1 78, .CZ 2 78, .CZ 4 78, .CZ 5 78, .CZ 6 78, .CZ 7 78, .CZ 9 78, .CZ 10 78, .CZ 12 78, .CZ 13 78, .CZ 14 78, .CZ 15 78, .CZ 16 78],
-  .measureX 27 [] [.CZ 1 8, .CZ 2 8, .CZ 4 10, .CZ 5 10, .CZ 6 10, .CZ 8 11, .CZ 8 23, .Z 18, .Z 28, .CZ 10 78],
-  .measureX 78 [] [.Z 4, .Z 5, .Z 6, .Z 9, .CZ 3 8, .CZ 4 8, .CZ 5 8, .CZ 6 8, .CZ 0 9, .CZ 1 9, .CZ 7 9, .CZ 8 9, .CZ 9 10, .CZ 9 12, .CZ 9 13, .CZ 8 14, .CZ 8 15, .CZ 9 16, .CZ 9 22, .CZ 9 23, .CZ 8 18, .CZ 9 18, .CZ 9 28],
-  .measureX 28 [] [.CZ 0 12, .CZ 1 12, .CZ 7 12, .CZ 10 12, .CZ 12 13, .CZ 12 16, .CZ 12 22, .CZ 12 23, .CZ 12 18]
-]
-
-def leave0FBlock23 : Program := [
-  .X 18,
-  .measureX 18 [] [.Z 3, .Z 4, .Z 6, .Z 8, .Z 9, .Z 11, .Z 14, .Z 15, .CZ 4 5, .CZ 2 8, .CZ 3 8, .CZ 2 11, .CZ 3 11, .CZ 8 11, .Z 19, .CZ 4 19, .CZ 8 22, .CZ 11 22, .CZ 8 23, .CZ 11 23],
-  .measureX 23 [] [.Z 1, .Z 2, .Z 11, .CZ 1 10, .CZ 3 10, .CZ 0 11, .CZ 1 11, .CZ 2 11, .CZ 4 11, .CZ 5 11, .CZ 6 11, .CZ 7 11, .CZ 8 11, .CZ 9 11, .CZ 10 11, .CZ 11 12, .CZ 11 13, .CZ 11 14, .CZ 11 15, .CZ 11 16, .CZ 10 22],
-  .measureX 22 [] [.Z 1, .Z 3, .Z 10, .CZ 0 10, .CZ 1 10, .CZ 2 10, .CZ 4 10, .CZ 5 10, .CZ 6 10, .CZ 7 10, .CZ 8 10, .CZ 9 10, .CZ 10 11, .CZ 10 12, .CZ 10 13, .CZ 10 14, .CZ 10 15, .CZ 10 16],
-  .measureX 16 [] [.Z 0, .Z 1, .Z 2, .Z 4, .Z 6, .Z 7, .Z 8, .Z 9, .Z 10, .Z 11, .Z 12, .Z 13, .Z 14, .Z 15, .CZ 4 5, .Z 19, .CZ 4 19],
-  .measureX 19 [] [.Z 5, .CZ 0 3, .CZ 3 52],
-  .measureX 52 [] [.CZ 0 21],
-  .measureX 21 [] [.Z 3, .CZ 1 2]
-]
-
-def leave0F : Program := WSlimTree.joinL leave0FBlock0 [leave0FBlock1, leave0FBlock2, leave0FBlock3, leave0FBlock4, leave0FBlock5, leave0FBlock6, leave0FBlock7, leave0FBlock8, leave0FBlock9, leave0FBlock10, leave0FBlock11, leave0FBlock12, leave0FBlock13, leave0FBlock14, leave0FBlock15, leave0FBlock16, leave0FBlock17, leave0FBlock18, leave0FBlock19, leave0FBlock20, leave0FBlock21, leave0FBlock22, leave0FBlock23]
-
--- leave0FB: T=34, M=37, slots=2349, dirty_ccx=0, len=698, source=neon_v8
-def leave0FBBlock0 : Program := [
-  .CX 6 83,
-  .CX 7 83,
-  .CCX 7 83 17,
-  .CX 6 83,
-  .X 83,
-  .CCX 83 16 18,
-  .CX 0 84,
-  .CX 5 84,
-  .CCX 16 84 19,
-  .CX 8 85,
-  .CX 10 85,
-  .CCX 16 85 20,
-  .CX 4 86,
-  .CX 9 86,
-  .CX 14 86,
-  .CX 121 86,
-  .CCX 16 86 21,
-  .CCX 21 12 22,
-  .CX 16 91,
-  .CX 21 91,
-  .CCX 1 91 23,
-  .CCX 2 91 24,
-  .CX 0 83,
-  .CX 1 83,
-  .CX 2 83,
-  .CX 6 83,
-  .CX 11 83,
-  .CX 123 83,
-  .X 83,
-  .CCX 16 83 25
-]
-
-def leave0FBBlock1 : Program := [
-  .CX 5 84,
-  .CX 7 84,
-  .CCX 91 84 26,
-  .CX 121 91,
-  .CX 21 91,
-  .CCX 13 91 27,
-  .CX 13 92,
-  .CX 27 92,
-  .CCX 15 92 28,
-  .CX 7 84,
-  .X 84,
-  .CX 121 91,
-  .CX 19 91,
-  .CCX 84 91 33,
-  .CX 2 93,
-  .CX 24 93,
-  .CCX 1 93 34,
-  .CX 6 85,
-  .CX 10 85,
-  .CX 12 85,
-  .CX 13 85,
-  .CCX 16 85 41,
-  .CX 19 91,
-  .CX 24 91,
-  .CX 11 86,
-  .CX 14 86,
-  .CX 121 86,
-  .CX 123 86,
-  .CX 23 86,
-  .CCX 91 86 42
-]
-
-def leave0FBBlock2 : Program := [
-  .CX 86 83,
-  .CX 0 83,
-  .CX 7 83,
-  .CX 9 83,
-  .CX 14 83,
-  .CX 121 83,
-  .CX 17 83,
-  .CX 42 83,
-  .CCX 33 83 43,
-  .CX 6 94,
-  .CX 17 94,
-  .CX 34 94,
-  .CX 33 99,
-  .CX 43 99,
-  .CCX 94 99 44,
-  .CX 16 99,
-  .CX 44 99,
-  .CCX 4 99 49,
-  .CX 1 85,
-  .CX 2 85,
-  .CX 4 85,
-  .CX 5 85,
-  .CX 6 85,
-  .CX 10 85,
-  .CX 12 85,
-  .CX 15 85,
-  .CX 16 99,
-  .CX 49 99,
-  .CCX 85 99 50,
-  .CX 6 99
-]
-
-def leave0FBBlock3 : Program := [
-  .CX 49 99,
-  .CCX 21 99 51,
-  .CX 18 84,
-  .CX 21 84,
-  .CX 22 84,
-  .CX 26 84,
-  .CX 49 84,
-  .CX 50 84,
-  .CX 51 84,
-  .X 84,
-  .CX 3 100,
-  .CX 21 100,
-  .CX 22 100,
-  .CX 34 100,
-  .CCX 84 100 52,
-  .CX 16 100,
-  .CX 34 100,
-  .CX 49 100,
-  .CX 21 84,
-  .CX 22 84,
-  .CX 26 84,
-  .CX 49 84,
-  .CX 52 84,
-  .CCX 100 84 57,
-  .CX 3 84,
-  .CX 26 84,
-  .CX 51 84,
-  .CX 52 84,
-  .CX 6 99,
-  .CX 57 99
-]
-
-def leave0FBBlock4 : Program := [
-  .CCX 84 99 58,
-  .CX 21 101,
-  .CX 26 101,
-  .CX 58 101,
-  .CCX 10 101 59,
-  .CX 26 99,
-  .CX 49 99,
-  .CX 57 99,
-  .CX 58 99,
-  .CX 7 94,
-  .CX 17 94,
-  .CX 34 94,
-  .CCX 99 94 60,
-  .CX 10 91,
-  .CX 24 91,
-  .CX 59 91,
-  .CX 12 101,
-  .CX 123 101,
-  .CX 26 101,
-  .CX 42 101,
-  .CX 58 101,
-  .CCX 91 101 63,
-  .CX 10 91,
-  .CX 28 91,
-  .CX 49 91,
-  .CX 59 91,
-  .CX 11 92,
-  .CX 12 92,
-  .CX 13 92,
-  .CX 15 92
-]
-
-def leave0FBBlock5 : Program := [
-  .CX 19 92,
-  .CX 27 92,
-  .CX 41 92,
-  .CX 50 92,
-  .CX 59 92,
-  .CX 60 92,
-  .CX 63 92,
-  .CCX 91 92 64,
-  .CX 8 99,
-  .CX 18 99,
-  .CX 20 99,
-  .CX 21 99,
-  .CX 26 99,
-  .CX 51 99,
-  .CX 58 99,
-  .CX 59 99,
-  .CX 60 99,
-  .CX 8 101,
-  .CX 9 101,
-  .CX 10 101,
-  .CX 20 101,
-  .CX 21 101,
-  .CX 63 101,
-  .CCX 99 101 69,
-  .CX 8 91,
-  .CX 9 91,
-  .CX 20 91,
-  .CX 21 91,
-  .CX 28 91,
-  .CX 49 91
-]
-
-def leave0FBBlock6 : Program := [
-  .CX 91 101,
-  .CX 21 101,
-  .CX 26 101,
-  .CX 49 101,
-  .CX 58 101,
-  .CCX 91 101 70,
-  .CX 2 93,
-  .CX 16 93,
-  .CX 24 93,
-  .CX 28 93,
-  .CX 3 100,
-  .CX 12 100,
-  .CX 16 100,
-  .CX 69 100,
-  .CCX 93 100 75,
-  .CX 16 93,
-  .CX 21 93,
-  .CX 33 93,
-  .CX 43 93,
-  .CX 44 93,
-  .CX 49 93,
-  .CX 8 100,
-  .CX 9 100,
-  .CX 10 100,
-  .CX 12 100,
-  .CX 14 100,
-  .CX 121 100,
-  .CX 70 100,
-  .CCX 93 100 76,
-  .CX 6 94
-]
-
-def leave0FBBlock7 : Program := [
-  .CX 7 94,
-  .CX 10 94,
-  .CX 21 94,
-  .CX 26 94,
-  .CX 58 94,
-  .CX 12 93,
-  .CX 22 93,
-  .CX 28 93,
-  .CX 33 93,
-  .CX 43 93,
-  .CX 44 93,
-  .CX 69 93,
-  .CX 75 93,
-  .CCX 94 93 77,
-  .CX 101 91,
-  .CX 0 84,
-  .CX 3 84,
-  .CX 26 84,
-  .CX 50 84,
-  .CX 77 84,
-  .CCX 91 84 78,
-  .CX 18 84,
-  .CX 77 84,
-  .CX 10 94,
-  .CX 21 94,
-  .CX 26 94,
-  .CX 58 94,
-  .CX 4 86,
-  .CX 9 86,
-  .CX 11 86
-]
-
-def leave0FBBlock8 : Program := [
-  .CX 123 86,
-  .CX 23 86,
-  .CX 101 91,
-  .CX 8 91,
-  .CX 9 91,
-  .CX 16 91,
-  .CX 20 91,
-  .CX 21 91,
-  .CX 12 93,
-  .CX 21 93,
-  .CX 22 93,
-  .CX 49 93,
-  .CX 69 93,
-  .CX 75 93,
-  .CX 1 85,
-  .CX 2 85,
-  .CX 4 85,
-  .CX 5 85,
-  .CX 8 85,
-  .CX 10 85,
-  .CX 13 85,
-  .CX 15 85,
-  .CX 1 83,
-  .CX 2 83,
-  .CX 4 83,
-  .CX 6 83,
-  .CX 14 83,
-  .CX 121 83,
-  .CX 17 83,
-  .CX 23 83
-]
-
-def leave0FBBlock9 : Program := [
-  .CX 42 83,
-  .CX 11 92,
-  .CX 12 92,
-  .CX 15 92,
-  .CX 19 92,
-  .CX 41 92,
-  .CX 50 92,
-  .CX 59 92,
-  .CX 60 92,
-  .CX 63 92,
-  .CX 10 101,
-  .CX 12 101,
-  .CX 16 101,
-  .CX 123 101,
-  .CX 26 101,
-  .CX 42 101,
-  .CX 49 101,
-  .CX 58 101,
-  .CX 63 101,
-  .CX 8 100,
-  .CX 9 100,
-  .CX 10 100,
-  .CX 14 100,
-  .CX 121 100,
-  .CX 21 100,
-  .CX 22 100,
-  .CX 49 100,
-  .CX 69 100,
-  .CX 70 100,
-  .CX 8 99
-]
-
-def leave0FBBlock10 : Program := [
-  .CX 18 99,
-  .CX 20 99,
-  .CX 21 99,
-  .CX 33 99,
-  .CX 43 99,
-  .CX 44 99,
-  .CX 49 99,
-  .CX 51 99,
-  .CX 59 99,
-  .CX 60 99,
-  .CX 5 77,
-  .CX 5 75,
-  .CX 5 70,
-  .CX 5 69,
-  .CX 5 64,
-  .CX 5 63,
-  .CX 5 60,
-  .CX 5 50,
-  .CX 5 42,
-  .CX 5 27,
-  .CX 5 26,
-  .CX 5 24,
-  .CX 5 23,
-  .CX 5 21,
-  .CX 5 19,
-  .CX 5 18,
-  .CX 5 16,
-  .CX 5 14,
-  .CX 5 10,
-  .CX 5 9
-]
-
-def leave0FBBlock11 : Program := [
-  .CX 5 6,
-  .CX 22 78,
-  .CX 22 77,
-  .CX 22 75,
-  .CX 22 70,
-  .CX 22 69,
-  .CX 22 64,
-  .CX 22 63,
+  .CX 20 44,
+  .CX 20 42,
+  .CX 20 5,
+  .CX 20 1,
+  .CX 1 20,
+  .CX 19 58,
+  .CX 19 50,
+  .CX 19 34,
+  .CX 19 26,
+  .CX 19 22,
+  .CX 19 20,
+  .CX 19 3,
+  .CX 20 19,
+  .CX 21 58,
+  .CX 21 52,
+  .CX 21 50,
+  .CX 21 16,
+  .CX 21 5,
+  .CX 21 2,
+  .CX 50 59,
+  .CX 50 52,
+  .CX 50 22,
+  .CX 50 16,
+  .CX 50 12,
+  .CX 12 50,
   .CX 22 60,
   .CX 22 59,
   .CX 22 58,
-  .CX 22 51,
-  .CX 22 49,
-  .CX 22 42,
-  .CX 22 26,
-  .CX 22 25,
-  .CX 22 21,
-  .CX 22 18,
-  .CX 22 16,
-  .CX 22 14,
-  .CX 22 10,
-  .CX 22 9,
-  .CX 22 5,
-  .CX 5 22,
-  .CX 2 78,
-  .CX 2 76,
-  .CX 2 59,
-  .CX 2 58,
-  .CX 2 51,
-  .CX 2 50
+  .CX 22 57,
+  .CX 22 28
 ]
 
-def leave0FBBlock12 : Program := [
-  .CX 2 49,
-  .CX 2 41,
-  .CX 2 34,
-  .CX 2 27,
-  .CX 2 26,
-  .CX 2 23,
-  .CX 2 19,
-  .CX 2 17,
+def leave0FBlock21 : Program := [
+  .CX 22 23,
+  .CX 22 6,
+  .CX 13 58,
+  .CX 13 57,
+  .CX 13 49,
+  .CX 13 44,
+  .CX 13 42,
+  .CX 13 12,
+  .CX 13 9,
+  .CX 9 13,
+  .CX 11 59,
+  .CX 11 57,
+  .CX 11 52,
+  .CX 11 44,
+  .CX 11 124,
+  .CX 11 13,
+  .CX 11 12,
+  .CX 13 11,
+  .CX 7 59,
+  .CX 7 44,
+  .CX 7 27,
+  .CX 7 16,
+  .CX 7 12,
+  .CX 7 10,
+  .CX 15 63,
+  .CX 15 59,
+  .CX 15 52,
+  .CX 15 22,
+  .CX 15 12,
+  .CX 58 52
+]
+
+def leave0FBlock22 : Program := [
+  .CX 58 51,
+  .CX 58 42,
+  .CX 58 12,
+  .CX 58 11,
+  .CX 11 58,
+  .CX 28 60,
+  .CX 28 57,
+  .CX 28 23,
+  .CX 28 12,
+  .CX 28 11,
+  .CX 23 28,
+  .CX 49 59,
+  .CX 49 44,
+  .CX 49 11,
+  .CX 49 8,
+  .CX 8 49,
+  .CX 34 42,
+  .CX 34 19,
+  .CX 19 34,
+  .CX 41 42,
+  .CX 42 12,
+  .CX 42 11,
+  .CX 42 8,
+  .CX 42 4,
+  .CX 4 42,
+  .CX 6 28,
+  .CX 6 22,
+  .CX 6 16,
+  .CX 57 59,
+  .CX 57 24
+]
+
+def leave0FBlock23 : Program := [
+  .CX 24 57,
+  .CX 59 52,
+  .CX 59 13,
+  .CX 59 12,
+  .CX 13 59,
+  .CX 44 52,
+  .CX 44 13,
+  .CX 44 10,
+  .CX 10 44,
+  .CX 52 60,
+  .CX 52 15,
+  .CX 52 11,
+  .CX 15 52,
+  .CX 124 16,
+  .CX 124 10,
+  .CX 2 21,
   .CX 2 16,
-  .CX 2 15,
-  .CX 2 13,
-  .CX 2 6,
-  .CX 2 3,
-  .CX 2 1,
+  .CX 60 14,
+  .CX 60 8,
+  .CX 14 60,
+  .CX 51 11,
+  .CX 51 9,
+  .CX 9 51,
+  .CX 77 12,
+  .CX 77 0,
+  .CX 0 77,
+  .CX 26 18,
+  .CX 18 26,
+  .X 8,
+  .X 13
+]
+
+def leave0FBlock24 : Program := [
+  .measureX 77 [] [.Z 0, .Z 5, .Z 6, .CZ 0 1, .CZ 0 2, .CZ 0 3, .CZ 0 5, .CZ 5 6, .CZ 1 7, .CZ 2 7, .CZ 0 8, .CZ 1 9, .CZ 2 9, .CZ 3 9, .CZ 5 9, .CZ 6 9, .CZ 1 10, .CZ 3 10, .CZ 3 12, .CZ 4 12, .CZ 6 12, .CZ 7 12, .CZ 0 13, .CZ 3 13, .CZ 5 13, .CZ 7 13, .CZ 2 14, .CZ 4 14, .CZ 5 14, .CZ 12 14, .CZ 0 15, .CZ 3 15, .CZ 6 15, .CZ 12 15, .CZ 7 16, .CZ 5 20, .CZ 10 20, .CZ 4 21, .CZ 6 21, .CZ 9 21, .CZ 14 21, .CZ 7 23, .CZ 6 25, .CZ 13 25, .CZ 14 25, .CZ 7 22, .CZ 12 22, .CZ 14 22, .CZ 14 26, .CZ 15 26, .CZ 5 27, .CZ 6 27, .CZ 9 27, .CZ 10 27, .CZ 14 27, .CZ 15 27, .CZ 21 27, .CZ 0 28, .CZ 1 28, .CZ 2 28, .CZ 6 28, .CZ 9 28, .CZ 14 28, .CZ 15 28, .CZ 9 33, .CZ 10 33, .CZ 13 33, .CZ 5 34, .CZ 14 34, .CZ 9 17, .CZ 12 17, .CZ 17 25, .CZ 0 42, .CZ 4 42, .CZ 8 42, .CZ 14 42, .CZ 15 42, .CZ 21 42, .CZ 0 43, .CZ 21 43, .CZ 5 44, .CZ 9 44, .CZ 14 44, .CZ 15 44, .CZ 21 44, .CZ 28 44, .CZ 0 49, .CZ 5 49, .CZ 9 49, .CZ 14 122, .CZ 15 122, .CZ 12 50, .CZ 15 50, .CZ 26 50, .CZ 8 51, .CZ 9 51, .CZ 11 51, .CZ 14 51, .CZ 50 51, .CZ 3 57, .CZ 3 58, .CZ 14 60, .CZ 14 76, .CZ 33 76],
+  .measureX 76 [] [.Z 0, .Z 6, .Z 11, .Z 12, .Z 13, .Z 15, .CZ 0 1, .CZ 0 2, .CZ 0 3, .CZ 0 5, .CZ 0 6, .CZ 3 6, .CZ 3 7, .CZ 5 7, .CZ 1 8, .CZ 2 8, .CZ 1 9, .CZ 2 9, .CZ 6 9, .CZ 8 9, .CZ 1 10, .CZ 5 10, .CZ 7 10, .CZ 9 10, .CZ 2 11, .CZ 9 11, .CZ 3 12, .CZ 4 12, .CZ 5 12, .CZ 7 12, .CZ 8 12, .CZ 0 13, .CZ 4 13, .CZ 6 13, .CZ 8 13, .CZ 11 13, .CZ 1 14, .CZ 2 14, .CZ 5 14, .CZ 7 14, .CZ 12 14, .CZ 13 14, .CZ 0 15, .CZ 1 15, .CZ 2 15, .CZ 4 15, .CZ 9 15, .CZ 13 15, .CZ 3 16, .CZ 5 16, .CZ 9 16, .CZ 8 20, .CZ 10 20, .CZ 12 20, .CZ 5 21, .CZ 8 21, .CZ 11 21, .CZ 14 21, .CZ 15 21, .CZ 18 21, .CZ 8 24, .CZ 11 24, .CZ 12 24, .CZ 3 23, .CZ 4 23, .CZ 5 23, .CZ 13 23, .CZ 15 23, .CZ 4 25, .CZ 9 25, .CZ 14 25, .CZ 15 25, .CZ 3 22, .CZ 4 22, .CZ 5 22, .CZ 13 22, .CZ 14 22, .CZ 15 22, .CZ 13 26, .CZ 5 27, .CZ 9 27, .CZ 12 27, .CZ 13 27, .CZ 15 27, .CZ 4 28, .CZ 5 28, .CZ 6 28, .CZ 14 28, .CZ 15 28, .CZ 25 28, .CZ 8 33, .CZ 9 33, .CZ 15 33, .CZ 0 17, .CZ 5 17, .CZ 14 17, .CZ 15 17, .CZ 0 42, .CZ 1 42, .CZ 2 42, .CZ 4 42, .CZ 14 42, .CZ 15 42, .CZ 0 43, .CZ 15 43, .CZ 5 44, .CZ 10 44, .CZ 13 44, .CZ 14 44, .CZ 15 44, .CZ 0 49, .CZ 5 49, .CZ 14 122, .CZ 15 122, .CZ 9 50, .CZ 10 50, .CZ 12 50, .CZ 13 50, .CZ 14 50, .CZ 1 57, .CZ 6 57, .CZ 10 57, .CZ 13 57, .CZ 20 57, .CZ 28 57, .CZ 13 58, .CZ 13 60],
+  .measureX 75 [] [.Z 0, .Z 4, .Z 5, .Z 11, .Z 15, .CZ 0 2, .CZ 0 4, .CZ 2 6, .CZ 5 6, .CZ 0 8, .CZ 4 8, .CZ 0 10, .CZ 7 10, .CZ 9 10, .CZ 0 11, .CZ 1 11, .CZ 9 11, .CZ 1 12, .CZ 2 12, .CZ 3 12, .CZ 6 12, .CZ 10 12, .CZ 2 13, .CZ 6 13, .CZ 7 13, .CZ 6 14, .CZ 8 14, .CZ 12 14, .CZ 2 15, .CZ 3 15, .CZ 7 15, .CZ 9 15, .CZ 14 15, .CZ 4 16, .CZ 5 20, .CZ 6 20, .CZ 8 20, .CZ 10 20, .CZ 11 20, .CZ 12 20, .CZ 13 20, .CZ 12 21, .CZ 13 21, .CZ 15 21, .CZ 8 24, .CZ 10 24, .CZ 12 24, .CZ 0 23, .CZ 3 23, .CZ 4 23, .CZ 9 23, .CZ 10 23, .CZ 12 23, .CZ 13 23, .CZ 15 23, .CZ 9 25, .CZ 12 25, .CZ 13 25, .CZ 15 25, .CZ 20 25, .CZ 10 63, .CZ 0 22, .CZ 3 22, .CZ 4 22, .CZ 13 22, .CZ 15 22, .CZ 4 26, .CZ 13 26, .CZ 15 26, .CZ 4 27, .CZ 13 27, .CZ 14 27, .CZ 21 27, .CZ 0 28, .CZ 1 28, .CZ 2 28, .CZ 5 28, .CZ 12 28, .CZ 14 28, .CZ 15 28, .CZ 9 33, .CZ 12 33, .CZ 14 33, .CZ 15 33, .CZ 15 34, .CZ 0 17, .CZ 4 17, .CZ 5 17, .CZ 0 42, .CZ 2 42, .CZ 9 42, .CZ 14 42, .CZ 15 42, .CZ 34 42, .CZ 10 43, .CZ 15 43, .CZ 21 43, .CZ 10 44, .CZ 14 44, .CZ 15 44, .CZ 21 44, .CZ 0 49, .CZ 5 49, .CZ 10 49, .CZ 14 122, .CZ 15 122, .CZ 13 50, .CZ 14 50, .CZ 9 51, .CZ 10 51, .CZ 9 52, .CZ 10 52, .CZ 9 57],
+  .X 60,
+  .measureX 60 [] [.Z 10, .Z 13, .Z 14, .CZ 1 2, .CZ 1 7, .CZ 2 7, .CZ 2 8, .CZ 3 8, .CZ 2 9, .CZ 7 9, .CZ 8 9, .CZ 4 10, .CZ 6 10, .CZ 7 10, .CZ 8 10, .CZ 9 10, .CZ 1 11, .CZ 2 11, .CZ 3 11, .CZ 8 11, .CZ 9 11, .CZ 4 12, .CZ 0 13, .CZ 1 13, .CZ 3 13, .CZ 5 13, .CZ 9 13, .CZ 9 14, .CZ 1 15, .CZ 2 15, .CZ 3 15, .CZ 6 15, .CZ 9 15, .CZ 14 15, .CZ 4 19, .CZ 4 41, .CZ 14 16, .Z 20, .CZ 8 20, .CZ 9 20, .CZ 12 20, .CZ 13 20, .CZ 14 20, .CZ 7 21, .CZ 8 21, .CZ 9 21, .CZ 11 21, .CZ 14 21, .CZ 15 21, .CZ 12 24, .CZ 13 23, .CZ 15 23, .CZ 14 25, .CZ 15 25, .CZ 10 22, .CZ 15 22, .CZ 4 26, .CZ 6 26, .CZ 14 26, .CZ 1 27, .CZ 9 27, .CZ 14 28, .CZ 19 28, .CZ 28 41, .CZ 27 64, .CZ 8 33, .CZ 9 33, .CZ 13 33, .CZ 15 33, .CZ 14 34, .CZ 21 34, .CZ 11 17, .CZ 15 17, .CZ 1 42, .CZ 34 42, .CZ 14 43, .CZ 15 43, .CZ 10 44, .CZ 14 44, .CZ 14 122, .CZ 9 50, .CZ 12 50, .CZ 15 50, .CZ 10 51, .CZ 10 52, .CZ 12 58, .CZ 3 124, .CZ 9 124, .CZ 3 59, .CZ 8 59, .CZ 9 59, .CZ 15 59, .CZ 26 59, .CZ 17 59, .CZ 50 59, .CZ 51 59, .CZ 52 59],
+  .measureX 59 [] [.Z 12, .Z 14, .CZ 3 4, .CZ 2 7, .CZ 3 7, .CZ 3 9, .CZ 4 9, .CZ 5 9, .CZ 8 9, .CZ 0 10, .CZ 1 10, .CZ 3 10, .CZ 7 10, .CZ 9 10, .CZ 1 11, .CZ 2 11, .CZ 7 11, .CZ 10 11, .CZ 9 12, .CZ 9 13, .CZ 10 13, .CZ 12 13, .CZ 1 14, .CZ 7 14, .CZ 8 14, .CZ 11 14, .CZ 2 15, .CZ 3 15, .CZ 6 15, .CZ 7 15, .CZ 10 15, .CZ 14 15, .CZ 3 19, .CZ 9 16, .CZ 13 16, .CZ 7 20, .CZ 10 20, .CZ 7 21, .CZ 9 21, .CZ 11 21, .CZ 13 21, .CZ 15 21, .CZ 9 23, .CZ 10 23, .CZ 15 23, .CZ 13 25, .CZ 15 25, .CZ 13 22, .CZ 4 26, .CZ 6 26, .CZ 15 26, .CZ 1 27, .CZ 8 27, .CZ 12 27, .CZ 15 27, .CZ 9 28, .CZ 15 28, .CZ 19 28, .CZ 28 41, .CZ 27 64, .CZ 8 33, .CZ 12 33, .CZ 13 33, .CZ 14 34, .CZ 15 34, .CZ 10 17, .CZ 12 17, .CZ 1 42, .CZ 34 42, .CZ 15 44, .CZ 9 49, .CZ 10 49, .CZ 15 122, .CZ 10 50, .CZ 14 50, .CZ 15 50, .CZ 8 51, .CZ 10 51, .CZ 11 51, .CZ 50 51, .CZ 9 52, .CZ 10 52, .CZ 1 57, .CZ 7 57, .CZ 9 57, .CZ 10 57, .CZ 20 57, .CZ 27 57, .CZ 12 58, .CZ 13 58, .CZ 14 58, .CZ 15 58, .CZ 58 122, .CZ 7 124],
+  .measureX 124 [] [.Z 0, .Z 1, .Z 2, .Z 3, .Z 4, .Z 5, .Z 6, .Z 7, .CZ 0 3, .CZ 1 6, .CZ 1 8, .CZ 1 10, .CZ 2 11, .Z 16, .CZ 5 20, .CZ 6 20, .CZ 8 20, .CZ 10 20, .CZ 11 20, .CZ 11 21, .CZ 3 23, .CZ 3 63, .CZ 3 22, .CZ 4 26, .CZ 13 26, .CZ 26 63, .CZ 1 28, .Z 33, .CZ 9 33, .CZ 10 33, .CZ 13 33, .CZ 14 33, .CZ 15 33, .CZ 5 34, .CZ 28 34, .CZ 1 42, .CZ 34 42, .CZ 1 69, .CZ 8 69, .CZ 64 69, .CZ 1 70, .CZ 8 70, .CZ 64 70],
+  .measureX 70 [] [.CZ 1 69, .CZ 2 69, .CZ 3 69, .CZ 4 69, .CZ 5 69, .CZ 8 69, .CZ 9 69, .CZ 11 69, .CZ 14 69, .CZ 15 69, .CZ 21 69, .CZ 23 69, .CZ 25 69, .CZ 22 69, .CZ 28 69, .CZ 33 69, .CZ 49 69],
+  .measureX 69 [] [.Z 0, .Z 6, .CZ 0 2, .CZ 0 4, .CZ 0 6, .CZ 1 6, .CZ 3 6, .CZ 2 7, .CZ 3 7, .CZ 3 8, .CZ 5 9, .CZ 7 9, .CZ 8 9, .CZ 6 10, .CZ 7 10, .CZ 9 10, .CZ 0 11, .CZ 9 11, .CZ 1 12, .CZ 4 12, .CZ 6 12, .CZ 7 12, .CZ 7 13, .CZ 9 13, .CZ 1 14, .CZ 4 14, .CZ 8 14, .CZ 9 14, .CZ 11 14, .CZ 12 14, .CZ 1 15, .CZ 4 15, .CZ 11 15, .CZ 3 19, .CZ 3 16, .CZ 7 16, .CZ 9 16, .CZ 5 20, .CZ 6 20, .CZ 7 20, .CZ 8 20, .CZ 9 20, .CZ 13 20, .CZ 14 20, .CZ 15 20, .CZ 9 21, .CZ 18 21, .CZ 8 24, .CZ 9 24, .CZ 12 24, .CZ 0 23, .CZ 3 23, .CZ 7 23, .CZ 9 23, .CZ 14 23, .CZ 15 23, .CZ 9 25, .CZ 14 25, .CZ 15 25, .CZ 20 25, .CZ 0 63, .CZ 3 63, .CZ 6 63, .CZ 8 63, .CZ 10 63, .CZ 7 22, .CZ 10 22, .CZ 14 22, .CZ 15 22, .CZ 13 26, .CZ 18 26, .CZ 1 27, .CZ 0 28, .CZ 1 28, .CZ 6 28, .CZ 9 28, .CZ 12 28, .CZ 14 28, .CZ 15 28, .CZ 19 28, .CZ 28 41, .CZ 28 63, .CZ 27 64, .CZ 8 33, .CZ 10 33, .CZ 13 33, .CZ 14 33, .CZ 15 33, .CZ 18 33, .CZ 22 33, .CZ 13 34, .CZ 28 34, .CZ 5 17, .CZ 12 17, .CZ 0 42, .CZ 2 42, .CZ 8 42, .CZ 9 42, .CZ 14 42, .CZ 15 42, .CZ 18 42, .CZ 21 42, .CZ 34 42, .CZ 0 49, .CZ 5 57, .CZ 25 57, .CZ 0 58],
+  .X 58,
+  .measureX 58 [] [.Z 6, .Z 11, .CZ 0 3, .CZ 0 4, .CZ 0 7, .CZ 2 7, .CZ 3 7, .CZ 5 7, .CZ 5 8, .CZ 6 8, .CZ 7 8, .CZ 0 9, .CZ 7 9, .CZ 8 9, .CZ 1 10, .CZ 8 10, .CZ 9 10, .CZ 0 11, .CZ 10 11, .CZ 0 12, .CZ 1 12, .CZ 5 12, .CZ 7 12, .CZ 8 13, .CZ 1 14, .CZ 2 14, .CZ 1 15, .CZ 2 15, .CZ 8 15, .CZ 10 15, .CZ 0 16, .CZ 3 16, .CZ 5 16, .CZ 7 16, .CZ 8 16, .CZ 7 20, .CZ 8 20, .CZ 10 20, .CZ 12 20, .CZ 5 21, .CZ 8 21, .CZ 14 21, .CZ 15 21, .CZ 18 21, .CZ 8 24, .CZ 3 23, .CZ 5 23, .CZ 7 23, .CZ 10 23, .CZ 14 23, .CZ 15 23, .CZ 13 25, .CZ 14 25, .CZ 15 25, .CZ 3 22, .CZ 5 22, .CZ 7 22, .CZ 4 26, .CZ 6 26, .CZ 4 27, .CZ 5 27, .CZ 13 27, .CZ 5 28, .CZ 6 28, .CZ 25 28, .CZ 8 33, .CZ 17 25, .CZ 0 42, .CZ 1 42, .CZ 2 42, .CZ 4 42, .CZ 14 42, .CZ 15 42, .CZ 0 43, .CZ 4 44, .CZ 5 44, .CZ 9 44, .CZ 10 44, .CZ 0 49, .CZ 5 49, .CZ 3 122, .CZ 7 122, .CZ 27 122, .CZ 10 50, .CZ 10 51, .CZ 10 52, .CZ 10 57],
+  .measureX 57 [] [.Z 0, .Z 1, .Z 2, .Z 12, .Z 15, .CZ 3 4, .CZ 2 5, .CZ 4 5, .CZ 3 6, .CZ 4 6, .CZ 0 7, .CZ 4 7, .CZ 2 8, .CZ 4 8, .CZ 6 8, .CZ 0 9, .CZ 1 9, .CZ 2 9, .CZ 7 9, .CZ 0 10, .CZ 1 10, .CZ 3 10, .CZ 5 10, .CZ 7 10, .CZ 9 10, .CZ 5 11, .CZ 6 11, .CZ 10 11, .CZ 1 12, .CZ 5 12, .CZ 9 12, .CZ 11 12, .CZ 0 13, .CZ 2 13, .CZ 4 13, .CZ 6 13, .CZ 7 13, .CZ 1 14, .CZ 4 14, .CZ 6 14, .CZ 9 14, .CZ 11 14, .CZ 0 15, .CZ 1 15, .CZ 5 15, .CZ 6 15, .CZ 7 15, .CZ 10 15, .CZ 0 18, .CZ 4 19, .Z 41, .CZ 4 41, .CZ 5 16, .CZ 5 20, .CZ 10 20, .CZ 12 20, .CZ 13 20, .CZ 4 21, .CZ 5 21, .CZ 6 21, .CZ 11 21, .CZ 13 21, .CZ 14 21, .CZ 15 21, .CZ 18 21, .CZ 8 24, .CZ 1 23, .CZ 2 23, .CZ 6 23, .CZ 10 23, .CZ 12 23, .CZ 13 23, .CZ 15 23, .CZ 7 25, .CZ 8 25, .CZ 9 25, .CZ 12 25, .CZ 14 25, .CZ 15 25, .CZ 1 22, .CZ 2 22, .CZ 6 22, .CZ 13 22, .CZ 14 22, .CZ 15 22, .CZ 4 26, .CZ 13 26, .CZ 14 26, .CZ 15 26, .CZ 4 27, .CZ 5 27, .CZ 9 27, .CZ 13 27, .CZ 14 27, .CZ 0 28, .CZ 9 28, .CZ 14 28, .CZ 15 28, .CZ 12 33, .CZ 15 33, .CZ 14 34, .CZ 15 34, .CZ 4 17, .CZ 12 17, .CZ 17 25, .CZ 0 42, .CZ 4 42, .CZ 8 42, .CZ 14 42, .CZ 15 42, .CZ 21 42, .CZ 0 43, .CZ 15 43, .CZ 5 44, .CZ 10 44, .CZ 14 44, .CZ 15 44, .CZ 0 49, .CZ 5 49, .CZ 10 49, .CZ 14 122, .CZ 15 122, .CZ 9 50, .CZ 12 50, .CZ 13 50, .CZ 14 50, .CZ 10 51, .CZ 10 52],
+  .measureX 52 [] [.Z 0, .Z 9, .Z 12, .Z 14, .Z 15, .CZ 0 3, .CZ 3 4, .CZ 1 5, .CZ 2 5, .CZ 3 5, .CZ 0 6, .CZ 3 6, .CZ 3 8, .CZ 3 9, .CZ 4 9, .CZ 5 9, .CZ 7 9, .CZ 8 9, .CZ 1 10, .CZ 3 10, .CZ 9 10, .CZ 3 11, .CZ 9 11, .CZ 3 12, .CZ 8 12, .CZ 11 12, .CZ 9 13, .CZ 0 14, .CZ 2 14, .CZ 3 14, .CZ 4 14, .CZ 8 14, .CZ 11 14, .CZ 5 15, .CZ 6 15, .CZ 9 15, .CZ 14 15, .CZ 9 16, .CZ 10 20, .CZ 9 21, .CZ 14 21, .CZ 0 23, .CZ 3 23, .CZ 5 23, .CZ 12 23, .CZ 4 25, .CZ 5 25, .CZ 6 25, .CZ 8 25, .CZ 11 25, .CZ 12 25, .CZ 14 25, .CZ 21 25, .CZ 0 22, .CZ 3 22, .CZ 5 22, .CZ 1 26, .CZ 2 26, .CZ 14 26, .CZ 15 26, .CZ 5 27, .CZ 8 27, .CZ 9 27, .CZ 15 27, .CZ 5 28, .CZ 9 28, .CZ 15 28, .CZ 25 28, .CZ 8 33, .CZ 12 33, .CZ 14 33, .CZ 21 33, .CZ 14 34, .CZ 0 17, .CZ 5 17, .CZ 9 17, .CZ 12 17, .CZ 14 17, .CZ 0 42, .CZ 2 42, .CZ 4 42, .CZ 14 42, .CZ 15 42, .CZ 34 42, .CZ 0 43, .CZ 14 43, .CZ 5 44, .CZ 8 44, .CZ 9 44, .CZ 15 44, .CZ 0 49, .CZ 5 49, .CZ 9 49, .CZ 15 122, .CZ 12 50, .CZ 14 50, .CZ 15 50],
+  .measureX 51 [] [.Z 0, .Z 1, .Z 2, .Z 14, .CZ 0 4, .CZ 0 5, .CZ 0 6, .CZ 0 8, .CZ 4 8, .CZ 0 9, .CZ 3 9, .CZ 6 9, .CZ 0 11, .CZ 1 11, .CZ 3 11, .CZ 8 11, .CZ 4 12, .CZ 6 12, .CZ 1 14, .CZ 2 14, .CZ 6 14, .CZ 8 14, .CZ 12 14, .CZ 1 15, .CZ 2 15, .CZ 6 15, .CZ 3 19, .CZ 4 19, .CZ 4 41, .CZ 5 20, .CZ 8 20, .CZ 11 20, .CZ 12 20, .CZ 4 21, .CZ 5 21, .CZ 6 21, .CZ 8 21, .CZ 9 21, .CZ 11 21, .CZ 18 21, .CZ 8 24, .CZ 12 24, .CZ 0 23, .CZ 1 23, .CZ 2 23, .CZ 5 25, .CZ 6 25, .CZ 9 25, .CZ 3 63, .CZ 0 22, .CZ 1 22, .CZ 2 22, .CZ 14 22, .CZ 4 26, .CZ 26 63, .CZ 15 27, .CZ 0 28, .CZ 1 28, .CZ 5 28, .CZ 9 28, .CZ 12 28, .CZ 15 28, .Z 33, .CZ 8 33, .CZ 14 33, .CZ 5 34, .CZ 28 34, .CZ 0 17, .CZ 5 17, .CZ 9 17, .CZ 14 17, .CZ 0 42, .CZ 9 42, .CZ 14 42, .CZ 15 42, .CZ 21 42, .CZ 14 43, .CZ 15 44, .CZ 0 49, .CZ 5 49, .CZ 9 49, .CZ 15 122, .CZ 14 50, .CZ 15 50],
+  .X 50,
+  .measureX 50 [] [.Z 0, .Z 2, .Z 3, .Z 8, .Z 9, .Z 11, .CZ 0 1, .CZ 1 3, .CZ 2 4, .CZ 0 5, .CZ 1 5, .CZ 2 5, .CZ 3 5, .CZ 4 5, .CZ 2 6, .CZ 3 8, .CZ 4 8, .CZ 5 8, .CZ 0 9, .CZ 2 9, .CZ 4 9, .CZ 2 11, .CZ 4 11, .CZ 5 11, .CZ 6 12, .CZ 1 14, .CZ 4 14, .CZ 1 15, .CZ 4 15, .CZ 3 19, .CZ 4 19, .CZ 4 41, .CZ 3 16, .CZ 8 20, .CZ 8 21, .CZ 14 21, .CZ 15 21, .CZ 2 23, .CZ 5 23, .CZ 6 23, .CZ 9 23, .CZ 5 25, .CZ 14 25, .CZ 15 25, .CZ 0 22, .CZ 2 22, .CZ 3 22, .CZ 4 22, .CZ 22 23, .CZ 2 26, .CZ 4 26, .CZ 14 26, .CZ 5 27, .CZ 9 27, .CZ 0 28, .CZ 1 28, .CZ 4 28, .CZ 12 28, .CZ 2 33, .CZ 9 33, .CZ 10 33, .CZ 13 33, .CZ 14 33, .CZ 5 34, .CZ 28 34, .CZ 0 17, .CZ 5 17, .CZ 0 42, .CZ 4 42, .CZ 14 42, .CZ 15 42, .CZ 21 42, .CZ 0 43, .CZ 5 44, .CZ 6 44, .CZ 9 44, .CZ 28 44, .CZ 0 49, .CZ 5 49, .CZ 3 122, .CZ 26 122],
+  .measureX 122 [] [.Z 0, .Z 1, .Z 2, .Z 4, .Z 5, .Z 6, .Z 9, .Z 10, .CZ 1 7, .CZ 4 7, .CZ 6 7, .CZ 7 8, .CZ 0 9, .CZ 1 9, .CZ 2 9, .CZ 3 9, .CZ 4 9, .CZ 5 9, .CZ 6 9, .CZ 8 9, .CZ 1 10, .CZ 3 10, .CZ 3 11, .CZ 7 11, .CZ 9 11, .CZ 10 11, .CZ 0 12, .CZ 2 12, .CZ 5 12, .CZ 6 12, .CZ 11 12, .CZ 1 13, .CZ 7 13, .CZ 9 13, .CZ 10 13, .CZ 7 14, .CZ 9 14, .CZ 7 15, .CZ 9 15, .CZ 10 15, .CZ 12 15, .Z 16, .CZ 9 16, .CZ 12 16, .CZ 13 16, .CZ 7 20, .CZ 11 20, .CZ 13 20, .CZ 13 21, .CZ 10 24, .CZ 12 24, .CZ 7 23, .CZ 7 25, .CZ 13 25, .CZ 10 63, .CZ 7 22, .CZ 13 22, .CZ 13 26, .CZ 14 26, .CZ 15 26, .CZ 12 27, .CZ 1 28, .CZ 9 33, .CZ 12 33, .CZ 13 33, .CZ 14 33, .CZ 15 33, .CZ 11 34, .CZ 28 34, .CZ 12 17],
+  .measureX 49 [] [.Z 0, .Z 5, .Z 7, .CZ 0 1, .CZ 0 2, .CZ 3 4, .CZ 3 5, .CZ 3 6, .CZ 0 7, .CZ 1 7, .CZ 4 7, .CZ 6 7, .CZ 1 8, .CZ 3 8, .CZ 7 8, .CZ 7 9, .CZ 0 10, .CZ 1 10, .CZ 9 10, .CZ 2 11, .CZ 7 11, .CZ 10 11, .CZ 0 12, .CZ 1 12, .CZ 10 12, .CZ 0 13, .CZ 7 14, .CZ 7 15, .CZ 10 15, .CZ 3 19, .CZ 0 16, .CZ 7 20, .CZ 8 20, .CZ 11 20, .CZ 11 21, .CZ 10 24, .CZ 0 23, .CZ 3 23, .CZ 7 23, .CZ 7 25, .CZ 3 63, .CZ 10 63, .CZ 0 22, .CZ 3 22, .CZ 7 22, .CZ 1 26, .CZ 2 26, .CZ 6 26, .CZ 13 26, .CZ 26 63, .CZ 1 27, .CZ 19 28, .CZ 28 41, .CZ 27 64, .CZ 8 33, .CZ 9 33, .CZ 10 33, .CZ 13 33, .CZ 14 33, .CZ 15 33, .CZ 21 33, .CZ 12 34],
+  .measureX 44 [] [.Z 5, .Z 6, .Z 9, .CZ 0 5, .CZ 3 5, .CZ 2 6, .CZ 1 7, .CZ 4 7, .CZ 1 8, .CZ 7 8, .CZ 0 9, .CZ 1 9, .CZ 2 9, .CZ 3 9, .CZ 4 9, .CZ 5 9, .CZ 6 9, .CZ 8 9, .CZ 6 10, .CZ 9 10, .CZ 7 11, .CZ 9 11, .CZ 1 12, .CZ 2 12, .CZ 4 12, .CZ 6 12, .CZ 8 12, .CZ 9 12, .CZ 6 13, .CZ 9 13, .CZ 7 14, .CZ 9 14, .CZ 12 14, .CZ 7 15, .CZ 9 15, .CZ 6 16, .CZ 9 16, .CZ 5 20, .CZ 6 20, .CZ 7 20, .CZ 8 20, .CZ 12 20, .CZ 12 21, .CZ 12 24, .CZ 6 23, .CZ 7 23, .CZ 12 23, .CZ 5 25, .CZ 7 25, .CZ 12 25, .CZ 6 22, .CZ 7 22, .CZ 1 28, .CZ 8 33, .CZ 9 33, .CZ 12 33, .CZ 5 34, .CZ 28 34],
+  .measureX 43 [] [.Z 4, .Z 11, .CZ 0 1, .CZ 1 6, .CZ 4 6, .CZ 4 8, .CZ 3 9, .CZ 4 9, .CZ 2 10, .CZ 7 10, .CZ 0 12, .CZ 1 12, .CZ 4 12, .CZ 5 12, .CZ 8 12, .CZ 10 12, .CZ 11 12, .CZ 10 13, .CZ 3 14, .CZ 4 14, .CZ 11 14, .CZ 12 14, .CZ 3 15, .CZ 4 15, .CZ 10 16, .CZ 6 20, .CZ 10 20, .CZ 11 20, .CZ 11 24, .CZ 12 24, .CZ 3 23, .CZ 4 23, .CZ 10 23, .CZ 12 23, .CZ 4 25, .CZ 20 25, .CZ 3 22, .CZ 4 22, .CZ 10 22, .CZ 2 28, .CZ 21 28, .CZ 8 33, .CZ 5 34, .CZ 28 34, .CZ 1 42, .CZ 34 42],
+  .measureX 42 [] [.Z 3, .CZ 0 1, .CZ 0 2, .CZ 3 6, .CZ 4 6, .CZ 0 7, .CZ 3 7, .CZ 4 8, .CZ 4 9, .CZ 0 10, .CZ 3 10, .CZ 4 11, .CZ 0 12, .CZ 3 12, .CZ 0 13, .CZ 3 13, .CZ 4 14, .CZ 4 15, .CZ 6 19, .CZ 6 41, .CZ 0 16, .CZ 3 16, .CZ 4 20, .CZ 5 20, .CZ 18 21, .CZ 0 23, .CZ 4 23, .CZ 4 25, .CZ 0 22, .CZ 3 22, .CZ 4 22, .CZ 0 26, .CZ 23 26, .CZ 4 64, .Z 33, .CZ 5 33, .CZ 5 34],
+  .measureX 17 [] [.Z 7, .CZ 0 7, .CZ 2 7, .CZ 3 7, .CZ 4 7, .CZ 5 7, .CZ 6 7, .CZ 7 8, .CZ 7 9, .CZ 7 11, .CZ 7 12, .CZ 7 13, .CZ 7 14, .CZ 7 15, .CZ 7 16, .CZ 7 20, .CZ 13 26, .CZ 10 27, .CZ 10 33, .CZ 13 33],
+  .measureX 34 [] [.Z 0, .Z 1, .Z 3, .Z 5, .CZ 3 7, .CZ 3 10, .CZ 0 12, .CZ 1 12, .CZ 2 12, .CZ 3 12, .CZ 4 12, .CZ 5 12, .CZ 8 12, .CZ 3 13, .CZ 12 14, .CZ 3 16, .CZ 12 20, .CZ 12 21, .CZ 18 21, .CZ 12 24, .CZ 3 23, .CZ 12 23, .Z 25, .CZ 3 22, .Z 33, .CZ 12 33],
+  .measureX 33 [] [.CZ 3 4, .CZ 1 6, .CZ 4 8, .CZ 6 8, .CZ 4 9, .CZ 6 9, .CZ 4 11, .CZ 6 11, .CZ 4 14, .CZ 6 14, .CZ 4 15, .CZ 6 15, .CZ 4 19, .CZ 4 41, .CZ 6 20, .CZ 4 23, .CZ 6 23, .CZ 4 25, .CZ 6 25, .CZ 4 22, .CZ 6 22, .CZ 4 26, .CZ 6 26, .CZ 1 27, .CZ 19 28, .CZ 28 41, .CZ 27 64],
+  .measureX 64 [] [.Z 1, .CZ 1 5, .CZ 2 5, .CZ 3 5, .CZ 1 6, .CZ 3 6, .CZ 4 6, .CZ 6 7, .CZ 0 8, .CZ 1 8, .CZ 3 8, .CZ 4 8, .CZ 5 8, .CZ 0 9, .CZ 4 9, .CZ 5 9, .CZ 1 10, .CZ 3 10, .CZ 6 10, .CZ 2 11, .CZ 3 11, .CZ 4 11, .CZ 0 12, .CZ 5 12, .CZ 6 12, .CZ 6 13, .CZ 0 14, .CZ 4 14, .CZ 5 14, .CZ 0 15, .CZ 4 15, .CZ 5 15, .CZ 0 18, .CZ 4 19, .CZ 6 19, .Z 41, .CZ 4 41, .CZ 6 41, .CZ 6 16, .CZ 6 20, .CZ 8 20, .CZ 10 20, .CZ 11 20, .CZ 5 21, .CZ 6 21, .CZ 11 21, .CZ 3 23, .CZ 9 23, .CZ 14 23, .CZ 15 23, .CZ 6 25, .CZ 8 25, .CZ 12 25, .CZ 0 22, .CZ 4 22, .CZ 5 22, .CZ 6 22, .CZ 22 23, .CZ 6 26, .CZ 6 28],
+  .measureX 28 [] [.Z 3, .Z 6, .CZ 0 2, .CZ 3 4, .CZ 1 5, .CZ 0 6, .CZ 3 6, .CZ 5 6, .CZ 3 7, .CZ 1 8, .CZ 6 8, .CZ 0 9, .CZ 4 9, .CZ 5 9, .CZ 6 9, .CZ 1 10, .CZ 4 11, .CZ 6 11, .CZ 8 11, .CZ 1 12, .CZ 3 12, .CZ 4 12, .CZ 3 13, .CZ 0 14, .CZ 4 14, .CZ 5 14, .CZ 6 14, .CZ 8 14, .CZ 12 14, .CZ 0 15, .CZ 4 15, .CZ 5 15, .CZ 6 15, .CZ 3 16, .CZ 10 20, .CZ 5 21, .CZ 18 21, .CZ 8 24, .CZ 12 24, .CZ 9 23, .CZ 12 23, .CZ 14 23, .CZ 15 23, .CZ 6 25, .CZ 12 25, .CZ 20 25, .CZ 21 25, .CZ 0 22, .CZ 3 22, .CZ 4 22, .CZ 5 22, .CZ 6 22, .CZ 22 23],
+  .measureX 27 [] [.Z 0, .Z 5, .CZ 3 4, .CZ 1 7, .CZ 3 7, .CZ 4 7, .CZ 6 7, .CZ 7 8, .CZ 7 9, .CZ 1 10, .CZ 7 11, .CZ 3 12, .CZ 3 13, .CZ 7 14, .CZ 7 15, .CZ 3 19, .CZ 4 19, .CZ 4 41, .CZ 3 16, .CZ 7 20, .CZ 10 20, .CZ 18 21, .CZ 3 23, .CZ 7 23, .Z 25, .CZ 7 25, .CZ 3 22, .CZ 7 22],
+  .measureX 26 [] [.Z 0, .Z 3, .Z 5, .CZ 3 7, .CZ 1 8, .CZ 3 8, .CZ 3 10, .CZ 9 10, .CZ 10 11, .CZ 1 12, .CZ 10 12, .CZ 3 13, .CZ 10 15, .CZ 3 16, .CZ 8 20, .CZ 10 20, .CZ 12 20, .CZ 18 21, .CZ 10 24, .CZ 3 23, .Z 25, .CZ 10 63, .CZ 3 22],
+  .X 22,
+  .measureX 22 [] [.Z 0, .Z 3, .Z 4, .Z 5, .Z 6, .Z 8, .Z 9, .Z 11, .Z 14, .Z 15, .CZ 1 8, .CZ 3 8, .CZ 1 10, .CZ 3 10, .CZ 9 10, .CZ 0 11, .CZ 1 11, .CZ 2 11, .CZ 5 11, .CZ 10 11, .CZ 0 12, .CZ 3 12, .CZ 4 12, .CZ 5 12, .CZ 8 12, .CZ 10 12, .CZ 12 14, .CZ 10 15, .CZ 8 20, .CZ 12 20, .CZ 11 21, .CZ 10 24, .CZ 12 24, .CZ 11 23, .CZ 12 23, .Z 25, .CZ 10 63]
+]
+
+def leave0FBlock25 : Program := [
+  .X 63,
+  .measureX 63 [] [.Z 3, .Z 4, .Z 9, .Z 10, .Z 11, .Z 14, .Z 15, .CZ 0 8, .CZ 1 8, .CZ 2 8, .CZ 4 8, .CZ 5 8, .CZ 6 8, .CZ 7 8, .CZ 3 9, .CZ 6 9, .CZ 7 9, .CZ 8 9, .CZ 0 10, .CZ 1 10, .CZ 4 10, .CZ 5 10, .CZ 9 10, .CZ 2 11, .CZ 3 11, .CZ 8 11, .CZ 9 11, .CZ 0 12, .CZ 1 12, .CZ 2 12, .CZ 5 12, .CZ 8 12, .CZ 10 12, .CZ 8 13, .CZ 9 13, .CZ 8 14, .CZ 10 14, .CZ 8 15, .CZ 9 15, .CZ 8 16, .CZ 9 16, .CZ 9 20, .CZ 11 20, .CZ 9 21, .CZ 11 21, .CZ 12 21, .CZ 9 24, .CZ 10 24, .CZ 9 23, .CZ 10 23, .CZ 12 23],
+  .measureX 25 [] [.Z 0, .Z 3, .Z 6, .CZ 3 4, .CZ 0 5, .CZ 1 5, .CZ 2 5, .CZ 4 5, .CZ 0 6, .CZ 1 6, .CZ 2 6, .CZ 4 6, .CZ 5 7, .CZ 6 7, .CZ 5 8, .CZ 6 8, .CZ 5 9, .CZ 6 9, .CZ 5 10, .CZ 6 10, .CZ 5 11, .CZ 6 11, .CZ 0 12, .CZ 1 12, .CZ 2 12, .CZ 3 12, .CZ 4 12, .CZ 6 12, .CZ 8 12, .CZ 5 13, .CZ 6 13, .CZ 5 14, .CZ 6 14, .CZ 12 14, .CZ 5 15, .CZ 6 15, .CZ 3 19, .CZ 4 19, .CZ 4 41, .CZ 5 16, .CZ 6 16, .CZ 12 20, .CZ 12 21, .CZ 12 24, .CZ 12 23],
+  .measureX 23 [] [.Z 0, .Z 3, .Z 5, .CZ 3 4, .CZ 1 10, .CZ 3 10, .CZ 2 11, .CZ 3 11, .CZ 3 12, .CZ 4 12, .CZ 8 12, .CZ 12 14, .CZ 3 19, .CZ 4 19, .CZ 4 41, .CZ 10 20, .CZ 11 20, .CZ 12 20, .CZ 11 21, .CZ 12 24],
+  .X 24,
+  .measureX 24 [] [.Z 1, .Z 4, .Z 8, .Z 14, .CZ 2 8, .CZ 3 8, .CZ 1 10, .CZ 3 10, .CZ 8 11, .CZ 0 12, .CZ 1 12, .CZ 2 12, .CZ 4 12, .CZ 5 12, .CZ 6 12, .CZ 7 12, .CZ 8 12, .CZ 9 12, .CZ 10 12, .CZ 11 12, .CZ 12 13, .CZ 12 14, .CZ 12 15, .CZ 12 16, .CZ 8 20, .CZ 10 20, .CZ 8 21],
+  .measureX 21 [] [.Z 1, .Z 2, .Z 11, .CZ 1 10, .CZ 3 10, .CZ 0 11, .CZ 1 11, .CZ 2 11, .CZ 4 11, .CZ 5 11, .CZ 6 11, .CZ 7 11, .CZ 8 11, .CZ 9 11, .CZ 10 11, .CZ 11 12, .CZ 11 13, .CZ 11 14, .CZ 11 15, .CZ 11 16, .CZ 10 20],
+  .measureX 20 [] [.Z 1, .Z 3, .Z 10, .CZ 0 10, .CZ 1 10, .CZ 2 10, .CZ 4 10, .CZ 5 10, .CZ 6 10, .CZ 7 10, .CZ 8 10, .CZ 9 10, .CZ 10 11, .CZ 10 12, .CZ 10 13, .CZ 10 14, .CZ 10 15, .CZ 10 16],
+  .measureX 16 [] [.Z 0, .Z 1, .Z 2, .Z 3, .Z 4, .Z 5, .Z 6, .Z 7, .Z 8, .Z 9, .Z 10, .Z 11, .Z 12, .Z 13, .Z 14, .Z 15, .CZ 3 4, .CZ 3 19, .CZ 4 19, .CZ 4 41],
+  .measureX 41 [] [.Z 19, .CZ 3 19],
+  .measureX 19 [] [.Z 3, .CZ 0 3, .CZ 0 18],
+  .measureX 18 [] [.Z 3, .CZ 1 2]
+]
+
+def leave0F : Program := WSlimTree.joinL leave0FBlock0 [leave0FBlock1, leave0FBlock2, leave0FBlock3, leave0FBlock4, leave0FBlock5, leave0FBlock6, leave0FBlock7, leave0FBlock8, leave0FBlock9, leave0FBlock10, leave0FBlock11, leave0FBlock12, leave0FBlock13, leave0FBlock14, leave0FBlock15, leave0FBlock16, leave0FBlock17, leave0FBlock18, leave0FBlock19, leave0FBlock20, leave0FBlock21, leave0FBlock22, leave0FBlock23, leave0FBlock24, leave0FBlock25]
+
+-- leave0FB: T=33, M=36, slots=2697, dirty_ccx=0, len=762, source=neon_delta
+def leave0FBBlock0 : Program := [
+  .CX 8 78,
+  .CX 10 78,
+  .CCX 16 78 17,
+  .CX 4 83,
+  .CX 9 83,
+  .CX 14 83,
+  .CX 121 83,
+  .CCX 16 83 18,
+  .CCX 18 12 19,
+  .CX 16 84,
+  .CX 18 84,
+  .CCX 1 84 20,
+  .CCX 2 84 21,
+  .CX 0 85,
+  .CX 1 85,
+  .CX 2 85,
+  .CX 6 85,
+  .CX 7 85,
+  .CX 11 85,
+  .CX 123 85,
+  .CCX 16 85 22,
+  .CCX 16 7 23,
+  .CX 121 84,
+  .CX 18 84,
+  .CCX 13 84 24,
+  .CX 6 83,
+  .CX 12 83,
+  .CX 13 83,
+  .CX 14 83,
+  .CX 121 83
+]
+
+def leave0FBBlock1 : Program := [
+  .CCX 16 83 25,
+  .CX 2 86,
+  .CX 21 86,
+  .CCX 1 86 26,
+  .CX 0 86,
+  .CX 1 86,
+  .CX 4 86,
+  .CX 9 86,
+  .CX 15 86,
+  .CX 21 86,
+  .CCX 16 86 27,
+  .CX 13 84,
+  .CX 121 84,
+  .CX 18 84,
+  .CX 24 84,
+  .CX 14 91,
+  .CX 15 91,
+  .CX 23 91,
+  .CX 27 91,
+  .CCX 84 91 28,
+  .CX 0 92,
+  .CX 5 92,
+  .CX 28 92,
+  .CCX 16 92 33,
+  .CX 0 91,
+  .CX 14 91,
+  .CX 15 91,
+  .CX 17 91,
+  .CX 25 91,
+  .CX 33 91
+]
+
+def leave0FBBlock2 : Program := [
+  .CCX 91 26 34,
+  .CX 1 93,
+  .CX 3 93,
+  .CX 18 93,
+  .CX 19 93,
+  .CX 20 93,
+  .CCX 93 34 41,
+  .CX 0 94,
+  .CX 22 94,
+  .CX 23 94,
+  .CX 34 99,
+  .CX 41 99,
+  .CCX 94 99 42,
+  .CX 16 99,
+  .CX 42 99,
+  .CCX 10 99 43,
+  .CX 8 78,
+  .CX 12 78,
+  .CX 10 100,
+  .CX 16 100,
+  .CX 123 100,
+  .CX 43 100,
+  .CCX 78 100 44,
+  .CX 8 101,
+  .CX 9 101,
+  .CX 17 101,
+  .CX 10 78,
+  .CX 123 78,
+  .CX 44 78,
+  .CCX 101 78 49
+]
+
+def leave0FBBlock3 : Program := [
+  .CX 86 83,
+  .CX 1 83,
+  .CX 2 83,
+  .CX 5 83,
+  .CX 8 83,
+  .CX 11 83,
+  .CX 123 83,
+  .CCX 83 99 50,
+  .CX 8 101,
+  .CX 17 101,
+  .CX 18 101,
+  .CX 91 78,
+  .CX 0 78,
+  .CX 8 78,
+  .CX 17 78,
+  .CX 22 78,
+  .CX 43 78,
+  .CX 50 78,
+  .CCX 101 78 51,
+  .CX 0 92,
+  .CX 5 92,
+  .CX 16 92,
+  .CX 9 100,
+  .CX 10 100,
+  .CX 11 100,
+  .CX 12 100,
+  .CX 123 100,
+  .CX 44 100,
+  .CX 51 100,
+  .CCX 92 100 52
+]
+
+def leave0FBBlock4 : Program := [
+  .CX 10 99,
+  .CX 28 99,
+  .CX 43 99,
+  .CX 92 100,
+  .CX 101 100,
+  .CX 8 100,
+  .CX 10 100,
+  .CX 11 100,
+  .CX 17 100,
+  .CX 43 100,
+  .CX 49 100,
+  .CX 52 100,
+  .CCX 99 100 57,
+  .CX 4 83,
+  .CX 11 83,
+  .CX 12 83,
+  .CX 13 83,
+  .CX 15 83,
+  .CX 123 83,
+  .CX 51 83,
+  .CCX 16 83 58,
+  .CX 10 101,
+  .CX 18 101,
+  .CX 43 101,
+  .CX 51 101,
+  .CX 52 101,
+  .CX 57 101,
+  .CCX 12 101 59,
+  .CX 16 92,
+  .CX 43 92
+]
+
+def leave0FBBlock5 : Program := [
+  .CX 100 78,
+  .CX 9 78,
+  .CX 123 78,
+  .CX 17 78,
+  .CX 33 78,
+  .CX 43 78,
+  .CX 49 78,
+  .CX 52 78,
+  .CX 58 78,
+  .CCX 92 78 60,
+  .CX 16 99,
+  .CX 20 99,
+  .CX 28 99,
+  .CX 51 99,
+  .CX 13 84,
+  .CX 18 84,
+  .CX 19 84,
+  .CX 21 84,
+  .CX 24 84,
+  .CX 59 84,
+  .CCX 99 84 63,
+  .CX 0 94,
+  .CX 18 94,
+  .CX 21 94,
+  .CX 22 94,
+  .CX 34 94,
+  .CX 41 94,
+  .CX 6 84,
+  .CX 16 84,
+  .CX 18 84
+]
+
+def leave0FBBlock6 : Program := [
+  .CX 19 84,
+  .CX 23 84,
+  .CX 59 84,
+  .CCX 94 84 64,
+  .CX 94 84,
+  .CX 0 84,
+  .CX 6 84,
+  .CX 16 84,
+  .CX 42 84,
+  .CX 84 99,
+  .CX 91 99,
+  .CX 1 99,
+  .CX 2 99,
+  .CX 21 99,
+  .CX 22 99,
+  .CX 23 99,
+  .CX 26 99,
+  .CX 33 99,
+  .CX 43 99,
+  .CX 50 99,
+  .CX 63 99,
+  .CCX 84 99 69,
+  .CX 21 91,
+  .CX 22 91,
+  .CX 23 91,
+  .CX 33 91,
+  .CX 43 91,
+  .CX 50 91,
+  .CCX 69 91 70,
+  .CX 28 92
+]
+
+def leave0FBBlock7 : Program := [
+  .CX 43 92,
+  .CX 69 92,
+  .CX 70 92,
+  .CX 0 83,
+  .CX 5 83,
+  .CX 8 83,
+  .CX 11 83,
+  .CX 123 83,
+  .CX 64 83,
+  .CCX 92 83 75,
+  .CX 16 92,
+  .CX 75 92,
+  .CCX 4 92 76,
+  .CX 21 91,
+  .CX 22 91,
+  .CX 23 91,
+  .CX 33 91,
+  .CX 43 91,
+  .CX 50 91,
+  .CX 69 92,
+  .CX 70 92,
+  .CX 75 92,
+  .CX 76 92,
+  .CCX 91 92 77,
+  .CX 16 92,
+  .CX 76 92,
+  .CX 0 84,
+  .CX 16 84,
+  .CX 34 84,
+  .CX 41 84
+]
+
+def leave0FBBlock8 : Program := [
+  .CX 42 84,
+  .CX 1 93,
+  .CX 3 93,
+  .CX 18 93,
+  .CX 19 93,
+  .CX 20 93,
+  .CX 18 94,
+  .CX 21 94,
+  .CX 23 94,
+  .CX 34 94,
+  .CX 41 94,
+  .CX 4 83,
+  .CX 6 83,
+  .CX 11 83,
+  .CX 123 83,
+  .CX 51 83,
+  .CX 64 83,
+  .CX 0 86,
+  .CX 1 86,
+  .CX 2 86,
+  .CX 4 86,
+  .CX 9 86,
+  .CX 15 86,
+  .CX 0 91,
+  .CX 17 91,
+  .CX 23 91,
+  .CX 25 91,
+  .CX 27 91,
+  .CX 33 91,
+  .CX 9 101
+]
+
+def leave0FBBlock9 : Program := [
+  .CX 10 101,
+  .CX 43 101,
+  .CX 51 101,
+  .CX 52 101,
+  .CX 57 101,
+  .CX 0 85,
+  .CX 1 85,
+  .CX 2 85,
+  .CX 6 85,
+  .CX 7 85,
+  .CX 11 85,
+  .CX 123 85,
+  .CX 8 100,
+  .CX 10 100,
+  .CX 12 100,
+  .CX 17 100,
+  .CX 18 100,
+  .CX 28 100,
+  .CX 44 100,
+  .CX 49 100,
+  .CX 51 100,
+  .CX 52 100,
+  .CX 9 78,
+  .CX 10 78,
+  .CX 18 78,
+  .CX 22 78,
+  .CX 23 78,
+  .CX 25 78,
+  .CX 27 78,
+  .CX 28 78
+]
+
+def leave0FBBlock10 : Program := [
+  .CX 50 78,
+  .CX 51 78,
+  .CX 58 78,
+  .CX 1 99,
+  .CX 2 99,
+  .CX 10 99,
+  .CX 16 99,
+  .CX 17 99,
+  .CX 20 99,
+  .CX 21 99,
+  .CX 22 99,
+  .CX 25 99,
+  .CX 26 99,
+  .CX 27 99,
+  .CX 50 99,
+  .CX 51 99,
+  .CX 63 99,
+  .CX 10 75,
+  .CX 10 64,
+  .CX 10 58,
+  .CX 10 49,
+  .CX 10 43,
+  .CX 10 42,
+  .CX 10 27,
+  .CX 10 24,
+  .CX 10 21,
+  .CX 10 20,
+  .CX 10 18,
+  .CX 10 123,
+  .CX 10 121
+]
+
+def leave0FBBlock11 : Program := [
+  .CX 10 16,
+  .CX 10 13,
+  .CX 10 12,
+  .CX 10 11,
+  .CX 10 9,
+  .CX 10 8,
+  .CX 10 7,
+  .CX 10 6,
+  .CX 10 5,
+  .CX 10 3,
   .CX 3 77,
   .CX 3 76,
   .CX 3 75,
-  .CX 3 69,
-  .CX 3 64,
-  .CX 3 63,
   .CX 3 60,
+  .CX 3 58,
+  .CX 3 57,
+  .CX 3 52,
+  .CX 3 51,
+  .CX 3 50,
+  .CX 3 43,
   .CX 3 42,
   .CX 3 27,
-  .CX 3 24,
-  .CX 3 21,
+  .CX 3 22,
   .CX 3 19,
-  .CX 3 18,
-  .CX 3 17,
-  .CX 3 15,
-  .CX 3 14
+  .CX 3 16,
+  .CX 3 12,
+  .CX 3 10,
+  .CX 3 8,
+  .CX 3 7,
+  .CX 3 6
+]
+
+def leave0FBBlock12 : Program := [
+  .CX 3 5,
+  .CX 10 3,
+  .CX 23 77,
+  .CX 23 64,
+  .CX 23 60,
+  .CX 23 59,
+  .CX 23 58,
+  .CX 23 57,
+  .CX 23 52,
+  .CX 23 43,
+  .CX 23 27,
+  .CX 23 25,
+  .CX 23 19,
+  .CX 23 18,
+  .CX 23 12,
+  .CX 23 6,
+  .CX 0 77,
+  .CX 0 60,
+  .CX 0 59,
+  .CX 0 58,
+  .CX 0 52,
+  .CX 0 51,
+  .CX 0 50,
+  .CX 0 49,
+  .CX 0 44,
+  .CX 0 42,
+  .CX 0 27,
+  .CX 0 121,
+  .CX 0 14,
+  .CX 0 4
 ]
 
 def leave0FBBlock13 : Program := [
-  .CX 3 13,
-  .CX 3 10,
-  .CX 3 9,
-  .CX 3 6,
-  .CX 3 5,
-  .CX 3 2,
-  .CX 2 3,
-  .CX 58 75,
-  .CX 58 69,
-  .CX 58 63,
-  .CX 58 59,
-  .CX 58 51,
-  .CX 58 49,
-  .CX 58 44,
-  .CX 58 24,
-  .CX 58 23,
-  .CX 58 3,
-  .CX 3 58,
-  .CX 49 78,
-  .CX 49 77,
-  .CX 49 76,
-  .CX 49 70,
-  .CX 49 69,
-  .CX 49 64,
-  .CX 49 50,
-  .CX 49 44,
-  .CX 49 26,
-  .CX 49 18,
-  .CX 49 121,
-  .CX 49 16
+  .CX 1 77,
+  .CX 1 75,
+  .CX 1 64,
+  .CX 1 60,
+  .CX 1 57,
+  .CX 1 52,
+  .CX 1 51,
+  .CX 1 49,
+  .CX 1 43,
+  .CX 1 34,
+  .CX 1 33,
+  .CX 1 21,
+  .CX 1 2,
+  .CX 43 77,
+  .CX 43 75,
+  .CX 43 60,
+  .CX 43 59,
+  .CX 43 51,
+  .CX 43 49,
+  .CX 43 42,
+  .CX 43 24,
+  .CX 43 121,
+  .CX 43 14,
+  .CX 43 0,
+  .CX 0 43,
+  .CX 121 77,
+  .CX 121 76,
+  .CX 121 75,
+  .CX 121 64,
+  .CX 121 63
 ]
 
 def leave0FBBlock14 : Program := [
-  .CX 49 15,
-  .CX 49 14,
-  .CX 49 11,
-  .CX 49 10,
-  .CX 49 9,
-  .CX 49 5,
-  .CX 21 76,
-  .CX 21 75,
-  .CX 21 63,
-  .CX 21 59,
-  .CX 21 50,
-  .CX 21 49,
-  .CX 21 44,
-  .CX 21 42,
-  .CX 21 34,
-  .CX 21 22,
-  .CX 21 121,
-  .CX 21 15,
-  .CX 21 11,
-  .CX 21 3,
-  .CX 22 21,
-  .CX 16 78,
-  .CX 16 76,
-  .CX 16 75,
-  .CX 16 70,
-  .CX 16 64,
-  .CX 16 60,
-  .CX 16 50,
-  .CX 16 27,
-  .CX 16 26
+  .CX 121 60,
+  .CX 121 57,
+  .CX 121 52,
+  .CX 121 50,
+  .CX 121 44,
+  .CX 121 26,
+  .CX 121 19,
+  .CX 121 18,
+  .CX 121 16,
+  .CX 121 14,
+  .CX 121 0,
+  .CX 5 77,
+  .CX 5 76,
+  .CX 5 49,
+  .CX 5 44,
+  .CX 5 33,
+  .CX 5 27,
+  .CX 5 26,
+  .CX 5 25,
+  .CX 5 23,
+  .CX 5 121,
+  .CX 5 16,
+  .CX 5 10,
+  .CX 5 8,
+  .CX 5 7,
+  .CX 5 6,
+  .CX 10 5,
+  .CX 9 76,
+  .CX 9 60,
+  .CX 9 52
 ]
 
 def leave0FBBlock15 : Program := [
-  .CX 16 25,
-  .CX 16 24,
-  .CX 16 23,
-  .CX 16 5,
-  .CX 16 3,
-  .CX 5 16,
-  .CX 6 78,
-  .CX 6 76,
-  .CX 6 75,
-  .CX 6 70,
-  .CX 6 69,
-  .CX 6 64,
-  .CX 6 63,
-  .CX 6 60,
-  .CX 6 34,
-  .CX 6 27,
-  .CX 6 25,
-  .CX 6 21,
-  .CX 21 6,
-  .CX 19 78,
-  .CX 19 69,
-  .CX 19 64,
-  .CX 19 63,
-  .CX 19 57,
-  .CX 19 51,
-  .CX 19 44,
-  .CX 19 27,
-  .CX 19 26,
-  .CX 19 24,
-  .CX 19 2
+  .CX 9 49,
+  .CX 9 27,
+  .CX 9 25,
+  .CX 9 21,
+  .CX 9 20,
+  .CX 9 14,
+  .CX 9 3,
+  .CX 9 0,
+  .CX 3 9,
+  .CX 25 64,
+  .CX 25 63,
+  .CX 25 57,
+  .CX 25 50,
+  .CX 25 44,
+  .CX 25 42,
+  .CX 25 28,
+  .CX 25 27,
+  .CX 25 24,
+  .CX 25 23,
+  .CX 25 19,
+  .CX 25 18,
+  .CX 25 12,
+  .CX 25 6,
+  .CX 23 25,
+  .CX 8 77,
+  .CX 8 75,
+  .CX 8 60,
+  .CX 8 59,
+  .CX 8 51,
+  .CX 8 50
 ]
 
 def leave0FBBlock16 : Program := [
-  .CX 2 19,
-  .CX 18 70,
-  .CX 18 69,
-  .CX 18 64,
-  .CX 18 59,
-  .CX 18 50,
-  .CX 18 44,
-  .CX 18 27,
-  .CX 18 25,
-  .CX 18 16,
-  .CX 16 18,
+  .CX 8 28,
+  .CX 8 27,
+  .CX 8 25,
+  .CX 8 22,
+  .CX 8 12,
+  .CX 8 10,
+  .CX 8 7,
+  .CX 10 8,
+  .CX 12 76,
+  .CX 12 75,
+  .CX 12 60,
+  .CX 12 57,
+  .CX 12 49,
+  .CX 12 44,
+  .CX 12 42,
+  .CX 12 28,
+  .CX 12 26,
+  .CX 12 23,
+  .CX 12 121,
+  .CX 12 16,
+  .CX 12 6,
   .CX 14 77,
-  .CX 14 27,
-  .CX 14 18,
-  .CX 14 121,
-  .CX 18 14,
-  .CX 121 76,
-  .CX 121 70,
-  .CX 121 64,
-  .CX 121 63,
-  .CX 121 42,
-  .CX 121 14,
-  .CX 121 10,
-  .CX 121 9,
-  .CX 59 76,
-  .CX 59 75,
-  .CX 59 63,
-  .CX 59 44,
-  .CX 59 17,
-  .CX 59 121
+  .CX 14 64,
+  .CX 14 58,
+  .CX 14 57,
+  .CX 14 51,
+  .CX 14 50,
+  .CX 14 49,
+  .CX 14 42,
+  .CX 14 22
 ]
 
 def leave0FBBlock17 : Program := [
-  .CX 59 16,
-  .CX 59 7,
-  .CX 1 76,
-  .CX 1 75,
-  .CX 1 63,
-  .CX 1 58,
-  .CX 1 44,
-  .CX 1 41,
-  .CX 1 25,
-  .CX 1 22,
-  .CX 9 75,
-  .CX 9 63,
-  .CX 9 49,
-  .CX 9 121,
-  .CX 9 15,
-  .CX 9 14,
-  .CX 9 11,
-  .CX 14 9,
-  .CX 12 44,
-  .CX 12 27,
-  .CX 12 121,
-  .CX 12 10,
-  .CX 12 9,
-  .CX 12 8,
-  .CX 10 70,
-  .CX 10 12,
-  .CX 10 9,
-  .CX 10 8,
-  .CX 70 75,
-  .CX 70 69
+  .CX 14 19,
+  .CX 14 18,
+  .CX 14 123,
+  .CX 14 0,
+  .CX 27 77,
+  .CX 27 60,
+  .CX 27 59,
+  .CX 27 58,
+  .CX 27 57,
+  .CX 27 51,
+  .CX 27 50,
+  .CX 27 42,
+  .CX 27 28,
+  .CX 27 25,
+  .CX 25 27,
+  .CX 18 64,
+  .CX 18 60,
+  .CX 18 59,
+  .CX 18 57,
+  .CX 18 50,
+  .CX 18 24,
+  .CX 18 22,
+  .CX 18 19,
+  .CX 18 121,
+  .CX 121 18,
+  .CX 17 77,
+  .CX 17 59,
+  .CX 17 52,
+  .CX 17 50,
+  .CX 17 42
 ]
 
 def leave0FBBlock18 : Program := [
-  .CX 70 64,
-  .CX 70 63,
-  .CX 70 49,
-  .CX 70 27,
-  .CX 70 15,
-  .CX 49 70,
-  .CX 43 44,
-  .CX 33 44,
-  .CX 44 76,
-  .CX 44 75,
-  .CX 44 63,
-  .CX 44 57,
-  .CX 44 49,
-  .CX 44 19,
-  .CX 44 13,
-  .CX 19 44,
-  .CX 8 76,
-  .CX 8 63,
-  .CX 8 27,
-  .CX 8 121,
-  .CX 8 12,
-  .CX 8 10,
-  .CX 12 8,
-  .CX 13 57,
-  .CX 13 27,
-  .CX 13 19,
-  .CX 13 15,
-  .CX 19 13,
-  .CX 27 77,
-  .CX 27 76
+  .CX 17 28,
+  .CX 17 25,
+  .CX 17 24,
+  .CX 4 60,
+  .CX 4 58,
+  .CX 4 52,
+  .CX 4 51,
+  .CX 4 50,
+  .CX 4 43,
+  .CX 4 24,
+  .CX 4 22,
+  .CX 43 4,
+  .CX 24 63,
+  .CX 24 51,
+  .CX 24 49,
+  .CX 24 44,
+  .CX 24 42,
+  .CX 24 28,
+  .CX 24 23,
+  .CX 24 22,
+  .CX 24 6,
+  .CX 23 24,
+  .CX 16 76,
+  .CX 16 75,
+  .CX 16 63,
+  .CX 16 50,
+  .CX 16 44,
+  .CX 16 26,
+  .CX 16 18,
+  .CX 76 77
 ]
 
 def leave0FBBlock19 : Program := [
-  .CX 27 64,
-  .CX 27 13,
-  .CX 27 8,
-  .CX 20 76,
-  .CX 20 49,
-  .CX 20 15,
-  .CX 15 77,
-  .CX 15 49,
-  .CX 15 27,
-  .CX 15 13,
-  .CX 7 59,
-  .CX 7 17,
-  .CX 7 121,
-  .CX 7 16,
-  .CX 4 78,
-  .CX 4 77,
-  .CX 4 27,
-  .CX 4 0,
-  .CX 26 69,
-  .CX 26 51,
-  .CX 26 13,
-  .CX 26 5,
-  .CX 5 26,
-  .CX 51 64,
-  .CX 51 50,
-  .CX 51 8,
-  .CX 51 4,
-  .CX 4 51,
-  .CX 11 70,
-  .CX 11 63
+  .CX 76 59,
+  .CX 76 52,
+  .CX 76 50,
+  .CX 76 22,
+  .CX 76 21,
+  .CX 76 20,
+  .CX 76 16,
+  .CX 76 3,
+  .CX 3 76,
+  .CX 70 75,
+  .CX 69 75,
+  .CX 75 58,
+  .CX 75 44,
+  .CX 75 42,
+  .CX 75 27,
+  .CX 75 22,
+  .CX 75 10,
+  .CX 75 7,
+  .CX 10 75,
+  .CX 33 77,
+  .CX 33 59,
+  .CX 33 58,
+  .CX 33 52,
+  .CX 33 22,
+  .CX 33 16,
+  .CX 33 5,
+  .CX 5 33,
+  .CX 20 59,
+  .CX 20 51,
+  .CX 20 50
 ]
 
 def leave0FBBlock20 : Program := [
-  .CX 11 123,
-  .CX 70 11,
-  .CX 123 43,
-  .CX 123 42,
-  .CX 123 25,
-  .CX 75 76,
-  .CX 75 15,
-  .CX 75 11,
-  .CX 11 75,
-  .CX 60 76,
-  .CX 60 15,
-  .CX 60 6,
-  .CX 6 60,
-  .CX 76 64,
-  .CX 76 14,
-  .CX 76 8,
-  .CX 14 76,
-  .CX 24 64,
-  .CX 24 11,
-  .CX 24 2,
-  .CX 2 24,
-  .CX 23 63,
-  .CX 23 13,
-  .CX 23 1,
-  .CX 1 23,
-  .CX 0 51,
-  .CX 0 50,
-  .CX 0 25,
-  .CX 51 0,
-  .CX 42 64
+  .CX 20 44,
+  .CX 20 42,
+  .CX 20 5,
+  .CX 20 1,
+  .CX 1 20,
+  .CX 19 58,
+  .CX 19 50,
+  .CX 19 34,
+  .CX 19 26,
+  .CX 19 22,
+  .CX 19 20,
+  .CX 19 3,
+  .CX 20 19,
+  .CX 21 58,
+  .CX 21 52,
+  .CX 21 50,
+  .CX 21 16,
+  .CX 21 5,
+  .CX 21 2,
+  .CX 50 59,
+  .CX 50 52,
+  .CX 50 22,
+  .CX 50 16,
+  .CX 50 12,
+  .CX 12 50,
+  .CX 22 60,
+  .CX 22 59,
+  .CX 22 58,
+  .CX 22 57,
+  .CX 22 28
 ]
 
 def leave0FBBlock21 : Program := [
-  .CX 42 63,
-  .CX 41 15,
-  .CX 41 14,
-  .CX 28 13,
-  .CX 28 11,
-  .CX 64 13,
-  .CX 64 12,
-  .CX 12 64,
-  .CX 25 16,
-  .CX 25 13,
-  .CX 16 25,
-  .CX 63 12,
-  .CX 63 10,
-  .CX 10 63,
-  .CX 50 13,
-  .CX 50 0,
-  .CX 0 50,
-  .CX 69 11,
-  .CX 69 9,
-  .CX 9 69,
-  .CX 77 18,
-  .CX 18 77,
-  .CX 34 21,
-  .CX 21 34,
-  .CX 57 19,
-  .CX 19 57,
-  .X 8,
-  .X 13,
-  .measureX 77 [] [.Z 14, .CZ 14 26, .CZ 14 44, .CZ 14 42, .CZ 15 42, .CZ 42 49, .CZ 14 57, .CZ 14 43, .CZ 15 43, .CZ 43 49, .CZ 14 75, .CZ 14 76],
-  .measureX 76 [] [.Z 9, .Z 10, .Z 14, .CZ 1 5, .CZ 3 5, .CZ 4 6, .CZ 4 7, .CZ 6 7, .CZ 3 8, .CZ 0 9, .CZ 1 9, .CZ 2 9, .CZ 3 9, .CZ 1 10, .CZ 7 10, .CZ 9 10, .CZ 1 11, .CZ 2 11, .CZ 5 11, .CZ 9 11, .CZ 10 11, .CZ 1 12, .CZ 8 12, .CZ 10 12, .CZ 3 13, .CZ 4 13, .CZ 6 13, .CZ 12 13, .CZ 8 14, .CZ 11 14, .CZ 12 14, .CZ 13 14, .CZ 1 15, .CZ 3 15, .CZ 5 15, .CZ 6 15, .CZ 7 15, .CZ 8 15, .CZ 9 15, .CZ 10 15, .CZ 11 15, .Z 19, .CZ 5 19, .CZ 8 19, .CZ 9 19, .CZ 11 19, .CZ 14 19, .CZ 15 19, .CZ 9 16, .CZ 5 22, .CZ 10 22, .CZ 12 22, .CZ 13 22, .CZ 11 23, .CZ 9 18, .CZ 5 28, .CZ 9 28, .CZ 14 28, .CZ 15 28, .CZ 19 28, .CZ 9 78, .CZ 13 27, .CZ 19 27, .CZ 8 24, .CZ 13 24, .CZ 14 24, .CZ 24 27, .CZ 4 25, .CZ 6 25, .CZ 13 25, .CZ 4 26, .CZ 13 26, .CZ 15 26, .CZ 4 34, .CZ 5 34, .CZ 9 34, .CZ 15 34, .CZ 19 34, .CZ 5 17, .CZ 17 19, .CZ 17 26, .CZ 8 44, .CZ 9 44, .CZ 10 44, .CZ 12 44, .CZ 15 44, .CZ 17 44, .Z 49, .CZ 8 49, .CZ 11 49, .CZ 13 49, .CZ 15 49, .CZ 4 20, .CZ 6 20, .CZ 15 20, .CZ 9 50, .CZ 1 42, .CZ 8 42, .CZ 9 42, .CZ 10 42, .CZ 13 42, .CZ 14 42, .CZ 12 41, .CZ 13 41, .CZ 15 41, .CZ 41 42, .CZ 9 121, .CZ 10 121, .CZ 13 121, .CZ 12 58, .CZ 15 59, .CZ 10 63, .CZ 13 63, .CZ 13 69, .CZ 13 75]
+  .CX 22 23,
+  .CX 22 6,
+  .CX 13 58,
+  .CX 13 57,
+  .CX 13 49,
+  .CX 13 44,
+  .CX 13 42,
+  .CX 13 12,
+  .CX 13 9,
+  .CX 9 13,
+  .CX 11 59,
+  .CX 11 57,
+  .CX 11 52,
+  .CX 11 44,
+  .CX 11 123,
+  .CX 11 13,
+  .CX 11 12,
+  .CX 13 11,
+  .CX 7 59,
+  .CX 7 44,
+  .CX 7 27,
+  .CX 7 16,
+  .CX 7 12,
+  .CX 7 10,
+  .CX 15 63,
+  .CX 15 59,
+  .CX 15 52,
+  .CX 15 22,
+  .CX 15 12,
+  .CX 58 52
 ]
 
 def leave0FBBlock22 : Program := [
-  .measureX 75 [] [.Z 10, .Z 15, .CZ 0 1, .CZ 0 2, .CZ 1 6, .CZ 2 6, .CZ 3 6, .CZ 0 7, .CZ 3 8, .CZ 6 8, .CZ 0 9, .CZ 2 9, .CZ 5 9, .CZ 8 9, .CZ 1 10, .CZ 2 10, .CZ 4 10, .CZ 5 10, .CZ 1 11, .CZ 2 11, .CZ 3 11, .CZ 6 11, .CZ 0 12, .CZ 1 12, .CZ 2 12, .CZ 9 12, .CZ 11 12, .CZ 0 13, .CZ 9 13, .CZ 1 14, .CZ 6 14, .CZ 9 14, .CZ 11 14, .CZ 1 15, .CZ 6 15, .CZ 9 15, .CZ 11 15, .CZ 13 15, .CZ 14 15, .CZ 3 52, .CZ 6 19, .CZ 0 16, .CZ 9 16, .CZ 10 16, .CZ 9 22, .CZ 6 23, .CZ 11 23, .CZ 12 23, .CZ 11 18, .Z 28, .CZ 0 28, .CZ 6 28, .CZ 9 78, .CZ 10 78, .CZ 11 78, .CZ 0 27, .CZ 6 27, .CZ 9 24, .CZ 10 24, .CZ 0 26, .CZ 4 26, .CZ 15 26, .CZ 4 34, .CZ 5 34, .CZ 9 34, .CZ 19 34, .CZ 5 17, .CZ 17 19, .CZ 17 26, .CZ 8 44, .CZ 15 44, .CZ 44 52, .CZ 17 44, .CZ 7 49, .CZ 14 49, .CZ 15 49, .CZ 25 49, .CZ 15 20, .CZ 10 50, .CZ 7 42, .CZ 9 42, .CZ 10 42, .CZ 25 42, .CZ 9 121, .CZ 10 121, .CZ 15 57, .CZ 14 58, .CZ 15 58, .CZ 43 44, .CZ 9 63, .CZ 42 63, .CZ 42 64, .CZ 15 69, .CZ 49 69, .CZ 42 69, .CZ 3 123, .CZ 7 123, .CZ 9 123, .CZ 59 123, .CZ 43 123, .CZ 3 70, .CZ 9 70, .CZ 10 70, .CZ 26 70, .CZ 42 70],
-  .X 70,
-  .measureX 70 [] [.Z 8, .Z 12, .Z 13, .Z 14, .CZ 1 5, .CZ 0 6, .CZ 3 6, .CZ 4 6, .CZ 4 7, .CZ 1 8, .CZ 3 8, .CZ 4 8, .CZ 6 8, .CZ 0 9, .CZ 2 9, .CZ 8 9, .CZ 1 10, .CZ 6 10, .CZ 7 10, .CZ 0 11, .CZ 1 11, .CZ 2 11, .CZ 3 11, .CZ 4 11, .CZ 6 11, .CZ 8 11, .CZ 3 12, .CZ 6 12, .CZ 7 12, .CZ 9 12, .CZ 11 12, .CZ 6 13, .CZ 8 13, .CZ 10 13, .CZ 12 13, .CZ 3 14, .CZ 5 14, .CZ 9 14, .CZ 10 14, .CZ 12 14, .CZ 3 15, .CZ 5 15, .CZ 12 15, .Z 19, .CZ 5 19, .CZ 8 19, .CZ 9 19, .CZ 11 19, .CZ 14 19, .CZ 15 19, .CZ 6 16, .CZ 9 16, .CZ 11 16, .CZ 8 22, .CZ 13 22, .CZ 6 23, .CZ 8 18, .CZ 9 18, .Z 28, .CZ 5 28, .CZ 10 28, .CZ 13 28, .CZ 14 28, .CZ 19 28, .CZ 9 78, .CZ 3 27, .CZ 5 27, .CZ 6 27, .CZ 19 27, .CZ 22 24, .CZ 4 25, .CZ 6 25, .CZ 8 25, .CZ 13 25, .CZ 14 25, .CZ 15 25, .CZ 13 26, .CZ 15 26, .CZ 4 34, .CZ 6 34, .CZ 9 34, .CZ 19 34, .CZ 28 34, .CZ 24 34, .CZ 5 17, .CZ 17 19, .CZ 9 44, .CZ 12 44, .CZ 15 44, .CZ 8 49, .CZ 11 49, .CZ 12 49, .CZ 4 20, .CZ 6 20, .CZ 9 20, .CZ 10 20, .CZ 11 20, .CZ 12 20, .CZ 9 50, .CZ 13 42, .CZ 14 42, .CZ 15 42, .CZ 42 49, .CZ 20 42, .CZ 9 41, .CZ 10 41, .CZ 13 58, .CZ 3 63, .CZ 6 63, .CZ 9 63, .CZ 10 63, .CZ 34 63, .CZ 42 69, .CZ 7 123],
-  .measureX 123 [] [.Z 5, .Z 7, .Z 11, .Z 14, .CZ 0 1, .CZ 0 3, .CZ 0 4, .CZ 4 5, .CZ 0 8, .CZ 3 8, .CZ 7 8, .CZ 1 9, .CZ 2 9, .CZ 3 9, .CZ 1 10, .CZ 3 10, .CZ 5 10, .CZ 7 10, .CZ 0 11, .CZ 3 11, .CZ 7 11, .CZ 8 11, .CZ 0 12, .CZ 1 12, .CZ 3 12, .CZ 4 12, .CZ 5 12, .CZ 10 12, .CZ 0 13, .CZ 4 13, .CZ 6 13, .CZ 11 13, .CZ 12 13, .CZ 2 14, .CZ 6 14, .CZ 10 14, .CZ 11 14, .CZ 13 14, .CZ 1 15, .CZ 7 15, .CZ 10 15, .CZ 13 15, .Z 21, .CZ 4 21, .CZ 7 21, .CZ 10 21, .CZ 12 21, .CZ 13 21, .CZ 2 52, .CZ 7 52, .CZ 10 52, .CZ 12 52, .CZ 13 52, .CZ 7 19, .CZ 10 19, .CZ 12 19, .CZ 13 19, .CZ 14 16, .CZ 16 52, .CZ 5 22, .CZ 15 22, .CZ 22 52, .CZ 9 23, .CZ 21 23, .CZ 8 18, .CZ 5 28, .CZ 9 28, .CZ 13 28, .CZ 21 28, .CZ 28 52, .CZ 19 28, .CZ 7 78, .CZ 10 78, .CZ 15 78, .CZ 9 27, .CZ 11 27, .CZ 21 27, .CZ 27 52, .CZ 19 27, .CZ 12 24, .CZ 24 27, .Z 25, .CZ 9 25, .CZ 13 25, .CZ 15 25, .CZ 21 25, .CZ 19 25, .CZ 25 78, .CZ 0 26, .CZ 1 26, .CZ 2 26, .CZ 5 26, .CZ 15 26, .CZ 21 26, .CZ 12 34, .CZ 14 34, .CZ 21 34, .CZ 19 34, .CZ 24 34, .CZ 3 17, .CZ 17 22, .CZ 10 44, .CZ 14 44, .CZ 21 44, .CZ 4 49, .CZ 5 49, .CZ 6 49, .CZ 11 49, .CZ 13 49, .CZ 14 49, .CZ 15 49, .CZ 49 78, .CZ 4 20, .CZ 5 20, .CZ 6 20, .CZ 10 20, .CZ 11 20, .CZ 12 20, .CZ 20 24, .CZ 20 49, .CZ 0 50, .CZ 5 50, .CZ 1 42, .CZ 8 42, .CZ 9 42, .CZ 10 42, .CZ 13 42, .CZ 14 42, .CZ 0 41, .CZ 5 41, .CZ 10 41, .CZ 12 41, .CZ 15 41, .CZ 41 42, .CZ 1 51, .CZ 9 51, .CZ 10 51, .CZ 15 51, .CZ 12 121, .CZ 14 58, .CZ 15 58, .CZ 17 58, .CZ 51 58, .CZ 15 59, .CZ 21 60, .CZ 19 60, .CZ 1 33, .CZ 2 33, .CZ 3 33, .CZ 5 33, .CZ 11 33, .CZ 21 33, .CZ 19 33, .CZ 33 42, .CZ 0 43, .CZ 4 43, .CZ 6 43, .CZ 7 43, .CZ 8 43, .CZ 9 43, .CZ 10 43, .CZ 12 43, .CZ 13 43, .CZ 14 43, .CZ 15 43, .CZ 21 43, .CZ 19 43, .CZ 42 43],
-  .X 69,
-  .measureX 69 [] [.Z 8, .Z 9, .Z 10, .Z 11, .CZ 3 4, .CZ 1 5, .CZ 1 6, .CZ 6 7, .CZ 0 9, .CZ 2 9, .CZ 5 9, .CZ 6 9, .CZ 8 9, .CZ 1 10, .CZ 3 10, .CZ 7 10, .CZ 8 10, .CZ 9 10, .CZ 3 11, .CZ 9 11, .CZ 1 12, .CZ 7 12, .CZ 9 12, .CZ 10 12, .CZ 1 13, .CZ 5 13, .CZ 7 13, .CZ 9 13, .CZ 12 13, .CZ 3 14, .CZ 9 14, .CZ 10 14, .CZ 3 15, .CZ 7 15, .CZ 9 15, .CZ 9 16, .CZ 5 22, .CZ 6 22, .CZ 9 22, .CZ 13 22, .CZ 3 28, .CZ 10 28, .CZ 14 28, .CZ 15 28, .CZ 3 27, .CZ 13 24, .CZ 6 25, .CZ 9 25, .CZ 12 25, .CZ 15 25, .CZ 13 26, .CZ 8 44, .CZ 10 44, .Z 49, .CZ 1 49, .CZ 10 49, .CZ 13 49, .CZ 14 49, .CZ 15 49, .CZ 6 20, .CZ 9 20, .CZ 12 20, .CZ 20 49, .CZ 9 50, .CZ 7 42, .CZ 10 42, .CZ 13 42, .CZ 14 42, .CZ 15 42, .CZ 25 42, .CZ 42 49, .CZ 20 42, .CZ 10 41, .CZ 1 51, .CZ 10 121, .CZ 13 121, .CZ 7 57, .CZ 25 57, .CZ 12 58, .CZ 49 58, .CZ 51 58, .CZ 14 43, .CZ 15 43, .CZ 43 49, .CZ 10 63],
-  .measureX 64 [] [.Z 15, .CZ 0 7, .CZ 4 8, .CZ 5 8, .CZ 6 8, .CZ 1 9, .CZ 3 10, .CZ 4 10, .CZ 5 10, .CZ 6 10, .CZ 7 10, .CZ 0 11, .CZ 2 11, .CZ 7 11, .CZ 7 12, .CZ 11 12, .CZ 3 13, .CZ 7 13, .CZ 11 13, .CZ 8 14, .CZ 9 14, .CZ 8 15, .CZ 10 15, .CZ 14 15, .CZ 7 16, .CZ 11 16, .CZ 10 22, .CZ 11 22, .CZ 12 22, .CZ 7 23, .CZ 8 18, .CZ 9 18, .CZ 11 18, .CZ 7 28, .CZ 10 28, .CZ 9 78, .CZ 10 78, .CZ 7 27, .CZ 3 25, .CZ 13 26, .CZ 8 44, .CZ 9 44, .CZ 12 44, .Z 49, .CZ 9 49, .CZ 10 49, .CZ 14 49, .CZ 3 20, .CZ 10 20, .CZ 9 41, .CZ 10 41, .CZ 12 58, .CZ 9 63],
-  .measureX 63 [] [.Z 6, .CZ 0 6, .CZ 1 6, .CZ 1 8, .CZ 0 9, .CZ 1 9, .CZ 2 9, .CZ 4 9, .CZ 7 9, .CZ 3 10, .CZ 6 10, .CZ 8 10, .CZ 9 10, .CZ 2 11, .CZ 3 11, .CZ 5 11, .CZ 9 11, .CZ 10 11, .CZ 3 12, .CZ 6 12, .CZ 8 12, .CZ 1 13, .CZ 5 13, .CZ 6 13, .CZ 7 13, .CZ 10 13, .CZ 12 13, .CZ 9 14, .CZ 3 15, .CZ 5 15, .CZ 6 15, .CZ 12 15, .CZ 13 15, .Z 19, .CZ 5 19, .CZ 8 19, .CZ 9 19, .CZ 11 19, .CZ 14 19, .CZ 15 19, .CZ 6 16, .CZ 9 16, .CZ 6 22, .CZ 8 22, .CZ 11 22, .CZ 12 22, .CZ 13 22, .CZ 6 23, .CZ 11 23, .CZ 5 18, .CZ 9 18, .CZ 5 28, .CZ 6 28, .CZ 9 28, .CZ 10 28, .CZ 13 28, .CZ 14 28, .CZ 19 28, .CZ 9 78, .CZ 5 27, .CZ 6 27, .CZ 19 27, .CZ 8 24, .CZ 13 24, .CZ 14 24, .CZ 18 24, .CZ 6 25, .CZ 9 25, .CZ 15 25, .CZ 14 26, .CZ 15 26, .CZ 5 34, .CZ 9 34, .CZ 15 34, .CZ 19 34, .CZ 3 17, .CZ 5 17, .CZ 17 19, .CZ 17 22, .CZ 8 44, .CZ 10 44, .CZ 13 44, .CZ 14 44, .CZ 15 44, .CZ 9 49, .CZ 12 49, .CZ 14 49, .CZ 6 20, .CZ 9 20, .CZ 1 42, .CZ 8 42, .CZ 9 42, .CZ 13 42, .CZ 14 42, .CZ 12 41, .CZ 15 41, .CZ 41 42, .CZ 9 121, .CZ 13 121, .CZ 15 58, .CZ 17 58, .CZ 15 59, .CZ 14 43, .CZ 15 43, .CZ 43 49],
-  .measureX 43 [] [.Z 0, .Z 4, .Z 6, .CZ 0 2, .CZ 0 5, .CZ 1 5, .CZ 0 7, .CZ 5 7, .CZ 0 8, .CZ 1 9, .CZ 2 9, .CZ 3 9, .CZ 4 9, .CZ 5 9, .CZ 0 10, .CZ 1 10, .CZ 3 10, .CZ 4 10, .CZ 6 10, .CZ 0 11, .CZ 1 11, .CZ 2 11, .CZ 4 11, .CZ 5 11, .CZ 6 11, .CZ 3 12, .CZ 4 12, .CZ 0 14, .CZ 1 14, .CZ 2 14, .CZ 1 15, .CZ 2 15, .CZ 5 15, .CZ 3 52, .CZ 2 19, .CZ 4 19, .CZ 6 19, .Z 16, .CZ 5 16, .CZ 10 22, .CZ 4 23, .CZ 5 23, .CZ 6 23, .CZ 8 23, .CZ 21 23, .CZ 0 28, .CZ 5 28, .CZ 23 28, .CZ 9 78, .CZ 10 78, .CZ 11 78, .CZ 12 78, .CZ 0 27, .CZ 1 27, .CZ 2 27, .CZ 7 24, .CZ 13 24, .CZ 15 24, .CZ 22 24, .CZ 24 27, .Z 25, .CZ 0 25, .CZ 5 25, .CZ 0 34, .CZ 9 34, .CZ 12 34, .CZ 19 34, .CZ 5 17, .CZ 17 19, .CZ 5 44, .CZ 44 52, .CZ 0 50, .CZ 5 50, .CZ 0 41, .CZ 5 41, .CZ 0 51, .CZ 1 51, .CZ 2 51, .CZ 9 51, .CZ 10 51, .CZ 15 51, .CZ 0 60, .CZ 3 33, .CZ 7 33, .CZ 10 33, .CZ 14 33, .CZ 22 33, .CZ 23 33, .CZ 17 33, .CZ 33 42, .CZ 33 41, .CZ 33 121],
-  .measureX 33 [] [.Z 7, .CZ 0 1, .CZ 0 3, .CZ 1 5, .CZ 3 5, .CZ 4 5, .CZ 5 6, .CZ 0 7, .CZ 1 7, .CZ 2 7, .CZ 1 8, .CZ 3 8, .CZ 4 9, .CZ 5 9, .CZ 0 10, .CZ 2 10, .CZ 4 10, .CZ 6 10, .CZ 0 11, .CZ 2 11, .CZ 3 11, .CZ 4 11, .CZ 5 11, .CZ 6 11, .CZ 1 12, .CZ 2 12, .CZ 4 12, .CZ 5 12, .CZ 1 13, .CZ 2 13, .CZ 0 14, .CZ 1 16, .CZ 2 16, .CZ 5 22, .CZ 8 22, .CZ 10 22, .CZ 11 22, .CZ 12 22, .CZ 11 23, .CZ 21 23, .CZ 0 28, .CZ 23 28, .CZ 9 78, .CZ 10 78, .CZ 11 78, .CZ 12 78, .CZ 0 27, .CZ 1 27, .CZ 2 27, .CZ 7 24, .CZ 10 24, .Z 25, .CZ 0 25, .CZ 5 25, .CZ 0 26, .CZ 13 26, .CZ 14 26, .CZ 15 26, .CZ 0 34, .CZ 2 34, .CZ 9 34, .CZ 12 34, .CZ 23 34, .CZ 24 34, .CZ 5 44, .CZ 9 44, .CZ 10 44, .CZ 13 44, .CZ 14 44, .CZ 15 44, .CZ 0 50, .CZ 5 50, .CZ 0 41, .CZ 0 51, .CZ 8 51, .CZ 9 51, .CZ 10 51, .CZ 15 51, .CZ 23 51, .CZ 41 51, .CZ 12 58, .CZ 34 58, .CZ 51 58, .CZ 0 60],
-  .measureX 60 [] [.Z 7, .CZ 4 5, .CZ 1 6, .CZ 3 6, .CZ 3 9, .CZ 5 9, .CZ 3 10, .CZ 5 10, .CZ 6 10, .CZ 0 11, .CZ 4 11, .CZ 6 11, .CZ 8 11, .CZ 9 11, .CZ 0 12, .CZ 4 12, .CZ 5 12, .CZ 5 14, .CZ 11 14, .CZ 5 15, .CZ 11 15, .CZ 0 19, .CZ 6 19, .CZ 7 19, .CZ 10 19, .CZ 12 19, .CZ 13 19, .CZ 16 19, .CZ 6 22, .CZ 8 22, .CZ 11 22, .Z 28, .CZ 5 28, .CZ 19 28, .CZ 10 78, .CZ 12 78, .CZ 5 27, .CZ 11 27, .CZ 19 27, .CZ 8 24, .CZ 23 24, .Z 25, .CZ 8 25, .CZ 1 26, .CZ 2 26, .CZ 5 26, .CZ 13 26, .CZ 14 26, .CZ 15 26, .CZ 1 34, .CZ 12 34, .CZ 19 34, .CZ 24 34, .CZ 5 17, .CZ 17 19, .CZ 5 44, .CZ 8 44, .CZ 9 44, .CZ 10 44, .CZ 12 44, .CZ 13 44, .CZ 14 44, .CZ 15 44, .CZ 23 44, .CZ 10 50, .CZ 11 51, .CZ 12 51, .CZ 8 58, .CZ 11 58, .CZ 34 58, .CZ 8 59],
-  .measureX 59 [] [.Z 9, .CZ 1 5, .CZ 2 5, .CZ 3 5, .CZ 3 6, .CZ 4 6, .CZ 5 6, .CZ 2 7, .CZ 4 7, .CZ 5 7, .CZ 6 7, .CZ 4 8, .CZ 5 8, .CZ 7 8, .CZ 0 9, .CZ 1 9, .CZ 2 9, .CZ 3 9, .CZ 4 9, .CZ 5 9, .CZ 9 10, .CZ 6 11, .CZ 7 11, .CZ 9 11, .CZ 9 12, .CZ 9 13, .CZ 6 14, .CZ 7 14, .CZ 8 14, .CZ 9 14, .CZ 6 15, .CZ 7 15, .CZ 8 15, .CZ 9 15, .CZ 9 16, .CZ 5 22, .CZ 7 22, .CZ 12 22, .CZ 7 23, .CZ 8 18, .CZ 6 28, .CZ 7 28, .CZ 6 27, .CZ 7 27, .CZ 23 24, .CZ 8 44, .CZ 9 44, .CZ 12 44, .CZ 1 51, .CZ 5 58, .CZ 12 58, .CZ 51 58],
-  .measureX 58 [] [.Z 1, .CZ 0 5, .CZ 1 5, .CZ 4 5, .CZ 4 6, .CZ 5 6, .CZ 3 8, .CZ 4 8, .CZ 6 8, .CZ 8 9, .CZ 1 10, .CZ 3 10, .CZ 2 11, .CZ 3 11, .CZ 0 12, .CZ 3 12, .CZ 4 12, .CZ 5 12, .CZ 8 14, .CZ 8 15, .CZ 4 19, .CZ 6 19, .CZ 7 19, .CZ 10 19, .CZ 12 19, .CZ 13 19, .CZ 16 19, .CZ 5 22, .CZ 10 22, .CZ 11 22, .CZ 5 23, .CZ 11 23, .CZ 8 18, .CZ 19 28, .CZ 12 78, .CZ 19 27, .Z 24, .CZ 8 24, .CZ 4 26, .CZ 5 26, .CZ 4 34, .CZ 12 34, .CZ 19 34, .CZ 24 34, .CZ 5 17, .CZ 17 19, .CZ 17 26, .CZ 5 44, .CZ 17 44, .CZ 12 51],
-  .measureX 57 [] [.Z 0, .Z 5, .CZ 0 1, .CZ 0 2, .CZ 0 3, .CZ 0 7, .CZ 1 7, .CZ 2 7, .CZ 4 7, .CZ 4 9, .CZ 0 10, .CZ 2 11, .CZ 3 11, .CZ 0 12, .CZ 2 13, .CZ 4 13, .CZ 10 13, .CZ 12 13, .CZ 0 16, .CZ 13 16, .CZ 11 22, .CZ 13 22, .CZ 7 23, .CZ 11 23, .Z 28, .CZ 0 28, .CZ 0 27, .Z 24, .CZ 13 24, .CZ 4 25, .CZ 5 26, .CZ 13 26, .CZ 14 26, .CZ 13 34, .CZ 5 44, .CZ 13 44, .CZ 14 44, .CZ 13 49, .CZ 4 20, .CZ 10 20, .CZ 11 20, .CZ 9 50, .Z 51, .CZ 13 121],
-  .measureX 121 [] [.Z 7, .Z 8, .Z 9, .Z 11, .Z 13, .Z 14, .Z 15, .CZ 3 4, .CZ 1 5, .CZ 3 5, .CZ 3 6, .CZ 3 8, .CZ 4 9, .CZ 8 9, .CZ 1 10, .CZ 2 11, .CZ 3 11, .CZ 8 14, .CZ 8 15, .CZ 10 22, .CZ 11 22, .CZ 11 23, .CZ 3 18, .CZ 8 18, .CZ 9 18, .Z 28, .CZ 13 28, .CZ 8 78, .CZ 9 27, .CZ 1 24, .CZ 4 26, .CZ 6 26, .CZ 9 26, .CZ 5 44, .CZ 9 44, .CZ 10 44, .CZ 18 44, .CZ 3 49, .CZ 26 49, .CZ 9 50],
-  .measureX 51 [] [.Z 0, .Z 5, .CZ 0 5, .CZ 1 5, .CZ 2 5, .CZ 4 6, .CZ 5 7, .CZ 3 8, .CZ 4 8, .CZ 6 8, .CZ 5 9, .CZ 8 9, .CZ 5 10, .CZ 5 11, .CZ 5 12, .CZ 5 13, .CZ 5 14, .CZ 8 14, .CZ 5 15, .CZ 8 15, .CZ 4 19, .CZ 6 19, .CZ 5 16, .CZ 8 18, .CZ 0 26, .CZ 4 26, .CZ 5 26, .CZ 4 34, .CZ 5 34, .CZ 19 34, .CZ 5 17, .CZ 17 19, .CZ 17 26, .CZ 5 44, .CZ 44 52, .CZ 17 44],
-  .measureX 41 [] [.Z 1, .Z 9, .CZ 3 8, .CZ 4 8, .CZ 5 8, .CZ 6 8, .CZ 0 9, .CZ 1 9, .CZ 2 9, .CZ 5 9, .CZ 6 9, .CZ 7 9, .CZ 1 10, .CZ 3 10, .CZ 9 10, .CZ 2 11, .CZ 9 11, .CZ 9 12, .CZ 9 13, .CZ 8 14, .CZ 9 14, .CZ 8 15, .CZ 9 15, .CZ 9 16, .CZ 10 22, .CZ 11 22, .CZ 11 23, .CZ 8 18, .CZ 13 26, .CZ 14 26, .CZ 11 44, .CZ 13 44, .CZ 14 44, .CZ 9 50],
-  .measureX 42 [] [.Z 3, .Z 4, .Z 5, .Z 6, .Z 10, .Z 12, .Z 14, .Z 15, .CZ 2 8, .CZ 4 8, .CZ 5 8, .CZ 6 8, .CZ 3 9, .CZ 8 9, .CZ 1 10, .CZ 1 11, .CZ 3 11, .CZ 8 11, .CZ 3 12, .CZ 8 14, .CZ 8 15, .CZ 8 22, .CZ 10 22, .CZ 11 22, .CZ 8 23, .Z 18, .CZ 8 18, .Z 28, .CZ 13 28, .CZ 14 28, .CZ 15 28, .CZ 9 44, .CZ 10 44, .CZ 12 44],
-  .measureX 50 [] [.Z 4, .CZ 3 4, .CZ 4 5, .CZ 4 6, .CZ 1 8, .CZ 3 8, .CZ 5 8, .CZ 6 8, .CZ 4 9, .CZ 8 9, .CZ 4 10, .CZ 5 10, .CZ 6 10, .CZ 2 11, .CZ 4 11, .CZ 4 14, .CZ 8 14, .CZ 4 15, .CZ 8 15, .CZ 8 22, .CZ 11 22, .CZ 11 23, .CZ 8 18, .CZ 4 28, .CZ 10 78, .CZ 4 27, .CZ 8 44, .CZ 11 44],
-  .measureX 20 [] [.Z 7, .CZ 0 3, .CZ 4 5, .CZ 3 9, .CZ 1 10, .CZ 3 52, .CZ 4 19, .CZ 10 22, .Z 25, .CZ 9 26, .CZ 13 26, .CZ 10 44, .CZ 13 44],
-  .measureX 49 [] [.Z 15, .CZ 15 28, .CZ 14 26, .CZ 14 44],
-  .measureX 44 [] [.Z 3, .Z 5, .Z 6, .CZ 3 4, .CZ 0 5, .CZ 1 5, .CZ 2 5, .CZ 3 5, .CZ 4 5, .CZ 3 6, .CZ 4 6, .CZ 4 8, .CZ 6 8, .CZ 3 9, .CZ 5 9, .CZ 8 9, .CZ 3 11, .CZ 5 11, .CZ 3 14, .CZ 5 14, .CZ 8 14, .CZ 3 15, .CZ 5 15, .CZ 8 15, .Z 19, .CZ 6 19, .CZ 7 19, .CZ 10 19, .CZ 12 19, .CZ 13 19, .CZ 16 19, .CZ 8 18, .CZ 3 28, .CZ 5 28, .CZ 19 28, .CZ 3 27, .CZ 5 27, .CZ 19 27, .Z 24, .CZ 4 26, .CZ 6 26, .CZ 4 34, .CZ 6 34, .CZ 19 34, .CZ 24 34, .CZ 5 17, .CZ 17 19],
-  .measureX 17 [] [.Z 3, .Z 6, .CZ 3 4, .CZ 2 5, .CZ 4 6, .CZ 5 6, .CZ 3 8, .CZ 5 8, .CZ 6 8, .CZ 3 9, .CZ 6 9, .CZ 2 11, .CZ 5 11, .CZ 6 11, .CZ 3 14, .CZ 6 14, .CZ 3 15, .CZ 6 15, .CZ 5 22, .CZ 11 22, .CZ 5 23, .CZ 11 23, .CZ 3 27, .CZ 6 27, .CZ 8 24, .CZ 11 24, .CZ 6 25, .CZ 6 26, .CZ 6 34, .CZ 28 34],
-  .measureX 34 [] [.Z 3, .Z 6, .CZ 2 5, .CZ 4 5, .CZ 5 6, .CZ 5 8, .CZ 3 9, .CZ 4 9, .CZ 6 9, .CZ 8 9, .CZ 2 11, .CZ 4 11, .CZ 5 11, .CZ 6 11, .CZ 3 14, .CZ 4 14, .CZ 6 14, .CZ 8 14, .CZ 3 15, .CZ 4 15, .CZ 6 15, .CZ 8 15, .CZ 5 22, .CZ 11 22, .CZ 5 23, .CZ 11 23, .CZ 8 18, .CZ 3 28, .CZ 4 28, .CZ 6 28, .CZ 3 27, .CZ 4 27, .CZ 6 27, .CZ 11 24],
-  .measureX 26 [] [.Z 3, .Z 11, .CZ 3 4, .CZ 4 5, .CZ 3 6, .CZ 1 8, .CZ 2 8, .CZ 3 8, .CZ 3 9, .CZ 4 10, .CZ 5 10, .CZ 6 10, .CZ 0 11, .CZ 1 11, .CZ 2 11, .CZ 7 11, .CZ 8 11, .CZ 10 11, .CZ 11 12, .CZ 11 13, .CZ 3 14, .CZ 3 15, .CZ 3 19, .CZ 4 19, .CZ 11 16, .CZ 8 23, .CZ 11 18, .CZ 3 28, .CZ 10 78, .CZ 3 27],
-  .measureX 25 [] [.CZ 0 3, .CZ 4 5, .CZ 2 7, .CZ 4 7, .CZ 5 7, .CZ 6 7, .CZ 1 8, .CZ 3 8, .CZ 7 8, .CZ 7 9, .CZ 4 10, .CZ 5 10, .CZ 6 10, .CZ 7 11, .CZ 7 14, .CZ 7 15, .CZ 3 52, .CZ 4 19, .CZ 7 22, .CZ 8 22, .CZ 7 23, .CZ 7 28, .CZ 10 78, .CZ 7 27],
-  .measureX 24 [] [.Z 5, .CZ 4 8, .CZ 5 8, .CZ 6 8, .CZ 3 11, .CZ 9 11, .CZ 11 14, .CZ 11 15, .CZ 11 18, .CZ 0 78, .CZ 1 78, .CZ 2 78, .CZ 4 78, .CZ 5 78, .CZ 6 78, .CZ 7 78, .CZ 9 78, .CZ 10 78, .CZ 12 78, .CZ 13 78, .CZ 14 78, .CZ 15 78, .CZ 16 78],
-  .measureX 27 [] [.CZ 1 8, .CZ 2 8, .CZ 4 10, .CZ 5 10, .CZ 6 10, .CZ 8 11, .CZ 8 23, .Z 18, .Z 28, .CZ 10 78],
-  .measureX 78 [] [.Z 4, .Z 5, .Z 6, .Z 9, .CZ 3 8, .CZ 4 8, .CZ 5 8, .CZ 6 8, .CZ 0 9, .CZ 1 9, .CZ 7 9, .CZ 8 9, .CZ 9 10, .CZ 9 12, .CZ 9 13, .CZ 8 14, .CZ 8 15, .CZ 9 16, .CZ 9 22, .CZ 9 23, .CZ 8 18, .CZ 9 18, .CZ 9 28],
-  .measureX 28 [] [.CZ 0 12, .CZ 1 12, .CZ 7 12, .CZ 10 12, .CZ 12 13, .CZ 12 16, .CZ 12 22, .CZ 12 23, .CZ 12 18]
+  .CX 58 51,
+  .CX 58 42,
+  .CX 58 12,
+  .CX 58 11,
+  .CX 11 58,
+  .CX 28 60,
+  .CX 28 57,
+  .CX 28 23,
+  .CX 28 12,
+  .CX 28 11,
+  .CX 23 28,
+  .CX 49 59,
+  .CX 49 44,
+  .CX 49 11,
+  .CX 49 8,
+  .CX 8 49,
+  .CX 34 42,
+  .CX 34 19,
+  .CX 19 34,
+  .CX 41 42,
+  .CX 42 12,
+  .CX 42 11,
+  .CX 42 8,
+  .CX 42 4,
+  .CX 4 42,
+  .CX 6 28,
+  .CX 6 22,
+  .CX 6 16,
+  .CX 57 59,
+  .CX 57 24
 ]
 
 def leave0FBBlock23 : Program := [
-  .X 18,
-  .measureX 18 [] [.Z 3, .Z 4, .Z 6, .Z 8, .Z 9, .Z 11, .Z 14, .Z 15, .CZ 4 5, .CZ 2 8, .CZ 3 8, .CZ 2 11, .CZ 3 11, .CZ 8 11, .Z 19, .CZ 4 19, .CZ 8 22, .CZ 11 22, .CZ 8 23, .CZ 11 23],
-  .measureX 23 [] [.Z 1, .Z 2, .Z 11, .CZ 1 10, .CZ 3 10, .CZ 0 11, .CZ 1 11, .CZ 2 11, .CZ 4 11, .CZ 5 11, .CZ 6 11, .CZ 7 11, .CZ 8 11, .CZ 9 11, .CZ 10 11, .CZ 11 12, .CZ 11 13, .CZ 11 14, .CZ 11 15, .CZ 11 16, .CZ 10 22],
-  .measureX 22 [] [.Z 1, .Z 3, .Z 10, .CZ 0 10, .CZ 1 10, .CZ 2 10, .CZ 4 10, .CZ 5 10, .CZ 6 10, .CZ 7 10, .CZ 8 10, .CZ 9 10, .CZ 10 11, .CZ 10 12, .CZ 10 13, .CZ 10 14, .CZ 10 15, .CZ 10 16],
-  .measureX 16 [] [.Z 0, .Z 1, .Z 2, .Z 4, .Z 6, .Z 7, .Z 8, .Z 9, .Z 10, .Z 11, .Z 12, .Z 13, .Z 14, .Z 15, .CZ 4 5, .Z 19, .CZ 4 19],
-  .measureX 19 [] [.Z 5, .CZ 0 3, .CZ 3 52],
-  .measureX 52 [] [.CZ 0 21],
-  .measureX 21 [] [.Z 3, .CZ 1 2]
+  .CX 24 57,
+  .CX 59 52,
+  .CX 59 13,
+  .CX 59 12,
+  .CX 13 59,
+  .CX 44 52,
+  .CX 44 13,
+  .CX 44 10,
+  .CX 10 44,
+  .CX 52 60,
+  .CX 52 15,
+  .CX 52 11,
+  .CX 15 52,
+  .CX 123 16,
+  .CX 123 10,
+  .CX 2 21,
+  .CX 2 16,
+  .CX 60 14,
+  .CX 60 8,
+  .CX 14 60,
+  .CX 51 11,
+  .CX 51 9,
+  .CX 9 51,
+  .CX 77 12,
+  .CX 77 0,
+  .CX 0 77,
+  .CX 26 18,
+  .CX 18 26,
+  .X 8,
+  .X 13
 ]
 
-def leave0FB : Program := WSlimTree.joinL leave0FBBlock0 [leave0FBBlock1, leave0FBBlock2, leave0FBBlock3, leave0FBBlock4, leave0FBBlock5, leave0FBBlock6, leave0FBBlock7, leave0FBBlock8, leave0FBBlock9, leave0FBBlock10, leave0FBBlock11, leave0FBBlock12, leave0FBBlock13, leave0FBBlock14, leave0FBBlock15, leave0FBBlock16, leave0FBBlock17, leave0FBBlock18, leave0FBBlock19, leave0FBBlock20, leave0FBBlock21, leave0FBBlock22, leave0FBBlock23]
+def leave0FBBlock24 : Program := [
+  .measureX 77 [] [.Z 0, .Z 5, .Z 6, .CZ 0 1, .CZ 0 2, .CZ 0 3, .CZ 0 5, .CZ 5 6, .CZ 1 7, .CZ 2 7, .CZ 0 8, .CZ 1 9, .CZ 2 9, .CZ 3 9, .CZ 5 9, .CZ 6 9, .CZ 1 10, .CZ 3 10, .CZ 3 12, .CZ 4 12, .CZ 6 12, .CZ 7 12, .CZ 0 13, .CZ 3 13, .CZ 5 13, .CZ 7 13, .CZ 2 14, .CZ 4 14, .CZ 5 14, .CZ 12 14, .CZ 0 15, .CZ 3 15, .CZ 6 15, .CZ 12 15, .CZ 7 16, .CZ 5 20, .CZ 10 20, .CZ 4 21, .CZ 6 21, .CZ 9 21, .CZ 14 21, .CZ 7 23, .CZ 6 25, .CZ 13 25, .CZ 14 25, .CZ 7 22, .CZ 12 22, .CZ 14 22, .CZ 14 26, .CZ 15 26, .CZ 5 27, .CZ 6 27, .CZ 9 27, .CZ 10 27, .CZ 14 27, .CZ 15 27, .CZ 21 27, .CZ 0 28, .CZ 1 28, .CZ 2 28, .CZ 6 28, .CZ 9 28, .CZ 14 28, .CZ 15 28, .CZ 9 33, .CZ 10 33, .CZ 13 33, .CZ 5 34, .CZ 14 34, .CZ 9 17, .CZ 12 17, .CZ 17 25, .CZ 0 42, .CZ 4 42, .CZ 8 42, .CZ 14 42, .CZ 15 42, .CZ 21 42, .CZ 0 43, .CZ 21 43, .CZ 5 44, .CZ 9 44, .CZ 14 44, .CZ 15 44, .CZ 21 44, .CZ 28 44, .CZ 0 49, .CZ 5 49, .CZ 9 49, .CZ 14 121, .CZ 15 121, .CZ 12 50, .CZ 15 50, .CZ 26 50, .CZ 8 51, .CZ 9 51, .CZ 11 51, .CZ 14 51, .CZ 50 51, .CZ 3 57, .CZ 3 58, .CZ 14 60, .CZ 14 76, .CZ 33 76],
+  .measureX 76 [] [.Z 0, .Z 6, .Z 11, .Z 12, .Z 13, .Z 15, .CZ 0 1, .CZ 0 2, .CZ 0 3, .CZ 0 5, .CZ 0 6, .CZ 3 6, .CZ 3 7, .CZ 5 7, .CZ 1 8, .CZ 2 8, .CZ 1 9, .CZ 2 9, .CZ 6 9, .CZ 8 9, .CZ 1 10, .CZ 5 10, .CZ 7 10, .CZ 9 10, .CZ 2 11, .CZ 9 11, .CZ 3 12, .CZ 4 12, .CZ 5 12, .CZ 7 12, .CZ 8 12, .CZ 0 13, .CZ 4 13, .CZ 6 13, .CZ 8 13, .CZ 11 13, .CZ 1 14, .CZ 2 14, .CZ 5 14, .CZ 7 14, .CZ 12 14, .CZ 13 14, .CZ 0 15, .CZ 1 15, .CZ 2 15, .CZ 4 15, .CZ 9 15, .CZ 13 15, .CZ 3 16, .CZ 5 16, .CZ 9 16, .CZ 8 20, .CZ 10 20, .CZ 12 20, .CZ 5 21, .CZ 8 21, .CZ 11 21, .CZ 14 21, .CZ 15 21, .CZ 18 21, .CZ 8 24, .CZ 11 24, .CZ 12 24, .CZ 3 23, .CZ 4 23, .CZ 5 23, .CZ 13 23, .CZ 15 23, .CZ 4 25, .CZ 9 25, .CZ 14 25, .CZ 15 25, .CZ 3 22, .CZ 4 22, .CZ 5 22, .CZ 13 22, .CZ 14 22, .CZ 15 22, .CZ 13 26, .CZ 5 27, .CZ 9 27, .CZ 12 27, .CZ 13 27, .CZ 15 27, .CZ 4 28, .CZ 5 28, .CZ 6 28, .CZ 14 28, .CZ 15 28, .CZ 25 28, .CZ 8 33, .CZ 9 33, .CZ 15 33, .CZ 0 17, .CZ 5 17, .CZ 14 17, .CZ 15 17, .CZ 0 42, .CZ 1 42, .CZ 2 42, .CZ 4 42, .CZ 14 42, .CZ 15 42, .CZ 0 43, .CZ 15 43, .CZ 5 44, .CZ 10 44, .CZ 13 44, .CZ 14 44, .CZ 15 44, .CZ 0 49, .CZ 5 49, .CZ 14 121, .CZ 15 121, .CZ 9 50, .CZ 10 50, .CZ 12 50, .CZ 13 50, .CZ 14 50, .CZ 1 57, .CZ 6 57, .CZ 10 57, .CZ 13 57, .CZ 20 57, .CZ 28 57, .CZ 13 58, .CZ 13 60],
+  .measureX 75 [] [.Z 0, .Z 4, .Z 5, .Z 11, .Z 15, .CZ 0 2, .CZ 0 4, .CZ 2 6, .CZ 5 6, .CZ 0 8, .CZ 4 8, .CZ 0 10, .CZ 7 10, .CZ 9 10, .CZ 0 11, .CZ 1 11, .CZ 9 11, .CZ 1 12, .CZ 2 12, .CZ 3 12, .CZ 6 12, .CZ 10 12, .CZ 2 13, .CZ 6 13, .CZ 7 13, .CZ 6 14, .CZ 8 14, .CZ 12 14, .CZ 2 15, .CZ 3 15, .CZ 7 15, .CZ 9 15, .CZ 14 15, .CZ 4 16, .CZ 5 20, .CZ 6 20, .CZ 8 20, .CZ 10 20, .CZ 11 20, .CZ 12 20, .CZ 13 20, .CZ 12 21, .CZ 13 21, .CZ 15 21, .CZ 8 24, .CZ 10 24, .CZ 12 24, .CZ 0 23, .CZ 3 23, .CZ 4 23, .CZ 9 23, .CZ 10 23, .CZ 12 23, .CZ 13 23, .CZ 15 23, .CZ 9 25, .CZ 12 25, .CZ 13 25, .CZ 15 25, .CZ 20 25, .CZ 10 63, .CZ 0 22, .CZ 3 22, .CZ 4 22, .CZ 13 22, .CZ 15 22, .CZ 4 26, .CZ 13 26, .CZ 15 26, .CZ 4 27, .CZ 13 27, .CZ 14 27, .CZ 21 27, .CZ 0 28, .CZ 1 28, .CZ 2 28, .CZ 5 28, .CZ 12 28, .CZ 14 28, .CZ 15 28, .CZ 9 33, .CZ 12 33, .CZ 14 33, .CZ 15 33, .CZ 15 34, .CZ 0 17, .CZ 4 17, .CZ 5 17, .CZ 0 42, .CZ 2 42, .CZ 9 42, .CZ 14 42, .CZ 15 42, .CZ 34 42, .CZ 10 43, .CZ 15 43, .CZ 21 43, .CZ 10 44, .CZ 14 44, .CZ 15 44, .CZ 21 44, .CZ 0 49, .CZ 5 49, .CZ 10 49, .CZ 14 121, .CZ 15 121, .CZ 13 50, .CZ 14 50, .CZ 9 51, .CZ 10 51, .CZ 9 52, .CZ 10 52, .CZ 9 57],
+  .X 60,
+  .measureX 60 [] [.Z 10, .Z 13, .Z 14, .CZ 1 2, .CZ 1 7, .CZ 2 7, .CZ 2 8, .CZ 3 8, .CZ 2 9, .CZ 7 9, .CZ 8 9, .CZ 4 10, .CZ 6 10, .CZ 7 10, .CZ 8 10, .CZ 9 10, .CZ 1 11, .CZ 2 11, .CZ 3 11, .CZ 8 11, .CZ 9 11, .CZ 4 12, .CZ 0 13, .CZ 1 13, .CZ 3 13, .CZ 5 13, .CZ 9 13, .CZ 9 14, .CZ 1 15, .CZ 2 15, .CZ 3 15, .CZ 6 15, .CZ 9 15, .CZ 14 15, .CZ 4 19, .CZ 4 41, .CZ 14 16, .Z 20, .CZ 8 20, .CZ 9 20, .CZ 12 20, .CZ 13 20, .CZ 14 20, .CZ 7 21, .CZ 8 21, .CZ 9 21, .CZ 11 21, .CZ 14 21, .CZ 15 21, .CZ 12 24, .CZ 13 23, .CZ 15 23, .CZ 14 25, .CZ 15 25, .CZ 10 22, .CZ 15 22, .CZ 4 26, .CZ 6 26, .CZ 14 26, .CZ 1 27, .CZ 9 27, .CZ 14 28, .CZ 19 28, .CZ 28 41, .CZ 27 64, .CZ 8 33, .CZ 9 33, .CZ 13 33, .CZ 15 33, .CZ 14 34, .CZ 21 34, .CZ 11 17, .CZ 15 17, .CZ 1 42, .CZ 34 42, .CZ 14 43, .CZ 15 43, .CZ 10 44, .CZ 14 44, .CZ 14 121, .CZ 9 50, .CZ 12 50, .CZ 15 50, .CZ 10 51, .CZ 10 52, .CZ 12 58, .CZ 3 123, .CZ 9 123, .CZ 3 59, .CZ 8 59, .CZ 9 59, .CZ 15 59, .CZ 26 59, .CZ 17 59, .CZ 50 59, .CZ 51 59, .CZ 52 59],
+  .measureX 59 [] [.Z 12, .Z 14, .CZ 3 4, .CZ 2 7, .CZ 3 7, .CZ 3 9, .CZ 4 9, .CZ 5 9, .CZ 8 9, .CZ 0 10, .CZ 1 10, .CZ 3 10, .CZ 7 10, .CZ 9 10, .CZ 1 11, .CZ 2 11, .CZ 7 11, .CZ 10 11, .CZ 9 12, .CZ 9 13, .CZ 10 13, .CZ 12 13, .CZ 1 14, .CZ 7 14, .CZ 8 14, .CZ 11 14, .CZ 2 15, .CZ 3 15, .CZ 6 15, .CZ 7 15, .CZ 10 15, .CZ 14 15, .CZ 3 19, .CZ 9 16, .CZ 13 16, .CZ 7 20, .CZ 10 20, .CZ 7 21, .CZ 9 21, .CZ 11 21, .CZ 13 21, .CZ 15 21, .CZ 9 23, .CZ 10 23, .CZ 15 23, .CZ 13 25, .CZ 15 25, .CZ 13 22, .CZ 4 26, .CZ 6 26, .CZ 15 26, .CZ 1 27, .CZ 8 27, .CZ 12 27, .CZ 15 27, .CZ 9 28, .CZ 15 28, .CZ 19 28, .CZ 28 41, .CZ 27 64, .CZ 8 33, .CZ 12 33, .CZ 13 33, .CZ 14 34, .CZ 15 34, .CZ 10 17, .CZ 12 17, .CZ 1 42, .CZ 34 42, .CZ 15 44, .CZ 9 49, .CZ 10 49, .CZ 15 121, .CZ 10 50, .CZ 14 50, .CZ 15 50, .CZ 8 51, .CZ 10 51, .CZ 11 51, .CZ 50 51, .CZ 9 52, .CZ 10 52, .CZ 1 57, .CZ 7 57, .CZ 9 57, .CZ 10 57, .CZ 20 57, .CZ 27 57, .CZ 12 58, .CZ 13 58, .CZ 14 58, .CZ 15 58, .CZ 58 121, .CZ 7 123],
+  .measureX 123 [] [.Z 0, .Z 1, .Z 2, .Z 3, .Z 4, .Z 5, .Z 6, .Z 7, .CZ 0 3, .CZ 1 6, .CZ 1 8, .CZ 1 10, .CZ 2 11, .Z 16, .CZ 5 20, .CZ 6 20, .CZ 8 20, .CZ 10 20, .CZ 11 20, .CZ 11 21, .CZ 3 23, .CZ 3 63, .CZ 3 22, .CZ 4 26, .CZ 13 26, .CZ 26 63, .CZ 1 28, .Z 33, .CZ 9 33, .CZ 10 33, .CZ 13 33, .CZ 14 33, .CZ 15 33, .CZ 5 34, .CZ 28 34, .CZ 1 42, .CZ 34 42, .CZ 1 69, .CZ 8 69, .CZ 64 69, .CZ 1 70, .CZ 8 70, .CZ 64 70],
+  .measureX 70 [] [.CZ 1 69, .CZ 2 69, .CZ 3 69, .CZ 4 69, .CZ 5 69, .CZ 8 69, .CZ 9 69, .CZ 11 69, .CZ 14 69, .CZ 15 69, .CZ 21 69, .CZ 23 69, .CZ 25 69, .CZ 22 69, .CZ 28 69, .CZ 33 69, .CZ 49 69],
+  .measureX 69 [] [.Z 0, .Z 6, .CZ 0 2, .CZ 0 4, .CZ 0 6, .CZ 1 6, .CZ 3 6, .CZ 2 7, .CZ 3 7, .CZ 3 8, .CZ 5 9, .CZ 7 9, .CZ 8 9, .CZ 6 10, .CZ 7 10, .CZ 9 10, .CZ 0 11, .CZ 9 11, .CZ 1 12, .CZ 4 12, .CZ 6 12, .CZ 7 12, .CZ 7 13, .CZ 9 13, .CZ 1 14, .CZ 4 14, .CZ 8 14, .CZ 9 14, .CZ 11 14, .CZ 12 14, .CZ 1 15, .CZ 4 15, .CZ 11 15, .CZ 3 19, .CZ 3 16, .CZ 7 16, .CZ 9 16, .CZ 5 20, .CZ 6 20, .CZ 7 20, .CZ 8 20, .CZ 9 20, .CZ 13 20, .CZ 14 20, .CZ 15 20, .CZ 9 21, .CZ 18 21, .CZ 8 24, .CZ 9 24, .CZ 12 24, .CZ 0 23, .CZ 3 23, .CZ 7 23, .CZ 9 23, .CZ 14 23, .CZ 15 23, .CZ 9 25, .CZ 14 25, .CZ 15 25, .CZ 20 25, .CZ 0 63, .CZ 3 63, .CZ 6 63, .CZ 8 63, .CZ 10 63, .CZ 7 22, .CZ 10 22, .CZ 14 22, .CZ 15 22, .CZ 13 26, .CZ 18 26, .CZ 1 27, .CZ 0 28, .CZ 1 28, .CZ 6 28, .CZ 9 28, .CZ 12 28, .CZ 14 28, .CZ 15 28, .CZ 19 28, .CZ 28 41, .CZ 28 63, .CZ 27 64, .CZ 8 33, .CZ 10 33, .CZ 13 33, .CZ 14 33, .CZ 15 33, .CZ 18 33, .CZ 22 33, .CZ 13 34, .CZ 28 34, .CZ 5 17, .CZ 12 17, .CZ 0 42, .CZ 2 42, .CZ 8 42, .CZ 9 42, .CZ 14 42, .CZ 15 42, .CZ 18 42, .CZ 21 42, .CZ 34 42, .CZ 0 49, .CZ 5 57, .CZ 25 57, .CZ 0 58],
+  .X 58,
+  .measureX 58 [] [.Z 6, .Z 11, .CZ 0 3, .CZ 0 4, .CZ 0 7, .CZ 2 7, .CZ 3 7, .CZ 5 7, .CZ 5 8, .CZ 6 8, .CZ 7 8, .CZ 0 9, .CZ 7 9, .CZ 8 9, .CZ 1 10, .CZ 8 10, .CZ 9 10, .CZ 0 11, .CZ 10 11, .CZ 0 12, .CZ 1 12, .CZ 5 12, .CZ 7 12, .CZ 8 13, .CZ 1 14, .CZ 2 14, .CZ 1 15, .CZ 2 15, .CZ 8 15, .CZ 10 15, .CZ 0 16, .CZ 3 16, .CZ 5 16, .CZ 7 16, .CZ 8 16, .CZ 7 20, .CZ 8 20, .CZ 10 20, .CZ 12 20, .CZ 5 21, .CZ 8 21, .CZ 14 21, .CZ 15 21, .CZ 18 21, .CZ 8 24, .CZ 3 23, .CZ 5 23, .CZ 7 23, .CZ 10 23, .CZ 14 23, .CZ 15 23, .CZ 13 25, .CZ 14 25, .CZ 15 25, .CZ 3 22, .CZ 5 22, .CZ 7 22, .CZ 4 26, .CZ 6 26, .CZ 4 27, .CZ 5 27, .CZ 13 27, .CZ 5 28, .CZ 6 28, .CZ 25 28, .CZ 8 33, .CZ 17 25, .CZ 0 42, .CZ 1 42, .CZ 2 42, .CZ 4 42, .CZ 14 42, .CZ 15 42, .CZ 0 43, .CZ 4 44, .CZ 5 44, .CZ 9 44, .CZ 10 44, .CZ 0 49, .CZ 5 49, .CZ 3 121, .CZ 7 121, .CZ 27 121, .CZ 10 50, .CZ 10 51, .CZ 10 52, .CZ 10 57],
+  .measureX 57 [] [.Z 0, .Z 1, .Z 2, .Z 12, .Z 15, .CZ 3 4, .CZ 2 5, .CZ 4 5, .CZ 3 6, .CZ 4 6, .CZ 0 7, .CZ 4 7, .CZ 2 8, .CZ 4 8, .CZ 6 8, .CZ 0 9, .CZ 1 9, .CZ 2 9, .CZ 7 9, .CZ 0 10, .CZ 1 10, .CZ 3 10, .CZ 5 10, .CZ 7 10, .CZ 9 10, .CZ 5 11, .CZ 6 11, .CZ 10 11, .CZ 1 12, .CZ 5 12, .CZ 9 12, .CZ 11 12, .CZ 0 13, .CZ 2 13, .CZ 4 13, .CZ 6 13, .CZ 7 13, .CZ 1 14, .CZ 4 14, .CZ 6 14, .CZ 9 14, .CZ 11 14, .CZ 0 15, .CZ 1 15, .CZ 5 15, .CZ 6 15, .CZ 7 15, .CZ 10 15, .CZ 0 18, .CZ 4 19, .Z 41, .CZ 4 41, .CZ 5 16, .CZ 5 20, .CZ 10 20, .CZ 12 20, .CZ 13 20, .CZ 4 21, .CZ 5 21, .CZ 6 21, .CZ 11 21, .CZ 13 21, .CZ 14 21, .CZ 15 21, .CZ 18 21, .CZ 8 24, .CZ 1 23, .CZ 2 23, .CZ 6 23, .CZ 10 23, .CZ 12 23, .CZ 13 23, .CZ 15 23, .CZ 7 25, .CZ 8 25, .CZ 9 25, .CZ 12 25, .CZ 14 25, .CZ 15 25, .CZ 1 22, .CZ 2 22, .CZ 6 22, .CZ 13 22, .CZ 14 22, .CZ 15 22, .CZ 4 26, .CZ 13 26, .CZ 14 26, .CZ 15 26, .CZ 4 27, .CZ 5 27, .CZ 9 27, .CZ 13 27, .CZ 14 27, .CZ 0 28, .CZ 9 28, .CZ 14 28, .CZ 15 28, .CZ 12 33, .CZ 15 33, .CZ 14 34, .CZ 15 34, .CZ 4 17, .CZ 12 17, .CZ 17 25, .CZ 0 42, .CZ 4 42, .CZ 8 42, .CZ 14 42, .CZ 15 42, .CZ 21 42, .CZ 0 43, .CZ 15 43, .CZ 5 44, .CZ 10 44, .CZ 14 44, .CZ 15 44, .CZ 0 49, .CZ 5 49, .CZ 10 49, .CZ 14 121, .CZ 15 121, .CZ 9 50, .CZ 12 50, .CZ 13 50, .CZ 14 50, .CZ 10 51, .CZ 10 52],
+  .measureX 52 [] [.Z 0, .Z 9, .Z 12, .Z 14, .Z 15, .CZ 0 3, .CZ 3 4, .CZ 1 5, .CZ 2 5, .CZ 3 5, .CZ 0 6, .CZ 3 6, .CZ 3 8, .CZ 3 9, .CZ 4 9, .CZ 5 9, .CZ 7 9, .CZ 8 9, .CZ 1 10, .CZ 3 10, .CZ 9 10, .CZ 3 11, .CZ 9 11, .CZ 3 12, .CZ 8 12, .CZ 11 12, .CZ 9 13, .CZ 0 14, .CZ 2 14, .CZ 3 14, .CZ 4 14, .CZ 8 14, .CZ 11 14, .CZ 5 15, .CZ 6 15, .CZ 9 15, .CZ 14 15, .CZ 9 16, .CZ 10 20, .CZ 9 21, .CZ 14 21, .CZ 0 23, .CZ 3 23, .CZ 5 23, .CZ 12 23, .CZ 4 25, .CZ 5 25, .CZ 6 25, .CZ 8 25, .CZ 11 25, .CZ 12 25, .CZ 14 25, .CZ 21 25, .CZ 0 22, .CZ 3 22, .CZ 5 22, .CZ 1 26, .CZ 2 26, .CZ 14 26, .CZ 15 26, .CZ 5 27, .CZ 8 27, .CZ 9 27, .CZ 15 27, .CZ 5 28, .CZ 9 28, .CZ 15 28, .CZ 25 28, .CZ 8 33, .CZ 12 33, .CZ 14 33, .CZ 21 33, .CZ 14 34, .CZ 0 17, .CZ 5 17, .CZ 9 17, .CZ 12 17, .CZ 14 17, .CZ 0 42, .CZ 2 42, .CZ 4 42, .CZ 14 42, .CZ 15 42, .CZ 34 42, .CZ 0 43, .CZ 14 43, .CZ 5 44, .CZ 8 44, .CZ 9 44, .CZ 15 44, .CZ 0 49, .CZ 5 49, .CZ 9 49, .CZ 15 121, .CZ 12 50, .CZ 14 50, .CZ 15 50],
+  .measureX 51 [] [.Z 0, .Z 1, .Z 2, .Z 14, .CZ 0 4, .CZ 0 5, .CZ 0 6, .CZ 0 8, .CZ 4 8, .CZ 0 9, .CZ 3 9, .CZ 6 9, .CZ 0 11, .CZ 1 11, .CZ 3 11, .CZ 8 11, .CZ 4 12, .CZ 6 12, .CZ 1 14, .CZ 2 14, .CZ 6 14, .CZ 8 14, .CZ 12 14, .CZ 1 15, .CZ 2 15, .CZ 6 15, .CZ 3 19, .CZ 4 19, .CZ 4 41, .CZ 5 20, .CZ 8 20, .CZ 11 20, .CZ 12 20, .CZ 4 21, .CZ 5 21, .CZ 6 21, .CZ 8 21, .CZ 9 21, .CZ 11 21, .CZ 18 21, .CZ 8 24, .CZ 12 24, .CZ 0 23, .CZ 1 23, .CZ 2 23, .CZ 5 25, .CZ 6 25, .CZ 9 25, .CZ 3 63, .CZ 0 22, .CZ 1 22, .CZ 2 22, .CZ 14 22, .CZ 4 26, .CZ 26 63, .CZ 15 27, .CZ 0 28, .CZ 1 28, .CZ 5 28, .CZ 9 28, .CZ 12 28, .CZ 15 28, .Z 33, .CZ 8 33, .CZ 14 33, .CZ 5 34, .CZ 28 34, .CZ 0 17, .CZ 5 17, .CZ 9 17, .CZ 14 17, .CZ 0 42, .CZ 9 42, .CZ 14 42, .CZ 15 42, .CZ 21 42, .CZ 14 43, .CZ 15 44, .CZ 0 49, .CZ 5 49, .CZ 9 49, .CZ 15 121, .CZ 14 50, .CZ 15 50],
+  .X 50,
+  .measureX 50 [] [.Z 0, .Z 2, .Z 3, .Z 8, .Z 9, .Z 11, .CZ 0 1, .CZ 1 3, .CZ 2 4, .CZ 0 5, .CZ 1 5, .CZ 2 5, .CZ 3 5, .CZ 4 5, .CZ 2 6, .CZ 3 8, .CZ 4 8, .CZ 5 8, .CZ 0 9, .CZ 2 9, .CZ 4 9, .CZ 2 11, .CZ 4 11, .CZ 5 11, .CZ 6 12, .CZ 1 14, .CZ 4 14, .CZ 1 15, .CZ 4 15, .CZ 3 19, .CZ 4 19, .CZ 4 41, .CZ 3 16, .CZ 8 20, .CZ 8 21, .CZ 14 21, .CZ 15 21, .CZ 2 23, .CZ 5 23, .CZ 6 23, .CZ 9 23, .CZ 5 25, .CZ 14 25, .CZ 15 25, .CZ 0 22, .CZ 2 22, .CZ 3 22, .CZ 4 22, .CZ 22 23, .CZ 2 26, .CZ 4 26, .CZ 14 26, .CZ 5 27, .CZ 9 27, .CZ 0 28, .CZ 1 28, .CZ 4 28, .CZ 12 28, .CZ 2 33, .CZ 9 33, .CZ 10 33, .CZ 13 33, .CZ 14 33, .CZ 5 34, .CZ 28 34, .CZ 0 17, .CZ 5 17, .CZ 0 42, .CZ 4 42, .CZ 14 42, .CZ 15 42, .CZ 21 42, .CZ 0 43, .CZ 5 44, .CZ 6 44, .CZ 9 44, .CZ 28 44, .CZ 0 49, .CZ 5 49, .CZ 3 121, .CZ 26 121],
+  .measureX 121 [] [.Z 0, .Z 1, .Z 2, .Z 4, .Z 5, .Z 6, .Z 9, .Z 10, .CZ 1 7, .CZ 4 7, .CZ 6 7, .CZ 7 8, .CZ 0 9, .CZ 1 9, .CZ 2 9, .CZ 3 9, .CZ 4 9, .CZ 5 9, .CZ 6 9, .CZ 8 9, .CZ 1 10, .CZ 3 10, .CZ 3 11, .CZ 7 11, .CZ 9 11, .CZ 10 11, .CZ 0 12, .CZ 2 12, .CZ 5 12, .CZ 6 12, .CZ 11 12, .CZ 1 13, .CZ 7 13, .CZ 9 13, .CZ 10 13, .CZ 7 14, .CZ 9 14, .CZ 7 15, .CZ 9 15, .CZ 10 15, .CZ 12 15, .Z 16, .CZ 9 16, .CZ 12 16, .CZ 13 16, .CZ 7 20, .CZ 11 20, .CZ 13 20, .CZ 13 21, .CZ 10 24, .CZ 12 24, .CZ 7 23, .CZ 7 25, .CZ 13 25, .CZ 10 63, .CZ 7 22, .CZ 13 22, .CZ 13 26, .CZ 14 26, .CZ 15 26, .CZ 12 27, .CZ 1 28, .CZ 9 33, .CZ 12 33, .CZ 13 33, .CZ 14 33, .CZ 15 33, .CZ 11 34, .CZ 28 34, .CZ 12 17],
+  .measureX 49 [] [.Z 0, .Z 5, .Z 7, .CZ 0 1, .CZ 0 2, .CZ 3 4, .CZ 3 5, .CZ 3 6, .CZ 0 7, .CZ 1 7, .CZ 4 7, .CZ 6 7, .CZ 1 8, .CZ 3 8, .CZ 7 8, .CZ 7 9, .CZ 0 10, .CZ 1 10, .CZ 9 10, .CZ 2 11, .CZ 7 11, .CZ 10 11, .CZ 0 12, .CZ 1 12, .CZ 10 12, .CZ 0 13, .CZ 7 14, .CZ 7 15, .CZ 10 15, .CZ 3 19, .CZ 0 16, .CZ 7 20, .CZ 8 20, .CZ 11 20, .CZ 11 21, .CZ 10 24, .CZ 0 23, .CZ 3 23, .CZ 7 23, .CZ 7 25, .CZ 3 63, .CZ 10 63, .CZ 0 22, .CZ 3 22, .CZ 7 22, .CZ 1 26, .CZ 2 26, .CZ 6 26, .CZ 13 26, .CZ 26 63, .CZ 1 27, .CZ 19 28, .CZ 28 41, .CZ 27 64, .CZ 8 33, .CZ 9 33, .CZ 10 33, .CZ 13 33, .CZ 14 33, .CZ 15 33, .CZ 21 33, .CZ 12 34],
+  .measureX 44 [] [.Z 5, .Z 6, .Z 9, .CZ 0 5, .CZ 3 5, .CZ 2 6, .CZ 1 7, .CZ 4 7, .CZ 1 8, .CZ 7 8, .CZ 0 9, .CZ 1 9, .CZ 2 9, .CZ 3 9, .CZ 4 9, .CZ 5 9, .CZ 6 9, .CZ 8 9, .CZ 6 10, .CZ 9 10, .CZ 7 11, .CZ 9 11, .CZ 1 12, .CZ 2 12, .CZ 4 12, .CZ 6 12, .CZ 8 12, .CZ 9 12, .CZ 6 13, .CZ 9 13, .CZ 7 14, .CZ 9 14, .CZ 12 14, .CZ 7 15, .CZ 9 15, .CZ 6 16, .CZ 9 16, .CZ 5 20, .CZ 6 20, .CZ 7 20, .CZ 8 20, .CZ 12 20, .CZ 12 21, .CZ 12 24, .CZ 6 23, .CZ 7 23, .CZ 12 23, .CZ 5 25, .CZ 7 25, .CZ 12 25, .CZ 6 22, .CZ 7 22, .CZ 1 28, .CZ 8 33, .CZ 9 33, .CZ 12 33, .CZ 5 34, .CZ 28 34],
+  .measureX 43 [] [.Z 4, .Z 11, .CZ 0 1, .CZ 1 6, .CZ 4 6, .CZ 4 8, .CZ 3 9, .CZ 4 9, .CZ 2 10, .CZ 7 10, .CZ 0 12, .CZ 1 12, .CZ 4 12, .CZ 5 12, .CZ 8 12, .CZ 10 12, .CZ 11 12, .CZ 10 13, .CZ 3 14, .CZ 4 14, .CZ 11 14, .CZ 12 14, .CZ 3 15, .CZ 4 15, .CZ 10 16, .CZ 6 20, .CZ 10 20, .CZ 11 20, .CZ 11 24, .CZ 12 24, .CZ 3 23, .CZ 4 23, .CZ 10 23, .CZ 12 23, .CZ 4 25, .CZ 20 25, .CZ 3 22, .CZ 4 22, .CZ 10 22, .CZ 2 28, .CZ 21 28, .CZ 8 33, .CZ 5 34, .CZ 28 34, .CZ 1 42, .CZ 34 42],
+  .measureX 42 [] [.Z 3, .CZ 0 1, .CZ 0 2, .CZ 3 6, .CZ 4 6, .CZ 0 7, .CZ 3 7, .CZ 4 8, .CZ 4 9, .CZ 0 10, .CZ 3 10, .CZ 4 11, .CZ 0 12, .CZ 3 12, .CZ 0 13, .CZ 3 13, .CZ 4 14, .CZ 4 15, .CZ 6 19, .CZ 6 41, .CZ 0 16, .CZ 3 16, .CZ 4 20, .CZ 5 20, .CZ 18 21, .CZ 0 23, .CZ 4 23, .CZ 4 25, .CZ 0 22, .CZ 3 22, .CZ 4 22, .CZ 0 26, .CZ 23 26, .CZ 4 64, .Z 33, .CZ 5 33, .CZ 5 34],
+  .measureX 17 [] [.Z 7, .CZ 0 7, .CZ 2 7, .CZ 3 7, .CZ 4 7, .CZ 5 7, .CZ 6 7, .CZ 7 8, .CZ 7 9, .CZ 7 11, .CZ 7 12, .CZ 7 13, .CZ 7 14, .CZ 7 15, .CZ 7 16, .CZ 7 20, .CZ 13 26, .CZ 10 27, .CZ 10 33, .CZ 13 33],
+  .measureX 34 [] [.Z 0, .Z 1, .Z 3, .Z 5, .CZ 3 7, .CZ 3 10, .CZ 0 12, .CZ 1 12, .CZ 2 12, .CZ 3 12, .CZ 4 12, .CZ 5 12, .CZ 8 12, .CZ 3 13, .CZ 12 14, .CZ 3 16, .CZ 12 20, .CZ 12 21, .CZ 18 21, .CZ 12 24, .CZ 3 23, .CZ 12 23, .Z 25, .CZ 3 22, .Z 33, .CZ 12 33],
+  .measureX 33 [] [.CZ 3 4, .CZ 1 6, .CZ 4 8, .CZ 6 8, .CZ 4 9, .CZ 6 9, .CZ 4 11, .CZ 6 11, .CZ 4 14, .CZ 6 14, .CZ 4 15, .CZ 6 15, .CZ 4 19, .CZ 4 41, .CZ 6 20, .CZ 4 23, .CZ 6 23, .CZ 4 25, .CZ 6 25, .CZ 4 22, .CZ 6 22, .CZ 4 26, .CZ 6 26, .CZ 1 27, .CZ 19 28, .CZ 28 41, .CZ 27 64],
+  .measureX 64 [] [.Z 1, .CZ 1 5, .CZ 2 5, .CZ 3 5, .CZ 1 6, .CZ 3 6, .CZ 4 6, .CZ 6 7, .CZ 0 8, .CZ 1 8, .CZ 3 8, .CZ 4 8, .CZ 5 8, .CZ 0 9, .CZ 4 9, .CZ 5 9, .CZ 1 10, .CZ 3 10, .CZ 6 10, .CZ 2 11, .CZ 3 11, .CZ 4 11, .CZ 0 12, .CZ 5 12, .CZ 6 12, .CZ 6 13, .CZ 0 14, .CZ 4 14, .CZ 5 14, .CZ 0 15, .CZ 4 15, .CZ 5 15, .CZ 0 18, .CZ 4 19, .CZ 6 19, .Z 41, .CZ 4 41, .CZ 6 41, .CZ 6 16, .CZ 6 20, .CZ 8 20, .CZ 10 20, .CZ 11 20, .CZ 5 21, .CZ 6 21, .CZ 11 21, .CZ 3 23, .CZ 9 23, .CZ 14 23, .CZ 15 23, .CZ 6 25, .CZ 8 25, .CZ 12 25, .CZ 0 22, .CZ 4 22, .CZ 5 22, .CZ 6 22, .CZ 22 23, .CZ 6 26, .CZ 6 28],
+  .measureX 28 [] [.Z 3, .Z 6, .CZ 0 2, .CZ 3 4, .CZ 1 5, .CZ 0 6, .CZ 3 6, .CZ 5 6, .CZ 3 7, .CZ 1 8, .CZ 6 8, .CZ 0 9, .CZ 4 9, .CZ 5 9, .CZ 6 9, .CZ 1 10, .CZ 4 11, .CZ 6 11, .CZ 8 11, .CZ 1 12, .CZ 3 12, .CZ 4 12, .CZ 3 13, .CZ 0 14, .CZ 4 14, .CZ 5 14, .CZ 6 14, .CZ 8 14, .CZ 12 14, .CZ 0 15, .CZ 4 15, .CZ 5 15, .CZ 6 15, .CZ 3 16, .CZ 10 20, .CZ 5 21, .CZ 18 21, .CZ 8 24, .CZ 12 24, .CZ 9 23, .CZ 12 23, .CZ 14 23, .CZ 15 23, .CZ 6 25, .CZ 12 25, .CZ 20 25, .CZ 21 25, .CZ 0 22, .CZ 3 22, .CZ 4 22, .CZ 5 22, .CZ 6 22, .CZ 22 23],
+  .measureX 27 [] [.Z 0, .Z 5, .CZ 3 4, .CZ 1 7, .CZ 3 7, .CZ 4 7, .CZ 6 7, .CZ 7 8, .CZ 7 9, .CZ 1 10, .CZ 7 11, .CZ 3 12, .CZ 3 13, .CZ 7 14, .CZ 7 15, .CZ 3 19, .CZ 4 19, .CZ 4 41, .CZ 3 16, .CZ 7 20, .CZ 10 20, .CZ 18 21, .CZ 3 23, .CZ 7 23, .Z 25, .CZ 7 25, .CZ 3 22, .CZ 7 22],
+  .measureX 26 [] [.Z 0, .Z 3, .Z 5, .CZ 3 7, .CZ 1 8, .CZ 3 8, .CZ 3 10, .CZ 9 10, .CZ 10 11, .CZ 1 12, .CZ 10 12, .CZ 3 13, .CZ 10 15, .CZ 3 16, .CZ 8 20, .CZ 10 20, .CZ 12 20, .CZ 18 21, .CZ 10 24, .CZ 3 23, .Z 25, .CZ 10 63, .CZ 3 22],
+  .X 22,
+  .measureX 22 [] [.Z 0, .Z 3, .Z 4, .Z 5, .Z 6, .Z 8, .Z 9, .Z 11, .Z 14, .Z 15, .CZ 1 8, .CZ 3 8, .CZ 1 10, .CZ 3 10, .CZ 9 10, .CZ 0 11, .CZ 1 11, .CZ 2 11, .CZ 5 11, .CZ 10 11, .CZ 0 12, .CZ 3 12, .CZ 4 12, .CZ 5 12, .CZ 8 12, .CZ 10 12, .CZ 12 14, .CZ 10 15, .CZ 8 20, .CZ 12 20, .CZ 11 21, .CZ 10 24, .CZ 12 24, .CZ 11 23, .CZ 12 23, .Z 25, .CZ 10 63]
+]
+
+def leave0FBBlock25 : Program := [
+  .X 63,
+  .measureX 63 [] [.Z 3, .Z 4, .Z 9, .Z 10, .Z 11, .Z 14, .Z 15, .CZ 0 8, .CZ 1 8, .CZ 2 8, .CZ 4 8, .CZ 5 8, .CZ 6 8, .CZ 7 8, .CZ 3 9, .CZ 6 9, .CZ 7 9, .CZ 8 9, .CZ 0 10, .CZ 1 10, .CZ 4 10, .CZ 5 10, .CZ 9 10, .CZ 2 11, .CZ 3 11, .CZ 8 11, .CZ 9 11, .CZ 0 12, .CZ 1 12, .CZ 2 12, .CZ 5 12, .CZ 8 12, .CZ 10 12, .CZ 8 13, .CZ 9 13, .CZ 8 14, .CZ 10 14, .CZ 8 15, .CZ 9 15, .CZ 8 16, .CZ 9 16, .CZ 9 20, .CZ 11 20, .CZ 9 21, .CZ 11 21, .CZ 12 21, .CZ 9 24, .CZ 10 24, .CZ 9 23, .CZ 10 23, .CZ 12 23],
+  .measureX 25 [] [.Z 0, .Z 3, .Z 6, .CZ 3 4, .CZ 0 5, .CZ 1 5, .CZ 2 5, .CZ 4 5, .CZ 0 6, .CZ 1 6, .CZ 2 6, .CZ 4 6, .CZ 5 7, .CZ 6 7, .CZ 5 8, .CZ 6 8, .CZ 5 9, .CZ 6 9, .CZ 5 10, .CZ 6 10, .CZ 5 11, .CZ 6 11, .CZ 0 12, .CZ 1 12, .CZ 2 12, .CZ 3 12, .CZ 4 12, .CZ 6 12, .CZ 8 12, .CZ 5 13, .CZ 6 13, .CZ 5 14, .CZ 6 14, .CZ 12 14, .CZ 5 15, .CZ 6 15, .CZ 3 19, .CZ 4 19, .CZ 4 41, .CZ 5 16, .CZ 6 16, .CZ 12 20, .CZ 12 21, .CZ 12 24, .CZ 12 23],
+  .measureX 23 [] [.Z 0, .Z 3, .Z 5, .CZ 3 4, .CZ 1 10, .CZ 3 10, .CZ 2 11, .CZ 3 11, .CZ 3 12, .CZ 4 12, .CZ 8 12, .CZ 12 14, .CZ 3 19, .CZ 4 19, .CZ 4 41, .CZ 10 20, .CZ 11 20, .CZ 12 20, .CZ 11 21, .CZ 12 24],
+  .X 24,
+  .measureX 24 [] [.Z 1, .Z 4, .Z 8, .Z 14, .CZ 2 8, .CZ 3 8, .CZ 1 10, .CZ 3 10, .CZ 8 11, .CZ 0 12, .CZ 1 12, .CZ 2 12, .CZ 4 12, .CZ 5 12, .CZ 6 12, .CZ 7 12, .CZ 8 12, .CZ 9 12, .CZ 10 12, .CZ 11 12, .CZ 12 13, .CZ 12 14, .CZ 12 15, .CZ 12 16, .CZ 8 20, .CZ 10 20, .CZ 8 21],
+  .measureX 21 [] [.Z 1, .Z 2, .Z 11, .CZ 1 10, .CZ 3 10, .CZ 0 11, .CZ 1 11, .CZ 2 11, .CZ 4 11, .CZ 5 11, .CZ 6 11, .CZ 7 11, .CZ 8 11, .CZ 9 11, .CZ 10 11, .CZ 11 12, .CZ 11 13, .CZ 11 14, .CZ 11 15, .CZ 11 16, .CZ 10 20],
+  .measureX 20 [] [.Z 1, .Z 3, .Z 10, .CZ 0 10, .CZ 1 10, .CZ 2 10, .CZ 4 10, .CZ 5 10, .CZ 6 10, .CZ 7 10, .CZ 8 10, .CZ 9 10, .CZ 10 11, .CZ 10 12, .CZ 10 13, .CZ 10 14, .CZ 10 15, .CZ 10 16],
+  .measureX 16 [] [.Z 0, .Z 1, .Z 2, .Z 3, .Z 4, .Z 5, .Z 6, .Z 7, .Z 8, .Z 9, .Z 10, .Z 11, .Z 12, .Z 13, .Z 14, .Z 15, .CZ 3 4, .CZ 3 19, .CZ 4 19, .CZ 4 41],
+  .measureX 41 [] [.Z 19, .CZ 3 19],
+  .measureX 19 [] [.Z 3, .CZ 0 3, .CZ 0 18],
+  .measureX 18 [] [.Z 3, .CZ 1 2]
+]
+
+def leave0FB : Program := WSlimTree.joinL leave0FBBlock0 [leave0FBBlock1, leave0FBBlock2, leave0FBBlock3, leave0FBBlock4, leave0FBBlock5, leave0FBBlock6, leave0FBBlock7, leave0FBBlock8, leave0FBBlock9, leave0FBBlock10, leave0FBBlock11, leave0FBBlock12, leave0FBBlock13, leave0FBBlock14, leave0FBBlock15, leave0FBBlock16, leave0FBBlock17, leave0FBBlock18, leave0FBBlock19, leave0FBBlock20, leave0FBBlock21, leave0FBBlock22, leave0FBBlock23, leave0FBBlock24, leave0FBBlock25]
 
 -- enter1F: T=39, M=36, slots=1406, dirty_ccx=0, len=801, source=raw_best(raw_best_enter1F.pkl)
 def enter1FBlock0 : Program := [
@@ -72111,14 +72251,14 @@ theorem switch0FB_scope : ∀ x ∈ wires switch0FB, x < 125 := fun x hx => by
   · decide
   · decide
 private theorem leave0F_all :
-    (GatePhysical leave0F ∧ toffoliCount leave0F = 34 ∧
-      measurementCount leave0F = 37 ∧ gateSlots leave0F = 2349) ∧
+    (GatePhysical leave0F ∧ toffoliCount leave0F = 33 ∧
+      measurementCount leave0F = 36 ∧ gateSlots leave0F = 2697) ∧
     (∀ x ∈ wires leave0F, usedMaskARaw.testBit x = true) :=
-  WSlimBlock.blockOkAll_sound (fun q => usedMaskARaw.testBit q) leave0F 34 37 2349
+  WSlimBlock.blockOkAll_sound (fun q => usedMaskARaw.testBit q) leave0F 33 36 2697
     (by simp only [leave0F, WSlimTree.joinL_cons, FS2gFrame.rwa_joinL_nil]; decide +kernel)
 
-theorem leave0F_counts : GatePhysical leave0F ∧ toffoliCount leave0F = 34 ∧
-    measurementCount leave0F = 37 ∧ gateSlots leave0F = 2349 :=
+theorem leave0F_counts : GatePhysical leave0F ∧ toffoliCount leave0F = 33 ∧
+    measurementCount leave0F = 36 ∧ gateSlots leave0F = 2697 :=
   leave0F_all.1
 
 theorem leave0F_scope_used : ∀ x ∈ wires leave0F, x ∈ FS2gFrame.usedColsL ∨ x = 121 ∨ x = 122 ∨ x = 123 ∨ x = 124 := fun x hx =>
@@ -72131,15 +72271,16 @@ theorem leave0F_scope : ∀ x ∈ wires leave0F, x < 125 := fun x hx => by
   · decide
   · decide
   · decide
+
 private theorem leave0FB_all :
-    (GatePhysical leave0FB ∧ toffoliCount leave0FB = 34 ∧
-      measurementCount leave0FB = 37 ∧ gateSlots leave0FB = 2349) ∧
+    (GatePhysical leave0FB ∧ toffoliCount leave0FB = 33 ∧
+      measurementCount leave0FB = 36 ∧ gateSlots leave0FB = 2697) ∧
     (∀ x ∈ wires leave0FB, usedMaskBRaw.testBit x = true) :=
-  WSlimBlock.blockOkAll_sound (fun q => usedMaskBRaw.testBit q) leave0FB 34 37 2349
+  WSlimBlock.blockOkAll_sound (fun q => usedMaskBRaw.testBit q) leave0FB 33 36 2697
     (by simp only [leave0FB, WSlimTree.joinL_cons, FS2gFrame.rwa_joinL_nil]; decide +kernel)
 
-theorem leave0FB_counts : GatePhysical leave0FB ∧ toffoliCount leave0FB = 34 ∧
-    measurementCount leave0FB = 37 ∧ gateSlots leave0FB = 2349 :=
+theorem leave0FB_counts : GatePhysical leave0FB ∧ toffoliCount leave0FB = 33 ∧
+    measurementCount leave0FB = 36 ∧ gateSlots leave0FB = 2697 :=
   leave0FB_all.1
 
 theorem leave0FB_scope_used : ∀ x ∈ wires leave0FB, x ∈ FS2gFrame.usedColsL ∨ x = 121 ∨ x = 123 := fun x hx =>
@@ -72150,6 +72291,7 @@ theorem leave0FB_scope : ∀ x ∈ wires leave0FB, x < 125 := fun x hx => by
   · have := FS2gFrame.usedColsL_lt_121 x hu; dsimp only [Wire] at *; omega
   · decide
   · decide
+
 private theorem enter1F_all :
     (GatePhysical enter1F ∧ toffoliCount enter1F = 38 ∧
       measurementCount enter1F = 35 ∧ gateSlots enter1F = 1786) ∧
@@ -73203,8 +73345,8 @@ theorem otenFRaw_exact_counts (tag : Wire) (j : Nat) (rev : Bool) (H1 C1 T1 H2 C
         ((H2 ++ C2 ++ T2) ++ fieldHookExt24 tag j (StairArchiveNativeCut.leave rev))))
     let fused := otenFRaw tag j rev H1 C1 T1 H2 C2 T2
     (rev = false →
-      toffoliCount fused + 51 = toffoliCount stock ∧
-      measurementCount fused + 24 = measurementCount stock) ∧
+      toffoliCount fused + 52 = toffoliCount stock ∧
+      measurementCount fused + 25 = measurementCount stock) ∧
     (rev = true →
       toffoliCount fused + 46 = toffoliCount stock ∧
       measurementCount fused + 18 = measurementCount stock) := by
@@ -73270,8 +73412,8 @@ def sten132 (j : Nat) (rev : Bool) : Program :=
 -- [VERIFY-IN-LEAN] Full-span replacement of `sten132_exact_counts`; `hst` proved inline so no
 -- internal helper from the uninspected span `MainW3.lean:32040-32259` is referenced.
 theorem sten132_exact_counts (d : Bool) (j : Nat) (hj1 : 10 ≤ j) (hj2 : j ≤ 74) :
-    toffoliCount (sten132 j (!d)) + (if d then 51 else 46) = toffoliCount (StairPacket.WindowFieldCosts.sten j (!d)) ∧
-    measurementCount (sten132 j (!d)) + (if d then 24 else 18) =
+    toffoliCount (sten132 j (!d)) + (if d then 52 else 46) = toffoliCount (StairPacket.WindowFieldCosts.sten j (!d)) ∧
+    measurementCount (sten132 j (!d)) + (if d then 25 else 18) =
       measurementCount (StairPacket.WindowFieldCosts.sten j (!d)) := by
   have hraw : ∀ k, 10 ≤ k → k ≤ 84 →
       toffoliCount (rawPk132 d k) = toffoliCount (StairPacket.WindowFieldCosts.spk d k) ∧
@@ -73314,8 +73456,8 @@ theorem sten132_exact_counts (d : Bool) (j : Nat) (hj1 : 10 ≤ j) (hj2 : j ≤ 
         (AHF.pkHRaw132 (j + 1)) (AHF.pkCRaw132 true (j + 1)) (AHF.pkTRaw132 (j + 1))
         hH0T hH0M hT0T hT0M hH1T hH1M hT1T hT1M).1 rfl
     rw [← AHF.rawPk132_split_raw true j, ← AHF.rawPk132_split_raw true (j + 1)] at h0
-    change toffoliCount (sten132 j false) + 51 = toffoliCount (sten132Stock j false) ∧
-      measurementCount (sten132 j false) + 24 = measurementCount (sten132Stock j false) at h0
+    change toffoliCount (sten132 j false) + 52 = toffoliCount (sten132Stock j false) ∧
+      measurementCount (sten132 j false) + 25 = measurementCount (sten132Stock j false) at h0
     simp only [↓reduceIte, Bool.not_true] at hst ⊢
     exact ⟨by omega, by omega⟩
 
@@ -78640,8 +78782,8 @@ theorem otenFRaw_exact_counts (tag : Wire) (j : Nat) (rev : Bool) (H1 C1 T1 H2 C
         ((H2 ++ C2 ++ T2) ++ fieldHookExt24 tag j (StairArchiveNativeCut.leave rev))))
     let fused := otenFRaw tag j rev H1 C1 T1 H2 C2 T2
     (rev = false →
-      toffoliCount fused + 51 = toffoliCount stock ∧
-      measurementCount fused + 24 = measurementCount stock) ∧
+      toffoliCount fused + 52 = toffoliCount stock ∧
+      measurementCount fused + 25 = measurementCount stock) ∧
     (rev = true →
       toffoliCount fused + 46 = toffoliCount stock ∧
       measurementCount fused + 18 = measurementCount stock) := by
