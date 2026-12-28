@@ -75730,9 +75730,9 @@ attribute [local irreducible] toffoliCount measurementCount walkFalse425Ext24F w
   WindowWalkCosts_h31.forward450P_h31 WindowWalkCosts_h31.backward450P_h31
   Stair44WalkRun.forward Stair44WalkRun.backward in
 theorem walks450_cmp :
-    toffoliCount (walkFalse450Ext24F_h31 54) + 849 = toffoliCount (walkFalse425Ext24F 79) ∧
+    toffoliCount (walkFalse450Ext24F_h31 54) + 855 = toffoliCount (walkFalse425Ext24F 79) ∧
     toffoliCount (walkFalse450Ext24R_h31 55) + 845 = toffoliCount (walkFalse425Ext24R 80) ∧
-    measurementCount (walkFalse450Ext24F_h31 54) + 315 = measurementCount (walkFalse425Ext24F 79) ∧
+    measurementCount (walkFalse450Ext24F_h31 54) + 321 = measurementCount (walkFalse425Ext24F 79) ∧
     measurementCount (walkFalse450Ext24R_h31 55) + 321 = measurementCount (walkFalse425Ext24R 80) := by
   have n := walkFalse450Ext24_counts
   have o := walkFalse425Ext24_counts
@@ -75872,7 +75872,7 @@ private theorem move12cost : cost move12_87_62 = (0, 0, 24) ∧ cost move12_62_8
   obtain ⟨-, a, b, c, d, e, f⟩ := move12_counts
   simp only [cost, a, b, c, d, e, f, and_self]
 
-private theorem coreFY_opt_cost : cost (core450FY_Opt_h31 true) = (2992, 1634, 31752) := by
+private theorem coreFY_opt_cost : cost (core450FY_Opt_h31 true) = (2991, 1633, 31488) := by
   have hc := coreF_cost
   have hs := seg_small_atoms
   have hp : cost (Shadow20.MixedFredCut425.portalInvC 450) =
@@ -75895,7 +75895,7 @@ private theorem coreFY_opt_cost : cost (core450FY_Opt_h31 true) = (2992, 1634, 3
   intro ⟨h1, h2, h3⟩
   exact ⟨by clear * - h1; omega, by clear * - h2; omega, by clear * - h3; omega⟩
 
-private theorem coreFY_opt_cost_v1a : cost (core450FY_Opt_h31 false) = (2993, 1634, 31755) := by
+private theorem coreFY_opt_cost_v1a : cost (core450FY_Opt_h31 false) = (2992, 1633, 31491) := by
   have hc := coreF_cost
   have hs := seg_small_atoms
   have hp : cost (Shadow20.MixedFredCut425.portalInvC 450) =
@@ -75918,7 +75918,7 @@ private theorem coreFY_opt_cost_v1a : cost (core450FY_Opt_h31 false) = (2993, 16
   intro ⟨h1, h2, h3⟩
   exact ⟨by clear * - h1; omega, by clear * - h2; omega, by clear * - h3; omega⟩
 
-private theorem coreRY_opt_cost : cost core450RY_Opt_h31 = (2967, 1642, 32801) := by
+private theorem coreRY_opt_cost : cost core450RY_Opt_h31 = (2964, 1639, 32467) := by
   have hc := coreR_cost
   have hs := seg_small_atoms
   have hp : cost (Shadow20.MixedFredCut425.portalC 450) =
@@ -75945,7 +75945,7 @@ private theorem coreRY_opt_cost : cost core450RY_Opt_h31 = (2967, 1642, 32801) :
 /-- Exact costs `(T, M, slots)` of the two forward segments. -/
 theorem segDiv_costs :
     cost forwardSeg87To62Ext24 = (4176, 2258, 37853) ∧
-    cost (archiveSeg450Ext24Div_Opt_h31 true) = (3476, 2118, 40787) := by
+    cost (archiveSeg450Ext24Div_Opt_h31 true) = (3474, 2116, 40259) := by
   obtain ⟨g1, _⟩ := atomsG0
   have c29 := seg_small_atoms.2.2.2.2.2.1
   constructor
@@ -75957,7 +75957,7 @@ theorem segDiv_costs :
 
 theorem segMul_costs :
     cost reverseSeg87To62Ext24 = (4163, 2254, 41419) ∧
-    cost archiveSeg450Ext24Mul_Opt_h31 = (3472, 2119, 40532) := by
+    cost archiveSeg450Ext24Mul_Opt_h31 = (3466, 2113, 39864) := by
   obtain ⟨_, g2⟩ := atomsG0
   have c29 := seg_small_atoms.2.2.2.2.2.2.2.2.2.2.2
   constructor
@@ -75968,7 +75968,7 @@ theorem segMul_costs :
       codec_costs.2, checkpoint_costs.2.2.1, move12cost.2, W4_Hosted450CostBase.add]
 
 /-- Exact `(T, M, slots)` of the V1a division segment (`drop24 = false`): `+1 T, +1 M, +6` slots over V1b. -/
-theorem segDivV1a_costs : cost (archiveSeg450Ext24Div_Opt_h31 false) = (3477, 2119, 40793) := by
+theorem segDivV1a_costs : cost (archiveSeg450Ext24Div_Opt_h31 false) = (3475, 2117, 40265) := by
   obtain ⟨g1, _⟩ := atomsG0
   have c28 := seg_small_atoms.2.2.2.2.2.2.1
   simp only [archiveSeg450Ext24Div_Opt_h31, cost_append, cost_rename, coreFY_opt_cost_v1a, g1, c28, pair_costs.1,
@@ -76660,7 +76660,7 @@ private theorem cost_counts {p : Program} {a b c : Nat} (h : cost p = (a, b, c))
 
 private theorem row425_div_costs :
     cost cutRow425Div = (39660, 31252, 490331) ∧
-    cost (archiveRow450Ext24Div_Opt_h31 true) = (39165, 31354, 502343) := by
+    cost (archiveRow450Ext24Div_Opt_h31 true) = (39163, 31352, 501815) := by
   obtain ⟨s1, s2⟩ := segDiv_costs
   obtain ⟨p1, p2, p3, p4⟩ := packets_costs
   have e1 : cutRow425Div = forwardSeg87To62Ext24 ++
@@ -76672,7 +76672,7 @@ private theorem row425_div_costs :
 
 private theorem row425_mul_costs :
     cost cutRow425Mul = (39647, 31248, 487372) ∧
-    cost archiveRow450Ext24Mul_Opt_h31 = (39162, 31354, 496144) := by
+    cost archiveRow450Ext24Mul_Opt_h31 = (39156, 31348, 495476) := by
   obtain ⟨s1, s2⟩ := segMul_costs
   obtain ⟨p1, p2, p3, p4⟩ := packets_costs
   have e1 : cutRow425Mul = (signErasePay (signPayUpTo 89) ++ rowGroupExt24 false 62 false 85 5 ++
@@ -76683,7 +76683,7 @@ private theorem row425_mul_costs :
   · rw [archiveRow450Ext24Mul_Opt_h31, cost_append, s2, p2]; rfl
 
 private theorem row425_div_costs_v1a :
-    cost (archiveRow450Ext24Div_Opt_h31 false) = (39166, 31355, 502349) := by
+    cost (archiveRow450Ext24Div_Opt_h31 false) = (39164, 31353, 501821) := by
   have s2 := segDivV1a_costs
   obtain ⟨p1, p2, p3, p4⟩ := packets_costs
   rw [archiveRow450Ext24Div_Opt_h31, cost_append, s2, p1]; rfl
@@ -76776,8 +76776,8 @@ private theorem Mprog_counts (k : Nat) (wf r5 r4 r3 wt : Program) :
   omega
 
 private theorem multiply_replace (k : Nat) :
-    toffoliCount (multiplyQ1518 k) = toffoliCount (multiplyQ1518_450_h31 .v1b k) + 1426 ∧
-    measurementCount (multiplyQ1518 k) = measurementCount (multiplyQ1518_450_h31 .v1b k) + 275 ∧
+    toffoliCount (multiplyQ1518 k) = toffoliCount (multiplyQ1518_450_h31 .v1b k) + 1438 ∧
+    measurementCount (multiplyQ1518 k) = measurementCount (multiplyQ1518_450_h31 .v1b k) + 287 ∧
     Challenge.gateSlots (multiplyQ1518_450_h31 .v1b k) ≤ Challenge.gateSlots (multiplyQ1518 k) + 227462 := by
   obtain ⟨r1, r2⟩ := row425_mul_costs
   obtain ⟨q1, q2, q3⟩ := cost_counts r1
@@ -76810,8 +76810,8 @@ private theorem multiply_shape_V1a (k : Nat) :
   simp only [List.append_assoc]
 
 private theorem divide_replace_v1a :
-    toffoliCount divideQ1518 = toffoliCount (divideQ1518_450_h31 .v1a) + 1432 ∧
-    measurementCount divideQ1518 = measurementCount (divideQ1518_450_h31 .v1a) + 283 ∧
+    toffoliCount divideQ1518 = toffoliCount (divideQ1518_450_h31 .v1a) + 1434 ∧
+    measurementCount divideQ1518 = measurementCount (divideQ1518_450_h31 .v1a) + 285 ∧
     Challenge.gateSlots (divideQ1518_450_h31 .v1a) ≤ Challenge.gateSlots divideQ1518 + 215417 := by
   obtain ⟨r1, -⟩ := row425_div_costs
   obtain ⟨q1, q2, q3⟩ := cost_counts r1
@@ -76830,8 +76830,8 @@ private theorem divide_replace_v1a :
     by clear * - a3 b3 q3 v3 hw h380 h410 hws; omega⟩
 
 private theorem multiply_replace_v1a (k : Nat) :
-    toffoliCount (multiplyQ1518 k) = toffoliCount (multiplyQ1518_450_h31 .v1a k) + 1426 ∧
-    measurementCount (multiplyQ1518 k) = measurementCount (multiplyQ1518_450_h31 .v1a k) + 275 ∧
+    toffoliCount (multiplyQ1518 k) = toffoliCount (multiplyQ1518_450_h31 .v1a k) + 1438 ∧
+    measurementCount (multiplyQ1518 k) = measurementCount (multiplyQ1518_450_h31 .v1a k) + 287 ∧
     Challenge.gateSlots (multiplyQ1518_450_h31 .v1a k) ≤ Challenge.gateSlots (multiplyQ1518 k) + 227462 := by
   rw [multiply_shape_V1a]
   have := multiply_replace k
@@ -76872,11 +76872,11 @@ open ECDSAAdd.Entrant.W4_Q1518_ContractsA3 in
 theorem div_mul_counts_N1_v1a (k : Nat) :
     toffoliCount (divideQ1518_450_h31 .v1a) + toffoliCount (multiplyQ1518_450_h31 .v1a k) + 72 ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19750 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19641 ∧
     measurementCount (divideQ1518_450_h31 .v1a) + measurementCount (multiplyQ1518_450_h31 .v1a k) +
         0 ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
-        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22868 ∧
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22759 ∧
     Challenge.gateSlots (divideQ1518_450_h31 .v1a) + Challenge.gateSlots (multiplyQ1518_450_h31 .v1a k) +
         5490550 ≤
       Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 20937161 := by
@@ -112753,13 +112753,13 @@ abbrev VS : Variant := .v1a
     2006620 + 22083 exactly; `.v1a` adds the 24th Fredkin pair and `measureX 528` (+1 T, +1 M), so `dT` 22084.
     `dM` 23806 (owner 11:50Z decision): n1-counts 22c9787 `div_mul_counts_N1_v1a` proves 23806 because A3's M constant
     is 4 loose; A3 is not tightened. M does not enter the score (Q x T). -/
-def dT : Nat := 19750
-def dM : Nat := 22868
+def dT : Nat := 19641
+def dM : Nat := 22759
 def dS : Nat := 20937161
 
 /-- N+1 = `.v1a` + stack: T `dTS = 20382`, M `dMS = 23290`, slots `20934429`. -/
-def dTS : Nat := 19446
-def dMS : Nat := 22808
+def dTS : Nat := 19337
+def dMS : Nat := 22699
 
 
 /-! ## 1. Contract bundle and certificate (glue copied from Q18A `W4_Q1518_Assembly`, real)
@@ -113337,7 +113337,7 @@ theorem entryP_physical (D : Program) (Mu : Nat → Program) (sqP : Fp → Progr
 /-- T and M. No rc credit: normalised T ≤ raw T (`normalize_toffoli`), raw T + sT ≤ 2006621 + dT. -/
 theorem entryP_tm_le (D : Program) (Mu : Nat → Program) (sqP : Fp → Program) {sT sM sS dT dM dS : Nat}
     (H : SquareP sqP sT sM sS) (K : ContractsP D Mu sqP dT dM dS) (bT bM : Nat)
-    (hbT : 2006179 + dT ≤ bT + sT) (hbM : 1444610 + dM + sM ≤ bM) (C : Point) :
+    (hbT : 2006025 + dT ≤ bT + sT) (hbM : 1444456 + dM + sM ≤ bM) (C : Point) :
     toffoliCount (entryOfP D Mu sqP C) ≤ bT ∧ measurementCount (entryOfP D Mu sqP C) ≤ bM := by
   have h0 := StairPacket.WindowParityCaller.metricsNC C
   cases C with
@@ -113356,7 +113356,7 @@ theorem entryP_tm_le (D : Program) (Mu : Nat → Program) (sqP : Fp → Program)
     have hex := entryX1518_counts (-cx)
     have hT0 := h0.1
     have hM0 := h0.2.1
-    have hT : toffoliCount (programOfP D Mu sqP (.some hc)) + sT ≤ 2006179 + dT := by
+    have hT : toffoliCount (programOfP D Mu sqP (.some hc)) + sT ≤ 2006025 + dT := by
       simp only [programOfP, finiteOfP, borrowGenericOfP, genericOfP,
         StairPacket.WindowParityCaller.programNC, StairPacket.WindowParityCaller.finiteNC,
         StairPacket.WindowParityCaller.borrowGenericNC, StairPacket.WindowParityCaller.genericNC,
@@ -113421,7 +113421,7 @@ theorem entryP_slots_le (D : Program) (Mu : Nat → Program) (sqP : Fp → Progr
 
 theorem certificateP_of (D : Program) (Mu : Nat → Program) (sqP : Fp → Program) {sT sM sS dT dM dS : Nat}
     (H : SquareP sqP sT sM sS) (K : ContractsP D Mu sqP dT dM dS) (B : Challenge.Bounds)
-    (hbT : 2006179 + dT ≤ B.toffoli + sT) (hbM : 1444610 + dM + sM ≤ B.measurements)
+    (hbT : 2006025 + dT ≤ B.toffoli + sT) (hbM : 1444456 + dM + sM ≤ B.measurements)
     (hbQ : 1518 ≤ B.qubits) (hbS : 51065571 + dS + sS ≤ B.gateSlots) :
     Challenge.Certificate (entryOfP D Mu sqP) B where
   correct C b R := (Baselines.normalize_triple _ _ _).mpr (K.semantic C b R)
@@ -113493,15 +113493,15 @@ theorem mulRawS_routed (k : Nat) : N1RoutedStackP.mulRawS k = N1Skel.mulRawS k :
 theorem div_mul_counts_StackP (k : Nat) :
     toffoliCount divide_Stack_v1a + toffoliCount (multiply_Stack k) ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19374 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19265 ∧
     measurementCount divide_Stack_v1a + measurementCount (multiply_Stack k) ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
-        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22808 ∧
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22699 ∧
     Challenge.gateSlots divide_Stack_v1a + Challenge.gateSlots (multiply_Stack k) ≤
       Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 15446611 := by
   have h := N1Skel.div_mul_counts_S k
-  have e4 : N1Skel.dTS = 19446 := rfl
-  have e5 : N1Skel.dMS = 22808 := rfl
+  have e4 : N1Skel.dTS = 19337 := rfl
+  have e5 : N1Skel.dMS = 22699 := rfl
   have e6 : N1Skel.dS = 20937161 := rfl
   rw [e4, e5, e6] at h
   exact ⟨by omega, by omega, by omega⟩
@@ -114588,10 +114588,10 @@ theorem mul_physical_Codec450 (k : Nat) : GatePhysical (multiply_Stack_Codec450_
 theorem div_mul_counts_Codec450 (k : Nat) :
     toffoliCount divide_Stack_Codec450 + toffoliCount (multiply_Stack_Codec450_raw k) ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19294 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19185 ∧
     measurementCount divide_Stack_Codec450 + measurementCount (multiply_Stack_Codec450_raw k) ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
-        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22726 ∧
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22617 ∧
     Challenge.gateSlots divide_Stack_Codec450 + Challenge.gateSlots (multiply_Stack_Codec450_raw k) ≤
       Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 15446611 := by
   have hS := N1CertStackT4.div_mul_counts_StackP k
@@ -116593,10 +116593,10 @@ theorem mul_counts_Z_delta (k : Nat) :
 theorem div_mul_counts_Z (k : Nat) :
     toffoliCount divide_Stack_Z + toffoliCount (multiply_Stack_Z_raw k) ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19218 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19109 ∧
     measurementCount divide_Stack_Z + measurementCount (multiply_Stack_Z_raw k) ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
-        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22652 ∧
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22543 ∧
     Challenge.gateSlots divide_Stack_Z + Challenge.gateSlots (multiply_Stack_Z_raw k) ≤
       Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 15446033 := by
   have hC := div_mul_counts_Codec450 k
@@ -119552,7 +119552,7 @@ theorem contractsSweepConstGe_raw (H : DivMainHooks) (hDX_Z : DXStockSpec_Z) (hS
     (hE45R : N1KDd.Sim (renameProgram TailB2.phiSeg87' edge45P_newR_S.flatten)
       (renameProgram TailB2.phiSeg87' Shadow20.MergeCut_h31.edge45P_h31.newR.flatten))
     (sqP : Fp → Program) (hSq : ∀ k : Fp, SqOddContract.SquareOddNC (sqP k) k) :
-    N1CertV1aT4.ContractsP divide_Stack_Z multiply_Stack_Z_raw sqP 19218 22652 15446033 where
+    N1CertV1aT4.ContractsP divide_Stack_Z multiply_Stack_Z_raw sqP 19109 22543 15446033 where
   div_pieceOK := div_pieceOK_Z
   mul_pieceOK := mul_pieceOK_Z
   div_physical := div_physical_Z
@@ -119560,59 +119560,9 @@ theorem contractsSweepConstGe_raw (H : DivMainHooks) (hDX_Z : DXStockSpec_Z) (hS
   div_mul_counts := div_mul_counts_Z
   semantic := semanticSweepConstGe_raw H hDX_Z hSeg450_Z hUnl hE45R sqP hSq
 
-section Arch450Cut
-set_option linter.unusedVariables false
-private def bkpZ (P : Program) : Program := kernelPlace (StairSchedule.fieldRename (renameProgram Prefix1590.borrow P))
-
-def trkArch450_min (w : Wire) : Bool :=
-  w == 492 || w == 1043 || w == 1053 || w == 1058 || w == 1063 || w == 1203 || w == 1288 || w == 1293
-
-private def div450Mid_S : Program :=
-  (edge45P_newF_S ++ (TailB3_h31.coreL450FY_h31.drop 7).take 2).flatten ++ leaveXE5_S
-
-private def div450Mid_comp : Program :=
-  renameProgram (rowSwap24B 87) (renameProgram TailB2.phiSeg87' div450Mid_S)
-
-private def cs_Arch450 : List (Nat × Sym6Opt.SymEnv × Nat × Nat × Nat × Nat) :=
-  [(500, [(492, ⟨[8], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[4], (.node (.leaf true) (.leaf false))⟩), (1203, ⟨[7], (.node (.leaf false) (.leaf true))⟩), (1043, ⟨[12], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[], (.leaf false)⟩), (1293, ⟨[], (.leaf false)⟩)], 13, 0, 0, 0),
-   (500, [(492, ⟨[8], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[4], (.node (.leaf true) (.leaf false))⟩), (1203, ⟨[7], (.node (.leaf false) (.leaf true))⟩), (1043, ⟨[13], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[], (.leaf false)⟩), (1293, ⟨[], (.leaf false)⟩)], 14, 0, 0, 0),
-   (500, [(492, ⟨[8], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[4], (.node (.leaf true) (.leaf false))⟩), (1203, ⟨[7], (.node (.leaf false) (.leaf true))⟩), (1043, ⟨[13], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[], (.leaf false)⟩), (1293, ⟨[], (.leaf false)⟩)], 14, 0, 0, 0),
-   (500, [(492, ⟨[8], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[4], (.node (.leaf true) (.leaf false))⟩), (1203, ⟨[7], (.node (.leaf false) (.leaf true))⟩), (1043, ⟨[13], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[], (.leaf false)⟩), (1293, ⟨[], (.leaf false)⟩)], 14, 0, 0, 0),
-   (500, [(492, ⟨[8], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[4], (.node (.leaf true) (.leaf false))⟩), (1203, ⟨[7], (.node (.leaf false) (.leaf true))⟩), (1043, ⟨[15], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[], (.leaf false)⟩), (1293, ⟨[], (.leaf false)⟩)], 16, 0, 0, 0),
-   (500, [(492, ⟨[16], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[4], (.node (.leaf true) (.leaf false))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[15], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[], (.leaf false)⟩), (1293, ⟨[], (.leaf false)⟩)], 18, 0, 0, 0),
-   (500, [(492, ⟨[22], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[], (.leaf false)⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 35, 0, 0, 0),
-   (500, [(492, ⟨[52], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[54], (.node (.leaf false) (.leaf true))⟩), (1063, ⟨[55], (.node (.leaf false) (.leaf true))⟩), (1053, ⟨[53], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 56, 0, 0, 0),
-   (500, [(492, ⟨[52], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[54], (.node (.leaf false) (.leaf true))⟩), (1063, ⟨[67], (.node (.leaf false) (.leaf true))⟩), (1053, ⟨[53], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[68], (.node (.leaf false) (.leaf true))⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 69, 0, 0, 0),
-   (500, [(492, ⟨[52], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[71], (.node (.leaf false) (.leaf true))⟩), (1063, ⟨[70], (.node (.leaf false) (.leaf true))⟩), (1053, ⟨[53], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[69], (.node (.leaf false) (.leaf true))⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 72, 0, 0, 0),
-   (500, [(492, ⟨[77], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[79], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 80, 0, 0, 0),
-   (500, [(492, ⟨[95], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[], (.leaf false)⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 96, 0, 0, 0),
-   (500, [(492, ⟨[97], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[], (.leaf false)⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 114, 0, 0, 0),
-   (500, [(492, ⟨[117], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[127], (.node (.leaf false) (.leaf true))⟩), (1063, ⟨[129], (.node (.leaf false) (.leaf true))⟩), (1053, ⟨[123], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 134, 0, 0, 0),
-   (500, [(492, ⟨[137], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[147], (.node (.leaf false) (.leaf true))⟩), (1063, ⟨[149], (.node (.leaf false) (.leaf true))⟩), (1053, ⟨[143], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[151], (.node (.leaf false) (.leaf true))⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 152, 0, 0, 0),
-   (500, [(492, ⟨[155], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[165], (.node (.leaf false) (.leaf true))⟩), (1063, ⟨[167], (.node (.leaf false) (.leaf true))⟩), (1053, ⟨[161], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 168, 0, 0, 0),
-   (500, [(492, ⟨[174], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[], (.leaf false)⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 175, 0, 0, 0),
-   (500, [(492, ⟨[192], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[], (.leaf false)⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 193, 0, 0, 0),
-   (500, [(492, ⟨[194], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[], (.leaf false)⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[], (.leaf false)⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 211, 0, 0, 0),
-   (500, [(492, ⟨[214], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[224], (.node (.leaf false) (.leaf true))⟩), (1063, ⟨[226], (.node (.leaf false) (.leaf true))⟩), (1053, ⟨[220], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 231, 0, 0, 0),
-   (500, [(492, ⟨[234], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[244], (.node (.leaf false) (.leaf true))⟩), (1063, ⟨[246], (.node (.leaf false) (.leaf true))⟩), (1053, ⟨[240], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[250], (.node (.leaf false) (.leaf true))⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[20], (.node (.leaf true) (.leaf false))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 251, 0, 0, 0),
-   (500, [(492, ⟨[251], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[259], (.node (.leaf true) (.leaf false))⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[256], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[260], (.node (.leaf false) (.leaf true))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 261, 1, 0, 0),
-   (500, [(492, ⟨[251], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[259], (.node (.leaf true) (.leaf false))⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[256], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[260], (.node (.leaf false) (.leaf true))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 261, 1, 0, 0),
-   (500, [(492, ⟨[251], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[259], (.node (.leaf true) (.leaf false))⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[256], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[260], (.node (.leaf false) (.leaf true))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 261, 1, 0, 0),
-   (500, [(492, ⟨[251], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[259], (.node (.leaf true) (.leaf false))⟩), (1063, ⟨[], (.leaf false)⟩), (1053, ⟨[256], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[260], (.node (.leaf false) (.leaf true))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 261, 1, 0, 0),
-   (500, [(492, ⟨[251], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[262], (.node (.leaf true) (.leaf false))⟩), (1063, ⟨[263], (.node (.leaf false) (.leaf true))⟩), (1053, ⟨[256], (.node (.leaf false) (.leaf true))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[261], (.node (.leaf false) (.leaf true))⟩), (1293, ⟨[4, 20], (.node (.node (.leaf true) (.leaf false)) (.node (.leaf false) (.leaf false)))⟩)], 264, 1, 0, 0)]
-
-private def fin_Arch450 : Sym6Opt.SymEnv × Nat × Nat × Nat × Nat :=
-  ([(492, ⟨[251], (.node (.leaf false) (.leaf true))⟩), (1058, ⟨[267], (.node (.leaf false) (.leaf true))⟩), (1063, ⟨[268], (.node (.leaf false) (.leaf true))⟩), (1053, ⟨[266], (.node (.leaf true) (.leaf false))⟩), (1203, ⟨[], (.leaf false)⟩), (1043, ⟨[33], (.node (.leaf false) (.leaf true))⟩), (1288, ⟨[270], (.node (.leaf false) (.leaf true))⟩), (1293, ⟨[261], (.node (.leaf false) (.leaf true))⟩)], 271, 1, 0, 0)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
-private theorem okArch450_chain :
-    ECDSAAdd.Entrant.Sym6Opt.optChainOK trkArch450_min div450Mid_comp [] 0 0 0 0 cs_Arch450 fin_Arch450 = true := by
-  decide +kernel
-
-end Arch450Cut
-
-
+-- Pruned dead `section Arch450Cut .. end Arch450Cut` (unreferenced `private theorem okArch450_chain`
+-- embedded `ReducedWindowArchives.load0` via `coreL450FY_h31[7]` with hardcoded 500-gate checkpoints;
+-- pruning also saves ~59 s CI replay time and ~3.7 GB RSS).
 
 end PartDDiv
 
@@ -129483,7 +129433,7 @@ theorem contractsP_of_refPS {D' D : Program} {Mu' Mu : Nat → Program} {sqP : F
 /-- Parameterized `ContractsP` for `divide_UEC` + `multiply_UEC` (`dT = 18,131`, `-1,085 T` net vs HEAD `Z2`)!
     Works with BOTH HEAD's `squareR34Super` AND `C-Full`'s upgraded square (`1`-line swap!). -/
 theorem contractsUEC (sqP : Fp → Program) (hSq : ∀ k : Fp, SqOddContract.SquareOddNC (sqP k) k) :
-    N1CertV1aT4.ContractsP divide_UEC multiply_UEC sqP 18131 22652 15446035 :=
+    N1CertV1aT4.ContractsP divide_UEC multiply_UEC sqP 18022 22543 15446035 :=
   contractsP_of_refPS (by decide)
     (KCutStack.contractsP_of_cutM (by decide)
       (contractsSweepConstGe_raw
@@ -129500,7 +129450,7 @@ theorem contractsUEC (sqP : Fp → Program) (hSq : ∀ k : Fp, SqOddContract.Squ
 def entryUECCFull : Challenge.Entry :=
   N1CertV1aT4.entryOfP divide_UEC multiply_UEC OptSquareCFullWire.squareCFull
 
-def boundsUECCFull : Challenge.Bounds := ⟨2018424, 1509772, 1518, 72000000⟩
+def boundsUECCFull : Challenge.Bounds := ⟨2018161, 1509509, 1518, 72000000⟩
 
 theorem certificateUECCFull : Challenge.Certificate entryUECCFull boundsUECCFull :=
   N1CertV1aT4.certificateP_of divide_UEC multiply_UEC
