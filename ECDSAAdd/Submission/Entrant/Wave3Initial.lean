@@ -7,7 +7,7 @@ import ECDSAAdd.Submission.Entrant.Stair44Stock
 import ECDSAAdd.Submission.Entrant.OddField
 import ECDSAAdd.Submission.Entrant.MainP1
 import ECDSAAdd.Submission.Entrant.Mixed20D
-import ECDSAAdd.Submission.Entrant.MainW3
+import ECDSAAdd.Submission.Entrant.MainM0
 import ECDSAAdd.Submission.Entrant.MainA
 import ECDSAAdd.Framework.WireRenamePool
 -- The h31 e4/e5 frame and its scoped options move here as a single block.
@@ -1361,7 +1361,7 @@ open private ot_native_safe
   parity_packet_sites
   placedPrefix_run
   packetUses
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainM0
 open private signHost_outside_surface signHost_outside_banks cut_packet_parity_odd from ECDSAAdd.Submission.Entrant.MainW3
 attribute [local irreducible] run measurementCount wires renameProgram toffoliCount
   WindowFieldCosts.opk WindowFieldCosts.ogroup WindowFieldCosts.oten
@@ -3975,7 +3975,7 @@ open private ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR
   bnd_exit425
   bnd_rev_exit425
   finRange10_eq
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainM0
 
 open ECDSAAdd.Entrant.StairPacket.Shadow20.MixedChain425 (chunk1_checked)
 open ECDSAAdd.Entrant.StairPacket.Shadow20.MixedChain425 (chunk2_checked)
@@ -22102,7 +22102,7 @@ open StairPacket StockArchiveBanks WindowFieldMask WindowFieldView WindowFieldJo
 open W3_Roles W3_Walk395 W3_Assembly W3_ContractsB3a
 
 open private OddStockLockstep.odd_cut_tagReady OddStockLockstep.odd_cut_signReady OddStockLockstep.sign_cut_sites_off WindowFieldView.signHost_outside_banks WindowFieldView.p0_in_tag from ECDSAAdd.Submission.Entrant.MainA ECDSAAdd.Submission.Entrant.MainW3
-open private WindowFieldView.tagData_avoids_opk from ECDSAAdd.Submission.Entrant.MainW3
+open private WindowFieldView.tagData_avoids_opk from ECDSAAdd.Submission.Entrant.MainM0
 
 set_option Elab.async false
 set_option autoImplicit false
@@ -23805,6 +23805,16 @@ Zero `sorry`, zero axioms, compiles in ~3 seconds.
 section
 set_option autoImplicit false
 
+namespace ECDSAAdd.Entrant.W3_SquareB
+
+open ECDSAAdd ECDSAAdd.Secp256k1 ECDSAAdd.Entrant ECDSAAdd.Arithmetic
+open StairSquareContract
+
+attribute [local irreducible] ECDSAAdd.wires ECDSAAdd.run ECDSAAdd.toffoliCount
+  ECDSAAdd.measurementCount Challenge.gateSlots GatePhysical W4_Q1518_SquareB.squareQ1518B
+
+
+end ECDSAAdd.Entrant.W3_SquareB
 
 end
 end
@@ -23830,7 +23840,7 @@ set_option maxRecDepth 30000
 
 -- (recut) dropped: open private (all DEAD: ECDSAAdd.Entrant.W3_ContractsA.sound_walkTrue395) from MainA
 open private ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainM0
 
 namespace ECDSAAdd.Entrant.W3_Assembly
 open ECDSAAdd Arithmetic Challenge RecordedQuantum MappedCompressed Secp256k1 BalancedField
@@ -23902,7 +23912,7 @@ open private
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.reverseLowerRel
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.revFacts_of
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainM0
 
 open Shadow20.MergeCut (reverseLowerRel revFacts_of)
 
@@ -24336,9 +24346,11 @@ theorem early84_1518_counts (d : Bool) :
 /-! ## 4. `div_mul_counts` -/
 
 theorem div_mul_T (k : Nat) :
-    toffoliCount divideQ1518 + toffoliCount (multiplyQ1518 k) + 72 ≤
+    toffoliCount divideQ1518 + toffoliCount (multiplyQ1518 k) + sqB1518Stage.deltaT ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
         toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 22494 := by
+  have hsq : sqB1518Stage.deltaT = 72 := rfl
+  rw [hsq]
   have hwF := walkFalse425Ext24_counts 79
   have hwR := walkFalse425Ext24_counts 80
   have hw380 := walk380_cut380_410_counts
@@ -24398,9 +24410,11 @@ theorem div_mul_T (k : Nat) :
   omega
 
 theorem div_mul_M (k : Nat) :
-    measurementCount divideQ1518 + measurementCount (multiplyQ1518 k) + 0 ≤
+    measurementCount divideQ1518 + measurementCount (multiplyQ1518 k) + sqB1518Stage.deltaM ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
         measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 23216 := by
+  have hsq : sqB1518Stage.deltaM = 0 := rfl
+  rw [hsq]
   have hwF := walkFalse425Ext24_counts 79
   have hwR := walkFalse425Ext24_counts 80
   have hw380 := walk380_cut380_410_counts
@@ -26035,7 +26049,7 @@ open W4_Q1518_Walk380 W4_Q1518_OuterSquare W4_Q1518_LoanDefs
 
 open private
   ECDSAAdd.Entrant.StairPacket.WindowFieldCosts.placedPrefix_run
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainM0
 open private ECDSAAdd.Entrant.W4_Q1518_LoanProofs2.seg62_bridge_chk
   from ECDSAAdd.Submission.Entrant.MainA
 open W4_Q1518_LoanProofs2 (seg62_bridge_chk)
@@ -26101,7 +26115,7 @@ open W4_Q1518_Walk380 W4_Q1518_OuterSquare W4_Q1518_LoanDefs
 
 open private
   ECDSAAdd.Entrant.StairPacket.WindowFieldCosts.placedPrefix_run
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainM0
 open private ECDSAAdd.Entrant.W4_Q1518_LoanProofs2.seg62_bridge_chk
   from ECDSAAdd.Submission.Entrant.MainA
 open W4_Q1518_LoanProofs2 (seg62_bridge_chk)
@@ -27152,7 +27166,7 @@ open StairPacket StairArchiveNativeCut StairArchiveRelease
 open W4_Bank450Hooks
 open CodecBitSliceVerify (Cols get)
 
-open private hcol_canon_enter hcol_leave_canon from ECDSAAdd.Submission.Entrant.MainW3
+open private hcol_canon_enter hcol_leave_canon from ECDSAAdd.Submission.Entrant.MainM0
 
 def storedPorts (bank : Nat) : Finset Wire := (Finset.range 16).image (port bank)
 
@@ -27184,7 +27198,7 @@ open StairPacket StairArchiveNativeCut StairArchiveRelease
 open W4_Bank450Hooks
 open CodecBitSliceVerify (Cols get)
 
-open private hcol_canon_enter hcol_leave_canon from ECDSAAdd.Submission.Entrant.MainW3
+open private hcol_canon_enter hcol_leave_canon from ECDSAAdd.Submission.Entrant.MainM0
 
 theorem enter_frame (bank : Nat) (hb : bank = 86 ∨ bank = 88) (divide : Bool) (row : Nat)
     (a r : State)
@@ -27489,7 +27503,7 @@ open StairPacket.Shadow20 StairPacket.Shadow10End_h31 StairPacket.Shadow10Math
 open W3_Roles W3_Walk395 W4_LateWalk480A W4_LateWalk480B
 
 open private ECDSAAdd.Entrant.W3_ContractsA.outside_midSpan_avoids_omit18 from ECDSAAdd.Submission.Entrant.MainA
-open private ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR from ECDSAAdd.Submission.Entrant.MainW3
+open private ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR from ECDSAAdd.Submission.Entrant.MainM0
 
 namespace Omit18Proof
 open StairPacket.Shadow20.MergeCut StairPacket.Shadow20.LeaveCut20 StairPacket.Shadow20.MixedWindow425 StairPacket.Shadow15End
@@ -27633,7 +27647,7 @@ open StairPacket.Shadow20 StairPacket.Shadow10End_h31 StairPacket.Shadow10Math
 open W3_Roles W3_Walk395 W4_LateWalk480A W4_LateWalk480B
 
 open private ECDSAAdd.Entrant.W3_ContractsA.outside_midSpan_avoids_omit18 from ECDSAAdd.Submission.Entrant.MainA
-open private ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR from ECDSAAdd.Submission.Entrant.MainW3
+open private ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR from ECDSAAdd.Submission.Entrant.MainM0
 
 namespace Omit18Proof
 open StairPacket.Shadow20.MergeCut StairPacket.Shadow20.LeaveCut20 StairPacket.Shadow20.MixedWindow425 StairPacket.Shadow15End
@@ -27779,7 +27793,7 @@ open StairPacket.Shadow20 StairPacket.Shadow10End_h31 StairPacket.Shadow10Math
 open W3_Roles W3_Walk395 W4_LateWalk480A W4_LateWalk480B
 
 open private ECDSAAdd.Entrant.W3_ContractsA.outside_midSpan_avoids_omit18 from ECDSAAdd.Submission.Entrant.MainA
-open private ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR from ECDSAAdd.Submission.Entrant.MainW3
+open private ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR from ECDSAAdd.Submission.Entrant.MainM0
 
 namespace Omit18Proof
 open StairPacket.Shadow20.MergeCut StairPacket.Shadow20.LeaveCut20 StairPacket.Shadow20.MixedWindow425 StairPacket.Shadow15End
@@ -27835,7 +27849,7 @@ open StairPacket.Shadow20 StairPacket.Shadow10End_h31 StairPacket.Shadow10Math
 open W3_Roles W3_Walk395 W4_LateWalk480A W4_LateWalk480B
 
 open private ECDSAAdd.Entrant.W3_ContractsA.outside_midSpan_avoids_omit18 from ECDSAAdd.Submission.Entrant.MainA
-open private ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR from ECDSAAdd.Submission.Entrant.MainW3
+open private ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR from ECDSAAdd.Submission.Entrant.MainM0
 
 namespace Omit18Proof
 open StairPacket.Shadow20.MergeCut StairPacket.Shadow20.LeaveCut20 StairPacket.Shadow20.MixedWindow425 StairPacket.Shadow15End
@@ -35381,7 +35395,7 @@ open StairPacket StairPacket.Shadow20 StairPacket.Shadow15End
 open StairPacket.Shadow20.MergeCut StairPacket.Shadow20.MixedWindow425
 open W3_Walk395 W3_Assembly W4_LateWalk480A W4_Shadow10Proofs
 
-open private ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR from ECDSAAdd.Submission.Entrant.MainW3
+open private ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR from ECDSAAdd.Submission.Entrant.MainM0
 def lateHead : List Program :=
   Shadow20.MergeCut_h31.reversePrefix450P_h31 ++
     [TickCut15E.unrouted15EHigh e3 1 14, archiveRestoreP15E ⟨2, by decide⟩ false, MixedWindow.unpackW false 410 400]
@@ -36470,9 +36484,9 @@ open StairConcreteAssembly W3_Roles W3_Walk395 W3_OuterSquare W3_Assembly W4_Q15
 open Baselines Stair44PointMap
 
 -- (recut) was: open private ... from MainA
-open private ECDSAAdd.Entrant.StairPacket.WindowPhysical.restDom from ECDSAAdd.Submission.Entrant.MainW3
+open private ECDSAAdd.Entrant.StairPacket.WindowPhysical.restDom from ECDSAAdd.Submission.Entrant.MainM0
 
-open private ECDSAAdd.Entrant.StairPacket.WindowSlots.arch15E_slots_le ECDSAAdd.Entrant.StairPacket.WindowSlots.packW_slots_le ECDSAAdd.Entrant.StairPacket.WindowSlots.exit450_slots_le ECDSAAdd.Entrant.StairPacket.WindowSlots.endTick450_slots_le from ECDSAAdd.Submission.Entrant.MainW3
+open private ECDSAAdd.Entrant.StairPacket.WindowSlots.arch15E_slots_le ECDSAAdd.Entrant.StairPacket.WindowSlots.packW_slots_le ECDSAAdd.Entrant.StairPacket.WindowSlots.exit450_slots_le ECDSAAdd.Entrant.StairPacket.WindowSlots.endTick450_slots_le from ECDSAAdd.Submission.Entrant.MainM0
 open private ECDSAAdd.Entrant.W3_ContractsA.leave15EC_sublist_w3 ECDSAAdd.Entrant.W3_ContractsA.unleave15EC_sublist_w3 ECDSAAdd.Entrant.W3_ContractsA.portalC_sublist_w3 ECDSAAdd.Entrant.W3_ContractsA.portalInvC_sublist_w3 from ECDSAAdd.Submission.Entrant.MainA
 
 

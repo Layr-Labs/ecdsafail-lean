@@ -15,6 +15,7 @@ import ECDSAAdd.Framework.RecordedPaths
 import ECDSAAdd.Framework.MeasuredLocality
 import ECDSAAdd.Submission.Entrant.MainP1
 import ECDSAAdd.Submission.Entrant.Mixed20D
+import ECDSAAdd.Submission.Entrant.MainM0
 import ECDSAAdd.Submission.Entrant.MainW3
 import ECDSAAdd.Arithmetic.MeasuredArithmeticPhysical
 import ECDSAAdd.Submission.Entrant.DeadCarry
@@ -18265,7 +18266,7 @@ open StairConcreteAssembly StairPacket
 open W3_Roles W3_Walk395 W3_OuterSquare
 
 open private ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainM0
 
 attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires ECDSAAdd.toffoliCount
   ECDSAAdd.measurementCount Challenge.gateSlots GatePhysical
@@ -18545,7 +18546,7 @@ open private ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR
   ECDSAAdd.Entrant.StairPacket.WindowPhysical.firstDom
   ECDSAAdd.Entrant.StairPacket.WindowPhysical.restDom
   ECDSAAdd.Entrant.StairPacket.Shadow15End.leave15E_inBox
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainM0
 
 open private ECDSAAdd.Entrant.StairPacket.Shadow20.LeaveCut20.leaveBefore20_inBox
   ECDSAAdd.Entrant.StairPacket.Shadow20.LeaveCut20.leaveAfter20_inBox
@@ -21243,7 +21244,7 @@ open StairPacket StockArchiveBanks
 open W3_Roles W3_Walk395 W3_OuterSquare W3_Assembly W3_ContractsA
 
 open private placedPrefix_run
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainM0
 -- (recut) dropped: open ECDSAAdd.Entrant.OddFullPassBridge (basePacketWith) (DEAD or above MainA)
 -- (recut) dropped: open ECDSAAdd.Entrant.OddFullPassBridge (packet_with_cut_frame) (DEAD or above MainA)
 open ECDSAAdd.Entrant.OddFullPassBridge (mem_L760_r_iff)
@@ -22684,7 +22685,7 @@ open private ot_native_safe
   parity_packet_sites
   placedPrefix_run
   packetUses
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainM0
 
 open private signHost_outside_surface signHost_outside_banks cut_packet_parity_odd from ECDSAAdd.Submission.Entrant.MainW3
 
@@ -23367,7 +23368,7 @@ open private
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.revFacts_of
   ECDSAAdd.Entrant.StairPacket.WindowPhysical.firstDom
   ECDSAAdd.Entrant.StairPacket.WindowPhysical.restDom
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainM0
 
 open private
   ECDSAAdd.Entrant.Stair44WalkSites.tick_sites
@@ -23375,7 +23376,7 @@ open private
   from ECDSAAdd.Submission.Entrant.StairSideA
 
 open private ECDSAAdd.Entrant.StairPacket.Shadow15End.leave15E_inBox
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainM0
 
 open private ECDSAAdd.Entrant.StairPacket.Shadow20.LeaveCut20.leaveBefore20_inBox
   ECDSAAdd.Entrant.StairPacket.Shadow20.LeaveCut20.leaveAfter20_inBox
@@ -23458,7 +23459,7 @@ open private
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.revFacts_of
   ECDSAAdd.Entrant.StairPacket.WindowPhysical.firstDom
   ECDSAAdd.Entrant.StairPacket.WindowPhysical.restDom
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainM0
 
 open private
   ECDSAAdd.Entrant.Stair44WalkSites.tick_sites
@@ -23466,7 +23467,7 @@ open private
   from ECDSAAdd.Submission.Entrant.StairSideA
 
 open private ECDSAAdd.Entrant.StairPacket.Shadow15End.leave15E_inBox
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainM0
 
 open private ECDSAAdd.Entrant.StairPacket.Shadow20.LeaveCut20.leaveBefore20_inBox
   ECDSAAdd.Entrant.StairPacket.Shadow20.LeaveCut20.leaveAfter20_inBox
@@ -24071,7 +24072,7 @@ open private
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.revFacts_of
   ECDSAAdd.Entrant.StairPacket.WindowPhysical.firstDom
   ECDSAAdd.Entrant.StairPacket.WindowPhysical.restDom
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainM0
 
 open private
   ECDSAAdd.Entrant.Stair44WalkSites.tick_sites
@@ -24079,7 +24080,7 @@ open private
   from ECDSAAdd.Submission.Entrant.StairSideA
 
 open private ECDSAAdd.Entrant.StairPacket.Shadow15End.leave15E_inBox
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainM0
 
 open private ECDSAAdd.Entrant.StairPacket.Shadow20.LeaveCut20.leaveBefore20_inBox
   ECDSAAdd.Entrant.StairPacket.Shadow20.LeaveCut20.leaveAfter20_inBox
@@ -24155,7 +24156,7 @@ open private
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.revFacts_of
   ECDSAAdd.Entrant.StairPacket.WindowPhysical.firstDom
   ECDSAAdd.Entrant.StairPacket.WindowPhysical.restDom
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainM0
 
 open private
   ECDSAAdd.Entrant.Stair44WalkSites.tick_sites
@@ -24163,7 +24164,7 @@ open private
   from ECDSAAdd.Submission.Entrant.StairSideA
 
 open private ECDSAAdd.Entrant.StairPacket.Shadow15End.leave15E_inBox
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainM0
 
 open private ECDSAAdd.Entrant.StairPacket.Shadow20.LeaveCut20.leaveBefore20_inBox
   ECDSAAdd.Entrant.StairPacket.Shadow20.LeaveCut20.leaveAfter20_inBox
@@ -24526,7 +24527,7 @@ open private
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.reverseLowerRel
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.revFacts_of
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainM0
 
 open Shadow20.MergeCut (reverseLowerRel revFacts_of)
 
@@ -24575,7 +24576,7 @@ open private
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.reverseLowerRel
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.revFacts_of
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainM0
 
 open Shadow20.MergeCut (reverseLowerRel revFacts_of)
 
@@ -24647,7 +24648,7 @@ open private
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.reverseLowerRel
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.revFacts_of
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainM0
 
 open Shadow20.MergeCut (reverseLowerRel revFacts_of)
 
@@ -24697,7 +24698,7 @@ open private
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.reverseLowerRel
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.revFacts_of
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainM0
 
 open Shadow20.MergeCut (reverseLowerRel revFacts_of)
 
@@ -24776,7 +24777,7 @@ open private
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.reverseLowerRel
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.revFacts_of
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainM0
 
 open Shadow20.MergeCut (reverseLowerRel revFacts_of)
 
@@ -24820,7 +24821,7 @@ open private
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.reverseLowerRel
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.revFacts_of
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainM0
 
 open Shadow20.MergeCut (reverseLowerRel revFacts_of)
 
@@ -24864,7 +24865,7 @@ open private
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.reverseLowerRel
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.revFacts_of
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainM0
 
 open Shadow20.MergeCut (reverseLowerRel revFacts_of)
 
@@ -24920,7 +24921,7 @@ open private
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.reverseLowerRel
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.revFacts_of
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainM0
 
 open Shadow20.MergeCut (reverseLowerRel revFacts_of)
 
@@ -25146,7 +25147,7 @@ open private
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.reverseLowerRel
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.revFacts_of
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainM0
 
 open Shadow20.MergeCut (reverseLowerRel revFacts_of)
 
@@ -26740,7 +26741,7 @@ open private ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR
   ECDSAAdd.Entrant.StairPacket.WindowPhysical.firstDom
   ECDSAAdd.Entrant.StairPacket.WindowPhysical.restDom
   ECDSAAdd.Entrant.StairPacket.Shadow15End.leave15E_inBox
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainM0
 
 open private ECDSAAdd.Entrant.StairPacket.Shadow20.LeaveCut20.leaveBefore20_inBox
   ECDSAAdd.Entrant.StairPacket.Shadow20.LeaveCut20.leaveAfter20_inBox
@@ -29695,7 +29696,7 @@ open W4_Q1518_Assembly W4_Q1518_ContractsA1
 
 open private
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainM0
 
 attribute [local irreducible] run measurementCount wires renameProgram toffoliCount
 
@@ -29841,7 +29842,7 @@ open W4_Q1518_Walk380 W4_Q1518_OuterSquare W4_Q1518_LoanDefs
 
 open private
   ECDSAAdd.Entrant.StairPacket.WindowFieldCosts.placedPrefix_run
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainM0
 open private
   ECDSAAdd.Entrant.OddFullPass.CompareDecoderOdd.frontFastOdd_spec
   ECDSAAdd.Entrant.OddFullPass.CompareDecoderOdd.odd_upperStages_correct
@@ -30452,7 +30453,7 @@ open StairPacket.Shadow20 StairPacket.Shadow10End StairPacket.Shadow10Math
 open W3_Roles W3_Walk395
 
 -- (recut) was: open private ... from MainA
-open private ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR from ECDSAAdd.Submission.Entrant.MainW3
+open private ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR from ECDSAAdd.Submission.Entrant.MainM0
 
 namespace Omit18Proof
 open StairPacket.Shadow20.MergeCut StairPacket.Shadow20.LeaveCut20 StairPacket.Shadow20.MixedWindow425 StairPacket.Shadow15End
@@ -31594,8 +31595,8 @@ theorem archiveE5_dom : ∀ i : Fin 157, WindowCovered.domainW (rawPorts i) = tr
 attribute [local irreducible] ReducedWindowArchives.load0 ReducedWindowArchives.load1
   ReducedWindowArchives.restore0 ReducedWindowArchives.restore1 in
 theorem archiveE5_counts (d : Bool) :
-    toffoliCount (archiveLoadE5 d) = (if d then 36 else 35) ∧
-    measurementCount (archiveLoadE5 d) = (if d then 43 else 42) ∧
+    toffoliCount (archiveLoadE5 d) = (if d then 36 else 36) ∧
+    measurementCount (archiveLoadE5 d) = (if d then 43 else 43) ∧
     toffoliCount (archiveRestoreE5 d) = (if d then 45 else 46) ∧
     measurementCount (archiveRestoreE5 d) = (if d then 38 else 39) := by
   obtain ⟨l1, l2, _, l4, l5, _⟩ := moves_counts 440 (1600 + 6)
@@ -44411,8 +44412,8 @@ private theorem blockE5R_h31_def : blockE5R_h31 false =
      unpackW false 440 430, unroutedE5 0 1, enterInvE5] := rfl
 
 theorem e4block_h31_counts :
-    ((blockE4F_h31 false).map toffoliCount).sum = 1865 ∧
-    ((blockE4F_h31 false).map measurementCount).sum = 1007 ∧
+    ((blockE4F_h31 false).map toffoliCount).sum = 1866 ∧
+    ((blockE4F_h31 false).map measurementCount).sum = 1008 ∧
     ((blockE4R_h31 false).map toffoliCount).sum = 1872 ∧
     ((blockE4R_h31 false).map measurementCount).sum = 994 := by
   have ho := e4block_counts
@@ -44436,9 +44437,9 @@ theorem e4block_h31_counts :
 
 
 theorem mixed450_h31_counts :
-    toffoliCount forward450_h31 = 129958 ∧
+    toffoliCount forward450_h31 = 129982 ∧
     toffoliCount reverse450_h31 = 129850 ∧
-    measurementCount forward450_h31 = 66874 ∧
+    measurementCount forward450_h31 = 66898 ∧
     measurementCount reverse450_h31 = 66792 := by
   have h450 := mixed450_counts
   have he4o := e4block_counts
@@ -44496,8 +44497,8 @@ theorem mixed450_h31_counts :
       ((blockE5R_h31 false).map measurementCount).sum +
       ((blockE4R_h31 false).map measurementCount).sum + (sharedR.map measurementCount).sum := by
     rw [hR_new_eq, meas_flatten, split_sum, split_sum, split_sum]; ac_rfl
-  have hB5F : ((blockE5F false).map toffoliCount).sum = 6 + 90 + toffoliCount (packW false 440 430) + 35 + 810 + 195 ∧
-      ((blockE5F false).map measurementCount).sum = 2 + 45 + measurementCount (packW false 440 430) + 42 + 405 + 128 ∧
+  have hB5F : ((blockE5F false).map toffoliCount).sum = 6 + 90 + toffoliCount (packW false 440 430) + 36 + 810 + 195 ∧
+      ((blockE5F false).map measurementCount).sum = 2 + 45 + measurementCount (packW false 440 430) + 43 + 405 + 128 ∧
       ((blockE5R false).map toffoliCount).sum = 210 + 792 + 46 + toffoliCount (unpackW false 440 430) + 89 + 6 ∧
       ((blockE5R false).map measurementCount).sum = 113 + 414 + 39 + measurementCount (unpackW false 440 430) + 45 + 3 := by
     obtain ⟨a1, a2, _, a3, a4, _, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, _, a15, a16, _⟩ := e5o
@@ -44505,8 +44506,8 @@ theorem mixed450_h31_counts :
       by rw [blockE5F_old_def]; exact hsum6 _ _ _ _ _ _ _ _ _ _ _ _ a2 a6 aro.2.1 a8 a14,
       by rw [blockE5R_old_def]; exact hsum6r _ _ _ _ _ _ _ _ _ _ _ _ a15 a11 aro.2.2.1 a9 a3,
       by rw [blockE5R_old_def]; exact hsum6r _ _ _ _ _ _ _ _ _ _ _ _ a16 a12 aro.2.2.2 a10 a4⟩
-  have hB5N : ((blockE5F_h31 false).map toffoliCount).sum = 6 + 84 + toffoliCount (packW false 440 430) + 35 + 756 + 210 ∧
-      ((blockE5F_h31 false).map measurementCount).sum = 2 + 42 + measurementCount (packW false 440 430) + 42 + 378 + 136 ∧
+  have hB5N : ((blockE5F_h31 false).map toffoliCount).sum = 6 + 84 + toffoliCount (packW false 440 430) + 36 + 756 + 210 ∧
+      ((blockE5F_h31 false).map measurementCount).sum = 2 + 42 + measurementCount (packW false 440 430) + 43 + 378 + 136 ∧
       ((blockE5R_h31 false).map toffoliCount).sum = 221 + 738 + 46 + toffoliCount (unpackW false 440 430) + 83 + 6 ∧
       ((blockE5R_h31 false).map measurementCount).sum = 125 + 387 + 39 + measurementCount (unpackW false 440 430) + 42 + 3 := by
     obtain ⟨a1, a2, _, a3, a4, _, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, _, a15, a16, _⟩ := e5n
@@ -44662,9 +44663,9 @@ theorem mixedCut450_h31_run_eq :
    funext fun m => funext fun s => rev_mixed450_h31_cut.run_eq m s⟩
 
 theorem mixedCut450_h31_counts :
-    toffoliCount forward450Cut_h31 = 129858 ∧
+    toffoliCount forward450Cut_h31 = 129882 ∧
     toffoliCount reverse450Cut_h31 = 129750 ∧
-    measurementCount forward450Cut_h31 = 66874 ∧
+    measurementCount forward450Cut_h31 = 66898 ∧
     measurementCount reverse450Cut_h31 = 66792 := by
   have hmc := mixed450_h31_counts
   have htf := fwd_mixed450_h31_cut.tc_eq
@@ -45204,7 +45205,7 @@ open ECDSAAdd.Entrant.StairPacket.Shadow15End.E4_h31 hiding e4
 open ECDSAAdd.Entrant.StairPacket.Shadow20.MixedWindow425
 open ECDSAAdd.Entrant.StairPacket.Shadow20.MixedWindow450_h31
 open ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut
-open private InteriorEdge.newR reverseLowerRel revFacts_of from ECDSAAdd.Submission.Entrant.MainW3
+open private InteriorEdge.newR reverseLowerRel revFacts_of from ECDSAAdd.Submission.Entrant.MainM0
 open ECDSAAdd.Entrant.StairPacket.Shadow10End_h31
 open ECDSAAdd.Entrant.StairPacket.ArchiveE5_h31
 
@@ -45538,9 +45539,9 @@ theorem reverse_run_eq450P_h31 : run reverse450MP_h31 = run reverse450_h31 :=
 
 /-- Exact counts (`-48 T / -24 M` forward, `-48 T / -24 M` reverse vs old `129844 / 129712 T`, `67252 / 67121 M`). -/
 theorem mixed450P_h31_counts :
-    toffoliCount forward450MP_h31 = 129584 ∧
+    toffoliCount forward450MP_h31 = 129608 ∧
     toffoliCount reverse450MP_h31 = 129475 ∧
-    measurementCount forward450MP_h31 = 66874 ∧
+    measurementCount forward450MP_h31 = 66898 ∧
     measurementCount reverse450MP_h31 = 66792 := by
   have h0 := mixedCut450_h31_counts
   have ft := fwdRel450P_h31.tc_eq; have fm := fwdRel450P_h31.mc_eq
@@ -45602,9 +45603,9 @@ private theorem walkFalse450P_h31_add (c : Cost) (tail : Nat) :
   constructor <;> omega
 
 theorem exactWalksFalse450P_h31 (tail : Nat) :
-    toffoliCount (forward450P_h31 tail) + 41100 = toffoliCount (Stair44WalkRun.forward false (435 + tail)) ∧
+    toffoliCount (forward450P_h31 tail) + 41076 = toffoliCount (Stair44WalkRun.forward false (435 + tail)) ∧
     toffoliCount (backward450P_h31 tail) + 41194 = toffoliCount (Stair44WalkRun.backward false (435 + tail)) ∧
-    measurementCount (forward450P_h31 tail) + 18656 = measurementCount (Stair44WalkRun.forward false (435 + tail)) ∧
+    measurementCount (forward450P_h31 tail) + 18632 = measurementCount (Stair44WalkRun.forward false (435 + tail)) ∧
     measurementCount (backward450P_h31 tail) + 18377 = measurementCount (Stair44WalkRun.backward false (435 + tail)) := by
   have sf := StockWindowCosts420.stock450from45 false
   have mcw := mixed450P_h31_counts
@@ -45616,7 +45617,7 @@ theorem exactWalksFalse450P_h31 (tail : Nat) :
   exact ⟨by omega, by omega, by omega, by omega⟩
 
 
-open private shared425_slots e4block_slots e5exit_slots packW_slots_le from ECDSAAdd.Submission.Entrant.MainW3
+open private shared425_slots e4block_slots e5exit_slots packW_slots_le from ECDSAAdd.Submission.Entrant.MainM0
 
 private theorem sum_map6 (a b c d e f : Program) :
     ([a, b, c, d, e, f].map gateSlots).sum =
@@ -46163,7 +46164,7 @@ open W4_Q1518_Walk380 W4_Q1518_OuterSquare W4_Q1518_LoanDefs W4_Q1518_ShadowBrid
 
 open private
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainM0
 
 def mixedFalse450Ext24F_h31 : Program :=
   (Shadow20.MergeCut.interiorPrefixF false ++
@@ -46351,7 +46352,7 @@ open ECDSAAdd ECDSAAdd.Entrant Arithmetic Challenge RecordedQuantum MappedCompre
 
 open private
   ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut.InteriorEdge.newR
-  from ECDSAAdd.Submission.Entrant.MainW3
+  from ECDSAAdd.Submission.Entrant.MainM0
 
 /-! ## 1. Total Gadget-Local List-Level Rewrite Primitives -/
 
