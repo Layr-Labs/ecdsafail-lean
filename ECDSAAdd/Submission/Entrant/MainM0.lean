@@ -5253,10 +5253,10 @@ def archiveRestoreP15E (j : Fin 4) (d : Bool) : Program :=
 attribute [local irreducible] ReducedWindowArchives.load0 ReducedWindowArchives.load1
   ReducedWindowArchives.restore0 ReducedWindowArchives.restore1 in
 theorem archive15E_counts (j : Fin 4) (d : Bool) :
-    toffoliCount (archiveLoadP15E j d) = (if d then 39 else 40) ∧
-    measurementCount (archiveLoadP15E j d) = (if d then 46 else 47) ∧
-    toffoliCount (archiveRestoreP15E j d) = (if d then 49 else 46) ∧
-    measurementCount (archiveRestoreP15E j d) = (if d then 42 else 39) := by
+    toffoliCount (archiveLoadP15E j d) = (if d then 36 else 36) ∧
+    measurementCount (archiveLoadP15E j d) = (if d then 43 else 43) ∧
+    toffoliCount (archiveRestoreP15E j d) = (if d then 45 else 46) ∧
+    measurementCount (archiveRestoreP15E j d) = (if d then 38 else 39) := by
   obtain ⟨l1, l2, _, l4, l5, _⟩ := moves_counts (start15E ⟨j.val + 1, by omega⟩) (e015E (start15E ⟨j.val + 1, by omega⟩) + 6)
   obtain ⟨m1, m2, _, m4, m5, _⟩ := moves240_counts
   have r1 : ∀ (f : Wire → Wire) (p : Program), toffoliCount (renameProgram f p) = toffoliCount p :=
@@ -6442,10 +6442,10 @@ theorem exit425_dom : ∀ i : Fin 157, WindowCovered.domainW (rawPorts i) = true
   decide +kernel
 
 theorem exit425_counts (d : Bool) :
-    toffoliCount (Shadow7.exitLoadP 425 d) = (if d then 39 else 40) ∧
-    measurementCount (Shadow7.exitLoadP 425 d) = (if d then 46 else 47) ∧
-    toffoliCount (Shadow7.exitRestoreP 425 d) = (if d then 49 else 46) ∧
-    measurementCount (Shadow7.exitRestoreP 425 d) = (if d then 42 else 39) := by
+    toffoliCount (Shadow7.exitLoadP 425 d) = (if d then 36 else 36) ∧
+    measurementCount (Shadow7.exitLoadP 425 d) = (if d then 43 else 43) ∧
+    toffoliCount (Shadow7.exitRestoreP 425 d) = (if d then 45 else 46) ∧
+    measurementCount (Shadow7.exitRestoreP 425 d) = (if d then 38 else 39) := by
   have h := Shadow7.archive_counts ⟨0, by decide⟩ 425 d
   cases d
   · exact ⟨h.2.2.2.2.2.2.1.trans PartialCosts.part9.1, h.2.2.2.2.2.2.2.1.trans PartialCosts.part9.2,
@@ -8033,21 +8033,21 @@ def reverse425 (d : Bool) : Program := (reverseL425 d).flatten
 
 def b15ETF (d : Bool) (j : Fin 5) : Nat :=
   let s := start15E j
-  (if d then 54 else 55) + 30 * (sb15E s + 16) + (adjW15E s + liveW15E s + 3 * lows15E s + 95 + barrel15ET s false)
+  (if d then 51 else 51) + 30 * (sb15E s + 16) + (adjW15E s + liveW15E s + 3 * lows15E s + 95 + barrel15ET s false)
 
 def b15ETR (d : Bool) (j : Fin 5) : Nat :=
   let s := start15E j
-  (if d then 52 else 49) + 15 * (2 * (sb15E s + 16) - 1) +
+  (if d then 48 else 49) + 15 * (2 * (sb15E s + 16) - 1) +
   (adjW15E s + liveW15E s + 2 * lows15E s + 125 + barrel15ET s true)
 
 def b15EMF (d : Bool) (j : Fin 5) : Nat :=
   let s := start15E j
-  (if d then 52 else 53) + 15 * (sb15E s + 16) +
+  (if d then 49 else 49) + 15 * (sb15E s + 16) +
   (adjW15E s + liveW15E s + lows15E s + 87 + barrel15EM s false)
 
 def b15EMR (d : Bool) (j : Fin 5) : Nat :=
   let s := start15E j
-  (if d then 61 else 58) + 15 * (sb15E s + 16) +
+  (if d then 57 else 58) + 15 * (sb15E s + 16) +
   (adjW15E s + liveW15E s + 2 * lows15E s + 57 + barrel15EM s true)
 
 theorem block15EF_counts (d : Bool) (i : Fin 4) (j : Fin 5)
@@ -8090,43 +8090,43 @@ private theorem mixed425_sum_vals (d : Bool) :
     (4 * Shadow7.wpP 45 - 2 + 6 + 30 * (Shadow7.smallBits j0 + 16) + 9 +
       (CRTBarrel.adjustWidth 45 + Shadow7.liveW 45 + 3 * Shadow7.lowsP 45 + 94 + CRTBarrel.barrelT 45 false)) +
     (prefixPairs.map (fun p => b15TF d p.2)).sum +
-    (6 + 30 * (Shadow7.smallBits j7 + 16) + 9 + (if d then 39 else 40) + 445) +
+    (6 + 30 * (Shadow7.smallBits j7 + 16) + 9 + (if d then 36 else 36) + 445) +
     ((List.finRange 10).map (b20TF d)).sum +
-    (6 + 30 * (sb15E 365 + 16) + 9 + 9 + (if d then 39 else 40) +
+    (6 + 30 * (sb15E 365 + 16) + 9 + 9 + (if d then 36 else 36) +
       (adjW15E 365 + liveW15E 365 + 3 * lows15E 365 + 95 + barrel15ET 365 false)) +
     (suffix15EPairs.map (fun p => b15ETF d p.2)).sum +
-    (0 + (5 * Shadow7.wpP 425 - 4) + (if d then 87 else 172) + 9 + (if d then 39 else 40)) =
-      (if d then 127120 else 127227) ∧
+    (0 + (5 * Shadow7.wpP 425 - 4) + (if d then 87 else 172) + 9 + (if d then 36 else 36)) =
+      (if d then 127054 else 127139) ∧
     (4 * Shadow7.wpP 45 - 7 + 2 + 15 * (Shadow7.smallBits j0 + 16) + 4 +
       (CRTBarrel.adjustWidth 45 + Shadow7.liveW 45 + Shadow7.lowsP 45 + 86 + CRTBarrel.barrelM 45 false)) +
     (prefixPairs.map (fun p => b15MF d p.2)).sum +
-    (2 + 15 * (Shadow7.smallBits j7 + 16) + 4 + (if d then 46 else 47) + 276) +
+    (2 + 15 * (Shadow7.smallBits j7 + 16) + 4 + (if d then 43 else 43) + 276) +
     ((List.finRange 10).map (b20MF d)).sum +
-    (2 + 15 * (sb15E 365 + 16) + 4 + 4 + (if d then 46 else 47) +
+    (2 + 15 * (sb15E 365 + 16) + 4 + 4 + (if d then 43 else 43) +
       (adjW15E 365 + liveW15E 365 + lows15E 365 + 87 + barrel15EM 365 false)) +
     (suffix15EPairs.map (fun p => b15EMF d p.2)).sum +
-    (0 + (3 * Shadow7.wpP 425 - 5) + (if d then 0 else 87) + 4 + (if d then 46 else 47)) =
-      (if d then 65332 else 65441) ∧
-    ((if d then 49 else 46) + 11 + (if d then 87 else 172) + (4 * Shadow7.wpP 425 - 2) + 0) +
+    (0 + (3 * Shadow7.wpP 425 - 5) + (if d then 0 else 87) + 4 + (if d then 43 else 43)) =
+      (if d then 65266 else 65353) ∧
+    ((if d then 45 else 46) + 11 + (if d then 87 else 172) + (4 * Shadow7.wpP 425 - 2) + 0) +
     (suffix15EPairs.reverse.map (fun p => b15ETR d p.2)).sum +
     ((adjW15E 365 + liveW15E 365 + 2 * lows15E 365 + 125 + barrel15ET 365 true) +
-      (15 * (2 * (sb15E 365 + 16) - 1) - 14) + (if d then 49 else 46) + 11 + 11 + 6) +
+      (15 * (2 * (sb15E 365 + 16) - 1) - 14) + (if d then 45 else 46) + 11 + 11 + 6) +
     ((List.finRange 10).reverse.map (b20TR425 d)).sum +
-    (448 + (15 * (2 * (Shadow7.smallBits j7 + 16) - 1) - 14) + (if d then 49 else 46) + 11 + 6) +
+    (448 + (15 * (2 * (Shadow7.smallBits j7 + 16) - 1) - 14) + (if d then 45 else 46) + 11 + 6) +
     (prefixPairs.reverse.map (fun p => b15TR d p.2 - 14)).sum +
     ((CRTBarrel.adjustWidth 45 + Shadow7.liveW 45 + 2 * Shadow7.lowsP 45 + 124 + CRTBarrel.barrelT 45 true) +
       (15 * (2 * (Shadow7.smallBits j0 + 16) - 1) - 14) + 11 + 6 + (5 * Shadow7.wpP 45 - 4)) =
-      (if d then 126967 else 126986) ∧
-    ((if d then 42 else 39) + 2 + (if d then 0 else 86) + (4 * Shadow7.wpP 425 - 7) + 0) +
+      (if d then 126879 else 126986) ∧
+    ((if d then 38 else 39) + 2 + (if d then 0 else 86) + (4 * Shadow7.wpP 425 - 7) + 0) +
     (suffix15EPairs.reverse.map (fun p => b15EMR d p.2)).sum +
     ((adjW15E 365 + liveW15E 365 + 2 * lows15E 365 + 57 + barrel15EM 365 true) +
-      (15 * (sb15E 365 + 16) + 14) + (if d then 42 else 39) + 2 + 2 + 3) +
+      (15 * (sb15E 365 + 16) + 14) + (if d then 38 else 39) + 2 + 2 + 3) +
     ((List.finRange 10).reverse.map (b20MR425 d)).sum +
-    (273 + (15 * (Shadow7.smallBits j7 + 16) + 14) + (if d then 42 else 39) + 2 + 3) +
+    (273 + (15 * (Shadow7.smallBits j7 + 16) + 14) + (if d then 38 else 39) + 2 + 3) +
     (prefixPairs.reverse.map (fun p => b15MR d p.2 + 14)).sum +
     ((CRTBarrel.adjustWidth 45 + Shadow7.liveW 45 + 2 * Shadow7.lowsP 45 + 56 + CRTBarrel.barrelM 45 true) +
       (15 * (Shadow7.smallBits j0 + 16) + 14) + 2 + 3 + (3 * Shadow7.wpP 45 - 5)) =
-      (if d then 65259 else 65279) := by
+      (if d then 65171 else 65279) := by
   cases d <;> decide +kernel
 
 private theorem step425_counts (d : Bool) :
@@ -8230,10 +8230,10 @@ attribute [local irreducible] toffoliCount measurementCount
   ParkEndpoint425.parkP425 ParkEndpoint425.parkInvP425 NativePack425.stepFwd425 NativePack425.stepRev425
   b20TF b20MF b20TR425 b20MR425 in
 theorem mixed425_counts (d : Bool) :
-    toffoliCount (forward425 d) = (if d then 127120 else 127227) ∧
-    toffoliCount (reverse425 d) = (if d then 126967 else 126986) ∧
-    measurementCount (forward425 d) = (if d then 65332 else 65441) ∧
-    measurementCount (reverse425 d) = (if d then 65259 else 65279) := by
+    toffoliCount (forward425 d) = (if d then 127054 else 127139) ∧
+    toffoliCount (reverse425 d) = (if d then 126879 else 126986) ∧
+    measurementCount (forward425 d) = (if d then 65266 else 65353) ∧
+    measurementCount (reverse425 d) = (if d then 65171 else 65279) := by
   have mv := mixed425_sum_vals d
   have p45 := Shadow7.portal_counts 45 (by decide)
   have p425 := Shadow7.portal_counts 425 (by decide)
@@ -9921,10 +9921,10 @@ theorem mixedCut425_run_eq (d : Bool) :
    funext fun m => funext fun s => (MixedFredCut425.rev_mixed425_cut d).run_eq m s⟩
 
 theorem mixedCut425_counts (d : Bool) :
-    toffoliCount (forward425Cut d) = (if d then 127028 else 127135) ∧
-    toffoliCount (reverse425Cut d) = (if d then 126875 else 126894) ∧
-    measurementCount (forward425Cut d) = (if d then 65332 else 65441) ∧
-    measurementCount (reverse425Cut d) = (if d then 65259 else 65279) := by
+    toffoliCount (forward425Cut d) = (if d then 126962 else 127047) ∧
+    toffoliCount (reverse425Cut d) = (if d then 126787 else 126894) ∧
+    measurementCount (forward425Cut d) = (if d then 65266 else 65353) ∧
+    measurementCount (reverse425Cut d) = (if d then 65171 else 65279) := by
   have hmc := mixed425_counts d
   have htf := (MixedFredCut425.fwd_mixed425_cut d).tc_eq
   have htr := (MixedFredCut425.rev_mixed425_cut d).tc_eq
@@ -11025,10 +11025,10 @@ theorem roundtrip (d : Bool) (row : Nat) (hr : row < 63145) (s : State) (m n : L
 
 
 theorem exit440_counts (d : Bool) :
-    toffoliCount (Shadow7.exitLoadP 440 d) = (if d then 39 else 40) ∧
-    measurementCount (Shadow7.exitLoadP 440 d) = (if d then 46 else 47) ∧
-    toffoliCount (Shadow7.exitRestoreP 440 d) = (if d then 49 else 46) ∧
-    measurementCount (Shadow7.exitRestoreP 440 d) = (if d then 42 else 39) := by
+    toffoliCount (Shadow7.exitLoadP 440 d) = (if d then 36 else 36) ∧
+    measurementCount (Shadow7.exitLoadP 440 d) = (if d then 43 else 43) ∧
+    toffoliCount (Shadow7.exitRestoreP 440 d) = (if d then 45 else 46) ∧
+    measurementCount (Shadow7.exitRestoreP 440 d) = (if d then 38 else 39) := by
   have h := Shadow7.archive_counts ⟨0, by decide⟩ 440 d
   cases d
   · exact ⟨h.2.2.2.2.2.2.1.trans PartialCosts.part9.1, h.2.2.2.2.2.2.2.1.trans PartialCosts.part9.2,
@@ -12098,8 +12098,8 @@ private theorem meas_flatten440 (ls : List Program) :
 
 
 private theorem b15EF_e4_counts :
-    ((block15EF false ⟨3, by decide⟩ e4).map toffoliCount).sum = 1880 ∧
-    ((block15EF false ⟨3, by decide⟩ e4).map measurementCount).sum = 1016 ∧
+    ((block15EF false ⟨3, by decide⟩ e4).map toffoliCount).sum = 1876 ∧
+    ((block15EF false ⟨3, by decide⟩ e4).map measurementCount).sum = 1012 ∧
     ((block15ER false ⟨3, by decide⟩ e4).map toffoliCount).sum = 1879 ∧
     ((block15ER false ⟨3, by decide⟩ e4).map measurementCount).sum = 1001 := by
   have e := enter15E_counts e4
@@ -12193,9 +12193,9 @@ attribute [local irreducible] toffoliCount measurementCount
   EndTick425.physP EndTick425.physQ EndTick440.physP EndTick440.physQ
 
 theorem mixed440_counts :
-    toffoliCount forward440 = 129037 ∧
+    toffoliCount forward440 = 128945 ∧
     toffoliCount reverse440 = 128803 ∧
-    measurementCount forward440 = 66418 ∧
+    measurementCount forward440 = 66326 ∧
     measurementCount reverse440 = 66233 := by
   -- Each window = shared prefix ++ (e4 block ++) exit, summed with generic `rfl` list lemmas; the old proof's
   -- `sum_diff_*` + `simp only [List.map_cons ..]` over the concrete lists cost ~58 s of kernel time.
@@ -12305,9 +12305,9 @@ theorem rev_mixed440_cut : Cut 23 reverseL440 reverseL440C := by
   exact rev_suffix22_cut false
 
 theorem mixedCut440_counts :
-    toffoliCount forward440Cut = 128945 ∧
+    toffoliCount forward440Cut = 128853 ∧
     toffoliCount reverse440Cut = 128711 ∧
-    measurementCount forward440Cut = 66418 ∧
+    measurementCount forward440Cut = 66326 ∧
     measurementCount reverse440Cut = 66233 := by
   have hmc := mixed440_counts
   have htf := fwd_mixed440_cut.tc_eq
@@ -13095,8 +13095,8 @@ theorem code_indom : ∀ q ∈ codePortsList, StairRestSupport.InDom q := by
 
 
 theorem counts :
-    toffoliCount loadP = 39 ∧ measurementCount loadP = 46 ∧
-    toffoliCount restoreP = 49 ∧ measurementCount restoreP = 42 ∧
+    toffoliCount loadP = 36 ∧ measurementCount loadP = 43 ∧
+    toffoliCount restoreP = 45 ∧ measurementCount restoreP = 38 ∧
     gateSlots loadP ≤ 4600 ∧ gateSlots restoreP ≤ 4100 := by
   have hmL : toffoliCount (moves loadMoves) = 0 ∧ measurementCount (moves loadMoves) = 0 ∧
       gateSlots (moves loadMoves) ≤ 100 := by rw [loadMoves_lit]; decide +kernel
@@ -16101,10 +16101,10 @@ theorem exit450_dom : ∀ i : Fin 157, WindowCovered.domainW (rawPorts i) = true
   decide +kernel
 
 theorem exit450_counts (d : Bool) :
-    toffoliCount (Shadow7.exitLoadP 450 d) = (if d then 39 else 40) ∧
-    measurementCount (Shadow7.exitLoadP 450 d) = (if d then 46 else 47) ∧
-    toffoliCount (Shadow7.exitRestoreP 450 d) = (if d then 49 else 46) ∧
-    measurementCount (Shadow7.exitRestoreP 450 d) = (if d then 42 else 39) := by
+    toffoliCount (Shadow7.exitLoadP 450 d) = (if d then 36 else 36) ∧
+    measurementCount (Shadow7.exitLoadP 450 d) = (if d then 43 else 43) ∧
+    toffoliCount (Shadow7.exitRestoreP 450 d) = (if d then 45 else 46) ∧
+    measurementCount (Shadow7.exitRestoreP 450 d) = (if d then 38 else 39) := by
   have h := Shadow7.archive_counts ⟨0, by decide⟩ 450 d
   cases d
   · exact ⟨h.2.2.2.2.2.2.1.trans PartialCosts.part9.1, h.2.2.2.2.2.2.2.1.trans PartialCosts.part9.2,
@@ -17194,10 +17194,10 @@ theorem archiveE5_dom : ∀ i : Fin 157, WindowCovered.domainW (rawPorts i) = tr
 attribute [local irreducible] ReducedWindowArchives.load0 ReducedWindowArchives.load1
   ReducedWindowArchives.restore0 ReducedWindowArchives.restore1 in
 theorem archiveE5_counts (d : Bool) :
-    toffoliCount (archiveLoadE5 d) = (if d then 39 else 40) ∧
-    measurementCount (archiveLoadE5 d) = (if d then 46 else 47) ∧
-    toffoliCount (archiveRestoreE5 d) = (if d then 49 else 46) ∧
-    measurementCount (archiveRestoreE5 d) = (if d then 42 else 39) := by
+    toffoliCount (archiveLoadE5 d) = (if d then 36 else 36) ∧
+    measurementCount (archiveLoadE5 d) = (if d then 43 else 43) ∧
+    toffoliCount (archiveRestoreE5 d) = (if d then 45 else 46) ∧
+    measurementCount (archiveRestoreE5 d) = (if d then 38 else 39) := by
   obtain ⟨l1, l2, _, l4, l5, _⟩ := moves_counts 440 (e015E 440 + 6)
   obtain ⟨m1, m2, _, m4, m5, _⟩ := moves240_counts
   have r1 : ∀ (f : Wire → Wire) (p : Program), toffoliCount (renameProgram f p) = toffoliCount p :=
@@ -21471,8 +21471,8 @@ private theorem split_sum (P A : List Program) (f : Program → Nat) :
 
 /-- e4's block (MixedWindow440's private `b15EF_e4_counts`): 1881 / 1018 forward, 1884 / 1006 reverse. -/
 theorem e4block_counts :
-    ((block15EF false ⟨3, by decide⟩ e4).map toffoliCount).sum = 1880 ∧
-    ((block15EF false ⟨3, by decide⟩ e4).map measurementCount).sum = 1016 ∧
+    ((block15EF false ⟨3, by decide⟩ e4).map toffoliCount).sum = 1876 ∧
+    ((block15EF false ⟨3, by decide⟩ e4).map measurementCount).sum = 1012 ∧
     ((block15ER false ⟨3, by decide⟩ e4).map toffoliCount).sum = 1879 ∧
     ((block15ER false ⟨3, by decide⟩ e4).map measurementCount).sum = 1001 := by
   have e := enter15E_counts e4
@@ -21508,9 +21508,9 @@ attribute [local irreducible] toffoliCount measurementCount
 /-- Exact counts (P1 leave 195 / 210 T included): uncut window = 129121 - 333 + 1151 + 279 forward,
     128979 - 318 + 1159 + 267 reverse. -/
 theorem mixed450_counts :
-    toffoliCount forward450 = 130133 ∧
+    toffoliCount forward450 = 130037 ∧
     toffoliCount reverse450 = 129906 ∧
-    measurementCount forward450 = 67020 ∧
+    measurementCount forward450 = 66924 ∧
     measurementCount reverse450 = 66817 := by
   have h425 := mixed425_counts false
   have he4 := e4block_counts
@@ -21711,9 +21711,9 @@ theorem rev_mixed450_cut : Cut 25 reverseL450 reverseL450C := by
   exact rev_suffix22_cut false
 
 theorem mixedCut450_counts :
-    toffoliCount forward450Cut = 130033 ∧
+    toffoliCount forward450Cut = 129937 ∧
     toffoliCount reverse450Cut = 129806 ∧
-    measurementCount forward450Cut = 67020 ∧
+    measurementCount forward450Cut = 66924 ∧
     measurementCount reverse450Cut = 66817 := by
   have hmc := mixed450_counts
   have htf := fwd_mixed450_cut.tc_eq
@@ -22449,8 +22449,8 @@ theorem reloc_counts :
   decide +kernel
 
 theorem counts :
-    toffoliCount loadP = 39 ∧ measurementCount loadP = 46 ∧
-    toffoliCount restoreP = 49 ∧ measurementCount restoreP = 42 ∧
+    toffoliCount loadP = 36 ∧ measurementCount loadP = 43 ∧
+    toffoliCount restoreP = 45 ∧ measurementCount restoreP = 38 ∧
     gateSlots loadP ≤ 4700 ∧ gateSlots restoreP ≤ 4200 := by
   have hmL : toffoliCount (moves loadMoves) = 0 ∧ measurementCount (moves loadMoves) = 0 ∧
       gateSlots (moves loadMoves) ≤ 100 := by decide +kernel
@@ -31898,10 +31898,10 @@ theorem reverse_run_eq (d : Bool) : run (reverse d) = run (MixedWindow425.revers
   exact h1.trans (MixedWindow425.mixedCut425_run_eq d).2
 
 theorem mixed_counts (d : Bool) :
-    toffoliCount (forward d) = (if d then 126712 else 126865) ∧
-    toffoliCount (reverse d) = (if d then 126559 else 126623) ∧
-    measurementCount (forward d) = (if d then 65332 else 65441) ∧
-    measurementCount (reverse d) = (if d then 65259 else 65279) := by
+    toffoliCount (forward d) = (if d then 126646 else 126777) ∧
+    toffoliCount (reverse d) = (if d then 126471 else 126623) ∧
+    measurementCount (forward d) = (if d then 65266 else 65353) ∧
+    measurementCount (reverse d) = (if d then 65171 else 65279) := by
   have h0 := MixedWindow425.mixedCut425_counts d
   have hf := fwdRel d
   have hr := revRel d
@@ -32131,9 +32131,9 @@ theorem revRel440 : Rel 228 reverse440M MixedWindow440.reverse440Cut :=
   (Rel.trans interiorR_rel440 reverse_rel440).cast (by decide)
 
 theorem mixed440_counts :
-    toffoliCount forward440M = 128717 ∧
+    toffoliCount forward440M = 128625 ∧
     toffoliCount reverse440M = 128483 ∧
-    measurementCount forward440M = 66418 ∧
+    measurementCount forward440M = 66326 ∧
     measurementCount reverse440M = 66233 := by
   have h0 := MixedWindow440.mixedCut440_counts
   have ft := fwdRel440.tc_eq; have fm := fwdRel440.mc_eq
@@ -32534,40 +32534,40 @@ private theorem subEq {x y a b : Nat} (n : Nat) (hx : x = a) (hy : y = b) (h : a
 private theorem subEq2 {x y z a b c : Nat} (n : Nat) (hx : x = a) (hy : y = b) (hz : z = c) (h : a + n = b + c) : x + n = y + z := by omega
 
 theorem exactWalksTrue :
-    toffoliCount (forward true 0) + 40192 = toffoliCount (Stair44WalkRun.forward true 409) + toffoliCount firstPackHead ∧
-    toffoliCount (backward true 0) + 40320 = toffoliCount firstUnpackTail + toffoliCount (Stair44WalkRun.backward true 409) ∧
-    measurementCount (forward true 0) + 18241 = measurementCount (Stair44WalkRun.forward true 409) + measurementCount firstPackHead ∧
-    measurementCount (backward true 0) + 17989 = measurementCount firstUnpackTail + measurementCount (Stair44WalkRun.backward true 409) := by
+    toffoliCount (forward true 0) + 40258 = toffoliCount (Stair44WalkRun.forward true 409) + toffoliCount firstPackHead ∧
+    toffoliCount (backward true 0) + 40408 = toffoliCount firstUnpackTail + toffoliCount (Stair44WalkRun.backward true 409) ∧
+    measurementCount (forward true 0) + 18307 = measurementCount (Stair44WalkRun.forward true 409) + measurementCount firstPackHead ∧
+    measurementCount (backward true 0) + 18077 = measurementCount firstUnpackTail + measurementCount (Stair44WalkRun.backward true 409) := by
   have sf := StockWindowCosts420.stock424from45 true
   have mcw := Shadow20.MergeCut.mixed_counts true
   have hp := firstPackHead_counts
   simp only [↓reduceIte] at mcw
   have htc : tc.measure = toffoliCount := rfl
   have hmc : mc.measure = measurementCount := rfl
-  have t := walkTrue tc 40192 40320
-    (by rw [htc]; exact subEq2 40192 mcw.1 sf.1 hp.1 rfl)
-    (by rw [htc]; exact subEq2 40320 mcw.2.1 hp.2.2.1 sf.2.2.1 rfl)
-  have mv := walkTrue mc 18241 17989
-    (by rw [hmc]; exact subEq2 18241 mcw.2.2.1 sf.2.1 hp.2.1 rfl)
-    (by rw [hmc]; exact subEq2 17989 mcw.2.2.2 hp.2.2.2 sf.2.2.2 rfl)
+  have t := walkTrue tc 40258 40408
+    (by rw [htc]; exact subEq2 40258 mcw.1 sf.1 hp.1 rfl)
+    (by rw [htc]; exact subEq2 40408 mcw.2.1 hp.2.2.1 sf.2.2.1 rfl)
+  have mv := walkTrue mc 18307 18077
+    (by rw [hmc]; exact subEq2 18307 mcw.2.2.1 sf.2.1 hp.2.1 rfl)
+    (by rw [hmc]; exact subEq2 18077 mcw.2.2.2 hp.2.2.2 sf.2.2.2 rfl)
   rw [htc] at t; rw [hmc] at mv
   exact ⟨t.1, t.2, mv.1, mv.2⟩
 
 theorem exactWalksFalse (tail : Nat) :
-    toffoliCount (forward false tail) + 40124 = toffoliCount (Stair44WalkRun.forward false (410 + tail)) ∧
+    toffoliCount (forward false tail) + 40212 = toffoliCount (Stair44WalkRun.forward false (410 + tail)) ∧
     toffoliCount (backward false tail) + 40341 = toffoliCount (Stair44WalkRun.backward false (410 + tail)) ∧
-    measurementCount (forward false tail) + 18219 = measurementCount (Stair44WalkRun.forward false (410 + tail)) ∧
+    measurementCount (forward false tail) + 18307 = measurementCount (Stair44WalkRun.forward false (410 + tail)) ∧
     measurementCount (backward false tail) + 18055 = measurementCount (Stair44WalkRun.backward false (410 + tail)) := by
   have sf := StockWindowCosts420.stock425from45 false
   have mcw := Shadow20.MergeCut.mixed_counts false
   simp only [Bool.false_eq_true, ↓reduceIte] at mcw
   have htc : tc.measure = toffoliCount := rfl
   have hmc : mc.measure = measurementCount := rfl
-  have t := walkFalse tc tail 40124 40341
-    (by rw [htc]; exact subEq 40124 mcw.1 sf.1 rfl)
+  have t := walkFalse tc tail 40212 40341
+    (by rw [htc]; exact subEq 40212 mcw.1 sf.1 rfl)
     (by rw [htc]; exact subEq 40341 mcw.2.1 sf.2.2.1 rfl)
-  have mv := walkFalse mc tail 18219 18055
-    (by rw [hmc]; exact subEq 18219 mcw.2.2.1 sf.2.1 rfl)
+  have mv := walkFalse mc tail 18307 18055
+    (by rw [hmc]; exact subEq 18307 mcw.2.2.1 sf.2.1 rfl)
     (by rw [hmc]; exact subEq 18055 mcw.2.2.2 sf.2.2.2 rfl)
   rw [htc] at t; rw [hmc] at mv
   exact ⟨t.1, t.2, mv.1, mv.2⟩
@@ -33130,9 +33130,9 @@ attribute [local irreducible] Stair44Outer.divide Stair44Outer.multiply divide m
   WindowFieldCosts.group84Sign WindowFieldCosts.group Stair44WalkRun.forward Stair44WalkRun.backward
   toffoliCount measurementCount
 
-theorem tc_div : tc.measure divide+40192+40341+691=tc.measure Stair44Outer.divide+808 := by
+theorem tc_div : tc.measure divide+40258+40341+691=tc.measure Stair44Outer.divide+808 := by
   have htc : tc.measure = toffoliCount := rfl
-  have k := kernels tc 40192 40341 626 808
+  have k := kernels tc 40258 40341 626 808
     (by rw [htc]; exact WindowWalkCosts.exactWalksTrue.1)
     (by rw [htc]; exact (WindowWalkCosts.exactWalksFalse 80).2.1)
     (field_delta_tc_div 808 fieldTcDiv)
@@ -33140,16 +33140,16 @@ theorem tc_div : tc.measure divide+40192+40341+691=tc.measure Stair44Outer.divid
     rw [htc, PackCutCounts.tc_ep, PackCutCounts.tc_dp]
   omega
 
-theorem tc_mul (k : Nat) : tc.measure (multiply k)+40124+40320+737=tc.measure (Stair44Outer.multiply k)+720 := by
+theorem tc_mul (k : Nat) : tc.measure (multiply k)+40212+40408+737=tc.measure (Stair44Outer.multiply k)+720 := by
   have htc : tc.measure = toffoliCount := rfl
-  exact kernelsM tc k 40124 40320 737 720
+  exact kernelsM tc k 40212 40408 737 720
     (by rw [htc]; exact (WindowWalkCosts.exactWalksFalse 79).1)
     (by rw [htc]; exact WindowWalkCosts.exactWalksTrue.2.1)
     (field_delta_tc_mul 720 fieldTcMul)
 
-theorem mc_div : mc.measure divide+18241+18055+1415=mc.measure Stair44Outer.divide+642 := by
+theorem mc_div : mc.measure divide+18307+18055+1415=mc.measure Stair44Outer.divide+642 := by
   have hmc : mc.measure = measurementCount := rfl
-  have k := kernels mc 18241 18055 1390 642
+  have k := kernels mc 18307 18055 1390 642
     (by rw [hmc]; exact WindowWalkCosts.exactWalksTrue.2.2.1)
     (by rw [hmc]; exact (WindowWalkCosts.exactWalksFalse 80).2.2.2)
     (field_delta_mc_div 642 fieldMcDiv)
@@ -33157,31 +33157,31 @@ theorem mc_div : mc.measure divide+18241+18055+1415=mc.measure Stair44Outer.divi
     rw [hmc]; exact PackCutCounts.mc_epdp
   omega
 
-theorem mc_mul (k : Nat) : mc.measure (multiply k)+18219+17989+1715=mc.measure (Stair44Outer.multiply k)+532 := by
+theorem mc_mul (k : Nat) : mc.measure (multiply k)+18307+18077+1715=mc.measure (Stair44Outer.multiply k)+532 := by
   have hmc : mc.measure = measurementCount := rfl
-  exact kernelsM mc k 18219 17989 1715 532
+  exact kernelsM mc k 18307 18077 1715 532
     (by rw [hmc]; exact (WindowWalkCosts.exactWalksFalse 79).2.2.1)
     (by rw [hmc]; exact WindowWalkCosts.exactWalksTrue.2.2.2)
     (field_delta_mc_mul 532 fieldMcMul)
 
 theorem deltas (C : Point) (cx cy : Fp) :
-    toffoliCount (finite C cx cy)+160877=toffoliCount (Stair44Outer.finite C cx cy) ∧
-    measurementCount (finite C cx cy)+74460=measurementCount (Stair44Outer.finite C cx cy) := by
+    toffoliCount (finite C cx cy)+161119=toffoliCount (Stair44Outer.finite C cx cy) ∧
+    measurementCount (finite C cx cy)+74702=measurementCount (Stair44Outer.finite C cx cy) := by
   have htc : tc.measure = toffoliCount := rfl
   have hmc : mc.measure = measurementCount := rfl
-  have h1 := finite_delta tc C cx cy 160877
+  have h1 := finite_delta tc C cx cy 161119
     (by rw [htc]; exact OddOuterBridge.entryYAllOdd_tc_eq layout layout_widths (-cy))
     (by rw [htc]; exact OddOuterBridge.exitYAllOdd_tc_eq layout layout_widths cy)
     (pair_delta2 tc_div (tc_mul _) rfl)
-  have h2 := finite_delta mc C cx cy 74460
+  have h2 := finite_delta mc C cx cy 74702
     (by rw [hmc]; exact OddOuterBridge.entryYAllOdd_mc_eq layout layout_widths (-cy))
     (by rw [hmc]; exact OddOuterBridge.exitYAllOdd_mc_eq layout layout_widths cy)
     (pair_delta2 mc_div (mc_mul _) rfl)
   rw [htc] at h1; rw [hmc] at h2
   exact ⟨h1, h2⟩
 
-theorem totals (C : Point) : toffoliCount (program C) ≤ 2006697 ∧
-    measurementCount (program C) ≤ 1445126 := by
+theorem totals (C : Point) : toffoliCount (program C) ≤ 2006455 ∧
+    measurementCount (program C) ≤ 1444884 := by
   have h := Stair44Resources.totals C
   cases C with
   | zero => change toffoliCount [] ≤ _ ∧ measurementCount [] ≤ _; simp [toffoliCount,measurementCount]
@@ -36630,8 +36630,8 @@ theorem programOld_eq (C : Point) : programOld C = WindowCallerCosts.program C :
       WindowCallerCosts.entryFieldHostedCut, exitFieldHosted,
       WindowCallerCosts.exitFieldHosted, setup_eq]
 
-theorem metricsOld (C : Point) : toffoliCount (programOld C) ≤ 2006697 ∧
-    measurementCount (programOld C) ≤ 1445126 ∧ gateSlots (programOld C) ≤ 67994166 := by
+theorem metricsOld (C : Point) : toffoliCount (programOld C) ≤ 2006455 ∧
+    measurementCount (programOld C) ≤ 1444884 ∧ gateSlots (programOld C) ≤ 67994166 := by
   rw [programOld_eq]
   exact ⟨(WindowCallerCosts.totals C).1, (WindowCallerCosts.totals C).2, WindowSlots.slotBound C⟩
 
@@ -39355,9 +39355,9 @@ theorem revRel450 : Rel 254 reverse450M MixedWindow450.reverse450Cut :=
 
 /-- Exact counts with merges (a), (b), (c): 130218 - 100 - 253 forward, 130087 - 100 - 254 reverse. -/
 theorem mixed450_counts :
-    toffoliCount forward450M = 129780 ∧
+    toffoliCount forward450M = 129684 ∧
     toffoliCount reverse450M = 129552 ∧
-    measurementCount forward450M = 67020 ∧
+    measurementCount forward450M = 66924 ∧
     measurementCount reverse450M = 66817 := by
   have h0 := MixedWindow450.mixedCut450_counts
   have ft := fwdRel450.tc_eq; have fm := fwdRel450.mc_eq
