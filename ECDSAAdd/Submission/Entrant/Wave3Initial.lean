@@ -45,7 +45,7 @@ open ECDSAAdd.Entrant.StairPacket.Shadow15End.EnterJ15E (enterP15E enterInvP15E)
 open ECDSAAdd.Entrant.StairPacket.Shadow15End.E4_h31 hiding e4
 open ECDSAAdd.Entrant.StairPacket.Shadow10End_h31
 open ECDSAAdd.Entrant.StairPacket.Shadow10End_h31.NativeJE5 hiding e4
-open ECDSAAdd.Entrant.StairPacket.Shadow10End_h31.LeaveCutE5 (crossE5 endpointE5R_exit450_at440)
+open ECDSAAdd.Entrant.StairPacket.Shadow10End_h31.LeaveCutE5 (crossE5 endpointE5_exit450_at440)
 open ECDSAAdd.Entrant.StairPacket.Shadow10Math (flagsE5)
 open ECDSAAdd.Entrant.StairPacket.Shadow20.MixedWindow450_h31
 open ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut_h31
@@ -59,7 +59,7 @@ set_option linter.unusedSimpArgs false
 attribute [local irreducible] run measurementCount SkywalkNat.step SkywalkTrace.trace
   Shadow7.portalP Shadow7.portalInvP Shadow7.parkP Shadow7.parkInvP
   ParkEndpoint450.parkP450 ParkEndpoint450.parkInvP450 EndTick450.physP EndTick450.physQ
-  leaveE4_h31 leaveInvE4_h31 leaveP15E leaveInvP15E leaveE5R leaveInvE5R
+  leaveE4_h31 leaveInvE4_h31 leaveP15E leaveInvP15E leaveE5 leaveInvE5
 
 open private bank86_cells_mem from ECDSAAdd.Submission.Entrant.MainA
 open private keep_leave15E keep_cells_15E flags15_eq from ECDSAAdd.Submission.Entrant.MainW3
@@ -486,7 +486,7 @@ theorem selected_receiptE5_h31 (d : Bool) (x p : Nat) (good : Bounds x p)
 
 attribute [local irreducible] nextWindowE5 nextUnwindE5 in
 private theorem stepE5_h31_checked (x : Nat) (good : Bounds x p) :
-    Checked (nextWindowE5 false ++ leaveE5R) (leaveInvE5R ++ nextUnwindE5 false)
+    Checked (nextWindowE5 false ++ leaveE5) (leaveInvE5 ++ nextUnwindE5 false)
       (fun s => ReadyE5_h31 x p s ∧ ∀ b : MixedGeo425.Bank, BankKey425 false x p b s)
       (fun s => ReadyExit450_h31 x p s ∧ (∀ b : MixedGeo425.Bank, BankKey425 false x p b s) ∧ BankKey86 x p s) := by
   intro s m ⟨⟨raw, g, sg, pg, ps, pre⟩, hs⟩
@@ -507,12 +507,12 @@ private theorem stepE5_h31_checked (x : Nat) (good : Bounds x p) :
   have prevOdd : (unsigned 425 x p).v % 2 = 1 := (actualNumbers15E MixedWindow425.e4 x p good).odd
   have prevSm : PrevSmallE5 (unsigned 425 x p) := (actualNumbers15E MixedWindow425.e4 x p good).farSmall
   have prior := atE5_h31_past x p raw s g sg pg ps pre
-  have ep := endpointE5R_exit450_at440 false x p good raw s m (m.drop (measurementCount (nextWindowE5 false)))
+  have ep := endpointE5_exit450_at440 false x p good raw s m (m.drop (measurementCount (nextWindowE5 false)))
     pre.domain g sg pre.cut inp scr (unsigned 425 x p) pg ps _ prevOdd prevSm prior
   have carried := WideReference20.stepInput10 440 15 x p (by decide) (by decide)
     good raw (run (nextWindowE5 false) m s) g sg pre.domain pre.input
   have canon := unique_input pre.input (fixed_input 440 x p (by decide) good raw pre.domain)
-  have hph : (run (nextWindowE5 false ++ leaveE5R) m s).phase = s.phase := by
+  have hph : (run (nextWindowE5 false ++ leaveE5) m s).phase = s.phase := by
     rw [run_append, run_take]
     have cph := ep.1.phase; rw [eraseSites_phase, pullState_phase'] at cph
     have hcp := pre.cut.phase; rw [eraseSites_phase, pullState_phase'] at hcp
@@ -527,13 +527,13 @@ private theorem stepE5_h31_checked (x : Nat) (good : Bounds x p) :
   · have hend : MixedGeo425.endTick b + 15 ≤ 440 := by
       have h := (bank_tick_match425 b).2.2.2.2.2; omega
     exact keep_savedKey425 (hs b) (fun q hq =>
-      keep_cells_E5R false (MixedGeo425.endTick b) (bank_tick_match425 b).2.2.2.2.1 hend q
+      keep_cells_E5 false (MixedGeo425.endTick b) (bank_tick_match425 b).2.2.2.2.1 hend q
         (bank_cells_mem425 b q hq) s m)
   · rw [run_append, run_take]
     have k86 : SavedKey (key86 x p) ArchiveE5_h31.codePorts false
-        (run leaveE5R (m.drop (measurementCount (nextWindowE5 false))) (run (nextWindowE5 false) m s)) := by
+        (run leaveE5 (m.drop (measurementCount (nextWindowE5 false))) (run (nextWindowE5 false) m s)) := by
       refine ⟨rec86.1, rec86.2.1, ArchiveWindowPreserve.keep rec86.2.2 (fun q hq => ?_)⟩
-      exact keep_leaveE5R 440 (by decide) (le_refl 440) q (bankE5_cells_mem_h31 q hq) _ _
+      exact keep_leaveE5 440 (by decide) (le_refl 440) q (bankE5_cells_mem_h31 q hq) _ _
     exact bankKey86_of_e5_h31 x p _ k86
   · intro t
     rw [run_append, run_take, run_append, run_take]
@@ -580,7 +580,7 @@ theorem strong450_h31 (x : Nat) (good : Bounds x p) (raw : State) (m : List Bool
           ((nextWindow15E MixedWindow425.e2 false ++ leaveP15E MixedWindow425.e2) ++
            ((nextWindow15E MixedWindow425.e3 false ++ leaveP15E MixedWindow425.e3) ++
             ((nextWindow15E MixedWindow425.e4 false ++ leaveE4_h31) ++
-             (nextWindowE5 false ++ leaveE5R))))))) ++
+             (nextWindowE5 false ++ leaveE5))))))) ++
        ([ParkEndpoint450.parkP450, Shadow7.portalInvP 450, EndTick450.physP, Shadow7.exitLoadP 450 false]).flatten)))) := by
     simp only [forward450_h31, forwardL450_h31, headF_h31, MixedWindow450.sharedF, blockE4F_h31, blockE5F_h31,
       MixedWindow450.exitF450, MixedWindow425.suffix15EPairs,
@@ -594,7 +594,7 @@ theorem strong450_h31 (x : Nat) (good : Bounds x p) (raw : State) (m : List Bool
   have hr : reverse450_h31 =
       ((((([Shadow7.exitRestoreP 450 false, EndTick450.physQ, Shadow7.portalP 450,
           ParkEndpoint450.parkInvP450]).flatten ++
-       (((((leaveInvE5R ++ nextUnwindE5 false) ++
+       (((((leaveInvE5 ++ nextUnwindE5 false) ++
           (leaveInvE4_h31 ++ nextUnwind15E MixedWindow425.e4 false)) ++
           (leaveInvP15E MixedWindow425.e3 ++ nextUnwind15E MixedWindow425.e3 false)) ++
          (leaveInvP15E MixedWindow425.e2 ++ nextUnwind15E MixedWindow425.e2 false)) ++
@@ -688,7 +688,7 @@ set_option linter.unusedSimpArgs false
 attribute [local irreducible] run measurementCount SkywalkNat.step SkywalkTrace.trace
   ParkEndpoint450.parkP450 ParkEndpoint450.parkInvP450
   EndTick450.physP EndTick450.physQ EndTick450.canonical
-  leaveE4_h31 leaveInvE4_h31 leaveP15E leaveInvP15E leaveE5R leaveInvE5R
+  leaveE4_h31 leaveInvE4_h31 leaveP15E leaveInvP15E leaveE5 leaveInvE5
 
 open private Ord15E gSeq440_14 gSeq440_15 gSeq440_bound_e4 gSeq440_bound_425 gSeq440_15_eq gSeq425 bankMask425_cells bankMask425_succ bankHoles425_cells bankHoles425_succ bankHoles425_22_eq groupProg425_cells groupProg425_def_425 groupProg425_singleton extend_step425 carryGen_holes packW_eq_local hist20_inj_local past_span_eq census_mixed425 ord_prefix425 ord_150To20_425 ord_chain20_425 ord_15E_next425 ord_15E_e3_to_e4 gSeq425_bounds15E gSeq425_bound_last15E ordinary15E_step holes15E_step flags15_eq_440 archives450_sig_eq pullState_basis425 from ECDSAAdd.Submission.Entrant.MainA
 open ECDSAAdd.Entrant.StairPacket.Shadow20.MixedOrd425 (cellMap_local)
@@ -929,7 +929,7 @@ private theorem ord_e5_h31_last450 (gs : List Nat) (x : Nat) (good : Bounds x p)
     (hgs : ∀ i ∈ gs, 40 + 5 * i + 5 ≤ 425)
     (initial s : State) (m : List Bool) (h : OrdE5_h31 gs x initial s) :
     OrdExit450_h31 (gs ++ [77]) x initial
-      (run (NativeJE5.nextWindowE5 false ++ leaveE5R) m s) := by
+      (run (NativeJE5.nextWindowE5 false ++ leaveE5) m s) := by
   rw [run_append, run_take]
   obtain ⟨raw, g, sg, pg, ps, pre, old, zeros⟩ := h
   have nums := LeaveCutE5.actualNumbersE5 x p good
@@ -943,7 +943,7 @@ private theorem ord_e5_h31_last450 (gs : List Nat) (x : Nat) (good : Bounds x p)
   have scr := NativeJE5.scratch_raw_cleanE5 false raw s m x p good pre.domain _ _ _ Z parity ready.2.1 cut
   have prevOdd : (unsigned 425 x p).v % 2 = 1 := (actualNumbers15E MixedWindow425.e4 x p good).odd
   have prevSm : NativeJE5.PrevSmallE5 (unsigned 425 x p) := (actualNumbers15E MixedWindow425.e4 x p good).farSmall
-  have ep := LeaveCutE5.endpointE5R_exit450_at440 false x p good raw s m
+  have ep := LeaveCutE5.endpointE5_exit450_at440 false x p good raw s m
     (m.drop (measurementCount (NativeJE5.nextWindowE5 false))) pre.domain g sg pre.cut inp scr
     (unsigned 425 x p) pg ps _ prevOdd prevSm (prevPastE5_of_atE5_h31 x raw s g sg pg ps pre)
   rw [show NativeJE5.prevLenE5 = 15 from rfl] at ep
@@ -1096,7 +1096,7 @@ def preExit440_h31 : Program :=
       (blockE4F_h31 false).flatten))))
 
 def preExit450_h31 : Program :=
-  preExit440_h31 ++ (NativeJE5.nextWindowE5 false ++ leaveE5R)
+  preExit440_h31 ++ (NativeJE5.nextWindowE5 false ++ leaveE5)
 
 attribute [local irreducible] enterP15E routed15E enterE5 routedE5 ArchiveE5_h31.archiveLoadE5
   MixedWindow.packW MixedWindow.block15F MixedWindow425.block20FRed
@@ -1104,7 +1104,7 @@ attribute [local irreducible] enterP15E routed15E enterE5 routedE5 ArchiveE5_h31
   Shadow7.archiveLoadP Shadow7.exitLoadP archiveLoadP20 archiveLoadP15E in
 private theorem forward450_h31_eq_preExit :
     forward450_h31 = preExit450_h31 ++ NativePack450.lastWindow450 false := by
-  have h2 : (blockE5F_h31 false).flatten = NativeJE5.nextWindowE5 false ++ leaveE5R := by
+  have h2 : (blockE5F_h31 false).flatten = NativeJE5.nextWindowE5 false ++ leaveE5 := by
     simp only [blockE5F_h31, NativeJE5.nextWindowE5, NativeJE5.windowE5,
       NativeJE5.bodyE5, NativeJE5.withArchiveE5, NativeJE5.packProgE5, NativeJE5.archLoadE5,
       List.flatten_cons, List.flatten_nil, List.append_nil, List.append_assoc]
@@ -23810,8 +23810,7 @@ namespace ECDSAAdd.Entrant.W3_SquareB
 open ECDSAAdd ECDSAAdd.Secp256k1 ECDSAAdd.Entrant ECDSAAdd.Arithmetic
 open StairSquareContract
 
-attribute [local irreducible] ECDSAAdd.wires ECDSAAdd.run ECDSAAdd.toffoliCount
-  ECDSAAdd.measurementCount Challenge.gateSlots GatePhysical W4_Q1518_SquareB.squareQ1518B
+
 
 
 end ECDSAAdd.Entrant.W3_SquareB
@@ -24346,11 +24345,9 @@ theorem early84_1518_counts (d : Bool) :
 /-! ## 4. `div_mul_counts` -/
 
 theorem div_mul_T (k : Nat) :
-    toffoliCount divideQ1518 + toffoliCount (multiplyQ1518 k) + sqB1518Stage.deltaT ≤
+    toffoliCount divideQ1518 + toffoliCount (multiplyQ1518 k) + 72 ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
         toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 22608 := by
-  have hsq : sqB1518Stage.deltaT = 72 := rfl
-  rw [hsq]
   have hwF := walkFalse425Ext24_counts 79
   have hwR := walkFalse425Ext24_counts 80
   have hw380 := walk380_cut380_410_counts
@@ -24410,11 +24407,9 @@ theorem div_mul_T (k : Nat) :
   omega
 
 theorem div_mul_M (k : Nat) :
-    measurementCount divideQ1518 + measurementCount (multiplyQ1518 k) + sqB1518Stage.deltaM ≤
+    measurementCount divideQ1518 + measurementCount (multiplyQ1518 k) + 0 ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
         measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 23330 := by
-  have hsq : sqB1518Stage.deltaM = 0 := rfl
-  rw [hsq]
   have hwF := walkFalse425Ext24_counts 79
   have hwR := walkFalse425Ext24_counts 80
   have hw380 := walk380_cut380_410_counts
@@ -29359,7 +29354,7 @@ theorem core450F_e5_half (x : Nat) (good : Bounds x p) (raw440 s3 : State) (m : 
     (left : ∀ q : Wire, ((441 ≤ (q : Nat) ∧ (q : Nat) ≤ 445) ∨ (1640 ≤ (q : Nat) ∧ (q : Nat) ≤ 1644)) →
       s3.basis q = (pullState (OB5.sig 439) raw440).basis q) :
     let out := run (enterE5 ++ (routedE5 0 1 ++ (ArchiveE5_h31.archiveLoadE5 true ++ (routedE5 1 9 ++
-      (leaveE5R ++ (ParkEndpoint450.parkP450 ++ Shadow7.portalInvP 450)))))) m s3
+      (leaveE5 ++ (ParkEndpoint450.parkP450 ++ Shadow7.portalInvP 450)))))) m s3
     let z440 := unsigned 440 x p
     out.phase = s3.phase ∧
     (∀ q, q ∉ ParkEndpoint450.dst → q ∉ arch86RawW →
@@ -29369,7 +29364,7 @@ theorem core450F_e5_half (x : Nat) (good : Bounds x p) (raw440 s3 : State) (m : 
     out.basis 849 = decide (Shadow.far 31 10 z440) ∧
     out.basis 850 = (decide (Shadow.far 31 10 z440) && decide (z440.v < z440.u)) ∧
     out.basis 851 = (decide (Shadow.far 31 10 z440) && LeaveCutE5.crossE5 z440) ∧
-    (∀ n, run (Shadow7.portalP 450 ++ (ParkEndpoint450.parkInvP450 ++ (leaveInvE5R ++ (unroutedE5High 1 9 ++
+    (∀ n, run (Shadow7.portalP 450 ++ (ParkEndpoint450.parkInvP450 ++ (leaveInvE5 ++ (unroutedE5High 1 9 ++
       (ArchiveE5_h31.archiveRestoreE5 true ++ (unroutedE5 0 1 ++ enterInvE5)))))) n out = s3) := by
   dsimp only
   have hx : x < 2 ^ 256 := lt_trans good.small good.cap
@@ -29399,9 +29394,9 @@ theorem core450F_e5_half (x : Nat) (good : Bounds x p) (raw440 s3 : State) (m : 
     unfold InputAt StockWindowTicket.signedAt; rw [LeaveCutE5.flagEqE5]; exact input
   have hphv : v.phase = raw440.phase := adm.2.1.trans hph3
   obtain ⟨n4, hn4⟩ : ∃ t : List Bool, t = m.drop (measurementCount (nextWindowE5G [] true)) := ⟨_, rfl⟩
-  have ep := LeaveCutE5.endpointE5R_core x p good raw440 v n4 domain G S adm.1 origIn hphv
+  have ep := LeaveCutE5.endpointE5_core x p good raw440 v n4 domain G S adm.1 origIn hphv
     adm.2.2.1 adm.2.2.2.1 adm.2.2.2.2.1 adm.2.2.2.2.2.1 adm.2.2.2.2.2.2.1
-  obtain ⟨s4, hs4⟩ : ∃ st : State, st = run leaveE5R n4 v := ⟨_, rfl⟩
+  obtain ⟨s4, hs4⟩ : ∃ st : State, st = run leaveE5 n4 v := ⟨_, rfl⟩
   dsimp only at ep
   rw [← hs4] at ep
   have carried := WideReference20.stepInput10 440 15 x p (by decide) (by decide) good raw440 v G S domain origIn
@@ -29419,20 +29414,20 @@ theorem core450F_e5_half (x : Nat) (good : Bounds x p) (raw440 s3 : State) (m : 
       have hdom_eq : (pullState (OB5.sig 449) R).basis q = (pullState (OB5.sig 449) ref).basis q :=
         hsame.2 _ (WideReference.outside_between (hbd q hq).1 (hbd q hq).2)
       exact hdom_eq.trans (hcd q hq))
-  obtain ⟨m5, hm5⟩ : ∃ t : List Bool, t = n4.drop (measurementCount leaveE5R) := ⟨_, rfl⟩
+  obtain ⟨m5, hm5⟩ : ∃ t : List Bool, t = n4.drop (measurementCount leaveE5) := ⟨_, rfl⟩
   obtain ⟨m6, hm6⟩ : ∃ t : List Bool, t = m5.drop (measurementCount ParkEndpoint450.parkP450) := ⟨_, rfl⟩
   have hrel := ParkEndpoint450.parked_release (unsigned 450 x p) small450 R s4 m5 m6 _ _ inp450 ep.1 hempty
   dsimp only at hrel
   have hprog : enterE5 ++ (routedE5 0 1 ++ (ArchiveE5_h31.archiveLoadE5 true ++ (routedE5 1 9 ++
-      (leaveE5R ++ (ParkEndpoint450.parkP450 ++ Shadow7.portalInvP 450))))) =
-      nextWindowE5G [] true ++ (leaveE5R ++ (ParkEndpoint450.parkP450 ++ Shadow7.portalInvP 450)) := by
+      (leaveE5 ++ (ParkEndpoint450.parkP450 ++ Shadow7.portalInvP 450))))) =
+      nextWindowE5G [] true ++ (leaveE5 ++ (ParkEndpoint450.parkP450 ++ Shadow7.portalInvP 450)) := by
     simp only [nextWindowE5G, windowE5G, bodyE5, archLoadE5, List.nil_append, List.append_assoc]
   have hrun : run (enterE5 ++ (routedE5 0 1 ++ (ArchiveE5_h31.archiveLoadE5 true ++ (routedE5 1 9 ++
-      (leaveE5R ++ (ParkEndpoint450.parkP450 ++ Shadow7.portalInvP 450)))))) m s3 =
+      (leaveE5 ++ (ParkEndpoint450.parkP450 ++ Shadow7.portalInvP 450)))))) m s3 =
       run (Shadow7.portalInvP 450) m6 (run ParkEndpoint450.parkP450 m5 s4) := by
     rw [hprog, run_append, run_take, ← hv, ← hn4, run_append, run_take, ← hs4, ← hm5, run_append, run_take, ← hm6]
   have hout : run (enterE5 ++ (routedE5 0 1 ++ (ArchiveE5_h31.archiveLoadE5 true ++ (routedE5 1 9 ++
-      (leaveE5R ++ (ParkEndpoint450.parkP450 ++ Shadow7.portalInvP 450)))))) m s3 =
+      (leaveE5 ++ (ParkEndpoint450.parkP450 ++ Shadow7.portalInvP 450)))))) m s3 =
       ParkEndpoint450.stash s4 (pullState (OB5.sig 449) R) := hrun.trans hrel.1
   have hend : pullState (OB5.sig 449) R = WideReference20.origin 440 prevLenE5 10 raw440 v := by
     rw [hR]; exact WideReference20.endpoint 440 prevLenE5 10 (by decide) raw440 v
@@ -29519,9 +29514,9 @@ theorem core450F_e5_half (x : Nat) (good : Bounds x p) (raw440 s3 : State) (m : 
   · exact (ParkEndpoint450.tag_address s4 _).2.1.trans ep.2.2.2.1
   · exact (ParkEndpoint450.tag_address s4 _).2.2.trans ep.2.2.2.2.1
   · intro n
-    have hrprog : Shadow7.portalP 450 ++ (ParkEndpoint450.parkInvP450 ++ (leaveInvE5R ++ (unroutedE5High 1 9 ++
+    have hrprog : Shadow7.portalP 450 ++ (ParkEndpoint450.parkInvP450 ++ (leaveInvE5 ++ (unroutedE5High 1 9 ++
         (ArchiveE5_h31.archiveRestoreE5 true ++ (unroutedE5 0 1 ++ enterInvE5))))) =
-        Shadow7.portalP 450 ++ (ParkEndpoint450.parkInvP450 ++ (leaveInvE5R ++ nextUnwindE5G [] true)) := by
+        Shadow7.portalP 450 ++ (ParkEndpoint450.parkInvP450 ++ (leaveInvE5 ++ nextUnwindE5G [] true)) := by
       simp only [nextUnwindE5G, unwindE5G, unbodyE5, archRestoreE5, List.append_nil, List.append_assoc]
     rw [hrprog, ← hrel.1, run_append, run_take, run_append, run_take, hrel.2, run_append, run_take,
       ep.2.2.2.2.2]
@@ -29652,9 +29647,9 @@ theorem core450F_base_spec (x : Nat) (good : Bounds x p) (raw425 : State) (m : L
   dsimp only
   have hsplit := TailB2_h31.core450_h31_split
   have hE5F : TailB2_h31.coreE5F_h31 = Shadow10End_h31.enterE5 ++ (Shadow10End_h31.routedE5 0 1 ++ (ArchiveE5_h31.archiveLoadE5 true ++
-      (Shadow10End_h31.routedE5 1 9 ++ (Shadow10End_h31.leaveE5R ++ (ParkEndpoint450.parkP450 ++ Shadow7.portalInvP 450))))) := by
+      (Shadow10End_h31.routedE5 1 9 ++ (Shadow10End_h31.leaveE5 ++ (ParkEndpoint450.parkP450 ++ Shadow7.portalInvP 450))))) := by
     simp only [TailB2_h31.coreE5F_h31, TailB2_h31.coreLE5F_h31, List.flatten_cons, List.flatten_nil, List.append_nil]
-  have hE5R : TailB2_h31.coreE5R_h31 = Shadow7.portalP 450 ++ (ParkEndpoint450.parkInvP450 ++ (Shadow10End_h31.leaveInvE5R ++
+  have hE5R : TailB2_h31.coreE5R_h31 = Shadow7.portalP 450 ++ (ParkEndpoint450.parkInvP450 ++ (Shadow10End_h31.leaveInvE5 ++
       (Shadow10End_h31.unroutedE5High 1 9 ++ (ArchiveE5_h31.archiveRestoreE5 true ++ (Shadow10End_h31.unroutedE5 0 1 ++
         Shadow10End_h31.enterInvE5))))) := by
     simp only [TailB2_h31.coreE5R_h31, TailB2_h31.coreLE5R_h31, List.flatten_cons, List.flatten_nil, List.append_nil]
@@ -36254,7 +36249,7 @@ theorem coreF_3 : cost (coreFPart 3) = (1456, 728, 12558) :=
 
 
 
-theorem coreF_4 : cost (coreFPart 4) = (253, 179, 3921) :=
+theorem coreF_4 : cost (coreFPart 4) = (254, 180, 3926) :=
   by rw [← count_eq_cost]; decide +kernel
 theorem coreF_5 : cost (coreFPart 5) = (2, 2, 20) :=
   by rw [← count_eq_cost]; decide +kernel
@@ -36267,19 +36262,19 @@ theorem coreF_7 : cost (coreFPart 7) = (39, 46, 3834) := by
   decide +kernel
 theorem coreF_8 : cost (coreFPart 8) = (756, 378, 6543) :=
   f5_cost
-theorem coreF_9 : cost (coreFPart 9) = (208, 136, 2822) :=
+theorem coreF_9 : cost (coreFPart 9) = (214, 137, 2818) :=
   by rw [← count_eq_cost]; decide +kernel
 theorem coreF_10 : cost (coreFPart 10) = (0, 0, 9) :=
   by rw [← count_eq_cost]; decide +kernel
 theorem coreF_11 : cost (coreFPart 11) = (114, 67, 491) :=
   by rw [← count_eq_cost]; decide +kernel
 
-theorem coreFTable : TailB3_h31.coreL450FY_h31.map cost = [(107, 141, 762), (2, 2, 27), (104, 52, 897), (1456, 728, 12558), (253, 179, 3921), (2, 2, 20), (79, 42, 717), (39, 46, 3834), (756, 378, 6543), (208, 136, 2822), (0, 0, 9), (114, 67, 491)] := by
+theorem coreFTable : TailB3_h31.coreL450FY_h31.map cost = [(107, 141, 762), (2, 2, 27), (104, 52, 897), (1456, 728, 12558), (254, 180, 3926), (2, 2, 20), (79, 42, 717), (39, 46, 3834), (756, 378, 6543), (214, 137, 2818), (0, 0, 9), (114, 67, 491)] := by
   rw [rr_map_parts, show TailB3_h31.coreL450FY_h31.length = 12 from rfl]
   change [cost (coreFPart 0), cost (coreFPart 1), cost (coreFPart 2), cost (coreFPart 3), cost (coreFPart 4), cost (coreFPart 5), cost (coreFPart 6), cost (coreFPart 7), cost (coreFPart 8), cost (coreFPart 9), cost (coreFPart 10), cost (coreFPart 11)] = _
   rw [coreF_0, coreF_1, coreF_2, coreF_3, coreF_4, coreF_5, coreF_6, coreF_7, coreF_8, coreF_9, coreF_10, coreF_11]
 
-theorem coreF_cost : cost TailB3_h31.core450FY_h31 = (3120, 1773, 32601) := by
+theorem coreF_cost : cost TailB3_h31.core450FY_h31 = (3127, 1775, 32602) := by
   rw [TailB3_h31.core450FY_h31, cost_flatten, coreFTable] <;> rfl
 
 def coreRPart (i : Nat) : Program := TailB3_h31.coreL450RY_h31[i]?.getD []
@@ -36288,7 +36283,7 @@ theorem coreR_0 : cost (coreRPart 0) = (92, 89, 513) :=
   by rw [← count_eq_cost]; decide +kernel
 theorem coreR_1 : cost (coreRPart 1) = (0, 0, 9) :=
   by rw [← count_eq_cost]; decide +kernel
-theorem coreR_2 : cost (coreRPart 2) = (219, 125, 2807) :=
+theorem coreR_2 : cost (coreRPart 2) = (226, 125, 2802) :=
   by rw [← count_eq_cost]; decide +kernel
 theorem coreR_3 : cost (coreRPart 3) = (738, 387, 7317) :=
   r5_cost
@@ -36301,7 +36296,7 @@ theorem coreR_5 : cost (coreRPart 5) = (81, 42, 802) :=
   by rw [← count_eq_cost]; decide +kernel
 theorem coreR_6 : cost (coreRPart 6) = (4, 3, 32) :=
   by rw [← count_eq_cost]; decide +kernel
-theorem coreR_7 : cost (coreRPart 7) = (271, 156, 3877) :=
+theorem coreR_7 : cost (coreRPart 7) = (272, 157, 3882) :=
   by rw [← count_eq_cost]; decide +kernel
 theorem coreR_8 : cost (coreRPart 8) = (1428, 742, 14042) :=
   r15_cost
@@ -36316,12 +36311,12 @@ theorem coreR_10 : cost (coreRPart 10) = (3, 3, 29) :=
 theorem coreR_11 : cost (coreRPart 11) = (142, 106, 727) :=
   by rw [← count_eq_cost]; decide +kernel
 
-theorem coreRTable : TailB3_h31.coreL450RY_h31.map cost = [(92, 89, 513), (0, 0, 9), (219, 125, 2807), (738, 387, 7317), (49, 42, 2466), (81, 42, 802), (4, 3, 32), (271, 156, 3877), (1428, 742, 14042), (103, 52, 996), (3, 3, 29), (142, 106, 727)] := by
+theorem coreRTable : TailB3_h31.coreL450RY_h31.map cost = [(92, 89, 513), (0, 0, 9), (226, 125, 2802), (738, 387, 7317), (49, 42, 2466), (81, 42, 802), (4, 3, 32), (272, 157, 3882), (1428, 742, 14042), (103, 52, 996), (3, 3, 29), (142, 106, 727)] := by
   rw [rr_map_parts, show TailB3_h31.coreL450RY_h31.length = 12 from rfl]
   change [cost (coreRPart 0), cost (coreRPart 1), cost (coreRPart 2), cost (coreRPart 3), cost (coreRPart 4), cost (coreRPart 5), cost (coreRPart 6), cost (coreRPart 7), cost (coreRPart 8), cost (coreRPart 9), cost (coreRPart 10), cost (coreRPart 11)] = _
   rw [coreR_0, coreR_1, coreR_2, coreR_3, coreR_4, coreR_5, coreR_6, coreR_7, coreR_8, coreR_9, coreR_10, coreR_11]
 
-theorem coreR_cost : cost TailB3_h31.core450RY_h31 = (3130, 1747, 33617) := by
+theorem coreR_cost : cost TailB3_h31.core450RY_h31 = (3138, 1748, 33617) := by
   rw [TailB3_h31.core450RY_h31, cost_flatten, coreRTable] <;> rfl
 
 end ECDSAAdd.Entrant.W4_Hosted450CoreCosts
