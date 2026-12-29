@@ -70120,8 +70120,8 @@ theorem walkFalse465F_1516_UEC_ref (tail : Nat) :
   exact RefPS.appL _ (((RefPS.appL _ hMix).appR _).rename_inj _ (Equiv.injective _))
 
 theorem walkFalse465R_1516_UEC_ref (tail : Nat) :
-    RefPS (walkFalse465R_1516_UEC tail) (walkFalse465R_1516 tail) 199 1 := by
-  have hPre : RefPS reversePrefix465_UEC.flatten reversePrefix465_S.flatten 35 1 := by
+    RefPS (walkFalse465R_1516_UEC tail) (walkFalse465R_1516 tail) 394 1413 := by
+  have hPre : RefPS reversePrefix465_UEC.flatten reversePrefix465_S.flatten 48 104 := by
     unfold reversePrefix465_UEC reversePrefix465_S exitR465_UEC exitR465 blockE6R_UEC blockE6R
     simp only [List.flatten_append, List.flatten_cons, List.flatten_nil, List.append_nil]
     have hex : RefPS
@@ -70133,7 +70133,7 @@ theorem walkFalse465R_1516_UEC_ref (tail : Nat) :
         (leaveInvE6 ++ (unroutedE6High 1 14 ++ (ArchiveE6.archiveRestoreE6 false ++ (unroutedE6 0 1 ++ enterInvE6)))) 9 1 :=
       ref_leaveInvE6.appR _
     exact ((((hex.app hbe6).app (RefPS.refl _)).app
-      (RefPS.appL _ (edge45P_newR_UEC_ref.app (RefPS.appL _ edge34P_newR_UEC_ref))))).cast (by decide : _ = 35) (by decide : _ = 1)
+      (RefPS.appL _ (edge45P_newR_UEC_ref.app (RefPS.appL _ edge34P_newR_UEC_ref))))).cast (by decide : _ = 48) (by decide : _ = 104)
   have hA : RefPS
       (reversePrefix465_UEC ++
         [Shadow15End.TickCut15E.unrouted15EHigh Shadow20.MixedWindow425.e3 1 14,
@@ -70148,19 +70148,19 @@ theorem walkFalse465R_1516_UEC_ref (tail : Nat) :
          Shadow20.MixedWindow.unpackW false 410 400] ++
         edgesPost78To425.reverse.flatMap (fun e => edgeNewR_S e ++ Shadow20.MergeCut.interiorBodyR false e.left) ++
         edgeNewR_S edge78 ++
-        [StairPacket.TickCut.Hosted.unroutedHigh ⟨7, by decide⟩ 1 14]).flatten 154 1 := by
+        [StairPacket.TickCut.Hosted.unroutedHigh ⟨7, by decide⟩ 1 14]).flatten 297 1020 := by
     simp only [List.flatten_append, UEC1517.flatten_flatMap]
     have h1 := refPS_flatMap edgesPost78To425_u.reverse
       (fun e => (edgeNewR_UEC e).flatten ++ (Shadow20.MergeCut.interiorBodyR false e.left).flatten)
       (fun e => (edgeNewR_S e).flatten ++ (Shadow20.MergeCut.interiorBodyR false e.left).flatten)
-      edgeSaveR (fun _ => 0)
+      edgeSaveR UEC1517.edgeSlotsR
       (fun e he => (interiorEdges_R_uec e (edgesPost78To425_u_sub e (List.mem_reverse.mp he))).appR _)
     have h78 := interiorEdges_R_uec edge78_u edge78_u_mem
-    exact ((((hPre.app (RefPS.refl _)).app h1).app h78).app (RefPS.refl _)).cast (by decide : _ = 154) (by decide : _ = 1)
-  have hJ : RefPS (W4_Q1516_Walk.rebindShadow7J6 (j6SpanR_UEC false)) (W4_Q1516_Walk.rebindShadow7J6 (j6SpanR_S false)) 6 0 := by
+    exact ((((hPre.app (RefPS.refl _)).app h1).app h78).app (RefPS.refl _)).cast (by decide : _ = 297) (by decide : _ = 1020)
+  have hJ : RefPS (W4_Q1516_Walk.rebindShadow7J6 (j6SpanR_UEC false)) (W4_Q1516_Walk.rebindShadow7J6 (j6SpanR_S false)) 13 54 := by
     unfold W4_Q1516_Walk.rebindShadow7J6
     exact ((j6SpanR_UEC_ref false).rename_inj _ (Equiv.injective _)).rename_inj _ (Equiv.injective _)
-  have hB : RefPS (rebindShadow7Mid24 (midSpan24RawR_exact_UEC false)) (rebindShadow7Mid24 (midSpan24RawR_exact_S false)) 33 0 :=
+  have hB : RefPS (rebindShadow7Mid24 (midSpan24RawR_exact_UEC false)) (rebindShadow7Mid24 (midSpan24RawR_exact_S false)) 71 285 :=
     refPS_rebindMany _ _ (midSpan24RawR_exact_UEC_ref false)
   have hC : RefPS
       (Shadow20.MergeCut.interiorBodyR false (.short 1) ++
@@ -70168,17 +70168,17 @@ theorem walkFalse465R_1516_UEC_ref (tail : Nat) :
         Shadow20.MergeCut.interiorSuffixR).flatten
       (Shadow20.MergeCut.interiorBodyR false (.short 1) ++
         edgesPreMid.reverse.flatMap (fun e => edgeNewR_S e ++ Shadow20.MergeCut.interiorBodyR false e.left) ++
-        Shadow20.MergeCut.interiorSuffixR).flatten 6 0 := by
+        Shadow20.MergeCut.interiorSuffixR).flatten 13 54 := by
     simp only [List.flatten_append, UEC1517.flatten_flatMap]
     have hpre := refPS_flatMap edgesPreMid.reverse
       (fun e => (edgeNewR_UEC e).flatten ++ (Shadow20.MergeCut.interiorBodyR false e.left).flatten)
       (fun e => (edgeNewR_S e).flatten ++ (Shadow20.MergeCut.interiorBodyR false e.left).flatten)
-      edgeSaveR (fun _ => 0)
+      edgeSaveR UEC1517.edgeSlotsR
       (fun e he => (interiorEdges_R_uec e (UEC1517.edgesPreMid_sub e (List.mem_reverse.mp he))).appR _)
-    exact (((RefPS.refl _).app hpre).app (RefPS.refl _)).cast (by decide : _ = 6) (by decide : _ = 0)
-  have hMix : RefPS mixedFalse465R_1516_UEC mixedFalse465R_1516 199 1 := by
+    exact (((RefPS.refl _).app hpre).app (RefPS.refl _)).cast (by decide : _ = 13) (by decide : _ = 54)
+  have hMix : RefPS mixedFalse465R_1516_UEC mixedFalse465R_1516 394 1413 := by
     unfold mixedFalse465R_1516_UEC mixedFalse465R_1516
-    exact (((hA.app hJ).app hB).app hC).cast (by decide : _ = 199) (by decide : _ = 1)
+    exact (((hA.app hJ).app hB).app hC).cast (by decide : _ = 394) (by decide : _ = 1413)
   unfold walkFalse465R_1516_UEC walkFalse465R_1516
   exact (((RefPS.appL _ hMix).appR _).rename_inj _ (Equiv.injective _)).appR _
 
@@ -70271,22 +70271,22 @@ def exitFieldHosted_M1a_1516_UEC : Program :=
         unfoldF3_380)
 
 theorem exitFieldHosted_M1a_1516_UEC_ref :
-    RefPS exitFieldHosted_M1a_1516_UEC exitFieldHosted_M1a_1516 57 1 := by
+    RefPS exitFieldHosted_M1a_1516_UEC exitFieldHosted_M1a_1516 93 276 := by
   have h450b : RefPS cutRow450Mul_1516_UEC cutRow450Mul_1516 23 1 := by
     unfold cutRow450Mul_1516_UEC cutRow450Mul_1516
     exact RefPS.appL _ ((core450To465R_UEC_ref.appR _).rename_inj _ (Equiv.injective _))
-  have h450a : RefPS W4_Q1516_UEC.archiveSeg450Ext26Mul_1516_UEC archiveSeg450Ext26Mul_1516 11 0 := by
+  have h450a : RefPS W4_Q1516_UEC.archiveSeg450Ext26Mul_1516_UEC archiveSeg450Ext26Mul_1516 24 103 := by
     unfold W4_Q1516_UEC.archiveSeg450Ext26Mul_1516_UEC archiveSeg450Ext26Mul_1516 archiveSeg450Ext24Mul_Z
-    exact ((((RefPS.refl _).app (postCore450Mul_UEC_ref.rename_inj _ (Equiv.injective _))).app (RefPS.refl _)).rename_inj _ (Equiv.injective _)).cast (by decide : _ = 11) (by decide : _ = 0)
-  have h410 : RefPS W4_Q1516_UEC.cutRow410Mul_1516_UEC cutRow410Mul_1516 8 0 := by
+    exact ((((RefPS.refl _).app (postCore450Mul_UEC_ref.rename_inj _ (Equiv.injective _))).app (RefPS.refl _)).rename_inj _ (Equiv.injective _)).cast (by decide : _ = 24) (by decide : _ = 103)
+  have h410 : RefPS W4_Q1516_UEC.cutRow410Mul_1516_UEC cutRow410Mul_1516 16 59 := by
     unfold W4_Q1516_UEC.cutRow410Mul_1516_UEC cutRow410Mul_1516
     exact RefPS.appL _ (((RefPS.appL _ core410To425R_UEC_ref).appR _).rename_inj _ (Equiv.injective _))
-  have h380 : RefPS W4_Q1516_UEC.cutRow380Mul_1516_UEC cutRow380Mul_1516 15 0 := by
+  have h380 : RefPS W4_Q1516_UEC.cutRow380Mul_1516_UEC cutRow380Mul_1516 30 113 := by
     unfold W4_Q1516_UEC.cutRow380Mul_1516_UEC cutRow380Mul_1516
     exact RefPS.appL _ ((((RefPS.appL _ core380To410R_UEC_ref).appR _).appR _).rename_inj _ (Equiv.injective _))
-  have hHead : RefPS exitHeadBefore75_M1a_1516_UEC exitHeadBefore75_M1a_1516 57 1 := by
+  have hHead : RefPS exitHeadBefore75_M1a_1516_UEC exitHeadBefore75_M1a_1516 93 276 := by
     unfold exitHeadBefore75_M1a_1516_UEC exitHeadBefore75_M1a_1516 archiveRow450Ext26Mul_1516
-    exact ((((((((RefPS.refl _).app (RefPS.refl _)).app (RefPS.refl _)).app (RefPS.refl _)).app h450b).app (RefPS.appL _ h450a)).app h410).app h380).cast (by decide : _ = 57) (by decide : _ = 1)
+    exact ((((((((RefPS.refl _).app (RefPS.refl _)).app (RefPS.refl _)).app (RefPS.refl _)).app h450b).app (RefPS.appL _ h450a)).app h410).app h380).cast (by decide : _ = 93) (by decide : _ = 276)
   unfold exitFieldHosted_M1a_1516_UEC exitFieldHosted_M1a_1516
   exact RefPS.appL _ (refPS_fieldRename (((((((((hHead.rename_inj _ (Equiv.injective _)).appR _).appR _).appR _).appR _).appR _).appR _).appR _).appR _))
 
@@ -70361,7 +70361,7 @@ def walkTrue380R_1516_UEC : Program :=
   renameProgram Stair44WalkMap.rest (mixedTrue380R_1516_UEC ++ Rolling1588.reverse true 16 29) ++
   renameProgram Stair44WalkMap.first (Rolling1588.reverse true 1 15)
 
-theorem walkTrue380R_1516_UEC_ref : RefPS walkTrue380R_1516_UEC walkTrue380R_1516 149 0 := by
+theorem walkTrue380R_1516_UEC_ref : RefPS walkTrue380R_1516_UEC walkTrue380R_1516 316 1196 := by
   have hA : RefPS
       ([Shadow7.exitRestoreP 380 true, Shadow20.MixedWindow.unpackW true 380 370,
         unparkFlags380Walk, lowOrientCutWalk380_66, ParkEndpoint380.parkInvP380,
@@ -70376,25 +70376,25 @@ theorem walkTrue380R_1516_UEC_ref : RefPS walkTrue380R_1516_UEC walkTrue380R_151
         Shadow20.MergeCut.interiorBodyR true (.end15 0) ++
         edgesPost78To380.reverse.flatMap (fun e => edgeNewR_S e ++ Shadow20.MergeCut.interiorBodyR true e.left) ++
         edgeNewR_S edge78 ++
-        [StairPacket.TickCut.Hosted.unroutedHigh ⟨7, by decide⟩ 1 14]).flatten 104 0 := by
+        [StairPacket.TickCut.Hosted.unroutedHigh ⟨7, by decide⟩ 1 14]).flatten 219 803 := by
     simp only [List.flatten_append, UEC1517.flatten_flatMap, List.flatten_cons]
     have h1 := refPS_flatMap edgesPost78To380_u.reverse
       (fun e => (edgeNewR_UEC e).flatten ++ (Shadow20.MergeCut.interiorBodyR true e.left).flatten)
       (fun e => (edgeNewR_S e).flatten ++ (Shadow20.MergeCut.interiorBodyR true e.left).flatten)
-      edgeSaveR (fun _ => 0)
+      edgeSaveR UEC1517.edgeSlotsR
       (fun e he => (interiorEdges_R_uec e (UEC1517.edgesPost78To380_u_sub e (List.mem_reverse.mp he))).appR _)
     have h78 := interiorEdges_R_uec edge78_u edge78_u_mem
     have hu0 : RefPS
         (Shadow7.exitRestoreP 380 true ++ (Shadow20.MixedWindow.unpackW true 380 370 ++
           (unparkFlags380Walk ++ (lowOrientCutWalk380_66 ++ (ParkEndpoint380.parkInvP380 ++ (unleave15EC_e0_cut7_UEC ++ []))))))
         (Shadow7.exitRestoreP 380 true ++ (Shadow20.MixedWindow.unpackW true 380 370 ++
-          (unparkFlags380Walk ++ (lowOrientCutWalk380_66 ++ (ParkEndpoint380.parkInvP380 ++ (unleave15EC_e0_cut7_S ++ [])))))) 7 0 :=
+          (unparkFlags380Walk ++ (lowOrientCutWalk380_66 ++ (ParkEndpoint380.parkInvP380 ++ (unleave15EC_e0_cut7_S ++ [])))))) 14 54 :=
       RefPS.appL _ (RefPS.appL _ (RefPS.appL _ (RefPS.appL _ (RefPS.appL _ (unleave15EC_e0_cut7_UEC_ref.appR _)))))
-    exact ((((hu0.app (RefPS.refl _)).app h1).app h78).app (RefPS.refl _)).cast (by decide : _ = 104) (by decide : _ = 0)
-  have hJ : RefPS (W4_Q1516_Walk.rebindShadow7J6 (j6SpanR_UEC true)) (W4_Q1516_Walk.rebindShadow7J6 (j6SpanR_S true)) 6 0 := by
+    exact ((((hu0.app (RefPS.refl _)).app h1).app h78).app (RefPS.refl _)).cast (by decide : _ = 219) (by decide : _ = 803)
+  have hJ : RefPS (W4_Q1516_Walk.rebindShadow7J6 (j6SpanR_UEC true)) (W4_Q1516_Walk.rebindShadow7J6 (j6SpanR_S true)) 13 54 := by
     unfold W4_Q1516_Walk.rebindShadow7J6
     exact ((j6SpanR_UEC_ref true).rename_inj _ (Equiv.injective _)).rename_inj _ (Equiv.injective _)
-  have hB : RefPS (rebindShadow7Mid24 (midSpan24RawR_exact_UEC true)) (rebindShadow7Mid24 (midSpan24RawR_exact_S true)) 33 0 :=
+  have hB : RefPS (rebindShadow7Mid24 (midSpan24RawR_exact_UEC true)) (rebindShadow7Mid24 (midSpan24RawR_exact_S true)) 71 285 :=
     refPS_rebindMany _ _ (midSpan24RawR_exact_UEC_ref true)
   have hC : RefPS
       (Shadow20.MergeCut.interiorBodyR true (.short 1) ++
@@ -70402,15 +70402,15 @@ theorem walkTrue380R_1516_UEC_ref : RefPS walkTrue380R_1516_UEC walkTrue380R_151
         Shadow20.MergeCut.interiorSuffixR).flatten
       (Shadow20.MergeCut.interiorBodyR true (.short 1) ++
         edgesPreMid.reverse.flatMap (fun e => edgeNewR_S e ++ Shadow20.MergeCut.interiorBodyR true e.left) ++
-        Shadow20.MergeCut.interiorSuffixR).flatten 6 0 := by
+        Shadow20.MergeCut.interiorSuffixR).flatten 13 54 := by
     simp only [List.flatten_append, UEC1517.flatten_flatMap]
     have hpre := refPS_flatMap edgesPreMid.reverse
       (fun e => (edgeNewR_UEC e).flatten ++ (Shadow20.MergeCut.interiorBodyR true e.left).flatten)
       (fun e => (edgeNewR_S e).flatten ++ (Shadow20.MergeCut.interiorBodyR true e.left).flatten)
-      edgeSaveR (fun _ => 0)
+      edgeSaveR UEC1517.edgeSlotsR
       (fun e he => (interiorEdges_R_uec e (UEC1517.edgesPreMid_sub e (List.mem_reverse.mp he))).appR _)
-    exact (((RefPS.refl _).app hpre).app (RefPS.refl _)).cast (by decide : _ = 6) (by decide : _ = 0)
-  have hMix : RefPS mixedTrue380R_1516_UEC mixedTrue380R_1516 149 0 := by
+    exact (((RefPS.refl _).app hpre).app (RefPS.refl _)).cast (by decide : _ = 13) (by decide : _ = 54)
+  have hMix : RefPS mixedTrue380R_1516_UEC mixedTrue380R_1516 316 1196 := by
     unfold mixedTrue380R_1516_UEC mixedTrue380R_1516
     exact (((hA.app hJ).app hB).app hC).cast (by omega) (by omega)
   unfold walkTrue380R_1516_UEC walkTrue380R_1516
@@ -70432,7 +70432,7 @@ def multiply_M1a_1516_UEC (k : Nat) : Program :=
     phasePlace walkTrue380R_1516_UEC ++
     exitX1516 k
 
-theorem divide_M1a_1516_UEC_ref : RefPS divide_M1a_1516_UEC divide_M1a_1516 559 1 := by
+theorem divide_M1a_1516_UEC_ref : RefPS divide_M1a_1516_UEC divide_M1a_1516 754 1413 := by
   have hds := divSites_M1a_1516
   unfold divRaw_M1a_1516 divHead_M1a_1516 divTail_M1a_1516 at hds
   have hHead := wires_sub_appL hds
@@ -70443,9 +70443,9 @@ theorem divide_M1a_1516_UEC_ref : RefPS divide_M1a_1516_UEC divide_M1a_1516 559 
   have h2 := refPS_kernelPlace entryFieldHosted_M1a_1516_UEC_ref (wires_sub_appR (wires_sub_appL hHead))
   have h3 := refPS_phasePlace (walkFalse465R_1516_UEC_ref 40) (wires_sub_appL hTail)
   unfold divide_M1a_1516_UEC divide_M1a_1516
-  exact (((((h1.app (RefPS.refl _)).app h2).app (RefPS.refl _)).app h3).app (RefPS.refl _)).cast (by decide : _ = 559) (by decide : _ = 1)
+  exact (((((h1.app (RefPS.refl _)).app h2).app (RefPS.refl _)).app h3).app (RefPS.refl _)).cast (by decide : _ = 754) (by decide : _ = 1413)
 
-theorem multiply_M1a_1516_UEC_ref (k : Nat) : RefPS (multiply_M1a_1516_UEC k) (multiply_M1a_1516_raw k) 567 1 := by
+theorem multiply_M1a_1516_UEC_ref (k : Nat) : RefPS (multiply_M1a_1516_UEC k) (multiply_M1a_1516_raw k) 770 1472 := by
   have hms := mulSites_M1a_1516 k
   unfold mulRaw_M1a_1516 at hms
   have h1s := wires_sub_appL (wires_sub_appL hms)
@@ -70457,7 +70457,7 @@ theorem multiply_M1a_1516_UEC_ref (k : Nat) : RefPS (multiply_M1a_1516_UEC k) (m
   have h2 := refPS_kernelPlace exitFieldHosted_M1a_1516_UEC_ref h2s
   have h3 := refPS_phasePlace walkTrue380R_1516_UEC_ref (wires_sub_appR (wires_sub_appL h3s))
   unfold multiply_M1a_1516_UEC multiply_M1a_1516_raw
-  exact (((((h1.app (RefPS.refl _)).app h2).app (RefPS.refl _)).app h3).app (RefPS.refl _)).cast (by decide : _ = 567) (by decide : _ = 1)
+  exact (((((h1.app (RefPS.refl _)).app h2).app (RefPS.refl _)).app h3).app (RefPS.refl _)).cast (by decide : _ = 770) (by decide : _ = 1472)
 
 
 /-! ## Part 4b: `M1a-Leaf` (`-185 T = -280,460 Q×T @ Q=1,516`) Pure `RefPS` Layer on `divide_M1a_1516_UEC` / `multiply_M1a_1516_UEC`! -/
@@ -70485,6 +70485,56 @@ def forwardSuffix465_1516_Leaf : List Program :=
            NativePack465.program false,
            Shadow7.exitLoadP 465 false])))
 
+-- Site 5R: `e5r` in `reversePrefix465_1516_Leaf` (`ccxOfMxX -1 + readoutSwap -1 + revSite -7 + fix2Rev -8 = -17 T, +59 S`)
+def e5r_h0 : Program := (GateMirror.inverse e5AftMidSuf).drop 114
+def e5r_h1 : Program := replaceSlice 82 83 [.CX 506 1559] e5r_h0
+def e5r_h2 : Program := readoutSwapAt 176 195 e5r_h1
+def e5r_opt_head : Program :=
+  applyRevSite e5r_h2 20 206 59 149 497 817 505 825 506 826 1556 1557 1558 1566 1567
+    [(498, 818, 1559), (499, 819, 1560), (500, 820, 1561), (501, 821, 1562),
+     (502, 822, 1563), (503, 823, 1564), (504, 824, 1565)]
+def e5r_opt_bef : Program :=
+  ECDSAAdd.Entrant.Fix2Rev.applyFix2RevBef (GateMirror.inverse Shadow10End_h31.beforeE5R) 231 316 9 497 817 1557 1558 1565 1566 527 1603 1604 1629 1556 [(498, 818), (499, 819), (500, 820), (501, 821), (502, 822), (503, 823), (504, 824), (505, 825), (506, 826)] [1559, 1560, 1561, 1562, 1563, 1564]
+def e5r_opt : Program :=
+  e5r_opt_head ++ (zb_rev_e5_mid ++ (Shadow10End_h31.barrelE5 true ++ e5r_opt_bef))
+
+theorem ok_e5r_ccx : ECDSAAdd.Entrant.Fix2Rev.checkCcxOfMxX e5r_h0 59 82 1558 506 1559 = true := by
+  decide +kernel
+theorem ref_e5r_ccx : RefP e5r_h1 e5r_h0 1 :=
+  ECDSAAdd.Entrant.Fix2Rev.ccxOfMxX_refP_of_check ok_e5r_ccx
+theorem ref_e5r_rs : RefP e5r_h2 e5r_h1 1 :=
+  refP_of_readoutSwap (by (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel))
+theorem ok_e5r_rev :
+    checkRevSite e5r_h2 20 206 59 149 false 497 817 505 825 506 826 1556 1557 1558 1566 1567
+      [(498, 818, 1559), (499, 819, 1560), (500, 820, 1561), (501, 821, 1562),
+       (502, 822, 1563), (503, 823, 1564), (504, 824, 1565)] = true := by
+  decide +kernel
+theorem ref_e5r_rev : RefP e5r_opt_head e5r_h2 7 := rev_refP_of_check ok_e5r_rev
+theorem ok_f2r_e5r :
+    ECDSAAdd.Entrant.Fix2Rev.checkFix2RevWindow e5r_opt_head zb_rev_e5_mid (GateMirror.inverse Shadow10End_h31.beforeE5R) 231 316 9 497 817 1557 1558 1565 1566 527 1603 1604 1629 1556 [(498, 818), (499, 819), (500, 820), (501, 821), (502, 822), (503, 823), (504, 824), (505, 825), (506, 826)] [1559, 1560, 1561, 1562, 1563, 1564] = true := by
+  decide +kernel
+theorem ref_f2r_e5r :
+    RefPS e5r_opt (e5r_opt_head ++ (zb_rev_e5_mid ++ (Shadow10End_h31.barrelE5 true ++ GateMirror.inverse Shadow10End_h31.beforeE5R))) 8 59 :=
+  ECDSAAdd.Entrant.Fix2Rev.fix2Rev_window_refPS_of_check ok_f2r_e5r (UEC1517.barrelE5_not_in _ (by decide))
+
+theorem ref_e5r_full :
+    RefPS e5r_opt
+      ((GateMirror.inverse Shadow10End_h31.afterPartE5R).drop 114 ++
+        Shadow10End_h31.barrelE5 true ++ GateMirror.inverse Shadow10End_h31.beforeE5R) 17 59 := by
+  have hAftLen : e5AftMidSuf.length = 324 := by decide +kernel
+  have hDrop : (GateMirror.inverse Shadow10End_h31.afterPartE5R).drop 114 = e5r_h0 ++ zb_rev_e5_mid := by
+    rw [e5Aft_split]; simp only [GateMirror.inverse, List.reverse_append, List.map_append]
+    rw [List.drop_append_of_le_length (by simp only [List.length_map, List.length_reverse, hAftLen]; omega)]
+    rfl
+  have hHead : RefP e5r_opt_head e5r_h0 9 :=
+    ((ref_e5r_rev.trans ref_e5r_rs).trans ref_e5r_ccx).cast (by decide)
+  have h1 : RefPS (e5r_opt_head ++ (zb_rev_e5_mid ++ (Shadow10End_h31.barrelE5 true ++ GateMirror.inverse Shadow10End_h31.beforeE5R)))
+      (e5r_h0 ++ (zb_rev_e5_mid ++ (Shadow10End_h31.barrelE5 true ++ GateMirror.inverse Shadow10End_h31.beforeE5R))) 9 0 :=
+    hHead.toRefPS.appR _
+  have h2 := (ref_f2r_e5r.trans h1).cast (by decide : 8 + 9 = 17) (by decide : 59 + 0 = 59)
+  rw [hDrop]
+  simpa only [List.append_assoc] using h2
+
 def reversePrefix465_1516_Leaf : List Program :=
   [Shadow7.exitRestoreP 465 false,
    NativePack465.reverse false,
@@ -70493,8 +70543,7 @@ def reversePrefix465_1516_Leaf : List Program :=
    unroutedE6High 1 14,
    ArchiveE6.archiveRestoreE6 false,
    edge56R_opt,
-   (GateMirror.inverse Shadow10End_h31.afterPartE5R).drop 114 ++
-     Shadow10End_h31.barrelE5 true ++ GateMirror.inverse Shadow10End_h31.beforeE5R] ++
+   e5r_opt] ++
   (Shadow20.MergeCut_h31.mid5R_h31 ++
     (edge45P_newR_UEC ++ (Shadow20.MergeCut.mid4R ++ edge34P_newR_UEC)))
 
@@ -70588,9 +70637,9 @@ attribute [local irreducible] opt_leaveE6 opt_leaveInvE6 opt_portalP465 opt_port
   interiorPrefixF_UEC edgeNewF_UEC edgeNewR_UEC midSpan24RawF_UEC midSpan24RawR_exact_UEC
   j6SpanF_UEC j6SpanR_UEC W4_Q1516_Walk.rebindShadow7J6
   Shadow20.MergeCut.interiorBodyF Shadow20.MergeCut.interiorBodyR Shadow20.MergeCut.interiorSuffixR
-  rebindShadow7Mid24 Rolling1588TickGap.forward Rolling1588.reverse in
+  rebindShadow7Mid24 Rolling1588TickGap.forward Rolling1588.reverse e5r_opt in
 theorem walkFalse465R_1516_Leaf_ref (tail : Nat) :
-    RefPS (walkFalse465R_1516_Leaf tail) (walkFalse465R_1516_UEC tail) 42 0 := by
+    RefPS (walkFalse465R_1516_Leaf tail) (walkFalse465R_1516_UEC tail) 59 59 := by
   have hDisj : Disjoint (wires (Shadow20.MergeCut.fE 480 ps7_465.reverse)) (wires opt_portalP465_mid) :=
     Shadow20.MergeCut.disj_mask _ _ leaf_uec_splits.2.1
   have hB3 : RefPS (exitR465_opt opt_portalP465_mid)
@@ -70604,20 +70653,27 @@ theorem walkFalse465R_1516_Leaf_ref (tail : Nat) :
         (opt_rev_e6_head.drop 103 ++ barrelE6 true ++ opt_rev_e6_bef) ++
         unroutedE6High 1 14 ++ ArchiveE6.archiveRestoreE6 false ++ (unroutedE6 0 1 ++ enterInvE6 ++ e5HeadR)) 42 0 :=
     ((((hB3.appR _).appR _).appR _).app hB1).cast (by decide) (by decide)
-  have hPre : RefPS reversePrefix465_1516_Leaf.flatten reversePrefix465_UEC.flatten 42 0 := by
+  have hCoreE5 : RefPS
+      ((exitR465_opt opt_portalP465_mid ++ (opt_rev_e6_head.drop 103 ++ barrelE6 true ++ opt_rev_e6_bef) ++
+        unroutedE6High 1 14 ++ ArchiveE6.archiveRestoreE6 false ++ edge56R_opt) ++ e5r_opt)
+      (((EndTick465.physQ ++ (portalP465_head ++ opt_portalP465_mid ++ portalP465_tail) ++ ParkEndpoint465.parkInvP465 ++ e6HeadR) ++
+        (opt_rev_e6_head.drop 103 ++ barrelE6 true ++ opt_rev_e6_bef) ++
+        unroutedE6High 1 14 ++ ArchiveE6.archiveRestoreE6 false ++ (unroutedE6 0 1 ++ enterInvE6 ++ e5HeadR)) ++
+        ((GateMirror.inverse Shadow10End_h31.afterPartE5R).drop 114 ++
+          Shadow10End_h31.barrelE5 true ++ GateMirror.inverse Shadow10End_h31.beforeE5R)) 59 59 :=
+    (hCore.app ref_e5r_full).cast (by decide) (by decide)
+  have hPre : RefPS reversePrefix465_1516_Leaf.flatten reversePrefix465_UEC.flatten 59 59 := by
     unfold reversePrefix465_1516_Leaf reversePrefix465_UEC exitR465_UEC blockE6R_UEC
     simp only [List.flatten_append, List.flatten_cons, List.flatten_nil, List.append_nil,
       leaf_uec_splits.1, opt_leaveInvE6_split, leaveInvE5R_split]
     have h1 := RefPS.appL (Shadow7.exitRestoreP 465 false ++ NativePack465.reverse false)
-      (hCore.appR (((GateMirror.inverse Shadow10End_h31.afterPartE5R).drop 114 ++
-        Shadow10End_h31.barrelE5 true ++ GateMirror.inverse Shadow10End_h31.beforeE5R) ++
-        Shadow20.MergeCut_h31.mid5R_h31.flatten ++ edge45P_newR_UEC.flatten ++
+      (hCoreE5.appR (Shadow20.MergeCut_h31.mid5R_h31.flatten ++ edge45P_newR_UEC.flatten ++
         Shadow20.MergeCut.mid4R.flatten ++ edge34P_newR_UEC.flatten))
-    simpa only [List.append_assoc] using (h1.cast (by decide : 0 + (42 + 0) = 42) (by decide : 0 + (0 + 0) = 0))
-  have hMix : RefPS mixedFalse465R_1516_Leaf mixedFalse465R_1516_UEC 42 0 := by
+    simpa only [List.append_assoc] using (h1.cast (by decide : 0 + (59 + 0) = 59) (by decide : 0 + (59 + 0) = 59))
+  have hMix : RefPS mixedFalse465R_1516_Leaf mixedFalse465R_1516_UEC 59 59 := by
     unfold mixedFalse465R_1516_Leaf mixedFalse465R_1516_UEC
     simp only [List.flatten_append, List.append_assoc]
-    exact (hPre.appR _).cast (by decide : 42 + 0 = 42) (by decide : 0 + 0 = 0)
+    exact (hPre.appR _).cast (by decide : 59 + 0 = 59) (by decide : 59 + 0 = 59)
   unfold walkFalse465R_1516_Leaf walkFalse465R_1516_UEC
   exact (((RefPS.appL _ hMix).appR _).rename_inj _ (Equiv.injective _)).appR _
 
@@ -70722,7 +70778,7 @@ attribute [local irreducible] phasePlace kernelPlace StairSchedule.fieldRename
   reverseEnd forwardEnd
   entryFieldHosted_M1a_1516_Leaf entryFieldHosted_M1a_1516_UEC entryFieldHosted_M1a_1516
   exitFieldHosted_M1a_1516_Leaf exitFieldHosted_M1a_1516_UEC exitFieldHosted_M1a_1516 in
-theorem divide_M1a_1516_Leaf_ref : RefPS divide_M1a_1516_Leaf divide_M1a_1516_UEC 92 0 := by
+theorem divide_M1a_1516_Leaf_ref : RefPS divide_M1a_1516_Leaf divide_M1a_1516_UEC 109 59 := by
   have h450 : RefPS cutRow450Div_1516_Leaf cutRow450Div_1516_UEC 50 0 := by
     unfold cutRow450Div_1516_Leaf cutRow450Div_1516_UEC
     exact (((((RefPS.appL _ core450To465F_Leaf_ref).rename_inj _ (Equiv.injective _)).appR _).appR _).appR _).appR _
@@ -75069,13 +75125,13 @@ theorem contractsRawM1a_1516_of_tail (T : MulTail1516AtVP) :
   }
 
 theorem contractsM1a_1516_UEC_of_tail (T : MulTail1516AtVP) :
-    N1Cert1516.ContractsP1516 divide_M1a_1516_UEC multiply_M1a_1516_UEC square1516 19782 24830 18140669 :=
+    N1Cert1516.ContractsP1516 divide_M1a_1516_UEC multiply_M1a_1516_UEC square1516 19384 24830 18143552 :=
   W4_Q1516_UEC.contractsP1516_of_refPS (by decide)
     (contractsRawM1a_1516_of_tail T)
     divide_M1a_1516_UEC_ref multiply_M1a_1516_UEC_ref
 
 theorem contractsM1a_1516_Leaf_of_tail (T : MulTail1516AtVP) :
-    N1Cert1516.ContractsP1516 divide_M1a_1516_Leaf multiply_M1a_1516_Leaf square1516 19597 24830 18140669 :=
+    N1Cert1516.ContractsP1516 divide_M1a_1516_Leaf multiply_M1a_1516_Leaf square1516 19182 24830 18143611 :=
   W4_Q1516_UEC.contractsP1516_of_refPS (by decide)
     (contractsM1a_1516_UEC_of_tail T)
     divide_M1a_1516_Leaf_ref multiply_M1a_1516_Leaf_ref
@@ -75083,7 +75139,7 @@ theorem contractsM1a_1516_Leaf_of_tail (T : MulTail1516AtVP) :
 def entryM1a_1516_Leaf : Challenge.Entry :=
   N1Cert1516.entryOfP1516 divide_M1a_1516_Leaf multiply_M1a_1516_Leaf square1516
 
-def boundsM1a_1516_Leaf : Challenge.Bounds := ⟨2019484, 1511544, 1516, 72000000⟩
+def boundsM1a_1516_Leaf : Challenge.Bounds := ⟨2019069, 1511544, 1516, 72000000⟩
 
 theorem certificateM1a_1516_Leaf_of_tail (T : MulTail1516AtVP) :
     Challenge.Certificate entryM1a_1516_Leaf boundsM1a_1516_Leaf :=
@@ -75772,7 +75828,7 @@ theorem entryFieldHosted_M1a_1516_Leaf_FU19_ref :
     exact ((((((refPS_fieldRename (RefPS.appL _ (hTail.rename_inj _ (Equiv.injective _)))).appR _).appR _).appR _).appR _).appR _).appR _ |>.cast (by decide) (by decide)
   exact (hVsUEC.trans entryFieldHosted_M1a_1516_UEC_FU19_ref).cast (by decide : 50 + 69 = 119) (by decide : 0 + 0 = 0)
 
-theorem divide_M1a_1516_Leaf_FU19_ref : RefPS divide_M1a_1516_Leaf_FU19 divide_M1a_1516_FU19 651 1 := by
+theorem divide_M1a_1516_Leaf_FU19_ref : RefPS divide_M1a_1516_Leaf_FU19 divide_M1a_1516_FU19 863 1472 := by
   have hds := divSites_M1a_1516_FU19
   unfold divRaw_M1a_1516_FU19 divHead_M1a_1516_FU19 divTail_M1a_1516 at hds
   have hHead := wires_sub_appL hds
@@ -75781,11 +75837,11 @@ theorem divide_M1a_1516_Leaf_FU19_ref : RefPS divide_M1a_1516_Leaf_FU19 divide_M
   rw [renameProgram_app_uec] at hTail
   have h1 := refPS_phasePlace walkTrue380F_1516_UEC_ref (wires_sub_appR (wires_sub_appL (wires_sub_appL (wires_sub_appL hHead))))
   have h2 := refPS_kernelPlace entryFieldHosted_M1a_1516_Leaf_FU19_ref (wires_sub_appR (wires_sub_appL hHead))
-  have hW465R : RefPS (walkFalse465R_1516_Leaf 40) (walkFalse465R_1516 40) 241 1 :=
+  have hW465R : RefPS (walkFalse465R_1516_Leaf 40) (walkFalse465R_1516 40) 453 1472 :=
     ((walkFalse465R_1516_Leaf_ref 40).trans (walkFalse465R_1516_UEC_ref 40)).cast (by decide) (by decide)
   have h3 := refPS_phasePlace hW465R (wires_sub_appL hTail)
   unfold divide_M1a_1516_Leaf_FU19 divide_M1a_1516_FU19
-  exact (((((h1.app (RefPS.refl _)).app h2).app (RefPS.refl _)).app h3).app (RefPS.refl _)).cast (by decide : _ = 651) (by decide : _ = 1)
+  exact (((((h1.app (RefPS.refl _)).app h2).app (RefPS.refl _)).app h3).app (RefPS.refl _)).cast (by decide : _ = 863) (by decide : _ = 1472)
 
 theorem multiply_M1a_1516_Leaf_FU19_vs_Leaf (k : Nat) :
     RefPS (multiply_M1a_1516_Leaf_FU19 k) (multiply_M1a_1516_Leaf k) 37 0 := by
@@ -75812,12 +75868,12 @@ theorem multiply_M1a_1516_Leaf_FU19_vs_Leaf (k : Nat) :
   exact ((((((RefPS.refl _).app (RefPS.refl _)).app h2).app (RefPS.refl _)).app (RefPS.refl _)).app (RefPS.refl _)).cast (by decide : _ = 37) (by decide : _ = 0)
 
 theorem multiply_M1a_1516_Leaf_FU19_ref (k : Nat) :
-    RefPS (multiply_M1a_1516_Leaf_FU19 k) (multiply_M1a_1516_raw k) 697 1 :=
+    RefPS (multiply_M1a_1516_Leaf_FU19 k) (multiply_M1a_1516_raw k) 900 1472 :=
   (((multiply_M1a_1516_Leaf_FU19_vs_Leaf k).trans (multiply_M1a_1516_Leaf_ref k)).trans
-    (multiply_M1a_1516_UEC_ref k)).cast (by decide : 37 + 93 + 567 = 697) (by decide : 0 + 0 + 1 = 1)
+    (multiply_M1a_1516_UEC_ref k)).cast (by decide : 37 + 93 + 770 = 900) (by decide : 0 + 0 + 1472 = 1472)
 
 theorem contractsM1a_1516_Leaf_FU19_of_tail (T : MulTail1516AtVP) :
-    N1Cert1516.ContractsP1516 divide_M1a_1516_Leaf_FU19 multiply_M1a_1516_Leaf_FU19 square1516 19523 24830 18140669 :=
+    N1Cert1516.ContractsP1516 divide_M1a_1516_Leaf_FU19 multiply_M1a_1516_Leaf_FU19 square1516 19108 24830 18143611 :=
   W4_Q1516_UEC.contractsP1516_of_refPS (by decide)
     (contractsRawM1a_1516_FU19_of_tail T)
     divide_M1a_1516_Leaf_FU19_ref multiply_M1a_1516_Leaf_FU19_ref
@@ -75825,7 +75881,7 @@ theorem contractsM1a_1516_Leaf_FU19_of_tail (T : MulTail1516AtVP) :
 def entryM1a_1516_Leaf_FU19 : Challenge.Entry :=
   N1Cert1516.entryOfP1516 divide_M1a_1516_Leaf_FU19 multiply_M1a_1516_Leaf_FU19 square1516
 
-def boundsM1a_1516_Leaf_FU19 : Challenge.Bounds := ⟨2019410, 1511544, 1516, 72000000⟩
+def boundsM1a_1516_Leaf_FU19 : Challenge.Bounds := ⟨2018995, 1511544, 1516, 72000000⟩
 
 theorem certificateM1a_1516_Leaf_FU19 :
     Challenge.Certificate entryM1a_1516_Leaf_FU19 boundsM1a_1516_Leaf_FU19 :=
@@ -76654,12 +76710,12 @@ private theorem CntEq.cast {P Q : Program} {sT aT sM aM aS sT' aT' sM' aM' aS' :
   ⟨by have := h.t; omega, by have := h.m; omega, by have := h.s; omega⟩
 
 theorem div_counts_M1a_1516_P2 :
-    toffoliCount divide_M1a_1516_P2 + 266 = toffoliCount divide_M1a_1516 ∧
-    measurementCount divide_M1a_1516_P2 + 674 = measurementCount divide_M1a_1516 ∧
-    Challenge.gateSlots divide_M1a_1516_P2 ≤ Challenge.gateSlots divide_M1a_1516 + 3610 := by
-  have hC : toffoliCount compress2Blocks = 386 ∧ measurementCount compress2Blocks = 184 ∧ Challenge.gateSlots compress2Blocks ≤ 1806 :=
+    toffoliCount divide_M1a_1516_P2 + 278 = toffoliCount divide_M1a_1516 ∧
+    measurementCount divide_M1a_1516_P2 + 686 = measurementCount divide_M1a_1516 ∧
+    Challenge.gateSlots divide_M1a_1516_P2 ≤ Challenge.gateSlots divide_M1a_1516 + 3350 := by
+  have hC : toffoliCount compress2Blocks = 380 ∧ measurementCount compress2Blocks = 178 ∧ Challenge.gateSlots compress2Blocks ≤ 1676 :=
     ⟨compress2Blocks_counts.1, compress2Blocks_counts.2.1, Nat.le_of_eq compress2Blocks_counts.2.2⟩
-  have hD : toffoliCount decompress2Blocks = 388 ∧ measurementCount decompress2Blocks = 182 ∧ Challenge.gateSlots decompress2Blocks ≤ 1804 :=
+  have hD : toffoliCount decompress2Blocks = 382 ∧ measurementCount decompress2Blocks = 176 ∧ Challenge.gateSlots decompress2Blocks ≤ 1674 :=
     ⟨decompress2Blocks_counts.1, decompress2Blocks_counts.2.1, Nat.le_of_eq decompress2Blocks_counts.2.2⟩
   have hR_sub : ∀ (B : Nat) (ar : Bool) (start len : Nat), 8 ≤ depth1516 B ar → depth1516 B ar ≤ 70 →
       CntEq (rowGroupExt26_P2 true B ar start len) (rowGroupExt26 true B ar start len) (40 * len) 0 (40 * len) 0 0 :=
@@ -76708,7 +76764,7 @@ theorem div_counts_M1a_1516_P2 :
   have hh32 := hhi 47 32 465 480 93 3 (by decide) (by decide)
   have hh22 := hhi 32 22 480 490 96 2 (by decide) (by decide)
   have hh12 := hhi 22 12 490 500 98 2 (by decide) (by decide)
-  have hTail : CntEq entryTailAfter75_M1a_1516_P2 entryTailAfter75_M1a_1516 960 386 960 184 1806 := by
+  have hTail : CntEq entryTailAfter75_M1a_1516_P2 entryTailAfter75_M1a_1516 960 380 960 178 1676 := by
     unfold entryTailAfter75_M1a_1516_P2 entryTailAfter75_M1a_1516
     exact ((((((((hc380.addL hC).app hc410).app ha450).app hc450).app hh32).app hh22).app hh12).app (CntEq.refl _)).cast (by decide) (by decide) (by decide)
   have ht100 : CntEq tail100Div_P2 tail100Div_26 80 0 80 0 0 := by
@@ -76720,25 +76776,25 @@ theorem div_counts_M1a_1516_P2 :
       simpa only [show 70 - 2 = 68 from rfl, show 40 * 1 = 40 from rfl] using
         CntEq.of_sub (hostedGroupExt26_sub2_counts [wFree1, wFree2] [] true 70 101 1 (by decide) (by decide))
     exact (h1.app h2).cast (by decide) (by decide) (by decide)
-  have hLow : CntEq entryLowSuffix_1516_P2 entryLowSuffix_1516 80 388 80 182 1804 := by
+  have hLow : CntEq entryLowSuffix_1516_P2 entryLowSuffix_1516 80 382 80 176 1674 := by
     unfold entryLowSuffix_1516_P2 entryLowSuffix_1516
     exact (((((ht100.addR hD).app (CntEq.refl _)).app (CntEq.refl _)).ren _).app (CntEq.refl _)).cast (by decide) (by decide) (by decide)
-  have hEF : CntEq entryFieldHosted_M1a_1516_P2 entryFieldHosted_M1a_1516 266 0 674 0 3610 := by
+  have hEF : CntEq entryFieldHosted_M1a_1516_P2 entryFieldHosted_M1a_1516 278 0 686 0 3350 := by
     unfold entryFieldHosted_M1a_1516_P2 entryFieldHosted_M1a_1516
     exact (((((((((CntEq.refl _).app (hTail.ren _)).fld).app (CntEq.refl _)).app (CntEq.refl _)).app (CntEq.refl _)).app
       hLow.fld).app (CntEq.refl _)).app (CntEq.refl _)).cast (by decide) (by decide) (by decide)
-  have hDiv : CntEq divide_M1a_1516_P2 divide_M1a_1516 266 0 674 0 3610 := by
+  have hDiv : CntEq divide_M1a_1516_P2 divide_M1a_1516 278 0 686 0 3350 := by
     unfold divide_M1a_1516_P2 divide_M1a_1516
     exact ((((((CntEq.refl _).app (CntEq.refl _)).app hEF.kp).app (CntEq.refl _)).app (CntEq.refl _)).app (CntEq.refl _)).cast (by decide) (by decide) (by decide)
   exact ⟨hDiv.t.trans (Nat.add_zero _), hDiv.m.trans (Nat.add_zero _), hDiv.s⟩
 
 theorem mul_counts_M1a_1516_P2 (k : Nat) :
-    toffoliCount (multiply_M1a_1516_P2_raw k) + 266 = toffoliCount (multiply_M1a_1516_raw k) ∧
-    measurementCount (multiply_M1a_1516_P2_raw k) + 674 = measurementCount (multiply_M1a_1516_raw k) ∧
-    Challenge.gateSlots (multiply_M1a_1516_P2_raw k) ≤ Challenge.gateSlots (multiply_M1a_1516_raw k) + 3610 := by
-  have hC : toffoliCount compress2Blocks = 386 ∧ measurementCount compress2Blocks = 184 ∧ Challenge.gateSlots compress2Blocks ≤ 1806 :=
+    toffoliCount (multiply_M1a_1516_P2_raw k) + 278 = toffoliCount (multiply_M1a_1516_raw k) ∧
+    measurementCount (multiply_M1a_1516_P2_raw k) + 686 = measurementCount (multiply_M1a_1516_raw k) ∧
+    Challenge.gateSlots (multiply_M1a_1516_P2_raw k) ≤ Challenge.gateSlots (multiply_M1a_1516_raw k) + 3350 := by
+  have hC : toffoliCount compress2Blocks = 380 ∧ measurementCount compress2Blocks = 178 ∧ Challenge.gateSlots compress2Blocks ≤ 1676 :=
     ⟨compress2Blocks_counts.1, compress2Blocks_counts.2.1, Nat.le_of_eq compress2Blocks_counts.2.2⟩
-  have hD : toffoliCount decompress2Blocks = 388 ∧ measurementCount decompress2Blocks = 182 ∧ Challenge.gateSlots decompress2Blocks ≤ 1804 :=
+  have hD : toffoliCount decompress2Blocks = 382 ∧ measurementCount decompress2Blocks = 176 ∧ Challenge.gateSlots decompress2Blocks ≤ 1674 :=
     ⟨decompress2Blocks_counts.1, decompress2Blocks_counts.2.1, Nat.le_of_eq decompress2Blocks_counts.2.2⟩
   have hR_sub : ∀ (B : Nat) (ar : Bool) (start len : Nat), 8 ≤ depth1516 B ar → depth1516 B ar ≤ 70 →
       CntEq (rowGroupExt26_P2 false B ar start len) (rowGroupExt26 false B ar start len) (40 * len) 0 (40 * len) 0 0 :=
@@ -76787,7 +76843,7 @@ theorem mul_counts_M1a_1516_P2 (k : Nat) :
   have hh32 := hhi 47 32 465 480 93 3 (by decide) (by decide)
   have hh22 := hhi 32 22 480 490 96 2 (by decide) (by decide)
   have hh12 := hhi 22 12 490 500 98 2 (by decide) (by decide)
-  have hHead : CntEq exitHeadBefore75_M1a_1516_P2 exitHeadBefore75_M1a_1516 960 388 960 182 1804 := by
+  have hHead : CntEq exitHeadBefore75_M1a_1516_P2 exitHeadBefore75_M1a_1516 960 382 960 176 1674 := by
     unfold exitHeadBefore75_M1a_1516_P2 exitHeadBefore75_M1a_1516
     exact (((((((((CntEq.refl _).app hh12).app hh22).app hh32).app hc450).app ha450).app hc410).app hc380).addR hD).cast (by decide) (by decide) (by decide)
   have ht100 : CntEq tail100Mul_P2 tail100Mul_26 80 0 80 0 0 := by
@@ -76799,15 +76855,15 @@ theorem mul_counts_M1a_1516_P2 (k : Nat) :
       simpa only [show 70 - 2 = 68 from rfl] using
         CntEq.of_sub (hostedPacket26NoEp_sub2_counts [wFree1, wFree2] [] 70 100 (by decide) (by decide))
     exact (h1.app h2).cast (by decide) (by decide) (by decide)
-  have hLow : CntEq exitLowPrefix_1516_P2 exitLowPrefix_1516 80 386 80 184 1806 := by
+  have hLow : CntEq exitLowPrefix_1516_P2 exitLowPrefix_1516 80 380 80 178 1676 := by
     unfold exitLowPrefix_1516_P2 exitLowPrefix_1516
     exact ((CntEq.refl _).app (((((CntEq.refl _).addR hC).app ht100)).ren _)).cast (by decide) (by decide) (by decide)
-  have hEF : CntEq exitFieldHosted_M1a_1516_P2 exitFieldHosted_M1a_1516 266 0 674 0 3610 := by
+  have hEF : CntEq exitFieldHosted_M1a_1516_P2 exitFieldHosted_M1a_1516 278 0 686 0 3350 := by
     unfold exitFieldHosted_M1a_1516_P2 exitFieldHosted_M1a_1516
     exact (((((((CntEq.refl _).app (CntEq.refl _)).app hLow.fld).app (CntEq.refl _)).app (CntEq.refl _)).app (CntEq.refl _)).app
       (((((((((hHead.ren _).app (CntEq.refl _)).app (CntEq.refl _)).app (CntEq.refl _)).app
         (CntEq.refl _)).app (CntEq.refl _)).app (CntEq.refl _)).app (CntEq.refl _)).app (CntEq.refl _)).fld).cast (by decide) (by decide) (by decide)
-  have hMul : CntEq (multiply_M1a_1516_P2_raw k) (multiply_M1a_1516_raw k) 266 0 674 0 3610 := by
+  have hMul : CntEq (multiply_M1a_1516_P2_raw k) (multiply_M1a_1516_raw k) 278 0 686 0 3350 := by
     unfold multiply_M1a_1516_P2_raw multiply_M1a_1516_raw
     exact ((((((CntEq.refl _).app (CntEq.refl _)).app hEF.kp).app (CntEq.refl _)).app (CntEq.refl _)).app (CntEq.refl _)).cast (by decide) (by decide) (by decide)
   exact ⟨hMul.t.trans (Nat.add_zero _), hMul.m.trans (Nat.add_zero _), hMul.s⟩
@@ -76815,12 +76871,12 @@ theorem mul_counts_M1a_1516_P2 (k : Nat) :
 theorem div_mul_counts_M1a_1516_P2_raw (k : Nat) :
     toffoliCount divide_M1a_1516_P2 + toffoliCount (multiply_M1a_1516_P2_raw k) ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 20376 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 20352 ∧
     measurementCount divide_M1a_1516_P2 + measurementCount (multiply_M1a_1516_P2_raw k) ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
-        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 23482 ∧
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 23458 ∧
     Challenge.gateSlots divide_M1a_1516_P2 + Challenge.gateSlots (multiply_M1a_1516_P2_raw k) ≤
-      Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 18147887 := by
+      Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 18147367 := by
   have h0 := div_mul_counts_M1a_1516_raw k
   have hD := div_counts_M1a_1516_P2
   have hM := mul_counts_M1a_1516_P2 k
@@ -76845,16 +76901,17 @@ def pack34ListLit : List Wire :=
    94, 1122, 95, 91, 1119, 92, 1120, 93, 109, 1137, 110, 106, 1134, 107, 1135, 108, 124, 1152, 125, 121, 1149, 122, 1150, 123,
    139, 1167, 140, 136, 1164, 137, 1165, 138, 154, 1182, 155, 151, 1179, 152, 1180, 153, 169, 1197, 170, 166, 1194, 167, 1195, 168,
    184, 1212, 185, 181, 1209, 182, 1210, 183, 189, 1217, 190, 186, 1214, 187, 1215, 188, 204, 1232, 205, 201, 1229, 202, 1230, 203,
-   24, 1052, 25, 21, 1049, 22, 1050, 23, 29, 1057, 30, 26, 1054, 27, 1055, 28, 209, 1237, 210, 206, 1234, 207, 1235, 208,
-   224, 1252, 225, 221, 1249, 222, 1250, 223, 229, 1257, 230, 226, 1254, 227, 1255, 228, 244, 1272, 245, 241, 1269, 242, 1270, 243,
-   249, 1277, 250, 246, 1274, 247, 1275, 248, 264, 1292, 265, 261, 1289, 262, 1290, 263, 269, 1297, 270, 266, 1294, 267, 1295, 268,
-   284, 1801, 285, 281, 1804, 282, 1803, 283, 289, 1796, 290, 286, 1799, 287, 1798, 288, 304, 1781, 305, 301, 1784, 302, 1783, 303,
-   309, 1776, 310, 306, 1779, 307, 1778, 308, 324, 1761, 325, 321, 1764, 322, 1763, 323, 329, 1756, 330, 326, 1759, 327, 1758, 328,
-   344, 1741, 345, 341, 1744, 342, 1743, 343, 349, 1736, 350, 346, 1739, 347, 1738, 348, 34, 1062, 35, 31, 1059, 32, 1060, 33,
+   364, 1721, 365, 361, 1724, 362, 1723, 363, 369, 1716, 370, 366, 1719, 367, 1718, 368, 24, 1052, 25, 21, 1049, 22, 1050, 23,
+   29, 1057, 30, 26, 1054, 27, 1055, 28, 209, 1237, 210, 206, 1234, 207, 1235, 208, 224, 1252, 225, 221, 1249, 222, 1250, 223,
+   229, 1257, 230, 226, 1254, 227, 1255, 228, 244, 1272, 245, 241, 1269, 242, 1270, 243, 249, 1277, 250, 246, 1274, 247, 1275, 248,
+   264, 1292, 265, 261, 1289, 262, 1290, 263, 269, 1297, 270, 266, 1294, 267, 1295, 268, 284, 1801, 285, 281, 1804, 282, 1803, 283,
+   289, 1796, 290, 286, 1799, 287, 1798, 288, 304, 1781, 305, 301, 1784, 302, 1783, 303, 309, 1776, 310, 306, 1779, 307, 1778, 308,
+   324, 1761, 325, 321, 1764, 322, 1763, 323, 329, 1756, 330, 326, 1759, 327, 1758, 328, 344, 1741, 345, 341, 1744, 342, 1743, 343,
+   349, 1736, 350, 346, 1739, 347, 1738, 348, 384, 1701, 385, 381, 1704, 382, 1703, 383, 34, 1062, 35, 31, 1059, 32, 1060, 33,
    39, 1067, 40, 36, 1064, 37, 1065, 38]
 
 def pack34MaskLit : Nat :=
-  1915710673177645386511264699240808389849028955224811758156687087152212327785700943841436842778064340977519697261882303067877821564520022205263144256032318595424909941453956833943722847389506677980170582623511752892622057314005258963718134092162898357677121533318894868465337573690159237224922486669962274212655007619906110482001031902629339079029142718476347221440856866753718728346760700398532687235609711885619481312074796456644729151114601188011245553144958666287603053264358718560084912148062369876177027366876971952424142394824587078533120
+  1915710673177645386511266283879490707083263761473189529135499044355355817163642243807359184275685670443658479736540387885226439434946282288177033749750210023470566483591896480086425337725160923491106142359899529365845773264769935618316120773873501858872618744229534725707287639043770766686346926990188173411459293682491662394303469843705026698828092955498326399388874822957889819774679266286923987071331794657631204447733415201402727082723509807713978490408051274153776421794525400506470980378510309630739677200878302844877869422476335563931648
 
 def s18WiresLit : List Wire :=
   [1051, 1053, 1056, 1058, 1061, 1063, 1066, 1068, 1071, 1073, 1076, 1078, 1081, 1083, 1086, 1088, 1091, 1093]
@@ -91474,12 +91531,12 @@ private theorem six_swap_counts_p2 (A B E1 E2 C D F : Program)
 theorem div_mul_counts_M1a_1516_P2_FU19_raw (k : Nat) :
     toffoliCount divide_M1a_1516_P2_FU19 + toffoliCount (multiply_M1a_1516_P2_raw k) ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 20339 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 20315 ∧
     measurementCount divide_M1a_1516_P2_FU19 + measurementCount (multiply_M1a_1516_P2_raw k) ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
-        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 23482 ∧
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 23458 ∧
     Challenge.gateSlots divide_M1a_1516_P2_FU19 + Challenge.gateSlots (multiply_M1a_1516_P2_raw k) ≤
-      Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 18147887 := by
+      Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 18147367 := by
   obtain ⟨hT0, hM0, hS0⟩ := div_mul_counts_M1a_1516_P2_raw k
   obtain ⟨_, _, _, hT, hM, hS⟩ := divide_entry_M1a_1516_P2_FU19_cond_ref
   obtain ⟨hDT, hDM, hDS⟩ := six_swap_counts_p2
@@ -91493,7 +91550,7 @@ theorem div_mul_counts_M1a_1516_P2_FU19_raw (k : Nat) :
   exact ⟨by omega, by omega, by omega⟩
 
 theorem contractsRawM1a_1516_P2_FU19 :
-    N1Cert1516.ContractsP1516 divide_M1a_1516_P2_FU19 multiply_M1a_1516_P2_raw square1516 20339 23482 18147887 := by
+    N1Cert1516.ContractsP1516 divide_M1a_1516_P2_FU19 multiply_M1a_1516_P2_raw square1516 20315 23458 18147367 := by
   have hKm : ∀ k (hk : k < ECDSAAdd.p),
       SqOddContract.ExitMatchesOddNC (renameProgram Stair44Kernel.outMap.symm (mulRaw_M1a_1516_P2 k)) k :=
     fun k hk => W4_MulKernel450.contractFromWhole k hk (mulRaw_M1a_1516_P2 k)
@@ -91749,27 +91806,27 @@ theorem entryFieldHosted_M1a_1516_P2_Leaf_FU19_ref :
   exact (hVsUEC.trans entryFieldHosted_M1a_1516_P2_UEC_FU19_ref).cast (by decide : 50 + 69 = 119) (by decide : 0 + 0 = 0)
 
 theorem exitFieldHosted_M1a_1516_P2_UEC_ref :
-    RefPS exitFieldHosted_M1a_1516_P2_UEC exitFieldHosted_M1a_1516_P2 57 1 := by
+    RefPS exitFieldHosted_M1a_1516_P2_UEC exitFieldHosted_M1a_1516_P2 93 276 := by
   have h450b : RefPS cutRow450Mul_P2_UEC cutRow450Mul_P2 23 1 := by
     unfold cutRow450Mul_P2_UEC cutRow450Mul_P2
     exact RefPS.appL _ ((core450To465R_UEC_ref.appR _).rename_inj _ (Equiv.injective _))
-  have h450a : RefPS W4_Q1516_UEC.archiveSeg450Ext26Mul_1516_UEC archiveSeg450Ext26Mul_1516 11 0 := by
+  have h450a : RefPS W4_Q1516_UEC.archiveSeg450Ext26Mul_1516_UEC archiveSeg450Ext26Mul_1516 24 103 := by
     unfold W4_Q1516_UEC.archiveSeg450Ext26Mul_1516_UEC archiveSeg450Ext26Mul_1516 archiveSeg450Ext24Mul_Z
-    exact ((((RefPS.refl _).app (postCore450Mul_UEC_ref.rename_inj _ (Equiv.injective _))).app (RefPS.refl _)).rename_inj _ (Equiv.injective _)).cast (by decide : _ = 11) (by decide : _ = 0)
-  have h410 : RefPS cutRow410Mul_P2_UEC cutRow410Mul_P2 8 0 := by
+    exact ((((RefPS.refl _).app (postCore450Mul_UEC_ref.rename_inj _ (Equiv.injective _))).app (RefPS.refl _)).rename_inj _ (Equiv.injective _)).cast (by decide : _ = 24) (by decide : _ = 103)
+  have h410 : RefPS cutRow410Mul_P2_UEC cutRow410Mul_P2 16 59 := by
     unfold cutRow410Mul_P2_UEC cutRow410Mul_P2
     exact RefPS.appL _ (((RefPS.appL _ core410To425R_UEC_ref).appR _).rename_inj _ (Equiv.injective _))
-  have h380 : RefPS cutRow380Mul_P2_UEC cutRow380Mul_P2 15 0 := by
+  have h380 : RefPS cutRow380Mul_P2_UEC cutRow380Mul_P2 30 113 := by
     unfold cutRow380Mul_P2_UEC cutRow380Mul_P2
     exact RefPS.appL _ ((((RefPS.appL _ core380To410R_UEC_ref).appR _).appR _).rename_inj _ (Equiv.injective _))
-  have hHead : RefPS exitHeadBefore75_M1a_1516_P2_UEC exitHeadBefore75_M1a_1516_P2 57 1 := by
+  have hHead : RefPS exitHeadBefore75_M1a_1516_P2_UEC exitHeadBefore75_M1a_1516_P2 93 276 := by
     unfold exitHeadBefore75_M1a_1516_P2_UEC exitHeadBefore75_M1a_1516_P2 archiveRow450Ext26Mul_P2
-    exact (((((((((RefPS.refl _).app (RefPS.refl _)).app (RefPS.refl _)).app (RefPS.refl _)).app h450b).app (RefPS.appL _ h450a)).app h410).app h380).appR _).cast (by decide : _ = 57) (by decide : _ = 1)
+    exact (((((((((RefPS.refl _).app (RefPS.refl _)).app (RefPS.refl _)).app (RefPS.refl _)).app h450b).app (RefPS.appL _ h450a)).app h410).app h380).appR _).cast (by decide : _ = 93) (by decide : _ = 276)
   unfold exitFieldHosted_M1a_1516_P2_UEC exitFieldHosted_M1a_1516_P2
   exact RefPS.appL _ (UEC1517.refPS_fieldRename (((((((((hHead.rename_inj _ (Equiv.injective _)).appR _).appR _).appR _).appR _).appR _).appR _).appR _).appR _))
 
 theorem exitFieldHosted_M1a_1516_P2_Leaf_ref :
-    RefPS exitFieldHosted_M1a_1516_P2_Leaf exitFieldHosted_M1a_1516_P2 109 1 := by
+    RefPS exitFieldHosted_M1a_1516_P2_Leaf exitFieldHosted_M1a_1516_P2 145 276 := by
   have h450 : RefPS cutRow450Mul_P2_Leaf cutRow450Mul_P2_UEC 52 0 := by
     unfold cutRow450Mul_P2_Leaf cutRow450Mul_P2_UEC
     exact RefPS.appL _ ((core450To465R_Leaf_ref.appR _).rename_inj _ (Equiv.injective _))
@@ -91779,20 +91836,20 @@ theorem exitFieldHosted_M1a_1516_P2_Leaf_ref :
   have hVsUEC : RefPS exitFieldHosted_M1a_1516_P2_Leaf exitFieldHosted_M1a_1516_P2_UEC 52 0 := by
     unfold exitFieldHosted_M1a_1516_P2_Leaf exitFieldHosted_M1a_1516_P2_UEC
     exact RefPS.appL _ (UEC1517.refPS_fieldRename (((((((((hHead.rename_inj _ (Equiv.injective _)).appR _).appR _).appR _).appR _).appR _).appR _).appR _).appR _))
-  exact (hVsUEC.trans exitFieldHosted_M1a_1516_P2_UEC_ref).cast (by decide : 52 + 57 = 109) (by decide : 0 + 1 = 1)
+  exact (hVsUEC.trans exitFieldHosted_M1a_1516_P2_UEC_ref).cast (by decide : 52 + 93 = 145) (by decide : 0 + 276 = 276)
 
 theorem exitFieldHosted_M1a_1516_P2_Leaf_FU19_ref :
-    RefPS exitFieldHosted_M1a_1516_P2_Leaf_FU19 exitFieldHosted_M1a_1516_P2 146 1 := by
+    RefPS exitFieldHosted_M1a_1516_P2_Leaf_FU19 exitFieldHosted_M1a_1516_P2 182 276 := by
   have hFU19 : RefPS exitFieldHosted_M1a_1516_P2_Leaf_FU19 exitFieldHosted_M1a_1516_P2_Leaf 37 0 := by
     unfold exitFieldHosted_M1a_1516_P2_Leaf_FU19 exitFieldHosted_M1a_1516_P2_Leaf group75Mid
     exact FullUnpack19.exit1516_FU19_ref exitHeadBefore75_M1a_1516_P2_Leaf exitLowPrefix_1516_P2
-  exact (hFU19.trans exitFieldHosted_M1a_1516_P2_Leaf_ref).cast (by decide : 37 + 109 = 146) (by decide : 0 + 1 = 1)
+  exact (hFU19.trans exitFieldHosted_M1a_1516_P2_Leaf_ref).cast (by decide : 37 + 145 = 182) (by decide : 0 + 276 = 276)
 
 private theorem renameProgram_app_p2 (f : Wire → Wire) (A B : Program) :
     renameProgram f (A ++ B) = renameProgram f A ++ renameProgram f B :=
   Six505.rename_append f A B
 
-theorem divide_M1a_1516_P2_Leaf_FU19_ref : RefPS divide_M1a_1516_P2_Leaf_FU19 divide_M1a_1516_P2_FU19 651 1 := by
+theorem divide_M1a_1516_P2_Leaf_FU19_ref : RefPS divide_M1a_1516_P2_Leaf_FU19 divide_M1a_1516_P2_FU19 863 1472 := by
   have hds := divSites_M1a_1516_P2_FU19
   unfold divRaw_M1a_1516_P2_FU19 divHead_M1a_1516_P2_FU19 divTail_M1a_1516 at hds
   have hHead := wires_sub_appL_p2 hds
@@ -91801,14 +91858,14 @@ theorem divide_M1a_1516_P2_Leaf_FU19_ref : RefPS divide_M1a_1516_P2_Leaf_FU19 di
   rw [renameProgram_app_p2] at hTail
   have h1 := refPS_phasePlace walkTrue380F_1516_UEC_ref (wires_sub_appR_p2 (wires_sub_appL_p2 (wires_sub_appL_p2 (wires_sub_appL_p2 hHead))))
   have h2 := refPS_kernelPlace entryFieldHosted_M1a_1516_P2_Leaf_FU19_ref (wires_sub_appR_p2 (wires_sub_appL_p2 hHead))
-  have hW465R : RefPS (walkFalse465R_1516_Leaf 40) (walkFalse465R_1516 40) 241 1 :=
+  have hW465R : RefPS (walkFalse465R_1516_Leaf 40) (walkFalse465R_1516 40) 453 1472 :=
     ((walkFalse465R_1516_Leaf_ref 40).trans (walkFalse465R_1516_UEC_ref 40)).cast (by decide) (by decide)
   have h3 := refPS_phasePlace hW465R (wires_sub_appL_p2 hTail)
   unfold divide_M1a_1516_P2_Leaf_FU19 divide_M1a_1516_P2_FU19
-  exact (((((h1.app (RefPS.refl _)).app h2).app (RefPS.refl _)).app h3).app (RefPS.refl _)).cast (by decide : _ = 651) (by decide : _ = 1)
+  exact (((((h1.app (RefPS.refl _)).app h2).app (RefPS.refl _)).app h3).app (RefPS.refl _)).cast (by decide : _ = 863) (by decide : _ = 1472)
 
 theorem multiply_M1a_1516_P2_Leaf_FU19_ref (k : Nat) :
-    RefPS (multiply_M1a_1516_P2_Leaf_FU19 k) (multiply_M1a_1516_P2_raw k) 697 1 := by
+    RefPS (multiply_M1a_1516_P2_Leaf_FU19 k) (multiply_M1a_1516_P2_raw k) 900 1472 := by
   have hms := mulSites_M1a_1516_P2 k
   unfold mulRaw_M1a_1516_P2 at hms
   have h1s := wires_sub_appL_p2 (wires_sub_appL_p2 hms)
@@ -91822,10 +91879,10 @@ theorem multiply_M1a_1516_P2_Leaf_FU19_ref (k : Nat) :
   have h2 := refPS_kernelPlace exitFieldHosted_M1a_1516_P2_Leaf_FU19_ref h2s
   have h3 := refPS_phasePlace walkTrue380R_1516_UEC_ref (wires_sub_appR_p2 (wires_sub_appL_p2 h3s))
   unfold multiply_M1a_1516_P2_Leaf_FU19 multiply_M1a_1516_P2_raw
-  exact (((((h1.app (RefPS.refl _)).app h2).app (RefPS.refl _)).app h3).app (RefPS.refl _)).cast (by decide : _ = 697) (by decide : _ = 1)
+  exact (((((h1.app (RefPS.refl _)).app h2).app (RefPS.refl _)).app h3).app (RefPS.refl _)).cast (by decide : _ = 900) (by decide : _ = 1472)
 
 theorem contractsM1a_1516_P2_Leaf_FU19 :
-    N1Cert1516.ContractsP1516 divide_M1a_1516_P2_Leaf_FU19 multiply_M1a_1516_P2_Leaf_FU19 square1516 18991 23482 18147889 :=
+    N1Cert1516.ContractsP1516 divide_M1a_1516_P2_Leaf_FU19 multiply_M1a_1516_P2_Leaf_FU19 square1516 18552 23458 18150311 :=
   W4_Q1516_UEC.contractsP1516_of_refPS (by decide)
     contractsRawM1a_1516_P2_FU19
     divide_M1a_1516_P2_Leaf_FU19_ref multiply_M1a_1516_P2_Leaf_FU19_ref
@@ -91833,7 +91890,7 @@ theorem contractsM1a_1516_P2_Leaf_FU19 :
 def entryM1a_1516_P2_Leaf_FU19 : Challenge.Entry :=
   N1Cert1516.entryOfP1516 divide_M1a_1516_P2_Leaf_FU19 multiply_M1a_1516_P2_Leaf_FU19 square1516
 
-def boundsM1a_1516_P2_Leaf_FU19 : Challenge.Bounds := ⟨2018878, 1510196, 1516, 72000000⟩
+def boundsM1a_1516_P2_Leaf_FU19 : Challenge.Bounds := ⟨2018439, 1510172, 1516, 72000000⟩
 
 theorem certificateM1a_1516_P2_Leaf_FU19 :
     Challenge.Certificate entryM1a_1516_P2_Leaf_FU19 boundsM1a_1516_P2_Leaf_FU19 :=
