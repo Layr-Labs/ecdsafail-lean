@@ -31599,8 +31599,8 @@ attribute [local irreducible] ReducedWindowArchives.load0 ReducedWindowArchives.
 theorem archiveE5_counts (d : Bool) :
     toffoliCount (archiveLoadE5 d) = (if d then 36 else 35) ∧
     measurementCount (archiveLoadE5 d) = (if d then 43 else 42) ∧
-    toffoliCount (archiveRestoreE5 d) = (if d then 44 else 45) ∧
-    measurementCount (archiveRestoreE5 d) = (if d then 37 else 38) := by
+    toffoliCount (archiveRestoreE5 d) = (if d then 44 else 44) ∧
+    measurementCount (archiveRestoreE5 d) = (if d then 37 else 37) := by
   obtain ⟨l1, l2, _, l4, l5, _⟩ := moves_counts 440 (1600 + 6)
   obtain ⟨m1, m2, _, m4, m5, _⟩ := moves240_counts
   have r1 : ∀ (f : Wire → Wire) (p : Program), toffoliCount (renameProgram f p) = toffoliCount p :=
@@ -44416,8 +44416,8 @@ private theorem blockE5R_h31_def : blockE5R_h31 false =
 theorem e4block_h31_counts :
     ((blockE4F_h31 false).map toffoliCount).sum = 1865 ∧
     ((blockE4F_h31 false).map measurementCount).sum = 1007 ∧
-    ((blockE4R_h31 false).map toffoliCount).sum = 1871 ∧
-    ((blockE4R_h31 false).map measurementCount).sum = 993 := by
+    ((blockE4R_h31 false).map toffoliCount).sum = 1870 ∧
+    ((blockE4R_h31 false).map measurementCount).sum = 992 := by
   have ho := e4block_counts
   have hrel := leaveE4_h31_counts_rel
   have he4 : E4_h31.e4 = e4 := rfl
@@ -44440,9 +44440,9 @@ theorem e4block_h31_counts :
 
 theorem mixed450_h31_counts :
     toffoliCount forward450_h31 = 129958 ∧
-    toffoliCount reverse450_h31 = 129826 ∧
+    toffoliCount reverse450_h31 = 129802 ∧
     measurementCount forward450_h31 = 66874 ∧
-    measurementCount reverse450_h31 = 66768 := by
+    measurementCount reverse450_h31 = 66744 := by
   have h450 := mixed450_counts
   have he4o := e4block_counts
   have he4n := e4block_h31_counts
@@ -44501,8 +44501,8 @@ theorem mixed450_h31_counts :
     rw [hR_new_eq, meas_flatten, split_sum, split_sum, split_sum]; ac_rfl
   have hB5F : ((blockE5F false).map toffoliCount).sum = 6 + 90 + toffoliCount (packW false 440 430) + 35 + 810 + 195 ∧
       ((blockE5F false).map measurementCount).sum = 2 + 45 + measurementCount (packW false 440 430) + 42 + 405 + 128 ∧
-      ((blockE5R false).map toffoliCount).sum = 210 + 792 + 45 + toffoliCount (unpackW false 440 430) + 89 + 6 ∧
-      ((blockE5R false).map measurementCount).sum = 113 + 414 + 38 + measurementCount (unpackW false 440 430) + 45 + 3 := by
+      ((blockE5R false).map toffoliCount).sum = 210 + 792 + 44 + toffoliCount (unpackW false 440 430) + 89 + 6 ∧
+      ((blockE5R false).map measurementCount).sum = 113 + 414 + 37 + measurementCount (unpackW false 440 430) + 45 + 3 := by
     obtain ⟨a1, a2, _, a3, a4, _, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, _, a15, a16, _⟩ := e5o
     exact ⟨by rw [blockE5F_old_def]; exact hsum6 _ _ _ _ _ _ _ _ _ _ _ _ a1 a5 aro.1 a7 a13,
       by rw [blockE5F_old_def]; exact hsum6 _ _ _ _ _ _ _ _ _ _ _ _ a2 a6 aro.2.1 a8 a14,
@@ -44510,8 +44510,8 @@ theorem mixed450_h31_counts :
       by rw [blockE5R_old_def]; exact hsum6r _ _ _ _ _ _ _ _ _ _ _ _ a16 a12 aro.2.2.2 a10 a4⟩
   have hB5N : ((blockE5F_h31 false).map toffoliCount).sum = 6 + 84 + toffoliCount (packW false 440 430) + 35 + 756 + 210 ∧
       ((blockE5F_h31 false).map measurementCount).sum = 2 + 42 + measurementCount (packW false 440 430) + 42 + 378 + 136 ∧
-      ((blockE5R_h31 false).map toffoliCount).sum = 221 + 738 + 45 + toffoliCount (unpackW false 440 430) + 83 + 6 ∧
-      ((blockE5R_h31 false).map measurementCount).sum = 125 + 387 + 38 + measurementCount (unpackW false 440 430) + 42 + 3 := by
+      ((blockE5R_h31 false).map toffoliCount).sum = 221 + 738 + 44 + toffoliCount (unpackW false 440 430) + 83 + 6 ∧
+      ((blockE5R_h31 false).map measurementCount).sum = 125 + 387 + 37 + measurementCount (unpackW false 440 430) + 42 + 3 := by
     obtain ⟨a1, a2, _, a3, a4, _, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, _, a15, a16, _⟩ := e5n
     exact ⟨by rw [blockE5F_h31_def]; exact hsum6 _ _ _ _ _ _ _ _ _ _ _ _ a1 a5 arn.1 a7 a13,
       by rw [blockE5F_h31_def]; exact hsum6 _ _ _ _ _ _ _ _ _ _ _ _ a2 a6 arn.2.1 a8 a14,
@@ -44666,9 +44666,9 @@ theorem mixedCut450_h31_run_eq :
 
 theorem mixedCut450_h31_counts :
     toffoliCount forward450Cut_h31 = 129858 ∧
-    toffoliCount reverse450Cut_h31 = 129726 ∧
+    toffoliCount reverse450Cut_h31 = 129702 ∧
     measurementCount forward450Cut_h31 = 66874 ∧
-    measurementCount reverse450Cut_h31 = 66768 := by
+    measurementCount reverse450Cut_h31 = 66744 := by
   have hmc := mixed450_h31_counts
   have htf := fwd_mixed450_h31_cut.tc_eq
   have htr := rev_mixed450_h31_cut.tc_eq
@@ -45542,9 +45542,9 @@ theorem reverse_run_eq450P_h31 : run reverse450MP_h31 = run reverse450_h31 :=
 /-- Exact counts (`-48 T / -24 M` forward, `-48 T / -24 M` reverse vs old `129844 / 129712 T`, `67252 / 67121 M`). -/
 theorem mixed450P_h31_counts :
     toffoliCount forward450MP_h31 = 129584 ∧
-    toffoliCount reverse450MP_h31 = 129451 ∧
+    toffoliCount reverse450MP_h31 = 129427 ∧
     measurementCount forward450MP_h31 = 66874 ∧
-    measurementCount reverse450MP_h31 = 66768 := by
+    measurementCount reverse450MP_h31 = 66744 := by
   have h0 := mixedCut450_h31_counts
   have ft := fwdRel450P_h31.tc_eq; have fm := fwdRel450P_h31.mc_eq
   have rt := revRel450P_h31.tc_eq; have rm := revRel450P_h31.mc_eq
@@ -45606,9 +45606,9 @@ private theorem walkFalse450P_h31_add (c : Cost) (tail : Nat) :
 
 theorem exactWalksFalse450P_h31 (tail : Nat) :
     toffoliCount (forward450P_h31 tail) + 41100 = toffoliCount (Stair44WalkRun.forward false (435 + tail)) ∧
-    toffoliCount (backward450P_h31 tail) + 41218 = toffoliCount (Stair44WalkRun.backward false (435 + tail)) ∧
+    toffoliCount (backward450P_h31 tail) + 41242 = toffoliCount (Stair44WalkRun.backward false (435 + tail)) ∧
     measurementCount (forward450P_h31 tail) + 18656 = measurementCount (Stair44WalkRun.forward false (435 + tail)) ∧
-    measurementCount (backward450P_h31 tail) + 18401 = measurementCount (Stair44WalkRun.backward false (435 + tail)) := by
+    measurementCount (backward450P_h31 tail) + 18425 = measurementCount (Stair44WalkRun.backward false (435 + tail)) := by
   have sf := StockWindowCosts420.stock450from45 false
   have mcw := mixed450P_h31_counts
   have t := walkFalse450P_h31_add tc tail
@@ -56459,3 +56459,2320 @@ end ECDSAAdd.Entrant.Pack17MC5Bridge
 end
 
 -- === END Pack17MC5Bridge ===
+
+-- === BEGIN Pack2OptCore ===
+/-!
+# `Pack2OptCore`: Drop-in `−152 T / −16 M / −2,048 S` Upgrade for `Pack17MC5` / `Pack2Core`
+
+Replaces `ParityCodec5New.decodeAt (dA/dB) ++ 5 × encode2 ++ 5 × pack17MC5` (`212 T / 94 M / 1,159 S`
+compress, `213 T / 93 M / 1,158 S` decompress) with:
+1. `donorSplit` (`8 T / 1 M / 30 S`) / `donorMerge` (`6 T / 3 M / 32 S`): directly splits a `mc5Legal`
+   10-wire donor packet into two ready `(E0, E1, E2, d3)` pairs + one legal residual trit, eliminating
+   redundant `MeasuredCodec5` decode/encode + 4 of 5 `encode2`/`decode2` calls (`−112 T / −16 M`).
+2. `pack17MC5Opt (px : Bool)` (`35 T / 18 M / 165 S`) / `unpack17MC5Opt (px : Bool)` (`36 T / 17 M / 164 S`):
+   eliminates `pStep1` and `cswap wF1 (wA 2) (wA 3)` by uncomputing `(wD3, wQ11)` from `A` before `pStep4`
+   and restoring `(wD3, wQ11)` after `uStep2` (`−40 T`), with selectable parity mode `px` for `0` extra CCX.
+3. `compressBlock17OptCore` (`193 T / 92 M / 903 S`) / `decompressBlock17OptCore` (`194 T / 91 M / 902 S`):
+   uses the EXACT same `150`-wire `block17Map` layout, freeing the exact same 5 wires `135..139`
+   (`dA[5,9], dB[5,9], wFree = dB[1]`), restoring `140..149` (`s10`), preserving exact 136-bit XOR parity
+   and phase, with ZERO changes to `Pack2Rel`, `Pack2P1516` semantics, `Pack2MidEq`, `Pack2DivSem`, or `Pack2MulSem`.
+-/
+
+section Pack2Opt_Sec
+set_option autoImplicit false
+set_option maxRecDepth 30000
+set_option maxHeartbeats 1200000
+set_option linter.unusedSimpArgs false
+
+namespace ECDSAAdd.Entrant.Pack17MC5
+
+open ECDSAAdd Challenge RecordedQuantum
+
+/-! ## 1. Direct `mc5Legal` Donor Splitter (`donorSplit` `8 T` / `donorMerge` `6 T`) -/
+
+def donorSplit : Program := [
+  .CX 6 9, .CX 9 6, .CX 6 9,
+  .CCX 0 3 5, .CCX 5 4 6, .measureX 5 [] [.CZ 0 3],
+  .CX 6 0, .CX 6 3, .CX 6 4,
+  .CX 0 7, .CCX 6 7 0, .CX 0 7,
+  .CX 3 8, .CCX 6 8 3, .CX 3 8,
+  .CX 4 9, .CCX 6 9 4, .CX 4 9,
+  .CCX 3 0 5, .CX 5 3, .CX 5 0,
+  .CX 2 3, .CCX 5 3 2, .CX 2 3,
+  .CX 1 0, .CCX 5 0 1, .CX 1 0,
+  .X 0, .CX 3 0]
+
+def donorMerge : Program := [
+  .CX 3 0, .X 0,
+  .CX 1 0, .CCX 5 0 1, .CX 1 0,
+  .CX 2 3, .CCX 5 3 2, .CX 2 3,
+  .CX 5 0, .CX 5 3, .measureX 5 [] [.CZ 3 0],
+  .CX 0 7, .CCX 6 7 0, .CX 0 7,
+  .CX 3 8, .CCX 6 8 3, .CX 3 8,
+  .CX 4 9, .CCX 6 9 4, .CX 4 9,
+  .CX 6 0, .CX 6 3, .CX 6 4,
+  .CCX 0 3 5, .measureX 6 [] [.CZ 5 4], .measureX 5 [] [.CZ 0 3],
+  .CX 6 9, .CX 9 6, .CX 6 9]
+
+theorem donorSplit_counts :
+    toffoliCount donorSplit = 8 ∧ measurementCount donorSplit = 1 ∧
+    Challenge.gateSlots donorSplit = 30 := by decide
+
+theorem donorMerge_counts :
+    toffoliCount donorMerge = 6 ∧ measurementCount donorMerge = 3 ∧
+    Challenge.gateSlots donorMerge = 32 := by decide
+
+theorem donorSplit_valid : ∀ i ∈ donorSplit, Challenge.instructionValid i :=
+  valid_of_all donorSplit (by decide)
+
+theorem donorMerge_valid : ∀ i ∈ donorMerge, Challenge.instructionValid i :=
+  valid_of_all donorMerge (by decide)
+
+theorem donorSplit_wires : wires donorSplit ⊆ Finset.range 10 :=
+  wires_subset_range_of_all 10 donorSplit (by decide)
+
+theorem donorMerge_wires : wires donorMerge ⊆ Finset.range 10 :=
+  wires_subset_range_of_all 10 donorMerge (by decide)
+
+/-- Local encoded donor legality on wires `0..9` (`mc5Port = [6,7,8,0,1,2,3,4]`, clean holes `5, 9`). -/
+def DonorEncodedLocal (b : BasisState) : Prop :=
+  mc5Legal (fun i =>
+    match i % 8 with
+    | 0 => b 6 | 1 => b 7 | 2 => b 8 | 3 => b 0
+    | 4 => b 1 | 5 => b 2 | 6 => b 3 | _ => b 4) 0 ∧
+  b 5 = false ∧ b 9 = false
+
+private def donorEncodedNat (k : Nat) : Bool :=
+  let b : BasisState := fun q => k.testBit q
+  let p : BasisState := fun i =>
+    match i % 8 with
+    | 0 => b 6 | 1 => b 7 | 2 => b 8 | 3 => b 0
+    | 4 => b 1 | 5 => b 2 | 6 => b 3 | _ => b 4
+  !mc5Forb1 p 0 && !mc5Forb2 p 0 && !mc5Forb3 p 0 && !b 5 && !b 9
+
+private theorem donorSplit_check :
+    (List.range 1024).all (fun k =>
+      !donorEncodedNat k ||
+      (let y := simProg donorSplit k
+       safeProg donorSplit k && safeProg donorMerge y && (simProg donorMerge y == k) &&
+       (!y.testBit 6 || (!y.testBit 7 && !y.testBit 8 && !y.testBit 9)) &&
+       (!y.testBit 5 || (!y.testBit 4 && !y.testBit 2 && !y.testBit 1)) &&
+       !(y.testBit 3 && y.testBit 0) &&
+       ((y.testBit 7 ^^ y.testBit 8 ^^ y.testBit 9 ^^ y.testBit 6 ^^
+         y.testBit 4 ^^ y.testBit 2 ^^ y.testBit 1 ^^ y.testBit 0) ==
+        !(k.testBit 6 ^^ k.testBit 7 ^^ k.testBit 8 ^^ k.testBit 0 ^^
+          k.testBit 1 ^^ k.testBit 2 ^^ k.testBit 3 ^^ k.testBit 4)))) = true := by
+  decide
+
+private theorem donorSplit_wires_lt10 : donorSplit.all (instrWiresIn (fun w => decide (w < 10))) = true := by decide
+private theorem donorMerge_wires_lt10 : donorMerge.all (instrWiresIn (fun w => decide (w < 10))) = true := by decide
+
+theorem donorSplit_spec (s : State) (m : List Bool) (h : DonorEncodedLocal s.basis) :
+    let out := run donorSplit m s
+    out.phase = s.phase ∧
+    (out.basis 6 = true → out.basis 7 = false ∧ out.basis 8 = false ∧ out.basis 9 = false) ∧
+    (out.basis 5 = true → out.basis 4 = false ∧ out.basis 2 = false ∧ out.basis 1 = false) ∧
+    (out.basis 3 && out.basis 0) = false ∧
+    ((out.basis 7 ^^ out.basis 8 ^^ out.basis 9 ^^ out.basis 6 ^^
+      out.basis 4 ^^ out.basis 2 ^^ out.basis 1 ^^ out.basis 0) =
+      !(s.basis 6 ^^ s.basis 7 ^^ s.basis 8 ^^ s.basis 0 ^^
+        s.basis 1 ^^ s.basis 2 ^^ s.basis 3 ^^ s.basis 4)) ∧
+    (∀ (w : Nat), 10 ≤ w → out.basis w = s.basis w) ∧
+    (∀ m2, run donorMerge m2 out = s) := by
+  set ws := ([0, 1, 2, 3, 4, 5, 6, 7, 8, 9] : List Wire)
+  set k := gatherBits ws s.basis
+  have hk : k < 1024 := gatherBits_lt ws s.basis
+  have hkBits : ∀ (q : Nat), q < 10 → k.testBit q = s.basis q := by
+    intro q hq
+    have hs := scatterBits_gatherBits_testBit ws (by decide) s.basis q
+    have hsc : scatterBits ws k = k := by
+      have hsc_id : ∀ (n : Nat), n < 1024 → scatterBits [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] n = n := by
+        have h : (List.range 1024).all (fun n => scatterBits [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] n == n) = true := by decide
+        intro n hn; exact beq_iff_eq.mp (List.all_eq_true.mp h n (List.mem_range.mpr hn))
+      exact hsc_id k hk
+    rw [hsc] at hs
+    have hm : q ∈ ws := by simp only [ws]; interval_cases q <;> decide
+    simpa [hm] using hs
+  have hagree : ∀ q, decide (q < 10) = true → s.basis q = k.testBit q :=
+    fun q hq => (hkBits q (of_decide_eq_true hq)).symm
+  have hden : donorEncodedNat k = true := by
+    unfold donorEncodedNat
+    have hp : ∀ i < 8,
+        (match i % 8 with
+         | 0 => k.testBit 6 | 1 => k.testBit 7 | 2 => k.testBit 8 | 3 => k.testBit 0
+         | 4 => k.testBit 1 | 5 => k.testBit 2 | 6 => k.testBit 3 | _ => k.testBit 4) =
+        (match i % 8 with
+         | 0 => s.basis 6 | 1 => s.basis 7 | 2 => s.basis 8 | 3 => s.basis 0
+         | 4 => s.basis 1 | 5 => s.basis 2 | 6 => s.basis 3 | _ => s.basis 4) := by
+      intro i hi; interval_cases i <;> simp [hkBits]
+    have hf1 : mc5Forb1 (fun i => match i % 8 with
+         | 0 => k.testBit 6 | 1 => k.testBit 7 | 2 => k.testBit 8 | 3 => k.testBit 0
+         | 4 => k.testBit 1 | 5 => k.testBit 2 | 6 => k.testBit 3 | _ => k.testBit 4) 0 = false := by
+      have hh := h.1.1; unfold mc5Forb1 at hh ⊢
+      simp only [Nat.zero_add, hkBits 4 (by decide), hkBits 3 (by decide), hkBits 2 (by decide),
+        hkBits 1 (by decide), hkBits 0 (by decide)]
+      exact hh
+    have hf2 : mc5Forb2 (fun i => match i % 8 with
+         | 0 => k.testBit 6 | 1 => k.testBit 7 | 2 => k.testBit 8 | 3 => k.testBit 0
+         | 4 => k.testBit 1 | 5 => k.testBit 2 | 6 => k.testBit 3 | _ => k.testBit 4) 0 = false := by
+      have hh := h.1.2.1; unfold mc5Forb2 at hh ⊢
+      simp only [Nat.zero_add, hkBits 4 (by decide), hkBits 3 (by decide), hkBits 0 (by decide),
+        hkBits 8 (by decide), hkBits 7 (by decide), hkBits 6 (by decide)]
+      exact hh
+    have hf3 : mc5Forb3 (fun i => match i % 8 with
+         | 0 => k.testBit 6 | 1 => k.testBit 7 | 2 => k.testBit 8 | 3 => k.testBit 0
+         | 4 => k.testBit 1 | 5 => k.testBit 2 | 6 => k.testBit 3 | _ => k.testBit 4) 0 = false := by
+      have hh := h.1.2.2; unfold mc5Forb3 at hh ⊢
+      simp only [Nat.zero_add, hkBits 4 (by decide), hkBits 3 (by decide), hkBits 2 (by decide),
+        hkBits 1 (by decide), hkBits 0 (by decide), hkBits 8 (by decide), hkBits 7 (by decide),
+        hkBits 6 (by decide)]
+      exact hh
+    dsimp only; rw [hf1, hf2, hf3, hkBits 5 (by decide), hkBits 9 (by decide), h.2.1, h.2.2]; decide
+  have hchk := List.all_eq_true.mp donorSplit_check k (List.mem_range.mpr hk)
+  simp only [hden, Bool.not_true, Bool.false_or, Bool.and_eq_true, Bool.or_eq_true,
+    Bool.not_eq_true', beq_iff_eq] at hchk
+  have hrun := run_of_safeProg donorSplit (fun w => decide (w < 10)) donorSplit_wires_lt10 m s k hagree
+    hchk.1.1.1.1.1.1
+  refine ⟨hrun.1, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro hb6
+    rw [hrun.2.1 6 (by decide)] at hb6
+    rw [hrun.2.1 7 (by decide), hrun.2.1 8 (by decide), hrun.2.1 9 (by decide)]
+    have hp := hchk.1.1.1.2.resolve_left (by rw [hb6]; decide)
+    exact ⟨hp.1.1, hp.1.2, hp.2⟩
+  · intro hb5
+    rw [hrun.2.1 5 (by decide)] at hb5
+    rw [hrun.2.1 4 (by decide), hrun.2.1 2 (by decide), hrun.2.1 1 (by decide)]
+    have hp := hchk.1.1.2.resolve_left (by rw [hb5]; decide)
+    exact ⟨hp.1.1, hp.1.2, hp.2⟩
+  · rw [hrun.2.1 3 (by decide), hrun.2.1 0 (by decide)]
+    exact hchk.1.2
+  · rw [hrun.2.1 7 (by decide), hrun.2.1 8 (by decide), hrun.2.1 9 (by decide), hrun.2.1 6 (by decide),
+      hrun.2.1 4 (by decide), hrun.2.1 2 (by decide), hrun.2.1 1 (by decide), hrun.2.1 0 (by decide),
+      hchk.2, hkBits 6 (by decide), hkBits 7 (by decide), hkBits 8 (by decide), hkBits 0 (by decide),
+      hkBits 1 (by decide), hkBits 2 (by decide), hkBits 3 (by decide), hkBits 4 (by decide)]
+  · intro w hw; exact hrun.2.2 w (decide_eq_false (Nat.not_lt.mpr hw))
+  · intro m2
+    have hrun2 := run_of_safeProg donorMerge (fun w => decide (w < 10)) donorMerge_wires_lt10
+      m2 (run donorSplit m s) (simProg donorSplit k) hrun.2.1 hchk.1.1.1.1.1.2
+    apply State.extensionality
+    · exact hrun2.1.trans hrun.1
+    · funext q
+      by_cases hq : q < 10
+      · rw [hrun2.2.1 q (decide_eq_true hq), hchk.1.1.1.1.2, hkBits q hq]
+      · exact (hrun2.2.2 q (decide_eq_false hq)).trans (hrun.2.2 q (decide_eq_false hq))
+
+/-! ## 2. Optimized 3-Carrier Compressor (`pack17MC5Opt` `35 T` / `unpack17MC5Opt` `36 T`) -/
+
+def pStep3Opt (px : Bool) : Program :=
+  [ .CX wD3 wF1, .CX wT7 wF1, .CX wSB2 wF1, .CX wSC1 wF1,
+    .CX wQ11 wF2, .CX wSB2 wF2,
+    .CX wF1 wU0, .CX wF2 wU0 ] ++
+  cswap wU0 (wA 3) (wE 2) ++
+  cswap wF1 (wA 4) (wE 0) ++
+  cswap wF1 (wA 5) (wE 1) ++
+  cswap wF2 (wA 0) (wE 0) ++
+  cswap wF2 (wA 1) (wE 1) ++
+  [ .CX wT7 (wA 7), .CX wSB2 (wA 7),
+    .CX wD3 (wA 6), .CX wT7 (wA 6), .CX wSB2 (wA 6),
+    .CX wF1 (wA 5), .CX wF1 (wA 4),
+    .CX wU0 (wA 3),
+    .CX wQ11 (wA 2),
+    .CX wF2 (wA 1), .CX wF2 (wA 0) ] ++
+  (if px then [ .CX wD3 (wE 0), .CX wQ11 (wE 0) ]
+   else [ .CX wT7 (wE 0), .CX wSC1 (wE 0) ]) ++
+  [ .CX wF2 wU0, .CX wF1 wU0,
+    .CX wSB2 wF2, .CX wQ11 wF2,
+    .CX wSC1 wF1, .CX wSB2 wF1, .CX wT7 wF1, .CX wD3 wF1 ]
+
+def uStep3Opt (px : Bool) : Program := (pStep3Opt px).reverse
+
+def pStep5A_pre : Program :=
+  [ .CX wT7 wD3, .CX wSB2 wD3, .CX wSC1 wD3, .CX wSB2 wQ11 ] ++ pStep5A
+
+def uStep1A_post : Program :=
+  uStep1A ++ [ .CX wSB2 wQ11, .CX wSC1 wD3, .CX wSB2 wD3, .CX wT7 wD3 ]
+
+def pack17MC5Opt (px : Bool) : Program :=
+  pStep2 ++ pStep3Opt px ++ pStep5A_pre ++ pStep4 ++ pStep5C ++ pStep5B
+
+def unpack17MC5Opt (px : Bool) : Program :=
+  uStep1B ++ uStep1C ++ uStep2 ++ uStep1A_post ++ uStep3Opt px ++ uStep4
+
+theorem pack17MC5Opt_counts (px : Bool) :
+    toffoliCount (pack17MC5Opt px) = 35 ∧ measurementCount (pack17MC5Opt px) = 18 ∧
+    Challenge.gateSlots (pack17MC5Opt px) = 165 := by
+  cases px <;> decide
+
+theorem unpack17MC5Opt_counts (px : Bool) :
+    toffoliCount (unpack17MC5Opt px) = 36 ∧ measurementCount (unpack17MC5Opt px) = 17 ∧
+    Challenge.gateSlots (unpack17MC5Opt px) = 164 := by
+  cases px <;> decide
+
+theorem pack17MC5Opt_valid (px : Bool) : ∀ i ∈ pack17MC5Opt px, Challenge.instructionValid i := by
+  cases px
+  · exact valid_of_all (pack17MC5Opt false) (by decide)
+  · exact valid_of_all (pack17MC5Opt true) (by decide)
+
+theorem unpack17MC5Opt_valid (px : Bool) : ∀ i ∈ unpack17MC5Opt px, Challenge.instructionValid i := by
+  cases px
+  · exact valid_of_all (unpack17MC5Opt false) (by decide)
+  · exact valid_of_all (unpack17MC5Opt true) (by decide)
+
+theorem pack17MC5Opt_wires (px : Bool) : wires (pack17MC5Opt px) ⊆ Finset.range 38 := by
+  cases px
+  · exact wires_subset_range_of_all 38 (pack17MC5Opt false) (by decide)
+  · exact wires_subset_range_of_all 38 (pack17MC5Opt true) (by decide)
+
+theorem unpack17MC5Opt_wires (px : Bool) : wires (unpack17MC5Opt px) ⊆ Finset.range 38 := by
+  cases px
+  · exact wires_subset_range_of_all 38 (unpack17MC5Opt false) (by decide)
+  · exact wires_subset_range_of_all 38 (unpack17MC5Opt true) (by decide)
+
+private theorem pStep3Opt_uStep3Opt_roundtrip (px : Bool) (s : State) (m1 m2 : List Bool) :
+    run (uStep3Opt px) m2 (run (pStep3Opt px) m1 s) = s := by
+  have hvalid : ∀ i ∈ pStep3Opt px, Challenge.instructionValid i ∧ (∀ t c0 c1, i ≠ .measureX t c0 c1) := by
+    intro i hi
+    have hall : (pStep3Opt px).all (fun g => instrValidBool g && match g with | .measureX _ _ _ => false | _ => true) = true := by
+      cases px <;> decide
+    have hg := List.all_eq_true.mp hall i hi
+    simp only [Bool.and_eq_true] at hg
+    refine ⟨instrValidBool_sound i hg.1, ?_⟩
+    cases i <;> simp_all
+  have aux : ∀ (p : Program) (st : State),
+      (∀ i ∈ p, Challenge.instructionValid i ∧ (∀ t c0 c1, i ≠ .measureX t c0 c1)) →
+      run p.reverse m2 (run p m1 st) = st := by
+    intro p; induction p with
+    | nil => intro st _; rfl
+    | cons i ps ih =>
+      intro st hp
+      have hi := hp i List.mem_cons_self
+      have hps : ∀ g ∈ ps, Challenge.instructionValid g ∧ (∀ t c0 c1, g ≠ .measureX t c0 c1) :=
+        fun g hg => hp g (List.mem_cons_of_mem _ hg)
+      have hstep : ∀ s0 : State, run [i] m2 (run [i] m1 s0) = s0 := by
+        intro s0; cases i with
+        | X t => apply State.extensionality; rfl; funext q; by_cases h : q = t <;> simp [run, h]
+        | CX c t => have hne : c ≠ t := hi.1; apply State.extensionality; rfl; funext q; by_cases h : q = t
+                    · subst h; simp [run, hne]
+                    · simp [run, h]
+        | CCX a b t => have ⟨_, hat, hbt⟩ := hi.1; apply State.extensionality; rfl; funext q; by_cases h : q = t
+                       · subst h; simp [run, hat, hbt]
+                       · simp [run, h]
+        | measureX t c0 c1 => exact absurd rfl (hi.2 t c0 c1)
+      have hm_rev : measurementCount ps.reverse = 0 := by
+        have : ∀ l : Program, (∀ g ∈ l, ∀ t c0 c1, g ≠ .measureX t c0 c1) → measurementCount l = 0 := by
+          intro l hl; induction l with
+          | nil => rfl
+          | cons g gs ihg =>
+            cases g with
+            | X _ | CX _ _ | CCX _ _ _ => exact ihg (fun x hx => hl x (List.mem_cons_of_mem _ hx))
+            | measureX t c0 c1 => exact absurd rfl (hl _ List.mem_cons_self t c0 c1)
+        exact this ps.reverse (fun g hg => (hps g (List.mem_reverse.mp hg)).2)
+      rw [List.reverse_cons, run_append, hm_rev, List.take_zero, List.drop_zero]
+      have hcons : run (i :: ps) m1 st = run ps m1 (run [i] m1 st) := by
+        cases i with
+        | X _ | CX _ _ | CCX _ _ _ => rfl
+        | measureX t c0 c1 => exact absurd rfl (hi.2 t c0 c1)
+      rw [hcons]
+      have hmid : run ps.reverse [] (run ps m1 (run [i] m1 st)) = run [i] m1 st := by
+        have h1 := ih (run [i] m1 st) hps
+        rw [← run_take ps.reverse m2, hm_rev, List.take_zero] at h1; exact h1
+      rw [hmid]; exact hstep st
+  exact aux (pStep3Opt px) s hvalid
+
+private def pStep23Opt (px : Bool) : Program := pStep2 ++ pStep3Opt px
+private def pred23Opt (w : Nat) : Bool := decide (w < 8 ∨ (24 ≤ w ∧ w < 35))
+
+private theorem pStep23Opt_wires_pred (px : Bool) :
+    (pStep23Opt px).all (instrWiresIn pred23Opt) = true := by
+  cases px <;> decide
+
+private theorem check_23Opt_active (px : Bool) :
+    (List.range 256).all (fun k =>
+      let x := k ||| (2 ^ 27)
+      let y := simProg (pStep23Opt px) x
+      let yb : BasisState := fun q => y.testBit q
+      let a2 := x.testBit 2; let a6 := x.testBit 6; let a7 := x.testBit 7
+      safeProg (pStep23Opt px) x &&
+      (y.testBit 27 == (!a7 && !a6)) &&
+      (y.testBit 29 == (a7 && a6 && !a2)) &&
+      (y.testBit 28 == ((a7 && !a6) ^^ (a7 && a6 && a2))) &&
+      (y.testBit 30 == (a7 && a6 && a2)) &&
+      (y.testBit 31 == (!a7 && a6)) &&
+      (!y.testBit 32) && (!y.testBit 33) && (!y.testBit 34) &&
+      (mc5Forb1 yb 0 == ((!a7 && !a6) || (a7 && !a6) || (!a7 && a6))) &&
+      (mc5Forb2 yb 0 == ((a7 && a6 && !a2) || (a7 && a6 && a2))) &&
+      ((byteParity yb 0 ^^ y.testBit 24 ^^ y.testBit 25 ^^ y.testBit 26) ==
+        (byteParity (fun q => x.testBit q) 0 ^^ px))) = true := by
+  cases px <;> decide
+
+private theorem pStep2_idle (s : State) (m : List Bool)
+    (hd : s.basis 27 = false) (h28 : s.basis 28 = false) (h29 : s.basis 29 = false)
+    (h30 : s.basis 30 = false) (h31 : s.basis 31 = false) :
+    run pStep2 m s = s := by
+  apply State.extensionality; rfl
+  funext q
+  simp only [pStep2, run, wD3, wT7, wQ11, wSB2, wSC1, wA]
+  by_cases hq : q = 27 ∨ q = 28 ∨ q = 29 ∨ q = 30 ∨ q = 31
+  · rcases hq with rfl | rfl | rfl | rfl | rfl <;> simp [hd, h28, h29, h30, h31]
+  · push_neg at hq; simp [hq.1, hq.2.1, hq.2.2.1, hq.2.2.2.1, hq.2.2.2.2]
+
+private theorem cx_noop (c t : Wire) (m : List Bool) (s : State) (hc : s.basis c = false) :
+    run [.CX c t] m s = s := by
+  apply State.extensionality; rfl; funext q
+  by_cases h : q = t
+  · subst h; simp [run, hc]
+  · simp [run, h]
+
+private theorem cswap_noop (c a b : Wire) (hca : c ≠ a) (hcb : c ≠ b) (hab : a ≠ b)
+    (m : List Bool) (s : State) (hc : s.basis c = false) :
+    run (cswap c a b) m s = s := by
+  rw [cswap_run c a b hca hcb hab m s, hc]
+  apply State.extensionality; rfl; funext q
+  by_cases hb : q = b
+  · subst hb; simp
+  · by_cases ha : q = a
+    · subst ha; simp [hb]
+    · simp [ha, hb]
+
+private theorem pStep3Opt_idle (px : Bool) (s : State) (m : List Bool)
+    (h0 : ∀ (w : Nat), 27 ≤ w → w < 35 → s.basis w = false) :
+    run (pStep3Opt px) m s = s := by
+  have hrun_list : ∀ (p : Program),
+      (∀ i ∈ p, (∃ c t, i = .CX c t ∧ 27 ≤ c ∧ c < 35) ∨
+        (∃ a b t, i = .CCX a b t ∧ 27 ≤ a ∧ a < 35)) →
+      run p m s = s := by
+    intro p; induction p with
+    | nil => intro _; rfl
+    | cons i ps ih =>
+      intro hp
+      have hi := hp i List.mem_cons_self
+      have hps := fun g hg => hp g (List.mem_cons_of_mem _ hg)
+      rcases hi with ⟨c, t, rfl, hc1, hc2⟩ | ⟨a, b, t, rfl, ha1, ha2⟩
+      · have h1 : run [.CX c t] [] s = s := cx_noop c t [] s (h0 c hc1 hc2)
+        have hstep : run (.CX c t :: ps) m s = run ps m (run [.CX c t] [] s) := rfl
+        rw [hstep, h1]; exact ih hps
+      · have h1 : run [.CCX a b t] [] s = s := by
+          apply State.extensionality; rfl; funext q
+          by_cases h : q = t
+          · subst h; simp [run, h0 a ha1 ha2]
+          · simp [run, h]
+        have hstep : run (.CCX a b t :: ps) m s = run ps m (run [.CCX a b t] [] s) := rfl
+        rw [hstep, h1]; exact ih hps
+  have hcs_seq : ∀ (A B : Program) (c a b : Wire),
+      measurementCount A = 0 → c ≠ a → c ≠ b → a ≠ b → 27 ≤ c → c < 35 →
+      run A [] s = s → run B m s = s →
+      run (A ++ cswap c a b ++ B) m s = s := by
+    intro A B c a b hmA hca hcb hab hc1 hc2 hA hB
+    have hmc : measurementCount (A ++ cswap c a b) = 0 := by
+      rw [measurementCount_append, hmA]; rfl
+    rw [run_append, hmc, List.drop_zero, run_append, hmA, List.take_zero, List.drop_zero, List.take_zero, hA,
+      cswap_noop c a b hca hcb hab _ s (h0 c hc1 hc2)]
+    exact hB
+  -- Split `pStep3Opt px` around its 5 `cswap`s:
+  unfold pStep3Opt
+  set pre : Program :=
+    [ .CX wD3 wF1, .CX wT7 wF1, .CX wSB2 wF1, .CX wSC1 wF1,
+      .CX wQ11 wF2, .CX wSB2 wF2, .CX wF1 wU0, .CX wF2 wU0 ]
+  set post : Program :=
+    [ .CX wT7 (wA 7), .CX wSB2 (wA 7), .CX wD3 (wA 6), .CX wT7 (wA 6), .CX wSB2 (wA 6),
+      .CX wF1 (wA 5), .CX wF1 (wA 4), .CX wU0 (wA 3), .CX wQ11 (wA 2),
+      .CX wF2 (wA 1), .CX wF2 (wA 0) ] ++
+    (if px then [ .CX wD3 (wE 0), .CX wQ11 (wE 0) ]
+     else [ .CX wT7 (wE 0), .CX wSC1 (wE 0) ]) ++
+    [ .CX wF2 wU0, .CX wF1 wU0, .CX wSB2 wF2, .CX wQ11 wF2,
+      .CX wSC1 wF1, .CX wSB2 wF1, .CX wT7 wF1, .CX wD3 wF1 ]
+  have hpre : run pre [] s = s := by
+    have hp : ∀ i ∈ pre, (∃ c t, i = .CX c t ∧ 27 ≤ c ∧ c < 35) ∨
+        (∃ a b t, i = .CCX a b t ∧ 27 ≤ a ∧ a < 35) := by
+      intro i hi; simp only [pre, List.mem_cons, List.not_mem_nil, or_false] at hi
+      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact Or.inl ⟨_, _, rfl, by decide, by decide⟩
+    have hm := hrun_list pre hp
+    have h0m : measurementCount pre = 0 := rfl
+    rw [← run_take pre m, h0m, List.take_zero] at hm; exact hm
+  have hpost : run post m s = s := by
+    apply hrun_list post
+    intro i hi; cases px <;>
+    · simp only [post, Bool.false_eq_true, ↓reduceIte, List.append_assoc, List.cons_append, List.nil_append,
+        List.mem_cons, List.not_mem_nil, or_false] at hi
+      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+        rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+        exact Or.inl ⟨_, _, rfl, by decide, by decide⟩
+  have h1 : run (pre ++ cswap wU0 (wA 3) (wE 2) ++
+      (cswap wF1 (wA 4) (wE 0) ++ cswap wF1 (wA 5) (wE 1) ++
+       cswap wF2 (wA 0) (wE 0) ++ cswap wF2 (wA 1) (wE 1) ++ post)) m s = s := by
+    refine hcs_seq pre _ wU0 (wA 3) (wE 2) rfl (by decide) (by decide) (by decide) (by decide) (by decide) hpre ?_
+    rw [List.append_assoc, List.append_assoc, List.append_assoc,
+      run_append (cswap wF1 (wA 4) (wE 0)), cswap_noop wF1 (wA 4) (wE 0) (by decide) (by decide) (by decide) _ s (h0 32 (by decide) (by decide)),
+      run_append (cswap wF1 (wA 5) (wE 1)), cswap_noop wF1 (wA 5) (wE 1) (by decide) (by decide) (by decide) _ s (h0 32 (by decide) (by decide)),
+      run_append (cswap wF2 (wA 0) (wE 0)), cswap_noop wF2 (wA 0) (wE 0) (by decide) (by decide) (by decide) _ s (h0 33 (by decide) (by decide)),
+      run_append (cswap wF2 (wA 1) (wE 1)), cswap_noop wF2 (wA 1) (wE 1) (by decide) (by decide) (by decide) _ s (h0 33 (by decide) (by decide))]
+    have hm0 : measurementCount (cswap wF1 (wA 4) (wE 0)) = 0 ∧
+        measurementCount (cswap wF1 (wA 5) (wE 1)) = 0 ∧
+        measurementCount (cswap wF2 (wA 0) (wE 0)) = 0 ∧
+        measurementCount (cswap wF2 (wA 1) (wE 1)) = 0 := ⟨rfl, rfl, rfl, rfl⟩
+    simp only [hm0, List.drop_zero]; exact hpost
+  simpa only [List.append_assoc] using h1
+
+private theorem pStep23Opt_meas (px : Bool) : measurementCount (pStep23Opt px) = 0 := by
+  unfold pStep23Opt pStep2 pStep3Opt; cases px <;> decide
+
+private theorem pStep2_meas_opt : measurementCount pStep2 = 0 := by unfold pStep2; rfl
+private theorem pStep3Opt_meas (px : Bool) : measurementCount (pStep3Opt px) = 0 := by
+  unfold pStep3Opt; cases px <;> decide
+private theorem pStep4_meas_opt : measurementCount pStep4 = 0 := by unfold pStep4; decide
+private theorem pStep5A_pre_hd_meas :
+    measurementCount [ .CX wT7 wD3, .CX wSB2 wD3, .CX wSC1 wD3, .CX wSB2 wQ11 ] = 0 := rfl
+
+private theorem pStep5A_pre_hd_run (s : State) :
+    run [ .CX wT7 wD3, .CX wSB2 wD3, .CX wSC1 wD3, .CX wSB2 wQ11 ] [] s =
+      ⟨s.phase, writeBit (writeBit s.basis wD3 (s.basis wD3 ^^ s.basis wT7 ^^ s.basis wSB2 ^^ s.basis wSC1))
+        wQ11 (s.basis wQ11 ^^ s.basis wSB2)⟩ := by
+  apply State.extensionality; rfl; funext q
+  simp only [run, wD3, wT7, wSB2, wSC1, wQ11]
+  by_cases h29 : q = 29
+  · subst h29; simp
+  · by_cases h27 : q = 27
+    · subst h27; simp [Bool.xor_assoc]
+    · simp [h29, h27]
+
+private theorem uStep1A_post_tl_run (s : State) (m : List Bool) :
+    run [ .CX wSB2 wQ11, .CX wSC1 wD3, .CX wSB2 wD3, .CX wT7 wD3 ] m
+      ⟨s.phase, writeBit (writeBit s.basis wD3 (mc5Forb1 s.basis 0)) wQ11 (mc5Forb2 s.basis 0)⟩ =
+      ⟨s.phase,
+        writeBit (writeBit s.basis wD3 (mc5Forb1 s.basis 0 ^^ s.basis wT7 ^^ s.basis wSB2 ^^ s.basis wSC1))
+          wQ11 (mc5Forb2 s.basis 0 ^^ s.basis wSB2)⟩ := by
+  apply State.extensionality; rfl; funext q
+  simp only [run, wD3, wT7, wSB2, wSC1, wQ11]
+  by_cases h29 : q = 29
+  · subst h29; simp
+  · by_cases h27 : q = 27
+    · subst h27; simp only [writeBit_self, writeBit_ne _ (by decide : (27 : Nat) ≠ 29),
+        writeBit_ne _ (by decide : (31 : Nat) ≠ 29), writeBit_ne _ (by decide : (31 : Nat) ≠ 27),
+        writeBit_ne _ (by decide : (30 : Nat) ≠ 29), writeBit_ne _ (by decide : (30 : Nat) ≠ 27),
+        writeBit_ne _ (by decide : (28 : Nat) ≠ 29), writeBit_ne _ (by decide : (28 : Nat) ≠ 27)]
+      generalize mc5Forb1 s.basis 0 = f1; generalize s.basis 31 = c1
+      generalize s.basis 30 = b2; generalize s.basis 28 = t7
+      cases f1 <;> cases c1 <;> cases b2 <;> cases t7 <;> rfl
+    · simp [h29, h27]
+
+section Pack17OptProofs
+attribute [local irreducible] run toffoliCount measurementCount Challenge.gateSlots wires renameProgram
+  pStep2 pStep3Opt uStep3Opt pStep4 pStep5C pStep5B pStep5A pStep5A_pre uStep1A uStep1A_post
+  uStep1B uStep1C uStep2 uStep4 pStep23Opt pack17MC5Opt unpack17MC5Opt cswapRange simProg
+
+private theorem pStep23Opt_spec (px : Bool) (s : State) (m : List Bool)
+    (hE : s.basis wD3 = true → s.basis 24 = false ∧ s.basis 25 = false ∧ s.basis 26 = false)
+    (hA : mc5Legal s.basis 0)
+    (hanc : ∀ (w : Nat), 28 ≤ w → w < 38 → s.basis w = false) :
+    let out := run (pStep23Opt px) m s
+    let d := s.basis wD3; let a7 := s.basis 7; let a6 := s.basis 6; let a2 := s.basis 2
+    let sA1 := d && !a7 && !a6; let sA2 := d && a7 && a6 && !a2
+    let sB1 := d && a7 && !a6; let sB2 := d && a7 && a6 && a2; let sC1 := d && !a7 && a6
+    out.phase = s.phase ∧
+    out.basis wD3 = sA1 ∧ out.basis wQ11 = sA2 ∧ out.basis wT7 = (sB1 ^^ sB2) ∧
+    out.basis wSB2 = sB2 ∧ out.basis wSC1 = sC1 ∧
+    (∀ (w : Nat), 32 ≤ w → w < 38 → out.basis w = false) ∧
+    (∀ (w : Nat), 8 ≤ w → w < 24 → out.basis w = s.basis w) ∧
+    (∀ (w : Nat), 38 ≤ w → out.basis w = s.basis w) ∧
+    mc5Forb1 out.basis 0 = (sA1 || sB1 || sC1) ∧
+    mc5Forb2 out.basis 0 = (sA2 || sB2) ∧
+    ((byteParity out.basis 0 ^^ out.basis 24 ^^ out.basis 25 ^^ out.basis 26) =
+      (byteParity s.basis 0 ^^ s.basis 24 ^^ s.basis 25 ^^ s.basis 26 ^^ (px && d))) := by
+  by_cases hd : s.basis 27 = true
+  · obtain ⟨he0, he1, he2⟩ := hE hd
+    set ws := ([0, 1, 2, 3, 4, 5, 6, 7] : List Wire)
+    set k := gatherBits ws s.basis
+    have hk : k < 256 := gatherBits_lt ws s.basis
+    have hkBits : ∀ (q : Nat), q < 8 → k.testBit q = s.basis q := by
+      intro q hq
+      have hs := scatterBits_gatherBits_testBit ws (by decide) s.basis q
+      have hsc : scatterBits ws k = k := by
+        have h : (List.range 256).all (fun n => scatterBits [0, 1, 2, 3, 4, 5, 6, 7] n == n) = true := by decide
+        exact beq_iff_eq.mp (List.all_eq_true.mp h k (List.mem_range.mpr hk))
+      rw [hsc] at hs
+      have hm : q ∈ ws := by simp only [ws]; interval_cases q <;> decide
+      simpa [hm] using hs
+    have hk_hi : ∀ (q : Nat), 8 ≤ q → k.testBit q = false := fun q hq =>
+      Nat.testBit_eq_false_of_lt (lt_of_lt_of_le hk (Nat.pow_le_pow_right (by decide : 0 < 2) hq))
+    set x := k ||| 2 ^ 27
+    have hxBits : ∀ q, x.testBit q = (k.testBit q || decide (27 = q)) := fun q => by
+      dsimp only [x]; rw [Nat.testBit_or, Nat.testBit_two_pow]
+    have hagree : ∀ q, pred23Opt q = true → s.basis q = x.testBit q := by
+      intro (q : Nat) hq
+      have hmem : q < 8 ∨ (24 ≤ q ∧ q < 35) := of_decide_eq_true hq
+      rw [hxBits]
+      rcases hmem with hq8 | ⟨h1, h2⟩
+      · have hne : ¬(27 = q) := by omega
+        simp [hkBits q hq8, hne]
+      · rw [hk_hi q (by omega)]
+        interval_cases q
+        · simp [he0]
+        · simp [he1]
+        · simp [he2]
+        · simp [hd]
+        · simp [hanc 28 (by decide) (by decide)]
+        · simp [hanc 29 (by decide) (by decide)]
+        · simp [hanc 30 (by decide) (by decide)]
+        · simp [hanc 31 (by decide) (by decide)]
+        · simp [hanc 32 (by decide) (by decide)]
+        · simp [hanc 33 (by decide) (by decide)]
+        · simp [hanc 34 (by decide) (by decide)]
+    have hchk := List.all_eq_true.mp (check_23Opt_active px) k (List.mem_range.mpr hk)
+    simp only [Bool.and_eq_true, Bool.not_eq_true', beq_iff_eq] at hchk
+    have hrun := run_of_safeProg (pStep23Opt px) pred23Opt (pStep23Opt_wires_pred px) m s x hagree
+      hchk.1.1.1.1.1.1.1.1.1.1.1
+    generalize hy : simProg (pStep23Opt px) x = y at hchk hrun
+    have hxa : ∀ (i : Nat), i < 8 → (k ||| 2 ^ 27).testBit i = s.basis i := fun i hi => by
+      change x.testBit i = s.basis i
+      rw [hxBits]; have hne : ¬(27 = i) := by omega
+      rw [hkBits i hi, decide_eq_false hne, Bool.or_false]
+    have hA_congr : ∀ (i : Nat), i < 8 → (run (pStep23Opt px) m s).basis (0 + i) = y.testBit (0 + i) := fun i hi => by
+      have hp : pred23Opt i = true := by unfold pred23Opt; exact decide_eq_true (Or.inl hi)
+      simpa only [Nat.zero_add] using hrun.2.1 i hp
+    refine ⟨hrun.1,
+      by rw [hrun.2.1 27 (by decide), hchk.1.1.1.1.1.1.1.1.1.1.2, hxa 6 (by decide), hxa 7 (by decide)]; simp [wD3, hd],
+      by rw [hrun.2.1 29 (by decide), hchk.1.1.1.1.1.1.1.1.1.2, hxa 2 (by decide), hxa 6 (by decide), hxa 7 (by decide)]; simp [wD3, hd],
+      by rw [hrun.2.1 28 (by decide), hchk.1.1.1.1.1.1.1.1.2, hxa 2 (by decide), hxa 6 (by decide), hxa 7 (by decide)]; simp [wD3, hd],
+      by rw [hrun.2.1 30 (by decide), hchk.1.1.1.1.1.1.1.2, hxa 2 (by decide), hxa 6 (by decide), hxa 7 (by decide)]; simp [wD3, hd],
+      by rw [hrun.2.1 31 (by decide), hchk.1.1.1.1.1.1.2, hxa 6 (by decide), hxa 7 (by decide)]; simp [wD3, hd],
+      ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · intro w h1 h2
+      by_cases hw32 : w = 32
+      · subst hw32; rw [hrun.2.1 32 (by decide)]; exact hchk.1.1.1.1.1.2
+      · by_cases hw33 : w = 33
+        · subst hw33; rw [hrun.2.1 33 (by decide)]; exact hchk.1.1.1.1.2
+        · by_cases hw34 : w = 34
+          · subst hw34; rw [hrun.2.1 34 (by decide)]; exact hchk.1.1.1.2
+          · exact (hrun.2.2 w (by unfold pred23Opt; exact decide_eq_false (by omega))).trans (hanc w (by omega) h2)
+    · intro w h1 h2; exact hrun.2.2 w (by unfold pred23Opt; exact decide_eq_false (by omega))
+    · intro w h1; exact hrun.2.2 w (by unfold pred23Opt; exact decide_eq_false (by omega))
+    · rw [mc5Forb1_congr hA_congr, hchk.1.1.2, hxa 6 (by decide), hxa 7 (by decide)]; simp [wD3, hd]
+    · rw [mc5Forb2_congr hA_congr, hchk.1.2, hxa 2 (by decide), hxa 6 (by decide), hxa 7 (by decide)]; simp [wD3, hd]
+    · rw [byteParity_congr hA_congr, hrun.2.1 24 (by decide), hrun.2.1 25 (by decide), hrun.2.1 26 (by decide),
+        hchk.2, byteParity_congr (base1 := 0) (base2 := 0) (fun i hi => by dsimp only [Wire] at hi; simpa only [Nat.zero_add] using hxa i hi),
+        he0, he1, he2, show wD3 = 27 from rfl, hd]
+      simp [Bool.xor_false, Bool.and_true]
+  · have hdf : s.basis 27 = false := Bool.eq_false_iff.mpr hd
+    have hout_eq : run (pStep23Opt px) m s = s := by
+      have hsp : pStep23Opt px = pStep2 ++ pStep3Opt px := by unfold pStep23Opt; rfl
+      rw [hsp, run_append, pStep2_meas_opt, List.take_zero, List.drop_zero,
+        pStep2_idle s [] hdf (hanc 28 (by decide) (by decide)) (hanc 29 (by decide) (by decide))
+          (hanc 30 (by decide) (by decide)) (hanc 31 (by decide) (by decide))]
+      exact pStep3Opt_idle px s m (fun w h1 h2 => by
+        by_cases h27 : w = 27
+        · subst h27; exact hdf
+        · exact hanc w (by omega) (by omega))
+    refine ⟨by rw [hout_eq],
+      by rw [hout_eq, hdf]; simp,
+      by rw [hout_eq, hdf, hanc 29 (by decide) (by decide)]; simp,
+      by rw [hout_eq, hdf, hanc 28 (by decide) (by decide)]; simp,
+      by rw [hout_eq, hdf, hanc 30 (by decide) (by decide)]; simp,
+      by rw [hout_eq, hdf, hanc 31 (by decide) (by decide)]; simp,
+      fun w h1 h2 => by rw [hout_eq]; exact hanc w (by omega) h2,
+      fun w _ _ => by rw [hout_eq], fun w _ => by rw [hout_eq],
+      by rw [hout_eq, hdf, hA.1]; simp,
+      by rw [hout_eq, hdf, hA.2.1]; simp,
+      by rw [hout_eq, show wD3 = 27 from rfl, hdf]; simp⟩
+
+private theorem pStep5A_pre_spec (s : State) (m : List Bool)
+    (hclean : ∀ (w : Nat), 32 ≤ w → w < 38 → s.basis w = false)
+    (hd3 : (s.basis wD3 ^^ s.basis wT7 ^^ s.basis wSB2 ^^ s.basis wSC1) = mc5Forb1 s.basis 0)
+    (hq11 : (s.basis wQ11 ^^ s.basis wSB2) = mc5Forb2 s.basis 0) :
+    run pStep5A_pre m s = ⟨s.phase, writeBit (writeBit s.basis wD3 false) wQ11 false⟩ := by
+  have hsp : pStep5A_pre = [ .CX wT7 wD3, .CX wSB2 wD3, .CX wSC1 wD3, .CX wSB2 wQ11 ] ++ pStep5A := by
+    unfold pStep5A_pre; rfl
+  rw [hsp, run_append, pStep5A_pre_hd_meas, List.take_zero, List.drop_zero, pStep5A_pre_hd_run]
+  have hA_same : ∀ (i : Nat), i < 8 →
+      (writeBit (writeBit s.basis wD3 (s.basis wD3 ^^ s.basis wT7 ^^ s.basis wSB2 ^^ s.basis wSC1))
+        wQ11 (s.basis wQ11 ^^ s.basis wSB2)) (0 + i) = s.basis (0 + i) := fun i hi => by
+    have h29 : (0 : Nat) + i ≠ 29 := by omega
+    have h27 : (0 : Nat) + i ≠ 27 := by omega
+    simp only [wD3, wQ11, writeBit_ne _ h29, writeBit_ne _ h27]
+  rw [pStep5A_spec _ _ (fun w h1 h2 => by
+      have h1' : (32 : Nat) ≤ w := h1
+      have h29 : (w : Nat) ≠ 29 := Nat.ne_of_gt (Nat.lt_of_lt_of_le (by decide) h1')
+      have h27 : (w : Nat) ≠ 27 := Nat.ne_of_gt (Nat.lt_of_lt_of_le (by decide) h1')
+      simp only [wD3, wQ11, writeBit_ne _ h29, writeBit_ne _ h27, hclean w h1 h2])
+    (by rw [mc5Forb1_congr hA_same]; simpa [wD3, wQ11] using hd3)
+    (by rw [mc5Forb2_congr hA_same]; simpa [wD3, wQ11] using hq11)]
+  apply State.extensionality; rfl; funext q
+  by_cases h29 : q = 29
+  · subst h29; simp [wD3, wQ11]
+  · by_cases h27 : q = 27
+    · subst h27; simp [wD3, wQ11]
+    · simp [wD3, wQ11, h29, h27]
+
+private theorem uStep1A_post_spec (s : State) (m : List Bool)
+    (hclean : ∀ (w : Nat), 32 ≤ w → w < 38 → s.basis w = false)
+    (hd3 : s.basis wD3 = false) (hq11 : s.basis wQ11 = false) :
+    run uStep1A_post m s = ⟨s.phase,
+      writeBit (writeBit s.basis wD3 (mc5Forb1 s.basis 0 ^^ s.basis wT7 ^^ s.basis wSB2 ^^ s.basis wSC1))
+        wQ11 (mc5Forb2 s.basis 0 ^^ s.basis wSB2)⟩ := by
+  have hsp : uStep1A_post = uStep1A ++ [ .CX wSB2 wQ11, .CX wSC1 wD3, .CX wSB2 wD3, .CX wT7 wD3 ] := by
+    unfold uStep1A_post; rfl
+  rw [hsp, run_append, uStep1A_spec s _ hclean hd3 hq11]
+  exact uStep1A_post_tl_run s _
+
+private theorem bool_xor16_swap5_opt (x0 x1 x2 x3 x4 x5 x6 x7 y0 y1 y2 y3 y4 y5 y6 y7 : Bool) :
+    ((x0 ^^ x1 ^^ x2 ^^ y3 ^^ y4 ^^ y5 ^^ y6 ^^ y7) ^^
+      (y0 ^^ y1 ^^ y2 ^^ x3 ^^ x4 ^^ x5 ^^ x6 ^^ x7)) =
+    ((x0 ^^ x1 ^^ x2 ^^ x3 ^^ x4 ^^ x5 ^^ x6 ^^ x7) ^^
+      (y0 ^^ y1 ^^ y2 ^^ y3 ^^ y4 ^^ y5 ^^ y6 ^^ y7)) := by
+  have h1 : (x0 ^^ x1 ^^ x2 ^^ y3 ^^ y4 ^^ y5 ^^ y6 ^^ y7) =
+      ((x0 ^^ x1 ^^ x2) ^^ (y3 ^^ y4 ^^ y5 ^^ y6 ^^ y7)) := by simp only [Bool.xor_assoc]
+  have h2 : (y0 ^^ y1 ^^ y2 ^^ x3 ^^ x4 ^^ x5 ^^ x6 ^^ x7) =
+      ((y0 ^^ y1 ^^ y2) ^^ (x3 ^^ x4 ^^ x5 ^^ x6 ^^ x7)) := by simp only [Bool.xor_assoc]
+  have h3 : (x0 ^^ x1 ^^ x2 ^^ x3 ^^ x4 ^^ x5 ^^ x6 ^^ x7) =
+      ((x0 ^^ x1 ^^ x2) ^^ (x3 ^^ x4 ^^ x5 ^^ x6 ^^ x7)) := by simp only [Bool.xor_assoc]
+  have h4 : (y0 ^^ y1 ^^ y2 ^^ y3 ^^ y4 ^^ y5 ^^ y6 ^^ y7) =
+      ((y0 ^^ y1 ^^ y2) ^^ (y3 ^^ y4 ^^ y5 ^^ y6 ^^ y7)) := by simp only [Bool.xor_assoc]
+  rw [h1, h2, h3, h4]
+  generalize (x0 ^^ x1 ^^ x2) = u1; generalize (x3 ^^ x4 ^^ x5 ^^ x6 ^^ x7) = u2
+  generalize (y0 ^^ y1 ^^ y2) = v1; generalize (y3 ^^ y4 ^^ y5 ^^ y6 ^^ y7) = v2
+  cases u1 <;> cases u2 <;> cases v1 <;> cases v2 <;> rfl
+
+private theorem xor_swap2_opt (a b c d : Bool) :
+    ((a ^^ b) ^^ (c ^^ d)) = ((a ^^ c) ^^ (b ^^ d)) := by
+  cases a <;> cases b <;> cases c <;> cases d <;> rfl
+
+private theorem xor5_pairs_opt (c0 c1 c2 c3 c4 x0 x1 x2 x3 x4 : Bool) :
+    ((c0 ^^ x0) ^^ (c1 ^^ x1) ^^ (c2 ^^ x2) ^^ (c3 ^^ x3) ^^ (c4 ^^ x4)) =
+    ((c0 ^^ c1 ^^ c2 ^^ c3 ^^ c4) ^^ (x0 ^^ x1 ^^ x2 ^^ x3 ^^ x4)) := by
+  rw [xor_swap2_opt c0 x0 c1 x1]
+  rw [xor_swap2_opt (c0 ^^ c1) (x0 ^^ x1) c2 x2]
+  rw [xor_swap2_opt (c0 ^^ c1 ^^ c2) (x0 ^^ x1 ^^ x2) c3 x3]
+  rw [xor_swap2_opt (c0 ^^ c1 ^^ c2 ^^ c3) (x0 ^^ x1 ^^ x2 ^^ x3) c4 x4]
+
+private theorem pack17MC5Opt_core (px : Bool) (s : State) (m : List Bool) (h : Pack17Legal s.basis) :
+    let s23 := run (pStep23Opt px) [] s
+    let s5a := ⟨s.phase, writeBit (writeBit s23.basis 27 false) 29 false⟩
+    let s4 := run pStep4 [] s5a
+    let out := run (pack17MC5Opt px) m s
+    out.phase = s.phase ∧ s4.phase = s.phase ∧
+    (∀ (q : Nat), q ≠ 28 → q ≠ 30 → q ≠ 31 → out.basis q = s4.basis q) ∧
+    (∀ (w : Nat), 27 ≤ w → w < 38 → out.basis w = false) ∧
+    (∀ (w : Nat), 32 ≤ w → w < 38 → s4.basis w = false) ∧
+    (∀ (w : Nat), 38 ≤ w → out.basis w = s.basis w) ∧
+    s4.basis wSC1 = mc5Forb1 s4.basis 16 ∧
+    s4.basis wT7 = (mc5Forb1 s4.basis 8 ^^ mc5Forb2 s4.basis 8) ∧
+    s4.basis wSB2 = mc5Forb2 s4.basis 8 ∧
+    s4.basis wD3 = false ∧ s4.basis wQ11 = false ∧
+    s23.basis wD3 = (mc5Forb1 s23.basis 0 ^^ s23.basis wT7 ^^ s23.basis wSB2 ^^ s23.basis wSC1) ∧
+    s23.basis wQ11 = (mc5Forb2 s23.basis 0 ^^ s23.basis wSB2) ∧
+    pack17Parity out.basis = (pack17Parity s.basis ^^ (px && s.basis wD3)) := by
+  rcases h with ⟨hA, hB, hC, hE, hanc⟩
+  have h23 := pStep23Opt_spec px s [] hE hA hanc
+  set s23 := run (pStep23Opt px) [] s
+  set d := s.basis wD3; set a7 := s.basis 7; set a6 := s.basis 6; set a2 := s.basis 2
+  set sA1 := d && !a7 && !a6; set sA2 := d && a7 && a6 && !a2
+  set sB1 := d && a7 && !a6; set sB2 := d && a7 && a6 && a2; set sC1 := d && !a7 && a6
+  have hflags_xor :
+      (s23.basis wD3 ^^ s23.basis wT7 ^^ s23.basis wSB2 ^^ s23.basis wSC1) = mc5Forb1 s23.basis 0 ∧
+      (s23.basis wQ11 ^^ s23.basis wSB2) = mc5Forb2 s23.basis 0 := by
+    rw [h23.2.1, h23.2.2.1, h23.2.2.2.1, h23.2.2.2.2.1, h23.2.2.2.2.2.1,
+      h23.2.2.2.2.2.2.2.2.2.1, h23.2.2.2.2.2.2.2.2.2.2.1]
+    cases d <;> cases a7 <;> cases a6 <;> cases a2 <;> decide
+  set s5a : State := ⟨s.phase, writeBit (writeBit s23.basis 27 false) 29 false⟩
+  have hs5a_eq : ∀ m5a, run pStep5A_pre m5a s23 = s5a := fun m5a => by
+    rw [pStep5A_pre_spec s23 m5a h23.2.2.2.2.2.2.1 hflags_xor.1 hflags_xor.2]
+    exact State.extensionality _ _ h23.1 rfl
+  have hcsB := cswapRange_run 28 0 8 8
+    (fun i hi => by omega) (fun i hi => by omega) (fun i hi j hj => by omega) [] s5a
+  set s4a := run (cswapRange 28 0 8 8) [] s5a
+  have hcsC := cswapRange_run 31 3 19 5
+    (fun i hi => by omega) (fun i hi => by omega) (fun i hi j hj => by omega) [] s4a
+  set s4 := run pStep4 [] s5a
+  have hs4_eq : s4 = run (cswapRange 31 3 19 5) [] s4a := by
+    have hp4 : pStep4 = cswapRange 28 0 8 8 ++ cswapRange 31 3 19 5 := by unfold pStep4; rfl
+    change run pStep4 [] s5a = _
+    rw [hp4, run_append, cswapRange_meas, List.take_zero, List.drop_zero]
+  have hs5a_ne : ∀ (q : Nat), q ≠ 27 → q ≠ 29 → s5a.basis q = s23.basis q := fun q h27 h29 => by
+    simp [s5a, h27, h29]
+  have hs4a_ctrl : s4a.basis 31 = sC1 :=
+    (hcsB.2.2.2 31 (fun i hi => by omega)).trans ((hs5a_ne 31 (by decide) (by decide)).trans h23.2.2.2.2.2.1)
+  have hs5a_T7 : s5a.basis 28 = (sB1 ^^ sB2) :=
+    (hs5a_ne 28 (by decide) (by decide)).trans h23.2.2.2.1
+  have hs4_flags :
+      s4.basis 27 = false ∧ s4.basis 29 = false ∧ s4.basis 28 = (sB1 ^^ sB2) ∧
+      s4.basis 30 = sB2 ∧ s4.basis 31 = sC1 ∧
+      (∀ (w : Nat), 32 ≤ w → w < 38 → s4.basis w = false) ∧
+      (∀ (w : Nat), 24 ≤ w → w < 27 → s4.basis w = s23.basis w) ∧
+      (∀ (w : Nat), 38 ≤ w → s4.basis w = s.basis w) := by
+    rw [hs4_eq]
+    refine ⟨(hcsC.2.2.2 27 (fun i hi => by omega)).trans ((hcsB.2.2.2 27 (fun i hi => by omega)).trans (by simp [s5a])),
+      (hcsC.2.2.2 29 (fun i hi => by omega)).trans ((hcsB.2.2.2 29 (fun i hi => by omega)).trans (by simp [s5a])),
+      (hcsC.2.2.2 28 (fun i hi => by omega)).trans ((hcsB.2.2.2 28 (fun i hi => by omega)).trans hs5a_T7),
+      (hcsC.2.2.2 30 (fun i hi => by omega)).trans ((hcsB.2.2.2 30 (fun i hi => by omega)).trans ((hs5a_ne 30 (by decide) (by decide)).trans h23.2.2.2.2.1)),
+      (hcsC.2.2.2 31 (fun i hi => by omega)).trans hs4a_ctrl,
+      fun w h1 h2 => (hcsC.2.2.2 w (fun i hi => by omega)).trans
+        ((hcsB.2.2.2 w (fun i hi => by omega)).trans ((hs5a_ne w (by omega) (by omega)).trans (h23.2.2.2.2.2.2.1 w h1 h2))),
+      fun w h1 h2 => (hcsC.2.2.2 w (fun i hi => by omega)).trans
+        ((hcsB.2.2.2 w (fun i hi => by omega)).trans (hs5a_ne w (by omega) (by omega))),
+      fun w h1 => (hcsC.2.2.2 w (fun i hi => by omega)).trans
+        ((hcsB.2.2.2 w (fun i hi => by omega)).trans ((hs5a_ne w (by omega) (by omega)).trans (h23.2.2.2.2.2.2.2.2.1 w h1)))⟩
+  have hB23 : ∀ (i : Nat), i < 8 → s5a.basis (8 + i) = s.basis (8 + i) := fun i hi =>
+    (hs5a_ne (8 + i) (by omega) (by omega)).trans (h23.2.2.2.2.2.2.2.1 (8 + i) (by omega) (by omega))
+  have hC23 : ∀ (i : Nat), i < 8 → s5a.basis (16 + i) = s.basis (16 + i) := fun i hi =>
+    (hs5a_ne (16 + i) (by omega) (by omega)).trans (h23.2.2.2.2.2.2.2.1 (16 + i) (by omega) (by omega))
+  have hA23 : ∀ (i : Nat), i < 8 → s5a.basis (0 + i) = s23.basis (0 + i) := fun i hi =>
+    hs5a_ne (0 + i) (by omega) (by omega)
+  have hs4_A_lo : ∀ (i : Nat), i < 3 → s4.basis (0 + i) =
+      if (sB1 ^^ sB2) then s.basis (8 + i) else s23.basis (0 + i) := by
+    intro i hi
+    rw [hs4_eq, hcsC.2.2.2 (0 + i) (fun j hj => by omega), hcsB.2.1 i (by omega), hs5a_T7, hB23 i (by omega), hA23 i (by omega)]
+  have hs4_A_hi : ∀ (i : Nat), 3 ≤ i → i < 8 → s4.basis (0 + i) =
+      if sC1 then s.basis (16 + i)
+      else if (sB1 ^^ sB2) then s.basis (8 + i) else s23.basis (0 + i) := by
+    intro i h1 h2
+    have hgi : (0 : Nat) + i = 3 + (i - 3) := by omega
+    have hci : (16 : Nat) + i = 19 + (i - 3) := by omega
+    rw [hs4_eq, hgi, hcsC.2.1 (i - 3) (by omega), hs4a_ctrl, ← hgi, ← hci]
+    have h16 : s4a.basis (16 + i) = s.basis (16 + i) :=
+      (hcsB.2.2.2 (16 + i) (fun j hj => by omega)).trans (hC23 i h2)
+    have h0 : s4a.basis (0 + i) = if (sB1 ^^ sB2) then s.basis (8 + i) else s23.basis (0 + i) := by
+      rw [hcsB.2.1 i h2, hs5a_T7, hB23 i h2, hA23 i h2]
+    rw [h16, h0]
+  have hs4_B : ∀ (i : Nat), i < 8 → s4.basis (8 + i) =
+      if (sB1 ^^ sB2) then s23.basis (0 + i) else s.basis (8 + i) := by
+    intro i hi
+    rw [hs4_eq, hcsC.2.2.2 (8 + i) (fun j hj => by omega), hcsB.2.2.1 i hi, hs5a_T7, hB23 i hi, hA23 i hi]
+  have hs4_C_lo : ∀ (i : Nat), i < 3 → s4.basis (16 + i) = s.basis (16 + i) := by
+    intro i hi
+    rw [hs4_eq, hcsC.2.2.2 (16 + i) (fun j hj => by omega),
+      hcsB.2.2.2 (16 + i) (fun j hj => by omega), hC23 i (by omega)]
+  have hs4_C_hi : ∀ (i : Nat), 3 ≤ i → i < 8 → s4.basis (16 + i) =
+      if sC1 then (if (sB1 ^^ sB2) then s.basis (8 + i) else s23.basis (0 + i))
+      else s.basis (16 + i) := by
+    intro i h1 h2
+    have hgi : (0 : Nat) + i = 3 + (i - 3) := by omega
+    have hci : (16 : Nat) + i = 19 + (i - 3) := by omega
+    rw [hs4_eq, hci, hcsC.2.2.1 (i - 3) (by omega), hs4a_ctrl, ← hgi, ← hci]
+    have h16 : s4a.basis (16 + i) = s.basis (16 + i) :=
+      (hcsB.2.2.2 (16 + i) (fun j hj => by omega)).trans (hC23 i h2)
+    have h0 : s4a.basis (0 + i) = if (sB1 ^^ sB2) then s.basis (8 + i) else s23.basis (0 + i) := by
+      rw [hcsB.2.1 i h2, hs5a_T7, hB23 i h2, hA23 i h2]
+    rw [h16, h0]
+  have hf1A0 : mc5Forb1 s23.basis 0 = (sA1 || sB1 || sC1) := h23.2.2.2.2.2.2.2.2.2.1
+  have hf2A0 : mc5Forb2 s23.basis 0 = (sA2 || sB2) := h23.2.2.2.2.2.2.2.2.2.2.1
+  have hs4_forb :
+      s4.basis wSC1 = mc5Forb1 s4.basis 16 ∧
+      s4.basis wT7 = (mc5Forb1 s4.basis 8 ^^ mc5Forb2 s4.basis 8) ∧
+      s4.basis wSB2 = mc5Forb2 s4.basis 8 ∧
+      ((byteParity s4.basis 0 ^^ byteParity s4.basis 8 ^^ byteParity s4.basis 16) =
+        (byteParity s23.basis 0 ^^ byteParity s.basis 8 ^^ byteParity s.basis 16)) := by
+    rw [hs4_flags.2.2.1, hs4_flags.2.2.2.1, hs4_flags.2.2.2.2.1]
+    cases hd : d <;> cases ha7 : a7 <;> cases ha6 : a6 <;> cases ha2 : a2
+    all_goals
+      have hsA1 : sA1 = (d && !a7 && !a6) := rfl
+      have hsA2 : sA2 = (d && a7 && a6 && !a2) := rfl
+      have hsB1 : sB1 = (d && a7 && !a6) := rfl
+      have hsB2 : sB2 = (d && a7 && a6 && a2) := rfl
+      have hsC1 : sC1 = (d && !a7 && a6) := rfl
+      simp only [hd, ha7, ha6, ha2, Bool.false_and, Bool.true_and, Bool.not_false, Bool.not_true,
+        Bool.and_false, Bool.and_true, Bool.xor_false, Bool.false_xor, Bool.or_false, Bool.false_or,
+        Bool.or_true, Bool.true_or] at hsA1 hsA2 hsB1 hsB2 hsC1 hf1A0 hf2A0
+      have hB_eq := fun i hi => by simpa only [hsA1, hsA2, hsB1, hsB2, hsC1, Bool.xor_false,
+        Bool.false_xor, Bool.false_eq_true, if_false, if_true] using hs4_B i hi
+      have hA_lo := fun i hi => by simpa only [hsA1, hsA2, hsB1, hsB2, hsC1, Bool.xor_false,
+        Bool.false_xor, Bool.false_eq_true, if_false, if_true] using hs4_A_lo i hi
+      have hA_hi := fun i h1 h2 => by simpa only [hsA1, hsA2, hsB1, hsB2, hsC1, Bool.xor_false,
+        Bool.false_xor, Bool.false_eq_true, if_false, if_true] using hs4_A_hi i h1 h2
+      have hC_hi := fun i h1 h2 => by simpa only [hsA1, hsA2, hsB1, hsB2, hsC1, Bool.xor_false,
+        Bool.false_xor, Bool.false_eq_true, if_false, if_true] using hs4_C_hi i h1 h2
+      rw [mc5Forb1_congr hB_eq, mc5Forb2_congr hB_eq, byteParity_congr hB_eq]
+      have hF1C : mc5Forb1 s4.basis 16 =
+          mc5Forb1 (if sC1 then s23.basis else (fun q => s.basis (16 + q))) 0 := by
+        unfold mc5Forb1
+        simp only [Nat.zero_add, hsA1, hsA2, hsB1, hsB2, hsC1, Bool.xor_false, Bool.false_xor,
+          Bool.false_eq_true, if_false, if_true,
+          hC_hi 7 (by decide) (by decide), hC_hi 6 (by decide) (by decide),
+          hC_hi 5 (by decide) (by decide), hC_hi 4 (by decide) (by decide),
+          hC_hi 3 (by decide) (by decide)]
+      have hParAC : (byteParity s4.basis 0 ^^ byteParity s4.basis 16) =
+          (byteParity (if (sB1 ^^ sB2) then (fun q => s.basis (8 + q)) else s23.basis) 0 ^^
+            byteParity s.basis 16) := by
+        unfold byteParity
+        simp only [Nat.zero_add, hsA1, hsA2, hsB1, hsB2, hsC1, Bool.xor_false, Bool.false_xor,
+          Bool.false_eq_true, if_false, if_true,
+          hA_lo 0 (by decide), hA_lo 1 (by decide), hA_lo 2 (by decide),
+          hA_hi 3 (by decide) (by decide), hA_hi 4 (by decide) (by decide),
+          hA_hi 5 (by decide) (by decide), hA_hi 6 (by decide) (by decide), hA_hi 7 (by decide) (by decide),
+          hs4_C_lo 0 (by decide), hs4_C_lo 1 (by decide), hs4_C_lo 2 (by decide),
+          hC_hi 3 (by decide) (by decide), hC_hi 4 (by decide) (by decide),
+          hC_hi 5 (by decide) (by decide), hC_hi 6 (by decide) (by decide), hC_hi 7 (by decide) (by decide)]
+        try exact bool_xor16_swap5_opt _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+      simp only [hF1C, hsA1, hsA2, hsB1, hsB2, hsC1]
+      have hF1C_eval : mc5Forb1 (fun q => s.basis (16 + q)) 0 = mc5Forb1 s.basis 16 :=
+        mc5Forb1_congr (fun i _ => by simp only [Nat.zero_add])
+      have hParB_eval : byteParity (fun q => s.basis (8 + q)) 0 = byteParity s.basis 8 :=
+        byteParity_congr (fun i _ => by simp only [Nat.zero_add])
+      refine ⟨by simp [hF1C_eval, hA.1, hB.1, hC.1, hf1A0, hsA1, hsB1, hsC1],
+        by simp [hA.1, hA.2.1, hB.1, hB.2.1, hC.1, hC.2.1, hf1A0, hf2A0, hsA1, hsA2, hsB1, hsB2, hsC1],
+        by simp [hA.2.1, hB.2.1, hC.2.1, hf2A0, hsA2, hsB2], ?_⟩
+      have hswap : ∀ p0 p8 p16 : Bool, (p0 ^^ p8 ^^ p16) = ((p0 ^^ p16) ^^ p8) := by
+        intro p0 p8 p16; cases p0 <;> cases p8 <;> cases p16 <;> rfl
+      rw [hswap (byteParity s4.basis 0) _ (byteParity s4.basis 16), hParAC]
+      simp only [hsA1, hsA2, hsB1, hsB2, hsC1, Bool.xor_false, Bool.false_xor,
+        Bool.false_eq_true, if_false, if_true, hParB_eval]
+      cases byteParity s23.basis 0 <;> cases byteParity s.basis 8 <;> cases byteParity s.basis 16 <;> rfl
+  have hs4_phase : s4.phase = s.phase := by rw [hs4_eq, hcsC.1, hcsB.1]
+  have hpack_split : pack17MC5Opt px = pStep23Opt px ++ pStep5A_pre ++ pStep4 ++ pStep5C ++ pStep5B := by
+    unfold pack17MC5Opt pStep23Opt; simp [List.append_assoc]
+  set out := run (pack17MC5Opt px) m s
+  have hout_val : out = ⟨s.phase, writeBit (writeBit (writeBit s4.basis 31 false) 28 false) 30 false⟩ := by
+    change run (pack17MC5Opt px) m s = _
+    rw [hpack_split, run_append, run_append, run_append, run_append,
+      pStep23Opt_meas px, List.take_zero, List.drop_zero, hs5a_eq]
+    have hrun_p4 : ∀ mp4, run pStep4 mp4 s5a = s4 := fun mp4 => by
+      rw [← run_take pStep4 mp4, pStep4_meas_opt, List.take_zero]
+    rw [hrun_p4]
+    rw [pStep5C_spec s4 _ (hs4_flags.2.2.2.2.2.1 34 (by decide) (by decide))
+      (hs4_flags.2.2.2.2.2.1 35 (by decide) (by decide))
+      (hs4_flags.2.2.2.2.2.1 36 (by decide) (by decide)) hs4_forb.1]
+    set s5c : State := ⟨s4.phase, writeBit s4.basis 31 false⟩
+    have hs5c_clean : ∀ (w : Nat), 32 ≤ w → w < 38 → s5c.basis w = false := fun w h1 h2 => by
+      have hw : w ≠ 31 := by omega
+      simp only [s5c, writeBit_ne _ hw, hs4_flags.2.2.2.2.2.1 w h1 h2]
+    have hB_same : ∀ (i : Nat), i < 8 → s5c.basis (8 + i) = s4.basis (8 + i) := fun i hi => by
+      have hw : 8 + i ≠ 31 := by omega
+      exact writeBit_ne s4.basis hw false
+    rw [pStep5B_spec s5c _ hs5c_clean
+      (by rw [mc5Forb1_congr hB_same, mc5Forb2_congr hB_same]; simp [s5c, hs4_forb.2.1])
+      (by rw [mc5Forb2_congr hB_same]; simp [s5c, hs4_forb.2.2.1])]
+    exact State.extensionality _ _ hs4_phase rfl
+  refine ⟨by rw [hout_val], hs4_phase, ?_, ?_, hs4_flags.2.2.2.2.2.1, ?_,
+    hs4_forb.1, hs4_forb.2.1, hs4_forb.2.2.1, hs4_flags.1, hs4_flags.2.1,
+    ?_, ?_, ?_⟩
+  · intro q h28 h30 h31; rw [hout_val]; simp [writeBit_ne _ h28, writeBit_ne _ h30, writeBit_ne _ h31]; rfl
+  · intro w h1 h2; rw [hout_val]
+    by_cases hw : w < 32
+    · interval_cases w <;> simp [hs4_flags.1, hs4_flags.2.1]
+    · have h30 : w ≠ 30 := by omega
+      have h28 : w ≠ 28 := by omega
+      have h31 : w ≠ 31 := by omega
+      simp [h30, h28, h31, hs4_flags.2.2.2.2.2.1 w (by omega) h2]
+  · intro w hw; rw [hout_val]
+    have h30 : w ≠ 30 := by omega
+    have h28 : w ≠ 28 := by omega
+    have h31 : w ≠ 31 := by omega
+    simp [h30, h28, h31, hs4_flags.2.2.2.2.2.2.2 w hw]
+  · rw [← hflags_xor.1]; generalize s23.basis wD3 = x0; generalize s23.basis wT7 = x1
+    generalize s23.basis wSB2 = x2; generalize s23.basis wSC1 = x3
+    cases x0 <;> cases x1 <;> cases x2 <;> cases x3 <;> rfl
+  · rw [← hflags_xor.2]; generalize s23.basis wQ11 = x0; generalize s23.basis wSB2 = x1
+    cases x0 <;> cases x1 <;> rfl
+  · unfold pack17Parity
+    have hsame : ∀ (q : Nat), q < 27 → out.basis q = s4.basis q := fun q hq => by
+      rw [hout_val]
+      have h30 : q ≠ 30 := by omega
+      have h28 : q ≠ 28 := by omega
+      have h31 : q ≠ 31 := by omega
+      simp [h30, h28, h31]
+    have hp0 : byteParity out.basis 0 = byteParity s4.basis 0 :=
+      byteParity_congr (fun i hi => by dsimp only [Wire] at hi; exact hsame (0 + i) (by omega))
+    have hp8 : byteParity out.basis 8 = byteParity s4.basis 8 :=
+      byteParity_congr (fun i hi => by dsimp only [Wire] at hi; exact hsame (8 + i) (by omega))
+    have hp16 : byteParity out.basis 16 = byteParity s4.basis 16 :=
+      byteParity_congr (fun i hi => by dsimp only [Wire] at hi; exact hsame (16 + i) (by omega))
+    rw [hp0, hp8, hp16, hsame 24 (by decide), hsame 25 (by decide), hsame 26 (by decide),
+      hs4_forb.2.2.2,
+      hs4_flags.2.2.2.2.2.2.1 24 (by decide) (by decide),
+      hs4_flags.2.2.2.2.2.2.1 25 (by decide) (by decide),
+      hs4_flags.2.2.2.2.2.2.1 26 (by decide) (by decide)]
+    have hl := h23.2.2.2.2.2.2.2.2.2.2.2
+    have hL : (byteParity s23.basis 0 ^^ byteParity s.basis 8 ^^ byteParity s.basis 16 ^^
+        s23.basis 24 ^^ s23.basis 25 ^^ s23.basis 26) =
+        ((byteParity s23.basis 0 ^^ s23.basis 24 ^^ s23.basis 25 ^^ s23.basis 26) ^^
+         (byteParity s.basis 8 ^^ byteParity s.basis 16)) := by
+      have h1 : (byteParity s23.basis 0 ^^ byteParity s.basis 8 ^^ byteParity s.basis 16 ^^
+          s23.basis 24 ^^ s23.basis 25 ^^ s23.basis 26) =
+          ((byteParity s23.basis 0 ^^ (byteParity s.basis 8 ^^ byteParity s.basis 16)) ^^
+           (s23.basis 24 ^^ s23.basis 25 ^^ s23.basis 26)) := by simp only [Bool.xor_assoc]
+      have h2 : (byteParity s23.basis 0 ^^ s23.basis 24 ^^ s23.basis 25 ^^ s23.basis 26) =
+          (byteParity s23.basis 0 ^^ (s23.basis 24 ^^ s23.basis 25 ^^ s23.basis 26)) := by simp only [Bool.xor_assoc]
+      rw [h1, h2]
+      generalize byteParity s23.basis 0 = a; generalize (byteParity s.basis 8 ^^ byteParity s.basis 16) = bc
+      generalize (s23.basis 24 ^^ s23.basis 25 ^^ s23.basis 26) = e
+      cases a <;> cases bc <;> cases e <;> rfl
+    have hR : (byteParity s.basis 0 ^^ byteParity s.basis 8 ^^ byteParity s.basis 16 ^^
+        s.basis 24 ^^ s.basis 25 ^^ s.basis 26) =
+        ((byteParity s.basis 0 ^^ s.basis 24 ^^ s.basis 25 ^^ s.basis 26) ^^
+         (byteParity s.basis 8 ^^ byteParity s.basis 16)) := by
+      have h1 : (byteParity s.basis 0 ^^ byteParity s.basis 8 ^^ byteParity s.basis 16 ^^
+          s.basis 24 ^^ s.basis 25 ^^ s.basis 26) =
+          ((byteParity s.basis 0 ^^ (byteParity s.basis 8 ^^ byteParity s.basis 16)) ^^
+           (s.basis 24 ^^ s.basis 25 ^^ s.basis 26)) := by simp only [Bool.xor_assoc]
+      have h2 : (byteParity s.basis 0 ^^ s.basis 24 ^^ s.basis 25 ^^ s.basis 26) =
+          (byteParity s.basis 0 ^^ (s.basis 24 ^^ s.basis 25 ^^ s.basis 26)) := by simp only [Bool.xor_assoc]
+      rw [h1, h2]
+      generalize byteParity s.basis 0 = a; generalize (byteParity s.basis 8 ^^ byteParity s.basis 16) = bc
+      generalize (s.basis 24 ^^ s.basis 25 ^^ s.basis 26) = e
+      cases a <;> cases bc <;> cases e <;> rfl
+    rw [hL, hR, hl]
+    generalize (byteParity s.basis 0 ^^ s.basis 24 ^^ s.basis 25 ^^ s.basis 26) = u
+    generalize (byteParity s.basis 8 ^^ byteParity s.basis 16) = bc
+    generalize (px && d) = fx
+    cases u <;> cases bc <;> cases fx <;> rfl
+
+theorem pack17MC5Opt_spec (px : Bool) (s : State) (m : List Bool) (h : Pack17Legal s.basis) :
+    let out := run (pack17MC5Opt px) m s
+    out.phase = s.phase ∧
+    (∀ (w : Nat), 27 ≤ w → w < 38 → out.basis w = false) ∧
+    (∀ (w : Nat), 38 ≤ w → out.basis w = s.basis w) ∧
+    pack17Parity out.basis = (pack17Parity s.basis ^^ (px && s.basis wD3)) := by
+  have ht := pack17MC5Opt_core px s m h
+  exact ⟨ht.1, ht.2.2.2.1, ht.2.2.2.2.2.1, ht.2.2.2.2.2.2.2.2.2.2.2.2.2⟩
+
+theorem pack17MC5Opt_roundtrip (px : Bool) (s : State) (m1 m2 : List Bool) (h : Pack17Legal s.basis) :
+    run (unpack17MC5Opt px) m2 (run (pack17MC5Opt px) m1 s) = s := by
+  have ht := pack17MC5Opt_core px s m1 h
+  set s23 := run (pStep23Opt px) [] s
+  set s5a : State := ⟨s.phase, writeBit (writeBit s23.basis 27 false) 29 false⟩
+  set s4 := run pStep4 [] s5a
+  set out := run (pack17MC5Opt px) m1 s
+  have hunp_split : unpack17MC5Opt px =
+      uStep1B ++ uStep1C ++ (cswapRange wSC1 3 19 5 ++ cswapRange wT7 0 8 8) ++
+      uStep1A_post ++ uStep3Opt px ++ uStep4 := by
+    unfold unpack17MC5Opt uStep2; simp [List.append_assoc]
+  rw [hunp_split]; repeat rw [run_append]
+  have hout_clean := ht.2.2.2.1
+  have hout_s4 := ht.2.2.1
+  rw [uStep1B_spec out _ (fun w h1 h2 => by dsimp only [Wire] at h1 h2; exact hout_clean w (by omega) h2)
+    (hout_clean 28 (by decide) (by decide)) (hout_clean 30 (by decide) (by decide))]
+  set u1 : State := ⟨out.phase, writeBit (writeBit out.basis 28 (mc5Forb1 out.basis 8 ^^ mc5Forb2 out.basis 8)) 30 (mc5Forb2 out.basis 8)⟩
+  have hu1_clean : ∀ (w : Nat), 32 ≤ w → w < 38 → u1.basis w = false := fun w h1 h2 => by
+    have h30 : w ≠ 30 := by omega
+    have h28 : w ≠ 28 := by omega
+    simp [u1, h30, h28, hout_clean w (by omega) h2]
+  rw [uStep1C_spec u1 _ (by simp [u1, wSC1, hout_clean 31 (by decide) (by decide)])
+    (hu1_clean 34 (by decide) (by decide)) (hu1_clean 35 (by decide) (by decide))
+    (hu1_clean 36 (by decide) (by decide))]
+  set u2 : State := ⟨u1.phase, writeBit u1.basis 31 (mc5Forb1 u1.basis 16)⟩
+  have hu2_eq_s4 : u2 = s4 := by
+    have hB_same : ∀ (i : Nat), i < 8 → out.basis (8 + i) = s4.basis (8 + i) := fun i hi =>
+      hout_s4 (8 + i) (by omega) (by omega) (by omega)
+    have hC_same : ∀ (i : Nat), i < 8 → u1.basis (16 + i) = s4.basis (16 + i) := fun i hi => by
+      have h30 : (16 : Nat) + i ≠ 30 := by omega
+      have h28 : (16 : Nat) + i ≠ 28 := by omega
+      simp only [u1, writeBit_ne _ h30, writeBit_ne _ h28, hout_s4 (16 + i) (by omega) (by omega) (by omega)]; rfl
+    apply State.extensionality
+    · exact ht.1.trans ht.2.1.symm
+    · funext q
+      by_cases h31 : q = 31
+      · subst h31; simp only [u2, writeBit_self, mc5Forb1_congr hC_same]; exact ht.2.2.2.2.2.2.1.symm
+      · by_cases h30 : q = 30
+        · subst h30; simp only [u2, u1, writeBit_ne _ h31, writeBit_self, mc5Forb2_congr hB_same]; exact ht.2.2.2.2.2.2.2.2.1.symm
+        · by_cases h28 : q = 28
+          · subst h28; simp only [u2, u1, writeBit_ne _ h31, writeBit_ne _ h30, writeBit_self, mc5Forb1_congr hB_same, mc5Forb2_congr hB_same]; exact ht.2.2.2.2.2.2.2.1.symm
+          · simp only [u2, u1, writeBit_ne _ h31, writeBit_ne _ h30, writeBit_ne _ h28, hout_s4 q h28 h30 h31]; rfl
+  rw [hu2_eq_s4]
+  have hp4 : pStep4 = cswapRange wT7 0 8 8 ++ cswapRange wSC1 3 19 5 := by unfold pStep4; rfl
+  have hs4_expand : s4 = run (cswapRange wSC1 3 19 5) [] (run (cswapRange wT7 0 8 8) [] s5a) := by
+    change run pStep4 [] s5a = _
+    rw [hp4, run_append, cswapRange_meas, List.take_zero, List.drop_zero]
+  rw [hs4_expand,
+    cswapRange_self_inv 31 3 19 5 (fun i hi => by omega) (fun i hi => by omega) (fun i hi j hj => by omega),
+    cswapRange_self_inv 28 0 8 8 (fun i hi => by omega) (fun i hi => by omega) (fun i hi j hj => by omega)]
+  have hs23_clean : ∀ (w : Nat), 32 ≤ w → w < 38 → s23.basis w = false :=
+    (pStep23Opt_spec px s [] h.2.2.2.1 h.1 h.2.2.2.2).2.2.2.2.2.2.1
+  have hs23_phase : s23.phase = s.phase :=
+    (pStep23Opt_spec px s [] h.2.2.2.1 h.1 h.2.2.2.2).1
+  rw [uStep1A_post_spec s5a _ (fun w h1 h2 => by
+      have h29 : w ≠ 29 := by omega
+      have h27 : w ≠ 27 := by omega
+      simp only [s5a, writeBit_ne _ h29, writeBit_ne _ h27, hs23_clean w h1 h2])
+    (by simp [s5a, wD3]) (by simp [s5a, wQ11])]
+  have hu3_eq_s23 :
+      (⟨s5a.phase, writeBit (writeBit s5a.basis wD3 (mc5Forb1 s5a.basis 0 ^^ s5a.basis wT7 ^^ s5a.basis wSB2 ^^ s5a.basis wSC1))
+        wQ11 (mc5Forb2 s5a.basis 0 ^^ s5a.basis wSB2)⟩ : State) = s23 := by
+    have hA_same : ∀ (i : Nat), i < 8 → s5a.basis (0 + i) = s23.basis (0 + i) := fun i hi => by
+      have h29 : (0 : Nat) + i ≠ 29 := by omega
+      have h27 : (0 : Nat) + i ≠ 27 := by omega
+      simp only [s5a, writeBit_ne _ h29, writeBit_ne _ h27]
+    apply State.extensionality
+    · exact hs23_phase.symm
+    · funext q
+      by_cases h29 : q = 29
+      · subst h29
+        simp only [wQ11, writeBit_self, mc5Forb2_congr hA_same]
+        have hb30 : s5a.basis wSB2 = s23.basis wSB2 := by simp [s5a, wSB2]
+        rw [hb30, ← ht.2.2.2.2.2.2.2.2.2.2.2.2.1]
+      · by_cases h27 : q = 27
+        · subst h27
+          simp only [wD3, wQ11, writeBit_ne _ (by decide : (27 : Nat) ≠ 29), writeBit_self, mc5Forb1_congr hA_same]
+          have hb28 : s5a.basis wT7 = s23.basis wT7 := by simp [s5a, wT7]
+          have hb30 : s5a.basis wSB2 = s23.basis wSB2 := by simp [s5a, wSB2]
+          have hb31 : s5a.basis wSC1 = s23.basis wSC1 := by simp [s5a, wSC1]
+          rw [hb28, hb30, hb31, ← ht.2.2.2.2.2.2.2.2.2.2.2.1]
+        · simp [s5a, wD3, wQ11, h29, h27]
+  rw [hu3_eq_s23]
+  have hs23_exp : s23 = run (pStep3Opt px) [] (run pStep2 [] s) := by
+    change run (pStep23Opt px) [] s = _
+    have hsp : pStep23Opt px = pStep2 ++ pStep3Opt px := by unfold pStep23Opt; rfl
+    rw [hsp, run_append, pStep2_meas_opt, List.take_zero, List.drop_zero]
+  rw [hs23_exp, pStep3Opt_uStep3Opt_roundtrip]
+  exact pStep2_uStep4_roundtrip s [] _
+    (h.2.2.2.2 28 (by decide) (by decide)) (h.2.2.2.2 29 (by decide) (by decide))
+    (h.2.2.2.2 30 (by decide) (by decide)) (h.2.2.2.2 31 (by decide) (by decide))
+
+end Pack17OptProofs
+
+/-! ## 3. Full Direct 17-Packet Block Compressor (`compressBlock17OptCore` `193 T` / `decompressBlock17OptCore` `194 T`) -/
+
+def swapCX (a b : Wire) : Program := [.CX a b, .CX b a, .CX a b]
+
+def dAMap : Nat → Nat
+  | 0 => 121 | 1 => 122 | 2 => 124 | 3 => 125 | 4 => 120
+  | 5 => 135 | 6 => 127 | 7 => 128 | 8 => 123 | 9 => 136
+  | w => 150 + w
+
+def dBMap : Nat → Nat
+  | 0 => 132 | 1 => 139 | 2 => 130 | 3 => 131 | 4 => 126
+  | 5 => 137 | 6 => 133 | 7 => 134 | 8 => 129 | 9 => 138
+  | w => 150 + w
+
+def optEnc2Map : Nat → Nat
+  | 0 => 125 | 1 => 121 | 2 => 131 | 3 => 132 | w => 150 + w
+
+def optPackMap (g : Nat) (e0 e1 e2 d3 : Nat) (w : Nat) : Nat :=
+  if w < 24 then 24 * g + w
+  else if w = 24 then e0
+  else if w = 25 then e1
+  else if w = 26 then e2
+  else if w = 27 then d3
+  else if w < 38 then 140 + (w - 28)
+  else 150 + w
+
+def optTailSwaps : Program :=
+  swapCX 127 136 ++ swapCX 133 138 ++ swapCX 121 139
+
+def compressBlock17OptCore : Program :=
+  renameProgram dAMap donorSplit ++
+  renameProgram dBMap donorSplit ++
+  renameProgram (optPackMap 0 128 123 136 127) (pack17MC5Opt true) ++
+  renameProgram (optPackMap 1 120 124 122 135) (pack17MC5Opt false) ++
+  renameProgram (optPackMap 2 134 129 138 133) (pack17MC5Opt true) ++
+  renameProgram (optPackMap 3 126 130 139 137) (pack17MC5Opt false) ++
+  renameProgram optEnc2Map encode2 ++
+  renameProgram (optPackMap 4 125 131 132 121) (pack17MC5Opt false) ++
+  optTailSwaps
+
+def decompressBlock17OptCore : Program :=
+  optTailSwaps ++
+  renameProgram (optPackMap 4 125 131 132 121) (unpack17MC5Opt false) ++
+  renameProgram optEnc2Map decode2 ++
+  renameProgram (optPackMap 3 126 130 139 137) (unpack17MC5Opt false) ++
+  renameProgram (optPackMap 2 134 129 138 133) (unpack17MC5Opt true) ++
+  renameProgram (optPackMap 1 120 124 122 135) (unpack17MC5Opt false) ++
+  renameProgram (optPackMap 0 128 123 136 127) (unpack17MC5Opt true) ++
+  renameProgram dBMap donorMerge ++
+  renameProgram dAMap donorMerge
+
+private theorem dAMap_inj : Function.Injective dAMap := by
+  intro x y h
+  by_cases hx : x < 10 <;> by_cases hy : y < 10
+  · interval_cases x <;> interval_cases y <;> simp [dAMap] at h ⊢
+  · exfalso; interval_cases x <;> (match y, hy, h with | b + 10, _, h => simp [dAMap] at h; omega)
+  · exfalso; interval_cases y <;> (match x, hx, h with | a + 10, _, h => simp [dAMap] at h; omega)
+  · match x, hx, y, hy, h with | a + 10, _, b + 10, _, h => simp [dAMap] at h; omega
+
+private theorem dBMap_inj : Function.Injective dBMap := by
+  intro x y h
+  by_cases hx : x < 10 <;> by_cases hy : y < 10
+  · interval_cases x <;> interval_cases y <;> simp [dBMap] at h ⊢
+  · exfalso; interval_cases x <;> (match y, hy, h with | b + 10, _, h => simp [dBMap] at h; omega)
+  · exfalso; interval_cases y <;> (match x, hx, h with | a + 10, _, h => simp [dBMap] at h; omega)
+  · match x, hx, y, hy, h with | a + 10, _, b + 10, _, h => simp [dBMap] at h; omega
+
+private theorem optEnc2Map_inj : Function.Injective optEnc2Map := by
+  intro x y h
+  by_cases hx : x < 4 <;> by_cases hy : y < 4
+  · interval_cases x <;> interval_cases y <;> simp [optEnc2Map] at h ⊢
+  · exfalso; interval_cases x <;> (match y, hy, h with | b + 4, _, h => simp [optEnc2Map] at h; omega)
+  · exfalso; interval_cases y <;> (match x, hx, h with | a + 4, _, h => simp [optEnc2Map] at h; omega)
+  · match x, hx, y, hy, h with | a + 4, _, b + 4, _, h => simp [optEnc2Map] at h; omega
+
+private theorem optPackMap_inj (g e0 e1 e2 d3 : Nat) (hg : g < 5)
+    (he0 : 120 ≤ e0 ∧ e0 < 140) (he1 : 120 ≤ e1 ∧ e1 < 140)
+    (he2 : 120 ≤ e2 ∧ e2 < 140) (hd3 : 120 ≤ d3 ∧ d3 < 140)
+    (hd : e0 ≠ e1 ∧ e0 ≠ e2 ∧ e0 ≠ d3 ∧ e1 ≠ e2 ∧ e1 ≠ d3 ∧ e2 ≠ d3) :
+    Function.Injective (optPackMap g e0 e1 e2 d3) := by
+  intro x y h; unfold optPackMap at h; split_ifs at h <;> omega
+
+private theorem swapCX_counts (a b : Wire) :
+    toffoliCount (swapCX a b) = 0 ∧ measurementCount (swapCX a b) = 0 ∧
+    Challenge.gateSlots (swapCX a b) = 3 := by
+  unfold swapCX; exact ⟨rfl, rfl, rfl⟩
+
+private theorem swapCX_run {a b : Wire} (hab : a ≠ b) (m : List Bool) (s : State) :
+    run (swapCX a b) m s = ⟨s.phase, writeBit (writeBit s.basis a (s.basis b)) b (s.basis a)⟩ := by
+  unfold swapCX
+  apply State.extensionality; rfl; funext q
+  simp only [run]
+  by_cases hqb : q = b
+  · subst hqb
+    simp only [writeBit_self, writeBit_ne _ hab, writeBit_ne _ (Ne.symm hab)]
+    generalize s.basis a = va; generalize s.basis q = vb
+    cases va <;> cases vb <;> rfl
+  · by_cases hqa : q = a
+    · subst hqa
+      simp only [writeBit_self, writeBit_ne _ hab, writeBit_ne _ (Ne.symm hab)]
+      generalize s.basis q = va; generalize s.basis b = vb
+      cases va <;> cases vb <;> rfl
+    · simp [writeBit_ne _ hqa, writeBit_ne _ hqb]
+
+section Block17OptProofs
+attribute [local irreducible] run toffoliCount measurementCount Challenge.gateSlots wires renameProgram
+  donorSplit donorMerge encode2 decode2 pack17MC5Opt unpack17MC5Opt swapCX optTailSwaps
+
+private theorem optTailSwaps_counts :
+    toffoliCount optTailSwaps = 0 ∧ measurementCount optTailSwaps = 0 ∧
+    Challenge.gateSlots optTailSwaps = 9 := by
+  unfold optTailSwaps
+  simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append,
+    (swapCX_counts _ _).1, (swapCX_counts _ _).2.1, (swapCX_counts _ _).2.2]
+  decide
+
+theorem compressBlock17OptCore_counts :
+    toffoliCount compressBlock17OptCore = 193 ∧
+    measurementCount compressBlock17OptCore = 92 ∧
+    Challenge.gateSlots compressBlock17OptCore = 903 := by
+  unfold compressBlock17OptCore
+  simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append,
+    (renameProgram_counts _ _).1, (renameProgram_counts _ _).2, rename_gateSlots,
+    donorSplit_counts.1, donorSplit_counts.2.1, donorSplit_counts.2.2,
+    (pack17MC5Opt_counts _).1, (pack17MC5Opt_counts _).2.1, (pack17MC5Opt_counts _).2.2,
+    encode2_counts.1, encode2_counts.2.1, encode2_counts.2.2,
+    optTailSwaps_counts.1, optTailSwaps_counts.2.1, optTailSwaps_counts.2.2]
+  decide
+
+theorem decompressBlock17OptCore_counts :
+    toffoliCount decompressBlock17OptCore = 194 ∧
+    measurementCount decompressBlock17OptCore = 91 ∧
+    Challenge.gateSlots decompressBlock17OptCore = 902 := by
+  unfold decompressBlock17OptCore
+  simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append,
+    (renameProgram_counts _ _).1, (renameProgram_counts _ _).2, rename_gateSlots,
+    donorMerge_counts.1, donorMerge_counts.2.1, donorMerge_counts.2.2,
+    (unpack17MC5Opt_counts _).1, (unpack17MC5Opt_counts _).2.1, (unpack17MC5Opt_counts _).2.2,
+    decode2_counts.1, decode2_counts.2.1, decode2_counts.2.2,
+    optTailSwaps_counts.1, optTailSwaps_counts.2.1, optTailSwaps_counts.2.2]
+  decide
+
+private theorem swapCX_valid {a b : Wire} (h : a ≠ b) : ∀ i ∈ swapCX a b, Challenge.instructionValid i := by
+  intro i hi; unfold swapCX at hi
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
+  rcases hi with rfl | rfl | rfl
+  · exact h
+  · exact Ne.symm h
+  · exact h
+
+private theorem optTailSwaps_valid : ∀ i ∈ optTailSwaps, Challenge.instructionValid i := by
+  intro i hi; unfold optTailSwaps at hi; simp only [List.mem_append] at hi
+  rcases hi with (h1 | h2) | h3
+  · exact swapCX_valid (by decide) i h1
+  · exact swapCX_valid (by decide) i h2
+  · exact swapCX_valid (by decide) i h3
+
+theorem compressBlock17OptCore_valid :
+    ∀ i ∈ compressBlock17OptCore, Challenge.instructionValid i := by
+  intro i hi; unfold compressBlock17OptCore at hi; simp only [List.mem_append] at hi
+  rcases hi with (((((((h0 | h1) | h2) | h3) | h4) | h5) | h6) | h7) | h8
+  · exact rename_valid dAMap_inj donorSplit_valid i h0
+  · exact rename_valid dBMap_inj donorSplit_valid i h1
+  · exact rename_valid (optPackMap_inj 0 128 123 136 127 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)) (pack17MC5Opt_valid true) i h2
+  · exact rename_valid (optPackMap_inj 1 120 124 122 135 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)) (pack17MC5Opt_valid false) i h3
+  · exact rename_valid (optPackMap_inj 2 134 129 138 133 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)) (pack17MC5Opt_valid true) i h4
+  · exact rename_valid (optPackMap_inj 3 126 130 139 137 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)) (pack17MC5Opt_valid false) i h5
+  · exact rename_valid optEnc2Map_inj encode2_valid i h6
+  · exact rename_valid (optPackMap_inj 4 125 131 132 121 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)) (pack17MC5Opt_valid false) i h7
+  · exact optTailSwaps_valid i h8
+
+theorem decompressBlock17OptCore_valid :
+    ∀ i ∈ decompressBlock17OptCore, Challenge.instructionValid i := by
+  intro i hi; unfold decompressBlock17OptCore at hi; simp only [List.mem_append] at hi
+  rcases hi with (((((((h0 | h1) | h2) | h3) | h4) | h5) | h6) | h7) | h8
+  · exact optTailSwaps_valid i h0
+  · exact rename_valid (optPackMap_inj 4 125 131 132 121 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)) (unpack17MC5Opt_valid false) i h1
+  · exact rename_valid optEnc2Map_inj decode2_valid i h2
+  · exact rename_valid (optPackMap_inj 3 126 130 139 137 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)) (unpack17MC5Opt_valid false) i h3
+  · exact rename_valid (optPackMap_inj 2 134 129 138 133 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)) (unpack17MC5Opt_valid true) i h4
+  · exact rename_valid (optPackMap_inj 1 120 124 122 135 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)) (unpack17MC5Opt_valid false) i h5
+  · exact rename_valid (optPackMap_inj 0 128 123 136 127 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)) (unpack17MC5Opt_valid true) i h6
+  · exact rename_valid dBMap_inj donorMerge_valid i h7
+  · exact rename_valid dAMap_inj donorMerge_valid i h8
+
+private theorem swapCX_wires {a b : Wire} (ha : a < 150) (hb : b < 150) :
+    wires (swapCX a b) ⊆ Finset.range 150 := by
+  intro w hw; unfold swapCX at hw
+  simp only [wires, Instr.wires, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton, Finset.notMem_empty, or_false] at hw
+  rw [Finset.mem_range]; rcases hw with (rfl | rfl) | (rfl | rfl) | (rfl | rfl) <;> omega
+
+private theorem optTailSwaps_wires : wires optTailSwaps ⊆ Finset.range 150 := by
+  intro w hw; unfold optTailSwaps at hw; simp only [wires_append, Finset.mem_union] at hw
+  rcases hw with (h1 | h2) | h3
+  · exact swapCX_wires (by decide) (by decide) h1
+  · exact swapCX_wires (by decide) (by decide) h2
+  · exact swapCX_wires (by decide) (by decide) h3
+
+private theorem optPackMap_wires_sub (g e0 e1 e2 d3 : Nat) (hg : g < 5)
+    (he0 : e0 < 150) (he1 : e1 < 150) (he2 : e2 < 150) (hd3 : d3 < 150)
+    (p : Program) (hp : wires p ⊆ Finset.range 38) :
+    wires (renameProgram (optPackMap g e0 e1 e2 d3) p) ⊆ Finset.range 150 := by
+  intro w hw; rw [renameProgram_support] at hw
+  rcases Finset.mem_image.mp hw with ⟨x, hx, rfl⟩
+  have hlt : x < 38 := Finset.mem_range.mp (hp hx)
+  dsimp only [Wire] at hlt
+  rw [Finset.mem_range]; unfold optPackMap; split_ifs <;> omega
+
+theorem compressBlock17OptCore_wires : wires compressBlock17OptCore ⊆ Finset.range 150 := by
+  intro w hw; unfold compressBlock17OptCore at hw; simp only [wires_append, Finset.mem_union] at hw
+  rcases hw with (((((((h0 | h1) | h2) | h3) | h4) | h5) | h6) | h7) | h8
+  · rw [renameProgram_support] at h0; rcases Finset.mem_image.mp h0 with ⟨x, hx, rfl⟩
+    have hx' : x < 10 := Finset.mem_range.mp (donorSplit_wires hx); interval_cases x <;> decide
+  · rw [renameProgram_support] at h1; rcases Finset.mem_image.mp h1 with ⟨x, hx, rfl⟩
+    have hx' : x < 10 := Finset.mem_range.mp (donorSplit_wires hx); interval_cases x <;> decide
+  · exact optPackMap_wires_sub 0 128 123 136 127 (by decide) (by decide) (by decide) (by decide) (by decide) _ (pack17MC5Opt_wires true) h2
+  · exact optPackMap_wires_sub 1 120 124 122 135 (by decide) (by decide) (by decide) (by decide) (by decide) _ (pack17MC5Opt_wires false) h3
+  · exact optPackMap_wires_sub 2 134 129 138 133 (by decide) (by decide) (by decide) (by decide) (by decide) _ (pack17MC5Opt_wires true) h4
+  · exact optPackMap_wires_sub 3 126 130 139 137 (by decide) (by decide) (by decide) (by decide) (by decide) _ (pack17MC5Opt_wires false) h5
+  · rw [renameProgram_support] at h6; rcases Finset.mem_image.mp h6 with ⟨x, hx, rfl⟩
+    have hx' : x < 4 := Finset.mem_range.mp (encode2_wires hx); interval_cases x <;> decide
+  · exact optPackMap_wires_sub 4 125 131 132 121 (by decide) (by decide) (by decide) (by decide) (by decide) _ (pack17MC5Opt_wires false) h7
+  · exact optTailSwaps_wires h8
+
+theorem decompressBlock17OptCore_wires : wires decompressBlock17OptCore ⊆ Finset.range 150 := by
+  intro w hw; unfold decompressBlock17OptCore at hw; simp only [wires_append, Finset.mem_union] at hw
+  rcases hw with (((((((h0 | h1) | h2) | h3) | h4) | h5) | h6) | h7) | h8
+  · exact optTailSwaps_wires h0
+  · exact optPackMap_wires_sub 4 125 131 132 121 (by decide) (by decide) (by decide) (by decide) (by decide) _ (unpack17MC5Opt_wires false) h1
+  · rw [renameProgram_support] at h2; rcases Finset.mem_image.mp h2 with ⟨x, hx, rfl⟩
+    have hx' : x < 4 := Finset.mem_range.mp (decode2_wires hx); interval_cases x <;> decide
+  · exact optPackMap_wires_sub 3 126 130 139 137 (by decide) (by decide) (by decide) (by decide) (by decide) _ (unpack17MC5Opt_wires false) h3
+  · exact optPackMap_wires_sub 2 134 129 138 133 (by decide) (by decide) (by decide) (by decide) (by decide) _ (unpack17MC5Opt_wires true) h4
+  · exact optPackMap_wires_sub 1 120 124 122 135 (by decide) (by decide) (by decide) (by decide) (by decide) _ (unpack17MC5Opt_wires false) h5
+  · exact optPackMap_wires_sub 0 128 123 136 127 (by decide) (by decide) (by decide) (by decide) (by decide) _ (unpack17MC5Opt_wires true) h6
+  · rw [renameProgram_support] at h7; rcases Finset.mem_image.mp h7 with ⟨x, hx, rfl⟩
+    have hx' : x < 10 := Finset.mem_range.mp (donorMerge_wires hx); interval_cases x <;> decide
+  · rw [renameProgram_support] at h8; rcases Finset.mem_image.mp h8 with ⟨x, hx, rfl⟩
+    have hx' : x < 10 := Finset.mem_range.mp (donorMerge_wires hx); interval_cases x <;> decide
+
+private theorem swapCX_self_inv {a b : Wire} (hab : a ≠ b) (m1 m2 : List Bool) (s : State) :
+    run (swapCX a b) m2 (run (swapCX a b) m1 s) = s := by
+  rw [swapCX_run hab, swapCX_run hab]
+  apply State.extensionality; rfl; funext q
+  by_cases hqb : q = b
+  · subst hqb; simp [writeBit_self, writeBit_ne _ hab, writeBit_ne _ (Ne.symm hab)]
+  · by_cases hqa : q = a
+    · subst hqa; simp [writeBit_self, writeBit_ne _ hab, writeBit_ne _ (Ne.symm hab)]
+    · simp [writeBit_ne _ hqa, writeBit_ne _ hqb]
+
+private theorem optTailSwaps_run (m : List Bool) (s : State) :
+    let out := run optTailSwaps m s
+    out.phase = s.phase ∧
+    out.basis 127 = s.basis 136 ∧ out.basis 136 = s.basis 127 ∧
+    out.basis 133 = s.basis 138 ∧ out.basis 138 = s.basis 133 ∧
+    out.basis 121 = s.basis 139 ∧ out.basis 139 = s.basis 121 ∧
+    (∀ (q : Nat), q ≠ 127 → q ≠ 136 → q ≠ 133 → q ≠ 138 → q ≠ 121 → q ≠ 139 → out.basis q = s.basis q) := by
+  unfold optTailSwaps
+  rw [run_append, run_append, swapCX_run (by decide), swapCX_run (by decide), swapCX_run (by decide)]
+  refine ⟨rfl, by simp, by simp, by simp, by simp, by simp, by simp, fun q h1 h2 h3 h4 h5 h6 => by simp [h1, h2, h3, h4, h5, h6]⟩
+
+private theorem optTailSwaps_self_inv (m1 m2 : List Bool) (s : State) :
+    run optTailSwaps m2 (run optTailSwaps m1 s) = s := by
+  have h1 := optTailSwaps_run m1 s
+  set s1 := run optTailSwaps m1 s
+  have h2 := optTailSwaps_run m2 s1
+  apply State.extensionality
+  · exact h2.1.trans h1.1
+  · funext q
+    by_cases hq : q = 127 ∨ q = 136 ∨ q = 133 ∨ q = 138 ∨ q = 121 ∨ q = 139
+    · rcases hq with rfl | rfl | rfl | rfl | rfl | rfl
+      · exact h2.2.1.trans h1.2.2.1
+      · exact h2.2.2.1.trans h1.2.1
+      · exact h2.2.2.2.1.trans h1.2.2.2.2.1
+      · exact h2.2.2.2.2.1.trans h1.2.2.2.1
+      · exact h2.2.2.2.2.2.1.trans h1.2.2.2.2.2.2.1
+      · exact h2.2.2.2.2.2.2.1.trans h1.2.2.2.2.2.1
+    · push_neg at hq
+      exact (h2.2.2.2.2.2.2.2 q hq.1 hq.2.1 hq.2.2.1 hq.2.2.2.1 hq.2.2.2.2.1 hq.2.2.2.2.2).trans
+        (h1.2.2.2.2.2.2.2 q hq.1 hq.2.1 hq.2.2.1 hq.2.2.2.1 hq.2.2.2.2.1 hq.2.2.2.2.2)
+
+/-- Direct encoded legality on the `150`-wire `block17Map` state (15 carriers + 2 encoded donors + 10 scratch). -/
+def Block17OptLegal (b : BasisState) : Prop :=
+  (∀ idx < 15, mc5Legal b (8 * idx)) ∧
+  DonorEncodedLocal (fun i => b (dAMap i)) ∧
+  DonorEncodedLocal (fun i => b (dBMap i)) ∧
+  (∀ (w : Nat), 140 ≤ w → w < 150 → b w = false)
+
+def block17OptInParity (b : BasisState) : Bool :=
+  (byteParity b 0 ^^ byteParity b 8 ^^ byteParity b 16 ^^
+   byteParity b 24 ^^ byteParity b 32 ^^ byteParity b 40 ^^
+   byteParity b 48 ^^ byteParity b 56 ^^ byteParity b 64 ^^
+   byteParity b 72 ^^ byteParity b 80 ^^ byteParity b 88 ^^
+   byteParity b 96 ^^ byteParity b 104 ^^ byteParity b 112) ^^
+  ((b 127 ^^ b 128 ^^ b 123 ^^ b 121 ^^ b 122 ^^ b 124 ^^ b 125 ^^ b 120) ^^
+   (b 133 ^^ b 134 ^^ b 129 ^^ b 132 ^^ b 139 ^^ b 130 ^^ b 131 ^^ b 126))
+
+private theorem run_rename_basis_opt {f : Wire → Wire} (hf : Function.Injective f)
+    (p : Program) (m : List Bool) (s : State) (q : Wire) :
+    (run (renameProgram f p) m s).basis (f q) = (run p m (pullState f s)).basis q :=
+  congrFun (congrArg State.basis (run_rename f hf p m s)) q
+
+private theorem run_rename_phase_opt {f : Wire → Wire} (hf : Function.Injective f)
+    (p : Program) (m : List Bool) (s : State) :
+    (run (renameProgram f p) m s).phase = (run p m (pullState f s)).phase := by
+  simpa only [pullState] using congrArg State.phase (run_rename f hf p m s)
+
+private theorem optPack_step (px : Bool) (g e0 e1 e2 d3 : Nat) (hg : g < 5)
+    (he0 : 120 ≤ e0 ∧ e0 < 140) (he1 : 120 ≤ e1 ∧ e1 < 140)
+    (he2 : 120 ≤ e2 ∧ e2 < 140) (hd3 : 120 ≤ d3 ∧ d3 < 140)
+    (hd : e0 ≠ e1 ∧ e0 ≠ e2 ∧ e0 ≠ d3 ∧ e1 ≠ e2 ∧ e1 ≠ d3 ∧ e2 ≠ d3)
+    (s : State) (m : List Bool)
+    (hA : mc5Legal s.basis (24 * g)) (hB : mc5Legal s.basis (24 * g + 8)) (hC : mc5Legal s.basis (24 * g + 16))
+    (hE : s.basis d3 = true → s.basis e0 = false ∧ s.basis e1 = false ∧ s.basis e2 = false)
+    (hanc : ∀ (w : Nat), 140 ≤ w → w < 150 → s.basis w = false) :
+    let f := optPackMap g e0 e1 e2 d3
+    let out := run (renameProgram f (pack17MC5Opt px)) m s
+    out.phase = s.phase ∧
+    out.basis d3 = false ∧
+    (∀ (w : Nat), 140 ≤ w → w < 150 → out.basis w = false) ∧
+    (∀ (w : Nat), ¬(24 * g ≤ w ∧ w < 24 * g + 24) → w ≠ e0 → w ≠ e1 → w ≠ e2 → w ≠ d3 →
+      ¬(140 ≤ w ∧ w < 150) → out.basis w = s.basis w) ∧
+    ((byteParity out.basis (24 * g) ^^ byteParity out.basis (24 * g + 8) ^^ byteParity out.basis (24 * g + 16) ^^
+      out.basis e0 ^^ out.basis e1 ^^ out.basis e2) =
+     (byteParity s.basis (24 * g) ^^ byteParity s.basis (24 * g + 8) ^^ byteParity s.basis (24 * g + 16) ^^
+      s.basis e0 ^^ s.basis e1 ^^ s.basis e2 ^^ (px && s.basis d3))) ∧
+    (∀ m2, run (renameProgram f (unpack17MC5Opt px)) m2 out = s) := by
+  let f := optPackMap g e0 e1 e2 d3
+  have hfinj : Function.Injective f := optPackMap_inj g e0 e1 e2 d3 hg he0 he1 he2 hd3 hd
+  have hf_lo : ∀ (q : Nat), q < 24 → f q = 24 * g + q := fun q hq => by simp [f, optPackMap, hq]
+  have hf_24 : f 24 = e0 := by simp [f, optPackMap]
+  have hf_25 : f 25 = e1 := by simp [f, optPackMap]
+  have hf_26 : f 26 = e2 := by simp [f, optPackMap]
+  have hf_27 : f 27 = d3 := by simp [f, optPackMap]
+  have hf_hi : ∀ (w : Nat), 28 ≤ w → w < 38 → f w = 140 + (w - 28) := fun w h1 h2 => by
+    unfold f optPackMap; split_ifs <;> omega
+  have hleg : Pack17Legal (pullState f s).basis := by
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · refine ⟨?_, ?_, ?_⟩
+      · rw [mc5Forb1_congr (b2 := s.basis) (base1 := 0) (base2 := 24 * g) (fun i hi => by dsimp only [Wire] at hi; simp [pullState, hf_lo i (by omega)])]; exact hA.1
+      · rw [mc5Forb2_congr (b2 := s.basis) (base1 := 0) (base2 := 24 * g) (fun i hi => by dsimp only [Wire] at hi; simp [pullState, hf_lo i (by omega)])]; exact hA.2.1
+      · unfold mc5Forb3; simp only [pullState, Nat.zero_add,
+          hf_lo 7 (by decide), hf_lo 6 (by decide), hf_lo 5 (by decide), hf_lo 4 (by decide),
+          hf_lo 3 (by decide), hf_lo 2 (by decide), hf_lo 1 (by decide), hf_lo 0 (by decide), Nat.add_zero]
+        exact hA.2.2
+    · refine ⟨?_, ?_, ?_⟩
+      · rw [mc5Forb1_congr (b2 := s.basis) (base1 := 8) (base2 := 24 * g + 8) (fun i hi => by dsimp only [Wire] at hi; simp [pullState, hf_lo (8 + i) (by omega), Nat.add_assoc])]; exact hB.1
+      · rw [mc5Forb2_congr (b2 := s.basis) (base1 := 8) (base2 := 24 * g + 8) (fun i hi => by dsimp only [Wire] at hi; simp [pullState, hf_lo (8 + i) (by omega), Nat.add_assoc])]; exact hB.2.1
+      · unfold mc5Forb3; simp only [pullState,
+          hf_lo 15 (by decide), hf_lo 14 (by decide), hf_lo 13 (by decide), hf_lo 12 (by decide),
+          hf_lo 11 (by decide), hf_lo 10 (by decide), hf_lo 9 (by decide), hf_lo 8 (by decide), Nat.add_assoc]
+        exact hB.2.2
+    · refine ⟨?_, ?_, ?_⟩
+      · rw [mc5Forb1_congr (b2 := s.basis) (base1 := 16) (base2 := 24 * g + 16) (fun i hi => by dsimp only [Wire] at hi; simp [pullState, hf_lo (16 + i) (by omega), Nat.add_assoc])]; exact hC.1
+      · rw [mc5Forb2_congr (b2 := s.basis) (base1 := 16) (base2 := 24 * g + 16) (fun i hi => by dsimp only [Wire] at hi; simp [pullState, hf_lo (16 + i) (by omega), Nat.add_assoc])]; exact hC.2.1
+      · unfold mc5Forb3; simp only [pullState,
+          hf_lo 23 (by decide), hf_lo 22 (by decide), hf_lo 21 (by decide), hf_lo 20 (by decide),
+          hf_lo 19 (by decide), hf_lo 18 (by decide), hf_lo 17 (by decide), hf_lo 16 (by decide), Nat.add_assoc]
+        exact hC.2.2
+    · intro hd3v; simp only [pullState, wD3, hf_27, hf_24, hf_25, hf_26] at hd3v ⊢; exact hE hd3v
+    · intro w h1 h2; simp only [pullState, hf_hi w h1 h2]; exact hanc _ (by omega) (by omega)
+  have hsp := pack17MC5Opt_spec px (pullState f s) m hleg
+  have hpo : ∀ (q : Nat), (run (renameProgram f (pack17MC5Opt px)) m s).basis (f q) =
+      (run (pack17MC5Opt px) m (pullState f s)).basis q := fun q => run_rename_basis_opt hfinj _ m s q
+  refine ⟨(run_rename_phase_opt hfinj _ m s).trans hsp.1, ?_, ?_, ?_, ?_, ?_⟩
+  · have h27 := hpo 27; rw [hf_27] at h27; exact h27.trans (hsp.2.1 27 (by decide) (by decide))
+  · intro w h1 h2
+    have hw : f (28 + (w - 140)) = w := by rw [hf_hi _ (by omega) (by omega)]; omega
+    have hww := hpo (28 + (w - 140)); rw [hw] at hww
+    exact hww.trans (hsp.2.1 (28 + (w - 140)) (by omega) (by omega))
+  · intro w h1 h2 h3 h4 h5 h6
+    exact run_preserves_outside _ m s w (fun hm => by
+      rw [renameProgram_support] at hm
+      rcases Finset.mem_image.mp hm with ⟨x, hx, rfl⟩
+      have hx' : x < 38 := Finset.mem_range.mp (pack17MC5Opt_wires px hx)
+      dsimp only [Wire] at hx'
+      dsimp only [f, optPackMap] at h1 h2 h3 h4 h5 h6; split_ifs at h1 h2 h3 h4 h5 h6 <;> omega)
+  · have hbp0 : byteParity (run (renameProgram f (pack17MC5Opt px)) m s).basis (24 * g) =
+        byteParity (run (pack17MC5Opt px) m (pullState f s)).basis 0 :=
+      byteParity_congr (fun i hi => by
+        dsimp only [Wire] at hi
+        have hi24 := hpo i; rw [hf_lo i (by omega)] at hi24; simpa only [Nat.zero_add] using hi24)
+    have hbp8 : byteParity (run (renameProgram f (pack17MC5Opt px)) m s).basis (24 * g + 8) =
+        byteParity (run (pack17MC5Opt px) m (pullState f s)).basis 8 :=
+      byteParity_congr (fun i hi => by
+        dsimp only [Wire] at hi
+        have hi24 := hpo (8 + i); rw [hf_lo (8 + i) (by omega), ← Nat.add_assoc] at hi24; exact hi24)
+    have hbp16 : byteParity (run (renameProgram f (pack17MC5Opt px)) m s).basis (24 * g + 16) =
+        byteParity (run (pack17MC5Opt px) m (pullState f s)).basis 16 :=
+      byteParity_congr (fun i hi => by
+        dsimp only [Wire] at hi
+        have hi24 := hpo (16 + i); rw [hf_lo (16 + i) (by omega), ← Nat.add_assoc] at hi24; exact hi24)
+    have hbi0 : byteParity (pullState f s).basis 0 = byteParity s.basis (24 * g) :=
+      byteParity_congr (fun i hi => by dsimp only [Wire] at hi; simp [pullState, hf_lo i (by omega)])
+    have hbi8 : byteParity (pullState f s).basis 8 = byteParity s.basis (24 * g + 8) :=
+      byteParity_congr (fun i hi => by dsimp only [Wire] at hi; simp [pullState, hf_lo (8 + i) (by omega), Nat.add_assoc])
+    have hbi16 : byteParity (pullState f s).basis 16 = byteParity s.basis (24 * g + 16) :=
+      byteParity_congr (fun i hi => by dsimp only [Wire] at hi; simp [pullState, hf_lo (16 + i) (by omega), Nat.add_assoc])
+    have he0' := hpo 24; rw [hf_24] at he0'
+    have he1' := hpo 25; rw [hf_25] at he1'
+    have he2' := hpo 26; rw [hf_26] at he2'
+    rw [hbp0, hbp8, hbp16, he0', he1', he2']
+    have hp := hsp.2.2.2; unfold pack17Parity at hp
+    rw [hp, hbi0, hbi8, hbi16]; simp [pullState, wD3, hf_24, hf_25, hf_26, hf_27]
+  · intro m2
+    apply State.extensionality
+    · rw [run_rename_phase_opt hfinj, run_rename _ hfinj, pack17MC5Opt_roundtrip px _ _ _ hleg]; rfl
+    · funext q
+      by_cases hq : ∃ x < 38, f x = q
+      · rcases hq with ⟨x, _, rfl⟩
+        rw [run_rename_basis_opt hfinj, run_rename _ hfinj, pack17MC5Opt_roundtrip px _ _ _ hleg]; rfl
+      · push_neg at hq
+        have hnoU : q ∉ wires (renameProgram f (unpack17MC5Opt px)) := fun hm => by
+          rw [renameProgram_support] at hm; rcases Finset.mem_image.mp hm with ⟨x, hx, rfl⟩
+          exact hq x (Finset.mem_range.mp (unpack17MC5Opt_wires px hx)) rfl
+        have hnoP : q ∉ wires (renameProgram f (pack17MC5Opt px)) := fun hm => by
+          rw [renameProgram_support] at hm; rcases Finset.mem_image.mp hm with ⟨x, hx, rfl⟩
+          exact hq x (Finset.mem_range.mp (pack17MC5Opt_wires px hx)) rfl
+        exact (run_preserves_outside _ _ _ q hnoU).trans (run_preserves_outside _ _ _ q hnoP)
+
+private theorem donorSplit_step {f : Wire → Wire} (hf : Function.Injective f)
+    (s : State) (m : List Bool) (h : DonorEncodedLocal (pullState f s).basis) :
+    let out := run (renameProgram f donorSplit) m s
+    out.phase = s.phase ∧
+    (out.basis (f 6) = true → out.basis (f 7) = false ∧ out.basis (f 8) = false ∧ out.basis (f 9) = false) ∧
+    (out.basis (f 5) = true → out.basis (f 4) = false ∧ out.basis (f 2) = false ∧ out.basis (f 1) = false) ∧
+    (out.basis (f 3) && out.basis (f 0)) = false ∧
+    ((out.basis (f 7) ^^ out.basis (f 8) ^^ out.basis (f 9) ^^ out.basis (f 6) ^^
+      out.basis (f 4) ^^ out.basis (f 2) ^^ out.basis (f 1) ^^ out.basis (f 0)) =
+     !(s.basis (f 6) ^^ s.basis (f 7) ^^ s.basis (f 8) ^^ s.basis (f 0) ^^
+       s.basis (f 1) ^^ s.basis (f 2) ^^ s.basis (f 3) ^^ s.basis (f 4))) ∧
+    (∀ q, (∀ i < 10, q ≠ f i) → out.basis q = s.basis q) ∧
+    (∀ m2, run (renameProgram f donorMerge) m2 out = s) := by
+  have hsp := donorSplit_spec (pullState f s) m h
+  refine ⟨(run_rename_phase_opt hf _ m s).trans hsp.1, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro h6; rw [run_rename_basis_opt hf] at h6
+    rw [run_rename_basis_opt hf, run_rename_basis_opt hf, run_rename_basis_opt hf]
+    exact hsp.2.1 h6
+  · intro h5; rw [run_rename_basis_opt hf] at h5
+    rw [run_rename_basis_opt hf, run_rename_basis_opt hf, run_rename_basis_opt hf]
+    exact hsp.2.2.1 h5
+  · rw [run_rename_basis_opt hf, run_rename_basis_opt hf]; exact hsp.2.2.2.1
+  · repeat rw [run_rename_basis_opt hf]
+    exact hsp.2.2.2.2.1
+  · intro q hq
+    exact run_preserves_outside _ m s q (fun hm => by
+      rw [renameProgram_support] at hm; rcases Finset.mem_image.mp hm with ⟨x, hx, rfl⟩
+      exact hq x (Finset.mem_range.mp (donorSplit_wires hx)) rfl)
+  · intro m2
+    apply State.extensionality
+    · rw [run_rename_phase_opt hf, run_rename _ hf, hsp.2.2.2.2.2.2]; rfl
+    · funext q
+      by_cases hq : ∃ x < 10, f x = q
+      · rcases hq with ⟨x, _, rfl⟩
+        rw [run_rename_basis_opt hf, run_rename _ hf, hsp.2.2.2.2.2.2]; rfl
+      · push_neg at hq
+        have hnoM : q ∉ wires (renameProgram f donorMerge) := fun hm => by
+          rw [renameProgram_support] at hm; rcases Finset.mem_image.mp hm with ⟨x, hx, rfl⟩
+          exact hq x (Finset.mem_range.mp (donorMerge_wires hx)) rfl
+        have hnoS : q ∉ wires (renameProgram f donorSplit) := fun hm => by
+          rw [renameProgram_support] at hm; rcases Finset.mem_image.mp hm with ⟨x, hx, rfl⟩
+          exact hq x (Finset.mem_range.mp (donorSplit_wires hx)) rfl
+        exact (run_preserves_outside _ _ _ q hnoM).trans (run_preserves_outside _ _ _ q hnoS)
+
+private theorem xor_group5_final
+    (c0 c1 c2 c3 c4 : Bool)
+    (a0 a1 a2 a4 a6 a7 a8 a9 : Bool)
+    (b0 b1 b2 b4 b6 b7 b8 b9 : Bool)
+    (e0 e1 e2 : Bool)
+    (d0 d1 : Bool)
+    (p0 p1 p2 p3 p4 : Bool)
+    (hA : (a7 ^^ a8 ^^ a9 ^^ a6 ^^ a4 ^^ a2 ^^ a1 ^^ a0) = !d0)
+    (hB : (b7 ^^ b8 ^^ b9 ^^ b6 ^^ b4 ^^ b2 ^^ b1 ^^ b0) = !d1)
+    (hE : (e0 ^^ e1 ^^ e2) = (a0 ^^ b0))
+    (hp0 : p0 = (c0 ^^ a7 ^^ a8 ^^ a9 ^^ a6))
+    (hp1 : p1 = (c1 ^^ a4 ^^ a2 ^^ a1))
+    (hp2 : p2 = (c2 ^^ b7 ^^ b8 ^^ b9 ^^ b6))
+    (hp3 : p3 = (c3 ^^ b4 ^^ b2 ^^ b1))
+    (hp4 : p4 = (c4 ^^ e0 ^^ e1 ^^ e2)) :
+    (p0 ^^ p1 ^^ p2 ^^ p3 ^^ p4) = ((c0 ^^ c1 ^^ c2 ^^ c3 ^^ c4) ^^ (d0 ^^ d1)) := by
+  rw [hp0, hp1, hp2, hp3, hp4]
+  have hx1 : (c0 ^^ a7 ^^ a8 ^^ a9 ^^ a6) = (c0 ^^ (a7 ^^ a8 ^^ a9 ^^ a6)) := by simp only [Bool.xor_assoc]
+  have hx2 : (c1 ^^ a4 ^^ a2 ^^ a1) = (c1 ^^ (a4 ^^ a2 ^^ a1)) := by simp only [Bool.xor_assoc]
+  have hx3 : (c2 ^^ b7 ^^ b8 ^^ b9 ^^ b6) = (c2 ^^ (b7 ^^ b8 ^^ b9 ^^ b6)) := by simp only [Bool.xor_assoc]
+  have hx4 : (c3 ^^ b4 ^^ b2 ^^ b1) = (c3 ^^ (b4 ^^ b2 ^^ b1)) := by simp only [Bool.xor_assoc]
+  have hx5 : (c4 ^^ e0 ^^ e1 ^^ e2) = (c4 ^^ (e0 ^^ e1 ^^ e2)) := by simp only [Bool.xor_assoc]
+  rw [hx1, hx2, hx3, hx4, hx5, hE]
+  have hA' : ((a7 ^^ a8 ^^ a9 ^^ a6) ^^ (a4 ^^ a2 ^^ a1) ^^ a0) = !d0 := by
+    simpa only [Bool.xor_assoc] using hA
+  have hB' : ((b7 ^^ b8 ^^ b9 ^^ b6) ^^ (b4 ^^ b2 ^^ b1) ^^ b0) = !d1 := by
+    simpa only [Bool.xor_assoc] using hB
+  generalize (a7 ^^ a8 ^^ a9 ^^ a6) = uA1 at hA' ⊢
+  generalize (a4 ^^ a2 ^^ a1) = uA2 at hA' ⊢
+  generalize (b7 ^^ b8 ^^ b9 ^^ b6) = uB1 at hB' ⊢
+  generalize (b4 ^^ b2 ^^ b1) = uB2 at hB' ⊢
+  rw [xor5_pairs_opt c0 c1 c2 c3 c4 uA1 uA2 uB1 uB2 (a0 ^^ b0)]
+  have hComb : (uA1 ^^ uA2 ^^ uB1 ^^ uB2 ^^ (a0 ^^ b0)) = (d0 ^^ d1) := by
+    have hsplit : (uA1 ^^ uA2 ^^ uB1 ^^ uB2 ^^ (a0 ^^ b0)) =
+        ((uA1 ^^ uA2 ^^ a0) ^^ (uB1 ^^ uB2 ^^ b0)) := by
+      have ha : (uA1 ^^ uA2 ^^ uB1 ^^ uB2 ^^ (a0 ^^ b0)) =
+          (((uA1 ^^ uA2) ^^ (uB1 ^^ uB2)) ^^ (a0 ^^ b0)) := by simp only [Bool.xor_assoc]
+      rw [ha]
+      generalize (uA1 ^^ uA2) = uA; generalize (uB1 ^^ uB2) = uB
+      cases uA <;> cases uB <;> cases a0 <;> cases b0 <;> rfl
+    rw [hsplit, hA', hB']
+    cases d0 <;> cases d1 <;> rfl
+  rw [hComb]
+
+private theorem xor15_out_reorder
+    (c0 c1 c2 c3 c4 : Bool)
+    (w120 w121 w122 w123 w124 w125 w126 w127 w128 w129 w130 w131 w132 w133 w134 : Bool) :
+    ((c0 ^^ w120 ^^ w121 ^^ w122) ^^
+     (c1 ^^ w123 ^^ w124 ^^ w125) ^^
+     (c2 ^^ w126 ^^ w127 ^^ w128) ^^
+     (c3 ^^ w129 ^^ w130 ^^ w131) ^^
+     (c4 ^^ w132 ^^ w133 ^^ w134)) =
+    ((c0 ^^ w128 ^^ w123 ^^ w127) ^^
+     (c1 ^^ w120 ^^ w124 ^^ w122) ^^
+     (c2 ^^ w134 ^^ w129 ^^ w133) ^^
+     (c3 ^^ w126 ^^ w130 ^^ w121) ^^
+     (c4 ^^ w125 ^^ w131 ^^ w132)) := by
+  have hA : ((c0 ^^ w120 ^^ w121 ^^ w122) ^^ (c1 ^^ w123 ^^ w124 ^^ w125) ^^
+      (c2 ^^ w126 ^^ w127 ^^ w128) ^^ (c3 ^^ w129 ^^ w130 ^^ w131) ^^ (c4 ^^ w132 ^^ w133 ^^ w134)) =
+      ((c0 ^^ c1 ^^ c2 ^^ c3 ^^ c4) ^^
+       ((w120 ^^ w121 ^^ w122) ^^ (w123 ^^ w124 ^^ w125) ^^ (w126 ^^ w127 ^^ w128) ^^
+        (w129 ^^ w130 ^^ w131) ^^ (w132 ^^ w133 ^^ w134))) := by
+    have p0 : (c0 ^^ w120 ^^ w121 ^^ w122) = (c0 ^^ (w120 ^^ w121 ^^ w122)) := by simp only [Bool.xor_assoc]
+    have p1 : (c1 ^^ w123 ^^ w124 ^^ w125) = (c1 ^^ (w123 ^^ w124 ^^ w125)) := by simp only [Bool.xor_assoc]
+    have p2 : (c2 ^^ w126 ^^ w127 ^^ w128) = (c2 ^^ (w126 ^^ w127 ^^ w128)) := by simp only [Bool.xor_assoc]
+    have p3 : (c3 ^^ w129 ^^ w130 ^^ w131) = (c3 ^^ (w129 ^^ w130 ^^ w131)) := by simp only [Bool.xor_assoc]
+    have p4 : (c4 ^^ w132 ^^ w133 ^^ w134) = (c4 ^^ (w132 ^^ w133 ^^ w134)) := by simp only [Bool.xor_assoc]
+    rw [p0, p1, p2, p3, p4]
+    exact xor5_pairs_opt c0 c1 c2 c3 c4 _ _ _ _ _
+  have hB : ((c0 ^^ w128 ^^ w123 ^^ w127) ^^ (c1 ^^ w120 ^^ w124 ^^ w122) ^^
+      (c2 ^^ w134 ^^ w129 ^^ w133) ^^ (c3 ^^ w126 ^^ w130 ^^ w121) ^^ (c4 ^^ w125 ^^ w131 ^^ w132)) =
+      ((c0 ^^ c1 ^^ c2 ^^ c3 ^^ c4) ^^
+       ((w128 ^^ w123 ^^ w127) ^^ (w120 ^^ w124 ^^ w122) ^^ (w134 ^^ w129 ^^ w133) ^^
+        (w126 ^^ w130 ^^ w121) ^^ (w125 ^^ w131 ^^ w132))) := by
+    have p0 : (c0 ^^ w128 ^^ w123 ^^ w127) = (c0 ^^ (w128 ^^ w123 ^^ w127)) := by simp only [Bool.xor_assoc]
+    have p1 : (c1 ^^ w120 ^^ w124 ^^ w122) = (c1 ^^ (w120 ^^ w124 ^^ w122)) := by simp only [Bool.xor_assoc]
+    have p2 : (c2 ^^ w134 ^^ w129 ^^ w133) = (c2 ^^ (w134 ^^ w129 ^^ w133)) := by simp only [Bool.xor_assoc]
+    have p3 : (c3 ^^ w126 ^^ w130 ^^ w121) = (c3 ^^ (w126 ^^ w130 ^^ w121)) := by simp only [Bool.xor_assoc]
+    have p4 : (c4 ^^ w125 ^^ w131 ^^ w132) = (c4 ^^ (w125 ^^ w131 ^^ w132)) := by simp only [Bool.xor_assoc]
+    rw [p0, p1, p2, p3, p4]
+    exact xor5_pairs_opt c0 c1 c2 c3 c4 _ _ _ _ _
+  rw [hA, hB]; congr 1
+  have h3a : ∀ x y z : Bool, (x ^^ y ^^ z) = ((x ^^ z) ^^ y) := fun x y z => by
+    cases x <;> cases y <;> cases z <;> rfl
+  have h3b : ∀ x y z : Bool, (x ^^ y ^^ z) = ((y ^^ z) ^^ x) := fun x y z => by
+    cases x <;> cases y <;> cases z <;> rfl
+  have hL1 : ((w120 ^^ w121 ^^ w122) ^^ (w123 ^^ w124 ^^ w125) ^^ (w126 ^^ w127 ^^ w128) ^^
+      (w129 ^^ w130 ^^ w131) ^^ (w132 ^^ w133 ^^ w134)) =
+      (((w120 ^^ w122) ^^ (w123 ^^ w124) ^^ (w127 ^^ w128) ^^ (w129 ^^ w130) ^^ (w133 ^^ w134)) ^^
+       (w121 ^^ w125 ^^ w126 ^^ w131 ^^ w132)) := by
+    rw [h3a w120 w121 w122, h3b w126 w127 w128, h3b w132 w133 w134]
+    exact xor5_pairs_opt (w120 ^^ w122) (w123 ^^ w124) (w127 ^^ w128) (w129 ^^ w130) (w133 ^^ w134)
+      w121 w125 w126 w131 w132
+  have hR1 : ((w128 ^^ w123 ^^ w127) ^^ (w120 ^^ w124 ^^ w122) ^^ (w134 ^^ w129 ^^ w133) ^^
+      (w126 ^^ w130 ^^ w121) ^^ (w125 ^^ w131 ^^ w132)) =
+      (((w127 ^^ w128) ^^ (w120 ^^ w122) ^^ (w133 ^^ w134) ^^ (w126 ^^ w121) ^^ (w125 ^^ w131)) ^^
+       (w123 ^^ w124 ^^ w129 ^^ w130 ^^ w132)) := by
+    have ht0 : (w128 ^^ w123 ^^ w127) = ((w127 ^^ w128) ^^ w123) := by cases w128 <;> cases w123 <;> cases w127 <;> rfl
+    have ht2 : (w134 ^^ w129 ^^ w133) = ((w133 ^^ w134) ^^ w129) := by cases w134 <;> cases w129 <;> cases w133 <;> rfl
+    rw [ht0, h3a w120 w124 w122, ht2, h3a w126 w130 w121]
+    exact xor5_pairs_opt (w127 ^^ w128) (w120 ^^ w122) (w133 ^^ w134) (w126 ^^ w121) (w125 ^^ w131)
+      w123 w124 w129 w130 w132
+  rw [hL1, hR1]
+  have hL2 : ((w120 ^^ w122) ^^ (w123 ^^ w124) ^^ (w127 ^^ w128) ^^ (w129 ^^ w130) ^^ (w133 ^^ w134)) =
+      (((w120 ^^ w122) ^^ (w127 ^^ w128) ^^ (w133 ^^ w134)) ^^ ((w123 ^^ w124) ^^ (w129 ^^ w130))) := by
+    generalize (w120 ^^ w122) = a; generalize (w123 ^^ w124) = d; generalize (w127 ^^ w128) = b
+    generalize (w129 ^^ w130) = e; generalize (w133 ^^ w134) = c
+    cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> rfl
+  have hL3 : (w121 ^^ w125 ^^ w126 ^^ w131 ^^ w132) =
+      (((w126 ^^ w121) ^^ (w125 ^^ w131)) ^^ w132) := by
+    cases w121 <;> cases w125 <;> cases w126 <;> cases w131 <;> cases w132 <;> rfl
+  have hR2 : ((w127 ^^ w128) ^^ (w120 ^^ w122) ^^ (w133 ^^ w134) ^^ (w126 ^^ w121) ^^ (w125 ^^ w131)) =
+      (((w120 ^^ w122) ^^ (w127 ^^ w128) ^^ (w133 ^^ w134)) ^^ ((w126 ^^ w121) ^^ (w125 ^^ w131))) := by
+    generalize (w120 ^^ w122) = a; generalize (w127 ^^ w128) = b; generalize (w133 ^^ w134) = c
+    generalize (w126 ^^ w121) = f; generalize (w125 ^^ w131) = g
+    cases a <;> cases b <;> cases c <;> cases f <;> cases g <;> rfl
+  have hR3 : (w123 ^^ w124 ^^ w129 ^^ w130 ^^ w132) =
+      (((w123 ^^ w124) ^^ (w129 ^^ w130)) ^^ w132) := by
+    cases w123 <;> cases w124 <;> cases w129 <;> cases w130 <;> cases w132 <;> rfl
+  rw [hL2, hL3, hR2, hR3]
+  exact xor_swap2_opt _ _ _ _
+
+theorem compressBlock17OptCore_spec (s : State) (m : List Bool) (h : Block17OptLegal s.basis) :
+    let out := run compressBlock17OptCore m s
+    out.phase = s.phase ∧
+    (∀ (w : Nat), 135 ≤ w → w < 150 → out.basis w = false) ∧
+    (∀ (w : Nat), 150 ≤ w → out.basis w = s.basis w) ∧
+    block17OutParity out.basis = block17OptInParity s.basis ∧
+    (∀ m2, run decompressBlock17OptCore m2 out = s) := by
+  have hgen : ∀ (mA mB m0 m1 m2 m3 mE m4 mS : List Bool),
+      let sA := run (renameProgram dAMap donorSplit) mA s
+      let sB := run (renameProgram dBMap donorSplit) mB sA
+      let s0 := run (renameProgram (optPackMap 0 128 123 136 127) (pack17MC5Opt true)) m0 sB
+      let s1 := run (renameProgram (optPackMap 1 120 124 122 135) (pack17MC5Opt false)) m1 s0
+      let s2 := run (renameProgram (optPackMap 2 134 129 138 133) (pack17MC5Opt true)) m2 s1
+      let s3 := run (renameProgram (optPackMap 3 126 130 139 137) (pack17MC5Opt false)) m3 s2
+      let sE := run (renameProgram optEnc2Map encode2) mE s3
+      let s4 := run (renameProgram (optPackMap 4 125 131 132 121) (pack17MC5Opt false)) m4 sE
+      let sS := run optTailSwaps mS s4
+      sS.phase = s.phase ∧
+      (∀ (w : Nat), 135 ≤ w → w < 150 → sS.basis w = false) ∧
+      (∀ (w : Nat), 150 ≤ w → sS.basis w = s.basis w) ∧
+      block17OutParity sS.basis = block17OptInParity s.basis ∧
+      (∀ (nS n4 nE n3 n2 n1 n0 nB nA : List Bool),
+        run (renameProgram dAMap donorMerge) nA
+          (run (renameProgram dBMap donorMerge) nB
+            (run (renameProgram (optPackMap 0 128 123 136 127) (unpack17MC5Opt true)) n0
+              (run (renameProgram (optPackMap 1 120 124 122 135) (unpack17MC5Opt false)) n1
+                (run (renameProgram (optPackMap 2 134 129 138 133) (unpack17MC5Opt true)) n2
+                  (run (renameProgram (optPackMap 3 126 130 139 137) (unpack17MC5Opt false)) n3
+                    (run (renameProgram optEnc2Map decode2) nE
+                      (run (renameProgram (optPackMap 4 125 131 132 121) (unpack17MC5Opt false)) n4
+                        (run optTailSwaps nS sS)))))))) = s) := by
+    intro mA mB m0 m1 m2 m3 mE m4 mS
+    rcases h with ⟨hCar, hDA, hDB, hAnc⟩
+    have hdA_range : ∀ i < 10, dAMap i ∈ ([120, 121, 122, 123, 124, 125, 127, 128, 135, 136] : List Nat) := by
+      intro i hi; interval_cases i <;> decide
+    have hdB_range : ∀ i < 10, dBMap i ∈ ([126, 129, 130, 131, 132, 133, 134, 137, 138, 139] : List Nat) := by
+      intro i hi; interval_cases i <;> decide
+    -- Step A: donorSplit on dA
+    set sA := run (renameProgram dAMap donorSplit) mA s
+    have hspA := donorSplit_step dAMap_inj s mA hDA
+    have hsA_out : ∀ (q : Nat), q ∉ ([120, 121, 122, 123, 124, 125, 127, 128, 135, 136] : List Nat) → sA.basis q = s.basis q :=
+      fun q hq => hspA.2.2.2.2.2.1 q (fun i hi heq => hq (heq ▸ hdA_range i hi))
+    -- Step B: donorSplit on dB
+    have hDB_sA : DonorEncodedLocal (pullState dBMap sA).basis := by
+      have hdisjAB : ∀ x ∈ ([126, 129, 130, 131, 132, 133, 134, 137, 138, 139] : List Nat),
+          x ∉ ([120, 121, 122, 123, 124, 125, 127, 128, 135, 136] : List Nat) := by decide
+      have heq : ∀ (i : Nat), i < 10 → sA.basis (dBMap i) = s.basis (dBMap i) := fun i hi =>
+        hsA_out (dBMap i) (hdisjAB _ (hdB_range i hi))
+      refine ⟨⟨?_, ?_, ?_⟩, (heq 5 (by decide)).trans hDB.2.1, (heq 9 (by decide)).trans hDB.2.2⟩
+      · unfold mc5Forb1; simp only [pullState, Nat.zero_add, heq 4 (by decide), heq 3 (by decide),
+          heq 2 (by decide), heq 1 (by decide), heq 0 (by decide)]; exact hDB.1.1
+      · unfold mc5Forb2; simp only [pullState, Nat.zero_add, heq 4 (by decide), heq 3 (by decide),
+          heq 0 (by decide), heq 8 (by decide), heq 7 (by decide), heq 6 (by decide)]; exact hDB.1.2.1
+      · unfold mc5Forb3; simp only [pullState, Nat.zero_add, heq 4 (by decide), heq 3 (by decide),
+          heq 2 (by decide), heq 1 (by decide), heq 0 (by decide), heq 8 (by decide), heq 7 (by decide),
+          heq 6 (by decide)]; exact hDB.1.2.2
+    set sB := run (renameProgram dBMap donorSplit) mB sA
+    have hspB := donorSplit_step dBMap_inj sA mB hDB_sA
+    have hsB_out : ∀ (q : Nat), q ∉ ([126, 129, 130, 131, 132, 133, 134, 137, 138, 139] : List Nat) → sB.basis q = sA.basis q :=
+      fun q hq => hspB.2.2.2.2.2.1 q (fun i hi heq => hq (heq ▸ hdB_range i hi))
+    have hsB_car : ∀ (q : Nat), q < 120 → sB.basis q = s.basis q := fun q hq =>
+      (hsB_out q (by simp; omega)).trans (hsA_out q (by simp; omega))
+    have hsB_anc : ∀ (w : Nat), 140 ≤ w → w < 150 → sB.basis w = false := fun w h1 h2 =>
+      (hsB_out w (by simp; omega)).trans ((hsA_out w (by simp; omega)).trans (hAnc w h1 h2))
+    have hsB_hi : ∀ (w : Nat), 150 ≤ w → sB.basis w = s.basis w := fun w hw =>
+      (hsB_out w (by simp; omega)).trans (hsA_out w (by simp; omega))
+    have hCar_congr : ∀ (st : State) (idx : Nat), idx < 15 →
+        (∀ (i : Nat), i < 8 → st.basis (8 * idx + i) = s.basis (8 * idx + i)) → mc5Legal st.basis (8 * idx) := by
+      intro st idx hidx hsame
+      have hc := hCar idx hidx
+      refine ⟨?_, ?_, ?_⟩
+      · rw [mc5Forb1_congr hsame]; exact hc.1
+      · rw [mc5Forb2_congr hsame]; exact hc.2.1
+      · unfold mc5Forb3
+        have h0 := hsame 0 (by decide); simp only [Nat.add_zero] at h0
+        simp only [h0, hsame 7 (by decide), hsame 6 (by decide), hsame 5 (by decide),
+          hsame 4 (by decide), hsame 3 (by decide), hsame 2 (by decide), hsame 1 (by decide)]
+        exact hc.2.2
+    -- Group 0 (px = true): carriers 0,1,2; E=(128,123,136), d3=127
+    set s0 := run (renameProgram (optPackMap 0 128 123 136 127) (pack17MC5Opt true)) m0 sB
+    have hsp0 := optPack_step true 0 128 123 136 127 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      sB m0
+      (hCar_congr sB 0 (by decide) (fun i hi => hsB_car _ (by omega)))
+      (hCar_congr sB 1 (by decide) (fun i hi => hsB_car _ (by omega)))
+      (hCar_congr sB 2 (by decide) (fun i hi => hsB_car _ (by omega)))
+      (by intro h127
+          rw [hsB_out 127 (by decide)] at h127
+          rw [hsB_out 128 (by decide), hsB_out 123 (by decide), hsB_out 136 (by decide)]
+          exact hspA.2.1 h127)
+      hsB_anc
+    -- Group 1 (px = false): carriers 3,4,5; E=(120,124,122), d3=135
+    set s1 := run (renameProgram (optPackMap 1 120 124 122 135) (pack17MC5Opt false)) m1 s0
+    have hs0_k : ∀ (q : Nat), ¬(0 ≤ q ∧ q < 24) → q ≠ 128 → q ≠ 123 → q ≠ 136 → q ≠ 127 → ¬(140 ≤ q ∧ q < 150) →
+        s0.basis q = sB.basis q := hsp0.2.2.2.1
+    have hsp1 := optPack_step false 1 120 124 122 135 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      s0 m1
+      (hCar_congr s0 3 (by decide) (fun i hi => (hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega))))
+      (hCar_congr s0 4 (by decide) (fun i hi => (hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega))))
+      (hCar_congr s0 5 (by decide) (fun i hi => (hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega))))
+      (by intro h135
+          rw [hs0_k 135 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hsB_out 135 (by decide)] at h135
+          rw [hs0_k 120 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hsB_out 120 (by decide),
+              hs0_k 124 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hsB_out 124 (by decide),
+              hs0_k 122 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hsB_out 122 (by decide)]
+          exact hspA.2.2.1 h135)
+      hsp0.2.2.1
+    -- Group 2 (px = true): carriers 6,7,8; E=(134,129,138), d3=133
+    set s2 := run (renameProgram (optPackMap 2 134 129 138 133) (pack17MC5Opt true)) m2 s1
+    have hs1_k : ∀ (q : Nat), ¬(24 ≤ q ∧ q < 48) → q ≠ 120 → q ≠ 124 → q ≠ 122 → q ≠ 135 → ¬(140 ≤ q ∧ q < 150) →
+        s1.basis q = s0.basis q := hsp1.2.2.2.1
+    have hsp2 := optPack_step true 2 134 129 138 133 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      s1 m2
+      (hCar_congr s1 6 (by decide) (fun i hi => (hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega)))))
+      (hCar_congr s1 7 (by decide) (fun i hi => (hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega)))))
+      (hCar_congr s1 8 (by decide) (fun i hi => (hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega)))))
+      (by intro h133
+          rw [hs1_k 133 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+              hs0_k 133 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)] at h133
+          rw [hs1_k 134 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+              hs0_k 134 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+              hs1_k 129 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+              hs0_k 129 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+              hs1_k 138 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+              hs0_k 138 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
+          exact hspB.2.1 h133)
+      hsp1.2.2.1
+    -- Group 3 (px = false): carriers 9,10,11; E=(126,130,139), d3=137
+    set s3 := run (renameProgram (optPackMap 3 126 130 139 137) (pack17MC5Opt false)) m3 s2
+    have hs2_k : ∀ (q : Nat), ¬(48 ≤ q ∧ q < 72) → q ≠ 134 → q ≠ 129 → q ≠ 138 → q ≠ 133 → ¬(140 ≤ q ∧ q < 150) →
+        s2.basis q = s1.basis q := hsp2.2.2.2.1
+    have hsp3 := optPack_step false 3 126 130 139 137 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      s2 m3
+      (hCar_congr s2 9 (by decide) (fun i hi => (hs2_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega))))))
+      (hCar_congr s2 10 (by decide) (fun i hi => (hs2_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega))))))
+      (hCar_congr s2 11 (by decide) (fun i hi => (hs2_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega))))))
+      (by intro h137
+          rw [hs2_k 137 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+              hs1_k 137 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+              hs0_k 137 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)] at h137
+          rw [hs2_k 126 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+              hs1_k 126 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+              hs0_k 126 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+              hs2_k 130 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+              hs1_k 130 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+              hs0_k 130 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+              hs2_k 139 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+              hs1_k 139 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+              hs0_k 139 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
+          exact hspB.2.2.1 h137)
+      hsp2.2.2.1
+    -- Encode2 on (125, 121, 131, 132)
+    set sE := run (renameProgram optEnc2Map encode2) mE s3
+    have hs3_k : ∀ (q : Nat), ¬(72 ≤ q ∧ q < 96) → q ≠ 126 → q ≠ 130 → q ≠ 139 → q ≠ 137 → ¬(140 ≤ q ∧ q < 150) →
+        s3.basis q = s2.basis q := hsp3.2.2.2.1
+    have hE_leg : legal2 (pullState optEnc2Map s3).basis := by
+      have h125 : s3.basis 125 = sA.basis 125 := by
+        rw [hs3_k 125 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs2_k 125 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs1_k 125 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs0_k 125 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hsB_out 125 (by decide)]
+      have h121 : s3.basis 121 = sA.basis 121 := by
+        rw [hs3_k 121 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs2_k 121 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs1_k 121 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs0_k 121 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hsB_out 121 (by decide)]
+      have h131 : s3.basis 131 = sB.basis 131 := by
+        rw [hs3_k 131 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs2_k 131 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs1_k 131 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs0_k 131 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
+      have h132 : s3.basis 132 = sB.basis 132 := by
+        rw [hs3_k 132 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs2_k 132 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs1_k 132 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs0_k 132 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
+      exact ⟨by simpa [pullState, optEnc2Map, h125, h121] using hspA.2.2.2.1,
+             by simpa [pullState, optEnc2Map, h131, h132] using hspB.2.2.2.1⟩
+    have hspE := encode2_spec (pullState optEnc2Map s3) mE hE_leg
+    have hsE_out : ∀ (q : Nat), q ≠ 125 → q ≠ 121 → q ≠ 131 → q ≠ 132 → sE.basis q = s3.basis q :=
+      fun q h1 h2 h3 h4 => run_preserves_outside _ mE s3 q (fun hm => by
+        rw [renameProgram_support] at hm; rcases Finset.mem_image.mp hm with ⟨x, hx, rfl⟩
+        have hx' : x < 4 := Finset.mem_range.mp (encode2_wires hx)
+        interval_cases x <;> simp [optEnc2Map] at h1 h2 h3 h4)
+    have hsE_rt : ∀ nE, run (renameProgram optEnc2Map decode2) nE sE = s3 := fun nE => by
+      apply State.extensionality
+      · rw [run_rename_phase_opt optEnc2Map_inj, run_rename _ optEnc2Map_inj, encode2_decode2_roundtrip]; rfl
+      · funext q
+        by_cases hq : ∃ x < 4, optEnc2Map x = q
+        · rcases hq with ⟨x, _, rfl⟩
+          rw [run_rename_basis_opt optEnc2Map_inj, run_rename _ optEnc2Map_inj, encode2_decode2_roundtrip]; rfl
+        · push_neg at hq
+          have hnoD : q ∉ wires (renameProgram optEnc2Map decode2) := fun hm => by
+            rw [renameProgram_support] at hm; rcases Finset.mem_image.mp hm with ⟨x, hx, rfl⟩
+            exact hq x (Finset.mem_range.mp (decode2_wires hx)) rfl
+          have hnoE : q ∉ wires (renameProgram optEnc2Map encode2) := fun hm => by
+            rw [renameProgram_support] at hm; rcases Finset.mem_image.mp hm with ⟨x, hx, rfl⟩
+            exact hq x (Finset.mem_range.mp (encode2_wires hx)) rfl
+          exact (run_preserves_outside _ _ _ q hnoD).trans (run_preserves_outside _ _ _ q hnoE)
+    -- Group 4 (px = false): carriers 12,13,14; E=(125,131,132), d3=121
+    set s4 := run (renameProgram (optPackMap 4 125 131 132 121) (pack17MC5Opt false)) m4 sE
+    have hsp4 := optPack_step false 4 125 131 132 121 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      sE m4
+      (hCar_congr sE 12 (by decide) (fun i hi => (hsE_out _ (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs3_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs2_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega))))))))
+      (hCar_congr sE 13 (by decide) (fun i hi => (hsE_out _ (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs3_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs2_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega))))))))
+      (hCar_congr sE 14 (by decide) (fun i hi => (hsE_out _ (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs3_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs2_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega))))))))
+      (by intro h121
+          have h0 := run_rename_basis_opt optEnc2Map_inj encode2 mE s3 0
+          have h1 := run_rename_basis_opt optEnc2Map_inj encode2 mE s3 1
+          have h2 := run_rename_basis_opt optEnc2Map_inj encode2 mE s3 2
+          have h3 := run_rename_basis_opt optEnc2Map_inj encode2 mE s3 3
+          simp only [optEnc2Map] at h0 h1 h2 h3
+          rw [h1] at h121; rw [h0, h2, h3]; exact hspE.2.1 h121)
+      (fun (w : Nat) h1 h2 => (hsE_out w (by omega) (by omega) (by omega) (by omega)).trans (hsp3.2.2.1 w h1 h2))
+    have hs4_k : ∀ (q : Nat), ¬(96 ≤ q ∧ q < 120) → q ≠ 125 → q ≠ 131 → q ≠ 132 → q ≠ 121 → ¬(140 ≤ q ∧ q < 150) →
+        s4.basis q = sE.basis q := hsp4.2.2.2.1
+    -- Tail swaps
+    set sS := run optTailSwaps mS s4
+    have hspS := optTailSwaps_run mS s4
+    have hsS_out : ∀ (q : Nat), q ≠ 127 → q ≠ 136 → q ≠ 133 → q ≠ 138 → q ≠ 121 → q ≠ 139 → sS.basis q = s4.basis q :=
+      hspS.2.2.2.2.2.2.2
+    refine ⟨hspS.1.trans (hsp4.1.trans ((run_rename_phase_opt optEnc2Map_inj encode2 mE s3).trans
+        (hspE.1.trans (hsp3.1.trans (hsp2.1.trans (hsp1.1.trans (hsp0.1.trans (hspB.1.trans hspA.1)))))))),
+      ?_, ?_, ?_, ?_⟩
+    · intro w h1 h2
+      by_cases hw : w < 140
+      · interval_cases w
+        · exact (hsS_out 135 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+            ((hs4_k 135 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+            ((hsE_out 135 (by decide) (by decide) (by decide) (by decide)).trans
+            ((hs3_k 135 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+            ((hs2_k 135 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans hsp1.2.1))))
+        · exact hspS.2.2.1.trans
+            ((hs4_k 127 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+            ((hsE_out 127 (by decide) (by decide) (by decide) (by decide)).trans
+            ((hs3_k 127 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+            ((hs2_k 127 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+            ((hs1_k 127 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans hsp0.2.1)))))
+        · exact (hsS_out 137 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+            ((hs4_k 137 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+            ((hsE_out 137 (by decide) (by decide) (by decide) (by decide)).trans hsp3.2.1))
+        · exact hspS.2.2.2.2.1.trans
+            ((hs4_k 133 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+            ((hsE_out 133 (by decide) (by decide) (by decide) (by decide)).trans
+            ((hs3_k 133 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans hsp2.2.1)))
+        · exact hspS.2.2.2.2.2.2.1.trans hsp4.2.1
+      · exact (hsS_out w (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsp4.2.2.1 w (by omega) h2)
+    · intro w hw
+      exact (hsS_out w (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs4_k w (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hsE_out w (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs3_k w (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs2_k w (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs1_k w (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs0_k w (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_hi w hw)))))))
+    · -- Exact parity proof!
+      have hbp_sS : ∀ (idx : Nat), idx < 15 → byteParity sS.basis (8 * idx) = byteParity s4.basis (8 * idx) := fun idx hidx =>
+        byteParity_congr (fun i hi => by dsimp only [Wire] at hi; exact hsS_out _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega))
+      have hbp_g0 : ∀ (idx : Nat), idx < 3 → byteParity s4.basis (8 * idx) = byteParity s0.basis (8 * idx) := fun idx hidx =>
+        byteParity_congr (fun i hi => by
+          dsimp only [Wire] at hi
+          exact (hs4_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+            ((hsE_out _ (by omega) (by omega) (by omega) (by omega)).trans
+            ((hs3_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+            ((hs2_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+             (hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega))))))
+      have hbp_g1 : ∀ (idx : Nat), 3 ≤ idx → idx < 6 → byteParity s4.basis (8 * idx) = byteParity s1.basis (8 * idx) := fun idx h1 h2 =>
+        byteParity_congr (fun i hi => by
+          dsimp only [Wire] at hi
+          exact (hs4_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+            ((hsE_out _ (by omega) (by omega) (by omega) (by omega)).trans
+            ((hs3_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+             (hs2_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)))))
+      have hbp_g2 : ∀ (idx : Nat), 6 ≤ idx → idx < 9 → byteParity s4.basis (8 * idx) = byteParity s2.basis (8 * idx) := fun idx h1 h2 =>
+        byteParity_congr (fun i hi => by
+          dsimp only [Wire] at hi
+          exact (hs4_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+            ((hsE_out _ (by omega) (by omega) (by omega) (by omega)).trans
+             (hs3_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega))))
+      have hbp_g3 : ∀ (idx : Nat), 9 ≤ idx → idx < 12 → byteParity s4.basis (8 * idx) = byteParity s3.basis (8 * idx) := fun idx h1 h2 =>
+        byteParity_congr (fun i hi => by
+          dsimp only [Wire] at hi
+          exact (hs4_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+            (hsE_out _ (by omega) (by omega) (by omega) (by omega)))
+      have hbp_in : ∀ (st : State) (base : Nat), (∀ (i : Nat), i < 8 → st.basis (base + i) = s.basis (base + i)) →
+          byteParity st.basis base = byteParity s.basis base := fun st base hs => byteParity_congr hs
+      unfold block17OutParity groupOutParity block17OptInParity
+      simp only [Nat.reduceMul, Nat.reduceAdd]
+      rw [show byteParity sS.basis 0 = byteParity s4.basis 0 from hbp_sS 0 (by decide),
+        show byteParity sS.basis 8 = byteParity s4.basis 8 from hbp_sS 1 (by decide),
+        show byteParity sS.basis 16 = byteParity s4.basis 16 from hbp_sS 2 (by decide),
+        show byteParity sS.basis 24 = byteParity s4.basis 24 from hbp_sS 3 (by decide),
+        show byteParity sS.basis 32 = byteParity s4.basis 32 from hbp_sS 4 (by decide),
+        show byteParity sS.basis 40 = byteParity s4.basis 40 from hbp_sS 5 (by decide),
+        show byteParity sS.basis 48 = byteParity s4.basis 48 from hbp_sS 6 (by decide),
+        show byteParity sS.basis 56 = byteParity s4.basis 56 from hbp_sS 7 (by decide),
+        show byteParity sS.basis 64 = byteParity s4.basis 64 from hbp_sS 8 (by decide),
+        show byteParity sS.basis 72 = byteParity s4.basis 72 from hbp_sS 9 (by decide),
+        show byteParity sS.basis 80 = byteParity s4.basis 80 from hbp_sS 10 (by decide),
+        show byteParity sS.basis 88 = byteParity s4.basis 88 from hbp_sS 11 (by decide),
+        show byteParity sS.basis 96 = byteParity s4.basis 96 from hbp_sS 12 (by decide),
+        show byteParity sS.basis 104 = byteParity s4.basis 104 from hbp_sS 13 (by decide),
+        show byteParity sS.basis 112 = byteParity s4.basis 112 from hbp_sS 14 (by decide)]
+      have hgrp_assoc : ∀ a b c x y z : Bool, (a ^^ b ^^ c ^^ x ^^ y ^^ z) = ((a ^^ b ^^ c) ^^ x ^^ y ^^ z) :=
+        fun a b c x y z => by simp only [Bool.xor_assoc]
+      rw [hgrp_assoc, hgrp_assoc, hgrp_assoc, hgrp_assoc, hgrp_assoc]
+      rw [xor15_out_reorder]
+      have hS120 : sS.basis 120 = s1.basis 120 := (hsS_out 120 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs4_k 120 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hsE_out 120 (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs3_k 120 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+         (hs2_k 120 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)))))
+      have hS122 : sS.basis 122 = s1.basis 122 := (hsS_out 122 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs4_k 122 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hsE_out 122 (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs3_k 122 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+         (hs2_k 122 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)))))
+      have hS124 : sS.basis 124 = s1.basis 124 := (hsS_out 124 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs4_k 124 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hsE_out 124 (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs3_k 124 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+         (hs2_k 124 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)))))
+      have hS128 : sS.basis 128 = s0.basis 128 := (hsS_out 128 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs4_k 128 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hsE_out 128 (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs3_k 128 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs2_k 128 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+         (hs1_k 128 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))))))
+      have hS123 : sS.basis 123 = s0.basis 123 := (hsS_out 123 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs4_k 123 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hsE_out 123 (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs3_k 123 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs2_k 123 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+         (hs1_k 123 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))))))
+      have hS127 : sS.basis 127 = s0.basis 136 := hspS.2.1.trans
+        ((hs4_k 136 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hsE_out 136 (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs3_k 136 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs2_k 136 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+         (hs1_k 136 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))))))
+      have hS134 : sS.basis 134 = s2.basis 134 := (hsS_out 134 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs4_k 134 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hsE_out 134 (by decide) (by decide) (by decide) (by decide)).trans
+         (hs3_k 134 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))))
+      have hS129 : sS.basis 129 = s2.basis 129 := (hsS_out 129 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs4_k 129 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hsE_out 129 (by decide) (by decide) (by decide) (by decide)).trans
+         (hs3_k 129 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))))
+      have hS133 : sS.basis 133 = s2.basis 138 := hspS.2.2.2.1.trans
+        ((hs4_k 138 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hsE_out 138 (by decide) (by decide) (by decide) (by decide)).trans
+         (hs3_k 138 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))))
+      have hS126 : sS.basis 126 = s3.basis 126 := (hsS_out 126 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs4_k 126 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+         (hsE_out 126 (by decide) (by decide) (by decide) (by decide)))
+      have hS130 : sS.basis 130 = s3.basis 130 := (hsS_out 130 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs4_k 130 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+         (hsE_out 130 (by decide) (by decide) (by decide) (by decide)))
+      have hS121 : sS.basis 121 = s3.basis 139 := hspS.2.2.2.2.2.1.trans
+        ((hs4_k 139 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+         (hsE_out 139 (by decide) (by decide) (by decide) (by decide)))
+      have hS125 : sS.basis 125 = s4.basis 125 := hsS_out 125 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      have hS131 : sS.basis 131 = s4.basis 131 := hsS_out 131 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      have hS132 : sS.basis 132 = s4.basis 132 := hsS_out 132 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      rw [hS128, hS123, hS127, hS120, hS124, hS122, hS134, hS129, hS133, hS126, hS130, hS121, hS125, hS131, hS132,
+        show byteParity s4.basis 0 = byteParity s0.basis 0 from hbp_g0 0 (by decide),
+        show byteParity s4.basis 8 = byteParity s0.basis 8 from hbp_g0 1 (by decide),
+        show byteParity s4.basis 16 = byteParity s0.basis 16 from hbp_g0 2 (by decide),
+        show byteParity s4.basis 24 = byteParity s1.basis 24 from hbp_g1 3 (by decide) (by decide),
+        show byteParity s4.basis 32 = byteParity s1.basis 32 from hbp_g1 4 (by decide) (by decide),
+        show byteParity s4.basis 40 = byteParity s1.basis 40 from hbp_g1 5 (by decide) (by decide),
+        show byteParity s4.basis 48 = byteParity s2.basis 48 from hbp_g2 6 (by decide) (by decide),
+        show byteParity s4.basis 56 = byteParity s2.basis 56 from hbp_g2 7 (by decide) (by decide),
+        show byteParity s4.basis 64 = byteParity s2.basis 64 from hbp_g2 8 (by decide) (by decide),
+        show byteParity s4.basis 72 = byteParity s3.basis 72 from hbp_g3 9 (by decide) (by decide),
+        show byteParity s4.basis 80 = byteParity s3.basis 80 from hbp_g3 10 (by decide) (by decide),
+        show byteParity s4.basis 88 = byteParity s3.basis 88 from hbp_g3 11 (by decide) (by decide)]
+      have hP0 := hsp0.2.2.2.2.1; simp only [Bool.true_and, Nat.reduceMul, Nat.reduceAdd] at hP0
+      have hP1 := hsp1.2.2.2.2.1; simp only [Bool.false_and, Bool.xor_false, Nat.reduceMul, Nat.reduceAdd] at hP1
+      have hP2 := hsp2.2.2.2.2.1; simp only [Bool.true_and, Nat.reduceMul, Nat.reduceAdd] at hP2
+      have hP3 := hsp3.2.2.2.2.1; simp only [Bool.false_and, Bool.xor_false, Nat.reduceMul, Nat.reduceAdd] at hP3
+      have hP4 := hsp4.2.2.2.2.1; simp only [Bool.false_and, Bool.xor_false, Nat.reduceMul, Nat.reduceAdd] at hP4
+      have hEpar : (sE.basis 125 ^^ sE.basis 131 ^^ sE.basis 132) = (sA.basis 121 ^^ sB.basis 132) := by
+        have h0 := run_rename_basis_opt optEnc2Map_inj encode2 mE s3 0
+        have h2 := run_rename_basis_opt optEnc2Map_inj encode2 mE s3 2
+        have h3 := run_rename_basis_opt optEnc2Map_inj encode2 mE s3 3
+        simp only [optEnc2Map] at h0 h2 h3
+        rw [h0, h2, h3, hspE.2.2.1]
+        simp only [pullState, optEnc2Map]
+        rw [hs3_k 121 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs2_k 121 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs1_k 121 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs0_k 121 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hsB_out 121 (by decide),
+            hs3_k 132 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs2_k 132 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs1_k 132 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs0_k 132 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
+      have hApar : (sA.basis 128 ^^ sA.basis 123 ^^ sA.basis 136 ^^ sA.basis 127 ^^
+          sA.basis 120 ^^ sA.basis 124 ^^ sA.basis 122 ^^ sA.basis 121) =
+          !(s.basis 127 ^^ s.basis 128 ^^ s.basis 123 ^^ s.basis 121 ^^ s.basis 122 ^^ s.basis 124 ^^ s.basis 125 ^^ s.basis 120) := by
+        simpa only [dAMap] using hspA.2.2.2.2.1
+      have hBpar : (sB.basis 134 ^^ sB.basis 129 ^^ sB.basis 138 ^^ sB.basis 133 ^^
+          sB.basis 126 ^^ sB.basis 130 ^^ sB.basis 139 ^^ sB.basis 132) =
+          !(s.basis 133 ^^ s.basis 134 ^^ s.basis 129 ^^ s.basis 132 ^^ s.basis 139 ^^ s.basis 130 ^^ s.basis 131 ^^ s.basis 126) := by
+        have h := hspB.2.2.2.2.1
+        simp only [dBMap] at h
+        rw [hsA_out 133 (by decide), hsA_out 134 (by decide), hsA_out 129 (by decide), hsA_out 132 (by decide),
+            hsA_out 139 (by decide), hsA_out 130 (by decide), hsA_out 131 (by decide), hsA_out 126 (by decide)] at h
+        exact h
+      have hG0 : ((byteParity s0.basis 0 ^^ byteParity s0.basis 8 ^^ byteParity s0.basis 16) ^^ s0.basis 128 ^^ s0.basis 123 ^^ s0.basis 136) =
+          ((byteParity s.basis 0 ^^ byteParity s.basis 8 ^^ byteParity s.basis 16) ^^ sA.basis 128 ^^ sA.basis 123 ^^ sA.basis 136 ^^ sA.basis 127) := by
+        rw [← hgrp_assoc, hP0, hbp_in sB 0 (fun i hi => hsB_car _ (by omega)),
+            hbp_in sB 8 (fun i hi => hsB_car _ (by omega)),
+            hbp_in sB 16 (fun i hi => hsB_car _ (by omega)),
+            hsB_out 128 (by decide), hsB_out 123 (by decide), hsB_out 136 (by decide), hsB_out 127 (by decide)]
+      have hG1 : ((byteParity s1.basis 24 ^^ byteParity s1.basis 32 ^^ byteParity s1.basis 40) ^^ s1.basis 120 ^^ s1.basis 124 ^^ s1.basis 122) =
+          ((byteParity s.basis 24 ^^ byteParity s.basis 32 ^^ byteParity s.basis 40) ^^ sA.basis 120 ^^ sA.basis 124 ^^ sA.basis 122) := by
+        rw [← hgrp_assoc, hP1,
+            hbp_in s0 24 (fun i hi => (hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega))),
+            hbp_in s0 32 (fun i hi => (hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega))),
+            hbp_in s0 40 (fun i hi => (hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega))),
+            hs0_k 120 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hsB_out 120 (by decide),
+            hs0_k 124 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hsB_out 124 (by decide),
+            hs0_k 122 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hsB_out 122 (by decide)]
+      have hG2 : ((byteParity s2.basis 48 ^^ byteParity s2.basis 56 ^^ byteParity s2.basis 64) ^^ s2.basis 134 ^^ s2.basis 129 ^^ s2.basis 138) =
+          ((byteParity s.basis 48 ^^ byteParity s.basis 56 ^^ byteParity s.basis 64) ^^ sB.basis 134 ^^ sB.basis 129 ^^ sB.basis 138 ^^ sB.basis 133) := by
+        rw [← hgrp_assoc, hP2,
+            hbp_in s1 48 (fun i hi => (hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega)))),
+            hbp_in s1 56 (fun i hi => (hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega)))),
+            hbp_in s1 64 (fun i hi => (hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega)))),
+            hs1_k 134 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hs0_k 134 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs1_k 129 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hs0_k 129 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs1_k 138 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hs0_k 138 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs1_k 133 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hs0_k 133 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
+      have hG3 : ((byteParity s3.basis 72 ^^ byteParity s3.basis 80 ^^ byteParity s3.basis 88) ^^ s3.basis 126 ^^ s3.basis 130 ^^ s3.basis 139) =
+          ((byteParity s.basis 72 ^^ byteParity s.basis 80 ^^ byteParity s.basis 88) ^^ sB.basis 126 ^^ sB.basis 130 ^^ sB.basis 139) := by
+        rw [← hgrp_assoc, hP3,
+            hbp_in s2 72 (fun i hi => (hs2_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega))))),
+            hbp_in s2 80 (fun i hi => (hs2_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega))))),
+            hbp_in s2 88 (fun i hi => (hs2_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega))))),
+            hs2_k 126 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hs1_k 126 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hs0_k 126 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs2_k 130 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hs1_k 130 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hs0_k 130 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs2_k 139 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hs1_k 139 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hs0_k 139 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
+      have hG4 : ((byteParity s4.basis 96 ^^ byteParity s4.basis 104 ^^ byteParity s4.basis 112) ^^ s4.basis 125 ^^ s4.basis 131 ^^ s4.basis 132) =
+          ((byteParity s.basis 96 ^^ byteParity s.basis 104 ^^ byteParity s.basis 112) ^^ sE.basis 125 ^^ sE.basis 131 ^^ sE.basis 132) := by
+        rw [← hgrp_assoc, hP4,
+            hbp_in sE 96 (fun i hi => (hsE_out _ (by omega) (by omega) (by omega) (by omega)).trans ((hs3_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs2_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega))))))),
+            hbp_in sE 104 (fun i hi => (hsE_out _ (by omega) (by omega) (by omega) (by omega)).trans ((hs3_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs2_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega))))))),
+            hbp_in sE 112 (fun i hi => (hsE_out _ (by omega) (by omega) (by omega) (by omega)).trans ((hs3_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs2_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega)))))))]
+      have hFin := xor_group5_final
+        (byteParity s.basis 0 ^^ byteParity s.basis 8 ^^ byteParity s.basis 16)
+        (byteParity s.basis 24 ^^ byteParity s.basis 32 ^^ byteParity s.basis 40)
+        (byteParity s.basis 48 ^^ byteParity s.basis 56 ^^ byteParity s.basis 64)
+        (byteParity s.basis 72 ^^ byteParity s.basis 80 ^^ byteParity s.basis 88)
+        (byteParity s.basis 96 ^^ byteParity s.basis 104 ^^ byteParity s.basis 112)
+        (sA.basis 121) (sA.basis 122) (sA.basis 124) (sA.basis 120)
+        (sA.basis 127) (sA.basis 128) (sA.basis 123) (sA.basis 136)
+        (sB.basis 132) (sB.basis 139) (sB.basis 130) (sB.basis 126)
+        (sB.basis 133) (sB.basis 134) (sB.basis 129) (sB.basis 138)
+        (sE.basis 125) (sE.basis 131) (sE.basis 132)
+        (s.basis 127 ^^ s.basis 128 ^^ s.basis 123 ^^ s.basis 121 ^^ s.basis 122 ^^ s.basis 124 ^^ s.basis 125 ^^ s.basis 120)
+        (s.basis 133 ^^ s.basis 134 ^^ s.basis 129 ^^ s.basis 132 ^^ s.basis 139 ^^ s.basis 130 ^^ s.basis 131 ^^ s.basis 126)
+        ((byteParity s0.basis 0 ^^ byteParity s0.basis 8 ^^ byteParity s0.basis 16) ^^ s0.basis 128 ^^ s0.basis 123 ^^ s0.basis 136)
+        ((byteParity s1.basis 24 ^^ byteParity s1.basis 32 ^^ byteParity s1.basis 40) ^^ s1.basis 120 ^^ s1.basis 124 ^^ s1.basis 122)
+        ((byteParity s2.basis 48 ^^ byteParity s2.basis 56 ^^ byteParity s2.basis 64) ^^ s2.basis 134 ^^ s2.basis 129 ^^ s2.basis 138)
+        ((byteParity s3.basis 72 ^^ byteParity s3.basis 80 ^^ byteParity s3.basis 88) ^^ s3.basis 126 ^^ s3.basis 130 ^^ s3.basis 139)
+        ((byteParity s4.basis 96 ^^ byteParity s4.basis 104 ^^ byteParity s4.basis 112) ^^ s4.basis 125 ^^ s4.basis 131 ^^ s4.basis 132)
+        hApar hBpar hEpar hG0 hG1 hG2 hG3 hG4
+      simpa only [Bool.xor_assoc] using hFin
+    · intro nS n4 nE n3 n2 n1 n0 nB nA
+      rw [optTailSwaps_self_inv mS nS s4, hsp4.2.2.2.2.2 n4, hsE_rt nE,
+        hsp3.2.2.2.2.2 n3, hsp2.2.2.2.2.2 n2, hsp1.2.2.2.2.2 n1, hsp0.2.2.2.2.2 n0,
+        hspB.2.2.2.2.2.2 nB, hspA.2.2.2.2.2.2 nA]
+  have hwrap : ∀ (mA mB m0 m1 m2 m3 mE m4 mS : List Bool),
+      let sS := run optTailSwaps mS
+        (run (renameProgram (optPackMap 4 125 131 132 121) (pack17MC5Opt false)) m4
+        (run (renameProgram optEnc2Map encode2) mE
+        (run (renameProgram (optPackMap 3 126 130 139 137) (pack17MC5Opt false)) m3
+        (run (renameProgram (optPackMap 2 134 129 138 133) (pack17MC5Opt true)) m2
+        (run (renameProgram (optPackMap 1 120 124 122 135) (pack17MC5Opt false)) m1
+        (run (renameProgram (optPackMap 0 128 123 136 127) (pack17MC5Opt true)) m0
+        (run (renameProgram dBMap donorSplit) mB
+        (run (renameProgram dAMap donorSplit) mA s))))))))
+      sS.phase = s.phase ∧
+      (∀ (w : Nat), 135 ≤ w → w < 150 → sS.basis w = false) ∧
+      (∀ (w : Nat), 150 ≤ w → sS.basis w = s.basis w) ∧
+      block17OutParity sS.basis = block17OptInParity s.basis ∧
+      (∀ m2', run (optTailSwaps ++
+        renameProgram (optPackMap 4 125 131 132 121) (unpack17MC5Opt false) ++
+        renameProgram optEnc2Map decode2 ++
+        renameProgram (optPackMap 3 126 130 139 137) (unpack17MC5Opt false) ++
+        renameProgram (optPackMap 2 134 129 138 133) (unpack17MC5Opt true) ++
+        renameProgram (optPackMap 1 120 124 122 135) (unpack17MC5Opt false) ++
+        renameProgram (optPackMap 0 128 123 136 127) (unpack17MC5Opt true) ++
+        renameProgram dBMap donorMerge ++
+        renameProgram dAMap donorMerge) m2' sS = s) := by
+    intro mA mB m0 m1 m2 m3 mE m4 mS
+    have h := hgen mA mB m0 m1 m2 m3 mE m4 mS
+    refine ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, fun m2' => ?_⟩
+    repeat rw [run_append]
+    exact h.2.2.2.2 _ _ _ _ _ _ _ _ _
+  simp only [compressBlock17OptCore, decompressBlock17OptCore]
+  repeat rw [run_append]
+  exact hwrap _ _ _ _ _ _ _ _ _
+
+end Block17OptProofs
+
+end ECDSAAdd.Entrant.Pack17MC5
+
+/-! ## 4. Placed 150-Wire Bridge (`compressBlock17OptOn` / `decompressBlock17OptOn`) -/
+
+namespace ECDSAAdd.Entrant.Pack17MC5Bridge
+
+open ECDSAAdd Arithmetic Challenge RecordedQuantum Baselines Pack17MC5
+
+private theorem mem_wires_of_mem_instr_opt {p : Program} {g : Instr} {w : Wire}
+    (hg : g ∈ p) (hw : w ∈ g.wires) : w ∈ wires p := by
+  induction p with
+  | nil => cases hg
+  | cons a rest ih =>
+    simp only [wires, Finset.mem_union]
+    rcases List.mem_cons.mp hg with rfl | hrest
+    · exact Or.inl hw
+    · exact Or.inr (ih hrest)
+
+attribute [local irreducible] compressBlock17OptCore decompressBlock17OptCore run wires renameProgram
+
+def compressBlock17OptOn (M : Wire → Wire) : Program :=
+  renameProgram M compressBlock17OptCore
+
+def decompressBlock17OptOn (M : Wire → Wire) : Program :=
+  renameProgram M decompressBlock17OptCore
+
+theorem compressBlock17OptOn_counts (M : Wire → Wire) :
+    toffoliCount (compressBlock17OptOn M) = 193 ∧
+    measurementCount (compressBlock17OptOn M) = 92 ∧
+    Challenge.gateSlots (compressBlock17OptOn M) = 903 := by
+  simp only [compressBlock17OptOn, (renameProgram_counts _ _).1, (renameProgram_counts _ _).2,
+    Pack17MC5.rename_gateSlots, compressBlock17OptCore_counts.1, compressBlock17OptCore_counts.2.1,
+    compressBlock17OptCore_counts.2.2, and_self]
+
+theorem decompressBlock17OptOn_counts (M : Wire → Wire) :
+    toffoliCount (decompressBlock17OptOn M) = 194 ∧
+    measurementCount (decompressBlock17OptOn M) = 91 ∧
+    Challenge.gateSlots (decompressBlock17OptOn M) = 902 := by
+  simp only [decompressBlock17OptOn, (renameProgram_counts _ _).1, (renameProgram_counts _ _).2,
+    Pack17MC5.rename_gateSlots, decompressBlock17OptCore_counts.1, decompressBlock17OptCore_counts.2.1,
+    decompressBlock17OptCore_counts.2.2, and_self]
+
+theorem compressBlock17OptOn_wires (M : Wire → Wire) :
+    wires (compressBlock17OptOn M) ⊆ (Finset.range 150).image M := by
+  rw [compressBlock17OptOn, renameProgram_support]
+  exact Finset.image_subset_image compressBlock17OptCore_wires
+
+theorem decompressBlock17OptOn_wires (M : Wire → Wire) :
+    wires (decompressBlock17OptOn M) ⊆ (Finset.range 150).image M := by
+  rw [decompressBlock17OptOn, renameProgram_support]
+  exact Finset.image_subset_image decompressBlock17OptCore_wires
+
+theorem compressBlock17OptOn_physical {M : Wire → Wire}
+    (hInj : ∀ a ∈ Finset.range 150, ∀ b ∈ Finset.range 150, M a = M b → a = b) :
+    GatePhysical (compressBlock17OptOn M) := by
+  intro i hi
+  rw [compressBlock17OptOn, renameProgram] at hi
+  rcases List.mem_map.mp hi with ⟨g, hg, rfl⟩
+  have hv := compressBlock17OptCore_valid g hg
+  have hw := fun w (hm : w ∈ g.wires) => compressBlock17OptCore_wires (mem_wires_of_mem_instr_opt hg hm)
+  cases g with
+  | X _ => trivial
+  | CX c t =>
+    have hc := hw c (by simp [Instr.wires]); have ht := hw t (by simp [Instr.wires])
+    exact fun h => hv (hInj c hc t ht h)
+  | CCX a b t =>
+    have ha := hw a (by simp [Instr.wires]); have hb := hw b (by simp [Instr.wires])
+    have ht := hw t (by simp [Instr.wires])
+    exact ⟨fun h => hv.2.1 (hInj a ha t ht h), fun h => hv.2.2 (hInj b hb t ht h)⟩
+  | measureX _ _ _ => trivial
+
+theorem decompressBlock17OptOn_physical {M : Wire → Wire}
+    (hInj : ∀ a ∈ Finset.range 150, ∀ b ∈ Finset.range 150, M a = M b → a = b) :
+    GatePhysical (decompressBlock17OptOn M) := by
+  intro i hi
+  rw [decompressBlock17OptOn, renameProgram] at hi
+  rcases List.mem_map.mp hi with ⟨g, hg, rfl⟩
+  have hv := decompressBlock17OptCore_valid g hg
+  have hw := fun w (hm : w ∈ g.wires) => decompressBlock17OptCore_wires (mem_wires_of_mem_instr_opt hg hm)
+  cases g with
+  | X _ => trivial
+  | CX c t =>
+    have hc := hw c (by simp [Instr.wires]); have ht := hw t (by simp [Instr.wires])
+    exact fun h => hv (hInj c hc t ht h)
+  | CCX a b t =>
+    have ha := hw a (by simp [Instr.wires]); have hb := hw b (by simp [Instr.wires])
+    have ht := hw t (by simp [Instr.wires])
+    exact ⟨fun h => hv.2.1 (hInj a ha t ht h), fun h => hv.2.2 (hInj b hb t ht h)⟩
+  | measureX _ _ _ => trivial
+
+theorem compressBlock17OptOn_spec {M : Wire → Wire}
+    (hInj : ∀ a ∈ Finset.range 150, ∀ b ∈ Finset.range 150, M a = M b → a = b)
+    (s : State) (m : List Bool) (h : Block17OptLegal (pullState M s).basis) :
+    let out := run (compressBlock17OptOn M) m s
+    out.phase = s.phase ∧
+    (∀ (w : Nat), 135 ≤ w → w < 150 → out.basis (M w) = false) ∧
+    (∀ q, q ∉ (Finset.range 150).image M → out.basis q = s.basis q) ∧
+    block17OutParity (pullState M out).basis = block17OptInParity (pullState M s).basis ∧
+    (∀ m2, run (decompressBlock17OptOn M) m2 out = s) := by
+  have hcore := compressBlock17OptCore_spec (pullState M s) m h
+  have hren := run_rename_pool M (Finset.range 150) hInj compressBlock17OptCore
+    compressBlock17OptCore_wires m (pullState M s) s rfl (fun _ _ => rfl)
+  refine ⟨hren.1.trans hcore.1, ?_, ?_, ?_, ?_⟩
+  · intro w h1 h2
+    exact (hren.2 w (Finset.mem_range.mpr h2)).trans (hcore.2.1 w h1 h2)
+  · intro q hq
+    exact run_preserves_outside (compressBlock17OptOn M) m s q (fun hm => hq (compressBlock17OptOn_wires M hm))
+  · have heq : ∀ (w : Nat), w < 135 → (pullState M (run (compressBlock17OptOn M) m s)).basis w =
+        (run compressBlock17OptCore m (pullState M s)).basis w := fun w hw =>
+      hren.2 w (Finset.mem_range.mpr (by omega))
+    have hgp : ∀ g < 5, groupOutParity g (pullState M (run (compressBlock17OptOn M) m s)).basis =
+        groupOutParity g (run compressBlock17OptCore m (pullState M s)).basis := fun g hg => by
+      have hp0 : byteParity (pullState M (run (compressBlock17OptOn M) m s)).basis (24 * g) =
+          byteParity (run compressBlock17OptCore m (pullState M s)).basis (24 * g) :=
+        byteParity_congr (fun (i : Nat) hi => by dsimp only [Wire] at hi; exact heq (24 * g + i) (by omega))
+      have hp8 : byteParity (pullState M (run (compressBlock17OptOn M) m s)).basis (24 * g + 8) =
+          byteParity (run compressBlock17OptCore m (pullState M s)).basis (24 * g + 8) :=
+        byteParity_congr (fun (i : Nat) hi => by dsimp only [Wire] at hi; exact heq (24 * g + 8 + i) (by omega))
+      have hp16 : byteParity (pullState M (run (compressBlock17OptOn M) m s)).basis (24 * g + 16) =
+          byteParity (run compressBlock17OptCore m (pullState M s)).basis (24 * g + 16) :=
+        byteParity_congr (fun (i : Nat) hi => by dsimp only [Wire] at hi; exact heq (24 * g + 16 + i) (by omega))
+      unfold groupOutParity
+      rw [hp0, hp8, hp16,
+        heq (120 + 3 * g) (by omega), heq (120 + 3 * g + 1) (by omega), heq (120 + 3 * g + 2) (by omega)]
+    unfold block17OutParity
+    rw [hgp 0 (by decide), hgp 1 (by decide), hgp 2 (by decide), hgp 3 (by decide), hgp 4 (by decide)]
+    exact hcore.2.2.2.1
+  · intro m2
+    set s1 := run (compressBlock17OptOn M) m s
+    set r1 := run compressBlock17OptCore m (pullState M s)
+    have h2 := run_rename_pool M (Finset.range 150) hInj decompressBlock17OptCore
+      decompressBlock17OptCore_wires m2 r1 s1 hren.1.symm (fun q hq => (hren.2 q hq).symm)
+    have hrt : run decompressBlock17OptCore m2 r1 = pullState M s := hcore.2.2.2.2 m2
+    apply State.extensionality
+    · exact h2.1.trans (show (run decompressBlock17OptCore m2 r1).phase = (pullState M s).phase from congrArg State.phase hrt)
+    · funext q
+      by_cases hq : q ∈ (Finset.range 150).image M
+      · rcases Finset.mem_image.mp hq with ⟨a, ha, rfl⟩
+        exact (h2.2 a ha).trans (congrFun (congrArg State.basis hrt) a)
+      · exact (run_preserves_outside (decompressBlock17OptOn M) m2 s1 q (fun hm => hq (decompressBlock17OptOn_wires M hm))).trans
+          (run_preserves_outside (compressBlock17OptOn M) m s q (fun hm => hq (compressBlock17OptOn_wires M hm)))
+
+end ECDSAAdd.Entrant.Pack17MC5Bridge
+
+end Pack2Opt_Sec
+-- === END Pack2OptCore ===
