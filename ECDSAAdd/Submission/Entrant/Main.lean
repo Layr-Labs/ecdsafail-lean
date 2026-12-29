@@ -43426,8 +43426,8 @@ theorem squareCFull_oddNC (k : Fp) : SqOddContract.SquareOddNC (squareCFull k) k
 
 attribute [local irreducible] coreO24_CFull routed0 in
 theorem squareCFull_counts (k : Fp) :
-    toffoliCount (squareCFull k) = 42654 ∧
-    measurementCount (squareCFull k) ≤ 42539 ∧
+    toffoliCount (squareCFull k) = 42605 ∧
+    measurementCount (squareCFull k) ≤ 42496 ∧
     Challenge.gateSlots (squareCFull k) ≤ 660000 := by
   obtain ⟨_, _, hT, hM, hS⟩ := coreO24_CFull_static (vOf k)
   obtain ⟨hrT, hrM, hrS⟩ := routed0_counts
@@ -43552,8 +43552,8 @@ theorem square1516_oddNC (k : Fp) : SqOddContract.SquareOddNC (square1516 k) k :
   OptSquareCFull.squareCFull_oddNC k
 
 theorem square1516_counts (k : Fp) :
-    toffoliCount (square1516 k) = 42654 ∧
-    measurementCount (square1516 k) ≤ 42539 ∧
+    toffoliCount (square1516 k) = 42605 ∧
+    measurementCount (square1516 k) ≤ 42496 ∧
     Challenge.gateSlots (square1516 k) ≤ 660000 :=
   OptSquareCFull.squareCFull_counts k
 
@@ -43614,7 +43614,7 @@ structure SquareP1516 (sqP : Fp → Program) (sT sM sS : Nat) : Prop where
   countS : ∀ k : Fp,
     Challenge.gateSlots (sqP k) ≤ Challenge.gateSlots (A161Generic.squareEntry StairSquareContract.L0 k) + sS
 
-theorem sq1516 : SquareP1516 square1516 5851 42539 660000 where
+theorem sq1516 : SquareP1516 square1516 5900 42496 660000 where
   odd_ok := square1516_oddNC
   phys := square1516_physical
   piece_ok := square1516_pieceOK
@@ -104248,7 +104248,7 @@ theorem contractsM1a_1516_Leaf_of_tail (T : MulTail1516AtVP) :
 def entryM1a_1516_Leaf : Challenge.Entry :=
   N1Cert1516.entryOfP1516 divide_M1a_1516_Leaf multiply_M1a_1516_Leaf square1516
 
-def boundsM1a_1516_Leaf : Challenge.Bounds := ⟨2019632, 1511686, 1516, 72000000⟩
+def boundsM1a_1516_Leaf : Challenge.Bounds := ⟨2019583, 1511643, 1516, 72000000⟩
 
 theorem certificateM1a_1516_Leaf_of_tail (T : MulTail1516AtVP) :
     Challenge.Certificate entryM1a_1516_Leaf boundsM1a_1516_Leaf :=
@@ -104990,7 +104990,7 @@ theorem contractsM1a_1516_Leaf_FU19_of_tail (T : MulTail1516AtVP) :
 def entryM1a_1516_Leaf_FU19 : Challenge.Entry :=
   N1Cert1516.entryOfP1516 divide_M1a_1516_Leaf_FU19 multiply_M1a_1516_Leaf_FU19 square1516
 
-def boundsM1a_1516_Leaf_FU19 : Challenge.Bounds := ⟨2019558, 1511686, 1516, 72000000⟩
+def boundsM1a_1516_Leaf_FU19 : Challenge.Bounds := ⟨2019509, 1511643, 1516, 72000000⟩
 
 theorem certificateM1a_1516_Leaf_FU19 :
     Challenge.Certificate entryM1a_1516_Leaf_FU19 boundsM1a_1516_Leaf_FU19 :=
