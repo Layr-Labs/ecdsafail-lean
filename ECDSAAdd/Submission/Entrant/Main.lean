@@ -15,7 +15,6 @@ import ECDSAAdd.Framework.Cost
 import ECDSAAdd.Submission.Entrant.MainW3
 import ECDSAAdd.Submission.Entrant.MainT4
 import ECDSAAdd.Submission.Entrant.MainBase
-import ECDSAAdd.Submission.Entrant.FullUnpack19
 
 -- ==== rebalanced Q1517Packets..SemBridge from MainBase.lean ====
 section Consolidated_Q1516_Tail_InMain
@@ -35943,13 +35942,13 @@ abbrev VS : Variant := .v1a
     2006620 + 22083 exactly; `.v1a` adds the 24th Fredkin pair and `measureX 528` (+1 T, +1 M), so `dT` 22084.
     `dM` 23806 (owner 11:50Z decision): n1-counts 22c9787 `div_mul_counts_N1_v1a` proves 23806 because A3's M constant
     is 4 loose; A3 is not tightened. M does not enter the score (Q x T). -/
-def dT : Nat := 19582
-def dM : Nat := 22724
+def dT : Nat := 19540
+def dM : Nat := 22682
 def dS : Nat := 20938558
 
 /-- N+1 = `.v1a` + stack: T `dTS = 20382`, M `dMS = 23290`, slots `20934429`. -/
-def dTS : Nat := 19278
-def dMS : Nat := 22664
+def dTS : Nat := 19236
+def dMS : Nat := 22622
 
 
 /-! ## 1. Contract bundle and certificate (glue copied from Q18A `W4_Q1518_Assembly`, real)
@@ -36448,18 +36447,18 @@ attribute [local irreducible] ECDSAAdd.run in
 theorem div_mul_counts_StackP (k : Nat) :
     toffoliCount divide_Stack_v1a + toffoliCount (multiply_Stack k) ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19206 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19164 ∧
     measurementCount divide_Stack_v1a + measurementCount (multiply_Stack k) ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
-        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22664 ∧
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22622 ∧
     Challenge.gateSlots divide_Stack_v1a + Challenge.gateSlots (multiply_Stack k) ≤
       Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 15448008 := by
   have h := N1Skel.div_mul_counts_S k
   have e1 : 72 = 72 := rfl
   have e2 : 0 = 0 := rfl
   have e3 : 5490550 = 5490550 := rfl
-  have e4 : N1Skel.dTS = 19278 := rfl
-  have e5 : N1Skel.dMS = 22664 := rfl
+  have e4 : N1Skel.dTS = 19236 := rfl
+  have e5 : N1Skel.dMS = 22622 := rfl
   have e6 : N1Skel.dS = 20938558 := rfl
   rw [e1, e2, e3, e4, e5, e6] at h
   exact ⟨by omega, by omega, by omega⟩
@@ -37467,10 +37466,10 @@ theorem mul_physical_Codec450 (k : Nat) : GatePhysical (multiply_Stack_Codec450_
 theorem div_mul_counts_Codec450 (k : Nat) :
     toffoliCount divide_Stack_Codec450 + toffoliCount (multiply_Stack_Codec450_raw k) ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19126 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19084 ∧
     measurementCount divide_Stack_Codec450 + measurementCount (multiply_Stack_Codec450_raw k) ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
-        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22582 ∧
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22540 ∧
     Challenge.gateSlots divide_Stack_Codec450 + Challenge.gateSlots (multiply_Stack_Codec450_raw k) ≤
       Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 15448008 := by
   have hS := N1CertStackT4.div_mul_counts_StackP k
@@ -39460,10 +39459,10 @@ theorem mul_counts_Z_delta (k : Nat) :
 theorem div_mul_counts_Z (k : Nat) :
     toffoliCount divide_Stack_Z + toffoliCount (multiply_Stack_Z_raw k) ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19050 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19008 ∧
     measurementCount divide_Stack_Z + measurementCount (multiply_Stack_Z_raw k) ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
-        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22508 ∧
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22466 ∧
     Challenge.gateSlots divide_Stack_Z + Challenge.gateSlots (multiply_Stack_Z_raw k) ≤
       Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 15447430 := by
   have hC := div_mul_counts_Codec450 k
@@ -43772,7 +43771,7 @@ attribute [local irreducible]
 
 theorem entryP1516_tm_le (D : Program) (Mu : Nat → Program) (sqP : Fp → Program) {sT sM sS dT dM dS : Nat}
     (H : SquareP1516 sqP sT sM sS) (K : ContractsP1516 D Mu sqP dT dM dS) (bT bM : Nat)
-    (hbT : 2005915 + dT ≤ bT + sT) (hbM : 1444346 + dM + sM ≤ bM) (C : Point) :
+    (hbT : 2005871 + dT ≤ bT + sT) (hbM : 1444302 + dM + sM ≤ bM) (C : Point) :
     toffoliCount (entryOfP1516 D Mu sqP C) ≤ bT ∧ measurementCount (entryOfP1516 D Mu sqP C) ≤ bM := by
   have h0 := StairPacket.WindowParityCaller.metricsNC C
   cases C with
@@ -43791,7 +43790,7 @@ theorem entryP1516_tm_le (D : Program) (Mu : Nat → Program) (sqP : Fp → Prog
     have hex := entryX1516_counts (-cx)
     have hT0 := h0.1
     have hM0 := h0.2.1
-    have hT : toffoliCount (programOfP1516 D Mu sqP (.some hc)) + sT ≤ 2005915 + dT := by
+    have hT : toffoliCount (programOfP1516 D Mu sqP (.some hc)) + sT ≤ 2005871 + dT := by
       simp only [programOfP1516, finiteOfP1516, borrowGenericOfP1516, genericOfP1516,
         StairPacket.WindowParityCaller.programNC, StairPacket.WindowParityCaller.finiteNC,
         StairPacket.WindowParityCaller.borrowGenericNC, StairPacket.WindowParityCaller.genericNC,
@@ -43856,7 +43855,7 @@ theorem entryP1516_slots_le (D : Program) (Mu : Nat → Program) (sqP : Fp → P
 
 theorem certificateP1516_of (D : Program) (Mu : Nat → Program) (sqP : Fp → Program) {sT sM sS dT dM dS : Nat}
     (H : SquareP1516 sqP sT sM sS) (K : ContractsP1516 D Mu sqP dT dM dS) (B : Challenge.Bounds)
-    (hbT : 2005915 + dT ≤ B.toffoli + sT) (hbM : 1444346 + dM + sM ≤ B.measurements)
+    (hbT : 2005871 + dT ≤ B.toffoli + sT) (hbM : 1444302 + dM + sM ≤ B.measurements)
     (hbQ : 1516 ≤ B.qubits) (hbS : 51065571 + dS + sS ≤ B.gateSlots) :
     Challenge.Certificate (entryOfP1516 D Mu sqP) B where
   correct C b R := (Baselines.normalize_triple _ _ _).mpr (K.semantic C b R)
@@ -45311,7 +45310,7 @@ def multiply_Stack_1516 (k : Nat) : Program :=
 def entryQ1516 : Challenge.Entry :=
   N1Cert1516.entryOfP1516 divide_Stack_1516 multiply_Stack_1516 square1516
 
-def boundsQ1516 : Challenge.Bounds := ⟨2020172, 1510442, 1517, 72000000⟩
+def boundsQ1516 : Challenge.Bounds := ⟨2020086, 1510356, 1517, 72000000⟩
 
 /-! ### 2. Exact Resource Deltas (`+1,049 T, +1,045 M, ≤ +1,691,072 S` vs `Z`) -/
 
@@ -45670,10 +45669,10 @@ theorem mul_counts_1516_vs_Z (k : Nat) :
 theorem div_mul_counts_1516_raw (k : Nat) :
     toffoliCount divide_Stack_1516 + toffoliCount (multiply_Stack_1516_raw k) ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 21302 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 21260 ∧
     measurementCount divide_Stack_1516 + measurementCount (multiply_Stack_1516_raw k) ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
-        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 24692 ∧
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 24650 ∧
     Challenge.gateSlots divide_Stack_1516 + Challenge.gateSlots (multiply_Stack_1516_raw k) ≤
       Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 17140480 := by
   have hZ := div_mul_counts_Z k
@@ -49712,7 +49711,7 @@ structure Q1516SemHooks : Prop where
   mulRunEq : ∀ k : Nat, N1Skel.MulRunEq k (mulRaw_1516 k) (mulRaw_Z k)
 
 theorem contractsRawQ1516_of_sem (H : Q1516SemHooks) :
-    N1Cert1516.ContractsP1516 divide_Stack_1516 multiply_Stack_1516_raw square1516 21302 24692 17140480 := by
+    N1Cert1516.ContractsP1516 divide_Stack_1516 multiply_Stack_1516_raw square1516 21260 24650 17140480 := by
   have hDivEq : N1Skel.HeadRunEq divRaw_1516 (N1Skel.divRawN1 N1Skel.VS) := by
     intro o s F ag hR m
     obtain ⟨m1, e1⟩ := H.divRunEq F ag hR m
@@ -67354,8 +67353,8 @@ attribute [local irreducible] ReducedWindowArchives.load0 ReducedWindowArchives.
 theorem archiveE6_counts (d : Bool) :
     toffoliCount (archiveLoadE6 d) = (if d then 36 else 35) ∧
     measurementCount (archiveLoadE6 d) = (if d then 43 else 42) ∧
-    toffoliCount (archiveRestoreE6 d) = (if d then 45 else 46) ∧
-    measurementCount (archiveRestoreE6 d) = (if d then 38 else 39) := by
+    toffoliCount (archiveRestoreE6 d) = (if d then 44 else 45) ∧
+    measurementCount (archiveRestoreE6 d) = (if d then 37 else 38) := by
   obtain ⟨l1, l2, _, l4, l5, _⟩ := moves_counts 450 (1598 + 6)
   obtain ⟨m1, m2, _, m4, m5, _⟩ := moves240_counts
   have r1 : ∀ (f : Wire → Wire) (p : Program), toffoliCount (renameProgram f p) = toffoliCount p :=
@@ -69024,8 +69023,8 @@ theorem exit465_dom : ∀ i : Fin 157, WindowCovered.domainW (rawPorts i) = true
 theorem exit465_counts (d : Bool) :
     toffoliCount (Shadow7.exitLoadP 465 d) = (if d then 36 else 35) ∧
     measurementCount (Shadow7.exitLoadP 465 d) = (if d then 43 else 42) ∧
-    toffoliCount (Shadow7.exitRestoreP 465 d) = (if d then 45 else 46) ∧
-    measurementCount (Shadow7.exitRestoreP 465 d) = (if d then 38 else 39) := by
+    toffoliCount (Shadow7.exitRestoreP 465 d) = (if d then 44 else 45) ∧
+    measurementCount (Shadow7.exitRestoreP 465 d) = (if d then 37 else 38) := by
   have h := Shadow7.archive_counts ⟨0, by decide⟩ 465 d
   cases d
   · exact ⟨h.2.2.2.2.2.2.1.trans PartialCosts.part9.1, h.2.2.2.2.2.2.2.1.trans PartialCosts.part9.2,
@@ -78425,8 +78424,8 @@ theorem blockE6F_counts :
   omega
 
 theorem blockE6R_counts :
-    toffoliCount blockE6R.flatten = 1462 ∧
-    measurementCount blockE6R.flatten = 785 ∧
+    toffoliCount blockE6R.flatten = 1461 ∧
+    measurementCount blockE6R.flatten = 784 ∧
     Challenge.gateSlots blockE6R.flatten ≤ 140000 := by
   have he := enterE6_counts
   have hr0 := routedE6_counts 0 1 (by decide)
@@ -78464,8 +78463,8 @@ theorem exit465_counts :
     toffoliCount exitF465.flatten = 217 ∧
     measurementCount exitF465.flatten = 139 ∧
     Challenge.gateSlots exitF465.flatten ≤ 30000 ∧
-    toffoliCount exitR465.flatten = 215 ∧
-    measurementCount exitR465.flatten = 148 ∧
+    toffoliCount exitR465.flatten = 214 ∧
+    measurementCount exitR465.flatten = 147 ∧
     Challenge.gateSlots exitR465.flatten ≤ 30000 := by
   have hp := ParkEndpoint465.park465_counts
   have hpo := Portal465Flag.portal_counts465
@@ -78866,7 +78865,7 @@ theorem restore_run (row : Nat) (hr : row < 63145) (s : State) (m : List Bool)
 
 theorem counts :
     toffoliCount loadP = 36 ∧ measurementCount loadP = 43 ∧
-    toffoliCount restoreP = 45 ∧ measurementCount restoreP = 38 ∧
+    toffoliCount restoreP = 44 ∧ measurementCount restoreP = 37 ∧
     gateSlots loadP ≤ 4700 ∧ gateSlots restoreP ≤ 4200 := by
   have hmL : toffoliCount (moves loadMoves) = 0 ∧ measurementCount (moves loadMoves) = 0 ∧
       gateSlots (moves loadMoves) ≤ 100 := by rw [loadMoves_lit91]; decide +kernel
@@ -83388,12 +83387,12 @@ private theorem counts_nat_cancel {tCore tNew tCut tHead tExit mCore mNew mCut m
     tNew = 448 ∧ mNew = 307 := by omega
 
 private theorem counts_nat_cancelR {tCore tNew tCut tHead tExit mCore mNew mCut mHead mExit : Nat}
-    (hm1_t : tNew + tCore = 129475) (hm1_m : mNew + mCore = 66792)
-    (hm0_t : tExit + tHead = 129850) (hm0_m : mExit + mHead = 66792)
+    (hm1_t : tNew + tCore = 129451) (hm1_m : mNew + mCore = 66768)
+    (hm0_t : tExit + tHead = 129826) (hm0_m : mExit + mHead = 66768)
     (hpost_t : 221 + tCore + 243 = tCut) (hpost_m : 125 + mCore = mCut)
     (hcut_t : tCut + 4 * 24 = tHead) (hcut_m : mCut = mHead)
-    (hex_t : tExit = 262) (hex_m : mExit = 189) :
-    tNew = 447 ∧ mNew = 314 := by omega
+    (hex_t : tExit = 261) (hex_m : mExit = 188) :
+    tNew = 446 ∧ mNew = 313 := by omega
 
 private theorem walkF_counts_bridge (P1 P2 P3 A B C D : Program) (f : Wire → Wire)
     (hD : D = C ++ P3)
@@ -83414,11 +83413,11 @@ private theorem walkF_counts_bridge (P1 P2 P3 A B C D : Program) (f : Wire → W
 
 private theorem walkR_counts_bridge (P1 P2 P3 A B C D : Program) (f : Wire → Wire)
     (hD : D = P1 ++ C)
-    (hA : toffoliCount A = toffoliCount B + 1455 ∧ measurementCount A = measurementCount B + 744 ∧ Challenge.gateSlots A ≤ Challenge.gateSlots B + 180000)
+    (hA : toffoliCount A = toffoliCount B + 1454 ∧ measurementCount A = measurementCount B + 743 ∧ Challenge.gateSlots A ≤ Challenge.gateSlots B + 180000)
     (hC : toffoliCount C = 1623 ∧ measurementCount C = 801) :
-    toffoliCount (renameProgram f (P1 ++ A ++ P2) ++ P3) + 168 =
+    toffoliCount (renameProgram f (P1 ++ A ++ P2) ++ P3) + 169 =
       toffoliCount (renameProgram f (D ++ B ++ P2) ++ P3) ∧
-    measurementCount (renameProgram f (P1 ++ A ++ P2) ++ P3) + 57 =
+    measurementCount (renameProgram f (P1 ++ A ++ P2) ++ P3) + 58 =
       measurementCount (renameProgram f (D ++ B ++ P2) ++ P3) ∧
     Challenge.gateSlots (renameProgram f (P1 ++ A ++ P2) ++ P3) ≤
       Challenge.gateSlots (renameProgram f (D ++ B ++ P2) ++ P3) + 180000 := by
@@ -83535,19 +83534,19 @@ attribute [local irreducible] toffoliCount measurementCount Challenge.gateSlots 
   Shadow20.MergeCut.interiorBodyF Shadow20.MergeCut.interiorBodyR Shadow20.MergeCut.interiorSuffixR
   Shadow7.routed StairPacket.TickCut.Hosted.unroutedHigh
   Shadow15End.TickCut15E.unrouted15EHigh Shadow15End.archiveRestoreP15E Shadow20.MixedWindow.unpackW in
-private theorem h450R_c_ld : toffoliCount Shadow20.MergeCut_h31.headNew450R_h31.flatten = 447 ∧
-    measurementCount Shadow20.MergeCut_h31.headNew450R_h31.flatten = 314 := by
+private theorem h450R_c_ld : toffoliCount Shadow20.MergeCut_h31.headNew450R_h31.flatten = 446 ∧
+    measurementCount Shadow20.MergeCut_h31.headNew450R_h31.flatten = 313 := by
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hle5T, hle5M, hle5S, hli5T, hli5M, hli5S⟩ := Shadow10End_h31.e5R_counts
-  have h450R_c : toffoliCount Shadow20.MergeCut_h31.headNew450R_h31.flatten = 447 ∧
-      measurementCount Shadow20.MergeCut_h31.headNew450R_h31.flatten = 314 := by
+  have h450R_c : toffoliCount Shadow20.MergeCut_h31.headNew450R_h31.flatten = 446 ∧
+      measurementCount Shadow20.MergeCut_h31.headNew450R_h31.flatten = 313 := by
     have hm1 := Shadow20.MergeCut_h31.mixed450P_h31_counts
     have hm0 := MixedWindow450_h31.mixed450_h31_counts
     have hpost_t := postExit450MP_rel.tc_eq
     have hpost_m := postExit450MP_rel.mc_eq
     have hcut_t := postExit450_cut24.tc_eq
     have hcut_m := postExit450_cut24.mc_eq
-    have hex_t : toffoliCount Shadow20.MixedWindow450.exitR450.flatten = 262 ∧
-        measurementCount Shadow20.MixedWindow450.exitR450.flatten = 189 := by
+    have hex_t : toffoliCount Shadow20.MixedWindow450.exitR450.flatten = 261 ∧
+        measurementCount Shadow20.MixedWindow450.exitR450.flatten = 188 := by
       obtain ⟨_, hpIT, _, hpIM, _, _⟩ := ParkEndpoint450.park450_counts
       have hpo := Shadow7.portal_counts 450 (by decide)
       obtain ⟨_, _, hetQT, hetQM⟩ := EndTick450.counts
@@ -83684,17 +83683,17 @@ attribute [local irreducible] toffoliCount measurementCount Challenge.gateSlots 
 private theorem hR_pre_ld
     (hHeadR_S : toffoliCount W4_Q1518_Late450_Stack.headNew450R_S.flatten + 4 = toffoliCount Shadow20.MergeCut_h31.headNew450R_h31.flatten ∧
       measurementCount W4_Q1518_Late450_Stack.headNew450R_S.flatten = measurementCount Shadow20.MergeCut_h31.headNew450R_h31.flatten) :
-    toffoliCount reversePrefix465_S.flatten = toffoliCount W4_Q1518_Late450_Stack.reversePrefix450P_S.flatten + 1455 ∧
-    measurementCount reversePrefix465_S.flatten = measurementCount W4_Q1518_Late450_Stack.reversePrefix450P_S.flatten + 744 ∧
+    toffoliCount reversePrefix465_S.flatten = toffoliCount W4_Q1518_Late450_Stack.reversePrefix450P_S.flatten + 1454 ∧
+    measurementCount reversePrefix465_S.flatten = measurementCount W4_Q1518_Late450_Stack.reversePrefix450P_S.flatten + 743 ∧
     Challenge.gateSlots reversePrefix465_S.flatten ≤ Challenge.gateSlots W4_Q1518_Late450_Stack.reversePrefix450P_S.flatten + 180000 := by
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hle5T, hle5M, hle5S, hli5T, hli5M, hli5S⟩ := Shadow10End_h31.e5R_counts
   have hbR := blockE6R_counts
   have hx := exit465_counts
   have h450R_c := h450R_c_ld
   have hR_pre : toffoliCount reversePrefix465_S.flatten =
-        toffoliCount W4_Q1518_Late450_Stack.reversePrefix450P_S.flatten + 1455 ∧
+        toffoliCount W4_Q1518_Late450_Stack.reversePrefix450P_S.flatten + 1454 ∧
       measurementCount reversePrefix465_S.flatten =
-        measurementCount W4_Q1518_Late450_Stack.reversePrefix450P_S.flatten + 744 ∧
+        measurementCount W4_Q1518_Late450_Stack.reversePrefix450P_S.flatten + 743 ∧
       Challenge.gateSlots reversePrefix465_S.flatten ≤
         Challenge.gateSlots W4_Q1518_Late450_Stack.reversePrefix450P_S.flatten + 180000 := by
     let suf := (Shadow20.MergeCut_h31.mid5R_h31 ++
@@ -83794,12 +83793,12 @@ attribute [local irreducible] toffoliCount measurementCount Challenge.gateSlots 
 private theorem hR_mix_ld
     (hHeadR_S : toffoliCount W4_Q1518_Late450_Stack.headNew450R_S.flatten + 4 = toffoliCount Shadow20.MergeCut_h31.headNew450R_h31.flatten ∧
       measurementCount W4_Q1518_Late450_Stack.headNew450R_S.flatten = measurementCount Shadow20.MergeCut_h31.headNew450R_h31.flatten) :
-    toffoliCount mixedFalse465Ext24R_S = toffoliCount W4_Q1518_Late450_Stack.mixedFalse450Ext24R_S + 1455 ∧
-    measurementCount mixedFalse465Ext24R_S = measurementCount W4_Q1518_Late450_Stack.mixedFalse450Ext24R_S + 744 ∧
+    toffoliCount mixedFalse465Ext24R_S = toffoliCount W4_Q1518_Late450_Stack.mixedFalse450Ext24R_S + 1454 ∧
+    measurementCount mixedFalse465Ext24R_S = measurementCount W4_Q1518_Late450_Stack.mixedFalse450Ext24R_S + 743 ∧
     Challenge.gateSlots mixedFalse465Ext24R_S ≤ Challenge.gateSlots W4_Q1518_Late450_Stack.mixedFalse450Ext24R_S + 180000 := by
   have hR_pre := hR_pre_ld hHeadR_S
-  have hR_mix : toffoliCount mixedFalse465Ext24R_S = toffoliCount W4_Q1518_Late450_Stack.mixedFalse450Ext24R_S + 1455 ∧
-      measurementCount mixedFalse465Ext24R_S = measurementCount W4_Q1518_Late450_Stack.mixedFalse450Ext24R_S + 744 ∧
+  have hR_mix : toffoliCount mixedFalse465Ext24R_S = toffoliCount W4_Q1518_Late450_Stack.mixedFalse450Ext24R_S + 1454 ∧
+      measurementCount mixedFalse465Ext24R_S = measurementCount W4_Q1518_Late450_Stack.mixedFalse450Ext24R_S + 743 ∧
       Challenge.gateSlots mixedFalse465Ext24R_S ≤ Challenge.gateSlots W4_Q1518_Late450_Stack.mixedFalse450Ext24R_S + 180000 := by
     let tailR := Shadow15End.TickCut15E.unrouted15EHigh Shadow20.MixedWindow425.e3 1 14 ++
       Shadow15End.archiveRestoreP15E ⟨2, by decide⟩ false ++
@@ -83856,8 +83855,8 @@ theorem walkFalse465_S_counts_delta
     toffoliCount (walkFalse465F_S 39) + 179 = toffoliCount (W4_Q1518_Late450_Stack.walkFalse450Ext24F_S 54) ∧
     measurementCount (walkFalse465F_S 39) + 58 = measurementCount (W4_Q1518_Late450_Stack.walkFalse450Ext24F_S 54) ∧
     Challenge.gateSlots (walkFalse465F_S 39) ≤ Challenge.gateSlots (W4_Q1518_Late450_Stack.walkFalse450Ext24F_S 54) + 180000 ∧
-    toffoliCount (walkFalse465R_S 40) + 168 = toffoliCount (W4_Q1518_Late450_Stack.walkFalse450Ext24R_S 55) ∧
-    measurementCount (walkFalse465R_S 40) + 57 = measurementCount (W4_Q1518_Late450_Stack.walkFalse450Ext24R_S 55) ∧
+    toffoliCount (walkFalse465R_S 40) + 169 = toffoliCount (W4_Q1518_Late450_Stack.walkFalse450Ext24R_S 55) ∧
+    measurementCount (walkFalse465R_S 40) + 58 = measurementCount (W4_Q1518_Late450_Stack.walkFalse450Ext24R_S 55) ∧
     Challenge.gateSlots (walkFalse465R_S 40) ≤ Challenge.gateSlots (W4_Q1518_Late450_Stack.walkFalse450Ext24R_S 55) + 180000 := by
   have hF_mix := hF_mix_ld hExitF_S
   have hR_mix := hR_mix_ld hHeadR_S
@@ -85040,8 +85039,8 @@ theorem cutRow450_counts_delta :
     toffoliCount cutRow450Div_base = toffoliCount (cutRowHighDiv_PC 62 47 450 465 90 3) + 31 ∧
     measurementCount cutRow450Div_base = measurementCount (cutRowHighDiv_PC 62 47 450 465 90 3) + 180 ∧
     Challenge.gateSlots cutRow450Div_base ≤ Challenge.gateSlots (cutRowHighDiv_PC 62 47 450 465 90 3) + 320000 ∧
-    toffoliCount cutRow450Mul_base = toffoliCount (cutRowHighMul_PC 62 47 450 465 90 3) + 37 ∧
-    measurementCount cutRow450Mul_base = measurementCount (cutRowHighMul_PC 62 47 450 465 90 3) + 180 ∧
+    toffoliCount cutRow450Mul_base = toffoliCount (cutRowHighMul_PC 62 47 450 465 90 3) + 36 ∧
+    measurementCount cutRow450Mul_base = measurementCount (cutRowHighMul_PC 62 47 450 465 90 3) + 179 ∧
     Challenge.gateSlots cutRow450Mul_base ≤ Challenge.gateSlots (cutRowHighMul_PC 62 47 450 465 90 3) + 320000 := by
   have hcl := coreL465_counts
   have ha := ArchiveSeg91.counts
@@ -89044,7 +89043,7 @@ attribute [local irreducible] CountCmp
 
 theorem cutRow450_Z_counts_delta :
     CountCmp cutRow450Div_Z (cutRowHighDiv_PC 62 47 450 465 90 3) 0 26 0 175 320000 ∧
-    CountCmp cutRow450Mul_Z (cutRowHighMul_PC 62 47 450 465 90 3) 0 32 0 175 320000 := by
+    CountCmp cutRow450Mul_Z (cutRowHighMul_PC 62 47 450 465 90 3) 0 31 0 174 320000 := by
   have hb := cutRow450_counts_delta
   have hu : CountCmp unpack450BodyG0_Z unpack450BodyG0 5 0 5 0 0 := by
     unfold CountCmp; have h := unpack450BodyG0_Z_counts; exact ⟨by omega, by omega, by omega⟩
@@ -89052,7 +89051,7 @@ theorem cutRow450_Z_counts_delta :
     unfold CountCmp; have h := pack450BodyG0_Z_counts; exact ⟨by omega, by omega, by omega⟩
   have hDb : CountCmp cutRow450Div_base (cutRowHighDiv_PC 62 47 450 465 90 3) 0 31 0 180 320000 := by
     unfold CountCmp; exact ⟨by omega, by omega, by omega⟩
-  have hMb : CountCmp cutRow450Mul_base (cutRowHighMul_PC 62 47 450 465 90 3) 0 37 0 180 320000 := by
+  have hMb : CountCmp cutRow450Mul_base (cutRowHighMul_PC 62 47 450 465 90 3) 0 36 0 179 320000 := by
     unfold CountCmp; exact ⟨by omega, by omega, by omega⟩
   have hD0 : CountCmp cutRow450Div_Z cutRow450Div_base 5 0 5 0 0 := by
     unfold cutRow450Div_Z cutRow450Div_base
@@ -89063,7 +89062,7 @@ theorem cutRow450_Z_counts_delta :
   have hD : CountCmp cutRow450Div_Z (cutRowHighDiv_PC 62 47 450 465 90 3) 0 26 0 175 320000 := by
     have ht := (hD0.trans hDb).elim
     unfold CountCmp; clear * - ht; exact ⟨by omega, by omega, by omega⟩
-  have hM : CountCmp cutRow450Mul_Z (cutRowHighMul_PC 62 47 450 465 90 3) 0 32 0 175 320000 := by
+  have hM : CountCmp cutRow450Mul_Z (cutRowHighMul_PC 62 47 450 465 90 3) 0 31 0 174 320000 := by
     have ht := (hM0.trans hMb).elim
     unfold CountCmp; clear * - ht; exact ⟨by omega, by omega, by omega⟩
   exact ⟨hD, hM⟩
@@ -89071,10 +89070,10 @@ theorem cutRow450_Z_counts_delta :
 theorem div_mul_counts_M1a_Z (k : Nat) :
     toffoliCount divide_M1a_Z + toffoliCount (multiply_M1a_Z_raw k) ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 18761 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 18717 ∧
     measurementCount divide_M1a_Z + measurementCount (multiply_M1a_Z_raw k) ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
-        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22743 ∧
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22699 ∧
     Challenge.gateSlots divide_M1a_Z + Challenge.gateSlots (multiply_M1a_Z_raw k) ≤
       Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 16447431 := by
   have hZ := div_mul_counts_Z k
@@ -89083,7 +89082,7 @@ theorem div_mul_counts_M1a_Z (k : Nat) :
     ⟨ECDSAAdd.Entrant.N1StackCut.headNew450R_S_cut.tc, by have := ECDSAAdd.Entrant.N1StackCut.headNew450R_S_cut.mc; omega⟩
   have hWF : CountCmp (walkFalse465F_S 39) (walkFalse450Ext24F_S 54) 179 0 58 0 180000 := by
     unfold CountCmp; clear * - hW; exact ⟨by omega, by omega, by omega⟩
-  have hWR : CountCmp (walkFalse465R_S 40) (walkFalse450Ext24R_S 55) 168 0 57 0 180000 := by
+  have hWR : CountCmp (walkFalse465R_S 40) (walkFalse450Ext24R_S 55) 169 0 58 0 180000 := by
     unfold CountCmp; clear * - hW; exact ⟨by omega, by omega, by omega⟩
   have hC := cutRow450_Z_counts_delta
   have hETP : CountCmp entryTailPrefix_M1a_Z entryTailPrefix_Z 0 26 0 175 320000 := by
@@ -89092,16 +89091,16 @@ theorem div_mul_counts_M1a_Z (k : Nat) :
   have hEFH : CountCmp entryFieldHosted_M1a_Z entryFieldHosted_Z 0 26 0 175 320000 := by
     unfold entryFieldHosted_M1a_Z entryFieldHosted_Z
     exact (((((((((CountCmp.refl _).app (hETP.ren _)).fld).app (CountCmp.refl _)).app (CountCmp.refl _)).app (CountCmp.refl _)).app (CountCmp.refl _)).app (CountCmp.refl _)).app (CountCmp.refl _)).cast rfl rfl rfl rfl rfl
-  have hD : CountCmp divide_M1a_Z divide_Stack_Z 168 26 57 175 500000 := by
+  have hD : CountCmp divide_M1a_Z divide_Stack_Z 169 26 58 175 500000 := by
     unfold divide_M1a_Z divide_Stack_Z
     exact (((((CountCmp.refl _).app hEFH.kp).app (CountCmp.refl _)).app hWR.pp).app (CountCmp.refl _)).cast rfl rfl rfl rfl rfl
-  have hEHS : CountCmp exitHeadSuffix_M1a_Z exitHeadSuffix_Z 0 32 0 175 320000 := by
+  have hEHS : CountCmp exitHeadSuffix_M1a_Z exitHeadSuffix_Z 0 31 0 174 320000 := by
     unfold exitHeadSuffix_M1a_Z exitHeadSuffix_Z
     exact (((((((CountCmp.refl _).app hC.2).app (CountCmp.refl _)).app (CountCmp.refl _)).app (CountCmp.refl _)).app (CountCmp.refl _))).cast rfl rfl rfl rfl rfl
-  have hXFH : CountCmp exitFieldHosted_M1a_Z exitFieldHosted_Z 0 32 0 175 320000 := by
+  have hXFH : CountCmp exitFieldHosted_M1a_Z exitFieldHosted_Z 0 31 0 174 320000 := by
     unfold exitFieldHosted_M1a_Z exitFieldHosted_Z
     exact ((CountCmp.refl _).app (((hEHS.ren _).app (CountCmp.refl _)).app (CountCmp.refl _)).fld).cast rfl rfl rfl rfl rfl
-  have hM : CountCmp (multiply_M1a_Z_raw k) (multiply_Stack_Z_raw k) 179 32 58 175 500000 := by
+  have hM : CountCmp (multiply_M1a_Z_raw k) (multiply_Stack_Z_raw k) 179 31 58 174 500000 := by
     unfold multiply_M1a_Z_raw multiply_Stack_Z_raw
     exact (((((hWF.pp.app (CountCmp.refl _)).app hXFH.kp).app (CountCmp.refl _)).app (CountCmp.refl _)).app (CountCmp.refl _)).cast rfl rfl rfl rfl rfl
   have hDe := hD.elim
@@ -97435,10 +97434,10 @@ theorem mul_counts_M1a_1516_vs_Z (k : Nat) :
 theorem div_mul_counts_M1a_1516_raw (k : Nat) :
     toffoliCount divide_M1a_1516 + toffoliCount (multiply_M1a_1516_raw k) ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 21013 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 20969 ∧
     measurementCount divide_M1a_1516 + measurementCount (multiply_M1a_1516_raw k) ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
-        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 24927 ∧
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 24883 ∧
     Challenge.gateSlots divide_M1a_1516 + Challenge.gateSlots (multiply_M1a_1516_raw k) ≤
       Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 18140481 := by
   have hZ := div_mul_counts_M1a_Z k
@@ -104208,7 +104207,7 @@ theorem mulRunEq_M1a_1516_of_tail (T : MulTail1516AtVP) (k : Nat) :
 /-! ## Section 5: Contracts & `Q = 1,517` + M1a + UEC + Sym6 Certificate (`3,062,637,926`) -/
 
 theorem contractsRawM1a_1516_of_tail (T : MulTail1516AtVP) :
-    N1Cert1516.ContractsP1516 divide_M1a_1516 multiply_M1a_1516_raw square1516 21013 24927 18140481 := by
+    N1Cert1516.ContractsP1516 divide_M1a_1516 multiply_M1a_1516_raw square1516 20969 24883 18140481 := by
   have hKd : SqOddContract.EntryCorrectOddNC divRaw_M1a_1516 :=
     N1Skel.entryCorrect_of_runEq divRunEq_M1a_1516 N1Skel.divisionKernelN1
   have hKm : ∀ k (hk : k < ECDSAAdd.p),
@@ -104234,13 +104233,13 @@ theorem contractsRawM1a_1516_of_tail (T : MulTail1516AtVP) :
   }
 
 theorem contractsM1a_1516_UEC_of_tail (T : MulTail1516AtVP) :
-    N1Cert1516.ContractsP1516 divide_M1a_1516_UEC multiply_M1a_1516_UEC square1516 19887 24927 18140483 :=
+    N1Cert1516.ContractsP1516 divide_M1a_1516_UEC multiply_M1a_1516_UEC square1516 19843 24883 18140483 :=
   W4_Q1516_UEC.contractsP1516_of_refPS (by decide)
     (contractsRawM1a_1516_of_tail T)
     divide_M1a_1516_UEC_ref multiply_M1a_1516_UEC_ref
 
 theorem contractsM1a_1516_Leaf_of_tail (T : MulTail1516AtVP) :
-    N1Cert1516.ContractsP1516 divide_M1a_1516_Leaf multiply_M1a_1516_Leaf square1516 19702 24927 18140483 :=
+    N1Cert1516.ContractsP1516 divide_M1a_1516_Leaf multiply_M1a_1516_Leaf square1516 19658 24883 18140483 :=
   W4_Q1516_UEC.contractsP1516_of_refPS (by decide)
     (contractsM1a_1516_UEC_of_tail T)
     divide_M1a_1516_Leaf_ref multiply_M1a_1516_Leaf_ref
@@ -104248,7 +104247,7 @@ theorem contractsM1a_1516_Leaf_of_tail (T : MulTail1516AtVP) :
 def entryM1a_1516_Leaf : Challenge.Entry :=
   N1Cert1516.entryOfP1516 divide_M1a_1516_Leaf multiply_M1a_1516_Leaf square1516
 
-def boundsM1a_1516_Leaf : Challenge.Bounds := ⟨2019792, 1511838, 1516, 72000000⟩
+def boundsM1a_1516_Leaf : Challenge.Bounds := ⟨2019704, 1511750, 1516, 72000000⟩
 
 theorem certificateM1a_1516_Leaf_of_tail (T : MulTail1516AtVP) :
     Challenge.Certificate entryM1a_1516_Leaf boundsM1a_1516_Leaf :=
@@ -104750,8 +104749,8 @@ private theorem six_swap_counts_fu19 (A B E1 E2 C D F : Program)
     h1.1, h2.1, h1.2.1, h2.2.1, h1.2.2, h2.2.2]
   exact ⟨by omega, by omega, by omega⟩
 
-private theorem combine_counts_37_M1a16 {a b c d e : Nat} (h0 : b + c ≤ d + e + 21013) (h1 : a + 37 = b) :
-    a + c ≤ d + e + 20976 := by omega
+private theorem combine_counts_37_M1a16 {a b c d e : Nat} (h0 : b + c ≤ d + e + 20969) (h1 : a + 37 = b) :
+    a + c ≤ d + e + 20932 := by omega
 
 private theorem combine_counts_le_fu19 {a b c d e n : Nat} (h0 : b + c ≤ d + e + n) (h1 : a ≤ b) :
     a + c ≤ d + e + n := by omega
@@ -104759,10 +104758,10 @@ private theorem combine_counts_le_fu19 {a b c d e n : Nat} (h0 : b + c ≤ d + e
 theorem div_mul_counts_M1a_1516_FU19_raw (k : Nat) :
     toffoliCount divide_M1a_1516_FU19 + toffoliCount (multiply_M1a_1516_raw k) ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 20976 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 20932 ∧
     measurementCount divide_M1a_1516_FU19 + measurementCount (multiply_M1a_1516_raw k) ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
-        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 24927 ∧
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 24883 ∧
     Challenge.gateSlots divide_M1a_1516_FU19 + Challenge.gateSlots (multiply_M1a_1516_raw k) ≤
       Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 18140481 := by
   obtain ⟨hT0, hM0, hS0⟩ := div_mul_counts_M1a_1516_raw k
@@ -104778,7 +104777,7 @@ theorem div_mul_counts_M1a_1516_FU19_raw (k : Nat) :
   exact ⟨combine_counts_37_M1a16 hT0 hDT, combine_counts_le_fu19 hM0 hDM, combine_counts_le_fu19 hS0 hDS⟩
 
 theorem contractsRawM1a_1516_FU19_of_tail (T : MulTail1516AtVP) :
-    N1Cert1516.ContractsP1516 divide_M1a_1516_FU19 multiply_M1a_1516_raw square1516 20976 24927 18140481 := by
+    N1Cert1516.ContractsP1516 divide_M1a_1516_FU19 multiply_M1a_1516_raw square1516 20932 24883 18140481 := by
   have hKm : ∀ k (hk : k < ECDSAAdd.p),
       SqOddContract.ExitMatchesOddNC (renameProgram Stair44Kernel.outMap.symm (mulRaw_M1a_1516 k)) k :=
     fun k hk => W4_MulKernel450.contractFromWhole k hk (mulRaw_M1a_1516 k)
@@ -104982,7 +104981,7 @@ theorem multiply_M1a_1516_Leaf_FU19_ref (k : Nat) :
     (multiply_M1a_1516_UEC_ref k)).cast (by decide : 37 + 93 + 567 = 697) (by decide : 0 + 0 + 1 = 1)
 
 theorem contractsM1a_1516_Leaf_FU19_of_tail (T : MulTail1516AtVP) :
-    N1Cert1516.ContractsP1516 divide_M1a_1516_Leaf_FU19 multiply_M1a_1516_Leaf_FU19 square1516 19628 24927 18140483 :=
+    N1Cert1516.ContractsP1516 divide_M1a_1516_Leaf_FU19 multiply_M1a_1516_Leaf_FU19 square1516 19584 24883 18140483 :=
   W4_Q1516_UEC.contractsP1516_of_refPS (by decide)
     (contractsRawM1a_1516_FU19_of_tail T)
     divide_M1a_1516_Leaf_FU19_ref multiply_M1a_1516_Leaf_FU19_ref
@@ -104990,7 +104989,7 @@ theorem contractsM1a_1516_Leaf_FU19_of_tail (T : MulTail1516AtVP) :
 def entryM1a_1516_Leaf_FU19 : Challenge.Entry :=
   N1Cert1516.entryOfP1516 divide_M1a_1516_Leaf_FU19 multiply_M1a_1516_Leaf_FU19 square1516
 
-def boundsM1a_1516_Leaf_FU19 : Challenge.Bounds := ⟨2019718, 1511838, 1516, 72000000⟩
+def boundsM1a_1516_Leaf_FU19 : Challenge.Bounds := ⟨2019630, 1511750, 1516, 72000000⟩
 
 theorem certificateM1a_1516_Leaf_FU19 :
     Challenge.Certificate entryM1a_1516_Leaf_FU19 boundsM1a_1516_Leaf_FU19 :=
