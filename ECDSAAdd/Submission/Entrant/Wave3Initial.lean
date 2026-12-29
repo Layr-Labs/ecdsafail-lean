@@ -24248,11 +24248,11 @@ theorem early84_1518_counts (d : Bool) :
     toffoliCount (group75SignExt24 d) +
       toffoliCount (if d then row380PacketsDiv else row380PacketsMul) +
       toffoliCount (if d then row410PacketsDiv else row410PacketsMul) =
-      toffoliCount (WindowFieldCosts.group84Sign d) + (if d then 1654 else 1739) ∧
+      toffoliCount (WindowFieldCosts.group84Sign d) + (if d then 1648 else 1780) ∧
     measurementCount (group75SignExt24 d) +
       measurementCount (if d then row380PacketsDiv else row380PacketsMul) +
       measurementCount (if d then row410PacketsDiv else row410PacketsMul) =
-      measurementCount (WindowFieldCosts.group84Sign d) + (if d then 2190 else 2297) := by
+      measurementCount (WindowFieldCosts.group84Sign d) + (if d then 2184 else 2338) := by
   have hpkTag := WindowFieldCosts.packTag_counts
   have hupTag := WindowFieldCosts.unpackTag_counts
   have hse0 := WindowFieldCosts.SignCounts.signErase_t
@@ -24338,7 +24338,7 @@ theorem early84_1518_counts (d : Bool) :
 theorem div_mul_T (k : Nat) :
     toffoliCount divideQ1518 + toffoliCount (multiplyQ1518 k) + 72 ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 22453 := by
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 22488 := by
   have hwF := walkFalse425Ext24_counts 79
   have hwR := walkFalse425Ext24_counts 80
   have hw380 := walk380_cut380_410_counts
@@ -24400,7 +24400,7 @@ theorem div_mul_T (k : Nat) :
 theorem div_mul_M (k : Nat) :
     measurementCount divideQ1518 + measurementCount (multiplyQ1518 k) + 0 ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
-        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 23175 := by
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 23210 := by
   have hwF := walkFalse425Ext24_counts 79
   have hwR := walkFalse425Ext24_counts 80
   have hw380 := walk380_cut380_410_counts
@@ -35933,13 +35933,13 @@ theorem rr_load0 : cost ReducedWindowArchives.load0 = (36, 43, 4162) := by
   obtain ⟨_, a, b, c⟩ := ReducedWindowArchives.load0_counts
   simp only [cost, a, b, c]
 
-theorem rr_restore0 : cost ReducedWindowArchives.restore0 = (44, 37, 2710) := by
+theorem rr_restore0 : cost ReducedWindowArchives.restore0 = (45, 38, 2750) := by
   obtain ⟨_, a, b, c⟩ := ReducedWindowArchives.restore0_counts
   simp only [cost, a, b, c]
 
 theorem pair_costs :
     cost TailB2.ArchiveSeg88.loadP = (36, 43, 4225) ∧
-    cost TailB2.ArchiveSeg88.restoreP = (44, 37, 2794) := by
+    cost TailB2.ArchiveSeg88.restoreP = (45, 38, 2834) := by
   have opL : StairArchiveIntegerHook.program (ArchivePortAction.op true true) =
       ReducedWindowArchives.load0 := rfl
   have opR : StairArchiveIntegerHook.program (ArchivePortAction.op false true) =
@@ -36278,7 +36278,7 @@ theorem coreR_2 : cost (coreRPart 2) = (219, 125, 2807) :=
   by rw [← count_eq_cost]; decide +kernel
 theorem coreR_3 : cost (coreRPart 3) = (738, 387, 7317) :=
   r5_cost
-theorem coreR_4 : cost (coreRPart 4) = (44, 37, 2764) := by
+theorem coreR_4 : cost (coreRPart 4) = (45, 38, 2804) := by
   change cost (ArchiveE5_h31.archiveRestoreE5 true) = _
   simp only [ArchiveE5_h31.archiveRestoreE5, if_true, cost_append, cost_rename, rr_restore0]
   rw [← count_eq_cost]
@@ -36302,12 +36302,12 @@ theorem coreR_10 : cost (coreRPart 10) = (3, 3, 29) :=
 theorem coreR_11 : cost (coreRPart 11) = (142, 106, 727) :=
   by rw [← count_eq_cost]; decide +kernel
 
-theorem coreRTable : TailB3_h31.coreL450RY_h31.map cost = [(92, 89, 513), (0, 0, 9), (219, 125, 2807), (738, 387, 7317), (44, 37, 2764), (81, 42, 802), (4, 3, 32), (271, 156, 3877), (1428, 742, 14042), (103, 52, 996), (3, 3, 29), (142, 106, 727)] := by
+theorem coreRTable : TailB3_h31.coreL450RY_h31.map cost = [(92, 89, 513), (0, 0, 9), (219, 125, 2807), (738, 387, 7317), (45, 38, 2804), (81, 42, 802), (4, 3, 32), (271, 156, 3877), (1428, 742, 14042), (103, 52, 996), (3, 3, 29), (142, 106, 727)] := by
   rw [rr_map_parts, show TailB3_h31.coreL450RY_h31.length = 12 from rfl]
   change [cost (coreRPart 0), cost (coreRPart 1), cost (coreRPart 2), cost (coreRPart 3), cost (coreRPart 4), cost (coreRPart 5), cost (coreRPart 6), cost (coreRPart 7), cost (coreRPart 8), cost (coreRPart 9), cost (coreRPart 10), cost (coreRPart 11)] = _
   rw [coreR_0, coreR_1, coreR_2, coreR_3, coreR_4, coreR_5, coreR_6, coreR_7, coreR_8, coreR_9, coreR_10, coreR_11]
 
-theorem coreR_cost : cost TailB3_h31.core450RY_h31 = (3125, 1742, 33915) := by
+theorem coreR_cost : cost TailB3_h31.core450RY_h31 = (3126, 1743, 33955) := by
   rw [TailB3_h31.core450RY_h31, cost_flatten, coreRTable] <;> rfl
 
 end ECDSAAdd.Entrant.W4_Hosted450CoreCosts

@@ -16906,7 +16906,7 @@ open Arithmetic MappedCompressed Partial StairArchiveGates
 set_option maxRecDepth 200000
 set_option maxHeartbeats 4000000
 
-theorem part57 : toffoliCount (archiveRestore240 true) = 44 ∧ measurementCount (archiveRestore240 true) = 37 := by
+theorem part57 : toffoliCount (archiveRestore240 true) = 45 ∧ measurementCount (archiveRestore240 true) = 38 := by
   have mv : toffoliCount moveRestore240 = 0 ∧ measurementCount moveRestore240 = 0 := by decide
   simpa (config := { implicitDefEqProofs := false }) only [archiveRestore240, toffoliCount_append, measurementCount_append,
     (renameProgram_counts _ _).1, (renameProgram_counts _ _).2, mv.1, mv.2, Nat.add_zero] using
@@ -16995,7 +16995,7 @@ open Arithmetic MappedCompressed Partial StairArchiveGates
 set_option maxRecDepth 200000
 set_option maxHeartbeats 4000000
 
-theorem part43 : toffoliCount (archiveRestore240 false) = 45 ∧ measurementCount (archiveRestore240 false) = 38 := by
+theorem part43 : toffoliCount (archiveRestore240 false) = 46 ∧ measurementCount (archiveRestore240 false) = 39 := by
   have mv : toffoliCount moveRestore240 = 0 ∧ measurementCount moveRestore240 = 0 := by decide
   simpa (config := { implicitDefEqProofs := false }) only [archiveRestore240, toffoliCount_append, measurementCount_append,
     (renameProgram_counts _ _).1, (renameProgram_counts _ _).2, mv.1, mv.2, Nat.add_zero] using
@@ -24819,8 +24819,8 @@ private theorem of_member {P:Program} {g:Instr} {q:Wire} (inP:g∈P) (hit:q∈g.
     · exact Or.inr (ih tail)
 
 private def marks : Bool → Bool → List Nat
-  | false, false => [0, 0, 2, 1, 3, 84, 41, 48, 9, 14, 19, 6, 10, 97, 11, 12, 0, 1, 2, 3, 6, 9, 10]
-  | false, true => [0, 7, 6, 2, 8, 108, 77, 38, 3, 9, 26, 3, 14, 128, 18, 19, 2, 3, 6, 7, 8, 13, 14]
+  | false, false => [0, 0, 2, 1, 3, 79, 41, 89, 8, 26, 13, 5, 10, 162, 11, 12, 0, 1, 2, 3, 5, 8, 10]
+  | false, true => [2, 8, 11, 0, 12, 112, 84, 63, 19, 13, 30, 14, 18, 129, 26, 27, 4, 8, 11, 12, 17, 18, 22]
   | true, false => [0, 7, 19, 8, 49, 1, 65, 9, 66, 10, 88, 11, 18, 12, 84, 13, 3, 14, 21, 15, 2, 16, 5]
   | true, true => [3, 4, 58, 5, 52, 0, 44, 6, 1, 7, 22, 16, 29, 17, 8, 34, 65, 18, 12, 20, 2, 37, 31]
 
