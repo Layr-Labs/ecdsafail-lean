@@ -48199,9 +48199,9 @@ attribute [local irreducible] toffoliCount measurementCount walkFalse425Ext24F w
   Stair44WalkRun.forward Stair44WalkRun.backward in
 theorem walks450_cmp :
     toffoliCount (walkFalse450Ext24F_h31 54) + 866 = toffoliCount (walkFalse425Ext24F 79) ∧
-    toffoliCount (walkFalse450Ext24R_h31 55) + 855 = toffoliCount (walkFalse425Ext24R 80) ∧
+    toffoliCount (walkFalse450Ext24R_h31 55) + 857 = toffoliCount (walkFalse425Ext24R 80) ∧
     measurementCount (walkFalse450Ext24F_h31 54) + 327 = measurementCount (walkFalse425Ext24F 79) ∧
-    measurementCount (walkFalse450Ext24R_h31 55) + 324 = measurementCount (walkFalse425Ext24R 80) := by
+    measurementCount (walkFalse450Ext24R_h31 55) + 326 = measurementCount (walkFalse425Ext24R 80) := by
   have n := walkFalse450Ext24_counts
   have o := walkFalse425Ext24_counts
   have refF := WindowWalkCosts.exactWalksFalse 79
@@ -49027,7 +49027,7 @@ private theorem pkC24_62_cost (d : Bool) (k : Nat) :
     exact ⟨by omega, by omega, by omega⟩
 
 private theorem oten62F24 (bank : Nat) (hb : bank = 86 ∨ bank = 88) :
-    cost (oten62_24 bank false) = (14296, 11716, 184879) := by
+    cost (oten62_24 bank false) = (14294, 11714, 184966) := by
   have hsh : FS2gZero8.sharedZ bank = false := by rcases hb with rfl | rfl <;> decide
   have hC1 := pkC24_62_cost true bank
   have hC2 := pkC24_62_cost true (bank + 1)
@@ -49035,7 +49035,7 @@ private theorem oten62F24 (bank : Nat) (hb : bank = 86 ∨ bank = 88) :
     unfold cost; rw [FS2gFrame.enter0F_counts.2.1, FS2gFrame.enter0F_counts.2.2.1, FS2gFrame.enter0F_counts.2.2.2]
   have hSw : cost FS2gFrame.switch0FA = (26, 26, 737) := by
     unfold cost; rw [FS2gFrame.switch0FA_counts.2.1, FS2gFrame.switch0FA_counts.2.2.1, FS2gFrame.switch0FA_counts.2.2.2]
-  have hLv : cost FS2gFrame.leave0F = (35, 37, 1867) := by
+  have hLv : cost FS2gFrame.leave0F = (33, 35, 1954) := by
     unfold cost; rw [FS2gFrame.leave0F_counts.2.1, FS2gFrame.leave0F_counts.2.2.1, FS2gFrame.leave0F_counts.2.2.2]
   rw [FS2gZero8.oten62_24_eq]
   unfold FS2gZero8.otenP24 FS2gZero8.otenF
@@ -49091,7 +49091,7 @@ private theorem pay_lengths : pay85OpenExt24.length = 712 ∧ (signPayUpTo 89).l
 
 /-- Exact costs of the V1b archive packets and of the Q18 hosted group they replace. -/
 theorem packets_costs :
-    cost archivePacketsExt24F = (35689, 29236, 461556) ∧
+    cost archivePacketsExt24F = (35685, 29232, 461730) ∧
     cost archivePacketsExt24R = (35688, 29233, 455840) ∧
     cost (signErasePay (signPayUpTo 89) ++ rowGroupExt24 true 62 false 85 5 ++ signBracketPay (signPayUpTo 89)) =
       (35484, 28994, 452478) ∧
@@ -49128,7 +49128,7 @@ private theorem cost_counts {p : Program} {a b c : Nat} (h : cost p = (a, b, c))
 
 private theorem row425_div_costs :
     cost cutRow425Div = (39660, 31252, 490331) ∧
-    cost (archiveRow450Ext24Div_Opt_h31 true) = (39152, 31346, 503064) := by
+    cost (archiveRow450Ext24Div_Opt_h31 true) = (39148, 31342, 503238) := by
   obtain ⟨s1, s2⟩ := segDiv_costs
   obtain ⟨p1, p2, p3, p4⟩ := packets_costs
   have e1 : cutRow425Div = forwardSeg87To62Ext24 ++
@@ -49151,7 +49151,7 @@ private theorem row425_mul_costs :
   · rw [archiveRow450Ext24Mul_Opt_h31, cost_append, s2, p2]; rfl
 
 private theorem row425_div_costs_v1a :
-    cost (archiveRow450Ext24Div_Opt_h31 false) = (39153, 31347, 503070) := by
+    cost (archiveRow450Ext24Div_Opt_h31 false) = (39149, 31343, 503244) := by
   have s2 := segDivV1a_costs
   obtain ⟨p1, p2, p3, p4⟩ := packets_costs
   rw [archiveRow450Ext24Div_Opt_h31, cost_append, s2, p1]; rfl
@@ -49278,9 +49278,9 @@ private theorem multiply_shape_V1a (k : Nat) :
   simp only [List.append_assoc]
 
 private theorem divide_replace_v1a :
-    toffoliCount divideQ1518 = toffoliCount (divideQ1518_450_h31 .v1a) + 1455 ∧
-    measurementCount divideQ1518 = measurementCount (divideQ1518_450_h31 .v1a) + 294 ∧
-    Challenge.gateSlots (divideQ1518_450_h31 .v1a) ≤ Challenge.gateSlots divideQ1518 + 216138 := by
+    toffoliCount divideQ1518 = toffoliCount (divideQ1518_450_h31 .v1a) + 1461 ∧
+    measurementCount divideQ1518 = measurementCount (divideQ1518_450_h31 .v1a) + 300 ∧
+    Challenge.gateSlots (divideQ1518_450_h31 .v1a) ≤ Challenge.gateSlots divideQ1518 + 216312 := by
   obtain ⟨r1, -⟩ := row425_div_costs
   obtain ⟨q1, q2, q3⟩ := cost_counts r1
   obtain ⟨v1, v2, v3⟩ := cost_counts row425_div_costs_v1a
@@ -49345,14 +49345,14 @@ open ECDSAAdd.Entrant.W4_Q1518_ContractsA3 in
 theorem div_mul_counts_N1_v1a (k : Nat) :
     toffoliCount (divideQ1518_450_h31 .v1a) + toffoliCount (multiplyQ1518_450_h31 .v1a k) + 72 ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19535 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19523 ∧
     measurementCount (divideQ1518_450_h31 .v1a) + measurementCount (multiplyQ1518_450_h31 .v1a k) +
         0 ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
-        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22677 ∧
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 22665 ∧
     Challenge.gateSlots (divideQ1518_450_h31 .v1a) + Challenge.gateSlots (multiplyQ1518_450_h31 .v1a k) +
         5490550 ≤
-      Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 20938786 := by
+      Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 20938960 := by
   obtain ⟨dt, dm, ds⟩ := divide_replace_v1a
   obtain ⟨mt, mm, ms⟩ := multiply_replace_v1a k
   have hT := div_mul_T k
@@ -107339,287 +107339,8 @@ def EncodedLegalAt (f : Fin 10 → Wire) (b : BasisState) : Prop :=
   b (f ⟨5, by decide⟩) = false ∧
   b (f ⟨9, by decide⟩) = false
 
-def encodedLegalNat (x : Nat) : Bool :=
-  !x.testBit 5 && !x.testBit 9 &&
-  !mc5Forb1 (fun i => x.testBit (mc5PortNat i)) 0 &&
-  !mc5Forb2 (fun i => x.testBit (mc5PortNat i)) 0 &&
-  !mc5Forb3 (fun i => x.testBit (mc5PortNat i)) 0
-
-private def insDec : Cols := eligibleCols encodedLegalNat 0
-private def outsDec : Bool × Cols := play ParityCodec5New.decode insDec
-private def outsEnc : Bool × Cols := play ParityCodec5New.encode outsDec.2
-private def maskEnc : Nat := accepted encodedLegalNat
-
-private def badTritCol (c : Cols) : Nat :=
-  ((get c 0 &&& get c 1) ||| (get c 2 &&& get c 3) |||
-   (get c 4 &&& get c 5) ||| (get c 6 &&& get c 7) |||
-   (get c 8 &&& get c 9)) &&& maskEnc
-
-private def rawParCol (c : Cols) : Nat :=
-  (get c 1 ^^^ get c 3 ^^^ get c 5 ^^^ get c 7 ^^^ get c 9) &&& maskEnc
-
-private def payParCol (c : Cols) : Nat :=
-  (get c 0 ^^^ get c 1 ^^^ get c 2 ^^^ get c 3 ^^^
-   get c 4 ^^^ get c 6 ^^^ get c 7 ^^^ get c 8) &&& maskEnc
-
-private theorem checked_decode_mc5 :
-    outsDec.1 = true ∧
-    outsEnc.1 = true ∧
-    badTritCol outsDec.2 = 0 ∧
-    (List.range 10).all (fun j => (get outsEnc.2 j &&& maskEnc) == (get insDec j &&& maskEnc)) = true ∧
-    rawParCol outsDec.2 = payParCol insDec := by
-  decide +kernel
-
-theorem bitRun_decode_mc5 (x : Nat) (hx : x < 1024) (h : encodedLegalNat x = true) :
-    let y := bitRun ParityCodec5New.decode x
-    safe ParityCodec5New.decode x = true ∧
-    legalNat y = true ∧
-    safe ParityCodec5New.encode y = true ∧
-    bitRun ParityCodec5New.encode y = x ∧
-    ParityCodec5New.rawParity (bitsOf y) = ParityCodec5New.payloadParity (bitsOf x) := by
-  have a : Rel insDec x x := initial encodedLegalNat 0 x hx h
-  have bDec := execute ParityCodec5New.decode hx a (by decide +kernel) checked_decode_mc5.1
-  have hy_lt : bitRun ParityCodec5New.decode x < 1024 :=
-    Rolling1588.Replay.bitRun_lt ParityCodec5New.decode 10 ParityCodec5New.support.2 x hx
-  have bEnc := execute ParityCodec5New.encode hx bDec.2 (by decide +kernel) checked_decode_mc5.2.1
-  have hm : maskEnc.testBit x = true := by rw [maskEnc, accepted_bit encodedLegalNat x hx, h]
-  refine ⟨bDec.1, ?_, bEnc.1, ?_, ?_⟩
-  · have hbad := congrArg (fun z : Nat => z.testBit x) checked_decode_mc5.2.2.1
-    simp only [badTritCol, outsDec, Nat.zero_testBit, Nat.testBit_and, Nat.testBit_or, hm, Bool.and_true] at hbad
-    rw [← bDec.2 0, ← bDec.2 1, ← bDec.2 2, ← bDec.2 3, ← bDec.2 4, ← bDec.2 5, ← bDec.2 6, ← bDec.2 7, ← bDec.2 8, ← bDec.2 9] at hbad
-    simp only [Bool.or_eq_false_iff] at hbad
-    unfold legalNat
-    simp only [Bool.and_eq_true, Bool.not_eq_true']
-    exact ⟨⟨⟨⟨hbad.1.1.1.1, hbad.1.1.1.2⟩, hbad.1.1.2⟩, hbad.1.2⟩, hbad.2⟩
-  · apply Nat.eq_of_testBit_eq; intro q
-    by_cases hq : q < 10
-    · have hqchk := beq_iff_eq.mp (List.all_eq_true.mp checked_decode_mc5.2.2.2.1 q (List.mem_range.mpr hq))
-      have hqt := congrArg (fun z : Nat => z.testBit x) hqchk
-      simp only [outsEnc, outsDec, Nat.testBit_and, hm, Bool.and_true] at hqt
-      rw [← bEnc.2 q, ← a q] at hqt; exact hqt
-    · have hlt2 : bitRun ParityCodec5New.encode (bitRun ParityCodec5New.decode x) < 1024 :=
-        Rolling1588.Replay.bitRun_lt ParityCodec5New.encode 10 ParityCodec5New.support.1 _ hy_lt
-      have hge : 2 ^ 10 ≤ 2 ^ q := Nat.pow_le_pow_right (by decide) (by omega)
-      rw [Nat.testBit_lt_two_pow (lt_of_lt_of_le hlt2 hge), Nat.testBit_lt_two_pow (lt_of_lt_of_le hx hge)]
-  · have hpar := congrArg (fun z : Nat => z.testBit x) checked_decode_mc5.2.2.2.2
-    simp only [rawParCol, payParCol, outsDec, Nat.testBit_and, Nat.testBit_xor, hm, Bool.and_true] at hpar
-    rw [← bDec.2 1, ← bDec.2 3, ← bDec.2 5, ← bDec.2 7, ← bDec.2 9,
-        ← a 0, ← a 1, ← a 2, ← a 3, ← a 4, ← a 6, ← a 7, ← a 8] at hpar
-    exact hpar
-
-private def word10 (b : BasisState) : Nat :=
-  (List.range 10).foldl (fun acc i => if b i then acc ||| (1 <<< i) else acc) 0
-
-private theorem word10_spec (b : BasisState) :
-    word10 b < 1024 ∧ ∀ q < 10, (word10 b).testBit q = b q := by
-  have hfold : ∀ (n : Nat), n ≤ 10 →
-      let w := (List.range n).foldl (fun acc i => if b i then acc ||| (1 <<< i) else acc) 0
-      w < 2 ^ n ∧ ∀ q < n, w.testBit q = b q := by
-    intro n; induction n with
-    | zero => intro _; exact ⟨by simp, fun q hq => by omega⟩
-    | succ k ih =>
-      intro hk
-      have hprev := ih (by omega)
-      have hr : List.range (k + 1) = List.range k ++ [k] := List.range_succ
-      dsimp only; rw [hr, List.foldl_append, List.foldl_cons, List.foldl_nil]
-      set prev := (List.range k).foldl (fun acc i => if b i then acc ||| (1 <<< i) else acc) 0
-      have hlt_prev : prev < 2 ^ k := hprev.1
-      have hbit_prev : ∀ q < k, prev.testBit q = b q := hprev.2
-      have h1k : 1 <<< k = 2 ^ k := by simp [Nat.shiftLeft_eq]
-      cases hbk : b k
-      · simp only [Bool.false_eq_true, ↓reduceIte]
-        refine ⟨Nat.lt_trans hlt_prev (Nat.pow_lt_pow_right (by decide) (by omega)), fun q hq => ?_⟩
-        by_cases hqk : q < k
-        · exact hbit_prev q hqk
-        · have hqe : q = k := by omega
-          subst hqe; rw [Nat.testBit_lt_two_pow hlt_prev, hbk]
-      · simp only [↓reduceIte, h1k]
-        refine ⟨?_, fun q hq => ?_⟩
-        · exact Nat.or_lt_two_pow
-            (Nat.lt_trans hlt_prev (Nat.pow_lt_pow_right (by decide) (by omega)))
-            (Nat.pow_lt_pow_right (by decide) (by omega))
-        · rw [Nat.testBit_or, Nat.testBit_two_pow]
-          by_cases hqk : q < k
-          · rw [hbit_prev q hqk, decide_eq_false (by omega), Bool.or_false]
-          · have hqe : q = k := by omega
-            subst hqe; simp [hbk]
-  simpa [word10] using hfold 10 (le_refl 10)
-
 private theorem pair_lt3_iff (a b : Bool) : a.toNat + 2 * b.toNat < 3 ↔ (a && b) = false := by
   cases a <;> cases b <;> decide
-
-theorem parityCodec5New_decode_spec (s : State) (m : List Bool)
-    (hleg : mc5Legal (fun i => s.basis (mc5PortNat i)) 0)
-    (h5 : s.basis 5 = false) (h9 : s.basis 9 = false) :
-    let out := run ParityCodec5New.decode m s
-    out.phase = s.phase ∧
-    legal out.basis ∧
-    (∀ (q : Nat), 10 ≤ q → out.basis q = s.basis q) ∧
-    ParityCodec5New.rawParity out.basis = ParityCodec5New.payloadParity s.basis ∧
-    (∀ m2, run ParityCodec5New.encode m2 out = s) := by
-  obtain ⟨hx, hwb⟩ := word10_spec s.basis
-  set x := word10 s.basis
-  have hmc_eq : ∀ i < 8, x.testBit (mc5PortNat i) = s.basis (mc5PortNat i) := fun i hi => by
-    apply hwb; unfold mc5PortNat; rw [dif_pos hi]; exact (mc5Port ⟨i, hi⟩).isLt
-  have hencNat : encodedLegalNat x = true := by
-    unfold mc5Legal at hleg
-    unfold encodedLegalNat
-    simp only [Bool.and_eq_true, Bool.not_eq_true', hwb 5 (by decide), hwb 9 (by decide), h5, h9]
-    refine ⟨⟨⟨⟨trivial, trivial⟩, ?_⟩, ?_⟩, ?_⟩
-    · unfold mc5Forb1 at hleg ⊢
-      simp only [Nat.zero_add, hmc_eq 7 (by decide), hmc_eq 6 (by decide), hmc_eq 5 (by decide),
-        hmc_eq 4 (by decide), hmc_eq 3 (by decide)]
-      exact hleg.1
-    · unfold mc5Forb2 at hleg ⊢
-      simp only [Nat.zero_add, hmc_eq 7 (by decide), hmc_eq 6 (by decide), hmc_eq 3 (by decide),
-        hmc_eq 2 (by decide), hmc_eq 1 (by decide), hmc_eq 0 (by decide)]
-      exact hleg.2.1
-    · unfold mc5Forb3 at hleg ⊢
-      simp only [Nat.zero_add, hmc_eq 7 (by decide), hmc_eq 6 (by decide), hmc_eq 5 (by decide),
-        hmc_eq 4 (by decide), hmc_eq 3 (by decide), hmc_eq 2 (by decide), hmc_eq 1 (by decide), hmc_eq 0 (by decide)]
-      exact hleg.2.2
-  have hbr := bitRun_decode_mc5 x hx hencNat
-  have hagree := pool_run_agrees ParityCodec5New.decode (Finset.range 10)
-    ParityCodec5New.support.2 m s ⟨s.phase, bitsOf x⟩ rfl (fun q hq => (hwb q (Finset.mem_range.mp hq)).symm)
-  have hmod := run_sim ParityCodec5New.decode m s.phase x
-  rw [sim_safe ParityCodec5New.decode x hbr.1] at hmod
-  have hout_ph : (run ParityCodec5New.decode m s).phase = s.phase := by
-    rw [hagree.1, hmod]
-  have hout_b : ∀ (q : Nat), q < 10 → (run ParityCodec5New.decode m s).basis q = (bitRun ParityCodec5New.decode x).testBit q :=
-    fun q hq => by rw [hagree.2 q (Finset.mem_range.mpr hq), hmod]; rfl
-  have hout_out : ∀ (q : Nat), 10 ≤ q → (run ParityCodec5New.decode m s).basis q = s.basis q := fun q hq =>
-    run_preserves_outside ParityCodec5New.decode m s q (fun hm => by
-      have hlt := Finset.mem_range.mp (ParityCodec5New.support.2 hm); omega)
-  have hout_leg : legal (run ParityCodec5New.decode m s).basis := by
-    intro i hi
-    have hiN : (i : Nat) < 5 := hi
-    have hl := hbr.2.1; unfold legalNat at hl
-    simp only [Bool.and_eq_true, Bool.not_eq_true'] at hl
-    unfold MeasuredCodec5.pair
-    rw [pair_lt3_iff]
-    change Nat at i
-    interval_cases i
-    · rw [hout_b 0 (by decide), hout_b 1 (by decide)]; exact hl.1.1.1.1
-    · rw [hout_b 2 (by decide), hout_b 3 (by decide)]; exact hl.1.1.1.2
-    · rw [hout_b 4 (by decide), hout_b 5 (by decide)]; exact hl.1.1.2
-    · rw [hout_b 6 (by decide), hout_b 7 (by decide)]; exact hl.1.2
-    · rw [hout_b 8 (by decide), hout_b 9 (by decide)]; exact hl.2
-  refine ⟨hout_ph, hout_leg, hout_out, ?_, ?_⟩
-  · have hraw : ParityCodec5New.rawParity (run ParityCodec5New.decode m s).basis =
-        ParityCodec5New.rawParity (bitsOf (bitRun ParityCodec5New.decode x)) := by
-      unfold ParityCodec5New.rawParity bitsOf
-      simp only [hout_b 1 (by decide), hout_b 3 (by decide), hout_b 5 (by decide),
-        hout_b 7 (by decide), hout_b 9 (by decide)]
-    have hpay : ParityCodec5New.payloadParity (bitsOf x) = ParityCodec5New.payloadParity s.basis := by
-      unfold ParityCodec5New.payloadParity bitsOf
-      simp only [hwb 0 (by decide), hwb 1 (by decide), hwb 2 (by decide), hwb 3 (by decide),
-        hwb 4 (by decide), hwb 6 (by decide), hwb 7 (by decide), hwb 8 (by decide)]
-    rw [hraw, hbr.2.2.2.2, hpay]
-  · intro m2
-    set y := bitRun ParityCodec5New.decode x
-    set out := run ParityCodec5New.decode m s
-    have hagree2 := pool_run_agrees ParityCodec5New.encode (Finset.range 10)
-      ParityCodec5New.support.1 m2 out ⟨out.phase, bitsOf y⟩ rfl (fun q hq => hout_b q (Finset.mem_range.mp hq))
-    have hmod2 := run_sim ParityCodec5New.encode m2 out.phase y
-    rw [sim_safe ParityCodec5New.encode y hbr.2.2.1, hbr.2.2.2.1] at hmod2
-    apply State.extensionality
-    · rw [hagree2.1, hmod2]; exact hout_ph
-    · funext q
-      change Nat at q
-      by_cases hq : q < 10
-      · rw [hagree2.2 q (Finset.mem_range.mpr hq), hmod2]; exact hwb q hq
-      · exact (run_preserves_outside ParityCodec5New.encode m2 out q (fun hm =>
-          hq (Finset.mem_range.mp (ParityCodec5New.support.1 hm)))).trans (hout_out q (by omega))
-
-theorem parityCodec5New_decodeAt_spec (f : Fin 10 → Wire) (hf : Function.Injective f)
-    (s : State) (m : List Bool) (h : EncodedLegalAt f s.basis) :
-    let out := run (ParityCodec5New.decodeAt f) m s
-    out.phase = s.phase ∧
-    MeasuredCodec5.legalAt f out.basis ∧
-    (∀ q, q ∉ Finset.univ.image f → out.basis q = s.basis q) ∧
-    (out.basis (f ⟨1, by decide⟩) ^^ out.basis (f ⟨3, by decide⟩) ^^
-     out.basis (f ⟨5, by decide⟩) ^^ out.basis (f ⟨7, by decide⟩) ^^
-     out.basis (f ⟨9, by decide⟩)) =
-    byteParity (fun i => s.basis (f (mc5Port ⟨i % 8, Nat.mod_lt i (by decide)⟩))) 0 ∧
-    (∀ m2, run (ParityCodec5New.encodeAt f) m2 out = s) := by
-  let raw : State := ⟨s.phase, fun q => s.basis (MeasuredCodec5.label f q)⟩
-  have hlab : ∀ i : Fin 10, MeasuredCodec5.label f i.val = f i := fun i => by
-    simp [MeasuredCodec5.label, i.isLt]
-  have hmc_raw : ∀ i < 8, raw.basis (mc5PortNat i) = s.basis (f (mc5Port ⟨i % 8, Nat.mod_lt i (by decide)⟩)) := fun i hi => by
-    have hmod : i % 8 = i := Nat.mod_eq_of_lt hi
-    simp only [raw, mc5PortNat, hi, ↓reduceDIte, hmod, hlab]
-  have hleg_raw : mc5Legal (fun i => raw.basis (mc5PortNat i)) 0 := by
-    refine ⟨?_, ?_, ?_⟩
-    · unfold mc5Forb1; simp only [Nat.zero_add, hmc_raw 7 (by decide), hmc_raw 6 (by decide), hmc_raw 5 (by decide), hmc_raw 4 (by decide), hmc_raw 3 (by decide)]; exact h.1.1
-    · unfold mc5Forb2; simp only [Nat.zero_add, hmc_raw 7 (by decide), hmc_raw 6 (by decide), hmc_raw 3 (by decide), hmc_raw 2 (by decide), hmc_raw 1 (by decide), hmc_raw 0 (by decide)]; exact h.1.2.1
-    · unfold mc5Forb3; simp only [Nat.zero_add, hmc_raw 7 (by decide), hmc_raw 6 (by decide), hmc_raw 5 (by decide), hmc_raw 4 (by decide), hmc_raw 3 (by decide), hmc_raw 2 (by decide), hmc_raw 1 (by decide), hmc_raw 0 (by decide)]; exact h.1.2.2
-  have h5_raw : raw.basis 5 = false := by simpa only [raw, hlab ⟨5, by decide⟩] using h.2.1
-  have h9_raw : raw.basis 9 = false := by simpa only [raw, hlab ⟨9, by decide⟩] using h.2.2
-  have hloc := parityCodec5New_decode_spec raw m hleg_raw h5_raw h9_raw
-  have hpl := run_rename_pool (MeasuredCodec5.label f) (Finset.range 10)
-    (FirstNonzeroCodec.label_inj' f hf) ParityCodec5New.decode ParityCodec5New.support.2 m raw s rfl (fun _ _ => rfl)
-  have hout_at : ∀ i : Fin 10, (run (ParityCodec5New.decodeAt f) m s).basis (f i) =
-      (run ParityCodec5New.decode m raw).basis i.val := fun i => by
-    have h1 := hpl.2 i.val (Finset.mem_range.mpr i.isLt)
-    rwa [hlab i] at h1
-  refine ⟨hpl.1.trans hloc.1, ?_, ?_, ?_, ?_⟩
-  · intro i hi
-    change Nat at i
-    have hiN : i < 5 := hi
-    unfold MeasuredCodec5.pair
-    have h2i : 2 * i < 10 := by omega
-    have h2i1 : 2 * i + 1 < 10 := by omega
-    simp only [MeasuredCodec5.label, h2i, h2i1, ↓reduceDIte]
-    rw [hout_at ⟨2 * i, h2i⟩, hout_at ⟨2 * i + 1, h2i1⟩]
-    exact hloc.2.1 i hiN
-  · intro q hq
-    exact run_preserves_outside (ParityCodec5New.decodeAt f) m s q (fun hm => hq ((ParityCodec5New.supportAt f).2 hm))
-  · rw [hout_at ⟨1, by decide⟩, hout_at ⟨3, by decide⟩, hout_at ⟨5, by decide⟩,
-        hout_at ⟨7, by decide⟩, hout_at ⟨9, by decide⟩]
-    change ParityCodec5New.rawParity (run ParityCodec5New.decode m raw).basis = _
-    rw [hloc.2.2.2.1]
-    unfold ParityCodec5New.payloadParity byteParity
-    have hlabN : ∀ (k : Nat) (hk : k < 10), MeasuredCodec5.label f k = f ⟨k, hk⟩ := fun k hk => by
-      simp [MeasuredCodec5.label, hk]
-    simp only [raw, hlabN 0 (by decide), hlabN 1 (by decide), hlabN 2 (by decide), hlabN 3 (by decide),
-      hlabN 4 (by decide), hlabN 6 (by decide), hlabN 7 (by decide), hlabN 8 (by decide),
-      mc5Port, show (0 : Nat) % 8 = 0 by decide, show (1 : Nat) % 8 = 1 by decide,
-      show (2 : Nat) % 8 = 2 by decide, show (3 : Nat) % 8 = 3 by decide, show (4 : Nat) % 8 = 4 by decide,
-      show (5 : Nat) % 8 = 5 by decide, show (6 : Nat) % 8 = 6 by decide, show (7 : Nat) % 8 = 7 by decide,
-      Nat.zero_add]
-    generalize s.basis (f ⟨0, by decide⟩) = b0
-    generalize s.basis (f ⟨1, by decide⟩) = b1
-    generalize s.basis (f ⟨2, by decide⟩) = b2
-    generalize s.basis (f ⟨3, by decide⟩) = b3
-    generalize s.basis (f ⟨4, by decide⟩) = b4
-    generalize s.basis (f ⟨6, by decide⟩) = b6
-    generalize s.basis (f ⟨7, by decide⟩) = b7
-    generalize s.basis (f ⟨8, by decide⟩) = b8
-    have hL : (b0 ^^ b1 ^^ b2 ^^ b3 ^^ b4 ^^ b6 ^^ b7 ^^ b8) =
-        ((b0 ^^ b1 ^^ b2 ^^ b3 ^^ b4) ^^ (b6 ^^ b7 ^^ b8)) := by simp only [Bool.xor_assoc]
-    have hR : (b6 ^^ b7 ^^ b8 ^^ b0 ^^ b1 ^^ b2 ^^ b3 ^^ b4) =
-        ((b6 ^^ b7 ^^ b8) ^^ (b0 ^^ b1 ^^ b2 ^^ b3 ^^ b4)) := by simp only [Bool.xor_assoc]
-    rw [hL, hR]; exact Bool.xor_comm _ _
-  · intro m2
-    set out := run (ParityCodec5New.decodeAt f) m s
-    set rout := run ParityCodec5New.decode m raw
-    have hpl2 := run_rename_pool (MeasuredCodec5.label f) (Finset.range 10)
-      (FirstNonzeroCodec.label_inj' f hf) ParityCodec5New.encode ParityCodec5New.support.1 m2 rout out
-      hpl.1.symm (fun q hq => (hpl.2 q hq).symm)
-    have hrt := hloc.2.2.2.2 m2
-    apply State.extensionality
-    · exact hpl2.1.trans (show (run ParityCodec5New.encode m2 rout).phase = raw.phase from congrArg State.phase hrt)
-    · funext q
-      by_cases hq : q ∈ Finset.univ.image f
-      · rcases Finset.mem_image.mp hq with ⟨i, _, rfl⟩
-        have h2 := hpl2.2 i.val (Finset.mem_range.mpr i.isLt)
-        rw [hlab i] at h2
-        exact h2.trans (show (run ParityCodec5New.encode m2 rout).basis i.val = s.basis (f i) by
-          rw [hrt]; simp [raw, hlab i])
-      · exact (run_preserves_outside (ParityCodec5New.encodeAt f) m2 out q
-          (fun hm => hq ((ParityCodec5New.supportAt f).1 hm))).trans
-          (run_preserves_outside (ParityCodec5New.decodeAt f) m s q
-            (fun hm => hq ((ParityCodec5New.supportAt f).2 hm)))
 
 theorem codeEncodeAt_encodedLegalAt (isA : Bool) (f : Fin 10 → Wire) (hf : Function.Injective f)
     (s : State) (m : List Bool) (h : MeasuredCodec5.legalAt f s.basis) :
@@ -107776,145 +107497,43 @@ def block17PayWires (carriers : List Nat) (dA dB : Nat) : List Wire :=
 
 section Pack2Irred
 attribute [local irreducible] run wires toffoliCount measurementCount Challenge.gateSlots
-  renameProgram GatePhysical compressBlock17On decompressBlock17On
-  ParityCodec5New.encodeAt ParityCodec5New.decodeAt
+  renameProgram GatePhysical compressBlock17OptOn decompressBlock17OptOn
 
 def compressEncodedBlock17 (carriers : List Nat) (dA dB : Nat) (s10 : List Wire) : Program :=
-  ParityCodec5New.decodeAt (pktMap dA) ++
-  ParityCodec5New.decodeAt (pktMap dB) ++
-  compressBlock17On (block17Map carriers dA dB s10)
+  compressBlock17OptOn (block17Map carriers dA dB s10)
 
 def decompressEncodedBlock17 (carriers : List Nat) (dA dB : Nat) (s10 : List Wire) : Program :=
-  decompressBlock17On (block17Map carriers dA dB s10) ++
-  ParityCodec5New.encodeAt (pktMap dB) ++
-  ParityCodec5New.encodeAt (pktMap dA)
+  decompressBlock17OptOn (block17Map carriers dA dB s10)
 
 theorem compressEncodedBlock17_counts (carriers : List Nat) (dA dB : Nat) (s10 : List Wire) :
-    toffoliCount (compressEncodedBlock17 carriers dA dB s10) = 212 ∧
-    measurementCount (compressEncodedBlock17 carriers dA dB s10) = 94 ∧
-    Challenge.gateSlots (compressEncodedBlock17 carriers dA dB s10) = 1159 := by
-  unfold compressEncodedBlock17
-  simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append,
-    (ParityCodec5New.countsAt _).2.2.1, (ParityCodec5New.countsAt _).2.2.2,
-    (ParityCodec5New.slotsAt _).2,
-    (compressBlock17On_counts _).1, (compressBlock17On_counts _).2.1, (compressBlock17On_counts _).2.2]
-  decide
+    toffoliCount (compressEncodedBlock17 carriers dA dB s10) = 193 ∧
+    measurementCount (compressEncodedBlock17 carriers dA dB s10) = 92 ∧
+    Challenge.gateSlots (compressEncodedBlock17 carriers dA dB s10) = 903 :=
+  compressBlock17OptOn_counts _
 
 theorem decompressEncodedBlock17_counts (carriers : List Nat) (dA dB : Nat) (s10 : List Wire) :
-    toffoliCount (decompressEncodedBlock17 carriers dA dB s10) = 213 ∧
-    measurementCount (decompressEncodedBlock17 carriers dA dB s10) = 93 ∧
-    Challenge.gateSlots (decompressEncodedBlock17 carriers dA dB s10) = 1158 := by
-  unfold decompressEncodedBlock17
-  simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append,
-    (ParityCodec5New.countsAt _).1, (ParityCodec5New.countsAt _).2.1,
-    (ParityCodec5New.slotsAt _).1,
-    (decompressBlock17On_counts _).1, (decompressBlock17On_counts _).2.1, (decompressBlock17On_counts _).2.2]
-  decide
-
-private theorem donorA_mem_block17Map (carriers : List Nat) (dA dB : Nat) (s10 : List Wire) (i : Fin 10) :
-    pktMap dA i ∈ (Finset.range 150).image (block17Map carriers dA dB s10) := by
-  rcases i with ⟨v, hv⟩
-  interval_cases v
-  · exact Finset.mem_image.mpr ⟨121, by decide, by simp [block17Map]⟩
-  · exact Finset.mem_image.mpr ⟨122, by decide, by simp [block17Map]⟩
-  · exact Finset.mem_image.mpr ⟨124, by decide, by simp [block17Map]⟩
-  · exact Finset.mem_image.mpr ⟨125, by decide, by simp [block17Map]⟩
-  · exact Finset.mem_image.mpr ⟨120, by decide, by simp [block17Map]⟩
-  · exact Finset.mem_image.mpr ⟨135, by decide, by simp [block17Map]⟩
-  · exact Finset.mem_image.mpr ⟨127, by decide, by simp [block17Map]⟩
-  · exact Finset.mem_image.mpr ⟨128, by decide, by simp [block17Map]⟩
-  · exact Finset.mem_image.mpr ⟨123, by decide, by simp [block17Map]⟩
-  · exact Finset.mem_image.mpr ⟨136, by decide, by simp [block17Map]⟩
-
-private theorem donorB_mem_block17Map (carriers : List Nat) (dA dB : Nat) (s10 : List Wire) (i : Fin 10) :
-    pktMap dB i ∈ (Finset.range 150).image (block17Map carriers dA dB s10) := by
-  rcases i with ⟨v, hv⟩
-  interval_cases v
-  · exact Finset.mem_image.mpr ⟨132, by decide, by simp [block17Map]⟩
-  · exact Finset.mem_image.mpr ⟨139, by decide, by simp [block17Map]⟩
-  · exact Finset.mem_image.mpr ⟨130, by decide, by simp [block17Map]⟩
-  · exact Finset.mem_image.mpr ⟨131, by decide, by simp [block17Map]⟩
-  · exact Finset.mem_image.mpr ⟨126, by decide, by simp [block17Map]⟩
-  · exact Finset.mem_image.mpr ⟨137, by decide, by simp [block17Map]⟩
-  · exact Finset.mem_image.mpr ⟨133, by decide, by simp [block17Map]⟩
-  · exact Finset.mem_image.mpr ⟨134, by decide, by simp [block17Map]⟩
-  · exact Finset.mem_image.mpr ⟨129, by decide, by simp [block17Map]⟩
-  · exact Finset.mem_image.mpr ⟨138, by decide, by simp [block17Map]⟩
+    toffoliCount (decompressEncodedBlock17 carriers dA dB s10) = 194 ∧
+    measurementCount (decompressEncodedBlock17 carriers dA dB s10) = 91 ∧
+    Challenge.gateSlots (decompressEncodedBlock17 carriers dA dB s10) = 902 :=
+  decompressBlock17OptOn_counts _
 
 theorem compressEncodedBlock17_wires (carriers : List Nat) (dA dB : Nat) (s10 : List Wire) :
     wires (compressEncodedBlock17 carriers dA dB s10) ⊆
-      (Finset.range 150).image (block17Map carriers dA dB s10) := by
-  intro q hq
-  unfold compressEncodedBlock17 at hq
-  simp only [wires_append, Finset.mem_union] at hq
-  rcases hq with (hA | hB) | hC
-  · rcases Finset.mem_image.mp ((ParityCodec5New.supportAt _).2 hA) with ⟨i, _, rfl⟩
-    exact donorA_mem_block17Map carriers dA dB s10 i
-  · rcases Finset.mem_image.mp ((ParityCodec5New.supportAt _).2 hB) with ⟨i, _, rfl⟩
-    exact donorB_mem_block17Map carriers dA dB s10 i
-  · exact compressBlock17On_wires _ hC
+      (Finset.range 150).image (block17Map carriers dA dB s10) :=
+  compressBlock17OptOn_wires _
 
 theorem decompressEncodedBlock17_wires (carriers : List Nat) (dA dB : Nat) (s10 : List Wire) :
     wires (decompressEncodedBlock17 carriers dA dB s10) ⊆
-      (Finset.range 150).image (block17Map carriers dA dB s10) := by
-  intro q hq
-  unfold decompressEncodedBlock17 at hq
-  simp only [wires_append, Finset.mem_union] at hq
-  rcases hq with (hC | hB) | hA
-  · exact decompressBlock17On_wires _ hC
-  · rcases Finset.mem_image.mp ((ParityCodec5New.supportAt _).1 hB) with ⟨i, _, rfl⟩
-    exact donorB_mem_block17Map carriers dA dB s10 i
-  · rcases Finset.mem_image.mp ((ParityCodec5New.supportAt _).1 hA) with ⟨i, _, rfl⟩
-    exact donorA_mem_block17Map carriers dA dB s10 i
-
-private theorem encodeAt_physical (f : Fin 10 → Wire) (hf : Function.Injective f) :
-    GatePhysical (ParityCodec5New.encodeAt f) ∧ GatePhysical (ParityCodec5New.decodeAt f) := by
-  have hren : ∀ (P : Program), GatePhysical P → wires P ⊆ Finset.range 10 →
-      GatePhysical (renameProgram (MeasuredCodec5.label f) P) := by
-    intro P hP hsup
-    have hinj := FirstNonzeroCodec.label_inj' f hf
-    unfold GatePhysical at hP ⊢
-    intro i hi
-    unfold renameProgram at hi
-    rcases List.mem_map.mp hi with ⟨g, hg, rfl⟩
-    have hv := hP g hg
-    have hw : ∀ w ∈ g.wires, w ∈ Finset.range 10 := fun w hm => hsup (by
-      clear hP hsup hinj hv hi
-      induction P with
-      | nil => cases hg
-      | cons a rest ih =>
-        unfold wires; rw [Finset.mem_union]
-        rcases List.mem_cons.mp hg with rfl | hrest
-        · exact Or.inl hm
-        · exact Or.inr (ih hrest))
-    cases g with
-    | X _ => trivial
-    | CX c t =>
-      exact fun h => hv (hinj c (hw c (by simp [Instr.wires])) t (hw t (by simp [Instr.wires])) h)
-    | CCX a b t =>
-      exact ⟨fun h => hv.1 (hinj a (hw a (by simp [Instr.wires])) t (hw t (by simp [Instr.wires])) h),
-             fun h => hv.2 (hinj b (hw b (by simp [Instr.wires])) t (hw t (by simp [Instr.wires])) h)⟩
-    | measureX _ _ _ => trivial
-  exact ⟨by unfold ParityCodec5New.encodeAt; exact hren _ ParityCodec5New.physical.1 ParityCodec5New.support.1,
-         by unfold ParityCodec5New.decodeAt; exact hren _ ParityCodec5New.physical.2 ParityCodec5New.support.2⟩
+      (Finset.range 150).image (block17Map carriers dA dB s10) :=
+  decompressBlock17OptOn_wires _
 
 theorem compressEncodedBlock17_physical (carriers : List Nat) (dA dB : Nat) (s10 : List Wire)
-    (hdA : dA < 102) (hdB : dB < 102)
+    (_hdA : dA < 102) (_hdB : dB < 102)
     (hInj : ∀ a ∈ Finset.range 150, ∀ b ∈ Finset.range 150,
       block17Map carriers dA dB s10 a = block17Map carriers dA dB s10 b → a = b) :
     GatePhysical (compressEncodedBlock17 carriers dA dB s10) ∧
-    GatePhysical (decompressEncodedBlock17 carriers dA dB s10) := by
-  have hpA := encodeAt_physical (pktMap dA) (pktMap_inj dA hdA)
-  have hpB := encodeAt_physical (pktMap dB) (pktMap_inj dB hdB)
-  have hgp_app : ∀ A B, GatePhysical A → GatePhysical B → GatePhysical (A ++ B) := by
-    intro A B hA hB
-    unfold GatePhysical at hA hB ⊢
-    intro i hi
-    rcases List.mem_append.mp hi with h1 | h2
-    · exact hA i h1
-    · exact hB i h2
-  exact ⟨hgp_app _ _ (hgp_app _ _ hpA.2 hpB.2) (compressBlock17On_physical hInj),
-         hgp_app _ _ (hgp_app _ _ (decompressBlock17On_physical hInj) hpB.1) hpA.1⟩
+    GatePhysical (decompressEncodedBlock17 carriers dA dB s10) :=
+  ⟨compressBlock17OptOn_physical hInj, decompressBlock17OptOn_physical hInj⟩
 
 private theorem parity_append (xs ys : List Bool) :
     TraceParity5.parity (xs ++ ys) = (TraceParity5.parity xs ^^ TraceParity5.parity ys) := by
@@ -107949,15 +107568,39 @@ private theorem xor16_rearrange (a6 a7 a8 a0 a1 a2 a3 a4 b6 b7 b8 b0 b1 b2 b3 b4
      (b6 ^^ b7 ^^ b8 ^^ b0 ^^ b1 ^^ b2 ^^ b3 ^^ b4)) =
     ((a4 ^^ a0 ^^ a1) ^^ (a8 ^^ a2 ^^ a3) ^^ (b4 ^^ a6 ^^ a7) ^^
      (b8 ^^ b2 ^^ b3) ^^ (b0 ^^ b6 ^^ b7) ^^ b1) := by
-  cases a6 <;> cases a7 <;> cases a8 <;> cases a0 <;> cases a1 <;> cases a2 <;> cases a3 <;> cases a4 <;>
-  cases b6 <;> cases b7 <;> cases b8 <;> cases b0 <;> cases b1 <;> cases b2 <;> cases b3 <;> cases b4 <;>
-  rfl
+  have h1 : (a6 ^^ a7 ^^ a8 ^^ a0 ^^ a1 ^^ a2 ^^ a3 ^^ a4) =
+      ((a6 ^^ a7) ^^ (a8 ^^ a2 ^^ a3) ^^ (a4 ^^ a0 ^^ a1)) := by
+    have hL : (a6 ^^ a7 ^^ a8 ^^ a0 ^^ a1 ^^ a2 ^^ a3 ^^ a4) =
+        ((a6 ^^ a7) ^^ a8 ^^ (a0 ^^ a1) ^^ (a2 ^^ a3) ^^ a4) := by simp only [Bool.xor_assoc]
+    have hR : ((a6 ^^ a7) ^^ (a8 ^^ a2 ^^ a3) ^^ (a4 ^^ a0 ^^ a1)) =
+        ((a6 ^^ a7) ^^ (a8 ^^ (a2 ^^ a3)) ^^ (a4 ^^ (a0 ^^ a1))) := by simp only [Bool.xor_assoc]
+    rw [hL, hR]
+    generalize (a6 ^^ a7) = u1; generalize (a0 ^^ a1) = u2; generalize (a2 ^^ a3) = u3
+    cases u1 <;> cases a8 <;> cases u2 <;> cases u3 <;> cases a4 <;> rfl
+  have h2 : (b6 ^^ b7 ^^ b8 ^^ b0 ^^ b1 ^^ b2 ^^ b3 ^^ b4) =
+      (b4 ^^ (b8 ^^ b2 ^^ b3) ^^ (b0 ^^ b6 ^^ b7) ^^ b1) := by
+    have hL : (b6 ^^ b7 ^^ b8 ^^ b0 ^^ b1 ^^ b2 ^^ b3 ^^ b4) =
+        ((b6 ^^ b7) ^^ b8 ^^ b0 ^^ b1 ^^ (b2 ^^ b3) ^^ b4) := by simp only [Bool.xor_assoc]
+    have hR : (b4 ^^ (b8 ^^ b2 ^^ b3) ^^ (b0 ^^ b6 ^^ b7) ^^ b1) =
+        (b4 ^^ (b8 ^^ (b2 ^^ b3)) ^^ (b0 ^^ (b6 ^^ b7)) ^^ b1) := by simp only [Bool.xor_assoc]
+    rw [hL, hR]
+    generalize (b6 ^^ b7) = v1; generalize (b2 ^^ b3) = v2
+    cases v1 <;> cases b8 <;> cases b0 <;> cases b1 <;> cases v2 <;> cases b4 <;> rfl
+  rw [h1, h2]
+  have h3 : (b4 ^^ a6 ^^ a7) = (b4 ^^ (a6 ^^ a7)) := by simp only [Bool.xor_assoc]
+  rw [h3]
+  generalize (a6 ^^ a7) = x0; generalize (a8 ^^ a2 ^^ a3) = x1; generalize (a4 ^^ a0 ^^ a1) = x2
+  generalize (b8 ^^ b2 ^^ b3) = y1; generalize (b0 ^^ b6 ^^ b7) = y2
+  cases x0 <;> cases x1 <;> cases x2 <;> cases b4 <;> cases y1 <;> cases y2 <;> cases b1 <;> rfl
 
 private theorem xor5_pairs_eq (g0 g1 g2 g3 g4 y0 y1 y2 y3 y4 : Bool) :
     ((g0 ^^ y0) ^^ (g1 ^^ y1) ^^ (g2 ^^ y2) ^^ (g3 ^^ y3) ^^ (g4 ^^ y4)) =
     ((g0 ^^ g1 ^^ g2 ^^ g3 ^^ g4) ^^ (y0 ^^ y1 ^^ y2 ^^ y3 ^^ y4)) := by
-  cases g0 <;> cases g1 <;> cases g2 <;> cases g3 <;> cases g4 <;>
-  cases y0 <;> cases y1 <;> cases y2 <;> cases y3 <;> cases y4 <;> rfl
+  have hsw : ∀ a b c d : Bool, ((a ^^ b) ^^ (c ^^ d)) = ((a ^^ c) ^^ (b ^^ d)) := by
+    intro a b c d; cases a <;> cases b <;> cases c <;> cases d <;> rfl
+  rw [hsw g0 y0 g1 y1, hsw (g0 ^^ g1) (y0 ^^ y1) g2 y2,
+      hsw (g0 ^^ g1 ^^ g2) (y0 ^^ y1 ^^ y2) g3 y3,
+      hsw (g0 ^^ g1 ^^ g2 ^^ g3) (y0 ^^ y1 ^^ y2 ^^ y3) g4 y4]
 
 private theorem xor15_groupOut_eq (p0 p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14
     x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12 x13 x14 : Bool) :
@@ -107990,7 +107633,7 @@ private theorem list_len15 (l : List Nat) (h : l.length = 15) :
     interval_cases i <;> simp [List.getD, List.getElem?_eq_getElem (by omega : _ < l.length)]
 
 theorem compressEncodedBlock17_spec (carriers : List Nat) (dA dB : Nat) (s10 : List Wire)
-    (hlen : carriers.length = 15) (hdA : dA < 102) (hdB : dB < 102)
+    (hlen : carriers.length = 15) (_hdA : dA < 102) (_hdB : dB < 102)
     (hInj : ∀ a ∈ Finset.range 150, ∀ b ∈ Finset.range 150,
       block17Map carriers dA dB s10 a = block17Map carriers dA dB s10 b → a = b)
     (s : State) (m : List Bool)
@@ -108007,130 +107650,35 @@ theorem compressEncodedBlock17_spec (carriers : List Nat) (dA dB : Nat) (s10 : L
       TraceParity5.parity ((block17PayWires carriers dA dB).map s.basis) ∧
     (∀ m2, run (decompressEncodedBlock17 carriers dA dB s10) m2 out = s) := by
   let M := block17Map carriers dA dB s10
-  have hM_ne : ∀ (a b : Nat), a < 150 → b < 150 → a ≠ b → M a ≠ M b :=
-    fun a b ha hb hne heq => hne (hInj a (Finset.mem_range.mpr ha) b (Finset.mem_range.mpr hb) heq)
-  have hdA_idx : ∀ i : Fin 10, ∃ (a : Nat), a < 150 ∧ (120 ≤ a ∧ a < 140) ∧ M a = pktMap dA i := by
-    intro ⟨v, hv⟩; interval_cases v
-    · exact ⟨121, by decide, by decide, by simp [M, block17Map]⟩
-    · exact ⟨122, by decide, by decide, by simp [M, block17Map]⟩
-    · exact ⟨124, by decide, by decide, by simp [M, block17Map]⟩
-    · exact ⟨125, by decide, by decide, by simp [M, block17Map]⟩
-    · exact ⟨120, by decide, by decide, by simp [M, block17Map]⟩
-    · exact ⟨135, by decide, by decide, by simp [M, block17Map]⟩
-    · exact ⟨127, by decide, by decide, by simp [M, block17Map]⟩
-    · exact ⟨128, by decide, by decide, by simp [M, block17Map]⟩
-    · exact ⟨123, by decide, by decide, by simp [M, block17Map]⟩
-    · exact ⟨136, by decide, by decide, by simp [M, block17Map]⟩
-  have hdB_idx : ∀ i : Fin 10, ∃ (a : Nat), a < 150 ∧ (120 ≤ a ∧ a < 140) ∧ M a = pktMap dB i := by
-    intro ⟨v, hv⟩; interval_cases v
-    · exact ⟨132, by decide, by decide, by simp [M, block17Map]⟩
-    · exact ⟨139, by decide, by decide, by simp [M, block17Map]⟩
-    · exact ⟨130, by decide, by decide, by simp [M, block17Map]⟩
-    · exact ⟨131, by decide, by decide, by simp [M, block17Map]⟩
-    · exact ⟨126, by decide, by decide, by simp [M, block17Map]⟩
-    · exact ⟨137, by decide, by decide, by simp [M, block17Map]⟩
-    · exact ⟨133, by decide, by decide, by simp [M, block17Map]⟩
-    · exact ⟨134, by decide, by decide, by simp [M, block17Map]⟩
-    · exact ⟨129, by decide, by decide, by simp [M, block17Map]⟩
-    · exact ⟨138, by decide, by decide, by simp [M, block17Map]⟩
-  have hAB_disj : ∀ i : Fin 10, pktMap dB i ∉ Finset.univ.image (pktMap dA) := by
-    intro i hm; rcases Finset.mem_image.mp hm with ⟨j, _, heq⟩
-    have hA_cases : ∀ k : Fin 10, ∃ a ∈ ([120,121,122,123,124,125,127,128,135,136] : List Nat), M a = pktMap dA k := by
-      intro ⟨v, hv⟩; interval_cases v
-      · exact ⟨121, by decide, by simp [M, block17Map]⟩
-      · exact ⟨122, by decide, by simp [M, block17Map]⟩
-      · exact ⟨124, by decide, by simp [M, block17Map]⟩
-      · exact ⟨125, by decide, by simp [M, block17Map]⟩
-      · exact ⟨120, by decide, by simp [M, block17Map]⟩
-      · exact ⟨135, by decide, by simp [M, block17Map]⟩
-      · exact ⟨127, by decide, by simp [M, block17Map]⟩
-      · exact ⟨128, by decide, by simp [M, block17Map]⟩
-      · exact ⟨123, by decide, by simp [M, block17Map]⟩
-      · exact ⟨136, by decide, by simp [M, block17Map]⟩
-    have hB_cases : ∀ k : Fin 10, ∃ b ∈ ([126,129,130,131,132,133,134,137,138,139] : List Nat), M b = pktMap dB k := by
-      intro ⟨v, hv⟩; interval_cases v
-      · exact ⟨132, by decide, by simp [M, block17Map]⟩
-      · exact ⟨139, by decide, by simp [M, block17Map]⟩
-      · exact ⟨130, by decide, by simp [M, block17Map]⟩
-      · exact ⟨131, by decide, by simp [M, block17Map]⟩
-      · exact ⟨126, by decide, by simp [M, block17Map]⟩
-      · exact ⟨137, by decide, by simp [M, block17Map]⟩
-      · exact ⟨133, by decide, by simp [M, block17Map]⟩
-      · exact ⟨134, by decide, by simp [M, block17Map]⟩
-      · exact ⟨129, by decide, by simp [M, block17Map]⟩
-      · exact ⟨138, by decide, by simp [M, block17Map]⟩
-    obtain ⟨a, ha, hMa⟩ := hA_cases j
-    obtain ⟨b, hb, hMb⟩ := hB_cases i
-    have hab : a = b := hInj a (Finset.mem_range.mpr (by simp at ha; omega)) b (Finset.mem_range.mpr (by simp at hb; omega))
-      (hMa.trans (heq.trans hMb.symm))
-    subst hab; simp at ha hb; omega
-  have hOut_A : ∀ (w : Nat), w < 150 → (w < 120 ∨ 140 ≤ w) → M w ∉ Finset.univ.image (pktMap dA) := by
-    intro w hw hrg hm; rcases Finset.mem_image.mp hm with ⟨i, _, heq⟩
-    obtain ⟨a, ha, harg, hMa⟩ := hdA_idx i
-    have hwa : w = a := hInj w (Finset.mem_range.mpr hw) a (Finset.mem_range.mpr ha) (heq.symm.trans hMa.symm)
-    omega
-  have hOut_B : ∀ (w : Nat), w < 150 → (w < 120 ∨ 140 ≤ w) → M w ∉ Finset.univ.image (pktMap dB) := by
-    intro w hw hrg hm; rcases Finset.mem_image.mp hm with ⟨i, _, heq⟩
-    obtain ⟨a, ha, harg, hMa⟩ := hdB_idx i
-    have hwa : w = a := hInj w (Finset.mem_range.mpr hw) a (Finset.mem_range.mpr ha) (heq.symm.trans hMa.symm)
-    omega
-  -- Split execution of `compressEncodedBlock17`:
-  let mA := (m.take (measurementCount (ParityCodec5New.decodeAt (pktMap dA) ++ ParityCodec5New.decodeAt (pktMap dB)))).take
-    (measurementCount (ParityCodec5New.decodeAt (pktMap dA)))
-  let mB := (m.take (measurementCount (ParityCodec5New.decodeAt (pktMap dA) ++ ParityCodec5New.decodeAt (pktMap dB)))).drop
-    (measurementCount (ParityCodec5New.decodeAt (pktMap dA)))
-  let mC := m.drop (measurementCount (ParityCodec5New.decodeAt (pktMap dA) ++ ParityCodec5New.decodeAt (pktMap dB)))
-  set s1 := run (ParityCodec5New.decodeAt (pktMap dA)) mA s
-  set s2 := run (ParityCodec5New.decodeAt (pktMap dB)) mB s1
-  set s3 := run (compressBlock17On M) mC s2
-  have hs3_eq : run (compressEncodedBlock17 carriers dA dB s10) m s = s3 := by
-    unfold compressEncodedBlock17
-    rw [run_append (ParityCodec5New.decodeAt (pktMap dA) ++ ParityCodec5New.decodeAt (pktMap dB)),
-        run_append (ParityCodec5New.decodeAt (pktMap dA))]
-  have hDecA := parityCodec5New_decodeAt_spec (pktMap dA) (pktMap_inj dA hdA) s mA hDA
-  have hDB_s1 : EncodedLegalAt (pktMap dB) s1.basis := by
-    have heq : ∀ i : Fin 10, s1.basis (pktMap dB i) = s.basis (pktMap dB i) :=
-      fun i => hDecA.2.2.1 _ (hAB_disj i)
-    refine ⟨⟨?_, ?_, ?_⟩, (heq ⟨5, by decide⟩).trans hDB.2.1, (heq ⟨9, by decide⟩).trans hDB.2.2⟩
-    · unfold mc5Forb1; simp only [Nat.zero_add, heq]; exact hDB.1.1
-    · unfold mc5Forb2; simp only [Nat.zero_add, heq]; exact hDB.1.2.1
-    · unfold mc5Forb3; simp only [Nat.zero_add, heq]; exact hDB.1.2.2
-  have hDecB := parityCodec5New_decodeAt_spec (pktMap dB) (pktMap_inj dB hdB) s1 mB hDB_s1
-  have hBA_disj : ∀ i : Fin 10, pktMap dA i ∉ Finset.univ.image (pktMap dB) := by
-    intro i hm; rcases Finset.mem_image.mp hm with ⟨j, _, heq⟩
-    exact hAB_disj j (Finset.mem_image.mpr ⟨i, Finset.mem_univ _, heq.symm⟩)
-  have hs2_A : ∀ i : Fin 10, s2.basis (pktMap dA i) = s1.basis (pktMap dA i) :=
-    fun i => hDecB.2.2.1 _ (hBA_disj i)
-  have hs2_keep : ∀ (w : Nat), w < 150 → (w < 120 ∨ 140 ≤ w) → s2.basis (M w) = s.basis (M w) := fun w hw hrg =>
-    (hDecB.2.2.1 (M w) (hOut_B w hw hrg)).trans (hDecA.2.2.1 (M w) (hOut_A w hw hrg))
-  -- Establish `Block17Legal (pullState M s2).basis`:
-  have hBlockLeg : Block17Legal (pullState M s2).basis := by
-    have hLegA : ∀ (t : Nat) (ht : t < 5), (s2.basis (pktMap dA ⟨2 * t, by omega⟩) && s2.basis (pktMap dA ⟨2 * t + 1, by omega⟩)) = false := by
-      intro t ht; rw [hs2_A, hs2_A]
-      have hl := hDecA.2.1 t ht; unfold MeasuredCodec5.pair at hl
-      rw [pair_lt3_iff] at hl
-      simpa only [MeasuredCodec5.label, show 2 * t < 10 by omega, show 2 * t + 1 < 10 by omega, ↓reduceDIte] using hl
-    have hLegB : ∀ (t : Nat) (ht : t < 5), (s2.basis (pktMap dB ⟨2 * t, by omega⟩) && s2.basis (pktMap dB ⟨2 * t + 1, by omega⟩)) = false := by
-      intro t ht
-      have hl := hDecB.2.1 t ht; unfold MeasuredCodec5.pair at hl
-      rw [pair_lt3_iff] at hl
-      simpa only [MeasuredCodec5.label, show 2 * t < 10 by omega, show 2 * t + 1 < 10 by omega, ↓reduceDIte] using hl
-    have hPkt : ∀ (idx : Nat), idx < 15 → mc5Legal (pullState M s2).basis (8 * idx) := by
-      intro idx hidx
+  have hM_sim :
+      M 120 = pktMap dA ⟨4, by decide⟩ ∧ M 121 = pktMap dA ⟨0, by decide⟩ ∧
+      M 122 = pktMap dA ⟨1, by decide⟩ ∧ M 123 = pktMap dA ⟨8, by decide⟩ ∧
+      M 124 = pktMap dA ⟨2, by decide⟩ ∧ M 125 = pktMap dA ⟨3, by decide⟩ ∧
+      M 126 = pktMap dB ⟨4, by decide⟩ ∧ M 127 = pktMap dA ⟨6, by decide⟩ ∧
+      M 128 = pktMap dA ⟨7, by decide⟩ ∧ M 129 = pktMap dB ⟨8, by decide⟩ ∧
+      M 130 = pktMap dB ⟨2, by decide⟩ ∧ M 131 = pktMap dB ⟨3, by decide⟩ ∧
+      M 132 = pktMap dB ⟨0, by decide⟩ ∧ M 133 = pktMap dB ⟨6, by decide⟩ ∧
+      M 134 = pktMap dB ⟨7, by decide⟩ ∧ M 135 = pktMap dA ⟨5, by decide⟩ ∧
+      M 136 = pktMap dA ⟨9, by decide⟩ ∧ M 137 = pktMap dB ⟨5, by decide⟩ ∧
+      M 138 = pktMap dB ⟨9, by decide⟩ ∧ M 139 = pktMap dB ⟨1, by decide⟩ := by
+    simp [M, block17Map]
+  have hBlockLeg : Block17OptLegal (pullState M s).basis := by
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · intro (idx : Nat) hidx
+      dsimp only [Wire] at hidx
       have hmem : carriers.getD idx 0 ∈ carriers := by
         have hlt : idx < carriers.length := by omega
         rw [List.getD_eq_getElem _ _ hlt]; exact List.getElem_mem hlt
       have hp := (hPart _ hmem).1
-      have hbit : ∀ (j : Nat), j < 8 → (pullState M s2).basis (8 * idx + j) =
+      have hbit : ∀ (j : Nat), j < 8 → (pullState M s).basis (8 * idx + j) =
           s.basis (pktMap (carriers.getD idx 0) (mc5Port ⟨j % 8, Nat.mod_lt j (by decide)⟩)) := by
-        intro j hj
-        change s2.basis (M (8 * idx + j)) = _
-        rw [hs2_keep (8 * idx + j) (by omega) (Or.inl (by omega))]
+        intro (j : Nat) hj
+        change s.basis (M (8 * idx + j)) = _
         have hlt120 : 8 * idx + j < 120 := by omega
         have hdiv : (8 * idx + j) / 8 = idx := by omega
         have hmod : (8 * idx + j) % 8 = j % 8 := by omega
         simp only [M, block17Map, hlt120, ↓reduceDIte, hdiv, hmod]
-      have hbit0 : (pullState M s2).basis (8 * idx) =
+      have hbit0 : (pullState M s).basis (8 * idx) =
           s.basis (pktMap (carriers.getD idx 0) (mc5Port ⟨0 % 8, Nat.mod_lt 0 (by decide)⟩)) := by
         simpa only [Nat.add_zero] using hbit 0 (by decide)
       refine ⟨?_, ?_, ?_⟩
@@ -108143,214 +107691,154 @@ theorem compressEncodedBlock17_spec (carriers : List Nat) (dA dB : Nat) (s10 : L
       · unfold mc5Forb3 at hp ⊢
         simp only [hbit 7 (by decide), hbit 6 (by decide), hbit 5 (by decide), hbit 4 (by decide), hbit 3 (by decide), hbit 2 (by decide), hbit 1 (by decide), hbit0]
         simpa only [Nat.zero_add] using hp.2.2
-    have hAnc : ∀ (w : Nat), 140 ≤ w → w < 150 → (pullState M s2).basis w = false := by
-      intro w hw1 hw2
-      change s2.basis (M w) = false
-      rw [hs2_keep w hw2 (Or.inr hw1)]
-      have hlt : ¬(w < 120) := by omega
-      have hne : w ≠ 120 ∧ w ≠ 121 ∧ w ≠ 122 ∧ w ≠ 123 ∧ w ≠ 124 ∧ w ≠ 125 ∧ w ≠ 126 ∧ w ≠ 127 ∧
-          w ≠ 128 ∧ w ≠ 129 ∧ w ≠ 130 ∧ w ≠ 131 ∧ w ≠ 132 ∧ w ≠ 133 ∧ w ≠ 134 ∧ w ≠ 135 ∧
-          w ≠ 136 ∧ w ≠ 137 ∧ w ≠ 138 ∧ w ≠ 139 := by omega
-      simp only [M, block17Map, hlt, hne, hw2, ↓reduceDIte, ↓reduceIte]
+    · refine ⟨?_, by simpa [pullState, dAMap, hM_sim] using hDA.2.1, by simpa [pullState, dAMap, hM_sim] using hDA.2.2⟩
+      have hbitA : ∀ (j : Nat), j < 8 →
+          (match j % 8 with
+           | 0 => (pullState M s).basis (dAMap 6) | 1 => (pullState M s).basis (dAMap 7)
+           | 2 => (pullState M s).basis (dAMap 8) | 3 => (pullState M s).basis (dAMap 0)
+           | 4 => (pullState M s).basis (dAMap 1) | 5 => (pullState M s).basis (dAMap 2)
+           | 6 => (pullState M s).basis (dAMap 3) | _ => (pullState M s).basis (dAMap 4)) =
+          s.basis (pktMap dA (mc5Port ⟨j % 8, Nat.mod_lt j (by decide)⟩)) := by
+        intro j hj; interval_cases j <;> simp [pullState, dAMap, hM_sim, mc5Port]
+      refine ⟨?_, ?_, ?_⟩
+      · unfold mc5Forb1; simp only [Nat.zero_add,
+          hbitA 7 (by decide), hbitA 6 (by decide), hbitA 5 (by decide), hbitA 4 (by decide), hbitA 3 (by decide)]
+        exact hDA.1.1
+      · unfold mc5Forb2; simp only [Nat.zero_add,
+          hbitA 7 (by decide), hbitA 6 (by decide), hbitA 3 (by decide), hbitA 2 (by decide), hbitA 1 (by decide), hbitA 0 (by decide)]
+        exact hDA.1.2.1
+      · unfold mc5Forb3; simp only [Nat.zero_add,
+          hbitA 7 (by decide), hbitA 6 (by decide), hbitA 5 (by decide), hbitA 4 (by decide),
+          hbitA 3 (by decide), hbitA 2 (by decide), hbitA 1 (by decide), hbitA 0 (by decide)]
+        exact hDA.1.2.2
+    · refine ⟨?_, by simpa [pullState, dBMap, hM_sim] using hDB.2.1, by simpa [pullState, dBMap, hM_sim] using hDB.2.2⟩
+      have hbitB : ∀ (j : Nat), j < 8 →
+          (match j % 8 with
+           | 0 => (pullState M s).basis (dBMap 6) | 1 => (pullState M s).basis (dBMap 7)
+           | 2 => (pullState M s).basis (dBMap 8) | 3 => (pullState M s).basis (dBMap 0)
+           | 4 => (pullState M s).basis (dBMap 1) | 5 => (pullState M s).basis (dBMap 2)
+           | 6 => (pullState M s).basis (dBMap 3) | _ => (pullState M s).basis (dBMap 4)) =
+          s.basis (pktMap dB (mc5Port ⟨j % 8, Nat.mod_lt j (by decide)⟩)) := by
+        intro j hj; interval_cases j <;> simp [pullState, dBMap, hM_sim, mc5Port]
+      refine ⟨?_, ?_, ?_⟩
+      · unfold mc5Forb1; simp only [Nat.zero_add,
+          hbitB 7 (by decide), hbitB 6 (by decide), hbitB 5 (by decide), hbitB 4 (by decide), hbitB 3 (by decide)]
+        exact hDB.1.1
+      · unfold mc5Forb2; simp only [Nat.zero_add,
+          hbitB 7 (by decide), hbitB 6 (by decide), hbitB 3 (by decide), hbitB 2 (by decide), hbitB 1 (by decide), hbitB 0 (by decide)]
+        exact hDB.1.2.1
+      · unfold mc5Forb3; simp only [Nat.zero_add,
+          hbitB 7 (by decide), hbitB 6 (by decide), hbitB 5 (by decide), hbitB 4 (by decide),
+          hbitB 3 (by decide), hbitB 2 (by decide), hbitB 1 (by decide), hbitB 0 (by decide)]
+        exact hDB.1.2.2
+    · intro w hw1 hw2
+      change s.basis (M w) = false
+      have hne : ∀ k < 140, w ≠ k := fun k hk => by omega
+      have hlt120 : ¬(w < 120) := by omega
+      simp only [M, block17Map, hlt120, ↓reduceDIte, hw2, ↓reduceIte,
+        hne 120 (by decide), hne 121 (by decide), hne 122 (by decide), hne 123 (by decide),
+        hne 124 (by decide), hne 125 (by decide), hne 126 (by decide), hne 127 (by decide),
+        hne 128 (by decide), hne 129 (by decide), hne 130 (by decide), hne 131 (by decide),
+        hne 132 (by decide), hne 133 (by decide), hne 134 (by decide), hne 135 (by decide),
+        hne 136 (by decide), hne 137 (by decide), hne 138 (by decide), hne 139 (by decide)]
       exact hS10 (w - 140) (by omega)
-    intro g hg
-    interval_cases g
-    · refine ⟨hPkt 0 (by decide), hPkt 1 (by decide), hPkt 2 (by decide), ?_, ?_, hAnc⟩
-      · simpa [pullState, M, block17Map] using hLegA 2 (by decide)
-      · simpa [pullState, M, block17Map] using hLegA 0 (by decide)
-    · refine ⟨hPkt 3 (by decide), hPkt 4 (by decide), hPkt 5 (by decide), ?_, ?_, hAnc⟩
-      · simpa [pullState, M, block17Map] using hLegA 4 (by decide)
-      · simpa [pullState, M, block17Map] using hLegA 1 (by decide)
-    · refine ⟨hPkt 6 (by decide), hPkt 7 (by decide), hPkt 8 (by decide), ?_, ?_, hAnc⟩
-      · simpa [pullState, M, block17Map] using hLegB 2 (by decide)
-      · simpa [pullState, M, block17Map] using hLegA 3 (by decide)
-    · refine ⟨hPkt 9 (by decide), hPkt 10 (by decide), hPkt 11 (by decide), ?_, ?_, hAnc⟩
-      · simpa [pullState, M, block17Map] using hLegB 4 (by decide)
-      · simpa [pullState, M, block17Map] using hLegB 1 (by decide)
-    · refine ⟨hPkt 12 (by decide), hPkt 13 (by decide), hPkt 14 (by decide), ?_, ?_, hAnc⟩
-      · simpa [pullState, M, block17Map] using hLegB 0 (by decide)
-      · simpa [pullState, M, block17Map] using hLegB 3 (by decide)
-  have hSpecC := compressBlock17On_spec hInj s2 mC hBlockLeg
-  rw [hs3_eq]
-  refine ⟨hSpecC.1.trans (hDecB.1.trans hDecA.1), hSpecC.2.1, ?_, ?_, ?_⟩
-  · intro q hq
-    rw [← hs3_eq]
-    exact run_preserves_outside (compressEncodedBlock17 carriers dA dB s10) m s q
-      (fun hm => hq (compressEncodedBlock17_wires carriers dA dB s10 hm))
-  · -- Exact 136-bit payload XOR parity preservation!
-    have hbp_M : ∀ (st : State) (idx : Nat), idx < 15 →
-        TraceParity5.parity ((pktPayloadWires (carriers.getD idx 0)).map st.basis) =
-        byteParity (pullState M st).basis (8 * idx) := by
-      intro st idx hidx
-      rw [parity_pktPayloadWires]
-      apply byteParity_congr; intro j hj
-      change Nat at j; have hj' : j < 8 := hj
-      change st.basis (pktMap (carriers.getD idx 0) (mc5Port ⟨(0 + j) % 8, _⟩)) = st.basis (M (8 * idx + j))
-      have hlt : 8 * idx + j < 120 := by omega
-      have hdiv : (8 * idx + j) / 8 = idx := by omega
-      have hmod : (8 * idx + j) % 8 = (0 + j) % 8 := by omega
-      simp only [M, block17Map, hlt, ↓reduceDIte, hdiv, hmod]
-    have hP15_fold : ∀ (st : State),
-        TraceParity5.parity ((carriers.flatMap pktPayloadWires).map st.basis) =
-        (byteParity (pullState M st).basis 0 ^^ byteParity (pullState M st).basis 8 ^^
-         byteParity (pullState M st).basis 16 ^^ byteParity (pullState M st).basis 24 ^^
-         byteParity (pullState M st).basis 32 ^^ byteParity (pullState M st).basis 40 ^^
-         byteParity (pullState M st).basis 48 ^^ byteParity (pullState M st).basis 56 ^^
-         byteParity (pullState M st).basis 64 ^^ byteParity (pullState M st).basis 72 ^^
-         byteParity (pullState M st).basis 80 ^^ byteParity (pullState M st).basis 88 ^^
-         byteParity (pullState M st).basis 96 ^^ byteParity (pullState M st).basis 104 ^^
-         byteParity (pullState M st).basis 112) := by
-      intro st
-      conv_lhs => rw [list_len15 carriers hlen]
-      rw [parity_flatMap_eq]
-      simp only [List.foldr_cons, List.foldr_nil, Bool.xor_false,
-        hbp_M st 0 (by decide), hbp_M st 1 (by decide), hbp_M st 2 (by decide),
-        hbp_M st 3 (by decide), hbp_M st 4 (by decide), hbp_M st 5 (by decide),
-        hbp_M st 6 (by decide), hbp_M st 7 (by decide), hbp_M st 8 (by decide),
-        hbp_M st 9 (by decide), hbp_M st 10 (by decide), hbp_M st 11 (by decide),
-        hbp_M st 12 (by decide), hbp_M st 13 (by decide), hbp_M st 14 (by decide),
-        Bool.xor_assoc]
-    have hPay_sp : ∀ b : BasisState,
-        TraceParity5.parity ((block17PayWires carriers dA dB).map b) =
-        (TraceParity5.parity ((carriers.flatMap pktPayloadWires).map b) ^^
-         (TraceParity5.parity ((pktPayloadWires dA).map b) ^^ TraceParity5.parity ((pktPayloadWires dB).map b))) := by
-      intro b; unfold block17PayWires
-      simp only [List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil,
-        List.map_append]
-      rw [parity_append, parity_append]
-    rw [hPay_sp s3.basis, hPay_sp s.basis, hP15_fold s3, hP15_fold s]
-    have hM_sim :
-        M 120 = pktMap dA ⟨4, by decide⟩ ∧ M 121 = pktMap dA ⟨0, by decide⟩ ∧
-        M 122 = pktMap dA ⟨1, by decide⟩ ∧ M 123 = pktMap dA ⟨8, by decide⟩ ∧
-        M 124 = pktMap dA ⟨2, by decide⟩ ∧ M 125 = pktMap dA ⟨3, by decide⟩ ∧
-        M 126 = pktMap dB ⟨4, by decide⟩ ∧ M 127 = pktMap dA ⟨6, by decide⟩ ∧
-        M 128 = pktMap dA ⟨7, by decide⟩ ∧ M 129 = pktMap dB ⟨8, by decide⟩ ∧
-        M 130 = pktMap dB ⟨2, by decide⟩ ∧ M 131 = pktMap dB ⟨3, by decide⟩ ∧
-        M 132 = pktMap dB ⟨0, by decide⟩ ∧ M 133 = pktMap dB ⟨6, by decide⟩ ∧
-        M 134 = pktMap dB ⟨7, by decide⟩ ∧ M 135 = pktMap dA ⟨5, by decide⟩ ∧
-        M 136 = pktMap dA ⟨9, by decide⟩ ∧ M 137 = pktMap dB ⟨5, by decide⟩ ∧
-        M 138 = pktMap dB ⟨9, by decide⟩ ∧ M 139 = pktMap dB ⟨1, by decide⟩ := by
-      simp [M, block17Map]
-    have hOut_eq :
-        ((byteParity (pullState M s3).basis 0 ^^ byteParity (pullState M s3).basis 8 ^^
-          byteParity (pullState M s3).basis 16 ^^ byteParity (pullState M s3).basis 24 ^^
-          byteParity (pullState M s3).basis 32 ^^ byteParity (pullState M s3).basis 40 ^^
-          byteParity (pullState M s3).basis 48 ^^ byteParity (pullState M s3).basis 56 ^^
-          byteParity (pullState M s3).basis 64 ^^ byteParity (pullState M s3).basis 72 ^^
-          byteParity (pullState M s3).basis 80 ^^ byteParity (pullState M s3).basis 88 ^^
-          byteParity (pullState M s3).basis 96 ^^ byteParity (pullState M s3).basis 104 ^^
-          byteParity (pullState M s3).basis 112) ^^
-         (TraceParity5.parity ((pktPayloadWires dA).map s3.basis) ^^ TraceParity5.parity ((pktPayloadWires dB).map s3.basis))) =
-        block17OutParity (pullState M s3).basis := by
-      have hFree0 : s3.basis (pktMap dB ⟨1, by decide⟩) = false := by
-        simpa [M, block17Map] using hSpecC.2.1 139 (by decide) (by decide)
-      have hD_out : (TraceParity5.parity ((pktPayloadWires dA).map s3.basis) ^^
-          TraceParity5.parity ((pktPayloadWires dB).map s3.basis)) =
-          (((pullState M s3).basis 120 ^^ (pullState M s3).basis 121 ^^ (pullState M s3).basis 122) ^^
-           ((pullState M s3).basis 123 ^^ (pullState M s3).basis 124 ^^ (pullState M s3).basis 125) ^^
-           ((pullState M s3).basis 126 ^^ (pullState M s3).basis 127 ^^ (pullState M s3).basis 128) ^^
-           ((pullState M s3).basis 129 ^^ (pullState M s3).basis 130 ^^ (pullState M s3).basis 131) ^^
-           ((pullState M s3).basis 132 ^^ (pullState M s3).basis 133 ^^ (pullState M s3).basis 134)) := by
-        rw [parity_pktPayloadWires, parity_pktPayloadWires]
-        unfold byteParity
-        simp only [pullState, hM_sim, mc5Port, Nat.zero_add,
-          show (0 : Nat) % 8 = 0 by decide, show (1 : Nat) % 8 = 1 by decide,
-          show (2 : Nat) % 8 = 2 by decide, show (3 : Nat) % 8 = 3 by decide,
-          show (4 : Nat) % 8 = 4 by decide, show (5 : Nat) % 8 = 5 by decide,
-          show (6 : Nat) % 8 = 6 by decide, show (7 : Nat) % 8 = 7 by decide]
-        rw [xor16_rearrange, hFree0, Bool.xor_false]
-      rw [hD_out]
-      unfold block17OutParity groupOutParity
-      exact (xor15_groupOut_eq _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _).symm
-    have hIn_eq :
-        block17InParity (pullState M s2).basis =
-        ((byteParity (pullState M s).basis 0 ^^ byteParity (pullState M s).basis 8 ^^
-          byteParity (pullState M s).basis 16 ^^ byteParity (pullState M s).basis 24 ^^
-          byteParity (pullState M s).basis 32 ^^ byteParity (pullState M s).basis 40 ^^
-          byteParity (pullState M s).basis 48 ^^ byteParity (pullState M s).basis 56 ^^
-          byteParity (pullState M s).basis 64 ^^ byteParity (pullState M s).basis 72 ^^
-          byteParity (pullState M s).basis 80 ^^ byteParity (pullState M s).basis 88 ^^
-          byteParity (pullState M s).basis 96 ^^ byteParity (pullState M s).basis 104 ^^
-          byteParity (pullState M s).basis 112) ^^
-         (TraceParity5.parity ((pktPayloadWires dA).map s.basis) ^^ TraceParity5.parity ((pktPayloadWires dB).map s.basis))) := by
-      have hbp_s2 : ∀ (idx : Nat), idx < 15 → byteParity (pullState M s2).basis (8 * idx) = byteParity (pullState M s).basis (8 * idx) := fun idx hidx =>
-        byteParity_congr (fun j hj => by change Nat at j; have hj' : j < 8 := hj; exact hs2_keep (8 * idx + j) (by omega) (Or.inl (by omega)))
-      have hD_in :
-          (((pullState M s2).basis 135 ^^ (pullState M s2).basis 122) ^^
-           ((pullState M s2).basis 136 ^^ (pullState M s2).basis 125) ^^
-           ((pullState M s2).basis 137 ^^ (pullState M s2).basis 128) ^^
-           ((pullState M s2).basis 138 ^^ (pullState M s2).basis 131) ^^
-           ((pullState M s2).basis 139 ^^ (pullState M s2).basis 134)) =
-          (TraceParity5.parity ((pktPayloadWires dA).map s.basis) ^^ TraceParity5.parity ((pktPayloadWires dB).map s.basis)) := by
-        rw [parity_pktPayloadWires, parity_pktPayloadWires]
-        have hA_p := hDecA.2.2.2.1
-        have hB_p : (s2.basis (pktMap dB ⟨1, by decide⟩) ^^ s2.basis (pktMap dB ⟨3, by decide⟩) ^^
-            s2.basis (pktMap dB ⟨5, by decide⟩) ^^ s2.basis (pktMap dB ⟨7, by decide⟩) ^^
-            s2.basis (pktMap dB ⟨9, by decide⟩)) =
-            byteParity (fun i => s.basis (pktMap dB (mc5Port ⟨i % 8, Nat.mod_lt i (by decide)⟩))) 0 := by
-          refine hDecB.2.2.2.1.trans (byteParity_congr (fun j hj => hDecA.2.2.1 _ (hAB_disj _)))
-        rw [← hA_p, ← hB_p]
-        simp only [pullState, hM_sim, hs2_A]
-        generalize s1.basis (pktMap dA ⟨1, by decide⟩) = a1
-        generalize s1.basis (pktMap dA ⟨3, by decide⟩) = a3
-        generalize s1.basis (pktMap dA ⟨5, by decide⟩) = a5
-        generalize s1.basis (pktMap dA ⟨7, by decide⟩) = a7
-        generalize s1.basis (pktMap dA ⟨9, by decide⟩) = a9
-        generalize s2.basis (pktMap dB ⟨1, by decide⟩) = b1
-        generalize s2.basis (pktMap dB ⟨3, by decide⟩) = b3
-        generalize s2.basis (pktMap dB ⟨5, by decide⟩) = b5
-        generalize s2.basis (pktMap dB ⟨7, by decide⟩) = b7
-        generalize s2.basis (pktMap dB ⟨9, by decide⟩) = b9
-        cases a1 <;> cases a3 <;> cases a5 <;> cases a7 <;> cases a9 <;>
-        cases b1 <;> cases b3 <;> cases b5 <;> cases b7 <;> cases b9 <;> rfl
-      unfold block17InParity groupInParity
-      simp only [hbp_s2 0 (by decide), hbp_s2 1 (by decide), hbp_s2 2 (by decide), hbp_s2 3 (by decide),
-        hbp_s2 4 (by decide), hbp_s2 5 (by decide), hbp_s2 6 (by decide), hbp_s2 7 (by decide),
-        hbp_s2 8 (by decide), hbp_s2 9 (by decide), hbp_s2 10 (by decide), hbp_s2 11 (by decide),
-        hbp_s2 12 (by decide), hbp_s2 13 (by decide), hbp_s2 14 (by decide)]
-      rw [← hD_in]
-      have h0 : (byteParity (pullState M s).basis 0 ^^ byteParity (pullState M s).basis 8 ^^
-          byteParity (pullState M s).basis 16 ^^ (pullState M s2).basis 135 ^^ (pullState M s2).basis 122) =
-          ((byteParity (pullState M s).basis 0 ^^ byteParity (pullState M s).basis 8 ^^ byteParity (pullState M s).basis 16) ^^
-           ((pullState M s2).basis 135 ^^ (pullState M s2).basis 122)) := by simp only [Bool.xor_assoc]
-      have h1 : (byteParity (pullState M s).basis 24 ^^ byteParity (pullState M s).basis 32 ^^
-          byteParity (pullState M s).basis 40 ^^ (pullState M s2).basis 136 ^^ (pullState M s2).basis 125) =
-          ((byteParity (pullState M s).basis 24 ^^ byteParity (pullState M s).basis 32 ^^ byteParity (pullState M s).basis 40) ^^
-           ((pullState M s2).basis 136 ^^ (pullState M s2).basis 125)) := by simp only [Bool.xor_assoc]
-      have h2 : (byteParity (pullState M s).basis 48 ^^ byteParity (pullState M s).basis 56 ^^
-          byteParity (pullState M s).basis 64 ^^ (pullState M s2).basis 137 ^^ (pullState M s2).basis 128) =
-          ((byteParity (pullState M s).basis 48 ^^ byteParity (pullState M s).basis 56 ^^ byteParity (pullState M s).basis 64) ^^
-           ((pullState M s2).basis 137 ^^ (pullState M s2).basis 128)) := by simp only [Bool.xor_assoc]
-      have h3 : (byteParity (pullState M s).basis 72 ^^ byteParity (pullState M s).basis 80 ^^
-          byteParity (pullState M s).basis 88 ^^ (pullState M s2).basis 138 ^^ (pullState M s2).basis 131) =
-          ((byteParity (pullState M s).basis 72 ^^ byteParity (pullState M s).basis 80 ^^ byteParity (pullState M s).basis 88) ^^
-           ((pullState M s2).basis 138 ^^ (pullState M s2).basis 131)) := by simp only [Bool.xor_assoc]
-      have h4 : (byteParity (pullState M s).basis 96 ^^ byteParity (pullState M s).basis 104 ^^
-          byteParity (pullState M s).basis 112 ^^ (pullState M s2).basis 139 ^^ (pullState M s2).basis 134) =
-          ((byteParity (pullState M s).basis 96 ^^ byteParity (pullState M s).basis 104 ^^ byteParity (pullState M s).basis 112) ^^
-           ((pullState M s2).basis 139 ^^ (pullState M s2).basis 134)) := by simp only [Bool.xor_assoc]
-      have hp : (byteParity (pullState M s).basis 0 ^^ byteParity (pullState M s).basis 8 ^^
-          byteParity (pullState M s).basis 16 ^^ byteParity (pullState M s).basis 24 ^^
-          byteParity (pullState M s).basis 32 ^^ byteParity (pullState M s).basis 40 ^^
-          byteParity (pullState M s).basis 48 ^^ byteParity (pullState M s).basis 56 ^^
-          byteParity (pullState M s).basis 64 ^^ byteParity (pullState M s).basis 72 ^^
-          byteParity (pullState M s).basis 80 ^^ byteParity (pullState M s).basis 88 ^^
-          byteParity (pullState M s).basis 96 ^^ byteParity (pullState M s).basis 104 ^^
-          byteParity (pullState M s).basis 112) =
-          ((byteParity (pullState M s).basis 0 ^^ byteParity (pullState M s).basis 8 ^^ byteParity (pullState M s).basis 16) ^^
-           (byteParity (pullState M s).basis 24 ^^ byteParity (pullState M s).basis 32 ^^ byteParity (pullState M s).basis 40) ^^
-           (byteParity (pullState M s).basis 48 ^^ byteParity (pullState M s).basis 56 ^^ byteParity (pullState M s).basis 64) ^^
-           (byteParity (pullState M s).basis 72 ^^ byteParity (pullState M s).basis 80 ^^ byteParity (pullState M s).basis 88) ^^
-           (byteParity (pullState M s).basis 96 ^^ byteParity (pullState M s).basis 104 ^^ byteParity (pullState M s).basis 112)) := by
-        simp only [Bool.xor_assoc]
-      rw [h0, h1, h2, h3, h4, hp]
-      exact xor5_pairs_eq _ _ _ _ _ _ _ _ _ _
-    exact hOut_eq.trans (hSpecC.2.2.2.trans hIn_eq)
-  · intro m2
-    unfold decompressEncodedBlock17
-    rw [run_append (decompressBlock17On M ++ ParityCodec5New.encodeAt (pktMap dB)),
-        run_append (decompressBlock17On M)]
-    rw [compressBlock17On_roundtrip hInj s2 mC _ hBlockLeg, hDecB.2.2.2.2, hDecA.2.2.2.2]
+  have hSpecC := compressBlock17OptOn_spec hInj s m hBlockLeg
+  dsimp only
+  unfold compressEncodedBlock17 decompressEncodedBlock17
+  set out := run (compressBlock17OptOn M) m s
+  refine ⟨hSpecC.1, hSpecC.2.1, hSpecC.2.2.1, ?_, hSpecC.2.2.2.2⟩
+  have hbp_M : ∀ (st : State) (idx : Nat), idx < 15 →
+      TraceParity5.parity ((pktPayloadWires (carriers.getD idx 0)).map st.basis) =
+      byteParity (pullState M st).basis (8 * idx) := by
+    intro st idx hidx
+    rw [parity_pktPayloadWires]
+    apply byteParity_congr; intro (j : Nat) hj
+    dsimp only [Wire] at hj
+    change st.basis (pktMap (carriers.getD idx 0) (mc5Port ⟨(0 + j) % 8, _⟩)) = st.basis (M (8 * idx + j))
+    have hlt : 8 * idx + j < 120 := by omega
+    have hdiv : (8 * idx + j) / 8 = idx := by omega
+    have hmod : (8 * idx + j) % 8 = (0 + j) % 8 := by omega
+    simp only [M, block17Map, hlt, ↓reduceDIte, hdiv, hmod]
+  have hP15_fold : ∀ (st : State),
+      TraceParity5.parity ((carriers.flatMap pktPayloadWires).map st.basis) =
+      (byteParity (pullState M st).basis 0 ^^ byteParity (pullState M st).basis 8 ^^
+       byteParity (pullState M st).basis 16 ^^ byteParity (pullState M st).basis 24 ^^
+       byteParity (pullState M st).basis 32 ^^ byteParity (pullState M st).basis 40 ^^
+       byteParity (pullState M st).basis 48 ^^ byteParity (pullState M st).basis 56 ^^
+       byteParity (pullState M st).basis 64 ^^ byteParity (pullState M st).basis 72 ^^
+       byteParity (pullState M st).basis 80 ^^ byteParity (pullState M st).basis 88 ^^
+       byteParity (pullState M st).basis 96 ^^ byteParity (pullState M st).basis 104 ^^
+       byteParity (pullState M st).basis 112) := by
+    intro st
+    conv_lhs => rw [list_len15 carriers hlen]
+    rw [parity_flatMap_eq]
+    simp only [List.foldr_cons, List.foldr_nil, Bool.xor_false,
+      hbp_M st 0 (by decide), hbp_M st 1 (by decide), hbp_M st 2 (by decide),
+      hbp_M st 3 (by decide), hbp_M st 4 (by decide), hbp_M st 5 (by decide),
+      hbp_M st 6 (by decide), hbp_M st 7 (by decide), hbp_M st 8 (by decide),
+      hbp_M st 9 (by decide), hbp_M st 10 (by decide), hbp_M st 11 (by decide),
+      hbp_M st 12 (by decide), hbp_M st 13 (by decide), hbp_M st 14 (by decide),
+      Nat.reduceMul, Bool.xor_assoc]
+  have hPay_sp : ∀ b : BasisState,
+      TraceParity5.parity ((block17PayWires carriers dA dB).map b) =
+      (TraceParity5.parity ((carriers.flatMap pktPayloadWires).map b) ^^
+       (TraceParity5.parity ((pktPayloadWires dA).map b) ^^ TraceParity5.parity ((pktPayloadWires dB).map b))) := by
+    intro b; unfold block17PayWires
+    simp only [List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil,
+      List.map_append]
+    rw [parity_append, parity_append]
+  rw [hPay_sp out.basis, hPay_sp s.basis, hP15_fold out, hP15_fold s]
+  have hOut_eq :
+      ((byteParity (pullState M out).basis 0 ^^ byteParity (pullState M out).basis 8 ^^
+        byteParity (pullState M out).basis 16 ^^ byteParity (pullState M out).basis 24 ^^
+        byteParity (pullState M out).basis 32 ^^ byteParity (pullState M out).basis 40 ^^
+        byteParity (pullState M out).basis 48 ^^ byteParity (pullState M out).basis 56 ^^
+        byteParity (pullState M out).basis 64 ^^ byteParity (pullState M out).basis 72 ^^
+        byteParity (pullState M out).basis 80 ^^ byteParity (pullState M out).basis 88 ^^
+        byteParity (pullState M out).basis 96 ^^ byteParity (pullState M out).basis 104 ^^
+        byteParity (pullState M out).basis 112) ^^
+       (TraceParity5.parity ((pktPayloadWires dA).map out.basis) ^^ TraceParity5.parity ((pktPayloadWires dB).map out.basis))) =
+      block17OutParity (pullState M out).basis := by
+    have hFree0 : out.basis (pktMap dB ⟨1, by decide⟩) = false := by
+      simpa [M, block17Map] using hSpecC.2.1 139 (by decide) (by decide)
+    have hD_out : (TraceParity5.parity ((pktPayloadWires dA).map out.basis) ^^
+        TraceParity5.parity ((pktPayloadWires dB).map out.basis)) =
+        (((pullState M out).basis 120 ^^ (pullState M out).basis 121 ^^ (pullState M out).basis 122) ^^
+         ((pullState M out).basis 123 ^^ (pullState M out).basis 124 ^^ (pullState M out).basis 125) ^^
+         ((pullState M out).basis 126 ^^ (pullState M out).basis 127 ^^ (pullState M out).basis 128) ^^
+         ((pullState M out).basis 129 ^^ (pullState M out).basis 130 ^^ (pullState M out).basis 131) ^^
+         ((pullState M out).basis 132 ^^ (pullState M out).basis 133 ^^ (pullState M out).basis 134)) := by
+      rw [parity_pktPayloadWires, parity_pktPayloadWires]
+      unfold byteParity
+      simp only [pullState, hM_sim, mc5Port, Nat.zero_add,
+        show (0 : Nat) % 8 = 0 by decide, show (1 : Nat) % 8 = 1 by decide,
+        show (2 : Nat) % 8 = 2 by decide, show (3 : Nat) % 8 = 3 by decide,
+        show (4 : Nat) % 8 = 4 by decide, show (5 : Nat) % 8 = 5 by decide,
+        show (6 : Nat) % 8 = 6 by decide, show (7 : Nat) % 8 = 7 by decide]
+      rw [xor16_rearrange, hFree0, Bool.xor_false]
+    rw [hD_out]
+    unfold block17OutParity groupOutParity
+    simp only [Nat.reduceMul, Nat.reduceAdd]
+    exact (xor15_groupOut_eq _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _).symm
+  have hIn_eq :
+      block17OptInParity (pullState M s).basis =
+      ((byteParity (pullState M s).basis 0 ^^ byteParity (pullState M s).basis 8 ^^
+        byteParity (pullState M s).basis 16 ^^ byteParity (pullState M s).basis 24 ^^
+        byteParity (pullState M s).basis 32 ^^ byteParity (pullState M s).basis 40 ^^
+        byteParity (pullState M s).basis 48 ^^ byteParity (pullState M s).basis 56 ^^
+        byteParity (pullState M s).basis 64 ^^ byteParity (pullState M s).basis 72 ^^
+        byteParity (pullState M s).basis 80 ^^ byteParity (pullState M s).basis 88 ^^
+        byteParity (pullState M s).basis 96 ^^ byteParity (pullState M s).basis 104 ^^
+        byteParity (pullState M s).basis 112) ^^
+       (TraceParity5.parity ((pktPayloadWires dA).map s.basis) ^^ TraceParity5.parity ((pktPayloadWires dB).map s.basis))) := by
+    rw [parity_pktPayloadWires, parity_pktPayloadWires]
+    unfold block17OptInParity byteParity
+    simp only [pullState, hM_sim, mc5Port, Nat.zero_add,
+      show (0 : Nat) % 8 = 0 by decide, show (1 : Nat) % 8 = 1 by decide,
+      show (2 : Nat) % 8 = 2 by decide, show (3 : Nat) % 8 = 3 by decide,
+      show (4 : Nat) % 8 = 4 by decide, show (5 : Nat) % 8 = 5 by decide,
+      show (6 : Nat) % 8 = 6 by decide, show (7 : Nat) % 8 = 7 by decide]
+  exact hOut_eq.trans (hSpecC.2.2.2.1.trans hIn_eq)
 
 /-! ## 3. Concrete 2-Block Compressor (`compress2Blocks` / `decompress2Blocks`) -/
 
@@ -108390,9 +107878,9 @@ def compress2Blocks : Program := compressBlk1 ++ compressBlk2
 def decompress2Blocks : Program := decompressBlk2 ++ decompressBlk1
 
 theorem compress2Blocks_counts :
-    toffoliCount compress2Blocks = 424 ∧
-    measurementCount compress2Blocks = 188 ∧
-    Challenge.gateSlots compress2Blocks = 2318 := by
+    toffoliCount compress2Blocks = 386 ∧
+    measurementCount compress2Blocks = 184 ∧
+    Challenge.gateSlots compress2Blocks = 1806 := by
   unfold compress2Blocks compressBlk1 compressBlk2
   simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append,
     (compressEncodedBlock17_counts _ _ _ _).1, (compressEncodedBlock17_counts _ _ _ _).2.1,
@@ -108400,9 +107888,9 @@ theorem compress2Blocks_counts :
   decide
 
 theorem decompress2Blocks_counts :
-    toffoliCount decompress2Blocks = 426 ∧
-    measurementCount decompress2Blocks = 186 ∧
-    Challenge.gateSlots decompress2Blocks = 2316 := by
+    toffoliCount decompress2Blocks = 388 ∧
+    measurementCount decompress2Blocks = 182 ∧
+    Challenge.gateSlots decompress2Blocks = 1804 := by
   unfold decompress2Blocks decompressBlk1 decompressBlk2
   simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append,
     (decompressEncodedBlock17_counts _ _ _ _).1, (decompressEncodedBlock17_counts _ _ _ _).2.1,
