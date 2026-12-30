@@ -3,7 +3,6 @@ import ECDSAAdd.Framework.Semantics
 import ECDSAAdd.Framework.WireRename
 import ECDSAAdd.Submission.Entrant.FullLogic
 import ECDSAAdd.Framework.RunAppendAgreement
-import ECDSAAdd.Submission.Entrant.BOptimizations
 import ECDSAAdd.Submission.Entrant.StairSideA
 import ECDSAAdd.Submission.Entrant.QTop
 import ECDSAAdd.Submission.Entrant.Stair44Stock
@@ -206,7 +205,7 @@ theorem otenF_slots_le (tag : Wire) (j : Nat) (rev : Bool) (H1 C1 T1 H2 C2 T2 : 
         StairArchiveRelease.fieldHook, StairArchiveRelease.program,
         ReducedWindowArchives.leave0_counts.2.2.2, ReducedWindowArchives.enter1_counts.2.2.2,
         FS2gFrame.leave0F_counts.2.2.2, FS2gFrame.leave0FB_counts.2.2.2, FS2gFrame.enter1F_counts.2.2.2, FS2gFrame.enter1FB_counts.2.2.2,
-        hE0, hS0A, hS0B, hS1A, hS1B, hL1] <;> (clear * -; linarith))
+        hE0, hS0A, hS0B, hS1A, hS1B, hL1] <;> omega)
 
 -- FS-2g Raw slot bound (`sten132_slots` <= +1140), crediting `2*(d3+e3) = 2*(112+113) = 450`
 -- (matching `SLOT_LIMIT_FWD = 6912` and `SLOT_LIMIT_REV = 7712` when `slot_margin = 1140`).
@@ -247,7 +246,7 @@ theorem otenFRaw_slots_le (tag : Wire) (j : Nat) (rev : Bool) (H1 C1 T1 H2 C2 T2
         ReducedWindowArchives.leave0_counts.2.2.2, ReducedWindowArchives.enter1_counts.2.2.2,
         FS2gFrameRaw.leave0F_counts.2.2.2, FS2gFrameRaw.leave0FB_counts.2.2.2,
         FS2gFrameRaw.enter1F_counts.2.2.2, FS2gFrameRaw.enter1FB_counts.2.2.2,
-        hE0, hS0A, hS0B, hS1A, hS1B, hL1] <;> (clear * - hH1S hT1S hH2S hT2S; linarith))
+        hE0, hS0A, hS0B, hS1A, hS1B, hL1] <;> omega)
 
 theorem sten132Stock_slots (d : Bool) (j : Nat) (hj1 : 10 ≤ j) (hj2 : j ≤ 74) :
     Challenge.gateSlots (sten132Stock j (!d)) = Challenge.gateSlots (WindowFieldCosts.sten j (!d)) := by
@@ -262,7 +261,7 @@ theorem sten132Stock_slots (d : Bool) (j : Nat) (hj1 : 10 ≤ j) (hj2 : j ≤ 74
   have hf2 := (fieldHookExt24_counts archTag132 j (StairArchiveNativeCut.shift (!d))).2.2
   have hf3 := (fieldHookExt24_counts archTag132 j (StairArchiveNativeCut.leave (!d))).2.2
   have hpA := hraw j hj1 (by omega)
-  have hpB := hraw (j + 1) (by (clear * - hj1 hj2; omega)) (by (clear * - hj1 hj2; omega))
+  have hpB := hraw (j + 1) (by omega) (by omega)
   cases d <;> (
     simp (config := { implicitDefEqProofs := false }) only [Bool.not_false, Bool.not_true] at hf1 hf2 hf3
     simp (config := { implicitDefEqProofs := false }) only [sten132Stock, WindowFieldCosts.sten,
@@ -281,7 +280,7 @@ theorem sten132_slots (d : Bool) (j : Nat) (hj1 : 10 ≤ j) (hj2 : j ≤ 74) :
     (by have := (W4_Q1518_Walk380.AHF.pkRaw132_counts (if !d then j + 1 else j)).2.2.1; omega)
     (by have := (W4_Q1518_Walk380.AHF.pkRaw132_counts (if !d then j + 1 else j)).2.2.2.2.2; omega)
     (by have := (W4_Q1518_Walk380.AHF.pkRaw132_counts (if !d then j else j + 1)).2.2.1; omega)
-    (by have := (W4_Q1518_Walk380.AHF.pkRaw132_counts (if !d then j else j + 1)).2.2.2.2.2; (clear * - this; omega))
+    (by have := (W4_Q1518_Walk380.AHF.pkRaw132_counts (if !d then j else j + 1)).2.2.2.2.2; omega)
   dsimp only at h0
   rw [← W4_Q1518_Walk380.AHF.rawPk132_split_raw, ← W4_Q1518_Walk380.AHF.rawPk132_split_raw] at h0
   have heq : Challenge.gateSlots (sten132Stock j (!d)) = Challenge.gateSlots (WindowFieldCosts.sten j (!d)) :=
@@ -293,8 +292,8 @@ theorem nat_row_slots (d : Bool) (B k : Nat) (hdep : depth1518 B false ≤ 68) (
       Challenge.gateSlots (WindowFieldCosts.rgroup d k 1) + 31000 := by
   have hs := hostedGroupExt24_slots_le (hosts1518 B false) OddFullPass.P1LifeLoan.hostPlan1542 d
     (depth1518 B false) k 1 hdep
-  have hop := (hostedGroup0_opk_counts d k (by (clear * - hk1 hk2; omega)) (by omega)).2.2
-  have hr := WindowFieldCosts.rpk_measure Stair44Resources.slots d k hk1 (by (clear * - hk1 hk2; omega))
+  have hop := (hostedGroup0_opk_counts d k (by omega) (by omega)).2.2
+  have hr := WindowFieldCosts.rpk_measure Stair44Resources.slots d k hk1 (by omega)
   rw [show Stair44Resources.slots.measure = Challenge.gateSlots from rfl] at hr
   have hcs := RouteA.Rolling1588.codec_short_counts.2.2
   have hrg : WindowFieldCosts.rgroup d k 1 = WindowFieldCosts.rpk d k := by
@@ -302,7 +301,7 @@ theorem nat_row_slots (d : Bool) (B k : Nat) (hdep : depth1518 B false ≤ 68) (
       PacketSequence.program, Bool.false_eq_true, if_false, if_true, List.append_nil, List.nil_append]
   rw [hrg]
   unfold rowGroupExt24
-  (clear * - hs hop hr hcs; omega)
+  omega
 
 theorem oten_row_slots (d : Bool) (B j : Nat) (tag : Wire) (hdep : depth1518 B true ≤ 68)
     (hj1 : 10 ≤ j) (hj2 : j ≤ 83) :
@@ -320,9 +319,9 @@ theorem oten_row_slots (d : Bool) (B j : Nat) (tag : Wire) (hdep : depth1518 B t
     intro k hk
     have hs := hostedGroupExt24_slots_le (hosts1518 B true) OddFullPass.P1LifeLoan.hostPlan1542 d
       (depth1518 B true) k 1 hdep
-    have hop := (hostedGroup0_opk_counts d k (by (clear * - hj1 hj2 hk; omega)) (by (clear * - hj1 hj2 hk; omega))).2.2
+    have hop := (hostedGroup0_opk_counts d k (by omega) (by omega)).2.2
     unfold rowGroupExt24
-    (clear * - hs hop; omega)
+    omega
   have hf1 := (fieldHookExt24_counts tag j (StairArchiveNativeCut.enter (!d))).2.2
   have hf2 := (fieldHookExt24_counts tag j (StairArchiveNativeCut.shift (!d))).2.2
   have hf3 := (fieldHookExt24_counts tag j (StairArchiveNativeCut.leave (!d))).2.2
@@ -334,7 +333,7 @@ theorem oten_row_slots (d : Bool) (B j : Nat) (tag : Wire) (hdep : depth1518 B t
       WindowFieldCosts.ofirst, WindowFieldCosts.osecond,
       Bool.not_false, Bool.not_true, Bool.false_eq_true, if_false, if_true,
       Challenge.gateSlots_append, hf1, hf2, hf3] at hst ⊢ <;>
-    (clear * - hcs hA hB hst; linarith)
+    omega
 
 -- FS-2g AHF fused row ten-block slots (inserted right after `oten_row_slots` in MainA.lean).
 
@@ -362,7 +361,7 @@ theorem otenF_row_slots (d : Bool) (B j : Nat) (tag : Wire) (hdep : depth1518 B 
     (W4_Q1518_Walk380.AHF.pkT24 (exclusiveRoles68.drop (depth1518 B true)) (hosts1518 B true) (if !d then j else j + 1))
   dsimp only [W4_Q1518_Walk380.AHF.otenP24] at h0 ⊢
   simp only [Bool.not_not, ← hrg1] at h0 ⊢
-  (clear * - hst h0; omega)
+  omega
 
 end ECDSAAdd.Entrant.W4_Q1518_ContractsA3
 end
@@ -416,7 +415,7 @@ theorem cut_div_slots : Challenge.gateSlots (WindowCallerCosts.entryTailPrefix c
     obtain ⟨X, M, Y, hOrig, hCut⟩ := PackCutOdd.row_shapeOdd B N s f d first c h1 h2 h5 hdue hf0 hdp
     have hs := congrArg Challenge.gateSlots hOrig
     rw [hCut]; simp only [Challenge.gateSlots_append, Baselines.rename_gateSlots, hep_dp_s.1, hep_dp_s.2] at hs ⊢
-    (clear * - hs; omega)
+    omega
   have r1 := hrow 87 62 425 450 14 85 4 (by decide) (by decide) (by decide) (by decide) (by decide) PackCutOdd.hdp1_1542
   have r2 := hrow 62 47 450 465 23 90 2 (by decide) (by decide) (by decide) (by decide) (by decide) PackCutOdd.hdp2_1542
   have r3 := hrow 47 32 465 480 31 93 2 (by decide) (by decide) (by decide) (by decide) (by decide) PackCutOdd.hdp3_1542
@@ -425,7 +424,7 @@ theorem cut_div_slots : Challenge.gateSlots (WindowCallerCosts.entryTailPrefix c
   have h41 : 4 + 1 = 5 := rfl; have h21 : 2 + 1 = 3 := rfl; have h11 : 1 + 1 = 2 := rfl
   rw [h41] at r1; rw [h21] at r2 r3; rw [h11] at r4 r5
   rw [WindowCallerCosts.entryTailPrefixCut.eq_def, WindowCallerCosts.entryTailPrefix.eq_def]
-  simp only [Challenge.gateSlots_append]; (clear * - r1 r2 r3 r4 r5; linarith)
+  simp only [Challenge.gateSlots_append]; omega
 
 theorem cut_mul_slots :
     Challenge.gateSlots (OddFullPass.P1LifeLoan.hostedGroup OddFullPass.P1LifeLoan.hostPlan1542 false 14 85 5) +
@@ -448,34 +447,34 @@ theorem cut_mul_slots :
       Challenge.gateSlots E ≤ 50 → Challenge.gateSlots D ≤ 50 →
       Challenge.gateSlots (A ++ E) + Challenge.gateSlots (M ++ D ++ B0) ≤
         Challenge.gateSlots (A ++ M ++ B0) + 100 := by
-    intro A M B0 E D hE hD; simp only [Challenge.gateSlots_append]; (clear * - hE hD; omega)
+    intro A M B0 E D hE hD; simp only [Challenge.gateSlots_append]; omega
   have h0 : Challenge.gateSlots (OddFullPass.P1LifeLoan.hostedGroup OddFullPass.P1LifeLoan.hostPlan1542 false 14 85 5) +
         Challenge.gateSlots (StairSchedule.reverseSegment checkpointPrimitives 87 62 425 450) ≤
       Challenge.gateSlots (PackCutOddExit.cutRowOddPk 87 62 425 450 14 85 4) + 200 := by
     rw [PackCutOddExit.hostedGroup_eq0, PackCutExitRows.seg0, PackCutOddExit.cutRowOddPk_eq0]
     simp only [Challenge.gateSlots_append, Baselines.rename_gateSlots, hep_dp_s.1, hep_dp_s.2]
     have hd26 : Challenge.gateSlots PackCutExit.D26 ≤ 140 := by unfold Challenge.gateSlots; decide +kernel
-    (clear * -; omega)
+    omega
   have h1 : Challenge.gateSlots (OddFullPass.P1LifeLoan.hostedGroup OddFullPass.P1LifeLoan.hostPlan1542 false 23 90 3) +
         Challenge.gateSlots (StairSchedule.reverseSegment checkpointPrimitives 62 47 450 465) ≤
       Challenge.gateSlots (PackCutOddExit.cutRowOddPk 62 47 450 465 23 90 2) + 100 := by
     rw [PackCutOddExit.hostedGroup_eq1, PackCutExitRows.seg1, PackCutOddExit.cutRowOddPk_eq1]
-    simp only [Challenge.gateSlots_append, Baselines.rename_gateSlots, hep_dp_s.1, hep_dp_s.2]; (clear * -; omega)
+    simp only [Challenge.gateSlots_append, Baselines.rename_gateSlots, hep_dp_s.1, hep_dp_s.2]; omega
   have h2 : Challenge.gateSlots (OddFullPass.P1LifeLoan.hostedGroup OddFullPass.P1LifeLoan.hostPlan1542 false 31 93 3) +
         Challenge.gateSlots (StairSchedule.reverseSegment checkpointPrimitives 47 32 465 480) ≤
       Challenge.gateSlots (PackCutOddExit.cutRowOddPk 47 32 465 480 31 93 2) + 100 := by
     rw [PackCutOddExit.hostedGroup_eq2, PackCutExitRows.seg2, PackCutOddExit.cutRowOddPk_eq2]
-    simp only [Challenge.gateSlots_append, Baselines.rename_gateSlots, hep_dp_s.1, hep_dp_s.2]; (clear * -; omega)
+    simp only [Challenge.gateSlots_append, Baselines.rename_gateSlots, hep_dp_s.1, hep_dp_s.2]; omega
   have h3 : Challenge.gateSlots (OddFullPass.P1LifeLoan.hostedGroup OddFullPass.P1LifeLoan.hostPlan1542 false 37 96 2) +
         Challenge.gateSlots (StairSchedule.reverseSegment checkpointPrimitives 32 22 480 490) ≤
       Challenge.gateSlots (PackCutOddExit.cutRowOddPk 32 22 480 490 37 96 1) + 100 := by
     rw [PackCutOddExit.hostedGroup_eq3, PackCutExitRows.seg3, PackCutOddExit.cutRowOddPk_eq3]
-    simp only [Challenge.gateSlots_append, Baselines.rename_gateSlots, hep_dp_s.1, hep_dp_s.2]; (clear * -; omega)
+    simp only [Challenge.gateSlots_append, Baselines.rename_gateSlots, hep_dp_s.1, hep_dp_s.2]; omega
   have h4 : Challenge.gateSlots (OddFullPass.P1LifeLoan.hostedGroup OddFullPass.P1LifeLoan.hostPlan1542 false 42 98 2) +
         Challenge.gateSlots (StairSchedule.reverseSegment checkpointPrimitives 22 12 490 500) ≤
       Challenge.gateSlots (PackCutOddExit.cutRowOddPk 22 12 490 500 42 98 1) + 100 := by
     rw [PackCutOddExit.hostedGroup_eq4, PackCutExitRows.seg4, PackCutOddExit.cutRowOddPk_eq4]
-    simp only [Challenge.gateSlots_append, Baselines.rename_gateSlots, hep_dp_s.1, hep_dp_s.2]; (clear * -; omega)
+    simp only [Challenge.gateSlots_append, Baselines.rename_gateSlots, hep_dp_s.1, hep_dp_s.2]; omega
   omega
 
 end ECDSAAdd.Entrant.W4_Q1518_ContractsA3
@@ -772,11 +771,11 @@ private theorem rawSubLoan24_760_run_eq (d : Nat) (hd : d ≤ 68)
       have hc_val : (c : Nat) = 528 := by decide +kernel
       have hqb : q ≠ b := by rw [hb_val]; omega
       have hqc : q ≠ c := by rw [hc_val]; omega
-      have hqy : q ∉ L760.y := by rw [mem_L760_y_iff]; (clear * - hq_rng hq760 hqb hqc; omega)
+      have hqy : q ∉ L760.y := by rw [mem_L760_y_iff]; omega
       have hqys : q ∉ ys := by
         simp only [ys, BalancedCircuit.rawTarget, List.mem_append, List.mem_singleton, mem_L760_r_iff]
         have ho_val : (L760.one : Nat) = 1043 := rfl
-        rw [ho_val]; (clear * - hq_rng hq760 hqb hqc; omega)
+        rw [ho_val]; omega
       simp only [pullState, Equiv.swap_apply_of_ne_of_ne hq760 hqb]
       rw [hu_away q hqb, hst3_away q hqc, hst2 q, if_neg hqys, hst1 q, if_neg hqy]
       by_cases hlo : q = L760.lower
@@ -835,8 +834,8 @@ private theorem rawSubLoan24_760_run_eq (d : Nat) (hd : d ≤ 68)
       simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hw
       rcases hw with hdrop | rfl | rfl
       · exact (mem_L760_y_iff q).mp (List.mem_append_left _ (List.mem_of_mem_drop hdrop))
-      · have hy_val : (L760.ymsb : Nat) = 1041 := rfl; rw [hy_val]; (clear * -; omega)
-      · have hy_val : (L760.ymsb : Nat) = 1041 := rfl; rw [hy_val]; (clear * -; omega)
+      · have hy_val : (L760.ymsb : Nat) = 1041 := rfl; rw [hy_val]; omega
+      · have hy_val : (L760.ymsb : Nat) = 1041 := rfl; rw [hy_val]; omega
     have hlast : (L760.carry.getD 255 0 : Nat) = 1042 := by decide +kernel
     have hc_val : (c : Nat) = 528 := by decide +kernel
     have hrm_val : (L760.rmsb : Nat) = 2327 := rfl
@@ -845,11 +844,11 @@ private theorem rawSubLoan24_760_run_eq (d : Nat) (hd : d ≤ 68)
     simp only [List.mem_cons, List.mem_append, List.not_mem_nil, or_false]
     rintro (rfl | ((hlow | rfl | rfl) | (hcar' | rfl)))
     · rw [hc_val] at hqy_rng; omega
-    · have hrr := (mem_L760_r_iff q).mp (List.mem_append_left _ (List.mem_of_mem_drop hlow)); (clear * - hqy_rng hrr; omega)
-    · rw [hrm_val] at hqy_rng; (clear * - hqy_rng; omega)
-    · rw [ho_val] at hqy_rng; (clear * - hqy_rng; omega)
-    · have hcar'' := (mem_q6Carry255_drop1_iff q).mp hcar'; (clear * - hqy_rng hcar''; omega)
-    · (clear * - hqy_rng; omega)
+    · have hrr := (mem_L760_r_iff q).mp (List.mem_append_left _ (List.mem_of_mem_drop hlow)); omega
+    · rw [hrm_val] at hqy_rng; omega
+    · rw [ho_val] at hqy_rng; omega
+    · have hcar'' := (mem_q6Carry255_drop1_iff q).mp hcar'; omega
+    · omega
   have hmc := mappedAdd_correct (mappedRead (L760.ylow.drop 1 ++ [L760.ymsb, L760.ymsb]) false)
     (L760.low.drop 1 ++ [L760.rmsb, L760.one]) (cs.drop 1 ++ [L760.carry.getD 255 0]) c
     hnd_add haway_add (by decide +kernel) (by decide +kernel) v0 [] hclean_u
@@ -921,7 +920,7 @@ private theorem rawSubLoan24_760_run_eq (d : Nat) (hd : d ≤ 68)
         change (if b1 w = true then 1 else 0) + 2 * regValue ws b1 =
           2 ^ (ws.length + 1) - 1 - ((if b2 w = true then 1 else 0) + 2 * regValue ws b2)
         rw [ih', hw0, Nat.pow_succ]
-        cases b2 w <;> simp <;> (clear * - hlt; omega)
+        cases b2 w <;> simp <;> omega
     have hst2_ys : regValue ys st2.basis = 2 ^ 257 - 1 - encodeWord 257 (P1Life.oddSum B R Y) := by
       have hst1_ys : regValue ys st1.basis = regValue ys s.basis := by
         apply regValue_congr; intro (q : Nat) hq
@@ -929,8 +928,8 @@ private theorem rawSubLoan24_760_run_eq (d : Nat) (hd : d ≤ 68)
           simp only [ys, BalancedCircuit.rawTarget, List.mem_append, List.mem_singleton, mem_L760_r_iff] at hq
           rw [mem_L760_y_iff]
           rcases hq with hr' | rfl
-          · (clear * - hr'; omega)
-          · have ho_val : (L760.one : Nat) = 1043 := rfl; rw [ho_val]; (clear * -; omega)
+          · omega
+          · have ho_val : (L760.one : Nat) = 1043 := rfl; rw [ho_val]; omega
         rw [hst1 q, if_neg hny]
       have hflip := hgen ys st2.basis st1.basis (fun q hq => by rw [hst2 q, if_pos hq])
       have hlen_ys : ys.length = 257 := by decide +kernel
@@ -943,14 +942,14 @@ private theorem rawSubLoan24_760_run_eq (d : Nat) (hd : d ≤ 68)
         rw [hxs_def, List.mem_append, List.mem_singleton] at hq
         rcases hq with hqy | hlast
         · exact hqy
-        · rw [hlast, mem_L760_y_iff]; have hy_val : (L760.ymsb : Nat) = 1041 := rfl; rw [hy_val]; (clear * -; omega)
+        · rw [hlast, mem_L760_y_iff]; have hy_val : (L760.ymsb : Nat) = 1041 := rfl; rw [hy_val]; omega
       have hst2_eq_st1 : regValue xs st2.basis = regValue xs st1.basis := by
         apply regValue_congr; intro (q : Nat) hq
         have hnys : q ∉ ys := by
           have hy' := (mem_L760_y_iff q).mp (hxs_in_y q hq)
           simp only [ys, BalancedCircuit.rawTarget, List.mem_append, List.mem_singleton, mem_L760_r_iff]
           rintro (hr' | rfl)
-          · (clear * - hy' hr'; omega)
+          · omega
           · have ho_val : (L760.one : Nat) = 1043 := rfl; rw [ho_val] at hy'; omega
         rw [hst2 q, if_neg hnys]
       rw [hst2_eq_st1]
@@ -982,7 +981,7 @@ private theorem rawSubLoan24_760_run_eq (d : Nat) (hd : d ≤ 68)
     have hltR := encodeWord_bound 257 R
     rw [show (255 : Nat) + 2 = 257 from rfl] at heR
     unfold DirectPass.Extended at heR ⊢
-    (clear * - hsum_st2 heR hltR; omega)
+    omega
   apply DirectPass.extended_tail (st2.basis a) (st2.basis b) true
     (regValue (L760.ylow.drop 1 ++ [L760.ymsb, L760.ymsb]) st2.basis)
     (regValue (L760.low.drop 1 ++ [L760.rmsb, L760.one]) st2.basis) 254
@@ -1273,7 +1272,7 @@ theorem half760OddLoan24_law (d : Nat) (divide : Bool) (hd : d = 0 ∨ (6 ≤ d 
             regValue_r_of_low_rmsb u0.basis _ (hlow'.trans (oddEncoding_normalized_eq F)) hrmsb
           have hsign : u0.basis L760.sign = B := hframe L760.sign (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
           have hub : -((2 ^ 254 : Nat) : Int) ≤ P1Life.oddNormalized F ∧ P1Life.oddNormalized F < ((2 ^ 254 : Nat) : Int) := by
-            have hb := P1Life.oddNormalized_bounds F hf; have hc := constants; (clear * - hb hc; omega)
+            have hb := P1Life.oddNormalized_bounds F hf; have hc := constants; omega
           exact hcmp_ext false (P1Life.oddNormalized F) Y' B (negative F) hub (P1Life.oddDomain_signed Y' hy)
             u0 _ x' hrv hyu hsign hlower hone (hcar_of _ hclean hframe) (fun e => absurd e Bool.false_ne_true)
         obtain ⟨n2, hn2⟩ := hstep2
@@ -1393,7 +1392,7 @@ theorem half760OddLoan24_law (d : Nat) (divide : Bool) (hd : d = 0 ∨ (6 ≤ d 
             hframe L760.sign (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
           have hub : -((2 ^ 254 : Nat) : Int) ≤ P1Life.oddNormalized (P1Life.oddFold T) ∧
               P1Life.oddNormalized (P1Life.oddFold T) < ((2 ^ 254 : Nat) : Int) := by
-            have hb := P1Life.oddNormalized_bounds (P1Life.oddFold T) hf; have hc := constants; (clear * - hb hc; omega)
+            have hb := P1Life.oddNormalized_bounds (P1Life.oddFold T) hf; have hc := constants; omega
           have hpar_eq : true = true → u0.basis L760.parity =
               DirectPass.comparisonPredicate true (u.basis L760.sign) (negative (P1Life.oddFold T))
                 (P1Life.oddNormalized (P1Life.oddFold T)) Y' := fun _ => by
@@ -1456,8 +1455,8 @@ private theorem loanWindow_eq_sel24 (divide : Bool) (d k active hole w : Nat)
   have hg_val : g = base (5 * k + active) := rfl
   have hs_val : Rolling1588.s k hole = base (1028 + 5 * k + hole) := rfl
   have hgf : g ≠ flag := by rw [hg_val]; exact HostOB5.host_ne _ _ (by omega)
-  have hcg : c ≠ g := by rw [hg_val]; exact HostOB5.host_ne _ _ (by (clear * - hk ha hw_lo hw_hi; linarith))
-  have hcf : c ≠ flag := HostOB5.host_ne _ _ (by (clear * - hw_lo hw_hi; omega))
+  have hcg : c ≠ g := by rw [hg_val]; exact HostOB5.host_ne _ _ (by omega)
+  have hcf : c ≠ flag := HostOB5.host_ne _ _ (by omega)
   have hoff : g ∉ wires Q := by
     intro hm
     rw [show Q = renameProgram sw P from rfl, renameProgram_support] at hm
@@ -1467,7 +1466,7 @@ private theorem loanWindow_eq_sel24 (divide : Bool) (d k active hole w : Nat)
     have hug : u = g := sw.injective (heq.trans (Equiv.swap_apply_of_ne_of_ne hg719 hgs).symm)
     subst hug
     exact RouteA.Rolling1588.body_history_gap_free P (half760OddLoan24_support d divide hd)
-      (5 * k + active) (Or.inl (by (clear * - hk ha; omega))) hu
+      (5 * k + active) (Or.inl (by omega)) hu
   have h719_work : (719 : Nat) ∈ Q6EndpointCell.workIds := by decide +kernel
   have hwork_ne_flag : ∀ i ∈ Q6EndpointCell.workIds, i ≠ 2409 := by
     have hchk : Q6EndpointCell.workIds.all (fun i => i != 2409) = true := by decide +kernel
@@ -1525,7 +1524,7 @@ private theorem loanWindow_eq_sel24 (divide : Bool) (d k active hole w : Nat)
     exact RouteA.Rolling1588.route_pair_numeric _ _ _ _ hP_run.2 2409 (Or.inr (by decide)) (Or.inr (by decide))
   have hcout : (run Q records s1).basis c = false := by
     rw [hQ_eq_P]
-    rw [RouteA.Rolling1588.route_pair_numeric _ _ _ _ hP_run.2 w (Or.inl (by (clear * - hw_lo hw_hi; omega))) (Or.inl (by omega))]
+    rw [RouteA.Rolling1588.route_pair_numeric _ _ _ _ hP_run.2 w (Or.inl (by omega)) (Or.inl (by omega))]
     rw [hs1_ne _ hcf]; exact hcarryIn
   exact ControlLoan1589.loanWindow_eq g flag c Q state records hgf hcg hcf hoff flagIn hcarryIn hkeep hcout
 
@@ -1797,7 +1796,7 @@ theorem odd_hostedGroupExt24_step (hs : List Wire) (d : Bool) (dOdd def_ start l
       (by rw [OddStockLockstep.pullIn_regValue_Y]; exact ha_vals.2)
   have hrun_odd := groupsExt24_cut_frame dOdd d hdOdd start len hlo hhi origin ctx en X Y
     (pullState (OB5.sig 511) s_odd) m hcut_odd
-  have hrun_std := StairLoanReplay.groups_cut_frame StairOpenWiring.half760 d def_ start len (by (clear * - hdef; omega))
+  have hrun_std := StairLoanReplay.groups_cut_frame StairOpenWiring.half760 d def_ start len (by omega)
     hlo hhi origin ctx en X Y (pullState (OB5.sig 511) s_rec) m cut_rec
   have hconj (P : Program) (u : State) :
       pullState (OB5.sig 511) (run (renameProgram (OB5.sig 511) P) m u) = run P m (pullState (OB5.sig 511) u) := by
@@ -2536,11 +2535,11 @@ theorem packetExt24_placed_sites (divide : Bool) (d j : Nat)
     intro q
     by_cases h1 : 545 ≤ q ∧ q ≤ 568
     · rw [if_pos (by simp only [Bool.and_eq_true, Nat.ble_eq]; exact h1)]
-      exact (beq_iff_eq.mp (List.all_eq_true.mp hpi0_fast_bands.1 q (List.mem_range'_1.mpr ⟨h1.1, by (clear * - h1; omega)⟩))).symm
+      exact (beq_iff_eq.mp (List.all_eq_true.mp hpi0_fast_bands.1 q (List.mem_range'_1.mpr ⟨h1.1, by omega⟩))).symm
     · rw [if_neg (by simp only [Bool.and_eq_true, Nat.ble_eq]; exact h1)]
       by_cases h2 : 690 ≤ q ∧ q ≤ 713
       · rw [if_pos (by simp only [Bool.and_eq_true, Nat.ble_eq]; exact h2)]
-        exact (beq_iff_eq.mp (List.all_eq_true.mp hpi0_fast_bands.2.1 q (List.mem_range'_1.mpr ⟨h2.1, by (clear * - h2; omega)⟩))).symm
+        exact (beq_iff_eq.mp (List.all_eq_true.mp hpi0_fast_bands.2.1 q (List.mem_range'_1.mpr ⟨h2.1, by omega⟩))).symm
       · rw [if_neg (by simp only [Bool.and_eq_true, Nat.ble_eq]; exact h2)]
         unfold piExt24_0B
         have hfix : ∀ (ps : List (Nat × Nat)) (v : Nat),
@@ -2566,10 +2565,10 @@ theorem packetExt24_placed_sites (divide : Bool) (d j : Nat)
           by_cases hh : 1030 ≤ q ∧ q ≤ 1537 ∧ ((q - 1030) % 5 = 0 ∨ (q - 1030) % 5 = 2)
           · rw [show (Nat.ble 1030 q && Nat.ble q 1537 && (Nat.beq ((q - 1030) % 5) 0 || Nat.beq ((q - 1030) % 5) 2)) = true by
               simp only [Bool.and_eq_true, Bool.or_eq_true, Nat.ble_eq, Nat.beq_eq]; exact ⟨⟨hh.1, hh.2.1⟩, hh.2.2⟩, cond_true]
-            unfold Placement5.W Placement5.holeIndex; (clear * - hbd hh; omega)
+            unfold Placement5.W Placement5.holeIndex; omega
           · rw [show (Nat.ble 1030 q && Nat.ble q 1537 && (Nat.beq ((q - 1030) % 5) 0 || Nat.beq ((q - 1030) % 5) 2)) = false by
               rw [Bool.eq_false_iff]; simp only [ne_eq, Bool.and_eq_true, Bool.or_eq_true, Nat.ble_eq, Nat.beq_eq]; intro ⟨⟨a, b⟩, c⟩; exact hh ⟨a, b, c⟩, cond_false]
-            constructor <;> intro heq <;> subst heq <;> exact hh (by (clear * - hbd h1 h2 hw hh; omega))
+            constructor <;> intro heq <;> subst heq <;> exact hh (by omega)
   have hinvH : ∀ k < 204,
       (if Nat.ble 30 k && Nat.ble k 53 then k + 660
        else if Nat.ble 175 k && Nat.ble k 198 then k + 370
@@ -2588,7 +2587,7 @@ theorem packetExt24_placed_sites (divide : Bool) (d j : Nat)
          else if Nat.ble 175 (2 * t + 1) && Nat.ble (2 * t + 1) 198 then 2 * t + 1 + 370 else 2 * t + 1 + 515),
         1535, 1537, 1030, 1032, 515, 516].map base) = piExtSpecial t := fun t ht => by
     unfold piExtSpecial
-    rw [hinvH (2 * t) (by (clear * - ht; omega)), hinvH (2 * t + 1) (by (clear * - ht; omega)),
+    rw [hinvH (2 * t) (by omega), hinvH (2 * t + 1) (by omega),
         show (515 : Nat) = piExt24_0InvB (Placement5.H 0) from hinvH 0 (by decide),
         show (516 : Nat) = piExt24_0InvB (Placement5.H 1) from hinvH 1 (by decide),
         show (1535 : Nat) = Placement5.H 202 from rfl, show (1537 : Nat) = Placement5.H 203 from rfl,
@@ -2615,7 +2614,7 @@ theorem packetExt24_placed_sites (divide : Bool) (d j : Nat)
     by_cases hlt : w < 16
     · rw [if_pos hlt, Nat.blt_eq.mpr hlt]; rfl
     · rw [if_neg hlt, show Nat.blt w 16 = false from Bool.eq_false_iff.mpr (fun e => hlt (Nat.blt_eq.mp e)), cond_false]
-      rw [hinvH (2 * t) (by (clear * - ht; omega)), hinvH (2 * t + 1) (by (clear * - ht; omega)),
+      rw [hinvH (2 * t) (by omega), hinvH (2 * t + 1) (by omega),
           show (515 : Nat) = piExt24_0InvB (Placement5.H 0) from hinvH 0 (by decide),
           show (516 : Nat) = piExt24_0InvB (Placement5.H 1) from hinvH 1 (by decide),
           show (1535 : Nat) = Placement5.H 202 from rfl, show (1537 : Nat) = Placement5.H 203 from rfl,
@@ -2656,9 +2655,9 @@ theorem packetExt24_placed_sites (divide : Bool) (d j : Nat)
         exact ⟨Nat.ble_eq.mp h.1, Nat.ble_eq.mp h.2⟩
       refine ⟨hgm, hsm, ?_, ?_, ?_, ?_⟩
       · simp [Rolling1588.g, base]; omega
-      · simp [Rolling1588.s, base]; (clear * - hj ha; omega)
-      · intro hr; have := hret_bd _ hr; simp [Rolling1588.g, base] at this; (clear * - hj ha this; omega)
-      · intro hr; have := hret_bd _ hr; simp [Rolling1588.s, base] at this; (clear * - hj ha this; omega)
+      · simp [Rolling1588.s, base]; omega
+      · intro hr; have := hret_bd _ hr; simp [Rolling1588.g, base] at this; omega
+      · intro hr; have := hret_bd _ hr; simp [Rolling1588.s, base] at this; omega
     have hon : ∀ P : Program, allSites (fun q => Nat.blt q 10) P = true →
         ∀ x ∈ wires (Rolling1588.onPacket j P),
           (x ∈ (List.range 5).map (Rolling1588.g j) ∨ x ∈ (List.range 5).map (Rolling1588.s j)) ∧
@@ -2674,7 +2673,7 @@ theorem packetExt24_placed_sites (divide : Bool) (d j : Nat)
         exact ⟨Or.inl h.1, h.2.2.1, fun hr => h.2.2.2.2.1 (List.mem_of_mem_take hr)⟩
       · have h := hgs ((u : Nat) / 2) hdiv
         exact ⟨Or.inr h.2.1, h.2.2.2.1, fun hr => h.2.2.2.2.2 (List.mem_of_mem_take hr)⟩
-    have hj_mem : j ∈ List.range' 1 101 := List.mem_range'_1.mpr ⟨hj.1, by (clear * - hj; omega)⟩
+    have hj_mem : j ∈ List.range' 1 101 := List.mem_range'_1.mpr ⟨hj.1, by omega⟩
     have hpc_j_eq : base (if Nat.ble 15 j && Nat.ble j 26 then 516 else
         (if Nat.ble 30 (2 * j + 1) && Nat.ble (2 * j + 1) 53 then 2 * j + 1 + 660
          else if Nat.ble 175 (2 * j + 1) && Nat.ble (2 * j + 1) 198 then 2 * j + 1 + 370 else 2 * j + 1 + 515)) =
@@ -2694,7 +2693,7 @@ theorem packetExt24_placed_sites (divide : Bool) (d j : Nat)
          x ∈ (List.range 5).map (Rolling1588.g j) ∨ x ∈ (List.range 5).map (Rolling1588.s j)) ∧
         x ≠ base 760 ∧ x ∉ retiredRoles68_24.take d := by
       intro a ha x hx
-      have ha5 : a < 5 := by (clear * - ha; omega)
+      have ha5 : a < 5 := by omega
       have hg_not_env : Rolling1588.g j a ∉ rawHalfEnv := fun hm => by
         have hb : rawEnvM.testBit (Rolling1588.g j a) = true :=
           rawEnvM_eq.symm ▸ (StairLoan.testBit_maskOf _ _).trans (decide_eq_true hm)
@@ -2733,7 +2732,7 @@ theorem packetExt24_placed_sites (divide : Bool) (d j : Nat)
          x ∈ (List.range 5).map (Rolling1588.g j) ∨ x ∈ (List.range 5).map (Rolling1588.s j)) ∧
         x ≠ base 760 ∧ x ∉ retiredRoles68_24.take d := by
       intro a ha x hx
-      have ha5 : a < 5 := by (clear * - ha; omega)
+      have ha5 : a < 5 := by omega
       have hsel : ∀ y ∈ wires (SW.selW (Rolling1588.s j a) (base 2409) FrontierSW1591.swapBody),
           ((y ∈ rawHalfEnv ∧ y ≠ packetCarryExt24 j) ∨
            y ∈ (List.range 5).map (Rolling1588.g j) ∨ y ∈ (List.range 5).map (Rolling1588.s j)) ∧
@@ -2799,7 +2798,7 @@ theorem packetExt24_placed_sites (divide : Bool) (d j : Nat)
     have hmem : retiredRoles68_24.getD k 0 ∈ retiredRoles68_24 := by
       rw [List.getD_eq_getElem _ _ (by rw [retiredRoles68_24_length]; exact hk)]; exact List.getElem_mem _
     by_cases hsp : retiredRoles68_24.getD k 0 ∈ piExtSpecial j
-    · have hs := List.all_eq_true.mp (List.all_eq_true.mp hret_ns j (List.mem_range'_1.mpr ⟨hj.1, by (clear * - hj; omega)⟩)) _ (hsp_eq j hj.2 ▸ hsp)
+    · have hs := List.all_eq_true.mp (List.all_eq_true.mp hret_ns j (List.mem_range'_1.mpr ⟨hj.1, by omega⟩)) _ (hsp_eq j hj.2 ▸ hsp)
       have hbit : retM.testBit (retiredRoles68_24.getD k 0) = true :=
         retM_eq.symm ▸ (StairLoan.testBit_maskOf _ _).trans (decide_eq_true hmem)
       dsimp only at hs
@@ -2828,17 +2827,17 @@ theorem packetExt24_placed_sites (divide : Bool) (d j : Nat)
         apply hxnr
         rw [← hkx]
         have hlt' : k < (retiredRoles68_24.take d).length := by
-          rw [List.length_take, retiredRoles68_24_length]; (clear * - hk62 hlt; omega)
+          rw [List.length_take, retiredRoles68_24_length]; omega
         rw [← List.getElem_take (h := hlt')]
         exact List.getElem_mem hlt'
       have heq := hret_map k hk62
       rw [List.getD_eq_getElem _ _ hk, hkx, List.getD_eq_getElem _ _ (by rw [hret_bd_chk.2]; exact hk62)] at heq
       rw [heq]
       have hkd : k - d < (exclusiveRoles68.drop d).length := by
-        rw [List.length_drop, hret_bd_chk.2]; (clear * - hk62 hge; omega)
+        rw [List.length_drop, hret_bd_chk.2]; omega
       have hdrop : exclusiveRoles68[k]'(by rw [hret_bd_chk.2]; exact hk62) =
           (exclusiveRoles68.drop d)[k - d]'hkd := by
-        rw [List.getElem_drop]; congr 1; (clear * - hge; omega)
+        rw [List.getElem_drop]; congr 1; omega
       rw [hdrop]; exact List.getElem_mem hkd
     · right
       have hnb : retM.testBit x = false := by
@@ -2879,8 +2878,8 @@ theorem packetExt24_placed_sites (divide : Bool) (d j : Nat)
   · intro htake
     obtain ⟨k, hk, hkeq⟩ := List.mem_iff_getElem.mp htake
     have hklen : k < d := by
-      simp only [List.length_take, hret_bd_chk.2] at hk; (clear * - hk; omega)
-    have hk62 : k < 68 := by (clear * - hd hklen; omega)
+      simp only [List.length_take, hret_bd_chk.2] at hk; omega
+    have hk62 : k < 68 := by omega
     have hmap := hret_map k hk62
     rw [List.getElem_take] at hkeq
     rw [List.getD_eq_getElem exclusiveRoles68 0 (by rw [hret_bd_chk.2]; exact hk62)] at hmap
@@ -2889,7 +2888,7 @@ theorem packetExt24_placed_sites (divide : Bool) (d j : Nat)
       ((shifted (piExt24 j)).injective (OB5.sig_injective 511 (by decide) hmap)).symm
     apply hxnr
     rw [hxk, List.getD_eq_getElem _ _ (by rw [retiredRoles68_24_length]; exact hk62)]
-    have hlt : k < (retiredRoles68_24.take d).length := by simp [List.length_take, retiredRoles68_24_length]; (clear * - hklen hk62; omega)
+    have hlt : k < (retiredRoles68_24.take d).length := by simp [List.length_take, retiredRoles68_24_length]; omega
     rw [← List.getElem_take (h := hlt)]; exact List.getElem_mem hlt
 
 /-! ## 4. Hosted groups, raw packets and archive hooks -/
@@ -2921,13 +2920,13 @@ private theorem hostedGroupExt24_tailOK (hs : List Wire) (divide : Bool) (d firs
         cases divide <;> simp only [PacketSequence.program, Bool.false_eq_true, if_false, if_true,
           Six505.rename_append, wires_append, Finset.mem_union] at hq
         · rcases hq with h1 | h2
-          · exact ih (j + 1) (by (clear * - hj; omega)) (by omega) q h1
-          · have hp := packetExt24_placed_sites false d j hd ⟨by (clear * - hfirst hj; omega), by (clear * - hfc hjn; omega)⟩ q h2
-            exact ⟨hp.1, fun hm => hhs_disj j hj (by (clear * - hjn; omega)) q hm hp.2.2⟩
+          · exact ih (j + 1) (by omega) (by omega) q h1
+          · have hp := packetExt24_placed_sites false d j hd ⟨by omega, by omega⟩ q h2
+            exact ⟨hp.1, fun hm => hhs_disj j hj (by omega) q hm hp.2.2⟩
         · rcases hq with h1 | h2
-          · have hp := packetExt24_placed_sites true d j hd ⟨by (clear * - hfirst hj; omega), by (clear * - hfc hjn; omega)⟩ q h1
-            exact ⟨hp.1, fun hm => hhs_disj j hj (by (clear * - hjn; omega)) q hm hp.2.2⟩
-          · exact ih (j + 1) (by (clear * - hj; omega)) (by (clear * - hjn; omega)) q h2
+          · have hp := packetExt24_placed_sites true d j hd ⟨by omega, by omega⟩ q h1
+            exact ⟨hp.1, fun hm => hhs_disj j hj (by omega) q hm hp.2.2⟩
+          · exact ih (j + 1) (by omega) (by omega) q h2
     exact hloop first count le_rfl le_rfl
   intro q hq
   rw [hostedGroupExt24, StairArchiveInactive.hosts_eq, renameProgram_support] at hq
@@ -3043,11 +3042,11 @@ private theorem rawPk132_tailOK (d : Bool) (k : Nat) (hk1 : 1 ≤ k) (hk2 : k �
     intro q
     by_cases h1 : 545 ≤ q ∧ q ≤ 568
     · rw [if_pos (by simp only [Bool.and_eq_true, Nat.ble_eq]; exact h1)]
-      exact (beq_iff_eq.mp (List.all_eq_true.mp hpi0_fast_bands.1 q (List.mem_range'_1.mpr ⟨h1.1, by (clear * - h1; omega)⟩))).symm
+      exact (beq_iff_eq.mp (List.all_eq_true.mp hpi0_fast_bands.1 q (List.mem_range'_1.mpr ⟨h1.1, by omega⟩))).symm
     · rw [if_neg (by simp only [Bool.and_eq_true, Nat.ble_eq]; exact h1)]
       by_cases h2 : 690 ≤ q ∧ q ≤ 713
       · rw [if_pos (by simp only [Bool.and_eq_true, Nat.ble_eq]; exact h2)]
-        exact (beq_iff_eq.mp (List.all_eq_true.mp hpi0_fast_bands.2.1 q (List.mem_range'_1.mpr ⟨h2.1, by (clear * - h2; omega)⟩))).symm
+        exact (beq_iff_eq.mp (List.all_eq_true.mp hpi0_fast_bands.2.1 q (List.mem_range'_1.mpr ⟨h2.1, by omega⟩))).symm
       · rw [if_neg (by simp only [Bool.and_eq_true, Nat.ble_eq]; exact h2)]
         unfold piExt24_0B
         have hfix : ∀ (ps : List (Nat × Nat)) (v : Nat),
@@ -3067,16 +3066,16 @@ private theorem rawPk132_tailOK (d : Bool) (k : Nat) (hk1 : 1 ≤ k) (hk2 : k �
         unfold StairField2V3Groups.pi0K
         by_cases hw : 515 ≤ q ∧ q ≤ 718
         · rw [show (Nat.ble 515 q && Nat.ble q 718) = true by simp only [Bool.and_eq_true, Nat.ble_eq]; exact hw, cond_true]
-          unfold Placement5.H; (clear * - h1 h2 hbd hw; omega)
+          unfold Placement5.H; omega
         · rw [show (Nat.ble 515 q && Nat.ble q 718) = false by
             rw [Bool.eq_false_iff]; simp only [ne_eq, Bool.and_eq_true, Nat.ble_eq]; exact hw, cond_false]
           by_cases hh : 1030 ≤ q ∧ q ≤ 1537 ∧ ((q - 1030) % 5 = 0 ∨ (q - 1030) % 5 = 2)
           · rw [show (Nat.ble 1030 q && Nat.ble q 1537 && (Nat.beq ((q - 1030) % 5) 0 || Nat.beq ((q - 1030) % 5) 2)) = true by
               simp only [Bool.and_eq_true, Bool.or_eq_true, Nat.ble_eq, Nat.beq_eq]; exact ⟨⟨hh.1, hh.2.1⟩, hh.2.2⟩, cond_true]
-            unfold Placement5.W Placement5.holeIndex; (clear * - hbd hh; omega)
+            unfold Placement5.W Placement5.holeIndex; omega
           · rw [show (Nat.ble 1030 q && Nat.ble q 1537 && (Nat.beq ((q - 1030) % 5) 0 || Nat.beq ((q - 1030) % 5) 2)) = false by
               rw [Bool.eq_false_iff]; simp only [ne_eq, Bool.and_eq_true, Bool.or_eq_true, Nat.ble_eq, Nat.beq_eq]; intro ⟨⟨a, b⟩, c⟩; exact hh ⟨a, b, c⟩, cond_false]
-            constructor <;> intro heq <;> subst heq <;> exact hh (by (clear * - hbd h1 h2 hw hh; omega))
+            constructor <;> intro heq <;> subst heq <;> exact hh (by omega)
   have hinvH : ∀ i < 204,
       (if Nat.ble 30 i && Nat.ble i 53 then i + 660
        else if Nat.ble 175 i && Nat.ble i 198 then i + 370
@@ -3107,8 +3106,8 @@ private theorem rawPk132_tailOK (d : Bool) (k : Nat) (hk1 : 1 ≤ k) (hk2 : k �
       dsimp only [shRawPiExtB, shPiExtB_A]
       split_ifs with hlt
       · rfl
-      · have h1' : w - 16 ≠ Placement5.W (2 * j + 1) := fun e => h1 (by simp only [base, Wire] at *; (clear * - hlt e; omega))
-        have h2' : w - 16 ≠ w1Ext24 j := fun e => h2 (by simp only [base, Wire] at *; (clear * - hlt e; omega))
+      · have h1' : w - 16 ≠ Placement5.W (2 * j + 1) := fun e => h1 (by simp only [base, Wire] at *; omega)
+        have h2' : w - 16 ≠ w1Ext24 j := fun e => h2 (by simp only [base, Wire] at *; omega)
         rw [swB_id_of_ne h1' h2']
     exact heq.trans (shPiExtB_eq_pi0_of_not_special j w h3)
   let h132B (y : Wire) : Bool :=
@@ -3131,7 +3130,7 @@ private theorem rawPk132_tailOK (d : Bool) (k : Nat) (hk1 : 1 ≤ k) (hk2 : k �
        else if Nat.ble 175 (2 * j + 1) && Nat.ble (2 * j + 1) 198 then 2 * j + 1 + 370
        else 2 * j + 1 + 515) = w1Ext24 j := fun j hj => by
     unfold w1Ext24
-    rw [hinvH (2 * j + 1) (by (clear * - hj; omega)), show (516 : Nat) = piExt24_0InvB (Placement5.H 1) from hinvH 1 (by decide)]
+    rw [hinvH (2 * j + 1) (by omega), show (516 : Nat) = piExt24_0InvB (Placement5.H 1) from hinvH 1 (by decide)]
     by_cases hm : 15 ≤ j ∧ j ≤ 26
     · rw [if_pos hm, if_pos (by simp only [Bool.and_eq_true, Nat.ble_eq]; exact hm)]
     · rw [if_neg hm, if_neg (by simp only [Bool.and_eq_true, Nat.ble_eq]; exact hm)]
@@ -3149,7 +3148,7 @@ private theorem rawPk132_tailOK (d : Bool) (k : Nat) (hk1 : 1 ≤ k) (hk2 : k �
         1535, 1537, 1030, 1032, 515, 516].map base) = rawSpecial j := fun j hj => by
     unfold rawSpecial piExtSpecial
     simp only [List.map_cons]
-    rw [hw1j_eq j hj, hinvH (2 * j) (by (clear * - hj; omega)), hinvH (2 * j + 1) (by (clear * - hj; omega)),
+    rw [hw1j_eq j hj, hinvH (2 * j) (by omega), hinvH (2 * j + 1) (by omega),
         show (515 : Nat) = piExt24_0InvB (Placement5.H 0) from hinvH 0 (by decide),
         show (516 : Nat) = piExt24_0InvB (Placement5.H 1) from hinvH 1 (by decide),
         show (1535 : Nat) = Placement5.H 202 from rfl, show (1537 : Nat) = Placement5.H 203 from rfl,
@@ -3180,7 +3179,7 @@ private theorem rawPk132_tailOK (d : Bool) (k : Nat) (hk1 : 1 ≤ k) (hk2 : k �
     by_cases hlt : w < 16
     · rw [if_pos hlt, Nat.blt_eq.mpr hlt]; rfl
     · rw [if_neg hlt, show Nat.blt w 16 = false from Bool.eq_false_iff.mpr (fun e => hlt (Nat.blt_eq.mp e)), cond_false]
-      rw [hw1j_eq j hj, hinvH (2 * j) (by (clear * - hj; omega)), hinvH (2 * j + 1) (by (clear * - hj; omega)),
+      rw [hw1j_eq j hj, hinvH (2 * j) (by omega), hinvH (2 * j + 1) (by omega),
           show (515 : Nat) = piExt24_0InvB (Placement5.H 0) from hinvH 0 (by decide),
           show (516 : Nat) = piExt24_0InvB (Placement5.H 1) from hinvH 1 (by decide),
           show (1535 : Nat) = Placement5.H 202 from rfl, show (1537 : Nat) = Placement5.H 203 from rfl,
@@ -3224,7 +3223,7 @@ private theorem rawPk132_tailOK (d : Bool) (k : Nat) (hk1 : 1 ≤ k) (hk2 : k �
       split_ifs
       · exact Or.inr (Or.inl (List.mem_map.mpr ⟨_, List.mem_range.mpr hdiv, rfl⟩))
       · exact Or.inr (Or.inr (List.mem_map.mpr ⟨_, List.mem_range.mpr hdiv, rfl⟩))
-    have hk_mem : k ∈ List.range' 1 75 := List.mem_range'_1.mpr ⟨hk1, by (clear * - hk1 hk2; omega)⟩
+    have hk_mem : k ∈ List.range' 1 75 := List.mem_range'_1.mpr ⟨hk1, by omega⟩
     have hck := (Bool.and_eq_true _ _).mp (List.all_eq_true.mp hconst.2.2 k hk_mem)
     have h2409_ne_pc : base 2409 ≠ Rolling1588.packetCarry k := beq_eq_false_iff_ne.mp ((Bool.not_eq_true' _).mp hck.1)
     have hcell : ∀ a, a < 5 → ∀ x ∈ wires (RouteA.Rolling1588.rawCell d k a),
@@ -3318,7 +3317,7 @@ private theorem rawPk132_tailOK (d : Bool) (k : Nat) (hk1 : 1 ≤ k) (hk2 : k �
   have ht : checkRawY (OB5.sig 511 (shRawPiExtB k x)) = true := by
     by_cases hsp : x ∈ (rawSpecial k).filter (fun w => rawEnvM.testBit w && !(w == Rolling1588.packetCarry k)) ++
         (List.range 5).map (Rolling1588.g k) ++ (List.range 5).map (Rolling1588.s k)
-    · have hm := List.all_eq_true.mp (List.all_eq_true.mp hraw_spec k (List.mem_range'_1.mpr ⟨hk1, by omega⟩)) x (by rw [hrawSp_eq k (by (clear * - hk1 hk2; omega))]; exact hsp)
+    · have hm := List.all_eq_true.mp (List.all_eq_true.mp hraw_spec k (List.mem_range'_1.mpr ⟨hk1, by omega⟩)) x (by rw [hrawSp_eq k (by omega)]; exact hsp)
       dsimp only at hm
       rw [hrawPi_eq k (by omega), StairField2V3Groups.sigG_eq] at hm
       exact hm
@@ -3359,8 +3358,8 @@ private theorem rawPk132_tailOK (d : Bool) (k : Nat) (hk1 : 1 ≤ k) (hk2 : k �
           simp only [Bool.or_eq_true, Bool.and_eq_true, Bool.not_eq_true', Nat.ble_eq, Nat.beq_eq, beq_eq_false_iff_ne] at hr
           simp only [List.mem_append, List.mem_range'_1, List.mem_flatMap, List.mem_range, List.mem_cons, List.not_mem_nil, or_false]
           rcases hr with ⟨⟨h1, h2⟩, h3⟩ | ⟨⟨h1, h2⟩, h3⟩
-          · (clear * - h3 h1 h2; omega)
-          · right; refine ⟨((y : Nat) - 1121) / 5, by (clear * - h1 h2; omega), by (clear * - h3 h1 h2; omega)⟩
+          · omega
+          · right; refine ⟨((y : Nat) - 1121) / 5, by omega, by omega⟩
         exact absurd (List.contains_iff_mem.mp (List.all_eq_true.mp h132_ok.2.2.2.1 y hmem)) hrole
       · exact absurd h7 h760
       · exact outerGood_caller hg
@@ -3413,7 +3412,7 @@ private theorem scheduledRowGroups1518_tailOK :
       have hbit_x : (StairLoan.maskOf (hosts1518 r.1 r.2.1)).testBit x = true :=
         (StairLoan.testBit_maskOf _ _).trans (decide_eq_true hx)
       by_cases hsp : w ∈ piExtSpecial j ++ (List.range 5).map (Rolling1588.g j) ++ (List.range 5).map (Rolling1588.s j)
-      · have hno := List.all_eq_true.mp (List.all_eq_true.mp h.2 j (List.mem_range'_1.mpr ⟨by (clear * - hlo hj1; omega), by (clear * - hhi hj2; omega)⟩)) w hsp
+      · have hno := List.all_eq_true.mp (List.all_eq_true.mp h.2 j (List.mem_range'_1.mpr ⟨by omega, by omega⟩)) w hsp
         rw [hwx, hbit_x] at hno; exact Bool.false_ne_true hno
       · have hnot_sp : w ∉ piExtSpecial j := fun hm0 => hsp (List.mem_append_left _ (List.mem_append_left _ hm0))
         have hnot_g : w ∉ (List.range 5).map (Rolling1588.g j) := fun hm0 => hsp (List.mem_append_left _ (List.mem_append_right _ hm0))
@@ -3822,8 +3821,8 @@ private theorem fieldTailsQ1518_tailOK :
     | zero => exact tailOK_nil
     | succ m ih =>
       cases d <;> simp only [PacketSequence.program, Bool.false_eq_true, if_false, if_true]
-      · exact tailOK_append (ih (j + 1) (by (clear * - hj; omega)) (by omega)) (rawPk132_tailOK false j hj (by omega))
-      · exact tailOK_append (rawPk132_tailOK true j hj (by omega)) (ih (j + 1) (by (clear * - hj; omega)) (by omega))
+      · exact tailOK_append (ih (j + 1) (by omega) (by omega)) (rawPk132_tailOK false j hj (by omega))
+      · exact tailOK_append (rawPk132_tailOK true j hj (by omega)) (ih (j + 1) (by omega) (by omega))
   have hsten : ∀ j, 10 ≤ j → j ≤ 74 → ∀ rev, TailOK (sten132 j rev) := by
     intro j hj1 hj2 rev q hq
     have ht : (archTag132 = archTag132 ∧ 10 ≤ j ∧ j ≤ 74) ∨ (archTag132 = tagHost102 ∧ (j = 77 ∨ j = 80)) ∨
@@ -3831,7 +3830,7 @@ private theorem fieldTailsQ1518_tailOK :
     rw [FS2gZero8.sten132_eq_sten132F] at hq
     rcases FS2gZero8.ahf_wires_sub_sten132 j rev q hq with ⟨c, hc, rfl⟩ | h1 | h2
     · exact extSite24_tailOK archTag132 j ht c hc
-    · exact rawPk132_tailOK (!rev) _ (by split_ifs <;> omega) (by split_ifs <;> (clear * - hj1 hj2; omega)) q h1
+    · exact rawPk132_tailOK (!rev) _ (by split_ifs <;> omega) (by split_ifs <;> omega) q h1
     · exact rawPk132_tailOK (!rev) _ (by split_ifs <;> omega) (by split_ifs <;> omega) q h2
   have hord : ∀ d a b, TailOK a → TailOK b → TailOK (WindowFieldCosts.ordered d a b) := by
     intro d a b ha hb; cases d <;> simp only [WindowFieldCosts.ordered, Bool.false_eq_true, if_false, if_true]
@@ -4640,7 +4639,7 @@ private theorem group75SignExt24_physical (d : Bool) : GatePhysical (group75Sign
     | zero => simp [PacketSequence.program, GatePhysical]
     | succ m ih =>
       cases d <;> simp only [PacketSequence.program, Bool.false_eq_true, if_false, if_true, gatePhysical_append]
-      · exact ⟨ih (j + 1) (by omega), hraw false j (by (clear * - hjn; omega))⟩
+      · exact ⟨ih (j + 1) (by omega), hraw false j (by omega)⟩
       · exact ⟨hraw true j (by omega), ih (j + 1) (by omega)⟩
   have hsten : ∀ j, j ∈ W4_Q1518_Walk380.tenBlocks132 → ∀ rev, GatePhysical (sten132 j rev) := by
     intro j hj rev
@@ -5144,14 +5143,14 @@ theorem endPacket760DivOddLoanExt24_frame (Y : Fp) (s : State) (m : List Bool)
     change q ∈ (Q6EndpointCell.ports base (base 2409)).r ↔ _
     rw [Q6EndpointCell.ports_r, balancedSharedPorts_r, wireBlock, List.mem_map]
     constructor
-    · rintro ⟨i, hi, rfl⟩; rw [List.mem_range'_1] at hi; simp only [base, Wire] at *; (clear * - hi; omega)
-    · intro ⟨h1, h2⟩; exact ⟨q - 16, List.mem_range'_1.mpr ⟨by (clear * - h1 h2; omega), by (clear * - h1 h2; omega)⟩, by simp only [base, Wire] at *; (clear * - h1 h2; omega)⟩
+    · rintro ⟨i, hi, rfl⟩; rw [List.mem_range'_1] at hi; simp only [base, Wire] at *; omega
+    · intro ⟨h1, h2⟩; exact ⟨q - 16, List.mem_range'_1.mpr ⟨by omega, by omega⟩, by simp only [base, Wire] at *; omega⟩
   have hmemY : ∀ q : Nat, q ∈ L.y ↔ 786 ≤ q ∧ q < 1042 := fun q => by
     change q ∈ (Q6EndpointCell.ports base (base 2409)).y ↔ _
     rw [Q6EndpointCell.ports_y, balancedSharedPorts_y, wireBlock, List.mem_map]
     constructor
-    · rintro ⟨i, hi, rfl⟩; rw [List.mem_range'_1] at hi; simp only [base, Wire] at *; (clear * - hi; omega)
-    · intro ⟨h1, h2⟩; exact ⟨q - 16, List.mem_range'_1.mpr ⟨by (clear * - h1 h2; omega), by (clear * - h1 h2; omega)⟩, by simp only [base, Wire] at *; (clear * - h1 h2; omega)⟩
+    · rintro ⟨i, hi, rfl⟩; rw [List.mem_range'_1] at hi; simp only [base, Wire] at *; omega
+    · intro ⟨h1, h2⟩; exact ⟨q - 16, List.mem_range'_1.mpr ⟨by omega, by omega⟩, by simp only [base, Wire] at *; omega⟩
   have hmemW : ∀ q : Nat, q ∈ Q6EndpointCell.workIds.map base ↔
       q = 781 ∨ q = 2328 ∨ q = 783 ∨ q = 782 ∨
       q = 784 ∨ q = 1813 ∨ q = 1043 ∨
@@ -5159,8 +5158,8 @@ theorem endPacket760DivOddLoanExt24_frame (Y : Fp) (s : State) (m : List Bool)
     rw [Q6EndpointCell.workIds, List.mem_map]
     simp only [List.mem_append, List.mem_cons, List.not_mem_nil, List.mem_range'_1, or_false]
     constructor
-    · rintro ⟨i, hi, rfl⟩; simp only [base, Wire] at *; (clear * - hi; omega)
-    · intro h; exact ⟨q - 16, by (clear * - h; omega), by simp only [base, Wire] at *; (clear * - h; omega)⟩
+    · rintro ⟨i, hi, rfl⟩; simp only [base, Wire] at *; omega
+    · intro h; exact ⟨q - 16, by omega, by simp only [base, Wire] at *; omega⟩
   have hcarry_sub : ∀ q ∈ L.carry, q ∈ Q6EndpointCell.workIds.map base := fun q hq => by
     change q ∈ (Q6EndpointCell.ports base (base 2409)).carry.take 254 ++ [(Q6EndpointCell.ports base (base 2409)).lower] at hq
     rw [List.mem_append, List.mem_singleton] at hq
@@ -5173,15 +5172,15 @@ theorem endPacket760DivOddLoanExt24_frame (Y : Fp) (s : State) (m : List Bool)
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
   have h512_r : base 512 ∉ L.r := by rw [hmemR]; simp only [base, Wire]; omega
   have hgR : g ∉ L.r := by rw [hmemR]; simp only [g, base, Wire]; omega
-  have hgY : g ∉ L.y := by rw [hmemY]; simp only [g, base, Wire]; (clear * -; omega)
-  have hfR : flag ∉ L.r := by rw [hmemR]; simp only [flag, base, Wire]; (clear * -; omega)
-  have hfY : flag ∉ L.y := by rw [hmemY]; simp only [flag, base, Wire]; (clear * -; omega)
+  have hgY : g ∉ L.y := by rw [hmemY]; simp only [g, base, Wire]; omega
+  have hfR : flag ∉ L.r := by rw [hmemR]; simp only [flag, base, Wire]; omega
+  have hfY : flag ∉ L.y := by rw [hmemY]; simp only [flag, base, Wire]; omega
   have hcR : c ∉ L.r := by rw [hmemR]; simp only [c, base, Wire]; omega
   have hgW : g ∉ Q6EndpointCell.workIds.map base := by rw [hmemW]; simp only [g, base, Wire]; omega
   have hfW : flag ∉ Q6EndpointCell.workIds.map base := by rw [hmemW]; simp only [flag, base, Wire]; omega
   have h760R : base 760 ∉ L.r := by rw [hmemR]; simp only [base, Wire]; omega
   have h717R : base 717 ∉ L.r := by rw [hmemR]; simp only [base, Wire]; omega
-  have h512_w : base 512 ∈ Q6EndpointCell.workIds.map base := by rw [hmemW]; simp only [base, Wire]; (clear * -; omega)
+  have h512_w : base 512 ∈ Q6EndpointCell.workIds.map base := by rw [hmemW]; simp only [base, Wire]; omega
   have h719_w : c ∈ Q6EndpointCell.workIds.map base := by rw [hmemW]; simp only [c, base, Wire]; omega
   have hh_w : L.h ∈ Q6EndpointCell.workIds.map base := by
     rw [hmemW]; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
@@ -5308,13 +5307,13 @@ theorem endPacket760OddLoanExt24_frame (X : Fp) (s : State) (m : List Bool)
   have hmemR : ∀ q : Nat, q ∈ L760.r ↔ 2072 ≤ q ∧ q < 2328 := fun q => by
     rw [L760, Q6EndpointCell.ports_r, balancedSharedPorts_r, wireBlock, List.mem_map]
     constructor
-    · rintro ⟨i, hi, rfl⟩; rw [List.mem_range'_1] at hi; simp only [base, Wire] at *; (clear * - hi; omega)
-    · intro ⟨h1, h2⟩; exact ⟨q - 16, List.mem_range'_1.mpr ⟨by (clear * - h1 h2; omega), by (clear * - h1 h2; omega)⟩, by simp only [base, Wire] at *; (clear * - h1 h2; omega)⟩
+    · rintro ⟨i, hi, rfl⟩; rw [List.mem_range'_1] at hi; simp only [base, Wire] at *; omega
+    · intro ⟨h1, h2⟩; exact ⟨q - 16, List.mem_range'_1.mpr ⟨by omega, by omega⟩, by simp only [base, Wire] at *; omega⟩
   have hmemY : ∀ q : Nat, q ∈ L760.y ↔ 786 ≤ q ∧ q < 1042 := fun q => by
     rw [L760, Q6EndpointCell.ports_y, balancedSharedPorts_y, wireBlock, List.mem_map]
     constructor
-    · rintro ⟨i, hi, rfl⟩; rw [List.mem_range'_1] at hi; simp only [base, Wire] at *; (clear * - hi; omega)
-    · intro ⟨h1, h2⟩; exact ⟨q - 16, List.mem_range'_1.mpr ⟨by (clear * - h1 h2; omega), by (clear * - h1 h2; omega)⟩, by simp only [base, Wire] at *; (clear * - h1 h2; omega)⟩
+    · rintro ⟨i, hi, rfl⟩; rw [List.mem_range'_1] at hi; simp only [base, Wire] at *; omega
+    · intro ⟨h1, h2⟩; exact ⟨q - 16, List.mem_range'_1.mpr ⟨by omega, by omega⟩, by simp only [base, Wire] at *; omega⟩
   have hmemW : ∀ q : Nat, q ∈ Q6EndpointCell.workIds.map base ↔
       q = 781 ∨ q = 2328 ∨ q = 783 ∨ q = 782 ∨
       q = 784 ∨ q = 1813 ∨ q = 1043 ∨
@@ -5322,8 +5321,8 @@ theorem endPacket760OddLoanExt24_frame (X : Fp) (s : State) (m : List Bool)
     rw [Q6EndpointCell.workIds, List.mem_map]
     simp only [List.mem_append, List.mem_cons, List.not_mem_nil, List.mem_range'_1, or_false]
     constructor
-    · rintro ⟨i, hi, rfl⟩; simp only [base, Wire] at *; (clear * - hi; omega)
-    · intro h; exact ⟨q - 16, by (clear * - h; omega), by simp only [base, Wire] at *; (clear * - h; omega)⟩
+    · rintro ⟨i, hi, rfl⟩; simp only [base, Wire] at *; omega
+    · intro h; exact ⟨q - 16, by omega, by simp only [base, Wire] at *; omega⟩
   have hmemBW : ∀ q : Nat, q ∈ BalancedCircuit.work L760 ↔ q ∈ Q6EndpointCell.workIds.map base := fun q => by
     rw [L760, Q6EndpointCell.ports_work]
   have hmemC : ∀ q : Nat, q ∈ L760.carry ↔ (528 ≤ q ∧ q < 781) ∨ q = 1556 ∨ q = 1557 ∨ q = 1042 := fun q => by
@@ -5332,58 +5331,58 @@ theorem endPacket760OddLoanExt24_frame (X : Fp) (s : State) (m : List Bool)
     constructor
     · rintro (⟨i, hi, rfl⟩ | h2) <;> (simp only [base, Wire] at *; omega)
     · rintro (⟨h1, h2⟩ | h2)
-      · left; exact ⟨q - 16, ⟨by (clear * - h1 h2; omega), by (clear * - h1 h2; omega)⟩, by simp only [base, Wire] at *; (clear * - h1 h2; omega)⟩
+      · left; exact ⟨q - 16, ⟨by omega, by omega⟩, by simp only [base, Wire] at *; omega⟩
       · right; simp only [base, Wire]; omega
   have hc254_eq : L760.carry.getD 254 L760.lower = base 1541 := by
     have hlen : (wireBlock base 512 253).length = 253 := wireBlock_length base 512 253
     change (wireBlock base 512 253 ++ [base 1540, base 1541, base 1026]).getD 254 L760.lower = base 1541
-    rw [List.getD_eq_getElem _ _ (by simp [hlen]), List.getElem_append_right (by (clear * - hlen; omega))]
+    rw [List.getD_eq_getElem _ _ (by simp [hlen]), List.getElem_append_right (by omega)]
     simp [hlen]
   have hlast : InverseTailC.last L760 = L760.carry.getD 254 L760.lower := by
     rw [hc254_eq]
     have hlen : (wireBlock base 512 253).length = 253 := wireBlock_length base 512 253
     change (wireBlock base 512 253 ++ [base 1540, base 1541, base 1026]).getD 254 0 = base 1541
-    rw [List.getD_eq_getElem _ _ (by simp [hlen]), List.getElem_append_right (by (clear * - hlen; omega))]
+    rw [List.getD_eq_getElem _ _ (by simp [hlen]), List.getElem_append_right (by omega)]
     simp [hlen]
   have hop : L760.one ≠ L760.parity := by decide
   have pr : L760.parity ∉ L760.r := by rw [hmemR]; change ¬(2072 ≤ (base 768 : Nat) ∧ _); simp only [base, Wire]; omega
-  have py : L760.parity ∉ L760.y := by rw [hmemY]; change ¬(786 ≤ (base 768 : Nat) ∧ _); simp only [base, Wire]; (clear * -; omega)
+  have py : L760.parity ∉ L760.y := by rw [hmemY]; change ¬(786 ≤ (base 768 : Nat) ∧ _); simp only [base, Wire]; omega
   have hor : L760.one ∉ L760.r := by rw [hmemR]; change ¬(2072 ≤ (base 1027 : Nat) ∧ _); simp only [base, Wire]; omega
   have hy0_notR : L760.y.getD 0 0 ∉ L760.r := by
     have hy0 : L760.y.getD 0 0 ∈ L760.y := by
       rw [List.getD_eq_getElem _ _ (by rw [L760, Q6EndpointCell.ports_y, balancedSharedPorts_y, wireBlock_length]; omega)]
       exact List.getElem_mem _
-    rw [hmemY] at hy0; rw [hmemR]; (clear * - hy0; omega)
+    rw [hmemY] at hy0; rw [hmemR]; omega
   have hsr : L760.sign ∉ L760.r := by rw [hmemR]; change ¬(2072 ≤ 2425 ∧ 2425 < 2328); omega
-  have hsy : L760.sign ∉ L760.y := by rw [hmemY]; change ¬(786 ≤ 2425 ∧ 2425 < 1042); (clear * -; omega)
+  have hsy : L760.sign ∉ L760.y := by rw [hmemY]; change ¬(786 ≤ 2425 ∧ 2425 < 1042); omega
   have hsw : L760.sign ∉ BalancedCircuit.work L760 := by
     rw [hmemBW, hmemW]
     change ¬(2425 = 781 ∨ 2425 = 2328 ∨ 2425 = 783 ∨ 2425 = 782 ∨ 2425 = 784 ∨ 2425 = 1813 ∨ 2425 = 1043 ∨
       (528 ≤ 2425 ∧ 2425 < 781) ∨ 2425 = 1556 ∨ 2425 = 1557 ∨ 2425 = 1042)
-    (clear * -; omega)
+    omega
   have hc254_bw : L760.carry.getD 254 L760.lower ∈ BalancedCircuit.work L760 := by
     rw [hc254_eq, hmemBW, hmemW]
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))
   have hloR : L760.lower ∉ L760.r := by rw [hmemR]; change ¬(2072 ≤ (base 1797 : Nat) ∧ _); simp only [base, Wire]; omega
   have hc254R : L760.carry.getD 254 L760.lower ∉ L760.r := by rw [hc254_eq, hmemR]; simp only [base, Wire]; omega
-  have h512_r : base 512 ∉ L760.r := by rw [hmemR]; simp only [base, Wire]; (clear * -; omega)
-  have h512_w : base 512 ∈ Q6EndpointCell.workIds.map base := by rw [hmemW]; simp only [base, Wire]; (clear * -; omega)
-  have h719_w : c ∈ Q6EndpointCell.workIds.map base := by rw [hmemW]; simp only [c, base, Wire]; (clear * -; omega)
-  have hgR : g ∉ L760.r := by rw [hmemR]; simp only [g, base, Wire]; (clear * -; omega)
-  have hgY : g ∉ L760.y := by rw [hmemY]; simp only [g, base, Wire]; (clear * -; omega)
-  have hfR : flag ∉ L760.r := by rw [hmemR]; simp only [flag, base, Wire]; (clear * -; omega)
-  have hfY : flag ∉ L760.y := by rw [hmemY]; simp only [flag, base, Wire]; (clear * -; omega)
-  have hcR : c ∉ L760.r := by rw [hmemR]; simp only [c, base, Wire]; (clear * -; omega)
-  have hgW : g ∉ Q6EndpointCell.workIds.map base := by rw [hmemW]; simp only [g, base, Wire]; (clear * -; omega)
-  have hfW : flag ∉ Q6EndpointCell.workIds.map base := by rw [hmemW]; simp only [flag, base, Wire]; (clear * -; omega)
-  have h760R : base 760 ∉ L760.r := by rw [hmemR]; simp only [base, Wire]; (clear * -; omega)
-  have h717R : base 717 ∉ L760.r := by rw [hmemR]; simp only [base, Wire]; (clear * -; omega)
+  have h512_r : base 512 ∉ L760.r := by rw [hmemR]; simp only [base, Wire]; omega
+  have h512_w : base 512 ∈ Q6EndpointCell.workIds.map base := by rw [hmemW]; simp only [base, Wire]; omega
+  have h719_w : c ∈ Q6EndpointCell.workIds.map base := by rw [hmemW]; simp only [c, base, Wire]; omega
+  have hgR : g ∉ L760.r := by rw [hmemR]; simp only [g, base, Wire]; omega
+  have hgY : g ∉ L760.y := by rw [hmemY]; simp only [g, base, Wire]; omega
+  have hfR : flag ∉ L760.r := by rw [hmemR]; simp only [flag, base, Wire]; omega
+  have hfY : flag ∉ L760.y := by rw [hmemY]; simp only [flag, base, Wire]; omega
+  have hcR : c ∉ L760.r := by rw [hmemR]; simp only [c, base, Wire]; omega
+  have hgW : g ∉ Q6EndpointCell.workIds.map base := by rw [hmemW]; simp only [g, base, Wire]; omega
+  have hfW : flag ∉ Q6EndpointCell.workIds.map base := by rw [hmemW]; simp only [flag, base, Wire]; omega
+  have h760R : base 760 ∉ L760.r := by rw [hmemR]; simp only [base, Wire]; omega
+  have h717R : base 717 ∉ L760.r := by rw [hmemR]; simp only [base, Wire]; omega
   have hpr : ∀ q ∈ L760.carry.take 255, q ≠ L760.parity := fun q hq => by
     have hc := (hmemC q).mp (List.mem_of_mem_take hq)
     change q ≠ base 768; simp only [base, Wire] at *; omega
   have hcr : ∀ q ∈ L760.carry.take 255, q ∉ L760.r := fun q hq => by
     have hc := (hmemC q).mp (List.mem_of_mem_take hq)
-    rw [hmemR]; (clear * - hc; omega)
+    rw [hmemR]; omega
   have htail68 : ∀ (Y : Int) (_ : P1Life.OddDomain Y) (st : State) (fresh old : List Bool),
       regValue L760.r st.basis = encodeWord 256 Y →
       regValue L760.y st.basis = encodeWord 256 Y →
@@ -5435,7 +5434,7 @@ theorem endPacket760OddLoanExt24_frame (X : Fp) (s : State) (m : List Bool)
         · simp only [hs, Bool.false_eq_true, ↓reduceIte, Nat.add_zero] at hmod ⊢
           rw [hmod, hmY, Nat.mod_eq_of_lt (by cases st1.basis (L760.y.getD 0 0) <;> decide)]
         · simp only [hs, ↓reduceIte] at hmod ⊢
-          rw [hmod, show 3 * regValue L760.y st1.basis + 1 = 2 * regValue L760.y st1.basis + (regValue L760.y st1.basis + 1) by (clear * -; omega),
+          rw [hmod, show 3 * regValue L760.y st1.basis + 1 = 2 * regValue L760.y st1.basis + (regValue L760.y st1.basis + 1) by omega,
               Nat.mul_add_mod, Nat.add_mod, hmY]
       rw [hs2_y0, hs2_s]
       cases hr0 : s2.basis L760.r0 <;> cases hy0 : st1.basis (L760.y.getD 0 0) <;> cases hs : st1.basis L760.sign <;>
@@ -5691,6 +5690,11 @@ open StairPacket.Shadow20.MergeCut StairPacket.Shadow20.LeaveCut20 StairPacket.S
 attribute [local irreducible] skywalkIntegerTick skywalkIntegerUntick W.ReverseCarry.receiverUntick
   TickCut.Receiver.backHigh
 
+theorem interiorBodyR_short5 :
+    interiorBodyR false (.short 5) =
+      [TickCut.Hosted.unroutedHigh ⟨5, by decide⟩ 1 14,
+       Shadow7.archiveRestoreP ⟨4, by decide⟩ false,
+       MixedWindow.unpackW false 120 110] := rfl
 
 end Omit18Proof
 end ECDSAAdd.Entrant.W4_Shadow10Proofs
@@ -6011,6 +6015,12 @@ def logical (mirror : Bool) : Program :=
 
 
 
+/-- The old caller supplies all four fields immediately before the barrel. -/
+structure Admitted (mirror : Bool) (slot : Fin 17) (v : Nat) (s : State) : Prop where
+  small : v < 2 ^ (31 - (slot.val - 1))
+  bank : HighBankBarrel.holds (Shadow7.bankW 380) 31 (v <<< entryShift mirror slot.val) s
+  tags : ∀ k < 16, s.basis (Partial.tagsP.getD k 1560) = decide (slot.val = k + 1)
+  scratch : ∀ k < 10, s.basis (Shadow7.poolW 380 (17 + k)) = false
 
 
 
@@ -6247,7 +6257,7 @@ private theorem layer_done (slot : Fin 17) : layer slot 3 = coded slot (shift sl
   apply Array.ext (by simp)
   intro q hq hc
   have inBank : q < 31 := by simpa only [layer_size] using hq
-  have done : q < 28 ∨ q - 28 < 3 := Or.inr (by (clear * - inBank; omega))
+  have done : q < 28 ∨ q - 28 < 3 := Or.inr (by omega)
   have eq := (layer_read slot 3 q inBank).trans (by simp only [if_pos done]; exact (coded_read slot _ q inBank).symm)
   simpa only [Matrix.read, Array.getElem?_eq_getElem hq, Array.getElem?_eq_getElem hc, Option.getD_some] using eq
 
@@ -6390,12 +6400,12 @@ private theorem word_raised (slot : Fin 17) (x : Nat → Bool) (i : Nat) (hi : i
     · have z : 3 - shift slot = 0 := by omega
       have small := word_small slot x
       rw [z, Nat.pow_zero] at small
-      rw [show (quotientWord slot x).val = 0 by (clear * - small; omega)]
+      rw [show (quotientWord slot x).val = 0 by omega]
       simp
   rw [uncapped, Nat.testBit_shiftLeft]
   by_cases moved : shift slot ≤ i
   · simp only [raised, moved, decide_true, Bool.true_and]
-    exact word_bit slot x _ (by (clear * - hi moved; omega))
+    exact word_bit slot x _ (by omega)
   · simp [raised, moved, CRTBarrel.Field.rowValue_zero]
 
 private theorem shiftPort_low : ∀ i : Fin 3, shiftPort i.val = 28 + i.val := by decide
@@ -6451,7 +6461,7 @@ private theorem shift_pair (slot : Fin 17) (x : Nat → Bool) (ph : Bool) (t : L
     apply quotient_admission true slot _ (layer_size slot 0)
     intro i
     change read (layer slot 0) (28 + i.val) = raised slot i.val
-    have non : ¬ (28 + i.val < 28 ∨ 28 + i.val - 28 < 0) := by (clear * -; omega)
+    have non : ¬ (28 + i.val < 28 ∨ 28 + i.val - 28 < 0) := by omega
     rw [layer_read slot 0 _ (Nat.add_lt_add_left i.isLt 28), if_neg non, Nat.add_sub_cancel_left]
   have agree : ∀ q, q ∉ (LateQuotientShift.ports false).image shiftPort → right.basis q = left.basis q := by
     intro q free
@@ -6737,7 +6747,7 @@ theorem load_run (d : Bool) (row : Nat) (hr : row < 63145) (s : State) (m : List
     (by (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)) load_route load_sort load_scope row hr s m ready
   intro q h
   have lim : q < 155 := by cases d <;> exact h
-  exact ⟨⟨q, by (clear * - lim; omega)⟩, rfl, load_map ⟨q, lim⟩⟩
+  exact ⟨⟨q, by omega⟩, rfl, load_map ⟨q, lim⟩⟩
 
 theorem restore_map : ∀ q : Fin 150, restoreMap q = codePorts ⟨q, by omega⟩ := by
   have h1 : (restoreMapList.all fun x => decide (x < 2 ^ 11)) = true := by
@@ -6786,7 +6796,7 @@ theorem restore_run (d : Bool) (row : Nat) (hr : row < 63145) (s : State) (m : L
     (by (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)) restore_route restore_sort restore_scope row hr s m ready
   intro q h
   have lim : q < 150 := by cases d <;> exact h
-  exact ⟨⟨q, by (clear * - lim; omega)⟩, rfl, restore_map ⟨q, lim⟩⟩
+  exact ⟨⟨q, by omega⟩, rfl, restore_map ⟨q, lim⟩⟩
 
 theorem code_from_raw : ∀ i, ∃ j, rawPorts j = codePorts i := by
   (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
@@ -6914,8 +6924,8 @@ theorem archiveE5_slots (d : Bool) :
     simp only [archiveRestoreE5, archiveRestore240, Challenge.gateSlots_append, Baselines.rename_gateSlots, l6, m6]
   rw [hL, hR]
   cases d
-  · have a := WindowSlots.part9; have b := WindowSlots.part43; exact ⟨by (clear * - hL a; omega), by (clear * - hR b; omega)⟩
-  · have a := WindowSlots.part25; have b := WindowSlots.part57; exact ⟨by (clear * - hL a; omega), by (clear * - hR b; omega)⟩
+  · have a := WindowSlots.part9; have b := WindowSlots.part43; exact ⟨by omega, by omega⟩
+  · have a := WindowSlots.part25; have b := WindowSlots.part57; exact ⟨by omega, by omega⟩
 
 /-- `archive_run15E` shape (MainA 11654) for bank 86 at e5 entry. -/
 theorem archive_run (d : Bool) (row : Nat) (hr : row < 63145) (s : State) (m : List Bool)
@@ -7083,6 +7093,8 @@ def pending : List Wire := [hE + 1580, hE + 1581, hE + 1582]
 def lowA : List Wire := List.range' (sE5 + 16) (hE + 15)
 def lowB : List Wire := List.range' 786 (hE + 15)
 
+def safe (q : Wire) : Prop :=
+  (q < sE5 + 16 ∨ sE5 + hE + 31 ≤ q) ∧ (q < 786 ∨ hE + 801 ≤ q)
 
 def lay : SkywalkIntegerLayout := W.compactSkywalkTickLayout base sE5
 def pull : Wire → Wire := OB5.sig (sE5 - 1)
@@ -7263,6 +7275,7 @@ def leaveInvE5 : Program :=
 /-! ### Reduced e5 leave (`beforeE5R`, `afterPartE5R`, `leaveE5R`, `leaveInvE5R`: 8 cuts = `-26 T, -2 M`) -/
 
 def fix0PreE5 : List Gate := (fix0E5 sE5 hE5).take 32
+def fix0Old2E5 : List Gate := ((fix0E5 sE5 hE5).drop 32).take 6
 def fix0PostE5 : List Gate := (fix0E5 sE5 hE5).drop 38
 
 def fix0New2E5 : List Gate :=
@@ -7273,6 +7286,7 @@ def fix0New2E5 : List Gate :=
 
 def fix0E5R : List Gate := fix0PreE5 ++ fix0New2E5 ++ fix0PostE5
 
+def oldMidE5 : List Gate := ((fix2E5 sE5 hE5).drop 19).take 6
 
 def newMidE5 : List Gate :=
   [.make (hE5 + 1572) (OB5.sig (sE5 + 9) (sE5 + 1044)) 1566,
@@ -7607,20 +7621,20 @@ private theorem untickR_slotsE5 (p : IntegerPacket.Shape) (i : Nat) :
       (IntegerPacket.ports p i).half.length).Widths (IntegerPacket.ports p i).half.length := by
     constructor
     · simp only [ECDSAAdd.Arithmetic.narrowSkywalkRecordLayout, NarrowSignedRecordLayout.xp,
-        List.length_append, List.length_singleton, List.length_take]; (clear * - bh hh hb hc w; omega)
+        List.length_append, List.length_singleton, List.length_take]; omega
     · simp only [ECDSAAdd.Arithmetic.narrowSkywalkRecordLayout, NarrowSignedRecordLayout.yp,
-        List.length_append, List.length_singleton, List.length_take]; (clear * - bh hh hb hc w; omega)
-    · simp only [ECDSAAdd.Arithmetic.narrowSkywalkRecordLayout, List.length_take]; (clear * - bh hh hb hc w; omega)
+        List.length_append, List.length_singleton, List.length_take]; omega
+    · simp only [ECDSAAdd.Arithmetic.narrowSkywalkRecordLayout, List.length_take]; omega
   have r := ECDSAAdd.Entrant.StairSlotsLib.narrowReceiver_slots_exact (ECDSAAdd.Arithmetic.narrowSkywalkRecordLayout (IntegerPacket.ports p i)
-      (IntegerPacket.ports p i).half.length) (IntegerPacket.ports p i).half.length hw (by (clear * - bh hh hb hc w; linarith))
+      (IntegerPacket.ports p i).half.length) (IntegerPacket.ports p i).half.length hw (by omega)
   have ly : (ECDSAAdd.Arithmetic.narrowSkywalkRecordLayout (IntegerPacket.ports p i)
       (IntegerPacket.ports p i).half.length).y.length = p.mid + 2 := by
     simp only [ECDSAAdd.Arithmetic.narrowSkywalkRecordLayout, NarrowSignedRecordLayout.y,
       NarrowSignedRecordLayout.yp, List.length_append, List.length_take, List.length_drop, List.length_singleton, hb, hh]
-    (clear * - bh hh hb hc w; omega)
+    omega
   simp only [ECDSAAdd.Entrant.W.ReverseCarry.receiverUntick, skywalkSignedHalf, Challenge.gateSlots_append,
     swapRegisters_gateSlots, gateSlots_cons, gateSlots_nil, Challenge.instructionSlots, ah, bh, Nat.min_self]
-  (clear * - bh hh hb hc w r ly; omega)
+  omega
 
 private theorem backHigh_slotsE5 (p : IntegerPacket.Shape) (i n : Nat) (hm : 1 ≤ p.mid) :
     Challenge.gateSlots (backHigh p i n) ≤ 5000 * n := by
@@ -7634,16 +7648,16 @@ private theorem backHigh_slotsE5 (p : IntegerPacket.Shape) (i n : Nat) (hm : 1 �
       · exact le_trans (untickR_slotsE5 p i) (by decide)
       · have rc := receiverHigh_counts p i hm
         have ru := untickR_slotsE5 p i
-        (clear * - rc ru; omega)
+        omega
     simp only [backHigh, Challenge.gateSlots_append, Nat.mul_succ]
-    (clear * - tail point; omega)
+    omega
 
 private theorem back_physicalE5 (p : IntegerPacket.Shape) (i n : Nat) (bound : i + n ≤ p.length) (hm : 1 ≤ p.mid) :
     GatePhysical (backHigh p i n) := by
   induction n generalizing i with
   | zero => simp [backHigh, GatePhysical]
   | succ n ih =>
-    have h := ih (i + 1) (by (clear * - bound; omega))
+    have h := ih (i + 1) (by omega)
     have hv := IntegerPacket.ok p ⟨i, by omega⟩
     have hn : 0 < (IntegerPacket.ports p i).half.length := by simp [SkywalkIntegerLayout.half]
     have point : GatePhysical (receiverSelected p i) := by
@@ -7791,9 +7805,9 @@ theorem barrelE5_result (mir : Bool) (slot : Fin 17) (v : Nat) (s : State) (tape
       if q < n + 16 then tagsE5.getD (q - n) 1560 else poolWE5 (12 + (q - n - 16) % 10))
     rw [if_neg outside]
     by_cases mid : q < n + 16
-    · have k16 : q - n < 16 := by (clear * - qn high mid; omega)
+    · have k16 : q - n < 16 := by omega
       simpa [CRTBarrel.flags, qn, mid] using (tag ⟨q - n, k16⟩).symm
-    · have pos : q - n - 16 < 10 := by (clear * - qn high mid; omega)
+    · have pos : q - n - 16 < 10 := by omega
       have val := scratch (q - n - 16) pos
       simpa [CRTBarrel.flags, mid, Nat.mod_eq_of_lt pos] using val.symm
   have result := run_rename_pool f S inj P scope tape
@@ -7884,6 +7898,10 @@ private theorem leaveE5_gate_counts :
     beforeE5.length + afterPartE5.length = 817 := by
   decide +kernel
 
+private theorem leaveE5_gates_ok :
+    beforeE5.all (fun g => proper g && g.wires.all WindowCovered.domainW) = true ∧
+    afterPartE5.all (fun g => proper g && g.wires.all WindowCovered.domainW) = true := by
+  decide +kernel
 
 attribute [local irreducible] barrelE5 GateMirror.forward inverse toffoliCount measurementCount gateSlots in
 theorem leaveE5_counts :
@@ -7904,9 +7922,25 @@ theorem leaveE5_counts :
   obtain ⟨g1, g2, g3⟩ := barrelE5_metrics true
   simp only [leaveE5, leaveInvE5, toffoliCount_append, measurementCount_append, gateSlots_append,
     bt1, bt2, bm1, bm2, bs1, bs2, at1, at2, am1, am2, as1, as2, f1, f2, f3, g1, g2, g3]
-  refine ⟨by (clear * - hs; omega), by (clear * - hs; omega), by (clear * - hs; omega), by (clear * - hs; omega), by (clear * - hs; omega), by (clear * - hs; omega)⟩
+  refine ⟨by omega, by omega, by omega, by omega, by omega, by omega⟩
 
+attribute [local irreducible] barrelE5 GateMirror.forward inverse in
+theorem leaveE5_phys : GatePhysical leaveE5 ∧ GatePhysical leaveInvE5 := by
+  have ok := leaveE5_gates_ok
+  have pb := physical_of_proper _ (fun g hg => (Bool.and_eq_true_iff.mp (List.all_eq_true.mp ok.1 g hg)).1)
+  have pa := physical_of_proper _ (fun g hg => (Bool.and_eq_true_iff.mp (List.all_eq_true.mp ok.2 g hg)).1)
+  exact ⟨WindowPhysicalW.appP (WindowPhysicalW.appP pb.1 (barrelE5_phys false)) pa.1,
+    WindowPhysicalW.appP (WindowPhysicalW.appP pa.2 (barrelE5_phys true)) pb.2⟩
 
+attribute [local irreducible] barrelE5 GateMirror.forward inverse in
+theorem leaveE5_cov : WindowCovered.CoveredW leaveE5 ∧ WindowCovered.CoveredW leaveInvE5 := by
+  have ok := leaveE5_gates_ok
+  obtain ⟨bf, bi⟩ := allW_programs (fun g hg q hq =>
+    List.all_eq_true.mp (Bool.and_eq_true_iff.mp (List.all_eq_true.mp ok.1 g hg)).2 q hq)
+  obtain ⟨af, ai⟩ := allW_programs (fun g hg q hq =>
+    List.all_eq_true.mp (Bool.and_eq_true_iff.mp (List.all_eq_true.mp ok.2 g hg)).2 q hq)
+  exact ⟨WindowCovered.appW (WindowCovered.appW bf (barrelE5_cov false)) af,
+    WindowCovered.appW (WindowCovered.appW ai (barrelE5_cov true)) bi⟩
 
 private theorem leaveE5_inBox :
     beforeE5.all (fun g => g.wires.all (fun q => decide (leaveBoxE5 q))) = true ∧
@@ -7959,7 +7993,7 @@ theorem cells_rangeG440 (t : Nat) (ht : t ≤ 440) (q : Nat) (h : q ∈ cellsRes
     by_cases h1 : 1301 ≤ t + 1034 + c
     · exact Or.inr ⟨NativeJ7.sig_moved _ _ (Or.inl ⟨h1, by omega⟩), h1⟩
     · exact Or.inl ⟨NativeJ7.sig_kept _ _ (by omega) (by omega), by omega⟩
-  have b0 := bcell 0 (by (clear * -; omega)); simp only [Nat.add_zero] at b0
+  have b0 := bcell 0 (by omega); simp only [Nat.add_zero] at b0
   have b1 := bcell 1 (by omega); have b3 := bcell 3 (by omega)
   have b5 := bcell 5 (by omega); have b6 := bcell 6 (by omega); have b8 := bcell 8 (by omega)
   simp only [cellsRestoreP, List.mem_cons, List.not_mem_nil, or_false] at h
@@ -7971,7 +8005,7 @@ theorem cells_rangeG440 (t : Nat) (ht : t ≤ 440) (q : Nat) (h : q ∈ cellsRes
   | (rcases b3 with ⟨e, l⟩ | ⟨e, l⟩ <;> (rw [show t+1037 = t+1034+3 by omega]; rw [e]) <;> omega)
   | (rcases b5 with ⟨e, l⟩ | ⟨e, l⟩ <;> (rw [show t+1039 = t+1034+5 by omega]; rw [e]) <;> omega)
   | (rcases b6 with ⟨e, l⟩ | ⟨e, l⟩ <;> (rw [show t+1040 = t+1034+6 by omega]; rw [e]) <;> omega)
-  | (rcases b8 with ⟨e, l⟩ | ⟨e, l⟩ <;> (rw [show t+1042 = t+1034+8 by omega]; rw [e]) <;> (clear * - ht l; omega))
+  | (rcases b8 with ⟨e, l⟩ | ⟨e, l⟩ <;> (rw [show t+1042 = t+1034+8 by omega]; rw [e]) <;> omega)
 
 theorem keep_leaveE5 (t : Nat) (ht0 : 60 ≤ t) (ht1 : t ≤ 440) (q : Wire) (hq : q ∈ cellsRestoreP t)
     (s : State) (m : List Bool) :
@@ -7982,8 +8016,8 @@ theorem keep_leaveE5 (t : Nat) (ht0 : 60 ≤ t) (ht1 : t ≤ 440) (q : Wire) (hq
   have c := cells_rangeG440 t ht1 q hq
   rcases c with c | c | c
   · exact leaveE5_keeps q (by unfold leaveBoxE5; rw [h1, h2, h3]; simp only [sE5, Wire] at *; omega) m s
-  · exact leaveE5_keeps q (by unfold leaveBoxE5; rw [h1, h2, h3]; simp only [sE5, Wire] at *; (clear * - ht0 ht1 c; omega)) m s
-  · exact leaveE5_keeps_mirror q (by simp only [sE5, Wire] at *; (clear * - ht0 ht1 c; omega)) m s
+  · exact leaveE5_keeps q (by unfold leaveBoxE5; rw [h1, h2, h3]; simp only [sE5, Wire] at *; omega) m s
+  · exact leaveE5_keeps_mirror q (by simp only [sE5, Wire] at *; omega) m s
 
 /-! ### Wire scope against a finite list (P4a: `coreE5_scope`; template TailB1.core_scope, MainM0 12990-13090) -/
 
@@ -8065,7 +8099,7 @@ theorem e5_scope :
     have h1 : a0E5 = 498 := rfl
     have h2 : b0E5 = 818 := rfl
     have h3 : bTopP sE5 = 858 := by decide
-    unfold leaveBoxE5 at hq; rw [h1, h2, h3] at hq; simp only [sE5, Wire] at *; (clear * - hq; omega)
+    unfold leaveBoxE5 at hq; rw [h1, h2, h3] at hq; simp only [sE5, Wire] at *; omega
   have hboxW : ∀ ops : List GateMirror.Gate, AllW leaveBoxE5 ops →
       wires (GateMirror.forward ops) ⊆ e5DomList.toFinset ∧ wires (GateMirror.inverse ops) ⊆ e5DomList.toFinset := by
     intro ops ha
@@ -8108,7 +8142,7 @@ theorem routedE5_slots (a n : Nat) (_bound : a + n ≤ 10) :
     have t := WindowSlots.tick shapeE5 a
     have u := WindowSlots7.untickR_slots shapeE5 a
     simp only [routedE5, unroutedE5, gateSlots_append, rename_gateSlots, Nat.mul_succ]
-    exact ⟨by (clear * - tail t; omega), by (clear * - tail u; omega)⟩
+    exact ⟨by omega, by omega⟩
 
 /-! ### C1 summary -/
 
@@ -8130,10 +8164,10 @@ theorem e5_counts :
       barrelE5Slots false = 1884 ∧ barrelE5Slots true = 1880 := by decide +kernel
   have hh : hE5 + 11 = 42 := rfl
   rw [hh] at r0 r1
-  have h1t : toffoliCount (unroutedE5High 1 9) = 738 := by have := tc.1; rw [r1.2.2.1] at this; (clear * - r1 tc; omega)
+  have h1t : toffoliCount (unroutedE5High 1 9) = 738 := by have := tc.1; rw [r1.2.2.1] at this; omega
   have h1m : measurementCount (unroutedE5High 1 9) = 387 := by rw [tc.2.1, r1.2.2.2]
-  refine ⟨e.1, e.2.2.1, e.2.2.2.2.1, e.2.1, e.2.2.2.1, e.2.2.2.2.2, by (clear * - r0; omega), by (clear * - r0; omega), by (clear * - r1; omega), by (clear * - r1; omega),
-    by (clear * - r0; omega), by (clear * - r0; omega), h1t, h1m, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> (clear * - lv bt; omega)
+  refine ⟨e.1, e.2.2.1, e.2.2.2.2.1, e.2.1, e.2.2.2.1, e.2.2.2.2.2, by omega, by omega, by omega, by omega,
+    by omega, by omega, h1t, h1m, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> omega
 
 /-! ### Static counts, physicality, coverage, frame, and scope for reduced `leaveE5R` / `leaveInvE5R` -/
 
@@ -8168,7 +8202,7 @@ theorem leaveE5R_counts :
   obtain ⟨g1, g2, g3⟩ := barrelE5_metrics true
   simp only [leaveE5R, leaveInvE5R, toffoliCount_append, measurementCount_append, gateSlots_append,
     bt1, bt2, bm1, bm2, bs1, bs2, at1, at2, am1, am2, as1, as2, f1, f2, f3, g1, g2, g3]
-  refine ⟨by (clear * - hs; omega), by (clear * - hs; linarith), by (clear * - hs; omega), by (clear * - hs; omega), by (clear * - hs; linarith), by (clear * - hs; linarith)⟩
+  refine ⟨by omega, by omega, by omega, by omega, by omega, by omega⟩
 
 attribute [local irreducible] barrelE5 GateMirror.forward inverse in
 theorem leaveE5R_phys : GatePhysical leaveE5R ∧ GatePhysical leaveInvE5R := by
@@ -8292,7 +8326,7 @@ theorem e5R_counts :
       barrelE5Slots false = 1884 ∧ barrelE5Slots true = 1880 := by decide +kernel
   refine ⟨e.1, e.2.1, e.2.2.1, e.2.2.2.1, e.2.2.2.2.1, e.2.2.2.2.2.1, e.2.2.2.2.2.2.1, e.2.2.2.2.2.2.2.1,
     e.2.2.2.2.2.2.2.2.1, e.2.2.2.2.2.2.2.2.2.1, e.2.2.2.2.2.2.2.2.2.2.1, e.2.2.2.2.2.2.2.2.2.2.2.1,
-    e.2.2.2.2.2.2.2.2.2.2.2.2.1, e.2.2.2.2.2.2.2.2.2.2.2.2.2.1, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> (clear * - lv bt; omega)
+    e.2.2.2.2.2.2.2.2.2.2.2.2.1, e.2.2.2.2.2.2.2.2.2.2.2.2.2.1, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> omega
 
 end ECDSAAdd.Entrant.StairPacket.Shadow10End_h31
 
@@ -8338,7 +8372,7 @@ theorem upperSites {q : Wire} (h : q ∈ RailPair.sites upperPairs) :
     List.mem_cons, List.not_mem_nil, or_false] at h
   obtain ⟨p, ⟨i, hi, rfl⟩, hp⟩ := h
   simp only [sE5, hE, hEnterE5, wpE5_val, Wire] at *
-  rcases hp with rfl | rfl <;> (clear * - hi; omega)
+  rcases hp with rfl | rfl <;> omega
 
 theorem portsRegion {q : Wire} (h : q ∈ ports) :
     (sE5 + hE + 31 ≤ q ∧ q ≤ sE5 + hE + 32) ∨
@@ -8531,7 +8565,7 @@ theorem ready_from_cut_at (raw v : State) (z : SkywalkNat.State) (G S : Bool) (m
         intro hg
         have hb := lh.2.2.2.2.2.2.2.2.1 _ hg
         rw [rest_eq, List.mem_range'_1] at hm
-        simp only [hE, hEnterE5, Wire] at *; (clear * - hm hb; omega)
+        simp only [hE, hEnterE5, Wire] at *; omega
       simp only [guarded, List.mem_append, List.mem_cons, List.not_mem_nil, or_false, not_or] at hng
       have hsrc : pull (windowNetE5 q) ∈ lay.carry := by
         rw [rest_eq, List.mem_range'_1] at hm
@@ -8652,15 +8686,15 @@ theorem high_from_cut (raw cut : State) (z : SkywalkNat.State) (G S : Bool) (m :
   have tail_sub : ∀ p ∈ upperTail, p ∈ upperPairs := by
     intro p hp; unfold upperTail at hp; unfold upperPairs
     obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hp; rw [List.mem_range] at hi
-    exact List.mem_map.mpr ⟨i + 1, List.mem_range.mpr (by (clear * - hi; omega)),
-      congrArg₂ Prod.mk (by unfold Wire; (clear * -; omega)) (by unfold Wire; (clear * -; omega))⟩
+    exact List.mem_map.mpr ⟨i + 1, List.mem_range.mpr (by omega),
+      congrArg₂ Prod.mk (by unfold Wire; omega) (by unfold Wire; omega)⟩
   have savedLive : ∀ q ∈ upperTail.map Prod.snd, q ∉ ports := by
     have f := frame
     intro q hq hp
     simp only [upperTail, List.map_map, List.mem_map, List.mem_range, Function.comp] at hq
     obtain ⟨i, hi, rfl⟩ := hq
     have r := portsRegion hp
-    simp only [sE5, hE, hEnterE5, wpE5_val, Wire] at *; (clear * - r hi; omega)
+    simp only [sE5, hE, hEnterE5, wpE5_val, Wire] at *; omega
   have high := EnterProof17.stored_sub upperTail tail_sub (hE + 18) raw cut z G S packed input
     layout.g0 lh.2.2.1 lh.2.2.2.1 lh.2.2.2.2.1 lh.2.2.2.2.2.1
   obtain ⟨_, bits, outer⟩ := from_full raw cut z G S m small packed input
@@ -8848,6 +8882,12 @@ def storeHeadE4 : List Gate :=
 
 def tailE0_E4 : List Gate := lowRestE4 ++ storeHeadE4
 
+def chainMidE4 : List Gate :=
+  let L := lowsE4
+  let top := a015E sE4 + L - 2
+  let H := liveW15E sE4 - L
+  chainG (storeW15E sE4) (fun i => if i = 0 then top else bankW15E sE4 (L + i - 1))
+    [.cx (storeW15E sE4 (H + 1)) 1557, .x 1557] 1 H
 
 def chainMidE4R : List Gate :=
   let L := lowsE4
@@ -8858,6 +8898,15 @@ def chainMidE4R : List Gate :=
     [.make (storeW15E sE4 H) (seq H) 1557, .x 1557] ++
     Shadow10End_h31.chainPostE5 (storeW15E sE4) seq 1 (H - 1)
 
+def tailE1_E4 : List Gate :=
+  let L := lowsE4
+  let top := a015E sE4 + L - 2
+  let H := liveW15E sE4 - L
+  let hi := (List.range H).map fun i => bankW15E sE4 (L + i)
+  let seq2 := (List.range (L - 1)).map (b015E sE4 - 1 + ·)
+  xsG hi.reverse ++ [.x top, .x 1558, .make 1556 1557 1558, .x 1558] ++ xsG seq2 ++
+  chainG (1558 + ·) (b015E sE4 - 1 + ·) [.cx (1558 + (L - 1)) 1556, .x 1556] 0 (L - 1) ++
+  xsG seq2.reverse ++ [.x 1558] ++ leaveLowCloseE4 ++ leaveCloseE4
 
 def tailE1_E4R : List Gate :=
   let L := lowsE4
@@ -8899,7 +8948,7 @@ private theorem boxLitE4_box (q : Nat) (h : boxLitE4 q = true) : leaveBox15E sE4
   simp only [boxLitE4, Bool.or_eq_true, Bool.and_eq_true, Nat.ble_eq] at h
   show (425 + 16 ≤ q ∧ q ≤ 425 + 30) ∨ (493 - 1 ≤ q ∧ q ≤ 493 + 30) ∨
     (823 - 1 ≤ q ∧ q ≤ 873) ∨ (1556 ≤ q ∧ q + 425 ≤ 2069)
-  (clear * - h; omega)
+  omega
 
 private theorem leaveE4_rows :
     ((beforeRow15E sE4).all (fun g => proper g && g.wires.all boxLitE4) = true ∧
@@ -8935,7 +8984,7 @@ theorem leaveE4_h31_counts :
   rw [hs4] at f1 f2 f3 g1 g2 g3
   simp only [leaveE4_h31, leaveInvE4_h31, toffoliCount_append, measurementCount_append, gateSlots_append,
     bt1, bt2, bm1, bm2, bs1, bs2, at1, at2, am1, am2, as1, as2, f1, f2, f3, g1, g2, g3]
-  refine ⟨by (clear * - hs; linarith), by (clear * - hs; linarith), by (clear * - hs; linarith), by (clear * - hs; linarith), by (clear * - hs; linarith), by (clear * - hs; linarith)⟩
+  refine ⟨by omega, by omega, by omega, by omega, by omega, by omega⟩
 
 theorem leaveE4_h31_counts_rel :
     toffoliCount leaveE4_h31 + 10 = toffoliCount (leaveP15E e4) ∧
@@ -8950,7 +8999,7 @@ theorem leaveE4_h31_counts_rel :
   have hl : lows15E sE4 = 10 ∧ nextWp15E sE4 = 29 := by decide
   dsimp only at ho; rw [hs4, hl.1, hl.2] at ho
   simp only [lowsE4, nextWpE4] at hn
-  refine ⟨by (clear * - hn ho; linarith), by (clear * - hn ho; linarith), by (clear * - hn ho; linarith), by (clear * - hn ho; linarith), by (clear * - hn ho; linarith), by (clear * - hn ho; linarith)⟩
+  refine ⟨by omega, by omega, by omega, by omega, by omega, by omega⟩
 
 attribute [local irreducible] barrel15E GateMirror.forward inverse in
 theorem leaveE4_h31_phys : GatePhysical leaveE4_h31 ∧ GatePhysical leaveInvE4_h31 := by
@@ -8986,7 +9035,7 @@ private theorem barrel15E_box4 (mir : Bool) (q : Wire) (hq : q ∈ wires (barrel
   · exact hbw.1 ⟨i, hi⟩
   · exact hbw.2 ⟨k, hk⟩
   · have ht' := htags q ht
-    unfold leaveBox15E; right; right; right; simp only [sE4, Wire] at *; (clear * - ht'; omega)
+    unfold leaveBox15E; right; right; right; simp only [sE4, Wire] at *; omega
 
 theorem leaveE4_h31_inBox :
     wires leaveE4_h31 ⊆ Shadow10End_h31.e5DomList.toFinset ∧
@@ -9070,7 +9119,7 @@ theorem leaveE4C_eq (X : Program) (hX : leaveE4_h31 = X ++ (EblkE4 ++ GateMirror
   have hE : EblkE4.length = 6 := by decide
   have hK : (GateMirror.forward leaveCloseE4).length = KE4 := rfl
   have hl : leaveE4_h31.length = X.length + 6 + KE4 := by
-    rw [hX, List.length_append, List.length_append, hE, hK]; (clear * -; omega)
+    rw [hX, List.length_append, List.length_append, hE, hK]; omega
   unfold leaveE4C_h31; rw [hl, Nat.add_sub_cancel, Nat.add_sub_cancel, hX]
   rw [List.take_left, ← List.append_assoc, List.drop_left' (by simp [hE])]
 
@@ -9666,7 +9715,7 @@ theorem coreE4_h31_result (s : State) (m : List Bool) (z : SkywalkNat.State) (g0
     simp only [hb] at h7 h8 h9
     exact ⟨h1, h7.1, h7.2, h8.1, h8.2, h9.1, h9.2⟩
   refine ⟨hc.1, fun i hi => (hlive i hi).trans (hc.2.1 i hi), fun i => (hfree i).trans (hc.2.2.1 i),
-    fun q h1 h2 => (swap3_other (by unfold Wire; (clear * - h1 h2; omega)) (by unfold Wire; (clear * - h1 h2; omega)) (by unfold Wire; omega) (by unfold Wire; (clear * - h1 h2; omega)) (by unfold Wire; (clear * - h1 h2; omega)) (by unfold Wire; (clear * - h1 h2; omega)) _).trans (hc.2.2.2.1 q h1 h2),
+    fun q h1 h2 => (swap3_other (by unfold Wire; omega) (by unfold Wire; omega) (by unfold Wire; omega) (by unfold Wire; omega) (by unfold Wire; omega) (by unfold Wire; omega) _).trans (hc.2.2.2.1 q h1 h2),
     (swap3_other (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) _).trans hc.2.2.2.2.1,
     (swap3_other (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) _).trans hc.2.2.2.2.2.1,
     (swap3_other (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) _).trans hc.2.2.2.2.2.2.1,
@@ -9876,7 +9925,7 @@ private theorem nextFlagE4_boundNear (a : SkywalkNat.State) (sign : Nat)
     have hl : smallME4.length = 6 := rfl
     rw [hl]; show (2 * 2 ^ 36) * 2 ^ 5 = 2 * 2 ^ 41
     rw [Nat.mul_assoc, ← Nat.pow_add]
-  rw [he]; (clear * - lim; omega)
+  rw [he]; omega
 
 private theorem pendingE4_far (z : SkywalkNat.State) :
     (1 ≤ TrueMiddle15E.F e4 z / 2 ^ (lowsE4 - 1)) ↔ far 31 10 (step^[15] z) := by
@@ -9886,7 +9935,7 @@ private theorem pendingE4_far (z : SkywalkNat.State) :
   have e : 2 ^ (36 + (lowsE4 - 1)) = 2 * 2 ^ (31 + 10) := by decide
   rw [e, Nat.le_div_iff_mul_le (by positivity : 0 < 2 * 2 ^ (31 + 10)),
     Nat.le_div_iff_mul_le (by positivity : 0 < 2 ^ (31 + 10))]
-  (clear * -; omega)
+  omega
 
 private theorem pendingE4_eval (v : BasisState) (F : Nat) (hF : F < 2 ^ liveW15E sE4)
     (hbits : ∀ i < liveW15E sE4, v (liveE4 i) = F.testBit i) (h58 : v 1558 = false) :
@@ -9897,14 +9946,14 @@ private theorem pendingE4_eval (v : BasisState) (F : Nat) (hF : F < 2 ^ liveW15E
   have hval := EnterProof.value_of_bits (pendingPairsE4.map Prod.fst) v (F / 2 ^ (lowsE4 - 1)) (by
     intro i hi; rw [hlen] at hi
     have hlw : liveW15E sE4 = 36 := by decide
-    rw [htab ⟨i, hi⟩, hbits (6 + i) (by (clear * - hi hlw; omega)), Nat.testBit_div_two_pow, Nat.add_comm]; rfl)
+    rw [htab ⟨i, hi⟩, hbits (6 + i) (by omega), Nat.testBit_div_two_pow, Nat.add_comm]; rfl)
   have hlt : F / 2 ^ (lowsE4 - 1) < 2 ^ (pendingPairsE4.map Prod.fst).length := by
     rw [hlen]
     apply (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _)).mpr
     rw [← Nat.pow_add, show 30 + (lowsE4 - 1) = liveW15E sE4 by decide]
     exact hF
   rw [Nat.mod_eq_of_lt hlt] at hval; rw [LeaveCompanion.any_positive, hval]
-  exact Bool.eq_iff_iff.mpr (by simp only [decide_eq_true_eq]; (clear * - hval; omega))
+  exact Bool.eq_iff_iff.mpr (by simp only [decide_eq_true_eq]; omega)
 
 attribute [local irreducible] run
 
@@ -9950,8 +9999,8 @@ theorem lowCloseE4_result (s v : State) (m : List Bool) (G sign : Bool)
     have ⟨hn1, hn2, hn3, hn4⟩ : e015E sE4 + 5 = 1615 ∧ a015E sE4 = 493 ∧ b015E sE4 = 823 ∧ lowsE4 = 7 := by decide
     have hi7 : i.val < 7 := hn4 ▸ i.isLt
     have hnh1 : (e015E sE4 + 5 : Wire) ∉ history15E e4 := notHist _ (by omega)
-    have hnh2 : (a015E sE4 - 1 + i.val : Wire) ∉ history15E e4 := notHist _ (by (clear * - hn2 hi7; omega))
-    have hnh3 : (b015E sE4 - 1 + i.val : Wire) ∉ history15E e4 := notHist _ (by (clear * - hn3 hi7; omega))
+    have hnh2 : (a015E sE4 - 1 + i.val : Wire) ∉ history15E e4 := notHist _ (by omega)
+    have hnh3 : (b015E sE4 - 1 + i.val : Wire) ∉ history15E e4 := notHist _ (by omega)
     simp only [if_pos inHist, hist _ inHist, Bool.not_not, previous, if_neg hnh1, signed, if_neg hnh2, if_neg hnh3, (words i).1, (words i).2] at l
     exact l
 
@@ -10027,13 +10076,13 @@ theorem beforeStoreE4_result (s : State) (m : List Bool) (z : SkywalkNat.State) 
     simp only [f, fullProgE4, run_append, run_take, c, m1, hcb_run, hmc, List.drop_zero]
   have hsc : ∀ q ∈ smallCE4, cb.basis q = false := by
     intro q hq; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hq; rw [List.mem_range] at hi
-    rw [hcb_keep _ (by unfold Wire at *; (clear * -; omega)) (by unfold Wire at *; (clear * -; omega))]
-    exact hc.2.2.2.1 _ (by unfold lowsE4 at *; (clear * - hi; omega)) (by unfold lowsE4 at *; (clear * - hi; omega))
+    rw [hcb_keep _ (by unfold Wire at *; omega) (by unfold Wire at *; omega)]
+    exact hc.2.2.2.1 _ (by unfold lowsE4 at *; omega) (by unfold lowsE4 at *; omega)
   have hsm0 : regValue smallME4 cb.basis = 0 := by
     apply (regValue_zero _ _).mpr; intro q hq; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hq; rw [List.mem_range] at hi
-    rw [hcb_keep _ (by unfold Wire at *; (clear * - hb0 hlo hi; omega)) (by unfold Wire at *; (clear * - hb0 hlo hi; omega))]
+    rw [hcb_keep _ (by unfold Wire at *; omega) (by unfold Wire at *; omega)]
     have hb4 : b015E (start15E e4) = 823 := by decide
-    exact (regValue_zero _ _).mp hc.2.2.2.2.2.2.2.2.2.2.2.2.2.1 _ (List.mem_map.mpr ⟨i, List.mem_range.mpr (by (clear * - hlo hi; omega)), by unfold Wire at *; (clear * - hb0 hb4; omega)⟩)
+    exact (regValue_zero _ _).mp hc.2.2.2.2.2.2.2.2.2.2.2.2.2.1 _ (List.mem_map.mpr ⟨i, List.mem_range.mpr (by omega), by unfold Wire at *; omega⟩)
   have hcomp := Companion.write smallAE4 smallME4 smallCE4 1556 1558 pendingE4_geo.2.2.1 cb m1 hsc hsm0
   rw [← hf_eq] at hcomp
   have hf_keep (q : Wire) (h7 : q ≠ 1557) (h8 : q ≠ 1558) (hm : q ∉ smallME4) : f.basis q = c.basis q :=
@@ -10042,11 +10091,11 @@ theorem beforeStoreE4_result (s : State) (m : List Bool) (z : SkywalkNat.State) 
     have hv := EnterProof.value_of_bits smallAE4 cb.basis ((a.u + a.v) / 2 ^ (sbE4 + 1)) (by
       intro i hi; rw [show smallAE4.length = lowsE4 - 1 by decide] at hi
       have hget : smallAE4.getD i 0 = liveE4 (i + 1) := by
-        simp only [smallAE4, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hi, Option.map_some, Option.getD_some, liveE4, if_pos (by (clear * - hlo hi; omega) : i + 1 < lowsE4)]
-        unfold Wire at *; (clear * - ha0; omega)
-      rw [hget, hcb_keep _ (by unfold liveE4; rw [if_pos (by (clear * - hlo hi; omega))]; unfold Wire at *; (clear * - ha0 hlo hi; omega))
-        (by unfold liveE4; rw [if_pos (by (clear * - hlo hi; omega))]; unfold Wire at *; (clear * - ha0 hlo hi; omega))]
-      have hbit := hc.2.1 (i + 1) (by (clear * - hwp hlo hi; omega))
+        simp only [smallAE4, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hi, Option.map_some, Option.getD_some, liveE4, if_pos (by omega : i + 1 < lowsE4)]
+        unfold Wire at *; omega
+      rw [hget, hcb_keep _ (by unfold liveE4; rw [if_pos (by omega)]; unfold Wire at *; omega)
+        (by unfold liveE4; rw [if_pos (by omega)]; unfold Wire at *; omega)]
+      have hbit := hc.2.1 (i + 1) (by omega)
       rw [hbit, TrueMiddle15E.F, HighBankSum.total, show sb15E (start15E e4) = sbE4 by decide,
         Nat.testBit_div_two_pow, Nat.testBit_div_two_pow]; congr 1)
     simpa [smallAE4] using hv
@@ -10057,7 +10106,7 @@ theorem beforeStoreE4_result (s : State) (m : List Bool) (z : SkywalkNat.State) 
   have hborrow_cb : (cb.basis 1558).toNat = upperBorrow (2 ^ sbE4) a.u a.v sign.toNat := by
     simp only [cb, writeBit, Function.update_self]
     have ha_bit : c.basis (a015E sE4 - 1) = ((a.u + a.v) / 2 ^ sbE4).testBit 0 := by
-      have h0 := hc.2.1 0 (by (clear * - hwp; omega))
+      have h0 := hc.2.1 0 (by omega)
       simpa only [liveE4, if_pos (by decide : 0 < lowsE4), Nat.add_zero, TrueMiddle15E.F, HighBankSum.total,
         show sb15E (start15E e4) = sbE4 by decide] using h0
     have hb_bit : c.basis (b015E sE4 - 1) = (mag / 2 ^ sbE4).testBit 0 := hc.2.2.2.2.2.2.2.2.2.2.2.2.1
@@ -10068,7 +10117,7 @@ theorem beforeStoreE4_result (s : State) (m : List Bool) (z : SkywalkNat.State) 
     simp only [copyValue, hcb_keep 1556 (by decide) (by decide), h1556_c, decide_eq_true_eq]
     exact hrest
   have notInSmallM (q : Wire) (hq : q < 823 ∨ 829 ≤ q) : q ∉ smallME4 := by
-    intro hm; obtain ⟨i, hi, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hi; unfold start15E lowsE4 b015E sE4 sb15E Wire at *; (clear * - hq hi e; omega)
+    intro hm; obtain ⟨i, hi, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hi; unfold start15E lowsE4 b015E sE4 sb15E Wire at *; omega
   let stU : State := ⟨f.phase, writeBit (writeBit f.basis 1557 false) 1558 false⟩
   have hu_run (mm : List Bool) : run (releaseMaskP15E e4) mm f = stU := by
     have f57 : f.basis 1557 = !f.basis (a015E sE4 - 1) := by
@@ -10091,8 +10140,8 @@ theorem beforeStoreE4_result (s : State) (m : List Bool) (z : SkywalkNat.State) 
   have hp_clean : ∀ p ∈ pendingPairsE4, stU.basis p.2 = false := fun ⟨p1, p2⟩ hp => by
     have hpr := pendingE4_geo.2.2.2.2.1 ⟨p1, p2⟩ hp
     change 1559 ≤ (p2 : Nat) ∧ (p2 : Nat) ≤ 1597 at hpr
-    rw [hu_keep p2 (by unfold Wire at *; (clear * - hpr; omega)) (by unfold Wire at *; (clear * - hpr; omega)),
-      hf_keep p2 (by unfold Wire at *; (clear * - hpr; omega)) (by unfold Wire at *; (clear * - hpr; omega)) (notInSmallM p2 (by unfold Wire at *; (clear * - hpr; omega)))]
+    rw [hu_keep p2 (by unfold Wire at *; omega) (by unfold Wire at *; omega),
+      hf_keep p2 (by unfold Wire at *; omega) (by unfold Wire at *; omega) (notInSmallM p2 (by unfold Wire at *; omega))]
     exact hc.2.2.2.1 p2 hpr.1 hpr.2
   have hu57 : stU.basis 1557 = false := by simp [stU, writeBit]
   have hu58 : stU.basis 1558 = false := by simp [stU, writeBit]
@@ -10102,8 +10151,8 @@ theorem beforeStoreE4_result (s : State) (m : List Bool) (z : SkywalkNat.State) 
     simp only [PortalAnd.active, Option.elim_none, Bool.true_and] at hr
     have hval : (PortalAnd.digits 1558 pendingPairsE4).any stU.basis = nf := by
       rw [pendingE4_eval stU.basis (TrueMiddle15E.F e4 z) h.fit (fun i hi => by
-        have ha := hlive_away i (by (clear * - hwp hlw hi; omega))
-        rw [hu_keep _ ha.2.1 ha.2.2.1, hf_keep _ ha.2.1 ha.2.2.1 ha.1]; exact hc.2.1 i (by (clear * - hwp hlw hi; omega))) hu58]
+        have ha := hlive_away i (by omega)
+        rw [hu_keep _ ha.2.1 ha.2.2.1, hf_keep _ ha.2.1 ha.2.2.1 ha.1]; exact hc.2.1 i (by omega)) hu58]
       exact decide_eq_decide.mpr (pendingE4_far z)
     rw [hr, hu57, hval, Bool.false_xor]
   let b1 := writeBit stU.basis 1557 nf
@@ -10121,10 +10170,10 @@ theorem beforeStoreE4_result (s : State) (m : List Bool) (z : SkywalkNat.State) 
   have hcf_clean : ∀ p ∈ clearFlagPairsE4, b2 p.2 = false := fun ⟨p1, p2⟩ hp => by
     have hr := pendingE4_geo.2.2.2.2.2.1 ⟨p1, p2⟩ hp
     change 1559 ≤ (p2 : Nat) ∧ (p2 : Nat) ≤ 1597 at hr
-    simp only [b2, b1, writeBit]; rw [Function.update_of_ne (show p2 ≠ 1558 by unfold Wire at *; (clear * - hr; omega)),
-      Function.update_of_ne (show p2 ≠ 1557 by unfold Wire at *; (clear * - hr; omega))]
-    rw [hu_keep p2 (by unfold Wire at *; (clear * - hr; omega)) (by unfold Wire at *; (clear * - hr; omega)),
-      hf_keep p2 (by unfold Wire at *; (clear * - hr; omega)) (by unfold Wire at *; (clear * - hr; omega)) (notInSmallM p2 (by unfold Wire at *; (clear * - hr; omega)))]
+    simp only [b2, b1, writeBit]; rw [Function.update_of_ne (show p2 ≠ 1558 by unfold Wire at *; omega),
+      Function.update_of_ne (show p2 ≠ 1557 by unfold Wire at *; omega)]
+    rw [hu_keep p2 (by unfold Wire at *; omega) (by unfold Wire at *; omega),
+      hf_keep p2 (by unfold Wire at *; omega) (by unfold Wire at *; omega) (notInSmallM p2 (by unfold Wire at *; omega))]
     exact hc.2.2.2.1 p2 hr.1 hr.2
   have hb2_keep (q : Wire) (h7 : q ≠ 1557) (h8 : q ≠ 1558) : b2 q = stU.basis q := by
     simp only [b2, b1, writeBit, Function.update_of_ne h8, Function.update_of_ne h7]
@@ -10140,8 +10189,8 @@ theorem beforeStoreE4_result (s : State) (m : List Bool) (z : SkywalkNat.State) 
       have hreg : regValue smallME4 b2 = regValue smallME4 f.basis :=
         (regValue_eq_iff _ _ _).mpr (fun q hq' => by
           obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hq'; rw [List.mem_range] at hi
-          exact (hb2_keep _ (by unfold Wire at *; (clear * - hb0 hlo hi; omega)) (by unfold Wire at *; (clear * - hb0 hlo hi; omega))).trans
-            (hu_keep _ (by unfold Wire at *; (clear * - hb0 hlo hi; omega)) (by unfold Wire at *; (clear * - hb0 hlo hi; omega))))
+          exact (hb2_keep _ (by unfold Wire at *; omega) (by unfold Wire at *; omega)).trans
+            (hu_keep _ (by unfold Wire at *; omega) (by unfold Wire at *; omega)))
       rw [hreg, hsmM_val, htwo, hlen]
     have h57b : b2 1557 = nf := by simp only [b2, b1, writeBit, Function.update_of_ne (by decide : (1557 : Wire) ≠ 1558), Function.update_self]
     have h56b : b2 1556 = decide (2 ^ sbE4 ≤ mag) := (hb2_keep 1556 (by decide) (by decide)).trans h1556_u
@@ -10173,7 +10222,7 @@ theorem beforeStoreE4_result (s : State) (m : List Bool) (z : SkywalkNat.State) 
     ?_, ?_, ?_, ?_, ?_, hframe, hf_keep⟩
   · exact ((regValue_eq_iff smallME4 _ f.basis).mpr (fun q hq => by
       obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hq; rw [List.mem_range] at hi
-      exact hframe _ (by unfold Wire at *; (clear * - hb0 hlo hi; omega)) (by unfold Wire at *; (clear * - hb0 hlo hi; omega)) (by unfold Wire at *; (clear * - hb0 hlo hi; omega)))).trans hsmM_val
+      exact hframe _ (by unfold Wire at *; omega) (by unfold Wire at *; omega) (by unfold Wire at *; omega))).trans hsmM_val
   · intro i hi
     have ha := hlive_away i hi
     exact (hframe _ ha.2.2.2 ha.2.1 ha.2.2.1).trans ((hf_keep _ ha.2.1 ha.2.2.1 ha.1).trans (hc.2.1 i hi))
@@ -10183,10 +10232,10 @@ theorem beforeStoreE4_result (s : State) (m : List Bool) (z : SkywalkNat.State) 
       show e015E sE4 = e015E (start15E e4) by rw [hst4, hsE], hfront.2.2.1, show sb15E (start15E e4) = sbE4 by decide, ← htr.1]
   · intro q hq; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hq; rw [List.mem_range] at hi
     rw [show start15E e4 = sE4 by rw [hst4, hsE]]
-    rw [hframe _ (by unfold Wire at *; (clear * - hsE hi; omega)) (by unfold Wire at *; (clear * - hsE hi; omega)) (by unfold Wire at *; (clear * - hsE hi; omega)),
-      hf_keep _ (by unfold Wire at *; (clear * - hsE hi; omega)) (by unfold Wire at *; (clear * - hsE hi; omega)) (notInSmallM _ (by unfold Wire at *; (clear * - hsE hi; omega)))]
+    rw [hframe _ (by unfold Wire at *; omega) (by unfold Wire at *; omega) (by unfold Wire at *; omega),
+      hf_keep _ (by unfold Wire at *; omega) (by unfold Wire at *; omega) (notInSmallM _ (by unfold Wire at *; omega))]
     have ha := hhist_away i hi
-    rw [hc.2.2.2.2.2.2.2.2.2.2.2.2.2.2 _ (by (clear * - hsE hi; omega)) (by (clear * - he0 hsE hi; omega)) (by (clear * - he0 hsE hi; omega)) (by (clear * - hb0 hsE hi; omega)) ha.1 ha.2,
+    rw [hc.2.2.2.2.2.2.2.2.2.2.2.2.2.2 _ (by omega) (by omega) (by omega) (by omega) ha.1 ha.2,
       show sE4 = start15E e4 by rw [hst4, hsE]]
     have hp := congrArg (fun l => l[i]?) hpar
     simp only [parityBits15E, oddRead15E, ports15E, List.getElem?_map, List.getElem?_range hi,
@@ -10196,7 +10245,7 @@ theorem beforeStoreE4_result (s : State) (m : List Bool) (z : SkywalkNat.State) 
     cases k with
     | zero =>
       simp only [Nat.add_zero]
-      have ha0_c := hc.2.1 0 (by (clear * - hwp; omega))
+      have ha0_c := hc.2.1 0 (by omega)
       simp only [liveE4, if_pos (by decide : 0 < lowsE4), Nat.add_zero, TrueMiddle15E.F, HighBankSum.total,
         show sb15E (start15E e4) = sbE4 by decide, Nat.testBit_div_two_pow, Nat.zero_add] at ha0_c
       exact ⟨by rw [hframe _ (by decide) (by decide) (by decide),
@@ -10205,17 +10254,17 @@ theorem beforeStoreE4_result (s : State) (m : List Bool) (z : SkywalkNat.State) 
             hf_keep _ (by decide) (by decide) (notInSmallM _ (by decide)),
             hc.2.2.2.2.2.2.2.2.2.2.2.2.1, Nat.testBit_div_two_pow, Nat.zero_add]⟩
     | succ k =>
-      have hk' : k < lowsE4 - 1 := by (clear * - hlo hk; omega)
-      rw [show a015E sE4 - 1 + (k + 1) = a015E sE4 + k by (clear * - ha0; omega),
-        show b015E sE4 - 1 + (k + 1) = b015E sE4 + k by (clear * - hb0; omega),
-        show sbE4 + (k + 1) = k + (sbE4 + 1) by (clear * -; omega)]
+      have hk' : k < lowsE4 - 1 := by omega
+      rw [show a015E sE4 - 1 + (k + 1) = a015E sE4 + k by omega,
+        show b015E sE4 - 1 + (k + 1) = b015E sE4 + k by omega,
+        show sbE4 + (k + 1) = k + (sbE4 + 1) by omega]
       constructor
-      · have hp := hc.2.1 (k + 1) (by (clear * - hwp hlo hk; omega))
+      · have hp := hc.2.1 (k + 1) (by omega)
         unfold liveE4 TrueMiddle15E.F HighBankSum.total at hp
-        rw [if_pos (by omega : k + 1 < lowsE4), show a015E sE4 - 1 + (k + 1) = a015E sE4 + k by (clear * - ha0; omega),
+        rw [if_pos (by omega : k + 1 < lowsE4), show a015E sE4 - 1 + (k + 1) = a015E sE4 + k by omega,
           show sb15E (start15E e4) = sbE4 by decide, Nat.testBit_div_two_pow] at hp
-        rw [hframe _ (by unfold Wire at *; (clear * - ha0 hlo hk; omega)) (by unfold Wire at *; (clear * - ha0 hlo hk; omega)) (by unfold Wire at *; (clear * - ha0 hlo hk; omega)),
-          hf_keep _ (by unfold Wire at *; (clear * - ha0 hlo hk; omega)) (by unfold Wire at *; (clear * - ha0 hlo hk; omega)) (notInSmallM _ (by unfold Wire at *; (clear * - ha0 hlo hk; omega))), hp]
+        rw [hframe _ (by unfold Wire at *; omega) (by unfold Wire at *; omega) (by unfold Wire at *; omega),
+          hf_keep _ (by unfold Wire at *; omega) (by unfold Wire at *; omega) (notInSmallM _ (by unfold Wire at *; omega)), hp]
         congr 1
       · have hbr := HighBankAdjust.bit_read smallME4 k (run beforeStoreE4 m s).basis (by simp [smallME4]; exact hk')
         have hsmk : smallME4.getD k 0 = b015E sE4 + k := by simp only [smallME4, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hk', Option.map_some, Option.getD_some]
@@ -10223,7 +10272,7 @@ theorem beforeStoreE4_result (s : State) (m : List Bool) (z : SkywalkNat.State) 
         have hreg : regValue smallME4 (run beforeStoreE4 m s).basis = (mag / 2 ^ (sbE4 + 1)) % 2 ^ (lowsE4 - 1) :=
           ((regValue_eq_iff smallME4 _ f.basis).mpr (fun q hq => by
             obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hq; rw [List.mem_range] at hi
-            exact hframe _ (by unfold Wire at *; (clear * - hb0 hlo hi; omega)) (by unfold Wire at *; (clear * - hb0 hlo hi; omega)) (by unfold Wire at *; (clear * - hb0 hlo hi; omega)))).trans hsmM_val
+            exact hframe _ (by unfold Wire at *; omega) (by unfold Wire at *; omega) (by unfold Wire at *; omega))).trans hsmM_val
         rw [hreg, Nat.testBit_mod_two_pow, decide_eq_true hk', Bool.true_and, Nat.testBit_div_two_pow] at hbr
         exact hbr
 
@@ -10280,18 +10329,18 @@ theorem wholeE4_h31_result (s : State) (m : List Bool) (z : SkywalkNat.State) (g
   have notLow (q : Wire) (hq : (q < 492 ∨ 499 ≤ q) ∧ (q < 822 ∨ 829 ≤ q)) : q ∉ RailPair.sites lowE4 := by
     intro hm; obtain ⟨p, hp, hq'⟩ := List.mem_flatMap.mp hm; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hp
     rw [List.mem_range] at hi; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq'
-    rcases hq' with rfl | rfl <;> (unfold lowsE4 a015E b015E sE4 sb15E Wire at *; (clear * - hi hq; omega))
+    rcases hq' with rfl | rfl <;> (unfold lowsE4 a015E b015E sE4 sb15E Wire at *; omega)
   have notHist (q : Wire) (hq : q < 441 ∨ 455 < q) : q ∉ history15E e4 := by
-    intro hm; obtain ⟨i, hi, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hi; unfold Wire at *; (clear * - hst4 hq hi e; omega)
+    intro hm; obtain ⟨i, hi, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hi; unfold Wire at *; omega
   have notSM (q : Wire) (hq : q < 823 ∨ 829 ≤ q) : q ∉ smallME4 := by
-    intro hm; obtain ⟨i, hi, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hi; unfold start15E lowsE4 b015E sE4 sb15E Wire at *; (clear * - hq hi e; omega)
+    intro hm; obtain ⟨i, hi, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hi; unfold start15E lowsE4 b015E sE4 sb15E Wire at *; omega
   have hv_bs (q : Wire) (hl : (q < 492 ∨ 499 ≤ q) ∧ (q < 822 ∨ 829 ≤ q))
       (hh : q < 441 ∨ 455 < q) : v.basis q = (run beforeStoreE4 m s).basis q := by
     rw [hv_eq]; exact hlc.2.2.2 q (notLow q hl) (notHist q hh)
   have hv_c (q : Wire) (h6 : q ≠ 1556) (h7 : q ≠ 1557) (h8 : q ≠ 1558)
       (hl : (q < 492 ∨ 499 ≤ q) ∧ (q < 822 ∨ 829 ≤ q))
       (hh : q < 441 ∨ 455 < q) : v.basis q = (run coreE4_h31Prog m s).basis q :=
-    (hv_bs q hl hh).trans ((hbs.2.2.2.2.2.2.2.2.2.1 q h6 h7 h8).trans (hbs.2.2.2.2.2.2.2.2.2.2 q h7 h8 (notSM q (by unfold Wire at hl ⊢; (clear * - hl; omega)))))
+    (hv_bs q hl hh).trans ((hbs.2.2.2.2.2.2.2.2.2.1 q h6 h7 h8).trans (hbs.2.2.2.2.2.2.2.2.2.2 q h7 h8 (notSM q (by unfold Wire at hl ⊢; omega))))
   have hv3 : v.basis (e015E sE4 + 3) = decide (far sbE4 15 z) :=
     (hv_c _ (by decide) (by decide) (by decide) (by decide) (by decide)).trans hc.2.2.2.2.1
   have hv4 : v.basis (e015E sE4 + 4) = (decide (far sbE4 15 z) && decide (2 ^ sbE4 ≤ z.u)) :=
@@ -10302,10 +10351,10 @@ theorem wholeE4_h31_result (s : State) (m : List Bool) (z : SkywalkNat.State) (g
     (hv_c _ (by decide) (by decide) (by decide) (by decide) (by decide)).trans hc.2.2.2.2.2.2.2.2.1
   have hv1556 : v.basis 1556 = false := (hv_bs 1556 (by decide) (by decide)).trans hbs.2.1
   have hvp := LeavePendingHistory.pending (decide (far sbE4 15 z)) (decide (2 ^ sbE4 ≤ z.u))
-    xs ⟨wait 15 z.u, by have := wait_le 15 z.u; (clear * - this; omega)⟩ len
+    xs ⟨wait 15 z.u, by have := wait_le 15 z.u; omega⟩ len
     (fun hf => historyOK (of_decide_eq_true hf)) (fun hf hu => first (of_decide_eq_true hf) hu)
   have hk_eq : actualMode sbE4 z =
-      ofFlags (decide (far sbE4 15 z)) (decide (2 ^ sbE4 ≤ z.u)) ⟨wait 15 z.u, by have := wait_le 15 z.u; (clear * - this; omega)⟩ := by
+      ofFlags (decide (far sbE4 15 z)) (decide (2 ^ sbE4 ≤ z.u)) ⟨wait 15 z.u, by have := wait_le 15 z.u; omega⟩ := by
     unfold actualMode farMode; rfl
   rw [← hk_eq] at hvp
   have hv_recs : (closeRecs15E sE4).map v.basis = (xs.take 5).map Prod.snd := by
@@ -10321,12 +10370,12 @@ theorem wholeE4_h31_result (s : State) (m : List Bool) (z : SkywalkNat.State) (g
         have ht2 : ∀ (k : Fin 5) (t : Fin 17), swaps15E e4 k.val ≠ a015E sE4 - 1 + t.val ∧ swaps15E e4 k.val ≠ bankW15E sE4 t.val := by decide +kernel
         refine ⟨fun t ht e => ht1 r ⟨t, ht⟩ e.symm, fun col hcol => ?_⟩
         obtain ⟨t, ht, rfl⟩ := List.mem_map.mp hcol; rw [List.mem_range] at ht; exact ht2 r ⟨t, ht⟩
-      rw [hv_c _ (by unfold Wire at *; (clear * - hsw_lit; omega)) (by unfold Wire at *; (clear * - hsw_lit; omega)) (by unfold Wire at *; (clear * - hsw_lit; omega))
-        (by unfold Wire at *; (clear * - hsw_lit; omega)) (by unfold Wire at *; (clear * - hsw_lit; omega)),
-        hc.2.2.2.2.2.2.2.2.2.2.2.2.2.2 _ (by unfold Wire at *; (clear * - hsw_lit; omega)) (by unfold Wire at *; (clear * - he0 hsw_lit; omega))
-          (by unfold Wire at *; (clear * - he0 hsw_lit; omega)) (by unfold Wire at *; (clear * - hb0 hsw_lit; omega)) hsw_out.1 hsw_out.2]
+      rw [hv_c _ (by unfold Wire at *; omega) (by unfold Wire at *; omega) (by unfold Wire at *; omega)
+        (by unfold Wire at *; omega) (by unfold Wire at *; omega),
+        hc.2.2.2.2.2.2.2.2.2.2.2.2.2.2 _ (by unfold Wire at *; omega) (by unfold Wire at *; omega)
+          (by unfold Wire at *; omega) (by unfold Wire at *; omega) hsw_out.1 hsw_out.2]
       have ⟨ha4, hb4, he4⟩ : a015E (start15E e4) = 493 ∧ b015E (start15E e4) = 823 ∧ e015E (start15E e4) = 1610 := by decide
-      exact entry15E_keep e4 _ (by unfold Wire at *; (clear * - hst4 hsw_lit ha4 hb4 he4; omega)) s m
+      exact entry15E_keep e4 _ (by unfold Wire at *; omega) s m
     apply List.ext_getElem
     · simp [closeRecs15E, len]
     · intro r hr1 hr2
@@ -10334,7 +10383,7 @@ theorem wholeE4_h31_result (s : State) (m : List Bool) (z : SkywalkNat.State) (g
       simp only [closeRecs15E, List.getElem_map, List.getElem_range, List.getElem_take]
       have hsig : ∀ k : Fin 5, OB5.sig (sE4 + 14) (sE4 + 1044 + k.val) = swaps15E e4 k.val := by decide +kernel
       rw [hsig ⟨r, hr1⟩, hsw_keep ⟨r, hr1⟩, saved r hr1]
-      simp [List.getD_eq_getElem?_getD, show r < xs.length by (clear * - len hr1; omega)]
+      simp [List.getD_eq_getElem?_getD, show r < xs.length by omega]
   have hval4 : v.basis (e015E sE4 + 4) =
       (v.basis (e015E sE4 + 7) && !HighBankControl.parity v.basis (closeRecs15E sE4)) := by
     rw [hv4, hv7, Shadow7.parity_bits, hv_recs]
@@ -10367,17 +10416,17 @@ theorem wholeE4_h31_result (s : State) (m : List Bool) (z : SkywalkNat.State) (g
   · rw [hclose]; dsimp only; rw [hmt.2.2.2.2.1, wb_ne _ (by decide), hv7]; exact hvp.1
   · rw [hclose]; dsimp only; rw [hmt.2.2.2.2.2.1, wb_ne _ (by decide)]; exact hv6
   · intro q hq; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hq; rw [List.mem_range] at hi
-    rw [hclose]; dsimp only; rw [show start15E e4 = sE4 by rw [hst4, hsE], hmt.2.2.2.2.2.2.2.2 ⟨i, hi⟩, wb_ne _ (by unfold Wire at *; (clear * - he0 hsE hi; omega)), hv_eq]
+    rw [hclose]; dsimp only; rw [show start15E e4 = sE4 by rw [hst4, hsE], hmt.2.2.2.2.2.2.2.2 ⟨i, hi⟩, wb_ne _ (by unfold Wire at *; omega), hv_eq]
     rw [show sE4 = start15E e4 by rw [hst4, hsE]]
     exact hlc.2.1 _ (List.mem_map.mpr ⟨i, List.mem_range.mpr hi, rfl⟩)
   · intro i
     rw [hclose]; dsimp only; rw [(hmt.2.2.2.2.2.2.2.1 i).1, (hmt.2.2.2.2.2.2.2.1 i).2,
-      wb_ne _ (by unfold Wire at *; (clear * - ha0 he0 hlo; omega)), wb_ne _ (by unfold Wire at *; (clear * - hb0 he0 hlo; omega)), hv_eq]
+      wb_ne _ (by unfold Wire at *; omega), wb_ne _ (by unfold Wire at *; omega), hv_eq]
     exact hlc.2.2.1 i
   · intro i
     rw [hclose]; dsimp only; rw [(hmt.2.2.2.2.2.2.1 i).1]
     have hnw : nextWpE4 = 32 := rfl
-    have hidx : lowsE4 + i.val < wp15E sE4 + 15 := by have := i.isLt; (clear * - hwp hlo hnw this; omega)
+    have hidx : lowsE4 + i.val < wp15E sE4 + 15 := by have := i.isLt; omega
     have hbc : bankW15E sE4 (lowsE4 + i.val) ≠ e015E sE4 + 4 ∧
         ((bankW15E sE4 (lowsE4 + i.val) < 492 ∨ 499 ≤ bankW15E sE4 (lowsE4 + i.val)) ∧
          (bankW15E sE4 (lowsE4 + i.val) < 822 ∨ 829 ≤ bankW15E sE4 (lowsE4 + i.val))) ∧
@@ -10390,8 +10439,8 @@ theorem wholeE4_h31_result (s : State) (m : List Bool) (z : SkywalkNat.State) (g
     rw [wb_ne _ hbc.1, hv_bs _ hbc.2.1 hbc.2.2]
     have hlv := hbs.2.2.2.2.2.1 (lowsE4 + i.val) hidx
     unfold liveE4 TrueMiddle15E.F HighBankSum.total at hlv
-    rw [if_neg (by (clear * - hwp hlo hidx; omega)), show sb15E (start15E e4) = sbE4 by decide, Nat.testBit_div_two_pow] at hlv
-    refine hlv.trans ?_; congr 1; (clear * -; omega)
+    rw [if_neg (by omega), show sb15E (start15E e4) = sbE4 by decide, Nat.testBit_div_two_pow] at hlv
+    refine hlv.trans ?_; congr 1; omega
 
 /-! ### Section 3: `afterPartE4_valid` & `leaveE4_h31_pair` -/
 
@@ -10466,7 +10515,7 @@ theorem afterPartE4_valid (s : State) (m : List Bool) (z : SkywalkNat.State) (g0
   let xs := SkywalkTrace.trace 15 (SkywalkRails.encode g0 s0 z.u z.v)
   have hwhole (m' : List Bool) := wholeE4_h31_result s m' z g0 s0 h nextSmall xs
     (SkywalkTrace.trace_length _ _) (LeaveJ7.Far.certifiedChain _ _ _ _ ⟨h.farSmall, h.endSmall⟩ h.odd)
-    (LeaveJ7.Far.firstSwap _ _ _ _ ⟨h.farSmall, h.endSmall⟩ h.odd) (fun i hi => ev.1 i (by (clear * - hi; omega)))
+    (LeaveJ7.Far.firstSwap _ _ _ _ ⟨h.farSmall, h.endSmall⟩ h.odd) (fun i hi => ev.1 i (by omega))
   dsimp only at hcore hbs
   have hmcH : measurementCount (GateMirror.forward afterHeadKeptE4) = measurementCount (GateMirror.forward afterHeadE4) := by
     decide +kernel
@@ -10499,12 +10548,12 @@ theorem afterPartE4_valid (s : State) (m : List Bool) (z : SkywalkNat.State) (g0
       rcases hq with ⟨h1, h2⟩ | ⟨h1, h2⟩
       · have h8 : b015E sE4 = 823 ∧ b015E (start15E e4) = 823 ∧ lowsE4 = 7 := by decide
         exact (regValue_zero _ _).mp hcore.2.2.2.2.2.2.2.2.2.2.2.2.2.1 q
-          (List.mem_map.mpr ⟨q - b015E sE4, List.mem_range.mpr (by (clear * - h1 h2 h8; omega)), by unfold Wire at *; (clear * - h1 h8; omega)⟩)
+          (List.mem_map.mpr ⟨q - b015E sE4, List.mem_range.mpr (by omega), by unfold Wire at *; omega⟩)
       · by_cases h57 : (q : Nat) = 1557
         · rw [h57]; exact hcore.2.2.2.2.2.2.2.2.2.2.1
         · by_cases h58 : (q : Nat) = 1558
           · rw [h58]; exact hcore.2.2.2.2.2.2.2.2.2.2.2.1
-          · exact hcore.2.2.2.1 q (by (clear * - h1 h2 h57 h58; omega)) (by (clear * - h1 h2; omega)))
+          · exact hcore.2.2.2.1 q (by omega) (by omega))
   let uLowR := run (GateMirror.forward lowRestE4) [] uCore
   have huLowR_eq : uLowR.basis = (run (fullProgE4 ++ releaseMaskP15E e4) m s).basis := by
     rw [full_rel_splitE4, run_append, run_take]; exact run_basis_any15E _ [] _ uCore _ huCore_basis
@@ -10512,13 +10561,13 @@ theorem afterPartE4_valid (s : State) (m : List Bool) (z : SkywalkNat.State) (g0
     (GateMirror.interval 1559 39) unredE4_checks.2.2.1 (fun q hq => by
       rw [tb_int15E, decide_eq_true_eq] at hq
       rw [huLowR_eq, run_append, run_take,
-        LeaveReadoutFrame.preserved _ _ _ _ (relMask15E_notDst e4 q (by unfold Wire at *; (clear * - hq; omega)) (by unfold Wire at *; (clear * - hq; omega)))]
+        LeaveReadoutFrame.preserved _ _ _ _ (relMask15E_notDst e4 q (by unfold Wire at *; omega) (by unfold Wire at *; omega))]
       have hnotSM : (q : Wire) ∉ smallME4 := by
         intro hm'; obtain ⟨i, hi, e⟩ := List.mem_map.mp hm'; rw [List.mem_range] at hi
         have h8 : b015E sE4 = 823 ∧ lowsE4 = 7 := by decide
-        unfold Wire at *; (clear * - hq hi e h8; omega)
-      exact (hbs.2.2.2.2.2.2.2.2.2.2 q (by unfold Wire at *; (clear * - hq; omega)) (by unfold Wire at *; (clear * - hq; omega)) hnotSM).trans
-        (hcore.2.2.2.1 q hq.1 (by (clear * - hq; omega))))
+        unfold Wire at *; omega
+      exact (hbs.2.2.2.2.2.2.2.2.2.2 q (by unfold Wire at *; omega) (by unfold Wire at *; omega) hnotSM).trans
+        (hcore.2.2.2.1 q hq.1 (by omega)))
   let uP1 := run (GateMirror.forward storePart1_E4) [] uLowR
   have huP1_1558 : uP1.basis 1558 = false := by
     have hlow58 : uLowR.basis 1558 = false := hrA2.2 1558 (by rw [tb_shl15E]; decide)
@@ -10531,7 +10580,7 @@ theorem afterPartE4_valid (s : State) (m : List Bool) (z : SkywalkNat.State) (g0
     (GateMirror.interval 1559 39) unredE4_checks.2.2.2.1 (fun q hq => by
       rw [tb_int15E, decide_eq_true_eq] at hq
       have hb : (run (GateMirror.forward [.make 1556 1557 1558]) [] uP1).basis q = uP1.basis q := by
-        simp only [forward_make15E, run_ccx15E, writeBit, Function.update_of_ne (show q ≠ 1558 by (clear * - hq; omega))]
+        simp only [forward_make15E, run_ccx15E, writeBit, Function.update_of_ne (show q ≠ 1558 by omega)]
       rw [hb]; exact hrA3a.2 q (by rw [tb_int15E, decide_eq_true_eq]; exact hq))
   have hrA3 : Ready uLowR leaveStoreMappedE4 := by
     rw [storeMappedE4_split3]; exact ready_append _ _ uLowR hrA3a.1 (ready_append _ _ uP1 ⟨huP1_1558, trivial⟩ hrA3c.1)
@@ -11054,7 +11103,7 @@ theorem leaveE4_h31_pair (s : State) (z : SkywalkNat.State) (g0 s0 : Bool)
         have ht := of_decide_eq_true (List.all_eq_true.mp rca.2.2.1 g hm)
         rcases hq with rfl | ⟨_, _⟩ | rfl
         · exact ht.1
-        · unfold Wire at *; (rename_i om_r1 om_r0; clear * - hgeo ht om_r1 om_r0; omega)
+        · unfold Wire at *; omega
         · exact ht.2.2.2.2.2.2
       rw [keeps_of_targets _ q (fun g hg' => kMem g (by
           rcases List.mem_append.mp hg' with h1 | h2
@@ -11271,7 +11320,7 @@ theorem highZeroE4_h31 (s : State) (m : List Bool) (z : SkywalkNat.State) (g0 s0
   intro i
   have hi := i.isLt
   have hwb := w.2.2.2.2.2.2.2.2.2.2 (a015E sE4 + lowsE4 - 1 + i.val)
-  rw [(movesE4_targets.2.2.2.2.2.2.1 i).2, writeBit, Function.update_of_ne (by unfold Wire at *; (clear * - ha0 he0 hlo hnw hi; omega))] at hwb
+  rw [(movesE4_targets.2.2.2.2.2.2.1 i).2, writeBit, Function.update_of_ne (by unfold Wire at *; omega)] at hwb
   rw [hwb, show run storeMappedE4 m s =
       run (GateMirror.forward leaveLowCloseE4) (m.drop (measurementCount beforeStoreE4)) (run beforeStoreE4 m s) by
       unfold storeMappedE4; rw [run_append, run_take]]
@@ -11281,16 +11330,16 @@ theorem highZeroE4_h31 (s : State) (m : List Bool) (z : SkywalkNat.State) (g0 s0
     rcases hq with e | e <;> (unfold Wire at *; omega)
   have hnotHist : (a015E sE4 + lowsE4 - 1 + i.val : Wire) ∉ history15E e4 := by
     have hh : history15E e4 = (List.range 15).map (441 + ·) := by decide
-    rw [hh]; intro hm; obtain ⟨k, hk, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hk; unfold Wire at *; (clear * - ha0 hlo hk e; omega)
+    rw [hh]; intro hm; obtain ⟨k, hk, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hk; unfold Wire at *; omega
   have hnotSM : (a015E sE4 + lowsE4 - 1 + i.val : Wire) ∉ smallME4 := by
-    intro hm; obtain ⟨k, hk, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hk; unfold Wire at *; (clear * - ha0 hb0 hlo hnw hi hk e; omega)
+    intro hm; obtain ⟨k, hk, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hk; unfold Wire at *; omega
   rw [hlc.2.2.2 _ hnotLow hnotHist,
-    hbs.2.2.2.2.2.2.2.2.2.1 _ (by unfold Wire at *; (clear * - ha0 hlo hnw hi; omega)) (by unfold Wire at *; (clear * - ha0 hlo hnw hi; omega)) (by unfold Wire at *; (clear * - ha0 hlo hnw hi; omega)),
-    hbs.2.2.2.2.2.2.2.2.2.2 _ (by unfold Wire at *; (clear * - ha0 hlo hnw hi; omega)) (by unfold Wire at *; (clear * - ha0 hlo hnw hi; omega)) hnotSM]
+    hbs.2.2.2.2.2.2.2.2.2.1 _ (by unfold Wire at *; omega) (by unfold Wire at *; omega) (by unfold Wire at *; omega),
+    hbs.2.2.2.2.2.2.2.2.2.2 _ (by unfold Wire at *; omega) (by unfold Wire at *; omega) hnotSM]
   by_cases hlt : lowsE4 + i.val < 17
   · have hfr : (columnsE4[lowsE4 + i.val]'(by simp [columnsE4]; exact hlt)).free = a015E sE4 + lowsE4 - 1 + i.val := by
       simp only [columnsE4, List.getElem_map, List.getElem_range, HighBankJoin.Column.free, decide_eq_true_eq]
-      rw [if_neg (by (clear * - hlo hlt; omega))]; unfold Wire; (clear * - ha0 hlo; omega)
+      rw [if_neg (by omega)]; unfold Wire; omega
     have hcf := hc.2.2.1 ⟨lowsE4 + i.val, hlt⟩; dsimp only at hcf; rwa [hfr] at hcf
   · have haway : HighBankBarrel.outside (bankW15E sE4) (wp15E sE4 + 15) (a015E sE4 + lowsE4 - 1 + i.val) ∧
         (∀ col ∈ columnsE4, (a015E sE4 + lowsE4 - 1 + i.val : Wire) ≠ col.shadow ∧
@@ -11300,13 +11349,13 @@ theorem highZeroE4_h31 (s : State) (m : List Bool) (z : SkywalkNat.State) (g0 s0
       have ht2 : ∀ (k : Fin (nextWpE4 - 2)) (t : Fin 17),
           17 ≤ lowsE4 + k.val → (a015E sE4 + lowsE4 - 1 + k.val : Wire) ≠ a015E sE4 - 1 + t.val ∧
             (a015E sE4 + lowsE4 - 1 + k.val : Wire) ≠ bankW15E sE4 t.val := by decide +kernel
-      refine ⟨fun t ht e => ht1 i ⟨t, ht⟩ (by (clear * - hlo hlt e; omega)) e.symm, fun col hcol => ?_⟩
-      obtain ⟨t, ht, rfl⟩ := List.mem_map.mp hcol; rw [List.mem_range] at ht; exact ht2 i ⟨t, ht⟩ (by (clear * - hlo hlt; omega))
-    rw [hc.2.2.2.2.2.2.2.2.2.2.2.2.2.2 _ (by (clear * - ha0 hlo hnw hi hlt; omega)) (by (clear * - ha0 he0 hlo hnw hi; omega)) (by (clear * - ha0 he0 hlo hnw hi; omega)) (by (clear * - ha0 hb0 hlo hnw hi; omega)) haway.1 haway.2,
+      refine ⟨fun t ht e => ht1 i ⟨t, ht⟩ (by omega) e.symm, fun col hcol => ?_⟩
+      obtain ⟨t, ht, rfl⟩ := List.mem_map.mp hcol; rw [List.mem_range] at ht; exact ht2 i ⟨t, ht⟩ (by omega)
+    rw [hc.2.2.2.2.2.2.2.2.2.2.2.2.2.2 _ (by omega) (by omega) (by omega) (by omega) haway.1 haway.2,
       show entryLeave15E sE4 = entryLeave15E (start15E e4) by rw [hst4, hsE]]
     have ha4 : a015E (start15E e4) = 493 ∧ b015E (start15E e4) = 823 ∧ e015E (start15E e4) = 1610 := by decide
-    rw [entry15E_keep e4 _ (by (clear * - ha0 hlo hnw hst4 hi hlt ha4; omega)) s m]
-    exact top _ (by (clear * - ha0 hlo hlt; omega)) (by (clear * - ha0 hlo hnw hi hlt; omega))
+    rw [entry15E_keep e4 _ (by omega) s m]
+    exact top _ (by omega) (by omega)
 
 attribute [local irreducible] run SkywalkNat.step leaveE4_h31 leaveUnredE4_h31 in
 theorem boundaryRailsE4_h31 (s : State) (m : List Bool) (z : SkywalkNat.State) (g0 s0 : Bool)
@@ -11341,7 +11390,7 @@ theorem boundaryRailsE4_h31 (s : State) (m : List Bool) (z : SkywalkNat.State) (
   dsimp only
   constructor
   · intro i
-    have fit : i.val < railP (start15E e4 + 15) := by have := i.isLt; (clear * - hr440 this; omega)
+    have fit : i.val < railP (start15E e4 + 15) := by have := i.isLt; omega
     have ref := wide15E e4 a u.1 u.2 raw input ⟨i.val, fit⟩
     dsimp only at ref
     change o.basis (456 + i.val) = _ ∧ o.basis (786 + i.val) = _ at ref
@@ -11349,9 +11398,9 @@ theorem boundaryRailsE4_h31 (s : State) (m : List Bool) (z : SkywalkNat.State) (
     · have hw := short15E e4 r15 u.1 u.2 s h.ready ⟨i.val, low⟩
       dsimp only at hw
       have u1 : (run leaveE4_h31 m s).basis (456 + i.val) = s.basis (456 + i.val) :=
-        leaveE4_h31_keeps _ (by unfold leaveBox15E a015E b015E sE4 sb15E Wire; (clear * - low; omega)) m s
+        leaveE4_h31_keeps _ (by unfold leaveBox15E a015E b015E sE4 sb15E Wire; omega) m s
       have u2 : (run leaveE4_h31 m s).basis (786 + i.val) = s.basis (786 + i.val) :=
-        leaveE4_h31_keeps _ (by unfold leaveBox15E a015E b015E sE4 sb15E Wire; (clear * - low; omega)) m s
+        leaveE4_h31_keeps _ (by unfold leaveBox15E a015E b015E sE4 sb15E Wire; omega) m s
       have htb1 : (a.u + a.v).testBit i.val = (r15.u + r15.v).testBit i.val := by
         have h1 := congrArg (fun n => n.testBit i.val) law.2.2.2
         simpa only [Nat.testBit_mod_two_pow, decide_eq_true low, Bool.true_and] using h1
@@ -11366,31 +11415,31 @@ theorem boundaryRailsE4_h31 (s : State) (m : List Bool) (z : SkywalkNat.State) (
       change s.basis (456 + i.val) = _ ∧ s.basis (786 + i.val) = _ at hw
       rw [u1, u2, hw.1, hw.2, ref.1, ref.2, htb1, htb2, show PortalValues.negative u.2 a.u = PortalValues.negative u.2 r15.u from law.1]
       exact ⟨rfl, rfl⟩
-    · have hk : i.val - 36 < lowsE4 := by have := i.isLt; unfold lowsE4; (clear * - low; omega)
+    · have hk : i.val - 36 < lowsE4 := by have := i.isLt; unfold lowsE4; omega
       have hwl := w.2.2.2.2.2.2.2.2.1 ⟨i.val - 36, hk⟩
       have ha4 : a015E sE4 = 493 := by decide
       have hb4 : b015E sE4 = 823 := by decide
-      have ha_eq : a015E sE4 - 1 + (i.val - 36) = 456 + i.val := by (clear * - low ha4; omega)
-      have hb_eq : b015E sE4 - 1 + (i.val - 36) = 786 + i.val := by (clear * - ha4 hb4 ha_eq; omega)
-      have hs_eq : sbE4 + (i.val - 36) = i.val := by unfold sbE4; (clear * - hb4 ha_eq hb_eq; omega)
+      have ha_eq : a015E sE4 - 1 + (i.val - 36) = 456 + i.val := by omega
+      have hb_eq : b015E sE4 - 1 + (i.val - 36) = 786 + i.val := by omega
+      have hs_eq : sbE4 + (i.val - 36) = i.val := by unfold sbE4; omega
       rw [ha_eq, hb_eq, hs_eq] at hwl
       rw [hred, hwl.1, hwl.2, ref.1, ref.2]; exact ⟨rfl, rfl⟩
   · intro i
-    have fit : 43 + i.val < railP (start15E e4 + 15) := by have := i.isLt; (clear * - hr440 this; omega)
+    have fit : 43 + i.val < railP (start15E e4 + 15) := by have := i.isLt; omega
     have ref := wide15E e4 a u.1 u.2 raw input ⟨43 + i.val, fit⟩
     dsimp only at ref
     have hs4 : start15E e4 = 425 := by decide
     have ha4 : a015E sE4 = 493 := by decide
     have hb4 : b015E sE4 = 823 := by decide
     have hlo : lowsE4 = 7 := rfl
-    have ha_eq : start15E e4 + 31 + (43 + i.val) = 499 + i.val := by (clear * - hs4; omega)
-    have hb_eq : 786 + (43 + i.val) = 829 + i.val := by (clear * -; omega)
+    have ha_eq : start15E e4 + 31 + (43 + i.val) = 499 + i.val := by omega
+    have hb_eq : 786 + (43 + i.val) = 829 + i.val := by omega
     rw [ha_eq, hb_eq] at ref
     have hhi := w.2.2.2.2.2.2.2.2.2.1 ⟨i.val, i.isLt⟩
     have hzi := hz ⟨i.val, i.isLt⟩
     have ha_eq2 : a015E sE4 + lowsE4 - 1 + i.val = 499 + i.val := by omega
-    have hb_eq2 : b015E sE4 + lowsE4 - 1 + i.val = 829 + i.val := by (clear * - hb4 hlo; omega)
-    have hs_eq2 : sbE4 + lowsE4 + i.val = 43 + i.val := by unfold sbE4 lowsE4; (clear * -; omega)
+    have hb_eq2 : b015E sE4 + lowsE4 - 1 + i.val = 829 + i.val := by omega
+    have hs_eq2 : sbE4 + lowsE4 + i.val = 43 + i.val := by unfold sbE4 lowsE4; omega
     rw [ha_eq2] at hzi; rw [hb_eq2, hs_eq2] at hhi
     refine ⟨hzi, ?_⟩
     dsimp only [o] at orient ref
@@ -11453,15 +11502,15 @@ theorem boundaryCleanE4_h31 (s : State) (m : List Bool) (z : SkywalkNat.State) (
     rcases hq' with e | e <;> (unfold Wire at *; omega)
   have notHist (p : Wire) (hp : p < 441 ∨ 455 < p) : p ∉ history15E e4 := by
     have hh : history15E e4 = (List.range 15).map (441 + ·) := by decide
-    rw [hh]; intro hm; obtain ⟨k, hk, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hk; unfold Wire at *; (clear * - hp hk e; omega)
+    rw [hh]; intro hm; obtain ⟨k, hk, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hk; unfold Wire at *; omega
   have notSM (p : Wire) (hp : p < 823 ∨ 829 ≤ p) : p ∉ smallME4 := by
-    intro hm; obtain ⟨k, hk, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hk; unfold Wire at *; (clear * - hb0 hlo hp hk e; omega)
+    intro hm; obtain ⟨k, hk, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hk; unfold Wire at *; omega
   have hv_core (p : Nat) (h56 : p ≠ 1556) (h57 : p ≠ 1557) (h58 : p ≠ 1558)
       (hl : (p < 492 ∨ 499 ≤ p) ∧ (p < 822 ∨ 829 ≤ p)) (hh : p < 441 ∨ 455 < p) :
       v.basis p = (run coreE4_h31Prog m s).basis p := by
     rw [hv_eq, hlc.2.2.2 p (notLow p hl) (notHist p hh),
       hbs.2.2.2.2.2.2.2.2.2.1 p h56 h57 h58,
-      hbs.2.2.2.2.2.2.2.2.2.2 p h57 h58 (notSM p (by unfold Wire at *; (clear * - hl hh; omega)))]
+      hbs.2.2.2.2.2.2.2.2.2.2 p h57 h58 (notSM p (by unfold Wire at *; omega))]
   have hquiet_out : ∀ p : Nat, (1618 ≤ p ∧ p ≤ 1619) ∨ (1623 ≤ p ∧ p ≤ 1629) ∨ p = 839 →
       HighBankBarrel.outside (bankW15E sE4) (wp15E sE4 + 15) p ∧
       (∀ r ∈ columnsE4, (p : Wire) ≠ r.shadow ∧ (p : Wire) ≠ r.tube) := by
@@ -11470,7 +11519,7 @@ theorem boundaryCleanE4_h31 (s : State) (m : List Bool) (z : SkywalkNat.State) (
         (∀ t : Fin 17, (p.val : Wire) ≠ a015E sE4 - 1 + t.val ∧ (p.val : Wire) ≠ bankW15E sE4 t.val) := by
       decide +kernel
     intro p hp
-    have hlt : p < 1630 := by (clear * - hp; omega)
+    have hlt : p < 1630 := by omega
     have hr := ht ⟨p, hlt⟩ hp
     refine ⟨fun t ht' e => hr.1 ⟨t, ht'⟩ e.symm, fun r hmem => ?_⟩
     obtain ⟨t, ht', rfl⟩ := List.mem_map.mp hmem; rw [List.mem_range] at ht'; exact hr.2 ⟨t, ht'⟩
@@ -11483,75 +11532,75 @@ theorem boundaryCleanE4_h31 (s : State) (m : List Bool) (z : SkywalkNat.State) (
   generalize LeaveRelocation.source movesE4 q = p at hcl ⊢
   rcases hcl with hp | hp | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | hp | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
   · rw [hp, he0]; simp [writeBit]
-  · rw [hp, writeBit, Function.update_of_ne (by unfold Wire; (clear * - he0; omega))]
+  · rw [hp, writeBit, Function.update_of_ne (by unfold Wire; omega)]
     change v.basis 1556 = false
     rw [hv_eq, hlc.2.2.2 1556 (notLow 1556 (by decide)) (notHist 1556 (by decide))]; exact hbs.2.1
-  · rw [writeBit, Function.update_of_ne (by unfold Wire; (clear * - he0 h1 h2; omega))]
-    exact (hv_core p (by (clear * - h1 h2; omega)) (by (clear * - h1 h2; omega)) (by (clear * - h1 h2; omega)) (by (clear * - h1 h2; omega)) (by (clear * - h1 h2; omega))).trans (hc.2.2.2.1 p h1 h2)
-  · rw [writeBit, Function.update_of_ne (by unfold Wire; (clear * - he0 h1 h2; omega))]
-    rw [hv_core p (by (clear * - h1 h2; omega)) (by (clear * - h1 h2; omega)) (by (clear * - h1 h2; omega)) (by (clear * - h1 h2; omega)) (by (clear * - h1 h2; omega))]
-    have hfr : (columnsE4[p - 1610]'(by simp [columnsE4]; unfold Wire at *; (clear * - h1 h2; omega))).free = p := by
-      have h1' := colE4_free_03 ⟨p - 1610, by unfold Wire at *; (clear * - h1 h2; omega)⟩
+  · rw [writeBit, Function.update_of_ne (by unfold Wire; omega)]
+    exact (hv_core p (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hc.2.2.2.1 p h1 h2)
+  · rw [writeBit, Function.update_of_ne (by unfold Wire; omega)]
+    rw [hv_core p (by omega) (by omega) (by omega) (by omega) (by omega)]
+    have hfr : (columnsE4[p - 1610]'(by simp [columnsE4]; unfold Wire at *; omega)).free = p := by
+      have h1' := colE4_free_03 ⟨p - 1610, by unfold Wire at *; omega⟩
       dsimp only at h1'
-      have he : 1610 + ((p : Nat) - 1610) = (p : Nat) := by unfold Wire at *; (clear * - h1 h2; omega)
+      have he : 1610 + ((p : Nat) - 1610) = (p : Nat) := by unfold Wire at *; omega
       simpa only [he] using h1'
-    have hcf := hc.2.2.1 ⟨p - 1610, by (clear * - h1 h2; omega)⟩; dsimp only at hcf; rw [hfr] at hcf; exact hcf
-  · rw [writeBit, Function.update_of_ne (by unfold Wire; (clear * - he0 h1 h2; omega))]
-    rw [hv_core p (by (clear * - h1 h2; omega)) (by (clear * - h1 h2; omega)) (by (clear * - h1 h2; omega)) (by (clear * - h1 h2; omega)) (by (clear * - h1 h2; omega))]
+    have hcf := hc.2.2.1 ⟨p - 1610, by omega⟩; dsimp only at hcf; rw [hfr] at hcf; exact hcf
+  · rw [writeBit, Function.update_of_ne (by unfold Wire; omega)]
+    rw [hv_core p (by omega) (by omega) (by omega) (by omega) (by omega)]
     have ho := hquiet_out p (Or.inl ⟨h1, h2⟩)
-    rw [hc.2.2.2.2.2.2.2.2.2.2.2.2.2.2 p (by (clear * - h1 h2; omega)) (by (clear * - he0 h1 h2; omega)) (by (clear * - he0 h1 h2; omega)) (by (clear * - hb0 h1 h2; omega)) ho.1 ho.2,
+    rw [hc.2.2.2.2.2.2.2.2.2.2.2.2.2.2 p (by omega) (by omega) (by omega) (by omega) ho.1 ho.2,
       show entryLeave15E sE4 = entryLeave15E (start15E e4) by rw [hst4, hsE]]
     have ha4 : a015E (start15E e4) = 493 ∧ b015E (start15E e4) = 823 ∧ e015E (start15E e4) = 1610 := by decide
-    exact (entry15E_keep e4 p (by (clear * - hst4 h1 h2 ha4; omega)) s m).trans (quiet p (by (clear * - he0 h1 h2; omega)) (by (clear * - h1 h2; omega)))
-  · rw [writeBit, Function.update_of_ne (by unfold Wire; (clear * - he0 h1 h2; omega))]
-    rw [hv_core p (by (clear * - h1 h2; omega)) (by (clear * - h1 h2; omega)) (by (clear * - h1 h2; omega)) (by (clear * - h1 h2; omega)) (by (clear * - h1 h2; omega))]
+    exact (entry15E_keep e4 p (by omega) s m).trans (quiet p (by omega) (by omega))
+  · rw [writeBit, Function.update_of_ne (by unfold Wire; omega)]
+    rw [hv_core p (by omega) (by omega) (by omega) (by omega) (by omega)]
     have ho := hquiet_out p (Or.inr (Or.inl ⟨h1, h2⟩))
-    rw [hc.2.2.2.2.2.2.2.2.2.2.2.2.2.2 p (by (clear * - h1 h2; omega)) (by (clear * - he0 h1 h2; omega)) (by (clear * - he0 h1 h2; omega)) (by (clear * - hb0 h1 h2; omega)) ho.1 ho.2,
+    rw [hc.2.2.2.2.2.2.2.2.2.2.2.2.2.2 p (by omega) (by omega) (by omega) (by omega) ho.1 ho.2,
       show entryLeave15E sE4 = entryLeave15E (start15E e4) by rw [hst4, hsE]]
     have ha4 : a015E (start15E e4) = 493 ∧ b015E (start15E e4) = 823 ∧ e015E (start15E e4) = 1610 := by decide
-    exact (entry15E_keep e4 p (by (clear * - hst4 h1 h2 ha4; omega)) s m).trans (quiet p (by (clear * - he0 h1 h2; omega)) (by (clear * - h1 h2; omega)))
-  · rw [writeBit, Function.update_of_ne (by unfold Wire; (clear * - he0 h1 h2; omega))]
-    rw [hv_core p (by (clear * - h1 h2; omega)) (by (clear * - h1 h2; omega)) (by (clear * - h1 h2; omega)) (by (clear * - h1 h2; omega)) (by (clear * - h1 h2; omega))]
+    exact (entry15E_keep e4 p (by omega) s m).trans (quiet p (by omega) (by omega))
+  · rw [writeBit, Function.update_of_ne (by unfold Wire; omega)]
+    rw [hv_core p (by omega) (by omega) (by omega) (by omega) (by omega)]
     have hb4 : b015E (start15E e4) = 823 := by decide
     exact (regValue_zero _ _).mp hc.2.2.2.2.2.2.2.2.2.2.2.2.2.1 p
-      (List.mem_map.mpr ⟨p - 823, List.mem_range.mpr (by (clear * - h1 h2; omega)), by unfold Wire; (clear * - h1 h2 hb4; omega)⟩)
-  · rw [hp, writeBit, Function.update_of_ne (by unfold Wire; (clear * - he0; omega))]
-    rw [hv_core 839 (by (clear * -; omega)) (by (clear * -; omega)) (by (clear * -; omega)) (by omega) (by omega)]
+      (List.mem_map.mpr ⟨p - 823, List.mem_range.mpr (by omega), by unfold Wire; omega⟩)
+  · rw [hp, writeBit, Function.update_of_ne (by unfold Wire; omega)]
+    rw [hv_core 839 (by omega) (by omega) (by omega) (by omega) (by omega)]
     have ho := hquiet_out 839 (Or.inr (Or.inr rfl))
-    rw [hc.2.2.2.2.2.2.2.2.2.2.2.2.2.2 839 (by omega) (by (clear * - he0; omega)) (by (clear * - he0; omega)) (by (clear * - hb0; omega)) ho.1 ho.2,
+    rw [hc.2.2.2.2.2.2.2.2.2.2.2.2.2.2 839 (by omega) (by omega) (by omega) (by omega) ho.1 ho.2,
       show entryLeave15E sE4 = entryLeave15E (start15E e4) by rw [hst4, hsE]]
     have ha4 : a015E (start15E e4) = 493 ∧ b015E (start15E e4) = 823 ∧ e015E (start15E e4) = 1610 := by decide
-    exact (entry15E_keep e4 839 (by (clear * - hst4 ha4; omega)) s m).trans (by simpa only [show b015E (start15E e4) + 16 = 839 by decide] using h.parked)
-  · rw [writeBit, Function.update_of_ne (by unfold Wire; (clear * - he0 h1 h2; omega))]
-    rw [hv_core p (by (clear * - h1 h2; omega)) (by (clear * - h1 h2; omega)) (by (clear * - h1 h2; omega)) (by (clear * - h1 h2; omega)) (by (clear * - h1 h2; omega))]
-    have hfr : (columnsE4[p - 837]'(by simp [columnsE4]; unfold Wire at *; (clear * - h1 h2; omega))).free = p := by
-      have hk : (p : Nat) - 840 < 4 := by unfold Wire at *; (clear * - h1 h2; omega)
+    exact (entry15E_keep e4 839 (by omega) s m).trans (by simpa only [show b015E (start15E e4) + 16 = 839 by decide] using h.parked)
+  · rw [writeBit, Function.update_of_ne (by unfold Wire; omega)]
+    rw [hv_core p (by omega) (by omega) (by omega) (by omega) (by omega)]
+    have hfr : (columnsE4[p - 837]'(by simp [columnsE4]; unfold Wire at *; omega)).free = p := by
+      have hk : (p : Nat) - 840 < 4 := by unfold Wire at *; omega
       have h1' := colE4_free_37 ⟨p - 840, hk⟩
       dsimp only at h1'
-      have he1 : 3 + ((p : Nat) - 840) = (p : Nat) - 837 := by unfold Wire at *; (clear * - h1 h2 hk h1'; omega)
-      have he2 : 840 + ((p : Nat) - 840) = (p : Nat) := by unfold Wire at *; (clear * - h1 h2 hk h1' he1; omega)
+      have he1 : 3 + ((p : Nat) - 840) = (p : Nat) - 837 := by unfold Wire at *; omega
+      have he2 : 840 + ((p : Nat) - 840) = (p : Nat) := by unfold Wire at *; omega
       simpa only [he1, he2] using h1'
-    have hcf := hc.2.2.1 ⟨p - 837, by (clear * - h1 h2; omega)⟩; dsimp only at hcf; rw [hfr] at hcf; exact hcf
-  · rw [writeBit, Function.update_of_ne (by unfold Wire; (clear * - he0 h1 h2; omega))]
+    have hcf := hc.2.2.1 ⟨p - 837, by omega⟩; dsimp only at hcf; rw [hfr] at hcf; exact hcf
+  · rw [writeBit, Function.update_of_ne (by unfold Wire; omega)]
     have hql : (p : Wire) = liveE4 (37 + (p - 1598)) := by
-      have h1' := h1598_live ⟨p - 1598, by unfold Wire at *; (clear * - h1 h2; omega)⟩
+      have h1' := h1598_live ⟨p - 1598, by unfold Wire at *; omega⟩
       dsimp only at h1'
-      have he : 1598 + ((p : Nat) - 1598) = (p : Nat) := by unfold Wire at *; (clear * - h1 h2 h1'; omega)
+      have he : 1598 + ((p : Nat) - 1598) = (p : Nat) := by unfold Wire at *; omega
       simpa only [he] using h1'
     have hlw4 : liveW15E (start15E e4) = 36 := by decide
     change v.basis p = false
-    rw [hv_core p (by (clear * - h1 h2; omega)) (by (clear * - h1 h2; omega)) (by (clear * - h1 h2; omega)) (by (clear * - h1 h2; omega)) (by (clear * - h1 h2; omega)), hql, hc.2.1 _ (by (clear * - hwp h1 h2; omega))]
-    exact Nat.testBit_lt_two_pow (lt_of_lt_of_le h.fit (Nat.pow_le_pow_right (by decide) (by unfold Wire at *; (clear * - hlw4; omega))))
-  · rw [writeBit, Function.update_of_ne (by unfold Wire; (clear * - he0 h1 h2; omega))]
+    rw [hv_core p (by omega) (by omega) (by omega) (by omega) (by omega), hql, hc.2.1 _ (by omega)]
+    exact Nat.testBit_lt_two_pow (lt_of_lt_of_le h.fit (Nat.pow_le_pow_right (by decide) (by unfold Wire at *; omega)))
+  · rw [writeBit, Function.update_of_ne (by unfold Wire; omega)]
     have hql : (p : Wire) = liveE4 (49 + (p - 1620)) := by
-      have h1' := h1620_live ⟨p - 1620, by unfold Wire at *; (clear * - h1 h2; omega)⟩
+      have h1' := h1620_live ⟨p - 1620, by unfold Wire at *; omega⟩
       dsimp only at h1'
-      have he : 1620 + ((p : Nat) - 1620) = (p : Nat) := by unfold Wire at *; (clear * - h1 h2 h1'; omega)
+      have he : 1620 + ((p : Nat) - 1620) = (p : Nat) := by unfold Wire at *; omega
       simpa only [he] using h1'
     have hlw4 : liveW15E (start15E e4) = 36 := by decide
     change v.basis p = false
-    rw [hv_core p (by (clear * - h1 h2; omega)) (by (clear * - h1 h2; omega)) (by (clear * - h1 h2; omega)) (by (clear * - h1 h2; omega)) (by (clear * - h1 h2; omega)), hql, hc.2.1 _ (by (clear * - hwp h1 h2; omega))]
-    exact Nat.testBit_lt_two_pow (lt_of_lt_of_le h.fit (Nat.pow_le_pow_right (by decide) (by unfold Wire at *; (clear * - hlw4; omega))))
+    rw [hv_core p (by omega) (by omega) (by omega) (by omega) (by omega), hql, hc.2.1 _ (by omega)]
+    exact Nat.testBit_lt_two_pow (lt_of_lt_of_le h.fit (Nat.pow_le_pow_right (by decide) (by unfold Wire at *; omega)))
 
 attribute [local irreducible] run SkywalkNat.step leaveE4_h31 in
 theorem releasedActualE4_h31 (x p : Nat) (good : Bounds x p) (raw v : State)
@@ -11568,10 +11617,10 @@ theorem releasedActualE4_h31 (x p : Nat) (good : Bounds x p) (raw v : State)
   have hbT : bTopP 425 = 873 := by decide
   have haE : a015E 425 = 493 ∧ b015E 425 = 823 ∧ sb15E 425 = 36 := by decide
   rcases site with hq | ⟨lo, hi⟩ | ⟨lo, hi⟩
-  · rw [leaveE4_h31_keeps q (by unfold leaveBox15E sE4; rw [hbT, haE.1, haE.2.1]; unfold Wire at *; (clear * - hq; omega)) m v]
+  · rw [leaveE4_h31_keeps q (by unfold leaveBox15E sE4; rw [hbT, haE.1, haE.2.1]; unfold Wire at *; omega) m v]
     exact pre q (Or.inl (by rw [hr440]; exact hq))
-  · exact clear q (by simp only [zerosE4_h31, List.mem_append, List.mem_range'_1]; right; unfold Wire at *; (clear * - lo hi; omega))
-  · rw [leaveE4_h31_keeps q (by unfold leaveBox15E sE4; rw [hbT, haE.1, haE.2.1]; unfold Wire at *; (clear * - lo hi; omega)) m v]
+  · exact clear q (by simp only [zerosE4_h31, List.mem_append, List.mem_range'_1]; right; unfold Wire at *; omega)
+  · rw [leaveE4_h31_keeps q (by unfold leaveBox15E sE4; rw [hbT, haE.1, haE.2.1]; unfold Wire at *; omega) m v]
     exact pre q (Or.inr ⟨lo, hi⟩)
 
 attribute [local irreducible] run SkywalkNat.step leaveE4_h31 in
@@ -11607,7 +11656,7 @@ theorem frameHistoryE4_h31 (x p : Nat) (good : Bounds x p) (raw s : State) (m : 
   rcases residual with ⟨lo, hi⟩ | ⟨lo, hi⟩ | rel | ⟨lo, hi, top⟩
   · by_cases e : (q : Nat) = 440
     · rw [e]; exact previous
-    · have a := (agree ⟨q - 441, by unfold Wire at *; (clear * - lo hi; omega)⟩).1; dsimp only at a
+    · have a := (agree ⟨q - 441, by unfold Wire at *; omega⟩).1; dsimp only at a
       rwa [show 441 + ((q : Nat) - 441) = q by unfold Wire at *; omega] at a
   · by_cases moved : 1301 ≤ (q : Nat)
     · exact extra q (Or.inr (Or.inr ⟨moved, by rw [hs4]; unfold Wire at *; omega⟩))
@@ -11617,7 +11666,7 @@ theorem frameHistoryE4_h31 (x p : Nat) (good : Bounds x p) (raw s : State) (m : 
   · exact extra q rel
   · have a := (agree ⟨1644 - q, by unfold Wire at *; omega⟩).2; dsimp only at a
     rwa [show swaps15E e4 (1644 - (q : Nat)) = q by
-      unfold swaps15E OB5.sig; rw [hs4, if_pos (by unfold Wire at *; omega)]; unfold Wire at *; (clear * - lo hi; omega)] at a
+      unfold swaps15E OB5.sig; rw [hs4, if_pos (by unfold Wire at *; omega)]; unfold Wire at *; omega] at a
 
 /-! ### Section 3: `assembleCutE4_h31` & `endpointE4_h31` -/
 
@@ -11675,16 +11724,16 @@ theorem assembleCutE4_h31 (s o : State) (neg far long : Bool)
           · rintro ⟨h1, h2⟩; exact notHi (List.mem_flatMap.mpr ⟨(q, q + 330), by
               rw [hhp]; exact List.mem_map.mpr ⟨q - 499, List.mem_range.mpr (by unfold Wire at *; omega), Prod.ext (by unfold Wire at *; omega) (by unfold Wire at *; omega)⟩, by simp⟩)
           · rintro ⟨h1, h2⟩; exact notHi (List.mem_flatMap.mpr ⟨(q - 330, q), by
-              rw [hhp]; exact List.mem_map.mpr ⟨q - 829, List.mem_range.mpr (by unfold Wire at *; (clear * - h1 h2; omega)), Prod.ext (by unfold Wire at *; omega) (by unfold Wire at *; omega)⟩, by simp⟩)
+              rw [hhp]; exact List.mem_map.mpr ⟨q - 829, List.mem_range.mpr (by unfold Wire at *; omega), Prod.ext (by unfold Wire at *; omega) (by unfold Wire at *; omega)⟩, by simp⟩)
         have ⟨hs4, h529, h858, h873⟩ : start15E e4 = 425 ∧ start15E e4 + 31 + railP (start15E e4 + 15) = 529 ∧
             785 + railP (start15E e4 + 15) = 858 ∧ 785 + railP (start15E e4) = 873 := by decide
         have hnoLf : ¬(440 ≤ (q : Nat) ∧ (q : Nat) ≤ 455) ∧ ¬(1469 ≤ (q : Nat) ∧ (q : Nat) ≤ 1483) ∧ (q : Nat) ≠ 529 ∧ ¬(859 ≤ (q : Nat) ∧ (q : Nat) ≤ 873) ∧
             ¬(1630 ≤ (q : Nat) ∧ (q : Nat) ≤ 1644) := by
           refine ⟨fun h => lf (Or.inl ⟨by unfold Wire at *; omega, by unfold Wire at *; omega⟩),
-            fun h => lf (Or.inr (Or.inl ⟨by unfold Wire at *; (clear * - hs4 h; omega), by unfold Wire at *; (clear * - hs4 h; omega)⟩)),
+            fun h => lf (Or.inr (Or.inl ⟨by unfold Wire at *; omega, by unfold Wire at *; omega⟩)),
             fun h => lf (Or.inr (Or.inr (Or.inl (Or.inl (by unfold Wire at *; omega))))),
             fun h => lf (Or.inr (Or.inr (Or.inl (Or.inr (Or.inl ⟨by unfold Wire at *; omega, by unfold Wire at *; omega⟩))))),
-            fun h => lf (Or.inr (Or.inr (Or.inr ⟨by unfold Wire at *; (clear * - hs4 h; omega), by unfold Wire at *; omega, by unfold Wire at *; omega⟩)))⟩
+            fun h => lf (Or.inr (Or.inr (Or.inr ⟨by unfold Wire at *; omega, by unfold Wire at *; omega, by unfold Wire at *; omega⟩)))⟩
         have hnoP : (q : Nat) ≠ 1606 ∧ (q : Nat) ≠ 1607 ∧ (q : Nat) ≠ 1608 := by
           rw [hsrc] at pend; simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at pend; exact ⟨pend.1, pend.2.1, pend.2.2⟩
         have hne1 : (q : Nat) ≠ 1605 := notN
@@ -11765,7 +11814,7 @@ theorem endpointE4_h31 (d : Bool) (x p : Nat) (good : Bounds x p)
   have hs4_eq : start15E e4 = 425 := rfl
   have hp4_eq : prevLen15E e4 = 15 := rfl
   have hrails := boundaryRailsE4_h31 v n (unsigned 425 x p) G S adm.1 hnextSmall
-    (fun q lo hi => upper q lo (by (clear * - hi; omega))) _ nextInput
+    (fun q lo hi => upper q lo (by omega)) _ nextInput
   have eo : pullState (OB5.sig 439) (Shadow20.WideReference20.endRaw 425 15 15 raw v) =
       Shadow20.WideReference20.origin 425 15 15 raw v :=
     Shadow20.WideReference20.endpoint 425 15 15 (by decide) raw v
@@ -11775,7 +11824,7 @@ theorem endpointE4_h31 (d : Bool) (x p : Nat) (good : Bounds x p)
   have hquiet : ∀ q : Nat, e015E sE4 + 8 ≤ q → q < 1630 → v.basis q = false := by
     intro q lo hi; by_cases h8 : q = e015E sE4 + 8
     · rw [h8]; simpa using adm.2.2.1 2
-    · exact adm.2.2.2.1 q (by simp only [tailTemps15E, start15E, List.mem_range'_1]; rw [show e015E (365 + 15 * 4) = 1610 by decide]; rw [show e015E sE4 = 1610 by decide] at lo h8; (clear * - lo hi h8; omega))
+    · exact adm.2.2.2.1 q (by simp only [tailTemps15E, start15E, List.mem_range'_1]; rw [show e015E (365 + 15 * 4) = 1610 by decide]; rw [show e015E sE4 = 1610 by decide] at lo h8; omega)
   have hclear := boundaryCleanE4_h31 v n (unsigned 425 x p) G S adm.1 hnextSmall hquiet
   have hband := band_clean15E e4 d x p good raw s m domain _ _ _ cut
   rw [← hv] at hband
@@ -11788,7 +11837,7 @@ theorem endpointE4_h31 (d : Bool) (x p : Nat) (good : Bounds x p)
   have ev := recordedEvents15E e4 v _ G S ⟨adm.1.farSmall, adm.1.endSmall⟩ adm.1.odd adm.1.record
   have w := wholeE4_h31_result v n (unsigned 425 x p) G S adm.1 hnextSmall xs (SkywalkTrace.trace_length _ _)
     (LeaveJ7.Far.certifiedChain _ _ _ _ ⟨adm.1.farSmall, adm.1.endSmall⟩ adm.1.odd)
-    (LeaveJ7.Far.firstSwap _ _ _ _ ⟨adm.1.farSmall, adm.1.endSmall⟩ adm.1.odd) (fun i hi => ev.1 i (by (clear * - hi; omega)))
+    (LeaveJ7.Far.firstSwap _ _ _ _ ⟨adm.1.farSmall, adm.1.endSmall⟩ adm.1.odd) (fun i hi => ev.1 i (by omega))
   have hpair := leaveE4_h31_pair v (unsigned 425 x p) G S adm.1 hnextSmall
   have hfar440 : Shadow.far 31 10 (unsigned 440 x p) ↔ 2 * 2 ^ 41 ≤ (unsigned 440 x p).u + (unsigned 440 x p).v := by
     unfold Shadow.far Shadow.high Shadow.limb
@@ -11809,7 +11858,7 @@ theorem endpointE4_h31 (d : Bool) (x p : Nat) (good : Bounds x p)
     unfold leftovers15E releasedSite15E at nl; simp only [not_or, not_and] at nl
     rw [hs4_eq] at nl
     have ha := agree_origin15E e4 d x p raw s domain m (m.drop (measurementCount (EnterJ15E.enterP15E e4))) _ _ _ cut
-      (fun w hw hlt => by rw [← runEq]; exact adm.2.2.2.2.2 w hw hlt) q (by rwa [hs4_eq]) (by unfold Wire at *; (clear * - hs4_eq nl; omega)) (by unfold Wire at *; (clear * - hs4_eq nm nl; omega))
+      (fun w hw hlt => by rw [← runEq]; exact adm.2.2.2.2.2 w hw hlt) q (by rwa [hs4_eq]) (by unfold Wire at *; omega) (by unfold Wire at *; omega)
     rwa [hs4_eq, hp4_eq] at ha
   · intro q lo hi
     rw [leaveE4_h31_keeps_mirror q lo n v, runEq]
@@ -11817,7 +11866,7 @@ theorem endpointE4_h31 (d : Bool) (x p : Nat) (good : Bounds x p)
     rwa [hs4_eq, hp4_eq] at hm
   · intro q lo hs' hi
     exact Shadow20.WideReference20.carry_origin20 (upper := 1629) (by decide) (by decide) (by decide) (by decide) good raw v domain
-      (fun q' l u' => NativeJ7.sig_kept 439 q' (by unfold Wire at *; (clear * - l u'; omega)) (by unfold Wire at *; (clear * - l u'; omega))) q lo (by (clear * - lo hs'; omega))
+      (fun q' l u' => NativeJ7.sig_kept 439 q' (by unfold Wire at *; omega) (by unfold Wire at *; omega)) q lo (by omega)
 
 end ECDSAAdd.Entrant.StairPacket.Shadow15End.E4_h31
 end Merge_W2A_E4LeaveB2
@@ -11882,6 +11931,12 @@ def PrevPastE5 (past : SkywalkNat.State) (pg ps cross : Bool) (s : State) : Prop
   NativeJ15E.PastFacts15E e4 ArchiveE5_h31.rawPorts past pg ps cross s
 def PrevSmallE5 (past : SkywalkNat.State) : Prop := Shadow7.SmallIfFar (sb15E 425) 15 past
 
+/-- Past facts of e5 itself (10 records, no take-5 suffix: P2's codec). -/
+structure PastFactsE5 (ps : Ports) (z : SkywalkNat.State) (g sign cross : Bool) (s : State) : Prop where
+  records : physicalCellsE5 s = SkywalkTrace.trace 10 (encode g sign z.u z.v)
+  far : s.basis (ps 20) = decide (Shadow.far hE5 10 z)
+  suffix : s.basis (ps 21) = (decide (Shadow.far hE5 10 z) && decide (z.v < z.u))
+  crossed : s.basis (ps 22) = (decide (Shadow.far hE5 10 z) && cross)
 
 
 def fourHolesE5 : List Wire := let t := sE5; [2069 - (t - 8), 2069 - (t - 6), 2069 - (t - 3), 2069 - (t - 1)]
@@ -12186,7 +12241,7 @@ theorem firstFreeE5 {q : Wire} (h : FirstFreeE5 (windowNetE5 q)) : firstUnchange
 /-- Shape-free core of `bodyE5_keeps` (keeps the kernel away from the concrete routed programs). -/
 private theorem keeps_splitE5 (R0 P R1 : Program) (ps : Ports) (d : Bool) (row : Nat) (S : List Wire)
     (outside : ∀ q, q ∉ S → ∀ (m : List Bool) (s : State), (run R1 m s).basis q = s.basis q)
-    (s : State) (m : List Bool) (off : ∀ i : Fin 16, ps ⟨i.val, by (clear * -; omega)⟩ ∉ S)
+    (s : State) (m : List Bool) (off : ∀ i : Fin 16, ps ⟨i.val, by omega⟩ ∉ S)
     (hold : Frame ps (code d) row (run P (m.drop (measurementCount R0)) (run R0 m s))) :
     Kept ps d row (run (R0 ++ (P ++ R1)) m s) := by
   intro i; simp only [run_append, run_take]
@@ -12325,7 +12380,7 @@ theorem bank_keptE5G {pk pr : Program} (spec : PackSpecE5 pk pr) (s : State) (e 
     (z : SkywalkRails.State) (odd : (z.a + z.b) % 2 = 1)
     (active : onRailsE5 0 z (run enterE5 e s).basis) :
     let now := run pk p (run (routedE5 0 1) t (run enterE5 e s))
-    ∀ i : Fin 23, now.basis (prevRawPortsE5 ⟨i, by (clear * -; omega)⟩) = s.basis (prevRawPortsE5 ⟨i, by (clear * -; omega)⟩) := by
+    ∀ i : Fin 23, now.basis (prevRawPortsE5 ⟨i, by omega⟩) = s.basis (prevRawPortsE5 ⟨i, by omega⟩) := by
   dsimp only; intro i
   obtain ⟨f, no, sup⟩ := packE5_geom.2.2.2.1 _ (prevRaw_head_memE5 i)
   exact (run_preserves_outside _ _ _ _ (fun h => sup (List.mem_toFinset.mp (spec.cover h)))).trans
@@ -12354,7 +12409,7 @@ theorem admitsE5G {pk pr : Program} (spec : PackSpecE5 pk pr) (before : State) (
   unfold PrevPastE5 at prior
   unfold PrevSmallE5 at small
   have hleg : StairArchiveRaw.legal (physicalCells15E e4 before) := by
-    rw [prior.records]; exact legal_signed 15 past g sign (by (clear * - odd; omega)) odd
+    rw [prior.records]; exact legal_signed 15 past g sign (by omega) odd
   have hkept (i : Fin 10) : (run (routedE5 0 1) first (run enterE5 et before)).basis (histE5 i) =
       before.basis (histE5 i) :=
     (first_preservesE5 _ parity _ first ready _ (firstFreeE5 (pg.2.1 i).2.1)).trans
@@ -12363,7 +12418,7 @@ theorem admitsE5G {pk pr : Program} (spec : PackSpecE5 pk pr) (before : State) (
     apply (MeasuredCodec5.legalAt_iff _ _).mpr; intro i
     rw [hkept, hkept, (pg.2.2.1 i).1, (pg.2.2.1 i).2]
     apply not_both; simpa only [Nat.zero_add, cell, mappedBasis15E] using
-      hleg _ (member_cell (shape15E e4) 15 0 i.val (mappedBasis15E e4 before.basis) (by (clear * -; omega)))
+      hleg _ (member_cell (shape15E e4) 15 0 i.val (mappedBasis15E e4 before.basis) (by omega))
   refine ⟨okA, ?_⟩
   let cells := physicalCells15E e4 before
   let f := decide (Shadow.far (sb15E (start15E e4)) 15 past)
@@ -12377,7 +12432,7 @@ theorem admitsE5G {pk pr : Program} (spec : PackSpecE5 pk pr) (before : State) (
     by_cases y : k.val < 20
     · refine (bk ⟨k, hk⟩).trans ?_; rw [prev_chronE5 ⟨k, y⟩]
       exact (NativeJ15E.native_raw_read15E e4 before k y).trans (by simp [data, cells, rawBit, y])
-    · have eq : k = 20 ∨ k = 21 ∨ k = 22 := by (clear * - hk y; omega)
+    · have eq : k = 20 ∨ k = 21 ∨ k = 22 := by omega
       rcases eq with rfl | rfl | rfl
       · exact (bk 20).trans prior.far
       · exact (bk 21).trans prior.suffix
@@ -12459,7 +12514,7 @@ theorem next_windowE5G {pk pr : Program} (spec : PackSpecE5 pk pr) (d : Bool) (r
   let T := Shadow.reduced hE5 10 z
   let Z := encode G S T.u T.v
   have to' : T.v % 2 = 1 := Shadow10Math.shadow_odd10 hE5 z small odd
-  have parity : (Z.a + Z.b) % 2 = 1 := encode_odd_sum G S _ _ (by (clear * - to'; omega))
+  have parity : (Z.a + Z.b) % 2 = 1 := encode_odd_sum G S _ _ (by omega)
   have ready := EnterJE5.ready_pending_at raw s z G S m small cut input hist
   obtain ⟨ok, row, limit, frame⟩ := admitsE5G spec s m tape (tape.drop (measurementCount (routedE5 0 1)))
     Z parity ready.2.1 scratch past pg ps cross po pm prior
@@ -12545,7 +12600,7 @@ theorem prevScratch_cleanE5G (P : Program) (d : Bool) (s : State) (a b : List Bo
   rcases of_decide_eq_true (List.all_eq_true.mp prevScratch_geomE5 q hq) with ⟨lo, _⟩ | ⟨_, _, hnt⟩
   · unfold Wire at *; omega
   · exact after_encodedE5 P prevCodePortsE5 d row (run enterE5 a s) b
-      frame ⟨16 + k.val, by (clear * -; omega)⟩ (by dsimp; (clear * -; omega)) q eq hnt
+      frame ⟨16 + k.val, by omega⟩ (by dsimp; omega) q eq hnt
 
 theorem codesOldE5 :
     (∀ i : Fin 16, oldRange (sE5 + 1) (windowNetE5 (prevCodePortsE5 ⟨i.val, by omega⟩))) ∧
@@ -12667,8 +12722,8 @@ theorem scratch_raw_cleanE5G {pk pr : Program} (spec : PackSpecE5 pk pr) (raw s 
       (run pk (tape.drop (measurementCount (routedE5 0 1)))
         (run (routedE5 0 1) tape pre)).basis (prevRawPortsE5 k) = false := by
   intro k hk; dsimp only
-  have hscr_prop := of_decide_eq_true (List.all_eq_true.mp scratch_raw_auditE5 ⟨k.val - 23, by have := k.isLt; (clear * - hk; omega)⟩ (List.mem_finRange _))
-  have hk_eq : (⟨23 + (k.val - 23), by have := k.isLt; (clear * - hk; omega)⟩ : Fin 157) = k := Fin.ext (by dsimp; (clear * - hk; omega))
+  have hscr_prop := of_decide_eq_true (List.all_eq_true.mp scratch_raw_auditE5 ⟨k.val - 23, by have := k.isLt; omega⟩ (List.mem_finRange _))
+  have hk_eq : (⟨23 + (k.val - 23), by have := k.isLt; omega⟩ : Fin 157) = k := Fin.ext (by dsimp; omega)
   rw [hk_eq] at hscr_prop
   rcases hscr_prop with hcar | ⟨ns, nf, ne, nN, nF, nU, nP, nLo, nHi, hval⟩
   · have on := ready_after_headE5 pk (run enterE5 m s)
@@ -12685,15 +12740,15 @@ theorem scratch_raw_cleanE5G {pk pr : Program} (spec : PackSpecE5 pk pr) (raw s 
     simp only [eraseSites, nP, ↓reduceIte, pullState] at cf
     rw [cf]
     rcases hval with ⟨lo, hi⟩ | ⟨b1, b2⟩
-    · exact domain_carry (by unfold sE5; (clear * - hk; omega)) domain _ lo hi
+    · exact domain_carry (by unfold sE5; omega) domain _ lo hi
     · have hre := WideReference.route_eq sE5 (by unfold sE5; omega)
       have hrl : railP sE5 ≤ 258 := by decide
       have hrelB : (EnterJE5.pull (prevRawPortsE5 k) : Nat) ∈ (W.compactSkywalkSignPoolB base sE5).released :=
         poolB_released sE5 _ (by rw [hre]; unfold railP at hrl; exact hrl)
           (by rw [hre]; unfold railP at b1; exact b1) b2
-      exact WideReference.incoming_free_B sE5 x p (by unfold sE5; (clear * - hk; omega)) raw domain _
+      exact WideReference.incoming_free_B sE5 x p (by unfold sE5; omega) raw domain _
         (by have : 786 + railP sE5 = 859 := by decide
-            unfold sE5; (clear * - hk b1 this; omega)) b2 hrelB
+            unfold sE5; omega) b2 hrelB
 
 theorem scratch_raw_cleanE5 (d : Bool) (raw s : State) (m : List Bool)
     (x p : Nat) (good : Bounds x p) (domain : Domain sE5 x p raw)
@@ -12725,7 +12780,7 @@ theorem box_origin20E5 {s prevLen curLen : Nat} (lo : 1 ≤ s) (hc : 1 ≤ curLe
   have away : ¬ Box20 s curLen (OB5.sig (s + curLen - 1) q) := by
     rw [OB5.sig_nat]; unfold Box20 OB5.sigNat
     split_ifs <;> omega
-  rw [agree, span_unchanged s curLen _ (by omega) (box20_away (by omega) hc (by (clear * - hi; omega)) away)]
+  rw [agree, span_unchanged s curLen _ (by omega) (box20_away (by omega) hc (by omega) away)]
 
 private theorem agree_hallE5 : (supportE5 ++ prevRawHeadE5).all (fun w =>
     decide (w ∈ WideReference20.sites sE5 prevLenE5 10 ∨
@@ -12752,68 +12807,68 @@ theorem agree_originE5G {pk pr : Program} (spec : PackSpecE5 pk pr) (d : Bool) (
     let history := run (windowE5G pk d) t (run enterE5 m s)
     history.basis q = (WideReference20.origin sE5 prevLenE5 10 raw history).basis q := by
   intro history
-  have hw := route_width (sE5 + 9) (by unfold sE5; (clear * -; omega))
-  have h0 := route_width sE5 (by unfold sE5; (clear * -; omega))
+  have hw := route_width (sE5 + 9) (by unfold sE5; omega)
+  have h0 := route_width sE5 (by unfold sE5; omega)
   have hre0 := WideReference.route_eq sE5 (by unfold sE5; omega)
   have hre1 := WideReference.route_eq (sE5 + 9) (by unfold sE5; omega)
   have wn : windowNetE5 q = q := sig_fixed still mirror
   have pullId : OB5.sig (sE5 - 1) q = q :=
-    sig_fixed (fun h => still ⟨h.1, by simp only [sE5, Wire] at *; (clear * - h; omega)⟩)
-      (fun h => mirror ⟨by simp only [sE5, Wire] at *; (clear * - h; omega), h.2⟩)
+    sig_fixed (fun h => still ⟨h.1, by simp only [sE5, Wire] at *; omega⟩)
+      (fun h => mirror ⟨by simp only [sE5, Wire] at *; omega, h.2⟩)
   have notMay : ¬ MayTouchE5 q := by
     intro mt; apply ext
     unfold MayTouchE5 at mt
     have mid : shapeE5.mid = hEnterE5 + 15 := rfl
     rw [mid] at mt; unfold WideReference20.Box20
-    rw [show sE5 + 10 - 1 = sE5 + 9 by (clear * -; omega)]
+    rw [show sE5 + 10 - 1 = sE5 + 9 by omega]
     simp only [sE5, hEnterE5, Wire] at *; omega
   have port : q ∉ EnterJE5.ports := fun mem => by
     apply ext; have r := EnterJE5.portsRegion mem
     unfold WideReference20.Box20
     rw [show sE5 + 10 - 1 = sE5 + 9 by omega]
     simp only [EnterJE5.hE, sE5, hEnterE5, Wire] at *; omega
-  apply box_origin20E5 (by unfold sE5; (clear * -; omega)) (by decide) (by unfold sE5; omega) ext raw history
+  apply box_origin20E5 (by unfold sE5; omega) (by decide) (by unfold sE5; omega) ext raw history
   intro notSite
   by_cases sc : q ∈ prevScratchE5
   · rcases of_decide_eq_true (List.all_eq_true.mp prevScratch_geomE5 q sc) with ⟨lo, hi⟩ | ⟨b1, b2, _⟩
     · exfalso
       by_cases hsum : (q : Nat) + sE5 ≤ 2069
       · exact ext (Or.inr (Or.inr (Or.inl ⟨lo, hi, hsum⟩)))
-      · exact mirror ⟨by simp only [sE5, Wire] at *; (clear * - pullId lo hi hsum; omega), hi⟩
+      · exact mirror ⟨by simp only [sE5, Wire] at *; omega, hi⟩
     · rw [hscr q sc b2]
       simp only [pullState, pullId]
       have hrl : railP sE5 ≤ 258 := by decide
       have hrelB : (q : Nat) ∈ (W.compactSkywalkSignPoolB base sE5).released :=
         poolB_released sE5 _ (by rw [hre0]; unfold railP at hrl; exact hrl)
           (by rw [hre0]; unfold railP at b1; exact b1) b2
-      exact (WideReference.incoming_free_B sE5 x p (by unfold sE5; (clear * -; omega)) raw domain _
+      exact (WideReference.incoming_free_B sE5 x p (by unfold sE5; omega) raw domain _
         (by have : 786 + railP sE5 = 859 := by decide
-            unfold sE5; (clear * - b1 this; omega)) b2 hrelB).symm
+            unfold sE5; omega) b2 hrelB).symm
   · have notAdmin : q ∉ supportE5 ++ ArchiveE5_h31.rawPortsList := by
       rw [prevRaw_splitE5, List.mem_append, List.mem_append]
       rintro (h | h | h)
       · rcases of_decide_eq_true (List.all_eq_true.mp agree_hallE5 q (List.mem_append_left _ h)) with h' | h' | h' | ⟨lo, hi⟩ | h'
         · exact notSite h'
-        · apply ext; unfold WideReference20.Box20; rw [show sE5 + 10 - 1 = sE5 + 9 by (clear * -; omega), hre1]; exact Or.inl h'
+        · apply ext; unfold WideReference20.Box20; rw [show sE5 + 10 - 1 = sE5 + 9 by omega, hre1]; exact Or.inl h'
         · apply ext; unfold WideReference20.Box20; rw [hre0]; exact Or.inr (Or.inl h')
         · by_cases hsum : (q : Nat) + sE5 ≤ 2069
           · exact ext (Or.inr (Or.inr (Or.inl ⟨lo, hi, hsum⟩)))
-          · exact mirror ⟨by simp only [sE5, Wire] at *; (clear * - pullId lo hi hsum; omega), hi⟩
+          · exact mirror ⟨by simp only [sE5, Wire] at *; omega, hi⟩
         · exact ext (Or.inr (Or.inr (Or.inr h')))
       · rcases of_decide_eq_true (List.all_eq_true.mp agree_hallE5 q (List.mem_append_right _ h)) with h' | h' | h' | ⟨lo, hi⟩ | h'
         · exact notSite h'
-        · apply ext; unfold WideReference20.Box20; rw [show sE5 + 10 - 1 = sE5 + 9 by (clear * -; omega), hre1]; exact Or.inl h'
+        · apply ext; unfold WideReference20.Box20; rw [show sE5 + 10 - 1 = sE5 + 9 by omega, hre1]; exact Or.inl h'
         · apply ext; unfold WideReference20.Box20; rw [hre0]; exact Or.inr (Or.inl h')
         · by_cases hsum : (q : Nat) + sE5 ≤ 2069
           · exact ext (Or.inr (Or.inr (Or.inl ⟨lo, hi, hsum⟩)))
-          · exact mirror ⟨by simp only [sE5, Wire] at *; (clear * - pullId lo hi hsum; omega), hi⟩
+          · exact mirror ⟨by simp only [sE5, Wire] at *; omega, hi⟩
         · exact ext (Or.inr (Or.inr (Or.inr h')))
       · exact sc h
     have stay := ext_headE5 enterE5 (pk ++ archLoadE5 d) _ s m t q (by rwa [wn])
       (EnterJE5.notWire port) notAdmin (admin_coverE5 spec d)
     have hf' := agree_flagsE5
-    have hn : q ≠ EnterJE5.flagN := fun eq => ext (by rw [eq]; unfold WideReference20.Box20; have := List.mem_range'_1.mp hf'.1; simp only [sE5, Wire] at *; (clear * - hf' this; omega))
-    have hf : q ≠ EnterJE5.flagF := fun eq => ext (by rw [eq]; unfold WideReference20.Box20; have := List.mem_range'_1.mp hf'.2.1; simp only [sE5, Wire] at *; (clear * - hf' this; omega))
+    have hn : q ≠ EnterJE5.flagN := fun eq => ext (by rw [eq]; unfold WideReference20.Box20; have := List.mem_range'_1.mp hf'.1; simp only [sE5, Wire] at *; omega)
+    have hf : q ≠ EnterJE5.flagF := fun eq => ext (by rw [eq]; unfold WideReference20.Box20; have := List.mem_range'_1.mp hf'.2.1; simp only [sE5, Wire] at *; omega)
     have hu : q ≠ EnterJE5.flagU := fun eq => ext (by rw [eq]; unfold WideReference20.Box20; have := List.mem_range'_1.mp hf'.2.2.1; simp only [sE5, Wire] at *; omega)
     have hi : q ∉ RailPair.sites EnterJE5.upperPairs := fun mem => by
       apply ext; have u := EnterJE5.upperSites mem
@@ -12822,7 +12877,7 @@ theorem agree_originE5G {pk pr : Program} (spec : PackSpecE5 pk pr) (d : Bool) (
       simp only [EnterJE5.hE, EnterJE5.wpE5_val, sE5, hEnterE5, Wire] at *; omega
     have pend : q ∉ EnterJE5.pending := fun mem => by
       apply ext; have hp := hf'.2.2.2.2.2.2 q mem
-      unfold WideReference20.Box20; simp only [sE5, Wire] at *; (clear * - pullId hp; omega)
+      unfold WideReference20.Box20; simp only [sE5, Wire] at *; omega
     have old := packed.unchanged q hn hf hu hi
     change (run (bodyE5 (pk ++ archLoadE5 d)) t (run enterE5 m s)).basis q = _
     rw [stay]; simpa only [eraseSites, if_neg pend, EnterJE5.pull, pullId] using old
@@ -12853,7 +12908,7 @@ theorem mirror_originE5G {pk pr : Program} (spec : PackSpecE5 pk pr) (d : Bool) 
   have notAdmin : q ∉ supportE5 ++ ArchiveE5_h31.rawPortsList := fun mem => by
     rcases of_decide_eq_true (List.all_eq_true.mp hall q mem) with h | h
     · exact notSite h
-    · simp only [sE5, Wire] at *; (clear * - lo hi h; omega)
+    · simp only [sE5, Wire] at *; omega
   have stay := ext_headE5 enterE5 (pk ++ archLoadE5 d) _ s m t q free
     (EnterJE5.notWire port) notAdmin (admin_coverE5 spec d)
   have hn : q ≠ EnterJE5.flagN := by simp only [EnterJE5.flagN, EnterJE5.hE, hEnterE5, sE5, Wire] at *; omega
@@ -12881,7 +12936,7 @@ theorem band_cleanE5G {pk pr : Program} (spec : PackSpecE5 pk pr) (d : Bool) (x 
     by_cases mv : q ≤ 1044 + (sE5 + 9)
     · rw [show windowNetE5 q = 3113 - q from NativeJ7.sig_moved (sE5 + 9) q (Or.inl ⟨lo, mv⟩)]
       unfold MayTouchE5; simp only [shapeE5, hE5, sE5, Wire] at *; omega
-    · rw [show windowNetE5 q = q from NativeJ7.sig_kept (sE5 + 9) q (by (clear * - hi mv; omega)) (by simp only [sE5] at *; omega)]
+    · rw [show windowNetE5 q = q from NativeJ7.sig_kept (sE5 + 9) q (by omega) (by simp only [sE5] at *; omega)]
       unfold MayTouchE5; simp only [shapeE5, hE5, sE5, Wire] at *; omega
   have port : (q : Wire) ∉ EnterJE5.ports := fun mem => by
     have r := EnterJE5.portsRegion mem; simp only [EnterJE5.hE, hEnterE5, sE5, Wire] at *; omega
@@ -12906,10 +12961,10 @@ theorem band_cleanE5G {pk pr : Program} (spec : PackSpecE5 pk pr) (d : Bool) (x 
     have c := WideReference.full_carry sE5 0 x p (by unfold sE5; omega) good raw domain [] (3113 - q)
       (by simp only [sE5] at *; omega) (by simp only [sE5] at *; omega)
     simpa only [WideReference.span, run] using c
-  · rw [NativeJ7.sig_kept (sE5 - 1) q (by simp only [sE5] at *; omega) (by simp only [sE5] at *; (clear * - lo hi mv; omega))]
-    rw [show (q : Wire) = base (1028 + (q - 1044)) by simp only [base, Wire]; (clear * - lo; omega)]
+  · rw [NativeJ7.sig_kept (sE5 - 1) q (by simp only [sE5] at *; omega) (by simp only [sE5] at *; omega)]
+    rw [show (q : Wire) = base (1028 + (q - 1044)) by simp only [base, Wire]; omega]
     exact WideReference.future_history (show sE5 ≤ q - 1044 by simp only [sE5] at *; omega)
-      (by simp only [sE5] at *; (clear * - lo hi mv; omega)) domain
+      (by simp only [sE5] at *; omega) domain
 
 theorem upper_clearE5G {pk pr : Program} (spec : PackSpecE5 pk pr) (d : Bool) (raw s : State) (x p : Nat)
     (domain : Domain sE5 x p raw) (m t : List Bool) (neg far long : Bool) (cut : EntryCut raw s neg far long) :
@@ -12928,14 +12983,14 @@ theorem upper_clearE5G {pk pr : Program} (spec : PackSpecE5 pk pr) (d : Bool) (r
   have notAdmin : (q : Wire) ∉ supportE5 ++ ArchiveE5_h31.rawPortsList := by
     rw [prevRaw_splitE5, List.mem_append, List.mem_append]
     rintro (h | h | h)
-    · have := (codesOldE5.2.2.2.2.2 q (List.mem_append_right _ h)).2.2.2; rw [ha0] at this; simp only [Wire] at *; (clear * - lo hi wn this; omega)
+    · have := (codesOldE5.2.2.2.2.2 q (List.mem_append_right _ h)).2.2.2; rw [ha0] at this; simp only [Wire] at *; omega
     · have := (codesOldE5.2.2.2.2.2 q (List.mem_append_left _ h)).2.2.2; rw [ha0] at this; simp only [Wire] at *; omega
     · have hsc : ∀ w ∈ prevScratchE5, 862 ≤ (w : Nat) := by decide +kernel
-      have := hsc q h; simp only [Wire] at *; (clear * - hi wn this; omega)
+      have := hsc q h; simp only [Wire] at *; omega
   have stay := ext_headE5 enterE5 (pk ++ archLoadE5 d) _ s m t q free
     (EnterJE5.notWire port) notAdmin (admin_coverE5 spec d)
   have pend : (q : Wire) ∉ EnterJE5.pending := by
-    simp only [EnterJE5.pending, EnterJE5.hE, hEnterE5, List.mem_cons, List.not_mem_nil, or_false, Wire] at *; (clear * - hi wn; omega)
+    simp only [EnterJE5.pending, EnterJE5.hE, hEnterE5, List.mem_cons, List.not_mem_nil, or_false, Wire] at *; omega
   change (run (bodyE5 (pk ++ archLoadE5 d)) t (run enterE5 m s)).basis q = false
   rw [stay]; have e : s.basis q = (eraseSites EnterJE5.pending s).basis q := by simp [eraseSites, pend]
   rw [e]
@@ -12946,7 +13001,7 @@ theorem upper_clearE5G {pk pr : Program} (spec : PackSpecE5 pk pr) (d : Bool) (r
       rw [List.mem_map]
       refine ⟨q - (sE5 + EnterJE5.hE + 33), List.mem_range.mpr (by
         simp only [EnterJE5.wpE5_val, EnterJE5.hE, hEnterE5, sE5, Wire] at *; omega), ?_⟩
-      ext <;> (simp only [EnterJE5.hE, hEnterE5, sE5, Wire] at *; (clear * - lo wn hq529; omega))
+      ext <;> (simp only [EnterJE5.hE, hEnterE5, sE5, Wire] at *; omega)
     obtain ⟨pair, hpm, rfl⟩ := List.mem_map.mp hup
     exact (cut.upper pair hpm).1
   · have hqeq : q = 529 := by omega
@@ -12958,7 +13013,7 @@ theorem upper_clearE5G {pk pr : Program} (spec : PackSpecE5 pk pr) (d : Bool) (r
           sE5 + 274 ≤ 529 ∧ 529 < 786) := by
       (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
     have src := WideReference.incoming_free_A sE5 x p (by unfold sE5; omega) raw domain 529
-      (by unfold sE5; (clear * -; omega)) (by decide) h529.2.2.2.2.2
+      (by unfold sE5; omega) (by decide) h529.2.2.2.2.2
     exact (cut.unchanged 529 h529.1 h529.2.1 h529.2.2.1 h529.2.2.2.1).trans
       (by simpa only [pullState, h529.2.2.2.2.1] using src)
 
@@ -12983,7 +13038,7 @@ theorem cleared_holesE5G {pk pr : Program} (spec : PackSpecE5 pk pr) (d : Bool) 
   let T := Shadow.reduced hE5 10 z
   let Z := encode G S T.u T.v
   have to' : T.v % 2 = 1 := Shadow10Math.shadow_odd10 hE5 z small odd
-  have parity : (Z.a + Z.b) % 2 = 1 := encode_odd_sum G S _ _ (by (clear * - to'; omega))
+  have parity : (Z.a + Z.b) % 2 = 1 := encode_odd_sum G S _ _ (by omega)
   have ready := EnterJE5.ready_pending_at raw s z G S m small cut input hist
   obtain ⟨_, row, limit, frame⟩ := admitsE5G spec s m tape (tape.drop (measurementCount (routedE5 0 1)))
     Z parity ready.2.1 scratch past pg ps cross po pm prior
@@ -12992,9 +13047,9 @@ theorem cleared_holesE5G {pk pr : Program} (spec : PackSpecE5 pk pr) (d : Bool) 
     from_append (prop := Frame prevCodePortsE5 (code d) row) (archive_runE5 d row limit _ _ frame).2.1
   dsimp only [nextWindowE5G, windowE5G]; simp only [run_append, run_take]
   exact ⟨fun k => after_encodedE5 (pk ++ archLoadE5 d) prevCodePortsE5 d row pre tape cframe
-      ⟨154 + k.val, by (clear * -; omega)⟩ (by dsimp; (clear * -; omega)) _ (codesOldE5.2.1 k).1 (codesOldE5.2.1 k).2,
+      ⟨154 + k.val, by omega⟩ (by dsimp; omega) _ (codesOldE5.2.1 k).1 (codesOldE5.2.1 k).2,
     fun i => after_encodedE5 (pk ++ archLoadE5 d) prevCodePortsE5 d row pre tape cframe
-      ⟨150 + i.val, by (clear * -; omega)⟩ (by dsimp; (clear * -; omega)) _ (codesOldE5.2.2.1 i).1 (codesOldE5.2.2.1 i).2⟩
+      ⟨150 + i.val, by omega⟩ (by dsimp; omega) _ (codesOldE5.2.2.1 i).1 (codesOldE5.2.2.1 i).2⟩
 
 /-- Cells of ticks `t..t+9` (`t + 15 ≤ 440`) survive the e5 window and the leave (MainA 19886 analog). -/
 theorem keep_cells_E5G {pk pr : Program} (spec : PackSpecE5 pk pr) (d : Bool) (t : Nat) (ht0 : 60 ≤ t)
@@ -13006,9 +13061,9 @@ theorem keep_cells_E5G {pk pr : Program} (spec : PackSpecE5 pk pr) (d : Bool) (t
   have native : ¬ MayTouchE5 (windowNetE5 q) := by
     have mid : shapeE5.mid = 41 := rfl
     rcases c with c | c | c
-    · rw [show windowNetE5 q = q from NativeJ7.sig_kept _ _ (by simp only [sE5]; (clear * - ht0 ht1 c; omega)) (by simp only [sE5]; omega)]
+    · rw [show windowNetE5 q = q from NativeJ7.sig_kept _ _ (by simp only [sE5]; omega) (by simp only [sE5]; omega)]
       unfold MayTouchE5; rw [mid]; simp only [sE5, Wire] at *; omega
-    · rw [show windowNetE5 q = q from NativeJ7.sig_kept _ _ (by simp only [sE5]; (clear * - c; omega)) (by simp only [sE5]; (clear * - c; omega))]
+    · rw [show windowNetE5 q = q from NativeJ7.sig_kept _ _ (by simp only [sE5]; omega) (by simp only [sE5]; omega)]
       unfold MayTouchE5; rw [mid]; simp only [sE5, Wire] at *; omega
     · rw [show windowNetE5 q = 3113 - q from NativeJ7.sig_moved _ _ (Or.inr ⟨by simp only [sE5]; omega, c.2.2⟩)]
       unfold MayTouchE5; rw [mid]; simp only [sE5, Wire] at *; omega
@@ -13028,6 +13083,11 @@ theorem keep_cells_E5G {pk pr : Program} (spec : PackSpecE5 pk pr) (d : Bool) (t
       (simp only [Wire] at *; omega)
   exact ext_headE5 enterE5 (pk ++ archLoadE5 d) _ s _ _ q native (EnterJE5.notWire port) admin (admin_coverE5 spec d)
 
+theorem keep_cells_E5 (d : Bool) (t : Nat) (ht0 : 60 ≤ t) (ht1 : t + 15 ≤ 440) (q : Wire)
+    (hq : q ∈ cellsRestoreP t) (s : State) (m : List Bool) :
+    (run (nextWindowE5 d ++ leaveE5) m s).basis q = s.basis q := by
+  rw [nextWindowE5_eq]
+  exact keep_cells_E5G (packSpecE5_walk d) d t ht0 ht1 q hq s m
 
 theorem keep_cells_E5GR {pk pr : Program} (spec : PackSpecE5 pk pr) (d : Bool) (t : Nat) (ht0 : 60 ≤ t)
     (ht1 : t + 15 ≤ 440) (q : Wire) (hq : q ∈ cellsRestoreP t) (s : State) (m : List Bool) :
@@ -13051,7 +13111,7 @@ theorem bank_keptE5 (d : Bool) (s : State) (e t p : List Bool)
     (z : SkywalkRails.State) (odd : (z.a + z.b) % 2 = 1)
     (active : onRailsE5 0 z (run enterE5 e s).basis) :
     let now := run (packProgE5 d) p (run (routedE5 0 1) t (run enterE5 e s))
-    ∀ i : Fin 23, now.basis (prevRawPortsE5 ⟨i, by (clear * -; omega)⟩) = s.basis (prevRawPortsE5 ⟨i, by (clear * -; omega)⟩) :=
+    ∀ i : Fin 23, now.basis (prevRawPortsE5 ⟨i, by omega⟩) = s.basis (prevRawPortsE5 ⟨i, by omega⟩) :=
   bank_keptE5G (packSpecE5_walk d) s e t p z odd active
 
 theorem admitsE5 (d : Bool) (before : State) (et first pack : List Bool)
@@ -13217,7 +13277,7 @@ theorem recordedEventsE5 (s : State) (z : SkywalkNat.State) (g0 s0 : Bool)
     (right10 (actualMode10 hE5 z) = true → ∀ i < 10, i ≤ key10 (actualMode10 hE5 z) →
       s.basis (swapsE5 i) = decide (i = key10 (actualMode10 hE5 z))) := by
   let xs := SkywalkTrace.trace 10 (SkywalkRails.encode g0 s0 z.u z.v)
-  have hcells := cells_eqE5 s.basis 0 10 (by (clear * -; omega))
+  have hcells := cells_eqE5 s.basis 0 10 (by omega)
   have htape : (List.range 10).map (fun i => s.basis (swapsE5 i)) = xs.map Prod.snd := by
     change _ = (SkywalkTrace.trace 10 _).map _
     rw [← hrec]; unfold physicalCellsE5; rw [hcells, List.map_map, List.range_eq_range']; rfl
@@ -13395,7 +13455,7 @@ theorem keptE5_run (s : State) (m : List Bool) (X : Nat) (k : Mode10)
         rw [hd]; simp
       · rw [htags 0 (by decide), htags 1 (by decide), htags 2 (by decide), htags 3 (by decide),
             htags 4 (by decide), hen]
-        have hklt : key10 k < 5 := by (clear * - hk5; omega)
+        have hklt : key10 k < 5 := by omega
         cases hks : s.basis scrAE5
         · simp
         · revert hklt; generalize key10 k = n; intro hklt
@@ -13422,7 +13482,7 @@ theorem keptE5_run (s : State) (m : List Bool) (X : Nat) (k : Mode10)
         (run (GateMirror.forward (keptG (tagsE5.getD · 0) (fun i => a0E5 - 1 + i) scrAE5 p n)) tp st).basis q =
           st.basis q) := by
     intro p n; induction n generalizing p with
-    | zero => intro st tp _ _ _; exact ⟨rfl, fun _ h1 h2 => by (clear * - h1 h2; omega), fun _ _ => rfl⟩
+    | zero => intro st tp _ _ _; exact ⟨rfl, fun _ h1 h2 => by omega, fun _ _ => rfl⟩
     | succ n ih =>
       intro st tp hpn htg h13
       have hsplit : GateMirror.forward (keptG (tagsE5.getD · 0) (fun i => a0E5 - 1 + i) scrAE5 p (n + 1)) =
@@ -13435,44 +13495,44 @@ theorem keptE5_run (s : State) (m : List Bool) (X : Nat) (k : Mode10)
       have hst1 : st1 = ⟨st.phase, writeBit st.basis (a0E5 - 1 + (p + 1))
           (st.basis (a0E5 - 1 + (p + 1)) ^^ (st.basis (tagsE5.getD p 0) && st.basis scrAE5))⟩ := rfl
       have hneT : ∀ (i : Nat), i < 5 → tagsE5.getD i 0 ≠ a0E5 - 1 + (p + 1) := fun i hi => by
-        have := htr i hi; unfold Wire at *; (clear * - ha0 hpn this; omega)
+        have := htr i hi; unfold Wire at *; omega
       have hrec := ih (p + 1) st1 tp (by omega)
         (fun i h1 h2 => by rw [hst1]; simp only [writeBit, Function.update_of_ne (hneT i (by omega)), htg i (by omega) (by omega)])
         (by rw [hst1]; simp only [writeBit, Function.update_of_ne (show (scrAE5 : Wire) ≠ a0E5 - 1 + (p + 1) by
           unfold Wire at *; omega), h13])
       refine ⟨hrec.1.trans (by rw [hst1]), fun i h1 h2 => ?_, fun q hq => ?_⟩
       · by_cases eq : i = p
-        · subst eq; rw [hrec.2.2 _ (fun i' h1' _ => by unfold Wire; (clear * - h1'; omega)), hst1]
+        · subst eq; rw [hrec.2.2 _ (fun i' h1' _ => by unfold Wire; omega), hst1]
           simp only [writeBit, Function.update_self, htg i (by omega) (by omega), h13]
-        · rw [hrec.2.1 i (by (clear * - h1 eq; omega)) (by (clear * - h2; omega)), hst1]
-          simp only [writeBit, Function.update_of_ne (show (a0E5 - 1 + (i + 1) : Nat) ≠ a0E5 - 1 + (p + 1) by (clear * - ha0 eq; omega))]
-      · rw [hrec.2.2 q (fun i h1 h2 => hq i (by (clear * - h1; omega)) (by omega)), hst1]
-        simp only [writeBit, Function.update_of_ne (hq p (le_refl _) (by (clear * -; omega)))]
+        · rw [hrec.2.1 i (by omega) (by omega), hst1]
+          simp only [writeBit, Function.update_of_ne (show (a0E5 - 1 + (i + 1) : Nat) ≠ a0E5 - 1 + (p + 1) by omega)]
+      · rw [hrec.2.2 q (fun i h1 h2 => hq i (by omega) (by omega)), hst1]
+        simp only [writeBit, Function.update_of_ne (hq p (le_refl _) (by omega))]
   have hs0 := hstep 0 5 s m (by decide) (fun _ _ _ => rfl) rfl
   refine ⟨hs0.1, fun i hi => ?_, fun q hq => hs0.2.2 q (fun r _ hr => hq r hr)⟩
   cases hen : enabled10 k
   · have hzero : ∀ (r : Nat), r < 5 → s.basis (tagsE5.getD r 0) = false := fun r hr => by rw [htags r hr, hen]; rfl
     by_cases h1 : 1 ≤ i ∧ i ≤ 5
-    · rw [show i = (i - 1) + 1 by (clear * - hi h1; omega), hs0.2.1 (i - 1) (by omega) (by omega), hzero (i - 1) (by (clear * - hi h1; omega)),
-        Bool.false_and, Bool.xor_false, show (i - 1) + 1 = i by (clear * - hi h1; omega), hX i hi, hen]; rfl
+    · rw [show i = (i - 1) + 1 by omega, hs0.2.1 (i - 1) (by omega) (by omega), hzero (i - 1) (by omega),
+        Bool.false_and, Bool.xor_false, show (i - 1) + 1 = i by omega, hX i hi, hen]; rfl
     · rw [hs0.2.2 _ (fun r _ hr => by unfold Wire; omega), hX i hi, hen]; rfl
   · rw [if_pos rfl, Nat.testBit_mod_two_pow]
     by_cases hlt : i < key10 k
     · rw [decide_eq_true hlt, Bool.true_and]
       by_cases h1 : 1 ≤ i ∧ i ≤ 5
-      · rw [show i = (i - 1) + 1 by (clear * - hi h1; omega), hs0.2.1 (i - 1) (by (clear * -; omega)) (by (clear * - hi h1; omega)), htags (i - 1) (by (clear * - hi h1; omega)), hen,
-          Bool.true_and, decide_eq_false (by (clear * - hi hlt h1; omega)), Bool.false_and, Bool.xor_false, show (i - 1) + 1 = i by (clear * - hi h1; omega),
-          hX i hi, hen, Bool.true_and, decide_eq_false (by (clear * - hlt; omega))]; rfl
-      · rw [hs0.2.2 _ (fun r _ hr => by unfold Wire; (rename_i om_r0; clear * - ha0 hi h1 om_r0 hr; omega)), hX i hi, hen, Bool.true_and, decide_eq_false (by omega)]; rfl
+      · rw [show i = (i - 1) + 1 by omega, hs0.2.1 (i - 1) (by omega) (by omega), htags (i - 1) (by omega), hen,
+          Bool.true_and, decide_eq_false (by omega), Bool.false_and, Bool.xor_false, show (i - 1) + 1 = i by omega,
+          hX i hi, hen, Bool.true_and, decide_eq_false (by omega)]; rfl
+      · rw [hs0.2.2 _ (fun r _ hr => by unfold Wire; omega), hX i hi, hen, Bool.true_and, decide_eq_false (by omega)]; rfl
     · rw [decide_eq_false hlt, Bool.false_and]
       have hbd := hbound hen
       by_cases heq : i = key10 k
       · subst heq
         by_cases h1 : 1 ≤ key10 k ∧ key10 k ≤ 5
-        · rw [show key10 k = (key10 k - 1) + 1 by (clear * - hi h1; omega), hs0.2.1 (key10 k - 1) (by (clear * -; omega)) (by (clear * - hi h1; omega)),
-            htags (key10 k - 1) (by (clear * - hi h1; omega)), hen, Bool.true_and, decide_eq_false (by omega), Bool.false_and, Bool.xor_false,
-            show (key10 k - 1) + 1 = key10 k by (clear * - hi h1; omega), hX _ hi, hen, Bool.true_and, decide_eq_true rfl]; rfl
-        · rw [hs0.2.2 _ (fun r _ hr => by unfold Wire; (rename_i om_r0; clear * - ha0 hi h1 om_r0 hr; omega)), hX _ hi, hen, Bool.true_and, decide_eq_true rfl]; rfl
+        · rw [show key10 k = (key10 k - 1) + 1 by omega, hs0.2.1 (key10 k - 1) (by omega) (by omega),
+            htags (key10 k - 1) (by omega), hen, Bool.true_and, decide_eq_false (by omega), Bool.false_and, Bool.xor_false,
+            show (key10 k - 1) + 1 = key10 k by omega, hX _ hi, hen, Bool.true_and, decide_eq_true rfl]; rfl
+        · rw [hs0.2.2 _ (fun r _ hr => by unfold Wire; omega), hX _ hi, hen, Bool.true_and, decide_eq_true rfl]; rfl
       · by_cases hsuc : i = key10 k + 1
         · subst hsuc
           have hbit1 : X.testBit (key10 k + 1) = ((X / 2 ^ key10 k) / 2 % 2 == 1) := by
@@ -13491,14 +13551,14 @@ theorem keptE5_run (s : State) (m : List Bool) (X : Nat) (k : Mode10)
               have h1 := Nat.mul_le_mul_left (2 ^ key10 k) hbd
               have h2 := Nat.div_add_mod X (2 ^ key10 k)
               have h3 := Nat.mod_lt X (Nat.two_pow_pos (key10 k))
-              rw [Nat.pow_add]; (clear * - h1 h2; omega)
+              rw [Nat.pow_add]; omega
             exact Nat.testBit_lt_two_pow (hltX.trans_le (Nat.pow_le_pow_right (by decide) hge2))
           by_cases h1 : 1 ≤ i ∧ i ≤ 5
-          · rw [show i = (i - 1) + 1 by (clear * - hi h1; omega), hs0.2.1 (i - 1) (by (clear * -; omega)) (by (clear * - hi h1; omega)), htags (i - 1) (by (clear * - hi h1; omega)),
-              hen, Bool.true_and, decide_eq_false (by (clear * - hi hge2 h1; omega)), Bool.false_and, Bool.xor_false,
-              show (i - 1) + 1 = i by (clear * - hi h1; omega), hX i hi, hen, Bool.true_and, decide_eq_false (by omega)]
+          · rw [show i = (i - 1) + 1 by omega, hs0.2.1 (i - 1) (by omega) (by omega), htags (i - 1) (by omega),
+              hen, Bool.true_and, decide_eq_false (by omega), Bool.false_and, Bool.xor_false,
+              show (i - 1) + 1 = i by omega, hX i hi, hen, Bool.true_and, decide_eq_false (by omega)]
             simp only [Bool.false_eq_true, ↓reduceIte, hzeroX]
-          · rw [hs0.2.2 _ (fun r _ hr => by unfold Wire; (rename_i om_r0; clear * - ha0 hi h1 om_r0 hr; omega)), hX i hi, hen, Bool.true_and,
+          · rw [hs0.2.2 _ (fun r _ hr => by unfold Wire; omega), hX i hi, hen, Bool.true_and,
               decide_eq_false (by omega)]
             simp only [Bool.false_eq_true, ↓reduceIte, hzeroX]
 
@@ -13518,7 +13578,7 @@ theorem scheduleE5_ok (ref : BasisState) (k : Mode10)
     | succ d ih =>
       intro a ha
       rw [show List.range' t (d + 1) = t :: List.range' (t + 1) d from rfl, List.map_cons, schedule]
-      have ht12 : t < 12 := by (clear * - ht hlen; omega)
+      have ht12 : t < 12 := by omega
       have hnext : (a ^^ HighBankJoin.control ref (if t < 11 then some (tagsE5.getD t 0) else none)) =
           decide ((if enabled10 k then key10 k else 12) ≤ t) := by
         rw [ha]
@@ -13537,9 +13597,9 @@ theorem scheduleE5_ok (ref : BasisState) (k : Mode10)
                 decide_eq_true (show key10 k ≤ t by omega)]; rfl
             · by_cases heq : t = key10 k
               · subst heq; rw [decide_eq_false (by omega), decide_eq_true rfl, decide_eq_true (le_refl _)]; rfl
-              · rw [decide_eq_false hlt, decide_eq_false heq, decide_eq_false (show ¬ key10 k ≤ t by (clear * - hlt heq; omega))]; rfl
+              · rw [decide_eq_false hlt, decide_eq_false heq, decide_eq_false (show ¬ key10 k ≤ t by omega)]; rfl
           · simp only [HighBankJoin.control, Option.map_none, Option.getD_none,
-              decide_eq_true (show key10 k < t by (clear * - ht ht12 hkle h11; omega)), decide_eq_true (show key10 k ≤ t by (clear * - ht ht12 hkle h11; omega)), Bool.xor_false]
+              decide_eq_true (show key10 k < t by omega), decide_eq_true (show key10 k ≤ t by omega), Bool.xor_false]
       rw [hnext, beq_self_eq_true, Bool.true_and]
       exact ih (t + 1) (by omega) (by omega) _ (Bool.eq_iff_iff.mpr (by simp only [decide_eq_true_eq]; omega))
   simpa [columnsE5, List.range_eq_range'] using haux 0 (by decide) false (by cases enabled10 k <;> simp)
@@ -13603,9 +13663,9 @@ theorem poolE5_cases (i : Nat) :
   have ha0 : a0E5 = 498 := rfl
   have hs : sE5 = 440 := rfl
   unfold poolWE5; split_ifs with h1 h2
-  · exact Or.inl ⟨by (clear * - he0 h1; omega), rfl⟩
-  · exact Or.inr (Or.inl ⟨by (clear * - he0 hs h1 h2; omega), by omega, rfl⟩)
-  · refine Or.inr (Or.inr ⟨by (clear * - hs h2; omega), ?_⟩); unfold Wire; omega
+  · exact Or.inl ⟨by omega, rfl⟩
+  · exact Or.inr (Or.inl ⟨by omega, by omega, rfl⟩)
+  · refine Or.inr (Or.inr ⟨by omega, ?_⟩); unfold Wire; omega
 
 private theorem scanE5_emitted :
     GateMirror.forward (fix0E5 sE5 hE5) =
@@ -13772,12 +13832,12 @@ theorem entryE5_core (s : State) (m : List Bool) (z : SkywalkNat.State)
   have hist (q : Wire) (hq : q < sE5 + 16 ∨ sE5 + 25 < q) : v.basis q = u.basis q := by
     rw [← hv]; apply LeaveReadoutFrame.preserved; rw [hfl]
     simp only [historyE5, notRegister, List.map_map, List.mem_map, List.mem_range, not_exists, not_and]
-    intro i hi eq; simp only [Function.comp, destination] at eq; unfold Wire at *; (clear * - hs hq hi eq; omega)
+    intro i hi eq; simp only [Function.comp, destination] at eq; unfold Wire at *; omega
   have vphase : v.phase = u.phase := by rw [← hv, hfl, notRegister_correct _ hnd]
   have outputBits (i : Nat) (hi : i < 12) :
       v.basis (a0E5 - 1 + i) = ((a.u + a.v) / 2 ^ hE5).testBit i ∧
       v.basis (b0E5 - 1 + i) = ((a.u - e.toNat) / 2 ^ hE5).testBit i := by
-    rw [hist _ (Or.inr (by unfold Wire; (clear * - hs ha0 hi; omega))), hist _ (Or.inr (by unfold Wire; (clear * - hs hb0 hi; omega)))]
+    rw [hist _ (Or.inr (by unfold Wire; omega)), hist _ (Or.inr (by unfold Wire; omega))]
     exact scanActual.2.2.1 i hi
   have same (q : Wire) (h1q : q < sE5 + 16 ∨ sE5 + 25 < q) (h2q : q ≠ e0E5 + 5)
       (h3q : q ∉ RailPair.sites scanPairsE5) : v.basis q = s.basis q :=
@@ -13790,7 +13850,7 @@ theorem entryE5_core (s : State) (m : List Bool) (z : SkywalkNat.State)
     rcases hq' with rfl | rfl <;> (unfold Wire at *; omega)
   have away (q : Nat) (hq : 1556 ≤ q ∧ q ≤ 1568) :
       (q < sE5 + 16 ∨ sE5 + 25 < q) ∧ q ≠ e0E5 + 5 ∧ q ∉ RailPair.sites scanPairsE5 :=
-    ⟨Or.inr (by (clear * - hs hq; omega)), by (clear * - he0 hq; omega), fun hm => by have hlt := scanLt q hm; unfold Wire at *; (clear * - hq hlt; omega)⟩
+    ⟨Or.inr (by omega), by omega, fun hm => by have hlt := scanLt q hm; unfold Wire at *; omega⟩
   have capSmall : min a.u a.v < 2 ^ hE5 := inputFit10 hE5 z small
   have htight : (a.u + a.v) / 2 ^ hE5 < 2 ^ 11 := inputTight10 hE5 z small.1
   have hrow10 := inputRow10 hE5 z small.1
@@ -13807,11 +13867,11 @@ theorem entryE5_core (s : State) (m : List Bool) (z : SkywalkNat.State)
   have htemps9 : ∀ p ∈ longPairsE5_9, v.basis p.2 = false := fun p hp => by
     obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hp; rw [List.mem_range] at hi
     have hm : (b0E5 + i, 1557 + i) ∈ longPairsE5 :=
-      List.mem_map.mpr ⟨i, List.mem_range.mpr (by (clear * - hi; omega)), rfl⟩
-    rw [same _ (away _ (by (clear * - hi; omega))).1 (away _ (by (clear * - hi; omega))).2.1 (away _ (by (clear * - hi; omega))).2.2]
+      List.mem_map.mpr ⟨i, List.mem_range.mpr (by omega), rfl⟩
+    rw [same _ (away _ (by omega)).1 (away _ (by omega)).2.1 (away _ (by omega)).2.2]
     exact temp _ hm
   have hc66 : v.basis 1566 = false := by
-    rw [same _ (away 1566 (by (clear * -; omega))).1 (away 1566 (by (clear * -; omega))).2.1 (away 1566 (by (clear * -; omega))).2.2]
+    rw [same _ (away 1566 (by omega)).1 (away 1566 (by omega)).2.1 (away 1566 (by omega)).2.2]
     exact temp (b0E5 + 9, 1566) (List.mem_map.mpr ⟨9, List.mem_range.mpr (by decide), rfl⟩)
   obtain ⟨g3, g4, gr⟩ := glueE5_entry_frame
   have flagV : (v.basis (e0E5 + 4) ^^ (v.basis (e0E5 + 3) &&
@@ -13821,7 +13881,7 @@ theorem entryE5_core (s : State) (m : List Bool) (z : SkywalkNat.State)
       decide (2 ^ hE5 ≤ a.u - e.toNat) := by
     have hge_iff : 2 ^ hE5 ≤ a.u - e.toNat ↔ (a.u - e.toNat) / 2 ^ hE5 ≠ 0 := by
       constructor
-      · intro hle h0; have := (Nat.div_eq_zero_iff_lt (Nat.two_pow_pos _)).mp h0; (clear * - hle this; omega)
+      · intro hle h0; have := (Nat.div_eq_zero_iff_lt (Nat.two_pow_pos _)).mp h0; omega
       · intro h0; by_contra hlt; exact h0 (Nat.div_eq_of_lt (Nat.lt_of_not_ge hlt))
     rw [decide_eq_decide.mpr hge_iff]
     cases hne : decide ((a.u - e.toNat) / 2 ^ hE5 ≠ 0)
@@ -13832,8 +13892,8 @@ theorem entryE5_core (s : State) (m : List Bool) (z : SkywalkNat.State)
       rcases hw with rfl | ⟨_, ⟨i, hi, rfl⟩, rfl⟩
       · have hb := (outputBits 0 (by decide)).2; rw [Nat.add_zero, hne, Nat.zero_testBit] at hb
         rw [hb] at hvw; exact Bool.noConfusion hvw
-      · have hb := (outputBits (i + 1) (by (clear * - hi; omega))).2
-        rw [show b0E5 - 1 + (i + 1) = b0E5 + i by (clear * - hb0; omega), hne, Nat.zero_testBit] at hb
+      · have hb := (outputBits (i + 1) (by omega)).2
+        rw [show b0E5 - 1 + (i + 1) = b0E5 + i by omega, hne, Nat.zero_testBit] at hb
         rw [hb] at hvw; exact Bool.noConfusion hvw
     · simp only [decide_eq_true_eq] at hne
       obtain ⟨i, hi, hbit⟩ : ∃ i < 10, ((a.u - e.toNat) / 2 ^ hE5).testBit i = true := by
@@ -13842,7 +13902,7 @@ theorem entryE5_core (s : State) (m : List Bool) (z : SkywalkNat.State)
           rw [Nat.zero_testBit]
           by_cases hk : k < 10
           · exact Bool.eq_false_iff.mpr (hall k hk)
-          · exact Nat.testBit_lt_two_pow (lt_of_lt_of_le hb_top10 (Nat.pow_le_pow_right (by decide) (by (clear * - hk; omega))))
+          · exact Nat.testBit_lt_two_pow (lt_of_lt_of_le hb_top10 (Nat.pow_le_pow_right (by decide) (by omega)))
         exact hne heq0
       apply List.any_eq_true.mpr
       cases i with
@@ -13851,9 +13911,9 @@ theorem entryE5_core (s : State) (m : List Bool) (z : SkywalkNat.State)
       | succ k =>
         refine ⟨b0E5 + k, ?_, ?_⟩
         · simp only [PortalAnd.digits, List.mem_cons, longPairsE5_9, List.mem_map, List.mem_range]
-          right; exact ⟨_, ⟨k, by (clear * - hi; omega), rfl⟩, rfl⟩
-        · have hb := (outputBits (k + 1) (by (clear * - hi; omega))).2
-          rw [show b0E5 - 1 + (k + 1) = b0E5 + k by (clear * - hb0; omega)] at hb
+          right; exact ⟨_, ⟨k, by omega, rfl⟩, rfl⟩
+        · have hb := (outputBits (k + 1) (by omega)).2
+          rw [show b0E5 - 1 + (k + 1) = b0E5 + k by omega] at hb
           exact hb.trans hbit
   let t2 := t.drop (measurementCount (GateMirror.forward (leaveFix1E5 sE5)))
   have vclean : ∀ q ∈ (1556 :: 1557 :: 1558 :: fullCE5 : List Wire), v.basis q = false := fun q hq => by
@@ -13871,7 +13931,7 @@ theorem entryE5_core (s : State) (m : List Bool) (z : SkywalkNat.State)
   have ndM : [a0E5 - 1, b0E5 - 1, (1557 : Wire), 1558].Nodup := by
     simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, List.nodup_nil, and_true, not_or,
       not_false_eq_true]
-    unfold Wire; (clear * - ha0 hb0; omega)
+    unfold Wire; omega
   have mo := LeaveCompanion.mask_open (a0E5 - 1) (b0E5 - 1) 1557 1558 l s1 ndM
     ((lbase 1557 (by decide)).trans (vclean 1557 (by simp))) ((lbase 1558 (by decide)).trans (vclean 1558 (by simp)))
   generalize hw : (⟨l.phase, writeBit (writeBit l.basis 1557 (!l.basis (a0E5 - 1))) 1558
@@ -13883,7 +13943,7 @@ theorem entryE5_core (s : State) (m : List Bool) (z : SkywalkNat.State)
   have wisLong : w.basis 1556 = decide (2 ^ hE5 ≤ a.u - e.toNat ∨ K) := by rw [← hw, hl_eq]; simp [writeBit]
   have wborrow : (w.basis 1558).toNat = upperBorrow (2 ^ hE5) a.u a.v e.toNat := by
     rw [← hw]; simp only [writeBit, Function.update_self]
-    rw [lbase _ (by unfold Wire; (clear * - hb0; omega)), lbase _ (by unfold Wire; (clear * - ha0; omega))]
+    rw [lbase _ (by unfold Wire; omega), lbase _ (by unfold Wire; omega)]
     have b0 := outputBits 0 (by decide); simp only [Nat.add_zero] at b0
     rw [b0.1, b0.2]; exact LeaveCompanion.borrowBit (2 ^ hE5) a.u a.v e.toNat (Nat.two_pow_pos _)
   have half2 (x : Nat) : x / 2 ^ (hE5 + 1) = (x / 2 ^ hE5) / 2 ^ 1 := by
@@ -13892,17 +13952,17 @@ theorem entryE5_core (s : State) (m : List Bool) (z : SkywalkNat.State)
     have hv' := EnterProof.value_of_bits fullAE5 w.basis ((a.u + a.v) / 2 ^ (hE5 + 1)) (fun i hi => by
       have hi11 : i < 11 := by simpa [fullAE5] using hi
       have hget : fullAE5.getD i 0 = a0E5 - 1 + (i + 1) := by
-        simp [fullAE5, List.getD_eq_getElem?_getD, hi11]; unfold Wire; (clear * - ha0; omega)
-      rw [hget, wkept _ (by simp [Wire]; (clear * - ha0 hi11; omega)), half2, Nat.testBit_div_two_pow, Nat.add_comm i 1]
-      exact (outputBits (1 + i) (by (clear * - hi11; omega))).1)
+        simp [fullAE5, List.getD_eq_getElem?_getD, hi11]; unfold Wire; omega
+      rw [hget, wkept _ (by simp [Wire]; omega), half2, Nat.testBit_div_two_pow, Nat.add_comm i 1]
+      exact (outputBits (1 + i) (by omega)).1)
     simpa [fullAE5] using hv'
   have wregM : regValue fullME5 w.basis = ((a.u - e.toNat) / 2 ^ (hE5 + 1)) % 2 ^ 11 := by
     have hv' := EnterProof.value_of_bits fullME5 w.basis ((a.u - e.toNat) / 2 ^ (hE5 + 1)) (fun i hi => by
       have hi11 : i < 11 := by simpa [fullME5] using hi
       have hget : fullME5.getD i 0 = b0E5 - 1 + (i + 1) := by
-        simp [fullME5, List.getD_eq_getElem?_getD, hi11]; unfold Wire; (clear * - hb0; omega)
-      rw [hget, wkept _ (by simp [Wire]; (clear * - hb0 hi11; omega)), half2, Nat.testBit_div_two_pow, Nat.add_comm i 1]
-      exact (outputBits (1 + i) (by (clear * - hi11; omega))).2)
+        simp [fullME5, List.getD_eq_getElem?_getD, hi11]; unfold Wire; omega
+      rw [hget, wkept _ (by simp [Wire]; omega), half2, Nat.testBit_div_two_pow, Nat.add_comm i 1]
+      exact (outputBits (1 + i) (by omega)).2)
     simpa [fullME5] using hv'
   have cond11 : (regValue fullME5 w.basis + (w.basis 1558).toNat) % 2 ^ 11 =
       copyValue (some 1556) w.basis (regValue fullAE5 w.basis) := by
@@ -13918,26 +13978,26 @@ theorem entryE5_core (s : State) (m : List Bool) (z : SkywalkNat.State)
     · exact htightL hlong
     · have lt := hK (hl'.resolve_left hlong) hlong
       have two : (a.u + a.v) / 2 ^ hE5 < 2 := (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _)).mpr (by omega)
-      (clear * - two; omega)
+      omega
   have wA10 : w.basis (a0E5 + 10) = false := by
-    rw [wkept _ (by simp [Wire]; (clear * - ha0; omega))]
+    rw [wkept _ (by simp [Wire]; omega)]
     have h11 := (outputBits 11 (by decide)).1
-    rw [show a0E5 - 1 + 11 = a0E5 + 10 by (clear * - ha0; omega)] at h11
+    rw [show a0E5 - 1 + 11 = a0E5 + 10 by omega] at h11
     rw [h11]; exact Nat.testBit_eq_false_of_lt htight
   have wA9 (hl' : 2 ^ hE5 ≤ a.u - e.toNat ∨ K) : w.basis (a0E5 + 9) = false := by
-    rw [wkept _ (by simp [Wire]; (clear * - ha0; omega))]
+    rw [wkept _ (by simp [Wire]; omega)]
     have h10 := (outputBits 10 (by decide)).1
-    rw [show a0E5 - 1 + 10 = a0E5 + 9 by (clear * - ha0; omega)] at h10
+    rw [show a0E5 - 1 + 10 = a0E5 + 9 by omega] at h10
     rw [h10]; exact Nat.testBit_eq_false_of_lt (htightE hl')
   have wM10 : w.basis (b0E5 + 10) = false := by
-    rw [wkept _ (by simp [Wire]; (clear * - hb0; omega))]
+    rw [wkept _ (by simp [Wire]; omega)]
     have h11 := (outputBits 11 (by decide)).2
-    rw [show b0E5 - 1 + 11 = b0E5 + 10 by (clear * - hb0; omega)] at h11
+    rw [show b0E5 - 1 + 11 = b0E5 + 10 by omega] at h11
     rw [h11]; exact Nat.testBit_eq_false_of_lt (lt_trans hb_top10 (by decide))
   have wM9 : w.basis (b0E5 + 9) = false := by
-    rw [wkept _ (by simp [Wire]; (clear * - hb0; omega))]
+    rw [wkept _ (by simp [Wire]; omega)]
     have h10 := (outputBits 10 (by decide)).2
-    rw [show b0E5 - 1 + 10 = b0E5 + 9 by (clear * - hb0; omega)] at h10
+    rw [show b0E5 - 1 + 10 = b0E5 + 9 by omega] at h10
     rw [h10]; exact Nat.testBit_eq_false_of_lt hb_top10
   have fullA_sp : fullAE5 = fullAE5_9 ++ [a0E5 + 9, a0E5 + 10] := by
     simp [fullAE5, fullAE5_9, List.range_succ]
@@ -13958,35 +14018,35 @@ theorem entryE5_core (s : State) (m : List Bool) (z : SkywalkNat.State)
     rw [show fullME5_9.length = 9 by simp [fullME5_9]]
     simp only [copyValue, wisLong, decide_eq_true_eq] at cond11 ⊢
     split_ifs at cond11 ⊢ with hl'
-    · rw [rA hl'] at cond11; (clear * - wborrow bA9 cond11; omega)
-    · (clear * - wborrow cond11; omega)
+    · rw [rA hl'] at cond11; omega
+    · omega
   have wcs8 : ∀ q ∈ fullCE5_8, w.basis q = false := fun q hq => by
     obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hq; rw [List.mem_range] at hi
-    rw [wkept _ (by simp [Wire]; (clear * - hi; omega))]
+    rw [wkept _ (by simp [Wire]; omega)]
     exact vclean _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_map.mpr ⟨i, List.mem_range.mpr (by (clear * - hi; omega)), rfl⟩))))
+      (List.mem_map.mpr ⟨i, List.mem_range.mpr (by omega), rfl⟩))))
   have herase := Companion.clearM fullAE5_9 fullME5_9 fullCE5_8 1556 1558 fullE5_geometry w s1 wcs8 cond9
   generalize hE : run (Companion.eraseM fullAE5_9 fullME5_9 fullCE5_8 1556 1558) s1 w = E at herase
   have notInM9 (q : Wire) (hq : q < b0E5 ∨ b0E5 + 9 ≤ q) : q ∉ fullME5_9 := fun hm => by
-    obtain ⟨i, hi, eq⟩ := List.mem_map.mp hm; rw [List.mem_range] at hi; unfold Wire at *; (clear * - hb0 hq hi eq; omega)
+    obtain ⟨i, hi, eq⟩ := List.mem_map.mp hm; rw [List.mem_range] at hi; unfold Wire at *; omega
   have zero11 : regValue fullME5 E.basis = 0 := by
     rw [fullM_sp, regValue_append, herase.2.2]
     simp only [regValue, List.foldr]
-    rw [herase.2.1 (b0E5 + 9) (notInM9 _ (Or.inr (by (clear * -; omega)))),
-      herase.2.1 (b0E5 + 10) (notInM9 _ (Or.inr (by (clear * -; omega)))), wM9, wM10]
+    rw [herase.2.1 (b0E5 + 9) (notInM9 _ (Or.inr (by omega))),
+      herase.2.1 (b0E5 + 10) (notInM9 _ (Or.inr (by omega))), wM9, wM10]
     rfl
-  have E57 : E.basis 1557 = w.basis 1557 := herase.2.1 1557 (notInM9 1557 (Or.inr (by unfold Wire; (clear * - hb0; omega))))
-  have E58 : E.basis 1558 = w.basis 1558 := herase.2.1 1558 (notInM9 1558 (Or.inr (by unfold Wire; (clear * - hb0; omega))))
+  have E57 : E.basis 1557 = w.basis 1557 := herase.2.1 1557 (notInM9 1557 (Or.inr (by unfold Wire; omega)))
+  have E58 : E.basis 1558 = w.basis 1558 := herase.2.1 1558 (notInM9 1558 (Or.inr (by unfold Wire; omega)))
   have EA : E.basis (a0E5 - 1) = v.basis (a0E5 - 1) :=
-    (herase.2.1 _ (notInM9 _ (Or.inl (by unfold Wire; (clear * - ha0 hb0; omega))))).trans (wkept _ (by simp [Wire]; (clear * - ha0; omega)))
+    (herase.2.1 _ (notInM9 _ (Or.inl (by unfold Wire; omega)))).trans (wkept _ (by simp [Wire]; omega))
   have EB : E.basis (b0E5 - 1) = v.basis (b0E5 - 1) :=
-    (herase.2.1 _ (notInM9 _ (Or.inl (by unfold Wire; (clear * - hb0; omega))))).trans (wkept _ (by simp [Wire]; (clear * - hb0; omega)))
+    (herase.2.1 _ (notInM9 _ (Or.inl (by unfold Wire; omega)))).trans (wkept _ (by simp [Wire]; omega))
   have w57 : w.basis 1557 = !v.basis (a0E5 - 1) := by
     rw [← hw]; simp only [writeBit, Function.update_of_ne (show (1557 : Wire) ≠ 1558 by decide), Function.update_self]
-    rw [lbase (a0E5 - 1) (by unfold Wire; (clear * - ha0; omega))]
+    rw [lbase (a0E5 - 1) (by unfold Wire; omega)]
   have w58 : w.basis 1558 = (v.basis (b0E5 - 1) && !v.basis (a0E5 - 1)) := by
     rw [← hw]; simp only [writeBit, Function.update_self]
-    rw [lbase (b0E5 - 1) (by unfold Wire; (clear * - hb0; omega)), lbase (a0E5 - 1) (by unfold Wire; (clear * - ha0; omega))]
+    rw [lbase (b0E5 - 1) (by unfold Wire; omega), lbase (a0E5 - 1) (by unfold Wire; omega)]
   have hrel := LeaveCompanion.mask_close (a0E5 - 1) (b0E5 - 1) 1557 1558 E
     (s1.drop (measurementCount (Companion.eraseM fullAE5_9 fullME5_9 fullCE5_8 1556 1558)))
     ndM (by rw [E57, EA, w57]) (by rw [E58, EB, E57, w57, w58])
@@ -14003,26 +14063,26 @@ theorem entryE5_core (s : State) (m : List Bool) (z : SkywalkNat.State)
   refine ⟨herase.1.trans (wphase.trans (vphase.trans scanActual.1)), ?_, ?_, ?_, ⟨?_, ?_⟩, ?_, ?_⟩
   · rw [← zero11]; apply (regValue_eq_iff _ _ _).mpr; intro q hq
     obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hq; rw [List.mem_range] at hi
-    simp only [writeBit, Function.update_of_ne (show (b0E5 + i : Wire) ≠ 1558 by unfold Wire; (clear * - hb0 hi; omega)),
-      Function.update_of_ne (show (b0E5 + i : Wire) ≠ 1557 by unfold Wire; (clear * - hb0 hi; omega))]
-  · simp only [writeBit, Function.update_of_ne (show e0E5 + 5 ≠ 1558 by (clear * - he0; omega)),
-      Function.update_of_ne (show e0E5 + 5 ≠ 1557 by (clear * - he0; omega))]
+    simp only [writeBit, Function.update_of_ne (show (b0E5 + i : Wire) ≠ 1558 by unfold Wire; omega),
+      Function.update_of_ne (show (b0E5 + i : Wire) ≠ 1557 by unfold Wire; omega)]
+  · simp only [writeBit, Function.update_of_ne (show e0E5 + 5 ≠ 1558 by omega),
+      Function.update_of_ne (show e0E5 + 5 ≠ 1557 by omega)]
     rw [herase.2.1 (e0E5 + 5) (notInM9 _ (Or.inr (by omega))),
-      wkept _ (by simp [Wire]; (clear * - he0; omega)), hist _ (Or.inr (by omega))]
+      wkept _ (by simp [Wire]; omega), hist _ (Or.inr (by omega))]
     exact scanActual.2.1
   · simp only [writeBit, Function.update_of_ne (by decide : (1556 : Wire) ≠ 1558),
       Function.update_of_ne (by decide : (1556 : Wire) ≠ 1557)]
-    rw [herase.2.1 1556 (notInM9 1556 (Or.inr (by unfold Wire; (clear * - hb0; omega)))), wisLong]
+    rw [herase.2.1 1556 (notInM9 1556 (Or.inr (by unfold Wire; omega))), wisLong]
   · simp only [writeBit, Function.update_of_ne (by decide : (1557 : Wire) ≠ 1558), Function.update_self]
   · simp only [writeBit, Function.update_self]
   · intro i hi
     unfold Wire at *
-    have hlt : (a0E5 - 1 + i : Nat) < 520 := by (clear * - ha0 hi; omega)
-    have hne58 : a0E5 - 1 + i ≠ 1558 := by (clear * - hlt; omega)
-    have hne57 : a0E5 - 1 + i ≠ 1557 := by (clear * - hlt; omega)
-    have hne56 : a0E5 - 1 + i ≠ 1556 := by (clear * - hlt; omega)
+    have hlt : (a0E5 - 1 + i : Nat) < 520 := by omega
+    have hne58 : a0E5 - 1 + i ≠ 1558 := by omega
+    have hne57 : a0E5 - 1 + i ≠ 1557 := by omega
+    have hne56 : a0E5 - 1 + i ≠ 1556 := by omega
     simp only [writeBit, Function.update_of_ne hne58, Function.update_of_ne hne57]
-    rw [herase.2.1 (a0E5 - 1 + i) (notInM9 _ (Or.inl (by (clear * - hb0 hlt; omega)))),
+    rw [herase.2.1 (a0E5 - 1 + i) (notInM9 _ (Or.inl (by omega))),
       wkept _ (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨hne56, hne57, hne58⟩)]
     exact (outputBits i hi).1
   · intro q hq h1 h2 h3
@@ -14030,7 +14090,7 @@ theorem entryE5_core (s : State) (m : List Bool) (z : SkywalkNat.State)
     simp only [writeBit, Function.update_of_ne hq.2.2.1, Function.update_of_ne hq.2.1]
     have hnf : q ∉ fullME5_9 := fun hm => hq.2.2.2 (by
       obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hm; rw [List.mem_range] at hi
-      exact List.mem_map.mpr ⟨i, List.mem_range.mpr (by (clear * - hi; omega)), rfl⟩)
+      exact List.mem_map.mpr ⟨i, List.mem_range.mpr (by omega), rfl⟩)
     rw [herase.2.1 q hnf, wkept q (by simp [hq.1, hq.2.1, hq.2.2.1])]
     exact same q h1 h2 h3
 
@@ -14099,7 +14159,7 @@ theorem entryE5_bm1 (s : State) (m : List Bool) (z : SkywalkNat.State) (G sg : B
   rw [fix2E5_keeps_bm1]
   rw [LeaveReadoutFrame.preserved _ _ _ _ (by
     rw [hfl]; simp only [historyE5, notRegister, List.map_map, List.mem_map, List.mem_range, not_exists, not_and]
-    intro i hi eq; simp only [Function.comp, destination] at eq; unfold Wire at *; (clear * - hs hb0 hi eq; omega))]
+    intro i hi eq; simp only [Function.comp, destination] at eq; unfold Wire at *; omega)]
   simpa only [Nat.add_zero] using (scanActual.2.2.1 0 (by decide)).2
 
 /-! ### Section 2: selector (`leaveFix3E5 ++ leaveFix4E5 ++ leaveFix5MoveE5`) as `Selector10` lifted by `σE5`
@@ -14164,7 +14224,7 @@ theorem hitE5_layout : HighBankFirstHit.Layout 1560 swapsE5 LeaveSelector.tags 0
     decide +kernel
   have hdis : ∀ i i' : Fin 10, LeaveSelector.tags i.val ≠ swapsE5 i'.val := by decide +kernel
   refine ⟨fun i _ hi => hrow ⟨i, by omega⟩, fun i _ hi i' _ hi' =>
-    ⟨by simp [LeaveSelector.tags]; (rename_i om_r0; clear * - om_r0; omega), (hdis ⟨i, by omega⟩ ⟨i', by omega⟩).symm⟩⟩
+    ⟨by simp [LeaveSelector.tags]; omega, (hdis ⟨i, by omega⟩ ⟨i', by omega⟩).symm⟩⟩
 
 theorem swapsE5_disj_tags (i k : Fin 10) : swapsE5 i.val ≠ LeaveSelector.tags k.val := by
   have h := (swapsE5_at i.val i.isLt).2.2.2.2.2.2.2.1
@@ -14281,17 +14341,17 @@ theorem selPrefixE5_run (s : State) (m : List Bool) (small : Nat) (k : Mode10)
   have hmf := mode10_flags (s.basis (e0E5 + 3)) (s.basis (e0E5 + 4)) small
   rw [← mode] at hmf
   have zW : ∀ q : Nat, 1559 ≤ q → q ≤ 1592 → s.basis q = false := fun q h1 h2 =>
-    zero q (by simp only [watchedE5, List.mem_append, List.mem_range'_1]; right; (clear * - h1 h2; omega))
+    zero q (by simp only [watchedE5, List.mem_append, List.mem_range'_1]; right; omega)
   have z59 : s.basis 1559 = false := zW 1559 (by decide) (by decide)
   have z60 : s.basis 1560 = false := zW 1560 (by decide) (by decide)
   have zc : s.basis (e0E5 + 6) = false := zero _ (by simp [watchedE5])
   have zn : s.basis (e0E5 + 7) = false := zero _ (by simp [watchedE5])
   have hf3 := flag_prepare (e0E5 + 3) (e0E5 + 4) false s m
-    (by unfold Wire; (clear * - he0; omega)) (by unfold Wire; (clear * - he0; omega)) z59 z60
+    (by unfold Wire; omega) (by unfold Wire; omega) z59 z60
   let st1 : State := ⟨s.phase, flagUpdate (e0E5 + 3) (e0E5 + 4) s.basis⟩
   have hclean4 : ∀ i : Nat, 0 ≤ i → i < 0 + 10 → st1.basis (LeaveSelector.tags i) = false := fun i _ hi => by
     simp only [st1, flagUpdate, LeaveSelector.tags]
-    rw [if_neg (by unfold Wire; (rename_i om_r0; clear * - om_r0 hi; omega)), if_neg (by unfold Wire; (rename_i om_r0; clear * - om_r0 hi; omega))]; exact zW _ (by (rename_i om_r0; clear * - om_r0 hi; omega)) (by (rename_i om_r0; clear * - om_r0 hi; omega))
+    rw [if_neg (by unfold Wire; omega), if_neg (by unfold Wire; omega)]; exact zW _ (by omega) (by omega)
   have hf4_frame := HighBankFirstHit.put_frame hitE5_layout st1
     (m.drop (measurementCount (GateMirror.forward (leaveFix3E5 hE5)))) hclean4
   let st2 := run (HighBankFirstHit.putAll 1560 swapsE5 LeaveSelector.tags 0 10)
@@ -14301,14 +14361,14 @@ theorem selPrefixE5_run (s : State) (m : List Bool) (small : Nat) (k : Mode10)
     simp only [st1, flagUpdate, if_neg h59, if_neg h60]
   have st2_rest (q : Wire) (h59 : q ≠ 1559) (h60 : q ≠ 1560) (hhit : ¬ (1561 ≤ q ∧ q ≤ 1570)) :
       st2.basis q = s.basis q := by
-    rw [hf4_frame.2 q h60 (fun i _ hi e => hhit (by simp only [LeaveSelector.tags] at e; unfold Wire at *; (rename_i om_r0; clear * - om_r0 hi e; omega)))]
+    rw [hf4_frame.2 q h60 (fun i _ hi e => hhit (by simp only [LeaveSelector.tags] at e; unfold Wire at *; omega))]
     exact hst1_q q h59 h60
   have st2_dom : ∀ q, inDomE5 q → st2.basis (σE5 q) = (start10Sel canonPorts k q).read (fun w => s.basis (σE5 w)) := by
     intro q hq
     by_cases q59 : q = 1559
     · subst q59
       rw [σE5_mid (by decide) (by decide), hf4_frame.2 1559 (by decide)
-        (fun i _ _ e => by unfold LeaveSelector.tags Wire at e; (rename_i om_r1 om_r0; clear * - om_r1 om_r0 e; omega)), (start10_fixed k).1]
+        (fun i _ _ e => by unfold LeaveSelector.tags Wire at e; omega), (start10_fixed k).1]
       simp [st1, flagUpdate, Expr.read, hmf.1]
     · by_cases q60 : q = 1560
       · subst q60
@@ -14319,7 +14379,7 @@ theorem selPrefixE5_run (s : State) (m : List Bool) (small : Nat) (k : Mode10)
           have hraw : ∀ i : Nat, 0 ≤ i → i < 0 + 10 → i ≤ key10 k → st1.basis (swapsE5 i) = decide (i = key10 k) := by
             intro i _ hi hle
             have hb := (swapsE5_at i (by omega)).2.2.2.2.2.2.2.1
-            rw [hst1_q _ (by unfold Wire at *; (clear * - hb; omega)) (by unfold Wire at *; (clear * - hb; omega))]
+            rw [hst1_q _ (by unfold Wire at *; omega) (by unfold Wire at *; omega)]
             exact events hr i (by omega) hle
           obtain ⟨hwait, -⟩ := HighBankFirstHit.one_hot hitE5_layout st1 _ (key10 k) hw hclean4 hraw
           rw [hwait]
@@ -14327,16 +14387,16 @@ theorem selPrefixE5_run (s : State) (m : List Bool) (small : Nat) (k : Mode10)
           have := key10_le k
           by_cases h10 : key10 k = 10
           · rw [h10]; rfl
-          · rw [decide_eq_false (by (clear * - this h10; omega)), decide_eq_false (by omega)]
+          · rw [decide_eq_false (by omega), decide_eq_false (by omega)]
         · have hrf : right10 k = false := Bool.eq_false_iff.mpr hr
           have hw : st1.basis 1560 = false := by simp [st1, flagUpdate, hmf.2.1.symm, hrf]
           have hinact : st2 = st1 := HighBankFirstHit.inactive hitE5_layout st1 _ hw hclean4
           rw [hinact]
           simp [st1, flagUpdate, hot10, hrf, Expr.read, hmf.2.1.symm]
       · by_cases qhit : 1561 ≤ q ∧ q ≤ 1570
-        · rw [σE5_mid (by unfold Wire at *; (clear * - qhit; omega)) (by unfold Wire at *; (clear * - qhit; omega))]
-          have hsx := start10_hits k ⟨q - 1561, by unfold Wire at *; (clear * - qhit; omega)⟩
-          rw [show 1561 + (q - 1561) = q by unfold Wire at *; (clear * - qhit; omega)] at hsx
+        · rw [σE5_mid (by unfold Wire at *; omega) (by unfold Wire at *; omega)]
+          have hsx := start10_hits k ⟨q - 1561, by unfold Wire at *; omega⟩
+          rw [show 1561 + (q - 1561) = q by unfold Wire at *; omega] at hsx
           rw [hsx]; simp only [Expr.read]
           by_cases hr : right10 k = true
           · have hw : st1.basis 1560 = decide (0 ≤ key10 k) := by
@@ -14344,10 +14404,10 @@ theorem selPrefixE5_run (s : State) (m : List Bool) (small : Nat) (k : Mode10)
             have hraw : ∀ i : Nat, 0 ≤ i → i < 0 + 10 → i ≤ key10 k → st1.basis (swapsE5 i) = decide (i = key10 k) := by
               intro i _ hi hle
               have hb := (swapsE5_at i (by omega)).2.2.2.2.2.2.2.1
-              rw [hst1_q _ (by unfold Wire at *; (clear * - hb; omega)) (by unfold Wire at *; (clear * - hb; omega))]
+              rw [hst1_q _ (by unfold Wire at *; omega) (by unfold Wire at *; omega)]
               exact events hr i (by omega) hle
             obtain ⟨-, htags⟩ := HighBankFirstHit.one_hot hitE5_layout st1 _ (key10 k) hw hclean4 hraw
-            have ht' := htags (q - 1561) (by (clear * -; omega)) (by unfold Wire at *; (clear * - qhit; omega))
+            have ht' := htags (q - 1561) (by omega) (by unfold Wire at *; omega)
             change st2.basis (1561 + (q - 1561)) = decide (q - 1561 = key10 k) at ht'
             rw [show (1561 + (q - 1561) : Wire) = q by unfold Wire at *; omega] at ht'
             rw [ht']; simp only [hot10, hr, Bool.true_and]
@@ -14364,15 +14424,15 @@ theorem selPrefixE5_run (s : State) (m : List Bool) (small : Nat) (k : Mode10)
             (e.trans (σE5_mid (by decide) (by decide)).symm))
           have hnehit : ¬ (1561 ≤ σE5 q ∧ σE5 q ≤ 1570) := by
             intro hh'
-            have hσσ := σE5_mid (q := σE5 q) (by unfold Wire at *; (clear * - hh'; omega)) (by unfold Wire at *; (clear * - hh'; omega))
-            have := σE5_inj hq (by unfold inDomE5 Wire at *; right; right; right; right; (clear * - hh' hσσ; omega)) (hσσ.symm)
+            have hσσ := σE5_mid (q := σE5 q) (by unfold Wire at *; omega) (by unfold Wire at *; omega)
+            have := σE5_inj hq (by unfold inDomE5 Wire at *; right; right; right; right; omega) (hσσ.symm)
             rw [← this] at hh'; exact qhit hh'
           rw [st2_rest _ hne59 hne60 hnehit]
           exact (start10_read k s.basis zW zc zn q hq q59 q60 qhit).symm
   have st2_out : ∀ q, q ∉ List.range' 1559 34 → q ≠ e0E5 + 6 → q ≠ e0E5 + 7 → st2.basis q = s.basis q := by
     intro q hq _ _
     simp only [List.mem_range'_1] at hq
-    exact st2_rest q (by unfold Wire at *; (clear * - hq; omega)) (by unfold Wire at *; (clear * - hq; omega)) (by unfold Wire at *; (clear * - hq; omega))
+    exact st2_rest q (by unfold Wire at *; omega) (by unfold Wire at *; omega) (by unfold Wire at *; omega)
   have hprepDom : ∀ o ∈ prepOps10 canonPorts, inDomE5 o.dst ∧ ∀ a ∈ o.args, inDomE5 a := by
     intro o ho
     have h := Bool.and_eq_true_iff.mp (List.all_eq_true.mp opE5_in_dom o (List.mem_append_left _ ho))
@@ -14392,9 +14452,9 @@ theorem selPrefixE5_run (s : State) (m : List Bool) (small : Nat) (k : Mode10)
       have hint := interpreted (fun w => s.basis (σE5 w)) (prepOps10 canonPorts) (start10Sel canonPorts k)
       rcases hmem with h34 | rfl | rfl
       · simp only [List.mem_range'_1] at h34
-        have hσ : σE5 q = q := σE5_mid (by unfold Wire at *; (clear * - h34; omega)) (by unfold Wire at *; (clear * - h34; omega))
-        have hqdom : inDomE5 q := Or.inr (Or.inr (Or.inr (Or.inr (by unfold Wire at *; (clear * - h34 hσ; omega)))))
-        rw [if_neg (by unfold Wire at *; (clear * - he0 h34 hσ; omega)), if_neg (by unfold Wire at *; (clear * - he0 h34 hσ; omega))]
+        have hσ : σE5 q = q := σE5_mid (by unfold Wire at *; omega) (by unfold Wire at *; omega)
+        have hqdom : inDomE5 q := Or.inr (Or.inr (Or.inr (Or.inr (by unfold Wire at *; omega))))
+        rw [if_neg (by unfold Wire at *; omega), if_neg (by unfold Wire at *; omega)]
         conv_lhs => rw [← hσ]
         rw [Shadow20.LeaveCut20.enter_mapOp σE5 inDomE5 (fun x y hx hy => σE5_inj hx hy) (prepOps10 canonPorts) hprepDom st2.basis q hqdom,
           Shadow20.LeaveCut20.trace_congr (prepOps10 canonPorts) _ _ hprepDom st2_dom q hqdom, ← congrFun hint q]; rfl
@@ -14417,7 +14477,7 @@ theorem selPrefixE5_run (s : State) (m : List Bool) (small : Nat) (k : Mode10)
         have eqd : (Shadow20.LeaveCut20.mapOp σE5 o0).dst = σE5 o0.dst := by cases o0 <;> rfl
         rw [eqd]
         rcases hdst with ⟨h1, h2⟩ | h3 | h4
-        · rw [σE5_mid (by unfold Wire at *; (clear * - h1 h2; omega)) h2]; intro e; exact hmem.1 (by rw [e]; simp only [List.mem_range'_1]; unfold Wire at *; (clear * - h1 h2 e; omega))
+        · rw [σE5_mid (by unfold Wire at *; omega) h2]; intro e; exact hmem.1 (by rw [e]; simp only [List.mem_range'_1]; unfold Wire at *; omega)
         · rw [h3]; exact hmem.2.1
         · rw [h4]; exact hmem.2.2
       have hstay : ∀ (l : List Op) (b : BasisState), (∀ o ∈ l, q ≠ o.dst) → trace l b q = b q := by
@@ -14441,7 +14501,7 @@ theorem selPrefixE5_run (s : State) (m : List Bool) (small : Nat) (k : Mode10)
       apply preserved; rw [Shadow20.LeaveCut20.forward_map_dest]; intro hm
       obtain ⟨g, hg', e⟩ := List.mem_map.mp hm
       have h := of_decide_eq_true (List.all_eq_true.mp fix5preE5_dest g hg')
-      rw [e] at h; unfold Wire at *; (clear * - he0 h; omega)
+      rw [e] at h; unfold Wire at *; omega
     refine ⟨hpre_keep.trans (by
       have := st2_dom 300 (Or.inr (Or.inr (Or.inl rfl)))
       rw [(start10_fixed k).2.2.1] at this
@@ -14469,15 +14529,15 @@ theorem selPrefixE5_run (s : State) (m : List Bool) (small : Nat) (k : Mode10)
         apply preserved; rw [Shadow20.LeaveCut20.forward_map_dest]; intro hm
         obtain ⟨g, hg', e⟩ := List.mem_map.mp hm
         have h := of_decide_eq_true (List.all_eq_true.mp fix5postE5_dest g hg')
-        rw [e] at h; unfold Wire at *; (clear * - tr e h; omega)
+        rw [e] at h; unfold Wire at *; omega
       rw [hp1]
-      exact (MoveChain.mux_frame _ _ _ _ _ (by unfold Wire at *; (clear * - he0 tr; omega))).trans (by rw [hm_eq])
+      exact (MoveChain.mux_frame _ _ _ _ _ (by unfold Wire at *; omega)).trans (by rw [hm_eq])
     rw [huPrep_eq] at htag_unch
     have hmem : tagsP10.getD i 0 ∈ List.range' 1559 34 ∨ tagsP10.getD i 0 = e0E5 + 6 ∨
-        tagsP10.getD i 0 = e0E5 + 7 := Or.inl (by simp only [List.mem_range'_1]; unfold Wire at *; (clear * - tr; omega))
+        tagsP10.getD i 0 = e0E5 + 7 := Or.inl (by simp only [List.mem_range'_1]; unfold Wire at *; omega)
     simp only [if_pos hmem, if_neg (show tagsP10.getD i 0 ≠ e0E5 + 6 by unfold Wire at *; omega),
-      if_neg (show tagsP10.getD i 0 ≠ e0E5 + 7 by unfold Wire at *; (clear * - he0 tr; omega))] at htag_unch
-    have hcert := (selector10_certs k).1 ⟨i, by (clear * - hi; omega)⟩
+      if_neg (show tagsP10.getD i 0 ≠ e0E5 + 7 by unfold Wire at *; omega)] at htag_unch
+    have hcert := (selector10_certs k).1 ⟨i, by omega⟩
     have hval : symE5 k s.basis (tagsP10.getD i 0) = (enabled10 k && decide (i = key10 k)) := by
       unfold symE5; rw [hcert]; rfl
     rw [hval, hon] at htag_unch
@@ -14518,9 +14578,9 @@ theorem trueControlsE5 (z : SkywalkNat.State) (small : Small10 hE5 z) (odd : z.v
   have ha0 : a0E5 = 498 := rfl
   have hs : sE5 = 440 := rfl
   have hσu : ∀ i : Nat, i < 11 → σE5 (200 + i) = a0E5 - 1 + i := fun i hi => by
-    unfold σE5; unfold Wire; rw [if_neg (by (clear * - hi; omega)), if_pos (by (clear * - hi; omega))]; (clear * - hi; omega)
+    unfold σE5; unfold Wire; rw [if_neg (by omega), if_pos (by omega)]; omega
   have hσg : ∀ i : Nat, i < 10 → σE5 (100 + i) = sE5 + 16 + i := fun i hi => by
-    unfold σE5; unfold Wire; rw [if_pos (by (clear * - hi; omega))]; (clear * - hi; omega)
+    unfold σE5; unfold Wire; rw [if_pos (by omega)]; omega
   have tc := trueControls10_canon hE5 adjWE5 z small.1 odd room (fun w => v (σE5 w))
     (fun i hi => by simp only []; rw [hσu i hi]; exact bits i hi)
     (by
@@ -14564,7 +14624,7 @@ private theorem bit1_eq_xorE5 (d : Nat) (sg : Bool)
     rw [hd]; rfl
   · have hd : d = 2 := by omega
     rw [hd]; rfl
-  · have hd : d = 0 := by (clear * - h; omega)
+  · have hd : d = 0 := by omega
     rw [hd]; rfl
 
 private theorem liveE5_row (i : Fin 12) :
@@ -14727,7 +14787,7 @@ theorem coreE5_retire (z : SkywalkNat.State) (k : Mode10) (en u10 : State) (n8 :
   have hrefs_sel : ∀ (q : Nat), 1559 ≤ q → q ≤ 1591 →
       ∀ w ∈ LeaveSelector.refs (sim (prepOps10 canonPorts) (start10Sel canonPorts k) q), 100 ≤ w ∧ w < 110 := by
     intro q h1 h2 w hw
-    have hq := List.all_eq_true.mp (prepOps10_refs_ok k) q (by simp only [List.mem_range'_1]; (clear * - h1 h2; omega))
+    have hq := List.all_eq_true.mp (prepOps10_refs_ok k) q (by simp only [List.mem_range'_1]; omega)
     exact of_decide_eq_true (List.all_eq_true.mp hq w hw)
   have hrefs_sign : ∀ w ∈ LeaveSelector.refs (signExpr10 canonPorts k), 100 ≤ w ∧ w < 110 := by
     intro w hw; exact of_decide_eq_true (List.all_eq_true.mp (signExpr10_refs_ok k) w hw)
@@ -14736,7 +14796,7 @@ theorem coreE5_retire (z : SkywalkNat.State) (k : Mode10) (en u10 : State) (n8 :
     intro e he; apply LeaveSelector.readAgree
     intro w hw; obtain ⟨h1, h2⟩ := he w hw
     have hσ : σE5 w = sE5 + 16 + (w - 100) := by unfold σE5; rw [if_pos ⟨h1, h2⟩]
-    rw [hσ, hhist (w - 100) (by unfold Wire at *; (clear * - h1 h2; omega))]
+    rw [hσ, hhist (w - 100) (by unfold Wire at *; omega)]
   have hret_match : ∀ q, inDomE5 q →
       u10.basis (σE5 q) = (post10 canonPorts k q).read (fun w => u10.basis (σE5 w)) := by
     intro q hq
@@ -14755,13 +14815,13 @@ theorem coreE5_retire (z : SkywalkNat.State) (k : Mode10) (en u10 : State) (n8 :
           (selector10_certs k).2.2.2.1, hread_agree _ hrefs_sign]
       · simp only [if_neg hq92]
         by_cases h59 : 1559 ≤ q ∧ q ≤ 1591
-        · have hσ : σE5 q = q := σE5_mid h59.1 (by unfold Wire at *; (clear * - h59; omega))
+        · have hσ : σE5 q = q := σE5_mid h59.1 (by unfold Wire at *; omega)
           rw [hσ, h59_591 q h59.1 h59.2, symE5]
           exact hread_agree _ (hrefs_sel q h59.1 h59.2)
         · have hnotDst : ∀ o ∈ prepOps10 canonPorts, q ≠ o.dst := by
-            intro o ho; have := prep10_dst_range o ho; unfold inDomE5 at hq; unfold Wire at *; (clear * - h300 hq92 h59 this; omega)
+            intro o ho; have := prep10_dst_range o ho; unfold inDomE5 at hq; unfold Wire at *; omega
           rw [LeaveSelector.sim_outside _ _ _ hnotDst,
-            start10_out k q (by unfold inDomE5 at hq; unfold Wire at *; (clear * - hq92 h59; omega)) (fun e => h300 (Or.inl e))
+            start10_out k q (by unfold inDomE5 at hq; unfold Wire at *; omega) (fun e => h300 (Or.inl e))
               (fun e => h300 (Or.inr e))]
           rfl
   have hRet11 := Shadow20.LeaveCut20.exit_mapOp σE5 inDomE5 (fun x y hx hy => σE5_inj hx hy)
@@ -14774,47 +14834,47 @@ theorem coreE5_retire (z : SkywalkNat.State) (k : Mode10) (en u10 : State) (n8 :
       ∀ o ∈ retireOps10 canonPorts, q ≠ σE5 o.dst := by
     intro q hq o ho
     have hd := retire10_dst_range o ho
-    have hσ : σE5 o.dst = o.dst := σE5_mid (by unfold Wire at *; (clear * - hd; omega)) hd.2
+    have hσ : σE5 o.dst = o.dst := σE5_mid (by unfold Wire at *; omega) hd.2
     rw [hσ]; intro e; exact hq (e ▸ hd)
   have hu11_keep : ∀ q : Nat, ¬ (1571 ≤ q ∧ q ≤ 1592) → u11.basis q = u10.basis q := fun q hq =>
     hRet11.2.2 q (hret_dst_out q hq)
   have hu11_zero : ∀ q : Nat, 1571 ≤ q → q ≤ 1592 → u11.basis q = false := by
     intro q h1 h2
-    have hσ : σE5 q = q := σE5_mid (by unfold Wire at *; (clear * - h1 h2; omega)) h2
-    rw [← hσ, hRet11.2.1 q (Or.inr (Or.inr (Or.inr (Or.inr ⟨by unfold Wire at *; (clear * - h1 h2 hσ; omega), h2⟩))))]
+    have hσ : σE5 q = q := σE5_mid (by unfold Wire at *; omega) h2
+    rw [← hσ, hRet11.2.1 q (Or.inr (Or.inr (Or.inr (Or.inr ⟨by unfold Wire at *; omega, h2⟩))))]
     have hc := of_decide_eq_true (List.all_eq_true.mp (selector10_certs k).2.2.2.2.2.2 q
-      (by simp only [List.mem_range'_1]; (clear * - h1 h2; omega)))
+      (by simp only [List.mem_range'_1]; omega))
     rw [hc]
-    have hm := start10_mid k ⟨q - 1571, by (clear * - h1 h2; omega)⟩
-    rw [show 1571 + (q - 1571) = q by (clear * - h1 h2; omega)] at hm
+    have hm := start10_mid k ⟨q - 1571, by omega⟩
+    rw [show 1571 + (q - 1571) = q by omega] at hm
     unfold restored10Sel
     rw [if_neg (show ¬(q = canonPorts.crossing ∨ q = canonPorts.near) by
-      change ¬(q = 300 ∨ q = 301); (clear * - h1 h2; omega)), hm]
+      change ¬(q = 300 ∨ q = 301); omega), hm]
     rfl
   have hu11_59 : u11.basis 1559 = left10 k := by
     rw [hu11_keep 1559 (by omega), h59_591 1559 (by decide) (by decide), symE5]
     have h59 : sim (prepOps10 canonPorts) (start10Sel canonPorts k) 1559 = .bit (left10 k) := by
-      rw [LeaveSelector.sim_outside _ _ _ (fun o ho => by have := prep10_dst_range o ho; unfold Wire at *; (clear * - this; omega))]
+      rw [LeaveSelector.sim_outside _ _ _ (fun o ho => by have := prep10_dst_range o ho; unfold Wire at *; omega)]
       exact (start10_fixed k).1
     rw [h59]; rfl
   have hu11_60 : u11.basis 1560 = hot10 k 10 := by
     rw [hu11_keep 1560 (by omega), h59_591 1560 (by decide) (by decide), symE5]
     have h60 : sim (prepOps10 canonPorts) (start10Sel canonPorts k) 1560 = .bit (hot10 k 10) := by
-      rw [LeaveSelector.sim_outside _ _ _ (fun o ho => by have := prep10_dst_range o ho; unfold Wire at *; (clear * - this; omega))]
+      rw [LeaveSelector.sim_outside _ _ _ (fun o ho => by have := prep10_dst_range o ho; unfold Wire at *; omega)]
       exact (start10_fixed k).2.1
     rw [h60]; rfl
   have hu11_hits : ∀ i < 10, u11.basis (LeaveSelector.tags i) = hot10 k i := by
     intro i hi
     have ht : LeaveSelector.tags i = 1561 + i := rfl
-    rw [ht, hu11_keep (1561 + i) (by (clear * - hi; omega)), h59_591 (1561 + i) (by unfold Wire; (clear * - hi; omega)) (by unfold Wire; (clear * - hi; omega)), symE5]
+    rw [ht, hu11_keep (1561 + i) (by omega), h59_591 (1561 + i) (by unfold Wire; omega) (by unfold Wire; omega), symE5]
     have hti : sim (prepOps10 canonPorts) (start10Sel canonPorts k) (1561 + i) = .bit (hot10 k i) := by
-      rw [LeaveSelector.sim_outside _ _ _ (fun o ho => by have := prep10_dst_range o ho; unfold Wire at *; (clear * - hi ht this; omega))]
+      rw [LeaveSelector.sim_outside _ _ _ (fun o ho => by have := prep10_dst_range o ho; unfold Wire at *; omega)]
       exact start10_hits k ⟨i, hi⟩
     rw [hti]; rfl
   have hu11_swaps : right10 k = true → ∀ i < 10, i ≤ key10 k → u11.basis (swapsE5 i) = decide (i = key10 k) := by
     intro hr i hi hle
     have sw := (swapsE5_at i hi).2.2.2.2.2.2.2.1
-    rw [hu11_keep _ (by unfold Wire at *; (clear * - sw; omega))]
+    rw [hu11_keep _ (by unfold Wire at *; omega)]
     exact hswaps hr i hi hle
   have hu12_eq : run (GateMirror.forward (leaveFix12E5 sE5)) n9 u11 =
       ⟨u11.phase, fun q => if q = 1560 then right10 k else if 1561 ≤ q ∧ q ≤ 1570 then false else u11.basis q⟩ := by
@@ -14823,7 +14883,7 @@ theorem coreE5_retire (z : SkywalkNat.State) (k : Mode10) (en u10 : State) (n8 :
     · have hkey_le : key10 k ≤ 10 := key10_le k
       have hrt := HighBankFirstHit.retire_selected hitE5_layout u11 n9
         (fun i hi r hr' => swapsE5_disj_tags ⟨i, hi⟩ ⟨r, hr'⟩) (key10 k)
-        (by simpa [hot10, hr, show (key10 k = 10) = (10 ≤ key10 k) by apply propext; (clear * - hkey_le; omega)] using hu11_60)
+        (by simpa [hot10, hr, show (key10 k = 10) = (10 ≤ key10 k) by apply propext; omega] using hu11_60)
         (fun i hi => by simpa [hot10, hr, eq_comm] using hu11_hits i hi) (hu11_swaps hr)
       rw [hrt]; apply congrArg₂ State.mk rfl; funext q
       unfold HighBankFirstHit.retireBasis
@@ -14831,8 +14891,8 @@ theorem coreE5_retire (z : SkywalkNat.State) (k : Mode10) (en u10 : State) (n8 :
       · subst q60; simp [hr]
       · simp only [if_neg q60]
         by_cases qh : 1561 ≤ q ∧ q ≤ 1570
-        · rw [if_pos ⟨q - 1561, by unfold Wire at *; (clear * - qh; omega), by simp [LeaveSelector.tags]; unfold Wire at *; (clear * - qh; omega)⟩, if_pos qh]
-        · rw [if_neg (fun ⟨i, hi, e⟩ => qh (by simp [LeaveSelector.tags] at e; unfold Wire at *; (rename_i om_r0; clear * - om_r0 hi e; omega))), if_neg qh]
+        · rw [if_pos ⟨q - 1561, by unfold Wire at *; omega, by simp [LeaveSelector.tags]; unfold Wire at *; omega⟩, if_pos qh]
+        · rw [if_neg (fun ⟨i, hi, e⟩ => qh (by simp [LeaveSelector.tags] at e; unfold Wire at *; omega)), if_neg qh]
     · have hrf : right10 k = false := Bool.eq_false_iff.mpr hr
       have hrt := HighBankFirstHit.retire_inactive hitE5_layout u11 n9
         (by simpa [hot10, hrf] using hu11_60) (fun i hi => by simpa [hot10, hrf] using hu11_hits i hi)
@@ -14854,7 +14914,7 @@ theorem coreE5_retire (z : SkywalkNat.State) (k : Mode10) (en u10 : State) (n8 :
       ⟨u12.phase, fun q => if 1559 ≤ q ∧ q ≤ 1592 then false else u10.basis q⟩ := by
     rw [fix34E5_eq.2.2.2.2]
     refine flag_retire (e0E5 + 3) (e0E5 + 4) true u12 (fun q => if 1559 ≤ q ∧ q ≤ 1592 then false else u10.basis q) n10
-      (by (try unfold Wire at *); omega) (by (try unfold Wire at *); omega) (by (try unfold Wire at *); (clear * - he0; omega))
+      (by (try unfold Wire at *); omega) (by (try unfold Wire at *); omega) (by (try unfold Wire at *); omega)
       (by simp) (by simp) ?_
     funext q
     rw [hu12_eq]; unfold flagUpdate
@@ -14862,7 +14922,7 @@ theorem coreE5_retire (z : SkywalkNat.State) (k : Mode10) (en u10 : State) (n8 :
     · subst q59
       simp only [if_pos rfl, if_neg (by decide : (1559 : Wire) ≠ 1560), if_neg (by omega : ¬(1561 ≤ 1559 ∧ 1559 ≤ 1570)),
         if_neg (show ¬(1559 ≤ e0E5 + 3 ∧ e0E5 + 3 ≤ 1592) by (try unfold Wire at *); omega),
-        if_neg (show ¬(1559 ≤ e0E5 + 4 ∧ e0E5 + 4 ≤ 1592) by (try unfold Wire at *); (clear * - he0; omega)),
+        if_neg (show ¬(1559 ≤ e0E5 + 4 ∧ e0E5 + 4 ≤ 1592) by (try unfold Wire at *); omega),
         hu11_59, h3, h4]
       exact hmf.1
     · by_cases q60 : q = 1560
@@ -14874,10 +14934,10 @@ theorem coreE5_retire (z : SkywalkNat.State) (k : Mode10) (en u10 : State) (n8 :
         exact hmf.2.1
       · simp only [if_neg q59, if_neg q60]
         by_cases qh : 1561 ≤ q ∧ q ≤ 1570
-        · simp [qh, show 1559 ≤ q ∧ q ≤ 1592 by unfold Wire at *; (clear * - qh; omega)]
+        · simp [qh, show 1559 ≤ q ∧ q ≤ 1592 by unfold Wire at *; omega]
         · by_cases qr : 1571 ≤ q ∧ q ≤ 1592
-          · simp [qh, show 1559 ≤ q ∧ q ≤ 1592 by unfold Wire at *; (clear * - qr; omega), hu11_zero q qr.1 qr.2]
-          · simp [qh, show ¬(1559 ≤ q ∧ q ≤ 1592) by (try unfold Wire at *); (clear * - q59 q60 qh qr; omega), hu11_keep q qr]
+          · simp [qh, show 1559 ≤ q ∧ q ≤ 1592 by unfold Wire at *; omega, hu11_zero q qr.1 qr.2]
+          · simp [qh, show ¬(1559 ≤ q ∧ q ≤ 1592) by (try unfold Wire at *); omega, hu11_keep q qr]
   have hph : u12.phase = u10.phase := by rw [hu12_eq]; exact hRet11.1
   rw [List.append_assoc, forward_app, forward_app, run_append, run_append, run_take, run_take, hu11, hu12,
     huFin_eq, hph]
@@ -14950,30 +15010,30 @@ theorem coreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
   -- Step 2: selector prefix
   have hmp := actualMode10_props hE5 z
   dsimp only at hmp
-  have htc := trueControlsE5 z small odd adjTight en.basis (fun i hi => hX_en i (by ((try unfold Wire at *); (clear * - hi; omega)))) parE
+  have htc := trueControlsE5 z small odd adjTight en.basis (fun i hi => hX_en i (by ((try unfold Wire at *); omega))) parE
   dsimp only at htc
   set k := actualMode10 hE5 z with hkdef
   have hmodeE : k = farMode10 (en.basis (e0E5 + 3)) (en.basis (e0E5 + 4)) z.u := by
-    rw [keptE _ (by ((try unfold Wire at *); (clear * - hs he0 ha0 hb0; omega))), keptE _ (by ((try unfold Wire at *); (clear * - hs he0 ha0 hb0; omega))), farBit, sideBit, hkdef]
+    rw [keptE _ (by ((try unfold Wire at *); omega)), keptE _ (by ((try unfold Wire at *); omega)), farBit, sideBit, hkdef]
     by_cases hf : far hE5 10 z <;> by_cases hu : 2 ^ hE5 ≤ z.u <;>
       simp [actualMode10, farMode10, hf, hu]
   have hzeroE : ∀ q ∈ watchedE5, en.basis q = false := by
     intro q hq; simp only [watchedE5, List.mem_append, List.mem_cons, List.not_mem_nil, or_false,
       List.mem_range'_1] at hq
     rcases hq with (rfl | rfl) | ⟨lo, hi⟩
-    · exact (keptE _ (by ((try unfold Wire at *); (clear * - hs he0 ha0 hb0; omega)))).trans (zero _ (by simp [watchedE5]))
-    · exact (keptE _ (by ((try unfold Wire at *); (clear * - hs he0 ha0 hb0; omega)))).trans (zero _ (by simp [watchedE5]))
+    · exact (keptE _ (by ((try unfold Wire at *); omega))).trans (zero _ (by simp [watchedE5]))
+    · exact (keptE _ (by ((try unfold Wire at *); omega))).trans (zero _ (by simp [watchedE5]))
     · by_cases h66 : (q : Nat) ≤ 1566
       · exact (front.2.2.2.2.2.2 q (by
           simp only [List.mem_cons, fullME5, List.mem_map, List.mem_range, not_or, not_exists, not_and]
-          exact ⟨by ((try unfold Wire at *); (clear * - lo hi h66; omega)), by ((try unfold Wire at *); (clear * - lo hi h66; omega)), by ((try unfold Wire at *); (clear * - lo hi h66; omega)), fun i hi e => by ((try unfold Wire at *); (rename_i om_r0; clear * - hb0 lo om_r0 h66 hi e; omega))⟩)
-          (Or.inr (by ((try unfold Wire at *); (clear * - hs lo hi h66; linarith)))) (by ((try unfold Wire at *); (clear * - he0 lo hi h66; omega))) (fun hm => by
+          exact ⟨by ((try unfold Wire at *); omega), by ((try unfold Wire at *); omega), by ((try unfold Wire at *); omega), fun i hi e => by ((try unfold Wire at *); omega)⟩)
+          (Or.inr (by ((try unfold Wire at *); omega))) (by ((try unfold Wire at *); omega)) (fun hm => by
             obtain ⟨p, hp, hq'⟩ := List.mem_flatMap.mp hm; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hp
             rw [List.mem_range] at hi; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq'
             rcases hq' with e | e <;> ((try unfold Wire at *); omega))).trans
-          (zero q (by simp only [watchedE5, List.mem_append, List.mem_range'_1]; right; ((try unfold Wire at *); (clear * - lo hi h66; omega))))
-      · exact (keptE q (by ((try unfold Wire at *); (clear * - hs he0 ha0 hb0 lo hi h66; omega)))).trans
-          (zero q (by simp only [watchedE5, List.mem_append, List.mem_range'_1]; right; ((try unfold Wire at *); (clear * - lo hi h66; omega))))
+          (zero q (by simp only [watchedE5, List.mem_append, List.mem_range'_1]; right; ((try unfold Wire at *); omega)))
+      · exact (keptE q (by ((try unfold Wire at *); omega))).trans
+          (zero q (by simp only [watchedE5, List.mem_append, List.mem_range'_1]; right; ((try unfold Wire at *); omega)))
   have hevE : right10 k = true → ∀ i < 10, i ≤ key10 k → en.basis (swapsE5 i) = decide (i = key10 k) :=
     fun hr i hi hle => by
       have sw := swapsE5_at i hi
@@ -14985,10 +15045,10 @@ theorem coreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
       rw [keptE _ (by
         intro hc
         rcases hc with ⟨c1, c2⟩ | ⟨c1, c2⟩ | ⟨c1, c2⟩ | ⟨c1, c2⟩ | c
-        · exact h9 ⟨swapsE5 i - (a0E5 - 1), by ((try unfold Wire at *); (clear * - ha0 c1 c2; omega))⟩ (by simp only; ((try unfold Wire at *); (clear * - c1; omega)))
-        · exact h10 ⟨swapsE5 i - (b0E5 - 1), by ((try unfold Wire at *); (clear * - hb0 c1 c2; omega))⟩ (by simp only; ((try unfold Wire at *); (clear * - c1; omega)))
+        · exact h9 ⟨swapsE5 i - (a0E5 - 1), by ((try unfold Wire at *); omega)⟩ (by simp only; ((try unfold Wire at *); omega))
+        · exact h10 ⟨swapsE5 i - (b0E5 - 1), by ((try unfold Wire at *); omega)⟩ (by simp only; ((try unfold Wire at *); omega))
         · exact h13 ⟨c1, c2⟩
-        · exact h8 ⟨c1, by ((try unfold Wire at *); (clear * - c1 c2; omega))⟩
+        · exact h8 ⟨c1, by ((try unfold Wire at *); omega)⟩
         · exact h5 c)]
       exact events hr i hi hle
   have huSel := selPrefixE5_run en n1 z.u k hmodeE hzeroE hevE
@@ -15014,16 +15074,16 @@ theorem coreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
       else en.basis q := fun q => rfl
   have href_out (q : Nat) (h1 : ¬ (1559 ≤ q ∧ q ≤ 1592)) (h6 : q ≠ e0E5 + 6) (h7 : q ≠ e0E5 + 7) :
       ref.basis q = en.basis q := by
-    rw [href_def, if_neg (by simp only [List.mem_range'_1]; ((try unfold Wire at *); (clear * - he0 h1 h6 h7; omega)))]
+    rw [href_def, if_neg (by simp only [List.mem_range'_1]; ((try unfold Wire at *); omega))]
   have href_sym (q : Nat) (h1 : 1559 ≤ q ∧ q ≤ 1592) : ref.basis q = symE5 k en.basis q := by
-    rw [href_def, if_pos (Or.inl (by simp only [List.mem_range'_1]; ((try unfold Wire at *); (clear * - h1; omega)))), if_neg (by ((try unfold Wire at *); (clear * - he0 h1; omega))), if_neg (by ((try unfold Wire at *); (clear * - he0 h1; omega)))]
+    rw [href_def, if_pos (Or.inl (by simp only [List.mem_range'_1]; ((try unfold Wire at *); omega))), if_neg (by ((try unfold Wire at *); omega)), if_neg (by ((try unfold Wire at *); omega))]
   have href_6 : ref.basis (e0E5 + 6) = symE5 k en.basis 300 := by
     rw [href_def, if_pos (Or.inr (Or.inl rfl)), if_pos rfl]
   have href_7 : ref.basis (e0E5 + 7) = symE5 k en.basis 301 := by
-    rw [href_def, if_pos (Or.inr (Or.inr rfl)), if_neg (by ((try unfold Wire at *); (clear * -; omega))), if_pos rfl]
+    rw [href_def, if_pos (Or.inr (Or.inr rfl)), if_neg (by ((try unfold Wire at *); omega)), if_pos rfl]
   have href_tag (r : Nat) (hr : r < 16) : ref.basis (tagsE5.getD r 0) = (enabled10 k && decide (r = key10 k)) := by
     have tr := tagsE5_rng r hr
-    rw [href_sym _ ⟨by ((try unfold Wire at *); (clear * - tr; omega)), by ((try unfold Wire at *); (clear * - tr; omega))⟩]
+    rw [href_sym _ ⟨by ((try unfold Wire at *); omega), by ((try unfold Wire at *); omega)⟩]
     unfold symE5
     rw [show tagsE5.getD r 0 = tagsP10.getD r 0 from rfl, (selector10_certs k).1 ⟨r, hr⟩]; rfl
   have huSel_phase : uSel.phase = s.phase := by
@@ -15032,16 +15092,16 @@ theorem coreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
       intro rs; induction rs with | nil => intro _; rfl | cons _ _ ih => intro st; exact ih _
     exact (aux _ _).trans front.1
   have hu3 : uSel.basis (e0E5 + 3) = decide (far hE5 10 z) := by
-    rw [hclr_out _ (fun i _ => by ((try unfold Wire at *); (rename_i om_r0; clear * - he0 ha0 om_r0; omega))), href_out _ (by ((try unfold Wire at *); (clear * - he0; omega))) (by ((try unfold Wire at *); (clear * -; omega))) (by ((try unfold Wire at *); (clear * -; omega))), keptE _ (by ((try unfold Wire at *); (clear * - hs he0 ha0 hb0; omega))), farBit]
+    rw [hclr_out _ (fun i _ => by ((try unfold Wire at *); omega)), href_out _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)), keptE _ (by ((try unfold Wire at *); omega)), farBit]
   have hu6 : uSel.basis (e0E5 + 6) = if far hE5 10 z then !cross17 (TrueMiddleE5.d z) else false := by
-    rw [hclr_out _ (fun i _ => by ((try unfold Wire at *); (rename_i om_r0; clear * - he0 ha0 om_r0; omega))), href_6]; exact htc.1
+    rw [hclr_out _ (fun i _ => by ((try unfold Wire at *); omega)), href_6]; exact htc.1
   have hu7 : uSel.basis (e0E5 + 7) = nearby10 k := by
-    rw [hclr_out _ (fun i _ => by ((try unfold Wire at *); (rename_i om_r0; clear * - he0 ha0 om_r0; omega))), href_7]; exact htc.2.2.2
+    rw [hclr_out _ (fun i _ => by ((try unfold Wire at *); omega)), href_7]; exact htc.2.2.2
   have hu91 : uSel.basis 1591 = symE5 k en.basis 1591 := by
-    rw [hclr_out _ (fun i _ => by ((try unfold Wire at *); (rename_i om_r0; clear * - ha0 om_r0; omega))), href_sym _ ⟨by ((try unfold Wire at *); omega), by ((try unfold Wire at *); (clear * -; omega))⟩]
+    rw [hclr_out _ (fun i _ => by ((try unfold Wire at *); omega)), href_sym _ ⟨by ((try unfold Wire at *); omega), by ((try unfold Wire at *); omega)⟩]
   have hu92 : uSel.basis 1592 = (uSel.basis (e0E5 + 6) && uSel.basis 1591) := by
-    rw [hclr_out _ (fun i _ => by ((try unfold Wire at *); (rename_i om_r0; clear * - ha0 om_r0; omega))), href_sym _ ⟨by ((try unfold Wire at *); (clear * -; omega)), by ((try unfold Wire at *); omega)⟩, htc.2.1, hu91,
-      hclr_out _ (fun i _ => by ((try unfold Wire at *); (rename_i om_r0; clear * - he0 ha0 om_r0; omega))), href_6]
+    rw [hclr_out _ (fun i _ => by ((try unfold Wire at *); omega)), href_sym _ ⟨by ((try unfold Wire at *); omega), by ((try unfold Wire at *); omega)⟩, htc.2.1, hu91,
+      hclr_out _ (fun i _ => by ((try unfold Wire at *); omega)), href_6]
   have href_6v : ref.basis (e0E5 + 6) = if enabled10 k then (TrueMiddleE5.X z).testBit (key10 k) else false := by
     rw [href_6]; unfold symE5
     have hc := (selector10_certs k).2.2.1
@@ -15052,14 +15112,14 @@ theorem coreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
     · simp only [↓reduceIte, Expr.read, canonPorts]
       have hkl := key10_le k
       have hσ : σE5 (200 + key10 k) = a0E5 - 1 + key10 k := by
-        unfold σE5; unfold Wire; rw [if_neg (by ((try unfold Wire at *); (clear * - hkl; omega))), if_pos (by ((try unfold Wire at *); (clear * - hkl; omega)))]; (clear * - hkl; omega)
-      rw [hσ]; exact hX_en (key10 k) (by ((try unfold Wire at *); (clear * - hkl hσ; omega)))
+        unfold σE5; unfold Wire; rw [if_neg (by ((try unfold Wire at *); omega)), if_pos (by ((try unfold Wire at *); omega))]; omega
+      rw [hσ]; exact hX_en (key10 k) (by ((try unfold Wire at *); omega))
   have hclr_a : ∀ (i : Nat), i < 12 → uSel.basis (a0E5 - 1 + i) =
       if enabled10 k && decide (i = key10 k) then false else (TrueMiddleE5.X z).testBit i := by
     intro i hi
     rw [huSel, clrAllE5_basis_at (e0E5 + 6) (a0E5 - 1 + i) _ _ hxf.2.1 hxf.2.2.1]
     have href_a : ref.basis (a0E5 - 1 + i) = (TrueMiddleE5.X z).testBit i :=
-      (href_out _ (by ((try unfold Wire at *); (clear * - ha0 hi; omega))) (by ((try unfold Wire at *); (clear * - he0 ha0 hi; omega))) (by ((try unfold Wire at *); (clear * - he0 ha0 hi; omega)))).trans (hX_en i hi)
+      (href_out _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))).trans (hX_en i hi)
     by_cases hi11 : i < 11
     · have hfind : moveRowsE5.find? (fun r => decide (r.2 = a0E5 - 1 + i)) =
           some (tagsE5.getD i 0, a0E5 - 1 + i) := by
@@ -15072,19 +15132,19 @@ theorem coreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
           have heq' : r'.2 = a0E5 - 1 + i :=
             of_decide_eq_true (List.find?_some (p := fun r : MoveChain.Row => decide (r.2 = a0E5 - 1 + i)) hf)
           obtain ⟨t, ht, rfl⟩ := List.mem_map.mp hr'; rw [List.mem_range] at ht
-          have : t = i := by dsimp only at heq'; ((try unfold Wire at *); (clear * - heq'; omega))
+          have : t = i := by dsimp only at heq'; ((try unfold Wire at *); omega)
           subst this; rfl
       rw [hfind]; dsimp only
       change (ref.basis (a0E5 - 1 + i) ^^ (ref.basis (tagsE5.getD i 0) && ref.basis (e0E5 + 6))) = _
-      rw [href_a, href_tag i (by ((try unfold Wire at *); (clear * - hi hi11; omega))), href_6v]
+      rw [href_a, href_tag i (by ((try unfold Wire at *); omega)), href_6v]
       cases hen' : enabled10 k <;> by_cases hik : i = key10 k <;> simp [hik]
     · have hnone : moveRowsE5.find? (fun r => decide (r.2 = a0E5 - 1 + i)) = none := by
         rw [List.find?_eq_none]; intro r hr; obtain ⟨t, ht, rfl⟩ := List.mem_map.mp hr; rw [List.mem_range] at ht
-        simp only [decide_eq_true_eq]; ((try unfold Wire at *); (clear * - hi hi11 ht; omega))
+        simp only [decide_eq_true_eq]; ((try unfold Wire at *); omega)
       rw [hnone]; dsimp only
       change ref.basis (a0E5 - 1 + i) = _
       rw [href_a]
-      have hne : i ≠ key10 k := by have := key10_le k; (clear * - hi hi11 this; omega)
+      have hne : i ≠ key10 k := by have := key10_le k; omega
       simp [hne]
   -- Step 3: `leaveAdjustE5`
   let n2 := n1.drop (measurementCount (GateMirror.forward selPrefixE5))
@@ -15093,12 +15153,12 @@ theorem coreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
   have hPre_q (q : Nat) (hq : q ≠ e0E5 + 3) : uPre.basis q = uSel.basis q := by simp [uPre, writeBit, hq]
   have hbank_uPre : regValue ysE5 uPre.basis = regValue ysE5 s.basis := by
     rw [regValue_eq_iff]; intro q hq; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hq; rw [List.mem_range] at hi
-    rcases bankE5_cases (i := i) (by ((try unfold Wire at *); (clear * - hwp hadj hi; omega))) with ⟨_, e⟩ | ⟨_, _, e⟩ | ⟨_, e⟩
-    · rw [e, hPre_q _ (by ((try unfold Wire at *); (rename_i om_r0; clear * - he0 hadj hi om_r0 e; linarith))), hclr_out _ (fun _ _ => by ((try unfold Wire at *); (rename_i om_r2 om_r1 om_r0; clear * - ha0 hadj hi om_r2 e om_r0; omega))),
-        href_out _ (by ((try unfold Wire at *); (rename_i om_r0; clear * - hadj hi om_r0 e; omega))) (by ((try unfold Wire at *); (rename_i om_r0; clear * - he0 hadj hi om_r0 e; omega))) (by ((try unfold Wire at *); (rename_i om_r0; clear * - he0 hadj hi om_r0 e; linarith)))]; exact keptE _ (by ((try unfold Wire at *); (rename_i om_r0; clear * - hs he0 ha0 hb0 hadj hi om_r0 e; omega)))
-    · rw [e, hPre_q _ (by ((try unfold Wire at *); (rename_i om_r1 _; clear * - he0 hadj hi om_r1 e; omega))), hclr_out _ (fun _ _ => by ((try unfold Wire at *); (rename_i om_r3 _ om_r1 om_r0; clear * - ha0 hadj hi om_r3 e om_r0; omega))),
-        href_out _ (by ((try unfold Wire at *); (rename_i om_r1 _; clear * - hadj hi om_r1 e; omega))) (by ((try unfold Wire at *); (rename_i om_r1 _; clear * - he0 hadj hi om_r1 e; omega))) (by ((try unfold Wire at *); (rename_i om_r1 _; clear * - he0 hadj hi om_r1 e; omega)))]; exact keptE _ (by ((try unfold Wire at *); (rename_i om_r1 _; clear * - hs he0 ha0 hb0 hadj hi om_r1 e; omega)))
-    · (rename_i om_r0; clear * - hadj hi om_r0; omega)
+    rcases bankE5_cases (i := i) (by ((try unfold Wire at *); omega)) with ⟨_, e⟩ | ⟨_, _, e⟩ | ⟨_, e⟩
+    · rw [e, hPre_q _ (by ((try unfold Wire at *); omega)), hclr_out _ (fun _ _ => by ((try unfold Wire at *); omega)),
+        href_out _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))]; exact keptE _ (by ((try unfold Wire at *); omega))
+    · rw [e, hPre_q _ (by ((try unfold Wire at *); omega)), hclr_out _ (fun _ _ => by ((try unfold Wire at *); omega)),
+        href_out _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))]; exact keptE _ (by ((try unfold Wire at *); omega))
+    · omega
   have hclean_uPre : ∀ q ∈ carriesE5, uPre.basis q = false := by
     intro q hq; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hq; rw [List.mem_range] at hi
     rcases poolE5_cases i with ⟨_, e⟩ | ⟨_, _, e⟩ | ⟨_, e⟩ <;>
@@ -15106,7 +15166,7 @@ theorem coreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
       exact (keptE _ (by ((try unfold Wire at *); omega))).trans (clean _ (List.mem_map.mpr ⟨i, List.mem_range.mpr hi, e⟩))
   have habs_91 : (1591 : Wire) ∉ ysE5 := by
     intro hm; obtain ⟨i, hi, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hi
-    rcases bankE5_cases (i := i) (by ((try unfold Wire at *); (clear * - hwp hadj hi; omega))) with ⟨_, ea⟩ | ⟨_, _, ea⟩ | ⟨_, ⟨_, ea⟩ | ⟨_, ea⟩⟩ <;> (rw [ea] at e; ((try unfold Wire at *); omega))
+    rcases bankE5_cases (i := i) (by ((try unfold Wire at *); omega)) with ⟨_, ea⟩ | ⟨_, _, ea⟩ | ⟨_, ⟨_, ea⟩ | ⟨_, ea⟩⟩ <;> (rw [ea] at e; ((try unfold Wire at *); omega))
   have hAdj := HighBankAdjust.correct ysE5 carriesE5 (e0E5 + 3) 1591
     hmgeo.1 habs_91 hxf.2.2.2.2 uPre n2 hclean_uPre
   have huAdj_eq : run (GateMirror.forward leaveAdjustE5) n2 uSel =
@@ -15119,12 +15179,12 @@ theorem coreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
   have hH_val : regValue ysE5 uAdj.basis = H := by
     have h := hAdj.2.2; rw [hxf.2.2.2.1, hbank_uPre] at h
     rw [show uPre.basis (e0E5 + 3) = (uSel.basis (e0E5 + 3) ^^ uSel.basis (e0E5 + 6)) by simp [uPre, writeBit],
-      hPre_q 1591 (by ((try unfold Wire at *); (clear * - he0; omega)))] at h; exact h
+      hPre_q 1591 (by ((try unfold Wire at *); omega))] at h; exact h
   have hAdj_frame (q : Nat) (hq : q ∉ ysE5) (hq3 : q ≠ e0E5 + 3) : uAdj.basis q = uSel.basis q :=
     (hAdj.2.1 q hq).trans (hPre_q q hq3)
   have hnotYs : ∀ q : Nat, (q < 830 ∨ (858 ≤ q ∧ q < 1600) ∨ 1603 ≤ q) → q ∉ ysE5 := by
     intro q hq hm; obtain ⟨i, hi, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hi
-    rcases bankE5_cases (i := i) (by ((try unfold Wire at *); (clear * - hwp hadj hi; omega))) with ⟨_, ea⟩ | ⟨_, _, ea⟩ | ⟨_, ⟨_, ea⟩ | ⟨_, ea⟩⟩ <;> (rw [ea] at e; ((try unfold Wire at *); omega))
+    rcases bankE5_cases (i := i) (by ((try unfold Wire at *); omega)) with ⟨_, ea⟩ | ⟨_, _, ea⟩ | ⟨_, ⟨_, ea⟩ | ⟨_, ea⟩⟩ <;> (rw [ea] at e; ((try unfold Wire at *); omega))
   have hH_exact : (far hE5 10 z →
         H = HighBankAdjust.adjusted (high hE5 10 z) adjWE5 (cross17 (TrueMiddleE5.d z)) (TrueMiddleE5.neg z)) ∧
       (¬ far hE5 10 z → H = 0) := by
@@ -15138,7 +15198,7 @@ theorem coreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
     · intro hnf; simp only [H, bank, if_neg hnf, hu3, decide_eq_false hnf, hu6, Bool.false_xor]
       unfold HighBankAdjust.adjusted; cases uSel.basis 1591 <;> simp
   -- Step 4: `barrelE5 false`
-  let slot : Fin 17 := if far hE5 10 z then ⟨(TrueMiddleE5.key z).val + 1, by have := (TrueMiddleE5.key z).isLt; (clear * - this; omega)⟩ else 0
+  let slot : Fin 17 := if far hE5 10 z then ⟨(TrueMiddleE5.key z).val + 1, by have := (TrueMiddleE5.key z).isLt; omega⟩ else 0
   have hkeyk : far hE5 10 z → key10 k = (TrueMiddleE5.key z).val := by
     intro hf; rw [hmp.2.1 hf]; unfold TrueMiddleE5.key place10; rfl
   have hH_narrow : H < 2 ^ (liveWE5 - (slot.val - 1)) := by
@@ -15149,7 +15209,7 @@ theorem coreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
         HighBankAdjust.adjusted (high hE5 10 z) adjWE5
           (cross17 (TrueMiddleE5.d z)) (TrueMiddleE5.neg z) + TrueMiddleE5.X z % 2 ^ (TrueMiddleE5.key z).val at hlaw
       rw [← hH_exact.1 hf] at hlaw
-      have hkl : (TrueMiddleE5.key z).val ≤ liveWE5 := by have := (TrueMiddleE5.key z).isLt; (clear * - hlw this; omega)
+      have hkl : (TrueMiddleE5.key z).val ≤ liveWE5 := by have := (TrueMiddleE5.key z).isLt; omega
       have hmul : 2 ^ (TrueMiddleE5.key z).val * H <
           2 ^ (TrueMiddleE5.key z).val * 2 ^ (liveWE5 - (TrueMiddleE5.key z).val) := by
         rw [← Nat.pow_add, Nat.add_sub_cancel' hkl]; exact lt_of_le_of_lt (by rw [hlaw]; exact Nat.le_add_right _ _) fit
@@ -15159,8 +15219,8 @@ theorem coreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
     rw [← hH_val, ← hxf.2.2.2.1]; exact regValue_lt _ _
   have hBar_in : HighBankBarrel.holds bankWE5 liveWE5 (H <<< CRTBarrel.entryShift false slot.val) uAdj := by
     intro i hi; simp only [CRTBarrel.entryShift, Bool.false_eq_true, if_false, Nat.shiftLeft_zero]
-    have hget : ysE5.getD i 0 = bankWE5 i := by simp [ysE5, List.getD_eq_getElem?_getD, show i < adjWE5 by ((try unfold Wire at *); (clear * - hadj hlw hi; omega))]
-    rw [← hget, ← hH_val]; exact HighBankAdjust.bit_read ysE5 i uAdj.basis (by simp [ysE5]; (clear * - hadj hlw hi; omega))
+    have hget : ysE5.getD i 0 = bankWE5 i := by simp [ysE5, List.getD_eq_getElem?_getD, show i < adjWE5 by ((try unfold Wire at *); omega)]
+    rw [← hget, ← hH_val]; exact HighBankAdjust.bit_read ysE5 i uAdj.basis (by simp [ysE5]; omega)
   have hBar_tags : ∀ r : Fin 16, uAdj.basis (tagsE5.getD r.val 1560) = decide (slot.val = r.val + 1) := by
     intro r
     have hdef : tagsE5.getD r.val 1560 = tagsE5.getD r.val 0 := by
@@ -15168,26 +15228,26 @@ theorem coreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
         Option.getD_some]
     rw [hdef]
     have tr := tagsE5_rng r.val r.isLt
-    rw [hAdj_frame _ (hnotYs _ (Or.inr (Or.inl ⟨by ((try unfold Wire at *); (clear * - tr; omega)), by ((try unfold Wire at *); (clear * - tr; omega))⟩))) (by ((try unfold Wire at *); (clear * - he0 tr; omega))),
-      hclr_out _ (fun i hi => by ((try unfold Wire at *); (clear * - ha0 tr hi; omega))), href_tag r.val r.isLt]
+    rw [hAdj_frame _ (hnotYs _ (Or.inr (Or.inl ⟨by ((try unfold Wire at *); omega), by ((try unfold Wire at *); omega)⟩))) (by ((try unfold Wire at *); omega)),
+      hclr_out _ (fun i hi => by ((try unfold Wire at *); omega)), href_tag r.val r.isLt]
     by_cases hf : far hE5 10 z
     · rw [hmp.1, decide_eq_true hf, Bool.true_and, hkeyk hf]
       simp only [slot, if_pos hf]
-      exact decide_eq_decide.mpr (by ((try unfold Wire at *); (clear * -; omega)))
+      exact decide_eq_decide.mpr (by ((try unfold Wire at *); omega))
     · rw [hmp.1, decide_eq_false hf, Bool.false_and]
       simp only [slot, if_neg hf]; rfl
   have hBar_scr : ∀ r < 10, uAdj.basis (poolWE5 (12 + r)) = false := by
     intro r hr
     rcases poolE5_cases (12 + r) with ⟨_, ep⟩ | ⟨_, _, ep⟩ | ⟨_, ep⟩
-    · (rename_i om_r0; clear * - hr om_r0; omega)
-    · (rename_i om_r0; clear * - hr om_r0; omega)
-    · rw [ep, hAdj_frame _ (hnotYs _ (by ((try unfold Wire at *); (clear * - hr ep; omega)))) (by ((try unfold Wire at *); (clear * - he0 hr ep; omega))), hclr_out _ (fun _ _ => by ((try unfold Wire at *); (rename_i om_r0; clear * - ha0 hr ep om_r0; omega))),
-        href_out _ (by ((try unfold Wire at *); (clear * - hr ep; omega))) (by ((try unfold Wire at *); (clear * - he0 hr ep; omega))) (by ((try unfold Wire at *); (clear * - he0 hr ep; omega)))]
-      exact (keptE _ (by ((try unfold Wire at *); (clear * - hs he0 ha0 hb0 hr ep; omega)))).trans (ep ▸ crtScratch r hr)
+    · omega
+    · omega
+    · rw [ep, hAdj_frame _ (hnotYs _ (by ((try unfold Wire at *); omega))) (by ((try unfold Wire at *); omega)), hclr_out _ (fun _ _ => by ((try unfold Wire at *); omega)),
+        href_out _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))]
+      exact (keptE _ (by ((try unfold Wire at *); omega))).trans (ep ▸ crtScratch r hr)
   let n3 := n2.drop (measurementCount (GateMirror.forward leaveAdjustE5))
   have hBar := barrelE5_result false slot H uAdj n3 hH_narrow hBar_in hBar_tags hBar_scr
   generalize huBar_def : run (barrelE5 false) n3 uAdj = uBar at hBar
-  have hsl : slot.val - 1 ≤ liveWE5 := by have := slot.isLt; (clear * - hlw this; omega)
+  have hsl : slot.val - 1 ≤ liveWE5 := by have := slot.isLt; omega
   have hlt_sh : 2 ^ (slot.val - 1) * H < 2 ^ liveWE5 := by
     calc 2 ^ (slot.val - 1) * H < 2 ^ (slot.val - 1) * 2 ^ (liveWE5 - (slot.val - 1)) :=
           Nat.mul_lt_mul_of_pos_left hH_narrow (Nat.two_pow_pos _)
@@ -15198,52 +15258,52 @@ theorem coreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
     · rw [Nat.mul_comm (2 ^ (slot.val - 1)) H, ← Nat.shiftLeft_eq]
       simpa only [CRTBarrel.exitShift, Bool.false_eq_true, if_false] using hBar.bits i hlt
     · have hout : HighBankBarrel.outside bankWE5 liveWE5 (bankWE5 i) :=
-        fun r hr e => by have := bankE5_inj (by ((try unfold Wire at *); (clear * - hwp hlw hr; omega))) hi e.symm; (clear * - hwp hlw hi hlt hr this; linarith)
-      rw [Nat.testBit_lt_two_pow (hlt_sh.trans_le (Nat.pow_le_pow_right (by decide) (by ((try unfold Wire at *); (clear * - hwp hlw hi hlt; linarith))))), hBar.frame _ hout]
+        fun r hr e => by have := bankE5_inj (by ((try unfold Wire at *); omega)) hi e.symm; omega
+      rw [Nat.testBit_lt_two_pow (hlt_sh.trans_le (Nat.pow_le_pow_right (by decide) (by ((try unfold Wire at *); omega)))), hBar.frame _ hout]
       rcases bankE5_cases hi with ⟨_, _⟩ | ⟨_, _, eb⟩ | ⟨_, ⟨_, eb⟩ | ⟨_, eb⟩⟩
-      · (rename_i om_r1 _; clear * - hwp hlw hi hlt om_r1; omega)
+      · omega
       · rw [hAdj_frame _ (fun hm => by
             obtain ⟨r, hr, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hr
-            have := bankE5_inj (by ((try unfold Wire at *); (clear * - hwp hadj hr; omega))) hi e; (rename_i om_r0; clear * - hwp hadj hlw hi hlt om_r0 hr this; linarith)) (by rw [eb]; ((try unfold Wire at *); (rename_i om_r0; clear * - he0 hwp hlw hi hlt om_r0; omega))),
-          hclr_out _ (fun _ _ => by rw [eb]; ((try unfold Wire at *); (rename_i om_r2 om_r1 om_r0; clear * - ha0 hwp hlw hi hlt om_r2 om_r0; omega))),
-          href_out _ (by rw [eb]; ((try unfold Wire at *); (rename_i om_r0; clear * - hwp hlw hi hlt om_r0; omega))) (by rw [eb]; ((try unfold Wire at *); (rename_i om_r0; clear * - he0 hwp hlw hi hlt om_r0; omega))) (by rw [eb]; ((try unfold Wire at *); (rename_i om_r0; clear * - he0 hwp hlw hi hlt om_r0; omega)))]
-        exact (keptE _ (by rw [eb]; ((try unfold Wire at *); (rename_i om_r0; clear * - hs he0 ha0 hb0 hwp hlw hi hlt om_r0; omega)))).trans (padding i (by ((try unfold Wire at *); (rename_i om_r0; clear * - hwp hadj hlw hi hlt om_r0; linarith))) hi)
+            have := bankE5_inj (by ((try unfold Wire at *); omega)) hi e; omega) (by rw [eb]; ((try unfold Wire at *); omega)),
+          hclr_out _ (fun _ _ => by rw [eb]; ((try unfold Wire at *); omega)),
+          href_out _ (by rw [eb]; ((try unfold Wire at *); omega)) (by rw [eb]; ((try unfold Wire at *); omega)) (by rw [eb]; ((try unfold Wire at *); omega))]
+        exact (keptE _ (by rw [eb]; ((try unfold Wire at *); omega))).trans (padding i (by ((try unfold Wire at *); omega)) hi)
       · rw [hAdj_frame _ (fun hm => by
             obtain ⟨r, hr, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hr
-            have := bankE5_inj (by ((try unfold Wire at *); (clear * - hwp hadj hr; omega))) hi e; (rename_i om_r1 om_r0; clear * - hwp hadj hlw hi hlt om_r1 om_r0 hr this; linarith)) (by rw [eb]; ((try unfold Wire at *); (rename_i om_r1 om_r0; clear * - he0 hwp hlw hi hlt om_r1 om_r0 eb; linarith))),
-          hclr_out _ (fun _ _ => by rw [eb]; ((try unfold Wire at *); (rename_i om_r3 om_r2 om_r1 om_r0; clear * - ha0 hwp hlw hi hlt om_r3 om_r2 eb om_r0; omega))),
-          href_out _ (by rw [eb]; ((try unfold Wire at *); (rename_i om_r1 om_r0; clear * - hwp hlw hi hlt om_r1 om_r0 eb; omega))) (by rw [eb]; ((try unfold Wire at *); (rename_i om_r1 om_r0; clear * - he0 hwp hlw hi hlt om_r1 om_r0 eb; linarith))) (by rw [eb]; ((try unfold Wire at *); (rename_i om_r1 om_r0; clear * - he0 hwp hlw hi hlt om_r1 om_r0 eb; omega)))]
-        exact (keptE _ (by rw [eb]; ((try unfold Wire at *); (rename_i om_r1 om_r0; clear * - hs he0 ha0 hb0 hwp hlw hi hlt om_r1 om_r0 eb; omega)))).trans (padding i (by ((try unfold Wire at *); (rename_i om_r1 om_r0; clear * - hwp hadj hlw hi hlt om_r1 om_r0 eb; linarith))) hi)
+            have := bankE5_inj (by ((try unfold Wire at *); omega)) hi e; omega) (by rw [eb]; ((try unfold Wire at *); omega)),
+          hclr_out _ (fun _ _ => by rw [eb]; ((try unfold Wire at *); omega)),
+          href_out _ (by rw [eb]; ((try unfold Wire at *); omega)) (by rw [eb]; ((try unfold Wire at *); omega)) (by rw [eb]; ((try unfold Wire at *); omega))]
+        exact (keptE _ (by rw [eb]; ((try unfold Wire at *); omega))).trans (padding i (by ((try unfold Wire at *); omega)) hi)
       · rw [hAdj_frame _ (fun hm => by
             obtain ⟨r, hr, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hr
-            have := bankE5_inj (by ((try unfold Wire at *); (clear * - hwp hadj hr; omega))) hi e; (rename_i om_r1 om_r0; clear * - hwp hadj hlw hi hlt om_r1 om_r0 hr this; linarith)) (by rw [eb]; ((try unfold Wire at *); (rename_i om_r1 om_r0; clear * - he0 hwp hlw hi hlt om_r1 om_r0 eb; linarith))),
-          hclr_out _ (fun _ _ => by rw [eb]; ((try unfold Wire at *); (rename_i om_r3 om_r2 om_r1 om_r0; clear * - ha0 hwp hlw hi hlt om_r3 om_r2 eb om_r0; omega))),
-          href_out _ (by rw [eb]; ((try unfold Wire at *); (rename_i om_r1 om_r0; clear * - hwp hlw hi hlt om_r1 om_r0 eb; omega))) (by rw [eb]; ((try unfold Wire at *); (rename_i om_r1 om_r0; clear * - he0 hwp hlw hi hlt om_r1 om_r0 eb; linarith))) (by rw [eb]; ((try unfold Wire at *); (rename_i om_r1 om_r0; clear * - he0 hwp hlw hi hlt om_r1 om_r0 eb; linarith)))]
-        exact (keptE _ (by rw [eb]; ((try unfold Wire at *); (rename_i om_r1 om_r0; clear * - hs he0 ha0 hb0 hwp hlw hi hlt om_r1 om_r0 eb; omega)))).trans (padding i (by ((try unfold Wire at *); (rename_i om_r1 om_r0; clear * - hwp hadj hlw hi hlt om_r1 om_r0 eb; linarith))) hi)
+            have := bankE5_inj (by ((try unfold Wire at *); omega)) hi e; omega) (by rw [eb]; ((try unfold Wire at *); omega)),
+          hclr_out _ (fun _ _ => by rw [eb]; ((try unfold Wire at *); omega)),
+          href_out _ (by rw [eb]; ((try unfold Wire at *); omega)) (by rw [eb]; ((try unfold Wire at *); omega)) (by rw [eb]; ((try unfold Wire at *); omega))]
+        exact (keptE _ (by rw [eb]; ((try unfold Wire at *); omega))).trans (padding i (by ((try unfold Wire at *); omega)) hi)
   have hBar_out (q : Nat) (hq : q < 830 ∨ (858 ≤ q ∧ q < 1600) ∨ 1603 ≤ q) :
       HighBankBarrel.outside bankWE5 liveWE5 q := fun i hi e => by
-    rcases bankE5_cases (i := i) (by ((try unfold Wire at *); (clear * - hwp hlw hi; omega))) with ⟨_, ea⟩ | ⟨_, _, ea⟩ | ⟨_, ⟨_, ea⟩ | ⟨_, ea⟩⟩ <;> (rw [ea] at e; ((try unfold Wire at *); omega))
+    rcases bankE5_cases (i := i) (by ((try unfold Wire at *); omega)) with ⟨_, ea⟩ | ⟨_, _, ea⟩ | ⟨_, ⟨_, ea⟩ | ⟨_, ea⟩⟩ <;> (rw [ea] at e; ((try unfold Wire at *); omega))
   have hBar_keep (q : Nat) (hq : q < 830 ∨ (858 ≤ q ∧ q < 1600) ∨ 1604 ≤ q) : uBar.basis q = uSel.basis q :=
-    (hBar.frame q (hBar_out q (by ((try unfold Wire at *); (clear * - hq; omega))))).trans (hAdj_frame q (hnotYs q (by ((try unfold Wire at *); (clear * - hq; omega)))) (by ((try unfold Wire at *); (clear * - he0 hq; omega))))
+    (hBar.frame q (hBar_out q (by ((try unfold Wire at *); omega)))).trans (hAdj_frame q (hnotYs q (by ((try unfold Wire at *); omega))) (by ((try unfold Wire at *); omega)))
   -- Step 5: `fix8E5`
   let n4 := n3.drop (measurementCount (barrelE5 false))
   have hsg8 := run_sign8E5 (e0E5 + 3) (e0E5 + 6) 1591 1592 scrAE5 n4 uBar
-    (by ((try unfold Wire at *); (clear * - he0 hsA; omega))) (by ((try unfold Wire at *); (clear * - he0 hsA; omega))) (by ((try unfold Wire at *); (clear * - hsA; omega))) (by ((try unfold Wire at *); (clear * - hsA; omega))) (by ((try unfold Wire at *); (clear * -; omega)))
+    (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))
   rw [← fix8E5_fwd] at hsg8
   generalize hu8_def : run (GateMirror.forward fix8E5) n4 uBar = u8 at hsg8
   have huBar3 : uBar.basis (e0E5 + 3) = (uSel.basis (e0E5 + 3) ^^ uSel.basis (e0E5 + 6)) := by
-    rw [hBar.frame _ (hBar_out _ (Or.inr (Or.inr (by ((try unfold Wire at *); (clear * - he0; omega)))))), hAdj.2.1 _ (hnotYs _ (Or.inr (Or.inr (by ((try unfold Wire at *); (clear * - he0; omega))))))]
+    rw [hBar.frame _ (hBar_out _ (Or.inr (Or.inr (by ((try unfold Wire at *); omega))))), hAdj.2.1 _ (hnotYs _ (Or.inr (Or.inr (by ((try unfold Wire at *); omega)))))]
     simp [uPre, writeBit]
   have huBar13 : uBar.basis scrAE5 = false := by
-    rw [hBar_keep scrAE5 (by ((try unfold Wire at *); (clear * - hsA; omega))), hclr_out _ (fun _ _ => by ((try unfold Wire at *); (rename_i om_r0; clear * - ha0 hsA om_r0; omega))),
-      href_out scrAE5 (by ((try unfold Wire at *); (clear * - hsA; omega))) (by ((try unfold Wire at *); (clear * - he0 hsA; omega))) (by ((try unfold Wire at *); (clear * - he0 hsA; omega))), keptE scrAE5 (by ((try unfold Wire at *); (clear * - hs he0 ha0 hb0 hsA; omega))), c1613]
+    rw [hBar_keep scrAE5 (by ((try unfold Wire at *); omega)), hclr_out _ (fun _ _ => by ((try unfold Wire at *); omega)),
+      href_out scrAE5 (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)), keptE scrAE5 (by ((try unfold Wire at *); omega)), c1613]
   have hu8_13 : u8.basis scrAE5 = (((uSel.basis (e0E5 + 3) ^^ uSel.basis (e0E5 + 6)) ^^ uSel.basis 1591) ^^
       uSel.basis 1592) := by
     have h := hsg8.2.1
-    rw [huBar13, huBar3, hBar_keep 1591 (by ((try unfold Wire at *); (clear * -; omega))), hBar_keep 1592 (by ((try unfold Wire at *); (clear * -; omega))), Bool.false_xor] at h
+    rw [huBar13, huBar3, hBar_keep 1591 (by ((try unfold Wire at *); omega)), hBar_keep 1592 (by ((try unfold Wire at *); omega)), Bool.false_xor] at h
     exact h
   have hu8_3 : u8.basis (e0E5 + 3) = uSel.basis (e0E5 + 3) := by
-    have h := hsg8.2.2.1; rw [huBar3, hBar_keep _ (by ((try unfold Wire at *); (clear * - he0; omega)))] at h
+    have h := hsg8.2.2.1; rw [huBar3, hBar_keep _ (by ((try unfold Wire at *); omega))] at h
     rw [h]; cases uSel.basis (e0E5 + 3) <;> cases uSel.basis (e0E5 + 6) <;> rfl
   have hu8_keep (q : Nat) (h13 : q ≠ (scrAE5 : Nat)) (h3 : q ≠ e0E5 + 3) : u8.basis q = uBar.basis q :=
     hsg8.2.2.2 q h13 h3
@@ -15269,26 +15329,26 @@ theorem coreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
     change TrueMiddleE5.d z ≤ 2
     cases hc : cross17 (TrueMiddleE5.d z) <;> cases hn : TrueMiddleE5.neg z <;>
       rw [hc, hn] at hlaw <;> simp only [Bool.toNat_true, Bool.toNat_false, Bool.true_and, Bool.false_and,
-        Bool.not_true, Bool.not_false] at hlaw <;> (clear * - hlaw; omega)
+        Bool.not_true, Bool.not_false] at hlaw <;> omega
   have hX_dead : enabled10 k = true → 5 ≤ key10 k → (TrueMiddleE5.X z / 2 ^ key10 k) / 2 % 2 = 0 := by
     intro hen' hk5; have hf : far hE5 10 z := of_decide_eq_true (hmp.1.symm.trans hen')
     have hr : right10 k = true := by
-      unfold right10; unfold key10 at hk5; exact decide_eq_true (by ((try unfold Wire at *); (clear * - hk5; omega)))
+      unfold right10; unfold key10 at hk5; exact decide_eq_true (by ((try unfold Wire at *); omega))
     have h91_1 : uSel.basis 1591 = true := by
       rw [hu91]; unfold symE5; rw [(selector10_certs k).2.2.2.1, kept5_signExpr _ k hk5 hr]; rfl
     have hv := h1613_val; rw [if_pos hen', hu8_13, hu92, hu3, decide_eq_true hf, h91_1] at hv
     have hfl : (((true ^^ uSel.basis (e0E5 + 6)) ^^ true) ^^ (uSel.basis (e0E5 + 6) && true)) = false := by
       cases uSel.basis (e0E5 + 6) <;> rfl
     rw [hfl] at hv; have hne1 : (TrueMiddleE5.X z / 2 ^ key10 k) / 2 % 2 ≠ 1 := fun eq1 => by rw [eq1] at hv; simp at hv
-    (clear * - hne1; omega)
+    omega
   have hu8_tags : ∀ (r : Nat), r < 16 → u8.basis (tagsE5.getD r 0) = (enabled10 k && decide (r = key10 k)) :=
     fun r hr => by
       have tr := tagsE5_rng r hr
-      rw [hu8_keep _ (by ((try unfold Wire at *); (clear * - hsA tr; omega))) (by ((try unfold Wire at *); (clear * - he0 tr; omega))), hBar_keep _ (by ((try unfold Wire at *); (clear * - tr; omega))), hclr_out _ (fun i _ => by ((try unfold Wire at *); (rename_i om_r0; clear * - ha0 tr om_r0; omega))),
+      rw [hu8_keep _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)), hBar_keep _ (by ((try unfold Wire at *); omega)), hclr_out _ (fun i _ => by ((try unfold Wire at *); omega)),
         href_tag r hr]
   have hu8_a : ∀ (i : Nat), i < 12 → u8.basis (a0E5 - 1 + i) =
       if enabled10 k && decide (i = key10 k) then false else (TrueMiddleE5.X z).testBit i := fun i hi => by
-    rw [hu8_keep _ (by ((try unfold Wire at *); (clear * - ha0 hsA hi; omega))) (by ((try unfold Wire at *); (clear * - he0 ha0 hi; omega))), hBar_keep _ (by ((try unfold Wire at *); (clear * - ha0 hi; omega))), hclr_a i hi]
+    rw [hu8_keep _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)), hBar_keep _ (by ((try unfold Wire at *); omega)), hclr_a i hi]
   -- Step 5b: `glueG3E5`
   let n4g := n4.drop (measurementCount (GateMirror.forward fix8E5))
   have hG3 := glueG3E5_run u8 n4g
@@ -15296,24 +15356,24 @@ theorem coreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
   have huG3_keep (q : Nat) (hq : q ≠ b0E5 - 1) : uG3.basis q = u8.basis q := hG3.2.2 q hq
   have huG3_tags (r : Nat) (hr : r < 16) : uG3.basis (tagsE5.getD r 0) = (enabled10 k && decide (r = key10 k)) := by
     have tr := tagsE5_rng r hr
-    exact (huG3_keep _ (by ((try unfold Wire at *); (clear * - hb0 tr; omega)))).trans (hu8_tags r hr)
+    exact (huG3_keep _ (by ((try unfold Wire at *); omega))).trans (hu8_tags r hr)
   have huG3_a (i : Nat) (hi : i < 12) : uG3.basis (a0E5 - 1 + i) =
       if enabled10 k && decide (i = key10 k) then false else (TrueMiddleE5.X z).testBit i :=
-    (huG3_keep _ (by ((try unfold Wire at *); (clear * - ha0 hb0 hi; omega)))).trans (hu8_a i hi)
+    (huG3_keep _ (by ((try unfold Wire at *); omega))).trans (hu8_a i hi)
   have huG3_1613 : uG3.basis scrAE5 =
       if enabled10 k then (((TrueMiddleE5.X z) / 2 ^ key10 k) / 2 % 2 == 1) else false :=
-    (huG3_keep scrAE5 (by ((try unfold Wire at *); (clear * - hb0 hsA; omega)))).trans h1613_val
+    (huG3_keep scrAE5 (by ((try unfold Wire at *); omega))).trans h1613_val
   have huG3_bm1 : uG3.basis (b0E5 - 1) =
       (((step^[10] z).u - (PortalValues.negative sg (step^[10] z).u).toNat) / 2 ^ hE5).testBit 0 := by
     have hbm_u8 : u8.basis (b0E5 - 1) =
         (((step^[10] (TrueMiddleE5.r z)).u - (PortalValues.negative sg (step^[10] (TrueMiddleE5.r z)).u).toNat) /
           2 ^ hE5).testBit 0 := by
-      rw [hu8_keep _ (by ((try unfold Wire at *); (clear * - hb0 hsA; omega))) (by ((try unfold Wire at *); (clear * - he0 hb0; omega))), hBar_keep _ (by ((try unfold Wire at *); (clear * - hb0; omega))), hclr_out _ (fun i _ => by ((try unfold Wire at *); (rename_i om_r0; clear * - ha0 hb0 om_r0; omega))),
-        href_out _ (by ((try unfold Wire at *); (clear * - hb0; omega))) (by ((try unfold Wire at *); (clear * - he0 hb0; omega))) (by ((try unfold Wire at *); (clear * - he0 hb0; omega)))]
+      rw [hu8_keep _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)), hBar_keep _ (by ((try unfold Wire at *); omega)), hclr_out _ (fun i _ => by ((try unfold Wire at *); omega)),
+        href_out _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))]
       exact hen ▸ entryE5_bm1 s m z G sg ready fresh
     have hbk0_u8 : u8.basis (bankWE5 0) = (2 ^ (slot.val - 1) * H).testBit 0 := by
       have h0 : bankWE5 0 = 1600 := rfl
-      rw [hu8_keep _ (by rw [h0]; ((try unfold Wire at *); (clear * - hsA; omega))) (by rw [h0]; ((try unfold Wire at *); (clear * - he0; omega))), hBar_bits 0 (by ((try unfold Wire at *); (clear * - hwp; omega)))]
+      rw [hu8_keep _ (by rw [h0]; ((try unfold Wire at *); omega)) (by rw [h0]; ((try unfold Wire at *); omega)), hBar_bits 0 (by ((try unfold Wire at *); omega))]
     have htag0_u8 : u8.basis (tagsE5.getD 0 0) = decide (far hE5 10 z ∧ farKey10 hE5 z = 0) := by
       rw [hu8_tags 0 (by decide), hmp.1]
       by_cases hf : far hE5 10 z
@@ -15322,9 +15382,9 @@ theorem coreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
         by_cases hu : 2 ^ hE5 ≤ z.u <;> simp [hu, eq_comm]
       · simp [hf]
     have he6_u8 : u8.basis (e0E5 + 6) = uSel.basis (e0E5 + 6) :=
-      (hu8_keep _ (by ((try unfold Wire at *); (clear * - he0 hsA; omega))) (by ((try unfold Wire at *); (clear * -; omega)))).trans (hBar_keep _ (by ((try unfold Wire at *); (clear * - he0; omega))))
+      (hu8_keep _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))).trans (hBar_keep _ (by ((try unfold Wire at *); omega)))
     have htr := (truth10 hE5 z small.1 sg).1
-    have hmath := g3_math10 hE5 adjWE5 z sg small.1 (by ((try unfold Wire at *); (clear * - hadj; omega)))
+    have hmath := g3_math10 hE5 adjWE5 z sg small.1 (by ((try unfold Wire at *); omega))
       (HighBankSum.cross17 (TrueMiddleE5.d z)) (TrueMiddleE5.neg z)
     rw [hG3.2.1, hbm_u8, htag0_u8, hbk0_u8, he6_u8, hu6]
     rw [htr]
@@ -15337,14 +15397,14 @@ theorem coreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
     · rw [decide_eq_false hfk, Bool.false_and]
       simpa [decide_eq_false hfk, TrueMiddleE5.r] using hmath
   let n5 := n4g.drop (measurementCount (GateMirror.forward glueG3E5))
-  have hKept := keptE5_run uG3 n5 (TrueMiddleE5.X z) k huG3_1613 (fun r hr => huG3_tags r (by ((try unfold Wire at *); (clear * - hr; omega)))) huG3_a
+  have hKept := keptE5_run uG3 n5 (TrueMiddleE5.X z) k huG3_1613 (fun r hr => huG3_tags r (by ((try unfold Wire at *); omega))) huG3_a
     hX_bound hX_dead
   generalize huKept_def : run (GateMirror.forward keptE5) n5 uG3 = uKept at hKept
   let n6 := n5.drop (measurementCount (GateMirror.forward keptE5))
   have hKept_1614 : uKept.basis scrBE5 = false := by
-    rw [hKept.2.2 scrBE5 (fun r hr => by ((try unfold Wire at *); (clear * - ha0 hsB hr; omega))), huG3_keep scrBE5 (by ((try unfold Wire at *); (clear * - hb0 hsB; omega))), hu8_keep scrBE5 (by ((try unfold Wire at *); (clear * - hsA hsB; omega))) (by ((try unfold Wire at *); (clear * - he0 hsB; omega))),
-      hBar_keep scrBE5 (by ((try unfold Wire at *); (clear * - hsB; omega))), hclr_out scrBE5 (fun _ _ => by ((try unfold Wire at *); (rename_i om_r0; clear * - ha0 hsB om_r0; omega))),
-      href_out scrBE5 (by ((try unfold Wire at *); (clear * - hsB; omega))) (by ((try unfold Wire at *); (clear * - he0 hsB; omega))) (by ((try unfold Wire at *); (clear * - he0 hsB; omega))), keptE scrBE5 (by ((try unfold Wire at *); (clear * - hs he0 ha0 hb0 hsB; omega))), c1614]
+    rw [hKept.2.2 scrBE5 (fun r hr => by ((try unfold Wire at *); omega)), huG3_keep scrBE5 (by ((try unfold Wire at *); omega)), hu8_keep scrBE5 (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)),
+      hBar_keep scrBE5 (by ((try unfold Wire at *); omega)), hclr_out scrBE5 (fun _ _ => by ((try unfold Wire at *); omega)),
+      href_out scrBE5 (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)), keptE scrBE5 (by ((try unfold Wire at *); omega)), c1614]
   let tKey := if enabled10 k then key10 k else 12
   have hColsRead : columnsRead columnsE5 uKept.basis (TrueMiddleE5.X z) H tKey 0 := by
     intro i hi; have hi12 : i < 12 := by simpa [columnsE5] using hi
@@ -15353,11 +15413,11 @@ theorem coreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
     · rw [hKept.2.1 i hi12]; cases hen' : enabled10 k
       · simp only [tKey, hen', Bool.false_eq_true, if_false, Nat.testBit_mod_two_pow, decide_eq_true hi12, Bool.true_and]
       · simp only [tKey, hen', if_true]
-    · have hbi := bankE5_cases (i := i) (by ((try unfold Wire at *); (clear * - hwp hi12; omega)))
+    · have hbi := bankE5_cases (i := i) (by ((try unfold Wire at *); omega))
       rw [hKept.2.2 _ (fun r _ => by rcases hbi with ⟨_, e⟩ | ⟨_, _, e⟩ | ⟨_, ⟨_, e⟩ | ⟨_, e⟩⟩ <;> (rw [e]; ((try unfold Wire at *); omega))),
         huG3_keep _ (by rcases hbi with ⟨_, e⟩ | ⟨_, _, e⟩ | ⟨_, ⟨_, e⟩ | ⟨_, e⟩⟩ <;> (rw [e]; ((try unfold Wire at *); omega))),
         hu8_keep _ ((hmgeo.2.2.2 ⟨i, hi12⟩).1.symm) (by rcases hbi with ⟨_, e⟩ | ⟨_, _, e⟩ | ⟨_, ⟨_, e⟩ | ⟨_, e⟩⟩ <;> (rw [e]; ((try unfold Wire at *); omega))),
-        hBar_bits i (by ((try unfold Wire at *); (clear * - hwp hi12; omega)))]
+        hBar_bits i (by ((try unfold Wire at *); omega))]
       by_cases hf : far hE5 10 z
       · have htK : tKey = (TrueMiddleE5.key z).val := by
           dsimp only [tKey]; rw [hmp.1, decide_eq_true hf, if_pos rfl, hkeyk hf]
@@ -15367,17 +15427,17 @@ theorem coreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
     (TrueMiddleE5.X z) H tKey hmgeo.2.1 hmgeo.2.2.1
     (fun r hr w hw => by
       obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hr; rw [List.mem_range] at hi; dsimp only at hw; split at hw
-      · cases hw; have tr := tagsE5_rng i (by ((try unfold Wire at *); (rename_i om_r0; clear * - hi om_r0; omega)))
-        exact hKept.2.2 (tagsE5.getD i 0) (fun t ht => by ((try unfold Wire at *); (clear * - ha0 tr ht; omega)))
+      · cases hw; have tr := tagsE5_rng i (by ((try unfold Wire at *); omega))
+        exact hKept.2.2 (tagsE5.getD i 0) (fun t ht => by ((try unfold Wire at *); omega))
       · cases hw)
-    hKept_1614 (scheduleE5_ok uG3.basis k (fun i hi => huG3_tags i (by ((try unfold Wire at *); (clear * - hi; omega))))) hColsRead
+    hKept_1614 (scheduleE5_ok uG3.basis k (fun i hi => huG3_tags i (by ((try unfold Wire at *); omega)))) hColsRead
   have huJoin_eq : run (GateMirror.forward (keptE5 ++ wordGM scrBE5 columnsE5)) n5 uG3 =
       run (wordM scrBE5 columnsE5) n6 uKept := by
     rw [forward_app, run_append, run_take, forward_wordGM, huKept_def]
   generalize huJoin_def : run (GateMirror.forward (keptE5 ++ wordGM scrBE5 columnsE5)) n5 uG3 = uJoin at huJoin_eq
   rw [← huJoin_eq] at hWord
   have hJoin_out (q : Nat) (hq : ∀ r ∈ columnsE5, q ≠ r.shadow ∧ q ≠ r.tube) : uJoin.basis q = uG3.basis q :=
-    (hWord.2.2 q hq).trans (hKept.2.2 q (fun i hi => (hq _ (List.mem_map.mpr ⟨i + 1, List.mem_range.mpr (by ((try unfold Wire at *); (clear * - hi; omega))), rfl⟩)).1))
+    (hWord.2.2 q hq).trans (hKept.2.2 q (fun i hi => (hq _ (List.mem_map.mpr ⟨i + 1, List.mem_range.mpr (by ((try unfold Wire at *); omega)), rfl⟩)).1))
   have hXlt : TrueMiddleE5.X z < 2 ^ 11 := inputTight10 hE5 z small.1
   have hJoin_live : ∀ i < wpE5 + 10, uJoin.basis (liveE5 i) = (TrueMiddleE5.F z).testBit i := by
     intro i hi
@@ -15396,14 +15456,14 @@ theorem coreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
       rw [← hH_exact.1 hf] at hlaw
       by_cases hi12 : i < 12
       · rw [liveE5_row ⟨i, hi12⟩, (hWord.2.1 i (by simp [columnsE5]; exact hi12)).1, htK, hlaw]
-      · rw [liveE5, if_neg (by ((try unfold Wire at *); (clear * - hwp hlo hi hi12; omega))), hJoin_out _ (fun r hr => hcol_far r hr (by ((try unfold Wire at *); (clear * - hwp hi hi12; omega)))),
+      · rw [liveE5, if_neg (by ((try unfold Wire at *); omega)), hJoin_out _ (fun r hr => hcol_far r hr (by ((try unfold Wire at *); omega))),
           huG3_keep _ (by rcases hbi with ⟨_, e⟩ | ⟨_, _, e⟩ | ⟨_, ⟨_, e⟩ | ⟨_, e⟩⟩ <;> (rw [e]; ((try unfold Wire at *); omega))),
           hu8_keep _ (by rcases hbi with ⟨_, e⟩ | ⟨_, _, e⟩ | ⟨_, ⟨_, e⟩ | ⟨_, e⟩⟩ <;> (rw [e]; ((try unfold Wire at *); omega)))
             (by rcases hbi with ⟨_, e⟩ | ⟨_, _, e⟩ | ⟨_, ⟨_, e⟩ | ⟨_, e⟩⟩ <;> (rw [e]; ((try unfold Wire at *); omega))),
           hBar_bits i hi]; simp only [slot, if_pos hf, Nat.add_sub_cancel]; rw [hlaw]
         have zm := HighBankJoin.merged_bits (TrueMiddleE5.X z) H (TrueMiddleE5.key z).val i
         have ha : (TrueMiddleE5.X z % 2 ^ (TrueMiddleE5.key z).val).testBit i = false := by
-          simp [zm.1, show (TrueMiddleE5.key z).val ≤ i by have := (TrueMiddleE5.key z).isLt; (clear * - hwp hi htK hi12; omega)]
+          simp [zm.1, show (TrueMiddleE5.key z).val ≤ i by have := (TrueMiddleE5.key z).isLt; omega]
         simpa [ha] using zm.2
     · have htK : tKey = 12 := by dsimp only [tKey]; rw [hmp.1, decide_eq_false hf]; rfl
       have hXF : TrueMiddleE5.X z = TrueMiddleE5.F z := by
@@ -15411,79 +15471,79 @@ theorem coreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
       by_cases hi12 : i < 12
       · rw [liveE5_row ⟨i, hi12⟩, (hWord.2.1 i (by simp [columnsE5]; exact hi12)).1,
           htK, hH_exact.2 hf, Nat.mul_zero, Nat.zero_add, Nat.mod_eq_of_lt (lt_trans hXlt (by decide)), hXF]
-      · rw [liveE5, if_neg (by ((try unfold Wire at *); (clear * - hwp hlo hi hi12; omega))), hJoin_out _ (fun r hr => hcol_far r hr (by ((try unfold Wire at *); (clear * - hwp hi hi12; omega)))),
+      · rw [liveE5, if_neg (by ((try unfold Wire at *); omega)), hJoin_out _ (fun r hr => hcol_far r hr (by ((try unfold Wire at *); omega))),
           huG3_keep _ (by rcases hbi with ⟨_, e⟩ | ⟨_, _, e⟩ | ⟨_, ⟨_, e⟩ | ⟨_, e⟩⟩ <;> (rw [e]; ((try unfold Wire at *); omega))),
           hu8_keep _ (by rcases hbi with ⟨_, e⟩ | ⟨_, _, e⟩ | ⟨_, ⟨_, e⟩ | ⟨_, e⟩⟩ <;> (rw [e]; ((try unfold Wire at *); omega)))
             (by rcases hbi with ⟨_, e⟩ | ⟨_, _, e⟩ | ⟨_, ⟨_, e⟩ | ⟨_, e⟩⟩ <;> (rw [e]; ((try unfold Wire at *); omega))),
           hBar_bits i hi, hH_exact.2 hf, Nat.mul_zero, Nat.zero_testBit,
-          Nat.testBit_lt_two_pow ((hXF ▸ hXlt).trans_le (Nat.pow_le_pow_right (by decide) (by ((try unfold Wire at *); (clear * - hwp hi hi12; omega)))))]
+          Nat.testBit_lt_two_pow ((hXF ▸ hXlt).trans_le (Nat.pow_le_pow_right (by decide) (by ((try unfold Wire at *); omega))))]
   -- Step 7: `fix10E5`
   let n7 := n5.drop (measurementCount (GateMirror.forward (keptE5 ++ wordGM scrBE5 columnsE5)))
   have hsg10 := run_sign10E5 (e0E5 + 3) (e0E5 + 6) 1591 1592 scrAE5 n7 uJoin
-    (by ((try unfold Wire at *); (clear * - he0 hsA; omega))) (by ((try unfold Wire at *); (clear * - he0 hsA; omega))) (by ((try unfold Wire at *); (clear * - hsA; omega))) (by ((try unfold Wire at *); (clear * - hsA; omega)))
+    (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))
   rw [← fix10E5_fwd] at hsg10
   generalize hu10_def : run (GateMirror.forward fix10E5) n7 uJoin = u10 at hsg10
   have haway_col (q : Nat) (hq : (1556 ≤ q ∧ q ≤ 1592) ∨ q = (scrAE5 : Nat) ∨ e0E5 + 3 ≤ q ∨ q < 497) :
       ∀ r ∈ columnsE5, q ≠ r.shadow ∧ q ≠ r.tube := fun r hr => by
     obtain ⟨t, ht, rfl⟩ := List.mem_map.mp hr; rw [List.mem_range] at ht
-    rcases bankE5_cases (i := t) (by ((try unfold Wire at *); (clear * - hwp ht; omega))) with ⟨_, e⟩ | ⟨_, _, e⟩ | ⟨_, ⟨_, e⟩ | ⟨_, e⟩⟩ <;> (dsimp only; rw [e]; ((try unfold Wire at *); omega))
+    rcases bankE5_cases (i := t) (by ((try unfold Wire at *); omega)) with ⟨_, e⟩ | ⟨_, _, e⟩ | ⟨_, ⟨_, e⟩ | ⟨_, e⟩⟩ <;> (dsimp only; rw [e]; ((try unfold Wire at *); omega))
   have hu10_eq : u10 = ⟨uJoin.phase, writeBit uJoin.basis scrAE5 false⟩ := by
     apply congrArg₂ State.mk hsg10.1; funext q
     by_cases eq : q = scrAE5
     · subst eq
       rw [hsg10.2.1, hJoin_out scrAE5 (haway_col scrAE5 (Or.inr (Or.inl rfl))),
-        hJoin_out _ (haway_col _ (Or.inr (Or.inr (Or.inl (by ((try unfold Wire at *); (clear * -; omega))))))),
-        hJoin_out _ (haway_col _ (Or.inr (Or.inr (Or.inl (by ((try unfold Wire at *); (clear * -; omega))))))),
-        hJoin_out 1591 (haway_col 1591 (Or.inl (by ((try unfold Wire at *); (clear * -; omega))))), hJoin_out 1592 (haway_col 1592 (Or.inl (by ((try unfold Wire at *); (clear * -; omega))))),
-        huG3_keep scrAE5 (by ((try unfold Wire at *); (clear * - hb0 hsA; omega))), huG3_keep _ (by ((try unfold Wire at *); (clear * - he0 hb0; omega))),
-        huG3_keep _ (by ((try unfold Wire at *); (clear * - he0 hb0; omega))), huG3_keep 1591 (by ((try unfold Wire at *); (clear * - hb0; omega))), huG3_keep 1592 (by ((try unfold Wire at *); (clear * - hb0; omega))),
-        hu8_13, hu8_3, hu8_keep _ (by ((try unfold Wire at *); (clear * - he0 hsA; omega))) (by ((try unfold Wire at *); (clear * -; omega))), hu8_keep 1591 (by ((try unfold Wire at *); (clear * - hsA; omega))) (by ((try unfold Wire at *); (clear * - he0; omega))),
-        hu8_keep 1592 (by ((try unfold Wire at *); (clear * - hsA; omega))) (by ((try unfold Wire at *); (clear * - he0; omega))),
-        hBar_keep _ (by ((try unfold Wire at *); (clear * - he0; omega))), hBar_keep 1591 (by ((try unfold Wire at *); (clear * -; omega))), hBar_keep 1592 (by ((try unfold Wire at *); (clear * -; omega))), writeBit, Function.update_self]
+        hJoin_out _ (haway_col _ (Or.inr (Or.inr (Or.inl (by ((try unfold Wire at *); omega)))))),
+        hJoin_out _ (haway_col _ (Or.inr (Or.inr (Or.inl (by ((try unfold Wire at *); omega)))))),
+        hJoin_out 1591 (haway_col 1591 (Or.inl (by ((try unfold Wire at *); omega)))), hJoin_out 1592 (haway_col 1592 (Or.inl (by ((try unfold Wire at *); omega)))),
+        huG3_keep scrAE5 (by ((try unfold Wire at *); omega)), huG3_keep _ (by ((try unfold Wire at *); omega)),
+        huG3_keep _ (by ((try unfold Wire at *); omega)), huG3_keep 1591 (by ((try unfold Wire at *); omega)), huG3_keep 1592 (by ((try unfold Wire at *); omega)),
+        hu8_13, hu8_3, hu8_keep _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)), hu8_keep 1591 (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)),
+        hu8_keep 1592 (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)),
+        hBar_keep _ (by ((try unfold Wire at *); omega)), hBar_keep 1591 (by ((try unfold Wire at *); omega)), hBar_keep 1592 (by ((try unfold Wire at *); omega)), writeBit, Function.update_self]
       cases uSel.basis (e0E5 + 3) <;> cases uSel.basis (e0E5 + 6) <;>
         cases uSel.basis 1591 <;> cases uSel.basis 1592 <;> rfl
     · rw [hsg10.2.2 q eq]; simp [writeBit, eq]
   -- common frame back to `uSel` for wires away from bank/columns/scratch
   have hu10_sel (w : Nat) (hw : (1556 ≤ w ∧ w ≤ 1592) ∨ (e0E5 + 4 ≤ w ∧ w ≠ scrAE5) ∨ w < 497) :
       u10.basis w = uSel.basis w := by
-    rw [hu10_eq]; simp only [writeBit, Function.update_of_ne (show (w : Nat) ≠ (scrAE5 : Nat) by ((try unfold Wire at *); (clear * - hsA hw; omega)))]
-    rw [hJoin_out w (haway_col w (by ((try unfold Wire at *); (clear * - he0 hsA hw; omega)))), huG3_keep w (by ((try unfold Wire at *); (clear * - he0 hb0 hw; omega))), hu8_keep w (by ((try unfold Wire at *); (clear * - hsA hw; omega))) (by ((try unfold Wire at *); (clear * - he0 hw; omega))),
-      hBar_keep w (by ((try unfold Wire at *); (clear * - he0 hw; omega)))]
+    rw [hu10_eq]; simp only [writeBit, Function.update_of_ne (show (w : Nat) ≠ (scrAE5 : Nat) by ((try unfold Wire at *); omega))]
+    rw [hJoin_out w (haway_col w (by ((try unfold Wire at *); omega))), huG3_keep w (by ((try unfold Wire at *); omega)), hu8_keep w (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)),
+      hBar_keep w (by ((try unfold Wire at *); omega))]
   -- Step 8: retire
   let n8 := n7.drop (measurementCount (GateMirror.forward fix10E5))
   have h3_u10 : u10.basis (e0E5 + 3) = decide (far hE5 10 z) := by
-    rw [hu10_eq]; simp only [writeBit, Function.update_of_ne (show (e0E5 + 3 : Nat) ≠ (scrAE5 : Nat) by ((try unfold Wire at *); (clear * - he0 hsA; omega)))]
-    rw [hJoin_out _ (haway_col _ (Or.inr (Or.inr (Or.inl (by ((try unfold Wire at *); (clear * -; omega))))))), huG3_keep _ (by ((try unfold Wire at *); (clear * - he0 hb0; omega))), hu8_3, hu3]
+    rw [hu10_eq]; simp only [writeBit, Function.update_of_ne (show (e0E5 + 3 : Nat) ≠ (scrAE5 : Nat) by ((try unfold Wire at *); omega))]
+    rw [hJoin_out _ (haway_col _ (Or.inr (Or.inr (Or.inl (by ((try unfold Wire at *); omega)))))), huG3_keep _ (by ((try unfold Wire at *); omega)), hu8_3, hu3]
   have h4_u10 : u10.basis (e0E5 + 4) = (decide (far hE5 10 z) && decide (2 ^ hE5 ≤ z.u)) := by
-    rw [hu10_sel _ (Or.inr (Or.inl ⟨by ((try unfold Wire at *); (clear * -; omega)), by ((try unfold Wire at *); (clear * - he0 hsA; omega))⟩)), hclr_out _ (fun _ _ => by ((try unfold Wire at *); (rename_i om_r0; clear * - he0 ha0 om_r0; omega))),
-      href_out _ (by ((try unfold Wire at *); (clear * - he0; omega))) (by ((try unfold Wire at *); (clear * -; omega))) (by ((try unfold Wire at *); (clear * -; omega))), keptE _ (by ((try unfold Wire at *); (clear * - hs he0 ha0 hb0; omega))), sideBit]
+    rw [hu10_sel _ (Or.inr (Or.inl ⟨by ((try unfold Wire at *); omega), by ((try unfold Wire at *); omega)⟩)), hclr_out _ (fun _ _ => by ((try unfold Wire at *); omega)),
+      href_out _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)), keptE _ (by ((try unfold Wire at *); omega)), sideBit]
   have hhist_u10 : ∀ i < 10, u10.basis (sE5 + 16 + i) = en.basis (sE5 + 16 + i) := fun i hi => by
-    rw [hu10_sel _ (Or.inr (Or.inr (by ((try unfold Wire at *); (clear * - hs hi; omega))))), hclr_out _ (fun _ _ => by ((try unfold Wire at *); (rename_i om_r0; clear * - hs ha0 hi om_r0; omega))),
-      href_out _ (by ((try unfold Wire at *); (clear * - hs hi; omega))) (by ((try unfold Wire at *); (clear * - hs he0 hi; omega))) (by ((try unfold Wire at *); (clear * - hs he0 hi; omega)))]
+    rw [hu10_sel _ (Or.inr (Or.inr (by ((try unfold Wire at *); omega)))), hclr_out _ (fun _ _ => by ((try unfold Wire at *); omega)),
+      href_out _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))]
   have h59_591 : ∀ q : Wire, 1559 ≤ q → q ≤ 1591 → u10.basis q = symE5 k en.basis q := fun q h1 h2 => by
-    rw [hu10_sel _ (Or.inl ⟨by ((try unfold Wire at *); (clear * - h1 h2; omega)), by ((try unfold Wire at *); (clear * - h1 h2; omega))⟩), hclr_out _ (fun _ _ => by ((try unfold Wire at *); (rename_i om_r0; clear * - ha0 h1 h2 om_r0; omega))), href_sym _ ⟨by ((try unfold Wire at *); omega), by ((try unfold Wire at *); (clear * - h1 h2; omega))⟩]
+    rw [hu10_sel _ (Or.inl ⟨by ((try unfold Wire at *); omega), by ((try unfold Wire at *); omega)⟩), hclr_out _ (fun _ _ => by ((try unfold Wire at *); omega)), href_sym _ ⟨by ((try unfold Wire at *); omega), by ((try unfold Wire at *); omega)⟩]
   have h1592_u10 : u10.basis 1592 = (u10.basis (e0E5 + 6) && u10.basis 1591) := by
-    rw [hu10_sel 1592 (Or.inl (by ((try unfold Wire at *); (clear * -; omega)))), hu10_sel _ (Or.inr (Or.inl ⟨by ((try unfold Wire at *); (clear * -; omega)), by ((try unfold Wire at *); (clear * - he0 hsA; omega))⟩)),
-      hu10_sel 1591 (Or.inl (by ((try unfold Wire at *); (clear * -; omega)))), hu92]
+    rw [hu10_sel 1592 (Or.inl (by ((try unfold Wire at *); omega))), hu10_sel _ (Or.inr (Or.inl ⟨by ((try unfold Wire at *); omega), by ((try unfold Wire at *); omega)⟩)),
+      hu10_sel 1591 (Or.inl (by ((try unfold Wire at *); omega))), hu92]
   have hsw_u10 : right10 k = true → ∀ i < 10, i ≤ key10 k → u10.basis (swapsE5 i) = decide (i = key10 k) :=
     fun hr i hi hle => by
       have sw := swapsE5_at i hi
       rw [hu10_eq]; simp only [writeBit, Function.update_of_ne sw.1]
       rw [hJoin_out _ (fun r hr' => by
           obtain ⟨t, ht, rfl⟩ := List.mem_map.mp hr'; rw [List.mem_range] at ht
-          exact ⟨sw.2.2.2.2.2.2.2.2.1 ⟨t, ht⟩, sw.2.2.2.2.2.2.2.2.2.2.1 ⟨t, by ((try unfold Wire at *); (clear * - hwp ht; omega))⟩⟩),
+          exact ⟨sw.2.2.2.2.2.2.2.2.1 ⟨t, ht⟩, sw.2.2.2.2.2.2.2.2.2.2.1 ⟨t, by ((try unfold Wire at *); omega)⟩⟩),
         huG3_keep _ sw.2.2.2.2.2.2.2.2.2.2.2.2.2.1,
         hu8_keep _ sw.1 sw.2.2.1,
-        hBar.frame _ (fun t ht e => sw.2.2.2.2.2.2.2.2.2.2.1 ⟨t, by ((try unfold Wire at *); (clear * - hwp hlw ht; omega))⟩ e),
+        hBar.frame _ (fun t ht e => sw.2.2.2.2.2.2.2.2.2.2.1 ⟨t, by ((try unfold Wire at *); omega)⟩ e),
         hAdj_frame _ (fun hm => by
           obtain ⟨t, ht, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at ht
-          exact sw.2.2.2.2.2.2.2.2.2.2.1 ⟨t, by ((try unfold Wire at *); (clear * - hwp hadj ht; omega))⟩ e.symm) sw.2.2.1,
-        hclr_out _ (fun t ht => sw.2.2.2.2.2.2.2.2.1 ⟨t, by ((try unfold Wire at *); (clear * - ht; omega))⟩),
-        href_out _ (fun h => sw.2.2.2.2.2.2.2.1 ⟨by ((try unfold Wire at *); (clear * - h; omega)), h.2⟩) sw.2.2.2.2.2.1 sw.2.2.2.2.2.2.1]
+          exact sw.2.2.2.2.2.2.2.2.2.2.1 ⟨t, by ((try unfold Wire at *); omega)⟩ e.symm) sw.2.2.1,
+        hclr_out _ (fun t ht => sw.2.2.2.2.2.2.2.2.1 ⟨t, by ((try unfold Wire at *); omega)⟩),
+        href_out _ (fun h => sw.2.2.2.2.2.2.2.1 ⟨by ((try unfold Wire at *); omega), h.2⟩) sw.2.2.2.2.2.1 sw.2.2.2.2.2.2.1]
       exact hevE hr i hi hle
   have hRet := coreE5_retire z k en u10 n8 hmodeE hhist_u10 h1592_u10 h59_591 hsw_u10
-    (h3_u10.trans ((keptE _ (by ((try unfold Wire at *); (clear * - hs he0 ha0 hb0; omega)))).trans farBit).symm)
-    (h4_u10.trans ((keptE _ (by ((try unfold Wire at *); (clear * - hs he0 ha0 hb0; omega)))).trans sideBit).symm)
+    (h3_u10.trans ((keptE _ (by ((try unfold Wire at *); omega))).trans farBit).symm)
+    (h4_u10.trans ((keptE _ (by ((try unfold Wire at *); omega))).trans sideBit).symm)
   generalize huFin_def : run (GateMirror.forward (leaveFix11E5 sE5 hE5 ++ leaveFix12E5 sE5 ++ lowSignE5)) n8 u10 = uFin
     at hRet
   have hcore_eq : run coreE5Prog m s = uFin := by
@@ -15499,16 +15559,16 @@ theorem coreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
     rw [hfin_basis q, if_neg hq]
     by_cases h13 : q = (scrAE5 : Nat)
     · subst h13; rw [hu10_eq]; simp only [writeBit, Function.update_self]
-      exact ((keptE scrAE5 (by ((try unfold Wire at *); (clear * - hs he0 ha0 hb0 hsA; omega)))).trans c1613).symm
+      exact ((keptE scrAE5 (by ((try unfold Wire at *); omega))).trans c1613).symm
     · rw [hu10_eq]; simp only [writeBit, Function.update_of_ne (show (q : Wire) ≠ scrAE5 from h13), hJoin_out q hcol,
         huG3_keep q hbm]
       by_cases h3 : q = e0E5 + 3
-      · subst h3; rw [hu8_3, hclr_out _ (fun _ _ => by ((try unfold Wire at *); (rename_i om_r0; clear * - he0 ha0 om_r0; omega))), href_out _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))]
-      · rw [hu8_keep q h13 h3, hBar.frame q (fun i hi e => hbank i (by ((try unfold Wire at *); (clear * - hwp hlw hi; omega))) e),
+      · subst h3; rw [hu8_3, hclr_out _ (fun _ _ => by ((try unfold Wire at *); omega)), href_out _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))]
+      · rw [hu8_keep q h13 h3, hBar.frame q (fun i hi e => hbank i (by ((try unfold Wire at *); omega)) e),
           hAdj_frame q (fun hm => by
             obtain ⟨i, hi, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hi
-            exact hbank i (by ((try unfold Wire at *); (clear * - hwp hadj hi; omega))) e.symm) h3,
-          hclr_out q (fun i hi => (hcol _ (List.mem_map.mpr ⟨i, List.mem_range.mpr (by ((try unfold Wire at *); (clear * - hi; omega))), rfl⟩)).1),
+            exact hbank i (by ((try unfold Wire at *); omega)) e.symm) h3,
+          hclr_out q (fun i hi => (hcol _ (List.mem_map.mpr ⟨i, List.mem_range.mpr (by ((try unfold Wire at *); omega)), rfl⟩)).1),
           href_out q hq h6 h7]
   have hbank_out_easy : ∀ q : Nat, ((1556 ≤ q ∧ q ≤ 1558) ∨
       (b0E5 - 1 ≤ q ∧ q ≤ b0E5 + 10) ∨ (e0E5 + 3 ≤ q ∧ q ≤ e0E5 + 7)) →
@@ -15517,29 +15577,29 @@ theorem coreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
     refine ⟨fun i hi e => ?_, fun r hr => ?_⟩
     · rcases bankE5_cases hi with ⟨_, ea⟩ | ⟨_, _, ea⟩ | ⟨_, ⟨_, ea⟩ | ⟨_, ea⟩⟩ <;> (rw [ea] at e; ((try unfold Wire at *); omega))
     · obtain ⟨t, ht, rfl⟩ := List.mem_map.mp hr; rw [List.mem_range] at ht
-      rcases bankE5_cases (i := t) (by ((try unfold Wire at *); (clear * - hwp ht; omega))) with ⟨_, ea⟩ | ⟨_, _, ea⟩ | ⟨_, ⟨_, ea⟩ | ⟨_, ea⟩⟩ <;> (dsimp only; rw [ea]; ((try unfold Wire at *); omega))
+      rcases bankE5_cases (i := t) (by ((try unfold Wire at *); omega)) with ⟨_, ea⟩ | ⟨_, _, ea⟩ | ⟨_, ⟨_, ea⟩ | ⟨_, ea⟩⟩ <;> (dsimp only; rw [ea]; ((try unfold Wire at *); omega))
   dsimp only; rw [hcore_eq]
   refine ⟨by rw [hRet, show u10.phase = uJoin.phase by rw [hu10_eq], hWord.1, hKept.1, hG3.1, hsg8.1, hBar.phase,
       hAdj.1, huSel_phase],
     ?_, ?_, fun q h1 h2 => by rw [hfin_basis q, if_pos ⟨h1, h2⟩],
-    by rw [hfin_basis _, if_neg (by ((try unfold Wire at *); (clear * - he0; omega)))]; exact h3_u10,
-    by rw [hfin_basis _, if_neg (by ((try unfold Wire at *); (clear * - he0; omega)))]; exact h4_u10,
-    hout_frame _ (by ((try unfold Wire at *); (clear * - he0; omega))) (by ((try unfold Wire at *); (clear * -; omega))) (by ((try unfold Wire at *); (clear * -; omega))) (by ((try unfold Wire at *); (clear * - he0 hb0; omega))) (hbank_out_easy _ (by ((try unfold Wire at *); (clear * -; omega)))).1 (hbank_out_easy _ (by ((try unfold Wire at *); (clear * -; omega)))).2,
+    by rw [hfin_basis _, if_neg (by ((try unfold Wire at *); omega))]; exact h3_u10,
+    by rw [hfin_basis _, if_neg (by ((try unfold Wire at *); omega))]; exact h4_u10,
+    hout_frame _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (hbank_out_easy _ (by ((try unfold Wire at *); omega))).1 (hbank_out_easy _ (by ((try unfold Wire at *); omega))).2,
     ?_, ?_,
-    hout_frame 1556 (by ((try unfold Wire at *); (clear * -; omega))) (by ((try unfold Wire at *); (clear * - he0; omega))) (by ((try unfold Wire at *); (clear * - he0; omega))) (by ((try unfold Wire at *); (clear * - hb0; omega))) (hbank_out_easy 1556 (by ((try unfold Wire at *); (clear * - he0 hb0; omega)))).1
-      (hbank_out_easy 1556 (by ((try unfold Wire at *); (clear * - he0 hb0; omega)))).2,
-    (hout_frame 1557 (by ((try unfold Wire at *); (clear * -; omega))) (by ((try unfold Wire at *); (clear * - he0; omega))) (by ((try unfold Wire at *); (clear * - he0; omega))) (by ((try unfold Wire at *); (clear * - hb0; omega))) (hbank_out_easy 1557 (by ((try unfold Wire at *); (clear * - he0 hb0; omega)))).1
-      (hbank_out_easy 1557 (by ((try unfold Wire at *); (clear * - he0 hb0; omega)))).2).trans front.2.2.2.2.1.1,
-    (hout_frame 1558 (by ((try unfold Wire at *); (clear * -; omega))) (by ((try unfold Wire at *); (clear * - he0; omega))) (by ((try unfold Wire at *); (clear * - he0; omega))) (by ((try unfold Wire at *); (clear * - hb0; omega))) (hbank_out_easy 1558 (by ((try unfold Wire at *); (clear * - he0 hb0; omega)))).1
-      (hbank_out_easy 1558 (by ((try unfold Wire at *); (clear * - he0 hb0; omega)))).2).trans front.2.2.2.2.1.2,
-    by rw [hfin_basis _, if_neg (by ((try unfold Wire at *); (clear * - hb0; omega))), hu10_eq]
-       simp only [writeBit, Function.update_of_ne (show (b0E5 - 1 : Wire) ≠ scrAE5 by ((try unfold Wire at *); (clear * - hb0 hsA; omega)))]
-       rw [hJoin_out _ (hbank_out_easy _ (by ((try unfold Wire at *); (clear * - he0 hb0; omega)))).2]; exact huG3_bm1,
+    hout_frame 1556 (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (hbank_out_easy 1556 (by ((try unfold Wire at *); omega))).1
+      (hbank_out_easy 1556 (by ((try unfold Wire at *); omega))).2,
+    (hout_frame 1557 (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (hbank_out_easy 1557 (by ((try unfold Wire at *); omega))).1
+      (hbank_out_easy 1557 (by ((try unfold Wire at *); omega))).2).trans front.2.2.2.2.1.1,
+    (hout_frame 1558 (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (hbank_out_easy 1558 (by ((try unfold Wire at *); omega))).1
+      (hbank_out_easy 1558 (by ((try unfold Wire at *); omega))).2).trans front.2.2.2.2.1.2,
+    by rw [hfin_basis _, if_neg (by ((try unfold Wire at *); omega)), hu10_eq]
+       simp only [writeBit, Function.update_of_ne (show (b0E5 - 1 : Wire) ≠ scrAE5 by ((try unfold Wire at *); omega))]
+       rw [hJoin_out _ (hbank_out_easy _ (by ((try unfold Wire at *); omega))).2]; exact huG3_bm1,
     ?_, hout_frame⟩
   · intro i hi
     have hlv : ¬ (1559 ≤ (liveE5 i : Nat) ∧ (liveE5 i : Nat) ≤ 1592) ∧ liveE5 i ≠ scrAE5 := by
       unfold liveE5; split
-      · ((try unfold Wire at *); (rename_i om_r0; clear * - ha0 hwp hlo hsA hi om_r0; omega))
+      · ((try unfold Wire at *); omega)
       · rcases bankE5_cases hi with ⟨_, e⟩ | ⟨_, _, e⟩ | ⟨_, ⟨_, e⟩ | ⟨_, e⟩⟩ <;> (rw [e]; ((try unfold Wire at *); omega))
     rw [hfin_basis _, if_neg hlv.1, hu10_eq]; simp only [writeBit, Function.update_of_ne hlv.2]; exact hJoin_live i hi
   · intro i
@@ -15548,16 +15608,16 @@ theorem coreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
         (columnsE5[i.val]'(by simp [columnsE5])).free ≠ scrAE5 := by
       simp only [columnsE5, List.getElem_map, List.getElem_range, Column.free]
       split
-      · rcases bankE5_cases (i := i.val) (by ((try unfold Wire at *); (clear * - hwp; omega))) with ⟨_, e⟩ | ⟨_, _, e⟩ | ⟨_, ⟨_, e⟩ | ⟨_, e⟩⟩ <;> (rw [e]; ((try unfold Wire at *); omega))
-      · ((try unfold Wire at *); (clear * - ha0 hsA; omega))
+      · rcases bankE5_cases (i := i.val) (by ((try unfold Wire at *); omega)) with ⟨_, e⟩ | ⟨_, _, e⟩ | ⟨_, ⟨_, e⟩ | ⟨_, e⟩⟩ <;> (rw [e]; ((try unfold Wire at *); omega))
+      · ((try unfold Wire at *); omega)
     rw [hfin_basis _, if_neg hfr.1, hu10_eq]; simp only [writeBit, Function.update_of_ne hfr.2]
     exact (hWord.2.1 i.val (by simp [columnsE5])).2
-  · rw [hfin_basis _, if_neg (by ((try unfold Wire at *); (clear * - he0; omega))), hu10_sel _ (Or.inr (Or.inl ⟨by ((try unfold Wire at *); (clear * -; omega)), by ((try unfold Wire at *); (clear * - he0 hsA; omega))⟩)), hu6]
+  · rw [hfin_basis _, if_neg (by ((try unfold Wire at *); omega)), hu10_sel _ (Or.inr (Or.inl ⟨by ((try unfold Wire at *); omega), by ((try unfold Wire at *); omega)⟩)), hu6]
     by_cases hf : far hE5 10 z <;> simp [hf, HighBankSum.crossBit]
-  · rw [hfin_basis _, if_neg (by ((try unfold Wire at *); (clear * - he0; omega))), hu10_sel _ (Or.inr (Or.inl ⟨by ((try unfold Wire at *); (clear * -; omega)), by ((try unfold Wire at *); (clear * - he0 hsA; omega))⟩)), hu7]
+  · rw [hfin_basis _, if_neg (by ((try unfold Wire at *); omega)), hu10_sel _ (Or.inr (Or.inl ⟨by ((try unfold Wire at *); omega), by ((try unfold Wire at *); omega)⟩)), hu7]
   · rw [regValue_zero]; intro q hq; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hq; rw [List.mem_range] at hi
-    rw [hout_frame _ (by ((try unfold Wire at *); (clear * - hb0 hi; omega))) (by ((try unfold Wire at *); (clear * - he0 hb0 hi; omega))) (by ((try unfold Wire at *); (clear * - he0 hb0 hi; omega))) (by ((try unfold Wire at *); (clear * - hb0 hi; omega))) (hbank_out_easy _ (by ((try unfold Wire at *); (clear * - he0 hb0 hi; omega)))).1
-      (hbank_out_easy _ (by ((try unfold Wire at *); (clear * - he0 hb0 hi; omega)))).2]
+    rw [hout_frame _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (hbank_out_easy _ (by ((try unfold Wire at *); omega))).1
+      (hbank_out_easy _ (by ((try unfold Wire at *); omega))).2]
     exact (regValue_zero _ _).mp front.2.1 _ (List.mem_map.mpr ⟨i, List.mem_range.mpr hi, rfl⟩)
 
 -- ---- P1m: (internal note) ----
@@ -15597,7 +15657,7 @@ private theorem beforeE5_barrelInputs_tape (s : State) (m : List Bool) (z : Skyw
       decide (Shadow.far hE5 10 z ∧ farKey10 hE5 z = 0)) :
     let uB := run (GateMirror.forward beforeE5) m s
     let k := actualMode10 hE5 z
-    let slot : Fin 17 := if enabled10 k then ⟨key10 k + 1, by have := key10_le k; (clear * - this; omega)⟩ else 0
+    let slot : Fin 17 := if enabled10 k then ⟨key10 k + 1, by have := key10_le k; omega⟩ else 0
     let H := regValue ysE5 uB.basis
     uB.phase = s.phase ∧
     H < 2 ^ (liveWE5 - (slot.val - 1)) ∧
@@ -15624,30 +15684,30 @@ private theorem beforeE5_barrelInputs_tape (s : State) (m : List Bool) (z : Skyw
   -- Step 2: selector prefix
   have hmp := actualMode10_props hE5 z
   dsimp only at hmp
-  have htc := trueControlsE5 z small odd adjTight en.basis (fun i hi => hX_en i (by ((try unfold Wire at *); (clear * - hi; omega)))) parE
+  have htc := trueControlsE5 z small odd adjTight en.basis (fun i hi => hX_en i (by ((try unfold Wire at *); omega))) parE
   dsimp only at htc
   set k := actualMode10 hE5 z with hkdef
   have hmodeE : k = farMode10 (en.basis (e0E5 + 3)) (en.basis (e0E5 + 4)) z.u := by
-    rw [keptE _ (by ((try unfold Wire at *); (clear * - hs he0 ha0 hb0; omega))), keptE _ (by ((try unfold Wire at *); (clear * - hs he0 ha0 hb0; omega))), farBit, sideBit, hkdef]
+    rw [keptE _ (by ((try unfold Wire at *); omega)), keptE _ (by ((try unfold Wire at *); omega)), farBit, sideBit, hkdef]
     by_cases hf : far hE5 10 z <;> by_cases hu : 2 ^ hE5 ≤ z.u <;>
       simp [actualMode10, farMode10, hf, hu]
   have hzeroE : ∀ q ∈ watchedE5, en.basis q = false := by
     intro q hq; simp only [watchedE5, List.mem_append, List.mem_cons, List.not_mem_nil, or_false,
       List.mem_range'_1] at hq
     rcases hq with (rfl | rfl) | ⟨lo, hi⟩
-    · exact (keptE _ (by ((try unfold Wire at *); (clear * - hs he0 ha0 hb0; omega)))).trans (zero _ (by simp [watchedE5]))
-    · exact (keptE _ (by ((try unfold Wire at *); (clear * - hs he0 ha0 hb0; omega)))).trans (zero _ (by simp [watchedE5]))
+    · exact (keptE _ (by ((try unfold Wire at *); omega))).trans (zero _ (by simp [watchedE5]))
+    · exact (keptE _ (by ((try unfold Wire at *); omega))).trans (zero _ (by simp [watchedE5]))
     · by_cases h66 : (q : Nat) ≤ 1566
       · exact (front.2.2.2.2.2.2 q (by
           simp only [List.mem_cons, fullME5, List.mem_map, List.mem_range, not_or, not_exists, not_and]
-          exact ⟨by ((try unfold Wire at *); (clear * - lo hi h66; omega)), by ((try unfold Wire at *); (clear * - lo hi h66; omega)), by ((try unfold Wire at *); (clear * - lo hi h66; omega)), fun i hi e => by ((try unfold Wire at *); (rename_i om_r0; clear * - hb0 lo om_r0 h66 hi e; omega))⟩)
-          (Or.inr (by ((try unfold Wire at *); (clear * - hs lo hi h66; omega)))) (by ((try unfold Wire at *); (clear * - he0 lo hi h66; omega))) (fun hm => by
+          exact ⟨by ((try unfold Wire at *); omega), by ((try unfold Wire at *); omega), by ((try unfold Wire at *); omega), fun i hi e => by ((try unfold Wire at *); omega)⟩)
+          (Or.inr (by ((try unfold Wire at *); omega))) (by ((try unfold Wire at *); omega)) (fun hm => by
             obtain ⟨p, hp, hq'⟩ := List.mem_flatMap.mp hm; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hp
             rw [List.mem_range] at hi; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq'
             rcases hq' with e | e <;> ((try unfold Wire at *); omega))).trans
-          (zero q (by simp only [watchedE5, List.mem_append, List.mem_range'_1]; right; ((try unfold Wire at *); (clear * - lo hi h66; omega))))
-      · exact (keptE q (by ((try unfold Wire at *); (clear * - hs he0 ha0 hb0 lo hi h66; omega)))).trans
-          (zero q (by simp only [watchedE5, List.mem_append, List.mem_range'_1]; right; ((try unfold Wire at *); (clear * - lo hi h66; omega))))
+          (zero q (by simp only [watchedE5, List.mem_append, List.mem_range'_1]; right; ((try unfold Wire at *); omega)))
+      · exact (keptE q (by ((try unfold Wire at *); omega))).trans
+          (zero q (by simp only [watchedE5, List.mem_append, List.mem_range'_1]; right; ((try unfold Wire at *); omega)))
   have hevE : right10 k = true → ∀ i < 10, i ≤ key10 k → en.basis (swapsE5 i) = decide (i = key10 k) :=
     fun hr i hi hle => by
       have sw := swapsE5_at i hi
@@ -15659,10 +15719,10 @@ private theorem beforeE5_barrelInputs_tape (s : State) (m : List Bool) (z : Skyw
       rw [keptE _ (by
         intro hc
         rcases hc with ⟨c1, c2⟩ | ⟨c1, c2⟩ | ⟨c1, c2⟩ | ⟨c1, c2⟩ | c
-        · exact h9 ⟨swapsE5 i - (a0E5 - 1), by ((try unfold Wire at *); (clear * - ha0 c1 c2; omega))⟩ (by simp only; ((try unfold Wire at *); (clear * - c1; omega)))
-        · exact h10 ⟨swapsE5 i - (b0E5 - 1), by ((try unfold Wire at *); (clear * - hb0 c1 c2; omega))⟩ (by simp only; ((try unfold Wire at *); (clear * - c1; omega)))
+        · exact h9 ⟨swapsE5 i - (a0E5 - 1), by ((try unfold Wire at *); omega)⟩ (by simp only; ((try unfold Wire at *); omega))
+        · exact h10 ⟨swapsE5 i - (b0E5 - 1), by ((try unfold Wire at *); omega)⟩ (by simp only; ((try unfold Wire at *); omega))
         · exact h13 ⟨c1, c2⟩
-        · exact h8 ⟨c1, by ((try unfold Wire at *); (clear * - c1 c2; omega))⟩
+        · exact h8 ⟨c1, by ((try unfold Wire at *); omega)⟩
         · exact h5 c)]
       exact events hr i hi hle
   have huSel := selPrefixE5_run en n1 z.u k hmodeE hzeroE hevE
@@ -15688,16 +15748,16 @@ private theorem beforeE5_barrelInputs_tape (s : State) (m : List Bool) (z : Skyw
       else en.basis q := fun q => rfl
   have href_out (q : Nat) (h1 : ¬ (1559 ≤ q ∧ q ≤ 1592)) (h6 : q ≠ e0E5 + 6) (h7 : q ≠ e0E5 + 7) :
       ref.basis q = en.basis q := by
-    rw [href_def, if_neg (by simp only [List.mem_range'_1]; ((try unfold Wire at *); (clear * - he0 h1 h6 h7; omega)))]
+    rw [href_def, if_neg (by simp only [List.mem_range'_1]; ((try unfold Wire at *); omega))]
   have href_sym (q : Nat) (h1 : 1559 ≤ q ∧ q ≤ 1592) : ref.basis q = symE5 k en.basis q := by
-    rw [href_def, if_pos (Or.inl (by simp only [List.mem_range'_1]; ((try unfold Wire at *); (clear * - h1; omega)))), if_neg (by ((try unfold Wire at *); (clear * - he0 h1; omega))), if_neg (by ((try unfold Wire at *); (clear * - he0 h1; omega)))]
+    rw [href_def, if_pos (Or.inl (by simp only [List.mem_range'_1]; ((try unfold Wire at *); omega))), if_neg (by ((try unfold Wire at *); omega)), if_neg (by ((try unfold Wire at *); omega))]
   have href_6 : ref.basis (e0E5 + 6) = symE5 k en.basis 300 := by
     rw [href_def, if_pos (Or.inr (Or.inl rfl)), if_pos rfl]
   have href_7 : ref.basis (e0E5 + 7) = symE5 k en.basis 301 := by
-    rw [href_def, if_pos (Or.inr (Or.inr rfl)), if_neg (by ((try unfold Wire at *); (clear * -; omega))), if_pos rfl]
+    rw [href_def, if_pos (Or.inr (Or.inr rfl)), if_neg (by ((try unfold Wire at *); omega)), if_pos rfl]
   have href_tag (r : Nat) (hr : r < 16) : ref.basis (tagsE5.getD r 0) = (enabled10 k && decide (r = key10 k)) := by
     have tr := tagsE5_rng r hr
-    rw [href_sym _ ⟨by ((try unfold Wire at *); (clear * - tr; omega)), by ((try unfold Wire at *); (clear * - tr; omega))⟩]
+    rw [href_sym _ ⟨by ((try unfold Wire at *); omega), by ((try unfold Wire at *); omega)⟩]
     unfold symE5
     rw [show tagsE5.getD r 0 = tagsP10.getD r 0 from rfl, (selector10_certs k).1 ⟨r, hr⟩]; rfl
   have huSel_phase : uSel.phase = s.phase := by
@@ -15706,16 +15766,16 @@ private theorem beforeE5_barrelInputs_tape (s : State) (m : List Bool) (z : Skyw
       intro rs; induction rs with | nil => intro _; rfl | cons _ _ ih => intro st; exact ih _
     exact (aux _ _).trans front.1
   have hu3 : uSel.basis (e0E5 + 3) = decide (far hE5 10 z) := by
-    rw [hclr_out _ (fun i _ => by ((try unfold Wire at *); (rename_i om_r0; clear * - he0 ha0 om_r0; omega))), href_out _ (by ((try unfold Wire at *); (clear * - he0; omega))) (by ((try unfold Wire at *); (clear * -; omega))) (by ((try unfold Wire at *); (clear * -; omega))), keptE _ (by ((try unfold Wire at *); (clear * - hs he0 ha0 hb0; omega))), farBit]
+    rw [hclr_out _ (fun i _ => by ((try unfold Wire at *); omega)), href_out _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)), keptE _ (by ((try unfold Wire at *); omega)), farBit]
   have hu6 : uSel.basis (e0E5 + 6) = if far hE5 10 z then !cross17 (TrueMiddleE5.d z) else false := by
-    rw [hclr_out _ (fun i _ => by ((try unfold Wire at *); (rename_i om_r0; clear * - he0 ha0 om_r0; omega))), href_6]; exact htc.1
+    rw [hclr_out _ (fun i _ => by ((try unfold Wire at *); omega)), href_6]; exact htc.1
   have hu7 : uSel.basis (e0E5 + 7) = nearby10 k := by
-    rw [hclr_out _ (fun i _ => by ((try unfold Wire at *); (rename_i om_r0; clear * - he0 ha0 om_r0; omega))), href_7]; exact htc.2.2.2
+    rw [hclr_out _ (fun i _ => by ((try unfold Wire at *); omega)), href_7]; exact htc.2.2.2
   have hu91 : uSel.basis 1591 = symE5 k en.basis 1591 := by
-    rw [hclr_out _ (fun i _ => by ((try unfold Wire at *); (rename_i om_r0; clear * - ha0 om_r0; omega))), href_sym _ ⟨by ((try unfold Wire at *); (clear * -; omega)), by ((try unfold Wire at *); (clear * -; omega))⟩]
+    rw [hclr_out _ (fun i _ => by ((try unfold Wire at *); omega)), href_sym _ ⟨by ((try unfold Wire at *); omega), by ((try unfold Wire at *); omega)⟩]
   have hu92 : uSel.basis 1592 = (uSel.basis (e0E5 + 6) && uSel.basis 1591) := by
-    rw [hclr_out _ (fun i _ => by ((try unfold Wire at *); (rename_i om_r0; clear * - ha0 om_r0; omega))), href_sym _ ⟨by ((try unfold Wire at *); (clear * -; omega)), by ((try unfold Wire at *); (clear * -; omega))⟩, htc.2.1, hu91,
-      hclr_out _ (fun i _ => by ((try unfold Wire at *); (rename_i om_r0; clear * - he0 ha0 om_r0; omega))), href_6]
+    rw [hclr_out _ (fun i _ => by ((try unfold Wire at *); omega)), href_sym _ ⟨by ((try unfold Wire at *); omega), by ((try unfold Wire at *); omega)⟩, htc.2.1, hu91,
+      hclr_out _ (fun i _ => by ((try unfold Wire at *); omega)), href_6]
   have href_6v : ref.basis (e0E5 + 6) = if enabled10 k then (TrueMiddleE5.X z).testBit (key10 k) else false := by
     rw [href_6]; unfold symE5
     have hc := (selector10_certs k).2.2.1
@@ -15726,14 +15786,14 @@ private theorem beforeE5_barrelInputs_tape (s : State) (m : List Bool) (z : Skyw
     · simp only [↓reduceIte, Expr.read, canonPorts]
       have hkl := key10_le k
       have hσ : σE5 (200 + key10 k) = a0E5 - 1 + key10 k := by
-        unfold σE5; unfold Wire; rw [if_neg (by ((try unfold Wire at *); (clear * - hkl; omega))), if_pos (by ((try unfold Wire at *); (clear * - hkl; omega)))]; (clear * - hkl; omega)
-      rw [hσ]; exact hX_en (key10 k) (by ((try unfold Wire at *); (clear * - hkl hσ; omega)))
+        unfold σE5; unfold Wire; rw [if_neg (by ((try unfold Wire at *); omega)), if_pos (by ((try unfold Wire at *); omega))]; omega
+      rw [hσ]; exact hX_en (key10 k) (by ((try unfold Wire at *); omega))
   have hclr_a : ∀ (i : Nat), i < 12 → uSel.basis (a0E5 - 1 + i) =
       if enabled10 k && decide (i = key10 k) then false else (TrueMiddleE5.X z).testBit i := by
     intro i hi
     rw [huSel, clrAllE5_basis_at (e0E5 + 6) (a0E5 - 1 + i) _ _ hxf.2.1 hxf.2.2.1]
     have href_a : ref.basis (a0E5 - 1 + i) = (TrueMiddleE5.X z).testBit i :=
-      (href_out _ (by ((try unfold Wire at *); (clear * - ha0 hi; omega))) (by ((try unfold Wire at *); (clear * - he0 ha0 hi; omega))) (by ((try unfold Wire at *); (clear * - he0 ha0 hi; omega)))).trans (hX_en i hi)
+      (href_out _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))).trans (hX_en i hi)
     by_cases hi11 : i < 11
     · have hfind : moveRowsE5.find? (fun r => decide (r.2 = a0E5 - 1 + i)) =
           some (tagsE5.getD i 0, a0E5 - 1 + i) := by
@@ -15746,19 +15806,19 @@ private theorem beforeE5_barrelInputs_tape (s : State) (m : List Bool) (z : Skyw
           have heq' : r'.2 = a0E5 - 1 + i :=
             of_decide_eq_true (List.find?_some (p := fun r : MoveChain.Row => decide (r.2 = a0E5 - 1 + i)) hf)
           obtain ⟨t, ht, rfl⟩ := List.mem_map.mp hr'; rw [List.mem_range] at ht
-          have : t = i := by dsimp only at heq'; ((try unfold Wire at *); (clear * - heq'; omega))
+          have : t = i := by dsimp only at heq'; ((try unfold Wire at *); omega)
           subst this; rfl
       rw [hfind]; dsimp only
       change (ref.basis (a0E5 - 1 + i) ^^ (ref.basis (tagsE5.getD i 0) && ref.basis (e0E5 + 6))) = _
-      rw [href_a, href_tag i (by ((try unfold Wire at *); (clear * - hi hi11; omega))), href_6v]
+      rw [href_a, href_tag i (by ((try unfold Wire at *); omega)), href_6v]
       cases hen' : enabled10 k <;> by_cases hik : i = key10 k <;> simp [hik]
     · have hnone : moveRowsE5.find? (fun r => decide (r.2 = a0E5 - 1 + i)) = none := by
         rw [List.find?_eq_none]; intro r hr; obtain ⟨t, ht, rfl⟩ := List.mem_map.mp hr; rw [List.mem_range] at ht
-        simp only [decide_eq_true_eq]; ((try unfold Wire at *); (clear * - hi hi11 ht; omega))
+        simp only [decide_eq_true_eq]; ((try unfold Wire at *); omega)
       rw [hnone]; dsimp only
       change ref.basis (a0E5 - 1 + i) = _
       rw [href_a]
-      have hne : i ≠ key10 k := by have := key10_le k; (clear * - hi hi11 this; omega)
+      have hne : i ≠ key10 k := by have := key10_le k; omega
       simp [hne]
   -- Step 3: `leaveAdjustE5`
   let n2 := n1.drop (measurementCount (GateMirror.forward selPrefixE5))
@@ -15767,12 +15827,12 @@ private theorem beforeE5_barrelInputs_tape (s : State) (m : List Bool) (z : Skyw
   have hPre_q (q : Nat) (hq : q ≠ e0E5 + 3) : uPre.basis q = uSel.basis q := by simp [uPre, writeBit, hq]
   have hbank_uPre : regValue ysE5 uPre.basis = regValue ysE5 s.basis := by
     rw [regValue_eq_iff]; intro q hq; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hq; rw [List.mem_range] at hi
-    rcases bankE5_cases (i := i) (by ((try unfold Wire at *); (clear * - hwp hadj hi; omega))) with ⟨_, e⟩ | ⟨_, _, e⟩ | ⟨_, e⟩
-    · rw [e, hPre_q _ (by ((try unfold Wire at *); (rename_i om_r0; clear * - he0 hadj hi om_r0 e; omega))), hclr_out _ (fun _ _ => by ((try unfold Wire at *); (rename_i om_r2 om_r1 om_r0; clear * - ha0 hadj hi om_r2 e om_r0; omega))),
-        href_out _ (by ((try unfold Wire at *); (rename_i om_r0; clear * - hadj hi om_r0 e; omega))) (by ((try unfold Wire at *); (rename_i om_r0; clear * - he0 hadj hi om_r0 e; omega))) (by ((try unfold Wire at *); (rename_i om_r0; clear * - he0 hadj hi om_r0 e; omega)))]; exact keptE _ (by ((try unfold Wire at *); (rename_i om_r0; clear * - hs he0 ha0 hb0 hadj hi om_r0 e; omega)))
-    · rw [e, hPre_q _ (by ((try unfold Wire at *); (rename_i om_r1 _; clear * - he0 hadj hi om_r1 e; omega))), hclr_out _ (fun _ _ => by ((try unfold Wire at *); (rename_i om_r3 _ om_r1 om_r0; clear * - ha0 hadj hi om_r3 e om_r0; omega))),
-        href_out _ (by ((try unfold Wire at *); (rename_i om_r1 _; clear * - hadj hi om_r1 e; omega))) (by ((try unfold Wire at *); (rename_i om_r1 _; clear * - he0 hadj hi om_r1 e; omega))) (by ((try unfold Wire at *); (rename_i om_r1 _; clear * - he0 hadj hi om_r1 e; omega)))]; exact keptE _ (by ((try unfold Wire at *); (rename_i om_r1 _; clear * - hs he0 ha0 hb0 hadj hi om_r1 e; omega)))
-    · (rename_i om_r0; clear * - hadj hi om_r0; omega)
+    rcases bankE5_cases (i := i) (by ((try unfold Wire at *); omega)) with ⟨_, e⟩ | ⟨_, _, e⟩ | ⟨_, e⟩
+    · rw [e, hPre_q _ (by ((try unfold Wire at *); omega)), hclr_out _ (fun _ _ => by ((try unfold Wire at *); omega)),
+        href_out _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))]; exact keptE _ (by ((try unfold Wire at *); omega))
+    · rw [e, hPre_q _ (by ((try unfold Wire at *); omega)), hclr_out _ (fun _ _ => by ((try unfold Wire at *); omega)),
+        href_out _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))]; exact keptE _ (by ((try unfold Wire at *); omega))
+    · omega
   have hclean_uPre : ∀ q ∈ carriesE5, uPre.basis q = false := by
     intro q hq; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hq; rw [List.mem_range] at hi
     rcases poolE5_cases i with ⟨_, e⟩ | ⟨_, _, e⟩ | ⟨_, e⟩ <;>
@@ -15780,7 +15840,7 @@ private theorem beforeE5_barrelInputs_tape (s : State) (m : List Bool) (z : Skyw
       exact (keptE _ (by ((try unfold Wire at *); omega))).trans (clean _ (List.mem_map.mpr ⟨i, List.mem_range.mpr hi, e⟩))
   have habs_91 : (1591 : Wire) ∉ ysE5 := by
     intro hm; obtain ⟨i, hi, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hi
-    rcases bankE5_cases (i := i) (by ((try unfold Wire at *); (clear * - hwp hadj hi; omega))) with ⟨_, ea⟩ | ⟨_, _, ea⟩ | ⟨_, ⟨_, ea⟩ | ⟨_, ea⟩⟩ <;> (rw [ea] at e; ((try unfold Wire at *); omega))
+    rcases bankE5_cases (i := i) (by ((try unfold Wire at *); omega)) with ⟨_, ea⟩ | ⟨_, _, ea⟩ | ⟨_, ⟨_, ea⟩ | ⟨_, ea⟩⟩ <;> (rw [ea] at e; ((try unfold Wire at *); omega))
   have hAdj := HighBankAdjust.correct ysE5 carriesE5 (e0E5 + 3) 1591
     hmgeo.1 habs_91 hxf.2.2.2.2 uPre n2 hclean_uPre
   have huAdj_eq : run (GateMirror.forward leaveAdjustE5) n2 uSel =
@@ -15793,12 +15853,12 @@ private theorem beforeE5_barrelInputs_tape (s : State) (m : List Bool) (z : Skyw
   have hH_val : regValue ysE5 uAdj.basis = H := by
     have h := hAdj.2.2; rw [hxf.2.2.2.1, hbank_uPre] at h
     rw [show uPre.basis (e0E5 + 3) = (uSel.basis (e0E5 + 3) ^^ uSel.basis (e0E5 + 6)) by simp [uPre, writeBit],
-      hPre_q 1591 (by ((try unfold Wire at *); (clear * - he0; omega)))] at h; exact h
+      hPre_q 1591 (by ((try unfold Wire at *); omega))] at h; exact h
   have hAdj_frame (q : Nat) (hq : q ∉ ysE5) (hq3 : q ≠ e0E5 + 3) : uAdj.basis q = uSel.basis q :=
     (hAdj.2.1 q hq).trans (hPre_q q hq3)
   have hnotYs : ∀ q : Nat, (q < 830 ∨ (858 ≤ q ∧ q < 1600) ∨ 1603 ≤ q) → q ∉ ysE5 := by
     intro q hq hm; obtain ⟨i, hi, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hi
-    rcases bankE5_cases (i := i) (by ((try unfold Wire at *); (clear * - hwp hadj hi; omega))) with ⟨_, ea⟩ | ⟨_, _, ea⟩ | ⟨_, ⟨_, ea⟩ | ⟨_, ea⟩⟩ <;> (rw [ea] at e; ((try unfold Wire at *); omega))
+    rcases bankE5_cases (i := i) (by ((try unfold Wire at *); omega)) with ⟨_, ea⟩ | ⟨_, _, ea⟩ | ⟨_, ⟨_, ea⟩ | ⟨_, ea⟩⟩ <;> (rw [ea] at e; ((try unfold Wire at *); omega))
   have hH_exact : (far hE5 10 z →
         H = HighBankAdjust.adjusted (high hE5 10 z) adjWE5 (cross17 (TrueMiddleE5.d z)) (TrueMiddleE5.neg z)) ∧
       (¬ far hE5 10 z → H = 0) := by
@@ -15812,7 +15872,7 @@ private theorem beforeE5_barrelInputs_tape (s : State) (m : List Bool) (z : Skyw
     · intro hnf; simp only [H, bank, if_neg hnf, hu3, decide_eq_false hnf, hu6, Bool.false_xor]
       unfold HighBankAdjust.adjusted; cases uSel.basis 1591 <;> simp
   -- Step 4: `barrelE5 false`
-  let slot : Fin 17 := if enabled10 k then ⟨key10 k + 1, by have := key10_le k; (clear * - this; omega)⟩ else 0
+  let slot : Fin 17 := if enabled10 k then ⟨key10 k + 1, by have := key10_le k; omega⟩ else 0
   have hkeyk : far hE5 10 z → key10 k = (TrueMiddleE5.key z).val := by
     intro hf; rw [hmp.2.1 hf]; unfold TrueMiddleE5.key place10; rfl
   have hH_narrow : H < 2 ^ (liveWE5 - (slot.val - 1)) := by
@@ -15826,7 +15886,7 @@ private theorem beforeE5_barrelInputs_tape (s : State) (m : List Bool) (z : Skyw
         HighBankAdjust.adjusted (high hE5 10 z) adjWE5
           (cross17 (TrueMiddleE5.d z)) (TrueMiddleE5.neg z) + TrueMiddleE5.X z % 2 ^ (TrueMiddleE5.key z).val at hlaw
       rw [← hH_exact.1 hf] at hlaw
-      have hkl : (TrueMiddleE5.key z).val ≤ liveWE5 := by have := (TrueMiddleE5.key z).isLt; (clear * - hlw hsv; omega)
+      have hkl : (TrueMiddleE5.key z).val ≤ liveWE5 := by have := (TrueMiddleE5.key z).isLt; omega
       have hmul : 2 ^ (TrueMiddleE5.key z).val * H <
           2 ^ (TrueMiddleE5.key z).val * 2 ^ (liveWE5 - (TrueMiddleE5.key z).val) := by
         rw [← Nat.pow_add, Nat.add_sub_cancel' hkl]; exact lt_of_le_of_lt (by rw [hlaw]; exact Nat.le_add_right _ _) fit
@@ -15836,29 +15896,29 @@ private theorem beforeE5_barrelInputs_tape (s : State) (m : List Bool) (z : Skyw
     rw [← hH_val, ← hxf.2.2.2.1]; exact regValue_lt _ _
   have hBar_in : HighBankBarrel.holds bankWE5 liveWE5 (H <<< CRTBarrel.entryShift false slot.val) uAdj := by
     intro i hi; simp only [CRTBarrel.entryShift, Bool.false_eq_true, if_false, Nat.shiftLeft_zero]
-    have hget : ysE5.getD i 0 = bankWE5 i := by simp [ysE5, List.getD_eq_getElem?_getD, show i < adjWE5 by ((try unfold Wire at *); (clear * - hadj hlw hi; omega))]
-    rw [← hget, ← hH_val]; exact HighBankAdjust.bit_read ysE5 i uAdj.basis (by simp [ysE5]; (clear * - hadj hlw hi; omega))
+    have hget : ysE5.getD i 0 = bankWE5 i := by simp [ysE5, List.getD_eq_getElem?_getD, show i < adjWE5 by ((try unfold Wire at *); omega)]
+    rw [← hget, ← hH_val]; exact HighBankAdjust.bit_read ysE5 i uAdj.basis (by simp [ysE5]; omega)
   have hBar_tags : ∀ r < 16, uAdj.basis (tagsE5.getD r 0) = decide (slot.val = r + 1) := by
     intro r hr
     have tr : 1560 ≤ (tagsE5.getD r 0 : Nat) ∧ (tagsE5.getD r 0 : Nat) ≤ 1584 := hxf.1 ⟨r, hr⟩
-    rw [hAdj_frame _ (hnotYs _ (Or.inr (Or.inl ⟨by ((try unfold Wire at *); (clear * - tr; omega)), by ((try unfold Wire at *); (clear * - tr; omega))⟩))) (by ((try unfold Wire at *); (clear * - he0 tr; omega))),
-      hclr_out _ (fun i hi => by ((try unfold Wire at *); (clear * - ha0 tr hi; omega))), href_tag r hr]
+    rw [hAdj_frame _ (hnotYs _ (Or.inr (Or.inl ⟨by ((try unfold Wire at *); omega), by ((try unfold Wire at *); omega)⟩))) (by ((try unfold Wire at *); omega)),
+      hclr_out _ (fun i hi => by ((try unfold Wire at *); omega)), href_tag r hr]
     by_cases hf : far hE5 10 z
     · have hen' : enabled10 k = true := hmp.1.trans (decide_eq_true hf)
       rw [hen', Bool.true_and]
       simp only [slot, hen', if_true]
-      exact decide_eq_decide.mpr (by ((try unfold Wire at *); (clear * -; omega)))
+      exact decide_eq_decide.mpr (by ((try unfold Wire at *); omega))
     · have hen' : enabled10 k = false := hmp.1.trans (decide_eq_false hf)
       rw [hen', Bool.false_and]
       simp [slot, hen']
   have hBar_scr : ∀ r < 10, uAdj.basis (poolWE5 (12 + r)) = false := by
     intro r hr
     rcases poolE5_cases (12 + r) with ⟨_, ep⟩ | ⟨_, _, ep⟩ | ⟨_, ep⟩
-    · (rename_i om_r0; clear * - hr om_r0; omega)
-    · (rename_i om_r0; clear * - hr om_r0; omega)
-    · rw [ep, hAdj_frame _ (hnotYs _ (by ((try unfold Wire at *); (clear * - hr ep; omega)))) (by ((try unfold Wire at *); (clear * - he0 hr ep; omega))), hclr_out _ (fun _ _ => by ((try unfold Wire at *); (rename_i om_r0; clear * - ha0 hr ep om_r0; omega))),
-        href_out _ (by ((try unfold Wire at *); (clear * - hr ep; omega))) (by ((try unfold Wire at *); (clear * - he0 hr ep; omega))) (by ((try unfold Wire at *); (clear * - he0 hr ep; omega)))]
-      exact (keptE _ (by ((try unfold Wire at *); (clear * - hs he0 ha0 hb0 hr ep; omega)))).trans (ep ▸ crtScratch r hr)
+    · omega
+    · omega
+    · rw [ep, hAdj_frame _ (hnotYs _ (by ((try unfold Wire at *); omega))) (by ((try unfold Wire at *); omega)), hclr_out _ (fun _ _ => by ((try unfold Wire at *); omega)),
+        href_out _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))]
+      exact (keptE _ (by ((try unfold Wire at *); omega))).trans (ep ▸ crtScratch r hr)
   have huB : run (GateMirror.forward beforeE5) m s = uAdj := by
     rw [beforeE5_split]; simp only [run_append, run_take, hen]
     change run _ n2 (run _ n1 en) = uAdj
@@ -15892,7 +15952,7 @@ theorem beforeE5_barrelInputs (s : State) (m : List Bool) (z : SkywalkNat.State)
       decide (Shadow.far hE5 10 z ∧ farKey10 hE5 z = 0)) :
     let uB := run (GateMirror.forward beforeE5) m s
     let k := actualMode10 hE5 z
-    let slot : Fin 17 := if enabled10 k then ⟨key10 k + 1, by have := key10_le k; (clear * - this; omega)⟩ else 0
+    let slot : Fin 17 := if enabled10 k then ⟨key10 k + 1, by have := key10_le k; omega⟩ else 0
     let H := regValue ysE5 uB.basis
     (∀ t, (run (GateMirror.forward beforeE5) t s).phase = s.phase) ∧
     H < 2 ^ (liveWE5 - (slot.val - 1)) ∧
@@ -15991,7 +16051,7 @@ private theorem forward_chainGE5 (c seq : Nat → Wire) (out : Wire) : ∀ (i n 
       rw [List.range_succ_eq_map, List.map_cons, List.map_map]
       refine congrArg₂ List.cons rfl (List.map_congr_left fun k _ => ?_)
       show (seq (i + (k + 1)), c (i + (k + 1) + 1)) = (seq (i + 1 + k), c (i + 1 + k + 1))
-      rw [show i + (k + 1) = i + 1 + k by (clear * -; omega)]
+      rw [show i + (k + 1) = i + 1 + k by omega]
     show GateMirror.forward (.make (c i) (seq i) (c (i + 1)) ::
       (chainG c seq [.cx (c (i + (n + 1))) out, .x out] (i + 1) n ++ [.pop (c i) (seq i) (c (i + 1))])) = _
     rw [show GateMirror.forward (.make (c i) (seq i) (c (i + 1)) :: _) =
@@ -16107,7 +16167,7 @@ private theorem nextFlagE5_boundNear (a : SkywalkNat.State) (sign : Nat)
   have hlen : smallME5.length = 9 := by decide +kernel
   have he : (2 * 2 ^ hE5) * 2 ^ smallME5.length = 4 * 2 ^ (nextHE5 + 15) := by
     rw [hlen, show hE5 = 31 from rfl, show nextHE5 = 24 from rfl]; norm_num
-  exact StairPacket.near_one_bit_less _ (2 ^ (nextHE5 + 15)) _ _ (by rw [hlen]; decide) he (by (clear * - lim; omega))
+  exact StairPacket.near_one_bit_less _ (2 ^ (nextHE5 + 15)) _ _ (by rw [hlen]; decide) he (by omega)
 
 private theorem clearFlagE5_digits :
     PortalAnd.digits 1558 clearFlagPairsE5 = 1558 :: (b0E5 - 1) :: smallME5 := by
@@ -16126,14 +16186,14 @@ private theorem pendingE5_eval (v : BasisState) (F : Nat) (hF : F < 2 ^ liveWE5)
   have hval := EnterProof.value_of_bits (pendingPairsE5.map Prod.fst) v (F / 2 ^ (lowsE5 - 1)) (by
     intro i hi
     rw [hlen] at hi
-    rw [pendingE5_fst ⟨i, hi⟩, hbits _ (by (clear * - hlw hlo hi; omega)), Nat.testBit_div_two_pow, Nat.add_comm])
+    rw [pendingE5_fst ⟨i, hi⟩, hbits _ (by omega), Nat.testBit_div_two_pow, Nat.add_comm])
   have hlt : F / 2 ^ (lowsE5 - 1) < 2 ^ (pendingPairsE5.map Prod.fst).length := by
     rw [hlen]
     apply (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _)).mpr
-    rw [← Nat.pow_add, show liveWE5 - lowsE5 + 1 + (lowsE5 - 1) = liveWE5 by (clear * - hlw hlo; omega)]
+    rw [← Nat.pow_add, show liveWE5 - lowsE5 + 1 + (lowsE5 - 1) = liveWE5 by omega]
     exact hF
   rw [Nat.mod_eq_of_lt hlt] at hval; rw [LeaveCompanion.any_positive, hval]
-  exact Bool.eq_iff_iff.mpr (by simp only [decide_eq_true_eq]; (clear * - hval; omega))
+  exact Bool.eq_iff_iff.mpr (by simp only [decide_eq_true_eq]; omega)
 
 private theorem pendingE5_far (z : SkywalkNat.State) :
     (1 ≤ TrueMiddleE5.F z / 2 ^ (lowsE5 - 1)) ↔ far nextHE5 15 (step^[10] z) := by
@@ -16183,9 +16243,9 @@ theorem lowCloseE5_result (s v : State) (m : List Bool) (G sign : Bool)
     have l := act.2.2.2 _ mem
     have hi := i.isLt
     simp only [if_pos inHist, hist _ inHist, Bool.not_not, previous,
-      if_neg (notHist (e0E5 + 5) (by (clear * - hsE he0; omega))), signed,
-      if_neg (notHist (a0E5 - 1 + i.val) (by (clear * - hsE ha0 hlo hi; omega))),
-      if_neg (notHist (b0E5 - 1 + i.val) (by (clear * - hsE hb0 hlo hi; omega))),
+      if_neg (notHist (e0E5 + 5) (by omega)), signed,
+      if_neg (notHist (a0E5 - 1 + i.val) (by omega)),
+      if_neg (notHist (b0E5 - 1 + i.val) (by omega)),
       (words i).1, (words i).2] at l
     exact l
 
@@ -16264,8 +16324,8 @@ theorem beforeStoreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
   obtain ⟨hsE, hhE, hnH, he0, ha0, hb0, hwp, hadj, hlw, hlo, hnw, hne0, hsA, hsB⟩ := tailNumsE5
   have hpgeo := pendingE5_geo
   have hc := coreE5_result s m z G sg small odd adjTight fit ready fresh scratch temp clean
-    (clean scrAE5 (List.mem_map.mpr ⟨10, List.mem_range.mpr (by (clear * - hadj; omega)), rfl⟩))
-    (clean scrBE5 (List.mem_map.mpr ⟨11, List.mem_range.mpr (by (clear * - hadj; omega)), rfl⟩)) crtScratch
+    (clean scrAE5 (List.mem_map.mpr ⟨10, List.mem_range.mpr (by omega), rfl⟩))
+    (clean scrBE5 (List.mem_map.mpr ⟨11, List.mem_range.mpr (by omega), rfl⟩)) crtScratch
     padding bank zero par farBit sideBit events flag
   have hfront := entryE5_core s m z G sg small ready fresh scratch temp
     (Shadow.far hE5 10 z ∧ farKey10 hE5 z = 0) (glueBoundE5 z sg small) flag
@@ -16282,12 +16342,12 @@ theorem beforeStoreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
   let nside := nf && decide (2 ^ nextHE5 ≤ a.u)
   have ndM : [a0E5 - 1, b0E5 - 1, (1557 : Wire), 1558].Nodup := by
     simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, List.nodup_nil, and_true, not_or,
-      not_false_eq_true]; (try unfold Wire); (clear * - ha0 hb0; omega)
+      not_false_eq_true]; (try unfold Wire); omega
   let cb : State := ⟨c.phase, writeBit (writeBit c.basis 1557 (!c.basis (a0E5 - 1))) 1558
     (c.basis (b0E5 - 1) && !c.basis (a0E5 - 1))⟩
   have hcb_run (mm : List Bool) : run borrowG4E5 mm c = cb :=
-    run_borrowG4E5 mm c (by (try unfold Wire); (clear * - ha0; omega)) (by (try unfold Wire); (clear * - hb0; omega))
-      (by (try unfold Wire); (clear * - hb0; omega)) hc.2.2.2.2.2.2.2.2.2.2.1 hc.2.2.2.2.2.2.2.2.2.2.2.1
+    run_borrowG4E5 mm c (by (try unfold Wire); omega) (by (try unfold Wire); omega)
+      (by (try unfold Wire); omega) hc.2.2.2.2.2.2.2.2.2.2.1 hc.2.2.2.2.2.2.2.2.2.2.2.1
   have hcb_keep (q : Wire) (h7 : q ≠ 1557) (h8 : q ≠ 1558) : cb.basis q = c.basis q := by
     simp only [cb, writeBit, Function.update_of_ne h8, Function.update_of_ne h7]
   let f := run fullProgE5 m s
@@ -16296,13 +16356,13 @@ theorem beforeStoreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
     simp only [f, fullProgE5, run_append, run_take, c, m1, hcb_run, hmc, List.drop_zero]
   have hsc : ∀ q ∈ smallCE5, cb.basis q = false := by
     intro q hq; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hq; rw [List.mem_range] at hi
-    rw [hcb_keep _ (by (try unfold Wire); (clear * -; omega)) (by (try unfold Wire); (clear * -; omega))]
-    exact hc.2.2.2.1 _ (by unfold Wire at *; (clear * -; omega)) (by unfold Wire at *; (clear * - hlo hi; omega))
+    rw [hcb_keep _ (by (try unfold Wire); omega) (by (try unfold Wire); omega)]
+    exact hc.2.2.2.1 _ (by unfold Wire at *; omega) (by unfold Wire at *; omega)
   have hsm0 : regValue smallME5 cb.basis = 0 := by
     apply (regValue_zero _ _).mpr; intro q hq; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hq; rw [List.mem_range] at hi
-    rw [hcb_keep _ (by (try unfold Wire); (clear * - hb0 hlo hi; omega)) (by (try unfold Wire); (clear * - hb0 hlo hi; omega))]
+    rw [hcb_keep _ (by (try unfold Wire); omega) (by (try unfold Wire); omega)]
     exact (regValue_zero _ _).mp hc.2.2.2.2.2.2.2.2.2.2.2.2.2.1 _
-      (List.mem_map.mpr ⟨i, List.mem_range.mpr (by (clear * - hlo hi; omega)), rfl⟩)
+      (List.mem_map.mpr ⟨i, List.mem_range.mpr (by omega), rfl⟩)
   have hcomp := Companion.write smallAE5 smallME5 smallCE5 1556 1558 hpgeo.2.2.1 cb m1 hsc hsm0
   rw [← hf_eq] at hcomp
   have hf_keep (q : Wire) (h7 : q ≠ 1557) (h8 : q ≠ 1558) (hm : q ∉ smallME5) : f.basis q = c.basis q :=
@@ -16311,10 +16371,10 @@ theorem beforeStoreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
     have hv := EnterProof.value_of_bits smallAE5 cb.basis ((a.u + a.v) / 2 ^ (hE5 + 1)) (by
       intro i hi; rw [show smallAE5.length = lowsE5 - 1 by simp [smallAE5]] at hi
       have hget : smallAE5.getD i 0 = liveE5 (i + 1) := by
-        simp [smallAE5, List.getD_eq_getElem?_getD, hi, liveE5, show i + 1 < lowsE5 by (clear * - hlo hi; omega)]; (try unfold Wire); (clear * - ha0; omega)
-      have ha := liveE5_away ⟨i + 1, by (clear * - hlo hi; omega)⟩
+        simp [smallAE5, List.getD_eq_getElem?_getD, hi, liveE5, show i + 1 < lowsE5 by omega]; (try unfold Wire); omega
+      have ha := liveE5_away ⟨i + 1, by omega⟩
       rw [hget, hcb_keep _ ha.2.1 ha.2.2.1]
-      have hbit := hc.2.1 (i + 1) (by (clear * - hwp hlo hi; omega))
+      have hbit := hc.2.1 (i + 1) (by omega)
       rw [hbit, TrueMiddleE5.F, HighBankSum.total, Nat.testBit_div_two_pow, Nat.testBit_div_two_pow]; congr 1)
     simpa [smallAE5] using hv
   have h1556_c : c.basis 1556 = decide (2 ^ hE5 ≤ mag) := by
@@ -16324,8 +16384,8 @@ theorem beforeStoreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
   have hborrow_cb : (cb.basis 1558).toNat = upperBorrow (2 ^ hE5) a.u a.v sign.toNat := by
     simp only [cb, writeBit, Function.update_self]
     have ha_bit : c.basis (a0E5 - 1) = ((a.u + a.v) / 2 ^ hE5).testBit 0 := by
-      have h0 := hc.2.1 0 (by (clear * - hwp; omega))
-      simpa only [liveE5, if_pos (by (clear * - hlo; omega) : 0 < lowsE5), Nat.add_zero, TrueMiddleE5.F, HighBankSum.total] using h0
+      have h0 := hc.2.1 0 (by omega)
+      simpa only [liveE5, if_pos (by omega : 0 < lowsE5), Nat.add_zero, TrueMiddleE5.F, HighBankSum.total] using h0
     have hb_bit : c.basis (b0E5 - 1) = (mag / 2 ^ hE5).testBit 0 := hc.2.2.2.2.2.2.2.2.2.2.2.2.1
     rw [ha_bit, hb_bit]
     exact LeaveCompanion.borrowBit (2 ^ hE5) a.u a.v sign.toNat (Nat.two_pow_pos _)
@@ -16334,34 +16394,34 @@ theorem beforeStoreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
     simp only [copyValue, hcb_keep 1556 (by decide) (by decide), h1556_c, decide_eq_true_eq]
     exact hrest
   have notInSmallM (q : Wire) (hq : q < b0E5 ∨ b0E5 + (lowsE5 - 1) ≤ q) : q ∉ smallME5 := by
-    intro hm; obtain ⟨i, hi, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hi; unfold Wire at *; (clear * - hb0 hlo hq hi e; omega)
+    intro hm; obtain ⟨i, hi, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hi; unfold Wire at *; omega
   let u : State := ⟨f.phase, writeBit (writeBit f.basis 1557 false) 1558 false⟩
   have hu_run (mm : List Bool) : run releaseMaskPE5 mm f = u := by
     have f57 : f.basis 1557 = !f.basis (a0E5 - 1) := by
-      rw [hcomp.2.1 1557 (notInSmallM _ (by (try unfold Wire); (clear * - hb0 hlo; omega))),
-        hf_keep _ (by (try unfold Wire); (clear * - ha0; omega)) (by (try unfold Wire); (clear * - ha0; omega)) (notInSmallM _ (by (try unfold Wire); (clear * - ha0 hb0; omega)))]
+      rw [hcomp.2.1 1557 (notInSmallM _ (by (try unfold Wire); omega)),
+        hf_keep _ (by (try unfold Wire); omega) (by (try unfold Wire); omega) (notInSmallM _ (by (try unfold Wire); omega))]
       simp only [cb, writeBit, Function.update_of_ne (by decide : (1557 : Wire) ≠ 1558), Function.update_self]
     have f58 : f.basis 1558 = (f.basis (b0E5 - 1) && f.basis 1557) := by
-      rw [hcomp.2.1 1558 (notInSmallM _ (by (try unfold Wire); (clear * - hb0 hlo; omega))), hcomp.2.1 1557 (notInSmallM _ (by (try unfold Wire); (clear * - hb0 hlo; omega))),
-        hf_keep _ (by (try unfold Wire); (clear * - hb0; omega)) (by (try unfold Wire); (clear * - hb0; omega)) (notInSmallM _ (by (try unfold Wire); (clear * - hb0; omega)))]
+      rw [hcomp.2.1 1558 (notInSmallM _ (by (try unfold Wire); omega)), hcomp.2.1 1557 (notInSmallM _ (by (try unfold Wire); omega)),
+        hf_keep _ (by (try unfold Wire); omega) (by (try unfold Wire); omega) (notInSmallM _ (by (try unfold Wire); omega))]
       simp only [cb, writeBit, Function.update_self, Function.update_of_ne (by decide : (1557 : Wire) ≠ 1558)]
     exact LeaveCompanion.mask_close (a0E5 - 1) (b0E5 - 1) 1557 1558 f mm ndM f57 f58
   have hu_keep (q : Wire) (h7 : q ≠ 1557) (h8 : q ≠ 1558) : u.basis q = f.basis q := by
     simp only [u, writeBit, Function.update_of_ne h8, Function.update_of_ne h7]
   have h1556_u : u.basis 1556 = decide (2 ^ hE5 ≤ mag) :=
     (hu_keep 1556 (by decide) (by decide)).trans ((hf_keep 1556 (by decide) (by decide)
-      (notInSmallM _ (by (try unfold Wire); (clear * - hb0 hlo; omega)))).trans h1556_c)
+      (notInSmallM _ (by (try unfold Wire); omega))).trans h1556_c)
   have hlive_away : ∀ i < wpE5 + 10, liveE5 i ∉ smallME5 ∧ liveE5 i ≠ 1557 ∧ liveE5 i ≠ 1558 ∧ liveE5 i ≠ 1556 :=
-    fun i hi => liveE5_away ⟨i, by (clear * - hwp hi; omega)⟩
+    fun i hi => liveE5_away ⟨i, by omega⟩
   -- Step 1 of leaveStoreMappedE5: pendingPairsE5 latch into 1557
   have hp_clean : ∀ p ∈ pendingPairsE5, u.basis p.2 = false := fun ⟨p1, p2⟩ hp => by
     have hpr := hpgeo.2.2.2.2.1 ⟨p1, p2⟩ hp
     change Nat at p2
     dsimp only at hpr ⊢
     have h1' : 1559 ≤ p2 := hpr.1; have h2' : p2 ≤ 1592 := hpr.2
-    rw [hu_keep p2 (show p2 ≠ 1557 by (clear * - h1' h2'; omega)) (show p2 ≠ 1558 by (clear * - h1' h2'; omega)),
-      hf_keep p2 (show p2 ≠ 1557 by (clear * - h1' h2'; omega)) (show p2 ≠ 1558 by (clear * - h1' h2'; omega))
-        (notInSmallM p2 (show p2 < b0E5 ∨ b0E5 + (lowsE5 - 1) ≤ p2 by (clear * - hb0 hlo h1' h2'; omega)))]
+    rw [hu_keep p2 (show p2 ≠ 1557 by omega) (show p2 ≠ 1558 by omega),
+      hf_keep p2 (show p2 ≠ 1557 by omega) (show p2 ≠ 1558 by omega)
+        (notInSmallM p2 (show p2 < b0E5 ∨ b0E5 + (lowsE5 - 1) ≤ p2 by omega))]
     exact hc.2.2.2.1 p2 h1' h2'
   have hu57 : u.basis 1557 = false := by simp [u, writeBit]
   have hu58 : u.basis 1558 = false := by simp [u, writeBit]
@@ -16371,8 +16431,8 @@ theorem beforeStoreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
     simp only [PortalAnd.active, Option.elim_none, Bool.true_and] at hr
     have hval : (PortalAnd.digits 1558 pendingPairsE5).any u.basis = nf := by
       rw [pendingE5_eval u.basis (TrueMiddleE5.F z) fit (fun i hi => by
-        have ha := hlive_away i (by (clear * - hwp hlw hi; omega))
-        rw [hu_keep _ ha.2.1 ha.2.2.1, hf_keep _ ha.2.1 ha.2.2.1 ha.1]; exact hc.2.1 i (by (clear * - hwp hlw hi; omega))) hu58]
+        have ha := hlive_away i (by omega)
+        rw [hu_keep _ ha.2.1 ha.2.2.1, hf_keep _ ha.2.1 ha.2.2.1 ha.1]; exact hc.2.1 i (by omega)) hu58]
       exact decide_eq_decide.mpr (pendingE5_far z)
     rw [hr, hu57, hval, Bool.false_xor]
   -- Step 2 of leaveStoreMappedE5: [.CCX 1556 1557 1558]
@@ -16394,11 +16454,11 @@ theorem beforeStoreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
     change Nat at p2
     dsimp only at hr ⊢
     have h1' : 1559 ≤ p2 := hr.1; have h2' : p2 ≤ 1592 := hr.2
-    simp only [b2, b1, writeBit, Function.update_of_ne (show p2 ≠ 1558 by (clear * - h1' h2'; omega)),
-      Function.update_of_ne (show p2 ≠ 1557 by (clear * - h1' h2'; omega))]
-    rw [hu_keep p2 (show p2 ≠ 1557 by (clear * - h1' h2'; omega)) (show p2 ≠ 1558 by (clear * - h1' h2'; omega)),
-      hf_keep p2 (show p2 ≠ 1557 by (clear * - h1' h2'; omega)) (show p2 ≠ 1558 by (clear * - h1' h2'; omega))
-        (notInSmallM p2 (show p2 < b0E5 ∨ b0E5 + (lowsE5 - 1) ≤ p2 by (clear * - hb0 hlo h1' h2'; omega)))]
+    simp only [b2, b1, writeBit, Function.update_of_ne (show p2 ≠ 1558 by omega),
+      Function.update_of_ne (show p2 ≠ 1557 by omega)]
+    rw [hu_keep p2 (show p2 ≠ 1557 by omega) (show p2 ≠ 1558 by omega),
+      hf_keep p2 (show p2 ≠ 1557 by omega) (show p2 ≠ 1558 by omega)
+        (notInSmallM p2 (show p2 < b0E5 ∨ b0E5 + (lowsE5 - 1) ≤ p2 by omega))]
     exact hc.2.2.2.1 p2 h1' h2'
   have hb2_keep (q : Wire) (h7 : q ≠ 1557) (h8 : q ≠ 1558) : b2 q = u.basis q := by
     simp only [b2, b1, writeBit, Function.update_of_ne h8, Function.update_of_ne h7]
@@ -16407,17 +16467,17 @@ theorem beforeStoreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
     have htwo : 2 * 2 ^ hE5 = 2 ^ (hE5 + 1) := (Nat.mul_comm _ _).trans (pow_succ 2 hE5).symm
     have hlen : smallME5.length = lowsE5 - 1 := by simp [smallME5]
     have hbot : b2 (b0E5 - 1) = decide (2 ^ hE5 ≤ mag % (2 * 2 ^ hE5)) := by
-      rw [hb2_keep _ (by (try unfold Wire); (clear * - hb0; omega)) (by (try unfold Wire); (clear * - hb0; omega)),
-        hu_keep _ (by (try unfold Wire); (clear * - hb0; omega)) (by (try unfold Wire); (clear * - hb0; omega)),
-        hf_keep _ (by (try unfold Wire); (clear * - hb0; omega)) (by (try unfold Wire); (clear * - hb0; omega)) (notInSmallM _ (by (try unfold Wire); (clear * - hb0; omega))),
+      rw [hb2_keep _ (by (try unfold Wire); omega) (by (try unfold Wire); omega),
+        hu_keep _ (by (try unfold Wire); omega) (by (try unfold Wire); omega),
+        hf_keep _ (by (try unfold Wire); omega) (by (try unfold Wire); omega) (notInSmallM _ (by (try unfold Wire); omega)),
         hc.2.2.2.2.2.2.2.2.2.2.2.2.1,
         LeaveCompanion.thresholdBit _ _ (Nat.two_pow_pos _)]
     have hup : regValue smallME5 b2 = (mag / (2 * 2 ^ hE5)) % 2 ^ smallME5.length := by
       have hreg : regValue smallME5 b2 = regValue smallME5 f.basis :=
         (regValue_eq_iff _ _ _).mpr (fun q hq' => by
           obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hq'; rw [List.mem_range] at hi
-          exact (hb2_keep _ (by (try unfold Wire); (clear * - hb0 hlo hi; omega)) (by (try unfold Wire); (clear * - hb0 hlo hi; omega))).trans
-            (hu_keep _ (by (try unfold Wire); (clear * - hb0 hlo hi; omega)) (by (try unfold Wire); (clear * - hb0 hlo hi; omega))))
+          exact (hb2_keep _ (by (try unfold Wire); omega) (by (try unfold Wire); omega)).trans
+            (hu_keep _ (by (try unfold Wire); omega) (by (try unfold Wire); omega)))
       rw [hreg, hsmM_val, htwo, hlen]
     have h57b : b2 1557 = nf := by
       simp only [b2, b1, writeBit, Function.update_of_ne (by decide : (1557 : Wire) ≠ 1558), Function.update_self]
@@ -16438,7 +16498,7 @@ theorem beforeStoreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
       Function.update_of_ne h7, hu_keep q h7 h8]
   have hhist_away : ∀ i < 10, HighBankBarrel.outside bankWE5 (wpE5 + 10) (sE5 + 16 + i) ∧
       (∀ r ∈ columnsE5, (sE5 + 16 + i : Wire) ≠ r.shadow ∧ (sE5 + 16 + i : Wire) ≠ r.tube) := fun i hi =>
-    ⟨fun t ht => (histE5_away ⟨i, hi⟩).1 ⟨t, by (clear * - hwp ht; omega)⟩, (histE5_away ⟨i, hi⟩).2⟩
+    ⟨fun t ht => (histE5_away ⟨i, hi⟩).1 ⟨t, by omega⟩, (histE5_away ⟨i, hi⟩).2⟩
   dsimp only
   refine ⟨by rw [hout_eq, show u.phase = f.phase from rfl, hcomp.1, hc.1],
     by rw [hout_eq]; simp only [writeBit, Function.update_self],
@@ -16449,18 +16509,18 @@ theorem beforeStoreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
     ?_, ?_, ?_, ?_, ?_, hframe, hf_keep⟩
   · exact ((regValue_eq_iff smallME5 _ f.basis).mpr (fun q hq => by
       obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hq; rw [List.mem_range] at hi
-      exact hframe _ (by (try unfold Wire); (clear * - hb0 hlo hi; omega)) (by (try unfold Wire); (clear * - hb0 hlo hi; omega)) (by (try unfold Wire); (clear * - hb0 hlo hi; omega)))).trans hsmM_val
+      exact hframe _ (by (try unfold Wire); omega) (by (try unfold Wire); omega) (by (try unfold Wire); omega))).trans hsmM_val
   · intro i hi
     have ha := hlive_away i hi
     exact (hframe _ ha.2.2.2 ha.2.1 ha.2.2.1).trans ((hf_keep _ ha.2.1 ha.2.2.1 ha.1).trans (hc.2.1 i hi))
-  · rw [hframe _ (by (try unfold Wire); (clear * - he0; omega)) (by (try unfold Wire); (clear * - he0; omega)) (by (try unfold Wire); (clear * - he0; omega)),
-      hf_keep _ (by (try unfold Wire); (clear * - he0; omega)) (by (try unfold Wire); (clear * - he0; omega)) (notInSmallM _ (by (try unfold Wire); (clear * - he0 hb0 hlo; omega))),
+  · rw [hframe _ (by (try unfold Wire); omega) (by (try unfold Wire); omega) (by (try unfold Wire); omega),
+      hf_keep _ (by (try unfold Wire); omega) (by (try unfold Wire); omega) (notInSmallM _ (by (try unfold Wire); omega)),
       hc.2.2.2.2.2.2.1, hfront.2.2.1, ← htr.1]
   · intro q hq; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hq; rw [List.mem_range] at hi
-    rw [hframe _ (by (try unfold Wire); (clear * - hsE hi; omega)) (by (try unfold Wire); (clear * - hsE hi; omega)) (by (try unfold Wire); (clear * - hsE hi; omega)),
-      hf_keep _ (by (try unfold Wire); (clear * - hsE hi; omega)) (by (try unfold Wire); (clear * - hsE hi; omega)) (notInSmallM _ (by (try unfold Wire); (clear * - hsE hb0 hi; omega)))]
+    rw [hframe _ (by (try unfold Wire); omega) (by (try unfold Wire); omega) (by (try unfold Wire); omega),
+      hf_keep _ (by (try unfold Wire); omega) (by (try unfold Wire); omega) (notInSmallM _ (by (try unfold Wire); omega))]
     have ha := hhist_away i hi
-    rw [hc.2.2.2.2.2.2.2.2.2.2.2.2.2.2 _ (by (clear * - hsE hi; omega)) (by (clear * - hsE he0 hi; omega)) (by (clear * - hsE he0 hi; omega)) (by (clear * - hsE hb0 hi; omega)) ha.1 ha.2]
+    rw [hc.2.2.2.2.2.2.2.2.2.2.2.2.2.2 _ (by omega) (by omega) (by omega) (by omega) ha.1 ha.2]
     have hp := congrArg (fun l => l[i]?) hpar
     simp only [parityBitsE5, oddReadE5, selPortsE5, List.getElem?_map, List.getElem?_range hi,
       Option.map_some, Option.some.injEq] at hp
@@ -16469,33 +16529,33 @@ theorem beforeStoreE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
     cases k with
     | zero =>
       simp only [Nat.add_zero]
-      have ha0_c := hc.2.1 0 (by (clear * - hwp; omega))
+      have ha0_c := hc.2.1 0 (by omega)
       simp only [liveE5, if_pos (by omega : 0 < lowsE5), Nat.add_zero, TrueMiddleE5.F, HighBankSum.total,
         Nat.testBit_div_two_pow, Nat.zero_add] at ha0_c
-      exact ⟨by rw [hframe _ (by (try unfold Wire); (clear * - ha0; omega)) (by (try unfold Wire); (clear * - ha0; omega)) (by (try unfold Wire); (clear * - ha0; omega)),
-            hf_keep _ (by (try unfold Wire); (clear * - ha0; omega)) (by (try unfold Wire); (clear * - ha0; omega))
-              (notInSmallM _ (by (try unfold Wire); (clear * - ha0 hb0; omega))), ha0_c],
-        by rw [hframe _ (by (try unfold Wire); (clear * - hb0; omega)) (by (try unfold Wire); (clear * - hb0; omega)) (by (try unfold Wire); (clear * - hb0; omega)),
-            hf_keep _ (by (try unfold Wire); (clear * - hb0; omega)) (by (try unfold Wire); (clear * - hb0; omega)) (notInSmallM _ (by (try unfold Wire); (clear * - hb0; omega))),
+      exact ⟨by rw [hframe _ (by (try unfold Wire); omega) (by (try unfold Wire); omega) (by (try unfold Wire); omega),
+            hf_keep _ (by (try unfold Wire); omega) (by (try unfold Wire); omega)
+              (notInSmallM _ (by (try unfold Wire); omega)), ha0_c],
+        by rw [hframe _ (by (try unfold Wire); omega) (by (try unfold Wire); omega) (by (try unfold Wire); omega),
+            hf_keep _ (by (try unfold Wire); omega) (by (try unfold Wire); omega) (notInSmallM _ (by (try unfold Wire); omega)),
             hc.2.2.2.2.2.2.2.2.2.2.2.2.1, Nat.testBit_div_two_pow, Nat.zero_add]⟩
     | succ k =>
-      have hk' : k < lowsE5 - 1 := by (clear * - hlo hk; omega)
-      rw [show a0E5 - 1 + (k + 1) = a0E5 + k by (clear * - ha0; omega),
-        show b0E5 - 1 + (k + 1) = b0E5 + k by (clear * - hb0; omega),
-        show hE5 + (k + 1) = k + (hE5 + 1) by (clear * -; omega)]
+      have hk' : k < lowsE5 - 1 := by omega
+      rw [show a0E5 - 1 + (k + 1) = a0E5 + k by omega,
+        show b0E5 - 1 + (k + 1) = b0E5 + k by omega,
+        show hE5 + (k + 1) = k + (hE5 + 1) by omega]
       constructor
-      · have hp := hc.2.1 (k + 1) (by (clear * - hwp hlo hk; omega))
+      · have hp := hc.2.1 (k + 1) (by omega)
         unfold liveE5 TrueMiddleE5.F HighBankSum.total at hp
-        rw [if_pos (by omega : k + 1 < lowsE5), show a0E5 - 1 + (k + 1) = a0E5 + k by (clear * - ha0; omega),
+        rw [if_pos (by omega : k + 1 < lowsE5), show a0E5 - 1 + (k + 1) = a0E5 + k by omega,
           Nat.testBit_div_two_pow] at hp
-        rw [hframe _ (by (try unfold Wire); (clear * - ha0 hlo hk; omega)) (by (try unfold Wire); (clear * - ha0 hlo hk; omega)) (by (try unfold Wire); (clear * - ha0 hlo hk; omega)),
-          hf_keep _ (by (try unfold Wire); (clear * - ha0 hlo hk; omega)) (by (try unfold Wire); (clear * - ha0 hlo hk; omega)) (notInSmallM _ (by (try unfold Wire); (clear * - ha0 hb0 hlo hk; omega))), hp]
+        rw [hframe _ (by (try unfold Wire); omega) (by (try unfold Wire); omega) (by (try unfold Wire); omega),
+          hf_keep _ (by (try unfold Wire); omega) (by (try unfold Wire); omega) (notInSmallM _ (by (try unfold Wire); omega)), hp]
         congr 1
       · have hbr := HighBankAdjust.bit_read smallME5 k (run beforeStoreE5 m s).basis (by simp [smallME5, hk'])
         have hreg : regValue smallME5 (run beforeStoreE5 m s).basis = (mag / 2 ^ (hE5 + 1)) % 2 ^ (lowsE5 - 1) :=
           ((regValue_eq_iff smallME5 _ f.basis).mpr (fun q hq => by
             obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hq; rw [List.mem_range] at hi
-            exact hframe _ (by (try unfold Wire); (clear * - hb0 hlo hi; omega)) (by (try unfold Wire); (clear * - hb0 hlo hi; omega)) (by (try unfold Wire); (clear * - hb0 hlo hi; omega)))).trans hsmM_val
+            exact hframe _ (by (try unfold Wire); omega) (by (try unfold Wire); omega) (by (try unfold Wire); omega))).trans hsmM_val
         rw [show smallME5.getD k 0 = b0E5 + k by simp [smallME5, List.getD_eq_getElem?_getD, hk'],
           hreg, Nat.testBit_mod_two_pow, decide_eq_true hk', Bool.true_and, Nat.testBit_div_two_pow] at hbr
         exact hbr
@@ -16556,8 +16616,8 @@ theorem wholeE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
   have hpgeo := pendingE5_geo
   have hmt := movesE5_targets
   have hc := coreE5_result s m z G sg small odd adjTight fit ready fresh scratch temp clean
-    (clean scrAE5 (List.mem_map.mpr ⟨10, List.mem_range.mpr (by (clear * - hadj; omega)), rfl⟩))
-    (clean scrBE5 (List.mem_map.mpr ⟨11, List.mem_range.mpr (by (clear * - hadj; omega)), rfl⟩)) crtScratch
+    (clean scrAE5 (List.mem_map.mpr ⟨10, List.mem_range.mpr (by omega), rfl⟩))
+    (clean scrBE5 (List.mem_map.mpr ⟨11, List.mem_range.mpr (by omega), rfl⟩)) crtScratch
     padding bank zero par farBit sideBit events flag
   have hbs := beforeStoreE5_result s m z G sg small odd adjTight fit nextSmall ready fresh scratch temp clean
     crtScratch padding bank zero par farBit sideBit events flag
@@ -16579,9 +16639,9 @@ theorem wholeE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
     rw [List.mem_range] at hi; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq'
     rcases hq' with rfl | rfl <;> (unfold Wire at *; omega)
   have notHist (q : Wire) (hq : q < sE5 + 16 ∨ sE5 + 25 < q) : q ∉ historyE5 := by
-    intro hm; obtain ⟨i, hi, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hi; unfold Wire at *; (clear * - hsE hq hi e; omega)
+    intro hm; obtain ⟨i, hi, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hi; unfold Wire at *; omega
   have notSM (q : Wire) (hq : q < b0E5 ∨ b0E5 + (lowsE5 - 1) ≤ q) : q ∉ smallME5 := by
-    intro hm; obtain ⟨i, hi, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hi; unfold Wire at *; (clear * - hb0 hlo hq hi e; omega)
+    intro hm; obtain ⟨i, hi, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hi; unfold Wire at *; omega
   have hv_bs (q : Wire) (hl : (q < a0E5 - 1 ∨ a0E5 + lowsE5 - 1 ≤ q) ∧
       (q < b0E5 - 1 ∨ b0E5 + lowsE5 - 1 ≤ q))
       (hh : q < sE5 + 16 ∨ sE5 + 25 < q) : v.basis q = (run beforeStoreE5 m s).basis q := by
@@ -16590,22 +16650,22 @@ theorem wholeE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
       (hl : (q < a0E5 - 1 ∨ a0E5 + lowsE5 - 1 ≤ q) ∧ (q < b0E5 - 1 ∨ b0E5 + lowsE5 - 1 ≤ q))
       (hh : q < sE5 + 16 ∨ sE5 + 25 < q) : v.basis q = (run coreE5Prog m s).basis q :=
     (hv_bs q hl hh).trans ((hbs.2.2.2.2.2.2.2.2.2.1 q h6 h7 h8).trans
-      (hbs.2.2.2.2.2.2.2.2.2.2 q h7 h8 (notSM q (by unfold Wire at hl ⊢; (clear * - hb0 hlo hl; omega)))))
+      (hbs.2.2.2.2.2.2.2.2.2.2 q h7 h8 (notSM q (by unfold Wire at hl ⊢; omega))))
   have hv3 : v.basis (e0E5 + 3) = decide (far hE5 10 z) :=
-    (hv_c _ (by (try unfold Wire); (clear * - he0; omega)) (by (try unfold Wire); (clear * - he0; omega)) (by (try unfold Wire); (clear * - he0; omega))
-      (by (try unfold Wire); (clear * - he0 ha0 hb0 hlo; omega)) (by (try unfold Wire); (clear * - hsE he0; omega))).trans hc.2.2.2.2.1
+    (hv_c _ (by (try unfold Wire); omega) (by (try unfold Wire); omega) (by (try unfold Wire); omega)
+      (by (try unfold Wire); omega) (by (try unfold Wire); omega)).trans hc.2.2.2.2.1
   have hv4 : v.basis (e0E5 + 4) = (decide (far hE5 10 z) && decide (2 ^ hE5 ≤ z.u)) :=
-    (hv_c _ (by (try unfold Wire); (clear * - he0; omega)) (by (try unfold Wire); (clear * - he0; omega)) (by (try unfold Wire); (clear * - he0; omega))
-      (by (try unfold Wire); (clear * - he0 ha0 hb0 hlo; omega)) (by (try unfold Wire); (clear * - hsE he0; omega))).trans hc.2.2.2.2.2.1
+    (hv_c _ (by (try unfold Wire); omega) (by (try unfold Wire); omega) (by (try unfold Wire); omega)
+      (by (try unfold Wire); omega) (by (try unfold Wire); omega)).trans hc.2.2.2.2.2.1
   have hv6 : v.basis (e0E5 + 6) = (decide (far hE5 10 z) && HighBankSum.crossBit (TrueMiddleE5.d z)) :=
-    (hv_c _ (by (try unfold Wire); (clear * - he0; omega)) (by (try unfold Wire); (clear * - he0; omega)) (by (try unfold Wire); (clear * - he0; omega))
-      (by (try unfold Wire); (clear * - he0 ha0 hb0 hlo; omega)) (by (try unfold Wire); (clear * - hsE he0; omega))).trans hc.2.2.2.2.2.2.2.1
+    (hv_c _ (by (try unfold Wire); omega) (by (try unfold Wire); omega) (by (try unfold Wire); omega)
+      (by (try unfold Wire); omega) (by (try unfold Wire); omega)).trans hc.2.2.2.2.2.2.2.1
   have hnear := (actualMode10_props hE5 z).2.2.2.2.2
   have hv7 : v.basis (e0E5 + 7) = (decide (far hE5 10 z) && decide (2 ^ hE5 ≤ z.u)) :=
-    ((hv_c _ (by (try unfold Wire); (clear * - he0; omega)) (by (try unfold Wire); (clear * - he0; omega)) (by (try unfold Wire); (clear * - he0; omega))
-      (by (try unfold Wire); (clear * - he0 ha0 hb0 hlo; omega)) (by (try unfold Wire); (clear * - hsE he0; omega))).trans hc.2.2.2.2.2.2.2.2.1).trans hnear
+    ((hv_c _ (by (try unfold Wire); omega) (by (try unfold Wire); omega) (by (try unfold Wire); omega)
+      (by (try unfold Wire); omega) (by (try unfold Wire); omega)).trans hc.2.2.2.2.2.2.2.2.1).trans hnear
   have hv1556 : v.basis 1556 = false :=
-    (hv_bs 1556 (by (try unfold Wire); (clear * - ha0 hb0 hlo; omega)) (by (try unfold Wire); (clear * - hsE; omega))).trans hbs.2.1
+    (hv_bs 1556 (by (try unfold Wire); omega) (by (try unfold Wire); omega)).trans hbs.2.1
   have hval4 : v.basis (e0E5 + 4) = (v.basis (e0E5 + 7) && !HighBankControl.parity v.basis closeRecsE5) := by
     have hp0 : HighBankControl.parity v.basis closeRecsE5 = false := rfl
     rw [hp0, Bool.not_false, Bool.and_true, hv4, hv7]
@@ -16613,46 +16673,46 @@ theorem wholeE5_result (s : State) (m : List Bool) (z : SkywalkNat.State)
       ⟨v.phase, fun q => writeBit v.basis (e0E5 + 4) false (LeaveRelocation.source movesE5 q)⟩ := by
     rw [leaveE5_split, run_append, run_take, closeE5_parts, run_append, run_take,
       closeFlagE5, Shadow7.parity_run (e0E5 + 7) (e0E5 + 4) 1556 closeRecsE5 v _
-        (by (try unfold Wire); (clear * - he0; omega)) (by (try unfold Wire); (clear * -; omega)) (by (try unfold Wire); (clear * - he0; omega))
+        (by (try unfold Wire); omega) (by (try unfold Wire); omega) (by (try unfold Wire); omega)
         hpgeo.2.2.2.2.2.2.1 hpgeo.2.2.2.2.2.2.2.1 hv1556 hval4,
       LeaveRelocation.actual _ hpgeo.2.2.2.2.2.2.2.2]
   have wb_ne (q : Wire) (hq : q ≠ e0E5 + 4) : writeBit v.basis (e0E5 + 4) false q = v.basis q := by
     simp [writeBit, Function.update, hq]
   dsimp only
   refine ⟨by rw [hclose, hv_eq, hlc.1, hbs.1], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun q => by rw [hclose]⟩
-  · rw [hclose]; dsimp only; rw [hmt.1, wb_ne _ (by (try unfold Wire); (clear * - he0; omega)),
-      hv_bs _ (by (try unfold Wire); (clear * - ha0 hb0 hlo; omega)) (by (try unfold Wire); (clear * - hsE; omega))]; exact hbs.2.2.1
-  · rw [hclose]; dsimp only; rw [hmt.2.1, wb_ne _ (by (try unfold Wire); (clear * - he0; omega)),
-      hv_bs _ (by (try unfold Wire); (clear * - ha0 hb0 hlo; omega)) (by (try unfold Wire); (clear * - hsE; omega))]; exact hbs.2.2.2.1
-  · rw [hclose]; dsimp only; rw [hmt.2.2.1, wb_ne _ (by (try unfold Wire); (clear * -; omega)),
-      hv_bs _ (by (try unfold Wire); (clear * - he0 ha0 hb0 hlo; omega)) (by (try unfold Wire); (clear * - hsE he0; omega))]; exact hbs.2.2.2.2.2.2.1
-  · rw [hclose]; dsimp only; rw [hmt.2.2.2.1, wb_ne _ (by (try unfold Wire); (clear * -; omega))]; exact hv3
-  · rw [hclose]; dsimp only; rw [hmt.2.2.2.2.1, wb_ne _ (by (try unfold Wire); (clear * -; omega))]; exact hv7
-  · rw [hclose]; dsimp only; rw [hmt.2.2.2.2.2.1, wb_ne _ (by (try unfold Wire); (clear * -; omega))]; exact hv6
+  · rw [hclose]; dsimp only; rw [hmt.1, wb_ne _ (by (try unfold Wire); omega),
+      hv_bs _ (by (try unfold Wire); omega) (by (try unfold Wire); omega)]; exact hbs.2.2.1
+  · rw [hclose]; dsimp only; rw [hmt.2.1, wb_ne _ (by (try unfold Wire); omega),
+      hv_bs _ (by (try unfold Wire); omega) (by (try unfold Wire); omega)]; exact hbs.2.2.2.1
+  · rw [hclose]; dsimp only; rw [hmt.2.2.1, wb_ne _ (by (try unfold Wire); omega),
+      hv_bs _ (by (try unfold Wire); omega) (by (try unfold Wire); omega)]; exact hbs.2.2.2.2.2.2.1
+  · rw [hclose]; dsimp only; rw [hmt.2.2.2.1, wb_ne _ (by (try unfold Wire); omega)]; exact hv3
+  · rw [hclose]; dsimp only; rw [hmt.2.2.2.2.1, wb_ne _ (by (try unfold Wire); omega)]; exact hv7
+  · rw [hclose]; dsimp only; rw [hmt.2.2.2.2.2.1, wb_ne _ (by (try unfold Wire); omega)]; exact hv6
   · intro q hq; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hq; rw [List.mem_range] at hi
-    rw [hclose]; dsimp only; rw [hmt.2.2.2.2.2.2.2.2 ⟨i, hi⟩, wb_ne _ (by (try unfold Wire); (clear * - hsE he0 hi; omega)), hv_eq]
+    rw [hclose]; dsimp only; rw [hmt.2.2.2.2.2.2.2.2 ⟨i, hi⟩, wb_ne _ (by (try unfold Wire); omega), hv_eq]
     exact hlc.2.1 _ (List.mem_map.mpr ⟨i, List.mem_range.mpr hi, rfl⟩)
   · intro i
     have hi := i.isLt
     rw [hclose]; dsimp only; rw [(hmt.2.2.2.2.2.2.2.1 i).1, (hmt.2.2.2.2.2.2.2.1 i).2,
-      wb_ne _ (by (try unfold Wire); (clear * - he0 ha0 hlo hi; omega)), wb_ne _ (by (try unfold Wire); (clear * - he0 hb0 hlo hi; omega)), hv_eq]
+      wb_ne _ (by (try unfold Wire); omega), wb_ne _ (by (try unfold Wire); omega), hv_eq]
     exact hlc.2.2.1 i
   · intro i
     have hi := i.isLt
-    have hbw := bankRowsE5 ⟨i.val, by (clear * - hnw hi; omega)⟩
+    have hbw := bankRowsE5 ⟨i.val, by omega⟩
     dsimp only at hbw
     rw [hclose]; dsimp only; rw [(hmt.2.2.2.2.2.2.1 i).1]
-    have hidx : lowsE5 + i.val < wpE5 + 10 := by (clear * - hwp hlo hnw hi; omega)
-    rw [wb_ne _ (by (try unfold Wire at *); (clear * - he0 hwp hlo hbw hidx; omega)),
-      hv_bs _ (by (try unfold Wire at *); (clear * - ha0 hb0 hwp hlo hbw hidx; omega)) (by (try unfold Wire at *); (clear * - hsE hwp hlo hbw hidx; omega))]
+    have hidx : lowsE5 + i.val < wpE5 + 10 := by omega
+    rw [wb_ne _ (by (try unfold Wire at *); omega),
+      hv_bs _ (by (try unfold Wire at *); omega) (by (try unfold Wire at *); omega)]
     have hlv := hbs.2.2.2.2.2.1 (lowsE5 + i.val) hidx
-    have hle : liveE5 (lowsE5 + i.val) = bankWE5 (lowsE5 + i.val) := if_neg (by (clear * - hwp hlo hidx; linarith))
+    have hle : liveE5 (lowsE5 + i.val) = bankWE5 (lowsE5 + i.val) := if_neg (by omega)
     have hF : (TrueMiddleE5.F z).testBit (lowsE5 + i.val) =
         ((step^[10] z).u + (step^[10] z).v).testBit (lowsE5 + i.val + hE5) := by
       unfold TrueMiddleE5.F HighBankSum.total; exact Nat.testBit_div_two_pow ..
     rw [hle] at hlv
     rw [hlv, hF]
-    exact congrArg _ (by (clear * -; omega))
+    exact congrArg _ (by omega)
 
 
 end ECDSAAdd.Entrant.StairPacket.Shadow10End_h31.LeaveCutE5
@@ -16722,7 +16782,7 @@ private theorem bankE5_out_of_range (q : Wire) (hq : (1556 ≤ (q : Nat) ∧ (q 
   · rw [eb] at e; unfold Wire at *; omega
   · rw [eb] at e; unfold Wire at *; omega
   · omega
-  · (clear * - hi hlw h29; omega)
+  · omega
 
 attribute [local irreducible] run barrelE5 in
 theorem barrelE5_roundtrip (slot : Fin 17) (v : Nat) (u : State) (m n : List Bool)
@@ -16734,19 +16794,19 @@ theorem barrelE5_roundtrip (slot : Fin 17) (v : Nat) (u : State) (m n : List Boo
   have hf := barrelE5_result false slot v u m small input
     (fun k => by rw [tagsE5_def k]; exact tag k.val k.isLt) scratch
   have htag_out : ∀ k < 16, HighBankBarrel.outside bankWE5 liveWE5 (tagsE5.getD k 0) := fun k hk =>
-    bankE5_out_of_range _ (Or.inl (by have := tagsE5_rangeB2 k hk; unfold Wire at *; (clear * - this; omega)))
+    bankE5_out_of_range _ (Or.inl (by have := tagsE5_rangeB2 k hk; unfold Wire at *; omega))
   have hscr_out : ∀ k < 10, HighBankBarrel.outside bankWE5 liveWE5 (poolWE5 (12 + k)) := by
     intro k hk i hi e
     have hlw : liveWE5 = 31 := rfl
     rcases poolE5_cases (12 + k) with ⟨_, _⟩ | ⟨_, _, _⟩ | ⟨_, ep⟩
-    · (rename_i om_r1 _; clear * - hk om_r1; omega)
-    · (rename_i om_r1 _; clear * - hk om_r1; omega)
+    · omega
+    · omega
     · rw [ep] at e
-      rcases bankE5_cases (i := i) (by have : wpE5 = 32 := rfl; (clear * - hi hlw this; omega)) with ⟨_, eb⟩ | ⟨_, _, eb⟩ | ⟨h29, ⟨_, _⟩ | ⟨_, _⟩⟩
-      · rw [eb] at e; unfold Wire at *; (clear * - hk e; omega)
-      · rw [eb] at e; unfold Wire at *; (clear * - hk e; omega)
-      · (clear * - hi hlw h29; omega)
-      · (clear * - hi hlw h29; omega)
+      rcases bankE5_cases (i := i) (by have : wpE5 = 32 := rfl; omega) with ⟨_, eb⟩ | ⟨_, _, eb⟩ | ⟨h29, ⟨_, _⟩ | ⟨_, _⟩⟩
+      · rw [eb] at e; unfold Wire at *; omega
+      · rw [eb] at e; unfold Wire at *; omega
+      · omega
+      · omega
   have hshift : CRTBarrel.exitShift false slot.val = CRTBarrel.entryShift true slot.val := by
     simp [CRTBarrel.exitShift, CRTBarrel.entryShift]
   have hshift0 : CRTBarrel.exitShift true slot.val = CRTBarrel.entryShift false slot.val := by
@@ -17117,12 +17177,12 @@ private theorem afterPartE5_valid (s : State) (m : List Bool) (z : SkywalkNat.St
       rcases hq with ⟨h1, h2⟩ | ⟨h1, h2⟩
       · have hm : regValue fullME5 (run coreE5Prog m s).basis = 0 := hcore.2.2.2.2.2.2.2.2.2.2.2.2.2.1
         exact (regValue_zero _ _).mp hm q
-          (List.mem_map.mpr ⟨q - b0E5, List.mem_range.mpr (by (clear * - hb0 hlows h1 h2; omega)), by (try unfold Wire); (clear * - hb0 h1; omega)⟩)
+          (List.mem_map.mpr ⟨q - b0E5, List.mem_range.mpr (by omega), by (try unfold Wire); omega⟩)
       · by_cases h57 : (q : Nat) = 1557
         · rw [h57]; exact hcore.2.2.2.2.2.2.2.2.2.2.1
         · by_cases h58 : (q : Nat) = 1558
           · rw [h58]; exact hcore.2.2.2.2.2.2.2.2.2.2.2.1
-          · exact hcore.2.2.2.1 q (by unfold Wire at *; (clear * - h1 h2 h57 h58; omega)) (by unfold Wire at *; (clear * - h1 h2; omega)))
+          · exact hcore.2.2.2.1 q (by unfold Wire at *; omega) (by unfold Wire at *; omega))
   let uLowR := run (GateMirror.forward lowRestE5) [] uCore
   have huLowR_eq : uLowR.basis = (run (fullProgE5 ++ releaseMaskPE5) m s).basis := by
     rw [full_rel_splitE5, run_append, run_take]; exact run_basis_anyE5 _ [] _ uCore _ huCore_basis
@@ -17130,13 +17190,13 @@ private theorem afterPartE5_valid (s : State) (m : List Bool) (z : SkywalkNat.St
     (GateMirror.interval 1559 34) unredE5_checks.2.2.2.1 (fun q hq => by
       rw [tb_intE5, decide_eq_true_eq] at hq
       rw [huLowR_eq, run_append, run_take, LeaveReadoutFrame.preserved _ _ _ _
-        (relMaskE5_notDst q (by unfold Wire at *; (clear * - hq; omega)) (by unfold Wire at *; (clear * - hq; omega)))]
+        (relMaskE5_notDst q (by unfold Wire at *; omega) (by unfold Wire at *; omega))]
       have hnotSM : (q : Wire) ∉ smallME5 := by
         intro hm'; obtain ⟨i, hi, e⟩ := List.mem_map.mp hm'; rw [List.mem_range] at hi
         have hl : lowsE5 = 10 := rfl
-        unfold Wire at *; (clear * - hb0 hq hi e hl; omega)
-      exact (hbs.2.2.2.2.2.2.2.2.2.2 q (by unfold Wire at *; (clear * - hq; omega)) (by unfold Wire at *; (clear * - hq; omega)) hnotSM).trans
-        (hcore.2.2.2.1 q hq.1 (by unfold Wire at *; (clear * - hq; omega))))
+        unfold Wire at *; omega
+      exact (hbs.2.2.2.2.2.2.2.2.2.2 q (by unfold Wire at *; omega) (by unfold Wire at *; omega) hnotSM).trans
+        (hcore.2.2.2.1 q hq.1 (by unfold Wire at *; omega)))
   let uP1 := run (GateMirror.forward storePart1E5) [] uLowR
   have huP1_1558 : uP1.basis 1558 = false := by
     have hlow58 : uLowR.basis 1558 = false := hrA2.2 1558 (by rw [tb_shlE5]; decide)
@@ -17149,7 +17209,7 @@ private theorem afterPartE5_valid (s : State) (m : List Bool) (z : SkywalkNat.St
     (GateMirror.interval 1559 34) unredE5_checks.2.2.2.2.1 (fun q hq => by
       rw [tb_intE5, decide_eq_true_eq] at hq
       have hb : (run (GateMirror.forward [.make 1556 1557 1558]) [] uP1).basis q = uP1.basis q := by
-        simp only [forward_makeE5, run_ccxE5, writeBit, Function.update_of_ne (show q ≠ 1558 by (clear * - hq; omega))]
+        simp only [forward_makeE5, run_ccxE5, writeBit, Function.update_of_ne (show q ≠ 1558 by omega)]
       rw [hb]; exact hrA3a.2 q (by rw [tb_intE5, decide_eq_true_eq]; exact hq))
   have hrA3 : Ready uLowR leaveStoreMappedE5 := by
     rw [storeMappedE5_split3]; exact ready_append _ _ uLowR hrA3a.1 (ready_append _ _ uP1 ⟨huP1_1558, trivial⟩ hrA3c.1)
@@ -17918,12 +17978,12 @@ theorem wideMappingE5 (i : Nat) (hi : i < railP (sE5 + 10)) :
   obtain ⟨_n1, _n2, _n3, _n4, _n5, _n6, _n7, _n8, _n9, _n10, _n11, _n12, _n13, _n14, _n15, _n16, _n17, _n18, _n19, _n20, _n21⟩ := e5numsFrame
   have hw := widthE5
   have r := railE5_vals
-  have hi' : i < W.compactSkywalkTickPreWidth (sE5 + 10) := by (clear * - hi _n16 hw; omega)
-  rw [LE5, W.compactSkywalkTick_a base (sE5 + 10) (by (clear * - _n1; omega)),
-    W.compactSkywalkTick_b base (sE5 + 10) (by (clear * - _n1; omega)),
+  have hi' : i < W.compactSkywalkTickPreWidth (sE5 + 10) := by omega
+  rw [LE5, W.compactSkywalkTick_a base (sE5 + 10) (by omega),
+    W.compactSkywalkTick_b base (sE5 + 10) (by omega),
     W.wireBlock_getD base (sE5 + 10) _ i hi', W.wireBlock_getD base 770 _ i hi']
   unfold OB5.sig base
-  constructor <;> (rw [if_neg (by (try unfold Wire); omega)]; (try unfold Wire); (clear * -; omega))
+  constructor <;> (rw [if_neg (by (try unfold Wire); omega)]; (try unfold Wire); omega)
 
 private theorem shortMapE5_tab : ∀ i : Fin hE5,
     windowNetE5 (shortLE5.a.getD i.val 0) = sE5 + 26 + i.val ∧
@@ -17948,7 +18008,7 @@ theorem wideE5 (a : SkywalkNat.State) (G sg : Bool) (raw : State)
   have hw := widthE5
   have r := railE5_vals
   have maxA : railP (sE5 + 10) ≤ LE5.a.length := by
-    rw [LE5, W.compactSkywalkTick_a base (sE5 + 10) (by omega), wireBlock_length]; (clear * - _n16 hw; omega)
+    rw [LE5, W.compactSkywalkTick_a base (sE5 + 10) (by omega), wireBlock_length]; omega
   have maxB : railP (sE5 + 10) ≤ LE5.b.length := by
     rw [LE5, W.compactSkywalkTick_b base (sE5 + 10) (by omega), wireBlock_length]; omega
   have h := LeaveSignedCoordinates.pair LE5 G sg a.u a.v i.val raw.basis input.1 input.2.1 input.2.2.1
@@ -18001,12 +18061,12 @@ private theorem pool_originE5 {s prevLen x p : Nat} (hprev : prevLen ≤ s)
            q ∈ (W.compactSkywalkSignPoolB base (s + 10)).released) :
     (Shadow20.WideReference20.origin s prevLen 10 raw history).basis q = false := by
   obtain ⟨_n1, _n2, _n3, _n4, _n5, _n6, _n7, _n8, _n9, _n10, _n11, _n12, _n13, _n14, _n15, _n16, _n17, _n18, _n19, _n20, _n21⟩ := e5numsFrame
-  have ident : OB5.sig (s + 9) q = q := by unfold OB5.sig; rw [if_neg (by unfold Wire; (clear * - limit hq1 hq2; omega))]
+  have ident : OB5.sig (s + 9) q = q := by unfold OB5.sig; rw [if_neg (by unfold Wire; omega)]
   have clear : q ∉ Shadow20.WideReference20.sites s prevLen 10 := by
-    intro hit; have old := (Shadow20.WideReference20.mem_sites (by (clear * - limit; omega)) q).mp hit
-    rw [show s + 10 - 1 = s + 9 by (clear * - limit; omega), ident] at old
+    intro hit; have old := (Shadow20.WideReference20.mem_sites (by omega) q).mp hit
+    rw [show s + 10 - 1 = s + 9 by omega, ident] at old
     obtain ⟨r, _, lt, h | h⟩ := Shadow20.WideReference20.old_cell old <;> omega
-  rw [Shadow20.WideReference20.outside s prevLen 10 raw history q clear, show s + 10 - 1 = s + 9 by (clear * - limit; omega), ident]
+  rw [Shadow20.WideReference20.outside s prevLen 10 raw history q clear, show s + 10 - 1 = s + 9 by omega, ident]
   obtain ⟨ref, coh, valid⟩ := dom
   have stepCoh := coherent_span s 10 limit raw ref coh []
   have stepVal := full_span s 10 x p limit good.positive good.nonzero good.odd good.cap good.gap good.small good.coprime ref [] valid
@@ -18018,13 +18078,13 @@ private theorem band_originE5 {s prevLen x p : Nat} (hprev : prevLen ≤ s)
     (q : Nat) (low : 1301 ≤ q) (high : q ≤ 1044 + (s + 9)) :
     (Shadow20.WideReference20.origin s prevLen 10 raw history).basis q = false := by
   obtain ⟨_n1, _n2, _n3, _n4, _n5, _n6, _n7, _n8, _n9, _n10, _n11, _n12, _n13, _n14, _n15, _n16, _n17, _n18, _n19, _n20, _n21⟩ := e5numsFrame
-  have map : OB5.sig (s + 9) q = (3113 - q : Nat) := by unfold OB5.sig; rw [if_pos (by unfold Wire; (clear * - limit low high; omega))]
+  have map : OB5.sig (s + 9) q = (3113 - q : Nat) := by unfold OB5.sig; rw [if_pos (by unfold Wire; omega)]
   have clear : q ∉ Shadow20.WideReference20.sites s prevLen 10 := by
-    intro hit; have old := (Shadow20.WideReference20.mem_sites (by (clear * - limit; omega)) q).mp hit
-    rw [show s + 10 - 1 = s + 9 by (clear * - limit; omega), map] at old
-    obtain ⟨r, _, lt, h | h⟩ := Shadow20.WideReference20.old_cell old <;> (clear * - hprev limit low high lt h; omega)
-  rw [Shadow20.WideReference20.outside s prevLen 10 raw history q clear, show s + 10 - 1 = s + 9 by (clear * - limit; omega), map]
-  exact full_carry s 10 x p limit good raw dom [] _ (by (clear * - limit high; omega)) (by (clear * - low; omega))
+    intro hit; have old := (Shadow20.WideReference20.mem_sites (by omega) q).mp hit
+    rw [show s + 10 - 1 = s + 9 by omega, map] at old
+    obtain ⟨r, _, lt, h | h⟩ := Shadow20.WideReference20.old_cell old <;> omega
+  rw [Shadow20.WideReference20.outside s prevLen 10 raw history q clear, show s + 10 - 1 = s + 9 by omega, map]
+  exact full_carry s 10 x p limit good raw dom [] _ (by omega) (by omega)
 
 theorem releasedOriginE5 (x p : Nat) (good : Bounds x p) (raw history : State)
     (dom : Domain sE5 x p raw) (q : Nat) (site : releasedSiteE5 q) :
@@ -18033,10 +18093,10 @@ theorem releasedOriginE5 (x p : Nat) (good : Bounds x p) (raw history : State)
   have r := railE5_vals
   unfold releasedSiteE5 at site
   rcases site with rfl | ⟨lo, hi⟩ | ⟨lo, hi⟩
-  · exact pool_originE5 (by decide) (by decide) good raw history dom _ (by (clear * - _n16; omega)) (by (clear * - _n1 _n16; omega))
-      (Or.inl (poolA_released _ _ (by rw [WideReference.route_eq _ (by decide)]; decide) (by (clear * - _n16 _n21; omega)) (by (clear * - _n16; omega))))
-  · exact pool_originE5 (by decide) (by decide) good raw history dom _ (by (clear * - _n1 _n14 _n16 lo hi; omega)) (by (clear * - _n14 _n16 lo hi; omega))
-      (Or.inr (poolB_released _ _ (by rw [WideReference.route_eq _ (by decide)]; decide) (by (clear * - _n14 _n16 _n21 lo hi; omega)) (by omega)))
+  · exact pool_originE5 (by decide) (by decide) good raw history dom _ (by omega) (by omega)
+      (Or.inl (poolA_released _ _ (by rw [WideReference.route_eq _ (by decide)]; decide) (by omega) (by omega)))
+  · exact pool_originE5 (by decide) (by decide) good raw history dom _ (by omega) (by omega)
+      (Or.inr (poolB_released _ _ (by rw [WideReference.route_eq _ (by decide)]; decide) (by omega) (by omega)))
   · exact band_originE5 (by decide) (by decide) good raw history dom q lo (by omega)
 
 attribute [local irreducible] run SkywalkNat.step leaveE5 in
@@ -18052,10 +18112,10 @@ theorem releasedActualE5 (x p : Nat) (good : Bounds x p) (raw v : State)
   intro q site
   rw [releasedOriginE5 x p good raw v dom q site]
   rcases site with hq | ⟨lo, hi⟩ | ⟨lo, hi⟩
-  · rw [leaveE5_keeps q (by unfold leaveBoxE5 a0E5 b0E5; rw [hbt.1]; unfold Wire at *; (clear * - _n1 _n2 _n16 hq; omega)) m v]
+  · rw [leaveE5_keeps q (by unfold leaveBoxE5 a0E5 b0E5; rw [hbt.1]; unfold Wire at *; omega) m v]
     exact pre q (Or.inl hq)
-  · exact clear q (by rw [zerosE5_vals]; simp only [List.mem_append, List.mem_range'_1]; right; unfold Wire at *; (clear * - _n14 _n16 lo hi; omega))
-  · rw [leaveE5_keeps q (by unfold leaveBoxE5 a0E5 b0E5; rw [hbt.1]; unfold Wire at *; (clear * - _n1 _n2 lo hi; omega)) m v]
+  · exact clear q (by rw [zerosE5_vals]; simp only [List.mem_append, List.mem_range'_1]; right; unfold Wire at *; omega)
+  · rw [leaveE5_keeps q (by unfold leaveBoxE5 a0E5 b0E5; rw [hbt.1]; unfold Wire at *; omega) m v]
     exact pre q (Or.inr ⟨lo, hi⟩)
 
 /-! ### Frame history: the recorded cells and the stock reference agree -/
@@ -18110,22 +18170,22 @@ private theorem recorded_equalE5 (x p : Nat) (good : Bounds x p) (raw history : 
       rw [Nat.add_comm]; exact Function.iterate_add_apply _ _ _ _
     exact hc.trans (congrArg _ reorder.symm)
   have hspan := WideReference.trace_sites sE5 10 x p (by decide) good raw [] dom
-    (sE5 + k.val) (by (clear * -; omega)) (by have := k.isLt; (clear * - this; omega))
+    (sE5 + k.val) (by omega) (by have := k.isLt; omega)
   have h9 : sE5 + 10 - 1 = sE5 + 9 := rfl
   have h1out : (sE5 + 16 + k.val : Wire) ∉ Shadow20.WideReference20.sites sE5 15 10 := by
     intro hm; have old := (Shadow20.WideReference20.mem_sites (by decide) _).mp hm; rw [h9] at old
-    rw [NativeJ7.sig_kept (sE5 + 9) _ (by (try unfold Wire); (clear * - _n1; omega)) (by (try unfold Wire); (clear * - _n1; omega))] at old
+    rw [NativeJ7.sig_kept (sE5 + 9) _ (by (try unfold Wire); omega) (by (try unfold Wire); omega)] at old
     obtain ⟨r, _, lt, h | h⟩ := Shadow20.WideReference20.old_cell old <;> omega
   have h2out : swapsE5 k.val ∉ Shadow20.WideReference20.sites sE5 15 10 := by
     intro hm; have old := (Shadow20.WideReference20.mem_sites (by decide) _).mp hm; rw [h9] at old
     unfold swapsE5 at old; rw [OB5.sig_invol (sE5 + 9) (by decide)] at old
-    obtain ⟨r, _, lt, h | h⟩ := Shadow20.WideReference20.old_cell old <;> (rename_i om_r0; clear * - _n1 om_r0 lt h; omega)
+    obtain ⟨r, _, lt, h | h⟩ := Shadow20.WideReference20.old_cell old <;> omega
   have hfix1 : OB5.sig (sE5 + 9) (sE5 + 16 + k.val) = base (sE5 + k.val) := by
-    rw [NativeJ7.sig_kept (sE5 + 9) _ (by (try unfold Wire); omega) (by (try unfold Wire); omega)]; simp only [base, Wire]; (clear * -; omega)
+    rw [NativeJ7.sig_kept (sE5 + 9) _ (by (try unfold Wire); omega) (by (try unfold Wire); omega)]; simp only [base, Wire]; omega
   have hinv2 : OB5.sig (sE5 + 9) (swapsE5 k.val) = base (1028 + (sE5 + k.val)) := by
     have hi := OB5.sig_invol (sE5 + 9) (by decide) (sE5 + 1044 + k.val)
     change OB5.sig (sE5 + 9) (swapsE5 k.val) = 1028 + (sE5 + k.val) + 16
-    exact hi.trans (by (try unfold Wire); (clear * -; omega))
+    exact hi.trans (by (try unfold Wire); omega)
   rw [Shadow20.WideReference20.outside _ _ _ _ _ _ h1out, Shadow20.WideReference20.outside _ _ _ _ _ _ h2out, h9, hfix1, hinv2]
   dsimp only at hspan
   rw [hspan.1, hspan.2]
@@ -18164,22 +18224,22 @@ theorem frameHistoryE5 (x p : Nat) (good : Bounds x p) (raw s : State) (m : List
       NativeJ7.sig_kept (sE5 + 9) _ (by (try unfold Wire); omega) (by (try unfold Wire); omega)]
     unfold Shadow20.WideReference20.oldSites
     refine List.mem_flatMap.mpr ⟨sE5 - 1, List.mem_range'_1.mpr ⟨by decide, by decide⟩, ?_⟩
-    simp only [List.mem_cons, List.not_mem_nil, or_false, base]; left; (try unfold Wire); (clear * - _n1; omega)
+    simp only [List.mem_cons, List.not_mem_nil, or_false, base]; left; (try unfold Wire); omega
   have previous : out.basis (sE5 + 15) = o.basis (sE5 + 15) := by
     rw [ho, show (Shadow20.WideReference20.origin sE5 15 10 raw s).basis (sE5 + 15) = s.basis (sE5 + 15) from
       Shadow20.WideReference20.inside _ _ _ _ _ _ inSites, hout]
-    exact leaveE5_keeps _ (by unfold leaveBoxE5 a0E5 b0E5; (try unfold Wire); (clear * - _n1 _n2; omega)) m s
+    exact leaveE5_keeps _ (by unfold leaveBoxE5 a0E5 b0E5; (try unfold Wire); omega) m s
   intro q residual; unfold leftoversE5 at residual; unfold Wire at residual
   rcases residual with ⟨lo, hi⟩ | ⟨lo, hi⟩ | rel | ⟨lo, hi, top⟩
   · by_cases e : (q : Nat) = sE5 + 15
     · rw [e]; exact previous
-    · have a := (agree ⟨q - (sE5 + 16), by unfold Wire at *; (clear * - _n1 lo hi; omega)⟩).1; dsimp only at a
-      rwa [show sE5 + 16 + ((q : Nat) - (sE5 + 16)) = q by unfold Wire at *; (clear * - _n1 lo hi e; omega)] at a
-  · exact extra q (Or.inr (Or.inr ⟨by (clear * - _n1 lo hi; omega), by (clear * - _n1 lo hi; omega)⟩))
+    · have a := (agree ⟨q - (sE5 + 16), by unfold Wire at *; omega⟩).1; dsimp only at a
+      rwa [show sE5 + 16 + ((q : Nat) - (sE5 + 16)) = q by unfold Wire at *; omega] at a
+  · exact extra q (Or.inr (Or.inr ⟨by omega, by omega⟩))
   · exact extra q rel
-  · have a := (agree ⟨2069 - sE5 - q, by unfold Wire at *; (clear * - _n1 lo hi; omega)⟩).2; dsimp only at a
+  · have a := (agree ⟨2069 - sE5 - q, by unfold Wire at *; omega⟩).2; dsimp only at a
     rwa [show swapsE5 (2069 - sE5 - (q : Nat)) = q by
-      unfold swapsE5 OB5.sig; rw [if_pos (by unfold Wire at *; (clear * - _n1 lo hi; omega))]; unfold Wire at *; (clear * - _n1 lo hi; omega)] at a
+      unfold swapsE5 OB5.sig; rw [if_pos (by unfold Wire at *; omega)]; unfold Wire at *; omega] at a
 
 /-! ### Box, phase and flag helpers -/
 
@@ -18196,10 +18256,10 @@ theorem boxE5_of_leaveBoxE5 (q : Wire) (h : leaveBoxE5 q)
   rw [hbt] at h
   unfold a0E5 b0E5 Wire at *
   rcases h with h | h | h | h
-  · left; (clear * - _n1 h; omega)
-  · left; (clear * - _n1 _n2 h; omega)
-  · right; left; (clear * - _n1 _n2 h; omega)
-  · right; right; left; (clear * - _n1 h; omega)
+  · left; omega
+  · left; omega
+  · right; left; omega
+  · right; right; left; omega
 
 private theorem origin_phase_eqE5 (s prevLen n : Nat) (raw history : State) :
     (Shadow20.WideReference20.origin s prevLen n raw history).phase = (run (span s n) [] raw).phase := rfl
@@ -18241,7 +18301,7 @@ theorem assembleCutE5_exit450 (s o : State) (neg far long : Bool)
   have hhp : Portal450Flag.hiPairs = (List.range 22).map (fun i => (507 + i, 827 + i)) := by decide
   have hsrc : ParkEndpoint450.src = [1604, 1605, 1606] := rfl
   have away (q : Wire) (small : q < 1556) : (eraseSites ParkEndpoint450.src s).basis q = s.basis q := by
-    have no : q ∉ ParkEndpoint450.src := by rw [hsrc]; simp only [List.mem_cons, List.not_mem_nil, or_false, Wire] at *; (clear * - small; omega)
+    have no : q ∉ ParkEndpoint450.src := by rw [hsrc]; simp only [List.mem_cons, List.not_mem_nil, or_false, Wire] at *; omega
     simp only [eraseSites, if_neg no]
   have flagOff (q : Wire) (hq : q = 1603 ∨ q = 1601 ∨ q = 1602) : (eraseSites ParkEndpoint450.src s).basis q = s.basis q := by
     have no : q ∉ ParkEndpoint450.src := by rw [hsrc]; rcases hq with rfl | rfl | rfl <;> decide
@@ -18253,7 +18313,7 @@ theorem assembleCutE5_exit450 (s o : State) (neg far long : Bool)
     · rw [away _ (by decide), away _ (by decide)]; exact low ⟨39, by decide⟩
     · rw [away _ (by decide), away _ (by decide)]; exact low ⟨40, by decide⟩
   · intro pair mem; rw [hhp] at mem; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp mem; rw [List.mem_range] at hi; dsimp only
-    rw [away _ (by unfold Wire; (clear * - hi; omega)), away _ (by unfold Wire; (clear * - hi; omega))]; exact high ⟨i, hi⟩
+    rw [away _ (by unfold Wire; omega), away _ (by unfold Wire; omega)]; exact high ⟨i, hi⟩
   · intro q notN notF notU notLo notHi
     by_cases pend : q ∈ ParkEndpoint450.src
     · have r : 1556 ≤ (q : Nat) ∧ (q : Nat) + 440 ≤ 2059 ∧ (q : Nat) ≤ 1812 := by
@@ -18282,21 +18342,21 @@ theorem assembleCutE5_exit450 (s o : State) (neg far long : Bool)
         rw [hsrc] at pend; simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at pend
         unfold Wire at hc top notN notF notU pend
         rcases Nat.lt_or_ge q 1601 with hlt | hlt
-        · left; left; (clear * - hc top hlt; omega)
-        · left; right; (clear * - notN notF notU lf' inBox' hc top pend hlt; omega)
+        · left; left; omega
+        · left; right; omega
       · have hrails : (466 ≤ (q : Nat) ∧ (q : Nat) < 529) ∨ (786 ≤ (q : Nat) ∧ (q : Nat) < 849) := by
           unfold Wire at *; rcases inBox' with h | h | h | h <;> omega
         rcases hrails with ⟨a1, a2⟩ | ⟨b1, b2⟩
         · by_cases lo : (q : Nat) < 507
-          · have l := (low ⟨q - 466, by unfold Wire at *; (clear * - hc a1 a2 lo; omega)⟩).1; dsimp only at l
-            rwa [show 466 + ((q : Nat) - 466) = q by unfold Wire at *; (clear * - hc a1 a2 lo; omega)] at l
+          · have l := (low ⟨q - 466, by unfold Wire at *; omega⟩).1; dsimp only at l
+            rwa [show 466 + ((q : Nat) - 466) = q by unfold Wire at *; omega] at l
           · exfalso; apply notHi; rw [hhp]; simp only [RailPair.sites, List.mem_flatMap, List.mem_map, List.mem_range]
-            exact ⟨_, ⟨q - 507, by unfold Wire at *; (clear * - hc a1 a2 lo; omega), rfl⟩, by simp only [List.mem_cons]; left; unfold Wire at *; (clear * - hc a1 a2 lo; omega)⟩
+            exact ⟨_, ⟨q - 507, by unfold Wire at *; omega, rfl⟩, by simp only [List.mem_cons]; left; unfold Wire at *; omega⟩
         · by_cases lo : (q : Nat) < 827
-          · have l := (low ⟨q - 786, by unfold Wire at *; (clear * - hc b1 b2 lo; omega)⟩).2; dsimp only at l
-            rwa [show 786 + ((q : Nat) - 786) = q by unfold Wire at *; (clear * - hc b1 b2 lo; omega)] at l
+          · have l := (low ⟨q - 786, by unfold Wire at *; omega⟩).2; dsimp only at l
+            rwa [show 786 + ((q : Nat) - 786) = q by unfold Wire at *; omega] at l
           · exfalso; apply notHi; rw [hhp]; simp only [RailPair.sites, List.mem_flatMap, List.mem_map, List.mem_range]
-            exact ⟨_, ⟨q - 827, by unfold Wire at *; (clear * - hc b1 b2 lo; omega), rfl⟩, by simp only [List.mem_cons, List.mem_singleton]; right; unfold Wire at *; (clear * - hc b1 b2 lo; omega)⟩
+            exact ⟨_, ⟨q - 827, by unfold Wire at *; omega, rfl⟩, by simp only [List.mem_cons, List.mem_singleton]; right; unfold Wire at *; omega⟩
     · by_cases mi : 2070 ≤ (q : Nat) + 440 ∧ (q : Nat) ≤ 1812
       · exact mirror q mi.1 mi.2
       · exact ext q inBox lf mi
@@ -18476,17 +18536,17 @@ theorem native_carryE5 (z : SkywalkRails.State) (s : State)
   intro q lo hi
   by_cases htop : (q : Nat) + 2 < e0E5
   · have hmem : q ∈ (IntegerPacket.ports shapeE5 10).carry := by
-      have := carryE5_tab ⟨q - 1556, by unfold Wire at *; (clear * - _n5 lo hi htop; omega)⟩
-      rwa [show 1556 + ((q : Nat) - 1556) = q by unfold Wire at *; (clear * - _n5 lo hi htop; omega)] at this
+      have := carryE5_tab ⟨q - 1556, by unfold Wire at *; omega⟩
+      rwa [show 1556 + ((q : Nat) - 1556) = q by unfold Wire at *; omega] at this
     have hfix : windowNetE5 q = q :=
-      NativeJ7.sig_kept (sE5 + 9) q (by unfold Wire at *; (clear * - _n1 _n5 lo hi htop; omega)) (by unfold Wire at *; (clear * - _n1 _n5 lo hi htop; omega))
+      NativeJ7.sig_kept (sE5 + 9) q (by unfold Wire at *; omega) (by unfold Wire at *; omega)
     have hzero := (regValue_zero _ _).mp ready.2.2.2.1 q hmem
     change s.basis (windowNetE5 q) = false at hzero
     rwa [hfix] at hzero
   · by_cases h1 : (q : Nat) = e0E5 - 1
     · have eq : q = e0E5 - 1 := h1
       rw [eq]; exact top
-    · have eq : q = e0E5 - 2 := by unfold Wire at *; (clear * - _n5 lo hi htop h1; omega)
+    · have eq : q = e0E5 - 2 := by unfold Wire at *; omega
       rw [eq]; exact top2
 
 /-- The saved high register of the entry cut (29 bits, `EnterJE5.saved`) is the 28-bit `ysE5` plus the wire 858,
@@ -18503,7 +18563,7 @@ private theorem savedE5_bank (b : BasisState) (z : SkywalkNat.State)
   have hb : b 858 = false := by
     cases h858 : b 858
     · rfl
-    · rw [h858] at saved; simp at saved; (clear * - hval saved; omega)
+    · rw [h858] at saved; simp at saved; omega
   refine ⟨?_, hb⟩
   rw [hb] at saved; simp only [Bool.toNat_false, Nat.mul_zero, Nat.add_zero] at saved
   exact saved
@@ -18542,32 +18602,32 @@ theorem assembleE5 (s : State) (z : SkywalkNat.State) (g0 s0 : Bool)
     rcases hq with rfl | rfl | rfl | ⟨i, hi, rfl⟩ <;> exact cl _ (by (try unfold Wire); ((try unfold Wire at *); omega)) (by (try unfold Wire); ((try unfold Wire at *); omega))
   · intro p hp; simp only [longPairsE5, List.mem_map, List.mem_range] at hp
     obtain ⟨i, hi, rfl⟩ := hp
-    exact cl _ (by dsimp only; (try unfold Wire); ((try unfold Wire at *); (clear * - hi; omega))) (by dsimp only; (try unfold Wire); ((try unfold Wire at *); (clear * - _n5 hi; omega)))
+    exact cl _ (by dsimp only; (try unfold Wire); ((try unfold Wire at *); omega)) (by dsimp only; (try unfold Wire); ((try unfold Wire at *); omega))
   · intro q hq; simp only [carriesE5, List.mem_map, List.mem_range] at hq
     obtain ⟨i, hi, rfl⟩ := hq
-    rcases poolE5_casesC (i := i) (by ((try unfold Wire at *); (clear * - _n9 hi; omega))) with ⟨_, ep⟩ | ⟨_, _, ep⟩ | ⟨_, ep⟩
-    · exact cl _ (by unfold Wire at *; (rename_i om_r0; clear * - om_r0 ep; omega)) (by unfold Wire at *; (rename_i om_r0; clear * - _n5 om_r0 ep; omega))
-    · exact tail (poolWE5 i) (by ((try unfold Wire at *); (rename_i om_r1 om_r0; clear * - _n5 om_r1 om_r0 ep; omega))) (by ((try unfold Wire at *); (rename_i om_r1 om_r0; clear * - om_r1 om_r0 ep; omega)))
-    · exact upper (poolWE5 i) (by ((try unfold Wire at *); (rename_i om_r0; clear * - _n6 om_r0 ep; omega))) (by ((try unfold Wire at *); (clear * - _n9 hi ep; omega)))
-  · intro q h1 h2; exact tail q (by ((try unfold Wire at *); (clear * - _n5 h1 h2; omega))) (by ((try unfold Wire at *); (clear * - h1 h2; omega)))
+    rcases poolE5_casesC (i := i) (by ((try unfold Wire at *); omega)) with ⟨_, ep⟩ | ⟨_, _, ep⟩ | ⟨_, ep⟩
+    · exact cl _ (by unfold Wire at *; omega) (by unfold Wire at *; omega)
+    · exact tail (poolWE5 i) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))
+    · exact upper (poolWE5 i) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))
+  · intro q h1 h2; exact tail q (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))
   · intro k hk
-    rcases poolE5_casesC (i := 12 + k) (by ((try unfold Wire at *); (clear * - hk; omega))) with ⟨h, _⟩ | ⟨_, h, _⟩ | ⟨_, ep⟩
-    · (clear * - hk h; omega)
-    · (clear * - hk h; omega)
-    · exact upper _ (by ((try unfold Wire at *); (clear * - _n6 hk ep; omega))) (by ((try unfold Wire at *); (clear * - hk ep; omega)))
+    rcases poolE5_casesC (i := 12 + k) (by ((try unfold Wire at *); omega)) with ⟨h, _⟩ | ⟨_, h, _⟩ | ⟨_, ep⟩
+    · omega
+    · omega
+    · exact upper _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))
   · intro i h1 h2
     rcases bankE5_casesC (j := i) h2 with ⟨_, _⟩ | ⟨_, h3, eb⟩ | ⟨_, _, ⟨_, eb⟩ | ⟨_, eb⟩⟩
-    · (rename_i om_r1 _; clear * - _n8 _n9 h1 h2 om_r1; omega)
-    · have hi : i = 31 := by ((try unfold Wire at *); (clear * - _n8 _n9 h1 h2 h3; omega))
+    · omega
+    · have hi : i = 31 := by ((try unfold Wire at *); omega)
       subst hi; rw [eb]; exact hbank.2
-    · exact cl _ (by unfold Wire at *; (rename_i om_r2 om_r1 om_r0; clear * - _n8 _n9 h1 h2 om_r2 om_r1 om_r0 eb; linarith)) (by unfold Wire at *; (rename_i om_r2 om_r1 om_r0; clear * - _n5 _n8 _n9 h1 h2 om_r2 om_r1 om_r0 eb; linarith))
-    · exact tail (bankWE5 i) (by unfold Wire at *; (rename_i om_r2 om_r1 om_r0; clear * - _n5 _n8 _n9 h1 h2 om_r2 om_r1 om_r0 eb; linarith)) (by unfold Wire at *; (rename_i om_r2 om_r1 om_r0; clear * - _n8 _n9 h1 h2 om_r2 om_r1 om_r0 eb; linarith))
+    · exact cl _ (by unfold Wire at *; omega) (by unfold Wire at *; omega)
+    · exact tail (bankWE5 i) (by unfold Wire at *; omega) (by unfold Wire at *; omega)
   · intro q hq
     simp only [watchedE5, List.mem_append, List.mem_cons, List.not_mem_nil, or_false, List.mem_range'_1] at hq
     rcases hq with (rfl | rfl) | ⟨h1, h2⟩
     · exact flag6
     · exact flag7
-    · exact cl q (by (try unfold Wire); ((try unfold Wire at *); (clear * - h1 h2; omega))) (by (try unfold Wire); ((try unfold Wire at *); (clear * - _n5 h1 h2; omega)))
+    · exact cl q (by (try unfold Wire); ((try unfold Wire at *); omega)) (by (try unfold Wire); ((try unfold Wire at *); omega))
   · exact saved.2.2.1
   · rw [saved.2.2.2, ← bothE5]
   · intro q h1 h2; exact cl q (by (try unfold Wire); ((try unfold Wire at *); omega)) (by (try unfold Wire); ((try unfold Wire at *); omega))
@@ -18672,7 +18732,7 @@ theorem highZeroE5 (s : State) (m : List Bool) (z : SkywalkNat.State) (g0 s0 : B
   intro i
   have hi := i.isLt
   have hwb := w.2.2.2.2.2.2.2.2.2.2 (a0E5 + lowsE5 - 1 + i.val)
-  rw [movesE5_low i, writeBit, Function.update_of_ne (by (try unfold Wire); ((try unfold Wire at *); (clear * - _n5 _n6 _n11 _n12 hi; omega)))] at hwb
+  rw [movesE5_low i, writeBit, Function.update_of_ne (by (try unfold Wire); ((try unfold Wire at *); omega))] at hwb
   rw [hwb, show run storeMappedE5 m s =
       run (GateMirror.forward leaveLowCloseE5) (m.drop (measurementCount beforeStoreE5)) (run beforeStoreE5 m s) by
     simp only [storeMappedE5, run_append, run_take]]
@@ -18681,22 +18741,22 @@ theorem highZeroE5 (s : State) (m : List Bool) (z : SkywalkNat.State) (g0 s0 : B
     rw [List.mem_range] at hk; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
     rcases hq with e | e <;> (unfold Wire at *; omega)
   have hnotHist : (a0E5 + lowsE5 - 1 + i.val : Wire) ∉ historyE5 := by
-    intro hm; obtain ⟨k, hk, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hk; unfold Wire at *; (clear * - _n1 _n6 _n11 hk e; omega)
+    intro hm; obtain ⟨k, hk, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hk; unfold Wire at *; omega
   have hnotSM : (a0E5 + lowsE5 - 1 + i.val : Wire) ∉ smallME5 := by
-    intro hm; obtain ⟨k, hk, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hk; unfold Wire at *; (clear * - _n6 _n7 _n11 _n12 hi hk e; omega)
+    intro hm; obtain ⟨k, hk, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hk; unfold Wire at *; omega
   rw [hlc.2.2.2 _ hnotLow hnotHist,
-    hbs.2.2.2.2.2.2.2.2.2.1 _ (by (try unfold Wire); ((try unfold Wire at *); (clear * - _n6 _n11 _n12 hi; omega))) (by (try unfold Wire); ((try unfold Wire at *); (clear * - _n6 _n11 _n12 hi; omega))) (by (try unfold Wire); ((try unfold Wire at *); (clear * - _n6 _n11 _n12 hi; omega))),
-    hbs.2.2.2.2.2.2.2.2.2.2 _ (by (try unfold Wire); ((try unfold Wire at *); (clear * - _n6 _n11 _n12 hi; omega))) (by (try unfold Wire); ((try unfold Wire at *); (clear * - _n6 _n11 _n12 hi; omega))) hnotSM]
+    hbs.2.2.2.2.2.2.2.2.2.1 _ (by (try unfold Wire); ((try unfold Wire at *); omega)) (by (try unfold Wire); ((try unfold Wire at *); omega)) (by (try unfold Wire); ((try unfold Wire at *); omega)),
+    hbs.2.2.2.2.2.2.2.2.2.2 _ (by (try unfold Wire); ((try unfold Wire at *); omega)) (by (try unfold Wire); ((try unfold Wire at *); omega)) hnotSM]
   by_cases h12 : lowsE5 + i.val < 12
   · have hfr : (columnsE5[lowsE5 + i.val]'(by simp [columnsE5]; exact h12)).free =
         a0E5 + lowsE5 - 1 + i.val := by
       simp only [columnsE5, List.getElem_map, List.getElem_range, HighBankJoin.Column.free, decide_eq_true_eq]
-      rw [if_neg (by ((try unfold Wire at *); (clear * - _n11 h12; omega)))]; (try unfold Wire); (clear * - _n6 _n11; omega)
+      rw [if_neg (by ((try unfold Wire at *); omega))]; (try unfold Wire); omega
     have hcf := hc.2.2.1 ⟨lowsE5 + i.val, h12⟩; dsimp only at hcf; rwa [hfr] at hcf
-  · have haway := offBankE5 (a0E5 + lowsE5 - 1 + i.val) (by ((try unfold Wire at *); (clear * - _n6 _n11 _n12 hi h12; omega))) (by ((try unfold Wire at *); (clear * - _n6 _n11 _n12 hi h12; omega))) (by ((try unfold Wire at *); (clear * - _n6 _n11 _n12 hi h12; omega))) (by ((try unfold Wire at *); (clear * - _n6 _n11 h12; omega)))
-    rw [hc.2.2.2.2.2.2.2.2.2.2.2.2.2.2 _ (by ((try unfold Wire at *); (clear * - _n6 _n11 _n12 hi h12; omega))) (by ((try unfold Wire at *); (clear * - _n5 _n6 _n11 _n12 hi; omega))) (by ((try unfold Wire at *); (clear * - _n5 _n6 _n11 _n12 hi; omega))) (by ((try unfold Wire at *); (clear * - _n6 _n7 _n11 _n12 hi; omega))) haway.1 haway.2,
-      entryE5_keepP _ (by ((try unfold Wire at *); (clear * - _n1 _n5 _n6 _n7 _n11 _n12 hi h12; omega))) s m]
-    exact top _ (by ((try unfold Wire at *); (clear * - _n6 _n11 h12; omega))) (by ((try unfold Wire at *); (clear * - _n1 _n6 _n11 _n12 _n16 hi h12; omega)))
+  · have haway := offBankE5 (a0E5 + lowsE5 - 1 + i.val) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))
+    rw [hc.2.2.2.2.2.2.2.2.2.2.2.2.2.2 _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) haway.1 haway.2,
+      entryE5_keepP _ (by ((try unfold Wire at *); omega)) s m]
+    exact top _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))
 
 attribute [local irreducible] run SkywalkNat.step leaveE5 in
 theorem boundaryRailsE5 (s : State) (m : List Bool) (z : SkywalkNat.State) (g0 s0 : Bool)
@@ -18734,31 +18794,31 @@ theorem boundaryRailsE5 (s : State) (m : List Bool) (z : SkywalkNat.State) (g0 s
   dsimp only
   constructor
   · intro i
-    have fit : i.val < railP (sE5 + 10) := by have := i.isLt; (clear * - _n2 _n11 _n16 this; omega)
+    have fit : i.val < railP (sE5 + 10) := by have := i.isLt; omega
     have ref := wideE5 a u.1 u.2 raw input ⟨i.val, fit⟩
     by_cases low : i.val < hE5
     · have hw := shortE5 r10 u.1 u.2 s h.ready ⟨i.val, low⟩
       have u1 : (run leaveE5 m s).basis (sE5 + 26 + i.val) = s.basis (sE5 + 26 + i.val) :=
-        leaveE5_keeps _ (by unfold leaveBoxE5; (try unfold Wire); ((try unfold Wire at *); (clear * - _n1 _n2 _n6 _n7 _n11 low; omega))) m s
+        leaveE5_keeps _ (by unfold leaveBoxE5; (try unfold Wire); ((try unfold Wire at *); omega)) m s
       have u2 : (run leaveE5 m s).basis (786 + i.val) = s.basis (786 + i.val) :=
-        leaveE5_keeps _ (by unfold leaveBoxE5; (try unfold Wire); ((try unfold Wire at *); (clear * - _n1 _n2 _n6 _n7 _n11 low; omega))) m s
+        leaveE5_keeps _ (by unfold leaveBoxE5; (try unfold Wire); ((try unfold Wire at *); omega)) m s
       have spos := LeaveJ7.BoundaryRails.sharedDigitLow _ _ hE5 i.val law.2.2.2 low
       have smag := LeaveJ7.BoundaryRails.sharedDigitLow _ _ hE5 i.val law.2.2.1 low
       dsimp only at ref hw; rw [law.1, spos, smag] at ref
       exact ⟨u1.trans (hw.1.trans ref.1.symm), u2.trans (hw.2.trans ref.2.symm)⟩
-    · have hk : i.val - hE5 < lowsE5 := by have := i.isLt; (clear * - _n2 _n11 low; omega)
+    · have hk : i.val - hE5 < lowsE5 := by have := i.isLt; omega
       have vals := w.2.2.2.2.2.2.2.2.1 ⟨i.val - hE5, hk⟩
       dsimp only at ref vals
-      rw [show hE5 + (i.val - hE5) = i.val by (clear * - _n2 _n11 low; omega),
-        show a0E5 - 1 + (i.val - hE5) = sE5 + 26 + i.val by (clear * - _n1 _n2 _n6 _n11 low; omega),
-        show b0E5 - 1 + (i.val - hE5) = 786 + i.val by (clear * - _n2 _n7 _n11 low; omega)] at vals
+      rw [show hE5 + (i.val - hE5) = i.val by omega,
+        show a0E5 - 1 + (i.val - hE5) = sE5 + 26 + i.val by omega,
+        show b0E5 - 1 + (i.val - hE5) = 786 + i.val by omega] at vals
       exact ⟨vals.1.trans ref.1.symm, vals.2.trans ref.2.symm⟩
   · intro i
     have hi := i.isLt
-    have ref := wideE5 a u.1 u.2 raw input ⟨hE5 + lowsE5 + i.val, by (clear * - _n2 _n11 _n12 _n16 hi; omega)⟩
+    have ref := wideE5 a u.1 u.2 raw input ⟨hE5 + lowsE5 + i.val, by omega⟩
     dsimp only at ref
-    rw [show sE5 + 26 + (hE5 + lowsE5 + i.val) = a0E5 + lowsE5 - 1 + i.val by (clear * - _n1 _n2 _n6 _n11; omega),
-      show 786 + (hE5 + lowsE5 + i.val) = b0E5 + lowsE5 - 1 + i.val by (clear * - _n2 _n7 _n11; omega)] at ref
+    rw [show sE5 + 26 + (hE5 + lowsE5 + i.val) = a0E5 + lowsE5 - 1 + i.val by omega,
+      show 786 + (hE5 + lowsE5 + i.val) = b0E5 + lowsE5 - 1 + i.val by omega] at ref
     refine ⟨hz i, ?_⟩
     rw [orient, w.2.2.2.2.2.2.2.2.2.1 i]
     cases hu : u.1 <;> rw [hu] at ref <;>
@@ -18809,16 +18869,16 @@ theorem boundaryCleanE5 (s : State) (m : List Bool) (z : SkywalkNat.State) (g0 s
     rw [List.mem_range] at hk; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq'
     rcases hq' with e | e <;> (unfold Wire at *; omega)
   have notHist (p : Wire) (hp : p < sE5 + 16 ∨ sE5 + 25 < p) : p ∉ historyE5 := by
-    intro hm; obtain ⟨k, hk, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hk; unfold Wire at *; (clear * - _n1 hp hk e; omega)
+    intro hm; obtain ⟨k, hk, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hk; unfold Wire at *; omega
   have notSM (p : Wire) (hp : p < b0E5 ∨ b0E5 + (lowsE5 - 1) ≤ p) : p ∉ smallME5 := by
-    intro hm; obtain ⟨k, hk, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hk; unfold Wire at *; (clear * - _n7 _n11 hp hk e; omega)
+    intro hm; obtain ⟨k, hk, e⟩ := List.mem_map.mp hm; rw [List.mem_range] at hk; unfold Wire at *; omega
   -- every class except `e0+4` and `1556` reads the value left by `coreE5Prog`
   have toCore (p : Nat) (hp : 1559 ≤ p) (hp' : p ≠ 1607) (hL : (p < 497 ∨ 507 ≤ p) ∧ (p < 817 ∨ 827 ≤ p))
       (hH : p < 456 ∨ 465 < p) (hS : p < 818 ∨ 827 ≤ p) :
       v.basis p = (run coreE5Prog m s).basis p := by
-    rw [hv_eq, hlc.2.2.2 p (notLow p (by ((try unfold Wire at *); (clear * - _n6 _n7 _n11 hp; omega)))) (notHist p (by ((try unfold Wire at *); omega))),
-      hbs.2.2.2.2.2.2.2.2.2.1 p (by unfold Wire; ((try unfold Wire at *); (clear * - hp; omega))) (by unfold Wire; ((try unfold Wire at *); (clear * - hp; omega))) (by unfold Wire; ((try unfold Wire at *); (clear * - hp; omega))),
-      hbs.2.2.2.2.2.2.2.2.2.2 p (by unfold Wire; ((try unfold Wire at *); (clear * - hp; omega))) (by unfold Wire; ((try unfold Wire at *); (clear * - hp; omega))) (notSM p (by ((try unfold Wire at *); (clear * - _n7 _n11 hp; omega))))]
+    rw [hv_eq, hlc.2.2.2 p (notLow p (by ((try unfold Wire at *); omega))) (notHist p (by ((try unfold Wire at *); omega))),
+      hbs.2.2.2.2.2.2.2.2.2.1 p (by unfold Wire; ((try unfold Wire at *); omega)) (by unfold Wire; ((try unfold Wire at *); omega)) (by unfold Wire; ((try unfold Wire at *); omega)),
+      hbs.2.2.2.2.2.2.2.2.2.2 p (by unfold Wire; ((try unfold Wire at *); omega)) (by unfold Wire; ((try unfold Wire at *); omega)) (notSM p (by ((try unfold Wire at *); omega)))]
   rw [show run leaveE5 m s = run leaveE5 m s from rfl]
   intro q hq
   rw [w.2.2.2.2.2.2.2.2.2.2 q]
@@ -18827,73 +18887,73 @@ theorem boundaryCleanE5 (s : State) (m : List Bool) (z : SkywalkNat.State) (g0 s
   generalize LeaveRelocation.source movesE5 q = p at hcl ⊢
   rcases hcl with hp | hp | ⟨h1, h2⟩ | hpool | ⟨h1, h2⟩ | ⟨h1, h2, hnp⟩ | ⟨h1, h2⟩
   · rw [hp]; simp [writeBit]
-  · rw [hp, writeBit, Function.update_of_ne (by unfold Wire; ((try unfold Wire at *); (clear * - _n5; omega)))]
+  · rw [hp, writeBit, Function.update_of_ne (by unfold Wire; ((try unfold Wire at *); omega))]
     change v.basis 1556 = false
-    rw [hv_eq, hlc.2.2.2 1556 (notLow 1556 (by ((try unfold Wire at *); (clear * - _n6 _n7 _n11; omega)))) (notHist 1556 (by ((try unfold Wire at *); (clear * - _n1; omega))))]; exact hbs.2.1
-  · rw [writeBit, Function.update_of_ne (by unfold Wire; ((try unfold Wire at *); (clear * - _n5 h1 h2; omega)))]
+    rw [hv_eq, hlc.2.2.2 1556 (notLow 1556 (by ((try unfold Wire at *); omega))) (notHist 1556 (by ((try unfold Wire at *); omega)))]; exact hbs.2.1
+  · rw [writeBit, Function.update_of_ne (by unfold Wire; ((try unfold Wire at *); omega))]
     change v.basis p = false
-    rw [toCore p (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); (clear * - h1 h2; omega))) (by ((try unfold Wire at *); (clear * - h1 h2; omega))) (by ((try unfold Wire at *); (clear * - h1 h2; omega))) (by ((try unfold Wire at *); (clear * - h1 h2; omega)))]
+    rw [toCore p (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))]
     exact hc.2.2.2.1 p h1 h2
   · -- carries `poolWE5 0..9` = bank cells `32..41`: bits of `F` above `liveWE5`
-    rw [writeBit, Function.update_of_ne (by unfold Wire; rcases hpool with ⟨_, _⟩ | ⟨_, _⟩ <;> ((try unfold Wire at *); (rename_i om_r1 om_r0; clear * - _n5 om_r1 om_r0; omega)))]
+    rw [writeBit, Function.update_of_ne (by unfold Wire; rcases hpool with ⟨_, _⟩ | ⟨_, _⟩ <;> ((try unfold Wire at *); omega))]
     change v.basis p = false
     rcases hpool with ⟨h1, h2⟩ | ⟨h1, h2⟩
     · let k := p - 1561
       have hql : (p : Wire) = liveE5 k := by
-        have hb := bankE5_casesC (j := k) (by ((try unfold Wire at *); (clear * - _n5 _n8 h1 h2; omega)))
-        unfold liveE5; rw [if_neg (by ((try unfold Wire at *); (clear * - _n5 _n11 h1 h2; omega)))]
+        have hb := bankE5_casesC (j := k) (by ((try unfold Wire at *); omega))
+        unfold liveE5; rw [if_neg (by ((try unfold Wire at *); omega))]
         rcases hb with ⟨_, _⟩ | ⟨_, _, _⟩ | ⟨_, _, ⟨_, eb⟩ | ⟨_, eb⟩⟩ <;> ((try rw [eb]); unfold Wire at *; omega)
-      rw [hql, hv_eq, hlc.2.2.2 _ (notLow _ (by rw [← hql]; (try unfold Wire); ((try unfold Wire at *); (clear * - _n5 _n6 _n7 _n11 h1 h2 hql; omega)))) (notHist _ (by rw [← hql]; (try unfold Wire); ((try unfold Wire at *); (clear * - _n1 _n5 h1 h2 hql; omega)))),
-        hbs.2.2.2.2.2.1 k (by ((try unfold Wire at *); (clear * - _n5 _n8 h1 h2 hql; omega)))]
-      exact Nat.testBit_lt_two_pow (lt_of_lt_of_le h.fit (Nat.pow_le_pow_right (by decide) (by ((try unfold Wire at *); (clear * - _n5 _n10 h1 h2 hql; omega)))))
+      rw [hql, hv_eq, hlc.2.2.2 _ (notLow _ (by rw [← hql]; (try unfold Wire); ((try unfold Wire at *); omega))) (notHist _ (by rw [← hql]; (try unfold Wire); ((try unfold Wire at *); omega))),
+        hbs.2.2.2.2.2.1 k (by ((try unfold Wire at *); omega))]
+      exact Nat.testBit_lt_two_pow (lt_of_lt_of_le h.fit (Nat.pow_le_pow_right (by decide) (by ((try unfold Wire at *); omega))))
     · let k := p - 1571
       have hql : (p : Wire) = liveE5 k := by
-        have hb := bankE5_casesC (j := k) (by ((try unfold Wire at *); (clear * - _n8 h1 h2; omega)))
-        unfold liveE5; rw [if_neg (by ((try unfold Wire at *); (clear * - _n11 h1 h2; omega)))]
+        have hb := bankE5_casesC (j := k) (by ((try unfold Wire at *); omega))
+        unfold liveE5; rw [if_neg (by ((try unfold Wire at *); omega))]
         rcases hb with ⟨_, _⟩ | ⟨_, _, _⟩ | ⟨_, _, ⟨_, eb⟩ | ⟨_, eb⟩⟩ <;> ((try rw [eb]); unfold Wire at *; omega)
-      rw [hql, hv_eq, hlc.2.2.2 _ (notLow _ (by rw [← hql]; (try unfold Wire); ((try unfold Wire at *); (clear * - _n6 _n7 _n11 h1 h2 hql; omega)))) (notHist _ (by rw [← hql]; (try unfold Wire); ((try unfold Wire at *); (clear * - _n1 h1 h2 hql; omega)))),
-        hbs.2.2.2.2.2.1 k (by ((try unfold Wire at *); (clear * - _n8 h1 h2 hql; omega)))]
-      exact Nat.testBit_lt_two_pow (lt_of_lt_of_le h.fit (Nat.pow_le_pow_right (by decide) (by ((try unfold Wire at *); (clear * - _n10 h1 h2 hql; omega)))))
+      rw [hql, hv_eq, hlc.2.2.2 _ (notLow _ (by rw [← hql]; (try unfold Wire); ((try unfold Wire at *); omega))) (notHist _ (by rw [← hql]; (try unfold Wire); ((try unfold Wire at *); omega))),
+        hbs.2.2.2.2.2.1 k (by ((try unfold Wire at *); omega))]
+      exact Nat.testBit_lt_two_pow (lt_of_lt_of_le h.fit (Nat.pow_le_pow_right (by decide) (by ((try unfold Wire at *); omega))))
   · -- bank cells 0..2 = low columns' free wires
-    rw [writeBit, Function.update_of_ne (by unfold Wire; ((try unfold Wire at *); (clear * - _n5 h1 h2; omega)))]
+    rw [writeBit, Function.update_of_ne (by unfold Wire; ((try unfold Wire at *); omega))]
     change v.basis p = false
-    rw [toCore p (by ((try unfold Wire at *); (clear * - _n5 h1 h2; omega))) (by ((try unfold Wire at *); (clear * - _n5 h1 h2; omega))) (by ((try unfold Wire at *); (clear * - _n5 h1 h2; omega))) (by ((try unfold Wire at *); (clear * - _n5 h1 h2; omega))) (by ((try unfold Wire at *); (clear * - _n5 h1 h2; omega)))]
-    have hk : p - e0E5 < 12 := by ((try unfold Wire at *); (clear * - _n5 h1 h2; omega))
+    rw [toCore p (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))]
+    have hk : p - e0E5 < 12 := by ((try unfold Wire at *); omega)
     have hfr : (columnsE5[p - e0E5]'(by simp [columnsE5]; exact hk)).free = p := by
       simp only [columnsE5, List.getElem_map, List.getElem_range, HighBankJoin.Column.free, decide_eq_true_eq]
-      rw [if_pos (by ((try unfold Wire at *); (clear * - _n5 _n11 h1 h2 hk; omega)))]; unfold bankWE5; rw [if_pos (by ((try unfold Wire at *); (clear * - _n5 h1 h2 hk; omega)))]; (try unfold Wire); (clear * - _n5 h1 h2; omega)
+      rw [if_pos (by ((try unfold Wire at *); omega))]; unfold bankWE5; rw [if_pos (by ((try unfold Wire at *); omega))]; (try unfold Wire); omega
     have hcf := hc.2.2.1 ⟨p - e0E5, hk⟩; dsimp only at hcf; rwa [hfr] at hcf
   · -- `e0+8 .. 1619`: untouched by the leave core, quiet after the window
-    rw [writeBit, Function.update_of_ne (by unfold Wire; ((try unfold Wire at *); (clear * - _n5 h1 h2; omega)))]
+    rw [writeBit, Function.update_of_ne (by unfold Wire; ((try unfold Wire at *); omega))]
     change v.basis p = false
-    rw [toCore p (by ((try unfold Wire at *); (clear * - _n5 h1 h2; omega))) (by ((try unfold Wire at *); (clear * - _n5 h1 h2; omega))) (by ((try unfold Wire at *); (clear * - _n5 h1 h2; omega))) (by ((try unfold Wire at *); (clear * - _n5 h1 h2; omega))) (by ((try unfold Wire at *); (clear * - _n5 h1 h2; omega)))]
-    have haway := offBankE5 p (by ((try unfold Wire at *); (clear * - _n5 h1 h2; omega))) (by ((try unfold Wire at *); (clear * - _n5 h1 h2; omega))) (by ((try unfold Wire at *); (clear * - _n5 h1 h2 hnp; omega))) (by ((try unfold Wire at *); (clear * - _n5 h1 h2; omega)))
-    rw [hc.2.2.2.2.2.2.2.2.2.2.2.2.2.2 p (by ((try unfold Wire at *); (clear * - _n5 h1 h2; omega))) (by ((try unfold Wire at *); (clear * - _n5 h1 h2; omega))) (by ((try unfold Wire at *); (clear * - _n5 h1 h2; omega))) (by ((try unfold Wire at *); (clear * - _n5 _n7 h1 h2; omega))) haway.1 haway.2,
-      entryE5_keepP p (by ((try unfold Wire at *); (clear * - _n1 _n5 _n6 _n7 h1 h2; omega))) s m]
+    rw [toCore p (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))]
+    have haway := offBankE5 p (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))
+    rw [hc.2.2.2.2.2.2.2.2.2.2.2.2.2.2 p (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) haway.1 haway.2,
+      entryE5_keepP p (by ((try unfold Wire at *); omega)) s m]
     exact quiet p h1 h2
   · -- `b0+6 .. b0+15`: `fullME5` (b0..b0+10), the parked wire b0+11, low columns 3..6 (b0+12..b0+15)
-    rw [writeBit, Function.update_of_ne (by unfold Wire; ((try unfold Wire at *); (clear * - _n5 _n7 h2; omega)))]
+    rw [writeBit, Function.update_of_ne (by unfold Wire; ((try unfold Wire at *); omega))]
     change v.basis p = false
-    rw [hv_eq, hlc.2.2.2 p (notLow p (by ((try unfold Wire at *); (clear * - _n6 _n7 _n11 h1; omega)))) (notHist p (by ((try unfold Wire at *); (clear * - _n1 _n7 _n11 h1 h2; omega)))),
-      hbs.2.2.2.2.2.2.2.2.2.1 p (by unfold Wire; ((try unfold Wire at *); (clear * - _n7 h2; omega))) (by unfold Wire; ((try unfold Wire at *); (clear * - _n7 h2; omega))) (by unfold Wire; ((try unfold Wire at *); (clear * - _n7 h2; omega))),
-      hbs.2.2.2.2.2.2.2.2.2.2 p (by unfold Wire; ((try unfold Wire at *); (clear * - _n7 h2; omega))) (by unfold Wire; ((try unfold Wire at *); (clear * - _n7 h2; omega))) (notSM p (by ((try unfold Wire at *); (clear * - _n7 _n11 h1; omega))))]
+    rw [hv_eq, hlc.2.2.2 p (notLow p (by ((try unfold Wire at *); omega))) (notHist p (by ((try unfold Wire at *); omega))),
+      hbs.2.2.2.2.2.2.2.2.2.1 p (by unfold Wire; ((try unfold Wire at *); omega)) (by unfold Wire; ((try unfold Wire at *); omega)) (by unfold Wire; ((try unfold Wire at *); omega)),
+      hbs.2.2.2.2.2.2.2.2.2.2 p (by unfold Wire; ((try unfold Wire at *); omega)) (by unfold Wire; ((try unfold Wire at *); omega)) (notSM p (by ((try unfold Wire at *); omega)))]
     by_cases h11 : p < b0E5 + 11
     · have hmem : (p : Wire) ∈ fullME5 :=
-        List.mem_map.mpr ⟨p - b0E5, List.mem_range.mpr (by ((try unfold Wire at *); (clear * - _n7 h2 h11; omega))), by (try unfold Wire); (clear * - _n7 _n11 h1 h2; omega)⟩
+        List.mem_map.mpr ⟨p - b0E5, List.mem_range.mpr (by ((try unfold Wire at *); omega)), by (try unfold Wire); omega⟩
       exact (regValue_zero _ _).mp hc.2.2.2.2.2.2.2.2.2.2.2.2.2.1 p hmem
     · by_cases hpk : p = b0E5 + 11
       · subst hpk
-        have haway := offBankE5 (b0E5 + 11) (by ((try unfold Wire at *); (clear * - _n7; omega))) (by ((try unfold Wire at *); (clear * - _n7; omega))) (by ((try unfold Wire at *); (clear * - _n7; omega))) (by ((try unfold Wire at *); (clear * - _n7; omega)))
-        rw [hc.2.2.2.2.2.2.2.2.2.2.2.2.2.2 _ (by ((try unfold Wire at *); (clear * - _n7; omega))) (by ((try unfold Wire at *); (clear * - _n5 _n7; omega))) (by ((try unfold Wire at *); (clear * - _n5 _n7; omega))) (by ((try unfold Wire at *); (clear * - _n7; omega))) haway.1 haway.2,
+        have haway := offBankE5 (b0E5 + 11) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))
+        rw [hc.2.2.2.2.2.2.2.2.2.2.2.2.2.2 _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) haway.1 haway.2,
           entryE5_keepP _ (by ((try unfold Wire at *); omega)) s m]
         exact h.parked
-      · have h833 : 830 ≤ p := by ((try unfold Wire at *); (clear * - _n7 h2 h11 hpk; omega))
-        have hk : p - 827 < 10 := by ((try unfold Wire at *); (clear * - _n7 h2 h11 h833; omega))
-        have hfr : (columnsE5[p - 827]'(by simp [columnsE5]; ((try unfold Wire at *); (clear * - hk; omega)))).free = p := by
+      · have h833 : 830 ≤ p := by ((try unfold Wire at *); omega)
+        have hk : p - 827 < 10 := by ((try unfold Wire at *); omega)
+        have hfr : (columnsE5[p - 827]'(by simp [columnsE5]; ((try unfold Wire at *); omega))).free = p := by
           simp only [columnsE5, List.getElem_map, List.getElem_range, HighBankJoin.Column.free, decide_eq_true_eq]
-          rw [if_pos (by ((try unfold Wire at *); (clear * - _n11 hk; omega)))]; unfold bankWE5; rw [if_neg (by ((try unfold Wire at *); (clear * - _n7 h2 h11 h833 hk; omega))), if_pos (by ((try unfold Wire at *); (clear * - _n8 hk; omega)))]
-          rw [show bTopP sE5 = 858 by decide, show wpE5 = 32 by decide]; ((try unfold Wire at *); (clear * - _n7 h2 h11 h833 hk; omega))
-        have hcf := hc.2.2.1 ⟨p - 827, by (clear * - _n7 h2; omega)⟩; dsimp only at hcf; rwa [hfr] at hcf
+          rw [if_pos (by ((try unfold Wire at *); omega))]; unfold bankWE5; rw [if_neg (by ((try unfold Wire at *); omega)), if_pos (by ((try unfold Wire at *); omega))]
+          rw [show bTopP sE5 = 858 by decide, show wpE5 = 32 by decide]; ((try unfold Wire at *); omega)
+        have hcf := hc.2.2.1 ⟨p - 827, by omega⟩; dsimp only at hcf; rwa [hfr] at hcf
 
 end ECDSAAdd.Entrant.StairPacket.Shadow10End_h31.LeaveCutE5
 
@@ -19010,7 +19070,7 @@ theorem endpointE5_core (x p : Nat) (good : Bounds x p) (raw v : State) (n : Lis
     have c2 := carried.2; unfold InputAt StockWindowTicket.signedAt at c2; rw [flagEqE5] at c2
     rw [endpointState]; exact c2
   have hrails := boundaryRailsE5 v n z G S inputs
-    (fun q lo hi => upper q lo (by ((try unfold Wire at *); (clear * - _n1 _n6 _n16 lo hi; omega)))) _ nextInput
+    (fun q lo hi => upper q lo (by ((try unfold Wire at *); omega))) _ nextInput
   have eo : pullState (OB5.sig 449) (Shadow20.WideReference20.endRaw 440 15 10 raw v) =
       Shadow20.WideReference20.origin 440 15 10 raw v :=
     Shadow20.WideReference20.endpoint 440 15 10 (by decide) raw v
@@ -19020,7 +19080,7 @@ theorem endpointE5_core (x p : Nat) (good : Bounds x p) (raw v : State) (n : Lis
   have hclear := boundaryCleanE5 v n z G S inputs quiet
   have hrel := releasedActualE5 x p good raw v domain n (fun q hq => by
     rcases hq with hq | ⟨lo, hi⟩
-    · exact upper q (by unfold Wire at *; (clear * - _n1 _n6 _n16 hq; omega)) (by unfold Wire at *; (clear * - _n1 _n16 hq; omega))
+    · exact upper q (by unfold Wire at *; omega) (by unfold Wire at *; omega)
     · exact band q lo hi) hclear
   have hleft := frameHistoryE5 x p good raw v n G S domain origIn inputs.record hkept hrel
   have par := recordedParityE5 v z G S ⟨inputs.farSmall, inputs.endSmall⟩ inputs.odd inputs.record
@@ -19057,14 +19117,14 @@ theorem endpointE5_core (x p : Nat) (good : Bounds x p) (raw v : State) (n : Lis
     · intro q nb nl nm
       rw [leaveE5_keeps q (fun hb => nb (boxE5_of_leaveBoxE5 q hb nm)) n v]
       unfold leftoversE5 releasedSiteE5 at nl; simp only [not_or, not_and] at nl
-      exact agree q nb (by unfold Wire at *; (clear * - _n1 nl; omega)) (by unfold Wire at *; (clear * - _n1 _n16 nm nl; omega))
+      exact agree q nb (by unfold Wire at *; omega) (by unfold Wire at *; omega)
     · intro q lo hi
-      rw [leaveE5_keeps q (by unfold leaveBoxE5; unfold Wire at *; (clear * - _n1 _n6 _n17 lo hi; omega)) n v]
+      rw [leaveE5_keeps q (by unfold leaveBoxE5; unfold Wire at *; omega) n v]
       exact mirror q lo hi
     · intro q lo hs' hi
       exact Shadow20.WideReference20.carry_origin20 (upper := 1619) (by decide) (by decide) (by decide) (by decide)
         good raw v domain
-        (fun q' l u' => NativeJ7.sig_kept 449 q' (by unfold Wire at *; (clear * - l u'; omega)) (by unfold Wire at *; (clear * - l u'; omega))) q lo (by ((try unfold Wire at *); (clear * - lo hs'; omega)))
+        (fun q' l u' => NativeJ7.sig_kept 449 q' (by unfold Wire at *; omega) (by unfold Wire at *; omega)) q lo (by ((try unfold Wire at *); omega))
   · exact harch.2.1
   · exact harch.2.2.1
   · exact harch.2.2.2
@@ -19120,7 +19180,7 @@ theorem admittedE5G {pk pr : Program} (spec : PackSpecE5 pk pr) (d : Bool) (x p 
   let T := Shadow.reduced hE5 10 z
   let Z := SkywalkRails.encode G S T.u T.v
   have to' : T.v % 2 = 1 := Shadow10Math.shadow_odd10 hE5 _ numbers.farSmall numbers.odd
-  have parity : (Z.a + Z.b) % 2 = 1 := SkywalkRails.encode_odd_sum G S _ _ (by ((try unfold Wire at *); (clear * - to'; omega)))
+  have parity : (Z.a + Z.b) % 2 = 1 := SkywalkRails.encode_odd_sum G S _ _ (by ((try unfold Wire at *); omega))
   have ready0 := EnterJE5.ready_pending_at raw s z G S m numbers.farSmall cut input hist
   obtain ⟨ok, row, limit, frame⟩ := admitsE5G spec s m tape (tape.drop (measurementCount (routedE5 0 1)))
     Z parity ready0.2.1 scratch past pg ps cross po pm prior
@@ -19133,12 +19193,12 @@ theorem admittedE5G {pk pr : Program} (spec : PackSpecE5 pk pr) (d : Bool) (x p 
   have psc := prevScratch_cleanE5G (pk ++ archLoadE5 d) d s m tape row cframe
   have hband := band_cleanE5G spec d x p good raw s m domain _ _ _ cut
   have htail : ∀ q : Nat, e0E5 + 9 ≤ q → q < 1620 → (run (windowE5G pk d) tape pre).basis q = false := by
-    intro q lo hi; exact tl q (by simp only [tailTempsE5, List.mem_range'_1]; ((try unfold Wire at *); (clear * - _n1 _n5 lo hi; omega)))
+    intro q lo hi; exact tl q (by simp only [tailTempsE5, List.mem_range'_1]; ((try unfold Wire at *); omega))
   have hwin : run (bodyE5 (pk ++ archLoadE5 d)) tape (run enterE5 m s) = run (windowE5G pk d) tape pre := by
     rw [windowE5G]
   dsimp only
   rw [runEq]
-  refine ⟨?_, ?_, ?_, fun q lo hi => up q lo (by ((try unfold Wire at *); (clear * - _n1 _n6 _n15 lo hi; omega))), ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, fun q lo hi => up q lo (by ((try unfold Wire at *); omega)), ?_, ?_, ?_, ?_⟩
   · apply assembleE5 _ z G S numbers
     · have r := win.2.1; rw [runEq] at r; exact r
     · have r := win.2.2.1; rw [runEq] at r; exact r
@@ -19149,7 +19209,7 @@ theorem admittedE5G {pk pr : Program} (spec : PackSpecE5 pk pr) (d : Bool) (x p 
     · have r := clH.1 0; rw [runEq] at r; simpa using r
     · have r := clH.1 1; rw [runEq] at r; simpa using r
     · exact htail
-    · exact fun q lo hi => up q lo (by ((try unfold Wire at *); (clear * - _n1 _n6 _n15 lo hi; omega)))
+    · exact fun q lo hi => up q lo (by ((try unfold Wire at *); omega))
     · rw [← hwin]; exact tp
     · rw [← hwin]; exact tp2
     · have epk : b0E5 + 11 = EnterJE5.parked := by decide
@@ -19158,8 +19218,8 @@ theorem admittedE5G {pk pr : Program} (spec : PackSpecE5 pk pr) (d : Bool) (x p 
   · intro q lo hi
     by_cases h8 : q = e0E5 + 8
     · have r := clH.1 2; rw [runEq] at r; rw [h8]; simpa using r
-    · exact htail q (by ((try unfold Wire at *); (clear * - _n5 lo hi h8; omega))) hi
-  · intro q lo hi; rw [← runEq]; exact hband q lo (by ((try unfold Wire at *); (clear * - _n1 lo hi; omega)))
+    · exact htail q (by ((try unfold Wire at *); omega)) hi
+  · intro q lo hi; rw [← runEq]; exact hband q lo (by ((try unfold Wire at *); omega))
   · intro q ext still mir
     exact agree_originE5G spec d x p raw s domain m tape _ _ _ cut (fun w hw hlt => by rw [← hwin]; exact psc w hw hlt) q ext still mir
   · intro q lo hi
@@ -19171,7 +19231,91 @@ theorem admittedE5G {pk pr : Program} (spec : PackSpecE5 pk pr) (d : Bool) (x p 
 private theorem nextWindowE5_walk (d : Bool) : nextWindowE5 d = nextWindowE5G (packProgE5 d) d := rfl
 private theorem nextUnwindE5_walk (d : Bool) : nextUnwindE5 d = nextUnwindE5G (packRevE5 d) d := rfl
 
+attribute [local irreducible] run span SkywalkNat.step nextWindowE5 nextWindowE5G leaveE5 in
+theorem endpointE5_exit450 (d : Bool) (x p : Nat) (good : Bounds x p)
+    (raw s : State) (m n : List Bool) (domain : Domain 440 x p raw) (G S : Bool)
+    (cut : PackedCut EnterJE5.lowerPairs EnterJE5.upperPairs EnterJE5.gate EnterJE5.flagN EnterJE5.flagF
+      EnterJE5.flagU (PortalValues.negative S (unsigned 440 x p).u)
+      (decide (Shadow.far 31 10 (unsigned 440 x p)))
+      (decide (Shadow.far 31 10 (unsigned 440 x p) ∧ 2 ^ 31 ≤ (unsigned 440 x p).u))
+      (pullState EnterJE5.pull raw) (eraseSites EnterJE5.pending s))
+    (input : SkywalkIntegerInput EnterJE5.lay
+      (SkywalkRails.encode G S (unsigned 440 x p).u (unsigned 440 x p).v).a
+      (SkywalkRails.encode G S (unsigned 440 x p).u (unsigned 440 x p).v).b G raw.basis)
+    (scratch : ∀ r : Fin 157, 23 ≤ r.val →
+      let pre := run enterE5 m s
+      let tape := m.drop (measurementCount enterE5)
+      (run (packProgE5 d) (tape.drop (measurementCount (routedE5 0 1)))
+        (run (routedE5 0 1) tape pre)).basis (prevRawPortsE5 r) = false)
+    (past : SkywalkNat.State) (pg ps cross : Bool) (po : past.v % 2 = 1)
+    (pm : PrevSmallE5 past) (prior : PrevPastE5 past pg ps cross s) :
+    let v := run (nextWindowE5 d) m s
+    let out := run leaveE5 n v
+    PackedCut Portal450Flag.loPairs Portal450Flag.hiPairs 465 1603 1601 1602
+      (PortalValues.negative (flagsE5 (unsigned 440 x p) G S).2 (unsigned 450 x p).u)
+      (decide (2 * 2 ^ 39 ≤ (unsigned 450 x p).u + (unsigned 450 x p).v))
+      (decide (2 * 2 ^ 39 ≤ (unsigned 450 x p).u + (unsigned 450 x p).v ∧ 2 ^ 24 ≤ (unsigned 450 x p).u))
+      (pullState (OB5.sig 449) (Shadow20.WideReference20.endRaw 440 prevLenE5 10 raw v))
+      (eraseSites ParkEndpoint450.src out) ∧
+    physicalCellsE5 out = SkywalkTrace.trace 10 (SkywalkRails.encode G S (unsigned 440 x p).u (unsigned 440 x p).v) ∧
+    out.basis 1604 = decide (Shadow.far 31 10 (unsigned 440 x p)) ∧
+    out.basis 1605 = (decide (Shadow.far 31 10 (unsigned 440 x p)) &&
+      decide ((unsigned 440 x p).v < (unsigned 440 x p).u)) ∧
+    out.basis 1606 = (decide (Shadow.far 31 10 (unsigned 440 x p)) && crossE5 (unsigned 440 x p)) ∧
+    (∀ t, run leaveInvE5 t out = v) ∧ (∀ t, run (nextUnwindE5 d) t v = s) := by
+  have adm := admittedE5G (packSpecE5_walk d) d x p good raw s m domain G S cut input scratch
+    past pg ps cross po pm prior
+  rw [← nextWindowE5_walk d] at adm
+  dsimp only at adm ⊢
+  have origIn : InputAt 440 (StockWindowTicket.signedAt 440 x p G S) raw := by
+    unfold InputAt StockWindowTicket.signedAt; rw [flagEqE5]; exact input
+  have core := endpointE5_core x p good raw (run (nextWindowE5 d) m s) n domain G S adm.1 origIn
+    (adm.2.1.trans cut.phase) adm.2.2.1 adm.2.2.2.1 adm.2.2.2.2.1 adm.2.2.2.2.2.1 adm.2.2.2.2.2.2.1
+  exact ⟨core.1, core.2.1, core.2.2.1, core.2.2.2.1, core.2.2.2.2.1, core.2.2.2.2.2,
+    fun t => by rw [nextUnwindE5_walk d]; exact adm.2.2.2.2.2.2.2 t⟩
 
+/-- `endpointE5_exit450` with its inputs in the literal shape of `AtExit440` (P2's `AtE5`). -/
+theorem endpointE5_exit450_at440 (d : Bool) (x p : Nat) (good : Bounds x p)
+    (raw s : State) (m n : List Bool) (domain : Domain 440 x p raw) (G S : Bool)
+    (cut : PackedCut EnterJE5.lowerPairs EnterJE5.upperPairs 455 1605 1603 1604
+      (PortalValues.negative S (unsigned 440 x p).u)
+      (decide (2 * 2 ^ 41 ≤ (unsigned 440 x p).u + (unsigned 440 x p).v))
+      (decide (2 * 2 ^ 41 ≤ (unsigned 440 x p).u + (unsigned 440 x p).v ∧ 2 ^ 31 ≤ (unsigned 440 x p).u))
+      (pullState (OB5.sig 439) raw) (eraseSites EnterJE5.pending s))
+    (input : SkywalkIntegerInput EnterJE5.lay
+      (SkywalkRails.encode G S (unsigned 440 x p).u (unsigned 440 x p).v).a
+      (SkywalkRails.encode G S (unsigned 440 x p).u (unsigned 440 x p).v).b G raw.basis)
+    (scratch : ∀ r : Fin 157, 23 ≤ r.val →
+      let pre := run enterE5 m s
+      let tape := m.drop (measurementCount enterE5)
+      (run (packProgE5 d) (tape.drop (measurementCount (routedE5 0 1)))
+        (run (routedE5 0 1) tape pre)).basis (prevRawPortsE5 r) = false)
+    (past : SkywalkNat.State) (pg ps cross : Bool) (po : past.v % 2 = 1)
+    (pm : PrevSmallE5 past) (prior : PrevPastE5 past pg ps cross s) :
+    let v := run (nextWindowE5 d) m s
+    let out := run leaveE5 n v
+    PackedCut Portal450Flag.loPairs Portal450Flag.hiPairs 465 1603 1601 1602
+      (PortalValues.negative (flagsE5 (unsigned 440 x p) G S).2 (unsigned 450 x p).u)
+      (decide (2 * 2 ^ 39 ≤ (unsigned 450 x p).u + (unsigned 450 x p).v))
+      (decide (2 * 2 ^ 39 ≤ (unsigned 450 x p).u + (unsigned 450 x p).v ∧ 2 ^ 24 ≤ (unsigned 450 x p).u))
+      (pullState (OB5.sig 449) (Shadow20.WideReference20.endRaw 440 prevLenE5 10 raw v))
+      (eraseSites ParkEndpoint450.src out) ∧
+    physicalCellsE5 out = SkywalkTrace.trace 10 (SkywalkRails.encode G S (unsigned 440 x p).u (unsigned 440 x p).v) ∧
+    out.basis 1604 = decide (Shadow.far 31 10 (unsigned 440 x p)) ∧
+    out.basis 1605 = (decide (Shadow.far 31 10 (unsigned 440 x p)) &&
+      decide ((unsigned 440 x p).v < (unsigned 440 x p).u)) ∧
+    out.basis 1606 = (decide (Shadow.far 31 10 (unsigned 440 x p)) && crossE5 (unsigned 440 x p)) ∧
+    (∀ t, run leaveInvE5 t out = v) ∧ (∀ t, run (nextUnwindE5 d) t v = s) := by
+  have hfar : Shadow.far 31 10 (unsigned 440 x p) ↔ 2 * 2 ^ 41 ≤ (unsigned 440 x p).u + (unsigned 440 x p).v := by
+    unfold Shadow.far Shadow.high Shadow.limb
+    exact Nat.le_div_iff_mul_le (by positivity)
+  have hd1 : decide (2 * 2 ^ 41 ≤ (unsigned 440 x p).u + (unsigned 440 x p).v) =
+      decide (Shadow.far 31 10 (unsigned 440 x p)) := decide_eq_decide.mpr hfar.symm
+  have hd2 : decide (2 * 2 ^ 41 ≤ (unsigned 440 x p).u + (unsigned 440 x p).v ∧ 2 ^ 31 ≤ (unsigned 440 x p).u) =
+      decide (Shadow.far 31 10 (unsigned 440 x p) ∧ 2 ^ 31 ≤ (unsigned 440 x p).u) :=
+    decide_eq_decide.mpr (and_congr hfar.symm Iff.rfl)
+  rw [hd1, hd2] at cut
+  exact endpointE5_exit450 d x p good raw s m n domain G S cut input scratch past pg ps cross po pm prior
 
 /-! ### Reduced 8-cut endpoint (`endpointE5R_core`, `endpointE5R_exit450`, `endpointE5R_exit450_at440`) -/
 
@@ -19388,7 +19532,7 @@ private theorem cut_mid_eq (L X E M : Program) (hE : E.length = 6) (hL : L = X +
     L.take (L.length - M.length - 6) ++ L.drop (L.length - M.length) = X ++ M := by
   rw [hL]; simp only [List.length_append, hE]
   rw [show X.length + (6 + M.length) - M.length - 6 = X.length by omega,
-    show X.length + (6 + M.length) - M.length = X.length + 6 by (clear * -; omega),
+    show X.length + (6 + M.length) - M.length = X.length + 6 by omega,
     List.take_left' rfl, ← List.append_assoc, List.drop_left' (by simp [hE])]
 
 private theorem cut_inv_eq (L M D R : Program) (hD : D.length = 6) (hL : L = M ++ (D ++ R)) :
@@ -19538,12 +19682,12 @@ theorem mixed450_h31_counts :
       f p1 = v1 → f p2 = v2 → f p4 = v4 → f p5 = v5 → f p6 = v6 →
       ([p1, p2, p3, p4, p5, p6].map f).sum = v1 + v2 + f p3 + v4 + v5 + v6 := by
     intro f p1 p2 p3 p4 p5 p6 v1 v2 v4 v5 v6 h1 h2 h4 h5 h6
-    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, h1, h2, h4, h5, h6]; (clear * -; omega)
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, h1, h2, h4, h5, h6]; omega
   have hsum6r : ∀ (f : Program → Nat) (p1 p2 p3 p4 p5 p6 : Program) (v1 v2 v3 v5 v6 : Nat),
       f p1 = v1 → f p2 = v2 → f p3 = v3 → f p5 = v5 → f p6 = v6 →
       ([p1, p2, p3, p4, p5, p6].map f).sum = v1 + v2 + v3 + f p4 + v5 + v6 := by
     intro f p1 p2 p3 p4 p5 p6 v1 v2 v3 v5 v6 h1 h2 h3 h5 h6
-    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, h1, h2, h3, h5, h6]; (clear * -; omega)
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, h1, h2, h3, h5, h6]; omega
   have hF_old_eq : forward450 = ((sharedF ++ block15EF false ⟨3, by decide⟩ e4) ++ (blockE5F false ++ exitF450)).flatten := by
     change forwardL450.flatten = _; rw [forwardL450, headF_split]
   have hR_old_eq : reverse450 = (exitR450 ++ (blockE5R false ++ (block15ER false ⟨3, by decide⟩ e4 ++ sharedR))).flatten := by
@@ -19761,7 +19905,7 @@ theorem mixedCut450_h31_counts :
   change toffoliCount reverse450Cut_h31 + 4 * 25 = toffoliCount reverse450_h31 at htr
   change measurementCount forward450Cut_h31 = measurementCount forward450_h31 at hmf
   change measurementCount reverse450Cut_h31 = measurementCount reverse450_h31 at hmr
-  exact ⟨by omega, by (clear * - hmc htr; omega), by (clear * - hmc hmf; omega), by (clear * - hmc hmr; omega)⟩
+  exact ⟨by omega, by omega, by omega, by omega⟩
 
 /-! ### Physical, coverage, slots -/
 
@@ -20249,7 +20393,7 @@ theorem rexit_relE5_h31 (R : Program) :
     have h1 := rexit_smallE5_h31.2.2.2.1
     have h2 := rexit_smallE5_h31.2.2.2.2.1
     have h3 := rexit_smallE5_h31.2.2.2.2.2.1
-    simp only [recvXE5_h31, unleaveXE5_h31, toffoliCount_append, h1, h2, h3]; (clear * -; omega)
+    simp only [recvXE5_h31, unleaveXE5_h31, toffoliCount_append, h1, h2, h3]; omega
   wires_sub := by
     have hs := sub_mask _ _ rexit_factsE5_h31.2.2.2
     rw [recv_splitE5_h31, unleave_splitE5_h31]
@@ -20269,7 +20413,7 @@ theorem rexit_relE5_h31 (R : Program) :
   slots_le := by
     rw [recv_splitE5_h31, unleave_splitE5_h31]
     have hgs := rexit_smallE5_h31.2.2.2.2.2.2.1
-    simp only [recvXE5_h31, unleaveXE5_h31, gateSlots_append]; linarith
+    simp only [recvXE5_h31, unleaveXE5_h31, gateSlots_append]; omega
   phys h := by
     rw [recv_splitE5_h31, unleave_splitE5_h31] at h
     have hp := physicalGateCheck_correct _ rexit_smallE5_h31.2.2.2.2.2.2.2
@@ -20632,7 +20776,7 @@ theorem mixed450P_h31_counts :
   have h0 := mixedCut450_h31_counts
   have ft := fwdRel450P_h31.tc_eq; have fm := fwdRel450P_h31.mc_eq
   have rt := revRel450P_h31.tc_eq; have rm := revRel450P_h31.mc_eq
-  exact ⟨by omega, by (clear * - h0 rt; omega), by omega, by (clear * - h0 rm; omega)⟩
+  exact ⟨by omega, by omega, by omega, by omega⟩
 
 theorem physical450P_h31 : GatePhysical forward450MP_h31 := fwdRel450P_h31.phys mixedCut450_h31_phys.1
 theorem covered450P_h31 : WindowCovered.CoveredW forward450MP_h31 :=
@@ -20700,12 +20844,15 @@ theorem exactWalksFalse450P_h31 (tail : Nat) :
   have htc : tc.measure = toffoliCount := rfl
   have hmc : mc.measure = measurementCount := rfl
   rw [htc] at t; rw [hmc] at mv
-  exact ⟨by omega, by omega, by (clear * - sf mcw mv; omega), by (clear * - sf mcw mv; linarith)⟩
+  exact ⟨by omega, by omega, by omega, by omega⟩
 
 
 -- (relayout) open private re-targeted; local ones reopened by name
-open private packW_slots_le from ECDSAAdd.Submission.Entrant.Mixed20D
+open private shared425_slots e4block_slots e5exit_slots packW_slots_le from ECDSAAdd.Submission.Entrant.Mixed20D
 
+private theorem sum_map6 (a b c d e f : Program) :
+    ([a, b, c, d, e, f].map gateSlots).sum =
+      gateSlots a + (gateSlots b + (gateSlots c + (gateSlots d + (gateSlots e + (gateSlots f + 0))))) := rfl
 
 
 
@@ -20875,6 +21022,7 @@ attribute [local irreducible] toffoliCount measurementCount gateSlots
   leaveP15E leaveInvP15E leaveE4_h31 leaveInvE4_h31
   enterE5 enterInvE5 routedE5 unroutedE5 unroutedE5High leaveE5R leaveInvE5R
   ArchiveE5_h31.archiveLoadE5 ArchiveE5_h31.archiveRestoreE5
+  TailB2.coreE5F TailB2.coreE5R TailB2.core450FC TailB2.core450RC
 
 
 
@@ -21131,7 +21279,7 @@ theorem core450Y_h31_counts_rel :
   obtain ⟨d1, d2⟩ := dead_counts
   rw [FY_h31_split, FX_h31_split, RY_h31_split, RX_h31_split]
   simp only [toffoliCount_append, measurementCount_append, measurementCount_dropCtl]
-  refine ⟨by (clear * - t1 d1; omega), by (clear * - m1; omega), by (clear * - t2 d2; omega), by (clear * - m2; omega)⟩
+  refine ⟨by omega, by omega, by omega, by omega⟩
 
 
 attribute [local irreducible] wires in
@@ -21488,6 +21636,10 @@ def ccxToCxAt (idx : Nat) (keepFirst : Bool) (p : Program) : Program :=
 theorem dropCtlW_sub (w : Wire) (p : Program) : ∀ x ∈ dropCtlW w p, x ∈ p :=
   fun _ hx => List.mem_of_mem_filter hx
 
+/-- `dropCtlW w` preserves `GatePhysical`. -/
+theorem dropCtlW_physical (w : Wire) {p : Program} (h : GatePhysical p) :
+    GatePhysical (dropCtlW w p) :=
+  fun x hx => h x (dropCtlW_sub w p x hx)
 
 
 /-- Every instruction in `readoutSwapAt i j p` is an input instruction of `p`, an `.X`, or a `.measureX`
@@ -21560,6 +21712,14 @@ theorem readoutSwapAt_sub (i j : Nat) (p : Program) :
                       · rw [if_neg ht] at hx; exact Or.inl hx
                 · rw [if_neg hc1] at hx; exact Or.inl hx
 
+/-- `readoutSwapAt i j` preserves `GatePhysical`. -/
+theorem readoutSwapAt_physical (i j : Nat) {p : Program} (h : GatePhysical p) :
+    GatePhysical (readoutSwapAt i j p) := by
+  intro x hx
+  rcases readoutSwapAt_sub i j p x hx with hm | ⟨t, rfl⟩ | ⟨t, c0, c1, rfl⟩
+  · exact h x hm
+  · trivial
+  · trivial
 
 
 /-- Every instruction in `ccxToCxAt idx keepFirst p` is an input instruction of `p`, or `.CX a t` / `.CX b t`
@@ -21588,6 +21748,18 @@ theorem ccxToCxAt_sub (idx : Nat) (keepFirst : Bool) (p : Program) :
         · exact Or.inr ⟨a, b, t, hccx, Or.inr rfl⟩
       · exact Or.inl (by rw [hp]; exact List.mem_append_right _ (List.mem_cons_of_mem _ hx))
 
+/-- `ccxToCxAt idx keepFirst` preserves `GatePhysical`. -/
+theorem ccxToCxAt_physical (idx : Nat) (keepFirst : Bool) {p : Program} (h : GatePhysical p) :
+    GatePhysical (ccxToCxAt idx keepFirst p) := by
+  intro x hx
+  rcases ccxToCxAt_sub idx keepFirst p x hx with hm | ⟨a, b, t, hc, rfl | rfl⟩
+  · exact h x hm
+  · have := h _ hc
+    simp only [RecordedQuantum.PhysicalInstr, ProperGate] at this ⊢
+    exact this.2
+  · have := h _ hc
+    simp only [RecordedQuantum.PhysicalInstr, ProperGate] at this ⊢
+    exact this.1
 
 
 /-! ## 2. Kernel-Proved Pruned 4-Bit High Decoders at `B = 132` (`-14 T`) & `B = 102` (`-6 T`) -/
@@ -21899,6 +22071,16 @@ def core410To425F_PC : Program :=
     packW425_415_PC,
     Shadow7.exitLoadP 425 true]).flatten
 
+def core410To425R_PC : Program :=
+  ([Shadow7.exitRestoreP 425 true,
+    unpackW425_415_PC,
+    unparkFlags425Seg,
+    lowOrientCut425Seg_43,
+    ParkEndpoint425.parkInvP425,
+    Shadow20.MergeCut.unleaveX,
+    Shadow15End.TickCut15E.unrouted15EHigh Shadow20.MixedWindow425.e3 1 14,
+    Shadow15End.unrouted15E Shadow20.MixedWindow425.e3 0 1,
+    Shadow15End.EnterJ15E.enterInvP15E Shadow20.MixedWindow425.e3]).flatten
 
 def core410To425F_S : Program :=
   renameProgram phiSeg102'
@@ -21924,7 +22106,11 @@ def core410To425R_S : Program :=
        Shadow15End.unrouted15E Shadow20.MixedWindow425.e3 0 1,
        dropCtlW 425 (Shadow15End.EnterJ15E.enterInvP15E Shadow20.MixedWindow425.e3)]).flatten)
 
+def cutRow410Div_S : Program :=
+  unpack410BodyG0_S ++ core410To425F_S ++ move102To87Full ++ pack425BodyG0 ++ row410PacketsDiv
 
+def cutRow410Mul_S : Program :=
+  row410PacketsMul ++ unpack425BodyG0 ++ move87To102Full ++ core410To425R_S ++ pack410BodyG0
 
 def core450FY_S_V (drop24 : Bool) : Program :=
   let mid : Program :=
@@ -21933,6 +22119,7 @@ def core450FY_S_V (drop24 : Bool) : Program :=
   dropCtlW 440 (Shadow15End.EnterJ15E.enterP15E Shadow20.MixedWindow425.e4) ++
     mid ++ leaveXE5_S ++ parkP ++ (if drop24 then portalInvC450_cut24 else portalInvC450_cut23)
 
+def core450FY_S : Program := core450FY_S_V true
 
 def core450RY_S (clean528 : Bool) : Program :=
   let parkInvP : Program := TailB3_h31.coreL450RY_h31.getD 1 []
@@ -21953,6 +22140,7 @@ def archiveSeg450Ext24Div_S_V (drop24 : Bool) : Program :=
     renameProgram (rowSwapPerm24 62) (cp.pack 62) ++
     renameProgram (MeasuredCodec5.label f) PackCutTrip.E138
 
+def archiveSeg450Ext24Div_S : Program := archiveSeg450Ext24Div_S_V true
 
 def archiveSeg450Ext24Mul_S (extraClean : List Wire := []) : Program :=
   let cp := checkpointPrimitives
@@ -21969,6 +22157,7 @@ def archiveSeg450Ext24Mul_S (extraClean : List Wire := []) : Program :=
 def archiveRow450Ext24Div_S_V (drop24 : Bool) : Program :=
   archiveSeg450Ext24Div_S_V drop24 ++ archivePacketsExt24F
 
+def archiveRow450Ext24Div_S : Program := archiveRow450Ext24Div_S_V true
 def archiveRow450Ext24Mul_S (extraClean : List Wire := []) : Program :=
   archivePacketsExt24R ++ archiveSeg450Ext24Mul_S extraClean
 
@@ -22120,6 +22309,7 @@ def entryTailPrefix_Stack_V (drop24 : Bool) : Program :=
     cutRowHighDiv_PC 22 12 490 500 98 2 ++
     forwardLastExt24_PC
 
+def entryTailPrefix_Stack : Program := entryTailPrefix_Stack_V true
 
 def entryLowSuffix_Stack : Program :=
   renameProgram Prefix1590.borrow
@@ -22136,6 +22326,7 @@ def entryFieldHosted_Stack_V (drop24 : Bool) : Program :=
     StairSchedule.fieldRename entryLowSuffix_Stack ++
     StairSchedule.hostedX ++ WindowFieldParity.setup
 
+def entryFieldHosted_Stack : Program := entryFieldHosted_Stack_V true
 
 def exitLowPrefix_Stack : Program :=
   FourScratchWindow.clearProgram ++
@@ -22171,6 +22362,7 @@ def divide_Stack_V (drop24 : Bool) : Program :=
     phasePlace (walkFalse450Ext24R_S 55) ++
     phasePlace (renameProgram Stair44WalkMap.first (FrontierEntry1591NativeH.inverse base))
 
+def divide_Stack : Program := divide_Stack_V true
 
 def divide_Stack_v1a : Program := divide_Stack_V false
 
@@ -22182,16 +22374,49 @@ def multiply_Stack (k : Nat) : Program :=
     phasePlace walkTrue380R_S ++
     exitX1518 k
 
+def generic_Stack_V (drop24 : Bool) (sq : SquareStage1518) (cx cy : Fp) : Program :=
+  encodeY (EntryFuseOdd.entryYAllOdd layout (-cy)) ++
+    entryX1518 (-cx) ++
+    divide_Stack_V drop24 ++ sq.sqProg (ReflectionE1.correction cx) ++ multiply_Stack cx.val ++
+    encodeY (EntryFuseOdd.exitYAllOdd layout cy)
 
+def generic_Stack (sq : SquareStage1518) (cx cy : Fp) : Program :=
+  generic_Stack_V true sq cx cy
 
+def borrowGeneric_Stack_V (drop24 : Bool) (sq : SquareStage1518) (cx cy : Fp) : Program :=
+  renameProgram (Equiv.swap layout.doubleSelect layout.control)
+    (renameProgram (FlagTop.rho layout) (generic_Stack_V drop24 sq cx cy))
 
+def borrowGeneric_Stack (sq : SquareStage1518) (cx cy : Fp) : Program :=
+  borrowGeneric_Stack_V true sq cx cy
 
+def finite_Stack_V (drop24 : Bool) (sq : SquareStage1518) (C : Point) (cx cy : Fp) : Program :=
+  encode (FlagTop.stageNew layout C (FlagEntry.pkW layout) ++
+    AboveFieldPointDevelop.encode C ++ AboveFieldPointDevelop.eraseB) ++
+    borrowGeneric_Stack_V drop24 sq cx cy ++
+    encode (AboveFieldPointDevelop.loadB ++ AboveFieldPointDevelop.decode C ++
+      ControlPointEncodingDevelop.borrowOut C)
 
+def finite_Stack (sq : SquareStage1518) (C : Point) (cx cy : Fp) : Program :=
+  finite_Stack_V true sq C cx cy
 
+def program_Stack_V (drop24 : Bool) (sq : SquareStage1518) (C : Point) : Program :=
+  match C with
+  | .zero => []
+  | @WeierstrassCurve.Affine.Point.some _ _ _ cx cy hc =>
+      renameProgram (Wrapper5.U layout) (finite_Stack_V drop24 sq (.some hc) cx cy)
 
+def program_Stack (sq : SquareStage1518) (C : Point) : Program :=
+  program_Stack_V true sq C
 
+def entryQ1518_450_Stack_V (drop24 : Bool) (sq : SquareStage1518) : Challenge.Entry :=
+  fun C => normalizeProgram (program_Stack_V drop24 sq C)
 
+def entryQ1518_450_Stack (sq : SquareStage1518) : Challenge.Entry :=
+  entryQ1518_450_Stack_V true sq
 
+def entryQ1518_450_Stack_v1a (sq : SquareStage1518) : Challenge.Entry :=
+  entryQ1518_450_Stack_V false sq
 
 end ECDSAAdd.Entrant.W4_Q1518_Late450_Stack
 end
@@ -22250,27 +22475,27 @@ private theorem col1024_testBit (i x : Nat) (hx : x < 1024) : (col1024 i).testBi
     induction n with
     | zero => exact ⟨by simp, fun k hk => absurd hk (Nat.not_lt_zero _)⟩
     | succ m ih =>
-      obtain ⟨hlt, hbit⟩ := ih (by (clear * - hn; omega))
+      obtain ⟨hlt, hbit⟩ := ih (by omega)
       rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
       set v := (List.range m).foldl (fun acc k => if k.testBit i then acc ||| (1 <<< k) else acc) 0
       have hpow : 1 <<< m = 2 ^ m := by simp [Nat.shiftLeft_eq]
       rw [hpow]
       cases hm : m.testBit i
       · simp only [Bool.false_eq_true, ↓reduceIte]
-        refine ⟨Nat.lt_of_lt_of_le hlt (Nat.pow_le_pow_right (by decide) (by (clear * -; omega))), fun k hk => ?_⟩
+        refine ⟨Nat.lt_of_lt_of_le hlt (Nat.pow_le_pow_right (by decide) (by omega)), fun k hk => ?_⟩
         by_cases hkm : k < m
         · exact hbit k hkm
-        · have hke : k = m := by (clear * - hk hkm; omega)
+        · have hke : k = m := by omega
           subst hke; rw [Nat.testBit_lt_two_pow hlt, hm]
       · simp only [↓reduceIte]
         have hlt' : v ||| 2 ^ m < 2 ^ (m + 1) :=
-          Nat.or_lt_two_pow (Nat.lt_of_lt_of_le hlt (Nat.pow_le_pow_right (by decide) (by (clear * -; omega))))
+          Nat.or_lt_two_pow (Nat.lt_of_lt_of_le hlt (Nat.pow_le_pow_right (by decide) (by omega)))
             (Nat.pow_lt_pow_right (by decide) (by omega))
         refine ⟨hlt', fun k hk => ?_⟩
         rw [Nat.testBit_or, Nat.testBit_two_pow]
         by_cases hkm : k < m
-        · rw [hbit k hkm, decide_eq_false (by (clear * - hkm; omega)), Bool.or_false]
-        · have hke : k = m := by (clear * - hk hkm; omega)
+        · rw [hbit k hkm, decide_eq_false (by omega), Bool.or_false]
+        · have hke : k = m := by omega
           subst hke; rw [decide_eq_true rfl, Bool.or_true, hm]
   exact (haux 1024 (le_refl 1024)).2 x hx
 
@@ -22311,9 +22536,9 @@ private theorem cols1024_rel (x : Nat) (hx : x < 1024) : Rel cols1024 x x := by
     rw [hget, col1024_testBit q x hx]
   · have h0 : x.testBit q = false :=
       Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (show x < 2 ^ 10 from hx)
-        (Nat.pow_le_pow_right (by decide) (by dsimp only [Wire] at *; (clear * - hq; omega))))
+        (Nat.pow_le_pow_right (by decide) (by dsimp only [Wire] at *; omega)))
     have hg0 : CodecBitSliceVerify.get cols1024 q = 0 := by
-      unfold CodecBitSliceVerify.get; rw [List.getElem?_eq_none (by dsimp only [Wire, cols1024] at *; simp; (clear * - hq; omega))]; rfl
+      unfold CodecBitSliceVerify.get; rw [List.getElem?_eq_none (by dsimp only [Wire, cols1024] at *; simp; omega)]; rfl
     rw [h0, hg0, Nat.zero_testBit]
 
 private theorem safeMaskOf_sound (P : Program) (hsub : ∀ i ∈ P, target i < 10) :
@@ -22424,8 +22649,8 @@ theorem tailSafe_clean (x : Nat) (hx : x < 1024) (hsafe : MeasuredCodec5.safe ta
       revert h1; cases (CodecBitSliceVerify.get _ q).testBit x <;> cases (CodecBitSliceVerify.get cols1024 q).testBit x <;> decide
     · have hL : MeasuredCodec5.bitRun headL (MeasuredCodec5.bitRun tailL x) < 1024 :=
         hbitRun_lt headL headL_scope _ (hbitRun_lt tailL tailL_scope x hx)
-      rw [Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (show _ < 2 ^ 10 from hL) (Nat.pow_le_pow_right (by decide) (by (clear * - hq; omega)))),
-          Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (show x < 2 ^ 10 from hx) (Nat.pow_le_pow_right (by decide) (by (clear * - hq; omega))))]
+      rw [Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (show _ < 2 ^ 10 from hL) (Nat.pow_le_pow_right (by decide) (by omega))),
+          Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (show x < 2 ^ 10 from hx) (Nat.pow_le_pow_right (by decide) (by omega)))]
   exact ⟨hsafeH, hxeq, hbit5, hbit9⟩
 
 theorem headL_safe_clean (y : Nat) (hy : y < 1024) (h5 : y.testBit 5 = false) (h9 : y.testBit 9 = false) :
@@ -22538,8 +22763,8 @@ theorem tailRawSafe_clean (x : Nat) (hx : x < 1024) (hsafe : MeasuredCodec5.safe
     · have hL : MeasuredCodec5.bitRun FS2gFrameRaw.headRawL (MeasuredCodec5.bitRun FS2gFrameRaw.tailRawL x) < 1024 :=
         hbitRun_lt FS2gFrameRaw.headRawL FS2gFrameRaw.headRawL_scope _
           (hbitRun_lt FS2gFrameRaw.tailRawL FS2gFrameRaw.tailRawL_scope x hx)
-      rw [Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (show _ < 2 ^ 10 from hL) (Nat.pow_le_pow_right (by decide) (by (clear * - hq; omega)))),
-          Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (show x < 2 ^ 10 from hx) (Nat.pow_le_pow_right (by decide) (by (clear * - hq; omega))))]
+      rw [Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (show _ < 2 ^ 10 from hL) (Nat.pow_le_pow_right (by decide) (by omega))),
+          Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (show x < 2 ^ 10 from hx) (Nat.pow_le_pow_right (by decide) (by omega)))]
   exact ⟨hsafeH, hxeq, hbit5, hbit9⟩
 
 theorem headRawL_safe_clean (y : Nat) (hy : y < 1024) (h5 : y.testBit 5 = false) (h9 : y.testBit 9 = false) :
@@ -22826,21 +23051,21 @@ private theorem packBits10_spec (f : Nat → Bool) :
       rw [hpow]
       cases hf : f k
       · simp only [Bool.false_eq_true, ↓reduceIte]
-        refine ⟨Nat.lt_of_lt_of_le hlt (Nat.pow_le_pow_right (by decide) (by (clear * -; omega))), fun q hq => ?_⟩
+        refine ⟨Nat.lt_of_lt_of_le hlt (Nat.pow_le_pow_right (by decide) (by omega)), fun q hq => ?_⟩
         by_cases hqk : q < k
         · exact hbit q hqk
-        · have hqe : q = k := by (clear * - hq hqk; omega)
+        · have hqe : q = k := by omega
           subst hqe
           rw [Nat.testBit_lt_two_pow hlt, hf]
       · simp only [↓reduceIte]
         have hlt' : v ||| 2 ^ k < 2 ^ (k + 1) :=
-          Nat.or_lt_two_pow (Nat.lt_of_lt_of_le hlt (Nat.pow_le_pow_right (by decide) (by (clear * -; omega))))
-            (Nat.pow_lt_pow_right (by decide) (by (clear * -; omega)))
+          Nat.or_lt_two_pow (Nat.lt_of_lt_of_le hlt (Nat.pow_le_pow_right (by decide) (by omega)))
+            (Nat.pow_lt_pow_right (by decide) (by omega))
         refine ⟨hlt', fun q hq => ?_⟩
         rw [Nat.testBit_or, Nat.testBit_two_pow]
         by_cases hqk : q < k
-        · rw [hbit q hqk, decide_eq_false (by (clear * - hqk; omega)), Bool.or_false]
-        · have hqe : q = k := by (clear * - hq hqk; omega)
+        · rw [hbit q hqk, decide_eq_false (by omega), Bool.or_false]
+        · have hqe : q = k := by omega
           subst hqe
           rw [decide_eq_true rfl, Bool.or_true, hf]
   exact haux 10 (le_refl 10)
@@ -22939,10 +23164,10 @@ theorem extSite24_1609_eq (bank : Nat) (hb : bank = 86 ∨ bank = 88) (c : Nat) 
     · exact StairPacket.FieldBank86_1542.sites88_len
   have hfp16_a : StairArchiveRelease.fieldPort bank 16 = base 720 := by
     unfold StairArchiveRelease.fieldPort StairArchiveRelease.fieldSites
-    rw [List.getElem?_append_right (by (clear * - hlen16; omega)), hlen16, Nat.sub_self]; rfl
+    rw [List.getElem?_append_right (by omega), hlen16, Nat.sub_self]; rfl
   have hfp16_b : StairPacket.FieldBank86_1542.fieldPort bank 16 = 1609 := by
     unfold StairPacket.FieldBank86_1542.fieldPort StairPacket.FieldBank86_1542.fieldSites
-    rw [List.getElem?_append_right (by (clear * - hlen16; omega)), hlen16, Nat.sub_self]; rfl
+    rw [List.getElem?_append_right (by omega), hlen16, Nat.sub_self]; rfl
   unfold extSite24
   by_cases hc16 : c = 16
   · subst hc16
@@ -22952,12 +23177,12 @@ theorem extSite24_1609_eq (bank : Nat) (hb : bank = 86 ∨ bank = 88) (c : Nat) 
         StairPacket.FieldBank86_1542.fieldPort StairPacket.FieldBank86_1542.fieldSites
       by_cases hlt : c < 16
       · rw [List.getElem?_append_left (by omega), List.getElem?_append_left (by omega)]
-      · rw [List.getElem?_append_right (by (clear * - hc hlen16 hlt; omega)), List.getElem?_append_right (by omega), hlen16,
+      · rw [List.getElem?_append_right (by omega), List.getElem?_append_right (by omega), hlen16,
             show c - 16 = (c - 17) + 1 by omega]
         rfl
     have hmem : StairPacket.FieldBank86_1542.fieldPort bank c ∈ StairPacket.FieldBank86_1542.fieldSites bank := by
       unfold StairPacket.FieldBank86_1542.fieldPort
-      rw [List.getElem?_eq_getElem (by (clear * - hc hlenS; omega)), Option.getD_some]
+      rw [List.getElem?_eq_getElem (by omega), Option.getD_some]
       exact List.getElem_mem (by omega)
     have hne720 : StairPacket.FieldBank86_1542.fieldPort bank c ≠ base 720 := by
       intro he
@@ -23057,12 +23282,12 @@ private theorem head_eval_agree (f : Nat → Wire) (pj : Nat → Nat) (headP : P
       (CodecBitSliceVerify.get (CodecBitSliceVerify.eval mask headP (pad tbl)).2 (pj 5)).testBit row = false) := by
   have hm : mask.testBit row = true := mask_bit_row row hrow
   have hpad_len : (pad tbl).length = 125 := by
-    unfold pad; rw [List.length_append, List.length_replicate]; (clear * - htbl; omega)
+    unfold pad; rw [List.length_append, List.length_replicate]; omega
   have hpad_hi : ∀ c : Nat, 121 ≤ c → CodecBitSliceVerify.get (pad tbl) c = 0 := by
     intro c hc
     unfold pad CodecBitSliceVerify.get
     by_cases hlt : c < 125
-    · rw [List.getElem?_append_right (by (clear * - htbl hc hlt; omega)), List.getElem?_replicate]
+    · rw [List.getElem?_append_right (by omega), List.getElem?_replicate]
       rw [if_pos (by omega)]; rfl
     · rw [List.getElem?_eq_none (by rw [List.length_append, List.length_replicate]; omega)]; rfl
   let x := StairArchiveHandoff.value (pad tbl) row
@@ -23080,10 +23305,10 @@ private theorem head_eval_agree (f : Nat → Wire) (pj : Nat → Nat) (headP : P
   have ⟨hy_lt, hy_bit⟩ := packBits10_spec (fun w => x.testBit (pj w))
   have hy5 : y.testBit 5 = false := by
     rw [hy_bit 5 (by decide), hrel_x (pj 5), hpad_hi (pj 5) (by
-      have h := hpj_z.1; simp only [List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with h | h <;> (clear * - h; omega)), Nat.zero_testBit]
+      have h := hpj_z.1; simp only [List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with h | h <;> omega), Nat.zero_testBit]
   have hy9 : y.testBit 9 = false := by
     rw [hy_bit 9 (by decide), hrel_x (pj 9), hpad_hi (pj 9) (by
-      have h := hpj_z.2; simp only [List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with h | h <;> (clear * - h; omega)), Nat.zero_testBit]
+      have h := hpj_z.2; simp only [List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with h | h <;> omega), Nat.zero_testBit]
   have ⟨hsafeH, hy5_out⟩ := headL_safe_clean y hy_lt hy5 hy9
   -- Connect `bitRun headP x` to `bitRun headL y` via `run_rename_pool` on `pj`!
   have hpool_pj := run_rename_pool pj (Finset.range 10) hpj_inj headL hsubH []
@@ -23393,14 +23618,14 @@ private theorem head_eval_agree_raw (f : Nat → Wire) (pj : Nat → Nat) (headP
     (∀ q ∉ (Finset.range 10).image (fun w => f (pj w)), (run (renameProgram f headP) m s).basis q = s.basis q) := by
   have hm : mask.testBit row = true := mask_bit_row row hrow
   have hpad_len : (pad tbl).length = 125 := by
-    unfold pad; rw [List.length_append, List.length_replicate]; (clear * - htbl; omega)
+    unfold pad; rw [List.length_append, List.length_replicate]; omega
   have hpad_hi : ∀ c : Nat, 121 ≤ c → CodecBitSliceVerify.get (pad tbl) c = 0 := by
     intro c hc
     unfold pad CodecBitSliceVerify.get
     by_cases hlt : c < 125
-    · rw [List.getElem?_append_right (by (clear * - htbl hc hlt; omega)), List.getElem?_replicate]
-      rw [if_pos (by (clear * - htbl hc hlt; omega))]; rfl
-    · rw [List.getElem?_eq_none (by rw [List.length_append, List.length_replicate]; (clear * - htbl hlt; omega))]; rfl
+    · rw [List.getElem?_append_right (by omega), List.getElem?_replicate]
+      rw [if_pos (by omega)]; rfl
+    · rw [List.getElem?_eq_none (by rw [List.length_append, List.length_replicate]; omega)]; rfl
   let x := StairArchiveHandoff.value (pad tbl) row
   have hrel_x : CodecBitSliceVerify.Rel (pad tbl) x row := StairArchiveHandoff.value_rel _ _
   have hsubH : wires FS2gFrameRaw.headRawL ⊆ Finset.range 10 :=
@@ -23416,10 +23641,10 @@ private theorem head_eval_agree_raw (f : Nat → Wire) (pj : Nat → Nat) (headP
   have ⟨hy_lt, hy_bit⟩ := packBits10_spec (fun w => x.testBit (pj w))
   have hy5 : y.testBit 5 = false := by
     rw [hy_bit 5 (by decide), hrel_x (pj 5), hpad_hi (pj 5) (by
-      have h := hpj_z.1; simp only [List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with h | h <;> (clear * - h; omega)), Nat.zero_testBit]
+      have h := hpj_z.1; simp only [List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with h | h <;> omega), Nat.zero_testBit]
   have hy9 : y.testBit 9 = false := by
     rw [hy_bit 9 (by decide), hrel_x (pj 9), hpad_hi (pj 9) (by
-      have h := hpj_z.2; simp only [List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with h | h <;> (clear * - h; omega)), Nat.zero_testBit]
+      have h := hpj_z.2; simp only [List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with h | h <;> omega), Nat.zero_testBit]
   have hsafeH := headRawL_safe_clean y hy_lt hy5 hy9
   have hpool_pj := run_rename_pool pj (Finset.range 10) hpj_inj FS2gFrameRaw.headRawL hsubH []
     ⟨false, MeasuredCodec5.bitsOf y⟩ ⟨false, MeasuredCodec5.bitsOf x⟩ rfl
@@ -23477,11 +23702,11 @@ private theorem get_zero_of_drop_all (l : List Nat) (k : Nat) (h : (l.drop k).al
   by_cases hlt : c < l.length
   · have hmem : l[c] ∈ l.drop k := by
       rw [show l[c] = (l.drop k)[c - k]'(by rw [List.length_drop]; omega) by
-        rw [List.getElem_drop]; congr 1; (clear * - hc; omega)]
+        rw [List.getElem_drop]; congr 1; omega]
       exact List.getElem_mem _
     rw [List.getElem?_eq_getElem hlt]
     exact beq_iff_eq.mp (List.all_eq_true.mp h _ hmem)
-  · rw [List.getElem?_eq_none (by (clear * - hlt; omega))]; rfl
+  · rw [List.getElem?_eq_none (by omega)]; rfl
 
 private theorem stock_in_hi_zero (op : StairArchiveRelease.Stage) (c : Nat) (h17 : 17 ≤ c) (_ : c < 121) :
     CodecBitSliceVerify.get (StairArchiveRelease.inputCols op) c = 0 :=
@@ -23496,7 +23721,7 @@ private theorem pad_get_lt (tbl : CodecBitSliceVerify.Cols) (htbl : tbl.length �
   unfold pad CodecBitSliceVerify.get
   by_cases hlt : c < tbl.length
   · rw [List.getElem?_append_left hlt]
-  · rw [List.getElem?_append_right (by (clear * - hlt; omega)), List.getElem?_replicate, if_pos (by omega),
+  · rw [List.getElem?_append_right (by omega), List.getElem?_replicate, if_pos (by omega),
       List.getElem?_eq_none (by omega)]; rfl
 
 private theorem pad_get_ge (tbl : CodecBitSliceVerify.Cols) (htbl : tbl.length ≤ 121) (c : Nat) (hc : 121 ≤ c) :
@@ -23509,7 +23734,7 @@ private theorem pad_get_ge (tbl : CodecBitSliceVerify.Cols) (htbl : tbl.length �
 private theorem patch_get (dl : Nat) (s : CodecBitSliceVerify.Cols) (hs : 10 ≤ s.length) (c : Nat) :
     CodecBitSliceVerify.get (s.set 9 (CodecBitSliceVerify.get s 9 ^^^ dl)) c =
       if c = 9 then CodecBitSliceVerify.get s 9 ^^^ dl else CodecBitSliceVerify.get s c :=
-  CodecBitSliceVerify.get_set s 9 _ (by (clear * - hs; omega)) c
+  CodecBitSliceVerify.get_set s 9 _ (by omega) c
 
 private theorem usedCols_mem_0_16 : ∀ c, c < 17 → c ∈ usedColsL := by
   have hc : (List.range 17).all (fun c => usedColsL.contains c) = true := by decide +kernel
@@ -23555,14 +23780,14 @@ private theorem portF_data_of_frame (tag : Wire) (j : Nat) (z1 z2 y1 y2 : Wire)
   unfold portF
   by_cases h1 : c < 121
   · rw [if_pos h1, pad_get_lt tbl htbl c h1]; exact hfr c (Finset.mem_range.mpr h1)
-  · rw [if_neg h1, pad_get_ge tbl htbl c (by (clear * - hc h1; omega)), Nat.zero_testBit]
+  · rw [if_neg h1, pad_get_ge tbl htbl c (by omega), Nat.zero_testBit]
     by_cases h2 : c = 121
     · rw [if_pos h2]; exact hz.1
     · by_cases h3 : c = 122
       · rw [if_neg h2, if_pos h3]; exact hz.2.1
       · by_cases h4 : c = 123
         · rw [if_neg h2, if_neg h3, if_pos h4]; exact hz.2.2.1
-        · have h5 : c = 124 := by (clear * - hc h1 h2 h3 h4; omega)
+        · have h5 : c = 124 := by omega
           rw [if_neg h2, if_neg h3, if_neg h4, if_pos h5]; exact hz.2.2.2
 
 private theorem fieldHookExt24_preserves_z (tag : Wire) (j : Nat)
@@ -23720,7 +23945,7 @@ theorem enter0F_eq_stock (tag : Wire) (j : Nat)
       y (List.mem_toFinset.mp (usedSetB_sub_used j hy)) heq
   have hlen0 : ReducedWindowArchives.enter0StoredIn.length ≤ 121 := (stock_io_len .enter0).1
   have hpad_len : (pad ReducedWindowArchives.enter0StoredIn).length = 125 := by
-    unfold pad; rw [List.length_append, List.length_replicate]; (clear * - hlen0; omega)
+    unfold pad; rw [List.length_append, List.length_replicate]; omega
   have hdataA := portF_data_of_frame tag j z1 z2 y1 y2 _ hlen0 row a (stock_tbl_facts.1 ▸ hfr) hz
   let destH := (CodecBitSliceVerify.eval mask headJ (pad StairArchiveGates.enter0Trace3Out)).2
   have hF := mapped_on enter0F f SB row mF a (pad ReducedWindowArchives.enter0StoredIn)
@@ -23742,7 +23967,7 @@ theorem enter0F_eq_stock (tag : Wire) (j : Nat)
     (fun c h17 h121 => stock_out_hi_zero .enter0 c h17 h121)
     (run (fieldHookExt24 tag j .enter0) [] a) (stock_tbl_facts.2.1 ▸ hE0.2.1) hz1
   have hdest_len : 10 ≤ destH.length := by
-    dsimp only [destH]; rw [eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; (clear * - hlen1; omega)
+    dsimp only [destH]; rw [eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; omega
   have hf9 : extSite24 tag j 9 = f 9 := (ahf_portF_lt tag j z1 z2 y1 y2 9 (by decide)).symm
   apply State.extensionality
   · exact hF.1.trans (hH.1.trans hE0.1).symm
@@ -23818,7 +24043,7 @@ theorem switch0F_eq_stock (tag : Wire) (j : Nat)
   have hsrc_len : (patchD destH1).length = 125 := by
     unfold patchD; dsimp only [destH1]; rw [List.length_set, eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; omega
   have hdest1_len : 10 ≤ destH1.length := by
-    dsimp only [destH1]; rw [eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; (clear * - hlen0; omega)
+    dsimp only [destH1]; rw [eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; omega
   have hsw0_sub : wires sw0 ⊆ S := by
     intro x hx; dsimp only [sw0, S] at hx ⊢; rw [List.mem_toFinset]
     cases hsh : sharedZ j
@@ -23973,7 +24198,7 @@ theorem switch1F_eq_stock (tag : Wire) (j : Nat)
   have hlen0 : StairArchiveGates.switch1Trace0In.length ≤ 121 := (stock_io_len .switch1).1
   have hlen1 : StairArchiveGates.switch1Trace2Out.length ≤ 121 := (stock_io_len .switch1).2
   have hsrc_len : (CodecBitSliceVerify.eval mask H1 (pad StairArchiveGates.switch1Trace0In)).2.length = 125 := by
-    rw [eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; (clear * - hlen0; omega)
+    rw [eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; omega
   have hsw1_sub : wires sw1 ⊆ S := by
     intro x hx; dsimp only [sw1, S] at hx ⊢; rw [List.mem_toFinset]
     cases hsh : sharedZ j
@@ -24010,7 +24235,7 @@ theorem switch1F_eq_stock (tag : Wire) (j : Nat)
     (fun c h17 h121 => stock_out_hi_zero .switch1 c h17 h121)
     (run (fieldHookExt24 tag j .switch1) [] s_sw1) (stock_tbl_facts.2.2.2.2.2.1 ▸ hS1.2.1) hz2
   have hdest_len : 10 ≤ destH2.length := by
-    dsimp only [destH2]; rw [eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; (clear * - hlen1; omega)
+    dsimp only [destH2]; rw [eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; omega
   have hf9 : extSite24 tag j 9 = f 9 := (ahf_portF_lt tag j z1 z2 y1 y2 9 (by decide)).symm
   rw [hf9]
   apply State.extensionality
@@ -24082,7 +24307,7 @@ theorem leave1F_eq_stock (tag : Wire) (j : Nat)
   have hsrc_len : (patchM destH1).length = 125 := by
     unfold patchM; dsimp only [destH1]; rw [List.length_set, eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; omega
   have hdest1_len : 10 ≤ destH1.length := by
-    dsimp only [destH1]; rw [eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; (clear * - hlen0; omega)
+    dsimp only [destH1]; rw [eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; omega
   have hF := mapped_on leave1F f SB row mF (flipWire (f 9) (deltaM.testBit row) s_end)
     (patchM destH1)
     (pad ReducedWindowArchives.leave1StoredOut) mask
@@ -24162,7 +24387,7 @@ theorem leave0F_eq_stock (tag : Wire) (j : Nat)
   let src := (CodecBitSliceVerify.eval mask headJ1A (pad StairArchiveGates.leave0Trace0In)).2
   have hlen0 : StairArchiveGates.leave0Trace0In.length ≤ 121 := (stock_io_len .leave0).1
   have hsrc_len : src.length = 125 := by
-    dsimp only [src]; rw [eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; (clear * - hlen0; omega)
+    dsimp only [src]; rw [eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; omega
   have hF := mapped_on leave0F f S row mF s_end src (pad ReducedWindowArchives.leave0StoredOut) mask
     (mask_bit_row row hrow) leave0F_checked
     (fun i hi => hsrc_len.symm ▸ Nat.lt_trans (leave0F_scope _ (target_mem_wires_of_mem leave0F i hi)) (by decide))
@@ -24235,7 +24460,7 @@ theorem leave0FB_eq_stock (tag : Wire) (j : Nat)
   let src := (CodecBitSliceVerify.eval mask headJ1B (pad StairArchiveGates.leave0Trace0In)).2
   have hlen0 : StairArchiveGates.leave0Trace0In.length ≤ 121 := (stock_io_len .leave0).1
   have hsrc_len : src.length = 125 := by
-    dsimp only [src]; rw [eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; (clear * - hlen0; omega)
+    dsimp only [src]; rw [eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; omega
   have hF := mapped_on leave0FB f S row mF s_end src (pad ReducedWindowArchives.leave0StoredOut) mask
     (mask_bit_row row hrow) leave0FB_checked
     (fun i hi => hsrc_len.symm ▸ Nat.lt_trans (leave0FB_scope _ (target_mem_wires_of_mem leave0FB i hi)) (by decide))
@@ -24339,7 +24564,7 @@ theorem enter1FB_eq_stock (tag : Wire) (j : Nat)
     exact enter1FB_scope_used x hx
   have hlen0 : ReducedWindowArchives.enter1StoredIn.length ≤ 121 := (stock_io_len .enter1).1
   have hpad_len : (pad ReducedWindowArchives.enter1StoredIn).length = 125 := by
-    unfold pad; rw [List.length_append, List.length_replicate]; (clear * - hlen0; omega)
+    unfold pad; rw [List.length_append, List.length_replicate]; omega
   have hdataA := portF_data_of_frame tag j z1 z2 y1 y2 _ hlen0 row a hfr hz
   let destH := (CodecBitSliceVerify.eval mask headJ1B (pad StairArchiveGates.enter1Trace3Out)).2
   have hF := mapped_on enter1FB f S row mF a (pad ReducedWindowArchives.enter1StoredIn)
@@ -24502,7 +24727,7 @@ theorem enter0FRaw_eq_stock (tag : Wire) (j : Nat)
       y (List.mem_toFinset.mp (usedSetB_sub_used_raw j hy)) heq
   have hlen0 : ReducedWindowArchives.enter0StoredIn.length ≤ 121 := (stock_io_len .enter0).1
   have hpad_len : (pad ReducedWindowArchives.enter0StoredIn).length = 125 := by
-    unfold pad; rw [List.length_append, List.length_replicate]; (clear * - hlen0; omega)
+    unfold pad; rw [List.length_append, List.length_replicate]; omega
   have hdataA := portF_data_of_frame tag j z1 z2 y1 y2 _ hlen0 row a (stock_tbl_facts.1 ▸ hfr) hz
   let destH := (CodecBitSliceVerify.eval mask FS2gFrameRaw.headRawJ (pad StairArchiveGates.enter0Trace3Out)).2
   have hF := mapped_on FS2gFrameRaw.enter0F f SB row mF a (pad ReducedWindowArchives.enter0StoredIn)
@@ -24523,7 +24748,7 @@ theorem enter0FRaw_eq_stock (tag : Wire) (j : Nat)
     row hrow StairArchiveGates.enter0Trace3Out hlen1
     (run (fieldHookExt24 tag j .enter0) [] a) (stock_tbl_facts.2.1 ▸ hE0.2.1) hz1
   have hdest_len : 10 ≤ destH.length := by
-    dsimp only [destH]; rw [eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; (clear * - hlen1; omega)
+    dsimp only [destH]; rw [eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; omega
   have hf9 : extSite24 tag j 9 = f 9 := (ahf_portF_lt tag j z1 z2 y1 y2 9 (by decide)).symm
   apply State.extensionality
   · exact hF.1.trans (hH.1.trans hE0.1).symm
@@ -24594,9 +24819,9 @@ theorem switch0FRaw_eq_stock (tag : Wire) (j : Nat)
   let destH1 := (CodecBitSliceVerify.eval mask FS2gFrameRaw.headRawJ (pad StairArchiveGates.switch0Trace0In)).2
   have hlen0 : StairArchiveGates.switch0Trace0In.length ≤ 121 := (stock_io_len .switch0).1
   have hsrc_len : (patchD destH1).length = 125 := by
-    unfold patchD; dsimp only [destH1]; rw [List.length_set, eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; (clear * - hlen0; omega)
+    unfold patchD; dsimp only [destH1]; rw [List.length_set, eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; omega
   have hdest1_len : 10 ≤ destH1.length := by
-    dsimp only [destH1]; rw [eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; (clear * - hlen0; omega)
+    dsimp only [destH1]; rw [eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; omega
   have hsw0_sub : wires sw0 ⊆ S := by
     intro x hx; dsimp only [sw0, S] at hx ⊢; rw [List.mem_toFinset]
     cases hsh : sharedZ j
@@ -24740,7 +24965,7 @@ theorem switch1FRaw_eq_stock (tag : Wire) (j : Nat)
   have hlen0 : StairArchiveGates.switch1Trace0In.length ≤ 121 := (stock_io_len .switch1).1
   have hlen1 : StairArchiveGates.switch1Trace2Out.length ≤ 121 := (stock_io_len .switch1).2
   have hsrc_len : (CodecBitSliceVerify.eval mask H1 (pad StairArchiveGates.switch1Trace0In)).2.length = 125 := by
-    rw [eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; (clear * - hlen0; omega)
+    rw [eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; omega
   have hsw1_sub : wires sw1 ⊆ S := by
     intro x hx; dsimp only [sw1, S] at hx ⊢; rw [List.mem_toFinset]
     cases hsh : sharedZ j
@@ -24771,7 +24996,7 @@ theorem switch1FRaw_eq_stock (tag : Wire) (j : Nat)
     row hrow StairArchiveGates.switch1Trace2Out (stock_io_len .switch1).2
     (run (fieldHookExt24 tag j .switch1) [] s_sw1) (stock_tbl_facts.2.2.2.2.2.1 ▸ hS1.2.1) hz2
   have hdest_len : 10 ≤ destH2.length := by
-    dsimp only [destH2]; rw [eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; (clear * - hlen1; omega)
+    dsimp only [destH2]; rw [eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; omega
   have hf9 : extSite24 tag j 9 = f 9 := (ahf_portF_lt tag j z1 z2 y1 y2 9 (by decide)).symm
   rw [hf9]
   apply State.extensionality
@@ -24839,9 +25064,9 @@ theorem leave1FRaw_eq_stock (tag : Wire) (j : Nat)
   let destH1 := (CodecBitSliceVerify.eval mask FS2gFrameRaw.headRawJ (pad StairArchiveGates.leave1Trace0In)).2
   have hlen0 : StairArchiveGates.leave1Trace0In.length ≤ 121 := (stock_io_len .leave1).1
   have hsrc_len : (patchM destH1).length = 125 := by
-    unfold patchM; dsimp only [destH1]; rw [List.length_set, eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; (clear * - hlen0; omega)
+    unfold patchM; dsimp only [destH1]; rw [List.length_set, eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; omega
   have hdest1_len : 10 ≤ destH1.length := by
-    dsimp only [destH1]; rw [eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; (clear * - hlen0; omega)
+    dsimp only [destH1]; rw [eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; omega
   have hF := mapped_on FS2gFrameRaw.leave1F f SB row mF (flipWire (f 9) (deltaM.testBit row) s_end)
     (patchM destH1)
     (pad ReducedWindowArchives.leave1StoredOut) mask
@@ -24921,7 +25146,7 @@ theorem leave0FRaw_eq_stock (tag : Wire) (j : Nat)
   let src := (CodecBitSliceVerify.eval mask FS2gFrameRaw.headRawJ1A (pad StairArchiveGates.leave0Trace0In)).2
   have hlen0 : StairArchiveGates.leave0Trace0In.length ≤ 121 := (stock_io_len .leave0).1
   have hsrc_len : src.length = 125 := by
-    dsimp only [src]; rw [eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; (clear * - hlen0; omega)
+    dsimp only [src]; rw [eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; omega
   have hF := mapped_on FS2gFrameRaw.leave0F f S row mF s_end src (pad ReducedWindowArchives.leave0StoredOut) mask
     (mask_bit_row row hrow) leave0FRaw_checked_norm
     (fun i hi => hsrc_len.symm ▸ FS2gFrameRaw.leave0F_scope _ (target_mem_wires_of_mem FS2gFrameRaw.leave0F i hi))
@@ -24993,7 +25218,7 @@ theorem leave0FBRaw_eq_stock (tag : Wire) (j : Nat)
   let src := (CodecBitSliceVerify.eval mask FS2gFrameRaw.headRawJ1B (pad StairArchiveGates.leave0Trace0In)).2
   have hlen0 : StairArchiveGates.leave0Trace0In.length ≤ 121 := (stock_io_len .leave0).1
   have hsrc_len : src.length = 125 := by
-    dsimp only [src]; rw [eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; (clear * - hlen0; omega)
+    dsimp only [src]; rw [eval_snd_length]; unfold pad; rw [List.length_append, List.length_replicate]; omega
   have hF := mapped_on FS2gFrameRaw.leave0FB f S row mF s_end src (pad ReducedWindowArchives.leave0StoredOut) mask
     (mask_bit_row row hrow) leave0FBRaw_checked_norm
     (fun i hi => hsrc_len.symm ▸ FS2gFrameRaw.leave0FB_scope _ (target_mem_wires_of_mem FS2gFrameRaw.leave0FB i hi))
@@ -25042,7 +25267,7 @@ theorem enter1FRaw_eq_stock (tag : Wire) (j : Nat)
     exact FS2gFrameRaw.enter1F_scope_used x hx
   have hlen0 : ReducedWindowArchives.enter1StoredIn.length ≤ 121 := (stock_io_len .enter1).1
   have hpad_len : (pad ReducedWindowArchives.enter1StoredIn).length = 125 := by
-    unfold pad; rw [List.length_append, List.length_replicate]; (clear * - hlen0; omega)
+    unfold pad; rw [List.length_append, List.length_replicate]; omega
   have hdataA := portF_data_of_frame tag j z1 z2 y1 y2 _ hlen0 row a hfr hz
   let destH := (CodecBitSliceVerify.eval mask FS2gFrameRaw.headRawJ1A (pad StairArchiveGates.enter1Trace3Out)).2
   have hF := mapped_on FS2gFrameRaw.enter1F f S row mF a (pad ReducedWindowArchives.enter1StoredIn)
@@ -25097,7 +25322,7 @@ theorem enter1FBRaw_eq_stock (tag : Wire) (j : Nat)
     exact FS2gFrameRaw.enter1FB_scope_used x hx
   have hlen0 : ReducedWindowArchives.enter1StoredIn.length ≤ 121 := (stock_io_len .enter1).1
   have hpad_len : (pad ReducedWindowArchives.enter1StoredIn).length = 125 := by
-    unfold pad; rw [List.length_append, List.length_replicate]; (clear * - hlen0; omega)
+    unfold pad; rw [List.length_append, List.length_replicate]; omega
   have hdataA := portF_data_of_frame tag j z1 z2 y1 y2 _ hlen0 row a hfr hz
   let destH := (CodecBitSliceVerify.eval mask FS2gFrameRaw.headRawJ1B (pad StairArchiveGates.enter1Trace3Out)).2
   have hF := mapped_on FS2gFrameRaw.enter1FB f S row mF a (pad ReducedWindowArchives.enter1StoredIn)
@@ -26036,7 +26261,7 @@ private theorem tags_not_in_holes (tag : Wire) (htag : tag = archTag132 ∨ tag 
   have hmem : StairArchiveRelease.fieldPort j c ∈ ArchiveFieldScratch.indices.map ArchiveFieldScratch.hole := by
     unfold StairArchiveRelease.fieldPort StairArchiveRelease.fieldSites
     rw [List.getElem?_append_right (by omega : (ArchiveFieldScratch.packetSites j).length ≤ c), hlen]
-    have hc16 : c - 16 = (c - 17) + 1 := by (clear * - h17 h121; omega)
+    have hc16 : c - 16 = (c - 17) + 1 := by omega
     rw [hc16, List.getElem?_cons_succ, List.getElem?_eq_getElem (by rw [List.length_map]; exact hlt), Option.getD_some]
     exact List.getElem_mem _
   have htags : archTag132 = 1563 ∧ tagHost102 = 1648 ∧ tagHost87 = 1633 := by decide +kernel
@@ -26070,11 +26295,11 @@ private theorem get_zero_of_drop_all (l : List Nat) (k : Nat) (h : (l.drop k).al
   by_cases hlt : c < l.length
   · have hmem : l[c] ∈ l.drop k := by
       rw [show l[c] = (l.drop k)[c - k]'(by rw [List.length_drop]; omega) by
-        rw [List.getElem_drop]; congr 1; (clear * - hc; omega)]
+        rw [List.getElem_drop]; congr 1; omega]
       exact List.getElem_mem _
     rw [List.getElem?_eq_getElem hlt, Option.getD_some]
     exact beq_iff_eq.mp (List.all_eq_true.mp h _ hmem)
-  · rw [List.getElem?_eq_none (by (clear * - hlt; omega))]; rfl
+  · rw [List.getElem?_eq_none (by omega)]; rfl
 
 private theorem stock_io_hi_zero (op : StairArchiveRelease.Stage) :
     ((StairArchiveRelease.inputCols op).drop 17).all (· == 0) = true ∧
@@ -26182,7 +26407,7 @@ theorem otenF_run_eq_stock_of_fits
       rw [← fieldPort_16_eq j]
       intro e
       have := StairArchiveRelease.field_inj j hjr c (Finset.mem_range.mpr h121) 16 (by decide) e
-      (clear * - h17 h121 this; omega)
+      omega
     unfold extSite24 archiveScratchPerm24
     rcases swapPerm_fix_or_mem archiveScratchSwapPairs24 (StairArchiveRelease.fieldPort j c) with hfix | ⟨p, hp, hpe⟩
     · rw [hfix, Equiv.swap_apply_of_ne_of_ne hne_720 hne_tag]; exact hfp_nb
@@ -26202,7 +26427,7 @@ theorem otenF_run_eq_stock_of_fits
       rw [← fieldPort_16_eq j]
       intro e
       have := StairArchiveRelease.field_inj j hjr c (Finset.mem_range.mpr h121) 16 (by decide) e
-      (clear * - h17 h121 this; omega)
+      omega
     unfold extSite24 archiveScratchPerm24
     rcases swapPerm_fix_or_mem archiveScratchSwapPairs24 (StairArchiveRelease.fieldPort j c) with hfix | ⟨p, hp, hpe⟩
     · rw [hfix, Equiv.swap_apply_of_ne_of_ne hne_720 hne_tag, hfr c (Finset.mem_range.mpr h121),
@@ -26222,7 +26447,7 @@ theorem otenF_run_eq_stock_of_fits
     · rw [hext_lt16 c h16, h.bytes j hj c (Finset.mem_range.mpr h16), active]
     · by_cases he16 : c = 16
       · subst he16; rw [hext_16, htag_zero_a, inputCols_col16_enter rev, Nat.zero_testBit]
-      · have h17 : 17 ≤ c := by (clear * - hc121 h16 he16; omega)
+      · have h17 : 17 ≤ c := by omega
         rw [h.outside _ (hext_hi_not_all c h17 hc121),
           hext_hi_zero r _ (canonical_len_le17 _ _) before_ hscr_zero_r c h17 hc121,
           stock_hi_zero_in _ c h17 hc121, Nat.zero_testBit]
@@ -26261,14 +26486,14 @@ theorem otenF_run_eq_stock_of_fits
     · omega
     · cases b
       · simp only [Bool.false_eq_true, ↓reduceIte, List.mem_range'_1] at hmem
-        have hidx : 8 + (c - 8) = c := by (clear * - hc hmem; omega)
+        have hidx : 8 + (c - 8) = c := by omega
         have hdrop : (ArchiveFieldScratch.packetSites j)[c] =
-            ((ArchiveFieldScratch.packetSites j).drop 8)[c - 8]'(by rw [List.length_drop, hlen]; (clear * - hc hmem hidx; omega)) := by
+            ((ArchiveFieldScratch.packetSites j).drop 8)[c - 8]'(by rw [List.length_drop, hlen]; omega) := by
           rw [List.getElem_drop]; simp only [hidx]
         rw [hdrop]; exact List.getElem_mem _
       · simp only [↓reduceIte, List.mem_range] at hmem
         have htake : (ArchiveFieldScratch.packetSites j)[c] =
-            ((ArchiveFieldScratch.packetSites j).take 8)[c]'(by rw [List.length_take, hlen]; (clear * - hc hmem; omega)) := by
+            ((ArchiveFieldScratch.packetSites j).take 8)[c]'(by rw [List.length_take, hlen]; omega) := by
           rw [List.getElem_take]
         rw [htake]; exact List.getElem_mem _
   -- Column agreement helper for `s1 := run (fieldHookExt24 tag j (enter rev)) mE a`:
@@ -26313,7 +26538,7 @@ theorem otenF_run_eq_stock_of_fits
           by_contra hlt
           by_cases h16 : c < 16
           · exact hnb (Finset.mem_biUnion.mpr ⟨j, hj, hext_lt16 c h16 ▸ Finset.mem_image.mpr ⟨c, Finset.mem_range.mpr h16, rfl⟩⟩)
-          · have he16 : c = 16 := by (clear * - hc121 hlt h16; omega)
+          · have he16 : c = 16 := by omega
             exact hnt (he16 ▸ hext_16)
         have hnh : c ∉ StairArchiveSlots.held rev := by
           unfold StairArchiveSlots.held; intro hm
@@ -26346,7 +26571,7 @@ theorem otenF_run_eq_stock_of_fits
             · exact hbj (hext_lt16 c h16 ▸ Finset.mem_image.mpr ⟨c, Finset.mem_range.mpr h16, rfl⟩)
             · by_cases he16 : c = 16
               · subst he16; exact hP1_av.2 (hext_16 ▸ hqP1)
-              · exact hext_hi_not_all c (by (clear * - hc121 h16 he16; omega)) hc121 hall
+              · exact hext_hi_not_all c (by omega) hc121 hall
           rw [hE.2.2 q hnot_im, (hfoot1 q hoth hqP1).1, (hfoot1 q hoth hqP1).2]
       · exact hs1_eq_r q hall (fun e => hP1_av.2 (e ▸ hqP1))
     · intro q hqz
@@ -26385,7 +26610,7 @@ theorem otenF_run_eq_stock_of_fits
               unfold StairArchiveSlots.held at hhd; simp only [List.mem_cons] at hhd
               rcases hhd with rfl | hr
               · rfl
-              · cases rev <;> simp only [Bool.false_eq_true, ↓reduceIte, List.mem_range'_1, List.mem_range] at hr <;> (clear * - hc121 h16 hr; omega)
+              · cases rev <;> simp only [Bool.false_eq_true, ↓reduceIte, List.mem_range'_1, List.mem_range] at hr <;> omega
             rw [he16, hext_16]; exact hP1_av.2
         rw [run_preserves_outside P1 m1 _ _ hnotP1, hHD1 c hc hhd]
       · rw [run_agree_of_wires_eq P1 m1 _ r hW1 _ (hNH1 c hc hhd), hrmid_eq m1]
@@ -26394,7 +26619,7 @@ theorem otenF_run_eq_stock_of_fits
         by_cases h16 : c < 16
         · rw [hext_lt16 c h16, middle_ c hc]
         · have hne16 : c ≠ 16 := fun e => hhd (e ▸ by simp [StairArchiveSlots.held])
-          have h17 : 17 ≤ c := by (clear * - hc121 h16 hne16; omega)
+          have h17 : 17 ≤ c := by omega
           rw [hext_hi_zero r_mid _ (canonical_len_le17 _ _) middle_ hmid_scr c h17 hc121,
             col_hi_zero_of_frame StairArchiveNativeCut.middle (canonical_len_le17 false true) c h17, Nat.zero_testBit]
     · intro q hqz
@@ -26443,7 +26668,7 @@ theorem otenF_run_eq_stock_of_fits
         by_cases h16 : c < 16
         · rw [hext_lt16 c h16, middle_ c hc]
         · have hne16 : c ≠ 16 := fun e => hnh (e ▸ by simp [StairArchiveSlots.held])
-          have h17 : 17 ≤ c := by (clear * - hc121 h16 hne16; omega)
+          have h17 : 17 ≤ c := by omega
           rw [hext_hi_zero r_mid _ (canonical_len_le17 _ _) middle_ hmid_scr c h17 hc121,
             col_hi_zero_of_frame StairArchiveNativeCut.middle (canonical_len_le17 false true) c h17, Nat.zero_testBit]
       have hs2_held : ∀ c ∈ Finset.range 121, c ∈ StairArchiveSlots.held true →
@@ -26462,10 +26687,10 @@ theorem otenF_run_eq_stock_of_fits
             by_contra hlt
             by_cases h16 : c < 16
             · exact hnb (Finset.mem_biUnion.mpr ⟨j, hj, hext_lt16 c h16 ▸ Finset.mem_image.mpr ⟨c, Finset.mem_range.mpr h16, rfl⟩⟩)
-            · have he16 : c = 16 := by (clear * - hc121 hlt h16; omega)
+            · have he16 : c = 16 := by omega
               exact hnt (he16 ▸ hext_16)
           have hnh : c ∉ StairArchiveSlots.held false := by
-            unfold StairArchiveSlots.held; intro hm; simp only [List.mem_cons, Bool.false_eq_true, ↓reduceIte, List.mem_range'_1] at hm; (clear * - hc121 hge17 hm; omega)
+            unfold StairArchiveSlots.held; intro hm; simp only [List.mem_cons, Bool.false_eq_true, ↓reduceIte, List.mem_range'_1] at hm; omega
           exact hNH1 c hc hnh
         · have hE := fieldHookExt24_run tag j (Or.inl hjr) .enter0 (rows j) bound mE a hfr_a
           rw [hE.2.2 q him, h.outside q hnb]
@@ -26478,7 +26703,7 @@ theorem otenF_run_eq_stock_of_fits
             by_contra hlt
             by_cases h16 : c < 16
             · exact hnb (Finset.mem_biUnion.mpr ⟨j, hj, hext_lt16 c h16 ▸ Finset.mem_image.mpr ⟨c, Finset.mem_range.mpr h16, rfl⟩⟩)
-            · have he16 : c = 16 := by (clear * - hc121 hlt h16; omega)
+            · have he16 : c = 16 := by omega
               exact hnt (he16 ▸ hext_16)
           have hnh : c ∉ StairArchiveSlots.held true := by
             unfold StairArchiveSlots.held; intro hm; simp only [List.mem_cons, Bool.false_eq_true, ↓reduceIte, List.mem_range] at hm; omega
@@ -26492,7 +26717,7 @@ theorem otenF_run_eq_stock_of_fits
             have hc16' := Finset.mem_range.mp hc16
             have hnh : c ∉ StairArchiveSlots.held true :=
               fun hhd => hP2_safe _ (hsaved_of_held true c hc16' hhd) hqP2
-            have h1 := hs2_nonheld c (Finset.mem_range.mpr (by (clear * - hc16'; omega))) hnh
+            have h1 := hs2_nonheld c (Finset.mem_range.mpr (by omega)) hnh
             rwa [hext_lt16 c hc16'] at h1
           · have hoth : q ∈ WindowFieldMask.others j := by
               rw [WindowFieldMask.allBanks, Finset.mem_biUnion] at hall
@@ -26507,7 +26732,7 @@ theorem otenF_run_eq_stock_of_fits
               · exact hbj (hext_lt16 c h16 ▸ Finset.mem_image.mpr ⟨c, Finset.mem_range.mpr h16, rfl⟩)
               · by_cases he16 : c = 16
                 · subst he16; exact hP2_av.2 (hext_16 ▸ hqP2)
-                · exact hext_hi_not_all c (by (clear * - hc121 h16 he16; omega)) hc121 hall
+                · exact hext_hi_not_all c (by omega) hc121 hall
             have hnot_im_E : q ∉ (Finset.range 121).image (extSite24 tag j) := hnot_im
             have hE := fieldHookExt24_run tag j (Or.inl hjr) .enter0 (rows j) bound mE a hfr_a
             have hs1_q : (run (fieldHookExt24 tag j .enter0) mE a).basis q = r.basis q := by
@@ -26530,7 +26755,7 @@ theorem otenF_run_eq_stock_of_fits
             · rw [hext_lt16 c h16]; exact hP2_safe _ (hsaved_of_held true c h16 hhd)
             · have he16 : c = 16 := by
                 unfold StairArchiveSlots.held at hhd
-                simp only [List.mem_cons, Bool.false_eq_true, ↓reduceIte, List.mem_range] at hhd; (clear * - hc121 h16 hhd; omega)
+                simp only [List.mem_cons, Bool.false_eq_true, ↓reduceIte, List.mem_range] at hhd; omega
               rw [he16, hext_16]; exact hP2_av.2
           rw [run_preserves_outside P2 m2 s2 _ hnotP2, hs2_held c hc hhd]
         · rw [run_agree_of_wires_eq P2 m2 s2 r_mid hW2 _ (hs2_nonheld c hc hhd), hrend_eq m2]
@@ -26539,7 +26764,7 @@ theorem otenF_run_eq_stock_of_fits
           by_cases h16 : c < 16
           · rw [hext_lt16 c h16, after_ c hc]
           · have hne16 : c ≠ 16 := fun e => hhd (e ▸ by simp [StairArchiveSlots.held])
-            have h17 : 17 ≤ c := by (clear * - hc121 h16 hne16; omega)
+            have h17 : 17 ≤ c := by omega
             rw [hext_hi_zero r_end _ (canonical_len_le17 _ _) after_ hend_scr c h17 hc121,
               col_hi_zero_of_frame _ (canonical_len_le17 _ _) c h17, Nat.zero_testBit]
       · rw [run_agree_of_wires_eq P2 m2 s2 r_mid hW2 q (hZ2 q hqz), hrend_eq m2]
@@ -26586,7 +26811,7 @@ theorem otenF_run_eq_stock_of_fits
         by_cases h16 : c < 16
         · rw [hext_lt16 c h16, middle_ c hc]
         · have hne16 : c ≠ 16 := fun e => hnh (e ▸ by simp [StairArchiveSlots.held])
-          have h17 : 17 ≤ c := by (clear * - hc121 h16 hne16; omega)
+          have h17 : 17 ≤ c := by omega
           rw [hext_hi_zero r_mid _ (canonical_len_le17 _ _) middle_ hmid_scr c h17 hc121,
             col_hi_zero_of_frame StairArchiveNativeCut.middle (canonical_len_le17 false true) c h17, Nat.zero_testBit]
       have hs2_held : ∀ c ∈ Finset.range 121, c ∈ StairArchiveSlots.held false →
@@ -26605,10 +26830,10 @@ theorem otenF_run_eq_stock_of_fits
             by_contra hlt
             by_cases h16 : c < 16
             · exact hnb (Finset.mem_biUnion.mpr ⟨j, hj, hext_lt16 c h16 ▸ Finset.mem_image.mpr ⟨c, Finset.mem_range.mpr h16, rfl⟩⟩)
-            · have he16 : c = 16 := by (clear * - hc121 hlt h16; omega)
+            · have he16 : c = 16 := by omega
               exact hnt (he16 ▸ hext_16)
           have hnh : c ∉ StairArchiveSlots.held true := by
-            unfold StairArchiveSlots.held; intro hm; simp only [List.mem_cons, ↓reduceIte, List.mem_range] at hm; (clear * - hc121 hge17 hm; omega)
+            unfold StairArchiveSlots.held; intro hm; simp only [List.mem_cons, ↓reduceIte, List.mem_range] at hm; omega
           exact hNH1 c hc hnh
         · have hE := fieldHookExt24_run tag j (Or.inl hjr) .enter1 (rows j) bound mE a hfr_a
           rw [hE.2.2 q him, h.outside q hnb]
@@ -26621,10 +26846,10 @@ theorem otenF_run_eq_stock_of_fits
             by_contra hlt
             by_cases h16 : c < 16
             · exact hnb (Finset.mem_biUnion.mpr ⟨j, hj, hext_lt16 c h16 ▸ Finset.mem_image.mpr ⟨c, Finset.mem_range.mpr h16, rfl⟩⟩)
-            · have he16 : c = 16 := by (clear * - hc121 hlt h16; omega)
+            · have he16 : c = 16 := by omega
               exact hnt (he16 ▸ hext_16)
           have hnh : c ∉ StairArchiveSlots.held false := by
-            unfold StairArchiveSlots.held; intro hm; simp only [List.mem_cons, Bool.false_eq_true, ↓reduceIte, List.mem_range'_1] at hm; (clear * - hc121 hge17 hm; omega)
+            unfold StairArchiveSlots.held; intro hm; simp only [List.mem_cons, Bool.false_eq_true, ↓reduceIte, List.mem_range'_1] at hm; omega
           exact hs2_nonheld c hc hnh
         · rw [hS1.2.2 q him, run_agree_of_wires_eq P1 m1 _ r hW1 q (hs1_out q hnb hnt), hrmid_eq]
       have hW2 : ∀ q ∈ wires P2, s2.basis q = r_mid.basis q := by
@@ -26635,7 +26860,7 @@ theorem otenF_run_eq_stock_of_fits
             have hc16' := Finset.mem_range.mp hc16
             have hnh : c ∉ StairArchiveSlots.held false :=
               fun hhd => hP2_safe _ (hsaved_of_held false c hc16' hhd) hqP2
-            have h1 := hs2_nonheld c (Finset.mem_range.mpr (by (clear * - hc16'; omega))) hnh
+            have h1 := hs2_nonheld c (Finset.mem_range.mpr (by omega)) hnh
             rwa [hext_lt16 c hc16'] at h1
           · have hoth : q ∈ WindowFieldMask.others j := by
               rw [WindowFieldMask.allBanks, Finset.mem_biUnion] at hall
@@ -26650,7 +26875,7 @@ theorem otenF_run_eq_stock_of_fits
               · exact hbj (hext_lt16 c h16 ▸ Finset.mem_image.mpr ⟨c, Finset.mem_range.mpr h16, rfl⟩)
               · by_cases he16 : c = 16
                 · subst he16; exact hP2_av.2 (hext_16 ▸ hqP2)
-                · exact hext_hi_not_all c (by (clear * - hc121 h16 he16; omega)) hc121 hall
+                · exact hext_hi_not_all c (by omega) hc121 hall
             have hnot_im_E : q ∉ (Finset.range 121).image (extSite24 tag j) := hnot_im
             have hE := fieldHookExt24_run tag j (Or.inl hjr) .enter1 (rows j) bound mE a hfr_a
             have hs1_q : (run (fieldHookExt24 tag j .enter1) mE a).basis q = r.basis q := by
@@ -26682,7 +26907,7 @@ theorem otenF_run_eq_stock_of_fits
           by_cases h16 : c < 16
           · rw [hext_lt16 c h16, after_ c hc]
           · have hne16 : c ≠ 16 := fun e => hhd (e ▸ by simp [StairArchiveSlots.held])
-            have h17 : 17 ≤ c := by (clear * - hc121 h16 hne16; omega)
+            have h17 : 17 ≤ c := by omega
             rw [hext_hi_zero r_end _ (canonical_len_le17 _ _) after_ hend_scr c h17 hc121,
               col_hi_zero_of_frame _ (canonical_len_le17 _ _) c h17, Nat.zero_testBit]
       · rw [run_agree_of_wires_eq P2 m2 s2 r_mid hW2 q (hZ2 q hqz), hrend_eq m2]
@@ -27380,7 +27605,7 @@ theorem unpackDecOpt_wires_subU (L : StairCodec.Layout) (B : Nat) (hB : 3 ≤ B)
     simp only [StairCodec.unpackSweepSites, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hq
     rcases hq with (((((h | h) | h) | (rfl | rfl)) | h) | h)
     · exact hA q h
-    · exact hD q (StairCodec.reg_mem_mono L.D (B - 1) B (by (clear * - hB; omega)) h)
+    · exact hD q (StairCodec.reg_mem_mono L.D (B - 1) B (by omega) h)
     · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp h
       have hi' := List.mem_range.mp hi
       exact hS _ (StairCodec.reg_mem L.S (B - 1) (i + 1) (by omega))
@@ -27742,7 +27967,7 @@ theorem scanS81 : (W4_Q1518_Walk380.signPayUpTo 81).all (fun q => NS81.testBit q
     List.flatMap_congr (fun j hj => by
       have h := List.mem_range'_1.mp hj
       unfold W4_Q1518_Walk380.signPkSitesOf
-      rw [if_pos (show j ≤ 84 by (clear * - h; omega))]
+      rw [if_pos (show j ≤ 84 by omega)]
       exact W3_ContractsB3a.pkSitesOf_eq_raw j h.1 (by omega))
   rw [hraw]
   decide +kernel
@@ -27861,7 +28086,7 @@ theorem tc_fE (c : Wire) (ps : List (Wire × Wire)) : toffoliCount (fE c ps) = p
     have hsplit : fE c (p :: ps) = fE c [p] ++ fE c ps := by simp [fE]
     have h1 : toffoliCount (fE c [p]) = 1 := by simp [fE, toffoliCount]
     rw [hsplit, toffoliCount_append, h1, ih, List.length_cons]
-    (clear * -; omega)
+    omega
 
 theorem mc_fE (c : Wire) (ps : List (Wire × Wire)) : measurementCount (fE c ps) = 0 :=
   gate_mc (gate_ce c ps)
@@ -27921,7 +28146,7 @@ theorem fE_len (c : Wire) (ps : List (Wire × Wire)) : (fE c ps).length = 3 * ps
   | cons p ps ih =>
     rw [fE_cons, List.length_append, ih, List.length_cons]
     simp
-    (clear * -; omega)
+    omega
 
 theorem fE_len7 (c a b : Nat) : (fE c (pairRange a b 7)).length = 21 := by
   simp only [fE_len, pairRange, List.length_map, List.length_range']
@@ -28057,7 +28282,7 @@ theorem cut_mid (L X E M : Program) (hE : E.length = 21) (hL : L = X ++ (E ++ M)
   rw [hL]
   simp only [List.length_append, hE]
   rw [show X.length + (21 + M.length) - M.length - 21 = X.length by omega,
-    show X.length + (21 + M.length) - M.length = X.length + 21 by (clear * -; omega),
+    show X.length + (21 + M.length) - M.length = X.length + 21 by omega,
     List.take_left' rfl, ← List.append_assoc, List.drop_left' (by simp [hE])]
 
 theorem cut_pref (L M D R : Program) (hD : D.length = 21) (hL : L = M ++ (D ++ R)) :
@@ -28371,10 +28596,10 @@ theorem rel_of_sq (Pre M F Post : Program) (hE : Eqv (F ++ (M ++ F)) M)
     exact (hRun m s).symm
   mc_eq := by
     simp only [measurementCount_append, mF]
-    (clear * -; omega)
+    omega
   tc_eq := by
     simp only [toffoliCount_append, tF]
-    (clear * -; omega)
+    omega
   wires_sub := by
     intro q hq
     rw [wires_append, Finset.mem_union] at hq
@@ -28397,7 +28622,7 @@ theorem rel_of_sq (Pre M F Post : Program) (hE : Eqv (F ++ (M ++ F)) M)
         exact Finset.mem_union_right _ h
   slots_le := by
     simp only [gateSlots_append]
-    (clear * -; omega)
+    omega
   phys h := by
     simp only [gatePhysical_append] at h ⊢
     obtain ⟨hPre, hRest⟩ := h
@@ -28412,16 +28637,16 @@ theorem rel_of_sq_rev (Pre M F Fr Post : Program) (hE : Eqv (F ++ (M ++ Fr)) M)
     Rel 14 (Pre ++ (M ++ Post)) (Pre ++ ((F ++ (M ++ Fr)) ++ Post)) where
   run_eq m s := by
     have hmE : measurementCount (F ++ (M ++ Fr)) = measurementCount M := by
-      simp only [measurementCount_append, mF, mR]; (clear * -; omega)
+      simp only [measurementCount_append, mF, mR]; omega
     have hRun : Eqv (Pre ++ ((F ++ (M ++ Fr)) ++ Post)) (Pre ++ (M ++ Post)) := by
       simpa [List.append_assoc] using Eqv.appR (Eqv.appLm hE hmE)
     exact (hRun m s).symm
   mc_eq := by
     simp only [measurementCount_append, mF, mR]
-    (clear * -; omega)
+    omega
   tc_eq := by
     simp only [toffoliCount_append, tF, tR]
-    (clear * -; omega)
+    omega
   wires_sub := by
     intro q hq
     rw [wires_append, Finset.mem_union] at hq
@@ -28444,7 +28669,7 @@ theorem rel_of_sq_rev (Pre M F Fr Post : Program) (hE : Eqv (F ++ (M ++ Fr)) M)
         exact Finset.mem_union_right _ h
   slots_le := by
     simp only [gateSlots_append]
-    (clear * -; omega)
+    omega
   phys h := by
     simp only [gatePhysical_append] at h ⊢
     obtain ⟨hPre, hRest⟩ := h
@@ -28641,6 +28866,16 @@ theorem valid_of_all (p : Program) (h : p.all instrValidBool = true) :
     ∀ i ∈ p, Challenge.instructionValid i :=
   fun i hi => instrValidBool_sound i (List.all_eq_true.mp h i hi)
 
+theorem physical_of_valid {p : Program} (h : ∀ i ∈ p, Challenge.instructionValid i) :
+    PhysicalProgram (embedRecorded p) := by
+  rw [physical_embed]
+  intro i hi
+  have hv := h i hi
+  cases i with
+  | X _ => trivial
+  | CX c t => exact hv
+  | CCX a b t => exact ⟨hv.2.1, hv.2.2⟩
+  | measureX _ _ _ => trivial
 
 def corrWiresIn (S : Wire → Bool) : Correction → Bool
   | .Z t => S t
@@ -28912,6 +29147,17 @@ theorem gatherBits_lt (ws : List Wire) (b : BasisState) : gatherBits ws b < 2 ^ 
     simp only [gatherBits, List.length_cons, Nat.pow_succ]
     split_ifs <;> omega
 
+theorem scatterBits_testBit_not_mem (ws : List Wire) (k : Nat) (q : Wire) (hq : q ∉ ws) :
+    (scatterBits ws k).testBit q = false := by
+  induction ws generalizing k with
+  | nil => simp [scatterBits]
+  | cons w ws ih =>
+    have hqw : q ≠ w := fun h => hq (h ▸ List.mem_cons_self)
+    have hqs : q ∉ ws := fun h => hq (List.mem_cons_of_mem w h)
+    simp only [scatterBits, Nat.testBit_or, ih (k / 2) hqs, Bool.or_false]
+    split_ifs
+    · simp [Nat.testBit_two_pow, Ne.symm hqw]
+    · simp
 
 theorem testBit_or_cond (m : Nat) (c : Bool) (w q : Wire) :
     (m ||| (if c then 2 ^ w else 0)).testBit q =
@@ -28930,7 +29176,7 @@ theorem scatterBits_gatherBits_testBit (ws : List Wire) (hnd : ws.Nodup) (b : Ba
     have hmod : (gatherBits (w :: ws) b) % 2 = if b w then 1 else 0 := by
       simp only [gatherBits]; split_ifs <;> omega
     have hdiv : (gatherBits (w :: ws) b) / 2 = gatherBits ws b := by
-      simp only [gatherBits]; split_ifs <;> (clear * -; omega)
+      simp only [gatherBits]; split_ifs <;> omega
     simp only [scatterBits, hmod, hdiv, Nat.testBit_or, ih hnd']
     by_cases hqw : q = w
     · subst hqw
@@ -29073,7 +29319,11 @@ def mc5Forb3 (b : BasisState) (base : Wire) : Bool :=
 def mc5Legal (b : BasisState) (base : Wire) : Prop :=
   mc5Forb1 b base = false ∧ mc5Forb2 b base = false ∧ mc5Forb3 b base = false
 
+def mc5LegalNat (x : Nat) : Bool :=
+  let b : BasisState := fun q => x.testBit q
+  !mc5Forb1 b 0 && !mc5Forb2 b 0 && !mc5Forb3 b 0
 
+theorem mc5LegalNat_card : ((List.range 256).filter mc5LegalNat).length = 243 := by decide
 
 def byteParity (b : BasisState) (base : Wire) : Bool :=
   b base ^^ b (base + 1) ^^ b (base + 2) ^^ b (base + 3) ^^
@@ -29100,7 +29350,30 @@ theorem mc5Forb2_congr {b1 b2 : BasisState} {base1 base2 : Wire}
   have h0 := h 0 (by decide); simp only [Nat.add_zero] at h0
   rw [h 7 (by decide), h 6 (by decide), h 3 (by decide), h 2 (by decide), h 1 (by decide), h0]
 
+theorem xor8_reorder (b0 b1 b2 b3 b4 b5 b6 b7 : Bool) :
+    ((b0 ^^ b1 ^^ b2 ^^ b6 ^^ b7) ^^ b3 ^^ b4 ^^ b5) =
+    ((b0 ^^ b1 ^^ b2 ^^ b3 ^^ b4 ^^ b5 ^^ b6 ^^ b7) ^^ false ^^ false ^^ false) := by
+  simp only [Bool.xor_false]
+  have hL : (b0 ^^ b1 ^^ b2 ^^ b6 ^^ b7 ^^ b3 ^^ b4 ^^ b5) =
+      ((b0 ^^ b1 ^^ b2) ^^ (b6 ^^ b7) ^^ (b3 ^^ b4 ^^ b5)) := by simp only [Bool.xor_assoc]
+  have hR : (b0 ^^ b1 ^^ b2 ^^ b3 ^^ b4 ^^ b5 ^^ b6 ^^ b7) =
+      ((b0 ^^ b1 ^^ b2) ^^ (b3 ^^ b4 ^^ b5) ^^ (b6 ^^ b7)) := by simp only [Bool.xor_assoc]
+  rw [hL, hR]
+  generalize (b0 ^^ b1 ^^ b2) = u; generalize (b6 ^^ b7) = v; generalize (b3 ^^ b4 ^^ b5) = w
+  cases u <;> cases v <;> cases w <;> rfl
 
+theorem xor_pack17_lift (xA' xA xB xC e0' e1' e2' e0 e1 e2 : Bool)
+    (h : (xA' ^^ e0' ^^ e1' ^^ e2') = (xA ^^ e0 ^^ e1 ^^ e2)) :
+    (xA' ^^ xB ^^ xC ^^ e0' ^^ e1' ^^ e2') = (xA ^^ xB ^^ xC ^^ e0 ^^ e1 ^^ e2) := by
+  have h1 : ∀ a u p : Bool, (a ^^ u ^^ p) = ((a ^^ p) ^^ u) := fun a u p => by
+    cases a <;> cases u <;> cases p <;> rfl
+  have hL : (xA' ^^ xB ^^ xC ^^ e0' ^^ e1' ^^ e2') =
+      ((xA' ^^ e0' ^^ e1' ^^ e2') ^^ (xB ^^ xC)) := by
+    simpa only [Bool.xor_assoc] using h1 xA' (xB ^^ xC) (e0' ^^ e1' ^^ e2')
+  have hR : (xA ^^ xB ^^ xC ^^ e0 ^^ e1 ^^ e2) =
+      ((xA ^^ e0 ^^ e1 ^^ e2) ^^ (xB ^^ xC)) := by
+    simpa only [Bool.xor_assoc] using h1 xA (xB ^^ xC) (e0 ^^ e1 ^^ e2)
+  rw [hL, hR, h]
 
 /-! ## 3. Exact 2-Trit Parity-Preserving In-Place Codec (`encode2` / `decode2`, `2` CCX, `0` MX) -/
 
@@ -29211,6 +29484,7 @@ theorem encode2_decode2_roundtrip (s : State) (m1 m2 : List Bool) :
 /-! ## 4. Direct-on-`MC5` 17-Trit Compressor (`pack17MC5` `36` CCX / `unpack17MC5` `37` CCX) -/
 
 abbrev wA (i : Nat) : Wire := i
+abbrev wB (i : Nat) : Wire := 8 + i
 abbrev wC (i : Nat) : Wire := 16 + i
 abbrev wE (i : Nat) : Wire := 24 + i
 abbrev wD3  : Wire := 27
@@ -29225,6 +29499,7 @@ abbrev wU1  : Wire := 35
 abbrev wU2  : Wire := 36
 abbrev wU3  : Wire := 37
 
+def pStep1 : Program := cswapRange wD3 0 24 2
 
 def pStep2 : Program := [
   .CCX wD3 (wA 7) wT7,
@@ -29236,7 +29511,25 @@ def pStep2 : Program := [
   .CX wSB2 wQ11,
   .CX wQ11 wT7]
 
+def pStep3 : Program :=
+  [ .CX wD3 wF1, .CX wT7 wF1, .CX wSB2 wF1, .CX wSC1 wF1,
+    .CX wQ11 wF2, .CX wSB2 wF2,
+    .CX wF1 wU0, .CX wF2 wU0,
+    .CX wSB2 (wA 2) ] ++
+  cswap wF1 (wA 2) (wA 3) ++
+  cswap wU0 (wA 3) (wE 2) ++
+  cswap wF1 (wA 4) (wA 0) ++
+  cswap wF1 (wA 5) (wA 1) ++
+  [ .CX wF2 wU0, .CX wF1 wU0,
+    .CX wT7 (wA 7), .CX wSB2 (wA 7),
+    .CX wD3 (wA 6), .CX wT7 (wA 6), .CX wSB2 (wA 6),
+    .CX wF1 (wA 5), .CX wF1 (wA 4), .CX wF1 (wA 3),
+    .CX wSC1 (wE 0), .CX wT7 (wE 0),
+    .CX wF2 (wA 3), .CX wF2 (wA 2), .CX wF2 (wA 1), .CX wF2 (wA 0),
+    .CX wSB2 wF2, .CX wQ11 wF2,
+    .CX wSC1 wF1, .CX wSB2 wF1, .CX wT7 wF1, .CX wD3 wF1 ]
 
+def uStep3 : Program := pStep3.reverse
 
 def uStep4 : Program := [
   .CX wQ11 wT7,
@@ -29294,13 +29587,31 @@ def pStep5A : Program := uncomputeForb12 0 wD3 wQ11
 def uStep1B : Program := computeForb12 8 wT7 wSB2 ++ [.CX wSB2 wT7]
 def uStep1A : Program := computeForb12 0 wD3 wQ11
 
+def pack17MC5 : Program :=
+  pStep1 ++ pStep2 ++ pStep3 ++ pStep4 ++ pStep5C ++ pStep5B ++ pStep5A
 
+def unpack17MC5 : Program :=
+  uStep1C ++ uStep1B ++ uStep1A ++ uStep2 ++ uStep3 ++ uStep4 ++ pStep1
 
+theorem pack17MC5_counts :
+    toffoliCount pack17MC5 = 36 ∧ measurementCount pack17MC5 = 18 ∧
+    Challenge.gateSlots pack17MC5 = 166 := by decide
 
+theorem unpack17MC5_counts :
+    toffoliCount unpack17MC5 = 37 ∧ measurementCount unpack17MC5 = 17 ∧
+    Challenge.gateSlots unpack17MC5 = 165 := by decide
 
+theorem pack17MC5_valid : ∀ i ∈ pack17MC5, Challenge.instructionValid i :=
+  valid_of_all pack17MC5 (by decide)
 
+theorem unpack17MC5_valid : ∀ i ∈ unpack17MC5, Challenge.instructionValid i :=
+  valid_of_all unpack17MC5 (by decide)
 
+theorem pack17MC5_wires : wires pack17MC5 ⊆ Finset.range 38 :=
+  wires_subset_range_of_all 38 pack17MC5 (by decide)
 
+theorem unpack17MC5_wires : wires unpack17MC5 ⊆ Finset.range 38 :=
+  wires_subset_range_of_all 38 unpack17MC5 (by decide)
 
 
 end ECDSAAdd.Entrant.Pack17MC5
@@ -29355,12 +29666,12 @@ theorem pStep5C_spec (s : State) (m : List Bool)
     rw [show xErase = cMask ||| (if mc5Forb1 (fun q => cMask.testBit q) 16 then 2 ^ 31 else 0) from rfl,
       testBit_or_cond, hcBits]
     rcases hmem with ⟨h1, h2⟩ | rfl | ⟨h1, h2⟩
-    · have hne : q ≠ 31 := by (clear * - h1 h2; omega)
+    · have hne : q ≠ 31 := by omega
       have hqw : q ∈ ws := by simp only [ws]; interval_cases q <;> decide
       simp [hne, hqw]
     · have hnw : (31 : Wire) ∉ ws := by decide
       simp [hnw, hf1, hsc1]
-    · have hne : q ≠ 31 := by (clear * - h1 h2; omega)
+    · have hne : q ≠ 31 := by omega
       have hnw : q ∉ ws := by simp only [ws]; interval_cases q <;> decide
       simp only [hne, ↓reduceIte, hnw]
       interval_cases q <;> assumption
@@ -29375,12 +29686,12 @@ theorem pStep5C_spec (s : State) (m : List Bool)
   · rw [hrun.2.1 q hq, hchk.1.1.2, hcBits]
     have hmem : (19 ≤ q ∧ q ≤ 23) ∨ q = 31 ∨ (34 ≤ q ∧ q ≤ 36) := of_decide_eq_true hq
     rcases hmem with ⟨h1, h2⟩ | rfl | ⟨h1, h2⟩
-    · have hne : q ≠ 31 := by (clear * - h1 h2; omega)
+    · have hne : q ≠ 31 := by omega
       have hqw : q ∈ ws := by simp only [ws]; interval_cases q <;> decide
       simp [hne, hqw]
     · have hnw : (31 : Wire) ∉ ws := by decide
       simp [hnw]
-    · have hne : q ≠ 31 := by (clear * - h1 h2; omega)
+    · have hne : q ≠ 31 := by omega
       have hnw : q ∉ ws := by simp only [ws]; interval_cases q <;> decide
       simp only [hne, ↓reduceIte, hnw, writeBit_ne _ (show q ≠ wSC1 from hne)]
       interval_cases q <;> exact Eq.symm ‹_›
@@ -29425,12 +29736,12 @@ theorem uStep1C_spec (s : State) (m : List Bool)
       testBit_or_cond, hcBits]
     have hmem : (19 ≤ q ∧ q ≤ 23) ∨ q = 31 ∨ (34 ≤ q ∧ q ≤ 36) := of_decide_eq_true hq
     rcases hmem with ⟨h1, h2⟩ | rfl | ⟨h1, h2⟩
-    · have hne : q ≠ 31 := by (clear * - h1 h2; omega)
+    · have hne : q ≠ 31 := by omega
       have hqw : q ∈ ws := by simp only [ws]; interval_cases q <;> decide
       simp [hne, hqw]
     · have hnw : (31 : Wire) ∉ ws := by decide
       simp [hnw, hf1]
-    · have hne : q ≠ 31 := by (clear * - h1 h2; omega)
+    · have hne : q ≠ 31 := by omega
       have hnw : q ∉ ws := by simp only [ws]; interval_cases q <;> decide
       simp only [hne, ↓reduceIte, hnw, writeBit_ne _ (show q ≠ wSC1 from hne)]
       interval_cases q <;> exact Eq.symm ‹_›
@@ -29486,7 +29797,7 @@ theorem pStep5B_spec (s : State) (m : List Bool)
     rw [show xErase = _ from rfl, testBit_or_cond, testBit_or_cond, hbBits]
     rcases hmem with ⟨h1, h2⟩ | rfl | rfl | ⟨h1, h2⟩
     · have hqws : q ∈ ws := by simp only [ws]; interval_cases q <;> decide
-      have hn28 : q ≠ 28 := by (clear * - h1 h2; omega)
+      have hn28 : q ≠ 28 := by omega
       have hn30 : q ≠ 30 := by omega
       simp [hqws, hn28, hn30]
     · have hnw : (28 : Wire) ∉ ws := by decide
@@ -29494,8 +29805,8 @@ theorem pStep5B_spec (s : State) (m : List Bool)
     · have hnw : (30 : Wire) ∉ ws := by decide
       simp [hnw, hf2, hsb2]
     · have hnw : q ∉ ws := by simp only [ws]; interval_cases q <;> decide
-      have hn28 : q ≠ 28 := by (clear * - h1 h2; omega)
-      have hn30 : q ≠ 30 := by (clear * - h1 h2; omega)
+      have hn28 : q ≠ 28 := by omega
+      have hn30 : q ≠ 30 := by omega
       simp [hnw, hn28, hn30, hclean q h1 h2]
   have hchk := List.all_eq_true.mp check_5B k (List.mem_range.mpr hk)
   change (safeProg pStep5B xErase && (simProg pStep5B xErase == bMask) &&
@@ -29509,14 +29820,14 @@ theorem pStep5B_spec (s : State) (m : List Bool)
     have hmem : (8 ≤ q ∧ q < 16) ∨ q = 28 ∨ q = 30 ∨ (32 ≤ q ∧ q < 38) := of_decide_eq_true hq
     rcases hmem with ⟨h1, h2⟩ | rfl | rfl | ⟨h1, h2⟩
     · have hqws : q ∈ ws := by simp only [ws]; interval_cases q <;> decide
-      have : q ≠ 28 ∧ q ≠ 30 := by (clear * - h1 h2; omega)
+      have : q ≠ 28 ∧ q ≠ 30 := by omega
       simp [hqws, this]
     · have hnw : (28 : Wire) ∉ ws := by decide
       simp [hnw]
     · have hnw : (30 : Wire) ∉ ws := by decide
       simp [hnw]
     · have hnw : q ∉ ws := by simp only [ws]; interval_cases q <;> decide
-      have : q ≠ 28 ∧ q ≠ 30 := by (clear * - h1 h2; omega)
+      have : q ≠ 28 ∧ q ≠ 30 := by omega
       simp [hnw, this, hclean q h1 h2]
   · have hqf : pred5B q = false := Bool.eq_false_iff.mpr hq
     have hne28 : q ≠ 28 := fun h => by subst h; simp [pred5B] at hqf
@@ -29566,14 +29877,14 @@ theorem uStep1B_spec (s : State) (m : List Bool)
     have hmem : (8 ≤ q ∧ q < 16) ∨ q = 28 ∨ q = 30 ∨ (32 ≤ q ∧ q < 38) := of_decide_eq_true hq
     rcases hmem with ⟨h1, h2⟩ | rfl | rfl | ⟨h1, h2⟩
     · have hqws : q ∈ ws := by simp only [ws]; interval_cases q <;> decide
-      have : q ≠ 28 ∧ q ≠ 30 := by (clear * - h1 h2; omega)
+      have : q ≠ 28 ∧ q ≠ 30 := by omega
       simp [hqws, this]
     · have hnw : (28 : Wire) ∉ ws := by decide
       simp [hnw, hf1, hf2]
     · have hnw : (30 : Wire) ∉ ws := by decide
       simp [hnw, hf2]
     · have hnw : q ∉ ws := by simp only [ws]; interval_cases q <;> decide
-      have : q ≠ 28 ∧ q ≠ 30 := by (clear * - h1 h2; omega)
+      have : q ≠ 28 ∧ q ≠ 30 := by omega
       simp [hnw, this, hclean q h1 h2]
   · have hqf : pred5B q = false := Bool.eq_false_iff.mpr hq
     have hne28 : q ≠ 28 := fun h => by subst h; simp [pred5B] at hqf
@@ -29603,7 +29914,7 @@ theorem pStep5A_spec (s : State) (m : List Bool)
     rw [show xErase = _ from rfl, testBit_or_cond, testBit_or_cond, haBits]
     rcases hmem with h1 | rfl | rfl | ⟨h1, h2⟩
     · have hqws : q ∈ ws := by simp only [ws]; interval_cases q <;> decide
-      have hn27 : q ≠ 27 := by (clear * - h1; omega)
+      have hn27 : q ≠ 27 := by omega
       have hn29 : q ≠ 29 := by omega
       simp [hqws, hn27, hn29]
     · have hnw : (27 : Wire) ∉ ws := by decide
@@ -29611,8 +29922,8 @@ theorem pStep5A_spec (s : State) (m : List Bool)
     · have hnw : (29 : Wire) ∉ ws := by decide
       simp [hnw, hf2, hq11]
     · have hnw : q ∉ ws := by simp only [ws]; interval_cases q <;> decide
-      have hn27 : q ≠ 27 := by (clear * - h1 h2; omega)
-      have hn29 : q ≠ 29 := by (clear * - h1 h2; omega)
+      have hn27 : q ≠ 27 := by omega
+      have hn29 : q ≠ 29 := by omega
       simp [hnw, hn27, hn29, hclean q h1 h2]
   have hchk := List.all_eq_true.mp check_5A k (List.mem_range.mpr hk)
   change (safeProg pStep5A xErase && (simProg pStep5A xErase == aMask) &&
@@ -29626,14 +29937,14 @@ theorem pStep5A_spec (s : State) (m : List Bool)
     have hmem : q < 8 ∨ q = 27 ∨ q = 29 ∨ (32 ≤ q ∧ q < 38) := of_decide_eq_true hq
     rcases hmem with h1 | rfl | rfl | ⟨h1, h2⟩
     · have hqws : q ∈ ws := by simp only [ws]; interval_cases q <;> decide
-      have : q ≠ 27 ∧ q ≠ 29 := by (clear * - h1; omega)
+      have : q ≠ 27 ∧ q ≠ 29 := by omega
       simp [hqws, this]
     · have hnw : (27 : Wire) ∉ ws := by decide
       simp [hnw]
     · have hnw : (29 : Wire) ∉ ws := by decide
       simp [hnw]
     · have hnw : q ∉ ws := by simp only [ws]; interval_cases q <;> decide
-      have : q ≠ 27 ∧ q ≠ 29 := by (clear * - h1 h2; omega)
+      have : q ≠ 27 ∧ q ≠ 29 := by omega
       simp [hnw, this, hclean q h1 h2]
   · have hqf : pred5A q = false := Bool.eq_false_iff.mpr hq
     have hne27 : q ≠ 27 := fun h => by subst h; simp [pred5A] at hqf
@@ -29682,14 +29993,14 @@ theorem uStep1A_spec (s : State) (m : List Bool)
     have hmem : q < 8 ∨ q = 27 ∨ q = 29 ∨ (32 ≤ q ∧ q < 38) := of_decide_eq_true hq
     rcases hmem with h1 | rfl | rfl | ⟨h1, h2⟩
     · have hqws : q ∈ ws := by simp only [ws]; interval_cases q <;> decide
-      have : q ≠ 27 ∧ q ≠ 29 := by (clear * - h1; omega)
+      have : q ≠ 27 ∧ q ≠ 29 := by omega
       simp [hqws, this]
     · have hnw : (27 : Wire) ∉ ws := by decide
       simp [hnw, hf1]
     · have hnw : (29 : Wire) ∉ ws := by decide
       simp [hnw, hf2]
     · have hnw : q ∉ ws := by simp only [ws]; interval_cases q <;> decide
-      have : q ≠ 27 ∧ q ≠ 29 := by (clear * - h1 h2; omega)
+      have : q ≠ 27 ∧ q ≠ 29 := by omega
       simp [hnw, this, hclean q h1 h2]
   · have hqf : pred5A q = false := Bool.eq_false_iff.mpr hq
     have hne27 : q ≠ 27 := fun h => by subst h; simp [pred5A] at hqf
@@ -29738,19 +30049,302 @@ theorem pStep2_uStep4_roundtrip (s : State) (m1 m2 : List Bool)
     · have hqf : pred24 q = false := Bool.eq_false_iff.mpr hq
       exact (h2.2.2 q hqf).trans (h1.2.2 q hqf)
 
+theorem pStep3_uStep3_roundtrip (s : State) (m1 m2 : List Bool) :
+    run uStep3 m2 (run pStep3 m1 s) = s := by
+  have hvalid : ∀ i ∈ pStep3, Challenge.instructionValid i ∧ (∀ t c0 c1, i ≠ .measureX t c0 c1) := by
+    intro i hi
+    have hall : pStep3.all (fun g => instrValidBool g && match g with | .measureX _ _ _ => false | _ => true) = true := by
+      decide
+    have hg := List.all_eq_true.mp hall i hi
+    simp only [Bool.and_eq_true] at hg
+    refine ⟨instrValidBool_sound i hg.1, ?_⟩
+    cases i <;> simp_all
+  have aux : ∀ (p : Program) (st : State),
+      (∀ i ∈ p, Challenge.instructionValid i ∧ (∀ t c0 c1, i ≠ .measureX t c0 c1)) →
+      run p.reverse m2 (run p m1 st) = st := by
+    intro p; induction p with
+    | nil => intro st _; rfl
+    | cons i ps ih =>
+      intro st hp
+      have hi := hp i List.mem_cons_self
+      have hps : ∀ g ∈ ps, Challenge.instructionValid g ∧ (∀ t c0 c1, g ≠ .measureX t c0 c1) :=
+        fun g hg => hp g (List.mem_cons_of_mem _ hg)
+      have hstep : ∀ s0 : State, run [i] m2 (run [i] m1 s0) = s0 := by
+        intro s0; cases i with
+        | X t => apply State.extensionality; rfl; funext q; by_cases h : q = t <;> simp [run, h]
+        | CX c t => have hne : c ≠ t := hi.1; apply State.extensionality; rfl; funext q; by_cases h : q = t
+                    · subst h; simp [run, hne]
+                    · simp [run, h]
+        | CCX a b t => have ⟨_, hat, hbt⟩ := hi.1; apply State.extensionality; rfl; funext q; by_cases h : q = t
+                       · subst h; simp [run, hat, hbt]
+                       · simp [run, h]
+        | measureX t c0 c1 => exact absurd rfl (hi.2 t c0 c1)
+      have hm_rev : measurementCount ps.reverse = 0 := by
+        have : ∀ l : Program, (∀ g ∈ l, ∀ t c0 c1, g ≠ .measureX t c0 c1) → measurementCount l = 0 := by
+          intro l hl; induction l with
+          | nil => rfl
+          | cons g gs ihg =>
+            cases g with
+            | X _ | CX _ _ | CCX _ _ _ => exact ihg (fun x hx => hl x (List.mem_cons_of_mem _ hx))
+            | measureX t c0 c1 => exact absurd rfl (hl _ List.mem_cons_self t c0 c1)
+        exact this ps.reverse (fun g hg => (hps g (List.mem_reverse.mp hg)).2)
+      rw [List.reverse_cons, run_append, hm_rev, List.take_zero, List.drop_zero]
+      have hcons : run (i :: ps) m1 st = run ps m1 (run [i] m1 st) := by
+        cases i with
+        | X _ | CX _ _ | CCX _ _ _ => rfl
+        | measureX t c0 c1 => exact absurd rfl (hi.2 t c0 c1)
+      rw [hcons]
+      have hmid : run ps.reverse [] (run ps m1 (run [i] m1 st)) = run [i] m1 st := by
+        have h1 := ih (run [i] m1 st) hps
+        rw [← run_take ps.reverse m2, hm_rev, List.take_zero] at h1; exact h1
+      rw [hmid]; exact hstep st
+  exact aux pStep3 s hvalid
 
 /-! ### 5d. `pStep123_spec` (`128` Active Cases + `1024` Idle Cases via `run_of_safeProg`!) -/
 
+private def pStep23 : Program := pStep2 ++ pStep3
+private def pred23 (w : Nat) : Bool := decide (w < 8 ∨ w = 24 ∨ w = 26 ∨ (27 ≤ w ∧ w < 35))
 
+private theorem check_23_active :
+    (List.range 128).all (fun k =>
+      let x := scatterBits [2, 3, 4, 5, 6, 7, 24] k ||| (2 ^ 27)
+      let y := simProg pStep23 x
+      let yb : BasisState := fun q => y.testBit q
+      let a2 := x.testBit 2; let a3 := x.testBit 3; let a4 := x.testBit 4
+      let a5 := x.testBit 5; let a6 := x.testBit 6; let a7 := x.testBit 7
+      let e0 := x.testBit 24
+      safeProg pStep23 x &&
+      (y.testBit 27 == (!a7 && !a6)) &&
+      (y.testBit 29 == (a7 && a6 && !a2)) &&
+      (y.testBit 28 == ((a7 && !a6) ^^ (a7 && a6 && a2))) &&
+      (y.testBit 30 == (a7 && a6 && a2)) &&
+      (y.testBit 31 == (!a7 && a6)) &&
+      (!y.testBit 32) && (!y.testBit 33) && (!y.testBit 34) &&
+      (mc5Forb1 yb 0 == ((!a7 && !a6) || (a7 && !a6) || (!a7 && a6))) &&
+      (mc5Forb2 yb 0 == ((a7 && a6 && !a2) || (a7 && a6 && a2))) &&
+      (!(!a7 && a6 && !(a5 && a4 && a3)) || !(y.testBit 2 && y.testBit 1 && y.testBit 0)) &&
+      ((byteParity yb 0 ^^ y.testBit 24 ^^ y.testBit 26) ==
+        (e0 ^^ a2 ^^ a3 ^^ a4 ^^ a5 ^^ a6 ^^ a7))) = true := by
+  decide
 
+private theorem check_23_idle :
+    (List.range 1024).all (fun k =>
+      let x := scatterBits [0, 1, 2, 3, 4, 5, 6, 7, 24, 26] k
+      safeProg pStep23 x && (simProg pStep23 x == x)) = true := by
+  decide
 
+private theorem pStep123_eq : pStep1 ++ pStep2 ++ pStep3 = cswapRange 27 0 24 2 ++ pStep23 := by
+  simp [pStep1, pStep23, List.append_assoc]
 
+private theorem pStep23_wires_pred23 : pStep23.all (instrWiresIn pred23) = true := by decide
 
 section PStep123
-attribute [local irreducible] run cswapRange simProg
+attribute [local irreducible] run pStep23 cswapRange simProg
 
+private theorem xor8_reorder_36 (b0 b1 b2 b3 b4 b5 b6 b7 : Bool) :
+    ((b0 ^^ b2 ^^ b3 ^^ b4 ^^ b5 ^^ b6 ^^ b7) ^^ b1) =
+    (b0 ^^ b1 ^^ b2 ^^ b3 ^^ b4 ^^ b5 ^^ b6 ^^ b7) := by
+  cases b0 <;> cases b1 <;> cases b2 <;> cases b3 <;>
+    cases b4 <;> cases b5 <;> cases b6 <;> cases b7 <;> rfl
 
+private theorem xor_e_shift (pa e0 e1 e2 : Bool) :
+    (pa ^^ e0 ^^ e1 ^^ e2) = ((pa ^^ e0 ^^ e2) ^^ e1) := by
+  cases pa <;> cases e0 <;> cases e1 <;> cases e2 <;> rfl
 
+theorem pStep123_spec (s : State) (m : List Bool)
+    (hE : s.basis wD3 = true → s.basis 24 = false ∧ s.basis 25 = false ∧ s.basis 26 = false)
+    (hA : mc5Legal s.basis 0)
+    (hanc : ∀ (w : Nat), 28 ≤ w → w < 38 → s.basis w = false) :
+    let out := run (pStep1 ++ pStep2 ++ pStep3) m s
+    let d := s.basis wD3; let a7 := s.basis 7; let a6 := s.basis 6; let a2 := s.basis 2
+    let sA1 := d && !a7 && !a6; let sA2 := d && a7 && a6 && !a2
+    let sB1 := d && a7 && !a6; let sB2 := d && a7 && a6 && a2; let sC1 := d && !a7 && a6
+    out.phase = s.phase ∧
+    out.basis wD3 = sA1 ∧ out.basis wQ11 = sA2 ∧ out.basis wT7 = (sB1 ^^ sB2) ∧
+    out.basis wSB2 = sB2 ∧ out.basis wSC1 = sC1 ∧
+    (∀ (w : Nat), 32 ≤ w → w < 38 → out.basis w = false) ∧
+    (∀ (w : Nat), 8 ≤ w → w < 24 → out.basis w = s.basis w) ∧
+    (∀ (w : Nat), 38 ≤ w → out.basis w = s.basis w) ∧
+    mc5Forb1 out.basis 0 = (sA1 || sB1 || sC1) ∧
+    mc5Forb2 out.basis 0 = (sA2 || sB2) ∧
+    (sC1 = true → (out.basis 2 && out.basis 1 && out.basis 0) = false) ∧
+    ((byteParity out.basis 0 ^^ out.basis 24 ^^ out.basis 25 ^^ out.basis 26) =
+      (byteParity s.basis 0 ^^ s.basis 24 ^^ s.basis 25 ^^ s.basis 26)) := by
+  rw [pStep123_eq, run_append, cswapRange_meas, List.take_zero, List.drop_zero]
+  set s1 := run (cswapRange 27 0 24 2) [] s
+  have hs1_run := cswapRange_run 27 0 24 2
+    (fun i hi => by omega) (fun i hi => by omega) (fun i hi j hj => by omega) [] s
+  by_cases hd : s.basis 27 = true
+  · obtain ⟨he0, he1, he2⟩ := hE hd
+    set ws := ([2, 3, 4, 5, 6, 7, 24] : List Wire)
+    set k := gatherBits ws s1.basis
+    have hk : k < 128 := gatherBits_lt ws s1.basis
+    set x := scatterBits ws k ||| 2 ^ 27
+    have hxBits : ∀ q, x.testBit q = ((if q ∈ ws then s1.basis q else false) || decide (27 = q)) := fun q => by
+      dsimp only [x]
+      rw [Nat.testBit_or, scatterBits_gatherBits_testBit ws (by decide) s1.basis q, Nat.testBit_two_pow]
+    have hagree : ∀ q, pred23 q = true → s1.basis q = x.testBit q := by
+      intro (q : Nat) hq
+      have hmem : q < 8 ∨ q = 24 ∨ q = 26 ∨ (27 ≤ q ∧ q < 35) := of_decide_eq_true hq
+      rw [hxBits]
+      rcases hmem with hq8 | rfl | rfl | ⟨h1, h2⟩
+      · interval_cases q
+        · rw [hs1_run.2.1 0 (by decide), hd, if_pos rfl, he0]; simp [ws]
+        · rw [hs1_run.2.1 1 (by decide), hd, if_pos rfl, he1]; simp [ws]
+        · simp [ws]
+        · simp [ws]
+        · simp [ws]
+        · simp [ws]
+        · simp [ws]
+        · simp [ws]
+      · simp [ws]
+      · rw [hs1_run.2.2.2 26 (fun i hi => by omega), he2]; simp [ws]
+      · interval_cases q
+        · rw [hs1_run.2.2.2 27 (fun i hi => by omega), hd]; simp [ws]
+        · rw [hs1_run.2.2.2 28 (fun i hi => by omega), hanc 28 (by decide) (by decide)]; simp [ws]
+        · rw [hs1_run.2.2.2 29 (fun i hi => by omega), hanc 29 (by decide) (by decide)]; simp [ws]
+        · rw [hs1_run.2.2.2 30 (fun i hi => by omega), hanc 30 (by decide) (by decide)]; simp [ws]
+        · rw [hs1_run.2.2.2 31 (fun i hi => by omega), hanc 31 (by decide) (by decide)]; simp [ws]
+        · rw [hs1_run.2.2.2 32 (fun i hi => by omega), hanc 32 (by decide) (by decide)]; simp [ws]
+        · rw [hs1_run.2.2.2 33 (fun i hi => by omega), hanc 33 (by decide) (by decide)]; simp [ws]
+        · rw [hs1_run.2.2.2 34 (fun i hi => by omega), hanc 34 (by decide) (by decide)]; simp [ws]
+    have hchk := List.all_eq_true.mp check_23_active k (List.mem_range.mpr hk)
+    change (safeProg pStep23 x &&
+      ((simProg pStep23 x).testBit 27 == (!x.testBit 7 && !x.testBit 6)) &&
+      ((simProg pStep23 x).testBit 29 == (x.testBit 7 && x.testBit 6 && !x.testBit 2)) &&
+      ((simProg pStep23 x).testBit 28 == ((x.testBit 7 && !x.testBit 6) ^^ (x.testBit 7 && x.testBit 6 && x.testBit 2))) &&
+      ((simProg pStep23 x).testBit 30 == (x.testBit 7 && x.testBit 6 && x.testBit 2)) &&
+      ((simProg pStep23 x).testBit 31 == (!x.testBit 7 && x.testBit 6)) &&
+      (!(simProg pStep23 x).testBit 32) && (!(simProg pStep23 x).testBit 33) && (!(simProg pStep23 x).testBit 34) &&
+      (mc5Forb1 (fun q => (simProg pStep23 x).testBit q) 0 == ((!x.testBit 7 && !x.testBit 6) || (x.testBit 7 && !x.testBit 6) || (!x.testBit 7 && x.testBit 6))) &&
+      (mc5Forb2 (fun q => (simProg pStep23 x).testBit q) 0 == ((x.testBit 7 && x.testBit 6 && !x.testBit 2) || (x.testBit 7 && x.testBit 6 && x.testBit 2))) &&
+      (!(!x.testBit 7 && x.testBit 6 && !(x.testBit 5 && x.testBit 4 && x.testBit 3)) ||
+        !((simProg pStep23 x).testBit 2 && (simProg pStep23 x).testBit 1 && (simProg pStep23 x).testBit 0)) &&
+      ((byteParity (fun q => (simProg pStep23 x).testBit q) 0 ^^ (simProg pStep23 x).testBit 24 ^^ (simProg pStep23 x).testBit 26) ==
+        (x.testBit 24 ^^ x.testBit 2 ^^ x.testBit 3 ^^ x.testBit 4 ^^ x.testBit 5 ^^ x.testBit 6 ^^ x.testBit 7))) = true at hchk
+    simp only [Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true', beq_iff_eq] at hchk
+    have hrun := run_of_safeProg pStep23 pred23 pStep23_wires_pred23 m s1 x hagree hchk.1.1.1.1.1.1.1.1.1.1.1.1
+    generalize hy : simProg pStep23 x = y at hchk hrun
+    have hs1_id : ∀ (q : Nat), (∀ i < 2, q ≠ 0 + i ∧ q ≠ 24 + i) → s1.basis q = s.basis q := hs1_run.2.2.2
+    have hxe0 : x.testBit 24 = s.basis 0 := by
+      rw [hxBits]; simp only [ws, List.mem_cons, List.not_mem_nil, or_false, ↓reduceIte, Bool.or_false,
+        show (24 : Nat) = 2 ∨ 24 = 3 ∨ 24 = 4 ∨ 24 = 5 ∨ 24 = 6 ∨ 24 = 7 ∨ 24 = 24 by decide]
+      simpa [hd] using hs1_run.2.2.1 0 (by decide)
+    have hxa2 : x.testBit 2 = s.basis 2 := by rw [hxBits]; simp [ws, hs1_id 2 (fun i hi => by omega)]
+    have hxa3 : x.testBit 3 = s.basis 3 := by rw [hxBits]; simp [ws, hs1_id 3 (fun i hi => by omega)]
+    have hxa4 : x.testBit 4 = s.basis 4 := by rw [hxBits]; simp [ws, hs1_id 4 (fun i hi => by omega)]
+    have hxa5 : x.testBit 5 = s.basis 5 := by rw [hxBits]; simp [ws, hs1_id 5 (fun i hi => by omega)]
+    have hxa6 : x.testBit 6 = s.basis 6 := by rw [hxBits]; simp [ws, hs1_id 6 (fun i hi => by omega)]
+    have hxa7 : x.testBit 7 = s.basis 7 := by rw [hxBits]; simp [ws, hs1_id 7 (fun i hi => by omega)]
+    have hE25 : (run pStep23 m s1).basis 25 = s.basis 1 :=
+      (hrun.2.2 25 (by decide)).trans (by simpa [hd] using hs1_run.2.2.1 1 (by decide))
+    have hA_congr : ∀ i < 8, (run pStep23 m s1).basis (0 + i) = (fun q => y.testBit q) (0 + i) :=
+      fun i hi => by
+        have hp : pred23 i = true := by unfold pred23; exact decide_eq_true (Or.inl hi)
+        simpa only [Nat.zero_add] using hrun.2.1 i hp
+    refine ⟨hrun.1.trans hs1_run.1,
+      by rw [hrun.2.1 27 (by decide), hchk.1.1.1.1.1.1.1.1.1.1.1.2, hxa6, hxa7]; simp only [wD3, hd, Bool.true_and],
+      by rw [hrun.2.1 29 (by decide), hchk.1.1.1.1.1.1.1.1.1.1.2, hxa2, hxa6, hxa7]; simp only [wD3, hd, Bool.true_and],
+      by rw [hrun.2.1 28 (by decide), hchk.1.1.1.1.1.1.1.1.1.2, hxa2, hxa6, hxa7]; simp only [wD3, hd, Bool.true_and],
+      by rw [hrun.2.1 30 (by decide), hchk.1.1.1.1.1.1.1.1.2, hxa2, hxa6, hxa7]; simp only [wD3, hd, Bool.true_and],
+      by rw [hrun.2.1 31 (by decide), hchk.1.1.1.1.1.1.1.2, hxa6, hxa7]; simp only [wD3, hd, Bool.true_and],
+      ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · intro w h1 h2
+      by_cases hw32 : w = 32
+      · subst hw32; rw [hrun.2.1 32 (by decide)]; exact hchk.1.1.1.1.1.1.2
+      · by_cases hw33 : w = 33
+        · subst hw33; rw [hrun.2.1 33 (by decide)]; exact hchk.1.1.1.1.1.2
+        · by_cases hw34 : w = 34
+          · subst hw34; rw [hrun.2.1 34 (by decide)]; exact hchk.1.1.1.1.2
+          · have hnp : pred23 w = false := by unfold pred23; exact decide_eq_false (by omega)
+            exact (hrun.2.2 w hnp).trans
+              ((hs1_id w (fun i hi => by omega)).trans (hanc w (by omega) h2))
+    · intro w h1 h2
+      have hnp : pred23 w = false := by unfold pred23; exact decide_eq_false (by omega)
+      exact (hrun.2.2 w hnp).trans (hs1_id w (fun i hi => by omega))
+    · intro w h1
+      have hnp : pred23 w = false := by unfold pred23; exact decide_eq_false (by omega)
+      exact (hrun.2.2 w hnp).trans (hs1_id w (fun i hi => by omega))
+    · rw [mc5Forb1_congr hA_congr, hchk.1.1.1.2, hxa6, hxa7]; simp only [wD3, hd, Bool.true_and]
+    · rw [mc5Forb2_congr hA_congr, hchk.1.1.2, hxa2, hxa6, hxa7]; simp only [wD3, hd, Bool.true_and]
+    · intro hsc1
+      simp only [wD3, hd, Bool.true_and, Bool.and_eq_true, Bool.not_eq_true'] at hsc1
+      have hf1 : (!s.basis 7 && s.basis 6 && s.basis 5 && s.basis 4 && s.basis 3) = false := hA.1
+      rw [hsc1.1, hsc1.2] at hf1
+      simp only [Bool.not_false, Bool.true_and] at hf1
+      have hnot3 : (x.testBit 5 && x.testBit 4 && x.testBit 3) = false := by
+        rw [hxa5, hxa4, hxa3]; exact hf1
+      have hpre : (!x.testBit 7 && x.testBit 6 && !(x.testBit 5 && x.testBit 4 && x.testBit 3)) = true := by
+        rw [hxa7, hxa6, hsc1.1, hsc1.2, hnot3]; rfl
+      have hy012 := hchk.1.2.resolve_left (by rw [hpre]; decide)
+      rw [hrun.2.1 2 (by decide), hrun.2.1 1 (by decide), hrun.2.1 0 (by decide)]
+      exact hy012
+    · rw [byteParity_congr hA_congr, hrun.2.1 24 (by decide), hE25, hrun.2.1 26 (by decide),
+        xor_e_shift, hchk.2, hxe0, hxa2, hxa3, hxa4, hxa5, hxa6, hxa7, he0, he1, he2]
+      unfold byteParity
+      simp only [Bool.xor_false]
+      exact xor8_reorder_36 (s.basis 0) (s.basis 1) (s.basis 2) (s.basis 3)
+        (s.basis 4) (s.basis 5) (s.basis 6) (s.basis 7)
+  · have hdf : s.basis 27 = false := Bool.eq_false_iff.mpr hd
+    have hs1_eq : s1 = s := by
+      dsimp only [s1]
+      apply State.extensionality; exact hs1_run.1
+      funext (q : Nat)
+      by_cases hq : q = 0 ∨ q = 1 ∨ q = 24 ∨ q = 25
+      · rcases hq with rfl | rfl | rfl | rfl
+        · change (run (cswapRange 27 0 24 2) [] s).basis (0 + 0) = s.basis (0 + 0)
+          rw [hs1_run.2.1 0 (by decide), hdf]; rfl
+        · change (run (cswapRange 27 0 24 2) [] s).basis (0 + 1) = s.basis (0 + 1)
+          rw [hs1_run.2.1 1 (by decide), hdf]; rfl
+        · change (run (cswapRange 27 0 24 2) [] s).basis (24 + 0) = s.basis (24 + 0)
+          rw [hs1_run.2.2.1 0 (by decide), hdf]; rfl
+        · change (run (cswapRange 27 0 24 2) [] s).basis (24 + 1) = s.basis (24 + 1)
+          rw [hs1_run.2.2.1 1 (by decide), hdf]; rfl
+      · exact hs1_run.2.2.2 q (fun i hi => by omega)
+    set ws := ([0, 1, 2, 3, 4, 5, 6, 7, 24, 26] : List Wire)
+    set k := gatherBits ws s.basis
+    have hk : k < 1024 := gatherBits_lt ws s.basis
+    set x := scatterBits ws k
+    have hxBits : ∀ q, x.testBit q = if q ∈ ws then s.basis q else false :=
+      scatterBits_gatherBits_testBit ws (by decide) s.basis
+    have hagree : ∀ q, pred23 q = true → s.basis q = x.testBit q := by
+      intro (q : Nat) hq
+      have hmem : q < 8 ∨ q = 24 ∨ q = 26 ∨ (27 ≤ q ∧ q < 35) := of_decide_eq_true hq
+      rw [hxBits]
+      rcases hmem with hq8 | rfl | rfl | ⟨h1, h2⟩
+      · have hqws : q ∈ ws := by simp only [ws]; interval_cases q <;> decide
+        simp [hqws]
+      · simp [ws]
+      · simp [ws]
+      · have hqws : q ∉ ws := by simp only [ws]; interval_cases q <;> decide
+        simp only [hqws, ↓reduceIte]
+        by_cases h27 : q = 27
+        · subst h27; exact hdf
+        · exact hanc q (by omega) (by omega)
+    have hchk := List.all_eq_true.mp check_23_idle k (List.mem_range.mpr hk)
+    change (safeProg pStep23 x && (simProg pStep23 x == x)) = true at hchk
+    simp only [Bool.and_eq_true, beq_iff_eq] at hchk
+    rw [hs1_eq]
+    have hrun := run_of_safeProg pStep23 pred23 pStep23_wires_pred23 m s x hagree hchk.1
+    generalize hy : simProg pStep23 x = y at hchk hrun
+    have hout_eq : run pStep23 m s = s := by
+      apply State.extensionality; exact hrun.1
+      funext q
+      by_cases hq : pred23 q = true
+      · rw [hrun.2.1 q hq, hchk.2, ← hagree q hq]
+      · exact hrun.2.2 q (Bool.eq_false_iff.mpr hq)
+    refine ⟨by rw [hout_eq],
+      by rw [hout_eq, hdf]; simp,
+      by rw [hout_eq, hdf, hanc 29 (by decide) (by decide)]; simp,
+      by rw [hout_eq, hdf, hanc 28 (by decide) (by decide)]; simp,
+      by rw [hout_eq, hdf, hanc 30 (by decide) (by decide)]; simp,
+      by rw [hout_eq, hdf, hanc 31 (by decide) (by decide)]; simp,
+      fun w h1 h2 => by rw [hout_eq]; exact hanc w (by omega) h2,
+      fun w _ _ => by rw [hout_eq], fun w _ => by rw [hout_eq],
+      by rw [hout_eq, hdf, hA.1]; simp,
+      by rw [hout_eq, hdf, hA.2.1]; simp,
+      fun hsc1 => by simp [wD3, hdf] at hsc1,
+      by rw [hout_eq]⟩
 
 end PStep123
 
@@ -29781,15 +30375,384 @@ def Pack17Legal (b : BasisState) : Prop :=
 def pack17Parity (b : BasisState) : Bool :=
   byteParity b 0 ^^ byteParity b 8 ^^ byteParity b 16 ^^ b 24 ^^ b 25 ^^ b 26
 
+private theorem pStep123_meas : measurementCount (pStep1 ++ pStep2 ++ pStep3) = 0 := by decide
+private theorem pStep1234_meas : measurementCount (pStep1 ++ pStep2 ++ pStep3 ++ pStep4) = 0 := by decide
+private theorem pStep1_meas : measurementCount pStep1 = 0 := rfl
+private theorem pStep2_meas : measurementCount pStep2 = 0 := rfl
+private theorem pStep3_meas : measurementCount pStep3 = 0 := by decide
 
 section MasterPack17
 attribute [local irreducible] run toffoliCount measurementCount Challenge.gateSlots wires renameProgram
-         pStep2 pStep4 pStep5C pStep5B pStep5A uStep1C uStep1B uStep1A uStep2 uStep4
+  pStep1 pStep2 pStep3 pStep4 pStep5C pStep5B pStep5A uStep1C uStep1B uStep1A uStep2 uStep3 uStep4
+  pack17MC5 unpack17MC5
 
+private theorem bool_and6_zero {b7 b6 b3 b2 b1 b0 : Bool}
+    (h : (b2 && b1 && b0) = false) :
+    (b7 && b6 && b3 && b2 && b1 && b0) = false := by
+  cases b2 <;> cases b1 <;> cases b0 <;> simp_all
 
+private theorem bool_xor16_swap5 (x0 x1 x2 x3 x4 x5 x6 x7 y0 y1 y2 y3 y4 y5 y6 y7 : Bool) :
+    ((x0 ^^ x1 ^^ x2 ^^ y3 ^^ y4 ^^ y5 ^^ y6 ^^ y7) ^^
+      (y0 ^^ y1 ^^ y2 ^^ x3 ^^ x4 ^^ x5 ^^ x6 ^^ x7)) =
+    ((x0 ^^ x1 ^^ x2 ^^ x3 ^^ x4 ^^ x5 ^^ x6 ^^ x7) ^^
+      (y0 ^^ y1 ^^ y2 ^^ y3 ^^ y4 ^^ y5 ^^ y6 ^^ y7)) := by
+  have h1 : (x0 ^^ x1 ^^ x2 ^^ y3 ^^ y4 ^^ y5 ^^ y6 ^^ y7) =
+      ((x0 ^^ x1 ^^ x2) ^^ (y3 ^^ y4 ^^ y5 ^^ y6 ^^ y7)) := by simp only [Bool.xor_assoc]
+  have h2 : (y0 ^^ y1 ^^ y2 ^^ x3 ^^ x4 ^^ x5 ^^ x6 ^^ x7) =
+      ((y0 ^^ y1 ^^ y2) ^^ (x3 ^^ x4 ^^ x5 ^^ x6 ^^ x7)) := by simp only [Bool.xor_assoc]
+  have h3 : (x0 ^^ x1 ^^ x2 ^^ x3 ^^ x4 ^^ x5 ^^ x6 ^^ x7) =
+      ((x0 ^^ x1 ^^ x2) ^^ (x3 ^^ x4 ^^ x5 ^^ x6 ^^ x7)) := by simp only [Bool.xor_assoc]
+  have h4 : (y0 ^^ y1 ^^ y2 ^^ y3 ^^ y4 ^^ y5 ^^ y6 ^^ y7) =
+      ((y0 ^^ y1 ^^ y2) ^^ (y3 ^^ y4 ^^ y5 ^^ y6 ^^ y7)) := by simp only [Bool.xor_assoc]
+  rw [h1, h2, h3, h4]
+  generalize (x0 ^^ x1 ^^ x2) = u1; generalize (x3 ^^ x4 ^^ x5 ^^ x6 ^^ x7) = u2
+  generalize (y0 ^^ y1 ^^ y2) = v1; generalize (y3 ^^ y4 ^^ y5 ^^ y6 ^^ y7) = v2
+  cases u1 <;> cases u2 <;> cases v1 <;> cases v2 <;> rfl
 
+private theorem pack17MC5_to_s4 (s : State) (m : List Bool) (h : Pack17Legal s.basis) :
+    let s4 := run (pStep1 ++ pStep2 ++ pStep3 ++ pStep4) [] s
+    let out := run pack17MC5 m s
+    out.phase = s.phase ∧ s4.phase = s.phase ∧
+    (∀ (q : Nat), q ≠ 27 → q ≠ 28 → q ≠ 29 → q ≠ 30 → q ≠ 31 → out.basis q = s4.basis q) ∧
+    (∀ (w : Nat), 27 ≤ w → w < 38 → out.basis w = false) ∧
+    (∀ (w : Nat), 32 ≤ w → w < 38 → s4.basis w = false) ∧
+    (∀ (w : Nat), 38 ≤ w → out.basis w = s.basis w) ∧
+    s4.basis wSC1 = mc5Forb1 s4.basis 16 ∧
+    s4.basis wT7 = (mc5Forb1 s4.basis 8 ^^ mc5Forb2 s4.basis 8) ∧
+    s4.basis wSB2 = mc5Forb2 s4.basis 8 ∧
+    s4.basis wD3 = mc5Forb1 s4.basis 0 ∧
+    s4.basis wQ11 = mc5Forb2 s4.basis 0 ∧
+    pack17Parity out.basis = pack17Parity s.basis := by
+  rcases h with ⟨hA, hB, hC, hE, hanc⟩
+  have h123 := pStep123_spec s [] hE hA hanc
+  set s123 := run (pStep1 ++ pStep2 ++ pStep3) [] s
+  set d := s.basis wD3; set a7 := s.basis 7; set a6 := s.basis 6; set a2 := s.basis 2
+  set sA1 := d && !a7 && !a6; set sA2 := d && a7 && a6 && !a2
+  set sB1 := d && a7 && !a6; set sB2 := d && a7 && a6 && a2; set sC1 := d && !a7 && a6
+  have hcsB := cswapRange_run 28 0 8 8
+    (fun i hi => by omega) (fun i hi => by omega) (fun i hi j hj => by omega) [] s123
+  set s4a := run (cswapRange 28 0 8 8) [] s123
+  have hcsC := cswapRange_run 31 3 19 5
+    (fun i hi => by omega) (fun i hi => by omega) (fun i hi j hj => by omega) [] s4a
+  set s4 := run (pStep1 ++ pStep2 ++ pStep3 ++ pStep4) [] s
+  have hs4_eq : s4 = run (cswapRange 31 3 19 5) [] s4a := by
+    have hp4 : pStep4 = cswapRange 28 0 8 8 ++ cswapRange 31 3 19 5 := by unfold pStep4; rfl
+    change run (pStep1 ++ pStep2 ++ pStep3 ++ pStep4) [] s = _
+    rw [hp4, run_append, pStep123_meas, List.take_zero, List.drop_zero,
+      run_append, cswapRange_meas, List.take_zero, List.drop_zero]
+  have hs4a_ctrl : s4a.basis 31 = sC1 :=
+    (hcsB.2.2.2 31 (fun i hi => by omega)).trans h123.2.2.2.2.2.1
+  have hs4_flags :
+      s4.basis 27 = sA1 ∧ s4.basis 29 = sA2 ∧ s4.basis 28 = (sB1 ^^ sB2) ∧
+      s4.basis 30 = sB2 ∧ s4.basis 31 = sC1 ∧
+      (∀ (w : Nat), 32 ≤ w → w < 38 → s4.basis w = false) ∧
+      (∀ (w : Nat), 24 ≤ w → w < 27 → s4.basis w = s123.basis w) ∧
+      (∀ (w : Nat), 38 ≤ w → s4.basis w = s.basis w) := by
+    rw [hs4_eq]
+    refine ⟨(hcsC.2.2.2 27 (fun i hi => by omega)).trans ((hcsB.2.2.2 27 (fun i hi => by omega)).trans h123.2.1),
+      (hcsC.2.2.2 29 (fun i hi => by omega)).trans ((hcsB.2.2.2 29 (fun i hi => by omega)).trans h123.2.2.1),
+      (hcsC.2.2.2 28 (fun i hi => by omega)).trans ((hcsB.2.2.2 28 (fun i hi => by omega)).trans h123.2.2.2.1),
+      (hcsC.2.2.2 30 (fun i hi => by omega)).trans ((hcsB.2.2.2 30 (fun i hi => by omega)).trans h123.2.2.2.2.1),
+      (hcsC.2.2.2 31 (fun i hi => by omega)).trans hs4a_ctrl,
+      fun (w : Nat) h1 h2 => (hcsC.2.2.2 w (fun i hi => by omega)).trans
+        ((hcsB.2.2.2 w (fun i hi => by omega)).trans (h123.2.2.2.2.2.2.1 w h1 h2)),
+      fun (w : Nat) h1 h2 => (hcsC.2.2.2 w (fun i hi => by omega)).trans (hcsB.2.2.2 w (fun i hi => by omega)),
+      fun (w : Nat) h1 => (hcsC.2.2.2 w (fun i hi => by omega)).trans
+        ((hcsB.2.2.2 w (fun i hi => by omega)).trans (h123.2.2.2.2.2.2.2.2.1 w h1))⟩
+  have hsB_eq : s123.basis wT7 = (sB1 ^^ sB2) := h123.2.2.2.1
+  have hB123 : ∀ (i : Nat), i < 8 → s123.basis (8 + i) = s.basis (8 + i) :=
+    fun i hi => h123.2.2.2.2.2.2.2.1 (8 + i) (by omega) (by omega)
+  have hC123 : ∀ (i : Nat), i < 8 → s123.basis (16 + i) = s.basis (16 + i) :=
+    fun i hi => h123.2.2.2.2.2.2.2.1 (16 + i) (by omega) (by omega)
+  have hs4_A_lo : ∀ (i : Nat), i < 3 → s4.basis (0 + i) =
+      if (sB1 ^^ sB2) then s.basis (8 + i) else s123.basis (0 + i) := by
+    intro i hi
+    rw [hs4_eq, hcsC.2.2.2 (0 + i) (fun j hj => by omega), hcsB.2.1 i (by omega), hsB_eq, hB123 i (by omega)]
+  have hs4_A_hi : ∀ (i : Nat), 3 ≤ i → i < 8 → s4.basis (0 + i) =
+      if sC1 then s.basis (16 + i)
+      else if (sB1 ^^ sB2) then s.basis (8 + i) else s123.basis (0 + i) := by
+    intro i h1 h2
+    have hgi : (0 : Nat) + i = 3 + (i - 3) := by omega
+    have hci : (16 : Nat) + i = 19 + (i - 3) := by omega
+    rw [hs4_eq, hgi, hcsC.2.1 (i - 3) (by omega), hs4a_ctrl, ← hgi, ← hci]
+    have h16 : s4a.basis (16 + i) = s.basis (16 + i) :=
+      (hcsB.2.2.2 (16 + i) (fun j hj => by omega)).trans (hC123 i h2)
+    have h0 : s4a.basis (0 + i) = if (sB1 ^^ sB2) then s.basis (8 + i) else s123.basis (0 + i) := by
+      rw [hcsB.2.1 i h2, hsB_eq, hB123 i h2]
+    rw [h16, h0]
+  have hs4_B : ∀ (i : Nat), i < 8 → s4.basis (8 + i) =
+      if (sB1 ^^ sB2) then s123.basis (0 + i) else s.basis (8 + i) := by
+    intro i hi
+    rw [hs4_eq, hcsC.2.2.2 (8 + i) (fun j hj => by omega), hcsB.2.2.1 i hi, hsB_eq, hB123 i hi]
+  have hs4_C_lo : ∀ (i : Nat), i < 3 → s4.basis (16 + i) = s.basis (16 + i) := by
+    intro i hi
+    rw [hs4_eq, hcsC.2.2.2 (16 + i) (fun j hj => by omega),
+      hcsB.2.2.2 (16 + i) (fun j hj => by omega), hC123 i (by omega)]
+  have hs4_C_hi : ∀ (i : Nat), 3 ≤ i → i < 8 → s4.basis (16 + i) =
+      if sC1 then (if (sB1 ^^ sB2) then s.basis (8 + i) else s123.basis (0 + i))
+      else s.basis (16 + i) := by
+    intro i h1 h2
+    have hgi : (0 : Nat) + i = 3 + (i - 3) := by omega
+    have hci : (16 : Nat) + i = 19 + (i - 3) := by omega
+    rw [hs4_eq, hci, hcsC.2.2.1 (i - 3) (by omega), hs4a_ctrl, ← hgi, ← hci]
+    have h16 : s4a.basis (16 + i) = s.basis (16 + i) :=
+      (hcsB.2.2.2 (16 + i) (fun j hj => by omega)).trans (hC123 i h2)
+    have h0 : s4a.basis (0 + i) = if (sB1 ^^ sB2) then s.basis (8 + i) else s123.basis (0 + i) := by
+      rw [hcsB.2.1 i h2, hsB_eq, hB123 i h2]
+    rw [h16, h0]
+  have hf1A0 : mc5Forb1 s123.basis 0 = (sA1 || sB1 || sC1) := h123.2.2.2.2.2.2.2.2.2.1
+  have hf2A0 : mc5Forb2 s123.basis 0 = (sA2 || sB2) := h123.2.2.2.2.2.2.2.2.2.2.1
+  have hsc1_no012 : sC1 = true → (s123.basis 2 && s123.basis 1 && s123.basis 0) = false :=
+    h123.2.2.2.2.2.2.2.2.2.2.2.1
+  have hs4_forb :
+      s4.basis wSC1 = mc5Forb1 s4.basis 16 ∧
+      s4.basis wT7 = (mc5Forb1 s4.basis 8 ^^ mc5Forb2 s4.basis 8) ∧
+      s4.basis wSB2 = mc5Forb2 s4.basis 8 ∧
+      s4.basis wD3 = mc5Forb1 s4.basis 0 ∧
+      s4.basis wQ11 = mc5Forb2 s4.basis 0 ∧
+      ((byteParity s4.basis 0 ^^ byteParity s4.basis 8 ^^ byteParity s4.basis 16) =
+        (byteParity s123.basis 0 ^^ byteParity s.basis 8 ^^ byteParity s.basis 16)) := by
+    rw [hs4_flags.1, hs4_flags.2.1, hs4_flags.2.2.1, hs4_flags.2.2.2.1, hs4_flags.2.2.2.2.1]
+    cases hd : d <;> cases ha7 : a7 <;> cases ha6 : a6 <;> cases ha2 : a2
+    all_goals
+      have hsA1 : sA1 = (d && !a7 && !a6) := rfl
+      have hsA2 : sA2 = (d && a7 && a6 && !a2) := rfl
+      have hsB1 : sB1 = (d && a7 && !a6) := rfl
+      have hsB2 : sB2 = (d && a7 && a6 && a2) := rfl
+      have hsC1 : sC1 = (d && !a7 && a6) := rfl
+      simp only [hd, ha7, ha6, ha2, Bool.false_and, Bool.true_and, Bool.not_false, Bool.not_true,
+        Bool.and_false, Bool.and_true, Bool.xor_false, Bool.false_xor, Bool.or_false, Bool.false_or,
+        Bool.or_true, Bool.true_or] at hsA1 hsA2 hsB1 hsB2 hsC1 hf1A0 hf2A0 hsc1_no012
+      have hB_eq := fun i hi => by simpa only [hsA1, hsA2, hsB1, hsB2, hsC1, Bool.xor_false,
+        Bool.false_xor, Bool.false_eq_true, if_false, if_true] using hs4_B i hi
+      have hA_lo := fun i hi => by simpa only [hsA1, hsA2, hsB1, hsB2, hsC1, Bool.xor_false,
+        Bool.false_xor, Bool.false_eq_true, if_false, if_true] using hs4_A_lo i hi
+      have hA_hi := fun i h1 h2 => by simpa only [hsA1, hsA2, hsB1, hsB2, hsC1, Bool.xor_false,
+        Bool.false_xor, Bool.false_eq_true, if_false, if_true] using hs4_A_hi i h1 h2
+      have hC_hi := fun i h1 h2 => by simpa only [hsA1, hsA2, hsB1, hsB2, hsC1, Bool.xor_false,
+        Bool.false_xor, Bool.false_eq_true, if_false, if_true] using hs4_C_hi i h1 h2
+      rw [mc5Forb1_congr hB_eq, mc5Forb2_congr hB_eq, byteParity_congr hB_eq]
+      have hF1A : mc5Forb1 s4.basis 0 =
+          mc5Forb1 (if sC1 then (fun q => s.basis (16 + q))
+            else if (sB1 ^^ sB2) then (fun q => s.basis (8 + q)) else s123.basis) 0 := by
+        unfold mc5Forb1
+        simp only [Nat.zero_add, hsA1, hsA2, hsB1, hsB2, hsC1, Bool.xor_false, Bool.false_xor,
+          Bool.false_eq_true, if_false, if_true,
+          hA_hi 7 (by decide) (by decide), hA_hi 6 (by decide) (by decide),
+          hA_hi 5 (by decide) (by decide), hA_hi 4 (by decide) (by decide),
+          hA_hi 3 (by decide) (by decide)]
+      have hF1C : mc5Forb1 s4.basis 16 =
+          mc5Forb1 (if sC1 then s123.basis else (fun q => s.basis (16 + q))) 0 := by
+        unfold mc5Forb1
+        simp only [Nat.zero_add, hsA1, hsA2, hsB1, hsB2, hsC1, Bool.xor_false, Bool.false_xor,
+          Bool.false_eq_true, if_false, if_true,
+          hC_hi 7 (by decide) (by decide), hC_hi 6 (by decide) (by decide),
+          hC_hi 5 (by decide) (by decide), hC_hi 4 (by decide) (by decide),
+          hC_hi 3 (by decide) (by decide)]
+      have hF2A : mc5Forb2 s4.basis 0 =
+          (if sC1 then false
+           else if (sB1 ^^ sB2) then mc5Forb2 s.basis 8 else mc5Forb2 s123.basis 0) := by
+        unfold mc5Forb2
+        simp only [Nat.zero_add, hsA1, hsA2, hsB1, hsB2, hsC1, Bool.xor_false, Bool.false_xor,
+          Bool.false_eq_true, if_false, if_true,
+          hA_hi 7 (by decide) (by decide), hA_hi 6 (by decide) (by decide), hA_hi 3 (by decide) (by decide),
+          hA_lo 2 (by decide), hA_lo 1 (by decide), hA_lo 0 (by decide)]
+        try exact bool_and6_zero (hsc1_no012 hsC1)
+      have hParAC : (byteParity s4.basis 0 ^^ byteParity s4.basis 16) =
+          (byteParity (if (sB1 ^^ sB2) then (fun q => s.basis (8 + q)) else s123.basis) 0 ^^
+            byteParity s.basis 16) := by
+        unfold byteParity
+        simp only [Nat.zero_add, hsA1, hsA2, hsB1, hsB2, hsC1, Bool.xor_false, Bool.false_xor,
+          Bool.false_eq_true, if_false, if_true,
+          hA_lo 0 (by decide), hA_lo 1 (by decide), hA_lo 2 (by decide),
+          hA_hi 3 (by decide) (by decide), hA_hi 4 (by decide) (by decide),
+          hA_hi 5 (by decide) (by decide), hA_hi 6 (by decide) (by decide), hA_hi 7 (by decide) (by decide),
+          hs4_C_lo 0 (by decide), hs4_C_lo 1 (by decide), hs4_C_lo 2 (by decide),
+          hC_hi 3 (by decide) (by decide), hC_hi 4 (by decide) (by decide),
+          hC_hi 5 (by decide) (by decide), hC_hi 6 (by decide) (by decide), hC_hi 7 (by decide) (by decide)]
+        try exact bool_xor16_swap5 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+      rw [hF1A, hF1C, hF2A, hsA1, hsA2, hsB1, hsB2, hsC1]
+      have hF1C_eval : mc5Forb1 (fun q => s.basis (16 + q)) 0 = mc5Forb1 s.basis 16 :=
+        mc5Forb1_congr (fun i _ => by simp only [Nat.zero_add])
+      have hF1B_eval : mc5Forb1 (fun q => s.basis (8 + q)) 0 = mc5Forb1 s.basis 8 :=
+        mc5Forb1_congr (fun i _ => by simp only [Nat.zero_add])
+      have hParB_eval : byteParity (fun q => s.basis (8 + q)) 0 = byteParity s.basis 8 :=
+        byteParity_congr (fun i _ => by simp only [Nat.zero_add])
+      refine ⟨by simp [hF1C_eval, hA.1, hB.1, hC.1, hf1A0, hsA1, hsB1, hsC1],
+        by simp [hA.1, hA.2.1, hB.1, hB.2.1, hC.1, hC.2.1, hf1A0, hf2A0, hsA1, hsA2, hsB1, hsB2, hsC1],
+        by simp [hA.2.1, hB.2.1, hC.2.1, hf2A0, hsA2, hsB2],
+        by simp [hF1C_eval, hF1B_eval, hA.1, hB.1, hC.1, hf1A0, hsA1, hsB1, hsC1],
+        by simp [hA.2.1, hB.2.1, hC.2.1, hf2A0, hsA2, hsB2], ?_⟩
+      have hswap : ∀ p0 p8 p16 : Bool, (p0 ^^ p8 ^^ p16) = ((p0 ^^ p16) ^^ p8) := by
+        intro p0 p8 p16; cases p0 <;> cases p8 <;> cases p16 <;> rfl
+      rw [hswap (byteParity s4.basis 0) _ (byteParity s4.basis 16), hParAC]
+      simp only [hsA1, hsA2, hsB1, hsB2, hsC1, Bool.xor_false, Bool.false_xor,
+        Bool.false_eq_true, if_false, if_true, hParB_eval]
+      cases byteParity s123.basis 0 <;> cases byteParity s.basis 8 <;> cases byteParity s.basis 16 <;> rfl
+  have hs4_phase : s4.phase = s.phase := by rw [hs4_eq, hcsC.1, hcsB.1, h123.1]
+  have hpack_split : pack17MC5 = (pStep1 ++ pStep2 ++ pStep3 ++ pStep4) ++ pStep5C ++ pStep5B ++ pStep5A := by
+    unfold pack17MC5; simp [List.append_assoc]
+  set out := run pack17MC5 m s
+  have hout_val : out = ⟨s.phase,
+      writeBit (writeBit (writeBit (writeBit (writeBit s4.basis 31 false) 28 false) 30 false) 27 false) 29 false⟩ := by
+    change run pack17MC5 m s = _
+    rw [hpack_split, run_append, run_append, run_append, pStep1234_meas, List.take_zero, List.drop_zero]
+    change run pStep5A _ (run pStep5B _ (run pStep5C _ s4)) = _
+    rw [pStep5C_spec s4 _ (hs4_flags.2.2.2.2.2.1 34 (by decide) (by decide))
+      (hs4_flags.2.2.2.2.2.1 35 (by decide) (by decide))
+      (hs4_flags.2.2.2.2.2.1 36 (by decide) (by decide)) hs4_forb.1]
+    set s5c : State := ⟨s4.phase, writeBit s4.basis 31 false⟩
+    have hs5c_clean : ∀ w, 32 ≤ w → w < 38 → s5c.basis w = false := fun (w : Nat) h1 h2 => by
+      dsimp only [Wire] at h1 h2
+      have hw : w ≠ 31 := by omega
+      simp only [s5c, writeBit_ne _ hw, hs4_flags.2.2.2.2.2.1 w h1 h2]
+    have hB_same : ∀ (i : Nat), i < 8 → s5c.basis (8 + i) = s4.basis (8 + i) := fun i hi => by
+      have hw : 8 + i ≠ 31 := by omega
+      exact writeBit_ne s4.basis hw false
+    rw [pStep5B_spec s5c _ hs5c_clean
+      (by rw [mc5Forb1_congr hB_same, mc5Forb2_congr hB_same]; simp [s5c, hs4_forb.2.1])
+      (by rw [mc5Forb2_congr hB_same]; simp [s5c, hs4_forb.2.2.1])]
+    set s5b : State := ⟨s5c.phase, writeBit (writeBit s5c.basis 28 false) 30 false⟩
+    have hs5b_clean : ∀ w, 32 ≤ w → w < 38 → s5b.basis w = false := fun (w : Nat) h1 h2 => by
+      dsimp only [Wire] at h1 h2
+      have h30 : w ≠ 30 := by omega
+      have h28 : w ≠ 28 := by omega
+      simp only [s5b, writeBit_ne _ h30, writeBit_ne _ h28, hs5c_clean w h1 h2]
+    have hA_same : ∀ (i : Nat), i < 8 → s5b.basis (0 + i) = s4.basis (0 + i) := fun i hi => by
+      have h30 : i ≠ 30 := by omega
+      have h28 : i ≠ 28 := by omega
+      have h31 : i ≠ 31 := by omega
+      simp only [s5b, s5c, Nat.zero_add, writeBit_ne _ h30, writeBit_ne _ h28, writeBit_ne _ h31]
+    rw [pStep5A_spec s5b _ hs5b_clean
+      (by rw [mc5Forb1_congr hA_same]; simp [s5b, s5c, hs4_forb.2.2.2.1])
+      (by rw [mc5Forb2_congr hA_same]; simp [s5b, s5c, hs4_forb.2.2.2.2.1])]
+    exact State.extensionality _ _ hs4_phase rfl
+  refine ⟨by rw [hout_val], hs4_phase, ?_, ?_, hs4_flags.2.2.2.2.2.1, ?_,
+    hs4_forb.1, hs4_forb.2.1, hs4_forb.2.2.1, hs4_forb.2.2.2.1, hs4_forb.2.2.2.2.1, ?_⟩
+  · intro q h27 h28 h29 h30 h31; rw [hout_val]; simp [h27, h28, h29, h30, h31]
+  · intro w h1 h2; rw [hout_val]
+    by_cases hw : w < 32
+    · interval_cases w <;> simp
+    · have : w ≠ 29 ∧ w ≠ 27 ∧ w ≠ 30 ∧ w ≠ 28 ∧ w ≠ 31 := by omega
+      simp [this, hs4_flags.2.2.2.2.2.1 w (by omega) h2]
+  · intro w hw; rw [hout_val]
+    have : w ≠ 29 ∧ w ≠ 27 ∧ w ≠ 30 ∧ w ≠ 28 ∧ w ≠ 31 := by omega
+    simp [this, hs4_flags.2.2.2.2.2.2.2 w hw]
+  · unfold pack17Parity
+    have hsame : ∀ (q : Nat), q < 27 → out.basis q = s4.basis q := fun q hq => by
+      rw [hout_val]
+      have h29 : q ≠ 29 := by omega
+      have h27 : q ≠ 27 := by omega
+      have h30 : q ≠ 30 := by omega
+      have h28 : q ≠ 28 := by omega
+      have h31 : q ≠ 31 := by omega
+      simp only [writeBit_ne _ h29, writeBit_ne _ h27, writeBit_ne _ h30, writeBit_ne _ h28, writeBit_ne _ h31]
+    have hp0 : byteParity out.basis 0 = byteParity s4.basis 0 :=
+      byteParity_congr (fun (i : Nat) hi => hsame (0 + i) (by dsimp only [Wire] at hi; omega))
+    have hp8 : byteParity out.basis 8 = byteParity s4.basis 8 :=
+      byteParity_congr (fun (i : Nat) hi => hsame (8 + i) (by dsimp only [Wire] at hi; omega))
+    have hp16 : byteParity out.basis 16 = byteParity s4.basis 16 :=
+      byteParity_congr (fun (i : Nat) hi => hsame (16 + i) (by dsimp only [Wire] at hi; omega))
+    rw [hp0, hp8, hp16,
+      hsame 24 (by decide), hsame 25 (by decide), hsame 26 (by decide),
+      hs4_forb.2.2.2.2.2,
+      hs4_flags.2.2.2.2.2.2.1 24 (by decide) (by decide),
+      hs4_flags.2.2.2.2.2.2.1 25 (by decide) (by decide),
+      hs4_flags.2.2.2.2.2.2.1 26 (by decide) (by decide)]
+    exact xor_pack17_lift _ _ _ _ _ _ _ _ _ _ h123.2.2.2.2.2.2.2.2.2.2.2.2
 
+theorem pack17MC5_spec (s : State) (m : List Bool) (h : Pack17Legal s.basis) :
+    let out := run pack17MC5 m s
+    out.phase = s.phase ∧
+    (∀ (w : Nat), 27 ≤ w → w < 38 → out.basis w = false) ∧
+    (∀ (w : Nat), 38 ≤ w → out.basis w = s.basis w) ∧
+    pack17Parity out.basis = pack17Parity s.basis := by
+  have ht := pack17MC5_to_s4 s m h
+  exact ⟨ht.1, ht.2.2.2.1, ht.2.2.2.2.2.1, ht.2.2.2.2.2.2.2.2.2.2.2⟩
 
+theorem pack17MC5_roundtrip (s : State) (m1 m2 : List Bool) (h : Pack17Legal s.basis) :
+    run unpack17MC5 m2 (run pack17MC5 m1 s) = s := by
+  have ht := pack17MC5_to_s4 s m1 h
+  set s4 := run (pStep1 ++ pStep2 ++ pStep3 ++ pStep4) [] s
+  set out := run pack17MC5 m1 s
+  have hunp_split : unpack17MC5 =
+      uStep1C ++ uStep1B ++ uStep1A ++ (cswapRange wSC1 3 19 5 ++ cswapRange wT7 0 8 8) ++
+      uStep3 ++ uStep4 ++ pStep1 := by
+    unfold unpack17MC5 uStep2; simp [List.append_assoc]
+  rw [hunp_split]; repeat rw [run_append]
+  have hout_clean := ht.2.2.2.1
+  have hout_s4 := ht.2.2.1
+  rw [uStep1C_spec out _ (hout_clean 31 (by decide) (by decide))
+    (hout_clean 34 (by decide) (by decide)) (hout_clean 35 (by decide) (by decide))
+    (hout_clean 36 (by decide) (by decide))]
+  set u1 : State := ⟨out.phase, writeBit out.basis 31 (mc5Forb1 out.basis 16)⟩
+  have hu1_clean : ∀ w, 32 ≤ w → w < 38 → u1.basis w = false := fun (w : Nat) h1 h2 => by
+    dsimp only [Wire] at h1 h2
+    have hw : w ≠ 31 := by omega
+    simp only [u1, writeBit_ne _ hw, hout_clean w (by omega) h2]
+  rw [uStep1B_spec u1 _ hu1_clean
+    (by simp [u1, wT7, hout_clean 28 (by decide) (by decide)])
+    (by simp [u1, wSB2, hout_clean 30 (by decide) (by decide)])]
+  set u2 : State := ⟨u1.phase, writeBit (writeBit u1.basis 28 (mc5Forb1 u1.basis 8 ^^ mc5Forb2 u1.basis 8)) 30 (mc5Forb2 u1.basis 8)⟩
+  have hu2_clean : ∀ w, 32 ≤ w → w < 38 → u2.basis w = false := fun (w : Nat) h1 h2 => by
+    dsimp only [Wire] at h1 h2
+    have h30 : w ≠ 30 := by omega
+    have h28 : w ≠ 28 := by omega
+    simp only [u2, writeBit_ne _ h30, writeBit_ne _ h28, hu1_clean w h1 h2]
+  rw [uStep1A_spec u2 _ hu2_clean
+    (by simp [u2, u1, wD3, hout_clean 27 (by decide) (by decide)])
+    (by simp [u2, u1, wQ11, hout_clean 29 (by decide) (by decide)])]
+  set u3 : State := ⟨u2.phase, writeBit (writeBit u2.basis 27 (mc5Forb1 u2.basis 0)) 29 (mc5Forb2 u2.basis 0)⟩
+  have hu3_eq_s4 : u3 = s4 := by
+    have hC_same : ∀ (i : Nat), i < 8 → out.basis (16 + i) = s4.basis (16 + i) := fun i hi =>
+      hout_s4 (16 + i) (by omega) (by omega) (by omega) (by omega) (by omega)
+    have hB_same : ∀ (i : Nat), i < 8 → u1.basis (8 + i) = s4.basis (8 + i) := fun i hi => by
+      have hw : 8 + i ≠ 31 := by omega
+      simp only [u1, writeBit_ne _ hw, hout_s4 (8 + i) (by omega) (by omega) (by omega) (by omega) (by omega)]
+    have hA_same : ∀ (i : Nat), i < 8 → u2.basis (0 + i) = s4.basis (0 + i) := fun i hi => by
+      have h30 : i ≠ 30 := by omega
+      have h28 : i ≠ 28 := by omega
+      have h31 : i ≠ 31 := by omega
+      simp only [u2, u1, Nat.zero_add, writeBit_ne _ h30, writeBit_ne _ h28, writeBit_ne _ h31,
+        hout_s4 i (by omega) (by omega) (by omega) (by omega) (by omega)]
+    apply State.extensionality
+    · exact ht.1.trans ht.2.1.symm
+    · funext q
+      by_cases h29 : q = 29
+      · subst h29; simp [u3, mc5Forb2_congr hA_same, ht.2.2.2.2.2.2.2.2.2.2.1]
+      · by_cases h27 : q = 27
+        · subst h27; simp [u3, mc5Forb1_congr hA_same, ht.2.2.2.2.2.2.2.2.2.1]
+        · by_cases h28 : q = 28
+          · subst h28; simp [u3, u2, mc5Forb1_congr hB_same, mc5Forb2_congr hB_same, ht.2.2.2.2.2.2.2.1]
+          · by_cases h30 : q = 30
+            · subst h30; simp [u3, u2, mc5Forb2_congr hB_same, ht.2.2.2.2.2.2.2.2.1]
+            · by_cases h31 : q = 31
+              · subst h31; simp [u3, u2, u1, mc5Forb1_congr hC_same, ht.2.2.2.2.2.2.1]
+              · simp [u3, u2, u1, h29, h27, h28, h30, h31, hout_s4 q h27 h28 h29 h30 h31]
+  rw [hu3_eq_s4]
+  have hp4 : pStep4 = cswapRange wT7 0 8 8 ++ cswapRange wSC1 3 19 5 := by unfold pStep4; rfl
+  have hs4_expand : s4 = run (cswapRange wSC1 3 19 5) [] (run (cswapRange wT7 0 8 8) []
+      (run pStep3 [] (run pStep2 [] (run pStep1 [] s)))) := by
+    change run (pStep1 ++ pStep2 ++ pStep3 ++ pStep4) [] s = _
+    rw [hp4]; repeat rw [run_append]
+    simp [measurementCount_append, pStep1_meas, pStep2_meas, pStep3_meas, cswapRange_meas]
+  rw [hs4_expand]
+  rw [cswapRange_self_inv 31 3 19 5 (fun i hi => by omega) (fun i hi => by omega) (fun i hi j hj => by omega)]
+  rw [cswapRange_self_inv 28 0 8 8 (fun i hi => by omega) (fun i hi => by omega) (fun i hi j hj => by omega)]
+  rw [pStep3_uStep3_roundtrip]
+  have hs1_anc : (run pStep1 [] s).basis 28 = false ∧ (run pStep1 [] s).basis 29 = false ∧
+      (run pStep1 [] s).basis 30 = false ∧ (run pStep1 [] s).basis 31 = false := by
+    have hcs1 := cswapRange_run 27 0 24 2 (fun i hi => by omega) (fun i hi => by omega) (fun i hi j hj => by omega) [] s
+    have hp1 : pStep1 = cswapRange 27 0 24 2 := by unfold pStep1; rfl
+    rw [hp1]
+    exact ⟨(hcs1.2.2.2 28 (fun i hi => by omega)).trans (h.2.2.2.2 28 (by decide) (by decide)),
+      (hcs1.2.2.2 29 (fun i hi => by omega)).trans (h.2.2.2.2 29 (by decide) (by decide)),
+      (hcs1.2.2.2 30 (fun i hi => by omega)).trans (h.2.2.2.2 30 (by decide) (by decide)),
+      (hcs1.2.2.2 31 (fun i hi => by omega)).trans (h.2.2.2.2 31 (by decide) (by decide))⟩
+  rw [pStep2_uStep4_roundtrip _ _ _ hs1_anc.1 hs1_anc.2.1 hs1_anc.2.2.1 hs1_anc.2.2.2]
+  have hp1 : pStep1 = cswapRange 27 0 24 2 := by unfold pStep1; rfl
+  rw [hp1]
+  exact cswapRange_self_inv 27 0 24 2 (fun i hi => by omega) (fun i hi => by omega) (fun i hi j hj => by omega) _ _ s
 
 end MasterPack17
 
@@ -29820,50 +30783,571 @@ def block17Enc2Map (g : Nat) : Nat → Nat
   | 3 => 120 + 3 * g + 2
   | w => 150 + w
 
+def block17PackMap (g : Nat) : Nat → Nat := fun w =>
+  if w < 24 then 24 * g + w
+  else if w < 27 then 120 + 3 * g + (w - 24)
+  else if w = 27 then 135 + g
+  else if w < 38 then 140 + (w - 28)
+  else 150 + w
 
+theorem block17Enc2Map_inj (g : Nat) (hg : g < 5) : Function.Injective (block17Enc2Map g) := by
+  intro x y h; unfold block17Enc2Map at h
+  match x, y with
+  | 0, 0 | 1, 1 | 2, 2 | 3, 3 => rfl
+  | 0, 1 | 0, 2 | 0, 3 | 0, _ + 4
+  | 1, 0 | 1, 2 | 1, 3 | 1, _ + 4
+  | 2, 0 | 2, 1 | 2, 3 | 2, _ + 4
+  | 3, 0 | 3, 1 | 3, 2 | 3, _ + 4
+  | _ + 4, 0 | _ + 4, 1 | _ + 4, 2 | _ + 4, 3 => simp only [] at h; omega
+  | a + 4, b + 4 => simp only [] at h; omega
 
+theorem block17PackMap_inj (g : Nat) (hg : g < 5) : Function.Injective (block17PackMap g) := by
+  intro x y h; unfold block17PackMap at h; split_ifs at h <;> omega
 
+def compressGroup (g : Nat) : Program :=
+  renameProgram (block17Enc2Map g) encode2 ++ renameProgram (block17PackMap g) pack17MC5
 
+def decompressGroup (g : Nat) : Program :=
+  renameProgram (block17PackMap g) unpack17MC5 ++ renameProgram (block17Enc2Map g) decode2
 
+def compressBlock17Core : Program :=
+  compressGroup 0 ++ compressGroup 1 ++ compressGroup 2 ++ compressGroup 3 ++ compressGroup 4
 
+def decompressBlock17Core : Program :=
+  decompressGroup 4 ++ decompressGroup 3 ++ decompressGroup 2 ++ decompressGroup 1 ++ decompressGroup 0
 
 section Block17Proofs
 attribute [local irreducible] run toffoliCount measurementCount Challenge.gateSlots wires renameProgram
-  encode2 decode2
+  encode2 decode2 pack17MC5 unpack17MC5
 
+theorem compressGroup_counts (g : Nat) :
+    toffoliCount (compressGroup g) = 38 ∧ measurementCount (compressGroup g) = 18 ∧
+    Challenge.gateSlots (compressGroup g) = 175 := by
+  simp only [compressGroup, toffoliCount_append, measurementCount_append, Challenge.gateSlots_append,
+    (renameProgram_counts _ _).1, (renameProgram_counts _ _).2, rename_gateSlots,
+    encode2_counts.1, encode2_counts.2.1, encode2_counts.2.2,
+    pack17MC5_counts.1, pack17MC5_counts.2.1, pack17MC5_counts.2.2]
+  exact ⟨trivial, trivial, trivial⟩
 
+theorem decompressGroup_counts (g : Nat) :
+    toffoliCount (decompressGroup g) = 39 ∧ measurementCount (decompressGroup g) = 17 ∧
+    Challenge.gateSlots (decompressGroup g) = 174 := by
+  simp only [decompressGroup, toffoliCount_append, measurementCount_append, Challenge.gateSlots_append,
+    (renameProgram_counts _ _).1, (renameProgram_counts _ _).2, rename_gateSlots,
+    decode2_counts.1, decode2_counts.2.1, decode2_counts.2.2,
+    unpack17MC5_counts.1, unpack17MC5_counts.2.1, unpack17MC5_counts.2.2]
+  exact ⟨trivial, trivial, trivial⟩
 
+theorem compressBlock17Core_counts :
+    toffoliCount compressBlock17Core = 190 ∧ measurementCount compressBlock17Core = 90 ∧
+    Challenge.gateSlots compressBlock17Core = 875 := by
+  simp only [compressBlock17Core, toffoliCount_append, measurementCount_append, Challenge.gateSlots_append,
+    (compressGroup_counts _).1, (compressGroup_counts _).2.1, (compressGroup_counts _).2.2]
+  exact ⟨trivial, trivial, trivial⟩
 
+theorem decompressBlock17Core_counts :
+    toffoliCount decompressBlock17Core = 195 ∧ measurementCount decompressBlock17Core = 85 ∧
+    Challenge.gateSlots decompressBlock17Core = 870 := by
+  simp only [decompressBlock17Core, toffoliCount_append, measurementCount_append, Challenge.gateSlots_append,
+    (decompressGroup_counts _).1, (decompressGroup_counts _).2.1, (decompressGroup_counts _).2.2]
+  exact ⟨trivial, trivial, trivial⟩
 
+theorem compressGroup_valid (g : Nat) (hg : g < 5) :
+    ∀ i ∈ compressGroup g, Challenge.instructionValid i := by
+  intro i hi; rcases List.mem_append.mp hi with h1 | h2
+  · exact rename_valid (block17Enc2Map_inj g hg) encode2_valid i h1
+  · exact rename_valid (block17PackMap_inj g hg) pack17MC5_valid i h2
 
+theorem decompressGroup_valid (g : Nat) (hg : g < 5) :
+    ∀ i ∈ decompressGroup g, Challenge.instructionValid i := by
+  intro i hi; rcases List.mem_append.mp hi with h1 | h2
+  · exact rename_valid (block17PackMap_inj g hg) unpack17MC5_valid i h1
+  · exact rename_valid (block17Enc2Map_inj g hg) decode2_valid i h2
 
+theorem compressBlock17Core_valid :
+    ∀ i ∈ compressBlock17Core, Challenge.instructionValid i := by
+  intro i hi; simp only [compressBlock17Core, List.mem_append] at hi
+  rcases hi with (((h0 | h1) | h2) | h3) | h4
+  · exact compressGroup_valid 0 (by decide) i h0
+  · exact compressGroup_valid 1 (by decide) i h1
+  · exact compressGroup_valid 2 (by decide) i h2
+  · exact compressGroup_valid 3 (by decide) i h3
+  · exact compressGroup_valid 4 (by decide) i h4
 
+theorem decompressBlock17Core_valid :
+    ∀ i ∈ decompressBlock17Core, Challenge.instructionValid i := by
+  intro i hi; simp only [decompressBlock17Core, List.mem_append] at hi
+  rcases hi with (((h4 | h3) | h2) | h1) | h0
+  · exact decompressGroup_valid 4 (by decide) i h4
+  · exact decompressGroup_valid 3 (by decide) i h3
+  · exact decompressGroup_valid 2 (by decide) i h2
+  · exact decompressGroup_valid 1 (by decide) i h1
+  · exact decompressGroup_valid 0 (by decide) i h0
 
+theorem compressGroup_wires (g : Nat) (hg : g < 5) :
+    wires (compressGroup g) ⊆
+      (Finset.Ico (24 * g) (24 * g + 24)) ∪ (Finset.Ico (120 + 3 * g) (120 + 3 * g + 3)) ∪
+      {135 + g} ∪ Finset.Ico 140 150 := by
+  intro (w : Nat) hw
+  simp only [compressGroup, wires_append, renameProgram_support, Finset.mem_union,
+    Finset.mem_image, Finset.mem_Ico, Finset.mem_singleton] at hw ⊢
+  rcases hw with ⟨(x : Nat), hx, rfl⟩ | ⟨(x : Nat), hx, rfl⟩
+  · have hlt : x < 4 := Finset.mem_range.mp (encode2_wires hx)
+    interval_cases x <;> simp [block17Enc2Map]
+  · have hlt : x < 38 := Finset.mem_range.mp (pack17MC5_wires hx)
+    unfold block17PackMap; dsimp only [Wire]; split_ifs <;> omega
 
+theorem decompressGroup_wires (g : Nat) (hg : g < 5) :
+    wires (decompressGroup g) ⊆
+      (Finset.Ico (24 * g) (24 * g + 24)) ∪ (Finset.Ico (120 + 3 * g) (120 + 3 * g + 3)) ∪
+      {135 + g} ∪ Finset.Ico 140 150 := by
+  intro (w : Nat) hw
+  simp only [decompressGroup, wires_append, renameProgram_support, Finset.mem_union,
+    Finset.mem_image, Finset.mem_Ico, Finset.mem_singleton] at hw ⊢
+  rcases hw with ⟨(x : Nat), hx, rfl⟩ | ⟨(x : Nat), hx, rfl⟩
+  · have hlt : x < 38 := Finset.mem_range.mp (unpack17MC5_wires hx)
+    unfold block17PackMap; dsimp only [Wire]; split_ifs <;> omega
+  · have hlt : x < 4 := Finset.mem_range.mp (decode2_wires hx)
+    interval_cases x <;> simp [block17Enc2Map]
 
+theorem compressBlock17Core_wires : wires compressBlock17Core ⊆ Finset.range 150 := by
+  intro (w : Nat) hw; simp only [compressBlock17Core, wires_append, Finset.mem_union] at hw
+  have hsub : ∀ g < 5, w ∈ wires (compressGroup g) → w < 150 := fun g hg hm => by
+    have h := compressGroup_wires g hg hm
+    simp only [Finset.mem_union, Finset.mem_Ico, Finset.mem_singleton] at h; dsimp only [Wire] at h; omega
+  rw [Finset.mem_range]
+  rcases hw with (((h0 | h1) | h2) | h3) | h4
+  · exact hsub 0 (by decide) h0
+  · exact hsub 1 (by decide) h1
+  · exact hsub 2 (by decide) h2
+  · exact hsub 3 (by decide) h3
+  · exact hsub 4 (by decide) h4
 
+theorem decompressBlock17Core_wires : wires decompressBlock17Core ⊆ Finset.range 150 := by
+  intro (w : Nat) hw; simp only [decompressBlock17Core, wires_append, Finset.mem_union] at hw
+  have hsub : ∀ g < 5, w ∈ wires (decompressGroup g) → w < 150 := fun g hg hm => by
+    have h := decompressGroup_wires g hg hm
+    simp only [Finset.mem_union, Finset.mem_Ico, Finset.mem_singleton] at h; dsimp only [Wire] at h; omega
+  rw [Finset.mem_range]
+  rcases hw with (((h4 | h3) | h2) | h1) | h0
+  · exact hsub 4 (by decide) h4
+  · exact hsub 3 (by decide) h3
+  · exact hsub 2 (by decide) h2
+  · exact hsub 1 (by decide) h1
+  · exact hsub 0 (by decide) h0
 
+def GroupLegal (g : Nat) (b : BasisState) : Prop :=
+  mc5Legal b (24 * g) ∧ mc5Legal b (24 * g + 8) ∧ mc5Legal b (24 * g + 16) ∧
+  (b (120 + 3 * g) && b (135 + g)) = false ∧
+  (b (120 + 3 * g + 1) && b (120 + 3 * g + 2)) = false ∧
+  (∀ (w : Nat), 140 ≤ w → w < 150 → b w = false)
 
 def groupOutParity (g : Nat) (b : BasisState) : Bool :=
   byteParity b (24 * g) ^^ byteParity b (24 * g + 8) ^^ byteParity b (24 * g + 16) ^^
   b (120 + 3 * g) ^^ b (120 + 3 * g + 1) ^^ b (120 + 3 * g + 2)
 
+def groupInParity (g : Nat) (b : BasisState) : Bool :=
+  byteParity b (24 * g) ^^ byteParity b (24 * g + 8) ^^ byteParity b (24 * g + 16) ^^
+  b (135 + g) ^^ b (120 + 3 * g + 2)
 
+private theorem run_rename_basis {f : Wire → Wire} (hf : Function.Injective f)
+    (p : Program) (m : List Bool) (s : State) (q : Wire) :
+    (run (renameProgram f p) m s).basis (f q) = (run p m (pullState f s)).basis q :=
+  congrFun (congrArg State.basis (run_rename f hf p m s)) q
 
+private theorem run_rename_phase {f : Wire → Wire} (hf : Function.Injective f)
+    (p : Program) (m : List Bool) (s : State) :
+    (run (renameProgram f p) m s).phase = (run p m (pullState f s)).phase := by
+  simpa only [pullState] using congrArg State.phase (run_rename f hf p m s)
 
+private theorem group_pack17_legal (g : Nat) (hg : g < 5) (s : State) (m : List Bool)
+    (h : GroupLegal g s.basis) :
+    let s1 := run (renameProgram (block17Enc2Map g) encode2) m s
+    Pack17Legal (pullState (block17PackMap g) s1).basis ∧
+    (∀ (q : Nat), q < 24 → (pullState (block17PackMap g) s1).basis q = s.basis (24 * g + q)) := by
+  rcases h with ⟨hA, hB, hC, ht0, ht1, hanc⟩
+  have hfe := block17Enc2Map_inj g hg
+  set s1 := run (renameProgram (block17Enc2Map g) encode2) m s
+  have he2 := encode2_spec (pullState (block17Enc2Map g) s) m ⟨ht0, ht1⟩
+  have hs1_out : ∀ (w : Nat), w ≠ 120 + 3 * g → w ≠ 135 + g → w ≠ 120 + 3 * g + 1 → w ≠ 120 + 3 * g + 2 →
+      s1.basis w = s.basis w := fun w h0 h1 h2 h3 =>
+    run_preserves_outside _ m s w (fun hm => by
+      rw [renameProgram_support] at hm
+      rcases Finset.mem_image.mp hm with ⟨(x : Nat), hx, rfl⟩
+      have hlt : x < 4 := Finset.mem_range.mp (encode2_wires hx)
+      interval_cases x <;> simp [block17Enc2Map] at h0 h1 h2 h3)
+  have hpull_eq : ∀ (q : Nat), q < 24 → (pullState (block17PackMap g) s1).basis q = s.basis (24 * g + q) := by
+    intro q hq; simp only [pullState, block17PackMap, hq, ↓reduceIte]
+    exact hs1_out (24 * g + q) (by omega) (by omega) (by omega) (by omega)
+  refine ⟨⟨?_, ?_, ?_, ?_, ?_⟩, hpull_eq⟩
+  · refine ⟨?_, ?_, ?_⟩
+    · simpa only [mc5Forb1, hpull_eq 7 (by decide), hpull_eq 6 (by decide), hpull_eq 5 (by decide),
+        hpull_eq 4 (by decide), hpull_eq 3 (by decide)] using hA.1
+    · simpa only [mc5Forb2, hpull_eq 7 (by decide), hpull_eq 6 (by decide), hpull_eq 3 (by decide),
+        hpull_eq 2 (by decide), hpull_eq 1 (by decide), hpull_eq 0 (by decide), Nat.add_zero] using hA.2.1
+    · simpa only [mc5Forb3, hpull_eq 7 (by decide), hpull_eq 6 (by decide), hpull_eq 5 (by decide),
+        hpull_eq 4 (by decide), hpull_eq 3 (by decide), hpull_eq 2 (by decide),
+        hpull_eq 1 (by decide), hpull_eq 0 (by decide), Nat.add_zero] using hA.2.2
+  · refine ⟨?_, ?_, ?_⟩
+    · simpa only [mc5Forb1, hpull_eq 15 (by decide), hpull_eq 14 (by decide), hpull_eq 13 (by decide),
+        hpull_eq 12 (by decide), hpull_eq 11 (by decide), Nat.add_assoc] using hB.1
+    · simpa only [mc5Forb2, hpull_eq 15 (by decide), hpull_eq 14 (by decide), hpull_eq 11 (by decide),
+        hpull_eq 10 (by decide), hpull_eq 9 (by decide), hpull_eq 8 (by decide), Nat.add_assoc] using hB.2.1
+    · simpa only [mc5Forb3, hpull_eq 15 (by decide), hpull_eq 14 (by decide), hpull_eq 13 (by decide),
+        hpull_eq 12 (by decide), hpull_eq 11 (by decide), hpull_eq 10 (by decide),
+        hpull_eq 9 (by decide), hpull_eq 8 (by decide), Nat.add_assoc] using hB.2.2
+  · refine ⟨?_, ?_, ?_⟩
+    · simpa only [mc5Forb1, hpull_eq 23 (by decide), hpull_eq 22 (by decide), hpull_eq 21 (by decide),
+        hpull_eq 20 (by decide), hpull_eq 19 (by decide), Nat.add_assoc] using hC.1
+    · simpa only [mc5Forb2, hpull_eq 23 (by decide), hpull_eq 22 (by decide), hpull_eq 19 (by decide),
+        hpull_eq 18 (by decide), hpull_eq 17 (by decide), hpull_eq 16 (by decide), Nat.add_assoc] using hC.2.1
+    · simpa only [mc5Forb3, hpull_eq 23 (by decide), hpull_eq 22 (by decide), hpull_eq 21 (by decide),
+        hpull_eq 20 (by decide), hpull_eq 19 (by decide), hpull_eq 18 (by decide),
+        hpull_eq 17 (by decide), hpull_eq 16 (by decide), Nat.add_assoc] using hC.2.2
+  · intro hd3
+    have h0 := run_rename_basis hfe encode2 m s 0; have h1 := run_rename_basis hfe encode2 m s 1
+    have h2 := run_rename_basis hfe encode2 m s 2; have h3 := run_rename_basis hfe encode2 m s 3
+    simp [pullState, block17PackMap, wD3] at hd3 ⊢
+    simp only [block17Enc2Map] at h0 h1 h2 h3
+    rw [h1] at hd3; rw [h0, h2, h3]; exact he2.2.1 hd3
+  · intro w h1 h2
+    simp only [pullState, block17PackMap]
+    have hif : ¬(w < 24) ∧ ¬(w < 27) ∧ w ≠ 27 ∧ w < 38 := by omega
+    simp only [hif.1, hif.2.1, hif.2.2.1, hif.2.2.2, ↓reduceIte]
+    rw [hs1_out (140 + (w - 28)) (by omega) (by omega) (by omega) (by omega)]
+    exact hanc (140 + (w - 28)) (by omega) (by omega)
 
+theorem compressGroup_spec (g : Nat) (hg : g < 5) (s : State) (m : List Bool)
+    (h : GroupLegal g s.basis) :
+    let out := run (compressGroup g) m s
+    out.phase = s.phase ∧
+    out.basis (135 + g) = false ∧
+    (∀ (w : Nat), 140 ≤ w → w < 150 → out.basis w = false) ∧
+    (∀ (w : Nat), ¬(24 * g ≤ w ∧ w < 24 * g + 24) → ¬(120 + 3 * g ≤ w ∧ w < 120 + 3 * g + 3) →
+      w ≠ 135 + g → ¬(140 ≤ w ∧ w < 150) → out.basis w = s.basis w) ∧
+    groupOutParity g out.basis = groupInParity g s.basis := by
+  have hfe := block17Enc2Map_inj g hg
+  have hfp := block17PackMap_inj g hg
+  have hmc0 : measurementCount (renameProgram (block17Enc2Map g) encode2) = 0 := by
+    rw [(renameProgram_counts _ _).2, encode2_counts.2.1]
+  have ⟨hlegP, hpull_eq⟩ := group_pack17_legal g hg s (m.take 0) h
+  set s1 := run (renameProgram (block17Enc2Map g) encode2) (m.take 0) s
+  have he2 := encode2_spec (pullState (block17Enc2Map g) s) (m.take 0) ⟨h.2.2.2.1, h.2.2.2.2.1⟩
+  have hpk := pack17MC5_spec (pullState (block17PackMap g) s1) (m.drop 0) hlegP
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · simp only [compressGroup, run_append, hmc0]
+    rw [run_rename_phase hfp, hpk.1]
+    exact (run_rename_phase hfe encode2 _ s).trans he2.1
+  · simp only [compressGroup, run_append, hmc0]
+    have h27 : block17PackMap g 27 = 135 + g := by simp [block17PackMap]
+    rw [← h27, run_rename_basis hfp]; exact hpk.2.1 27 (by decide) (by decide)
+  · intro w h1 h2; simp only [compressGroup, run_append, hmc0]
+    have hw : block17PackMap g (28 + (w - 140)) = w := by unfold block17PackMap; split_ifs <;> omega
+    rw [← hw, run_rename_basis hfp]; exact hpk.2.1 (28 + (w - 140)) (by omega) (by omega)
+  · intro w h1 h2 h3 h4
+    exact run_preserves_outside (compressGroup g) m s w (fun hm => by
+      have hmem := compressGroup_wires g hg hm
+      simp only [Finset.mem_union, Finset.mem_Ico, Finset.mem_singleton] at hmem; dsimp only [Wire] at hmem; omega)
+  · simp only [compressGroup, run_append, hmc0]
+    set out := run (renameProgram (block17PackMap g) pack17MC5) (m.drop 0) s1
+    set outP := run pack17MC5 (m.drop 0) (pullState (block17PackMap g) s1)
+    have hout_pull : ∀ (q : Nat), q < 27 → out.basis (block17PackMap g q) = outP.basis q :=
+      fun q _ => run_rename_basis hfp pack17MC5 (m.drop 0) s1 q
+    have hpo0 : byteParity out.basis (24 * g) = byteParity outP.basis 0 :=
+      byteParity_congr (fun (i : Nat) hi => by
+        dsimp only [Wire] at hi
+        have hm : block17PackMap g i = 24 * g + i := by unfold block17PackMap; split_ifs <;> omega
+        simpa only [Nat.zero_add, hm] using hout_pull i (by omega))
+    have hpo8 : byteParity out.basis (24 * g + 8) = byteParity outP.basis 8 :=
+      byteParity_congr (fun (i : Nat) hi => by
+        dsimp only [Wire] at hi
+        have hm : block17PackMap g (8 + i) = 24 * g + 8 + i := by unfold block17PackMap; split_ifs <;> omega
+        simpa only [hm] using hout_pull (8 + i) (by omega))
+    have hpo16 : byteParity out.basis (24 * g + 16) = byteParity outP.basis 16 :=
+      byteParity_congr (fun (i : Nat) hi => by
+        dsimp only [Wire] at hi
+        have hm : block17PackMap g (16 + i) = 24 * g + 16 + i := by unfold block17PackMap; split_ifs <;> omega
+        simpa only [hm] using hout_pull (16 + i) (by omega))
+    have hpar_eq : groupOutParity g out.basis = pack17Parity outP.basis := by
+      unfold groupOutParity pack17Parity
+      rw [hpo0, hpo8, hpo16,
+        show out.basis (120 + 3 * g) = outP.basis 24 from by simpa [block17PackMap] using hout_pull 24 (by decide),
+        show out.basis (120 + 3 * g + 1) = outP.basis 25 from by simpa [block17PackMap] using hout_pull 25 (by decide),
+        show out.basis (120 + 3 * g + 2) = outP.basis 26 from by simpa [block17PackMap] using hout_pull 26 (by decide)]
+    rw [hpar_eq, hpk.2.2.2]
+    unfold pack17Parity groupInParity
+    have hpi0 : byteParity (pullState (block17PackMap g) s1).basis 0 = byteParity s.basis (24 * g) :=
+      byteParity_congr (fun (i : Nat) hi => by dsimp only [Wire] at hi; simpa only [Nat.zero_add] using hpull_eq i (by omega))
+    have hpi8 : byteParity (pullState (block17PackMap g) s1).basis 8 = byteParity s.basis (24 * g + 8) :=
+      byteParity_congr (fun (i : Nat) hi => by dsimp only [Wire] at hi; simpa only [Nat.add_assoc] using hpull_eq (8 + i) (by omega))
+    have hpi16 : byteParity (pullState (block17PackMap g) s1).basis 16 = byteParity s.basis (24 * g + 16) :=
+      byteParity_congr (fun (i : Nat) hi => by dsimp only [Wire] at hi; simpa only [Nat.add_assoc] using hpull_eq (16 + i) (by omega))
+    rw [hpi0, hpi8, hpi16,
+      show (pullState (block17PackMap g) s1).basis 24 = (run encode2 (m.take 0) (pullState (block17Enc2Map g) s)).basis 0 from by
+        simpa [pullState, block17PackMap, block17Enc2Map] using run_rename_basis hfe encode2 (m.take 0) s 0,
+      show (pullState (block17PackMap g) s1).basis 25 = (run encode2 (m.take 0) (pullState (block17Enc2Map g) s)).basis 2 from by
+        simpa [pullState, block17PackMap, block17Enc2Map] using run_rename_basis hfe encode2 (m.take 0) s 2,
+      show (pullState (block17PackMap g) s1).basis 26 = (run encode2 (m.take 0) (pullState (block17Enc2Map g) s)).basis 3 from by
+        simpa [pullState, block17PackMap, block17Enc2Map] using run_rename_basis hfe encode2 (m.take 0) s 3]
+    have hep := he2.2.2.1; simp only [pullState, block17Enc2Map] at hep
+    have hrew : ∀ (a b c x0 x2 x3 p0 p1 : Bool), (x0 ^^ x2 ^^ x3) = (p0 ^^ p1) →
+        (a ^^ b ^^ c ^^ x0 ^^ x2 ^^ x3) = (a ^^ b ^^ c ^^ p0 ^^ p1) := by
+      intro a b c x0 x2 x3 p0 p1 hx
+      have h1 : (a ^^ b ^^ c ^^ x0 ^^ x2 ^^ x3) = ((a ^^ b ^^ c) ^^ (x0 ^^ x2 ^^ x3)) := by
+        simp only [Bool.xor_assoc]
+      have h2 : (a ^^ b ^^ c ^^ p0 ^^ p1) = ((a ^^ b ^^ c) ^^ (p0 ^^ p1)) := by
+        simp only [Bool.xor_assoc]
+      rw [h1, h2, hx]
+    exact hrew _ _ _ _ _ _ _ _ hep
 
+theorem compressGroup_roundtrip (g : Nat) (hg : g < 5) (s : State) (m1 m2 : List Bool)
+    (h : GroupLegal g s.basis) :
+    run (decompressGroup g) m2 (run (compressGroup g) m1 s) = s := by
+  have hfe := block17Enc2Map_inj g hg
+  have hfp := block17PackMap_inj g hg
+  have hmc0 : measurementCount (renameProgram (block17Enc2Map g) encode2) = 0 := by
+    rw [(renameProgram_counts _ _).2, encode2_counts.2.1]
+  have ⟨hlegP, _⟩ := group_pack17_legal g hg s (m1.take 0) h
+  set s1 := run (renameProgram (block17Enc2Map g) encode2) (m1.take 0) s
+  simp only [compressGroup, decompressGroup, run_append, hmc0]
+  have hmid : run (renameProgram (block17PackMap g) unpack17MC5)
+      (m2.take (measurementCount (renameProgram (block17PackMap g) unpack17MC5)))
+      (run (renameProgram (block17PackMap g) pack17MC5) (m1.drop 0) s1) = s1 := by
+    apply State.extensionality
+    · rw [run_rename_phase hfp, run_rename _ hfp, pack17MC5_roundtrip _ _ _ hlegP]; rfl
+    · funext q
+      by_cases hq : ∃ x < 38, block17PackMap g x = q
+      · rcases hq with ⟨x, _, rfl⟩
+        rw [run_rename_basis hfp, run_rename _ hfp, pack17MC5_roundtrip _ _ _ hlegP]; rfl
+      · push_neg at hq
+        have hnoU : q ∉ wires (renameProgram (block17PackMap g) unpack17MC5) := fun hm => by
+          rw [renameProgram_support] at hm
+          rcases Finset.mem_image.mp hm with ⟨x, hx, rfl⟩
+          exact hq x (Finset.mem_range.mp (unpack17MC5_wires hx)) rfl
+        have hnoP : q ∉ wires (renameProgram (block17PackMap g) pack17MC5) := fun hm => by
+          rw [renameProgram_support] at hm
+          rcases Finset.mem_image.mp hm with ⟨x, hx, rfl⟩
+          exact hq x (Finset.mem_range.mp (pack17MC5_wires hx)) rfl
+        exact (run_preserves_outside _ _ _ q hnoU).trans (run_preserves_outside _ _ _ q hnoP)
+  rw [hmid]
+  apply State.extensionality
+  · rw [run_rename_phase hfe, run_rename _ hfe, encode2_decode2_roundtrip]; rfl
+  · funext q
+    by_cases hq : ∃ x < 4, block17Enc2Map g x = q
+    · rcases hq with ⟨x, _, rfl⟩
+      rw [run_rename_basis hfe, run_rename _ hfe, encode2_decode2_roundtrip]; rfl
+    · push_neg at hq
+      have hnoD : q ∉ wires (renameProgram (block17Enc2Map g) decode2) := fun hm => by
+        rw [renameProgram_support] at hm
+        rcases Finset.mem_image.mp hm with ⟨x, hx, rfl⟩
+        exact hq x (Finset.mem_range.mp (decode2_wires hx)) rfl
+      have hnoE : q ∉ wires (renameProgram (block17Enc2Map g) encode2) := fun hm => by
+        rw [renameProgram_support] at hm
+        rcases Finset.mem_image.mp hm with ⟨x, hx, rfl⟩
+        exact hq x (Finset.mem_range.mp (encode2_wires hx)) rfl
+      exact (run_preserves_outside _ _ _ q hnoD).trans (run_preserves_outside _ _ _ q hnoE)
 
+def Block17Legal (b : BasisState) : Prop := ∀ g < 5, GroupLegal g b
 
 def block17OutParity (b : BasisState) : Bool :=
   groupOutParity 0 b ^^ groupOutParity 1 b ^^ groupOutParity 2 b ^^
   groupOutParity 3 b ^^ groupOutParity 4 b
 
+def block17InParity (b : BasisState) : Bool :=
+  groupInParity 0 b ^^ groupInParity 1 b ^^ groupInParity 2 b ^^
+  groupInParity 3 b ^^ groupInParity 4 b
 
+private theorem groupLegal_preserve {g g' : Nat} (hne : g ≠ g') (hg : g < 5) (hg' : g' < 5)
+    {s : State} {m : List Bool} (h1 : GroupLegal g s.basis) (h2 : GroupLegal g' s.basis) :
+    GroupLegal g' (run (compressGroup g) m s).basis := by
+  have hs := compressGroup_spec g hg s m h1
+  have hsame : ∀ (w : Nat), (24 * g' ≤ w ∧ w < 24 * g' + 24) ∨ (120 + 3 * g' ≤ w ∧ w < 120 + 3 * g' + 3) ∨
+      w = 135 + g' → (run (compressGroup g) m s).basis w = s.basis w := fun w hw =>
+    hs.2.2.2.1 w (by omega) (by omega) (by omega) (by omega)
+  rcases h2 with ⟨hA, hB, hC, ht0, ht1, _⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, hs.2.2.1⟩
+  · refine ⟨?_, ?_, ?_⟩
+    · rw [mc5Forb1_congr (fun (i : Nat) hi => by dsimp only [Wire] at hi; exact hsame (24 * g' + i) (by omega))]; exact hA.1
+    · rw [mc5Forb2_congr (fun (i : Nat) hi => by dsimp only [Wire] at hi; exact hsame (24 * g' + i) (by omega))]; exact hA.2.1
+    · unfold mc5Forb3
+      simp only [hsame (24 * g' + 7) (by omega), hsame (24 * g' + 6) (by omega),
+        hsame (24 * g' + 5) (by omega), hsame (24 * g' + 4) (by omega),
+        hsame (24 * g' + 3) (by omega), hsame (24 * g' + 2) (by omega),
+        hsame (24 * g' + 1) (by omega), hsame (24 * g') (by omega)]; exact hA.2.2
+  · refine ⟨?_, ?_, ?_⟩
+    · rw [mc5Forb1_congr (fun (i : Nat) hi => by dsimp only [Wire] at hi; exact hsame (24 * g' + 8 + i) (by omega))]; exact hB.1
+    · rw [mc5Forb2_congr (fun (i : Nat) hi => by dsimp only [Wire] at hi; exact hsame (24 * g' + 8 + i) (by omega))]; exact hB.2.1
+    · unfold mc5Forb3
+      simp only [hsame (24 * g' + 8 + 7) (by omega), hsame (24 * g' + 8 + 6) (by omega),
+        hsame (24 * g' + 8 + 5) (by omega), hsame (24 * g' + 8 + 4) (by omega),
+        hsame (24 * g' + 8 + 3) (by omega), hsame (24 * g' + 8 + 2) (by omega),
+        hsame (24 * g' + 8 + 1) (by omega), hsame (24 * g' + 8) (by omega)]; exact hB.2.2
+  · refine ⟨?_, ?_, ?_⟩
+    · rw [mc5Forb1_congr (fun (i : Nat) hi => by dsimp only [Wire] at hi; exact hsame (24 * g' + 16 + i) (by omega))]; exact hC.1
+    · rw [mc5Forb2_congr (fun (i : Nat) hi => by dsimp only [Wire] at hi; exact hsame (24 * g' + 16 + i) (by omega))]; exact hC.2.1
+    · unfold mc5Forb3
+      simp only [hsame (24 * g' + 16 + 7) (by omega), hsame (24 * g' + 16 + 6) (by omega),
+        hsame (24 * g' + 16 + 5) (by omega), hsame (24 * g' + 16 + 4) (by omega),
+        hsame (24 * g' + 16 + 3) (by omega), hsame (24 * g' + 16 + 2) (by omega),
+        hsame (24 * g' + 16 + 1) (by omega), hsame (24 * g' + 16) (by omega)]; exact hC.2.2
+  · rw [hsame (120 + 3 * g') (by omega), hsame (135 + g') (by omega)]; exact ht0
+  · rw [hsame (120 + 3 * g' + 1) (by omega), hsame (120 + 3 * g' + 2) (by omega)]; exact ht1
 
+private theorem groupOutParity_preserve {g g' : Nat} (hne : g ≠ g') (hg : g < 5) (hg' : g' < 5)
+    {s : State} {m : List Bool} (h1 : GroupLegal g s.basis) :
+    groupOutParity g' (run (compressGroup g) m s).basis = groupOutParity g' s.basis := by
+  have hs := compressGroup_spec g hg s m h1
+  have hsame : ∀ (w : Nat), (24 * g' ≤ w ∧ w < 24 * g' + 24) ∨ (120 + 3 * g' ≤ w ∧ w < 120 + 3 * g' + 3) →
+      (run (compressGroup g) m s).basis w = s.basis w := fun w hw =>
+    hs.2.2.2.1 w (by omega) (by omega) (by omega) (by omega)
+  have hp0 : byteParity (run (compressGroup g) m s).basis (24 * g') = byteParity s.basis (24 * g') :=
+    byteParity_congr (fun (i : Nat) hi => by dsimp only [Wire] at hi; exact hsame (24 * g' + i) (by omega))
+  have hp8 : byteParity (run (compressGroup g) m s).basis (24 * g' + 8) = byteParity s.basis (24 * g' + 8) :=
+    byteParity_congr (fun (i : Nat) hi => by dsimp only [Wire] at hi; exact hsame (24 * g' + 8 + i) (by omega))
+  have hp16 : byteParity (run (compressGroup g) m s).basis (24 * g' + 16) = byteParity s.basis (24 * g' + 16) :=
+    byteParity_congr (fun (i : Nat) hi => by dsimp only [Wire] at hi; exact hsame (24 * g' + 16 + i) (by omega))
+  unfold groupOutParity
+  rw [hp0, hp8, hp16,
+    hsame (120 + 3 * g') (by omega), hsame (120 + 3 * g' + 1) (by omega),
+    hsame (120 + 3 * g' + 2) (by omega)]
 
+private theorem groupInParity_preserve {g g' : Nat} (hne : g ≠ g') (hg : g < 5) (hg' : g' < 5)
+    {s : State} {m : List Bool} (h1 : GroupLegal g s.basis) :
+    groupInParity g' (run (compressGroup g) m s).basis = groupInParity g' s.basis := by
+  have hs := compressGroup_spec g hg s m h1
+  have hsame : ∀ (w : Nat), (24 * g' ≤ w ∧ w < 24 * g' + 24) ∨ (120 + 3 * g' ≤ w ∧ w < 120 + 3 * g' + 3) ∨
+      w = 135 + g' → (run (compressGroup g) m s).basis w = s.basis w := fun w hw =>
+    hs.2.2.2.1 w (by omega) (by omega) (by omega) (by omega)
+  have hp0 : byteParity (run (compressGroup g) m s).basis (24 * g') = byteParity s.basis (24 * g') :=
+    byteParity_congr (fun (i : Nat) hi => by dsimp only [Wire] at hi; exact hsame (24 * g' + i) (by omega))
+  have hp8 : byteParity (run (compressGroup g) m s).basis (24 * g' + 8) = byteParity s.basis (24 * g' + 8) :=
+    byteParity_congr (fun (i : Nat) hi => by dsimp only [Wire] at hi; exact hsame (24 * g' + 8 + i) (by omega))
+  have hp16 : byteParity (run (compressGroup g) m s).basis (24 * g' + 16) = byteParity s.basis (24 * g' + 16) :=
+    byteParity_congr (fun (i : Nat) hi => by dsimp only [Wire] at hi; exact hsame (24 * g' + 16 + i) (by omega))
+  unfold groupInParity
+  rw [hp0, hp8, hp16,
+    hsame (135 + g') (by omega), hsame (120 + 3 * g' + 2) (by omega)]
 
+theorem compressBlock17Core_spec (s : State) (m : List Bool) (h : Block17Legal s.basis) :
+    let out := run compressBlock17Core m s
+    out.phase = s.phase ∧
+    (∀ (w : Nat), 135 ≤ w → w < 150 → out.basis w = false) ∧
+    (∀ (w : Nat), 150 ≤ w → out.basis w = s.basis w) ∧
+    block17OutParity out.basis = block17InParity s.basis := by
+  have hgen : ∀ (m0 m1 m2 m3 m4 : List Bool),
+      let s0 := run (compressGroup 0) m0 s
+      let s1 := run (compressGroup 1) m1 s0
+      let s2 := run (compressGroup 2) m2 s1
+      let s3 := run (compressGroup 3) m3 s2
+      let s4 := run (compressGroup 4) m4 s3
+      s4.phase = s.phase ∧
+      (∀ (w : Nat), 135 ≤ w → w < 150 → s4.basis w = false) ∧
+      (∀ (w : Nat), 150 ≤ w → s4.basis w = s.basis w) ∧
+      block17OutParity s4.basis = block17InParity s.basis := by
+    intro m0 m1 m2 m3 m4
+    set s0 := run (compressGroup 0) m0 s
+    set s1 := run (compressGroup 1) m1 s0
+    set s2 := run (compressGroup 2) m2 s1
+    set s3 := run (compressGroup 3) m3 s2
+    set s4 := run (compressGroup 4) m4 s3
+    have hg0 : GroupLegal 0 s.basis := h 0 (by decide)
+    have hg1 : GroupLegal 1 s0.basis := groupLegal_preserve (by decide) (by decide) (by decide) hg0 (h 1 (by decide))
+    have hg2 : GroupLegal 2 s1.basis := groupLegal_preserve (by decide) (by decide) (by decide) hg1
+      (groupLegal_preserve (by decide) (by decide) (by decide) hg0 (h 2 (by decide)))
+    have hg3 : GroupLegal 3 s2.basis := groupLegal_preserve (by decide) (by decide) (by decide) hg2
+      (groupLegal_preserve (by decide) (by decide) (by decide) hg1
+        (groupLegal_preserve (by decide) (by decide) (by decide) hg0 (h 3 (by decide))))
+    have hg4 : GroupLegal 4 s3.basis := groupLegal_preserve (by decide) (by decide) (by decide) hg3
+      (groupLegal_preserve (by decide) (by decide) (by decide) hg2
+        (groupLegal_preserve (by decide) (by decide) (by decide) hg1
+          (groupLegal_preserve (by decide) (by decide) (by decide) hg0 (h 4 (by decide)))))
+    have sp0 := compressGroup_spec 0 (by decide) s m0 hg0
+    have sp1 := compressGroup_spec 1 (by decide) s0 m1 hg1
+    have sp2 := compressGroup_spec 2 (by decide) s1 m2 hg2
+    have sp3 := compressGroup_spec 3 (by decide) s2 m3 hg3
+    have sp4 := compressGroup_spec 4 (by decide) s3 m4 hg4
+    refine ⟨sp4.1.trans (sp3.1.trans (sp2.1.trans (sp1.1.trans sp0.1))), ?_, ?_, ?_⟩
+    · intro w h1 h2
+      by_cases hw : w < 140
+      · interval_cases w
+        · exact (sp4.2.2.2.1 135 (by omega) (by omega) (by omega) (by omega)).trans
+            ((sp3.2.2.2.1 135 (by omega) (by omega) (by omega) (by omega)).trans
+            ((sp2.2.2.2.1 135 (by omega) (by omega) (by omega) (by omega)).trans
+            ((sp1.2.2.2.1 135 (by omega) (by omega) (by omega) (by omega)).trans sp0.2.1)))
+        · exact (sp4.2.2.2.1 136 (by omega) (by omega) (by omega) (by omega)).trans
+            ((sp3.2.2.2.1 136 (by omega) (by omega) (by omega) (by omega)).trans
+            ((sp2.2.2.2.1 136 (by omega) (by omega) (by omega) (by omega)).trans sp1.2.1))
+        · exact (sp4.2.2.2.1 137 (by omega) (by omega) (by omega) (by omega)).trans
+            ((sp3.2.2.2.1 137 (by omega) (by omega) (by omega) (by omega)).trans sp2.2.1)
+        · exact (sp4.2.2.2.1 138 (by omega) (by omega) (by omega) (by omega)).trans sp3.2.1
+        · exact sp4.2.1
+      · exact sp4.2.2.1 w (by omega) h2
+    · intro w hw
+      exact (sp4.2.2.2.1 w (by omega) (by omega) (by omega) (by omega)).trans
+        ((sp3.2.2.2.1 w (by omega) (by omega) (by omega) (by omega)).trans
+        ((sp2.2.2.2.1 w (by omega) (by omega) (by omega) (by omega)).trans
+        ((sp1.2.2.2.1 w (by omega) (by omega) (by omega) (by omega)).trans
+        (sp0.2.2.2.1 w (by omega) (by omega) (by omega) (by omega)))))
+    · unfold block17OutParity block17InParity
+      rw [show groupOutParity 0 s4.basis = groupInParity 0 s.basis by
+          rw [groupOutParity_preserve (by decide) (by decide) (by decide) hg4,
+            groupOutParity_preserve (by decide) (by decide) (by decide) hg3,
+            groupOutParity_preserve (by decide) (by decide) (by decide) hg2,
+            groupOutParity_preserve (by decide) (by decide) (by decide) hg1, sp0.2.2.2.2],
+        show groupOutParity 1 s4.basis = groupInParity 1 s.basis by
+          rw [groupOutParity_preserve (by decide) (by decide) (by decide) hg4,
+            groupOutParity_preserve (by decide) (by decide) (by decide) hg3,
+            groupOutParity_preserve (by decide) (by decide) (by decide) hg2, sp1.2.2.2.2,
+            groupInParity_preserve (by decide) (by decide) (by decide) hg0],
+        show groupOutParity 2 s4.basis = groupInParity 2 s.basis by
+          rw [groupOutParity_preserve (by decide) (by decide) (by decide) hg4,
+            groupOutParity_preserve (by decide) (by decide) (by decide) hg3, sp2.2.2.2.2,
+            groupInParity_preserve (by decide) (by decide) (by decide) hg1,
+            groupInParity_preserve (by decide) (by decide) (by decide) hg0],
+        show groupOutParity 3 s4.basis = groupInParity 3 s.basis by
+          rw [groupOutParity_preserve (by decide) (by decide) (by decide) hg4, sp3.2.2.2.2,
+            groupInParity_preserve (by decide) (by decide) (by decide) hg2,
+            groupInParity_preserve (by decide) (by decide) (by decide) hg1,
+            groupInParity_preserve (by decide) (by decide) (by decide) hg0],
+        show groupOutParity 4 s4.basis = groupInParity 4 s.basis by
+          rw [sp4.2.2.2.2,
+            groupInParity_preserve (by decide) (by decide) (by decide) hg3,
+            groupInParity_preserve (by decide) (by decide) (by decide) hg2,
+            groupInParity_preserve (by decide) (by decide) (by decide) hg1,
+            groupInParity_preserve (by decide) (by decide) (by decide) hg0]]
+  simp only [compressBlock17Core]; repeat rw [run_append]
+  exact hgen _ _ _ _ _
 
+theorem compressBlock17Core_roundtrip (s : State) (m1 m2 : List Bool) (h : Block17Legal s.basis) :
+    run decompressBlock17Core m2 (run compressBlock17Core m1 s) = s := by
+  have hgen : ∀ (m0 m1 m2 m3 m4 n4 n3 n2 n1 n0 : List Bool),
+      run (decompressGroup 0) n0 (run (decompressGroup 1) n1 (run (decompressGroup 2) n2
+        (run (decompressGroup 3) n3 (run (decompressGroup 4) n4
+          (run (compressGroup 4) m4 (run (compressGroup 3) m3 (run (compressGroup 2) m2
+            (run (compressGroup 1) m1 (run (compressGroup 0) m0 s))))))))) = s := by
+    intro m0 m1 m2 m3 m4 n4 n3 n2 n1 n0
+    set s0 := run (compressGroup 0) m0 s
+    set s1 := run (compressGroup 1) m1 s0
+    set s2 := run (compressGroup 2) m2 s1
+    set s3 := run (compressGroup 3) m3 s2
+    have hg0 : GroupLegal 0 s.basis := h 0 (by decide)
+    have hg1 : GroupLegal 1 s0.basis := groupLegal_preserve (by decide) (by decide) (by decide) hg0 (h 1 (by decide))
+    have hg2 : GroupLegal 2 s1.basis := groupLegal_preserve (by decide) (by decide) (by decide) hg1
+      (groupLegal_preserve (by decide) (by decide) (by decide) hg0 (h 2 (by decide)))
+    have hg3 : GroupLegal 3 s2.basis := groupLegal_preserve (by decide) (by decide) (by decide) hg2
+      (groupLegal_preserve (by decide) (by decide) (by decide) hg1
+        (groupLegal_preserve (by decide) (by decide) (by decide) hg0 (h 3 (by decide))))
+    have hg4 : GroupLegal 4 s3.basis := groupLegal_preserve (by decide) (by decide) (by decide) hg3
+      (groupLegal_preserve (by decide) (by decide) (by decide) hg2
+        (groupLegal_preserve (by decide) (by decide) (by decide) hg1
+          (groupLegal_preserve (by decide) (by decide) (by decide) hg0 (h 4 (by decide)))))
+    rw [compressGroup_roundtrip 4 (by decide) s3 m4 n4 hg4,
+      compressGroup_roundtrip 3 (by decide) s2 m3 n3 hg3,
+      compressGroup_roundtrip 2 (by decide) s1 m2 n2 hg2,
+      compressGroup_roundtrip 1 (by decide) s0 m1 n1 hg1]
+    exact compressGroup_roundtrip 0 (by decide) s m0 n0 hg0
+  simp only [compressBlock17Core, decompressBlock17Core]; repeat rw [run_append]
+  exact hgen _ _ _ _ _ _ _ _ _ _
 
 end Block17Proofs
 
@@ -30053,18 +31537,147 @@ theorem parityCodec5New_encodeAt_mc5Legal (f : Fin 10 → Wire) (hf : Function.I
 
 /-! ## Placed 17-Packet Block Compressor on Arbitrary 150-Wire Injective Map -/
 
+private theorem mem_wires_of_mem_instr {p : Program} {g : Instr} {w : Wire}
+    (hg : g ∈ p) (hw : w ∈ g.wires) : w ∈ wires p := by
+  induction p with
+  | nil => cases hg
+  | cons a rest ih =>
+    simp only [wires, Finset.mem_union]
+    rcases List.mem_cons.mp hg with rfl | hrest
+    · exact Or.inl hw
+    · exact Or.inr (ih hrest)
 
-attribute [local irreducible] run wires renameProgram
+attribute [local irreducible] compressBlock17Core decompressBlock17Core run wires renameProgram
 
+/-- Placed 17-packet block compression (`190` CCX, `90` MX, `875` slots). -/
+def compressBlock17On (M : Wire → Wire) : Program :=
+  renameProgram M compressBlock17Core
 
+/-- Placed 17-packet block decompression (`195` CCX, `85` MX, `895` slots). -/
+def decompressBlock17On (M : Wire → Wire) : Program :=
+  renameProgram M decompressBlock17Core
 
+theorem compressBlock17On_counts (M : Wire → Wire) :
+    toffoliCount (compressBlock17On M) = 190 ∧
+    measurementCount (compressBlock17On M) = 90 ∧
+    Challenge.gateSlots (compressBlock17On M) = 875 := by
+  simp only [compressBlock17On, (renameProgram_counts _ _).1, (renameProgram_counts _ _).2,
+    Pack17MC5.rename_gateSlots, compressBlock17Core_counts.1, compressBlock17Core_counts.2.1,
+    compressBlock17Core_counts.2.2, and_self]
 
+theorem decompressBlock17On_counts (M : Wire → Wire) :
+    toffoliCount (decompressBlock17On M) = 195 ∧
+    measurementCount (decompressBlock17On M) = 85 ∧
+    Challenge.gateSlots (decompressBlock17On M) = 870 := by
+  simp only [decompressBlock17On, (renameProgram_counts _ _).1, (renameProgram_counts _ _).2,
+    Pack17MC5.rename_gateSlots, decompressBlock17Core_counts.1, decompressBlock17Core_counts.2.1,
+    decompressBlock17Core_counts.2.2, and_self]
 
+theorem compressBlock17On_wires (M : Wire → Wire) :
+    wires (compressBlock17On M) ⊆ (Finset.range 150).image M := by
+  rw [compressBlock17On, renameProgram_support]
+  exact Finset.image_subset_image compressBlock17Core_wires
 
+theorem decompressBlock17On_wires (M : Wire → Wire) :
+    wires (decompressBlock17On M) ⊆ (Finset.range 150).image M := by
+  rw [decompressBlock17On, renameProgram_support]
+  exact Finset.image_subset_image decompressBlock17Core_wires
 
+theorem compressBlock17On_physical {M : Wire → Wire}
+    (hInj : ∀ a ∈ Finset.range 150, ∀ b ∈ Finset.range 150, M a = M b → a = b) :
+    GatePhysical (compressBlock17On M) := by
+  intro i hi
+  rw [compressBlock17On, renameProgram] at hi
+  rcases List.mem_map.mp hi with ⟨g, hg, rfl⟩
+  have hv := compressBlock17Core_valid g hg
+  have hw := fun w (hm : w ∈ g.wires) => compressBlock17Core_wires (mem_wires_of_mem_instr hg hm)
+  cases g with
+  | X _ => trivial
+  | CX c t =>
+    have hc := hw c (by simp [Instr.wires]); have ht := hw t (by simp [Instr.wires])
+    exact fun h => hv (hInj c hc t ht h)
+  | CCX a b t =>
+    have ha := hw a (by simp [Instr.wires]); have hb := hw b (by simp [Instr.wires])
+    have ht := hw t (by simp [Instr.wires])
+    exact ⟨fun h => hv.2.1 (hInj a ha t ht h), fun h => hv.2.2 (hInj b hb t ht h)⟩
+  | measureX _ _ _ => trivial
 
+theorem decompressBlock17On_physical {M : Wire → Wire}
+    (hInj : ∀ a ∈ Finset.range 150, ∀ b ∈ Finset.range 150, M a = M b → a = b) :
+    GatePhysical (decompressBlock17On M) := by
+  intro i hi
+  rw [decompressBlock17On, renameProgram] at hi
+  rcases List.mem_map.mp hi with ⟨g, hg, rfl⟩
+  have hv := decompressBlock17Core_valid g hg
+  have hw := fun w (hm : w ∈ g.wires) => decompressBlock17Core_wires (mem_wires_of_mem_instr hg hm)
+  cases g with
+  | X _ => trivial
+  | CX c t =>
+    have hc := hw c (by simp [Instr.wires]); have ht := hw t (by simp [Instr.wires])
+    exact fun h => hv (hInj c hc t ht h)
+  | CCX a b t =>
+    have ha := hw a (by simp [Instr.wires]); have hb := hw b (by simp [Instr.wires])
+    have ht := hw t (by simp [Instr.wires])
+    exact ⟨fun h => hv.2.1 (hInj a ha t ht h), fun h => hv.2.2 (hInj b hb t ht h)⟩
+  | measureX _ _ _ => trivial
 
+theorem compressBlock17On_spec {M : Wire → Wire}
+    (hInj : ∀ a ∈ Finset.range 150, ∀ b ∈ Finset.range 150, M a = M b → a = b)
+    (s : State) (m : List Bool) (h : Block17Legal (pullState M s).basis) :
+    let out := run (compressBlock17On M) m s
+    out.phase = s.phase ∧
+    (∀ (w : Nat), 135 ≤ w → w < 150 → out.basis (M w) = false) ∧
+    (∀ q, q ∉ (Finset.range 150).image M → out.basis q = s.basis q) ∧
+    block17OutParity (pullState M out).basis = block17InParity (pullState M s).basis := by
+  have hcore := compressBlock17Core_spec (pullState M s) m h
+  have hren := run_rename_pool M (Finset.range 150) hInj compressBlock17Core
+    compressBlock17Core_wires m (pullState M s) s rfl (fun _ _ => rfl)
+  refine ⟨hren.1.trans hcore.1, ?_, ?_, ?_⟩
+  · intro w h1 h2
+    exact (hren.2 w (Finset.mem_range.mpr h2)).trans (hcore.2.1 w h1 h2)
+  · intro q hq
+    exact run_preserves_outside (compressBlock17On M) m s q (fun hm => hq (compressBlock17On_wires M hm))
+  · have heq : ∀ (w : Nat), w < 135 → (pullState M (run (compressBlock17On M) m s)).basis w =
+        (run compressBlock17Core m (pullState M s)).basis w := fun w hw =>
+      hren.2 w (Finset.mem_range.mpr (by omega))
+    have hgp : ∀ g < 5, groupOutParity g (pullState M (run (compressBlock17On M) m s)).basis =
+        groupOutParity g (run compressBlock17Core m (pullState M s)).basis := fun g hg => by
+      have hp0 : byteParity (pullState M (run (compressBlock17On M) m s)).basis (24 * g) =
+          byteParity (run compressBlock17Core m (pullState M s)).basis (24 * g) :=
+        byteParity_congr (fun (i : Nat) hi => by dsimp only [Wire] at hi; exact heq (24 * g + i) (by omega))
+      have hp8 : byteParity (pullState M (run (compressBlock17On M) m s)).basis (24 * g + 8) =
+          byteParity (run compressBlock17Core m (pullState M s)).basis (24 * g + 8) :=
+        byteParity_congr (fun (i : Nat) hi => by dsimp only [Wire] at hi; exact heq (24 * g + 8 + i) (by omega))
+      have hp16 : byteParity (pullState M (run (compressBlock17On M) m s)).basis (24 * g + 16) =
+          byteParity (run compressBlock17Core m (pullState M s)).basis (24 * g + 16) :=
+        byteParity_congr (fun (i : Nat) hi => by dsimp only [Wire] at hi; exact heq (24 * g + 16 + i) (by omega))
+      unfold groupOutParity
+      rw [hp0, hp8, hp16,
+        heq (120 + 3 * g) (by omega), heq (120 + 3 * g + 1) (by omega), heq (120 + 3 * g + 2) (by omega)]
+    unfold block17OutParity
+    rw [hgp 0 (by decide), hgp 1 (by decide), hgp 2 (by decide), hgp 3 (by decide), hgp 4 (by decide)]
+    exact hcore.2.2.2
 
+theorem compressBlock17On_roundtrip {M : Wire → Wire}
+    (hInj : ∀ a ∈ Finset.range 150, ∀ b ∈ Finset.range 150, M a = M b → a = b)
+    (s : State) (m1 m2 : List Bool) (h : Block17Legal (pullState M s).basis) :
+    run (decompressBlock17On M) m2 (run (compressBlock17On M) m1 s) = s := by
+  have h1 := run_rename_pool M (Finset.range 150) hInj compressBlock17Core
+    compressBlock17Core_wires m1 (pullState M s) s rfl (fun _ _ => rfl)
+  set s1 := run (compressBlock17On M) m1 s
+  set r1 := run compressBlock17Core m1 (pullState M s)
+  have h2 := run_rename_pool M (Finset.range 150) hInj decompressBlock17Core
+    decompressBlock17Core_wires m2 r1 s1 h1.1.symm (fun q hq => (h1.2 q hq).symm)
+  have hrt : run decompressBlock17Core m2 r1 = pullState M s :=
+    compressBlock17Core_roundtrip (pullState M s) m1 m2 h
+  apply State.extensionality
+  · exact h2.1.trans (show (run decompressBlock17Core m2 r1).phase = (pullState M s).phase from congrArg State.phase hrt)
+  · funext q
+    by_cases hq : q ∈ (Finset.range 150).image M
+    · rcases Finset.mem_image.mp hq with ⟨a, ha, rfl⟩
+      exact (h2.2 a ha).trans (congrFun (congrArg State.basis hrt) a)
+    · exact (run_preserves_outside (decompressBlock17On M) m2 s1 q (fun hm => hq (decompressBlock17On_wires M hm))).trans
+        (run_preserves_outside (compressBlock17On M) m1 s q (fun hm => hq (compressBlock17On_wires M hm)))
 
 end ECDSAAdd.Entrant.Pack17MC5Bridge
 end
@@ -30528,6 +32141,8 @@ private theorem pStep23Opt_meas (px : Bool) : measurementCount (pStep23Opt px) =
   unfold pStep23Opt pStep2 pStep3Opt; cases px <;> decide
 
 private theorem pStep2_meas_opt : measurementCount pStep2 = 0 := by unfold pStep2; rfl
+private theorem pStep3Opt_meas (px : Bool) : measurementCount (pStep3Opt px) = 0 := by
+  unfold pStep3Opt; cases px <;> decide
 private theorem pStep4_meas_opt : measurementCount pStep4 = 0 := by unfold pStep4; decide
 private theorem pStep5A_pre_hd_meas :
     measurementCount [ .CX wT7 wD3, .CX wSB2 wD3, .CX wSC1 wD3, .CX wSB2 wQ11 ] = 0 := rfl
@@ -30611,7 +32226,7 @@ private theorem pStep23Opt_spec (px : Bool) (s : State) (m : List Bool)
       have hmem : q < 8 ∨ (24 ≤ q ∧ q < 35) := of_decide_eq_true hq
       rw [hxBits]
       rcases hmem with hq8 | ⟨h1, h2⟩
-      · have hne : ¬(27 = q) := by (clear * - hq8; omega)
+      · have hne : ¬(27 = q) := by omega
         simp [hkBits q hq8, hne]
       · rw [hk_hi q (by omega)]
         interval_cases q
@@ -30633,7 +32248,7 @@ private theorem pStep23Opt_spec (px : Bool) (s : State) (m : List Bool)
     generalize hy : simProg (pStep23Opt px) x = y at hchk hrun
     have hxa : ∀ (i : Nat), i < 8 → (k ||| 2 ^ 27).testBit i = s.basis i := fun i hi => by
       change x.testBit i = s.basis i
-      rw [hxBits]; have hne : ¬(27 = i) := by (clear * - hi; omega)
+      rw [hxBits]; have hne : ¬(27 = i) := by omega
       rw [hkBits i hi, decide_eq_false hne, Bool.or_false]
     have hA_congr : ∀ (i : Nat), i < 8 → (run (pStep23Opt px) m s).basis (0 + i) = y.testBit (0 + i) := fun i hi => by
       have hp : pred23Opt i = true := by unfold pred23Opt; exact decide_eq_true (Or.inl hi)
@@ -30652,9 +32267,9 @@ private theorem pStep23Opt_spec (px : Bool) (s : State) (m : List Bool)
         · subst hw33; rw [hrun.2.1 33 (by decide)]; exact hchk.1.1.1.1.2
         · by_cases hw34 : w = 34
           · subst hw34; rw [hrun.2.1 34 (by decide)]; exact hchk.1.1.1.2
-          · exact (hrun.2.2 w (by unfold pred23Opt; exact decide_eq_false (by (clear * - h1 h2 hw32 hw33 hw34; omega)))).trans (hanc w (by (clear * - h1 h2; omega)) h2)
-    · intro w h1 h2; exact hrun.2.2 w (by unfold pred23Opt; exact decide_eq_false (by (clear * - h1 h2; omega)))
-    · intro w h1; exact hrun.2.2 w (by unfold pred23Opt; exact decide_eq_false (by (clear * - h1; omega)))
+          · exact (hrun.2.2 w (by unfold pred23Opt; exact decide_eq_false (by omega))).trans (hanc w (by omega) h2)
+    · intro w h1 h2; exact hrun.2.2 w (by unfold pred23Opt; exact decide_eq_false (by omega))
+    · intro w h1; exact hrun.2.2 w (by unfold pred23Opt; exact decide_eq_false (by omega))
     · rw [mc5Forb1_congr hA_congr, hchk.1.1.2, hxa 6 (by decide), hxa 7 (by decide)]; simp [wD3, hd]
     · rw [mc5Forb2_congr hA_congr, hchk.1.2, hxa 2 (by decide), hxa 6 (by decide), hxa 7 (by decide)]; simp [wD3, hd]
     · rw [byteParity_congr hA_congr, hrun.2.1 24 (by decide), hrun.2.1 25 (by decide), hrun.2.1 26 (by decide),
@@ -30740,7 +32355,17 @@ private theorem bool_xor16_swap5_opt (x0 x1 x2 x3 x4 x5 x6 x7 y0 y1 y2 y3 y4 y5 
   generalize (y0 ^^ y1 ^^ y2) = v1; generalize (y3 ^^ y4 ^^ y5 ^^ y6 ^^ y7) = v2
   cases u1 <;> cases u2 <;> cases v1 <;> cases v2 <;> rfl
 
+private theorem xor_swap2_opt (a b c d : Bool) :
+    ((a ^^ b) ^^ (c ^^ d)) = ((a ^^ c) ^^ (b ^^ d)) := by
+  cases a <;> cases b <;> cases c <;> cases d <;> rfl
 
+private theorem xor5_pairs_opt (c0 c1 c2 c3 c4 x0 x1 x2 x3 x4 : Bool) :
+    ((c0 ^^ x0) ^^ (c1 ^^ x1) ^^ (c2 ^^ x2) ^^ (c3 ^^ x3) ^^ (c4 ^^ x4)) =
+    ((c0 ^^ c1 ^^ c2 ^^ c3 ^^ c4) ^^ (x0 ^^ x1 ^^ x2 ^^ x3 ^^ x4)) := by
+  rw [xor_swap2_opt c0 x0 c1 x1]
+  rw [xor_swap2_opt (c0 ^^ c1) (x0 ^^ x1) c2 x2]
+  rw [xor_swap2_opt (c0 ^^ c1 ^^ c2) (x0 ^^ x1 ^^ x2) c3 x3]
+  rw [xor_swap2_opt (c0 ^^ c1 ^^ c2 ^^ c3) (x0 ^^ x1 ^^ x2 ^^ x3) c4 x4]
 
 private theorem pack17MC5Opt_core (px : Bool) (s : State) (m : List Bool) (h : Pack17Legal s.basis) :
     let s23 := run (pStep23Opt px) [] s
@@ -30808,7 +32433,7 @@ private theorem pack17MC5Opt_core (px : Bool) (s : State) (m : List Bool) (h : P
       fun w h1 h2 => (hcsC.2.2.2 w (fun i hi => by omega)).trans
         ((hcsB.2.2.2 w (fun i hi => by omega)).trans (hs5a_ne w (by omega) (by omega))),
       fun w h1 => (hcsC.2.2.2 w (fun i hi => by omega)).trans
-        ((hcsB.2.2.2 w (fun i hi => by omega)).trans ((hs5a_ne w (by omega) (by (clear * - h1; omega))).trans (h23.2.2.2.2.2.2.2.2.1 w h1)))⟩
+        ((hcsB.2.2.2 w (fun i hi => by omega)).trans ((hs5a_ne w (by omega) (by omega)).trans (h23.2.2.2.2.2.2.2.2.1 w h1)))⟩
   have hB23 : ∀ (i : Nat), i < 8 → s5a.basis (8 + i) = s.basis (8 + i) := fun i hi =>
     (hs5a_ne (8 + i) (by omega) (by omega)).trans (h23.2.2.2.2.2.2.2.1 (8 + i) (by omega) (by omega))
   have hC23 : ∀ (i : Nat), i < 8 → s5a.basis (16 + i) = s.basis (16 + i) := fun i hi =>
@@ -31036,13 +32661,13 @@ theorem pack17MC5Opt_roundtrip (px : Bool) (s : State) (m1 m2 : List Bool) (h : 
   rw [hunp_split]; repeat rw [run_append]
   have hout_clean := ht.2.2.2.1
   have hout_s4 := ht.2.2.1
-  rw [uStep1B_spec out _ (fun w h1 h2 => by dsimp only [Wire] at h1 h2; exact hout_clean w (by (clear * - h1 h2; omega)) h2)
+  rw [uStep1B_spec out _ (fun w h1 h2 => by dsimp only [Wire] at h1 h2; exact hout_clean w (by omega) h2)
     (hout_clean 28 (by decide) (by decide)) (hout_clean 30 (by decide) (by decide))]
   set u1 : State := ⟨out.phase, writeBit (writeBit out.basis 28 (mc5Forb1 out.basis 8 ^^ mc5Forb2 out.basis 8)) 30 (mc5Forb2 out.basis 8)⟩
   have hu1_clean : ∀ (w : Nat), 32 ≤ w → w < 38 → u1.basis w = false := fun w h1 h2 => by
     have h30 : w ≠ 30 := by omega
     have h28 : w ≠ 28 := by omega
-    simp [u1, h30, h28, hout_clean w (by (clear * - h1 h2; omega)) h2]
+    simp [u1, h30, h28, hout_clean w (by omega) h2]
   rw [uStep1C_spec u1 _ (by simp [u1, wSC1, hout_clean 31 (by decide) (by decide)])
     (hu1_clean 34 (by decide) (by decide)) (hu1_clean 35 (by decide) (by decide))
     (hu1_clean 36 (by decide) (by decide))]
@@ -31145,6 +32770,16 @@ def optPackMap (g : Nat) (e0 e1 e2 d3 : Nat) (w : Nat) : Nat :=
 def optTailSwaps : Program :=
   swapCX 127 136 ++ swapCX 133 138 ++ swapCX 121 139
 
+def compressBlock17OptCore : Program :=
+  renameProgram dAMap donorSplit ++
+  renameProgram dBMap donorSplit ++
+  renameProgram (optPackMap 0 128 123 136 127) (pack17MC5Opt true) ++
+  renameProgram (optPackMap 1 120 124 122 135) (pack17MC5Opt false) ++
+  renameProgram (optPackMap 2 134 129 138 133) (pack17MC5Opt true) ++
+  renameProgram (optPackMap 3 126 130 139 137) (pack17MC5Opt false) ++
+  renameProgram optEnc2Map encode2 ++
+  renameProgram (optPackMap 4 125 131 132 121) (pack17MC5Opt false) ++
+  optTailSwaps
 
 def decompressBlock17OptCore : Program :=
   optTailSwaps ++
@@ -31161,25 +32796,25 @@ private theorem dAMap_inj : Function.Injective dAMap := by
   intro x y h
   by_cases hx : x < 10 <;> by_cases hy : y < 10
   · interval_cases x <;> interval_cases y <;> simp [dAMap] at h ⊢
-  · exfalso; interval_cases x <;> (match y, hy, h with | b + 10, _, h => simp [dAMap] at h; (rename_i om_r0; clear * - om_r0 h; omega))
-  · exfalso; interval_cases y <;> (match x, hx, h with | a + 10, _, h => simp [dAMap] at h; (rename_i om_r0; clear * - om_r0 h; omega))
-  · match x, hx, y, hy, h with | a + 10, _, b + 10, _, h => simp [dAMap] at h; (clear * - h; omega)
+  · exfalso; interval_cases x <;> (match y, hy, h with | b + 10, _, h => simp [dAMap] at h; omega)
+  · exfalso; interval_cases y <;> (match x, hx, h with | a + 10, _, h => simp [dAMap] at h; omega)
+  · match x, hx, y, hy, h with | a + 10, _, b + 10, _, h => simp [dAMap] at h; omega
 
 private theorem dBMap_inj : Function.Injective dBMap := by
   intro x y h
   by_cases hx : x < 10 <;> by_cases hy : y < 10
   · interval_cases x <;> interval_cases y <;> simp [dBMap] at h ⊢
-  · exfalso; interval_cases x <;> (match y, hy, h with | b + 10, _, h => simp [dBMap] at h; (rename_i om_r0; clear * - om_r0 h; omega))
-  · exfalso; interval_cases y <;> (match x, hx, h with | a + 10, _, h => simp [dBMap] at h; (rename_i om_r0; clear * - om_r0 h; omega))
-  · match x, hx, y, hy, h with | a + 10, _, b + 10, _, h => simp [dBMap] at h; (clear * - h; omega)
+  · exfalso; interval_cases x <;> (match y, hy, h with | b + 10, _, h => simp [dBMap] at h; omega)
+  · exfalso; interval_cases y <;> (match x, hx, h with | a + 10, _, h => simp [dBMap] at h; omega)
+  · match x, hx, y, hy, h with | a + 10, _, b + 10, _, h => simp [dBMap] at h; omega
 
 private theorem optEnc2Map_inj : Function.Injective optEnc2Map := by
   intro x y h
   by_cases hx : x < 4 <;> by_cases hy : y < 4
   · interval_cases x <;> interval_cases y <;> simp [optEnc2Map] at h ⊢
-  · exfalso; interval_cases x <;> (match y, hy, h with | b + 4, _, h => simp [optEnc2Map] at h; (rename_i om_r0; clear * - om_r0 h; omega))
-  · exfalso; interval_cases y <;> (match x, hx, h with | a + 4, _, h => simp [optEnc2Map] at h; (rename_i om_r0; clear * - om_r0 h; omega))
-  · match x, hx, y, hy, h with | a + 4, _, b + 4, _, h => simp [optEnc2Map] at h; (clear * - h; omega)
+  · exfalso; interval_cases x <;> (match y, hy, h with | b + 4, _, h => simp [optEnc2Map] at h; omega)
+  · exfalso; interval_cases y <;> (match x, hx, h with | a + 4, _, h => simp [optEnc2Map] at h; omega)
+  · match x, hx, y, hy, h with | a + 4, _, b + 4, _, h => simp [optEnc2Map] at h; omega
 
 private theorem optPackMap_inj (g e0 e1 e2 d3 : Nat) (hg : g < 5)
     (he0 : 120 ≤ e0 ∧ e0 < 140) (he1 : 120 ≤ e1 ∧ e1 < 140)
@@ -31188,14 +32823,65 @@ private theorem optPackMap_inj (g e0 e1 e2 d3 : Nat) (hg : g < 5)
     Function.Injective (optPackMap g e0 e1 e2 d3) := by
   intro x y h; unfold optPackMap at h; split_ifs at h <;> omega
 
+private theorem swapCX_counts (a b : Wire) :
+    toffoliCount (swapCX a b) = 0 ∧ measurementCount (swapCX a b) = 0 ∧
+    Challenge.gateSlots (swapCX a b) = 3 := by
+  unfold swapCX; exact ⟨rfl, rfl, rfl⟩
 
+private theorem swapCX_run {a b : Wire} (hab : a ≠ b) (m : List Bool) (s : State) :
+    run (swapCX a b) m s = ⟨s.phase, writeBit (writeBit s.basis a (s.basis b)) b (s.basis a)⟩ := by
+  unfold swapCX
+  apply State.extensionality; rfl; funext q
+  simp only [run]
+  by_cases hqb : q = b
+  · subst hqb
+    simp only [writeBit_self, writeBit_ne _ hab, writeBit_ne _ (Ne.symm hab)]
+    generalize s.basis a = va; generalize s.basis q = vb
+    cases va <;> cases vb <;> rfl
+  · by_cases hqa : q = a
+    · subst hqa
+      simp only [writeBit_self, writeBit_ne _ hab, writeBit_ne _ (Ne.symm hab)]
+      generalize s.basis q = va; generalize s.basis b = vb
+      cases va <;> cases vb <;> rfl
+    · simp [writeBit_ne _ hqa, writeBit_ne _ hqb]
 
 section Block17OptProofs
 attribute [local irreducible] run toffoliCount measurementCount Challenge.gateSlots wires renameProgram
   donorSplit donorMerge encode2 decode2 pack17MC5Opt unpack17MC5Opt swapCX optTailSwaps
 
+private theorem optTailSwaps_counts :
+    toffoliCount optTailSwaps = 0 ∧ measurementCount optTailSwaps = 0 ∧
+    Challenge.gateSlots optTailSwaps = 9 := by
+  unfold optTailSwaps
+  simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append,
+    (swapCX_counts _ _).1, (swapCX_counts _ _).2.1, (swapCX_counts _ _).2.2]
+  decide
 
+theorem compressBlock17OptCore_counts :
+    toffoliCount compressBlock17OptCore = 193 ∧
+    measurementCount compressBlock17OptCore = 92 ∧
+    Challenge.gateSlots compressBlock17OptCore = 903 := by
+  unfold compressBlock17OptCore
+  simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append,
+    (renameProgram_counts _ _).1, (renameProgram_counts _ _).2, rename_gateSlots,
+    donorSplit_counts.1, donorSplit_counts.2.1, donorSplit_counts.2.2,
+    (pack17MC5Opt_counts _).1, (pack17MC5Opt_counts _).2.1, (pack17MC5Opt_counts _).2.2,
+    encode2_counts.1, encode2_counts.2.1, encode2_counts.2.2,
+    optTailSwaps_counts.1, optTailSwaps_counts.2.1, optTailSwaps_counts.2.2]
+  decide
 
+theorem decompressBlock17OptCore_counts :
+    toffoliCount decompressBlock17OptCore = 194 ∧
+    measurementCount decompressBlock17OptCore = 91 ∧
+    Challenge.gateSlots decompressBlock17OptCore = 902 := by
+  unfold decompressBlock17OptCore
+  simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append,
+    (renameProgram_counts _ _).1, (renameProgram_counts _ _).2, rename_gateSlots,
+    donorMerge_counts.1, donorMerge_counts.2.1, donorMerge_counts.2.2,
+    (unpack17MC5Opt_counts _).1, (unpack17MC5Opt_counts _).2.1, (unpack17MC5Opt_counts _).2.2,
+    decode2_counts.1, decode2_counts.2.1, decode2_counts.2.2,
+    optTailSwaps_counts.1, optTailSwaps_counts.2.1, optTailSwaps_counts.2.2]
+  decide
 
 private theorem swapCX_valid {a b : Wire} (h : a ≠ b) : ∀ i ∈ swapCX a b, Challenge.instructionValid i := by
   intro i hi; unfold swapCX at hi
@@ -31212,6 +32898,19 @@ private theorem optTailSwaps_valid : ∀ i ∈ optTailSwaps, Challenge.instructi
   · exact swapCX_valid (by decide) i h2
   · exact swapCX_valid (by decide) i h3
 
+theorem compressBlock17OptCore_valid :
+    ∀ i ∈ compressBlock17OptCore, Challenge.instructionValid i := by
+  intro i hi; unfold compressBlock17OptCore at hi; simp only [List.mem_append] at hi
+  rcases hi with (((((((h0 | h1) | h2) | h3) | h4) | h5) | h6) | h7) | h8
+  · exact rename_valid dAMap_inj donorSplit_valid i h0
+  · exact rename_valid dBMap_inj donorSplit_valid i h1
+  · exact rename_valid (optPackMap_inj 0 128 123 136 127 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)) (pack17MC5Opt_valid true) i h2
+  · exact rename_valid (optPackMap_inj 1 120 124 122 135 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)) (pack17MC5Opt_valid false) i h3
+  · exact rename_valid (optPackMap_inj 2 134 129 138 133 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)) (pack17MC5Opt_valid true) i h4
+  · exact rename_valid (optPackMap_inj 3 126 130 139 137 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)) (pack17MC5Opt_valid false) i h5
+  · exact rename_valid optEnc2Map_inj encode2_valid i h6
+  · exact rename_valid (optPackMap_inj 4 125 131 132 121 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)) (pack17MC5Opt_valid false) i h7
+  · exact optTailSwaps_valid i h8
 
 theorem decompressBlock17OptCore_valid :
     ∀ i ∈ decompressBlock17OptCore, Challenge.instructionValid i := by
@@ -31250,6 +32949,21 @@ private theorem optPackMap_wires_sub (g e0 e1 e2 d3 : Nat) (hg : g < 5)
   dsimp only [Wire] at hlt
   rw [Finset.mem_range]; unfold optPackMap; split_ifs <;> omega
 
+theorem compressBlock17OptCore_wires : wires compressBlock17OptCore ⊆ Finset.range 150 := by
+  intro w hw; unfold compressBlock17OptCore at hw; simp only [wires_append, Finset.mem_union] at hw
+  rcases hw with (((((((h0 | h1) | h2) | h3) | h4) | h5) | h6) | h7) | h8
+  · rw [renameProgram_support] at h0; rcases Finset.mem_image.mp h0 with ⟨x, hx, rfl⟩
+    have hx' : x < 10 := Finset.mem_range.mp (donorSplit_wires hx); interval_cases x <;> decide
+  · rw [renameProgram_support] at h1; rcases Finset.mem_image.mp h1 with ⟨x, hx, rfl⟩
+    have hx' : x < 10 := Finset.mem_range.mp (donorSplit_wires hx); interval_cases x <;> decide
+  · exact optPackMap_wires_sub 0 128 123 136 127 (by decide) (by decide) (by decide) (by decide) (by decide) _ (pack17MC5Opt_wires true) h2
+  · exact optPackMap_wires_sub 1 120 124 122 135 (by decide) (by decide) (by decide) (by decide) (by decide) _ (pack17MC5Opt_wires false) h3
+  · exact optPackMap_wires_sub 2 134 129 138 133 (by decide) (by decide) (by decide) (by decide) (by decide) _ (pack17MC5Opt_wires true) h4
+  · exact optPackMap_wires_sub 3 126 130 139 137 (by decide) (by decide) (by decide) (by decide) (by decide) _ (pack17MC5Opt_wires false) h5
+  · rw [renameProgram_support] at h6; rcases Finset.mem_image.mp h6 with ⟨x, hx, rfl⟩
+    have hx' : x < 4 := Finset.mem_range.mp (encode2_wires hx); interval_cases x <;> decide
+  · exact optPackMap_wires_sub 4 125 131 132 121 (by decide) (by decide) (by decide) (by decide) (by decide) _ (pack17MC5Opt_wires false) h7
+  · exact optTailSwaps_wires h8
 
 theorem decompressBlock17OptCore_wires : wires decompressBlock17OptCore ⊆ Finset.range 150 := by
   intro w hw; unfold decompressBlock17OptCore at hw; simp only [wires_append, Finset.mem_union] at hw
@@ -31267,8 +32981,46 @@ theorem decompressBlock17OptCore_wires : wires decompressBlock17OptCore ⊆ Fins
   · rw [renameProgram_support] at h8; rcases Finset.mem_image.mp h8 with ⟨x, hx, rfl⟩
     have hx' : x < 10 := Finset.mem_range.mp (donorMerge_wires hx); interval_cases x <;> decide
 
+private theorem swapCX_self_inv {a b : Wire} (hab : a ≠ b) (m1 m2 : List Bool) (s : State) :
+    run (swapCX a b) m2 (run (swapCX a b) m1 s) = s := by
+  rw [swapCX_run hab, swapCX_run hab]
+  apply State.extensionality; rfl; funext q
+  by_cases hqb : q = b
+  · subst hqb; simp [writeBit_self, writeBit_ne _ hab, writeBit_ne _ (Ne.symm hab)]
+  · by_cases hqa : q = a
+    · subst hqa; simp [writeBit_self, writeBit_ne _ hab, writeBit_ne _ (Ne.symm hab)]
+    · simp [writeBit_ne _ hqa, writeBit_ne _ hqb]
 
+private theorem optTailSwaps_run (m : List Bool) (s : State) :
+    let out := run optTailSwaps m s
+    out.phase = s.phase ∧
+    out.basis 127 = s.basis 136 ∧ out.basis 136 = s.basis 127 ∧
+    out.basis 133 = s.basis 138 ∧ out.basis 138 = s.basis 133 ∧
+    out.basis 121 = s.basis 139 ∧ out.basis 139 = s.basis 121 ∧
+    (∀ (q : Nat), q ≠ 127 → q ≠ 136 → q ≠ 133 → q ≠ 138 → q ≠ 121 → q ≠ 139 → out.basis q = s.basis q) := by
+  unfold optTailSwaps
+  rw [run_append, run_append, swapCX_run (by decide), swapCX_run (by decide), swapCX_run (by decide)]
+  refine ⟨rfl, by simp, by simp, by simp, by simp, by simp, by simp, fun q h1 h2 h3 h4 h5 h6 => by simp [h1, h2, h3, h4, h5, h6]⟩
 
+private theorem optTailSwaps_self_inv (m1 m2 : List Bool) (s : State) :
+    run optTailSwaps m2 (run optTailSwaps m1 s) = s := by
+  have h1 := optTailSwaps_run m1 s
+  set s1 := run optTailSwaps m1 s
+  have h2 := optTailSwaps_run m2 s1
+  apply State.extensionality
+  · exact h2.1.trans h1.1
+  · funext q
+    by_cases hq : q = 127 ∨ q = 136 ∨ q = 133 ∨ q = 138 ∨ q = 121 ∨ q = 139
+    · rcases hq with rfl | rfl | rfl | rfl | rfl | rfl
+      · exact h2.2.1.trans h1.2.2.1
+      · exact h2.2.2.1.trans h1.2.1
+      · exact h2.2.2.2.1.trans h1.2.2.2.2.1
+      · exact h2.2.2.2.2.1.trans h1.2.2.2.1
+      · exact h2.2.2.2.2.2.1.trans h1.2.2.2.2.2.2.1
+      · exact h2.2.2.2.2.2.2.1.trans h1.2.2.2.2.2.1
+    · push_neg at hq
+      exact (h2.2.2.2.2.2.2.2 q hq.1 hq.2.1 hq.2.2.1 hq.2.2.2.1 hq.2.2.2.2.1 hq.2.2.2.2.2).trans
+        (h1.2.2.2.2.2.2.2 q hq.1 hq.2.1 hq.2.2.1 hq.2.2.2.1 hq.2.2.2.2.1 hq.2.2.2.2.2)
 
 /-- Direct encoded legality on the `150`-wire `block17Map` state (15 carriers + 2 encoded donors + 10 scratch). -/
 def Block17OptLegal (b : BasisState) : Prop :=
@@ -31286,12 +33038,819 @@ def block17OptInParity (b : BasisState) : Bool :=
   ((b 127 ^^ b 128 ^^ b 123 ^^ b 121 ^^ b 122 ^^ b 124 ^^ b 125 ^^ b 120) ^^
    (b 133 ^^ b 134 ^^ b 129 ^^ b 132 ^^ b 139 ^^ b 130 ^^ b 131 ^^ b 126))
 
+private theorem run_rename_basis_opt {f : Wire → Wire} (hf : Function.Injective f)
+    (p : Program) (m : List Bool) (s : State) (q : Wire) :
+    (run (renameProgram f p) m s).basis (f q) = (run p m (pullState f s)).basis q :=
+  congrFun (congrArg State.basis (run_rename f hf p m s)) q
 
+private theorem run_rename_phase_opt {f : Wire → Wire} (hf : Function.Injective f)
+    (p : Program) (m : List Bool) (s : State) :
+    (run (renameProgram f p) m s).phase = (run p m (pullState f s)).phase := by
+  simpa only [pullState] using congrArg State.phase (run_rename f hf p m s)
 
+private theorem optPack_step (px : Bool) (g e0 e1 e2 d3 : Nat) (hg : g < 5)
+    (he0 : 120 ≤ e0 ∧ e0 < 140) (he1 : 120 ≤ e1 ∧ e1 < 140)
+    (he2 : 120 ≤ e2 ∧ e2 < 140) (hd3 : 120 ≤ d3 ∧ d3 < 140)
+    (hd : e0 ≠ e1 ∧ e0 ≠ e2 ∧ e0 ≠ d3 ∧ e1 ≠ e2 ∧ e1 ≠ d3 ∧ e2 ≠ d3)
+    (s : State) (m : List Bool)
+    (hA : mc5Legal s.basis (24 * g)) (hB : mc5Legal s.basis (24 * g + 8)) (hC : mc5Legal s.basis (24 * g + 16))
+    (hE : s.basis d3 = true → s.basis e0 = false ∧ s.basis e1 = false ∧ s.basis e2 = false)
+    (hanc : ∀ (w : Nat), 140 ≤ w → w < 150 → s.basis w = false) :
+    let f := optPackMap g e0 e1 e2 d3
+    let out := run (renameProgram f (pack17MC5Opt px)) m s
+    out.phase = s.phase ∧
+    out.basis d3 = false ∧
+    (∀ (w : Nat), 140 ≤ w → w < 150 → out.basis w = false) ∧
+    (∀ (w : Nat), ¬(24 * g ≤ w ∧ w < 24 * g + 24) → w ≠ e0 → w ≠ e1 → w ≠ e2 → w ≠ d3 →
+      ¬(140 ≤ w ∧ w < 150) → out.basis w = s.basis w) ∧
+    ((byteParity out.basis (24 * g) ^^ byteParity out.basis (24 * g + 8) ^^ byteParity out.basis (24 * g + 16) ^^
+      out.basis e0 ^^ out.basis e1 ^^ out.basis e2) =
+     (byteParity s.basis (24 * g) ^^ byteParity s.basis (24 * g + 8) ^^ byteParity s.basis (24 * g + 16) ^^
+      s.basis e0 ^^ s.basis e1 ^^ s.basis e2 ^^ (px && s.basis d3))) ∧
+    (∀ m2, run (renameProgram f (unpack17MC5Opt px)) m2 out = s) := by
+  let f := optPackMap g e0 e1 e2 d3
+  have hfinj : Function.Injective f := optPackMap_inj g e0 e1 e2 d3 hg he0 he1 he2 hd3 hd
+  have hf_lo : ∀ (q : Nat), q < 24 → f q = 24 * g + q := fun q hq => by simp [f, optPackMap, hq]
+  have hf_24 : f 24 = e0 := by simp [f, optPackMap]
+  have hf_25 : f 25 = e1 := by simp [f, optPackMap]
+  have hf_26 : f 26 = e2 := by simp [f, optPackMap]
+  have hf_27 : f 27 = d3 := by simp [f, optPackMap]
+  have hf_hi : ∀ (w : Nat), 28 ≤ w → w < 38 → f w = 140 + (w - 28) := fun w h1 h2 => by
+    unfold f optPackMap; split_ifs <;> omega
+  have hleg : Pack17Legal (pullState f s).basis := by
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · refine ⟨?_, ?_, ?_⟩
+      · rw [mc5Forb1_congr (b2 := s.basis) (base1 := 0) (base2 := 24 * g) (fun i hi => by dsimp only [Wire] at hi; simp [pullState, hf_lo i (by omega)])]; exact hA.1
+      · rw [mc5Forb2_congr (b2 := s.basis) (base1 := 0) (base2 := 24 * g) (fun i hi => by dsimp only [Wire] at hi; simp [pullState, hf_lo i (by omega)])]; exact hA.2.1
+      · unfold mc5Forb3; simp only [pullState, Nat.zero_add,
+          hf_lo 7 (by decide), hf_lo 6 (by decide), hf_lo 5 (by decide), hf_lo 4 (by decide),
+          hf_lo 3 (by decide), hf_lo 2 (by decide), hf_lo 1 (by decide), hf_lo 0 (by decide), Nat.add_zero]
+        exact hA.2.2
+    · refine ⟨?_, ?_, ?_⟩
+      · rw [mc5Forb1_congr (b2 := s.basis) (base1 := 8) (base2 := 24 * g + 8) (fun i hi => by dsimp only [Wire] at hi; simp [pullState, hf_lo (8 + i) (by omega), Nat.add_assoc])]; exact hB.1
+      · rw [mc5Forb2_congr (b2 := s.basis) (base1 := 8) (base2 := 24 * g + 8) (fun i hi => by dsimp only [Wire] at hi; simp [pullState, hf_lo (8 + i) (by omega), Nat.add_assoc])]; exact hB.2.1
+      · unfold mc5Forb3; simp only [pullState,
+          hf_lo 15 (by decide), hf_lo 14 (by decide), hf_lo 13 (by decide), hf_lo 12 (by decide),
+          hf_lo 11 (by decide), hf_lo 10 (by decide), hf_lo 9 (by decide), hf_lo 8 (by decide), Nat.add_assoc]
+        exact hB.2.2
+    · refine ⟨?_, ?_, ?_⟩
+      · rw [mc5Forb1_congr (b2 := s.basis) (base1 := 16) (base2 := 24 * g + 16) (fun i hi => by dsimp only [Wire] at hi; simp [pullState, hf_lo (16 + i) (by omega), Nat.add_assoc])]; exact hC.1
+      · rw [mc5Forb2_congr (b2 := s.basis) (base1 := 16) (base2 := 24 * g + 16) (fun i hi => by dsimp only [Wire] at hi; simp [pullState, hf_lo (16 + i) (by omega), Nat.add_assoc])]; exact hC.2.1
+      · unfold mc5Forb3; simp only [pullState,
+          hf_lo 23 (by decide), hf_lo 22 (by decide), hf_lo 21 (by decide), hf_lo 20 (by decide),
+          hf_lo 19 (by decide), hf_lo 18 (by decide), hf_lo 17 (by decide), hf_lo 16 (by decide), Nat.add_assoc]
+        exact hC.2.2
+    · intro hd3v; simp only [pullState, wD3, hf_27, hf_24, hf_25, hf_26] at hd3v ⊢; exact hE hd3v
+    · intro w h1 h2; simp only [pullState, hf_hi w h1 h2]; exact hanc _ (by omega) (by omega)
+  have hsp := pack17MC5Opt_spec px (pullState f s) m hleg
+  have hpo : ∀ (q : Nat), (run (renameProgram f (pack17MC5Opt px)) m s).basis (f q) =
+      (run (pack17MC5Opt px) m (pullState f s)).basis q := fun q => run_rename_basis_opt hfinj _ m s q
+  refine ⟨(run_rename_phase_opt hfinj _ m s).trans hsp.1, ?_, ?_, ?_, ?_, ?_⟩
+  · have h27 := hpo 27; rw [hf_27] at h27; exact h27.trans (hsp.2.1 27 (by decide) (by decide))
+  · intro w h1 h2
+    have hw : f (28 + (w - 140)) = w := by rw [hf_hi _ (by omega) (by omega)]; omega
+    have hww := hpo (28 + (w - 140)); rw [hw] at hww
+    exact hww.trans (hsp.2.1 (28 + (w - 140)) (by omega) (by omega))
+  · intro w h1 h2 h3 h4 h5 h6
+    exact run_preserves_outside _ m s w (fun hm => by
+      rw [renameProgram_support] at hm
+      rcases Finset.mem_image.mp hm with ⟨x, hx, rfl⟩
+      have hx' : x < 38 := Finset.mem_range.mp (pack17MC5Opt_wires px hx)
+      dsimp only [Wire] at hx'
+      dsimp only [f, optPackMap] at h1 h2 h3 h4 h5 h6; split_ifs at h1 h2 h3 h4 h5 h6 <;> omega)
+  · have hbp0 : byteParity (run (renameProgram f (pack17MC5Opt px)) m s).basis (24 * g) =
+        byteParity (run (pack17MC5Opt px) m (pullState f s)).basis 0 :=
+      byteParity_congr (fun i hi => by
+        dsimp only [Wire] at hi
+        have hi24 := hpo i; rw [hf_lo i (by omega)] at hi24; simpa only [Nat.zero_add] using hi24)
+    have hbp8 : byteParity (run (renameProgram f (pack17MC5Opt px)) m s).basis (24 * g + 8) =
+        byteParity (run (pack17MC5Opt px) m (pullState f s)).basis 8 :=
+      byteParity_congr (fun i hi => by
+        dsimp only [Wire] at hi
+        have hi24 := hpo (8 + i); rw [hf_lo (8 + i) (by omega), ← Nat.add_assoc] at hi24; exact hi24)
+    have hbp16 : byteParity (run (renameProgram f (pack17MC5Opt px)) m s).basis (24 * g + 16) =
+        byteParity (run (pack17MC5Opt px) m (pullState f s)).basis 16 :=
+      byteParity_congr (fun i hi => by
+        dsimp only [Wire] at hi
+        have hi24 := hpo (16 + i); rw [hf_lo (16 + i) (by omega), ← Nat.add_assoc] at hi24; exact hi24)
+    have hbi0 : byteParity (pullState f s).basis 0 = byteParity s.basis (24 * g) :=
+      byteParity_congr (fun i hi => by dsimp only [Wire] at hi; simp [pullState, hf_lo i (by omega)])
+    have hbi8 : byteParity (pullState f s).basis 8 = byteParity s.basis (24 * g + 8) :=
+      byteParity_congr (fun i hi => by dsimp only [Wire] at hi; simp [pullState, hf_lo (8 + i) (by omega), Nat.add_assoc])
+    have hbi16 : byteParity (pullState f s).basis 16 = byteParity s.basis (24 * g + 16) :=
+      byteParity_congr (fun i hi => by dsimp only [Wire] at hi; simp [pullState, hf_lo (16 + i) (by omega), Nat.add_assoc])
+    have he0' := hpo 24; rw [hf_24] at he0'
+    have he1' := hpo 25; rw [hf_25] at he1'
+    have he2' := hpo 26; rw [hf_26] at he2'
+    rw [hbp0, hbp8, hbp16, he0', he1', he2']
+    have hp := hsp.2.2.2; unfold pack17Parity at hp
+    rw [hp, hbi0, hbi8, hbi16]; simp [pullState, wD3, hf_24, hf_25, hf_26, hf_27]
+  · intro m2
+    apply State.extensionality
+    · rw [run_rename_phase_opt hfinj, run_rename _ hfinj, pack17MC5Opt_roundtrip px _ _ _ hleg]; rfl
+    · funext q
+      by_cases hq : ∃ x < 38, f x = q
+      · rcases hq with ⟨x, _, rfl⟩
+        rw [run_rename_basis_opt hfinj, run_rename _ hfinj, pack17MC5Opt_roundtrip px _ _ _ hleg]; rfl
+      · push_neg at hq
+        have hnoU : q ∉ wires (renameProgram f (unpack17MC5Opt px)) := fun hm => by
+          rw [renameProgram_support] at hm; rcases Finset.mem_image.mp hm with ⟨x, hx, rfl⟩
+          exact hq x (Finset.mem_range.mp (unpack17MC5Opt_wires px hx)) rfl
+        have hnoP : q ∉ wires (renameProgram f (pack17MC5Opt px)) := fun hm => by
+          rw [renameProgram_support] at hm; rcases Finset.mem_image.mp hm with ⟨x, hx, rfl⟩
+          exact hq x (Finset.mem_range.mp (pack17MC5Opt_wires px hx)) rfl
+        exact (run_preserves_outside _ _ _ q hnoU).trans (run_preserves_outside _ _ _ q hnoP)
 
+private theorem donorSplit_step {f : Wire → Wire} (hf : Function.Injective f)
+    (s : State) (m : List Bool) (h : DonorEncodedLocal (pullState f s).basis) :
+    let out := run (renameProgram f donorSplit) m s
+    out.phase = s.phase ∧
+    (out.basis (f 6) = true → out.basis (f 7) = false ∧ out.basis (f 8) = false ∧ out.basis (f 9) = false) ∧
+    (out.basis (f 5) = true → out.basis (f 4) = false ∧ out.basis (f 2) = false ∧ out.basis (f 1) = false) ∧
+    (out.basis (f 3) && out.basis (f 0)) = false ∧
+    ((out.basis (f 7) ^^ out.basis (f 8) ^^ out.basis (f 9) ^^ out.basis (f 6) ^^
+      out.basis (f 4) ^^ out.basis (f 2) ^^ out.basis (f 1) ^^ out.basis (f 0)) =
+     !(s.basis (f 6) ^^ s.basis (f 7) ^^ s.basis (f 8) ^^ s.basis (f 0) ^^
+       s.basis (f 1) ^^ s.basis (f 2) ^^ s.basis (f 3) ^^ s.basis (f 4))) ∧
+    (∀ q, (∀ i < 10, q ≠ f i) → out.basis q = s.basis q) ∧
+    (∀ m2, run (renameProgram f donorMerge) m2 out = s) := by
+  have hsp := donorSplit_spec (pullState f s) m h
+  refine ⟨(run_rename_phase_opt hf _ m s).trans hsp.1, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro h6; rw [run_rename_basis_opt hf] at h6
+    rw [run_rename_basis_opt hf, run_rename_basis_opt hf, run_rename_basis_opt hf]
+    exact hsp.2.1 h6
+  · intro h5; rw [run_rename_basis_opt hf] at h5
+    rw [run_rename_basis_opt hf, run_rename_basis_opt hf, run_rename_basis_opt hf]
+    exact hsp.2.2.1 h5
+  · rw [run_rename_basis_opt hf, run_rename_basis_opt hf]; exact hsp.2.2.2.1
+  · repeat rw [run_rename_basis_opt hf]
+    exact hsp.2.2.2.2.1
+  · intro q hq
+    exact run_preserves_outside _ m s q (fun hm => by
+      rw [renameProgram_support] at hm; rcases Finset.mem_image.mp hm with ⟨x, hx, rfl⟩
+      exact hq x (Finset.mem_range.mp (donorSplit_wires hx)) rfl)
+  · intro m2
+    apply State.extensionality
+    · rw [run_rename_phase_opt hf, run_rename _ hf, hsp.2.2.2.2.2.2]; rfl
+    · funext q
+      by_cases hq : ∃ x < 10, f x = q
+      · rcases hq with ⟨x, _, rfl⟩
+        rw [run_rename_basis_opt hf, run_rename _ hf, hsp.2.2.2.2.2.2]; rfl
+      · push_neg at hq
+        have hnoM : q ∉ wires (renameProgram f donorMerge) := fun hm => by
+          rw [renameProgram_support] at hm; rcases Finset.mem_image.mp hm with ⟨x, hx, rfl⟩
+          exact hq x (Finset.mem_range.mp (donorMerge_wires hx)) rfl
+        have hnoS : q ∉ wires (renameProgram f donorSplit) := fun hm => by
+          rw [renameProgram_support] at hm; rcases Finset.mem_image.mp hm with ⟨x, hx, rfl⟩
+          exact hq x (Finset.mem_range.mp (donorSplit_wires hx)) rfl
+        exact (run_preserves_outside _ _ _ q hnoM).trans (run_preserves_outside _ _ _ q hnoS)
 
+private theorem xor_group5_final
+    (c0 c1 c2 c3 c4 : Bool)
+    (a0 a1 a2 a4 a6 a7 a8 a9 : Bool)
+    (b0 b1 b2 b4 b6 b7 b8 b9 : Bool)
+    (e0 e1 e2 : Bool)
+    (d0 d1 : Bool)
+    (p0 p1 p2 p3 p4 : Bool)
+    (hA : (a7 ^^ a8 ^^ a9 ^^ a6 ^^ a4 ^^ a2 ^^ a1 ^^ a0) = !d0)
+    (hB : (b7 ^^ b8 ^^ b9 ^^ b6 ^^ b4 ^^ b2 ^^ b1 ^^ b0) = !d1)
+    (hE : (e0 ^^ e1 ^^ e2) = (a0 ^^ b0))
+    (hp0 : p0 = (c0 ^^ a7 ^^ a8 ^^ a9 ^^ a6))
+    (hp1 : p1 = (c1 ^^ a4 ^^ a2 ^^ a1))
+    (hp2 : p2 = (c2 ^^ b7 ^^ b8 ^^ b9 ^^ b6))
+    (hp3 : p3 = (c3 ^^ b4 ^^ b2 ^^ b1))
+    (hp4 : p4 = (c4 ^^ e0 ^^ e1 ^^ e2)) :
+    (p0 ^^ p1 ^^ p2 ^^ p3 ^^ p4) = ((c0 ^^ c1 ^^ c2 ^^ c3 ^^ c4) ^^ (d0 ^^ d1)) := by
+  rw [hp0, hp1, hp2, hp3, hp4]
+  have hx1 : (c0 ^^ a7 ^^ a8 ^^ a9 ^^ a6) = (c0 ^^ (a7 ^^ a8 ^^ a9 ^^ a6)) := by simp only [Bool.xor_assoc]
+  have hx2 : (c1 ^^ a4 ^^ a2 ^^ a1) = (c1 ^^ (a4 ^^ a2 ^^ a1)) := by simp only [Bool.xor_assoc]
+  have hx3 : (c2 ^^ b7 ^^ b8 ^^ b9 ^^ b6) = (c2 ^^ (b7 ^^ b8 ^^ b9 ^^ b6)) := by simp only [Bool.xor_assoc]
+  have hx4 : (c3 ^^ b4 ^^ b2 ^^ b1) = (c3 ^^ (b4 ^^ b2 ^^ b1)) := by simp only [Bool.xor_assoc]
+  have hx5 : (c4 ^^ e0 ^^ e1 ^^ e2) = (c4 ^^ (e0 ^^ e1 ^^ e2)) := by simp only [Bool.xor_assoc]
+  rw [hx1, hx2, hx3, hx4, hx5, hE]
+  have hA' : ((a7 ^^ a8 ^^ a9 ^^ a6) ^^ (a4 ^^ a2 ^^ a1) ^^ a0) = !d0 := by
+    simpa only [Bool.xor_assoc] using hA
+  have hB' : ((b7 ^^ b8 ^^ b9 ^^ b6) ^^ (b4 ^^ b2 ^^ b1) ^^ b0) = !d1 := by
+    simpa only [Bool.xor_assoc] using hB
+  generalize (a7 ^^ a8 ^^ a9 ^^ a6) = uA1 at hA' ⊢
+  generalize (a4 ^^ a2 ^^ a1) = uA2 at hA' ⊢
+  generalize (b7 ^^ b8 ^^ b9 ^^ b6) = uB1 at hB' ⊢
+  generalize (b4 ^^ b2 ^^ b1) = uB2 at hB' ⊢
+  rw [xor5_pairs_opt c0 c1 c2 c3 c4 uA1 uA2 uB1 uB2 (a0 ^^ b0)]
+  have hComb : (uA1 ^^ uA2 ^^ uB1 ^^ uB2 ^^ (a0 ^^ b0)) = (d0 ^^ d1) := by
+    have hsplit : (uA1 ^^ uA2 ^^ uB1 ^^ uB2 ^^ (a0 ^^ b0)) =
+        ((uA1 ^^ uA2 ^^ a0) ^^ (uB1 ^^ uB2 ^^ b0)) := by
+      have ha : (uA1 ^^ uA2 ^^ uB1 ^^ uB2 ^^ (a0 ^^ b0)) =
+          (((uA1 ^^ uA2) ^^ (uB1 ^^ uB2)) ^^ (a0 ^^ b0)) := by simp only [Bool.xor_assoc]
+      rw [ha]
+      generalize (uA1 ^^ uA2) = uA; generalize (uB1 ^^ uB2) = uB
+      cases uA <;> cases uB <;> cases a0 <;> cases b0 <;> rfl
+    rw [hsplit, hA', hB']
+    cases d0 <;> cases d1 <;> rfl
+  rw [hComb]
 
+private theorem xor15_out_reorder
+    (c0 c1 c2 c3 c4 : Bool)
+    (w120 w121 w122 w123 w124 w125 w126 w127 w128 w129 w130 w131 w132 w133 w134 : Bool) :
+    ((c0 ^^ w120 ^^ w121 ^^ w122) ^^
+     (c1 ^^ w123 ^^ w124 ^^ w125) ^^
+     (c2 ^^ w126 ^^ w127 ^^ w128) ^^
+     (c3 ^^ w129 ^^ w130 ^^ w131) ^^
+     (c4 ^^ w132 ^^ w133 ^^ w134)) =
+    ((c0 ^^ w128 ^^ w123 ^^ w127) ^^
+     (c1 ^^ w120 ^^ w124 ^^ w122) ^^
+     (c2 ^^ w134 ^^ w129 ^^ w133) ^^
+     (c3 ^^ w126 ^^ w130 ^^ w121) ^^
+     (c4 ^^ w125 ^^ w131 ^^ w132)) := by
+  have hA : ((c0 ^^ w120 ^^ w121 ^^ w122) ^^ (c1 ^^ w123 ^^ w124 ^^ w125) ^^
+      (c2 ^^ w126 ^^ w127 ^^ w128) ^^ (c3 ^^ w129 ^^ w130 ^^ w131) ^^ (c4 ^^ w132 ^^ w133 ^^ w134)) =
+      ((c0 ^^ c1 ^^ c2 ^^ c3 ^^ c4) ^^
+       ((w120 ^^ w121 ^^ w122) ^^ (w123 ^^ w124 ^^ w125) ^^ (w126 ^^ w127 ^^ w128) ^^
+        (w129 ^^ w130 ^^ w131) ^^ (w132 ^^ w133 ^^ w134))) := by
+    have p0 : (c0 ^^ w120 ^^ w121 ^^ w122) = (c0 ^^ (w120 ^^ w121 ^^ w122)) := by simp only [Bool.xor_assoc]
+    have p1 : (c1 ^^ w123 ^^ w124 ^^ w125) = (c1 ^^ (w123 ^^ w124 ^^ w125)) := by simp only [Bool.xor_assoc]
+    have p2 : (c2 ^^ w126 ^^ w127 ^^ w128) = (c2 ^^ (w126 ^^ w127 ^^ w128)) := by simp only [Bool.xor_assoc]
+    have p3 : (c3 ^^ w129 ^^ w130 ^^ w131) = (c3 ^^ (w129 ^^ w130 ^^ w131)) := by simp only [Bool.xor_assoc]
+    have p4 : (c4 ^^ w132 ^^ w133 ^^ w134) = (c4 ^^ (w132 ^^ w133 ^^ w134)) := by simp only [Bool.xor_assoc]
+    rw [p0, p1, p2, p3, p4]
+    exact xor5_pairs_opt c0 c1 c2 c3 c4 _ _ _ _ _
+  have hB : ((c0 ^^ w128 ^^ w123 ^^ w127) ^^ (c1 ^^ w120 ^^ w124 ^^ w122) ^^
+      (c2 ^^ w134 ^^ w129 ^^ w133) ^^ (c3 ^^ w126 ^^ w130 ^^ w121) ^^ (c4 ^^ w125 ^^ w131 ^^ w132)) =
+      ((c0 ^^ c1 ^^ c2 ^^ c3 ^^ c4) ^^
+       ((w128 ^^ w123 ^^ w127) ^^ (w120 ^^ w124 ^^ w122) ^^ (w134 ^^ w129 ^^ w133) ^^
+        (w126 ^^ w130 ^^ w121) ^^ (w125 ^^ w131 ^^ w132))) := by
+    have p0 : (c0 ^^ w128 ^^ w123 ^^ w127) = (c0 ^^ (w128 ^^ w123 ^^ w127)) := by simp only [Bool.xor_assoc]
+    have p1 : (c1 ^^ w120 ^^ w124 ^^ w122) = (c1 ^^ (w120 ^^ w124 ^^ w122)) := by simp only [Bool.xor_assoc]
+    have p2 : (c2 ^^ w134 ^^ w129 ^^ w133) = (c2 ^^ (w134 ^^ w129 ^^ w133)) := by simp only [Bool.xor_assoc]
+    have p3 : (c3 ^^ w126 ^^ w130 ^^ w121) = (c3 ^^ (w126 ^^ w130 ^^ w121)) := by simp only [Bool.xor_assoc]
+    have p4 : (c4 ^^ w125 ^^ w131 ^^ w132) = (c4 ^^ (w125 ^^ w131 ^^ w132)) := by simp only [Bool.xor_assoc]
+    rw [p0, p1, p2, p3, p4]
+    exact xor5_pairs_opt c0 c1 c2 c3 c4 _ _ _ _ _
+  rw [hA, hB]; congr 1
+  have h3a : ∀ x y z : Bool, (x ^^ y ^^ z) = ((x ^^ z) ^^ y) := fun x y z => by
+    cases x <;> cases y <;> cases z <;> rfl
+  have h3b : ∀ x y z : Bool, (x ^^ y ^^ z) = ((y ^^ z) ^^ x) := fun x y z => by
+    cases x <;> cases y <;> cases z <;> rfl
+  have hL1 : ((w120 ^^ w121 ^^ w122) ^^ (w123 ^^ w124 ^^ w125) ^^ (w126 ^^ w127 ^^ w128) ^^
+      (w129 ^^ w130 ^^ w131) ^^ (w132 ^^ w133 ^^ w134)) =
+      (((w120 ^^ w122) ^^ (w123 ^^ w124) ^^ (w127 ^^ w128) ^^ (w129 ^^ w130) ^^ (w133 ^^ w134)) ^^
+       (w121 ^^ w125 ^^ w126 ^^ w131 ^^ w132)) := by
+    rw [h3a w120 w121 w122, h3b w126 w127 w128, h3b w132 w133 w134]
+    exact xor5_pairs_opt (w120 ^^ w122) (w123 ^^ w124) (w127 ^^ w128) (w129 ^^ w130) (w133 ^^ w134)
+      w121 w125 w126 w131 w132
+  have hR1 : ((w128 ^^ w123 ^^ w127) ^^ (w120 ^^ w124 ^^ w122) ^^ (w134 ^^ w129 ^^ w133) ^^
+      (w126 ^^ w130 ^^ w121) ^^ (w125 ^^ w131 ^^ w132)) =
+      (((w127 ^^ w128) ^^ (w120 ^^ w122) ^^ (w133 ^^ w134) ^^ (w126 ^^ w121) ^^ (w125 ^^ w131)) ^^
+       (w123 ^^ w124 ^^ w129 ^^ w130 ^^ w132)) := by
+    have ht0 : (w128 ^^ w123 ^^ w127) = ((w127 ^^ w128) ^^ w123) := by cases w128 <;> cases w123 <;> cases w127 <;> rfl
+    have ht2 : (w134 ^^ w129 ^^ w133) = ((w133 ^^ w134) ^^ w129) := by cases w134 <;> cases w129 <;> cases w133 <;> rfl
+    rw [ht0, h3a w120 w124 w122, ht2, h3a w126 w130 w121]
+    exact xor5_pairs_opt (w127 ^^ w128) (w120 ^^ w122) (w133 ^^ w134) (w126 ^^ w121) (w125 ^^ w131)
+      w123 w124 w129 w130 w132
+  rw [hL1, hR1]
+  have hL2 : ((w120 ^^ w122) ^^ (w123 ^^ w124) ^^ (w127 ^^ w128) ^^ (w129 ^^ w130) ^^ (w133 ^^ w134)) =
+      (((w120 ^^ w122) ^^ (w127 ^^ w128) ^^ (w133 ^^ w134)) ^^ ((w123 ^^ w124) ^^ (w129 ^^ w130))) := by
+    generalize (w120 ^^ w122) = a; generalize (w123 ^^ w124) = d; generalize (w127 ^^ w128) = b
+    generalize (w129 ^^ w130) = e; generalize (w133 ^^ w134) = c
+    cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> rfl
+  have hL3 : (w121 ^^ w125 ^^ w126 ^^ w131 ^^ w132) =
+      (((w126 ^^ w121) ^^ (w125 ^^ w131)) ^^ w132) := by
+    cases w121 <;> cases w125 <;> cases w126 <;> cases w131 <;> cases w132 <;> rfl
+  have hR2 : ((w127 ^^ w128) ^^ (w120 ^^ w122) ^^ (w133 ^^ w134) ^^ (w126 ^^ w121) ^^ (w125 ^^ w131)) =
+      (((w120 ^^ w122) ^^ (w127 ^^ w128) ^^ (w133 ^^ w134)) ^^ ((w126 ^^ w121) ^^ (w125 ^^ w131))) := by
+    generalize (w120 ^^ w122) = a; generalize (w127 ^^ w128) = b; generalize (w133 ^^ w134) = c
+    generalize (w126 ^^ w121) = f; generalize (w125 ^^ w131) = g
+    cases a <;> cases b <;> cases c <;> cases f <;> cases g <;> rfl
+  have hR3 : (w123 ^^ w124 ^^ w129 ^^ w130 ^^ w132) =
+      (((w123 ^^ w124) ^^ (w129 ^^ w130)) ^^ w132) := by
+    cases w123 <;> cases w124 <;> cases w129 <;> cases w130 <;> cases w132 <;> rfl
+  rw [hL2, hL3, hR2, hR3]
+  exact xor_swap2_opt _ _ _ _
 
+theorem compressBlock17OptCore_spec (s : State) (m : List Bool) (h : Block17OptLegal s.basis) :
+    let out := run compressBlock17OptCore m s
+    out.phase = s.phase ∧
+    (∀ (w : Nat), 135 ≤ w → w < 150 → out.basis w = false) ∧
+    (∀ (w : Nat), 150 ≤ w → out.basis w = s.basis w) ∧
+    block17OutParity out.basis = block17OptInParity s.basis ∧
+    (∀ m2, run decompressBlock17OptCore m2 out = s) := by
+  have hgen : ∀ (mA mB m0 m1 m2 m3 mE m4 mS : List Bool),
+      let sA := run (renameProgram dAMap donorSplit) mA s
+      let sB := run (renameProgram dBMap donorSplit) mB sA
+      let s0 := run (renameProgram (optPackMap 0 128 123 136 127) (pack17MC5Opt true)) m0 sB
+      let s1 := run (renameProgram (optPackMap 1 120 124 122 135) (pack17MC5Opt false)) m1 s0
+      let s2 := run (renameProgram (optPackMap 2 134 129 138 133) (pack17MC5Opt true)) m2 s1
+      let s3 := run (renameProgram (optPackMap 3 126 130 139 137) (pack17MC5Opt false)) m3 s2
+      let sE := run (renameProgram optEnc2Map encode2) mE s3
+      let s4 := run (renameProgram (optPackMap 4 125 131 132 121) (pack17MC5Opt false)) m4 sE
+      let sS := run optTailSwaps mS s4
+      sS.phase = s.phase ∧
+      (∀ (w : Nat), 135 ≤ w → w < 150 → sS.basis w = false) ∧
+      (∀ (w : Nat), 150 ≤ w → sS.basis w = s.basis w) ∧
+      block17OutParity sS.basis = block17OptInParity s.basis ∧
+      (∀ (nS n4 nE n3 n2 n1 n0 nB nA : List Bool),
+        run (renameProgram dAMap donorMerge) nA
+          (run (renameProgram dBMap donorMerge) nB
+            (run (renameProgram (optPackMap 0 128 123 136 127) (unpack17MC5Opt true)) n0
+              (run (renameProgram (optPackMap 1 120 124 122 135) (unpack17MC5Opt false)) n1
+                (run (renameProgram (optPackMap 2 134 129 138 133) (unpack17MC5Opt true)) n2
+                  (run (renameProgram (optPackMap 3 126 130 139 137) (unpack17MC5Opt false)) n3
+                    (run (renameProgram optEnc2Map decode2) nE
+                      (run (renameProgram (optPackMap 4 125 131 132 121) (unpack17MC5Opt false)) n4
+                        (run optTailSwaps nS sS)))))))) = s) := by
+    intro mA mB m0 m1 m2 m3 mE m4 mS
+    rcases h with ⟨hCar, hDA, hDB, hAnc⟩
+    have hdA_range : ∀ i < 10, dAMap i ∈ ([120, 121, 122, 123, 124, 125, 127, 128, 135, 136] : List Nat) := by
+      intro i hi; interval_cases i <;> decide
+    have hdB_range : ∀ i < 10, dBMap i ∈ ([126, 129, 130, 131, 132, 133, 134, 137, 138, 139] : List Nat) := by
+      intro i hi; interval_cases i <;> decide
+    -- Step A: donorSplit on dA
+    set sA := run (renameProgram dAMap donorSplit) mA s
+    have hspA := donorSplit_step dAMap_inj s mA hDA
+    have hsA_out : ∀ (q : Nat), q ∉ ([120, 121, 122, 123, 124, 125, 127, 128, 135, 136] : List Nat) → sA.basis q = s.basis q :=
+      fun q hq => hspA.2.2.2.2.2.1 q (fun i hi heq => hq (heq ▸ hdA_range i hi))
+    -- Step B: donorSplit on dB
+    have hDB_sA : DonorEncodedLocal (pullState dBMap sA).basis := by
+      have hdisjAB : ∀ x ∈ ([126, 129, 130, 131, 132, 133, 134, 137, 138, 139] : List Nat),
+          x ∉ ([120, 121, 122, 123, 124, 125, 127, 128, 135, 136] : List Nat) := by decide
+      have heq : ∀ (i : Nat), i < 10 → sA.basis (dBMap i) = s.basis (dBMap i) := fun i hi =>
+        hsA_out (dBMap i) (hdisjAB _ (hdB_range i hi))
+      refine ⟨⟨?_, ?_, ?_⟩, (heq 5 (by decide)).trans hDB.2.1, (heq 9 (by decide)).trans hDB.2.2⟩
+      · unfold mc5Forb1; simp only [pullState, Nat.zero_add, heq 4 (by decide), heq 3 (by decide),
+          heq 2 (by decide), heq 1 (by decide), heq 0 (by decide)]; exact hDB.1.1
+      · unfold mc5Forb2; simp only [pullState, Nat.zero_add, heq 4 (by decide), heq 3 (by decide),
+          heq 0 (by decide), heq 8 (by decide), heq 7 (by decide), heq 6 (by decide)]; exact hDB.1.2.1
+      · unfold mc5Forb3; simp only [pullState, Nat.zero_add, heq 4 (by decide), heq 3 (by decide),
+          heq 2 (by decide), heq 1 (by decide), heq 0 (by decide), heq 8 (by decide), heq 7 (by decide),
+          heq 6 (by decide)]; exact hDB.1.2.2
+    set sB := run (renameProgram dBMap donorSplit) mB sA
+    have hspB := donorSplit_step dBMap_inj sA mB hDB_sA
+    have hsB_out : ∀ (q : Nat), q ∉ ([126, 129, 130, 131, 132, 133, 134, 137, 138, 139] : List Nat) → sB.basis q = sA.basis q :=
+      fun q hq => hspB.2.2.2.2.2.1 q (fun i hi heq => hq (heq ▸ hdB_range i hi))
+    have hsB_car : ∀ (q : Nat), q < 120 → sB.basis q = s.basis q := fun q hq =>
+      (hsB_out q (by simp; omega)).trans (hsA_out q (by simp; omega))
+    have hsB_anc : ∀ (w : Nat), 140 ≤ w → w < 150 → sB.basis w = false := fun w h1 h2 =>
+      (hsB_out w (by simp; omega)).trans ((hsA_out w (by simp; omega)).trans (hAnc w h1 h2))
+    have hsB_hi : ∀ (w : Nat), 150 ≤ w → sB.basis w = s.basis w := fun w hw =>
+      (hsB_out w (by simp; omega)).trans (hsA_out w (by simp; omega))
+    have hCar_congr : ∀ (st : State) (idx : Nat), idx < 15 →
+        (∀ (i : Nat), i < 8 → st.basis (8 * idx + i) = s.basis (8 * idx + i)) → mc5Legal st.basis (8 * idx) := by
+      intro st idx hidx hsame
+      have hc := hCar idx hidx
+      refine ⟨?_, ?_, ?_⟩
+      · rw [mc5Forb1_congr hsame]; exact hc.1
+      · rw [mc5Forb2_congr hsame]; exact hc.2.1
+      · unfold mc5Forb3
+        have h0 := hsame 0 (by decide); simp only [Nat.add_zero] at h0
+        simp only [h0, hsame 7 (by decide), hsame 6 (by decide), hsame 5 (by decide),
+          hsame 4 (by decide), hsame 3 (by decide), hsame 2 (by decide), hsame 1 (by decide)]
+        exact hc.2.2
+    -- Group 0 (px = true): carriers 0,1,2; E=(128,123,136), d3=127
+    set s0 := run (renameProgram (optPackMap 0 128 123 136 127) (pack17MC5Opt true)) m0 sB
+    have hsp0 := optPack_step true 0 128 123 136 127 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      sB m0
+      (hCar_congr sB 0 (by decide) (fun i hi => hsB_car _ (by omega)))
+      (hCar_congr sB 1 (by decide) (fun i hi => hsB_car _ (by omega)))
+      (hCar_congr sB 2 (by decide) (fun i hi => hsB_car _ (by omega)))
+      (by intro h127
+          rw [hsB_out 127 (by decide)] at h127
+          rw [hsB_out 128 (by decide), hsB_out 123 (by decide), hsB_out 136 (by decide)]
+          exact hspA.2.1 h127)
+      hsB_anc
+    -- Group 1 (px = false): carriers 3,4,5; E=(120,124,122), d3=135
+    set s1 := run (renameProgram (optPackMap 1 120 124 122 135) (pack17MC5Opt false)) m1 s0
+    have hs0_k : ∀ (q : Nat), ¬(0 ≤ q ∧ q < 24) → q ≠ 128 → q ≠ 123 → q ≠ 136 → q ≠ 127 → ¬(140 ≤ q ∧ q < 150) →
+        s0.basis q = sB.basis q := hsp0.2.2.2.1
+    have hsp1 := optPack_step false 1 120 124 122 135 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      s0 m1
+      (hCar_congr s0 3 (by decide) (fun i hi => (hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega))))
+      (hCar_congr s0 4 (by decide) (fun i hi => (hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega))))
+      (hCar_congr s0 5 (by decide) (fun i hi => (hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega))))
+      (by intro h135
+          rw [hs0_k 135 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hsB_out 135 (by decide)] at h135
+          rw [hs0_k 120 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hsB_out 120 (by decide),
+              hs0_k 124 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hsB_out 124 (by decide),
+              hs0_k 122 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hsB_out 122 (by decide)]
+          exact hspA.2.2.1 h135)
+      hsp0.2.2.1
+    -- Group 2 (px = true): carriers 6,7,8; E=(134,129,138), d3=133
+    set s2 := run (renameProgram (optPackMap 2 134 129 138 133) (pack17MC5Opt true)) m2 s1
+    have hs1_k : ∀ (q : Nat), ¬(24 ≤ q ∧ q < 48) → q ≠ 120 → q ≠ 124 → q ≠ 122 → q ≠ 135 → ¬(140 ≤ q ∧ q < 150) →
+        s1.basis q = s0.basis q := hsp1.2.2.2.1
+    have hsp2 := optPack_step true 2 134 129 138 133 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      s1 m2
+      (hCar_congr s1 6 (by decide) (fun i hi => (hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega)))))
+      (hCar_congr s1 7 (by decide) (fun i hi => (hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega)))))
+      (hCar_congr s1 8 (by decide) (fun i hi => (hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega)))))
+      (by intro h133
+          rw [hs1_k 133 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+              hs0_k 133 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)] at h133
+          rw [hs1_k 134 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+              hs0_k 134 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+              hs1_k 129 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+              hs0_k 129 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+              hs1_k 138 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+              hs0_k 138 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
+          exact hspB.2.1 h133)
+      hsp1.2.2.1
+    -- Group 3 (px = false): carriers 9,10,11; E=(126,130,139), d3=137
+    set s3 := run (renameProgram (optPackMap 3 126 130 139 137) (pack17MC5Opt false)) m3 s2
+    have hs2_k : ∀ (q : Nat), ¬(48 ≤ q ∧ q < 72) → q ≠ 134 → q ≠ 129 → q ≠ 138 → q ≠ 133 → ¬(140 ≤ q ∧ q < 150) →
+        s2.basis q = s1.basis q := hsp2.2.2.2.1
+    have hsp3 := optPack_step false 3 126 130 139 137 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      s2 m3
+      (hCar_congr s2 9 (by decide) (fun i hi => (hs2_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega))))))
+      (hCar_congr s2 10 (by decide) (fun i hi => (hs2_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega))))))
+      (hCar_congr s2 11 (by decide) (fun i hi => (hs2_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega))))))
+      (by intro h137
+          rw [hs2_k 137 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+              hs1_k 137 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+              hs0_k 137 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)] at h137
+          rw [hs2_k 126 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+              hs1_k 126 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+              hs0_k 126 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+              hs2_k 130 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+              hs1_k 130 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+              hs0_k 130 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+              hs2_k 139 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+              hs1_k 139 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+              hs0_k 139 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
+          exact hspB.2.2.1 h137)
+      hsp2.2.2.1
+    -- Encode2 on (125, 121, 131, 132)
+    set sE := run (renameProgram optEnc2Map encode2) mE s3
+    have hs3_k : ∀ (q : Nat), ¬(72 ≤ q ∧ q < 96) → q ≠ 126 → q ≠ 130 → q ≠ 139 → q ≠ 137 → ¬(140 ≤ q ∧ q < 150) →
+        s3.basis q = s2.basis q := hsp3.2.2.2.1
+    have hE_leg : legal2 (pullState optEnc2Map s3).basis := by
+      have h125 : s3.basis 125 = sA.basis 125 := by
+        rw [hs3_k 125 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs2_k 125 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs1_k 125 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs0_k 125 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hsB_out 125 (by decide)]
+      have h121 : s3.basis 121 = sA.basis 121 := by
+        rw [hs3_k 121 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs2_k 121 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs1_k 121 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs0_k 121 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hsB_out 121 (by decide)]
+      have h131 : s3.basis 131 = sB.basis 131 := by
+        rw [hs3_k 131 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs2_k 131 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs1_k 131 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs0_k 131 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
+      have h132 : s3.basis 132 = sB.basis 132 := by
+        rw [hs3_k 132 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs2_k 132 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs1_k 132 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs0_k 132 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
+      exact ⟨by simpa [pullState, optEnc2Map, h125, h121] using hspA.2.2.2.1,
+             by simpa [pullState, optEnc2Map, h131, h132] using hspB.2.2.2.1⟩
+    have hspE := encode2_spec (pullState optEnc2Map s3) mE hE_leg
+    have hsE_out : ∀ (q : Nat), q ≠ 125 → q ≠ 121 → q ≠ 131 → q ≠ 132 → sE.basis q = s3.basis q :=
+      fun q h1 h2 h3 h4 => run_preserves_outside _ mE s3 q (fun hm => by
+        rw [renameProgram_support] at hm; rcases Finset.mem_image.mp hm with ⟨x, hx, rfl⟩
+        have hx' : x < 4 := Finset.mem_range.mp (encode2_wires hx)
+        interval_cases x <;> simp [optEnc2Map] at h1 h2 h3 h4)
+    have hsE_rt : ∀ nE, run (renameProgram optEnc2Map decode2) nE sE = s3 := fun nE => by
+      apply State.extensionality
+      · rw [run_rename_phase_opt optEnc2Map_inj, run_rename _ optEnc2Map_inj, encode2_decode2_roundtrip]; rfl
+      · funext q
+        by_cases hq : ∃ x < 4, optEnc2Map x = q
+        · rcases hq with ⟨x, _, rfl⟩
+          rw [run_rename_basis_opt optEnc2Map_inj, run_rename _ optEnc2Map_inj, encode2_decode2_roundtrip]; rfl
+        · push_neg at hq
+          have hnoD : q ∉ wires (renameProgram optEnc2Map decode2) := fun hm => by
+            rw [renameProgram_support] at hm; rcases Finset.mem_image.mp hm with ⟨x, hx, rfl⟩
+            exact hq x (Finset.mem_range.mp (decode2_wires hx)) rfl
+          have hnoE : q ∉ wires (renameProgram optEnc2Map encode2) := fun hm => by
+            rw [renameProgram_support] at hm; rcases Finset.mem_image.mp hm with ⟨x, hx, rfl⟩
+            exact hq x (Finset.mem_range.mp (encode2_wires hx)) rfl
+          exact (run_preserves_outside _ _ _ q hnoD).trans (run_preserves_outside _ _ _ q hnoE)
+    -- Group 4 (px = false): carriers 12,13,14; E=(125,131,132), d3=121
+    set s4 := run (renameProgram (optPackMap 4 125 131 132 121) (pack17MC5Opt false)) m4 sE
+    have hsp4 := optPack_step false 4 125 131 132 121 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      sE m4
+      (hCar_congr sE 12 (by decide) (fun i hi => (hsE_out _ (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs3_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs2_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega))))))))
+      (hCar_congr sE 13 (by decide) (fun i hi => (hsE_out _ (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs3_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs2_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega))))))))
+      (hCar_congr sE 14 (by decide) (fun i hi => (hsE_out _ (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs3_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs2_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega))))))))
+      (by intro h121
+          have h0 := run_rename_basis_opt optEnc2Map_inj encode2 mE s3 0
+          have h1 := run_rename_basis_opt optEnc2Map_inj encode2 mE s3 1
+          have h2 := run_rename_basis_opt optEnc2Map_inj encode2 mE s3 2
+          have h3 := run_rename_basis_opt optEnc2Map_inj encode2 mE s3 3
+          simp only [optEnc2Map] at h0 h1 h2 h3
+          rw [h1] at h121; rw [h0, h2, h3]; exact hspE.2.1 h121)
+      (fun (w : Nat) h1 h2 => (hsE_out w (by omega) (by omega) (by omega) (by omega)).trans (hsp3.2.2.1 w h1 h2))
+    have hs4_k : ∀ (q : Nat), ¬(96 ≤ q ∧ q < 120) → q ≠ 125 → q ≠ 131 → q ≠ 132 → q ≠ 121 → ¬(140 ≤ q ∧ q < 150) →
+        s4.basis q = sE.basis q := hsp4.2.2.2.1
+    -- Tail swaps
+    set sS := run optTailSwaps mS s4
+    have hspS := optTailSwaps_run mS s4
+    have hsS_out : ∀ (q : Nat), q ≠ 127 → q ≠ 136 → q ≠ 133 → q ≠ 138 → q ≠ 121 → q ≠ 139 → sS.basis q = s4.basis q :=
+      hspS.2.2.2.2.2.2.2
+    refine ⟨hspS.1.trans (hsp4.1.trans ((run_rename_phase_opt optEnc2Map_inj encode2 mE s3).trans
+        (hspE.1.trans (hsp3.1.trans (hsp2.1.trans (hsp1.1.trans (hsp0.1.trans (hspB.1.trans hspA.1)))))))),
+      ?_, ?_, ?_, ?_⟩
+    · intro w h1 h2
+      by_cases hw : w < 140
+      · interval_cases w
+        · exact (hsS_out 135 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+            ((hs4_k 135 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+            ((hsE_out 135 (by decide) (by decide) (by decide) (by decide)).trans
+            ((hs3_k 135 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+            ((hs2_k 135 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans hsp1.2.1))))
+        · exact hspS.2.2.1.trans
+            ((hs4_k 127 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+            ((hsE_out 127 (by decide) (by decide) (by decide) (by decide)).trans
+            ((hs3_k 127 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+            ((hs2_k 127 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+            ((hs1_k 127 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans hsp0.2.1)))))
+        · exact (hsS_out 137 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+            ((hs4_k 137 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+            ((hsE_out 137 (by decide) (by decide) (by decide) (by decide)).trans hsp3.2.1))
+        · exact hspS.2.2.2.2.1.trans
+            ((hs4_k 133 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+            ((hsE_out 133 (by decide) (by decide) (by decide) (by decide)).trans
+            ((hs3_k 133 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans hsp2.2.1)))
+        · exact hspS.2.2.2.2.2.2.1.trans hsp4.2.1
+      · exact (hsS_out w (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsp4.2.2.1 w (by omega) h2)
+    · intro w hw
+      exact (hsS_out w (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs4_k w (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hsE_out w (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs3_k w (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs2_k w (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs1_k w (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+        ((hs0_k w (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_hi w hw)))))))
+    · -- Exact parity proof!
+      have hbp_sS : ∀ (idx : Nat), idx < 15 → byteParity sS.basis (8 * idx) = byteParity s4.basis (8 * idx) := fun idx hidx =>
+        byteParity_congr (fun i hi => by dsimp only [Wire] at hi; exact hsS_out _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega))
+      have hbp_g0 : ∀ (idx : Nat), idx < 3 → byteParity s4.basis (8 * idx) = byteParity s0.basis (8 * idx) := fun idx hidx =>
+        byteParity_congr (fun i hi => by
+          dsimp only [Wire] at hi
+          exact (hs4_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+            ((hsE_out _ (by omega) (by omega) (by omega) (by omega)).trans
+            ((hs3_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+            ((hs2_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+             (hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega))))))
+      have hbp_g1 : ∀ (idx : Nat), 3 ≤ idx → idx < 6 → byteParity s4.basis (8 * idx) = byteParity s1.basis (8 * idx) := fun idx h1 h2 =>
+        byteParity_congr (fun i hi => by
+          dsimp only [Wire] at hi
+          exact (hs4_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+            ((hsE_out _ (by omega) (by omega) (by omega) (by omega)).trans
+            ((hs3_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+             (hs2_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)))))
+      have hbp_g2 : ∀ (idx : Nat), 6 ≤ idx → idx < 9 → byteParity s4.basis (8 * idx) = byteParity s2.basis (8 * idx) := fun idx h1 h2 =>
+        byteParity_congr (fun i hi => by
+          dsimp only [Wire] at hi
+          exact (hs4_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+            ((hsE_out _ (by omega) (by omega) (by omega) (by omega)).trans
+             (hs3_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega))))
+      have hbp_g3 : ∀ (idx : Nat), 9 ≤ idx → idx < 12 → byteParity s4.basis (8 * idx) = byteParity s3.basis (8 * idx) := fun idx h1 h2 =>
+        byteParity_congr (fun i hi => by
+          dsimp only [Wire] at hi
+          exact (hs4_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
+            (hsE_out _ (by omega) (by omega) (by omega) (by omega)))
+      have hbp_in : ∀ (st : State) (base : Nat), (∀ (i : Nat), i < 8 → st.basis (base + i) = s.basis (base + i)) →
+          byteParity st.basis base = byteParity s.basis base := fun st base hs => byteParity_congr hs
+      unfold block17OutParity groupOutParity block17OptInParity
+      simp only [Nat.reduceMul, Nat.reduceAdd]
+      rw [show byteParity sS.basis 0 = byteParity s4.basis 0 from hbp_sS 0 (by decide),
+        show byteParity sS.basis 8 = byteParity s4.basis 8 from hbp_sS 1 (by decide),
+        show byteParity sS.basis 16 = byteParity s4.basis 16 from hbp_sS 2 (by decide),
+        show byteParity sS.basis 24 = byteParity s4.basis 24 from hbp_sS 3 (by decide),
+        show byteParity sS.basis 32 = byteParity s4.basis 32 from hbp_sS 4 (by decide),
+        show byteParity sS.basis 40 = byteParity s4.basis 40 from hbp_sS 5 (by decide),
+        show byteParity sS.basis 48 = byteParity s4.basis 48 from hbp_sS 6 (by decide),
+        show byteParity sS.basis 56 = byteParity s4.basis 56 from hbp_sS 7 (by decide),
+        show byteParity sS.basis 64 = byteParity s4.basis 64 from hbp_sS 8 (by decide),
+        show byteParity sS.basis 72 = byteParity s4.basis 72 from hbp_sS 9 (by decide),
+        show byteParity sS.basis 80 = byteParity s4.basis 80 from hbp_sS 10 (by decide),
+        show byteParity sS.basis 88 = byteParity s4.basis 88 from hbp_sS 11 (by decide),
+        show byteParity sS.basis 96 = byteParity s4.basis 96 from hbp_sS 12 (by decide),
+        show byteParity sS.basis 104 = byteParity s4.basis 104 from hbp_sS 13 (by decide),
+        show byteParity sS.basis 112 = byteParity s4.basis 112 from hbp_sS 14 (by decide)]
+      have hgrp_assoc : ∀ a b c x y z : Bool, (a ^^ b ^^ c ^^ x ^^ y ^^ z) = ((a ^^ b ^^ c) ^^ x ^^ y ^^ z) :=
+        fun a b c x y z => by simp only [Bool.xor_assoc]
+      rw [hgrp_assoc, hgrp_assoc, hgrp_assoc, hgrp_assoc, hgrp_assoc]
+      rw [xor15_out_reorder]
+      have hS120 : sS.basis 120 = s1.basis 120 := (hsS_out 120 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs4_k 120 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hsE_out 120 (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs3_k 120 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+         (hs2_k 120 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)))))
+      have hS122 : sS.basis 122 = s1.basis 122 := (hsS_out 122 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs4_k 122 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hsE_out 122 (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs3_k 122 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+         (hs2_k 122 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)))))
+      have hS124 : sS.basis 124 = s1.basis 124 := (hsS_out 124 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs4_k 124 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hsE_out 124 (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs3_k 124 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+         (hs2_k 124 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)))))
+      have hS128 : sS.basis 128 = s0.basis 128 := (hsS_out 128 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs4_k 128 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hsE_out 128 (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs3_k 128 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs2_k 128 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+         (hs1_k 128 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))))))
+      have hS123 : sS.basis 123 = s0.basis 123 := (hsS_out 123 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs4_k 123 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hsE_out 123 (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs3_k 123 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs2_k 123 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+         (hs1_k 123 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))))))
+      have hS127 : sS.basis 127 = s0.basis 136 := hspS.2.1.trans
+        ((hs4_k 136 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hsE_out 136 (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs3_k 136 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs2_k 136 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+         (hs1_k 136 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))))))
+      have hS134 : sS.basis 134 = s2.basis 134 := (hsS_out 134 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs4_k 134 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hsE_out 134 (by decide) (by decide) (by decide) (by decide)).trans
+         (hs3_k 134 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))))
+      have hS129 : sS.basis 129 = s2.basis 129 := (hsS_out 129 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs4_k 129 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hsE_out 129 (by decide) (by decide) (by decide) (by decide)).trans
+         (hs3_k 129 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))))
+      have hS133 : sS.basis 133 = s2.basis 138 := hspS.2.2.2.1.trans
+        ((hs4_k 138 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hsE_out 138 (by decide) (by decide) (by decide) (by decide)).trans
+         (hs3_k 138 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))))
+      have hS126 : sS.basis 126 = s3.basis 126 := (hsS_out 126 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs4_k 126 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+         (hsE_out 126 (by decide) (by decide) (by decide) (by decide)))
+      have hS130 : sS.basis 130 = s3.basis 130 := (hsS_out 130 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+        ((hs4_k 130 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+         (hsE_out 130 (by decide) (by decide) (by decide) (by decide)))
+      have hS121 : sS.basis 121 = s3.basis 139 := hspS.2.2.2.2.2.1.trans
+        ((hs4_k 139 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+         (hsE_out 139 (by decide) (by decide) (by decide) (by decide)))
+      have hS125 : sS.basis 125 = s4.basis 125 := hsS_out 125 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      have hS131 : sS.basis 131 = s4.basis 131 := hsS_out 131 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      have hS132 : sS.basis 132 = s4.basis 132 := hsS_out 132 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      rw [hS128, hS123, hS127, hS120, hS124, hS122, hS134, hS129, hS133, hS126, hS130, hS121, hS125, hS131, hS132,
+        show byteParity s4.basis 0 = byteParity s0.basis 0 from hbp_g0 0 (by decide),
+        show byteParity s4.basis 8 = byteParity s0.basis 8 from hbp_g0 1 (by decide),
+        show byteParity s4.basis 16 = byteParity s0.basis 16 from hbp_g0 2 (by decide),
+        show byteParity s4.basis 24 = byteParity s1.basis 24 from hbp_g1 3 (by decide) (by decide),
+        show byteParity s4.basis 32 = byteParity s1.basis 32 from hbp_g1 4 (by decide) (by decide),
+        show byteParity s4.basis 40 = byteParity s1.basis 40 from hbp_g1 5 (by decide) (by decide),
+        show byteParity s4.basis 48 = byteParity s2.basis 48 from hbp_g2 6 (by decide) (by decide),
+        show byteParity s4.basis 56 = byteParity s2.basis 56 from hbp_g2 7 (by decide) (by decide),
+        show byteParity s4.basis 64 = byteParity s2.basis 64 from hbp_g2 8 (by decide) (by decide),
+        show byteParity s4.basis 72 = byteParity s3.basis 72 from hbp_g3 9 (by decide) (by decide),
+        show byteParity s4.basis 80 = byteParity s3.basis 80 from hbp_g3 10 (by decide) (by decide),
+        show byteParity s4.basis 88 = byteParity s3.basis 88 from hbp_g3 11 (by decide) (by decide)]
+      have hP0 := hsp0.2.2.2.2.1; simp only [Bool.true_and, Nat.reduceMul, Nat.reduceAdd] at hP0
+      have hP1 := hsp1.2.2.2.2.1; simp only [Bool.false_and, Bool.xor_false, Nat.reduceMul, Nat.reduceAdd] at hP1
+      have hP2 := hsp2.2.2.2.2.1; simp only [Bool.true_and, Nat.reduceMul, Nat.reduceAdd] at hP2
+      have hP3 := hsp3.2.2.2.2.1; simp only [Bool.false_and, Bool.xor_false, Nat.reduceMul, Nat.reduceAdd] at hP3
+      have hP4 := hsp4.2.2.2.2.1; simp only [Bool.false_and, Bool.xor_false, Nat.reduceMul, Nat.reduceAdd] at hP4
+      have hEpar : (sE.basis 125 ^^ sE.basis 131 ^^ sE.basis 132) = (sA.basis 121 ^^ sB.basis 132) := by
+        have h0 := run_rename_basis_opt optEnc2Map_inj encode2 mE s3 0
+        have h2 := run_rename_basis_opt optEnc2Map_inj encode2 mE s3 2
+        have h3 := run_rename_basis_opt optEnc2Map_inj encode2 mE s3 3
+        simp only [optEnc2Map] at h0 h2 h3
+        rw [h0, h2, h3, hspE.2.2.1]
+        simp only [pullState, optEnc2Map]
+        rw [hs3_k 121 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs2_k 121 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs1_k 121 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs0_k 121 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hsB_out 121 (by decide),
+            hs3_k 132 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs2_k 132 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs1_k 132 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs0_k 132 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
+      have hApar : (sA.basis 128 ^^ sA.basis 123 ^^ sA.basis 136 ^^ sA.basis 127 ^^
+          sA.basis 120 ^^ sA.basis 124 ^^ sA.basis 122 ^^ sA.basis 121) =
+          !(s.basis 127 ^^ s.basis 128 ^^ s.basis 123 ^^ s.basis 121 ^^ s.basis 122 ^^ s.basis 124 ^^ s.basis 125 ^^ s.basis 120) := by
+        simpa only [dAMap] using hspA.2.2.2.2.1
+      have hBpar : (sB.basis 134 ^^ sB.basis 129 ^^ sB.basis 138 ^^ sB.basis 133 ^^
+          sB.basis 126 ^^ sB.basis 130 ^^ sB.basis 139 ^^ sB.basis 132) =
+          !(s.basis 133 ^^ s.basis 134 ^^ s.basis 129 ^^ s.basis 132 ^^ s.basis 139 ^^ s.basis 130 ^^ s.basis 131 ^^ s.basis 126) := by
+        have h := hspB.2.2.2.2.1
+        simp only [dBMap] at h
+        rw [hsA_out 133 (by decide), hsA_out 134 (by decide), hsA_out 129 (by decide), hsA_out 132 (by decide),
+            hsA_out 139 (by decide), hsA_out 130 (by decide), hsA_out 131 (by decide), hsA_out 126 (by decide)] at h
+        exact h
+      have hG0 : ((byteParity s0.basis 0 ^^ byteParity s0.basis 8 ^^ byteParity s0.basis 16) ^^ s0.basis 128 ^^ s0.basis 123 ^^ s0.basis 136) =
+          ((byteParity s.basis 0 ^^ byteParity s.basis 8 ^^ byteParity s.basis 16) ^^ sA.basis 128 ^^ sA.basis 123 ^^ sA.basis 136 ^^ sA.basis 127) := by
+        rw [← hgrp_assoc, hP0, hbp_in sB 0 (fun i hi => hsB_car _ (by omega)),
+            hbp_in sB 8 (fun i hi => hsB_car _ (by omega)),
+            hbp_in sB 16 (fun i hi => hsB_car _ (by omega)),
+            hsB_out 128 (by decide), hsB_out 123 (by decide), hsB_out 136 (by decide), hsB_out 127 (by decide)]
+      have hG1 : ((byteParity s1.basis 24 ^^ byteParity s1.basis 32 ^^ byteParity s1.basis 40) ^^ s1.basis 120 ^^ s1.basis 124 ^^ s1.basis 122) =
+          ((byteParity s.basis 24 ^^ byteParity s.basis 32 ^^ byteParity s.basis 40) ^^ sA.basis 120 ^^ sA.basis 124 ^^ sA.basis 122) := by
+        rw [← hgrp_assoc, hP1,
+            hbp_in s0 24 (fun i hi => (hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega))),
+            hbp_in s0 32 (fun i hi => (hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega))),
+            hbp_in s0 40 (fun i hi => (hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega))),
+            hs0_k 120 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hsB_out 120 (by decide),
+            hs0_k 124 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hsB_out 124 (by decide),
+            hs0_k 122 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hsB_out 122 (by decide)]
+      have hG2 : ((byteParity s2.basis 48 ^^ byteParity s2.basis 56 ^^ byteParity s2.basis 64) ^^ s2.basis 134 ^^ s2.basis 129 ^^ s2.basis 138) =
+          ((byteParity s.basis 48 ^^ byteParity s.basis 56 ^^ byteParity s.basis 64) ^^ sB.basis 134 ^^ sB.basis 129 ^^ sB.basis 138 ^^ sB.basis 133) := by
+        rw [← hgrp_assoc, hP2,
+            hbp_in s1 48 (fun i hi => (hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega)))),
+            hbp_in s1 56 (fun i hi => (hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega)))),
+            hbp_in s1 64 (fun i hi => (hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega)))),
+            hs1_k 134 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hs0_k 134 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs1_k 129 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hs0_k 129 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs1_k 138 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hs0_k 138 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs1_k 133 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hs0_k 133 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
+      have hG3 : ((byteParity s3.basis 72 ^^ byteParity s3.basis 80 ^^ byteParity s3.basis 88) ^^ s3.basis 126 ^^ s3.basis 130 ^^ s3.basis 139) =
+          ((byteParity s.basis 72 ^^ byteParity s.basis 80 ^^ byteParity s.basis 88) ^^ sB.basis 126 ^^ sB.basis 130 ^^ sB.basis 139) := by
+        rw [← hgrp_assoc, hP3,
+            hbp_in s2 72 (fun i hi => (hs2_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega))))),
+            hbp_in s2 80 (fun i hi => (hs2_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega))))),
+            hbp_in s2 88 (fun i hi => (hs2_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega))))),
+            hs2_k 126 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hs1_k 126 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hs0_k 126 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs2_k 130 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hs1_k 130 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hs0_k 130 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+            hs2_k 139 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hs1_k 139 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hs0_k 139 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
+      have hG4 : ((byteParity s4.basis 96 ^^ byteParity s4.basis 104 ^^ byteParity s4.basis 112) ^^ s4.basis 125 ^^ s4.basis 131 ^^ s4.basis 132) =
+          ((byteParity s.basis 96 ^^ byteParity s.basis 104 ^^ byteParity s.basis 112) ^^ sE.basis 125 ^^ sE.basis 131 ^^ sE.basis 132) := by
+        rw [← hgrp_assoc, hP4,
+            hbp_in sE 96 (fun i hi => (hsE_out _ (by omega) (by omega) (by omega) (by omega)).trans ((hs3_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs2_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega))))))),
+            hbp_in sE 104 (fun i hi => (hsE_out _ (by omega) (by omega) (by omega) (by omega)).trans ((hs3_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs2_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega))))))),
+            hbp_in sE 112 (fun i hi => (hsE_out _ (by omega) (by omega) (by omega) (by omega)).trans ((hs3_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs2_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs1_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans ((hs0_k _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans (hsB_car _ (by omega)))))))]
+      have hFin := xor_group5_final
+        (byteParity s.basis 0 ^^ byteParity s.basis 8 ^^ byteParity s.basis 16)
+        (byteParity s.basis 24 ^^ byteParity s.basis 32 ^^ byteParity s.basis 40)
+        (byteParity s.basis 48 ^^ byteParity s.basis 56 ^^ byteParity s.basis 64)
+        (byteParity s.basis 72 ^^ byteParity s.basis 80 ^^ byteParity s.basis 88)
+        (byteParity s.basis 96 ^^ byteParity s.basis 104 ^^ byteParity s.basis 112)
+        (sA.basis 121) (sA.basis 122) (sA.basis 124) (sA.basis 120)
+        (sA.basis 127) (sA.basis 128) (sA.basis 123) (sA.basis 136)
+        (sB.basis 132) (sB.basis 139) (sB.basis 130) (sB.basis 126)
+        (sB.basis 133) (sB.basis 134) (sB.basis 129) (sB.basis 138)
+        (sE.basis 125) (sE.basis 131) (sE.basis 132)
+        (s.basis 127 ^^ s.basis 128 ^^ s.basis 123 ^^ s.basis 121 ^^ s.basis 122 ^^ s.basis 124 ^^ s.basis 125 ^^ s.basis 120)
+        (s.basis 133 ^^ s.basis 134 ^^ s.basis 129 ^^ s.basis 132 ^^ s.basis 139 ^^ s.basis 130 ^^ s.basis 131 ^^ s.basis 126)
+        ((byteParity s0.basis 0 ^^ byteParity s0.basis 8 ^^ byteParity s0.basis 16) ^^ s0.basis 128 ^^ s0.basis 123 ^^ s0.basis 136)
+        ((byteParity s1.basis 24 ^^ byteParity s1.basis 32 ^^ byteParity s1.basis 40) ^^ s1.basis 120 ^^ s1.basis 124 ^^ s1.basis 122)
+        ((byteParity s2.basis 48 ^^ byteParity s2.basis 56 ^^ byteParity s2.basis 64) ^^ s2.basis 134 ^^ s2.basis 129 ^^ s2.basis 138)
+        ((byteParity s3.basis 72 ^^ byteParity s3.basis 80 ^^ byteParity s3.basis 88) ^^ s3.basis 126 ^^ s3.basis 130 ^^ s3.basis 139)
+        ((byteParity s4.basis 96 ^^ byteParity s4.basis 104 ^^ byteParity s4.basis 112) ^^ s4.basis 125 ^^ s4.basis 131 ^^ s4.basis 132)
+        hApar hBpar hEpar hG0 hG1 hG2 hG3 hG4
+      simpa only [Bool.xor_assoc] using hFin
+    · intro nS n4 nE n3 n2 n1 n0 nB nA
+      rw [optTailSwaps_self_inv mS nS s4, hsp4.2.2.2.2.2 n4, hsE_rt nE,
+        hsp3.2.2.2.2.2 n3, hsp2.2.2.2.2.2 n2, hsp1.2.2.2.2.2 n1, hsp0.2.2.2.2.2 n0,
+        hspB.2.2.2.2.2.2 nB, hspA.2.2.2.2.2.2 nA]
+  have hwrap : ∀ (mA mB m0 m1 m2 m3 mE m4 mS : List Bool),
+      let sS := run optTailSwaps mS
+        (run (renameProgram (optPackMap 4 125 131 132 121) (pack17MC5Opt false)) m4
+        (run (renameProgram optEnc2Map encode2) mE
+        (run (renameProgram (optPackMap 3 126 130 139 137) (pack17MC5Opt false)) m3
+        (run (renameProgram (optPackMap 2 134 129 138 133) (pack17MC5Opt true)) m2
+        (run (renameProgram (optPackMap 1 120 124 122 135) (pack17MC5Opt false)) m1
+        (run (renameProgram (optPackMap 0 128 123 136 127) (pack17MC5Opt true)) m0
+        (run (renameProgram dBMap donorSplit) mB
+        (run (renameProgram dAMap donorSplit) mA s))))))))
+      sS.phase = s.phase ∧
+      (∀ (w : Nat), 135 ≤ w → w < 150 → sS.basis w = false) ∧
+      (∀ (w : Nat), 150 ≤ w → sS.basis w = s.basis w) ∧
+      block17OutParity sS.basis = block17OptInParity s.basis ∧
+      (∀ m2', run (optTailSwaps ++
+        renameProgram (optPackMap 4 125 131 132 121) (unpack17MC5Opt false) ++
+        renameProgram optEnc2Map decode2 ++
+        renameProgram (optPackMap 3 126 130 139 137) (unpack17MC5Opt false) ++
+        renameProgram (optPackMap 2 134 129 138 133) (unpack17MC5Opt true) ++
+        renameProgram (optPackMap 1 120 124 122 135) (unpack17MC5Opt false) ++
+        renameProgram (optPackMap 0 128 123 136 127) (unpack17MC5Opt true) ++
+        renameProgram dBMap donorMerge ++
+        renameProgram dAMap donorMerge) m2' sS = s) := by
+    intro mA mB m0 m1 m2 m3 mE m4 mS
+    have h := hgen mA mB m0 m1 m2 m3 mE m4 mS
+    refine ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, fun m2' => ?_⟩
+    repeat rw [run_append]
+    exact h.2.2.2.2 _ _ _ _ _ _ _ _ _
+  simp only [compressBlock17OptCore, decompressBlock17OptCore]
+  repeat rw [run_append]
+  exact hwrap _ _ _ _ _ _ _ _ _
 
 end Block17OptProofs
 
@@ -31313,16 +33872,58 @@ private theorem mem_wires_of_mem_instr_opt {p : Program} {g : Instr} {w : Wire}
     · exact Or.inl hw
     · exact Or.inr (ih hrest)
 
-attribute [local irreducible] decompressBlock17OptCore run wires renameProgram
+attribute [local irreducible] compressBlock17OptCore decompressBlock17OptCore run wires renameProgram
 
+def compressBlock17OptOn (M : Wire → Wire) : Program :=
+  renameProgram M compressBlock17OptCore
 
 def decompressBlock17OptOn (M : Wire → Wire) : Program :=
   renameProgram M decompressBlock17OptCore
 
+theorem compressBlock17OptOn_counts (M : Wire → Wire) :
+    toffoliCount (compressBlock17OptOn M) = 193 ∧
+    measurementCount (compressBlock17OptOn M) = 92 ∧
+    Challenge.gateSlots (compressBlock17OptOn M) = 903 := by
+  simp only [compressBlock17OptOn, (renameProgram_counts _ _).1, (renameProgram_counts _ _).2,
+    Pack17MC5.rename_gateSlots, compressBlock17OptCore_counts.1, compressBlock17OptCore_counts.2.1,
+    compressBlock17OptCore_counts.2.2, and_self]
 
+theorem decompressBlock17OptOn_counts (M : Wire → Wire) :
+    toffoliCount (decompressBlock17OptOn M) = 194 ∧
+    measurementCount (decompressBlock17OptOn M) = 91 ∧
+    Challenge.gateSlots (decompressBlock17OptOn M) = 902 := by
+  simp only [decompressBlock17OptOn, (renameProgram_counts _ _).1, (renameProgram_counts _ _).2,
+    Pack17MC5.rename_gateSlots, decompressBlock17OptCore_counts.1, decompressBlock17OptCore_counts.2.1,
+    decompressBlock17OptCore_counts.2.2, and_self]
 
+theorem compressBlock17OptOn_wires (M : Wire → Wire) :
+    wires (compressBlock17OptOn M) ⊆ (Finset.range 150).image M := by
+  rw [compressBlock17OptOn, renameProgram_support]
+  exact Finset.image_subset_image compressBlock17OptCore_wires
 
+theorem decompressBlock17OptOn_wires (M : Wire → Wire) :
+    wires (decompressBlock17OptOn M) ⊆ (Finset.range 150).image M := by
+  rw [decompressBlock17OptOn, renameProgram_support]
+  exact Finset.image_subset_image decompressBlock17OptCore_wires
 
+theorem compressBlock17OptOn_physical {M : Wire → Wire}
+    (hInj : ∀ a ∈ Finset.range 150, ∀ b ∈ Finset.range 150, M a = M b → a = b) :
+    GatePhysical (compressBlock17OptOn M) := by
+  intro i hi
+  rw [compressBlock17OptOn, renameProgram] at hi
+  rcases List.mem_map.mp hi with ⟨g, hg, rfl⟩
+  have hv := compressBlock17OptCore_valid g hg
+  have hw := fun w (hm : w ∈ g.wires) => compressBlock17OptCore_wires (mem_wires_of_mem_instr_opt hg hm)
+  cases g with
+  | X _ => trivial
+  | CX c t =>
+    have hc := hw c (by simp [Instr.wires]); have ht := hw t (by simp [Instr.wires])
+    exact fun h => hv (hInj c hc t ht h)
+  | CCX a b t =>
+    have ha := hw a (by simp [Instr.wires]); have hb := hw b (by simp [Instr.wires])
+    have ht := hw t (by simp [Instr.wires])
+    exact ⟨fun h => hv.2.1 (hInj a ha t ht h), fun h => hv.2.2 (hInj b hb t ht h)⟩
+  | measureX _ _ _ => trivial
 
 theorem decompressBlock17OptOn_physical {M : Wire → Wire}
     (hInj : ∀ a ∈ Finset.range 150, ∀ b ∈ Finset.range 150, M a = M b → a = b) :
@@ -31343,6 +33944,57 @@ theorem decompressBlock17OptOn_physical {M : Wire → Wire}
     exact ⟨fun h => hv.2.1 (hInj a ha t ht h), fun h => hv.2.2 (hInj b hb t ht h)⟩
   | measureX _ _ _ => trivial
 
+theorem compressBlock17OptOn_spec {M : Wire → Wire}
+    (hInj : ∀ a ∈ Finset.range 150, ∀ b ∈ Finset.range 150, M a = M b → a = b)
+    (s : State) (m : List Bool) (h : Block17OptLegal (pullState M s).basis) :
+    let out := run (compressBlock17OptOn M) m s
+    out.phase = s.phase ∧
+    (∀ (w : Nat), 135 ≤ w → w < 150 → out.basis (M w) = false) ∧
+    (∀ q, q ∉ (Finset.range 150).image M → out.basis q = s.basis q) ∧
+    block17OutParity (pullState M out).basis = block17OptInParity (pullState M s).basis ∧
+    (∀ m2, run (decompressBlock17OptOn M) m2 out = s) := by
+  have hcore := compressBlock17OptCore_spec (pullState M s) m h
+  have hren := run_rename_pool M (Finset.range 150) hInj compressBlock17OptCore
+    compressBlock17OptCore_wires m (pullState M s) s rfl (fun _ _ => rfl)
+  refine ⟨hren.1.trans hcore.1, ?_, ?_, ?_, ?_⟩
+  · intro w h1 h2
+    exact (hren.2 w (Finset.mem_range.mpr h2)).trans (hcore.2.1 w h1 h2)
+  · intro q hq
+    exact run_preserves_outside (compressBlock17OptOn M) m s q (fun hm => hq (compressBlock17OptOn_wires M hm))
+  · have heq : ∀ (w : Nat), w < 135 → (pullState M (run (compressBlock17OptOn M) m s)).basis w =
+        (run compressBlock17OptCore m (pullState M s)).basis w := fun w hw =>
+      hren.2 w (Finset.mem_range.mpr (by omega))
+    have hgp : ∀ g < 5, groupOutParity g (pullState M (run (compressBlock17OptOn M) m s)).basis =
+        groupOutParity g (run compressBlock17OptCore m (pullState M s)).basis := fun g hg => by
+      have hp0 : byteParity (pullState M (run (compressBlock17OptOn M) m s)).basis (24 * g) =
+          byteParity (run compressBlock17OptCore m (pullState M s)).basis (24 * g) :=
+        byteParity_congr (fun (i : Nat) hi => by dsimp only [Wire] at hi; exact heq (24 * g + i) (by omega))
+      have hp8 : byteParity (pullState M (run (compressBlock17OptOn M) m s)).basis (24 * g + 8) =
+          byteParity (run compressBlock17OptCore m (pullState M s)).basis (24 * g + 8) :=
+        byteParity_congr (fun (i : Nat) hi => by dsimp only [Wire] at hi; exact heq (24 * g + 8 + i) (by omega))
+      have hp16 : byteParity (pullState M (run (compressBlock17OptOn M) m s)).basis (24 * g + 16) =
+          byteParity (run compressBlock17OptCore m (pullState M s)).basis (24 * g + 16) :=
+        byteParity_congr (fun (i : Nat) hi => by dsimp only [Wire] at hi; exact heq (24 * g + 16 + i) (by omega))
+      unfold groupOutParity
+      rw [hp0, hp8, hp16,
+        heq (120 + 3 * g) (by omega), heq (120 + 3 * g + 1) (by omega), heq (120 + 3 * g + 2) (by omega)]
+    unfold block17OutParity
+    rw [hgp 0 (by decide), hgp 1 (by decide), hgp 2 (by decide), hgp 3 (by decide), hgp 4 (by decide)]
+    exact hcore.2.2.2.1
+  · intro m2
+    set s1 := run (compressBlock17OptOn M) m s
+    set r1 := run compressBlock17OptCore m (pullState M s)
+    have h2 := run_rename_pool M (Finset.range 150) hInj decompressBlock17OptCore
+      decompressBlock17OptCore_wires m2 r1 s1 hren.1.symm (fun q hq => (hren.2 q hq).symm)
+    have hrt : run decompressBlock17OptCore m2 r1 = pullState M s := hcore.2.2.2.2 m2
+    apply State.extensionality
+    · exact h2.1.trans (show (run decompressBlock17OptCore m2 r1).phase = (pullState M s).phase from congrArg State.phase hrt)
+    · funext q
+      by_cases hq : q ∈ (Finset.range 150).image M
+      · rcases Finset.mem_image.mp hq with ⟨a, ha, rfl⟩
+        exact (h2.2 a ha).trans (congrFun (congrArg State.basis hrt) a)
+      · exact (run_preserves_outside (decompressBlock17OptOn M) m2 s1 q (fun hm => hq (decompressBlock17OptOn_wires M hm))).trans
+          (run_preserves_outside (compressBlock17OptOn M) m s q (fun hm => hq (compressBlock17OptOn_wires M hm)))
 
 end ECDSAAdd.Entrant.Pack17MC5Bridge
 
@@ -31423,14 +34075,14 @@ theorem interrupted_row10_h31 (z : SkywalkNat.State) (small : Shadow7.SmallIfFar
   by_cases f : Shadow.far 31 10 z
   · have h := (Shadow.represented 31 10 z (small f) f).1
     have ch : StairArchiveTrace.chain (decide (z.v < z.u)) (SkywalkTrace.trace 10 (encode G S z.u z.v)) :=
-      StairArchiveTrace.signed h G S (by (clear * - odd; omega)) odd
+      StairArchiveTrace.signed h G S (by omega) odd
     rw [← records] at ch
     simp only [f, decide_true, Bool.true_and]
     exact StairArchiveRaw.list_member cells len true (decide (z.v < z.u)) cross (fun h => by cases h)
-      (fun _ i hi => StairArchiveTrace.chain_bits _ _ ch i (by (clear * - len hi; omega)))
+      (fun _ i hi => StairArchiveTrace.chain_bits _ _ ch i (by omega))
   · simp only [f, decide_false, Bool.false_and]
     exact StairArchiveRaw.list_member cells len false false false
-      (fun _ => ⟨fun x hx => StairArchiveTrace.legal_signed 10 z G S (by (clear * - odd; omega)) odd x (by rw [← records]; exact hx),
+      (fun _ => ⟨fun x hx => StairArchiveTrace.legal_signed 10 z G S (by omega) odd x (by rw [← records]; exact hx),
         rfl, rfl⟩)
       (fun h => by cases h)
 
@@ -31463,7 +34115,7 @@ theorem matched_slice450_h31 (d : Bool) (s mid : State) (m : List Bool)
     by_cases y : i.val < 20
     · rw [NativePack450.chron450 ⟨i, y⟩]
       exact (NativePack450.native_raw_readE5 s i y).trans (by simp [data, StairArchiveRaw.rawBit, y])
-    · have hcases : i = 20 ∨ i = 21 ∨ i = 22 := by (clear * - hi y; omega)
+    · have hcases : i = 20 ∨ i = 21 ∨ i = 22 := by omega
       rcases hcases with rfl | rfl | rfl
       · exact h20
       · exact h21
@@ -31475,14 +34127,14 @@ theorem matched_slice450_h31 (d : Bool) (s mid : State) (m : List Bool)
   have hEnc : Encodes (StairArchiveRaw.rawBit
       (StairArchiveRaw.read (SkywalkTrace.trace 10 (encode g sign past.u past.v))) f u c) row := by
     intro q
-    have eq : (StairArchiveRaw.rawCol q).testBit row = mid.basis (ArchiveBoundary450.rawPorts ⟨q, by (clear * -; omega)⟩) :=
-      (congrArg (fun n : Nat => n.testBit row) (ArchivePortAction.io true true ⟨q, by (clear * -; omega)⟩).1).trans (frame0 ⟨q, by (clear * -; omega)⟩).symm
-    rw [eq, hraw ⟨q, by (clear * -; omega)⟩ q.isLt]; simp only [data, f, u, c, hrec]
+    have eq : (StairArchiveRaw.rawCol q).testBit row = mid.basis (ArchiveBoundary450.rawPorts ⟨q, by omega⟩) :=
+      (congrArg (fun n : Nat => n.testBit row) (ArchivePortAction.io true true ⟨q, by omega⟩).1).trans (frame0 ⟨q, by omega⟩).symm
+    rw [eq, hraw ⟨q, by omega⟩ q.isLt]; simp only [data, f, u, c, hrec]
   have spec := select_spec ⟨row, lim, hEnc⟩
   have rf := reframe lim hEnc ArchiveBoundary450.rawPorts _ frame0
   have lr := ArchiveBoundary450.load_run d _ spec.1 mid m1 rf
   dsimp only; simp only [run_append, run_take, ← hstep]
-  refine ⟨lr.1.trans tr.phase, ⟨spec.1, spec.2, fun j => lr.2.1 ⟨j.val, by (clear * -; omega)⟩⟩, ?_, ?_⟩
+  refine ⟨lr.1.trans tr.phase, ⟨spec.1, spec.2, fun j => lr.2.1 ⟨j.val, by omega⟩⟩, ?_, ?_⟩
   · intro n
     change run invStep _ (run (Shadow7.exitRestoreP 450 d) n (run (Shadow7.exitLoadP 450 d) m1 mid)) = s
     rw [ArchiveBoundary450.roundtrip d _ spec.1 mid m1 n rf, tr.undo]
@@ -31603,7 +34255,7 @@ theorem exit450_step_spec_h31 (x : Nat) (good : Bounds x p)
       hstage (WideReference.future_history (le_refl 450) (by decide) pre.domain)
       (WideReference.domain_carry (by decide) pre.domain _ (by decide) (by decide))
       (fun k hk => WideReference.incoming_free_B 450 x p (by decide) raw pre.domain (790 + k.val)
-        (by (clear * - hk; omega)) (by have := k.isLt; (clear * - hk; omega))
+        (by omega) (by have := k.isLt; omega)
         (of_decide_eq_true (List.all_eq_true.mp relB_450_hosts k (List.mem_finRange k)) hk)) m2
   have hpc := ParkEndpoint450.past_cells450 raw s _ _ _ pre.cut
   have htag := ParkEndpoint450.tag_address s (pullState (OB5.sig 449) raw)
@@ -31656,7 +34308,7 @@ private theorem keep_leaveE4_h31 (t : Nat) (ht0 : 60 ≤ t) (ht1 : t ≤ 425) (q
   have ha : a015E sE4 = 493 ∧ b015E sE4 = 823 ∧ bTopP sE4 = 873 := by decide
   rcases c with c | c | c
   · exact leaveE4_h31_keeps q (by unfold leaveBox15E; rw [ha.1, ha.2.1, ha.2.2]; simp only [sE4, Wire] at *; omega) m s
-  · exact leaveE4_h31_keeps q (by unfold leaveBox15E; rw [ha.1, ha.2.1, ha.2.2]; simp only [sE4, Wire] at *; (clear * - ht0 ht1 c; omega)) m s
+  · exact leaveE4_h31_keeps q (by unfold leaveBox15E; rw [ha.1, ha.2.1, ha.2.2]; simp only [sE4, Wire] at *; omega) m s
   · exact leaveE4_h31_keeps_mirror q (by simp only [sE4, Wire] at *; omega) m s
 
 attribute [local irreducible] nextWindow15E nextUnwind15E in
@@ -31672,7 +34324,7 @@ private theorem step15E_e4_h31_checked (x : Nat) (good : Bounds x p) :
   let T := Shadow.reduced (sb15E 425) 15 (unsigned 425 x p)
   let Z := encode g sg T.u T.v
   have to' : T.v % 2 = 1 := shadow_odd_shadow7 (sb15E 425) (unsigned 425 x p) nums.farSmall nums.odd
-  have parity : (Z.a + Z.b) % 2 = 1 := encode_odd_sum g sg _ _ (by (clear * - to'; omega))
+  have parity : (Z.a + Z.b) % 2 = 1 := encode_odd_sum g sg _ _ (by omega)
   have ready := EnterJ15E.ready_pending_at MixedWindow425.e4 raw s (unsigned 425 x p) g sg m nums.farSmall pre.cut inp hist
   have scr := scratch_raw_clean15E MixedWindow425.e4 false raw s m x p good pre.domain _ _ _ Z parity ready.2.1 pre.cut
   have prevOdd : (unsigned 410 x p).v % 2 = 1 := (actualNumbers15E MixedWindow425.e3 x p good).odd
@@ -31704,12 +34356,12 @@ private theorem step15E_e4_h31_checked (x : Nat) (good : Bounds x p) :
         (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
       have hbk : BankKey425 false x p ⟨21, by decide⟩ (run (nextWindow15E MixedWindow425.e4 false) m s) := by
         have transport : ∀ {k : Nat → Bool} {ps ps' : Ports} {d : Bool} {t : State},
-            (∀ i : Fin 16, ps' ⟨i.val, by (clear * -; omega)⟩ = ps ⟨i.val, by (clear * -; omega)⟩) → SavedKey k ps d t → SavedKey k ps' d t := by
+            (∀ i : Fin 16, ps' ⟨i.val, by omega⟩ = ps ⟨i.val, by omega⟩) → SavedKey k ps d t → SavedKey k ps' d t := by
           intro k ps ps' d t h hs; exact ⟨hs.1, hs.2.1, fun i => by rw [h i]; exact hs.2.2 i⟩
-        exact transport (fun i => (show MixedGeo425.bankPorts ArchiveBoundary425.codePorts ⟨21, by decide⟩ ⟨i.val, by (clear * -; omega)⟩ =
-            ArchiveBoundary425.codePorts ⟨i.val, by (clear * -; omega)⟩ from rfl).trans (hpeq i)) hrec
+        exact transport (fun i => (show MixedGeo425.bankPorts ArchiveBoundary425.codePorts ⟨21, by decide⟩ ⟨i.val, by omega⟩ =
+            ArchiveBoundary425.codePorts ⟨i.val, by omega⟩ from rfl).trans (hpeq i)) hrec
       exact keep_savedKey425 hbk (fun q hq => keep_leaveE4_h31 425 (by decide) (le_refl 425) q (bank_cells_mem425 ⟨21, by decide⟩ q hq) _ _)
-    · have hlt : b.val < 21 := by have := b.isLt; (clear * - h21 this; omega)
+    · have hlt : b.val < 21 := by have := b.isLt; omega
       have hend : MixedGeo425.endTick b + 15 ≤ 425 := by
         have h : ∀ k' : MixedGeo425.Bank, k'.val < 21 → MixedGeo425.endTick k' + 15 ≤ 425 := by decide +kernel
         exact h b hlt
@@ -31717,8 +34369,8 @@ private theorem step15E_e4_h31_checked (x : Nat) (good : Bounds x p) :
         have hst4 : start15E MixedWindow425.e4 = 425 := rfl
         have hk' := keep_cells_15E MixedWindow425.e4 false (MixedGeo425.endTick b) (bank_tick_match425 b).2.2.2.2.1 hend q (bank_cells_mem425 b q hq) s m
         rw [run_append, run_take, keep_leave15E MixedWindow425.e4 (MixedGeo425.endTick b)
-          (bank_tick_match425 b).2.2.2.2.1 (by (clear * - hend hst4; omega)) q (bank_cells_mem425 b q hq)] at hk'
-        exact (keep_leaveE4_h31 (MixedGeo425.endTick b) (bank_tick_match425 b).2.2.2.2.1 (by (clear * - hend; omega)) q
+          (bank_tick_match425 b).2.2.2.2.1 (by omega) q (bank_cells_mem425 b q hq)] at hk'
+        exact (keep_leaveE4_h31 (MixedGeo425.endTick b) (bank_tick_match425 b).2.2.2.2.1 (by omega) q
           (bank_cells_mem425 b q hq) _ _).trans hk')
   · intro t
     rw [run_append, run_take, run_append, run_take]
@@ -31796,7 +34448,7 @@ theorem selected_receiptE5_h31 (d : Bool) (x p : Nat) (good : Bounds x p)
   let T := Shadow.reduced 31 10 (unsigned 440 x p)
   let Z := encode g sg T.u T.v
   have to' : T.v % 2 = 1 := Shadow10Math.shadow_odd10 31 (unsigned 440 x p) small440 odd440
-  have parity : (Z.a + Z.b) % 2 = 1 := encode_odd_sum g sg _ _ (by (clear * - to'; omega))
+  have parity : (Z.a + Z.b) % 2 = 1 := encode_odd_sum g sg _ _ (by omega)
   have cutE := entryCut_of_atE5_h31 pre
   have ready := EnterJE5.ready_pending_at raw s (unsigned 440 x p) g sg m small440 cutE inp hist
   have scr := scratch_raw_cleanE5 d raw s m x p good pre.domain _ _ _ Z parity ready.2.1 cutE
@@ -31844,7 +34496,7 @@ private theorem stepE5_h31_checked (x : Nat) (good : Bounds x p) :
   let T := Shadow.reduced 31 10 (unsigned 440 x p)
   let Z := encode g sg T.u T.v
   have to' : T.v % 2 = 1 := Shadow10Math.shadow_odd10 31 (unsigned 440 x p) small440 odd440
-  have parity : (Z.a + Z.b) % 2 = 1 := encode_odd_sum g sg _ _ (by (clear * - to'; omega))
+  have parity : (Z.a + Z.b) % 2 = 1 := encode_odd_sum g sg _ _ (by omega)
   have cutE := entryCut_of_atE5_h31 pre
   have ready := EnterJE5.ready_pending_at raw s (unsigned 440 x p) g sg m small440 cutE inp hist
   have scr := scratch_raw_cleanE5 false raw s m x p good pre.domain _ _ _ Z parity ready.2.1 cutE
@@ -31869,7 +34521,7 @@ private theorem stepE5_h31_checked (x : Nat) (good : Bounds x p) :
       (flagsE5 (unsigned 440 x p) g sg).1, (flagsE5 (unsigned 440 x p) g sg).2, g, sg,
       ⟨carried.1, carried.2, ep.1, ep.2.1, ep.2.2.1, ep.2.2.2.1, ep.2.2.2.2.1, canon⟩⟩
   · have hend : MixedGeo425.endTick b + 15 ≤ 440 := by
-      have h := (bank_tick_match425 b).2.2.2.2.2; (clear * - h; omega)
+      have h := (bank_tick_match425 b).2.2.2.2.2; omega
     exact keep_savedKey425 (hs b) (fun q hq =>
       keep_cells_E5R false (MixedGeo425.endTick b) (bank_tick_match425 b).2.2.2.2.1 hend q
         (bank_cells_mem425 b q hq) s m)
@@ -31964,6 +34616,16 @@ theorem strong450_h31 (x : Nat) (good : Bounds x p) (raw : State) (m : List Bool
   rw [hf, hr]
   exact all (pullState (OB5.sig 44) raw) m ⟨raw, stage, rfl⟩
 
+theorem strong450MP_h31 (x : Nat) (good : Bounds x p) (raw : State) (m : List Bool)
+    (stage : Rolling1588.Integer.Stage base false x p 45 raw.basis) :
+    let start0 := pullState (OB5.sig 44) raw
+    let out := run forward450MP_h31 m start0
+    out.phase = raw.phase ∧
+    mixedFinal450_h31 x p out ∧
+    ∀ n, run reverse450MP_h31 n out = start0 := by
+  have h := strong450_h31 x good raw m stage
+  rw [← run_eq450P_h31, ← reverse_run_eq450P_h31] at h
+  exact h
 
 
 
@@ -32099,16 +34761,16 @@ private theorem ord_15E_e4_h31 (gs : List Nat) (x : Nat) (good : Bounds x p)
       show (395 : Nat) = 425 + 15 - 45 from rfl]
     refine extend_step425 false 425 15 (by decide) (by decide) (bankMask425 21) (MixedGeo425.cells10 415)
       gs (groups15E MixedWindow425.e4) raw initial _ old (ordinary15E_step MixedWindow425.e4 false x good raw s g sg pg ps m pre) ?_ ?_ ?_
-    · intro q hq; obtain ⟨r, hr, e⟩ := bankMask425_cells 21 410 hend_prev q hq; exact ⟨r, by (clear * - hr; omega), e⟩
-    · intro q hq; obtain ⟨r, hr, e⟩ := groupProg425_cells false gs 410 hgs q hq; exact ⟨r, by (clear * - hr; omega), e⟩
+    · intro q hq; obtain ⟨r, hr, e⟩ := bankMask425_cells 21 410 hend_prev q hq; exact ⟨r, by omega, e⟩
+    · intro q hq; obtain ⟨r, hr, e⟩ := groupProg425_cells false gs 410 hgs q hq; exact ⟨r, by omega, e⟩
     · intro q hq used; obtain ⟨r, hr, e⟩ := bankMask425_cells 21 410 hend_prev q hq
       rw [show groups15E MixedWindow425.e4 = [74] by decide, groupProg425_singleton] at used
       obtain ⟨r', r1, r2, e'⟩ := OrdinaryChainW.encode_cells false 410 q used
-      rcases e with rfl | rfl <;> rcases e' with e' | e' <;> simp only [base, Wire] at e' <;> (clear * - hr r1 r2 e'; omega)
+      rcases e with rfl | rfl <;> rcases e' with e' | e' <;> simp only [base, Wire] at e' <;> omega
   · rw [bankHoles425_succ ⟨21, by decide⟩, show MixedGeo425.endTick ⟨21, by decide⟩ = 425 by decide]
     intro q hq; rcases List.mem_append.mp hq with hq | hq
     · exact carryGen_holes 425 15 15 (by decide) (by decide) (by decide) (by decide) (bankHoles425 21)
-        (fun w hw => by obtain ⟨r, _, hr, rfl⟩ := bankHoles425_cells 21 410 hend_prev w hw; exact ⟨r, by (rename_i om_r0; clear * - om_r0 hr; omega), rfl⟩)
+        (fun w hw => by obtain ⟨r, _, hr, rfl⟩ := bankHoles425_cells 21 410 hend_prev w hw; exact ⟨r, by omega, rfl⟩)
         raw _ zeros q hq
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
       rcases hq with rfl | rfl | rfl | rfl
@@ -32193,11 +34855,11 @@ private theorem ordinaryE5_h31_step (x : Nat) (good : Bounds x p)
     have hr_lt : r < 430 := by
       by_contra hge; apply hnot
       simp only [MixedGeo425.cells10, List.mem_flatMap, List.mem_range'_1, List.mem_cons, List.not_mem_nil, or_false]
-      exact ⟨r, ⟨by (clear * - r1 r2 hge; omega), by omega⟩, by
-        rcases er with e | e; exact Or.inl e; exact Or.inr (by simp only [base, Wire] at e ⊢; (clear * - e; omega))⟩
+      exact ⟨r, ⟨by omega, by omega⟩, by
+        rcases er with e | e; exact Or.inl e; exact Or.inr (by simp only [base, Wire] at e ⊢; omega)⟩
     have hr_base : q = base r ∨ q = base (1028 + r) := by
-      rcases er with e | e; exact Or.inl e; exact Or.inr (by simp only [base, Wire] at e ⊢; (clear * - e; omega))
-    obtain ⟨i, hi⟩ := cellMap_local 425 q ⟨r, by omega, by (clear * - r1 r2 hr_lt; omega), hr_base⟩
+      rcases er with e | e; exact Or.inl e; exact Or.inr (by simp only [base, Wire] at e ⊢; omega)
+    obtain ⟨i, hi⟩ := cellMap_local 425 q ⟨r, by omega, by omega, hr_base⟩
     have g' := histE5_h31_geom i
     have hsig : OB5.sig 449 q = NativeJE5.histE5 i := by
       rw [hi, ← g'.2.1, OB5.sig_invol 449 (by decide)]
@@ -32222,7 +34884,7 @@ private theorem ordinaryE5_h31_step (x : Nat) (good : Bounds x p)
     rw [groupProg425_singleton] at used
     obtain ⟨r, r1, r2, e⟩ := OrdinaryChainW.encode_cells false _ q used
     simp only [WideReference20.oldSites, List.mem_flatMap, List.mem_range'_1, List.mem_cons, List.not_mem_nil, or_false]
-    exact ⟨r, ⟨by omega, by (clear * - r1 r2; omega)⟩, e⟩
+    exact ⟨r, ⟨by omega, by omega⟩, e⟩
 
 attribute [local irreducible] Shadow.far NativeJE5.nextWindowE5 NativeJE5.windowE5
   NativeJE5.withArchiveE5 NativeJE5.bodyE5 in
@@ -32291,15 +34953,15 @@ private theorem ord_e5_h31_last450 (gs : List Nat) (x : Nat) (good : Bounds x p)
     ⟨carried.1, carried.2, ep.1, ep.2.1, ep.2.2.1, ep.2.2.2.1, ep.2.2.2.2.1, canon⟩, ?_, ?_⟩
   · refine extend_step425 false 440 10 (by decide) (by decide) (bankMask425 22) (MixedGeo425.cells10 430)
       gs [77] raw initial _ old (ordinaryE5_h31_step x good raw s g sg pg ps m pre) ?_ ?_ ?_
-    · intro q hq; obtain ⟨r, hr, e⟩ := bankMask425_cells 22 425 hend_prev q hq; exact ⟨r, by (clear * - hr; omega), e⟩
-    · intro q hq; obtain ⟨r, hr, e⟩ := groupProg425_cells false gs 425 hgs q hq; exact ⟨r, by (clear * - hr; omega), e⟩
+    · intro q hq; obtain ⟨r, hr, e⟩ := bankMask425_cells 22 425 hend_prev q hq; exact ⟨r, by omega, e⟩
+    · intro q hq; obtain ⟨r, hr, e⟩ := groupProg425_cells false gs 425 hgs q hq; exact ⟨r, by omega, e⟩
     · intro q hq used; obtain ⟨r, hr, e⟩ := bankMask425_cells 22 425 hend_prev q hq
       rw [groupProg425_singleton] at used
       obtain ⟨r', r1, r2, e'⟩ := OrdinaryChainW.encode_cells false 425 q used
-      rcases e with rfl | rfl <;> rcases e' with e' | e' <;> simp only [base, Wire] at e' <;> (clear * - hr r1 r2 e'; omega)
+      rcases e with rfl | rfl <;> rcases e' with e' | e' <;> simp only [base, Wire] at e' <;> omega
   · intro q hq; rcases List.mem_append.mp hq with hq | hq
     · exact carryGen_holes 440 15 10 (by decide) (by decide) (by decide) (by decide) (bankHoles425 22)
-        (fun w hw => by obtain ⟨r, _, hr, rfl⟩ := bankHoles425_cells 22 425 hend_prev w hw; exact ⟨r, by (rename_i om_r0; clear * - om_r0 hr; omega), rfl⟩)
+        (fun w hw => by obtain ⟨r, _, hr, rfl⟩ := bankHoles425_cells 22 425 hend_prev w hw; exact ⟨r, by omega, rfl⟩)
         raw _ zeros q hq
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
       rcases hq with rfl | rfl | rfl | rfl
@@ -32405,7 +35067,7 @@ private theorem exit450_h31_direct (x : Nat) (good : Bounds x p) (rawF s : State
         hstage (WideReference.future_history (le_refl 450) (by decide) pre.domain)
         (WideReference.domain_carry (by decide) pre.domain _ (by decide) (by decide))
         (fun k' hk' => WideReference.incoming_free_B 450 x p (by decide) rawF pre.domain (790 + k'.val)
-          (by (clear * - hk'; omega)) (by have := k'.isLt; (clear * - hk'; omega))
+          (by omega) (by have := k'.isLt; omega)
           (of_decide_eq_true (List.all_eq_true.mp relB_450_hosts k' (List.mem_finRange k')) hk')) m2).2.2 i hi23
       rw [hph] at hex; simp only [ParkEndpoint450.stash, if_neg (EndTick450.scratch_table i hi23).1] at hex
       exact hex
@@ -32549,7 +35211,7 @@ theorem wiresMixed450_h31 (x : Nat) (good : Bounds x p) (raw : State) (m : List 
       (gSeq440_15 ++ [77]) [] rawF raw (run (span 450 1) [] rawF) oldF' hstep0
       (fun q hq => by
         rcases List.mem_append.mp hq with h | h
-        · obtain ⟨r, hr, e⟩ := bankMask425_cells 22 425 hend22 q h; exact ⟨r, by (clear * - hr; omega), e⟩
+        · obtain ⟨r, hr, e⟩ := bankMask425_cells 22 425 hend22 q h; exact ⟨r, by omega, e⟩
         · simp only [MixedGeo425.cells10, List.mem_flatMap, List.mem_range'_1, List.mem_cons, List.not_mem_nil,
             or_false] at h
           obtain ⟨r, ⟨r1, r2⟩, e⟩ := h; exact ⟨r, by omega, e⟩)
@@ -32649,6 +35311,13 @@ theorem normalized450_h31 (x : Nat) (good : Bounds x p) (raw : State) (m : List 
   ⟨(strong450_h31 x good raw m stage).1.trans (common450_phase x good raw stage).symm,
     wiresMixed450_h31 x good raw m stage⟩
 
+theorem normalized450MP_h31 (x : Nat) (good : Bounds x p) (raw : State) (m : List Bool)
+    (stage : Rolling1588.Integer.Stage base false x p 45 raw.basis) :
+    Same450
+      (run forward450MP_h31 m (pullState (OB5.sig 44) raw))
+      (common450 raw) := by
+  rw [run_eq450P_h31]
+  exact normalized450_h31 x good raw m stage
 
 
 end ECDSAAdd.Entrant.StairPacket.Shadow20.MixedOrd425_h31
@@ -32748,13 +35417,13 @@ theorem oselected_ext (d : Bool) (j n : Nat) (lo : 1 ≤ j) (hi : j + n ≤ 85)
       simp only [Bool.false_eq_true, if_false] at h ⊢
       simp only [PacketSequence.program, Bool.false_eq_true, if_false, run_append, run_take]
       apply ostep_ext false j lo (by omega) origin ctx en
-      exact ih (j + 1) (by (clear * - lo; omega)) (by omega) r m (by simpa only [Nat.add_assoc, Nat.add_comm 1 n] using h)
+      exact ih (j + 1) (by omega) (by omega) r m (by simpa only [Nat.add_assoc, Nat.add_comm 1 n] using h)
     | true =>
       simp only [if_true] at h ⊢
       simp only [PacketSequence.program, if_true, run_append, run_take]
       have h1 := ostep_ext true j lo (by omega) origin ctx en r m h
       simpa only [Nat.add_assoc, Nat.add_comm 1 n] using
-        ih (j + 1) (by (clear * - lo; omega)) (by omega) _ (m.drop (measurementCount (WindowFieldCosts.opk true j))) h1
+        ih (j + 1) (by omega) (by omega) _ (m.drop (measurementCount (WindowFieldCosts.opk true j))) h1
 
 theorem signZero_ocutExt {c : Nat} {origin : BasisState} {r : State} (h : OCutExt c origin r) :
     OCutExt c origin (signZero r) := by
@@ -32767,7 +35436,7 @@ theorem signZero_ocutExt {c : Nat} {origin : BasisState} {r : State} (h : OCutEx
     rw [hsig510] at h1
     simp only [base, Nat.add_right_cancel_iff] at h1
     rcases hq with hw | hh
-    · unfold Placement5.workRegion at hw; (clear * - h1 hw; omega)
+    · unfold Placement5.workRegion at hw; omega
     · unfold Placement5.holeRegion at hh; omega
   have hnotE : WindowFieldCosts.signHost ∉ StairSchedule.exclusiveRoles := by decide +kernel
   have hnotH : WindowFieldCosts.signHost ∉ StairPhysicalLayout.hosts 87 := by decide +kernel
@@ -32875,12 +35544,12 @@ theorem oten_tag_conj_step (tag : Wire) (j : Nat) (hj : j ∈ bankIds) (rev : Bo
         have hi_lt := Finset.mem_range.mp hi
         have hge16 : 16 ≤ idx := by
           by_contra hlt
-          exact hnb (Finset.mem_biUnion.mpr ⟨j, hj, Finset.mem_image.mpr ⟨idx, Finset.mem_range.mpr (by (clear * - hi_lt hlt; omega)), rfl⟩⟩)
+          exact hnb (Finset.mem_biUnion.mpr ⟨j, hj, Finset.mem_image.mpr ⟨idx, Finset.mem_range.mpr (by omega), rfl⟩⟩)
         have hne16 : idx ≠ 16 := by
           intro e; subst e
           have hc : WindowBankCheck.banks.all (fun bk => StairArchiveRelease.fieldPort bk 16 == base 720) = true := by decide +kernel
           exact hne7 (beq_iff_eq.mp (List.all_eq_true.mp hc j (by simpa [bankIds, WindowBankCheck.banks] using hj)))
-        rw [hrun.2.1 idx hi, beq_iff_eq.mp (List.all_eq_true.mp (hzero_col op) idx (List.mem_range'_1.mpr ⟨by (clear * - hi_lt hge16 hne16; omega), by omega⟩))]
+        rw [hrun.2.1 idx hi, beq_iff_eq.mp (List.all_eq_true.mp (hzero_col op) idx (List.mem_range'_1.mpr ⟨by omega, by omega⟩))]
         simp
       · rw [hrun.2.2 w hin]; exact hw0
     exact ⟨h1 p.1 (hscr_not_banks p hp).1 (h720_not_scr p hp).1.symm (hs_scr p hp).1,
@@ -32979,7 +35648,7 @@ theorem oten_tag_conj_step (tag : Wire) (j : Nat) (hj : j ∈ bankIds) (rev : Bo
         rw [WindowFieldMask.decompose j hj, Finset.mem_union]; rintro (hb | ho)
         · exact hw1 (by
             rw [WindowFieldMask.bank, Finset.mem_image] at hb; obtain ⟨i, hi, rfl⟩ := hb
-            exact Finset.mem_image.mpr ⟨i, Finset.mem_range.mpr (by have := Finset.mem_range.mp hi; (clear * - this; omega)), rfl⟩)
+            exact Finset.mem_image.mpr ⟨i, Finset.mem_range.mpr (by have := Finset.mem_range.mp hi; omega), rfl⟩)
         · exact hw2 ho))
       (by simpa [StairArchiveNativeCut.before] using before_) q (by simpa [Bool.xor_false] using hnot)
     simpa [StairArchiveNativeCut.fromStage, t1] using h0
@@ -32998,7 +35667,7 @@ theorem oten_tag_conj_step (tag : Wire) (j : Nat) (hj : j ∈ bankIds) (rev : Bo
         rw [WindowFieldMask.decompose j hj, Finset.mem_union]; rintro (hb | ho)
         · exact hq (by
             rw [WindowFieldMask.bank, Finset.mem_image] at hb; obtain ⟨i, hi, rfl⟩ := hb
-            exact Finset.mem_image.mpr ⟨i, Finset.mem_range.mpr (by have := Finset.mem_range.mp hi; (clear * - this; omega)), rfl⟩)
+            exact Finset.mem_image.mpr ⟨i, Finset.mem_range.mpr (by have := Finset.mem_range.mp hi; omega), rfl⟩)
         · exact qm ho
       simpa [shadow, WindowFieldMask.mask, qm] using ha0_eq q hnb
   have hmid_sh : run (WindowFieldCosts.ofirst j rev) [] shadow =
@@ -33033,12 +35702,12 @@ theorem oten_tag_conj_step (tag : Wire) (j : Nat) (hj : j ∈ bankIds) (rev : Bo
         have hi_lt := Finset.mem_range.mp hi
         have hge16 : 16 ≤ idx := by
           by_contra hlt
-          exact hnb (Finset.mem_biUnion.mpr ⟨j, hj, Finset.mem_image.mpr ⟨idx, Finset.mem_range.mpr (by (clear * - hi_lt hlt; omega)), rfl⟩⟩)
+          exact hnb (Finset.mem_biUnion.mpr ⟨j, hj, Finset.mem_image.mpr ⟨idx, Finset.mem_range.mpr (by omega), rfl⟩⟩)
         have hne16 : idx ≠ 16 := by
           intro e; subst e
           have hc : WindowBankCheck.banks.all (fun bk => StairArchiveRelease.fieldPort bk 16 == base 720) = true := by decide +kernel
           exact hne7 (beq_iff_eq.mp (List.all_eq_true.mp hc j (by simpa [bankIds, WindowBankCheck.banks] using hj)))
-        rw [hbf2 idx hi, beq_iff_eq.mp (List.all_eq_true.mp hzero_in idx (List.mem_range'_1.mpr ⟨by (clear * - hi_lt hge16 hne16; omega), by omega⟩))]; simp
+        rw [hbf2 idx hi, beq_iff_eq.mp (List.all_eq_true.mp hzero_in idx (List.mem_range'_1.mpr ⟨by omega, by omega⟩))]; simp
       · have hno : w ∉ WindowFieldMask.others j := fun ho => hnb (by rw [WindowFieldMask.decompose j hj, Finset.mem_union]; exact Or.inr ho)
         rw [ht2_ext w hin hno, hmw]
     exact fun p hp => ⟨h1 p.1 (hscr_not_banks p hp).1 (h720_not_scr p hp).1.symm (hmid_scr p hp).1,
@@ -33104,12 +35773,12 @@ theorem oten_tag_conj_step (tag : Wire) (j : Nat) (hj : j ∈ bankIds) (rev : Bo
         have hi_lt := Finset.mem_range.mp hi
         have hge16 : 16 ≤ idx := by
           by_contra hlt
-          exact hnb (Finset.mem_biUnion.mpr ⟨j, hj, Finset.mem_image.mpr ⟨idx, Finset.mem_range.mpr (by (clear * - hi_lt hlt; omega)), rfl⟩⟩)
+          exact hnb (Finset.mem_biUnion.mpr ⟨j, hj, Finset.mem_image.mpr ⟨idx, Finset.mem_range.mpr (by omega), rfl⟩⟩)
         have hne16 : idx ≠ 16 := by
           intro e; subst e
           have hc : WindowBankCheck.banks.all (fun bk => StairArchiveRelease.fieldPort bk 16 == base 720) = true := by decide +kernel
           exact hne7 (beq_iff_eq.mp (List.all_eq_true.mp hc j (by simpa [bankIds, WindowBankCheck.banks] using hj)))
-        rw [hbf4 idx hi, beq_iff_eq.mp (List.all_eq_true.mp hzero_in idx (List.mem_range'_1.mpr ⟨by (clear * - hi_lt hge16 hne16; omega), by omega⟩))]; simp
+        rw [hbf4 idx hi, beq_iff_eq.mp (List.all_eq_true.mp hzero_in idx (List.mem_range'_1.mpr ⟨by omega, by omega⟩))]; simp
       · have hno : w ∉ WindowFieldMask.others j := fun ho => hnb (by rw [WindowFieldMask.decompose j hj, Finset.mem_union]; exact Or.inr ho)
         have heq : (if rev ^^ true then j + 1 else j) = (if rev then j else j + 1) := by cases rev <;> rfl
         have hx := hst2.2.1 w hin
@@ -33260,7 +35929,7 @@ theorem signPayUpTo_unhosted_shape (k : Nat) (hk : 84 ≤ k ∧ k ≤ 99) :
     unfold signPayUpTo WindowFieldCosts.signPayload
     apply List.flatMap_congr; intro j hj
     have hj' := List.mem_range'_1.mp hj
-    simp [signPkSitesOf, show j ≤ 84 by (clear * - hj'; omega)]
+    simp [signPkSitesOf, show j ≤ 84 by omega]
   have htail : ∀ n, (List.range' 85 n).flatMap signPkSitesOf =
       (List.range' 680 (8 * n)).map (fun i => OB5.sig 511 (NewHistory5.payloadWire base i)) := by
     intro n; induction n with
@@ -33270,17 +35939,17 @@ theorem signPayUpTo_unhosted_shape (k : Nat) (hk : 84 ≤ k ∧ k ≤ 99) :
           List.flatMap_append, List.flatMap_singleton, ih,
           show 8 * (n + 1) = 8 * n + 8 by omega, ← List.range'_append_1 (s := 680) (m := 8 * n) (n := 8), List.map_append]
       congr 1
-      simp only [signPkSitesOf, show ¬ (85 + n ≤ 84) by (clear * -; omega), ↓reduceIte]
+      simp only [signPkSitesOf, show ¬ (85 + n ≤ 84) by omega, ↓reduceIte]
       apply List.ext_getElem (by simp)
       intro i hi1 hi2
       have hi : i < 8 := by simpa using hi1
       simp only [List.getElem_map, List.getElem_finRange, List.getElem_range', Nat.one_mul]
-      rw [show 680 + 8 * n + i = 8 * (85 + n) + i by (clear * -; omega), NewHistory5.payloadWire_packet base (85 + n) i hi]
+      rw [show 680 + 8 * n + i = 8 * (85 + n) + i by omega, NewHistory5.payloadWire_packet base (85 + n) i hi]
       rfl
   have hsp : List.range' 1 k = List.range' 1 84 ++ List.range' 85 (k - 84) := by
     rw [show (85 : Nat) = 1 + 84 from rfl, List.range'_append_1]; congr 1; omega
   have hsp8 : List.range' 8 (8 * k) = List.range' 8 672 ++ List.range' 680 (8 * (k - 84)) := by
-    rw [show (680 : Nat) = 8 + 672 from rfl, List.range'_append_1]; congr 1; (clear * - hk; omega)
+    rw [show (680 : Nat) = 8 + 672 from rfl, List.range'_append_1]; congr 1; omega
   unfold signPayUpTo; rw [hsp, List.flatMap_append]
   change signPayUpTo 84 ++ (List.range' 85 (k - 84)).flatMap signPkSitesOf = _
   rw [h84, WindowFieldCosts.signPayload_unhosted_shape, htail (k - 84), hsp8, List.map_append]
@@ -33296,7 +35965,7 @@ theorem refSignPayUpTo_raw (k : Nat) (hk : 84 ≤ k ∧ k ≤ 99) (x c : Nat) (r
     have hall : (List.range' 8 792).all (fun m => !(ECDSAAdd.Entrant.StairField2V3RecScratch.EP.contains (OB5.sig 511 (NewHistory5.payloadWire base m)))) = true := by
       (simp only [ECDSAAdd.Entrant.W3_ContractsB3a.fieldHb78d_contains_mask]; decide +kernel)
     intro m hm
-    have hm792 : m ∈ List.range' 8 792 := List.mem_range'_1.mpr ⟨(List.mem_range'_1.mp hm).1, by have := (List.mem_range'_1.mp hm).2; (clear * - hk this; omega)⟩
+    have hm792 : m ∈ List.range' 8 792 := List.mem_range'_1.mpr ⟨(List.mem_range'_1.mp hm).1, by have := (List.mem_range'_1.mp hm).2; omega⟩
     have h0 := List.all_eq_true.mp hall m hm792
     intro hmem
     exact Bool.false_ne_true ((Bool.not_eq_true' _).mp h0 |>.symm.trans (List.contains_iff_mem.mpr hmem))
@@ -33308,11 +35977,11 @@ theorem refSignPayUpTo_raw (k : Nat) (hk : 84 ≤ k ∧ k ≤ 99) (x c : Nat) (r
   refine Eq.trans ?_ (StairField2V3LastRecXPar.cut_packet c origin ctx X Y st frame x tr (j + 1) (by omega))
   apply TraceParity5.xorRange_congr
   intro i hi
-  have e : 8 + (8 * j + i) = 8 * (j + 1) + i := by (clear * -; omega)
+  have e : 8 + (8 * j + i) = 8 * (j + 1) + i := by omega
   rw [e]
   let idx := 8 * (j + 1) + i
   let q := OB5.sig 511 (NewHistory5.payloadWire base idx)
-  have hidx : idx ∈ List.range' 8 (8 * k) := List.mem_range'_1.mpr ⟨by dsimp [idx]; (clear * - hk hj hi; linarith), by dsimp [idx]; omega⟩
+  have hidx : idx ∈ List.range' 8 (8 * k) := List.mem_range'_1.mpr ⟨by dsimp [idx]; omega, by dsimp [idx]; omega⟩
   have hq : q ∈ signPayUpTo k := by
     rw [signPayUpTo_unhosted_shape k hk]
     exact List.mem_map.mpr ⟨idx, hidx, rfl⟩
@@ -33391,8 +36060,8 @@ theorem signReady_of_row (B kB : Nat) (hB : B ∈ budgets) (hkB : startFor B = (
       apply Bool.eq_iff_iff.mpr
       simp only [OddStockLockstep.notRY, OddStockLockstep.notFieldR, Bool.and_eq_true, Bool.not_eq_true',
         Bool.eq_false_iff, ne_eq, decide_eq_true_eq, Nat.ble_eq]
-      have hq1 : (2072 ≤ q ∧ q < 2328) ↔ (2072 ≤ q ∧ q ≤ 2327) := by dsimp only [Wire] at *; (clear * -; omega)
-      have hq2 : (786 ≤ q ∧ q < 1042) ↔ (786 ≤ q ∧ q ≤ 1041) := by dsimp only [Wire] at *; (clear * -; omega)
+      have hq1 : (2072 ≤ q ∧ q < 2328) ↔ (2072 ≤ q ∧ q ≤ 2327) := by dsimp only [Wire] at *; omega
+      have hq2 : (786 ≤ q ∧ q < 1042) ↔ (786 ≤ q ∧ q ≤ 1041) := by dsimp only [Wire] at *; omega
       rw [hq1, hq2]
     have checked : (signPayUpTo kB).all (fun q =>
         OddStockLockstep.notRY q && !(StairField2V3SegFacts.fpMask B).testBit q) = true := by
@@ -33483,7 +36152,7 @@ theorem rowSitesClean_of_cvX (B x c : Nat) (hB : B ∈ budgets) (b record : Stat
       have weq : w = q := by have := congrArg fieldPlaceInv heq; rwa [inv_fieldPlace, inv_fieldPlace] at this
       exact hnf (weq ▸ hw)
     have hsig : OB5.sig 511 (base (OB5.sig 511 q - 16)) = q := by
-      rw [show base (OB5.sig 511 q - 16) = OB5.sig 511 q by dsimp only [Wire, base] at *; (clear * - outside; omega), OB5.sig_invol 511 (by decide)]
+      rw [show base (OB5.sig 511 q - 16) = OB5.sig 511 q by dsimp only [Wire, base] at *; omega, OB5.sig_invol 511 (by decide)]
     rw [hb_rec, hrec_ag q (ECDSAAdd.Entrant.StairField2V3RecScratch.off_of_not_EP q hnep)]
     simpa only [pullState, hsig] using hzero_s (OB5.sig 511 q - 16) hzr
 
@@ -33691,7 +36360,7 @@ theorem lateStock_frame {budget k stockDepth start len x : Nat} (divide : Bool)
   let V := Replay5.groupsPayload divide origin start len (X, Y)
   let s_next := run (stockLateRaw divide stockDepth start len) m s_rec
   have advance := StairLoanReplay.groups_cut_frame StairOpenWiring.half760 divide stockDepth start len
-    (by have := params.stock_depth; (clear * - this; omega)) params.first bound origin ctx enabled X Y
+    (by have := params.stock_depth; omega) params.first bound origin ctx enabled X Y
     (pullState (OB5.sig 511) s_rec) m hcut
   refine ⟨origin, V.1, V.2, s_next, ctx, enabled, trace, ?_, fun q hq => ?_⟩
   · dsimp only [s_next, stockLateRaw]
@@ -33737,15 +36406,234 @@ set_option maxHeartbeats 12000000
 attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires ECDSAAdd.renameProgram
 
 
+private def placedKey (idx : Nat) (q : Wire) : Wire :=
+  OB5.sig 511 (if q < 16 then q else piExtB idx (q - 16) + 16)
+
+private theorem placedKey_eq (idx : Nat) (q : Wire) : placedKey idx q = OB5.sig 511 (shifted (piExt idx) q) := by
+  change placedKey idx q = OB5.sig 511 (shiftedFn (piExt idx) q)
+  simp only [placedKey, shiftedFn, piExt_eqB]
 
 
+private def placedCover (idx : Nat) : List Wire := (StairArchiveInactive.cover idx).map (placedKey idx)
+
+private def protectedSites (budget : Nat) : List Wire :=
+  (EP.erase (base 2400)) ++ bankPortList ++ WindowFieldCosts.p0Sites ++ futurePayload budget ++
+    [WindowFieldCosts.signHost] ++ hosts1524 budget false
+
+private theorem packet_in_placedCover (d : Bool) (depth idx : Nat)
+    (hd : 6 ≤ depth ∧ depth ≤ 68) (hi : idx < 102) :
+    ∀ q ∈ wires (renameProgram (OB5.sig 511) (packetExt d depth idx)), q ∈ placedCover idx := by
+  intro q hq
+  rw [renameProgram_support, Finset.mem_image] at hq
+  obtain ⟨v, hv, rfl⟩ := hq
+  rw [packetExt, renameProgram_support, Finset.mem_image] at hv
+  obtain ⟨w, hw, rfl⟩ := hv
+  rw [← placedKey_eq]
+  exact List.mem_map_of_mem (StairArchiveInactive.cover_read idx (basePacketExt_wires_sub_readSites d depth (Or.inr hd) idx hi hw))
+
+private theorem controlOutsideZeroRegion : ¬ Placement5.zeroRegion 2400 := by
+  unfold Placement5.zeroRegion
+  decide
 
 
+private theorem packet_no_enable (d : Bool) (depth idx : Nat) (hd : 6 ≤ depth ∧ depth ≤ 68)
+    (lo : 1 ≤ idx) (hi : idx < 102) : base 2400 ∉ wires (renameProgram (OB5.sig 511) (packetExt d depth idx)) := by
+  intro used
+  rw [renameProgram_support, Finset.mem_image] at used
+  obtain ⟨v, hv, eq⟩ := used
+  rw [packetExt, renameProgram_support, Finset.mem_image] at hv
+  obtain ⟨w, hw, rfl⟩ := hv
+  have hs : OB5.sig 511 (base 2400) = base 2400 := by decide +kernel
+  have hplace : shifted (piExt idx) (base 2400) = base 2400 := by
+    rw [shifted_base, piExt_outside idx 2400 hi controlOutsideZeroRegion]
+  have eq' := congrArg (OB5.sig 511) eq
+  rw [OB5.sig_invol 511 (by decide), hs, ← hplace] at eq'
+  have heq : w = base 2400 := (shifted (piExt idx)).injective eq'
+  subst w
+  have stock : base 2400 ∈ wires (Rolling1588.basePacket d idx) := by
+    rcases basePacketExt_wires_sub_base_or_zero d depth (Or.inr hd) idx hi _ hw with h | ⟨u, h, hz⟩
+    · exact h
+    · have eqU : u = 2400 := MappedCompressed.base_injective h.symm
+      exact False.elim (controlOutsideZeroRegion (eqU ▸ hz))
+  have hstockPlace : shifted (Placement5.pi idx) (base 2400) = base 2400 := by
+    rw [shifted_base, Placement5.pi_outside idx 2400 hi controlOutsideZeroRegion]
+  have hp : base 2400 ∈ wires (renameProgram (OB5.sig 511) (Rolling1588.packet d idx)) := by
+    rw [renameProgram_support, Finset.mem_image, Rolling1588.packet]
+    exact ⟨base 2400, by
+      rw [renameProgram_support, Finset.mem_image]
+      exact ⟨base 2400, stock, hstockPlace⟩, hs⟩
+  have hsingle : Rolling1588.groups d idx 1 = Rolling1588.packet d idx := by
+    cases d <;> simp [Rolling1588.groups, PacketSequence.program]
+  have hgroup : base 2400 ∈ wires (renameProgram (OB5.sig 511) (Rolling1588.groups d idx 1)) := by
+    rw [hsingle]
+    exact hp
+  have hbound : idx + 1 ≤ 102 := by omega
+  have off : Off (base 2400) := by
+    cases d
+    · exact StairField2V3ExitRec.groupsF_off idx 1 lo hbound _ hgroup
+    · exact StairField2V3RecScratch.groups_off idx 1 lo hbound _ hgroup
+  have exceptional : base 2400 ∈ EP := by decide +kernel
+  rw [EP, List.mem_append] at exceptional
+  rcases exceptional with left | right
+  · exact off.1 left
+  · obtain ⟨i, _, heq⟩ := List.mem_map.mp right
+    exact off.2 i heq.symm
 
-
-
-
-
+private theorem cover_disjoint {budget k stockDepth start len : Nat}
+    (spec : (budget, k, stockDepth, start, len) ∈ rowSpecs) {idx : Nat} (hi : idx ∈ List.range' start len)
+    {q : Wire} (hq : q ∈ placedCover idx) : q ∉ protectedSites budget := by
+  let sigF (x : Nat) : Nat :=
+    cond ((Nat.ble 1301 x && Nat.ble x 1555) || (Nat.ble 2069 (x + 511) && Nat.ble x 1812)) (3113 - x) x
+  have hsig : ∀ x, OB5.sig 511 x = sigF x := by
+    intro x; unfold OB5.sig; dsimp only [sigF]
+    simp only [cond_eq_ite, Bool.or_eq_true, Bool.and_eq_true, Nat.ble_eq]
+  have hkey_base : ∀ j x, 24 ≤ j → placedKey j (base x) = sigF (piExtAB j x + 16) := by
+    intro j x hj
+    unfold placedKey piExtB
+    rw [hsig, show base x = x + 16 from rfl, if_neg (show ¬(x + 16 < 16) by omega), Nat.add_sub_cancel, if_neg (show ¬(15 ≤ j ∧ j ≤ 23) by omega)]
+  have hpi_eq0 : ∀ j x,
+      x ≠ piExt0InvB (Placement5.H (2 * j)) →
+      x ≠ Placement5.H (2 * j) →
+      x ≠ piExt0InvB (Placement5.H (2 * j + 1)) →
+      x ≠ Placement5.H (2 * j + 1) →
+      x ≠ Placement5.H 202 →
+      x ≠ Placement5.H 203 →
+      piExtAB j x = piExt0B x := by
+    intro j x h1 h2 h3 h4 h5 h6
+    unfold piExtAB
+    dsimp only
+    have hsw : ∀ a b y, y ≠ a → y ≠ b → StairPlaceFast.swB a b y = y := by
+      intro a b y ha hb
+      unfold StairPlaceFast.swB
+      simp only [cond_eq_ite, Nat.beq_eq, if_neg ha, if_neg hb]
+    rw [hsw _ _ x h1 h2, hsw _ _ x h3 h4, hsw _ _ x h2 h5, hsw _ _ x h4 h6]
+  have hm_eq :
+      (budget = 62 ∧ StairLoan.maskOf (protectedSites budget) = 205773114712187275122282265934791413813420215621712550732369385445883700953657435315664284913031023836319476096320308994351742438569574012273374206217448603875419494276314408066258894214598849115120821850520501887734556419393951294148171851019498579136181958979007519010958633790918975342602267564113878123570469291067629386007442941929074026360167014494213268497535028584335325056227317673846117653072787895395471978509544643066024291224346175055856922985094196153493102605634851392140465924072561811640705758186128493580820662561968847583117312) ∨
+      (budget = 47 ∧ StairLoan.maskOf (protectedSites budget) = 205773114712187275122282265934791413813420215621712550732330284129735749000561521648971531370434948821827873789114668942925741199589625345334757252785179386994416327086938461853008237186582717456894489273592702743807970212573770613448251426891437149311964824605203939691249581740004741030655928679200262188571496670994273803916877531236091331990463810065825664959296524142016072685443826013959137305687177105843461782114356701571943440574770821243638051199777357337999272749079313098219417105739688919291254749531403200835723700935321506635776000) ∨
+      (budget = 32 ∧ StairLoan.maskOf (protectedSites budget) = 205773114712187275122282265934791413813420215621712550732330282936458278665113734298090589819118341275593300681134102364555031177579158427956005463937723568231694128503955387635899678511746657394282849065689354117125111124859939431176501551390212538062275364853788723517564287884656507564032639301182534111913324094925545979344670177555345086180699109650651458794637764422031871048103409037284946214255086119949051726301052418602749860634511992290692337020592907432746163485206490136574001812454225421938424506228184670108632557490927621409538048) ∨
+      (budget = 22 ∧ StairLoan.maskOf (protectedSites budget) = 205773114712187275122282265934791413813420215621712550732330282936421897178852989544935859569266910479367778732118089918975444351813128440550360157711900219756850849847755981850206490444068871659687899673128911817921253902224112654674410795061596447774895065591271911581019848641536583017386398310549519661165953773837884233969519690066181082231846480752611512354237240996477198812178074739005195907789402135247826434127835959179218577033163734060195663177873670675445987098706507512441257051439511237626760269230467233220938791337359990847373312) ∨
+      (budget = 12 ∧ StairLoan.maskOf (protectedSites budget) = 205773114712187275122282265934791413813420215621712550732330282936421861650057813036387856903007289941480839745839753969321558036553591301890784332217539064143105885708443287117993899440096530072056459292862739510988437635405132355087982972057369283624223795767773360006863066962588223716071314090832104607991395795008697064296301769668242445509240179357203270219041537360319430577572678904515216863637689126506656460988685309804819166697707851065708580368558528844931817695581287155079460213847315598795364821242966139984133373268940862556930048) := by
+    simp only [rowSpecs, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at spec
+    rcases spec with ⟨rfl, _, _, _, _⟩ | ⟨rfl, _, _, _, _⟩ | ⟨rfl, _, _, _, _⟩ |
+      ⟨rfl, _, _, _, _⟩ | ⟨rfl, _, _, _, _⟩
+    · exact Or.inl ⟨rfl, by decide +kernel⟩
+    · exact Or.inr (Or.inl ⟨rfl, by decide +kernel⟩)
+    · exact Or.inr (Or.inr (Or.inl ⟨rfl, by decide +kernel⟩))
+    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, by decide +kernel⟩)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, by decide +kernel⟩)))
+  have hge24 : 24 ≤ idx := by
+    simp only [rowSpecs, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at spec
+    have hi' := List.mem_range'_1.mp hi
+    rcases spec with ⟨rfl, _, _, rfl, rfl⟩ | ⟨rfl, _, _, rfl, rfl⟩ | ⟨rfl, _, _, rfl, rfl⟩ |
+      ⟨rfl, _, _, rfl, rfl⟩ | ⟨rfl, _, _, rfl, rfl⟩ <;> omega
+  -- Base static cover (independent of j): [2400, 2409, 2410] ++ Q6EndpointCell.ids
+  let baseIds : List Nat := [2400, 2409, 2410] ++ Q6EndpointCell.ids
+  -- For a given mask M, check static (piExt0B on baseIds) ONCE + dynamic (6 swap points + 10 history wires) per j in range!
+  have checkStatic : ∀ M : Nat,
+      (M = 205773114712187275122282265934791413813420215621712550732369385445883700953657435315664284913031023836319476096320308994351742438569574012273374206217448603875419494276314408066258894214598849115120821850520501887734556419393951294148171851019498579136181958979007519010958633790918975342602267564113878123570469291067629386007442941929074026360167014494213268497535028584335325056227317673846117653072787895395471978509544643066024291224346175055856922985094196153493102605634851392140465924072561811640705758186128493580820662561968847583117312 ∨ M = 205773114712187275122282265934791413813420215621712550732330284129735749000561521648971531370434948821827873789114668942925741199589625345334757252785179386994416327086938461853008237186582717456894489273592702743807970212573770613448251426891437149311964824605203939691249581740004741030655928679200262188571496670994273803916877531236091331990463810065825664959296524142016072685443826013959137305687177105843461782114356701571943440574770821243638051199777357337999272749079313098219417105739688919291254749531403200835723700935321506635776000 ∨ M = 205773114712187275122282265934791413813420215621712550732330282936458278665113734298090589819118341275593300681134102364555031177579158427956005463937723568231694128503955387635899678511746657394282849065689354117125111124859939431176501551390212538062275364853788723517564287884656507564032639301182534111913324094925545979344670177555345086180699109650651458794637764422031871048103409037284946214255086119949051726301052418602749860634511992290692337020592907432746163485206490136574001812454225421938424506228184670108632557490927621409538048 ∨
+       M = 205773114712187275122282265934791413813420215621712550732330282936421897178852989544935859569266910479367778732118089918975444351813128440550360157711900219756850849847755981850206490444068871659687899673128911817921253902224112654674410795061596447774895065591271911581019848641536583017386398310549519661165953773837884233969519690066181082231846480752611512354237240996477198812178074739005195907789402135247826434127835959179218577033163734060195663177873670675445987098706507512441257051439511237626760269230467233220938791337359990847373312 ∨ M = 205773114712187275122282265934791413813420215621712550732330282936421861650057813036387856903007289941480839745839753969321558036553591301890784332217539064143105885708443287117993899440096530072056459292862739510988437635405132355087982972057369283624223795767773360006863066962588223716071314090832104607991395795008697064296301769668242445509240179357203270219041537360319430577572678904515216863637689126506656460988685309804819166697707851065708580368558528844931817695581287155079460213847315598795364821242966139984133373268940862556930048) →
+      baseIds.all (fun x => !M.testBit (sigF (piExt0B x + 16))) = true := by
+    intro M hM
+    -- Check union of all 5 masks ONCE!
+    have hunion : baseIds.all (fun x => !(205773114712187275122282265934791413813420215621712550732369385445883700953657435315664284913031023836319476096320308994351742438569574012273374206217448603875419494276314408066258894214598849115120821850520501887734556419393951294148171851019498579136181958979007519010958633790918975342602267564113878123570469291067629386007442941929074026360167014494213268497535028584335325056227317673846117653072787895395471978509544643066024291224346175055856922985094196153493102605634851392140465924072561811640705758186128493580820662561968847583117312 ||| 205773114712187275122282265934791413813420215621712550732330284129735749000561521648971531370434948821827873789114668942925741199589625345334757252785179386994416327086938461853008237186582717456894489273592702743807970212573770613448251426891437149311964824605203939691249581740004741030655928679200262188571496670994273803916877531236091331990463810065825664959296524142016072685443826013959137305687177105843461782114356701571943440574770821243638051199777357337999272749079313098219417105739688919291254749531403200835723700935321506635776000 ||| 205773114712187275122282265934791413813420215621712550732330282936458278665113734298090589819118341275593300681134102364555031177579158427956005463937723568231694128503955387635899678511746657394282849065689354117125111124859939431176501551390212538062275364853788723517564287884656507564032639301182534111913324094925545979344670177555345086180699109650651458794637764422031871048103409037284946214255086119949051726301052418602749860634511992290692337020592907432746163485206490136574001812454225421938424506228184670108632557490927621409538048 |||
+        205773114712187275122282265934791413813420215621712550732330282936421897178852989544935859569266910479367778732118089918975444351813128440550360157711900219756850849847755981850206490444068871659687899673128911817921253902224112654674410795061596447774895065591271911581019848641536583017386398310549519661165953773837884233969519690066181082231846480752611512354237240996477198812178074739005195907789402135247826434127835959179218577033163734060195663177873670675445987098706507512441257051439511237626760269230467233220938791337359990847373312 ||| 205773114712187275122282265934791413813420215621712550732330282936421861650057813036387856903007289941480839745839753969321558036553591301890784332217539064143105885708443287117993899440096530072056459292862739510988437635405132355087982972057369283624223795767773360006863066962588223716071314090832104607991395795008697064296301769668242445509240179357203270219041537360319430577572678904515216863637689126506656460988685309804819166697707851065708580368558528844931817695581287155079460213847315598795364821242966139984133373268940862556930048).testBit (sigF (piExt0B x + 16))) = true := by
+      decide +kernel
+    rw [List.all_eq_true] at hunion ⊢
+    intro x hx
+    have hu := (Bool.not_eq_true' _).mp (hunion x hx)
+    simp only [Nat.testBit_or, Bool.or_eq_false_iff] at hu
+    rcases hM with rfl | rfl | rfl | rfl | rfl
+    · simp [hu.1.1.1.1]
+    · simp [hu.1.1.1.2]
+    · simp [hu.1.1.2]
+    · simp [hu.1.2]
+    · simp [hu.2]
+  have checkDyn : (List.range' start len).all (fun j =>
+      let sw := [piExt0InvB (Placement5.H (2 * j)), Placement5.H (2 * j),
+                 piExt0InvB (Placement5.H (2 * j + 1)), Placement5.H (2 * j + 1),
+                 Placement5.H 202, Placement5.H 203]
+      let hist := (List.finRange 10).map (fun i => History5.historyMap id (5 * j) i)
+      (sw ++ hist).all (fun x => !(StairLoan.maskOf (protectedSites budget)).testBit (sigF (piExtAB j x + 16)))) = true := by
+    simp only [rowSpecs, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at spec
+    rcases spec with ⟨rfl, _, _, rfl, rfl⟩ | ⟨rfl, _, _, rfl, rfl⟩ | ⟨rfl, _, _, rfl, rfl⟩ |
+      ⟨rfl, _, _, rfl, rfl⟩ | ⟨rfl, _, _, rfl, rfl⟩
+    · rcases hm_eq with ⟨_, hm⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩
+      · rw [hm]; decide +kernel
+      all_goals omega
+    · rcases hm_eq with ⟨h, _⟩ | ⟨_, hm⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩
+      · omega
+      · rw [hm]; decide +kernel
+      all_goals omega
+    · rcases hm_eq with ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, hm⟩ | ⟨h, _⟩ | ⟨h, _⟩
+      · omega
+      · omega
+      · rw [hm]; decide +kernel
+      all_goals omega
+    · rcases hm_eq with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, hm⟩ | ⟨h, _⟩
+      · omega
+      · omega
+      · omega
+      · rw [hm]; decide +kernel
+      · omega
+    · rcases hm_eq with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, hm⟩
+      · omega
+      · omega
+      · omega
+      · omega
+      · rw [hm]; decide +kernel
+  have hbit_false : (StairLoan.maskOf (protectedSites budget)).testBit q = false := by
+    rw [placedCover, List.mem_map] at hq
+    obtain ⟨w, hw, rfl⟩ := hq
+    have hdyn_j := List.all_eq_true.mp checkDyn idx hi
+    rw [StairArchiveInactive.cover, List.mem_append, List.mem_append] at hw
+    rcases hw with (h3 | hids) | hhist
+    · have hx : ∃ x ∈ baseIds, w = base x := by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at h3
+        rcases h3 with rfl | rfl | rfl
+        · exact ⟨2400, by simp [baseIds], rfl⟩
+        · exact ⟨2409, by simp [baseIds], rfl⟩
+        · exact ⟨2410, by simp [baseIds], rfl⟩
+      obtain ⟨x, hx, rfl⟩ := hx
+      rw [hkey_base idx x hge24]
+      by_cases hs : x ∈ [piExt0InvB (Placement5.H (2 * idx)), Placement5.H (2 * idx),
+          piExt0InvB (Placement5.H (2 * idx + 1)), Placement5.H (2 * idx + 1),
+          Placement5.H 202, Placement5.H 203]
+      · exact (Bool.not_eq_true' _).mp (List.all_eq_true.mp hdyn_j x (List.mem_append_left _ hs))
+      · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hs
+        rw [hpi_eq0 idx x hs.1 hs.2.1 hs.2.2.1 hs.2.2.2.1 hs.2.2.2.2.1 hs.2.2.2.2.2]
+        have hM : StairLoan.maskOf (protectedSites budget) = 205773114712187275122282265934791413813420215621712550732369385445883700953657435315664284913031023836319476096320308994351742438569574012273374206217448603875419494276314408066258894214598849115120821850520501887734556419393951294148171851019498579136181958979007519010958633790918975342602267564113878123570469291067629386007442941929074026360167014494213268497535028584335325056227317673846117653072787895395471978509544643066024291224346175055856922985094196153493102605634851392140465924072561811640705758186128493580820662561968847583117312 ∨
+            StairLoan.maskOf (protectedSites budget) = 205773114712187275122282265934791413813420215621712550732330284129735749000561521648971531370434948821827873789114668942925741199589625345334757252785179386994416327086938461853008237186582717456894489273592702743807970212573770613448251426891437149311964824605203939691249581740004741030655928679200262188571496670994273803916877531236091331990463810065825664959296524142016072685443826013959137305687177105843461782114356701571943440574770821243638051199777357337999272749079313098219417105739688919291254749531403200835723700935321506635776000 ∨
+            StairLoan.maskOf (protectedSites budget) = 205773114712187275122282265934791413813420215621712550732330282936458278665113734298090589819118341275593300681134102364555031177579158427956005463937723568231694128503955387635899678511746657394282849065689354117125111124859939431176501551390212538062275364853788723517564287884656507564032639301182534111913324094925545979344670177555345086180699109650651458794637764422031871048103409037284946214255086119949051726301052418602749860634511992290692337020592907432746163485206490136574001812454225421938424506228184670108632557490927621409538048 ∨
+            StairLoan.maskOf (protectedSites budget) = 205773114712187275122282265934791413813420215621712550732330282936421897178852989544935859569266910479367778732118089918975444351813128440550360157711900219756850849847755981850206490444068871659687899673128911817921253902224112654674410795061596447774895065591271911581019848641536583017386398310549519661165953773837884233969519690066181082231846480752611512354237240996477198812178074739005195907789402135247826434127835959179218577033163734060195663177873670675445987098706507512441257051439511237626760269230467233220938791337359990847373312 ∨
+            StairLoan.maskOf (protectedSites budget) = 205773114712187275122282265934791413813420215621712550732330282936421861650057813036387856903007289941480839745839753969321558036553591301890784332217539064143105885708443287117993899440096530072056459292862739510988437635405132355087982972057369283624223795767773360006863066962588223716071314090832104607991395795008697064296301769668242445509240179357203270219041537360319430577572678904515216863637689126506656460988685309804819166697707851065708580368558528844931817695581287155079460213847315598795364821242966139984133373268940862556930048 := by
+          rcases hm_eq with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> tauto
+        exact (Bool.not_eq_true' _).mp (List.all_eq_true.mp (checkStatic _ hM) x hx)
+    · obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hids
+      have hx' : x ∈ baseIds := List.mem_append_right _ hx
+      rw [hkey_base idx x hge24]
+      by_cases hs : x ∈ [piExt0InvB (Placement5.H (2 * idx)), Placement5.H (2 * idx),
+          piExt0InvB (Placement5.H (2 * idx + 1)), Placement5.H (2 * idx + 1),
+          Placement5.H 202, Placement5.H 203]
+      · exact (Bool.not_eq_true' _).mp (List.all_eq_true.mp hdyn_j x (List.mem_append_left _ hs))
+      · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hs
+        rw [hpi_eq0 idx x hs.1 hs.2.1 hs.2.2.1 hs.2.2.2.1 hs.2.2.2.2.1 hs.2.2.2.2.2]
+        have hM : StairLoan.maskOf (protectedSites budget) = 205773114712187275122282265934791413813420215621712550732369385445883700953657435315664284913031023836319476096320308994351742438569574012273374206217448603875419494276314408066258894214598849115120821850520501887734556419393951294148171851019498579136181958979007519010958633790918975342602267564113878123570469291067629386007442941929074026360167014494213268497535028584335325056227317673846117653072787895395471978509544643066024291224346175055856922985094196153493102605634851392140465924072561811640705758186128493580820662561968847583117312 ∨
+            StairLoan.maskOf (protectedSites budget) = 205773114712187275122282265934791413813420215621712550732330284129735749000561521648971531370434948821827873789114668942925741199589625345334757252785179386994416327086938461853008237186582717456894489273592702743807970212573770613448251426891437149311964824605203939691249581740004741030655928679200262188571496670994273803916877531236091331990463810065825664959296524142016072685443826013959137305687177105843461782114356701571943440574770821243638051199777357337999272749079313098219417105739688919291254749531403200835723700935321506635776000 ∨
+            StairLoan.maskOf (protectedSites budget) = 205773114712187275122282265934791413813420215621712550732330282936458278665113734298090589819118341275593300681134102364555031177579158427956005463937723568231694128503955387635899678511746657394282849065689354117125111124859939431176501551390212538062275364853788723517564287884656507564032639301182534111913324094925545979344670177555345086180699109650651458794637764422031871048103409037284946214255086119949051726301052418602749860634511992290692337020592907432746163485206490136574001812454225421938424506228184670108632557490927621409538048 ∨
+            StairLoan.maskOf (protectedSites budget) = 205773114712187275122282265934791413813420215621712550732330282936421897178852989544935859569266910479367778732118089918975444351813128440550360157711900219756850849847755981850206490444068871659687899673128911817921253902224112654674410795061596447774895065591271911581019848641536583017386398310549519661165953773837884233969519690066181082231846480752611512354237240996477198812178074739005195907789402135247826434127835959179218577033163734060195663177873670675445987098706507512441257051439511237626760269230467233220938791337359990847373312 ∨
+            StairLoan.maskOf (protectedSites budget) = 205773114712187275122282265934791413813420215621712550732330282936421861650057813036387856903007289941480839745839753969321558036553591301890784332217539064143105885708443287117993899440096530072056459292862739510988437635405132355087982972057369283624223795767773360006863066962588223716071314090832104607991395795008697064296301769668242445509240179357203270219041537360319430577572678904515216863637689126506656460988685309804819166697707851065708580368558528844931817695581287155079460213847315598795364821242966139984133373268940862556930048 := by
+          rcases hm_eq with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> tauto
+        exact (Bool.not_eq_true' _).mp (List.all_eq_true.mp (checkStatic _ hM) x hx')
+    · obtain ⟨i, hi_f, rfl⟩ := List.mem_map.mp hhist
+      have hmap : History5.historyMap base (5 * idx) i = base (History5.historyMap id (5 * idx) i) := by
+        unfold History5.historyMap; rfl
+      rw [hmap, hkey_base idx _ hge24]
+      exact (Bool.not_eq_true' _).mp (List.all_eq_true.mp hdyn_j _
+        (List.mem_append_right _ (List.mem_map.mpr ⟨i, hi_f, rfl⟩)))
+  intro hp
+  have ht : (StairLoan.maskOf (protectedSites budget)).testBit q = true := by
+    rw [StairLoan.testBit_maskOf]; exact decide_eq_true hp
+  exact Bool.false_ne_true (hbit_false.symm.trans ht)
 
 end ECDSAAdd.Entrant.W3_ContractsB3
 end
@@ -33928,6 +36816,8 @@ private theorem payMatches {budget k stockDepth start len : Nat}
   rw [good.2] at hbit
   exact Bool.false_ne_true hbit
 
+def lateRowProgram (d : Bool) (budget k start len : Nat) : Program :=
+  liftF (signErasePay (signPayUpTo k) ++ rowGroupExt d budget false start len ++ signBracketPay (signPayUpTo k))
 
 end ECDSAAdd.Entrant.W3_ContractsB3
 end
@@ -33969,7 +36859,7 @@ private theorem fits_signPayUpTo_parity_bytes (k : Nat) (hk : 84 ≤ k ∧ k ≤
     unfold signPayUpTo
     apply List.flatMap_congr; intro j hj
     have hj' := List.mem_range'_1.mp hj
-    simp [signPkSitesOf, show j ≤ 84 by (clear * - hj'; omega)]
+    simp [signPkSitesOf, show j ≤ 84 by omega]
   have h84 : TraceParity5.parity ((signPayUpTo 84).map a.basis) = TraceParity5.parity ((signPayUpTo 84).map r.basis) := by
     have hshape : (plan true).flatMap _root_.ECDSAAdd.Entrant.W3_ContractsB3a.parityBlock3a = signPayUpTo 84 := by
       have hsch : (plan true).flatMap (fun l => List.range' (span l).1 (span l).2) = List.range' 1 84 := by decide +kernel
@@ -33991,7 +36881,7 @@ private theorem fits_signPayUpTo_parity_bytes (k : Nat) (hk : 84 ≤ k ∧ k ≤
       have hblk_raw : _root_.ECDSAAdd.Entrant.W3_ContractsB3a.parityBlock3a (.native j n) = (List.range' j n).flatMap _root_.ECDSAAdd.Entrant.W3_ContractsB3a.rawPkSitesOf := by
         apply List.flatMap_congr; intro k0 hk0
         have hk0' := List.mem_range'_1.mp hk0
-        exact _root_.ECDSAAdd.Entrant.W3_ContractsB3a.pkSitesOf_eq_raw k0 (by (clear * - hb hk0'; omega)) (by omega)
+        exact _root_.ECDSAAdd.Entrant.W3_ContractsB3a.pkSitesOf_eq_raw k0 (by omega) (by omega)
       have hdis_all := _root_.ECDSAAdd.Entrant.W3_ContractsB3a.maskOf_disjoint_mem3a
         (A := (plan true).flatMap (fun x => match x with | .paired _ => [] | .native a b => (List.range' a b).flatMap _root_.ECDSAAdd.Entrant.W3_ContractsB3a.rawPkSitesOf))
         (B := _root_.ECDSAAdd.Entrant.W3_ContractsB3a.bankIdsList.flatMap (fun bk => (List.range 16).map (StairArchiveRelease.fieldPort bk)))
@@ -34400,7 +37290,7 @@ theorem cutFrame_760_2409_zero (c : Nat) (origin : BasisState) (ctx : FrontierRe
   refine ⟨?_, ?_⟩
   · exact (encodedBasisAt encoded (cutEncodeAway c 760 (by omega) (by omega))).trans
       ((pair.2.2 _ carry.1 carry.2).trans (clean _ RouteA.Rolling1588.host760_work))
-  · exact (encodedBasisAt encoded (cutEncodeAway c 2409 (by (clear * -; omega)) (by (clear * -; omega)))).trans
+  · exact (encodedBasisAt encoded (cutEncodeAway c 2409 (by omega) (by omega))).trans
       ((pair.2.2 _ flag2409OutsideField.1 flag2409OutsideField.2).trans ctx.hg0)
 
 
@@ -35382,7 +38272,7 @@ private theorem bm117SwapB_eq (w : Wire) :
       rcases Bool.or_eq_true _ _ |>.mp (List.all_eq_true.mp hout w (List.mem_range.mpr hlt)) with hbit | heq
       · exact absurd (StairLoan.mem_of_maskOf (hmask ▸ hbit)) hm
       · exact (of_decide_eq_true heq).symm
-    · have hge : Nat.ble 1813 w = true := Nat.ble_eq.mpr (by simp only [Wire] at hlt ⊢; (clear * - hlt; omega))
+    · have hge : Nat.ble 1813 w = true := Nat.ble_eq.mpr (by simp only [Wire] at hlt ⊢; omega)
       have hor : (Nat.blt w 786 || Nat.ble 1813 w) = true := by rw [hge, Bool.or_true]
       simp only [bm117SwapB, bm117SwapBNat, hor, cond_true]
 
@@ -35530,9 +38420,9 @@ private theorem stock425_holes_zero (d : Bool) (x : Nat) (good : WideReference.B
     have h426 : Rolling1588.Integer.encodePrefix base false 426 = Rolling1588.allEncode base false 85 := by
       simpa using Rolling1588.Integer.encodePrefix_index base false 85
     have hleg : NewHistory5.RawLegal base 85 raw0.basis := fun j hj =>
-      W.stage_group_legal base hpoolNd x p 426 (5 * j) hp0 hpodd (by (clear * - hj; omega)) (by decide) raw0.basis hcs
+      W.stage_group_legal base hpoolNd x p 426 (5 * j) hp0 hpodd (by omega) (by decide) raw0.basis hcs
     rw [hbasis, show 45 + 381 = 426 from rfl, h426, hmap]
-    exact Rolling1588.allEncode_hole base false hpoolNd 85 (k / 2) (by decide) (by (clear * - hk; omega)) raw0 [] hleg port hport
+    exact Rolling1588.allEncode_hole base false hpoolNd 85 (k / 2) (by decide) (by omega) raw0 [] hleg port hport
   · have hstk : StockBackWindow.stock true raw =
         run (Rolling1588TickGap.forward true 45 380 ++ Shadow20.MixedOrd425.firstPackHead) []
           (pullState (OB5.sig (45 - 1)) raw) := rfl
@@ -35543,7 +38433,7 @@ private theorem stock425_holes_zero (d : Bool) (x : Nat) (good : WideReference.B
     obtain ⟨raw0, hcs, hbasis⟩ := hst
     have h425 : Rolling1588.Integer.encodePrefix base true 425 = Rolling1588.allEncode base true 84 := encodePrefix_425
     have hleg : NewHistory5.RawLegal base 84 raw0.basis := fun j hj =>
-      W.stage_group_legal base hpoolNd x p 425 (5 * j) hp0 hpodd (by (clear * - hj; omega)) (by decide) raw0.basis hcs
+      W.stage_group_legal base hpoolNd x p 425 (5 * j) hp0 hpodd (by omega) (by decide) raw0.basis hcs
     rw [hbasis, show 45 + 380 = 425 from rfl, h425, hmap]
     exact Rolling1588.allEncode_hole base true hpoolNd 84 (k / 2) (by decide) (by omega) raw0 [] hleg port hport
 
@@ -35706,7 +38596,7 @@ theorem erase_input (q : State) (u v : Nat) (sg : Bool)
   · exact Nat.two_pow_pos 51
   · exact small
   · cases negative sg u <;> decide
-  · by_cases pos : 0 < u <;> cases sg <;> simp_all [PortalValues.negative]; (clear * - pos; omega)
+  · by_cases pos : 0 < u <;> cases sg <;> simp_all [PortalValues.negative]; omega
   · exact x
   · exact y
   · exact mode
@@ -37876,7 +40766,7 @@ theorem move117To87_eq_rowSwap_phaseBMove (s : State) (mB mM : List Bool)
           exact ⟨fun e => hdom (e ▸ (hendpoints r hr).1), fun e => hdom (e ▸ (hendpoints r hr).2)⟩),
         swapPerm_fix_outside _ q (fun p hp => by
           obtain ⟨k, hk, rfl⟩ := List.mem_map.mp hp
-          have hk118 : k ∈ List.range 118 := List.mem_range.mpr (by have := List.mem_range.mp hk; (clear * - this; omega))
+          have hk118 : k ∈ List.range 118 := List.mem_range.mpr (by have := List.mem_range.mp hk; omega)
           exact ⟨fun e => hdom (e ▸ List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_map.mpr ⟨k, hk118, rfl⟩)))),
                  fun e => hdom (e ▸ List.mem_append_left _ (List.mem_append_right _ (List.mem_map.mpr ⟨k, hk, rfl⟩)))⟩),
         swapPerm_fix_outside _ q (fun p hp => by
@@ -38033,10 +40923,10 @@ private theorem stock425_pool_zero (x : Nat) (good : WideReference.Bounds x p) (
       congr 1; unfold Placement5.H History5.historyId port; split_ifs <;> omega
     have h425 : Rolling1588.Integer.encodePrefix base true 425 = Rolling1588.allEncode base true 84 := encodePrefix_425
     have hleg : NewHistory5.RawLegal base 84 raw0.basis := fun j hj =>
-      W.stage_group_legal base hpoolNd x p 425 (5 * j) hp0 hpodd (by (clear * - hj; omega)) (by decide) raw0.basis hcs
+      W.stage_group_legal base hpoolNd x p 425 (5 * j) hp0 hpodd (by omega) (by decide) raw0.basis hcs
     change r425.basis (base (Placement5.H k)) = false
     rw [hbasis, h425, hmap]
-    exact Rolling1588.allEncode_hole base true hpoolNd 84 (k / 2) (by decide) (by (clear * - hk; omega)) raw0 [] hleg port hport
+    exact Rolling1588.allEncode_hole base true hpoolNd 84 (k / 2) (by decide) (by omega) raw0 [] hleg port hport
   · obtain ⟨raw0, hcs, hbasis⟩ := hst425
     have hfields := (W.compactSkywalkStage_fields_iff base _ 425 (by decide) hpoolNd raw0.basis).mp hcs
     have hout : OB5.sig 424 q ∉ wires (Rolling1588.Integer.encodePrefix base true 425) := by
@@ -38047,8 +40937,8 @@ private theorem stock425_pool_zero (x : Nat) (good : WideReference.Bounds x p) (
     change r425.basis (OB5.sig 424 q) = false
     rw [hbasis, run_preserves_outside _ _ raw0 _ hout]
     exact (regValue_zero _ _).mp hfields.2.2.2.2.2.1 _
-      (List.mem_map.mpr ⟨(OB5.sig 424 q : Nat) - 16, List.mem_range'_1.mpr (by simp only [Wire] at hc1 hc2; (clear * - hc1 hc2; omega)),
-        by change ((OB5.sig 424 q : Nat) - 16) + 16 = OB5.sig 424 q; simp only [Wire] at hc1 hc2 ⊢; (clear * - hc1 hc2; omega)⟩)
+      (List.mem_map.mpr ⟨(OB5.sig 424 q : Nat) - 16, List.mem_range'_1.mpr (by simp only [Wire] at hc1 hc2; omega),
+        by change ((OB5.sig 424 q : Nat) - 16) + 16 = OB5.sig 424 q; simp only [Wire] at hc1 hc2 ⊢; omega⟩)
   · exact ParkEndpoint.clear_above 425 (by decide) (by decide) true x p r425 hst425 (OB5.sig 424 q) hb1 hb2
   · have hrelA : OB5.sig 424 q ∈ (W.compactSkywalkSignPoolA base 425).released :=
       StairLoan.mem_of_maskOf (hmRel425 ▸ hrelBit)
@@ -38198,7 +41088,7 @@ private theorem stock425_extra_zero (x : Nat) (good : WideReference.Bounds x p) 
             obtain ⟨j, hj, hside⟩ := StackOB5Base.encodePrefix_mem 421 (by decide) _ mem
             change (History5.historyMap base 420 k : Nat) = j + 16 at hj
             simp only [Wire] at hbd_k hj
-            rcases hbd_k with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rcases hside with hs | hs <;> (clear * - hj h1 h2 hs; omega)
+            rcases hbd_k with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rcases hside with hs | hs <;> omega
           rw [pullState_basis_b2]
           have hori_k : (run EndOrient425.physP [] s425_pre).basis (OB5.sig 425 (History5.historyMap base 420 k)) =
               s425_pre.basis (OB5.sig 425 (History5.historyMap base 420 k)) := by
@@ -38261,10 +41151,10 @@ private theorem stock425_extra_zero (x : Nat) (good : WideReference.Bounds x p) 
           congr 1; unfold Placement5.H History5.historyId port; split_ifs <;> omega
         have h425 : Rolling1588.Integer.encodePrefix base true 425 = Rolling1588.allEncode base true 84 := encodePrefix_425
         have hleg : NewHistory5.RawLegal base 84 raw0.basis := fun j hj =>
-          W.stage_group_legal base hpoolNd x p 425 (5 * j) hp0 hodd (by (clear * - hj; omega)) (by decide) raw0.basis hcs
+          W.stage_group_legal base hpoolNd x p 425 (5 * j) hp0 hodd (by omega) (by decide) raw0.basis hcs
         change r425.basis (base (Placement5.H k)) = false
         rw [hbasis, h425, hmap]
-        exact Rolling1588.allEncode_hole base true hpoolNd 84 (k / 2) (by decide) (by (clear * - hk; omega)) raw0 [] hleg port hport
+        exact Rolling1588.allEncode_hole base true hpoolNd 84 (k / 2) (by decide) (by omega) raw0 [] hleg port hport
       · exact ParkEndpoint.clear_above 425 (by decide) (by decide) true x p r425 hst425 (OB5.sig 424 q) hb1 hb2
       · have hrelA' : OB5.sig 424 q ∈ (W.compactSkywalkSignPoolA base 425).released :=
           StairLoan.mem_of_maskOf (hmRel425 ▸ hrelA)
@@ -38640,9 +41530,9 @@ private theorem stock425_codecInput87_of_stock_b2 (stk425 oriented425 signed425 
     rewrite [pullState_basis_b2]
     have hsw : swapPerm ((List.range 88).map fun j => (base (770 + j), bSite j)) (bSite k) = base (770 + k) := by
       rw [swapPerm_eqB]
-      exact (rr_swapPermB_mem _ rr_nd770 _ _ (List.mem_map.mpr ⟨k, List.mem_range.mpr (by (clear * - hk; omega)), rfl⟩)).2
-    rewrite [hsw, hreads _ (List.mem_append_right _ (List.mem_map.mpr ⟨k, List.mem_range.mpr (by (clear * - hk; omega)), rfl⟩))]
-    exact (eout (base (770 + k)) (by change (770 + k + 16 : Nat) ≠ 873; (clear * - hk; omega))).symm
+      exact (rr_swapPermB_mem _ rr_nd770 _ _ (List.mem_map.mpr ⟨k, List.mem_range.mpr (by omega), rfl⟩)).2
+    rewrite [hsw, hreads _ (List.mem_append_right _ (List.mem_map.mpr ⟨k, List.mem_range.mpr (by omega), rfl⟩))]
+    exact (eout (base (770 + k)) (by change (770 + k + 16 : Nat) ≠ 873; omega)).symm
   · intro q hq
     refine (hse_pres q (List.mem_append_right _ hq)).trans ?_
     have hfix : swapPerm ((List.range 88).map fun k => (base (770 + k), bSite k)) (StairPhysicalLayout.phaseRelabel q) =
@@ -38959,9 +41849,9 @@ private theorem mid395_agree_coreDom (x : Nat) (good : WideReference.Bounds x p)
   let T := Shadow.reduced (Shadow15End.EnterJ15E.h15E Shadow20.MixedWindow425.e2) 15 z
   have hTo : T.v % 2 = 1 := StairPacket.shadow_odd_shadow7 _ z hnums.farSmall hnums.odd
   have hparF : ((SkywalkRails.encode false sg395 T.u T.v).a + (SkywalkRails.encode false sg395 T.u T.v).b) % 2 = 1 :=
-    SkywalkRails.encode_odd_sum false sg395 T.u T.v (by (clear * - hTo; omega))
+    SkywalkRails.encode_odd_sum false sg395 T.u T.v (by omega)
   have hparG : ((SkywalkRails.encode g395 sg395 T.u T.v).a + (SkywalkRails.encode g395 sg395 T.u T.v).b) % 2 = 1 :=
-    SkywalkRails.encode_odd_sum g395 sg395 T.u T.v (by (clear * - hTo; omega))
+    SkywalkRails.encode_odd_sum g395 sg395 T.u T.v (by omega)
   have hZ_eq : SkywalkTrace.next (SkywalkRails.encode false sg395 T.u T.v) =
       SkywalkTrace.next (SkywalkRails.encode g395 sg395 T.u T.v) := by
     rw [← orientRails_encode_b2 g395 sg395 T.u T.v]
@@ -39121,13 +42011,13 @@ private theorem mid395_agree_coreDom (x : Nat) (good : WideReference.Bounds x p)
       have hlt157 : 16 + idx < 157 := by
         have hi := hidx_lt
         rw [List.length_drop, hlen] at hi
-        (clear * - hi; omega)
+        omega
       have hcp : Shadow15End.NativeJ15E.prevCodePorts15E Shadow20.MixedWindow425.e2 ⟨16 + idx, hlt157⟩ = w := by
         change (Shadow15End.ArchiveJ15E.codePortsList ⟨1, by decide⟩).getD (16 + idx) 0 = w
-        rewrite [List.getD_eq_getElem _ _ (by (clear * - hlen hlt157; omega))]
+        rewrite [List.getD_eq_getElem _ _ (by omega)]
         exact (List.getElem_drop (h := hidx_lt)).symm.trans hidx_eq
       rw [← hcp, hs_ref_eq]
-      exact (harch_ref.2.1 ⟨16 + idx, hlt157⟩).trans (archiveCode_zero_ge16 ⟨16 + idx, hlt157⟩ (by dsimp; (clear * - hlt157; omega)) row)
+      exact (harch_ref.2.1 ⟨16 + idx, hlt157⟩).trans (archiveCode_zero_ge16 ⟨16 + idx, hlt157⟩ (by dsimp; omega) row)
     have hsnew_z : s_new.basis w = false := by
       by_cases hcarry : w ∈ ((IntegerPacket.ports (Shadow15End.shape15E Shadow20.MixedWindow425.e2) 1).carry).map
           (Shadow15End.windowNet15E Shadow20.MixedWindow425.e2)
@@ -39284,22 +42174,22 @@ private theorem mid395_agree_coreDom (x : Nat) (good : WideReference.Bounds x p)
                     intro g0
                     cases g0
                     · change a + 4 * EnterProof17.signedPair neg b + 16 * 0 < 32
-                      (clear * - ha4 hsb4; omega)
+                      omega
                     · change EnterProof17.signedPair neg b + 4 * a + 16 * 1 < 32
-                      (clear * - ha4 hsb4; omega)
-                  have hq5 : 5 ≤ q := by simp (config := { implicitDefEqProofs := false }) only [List.mem_cons, List.not_mem_nil, or_false] at hq_mem; (clear * - hq_mem; omega)
+                      omega
+                  have hq5 : 5 ≤ q := by simp (config := { implicitDefEqProofs := false }) only [List.mem_cons, List.not_mem_nil, or_false] at hq_mem; omega
                   have htb : ∀ X Y : Nat, X / 32 = Y / 32 → X.testBit q = Y.testBit q := by
                     intro X Y hXY
                     have hshift (N : Nat) : (N / 32).testBit (q - 5) = N.testBit q := by
                       change (N / 2 ^ 5).testBit (q - 5) = N.testBit q
-                      rw [← Nat.shiftRight_eq_div_pow, Nat.testBit_shiftRight, show 5 + (q - 5) = q by (clear * - hq5; omega)]
+                      rw [← Nat.shiftRight_eq_div_pow, Nat.testBit_shiftRight, show 5 + (q - 5) = q by omega]
                     rw [← hshift X, ← hshift Y, hXY]
                   apply htb
                   have ha := hlt32 false
                   have hb := hlt32 g395
                   change ((EnterProof17.encodedPair false neg a b + 16 * false.toNat) + _ + _ + _) / 32 =
                     ((EnterProof17.encodedPair g395 neg a b + 16 * g395.toNat) + _ + _ + _) / 32
-                  (clear * - ha hb; omega)
+                  omega
                 · rw [run_preserves_outside _ m_e v_ori w hen, run_preserves_outside _ m_e2 s395 w hen]
                   have hnot_pend : w ∉ Shadow15End.EnterJ15E.pending Shadow20.MixedWindow425.e2 := by
                     intro hp
@@ -39575,7 +42465,7 @@ private theorem pack87_on_ref425 (x : Nat) (good : WideReference.Bounds x p) (ra
     intro p hp
     simp only [rPairs, List.mem_append, List.mem_map, List.mem_range, List.mem_singleton] at hp
     rcases hp with ⟨k, hk, rfl⟩ | rfl
-    · exact (regValue_zero _ _).mp hspec.2.2.2.2.2.1 _ (List.mem_map.mpr ⟨k, List.mem_range.mpr (by (clear * - hk; omega)), rfl⟩)
+    · exact (regValue_zero _ _).mp hspec.2.2.2.2.2.1 _ (List.mem_map.mpr ⟨k, List.mem_range.mpr (by omega), rfl⟩)
     · exact (regValue_zero _ _).mp hspec.2.2.2.2.2.1 _ (List.mem_map.mpr ⟨85, List.mem_range.mpr (by decide), rfl⟩)
   have hout_pull : pullState StairPhysicalLayout.phaseRelabel out =
       pullState (swapPerm rPairs) pk87 := by
@@ -39626,7 +42516,7 @@ private theorem pack87_on_ref425 (x : Nat) (good : WideReference.Bounds x p) (ra
         rw [hfx]; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hcS
         have hi_lt := List.mem_range.mp hi
         have hc : cSite (14 + i) ∈ StairCodec.reg (StairPhysicalLayout.physicalLayout 87).C (87 - 2) :=
-          List.mem_map.mpr ⟨14 + i, List.mem_range.mpr (by (clear * - hi_lt; omega)), rfl⟩
+          List.mem_map.mpr ⟨14 + i, List.mem_range.mpr (by omega), rfl⟩
         have hmem : cSite (14 + i) ∈ packedClean87_b2 := by
           simp only [packedClean87_b2, List.mem_append, hc, true_or, or_true]
         exact hspec.2.2.2.2.2.2 (cSite (14 + i)) hmem
@@ -39639,7 +42529,7 @@ private theorem pack87_on_ref425 (x : Nat) (good : WideReference.Bounds x p) (ra
               (StairPhysicalLayout.physicalLayout 87).S (14 + k))) = true := by (try simp (config := { zeta := false, zetaDelta := true }) only [phaseRelabel_eq_prB]); decide +kernel
           exact of_decide_eq_true (List.all_eq_true.mp hc i hi)
         rw [hsw_i]; have hi_lt := List.mem_range.mp hi
-        exact (regValue_zero _ _).mp hspec.2.2.2.2.2.1 _ (List.mem_map.mpr ⟨14 + i, List.mem_range.mpr (by (clear * - hi_lt; omega)), rfl⟩)
+        exact (regValue_zero _ _).mp hspec.2.2.2.2.2.1 _ (List.mem_map.mpr ⟨14 + i, List.mem_range.mpr (by omega), rfl⟩)
   · have pullPhase (f : Wire → Wire) (s : State) : (pullState f s).phase = s.phase := rfl
     have hout_phase : out.phase = pk87.phase :=
       (pullPhase StairPhysicalLayout.phaseRelabel out).symm.trans
