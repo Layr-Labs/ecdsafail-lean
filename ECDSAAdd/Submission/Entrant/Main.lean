@@ -60763,7 +60763,7 @@ def early35BlockR_Unopt (d : Bool) : List Program :=
   [CRTBarrel.unleave j0, TickCut.Hosted.unroutedHigh j0 1 14, Archive35.archiveRestore35 d,
    Shadow7.unrouted j0 0 1, Shadow7.enterInvP j0,
    leaveInv35R, unrouted35High 1 9, unpackW d 35 35, unrouted35 0 1,
-   enterInv35, Portal35Flag10.portalInvP35]
+   enterInv35, Portal35Flag10.portalInvFast35]
 
 def early35BlockF_Opt (d : Bool) : List Program :=
   [Portal35Flag10.opt_portalC35, enter35C, routed35 0 1, packW d 35 35, routed35 1 9,
@@ -60774,7 +60774,7 @@ def early35BlockR_Opt (d : Bool) : List Program :=
   [CRTBarrel.unleave j0, TickCut.Hosted.unroutedHigh j0 1 14, Archive35.archiveRestore35 d,
    Shadow20.MergeCut.u15 j0, Shadow20.MergeCut.i15 j0,
    leaveInv35C_UEC, unrouted35High 1 9, unpackW d 35 35, unrouted35 0 1,
-   enterInv35C, Portal35Flag10.portalInvC35]
+   enterInv35C, Portal35Flag10.portalInvFastC35]
 
 private theorem refP_of_rel {k : Nat} {P Q : Program} (h : Shadow20.MergeCut.Rel k P Q) :
     UnifiedEraseChain.RefP P Q k where
@@ -60851,8 +60851,8 @@ private theorem split_enter35 : enter35 = [] ++ (sA35 ++ enter35C) := by
 private theorem split_enterInv35 : enterInv35 = enterInv35C ++ (sAr35 ++ []) := by
   (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
 
-private theorem split_portalInvP35 : Portal35Flag10.portalInvP35 = [] ++ (sAr35 ++ Portal35Flag10.portalInvC35) := by
-  (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+private theorem split_portalInvP35 : Portal35Flag10.portalInvFast35 = [] ++ (sAr35 ++ Portal35Flag10.portalInvFastC35) :=
+  Portal35Flag10.split_portalInvFast35
 
 private abbrev aft35HeadF : Program :=
   (GateMirror.forward afterPart35R).take ((GateMirror.forward afterPart35R).length - 6 - (GateMirror.forward leaveClose35).length)
@@ -60914,12 +60914,12 @@ private theorem cut_portal_enter35_F :
     ← split_portalP35, ← split_enter35] using hr
 
 private theorem cut_enter_portal35_R :
-    UnifiedEraseChain.RefP (enterInv35C ++ Portal35Flag10.portalInvC35)
-      (enterInv35 ++ Portal35Flag10.portalInvP35) 4 := by
+    UnifiedEraseChain.RefP (enterInv35C ++ Portal35Flag10.portalInvFastC35)
+      (enterInv35 ++ Portal35Flag10.portalInvFast35) 4 := by
   have hcut : Shadow20.MixedFredCut425.Cut 1
-      [enterInv35C ++ (sAr35 ++ []), [] ++ (sAr35 ++ Portal35Flag10.portalInvC35)]
-      [enterInv35C ++ [], [] ++ Portal35Flag10.portalInvC35] :=
-    Shadow20.MixedFredCut425.Cut.pair enterInv35C sAr35 [] [] sAr35 Portal35Flag10.portalInvC35
+      [enterInv35C ++ (sAr35 ++ []), [] ++ (sAr35 ++ Portal35Flag10.portalInvFastC35)]
+      [enterInv35C ++ [], [] ++ Portal35Flag10.portalInvFastC35] :=
+    Shadow20.MixedFredCut425.Cut.pair enterInv35C sAr35 [] [] sAr35 Portal35Flag10.portalInvFastC35
       ({50, 1029, 294, 1030, 295} : Finset Wire)
       (by decide) (by decide) (by intro q _ hq; simp [wires] at hq)
       rfl rfl rfl rfl sAr35_inv Shadow20.MixedFredCut425.Cut.nil
@@ -61035,21 +61035,21 @@ theorem early35BlockR_Opt_ref (d : Bool) :
       ((CRTBarrel.unleave j0 ++ TickCut.Hosted.unroutedHigh j0 1 14 ++ Archive35.archiveRestore35 d) ++
         ((Shadow20.MergeCut.u15 j0 ++ Shadow20.MergeCut.i15 j0) ++ leaveInv35C_UEC)) ++
         (unrouted35High 1 9 ++ unpackW d 35 35 ++ unrouted35 0 1) ++
-        (enterInv35C ++ Portal35Flag10.portalInvC35) := by
+        (enterInv35C ++ Portal35Flag10.portalInvFastC35) := by
     simp only [early35BlockR_Opt, List.flatten_cons, List.flatten_nil, List.append_nil, List.append_assoc]
   have hr2 : (early35BlockR_Unopt d).flatten =
       ((CRTBarrel.unleave j0 ++ TickCut.Hosted.unroutedHigh j0 1 14 ++ Archive35.archiveRestore35 d) ++
         (Shadow7.unrouted j0 0 1 ++ (Shadow7.enterInvP j0 ++ leaveInv35R))) ++
         (unrouted35High 1 9 ++ unpackW d 35 35 ++ unrouted35 0 1) ++
-        (enterInv35 ++ Portal35Flag10.portalInvP35) := by
+        (enterInv35 ++ Portal35Flag10.portalInvFast35) := by
     simp only [early35BlockR_Unopt, List.flatten_cons, List.flatten_nil, List.append_nil, List.append_assoc]
   rw [hr1, hr2]; exact hall
 
 attribute [local irreducible] routed35 unrouted35 unrouted35High Shadow7.routed Shadow7.unrouted
   TickCut.Hosted.unroutedHigh CRTBarrel.leave CRTBarrel.unleave
   Archive35.archiveLoad35 Archive35.archiveRestore35 leave35R leaveInv35R
-  leave35C_UEC leaveInv35C_UEC Portal35Flag10.portalP35 Portal35Flag10.portalInvP35
-  Portal35Flag10.opt_portalC35 Portal35Flag10.portalInvC35 in
+  leave35C_UEC leaveInv35C_UEC Portal35Flag10.portalP35 Portal35Flag10.portalInvFast35
+  Portal35Flag10.opt_portalC35 Portal35Flag10.portalInvFastC35 in
 /-- End-to-end kernel-verified optimized `Early35 + j0Arch35` checked step (`-30 T` Fwd, `-18 T` Rev over unopt). -/
 theorem early35_j0_opt_checked (d : Bool) (x : Nat) (good : Bounds x p) :
     Checked (early35BlockF_Opt d).flatten (early35BlockR_Opt d).flatten
@@ -61058,7 +61058,7 @@ theorem early35_j0_opt_checked (d : Bool) (x : Nat) (good : Bounds x p) :
       ([Portal35Flag10.portalP35, enter35, routed35 0 1, packW d 35 35, routed35 1 9, leave35R]).flatten ++ j0Arch35F d := by
     simp only [early35BlockF_Unopt, j0Arch35F, List.flatten_cons, List.flatten_nil, List.append_nil, List.append_assoc]
   have hR_eq : (early35BlockR_Unopt d).flatten =
-      j0Arch35R d ++ ([leaveInv35R, unrouted35High 1 9, unpackW d 35 35, unrouted35 0 1, enterInv35, Portal35Flag10.portalInvP35]).flatten := by
+      j0Arch35R d ++ ([leaveInv35R, unrouted35High 1 9, unpackW d 35 35, unrouted35 0 1, enterInv35, Portal35Flag10.portalInvFast35]).flatten := by
     simp only [early35BlockR_Unopt, j0Arch35R, List.flatten_cons, List.flatten_nil, List.append_nil, List.append_assoc]
   have hF_ref := early35BlockF_Opt_ref d
   have hR_ref := early35BlockR_Opt_ref d
@@ -61082,7 +61082,7 @@ theorem early35_j0_opt_checked_full (d : Bool) (x : Nat) (good : Bounds x p)
       ([Portal35Flag10.portalP35, enter35, routed35 0 1, packW d 35 35, routed35 1 9, leave35R]).flatten ++ j0Arch35F d := by
     simp only [early35BlockF_Unopt, j0Arch35F, List.flatten_cons, List.flatten_nil, List.append_nil, List.append_assoc]
   have hR_eq : (early35BlockR_Unopt d).flatten =
-      j0Arch35R d ++ ([leaveInv35R, unrouted35High 1 9, unpackW d 35 35, unrouted35 0 1, enterInv35, Portal35Flag10.portalInvP35]).flatten := by
+      j0Arch35R d ++ ([leaveInv35R, unrouted35High 1 9, unpackW d 35 35, unrouted35 0 1, enterInv35, Portal35Flag10.portalInvFast35]).flatten := by
     simp only [early35BlockR_Unopt, j0Arch35R, List.flatten_cons, List.flatten_nil, List.append_nil, List.append_assoc]
   have hpc : UnifiedEraseChain.PhaseConst (early35BlockF_Unopt d).flatten s0 := by
     rw [hF_eq]; exact phaseConst_of_checked (early35_j0_checked d x good) ⟨raw, stage, rfl⟩
@@ -61156,7 +61156,7 @@ private theorem small_R_phys_wires :
     ([Shadow20.MixedFredCut425.enterInv15C j0,
       GateMirror.inverse leaveClose35, aft35TailR, GateMirror.inverse before35R,
       unpackW true 35 35, unpackW false 35 35,
-      enterInv35C, Portal35Flag10.portalInvC35]).all
+      enterInv35C, Portal35Flag10.portalInvFastC35]).all
       (fun P => P.all physGate35 && StairSiteAvoidance.allSites okWire35 P) = true := by
   (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
 
@@ -61477,7 +61477,7 @@ private theorem j0_routed_phys_wires :
   exact ⟨(hrp 0 1 (by decide)).1, (hrp 1 14 (by decide)).1, (hrp 0 1 (by decide)).2, hup,
     (hrw 0 1 (by decide)).1, (hrw 1 14 (by decide)).1, (hrw 0 1 (by decide)).2, huw 1 14 (by decide)⟩
 
-attribute [local irreducible] Portal35Flag10.opt_portalC35 Portal35Flag10.portalInvC35
+attribute [local irreducible] Portal35Flag10.opt_portalC35 Portal35Flag10.portalInvFastC35
   enter35C enterInv35C UEC.opt_fwd_35 UEC.opt_rev_35 afterPart35R before35R leaveClose35
   barrel35 packW unpackW
   routed35 unrouted35 unrouted35High Shadow7.routed Shadow7.unrouted TickCut.Hosted.unroutedHigh
@@ -61551,7 +61551,7 @@ theorem early35BlockF_Opt_phys_wires (d : Bool) :
         · exact ih (fun Q hQ => h Q (List.mem_cons_of_mem _ hQ)) w hw
     exact hfl (early35BlockF_Opt d) (fun P hP => (hlist P hP).2) q hq
 
-attribute [local irreducible] Portal35Flag10.opt_portalC35 Portal35Flag10.portalInvC35
+attribute [local irreducible] Portal35Flag10.opt_portalC35 Portal35Flag10.portalInvFastC35
   enter35C enterInv35C UEC.opt_fwd_35 UEC.opt_rev_35 afterPart35R before35R leaveClose35
   barrel35 packW unpackW
   routed35 unrouted35 unrouted35High Shadow7.routed Shadow7.unrouted TickCut.Hosted.unroutedHigh
@@ -61562,7 +61562,7 @@ theorem early35BlockR_Opt_phys_wires (d : Bool) :
   have sm := fun P (hP : P ∈ [Shadow20.MixedFredCut425.enterInv15C j0,
       GateMirror.inverse leaveClose35, aft35TailR, GateMirror.inverse before35R,
       unpackW true 35 35, unpackW false 35 35,
-      enterInv35C, Portal35Flag10.portalInvC35]) =>
+      enterInv35C, Portal35Flag10.portalInvFastC35]) =>
     Bool.and_eq_true _ _ |>.mp (List.all_eq_true.mp small_R_phys_wires P hP)
   have hupk : GatePhysical (unpackW d 35 35) ∧
       (∀ q ∈ wires (unpackW d 35 35), 16 ≤ (q : Nat) ∧ (q : Nat) ≤ 1812 ∧ q ≠ 1181 ∧ q ≠ 1183) := by
@@ -63895,11 +63895,11 @@ private theorem early35_small_counts_R :
     toffoliCount (Shadow20.MixedWindow.unpackW true 35 35) = 11 ∧ measurementCount (Shadow20.MixedWindow.unpackW true 35 35) = 2 ∧ Challenge.gateSlots (Shadow20.MixedWindow.unpackW true 35 35) ≤ 200 ∧
     toffoliCount (Shadow20.MixedWindow.unpackW false 35 35) = 11 ∧ measurementCount (Shadow20.MixedWindow.unpackW false 35 35) = 2 ∧ Challenge.gateSlots (Shadow20.MixedWindow.unpackW false 35 35) ≤ 200 ∧
     toffoliCount Walk35.enterInv35C = 4 ∧ measurementCount Walk35.enterInv35C = 3 ∧ Challenge.gateSlots Walk35.enterInv35C ≤ 100 ∧
-    toffoliCount Portal35Flag10.portalInvC35 = 69 ∧ measurementCount Portal35Flag10.portalInvC35 = 40 ∧ Challenge.gateSlots Portal35Flag10.portalInvC35 ≤ 600 := by
+    toffoliCount Portal35Flag10.portalInvFastC35 = 42 ∧ measurementCount Portal35Flag10.portalInvFastC35 = 16 ∧ Challenge.gateSlots Portal35Flag10.portalInvFastC35 ≤ 600 := by
   unfold Shadow20.MixedFredCut425.enterInv15C
   (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
 
-attribute [local irreducible] Portal35Flag10.opt_portalC35 Portal35Flag10.portalInvC35
+attribute [local irreducible] Portal35Flag10.opt_portalC35 Portal35Flag10.portalInvFastC35
   Walk35.enter35C Walk35.enterInv35C UEC.opt_fwd_35 UEC.opt_rev_35 afterPart35R before35R leaveClose35
   barrel35 Shadow20.MixedWindow.packW Shadow20.MixedWindow.unpackW
   routed35 unrouted35 unrouted35High Shadow7.routed Shadow7.unrouted TickCut.Hosted.unroutedHigh
@@ -63908,8 +63908,8 @@ theorem early35Block_Opt_counts (d : Bool) :
     toffoliCount (early35BlockF_Opt d).flatten = (if d then 12596 else 12595) ∧
     measurementCount (early35BlockF_Opt d).flatten = (if d then 6402 else 6401) ∧
     Challenge.gateSlots (early35BlockF_Opt d).flatten ≤ 145000 ∧
-    toffoliCount (early35BlockR_Opt d).flatten = 12590 ∧
-    measurementCount (early35BlockR_Opt d).flatten = 6411 ∧
+    toffoliCount (early35BlockR_Opt d).flatten = 12563 ∧
+    measurementCount (early35BlockR_Opt d).flatten = 6387 ∧
     Challenge.gateSlots (early35BlockR_Opt d).flatten ≤ 145000 := by
   have hsmF := early35_small_counts_F
   have hsmR := early35_small_counts_R
@@ -64076,8 +64076,8 @@ theorem early35PrefixF_Opt_counts (d : Bool) :
 attribute [local irreducible] early35BlockF_Opt early35BlockR_Opt early35PrefixF_Opt early35SuffixR_Opt
   CRTBarrel.leave CRTBarrel.unleave in
 theorem early35SuffixR_Opt_counts (d : Bool) :
-    toffoliCount (early35SuffixR_Opt d).flatten = 12375 ∧
-    measurementCount (early35SuffixR_Opt d).flatten = 6275 ∧
+    toffoliCount (early35SuffixR_Opt d).flatten = 12348 ∧
+    measurementCount (early35SuffixR_Opt d).flatten = 6251 ∧
     Challenge.gateSlots (early35SuffixR_Opt d).flatten ≤ 145000 := by
   have hb := early35Block_Opt_counts d
   have hcrt := CRTWindow.leave_metrics j0 (by decide) (by decide)
@@ -66027,9 +66027,9 @@ def early35SuffixR_E2 (d : Bool) : List Program :=
   [TickCut.Hosted.unroutedHigh j0 1 14, Archive35.archiveRestore35 d] ++
   edge35_j0.newR ++
   [barrel35 true ++ GateMirror.inverse before35R, unrouted35High 1 9,
-   unpackW d 35 35, u35, i35, Portal35Flag10.portalInvC35]
+   unpackW d 35 35, u35, i35, Portal35Flag10.portalInvFastC35]
 
-attribute [local irreducible] Portal35Flag10.opt_portalC35 Portal35Flag10.portalInvC35
+attribute [local irreducible] Portal35Flag10.opt_portalC35 Portal35Flag10.portalInvFastC35
   Walk35.enter35C Walk35.enterInv35C e35 r35 u35 i35
   UEC.opt_fwd_35 UEC.opt_rev_35 afterPart35R before35R leaveClose35
   leave35TailCF leave35HeadCR leave35C_UEC leaveInv35C_UEC barrel35
@@ -66059,7 +66059,7 @@ theorem early35PrefixF_E2_ref (d : Bool) :
   rw [hF1, hF2]
   exact (RefPS.appL _ (h1.app (RefPS.appL _ (h2.appR _)))).cast (by decide) (by decide)
 
-attribute [local irreducible] Portal35Flag10.opt_portalC35 Portal35Flag10.portalInvC35
+attribute [local irreducible] Portal35Flag10.opt_portalC35 Portal35Flag10.portalInvFastC35
   Walk35.enter35C Walk35.enterInv35C e35 r35 u35 i35
   UEC.opt_fwd_35 UEC.opt_rev_35 afterPart35R before35R leaveClose35
   leave35TailCF leave35HeadCR leave35C_UEC leaveInv35C_UEC barrel35
@@ -66077,14 +66077,14 @@ theorem early35SuffixR_E2_ref (d : Bool) :
       (TickCut.Hosted.unroutedHigh j0 1 14 ++ Archive35.archiveRestore35 d) ++
         (edge35_j0.newR.flatten ++
           (((barrel35 true ++ GateMirror.inverse before35R) ++ unrouted35High 1 9 ++ unpackW d 35 35) ++
-            ((u35 ++ i35) ++ Portal35Flag10.portalInvC35))) := by
+            ((u35 ++ i35) ++ Portal35Flag10.portalInvFastC35))) := by
     unfold early35SuffixR_E2
     simp only [List.flatten_append, List.flatten_cons, List.flatten_nil, List.append_nil, List.append_assoc]
   have hR2 : ((early35BlockR_Opt d).drop 1).flatten =
       (TickCut.Hosted.unroutedHigh j0 1 14 ++ Archive35.archiveRestore35 d) ++
         ((u15 j0 ++ (i15 j0 ++ leave35HeadCR)) ++
           (((barrel35 true ++ GateMirror.inverse before35R) ++ unrouted35High 1 9 ++ unpackW d 35 35) ++
-            ((unrouted35 0 1 ++ Walk35.enterInv35C) ++ Portal35Flag10.portalInvC35))) := by
+            ((unrouted35 0 1 ++ Walk35.enterInv35C) ++ Portal35Flag10.portalInvFastC35))) := by
     unfold early35BlockR_Opt
     simp only [List.drop_succ_cons, List.drop_zero, List.flatten_cons, List.flatten_nil, List.append_nil,
       leaveInv35C_UEC_split, List.append_assoc]
@@ -66094,6 +66094,193 @@ theorem early35SuffixR_E2_ref (d : Bool) :
 end ECDSAAdd.Entrant.StairPacket.Shadow10Early35.Merge35
 
 end E35_Sec_Merge35
+
+section Early35_E3_Sec
+set_option autoImplicit false
+set_option maxRecDepth 40000
+set_option maxHeartbeats 8000000
+set_option linter.unusedVariables false
+set_option linter.unusedSimpArgs false
+
+namespace ECDSAAdd.Entrant.StairPacket.Shadow10Early35.Merge35
+
+open ECDSAAdd ECDSAAdd.Arithmetic ECDSAAdd.Arithmetic.MappedCompressed ECDSAAdd.Challenge ECDSAAdd.Baselines
+open ECDSAAdd.Entrant ECDSAAdd.Entrant.StairPacket ECDSAAdd.Entrant.StairPacket.GateMirror
+open ECDSAAdd.Entrant.StairPacket.Shadow10Early35 ECDSAAdd.Entrant.StairPacket.Shadow10Early35.Walk35
+open ECDSAAdd.Entrant.StairPacket.Shadow20.MixedWindow ECDSAAdd.Entrant.StairPacket.Shadow20.MergeCut
+open ECDSAAdd.Entrant.UnifiedEraseChain ECDSAAdd.Entrant.UECBlocks
+
+/-! ### `Early35_E3` (`-36 T, +166 S = -54,576 Q×T` across `divide + multiply`, pure `RefPS`!)
+1. Forward (`-9 T, +24 S` × 2 = `-18 T, +48 S`): `ccxOfMxX (-1 T)` + `FwdAfterHybrid (-8 T, +24 S)` on `edge35_j0.fHead`.
+2. Reverse (`-9 T, +59 S` × 2 = `-18 T, +118 S`): `ccxOfMxX (-1 T)` on `edge35_j0.leaveTailR` + `Fix2Rev r=9 (-8 T, +59 S)` on `GateMirror.inverse before35R`.
+-/
+
+private theorem barrel35_not_in (mir : Bool) (ws : List Wire)
+    (hchk : ws.all (fun w =>
+      (List.range liveW35).all (fun i => bankW35 i != w) &&
+      (List.range 10).all (fun k => poolW35 (12 + k) != w) &&
+      tags35.all (fun q => q != w)) = true) :
+    ∀ w ∈ ws, w ∉ wires (barrel35 mir) := by
+  intro w hw hmem
+  have h1 := List.all_eq_true.mp hchk w hw
+  simp only [Bool.and_eq_true, List.all_eq_true, bne_iff_ne] at h1
+  rcases barrel35_wires mir w hmem with ⟨i, hi, eq⟩ | ⟨k, hk, eq⟩ | ht
+  · exact h1.1.1 i (List.mem_range.mpr hi) eq.symm
+  · exact h1.1.2 k (List.mem_range.mpr hk) eq.symm
+  · exact h1.2 w ht rfl
+
+def lo35Fa : List ((Wire × Wire) × Wire) :=
+  [((295, 1020), 1559), ((296, 1021), 1560), ((297, 1022), 1561), ((298, 1023), 1562),
+   ((299, 1024), 1563), ((300, 1025), 1564), ((301, 1026), 1565), ((302, 1027), 1566)]
+
+def ab35F2R : List (Wire × Wire) :=
+  [(295, 1020), (296, 1021), (297, 1022), (298, 1023), (299, 1024),
+   (300, 1025), (301, 1026), (302, 1027), (303, 1028)]
+
+def uPre35F2R : List Wire := [1559, 1560, 1561, 1562, 1563, 1564]
+
+-- 1. Forward: `ccxOfMxX (-1 T)` + `FwdAfterHybrid (-8 T, +24 S)` = `-9 T, +24 S`
+def aft35_e3_h0 : Program := edge35_j0.fHead
+def aft35_e3_h1 : Program := replaceSlice 187 188 [.CX 303 1559] aft35_e3_h0
+def aft35_e3_opt : Program :=
+  ECDSAAdd.Entrant.FwdAfter.applyFwdAfterAft aft35_e3_h1
+    113 171 233 272 294 1019 1557 1558 1556 1567 303 1028 lo35Fa
+
+theorem ok_e35_fwd_ccx :
+    ECDSAAdd.Entrant.Fix2Rev.checkCcxOfMxX aft35_e3_h0 171 187 1558 303 1559 = true := by
+  (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+
+theorem ref_e35_fwd_ccx : RefP aft35_e3_h1 aft35_e3_h0 1 :=
+  ECDSAAdd.Entrant.Fix2Rev.ccxOfMxX_refP_of_check ok_e35_fwd_ccx
+
+theorem ok_e35_fwd_fa :
+    ECDSAAdd.Entrant.FwdAfter.checkFwdAfterWindowMx UEC.opt_fwd_35 [] aft35_e3_h1
+      113 171 233 272 294 1019 1557 1558 1556 1567 303 1028 lo35Fa = true := by
+  (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+
+theorem ref_e35_fwd_full :
+    RefPS (UEC.opt_fwd_35 ++ barrel35 false ++ aft35_e3_opt)
+          (UEC.opt_fwd_35 ++ barrel35 false ++ edge35_j0.fHead) 9 24 := by
+  have hfa := ECDSAAdd.Entrant.FwdAfter.fwdAfter_window_mx_refPS_of_check ok_e35_fwd_fa
+    (barrel35_not_in false _ (by decide))
+  have hfa' : RefPS (UEC.opt_fwd_35 ++ barrel35 false ++ aft35_e3_opt)
+      (UEC.opt_fwd_35 ++ barrel35 false ++ aft35_e3_h1) 8 24 := by
+    simpa only [List.nil_append, List.append_assoc] using hfa
+  have hccx : RefPS (UEC.opt_fwd_35 ++ barrel35 false ++ aft35_e3_h1)
+      (UEC.opt_fwd_35 ++ barrel35 false ++ aft35_e3_h0) 1 0 :=
+    (RefPS.appL (UEC.opt_fwd_35 ++ barrel35 false) ref_e35_fwd_ccx.toRefPS).cast (by decide) (by decide)
+  exact (hfa'.trans hccx).cast (by decide) (by decide)
+
+-- 2. Reverse: `ccxOfMxX (-1 T)` on `edge35_j0.leaveTailR` + `Fix2Rev r=9 (-8 T, +59 S)` = `-9 T, +59 S`
+def rev35_e3_h0 : Program := edge35_j0.leaveTailR
+def rev35_e3_head : Program := replaceSlice 92 93 [.CX 303 1559] rev35_e3_h0
+def bef35_f2r_opt : Program :=
+  ECDSAAdd.Entrant.Fix2Rev.applyFix2RevBef (GateMirror.inverse before35R)
+    146 231 9 294 1019 1557 1558 1565 1566 1567 1805 1806 1079 1556 ab35F2R uPre35F2R
+
+theorem ok_e35_rev_ccx :
+    ECDSAAdd.Entrant.Fix2Rev.checkCcxOfMxX rev35_e3_h0 76 92 1558 303 1559 = true := by
+  (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+
+theorem ref_e35_rev_ccx : RefP rev35_e3_head rev35_e3_h0 1 :=
+  ECDSAAdd.Entrant.Fix2Rev.ccxOfMxX_refP_of_check ok_e35_rev_ccx
+
+theorem ok_e35_rev_f2r :
+    ECDSAAdd.Entrant.Fix2Rev.checkFix2RevWindow rev35_e3_head [] (GateMirror.inverse before35R)
+      146 231 9 294 1019 1557 1558 1565 1566 1567 1805 1806 1079 1556 ab35F2R uPre35F2R = true := by
+  (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+
+theorem ref_e35_rev_full :
+    RefPS (rev35_e3_head ++ barrel35 true ++ bef35_f2r_opt)
+          (edge35_j0.leaveTailR ++ barrel35 true ++ GateMirror.inverse before35R) 9 59 := by
+  have hf2r := ECDSAAdd.Entrant.Fix2Rev.fix2Rev_window_refPS_of_check ok_e35_rev_f2r
+    (barrel35_not_in true _ (by decide))
+  have hf2r' : RefPS (rev35_e3_head ++ barrel35 true ++ bef35_f2r_opt)
+      (rev35_e3_head ++ barrel35 true ++ GateMirror.inverse before35R) 8 59 := by
+    simpa only [List.nil_append, List.append_assoc] using hf2r
+  have hccx : RefPS (rev35_e3_head ++ barrel35 true ++ GateMirror.inverse before35R)
+      (rev35_e3_h0 ++ barrel35 true ++ GateMirror.inverse before35R) 1 0 :=
+    ((ref_e35_rev_ccx.toRefPS.appR (barrel35 true)).appR (GateMirror.inverse before35R)).cast (by decide) (by decide)
+  exact (hf2r'.trans hccx).cast (by decide) (by decide)
+
+-- 3. Composed `early35PrefixF_E3` / `early35SuffixR_E3` (`RefPS 9 24` / `RefPS 9 59` over `E2`,
+--    `RefPS 19 24` / `RefPS 19 59` over `Opt`!)
+def early35PrefixF_E3 (d : Bool) : List Program :=
+  [Portal35Flag10.opt_portalC35, e35, r35, packW d 35 35, routed35 1 9,
+   UEC.opt_fwd_35 ++ barrel35 false ++ aft35_e3_opt,
+   edge35_j0.fFused ++ edge35_j0.fClose, edge35_j0.enterF, edge35_j0.fOther ++ edge35_j0.fTail,
+   Archive35.archiveLoad35 d, Shadow7.routed j0 1 14]
+
+def early35SuffixR_E3 (d : Bool) : List Program :=
+  [TickCut.Hosted.unroutedHigh j0 1 14, Archive35.archiveRestore35 d,
+   edge35_j0.routeHeadR ++ edge35_j0.replacedR, edge35_j0.enterR, edge35_j0.closeR,
+   rev35_e3_head ++ barrel35 true ++ bef35_f2r_opt, unrouted35High 1 9,
+   unpackW d 35 35, u35, i35, Portal35Flag10.portalInvFastC35]
+
+attribute [local irreducible] Portal35Flag10.opt_portalC35 Portal35Flag10.portalInvFastC35
+  Walk35.enter35C Walk35.enterInv35C e35 r35 u35 i35
+  UEC.opt_fwd_35 UEC.opt_rev_35 afterPart35R before35R leaveClose35
+  aft35_e3_opt rev35_e3_head bef35_f2r_opt barrel35
+  packW unpackW routed35 unrouted35 unrouted35High
+  Shadow7.routed Shadow7.unrouted TickCut.Hosted.unroutedHigh
+  Archive35.archiveLoad35 Archive35.archiveRestore35 in
+theorem early35PrefixF_E3_over_E2_ref (d : Bool) :
+    RefPS (early35PrefixF_E3 d).flatten (early35PrefixF_E2 d).flatten 9 24 := by
+  have h1 : (early35PrefixF_E3 d).flatten =
+      (Portal35Flag10.opt_portalC35 ++ e35 ++ r35 ++ packW d 35 35 ++ routed35 1 9) ++
+        ((UEC.opt_fwd_35 ++ barrel35 false ++ aft35_e3_opt) ++
+          ((edge35_j0.fFused ++ edge35_j0.fClose) ++ edge35_j0.enterF ++
+            (edge35_j0.fOther ++ edge35_j0.fTail) ++
+            Archive35.archiveLoad35 d ++ Shadow7.routed j0 1 14)) := by
+    unfold early35PrefixF_E3
+    simp only [List.flatten_cons, List.flatten_nil, List.append_nil, List.append_assoc]
+  have h2 : (early35PrefixF_E2 d).flatten =
+      (Portal35Flag10.opt_portalC35 ++ e35 ++ r35 ++ packW d 35 35 ++ routed35 1 9) ++
+        ((UEC.opt_fwd_35 ++ barrel35 false ++ edge35_j0.fHead) ++
+          ((edge35_j0.fFused ++ edge35_j0.fClose) ++ edge35_j0.enterF ++
+            (edge35_j0.fOther ++ edge35_j0.fTail) ++
+            Archive35.archiveLoad35 d ++ Shadow7.routed j0 1 14)) := by
+    unfold early35PrefixF_E2 PEdge.newF
+    simp only [List.flatten_append, List.flatten_cons, List.flatten_nil, List.append_nil, List.append_assoc]
+  rw [h1, h2]
+  exact (RefPS.appL _ (ref_e35_fwd_full.appR _)).cast (by decide) (by decide)
+
+attribute [local irreducible] Portal35Flag10.opt_portalC35 Portal35Flag10.portalInvFastC35
+  Walk35.enter35C Walk35.enterInv35C e35 r35 u35 i35
+  UEC.opt_fwd_35 UEC.opt_rev_35 afterPart35R before35R leaveClose35
+  aft35_e3_opt rev35_e3_head bef35_f2r_opt barrel35
+  packW unpackW routed35 unrouted35 unrouted35High
+  Shadow7.routed Shadow7.unrouted TickCut.Hosted.unroutedHigh
+  Archive35.archiveLoad35 Archive35.archiveRestore35 in
+theorem early35SuffixR_E3_over_E2_ref (d : Bool) :
+    RefPS (early35SuffixR_E3 d).flatten (early35SuffixR_E2 d).flatten 9 59 := by
+  have h1 : (early35SuffixR_E3 d).flatten =
+      (TickCut.Hosted.unroutedHigh j0 1 14 ++ Archive35.archiveRestore35 d ++
+        (edge35_j0.routeHeadR ++ edge35_j0.replacedR) ++ edge35_j0.enterR ++ edge35_j0.closeR) ++
+        ((rev35_e3_head ++ barrel35 true ++ bef35_f2r_opt) ++
+          (unrouted35High 1 9 ++ unpackW d 35 35 ++ u35 ++ i35 ++ Portal35Flag10.portalInvFastC35)) := by
+    unfold early35SuffixR_E3
+    simp only [List.flatten_cons, List.flatten_nil, List.append_nil, List.append_assoc]
+  have h2 : (early35SuffixR_E2 d).flatten =
+      (TickCut.Hosted.unroutedHigh j0 1 14 ++ Archive35.archiveRestore35 d ++
+        (edge35_j0.routeHeadR ++ edge35_j0.replacedR) ++ edge35_j0.enterR ++ edge35_j0.closeR) ++
+        ((edge35_j0.leaveTailR ++ barrel35 true ++ GateMirror.inverse before35R) ++
+          (unrouted35High 1 9 ++ unpackW d 35 35 ++ u35 ++ i35 ++ Portal35Flag10.portalInvFastC35)) := by
+    unfold early35SuffixR_E2 PEdge.newR
+    simp only [List.flatten_append, List.flatten_cons, List.flatten_nil, List.append_nil, List.append_assoc]
+  rw [h1, h2]
+  exact (RefPS.appL _ (ref_e35_rev_full.appR _)).cast (by decide) (by decide)
+
+theorem early35PrefixF_E3_ref (d : Bool) :
+    RefPS (early35PrefixF_E3 d).flatten ((early35BlockF_Opt d).take 10).flatten 19 24 :=
+  ((early35PrefixF_E3_over_E2_ref d).trans (early35PrefixF_E2_ref d)).cast (by decide) (by decide)
+
+theorem early35SuffixR_E3_ref (d : Bool) :
+    RefPS (early35SuffixR_E3 d).flatten ((early35BlockR_Opt d).drop 1).flatten 19 59 :=
+  ((early35SuffixR_E3_over_E2_ref d).trans (early35SuffixR_E2_ref d)).cast (by decide) (by decide)
+
+end ECDSAAdd.Entrant.StairPacket.Shadow10Early35.Merge35
+end Early35_E3_Sec
 
 end E35_Bundle
 
@@ -66177,7 +66364,7 @@ attribute [local irreducible]
   Challenge.gateSlots GatePhysical renameProgram
   StairSchedule.fieldRename StairSchedule.parityRename
   Rolling1588TickGap.forward Rolling1588.reverse
-  early35PrefixF_Opt early35SuffixR_Opt early35PrefixF_E2 early35SuffixR_E2
+  early35PrefixF_Opt early35SuffixR_Opt early35PrefixF_E2 early35SuffixR_E2 early35PrefixF_E3 early35SuffixR_E3
   early35BlockF_Opt early35BlockR_Opt
   interiorPrefixF_S interiorPrefixF_UEC edgeNewF_S edgeNewR_S edgeNewF_UEC edgeNewR_UEC
   midSpan24RawF_S midSpan24RawR_exact_S midSpan24RawF_UEC midSpan24RawR_exact_UEC
@@ -66276,7 +66463,7 @@ def walkFalse465R_1516_E35 (tail : Nat) : Program :=
 -- 1B. `E2` Walks (`Merge35 + UEC + Leaf`, pure `RefPS` over Raw `E35` Walks!)
 
 def mixedTrue380F_1516_E35_E2 : Program :=
-  (early35PrefixF_E2 true ++
+  (early35PrefixF_E3 true ++
     edgesPreMid.flatMap (fun e => edgeNewF_UEC e ++ Shadow20.MergeCut.interiorBodyF true e.right)).flatten ++
   rebindShadow7Mid24 (midSpan24RawF_UEC true) ++
   W4_Q1516_Walk.rebindShadow7J6 (j6SpanF_UEC true) ++
@@ -66298,7 +66485,7 @@ def mixedTrue380R_1516_E35_E2 : Program :=
   rebindShadow7Mid24 (midSpan24RawR_exact_UEC true) ++
   (Shadow20.MergeCut.interiorBodyR true (.short 1) ++
     edgeNewR_UEC edgeShort01 ++
-    early35SuffixR_E2 true).flatten
+    early35SuffixR_E3 true).flatten
 
 def walkTrue380F_1516_E35_E2 : Program :=
   renameProgram Stair44WalkMap.first (Rolling1588TickGap.forward true 1 15) ++
@@ -66309,7 +66496,7 @@ def walkTrue380R_1516_E35_E2 : Program :=
   renameProgram Stair44WalkMap.first (Rolling1588.reverse true 1 15)
 
 def mixedFalse465F_1516_E35_E2 : Program :=
-  (early35PrefixF_E2 false ++
+  (early35PrefixF_E3 false ++
     edgesPreMid.flatMap (fun e => edgeNewF_UEC e ++ Shadow20.MergeCut.interiorBodyF false e.right)).flatten ++
   rebindShadow7Mid24 (midSpan24RawF_UEC false) ++
   W4_Q1516_Walk.rebindShadow7J6 (j6SpanF_UEC false) ++
@@ -66329,7 +66516,7 @@ def mixedFalse465R_1516_E35_E2 : Program :=
   rebindShadow7Mid24 (midSpan24RawR_exact_UEC false) ++
   (Shadow20.MergeCut.interiorBodyR false (.short 1) ++
     edgeNewR_UEC edgeShort01 ++
-    early35SuffixR_E2 false).flatten
+    early35SuffixR_E3 false).flatten
 
 def walkFalse465F_1516_E35_E2 (tail : Nat) : Program :=
   renameProgram Stair44WalkMap.first (Rolling1588TickGap.forward false 1 15) ++
@@ -66511,19 +66698,19 @@ def multiply_D5_E35_SC465_FU19 (k : Nat) : Program :=
 /-! ### Part 2: Pure `RefPS` Proofs for all 4 `E2` Walks (`288, 159, 398, 257` T) -/
 
 theorem walkTrue380F_1516_E35_E2_ref :
-    RefPS walkTrue380F_1516_E35_E2 walkTrue380F_1516_E35 448 480 := by
+    RefPS walkTrue380F_1516_E35_E2 walkTrue380F_1516_E35 457 504 := by
   have hA : RefPS
-      (early35PrefixF_E2 true ++ edgesPreMid.flatMap (fun e => edgeNewF_UEC e ++ Shadow20.MergeCut.interiorBodyF true e.right)).flatten
-      (early35PrefixF_Opt true ++ edgesPreMid.flatMap (fun e => edgeNewF_S e ++ Shadow20.MergeCut.interiorBodyF true e.right)).flatten 29 21 := by
+      (early35PrefixF_E3 true ++ edgesPreMid.flatMap (fun e => edgeNewF_UEC e ++ Shadow20.MergeCut.interiorBodyF true e.right)).flatten
+      (early35PrefixF_Opt true ++ edgesPreMid.flatMap (fun e => edgeNewF_S e ++ Shadow20.MergeCut.interiorBodyF true e.right)).flatten 38 45 := by
     simp only [List.flatten_append, UEC1517.flatten_flatMap]
     have hpre := refPS_flatMap edgesPreMid
       (fun e => (edgeNewF_UEC e).flatten ++ (Shadow20.MergeCut.interiorBodyF true e.right).flatten)
       (fun e => (edgeNewF_S e).flatten ++ (Shadow20.MergeCut.interiorBodyF true e.right).flatten)
       edgeSaveF UEC1517.edgeSlotsF
       (fun e he => (interiorEdges_F_uec e (UEC1517.edgesPreMid_sub e he)).appR _)
-    have hm35 : RefPS (early35PrefixF_E2 true).flatten (early35PrefixF_Opt true).flatten 10 0 := by
-      unfold early35PrefixF_Opt; exact early35PrefixF_E2_ref true
-    exact (hm35.app hpre).cast (by decide : _ = 29) (by decide : _ = 21)
+    have hm35 : RefPS (early35PrefixF_E3 true).flatten (early35PrefixF_Opt true).flatten 19 24 := by
+      unfold early35PrefixF_Opt; exact early35PrefixF_E3_ref true
+    exact (hm35.app hpre).cast (by decide : _ = 38) (by decide : _ = 45)
   have hB : RefPS (rebindShadow7Mid24 (midSpan24RawF_UEC true)) (rebindShadow7Mid24 (midSpan24RawF_S true)) 98 114 := by
     unfold W4_Q1518_Walk380.rebindShadow7Mid24; exact refPS_rebindMany _ _ (midSpan24RawF_UEC_ref true)
   have hJ : RefPS (W4_Q1516_Walk.rebindShadow7J6 (j6SpanF_UEC true)) (W4_Q1516_Walk.rebindShadow7J6 (j6SpanF_S true)) 19 21 := by
@@ -66545,14 +66732,14 @@ theorem walkTrue380F_1516_E35_E2_ref :
       edgeSaveF UEC1517.edgeSlotsF
       (fun e he => (interiorEdges_F_uec e (UEC1517.edgesPost67To380_sub e he)).appR _)
     exact (((RefPS.refl _).app hpost).app (leave15EC_e0_cut7_UEC_ref.appR _)).cast (by decide : _ = 302) (by decide : _ = 324)
-  have hMix : RefPS mixedTrue380F_1516_E35_E2 mixedTrue380F_1516_E35 448 480 := by
+  have hMix : RefPS mixedTrue380F_1516_E35_E2 mixedTrue380F_1516_E35 457 504 := by
     unfold mixedTrue380F_1516_E35_E2 mixedTrue380F_1516_E35
     exact (((hA.app hB).app hJ).app hC).cast (by decide) (by decide)
   unfold walkTrue380F_1516_E35_E2 walkTrue380F_1516_E35
   exact RefPS.appL _ ((RefPS.appL _ hMix).rename_inj _ (Equiv.injective _))
 
 theorem walkTrue380R_1516_E35_E2_ref :
-    RefPS walkTrue380R_1516_E35_E2 walkTrue380R_1516_E35 405 1489 := by
+    RefPS walkTrue380R_1516_E35_E2 walkTrue380R_1516_E35 414 1548 := by
   have hA : RefPS
       ([Shadow7.exitRestoreP 380 true, Shadow20.MixedWindow.unpackW true 380 370,
         unparkFlags380Walk, lowOrientCutWalk380_66, ParkEndpoint380.parkInvP380,
@@ -66588,15 +66775,15 @@ theorem walkTrue380R_1516_E35_E2_ref :
   have hB : RefPS (rebindShadow7Mid24 (midSpan24RawR_exact_UEC true)) (rebindShadow7Mid24 (midSpan24RawR_exact_S true)) 98 375 := by
     unfold W4_Q1518_Walk380.rebindShadow7Mid24; exact refPS_rebindMany _ _ (midSpan24RawR_exact_UEC_ref true)
   have hC : RefPS
-      (Shadow20.MergeCut.interiorBodyR true (.short 1) ++ edgeNewR_UEC edgeShort01 ++ early35SuffixR_E2 true).flatten
-      (Shadow20.MergeCut.interiorBodyR true (.short 1) ++ edgeNewR_S edgeShort01 ++ early35SuffixR_Opt true).flatten 29 75 := by
+      (Shadow20.MergeCut.interiorBodyR true (.short 1) ++ edgeNewR_UEC edgeShort01 ++ early35SuffixR_E3 true).flatten
+      (Shadow20.MergeCut.interiorBodyR true (.short 1) ++ edgeNewR_S edgeShort01 ++ early35SuffixR_Opt true).flatten 38 134 := by
     simp only [List.flatten_append]
     have h01 : RefPS (edgeNewR_UEC edgeShort01).flatten (edgeNewR_S edgeShort01).flatten 19 75 :=
       (interiorEdges_R_uec edgeShort01 edgeShort01_mem).cast (by decide) (by decide)
-    have hm35 : RefPS (early35SuffixR_E2 true).flatten (early35SuffixR_Opt true).flatten 10 0 := by
-      unfold early35SuffixR_Opt; exact early35SuffixR_E2_ref true
+    have hm35 : RefPS (early35SuffixR_E3 true).flatten (early35SuffixR_Opt true).flatten 19 59 := by
+      unfold early35SuffixR_Opt; exact early35SuffixR_E3_ref true
     exact ((RefPS.appL _ h01).app hm35).cast (by decide) (by decide)
-  have hMix : RefPS mixedTrue380R_1516_E35_E2 mixedTrue380R_1516_E35 405 1489 := by
+  have hMix : RefPS mixedTrue380R_1516_E35_E2 mixedTrue380R_1516_E35 414 1548 := by
     unfold mixedTrue380R_1516_E35_E2 mixedTrue380R_1516_E35
     exact (((hA.app hJ).app hB).app hC).cast (by decide) (by decide)
   unfold walkTrue380R_1516_E35_E2 walkTrue380R_1516_E35
@@ -66683,19 +66870,19 @@ private theorem reversePrefix465_Leaf_vs_S_ref :
   exact (hL.trans hU).cast (by decide) (by decide)
 
 theorem walkFalse465F_1516_E35_E2_ref (tail : Nat) :
-    RefPS (walkFalse465F_1516_E35_E2 tail) (walkFalse465F_1516_E35 tail) 614 630 := by
+    RefPS (walkFalse465F_1516_E35_E2 tail) (walkFalse465F_1516_E35 tail) 623 654 := by
   have hA : RefPS
-      (early35PrefixF_E2 false ++ edgesPreMid.flatMap (fun e => edgeNewF_UEC e ++ Shadow20.MergeCut.interiorBodyF false e.right)).flatten
-      (early35PrefixF_Opt false ++ edgesPreMid.flatMap (fun e => edgeNewF_S e ++ Shadow20.MergeCut.interiorBodyF false e.right)).flatten 29 21 := by
+      (early35PrefixF_E3 false ++ edgesPreMid.flatMap (fun e => edgeNewF_UEC e ++ Shadow20.MergeCut.interiorBodyF false e.right)).flatten
+      (early35PrefixF_Opt false ++ edgesPreMid.flatMap (fun e => edgeNewF_S e ++ Shadow20.MergeCut.interiorBodyF false e.right)).flatten 38 45 := by
     simp only [List.flatten_append, UEC1517.flatten_flatMap]
     have hpre := refPS_flatMap edgesPreMid
       (fun e => (edgeNewF_UEC e).flatten ++ (Shadow20.MergeCut.interiorBodyF false e.right).flatten)
       (fun e => (edgeNewF_S e).flatten ++ (Shadow20.MergeCut.interiorBodyF false e.right).flatten)
       edgeSaveF UEC1517.edgeSlotsF
       (fun e he => (interiorEdges_F_uec e (UEC1517.edgesPreMid_sub e he)).appR _)
-    have hm35 : RefPS (early35PrefixF_E2 false).flatten (early35PrefixF_Opt false).flatten 10 0 := by
-      unfold early35PrefixF_Opt; exact early35PrefixF_E2_ref false
-    exact (hm35.app hpre).cast (by decide : _ = 29) (by decide : _ = 21)
+    have hm35 : RefPS (early35PrefixF_E3 false).flatten (early35PrefixF_Opt false).flatten 19 24 := by
+      unfold early35PrefixF_Opt; exact early35PrefixF_E3_ref false
+    exact (hm35.app hpre).cast (by decide : _ = 38) (by decide : _ = 45)
   have hB : RefPS (rebindShadow7Mid24 (midSpan24RawF_UEC false)) (rebindShadow7Mid24 (midSpan24RawF_S false)) 98 114 := by
     unfold W4_Q1518_Walk380.rebindShadow7Mid24; exact refPS_rebindMany _ _ (midSpan24RawF_UEC_ref false)
   have hJ : RefPS (W4_Q1516_Walk.rebindShadow7J6 (j6SpanF_UEC false)) (W4_Q1516_Walk.rebindShadow7J6 (j6SpanF_S false)) 19 21 := by
@@ -66715,14 +66902,14 @@ theorem walkFalse465F_1516_E35_E2_ref (tail : Nat) :
       edgeSaveF UEC1517.edgeSlotsF
       (fun e he => (interiorEdges_F_uec e (UEC1517.edgesPost67To425_sub e he)).appR _)
     exact (((RefPS.refl _).app hpost).app forwardSuffix465_Leaf_vs_S_ref).cast (by decide : _ = 468) (by decide : _ = 474)
-  have hMix : RefPS mixedFalse465F_1516_E35_E2 mixedFalse465F_1516_E35 614 630 := by
+  have hMix : RefPS mixedFalse465F_1516_E35_E2 mixedFalse465F_1516_E35 623 654 := by
     unfold mixedFalse465F_1516_E35_E2 mixedFalse465F_1516_E35
     exact (((hA.app hB).app hJ).app hC).cast (by decide) (by decide)
   unfold walkFalse465F_1516_E35_E2 walkFalse465F_1516_E35
   exact RefPS.appL _ (((RefPS.appL _ hMix).appR _).rename_inj _ (Equiv.injective _))
 
 theorem walkFalse465R_1516_E35_E2_ref (tail : Nat) :
-    RefPS (walkFalse465R_1516_E35_E2 tail) (walkFalse465R_1516_E35 tail) 548 1818 := by
+    RefPS (walkFalse465R_1516_E35_E2 tail) (walkFalse465R_1516_E35 tail) 557 1877 := by
   have hA : RefPS
       (reversePrefix465_1516_Leaf ++
         [Shadow15End.TickCut15E.unrouted15EHigh Shadow20.MixedWindow425.e3 1 14,
@@ -66752,15 +66939,15 @@ theorem walkFalse465R_1516_E35_E2_ref (tail : Nat) :
   have hB : RefPS (rebindShadow7Mid24 (midSpan24RawR_exact_UEC false)) (rebindShadow7Mid24 (midSpan24RawR_exact_S false)) 98 375 := by
     unfold W4_Q1518_Walk380.rebindShadow7Mid24; exact refPS_rebindMany _ _ (midSpan24RawR_exact_UEC_ref false)
   have hC : RefPS
-      (Shadow20.MergeCut.interiorBodyR false (.short 1) ++ edgeNewR_UEC edgeShort01 ++ early35SuffixR_E2 false).flatten
-      (Shadow20.MergeCut.interiorBodyR false (.short 1) ++ edgeNewR_S edgeShort01 ++ early35SuffixR_Opt false).flatten 29 75 := by
+      (Shadow20.MergeCut.interiorBodyR false (.short 1) ++ edgeNewR_UEC edgeShort01 ++ early35SuffixR_E3 false).flatten
+      (Shadow20.MergeCut.interiorBodyR false (.short 1) ++ edgeNewR_S edgeShort01 ++ early35SuffixR_Opt false).flatten 38 134 := by
     simp only [List.flatten_append]
     have h01 : RefPS (edgeNewR_UEC edgeShort01).flatten (edgeNewR_S edgeShort01).flatten 19 75 :=
       (interiorEdges_R_uec edgeShort01 edgeShort01_mem).cast (by decide) (by decide)
-    have hm35 : RefPS (early35SuffixR_E2 false).flatten (early35SuffixR_Opt false).flatten 10 0 := by
-      unfold early35SuffixR_Opt; exact early35SuffixR_E2_ref false
+    have hm35 : RefPS (early35SuffixR_E3 false).flatten (early35SuffixR_Opt false).flatten 19 59 := by
+      unfold early35SuffixR_Opt; exact early35SuffixR_E3_ref false
     exact ((RefPS.appL _ h01).app hm35).cast (by decide) (by decide)
-  have hMix : RefPS mixedFalse465R_1516_E35_E2 mixedFalse465R_1516_E35 548 1818 := by
+  have hMix : RefPS mixedFalse465R_1516_E35_E2 mixedFalse465R_1516_E35 557 1877 := by
     unfold mixedFalse465R_1516_E35_E2 mixedFalse465R_1516_E35
     exact (((hA.app hJ).app hB).app hC).cast (by decide) (by decide)
   unfold walkFalse465R_1516_E35_E2 walkFalse465R_1516_E35
@@ -66822,7 +67009,7 @@ private theorem e35_safe_of_parts (d : Bool) :
       StairSiteAvoidance.allSites e35SafeB (Shadow20.MixedWindow.unpackW false 35 35) = true ∧
       StairSiteAvoidance.allSites e35SafeB leaveInv35C_UEC = true ∧
       StairSiteAvoidance.allSites e35SafeB Walk35.enterInv35C = true ∧
-      StairSiteAvoidance.allSites e35SafeB Portal35Flag10.portalInvC35 = true ∧
+      StairSiteAvoidance.allSites e35SafeB Portal35Flag10.portalInvFastC35 = true ∧
       StairSiteAvoidance.allSites e35SafeB (Partial.moveLoadP 45) = true ∧
       StairSiteAvoidance.allSites e35SafeB (Partial.moveRestoreP 45 (Shadow7.e0P 45 + 6)) = true ∧
       StairSiteAvoidance.allSites e35SafeB (Shadow20.MergeCut.e15 Shadow20.MixedWindow.j0) = true ∧
@@ -67653,11 +67840,11 @@ private theorem sum6S_d5 {a1 b1 c1 a2 b2 c2 x y z d1 d2 d3 d4 : Nat}
     (a1 + x + b1 + y + c1 + z) ≤ (a2 + x + b2 + y + c2 + z) + d4 := by omega
 
 private theorem combT_d5 {a b c d e c0 c1 : Nat}
-    (h0 : b + d ≤ e + c0) (h1 : a + 142 = b) (h2 : c + 143 = d) (h3 : c1 + 285 = c0) :
+    (h0 : b + d ≤ e + c0) (h1 : a + 169 = b) (h2 : c + 170 = d) (h3 : c1 + 339 = c0) :
     a + c ≤ e + c1 := by omega
 
 private theorem combM_d5 {a b c d e c0 c1 : Nat}
-    (h0 : b + d ≤ e + c0) (h1 : a = b + 62) (h2 : c = d + 61) (h3 : c0 + 123 = c1) :
+    (h0 : b + d ≤ e + c0) (h1 : a = b + 38) (h2 : c = d + 37) (h3 : c0 + 75 = c1) :
     a + c ≤ e + c1 := by omega
 
 private theorem combS_d5 {a b c d e c0 c1 : Nat}
@@ -67667,10 +67854,10 @@ private theorem combS_d5 {a b c d e c0 c1 : Nat}
 theorem div_mul_counts_D5_E35_RawSC (k : Nat) :
     toffoliCount divide_D5_E35_RawSC + toffoliCount (multiply_D5_E35_RawSC k) ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19824 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19770 ∧
     measurementCount divide_D5_E35_RawSC + measurementCount (multiply_D5_E35_RawSC k) ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
-        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 23513 ∧
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 23465 ∧
     Challenge.gateSlots divide_D5_E35_RawSC + Challenge.gateSlots (multiply_D5_E35_RawSC k) ≤
       Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 18742390 := by
   have hwSp := walk_e35_splits
@@ -67692,8 +67879,8 @@ theorem div_mul_counts_D5_E35_RawSC (k : Nat) :
       (by rw [ren_tc_d5, ren_tc_d5, hstT.1, hpT.1])
       (by rw [ren_mc_d5, ren_mc_d5, hstT.2.1, hpT.2.1])
       (by rw [Baselines.rename_gateSlots, Baselines.rename_gateSlots]; exact Nat.le_trans hpT.2.2 (Nat.le_add_left _ _))
-  have hW2 : toffoliCount walkTrue380R_1516_E35 + 90 = toffoliCount walkTrue380R_1516 ∧
-      measurementCount walkTrue380R_1516_E35 + 4 = measurementCount walkTrue380R_1516 ∧
+  have hW2 : toffoliCount walkTrue380R_1516_E35 + 117 = toffoliCount walkTrue380R_1516 ∧
+      measurementCount walkTrue380R_1516_E35 + 28 = measurementCount walkTrue380R_1516 ∧
       Challenge.gateSlots walkTrue380R_1516_E35 ≤ Challenge.gateSlots walkTrue380R_1516 + 145000 := by
     obtain ⟨a2, b2, ho2, hn2⟩ := hwSp.2.1; rw [ho2, hn2]
     exact swap_counts_dec_d5
@@ -67708,8 +67895,8 @@ theorem div_mul_counts_D5_E35_RawSC (k : Nat) :
       (by rw [ren_tc_d5, ren_tc_d5, hstF.1, hpF.1])
       (by rw [ren_mc_d5, ren_mc_d5, hstF.2.1, hpF.2.1])
       (by rw [Baselines.rename_gateSlots, Baselines.rename_gateSlots]; exact Nat.le_trans hpF.2.2 (Nat.le_add_left _ _))
-  have hW4 : toffoliCount (walkFalse465R_1516_E35 40) + 90 = toffoliCount (walkFalse465R_1516 40) ∧
-      measurementCount (walkFalse465R_1516_E35 40) + 4 = measurementCount (walkFalse465R_1516 40) ∧
+  have hW4 : toffoliCount (walkFalse465R_1516_E35 40) + 117 = toffoliCount (walkFalse465R_1516 40) ∧
+      measurementCount (walkFalse465R_1516_E35 40) + 28 = measurementCount (walkFalse465R_1516 40) ∧
       Challenge.gateSlots (walkFalse465R_1516_E35 40) ≤ Challenge.gateSlots (walkFalse465R_1516 40) + 145000 := by
     obtain ⟨a4, b4, ho4, hn4⟩ := hwSp.2.2.2 40; rw [ho4, hn4]
     exact swap_counts_dec_d5
@@ -67769,8 +67956,8 @@ theorem div_mul_counts_D5_E35_RawSC (k : Nat) :
       (by rw [fr_mc_d5, ren_mc_d5, ren_mc_d5, fr_mc_d5, ren_mc_d5, ren_mc_d5]; exact hgF.2.1)
       (by rw [fr_gs_d5, Baselines.rename_gateSlots, Baselines.rename_gateSlots,
               fr_gs_d5, Baselines.rename_gateSlots, Baselines.rename_gateSlots]; exact hgF.2.2)
-  have hDiv : toffoliCount divide_D5_E35_RawSC + 142 = toffoliCount divide_M1a_1516_P2_RawSC ∧
-      measurementCount divide_D5_E35_RawSC = measurementCount divide_M1a_1516_P2_RawSC + 62 ∧
+  have hDiv : toffoliCount divide_D5_E35_RawSC + 169 = toffoliCount divide_M1a_1516_P2_RawSC ∧
+      measurementCount divide_D5_E35_RawSC = measurementCount divide_M1a_1516_P2_RawSC + 38 ∧
       Challenge.gateSlots divide_D5_E35_RawSC ≤ Challenge.gateSlots divide_M1a_1516_P2_RawSC + 297300 := by
     have hD_new : divide_D5_E35_RawSC = phasePlace walkTrue380F_1516_E35 ++ phasePlace firstPack380Tail_1516 ++
         kernelPlace entryFieldHosted_D5_E35_RawSC ++ phasePlace Stair44Outer.reverseEnd ++
@@ -67784,8 +67971,8 @@ theorem div_mul_counts_D5_E35_RawSC (k : Nat) :
     simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append,
       pp_tc_d5, pp_mc_d5, pp_gs_d5, kp_tc_d5, kp_mc_d5, kp_gs_d5]
     exact ⟨sum6T_d5 hW1.1 hE1.1 hW4.1 rfl, sum6M_d5 hW1.2.1 hE1.2.1 hW4.2.1 rfl, sum6S_d5 hW1.2.2 hE1.2.2 hW4.2.2 rfl⟩
-  have hMul : toffoliCount (multiply_D5_E35_RawSC k) + 143 = toffoliCount (multiply_M1a_1516_P2_RawSC k) ∧
-      measurementCount (multiply_D5_E35_RawSC k) = measurementCount (multiply_M1a_1516_P2_RawSC k) + 61 ∧
+  have hMul : toffoliCount (multiply_D5_E35_RawSC k) + 170 = toffoliCount (multiply_M1a_1516_P2_RawSC k) ∧
+      measurementCount (multiply_D5_E35_RawSC k) = measurementCount (multiply_M1a_1516_P2_RawSC k) + 37 ∧
       Challenge.gateSlots (multiply_D5_E35_RawSC k) ≤ Challenge.gateSlots (multiply_M1a_1516_P2_RawSC k) + 297300 := by
     have hM_new : multiply_D5_E35_RawSC k = phasePlace (walkFalse465F_1516_E35 39) ++ phasePlace Stair44Outer.forwardEnd ++
         kernelPlace exitFieldHosted_D5_E35_RawSC ++ phasePlace firstUnpack380Head_1516 ++
@@ -74772,10 +74959,10 @@ private theorem fu19_combL_p2b {a b c e c0 : Nat} (h0 : b + c ≤ e + c0) (h1 : 
 theorem div_mul_counts_D5_E35_RawSC_FU19 (k : Nat) :
     toffoliCount divide_D5_E35_RawSC_FU19 + toffoliCount (multiply_D5_E35_RawSC k) ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19789 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19735 ∧
     measurementCount divide_D5_E35_RawSC_FU19 + measurementCount (multiply_D5_E35_RawSC k) ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
-        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 23513 ∧
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 23465 ∧
     Challenge.gateSlots divide_D5_E35_RawSC_FU19 + Challenge.gateSlots (multiply_D5_E35_RawSC k) ≤
       Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 18742390 := by
   have hBase := div_mul_counts_D5_E35_RawSC k
@@ -74802,7 +74989,7 @@ theorem div_mul_counts_D5_E35_RawSC_FU19 (k : Nat) :
   exact ⟨fu19_combT_p2b hBase.1 hD.1 (by decide), fu19_combL_p2b hBase.2.1 hD.2.1, fu19_combL_p2b hBase.2.2 hD.2.2⟩
 
 theorem contractsRawSC_D5_E35_FU19 :
-    N1Cert1516.ContractsP1516 divide_D5_E35_RawSC_FU19 multiply_D5_E35_RawSC square1516 19789 23513 18742390 := by
+    N1Cert1516.ContractsP1516 divide_D5_E35_RawSC_FU19 multiply_D5_E35_RawSC square1516 19735 23465 18742390 := by
   have hSt := div_mul_D5_E35_RawSC_static_all
   have hSh := shapes_D5_E35_RawSC
   have hKm : ∀ k (hk : k < ECDSAAdd.p),
@@ -74829,7 +75016,7 @@ theorem contractsRawSC_D5_E35_FU19 :
   }
 
 theorem divide_D5_E35_SC465_FU19_ref :
-    RefPS divide_D5_E35_SC465_FU19 divide_D5_E35_RawSC_FU19 1073 2361 := by
+    RefPS divide_D5_E35_SC465_FU19 divide_D5_E35_RawSC_FU19 1091 2444 := by
   have h380 : RefPS cutRow380Div_P2_UEC cutRow380Div_P2 33 24 := by
     unfold cutRow380Div_P2_UEC cutRow380Div_P2
     exact ((((RefPS.appL _ core380To410F_UEC_ref).appR _).appR _).rename_inj _ (Equiv.injective _)).appR _
@@ -74868,7 +75055,7 @@ theorem divide_D5_E35_SC465_FU19_ref :
   exact (((((h1.app (RefPS.refl _)).app h2).app (RefPS.refl _)).app h3).app (RefPS.refl _)).cast (by decide) (by decide)
 
 theorem multiply_D5_E35_SC465_FU19_ref (k : Nat) :
-    RefPS (multiply_D5_E35_SC465_FU19 k) (multiply_D5_E35_RawSC k) 1124 2394 := by
+    RefPS (multiply_D5_E35_SC465_FU19 k) (multiply_D5_E35_RawSC k) 1142 2477 := by
   have h450a : RefPS W4_Q1516_UEC.archiveSeg450Ext26Mul_1516_UEC archiveSeg450Ext26Mul_1516 24 103 := by
     unfold W4_Q1516_UEC.archiveSeg450Ext26Mul_1516_UEC archiveSeg450Ext26Mul_1516 archiveSeg450Ext24Mul_Z
     exact ((((RefPS.refl _).app (postCore450Mul_UEC_ref.rename_inj _ (Equiv.injective _))).app (RefPS.refl _)).rename_inj _ (Equiv.injective _)).cast (by decide) (by decide)
@@ -74906,7 +75093,7 @@ theorem multiply_D5_E35_SC465_FU19_ref (k : Nat) :
   exact (((((h1.app (RefPS.refl _)).app h2).app (RefPS.refl _)).app h3).app (RefPS.refl _)).cast (by decide) (by decide)
 
 theorem contractsDay5Early35 :
-    N1Cert1516.ContractsP1516 divide_D5_E35_SC465_FU19 multiply_D5_E35_SC465_FU19 square1516 17592 23513 18747145 :=
+    N1Cert1516.ContractsP1516 divide_D5_E35_SC465_FU19 multiply_D5_E35_SC465_FU19 square1516 17502 23465 18747311 :=
   W4_Q1516_UEC.contractsP1516_of_refPS (by decide)
     contractsRawSC_D5_E35_FU19
     divide_D5_E35_SC465_FU19_ref multiply_D5_E35_SC465_FU19_ref
@@ -74914,7 +75101,7 @@ theorem contractsDay5Early35 :
 def entryDay5Early35 : Challenge.Entry :=
   N1Cert1516.entryOfP1516 divide_D5_E35_SC465_FU19 multiply_D5_E35_SC465_FU19 square1516
 
-def boundsDay5Early35 : Challenge.Bounds := ⟨2017479, 1510227, 1516, 72000000⟩
+def boundsDay5Early35 : Challenge.Bounds := ⟨2017389, 1510179, 1516, 72000000⟩
 
 theorem certificateDay5Early35 : Challenge.Certificate entryDay5Early35 boundsDay5Early35 :=
   N1Cert1516.certificateP1516_of divide_D5_E35_SC465_FU19 multiply_D5_E35_SC465_FU19
