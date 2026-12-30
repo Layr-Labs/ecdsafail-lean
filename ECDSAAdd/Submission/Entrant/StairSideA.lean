@@ -104,159 +104,16 @@ set_option maxRecDepth 100000
 set_option maxHeartbeats 16000000
 set_option linter.unusedSimpArgs false
 
-/-- The 43 holes of the loan-720 tree: the 44 `physicalHoles` minus wire 4835, the site of the
-pool host `base 720` (`StairV3Primitives.poolHosts`), which every loaned tail group uses. -/
-abbrev holes : List Wire := List.range' 4836 39 ++ List.range' 4876 4
-theorem hsub (x : Wire) (h : x ∈ holes) : x ∈ StairPhysicalInventory.physicalHoles := by
-  rw [StairPhysicalLayout.physicalHoles_eq_nat]
-  simp only [holes,StairPhysicalLayout.newHolesNat,List.mem_append,List.mem_range'_1] at *
-  omega
-/-- The physical site of the pool host `base 720` (field-tail label 736). -/
-theorem tp736 : TP 736 = 4835 := by
-  have e : StairOuterPlacement.outerPlace 736 = 4835 := by
-    rw [StairPlaceFast.outerPlace_eqB]
-    decide +kernel
-  exact e
-theorem pool_free {x : Wire} (h : x = MappedCompressed.base 720) : TP x ∉ holes := by
-  have e : TP x = 4835 := by
-    rw [h]
-    exact tp736
-  rw [e]
-  decide
-private def extraFree (q : Wire) : Bool :=
-  let x := StairPlaceFast.outerPlaceB q
-  !(Nat.ble 4835 x && Nat.blt x 4840)
-private theorem complete1 {P : Program} (stock : PieceOK StairCertificate.holes39 TP P) {x : Wire}
-    (hx : x ∈ wires P) (h : extraFree x = true) : TP x ∉ holes := by
-  intro hbad
-  have hbad := hsub _ hbad
-  have rest := stock.2 x hx
-  change StairOuterPlacement.outerPlace x ∉ _ at rest
-  change StairOuterPlacement.outerPlace x ∈ StairPhysicalInventory.physicalHoles at hbad
-  rw [StairPlaceFast.outerPlace_eqB,StairPhysicalLayout.physicalHoles_eq_nat] at hbad
-  rw [StairPlaceFast.outerPlace_eqB] at rest
-  have lookup : ∀ v ∈ StairPhysicalLayout.newHolesNat,
-      v ∈ StairCertificate.holes39 ∨ (4835 ≤ v ∧ v < 4840) := by
-    rw [StairSquareEntryR.holes39_eq]
-    decide +kernel
-  rcases lookup _ hbad with old | ⟨lo,hi⟩
-  · exact rest old
-  · have l : Nat.ble 4835 (StairPlaceFast.outerPlaceB x) = true := by simpa only [Nat.ble_eq] using lo
-    have u : Nat.blt (StairPlaceFast.outerPlaceB x) 4840 = true := by simpa only [Nat.blt_eq] using hi
-    simp [extraFree,l,u] at h
-private theorem complete {P : Program} (stock : PieceOK StairCertificate.holes39 TP P)
-    (hf : ∀ q ∈ wires P, extraFree q = true) : PieceOK holes TP P :=
-  ⟨stock.1, fun x hx => complete1 stock hx (hf x hx)⟩
 
-/-- A converter loan that lends the 43 sites `canonRoles`: the one other role it may touch is the
-pool host `base 720`, whose site 4835 is not one of the 43 `holes`. -/
-private theorem converter {P Q : Program}
-    (env : wires P ⊆ wires Q ∪ StairBoundaryLoan.converterHosts.toFinset)
-    (rec : wires Q ⊆ StairBoundaryLoan.converterLayout760.wires.toFinset)
-    (avoid : ∀ q ∈ StairBoundaryLoan.canonRoles, q ∉ wires P)
-    (old : PieceOK StairCertificate.holes39 TP P) :
-    PieceOK holes TP P := by
-  refine ⟨old.1, fun x hx => ?_⟩
-  have mem : x ∈ StairBoundaryLoan.converterLayout760.wires ++
-      StairBoundaryLoan.converterHosts := by
-    rcases Finset.mem_union.mp (env hx) with h | h
-    · exact List.mem_append_left _ (List.mem_toFinset.mp (rec h))
-    · exact List.mem_append_right _ (List.mem_toFinset.mp h)
-  have table : (StairBoundaryLoan.converterLayout760.wires ++ StairBoundaryLoan.converterHosts).all
-      (fun y => decide (RoleI y) || extraFree y) = true := by decide +kernel
-  have t := List.all_eq_true.mp table x mem
-  simp only [Bool.or_eq_true, decide_eq_true_eq] at t
-  rcases t with m | t
-  · rcases StairBoundaryLoan.exclusiveHoles_cases (roleI_mem m) with h | h
-    · exact absurd hx (avoid x h)
-    · exact pool_free h
-  · exact complete1 old hx t
 
-theorem canon : PieceOK holes TP StairConcrete.bestLoans.canon :=
-  converter StairBoundaryLoan.canon760Loan_envelope
-    (by
-      rw [StairBoundaryLoan.canon760_eq]
-      exact (HalfConvert.support _ StairBoundaryLoan.converterLayout760_facts.widths).2)
-    StairBoundaryLoan.canon760Loan_avoids canon39
 
-theorem center : PieceOK holes TP StairConcrete.bestLoans.center :=
-  converter StairBoundaryLoan.center760Loan_envelope
-    (by
-      rw [StairBoundaryLoan.center760_eq]
-      exact (HalfConvert.support _ StairBoundaryLoan.converterLayout760_facts.widths).1)
-    StairBoundaryLoan.center760Loan_avoids center39
 
-private theorem de_tab : DecoderBiasReuse.fixedLayout.wires.all (fun w =>
-    decide (RoleI w) || (extraFree (OB5.sig 511 (Equiv.swap (base 760) (base 717)
-      (shifted Placement5.pi0 (Equiv.swap (base 719) (base 510) w)))))) = true := by
-  decide +kernel
 
-private theorem de_g : extraFree (OB5.sig 511 (Equiv.swap (base 760) (base 717)
-    (shifted Placement5.pi0 (base 510)))) = true := by
-  decide +kernel
 
-private theorem de_flag : extraFree (OB5.sig 511 (Equiv.swap (base 760) (base 717)
-    (shifted Placement5.pi0 (base 2409)))) = true := by
-  decide +kernel
 
-private theorem de_pad : extraFree (OB5.sig 511 (Equiv.swap (base 760) (base 717)
-    (shifted Placement5.pi0 (Equiv.swap (base 719) (base 510) (base 512))))) = true := by
-  decide +kernel
 
-attribute [local irreducible] ECDSAAdd.wires in
-private theorem de_tpi (y : Wire)
-    (hy : y ∈ wires CompareDecoder.BoundaryLoan.endPacket760DivLoan) : extraFree (OB5.sig 511 y) = true := by
-  unfold CompareDecoder.BoundaryLoan.endPacket760DivLoan at hy
-  rw [renameProgram_support] at hy
-  obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hy
-  rw [renameProgram_support] at ha
-  obtain ⟨b, hb, rfl⟩ := Finset.mem_image.mp ha
-  rcases Finset.mem_union.mp (ControlLoan1589.loanWindow_support _ _ _ _ hb) with h | h
-  · rw [Finset.mem_insert, Finset.mem_singleton] at h
-    rcases h with rfl | rfl
-    · exact de_g
-    · exact de_flag
-  · obtain ⟨z, hz, rfl⟩ := Finset.mem_image.mp h
-    rw [wires_append, Finset.mem_union] at hz
-    rcases hz with hz | hz
-    · have hl := List.mem_toFinset.mp
-        (CompareDecoder.support (CompareDecoder.BoundaryLoan.Inclusion.cellDecoderLoan_sub hz))
-      have t := List.all_eq_true.mp de_tab z hl
-      simp only [Bool.or_eq_true, decide_eq_true_eq] at t
-      exact t.resolve_left (fun m => k5_loan_avoids z (roleI_mem m) hz)
-    · have hc := (InverseEndpointWires.pad_facts 507 (base 512)).2.2.2.1 hz
-      rw [Finset.mem_singleton] at hc
-      rw [hc]
-      exact de_pad
 
-attribute [local irreducible] ECDSAAdd.wires in
-theorem endpointD : PieceOK holes TP
-    (renameProgram (OB5.sig 511) StairConcrete.bestLoans.divEndpoint) := by
-  apply complete endpointDiv39
-  intro x hx
-  rw [renameProgram_support, StairConcrete.bestLoans_divEndpoint] at hx
-  obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hx
-  exact de_tpi y hy
 
-attribute [local irreducible] ECDSAAdd.wires in
-theorem endpointM : PieceOK holes TP
-    (StairHostsSchedule.hostedEndpoint hp false 68) := by
-  apply complete endpointMult39
-  intro x hx
-  have e : StairConcrete.bestLoans.endPacket false 68 =
-      StairEndpointLoan44.endPacket760Loan44 false := by
-    simp only [StairConcrete.bestLoans, StairConcrete.endPacket, Bool.false_eq_true,
-      if_false, if_true]
-  rw [StairHostsSchedule.hostedEndpoint, StairSchedule.placedEndPacket, e,
-    renameProgram_support] at hx
-  obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hx
-  have notRole : ¬ RoleI y := fun m =>
-    StairEndpointLoan44.endPacket760Loan44_avoids y (roleI_mem m) hy
-  have table : multEndL.all (fun z => decide (RoleI z) || extraFree (OB5.sig 511 z)) = true := by decide +kernel
-  have t := List.all_eq_true.mp table y
-    (endPacket760_false_mem y (StairEndpointLoan44.endPacket760Loan44_support hy))
-  simp only [Bool.or_eq_true, decide_eq_true_eq] at t
-  exact t.resolve_left notRole
 end ECDSAAdd.Entrant.Stair44FieldSites
 
 end
@@ -271,85 +128,13 @@ open StairConcreteAssembly StairSiteAvoidance StairSiteEasy
 set_option maxRecDepth 30000
 set_option maxHeartbeats 16000000
 
-/-- replay relief (helper-field): `decide (q ∈ l)` as one bit test of a cached mask. -/
-private theorem fieldHST_mem_mask (l : List Wire) (q : Wire) :
-    decide (q ∈ l) = (StairLoan.maskOf l).testBit q :=
-  (StairLoan.testBit_maskOf l q).symm
 
-/-- replay relief (helper-field): a list avoids `L`, checked against the mask of `L`. -/
-private theorem fieldHST_forall_not_mem (A L : List Wire)
-    (h : A.all (fun x => !(StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∉ L := by
-  intro x hx hm
-  have hb := List.all_eq_true.mp h x hx
-  rw [StairLoan.testBit_maskOf] at hb
-  simp [hm] at hb
 
-/-- replay relief (helper-field): a list lies inside `L`, checked against the mask of `L`. -/
-private theorem fieldHST_forall_mem (A L : List Wire)
-    (h : A.all (fun x => (StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∈ L := by
-  intro x hx
-  have hb := List.all_eq_true.mp h x hx
-  rw [StairLoan.testBit_maskOf] at hb
-  simpa using hb
 
-private theorem safe_table :
-    tpList.all (fun x => decide (x ∈ StairSchedule.exclusiveRoles) ||
-      decide (StairPlaceFast.outerPlaceB x ∉ StairPhysicalLayout.newHolesNat)) = true := by
-  simp only [decide_not, fieldHST_mem_mask]
-  decide +kernel
 
-private theorem asList (x : Nat) (h : TPI x) : x∈tpList := by
-  unfold TPI at h
-  simp only [tpList,List.mem_append,List.mem_range'_1,List.mem_cons,List.not_mem_nil,or_false]
-  omega
 
-private theorem physical_safe {x : Wire} (tpi : TPI x) (nr : x ∉ StairSchedule.exclusiveRoles) :
-    TP x ∉ StairPhysicalInventory.physicalHoles := by
-  have mem := asList x tpi
-  have h := List.all_eq_true.mp safe_table x mem
-  simp only [Bool.or_eq_true, decide_eq_true_eq] at h
-  rw [StairPhysicalLayout.physicalHoles_eq_nat]
-  change StairOuterPlacement.outerPlace x ∉ StairPhysicalLayout.newHolesNat
-  rw [StairPlaceFast.outerPlace_eqB]
-  exact h.resolve_left nr
 
-/-- A group host is a non-role or the pool host `base 720`. -/
-private theorem host_nonrole : ∀ g ∈ schedule, ∀ h ∈ hp.group true g.1 g.2.1 g.2.2,
-    h ∉ StairSchedule.exclusiveRoles ∨ h = MappedCompressed.base 720 := by decide +kernel
 
-/-- The scheduled hosted groups at the 43 `Stair44FieldSites.holes`: the row hosts take
-`physical_safe`, the pool host `base 720` its own site 4835 (`Stair44FieldSites.pool_free`). -/
-theorem hostedGroup44 (divide : Bool) (d f c : Nat) (hg : (d, f, c) ∈ schedule) :
-    PieceOK Stair44FieldSites.holes TP (StairHostsSchedule.hostedGroup hp divide d f c) := by
-  obtain ⟨hd, hf, hc⟩ := schedule_bounds _ hg
-  obtain ⟨disj, nr, nh, hlen, htpi⟩ := hostFacts _ hg
-  simp only at hd hf hc disj nr nh hlen htpi
-  rw [← group_dir divide] at disj nh hlen htpi
-  refine ⟨(hostedGroup39 divide d f c hg).1, ?_⟩
-  intro x hx
-  unfold StairHostsSchedule.hostedGroup at hx
-  rcases rebind_mem _ _ _ (hostsFresh divide d f c hg) disj nr nh hlen x hx with hh | ⟨hP, hnr⟩
-  · have hh' := hh
-    rw [group_dir divide] at hh'
-    rcases host_nonrole _ hg x hh' with nr | pool
-    · exact fun bad => physical_safe (htpi x hh) nr (Stair44FieldSites.hsub _ bad)
-    · exact Stair44FieldSites.pool_free pool
-  · change x ∈ wires (renameProgram (OB5.sig 511) (StairGroups.groups divide d f c)) at hP
-    rw [renameProgram_support] at hP
-    obtain ⟨w, hw, rfl⟩ := Finset.mem_image.mp hP
-    obtain ⟨j, hj1, hj2, hjw⟩ := seq_mem divide (StairGroups.packet divide d) c f w hw
-    unfold StairGroups.packet at hjw
-    rw [renameProgram_support] at hjw
-    obtain ⟨z, hz, rfl⟩ := Finset.mem_image.mp hjw
-    have hjr : j ∈ List.range' 1 101 := List.mem_range'_1.mpr ⟨by omega, by omega⟩
-    obtain ⟨nt, hr⟩ := basePacket_tgt divide d j hjr hd z hz
-    have nr : Mj j z ∉ StairSchedule.exclusiveRoles := by
-      intro role
-      rw [← List.take_append_drop d StairSchedule.exclusiveRoles, List.mem_append] at role
-      exact role.elim nt hnr
-    rcases hr with hr | hr
-    · exact absurd hr nr
-    · exact fun bad => physical_safe hr nr (Stair44FieldSites.hsub _ bad)
 
 end ECDSAAdd.Entrant.Stair44Groups
 
@@ -441,7 +226,7 @@ theorem stage_clean (d : Bool) (x p : Nat) (hp0 : 0 < p) (hpo : p%2=1)
     rw [fixed]
     exact Stair44WalkStage.early_ready d x p s hs i mem
   have h (i : Nat) (hi : i ∈ [0,1]) : logical.basis (base (Placement5.H i)) = false := by
-    have small : i < 5 := by simp only [List.mem_cons,List.not_mem_nil,or_false] at hi; omega
+    have small : i < 5 := by simp only [List.mem_cons,List.not_mem_nil,or_false] at hi; (clear * - hi; omega)
     have fixed : OB5.sig 15 (base (Placement5.H i)) = base (Placement5.H i) := by
       simp only [List.mem_cons,List.not_mem_nil,or_false] at hi
       rcases hi with h|h <;> subst i <;> decide
@@ -515,13 +300,13 @@ theorem m0far_bit (q group j : Nat) (hj : j < 64) :
   have hm : ∀ i, (group % 16 * 64 + j).testBit i =
       if i < 6 then j.testBit i else (group % 16).testBit (i - 6) := by
     intro i
-    rw [show group % 16 * 64 + j = 2 ^ 6 * (group % 16) + j by omega,
+    rw [show group % 16 * 64 + j = 2 ^ 6 * (group % 16) + j by (clear * -; omega),
       Nat.testBit_two_pow_mul_add _ (by omega)]
   have hmod : ∀ i, i < 10 → (group % 16 * 64 + j) % 2 ^ i =
       if i < 6 then j % 2 ^ i else j + 64 * (group % 16 % 2 ^ (i - 6)) := by
     intro i hi
     interval_cases i <;> simp only [Nat.reducePow, Nat.reduceLT, Nat.reduceSub, if_true, if_false] <;> omega
-  have hq : ∀ q : Nat, q < 20 → q / 2 < 10 := fun q h => by omega
+  have hq : ∀ q : Nat, q < 20 → q / 2 < 10 := fun q h => by (clear * - h; omega)
   have hall := m0all_bit j hj
   unfold farBit m0farPack
   by_cases h20 : q < 20
@@ -775,48 +560,11 @@ open StairConcreteAssembly StairSiteAvoidance StairSiteEasy
 set_option maxRecDepth 30000
 set_option maxHeartbeats 8000000
 
-def freePhase (x : Wire) : Bool :=
-  decide (StairPlaceFast.phasePlaceB x ∉ StairPhysicalLayout.newHolesNat)
 
-private theorem checked {P : Program} (arena : ArenaOld PP P) (chk : allSites freePhase P = true) :
-    PieceOK StairPhysicalInventory.physicalHoles PP P := by
-  refine ⟨arena,?_⟩
-  intro x hx
-  rw [StairPhysicalLayout.physicalHoles_eq_nat]
-  change StairOuterPlacement.phasePlace x ∉ _
-  rw [StairPlaceFast.phasePlace_eqB]
-  exact of_decide_eq_true (allSites_sound chk x hx)
 
-private theorem rows {P : Program}
-    (h : ∀q∈wires P,q ∈ StairPhysicalPrimitives.rowSitesL 87) :
-    PieceOK StairPhysicalInventory.physicalHoles PP (renameProgram StairPhysicalLayout.phaseRelabel P) := by
-  refine ⟨(phaseRows39 h).1,?_⟩
-  intro q hq
-  rw [renameProgram_support] at hq
-  obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp hq
-  rw [StairPhysicalLayout.physicalHoles_eq_nat]
-  change StairOuterPlacement.phasePlace (StairPhysicalLayout.phaseRelabel x) ∉ _
-  rw [StairPlaceFast.phasePlace_eqB,StairPhysicalV3.phaseRelabel_eqB]
-  exact of_decide_eq_true (List.all_eq_true.mp
-    (by decide +kernel : (StairPhysicalPrimitives.rowSitesL 87).all (fun r =>
-      decide (StairPlaceFast.phasePlaceB (StairPlaceFast.phaseHostB (StairPlaceFast.fieldPlaceB r))
-        ∉ StairPhysicalLayout.newHolesNat)) = true) x (h x hx))
 
-private theorem orient : PieceOK StairPhysicalInventory.physicalHoles PP (renameProgram StairV3Primitives.xRelabel (StairV3Primitives.orientFlip 425)) := checked firstOrient39.1 (by decide +kernel)
-private theorem packRow : PieceOK StairPhysicalInventory.physicalHoles PP (renameProgram (OB5.sig 425) (Rolling1588.Integer.packFirst base true 425)) := checked firstPacket39.1 (by decide +kernel)
-private theorem unpackRow : PieceOK StairPhysicalInventory.physicalHoles PP (renameProgram (OB5.sig 425) (Rolling1588.unpackAtTick true 425)) := checked firstUnpacket39.1 (by decide +kernel)
-private theorem move : PieceOK StairPhysicalInventory.physicalHoles PP StairPhysicalLayout.phaseBMove := checked phaseBMove39.1 (by decide +kernel)
-private theorem back : PieceOK StairPhysicalInventory.physicalHoles PP StairPhysicalPhase.phaseBReturn := checked phaseBReturn39.1 (by decide +kernel)
 
-theorem pack : PieceOK StairPhysicalInventory.physicalHoles PP StairV3Primitives.firstPack := by
-  unfold StairV3Primitives.firstPack
-  exact PieceOK.append (PieceOK.append (PieceOK.append orient packRow) move)
-    (rows (StairPhysicalPrimitives.pack_rows 87 (by decide)))
 
-theorem unpack : PieceOK StairPhysicalInventory.physicalHoles PP StairV3Primitives.firstUnpack := by
-  unfold StairV3Primitives.firstUnpack
-  exact PieceOK.append (PieceOK.append (PieceOK.append
-    (rows (StairPhysicalPrimitives.unpack_rows 87 (by decide))) back) unpackRow) orient
 
 end ECDSAAdd.Entrant.Stair44FirstRow
 
@@ -833,31 +581,10 @@ set_option maxHeartbeats 12000000
 
 theorem ysFit : yList.all (fun r => fit (StairPlaceFast.ugB (duringY r)))=true := by decide +kernel
 
-private def e1B (q : Nat) : Nat :=
-  StairPlaceFast.swB 1558 736 (StairPlaceFast.swB 1557 738 (StairPlaceFast.swB 1042 737
-    (StairPlaceFast.swB 1813 527 (StairPlaceFast.swB 738 740 (StairPlaceFast.swB 737 739
-      (StairPlaceFast.swB 527 741 q))))))
 
-private theorem e1_eq (q : Wire) : E1QubitPlacement.sig (E1QubitPlacement.rho q) = e1B q := by
-  unfold E1QubitPlacement.sig E1QubitPlacement.phaseHost E1QubitPlacement.nativeSwap
-    E1QubitPlacement.rho e1B
-  simp only [Equiv.trans_apply, StairPlaceFast.swap_eq_sw, StairPlaceFast.swB_eq]
-  rfl
 
-/-- `pmapR L0` in closed form (`StairPlaceFast.wireFn2_eqB`). -/
-private def pmB (q : Nat) : Nat :=
-  StairPlaceFast.pwB (StairPlaceFast.swB 785 1813 (e1B q) - 16)
 
-private theorem pmapR_fast (q : Wire) : E1QubitPlacement.pmapR layout q = pmB q := by
-  show wireFn2 Baselines.layout (E1QubitPlacement.sig (E1QubitPlacement.rho q)) = _
-  rw [StairPlaceFast.wireFn2_eqB, e1_eq]
-  rfl
 
-theorem xsFit (q : Wire) (hq : q ∈ xList) :
-    fit (StairPlaceFast.ugB (duringX (E1QubitPlacement.pmapR layout q))) = true := by
-  rw [pmapR_fast]
-  exact List.all_eq_true.mp (by decide +kernel :
-    xList.all (fun r => fit (StairPlaceFast.ugB (duringX (pmB r)))) = true) q hq
 
 end ECDSAAdd.Entrant.Stair44OuterSites
 
@@ -900,7 +627,7 @@ private theorem raw_away (d : Bool) (j : Nat) (n : Nat) (hn : n ∈ [1026,1541,1
   all_goals have ht' := List.mem_range'_1.mp ht
   all_goals have e := Nat.add_right_cancel et
   all_goals simp only [List.mem_cons,List.not_mem_nil,or_false] at hn
-  all_goals omega
+  all_goals (clear * - ht' e hn; omega)
 
 def atExit : List Wire := [base 1542,base 1541,base 1026,base (Placement5.H 0), base (Placement5.H 1)]
 
@@ -909,26 +636,26 @@ theorem ready (d : Bool) (i x p : Nat) (hi : i∈[425,505,506])
     ∀ q∈atExit, (pullState (OB5.sig (i-1)) s).basis q = false := by
   have range : 425 ≤ i ∧ i ≤ 506 := by
     simp only [List.mem_cons,List.not_mem_nil,or_false] at hi
-    omega
+    (clear * - hi; omega)
   obtain ⟨raw,hraw,bits⟩ := stage
   let n := (i-1)/5
-  have bound : 5*n ≤ i := by dsimp [n]; omega
+  have bound : 5*n ≤ i := by dsimp [n]; (clear * - range; omega)
   have labels : ∀q∈atExit, OB5.sig (i-1) q=q :=
     (by decide +kernel : ∀ i∈[425,505,506], ∀ q ∈ atExit, OB5.sig (i-1) q = q) i hi
   have bits' : s.basis = (run (Rolling1588.allEncode base d n) [] raw).basis := bits.trans (by rw [stock_prefix d i hi])
-  have f := (W.compactSkywalkStage_fields_iff base _ i (by omega) base_pool_nodup raw.basis).mp hraw
+  have f := (W.compactSkywalkStage_fields_iff base _ i (by (clear * - range; omega)) base_pool_nodup raw.basis).mp hraw
   obtain ⟨_, _, _, _, _, carries, _, _, released⟩ := f
   have ca := (regValue_zero _ _).mp carries
   have high : base 1026 ∈ (W.compactSkywalkSignPoolB base i).released :=
     (by decide +kernel : ∀ i∈[425,505,506], base 1026 ∈ (W.compactSkywalkSignPoolB base i).released) i hi
   have old (a : Nat) (ha : a ∈ [1026,1541,1542]) :
       (run (Rolling1588.allEncode base d n) [] raw).basis (base a) = raw.basis (base a) :=
-    run_preserves_outside _ [] raw _ (raw_away d n a ha (by omega))
+    run_preserves_outside _ [] raw _ (raw_away d n a ha (by (clear * - range bound; omega)))
   have legal : NewHistory5.RawLegal base n raw.basis := by
     intro j hj
-    exact W.stage_group_legal base base_pool_nodup x p i (5*j) hp0 hpo (by omega) (by omega) _ hraw
+    exact W.stage_group_legal base base_pool_nodup x p i (5*j) hp0 hpo (by (clear * - bound hj; omega)) (by (clear * - range; omega)) _ hraw
   have hole (j : Fin 10) (hj : j=5 ∨ j=9) :=
-    Rolling1588.allEncode_hole base d base_pool_nodup n 0 (by omega) (by dsimp [n]; omega) raw [] legal j hj
+    Rolling1588.allEncode_hole base d base_pool_nodup n 0 (by (clear * - range bound; omega)) (by dsimp [n]; (clear * - range hj; omega)) raw [] legal j hj
   intro q hq
   change s.basis (OB5.sig (i-1) q) = false
   rw [labels q hq,congrFun bits']
@@ -956,9 +683,9 @@ theorem first_ready (d : Bool) (x p : Nat) (s : State)
   rw [congrFun bits]
   simp only [run] 
   by_cases small : i ≤ 724
-  · rw [show i=(i-258)+258 by simp [firstClean] at hi; omega]
-    exact ex (i-258) (by simp [firstClean] at hi;omega) (by omega)
-  · have mem : i = 1541 ∨ i=1542 := by simp [firstClean] at hi; omega
+  · rw [show i=(i-258)+258 by simp [firstClean] at hi; (clear * - small hi; omega)]
+    exact ex (i-258) (by simp [firstClean] at hi;(clear * - small hi; omega)) (by (clear * - small; omega))
+  · have mem : i = 1541 ∨ i=1542 := by simp [firstClean] at hi; (clear * - small hi; omega)
     rcases mem with e|e <;> subst i <;> exact ca _ (by decide)
 
 end ECDSAAdd.Entrant.Stair44WalkExit
@@ -1311,14 +1038,14 @@ theorem near_member (cells : Nat → Bool × Bool) (ok : ∀ i<10, cells i ≠ (
   rw [nearRow, near_bit q _ _ (checked q hq) hi lo]
   unfold rawBit
   by_cases h : q<10
-  · rw [if_pos h, if_pos (by omega : q<20)]
-    simpa only [Nat.zero_add] using ranked_letter cells 0 q h (by apply ok; omega)
+  · rw [if_pos h, if_pos (by (clear * - hq h; omega) : q<20)]
+    simpa only [Nat.zero_add] using ranked_letter cells 0 q h (by apply ok; (clear * - hq h; omega))
   · rw [if_neg h]
     by_cases t : q<20
     · rw [if_pos t, if_pos t]
-      have div : 5+(q-10)/2=q/2 := by omega
-      have rem : (q-10)%2=q%2 := by omega
-      rw [ranked_letter cells 5 (q-10) (by omega) (by apply ok; omega), div]
+      have div : 5+(q-10)/2=q/2 := by (clear * - hq h t; omega)
+      have rem : (q-10)%2=q%2 := by (clear * - hq h t div; omega)
+      rw [ranked_letter cells 5 (q-10) (by (clear * - hq h t div rem; omega)) (by apply ok; (clear * - hq h t div rem; omega)), div]
       unfold letterBit
       rw [rem]
     · simp [t]
@@ -1876,7 +1603,6 @@ theorem sub (op : Stage) : wires (program op) ⊆ Finset.range 121 := by
   | leave1 =>
     exact fun _ h => Finset.mem_range.mpr (Nat.lt_trans (ReducedWindowArchives.leave1_scope _ h) (by decide))
 
-def placed (j : Nat) (op : Stage) := renameProgram (port j) (program op)
 
 end ECDSAAdd.Entrant.StairArchiveRelease
 
@@ -1888,7 +1614,7 @@ namespace ECDSAAdd.Entrant.StairArchiveRelease
 open Arithmetic MappedCompressed ArchiveFieldScratch StairPlaceFast CodecBitSliceVerify
 set_option maxHeartbeats 500000
 
-attribute [local irreducible] ArchiveFieldScratch.indices hole outerPlaceB layout placed program packetSites port
+attribute [local irreducible] ArchiveFieldScratch.indices hole outerPlaceB layout program packetSites port
 
 def fieldSites (j : Nat) := packetSites j ++ (base 720 :: ArchiveFieldScratch.indices.map hole)
 def fieldPort (j q : Nat) : Wire := (fieldSites j)[q]?.getD q
@@ -2234,7 +1960,7 @@ theorem list_member (xs : List (Bool × Bool)) (n : xs.length=10) (far u c : Boo
     rw [eqs q hq]
     unfold rawBit
     split
-    · rw [show farCells u mask (q/2)=read xs (q/2) from far_read _ _ (farLaw rfl) _ (by omega)]
+    · rw [show farCells u mask (q/2)=read xs (q/2) from far_read _ _ (farLaw rfl) _ (by (rename_i om_r0; clear * - hq om_r0; omega))]
     · rfl
 
 end ECDSAAdd.Entrant.StairArchiveRaw
@@ -2369,12 +2095,6 @@ def ten (j : Nat) (rev : Bool) :=
 
 /-- Segment-local observation times of the two real arithmetic calls. -/
 def tapeA (j : Nat) (rev : Bool) (m : List Bool) := m.drop (measurementCount (fieldHook j (enter rev)))
-def tapeS (j : Nat) (rev : Bool) (m : List Bool) := (tapeA j rev m).drop (measurementCount (first j rev))
-def tapeB (j : Nat) (rev : Bool) (m : List Bool) := (tapeS j rev m).drop (measurementCount (fieldHook j (shift rev)))
-def refMiddle (j : Nat) (rev : Bool) (m : List Bool) (s : State) :=
-  run (first j rev) (tapeA j rev m) s
-def refExit (j : Nat) (rev : Bool) (m : List Bool) (s : State) :=
-  run (second j rev) (tapeB j rev m) (refMiddle j rev m s)
 
 set_option maxRecDepth 20000
 set_option maxHeartbeats 800000
@@ -2427,8 +2147,8 @@ theorem cleared_bits (X t j : Nat) (cross d1 : Bool)
   rw [show 2^t*(X/2^t)+r=X from Nat.div_add_mod _ _] at bits
   rw [bits]
   by_cases lt : j<t
-  · simp [lt,show j≠t by omega,show j≠t+1 by omega,r]
-  have zero := Nat.testBit_lt_two_pow (lt_of_lt_of_le hr (Nat.pow_le_pow_right (by decide) (show t≤j by omega)))
+  · simp [lt,show j≠t by (clear * - lt; omega),show j≠t+1 by (clear * - lt; omega),r]
+  have zero := Nat.testBit_lt_two_pow (lt_of_lt_of_le hr (Nat.pow_le_pow_right (by decide) (show t≤j by (clear * - lt; omega))))
   change r.testBit j=false at zero
   change _=r.testBit j
   rw [zero,if_neg lt,digit]
@@ -2436,7 +2156,7 @@ theorem cleared_bits (X t j : Nat) (cross d1 : Bool)
   · subst j; cases cross <;> cases d1 <;> simp
   by_cases e1 : j=t+1
   · subst j; cases cross <;> cases d1 <;> simp <;> decide
-  have high : 2≤j-t := by omega
+  have high : 2≤j-t := by (clear * - lt e e1; omega)
   have small : cross.toNat+2*d1.toNat<4 := by cases cross <;> cases d1 <;> decide
   have powBound : 2^2 ≤ 2^(j-t) := Nat.pow_le_pow_right (by decide) high
   have zero' := Nat.testBit_lt_two_pow (lt_of_lt_of_le small powBound)
@@ -2491,12 +2211,12 @@ structure Layout (c : Wire) (w : Nat → Wire) (len : Nat) : Prop where
   separate : ∀ i < len, c ≠ w i
 
 private theorem Layout.prefix {c w a b} (L : Layout c w b) (h : a ≤ b) : Layout c w a :=
-  ⟨fun i hi j hj => L.injective i (by omega) j (by omega), fun i hi => L.separate i (by omega)⟩
+  ⟨fun i hi j hj => L.injective i (by (clear * - h hi; omega)) j (by (clear * - h hj; omega)), fun i hi => L.separate i (by omega)⟩
 
 private theorem distinct {c w n d} (L : Layout c w (n+1+d)) (hd : 0<d) :
     [c,w (n+d),w n].Nodup := by
   have h : w (n+d) ≠ w n := fun eq => by
-    have := L.injective (n+d) (by omega) n (by omega) eq
+    have := L.injective (n+d) (by omega) n (by (clear * - hd; omega)) eq
     omega
   simp [L.separate (n+d) (by omega), L.separate n (by omega),h]
 
@@ -2537,17 +2257,17 @@ theorem enabled {c w d n} (L : Layout c w (n+d)) (hd : 0<d) (s : State) (m : Lis
   induction n generalizing s with
   | zero =>
     intro j hj
-    rw [if_pos (show j<d by omega)]
-    exact clean j (by omega) hj
+    rw [if_pos (show j<d by (clear * - hj; omega))]
+    exact clean j (by (clear * -; omega)) hj
   | succ n ih =>
     let t := run (cswap c (w (n+d)) (w n)) m s
     obtain ⟨_,he,ha,hb⟩ := cswap_correct _ _ _ (distinct L hd) s m
     have far : t.basis (w (n+d))=s.basis (w n) := by simpa only [hc,if_true] using ha
     have cleared : t.basis (w n)=false := by
-      simpa only [hc,if_true,clean (n+d) (by omega) (by omega)] using hb
+      simpa only [hc,if_true,clean (n+d) (by (clear * - hd; omega)) (by omega)] using hb
     have keep (i : Nat) (hi : i<n+1+d) (h₁ : i≠n+d) (h₂ : i≠n) : t.basis (w i)=s.basis (w i) :=
-      he (w i) (fun eq => h₁ (L.injective _ hi _ (by omega) eq))
-        (fun eq => h₂ (L.injective _ hi _ (by omega) eq))
+      he (w i) (fun eq => h₁ (L.injective _ hi _ (by (clear * -; omega)) eq))
+        (fun eq => h₂ (L.injective _ hi _ (by (clear * - hd; omega)) eq))
     have tc := (he c (L.separate _ (by omega)) (L.separate _ (by omega))).trans hc
     have smaller := L.prefix (show n+d≤n+1+d by omega)
     have lower := ih smaller t tc (by
@@ -2613,7 +2333,7 @@ theorem complement_unit (b : Bool) (Y N : Nat) (h : Y<N) :
       rw [show N-1-0+1=N by omega,Nat.mod_self,Nat.mod_eq_of_lt (show 0+N-1<N by omega)]
       omega
     · rw [Nat.mod_eq_of_lt (show N-1-Y+1<N by omega),
-        show Y+N-1=(Y-1)+N by omega,Nat.add_mod_right,Nat.mod_eq_of_lt (show Y-1<N by omega)]
+        show Y+N-1=(Y-1)+N by omega,Nat.add_mod_right,Nat.mod_eq_of_lt (show Y-1<N by (clear * - h; omega))]
       omega
 
 theorem sub_correct (ys carry : List Wire) (cin : Wire) (hn : (cin::(ys++carry)).Nodup)
@@ -2629,7 +2349,7 @@ theorem sub_correct (ys carry : List Wire) (cin : Wire) (hn : (cin::(ys++carry))
     have a := List.count_pos_iff.mpr hq
     have b := List.count_pos_iff.mpr bad
     simp only [List.count_cons,List.count_append] at count a
-    omega
+    (clear * - b count a; omega)
   let s1 : State := ⟨s.phase,fun q => if q∈ys then !s.basis q else s.basis q⟩
   have first (r : List Bool) : run (notRegister ys) r s=s1 := notRegister_correct ys nd s r
   have keep (q : Wire) (hq : q∉ys) : s1.basis q=s.basis q := by simp [s1,hq]
@@ -2718,28 +2438,28 @@ theorem long_u (r B s D : Nat) (h : guard r s ≤ B) :
   | succ r ih =>
     have hh : 2*guard r s+s ≤ B := (guard_step h).1
     have hg : s < B := (guard_step h).2
-    have large : s ≤ B := by omega
+    have large : s ≤ B := by (clear * - hg; omega)
     have nz : B ≠ 0 := by omega
     let d := 2^r*D
     have fact : 2^(r+1)*D=2*d := by simp [d,pow_succ]; ring
-    have parity : (B+2*d)%2=B%2 := by omega
+    have parity : (B+2*d)%2=B%2 := by (clear * -; omega)
     simp only [Function.iterate_succ_apply,fact]
     by_cases isEven : B%2=0
     · have base : step ⟨B,s⟩=⟨B/2,s⟩ := by simp [step,nz,isEven]
       have big : step ⟨B+2*d,s⟩=⟨B/2+d,s⟩ := by
-        have z : B+2*d≠0 := by omega
+        have z : B+2*d≠0 := by (clear * - hg fact parity isEven; omega)
         simp only [step,if_neg z,parity,if_pos isEven]
-        congr 1; omega
+        congr 1; (clear * - parity; omega)
       rw [base,big]
-      exact ih _ (by omega)
+      exact ih _ (by (clear * - hh isEven; omega))
     · have base : step ⟨B,s⟩=⟨(B-s)/2,s⟩ := by simp [step,nz,isEven,large]
       have big : step ⟨B+2*d,s⟩=⟨(B-s)/2+d,s⟩ := by
-        have z : B+2*d≠0 := by omega
-        have l : s≤B+2*d := by omega
+        have z : B+2*d≠0 := by (clear * - hg fact parity; omega)
+        have l : s≤B+2*d := by (clear * - hg fact parity; omega)
         simp only [step,if_neg z,parity,if_neg isEven,if_pos l]
-        congr 1; omega
+        congr 1; (clear * - hg parity l; omega)
       rw [base,big]
-      exact ih _ (by omega)
+      exact ih _ (by (clear * - hh hg; omega))
 
 
 theorem guard_mono (r : Nat) {a b : Nat} (h : a≤b) : guard r a ≤ guard r b := by
@@ -2767,19 +2487,19 @@ theorem advance {r : Nat} {z t : SkywalkNat.State} (h : Rel (r+1) z t) :
     let d := 2^r*D
     have pow : 2^(r+1)*D=2*d := by simp [d,pow_succ]; ring
     rw [pow]
-    have eqp : (B+2*d)%2=B%2 := by omega
+    have eqp : (B+2*d)%2=B%2 := by (clear * -; omega)
     have nb : B ≠ 0 := by omega
-    have nn : B+2*d≠0 := by omega
+    have nn : B+2*d≠0 := by (clear * - lo pow eqp; omega)
     constructor
-    · simp [letter,eqp,show ¬B+2*d<s by omega,show ¬B<s by omega]
+    · simp [letter,eqp,show ¬B+2*d<s by (clear * - lo pow eqp; linarith),show ¬B<s by (clear * - lo; omega)]
     · by_cases e : B%2=0
       · simp only [step,if_neg nn,if_neg nb,eqp,if_pos e]
-        rw [show (B+2*d)/2=B/2+d by omega]
-        exact .left _ _ D (by omega) (by omega)
-      · simp only [step,if_neg nn,if_neg nb,eqp,if_neg e,if_pos (show s≤B+2*d by omega),
-          if_pos (show s≤B by omega)]
-        rw [show (B+2*d-s)/2=(B-s)/2+d by omega]
-        exact .left _ _ D (by omega) (by omega)
+        rw [show (B+2*d)/2=B/2+d by (clear * - eqp; omega)]
+        exact .left _ _ D (by (clear * - hh e; omega)) (by omega)
+      · simp only [step,if_neg nn,if_neg nb,eqp,if_neg e,if_pos (show s≤B+2*d by (clear * - lo pow eqp; linarith)),
+          if_pos (show s≤B by (clear * - lo; omega))]
+        rw [show (B+2*d-s)/2=(B-s)/2+d by (clear * - lo pow eqp; omega)]
+        exact .left _ _ D (by (clear * - lo hh; omega)) (by omega)
   | right B s D ready far =>
     have lo : s < B := (guard_step ready).2
     have hh : 2*guard r s+s ≤ B := (guard_step ready).1
@@ -2787,21 +2507,21 @@ theorem advance {r : Nat} {z t : SkywalkNat.State} (h : Rel (r+1) z t) :
     have pow : 2^(r+1)*D=2*d := by simp [d,pow_succ]; ring
     rw [pow]
     constructor
-    · simp [letter,show s<B+2*d by omega,show s<B by omega]
+    · simp [letter,show s<B+2*d by (clear * - lo pow; linarith),show s<B by omega]
     · by_cases zero : s=0
       · subst s
         simp only [step]
         simpa [d,Nat.mul_assoc,Nat.mul_left_comm,Nat.mul_comm] using
-          (Rel.right B 0 (2*D) (by omega) (by omega) : Rel r _ _)
+          (Rel.right B 0 (2*D) (by (clear * - hh; omega)) (by (clear * - far; omega)) : Rel r _ _)
       · by_cases e : s%2=0
         · simp only [step,if_neg zero,if_pos e]
-          have bound := guard_mono r (a:=s/2) (b:=s) (by omega)
+          have bound := guard_mono r (a:=s/2) (b:=s) (by (clear * - e; omega))
           simpa [d,Nat.mul_assoc,Nat.mul_left_comm,Nat.mul_comm] using
-            (Rel.right B (s/2) (2*D) (by omega) (by omega) : Rel r _ _)
-        · simp only [step,if_neg zero,if_neg e,if_neg (show ¬B+2*d≤s by omega),
-            if_neg (show ¬B≤s by omega)]
-          rw [show (B+2*d-s)/2=(B-s)/2+d by omega]
-          exact .left _ _ D (by omega) (by omega)
+            (Rel.right B (s/2) (2*D) (by (clear * - hh e bound; linarith)) (by (clear * - far e; omega)) : Rel r _ _)
+        · simp only [step,if_neg zero,if_neg e,if_neg (show ¬B+2*d≤s by (clear * - lo pow; linarith)),
+            if_neg (show ¬B≤s by (clear * - lo; omega))]
+          rw [show (B+2*d-s)/2=(B-s)/2+d by (clear * - lo pow; omega)]
+          exact .left _ _ D (by (clear * - lo hh; omega)) (by omega)
 
 def letters : Nat → SkywalkNat.State → List Nat
   | 0, _ => []
@@ -2813,11 +2533,11 @@ theorem different {r : Nat} {z t : SkywalkNat.State} (h : Rel (r+1) z t) :
   | left B s D h far =>
     have := (guard_step h).2
     change B+2^(r+1)*D≠s ∧ B≠s
-    omega
+    (clear * - this; omega)
   | right B s D h far =>
     have := (guard_step h).2
     change s≠B+2^(r+1)*D ∧ s≠B
-    omega
+    (clear * - this; omega)
 
 end ECDSAAdd.Entrant.IntegerHigh
 
@@ -2920,7 +2640,7 @@ private theorem connect (j : Fin p.length) :
   · simpa [ports,SkywalkIntegerLayout.a,SkywalkIntegerLayout.ah,
       SkywalkIntegerLayout.half,Nat.add_assoc,Nat.add_left_comm,Nat.add_comm] using c.symm
   · simp [ports]
-    omega
+    (clear * -; omega)
 
 private theorem away {j d : Nat} (lt : j<d) (hd : d<p.length) :
     (ports p d).ext∉(ports p j).wires ∧ (ports p d).history∉(ports p j).wires := by
@@ -2944,7 +2664,7 @@ theorem nextOdd (z : SkywalkRails.State) (h : (z.a+z.b)%2=1) :
     all_goals omega
   change ((SkywalkRails.step z).h+(SkywalkRails.step z).k)%2=1
   simp only [SkywalkRails.step]
-  split <;> omega
+  split <;> (clear * - odd; omega)
 
 attribute [local irreducible] run skywalkIntegerTick skywalkIntegerUntick signedRegValue regValue
 
@@ -2953,7 +2673,7 @@ theorem one {j : Nat} (hj : j<p.length) (z : SkywalkRails.State)
     Triple (ready p j z) (skywalkIntegerTick (ports p j)) (ready p (j+1) (SkywalkTrace.next z)) := by
   intro s m input
   obtain ⟨ha,hb,hprev,hcarry,clean⟩ := input
-  obtain ⟨ext,hist⟩ := clean j (by omega) hj
+  obtain ⟨ext,hist⟩ := clean j (by (clear * -; omega)) hj
   obtain ⟨phase,a,b,g,_,_,carry⟩ :=
     executed p ⟨j,hj⟩ _ _ _ h s m ⟨ha,hb,hprev,ext,hist,hcarry⟩
   obtain ⟨nextA,previous⟩ := connect p ⟨j,hj⟩
@@ -2965,9 +2685,9 @@ theorem one {j : Nat} (hj : j<p.length) (z : SkywalkRails.State)
     rw [previous]
     exact g
   · intro d jd hd
-    obtain ⟨ex,hi⟩ := away p (j:=j) (d:=d) (by omega) hd
+    obtain ⟨ex,hi⟩ := away p (j:=j) (d:=d) (by (clear * - hj jd; omega)) hd
     have support := (skywalkIntegerTick_wires_subset (ports p j) (ok p ⟨j,hj⟩)).1
-    obtain ⟨e0,h0⟩ := clean d (by omega) hd
+    obtain ⟨e0,h0⟩ := clean d (by (clear * - hj jd; omega)) hd
     exact ⟨(run_preserves_outside _ m s _ (fun hm => ex (List.mem_toFinset.mp (support hm)))).trans e0,
       (run_preserves_outside _ m s _ (fun hm => hi (List.mem_toFinset.mp (support hm)))).trans h0⟩
 
@@ -2979,8 +2699,8 @@ theorem semantic (i n : Nat) (bound : i+n≤p.length) (z : SkywalkRails.State)
     intro s m h
     simpa [seq,run] using And.intro (rfl : s.phase=s.phase) h
   | succ n ih =>
-    have a := one p (j:=i) (by omega) z odd
-    have b := ih (i+1) (by omega) (SkywalkTrace.next z) (nextOdd z odd)
+    have a := one p (j:=i) (by (clear * - bound; omega)) z odd
+    have b := ih (i+1) (by (clear * - bound; omega)) (SkywalkTrace.next z) (nextOdd z odd)
     simpa only [seq,Function.iterate_succ_apply,show i+(n+1)=i+1+n by omega] using a.seq b
 
 
@@ -3029,3233 +2749,6 @@ section
 
 namespace ECDSAAdd.Entrant.StairPacket.Partial
 set_option maxRecDepth 20000
-def leave225Part0 : Program := [
-    .CX 418 1723,
-    .CX 948 1723,
-    .CX 400 930,
-    .CCX 255 930 400,
-    .CX 400 930,
-    .CX 401 931,
-    .CCX 255 931 401,
-    .CX 401 931,
-    .CX 402 932,
-    .CCX 255 932 402,
-    .CX 402 932,
-    .CX 403 933,
-    .CCX 255 933 403,
-    .CX 403 933,
-    .CX 404 934,
-    .CCX 255 934 404,
-    .CX 404 934,
-    .CX 405 935,
-    .CCX 255 935 405,
-    .CX 405 935,
-    .CX 406 936,
-    .CCX 255 936 406,
-    .CX 406 936,
-    .CX 407 937,
-    .CCX 255 937 407,
-    .CX 407 937,
-    .CX 408 938,
-    .CCX 255 938 408,
-    .CX 408 938,
-    .CX 409 939,
-    .CCX 255 939 409,
-    .CX 409 939,
-    .CX 410 940,
-    .CCX 255 940 410,
-    .CX 410 940,
-    .CX 411 941,
-    .CCX 255 941 411,
-    .CX 411 941,
-    .CX 412 942,
-    .CCX 255 942 412,
-    .CX 412 942,
-    .CX 413 943,
-    .CCX 255 943 413,
-    .CX 413 943,
-    .CX 414 944,
-    .CCX 255 944 414,
-    .CX 414 944,
-    .CX 415 945,
-    .CCX 255 945 415,
-    .CX 415 945,
-    .CX 416 946,
-    .CCX 255 946 416,
-    .CX 416 946,
-    .CX 417 947,
-    .CCX 255 947 417,
-    .CX 417 947,
-    .CX 418 948,
-    .CCX 255 948 418,
-    .CX 418 948,
-    .CX 1723 930,
-    .CX 1723 931,
-    .CX 1723 932,
-    .CX 1723 933,
-    .CX 1723 934,
-    .CX 1723 935,
-    .CX 1723 936,
-    .CX 1723 937,
-    .CX 1723 938,
-    .CX 1723 939,
-    .CX 1723 940,
-    .CX 1723 941,
-    .CX 1723 942,
-    .CX 1723 943,
-    .CX 1723 944,
-    .CX 1723 945,
-    .CX 1723 946,
-    .CX 1723 947,
-    .CX 1723 948,
-    .X 241,
-    .X 242,
-    .X 243,
-    .X 244,
-    .X 245,
-    .X 246,
-    .X 247,
-    .X 248,
-    .X 249,
-    .X 250,
-    .X 251,
-    .X 252,
-    .X 253,
-    .X 254,
-    .X 255,
-    .X 930,
-    .X 931,
-    .X 932]
-def leave225Part1 : Program := [
-    .X 933,
-    .X 934,
-    .X 935,
-    .X 936,
-    .X 937,
-    .X 938,
-    .X 939,
-    .X 940,
-    .X 941,
-    .X 942,
-    .X 943,
-    .X 944,
-    .X 945,
-    .X 946,
-    .X 947,
-    .X 948,
-    .CCX 930 931 1557,
-    .CCX 1557 932 1558,
-    .CCX 1558 933 1559,
-    .CCX 1559 934 1560,
-    .CCX 1560 935 1561,
-    .CCX 1561 936 1562,
-    .CCX 1562 937 1563,
-    .CCX 1563 938 1564,
-    .CCX 1564 939 1565,
-    .CCX 1565 940 1566,
-    .CCX 1566 941 1567,
-    .CCX 1567 942 1568,
-    .CCX 1568 943 1569,
-    .CCX 1569 944 1570,
-    .CCX 1570 945 1571,
-    .CCX 1571 946 1572,
-    .CCX 1572 947 1573,
-    .CCX 1573 948 1574,
-    .CX 1574 1556,
-    .X 1556,
-    .measureX 1574 [] [.CZ 1573 948],
-    .measureX 1573 [] [.CZ 1572 947],
-    .measureX 1572 [] [.CZ 1571 946],
-    .measureX 1571 [] [.CZ 1570 945],
-    .measureX 1570 [] [.CZ 1569 944],
-    .measureX 1569 [] [.CZ 1568 943],
-    .measureX 1568 [] [.CZ 1567 942],
-    .measureX 1567 [] [.CZ 1566 941],
-    .measureX 1566 [] [.CZ 1565 940],
-    .measureX 1565 [] [.CZ 1564 939],
-    .measureX 1564 [] [.CZ 1563 938],
-    .measureX 1563 [] [.CZ 1562 937],
-    .measureX 1562 [] [.CZ 1561 936],
-    .measureX 1561 [] [.CZ 1560 935],
-    .measureX 1560 [] [.CZ 1559 934],
-    .measureX 1559 [] [.CZ 1558 933],
-    .measureX 1558 [] [.CZ 1557 932],
-    .measureX 1557 [] [.CZ 930 931],
-    .X 948,
-    .X 947,
-    .X 946,
-    .X 945,
-    .X 944,
-    .X 943,
-    .X 942,
-    .X 941,
-    .X 940,
-    .X 939,
-    .X 938,
-    .X 937,
-    .X 936,
-    .X 935,
-    .X 934,
-    .X 933,
-    .X 932,
-    .X 931,
-    .X 930,
-    .X 1557,
-    .CX 400 1557,
-    .CCX 930 1557 1558,
-    .CCX 931 1558 1559,
-    .CCX 932 1559 1560,
-    .CCX 933 1560 1561,
-    .CCX 934 1561 1562,
-    .CCX 935 1562 1563,
-    .CCX 936 1563 1564,
-    .CCX 937 1564 1565,
-    .CCX 938 1565 1566,
-    .CCX 939 1566 1567,
-    .CCX 940 1567 1568,
-    .CCX 941 1568 1569,
-    .CCX 942 1569 1570,
-    .CCX 943 1570 1571,
-    .CCX 944 1571 1572,
-    .CCX 945 1572 1573,
-    .CCX 946 1573 1574,
-    .CCX 947 1574 1575,
-    .CX 1575 948,
-    .measureX 1575 [] [.CZ 947 1574],
-    .CX 1574 947]
-def leave225Part2 : Program := [
-    .measureX 1574 [] [.CZ 946 1573],
-    .CX 1573 946,
-    .measureX 1573 [] [.CZ 945 1572],
-    .CX 1572 945,
-    .measureX 1572 [] [.CZ 944 1571],
-    .CX 1571 944,
-    .measureX 1571 [] [.CZ 943 1570],
-    .CX 1570 943,
-    .measureX 1570 [] [.CZ 942 1569],
-    .CX 1569 942,
-    .measureX 1569 [] [.CZ 941 1568],
-    .CX 1568 941,
-    .measureX 1568 [] [.CZ 940 1567],
-    .CX 1567 940,
-    .measureX 1567 [] [.CZ 939 1566],
-    .CX 1566 939,
-    .measureX 1566 [] [.CZ 938 1565],
-    .CX 1565 938,
-    .measureX 1565 [] [.CZ 937 1564],
-    .CX 1564 937,
-    .measureX 1564 [] [.CZ 936 1563],
-    .CX 1563 936,
-    .measureX 1563 [] [.CZ 935 1562],
-    .CX 1562 935,
-    .measureX 1562 [] [.CZ 934 1561],
-    .CX 1561 934,
-    .measureX 1561 [] [.CZ 933 1560],
-    .CX 1560 933,
-    .measureX 1560 [] [.CZ 932 1559],
-    .CX 1559 932,
-    .measureX 1559 [] [.CZ 931 1558],
-    .CX 1558 931,
-    .CCX 1556 401 931,
-    .CCX 1556 402 932,
-    .CCX 1556 403 933,
-    .CCX 1556 404 934,
-    .CCX 1556 405 935,
-    .CCX 1556 406 936,
-    .CCX 1556 407 937,
-    .CCX 1556 408 938,
-    .CCX 1556 409 939,
-    .CCX 1556 410 940,
-    .CCX 1556 411 941,
-    .CCX 1556 412 942,
-    .CCX 1556 413 943,
-    .CCX 1556 414 944,
-    .CCX 1556 415 945,
-    .CCX 1556 416 946,
-    .CCX 1556 417 947,
-    .CCX 1556 418 948,
-    .CCX 1721 1722 1559,
-    .CX 1721 1560,
-    .CX 1559 1560,
-    .CCX 1560 1269 1561,
-    .CX 1561 1560,
-    .CCX 1560 1270 1562,
-    .CX 1562 1560,
-    .CCX 1560 1271 1563,
-    .CX 1563 1560,
-    .CCX 1560 1272 1564,
-    .CX 1564 1560,
-    .CCX 1560 1273 1565,
-    .CX 1565 1560,
-    .CCX 1560 1274 1566,
-    .CX 1566 1560,
-    .CCX 1560 1275 1567,
-    .CX 1567 1560,
-    .CCX 1560 1276 1568,
-    .CX 1568 1560,
-    .CCX 1560 1277 1569,
-    .CX 1569 1560,
-    .CCX 1560 1278 1570,
-    .CX 1570 1560,
-    .CCX 1560 1279 1571,
-    .CX 1571 1560,
-    .CCX 1560 1280 1572,
-    .CX 1572 1560,
-    .CCX 1560 1281 1573,
-    .CX 1573 1560,
-    .CCX 1560 1282 1574,
-    .CX 1574 1560,
-    .CCX 1560 1283 1575,
-    .CX 1575 1560,
-    .CX 1559 1725,
-    .CX 1561 1725,
-    .CX 1562 1725,
-    .CX 1563 1725,
-    .CX 1564 1725,
-    .CX 1565 1725,
-    .CX 1559 1576,
-    .CX 1561 1576,
-    .CCX 254 255 1577,
-    .CCX 253 1577 1578,
-    .CCX 252 1578 1579,
-    .CCX 251 1579 1580,
-    .CCX 250 1580 1581]
-def leave225Part3 : Program := [
-    .CCX 249 1581 1582,
-    .CCX 248 1582 1583,
-    .CCX 247 1583 1584,
-    .CCX 246 1584 1585,
-    .CCX 245 1585 1586,
-    .CCX 244 1586 1587,
-    .CCX 243 1587 1588,
-    .CCX 1562 1588 1589,
-    .CCX 1563 1586 1590,
-    .CCX 1564 1584 1591,
-    .CCX 1565 1582 1592,
-    .CCX 1566 1580 1593,
-    .CCX 1567 1578 1594,
-    .CCX 1568 255 1595,
-    .CCX 1576 401 1724,
-    .CCX 1562 402 1724,
-    .CCX 1563 403 1724,
-    .CCX 1564 404 1724,
-    .CCX 1565 405 1724,
-    .CCX 1566 406 1724,
-    .CCX 1567 407 1724,
-    .CCX 1568 408 1724,
-    .CCX 1569 409 1724,
-    .CCX 1570 410 1724,
-    .CCX 1571 411 1724,
-    .CCX 1572 412 1724,
-    .CCX 1573 413 1724,
-    .CCX 1574 414 1724,
-    .CCX 1575 415 1724,
-    .CCX 1560 416 1724,
-    .CX 1589 1596,
-    .CX 1590 1596,
-    .CX 1591 1596,
-    .CX 1592 1596,
-    .CX 1593 1596,
-    .CX 1594 1596,
-    .CX 1595 1596,
-    .CX 1569 1596,
-    .CX 1570 1596,
-    .CX 1571 1596,
-    .CX 1572 1596,
-    .CX 1573 1596,
-    .CX 1574 1596,
-    .CX 1575 1596,
-    .CX 1560 1596,
-    .CCX 1724 1596 1597,
-    .CX 1597 1718,
-    .CX 1597 1719,
-    .CX 1597 1720,
-    .CX 1597 949,
-    .CX 1597 950,
-    .CX 1597 951,
-    .CX 1597 952,
-    .CX 1597 953,
-    .CX 1597 954,
-    .CX 1597 955,
-    .CX 1597 956,
-    .CX 1597 957,
-    .CX 1597 958,
-    .CX 1597 959,
-    .CX 1597 960,
-    .CX 1597 961,
-    .CX 1597 962,
-    .CX 1597 963,
-    .CX 1597 964,
-    .CX 1597 965,
-    .CX 1597 966,
-    .CX 1597 967,
-    .CX 1597 968,
-    .CX 1597 969,
-    .CX 1597 970,
-    .CX 1597 971,
-    .CX 1597 972,
-    .CX 1597 973,
-    .CX 1597 974,
-    .CX 1597 975,
-    .CX 1597 976,
-    .CX 1597 977,
-    .CX 1597 978,
-    .CX 1597 979,
-    .CX 1597 980,
-    .CX 1597 981,
-    .CX 1597 982,
-    .CX 1597 983,
-    .CX 1597 984,
-    .CX 1597 985,
-    .CX 1597 986,
-    .CX 1597 987,
-    .CX 1597 988,
-    .CX 1597 989,
-    .CX 1597 990,
-    .CX 1597 991,
-    .CX 1597 992,
-    .CX 1597 993,
-    .CX 1597 994,
-    .CX 1597 995]
-def leave225Part4 : Program := [
-    .CX 1597 996,
-    .CX 1597 997,
-    .CX 1597 998,
-    .CX 1597 999,
-    .CX 1597 1000,
-    .CX 1597 1001,
-    .CX 1597 1002,
-    .CX 1597 1003,
-    .CX 1597 1004,
-    .CX 1597 1005,
-    .CX 1597 1006,
-    .CX 1597 1007,
-    .CX 1597 1008,
-    .CX 1597 1009,
-    .CX 1597 1010,
-    .CX 1597 1011,
-    .CX 1597 1012,
-    .CX 1597 1013,
-    .CX 1597 1014,
-    .CX 1597 1015,
-    .CX 1597 1016,
-    .CX 1597 1017,
-    .CX 1597 1018,
-    .CX 1597 1019,
-    .CX 1597 1020,
-    .CX 1597 1021,
-    .CX 1597 1022,
-    .CX 1597 1023,
-    .CX 1597 1024,
-    .CX 1597 1025,
-    .CX 1597 1026,
-    .CX 1597 1027,
-    .CX 1597 1028,
-    .CX 1597 1029,
-    .CX 1597 1030,
-    .CX 1597 1031,
-    .CX 1597 1032,
-    .CX 1597 1033,
-    .CX 1597 1034,
-    .CX 1597 1035,
-    .CX 1597 1036,
-    .CX 1597 1037,
-    .CX 1597 1038,
-    .CX 1597 1039,
-    .CX 1597 1040,
-    .CX 1597 1041,
-    .CX 1597 1042,
-    .CCX 1718 1724 1598,
-    .CCX 1719 1598 1599,
-    .CCX 1720 1599 1600,
-    .CCX 949 1600 1601,
-    .CCX 950 1601 1602,
-    .CCX 951 1602 1603,
-    .CCX 952 1603 1604,
-    .CCX 953 1604 1605,
-    .CCX 954 1605 1606,
-    .CCX 955 1606 1607,
-    .CCX 956 1607 1608,
-    .CCX 957 1608 1609,
-    .CCX 958 1609 1610,
-    .CCX 959 1610 1611,
-    .CCX 960 1611 1612,
-    .CCX 961 1612 1613,
-    .CCX 962 1613 1614,
-    .CCX 963 1614 1615,
-    .CCX 964 1615 1616,
-    .CCX 965 1616 1617,
-    .CCX 966 1617 1618,
-    .CCX 967 1618 1619,
-    .CCX 968 1619 1620,
-    .CCX 969 1620 1621,
-    .CCX 970 1621 1622,
-    .CCX 971 1622 1623,
-    .CCX 972 1623 1624,
-    .CCX 973 1624 1625,
-    .CCX 974 1625 1626,
-    .CCX 975 1626 1627,
-    .CCX 976 1627 1628,
-    .CCX 977 1628 1629,
-    .CCX 978 1629 1630,
-    .CCX 979 1630 1631,
-    .CCX 980 1631 1632,
-    .CCX 981 1632 1633,
-    .CCX 982 1633 1634,
-    .CCX 983 1634 1635,
-    .CCX 984 1635 1636,
-    .CCX 985 1636 1637,
-    .CCX 986 1637 1638,
-    .CCX 987 1638 1639,
-    .CCX 988 1639 1640,
-    .CCX 989 1640 1641,
-    .CCX 990 1641 1642,
-    .CCX 991 1642 1643,
-    .CCX 992 1643 1644,
-    .CCX 993 1644 1645,
-    .CCX 994 1645 1646]
-def leave225Part5 : Program := [
-    .CCX 995 1646 1647,
-    .CCX 996 1647 1648,
-    .CCX 997 1648 1649,
-    .CCX 998 1649 1650,
-    .CCX 999 1650 1651,
-    .CCX 1000 1651 1652,
-    .CCX 1001 1652 1653,
-    .CCX 1002 1653 1654,
-    .CCX 1003 1654 1655,
-    .CCX 1004 1655 1656,
-    .CCX 1005 1656 1657,
-    .CCX 1006 1657 1658,
-    .CCX 1007 1658 1659,
-    .CCX 1008 1659 1660,
-    .CCX 1009 1660 1661,
-    .CCX 1010 1661 1662,
-    .CCX 1011 1662 1663,
-    .CCX 1012 1663 1664,
-    .CCX 1013 1664 1665,
-    .CCX 1014 1665 1666,
-    .CCX 1015 1666 1667,
-    .CCX 1016 1667 1668,
-    .CCX 1017 1668 1669,
-    .CCX 1018 1669 1670,
-    .CCX 1019 1670 1671,
-    .CCX 1020 1671 1672,
-    .CCX 1021 1672 1673,
-    .CCX 1022 1673 1674,
-    .CCX 1023 1674 1675,
-    .CCX 1024 1675 1676,
-    .CCX 1025 1676 1677,
-    .CCX 1026 1677 1678,
-    .CCX 1027 1678 1679,
-    .CCX 1028 1679 1680,
-    .CCX 1029 1680 1681,
-    .CCX 1030 1681 1682,
-    .CCX 1031 1682 1683,
-    .CCX 1032 1683 1684,
-    .CCX 1033 1684 1685,
-    .CCX 1034 1685 1686,
-    .CCX 1035 1686 1687,
-    .CCX 1036 1687 1688,
-    .CCX 1037 1688 1689,
-    .CCX 1038 1689 1690,
-    .CCX 1039 1690 1691,
-    .CCX 1040 1691 1692,
-    .CCX 1041 1692 1693,
-    .CX 1693 1042,
-    .measureX 1693 [] [.CZ 1041 1692],
-    .CX 1692 1041,
-    .measureX 1692 [] [.CZ 1040 1691],
-    .CX 1691 1040,
-    .measureX 1691 [] [.CZ 1039 1690],
-    .CX 1690 1039,
-    .measureX 1690 [] [.CZ 1038 1689],
-    .CX 1689 1038,
-    .measureX 1689 [] [.CZ 1037 1688],
-    .CX 1688 1037,
-    .measureX 1688 [] [.CZ 1036 1687],
-    .CX 1687 1036,
-    .measureX 1687 [] [.CZ 1035 1686],
-    .CX 1686 1035,
-    .measureX 1686 [] [.CZ 1034 1685],
-    .CX 1685 1034,
-    .measureX 1685 [] [.CZ 1033 1684],
-    .CX 1684 1033,
-    .measureX 1684 [] [.CZ 1032 1683],
-    .CX 1683 1032,
-    .measureX 1683 [] [.CZ 1031 1682],
-    .CX 1682 1031,
-    .measureX 1682 [] [.CZ 1030 1681],
-    .CX 1681 1030,
-    .measureX 1681 [] [.CZ 1029 1680],
-    .CX 1680 1029,
-    .measureX 1680 [] [.CZ 1028 1679],
-    .CX 1679 1028,
-    .measureX 1679 [] [.CZ 1027 1678],
-    .CX 1678 1027,
-    .measureX 1678 [] [.CZ 1026 1677],
-    .CX 1677 1026,
-    .measureX 1677 [] [.CZ 1025 1676],
-    .CX 1676 1025,
-    .measureX 1676 [] [.CZ 1024 1675],
-    .CX 1675 1024,
-    .measureX 1675 [] [.CZ 1023 1674],
-    .CX 1674 1023,
-    .measureX 1674 [] [.CZ 1022 1673],
-    .CX 1673 1022,
-    .measureX 1673 [] [.CZ 1021 1672],
-    .CX 1672 1021,
-    .measureX 1672 [] [.CZ 1020 1671],
-    .CX 1671 1020,
-    .measureX 1671 [] [.CZ 1019 1670],
-    .CX 1670 1019,
-    .measureX 1670 [] [.CZ 1018 1669],
-    .CX 1669 1018]
-def leave225Part6 : Program := [
-    .measureX 1669 [] [.CZ 1017 1668],
-    .CX 1668 1017,
-    .measureX 1668 [] [.CZ 1016 1667],
-    .CX 1667 1016,
-    .measureX 1667 [] [.CZ 1015 1666],
-    .CX 1666 1015,
-    .measureX 1666 [] [.CZ 1014 1665],
-    .CX 1665 1014,
-    .measureX 1665 [] [.CZ 1013 1664],
-    .CX 1664 1013,
-    .measureX 1664 [] [.CZ 1012 1663],
-    .CX 1663 1012,
-    .measureX 1663 [] [.CZ 1011 1662],
-    .CX 1662 1011,
-    .measureX 1662 [] [.CZ 1010 1661],
-    .CX 1661 1010,
-    .measureX 1661 [] [.CZ 1009 1660],
-    .CX 1660 1009,
-    .measureX 1660 [] [.CZ 1008 1659],
-    .CX 1659 1008,
-    .measureX 1659 [] [.CZ 1007 1658],
-    .CX 1658 1007,
-    .measureX 1658 [] [.CZ 1006 1657],
-    .CX 1657 1006,
-    .measureX 1657 [] [.CZ 1005 1656],
-    .CX 1656 1005,
-    .measureX 1656 [] [.CZ 1004 1655],
-    .CX 1655 1004,
-    .measureX 1655 [] [.CZ 1003 1654],
-    .CX 1654 1003,
-    .measureX 1654 [] [.CZ 1002 1653],
-    .CX 1653 1002,
-    .measureX 1653 [] [.CZ 1001 1652],
-    .CX 1652 1001,
-    .measureX 1652 [] [.CZ 1000 1651],
-    .CX 1651 1000,
-    .measureX 1651 [] [.CZ 999 1650],
-    .CX 1650 999,
-    .measureX 1650 [] [.CZ 998 1649],
-    .CX 1649 998,
-    .measureX 1649 [] [.CZ 997 1648],
-    .CX 1648 997,
-    .measureX 1648 [] [.CZ 996 1647],
-    .CX 1647 996,
-    .measureX 1647 [] [.CZ 995 1646],
-    .CX 1646 995,
-    .measureX 1646 [] [.CZ 994 1645],
-    .CX 1645 994,
-    .measureX 1645 [] [.CZ 993 1644],
-    .CX 1644 993,
-    .measureX 1644 [] [.CZ 992 1643],
-    .CX 1643 992,
-    .measureX 1643 [] [.CZ 991 1642],
-    .CX 1642 991,
-    .measureX 1642 [] [.CZ 990 1641],
-    .CX 1641 990,
-    .measureX 1641 [] [.CZ 989 1640],
-    .CX 1640 989,
-    .measureX 1640 [] [.CZ 988 1639],
-    .CX 1639 988,
-    .measureX 1639 [] [.CZ 987 1638],
-    .CX 1638 987,
-    .measureX 1638 [] [.CZ 986 1637],
-    .CX 1637 986,
-    .measureX 1637 [] [.CZ 985 1636],
-    .CX 1636 985,
-    .measureX 1636 [] [.CZ 984 1635],
-    .CX 1635 984,
-    .measureX 1635 [] [.CZ 983 1634],
-    .CX 1634 983,
-    .measureX 1634 [] [.CZ 982 1633],
-    .CX 1633 982,
-    .measureX 1633 [] [.CZ 981 1632],
-    .CX 1632 981,
-    .measureX 1632 [] [.CZ 980 1631],
-    .CX 1631 980,
-    .measureX 1631 [] [.CZ 979 1630],
-    .CX 1630 979,
-    .measureX 1630 [] [.CZ 978 1629],
-    .CX 1629 978,
-    .measureX 1629 [] [.CZ 977 1628],
-    .CX 1628 977,
-    .measureX 1628 [] [.CZ 976 1627],
-    .CX 1627 976,
-    .measureX 1627 [] [.CZ 975 1626],
-    .CX 1626 975,
-    .measureX 1626 [] [.CZ 974 1625],
-    .CX 1625 974,
-    .measureX 1625 [] [.CZ 973 1624],
-    .CX 1624 973,
-    .measureX 1624 [] [.CZ 972 1623],
-    .CX 1623 972,
-    .measureX 1623 [] [.CZ 971 1622],
-    .CX 1622 971,
-    .measureX 1622 [] [.CZ 970 1621],
-    .CX 1621 970]
-def leave225Part7 : Program := [
-    .measureX 1621 [] [.CZ 969 1620],
-    .CX 1620 969,
-    .measureX 1620 [] [.CZ 968 1619],
-    .CX 1619 968,
-    .measureX 1619 [] [.CZ 967 1618],
-    .CX 1618 967,
-    .measureX 1618 [] [.CZ 966 1617],
-    .CX 1617 966,
-    .measureX 1617 [] [.CZ 965 1616],
-    .CX 1616 965,
-    .measureX 1616 [] [.CZ 964 1615],
-    .CX 1615 964,
-    .measureX 1615 [] [.CZ 963 1614],
-    .CX 1614 963,
-    .measureX 1614 [] [.CZ 962 1613],
-    .CX 1613 962,
-    .measureX 1613 [] [.CZ 961 1612],
-    .CX 1612 961,
-    .measureX 1612 [] [.CZ 960 1611],
-    .CX 1611 960,
-    .measureX 1611 [] [.CZ 959 1610],
-    .CX 1610 959,
-    .measureX 1610 [] [.CZ 958 1609],
-    .CX 1609 958,
-    .measureX 1609 [] [.CZ 957 1608],
-    .CX 1608 957,
-    .measureX 1608 [] [.CZ 956 1607],
-    .CX 1607 956,
-    .measureX 1607 [] [.CZ 955 1606],
-    .CX 1606 955,
-    .measureX 1606 [] [.CZ 954 1605],
-    .CX 1605 954,
-    .measureX 1605 [] [.CZ 953 1604],
-    .CX 1604 953,
-    .measureX 1604 [] [.CZ 952 1603],
-    .CX 1603 952,
-    .measureX 1603 [] [.CZ 951 1602],
-    .CX 1602 951,
-    .measureX 1602 [] [.CZ 950 1601],
-    .CX 1601 950,
-    .measureX 1601 [] [.CZ 949 1600],
-    .CX 1600 949,
-    .measureX 1600 [] [.CZ 1720 1599],
-    .CX 1599 1720,
-    .measureX 1599 [] [.CZ 1719 1598],
-    .CX 1598 1719,
-    .measureX 1598 [] [.CZ 1718 1724],
-    .CX 1724 1718,
-    .CX 1597 1718,
-    .CX 1597 1719,
-    .CX 1597 1720,
-    .CX 1597 949,
-    .CX 1597 950,
-    .CX 1597 951,
-    .CX 1597 952,
-    .CX 1597 953,
-    .CX 1597 954,
-    .CX 1597 955,
-    .CX 1597 956,
-    .CX 1597 957,
-    .CX 1597 958,
-    .CX 1597 959,
-    .CX 1597 960,
-    .CX 1597 961,
-    .CX 1597 962,
-    .CX 1597 963,
-    .CX 1597 964,
-    .CX 1597 965,
-    .CX 1597 966,
-    .CX 1597 967,
-    .CX 1597 968,
-    .CX 1597 969,
-    .CX 1597 970,
-    .CX 1597 971,
-    .CX 1597 972,
-    .CX 1597 973,
-    .CX 1597 974,
-    .CX 1597 975,
-    .CX 1597 976,
-    .CX 1597 977,
-    .CX 1597 978,
-    .CX 1597 979,
-    .CX 1597 980,
-    .CX 1597 981,
-    .CX 1597 982,
-    .CX 1597 983,
-    .CX 1597 984,
-    .CX 1597 985,
-    .CX 1597 986,
-    .CX 1597 987,
-    .CX 1597 988,
-    .CX 1597 989,
-    .CX 1597 990,
-    .CX 1597 991,
-    .CX 1597 992,
-    .CX 1597 993]
-def leave225Part8 : Program := [
-    .CX 1597 994,
-    .CX 1597 995,
-    .CX 1597 996,
-    .CX 1597 997,
-    .CX 1597 998,
-    .CX 1597 999,
-    .CX 1597 1000,
-    .CX 1597 1001,
-    .CX 1597 1002,
-    .CX 1597 1003,
-    .CX 1597 1004,
-    .CX 1597 1005,
-    .CX 1597 1006,
-    .CX 1597 1007,
-    .CX 1597 1008,
-    .CX 1597 1009,
-    .CX 1597 1010,
-    .CX 1597 1011,
-    .CX 1597 1012,
-    .CX 1597 1013,
-    .CX 1597 1014,
-    .CX 1597 1015,
-    .CX 1597 1016,
-    .CX 1597 1017,
-    .CX 1597 1018,
-    .CX 1597 1019,
-    .CX 1597 1020,
-    .CX 1597 1021,
-    .CX 1597 1022,
-    .CX 1597 1023,
-    .CX 1597 1024,
-    .CX 1597 1025,
-    .CX 1597 1026,
-    .CX 1597 1027,
-    .CX 1597 1028,
-    .CX 1597 1029,
-    .CX 1597 1030,
-    .CX 1597 1031,
-    .CX 1597 1032,
-    .CX 1597 1033,
-    .CX 1597 1034,
-    .CX 1597 1035,
-    .CX 1597 1036,
-    .CX 1597 1037,
-    .CX 1597 1038,
-    .CX 1597 1039,
-    .CX 1597 1040,
-    .CX 1597 1041,
-    .CX 1597 1042,
-    .CX 1562 1613,
-    .CX 1564 1613,
-    .CX 1566 1613,
-    .CX 1568 1613,
-    .CX 1570 1613,
-    .CX 1572 1613,
-    .CX 1574 1613,
-    .CX 1560 1613,
-    .CX 1042 1598,
-    .CCX 1613 1598 1042,
-    .CX 1042 1598,
-    .CX 1041 1042,
-    .CCX 1613 1042 1041,
-    .CX 1041 1042,
-    .CX 1040 1041,
-    .CCX 1613 1041 1040,
-    .CX 1040 1041,
-    .CX 1039 1040,
-    .CCX 1613 1040 1039,
-    .CX 1039 1040,
-    .CX 1038 1039,
-    .CCX 1613 1039 1038,
-    .CX 1038 1039,
-    .CX 1037 1038,
-    .CCX 1613 1038 1037,
-    .CX 1037 1038,
-    .CX 1036 1037,
-    .CCX 1613 1037 1036,
-    .CX 1036 1037,
-    .CX 1035 1036,
-    .CCX 1613 1036 1035,
-    .CX 1035 1036,
-    .CX 1034 1035,
-    .CCX 1613 1035 1034,
-    .CX 1034 1035,
-    .CX 1033 1034,
-    .CCX 1613 1034 1033,
-    .CX 1033 1034,
-    .CX 1032 1033,
-    .CCX 1613 1033 1032,
-    .CX 1032 1033,
-    .CX 1031 1032,
-    .CCX 1613 1032 1031,
-    .CX 1031 1032,
-    .CX 1030 1031,
-    .CCX 1613 1031 1030,
-    .CX 1030 1031]
-def leave225Part9 : Program := [
-    .CX 1029 1030,
-    .CCX 1613 1030 1029,
-    .CX 1029 1030,
-    .CX 1028 1029,
-    .CCX 1613 1029 1028,
-    .CX 1028 1029,
-    .CX 1027 1028,
-    .CCX 1613 1028 1027,
-    .CX 1027 1028,
-    .CX 1026 1027,
-    .CCX 1613 1027 1026,
-    .CX 1026 1027,
-    .CX 1025 1026,
-    .CCX 1613 1026 1025,
-    .CX 1025 1026,
-    .CX 1024 1025,
-    .CCX 1613 1025 1024,
-    .CX 1024 1025,
-    .CX 1023 1024,
-    .CCX 1613 1024 1023,
-    .CX 1023 1024,
-    .CX 1022 1023,
-    .CCX 1613 1023 1022,
-    .CX 1022 1023,
-    .CX 1021 1022,
-    .CCX 1613 1022 1021,
-    .CX 1021 1022,
-    .CX 1020 1021,
-    .CCX 1613 1021 1020,
-    .CX 1020 1021,
-    .CX 1019 1020,
-    .CCX 1613 1020 1019,
-    .CX 1019 1020,
-    .CX 1018 1019,
-    .CCX 1613 1019 1018,
-    .CX 1018 1019,
-    .CX 1017 1018,
-    .CCX 1613 1018 1017,
-    .CX 1017 1018,
-    .CX 1016 1017,
-    .CCX 1613 1017 1016,
-    .CX 1016 1017,
-    .CX 1015 1016,
-    .CCX 1613 1016 1015,
-    .CX 1015 1016,
-    .CX 1014 1015,
-    .CCX 1613 1015 1014,
-    .CX 1014 1015,
-    .CX 1013 1014,
-    .CCX 1613 1014 1013,
-    .CX 1013 1014,
-    .CX 1012 1013,
-    .CCX 1613 1013 1012,
-    .CX 1012 1013,
-    .CX 1011 1012,
-    .CCX 1613 1012 1011,
-    .CX 1011 1012,
-    .CX 1010 1011,
-    .CCX 1613 1011 1010,
-    .CX 1010 1011,
-    .CX 1009 1010,
-    .CCX 1613 1010 1009,
-    .CX 1009 1010,
-    .CX 1008 1009,
-    .CCX 1613 1009 1008,
-    .CX 1008 1009,
-    .CX 1007 1008,
-    .CCX 1613 1008 1007,
-    .CX 1007 1008,
-    .CX 1006 1007,
-    .CCX 1613 1007 1006,
-    .CX 1006 1007,
-    .CX 1005 1006,
-    .CCX 1613 1006 1005,
-    .CX 1005 1006,
-    .CX 1004 1005,
-    .CCX 1613 1005 1004,
-    .CX 1004 1005,
-    .CX 1003 1004,
-    .CCX 1613 1004 1003,
-    .CX 1003 1004,
-    .CX 1002 1003,
-    .CCX 1613 1003 1002,
-    .CX 1002 1003,
-    .CX 1001 1002,
-    .CCX 1613 1002 1001,
-    .CX 1001 1002,
-    .CX 1000 1001,
-    .CCX 1613 1001 1000,
-    .CX 1000 1001,
-    .CX 999 1000,
-    .CCX 1613 1000 999,
-    .CX 999 1000,
-    .CX 998 999,
-    .CCX 1613 999 998,
-    .CX 998 999]
-def leave225Part10 : Program := [
-    .CX 997 998,
-    .CCX 1613 998 997,
-    .CX 997 998,
-    .CX 996 997,
-    .CCX 1613 997 996,
-    .CX 996 997,
-    .CX 995 996,
-    .CCX 1613 996 995,
-    .CX 995 996,
-    .CX 994 995,
-    .CCX 1613 995 994,
-    .CX 994 995,
-    .CX 993 994,
-    .CCX 1613 994 993,
-    .CX 993 994,
-    .CX 992 993,
-    .CCX 1613 993 992,
-    .CX 992 993,
-    .CX 991 992,
-    .CCX 1613 992 991,
-    .CX 991 992,
-    .CX 990 991,
-    .CCX 1613 991 990,
-    .CX 990 991,
-    .CX 989 990,
-    .CCX 1613 990 989,
-    .CX 989 990,
-    .CX 988 989,
-    .CCX 1613 989 988,
-    .CX 988 989,
-    .CX 987 988,
-    .CCX 1613 988 987,
-    .CX 987 988,
-    .CX 986 987,
-    .CCX 1613 987 986,
-    .CX 986 987,
-    .CX 985 986,
-    .CCX 1613 986 985,
-    .CX 985 986,
-    .CX 984 985,
-    .CCX 1613 985 984,
-    .CX 984 985,
-    .CX 983 984,
-    .CCX 1613 984 983,
-    .CX 983 984,
-    .CX 982 983,
-    .CCX 1613 983 982,
-    .CX 982 983,
-    .CX 981 982,
-    .CCX 1613 982 981,
-    .CX 981 982,
-    .CX 980 981,
-    .CCX 1613 981 980,
-    .CX 980 981,
-    .CX 979 980,
-    .CCX 1613 980 979,
-    .CX 979 980,
-    .CX 978 979,
-    .CCX 1613 979 978,
-    .CX 978 979,
-    .CX 977 978,
-    .CCX 1613 978 977,
-    .CX 977 978,
-    .CX 976 977,
-    .CCX 1613 977 976,
-    .CX 976 977,
-    .CX 975 976,
-    .CCX 1613 976 975,
-    .CX 975 976,
-    .CX 974 975,
-    .CCX 1613 975 974,
-    .CX 974 975,
-    .CX 973 974,
-    .CCX 1613 974 973,
-    .CX 973 974,
-    .CX 972 973,
-    .CCX 1613 973 972,
-    .CX 972 973,
-    .CX 971 972,
-    .CCX 1613 972 971,
-    .CX 971 972,
-    .CX 970 971,
-    .CCX 1613 971 970,
-    .CX 970 971,
-    .CX 969 970,
-    .CCX 1613 970 969,
-    .CX 969 970,
-    .CX 968 969,
-    .CCX 1613 969 968,
-    .CX 968 969,
-    .CX 967 968,
-    .CCX 1613 968 967,
-    .CX 967 968,
-    .CX 966 967,
-    .CCX 1613 967 966,
-    .CX 966 967]
-def leave225Part11 : Program := [
-    .CX 965 966,
-    .CCX 1613 966 965,
-    .CX 965 966,
-    .CX 964 965,
-    .CCX 1613 965 964,
-    .CX 964 965,
-    .CX 963 964,
-    .CCX 1613 964 963,
-    .CX 963 964,
-    .CX 962 963,
-    .CCX 1613 963 962,
-    .CX 962 963,
-    .CX 961 962,
-    .CCX 1613 962 961,
-    .CX 961 962,
-    .CX 960 961,
-    .CCX 1613 961 960,
-    .CX 960 961,
-    .CX 959 960,
-    .CCX 1613 960 959,
-    .CX 959 960,
-    .CX 958 959,
-    .CCX 1613 959 958,
-    .CX 958 959,
-    .CX 957 958,
-    .CCX 1613 958 957,
-    .CX 957 958,
-    .CX 956 957,
-    .CCX 1613 957 956,
-    .CX 956 957,
-    .CX 955 956,
-    .CCX 1613 956 955,
-    .CX 955 956,
-    .CX 954 955,
-    .CCX 1613 955 954,
-    .CX 954 955,
-    .CX 953 954,
-    .CCX 1613 954 953,
-    .CX 953 954,
-    .CX 952 953,
-    .CCX 1613 953 952,
-    .CX 952 953,
-    .CX 951 952,
-    .CCX 1613 952 951,
-    .CX 951 952,
-    .CX 950 951,
-    .CCX 1613 951 950,
-    .CX 950 951,
-    .CX 949 950,
-    .CCX 1613 950 949,
-    .CX 949 950,
-    .CX 1720 949,
-    .CCX 1613 949 1720,
-    .CX 1720 949,
-    .CX 1719 1720,
-    .CCX 1613 1720 1719,
-    .CX 1719 1720,
-    .CX 1718 1719,
-    .CCX 1613 1719 1718,
-    .CX 1718 1719,
-    .CX 1562 1613,
-    .CX 1564 1613,
-    .CX 1566 1613,
-    .CX 1568 1613,
-    .CX 1570 1613,
-    .CX 1572 1613,
-    .CX 1574 1613,
-    .CX 1560 1613,
-    .CX 1563 1613,
-    .CX 1564 1613,
-    .CX 1567 1613,
-    .CX 1568 1613,
-    .CX 1571 1613,
-    .CX 1572 1613,
-    .CX 1575 1613,
-    .CX 1560 1613,
-    .CX 1598 1600,
-    .CCX 1613 1600 1598,
-    .CX 1598 1600,
-    .CX 1042 1599,
-    .CCX 1613 1599 1042,
-    .CX 1042 1599,
-    .CX 1041 1598,
-    .CCX 1613 1598 1041,
-    .CX 1041 1598,
-    .CX 1040 1042,
-    .CCX 1613 1042 1040,
-    .CX 1040 1042,
-    .CX 1039 1041,
-    .CCX 1613 1041 1039,
-    .CX 1039 1041,
-    .CX 1038 1040,
-    .CCX 1613 1040 1038,
-    .CX 1038 1040,
-    .CX 1037 1039,
-    .CCX 1613 1039 1037]
-def leave225Part12 : Program := [
-    .CX 1037 1039,
-    .CX 1036 1038,
-    .CCX 1613 1038 1036,
-    .CX 1036 1038,
-    .CX 1035 1037,
-    .CCX 1613 1037 1035,
-    .CX 1035 1037,
-    .CX 1034 1036,
-    .CCX 1613 1036 1034,
-    .CX 1034 1036,
-    .CX 1033 1035,
-    .CCX 1613 1035 1033,
-    .CX 1033 1035,
-    .CX 1032 1034,
-    .CCX 1613 1034 1032,
-    .CX 1032 1034,
-    .CX 1031 1033,
-    .CCX 1613 1033 1031,
-    .CX 1031 1033,
-    .CX 1030 1032,
-    .CCX 1613 1032 1030,
-    .CX 1030 1032,
-    .CX 1029 1031,
-    .CCX 1613 1031 1029,
-    .CX 1029 1031,
-    .CX 1028 1030,
-    .CCX 1613 1030 1028,
-    .CX 1028 1030,
-    .CX 1027 1029,
-    .CCX 1613 1029 1027,
-    .CX 1027 1029,
-    .CX 1026 1028,
-    .CCX 1613 1028 1026,
-    .CX 1026 1028,
-    .CX 1025 1027,
-    .CCX 1613 1027 1025,
-    .CX 1025 1027,
-    .CX 1024 1026,
-    .CCX 1613 1026 1024,
-    .CX 1024 1026,
-    .CX 1023 1025,
-    .CCX 1613 1025 1023,
-    .CX 1023 1025,
-    .CX 1022 1024,
-    .CCX 1613 1024 1022,
-    .CX 1022 1024,
-    .CX 1021 1023,
-    .CCX 1613 1023 1021,
-    .CX 1021 1023,
-    .CX 1020 1022,
-    .CCX 1613 1022 1020,
-    .CX 1020 1022,
-    .CX 1019 1021,
-    .CCX 1613 1021 1019,
-    .CX 1019 1021,
-    .CX 1018 1020,
-    .CCX 1613 1020 1018,
-    .CX 1018 1020,
-    .CX 1017 1019,
-    .CCX 1613 1019 1017,
-    .CX 1017 1019,
-    .CX 1016 1018,
-    .CCX 1613 1018 1016,
-    .CX 1016 1018,
-    .CX 1015 1017,
-    .CCX 1613 1017 1015,
-    .CX 1015 1017,
-    .CX 1014 1016,
-    .CCX 1613 1016 1014,
-    .CX 1014 1016,
-    .CX 1013 1015,
-    .CCX 1613 1015 1013,
-    .CX 1013 1015,
-    .CX 1012 1014,
-    .CCX 1613 1014 1012,
-    .CX 1012 1014,
-    .CX 1011 1013,
-    .CCX 1613 1013 1011,
-    .CX 1011 1013,
-    .CX 1010 1012,
-    .CCX 1613 1012 1010,
-    .CX 1010 1012,
-    .CX 1009 1011,
-    .CCX 1613 1011 1009,
-    .CX 1009 1011,
-    .CX 1008 1010,
-    .CCX 1613 1010 1008,
-    .CX 1008 1010,
-    .CX 1007 1009,
-    .CCX 1613 1009 1007,
-    .CX 1007 1009,
-    .CX 1006 1008,
-    .CCX 1613 1008 1006,
-    .CX 1006 1008,
-    .CX 1005 1007,
-    .CCX 1613 1007 1005]
-def leave225Part13 : Program := [
-    .CX 1005 1007,
-    .CX 1004 1006,
-    .CCX 1613 1006 1004,
-    .CX 1004 1006,
-    .CX 1003 1005,
-    .CCX 1613 1005 1003,
-    .CX 1003 1005,
-    .CX 1002 1004,
-    .CCX 1613 1004 1002,
-    .CX 1002 1004,
-    .CX 1001 1003,
-    .CCX 1613 1003 1001,
-    .CX 1001 1003,
-    .CX 1000 1002,
-    .CCX 1613 1002 1000,
-    .CX 1000 1002,
-    .CX 999 1001,
-    .CCX 1613 1001 999,
-    .CX 999 1001,
-    .CX 998 1000,
-    .CCX 1613 1000 998,
-    .CX 998 1000,
-    .CX 997 999,
-    .CCX 1613 999 997,
-    .CX 997 999,
-    .CX 996 998,
-    .CCX 1613 998 996,
-    .CX 996 998,
-    .CX 995 997,
-    .CCX 1613 997 995,
-    .CX 995 997,
-    .CX 994 996,
-    .CCX 1613 996 994,
-    .CX 994 996,
-    .CX 993 995,
-    .CCX 1613 995 993,
-    .CX 993 995,
-    .CX 992 994,
-    .CCX 1613 994 992,
-    .CX 992 994,
-    .CX 991 993,
-    .CCX 1613 993 991,
-    .CX 991 993,
-    .CX 990 992,
-    .CCX 1613 992 990,
-    .CX 990 992,
-    .CX 989 991,
-    .CCX 1613 991 989,
-    .CX 989 991,
-    .CX 988 990,
-    .CCX 1613 990 988,
-    .CX 988 990,
-    .CX 987 989,
-    .CCX 1613 989 987,
-    .CX 987 989,
-    .CX 986 988,
-    .CCX 1613 988 986,
-    .CX 986 988,
-    .CX 985 987,
-    .CCX 1613 987 985,
-    .CX 985 987,
-    .CX 984 986,
-    .CCX 1613 986 984,
-    .CX 984 986,
-    .CX 983 985,
-    .CCX 1613 985 983,
-    .CX 983 985,
-    .CX 982 984,
-    .CCX 1613 984 982,
-    .CX 982 984,
-    .CX 981 983,
-    .CCX 1613 983 981,
-    .CX 981 983,
-    .CX 980 982,
-    .CCX 1613 982 980,
-    .CX 980 982,
-    .CX 979 981,
-    .CCX 1613 981 979,
-    .CX 979 981,
-    .CX 978 980,
-    .CCX 1613 980 978,
-    .CX 978 980,
-    .CX 977 979,
-    .CCX 1613 979 977,
-    .CX 977 979,
-    .CX 976 978,
-    .CCX 1613 978 976,
-    .CX 976 978,
-    .CX 975 977,
-    .CCX 1613 977 975,
-    .CX 975 977,
-    .CX 974 976,
-    .CCX 1613 976 974,
-    .CX 974 976,
-    .CX 973 975,
-    .CCX 1613 975 973]
-def leave225Part14 : Program := [
-    .CX 973 975,
-    .CX 972 974,
-    .CCX 1613 974 972,
-    .CX 972 974,
-    .CX 971 973,
-    .CCX 1613 973 971,
-    .CX 971 973,
-    .CX 970 972,
-    .CCX 1613 972 970,
-    .CX 970 972,
-    .CX 969 971,
-    .CCX 1613 971 969,
-    .CX 969 971,
-    .CX 968 970,
-    .CCX 1613 970 968,
-    .CX 968 970,
-    .CX 967 969,
-    .CCX 1613 969 967,
-    .CX 967 969,
-    .CX 966 968,
-    .CCX 1613 968 966,
-    .CX 966 968,
-    .CX 965 967,
-    .CCX 1613 967 965,
-    .CX 965 967,
-    .CX 964 966,
-    .CCX 1613 966 964,
-    .CX 964 966,
-    .CX 963 965,
-    .CCX 1613 965 963,
-    .CX 963 965,
-    .CX 962 964,
-    .CCX 1613 964 962,
-    .CX 962 964,
-    .CX 961 963,
-    .CCX 1613 963 961,
-    .CX 961 963,
-    .CX 960 962,
-    .CCX 1613 962 960,
-    .CX 960 962,
-    .CX 959 961,
-    .CCX 1613 961 959,
-    .CX 959 961,
-    .CX 958 960,
-    .CCX 1613 960 958,
-    .CX 958 960,
-    .CX 957 959,
-    .CCX 1613 959 957,
-    .CX 957 959,
-    .CX 956 958,
-    .CCX 1613 958 956,
-    .CX 956 958,
-    .CX 955 957,
-    .CCX 1613 957 955,
-    .CX 955 957,
-    .CX 954 956,
-    .CCX 1613 956 954,
-    .CX 954 956,
-    .CX 953 955,
-    .CCX 1613 955 953,
-    .CX 953 955,
-    .CX 952 954,
-    .CCX 1613 954 952,
-    .CX 952 954,
-    .CX 951 953,
-    .CCX 1613 953 951,
-    .CX 951 953,
-    .CX 950 952,
-    .CCX 1613 952 950,
-    .CX 950 952,
-    .CX 949 951,
-    .CCX 1613 951 949,
-    .CX 949 951,
-    .CX 1720 950,
-    .CCX 1613 950 1720,
-    .CX 1720 950,
-    .CX 1719 949,
-    .CCX 1613 949 1719,
-    .CX 1719 949,
-    .CX 1718 1720,
-    .CCX 1613 1720 1718,
-    .CX 1718 1720,
-    .CX 1563 1613,
-    .CX 1564 1613,
-    .CX 1567 1613,
-    .CX 1568 1613,
-    .CX 1571 1613,
-    .CX 1572 1613,
-    .CX 1575 1613,
-    .CX 1560 1613,
-    .CX 1565 1613,
-    .CX 1566 1613,
-    .CX 1567 1613,
-    .CX 1568 1613,
-    .CX 1573 1613,
-    .CX 1574 1613]
-def leave225Part15 : Program := [
-    .CX 1575 1613,
-    .CX 1560 1613,
-    .CX 1600 1604,
-    .CCX 1613 1604 1600,
-    .CX 1600 1604,
-    .CX 1599 1603,
-    .CCX 1613 1603 1599,
-    .CX 1599 1603,
-    .CX 1598 1602,
-    .CCX 1613 1602 1598,
-    .CX 1598 1602,
-    .CX 1042 1601,
-    .CCX 1613 1601 1042,
-    .CX 1042 1601,
-    .CX 1041 1600,
-    .CCX 1613 1600 1041,
-    .CX 1041 1600,
-    .CX 1040 1599,
-    .CCX 1613 1599 1040,
-    .CX 1040 1599,
-    .CX 1039 1598,
-    .CCX 1613 1598 1039,
-    .CX 1039 1598,
-    .CX 1038 1042,
-    .CCX 1613 1042 1038,
-    .CX 1038 1042,
-    .CX 1037 1041,
-    .CCX 1613 1041 1037,
-    .CX 1037 1041,
-    .CX 1036 1040,
-    .CCX 1613 1040 1036,
-    .CX 1036 1040,
-    .CX 1035 1039,
-    .CCX 1613 1039 1035,
-    .CX 1035 1039,
-    .CX 1034 1038,
-    .CCX 1613 1038 1034,
-    .CX 1034 1038,
-    .CX 1033 1037,
-    .CCX 1613 1037 1033,
-    .CX 1033 1037,
-    .CX 1032 1036,
-    .CCX 1613 1036 1032,
-    .CX 1032 1036,
-    .CX 1031 1035,
-    .CCX 1613 1035 1031,
-    .CX 1031 1035,
-    .CX 1030 1034,
-    .CCX 1613 1034 1030,
-    .CX 1030 1034,
-    .CX 1029 1033,
-    .CCX 1613 1033 1029,
-    .CX 1029 1033,
-    .CX 1028 1032,
-    .CCX 1613 1032 1028,
-    .CX 1028 1032,
-    .CX 1027 1031,
-    .CCX 1613 1031 1027,
-    .CX 1027 1031,
-    .CX 1026 1030,
-    .CCX 1613 1030 1026,
-    .CX 1026 1030,
-    .CX 1025 1029,
-    .CCX 1613 1029 1025,
-    .CX 1025 1029,
-    .CX 1024 1028,
-    .CCX 1613 1028 1024,
-    .CX 1024 1028,
-    .CX 1023 1027,
-    .CCX 1613 1027 1023,
-    .CX 1023 1027,
-    .CX 1022 1026,
-    .CCX 1613 1026 1022,
-    .CX 1022 1026,
-    .CX 1021 1025,
-    .CCX 1613 1025 1021,
-    .CX 1021 1025,
-    .CX 1020 1024,
-    .CCX 1613 1024 1020,
-    .CX 1020 1024,
-    .CX 1019 1023,
-    .CCX 1613 1023 1019,
-    .CX 1019 1023,
-    .CX 1018 1022,
-    .CCX 1613 1022 1018,
-    .CX 1018 1022,
-    .CX 1017 1021,
-    .CCX 1613 1021 1017,
-    .CX 1017 1021,
-    .CX 1016 1020,
-    .CCX 1613 1020 1016,
-    .CX 1016 1020,
-    .CX 1015 1019,
-    .CCX 1613 1019 1015,
-    .CX 1015 1019,
-    .CX 1014 1018]
-def leave225Part16 : Program := [
-    .CCX 1613 1018 1014,
-    .CX 1014 1018,
-    .CX 1013 1017,
-    .CCX 1613 1017 1013,
-    .CX 1013 1017,
-    .CX 1012 1016,
-    .CCX 1613 1016 1012,
-    .CX 1012 1016,
-    .CX 1011 1015,
-    .CCX 1613 1015 1011,
-    .CX 1011 1015,
-    .CX 1010 1014,
-    .CCX 1613 1014 1010,
-    .CX 1010 1014,
-    .CX 1009 1013,
-    .CCX 1613 1013 1009,
-    .CX 1009 1013,
-    .CX 1008 1012,
-    .CCX 1613 1012 1008,
-    .CX 1008 1012,
-    .CX 1007 1011,
-    .CCX 1613 1011 1007,
-    .CX 1007 1011,
-    .CX 1006 1010,
-    .CCX 1613 1010 1006,
-    .CX 1006 1010,
-    .CX 1005 1009,
-    .CCX 1613 1009 1005,
-    .CX 1005 1009,
-    .CX 1004 1008,
-    .CCX 1613 1008 1004,
-    .CX 1004 1008,
-    .CX 1003 1007,
-    .CCX 1613 1007 1003,
-    .CX 1003 1007,
-    .CX 1002 1006,
-    .CCX 1613 1006 1002,
-    .CX 1002 1006,
-    .CX 1001 1005,
-    .CCX 1613 1005 1001,
-    .CX 1001 1005,
-    .CX 1000 1004,
-    .CCX 1613 1004 1000,
-    .CX 1000 1004,
-    .CX 999 1003,
-    .CCX 1613 1003 999,
-    .CX 999 1003,
-    .CX 998 1002,
-    .CCX 1613 1002 998,
-    .CX 998 1002,
-    .CX 997 1001,
-    .CCX 1613 1001 997,
-    .CX 997 1001,
-    .CX 996 1000,
-    .CCX 1613 1000 996,
-    .CX 996 1000,
-    .CX 995 999,
-    .CCX 1613 999 995,
-    .CX 995 999,
-    .CX 994 998,
-    .CCX 1613 998 994,
-    .CX 994 998,
-    .CX 993 997,
-    .CCX 1613 997 993,
-    .CX 993 997,
-    .CX 992 996,
-    .CCX 1613 996 992,
-    .CX 992 996,
-    .CX 991 995,
-    .CCX 1613 995 991,
-    .CX 991 995,
-    .CX 990 994,
-    .CCX 1613 994 990,
-    .CX 990 994,
-    .CX 989 993,
-    .CCX 1613 993 989,
-    .CX 989 993,
-    .CX 988 992,
-    .CCX 1613 992 988,
-    .CX 988 992,
-    .CX 987 991,
-    .CCX 1613 991 987,
-    .CX 987 991,
-    .CX 986 990,
-    .CCX 1613 990 986,
-    .CX 986 990,
-    .CX 985 989,
-    .CCX 1613 989 985,
-    .CX 985 989,
-    .CX 984 988,
-    .CCX 1613 988 984,
-    .CX 984 988,
-    .CX 983 987,
-    .CCX 1613 987 983,
-    .CX 983 987,
-    .CX 982 986]
-def leave225Part17 : Program := [
-    .CCX 1613 986 982,
-    .CX 982 986,
-    .CX 981 985,
-    .CCX 1613 985 981,
-    .CX 981 985,
-    .CX 980 984,
-    .CCX 1613 984 980,
-    .CX 980 984,
-    .CX 979 983,
-    .CCX 1613 983 979,
-    .CX 979 983,
-    .CX 978 982,
-    .CCX 1613 982 978,
-    .CX 978 982,
-    .CX 977 981,
-    .CCX 1613 981 977,
-    .CX 977 981,
-    .CX 976 980,
-    .CCX 1613 980 976,
-    .CX 976 980,
-    .CX 975 979,
-    .CCX 1613 979 975,
-    .CX 975 979,
-    .CX 974 978,
-    .CCX 1613 978 974,
-    .CX 974 978,
-    .CX 973 977,
-    .CCX 1613 977 973,
-    .CX 973 977,
-    .CX 972 976,
-    .CCX 1613 976 972,
-    .CX 972 976,
-    .CX 971 975,
-    .CCX 1613 975 971,
-    .CX 971 975,
-    .CX 970 974,
-    .CCX 1613 974 970,
-    .CX 970 974,
-    .CX 969 973,
-    .CCX 1613 973 969,
-    .CX 969 973,
-    .CX 968 972,
-    .CCX 1613 972 968,
-    .CX 968 972,
-    .CX 967 971,
-    .CCX 1613 971 967,
-    .CX 967 971,
-    .CX 966 970,
-    .CCX 1613 970 966,
-    .CX 966 970,
-    .CX 965 969,
-    .CCX 1613 969 965,
-    .CX 965 969,
-    .CX 964 968,
-    .CCX 1613 968 964,
-    .CX 964 968,
-    .CX 963 967,
-    .CCX 1613 967 963,
-    .CX 963 967,
-    .CX 962 966,
-    .CCX 1613 966 962,
-    .CX 962 966,
-    .CX 961 965,
-    .CCX 1613 965 961,
-    .CX 961 965,
-    .CX 960 964,
-    .CCX 1613 964 960,
-    .CX 960 964,
-    .CX 959 963,
-    .CCX 1613 963 959,
-    .CX 959 963,
-    .CX 958 962,
-    .CCX 1613 962 958,
-    .CX 958 962,
-    .CX 957 961,
-    .CCX 1613 961 957,
-    .CX 957 961,
-    .CX 956 960,
-    .CCX 1613 960 956,
-    .CX 956 960,
-    .CX 955 959,
-    .CCX 1613 959 955,
-    .CX 955 959,
-    .CX 954 958,
-    .CCX 1613 958 954,
-    .CX 954 958,
-    .CX 953 957,
-    .CCX 1613 957 953,
-    .CX 953 957,
-    .CX 952 956,
-    .CCX 1613 956 952,
-    .CX 952 956,
-    .CX 951 955,
-    .CCX 1613 955 951,
-    .CX 951 955,
-    .CX 950 954]
-def leave225Part18 : Program := [
-    .CCX 1613 954 950,
-    .CX 950 954,
-    .CX 949 953,
-    .CCX 1613 953 949,
-    .CX 949 953,
-    .CX 1720 952,
-    .CCX 1613 952 1720,
-    .CX 1720 952,
-    .CX 1719 951,
-    .CCX 1613 951 1719,
-    .CX 1719 951,
-    .CX 1718 950,
-    .CCX 1613 950 1718,
-    .CX 1718 950,
-    .CX 1565 1613,
-    .CX 1566 1613,
-    .CX 1567 1613,
-    .CX 1568 1613,
-    .CX 1573 1613,
-    .CX 1574 1613,
-    .CX 1575 1613,
-    .CX 1560 1613,
-    .CX 1569 1613,
-    .CX 1570 1613,
-    .CX 1571 1613,
-    .CX 1572 1613,
-    .CX 1573 1613,
-    .CX 1574 1613,
-    .CX 1575 1613,
-    .CX 1560 1613,
-    .CX 1604 1612,
-    .CCX 1613 1612 1604,
-    .CX 1604 1612,
-    .CX 1603 1611,
-    .CCX 1613 1611 1603,
-    .CX 1603 1611,
-    .CX 1602 1610,
-    .CCX 1613 1610 1602,
-    .CX 1602 1610,
-    .CX 1601 1609,
-    .CCX 1613 1609 1601,
-    .CX 1601 1609,
-    .CX 1600 1608,
-    .CCX 1613 1608 1600,
-    .CX 1600 1608,
-    .CX 1599 1607,
-    .CCX 1613 1607 1599,
-    .CX 1599 1607,
-    .CX 1598 1606,
-    .CCX 1613 1606 1598,
-    .CX 1598 1606,
-    .CX 1042 1605,
-    .CCX 1613 1605 1042,
-    .CX 1042 1605,
-    .CX 1041 1604,
-    .CCX 1613 1604 1041,
-    .CX 1041 1604,
-    .CX 1040 1603,
-    .CCX 1613 1603 1040,
-    .CX 1040 1603,
-    .CX 1039 1602,
-    .CCX 1613 1602 1039,
-    .CX 1039 1602,
-    .CX 1038 1601,
-    .CCX 1613 1601 1038,
-    .CX 1038 1601,
-    .CX 1037 1600,
-    .CCX 1613 1600 1037,
-    .CX 1037 1600,
-    .CX 1036 1599,
-    .CCX 1613 1599 1036,
-    .CX 1036 1599,
-    .CX 1035 1598,
-    .CCX 1613 1598 1035,
-    .CX 1035 1598,
-    .CX 1034 1042,
-    .CCX 1613 1042 1034,
-    .CX 1034 1042,
-    .CX 1033 1041,
-    .CCX 1613 1041 1033,
-    .CX 1033 1041,
-    .CX 1032 1040,
-    .CCX 1613 1040 1032,
-    .CX 1032 1040,
-    .CX 1031 1039,
-    .CCX 1613 1039 1031,
-    .CX 1031 1039,
-    .CX 1030 1038,
-    .CCX 1613 1038 1030,
-    .CX 1030 1038,
-    .CX 1029 1037,
-    .CCX 1613 1037 1029,
-    .CX 1029 1037,
-    .CX 1028 1036,
-    .CCX 1613 1036 1028,
-    .CX 1028 1036]
-def leave225Part19 : Program := [
-    .CX 1027 1035,
-    .CCX 1613 1035 1027,
-    .CX 1027 1035,
-    .CX 1026 1034,
-    .CCX 1613 1034 1026,
-    .CX 1026 1034,
-    .CX 1025 1033,
-    .CCX 1613 1033 1025,
-    .CX 1025 1033,
-    .CX 1024 1032,
-    .CCX 1613 1032 1024,
-    .CX 1024 1032,
-    .CX 1023 1031,
-    .CCX 1613 1031 1023,
-    .CX 1023 1031,
-    .CX 1022 1030,
-    .CCX 1613 1030 1022,
-    .CX 1022 1030,
-    .CX 1021 1029,
-    .CCX 1613 1029 1021,
-    .CX 1021 1029,
-    .CX 1020 1028,
-    .CCX 1613 1028 1020,
-    .CX 1020 1028,
-    .CX 1019 1027,
-    .CCX 1613 1027 1019,
-    .CX 1019 1027,
-    .CX 1018 1026,
-    .CCX 1613 1026 1018,
-    .CX 1018 1026,
-    .CX 1017 1025,
-    .CCX 1613 1025 1017,
-    .CX 1017 1025,
-    .CX 1016 1024,
-    .CCX 1613 1024 1016,
-    .CX 1016 1024,
-    .CX 1015 1023,
-    .CCX 1613 1023 1015,
-    .CX 1015 1023,
-    .CX 1014 1022,
-    .CCX 1613 1022 1014,
-    .CX 1014 1022,
-    .CX 1013 1021,
-    .CCX 1613 1021 1013,
-    .CX 1013 1021,
-    .CX 1012 1020,
-    .CCX 1613 1020 1012,
-    .CX 1012 1020,
-    .CX 1011 1019,
-    .CCX 1613 1019 1011,
-    .CX 1011 1019,
-    .CX 1010 1018,
-    .CCX 1613 1018 1010,
-    .CX 1010 1018,
-    .CX 1009 1017,
-    .CCX 1613 1017 1009,
-    .CX 1009 1017,
-    .CX 1008 1016,
-    .CCX 1613 1016 1008,
-    .CX 1008 1016,
-    .CX 1007 1015,
-    .CCX 1613 1015 1007,
-    .CX 1007 1015,
-    .CX 1006 1014,
-    .CCX 1613 1014 1006,
-    .CX 1006 1014,
-    .CX 1005 1013,
-    .CCX 1613 1013 1005,
-    .CX 1005 1013,
-    .CX 1004 1012,
-    .CCX 1613 1012 1004,
-    .CX 1004 1012,
-    .CX 1003 1011,
-    .CCX 1613 1011 1003,
-    .CX 1003 1011,
-    .CX 1002 1010,
-    .CCX 1613 1010 1002,
-    .CX 1002 1010,
-    .CX 1001 1009,
-    .CCX 1613 1009 1001,
-    .CX 1001 1009,
-    .CX 1000 1008,
-    .CCX 1613 1008 1000,
-    .CX 1000 1008,
-    .CX 999 1007,
-    .CCX 1613 1007 999,
-    .CX 999 1007,
-    .CX 998 1006,
-    .CCX 1613 1006 998,
-    .CX 998 1006,
-    .CX 997 1005,
-    .CCX 1613 1005 997,
-    .CX 997 1005,
-    .CX 996 1004,
-    .CCX 1613 1004 996,
-    .CX 996 1004]
-def leave225Part20 : Program := [
-    .CX 995 1003,
-    .CCX 1613 1003 995,
-    .CX 995 1003,
-    .CX 994 1002,
-    .CCX 1613 1002 994,
-    .CX 994 1002,
-    .CX 993 1001,
-    .CCX 1613 1001 993,
-    .CX 993 1001,
-    .CX 992 1000,
-    .CCX 1613 1000 992,
-    .CX 992 1000,
-    .CX 991 999,
-    .CCX 1613 999 991,
-    .CX 991 999,
-    .CX 990 998,
-    .CCX 1613 998 990,
-    .CX 990 998,
-    .CX 989 997,
-    .CCX 1613 997 989,
-    .CX 989 997,
-    .CX 988 996,
-    .CCX 1613 996 988,
-    .CX 988 996,
-    .CX 987 995,
-    .CCX 1613 995 987,
-    .CX 987 995,
-    .CX 986 994,
-    .CCX 1613 994 986,
-    .CX 986 994,
-    .CX 985 993,
-    .CCX 1613 993 985,
-    .CX 985 993,
-    .CX 984 992,
-    .CCX 1613 992 984,
-    .CX 984 992,
-    .CX 983 991,
-    .CCX 1613 991 983,
-    .CX 983 991,
-    .CX 982 990,
-    .CCX 1613 990 982,
-    .CX 982 990,
-    .CX 981 989,
-    .CCX 1613 989 981,
-    .CX 981 989,
-    .CX 980 988,
-    .CCX 1613 988 980,
-    .CX 980 988,
-    .CX 979 987,
-    .CCX 1613 987 979,
-    .CX 979 987,
-    .CX 978 986,
-    .CCX 1613 986 978,
-    .CX 978 986,
-    .CX 977 985,
-    .CCX 1613 985 977,
-    .CX 977 985,
-    .CX 976 984,
-    .CCX 1613 984 976,
-    .CX 976 984,
-    .CX 975 983,
-    .CCX 1613 983 975,
-    .CX 975 983,
-    .CX 974 982,
-    .CCX 1613 982 974,
-    .CX 974 982,
-    .CX 973 981,
-    .CCX 1613 981 973,
-    .CX 973 981,
-    .CX 972 980,
-    .CCX 1613 980 972,
-    .CX 972 980,
-    .CX 971 979,
-    .CCX 1613 979 971,
-    .CX 971 979,
-    .CX 970 978,
-    .CCX 1613 978 970,
-    .CX 970 978,
-    .CX 969 977,
-    .CCX 1613 977 969,
-    .CX 969 977,
-    .CX 968 976,
-    .CCX 1613 976 968,
-    .CX 968 976,
-    .CX 967 975,
-    .CCX 1613 975 967,
-    .CX 967 975,
-    .CX 966 974,
-    .CCX 1613 974 966,
-    .CX 966 974,
-    .CX 965 973,
-    .CCX 1613 973 965,
-    .CX 965 973,
-    .CX 964 972,
-    .CCX 1613 972 964,
-    .CX 964 972]
-def leave225Part21 : Program := [
-    .CX 963 971,
-    .CCX 1613 971 963,
-    .CX 963 971,
-    .CX 962 970,
-    .CCX 1613 970 962,
-    .CX 962 970,
-    .CX 961 969,
-    .CCX 1613 969 961,
-    .CX 961 969,
-    .CX 960 968,
-    .CCX 1613 968 960,
-    .CX 960 968,
-    .CX 959 967,
-    .CCX 1613 967 959,
-    .CX 959 967,
-    .CX 958 966,
-    .CCX 1613 966 958,
-    .CX 958 966,
-    .CX 957 965,
-    .CCX 1613 965 957,
-    .CX 957 965,
-    .CX 956 964,
-    .CCX 1613 964 956,
-    .CX 956 964,
-    .CX 955 963,
-    .CCX 1613 963 955,
-    .CX 955 963,
-    .CX 954 962,
-    .CCX 1613 962 954,
-    .CX 954 962,
-    .CX 953 961,
-    .CCX 1613 961 953,
-    .CX 953 961,
-    .CX 952 960,
-    .CCX 1613 960 952,
-    .CX 952 960,
-    .CX 951 959,
-    .CCX 1613 959 951,
-    .CX 951 959,
-    .CX 950 958,
-    .CCX 1613 958 950,
-    .CX 950 958,
-    .CX 949 957,
-    .CCX 1613 957 949,
-    .CX 949 957,
-    .CX 1720 956,
-    .CCX 1613 956 1720,
-    .CX 1720 956,
-    .CX 1719 955,
-    .CCX 1613 955 1719,
-    .CX 1719 955,
-    .CX 1718 954,
-    .CCX 1613 954 1718,
-    .CX 1718 954,
-    .CX 1569 1613,
-    .CX 1570 1613,
-    .CX 1571 1613,
-    .CX 1572 1613,
-    .CX 1573 1613,
-    .CX 1574 1613,
-    .CX 1575 1613,
-    .CX 1560 1613,
-    .X 1613,
-    .CX 1597 1613,
-    .CCX 1576 1724 401,
-    .CCX 1576 1613 402,
-    .CCX 1562 1724 402,
-    .CCX 1562 1613 403,
-    .CCX 1563 1724 403,
-    .CCX 1563 1613 404,
-    .CCX 1564 1724 404,
-    .CCX 1564 1613 405,
-    .CCX 1565 1724 405,
-    .CCX 1565 1613 406,
-    .CCX 1566 1724 406,
-    .CCX 1566 1613 407,
-    .CCX 1567 1724 407,
-    .CCX 1567 1613 408,
-    .CCX 1568 1724 408,
-    .CCX 1568 1613 409,
-    .CCX 1569 1724 409,
-    .CCX 1569 1613 410,
-    .CCX 1570 1724 410,
-    .CCX 1570 1613 411,
-    .CCX 1571 1724 411,
-    .CCX 1571 1613 412,
-    .CCX 1572 1724 412,
-    .CCX 1572 1613 413,
-    .CCX 1573 1724 413,
-    .CCX 1573 1613 414,
-    .CCX 1574 1724 414,
-    .CCX 1574 1613 415,
-    .CCX 1575 1724 415,
-    .CCX 1575 1613 416,
-    .CCX 1560 1724 416,
-    .CCX 1560 1613 417]
-def leave225Part22 : Program := [
-    .CX 1576 1614,
-    .CX 1718 401,
-    .CCX 1614 401 1718,
-    .CX 1562 1614,
-    .CX 1719 402,
-    .CCX 1614 402 1719,
-    .CX 1563 1614,
-    .CX 1720 403,
-    .CCX 1614 403 1720,
-    .CX 1564 1614,
-    .CX 949 404,
-    .CCX 1614 404 949,
-    .CX 1565 1614,
-    .CX 950 405,
-    .CCX 1614 405 950,
-    .CX 1566 1614,
-    .CX 951 406,
-    .CCX 1614 406 951,
-    .CX 1567 1614,
-    .CX 952 407,
-    .CCX 1614 407 952,
-    .CX 1568 1614,
-    .CX 953 408,
-    .CCX 1614 408 953,
-    .CX 1569 1614,
-    .CX 954 409,
-    .CCX 1614 409 954,
-    .CX 1570 1614,
-    .CX 955 410,
-    .CCX 1614 410 955,
-    .CX 1571 1614,
-    .CX 411 956,
-    .CX 956 411,
-    .CCX 1614 956 411,
-    .CX 1572 1614,
-    .CX 412 957,
-    .CX 957 412,
-    .CCX 1614 957 412,
-    .CX 1573 1614,
-    .CX 413 958,
-    .CX 958 413,
-    .CCX 1614 958 413,
-    .CX 1574 1614,
-    .CX 414 959,
-    .CX 959 414,
-    .CCX 1614 959 414,
-    .CX 1575 1614,
-    .CX 415 960,
-    .CX 960 415,
-    .CCX 1614 960 415,
-    .CX 1560 1614,
-    .CX 416 961,
-    .CX 961 416,
-    .CCX 1614 961 416,
-    .CX 417 962,
-    .CX 962 417,
-    .CCX 1614 962 417,
-    .CX 418 963,
-    .CX 963 418,
-    .CCX 1614 963 418,
-    .CX 1560 1614,
-    .CX 1575 1614,
-    .CX 1574 1614,
-    .CX 1573 1614,
-    .CX 1572 1614,
-    .CX 1571 1614,
-    .CX 1570 1614,
-    .CX 1569 1614,
-    .CX 1568 1614,
-    .CX 1567 1614,
-    .CX 1566 1614,
-    .CX 1565 1614,
-    .CX 1564 1614,
-    .CX 1563 1614,
-    .CX 1562 1614,
-    .CX 1576 1614,
-    .CX 1597 1613,
-    .X 1613,
-    .measureX 1597 [] [.CZ 1724 1596],
-    .CX 1589 1596,
-    .CX 1590 1596,
-    .CX 1591 1596,
-    .CX 1592 1596,
-    .CX 1593 1596,
-    .CX 1594 1596,
-    .CX 1595 1596,
-    .CX 1569 1596,
-    .CX 1570 1596,
-    .CX 1571 1596,
-    .CX 1572 1596,
-    .CX 1573 1596,
-    .CX 1574 1596,
-    .CX 1575 1596,
-    .CX 1560 1596,
-    .measureX 1595 [] [.CZ 1568 255],
-    .measureX 1594 [] [.CZ 1567 1578]]
-def leave225Part23 : Program := [
-    .measureX 1593 [] [.CZ 1566 1580],
-    .measureX 1592 [] [.CZ 1565 1582],
-    .measureX 1591 [] [.CZ 1564 1584],
-    .measureX 1590 [] [.CZ 1563 1586],
-    .measureX 1589 [] [.CZ 1562 1588],
-    .measureX 1588 [] [.CZ 243 1587],
-    .measureX 1587 [] [.CZ 244 1586],
-    .measureX 1586 [] [.CZ 245 1585],
-    .measureX 1585 [] [.CZ 246 1584],
-    .measureX 1584 [] [.CZ 247 1583],
-    .measureX 1583 [] [.CZ 248 1582],
-    .measureX 1582 [] [.CZ 249 1581],
-    .measureX 1581 [] [.CZ 250 1580],
-    .measureX 1580 [] [.CZ 251 1579],
-    .measureX 1579 [] [.CZ 252 1578],
-    .measureX 1578 [] [.CZ 253 1577],
-    .measureX 1577 [] [.CZ 254 255],
-    .CX 1559 1576,
-    .CX 1561 1576,
-    .CX 1575 1560,
-    .measureX 1575 [] [.CZ 1560 1283],
-    .CX 1574 1560,
-    .measureX 1574 [] [.CZ 1560 1282],
-    .CX 1573 1560,
-    .measureX 1573 [] [.CZ 1560 1281],
-    .CX 1572 1560,
-    .measureX 1572 [] [.CZ 1560 1280],
-    .CX 1571 1560,
-    .measureX 1571 [] [.CZ 1560 1279],
-    .CX 1570 1560,
-    .measureX 1570 [] [.CZ 1560 1278],
-    .CX 1569 1560,
-    .measureX 1569 [] [.CZ 1560 1277],
-    .CX 1568 1560,
-    .measureX 1568 [] [.CZ 1560 1276],
-    .CX 1567 1560,
-    .measureX 1567 [] [.CZ 1560 1275],
-    .CX 1566 1560,
-    .measureX 1566 [] [.CZ 1560 1274],
-    .CX 1565 1560,
-    .measureX 1565 [] [.CZ 1560 1273],
-    .CX 1564 1560,
-    .measureX 1564 [] [.CZ 1560 1272],
-    .CX 1563 1560,
-    .measureX 1563 [] [.CZ 1560 1271],
-    .CX 1562 1560,
-    .measureX 1562 [] [.CZ 1560 1270],
-    .CX 1561 1560,
-    .measureX 1561 [] [.CZ 1560 1269],
-    .CX 1721 1560,
-    .CX 1559 1560,
-    .measureX 1559 [] [.CZ 1721 1722],
-    .CCX 1556 401 931,
-    .CCX 1556 402 932,
-    .CCX 1556 403 933,
-    .CCX 1556 404 934,
-    .CCX 1556 405 935,
-    .CCX 1556 406 936,
-    .CCX 1556 407 937,
-    .CCX 1556 408 938,
-    .CCX 1556 409 939,
-    .CCX 1556 410 940,
-    .X 931,
-    .X 932,
-    .X 933,
-    .X 934,
-    .X 935,
-    .X 936,
-    .X 937,
-    .X 938,
-    .X 939,
-    .X 940,
-    .CCX 931 1558 1559,
-    .CCX 932 1559 1560,
-    .CCX 933 1560 1561,
-    .CCX 934 1561 1562,
-    .CCX 935 1562 1563,
-    .CCX 936 1563 1564,
-    .CCX 937 1564 1565,
-    .CCX 938 1565 1566,
-    .CCX 939 1566 1567,
-    .CX 1567 940,
-    .measureX 1567 [] [.CZ 939 1566],
-    .CX 1566 939,
-    .measureX 1566 [] [.CZ 938 1565],
-    .CX 1565 938,
-    .measureX 1565 [] [.CZ 937 1564],
-    .CX 1564 937,
-    .measureX 1564 [] [.CZ 936 1563],
-    .CX 1563 936,
-    .measureX 1563 [] [.CZ 935 1562],
-    .CX 1562 935,
-    .measureX 1562 [] [.CZ 934 1561],
-    .CX 1561 934,
-    .measureX 1561 [] [.CZ 933 1560],
-    .CX 1560 933]
-def leave225Part24 : Program := [
-    .measureX 1560 [] [.CZ 932 1559],
-    .CX 1559 932,
-    .measureX 1559 [] [.CZ 931 1558],
-    .CX 1558 931,
-    .X 931,
-    .X 932,
-    .X 933,
-    .X 934,
-    .X 935,
-    .X 936,
-    .X 937,
-    .X 938,
-    .X 939,
-    .X 940,
-    .measureX 1558 [] [.CZ 930 1557],
-    .CX 400 1557,
-    .X 1557,
-    .CCX 408 409 1558,
-    .X 1558,
-    .X 410,
-    .X 956,
-    .X 957,
-    .X 958,
-    .X 959,
-    .X 960,
-    .X 961,
-    .X 962,
-    .X 963,
-    .X 964,
-    .X 965,
-    .X 966,
-    .X 967,
-    .X 968,
-    .X 969,
-    .X 970,
-    .X 971,
-    .X 972,
-    .X 973,
-    .X 974,
-    .X 975,
-    .X 976,
-    .X 977,
-    .X 978,
-    .X 979,
-    .X 980,
-    .X 981,
-    .X 982,
-    .X 983,
-    .X 984,
-    .X 985,
-    .X 986,
-    .X 987,
-    .X 988,
-    .X 989,
-    .X 990,
-    .X 991,
-    .X 992,
-    .X 993,
-    .X 994,
-    .X 995,
-    .X 996,
-    .X 997,
-    .X 998,
-    .X 999,
-    .X 1000,
-    .X 1001,
-    .X 1002,
-    .X 1003,
-    .X 1004,
-    .X 1005,
-    .X 1006,
-    .X 1007,
-    .X 1008,
-    .X 1009,
-    .X 1010,
-    .X 1011,
-    .X 1012,
-    .X 1013,
-    .X 1014,
-    .X 1015,
-    .X 1016,
-    .X 1017,
-    .X 1018,
-    .X 1019,
-    .X 1020,
-    .X 1021,
-    .X 1022,
-    .X 1023,
-    .X 1024,
-    .X 1025,
-    .X 1026,
-    .X 1027,
-    .X 1028,
-    .X 1029,
-    .X 1030,
-    .X 1031]
-def leave225Part25 : Program := [
-    .X 1032,
-    .X 1033,
-    .X 1034,
-    .X 1035,
-    .X 1036,
-    .X 1037,
-    .X 1038,
-    .X 1039,
-    .X 1040,
-    .X 1041,
-    .X 1042,
-    .X 1598,
-    .X 1599,
-    .X 1600,
-    .X 1601,
-    .X 1602,
-    .X 1603,
-    .X 1604,
-    .X 1605,
-    .X 1606,
-    .X 1607,
-    .X 1608,
-    .X 1609,
-    .X 1610,
-    .X 1611,
-    .X 1612,
-    .CCX 1558 410 1559,
-    .CCX 1559 956 1560,
-    .CCX 1560 957 1561,
-    .CCX 1561 958 1562,
-    .CCX 1562 959 1563,
-    .CCX 1563 960 1564,
-    .CCX 1564 961 1565,
-    .CCX 1565 962 1566,
-    .CCX 1566 963 1567,
-    .CCX 1567 964 1568,
-    .CCX 1568 965 1569,
-    .CCX 1569 966 1570,
-    .CCX 1570 967 1571,
-    .CCX 1571 968 1572,
-    .CCX 1572 969 1573,
-    .CCX 1573 970 1574,
-    .CCX 1574 971 1575,
-    .CCX 1575 972 1576,
-    .CCX 1576 973 1577,
-    .CCX 1577 974 1578,
-    .CCX 1578 975 1579,
-    .CCX 1579 976 1580,
-    .CCX 1580 977 1581,
-    .CCX 1581 978 1582,
-    .CCX 1582 979 1583,
-    .CCX 1583 980 1584,
-    .CCX 1584 981 1585,
-    .CCX 1585 982 1586,
-    .CCX 1586 983 1587,
-    .CCX 1587 984 1588,
-    .CCX 1588 985 1589,
-    .CCX 1589 986 1590,
-    .CCX 1590 987 1591,
-    .CCX 1591 988 1592,
-    .CCX 1592 989 1593,
-    .CCX 1593 990 1594,
-    .CCX 1594 991 1595,
-    .CCX 1595 992 1596,
-    .CCX 1596 993 1597,
-    .CCX 1597 994 1613,
-    .CCX 1613 995 1614,
-    .CCX 1614 996 1615,
-    .CCX 1615 997 1616,
-    .CCX 1616 998 1617,
-    .CCX 1617 999 1618,
-    .CCX 1618 1000 1619,
-    .CCX 1619 1001 1620,
-    .CCX 1620 1002 1621,
-    .CCX 1621 1003 1622,
-    .CCX 1622 1004 1623,
-    .CCX 1623 1005 1624,
-    .CCX 1624 1006 1625,
-    .CCX 1625 1007 1626,
-    .CCX 1626 1008 1627,
-    .CCX 1627 1009 1628,
-    .CCX 1628 1010 1629,
-    .CCX 1629 1011 1630,
-    .CCX 1630 1012 1631,
-    .CCX 1631 1013 1632,
-    .CCX 1632 1014 1633,
-    .CCX 1633 1015 1634,
-    .CCX 1634 1016 1635,
-    .CCX 1635 1017 1636,
-    .CCX 1636 1018 1637,
-    .CCX 1637 1019 1638,
-    .CCX 1638 1020 1639,
-    .CCX 1639 1021 1640,
-    .CCX 1640 1022 1641,
-    .CCX 1641 1023 1642,
-    .CCX 1642 1024 1643]
-def leave225Part26 : Program := [
-    .CCX 1643 1025 1644,
-    .CCX 1644 1026 1645,
-    .CCX 1645 1027 1646,
-    .CCX 1646 1028 1647,
-    .CCX 1647 1029 1648,
-    .CCX 1648 1030 1649,
-    .CCX 1649 1031 1650,
-    .CCX 1650 1032 1651,
-    .CCX 1651 1033 1652,
-    .CCX 1652 1034 1653,
-    .CCX 1653 1035 1654,
-    .CCX 1654 1036 1655,
-    .CCX 1655 1037 1656,
-    .CCX 1656 1038 1657,
-    .CCX 1657 1039 1658,
-    .CCX 1658 1040 1659,
-    .CCX 1659 1041 1660,
-    .CCX 1660 1042 1661,
-    .CCX 1661 1598 1662,
-    .CCX 1662 1599 1663,
-    .CCX 1663 1600 1664,
-    .CCX 1664 1601 1665,
-    .CCX 1665 1602 1666,
-    .CCX 1666 1603 1667,
-    .CCX 1667 1604 1668,
-    .CCX 1668 1605 1669,
-    .CCX 1669 1606 1670,
-    .CCX 1670 1607 1671,
-    .CCX 1671 1608 1672,
-    .CCX 1672 1609 1673,
-    .CCX 1673 1610 1674,
-    .CCX 1674 1611 1675,
-    .CCX 1675 1612 1676,
-    .CX 1676 1557,
-    .X 1557,
-    .measureX 1676 [] [.CZ 1675 1612],
-    .measureX 1675 [] [.CZ 1674 1611],
-    .measureX 1674 [] [.CZ 1673 1610],
-    .measureX 1673 [] [.CZ 1672 1609],
-    .measureX 1672 [] [.CZ 1671 1608],
-    .measureX 1671 [] [.CZ 1670 1607],
-    .measureX 1670 [] [.CZ 1669 1606],
-    .measureX 1669 [] [.CZ 1668 1605],
-    .measureX 1668 [] [.CZ 1667 1604],
-    .measureX 1667 [] [.CZ 1666 1603],
-    .measureX 1666 [] [.CZ 1665 1602],
-    .measureX 1665 [] [.CZ 1664 1601],
-    .measureX 1664 [] [.CZ 1663 1600],
-    .measureX 1663 [] [.CZ 1662 1599],
-    .measureX 1662 [] [.CZ 1661 1598],
-    .measureX 1661 [] [.CZ 1660 1042],
-    .measureX 1660 [] [.CZ 1659 1041],
-    .measureX 1659 [] [.CZ 1658 1040],
-    .measureX 1658 [] [.CZ 1657 1039],
-    .measureX 1657 [] [.CZ 1656 1038],
-    .measureX 1656 [] [.CZ 1655 1037],
-    .measureX 1655 [] [.CZ 1654 1036],
-    .measureX 1654 [] [.CZ 1653 1035],
-    .measureX 1653 [] [.CZ 1652 1034],
-    .measureX 1652 [] [.CZ 1651 1033],
-    .measureX 1651 [] [.CZ 1650 1032],
-    .measureX 1650 [] [.CZ 1649 1031],
-    .measureX 1649 [] [.CZ 1648 1030],
-    .measureX 1648 [] [.CZ 1647 1029],
-    .measureX 1647 [] [.CZ 1646 1028],
-    .measureX 1646 [] [.CZ 1645 1027],
-    .measureX 1645 [] [.CZ 1644 1026],
-    .measureX 1644 [] [.CZ 1643 1025],
-    .measureX 1643 [] [.CZ 1642 1024],
-    .measureX 1642 [] [.CZ 1641 1023],
-    .measureX 1641 [] [.CZ 1640 1022],
-    .measureX 1640 [] [.CZ 1639 1021],
-    .measureX 1639 [] [.CZ 1638 1020],
-    .measureX 1638 [] [.CZ 1637 1019],
-    .measureX 1637 [] [.CZ 1636 1018],
-    .measureX 1636 [] [.CZ 1635 1017],
-    .measureX 1635 [] [.CZ 1634 1016],
-    .measureX 1634 [] [.CZ 1633 1015],
-    .measureX 1633 [] [.CZ 1632 1014],
-    .measureX 1632 [] [.CZ 1631 1013],
-    .measureX 1631 [] [.CZ 1630 1012],
-    .measureX 1630 [] [.CZ 1629 1011],
-    .measureX 1629 [] [.CZ 1628 1010],
-    .measureX 1628 [] [.CZ 1627 1009],
-    .measureX 1627 [] [.CZ 1626 1008],
-    .measureX 1626 [] [.CZ 1625 1007],
-    .measureX 1625 [] [.CZ 1624 1006],
-    .measureX 1624 [] [.CZ 1623 1005],
-    .measureX 1623 [] [.CZ 1622 1004],
-    .measureX 1622 [] [.CZ 1621 1003],
-    .measureX 1621 [] [.CZ 1620 1002],
-    .measureX 1620 [] [.CZ 1619 1001],
-    .measureX 1619 [] [.CZ 1618 1000],
-    .measureX 1618 [] [.CZ 1617 999],
-    .measureX 1617 [] [.CZ 1616 998],
-    .measureX 1616 [] [.CZ 1615 997]]
-def leave225Part27 : Program := [
-    .measureX 1615 [] [.CZ 1614 996],
-    .measureX 1614 [] [.CZ 1613 995],
-    .measureX 1613 [] [.CZ 1597 994],
-    .measureX 1597 [] [.CZ 1596 993],
-    .measureX 1596 [] [.CZ 1595 992],
-    .measureX 1595 [] [.CZ 1594 991],
-    .measureX 1594 [] [.CZ 1593 990],
-    .measureX 1593 [] [.CZ 1592 989],
-    .measureX 1592 [] [.CZ 1591 988],
-    .measureX 1591 [] [.CZ 1590 987],
-    .measureX 1590 [] [.CZ 1589 986],
-    .measureX 1589 [] [.CZ 1588 985],
-    .measureX 1588 [] [.CZ 1587 984],
-    .measureX 1587 [] [.CZ 1586 983],
-    .measureX 1586 [] [.CZ 1585 982],
-    .measureX 1585 [] [.CZ 1584 981],
-    .measureX 1584 [] [.CZ 1583 980],
-    .measureX 1583 [] [.CZ 1582 979],
-    .measureX 1582 [] [.CZ 1581 978],
-    .measureX 1581 [] [.CZ 1580 977],
-    .measureX 1580 [] [.CZ 1579 976],
-    .measureX 1579 [] [.CZ 1578 975],
-    .measureX 1578 [] [.CZ 1577 974],
-    .measureX 1577 [] [.CZ 1576 973],
-    .measureX 1576 [] [.CZ 1575 972],
-    .measureX 1575 [] [.CZ 1574 971],
-    .measureX 1574 [] [.CZ 1573 970],
-    .measureX 1573 [] [.CZ 1572 969],
-    .measureX 1572 [] [.CZ 1571 968],
-    .measureX 1571 [] [.CZ 1570 967],
-    .measureX 1570 [] [.CZ 1569 966],
-    .measureX 1569 [] [.CZ 1568 965],
-    .measureX 1568 [] [.CZ 1567 964],
-    .measureX 1567 [] [.CZ 1566 963],
-    .measureX 1566 [] [.CZ 1565 962],
-    .measureX 1565 [] [.CZ 1564 961],
-    .measureX 1564 [] [.CZ 1563 960],
-    .measureX 1563 [] [.CZ 1562 959],
-    .measureX 1562 [] [.CZ 1561 958],
-    .measureX 1561 [] [.CZ 1560 957],
-    .measureX 1560 [] [.CZ 1559 956],
-    .measureX 1559 [] [.CZ 1558 410],
-    .X 1612,
-    .X 1611,
-    .X 1610,
-    .X 1609,
-    .X 1608,
-    .X 1607,
-    .X 1606,
-    .X 1605,
-    .X 1604,
-    .X 1603,
-    .X 1602,
-    .X 1601,
-    .X 1600,
-    .X 1599,
-    .X 1598,
-    .X 1042,
-    .X 1041,
-    .X 1040,
-    .X 1039,
-    .X 1038,
-    .X 1037,
-    .X 1036,
-    .X 1035,
-    .X 1034,
-    .X 1033,
-    .X 1032,
-    .X 1031,
-    .X 1030,
-    .X 1029,
-    .X 1028,
-    .X 1027,
-    .X 1026,
-    .X 1025,
-    .X 1024,
-    .X 1023,
-    .X 1022,
-    .X 1021,
-    .X 1020,
-    .X 1019,
-    .X 1018,
-    .X 1017,
-    .X 1016,
-    .X 1015,
-    .X 1014,
-    .X 1013,
-    .X 1012,
-    .X 1011,
-    .X 1010,
-    .X 1009,
-    .X 1008,
-    .X 1007,
-    .X 1006,
-    .X 1005,
-    .X 1004]
-def leave225Part28 : Program := [
-    .X 1003,
-    .X 1002,
-    .X 1001,
-    .X 1000,
-    .X 999,
-    .X 998,
-    .X 997,
-    .X 996,
-    .X 995,
-    .X 994,
-    .X 993,
-    .X 992,
-    .X 991,
-    .X 990,
-    .X 989,
-    .X 988,
-    .X 987,
-    .X 986,
-    .X 985,
-    .X 984,
-    .X 983,
-    .X 982,
-    .X 981,
-    .X 980,
-    .X 979,
-    .X 978,
-    .X 977,
-    .X 976,
-    .X 975,
-    .X 974,
-    .X 973,
-    .X 972,
-    .X 971,
-    .X 970,
-    .X 969,
-    .X 968,
-    .X 967,
-    .X 966,
-    .X 965,
-    .X 964,
-    .X 963,
-    .X 962,
-    .X 961,
-    .X 960,
-    .X 959,
-    .X 958,
-    .X 957,
-    .X 956,
-    .X 410,
-    .X 1558,
-    .measureX 1558 [] [.CZ 408 409],
-    .CCX 1556 1557 1558,
-    .X 1558,
-    .X 930,
-    .X 931,
-    .X 932,
-    .X 933,
-    .X 934,
-    .X 935,
-    .X 936,
-    .X 937,
-    .X 938,
-    .X 939,
-    .X 940,
-    .CCX 1558 930 1559,
-    .CCX 1559 931 1560,
-    .CCX 1560 932 1561,
-    .CCX 1561 933 1562,
-    .CCX 1562 934 1563,
-    .CCX 1563 935 1564,
-    .CCX 1564 936 1565,
-    .CCX 1565 937 1566,
-    .CCX 1566 938 1567,
-    .CCX 1567 939 1568,
-    .CCX 1568 940 1569,
-    .CX 1569 1556,
-    .X 1556,
-    .measureX 1569 [] [.CZ 1568 940],
-    .measureX 1568 [] [.CZ 1567 939],
-    .measureX 1567 [] [.CZ 1566 938],
-    .measureX 1566 [] [.CZ 1565 937],
-    .measureX 1565 [] [.CZ 1564 936],
-    .measureX 1564 [] [.CZ 1563 935],
-    .measureX 1563 [] [.CZ 1562 934],
-    .measureX 1562 [] [.CZ 1561 933],
-    .measureX 1561 [] [.CZ 1560 932],
-    .measureX 1560 [] [.CZ 1559 931],
-    .measureX 1559 [] [.CZ 1558 930],
-    .X 940,
-    .X 939,
-    .X 938,
-    .X 937,
-    .X 936,
-    .X 935,
-    .X 934,
-    .X 933]
-def leave225Part29 : Program := [
-    .X 932,
-    .X 931,
-    .X 930,
-    .X 1558,
-    .X 241,
-    .X 242,
-    .X 243,
-    .X 244,
-    .X 245,
-    .X 246,
-    .X 247,
-    .X 248,
-    .X 249,
-    .X 250,
-    .X 251,
-    .X 252,
-    .X 253,
-    .X 254,
-    .X 255,
-    .CX 1723 930,
-    .CX 1723 931,
-    .CX 1723 932,
-    .CX 1723 933,
-    .CX 1723 934,
-    .CX 1723 935,
-    .CX 1723 936,
-    .CX 1723 937,
-    .CX 1723 938,
-    .CX 1723 939,
-    .CX 1723 940,
-    .CX 400 930,
-    .CCX 255 930 400,
-    .CX 400 930,
-    .CX 401 931,
-    .CCX 255 931 401,
-    .CX 401 931,
-    .CX 402 932,
-    .CCX 255 932 402,
-    .CX 402 932,
-    .CX 403 933,
-    .CCX 255 933 403,
-    .CX 403 933,
-    .CX 404 934,
-    .CCX 255 934 404,
-    .CX 404 934,
-    .CX 405 935,
-    .CCX 255 935 405,
-    .CX 405 935,
-    .CX 406 936,
-    .CCX 255 936 406,
-    .CX 406 936,
-    .CX 407 937,
-    .CCX 255 937 407,
-    .CX 407 937,
-    .CX 408 938,
-    .CCX 255 938 408,
-    .CX 408 938,
-    .CX 409 939,
-    .CCX 255 939 409,
-    .CX 409 939,
-    .CX 410 940,
-    .CCX 255 940 410,
-    .CX 410 940,
-    .X 1269,
-    .CCX 1725 1269 1556,
-    .X 1270,
-    .CCX 1556 1270 1559,
-    .X 1271,
-    .CCX 1559 1271 1560,
-    .X 1272,
-    .CCX 1560 1272 1561,
-    .X 1273,
-    .CCX 1561 1273 1562,
-    .CX 1562 1722,
-    .measureX 1562 [] [.CZ 1561 1273],
-    .X 1273,
-    .measureX 1561 [] [.CZ 1560 1272],
-    .X 1272,
-    .measureX 1560 [] [.CZ 1559 1271],
-    .X 1271,
-    .measureX 1559 [] [.CZ 1556 1270],
-    .X 1270,
-    .measureX 1556 [] [.CZ 1725 1269],
-    .X 1269,
-    .CX 956 941,
-    .CX 941 956,
-    .CX 956 941,
-    .CX 957 942,
-    .CX 942 957,
-    .CX 957 942,
-    .CX 958 943,
-    .CX 943 958,
-    .CX 958 943,
-    .CX 959 944,
-    .CX 944 959,
-    .CX 959 944]
-def leave225Part30 : Program := [
-    .CX 960 945,
-    .CX 945 960,
-    .CX 960 945,
-    .CX 961 946,
-    .CX 946 961,
-    .CX 961 946,
-    .CX 962 947,
-    .CX 947 962,
-    .CX 962 947,
-    .CX 963 948,
-    .CX 948 963,
-    .CX 963 948,
-    .CX 964 949,
-    .CX 949 964,
-    .CX 964 949,
-    .CX 965 950,
-    .CX 950 965,
-    .CX 965 950,
-    .CX 966 951,
-    .CX 951 966,
-    .CX 966 951,
-    .CX 967 952,
-    .CX 952 967,
-    .CX 967 952,
-    .CX 968 953,
-    .CX 953 968,
-    .CX 968 953,
-    .CX 969 954,
-    .CX 954 969,
-    .CX 969 954,
-    .CX 970 955,
-    .CX 955 970,
-    .CX 970 955,
-    .CX 971 956,
-    .CX 956 971,
-    .CX 971 956,
-    .CX 972 957,
-    .CX 957 972,
-    .CX 972 957,
-    .CX 973 958,
-    .CX 958 973,
-    .CX 973 958,
-    .CX 974 959,
-    .CX 959 974,
-    .CX 974 959,
-    .CX 975 960,
-    .CX 960 975,
-    .CX 975 960,
-    .CX 976 961,
-    .CX 961 976,
-    .CX 976 961,
-    .CX 977 962,
-    .CX 962 977,
-    .CX 977 962,
-    .CX 978 963,
-    .CX 963 978,
-    .CX 978 963,
-    .CX 979 964,
-    .CX 964 979,
-    .CX 979 964,
-    .CX 980 965,
-    .CX 965 980,
-    .CX 980 965,
-    .CX 981 966,
-    .CX 966 981,
-    .CX 981 966,
-    .CX 982 967,
-    .CX 967 982,
-    .CX 982 967,
-    .CX 983 968,
-    .CX 968 983,
-    .CX 983 968,
-    .CX 984 969,
-    .CX 969 984,
-    .CX 984 969,
-    .CX 985 970,
-    .CX 970 985,
-    .CX 985 970,
-    .CX 986 971,
-    .CX 971 986,
-    .CX 986 971,
-    .CX 987 972,
-    .CX 972 987,
-    .CX 987 972,
-    .CX 988 973,
-    .CX 973 988,
-    .CX 988 973,
-    .CX 989 974,
-    .CX 974 989,
-    .CX 989 974,
-    .CX 990 975,
-    .CX 975 990,
-    .CX 990 975,
-    .CX 991 976,
-    .CX 976 991,
-    .CX 991 976]
-def leave225Part31 : Program := [
-    .CX 992 977,
-    .CX 977 992,
-    .CX 992 977,
-    .CX 993 978,
-    .CX 978 993,
-    .CX 993 978,
-    .CX 994 979,
-    .CX 979 994,
-    .CX 994 979,
-    .CX 995 980,
-    .CX 980 995,
-    .CX 995 980,
-    .CX 996 981,
-    .CX 981 996,
-    .CX 996 981,
-    .CX 997 982,
-    .CX 982 997,
-    .CX 997 982,
-    .CX 998 983,
-    .CX 983 998,
-    .CX 998 983,
-    .CX 999 984,
-    .CX 984 999,
-    .CX 999 984,
-    .CX 1000 985,
-    .CX 985 1000,
-    .CX 1000 985,
-    .CX 1001 986,
-    .CX 986 1001,
-    .CX 1001 986,
-    .CX 1002 987,
-    .CX 987 1002,
-    .CX 1002 987,
-    .CX 1003 988,
-    .CX 988 1003,
-    .CX 1003 988,
-    .CX 1004 989,
-    .CX 989 1004,
-    .CX 1004 989,
-    .CX 1005 990,
-    .CX 990 1005,
-    .CX 1005 990,
-    .CX 1006 991,
-    .CX 991 1006,
-    .CX 1006 991,
-    .CX 1007 992,
-    .CX 992 1007,
-    .CX 1007 992,
-    .CX 1008 993,
-    .CX 993 1008,
-    .CX 1008 993,
-    .CX 1009 994,
-    .CX 994 1009,
-    .CX 1009 994,
-    .CX 1010 995,
-    .CX 995 1010,
-    .CX 1010 995,
-    .CX 1011 996,
-    .CX 996 1011,
-    .CX 1011 996,
-    .CX 1012 997,
-    .CX 997 1012,
-    .CX 1012 997,
-    .CX 1013 998,
-    .CX 998 1013,
-    .CX 1013 998,
-    .CX 1014 999,
-    .CX 999 1014,
-    .CX 1014 999,
-    .CX 1015 1000,
-    .CX 1000 1015,
-    .CX 1015 1000,
-    .CX 1016 1001,
-    .CX 1001 1016,
-    .CX 1016 1001,
-    .CX 1017 1002,
-    .CX 1002 1017,
-    .CX 1017 1002,
-    .CX 1018 1003,
-    .CX 1003 1018,
-    .CX 1018 1003,
-    .CX 1019 1004,
-    .CX 1004 1019,
-    .CX 1019 1004,
-    .CX 1020 1005,
-    .CX 1005 1020,
-    .CX 1020 1005,
-    .CX 1021 1006,
-    .CX 1006 1021,
-    .CX 1021 1006,
-    .CX 1022 1007,
-    .CX 1007 1022,
-    .CX 1022 1007,
-    .CX 1023 1008,
-    .CX 1008 1023,
-    .CX 1023 1008]
-def leave225Part32 : Program := [
-    .CX 1024 1009,
-    .CX 1009 1024,
-    .CX 1024 1009,
-    .CX 1025 1010,
-    .CX 1010 1025,
-    .CX 1025 1010,
-    .CX 1026 1011,
-    .CX 1011 1026,
-    .CX 1026 1011,
-    .CX 1027 1012,
-    .CX 1012 1027,
-    .CX 1027 1012,
-    .CX 1028 1013,
-    .CX 1013 1028,
-    .CX 1028 1013,
-    .CX 1029 1014,
-    .CX 1014 1029,
-    .CX 1029 1014,
-    .CX 1030 1015,
-    .CX 1015 1030,
-    .CX 1030 1015,
-    .CX 1031 1016,
-    .CX 1016 1031,
-    .CX 1031 1016,
-    .CX 1032 1017,
-    .CX 1017 1032,
-    .CX 1032 1017,
-    .CX 1033 1018,
-    .CX 1018 1033,
-    .CX 1033 1018,
-    .CX 1034 1019,
-    .CX 1019 1034,
-    .CX 1034 1019,
-    .CX 1035 1020,
-    .CX 1020 1035,
-    .CX 1035 1020,
-    .CX 1036 1021,
-    .CX 1021 1036,
-    .CX 1036 1021,
-    .CX 1037 1022,
-    .CX 1022 1037,
-    .CX 1037 1022,
-    .CX 1038 1023,
-    .CX 1023 1038,
-    .CX 1038 1023,
-    .CX 1039 1024,
-    .CX 1024 1039,
-    .CX 1039 1024,
-    .CX 1040 1025,
-    .CX 1025 1040,
-    .CX 1040 1025,
-    .CX 1041 1026,
-    .CX 1026 1041,
-    .CX 1041 1026,
-    .CX 1042 1027,
-    .CX 1027 1042,
-    .CX 1042 1027,
-    .CX 1598 1028,
-    .CX 1028 1598,
-    .CX 1598 1028,
-    .CX 1599 1029,
-    .CX 1029 1599,
-    .CX 1599 1029,
-    .CX 1600 1030,
-    .CX 1030 1600,
-    .CX 1600 1030,
-    .CX 1601 1031,
-    .CX 1031 1601,
-    .CX 1601 1031,
-    .CX 1602 1032,
-    .CX 1032 1602,
-    .CX 1602 1032,
-    .CX 1603 1033,
-    .CX 1033 1603,
-    .CX 1603 1033,
-    .CX 1604 1034,
-    .CX 1034 1604,
-    .CX 1604 1034,
-    .CX 1605 1035,
-    .CX 1035 1605,
-    .CX 1605 1035,
-    .CX 1606 1036,
-    .CX 1036 1606,
-    .CX 1606 1036,
-    .CX 1607 1037,
-    .CX 1037 1607,
-    .CX 1607 1037,
-    .CX 1608 1038,
-    .CX 1038 1608,
-    .CX 1608 1038,
-    .CX 1609 1039,
-    .CX 1039 1609,
-    .CX 1609 1039,
-    .CX 1610 1040,
-    .CX 1040 1610,
-    .CX 1610 1040]
-def leave225Part33 : Program := [
-    .CX 1611 1041,
-    .CX 1041 1611,
-    .CX 1611 1041,
-    .CX 1612 1042,
-    .CX 1042 1612,
-    .CX 1612 1042,
-    .CX 1557 1713,
-    .CX 1713 1557,
-    .CX 1557 1713,
-    .CX 1558 1714,
-    .CX 1714 1558,
-    .CX 1558 1714,
-    .CX 1723 1715,
-    .CX 1715 1723,
-    .CX 1723 1715,
-    .CX 1721 1716,
-    .CX 1716 1721,
-    .CX 1721 1716,
-    .CX 1725 1717,
-    .CX 1717 1725,
-    .CX 1725 1717,
-    .CX 1724 1718,
-    .CX 1718 1724,
-    .CX 1724 1718]
-def leave225 : Program := leave225Part0 ++ (leave225Part1 ++ (leave225Part2 ++ (leave225Part3 ++ (leave225Part4 ++ (leave225Part5 ++ (leave225Part6 ++ (leave225Part7 ++ (leave225Part8 ++ (leave225Part9 ++ (leave225Part10 ++ (leave225Part11 ++ (leave225Part12 ++ (leave225Part13 ++ (leave225Part14 ++ (leave225Part15 ++ (leave225Part16 ++ (leave225Part17 ++ (leave225Part18 ++ (leave225Part19 ++ (leave225Part20 ++ (leave225Part21 ++ (leave225Part22 ++ (leave225Part23 ++ (leave225Part24 ++ (leave225Part25 ++ (leave225Part26 ++ (leave225Part27 ++ (leave225Part28 ++ (leave225Part29 ++ (leave225Part30 ++ (leave225Part31 ++ (leave225Part32 ++ (leave225Part33)))))))))))))))))))))))))))))))))
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Partial.leave225InvPart0
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Partial.leave225InvPart1
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Partial.leave225InvPart2
@@ -6299,3433 +2792,6 @@ section
 
 namespace ECDSAAdd.Entrant.StairPacket.Partial
 set_option maxRecDepth 20000
-def leave240Part0 : Program := [
-    .CX 425 1715,
-    .CX 940 1715,
-    .CX 407 922,
-    .CCX 270 922 407,
-    .CX 407 922,
-    .CX 408 923,
-    .CCX 270 923 408,
-    .CX 408 923,
-    .CX 409 924,
-    .CCX 270 924 409,
-    .CX 409 924,
-    .CX 410 925,
-    .CCX 270 925 410,
-    .CX 410 925,
-    .CX 411 926,
-    .CCX 270 926 411,
-    .CX 411 926,
-    .CX 412 927,
-    .CCX 270 927 412,
-    .CX 412 927,
-    .CX 413 928,
-    .CCX 270 928 413,
-    .CX 413 928,
-    .CX 414 929,
-    .CCX 270 929 414,
-    .CX 414 929,
-    .CX 415 930,
-    .CCX 270 930 415,
-    .CX 415 930,
-    .CX 416 931,
-    .CCX 270 931 416,
-    .CX 416 931,
-    .CX 417 932,
-    .CCX 270 932 417,
-    .CX 417 932,
-    .CX 418 933,
-    .CCX 270 933 418,
-    .CX 418 933,
-    .CX 419 934,
-    .CCX 270 934 419,
-    .CX 419 934,
-    .CX 420 935,
-    .CCX 270 935 420,
-    .CX 420 935,
-    .CX 421 936,
-    .CCX 270 936 421,
-    .CX 421 936,
-    .CX 422 937,
-    .CCX 270 937 422,
-    .CX 422 937,
-    .CX 423 938,
-    .CCX 270 938 423,
-    .CX 423 938,
-    .CX 424 939,
-    .CCX 270 939 424,
-    .CX 424 939,
-    .CX 425 940,
-    .CCX 270 940 425,
-    .CX 425 940,
-    .CX 1715 922,
-    .CX 1715 923,
-    .CX 1715 924,
-    .CX 1715 925,
-    .CX 1715 926,
-    .CX 1715 927,
-    .CX 1715 928,
-    .CX 1715 929,
-    .CX 1715 930,
-    .CX 1715 931,
-    .CX 1715 932,
-    .CX 1715 933,
-    .CX 1715 934,
-    .CX 1715 935,
-    .CX 1715 936,
-    .CX 1715 937,
-    .CX 1715 938,
-    .CX 1715 939,
-    .CX 1715 940,
-    .X 256,
-    .X 257,
-    .X 258,
-    .X 259,
-    .X 260,
-    .X 261,
-    .X 262,
-    .X 263,
-    .X 264,
-    .X 265,
-    .X 266,
-    .X 267,
-    .X 268,
-    .X 269,
-    .X 270,
-    .X 922,
-    .X 923,
-    .X 924]
-def leave240Part1 : Program := [
-    .X 925,
-    .X 926,
-    .X 927,
-    .X 928,
-    .X 929,
-    .X 930,
-    .X 931,
-    .X 932,
-    .X 933,
-    .X 934,
-    .X 935,
-    .X 936,
-    .X 937,
-    .X 938,
-    .X 939,
-    .X 940,
-    .CCX 922 923 1557,
-    .CCX 1557 924 1558,
-    .CCX 1558 925 1559,
-    .CCX 1559 926 1560,
-    .CCX 1560 927 1561,
-    .CCX 1561 928 1562,
-    .CCX 1562 929 1563,
-    .CCX 1563 930 1564,
-    .CCX 1564 931 1565,
-    .CCX 1565 932 1566,
-    .CCX 1566 933 1567,
-    .CCX 1567 934 1568,
-    .CCX 1568 935 1569,
-    .CCX 1569 936 1570,
-    .CCX 1570 937 1571,
-    .CCX 1571 938 1572,
-    .CCX 1572 939 1573,
-    .CCX 1573 940 1574,
-    .CX 1574 1556,
-    .X 1556,
-    .measureX 1574 [] [.CZ 1573 940],
-    .measureX 1573 [] [.CZ 1572 939],
-    .measureX 1572 [] [.CZ 1571 938],
-    .measureX 1571 [] [.CZ 1570 937],
-    .measureX 1570 [] [.CZ 1569 936],
-    .measureX 1569 [] [.CZ 1568 935],
-    .measureX 1568 [] [.CZ 1567 934],
-    .measureX 1567 [] [.CZ 1566 933],
-    .measureX 1566 [] [.CZ 1565 932],
-    .measureX 1565 [] [.CZ 1564 931],
-    .measureX 1564 [] [.CZ 1563 930],
-    .measureX 1563 [] [.CZ 1562 929],
-    .measureX 1562 [] [.CZ 1561 928],
-    .measureX 1561 [] [.CZ 1560 927],
-    .measureX 1560 [] [.CZ 1559 926],
-    .measureX 1559 [] [.CZ 1558 925],
-    .measureX 1558 [] [.CZ 1557 924],
-    .measureX 1557 [] [.CZ 922 923],
-    .X 940,
-    .X 939,
-    .X 938,
-    .X 937,
-    .X 936,
-    .X 935,
-    .X 934,
-    .X 933,
-    .X 932,
-    .X 931,
-    .X 930,
-    .X 929,
-    .X 928,
-    .X 927,
-    .X 926,
-    .X 925,
-    .X 924,
-    .X 923,
-    .X 922,
-    .X 1557,
-    .CX 407 1557,
-    .CCX 922 1557 1558,
-    .CCX 923 1558 1559,
-    .CCX 924 1559 1560,
-    .CCX 925 1560 1561,
-    .CCX 926 1561 1562,
-    .CCX 927 1562 1563,
-    .CCX 928 1563 1564,
-    .CCX 929 1564 1565,
-    .CCX 930 1565 1566,
-    .CCX 931 1566 1567,
-    .CCX 932 1567 1568,
-    .CCX 933 1568 1569,
-    .CCX 934 1569 1570,
-    .CCX 935 1570 1571,
-    .CCX 936 1571 1572,
-    .CCX 937 1572 1573,
-    .CCX 938 1573 1574,
-    .CCX 939 1574 1575,
-    .CX 1575 940,
-    .measureX 1575 [] [.CZ 939 1574],
-    .CX 1574 939]
-def leave240Part2 : Program := [
-    .measureX 1574 [] [.CZ 938 1573],
-    .CX 1573 938,
-    .measureX 1573 [] [.CZ 937 1572],
-    .CX 1572 937,
-    .measureX 1572 [] [.CZ 936 1571],
-    .CX 1571 936,
-    .measureX 1571 [] [.CZ 935 1570],
-    .CX 1570 935,
-    .measureX 1570 [] [.CZ 934 1569],
-    .CX 1569 934,
-    .measureX 1569 [] [.CZ 933 1568],
-    .CX 1568 933,
-    .measureX 1568 [] [.CZ 932 1567],
-    .CX 1567 932,
-    .measureX 1567 [] [.CZ 931 1566],
-    .CX 1566 931,
-    .measureX 1566 [] [.CZ 930 1565],
-    .CX 1565 930,
-    .measureX 1565 [] [.CZ 929 1564],
-    .CX 1564 929,
-    .measureX 1564 [] [.CZ 928 1563],
-    .CX 1563 928,
-    .measureX 1563 [] [.CZ 927 1562],
-    .CX 1562 927,
-    .measureX 1562 [] [.CZ 926 1561],
-    .CX 1561 926,
-    .measureX 1561 [] [.CZ 925 1560],
-    .CX 1560 925,
-    .measureX 1560 [] [.CZ 924 1559],
-    .CX 1559 924,
-    .measureX 1559 [] [.CZ 923 1558],
-    .CX 1558 923,
-    .CCX 1556 408 923,
-    .CCX 1556 409 924,
-    .CCX 1556 410 925,
-    .CCX 1556 411 926,
-    .CCX 1556 412 927,
-    .CCX 1556 413 928,
-    .CCX 1556 414 929,
-    .CCX 1556 415 930,
-    .CCX 1556 416 931,
-    .CCX 1556 417 932,
-    .CCX 1556 418 933,
-    .CCX 1556 419 934,
-    .CCX 1556 420 935,
-    .CCX 1556 421 936,
-    .CCX 1556 422 937,
-    .CCX 1556 423 938,
-    .CCX 1556 424 939,
-    .CCX 1556 425 940,
-    .CCX 1713 1714 1559,
-    .CX 1713 1560,
-    .CX 1559 1560,
-    .CCX 1560 1284 1561,
-    .CX 1561 1560,
-    .CCX 1560 1285 1562,
-    .CX 1562 1560,
-    .CCX 1560 1286 1563,
-    .CX 1563 1560,
-    .CCX 1560 1287 1564,
-    .CX 1564 1560,
-    .CCX 1560 1288 1565,
-    .CX 1565 1560,
-    .CCX 1560 1289 1566,
-    .CX 1566 1560,
-    .CCX 1560 1290 1567,
-    .CX 1567 1560,
-    .CCX 1560 1291 1568,
-    .CX 1568 1560,
-    .CCX 1560 1292 1569,
-    .CX 1569 1560,
-    .CCX 1560 1293 1570,
-    .CX 1570 1560,
-    .CCX 1560 1294 1571,
-    .CX 1571 1560,
-    .CCX 1560 1295 1572,
-    .CX 1572 1560,
-    .CCX 1560 1296 1573,
-    .CX 1573 1560,
-    .CCX 1560 1297 1574,
-    .CX 1574 1560,
-    .CCX 1560 1298 1575,
-    .CX 1575 1560,
-    .CX 1559 1717,
-    .CX 1561 1717,
-    .CX 1562 1717,
-    .CX 1563 1717,
-    .CX 1564 1717,
-    .CX 1565 1717,
-    .CX 1559 1576,
-    .CX 1561 1576,
-    .CCX 269 270 1577,
-    .CCX 268 1577 1578,
-    .CCX 267 1578 1579,
-    .CCX 266 1579 1580,
-    .CCX 265 1580 1581]
-def leave240Part3 : Program := [
-    .CCX 264 1581 1582,
-    .CCX 263 1582 1583,
-    .CCX 262 1583 1584,
-    .CCX 261 1584 1585,
-    .CCX 260 1585 1586,
-    .CCX 259 1586 1587,
-    .CCX 258 1587 1588,
-    .CCX 1562 1588 1589,
-    .CCX 1563 1586 1590,
-    .CCX 1564 1584 1591,
-    .CCX 1565 1582 1592,
-    .CCX 1566 1580 1593,
-    .CCX 1567 1578 1594,
-    .CCX 1568 270 1595,
-    .CCX 1576 408 1716,
-    .CCX 1562 409 1716,
-    .CCX 1563 410 1716,
-    .CCX 1564 411 1716,
-    .CCX 1565 412 1716,
-    .CCX 1566 413 1716,
-    .CCX 1567 414 1716,
-    .CCX 1568 415 1716,
-    .CCX 1569 416 1716,
-    .CCX 1570 417 1716,
-    .CCX 1571 418 1716,
-    .CCX 1572 419 1716,
-    .CCX 1573 420 1716,
-    .CCX 1574 421 1716,
-    .CCX 1575 422 1716,
-    .CCX 1560 423 1716,
-    .CX 1589 1596,
-    .CX 1590 1596,
-    .CX 1591 1596,
-    .CX 1592 1596,
-    .CX 1593 1596,
-    .CX 1594 1596,
-    .CX 1595 1596,
-    .CX 1569 1596,
-    .CX 1570 1596,
-    .CX 1571 1596,
-    .CX 1572 1596,
-    .CX 1573 1596,
-    .CX 1574 1596,
-    .CX 1575 1596,
-    .CX 1560 1596,
-    .CCX 1716 1596 1597,
-    .CX 1597 1710,
-    .CX 1597 1711,
-    .CX 1597 1712,
-    .CX 1597 941,
-    .CX 1597 942,
-    .CX 1597 943,
-    .CX 1597 944,
-    .CX 1597 945,
-    .CX 1597 946,
-    .CX 1597 947,
-    .CX 1597 948,
-    .CX 1597 949,
-    .CX 1597 950,
-    .CX 1597 951,
-    .CX 1597 952,
-    .CX 1597 953,
-    .CX 1597 954,
-    .CX 1597 955,
-    .CX 1597 956,
-    .CX 1597 957,
-    .CX 1597 958,
-    .CX 1597 959,
-    .CX 1597 960,
-    .CX 1597 961,
-    .CX 1597 962,
-    .CX 1597 963,
-    .CX 1597 964,
-    .CX 1597 965,
-    .CX 1597 966,
-    .CX 1597 967,
-    .CX 1597 968,
-    .CX 1597 969,
-    .CX 1597 970,
-    .CX 1597 971,
-    .CX 1597 972,
-    .CX 1597 973,
-    .CX 1597 974,
-    .CX 1597 975,
-    .CX 1597 976,
-    .CX 1597 977,
-    .CX 1597 978,
-    .CX 1597 979,
-    .CX 1597 980,
-    .CX 1597 981,
-    .CX 1597 982,
-    .CX 1597 983,
-    .CX 1597 984,
-    .CX 1597 985,
-    .CX 1597 986,
-    .CX 1597 987]
-def leave240Part4 : Program := [
-    .CX 1597 988,
-    .CX 1597 989,
-    .CX 1597 990,
-    .CX 1597 991,
-    .CX 1597 992,
-    .CX 1597 993,
-    .CX 1597 994,
-    .CX 1597 995,
-    .CX 1597 996,
-    .CX 1597 997,
-    .CX 1597 998,
-    .CX 1597 999,
-    .CX 1597 1000,
-    .CX 1597 1001,
-    .CX 1597 1002,
-    .CX 1597 1003,
-    .CX 1597 1004,
-    .CX 1597 1005,
-    .CX 1597 1006,
-    .CX 1597 1007,
-    .CX 1597 1008,
-    .CX 1597 1009,
-    .CX 1597 1010,
-    .CX 1597 1011,
-    .CX 1597 1012,
-    .CX 1597 1013,
-    .CX 1597 1014,
-    .CX 1597 1015,
-    .CX 1597 1016,
-    .CX 1597 1017,
-    .CX 1597 1018,
-    .CX 1597 1019,
-    .CX 1597 1020,
-    .CX 1597 1021,
-    .CX 1597 1022,
-    .CX 1597 1023,
-    .CX 1597 1024,
-    .CX 1597 1025,
-    .CX 1597 1026,
-    .CX 1597 1027,
-    .CX 1597 1028,
-    .CX 1597 1029,
-    .CX 1597 1030,
-    .CX 1597 1031,
-    .CX 1597 1032,
-    .CX 1597 1033,
-    .CX 1597 1034,
-    .CX 1597 1035,
-    .CX 1597 1036,
-    .CX 1597 1037,
-    .CX 1597 1038,
-    .CX 1597 1039,
-    .CX 1597 1040,
-    .CX 1597 1041,
-    .CX 1597 1042,
-    .CCX 1710 1716 1598,
-    .CCX 1711 1598 1599,
-    .CCX 1712 1599 1600,
-    .CCX 941 1600 1601,
-    .CCX 942 1601 1602,
-    .CCX 943 1602 1603,
-    .CCX 944 1603 1604,
-    .CCX 945 1604 1605,
-    .CCX 946 1605 1606,
-    .CCX 947 1606 1607,
-    .CCX 948 1607 1608,
-    .CCX 949 1608 1609,
-    .CCX 950 1609 1610,
-    .CCX 951 1610 1611,
-    .CCX 952 1611 1612,
-    .CCX 953 1612 1613,
-    .CCX 954 1613 1614,
-    .CCX 955 1614 1615,
-    .CCX 956 1615 1616,
-    .CCX 957 1616 1617,
-    .CCX 958 1617 1618,
-    .CCX 959 1618 1619,
-    .CCX 960 1619 1620,
-    .CCX 961 1620 1621,
-    .CCX 962 1621 1622,
-    .CCX 963 1622 1623,
-    .CCX 964 1623 1624,
-    .CCX 965 1624 1625,
-    .CCX 966 1625 1626,
-    .CCX 967 1626 1627,
-    .CCX 968 1627 1628,
-    .CCX 969 1628 1629,
-    .CCX 970 1629 1630,
-    .CCX 971 1630 1631,
-    .CCX 972 1631 1632,
-    .CCX 973 1632 1633,
-    .CCX 974 1633 1634,
-    .CCX 975 1634 1635,
-    .CCX 976 1635 1636,
-    .CCX 977 1636 1637,
-    .CCX 978 1637 1638]
-def leave240Part5 : Program := [
-    .CCX 979 1638 1639,
-    .CCX 980 1639 1640,
-    .CCX 981 1640 1641,
-    .CCX 982 1641 1642,
-    .CCX 983 1642 1643,
-    .CCX 984 1643 1644,
-    .CCX 985 1644 1645,
-    .CCX 986 1645 1646,
-    .CCX 987 1646 1647,
-    .CCX 988 1647 1648,
-    .CCX 989 1648 1649,
-    .CCX 990 1649 1650,
-    .CCX 991 1650 1651,
-    .CCX 992 1651 1652,
-    .CCX 993 1652 1653,
-    .CCX 994 1653 1654,
-    .CCX 995 1654 1655,
-    .CCX 996 1655 1656,
-    .CCX 997 1656 1657,
-    .CCX 998 1657 1658,
-    .CCX 999 1658 1659,
-    .CCX 1000 1659 1660,
-    .CCX 1001 1660 1661,
-    .CCX 1002 1661 1662,
-    .CCX 1003 1662 1663,
-    .CCX 1004 1663 1664,
-    .CCX 1005 1664 1665,
-    .CCX 1006 1665 1666,
-    .CCX 1007 1666 1667,
-    .CCX 1008 1667 1668,
-    .CCX 1009 1668 1669,
-    .CCX 1010 1669 1670,
-    .CCX 1011 1670 1671,
-    .CCX 1012 1671 1672,
-    .CCX 1013 1672 1673,
-    .CCX 1014 1673 1674,
-    .CCX 1015 1674 1675,
-    .CCX 1016 1675 1676,
-    .CCX 1017 1676 1677,
-    .CCX 1018 1677 1678,
-    .CCX 1019 1678 1679,
-    .CCX 1020 1679 1680,
-    .CCX 1021 1680 1681,
-    .CCX 1022 1681 1682,
-    .CCX 1023 1682 1683,
-    .CCX 1024 1683 1684,
-    .CCX 1025 1684 1685,
-    .CCX 1026 1685 1686,
-    .CCX 1027 1686 1687,
-    .CCX 1028 1687 1688,
-    .CCX 1029 1688 1689,
-    .CCX 1030 1689 1690,
-    .CCX 1031 1690 1691,
-    .CCX 1032 1691 1692,
-    .CCX 1033 1692 1693,
-    .CCX 1034 1693 1694,
-    .CCX 1035 1694 1695,
-    .CCX 1036 1695 1696,
-    .CCX 1037 1696 1697,
-    .CCX 1038 1697 1698,
-    .CCX 1039 1698 1699,
-    .CCX 1040 1699 1700,
-    .CCX 1041 1700 1701,
-    .CX 1701 1042,
-    .measureX 1701 [] [.CZ 1041 1700],
-    .CX 1700 1041,
-    .measureX 1700 [] [.CZ 1040 1699],
-    .CX 1699 1040,
-    .measureX 1699 [] [.CZ 1039 1698],
-    .CX 1698 1039,
-    .measureX 1698 [] [.CZ 1038 1697],
-    .CX 1697 1038,
-    .measureX 1697 [] [.CZ 1037 1696],
-    .CX 1696 1037,
-    .measureX 1696 [] [.CZ 1036 1695],
-    .CX 1695 1036,
-    .measureX 1695 [] [.CZ 1035 1694],
-    .CX 1694 1035,
-    .measureX 1694 [] [.CZ 1034 1693],
-    .CX 1693 1034,
-    .measureX 1693 [] [.CZ 1033 1692],
-    .CX 1692 1033,
-    .measureX 1692 [] [.CZ 1032 1691],
-    .CX 1691 1032,
-    .measureX 1691 [] [.CZ 1031 1690],
-    .CX 1690 1031,
-    .measureX 1690 [] [.CZ 1030 1689],
-    .CX 1689 1030,
-    .measureX 1689 [] [.CZ 1029 1688],
-    .CX 1688 1029,
-    .measureX 1688 [] [.CZ 1028 1687],
-    .CX 1687 1028,
-    .measureX 1687 [] [.CZ 1027 1686],
-    .CX 1686 1027,
-    .measureX 1686 [] [.CZ 1026 1685],
-    .CX 1685 1026]
-def leave240Part6 : Program := [
-    .measureX 1685 [] [.CZ 1025 1684],
-    .CX 1684 1025,
-    .measureX 1684 [] [.CZ 1024 1683],
-    .CX 1683 1024,
-    .measureX 1683 [] [.CZ 1023 1682],
-    .CX 1682 1023,
-    .measureX 1682 [] [.CZ 1022 1681],
-    .CX 1681 1022,
-    .measureX 1681 [] [.CZ 1021 1680],
-    .CX 1680 1021,
-    .measureX 1680 [] [.CZ 1020 1679],
-    .CX 1679 1020,
-    .measureX 1679 [] [.CZ 1019 1678],
-    .CX 1678 1019,
-    .measureX 1678 [] [.CZ 1018 1677],
-    .CX 1677 1018,
-    .measureX 1677 [] [.CZ 1017 1676],
-    .CX 1676 1017,
-    .measureX 1676 [] [.CZ 1016 1675],
-    .CX 1675 1016,
-    .measureX 1675 [] [.CZ 1015 1674],
-    .CX 1674 1015,
-    .measureX 1674 [] [.CZ 1014 1673],
-    .CX 1673 1014,
-    .measureX 1673 [] [.CZ 1013 1672],
-    .CX 1672 1013,
-    .measureX 1672 [] [.CZ 1012 1671],
-    .CX 1671 1012,
-    .measureX 1671 [] [.CZ 1011 1670],
-    .CX 1670 1011,
-    .measureX 1670 [] [.CZ 1010 1669],
-    .CX 1669 1010,
-    .measureX 1669 [] [.CZ 1009 1668],
-    .CX 1668 1009,
-    .measureX 1668 [] [.CZ 1008 1667],
-    .CX 1667 1008,
-    .measureX 1667 [] [.CZ 1007 1666],
-    .CX 1666 1007,
-    .measureX 1666 [] [.CZ 1006 1665],
-    .CX 1665 1006,
-    .measureX 1665 [] [.CZ 1005 1664],
-    .CX 1664 1005,
-    .measureX 1664 [] [.CZ 1004 1663],
-    .CX 1663 1004,
-    .measureX 1663 [] [.CZ 1003 1662],
-    .CX 1662 1003,
-    .measureX 1662 [] [.CZ 1002 1661],
-    .CX 1661 1002,
-    .measureX 1661 [] [.CZ 1001 1660],
-    .CX 1660 1001,
-    .measureX 1660 [] [.CZ 1000 1659],
-    .CX 1659 1000,
-    .measureX 1659 [] [.CZ 999 1658],
-    .CX 1658 999,
-    .measureX 1658 [] [.CZ 998 1657],
-    .CX 1657 998,
-    .measureX 1657 [] [.CZ 997 1656],
-    .CX 1656 997,
-    .measureX 1656 [] [.CZ 996 1655],
-    .CX 1655 996,
-    .measureX 1655 [] [.CZ 995 1654],
-    .CX 1654 995,
-    .measureX 1654 [] [.CZ 994 1653],
-    .CX 1653 994,
-    .measureX 1653 [] [.CZ 993 1652],
-    .CX 1652 993,
-    .measureX 1652 [] [.CZ 992 1651],
-    .CX 1651 992,
-    .measureX 1651 [] [.CZ 991 1650],
-    .CX 1650 991,
-    .measureX 1650 [] [.CZ 990 1649],
-    .CX 1649 990,
-    .measureX 1649 [] [.CZ 989 1648],
-    .CX 1648 989,
-    .measureX 1648 [] [.CZ 988 1647],
-    .CX 1647 988,
-    .measureX 1647 [] [.CZ 987 1646],
-    .CX 1646 987,
-    .measureX 1646 [] [.CZ 986 1645],
-    .CX 1645 986,
-    .measureX 1645 [] [.CZ 985 1644],
-    .CX 1644 985,
-    .measureX 1644 [] [.CZ 984 1643],
-    .CX 1643 984,
-    .measureX 1643 [] [.CZ 983 1642],
-    .CX 1642 983,
-    .measureX 1642 [] [.CZ 982 1641],
-    .CX 1641 982,
-    .measureX 1641 [] [.CZ 981 1640],
-    .CX 1640 981,
-    .measureX 1640 [] [.CZ 980 1639],
-    .CX 1639 980,
-    .measureX 1639 [] [.CZ 979 1638],
-    .CX 1638 979,
-    .measureX 1638 [] [.CZ 978 1637],
-    .CX 1637 978]
-def leave240Part7 : Program := [
-    .measureX 1637 [] [.CZ 977 1636],
-    .CX 1636 977,
-    .measureX 1636 [] [.CZ 976 1635],
-    .CX 1635 976,
-    .measureX 1635 [] [.CZ 975 1634],
-    .CX 1634 975,
-    .measureX 1634 [] [.CZ 974 1633],
-    .CX 1633 974,
-    .measureX 1633 [] [.CZ 973 1632],
-    .CX 1632 973,
-    .measureX 1632 [] [.CZ 972 1631],
-    .CX 1631 972,
-    .measureX 1631 [] [.CZ 971 1630],
-    .CX 1630 971,
-    .measureX 1630 [] [.CZ 970 1629],
-    .CX 1629 970,
-    .measureX 1629 [] [.CZ 969 1628],
-    .CX 1628 969,
-    .measureX 1628 [] [.CZ 968 1627],
-    .CX 1627 968,
-    .measureX 1627 [] [.CZ 967 1626],
-    .CX 1626 967,
-    .measureX 1626 [] [.CZ 966 1625],
-    .CX 1625 966,
-    .measureX 1625 [] [.CZ 965 1624],
-    .CX 1624 965,
-    .measureX 1624 [] [.CZ 964 1623],
-    .CX 1623 964,
-    .measureX 1623 [] [.CZ 963 1622],
-    .CX 1622 963,
-    .measureX 1622 [] [.CZ 962 1621],
-    .CX 1621 962,
-    .measureX 1621 [] [.CZ 961 1620],
-    .CX 1620 961,
-    .measureX 1620 [] [.CZ 960 1619],
-    .CX 1619 960,
-    .measureX 1619 [] [.CZ 959 1618],
-    .CX 1618 959,
-    .measureX 1618 [] [.CZ 958 1617],
-    .CX 1617 958,
-    .measureX 1617 [] [.CZ 957 1616],
-    .CX 1616 957,
-    .measureX 1616 [] [.CZ 956 1615],
-    .CX 1615 956,
-    .measureX 1615 [] [.CZ 955 1614],
-    .CX 1614 955,
-    .measureX 1614 [] [.CZ 954 1613],
-    .CX 1613 954,
-    .measureX 1613 [] [.CZ 953 1612],
-    .CX 1612 953,
-    .measureX 1612 [] [.CZ 952 1611],
-    .CX 1611 952,
-    .measureX 1611 [] [.CZ 951 1610],
-    .CX 1610 951,
-    .measureX 1610 [] [.CZ 950 1609],
-    .CX 1609 950,
-    .measureX 1609 [] [.CZ 949 1608],
-    .CX 1608 949,
-    .measureX 1608 [] [.CZ 948 1607],
-    .CX 1607 948,
-    .measureX 1607 [] [.CZ 947 1606],
-    .CX 1606 947,
-    .measureX 1606 [] [.CZ 946 1605],
-    .CX 1605 946,
-    .measureX 1605 [] [.CZ 945 1604],
-    .CX 1604 945,
-    .measureX 1604 [] [.CZ 944 1603],
-    .CX 1603 944,
-    .measureX 1603 [] [.CZ 943 1602],
-    .CX 1602 943,
-    .measureX 1602 [] [.CZ 942 1601],
-    .CX 1601 942,
-    .measureX 1601 [] [.CZ 941 1600],
-    .CX 1600 941,
-    .measureX 1600 [] [.CZ 1712 1599],
-    .CX 1599 1712,
-    .measureX 1599 [] [.CZ 1711 1598],
-    .CX 1598 1711,
-    .measureX 1598 [] [.CZ 1710 1716],
-    .CX 1716 1710,
-    .CX 1597 1710,
-    .CX 1597 1711,
-    .CX 1597 1712,
-    .CX 1597 941,
-    .CX 1597 942,
-    .CX 1597 943,
-    .CX 1597 944,
-    .CX 1597 945,
-    .CX 1597 946,
-    .CX 1597 947,
-    .CX 1597 948,
-    .CX 1597 949,
-    .CX 1597 950,
-    .CX 1597 951,
-    .CX 1597 952,
-    .CX 1597 953]
-def leave240Part8 : Program := [
-    .CX 1597 954,
-    .CX 1597 955,
-    .CX 1597 956,
-    .CX 1597 957,
-    .CX 1597 958,
-    .CX 1597 959,
-    .CX 1597 960,
-    .CX 1597 961,
-    .CX 1597 962,
-    .CX 1597 963,
-    .CX 1597 964,
-    .CX 1597 965,
-    .CX 1597 966,
-    .CX 1597 967,
-    .CX 1597 968,
-    .CX 1597 969,
-    .CX 1597 970,
-    .CX 1597 971,
-    .CX 1597 972,
-    .CX 1597 973,
-    .CX 1597 974,
-    .CX 1597 975,
-    .CX 1597 976,
-    .CX 1597 977,
-    .CX 1597 978,
-    .CX 1597 979,
-    .CX 1597 980,
-    .CX 1597 981,
-    .CX 1597 982,
-    .CX 1597 983,
-    .CX 1597 984,
-    .CX 1597 985,
-    .CX 1597 986,
-    .CX 1597 987,
-    .CX 1597 988,
-    .CX 1597 989,
-    .CX 1597 990,
-    .CX 1597 991,
-    .CX 1597 992,
-    .CX 1597 993,
-    .CX 1597 994,
-    .CX 1597 995,
-    .CX 1597 996,
-    .CX 1597 997,
-    .CX 1597 998,
-    .CX 1597 999,
-    .CX 1597 1000,
-    .CX 1597 1001,
-    .CX 1597 1002,
-    .CX 1597 1003,
-    .CX 1597 1004,
-    .CX 1597 1005,
-    .CX 1597 1006,
-    .CX 1597 1007,
-    .CX 1597 1008,
-    .CX 1597 1009,
-    .CX 1597 1010,
-    .CX 1597 1011,
-    .CX 1597 1012,
-    .CX 1597 1013,
-    .CX 1597 1014,
-    .CX 1597 1015,
-    .CX 1597 1016,
-    .CX 1597 1017,
-    .CX 1597 1018,
-    .CX 1597 1019,
-    .CX 1597 1020,
-    .CX 1597 1021,
-    .CX 1597 1022,
-    .CX 1597 1023,
-    .CX 1597 1024,
-    .CX 1597 1025,
-    .CX 1597 1026,
-    .CX 1597 1027,
-    .CX 1597 1028,
-    .CX 1597 1029,
-    .CX 1597 1030,
-    .CX 1597 1031,
-    .CX 1597 1032,
-    .CX 1597 1033,
-    .CX 1597 1034,
-    .CX 1597 1035,
-    .CX 1597 1036,
-    .CX 1597 1037,
-    .CX 1597 1038,
-    .CX 1597 1039,
-    .CX 1597 1040,
-    .CX 1597 1041,
-    .CX 1597 1042,
-    .CX 1562 1613,
-    .CX 1564 1613,
-    .CX 1566 1613,
-    .CX 1568 1613,
-    .CX 1570 1613,
-    .CX 1572 1613,
-    .CX 1574 1613]
-def leave240Part9 : Program := [
-    .CX 1560 1613,
-    .CX 1042 1598,
-    .CCX 1613 1598 1042,
-    .CX 1042 1598,
-    .CX 1041 1042,
-    .CCX 1613 1042 1041,
-    .CX 1041 1042,
-    .CX 1040 1041,
-    .CCX 1613 1041 1040,
-    .CX 1040 1041,
-    .CX 1039 1040,
-    .CCX 1613 1040 1039,
-    .CX 1039 1040,
-    .CX 1038 1039,
-    .CCX 1613 1039 1038,
-    .CX 1038 1039,
-    .CX 1037 1038,
-    .CCX 1613 1038 1037,
-    .CX 1037 1038,
-    .CX 1036 1037,
-    .CCX 1613 1037 1036,
-    .CX 1036 1037,
-    .CX 1035 1036,
-    .CCX 1613 1036 1035,
-    .CX 1035 1036,
-    .CX 1034 1035,
-    .CCX 1613 1035 1034,
-    .CX 1034 1035,
-    .CX 1033 1034,
-    .CCX 1613 1034 1033,
-    .CX 1033 1034,
-    .CX 1032 1033,
-    .CCX 1613 1033 1032,
-    .CX 1032 1033,
-    .CX 1031 1032,
-    .CCX 1613 1032 1031,
-    .CX 1031 1032,
-    .CX 1030 1031,
-    .CCX 1613 1031 1030,
-    .CX 1030 1031,
-    .CX 1029 1030,
-    .CCX 1613 1030 1029,
-    .CX 1029 1030,
-    .CX 1028 1029,
-    .CCX 1613 1029 1028,
-    .CX 1028 1029,
-    .CX 1027 1028,
-    .CCX 1613 1028 1027,
-    .CX 1027 1028,
-    .CX 1026 1027,
-    .CCX 1613 1027 1026,
-    .CX 1026 1027,
-    .CX 1025 1026,
-    .CCX 1613 1026 1025,
-    .CX 1025 1026,
-    .CX 1024 1025,
-    .CCX 1613 1025 1024,
-    .CX 1024 1025,
-    .CX 1023 1024,
-    .CCX 1613 1024 1023,
-    .CX 1023 1024,
-    .CX 1022 1023,
-    .CCX 1613 1023 1022,
-    .CX 1022 1023,
-    .CX 1021 1022,
-    .CCX 1613 1022 1021,
-    .CX 1021 1022,
-    .CX 1020 1021,
-    .CCX 1613 1021 1020,
-    .CX 1020 1021,
-    .CX 1019 1020,
-    .CCX 1613 1020 1019,
-    .CX 1019 1020,
-    .CX 1018 1019,
-    .CCX 1613 1019 1018,
-    .CX 1018 1019,
-    .CX 1017 1018,
-    .CCX 1613 1018 1017,
-    .CX 1017 1018,
-    .CX 1016 1017,
-    .CCX 1613 1017 1016,
-    .CX 1016 1017,
-    .CX 1015 1016,
-    .CCX 1613 1016 1015,
-    .CX 1015 1016,
-    .CX 1014 1015,
-    .CCX 1613 1015 1014,
-    .CX 1014 1015,
-    .CX 1013 1014,
-    .CCX 1613 1014 1013,
-    .CX 1013 1014,
-    .CX 1012 1013,
-    .CCX 1613 1013 1012,
-    .CX 1012 1013,
-    .CX 1011 1012,
-    .CCX 1613 1012 1011]
-def leave240Part10 : Program := [
-    .CX 1011 1012,
-    .CX 1010 1011,
-    .CCX 1613 1011 1010,
-    .CX 1010 1011,
-    .CX 1009 1010,
-    .CCX 1613 1010 1009,
-    .CX 1009 1010,
-    .CX 1008 1009,
-    .CCX 1613 1009 1008,
-    .CX 1008 1009,
-    .CX 1007 1008,
-    .CCX 1613 1008 1007,
-    .CX 1007 1008,
-    .CX 1006 1007,
-    .CCX 1613 1007 1006,
-    .CX 1006 1007,
-    .CX 1005 1006,
-    .CCX 1613 1006 1005,
-    .CX 1005 1006,
-    .CX 1004 1005,
-    .CCX 1613 1005 1004,
-    .CX 1004 1005,
-    .CX 1003 1004,
-    .CCX 1613 1004 1003,
-    .CX 1003 1004,
-    .CX 1002 1003,
-    .CCX 1613 1003 1002,
-    .CX 1002 1003,
-    .CX 1001 1002,
-    .CCX 1613 1002 1001,
-    .CX 1001 1002,
-    .CX 1000 1001,
-    .CCX 1613 1001 1000,
-    .CX 1000 1001,
-    .CX 999 1000,
-    .CCX 1613 1000 999,
-    .CX 999 1000,
-    .CX 998 999,
-    .CCX 1613 999 998,
-    .CX 998 999,
-    .CX 997 998,
-    .CCX 1613 998 997,
-    .CX 997 998,
-    .CX 996 997,
-    .CCX 1613 997 996,
-    .CX 996 997,
-    .CX 995 996,
-    .CCX 1613 996 995,
-    .CX 995 996,
-    .CX 994 995,
-    .CCX 1613 995 994,
-    .CX 994 995,
-    .CX 993 994,
-    .CCX 1613 994 993,
-    .CX 993 994,
-    .CX 992 993,
-    .CCX 1613 993 992,
-    .CX 992 993,
-    .CX 991 992,
-    .CCX 1613 992 991,
-    .CX 991 992,
-    .CX 990 991,
-    .CCX 1613 991 990,
-    .CX 990 991,
-    .CX 989 990,
-    .CCX 1613 990 989,
-    .CX 989 990,
-    .CX 988 989,
-    .CCX 1613 989 988,
-    .CX 988 989,
-    .CX 987 988,
-    .CCX 1613 988 987,
-    .CX 987 988,
-    .CX 986 987,
-    .CCX 1613 987 986,
-    .CX 986 987,
-    .CX 985 986,
-    .CCX 1613 986 985,
-    .CX 985 986,
-    .CX 984 985,
-    .CCX 1613 985 984,
-    .CX 984 985,
-    .CX 983 984,
-    .CCX 1613 984 983,
-    .CX 983 984,
-    .CX 982 983,
-    .CCX 1613 983 982,
-    .CX 982 983,
-    .CX 981 982,
-    .CCX 1613 982 981,
-    .CX 981 982,
-    .CX 980 981,
-    .CCX 1613 981 980,
-    .CX 980 981,
-    .CX 979 980,
-    .CCX 1613 980 979]
-def leave240Part11 : Program := [
-    .CX 979 980,
-    .CX 978 979,
-    .CCX 1613 979 978,
-    .CX 978 979,
-    .CX 977 978,
-    .CCX 1613 978 977,
-    .CX 977 978,
-    .CX 976 977,
-    .CCX 1613 977 976,
-    .CX 976 977,
-    .CX 975 976,
-    .CCX 1613 976 975,
-    .CX 975 976,
-    .CX 974 975,
-    .CCX 1613 975 974,
-    .CX 974 975,
-    .CX 973 974,
-    .CCX 1613 974 973,
-    .CX 973 974,
-    .CX 972 973,
-    .CCX 1613 973 972,
-    .CX 972 973,
-    .CX 971 972,
-    .CCX 1613 972 971,
-    .CX 971 972,
-    .CX 970 971,
-    .CCX 1613 971 970,
-    .CX 970 971,
-    .CX 969 970,
-    .CCX 1613 970 969,
-    .CX 969 970,
-    .CX 968 969,
-    .CCX 1613 969 968,
-    .CX 968 969,
-    .CX 967 968,
-    .CCX 1613 968 967,
-    .CX 967 968,
-    .CX 966 967,
-    .CCX 1613 967 966,
-    .CX 966 967,
-    .CX 965 966,
-    .CCX 1613 966 965,
-    .CX 965 966,
-    .CX 964 965,
-    .CCX 1613 965 964,
-    .CX 964 965,
-    .CX 963 964,
-    .CCX 1613 964 963,
-    .CX 963 964,
-    .CX 962 963,
-    .CCX 1613 963 962,
-    .CX 962 963,
-    .CX 961 962,
-    .CCX 1613 962 961,
-    .CX 961 962,
-    .CX 960 961,
-    .CCX 1613 961 960,
-    .CX 960 961,
-    .CX 959 960,
-    .CCX 1613 960 959,
-    .CX 959 960,
-    .CX 958 959,
-    .CCX 1613 959 958,
-    .CX 958 959,
-    .CX 957 958,
-    .CCX 1613 958 957,
-    .CX 957 958,
-    .CX 956 957,
-    .CCX 1613 957 956,
-    .CX 956 957,
-    .CX 955 956,
-    .CCX 1613 956 955,
-    .CX 955 956,
-    .CX 954 955,
-    .CCX 1613 955 954,
-    .CX 954 955,
-    .CX 953 954,
-    .CCX 1613 954 953,
-    .CX 953 954,
-    .CX 952 953,
-    .CCX 1613 953 952,
-    .CX 952 953,
-    .CX 951 952,
-    .CCX 1613 952 951,
-    .CX 951 952,
-    .CX 950 951,
-    .CCX 1613 951 950,
-    .CX 950 951,
-    .CX 949 950,
-    .CCX 1613 950 949,
-    .CX 949 950,
-    .CX 948 949,
-    .CCX 1613 949 948,
-    .CX 948 949,
-    .CX 947 948,
-    .CCX 1613 948 947]
-def leave240Part12 : Program := [
-    .CX 947 948,
-    .CX 946 947,
-    .CCX 1613 947 946,
-    .CX 946 947,
-    .CX 945 946,
-    .CCX 1613 946 945,
-    .CX 945 946,
-    .CX 944 945,
-    .CCX 1613 945 944,
-    .CX 944 945,
-    .CX 943 944,
-    .CCX 1613 944 943,
-    .CX 943 944,
-    .CX 942 943,
-    .CCX 1613 943 942,
-    .CX 942 943,
-    .CX 941 942,
-    .CCX 1613 942 941,
-    .CX 941 942,
-    .CX 1712 941,
-    .CCX 1613 941 1712,
-    .CX 1712 941,
-    .CX 1711 1712,
-    .CCX 1613 1712 1711,
-    .CX 1711 1712,
-    .CX 1710 1711,
-    .CCX 1613 1711 1710,
-    .CX 1710 1711,
-    .CX 1562 1613,
-    .CX 1564 1613,
-    .CX 1566 1613,
-    .CX 1568 1613,
-    .CX 1570 1613,
-    .CX 1572 1613,
-    .CX 1574 1613,
-    .CX 1560 1613,
-    .CX 1563 1613,
-    .CX 1564 1613,
-    .CX 1567 1613,
-    .CX 1568 1613,
-    .CX 1571 1613,
-    .CX 1572 1613,
-    .CX 1575 1613,
-    .CX 1560 1613,
-    .CX 1598 1600,
-    .CCX 1613 1600 1598,
-    .CX 1598 1600,
-    .CX 1042 1599,
-    .CCX 1613 1599 1042,
-    .CX 1042 1599,
-    .CX 1041 1598,
-    .CCX 1613 1598 1041,
-    .CX 1041 1598,
-    .CX 1040 1042,
-    .CCX 1613 1042 1040,
-    .CX 1040 1042,
-    .CX 1039 1041,
-    .CCX 1613 1041 1039,
-    .CX 1039 1041,
-    .CX 1038 1040,
-    .CCX 1613 1040 1038,
-    .CX 1038 1040,
-    .CX 1037 1039,
-    .CCX 1613 1039 1037,
-    .CX 1037 1039,
-    .CX 1036 1038,
-    .CCX 1613 1038 1036,
-    .CX 1036 1038,
-    .CX 1035 1037,
-    .CCX 1613 1037 1035,
-    .CX 1035 1037,
-    .CX 1034 1036,
-    .CCX 1613 1036 1034,
-    .CX 1034 1036,
-    .CX 1033 1035,
-    .CCX 1613 1035 1033,
-    .CX 1033 1035,
-    .CX 1032 1034,
-    .CCX 1613 1034 1032,
-    .CX 1032 1034,
-    .CX 1031 1033,
-    .CCX 1613 1033 1031,
-    .CX 1031 1033,
-    .CX 1030 1032,
-    .CCX 1613 1032 1030,
-    .CX 1030 1032,
-    .CX 1029 1031,
-    .CCX 1613 1031 1029,
-    .CX 1029 1031,
-    .CX 1028 1030,
-    .CCX 1613 1030 1028,
-    .CX 1028 1030,
-    .CX 1027 1029,
-    .CCX 1613 1029 1027,
-    .CX 1027 1029,
-    .CX 1026 1028]
-def leave240Part13 : Program := [
-    .CCX 1613 1028 1026,
-    .CX 1026 1028,
-    .CX 1025 1027,
-    .CCX 1613 1027 1025,
-    .CX 1025 1027,
-    .CX 1024 1026,
-    .CCX 1613 1026 1024,
-    .CX 1024 1026,
-    .CX 1023 1025,
-    .CCX 1613 1025 1023,
-    .CX 1023 1025,
-    .CX 1022 1024,
-    .CCX 1613 1024 1022,
-    .CX 1022 1024,
-    .CX 1021 1023,
-    .CCX 1613 1023 1021,
-    .CX 1021 1023,
-    .CX 1020 1022,
-    .CCX 1613 1022 1020,
-    .CX 1020 1022,
-    .CX 1019 1021,
-    .CCX 1613 1021 1019,
-    .CX 1019 1021,
-    .CX 1018 1020,
-    .CCX 1613 1020 1018,
-    .CX 1018 1020,
-    .CX 1017 1019,
-    .CCX 1613 1019 1017,
-    .CX 1017 1019,
-    .CX 1016 1018,
-    .CCX 1613 1018 1016,
-    .CX 1016 1018,
-    .CX 1015 1017,
-    .CCX 1613 1017 1015,
-    .CX 1015 1017,
-    .CX 1014 1016,
-    .CCX 1613 1016 1014,
-    .CX 1014 1016,
-    .CX 1013 1015,
-    .CCX 1613 1015 1013,
-    .CX 1013 1015,
-    .CX 1012 1014,
-    .CCX 1613 1014 1012,
-    .CX 1012 1014,
-    .CX 1011 1013,
-    .CCX 1613 1013 1011,
-    .CX 1011 1013,
-    .CX 1010 1012,
-    .CCX 1613 1012 1010,
-    .CX 1010 1012,
-    .CX 1009 1011,
-    .CCX 1613 1011 1009,
-    .CX 1009 1011,
-    .CX 1008 1010,
-    .CCX 1613 1010 1008,
-    .CX 1008 1010,
-    .CX 1007 1009,
-    .CCX 1613 1009 1007,
-    .CX 1007 1009,
-    .CX 1006 1008,
-    .CCX 1613 1008 1006,
-    .CX 1006 1008,
-    .CX 1005 1007,
-    .CCX 1613 1007 1005,
-    .CX 1005 1007,
-    .CX 1004 1006,
-    .CCX 1613 1006 1004,
-    .CX 1004 1006,
-    .CX 1003 1005,
-    .CCX 1613 1005 1003,
-    .CX 1003 1005,
-    .CX 1002 1004,
-    .CCX 1613 1004 1002,
-    .CX 1002 1004,
-    .CX 1001 1003,
-    .CCX 1613 1003 1001,
-    .CX 1001 1003,
-    .CX 1000 1002,
-    .CCX 1613 1002 1000,
-    .CX 1000 1002,
-    .CX 999 1001,
-    .CCX 1613 1001 999,
-    .CX 999 1001,
-    .CX 998 1000,
-    .CCX 1613 1000 998,
-    .CX 998 1000,
-    .CX 997 999,
-    .CCX 1613 999 997,
-    .CX 997 999,
-    .CX 996 998,
-    .CCX 1613 998 996,
-    .CX 996 998,
-    .CX 995 997,
-    .CCX 1613 997 995,
-    .CX 995 997,
-    .CX 994 996]
-def leave240Part14 : Program := [
-    .CCX 1613 996 994,
-    .CX 994 996,
-    .CX 993 995,
-    .CCX 1613 995 993,
-    .CX 993 995,
-    .CX 992 994,
-    .CCX 1613 994 992,
-    .CX 992 994,
-    .CX 991 993,
-    .CCX 1613 993 991,
-    .CX 991 993,
-    .CX 990 992,
-    .CCX 1613 992 990,
-    .CX 990 992,
-    .CX 989 991,
-    .CCX 1613 991 989,
-    .CX 989 991,
-    .CX 988 990,
-    .CCX 1613 990 988,
-    .CX 988 990,
-    .CX 987 989,
-    .CCX 1613 989 987,
-    .CX 987 989,
-    .CX 986 988,
-    .CCX 1613 988 986,
-    .CX 986 988,
-    .CX 985 987,
-    .CCX 1613 987 985,
-    .CX 985 987,
-    .CX 984 986,
-    .CCX 1613 986 984,
-    .CX 984 986,
-    .CX 983 985,
-    .CCX 1613 985 983,
-    .CX 983 985,
-    .CX 982 984,
-    .CCX 1613 984 982,
-    .CX 982 984,
-    .CX 981 983,
-    .CCX 1613 983 981,
-    .CX 981 983,
-    .CX 980 982,
-    .CCX 1613 982 980,
-    .CX 980 982,
-    .CX 979 981,
-    .CCX 1613 981 979,
-    .CX 979 981,
-    .CX 978 980,
-    .CCX 1613 980 978,
-    .CX 978 980,
-    .CX 977 979,
-    .CCX 1613 979 977,
-    .CX 977 979,
-    .CX 976 978,
-    .CCX 1613 978 976,
-    .CX 976 978,
-    .CX 975 977,
-    .CCX 1613 977 975,
-    .CX 975 977,
-    .CX 974 976,
-    .CCX 1613 976 974,
-    .CX 974 976,
-    .CX 973 975,
-    .CCX 1613 975 973,
-    .CX 973 975,
-    .CX 972 974,
-    .CCX 1613 974 972,
-    .CX 972 974,
-    .CX 971 973,
-    .CCX 1613 973 971,
-    .CX 971 973,
-    .CX 970 972,
-    .CCX 1613 972 970,
-    .CX 970 972,
-    .CX 969 971,
-    .CCX 1613 971 969,
-    .CX 969 971,
-    .CX 968 970,
-    .CCX 1613 970 968,
-    .CX 968 970,
-    .CX 967 969,
-    .CCX 1613 969 967,
-    .CX 967 969,
-    .CX 966 968,
-    .CCX 1613 968 966,
-    .CX 966 968,
-    .CX 965 967,
-    .CCX 1613 967 965,
-    .CX 965 967,
-    .CX 964 966,
-    .CCX 1613 966 964,
-    .CX 964 966,
-    .CX 963 965,
-    .CCX 1613 965 963,
-    .CX 963 965,
-    .CX 962 964]
-def leave240Part15 : Program := [
-    .CCX 1613 964 962,
-    .CX 962 964,
-    .CX 961 963,
-    .CCX 1613 963 961,
-    .CX 961 963,
-    .CX 960 962,
-    .CCX 1613 962 960,
-    .CX 960 962,
-    .CX 959 961,
-    .CCX 1613 961 959,
-    .CX 959 961,
-    .CX 958 960,
-    .CCX 1613 960 958,
-    .CX 958 960,
-    .CX 957 959,
-    .CCX 1613 959 957,
-    .CX 957 959,
-    .CX 956 958,
-    .CCX 1613 958 956,
-    .CX 956 958,
-    .CX 955 957,
-    .CCX 1613 957 955,
-    .CX 955 957,
-    .CX 954 956,
-    .CCX 1613 956 954,
-    .CX 954 956,
-    .CX 953 955,
-    .CCX 1613 955 953,
-    .CX 953 955,
-    .CX 952 954,
-    .CCX 1613 954 952,
-    .CX 952 954,
-    .CX 951 953,
-    .CCX 1613 953 951,
-    .CX 951 953,
-    .CX 950 952,
-    .CCX 1613 952 950,
-    .CX 950 952,
-    .CX 949 951,
-    .CCX 1613 951 949,
-    .CX 949 951,
-    .CX 948 950,
-    .CCX 1613 950 948,
-    .CX 948 950,
-    .CX 947 949,
-    .CCX 1613 949 947,
-    .CX 947 949,
-    .CX 946 948,
-    .CCX 1613 948 946,
-    .CX 946 948,
-    .CX 945 947,
-    .CCX 1613 947 945,
-    .CX 945 947,
-    .CX 944 946,
-    .CCX 1613 946 944,
-    .CX 944 946,
-    .CX 943 945,
-    .CCX 1613 945 943,
-    .CX 943 945,
-    .CX 942 944,
-    .CCX 1613 944 942,
-    .CX 942 944,
-    .CX 941 943,
-    .CCX 1613 943 941,
-    .CX 941 943,
-    .CX 1712 942,
-    .CCX 1613 942 1712,
-    .CX 1712 942,
-    .CX 1711 941,
-    .CCX 1613 941 1711,
-    .CX 1711 941,
-    .CX 1710 1712,
-    .CCX 1613 1712 1710,
-    .CX 1710 1712,
-    .CX 1563 1613,
-    .CX 1564 1613,
-    .CX 1567 1613,
-    .CX 1568 1613,
-    .CX 1571 1613,
-    .CX 1572 1613,
-    .CX 1575 1613,
-    .CX 1560 1613,
-    .CX 1565 1613,
-    .CX 1566 1613,
-    .CX 1567 1613,
-    .CX 1568 1613,
-    .CX 1573 1613,
-    .CX 1574 1613,
-    .CX 1575 1613,
-    .CX 1560 1613,
-    .CX 1600 1604,
-    .CCX 1613 1604 1600,
-    .CX 1600 1604,
-    .CX 1599 1603,
-    .CCX 1613 1603 1599,
-    .CX 1599 1603]
-def leave240Part16 : Program := [
-    .CX 1598 1602,
-    .CCX 1613 1602 1598,
-    .CX 1598 1602,
-    .CX 1042 1601,
-    .CCX 1613 1601 1042,
-    .CX 1042 1601,
-    .CX 1041 1600,
-    .CCX 1613 1600 1041,
-    .CX 1041 1600,
-    .CX 1040 1599,
-    .CCX 1613 1599 1040,
-    .CX 1040 1599,
-    .CX 1039 1598,
-    .CCX 1613 1598 1039,
-    .CX 1039 1598,
-    .CX 1038 1042,
-    .CCX 1613 1042 1038,
-    .CX 1038 1042,
-    .CX 1037 1041,
-    .CCX 1613 1041 1037,
-    .CX 1037 1041,
-    .CX 1036 1040,
-    .CCX 1613 1040 1036,
-    .CX 1036 1040,
-    .CX 1035 1039,
-    .CCX 1613 1039 1035,
-    .CX 1035 1039,
-    .CX 1034 1038,
-    .CCX 1613 1038 1034,
-    .CX 1034 1038,
-    .CX 1033 1037,
-    .CCX 1613 1037 1033,
-    .CX 1033 1037,
-    .CX 1032 1036,
-    .CCX 1613 1036 1032,
-    .CX 1032 1036,
-    .CX 1031 1035,
-    .CCX 1613 1035 1031,
-    .CX 1031 1035,
-    .CX 1030 1034,
-    .CCX 1613 1034 1030,
-    .CX 1030 1034,
-    .CX 1029 1033,
-    .CCX 1613 1033 1029,
-    .CX 1029 1033,
-    .CX 1028 1032,
-    .CCX 1613 1032 1028,
-    .CX 1028 1032,
-    .CX 1027 1031,
-    .CCX 1613 1031 1027,
-    .CX 1027 1031,
-    .CX 1026 1030,
-    .CCX 1613 1030 1026,
-    .CX 1026 1030,
-    .CX 1025 1029,
-    .CCX 1613 1029 1025,
-    .CX 1025 1029,
-    .CX 1024 1028,
-    .CCX 1613 1028 1024,
-    .CX 1024 1028,
-    .CX 1023 1027,
-    .CCX 1613 1027 1023,
-    .CX 1023 1027,
-    .CX 1022 1026,
-    .CCX 1613 1026 1022,
-    .CX 1022 1026,
-    .CX 1021 1025,
-    .CCX 1613 1025 1021,
-    .CX 1021 1025,
-    .CX 1020 1024,
-    .CCX 1613 1024 1020,
-    .CX 1020 1024,
-    .CX 1019 1023,
-    .CCX 1613 1023 1019,
-    .CX 1019 1023,
-    .CX 1018 1022,
-    .CCX 1613 1022 1018,
-    .CX 1018 1022,
-    .CX 1017 1021,
-    .CCX 1613 1021 1017,
-    .CX 1017 1021,
-    .CX 1016 1020,
-    .CCX 1613 1020 1016,
-    .CX 1016 1020,
-    .CX 1015 1019,
-    .CCX 1613 1019 1015,
-    .CX 1015 1019,
-    .CX 1014 1018,
-    .CCX 1613 1018 1014,
-    .CX 1014 1018,
-    .CX 1013 1017,
-    .CCX 1613 1017 1013,
-    .CX 1013 1017,
-    .CX 1012 1016,
-    .CCX 1613 1016 1012,
-    .CX 1012 1016]
-def leave240Part17 : Program := [
-    .CX 1011 1015,
-    .CCX 1613 1015 1011,
-    .CX 1011 1015,
-    .CX 1010 1014,
-    .CCX 1613 1014 1010,
-    .CX 1010 1014,
-    .CX 1009 1013,
-    .CCX 1613 1013 1009,
-    .CX 1009 1013,
-    .CX 1008 1012,
-    .CCX 1613 1012 1008,
-    .CX 1008 1012,
-    .CX 1007 1011,
-    .CCX 1613 1011 1007,
-    .CX 1007 1011,
-    .CX 1006 1010,
-    .CCX 1613 1010 1006,
-    .CX 1006 1010,
-    .CX 1005 1009,
-    .CCX 1613 1009 1005,
-    .CX 1005 1009,
-    .CX 1004 1008,
-    .CCX 1613 1008 1004,
-    .CX 1004 1008,
-    .CX 1003 1007,
-    .CCX 1613 1007 1003,
-    .CX 1003 1007,
-    .CX 1002 1006,
-    .CCX 1613 1006 1002,
-    .CX 1002 1006,
-    .CX 1001 1005,
-    .CCX 1613 1005 1001,
-    .CX 1001 1005,
-    .CX 1000 1004,
-    .CCX 1613 1004 1000,
-    .CX 1000 1004,
-    .CX 999 1003,
-    .CCX 1613 1003 999,
-    .CX 999 1003,
-    .CX 998 1002,
-    .CCX 1613 1002 998,
-    .CX 998 1002,
-    .CX 997 1001,
-    .CCX 1613 1001 997,
-    .CX 997 1001,
-    .CX 996 1000,
-    .CCX 1613 1000 996,
-    .CX 996 1000,
-    .CX 995 999,
-    .CCX 1613 999 995,
-    .CX 995 999,
-    .CX 994 998,
-    .CCX 1613 998 994,
-    .CX 994 998,
-    .CX 993 997,
-    .CCX 1613 997 993,
-    .CX 993 997,
-    .CX 992 996,
-    .CCX 1613 996 992,
-    .CX 992 996,
-    .CX 991 995,
-    .CCX 1613 995 991,
-    .CX 991 995,
-    .CX 990 994,
-    .CCX 1613 994 990,
-    .CX 990 994,
-    .CX 989 993,
-    .CCX 1613 993 989,
-    .CX 989 993,
-    .CX 988 992,
-    .CCX 1613 992 988,
-    .CX 988 992,
-    .CX 987 991,
-    .CCX 1613 991 987,
-    .CX 987 991,
-    .CX 986 990,
-    .CCX 1613 990 986,
-    .CX 986 990,
-    .CX 985 989,
-    .CCX 1613 989 985,
-    .CX 985 989,
-    .CX 984 988,
-    .CCX 1613 988 984,
-    .CX 984 988,
-    .CX 983 987,
-    .CCX 1613 987 983,
-    .CX 983 987,
-    .CX 982 986,
-    .CCX 1613 986 982,
-    .CX 982 986,
-    .CX 981 985,
-    .CCX 1613 985 981,
-    .CX 981 985,
-    .CX 980 984,
-    .CCX 1613 984 980,
-    .CX 980 984]
-def leave240Part18 : Program := [
-    .CX 979 983,
-    .CCX 1613 983 979,
-    .CX 979 983,
-    .CX 978 982,
-    .CCX 1613 982 978,
-    .CX 978 982,
-    .CX 977 981,
-    .CCX 1613 981 977,
-    .CX 977 981,
-    .CX 976 980,
-    .CCX 1613 980 976,
-    .CX 976 980,
-    .CX 975 979,
-    .CCX 1613 979 975,
-    .CX 975 979,
-    .CX 974 978,
-    .CCX 1613 978 974,
-    .CX 974 978,
-    .CX 973 977,
-    .CCX 1613 977 973,
-    .CX 973 977,
-    .CX 972 976,
-    .CCX 1613 976 972,
-    .CX 972 976,
-    .CX 971 975,
-    .CCX 1613 975 971,
-    .CX 971 975,
-    .CX 970 974,
-    .CCX 1613 974 970,
-    .CX 970 974,
-    .CX 969 973,
-    .CCX 1613 973 969,
-    .CX 969 973,
-    .CX 968 972,
-    .CCX 1613 972 968,
-    .CX 968 972,
-    .CX 967 971,
-    .CCX 1613 971 967,
-    .CX 967 971,
-    .CX 966 970,
-    .CCX 1613 970 966,
-    .CX 966 970,
-    .CX 965 969,
-    .CCX 1613 969 965,
-    .CX 965 969,
-    .CX 964 968,
-    .CCX 1613 968 964,
-    .CX 964 968,
-    .CX 963 967,
-    .CCX 1613 967 963,
-    .CX 963 967,
-    .CX 962 966,
-    .CCX 1613 966 962,
-    .CX 962 966,
-    .CX 961 965,
-    .CCX 1613 965 961,
-    .CX 961 965,
-    .CX 960 964,
-    .CCX 1613 964 960,
-    .CX 960 964,
-    .CX 959 963,
-    .CCX 1613 963 959,
-    .CX 959 963,
-    .CX 958 962,
-    .CCX 1613 962 958,
-    .CX 958 962,
-    .CX 957 961,
-    .CCX 1613 961 957,
-    .CX 957 961,
-    .CX 956 960,
-    .CCX 1613 960 956,
-    .CX 956 960,
-    .CX 955 959,
-    .CCX 1613 959 955,
-    .CX 955 959,
-    .CX 954 958,
-    .CCX 1613 958 954,
-    .CX 954 958,
-    .CX 953 957,
-    .CCX 1613 957 953,
-    .CX 953 957,
-    .CX 952 956,
-    .CCX 1613 956 952,
-    .CX 952 956,
-    .CX 951 955,
-    .CCX 1613 955 951,
-    .CX 951 955,
-    .CX 950 954,
-    .CCX 1613 954 950,
-    .CX 950 954,
-    .CX 949 953,
-    .CCX 1613 953 949,
-    .CX 949 953,
-    .CX 948 952,
-    .CCX 1613 952 948,
-    .CX 948 952]
-def leave240Part19 : Program := [
-    .CX 947 951,
-    .CCX 1613 951 947,
-    .CX 947 951,
-    .CX 946 950,
-    .CCX 1613 950 946,
-    .CX 946 950,
-    .CX 945 949,
-    .CCX 1613 949 945,
-    .CX 945 949,
-    .CX 944 948,
-    .CCX 1613 948 944,
-    .CX 944 948,
-    .CX 943 947,
-    .CCX 1613 947 943,
-    .CX 943 947,
-    .CX 942 946,
-    .CCX 1613 946 942,
-    .CX 942 946,
-    .CX 941 945,
-    .CCX 1613 945 941,
-    .CX 941 945,
-    .CX 1712 944,
-    .CCX 1613 944 1712,
-    .CX 1712 944,
-    .CX 1711 943,
-    .CCX 1613 943 1711,
-    .CX 1711 943,
-    .CX 1710 942,
-    .CCX 1613 942 1710,
-    .CX 1710 942,
-    .CX 1565 1613,
-    .CX 1566 1613,
-    .CX 1567 1613,
-    .CX 1568 1613,
-    .CX 1573 1613,
-    .CX 1574 1613,
-    .CX 1575 1613,
-    .CX 1560 1613,
-    .CX 1569 1613,
-    .CX 1570 1613,
-    .CX 1571 1613,
-    .CX 1572 1613,
-    .CX 1573 1613,
-    .CX 1574 1613,
-    .CX 1575 1613,
-    .CX 1560 1613,
-    .CX 1604 1612,
-    .CCX 1613 1612 1604,
-    .CX 1604 1612,
-    .CX 1603 1611,
-    .CCX 1613 1611 1603,
-    .CX 1603 1611,
-    .CX 1602 1610,
-    .CCX 1613 1610 1602,
-    .CX 1602 1610,
-    .CX 1601 1609,
-    .CCX 1613 1609 1601,
-    .CX 1601 1609,
-    .CX 1600 1608,
-    .CCX 1613 1608 1600,
-    .CX 1600 1608,
-    .CX 1599 1607,
-    .CCX 1613 1607 1599,
-    .CX 1599 1607,
-    .CX 1598 1606,
-    .CCX 1613 1606 1598,
-    .CX 1598 1606,
-    .CX 1042 1605,
-    .CCX 1613 1605 1042,
-    .CX 1042 1605,
-    .CX 1041 1604,
-    .CCX 1613 1604 1041,
-    .CX 1041 1604,
-    .CX 1040 1603,
-    .CCX 1613 1603 1040,
-    .CX 1040 1603,
-    .CX 1039 1602,
-    .CCX 1613 1602 1039,
-    .CX 1039 1602,
-    .CX 1038 1601,
-    .CCX 1613 1601 1038,
-    .CX 1038 1601,
-    .CX 1037 1600,
-    .CCX 1613 1600 1037,
-    .CX 1037 1600,
-    .CX 1036 1599,
-    .CCX 1613 1599 1036,
-    .CX 1036 1599,
-    .CX 1035 1598,
-    .CCX 1613 1598 1035,
-    .CX 1035 1598,
-    .CX 1034 1042,
-    .CCX 1613 1042 1034,
-    .CX 1034 1042,
-    .CX 1033 1041,
-    .CCX 1613 1041 1033]
-def leave240Part20 : Program := [
-    .CX 1033 1041,
-    .CX 1032 1040,
-    .CCX 1613 1040 1032,
-    .CX 1032 1040,
-    .CX 1031 1039,
-    .CCX 1613 1039 1031,
-    .CX 1031 1039,
-    .CX 1030 1038,
-    .CCX 1613 1038 1030,
-    .CX 1030 1038,
-    .CX 1029 1037,
-    .CCX 1613 1037 1029,
-    .CX 1029 1037,
-    .CX 1028 1036,
-    .CCX 1613 1036 1028,
-    .CX 1028 1036,
-    .CX 1027 1035,
-    .CCX 1613 1035 1027,
-    .CX 1027 1035,
-    .CX 1026 1034,
-    .CCX 1613 1034 1026,
-    .CX 1026 1034,
-    .CX 1025 1033,
-    .CCX 1613 1033 1025,
-    .CX 1025 1033,
-    .CX 1024 1032,
-    .CCX 1613 1032 1024,
-    .CX 1024 1032,
-    .CX 1023 1031,
-    .CCX 1613 1031 1023,
-    .CX 1023 1031,
-    .CX 1022 1030,
-    .CCX 1613 1030 1022,
-    .CX 1022 1030,
-    .CX 1021 1029,
-    .CCX 1613 1029 1021,
-    .CX 1021 1029,
-    .CX 1020 1028,
-    .CCX 1613 1028 1020,
-    .CX 1020 1028,
-    .CX 1019 1027,
-    .CCX 1613 1027 1019,
-    .CX 1019 1027,
-    .CX 1018 1026,
-    .CCX 1613 1026 1018,
-    .CX 1018 1026,
-    .CX 1017 1025,
-    .CCX 1613 1025 1017,
-    .CX 1017 1025,
-    .CX 1016 1024,
-    .CCX 1613 1024 1016,
-    .CX 1016 1024,
-    .CX 1015 1023,
-    .CCX 1613 1023 1015,
-    .CX 1015 1023,
-    .CX 1014 1022,
-    .CCX 1613 1022 1014,
-    .CX 1014 1022,
-    .CX 1013 1021,
-    .CCX 1613 1021 1013,
-    .CX 1013 1021,
-    .CX 1012 1020,
-    .CCX 1613 1020 1012,
-    .CX 1012 1020,
-    .CX 1011 1019,
-    .CCX 1613 1019 1011,
-    .CX 1011 1019,
-    .CX 1010 1018,
-    .CCX 1613 1018 1010,
-    .CX 1010 1018,
-    .CX 1009 1017,
-    .CCX 1613 1017 1009,
-    .CX 1009 1017,
-    .CX 1008 1016,
-    .CCX 1613 1016 1008,
-    .CX 1008 1016,
-    .CX 1007 1015,
-    .CCX 1613 1015 1007,
-    .CX 1007 1015,
-    .CX 1006 1014,
-    .CCX 1613 1014 1006,
-    .CX 1006 1014,
-    .CX 1005 1013,
-    .CCX 1613 1013 1005,
-    .CX 1005 1013,
-    .CX 1004 1012,
-    .CCX 1613 1012 1004,
-    .CX 1004 1012,
-    .CX 1003 1011,
-    .CCX 1613 1011 1003,
-    .CX 1003 1011,
-    .CX 1002 1010,
-    .CCX 1613 1010 1002,
-    .CX 1002 1010,
-    .CX 1001 1009,
-    .CCX 1613 1009 1001]
-def leave240Part21 : Program := [
-    .CX 1001 1009,
-    .CX 1000 1008,
-    .CCX 1613 1008 1000,
-    .CX 1000 1008,
-    .CX 999 1007,
-    .CCX 1613 1007 999,
-    .CX 999 1007,
-    .CX 998 1006,
-    .CCX 1613 1006 998,
-    .CX 998 1006,
-    .CX 997 1005,
-    .CCX 1613 1005 997,
-    .CX 997 1005,
-    .CX 996 1004,
-    .CCX 1613 1004 996,
-    .CX 996 1004,
-    .CX 995 1003,
-    .CCX 1613 1003 995,
-    .CX 995 1003,
-    .CX 994 1002,
-    .CCX 1613 1002 994,
-    .CX 994 1002,
-    .CX 993 1001,
-    .CCX 1613 1001 993,
-    .CX 993 1001,
-    .CX 992 1000,
-    .CCX 1613 1000 992,
-    .CX 992 1000,
-    .CX 991 999,
-    .CCX 1613 999 991,
-    .CX 991 999,
-    .CX 990 998,
-    .CCX 1613 998 990,
-    .CX 990 998,
-    .CX 989 997,
-    .CCX 1613 997 989,
-    .CX 989 997,
-    .CX 988 996,
-    .CCX 1613 996 988,
-    .CX 988 996,
-    .CX 987 995,
-    .CCX 1613 995 987,
-    .CX 987 995,
-    .CX 986 994,
-    .CCX 1613 994 986,
-    .CX 986 994,
-    .CX 985 993,
-    .CCX 1613 993 985,
-    .CX 985 993,
-    .CX 984 992,
-    .CCX 1613 992 984,
-    .CX 984 992,
-    .CX 983 991,
-    .CCX 1613 991 983,
-    .CX 983 991,
-    .CX 982 990,
-    .CCX 1613 990 982,
-    .CX 982 990,
-    .CX 981 989,
-    .CCX 1613 989 981,
-    .CX 981 989,
-    .CX 980 988,
-    .CCX 1613 988 980,
-    .CX 980 988,
-    .CX 979 987,
-    .CCX 1613 987 979,
-    .CX 979 987,
-    .CX 978 986,
-    .CCX 1613 986 978,
-    .CX 978 986,
-    .CX 977 985,
-    .CCX 1613 985 977,
-    .CX 977 985,
-    .CX 976 984,
-    .CCX 1613 984 976,
-    .CX 976 984,
-    .CX 975 983,
-    .CCX 1613 983 975,
-    .CX 975 983,
-    .CX 974 982,
-    .CCX 1613 982 974,
-    .CX 974 982,
-    .CX 973 981,
-    .CCX 1613 981 973,
-    .CX 973 981,
-    .CX 972 980,
-    .CCX 1613 980 972,
-    .CX 972 980,
-    .CX 971 979,
-    .CCX 1613 979 971,
-    .CX 971 979,
-    .CX 970 978,
-    .CCX 1613 978 970,
-    .CX 970 978,
-    .CX 969 977,
-    .CCX 1613 977 969]
-def leave240Part22 : Program := [
-    .CX 969 977,
-    .CX 968 976,
-    .CCX 1613 976 968,
-    .CX 968 976,
-    .CX 967 975,
-    .CCX 1613 975 967,
-    .CX 967 975,
-    .CX 966 974,
-    .CCX 1613 974 966,
-    .CX 966 974,
-    .CX 965 973,
-    .CCX 1613 973 965,
-    .CX 965 973,
-    .CX 964 972,
-    .CCX 1613 972 964,
-    .CX 964 972,
-    .CX 963 971,
-    .CCX 1613 971 963,
-    .CX 963 971,
-    .CX 962 970,
-    .CCX 1613 970 962,
-    .CX 962 970,
-    .CX 961 969,
-    .CCX 1613 969 961,
-    .CX 961 969,
-    .CX 960 968,
-    .CCX 1613 968 960,
-    .CX 960 968,
-    .CX 959 967,
-    .CCX 1613 967 959,
-    .CX 959 967,
-    .CX 958 966,
-    .CCX 1613 966 958,
-    .CX 958 966,
-    .CX 957 965,
-    .CCX 1613 965 957,
-    .CX 957 965,
-    .CX 956 964,
-    .CCX 1613 964 956,
-    .CX 956 964,
-    .CX 955 963,
-    .CCX 1613 963 955,
-    .CX 955 963,
-    .CX 954 962,
-    .CCX 1613 962 954,
-    .CX 954 962,
-    .CX 953 961,
-    .CCX 1613 961 953,
-    .CX 953 961,
-    .CX 952 960,
-    .CCX 1613 960 952,
-    .CX 952 960,
-    .CX 951 959,
-    .CCX 1613 959 951,
-    .CX 951 959,
-    .CX 950 958,
-    .CCX 1613 958 950,
-    .CX 950 958,
-    .CX 949 957,
-    .CCX 1613 957 949,
-    .CX 949 957,
-    .CX 948 956,
-    .CCX 1613 956 948,
-    .CX 948 956,
-    .CX 947 955,
-    .CCX 1613 955 947,
-    .CX 947 955,
-    .CX 946 954,
-    .CCX 1613 954 946,
-    .CX 946 954,
-    .CX 945 953,
-    .CCX 1613 953 945,
-    .CX 945 953,
-    .CX 944 952,
-    .CCX 1613 952 944,
-    .CX 944 952,
-    .CX 943 951,
-    .CCX 1613 951 943,
-    .CX 943 951,
-    .CX 942 950,
-    .CCX 1613 950 942,
-    .CX 942 950,
-    .CX 941 949,
-    .CCX 1613 949 941,
-    .CX 941 949,
-    .CX 1712 948,
-    .CCX 1613 948 1712,
-    .CX 1712 948,
-    .CX 1711 947,
-    .CCX 1613 947 1711,
-    .CX 1711 947,
-    .CX 1710 946,
-    .CCX 1613 946 1710,
-    .CX 1710 946,
-    .CX 1569 1613,
-    .CX 1570 1613]
-def leave240Part23 : Program := [
-    .CX 1571 1613,
-    .CX 1572 1613,
-    .CX 1573 1613,
-    .CX 1574 1613,
-    .CX 1575 1613,
-    .CX 1560 1613,
-    .X 1613,
-    .CX 1597 1613,
-    .CCX 1576 1716 408,
-    .CCX 1576 1613 409,
-    .CCX 1562 1716 409,
-    .CCX 1562 1613 410,
-    .CCX 1563 1716 410,
-    .CCX 1563 1613 411,
-    .CCX 1564 1716 411,
-    .CCX 1564 1613 412,
-    .CCX 1565 1716 412,
-    .CCX 1565 1613 413,
-    .CCX 1566 1716 413,
-    .CCX 1566 1613 414,
-    .CCX 1567 1716 414,
-    .CCX 1567 1613 415,
-    .CCX 1568 1716 415,
-    .CCX 1568 1613 416,
-    .CCX 1569 1716 416,
-    .CCX 1569 1613 417,
-    .CCX 1570 1716 417,
-    .CCX 1570 1613 418,
-    .CCX 1571 1716 418,
-    .CCX 1571 1613 419,
-    .CCX 1572 1716 419,
-    .CCX 1572 1613 420,
-    .CCX 1573 1716 420,
-    .CCX 1573 1613 421,
-    .CCX 1574 1716 421,
-    .CCX 1574 1613 422,
-    .CCX 1575 1716 422,
-    .CCX 1575 1613 423,
-    .CCX 1560 1716 423,
-    .CCX 1560 1613 424,
-    .CX 1576 1614,
-    .CX 1710 408,
-    .CCX 1614 408 1710,
-    .CX 1562 1614,
-    .CX 1711 409,
-    .CCX 1614 409 1711,
-    .CX 1563 1614,
-    .CX 1712 410,
-    .CCX 1614 410 1712,
-    .CX 1564 1614,
-    .CX 941 411,
-    .CCX 1614 411 941,
-    .CX 1565 1614,
-    .CX 942 412,
-    .CCX 1614 412 942,
-    .CX 1566 1614,
-    .CX 943 413,
-    .CCX 1614 413 943,
-    .CX 1567 1614,
-    .CX 944 414,
-    .CCX 1614 414 944,
-    .CX 1568 1614,
-    .CX 945 415,
-    .CCX 1614 415 945,
-    .CX 1569 1614,
-    .CX 946 416,
-    .CCX 1614 416 946,
-    .CX 1570 1614,
-    .CX 947 417,
-    .CCX 1614 417 947,
-    .CX 1571 1614,
-    .CX 948 418,
-    .CCX 1614 418 948,
-    .CX 1572 1614,
-    .CX 419 949,
-    .CX 949 419,
-    .CCX 1614 949 419,
-    .CX 1573 1614,
-    .CX 420 950,
-    .CX 950 420,
-    .CCX 1614 950 420,
-    .CX 1574 1614,
-    .CX 421 951,
-    .CX 951 421,
-    .CCX 1614 951 421,
-    .CX 1575 1614,
-    .CX 422 952,
-    .CX 952 422,
-    .CCX 1614 952 422,
-    .CX 1560 1614,
-    .CX 423 953,
-    .CX 953 423,
-    .CCX 1614 953 423,
-    .CX 424 954,
-    .CX 954 424,
-    .CCX 1614 954 424]
-def leave240Part24 : Program := [
-    .CX 425 955,
-    .CX 955 425,
-    .CCX 1614 955 425,
-    .CX 1560 1614,
-    .CX 1575 1614,
-    .CX 1574 1614,
-    .CX 1573 1614,
-    .CX 1572 1614,
-    .CX 1571 1614,
-    .CX 1570 1614,
-    .CX 1569 1614,
-    .CX 1568 1614,
-    .CX 1567 1614,
-    .CX 1566 1614,
-    .CX 1565 1614,
-    .CX 1564 1614,
-    .CX 1563 1614,
-    .CX 1562 1614,
-    .CX 1576 1614,
-    .CX 1597 1613,
-    .X 1613,
-    .measureX 1597 [] [.CZ 1716 1596],
-    .CX 1589 1596,
-    .CX 1590 1596,
-    .CX 1591 1596,
-    .CX 1592 1596,
-    .CX 1593 1596,
-    .CX 1594 1596,
-    .CX 1595 1596,
-    .CX 1569 1596,
-    .CX 1570 1596,
-    .CX 1571 1596,
-    .CX 1572 1596,
-    .CX 1573 1596,
-    .CX 1574 1596,
-    .CX 1575 1596,
-    .CX 1560 1596,
-    .measureX 1595 [] [.CZ 1568 270],
-    .measureX 1594 [] [.CZ 1567 1578],
-    .measureX 1593 [] [.CZ 1566 1580],
-    .measureX 1592 [] [.CZ 1565 1582],
-    .measureX 1591 [] [.CZ 1564 1584],
-    .measureX 1590 [] [.CZ 1563 1586],
-    .measureX 1589 [] [.CZ 1562 1588],
-    .measureX 1588 [] [.CZ 258 1587],
-    .measureX 1587 [] [.CZ 259 1586],
-    .measureX 1586 [] [.CZ 260 1585],
-    .measureX 1585 [] [.CZ 261 1584],
-    .measureX 1584 [] [.CZ 262 1583],
-    .measureX 1583 [] [.CZ 263 1582],
-    .measureX 1582 [] [.CZ 264 1581],
-    .measureX 1581 [] [.CZ 265 1580],
-    .measureX 1580 [] [.CZ 266 1579],
-    .measureX 1579 [] [.CZ 267 1578],
-    .measureX 1578 [] [.CZ 268 1577],
-    .measureX 1577 [] [.CZ 269 270],
-    .CX 1559 1576,
-    .CX 1561 1576,
-    .CX 1575 1560,
-    .measureX 1575 [] [.CZ 1560 1298],
-    .CX 1574 1560,
-    .measureX 1574 [] [.CZ 1560 1297],
-    .CX 1573 1560,
-    .measureX 1573 [] [.CZ 1560 1296],
-    .CX 1572 1560,
-    .measureX 1572 [] [.CZ 1560 1295],
-    .CX 1571 1560,
-    .measureX 1571 [] [.CZ 1560 1294],
-    .CX 1570 1560,
-    .measureX 1570 [] [.CZ 1560 1293],
-    .CX 1569 1560,
-    .measureX 1569 [] [.CZ 1560 1292],
-    .CX 1568 1560,
-    .measureX 1568 [] [.CZ 1560 1291],
-    .CX 1567 1560,
-    .measureX 1567 [] [.CZ 1560 1290],
-    .CX 1566 1560,
-    .measureX 1566 [] [.CZ 1560 1289],
-    .CX 1565 1560,
-    .measureX 1565 [] [.CZ 1560 1288],
-    .CX 1564 1560,
-    .measureX 1564 [] [.CZ 1560 1287],
-    .CX 1563 1560,
-    .measureX 1563 [] [.CZ 1560 1286],
-    .CX 1562 1560,
-    .measureX 1562 [] [.CZ 1560 1285],
-    .CX 1561 1560,
-    .measureX 1561 [] [.CZ 1560 1284],
-    .CX 1713 1560,
-    .CX 1559 1560,
-    .measureX 1559 [] [.CZ 1713 1714],
-    .CCX 1556 408 923,
-    .CCX 1556 409 924,
-    .CCX 1556 410 925,
-    .CCX 1556 411 926,
-    .CCX 1556 412 927]
-def leave240Part25 : Program := [
-    .CCX 1556 413 928,
-    .CCX 1556 414 929,
-    .CCX 1556 415 930,
-    .CCX 1556 416 931,
-    .CCX 1556 417 932,
-    .CCX 1556 418 933,
-    .X 923,
-    .X 924,
-    .X 925,
-    .X 926,
-    .X 927,
-    .X 928,
-    .X 929,
-    .X 930,
-    .X 931,
-    .X 932,
-    .X 933,
-    .CCX 923 1558 1559,
-    .CCX 924 1559 1560,
-    .CCX 925 1560 1561,
-    .CCX 926 1561 1562,
-    .CCX 927 1562 1563,
-    .CCX 928 1563 1564,
-    .CCX 929 1564 1565,
-    .CCX 930 1565 1566,
-    .CCX 931 1566 1567,
-    .CCX 932 1567 1568,
-    .CX 1568 933,
-    .measureX 1568 [] [.CZ 932 1567],
-    .CX 1567 932,
-    .measureX 1567 [] [.CZ 931 1566],
-    .CX 1566 931,
-    .measureX 1566 [] [.CZ 930 1565],
-    .CX 1565 930,
-    .measureX 1565 [] [.CZ 929 1564],
-    .CX 1564 929,
-    .measureX 1564 [] [.CZ 928 1563],
-    .CX 1563 928,
-    .measureX 1563 [] [.CZ 927 1562],
-    .CX 1562 927,
-    .measureX 1562 [] [.CZ 926 1561],
-    .CX 1561 926,
-    .measureX 1561 [] [.CZ 925 1560],
-    .CX 1560 925,
-    .measureX 1560 [] [.CZ 924 1559],
-    .CX 1559 924,
-    .measureX 1559 [] [.CZ 923 1558],
-    .CX 1558 923,
-    .X 923,
-    .X 924,
-    .X 925,
-    .X 926,
-    .X 927,
-    .X 928,
-    .X 929,
-    .X 930,
-    .X 931,
-    .X 932,
-    .X 933,
-    .measureX 1558 [] [.CZ 922 1557],
-    .CX 407 1557,
-    .X 1557,
-    .CCX 416 417 1558,
-    .X 1558,
-    .X 418,
-    .X 949,
-    .X 950,
-    .X 951,
-    .X 952,
-    .X 953,
-    .X 954,
-    .X 955,
-    .X 956,
-    .X 957,
-    .X 958,
-    .X 959,
-    .X 960,
-    .X 961,
-    .X 962,
-    .X 963,
-    .X 964,
-    .X 965,
-    .X 966,
-    .X 967,
-    .X 968,
-    .X 969,
-    .X 970,
-    .X 971,
-    .X 972,
-    .X 973,
-    .X 974,
-    .X 975,
-    .X 976,
-    .X 977,
-    .X 978,
-    .X 979]
-def leave240Part26 : Program := [
-    .X 980,
-    .X 981,
-    .X 982,
-    .X 983,
-    .X 984,
-    .X 985,
-    .X 986,
-    .X 987,
-    .X 988,
-    .X 989,
-    .X 990,
-    .X 991,
-    .X 992,
-    .X 993,
-    .X 994,
-    .X 995,
-    .X 996,
-    .X 997,
-    .X 998,
-    .X 999,
-    .X 1000,
-    .X 1001,
-    .X 1002,
-    .X 1003,
-    .X 1004,
-    .X 1005,
-    .X 1006,
-    .X 1007,
-    .X 1008,
-    .X 1009,
-    .X 1010,
-    .X 1011,
-    .X 1012,
-    .X 1013,
-    .X 1014,
-    .X 1015,
-    .X 1016,
-    .X 1017,
-    .X 1018,
-    .X 1019,
-    .X 1020,
-    .X 1021,
-    .X 1022,
-    .X 1023,
-    .X 1024,
-    .X 1025,
-    .X 1026,
-    .X 1027,
-    .X 1028,
-    .X 1029,
-    .X 1030,
-    .X 1031,
-    .X 1032,
-    .X 1033,
-    .X 1034,
-    .X 1035,
-    .X 1036,
-    .X 1037,
-    .X 1038,
-    .X 1039,
-    .X 1040,
-    .X 1041,
-    .X 1042,
-    .X 1598,
-    .X 1599,
-    .X 1600,
-    .X 1601,
-    .X 1602,
-    .X 1603,
-    .X 1604,
-    .X 1605,
-    .X 1606,
-    .X 1607,
-    .X 1608,
-    .X 1609,
-    .X 1610,
-    .X 1611,
-    .X 1612,
-    .CCX 1558 418 1559,
-    .CCX 1559 949 1560,
-    .CCX 1560 950 1561,
-    .CCX 1561 951 1562,
-    .CCX 1562 952 1563,
-    .CCX 1563 953 1564,
-    .CCX 1564 954 1565,
-    .CCX 1565 955 1566,
-    .CCX 1566 956 1567,
-    .CCX 1567 957 1568,
-    .CCX 1568 958 1569,
-    .CCX 1569 959 1570,
-    .CCX 1570 960 1571,
-    .CCX 1571 961 1572,
-    .CCX 1572 962 1573,
-    .CCX 1573 963 1574,
-    .CCX 1574 964 1575,
-    .CCX 1575 965 1576]
-def leave240Part27 : Program := [
-    .CCX 1576 966 1577,
-    .CCX 1577 967 1578,
-    .CCX 1578 968 1579,
-    .CCX 1579 969 1580,
-    .CCX 1580 970 1581,
-    .CCX 1581 971 1582,
-    .CCX 1582 972 1583,
-    .CCX 1583 973 1584,
-    .CCX 1584 974 1585,
-    .CCX 1585 975 1586,
-    .CCX 1586 976 1587,
-    .CCX 1587 977 1588,
-    .CCX 1588 978 1589,
-    .CCX 1589 979 1590,
-    .CCX 1590 980 1591,
-    .CCX 1591 981 1592,
-    .CCX 1592 982 1593,
-    .CCX 1593 983 1594,
-    .CCX 1594 984 1595,
-    .CCX 1595 985 1596,
-    .CCX 1596 986 1597,
-    .CCX 1597 987 1613,
-    .CCX 1613 988 1614,
-    .CCX 1614 989 1615,
-    .CCX 1615 990 1616,
-    .CCX 1616 991 1617,
-    .CCX 1617 992 1618,
-    .CCX 1618 993 1619,
-    .CCX 1619 994 1620,
-    .CCX 1620 995 1621,
-    .CCX 1621 996 1622,
-    .CCX 1622 997 1623,
-    .CCX 1623 998 1624,
-    .CCX 1624 999 1625,
-    .CCX 1625 1000 1626,
-    .CCX 1626 1001 1627,
-    .CCX 1627 1002 1628,
-    .CCX 1628 1003 1629,
-    .CCX 1629 1004 1630,
-    .CCX 1630 1005 1631,
-    .CCX 1631 1006 1632,
-    .CCX 1632 1007 1633,
-    .CCX 1633 1008 1634,
-    .CCX 1634 1009 1635,
-    .CCX 1635 1010 1636,
-    .CCX 1636 1011 1637,
-    .CCX 1637 1012 1638,
-    .CCX 1638 1013 1639,
-    .CCX 1639 1014 1640,
-    .CCX 1640 1015 1641,
-    .CCX 1641 1016 1642,
-    .CCX 1642 1017 1643,
-    .CCX 1643 1018 1644,
-    .CCX 1644 1019 1645,
-    .CCX 1645 1020 1646,
-    .CCX 1646 1021 1647,
-    .CCX 1647 1022 1648,
-    .CCX 1648 1023 1649,
-    .CCX 1649 1024 1650,
-    .CCX 1650 1025 1651,
-    .CCX 1651 1026 1652,
-    .CCX 1652 1027 1653,
-    .CCX 1653 1028 1654,
-    .CCX 1654 1029 1655,
-    .CCX 1655 1030 1656,
-    .CCX 1656 1031 1657,
-    .CCX 1657 1032 1658,
-    .CCX 1658 1033 1659,
-    .CCX 1659 1034 1660,
-    .CCX 1660 1035 1661,
-    .CCX 1661 1036 1662,
-    .CCX 1662 1037 1663,
-    .CCX 1663 1038 1664,
-    .CCX 1664 1039 1665,
-    .CCX 1665 1040 1666,
-    .CCX 1666 1041 1667,
-    .CCX 1667 1042 1668,
-    .CCX 1668 1598 1669,
-    .CCX 1669 1599 1670,
-    .CCX 1670 1600 1671,
-    .CCX 1671 1601 1672,
-    .CCX 1672 1602 1673,
-    .CCX 1673 1603 1674,
-    .CCX 1674 1604 1675,
-    .CCX 1675 1605 1676,
-    .CCX 1676 1606 1677,
-    .CCX 1677 1607 1678,
-    .CCX 1678 1608 1679,
-    .CCX 1679 1609 1680,
-    .CCX 1680 1610 1681,
-    .CCX 1681 1611 1682,
-    .CCX 1682 1612 1683,
-    .CX 1683 1557,
-    .X 1557,
-    .measureX 1683 [] [.CZ 1682 1612],
-    .measureX 1682 [] [.CZ 1681 1611]]
-def leave240Part28 : Program := [
-    .measureX 1681 [] [.CZ 1680 1610],
-    .measureX 1680 [] [.CZ 1679 1609],
-    .measureX 1679 [] [.CZ 1678 1608],
-    .measureX 1678 [] [.CZ 1677 1607],
-    .measureX 1677 [] [.CZ 1676 1606],
-    .measureX 1676 [] [.CZ 1675 1605],
-    .measureX 1675 [] [.CZ 1674 1604],
-    .measureX 1674 [] [.CZ 1673 1603],
-    .measureX 1673 [] [.CZ 1672 1602],
-    .measureX 1672 [] [.CZ 1671 1601],
-    .measureX 1671 [] [.CZ 1670 1600],
-    .measureX 1670 [] [.CZ 1669 1599],
-    .measureX 1669 [] [.CZ 1668 1598],
-    .measureX 1668 [] [.CZ 1667 1042],
-    .measureX 1667 [] [.CZ 1666 1041],
-    .measureX 1666 [] [.CZ 1665 1040],
-    .measureX 1665 [] [.CZ 1664 1039],
-    .measureX 1664 [] [.CZ 1663 1038],
-    .measureX 1663 [] [.CZ 1662 1037],
-    .measureX 1662 [] [.CZ 1661 1036],
-    .measureX 1661 [] [.CZ 1660 1035],
-    .measureX 1660 [] [.CZ 1659 1034],
-    .measureX 1659 [] [.CZ 1658 1033],
-    .measureX 1658 [] [.CZ 1657 1032],
-    .measureX 1657 [] [.CZ 1656 1031],
-    .measureX 1656 [] [.CZ 1655 1030],
-    .measureX 1655 [] [.CZ 1654 1029],
-    .measureX 1654 [] [.CZ 1653 1028],
-    .measureX 1653 [] [.CZ 1652 1027],
-    .measureX 1652 [] [.CZ 1651 1026],
-    .measureX 1651 [] [.CZ 1650 1025],
-    .measureX 1650 [] [.CZ 1649 1024],
-    .measureX 1649 [] [.CZ 1648 1023],
-    .measureX 1648 [] [.CZ 1647 1022],
-    .measureX 1647 [] [.CZ 1646 1021],
-    .measureX 1646 [] [.CZ 1645 1020],
-    .measureX 1645 [] [.CZ 1644 1019],
-    .measureX 1644 [] [.CZ 1643 1018],
-    .measureX 1643 [] [.CZ 1642 1017],
-    .measureX 1642 [] [.CZ 1641 1016],
-    .measureX 1641 [] [.CZ 1640 1015],
-    .measureX 1640 [] [.CZ 1639 1014],
-    .measureX 1639 [] [.CZ 1638 1013],
-    .measureX 1638 [] [.CZ 1637 1012],
-    .measureX 1637 [] [.CZ 1636 1011],
-    .measureX 1636 [] [.CZ 1635 1010],
-    .measureX 1635 [] [.CZ 1634 1009],
-    .measureX 1634 [] [.CZ 1633 1008],
-    .measureX 1633 [] [.CZ 1632 1007],
-    .measureX 1632 [] [.CZ 1631 1006],
-    .measureX 1631 [] [.CZ 1630 1005],
-    .measureX 1630 [] [.CZ 1629 1004],
-    .measureX 1629 [] [.CZ 1628 1003],
-    .measureX 1628 [] [.CZ 1627 1002],
-    .measureX 1627 [] [.CZ 1626 1001],
-    .measureX 1626 [] [.CZ 1625 1000],
-    .measureX 1625 [] [.CZ 1624 999],
-    .measureX 1624 [] [.CZ 1623 998],
-    .measureX 1623 [] [.CZ 1622 997],
-    .measureX 1622 [] [.CZ 1621 996],
-    .measureX 1621 [] [.CZ 1620 995],
-    .measureX 1620 [] [.CZ 1619 994],
-    .measureX 1619 [] [.CZ 1618 993],
-    .measureX 1618 [] [.CZ 1617 992],
-    .measureX 1617 [] [.CZ 1616 991],
-    .measureX 1616 [] [.CZ 1615 990],
-    .measureX 1615 [] [.CZ 1614 989],
-    .measureX 1614 [] [.CZ 1613 988],
-    .measureX 1613 [] [.CZ 1597 987],
-    .measureX 1597 [] [.CZ 1596 986],
-    .measureX 1596 [] [.CZ 1595 985],
-    .measureX 1595 [] [.CZ 1594 984],
-    .measureX 1594 [] [.CZ 1593 983],
-    .measureX 1593 [] [.CZ 1592 982],
-    .measureX 1592 [] [.CZ 1591 981],
-    .measureX 1591 [] [.CZ 1590 980],
-    .measureX 1590 [] [.CZ 1589 979],
-    .measureX 1589 [] [.CZ 1588 978],
-    .measureX 1588 [] [.CZ 1587 977],
-    .measureX 1587 [] [.CZ 1586 976],
-    .measureX 1586 [] [.CZ 1585 975],
-    .measureX 1585 [] [.CZ 1584 974],
-    .measureX 1584 [] [.CZ 1583 973],
-    .measureX 1583 [] [.CZ 1582 972],
-    .measureX 1582 [] [.CZ 1581 971],
-    .measureX 1581 [] [.CZ 1580 970],
-    .measureX 1580 [] [.CZ 1579 969],
-    .measureX 1579 [] [.CZ 1578 968],
-    .measureX 1578 [] [.CZ 1577 967],
-    .measureX 1577 [] [.CZ 1576 966],
-    .measureX 1576 [] [.CZ 1575 965],
-    .measureX 1575 [] [.CZ 1574 964],
-    .measureX 1574 [] [.CZ 1573 963],
-    .measureX 1573 [] [.CZ 1572 962],
-    .measureX 1572 [] [.CZ 1571 961],
-    .measureX 1571 [] [.CZ 1570 960]]
-def leave240Part29 : Program := [
-    .measureX 1570 [] [.CZ 1569 959],
-    .measureX 1569 [] [.CZ 1568 958],
-    .measureX 1568 [] [.CZ 1567 957],
-    .measureX 1567 [] [.CZ 1566 956],
-    .measureX 1566 [] [.CZ 1565 955],
-    .measureX 1565 [] [.CZ 1564 954],
-    .measureX 1564 [] [.CZ 1563 953],
-    .measureX 1563 [] [.CZ 1562 952],
-    .measureX 1562 [] [.CZ 1561 951],
-    .measureX 1561 [] [.CZ 1560 950],
-    .measureX 1560 [] [.CZ 1559 949],
-    .measureX 1559 [] [.CZ 1558 418],
-    .X 1612,
-    .X 1611,
-    .X 1610,
-    .X 1609,
-    .X 1608,
-    .X 1607,
-    .X 1606,
-    .X 1605,
-    .X 1604,
-    .X 1603,
-    .X 1602,
-    .X 1601,
-    .X 1600,
-    .X 1599,
-    .X 1598,
-    .X 1042,
-    .X 1041,
-    .X 1040,
-    .X 1039,
-    .X 1038,
-    .X 1037,
-    .X 1036,
-    .X 1035,
-    .X 1034,
-    .X 1033,
-    .X 1032,
-    .X 1031,
-    .X 1030,
-    .X 1029,
-    .X 1028,
-    .X 1027,
-    .X 1026,
-    .X 1025,
-    .X 1024,
-    .X 1023,
-    .X 1022,
-    .X 1021,
-    .X 1020,
-    .X 1019,
-    .X 1018,
-    .X 1017,
-    .X 1016,
-    .X 1015,
-    .X 1014,
-    .X 1013,
-    .X 1012,
-    .X 1011,
-    .X 1010,
-    .X 1009,
-    .X 1008,
-    .X 1007,
-    .X 1006,
-    .X 1005,
-    .X 1004,
-    .X 1003,
-    .X 1002,
-    .X 1001,
-    .X 1000,
-    .X 999,
-    .X 998,
-    .X 997,
-    .X 996,
-    .X 995,
-    .X 994,
-    .X 993,
-    .X 992,
-    .X 991,
-    .X 990,
-    .X 989,
-    .X 988,
-    .X 987,
-    .X 986,
-    .X 985,
-    .X 984,
-    .X 983,
-    .X 982,
-    .X 981,
-    .X 980,
-    .X 979,
-    .X 978,
-    .X 977,
-    .X 976,
-    .X 975,
-    .X 974]
-def leave240Part30 : Program := [
-    .X 973,
-    .X 972,
-    .X 971,
-    .X 970,
-    .X 969,
-    .X 968,
-    .X 967,
-    .X 966,
-    .X 965,
-    .X 964,
-    .X 963,
-    .X 962,
-    .X 961,
-    .X 960,
-    .X 959,
-    .X 958,
-    .X 957,
-    .X 956,
-    .X 955,
-    .X 954,
-    .X 953,
-    .X 952,
-    .X 951,
-    .X 950,
-    .X 949,
-    .X 418,
-    .X 1558,
-    .measureX 1558 [] [.CZ 416 417],
-    .CCX 1556 1557 1558,
-    .X 1558,
-    .X 922,
-    .X 923,
-    .X 924,
-    .X 925,
-    .X 926,
-    .X 927,
-    .X 928,
-    .X 929,
-    .X 930,
-    .X 931,
-    .X 932,
-    .X 933,
-    .CCX 1558 922 1559,
-    .CCX 1559 923 1560,
-    .CCX 1560 924 1561,
-    .CCX 1561 925 1562,
-    .CCX 1562 926 1563,
-    .CCX 1563 927 1564,
-    .CCX 1564 928 1565,
-    .CCX 1565 929 1566,
-    .CCX 1566 930 1567,
-    .CCX 1567 931 1568,
-    .CCX 1568 932 1569,
-    .CCX 1569 933 1570,
-    .CX 1570 1556,
-    .X 1556,
-    .measureX 1570 [] [.CZ 1569 933],
-    .measureX 1569 [] [.CZ 1568 932],
-    .measureX 1568 [] [.CZ 1567 931],
-    .measureX 1567 [] [.CZ 1566 930],
-    .measureX 1566 [] [.CZ 1565 929],
-    .measureX 1565 [] [.CZ 1564 928],
-    .measureX 1564 [] [.CZ 1563 927],
-    .measureX 1563 [] [.CZ 1562 926],
-    .measureX 1562 [] [.CZ 1561 925],
-    .measureX 1561 [] [.CZ 1560 924],
-    .measureX 1560 [] [.CZ 1559 923],
-    .measureX 1559 [] [.CZ 1558 922],
-    .X 933,
-    .X 932,
-    .X 931,
-    .X 930,
-    .X 929,
-    .X 928,
-    .X 927,
-    .X 926,
-    .X 925,
-    .X 924,
-    .X 923,
-    .X 922,
-    .X 1558,
-    .X 256,
-    .X 257,
-    .X 258,
-    .X 259,
-    .X 260,
-    .X 261,
-    .X 262,
-    .X 263,
-    .X 264,
-    .X 265,
-    .X 266,
-    .X 267,
-    .X 268,
-    .X 269,
-    .X 270]
-def leave240Part31 : Program := [
-    .CX 1715 922,
-    .CX 1715 923,
-    .CX 1715 924,
-    .CX 1715 925,
-    .CX 1715 926,
-    .CX 1715 927,
-    .CX 1715 928,
-    .CX 1715 929,
-    .CX 1715 930,
-    .CX 1715 931,
-    .CX 1715 932,
-    .CX 1715 933,
-    .CX 407 922,
-    .CCX 270 922 407,
-    .CX 407 922,
-    .CX 408 923,
-    .CCX 270 923 408,
-    .CX 408 923,
-    .CX 409 924,
-    .CCX 270 924 409,
-    .CX 409 924,
-    .CX 410 925,
-    .CCX 270 925 410,
-    .CX 410 925,
-    .CX 411 926,
-    .CCX 270 926 411,
-    .CX 411 926,
-    .CX 412 927,
-    .CCX 270 927 412,
-    .CX 412 927,
-    .CX 413 928,
-    .CCX 270 928 413,
-    .CX 413 928,
-    .CX 414 929,
-    .CCX 270 929 414,
-    .CX 414 929,
-    .CX 415 930,
-    .CCX 270 930 415,
-    .CX 415 930,
-    .CX 416 931,
-    .CCX 270 931 416,
-    .CX 416 931,
-    .CX 417 932,
-    .CCX 270 932 417,
-    .CX 417 932,
-    .CX 418 933,
-    .CCX 270 933 418,
-    .CX 418 933,
-    .X 1284,
-    .CCX 1717 1284 1556,
-    .X 1285,
-    .CCX 1556 1285 1559,
-    .X 1286,
-    .CCX 1559 1286 1560,
-    .X 1287,
-    .CCX 1560 1287 1561,
-    .X 1288,
-    .CCX 1561 1288 1562,
-    .CX 1562 1714,
-    .measureX 1562 [] [.CZ 1561 1288],
-    .X 1288,
-    .measureX 1561 [] [.CZ 1560 1287],
-    .X 1287,
-    .measureX 1560 [] [.CZ 1559 1286],
-    .X 1286,
-    .measureX 1559 [] [.CZ 1556 1285],
-    .X 1285,
-    .measureX 1556 [] [.CZ 1717 1284],
-    .X 1284,
-    .CX 949 934,
-    .CX 934 949,
-    .CX 949 934,
-    .CX 950 935,
-    .CX 935 950,
-    .CX 950 935,
-    .CX 951 936,
-    .CX 936 951,
-    .CX 951 936,
-    .CX 952 937,
-    .CX 937 952,
-    .CX 952 937,
-    .CX 953 938,
-    .CX 938 953,
-    .CX 953 938,
-    .CX 954 939,
-    .CX 939 954,
-    .CX 954 939,
-    .CX 955 940,
-    .CX 940 955,
-    .CX 955 940,
-    .CX 956 941,
-    .CX 941 956,
-    .CX 956 941,
-    .CX 957 942,
-    .CX 942 957,
-    .CX 957 942]
-def leave240Part32 : Program := [
-    .CX 958 943,
-    .CX 943 958,
-    .CX 958 943,
-    .CX 959 944,
-    .CX 944 959,
-    .CX 959 944,
-    .CX 960 945,
-    .CX 945 960,
-    .CX 960 945,
-    .CX 961 946,
-    .CX 946 961,
-    .CX 961 946,
-    .CX 962 947,
-    .CX 947 962,
-    .CX 962 947,
-    .CX 963 948,
-    .CX 948 963,
-    .CX 963 948,
-    .CX 964 949,
-    .CX 949 964,
-    .CX 964 949,
-    .CX 965 950,
-    .CX 950 965,
-    .CX 965 950,
-    .CX 966 951,
-    .CX 951 966,
-    .CX 966 951,
-    .CX 967 952,
-    .CX 952 967,
-    .CX 967 952,
-    .CX 968 953,
-    .CX 953 968,
-    .CX 968 953,
-    .CX 969 954,
-    .CX 954 969,
-    .CX 969 954,
-    .CX 970 955,
-    .CX 955 970,
-    .CX 970 955,
-    .CX 971 956,
-    .CX 956 971,
-    .CX 971 956,
-    .CX 972 957,
-    .CX 957 972,
-    .CX 972 957,
-    .CX 973 958,
-    .CX 958 973,
-    .CX 973 958,
-    .CX 974 959,
-    .CX 959 974,
-    .CX 974 959,
-    .CX 975 960,
-    .CX 960 975,
-    .CX 975 960,
-    .CX 976 961,
-    .CX 961 976,
-    .CX 976 961,
-    .CX 977 962,
-    .CX 962 977,
-    .CX 977 962,
-    .CX 978 963,
-    .CX 963 978,
-    .CX 978 963,
-    .CX 979 964,
-    .CX 964 979,
-    .CX 979 964,
-    .CX 980 965,
-    .CX 965 980,
-    .CX 980 965,
-    .CX 981 966,
-    .CX 966 981,
-    .CX 981 966,
-    .CX 982 967,
-    .CX 967 982,
-    .CX 982 967,
-    .CX 983 968,
-    .CX 968 983,
-    .CX 983 968,
-    .CX 984 969,
-    .CX 969 984,
-    .CX 984 969,
-    .CX 985 970,
-    .CX 970 985,
-    .CX 985 970,
-    .CX 986 971,
-    .CX 971 986,
-    .CX 986 971,
-    .CX 987 972,
-    .CX 972 987,
-    .CX 987 972,
-    .CX 988 973,
-    .CX 973 988,
-    .CX 988 973,
-    .CX 989 974,
-    .CX 974 989,
-    .CX 989 974]
-def leave240Part33 : Program := [
-    .CX 990 975,
-    .CX 975 990,
-    .CX 990 975,
-    .CX 991 976,
-    .CX 976 991,
-    .CX 991 976,
-    .CX 992 977,
-    .CX 977 992,
-    .CX 992 977,
-    .CX 993 978,
-    .CX 978 993,
-    .CX 993 978,
-    .CX 994 979,
-    .CX 979 994,
-    .CX 994 979,
-    .CX 995 980,
-    .CX 980 995,
-    .CX 995 980,
-    .CX 996 981,
-    .CX 981 996,
-    .CX 996 981,
-    .CX 997 982,
-    .CX 982 997,
-    .CX 997 982,
-    .CX 998 983,
-    .CX 983 998,
-    .CX 998 983,
-    .CX 999 984,
-    .CX 984 999,
-    .CX 999 984,
-    .CX 1000 985,
-    .CX 985 1000,
-    .CX 1000 985,
-    .CX 1001 986,
-    .CX 986 1001,
-    .CX 1001 986,
-    .CX 1002 987,
-    .CX 987 1002,
-    .CX 1002 987,
-    .CX 1003 988,
-    .CX 988 1003,
-    .CX 1003 988,
-    .CX 1004 989,
-    .CX 989 1004,
-    .CX 1004 989,
-    .CX 1005 990,
-    .CX 990 1005,
-    .CX 1005 990,
-    .CX 1006 991,
-    .CX 991 1006,
-    .CX 1006 991,
-    .CX 1007 992,
-    .CX 992 1007,
-    .CX 1007 992,
-    .CX 1008 993,
-    .CX 993 1008,
-    .CX 1008 993,
-    .CX 1009 994,
-    .CX 994 1009,
-    .CX 1009 994,
-    .CX 1010 995,
-    .CX 995 1010,
-    .CX 1010 995,
-    .CX 1011 996,
-    .CX 996 1011,
-    .CX 1011 996,
-    .CX 1012 997,
-    .CX 997 1012,
-    .CX 1012 997,
-    .CX 1013 998,
-    .CX 998 1013,
-    .CX 1013 998,
-    .CX 1014 999,
-    .CX 999 1014,
-    .CX 1014 999,
-    .CX 1015 1000,
-    .CX 1000 1015,
-    .CX 1015 1000,
-    .CX 1016 1001,
-    .CX 1001 1016,
-    .CX 1016 1001,
-    .CX 1017 1002,
-    .CX 1002 1017,
-    .CX 1017 1002,
-    .CX 1018 1003,
-    .CX 1003 1018,
-    .CX 1018 1003,
-    .CX 1019 1004,
-    .CX 1004 1019,
-    .CX 1019 1004,
-    .CX 1020 1005,
-    .CX 1005 1020,
-    .CX 1020 1005,
-    .CX 1021 1006,
-    .CX 1006 1021,
-    .CX 1021 1006]
-def leave240Part34 : Program := [
-    .CX 1022 1007,
-    .CX 1007 1022,
-    .CX 1022 1007,
-    .CX 1023 1008,
-    .CX 1008 1023,
-    .CX 1023 1008,
-    .CX 1024 1009,
-    .CX 1009 1024,
-    .CX 1024 1009,
-    .CX 1025 1010,
-    .CX 1010 1025,
-    .CX 1025 1010,
-    .CX 1026 1011,
-    .CX 1011 1026,
-    .CX 1026 1011,
-    .CX 1027 1012,
-    .CX 1012 1027,
-    .CX 1027 1012,
-    .CX 1028 1013,
-    .CX 1013 1028,
-    .CX 1028 1013,
-    .CX 1029 1014,
-    .CX 1014 1029,
-    .CX 1029 1014,
-    .CX 1030 1015,
-    .CX 1015 1030,
-    .CX 1030 1015,
-    .CX 1031 1016,
-    .CX 1016 1031,
-    .CX 1031 1016,
-    .CX 1032 1017,
-    .CX 1017 1032,
-    .CX 1032 1017,
-    .CX 1033 1018,
-    .CX 1018 1033,
-    .CX 1033 1018,
-    .CX 1034 1019,
-    .CX 1019 1034,
-    .CX 1034 1019,
-    .CX 1035 1020,
-    .CX 1020 1035,
-    .CX 1035 1020,
-    .CX 1036 1021,
-    .CX 1021 1036,
-    .CX 1036 1021,
-    .CX 1037 1022,
-    .CX 1022 1037,
-    .CX 1037 1022,
-    .CX 1038 1023,
-    .CX 1023 1038,
-    .CX 1038 1023,
-    .CX 1039 1024,
-    .CX 1024 1039,
-    .CX 1039 1024,
-    .CX 1040 1025,
-    .CX 1025 1040,
-    .CX 1040 1025,
-    .CX 1041 1026,
-    .CX 1026 1041,
-    .CX 1041 1026,
-    .CX 1042 1027,
-    .CX 1027 1042,
-    .CX 1042 1027,
-    .CX 1598 1028,
-    .CX 1028 1598,
-    .CX 1598 1028,
-    .CX 1599 1029,
-    .CX 1029 1599,
-    .CX 1599 1029,
-    .CX 1600 1030,
-    .CX 1030 1600,
-    .CX 1600 1030,
-    .CX 1601 1031,
-    .CX 1031 1601,
-    .CX 1601 1031,
-    .CX 1602 1032,
-    .CX 1032 1602,
-    .CX 1602 1032,
-    .CX 1603 1033,
-    .CX 1033 1603,
-    .CX 1603 1033,
-    .CX 1604 1034,
-    .CX 1034 1604,
-    .CX 1604 1034,
-    .CX 1605 1035,
-    .CX 1035 1605,
-    .CX 1605 1035,
-    .CX 1606 1036,
-    .CX 1036 1606,
-    .CX 1606 1036,
-    .CX 1607 1037,
-    .CX 1037 1607,
-    .CX 1607 1037,
-    .CX 1608 1038,
-    .CX 1038 1608,
-    .CX 1608 1038]
-def leave240Part35 : Program := [
-    .CX 1609 1039,
-    .CX 1039 1609,
-    .CX 1609 1039,
-    .CX 1610 1040,
-    .CX 1040 1610,
-    .CX 1610 1040,
-    .CX 1611 1041,
-    .CX 1041 1611,
-    .CX 1611 1041,
-    .CX 1612 1042,
-    .CX 1042 1612,
-    .CX 1612 1042,
-    .CX 1557 1706,
-    .CX 1706 1557,
-    .CX 1557 1706,
-    .CX 1558 1707,
-    .CX 1707 1558,
-    .CX 1558 1707,
-    .CX 1715 1708,
-    .CX 1708 1715,
-    .CX 1715 1708,
-    .CX 1713 1709,
-    .CX 1709 1713,
-    .CX 1713 1709,
-    .CX 1717 1710,
-    .CX 1710 1717,
-    .CX 1717 1710,
-    .CX 1716 1711,
-    .CX 1711 1716,
-    .CX 1716 1711]
-def leave240 : Program := leave240Part0 ++ (leave240Part1 ++ (leave240Part2 ++ (leave240Part3 ++ (leave240Part4 ++ (leave240Part5 ++ (leave240Part6 ++ (leave240Part7 ++ (leave240Part8 ++ (leave240Part9 ++ (leave240Part10 ++ (leave240Part11 ++ (leave240Part12 ++ (leave240Part13 ++ (leave240Part14 ++ (leave240Part15 ++ (leave240Part16 ++ (leave240Part17 ++ (leave240Part18 ++ (leave240Part19 ++ (leave240Part20 ++ (leave240Part21 ++ (leave240Part22 ++ (leave240Part23 ++ (leave240Part24 ++ (leave240Part25 ++ (leave240Part26 ++ (leave240Part27 ++ (leave240Part28 ++ (leave240Part29 ++ (leave240Part30 ++ (leave240Part31 ++ (leave240Part32 ++ (leave240Part33 ++ (leave240Part34 ++ (leave240Part35)))))))))))))))))))))))))))))))))))
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Partial.leave240InvPart0
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Partial.leave240InvPart1
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Partial.leave240InvPart2
@@ -9771,3554 +2837,6 @@ section
 
 namespace ECDSAAdd.Entrant.StairPacket.Partial
 set_option maxRecDepth 20000
-def leave255Part0 : Program := [
-    .CX 433 1708,
-    .CX 933 1708,
-    .CX 415 915,
-    .CCX 285 915 415,
-    .CX 415 915,
-    .CX 416 916,
-    .CCX 285 916 416,
-    .CX 416 916,
-    .CX 417 917,
-    .CCX 285 917 417,
-    .CX 417 917,
-    .CX 418 918,
-    .CCX 285 918 418,
-    .CX 418 918,
-    .CX 419 919,
-    .CCX 285 919 419,
-    .CX 419 919,
-    .CX 420 920,
-    .CCX 285 920 420,
-    .CX 420 920,
-    .CX 421 921,
-    .CCX 285 921 421,
-    .CX 421 921,
-    .CX 422 922,
-    .CCX 285 922 422,
-    .CX 422 922,
-    .CX 423 923,
-    .CCX 285 923 423,
-    .CX 423 923,
-    .CX 424 924,
-    .CCX 285 924 424,
-    .CX 424 924,
-    .CX 425 925,
-    .CCX 285 925 425,
-    .CX 425 925,
-    .CX 426 926,
-    .CCX 285 926 426,
-    .CX 426 926,
-    .CX 427 927,
-    .CCX 285 927 427,
-    .CX 427 927,
-    .CX 428 928,
-    .CCX 285 928 428,
-    .CX 428 928,
-    .CX 429 929,
-    .CCX 285 929 429,
-    .CX 429 929,
-    .CX 430 930,
-    .CCX 285 930 430,
-    .CX 430 930,
-    .CX 431 931,
-    .CCX 285 931 431,
-    .CX 431 931,
-    .CX 432 932,
-    .CCX 285 932 432,
-    .CX 432 932,
-    .CX 433 933,
-    .CCX 285 933 433,
-    .CX 433 933,
-    .CX 1708 915,
-    .CX 1708 916,
-    .CX 1708 917,
-    .CX 1708 918,
-    .CX 1708 919,
-    .CX 1708 920,
-    .CX 1708 921,
-    .CX 1708 922,
-    .CX 1708 923,
-    .CX 1708 924,
-    .CX 1708 925,
-    .CX 1708 926,
-    .CX 1708 927,
-    .CX 1708 928,
-    .CX 1708 929,
-    .CX 1708 930,
-    .CX 1708 931,
-    .CX 1708 932,
-    .CX 1708 933,
-    .X 271,
-    .X 272,
-    .X 273,
-    .X 274,
-    .X 275,
-    .X 276,
-    .X 277,
-    .X 278,
-    .X 279,
-    .X 280,
-    .X 281,
-    .X 282,
-    .X 283,
-    .X 284,
-    .X 285,
-    .X 915,
-    .X 916,
-    .X 917]
-def leave255Part1 : Program := [
-    .X 918,
-    .X 919,
-    .X 920,
-    .X 921,
-    .X 922,
-    .X 923,
-    .X 924,
-    .X 925,
-    .X 926,
-    .X 927,
-    .X 928,
-    .X 929,
-    .X 930,
-    .X 931,
-    .X 932,
-    .X 933,
-    .CCX 915 916 1557,
-    .CCX 1557 917 1558,
-    .CCX 1558 918 1559,
-    .CCX 1559 919 1560,
-    .CCX 1560 920 1561,
-    .CCX 1561 921 1562,
-    .CCX 1562 922 1563,
-    .CCX 1563 923 1564,
-    .CCX 1564 924 1565,
-    .CCX 1565 925 1566,
-    .CCX 1566 926 1567,
-    .CCX 1567 927 1568,
-    .CCX 1568 928 1569,
-    .CCX 1569 929 1570,
-    .CCX 1570 930 1571,
-    .CCX 1571 931 1572,
-    .CCX 1572 932 1573,
-    .CCX 1573 933 1574,
-    .CX 1574 1556,
-    .X 1556,
-    .measureX 1574 [] [.CZ 1573 933],
-    .measureX 1573 [] [.CZ 1572 932],
-    .measureX 1572 [] [.CZ 1571 931],
-    .measureX 1571 [] [.CZ 1570 930],
-    .measureX 1570 [] [.CZ 1569 929],
-    .measureX 1569 [] [.CZ 1568 928],
-    .measureX 1568 [] [.CZ 1567 927],
-    .measureX 1567 [] [.CZ 1566 926],
-    .measureX 1566 [] [.CZ 1565 925],
-    .measureX 1565 [] [.CZ 1564 924],
-    .measureX 1564 [] [.CZ 1563 923],
-    .measureX 1563 [] [.CZ 1562 922],
-    .measureX 1562 [] [.CZ 1561 921],
-    .measureX 1561 [] [.CZ 1560 920],
-    .measureX 1560 [] [.CZ 1559 919],
-    .measureX 1559 [] [.CZ 1558 918],
-    .measureX 1558 [] [.CZ 1557 917],
-    .measureX 1557 [] [.CZ 915 916],
-    .X 933,
-    .X 932,
-    .X 931,
-    .X 930,
-    .X 929,
-    .X 928,
-    .X 927,
-    .X 926,
-    .X 925,
-    .X 924,
-    .X 923,
-    .X 922,
-    .X 921,
-    .X 920,
-    .X 919,
-    .X 918,
-    .X 917,
-    .X 916,
-    .X 915,
-    .X 1557,
-    .CX 415 1557,
-    .CCX 915 1557 1558,
-    .CCX 916 1558 1559,
-    .CCX 917 1559 1560,
-    .CCX 918 1560 1561,
-    .CCX 919 1561 1562,
-    .CCX 920 1562 1563,
-    .CCX 921 1563 1564,
-    .CCX 922 1564 1565,
-    .CCX 923 1565 1566,
-    .CCX 924 1566 1567,
-    .CCX 925 1567 1568,
-    .CCX 926 1568 1569,
-    .CCX 927 1569 1570,
-    .CCX 928 1570 1571,
-    .CCX 929 1571 1572,
-    .CCX 930 1572 1573,
-    .CCX 931 1573 1574,
-    .CCX 932 1574 1575,
-    .CX 1575 933,
-    .measureX 1575 [] [.CZ 932 1574],
-    .CX 1574 932]
-def leave255Part2 : Program := [
-    .measureX 1574 [] [.CZ 931 1573],
-    .CX 1573 931,
-    .measureX 1573 [] [.CZ 930 1572],
-    .CX 1572 930,
-    .measureX 1572 [] [.CZ 929 1571],
-    .CX 1571 929,
-    .measureX 1571 [] [.CZ 928 1570],
-    .CX 1570 928,
-    .measureX 1570 [] [.CZ 927 1569],
-    .CX 1569 927,
-    .measureX 1569 [] [.CZ 926 1568],
-    .CX 1568 926,
-    .measureX 1568 [] [.CZ 925 1567],
-    .CX 1567 925,
-    .measureX 1567 [] [.CZ 924 1566],
-    .CX 1566 924,
-    .measureX 1566 [] [.CZ 923 1565],
-    .CX 1565 923,
-    .measureX 1565 [] [.CZ 922 1564],
-    .CX 1564 922,
-    .measureX 1564 [] [.CZ 921 1563],
-    .CX 1563 921,
-    .measureX 1563 [] [.CZ 920 1562],
-    .CX 1562 920,
-    .measureX 1562 [] [.CZ 919 1561],
-    .CX 1561 919,
-    .measureX 1561 [] [.CZ 918 1560],
-    .CX 1560 918,
-    .measureX 1560 [] [.CZ 917 1559],
-    .CX 1559 917,
-    .measureX 1559 [] [.CZ 916 1558],
-    .CX 1558 916,
-    .CCX 1556 416 916,
-    .CCX 1556 417 917,
-    .CCX 1556 418 918,
-    .CCX 1556 419 919,
-    .CCX 1556 420 920,
-    .CCX 1556 421 921,
-    .CCX 1556 422 922,
-    .CCX 1556 423 923,
-    .CCX 1556 424 924,
-    .CCX 1556 425 925,
-    .CCX 1556 426 926,
-    .CCX 1556 427 927,
-    .CCX 1556 428 928,
-    .CCX 1556 429 929,
-    .CCX 1556 430 930,
-    .CCX 1556 431 931,
-    .CCX 1556 432 932,
-    .CCX 1556 433 933,
-    .CCX 1706 1707 1559,
-    .CX 1706 1560,
-    .CX 1559 1560,
-    .CCX 1560 1299 1561,
-    .CX 1561 1560,
-    .CCX 1560 1300 1562,
-    .CX 1562 1560,
-    .CCX 1560 1812 1563,
-    .CX 1563 1560,
-    .CCX 1560 1811 1564,
-    .CX 1564 1560,
-    .CCX 1560 1810 1565,
-    .CX 1565 1560,
-    .CCX 1560 1809 1566,
-    .CX 1566 1560,
-    .CCX 1560 1808 1567,
-    .CX 1567 1560,
-    .CCX 1560 1807 1568,
-    .CX 1568 1560,
-    .CCX 1560 1806 1569,
-    .CX 1569 1560,
-    .CCX 1560 1805 1570,
-    .CX 1570 1560,
-    .CCX 1560 1804 1571,
-    .CX 1571 1560,
-    .CCX 1560 1803 1572,
-    .CX 1572 1560,
-    .CCX 1560 1802 1573,
-    .CX 1573 1560,
-    .CCX 1560 1801 1574,
-    .CX 1574 1560,
-    .CCX 1560 1800 1575,
-    .CX 1575 1560,
-    .CX 1559 1710,
-    .CX 1561 1710,
-    .CX 1562 1710,
-    .CX 1563 1710,
-    .CX 1564 1710,
-    .CX 1565 1710,
-    .CX 1559 1576,
-    .CX 1561 1576,
-    .CCX 284 285 1577,
-    .CCX 283 1577 1578,
-    .CCX 282 1578 1579,
-    .CCX 281 1579 1580,
-    .CCX 280 1580 1581]
-def leave255Part3 : Program := [
-    .CCX 279 1581 1582,
-    .CCX 278 1582 1583,
-    .CCX 277 1583 1584,
-    .CCX 276 1584 1585,
-    .CCX 275 1585 1586,
-    .CCX 274 1586 1587,
-    .CCX 273 1587 1588,
-    .CCX 1562 1588 1589,
-    .CCX 1563 1586 1590,
-    .CCX 1564 1584 1591,
-    .CCX 1565 1582 1592,
-    .CCX 1566 1580 1593,
-    .CCX 1567 1578 1594,
-    .CCX 1568 285 1595,
-    .CCX 1576 416 1709,
-    .CCX 1562 417 1709,
-    .CCX 1563 418 1709,
-    .CCX 1564 419 1709,
-    .CCX 1565 420 1709,
-    .CCX 1566 421 1709,
-    .CCX 1567 422 1709,
-    .CCX 1568 423 1709,
-    .CCX 1569 424 1709,
-    .CCX 1570 425 1709,
-    .CCX 1571 426 1709,
-    .CCX 1572 427 1709,
-    .CCX 1573 428 1709,
-    .CCX 1574 429 1709,
-    .CCX 1575 430 1709,
-    .CCX 1560 431 1709,
-    .CX 1589 1596,
-    .CX 1590 1596,
-    .CX 1591 1596,
-    .CX 1592 1596,
-    .CX 1593 1596,
-    .CX 1594 1596,
-    .CX 1595 1596,
-    .CX 1569 1596,
-    .CX 1570 1596,
-    .CX 1571 1596,
-    .CX 1572 1596,
-    .CX 1573 1596,
-    .CX 1574 1596,
-    .CX 1575 1596,
-    .CX 1560 1596,
-    .CCX 1709 1596 1597,
-    .CX 1597 1703,
-    .CX 1597 1704,
-    .CX 1597 1705,
-    .CX 1597 934,
-    .CX 1597 935,
-    .CX 1597 936,
-    .CX 1597 937,
-    .CX 1597 938,
-    .CX 1597 939,
-    .CX 1597 940,
-    .CX 1597 941,
-    .CX 1597 942,
-    .CX 1597 943,
-    .CX 1597 944,
-    .CX 1597 945,
-    .CX 1597 946,
-    .CX 1597 947,
-    .CX 1597 948,
-    .CX 1597 949,
-    .CX 1597 950,
-    .CX 1597 951,
-    .CX 1597 952,
-    .CX 1597 953,
-    .CX 1597 954,
-    .CX 1597 955,
-    .CX 1597 956,
-    .CX 1597 957,
-    .CX 1597 958,
-    .CX 1597 959,
-    .CX 1597 960,
-    .CX 1597 961,
-    .CX 1597 962,
-    .CX 1597 963,
-    .CX 1597 964,
-    .CX 1597 965,
-    .CX 1597 966,
-    .CX 1597 967,
-    .CX 1597 968,
-    .CX 1597 969,
-    .CX 1597 970,
-    .CX 1597 971,
-    .CX 1597 972,
-    .CX 1597 973,
-    .CX 1597 974,
-    .CX 1597 975,
-    .CX 1597 976,
-    .CX 1597 977,
-    .CX 1597 978,
-    .CX 1597 979,
-    .CX 1597 980]
-def leave255Part4 : Program := [
-    .CX 1597 981,
-    .CX 1597 982,
-    .CX 1597 983,
-    .CX 1597 984,
-    .CX 1597 985,
-    .CX 1597 986,
-    .CX 1597 987,
-    .CX 1597 988,
-    .CX 1597 989,
-    .CX 1597 990,
-    .CX 1597 991,
-    .CX 1597 992,
-    .CX 1597 993,
-    .CX 1597 994,
-    .CX 1597 995,
-    .CX 1597 996,
-    .CX 1597 997,
-    .CX 1597 998,
-    .CX 1597 999,
-    .CX 1597 1000,
-    .CX 1597 1001,
-    .CX 1597 1002,
-    .CX 1597 1003,
-    .CX 1597 1004,
-    .CX 1597 1005,
-    .CX 1597 1006,
-    .CX 1597 1007,
-    .CX 1597 1008,
-    .CX 1597 1009,
-    .CX 1597 1010,
-    .CX 1597 1011,
-    .CX 1597 1012,
-    .CX 1597 1013,
-    .CX 1597 1014,
-    .CX 1597 1015,
-    .CX 1597 1016,
-    .CX 1597 1017,
-    .CX 1597 1018,
-    .CX 1597 1019,
-    .CX 1597 1020,
-    .CX 1597 1021,
-    .CX 1597 1022,
-    .CX 1597 1023,
-    .CX 1597 1024,
-    .CX 1597 1025,
-    .CX 1597 1026,
-    .CX 1597 1027,
-    .CX 1597 1028,
-    .CX 1597 1029,
-    .CX 1597 1030,
-    .CX 1597 1031,
-    .CX 1597 1032,
-    .CX 1597 1033,
-    .CX 1597 1034,
-    .CX 1597 1035,
-    .CX 1597 1036,
-    .CX 1597 1037,
-    .CX 1597 1038,
-    .CX 1597 1039,
-    .CX 1597 1040,
-    .CX 1597 1041,
-    .CX 1597 1042,
-    .CCX 1703 1709 1598,
-    .CCX 1704 1598 1599,
-    .CCX 1705 1599 1600,
-    .CCX 934 1600 1601,
-    .CCX 935 1601 1602,
-    .CCX 936 1602 1603,
-    .CCX 937 1603 1604,
-    .CCX 938 1604 1605,
-    .CCX 939 1605 1606,
-    .CCX 940 1606 1607,
-    .CCX 941 1607 1608,
-    .CCX 942 1608 1609,
-    .CCX 943 1609 1610,
-    .CCX 944 1610 1611,
-    .CCX 945 1611 1612,
-    .CCX 946 1612 1613,
-    .CCX 947 1613 1614,
-    .CCX 948 1614 1615,
-    .CCX 949 1615 1616,
-    .CCX 950 1616 1617,
-    .CCX 951 1617 1618,
-    .CCX 952 1618 1619,
-    .CCX 953 1619 1620,
-    .CCX 954 1620 1621,
-    .CCX 955 1621 1622,
-    .CCX 956 1622 1623,
-    .CCX 957 1623 1624,
-    .CCX 958 1624 1625,
-    .CCX 959 1625 1626,
-    .CCX 960 1626 1627,
-    .CCX 961 1627 1628,
-    .CCX 962 1628 1629,
-    .CCX 963 1629 1630,
-    .CCX 964 1630 1631]
-def leave255Part5 : Program := [
-    .CCX 965 1631 1632,
-    .CCX 966 1632 1633,
-    .CCX 967 1633 1634,
-    .CCX 968 1634 1635,
-    .CCX 969 1635 1636,
-    .CCX 970 1636 1637,
-    .CCX 971 1637 1638,
-    .CCX 972 1638 1639,
-    .CCX 973 1639 1640,
-    .CCX 974 1640 1641,
-    .CCX 975 1641 1642,
-    .CCX 976 1642 1643,
-    .CCX 977 1643 1644,
-    .CCX 978 1644 1645,
-    .CCX 979 1645 1646,
-    .CCX 980 1646 1647,
-    .CCX 981 1647 1648,
-    .CCX 982 1648 1649,
-    .CCX 983 1649 1650,
-    .CCX 984 1650 1651,
-    .CCX 985 1651 1652,
-    .CCX 986 1652 1653,
-    .CCX 987 1653 1654,
-    .CCX 988 1654 1655,
-    .CCX 989 1655 1656,
-    .CCX 990 1656 1657,
-    .CCX 991 1657 1658,
-    .CCX 992 1658 1659,
-    .CCX 993 1659 1660,
-    .CCX 994 1660 1661,
-    .CCX 995 1661 1662,
-    .CCX 996 1662 1663,
-    .CCX 997 1663 1664,
-    .CCX 998 1664 1665,
-    .CCX 999 1665 1666,
-    .CCX 1000 1666 1667,
-    .CCX 1001 1667 1668,
-    .CCX 1002 1668 1669,
-    .CCX 1003 1669 1670,
-    .CCX 1004 1670 1671,
-    .CCX 1005 1671 1672,
-    .CCX 1006 1672 1673,
-    .CCX 1007 1673 1674,
-    .CCX 1008 1674 1675,
-    .CCX 1009 1675 1676,
-    .CCX 1010 1676 1677,
-    .CCX 1011 1677 1678,
-    .CCX 1012 1678 1679,
-    .CCX 1013 1679 1680,
-    .CCX 1014 1680 1681,
-    .CCX 1015 1681 1682,
-    .CCX 1016 1682 1683,
-    .CCX 1017 1683 1684,
-    .CCX 1018 1684 1685,
-    .CCX 1019 1685 1686,
-    .CCX 1020 1686 1687,
-    .CCX 1021 1687 1688,
-    .CCX 1022 1688 1689,
-    .CCX 1023 1689 1690,
-    .CCX 1024 1690 1691,
-    .CCX 1025 1691 1692,
-    .CCX 1026 1692 1693,
-    .CCX 1027 1693 1694,
-    .CCX 1028 1694 1695,
-    .CCX 1029 1695 1696,
-    .CCX 1030 1696 1697,
-    .CCX 1031 1697 1698,
-    .CCX 1032 1698 1699,
-    .CCX 1033 1699 1700,
-    .CCX 1034 1700 1701,
-    .CCX 1035 1701 1702,
-    .CCX 1036 1702 1713,
-    .CCX 1037 1713 1714,
-    .CCX 1038 1714 1715,
-    .CCX 1039 1715 1716,
-    .CCX 1040 1716 1717,
-    .CCX 1041 1717 1718,
-    .CX 1718 1042,
-    .measureX 1718 [] [.CZ 1041 1717],
-    .CX 1717 1041,
-    .measureX 1717 [] [.CZ 1040 1716],
-    .CX 1716 1040,
-    .measureX 1716 [] [.CZ 1039 1715],
-    .CX 1715 1039,
-    .measureX 1715 [] [.CZ 1038 1714],
-    .CX 1714 1038,
-    .measureX 1714 [] [.CZ 1037 1713],
-    .CX 1713 1037,
-    .measureX 1713 [] [.CZ 1036 1702],
-    .CX 1702 1036,
-    .measureX 1702 [] [.CZ 1035 1701],
-    .CX 1701 1035,
-    .measureX 1701 [] [.CZ 1034 1700],
-    .CX 1700 1034,
-    .measureX 1700 [] [.CZ 1033 1699],
-    .CX 1699 1033]
-def leave255Part6 : Program := [
-    .measureX 1699 [] [.CZ 1032 1698],
-    .CX 1698 1032,
-    .measureX 1698 [] [.CZ 1031 1697],
-    .CX 1697 1031,
-    .measureX 1697 [] [.CZ 1030 1696],
-    .CX 1696 1030,
-    .measureX 1696 [] [.CZ 1029 1695],
-    .CX 1695 1029,
-    .measureX 1695 [] [.CZ 1028 1694],
-    .CX 1694 1028,
-    .measureX 1694 [] [.CZ 1027 1693],
-    .CX 1693 1027,
-    .measureX 1693 [] [.CZ 1026 1692],
-    .CX 1692 1026,
-    .measureX 1692 [] [.CZ 1025 1691],
-    .CX 1691 1025,
-    .measureX 1691 [] [.CZ 1024 1690],
-    .CX 1690 1024,
-    .measureX 1690 [] [.CZ 1023 1689],
-    .CX 1689 1023,
-    .measureX 1689 [] [.CZ 1022 1688],
-    .CX 1688 1022,
-    .measureX 1688 [] [.CZ 1021 1687],
-    .CX 1687 1021,
-    .measureX 1687 [] [.CZ 1020 1686],
-    .CX 1686 1020,
-    .measureX 1686 [] [.CZ 1019 1685],
-    .CX 1685 1019,
-    .measureX 1685 [] [.CZ 1018 1684],
-    .CX 1684 1018,
-    .measureX 1684 [] [.CZ 1017 1683],
-    .CX 1683 1017,
-    .measureX 1683 [] [.CZ 1016 1682],
-    .CX 1682 1016,
-    .measureX 1682 [] [.CZ 1015 1681],
-    .CX 1681 1015,
-    .measureX 1681 [] [.CZ 1014 1680],
-    .CX 1680 1014,
-    .measureX 1680 [] [.CZ 1013 1679],
-    .CX 1679 1013,
-    .measureX 1679 [] [.CZ 1012 1678],
-    .CX 1678 1012,
-    .measureX 1678 [] [.CZ 1011 1677],
-    .CX 1677 1011,
-    .measureX 1677 [] [.CZ 1010 1676],
-    .CX 1676 1010,
-    .measureX 1676 [] [.CZ 1009 1675],
-    .CX 1675 1009,
-    .measureX 1675 [] [.CZ 1008 1674],
-    .CX 1674 1008,
-    .measureX 1674 [] [.CZ 1007 1673],
-    .CX 1673 1007,
-    .measureX 1673 [] [.CZ 1006 1672],
-    .CX 1672 1006,
-    .measureX 1672 [] [.CZ 1005 1671],
-    .CX 1671 1005,
-    .measureX 1671 [] [.CZ 1004 1670],
-    .CX 1670 1004,
-    .measureX 1670 [] [.CZ 1003 1669],
-    .CX 1669 1003,
-    .measureX 1669 [] [.CZ 1002 1668],
-    .CX 1668 1002,
-    .measureX 1668 [] [.CZ 1001 1667],
-    .CX 1667 1001,
-    .measureX 1667 [] [.CZ 1000 1666],
-    .CX 1666 1000,
-    .measureX 1666 [] [.CZ 999 1665],
-    .CX 1665 999,
-    .measureX 1665 [] [.CZ 998 1664],
-    .CX 1664 998,
-    .measureX 1664 [] [.CZ 997 1663],
-    .CX 1663 997,
-    .measureX 1663 [] [.CZ 996 1662],
-    .CX 1662 996,
-    .measureX 1662 [] [.CZ 995 1661],
-    .CX 1661 995,
-    .measureX 1661 [] [.CZ 994 1660],
-    .CX 1660 994,
-    .measureX 1660 [] [.CZ 993 1659],
-    .CX 1659 993,
-    .measureX 1659 [] [.CZ 992 1658],
-    .CX 1658 992,
-    .measureX 1658 [] [.CZ 991 1657],
-    .CX 1657 991,
-    .measureX 1657 [] [.CZ 990 1656],
-    .CX 1656 990,
-    .measureX 1656 [] [.CZ 989 1655],
-    .CX 1655 989,
-    .measureX 1655 [] [.CZ 988 1654],
-    .CX 1654 988,
-    .measureX 1654 [] [.CZ 987 1653],
-    .CX 1653 987,
-    .measureX 1653 [] [.CZ 986 1652],
-    .CX 1652 986,
-    .measureX 1652 [] [.CZ 985 1651],
-    .CX 1651 985]
-def leave255Part7 : Program := [
-    .measureX 1651 [] [.CZ 984 1650],
-    .CX 1650 984,
-    .measureX 1650 [] [.CZ 983 1649],
-    .CX 1649 983,
-    .measureX 1649 [] [.CZ 982 1648],
-    .CX 1648 982,
-    .measureX 1648 [] [.CZ 981 1647],
-    .CX 1647 981,
-    .measureX 1647 [] [.CZ 980 1646],
-    .CX 1646 980,
-    .measureX 1646 [] [.CZ 979 1645],
-    .CX 1645 979,
-    .measureX 1645 [] [.CZ 978 1644],
-    .CX 1644 978,
-    .measureX 1644 [] [.CZ 977 1643],
-    .CX 1643 977,
-    .measureX 1643 [] [.CZ 976 1642],
-    .CX 1642 976,
-    .measureX 1642 [] [.CZ 975 1641],
-    .CX 1641 975,
-    .measureX 1641 [] [.CZ 974 1640],
-    .CX 1640 974,
-    .measureX 1640 [] [.CZ 973 1639],
-    .CX 1639 973,
-    .measureX 1639 [] [.CZ 972 1638],
-    .CX 1638 972,
-    .measureX 1638 [] [.CZ 971 1637],
-    .CX 1637 971,
-    .measureX 1637 [] [.CZ 970 1636],
-    .CX 1636 970,
-    .measureX 1636 [] [.CZ 969 1635],
-    .CX 1635 969,
-    .measureX 1635 [] [.CZ 968 1634],
-    .CX 1634 968,
-    .measureX 1634 [] [.CZ 967 1633],
-    .CX 1633 967,
-    .measureX 1633 [] [.CZ 966 1632],
-    .CX 1632 966,
-    .measureX 1632 [] [.CZ 965 1631],
-    .CX 1631 965,
-    .measureX 1631 [] [.CZ 964 1630],
-    .CX 1630 964,
-    .measureX 1630 [] [.CZ 963 1629],
-    .CX 1629 963,
-    .measureX 1629 [] [.CZ 962 1628],
-    .CX 1628 962,
-    .measureX 1628 [] [.CZ 961 1627],
-    .CX 1627 961,
-    .measureX 1627 [] [.CZ 960 1626],
-    .CX 1626 960,
-    .measureX 1626 [] [.CZ 959 1625],
-    .CX 1625 959,
-    .measureX 1625 [] [.CZ 958 1624],
-    .CX 1624 958,
-    .measureX 1624 [] [.CZ 957 1623],
-    .CX 1623 957,
-    .measureX 1623 [] [.CZ 956 1622],
-    .CX 1622 956,
-    .measureX 1622 [] [.CZ 955 1621],
-    .CX 1621 955,
-    .measureX 1621 [] [.CZ 954 1620],
-    .CX 1620 954,
-    .measureX 1620 [] [.CZ 953 1619],
-    .CX 1619 953,
-    .measureX 1619 [] [.CZ 952 1618],
-    .CX 1618 952,
-    .measureX 1618 [] [.CZ 951 1617],
-    .CX 1617 951,
-    .measureX 1617 [] [.CZ 950 1616],
-    .CX 1616 950,
-    .measureX 1616 [] [.CZ 949 1615],
-    .CX 1615 949,
-    .measureX 1615 [] [.CZ 948 1614],
-    .CX 1614 948,
-    .measureX 1614 [] [.CZ 947 1613],
-    .CX 1613 947,
-    .measureX 1613 [] [.CZ 946 1612],
-    .CX 1612 946,
-    .measureX 1612 [] [.CZ 945 1611],
-    .CX 1611 945,
-    .measureX 1611 [] [.CZ 944 1610],
-    .CX 1610 944,
-    .measureX 1610 [] [.CZ 943 1609],
-    .CX 1609 943,
-    .measureX 1609 [] [.CZ 942 1608],
-    .CX 1608 942,
-    .measureX 1608 [] [.CZ 941 1607],
-    .CX 1607 941,
-    .measureX 1607 [] [.CZ 940 1606],
-    .CX 1606 940,
-    .measureX 1606 [] [.CZ 939 1605],
-    .CX 1605 939,
-    .measureX 1605 [] [.CZ 938 1604],
-    .CX 1604 938,
-    .measureX 1604 [] [.CZ 937 1603],
-    .CX 1603 937]
-def leave255Part8 : Program := [
-    .measureX 1603 [] [.CZ 936 1602],
-    .CX 1602 936,
-    .measureX 1602 [] [.CZ 935 1601],
-    .CX 1601 935,
-    .measureX 1601 [] [.CZ 934 1600],
-    .CX 1600 934,
-    .measureX 1600 [] [.CZ 1705 1599],
-    .CX 1599 1705,
-    .measureX 1599 [] [.CZ 1704 1598],
-    .CX 1598 1704,
-    .measureX 1598 [] [.CZ 1703 1709],
-    .CX 1709 1703,
-    .CX 1597 1703,
-    .CX 1597 1704,
-    .CX 1597 1705,
-    .CX 1597 934,
-    .CX 1597 935,
-    .CX 1597 936,
-    .CX 1597 937,
-    .CX 1597 938,
-    .CX 1597 939,
-    .CX 1597 940,
-    .CX 1597 941,
-    .CX 1597 942,
-    .CX 1597 943,
-    .CX 1597 944,
-    .CX 1597 945,
-    .CX 1597 946,
-    .CX 1597 947,
-    .CX 1597 948,
-    .CX 1597 949,
-    .CX 1597 950,
-    .CX 1597 951,
-    .CX 1597 952,
-    .CX 1597 953,
-    .CX 1597 954,
-    .CX 1597 955,
-    .CX 1597 956,
-    .CX 1597 957,
-    .CX 1597 958,
-    .CX 1597 959,
-    .CX 1597 960,
-    .CX 1597 961,
-    .CX 1597 962,
-    .CX 1597 963,
-    .CX 1597 964,
-    .CX 1597 965,
-    .CX 1597 966,
-    .CX 1597 967,
-    .CX 1597 968,
-    .CX 1597 969,
-    .CX 1597 970,
-    .CX 1597 971,
-    .CX 1597 972,
-    .CX 1597 973,
-    .CX 1597 974,
-    .CX 1597 975,
-    .CX 1597 976,
-    .CX 1597 977,
-    .CX 1597 978,
-    .CX 1597 979,
-    .CX 1597 980,
-    .CX 1597 981,
-    .CX 1597 982,
-    .CX 1597 983,
-    .CX 1597 984,
-    .CX 1597 985,
-    .CX 1597 986,
-    .CX 1597 987,
-    .CX 1597 988,
-    .CX 1597 989,
-    .CX 1597 990,
-    .CX 1597 991,
-    .CX 1597 992,
-    .CX 1597 993,
-    .CX 1597 994,
-    .CX 1597 995,
-    .CX 1597 996,
-    .CX 1597 997,
-    .CX 1597 998,
-    .CX 1597 999,
-    .CX 1597 1000,
-    .CX 1597 1001,
-    .CX 1597 1002,
-    .CX 1597 1003,
-    .CX 1597 1004,
-    .CX 1597 1005,
-    .CX 1597 1006,
-    .CX 1597 1007,
-    .CX 1597 1008,
-    .CX 1597 1009,
-    .CX 1597 1010,
-    .CX 1597 1011,
-    .CX 1597 1012,
-    .CX 1597 1013,
-    .CX 1597 1014]
-def leave255Part9 : Program := [
-    .CX 1597 1015,
-    .CX 1597 1016,
-    .CX 1597 1017,
-    .CX 1597 1018,
-    .CX 1597 1019,
-    .CX 1597 1020,
-    .CX 1597 1021,
-    .CX 1597 1022,
-    .CX 1597 1023,
-    .CX 1597 1024,
-    .CX 1597 1025,
-    .CX 1597 1026,
-    .CX 1597 1027,
-    .CX 1597 1028,
-    .CX 1597 1029,
-    .CX 1597 1030,
-    .CX 1597 1031,
-    .CX 1597 1032,
-    .CX 1597 1033,
-    .CX 1597 1034,
-    .CX 1597 1035,
-    .CX 1597 1036,
-    .CX 1597 1037,
-    .CX 1597 1038,
-    .CX 1597 1039,
-    .CX 1597 1040,
-    .CX 1597 1041,
-    .CX 1597 1042,
-    .CX 1562 1613,
-    .CX 1564 1613,
-    .CX 1566 1613,
-    .CX 1568 1613,
-    .CX 1570 1613,
-    .CX 1572 1613,
-    .CX 1574 1613,
-    .CX 1560 1613,
-    .CX 1042 1598,
-    .CCX 1613 1598 1042,
-    .CX 1042 1598,
-    .CX 1041 1042,
-    .CCX 1613 1042 1041,
-    .CX 1041 1042,
-    .CX 1040 1041,
-    .CCX 1613 1041 1040,
-    .CX 1040 1041,
-    .CX 1039 1040,
-    .CCX 1613 1040 1039,
-    .CX 1039 1040,
-    .CX 1038 1039,
-    .CCX 1613 1039 1038,
-    .CX 1038 1039,
-    .CX 1037 1038,
-    .CCX 1613 1038 1037,
-    .CX 1037 1038,
-    .CX 1036 1037,
-    .CCX 1613 1037 1036,
-    .CX 1036 1037,
-    .CX 1035 1036,
-    .CCX 1613 1036 1035,
-    .CX 1035 1036,
-    .CX 1034 1035,
-    .CCX 1613 1035 1034,
-    .CX 1034 1035,
-    .CX 1033 1034,
-    .CCX 1613 1034 1033,
-    .CX 1033 1034,
-    .CX 1032 1033,
-    .CCX 1613 1033 1032,
-    .CX 1032 1033,
-    .CX 1031 1032,
-    .CCX 1613 1032 1031,
-    .CX 1031 1032,
-    .CX 1030 1031,
-    .CCX 1613 1031 1030,
-    .CX 1030 1031,
-    .CX 1029 1030,
-    .CCX 1613 1030 1029,
-    .CX 1029 1030,
-    .CX 1028 1029,
-    .CCX 1613 1029 1028,
-    .CX 1028 1029,
-    .CX 1027 1028,
-    .CCX 1613 1028 1027,
-    .CX 1027 1028,
-    .CX 1026 1027,
-    .CCX 1613 1027 1026,
-    .CX 1026 1027,
-    .CX 1025 1026,
-    .CCX 1613 1026 1025,
-    .CX 1025 1026,
-    .CX 1024 1025,
-    .CCX 1613 1025 1024,
-    .CX 1024 1025,
-    .CX 1023 1024,
-    .CCX 1613 1024 1023,
-    .CX 1023 1024]
-def leave255Part10 : Program := [
-    .CX 1022 1023,
-    .CCX 1613 1023 1022,
-    .CX 1022 1023,
-    .CX 1021 1022,
-    .CCX 1613 1022 1021,
-    .CX 1021 1022,
-    .CX 1020 1021,
-    .CCX 1613 1021 1020,
-    .CX 1020 1021,
-    .CX 1019 1020,
-    .CCX 1613 1020 1019,
-    .CX 1019 1020,
-    .CX 1018 1019,
-    .CCX 1613 1019 1018,
-    .CX 1018 1019,
-    .CX 1017 1018,
-    .CCX 1613 1018 1017,
-    .CX 1017 1018,
-    .CX 1016 1017,
-    .CCX 1613 1017 1016,
-    .CX 1016 1017,
-    .CX 1015 1016,
-    .CCX 1613 1016 1015,
-    .CX 1015 1016,
-    .CX 1014 1015,
-    .CCX 1613 1015 1014,
-    .CX 1014 1015,
-    .CX 1013 1014,
-    .CCX 1613 1014 1013,
-    .CX 1013 1014,
-    .CX 1012 1013,
-    .CCX 1613 1013 1012,
-    .CX 1012 1013,
-    .CX 1011 1012,
-    .CCX 1613 1012 1011,
-    .CX 1011 1012,
-    .CX 1010 1011,
-    .CCX 1613 1011 1010,
-    .CX 1010 1011,
-    .CX 1009 1010,
-    .CCX 1613 1010 1009,
-    .CX 1009 1010,
-    .CX 1008 1009,
-    .CCX 1613 1009 1008,
-    .CX 1008 1009,
-    .CX 1007 1008,
-    .CCX 1613 1008 1007,
-    .CX 1007 1008,
-    .CX 1006 1007,
-    .CCX 1613 1007 1006,
-    .CX 1006 1007,
-    .CX 1005 1006,
-    .CCX 1613 1006 1005,
-    .CX 1005 1006,
-    .CX 1004 1005,
-    .CCX 1613 1005 1004,
-    .CX 1004 1005,
-    .CX 1003 1004,
-    .CCX 1613 1004 1003,
-    .CX 1003 1004,
-    .CX 1002 1003,
-    .CCX 1613 1003 1002,
-    .CX 1002 1003,
-    .CX 1001 1002,
-    .CCX 1613 1002 1001,
-    .CX 1001 1002,
-    .CX 1000 1001,
-    .CCX 1613 1001 1000,
-    .CX 1000 1001,
-    .CX 999 1000,
-    .CCX 1613 1000 999,
-    .CX 999 1000,
-    .CX 998 999,
-    .CCX 1613 999 998,
-    .CX 998 999,
-    .CX 997 998,
-    .CCX 1613 998 997,
-    .CX 997 998,
-    .CX 996 997,
-    .CCX 1613 997 996,
-    .CX 996 997,
-    .CX 995 996,
-    .CCX 1613 996 995,
-    .CX 995 996,
-    .CX 994 995,
-    .CCX 1613 995 994,
-    .CX 994 995,
-    .CX 993 994,
-    .CCX 1613 994 993,
-    .CX 993 994,
-    .CX 992 993,
-    .CCX 1613 993 992,
-    .CX 992 993,
-    .CX 991 992,
-    .CCX 1613 992 991,
-    .CX 991 992]
-def leave255Part11 : Program := [
-    .CX 990 991,
-    .CCX 1613 991 990,
-    .CX 990 991,
-    .CX 989 990,
-    .CCX 1613 990 989,
-    .CX 989 990,
-    .CX 988 989,
-    .CCX 1613 989 988,
-    .CX 988 989,
-    .CX 987 988,
-    .CCX 1613 988 987,
-    .CX 987 988,
-    .CX 986 987,
-    .CCX 1613 987 986,
-    .CX 986 987,
-    .CX 985 986,
-    .CCX 1613 986 985,
-    .CX 985 986,
-    .CX 984 985,
-    .CCX 1613 985 984,
-    .CX 984 985,
-    .CX 983 984,
-    .CCX 1613 984 983,
-    .CX 983 984,
-    .CX 982 983,
-    .CCX 1613 983 982,
-    .CX 982 983,
-    .CX 981 982,
-    .CCX 1613 982 981,
-    .CX 981 982,
-    .CX 980 981,
-    .CCX 1613 981 980,
-    .CX 980 981,
-    .CX 979 980,
-    .CCX 1613 980 979,
-    .CX 979 980,
-    .CX 978 979,
-    .CCX 1613 979 978,
-    .CX 978 979,
-    .CX 977 978,
-    .CCX 1613 978 977,
-    .CX 977 978,
-    .CX 976 977,
-    .CCX 1613 977 976,
-    .CX 976 977,
-    .CX 975 976,
-    .CCX 1613 976 975,
-    .CX 975 976,
-    .CX 974 975,
-    .CCX 1613 975 974,
-    .CX 974 975,
-    .CX 973 974,
-    .CCX 1613 974 973,
-    .CX 973 974,
-    .CX 972 973,
-    .CCX 1613 973 972,
-    .CX 972 973,
-    .CX 971 972,
-    .CCX 1613 972 971,
-    .CX 971 972,
-    .CX 970 971,
-    .CCX 1613 971 970,
-    .CX 970 971,
-    .CX 969 970,
-    .CCX 1613 970 969,
-    .CX 969 970,
-    .CX 968 969,
-    .CCX 1613 969 968,
-    .CX 968 969,
-    .CX 967 968,
-    .CCX 1613 968 967,
-    .CX 967 968,
-    .CX 966 967,
-    .CCX 1613 967 966,
-    .CX 966 967,
-    .CX 965 966,
-    .CCX 1613 966 965,
-    .CX 965 966,
-    .CX 964 965,
-    .CCX 1613 965 964,
-    .CX 964 965,
-    .CX 963 964,
-    .CCX 1613 964 963,
-    .CX 963 964,
-    .CX 962 963,
-    .CCX 1613 963 962,
-    .CX 962 963,
-    .CX 961 962,
-    .CCX 1613 962 961,
-    .CX 961 962,
-    .CX 960 961,
-    .CCX 1613 961 960,
-    .CX 960 961,
-    .CX 959 960,
-    .CCX 1613 960 959,
-    .CX 959 960]
-def leave255Part12 : Program := [
-    .CX 958 959,
-    .CCX 1613 959 958,
-    .CX 958 959,
-    .CX 957 958,
-    .CCX 1613 958 957,
-    .CX 957 958,
-    .CX 956 957,
-    .CCX 1613 957 956,
-    .CX 956 957,
-    .CX 955 956,
-    .CCX 1613 956 955,
-    .CX 955 956,
-    .CX 954 955,
-    .CCX 1613 955 954,
-    .CX 954 955,
-    .CX 953 954,
-    .CCX 1613 954 953,
-    .CX 953 954,
-    .CX 952 953,
-    .CCX 1613 953 952,
-    .CX 952 953,
-    .CX 951 952,
-    .CCX 1613 952 951,
-    .CX 951 952,
-    .CX 950 951,
-    .CCX 1613 951 950,
-    .CX 950 951,
-    .CX 949 950,
-    .CCX 1613 950 949,
-    .CX 949 950,
-    .CX 948 949,
-    .CCX 1613 949 948,
-    .CX 948 949,
-    .CX 947 948,
-    .CCX 1613 948 947,
-    .CX 947 948,
-    .CX 946 947,
-    .CCX 1613 947 946,
-    .CX 946 947,
-    .CX 945 946,
-    .CCX 1613 946 945,
-    .CX 945 946,
-    .CX 944 945,
-    .CCX 1613 945 944,
-    .CX 944 945,
-    .CX 943 944,
-    .CCX 1613 944 943,
-    .CX 943 944,
-    .CX 942 943,
-    .CCX 1613 943 942,
-    .CX 942 943,
-    .CX 941 942,
-    .CCX 1613 942 941,
-    .CX 941 942,
-    .CX 940 941,
-    .CCX 1613 941 940,
-    .CX 940 941,
-    .CX 939 940,
-    .CCX 1613 940 939,
-    .CX 939 940,
-    .CX 938 939,
-    .CCX 1613 939 938,
-    .CX 938 939,
-    .CX 937 938,
-    .CCX 1613 938 937,
-    .CX 937 938,
-    .CX 936 937,
-    .CCX 1613 937 936,
-    .CX 936 937,
-    .CX 935 936,
-    .CCX 1613 936 935,
-    .CX 935 936,
-    .CX 934 935,
-    .CCX 1613 935 934,
-    .CX 934 935,
-    .CX 1705 934,
-    .CCX 1613 934 1705,
-    .CX 1705 934,
-    .CX 1704 1705,
-    .CCX 1613 1705 1704,
-    .CX 1704 1705,
-    .CX 1703 1704,
-    .CCX 1613 1704 1703,
-    .CX 1703 1704,
-    .CX 1562 1613,
-    .CX 1564 1613,
-    .CX 1566 1613,
-    .CX 1568 1613,
-    .CX 1570 1613,
-    .CX 1572 1613,
-    .CX 1574 1613,
-    .CX 1560 1613,
-    .CX 1563 1613,
-    .CX 1564 1613,
-    .CX 1567 1613,
-    .CX 1568 1613]
-def leave255Part13 : Program := [
-    .CX 1571 1613,
-    .CX 1572 1613,
-    .CX 1575 1613,
-    .CX 1560 1613,
-    .CX 1598 1600,
-    .CCX 1613 1600 1598,
-    .CX 1598 1600,
-    .CX 1042 1599,
-    .CCX 1613 1599 1042,
-    .CX 1042 1599,
-    .CX 1041 1598,
-    .CCX 1613 1598 1041,
-    .CX 1041 1598,
-    .CX 1040 1042,
-    .CCX 1613 1042 1040,
-    .CX 1040 1042,
-    .CX 1039 1041,
-    .CCX 1613 1041 1039,
-    .CX 1039 1041,
-    .CX 1038 1040,
-    .CCX 1613 1040 1038,
-    .CX 1038 1040,
-    .CX 1037 1039,
-    .CCX 1613 1039 1037,
-    .CX 1037 1039,
-    .CX 1036 1038,
-    .CCX 1613 1038 1036,
-    .CX 1036 1038,
-    .CX 1035 1037,
-    .CCX 1613 1037 1035,
-    .CX 1035 1037,
-    .CX 1034 1036,
-    .CCX 1613 1036 1034,
-    .CX 1034 1036,
-    .CX 1033 1035,
-    .CCX 1613 1035 1033,
-    .CX 1033 1035,
-    .CX 1032 1034,
-    .CCX 1613 1034 1032,
-    .CX 1032 1034,
-    .CX 1031 1033,
-    .CCX 1613 1033 1031,
-    .CX 1031 1033,
-    .CX 1030 1032,
-    .CCX 1613 1032 1030,
-    .CX 1030 1032,
-    .CX 1029 1031,
-    .CCX 1613 1031 1029,
-    .CX 1029 1031,
-    .CX 1028 1030,
-    .CCX 1613 1030 1028,
-    .CX 1028 1030,
-    .CX 1027 1029,
-    .CCX 1613 1029 1027,
-    .CX 1027 1029,
-    .CX 1026 1028,
-    .CCX 1613 1028 1026,
-    .CX 1026 1028,
-    .CX 1025 1027,
-    .CCX 1613 1027 1025,
-    .CX 1025 1027,
-    .CX 1024 1026,
-    .CCX 1613 1026 1024,
-    .CX 1024 1026,
-    .CX 1023 1025,
-    .CCX 1613 1025 1023,
-    .CX 1023 1025,
-    .CX 1022 1024,
-    .CCX 1613 1024 1022,
-    .CX 1022 1024,
-    .CX 1021 1023,
-    .CCX 1613 1023 1021,
-    .CX 1021 1023,
-    .CX 1020 1022,
-    .CCX 1613 1022 1020,
-    .CX 1020 1022,
-    .CX 1019 1021,
-    .CCX 1613 1021 1019,
-    .CX 1019 1021,
-    .CX 1018 1020,
-    .CCX 1613 1020 1018,
-    .CX 1018 1020,
-    .CX 1017 1019,
-    .CCX 1613 1019 1017,
-    .CX 1017 1019,
-    .CX 1016 1018,
-    .CCX 1613 1018 1016,
-    .CX 1016 1018,
-    .CX 1015 1017,
-    .CCX 1613 1017 1015,
-    .CX 1015 1017,
-    .CX 1014 1016,
-    .CCX 1613 1016 1014,
-    .CX 1014 1016,
-    .CX 1013 1015,
-    .CCX 1613 1015 1013]
-def leave255Part14 : Program := [
-    .CX 1013 1015,
-    .CX 1012 1014,
-    .CCX 1613 1014 1012,
-    .CX 1012 1014,
-    .CX 1011 1013,
-    .CCX 1613 1013 1011,
-    .CX 1011 1013,
-    .CX 1010 1012,
-    .CCX 1613 1012 1010,
-    .CX 1010 1012,
-    .CX 1009 1011,
-    .CCX 1613 1011 1009,
-    .CX 1009 1011,
-    .CX 1008 1010,
-    .CCX 1613 1010 1008,
-    .CX 1008 1010,
-    .CX 1007 1009,
-    .CCX 1613 1009 1007,
-    .CX 1007 1009,
-    .CX 1006 1008,
-    .CCX 1613 1008 1006,
-    .CX 1006 1008,
-    .CX 1005 1007,
-    .CCX 1613 1007 1005,
-    .CX 1005 1007,
-    .CX 1004 1006,
-    .CCX 1613 1006 1004,
-    .CX 1004 1006,
-    .CX 1003 1005,
-    .CCX 1613 1005 1003,
-    .CX 1003 1005,
-    .CX 1002 1004,
-    .CCX 1613 1004 1002,
-    .CX 1002 1004,
-    .CX 1001 1003,
-    .CCX 1613 1003 1001,
-    .CX 1001 1003,
-    .CX 1000 1002,
-    .CCX 1613 1002 1000,
-    .CX 1000 1002,
-    .CX 999 1001,
-    .CCX 1613 1001 999,
-    .CX 999 1001,
-    .CX 998 1000,
-    .CCX 1613 1000 998,
-    .CX 998 1000,
-    .CX 997 999,
-    .CCX 1613 999 997,
-    .CX 997 999,
-    .CX 996 998,
-    .CCX 1613 998 996,
-    .CX 996 998,
-    .CX 995 997,
-    .CCX 1613 997 995,
-    .CX 995 997,
-    .CX 994 996,
-    .CCX 1613 996 994,
-    .CX 994 996,
-    .CX 993 995,
-    .CCX 1613 995 993,
-    .CX 993 995,
-    .CX 992 994,
-    .CCX 1613 994 992,
-    .CX 992 994,
-    .CX 991 993,
-    .CCX 1613 993 991,
-    .CX 991 993,
-    .CX 990 992,
-    .CCX 1613 992 990,
-    .CX 990 992,
-    .CX 989 991,
-    .CCX 1613 991 989,
-    .CX 989 991,
-    .CX 988 990,
-    .CCX 1613 990 988,
-    .CX 988 990,
-    .CX 987 989,
-    .CCX 1613 989 987,
-    .CX 987 989,
-    .CX 986 988,
-    .CCX 1613 988 986,
-    .CX 986 988,
-    .CX 985 987,
-    .CCX 1613 987 985,
-    .CX 985 987,
-    .CX 984 986,
-    .CCX 1613 986 984,
-    .CX 984 986,
-    .CX 983 985,
-    .CCX 1613 985 983,
-    .CX 983 985,
-    .CX 982 984,
-    .CCX 1613 984 982,
-    .CX 982 984,
-    .CX 981 983,
-    .CCX 1613 983 981]
-def leave255Part15 : Program := [
-    .CX 981 983,
-    .CX 980 982,
-    .CCX 1613 982 980,
-    .CX 980 982,
-    .CX 979 981,
-    .CCX 1613 981 979,
-    .CX 979 981,
-    .CX 978 980,
-    .CCX 1613 980 978,
-    .CX 978 980,
-    .CX 977 979,
-    .CCX 1613 979 977,
-    .CX 977 979,
-    .CX 976 978,
-    .CCX 1613 978 976,
-    .CX 976 978,
-    .CX 975 977,
-    .CCX 1613 977 975,
-    .CX 975 977,
-    .CX 974 976,
-    .CCX 1613 976 974,
-    .CX 974 976,
-    .CX 973 975,
-    .CCX 1613 975 973,
-    .CX 973 975,
-    .CX 972 974,
-    .CCX 1613 974 972,
-    .CX 972 974,
-    .CX 971 973,
-    .CCX 1613 973 971,
-    .CX 971 973,
-    .CX 970 972,
-    .CCX 1613 972 970,
-    .CX 970 972,
-    .CX 969 971,
-    .CCX 1613 971 969,
-    .CX 969 971,
-    .CX 968 970,
-    .CCX 1613 970 968,
-    .CX 968 970,
-    .CX 967 969,
-    .CCX 1613 969 967,
-    .CX 967 969,
-    .CX 966 968,
-    .CCX 1613 968 966,
-    .CX 966 968,
-    .CX 965 967,
-    .CCX 1613 967 965,
-    .CX 965 967,
-    .CX 964 966,
-    .CCX 1613 966 964,
-    .CX 964 966,
-    .CX 963 965,
-    .CCX 1613 965 963,
-    .CX 963 965,
-    .CX 962 964,
-    .CCX 1613 964 962,
-    .CX 962 964,
-    .CX 961 963,
-    .CCX 1613 963 961,
-    .CX 961 963,
-    .CX 960 962,
-    .CCX 1613 962 960,
-    .CX 960 962,
-    .CX 959 961,
-    .CCX 1613 961 959,
-    .CX 959 961,
-    .CX 958 960,
-    .CCX 1613 960 958,
-    .CX 958 960,
-    .CX 957 959,
-    .CCX 1613 959 957,
-    .CX 957 959,
-    .CX 956 958,
-    .CCX 1613 958 956,
-    .CX 956 958,
-    .CX 955 957,
-    .CCX 1613 957 955,
-    .CX 955 957,
-    .CX 954 956,
-    .CCX 1613 956 954,
-    .CX 954 956,
-    .CX 953 955,
-    .CCX 1613 955 953,
-    .CX 953 955,
-    .CX 952 954,
-    .CCX 1613 954 952,
-    .CX 952 954,
-    .CX 951 953,
-    .CCX 1613 953 951,
-    .CX 951 953,
-    .CX 950 952,
-    .CCX 1613 952 950,
-    .CX 950 952,
-    .CX 949 951,
-    .CCX 1613 951 949]
-def leave255Part16 : Program := [
-    .CX 949 951,
-    .CX 948 950,
-    .CCX 1613 950 948,
-    .CX 948 950,
-    .CX 947 949,
-    .CCX 1613 949 947,
-    .CX 947 949,
-    .CX 946 948,
-    .CCX 1613 948 946,
-    .CX 946 948,
-    .CX 945 947,
-    .CCX 1613 947 945,
-    .CX 945 947,
-    .CX 944 946,
-    .CCX 1613 946 944,
-    .CX 944 946,
-    .CX 943 945,
-    .CCX 1613 945 943,
-    .CX 943 945,
-    .CX 942 944,
-    .CCX 1613 944 942,
-    .CX 942 944,
-    .CX 941 943,
-    .CCX 1613 943 941,
-    .CX 941 943,
-    .CX 940 942,
-    .CCX 1613 942 940,
-    .CX 940 942,
-    .CX 939 941,
-    .CCX 1613 941 939,
-    .CX 939 941,
-    .CX 938 940,
-    .CCX 1613 940 938,
-    .CX 938 940,
-    .CX 937 939,
-    .CCX 1613 939 937,
-    .CX 937 939,
-    .CX 936 938,
-    .CCX 1613 938 936,
-    .CX 936 938,
-    .CX 935 937,
-    .CCX 1613 937 935,
-    .CX 935 937,
-    .CX 934 936,
-    .CCX 1613 936 934,
-    .CX 934 936,
-    .CX 1705 935,
-    .CCX 1613 935 1705,
-    .CX 1705 935,
-    .CX 1704 934,
-    .CCX 1613 934 1704,
-    .CX 1704 934,
-    .CX 1703 1705,
-    .CCX 1613 1705 1703,
-    .CX 1703 1705,
-    .CX 1563 1613,
-    .CX 1564 1613,
-    .CX 1567 1613,
-    .CX 1568 1613,
-    .CX 1571 1613,
-    .CX 1572 1613,
-    .CX 1575 1613,
-    .CX 1560 1613,
-    .CX 1565 1613,
-    .CX 1566 1613,
-    .CX 1567 1613,
-    .CX 1568 1613,
-    .CX 1573 1613,
-    .CX 1574 1613,
-    .CX 1575 1613,
-    .CX 1560 1613,
-    .CX 1600 1604,
-    .CCX 1613 1604 1600,
-    .CX 1600 1604,
-    .CX 1599 1603,
-    .CCX 1613 1603 1599,
-    .CX 1599 1603,
-    .CX 1598 1602,
-    .CCX 1613 1602 1598,
-    .CX 1598 1602,
-    .CX 1042 1601,
-    .CCX 1613 1601 1042,
-    .CX 1042 1601,
-    .CX 1041 1600,
-    .CCX 1613 1600 1041,
-    .CX 1041 1600,
-    .CX 1040 1599,
-    .CCX 1613 1599 1040,
-    .CX 1040 1599,
-    .CX 1039 1598,
-    .CCX 1613 1598 1039,
-    .CX 1039 1598,
-    .CX 1038 1042,
-    .CCX 1613 1042 1038,
-    .CX 1038 1042,
-    .CX 1037 1041]
-def leave255Part17 : Program := [
-    .CCX 1613 1041 1037,
-    .CX 1037 1041,
-    .CX 1036 1040,
-    .CCX 1613 1040 1036,
-    .CX 1036 1040,
-    .CX 1035 1039,
-    .CCX 1613 1039 1035,
-    .CX 1035 1039,
-    .CX 1034 1038,
-    .CCX 1613 1038 1034,
-    .CX 1034 1038,
-    .CX 1033 1037,
-    .CCX 1613 1037 1033,
-    .CX 1033 1037,
-    .CX 1032 1036,
-    .CCX 1613 1036 1032,
-    .CX 1032 1036,
-    .CX 1031 1035,
-    .CCX 1613 1035 1031,
-    .CX 1031 1035,
-    .CX 1030 1034,
-    .CCX 1613 1034 1030,
-    .CX 1030 1034,
-    .CX 1029 1033,
-    .CCX 1613 1033 1029,
-    .CX 1029 1033,
-    .CX 1028 1032,
-    .CCX 1613 1032 1028,
-    .CX 1028 1032,
-    .CX 1027 1031,
-    .CCX 1613 1031 1027,
-    .CX 1027 1031,
-    .CX 1026 1030,
-    .CCX 1613 1030 1026,
-    .CX 1026 1030,
-    .CX 1025 1029,
-    .CCX 1613 1029 1025,
-    .CX 1025 1029,
-    .CX 1024 1028,
-    .CCX 1613 1028 1024,
-    .CX 1024 1028,
-    .CX 1023 1027,
-    .CCX 1613 1027 1023,
-    .CX 1023 1027,
-    .CX 1022 1026,
-    .CCX 1613 1026 1022,
-    .CX 1022 1026,
-    .CX 1021 1025,
-    .CCX 1613 1025 1021,
-    .CX 1021 1025,
-    .CX 1020 1024,
-    .CCX 1613 1024 1020,
-    .CX 1020 1024,
-    .CX 1019 1023,
-    .CCX 1613 1023 1019,
-    .CX 1019 1023,
-    .CX 1018 1022,
-    .CCX 1613 1022 1018,
-    .CX 1018 1022,
-    .CX 1017 1021,
-    .CCX 1613 1021 1017,
-    .CX 1017 1021,
-    .CX 1016 1020,
-    .CCX 1613 1020 1016,
-    .CX 1016 1020,
-    .CX 1015 1019,
-    .CCX 1613 1019 1015,
-    .CX 1015 1019,
-    .CX 1014 1018,
-    .CCX 1613 1018 1014,
-    .CX 1014 1018,
-    .CX 1013 1017,
-    .CCX 1613 1017 1013,
-    .CX 1013 1017,
-    .CX 1012 1016,
-    .CCX 1613 1016 1012,
-    .CX 1012 1016,
-    .CX 1011 1015,
-    .CCX 1613 1015 1011,
-    .CX 1011 1015,
-    .CX 1010 1014,
-    .CCX 1613 1014 1010,
-    .CX 1010 1014,
-    .CX 1009 1013,
-    .CCX 1613 1013 1009,
-    .CX 1009 1013,
-    .CX 1008 1012,
-    .CCX 1613 1012 1008,
-    .CX 1008 1012,
-    .CX 1007 1011,
-    .CCX 1613 1011 1007,
-    .CX 1007 1011,
-    .CX 1006 1010,
-    .CCX 1613 1010 1006,
-    .CX 1006 1010,
-    .CX 1005 1009]
-def leave255Part18 : Program := [
-    .CCX 1613 1009 1005,
-    .CX 1005 1009,
-    .CX 1004 1008,
-    .CCX 1613 1008 1004,
-    .CX 1004 1008,
-    .CX 1003 1007,
-    .CCX 1613 1007 1003,
-    .CX 1003 1007,
-    .CX 1002 1006,
-    .CCX 1613 1006 1002,
-    .CX 1002 1006,
-    .CX 1001 1005,
-    .CCX 1613 1005 1001,
-    .CX 1001 1005,
-    .CX 1000 1004,
-    .CCX 1613 1004 1000,
-    .CX 1000 1004,
-    .CX 999 1003,
-    .CCX 1613 1003 999,
-    .CX 999 1003,
-    .CX 998 1002,
-    .CCX 1613 1002 998,
-    .CX 998 1002,
-    .CX 997 1001,
-    .CCX 1613 1001 997,
-    .CX 997 1001,
-    .CX 996 1000,
-    .CCX 1613 1000 996,
-    .CX 996 1000,
-    .CX 995 999,
-    .CCX 1613 999 995,
-    .CX 995 999,
-    .CX 994 998,
-    .CCX 1613 998 994,
-    .CX 994 998,
-    .CX 993 997,
-    .CCX 1613 997 993,
-    .CX 993 997,
-    .CX 992 996,
-    .CCX 1613 996 992,
-    .CX 992 996,
-    .CX 991 995,
-    .CCX 1613 995 991,
-    .CX 991 995,
-    .CX 990 994,
-    .CCX 1613 994 990,
-    .CX 990 994,
-    .CX 989 993,
-    .CCX 1613 993 989,
-    .CX 989 993,
-    .CX 988 992,
-    .CCX 1613 992 988,
-    .CX 988 992,
-    .CX 987 991,
-    .CCX 1613 991 987,
-    .CX 987 991,
-    .CX 986 990,
-    .CCX 1613 990 986,
-    .CX 986 990,
-    .CX 985 989,
-    .CCX 1613 989 985,
-    .CX 985 989,
-    .CX 984 988,
-    .CCX 1613 988 984,
-    .CX 984 988,
-    .CX 983 987,
-    .CCX 1613 987 983,
-    .CX 983 987,
-    .CX 982 986,
-    .CCX 1613 986 982,
-    .CX 982 986,
-    .CX 981 985,
-    .CCX 1613 985 981,
-    .CX 981 985,
-    .CX 980 984,
-    .CCX 1613 984 980,
-    .CX 980 984,
-    .CX 979 983,
-    .CCX 1613 983 979,
-    .CX 979 983,
-    .CX 978 982,
-    .CCX 1613 982 978,
-    .CX 978 982,
-    .CX 977 981,
-    .CCX 1613 981 977,
-    .CX 977 981,
-    .CX 976 980,
-    .CCX 1613 980 976,
-    .CX 976 980,
-    .CX 975 979,
-    .CCX 1613 979 975,
-    .CX 975 979,
-    .CX 974 978,
-    .CCX 1613 978 974,
-    .CX 974 978,
-    .CX 973 977]
-def leave255Part19 : Program := [
-    .CCX 1613 977 973,
-    .CX 973 977,
-    .CX 972 976,
-    .CCX 1613 976 972,
-    .CX 972 976,
-    .CX 971 975,
-    .CCX 1613 975 971,
-    .CX 971 975,
-    .CX 970 974,
-    .CCX 1613 974 970,
-    .CX 970 974,
-    .CX 969 973,
-    .CCX 1613 973 969,
-    .CX 969 973,
-    .CX 968 972,
-    .CCX 1613 972 968,
-    .CX 968 972,
-    .CX 967 971,
-    .CCX 1613 971 967,
-    .CX 967 971,
-    .CX 966 970,
-    .CCX 1613 970 966,
-    .CX 966 970,
-    .CX 965 969,
-    .CCX 1613 969 965,
-    .CX 965 969,
-    .CX 964 968,
-    .CCX 1613 968 964,
-    .CX 964 968,
-    .CX 963 967,
-    .CCX 1613 967 963,
-    .CX 963 967,
-    .CX 962 966,
-    .CCX 1613 966 962,
-    .CX 962 966,
-    .CX 961 965,
-    .CCX 1613 965 961,
-    .CX 961 965,
-    .CX 960 964,
-    .CCX 1613 964 960,
-    .CX 960 964,
-    .CX 959 963,
-    .CCX 1613 963 959,
-    .CX 959 963,
-    .CX 958 962,
-    .CCX 1613 962 958,
-    .CX 958 962,
-    .CX 957 961,
-    .CCX 1613 961 957,
-    .CX 957 961,
-    .CX 956 960,
-    .CCX 1613 960 956,
-    .CX 956 960,
-    .CX 955 959,
-    .CCX 1613 959 955,
-    .CX 955 959,
-    .CX 954 958,
-    .CCX 1613 958 954,
-    .CX 954 958,
-    .CX 953 957,
-    .CCX 1613 957 953,
-    .CX 953 957,
-    .CX 952 956,
-    .CCX 1613 956 952,
-    .CX 952 956,
-    .CX 951 955,
-    .CCX 1613 955 951,
-    .CX 951 955,
-    .CX 950 954,
-    .CCX 1613 954 950,
-    .CX 950 954,
-    .CX 949 953,
-    .CCX 1613 953 949,
-    .CX 949 953,
-    .CX 948 952,
-    .CCX 1613 952 948,
-    .CX 948 952,
-    .CX 947 951,
-    .CCX 1613 951 947,
-    .CX 947 951,
-    .CX 946 950,
-    .CCX 1613 950 946,
-    .CX 946 950,
-    .CX 945 949,
-    .CCX 1613 949 945,
-    .CX 945 949,
-    .CX 944 948,
-    .CCX 1613 948 944,
-    .CX 944 948,
-    .CX 943 947,
-    .CCX 1613 947 943,
-    .CX 943 947,
-    .CX 942 946,
-    .CCX 1613 946 942,
-    .CX 942 946,
-    .CX 941 945]
-def leave255Part20 : Program := [
-    .CCX 1613 945 941,
-    .CX 941 945,
-    .CX 940 944,
-    .CCX 1613 944 940,
-    .CX 940 944,
-    .CX 939 943,
-    .CCX 1613 943 939,
-    .CX 939 943,
-    .CX 938 942,
-    .CCX 1613 942 938,
-    .CX 938 942,
-    .CX 937 941,
-    .CCX 1613 941 937,
-    .CX 937 941,
-    .CX 936 940,
-    .CCX 1613 940 936,
-    .CX 936 940,
-    .CX 935 939,
-    .CCX 1613 939 935,
-    .CX 935 939,
-    .CX 934 938,
-    .CCX 1613 938 934,
-    .CX 934 938,
-    .CX 1705 937,
-    .CCX 1613 937 1705,
-    .CX 1705 937,
-    .CX 1704 936,
-    .CCX 1613 936 1704,
-    .CX 1704 936,
-    .CX 1703 935,
-    .CCX 1613 935 1703,
-    .CX 1703 935,
-    .CX 1565 1613,
-    .CX 1566 1613,
-    .CX 1567 1613,
-    .CX 1568 1613,
-    .CX 1573 1613,
-    .CX 1574 1613,
-    .CX 1575 1613,
-    .CX 1560 1613,
-    .CX 1569 1613,
-    .CX 1570 1613,
-    .CX 1571 1613,
-    .CX 1572 1613,
-    .CX 1573 1613,
-    .CX 1574 1613,
-    .CX 1575 1613,
-    .CX 1560 1613,
-    .CX 1604 1612,
-    .CCX 1613 1612 1604,
-    .CX 1604 1612,
-    .CX 1603 1611,
-    .CCX 1613 1611 1603,
-    .CX 1603 1611,
-    .CX 1602 1610,
-    .CCX 1613 1610 1602,
-    .CX 1602 1610,
-    .CX 1601 1609,
-    .CCX 1613 1609 1601,
-    .CX 1601 1609,
-    .CX 1600 1608,
-    .CCX 1613 1608 1600,
-    .CX 1600 1608,
-    .CX 1599 1607,
-    .CCX 1613 1607 1599,
-    .CX 1599 1607,
-    .CX 1598 1606,
-    .CCX 1613 1606 1598,
-    .CX 1598 1606,
-    .CX 1042 1605,
-    .CCX 1613 1605 1042,
-    .CX 1042 1605,
-    .CX 1041 1604,
-    .CCX 1613 1604 1041,
-    .CX 1041 1604,
-    .CX 1040 1603,
-    .CCX 1613 1603 1040,
-    .CX 1040 1603,
-    .CX 1039 1602,
-    .CCX 1613 1602 1039,
-    .CX 1039 1602,
-    .CX 1038 1601,
-    .CCX 1613 1601 1038,
-    .CX 1038 1601,
-    .CX 1037 1600,
-    .CCX 1613 1600 1037,
-    .CX 1037 1600,
-    .CX 1036 1599,
-    .CCX 1613 1599 1036,
-    .CX 1036 1599,
-    .CX 1035 1598,
-    .CCX 1613 1598 1035,
-    .CX 1035 1598,
-    .CX 1034 1042,
-    .CCX 1613 1042 1034,
-    .CX 1034 1042]
-def leave255Part21 : Program := [
-    .CX 1033 1041,
-    .CCX 1613 1041 1033,
-    .CX 1033 1041,
-    .CX 1032 1040,
-    .CCX 1613 1040 1032,
-    .CX 1032 1040,
-    .CX 1031 1039,
-    .CCX 1613 1039 1031,
-    .CX 1031 1039,
-    .CX 1030 1038,
-    .CCX 1613 1038 1030,
-    .CX 1030 1038,
-    .CX 1029 1037,
-    .CCX 1613 1037 1029,
-    .CX 1029 1037,
-    .CX 1028 1036,
-    .CCX 1613 1036 1028,
-    .CX 1028 1036,
-    .CX 1027 1035,
-    .CCX 1613 1035 1027,
-    .CX 1027 1035,
-    .CX 1026 1034,
-    .CCX 1613 1034 1026,
-    .CX 1026 1034,
-    .CX 1025 1033,
-    .CCX 1613 1033 1025,
-    .CX 1025 1033,
-    .CX 1024 1032,
-    .CCX 1613 1032 1024,
-    .CX 1024 1032,
-    .CX 1023 1031,
-    .CCX 1613 1031 1023,
-    .CX 1023 1031,
-    .CX 1022 1030,
-    .CCX 1613 1030 1022,
-    .CX 1022 1030,
-    .CX 1021 1029,
-    .CCX 1613 1029 1021,
-    .CX 1021 1029,
-    .CX 1020 1028,
-    .CCX 1613 1028 1020,
-    .CX 1020 1028,
-    .CX 1019 1027,
-    .CCX 1613 1027 1019,
-    .CX 1019 1027,
-    .CX 1018 1026,
-    .CCX 1613 1026 1018,
-    .CX 1018 1026,
-    .CX 1017 1025,
-    .CCX 1613 1025 1017,
-    .CX 1017 1025,
-    .CX 1016 1024,
-    .CCX 1613 1024 1016,
-    .CX 1016 1024,
-    .CX 1015 1023,
-    .CCX 1613 1023 1015,
-    .CX 1015 1023,
-    .CX 1014 1022,
-    .CCX 1613 1022 1014,
-    .CX 1014 1022,
-    .CX 1013 1021,
-    .CCX 1613 1021 1013,
-    .CX 1013 1021,
-    .CX 1012 1020,
-    .CCX 1613 1020 1012,
-    .CX 1012 1020,
-    .CX 1011 1019,
-    .CCX 1613 1019 1011,
-    .CX 1011 1019,
-    .CX 1010 1018,
-    .CCX 1613 1018 1010,
-    .CX 1010 1018,
-    .CX 1009 1017,
-    .CCX 1613 1017 1009,
-    .CX 1009 1017,
-    .CX 1008 1016,
-    .CCX 1613 1016 1008,
-    .CX 1008 1016,
-    .CX 1007 1015,
-    .CCX 1613 1015 1007,
-    .CX 1007 1015,
-    .CX 1006 1014,
-    .CCX 1613 1014 1006,
-    .CX 1006 1014,
-    .CX 1005 1013,
-    .CCX 1613 1013 1005,
-    .CX 1005 1013,
-    .CX 1004 1012,
-    .CCX 1613 1012 1004,
-    .CX 1004 1012,
-    .CX 1003 1011,
-    .CCX 1613 1011 1003,
-    .CX 1003 1011,
-    .CX 1002 1010,
-    .CCX 1613 1010 1002,
-    .CX 1002 1010]
-def leave255Part22 : Program := [
-    .CX 1001 1009,
-    .CCX 1613 1009 1001,
-    .CX 1001 1009,
-    .CX 1000 1008,
-    .CCX 1613 1008 1000,
-    .CX 1000 1008,
-    .CX 999 1007,
-    .CCX 1613 1007 999,
-    .CX 999 1007,
-    .CX 998 1006,
-    .CCX 1613 1006 998,
-    .CX 998 1006,
-    .CX 997 1005,
-    .CCX 1613 1005 997,
-    .CX 997 1005,
-    .CX 996 1004,
-    .CCX 1613 1004 996,
-    .CX 996 1004,
-    .CX 995 1003,
-    .CCX 1613 1003 995,
-    .CX 995 1003,
-    .CX 994 1002,
-    .CCX 1613 1002 994,
-    .CX 994 1002,
-    .CX 993 1001,
-    .CCX 1613 1001 993,
-    .CX 993 1001,
-    .CX 992 1000,
-    .CCX 1613 1000 992,
-    .CX 992 1000,
-    .CX 991 999,
-    .CCX 1613 999 991,
-    .CX 991 999,
-    .CX 990 998,
-    .CCX 1613 998 990,
-    .CX 990 998,
-    .CX 989 997,
-    .CCX 1613 997 989,
-    .CX 989 997,
-    .CX 988 996,
-    .CCX 1613 996 988,
-    .CX 988 996,
-    .CX 987 995,
-    .CCX 1613 995 987,
-    .CX 987 995,
-    .CX 986 994,
-    .CCX 1613 994 986,
-    .CX 986 994,
-    .CX 985 993,
-    .CCX 1613 993 985,
-    .CX 985 993,
-    .CX 984 992,
-    .CCX 1613 992 984,
-    .CX 984 992,
-    .CX 983 991,
-    .CCX 1613 991 983,
-    .CX 983 991,
-    .CX 982 990,
-    .CCX 1613 990 982,
-    .CX 982 990,
-    .CX 981 989,
-    .CCX 1613 989 981,
-    .CX 981 989,
-    .CX 980 988,
-    .CCX 1613 988 980,
-    .CX 980 988,
-    .CX 979 987,
-    .CCX 1613 987 979,
-    .CX 979 987,
-    .CX 978 986,
-    .CCX 1613 986 978,
-    .CX 978 986,
-    .CX 977 985,
-    .CCX 1613 985 977,
-    .CX 977 985,
-    .CX 976 984,
-    .CCX 1613 984 976,
-    .CX 976 984,
-    .CX 975 983,
-    .CCX 1613 983 975,
-    .CX 975 983,
-    .CX 974 982,
-    .CCX 1613 982 974,
-    .CX 974 982,
-    .CX 973 981,
-    .CCX 1613 981 973,
-    .CX 973 981,
-    .CX 972 980,
-    .CCX 1613 980 972,
-    .CX 972 980,
-    .CX 971 979,
-    .CCX 1613 979 971,
-    .CX 971 979,
-    .CX 970 978,
-    .CCX 1613 978 970,
-    .CX 970 978]
-def leave255Part23 : Program := [
-    .CX 969 977,
-    .CCX 1613 977 969,
-    .CX 969 977,
-    .CX 968 976,
-    .CCX 1613 976 968,
-    .CX 968 976,
-    .CX 967 975,
-    .CCX 1613 975 967,
-    .CX 967 975,
-    .CX 966 974,
-    .CCX 1613 974 966,
-    .CX 966 974,
-    .CX 965 973,
-    .CCX 1613 973 965,
-    .CX 965 973,
-    .CX 964 972,
-    .CCX 1613 972 964,
-    .CX 964 972,
-    .CX 963 971,
-    .CCX 1613 971 963,
-    .CX 963 971,
-    .CX 962 970,
-    .CCX 1613 970 962,
-    .CX 962 970,
-    .CX 961 969,
-    .CCX 1613 969 961,
-    .CX 961 969,
-    .CX 960 968,
-    .CCX 1613 968 960,
-    .CX 960 968,
-    .CX 959 967,
-    .CCX 1613 967 959,
-    .CX 959 967,
-    .CX 958 966,
-    .CCX 1613 966 958,
-    .CX 958 966,
-    .CX 957 965,
-    .CCX 1613 965 957,
-    .CX 957 965,
-    .CX 956 964,
-    .CCX 1613 964 956,
-    .CX 956 964,
-    .CX 955 963,
-    .CCX 1613 963 955,
-    .CX 955 963,
-    .CX 954 962,
-    .CCX 1613 962 954,
-    .CX 954 962,
-    .CX 953 961,
-    .CCX 1613 961 953,
-    .CX 953 961,
-    .CX 952 960,
-    .CCX 1613 960 952,
-    .CX 952 960,
-    .CX 951 959,
-    .CCX 1613 959 951,
-    .CX 951 959,
-    .CX 950 958,
-    .CCX 1613 958 950,
-    .CX 950 958,
-    .CX 949 957,
-    .CCX 1613 957 949,
-    .CX 949 957,
-    .CX 948 956,
-    .CCX 1613 956 948,
-    .CX 948 956,
-    .CX 947 955,
-    .CCX 1613 955 947,
-    .CX 947 955,
-    .CX 946 954,
-    .CCX 1613 954 946,
-    .CX 946 954,
-    .CX 945 953,
-    .CCX 1613 953 945,
-    .CX 945 953,
-    .CX 944 952,
-    .CCX 1613 952 944,
-    .CX 944 952,
-    .CX 943 951,
-    .CCX 1613 951 943,
-    .CX 943 951,
-    .CX 942 950,
-    .CCX 1613 950 942,
-    .CX 942 950,
-    .CX 941 949,
-    .CCX 1613 949 941,
-    .CX 941 949,
-    .CX 940 948,
-    .CCX 1613 948 940,
-    .CX 940 948,
-    .CX 939 947,
-    .CCX 1613 947 939,
-    .CX 939 947,
-    .CX 938 946,
-    .CCX 1613 946 938,
-    .CX 938 946]
-def leave255Part24 : Program := [
-    .CX 937 945,
-    .CCX 1613 945 937,
-    .CX 937 945,
-    .CX 936 944,
-    .CCX 1613 944 936,
-    .CX 936 944,
-    .CX 935 943,
-    .CCX 1613 943 935,
-    .CX 935 943,
-    .CX 934 942,
-    .CCX 1613 942 934,
-    .CX 934 942,
-    .CX 1705 941,
-    .CCX 1613 941 1705,
-    .CX 1705 941,
-    .CX 1704 940,
-    .CCX 1613 940 1704,
-    .CX 1704 940,
-    .CX 1703 939,
-    .CCX 1613 939 1703,
-    .CX 1703 939,
-    .CX 1569 1613,
-    .CX 1570 1613,
-    .CX 1571 1613,
-    .CX 1572 1613,
-    .CX 1573 1613,
-    .CX 1574 1613,
-    .CX 1575 1613,
-    .CX 1560 1613,
-    .X 1613,
-    .CX 1597 1613,
-    .CCX 1576 1709 416,
-    .CCX 1576 1613 417,
-    .CCX 1562 1709 417,
-    .CCX 1562 1613 418,
-    .CCX 1563 1709 418,
-    .CCX 1563 1613 419,
-    .CCX 1564 1709 419,
-    .CCX 1564 1613 420,
-    .CCX 1565 1709 420,
-    .CCX 1565 1613 421,
-    .CCX 1566 1709 421,
-    .CCX 1566 1613 422,
-    .CCX 1567 1709 422,
-    .CCX 1567 1613 423,
-    .CCX 1568 1709 423,
-    .CCX 1568 1613 424,
-    .CCX 1569 1709 424,
-    .CCX 1569 1613 425,
-    .CCX 1570 1709 425,
-    .CCX 1570 1613 426,
-    .CCX 1571 1709 426,
-    .CCX 1571 1613 427,
-    .CCX 1572 1709 427,
-    .CCX 1572 1613 428,
-    .CCX 1573 1709 428,
-    .CCX 1573 1613 429,
-    .CCX 1574 1709 429,
-    .CCX 1574 1613 430,
-    .CCX 1575 1709 430,
-    .CCX 1575 1613 431,
-    .CCX 1560 1709 431,
-    .CCX 1560 1613 432,
-    .CX 1576 1614,
-    .CX 1703 416,
-    .CCX 1614 416 1703,
-    .CX 1562 1614,
-    .CX 1704 417,
-    .CCX 1614 417 1704,
-    .CX 1563 1614,
-    .CX 1705 418,
-    .CCX 1614 418 1705,
-    .CX 1564 1614,
-    .CX 934 419,
-    .CCX 1614 419 934,
-    .CX 1565 1614,
-    .CX 935 420,
-    .CCX 1614 420 935,
-    .CX 1566 1614,
-    .CX 936 421,
-    .CCX 1614 421 936,
-    .CX 1567 1614,
-    .CX 937 422,
-    .CCX 1614 422 937,
-    .CX 1568 1614,
-    .CX 938 423,
-    .CCX 1614 423 938,
-    .CX 1569 1614,
-    .CX 939 424,
-    .CCX 1614 424 939,
-    .CX 1570 1614,
-    .CX 940 425,
-    .CCX 1614 425 940,
-    .CX 1571 1614,
-    .CX 426 941,
-    .CX 941 426]
-def leave255Part25 : Program := [
-    .CCX 1614 941 426,
-    .CX 1572 1614,
-    .CX 427 942,
-    .CX 942 427,
-    .CCX 1614 942 427,
-    .CX 1573 1614,
-    .CX 428 943,
-    .CX 943 428,
-    .CCX 1614 943 428,
-    .CX 1574 1614,
-    .CX 429 944,
-    .CX 944 429,
-    .CCX 1614 944 429,
-    .CX 1575 1614,
-    .CX 430 945,
-    .CX 945 430,
-    .CCX 1614 945 430,
-    .CX 1560 1614,
-    .CX 431 946,
-    .CX 946 431,
-    .CCX 1614 946 431,
-    .CX 432 947,
-    .CX 947 432,
-    .CCX 1614 947 432,
-    .CX 433 948,
-    .CX 948 433,
-    .CCX 1614 948 433,
-    .CX 1560 1614,
-    .CX 1575 1614,
-    .CX 1574 1614,
-    .CX 1573 1614,
-    .CX 1572 1614,
-    .CX 1571 1614,
-    .CX 1570 1614,
-    .CX 1569 1614,
-    .CX 1568 1614,
-    .CX 1567 1614,
-    .CX 1566 1614,
-    .CX 1565 1614,
-    .CX 1564 1614,
-    .CX 1563 1614,
-    .CX 1562 1614,
-    .CX 1576 1614,
-    .CX 1597 1613,
-    .X 1613,
-    .measureX 1597 [] [.CZ 1709 1596],
-    .CX 1589 1596,
-    .CX 1590 1596,
-    .CX 1591 1596,
-    .CX 1592 1596,
-    .CX 1593 1596,
-    .CX 1594 1596,
-    .CX 1595 1596,
-    .CX 1569 1596,
-    .CX 1570 1596,
-    .CX 1571 1596,
-    .CX 1572 1596,
-    .CX 1573 1596,
-    .CX 1574 1596,
-    .CX 1575 1596,
-    .CX 1560 1596,
-    .measureX 1595 [] [.CZ 1568 285],
-    .measureX 1594 [] [.CZ 1567 1578],
-    .measureX 1593 [] [.CZ 1566 1580],
-    .measureX 1592 [] [.CZ 1565 1582],
-    .measureX 1591 [] [.CZ 1564 1584],
-    .measureX 1590 [] [.CZ 1563 1586],
-    .measureX 1589 [] [.CZ 1562 1588],
-    .measureX 1588 [] [.CZ 273 1587],
-    .measureX 1587 [] [.CZ 274 1586],
-    .measureX 1586 [] [.CZ 275 1585],
-    .measureX 1585 [] [.CZ 276 1584],
-    .measureX 1584 [] [.CZ 277 1583],
-    .measureX 1583 [] [.CZ 278 1582],
-    .measureX 1582 [] [.CZ 279 1581],
-    .measureX 1581 [] [.CZ 280 1580],
-    .measureX 1580 [] [.CZ 281 1579],
-    .measureX 1579 [] [.CZ 282 1578],
-    .measureX 1578 [] [.CZ 283 1577],
-    .measureX 1577 [] [.CZ 284 285],
-    .CX 1559 1576,
-    .CX 1561 1576,
-    .CX 1575 1560,
-    .measureX 1575 [] [.CZ 1560 1800],
-    .CX 1574 1560,
-    .measureX 1574 [] [.CZ 1560 1801],
-    .CX 1573 1560,
-    .measureX 1573 [] [.CZ 1560 1802],
-    .CX 1572 1560,
-    .measureX 1572 [] [.CZ 1560 1803],
-    .CX 1571 1560,
-    .measureX 1571 [] [.CZ 1560 1804],
-    .CX 1570 1560,
-    .measureX 1570 [] [.CZ 1560 1805],
-    .CX 1569 1560,
-    .measureX 1569 [] [.CZ 1560 1806]]
-def leave255Part26 : Program := [
-    .CX 1568 1560,
-    .measureX 1568 [] [.CZ 1560 1807],
-    .CX 1567 1560,
-    .measureX 1567 [] [.CZ 1560 1808],
-    .CX 1566 1560,
-    .measureX 1566 [] [.CZ 1560 1809],
-    .CX 1565 1560,
-    .measureX 1565 [] [.CZ 1560 1810],
-    .CX 1564 1560,
-    .measureX 1564 [] [.CZ 1560 1811],
-    .CX 1563 1560,
-    .measureX 1563 [] [.CZ 1560 1812],
-    .CX 1562 1560,
-    .measureX 1562 [] [.CZ 1560 1300],
-    .CX 1561 1560,
-    .measureX 1561 [] [.CZ 1560 1299],
-    .CX 1706 1560,
-    .CX 1559 1560,
-    .measureX 1559 [] [.CZ 1706 1707],
-    .CCX 1556 416 916,
-    .CCX 1556 417 917,
-    .CCX 1556 418 918,
-    .CCX 1556 419 919,
-    .CCX 1556 420 920,
-    .CCX 1556 421 921,
-    .CCX 1556 422 922,
-    .CCX 1556 423 923,
-    .CCX 1556 424 924,
-    .CCX 1556 425 925,
-    .X 916,
-    .X 917,
-    .X 918,
-    .X 919,
-    .X 920,
-    .X 921,
-    .X 922,
-    .X 923,
-    .X 924,
-    .X 925,
-    .CCX 916 1558 1559,
-    .CCX 917 1559 1560,
-    .CCX 918 1560 1561,
-    .CCX 919 1561 1562,
-    .CCX 920 1562 1563,
-    .CCX 921 1563 1564,
-    .CCX 922 1564 1565,
-    .CCX 923 1565 1566,
-    .CCX 924 1566 1567,
-    .CX 1567 925,
-    .measureX 1567 [] [.CZ 924 1566],
-    .CX 1566 924,
-    .measureX 1566 [] [.CZ 923 1565],
-    .CX 1565 923,
-    .measureX 1565 [] [.CZ 922 1564],
-    .CX 1564 922,
-    .measureX 1564 [] [.CZ 921 1563],
-    .CX 1563 921,
-    .measureX 1563 [] [.CZ 920 1562],
-    .CX 1562 920,
-    .measureX 1562 [] [.CZ 919 1561],
-    .CX 1561 919,
-    .measureX 1561 [] [.CZ 918 1560],
-    .CX 1560 918,
-    .measureX 1560 [] [.CZ 917 1559],
-    .CX 1559 917,
-    .measureX 1559 [] [.CZ 916 1558],
-    .CX 1558 916,
-    .X 916,
-    .X 917,
-    .X 918,
-    .X 919,
-    .X 920,
-    .X 921,
-    .X 922,
-    .X 923,
-    .X 924,
-    .X 925,
-    .measureX 1558 [] [.CZ 915 1557],
-    .CX 415 1557,
-    .X 1557,
-    .CCX 423 424 1558,
-    .X 1558,
-    .X 425,
-    .X 941,
-    .X 942,
-    .X 943,
-    .X 944,
-    .X 945,
-    .X 946,
-    .X 947,
-    .X 948,
-    .X 949,
-    .X 950,
-    .X 951,
-    .X 952,
-    .X 953]
-def leave255Part27 : Program := [
-    .X 954,
-    .X 955,
-    .X 956,
-    .X 957,
-    .X 958,
-    .X 959,
-    .X 960,
-    .X 961,
-    .X 962,
-    .X 963,
-    .X 964,
-    .X 965,
-    .X 966,
-    .X 967,
-    .X 968,
-    .X 969,
-    .X 970,
-    .X 971,
-    .X 972,
-    .X 973,
-    .X 974,
-    .X 975,
-    .X 976,
-    .X 977,
-    .X 978,
-    .X 979,
-    .X 980,
-    .X 981,
-    .X 982,
-    .X 983,
-    .X 984,
-    .X 985,
-    .X 986,
-    .X 987,
-    .X 988,
-    .X 989,
-    .X 990,
-    .X 991,
-    .X 992,
-    .X 993,
-    .X 994,
-    .X 995,
-    .X 996,
-    .X 997,
-    .X 998,
-    .X 999,
-    .X 1000,
-    .X 1001,
-    .X 1002,
-    .X 1003,
-    .X 1004,
-    .X 1005,
-    .X 1006,
-    .X 1007,
-    .X 1008,
-    .X 1009,
-    .X 1010,
-    .X 1011,
-    .X 1012,
-    .X 1013,
-    .X 1014,
-    .X 1015,
-    .X 1016,
-    .X 1017,
-    .X 1018,
-    .X 1019,
-    .X 1020,
-    .X 1021,
-    .X 1022,
-    .X 1023,
-    .X 1024,
-    .X 1025,
-    .X 1026,
-    .X 1027,
-    .X 1028,
-    .X 1029,
-    .X 1030,
-    .X 1031,
-    .X 1032,
-    .X 1033,
-    .X 1034,
-    .X 1035,
-    .X 1036,
-    .X 1037,
-    .X 1038,
-    .X 1039,
-    .X 1040,
-    .X 1041,
-    .X 1042,
-    .X 1598,
-    .X 1599,
-    .X 1600,
-    .X 1601,
-    .X 1602,
-    .X 1603,
-    .X 1604]
-def leave255Part28 : Program := [
-    .X 1605,
-    .X 1606,
-    .X 1607,
-    .X 1608,
-    .X 1609,
-    .X 1610,
-    .X 1611,
-    .X 1612,
-    .CCX 1558 425 1559,
-    .CCX 1559 941 1560,
-    .CCX 1560 942 1561,
-    .CCX 1561 943 1562,
-    .CCX 1562 944 1563,
-    .CCX 1563 945 1564,
-    .CCX 1564 946 1565,
-    .CCX 1565 947 1566,
-    .CCX 1566 948 1567,
-    .CCX 1567 949 1568,
-    .CCX 1568 950 1569,
-    .CCX 1569 951 1570,
-    .CCX 1570 952 1571,
-    .CCX 1571 953 1572,
-    .CCX 1572 954 1573,
-    .CCX 1573 955 1574,
-    .CCX 1574 956 1575,
-    .CCX 1575 957 1576,
-    .CCX 1576 958 1577,
-    .CCX 1577 959 1578,
-    .CCX 1578 960 1579,
-    .CCX 1579 961 1580,
-    .CCX 1580 962 1581,
-    .CCX 1581 963 1582,
-    .CCX 1582 964 1583,
-    .CCX 1583 965 1584,
-    .CCX 1584 966 1585,
-    .CCX 1585 967 1586,
-    .CCX 1586 968 1587,
-    .CCX 1587 969 1588,
-    .CCX 1588 970 1589,
-    .CCX 1589 971 1590,
-    .CCX 1590 972 1591,
-    .CCX 1591 973 1592,
-    .CCX 1592 974 1593,
-    .CCX 1593 975 1594,
-    .CCX 1594 976 1595,
-    .CCX 1595 977 1596,
-    .CCX 1596 978 1597,
-    .CCX 1597 979 1613,
-    .CCX 1613 980 1614,
-    .CCX 1614 981 1615,
-    .CCX 1615 982 1616,
-    .CCX 1616 983 1617,
-    .CCX 1617 984 1618,
-    .CCX 1618 985 1619,
-    .CCX 1619 986 1620,
-    .CCX 1620 987 1621,
-    .CCX 1621 988 1622,
-    .CCX 1622 989 1623,
-    .CCX 1623 990 1624,
-    .CCX 1624 991 1625,
-    .CCX 1625 992 1626,
-    .CCX 1626 993 1627,
-    .CCX 1627 994 1628,
-    .CCX 1628 995 1629,
-    .CCX 1629 996 1630,
-    .CCX 1630 997 1631,
-    .CCX 1631 998 1632,
-    .CCX 1632 999 1633,
-    .CCX 1633 1000 1634,
-    .CCX 1634 1001 1635,
-    .CCX 1635 1002 1636,
-    .CCX 1636 1003 1637,
-    .CCX 1637 1004 1638,
-    .CCX 1638 1005 1639,
-    .CCX 1639 1006 1640,
-    .CCX 1640 1007 1641,
-    .CCX 1641 1008 1642,
-    .CCX 1642 1009 1643,
-    .CCX 1643 1010 1644,
-    .CCX 1644 1011 1645,
-    .CCX 1645 1012 1646,
-    .CCX 1646 1013 1647,
-    .CCX 1647 1014 1648,
-    .CCX 1648 1015 1649,
-    .CCX 1649 1016 1650,
-    .CCX 1650 1017 1651,
-    .CCX 1651 1018 1652,
-    .CCX 1652 1019 1653,
-    .CCX 1653 1020 1654,
-    .CCX 1654 1021 1655,
-    .CCX 1655 1022 1656,
-    .CCX 1656 1023 1657,
-    .CCX 1657 1024 1658,
-    .CCX 1658 1025 1659,
-    .CCX 1659 1026 1660,
-    .CCX 1660 1027 1661]
-def leave255Part29 : Program := [
-    .CCX 1661 1028 1662,
-    .CCX 1662 1029 1663,
-    .CCX 1663 1030 1664,
-    .CCX 1664 1031 1665,
-    .CCX 1665 1032 1666,
-    .CCX 1666 1033 1667,
-    .CCX 1667 1034 1668,
-    .CCX 1668 1035 1669,
-    .CCX 1669 1036 1670,
-    .CCX 1670 1037 1671,
-    .CCX 1671 1038 1672,
-    .CCX 1672 1039 1673,
-    .CCX 1673 1040 1674,
-    .CCX 1674 1041 1675,
-    .CCX 1675 1042 1676,
-    .CCX 1676 1598 1677,
-    .CCX 1677 1599 1678,
-    .CCX 1678 1600 1679,
-    .CCX 1679 1601 1680,
-    .CCX 1680 1602 1681,
-    .CCX 1681 1603 1682,
-    .CCX 1682 1604 1683,
-    .CCX 1683 1605 1684,
-    .CCX 1684 1606 1685,
-    .CCX 1685 1607 1686,
-    .CCX 1686 1608 1687,
-    .CCX 1687 1609 1688,
-    .CCX 1688 1610 1689,
-    .CCX 1689 1611 1690,
-    .CCX 1690 1612 1691,
-    .CX 1691 1557,
-    .X 1557,
-    .measureX 1691 [] [.CZ 1690 1612],
-    .measureX 1690 [] [.CZ 1689 1611],
-    .measureX 1689 [] [.CZ 1688 1610],
-    .measureX 1688 [] [.CZ 1687 1609],
-    .measureX 1687 [] [.CZ 1686 1608],
-    .measureX 1686 [] [.CZ 1685 1607],
-    .measureX 1685 [] [.CZ 1684 1606],
-    .measureX 1684 [] [.CZ 1683 1605],
-    .measureX 1683 [] [.CZ 1682 1604],
-    .measureX 1682 [] [.CZ 1681 1603],
-    .measureX 1681 [] [.CZ 1680 1602],
-    .measureX 1680 [] [.CZ 1679 1601],
-    .measureX 1679 [] [.CZ 1678 1600],
-    .measureX 1678 [] [.CZ 1677 1599],
-    .measureX 1677 [] [.CZ 1676 1598],
-    .measureX 1676 [] [.CZ 1675 1042],
-    .measureX 1675 [] [.CZ 1674 1041],
-    .measureX 1674 [] [.CZ 1673 1040],
-    .measureX 1673 [] [.CZ 1672 1039],
-    .measureX 1672 [] [.CZ 1671 1038],
-    .measureX 1671 [] [.CZ 1670 1037],
-    .measureX 1670 [] [.CZ 1669 1036],
-    .measureX 1669 [] [.CZ 1668 1035],
-    .measureX 1668 [] [.CZ 1667 1034],
-    .measureX 1667 [] [.CZ 1666 1033],
-    .measureX 1666 [] [.CZ 1665 1032],
-    .measureX 1665 [] [.CZ 1664 1031],
-    .measureX 1664 [] [.CZ 1663 1030],
-    .measureX 1663 [] [.CZ 1662 1029],
-    .measureX 1662 [] [.CZ 1661 1028],
-    .measureX 1661 [] [.CZ 1660 1027],
-    .measureX 1660 [] [.CZ 1659 1026],
-    .measureX 1659 [] [.CZ 1658 1025],
-    .measureX 1658 [] [.CZ 1657 1024],
-    .measureX 1657 [] [.CZ 1656 1023],
-    .measureX 1656 [] [.CZ 1655 1022],
-    .measureX 1655 [] [.CZ 1654 1021],
-    .measureX 1654 [] [.CZ 1653 1020],
-    .measureX 1653 [] [.CZ 1652 1019],
-    .measureX 1652 [] [.CZ 1651 1018],
-    .measureX 1651 [] [.CZ 1650 1017],
-    .measureX 1650 [] [.CZ 1649 1016],
-    .measureX 1649 [] [.CZ 1648 1015],
-    .measureX 1648 [] [.CZ 1647 1014],
-    .measureX 1647 [] [.CZ 1646 1013],
-    .measureX 1646 [] [.CZ 1645 1012],
-    .measureX 1645 [] [.CZ 1644 1011],
-    .measureX 1644 [] [.CZ 1643 1010],
-    .measureX 1643 [] [.CZ 1642 1009],
-    .measureX 1642 [] [.CZ 1641 1008],
-    .measureX 1641 [] [.CZ 1640 1007],
-    .measureX 1640 [] [.CZ 1639 1006],
-    .measureX 1639 [] [.CZ 1638 1005],
-    .measureX 1638 [] [.CZ 1637 1004],
-    .measureX 1637 [] [.CZ 1636 1003],
-    .measureX 1636 [] [.CZ 1635 1002],
-    .measureX 1635 [] [.CZ 1634 1001],
-    .measureX 1634 [] [.CZ 1633 1000],
-    .measureX 1633 [] [.CZ 1632 999],
-    .measureX 1632 [] [.CZ 1631 998],
-    .measureX 1631 [] [.CZ 1630 997],
-    .measureX 1630 [] [.CZ 1629 996],
-    .measureX 1629 [] [.CZ 1628 995],
-    .measureX 1628 [] [.CZ 1627 994]]
-def leave255Part30 : Program := [
-    .measureX 1627 [] [.CZ 1626 993],
-    .measureX 1626 [] [.CZ 1625 992],
-    .measureX 1625 [] [.CZ 1624 991],
-    .measureX 1624 [] [.CZ 1623 990],
-    .measureX 1623 [] [.CZ 1622 989],
-    .measureX 1622 [] [.CZ 1621 988],
-    .measureX 1621 [] [.CZ 1620 987],
-    .measureX 1620 [] [.CZ 1619 986],
-    .measureX 1619 [] [.CZ 1618 985],
-    .measureX 1618 [] [.CZ 1617 984],
-    .measureX 1617 [] [.CZ 1616 983],
-    .measureX 1616 [] [.CZ 1615 982],
-    .measureX 1615 [] [.CZ 1614 981],
-    .measureX 1614 [] [.CZ 1613 980],
-    .measureX 1613 [] [.CZ 1597 979],
-    .measureX 1597 [] [.CZ 1596 978],
-    .measureX 1596 [] [.CZ 1595 977],
-    .measureX 1595 [] [.CZ 1594 976],
-    .measureX 1594 [] [.CZ 1593 975],
-    .measureX 1593 [] [.CZ 1592 974],
-    .measureX 1592 [] [.CZ 1591 973],
-    .measureX 1591 [] [.CZ 1590 972],
-    .measureX 1590 [] [.CZ 1589 971],
-    .measureX 1589 [] [.CZ 1588 970],
-    .measureX 1588 [] [.CZ 1587 969],
-    .measureX 1587 [] [.CZ 1586 968],
-    .measureX 1586 [] [.CZ 1585 967],
-    .measureX 1585 [] [.CZ 1584 966],
-    .measureX 1584 [] [.CZ 1583 965],
-    .measureX 1583 [] [.CZ 1582 964],
-    .measureX 1582 [] [.CZ 1581 963],
-    .measureX 1581 [] [.CZ 1580 962],
-    .measureX 1580 [] [.CZ 1579 961],
-    .measureX 1579 [] [.CZ 1578 960],
-    .measureX 1578 [] [.CZ 1577 959],
-    .measureX 1577 [] [.CZ 1576 958],
-    .measureX 1576 [] [.CZ 1575 957],
-    .measureX 1575 [] [.CZ 1574 956],
-    .measureX 1574 [] [.CZ 1573 955],
-    .measureX 1573 [] [.CZ 1572 954],
-    .measureX 1572 [] [.CZ 1571 953],
-    .measureX 1571 [] [.CZ 1570 952],
-    .measureX 1570 [] [.CZ 1569 951],
-    .measureX 1569 [] [.CZ 1568 950],
-    .measureX 1568 [] [.CZ 1567 949],
-    .measureX 1567 [] [.CZ 1566 948],
-    .measureX 1566 [] [.CZ 1565 947],
-    .measureX 1565 [] [.CZ 1564 946],
-    .measureX 1564 [] [.CZ 1563 945],
-    .measureX 1563 [] [.CZ 1562 944],
-    .measureX 1562 [] [.CZ 1561 943],
-    .measureX 1561 [] [.CZ 1560 942],
-    .measureX 1560 [] [.CZ 1559 941],
-    .measureX 1559 [] [.CZ 1558 425],
-    .X 1612,
-    .X 1611,
-    .X 1610,
-    .X 1609,
-    .X 1608,
-    .X 1607,
-    .X 1606,
-    .X 1605,
-    .X 1604,
-    .X 1603,
-    .X 1602,
-    .X 1601,
-    .X 1600,
-    .X 1599,
-    .X 1598,
-    .X 1042,
-    .X 1041,
-    .X 1040,
-    .X 1039,
-    .X 1038,
-    .X 1037,
-    .X 1036,
-    .X 1035,
-    .X 1034,
-    .X 1033,
-    .X 1032,
-    .X 1031,
-    .X 1030,
-    .X 1029,
-    .X 1028,
-    .X 1027,
-    .X 1026,
-    .X 1025,
-    .X 1024,
-    .X 1023,
-    .X 1022,
-    .X 1021,
-    .X 1020,
-    .X 1019,
-    .X 1018,
-    .X 1017,
-    .X 1016]
-def leave255Part31 : Program := [
-    .X 1015,
-    .X 1014,
-    .X 1013,
-    .X 1012,
-    .X 1011,
-    .X 1010,
-    .X 1009,
-    .X 1008,
-    .X 1007,
-    .X 1006,
-    .X 1005,
-    .X 1004,
-    .X 1003,
-    .X 1002,
-    .X 1001,
-    .X 1000,
-    .X 999,
-    .X 998,
-    .X 997,
-    .X 996,
-    .X 995,
-    .X 994,
-    .X 993,
-    .X 992,
-    .X 991,
-    .X 990,
-    .X 989,
-    .X 988,
-    .X 987,
-    .X 986,
-    .X 985,
-    .X 984,
-    .X 983,
-    .X 982,
-    .X 981,
-    .X 980,
-    .X 979,
-    .X 978,
-    .X 977,
-    .X 976,
-    .X 975,
-    .X 974,
-    .X 973,
-    .X 972,
-    .X 971,
-    .X 970,
-    .X 969,
-    .X 968,
-    .X 967,
-    .X 966,
-    .X 965,
-    .X 964,
-    .X 963,
-    .X 962,
-    .X 961,
-    .X 960,
-    .X 959,
-    .X 958,
-    .X 957,
-    .X 956,
-    .X 955,
-    .X 954,
-    .X 953,
-    .X 952,
-    .X 951,
-    .X 950,
-    .X 949,
-    .X 948,
-    .X 947,
-    .X 946,
-    .X 945,
-    .X 944,
-    .X 943,
-    .X 942,
-    .X 941,
-    .X 425,
-    .X 1558,
-    .measureX 1558 [] [.CZ 423 424],
-    .CCX 1556 1557 1558,
-    .X 1558,
-    .X 915,
-    .X 916,
-    .X 917,
-    .X 918,
-    .X 919,
-    .X 920,
-    .X 921,
-    .X 922,
-    .X 923,
-    .X 924,
-    .X 925,
-    .CCX 1558 915 1559,
-    .CCX 1559 916 1560,
-    .CCX 1560 917 1561,
-    .CCX 1561 918 1562,
-    .CCX 1562 919 1563]
-def leave255Part32 : Program := [
-    .CCX 1563 920 1564,
-    .CCX 1564 921 1565,
-    .CCX 1565 922 1566,
-    .CCX 1566 923 1567,
-    .CCX 1567 924 1568,
-    .CCX 1568 925 1569,
-    .CX 1569 1556,
-    .X 1556,
-    .measureX 1569 [] [.CZ 1568 925],
-    .measureX 1568 [] [.CZ 1567 924],
-    .measureX 1567 [] [.CZ 1566 923],
-    .measureX 1566 [] [.CZ 1565 922],
-    .measureX 1565 [] [.CZ 1564 921],
-    .measureX 1564 [] [.CZ 1563 920],
-    .measureX 1563 [] [.CZ 1562 919],
-    .measureX 1562 [] [.CZ 1561 918],
-    .measureX 1561 [] [.CZ 1560 917],
-    .measureX 1560 [] [.CZ 1559 916],
-    .measureX 1559 [] [.CZ 1558 915],
-    .X 925,
-    .X 924,
-    .X 923,
-    .X 922,
-    .X 921,
-    .X 920,
-    .X 919,
-    .X 918,
-    .X 917,
-    .X 916,
-    .X 915,
-    .X 1558,
-    .X 271,
-    .X 272,
-    .X 273,
-    .X 274,
-    .X 275,
-    .X 276,
-    .X 277,
-    .X 278,
-    .X 279,
-    .X 280,
-    .X 281,
-    .X 282,
-    .X 283,
-    .X 284,
-    .X 285,
-    .CX 1708 915,
-    .CX 1708 916,
-    .CX 1708 917,
-    .CX 1708 918,
-    .CX 1708 919,
-    .CX 1708 920,
-    .CX 1708 921,
-    .CX 1708 922,
-    .CX 1708 923,
-    .CX 1708 924,
-    .CX 1708 925,
-    .CX 415 915,
-    .CCX 285 915 415,
-    .CX 415 915,
-    .CX 416 916,
-    .CCX 285 916 416,
-    .CX 416 916,
-    .CX 417 917,
-    .CCX 285 917 417,
-    .CX 417 917,
-    .CX 418 918,
-    .CCX 285 918 418,
-    .CX 418 918,
-    .CX 419 919,
-    .CCX 285 919 419,
-    .CX 419 919,
-    .CX 420 920,
-    .CCX 285 920 420,
-    .CX 420 920,
-    .CX 421 921,
-    .CCX 285 921 421,
-    .CX 421 921,
-    .CX 422 922,
-    .CCX 285 922 422,
-    .CX 422 922,
-    .CX 423 923,
-    .CCX 285 923 423,
-    .CX 423 923,
-    .CX 424 924,
-    .CCX 285 924 424,
-    .CX 424 924,
-    .CX 425 925,
-    .CCX 285 925 425,
-    .CX 425 925,
-    .X 1299,
-    .CCX 1710 1299 1556,
-    .X 1300,
-    .CCX 1556 1300 1559,
-    .X 1812,
-    .CCX 1559 1812 1560]
-def leave255Part33 : Program := [
-    .X 1811,
-    .CCX 1560 1811 1561,
-    .X 1810,
-    .CCX 1561 1810 1562,
-    .CX 1562 1707,
-    .measureX 1562 [] [.CZ 1561 1810],
-    .X 1810,
-    .measureX 1561 [] [.CZ 1560 1811],
-    .X 1811,
-    .measureX 1560 [] [.CZ 1559 1812],
-    .X 1812,
-    .measureX 1559 [] [.CZ 1556 1300],
-    .X 1300,
-    .measureX 1556 [] [.CZ 1710 1299],
-    .X 1299,
-    .CX 941 926,
-    .CX 926 941,
-    .CX 941 926,
-    .CX 942 927,
-    .CX 927 942,
-    .CX 942 927,
-    .CX 943 928,
-    .CX 928 943,
-    .CX 943 928,
-    .CX 944 929,
-    .CX 929 944,
-    .CX 944 929,
-    .CX 945 930,
-    .CX 930 945,
-    .CX 945 930,
-    .CX 946 931,
-    .CX 931 946,
-    .CX 946 931,
-    .CX 947 932,
-    .CX 932 947,
-    .CX 947 932,
-    .CX 948 933,
-    .CX 933 948,
-    .CX 948 933,
-    .CX 949 934,
-    .CX 934 949,
-    .CX 949 934,
-    .CX 950 935,
-    .CX 935 950,
-    .CX 950 935,
-    .CX 951 936,
-    .CX 936 951,
-    .CX 951 936,
-    .CX 952 937,
-    .CX 937 952,
-    .CX 952 937,
-    .CX 953 938,
-    .CX 938 953,
-    .CX 953 938,
-    .CX 954 939,
-    .CX 939 954,
-    .CX 954 939,
-    .CX 955 940,
-    .CX 940 955,
-    .CX 955 940,
-    .CX 956 941,
-    .CX 941 956,
-    .CX 956 941,
-    .CX 957 942,
-    .CX 942 957,
-    .CX 957 942,
-    .CX 958 943,
-    .CX 943 958,
-    .CX 958 943,
-    .CX 959 944,
-    .CX 944 959,
-    .CX 959 944,
-    .CX 960 945,
-    .CX 945 960,
-    .CX 960 945,
-    .CX 961 946,
-    .CX 946 961,
-    .CX 961 946,
-    .CX 962 947,
-    .CX 947 962,
-    .CX 962 947,
-    .CX 963 948,
-    .CX 948 963,
-    .CX 963 948,
-    .CX 964 949,
-    .CX 949 964,
-    .CX 964 949,
-    .CX 965 950,
-    .CX 950 965,
-    .CX 965 950,
-    .CX 966 951,
-    .CX 951 966,
-    .CX 966 951,
-    .CX 967 952,
-    .CX 952 967,
-    .CX 967 952]
-def leave255Part34 : Program := [
-    .CX 968 953,
-    .CX 953 968,
-    .CX 968 953,
-    .CX 969 954,
-    .CX 954 969,
-    .CX 969 954,
-    .CX 970 955,
-    .CX 955 970,
-    .CX 970 955,
-    .CX 971 956,
-    .CX 956 971,
-    .CX 971 956,
-    .CX 972 957,
-    .CX 957 972,
-    .CX 972 957,
-    .CX 973 958,
-    .CX 958 973,
-    .CX 973 958,
-    .CX 974 959,
-    .CX 959 974,
-    .CX 974 959,
-    .CX 975 960,
-    .CX 960 975,
-    .CX 975 960,
-    .CX 976 961,
-    .CX 961 976,
-    .CX 976 961,
-    .CX 977 962,
-    .CX 962 977,
-    .CX 977 962,
-    .CX 978 963,
-    .CX 963 978,
-    .CX 978 963,
-    .CX 979 964,
-    .CX 964 979,
-    .CX 979 964,
-    .CX 980 965,
-    .CX 965 980,
-    .CX 980 965,
-    .CX 981 966,
-    .CX 966 981,
-    .CX 981 966,
-    .CX 982 967,
-    .CX 967 982,
-    .CX 982 967,
-    .CX 983 968,
-    .CX 968 983,
-    .CX 983 968,
-    .CX 984 969,
-    .CX 969 984,
-    .CX 984 969,
-    .CX 985 970,
-    .CX 970 985,
-    .CX 985 970,
-    .CX 986 971,
-    .CX 971 986,
-    .CX 986 971,
-    .CX 987 972,
-    .CX 972 987,
-    .CX 987 972,
-    .CX 988 973,
-    .CX 973 988,
-    .CX 988 973,
-    .CX 989 974,
-    .CX 974 989,
-    .CX 989 974,
-    .CX 990 975,
-    .CX 975 990,
-    .CX 990 975,
-    .CX 991 976,
-    .CX 976 991,
-    .CX 991 976,
-    .CX 992 977,
-    .CX 977 992,
-    .CX 992 977,
-    .CX 993 978,
-    .CX 978 993,
-    .CX 993 978,
-    .CX 994 979,
-    .CX 979 994,
-    .CX 994 979,
-    .CX 995 980,
-    .CX 980 995,
-    .CX 995 980,
-    .CX 996 981,
-    .CX 981 996,
-    .CX 996 981,
-    .CX 997 982,
-    .CX 982 997,
-    .CX 997 982,
-    .CX 998 983,
-    .CX 983 998,
-    .CX 998 983,
-    .CX 999 984,
-    .CX 984 999,
-    .CX 999 984]
-def leave255Part35 : Program := [
-    .CX 1000 985,
-    .CX 985 1000,
-    .CX 1000 985,
-    .CX 1001 986,
-    .CX 986 1001,
-    .CX 1001 986,
-    .CX 1002 987,
-    .CX 987 1002,
-    .CX 1002 987,
-    .CX 1003 988,
-    .CX 988 1003,
-    .CX 1003 988,
-    .CX 1004 989,
-    .CX 989 1004,
-    .CX 1004 989,
-    .CX 1005 990,
-    .CX 990 1005,
-    .CX 1005 990,
-    .CX 1006 991,
-    .CX 991 1006,
-    .CX 1006 991,
-    .CX 1007 992,
-    .CX 992 1007,
-    .CX 1007 992,
-    .CX 1008 993,
-    .CX 993 1008,
-    .CX 1008 993,
-    .CX 1009 994,
-    .CX 994 1009,
-    .CX 1009 994,
-    .CX 1010 995,
-    .CX 995 1010,
-    .CX 1010 995,
-    .CX 1011 996,
-    .CX 996 1011,
-    .CX 1011 996,
-    .CX 1012 997,
-    .CX 997 1012,
-    .CX 1012 997,
-    .CX 1013 998,
-    .CX 998 1013,
-    .CX 1013 998,
-    .CX 1014 999,
-    .CX 999 1014,
-    .CX 1014 999,
-    .CX 1015 1000,
-    .CX 1000 1015,
-    .CX 1015 1000,
-    .CX 1016 1001,
-    .CX 1001 1016,
-    .CX 1016 1001,
-    .CX 1017 1002,
-    .CX 1002 1017,
-    .CX 1017 1002,
-    .CX 1018 1003,
-    .CX 1003 1018,
-    .CX 1018 1003,
-    .CX 1019 1004,
-    .CX 1004 1019,
-    .CX 1019 1004,
-    .CX 1020 1005,
-    .CX 1005 1020,
-    .CX 1020 1005,
-    .CX 1021 1006,
-    .CX 1006 1021,
-    .CX 1021 1006,
-    .CX 1022 1007,
-    .CX 1007 1022,
-    .CX 1022 1007,
-    .CX 1023 1008,
-    .CX 1008 1023,
-    .CX 1023 1008,
-    .CX 1024 1009,
-    .CX 1009 1024,
-    .CX 1024 1009,
-    .CX 1025 1010,
-    .CX 1010 1025,
-    .CX 1025 1010,
-    .CX 1026 1011,
-    .CX 1011 1026,
-    .CX 1026 1011,
-    .CX 1027 1012,
-    .CX 1012 1027,
-    .CX 1027 1012,
-    .CX 1028 1013,
-    .CX 1013 1028,
-    .CX 1028 1013,
-    .CX 1029 1014,
-    .CX 1014 1029,
-    .CX 1029 1014,
-    .CX 1030 1015,
-    .CX 1015 1030,
-    .CX 1030 1015,
-    .CX 1031 1016,
-    .CX 1016 1031,
-    .CX 1031 1016]
-def leave255Part36 : Program := [
-    .CX 1032 1017,
-    .CX 1017 1032,
-    .CX 1032 1017,
-    .CX 1033 1018,
-    .CX 1018 1033,
-    .CX 1033 1018,
-    .CX 1034 1019,
-    .CX 1019 1034,
-    .CX 1034 1019,
-    .CX 1035 1020,
-    .CX 1020 1035,
-    .CX 1035 1020,
-    .CX 1036 1021,
-    .CX 1021 1036,
-    .CX 1036 1021,
-    .CX 1037 1022,
-    .CX 1022 1037,
-    .CX 1037 1022,
-    .CX 1038 1023,
-    .CX 1023 1038,
-    .CX 1038 1023,
-    .CX 1039 1024,
-    .CX 1024 1039,
-    .CX 1039 1024,
-    .CX 1040 1025,
-    .CX 1025 1040,
-    .CX 1040 1025,
-    .CX 1041 1026,
-    .CX 1026 1041,
-    .CX 1041 1026,
-    .CX 1042 1027,
-    .CX 1027 1042,
-    .CX 1042 1027,
-    .CX 1598 1028,
-    .CX 1028 1598,
-    .CX 1598 1028,
-    .CX 1557 1698,
-    .CX 1698 1557,
-    .CX 1557 1698,
-    .CX 1558 1699,
-    .CX 1699 1558,
-    .CX 1558 1699,
-    .CX 1708 1700,
-    .CX 1700 1708,
-    .CX 1708 1700,
-    .CX 1706 1701,
-    .CX 1701 1706,
-    .CX 1706 1701,
-    .CX 1710 1702,
-    .CX 1702 1710,
-    .CX 1710 1702,
-    .CX 1709 1703,
-    .CX 1703 1709,
-    .CX 1709 1703]
-def leave255 : Program := leave255Part0 ++ (leave255Part1 ++ (leave255Part2 ++ (leave255Part3 ++ (leave255Part4 ++ (leave255Part5 ++ (leave255Part6 ++ (leave255Part7 ++ (leave255Part8 ++ (leave255Part9 ++ (leave255Part10 ++ (leave255Part11 ++ (leave255Part12 ++ (leave255Part13 ++ (leave255Part14 ++ (leave255Part15 ++ (leave255Part16 ++ (leave255Part17 ++ (leave255Part18 ++ (leave255Part19 ++ (leave255Part20 ++ (leave255Part21 ++ (leave255Part22 ++ (leave255Part23 ++ (leave255Part24 ++ (leave255Part25 ++ (leave255Part26 ++ (leave255Part27 ++ (leave255Part28 ++ (leave255Part29 ++ (leave255Part30 ++ (leave255Part31 ++ (leave255Part32 ++ (leave255Part33 ++ (leave255Part34 ++ (leave255Part35 ++ (leave255Part36))))))))))))))))))))))))))))))))))))
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Partial.leave255InvPart0
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Partial.leave255InvPart1
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Partial.leave255InvPart2
@@ -13418,41 +2936,6 @@ section
 
 namespace ECDSAAdd.Entrant.StairPacket.Partial
 set_option maxRecDepth 20000
-def moveLoad270Part0 : Program := [
-    .CX 1807 279,
-    .CX 279 1807,
-    .CX 1807 279,
-    .CX 1807 1806,
-    .CX 1806 1807,
-    .CX 1807 1806,
-    .CX 1807 280,
-    .CX 280 1807,
-    .CX 1807 280,
-    .CX 1807 281,
-    .CX 281 1807,
-    .CX 1807 281,
-    .CX 1805 1804,
-    .CX 1804 1805,
-    .CX 1805 1804,
-    .CX 1807 282,
-    .CX 282 1807,
-    .CX 1807 282,
-    .CX 1805 1803,
-    .CX 1803 1805,
-    .CX 1805 1803,
-    .CX 1807 283,
-    .CX 283 1807,
-    .CX 1807 283,
-    .CX 1805 284,
-    .CX 284 1805,
-    .CX 1805 284,
-    .CX 1807 1801,
-    .CX 1801 1807,
-    .CX 1807 1801,
-    .CX 1802 285,
-    .CX 285 1802,
-    .CX 1802 285]
-def moveLoad270 : Program := moveLoad270Part0
 end ECDSAAdd.Entrant.StairPacket.Partial
 
 end
@@ -13545,17 +3028,6 @@ section
 
 namespace ECDSAAdd.Entrant.StairPacket.Partial
 set_option maxRecDepth 20000
-def park270Part0 : Program := [
-    .CX 1701 1029,
-    .CX 1029 1701,
-    .CX 1701 1029,
-    .CX 1702 1030,
-    .CX 1030 1702,
-    .CX 1702 1030,
-    .CX 1703 1031,
-    .CX 1031 1703,
-    .CX 1703 1031]
-def park270 : Program := park270Part0
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Partial.park270InvPart0
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Partial.park270Inv
 end ECDSAAdd.Entrant.StairPacket.Partial
@@ -13635,1933 +3107,6 @@ set_option maxRecDepth 20000
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Partial.portal270Part18
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Partial.portal270Part19
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Partial.portal270
-def portal270InvPart0 : Program := [
-    .CX 425 925,
-    .CCX 285 925 425,
-    .CX 425 925,
-    .CX 424 924,
-    .CCX 285 924 424,
-    .CX 424 924,
-    .CX 423 923,
-    .CCX 285 923 423,
-    .CX 423 923,
-    .CX 1700 925,
-    .CX 1700 924,
-    .CX 1700 923,
-    .CX 1028 528,
-    .CX 528 1028,
-    .CX 1027 527,
-    .CX 527 1027,
-    .CX 1026 526,
-    .CX 526 1026,
-    .CX 1025 525,
-    .CX 525 1025,
-    .CX 1024 524,
-    .CX 524 1024,
-    .CX 1023 523,
-    .CX 523 1023,
-    .CX 1022 522,
-    .CX 522 1022,
-    .CX 1021 521,
-    .CX 521 1021,
-    .CX 1020 520,
-    .CX 520 1020,
-    .CX 1019 519,
-    .CX 519 1019,
-    .CX 1018 518,
-    .CX 518 1018,
-    .CX 1017 517,
-    .CX 517 1017,
-    .CX 1016 516,
-    .CX 516 1016,
-    .CX 1015 515,
-    .CX 515 1015,
-    .CX 1014 514,
-    .CX 514 1014,
-    .CX 1013 513,
-    .CX 513 1013,
-    .CX 1012 512,
-    .CX 512 1012,
-    .CX 1011 511,
-    .CX 511 1011,
-    .CX 1010 510,
-    .CX 510 1010,
-    .CX 1009 509,
-    .CX 509 1009,
-    .CX 1008 508,
-    .CX 508 1008,
-    .CX 1007 507,
-    .CX 507 1007,
-    .CX 1006 506,
-    .CX 506 1006,
-    .CX 1005 505,
-    .CX 505 1005,
-    .CX 1004 504,
-    .CX 504 1004,
-    .CX 1003 503,
-    .CX 503 1003,
-    .CX 1002 502,
-    .CX 502 1002,
-    .CX 1001 501,
-    .CX 501 1001,
-    .CX 1000 500,
-    .CX 500 1000,
-    .CX 999 499,
-    .CX 499 999,
-    .CX 998 498,
-    .CX 498 998,
-    .CX 997 497,
-    .CX 497 997,
-    .CX 996 496,
-    .CX 496 996,
-    .CX 995 495,
-    .CX 495 995,
-    .CX 994 494,
-    .CX 494 994,
-    .CX 993 493,
-    .CX 493 993,
-    .CX 992 492,
-    .CX 492 992,
-    .CX 991 491,
-    .CX 491 991,
-    .CX 990 490,
-    .CX 490 990,
-    .CX 989 489,
-    .CX 489 989,
-    .CX 988 488,
-    .CX 488 988,
-    .CX 987 487,
-    .CX 487 987]
-def portal270InvPart1 : Program := [
-    .CX 986 486,
-    .CX 486 986,
-    .CX 985 485,
-    .CX 485 985,
-    .CX 984 484,
-    .CX 484 984,
-    .CX 983 483,
-    .CX 483 983,
-    .CX 982 482,
-    .CX 482 982,
-    .CX 981 481,
-    .CX 481 981,
-    .CX 980 480,
-    .CX 480 980,
-    .CX 979 479,
-    .CX 479 979,
-    .CX 978 478,
-    .CX 478 978,
-    .CX 977 477,
-    .CX 477 977,
-    .CX 976 476,
-    .CX 476 976,
-    .CX 975 475,
-    .CX 475 975,
-    .CX 974 474,
-    .CX 474 974,
-    .CX 973 473,
-    .CX 473 973,
-    .CX 972 472,
-    .CX 472 972,
-    .CX 971 471,
-    .CX 471 971,
-    .CX 970 470,
-    .CX 470 970,
-    .CX 969 469,
-    .CX 469 969,
-    .CX 968 468,
-    .CX 468 968,
-    .CX 967 467,
-    .CX 467 967,
-    .CX 966 466,
-    .CX 466 966,
-    .CX 965 465,
-    .CX 465 965,
-    .CX 964 464,
-    .CX 464 964,
-    .CX 963 463,
-    .CX 463 963,
-    .CX 962 462,
-    .CX 462 962,
-    .CX 961 461,
-    .CX 461 961,
-    .CX 960 460,
-    .CX 460 960,
-    .CX 959 459,
-    .CX 459 959,
-    .CX 958 458,
-    .CX 458 958,
-    .CX 957 457,
-    .CX 457 957,
-    .CX 956 456,
-    .CX 456 956,
-    .CX 955 455,
-    .CX 455 955,
-    .CX 954 454,
-    .CX 454 954,
-    .CX 953 453,
-    .CX 453 953,
-    .CX 952 452,
-    .CX 452 952,
-    .CX 951 451,
-    .CX 451 951,
-    .CX 950 450,
-    .CX 450 950,
-    .CX 949 449,
-    .CX 449 949,
-    .CX 948 448,
-    .CX 448 948,
-    .CX 947 447,
-    .CX 447 947,
-    .CX 946 446,
-    .CX 446 946,
-    .CX 945 445,
-    .CX 445 945,
-    .CX 944 444,
-    .CX 444 944,
-    .CX 943 443,
-    .CX 443 943,
-    .CX 942 442,
-    .CX 442 942,
-    .CX 941 441,
-    .CX 441 941,
-    .CX 940 440,
-    .CX 440 940,
-    .CX 939 439,
-    .CX 439 939]
-def portal270InvPart2 : Program := [
-    .CX 938 438,
-    .CX 438 938,
-    .CX 937 437,
-    .CX 437 937,
-    .CX 936 436,
-    .CX 436 936,
-    .CX 935 435,
-    .CX 435 935,
-    .CX 934 434,
-    .CX 434 934,
-    .CX 933 433,
-    .CX 433 933,
-    .CX 932 432,
-    .CX 432 932,
-    .CX 931 431,
-    .CX 431 931,
-    .CX 930 430,
-    .CX 430 930,
-    .CX 929 429,
-    .CX 429 929,
-    .CX 928 428,
-    .CX 428 928,
-    .CX 927 427,
-    .CX 427 927,
-    .CX 926 426,
-    .CX 426 926,
-    .X 425,
-    .CCX 925 425 1556,
-    .CCX 1699 528 1028,
-    .CCX 1699 527 1027,
-    .CCX 1699 526 1026,
-    .CCX 1699 525 1025,
-    .CCX 1699 524 1024,
-    .CCX 1699 523 1023,
-    .CCX 1699 522 1022,
-    .CCX 1699 521 1021,
-    .CCX 1699 520 1020,
-    .CCX 1699 519 1019,
-    .CCX 1699 518 1018,
-    .CCX 1699 517 1017,
-    .CCX 1699 516 1016,
-    .CCX 1699 515 1015,
-    .CCX 1699 514 1014,
-    .CCX 1699 513 1013,
-    .CCX 1699 512 1012,
-    .CCX 1699 511 1011,
-    .CCX 1699 510 1010,
-    .CCX 1699 509 1009,
-    .CCX 1699 508 1008,
-    .CCX 1699 507 1007,
-    .CCX 1699 506 1006,
-    .CCX 1699 505 1005,
-    .CCX 1699 504 1004,
-    .CCX 1699 503 1003,
-    .CCX 1699 502 1002,
-    .CCX 1699 501 1001,
-    .CCX 1699 500 1000,
-    .CCX 1699 499 999,
-    .CCX 1699 498 998,
-    .CCX 1699 497 997,
-    .CCX 1699 496 996,
-    .CCX 1699 495 995,
-    .CCX 1699 494 994,
-    .CCX 1699 493 993,
-    .CCX 1699 492 992,
-    .CCX 1699 491 991,
-    .CCX 1699 490 990,
-    .CCX 1699 489 989,
-    .CCX 1699 488 988,
-    .CCX 1699 487 987,
-    .CCX 1699 486 986,
-    .CCX 1699 485 985,
-    .CCX 1699 484 984,
-    .CCX 1699 483 983,
-    .CCX 1699 482 982,
-    .CCX 1699 481 981,
-    .CCX 1699 480 980,
-    .CCX 1699 479 979,
-    .CCX 1699 478 978,
-    .CCX 1699 477 977,
-    .CCX 1699 476 976,
-    .CCX 1699 475 975,
-    .CCX 1699 474 974,
-    .CCX 1699 473 973,
-    .CCX 1699 472 972,
-    .CCX 1699 471 971,
-    .CCX 1699 470 970,
-    .CCX 1699 469 969,
-    .CCX 1699 468 968,
-    .CCX 1699 467 967,
-    .CCX 1699 466 966,
-    .CCX 1699 465 965,
-    .CCX 1699 464 964,
-    .CCX 1699 463 963,
-    .CCX 1699 462 962,
-    .CCX 1699 461 961]
-def portal270InvPart3 : Program := [
-    .CCX 1699 460 960,
-    .CCX 1699 459 959,
-    .CCX 1699 458 958,
-    .CCX 1699 457 957,
-    .CCX 1699 456 956,
-    .CCX 1699 455 955,
-    .CCX 1699 454 954,
-    .CCX 1699 453 953,
-    .CCX 1699 452 952,
-    .CCX 1699 451 951,
-    .CCX 1699 450 950,
-    .CCX 1699 449 949,
-    .CCX 1699 448 948,
-    .CCX 1699 447 947,
-    .CCX 1699 446 946,
-    .CCX 1699 445 945,
-    .CCX 1699 444 944,
-    .CCX 1699 443 943,
-    .CCX 1699 442 942,
-    .CCX 1699 441 941,
-    .CCX 1699 440 940,
-    .CCX 1699 439 939,
-    .CCX 1699 438 938,
-    .CCX 1699 437 937,
-    .CCX 1699 436 936,
-    .CCX 1699 435 935,
-    .CCX 1699 434 934,
-    .CCX 1699 433 933,
-    .CCX 1699 432 932,
-    .CCX 1699 431 931,
-    .CCX 1699 430 930,
-    .CCX 1699 429 929,
-    .CCX 1699 428 928,
-    .CCX 1699 427 927,
-    .CCX 1699 426 926,
-    .CX 1556 926,
-    .CCX 926 1556 1557,
-    .CX 1557 927,
-    .CCX 927 1557 1558,
-    .CX 1558 928,
-    .CCX 928 1558 1559,
-    .CX 1559 929,
-    .CCX 929 1559 1560,
-    .CX 1560 930,
-    .CCX 930 1560 1561,
-    .CX 1561 931,
-    .CCX 931 1561 1562,
-    .CX 1562 932,
-    .CCX 932 1562 1563,
-    .CX 1563 933,
-    .CCX 933 1563 1564,
-    .CX 1564 934,
-    .CCX 934 1564 1565,
-    .CX 1565 935,
-    .CCX 935 1565 1566,
-    .CX 1566 936,
-    .CCX 936 1566 1567,
-    .CX 1567 937,
-    .CCX 937 1567 1568,
-    .CX 1568 938,
-    .CCX 938 1568 1569,
-    .CX 1569 939,
-    .CCX 939 1569 1570,
-    .CX 1570 940,
-    .CCX 940 1570 1571,
-    .CX 1571 941,
-    .CCX 941 1571 1572,
-    .CX 1572 942,
-    .CCX 942 1572 1573,
-    .CX 1573 943,
-    .CCX 943 1573 1574,
-    .CX 1574 944,
-    .CCX 944 1574 1575,
-    .CX 1575 945,
-    .CCX 945 1575 1576,
-    .CX 1576 946,
-    .CCX 946 1576 1577,
-    .CX 1577 947,
-    .CCX 947 1577 1578,
-    .CX 1578 948,
-    .CCX 948 1578 1579,
-    .CX 1579 949,
-    .CCX 949 1579 1580,
-    .CX 1580 950,
-    .CCX 950 1580 1581,
-    .CX 1581 951,
-    .CCX 951 1581 1582,
-    .CX 1582 952,
-    .CCX 952 1582 1583,
-    .CX 1583 953,
-    .CCX 953 1583 1584,
-    .CX 1584 954,
-    .CCX 954 1584 1585,
-    .CX 1585 955,
-    .CCX 955 1585 1586,
-    .CX 1586 956]
-def portal270InvPart4 : Program := [
-    .CCX 956 1586 1587,
-    .CX 1587 957,
-    .CCX 957 1587 1588,
-    .CX 1588 958,
-    .CCX 958 1588 1589,
-    .CX 1589 959,
-    .CCX 959 1589 1590,
-    .CX 1590 960,
-    .CCX 960 1590 1591,
-    .CX 1591 961,
-    .CCX 961 1591 1592,
-    .CX 1592 962,
-    .CCX 962 1592 1593,
-    .CX 1593 963,
-    .CCX 963 1593 1594,
-    .CX 1594 964,
-    .CCX 964 1594 1595,
-    .CX 1595 965,
-    .CCX 965 1595 1596,
-    .CX 1596 966,
-    .CCX 966 1596 1597,
-    .CX 1597 967,
-    .CCX 967 1597 1598,
-    .CX 1598 968,
-    .CCX 968 1598 1599,
-    .CX 1599 969,
-    .CCX 969 1599 1600,
-    .CX 1600 970,
-    .CCX 970 1600 1601,
-    .CX 1601 971,
-    .CCX 971 1601 1602,
-    .CX 1602 972,
-    .CCX 972 1602 1603,
-    .CX 1603 973,
-    .CCX 973 1603 1604,
-    .CX 1604 974,
-    .CCX 974 1604 1605,
-    .CX 1605 975,
-    .CCX 975 1605 1606,
-    .CX 1606 976,
-    .CCX 976 1606 1607,
-    .CX 1607 977,
-    .CCX 977 1607 1608,
-    .CX 1608 978,
-    .CCX 978 1608 1609,
-    .CX 1609 979,
-    .CCX 979 1609 1610,
-    .CX 1610 980,
-    .CCX 980 1610 1611,
-    .CX 1611 981,
-    .CCX 981 1611 1612,
-    .CX 1612 982,
-    .CCX 982 1612 1613,
-    .CX 1613 983,
-    .CCX 983 1613 1614,
-    .CX 1614 984,
-    .CCX 984 1614 1615,
-    .CX 1615 985,
-    .CCX 985 1615 1616,
-    .CX 1616 986,
-    .CCX 986 1616 1617,
-    .CX 1617 987,
-    .CCX 987 1617 1618,
-    .CX 1618 988,
-    .CCX 988 1618 1619,
-    .CX 1619 989,
-    .CCX 989 1619 1620,
-    .CX 1620 990,
-    .CCX 990 1620 1621,
-    .CX 1621 991,
-    .CCX 991 1621 1622,
-    .CX 1622 992,
-    .CCX 992 1622 1623,
-    .CX 1623 993,
-    .CCX 993 1623 1624,
-    .CX 1624 994,
-    .CCX 994 1624 1625,
-    .CX 1625 995,
-    .CCX 995 1625 1626,
-    .CX 1626 996,
-    .CCX 996 1626 1627,
-    .CX 1627 997,
-    .CCX 997 1627 1628,
-    .CX 1628 998,
-    .CCX 998 1628 1629,
-    .CX 1629 999,
-    .CCX 999 1629 1630,
-    .CX 1630 1000,
-    .CCX 1000 1630 1631,
-    .CX 1631 1001,
-    .CCX 1001 1631 1632,
-    .CX 1632 1002,
-    .CCX 1002 1632 1633,
-    .CX 1633 1003,
-    .CCX 1003 1633 1634,
-    .CX 1634 1004]
-def portal270InvPart5 : Program := [
-    .CCX 1004 1634 1635,
-    .CX 1635 1005,
-    .CCX 1005 1635 1636,
-    .CX 1636 1006,
-    .CCX 1006 1636 1637,
-    .CX 1637 1007,
-    .CCX 1007 1637 1638,
-    .CX 1638 1008,
-    .CCX 1008 1638 1639,
-    .CX 1639 1009,
-    .CCX 1009 1639 1640,
-    .CX 1640 1010,
-    .CCX 1010 1640 1641,
-    .CX 1641 1011,
-    .CCX 1011 1641 1642,
-    .CX 1642 1012,
-    .CCX 1012 1642 1643,
-    .CX 1643 1013,
-    .CCX 1013 1643 1644,
-    .CX 1644 1014,
-    .CCX 1014 1644 1645,
-    .CX 1645 1015,
-    .CCX 1015 1645 1646,
-    .CX 1646 1016,
-    .CCX 1016 1646 1647,
-    .CX 1647 1017,
-    .CCX 1017 1647 1648,
-    .CX 1648 1018,
-    .CCX 1018 1648 1649,
-    .CX 1649 1019,
-    .CCX 1019 1649 1650,
-    .CX 1650 1020,
-    .CCX 1020 1650 1651,
-    .CX 1651 1021,
-    .CCX 1021 1651 1652,
-    .CX 1652 1022,
-    .CCX 1022 1652 1653,
-    .CX 1653 1023,
-    .CCX 1023 1653 1654,
-    .CX 1654 1024,
-    .CCX 1024 1654 1655,
-    .CX 1655 1025,
-    .CCX 1025 1655 1656,
-    .CX 1656 1026,
-    .CCX 1026 1656 1657,
-    .CX 1657 1027,
-    .CCX 1027 1657 1658,
-    .CX 1658 1028,
-    .measureX 1658 [] [.CZ 1027 1657],
-    .measureX 1657 [] [.CZ 1026 1656],
-    .measureX 1656 [] [.CZ 1025 1655],
-    .measureX 1655 [] [.CZ 1024 1654],
-    .measureX 1654 [] [.CZ 1023 1653],
-    .measureX 1653 [] [.CZ 1022 1652],
-    .measureX 1652 [] [.CZ 1021 1651],
-    .measureX 1651 [] [.CZ 1020 1650],
-    .measureX 1650 [] [.CZ 1019 1649],
-    .measureX 1649 [] [.CZ 1018 1648],
-    .measureX 1648 [] [.CZ 1017 1647],
-    .measureX 1647 [] [.CZ 1016 1646],
-    .measureX 1646 [] [.CZ 1015 1645],
-    .measureX 1645 [] [.CZ 1014 1644],
-    .measureX 1644 [] [.CZ 1013 1643],
-    .measureX 1643 [] [.CZ 1012 1642],
-    .measureX 1642 [] [.CZ 1011 1641],
-    .measureX 1641 [] [.CZ 1010 1640],
-    .measureX 1640 [] [.CZ 1009 1639],
-    .measureX 1639 [] [.CZ 1008 1638],
-    .measureX 1638 [] [.CZ 1007 1637],
-    .measureX 1637 [] [.CZ 1006 1636],
-    .measureX 1636 [] [.CZ 1005 1635],
-    .measureX 1635 [] [.CZ 1004 1634],
-    .measureX 1634 [] [.CZ 1003 1633],
-    .measureX 1633 [] [.CZ 1002 1632],
-    .measureX 1632 [] [.CZ 1001 1631],
-    .measureX 1631 [] [.CZ 1000 1630],
-    .measureX 1630 [] [.CZ 999 1629],
-    .measureX 1629 [] [.CZ 998 1628],
-    .measureX 1628 [] [.CZ 997 1627],
-    .measureX 1627 [] [.CZ 996 1626],
-    .measureX 1626 [] [.CZ 995 1625],
-    .measureX 1625 [] [.CZ 994 1624],
-    .measureX 1624 [] [.CZ 993 1623],
-    .measureX 1623 [] [.CZ 992 1622],
-    .measureX 1622 [] [.CZ 991 1621],
-    .measureX 1621 [] [.CZ 990 1620],
-    .measureX 1620 [] [.CZ 989 1619],
-    .measureX 1619 [] [.CZ 988 1618],
-    .measureX 1618 [] [.CZ 987 1617],
-    .measureX 1617 [] [.CZ 986 1616],
-    .measureX 1616 [] [.CZ 985 1615],
-    .measureX 1615 [] [.CZ 984 1614],
-    .measureX 1614 [] [.CZ 983 1613],
-    .measureX 1613 [] [.CZ 982 1612],
-    .measureX 1612 [] [.CZ 981 1611],
-    .measureX 1611 [] [.CZ 980 1610]]
-def portal270InvPart6 : Program := [
-    .measureX 1610 [] [.CZ 979 1609],
-    .measureX 1609 [] [.CZ 978 1608],
-    .measureX 1608 [] [.CZ 977 1607],
-    .measureX 1607 [] [.CZ 976 1606],
-    .measureX 1606 [] [.CZ 975 1605],
-    .measureX 1605 [] [.CZ 974 1604],
-    .measureX 1604 [] [.CZ 973 1603],
-    .measureX 1603 [] [.CZ 972 1602],
-    .measureX 1602 [] [.CZ 971 1601],
-    .measureX 1601 [] [.CZ 970 1600],
-    .measureX 1600 [] [.CZ 969 1599],
-    .measureX 1599 [] [.CZ 968 1598],
-    .measureX 1598 [] [.CZ 967 1597],
-    .measureX 1597 [] [.CZ 966 1596],
-    .measureX 1596 [] [.CZ 965 1595],
-    .measureX 1595 [] [.CZ 964 1594],
-    .measureX 1594 [] [.CZ 963 1593],
-    .measureX 1593 [] [.CZ 962 1592],
-    .measureX 1592 [] [.CZ 961 1591],
-    .measureX 1591 [] [.CZ 960 1590],
-    .measureX 1590 [] [.CZ 959 1589],
-    .measureX 1589 [] [.CZ 958 1588],
-    .measureX 1588 [] [.CZ 957 1587],
-    .measureX 1587 [] [.CZ 956 1586],
-    .measureX 1586 [] [.CZ 955 1585],
-    .measureX 1585 [] [.CZ 954 1584],
-    .measureX 1584 [] [.CZ 953 1583],
-    .measureX 1583 [] [.CZ 952 1582],
-    .measureX 1582 [] [.CZ 951 1581],
-    .measureX 1581 [] [.CZ 950 1580],
-    .measureX 1580 [] [.CZ 949 1579],
-    .measureX 1579 [] [.CZ 948 1578],
-    .measureX 1578 [] [.CZ 947 1577],
-    .measureX 1577 [] [.CZ 946 1576],
-    .measureX 1576 [] [.CZ 945 1575],
-    .measureX 1575 [] [.CZ 944 1574],
-    .measureX 1574 [] [.CZ 943 1573],
-    .measureX 1573 [] [.CZ 942 1572],
-    .measureX 1572 [] [.CZ 941 1571],
-    .measureX 1571 [] [.CZ 940 1570],
-    .measureX 1570 [] [.CZ 939 1569],
-    .measureX 1569 [] [.CZ 938 1568],
-    .measureX 1568 [] [.CZ 937 1567],
-    .measureX 1567 [] [.CZ 936 1566],
-    .measureX 1566 [] [.CZ 935 1565],
-    .measureX 1565 [] [.CZ 934 1564],
-    .measureX 1564 [] [.CZ 933 1563],
-    .measureX 1563 [] [.CZ 932 1562],
-    .measureX 1562 [] [.CZ 931 1561],
-    .measureX 1561 [] [.CZ 930 1560],
-    .measureX 1560 [] [.CZ 929 1559],
-    .measureX 1559 [] [.CZ 928 1558],
-    .measureX 1558 [] [.CZ 927 1557],
-    .measureX 1557 [] [.CZ 926 1556],
-    .measureX 1556 [] [.CZ 925 425],
-    .X 425,
-    .X 1028,
-    .X 1027,
-    .X 1026,
-    .X 1025,
-    .X 1024,
-    .X 1023,
-    .X 1022,
-    .X 1021,
-    .X 1020,
-    .X 1019,
-    .X 1018,
-    .X 1017,
-    .X 1016,
-    .X 1015,
-    .X 1014,
-    .X 1013,
-    .X 1012,
-    .X 1011,
-    .X 1010,
-    .X 1009,
-    .X 1008,
-    .X 1007,
-    .X 1006,
-    .X 1005,
-    .X 1004,
-    .X 1003,
-    .X 1002,
-    .X 1001,
-    .X 1000,
-    .X 999,
-    .X 998,
-    .X 997,
-    .X 996,
-    .X 995,
-    .X 994,
-    .X 993,
-    .X 992,
-    .X 991,
-    .X 990,
-    .X 989]
-def portal270InvPart7 : Program := [
-    .X 988,
-    .X 987,
-    .X 986,
-    .X 985,
-    .X 984,
-    .X 983,
-    .X 982,
-    .X 981,
-    .X 980,
-    .X 979,
-    .X 978,
-    .X 977,
-    .X 976,
-    .X 975,
-    .X 974,
-    .X 973,
-    .X 972,
-    .X 971,
-    .X 970,
-    .X 969,
-    .X 968,
-    .X 967,
-    .X 966,
-    .X 965,
-    .X 964,
-    .X 963,
-    .X 962,
-    .X 961,
-    .X 960,
-    .X 959,
-    .X 958,
-    .X 957,
-    .X 956,
-    .X 955,
-    .X 954,
-    .X 953,
-    .X 952,
-    .X 951,
-    .X 950,
-    .X 949,
-    .X 948,
-    .X 947,
-    .X 946,
-    .X 945,
-    .X 944,
-    .X 943,
-    .X 942,
-    .X 941,
-    .X 940,
-    .X 939,
-    .X 938,
-    .X 937,
-    .X 936,
-    .X 935,
-    .X 934,
-    .X 933,
-    .X 932,
-    .X 931,
-    .X 930,
-    .X 929,
-    .X 928,
-    .X 927,
-    .X 926,
-    .X 925,
-    .X 924,
-    .X 923,
-    .CCX 923 924 1556,
-    .CCX 1556 925 1557,
-    .CCX 1557 926 1558,
-    .CCX 1558 927 1559,
-    .CCX 1559 928 1560,
-    .CCX 1560 929 1561,
-    .CCX 1561 930 1562,
-    .CCX 1562 931 1563,
-    .CCX 1563 932 1564,
-    .CCX 1564 933 1565,
-    .CCX 1565 934 1566,
-    .CCX 1566 935 1567,
-    .CCX 1567 936 1568,
-    .CCX 1568 937 1569,
-    .CCX 1569 938 1570,
-    .CCX 1570 939 1571,
-    .CCX 1571 940 1572,
-    .CCX 1572 941 1573,
-    .CCX 1573 942 1574,
-    .CCX 1574 943 1575,
-    .CCX 1575 944 1576,
-    .CCX 1576 945 1577,
-    .CCX 1577 946 1578,
-    .CCX 1578 947 1579,
-    .CCX 1579 948 1580,
-    .CCX 1580 949 1581,
-    .CCX 1581 950 1582,
-    .CCX 1582 951 1583,
-    .CCX 1583 952 1584,
-    .CCX 1584 953 1585]
-def portal270InvPart8 : Program := [
-    .CCX 1585 954 1586,
-    .CCX 1586 955 1587,
-    .CCX 1587 956 1588,
-    .CCX 1588 957 1589,
-    .CCX 1589 958 1590,
-    .CCX 1590 959 1591,
-    .CCX 1591 960 1592,
-    .CCX 1592 961 1593,
-    .CCX 1593 962 1594,
-    .CCX 1594 963 1595,
-    .CCX 1595 964 1596,
-    .CCX 1596 965 1597,
-    .CCX 1597 966 1598,
-    .CCX 1598 967 1599,
-    .CCX 1599 968 1600,
-    .CCX 1600 969 1601,
-    .CCX 1601 970 1602,
-    .CCX 1602 971 1603,
-    .CCX 1603 972 1604,
-    .CCX 1604 973 1605,
-    .CCX 1605 974 1606,
-    .CCX 1606 975 1607,
-    .CCX 1607 976 1608,
-    .CCX 1608 977 1609,
-    .CCX 1609 978 1610,
-    .CCX 1610 979 1611,
-    .CCX 1611 980 1612,
-    .CCX 1612 981 1613,
-    .CCX 1613 982 1614,
-    .CCX 1614 983 1615,
-    .CCX 1615 984 1616,
-    .CCX 1616 985 1617,
-    .CCX 1617 986 1618,
-    .CCX 1618 987 1619,
-    .CCX 1619 988 1620,
-    .CCX 1620 989 1621,
-    .CCX 1621 990 1622,
-    .CCX 1622 991 1623,
-    .CCX 1623 992 1624,
-    .CCX 1624 993 1625,
-    .CCX 1625 994 1626,
-    .CCX 1626 995 1627,
-    .CCX 1627 996 1628,
-    .CCX 1628 997 1629,
-    .CCX 1629 998 1630,
-    .CCX 1630 999 1631,
-    .CCX 1631 1000 1632,
-    .CCX 1632 1001 1633,
-    .CCX 1633 1002 1634,
-    .CCX 1634 1003 1635,
-    .CCX 1635 1004 1636,
-    .CCX 1636 1005 1637,
-    .CCX 1637 1006 1638,
-    .CCX 1638 1007 1639,
-    .CCX 1639 1008 1640,
-    .CCX 1640 1009 1641,
-    .CCX 1641 1010 1642,
-    .CCX 1642 1011 1643,
-    .CCX 1643 1012 1644,
-    .CCX 1644 1013 1645,
-    .CCX 1645 1014 1646,
-    .CCX 1646 1015 1647,
-    .CCX 1647 1016 1648,
-    .CCX 1648 1017 1649,
-    .CCX 1649 1018 1650,
-    .CCX 1650 1019 1651,
-    .CCX 1651 1020 1652,
-    .CCX 1652 1021 1653,
-    .CCX 1653 1022 1654,
-    .CCX 1654 1023 1655,
-    .CCX 1655 1024 1656,
-    .CCX 1656 1025 1657,
-    .CCX 1657 1026 1658,
-    .CCX 1658 1027 1659,
-    .CCX 1659 1028 1660,
-    .CCX 1698 1660 1699,
-    .CX 1698 1699,
-    .measureX 1660 [] [.CZ 1659 1028],
-    .measureX 1659 [] [.CZ 1658 1027],
-    .measureX 1658 [] [.CZ 1657 1026],
-    .measureX 1657 [] [.CZ 1656 1025],
-    .measureX 1656 [] [.CZ 1655 1024],
-    .measureX 1655 [] [.CZ 1654 1023],
-    .measureX 1654 [] [.CZ 1653 1022],
-    .measureX 1653 [] [.CZ 1652 1021],
-    .measureX 1652 [] [.CZ 1651 1020],
-    .measureX 1651 [] [.CZ 1650 1019],
-    .measureX 1650 [] [.CZ 1649 1018],
-    .measureX 1649 [] [.CZ 1648 1017],
-    .measureX 1648 [] [.CZ 1647 1016],
-    .measureX 1647 [] [.CZ 1646 1015],
-    .measureX 1646 [] [.CZ 1645 1014],
-    .measureX 1645 [] [.CZ 1644 1013],
-    .measureX 1644 [] [.CZ 1643 1012],
-    .measureX 1643 [] [.CZ 1642 1011],
-    .measureX 1642 [] [.CZ 1641 1010]]
-def portal270InvPart9 : Program := [
-    .measureX 1641 [] [.CZ 1640 1009],
-    .measureX 1640 [] [.CZ 1639 1008],
-    .measureX 1639 [] [.CZ 1638 1007],
-    .measureX 1638 [] [.CZ 1637 1006],
-    .measureX 1637 [] [.CZ 1636 1005],
-    .measureX 1636 [] [.CZ 1635 1004],
-    .measureX 1635 [] [.CZ 1634 1003],
-    .measureX 1634 [] [.CZ 1633 1002],
-    .measureX 1633 [] [.CZ 1632 1001],
-    .measureX 1632 [] [.CZ 1631 1000],
-    .measureX 1631 [] [.CZ 1630 999],
-    .measureX 1630 [] [.CZ 1629 998],
-    .measureX 1629 [] [.CZ 1628 997],
-    .measureX 1628 [] [.CZ 1627 996],
-    .measureX 1627 [] [.CZ 1626 995],
-    .measureX 1626 [] [.CZ 1625 994],
-    .measureX 1625 [] [.CZ 1624 993],
-    .measureX 1624 [] [.CZ 1623 992],
-    .measureX 1623 [] [.CZ 1622 991],
-    .measureX 1622 [] [.CZ 1621 990],
-    .measureX 1621 [] [.CZ 1620 989],
-    .measureX 1620 [] [.CZ 1619 988],
-    .measureX 1619 [] [.CZ 1618 987],
-    .measureX 1618 [] [.CZ 1617 986],
-    .measureX 1617 [] [.CZ 1616 985],
-    .measureX 1616 [] [.CZ 1615 984],
-    .measureX 1615 [] [.CZ 1614 983],
-    .measureX 1614 [] [.CZ 1613 982],
-    .measureX 1613 [] [.CZ 1612 981],
-    .measureX 1612 [] [.CZ 1611 980],
-    .measureX 1611 [] [.CZ 1610 979],
-    .measureX 1610 [] [.CZ 1609 978],
-    .measureX 1609 [] [.CZ 1608 977],
-    .measureX 1608 [] [.CZ 1607 976],
-    .measureX 1607 [] [.CZ 1606 975],
-    .measureX 1606 [] [.CZ 1605 974],
-    .measureX 1605 [] [.CZ 1604 973],
-    .measureX 1604 [] [.CZ 1603 972],
-    .measureX 1603 [] [.CZ 1602 971],
-    .measureX 1602 [] [.CZ 1601 970],
-    .measureX 1601 [] [.CZ 1600 969],
-    .measureX 1600 [] [.CZ 1599 968],
-    .measureX 1599 [] [.CZ 1598 967],
-    .measureX 1598 [] [.CZ 1597 966],
-    .measureX 1597 [] [.CZ 1596 965],
-    .measureX 1596 [] [.CZ 1595 964],
-    .measureX 1595 [] [.CZ 1594 963],
-    .measureX 1594 [] [.CZ 1593 962],
-    .measureX 1593 [] [.CZ 1592 961],
-    .measureX 1592 [] [.CZ 1591 960],
-    .measureX 1591 [] [.CZ 1590 959],
-    .measureX 1590 [] [.CZ 1589 958],
-    .measureX 1589 [] [.CZ 1588 957],
-    .measureX 1588 [] [.CZ 1587 956],
-    .measureX 1587 [] [.CZ 1586 955],
-    .measureX 1586 [] [.CZ 1585 954],
-    .measureX 1585 [] [.CZ 1584 953],
-    .measureX 1584 [] [.CZ 1583 952],
-    .measureX 1583 [] [.CZ 1582 951],
-    .measureX 1582 [] [.CZ 1581 950],
-    .measureX 1581 [] [.CZ 1580 949],
-    .measureX 1580 [] [.CZ 1579 948],
-    .measureX 1579 [] [.CZ 1578 947],
-    .measureX 1578 [] [.CZ 1577 946],
-    .measureX 1577 [] [.CZ 1576 945],
-    .measureX 1576 [] [.CZ 1575 944],
-    .measureX 1575 [] [.CZ 1574 943],
-    .measureX 1574 [] [.CZ 1573 942],
-    .measureX 1573 [] [.CZ 1572 941],
-    .measureX 1572 [] [.CZ 1571 940],
-    .measureX 1571 [] [.CZ 1570 939],
-    .measureX 1570 [] [.CZ 1569 938],
-    .measureX 1569 [] [.CZ 1568 937],
-    .measureX 1568 [] [.CZ 1567 936],
-    .measureX 1567 [] [.CZ 1566 935],
-    .measureX 1566 [] [.CZ 1565 934],
-    .measureX 1565 [] [.CZ 1564 933],
-    .measureX 1564 [] [.CZ 1563 932],
-    .measureX 1563 [] [.CZ 1562 931],
-    .measureX 1562 [] [.CZ 1561 930],
-    .measureX 1561 [] [.CZ 1560 929],
-    .measureX 1560 [] [.CZ 1559 928],
-    .measureX 1559 [] [.CZ 1558 927],
-    .measureX 1558 [] [.CZ 1557 926],
-    .measureX 1557 [] [.CZ 1556 925],
-    .measureX 1556 [] [.CZ 923 924],
-    .X 1028,
-    .X 1027,
-    .X 1026,
-    .X 1025,
-    .X 1024,
-    .X 1023,
-    .X 1022,
-    .X 1021,
-    .X 1020,
-    .X 1019]
-def portal270InvPart10 : Program := [
-    .X 1018,
-    .X 1017,
-    .X 1016,
-    .X 1015,
-    .X 1014,
-    .X 1013,
-    .X 1012,
-    .X 1011,
-    .X 1010,
-    .X 1009,
-    .X 1008,
-    .X 1007,
-    .X 1006,
-    .X 1005,
-    .X 1004,
-    .X 1003,
-    .X 1002,
-    .X 1001,
-    .X 1000,
-    .X 999,
-    .X 998,
-    .X 997,
-    .X 996,
-    .X 995,
-    .X 994,
-    .X 993,
-    .X 992,
-    .X 991,
-    .X 990,
-    .X 989,
-    .X 988,
-    .X 987,
-    .X 986,
-    .X 985,
-    .X 984,
-    .X 983,
-    .X 982,
-    .X 981,
-    .X 980,
-    .X 979,
-    .X 978,
-    .X 977,
-    .X 976,
-    .X 975,
-    .X 974,
-    .X 973,
-    .X 972,
-    .X 971,
-    .X 970,
-    .X 969,
-    .X 968,
-    .X 967,
-    .X 966,
-    .X 965,
-    .X 964,
-    .X 963,
-    .X 962,
-    .X 961,
-    .X 960,
-    .X 959,
-    .X 958,
-    .X 957,
-    .X 956,
-    .X 955,
-    .X 954,
-    .X 953,
-    .X 952,
-    .X 951,
-    .X 950,
-    .X 949,
-    .X 948,
-    .X 947,
-    .X 946,
-    .X 945,
-    .X 944,
-    .X 943,
-    .X 942,
-    .X 941,
-    .X 940,
-    .X 939,
-    .X 938,
-    .X 937,
-    .X 936,
-    .X 935,
-    .X 934,
-    .X 933,
-    .X 932,
-    .X 931,
-    .X 930,
-    .X 929,
-    .X 928,
-    .X 927,
-    .X 926,
-    .X 925,
-    .X 924,
-    .X 923]
-def portal270InvPart11 : Program := [
-    .CX 1698 1556,
-    .CX 1556 1698,
-    .CCX 423 424 1557,
-    .X 1557,
-    .X 425,
-    .X 426,
-    .X 427,
-    .X 428,
-    .X 429,
-    .X 430,
-    .X 431,
-    .X 432,
-    .X 433,
-    .X 434,
-    .X 435,
-    .X 436,
-    .X 437,
-    .X 438,
-    .X 439,
-    .X 440,
-    .X 441,
-    .X 442,
-    .X 443,
-    .X 444,
-    .X 445,
-    .X 446,
-    .X 447,
-    .X 448,
-    .X 449,
-    .X 450,
-    .X 451,
-    .X 452,
-    .X 453,
-    .X 454,
-    .X 455,
-    .X 456,
-    .X 457,
-    .X 458,
-    .X 459,
-    .X 460,
-    .X 461,
-    .X 462,
-    .X 463,
-    .X 464,
-    .X 465,
-    .X 466,
-    .X 467,
-    .X 468,
-    .X 469,
-    .X 470,
-    .X 471,
-    .X 472,
-    .X 473,
-    .X 474,
-    .X 475,
-    .X 476,
-    .X 477,
-    .X 478,
-    .X 479,
-    .X 480,
-    .X 481,
-    .X 482,
-    .X 483,
-    .X 484,
-    .X 485,
-    .X 486,
-    .X 487,
-    .X 488,
-    .X 489,
-    .X 490,
-    .X 491,
-    .X 492,
-    .X 493,
-    .X 494,
-    .X 495,
-    .X 496,
-    .X 497,
-    .X 498,
-    .X 499,
-    .X 500,
-    .X 501,
-    .X 502,
-    .X 503,
-    .X 504,
-    .X 505,
-    .X 506,
-    .X 507,
-    .X 508,
-    .X 509,
-    .X 510,
-    .X 511,
-    .X 512,
-    .X 513,
-    .X 514,
-    .X 515,
-    .X 516]
-def portal270InvPart12 : Program := [
-    .X 517,
-    .X 518,
-    .X 519,
-    .X 520,
-    .X 521,
-    .X 522,
-    .X 523,
-    .X 524,
-    .X 525,
-    .X 526,
-    .X 527,
-    .X 528,
-    .CCX 1557 425 1558,
-    .CCX 1558 426 1559,
-    .CCX 1559 427 1560,
-    .CCX 1560 428 1561,
-    .CCX 1561 429 1562,
-    .CCX 1562 430 1563,
-    .CCX 1563 431 1564,
-    .CCX 1564 432 1565,
-    .CCX 1565 433 1566,
-    .CCX 1566 434 1567,
-    .CCX 1567 435 1568,
-    .CCX 1568 436 1569,
-    .CCX 1569 437 1570,
-    .CCX 1570 438 1571,
-    .CCX 1571 439 1572,
-    .CCX 1572 440 1573,
-    .CCX 1573 441 1574,
-    .CCX 1574 442 1575,
-    .CCX 1575 443 1576,
-    .CCX 1576 444 1577,
-    .CCX 1577 445 1578,
-    .CCX 1578 446 1579,
-    .CCX 1579 447 1580,
-    .CCX 1580 448 1581,
-    .CCX 1581 449 1582,
-    .CCX 1582 450 1583,
-    .CCX 1583 451 1584,
-    .CCX 1584 452 1585,
-    .CCX 1585 453 1586,
-    .CCX 1586 454 1587,
-    .CCX 1587 455 1588,
-    .CCX 1588 456 1589,
-    .CCX 1589 457 1590,
-    .CCX 1590 458 1591,
-    .CCX 1591 459 1592,
-    .CCX 1592 460 1593,
-    .CCX 1593 461 1594,
-    .CCX 1594 462 1595,
-    .CCX 1595 463 1596,
-    .CCX 1596 464 1597,
-    .CCX 1597 465 1598,
-    .CCX 1598 466 1599,
-    .CCX 1599 467 1600,
-    .CCX 1600 468 1601,
-    .CCX 1601 469 1602,
-    .CCX 1602 470 1603,
-    .CCX 1603 471 1604,
-    .CCX 1604 472 1605,
-    .CCX 1605 473 1606,
-    .CCX 1606 474 1607,
-    .CCX 1607 475 1608,
-    .CCX 1608 476 1609,
-    .CCX 1609 477 1610,
-    .CCX 1610 478 1611,
-    .CCX 1611 479 1612,
-    .CCX 1612 480 1613,
-    .CCX 1613 481 1614,
-    .CCX 1614 482 1615,
-    .CCX 1615 483 1616,
-    .CCX 1616 484 1617,
-    .CCX 1617 485 1618,
-    .CCX 1618 486 1619,
-    .CCX 1619 487 1620,
-    .CCX 1620 488 1621,
-    .CCX 1621 489 1622,
-    .CCX 1622 490 1623,
-    .CCX 1623 491 1624,
-    .CCX 1624 492 1625,
-    .CCX 1625 493 1626,
-    .CCX 1626 494 1627,
-    .CCX 1627 495 1628,
-    .CCX 1628 496 1629,
-    .CCX 1629 497 1630,
-    .CCX 1630 498 1631,
-    .CCX 1631 499 1632,
-    .CCX 1632 500 1633,
-    .CCX 1633 501 1634,
-    .CCX 1634 502 1635,
-    .CCX 1635 503 1636,
-    .CCX 1636 504 1637,
-    .CCX 1637 505 1638,
-    .CCX 1638 506 1639,
-    .CCX 1639 507 1640,
-    .CCX 1640 508 1641]
-def portal270InvPart13 : Program := [
-    .CCX 1641 509 1642,
-    .CCX 1642 510 1643,
-    .CCX 1643 511 1644,
-    .CCX 1644 512 1645,
-    .CCX 1645 513 1646,
-    .CCX 1646 514 1647,
-    .CCX 1647 515 1648,
-    .CCX 1648 516 1649,
-    .CCX 1649 517 1650,
-    .CCX 1650 518 1651,
-    .CCX 1651 519 1652,
-    .CCX 1652 520 1653,
-    .CCX 1653 521 1654,
-    .CCX 1654 522 1655,
-    .CCX 1655 523 1656,
-    .CCX 1656 524 1657,
-    .CCX 1657 525 1658,
-    .CCX 1658 526 1659,
-    .CCX 1659 527 1660,
-    .CCX 1660 528 1661,
-    .X 1556,
-    .CX 1661 1556,
-    .measureX 1661 [] [.CZ 1660 528],
-    .measureX 1660 [] [.CZ 1659 527],
-    .measureX 1659 [] [.CZ 1658 526],
-    .measureX 1658 [] [.CZ 1657 525],
-    .measureX 1657 [] [.CZ 1656 524],
-    .measureX 1656 [] [.CZ 1655 523],
-    .measureX 1655 [] [.CZ 1654 522],
-    .measureX 1654 [] [.CZ 1653 521],
-    .measureX 1653 [] [.CZ 1652 520],
-    .measureX 1652 [] [.CZ 1651 519],
-    .measureX 1651 [] [.CZ 1650 518],
-    .measureX 1650 [] [.CZ 1649 517],
-    .measureX 1649 [] [.CZ 1648 516],
-    .measureX 1648 [] [.CZ 1647 515],
-    .measureX 1647 [] [.CZ 1646 514],
-    .measureX 1646 [] [.CZ 1645 513],
-    .measureX 1645 [] [.CZ 1644 512],
-    .measureX 1644 [] [.CZ 1643 511],
-    .measureX 1643 [] [.CZ 1642 510],
-    .measureX 1642 [] [.CZ 1641 509],
-    .measureX 1641 [] [.CZ 1640 508],
-    .measureX 1640 [] [.CZ 1639 507],
-    .measureX 1639 [] [.CZ 1638 506],
-    .measureX 1638 [] [.CZ 1637 505],
-    .measureX 1637 [] [.CZ 1636 504],
-    .measureX 1636 [] [.CZ 1635 503],
-    .measureX 1635 [] [.CZ 1634 502],
-    .measureX 1634 [] [.CZ 1633 501],
-    .measureX 1633 [] [.CZ 1632 500],
-    .measureX 1632 [] [.CZ 1631 499],
-    .measureX 1631 [] [.CZ 1630 498],
-    .measureX 1630 [] [.CZ 1629 497],
-    .measureX 1629 [] [.CZ 1628 496],
-    .measureX 1628 [] [.CZ 1627 495],
-    .measureX 1627 [] [.CZ 1626 494],
-    .measureX 1626 [] [.CZ 1625 493],
-    .measureX 1625 [] [.CZ 1624 492],
-    .measureX 1624 [] [.CZ 1623 491],
-    .measureX 1623 [] [.CZ 1622 490],
-    .measureX 1622 [] [.CZ 1621 489],
-    .measureX 1621 [] [.CZ 1620 488],
-    .measureX 1620 [] [.CZ 1619 487],
-    .measureX 1619 [] [.CZ 1618 486],
-    .measureX 1618 [] [.CZ 1617 485],
-    .measureX 1617 [] [.CZ 1616 484],
-    .measureX 1616 [] [.CZ 1615 483],
-    .measureX 1615 [] [.CZ 1614 482],
-    .measureX 1614 [] [.CZ 1613 481],
-    .measureX 1613 [] [.CZ 1612 480],
-    .measureX 1612 [] [.CZ 1611 479],
-    .measureX 1611 [] [.CZ 1610 478],
-    .measureX 1610 [] [.CZ 1609 477],
-    .measureX 1609 [] [.CZ 1608 476],
-    .measureX 1608 [] [.CZ 1607 475],
-    .measureX 1607 [] [.CZ 1606 474],
-    .measureX 1606 [] [.CZ 1605 473],
-    .measureX 1605 [] [.CZ 1604 472],
-    .measureX 1604 [] [.CZ 1603 471],
-    .measureX 1603 [] [.CZ 1602 470],
-    .measureX 1602 [] [.CZ 1601 469],
-    .measureX 1601 [] [.CZ 1600 468],
-    .measureX 1600 [] [.CZ 1599 467],
-    .measureX 1599 [] [.CZ 1598 466],
-    .measureX 1598 [] [.CZ 1597 465],
-    .measureX 1597 [] [.CZ 1596 464],
-    .measureX 1596 [] [.CZ 1595 463],
-    .measureX 1595 [] [.CZ 1594 462],
-    .measureX 1594 [] [.CZ 1593 461],
-    .measureX 1593 [] [.CZ 1592 460],
-    .measureX 1592 [] [.CZ 1591 459],
-    .measureX 1591 [] [.CZ 1590 458],
-    .measureX 1590 [] [.CZ 1589 457],
-    .measureX 1589 [] [.CZ 1588 456],
-    .measureX 1588 [] [.CZ 1587 455]]
-def portal270InvPart14 : Program := [
-    .measureX 1587 [] [.CZ 1586 454],
-    .measureX 1586 [] [.CZ 1585 453],
-    .measureX 1585 [] [.CZ 1584 452],
-    .measureX 1584 [] [.CZ 1583 451],
-    .measureX 1583 [] [.CZ 1582 450],
-    .measureX 1582 [] [.CZ 1581 449],
-    .measureX 1581 [] [.CZ 1580 448],
-    .measureX 1580 [] [.CZ 1579 447],
-    .measureX 1579 [] [.CZ 1578 446],
-    .measureX 1578 [] [.CZ 1577 445],
-    .measureX 1577 [] [.CZ 1576 444],
-    .measureX 1576 [] [.CZ 1575 443],
-    .measureX 1575 [] [.CZ 1574 442],
-    .measureX 1574 [] [.CZ 1573 441],
-    .measureX 1573 [] [.CZ 1572 440],
-    .measureX 1572 [] [.CZ 1571 439],
-    .measureX 1571 [] [.CZ 1570 438],
-    .measureX 1570 [] [.CZ 1569 437],
-    .measureX 1569 [] [.CZ 1568 436],
-    .measureX 1568 [] [.CZ 1567 435],
-    .measureX 1567 [] [.CZ 1566 434],
-    .measureX 1566 [] [.CZ 1565 433],
-    .measureX 1565 [] [.CZ 1564 432],
-    .measureX 1564 [] [.CZ 1563 431],
-    .measureX 1563 [] [.CZ 1562 430],
-    .measureX 1562 [] [.CZ 1561 429],
-    .measureX 1561 [] [.CZ 1560 428],
-    .measureX 1560 [] [.CZ 1559 427],
-    .measureX 1559 [] [.CZ 1558 426],
-    .measureX 1558 [] [.CZ 1557 425],
-    .X 528,
-    .X 527,
-    .X 526,
-    .X 525,
-    .X 524,
-    .X 523,
-    .X 522,
-    .X 521,
-    .X 520,
-    .X 519,
-    .X 518,
-    .X 517,
-    .X 516,
-    .X 515,
-    .X 514,
-    .X 513,
-    .X 512,
-    .X 511,
-    .X 510,
-    .X 509,
-    .X 508,
-    .X 507,
-    .X 506,
-    .X 505,
-    .X 504,
-    .X 503,
-    .X 502,
-    .X 501,
-    .X 500,
-    .X 499,
-    .X 498,
-    .X 497,
-    .X 496,
-    .X 495,
-    .X 494,
-    .X 493,
-    .X 492,
-    .X 491,
-    .X 490,
-    .X 489,
-    .X 488,
-    .X 487,
-    .X 486,
-    .X 485,
-    .X 484,
-    .X 483,
-    .X 482,
-    .X 481,
-    .X 480,
-    .X 479,
-    .X 478,
-    .X 477,
-    .X 476,
-    .X 475,
-    .X 474,
-    .X 473,
-    .X 472,
-    .X 471,
-    .X 470,
-    .X 469,
-    .X 468,
-    .X 467,
-    .X 466,
-    .X 465,
-    .X 464,
-    .X 463]
-def portal270InvPart15 : Program := [
-    .X 462,
-    .X 461,
-    .X 460,
-    .X 459,
-    .X 458,
-    .X 457,
-    .X 456,
-    .X 455,
-    .X 454,
-    .X 453,
-    .X 452,
-    .X 451,
-    .X 450,
-    .X 449,
-    .X 448,
-    .X 447,
-    .X 446,
-    .X 445,
-    .X 444,
-    .X 443,
-    .X 442,
-    .X 441,
-    .X 440,
-    .X 439,
-    .X 438,
-    .X 437,
-    .X 436,
-    .X 435,
-    .X 434,
-    .X 433,
-    .X 432,
-    .X 431,
-    .X 430,
-    .X 429,
-    .X 428,
-    .X 427,
-    .X 426,
-    .X 425,
-    .X 1557,
-    .measureX 1557 [] [.CZ 423 424],
-    .CX 1700 1028,
-    .CX 1700 1027,
-    .CX 1700 1026,
-    .CX 1700 1025,
-    .CX 1700 1024,
-    .CX 1700 1023,
-    .CX 1700 1022,
-    .CX 1700 1021,
-    .CX 1700 1020,
-    .CX 1700 1019,
-    .CX 1700 1018,
-    .CX 1700 1017,
-    .CX 1700 1016,
-    .CX 1700 1015,
-    .CX 1700 1014,
-    .CX 1700 1013,
-    .CX 1700 1012,
-    .CX 1700 1011,
-    .CX 1700 1010,
-    .CX 1700 1009,
-    .CX 1700 1008,
-    .CX 1700 1007,
-    .CX 1700 1006,
-    .CX 1700 1005,
-    .CX 1700 1004,
-    .CX 1700 1003,
-    .CX 1700 1002,
-    .CX 1700 1001,
-    .CX 1700 1000,
-    .CX 1700 999,
-    .CX 1700 998,
-    .CX 1700 997,
-    .CX 1700 996,
-    .CX 1700 995,
-    .CX 1700 994,
-    .CX 1700 993,
-    .CX 1700 992,
-    .CX 1700 991,
-    .CX 1700 990,
-    .CX 1700 989,
-    .CX 1700 988,
-    .CX 1700 987,
-    .CX 1700 986,
-    .CX 1700 985,
-    .CX 1700 984,
-    .CX 1700 983,
-    .CX 1700 982,
-    .CX 1700 981,
-    .CX 1700 980,
-    .CX 1700 979,
-    .CX 1700 978,
-    .CX 1700 977,
-    .CX 1700 976,
-    .CX 1700 975,
-    .CX 1700 974,
-    .CX 1700 973]
-def portal270InvPart16 : Program := [
-    .CX 1700 972,
-    .CX 1700 971,
-    .CX 1700 970,
-    .CX 1700 969,
-    .CX 1700 968,
-    .CX 1700 967,
-    .CX 1700 966,
-    .CX 1700 965,
-    .CX 1700 964,
-    .CX 1700 963,
-    .CX 1700 962,
-    .CX 1700 961,
-    .CX 1700 960,
-    .CX 1700 959,
-    .CX 1700 958,
-    .CX 1700 957,
-    .CX 1700 956,
-    .CX 1700 955,
-    .CX 1700 954,
-    .CX 1700 953,
-    .CX 1700 952,
-    .CX 1700 951,
-    .CX 1700 950,
-    .CX 1700 949,
-    .CX 1700 948,
-    .CX 1700 947,
-    .CX 1700 946,
-    .CX 1700 945,
-    .CX 1700 944,
-    .CX 1700 943,
-    .CX 1700 942,
-    .CX 1700 941,
-    .CX 1700 940,
-    .CX 1700 939,
-    .CX 1700 938,
-    .CX 1700 937,
-    .CX 1700 936,
-    .CX 1700 935,
-    .CX 1700 934,
-    .CX 1700 933,
-    .CX 1700 932,
-    .CX 1700 931,
-    .CX 1700 930,
-    .CX 1700 929,
-    .CX 1700 928,
-    .CX 1700 927,
-    .CX 1700 926,
-    .CX 1700 925,
-    .CX 1700 924,
-    .CX 1700 923,
-    .CX 528 1028,
-    .CCX 285 1028 528,
-    .CX 528 1028,
-    .CX 527 1027,
-    .CCX 285 1027 527,
-    .CX 527 1027,
-    .CX 526 1026,
-    .CCX 285 1026 526,
-    .CX 526 1026,
-    .CX 525 1025,
-    .CCX 285 1025 525,
-    .CX 525 1025,
-    .CX 524 1024,
-    .CCX 285 1024 524,
-    .CX 524 1024,
-    .CX 523 1023,
-    .CCX 285 1023 523,
-    .CX 523 1023,
-    .CX 522 1022,
-    .CCX 285 1022 522,
-    .CX 522 1022,
-    .CX 521 1021,
-    .CCX 285 1021 521,
-    .CX 521 1021,
-    .CX 520 1020,
-    .CCX 285 1020 520,
-    .CX 520 1020,
-    .CX 519 1019,
-    .CCX 285 1019 519,
-    .CX 519 1019,
-    .CX 518 1018,
-    .CCX 285 1018 518,
-    .CX 518 1018,
-    .CX 517 1017,
-    .CCX 285 1017 517,
-    .CX 517 1017,
-    .CX 516 1016,
-    .CCX 285 1016 516,
-    .CX 516 1016,
-    .CX 515 1015,
-    .CCX 285 1015 515,
-    .CX 515 1015,
-    .CX 514 1014,
-    .CCX 285 1014 514,
-    .CX 514 1014,
-    .CX 513 1013]
-def portal270InvPart17 : Program := [
-    .CCX 285 1013 513,
-    .CX 513 1013,
-    .CX 512 1012,
-    .CCX 285 1012 512,
-    .CX 512 1012,
-    .CX 511 1011,
-    .CCX 285 1011 511,
-    .CX 511 1011,
-    .CX 510 1010,
-    .CCX 285 1010 510,
-    .CX 510 1010,
-    .CX 509 1009,
-    .CCX 285 1009 509,
-    .CX 509 1009,
-    .CX 508 1008,
-    .CCX 285 1008 508,
-    .CX 508 1008,
-    .CX 507 1007,
-    .CCX 285 1007 507,
-    .CX 507 1007,
-    .CX 506 1006,
-    .CCX 285 1006 506,
-    .CX 506 1006,
-    .CX 505 1005,
-    .CCX 285 1005 505,
-    .CX 505 1005,
-    .CX 504 1004,
-    .CCX 285 1004 504,
-    .CX 504 1004,
-    .CX 503 1003,
-    .CCX 285 1003 503,
-    .CX 503 1003,
-    .CX 502 1002,
-    .CCX 285 1002 502,
-    .CX 502 1002,
-    .CX 501 1001,
-    .CCX 285 1001 501,
-    .CX 501 1001,
-    .CX 500 1000,
-    .CCX 285 1000 500,
-    .CX 500 1000,
-    .CX 499 999,
-    .CCX 285 999 499,
-    .CX 499 999,
-    .CX 498 998,
-    .CCX 285 998 498,
-    .CX 498 998,
-    .CX 497 997,
-    .CCX 285 997 497,
-    .CX 497 997,
-    .CX 496 996,
-    .CCX 285 996 496,
-    .CX 496 996,
-    .CX 495 995,
-    .CCX 285 995 495,
-    .CX 495 995,
-    .CX 494 994,
-    .CCX 285 994 494,
-    .CX 494 994,
-    .CX 493 993,
-    .CCX 285 993 493,
-    .CX 493 993,
-    .CX 492 992,
-    .CCX 285 992 492,
-    .CX 492 992,
-    .CX 491 991,
-    .CCX 285 991 491,
-    .CX 491 991,
-    .CX 490 990,
-    .CCX 285 990 490,
-    .CX 490 990,
-    .CX 489 989,
-    .CCX 285 989 489,
-    .CX 489 989,
-    .CX 488 988,
-    .CCX 285 988 488,
-    .CX 488 988,
-    .CX 487 987,
-    .CCX 285 987 487,
-    .CX 487 987,
-    .CX 486 986,
-    .CCX 285 986 486,
-    .CX 486 986,
-    .CX 485 985,
-    .CCX 285 985 485,
-    .CX 485 985,
-    .CX 484 984,
-    .CCX 285 984 484,
-    .CX 484 984,
-    .CX 483 983,
-    .CCX 285 983 483,
-    .CX 483 983,
-    .CX 482 982,
-    .CCX 285 982 482,
-    .CX 482 982,
-    .CX 481 981]
-def portal270InvPart18 : Program := [
-    .CCX 285 981 481,
-    .CX 481 981,
-    .CX 480 980,
-    .CCX 285 980 480,
-    .CX 480 980,
-    .CX 479 979,
-    .CCX 285 979 479,
-    .CX 479 979,
-    .CX 478 978,
-    .CCX 285 978 478,
-    .CX 478 978,
-    .CX 477 977,
-    .CCX 285 977 477,
-    .CX 477 977,
-    .CX 476 976,
-    .CCX 285 976 476,
-    .CX 476 976,
-    .CX 475 975,
-    .CCX 285 975 475,
-    .CX 475 975,
-    .CX 474 974,
-    .CCX 285 974 474,
-    .CX 474 974,
-    .CX 473 973,
-    .CCX 285 973 473,
-    .CX 473 973,
-    .CX 472 972,
-    .CCX 285 972 472,
-    .CX 472 972,
-    .CX 471 971,
-    .CCX 285 971 471,
-    .CX 471 971,
-    .CX 470 970,
-    .CCX 285 970 470,
-    .CX 470 970,
-    .CX 469 969,
-    .CCX 285 969 469,
-    .CX 469 969,
-    .CX 468 968,
-    .CCX 285 968 468,
-    .CX 468 968,
-    .CX 467 967,
-    .CCX 285 967 467,
-    .CX 467 967,
-    .CX 466 966,
-    .CCX 285 966 466,
-    .CX 466 966,
-    .CX 465 965,
-    .CCX 285 965 465,
-    .CX 465 965,
-    .CX 464 964,
-    .CCX 285 964 464,
-    .CX 464 964,
-    .CX 463 963,
-    .CCX 285 963 463,
-    .CX 463 963,
-    .CX 462 962,
-    .CCX 285 962 462,
-    .CX 462 962,
-    .CX 461 961,
-    .CCX 285 961 461,
-    .CX 461 961,
-    .CX 460 960,
-    .CCX 285 960 460,
-    .CX 460 960,
-    .CX 459 959,
-    .CCX 285 959 459,
-    .CX 459 959,
-    .CX 458 958,
-    .CCX 285 958 458,
-    .CX 458 958,
-    .CX 457 957,
-    .CCX 285 957 457,
-    .CX 457 957,
-    .CX 456 956,
-    .CCX 285 956 456,
-    .CX 456 956,
-    .CX 455 955,
-    .CCX 285 955 455,
-    .CX 455 955,
-    .CX 454 954,
-    .CCX 285 954 454,
-    .CX 454 954,
-    .CX 453 953,
-    .CCX 285 953 453,
-    .CX 453 953,
-    .CX 452 952,
-    .CCX 285 952 452,
-    .CX 452 952,
-    .CX 451 951,
-    .CCX 285 951 451,
-    .CX 451 951,
-    .CX 450 950,
-    .CCX 285 950 450,
-    .CX 450 950,
-    .CX 449 949]
-def portal270InvPart19 : Program := [
-    .CCX 285 949 449,
-    .CX 449 949,
-    .CX 448 948,
-    .CCX 285 948 448,
-    .CX 448 948,
-    .CX 447 947,
-    .CCX 285 947 447,
-    .CX 447 947,
-    .CX 446 946,
-    .CCX 285 946 446,
-    .CX 446 946,
-    .CX 445 945,
-    .CCX 285 945 445,
-    .CX 445 945,
-    .CX 444 944,
-    .CCX 285 944 444,
-    .CX 444 944,
-    .CX 443 943,
-    .CCX 285 943 443,
-    .CX 443 943,
-    .CX 442 942,
-    .CCX 285 942 442,
-    .CX 442 942,
-    .CX 441 941,
-    .CCX 285 941 441,
-    .CX 441 941,
-    .CX 440 940,
-    .CCX 285 940 440,
-    .CX 440 940,
-    .CX 439 939,
-    .CCX 285 939 439,
-    .CX 439 939,
-    .CX 438 938,
-    .CCX 285 938 438,
-    .CX 438 938,
-    .CX 437 937,
-    .CCX 285 937 437,
-    .CX 437 937,
-    .CX 436 936,
-    .CCX 285 936 436,
-    .CX 436 936,
-    .CX 435 935,
-    .CCX 285 935 435,
-    .CX 435 935,
-    .CX 434 934,
-    .CCX 285 934 434,
-    .CX 434 934,
-    .CX 433 933,
-    .CCX 285 933 433,
-    .CX 433 933,
-    .CX 432 932,
-    .CCX 285 932 432,
-    .CX 432 932,
-    .CX 431 931,
-    .CCX 285 931 431,
-    .CX 431 931,
-    .CX 430 930,
-    .CCX 285 930 430,
-    .CX 430 930,
-    .CX 429 929,
-    .CCX 285 929 429,
-    .CX 429 929,
-    .CX 428 928,
-    .CCX 285 928 428,
-    .CX 428 928,
-    .CX 427 927,
-    .CCX 285 927 427,
-    .CX 427 927,
-    .CX 426 926,
-    .CCX 285 926 426,
-    .CX 426 926,
-    .CX 425 925,
-    .CCX 285 925 425,
-    .CX 425 925,
-    .CX 424 924,
-    .CCX 285 924 424,
-    .CX 424 924,
-    .CX 423 923,
-    .CCX 285 923 423,
-    .CX 423 923,
-    .CX 1028 1700,
-    .CX 528 1700]
-def portal270Inv : Program := portal270InvPart0 ++ (portal270InvPart1 ++ (portal270InvPart2 ++ (portal270InvPart3 ++ (portal270InvPart4 ++ (portal270InvPart5 ++ (portal270InvPart6 ++ (portal270InvPart7 ++ (portal270InvPart8 ++ (portal270InvPart9 ++ (portal270InvPart10 ++ (portal270InvPart11 ++ (portal270InvPart12 ++ (portal270InvPart13 ++ (portal270InvPart14 ++ (portal270InvPart15 ++ (portal270InvPart16 ++ (portal270InvPart17 ++ (portal270InvPart18 ++ (portal270InvPart19)))))))))))))))))))
 end ECDSAAdd.Entrant.StairPacket.Partial
 
 end
@@ -15698,8 +3243,8 @@ structure DigitLayout (h b : Nat → Wire) (c d start n : Nat) : Prop where
 
 private theorem DigitLayout.next {h b c d p n} (L : DigitLayout h b c d p (n+1)) :
     DigitLayout h b c d (p+1) n :=
-  ⟨fun i lo hi => L.row i (by omega) (by omega),
-   fun i lo hi j lj uj => L.separate i (by omega) (by omega) j (by omega) (by omega)⟩
+  ⟨fun i lo hi => L.row i (by (clear * - lo; omega)) (by omega),
+   fun i lo hi j lj uj => L.separate i (by (clear * - lo; omega)) (by (clear * - hi; omega)) j (by (clear * - lj; omega)) (by (clear * - uj; omega))⟩
 
 private theorem digit_step (h b : Nat → Wire) (c d p n : Nat) (s : State) (m : List Bool) :
     run (digits h b c d p (n+1)) m s =
@@ -15725,7 +3270,7 @@ theorem digits_quiet {h b c d p n} (L : DigitLayout h b c d p n) (s : State) (m 
   | zero => rfl
   | succ n ih =>
     rw [digit_step,digit_quiet _ _ _ _ _ (L.row p (by omega) (by omega)) s m (off _ (by omega) (by omega))]
-    exact ih L.next (fun i lo hi => off i (by omega) (by omega))
+    exact ih L.next (fun i lo hi => off i (by (clear * - lo; omega)) (by omega))
 
 theorem digits_selected {h b c d p n} (L : DigitLayout h b c d p n) (s : State) (m : List Bool)
     (t : Nat) (low : p ≤ t) (high : t<p+n)
@@ -15735,17 +3280,17 @@ theorem digits_selected {h b c d p n} (L : DigitLayout h b c d p n) (s : State) 
   | zero => omega
   | succ n ih =>
     rw [digit_step]
-    have row := L.row p (by omega) (by omega)
+    have row := L.row p (by (clear * -; omega)) (by (clear * -; omega))
     by_cases eq : p=t
     · subst p
       apply digits_quiet L.next
       intro i lo hi
-      have a := L.separate i (by omega) (by omega)
-      have diff : i≠t := by omega
+      have a := L.separate i (by (clear * - lo; omega)) (by omega)
+      have diff : i≠t := by (clear * - lo; omega)
       exact ((clear_run _ _ _ _ _ row s m).2.2.2 _ (a t (by omega) (by omega))
-          (a (t+1) (by omega) (by omega))).trans (by simpa [diff] using control i (by omega) (by omega))
-    · rw [digit_quiet _ _ _ _ _ row s m (by simpa [eq] using control p (by omega) (by omega))]
-      exact ih L.next (by omega) (by omega) (fun i lo hi => control i (by omega) (by omega))
+          (a (t+1) (by (clear * -; omega)) (by omega))).trans (by simpa [diff] using control i (by (clear * - lo; omega)) (by omega))
+    · rw [digit_quiet _ _ _ _ _ row s m (by simpa [eq] using control p (by (clear * -; omega)) (by (clear * -; omega)))]
+      exact ih L.next (by omega) (by omega) (fun i lo hi => control i (by (clear * - lo; omega)) (by (clear * - hi; omega)))
 
 theorem digits_counts (h b : Nat → Wire) (c d p n : Nat) :
     toffoliCount (digits h b c d p n)=2*n ∧ measurementCount (digits h b c d p n)=0 := by
@@ -15755,7 +3300,7 @@ theorem digits_counts (h b : Nat → Wire) (c d p n : Nat) :
     obtain ⟨tc,mc⟩ := ih (p+1)
     simp only [digits,toffoliCount_append,measurementCount_append,tc,mc]
     change 2+_=2*(n+1) ∧ 0+0=0
-    omega
+    (clear * -; omega)
 
 /-- The entire emitted loop clears the high digit of X for every physical
 bank column j, even when the two adjacent rows target the same address. -/
@@ -15825,18 +3370,18 @@ theorem long_v (k B s D : Nat) (ready : guard k s ≤ B) :
     rw [Function.iterate_succ_apply,Function.iterate_succ_apply]
     by_cases e : s%2=0
     · rw [evenStep _ _ e,evenStep _ _ e]
-      have hb := guard_mono k (a:=s/2) (b:=s) (by omega)
+      have hb := guard_mono k (a:=s/2) (b:=s) (by (clear * - e; omega))
       have h := ih B (s/2) (2*D) (by omega)
       simp only [wait,e,if_true,Nat.succ.injEq,pow_succ] at *
       simpa only [Nat.mul_assoc] using h
     · have hb : s<B := by omega
-      have big : s<B+2^(k+1)*D := by omega
-      have nz : s≠0 := by omega
+      have big : s<B+2^(k+1)*D := by (clear * - lo; omega)
+      have nz : s≠0 := by (clear * - e; omega)
       simp only [step,if_neg nz,if_neg e,if_neg (Nat.not_le.mpr hb),if_neg (Nat.not_le.mpr big),
         wait,Nat.zero_ne_add_one,if_false,pow_zero,one_mul]
       have pow : 2^(k+1)*D=2*(2^k*D) := by rw [pow_succ]; ring
-      rw [pow,show (B+2*(2^k*D)-s)/2=(B-s)/2+2^k*D by omega]
-      exact long_u k ((B-s)/2) s D (by omega)
+      rw [pow,show (B+2*(2^k*D)-s)/2=(B-s)/2+2^k*D by (clear * - lo big pow; omega)]
+      exact long_u k ((B-s)/2) s D (by (clear * - hh lo; omega))
 
 /-- The barrel selector is available from the recorded three-way letters alone. -/
 theorem first_exchange (k B s : Nat) (ready : guard k s ≤ B) :
@@ -15847,8 +3392,8 @@ theorem first_exchange (k B s : Nat) (ready : guard k s ≤ B) :
     have hh : 2*guard k s+s ≤ B := (guard_step ready).1
     have lo : s < B := (guard_step ready).2
     by_cases e : s%2=0
-    · have sm := guard_mono k (a:=s/2) (b:=s) (by omega)
-      have tail := ih (s/2) (by omega)
+    · have sm := guard_mono k (a:=s/2) (b:=s) (by (clear * - e; omega))
+      have tail := ih (s/2) (by (clear * - hh e sm; linarith))
       simpa [letters,letter,wait,e,evenStep s B e,List.idxOf_cons] using congrArg Nat.succ tail
     · simp [letters,letter,wait,e,show s<B by omega]
 
@@ -15858,7 +3403,7 @@ theorem right_sum (k B s D : Nat) (ready : guard k s ≤ B) :
     full.u+full.v=small.u+small.v+2^(wait k s)*D := by
   dsimp only
   rw [long_v _ _ _ _ ready]
-  split <;> dsimp only <;> omega
+  split <;> dsimp only <;> (clear * -; omega)
 
 end ECDSAAdd.Entrant.IntegerHigh
 
@@ -16060,31 +3605,8 @@ attribute [local irreducible] run seq back ports skywalkIntegerTick skywalkInteg
 def Restores (P : BasisState → Prop) (F R : Program) : Prop :=
   ∀s a b, P s.basis → run R b (run F a s)=s
 
-private theorem compose {P Q : BasisState → Prop} {A B I J : Program}
-    (stage : Triple P A Q) (left : Restores P A I) (right : Restores Q B J) :
-    Restores P (A++B) (J++I) := by
-  intro s enc dec p
-  rw [run_append J I,run_append A B]
-  rw [right _ _ _ (stage _ _ p).2]
-  exact left _ _ _ p
 
-private theorem single (p : Shape) (i : Fin p.length) (z : SkywalkRails.State) :
-    Restores (ready p i z) (skywalkIntegerTick (ports p i)) (skywalkIntegerUntick (ports p i)) := by
-  intro s a b h
-  have clean := h.2.2.2.2 i (Nat.le_refl _) i.isLt
-  exact skywalkIntegerTick_roundtrip (ports p i) (ok p i) s a b clean.2 h.2.2.2.1
 
-theorem roundtrip (p : Shape) (i n : Nat) (bound : i+n≤p.length) (z : SkywalkRails.State)
-    (odd : (z.a+z.b)%2=1) : Restores (ready p i z) (seq p i n) (back p i n) := by
-  induction n generalizing i z with
-  | zero =>
-    intro s a b h
-    simp [back,seq,run]
-  | succ n ih =>
-    rw [seq,back]
-    apply compose (one p (j:=i) (by omega) z odd)
-    · exact single p ⟨i,by omega⟩ z
-    · exact ih (i+1) (by omega) (SkywalkTrace.next z) (nextOdd z odd)
 
 
 end ECDSAAdd.Entrant.IntegerPacket
@@ -16116,10 +3638,10 @@ theorem number {c w d n len x} (L : Layout c w len) (hd : 0<d) (fits : n+d≤len
   let u : State := ⟨s.phase,writeBit s.basis c bit⟩
   let v := run (program c w d n) m u
   have sub : Layout c w (n+d) :=
-    ⟨fun i hi j hj => L.injective i (by omega) j (by omega),fun i hi => L.separate i (by omega)⟩
+    ⟨fun i hi j hj => L.injective i (by omega) j (by (clear * - fits hj; omega)),fun i hi => L.separate i (by (clear * - fits hi; omega))⟩
   have eq : run (stage c w xs d n) m s = ⟨v.phase,writeBit v.basis c (s.basis c)⟩ := by
     simpa [stage,u,v,bit,clean] using wrapped sub hd xs away
-      (fun q h i hi => sep q h i (by omega)) s m
+      (fun q h i hi => sep q h i (by (clear * - fits hi; omega))) s m
   have rd (i : Nat) (hi : i<len) : u.basis (w i) = x.testBit i := by
     simpa [u,writeBit,Function.update,Ne.symm (L.separate i hi)] using data i hi
   have f := frame sub hd u m
@@ -16129,21 +3651,21 @@ theorem number {c w d n len x} (L : Layout c w len) (hd : 0<d) (fits : n+d≤len
     change writeBit v.basis c _ (w i) = _
     rw [writeBit,Function.update_of_ne (Ne.symm (L.separate i hi))]
     have keep (h : n + d ≤ i) : v.basis (w i) = x.testBit i := by
-      exact (f.2 (w i) (fun j hj e => by have := L.injective i hi j (by omega) e; omega)).trans (rd i hi)
+      exact (f.2 (w i) (fun j hj e => by have := L.injective i hi j (by (clear * - hi h hj; omega)) e; (clear * - h hj this; omega))).trans (rd i hi)
     by_cases b : bit
     · have uc : u.basis c=true := by simp [u,writeBit,b]
       have zero (j : Nat) (hj : n≤j) (hj' : j<n+d) : u.basis (w j)=false := by
-        rw [rd j (by omega)]
+        rw [rd j (by (clear * - fits hj'; omega))]
         exact Nat.testBit_lt_two_pow (bound.trans_le (Nat.pow_le_pow_right (by decide) hj))
       rw [if_pos b,Nat.testBit_shiftLeft]
       by_cases active : i<n+d
       · rw [show v.basis (w i) = _ from enabled sub hd u m uc zero i active]
         by_cases h : i<d
-        · simp [h,show ¬(i ≥ d) by omega]
-        · simp [h,show i≥d by omega,rd (i-d) (by omega)]
-      · have h₁ : x.testBit i=false := Nat.testBit_lt_two_pow (bound.trans_le (Nat.pow_le_pow_right (by decide) (by omega)))
+        · simp [h,show ¬(i ≥ d) by (clear * - h; omega)]
+        · simp [h,show i≥d by (clear * - h; omega),rd (i-d) (by omega)]
+      · have h₁ : x.testBit i=false := Nat.testBit_lt_two_pow (bound.trans_le (Nat.pow_le_pow_right (by decide) (by (clear * - hd active; omega))))
         have h₂ : x.testBit (i-d)=false := Nat.testBit_lt_two_pow (bound.trans_le (Nat.pow_le_pow_right (by decide) (by omega)))
-        simp [keep (by omega),h₁,h₂]
+        simp [keep (by (clear * - active; omega)),h₁,h₂]
     · have uc : u.basis c=false := by simpa [u,writeBit] using Bool.eq_false_iff.mpr b
       rw [if_neg b]
       exact (congrArg (fun t : State => t.basis (w i)) (disabled sub hd u m uc)).trans (rd i hi)
@@ -16153,7 +3675,7 @@ theorem number {c w d n len x} (L : Layout c w len) (hd : 0<d) (fits : n+d≤len
     · subst q; simp [writeBit]
     · change writeBit v.basis c _ q = _
       rw [writeBit,Function.update_of_ne e]
-      exact (f.2 q (fun i hi => h i (by omega))).trans (by simp [u,writeBit,Function.update,e])
+      exact (f.2 q (fun i hi => h i (by (clear * - fits hi; omega)))).trans (by simp [u,writeBit,Function.update,e])
 
 
 theorem parity_congr {a b : BasisState} {xs : List Wire} (eq : ∀ q ∈ xs, a q = b q) :
@@ -16232,7 +3754,7 @@ theorem clean {ref b X H t a start rs} (sch : schedule ref t a start rs = true)
     · apply ih h.2
       intro i hi
       have next := inputs (i+1) (by simp; omega)
-      simpa only [List.getElem_cons_succ,show start+1+i=start+(i+1) by omega] using next
+      simpa only [List.getElem_cons_succ,show start+1+i=start+(i+1) by (clear * -; omega)] using next
 
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.HighBankReassemble.reassemble
 end ECDSAAdd.Entrant.StairPacket.HighBankReassemble
@@ -16270,7 +3792,7 @@ theorem left_product (k B s : Nat) (ready : guard k s ≤ B) (odd : s%2=1) :
   | succ k ih =>
     have hh : 2*guard k s+s ≤ B := (guard_step ready).1
     have lo : s < B := (guard_step ready).2
-    have nz : B ≠ 0 := by omega
+    have nz : B ≠ 0 := by (clear * - odd hh; omega)
     have le : s≤B := by omega
     dsimp only
     rw [Function.iterate_succ_apply]
@@ -16278,11 +3800,11 @@ theorem left_product (k B s : Nat) (ready : guard k s ≤ B) (odd : s%2=1) :
     · have st : step ⟨B,s⟩=⟨B/2,s⟩ := by simp [step,nz,e]
       obtain ⟨v,prod⟩ := ih (B/2) (by omega)
       simp only [letters,mask,letter,e,if_true,st,Nat.zero_add,pow_succ]
-      exact ⟨v,by nlinarith only [prod,show 2*(B/2)=B by omega]⟩
+      exact ⟨v,by nlinarith only [prod,show 2*(B/2)=B by (clear * - e; omega)]⟩
     · have st : step ⟨B,s⟩=⟨(B-s)/2,s⟩ := by simp [step,nz,e,le]
       obtain ⟨v,prod⟩ := ih ((B-s)/2) (by omega)
       simp only [letters,mask,letter,e,if_false,not_lt.mpr le,Nat.one_ne_zero,st,pow_succ]
-      exact ⟨v,by nlinarith only [prod,show 2*((B-s)/2)+s=B by omega]⟩
+      exact ⟨v,by nlinarith only [prod,show 2*((B-s)/2)+s=B by (clear * - odd lo e; omega)]⟩
 
 def remainder (k s : Nat) : Nat := match k with
   | 0 => s
@@ -16317,71 +3839,27 @@ theorem right_product (k B s : Nat) (ready : guard k s ≤ B) (odd : B%2=1) :
         by_cases hz : s=0
         · subst s; rfl
         · simp [step,hz,e]
-      have gm := guard_mono k (a:=s/2) (b:=s) (by omega)
-      have prev := ih B (s/2) (by omega) odd
+      have gm := guard_mono k (a:=s/2) (b:=s) (by (clear * - e; omega))
+      have prev := ih B (s/2) (by (clear * - odd hh e gm; linarith)) odd
       have t := waited k (s/2)
       simp only [wait,remainder,e,if_true,letters,mask,letter,st,Nat.zero_add,
-        show wait k (s/2)+1+(wait k (s/2)+1)=(wait k (s/2)+wait k (s/2))+1+1 by omega,pow_succ]
+        show wait k (s/2)+1+(wait k (s/2)+1)=(wait k (s/2)+wait k (s/2))+1+1 by (clear * -; omega),pow_succ]
       dsimp only at prev
       rw [pow_add] at prev ⊢
       have w : 2^(wait k (s/2)) * (2^(wait k (s/2)) * remainder k (s/2)) =
           2^(wait k (s/2))*(s/2) := congrArg (fun x : Nat => 2^(wait k (s/2))*x) t
-      have twice := congrArg (fun x : Nat => 2^(wait k (s/2))*x) (show s=2*(s/2) by omega)
+      have twice := congrArg (fun x : Nat => 2^(wait k (s/2))*x) (show s=2*(s/2) by (clear * - e; omega))
       dsimp only at twice
       nlinarith only [prev,w,twice]
     · have lt : s<B := by omega
-      have nz : s≠0 := by omega
-      have so : s%2=1 := by omega
+      have nz : s≠0 := by (clear * - e; omega)
+      have so : s%2=1 := by (clear * - e nz; omega)
       have st : step ⟨s,B⟩=⟨(B-s)/2,s⟩ := by simp [step,nz,e,Nat.not_le.mpr lt]
       obtain ⟨v,prod⟩ := left_product k ((B-s)/2) s (by omega) so
       simp only [wait,remainder,letters,mask,letter,e,if_false,lt,if_true,st,v,
         Nat.reduceEqDiff,Nat.zero_add,pow_zero,one_mul,pow_succ]
-      nlinarith only [prod,show 2*((B-s)/2)+s=B by omega]
+      nlinarith only [prod,show 2*((B-s)/2)+s=B by (clear * - odd hg so; omega)]
 
-/-- Convert the scaled correction identity into the digit actually consumed by
-the high-bank circuit. P=2^k, Q=2^wait, C is the outgoing bit boundary and U
-the incoming one. The crossing bit distinguishes the centre from the sole
-possible adjacent digit in the decoded direction. -/
-theorem digit {P Q C U A S J x : Nat}
-    (p : 0<P) (q : 0<Q) (c : 0<C) (scale : P*C=Q*U)
-    (low : 2*U≤A) (high : A<3*U) (maskBound : J<P)
-    (short : x<C) (smallInput : Q*x<U)
-    (identity : P*S+(J+Q*Q)*x=Q*A+P*x) :
-    (S/C=1 ∨ S/C=2 ∨ S/C=3) ∧
-    (S/C≠2 → (if P<J+Q*Q then S/C=1 else S/C=3)) := by
-  have low' := Nat.mul_le_mul_left Q low
-  have high' := Nat.mul_lt_mul_of_pos_left high q
-  have room := Nat.mul_lt_mul_of_pos_left short p
-  have debt := Nat.mul_lt_mul_of_pos_left smallInput q
-  have smallMask := Nat.mul_le_mul_right x (Nat.le_of_lt maskBound)
-  have bot : C ≤ S := by
-    by_contra! bad
-    have bad' := Nat.mul_lt_mul_of_pos_left bad p
-    nlinarith only [scale,low',debt,smallMask,identity,bad']
-  have top : S < 4*C := by
-    by_contra! bad
-    have bad' := Nat.mul_le_mul_left P bad
-    nlinarith only [scale,high',room,identity,bad',Nat.zero_le ((J+Q*Q)*x)]
-  have bot' : 1≤S/C := (Nat.le_div_iff_mul_le c).mpr (by omega)
-  have top' : S/C<4 := (Nat.div_lt_iff_lt_mul c).mpr top
-  refine ⟨by omega,fun crossed => ?_⟩
-  split
-  next negative =>
-    have neg := Nat.mul_le_mul_right x (Nat.le_of_lt negative)
-    have cap : S < 3*C := by
-      by_contra! bad
-      have bad' := Nat.mul_le_mul_left P bad
-      nlinarith only [identity,neg,scale,high',bad']
-    have := (Nat.div_lt_iff_lt_mul c).mpr cap
-    omega
-  next positive =>
-    have pos := Nat.mul_le_mul_right x (Nat.le_of_not_gt positive)
-    have floor : 2*C ≤ S := by
-      by_contra! bad
-      have bad' := Nat.mul_lt_mul_of_pos_left bad p
-      nlinarith only [identity,pos,scale,low',bad']
-    have := (Nat.le_div_iff_mul_le c).mpr floor
-    omega
 
 /-- Margin 17 (`A ∈ [U,2U)`): the digit consumed by the high-bank circuit lies in {0,1,2}; off the centre 1 the
 crossing bit selects 0 (negative) or 2. Same proof as `digit` with the window moved down by `U`. -/
@@ -16401,7 +3879,7 @@ theorem digit17 {P Q C U A S J x : Nat}
     nlinarith only [scale,high',room,identity,bad',Nat.zero_le ((J+Q*Q)*x)]
   have top' : S/C<3 := (Nat.div_lt_iff_lt_mul c).mpr top
   have bot' : 0≤S/C := Nat.zero_le _
-  refine ⟨by omega,fun crossed => ?_⟩
+  refine ⟨by (clear * - top' bot'; omega),fun crossed => ?_⟩
   split
   next negative =>
     have neg := Nat.mul_le_mul_right x (Nat.le_of_lt negative)
@@ -16410,7 +3888,7 @@ theorem digit17 {P Q C U A S J x : Nat}
       have bad' := Nat.mul_le_mul_left P bad
       nlinarith only [identity,neg,scale,high',bad']
     have := (Nat.div_lt_iff_lt_mul c).mpr cap
-    omega
+    (clear * - top' bot' crossed this; omega)
   next positive =>
     have pos := Nat.mul_le_mul_right x (Nat.le_of_not_gt positive)
     have floor : 1*C ≤ S := by
@@ -16418,7 +3896,7 @@ theorem digit17 {P Q C U A S J x : Nat}
       have bad' := Nat.mul_lt_mul_of_pos_left bad p
       nlinarith only [identity,pos,scale,low',bad']
     have := (Nat.le_div_iff_mul_le c).mpr floor
-    omega
+    (clear * - top' bot' crossed this; omega)
 
 theorem right_digit17 (k B s V : Nat) (ready : guard k s ≤ B) (odd : B%2=1)
     (small : s<V) (low : 2^k*V≤B+s) (high : B+s<2*(2^k*V)) :
@@ -16430,7 +3908,7 @@ theorem right_digit17 (k B s V : Nat) (ready : guard k s ≤ B) (odd : B%2=1)
   dsimp only
   have p := Nat.two_pow_pos k
   have q := Nat.two_pow_pos (wait k s)
-  have c := Nat.mul_pos q (show 0<V by omega)
+  have c := Nat.mul_pos q (show 0<V by (clear * - small; omega))
   have w := waited k s
   have sx : remainder k s ≤ s := by
     calc remainder k s ≤ 2^(wait k s)*remainder k s := Nat.le_mul_of_pos_left _ q
@@ -16441,7 +3919,7 @@ theorem right_digit17 (k B s V : Nat) (ready : guard k s ≤ B) (odd : B%2=1)
   dsimp only at h
   rw [pow_add] at h ⊢
   exact digit17 p q c (by ring) low high (by simpa [letters_length] using mask_lt (letters k ⟨s,B⟩))
-    (by omega) (by omega) h
+    (by (clear * - small w sx hvq; omega)) (by (clear * - small w hV; omega)) h
 
 theorem left_digit17 (k B s V : Nat) (ready : guard k s ≤ B) (odd : s%2=1)
     (small : s<V) (low : 2^k*V≤B+s) (high : B+s<2*(2^k*V)) :
@@ -16450,9 +3928,9 @@ theorem left_digit17 (k B s V : Nat) (ready : guard k s ≤ B) (odd : s%2=1)
   dsimp only
   obtain ⟨v,prod⟩ := left_product k B s ready odd
   have mb : mask (letters k ⟨B,s⟩)<2^k := by simpa [letters_length] using mask_lt (letters k ⟨B,s⟩)
-  have maskCost := Nat.mul_le_mul_right s (show mask (letters k ⟨B,s⟩)+1 ≤ 2^k by omega)
+  have maskCost := Nat.mul_le_mul_right s (show mask (letters k ⟨B,s⟩)+1 ≤ 2^k by (clear * - mb; omega))
   have pos := Nat.two_pow_pos k
-  have vpos : 0<V := by omega
+  have vpos : 0<V := by (clear * - odd small v; omega)
   have cap := Nat.mul_lt_mul_of_pos_left small pos
   rw [v]
   have lo : 1*V≤(step^[k] ⟨B,s⟩).u+s := by
@@ -16465,54 +3943,9 @@ theorem left_digit17 (k B s V : Nat) (ready : guard k s ≤ B) (odd : s%2=1)
     nlinarith only [hh,prod,high,cap,Nat.zero_le (mask (letters k ⟨B,s⟩)*s),Nat.zero_le s]
   have := (Nat.le_div_iff_mul_le vpos).mpr lo
   have := (Nat.div_lt_iff_lt_mul vpos).mpr hi
-  omega
+  (rename_i om_r0; clear * - om_r0 this; omega)
 
-theorem right_digit (k B s V : Nat) (ready : guard k s ≤ B) (odd : B%2=1)
-    (small : s<V) (low : 2*(2^k*V)≤B+s) (high : B+s<3*(2^k*V)) :
-    let z : SkywalkNat.State := ⟨s,B⟩
-    let o := step^[k] z
-    let t := wait k s
-    let d := (o.u+o.v)/(2^t*V)
-    (d=1 ∨ d=2 ∨ d=3) ∧ (d≠2 → if 2^k<mask (letters k z)+2^(t+t) then d=1 else d=3) := by
-  dsimp only
-  have p := Nat.two_pow_pos k
-  have q := Nat.two_pow_pos (wait k s)
-  have c := Nat.mul_pos q (show 0<V by omega)
-  have w := waited k s
-  have sx : remainder k s ≤ s := by
-    calc remainder k s ≤ 2^(wait k s)*remainder k s := Nat.le_mul_of_pos_left _ q
-         _ = s := w
-  have hV := Nat.le_mul_of_pos_left V p
-  have hvq := Nat.le_mul_of_pos_left V q
-  have h := right_product k B s ready odd
-  dsimp only at h
-  rw [pow_add] at h ⊢
-  exact digit p q c (by ring) low high (by simpa [letters_length] using mask_lt (letters k ⟨s,B⟩))
-    (by omega) (by omega) h
 
-theorem left_digit (k B s V : Nat) (ready : guard k s ≤ B) (odd : s%2=1)
-    (small : s<V) (low : 2*(2^k*V)≤B+s) (high : B+s<3*(2^k*V)) :
-    let out := step^[k] ⟨B,s⟩
-    (out.u+out.v)/V=2 ∨ (out.u+out.v)/V=3 := by
-  dsimp only
-  obtain ⟨v,prod⟩ := left_product k B s ready odd
-  have mb : mask (letters k ⟨B,s⟩)<2^k := by simpa [letters_length] using mask_lt (letters k ⟨B,s⟩)
-  have maskCost := Nat.mul_le_mul_right s (show mask (letters k ⟨B,s⟩)+1 ≤ 2^k by omega)
-  have pos := Nat.two_pow_pos k
-  have vpos : 0<V := by omega
-  have cap := Nat.mul_lt_mul_of_pos_left small pos
-  rw [v]
-  have lo : 2*V≤(step^[k] ⟨B,s⟩).u+s := by
-    by_contra! h
-    have hh := Nat.mul_lt_mul_of_pos_left h pos
-    nlinarith only [hh,prod,low,maskCost]
-  have hi : (step^[k] ⟨B,s⟩).u+s<4*V := by
-    by_contra! h
-    have hh := Nat.mul_le_mul_left (2^k) h
-    nlinarith only [hh,prod,high,cap,Nat.zero_le (mask (letters k ⟨B,s⟩)*s),Nat.zero_le s]
-  have := (Nat.le_div_iff_mul_le vpos).mpr lo
-  have := (Nat.div_lt_iff_lt_mul vpos).mpr hi
-  omega
 
 end ECDSAAdd.Entrant.IntegerHigh
 
@@ -16542,10 +3975,10 @@ theorem half_limb_borrow (half M j : Nat) (pos : 0 < half) (gap : j ≤ half) :
     X/U = M/U + (if half≤M%U ∧ X%U<half then 1 else 0) := by
   dsimp only
   let U:=2*half
-  have up:0<U:=by dsimp [U];omega
+  have up:0<U:=by dsimp [U];(clear * - pos; omega)
   have rm:M%U<U:=Nat.mod_lt _ up
   have eqn:=Nat.mod_add_div M U
-  have decomp : M+j=(M%U+j)+U*(M/U) := by omega
+  have decomp : M+j=(M%U+j)+U*(M/U) := by (clear * - eqn; omega)
   change (M+j)/U=M/U+(if half≤M%U ∧ (M+j)%U<half then 1 else 0)
   rw [decomp,Nat.add_mul_div_left _ _ up]
   rw [Nat.add_mul_mod_self_left]
@@ -16559,7 +3992,7 @@ theorem half_limb_borrow (half M j : Nat) (pos : 0 < half) (gap : j ≤ half) :
     conv_lhs => rw [base,Nat.add_mul_div_left _ _ up,Nat.div_eq_of_lt high]
     conv_rhs => rw [base,Nat.add_mul_mod_self_left,Nat.mod_eq_of_lt high]
     simp only [if_pos sign,Nat.zero_add]
-    omega
+    (clear * -; omega)
 
 /-- The second signed rail has magnitude M=u−e, with e its sign bit. The
 positive rail always holds u+v. A short u contributes no upper digit at all. -/
@@ -16576,9 +4009,9 @@ theorem companion_upper (half u v e : Nat) (hp:0<half) (en:e≤1) (eu:e≤u)
     have hv:v<half:=by omega
     have eqn : u+v=(u-e)+(v+e) := by omega
     rw [eqn]
-    exact half_limb_borrow _ _ _ hp (by omega)
+    exact half_limb_borrow _ _ _ hp (by (clear * - en hv eqn; linarith))
   · apply Nat.div_eq_of_lt
-    omega
+    (rename_i om_r0; clear * - hp om_r0; omega)
 
 
 end ECDSAAdd.Entrant.StairPacket
@@ -16651,14 +4084,14 @@ theorem records (p : Shape) (i n : Nat) (bound : i+n≤p.length) (z : SkywalkRai
     let L:=ports p i
     let preTape:=m.take (measurementCount (skywalkIntegerTick L))
     let t:=run (skywalkIntegerTick L) preTape s
-    have hi:i < p.length:=by omega
+    have hi:i < p.length:=by (clear * - bound; omega)
     have pre:ready p (i+1) (SkywalkTrace.next z) t.basis:=(one p hi z odd s preTape h).2
-    have next:=ih (i+1) (by omega) (SkywalkTrace.next z) (nextOdd z odd) t
+    have next:=ih (i+1) (by (clear * - bound; omega)) (SkywalkTrace.next z) (nextOdd z odd) t
       (m.drop (measurementCount (skywalkIntegerTick L))) pre
     obtain ⟨now,old⟩:=single_record p hi z odd s preTape h
     simp only [seq,run_append,readCells,SkywalkTrace.trace]
-    exact ⟨congr (congrArg List.cons ((next.2 i (by omega)).trans now)) next.1,
-      fun d hd=>(next.2 d (by omega)).trans (old d hd)⟩
+    exact ⟨congr (congrArg List.cons ((next.2 i (by (clear * -; omega))).trans now)) next.1,
+      fun d hd=>(next.2 d (by (clear * - hd; omega))).trans (old d hd)⟩
 
 
 end ECDSAAdd.Entrant.IntegerPacket
@@ -16682,19 +4115,8 @@ def shape (j : Fin 26) : IntegerPacket.Shape where
   midBound := by simp [smallBits,start]; omega
 
 def forward (j : Fin 26) := IntegerPacket.seq (shape j) 0 15
-def reverse (j : Fin 26) := IntegerPacket.back (shape j) 0 15
 
-theorem canonical (j : Fin 26) (z : SkywalkRails.State) (odd : (z.a+z.b)%2=1) :
-    Triple (IntegerPacket.ready (shape j) 0 z) (forward j)
-      (IntegerPacket.ready (shape j) 15 (SkywalkTrace.next^[15] z)) :=
-  IntegerPacket.semantic (shape j) 0 15 (by rfl) z odd
 
-theorem bounds (j : Fin 26) :
-    toffoliCount (forward j)=15*(2*(smallBits j+18)) ∧
-    measurementCount (forward j)=15*(smallBits j+18) ∧
-    toffoliCount (reverse j)=15*(2*(smallBits j+18)) ∧
-    measurementCount (reverse j)=15*(smallBits j+18) :=
-  IntegerPacket.metrics (shape j) 0 15 (by rfl)
 
 
 
@@ -16767,18 +4189,6 @@ open Arithmetic
 def net (j : Fin 26) (a : Nat) := OB5.sig (start j+a)
 def windowNet (j : Fin 26) := net j 14
 
-theorem stable {j : Fin 26} {a q : Nat} (ha : a < 15)
-    (hq:q∈(IntegerPacket.ports (shape j) a).wires) : net j a q=windowNet j q := by
-  have hj:=j.isLt
-  simp only [IntegerPacket.ports,shape,smallBits,start,SkywalkIntegerLayout.wires,SkywalkIntegerLayout.ah,
-    SkywalkIntegerLayout.bh,List.mem_append,List.mem_cons,List.mem_range'_1,List.not_mem_nil,or_false] at hq
-  unfold windowNet net OB5.sig start
-  split <;> split
-  all_goals try rfl
-  all_goals
-    repeat' first | cases_type And | cases_type Or
-    all_goals try simp only [Wire] at *
-    all_goals omega
 
 def routed (j : Fin 26) (a : Nat) : Nat → Program
   | 0 => []
@@ -16790,22 +4200,6 @@ def unrouted (j : Fin 26) (a : Nat) : Nat → Program
   | n+1 => unrouted j (a+1) n ++
     renameProgram (net j a) (skywalkIntegerUntick (IntegerPacket.ports (shape j) a))
 
-theorem fixed_route (j : Fin 26) (a n : Nat) (bound:a+n≤15) :
-    routed j a n=renameProgram (windowNet j) (IntegerPacket.seq (shape j) a n) ∧
-    unrouted j a n=renameProgram (windowNet j) (IntegerPacket.back (shape j) a n) := by
-  induction n generalizing a with
-  | zero => exact ⟨rfl,rfl⟩
-  | succ n ih =>
-    have ha : a < 15 := by omega
-    have h:=(skywalkIntegerTick_wires_subset _ (IntegerPacket.ok (shape j) ⟨a,ha⟩))
-    obtain ⟨f,r⟩:=ih (a+1) (by omega)
-    have app (g : Wire → Wire) (P Q : Program) : renameProgram g (P++Q)=renameProgram g P++renameProgram g Q := List.map_append
-    simp only [routed,unrouted,IntegerPacket.seq,IntegerPacket.back,app,f,r]
-    constructor
-    · exact congrArg (fun P=>P++_) (renameProgram_congr_support _ _ _ (fun q hq=>
-        stable ha (List.mem_toFinset.mp (h.1 hq))))
-    · exact congrArg (fun P=>_++P) (renameProgram_congr_support _ _ _ (fun q hq=>
-        stable ha (List.mem_toFinset.mp (h.2 hq))))
 
 
 end ECDSAAdd.Entrant.StairPacket
@@ -16830,9 +4224,6 @@ def archiveRestore240 (d:Bool) := renameProgram (fun q=>archiveRestore240Ports.g
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Partial.archiveLoad255
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Partial.archiveRestore255Ports
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Partial.archiveRestore255
-private def archiveLoad270Ports : List Wire := [276, 1809, 277, 1808, 278, 1807, 279, 1806, 280, 1805, 281, 1804, 282, 1803, 283, 1802, 284, 1801, 285, 1800, 1029, 1030, 1031, 1556, 1557, 1558, 1559, 1560, 1561, 1562, 1563, 1564, 1565, 1566, 1567, 1568, 1569, 1570, 1571, 1572, 1573, 1574, 1575, 1576, 1577, 1578, 1579, 1580, 1581, 1582, 1583, 1584, 1585, 1586, 1587, 1588, 1589, 1590, 1591, 1592, 1593, 1594, 1595, 1596, 1597, 1598, 1599, 1600, 1601, 1602, 1603, 1604, 1605, 1606, 1607, 1608, 1609, 1610, 1611, 1612, 1613, 1614, 1615, 1616, 1617, 1618, 1619, 1620, 1621, 1622, 1623, 1624, 1625, 1626, 1627, 1628, 1629, 1630, 1631, 1632, 1633, 1634, 1635, 1636, 1637, 1638, 1639, 1640, 1641, 1642, 1643, 1644, 1645, 1646, 1647, 1648, 1649, 1650, 1651, 1652, 1653, 1654, 1655, 1656, 1657, 1658, 1659, 1660, 1661, 1662, 1663, 1664, 1665, 1666, 1667, 1668, 1669, 1670, 1671, 1672, 1673, 1674, 1675, 1676, 1677, 1678, 1679, 1680, 1681, 1682, 1683, 1684, 1685, 1686, 1687]
-def archiveLoad270 (d:Bool) := renameProgram (fun q=>archiveLoad270Ports.getD q 0)
-  (if d then ReducedWindowArchives.load0 else ReducedWindowArchives.load1) ++ moveLoad270
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Partial.archiveRestore270Ports
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Partial.archiveRestore270
 end ECDSAAdd.Entrant.StairPacket.Partial
@@ -17048,17 +4439,8 @@ theorem tick (p : IntegerPacket.Shape) (i : Nat) :
     Nat.min_self]
   rw [a,b] at r
   rw [a] at f
-  exact ⟨by omega,by omega⟩
+  exact ⟨by (clear * - f ah bh a b w; linarith),by (clear * - r ah bh a b w; linarith)⟩
 
-theorem route (j : Fin 26) (i n : Nat) : gateSlots (routed j i n) ≤ 5000*n ∧
-    gateSlots (unrouted j i n) ≤ 5000*n := by
-  induction n generalizing i with
-  | zero => exact ⟨by rfl,by rfl⟩
-  | succ n ih =>
-    have tail := ih (i+1)
-    have t := tick (shape j) i
-    simp only [routed,unrouted,gateSlots_append,rename_gateSlots,Nat.mul_succ]
-    exact ⟨by omega,by omega⟩
 end ECDSAAdd.Entrant.StairPacket.WindowSlots
 
 end
@@ -18029,18 +5411,7 @@ def wpP (s : Nat) : Nat := railP s - sbP s - 16
 def e0P (s : Nat) : Nat := 1574 + sbP s
 /-- Top wire of the B rail (`785+R`). -/
 def bTopP (s : Nat) : Nat := 785 + railP s
-/-- Number of low columns of the join: 11 or 10. -/
-def lowsP (s : Nat) : Nat := 18 + sbP (s+15) - sbP s
-/-- First join column on the A side, `s+sb+32`. -/
-def a0P (s : Nat) : Nat := s + sbP s + 32
-/-- First low column on the B side, `787+sb`. -/
-def b0P (s : Nat) : Nat := 787 + sbP s
 
-/-- The leave's bank (`bank3`): `e0..e0+2`, the top `Wp-3` B-rail wires, then `1598..1612`. -/
-def bankW (s i : Nat) : Wire :=
-  if i < 3 then e0P s + i else if i < wpP s then bTopP s + 1 + i - wpP s else 1598 + i - wpP s
-/-- Carry pool of the bank AND chain: `1598..` skipping the anchored block `e0..e0+9`. -/
-def poolW (s i : Nat) : Wire := if 1598 + i < e0P s then 1598 + i else 1608 + i
 /-- Carry pool of the StoreMapped chain: `1558..` skipping `1598..1612`. -/
 def storeW (i : Nat) : Wire := if 1558 + i < 1598 then 1558 + i else 1573 + i
 
@@ -18074,17 +5445,10 @@ def clearG (hot cross d1 lo hi : Wire) : List Gate := [.ccx hot cross lo, .ccx h
 def digitsG (hot bank : Nat → Wire) (c d start : Nat) : Nat → List Gate
   | 0 => []
   | n+1 => clearG (hot start) c d (bank start) (bank (start+1)) ++ digitsG hot bank c d (start+1) n
-/-- `HighBankJoin.pair`. -/
-def pairG (low : Bool) (a s t : Wire) : List Gate :=
-  if low then [.cx t s, .ccx a s t] else [.cx s t, .cx t s, .ccx a t s]
 /-- `HighBankJoin.toggle`. -/
 def toggleG (a : Wire) : Option Wire → List Gate
   | none => []
   | some w => [.cx w a]
-/-- `HighBankJoin.word a rows`. -/
-def wordG (a : Wire) : List HighBankJoin.Column → List Gate
-  | [] => []
-  | r::rs => toggleG a r.hot ++ (pairG r.low a r.shadow r.tube ++ (wordG a rs ++ toggleG a r.hot))
 /-- AND chain `c i ∧ seq i → c (i+1)` for `n` steps around `body`, popped in reverse. -/
 def chainG (c seq : Nat → Wire) (body : List Gate) (i : Nat) : Nat → List Gate
   | 0 => body
@@ -18104,137 +5468,9 @@ def controlsP1 : List Wire := [1563, 1564, 1567, 1568, 1571, 1572, 1575, 1560]
 def controlsP2 : List Wire := [1565, 1566, 1567, 1568, 1573, 1574, 1575, 1560]
 def controlsP3 : List Wire := [1569, 1570, 1571, 1572, 1573, 1574, 1575, 1560]
 
-/-- Segment 6: bank-wide adjust (fan-out 1597, AND chain into the pool, fan-in). -/
-def leaveAdjust (s : Nat) : List Gate :=
-  adjustG ((List.range (wpP s)).map (bankW s)) ((List.range (wpP s - 1)).map (poolW s)) (e0P s + 6) 1597
-/-- Segment 7: the four barrel stages (shift by 1, 2, 4, 8). -/
-def leaveBarrel (s : Nat) : List Gate :=
-  stageG 1613 (bankW s) controlsP0 1 (wpP s) ++ stageG 1613 (bankW s) controlsP1 2 (wpP s + 1) ++
-  stageG 1613 (bankW s) controlsP2 4 (wpP s + 3) ++ stageG 1613 (bankW s) controlsP3 8 (wpP s + 7)
-/-- The 18 join columns (`Leave{s}Join.columns`). -/
-def columnsP (s : Nat) : List HighBankJoin.Column :=
-  (List.range 18).map fun i =>
-    ⟨decide (i < lowsP s), if i < 16 then some (tagsP.getD i 0) else none, a0P s + i, bankW s i⟩
-/-- Segment 9: `digitPass ++ wordPass`. -/
-def leaveJoin (s : Nat) : List Gate :=
-  digitsG (tagsP.getD · 0) (fun i => a0P s + i) (e0P s + 6) 1613 0 16 ++ wordG 1614 (columnsP s)
-/-- Segment 13: low-limb store (sign close, low adds, borrow chain). -/
-def leaveLowStore (s : Nat) : List Gate :=
-  let L := lowsP s; let bs := (List.range L).map (b0P s + ·)
-  [.cx (e0P s + 3) 1560, .cx 1559 1560, .pop (e0P s + 3) (e0P s + 4) 1559] ++
-  (List.range L).map (fun i => .ccx 1556 (a0P s + i) (b0P s + i)) ++ xsG bs ++
-  addG bs ((List.range (L-1)).map (1559 + ·)) 1558 ++ xsG bs ++
-  [.pop (b0P s - 1) 1557 1558, .cx (a0P s - 1) 1557, .x 1557]
-/-- Segment 14: StoreMapped (top-of-word AND chain, then the B-side chain). -/
-def leaveStoreMapped (s : Nat) : List Gate :=
-  let L := lowsP s; let top := a0P s + L - 1; let H := wpP s + 15 - L
-  let hi := (List.range H).map (fun i => bankW s (L+i))
-  let seq := fun i => if i = 0 then top else bankW s (L+i-1)
-  let seq2 := (List.range (L+1)).map (b0P s - 1 + ·)
-  [.make (top-2) (top-1) 1558, .x 1558, .x top] ++ xsG hi ++
-  chainG storeW seq [.cx (storeW (H+1)) 1557, .x 1557] 0 (H+1) ++
-  xsG hi.reverse ++ [.x top, .x 1558, .pop (top-2) (top-1) 1558, .make 1556 1557 1558, .x 1558] ++
-  xsG seq2 ++ chainG (1558 + ·) (b0P s - 1 + ·) [.cx (1558+(L+1)) 1556, .x 1556] 0 (L+1) ++
-  xsG seq2.reverse ++ [.x 1558]
-/-- Segment 15: history flip and the low-column hand-back. -/
-def leaveLowClose (s : Nat) : List Gate :=
-  let L := lowsP s
-  xsG ((List.range 15).map (s+16+·)) ++
-  (List.range (L+1)).map (fun i => .cx (e0P s + 5) (b0P s - 1 + i)) ++
-  (List.range (L+1)).flatMap (fun i => cswapG (s+30) (b0P s - 1 + i) (a0P s - 1 + i))
-/-- Relocation moves into the next tick's layout (`Leave{s}Relocated.moves`). -/
-def movesP (s : Nat) : List (Wire × Wire) :=
-  (List.range (wpP (s+15) - 3)).map (fun i => (bankW s (lowsP s + i), bTopP (s+15) + 4 + i - wpP (s+15))) ++
-  [(1557, e0P (s+15) + 3), (1558, e0P (s+15) + 4), (e0P s + 5, e0P (s+15) + 5),
-   (e0P s + 3, e0P (s+15) + 6), (e0P s + 7, e0P (s+15) + 7), (e0P s + 6, e0P (s+15) + 8)]
-/-- Segment 16: event chain into the flag, then the relocation moves. -/
-def leaveClose (s : Nat) : List Gate :=
-  eventsG (e0P s + 7) (e0P s + 4)
-    [(OB5.sig (s+14) (s+1044), 1556), (OB5.sig (s+14) (s+1045), 1559), (OB5.sig (s+14) (s+1046), 1560),
-     (OB5.sig (s+14) (s+1047), 1561), (OB5.sig (s+14) (s+1048), 1562)] ++
-  swapsG (movesP s)
 
 -- generated by helpers/par-b/scripts/gen.py: fixed leave segments in (s, h = sb s), history wires in the OB5.sig (s+14) frame
 
-def leaveFix0 (s h : Nat) : List Gate := [
-  .cx (s+h+49) (h+1579),
-  .cx (h+804) (h+1579),
-  .cx (s+h+31) (h+786),
-  .ccx (s+30) (h+786) (s+h+31),
-  .cx (s+h+31) (h+786),
-  .cx (s+h+32) (h+787),
-  .ccx (s+30) (h+787) (s+h+32),
-  .cx (s+h+32) (h+787),
-  .cx (s+h+33) (h+788),
-  .ccx (s+30) (h+788) (s+h+33),
-  .cx (s+h+33) (h+788),
-  .cx (s+h+34) (h+789),
-  .ccx (s+30) (h+789) (s+h+34),
-  .cx (s+h+34) (h+789),
-  .cx (s+h+35) (h+790),
-  .ccx (s+30) (h+790) (s+h+35),
-  .cx (s+h+35) (h+790),
-  .cx (s+h+36) (h+791),
-  .ccx (s+30) (h+791) (s+h+36),
-  .cx (s+h+36) (h+791),
-  .cx (s+h+37) (h+792),
-  .ccx (s+30) (h+792) (s+h+37),
-  .cx (s+h+37) (h+792),
-  .cx (s+h+38) (h+793),
-  .ccx (s+30) (h+793) (s+h+38),
-  .cx (s+h+38) (h+793),
-  .cx (s+h+39) (h+794),
-  .ccx (s+30) (h+794) (s+h+39),
-  .cx (s+h+39) (h+794),
-  .cx (s+h+40) (h+795),
-  .ccx (s+30) (h+795) (s+h+40),
-  .cx (s+h+40) (h+795),
-  .cx (s+h+41) (h+796),
-  .ccx (s+30) (h+796) (s+h+41),
-  .cx (s+h+41) (h+796),
-  .cx (s+h+42) (h+797),
-  .ccx (s+30) (h+797) (s+h+42),
-  .cx (s+h+42) (h+797),
-  .cx (s+h+43) (h+798),
-  .ccx (s+30) (h+798) (s+h+43),
-  .cx (s+h+43) (h+798),
-  .cx (s+h+44) (h+799),
-  .ccx (s+30) (h+799) (s+h+44),
-  .cx (s+h+44) (h+799),
-  .cx (s+h+45) (h+800),
-  .ccx (s+30) (h+800) (s+h+45),
-  .cx (s+h+45) (h+800),
-  .cx (s+h+46) (h+801),
-  .ccx (s+30) (h+801) (s+h+46),
-  .cx (s+h+46) (h+801),
-  .cx (s+h+47) (h+802),
-  .ccx (s+30) (h+802) (s+h+47),
-  .cx (s+h+47) (h+802),
-  .cx (s+h+48) (h+803),
-  .ccx (s+30) (h+803) (s+h+48),
-  .cx (s+h+48) (h+803),
-  .cx (s+h+49) (h+804),
-  .ccx (s+30) (h+804) (s+h+49),
-  .cx (s+h+49) (h+804),
-  .cx (h+1579) (h+786),
-  .cx (h+1579) (h+787),
-  .cx (h+1579) (h+788),
-  .cx (h+1579) (h+789),
-  .cx (h+1579) (h+790),
-  .cx (h+1579) (h+791),
-  .cx (h+1579) (h+792),
-  .cx (h+1579) (h+793),
-  .cx (h+1579) (h+794),
-  .cx (h+1579) (h+795),
-  .cx (h+1579) (h+796),
-  .cx (h+1579) (h+797),
-  .cx (h+1579) (h+798),
-  .cx (h+1579) (h+799),
-  .cx (h+1579) (h+800),
-  .cx (h+1579) (h+801),
-  .cx (h+1579) (h+802),
-  .cx (h+1579) (h+803),
-  .cx (h+1579) (h+804)]
 
 def leaveFix1 (s h : Nat) : List Gate := [
   .x (s+16),
@@ -18253,156 +5489,6 @@ def leaveFix1 (s h : Nat) : List Gate := [
   .x (s+29),
   .x (s+30)]
 
-def leaveFix2 (s h : Nat) : List Gate := [
-  .x (h+786),
-  .x (h+787),
-  .x (h+788),
-  .x (h+789),
-  .x (h+790),
-  .x (h+791),
-  .x (h+792),
-  .x (h+793),
-  .x (h+794),
-  .x (h+795),
-  .x (h+796),
-  .x (h+797),
-  .x (h+798),
-  .x (h+799),
-  .x (h+800),
-  .x (h+801),
-  .x (h+802),
-  .x (h+803),
-  .x (h+804),
-  .make (h+786) (h+787) 1557,
-  .make 1557 (h+788) 1558,
-  .make 1558 (h+789) 1559,
-  .make 1559 (h+790) 1560,
-  .make 1560 (h+791) 1561,
-  .make 1561 (h+792) 1562,
-  .make 1562 (h+793) 1563,
-  .make 1563 (h+794) 1564,
-  .make 1564 (h+795) 1565,
-  .make 1565 (h+796) 1566,
-  .make 1566 (h+797) 1567,
-  .make 1567 (h+798) 1568,
-  .make 1568 (h+799) 1569,
-  .make 1569 (h+800) 1570,
-  .make 1570 (h+801) 1571,
-  .make 1571 (h+802) 1572,
-  .make 1572 (h+803) 1573,
-  .make 1573 (h+804) 1574,
-  .cx 1574 1556,
-  .x 1556,
-  .pop 1573 (h+804) 1574,
-  .pop 1572 (h+803) 1573,
-  .pop 1571 (h+802) 1572,
-  .pop 1570 (h+801) 1571,
-  .pop 1569 (h+800) 1570,
-  .pop 1568 (h+799) 1569,
-  .pop 1567 (h+798) 1568,
-  .pop 1566 (h+797) 1567,
-  .pop 1565 (h+796) 1566,
-  .pop 1564 (h+795) 1565,
-  .pop 1563 (h+794) 1564,
-  .pop 1562 (h+793) 1563,
-  .pop 1561 (h+792) 1562,
-  .pop 1560 (h+791) 1561,
-  .pop 1559 (h+790) 1560,
-  .pop 1558 (h+789) 1559,
-  .pop 1557 (h+788) 1558,
-  .pop (h+786) (h+787) 1557,
-  .x (h+804),
-  .x (h+803),
-  .x (h+802),
-  .x (h+801),
-  .x (h+800),
-  .x (h+799),
-  .x (h+798),
-  .x (h+797),
-  .x (h+796),
-  .x (h+795),
-  .x (h+794),
-  .x (h+793),
-  .x (h+792),
-  .x (h+791),
-  .x (h+790),
-  .x (h+789),
-  .x (h+788),
-  .x (h+787),
-  .x (h+786),
-  .x 1557,
-  .cx (s+h+31) 1557,
-  .make (h+786) 1557 1558,
-  .make (h+787) 1558 1559,
-  .make (h+788) 1559 1560,
-  .make (h+789) 1560 1561,
-  .make (h+790) 1561 1562,
-  .make (h+791) 1562 1563,
-  .make (h+792) 1563 1564,
-  .make (h+793) 1564 1565,
-  .make (h+794) 1565 1566,
-  .make (h+795) 1566 1567,
-  .make (h+796) 1567 1568,
-  .make (h+797) 1568 1569,
-  .make (h+798) 1569 1570,
-  .make (h+799) 1570 1571,
-  .make (h+800) 1571 1572,
-  .make (h+801) 1572 1573,
-  .make (h+802) 1573 1574,
-  .make (h+803) 1574 1575,
-  .cx 1575 (h+804),
-  .pop (h+803) 1574 1575,
-  .cx 1574 (h+803),
-  .pop (h+802) 1573 1574,
-  .cx 1573 (h+802),
-  .pop (h+801) 1572 1573,
-  .cx 1572 (h+801),
-  .pop (h+800) 1571 1572,
-  .cx 1571 (h+800),
-  .pop (h+799) 1570 1571,
-  .cx 1570 (h+799),
-  .pop (h+798) 1569 1570,
-  .cx 1569 (h+798),
-  .pop (h+797) 1568 1569,
-  .cx 1568 (h+797),
-  .pop (h+796) 1567 1568,
-  .cx 1567 (h+796),
-  .pop (h+795) 1566 1567,
-  .cx 1566 (h+795),
-  .pop (h+794) 1565 1566,
-  .cx 1565 (h+794),
-  .pop (h+793) 1564 1565,
-  .cx 1564 (h+793),
-  .pop (h+792) 1563 1564,
-  .cx 1563 (h+792),
-  .pop (h+791) 1562 1563,
-  .cx 1562 (h+791),
-  .pop (h+790) 1561 1562,
-  .cx 1561 (h+790),
-  .pop (h+789) 1560 1561,
-  .cx 1560 (h+789),
-  .pop (h+788) 1559 1560,
-  .cx 1559 (h+788),
-  .pop (h+787) 1558 1559,
-  .cx 1558 (h+787),
-  .ccx 1556 (s+h+32) (h+787),
-  .ccx 1556 (s+h+33) (h+788),
-  .ccx 1556 (s+h+34) (h+789),
-  .ccx 1556 (s+h+35) (h+790),
-  .ccx 1556 (s+h+36) (h+791),
-  .ccx 1556 (s+h+37) (h+792),
-  .ccx 1556 (s+h+38) (h+793),
-  .ccx 1556 (s+h+39) (h+794),
-  .ccx 1556 (s+h+40) (h+795),
-  .ccx 1556 (s+h+41) (h+796),
-  .ccx 1556 (s+h+42) (h+797),
-  .ccx 1556 (s+h+43) (h+798),
-  .ccx 1556 (s+h+44) (h+799),
-  .ccx 1556 (s+h+45) (h+800),
-  .ccx 1556 (s+h+46) (h+801),
-  .ccx 1556 (s+h+47) (h+802),
-  .ccx 1556 (s+h+48) (h+803),
-  .ccx 1556 (s+h+49) (h+804)]
 
 def leaveFix3 (s h : Nat) : List Gate := [
   .make (h+1577) (h+1578) 1559,
@@ -18496,13 +5582,7 @@ def leaveFix5 (s h : Nat) : List Gate := [
   .cx 1560 1596,
   .make (h+1580) 1596 1597]
 
-def leaveFix8 (s h : Nat) : List Gate := [
-  .x 1613,
-  .cx 1597 1613]
 
-def leaveFix10 (s h : Nat) : List Gate := [
-  .cx 1597 1613,
-  .x 1613]
 
 def leaveFix11 (s h : Nat) : List Gate := [
   .pop (h+1580) 1596 1597,
@@ -18569,93 +5649,6 @@ def leaveFix12 (s h : Nat) : List Gate := [
   .cx 1561 1560,
   .pop 1560 (OB5.sig (s+14) (s+1044)) 1561]
 
-def enterFix (s h : Nat) : List Gate := [
-  .cx (s+h+31) (h+801),
-  .make (s+15) (h+801) 1558,
-  .cx 1558 (s+h+31),
-  .cx (s+h+31) (h+801),
-  .cx (s+h+32) (h+802),
-  .ccx (s+15) (h+802) (s+h+32),
-  .cx (s+h+32) (h+802),
-  .cx (s+h+33) (h+803),
-  .ccx (s+15) (h+803) (s+h+33),
-  .cx (s+h+33) (h+803),
-  .cx (s+h+34) (h+804),
-  .ccx (s+15) (h+804) (s+h+34),
-  .cx (s+h+34) (h+804),
-  .cx (h+1579) (h+801),
-  .cx (h+1579) (h+802),
-  .cx (h+1579) (h+803),
-  .cx (h+1579) (h+804),
-  .x 1556,
-  .cx (s+h+31) 1556,
-  .make (h+801) 1556 1557,
-  .make (h+802) 1557 1559,
-  .make (h+803) 1559 1560,
-  .cx 1560 (h+804),
-  .pop (h+803) 1559 1560,
-  .cx 1559 (h+803),
-  .pop (h+802) 1557 1559,
-  .cx 1557 (h+802),
-  .cx (s+h+32) 1559,
-  .ccx (h+1577) 1559 (s+h+32),
-  .cx (s+h+32) 1559,
-  .cx (s+h+33) 1560,
-  .ccx (h+1577) 1560 (s+h+33),
-  .cx (s+h+33) 1560,
-  .cx (s+h+34) 1561,
-  .ccx (h+1577) 1561 (s+h+34),
-  .cx (s+h+34) 1561,
-  .cx (h+1577) (s+h+33),
-  .ccx (h+1578) 1559 (h+802),
-  .cx (h+1577) 1560,
-  .ccx (h+1578) 1560 (h+803),
-  .cx (h+1577) 1560,
-  .ccx (h+1578) 1561 (h+804),
-  .x (h+802),
-  .x (h+803),
-  .x (h+804),
-  .make (h+802) 1557 1562,
-  .make (h+803) 1562 1563,
-  .cx 1563 (h+804),
-  .pop (h+803) 1562 1563,
-  .cx 1562 (h+803),
-  .pop (h+802) 1557 1562,
-  .cx 1557 (h+802),
-  .x (h+802),
-  .x (h+803),
-  .x (h+804),
-  .pop (h+801) 1556 1557,
-  .cx (s+h+31) 1556,
-  .x 1556,
-  .cx (h+1579) (h+801),
-  .cx (h+1579) (h+802),
-  .cx (h+1579) (h+803),
-  .cx (h+1579) (h+804),
-  .cx (s+h+31) (h+801),
-  .cx 1558 (s+h+31),
-  .pop (s+15) (h+801) 1558,
-  .cx (s+h+31) (h+801),
-  .cx (s+h+32) (h+802),
-  .ccx (s+15) (h+802) (s+h+32),
-  .cx (s+h+32) (h+802),
-  .cx (s+h+33) (h+803),
-  .ccx (s+15) (h+803) (s+h+33),
-  .cx (s+h+33) (h+803),
-  .cx (s+h+34) (h+804),
-  .ccx (s+15) (h+804) (s+h+34),
-  .cx (s+h+34) (h+804),
-  .cx (s+h+34) (h+1579),
-  .cx (h+804) (h+1579),
-  .cx 1559 (h+1574),
-  .cx (h+1574) 1559,
-  .cx 1559 (h+1574),
-  .cx 1560 (h+1575),
-  .cx (h+1575) 1560,
-  .cx 1560 (h+1575),
-  .cx 1561 (h+1576),
-  .cx (h+1576) 1561,
-  .cx 1561 (h+1576)]
 
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Partial.enterFix17
 def moveLoadPairs (t : Nat) : List (Wire × Wire) := [
@@ -18691,12 +5684,6 @@ def moveRestorePairs (t f : Nat) : List (Wire × Wire) := [
   (1561, (f+1)),
   (1562, (f+2))]
 
-/-- The leave of the block at tick `s`, as mirror ops. -/
-def leaveOps (s : Nat) : List Gate :=
-  leaveFix0 s (sbP s) ++ leaveFix1 s (sbP s) ++ leaveFix2 s (sbP s) ++ leaveFix3 s (sbP s) ++
-  leaveFix4 s (sbP s) ++ leaveFix5 s (sbP s) ++ leaveAdjust s ++ leaveBarrel s ++
-  leaveFix8 s (sbP s) ++ leaveJoin s ++ leaveFix10 s (sbP s) ++ leaveFix11 s (sbP s) ++
-  leaveFix12 s (sbP s) ++ leaveLowStore s ++ leaveStoreMapped s ++ leaveLowClose s ++ leaveClose s
 
 def exchangeG (c : Wire) (ps : List (Wire × Wire)) : List Gate :=
   ps.flatMap (fun p => [.cx p.1 p.2, .ccx c p.2 p.1, .cx p.1 p.2])
@@ -18711,36 +5698,12 @@ def latchG (rev : Bool) (e : Option Wire) (out a : Wire) (ps : List (Wire × Wir
   let ds := a :: ps.map Prod.fst
   xsG ds ++ (latchChainG e out a ps ++ xsG (if rev then ds.reverse else ds))
 
-def portalOps (t : Nat) : List Gate :=
-  let w := wpP t; let aBot := a0P t; let bBot := 802 + sbP t
-  let rA := (List.range w).map (aBot + ·); let rB := (List.range w).map (bBot + ·)
-  let bA := (List.range (w-3)).map (aBot + 3 + ·); let bB := (List.range (w-3)).map (bBot + 3 + ·)
-  let sgn := e0P t + 5; let G := t + 15; let f3 := e0P t + 3; let f4 := e0P t + 4
-  [.cx (aBot + w - 1) sgn, .cx (bTopP t) sgn] ++ exchangeG G (rA.zip rB) ++ cxsG sgn rB ++
-  [.make aBot (aBot+1) 1557] ++ latchG true none 1556 1557 ((List.range (w-2)).map (fun i => (aBot+2+i, 1558+i))) ++
-  [.pop aBot (aBot+1) 1557, .cx 1556 f3, .cx f3 1556] ++
-  latchG false (some f3) f4 bBot ((List.range (w-1)).map (fun i => (bBot+1+i, 1556+i))) ++
-  [.x (aBot+2), .make (bBot+2) (aBot+2) 1556] ++ addG bB ((List.range (w-4)).map (1557 + ·)) 1556 ++
-  (bA.zip bB).map (fun p => .ccx f4 p.1 p.2) ++ [.pop (bBot+2) (aBot+2) 1556, .x (aBot+2)] ++
-  transferG (bA.zip bB) ++ cxsG sgn [bBot, bBot+1, bBot+2] ++
-  exchangeG G [(aBot, bBot), (aBot+1, bBot+1), (aBot+2, bBot+2)]
 
-/-- Park at the exit tick `e`: the last leave's flags `e0(e)+6..8` to the freed B-rail wires above `bTop(e)`. -/
-def parkOps (e : Nat) : List Gate :=
-  swapsG [(e0P e + 6, bTopP e + 1), (e0P e + 7, bTopP e + 2), (e0P e + 8, bTopP e + 3)]
 
-def enterOps (s : Nat) : List Gate := enterFix s (sbP s)
 
 /-! The window interface (PARAMETRIC.md, agreed with design-window and par-d). -/
 
-def enterP (j : Fin 26) : Program := GateMirror.forward (enterOps (start j))
-def enterInvP (j : Fin 26) : Program := inverse (enterOps (start j))
-def leaveP (j : Fin 26) : Program := GateMirror.forward (leaveOps (start j))
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Partial.leaveInvP
-def portalP (t : Nat) : Program := GateMirror.forward (portalOps t)
-def portalInvP (t : Nat) : Program := inverse (portalOps t)
-def parkP (e : Nat) : Program := GateMirror.forward (parkOps e)
-def parkInvP (e : Nat) : Program := inverse (parkOps e)
 
 /-! Archives. Cells of ticks `t-10..t-1` (raw `t'+16`, `t'+1044`, frame `OB5.sig t`); flags at `f..f+2`:
 window form `f = e0(t)+6` (written by the previous leave), stock form at the exit `f = bTop(e)+1` (park);
@@ -18764,124 +5727,22 @@ park slots, `bTop(t)+4 ..` (= `scratchW t k - 766`; only for `t ≥ 369`). Equal
 (The `OB5.sig t` image of a port beyond the carry is in `[1301, 1044+t]`, which has no phase site.) -/
 def scratchS (t k : Nat) : Nat :=
   if scratchW t k + t < 2068 then scratchW t k else bTopP t + 4 + (scratchW t k + t - 2068)
-def loadPortsWP (t f : Nat) : List Wire := cellsLoadP t ++ [f, f+1, f+2] ++ (List.range 132).map (scratchS t)
 def restorePortsWP (t : Nat) : List Wire := cellsRestoreP t ++ (List.range 134).map (scratchS t)
 /-- Exit-form codec scratch. Up to tick 369 it is `scratchS e`. From tick 370 on the anchored block is clean again
 after the exit tick, so the scratch is the plain carry prefix `1556+k` while that is a carry wire of the stock tick
 `e` (`k + e < 512`: all 134 ports for `e ≤ 378`), and the released B-rail wire `790+k` (= `bTop(e)+4 ..`) beyond. -/
 def scratchX (e k : Nat) : Nat :=
   if e ≤ 369 then scratchS e k else if 1556 + k + e < 2068 then 1556 + k else bTopP e + 4 + (1556 + k + e - 2068)
-def loadPortsXP (e f : Nat) : List Wire := cellsLoadP e ++ [f, f+1, f+2] ++ (List.range 132).map (scratchX e)
-def restorePortsXP (e : Nat) : List Wire := cellsRestoreP e ++ (List.range 134).map (scratchX e)
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Partial.scratchX_low
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Partial.loadPortsXP_low
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Partial.restorePortsXP_low
-theorem loadPortsXP_length (e f : Nat) : (loadPortsXP e f).length = 155 := by
-  simp [loadPortsXP, cellsLoadP]
-theorem restorePortsXP_length (e : Nat) : (restorePortsXP e).length = 150 := by
-  simp [restorePortsXP, cellsRestoreP]
-theorem scratchW_def (t k : Nat) : scratchW t k = if 1556 + k < e0P t then 1556 + k else 1566 + k := rfl
-theorem scratchW_bounds (t k : Nat) : 1556 + k ≤ scratchW t k ∧ scratchW t k ≤ 1566 + k := by
-  by_cases h : 1556 + k < e0P t
-  · rw [scratchW_def, if_pos h]; omega
-  · rw [scratchW_def, if_neg h]; omega
-/-- The scratch never meets the anchored block `e0(t)..e0(t)+9`. -/
-theorem scratchW_ne_e0 (t k i : Nat) (hi : i < 10) : scratchW t k ≠ e0P t + i := by
-  by_cases h : 1556 + k < e0P t
-  · rw [scratchW_def, if_pos h]; exact Nat.ne_of_lt (by omega)
-  · rw [scratchW_def, if_neg h]; exact Nat.ne_of_gt (by omega)
-theorem scratchW_inj (t k k' : Nat) (h : scratchW t k = scratchW t k') : k = k' := by
-  have e1 := scratchW_def t k
-  have e2 := scratchW_def t k'
-  by_cases a : 1556 + k < e0P t <;> by_cases b : 1556 + k' < e0P t <;> simp only [a, b, if_true, if_false] at e1 e2 <;>
-    omega
-theorem scratchW_low (t k : Nat) (h : 1556 + k < e0P t) : scratchW t k = 1556 + k := if_pos h
-theorem scratchW_le (t k : Nat) (hk : k < 134) : scratchW t k ≤ 1699 := by
-  have := scratchW_bounds t k; omega
-theorem scratchS_def (t k : Nat) : scratchS t k =
-    if scratchW t k + t < 2068 then scratchW t k else bTopP t + 4 + (scratchW t k + t - 2068) := rfl
-/-- A carry wire of the stock tick `t` is not moved. -/
-theorem scratchS_eq (t k : Nat) (ht : t < 512) (h : scratchW t k + t < 2068) : scratchS t k = scratchW t k := by
-  rw [scratchS_def, if_pos h]
-/-- Beyond the stock carry the port sits 766 below its raw wire, in `[1302-t, 933]`. -/
-theorem scratchS_high (t k : Nat) (ht : t < 512) (hk : k < 134) (h : 2068 ≤ scratchW t k + t) :
-    scratchS t k = scratchW t k - 766 := by
-  have l := scratchW_le t k hk
-  have b := scratchW_bounds t k
-  rw [scratchS_def, if_neg (by omega), bTopP_late t (by omega) (by omega)]
-  omega
-theorem scratchS_cases (t k : Nat) (ht : t < 512) (hk : k < 134) :
-    (scratchS t k = scratchW t k ∧ 1556 ≤ scratchS t k ∧ scratchS t k ≤ 1699 ∧ scratchS t k + t < 2068) ∨
-    (369 ≤ t ∧ 1302 ≤ scratchS t k + t ∧ scratchS t k ≤ 933) := by
-  have b := scratchW_bounds t k
-  have l := scratchW_le t k hk
-  by_cases h : scratchW t k + t < 2068
-  · left; rw [scratchS_eq t k ht h]; omega
-  · right; rw [scratchS_high t k ht hk (by omega)]; omega
-theorem scratchS_inj (t k k' : Nat) (ht : t < 512) (hk : k < 134) (hk' : k' < 134) (h : scratchS t k = scratchS t k') :
-    k = k' := by
-  apply scratchW_inj t
-  have b := scratchW_bounds t k
-  have b' := scratchW_bounds t k'
-  have l := scratchW_le t k hk
-  have l' := scratchW_le t k' hk'
-  by_cases a : scratchW t k + t < 2068 <;> by_cases a' : scratchW t k' + t < 2068
-  · rw [scratchS_eq t k ht a, scratchS_eq t k' ht a'] at h; exact h
-  · rw [scratchS_eq t k ht a, scratchS_high t k' ht hk' (by omega)] at h; omega
-  · rw [scratchS_high t k ht hk (by omega), scratchS_eq t k' ht a'] at h; omega
-  · rw [scratchS_high t k ht hk (by omega), scratchS_high t k' ht hk' (by omega)] at h; omega
-/-- A carry wire of the stock tick `e`: the plain port. -/
-theorem scratchX_plain (e k : Nat) (he : 370 ≤ e) (h : k + e < 512) : scratchX e k = 1556 + k := by
-  unfold scratchX; rw [if_neg (by omega), if_pos (by omega)]
-/-- Beyond the stock carry: the released B-rail wire `790+k`. -/
-theorem scratchX_host (e k : Nat) (he : 370 ≤ e) (hi : e ≤ 512) (h : 512 ≤ k + e) : scratchX e k = 790 + k := by
-  unfold scratchX; rw [if_neg (by omega), if_neg (by omega), bTopP_late e (by omega) hi]; omega
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Partial.scratchX_cases
-theorem loadPortsWP_length (t f : Nat) : (loadPortsWP t f).length = 155 := by
-  simp [loadPortsWP, cellsLoadP]
-theorem restorePortsWP_length (t : Nat) : (restorePortsWP t).length = 150 := by
-  simp [restorePortsWP, cellsRestoreP]
-theorem loadPortsWP_scratch (t f k : Nat) (hk : k < 132) : (loadPortsWP t f).getD (23 + k) 0 = scratchS t k := by
-  have hc : (cellsLoadP t ++ [f, f+1, f+2]).length = 23 := by simp [cellsLoadP]
-  rw [loadPortsWP, List.getD_append_right _ _ _ _ (by omega), hc, show 23 + k - 23 = k by omega]
-  simp [List.getD_eq_getElem?_getD, hk]
-theorem loadPortsWP_flag (t f i : Nat) (hi : i < 3) : (loadPortsWP t f).getD (20 + i) 0 = f + i := by
-  have hc : (cellsLoadP t).length = 20 := by simp [cellsLoadP]
-  rw [loadPortsWP, List.getD_append _ _ _ _ (by simp [hc]; omega), List.getD_append_right _ _ _ _ (by omega), hc]
-  rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2) with rfl | rfl | rfl <;> rfl
-theorem loadPortsWP_cell (t f k : Nat) (hk : k < 20) : (loadPortsWP t f).getD k 0 = (cellsLoadP t).getD k 0 := by
-  have hc : (cellsLoadP t).length = 20 := by simp [cellsLoadP]
-  rw [loadPortsWP, List.getD_append _ _ _ _ (by simp [hc]; omega), List.getD_append _ _ _ _ (by omega)]
-theorem restorePortsWP_scratch (t k : Nat) (hk : k < 134) : (restorePortsWP t).getD (16 + k) 0 = scratchS t k := by
-  have hc : (cellsRestoreP t).length = 16 := by simp [cellsRestoreP]
-  rw [restorePortsWP, List.getD_append_right _ _ _ _ (by omega), hc, show 16 + k - 16 = k by omega]
-  simp [List.getD_eq_getElem?_getD, hk]
-theorem restorePortsWP_cell (t k : Nat) (hk : k < 16) : (restorePortsWP t).getD k 0 = (cellsRestoreP t).getD k 0 := by
-  have hc : (cellsRestoreP t).length = 16 := by simp [cellsRestoreP]
-  rw [restorePortsWP, List.getD_append _ _ _ _ (by omega)]
 def moveLoadP (t : Nat) : Program := GateMirror.forward (swapsG (moveLoadPairs t))
 def moveRestoreP (t f : Nat) : Program := GateMirror.forward (swapsG (moveRestorePairs t f))
 
 section
 open MappedCompressed StairArchiveGates
 
-/-- Window-form archive of block `j` at tick `t = start j + 15` (cells of ticks `t-10..t-1`, block `j`'s
-flags at `e0(t)+6..8`, codec scratch `scratchS t`), loaded inside block `j+1` after its pack at `t-10`.
-`archiveLoadP 10 = archiveLoad240`. -/
-def archiveLoadP (j : Fin 26) (d : Bool) : Program :=
-  renameProgram (fun q => (loadPortsWP (start j + 15) (e0P (start j + 15) + 6)).getD q 0)
-    (if d then ReducedWindowArchives.load0 else ReducedWindowArchives.load1) ++ moveLoadP (start j + 15)
-def archiveRestoreP (j : Fin 26) (d : Bool) : Program :=
-  renameProgram (fun q => (restorePortsWP (start j + 15)).getD q 0)
-    (if d then ReducedWindowArchives.restore0 else ReducedWindowArchives.restore1) ++ moveRestoreP (start j + 15) (e0P (start j + 15) + 6)
-/-- Stock-form archive at the exit tick `e` (flags parked at `bTop(e)+1..3`, exit-form scratch `scratchX e`).
-`exitLoadP 270 = archiveLoad270`. -/
-def exitLoadP (e : Nat) (d : Bool) : Program :=
-  renameProgram (fun q => (loadPortsXP e (bTopP e + 1)).getD q 0)
-    (if d then ReducedWindowArchives.load0 else ReducedWindowArchives.load1) ++ moveLoadP e
-def exitRestoreP (e : Nat) (d : Bool) : Program :=
-  renameProgram (fun q => (restorePortsXP e).getD q 0)
-    (if d then ReducedWindowArchives.restore0 else ReducedWindowArchives.restore1) ++ moveRestoreP e (bTopP e + 1)
 
 end
 
@@ -18941,13 +5802,13 @@ theorem toffoli_forward (ops : List Gate) : toffoliCount (GateMirror.forward ops
   | nil => rfl
   | cons g gs ih =>
     rw [forward_cons]
-    cases g <;> simp only [front, erase, toffoliCount, List.countP_cons, isCCX, isMake, ih] <;> simp <;> omega
+    cases g <;> simp only [front, erase, toffoliCount, List.countP_cons, isCCX, isMake, ih] <;> simp <;> (clear * -; omega)
 theorem meas_forward (ops : List Gate) : measurementCount (GateMirror.forward ops) = ops.countP isPop := by
   induction ops with
   | nil => rfl
   | cons g gs ih =>
     rw [forward_cons]
-    cases g <;> simp only [front, erase, measurementCount, List.countP_cons, isPop, ih] <;> simp <;> omega
+    cases g <;> simp only [front, erase, measurementCount, List.countP_cons, isPop, ih] <;> simp <;> (clear * -; omega)
 theorem slots_forward (ops : List Gate) : gateSlots (GateMirror.forward ops) = ops.length + ops.countP isPop := by
   induction ops with
   | nil => rfl
@@ -18958,11 +5819,11 @@ theorem slots_forward (ops : List Gate) : gateSlots (GateMirror.forward ops) = o
 private theorem toffoli_reverse (l : Program) : toffoliCount l.reverse = toffoliCount l := by
   induction l with
   | nil => rfl
-  | cons i l ih => rw [List.reverse_cons, toffoliCount_append, ih]; cases i <;> simp [toffoliCount] <;> omega
+  | cons i l ih => rw [List.reverse_cons, toffoliCount_append, ih]; cases i <;> simp [toffoliCount] <;> (clear * -; omega)
 private theorem meas_reverse (l : Program) : measurementCount l.reverse = measurementCount l := by
   induction l with
   | nil => rfl
-  | cons i l ih => rw [List.reverse_cons, measurementCount_append, ih]; cases i <;> simp [measurementCount] <;> omega
+  | cons i l ih => rw [List.reverse_cons, measurementCount_append, ih]; cases i <;> simp [measurementCount] <;> (clear * -; omega)
 private theorem slots_reverse (l : Program) : gateSlots l.reverse = gateSlots l := by
   simp [gateSlots, List.map_reverse, List.sum_reverse]
 theorem toffoli_inverse (ops : List Gate) : toffoliCount (inverse ops) = ops.countP isCCX + ops.countP isPop := by
@@ -18971,7 +5832,7 @@ theorem toffoli_inverse (ops : List Gate) : toffoliCount (inverse ops) = ops.cou
   | nil => rfl
   | cons g gs ih =>
     rw [List.map_cons]
-    cases g <;> simp only [back, erase, toffoliCount, List.countP_cons, isCCX, isPop, ih] <;> simp <;> omega
+    cases g <;> simp only [back, erase, toffoliCount, List.countP_cons, isCCX, isPop, ih] <;> simp <;> (clear * -; omega)
 theorem meas_inverse (ops : List Gate) : measurementCount (inverse ops) = ops.countP isMake := by
   rw [inverse, meas_reverse]
   induction ops with
@@ -19017,7 +5878,7 @@ theorem counts_addG : ∀ (cs ys : List Wire) (cin : Wire), ys.length = cs.lengt
     rw [e]
     exact ((⟨rfl, rfl, rfl, rfl⟩ : Counts [.make y cin c] 0 1 0 1).app
       (ih.app (⟨rfl, rfl, rfl, rfl⟩ : Counts [.pop y cin c, .cx cin y] 0 0 1 2))).congr
-      rfl (by first | omega | (simp <;> omega)) (by first | omega | (simp <;> omega)) (by first | omega | (simp <;> omega))
+      rfl (by first | omega | (simp <;> (clear * -; omega))) (by first | omega | (simp <;> omega)) (by first | omega | (simp <;> (clear * -; omega)))
   | [], [], _, h => by simp at h
   | [], _::_::_, _, h => by simp at h
   | _::_, [], _, h => by simp at h
@@ -19030,7 +5891,7 @@ theorem counts_shiftG (c : Wire) (w : Nat → Wire) (d n : Nat) : Counts (shiftG
 theorem counts_stageG (c : Wire) (w : Nat → Wire) (xs : List Wire) (d n : Nat) :
     Counts (stageG c w xs d n) n 0 0 (2*xs.length + 3*n) :=
   ((counts_togglesG c xs).app ((counts_shiftG c w d n).app (counts_togglesG c xs))).congr
-    (by omega) rfl rfl (by omega)
+    (by (clear * -; omega)) rfl rfl (by omega)
 theorem counts_digitsG (hot bank : Nat → Wire) (c d start n : Nat) :
     Counts (digitsG hot bank c d start n) (2*n) 0 0 (2*n) := by
   induction n generalizing start with
@@ -19038,19 +5899,6 @@ theorem counts_digitsG (hot bank : Nat → Wire) (c d start n : Nat) :
   | succ n ih =>
     exact ((⟨rfl, rfl, rfl, rfl⟩ : Counts (clearG (hot start) c d (bank start) (bank (start+1))) 2 0 0 2).app
       (ih (start+1))).congr (by omega) rfl rfl (by omega)
-theorem counts_wordG (a : Wire) : ∀ rs : List HighBankJoin.Column,
-    Counts (wordG a rs) rs.length 0 0 (3*rs.length + 2*rs.countP (fun r => r.hot.isSome) - rs.countP (fun r => r.low))
-  | [] => Counts.nil
-  | r::rs => by
-    have ih := counts_wordG a rs
-    have hp : Counts (pairG r.low a r.shadow r.tube) 1 0 0 (if r.low then 2 else 3) := by
-      cases r.low <;> exact ⟨rfl, rfl, rfl, rfl⟩
-    have ht : Counts (toggleG a r.hot) 0 0 0 (if r.hot.isSome then 1 else 0) := by
-      cases r.hot <;> exact ⟨rfl, rfl, rfl, rfl⟩
-    have hl := List.countP_le_length (p := fun r : HighBankJoin.Column => r.low) (l := rs)
-    exact (ht.app (hp.app (ih.app ht))).congr (by first | omega | (simp <;> omega)) rfl rfl (by
-      simp only [List.length_cons, List.countP_cons]
-      cases r.low <;> cases r.hot.isSome <;> simp <;> omega)
 theorem counts_chainG (c seq : Nat → Wire) {body : List Gate} {cb mb pb nb : Nat} (hb : Counts body cb mb pb nb) :
     ∀ (i n : Nat), Counts (chainG c seq body i n) cb (mb+n) (pb+n) (nb+2*n)
   | _, 0 => hb
@@ -19062,20 +5910,12 @@ theorem counts_chainG (c seq : Nat → Wire) {body : List Gate} {cb mb pb nb : N
     exact ((⟨rfl, rfl, rfl, rfl⟩ : Counts [.make (c i) (seq i) (c (i+1))] 0 1 0 1).app
       (ih.app (⟨rfl, rfl, rfl, rfl⟩ : Counts [.pop (c i) (seq i) (c (i+1))] 0 0 1 1))).congr
       (by omega) (by omega) (by omega) (by omega)
-theorem counts_eventsG : ∀ (a out : Wire) (ps : List (Wire × Wire)),
-    Counts (eventsG a out ps) 0 ps.length ps.length (4*ps.length + 1)
-  | _, _, [] => ⟨rfl, rfl, rfl, rfl⟩
-  | a, out, (x,t)::ps => by
-    have ih := counts_eventsG t out ps
-    exact ((⟨rfl, rfl, rfl, rfl⟩ : Counts [.x x, .make a x t] 0 1 0 2).app
-      (ih.app (⟨rfl, rfl, rfl, rfl⟩ : Counts [.pop a x t, .x x] 0 0 1 2))).congr
-      rfl (by first | omega | (simp <;> omega)) (by first | omega | (simp <;> omega)) (by first | omega | (simp <;> omega))
 theorem counts_swapsG : ∀ ps : List (Wire × Wire), Counts (swapsG ps) 0 0 0 (3*ps.length)
   | [] => Counts.nil
   | p::ps => by
     have e : swapsG (p::ps) = swapG p ++ swapsG ps := List.flatMap_cons
     rw [e]
-    exact ((⟨rfl, rfl, rfl, rfl⟩ : Counts (swapG p) 0 0 0 3).app (counts_swapsG ps)).congr rfl rfl rfl (by first | omega | (simp <;> omega))
+    exact ((⟨rfl, rfl, rfl, rfl⟩ : Counts (swapG p) 0 0 0 3).app (counts_swapsG ps)).congr rfl rfl rfl (by first | omega | (simp <;> (clear * -; omega)))
 theorem counts_exchangeG (c : Wire) : ∀ ps : List (Wire × Wire), Counts (exchangeG c ps) ps.length 0 0 (3*ps.length)
   | [] => Counts.nil
   | p::ps => by
@@ -19113,96 +5953,15 @@ theorem counts_flatCswap (n : Nat) (c : Wire) (f g : Nat → Wire) :
 
 /-! Fixed templates (by evaluation of the gate kinds only). -/
 
-theorem counts_leaveFix0 (s h : Nat) : Counts (leaveFix0 s h) 19 0 0 78 := ⟨rfl, rfl, rfl, rfl⟩
 theorem counts_leaveFix1 (s h : Nat) : Counts (leaveFix1 s h) 0 0 0 15 := ⟨rfl, rfl, rfl, rfl⟩
-theorem counts_leaveFix2 (s h : Nat) : Counts (leaveFix2 s h) 18 36 35 149 := ⟨rfl, rfl, rfl, rfl⟩
 theorem counts_leaveFix3 (s h : Nat) : Counts (leaveFix3 s h) 0 1 0 3 := ⟨rfl, rfl, rfl, rfl⟩
 theorem counts_leaveFix4 (s h : Nat) : Counts (leaveFix4 s h) 0 15 0 30 := ⟨rfl, rfl, rfl, rfl⟩
-theorem counts_leaveFix5 (s h : Nat) : Counts (leaveFix5 s h) 16 14 0 53 := ⟨rfl, rfl, rfl, rfl⟩
-theorem counts_leaveFix8 (s h : Nat) : Counts (leaveFix8 s h) 0 0 0 2 := ⟨rfl, rfl, rfl, rfl⟩
-theorem counts_leaveFix10 (s h : Nat) : Counts (leaveFix10 s h) 0 0 0 2 := ⟨rfl, rfl, rfl, rfl⟩
 theorem counts_leaveFix11 (s h : Nat) : Counts (leaveFix11 s h) 0 0 14 31 := ⟨rfl, rfl, rfl, rfl⟩
 theorem counts_leaveFix12 (s h : Nat) : Counts (leaveFix12 s h) 0 0 15 30 := ⟨rfl, rfl, rfl, rfl⟩
-theorem counts_enterFix (s h : Nat) : Counts (enterFix s h) 12 6 6 86 := ⟨rfl, rfl, rfl, rfl⟩
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Partial.counts_enterFix17
 /-! Segment counts. -/
 
-theorem counts_leaveAdjust (s : Nat) (hw : 1 ≤ wpP s) :
-    Counts (leaveAdjust s) 0 (wpP s - 1) (wpP s - 1) (5*wpP s - 2) :=
-  ((counts_cxsG _ _).app ((counts_addG _ _ _ (by first | omega | (simp <;> omega))).app (counts_cxsG _ _))).congr
-    (by simp) (by simp) (by simp) (by first | omega | (simp <;> omega))
-theorem counts_leaveBarrel (s : Nat) : Counts (leaveBarrel s) (4*wpP s + 11) 0 0 (12*wpP s + 97) :=
-  ((((counts_stageG _ _ _ _ _).app (counts_stageG _ _ _ _ _)).app (counts_stageG _ _ _ _ _)).app
-    (counts_stageG _ _ _ _ _)).congr (by omega) rfl rfl
-    (by simp only [controlsP0, controlsP1, controlsP2, controlsP3, List.length_cons, List.length_nil]; omega)
-theorem counts_leaveJoin (s : Nat) (hL : lowsP s ≤ 18) : Counts (leaveJoin s) 50 0 0 (118 - lowsP s) := by
-  have hw := counts_wordG 1614 (columnsP s)
-  have e1 : (columnsP s).length = 18 := by simp [columnsP]
-  have e2 : (columnsP s).countP (fun r => r.hot.isSome) = 16 := by
-    simp only [columnsP, List.countP_map]
-    show (List.range 18).countP (fun i => (if i < 16 then some (tagsP.getD i 0) else none : Option Wire).isSome) = 16
-    decide
-  have e3 : (columnsP s).countP (fun r => r.low) = lowsP s := by
-    simp only [columnsP, List.countP_map]
-    show (List.range 18).countP (fun i => decide (i < lowsP s)) = lowsP s
-    rw [countP_range_lt]; omega
-  rw [e1, e2, e3] at hw
-  exact ((counts_digitsG _ _ _ _ _ _).app hw).congr (by omega) rfl rfl (by omega)
-theorem counts_leaveLowStore (s : Nat) (hL : 1 ≤ lowsP s) :
-    Counts (leaveLowStore s) (lowsP s) (lowsP s - 1) (lowsP s + 1) (6*lowsP s + 4) := by
-  have a := counts_mapG (List.range (lowsP s)) (fun i => Gate.ccx 1556 (a0P s + i) (b0P s + i)) true false false
-    (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
-  have b := counts_xsG ((List.range (lowsP s)).map (b0P s + ·))
-  have c := counts_addG ((List.range (lowsP s - 1)).map (1559 + ·)) ((List.range (lowsP s)).map (b0P s + ·)) 1558
-    (by first | omega | (simp <;> omega))
-  exact ((((((⟨rfl, rfl, rfl, rfl⟩ :
-      Counts [.cx (e0P s + 3) 1560, .cx 1559 1560, .pop (e0P s + 3) (e0P s + 4) 1559] 0 0 1 3).app a).app b).app c).app
-    b).app (⟨rfl, rfl, rfl, rfl⟩ : Counts [.pop (b0P s - 1) 1557 1558, .cx (a0P s - 1) 1557, .x 1557] 0 0 1 3)).congr
-    (by simp) (by simp) (by first | omega | (simp <;> omega)) (by first | omega | (simp <;> omega))
-theorem counts_leaveStoreMapped (s : Nat) (hL : lowsP s ≤ wpP s + 15) :
-    Counts (leaveStoreMapped s) 0 (wpP s + 19) (wpP s + 18) (4*wpP s + 79) := by
-  let L := lowsP s; let top := a0P s + L - 1; let H := wpP s + 15 - L
-  let hi := (List.range H).map (fun i => bankW s (L+i))
-  let seq := fun i => if i = 0 then top else bankW s (L+i-1)
-  let seq2 := (List.range (L+1)).map (b0P s - 1 + ·)
-  have c1 := counts_chainG storeW seq (⟨rfl, rfl, rfl, rfl⟩ : Counts [.cx (storeW (H+1)) 1557, .x 1557] 0 0 0 2) 0 (H+1)
-  have c2 := counts_chainG (1558 + ·) (b0P s - 1 + ·)
-    (⟨rfl, rfl, rfl, rfl⟩ : Counts [.cx (1558+(L+1)) 1556, .x 1556] 0 0 0 2) 0 (L+1)
-  have x1 := counts_xsG hi
-  have x2 := counts_xsG hi.reverse
-  have x3 := counts_xsG seq2
-  have x4 := counts_xsG seq2.reverse
-  exact ((((((((((⟨rfl, rfl, rfl, rfl⟩ : Counts [.make (top-2) (top-1) 1558, .x 1558, .x top] 0 1 0 3).app
-    x1).app c1).app x2).app (⟨rfl, rfl, rfl, rfl⟩ :
-      Counts [.x top, .x 1558, .pop (top-2) (top-1) 1558, .make 1556 1557 1558, .x 1558] 0 1 1 5)).app
-    x3).app c2).app x4).app (⟨rfl, rfl, rfl, rfl⟩ : Counts [.x 1558] 0 0 0 1))).congr
-    (by simp) (by simp [H, L]; omega) (by simp [H, L]; omega) (by simp [hi, seq2, H, L]; omega)
-theorem counts_leaveLowClose (s : Nat) : Counts (leaveLowClose s) (lowsP s + 1) 0 0 (4*lowsP s + 19) := by
-  have a := counts_xsG ((List.range 15).map (s+16+·))
-  have b := counts_mapG (List.range (lowsP s + 1)) (fun i => Gate.cx (e0P s + 5) (b0P s - 1 + i)) false false false
-    (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
-  have c := counts_flatCswap (lowsP s + 1) (s+30) (fun i => b0P s - 1 + i) (fun i => a0P s - 1 + i)
-  exact ((a.app b).app c).congr (by simp) (by simp) (by simp) (by first | omega | (simp <;> omega))
-theorem counts_leaveClose (s : Nat) (hn : 3 ≤ wpP (s+15)) :
-    Counts (leaveClose s) 0 5 5 (21 + 3*(wpP (s+15) + 3)) := by
-  have a := counts_eventsG (e0P s + 7) (e0P s + 4)
-    [(OB5.sig (s+14) (s+1044), 1556), (OB5.sig (s+14) (s+1045), 1559), (OB5.sig (s+14) (s+1046), 1560),
-     (OB5.sig (s+14) (s+1047), 1561), (OB5.sig (s+14) (s+1048), 1562)]
-  have b := counts_swapsG (movesP s)
-  exact (a.app b).congr (by simp) (by simp) (by simp) (by simp [movesP]; omega)
 
-/-- The whole leave, for every block start `s` with a sane geometry. -/
-theorem counts_leaveOps (s : Nat) (hw : 4 ≤ wpP s) (hL1 : 1 ≤ lowsP s) (hL2 : lowsP s ≤ 18)
-    (hn : 3 ≤ wpP (s+15)) :
-    Counts (leaveOps s) (4*wpP s + 2*lowsP s + 115) (2*wpP s + lowsP s + 88) (2*wpP s + lowsP s + 87)
-      (21*wpP s + 9*lowsP s + 738 + 3*wpP (s+15)) := by
-  have := ((((((((((((((((counts_leaveFix0 s (sbP s)).app (counts_leaveFix1 s (sbP s))).app
-    (counts_leaveFix2 s (sbP s))).app (counts_leaveFix3 s (sbP s))).app (counts_leaveFix4 s (sbP s))).app
-    (counts_leaveFix5 s (sbP s))).app (counts_leaveAdjust s (by omega))).app (counts_leaveBarrel s)).app
-    (counts_leaveFix8 s (sbP s))).app (counts_leaveJoin s hL2)).app (counts_leaveFix10 s (sbP s))).app
-    (counts_leaveFix11 s (sbP s))).app (counts_leaveFix12 s (sbP s))).app (counts_leaveLowStore s hL1)).app
-    (counts_leaveStoreMapped s (by omega))).app (counts_leaveLowClose s)).app (counts_leaveClose s hn)
-  exact this.congr (by omega) (by omega) (by omega) (by omega)
 
 theorem latch_counts (e : Option Wire) (out : Wire) : ∀ (a : Wire) (ps : List (Wire × Wire)),
     Counts (latchChainG e out a ps) (if e.isSome then 1 else 0) ps.length ps.length (2*ps.length + 2)
@@ -19213,7 +5972,7 @@ theorem latch_counts (e : Option Wire) (out : Wire) : ∀ (a : Wire) (ps : List 
     rw [eq]
     exact ((⟨rfl, rfl, rfl, rfl⟩ : Counts [.make a x t] 0 1 0 1).app
       (ih.app (⟨rfl, rfl, rfl, rfl⟩ : Counts [.pop a x t] 0 0 1 1))).congr
-      (by omega) (by first | omega | (simp <;> omega)) (by first | omega | (simp <;> omega)) (by first | omega | (simp <;> omega))
+      (by omega) (by first | omega | (simp <;> omega)) (by first | omega | (simp <;> omega)) (by first | omega | (simp <;> (clear * -; omega)))
 theorem counts_latchG (rev : Bool) (e : Option Wire) (out a : Wire) (ps : List (Wire × Wire)) :
     Counts (latchG rev e out a ps) (if e.isSome then 1 else 0) ps.length ps.length (4*ps.length + 4) := by
   have x1 := counts_xsG (a :: ps.map Prod.fst)
@@ -19221,59 +5980,12 @@ theorem counts_latchG (rev : Bool) (e : Option Wire) (out a : Wire) (ps : List (
   have l : (if rev then (a :: ps.map Prod.fst).reverse else a :: ps.map Prod.fst).length = ps.length + 1 := by
     cases rev <;> simp
   rw [l] at x2
-  exact (x1.app ((latch_counts e out a ps).app x2)).congr (by omega) (by omega) (by omega) (by first | omega | (simp <;> omega))
+  exact (x1.app ((latch_counts e out a ps).app x2)).congr (by (clear * -; omega)) (by (clear * -; omega)) (by (clear * -; omega)) (by first | omega | (simp <;> (clear * -; omega)))
 
-/-- The portal at tick `t`. -/
-theorem counts_portalOps (t : Nat) (hw : 5 ≤ wpP t) :
-    Counts (portalOps t) (2*wpP t + 1) (3*wpP t - 5) (3*wpP t - 5) (18*wpP t - 2) := by
-  let w := wpP t; let aBot := a0P t; let bBot := 802 + sbP t
-  let rA := (List.range w).map (aBot + ·); let rB := (List.range w).map (bBot + ·)
-  let bA := (List.range (w-3)).map (aBot + 3 + ·); let bB := (List.range (w-3)).map (bBot + 3 + ·)
-  let sgn := e0P t + 5; let G := t + 15; let f3 := e0P t + 3; let f4 := e0P t + 4
-  have zAB : (rA.zip rB).length = w := by simp [rA, rB]
-  have zb : (bA.zip bB).length = w - 3 := by simp [bA, bB]
-  have p1 := counts_exchangeG G (rA.zip rB)
-  have p2 := counts_cxsG sgn rB
-  have p3 := counts_latchG true none 1556 1557 ((List.range (w-2)).map (fun i => (aBot+2+i, 1558+i)))
-  have p4 := counts_latchG false (some f3) f4 bBot ((List.range (w-1)).map (fun i => (bBot+1+i, 1556+i)))
-  have p5 := counts_addG ((List.range (w-4)).map (1557 + ·)) bB 1556 (by simp [bB]; omega)
-  have p6 := counts_mapG (bA.zip bB) (fun p => Gate.ccx f4 p.1 p.2) true false false (fun _ => rfl) (fun _ => rfl)
-    (fun _ => rfl)
-  have p7 := counts_transferG (bA.zip bB)
-  have p8 := counts_cxsG sgn [bBot, bBot+1, bBot+2]
-  have p9 := counts_exchangeG G [(aBot, bBot), (aBot+1, bBot+1), (aBot+2, bBot+2)]
-  exact ((((((((((((((⟨rfl, rfl, rfl, rfl⟩ : Counts [.cx (aBot + w - 1) sgn, .cx (bTopP t) sgn] 0 0 0 2).app
-    p1).app p2).app (⟨rfl, rfl, rfl, rfl⟩ : Counts [.make aBot (aBot+1) 1557] 0 1 0 1)).app p3).app
-    (⟨rfl, rfl, rfl, rfl⟩ : Counts [.pop aBot (aBot+1) 1557, .cx 1556 f3, .cx f3 1556] 0 0 1 3)).app p4).app
-    (⟨rfl, rfl, rfl, rfl⟩ : Counts [.x (aBot+2), .make (bBot+2) (aBot+2) 1556] 0 1 0 2)).app p5).app p6).app
-    (⟨rfl, rfl, rfl, rfl⟩ : Counts [.pop (bBot+2) (aBot+2) 1556, .x (aBot+2)] 0 0 1 2)).app p7).app p8).app p9).congr
-    (by simp [zAB, zb, w] at *; omega) (by simp [zAB, zb, w] at *; omega) (by simp [zAB, zb, w] at *; omega)
-    (by simp [zAB, zb, rB, w] at *; omega)
 
-theorem counts_parkOps (e : Nat) : Counts (parkOps e) 0 0 0 9 := (counts_swapsG _).congr rfl rfl rfl rfl
 
 /-! Window statements (the interface par-d uses). `j ∈ [1,21]` covers blocks 90..390 (exit 405). -/
 
-theorem window_geom : ∀ j : Fin 26, 3 ≤ j.val → j.val ≤ 23 →
-    31 ≤ wpP (start j) ∧ 10 ≤ lowsP (start j) ∧ lowsP (start j) ≤ 11 ∧ 38 ≤ wpP (start j + 15) := by
-  decide
-theorem enter_counts (j : Fin 26) :
-    toffoliCount (enterP j) = 18 ∧ toffoliCount (enterInvP j) = 18 ∧
-    measurementCount (enterP j) = 6 ∧ measurementCount (enterInvP j) = 6 ∧
-    gateSlots (enterP j) = 92 ∧ gateSlots (enterInvP j) = 92 :=
-  (counts_enterFix _ _).programs
-theorem portal_counts (t : Nat) (hw : 5 ≤ wpP t) :
-    toffoliCount (portalP t) = 5*wpP t - 4 ∧ toffoliCount (portalInvP t) = 5*wpP t - 4 ∧
-    measurementCount (portalP t) = 3*wpP t - 5 ∧ measurementCount (portalInvP t) = 3*wpP t - 5 ∧
-    gateSlots (portalP t) = 21*wpP t - 7 ∧ gateSlots (portalInvP t) = 21*wpP t - 7 := by
-  obtain ⟨t1,t2,m1,m2,s1,s2⟩ := (counts_portalOps t hw).programs
-  exact ⟨by rw [portalP, t1]; omega, by rw [portalInvP, t2]; omega, by rw [portalP, m1], by rw [portalInvP, m2],
-    by rw [portalP, s1]; omega, by rw [portalInvP, s2]; omega⟩
-theorem park_counts (e : Nat) :
-    toffoliCount (parkP e) = 0 ∧ toffoliCount (parkInvP e) = 0 ∧
-    measurementCount (parkP e) = 0 ∧ measurementCount (parkInvP e) = 0 ∧
-    gateSlots (parkP e) = 9 ∧ gateSlots (parkInvP e) = 9 :=
-  (counts_parkOps e).programs
 
 end ECDSAAdd.Entrant.StairPacket.Partial
 
@@ -19289,8 +6001,6 @@ open Arithmetic GateMirror Challenge
 set_option linter.unusedVariables false
 set_option linter.unusedSimpArgs false
 
-/-- The move rows `(tag i, join cell i)`. -/
-def moveRows (s : Nat) : List MoveChain.Row := (List.range 16).map (fun i => (tagsP.getD i 0, a0P s + i))
 /-- `digitsG` without its clears (the kept half of the digit pass). -/
 def keptG (hot bank : Nat → Wire) (d start : Nat) : Nat → List Gate
   | 0 => []
@@ -19300,26 +6010,11 @@ def rowsD (hot bank : Nat → Wire) (start : Nat) : Nat → List MoveChain.Row
   | 0 => []
   | n+1 => (hot start, bank start) :: rowsD hot bank (start+1) n
 
-/-- Segment 5 of the move leave: the selector with the cross mux as controlled swaps. -/
-def leaveFix5Move (s h : Nat) : List Gate :=
-  (leaveFix5 s h).take 27 ++ (rowGates (e0P s + 6) (moveRows s) ++ (leaveFix5 s h).drop 43)
-/-- Segment 9 of the move leave: the digit pass without the clears, then the word pass. -/
-def leaveJoinMove (s : Nat) : List Gate :=
-  keptG (tagsP.getD · 0) (fun i => a0P s + i) 1613 0 16 ++ wordG 1614 (columnsP s)
 
-/-- The move leave of the block at tick `s` (c9cc6a76's `leave{s}Move`, generic). -/
-def leaveMoveOps (s : Nat) : List Gate :=
-  leaveFix0 s (sbP s) ++ leaveFix1 s (sbP s) ++ leaveFix2 s (sbP s) ++ leaveFix3 s (sbP s) ++
-  leaveFix4 s (sbP s) ++ leaveFix5Move s (sbP s) ++ leaveAdjust s ++ leaveBarrel s ++
-  leaveFix8 s (sbP s) ++ leaveJoinMove s ++ leaveFix10 s (sbP s) ++ leaveFix11 s (sbP s) ++
-  leaveFix12 s (sbP s) ++ leaveLowStore s ++ leaveStoreMapped s ++ leaveLowClose s ++ leaveClose s
 
-def leaveMoveP (j : Fin 26) : Program := GateMirror.forward (leaveMoveOps (start j))
-def leaveMoveInvP (j : Fin 26) : Program := inverse (leaveMoveOps (start j))
 
 /-! Counts. -/
 
-theorem moveRows_length (s : Nat) : (moveRows s).length = 16 := by simp [moveRows]
 
 theorem counts_rowGates (c : Wire) : ∀ rs : List MoveChain.Row, Counts (rowGates c rs) rs.length 0 0 (3*rs.length)
   | [] => Counts.nil
@@ -19335,94 +6030,16 @@ theorem counts_keptG (hot bank : Nat → Wire) (d : Nat) : ∀ start n, Counts (
     exact ((⟨rfl, rfl, rfl, rfl⟩ : Counts [.ccx (hot start) d (bank (start+1))] 1 0 0 1).app ih).congr
       (by omega) rfl rfl (by omega)
 
-theorem counts_leaveFix5Move (s h : Nat) : Counts (leaveFix5Move s h) 16 14 0 85 := by
-  have a : Counts ((leaveFix5 s h).take 27) 0 13 0 27 := ⟨rfl, rfl, rfl, rfl⟩
-  have b : Counts ((leaveFix5 s h).drop 43) 0 1 0 10 := ⟨rfl, rfl, rfl, rfl⟩
-  have r := counts_rowGates (e0P s + 6) (moveRows s)
-  rw [moveRows_length] at r
-  exact (a.app (r.app b)).congr rfl rfl rfl rfl
 
-theorem counts_leaveJoinMove (s : Nat) (hL : lowsP s ≤ 18) : Counts (leaveJoinMove s) 34 0 0 (102 - lowsP s) := by
-  have hw := counts_wordG 1614 (columnsP s)
-  have e1 : (columnsP s).length = 18 := by simp [columnsP]
-  have e2 : (columnsP s).countP (fun r => r.hot.isSome) = 16 := by
-    simp only [columnsP, List.countP_map]
-    show (List.range 18).countP (fun i => (if i < 16 then some (tagsP.getD i 0) else none : Option Wire).isSome) = 16
-    decide
-  have e3 : (columnsP s).countP (fun r => r.low) = lowsP s := by
-    have hl := (counts_leaveJoin s hL).len
-    have hd := (counts_digitsG (tagsP.getD · 0) (fun i => a0P s + i) (e0P s + 6) 1613 0 16).len
-    have hw' := hw.len
-    simp only [leaveJoin, List.length_append] at hl
-    rw [e1, e2] at hw'
-    omega
-  rw [e1, e2, e3] at hw
-  exact ((counts_keptG _ _ 1613 0 16).app hw).congr (by omega) rfl rfl (by omega)
 
-theorem counts_leaveMoveOps (s : Nat) (hw : 4 ≤ wpP s) (hL1 : 1 ≤ lowsP s) (hL2 : lowsP s ≤ 18)
-    (hn : 3 ≤ wpP (s+15)) :
-    Counts (leaveMoveOps s) (4*wpP s + 2*lowsP s + 99) (2*wpP s + lowsP s + 88) (2*wpP s + lowsP s + 87)
-      (21*wpP s + 9*lowsP s + 754 + 3*wpP (s+15)) := by
-  have := ((((((((((((((((counts_leaveFix0 s (sbP s)).app (counts_leaveFix1 s (sbP s))).app
-    (counts_leaveFix2 s (sbP s))).app (counts_leaveFix3 s (sbP s))).app (counts_leaveFix4 s (sbP s))).app
-    (counts_leaveFix5Move s (sbP s))).app (counts_leaveAdjust s (by omega))).app (counts_leaveBarrel s)).app
-    (counts_leaveFix8 s (sbP s))).app (counts_leaveJoinMove s hL2)).app (counts_leaveFix10 s (sbP s))).app
-    (counts_leaveFix11 s (sbP s))).app (counts_leaveFix12 s (sbP s))).app (counts_leaveLowStore s hL1)).app
-    (counts_leaveStoreMapped s (by omega))).app (counts_leaveLowClose s)).app (counts_leaveClose s hn)
-  have base := counts_leaveOps s hw hL1 hL2 hn
-  exact this.congr (by omega) (by omega) (by omega) (by omega)
 
-theorem leaveMove_counts (j : Fin 26) (h0 : 3 ≤ j.val) (h1 : j.val ≤ 23) :
-    toffoliCount (leaveMoveP j) = 6*wpP (start j) + 3*lowsP (start j) + 187 ∧
-    toffoliCount (leaveMoveInvP j) = 6*wpP (start j) + 3*lowsP (start j) + 186 ∧
-    measurementCount (leaveMoveP j) = 2*wpP (start j) + lowsP (start j) + 87 ∧
-    measurementCount (leaveMoveInvP j) = 2*wpP (start j) + lowsP (start j) + 88 ∧
-    gateSlots (leaveMoveP j) = 23*wpP (start j) + 10*lowsP (start j) + 841 + 3*wpP (start j + 15) ∧
-    gateSlots (leaveMoveInvP j) = 23*wpP (start j) + 10*lowsP (start j) + 842 + 3*wpP (start j + 15) := by
-  obtain ⟨g1,g2,g3,g4⟩ := window_geom j h0 (by omega)
-  obtain ⟨t1,t2,m1,m2,s1,s2⟩ := (counts_leaveMoveOps (start j) (by omega) (by omega) (by omega) (by omega)).programs
-  refine ⟨?_,?_,?_,?_,?_,?_⟩
-  · rw [leaveMoveP, t1]; omega
-  · rw [leaveMoveInvP, t2]; omega
-  · rw [leaveMoveP, m1]
-  · rw [leaveMoveInvP, m2]
-  · rw [leaveMoveP, s1]; omega
-  · rw [leaveMoveInvP, s2]; omega
 
 /-! Shape: the reference leave and the move leave share every gate outside the mux and the digit pass. -/
 
-def moveA (s : Nat) : List Gate :=
-  leaveFix0 s (sbP s) ++ leaveFix1 s (sbP s) ++ leaveFix2 s (sbP s) ++ leaveFix3 s (sbP s) ++
-  leaveFix4 s (sbP s) ++ (leaveFix5 s (sbP s)).take 27
-def moveMux (s : Nat) : List Gate := ((leaveFix5 s (sbP s)).drop 27).take 16
-def moveB (s : Nat) : List Gate :=
-  (leaveFix5 s (sbP s)).drop 43 ++ leaveAdjust s ++ leaveBarrel s ++ leaveFix8 s (sbP s)
-def moveDig (s : Nat) : List Gate := digitsG (tagsP.getD · 0) (fun i => a0P s + i) (e0P s + 6) 1613 0 16
-def moveKept (s : Nat) : List Gate := keptG (tagsP.getD · 0) (fun i => a0P s + i) 1613 0 16
-def moveC (s : Nat) : List Gate :=
-  wordG 1614 (columnsP s) ++ leaveFix10 s (sbP s) ++ leaveFix11 s (sbP s) ++
-  leaveFix12 s (sbP s) ++ leaveLowStore s ++ leaveStoreMapped s ++ leaveLowClose s ++ leaveClose s
 
-theorem fix5_split (s h : Nat) :
-    leaveFix5 s h = (leaveFix5 s h).take 27 ++ (((leaveFix5 s h).drop 27).take 16 ++ (leaveFix5 s h).drop 43) := rfl
 
-theorem leaveOps_shape (s : Nat) :
-    leaveOps s = moveA s ++ (moveMux s ++ (moveB s ++ (moveDig s ++ moveC s))) := by
-  have e := fix5_split s (sbP s)
-  unfold leaveOps moveA moveMux moveB moveDig moveC leaveJoin
-  conv_lhs => rw [e]
-  simp only [List.append_assoc]
 
-theorem leaveMoveOps_shape (s : Nat) :
-    leaveMoveOps s = moveA s ++ (rowGates (e0P s + 6) (moveRows s) ++ (moveB s ++ (moveKept s ++ moveC s))) := by
-  unfold leaveMoveOps moveA moveB moveKept moveC leaveJoinMove leaveFix5Move
-  simp only [List.append_assoc]
 
-theorem mux_forward (s : Nat) : GateMirror.forward (moveMux s) = MoveChain.mux (e0P s + 6) (moveRows s) := by
-  have e : sbP s + 1580 = e0P s + 6 := by unfold e0P; omega
-  unfold moveMux
-  rw [← e]
-  rfl
 
 theorem digits_weave (hot bank : Nat → Wire) (c d : Nat) : ∀ start n,
     GateMirror.forward (digitsG hot bank c d start n) =
@@ -19434,11 +6051,7 @@ theorem digits_weave (hot bank : Nat → Wire) (c d : Nat) : ∀ start n,
         GateMirror.forward (digitsG hot bank c d (start+1) n) = _
     rw [ih]; rfl
 
-theorem rowsD_moveRows (s : Nat) : rowsD (tagsP.getD · 0) (fun i => a0P s + i) 0 16 = moveRows s := rfl
 
-theorem dig_forward (s : Nat) :
-    GateMirror.forward (moveDig s) = MoveChain.weave (e0P s + 6) (moveRows s) (GateMirror.forward (moveKept s)) := by
-  unfold moveDig moveKept; rw [digits_weave, rowsD_moveRows]
 
 end ECDSAAdd.Entrant.StairPacket.Partial
 end
@@ -19512,9 +6125,6 @@ one small decide each). Leave physical: par-c1. -/
 
 /-! Geometry facts on the window (ticks 90..405). -/
 
-theorem rail_facts (s : Nat) (h0 : 90 ≤ s) (h1 : s ≤ 405) :
-    sbP s + 47 ≤ railP s ∧ railP s ≤ 258 ∧ sbP s = (513 - s)/2 ∧ (s ≤ 255 ∨ railP s = 513 - s) := by
-  unfold railP sbP; split_ifs <;> omega
 theorem physical_of_proper (ops : List Gate) (h : ∀ g ∈ ops, proper g = true) :
     GatePhysical (GateMirror.forward ops) ∧ GatePhysical (inverse ops) := by
   constructor <;> apply physicalGateCheck_correct <;> rw [List.all_eq_true] <;> intro i hi
@@ -19527,14 +6137,6 @@ theorem physical_of_proper (ops : List Gate) (h : ∀ g ∈ ops, proper g = true
     have hp := h g hg
     cases g <;> simp_all [back, erase, physicalGateCheck, proper]
 
-theorem enter_proper (s : Nat) (h0 : 90 ≤ s) (h1 : s ≤ 405) : ∀ g ∈ enterOps s, proper g = true := by
-  obtain ⟨f1, f2, f3, f4⟩ := rail_facts s h0 h1
-  unfold enterOps enterFix
-  simp only [List.forall_mem_cons, List.forall_mem_nil, proper, decide_eq_true_eq, and_true, ne_eq]
-  and_intros <;> first | trivial | (intro x hx; cases hx) | omega | exact Nat.ne_of_gt (by omega) | exact Nat.ne_of_lt (by omega)
-theorem enterP_physical (j : Fin 26) (h0 : 3 ≤ j.val) (h1 : j.val ≤ 24) :
-    GatePhysical (enterP j) ∧ GatePhysical (enterInvP j) :=
-  physical_of_proper _ (enter_proper (start j) (by simp [start]; omega) (by simp [start]; omega))
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Partial.park_proper
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Partial.parkP_physical
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Partial.portal_proper405
@@ -19563,30 +6165,6 @@ theorem moves240_counts :
     toffoliCount moveLoad240 = 0 ∧ measurementCount moveLoad240 = 0 ∧ gateSlots moveLoad240 = 33 ∧
     toffoliCount moveRestore240 = 0 ∧ measurementCount moveRestore240 = 0 ∧ gateSlots moveRestore240 = 54 := by
   decide +kernel
-/-- Every archive piece costs what dadon's archive at 240 costs (same codec program, renamed; same move counts). -/
-theorem archive_counts (j : Fin 26) (e : Nat) (d : Bool) :
-    toffoliCount (archiveLoadP j d) = toffoliCount (archiveLoad240 d) ∧
-    measurementCount (archiveLoadP j d) = measurementCount (archiveLoad240 d) ∧
-    gateSlots (archiveLoadP j d) = gateSlots (archiveLoad240 d) ∧
-    toffoliCount (archiveRestoreP j d) = toffoliCount (archiveRestore240 d) ∧
-    measurementCount (archiveRestoreP j d) = measurementCount (archiveRestore240 d) ∧
-    gateSlots (archiveRestoreP j d) = gateSlots (archiveRestore240 d) ∧
-    toffoliCount (exitLoadP e d) = toffoliCount (archiveLoad240 d) ∧
-    measurementCount (exitLoadP e d) = measurementCount (archiveLoad240 d) ∧
-    gateSlots (exitLoadP e d) = gateSlots (archiveLoad240 d) ∧
-    toffoliCount (exitRestoreP e d) = toffoliCount (archiveRestore240 d) ∧
-    measurementCount (exitRestoreP e d) = measurementCount (archiveRestore240 d) ∧
-    gateSlots (exitRestoreP e d) = gateSlots (archiveRestore240 d) := by
-  have r1 : ∀ (f : Wire → Wire) (p : Program), toffoliCount (renameProgram f p) = toffoliCount p :=
-    fun f p => (renameProgram_counts f p).1
-  have r2 : ∀ (f : Wire → Wire) (p : Program), measurementCount (renameProgram f p) = measurementCount p :=
-    fun f p => (renameProgram_counts f p).2
-  obtain ⟨l1,l2,l3,l4,l5,l6⟩ := moves_counts (start j + 15) (e0P (start j + 15) + 6)
-  obtain ⟨k1,k2,k3,k4,k5,k6⟩ := moves_counts e (bTopP e + 1)
-  obtain ⟨m1,m2,m3,m4,m5,m6⟩ := moves240_counts
-  simp only [archiveLoadP, archiveRestoreP, exitLoadP, exitRestoreP, archiveLoad240, archiveRestore240,
-    toffoliCount_append, measurementCount_append, gateSlots_append, r1, r2, rename_gateSlots,
-    l1, l2, l3, l4, l5, l6, k1, k2, k3, k4, k5, k6, m1, m2, m3, m4, m5, m6, and_self]
 
 end ECDSAAdd.Entrant.StairPacket.Partial
 
@@ -19730,14 +6308,9 @@ theorem allAT_digitsG {A T : Wire → Prop} (hot bank : Nat → Wire) (c d : Nat
   | _, 0, _ => allAT_nil
   | start, n+1, h => by
     have h0 := h start (Nat.le_refl _) (by omega)
-    refine allAT_append ?_ (allAT_digitsG hot bank c d hc hd (start+1) n (fun i h1 h2 => h i (by omega) (by omega)))
+    refine allAT_append ?_ (allAT_digitsG hot bank c d hc hd (start+1) n (fun i h1 h2 => h i (by (clear * - h1; omega)) (by omega)))
     exact allAT_cons (ok_ccx h0.1 hc h0.2.1) (allAT_cons (ok_ccx h0.1 hd h0.2.2) allAT_nil)
 
-theorem allAT_pairG {A T : Wire → Prop} (low : Bool) (a s t : Wire) (ha : A a) (hs : A s ∧ T s) (ht : A t ∧ T t) :
-    AllAT A T (pairG low a s t) := by
-  cases low
-  · exact allAT_cons (ok_cx hs.1 ht.2) (allAT_cons (ok_cx ht.1 hs.2) (allAT_cons (ok_ccx ha ht.1 hs.2) allAT_nil))
-  · exact allAT_cons (ok_cx ht.1 hs.2) (allAT_cons (ok_ccx ha hs.1 ht.2) allAT_nil)
 
 theorem allAT_toggleG {A T : Wire → Prop} (a : Wire) (o : Option Wire) (ha : T a) (ho : ∀ w, o = some w → A w) :
     AllAT A T (toggleG a o) := by
@@ -19746,14 +6319,6 @@ theorem allAT_toggleG {A T : Wire → Prop} (a : Wire) (o : Option Wire) (ha : T
   | some w =>
     exact allAT_cons (ok_cx (ho _ rfl) ha) allAT_nil
 
-theorem allAT_wordG {A T : Wire → Prop} (a : Wire) (ha : A a ∧ T a) : ∀ rows : List HighBankJoin.Column,
-    (∀ r ∈ rows, (∀ w, r.hot = some w → A w) ∧ (A r.shadow ∧ T r.shadow) ∧ (A r.tube ∧ T r.tube)) →
-      AllAT A T (wordG a rows)
-  | [], _ => allAT_nil
-  | r::rs, h => by
-    have h0 := h r (by simp)
-    exact allAT_append (allAT_toggleG _ _ ha.2 h0.1) (allAT_append (allAT_pairG _ _ _ _ ha.1 h0.2.1 h0.2.2)
-      (allAT_append (allAT_wordG a ha rs (fun x hx => h x (List.mem_cons_of_mem _ hx))) (allAT_toggleG _ _ ha.2 h0.1)))
 
 theorem allAT_chainG {A T : Wire → Prop} (c seq : Nat → Wire) (body : List Gate) (hb : AllAT A T body) :
     ∀ i n, (∀ k, i ≤ k → k ≤ i + n → A (c k) ∧ (i < k → T (c k))) → (∀ k, i ≤ k → k < i + n → A (seq k)) →
@@ -19764,20 +6329,11 @@ theorem allAT_chainG {A T : Wire → Prop} (c seq : Nat → Wire) (body : List G
     have s0 := hs i (Nat.le_refl _) (by omega)
     have t1 := c1.2 (by omega)
     refine allAT_cons ?_ (allAT_append (allAT_chainG c seq body hb (i+1) n
-      (fun k h1 h2 => ⟨(hc k (by omega) (by omega)).1, fun _ => (hc k (by omega) (by omega)).2 (by omega)⟩)
-      (fun k h1 h2 => hs k (by omega) (by omega))) (allAT_cons (ok_pop c0.1 s0 t1) allAT_nil))
+      (fun k h1 h2 => ⟨(hc k (by (clear * - h1; omega)) (by omega)).1, fun _ => (hc k (by omega) (by omega)).2 (by (rename_i om_r0; clear * - om_r0; omega))⟩)
+      (fun k h1 h2 => hs k (by (clear * - h1; omega)) (by omega))) (allAT_cons (ok_pop c0.1 s0 t1) allAT_nil))
     exact ok_make c0.1 s0 t1
 termination_by _ n => n
 
-theorem allAT_eventsG {A T : Wire → Prop} : ∀ (a out : Wire) (ps : List (Wire × Wire)), A a → T out →
-    (∀ p ∈ ps, (A p.1 ∧ T p.1) ∧ (A p.2 ∧ T p.2)) → AllAT A T (eventsG a out ps)
-  | a, out, [], ha, ho, _ => allAT_cons (ok_cx ha ho) allAT_nil
-  | a, out, (x,t)::ps, ha, ho, hp => by
-    have h0 := hp (x,t) (by simp)
-    have rest := allAT_eventsG t out ps h0.2.1 ho (fun p h => hp p (List.mem_cons_of_mem _ h))
-    obtain ⟨hx, ht⟩ := h0
-    exact allAT_append (allAT_cons (ok_x hx.2) (allAT_cons (ok_make ha hx.1 ht.2) allAT_nil))
-      (allAT_append rest (allAT_cons (ok_pop ha hx.1 ht.2) (allAT_cons (ok_x hx.2) allAT_nil)))
 
 theorem allAT_swapsG {A T : Wire → Prop} (ps : List (Wire × Wire)) (hp : ∀ p ∈ ps, (A p.1 ∧ T p.1) ∧ (A p.2 ∧ T p.2)) :
     AllAT A T (swapsG ps) := by
@@ -19825,9 +6381,6 @@ theorem allW_digitsG {P : Wire → Prop} (hot bank : Nat → Wire) (c d : Nat) (
     (h : ∀ i, start ≤ i → i < start + n → P (hot i) ∧ P (bank i) ∧ P (bank (i+1))) :
     AllW P (digitsG hot bank c d start n) :=
   allW_of_allAT (allAT_digitsG hot bank c d hc hd start n h)
-theorem allW_wordG {P : Wire → Prop} (a : Wire) (ha : P a) (rows : List HighBankJoin.Column)
-    (h : ∀ r ∈ rows, (∀ w, r.hot = some w → P w) ∧ P r.shadow ∧ P r.tube) : AllW P (wordG a rows) :=
-  allW_of_allAT (allAT_wordG a ⟨ha, ha⟩ rows (fun r hr => ⟨(h r hr).1, ⟨(h r hr).2.1, (h r hr).2.1⟩, ⟨(h r hr).2.2, (h r hr).2.2⟩⟩))
 theorem allW_chainG {P : Wire → Prop} (c seq : Nat → Wire) (body : List Gate) (hb : AllW P body) (i n : Nat)
     (hc : ∀ k, i ≤ k → k ≤ i + n → P (c k)) (hs : ∀ k, i ≤ k → k < i + n → P (seq k)) :
     AllW P (chainG c seq body i n) := by
@@ -19835,9 +6388,6 @@ theorem allW_chainG {P : Wire → Prop} (c seq : Nat → Wire) (body : List Gate
   have hb' : AllAT P P body := fun k hk => ⟨fun q hq => hb k hk q (by rw [Gate.wires_eq]; exact List.mem_append_left _ hq),
     hb k hk _ (by rw [Gate.wires_eq]; exact List.mem_append_right _ (List.mem_singleton_self _))⟩
   exact allW_of_allAT (allAT_chainG c seq body hb' i n (fun k h1 h2 => ⟨hc k h1 h2, fun _ => hc k h1 h2⟩) hs) g hg
-theorem allW_eventsG {P : Wire → Prop} (a out : Wire) (ps : List (Wire × Wire)) (ha : P a) (ho : P out)
-    (hp : ∀ p ∈ ps, P p.1 ∧ P p.2) : AllW P (eventsG a out ps) :=
-  allW_of_allAT (allAT_eventsG a out ps ha ho (fun p h => ⟨⟨(hp p h).1, (hp p h).1⟩, ⟨(hp p h).2, (hp p h).2⟩⟩))
 theorem allW_swapsG {P : Wire → Prop} (ps : List (Wire × Wire)) (hp : ∀ p ∈ ps, P p.1 ∧ P p.2) :
     AllW P (swapsG ps) :=
   allW_of_allAT (allAT_swapsG ps (fun p h => ⟨⟨(hp p h).1, (hp p h).1⟩, ⟨(hp p h).2, (hp p h).2⟩⟩))
@@ -19858,17 +6408,10 @@ theorem noMake_digitsG (hot bank : Nat → Wire) (c d : Nat) : ∀ start n, NoMa
   | _, 0 => noMake_nil
   | start, n+1 => noMake_append (by intro g hg; simp only [clearG, List.mem_cons, List.not_mem_nil, or_false] at hg; rcases hg with rfl|rfl <;> rfl)
       (noMake_digitsG hot bank c d (start+1) n)
-theorem noMake_pairG (low : Bool) (a s t : Wire) : NoMake (pairG low a s t) := by
-  intro g hg; cases low <;> simp only [pairG, List.mem_cons, List.not_mem_nil, or_false, Bool.false_eq_true, if_false, if_true] at hg <;>
-    rcases hg with rfl|rfl|rfl <;> rfl
 theorem noMake_toggleG (a : Wire) (o : Option Wire) : NoMake (toggleG a o) := by
   cases o with
   | none => exact noMake_nil
   | some w => intro g hg; simp only [toggleG, List.mem_cons, List.not_mem_nil, or_false] at hg; subst hg; rfl
-theorem noMake_wordG (a : Wire) : ∀ rows : List HighBankJoin.Column, NoMake (wordG a rows)
-  | [] => noMake_nil
-  | _::rs => noMake_append (noMake_toggleG _ _) (noMake_append (noMake_pairG _ _ _ _)
-      (noMake_append (noMake_wordG a rs) (noMake_toggleG _ _)))
 theorem noMake_swapsG (ps : List (Wire × Wire)) : NoMake (swapsG ps) :=
   noMake_flatMap _ _ (fun p _ => by intro g hg; simp only [swapG, List.mem_cons, List.not_mem_nil, or_false] at hg; rcases hg with rfl|rfl|rfl <;> rfl)
 
@@ -20023,10 +6566,10 @@ theorem safe_chainG (c seq : Nat → Wire) (body : List Gate) : ∀ (i n : Nat) 
   | i, n+1, Z, hz, hinj, hb => by
     have h1 := hz (i+1) (by omega) (by omega)
     have inner := safe_chainG c seq body (i+1) n (fun q => q ≠ c (i+1) ∧ Z q)
-      (fun k a b => ⟨fun e => by have := hinj k (i+1) (by omega) (by omega) (by omega) (by omega) e; omega,
-        hz k (by omega) (by omega)⟩)
-      (fun k k' a b a' b' e => hinj k k' (by omega) (by omega) (by omega) (by omega) e)
-      (safe_mono hb (fun q hq => ⟨⟨hq.2 (i+1) (by omega) (by omega), hq.1⟩, fun k a b => hq.2 k (by omega) (by omega)⟩)
+      (fun k a b => ⟨fun e => by have := hinj k (i+1) (by (clear * - a; omega)) (by omega) (by (clear * -; omega)) (by (clear * -; omega)) e; omega,
+        hz k (by (clear * - a; omega)) (by omega)⟩)
+      (fun k k' a b a' b' e => hinj k k' (by (clear * - a; omega)) (by (clear * - b; omega)) (by (clear * - a'; omega)) (by (clear * - b'; omega)) e)
+      (safe_mono hb (fun q hq => ⟨⟨hq.2 (i+1) (by omega) (by omega), hq.1⟩, fun k a b => hq.2 k (by (clear * - a; omega)) (by omega)⟩)
         (fun q hq => ⟨hq.1.2, fun k a b => by
           by_cases e : k = i+1
           · subst e; exact hq.1.1
@@ -20037,23 +6580,6 @@ theorem safe_chainG (c seq : Nat → Wire) (body : List Gate) : ∀ (i n : Nat) 
     · exact Or.inl e
     · exact Or.inr ⟨e, hq⟩
 
-theorem safe_eventsG : ∀ (a out : Wire) (ps : List (Wire × Wire)) (Z : Wire → Prop),
-    (∀ p ∈ ps, ¬ Z p.1 ∧ Z p.2) → (ps.map Prod.snd).Nodup → ¬ Z out → Safe (eventsG a out ps) Z Z
-  | a, out, [], Z, _, _, ho => safe_single_frame rfl ho
-  | a, out, (x,t)::ps, Z, hp, hn, ho => by
-    have h0 := hp (x,t) (by simp)
-    have ht' : t ∉ ps.map Prod.snd := (List.nodup_cons.mp hn).1
-    have inner := safe_eventsG t out ps (fun q => q ≠ t ∧ Z q)
-      (fun p hp' => ⟨fun h => (hp p (by simp [hp'])).1 h.2, fun e => ht' (e ▸ List.mem_map_of_mem hp'),
-        (hp p (by simp [hp'])).2⟩) (List.nodup_cons.mp hn).2 (fun h => ho h.2)
-    have hxt : x ≠ t := fun e => h0.1 (e ▸ h0.2)
-    show Safe ([.x x] ++ ([.make a x t] ++ (eventsG t out ps ++ ([.pop a x t] ++ [.x x])))) Z Z
-    refine safe_append (safe_single_frame rfl h0.1) (safe_append (safe_make h0.2) (safe_append inner
-      (safe_append safe_pop (safe_mono (safe_single_frame rfl ?_) (fun q h => h) (fun q hq => ?_)))))
-    · rintro (h|h); exacts [hxt h, h0.1 h.2]
-    · by_cases e : q = t
-      · exact Or.inl e
-      · exact Or.inr ⟨e, hq⟩
 
 end ECDSAAdd.Entrant.StairPacket.Partial
 
@@ -20137,27 +6663,14 @@ theorem proper_digitsG (hot bank : Nat → Wire) (c d : Nat) :
   | start, n+1, h => by
     have h0 := h start (Nat.le_refl _) (by omega)
     exact proper_append (proper_cons (pr_ccx h0.1 h0.2.1) (proper_cons (pr_ccx h0.2.2.1 h0.2.2.2) proper_nil))
-      (proper_digitsG hot bank c d (start+1) n (fun i h1 h2 => h i (by omega) (by omega)))
+      (proper_digitsG hot bank c d (start+1) n (fun i h1 h2 => h i (by (clear * - h1; omega)) (by omega)))
 
-theorem proper_pairG (low : Bool) {a s t : Wire} (has : a ≠ s) (hat : a ≠ t) (hst : s ≠ t) :
-    Proper (pairG low a s t) := by
-  cases low
-  · exact proper_cons (pr_cx hst) (proper_cons (pr_cx (Ne.symm hst)) (proper_cons (pr_ccx has (Ne.symm hst)) proper_nil))
-  · exact proper_cons (pr_cx (Ne.symm hst)) (proper_cons (pr_ccx hat hst) proper_nil)
 
 theorem proper_toggleG (a : Wire) (o : Option Wire) (h : ∀ w, o = some w → w ≠ a) : Proper (toggleG a o) := by
   cases o with
   | none => exact proper_nil
   | some w => exact proper_cons (pr_cx (h w rfl)) proper_nil
 
-theorem proper_wordG (a : Wire) : ∀ rows : List HighBankJoin.Column,
-    (∀ r ∈ rows, (∀ w, r.hot = some w → w ≠ a) ∧ a ≠ r.shadow ∧ a ≠ r.tube ∧ r.shadow ≠ r.tube) →
-      Proper (wordG a rows)
-  | [], _ => proper_nil
-  | r::rs, h => by
-    have h0 := h r (by simp)
-    exact proper_append (proper_toggleG _ _ h0.1) (proper_append (proper_pairG _ h0.2.1 h0.2.2.1 h0.2.2.2)
-      (proper_append (proper_wordG a rs (fun x hx => h x (List.mem_cons_of_mem _ hx))) (proper_toggleG _ _ h0.1)))
 
 theorem proper_chainG (c seq : Nat → Wire) (body : List Gate) (hb : Proper body) :
     ∀ i n, (∀ k, i ≤ k → k < i + n → c k ≠ c (k+1) ∧ seq k ≠ c (k+1)) → Proper (chainG c seq body i n)
@@ -20165,20 +6678,9 @@ theorem proper_chainG (c seq : Nat → Wire) (body : List Gate) (hb : Proper bod
   | i, n+1, h => by
     have h0 := h i (Nat.le_refl _) (by omega)
     exact proper_cons (pr_make h0.1 h0.2) (proper_append (proper_chainG c seq body hb (i+1) n
-      (fun k h1 h2 => h k (by omega) (by omega))) (proper_cons (pr_pop h0.1 h0.2) proper_nil))
+      (fun k h1 h2 => h k (by (clear * - h1; omega)) (by omega))) (proper_cons (pr_pop h0.1 h0.2) proper_nil))
 termination_by _ n => n
 
-theorem proper_eventsG : ∀ (a out : Wire) (ps : List (Wire × Wire)),
-    (∀ p ∈ ps, p.1 ≠ p.2) → (a :: ps.map Prod.snd).Nodup → (∀ p ∈ ps, p.2 ≠ out) → a ≠ out →
-      Proper (eventsG a out ps)
-  | a, out, [], _, _, _, ho => proper_cons (pr_cx ho) proper_nil
-  | a, out, (x,t)::ps, hp, hn, hto, ho => by
-    have hxt := hp (x,t) (by simp)
-    have hat : a ≠ t := fun e => (List.nodup_cons.mp hn).1 (by simp [e])
-    have inner := proper_eventsG t out ps (fun p h => hp p (by simp [h])) (List.nodup_cons.mp hn).2
-      (fun p h => hto p (by simp [h])) (hto (x,t) (by simp))
-    exact proper_append (proper_cons rfl (proper_cons (pr_make hat hxt) proper_nil))
-      (proper_append inner (proper_cons (pr_pop hat hxt) (proper_cons rfl proper_nil)))
 
 theorem proper_swapsG (ps : List (Wire × Wire)) (h : ∀ p ∈ ps, p.1 ≠ p.2) : Proper (swapsG ps) :=
   proper_flatMap _ _ (fun p hp => proper_cons (pr_cx (h p hp)) (proper_cons (pr_cx (Ne.symm (h p hp)))
@@ -20206,23 +6708,8 @@ set_option linter.unusedTactic false
 /-! Splits. `leaveHeadOps` ends after the low store's sign close (dadon's `core` checkpoint, cut 27);
 `leaveMidOps` runs to the close (dadon's `post` checkpoint, cut 33). -/
 
-def lowSign (s : Nat) : List Gate := [.cx (e0P s + 3) 1560, .cx 1559 1560, .pop (e0P s + 3) (e0P s + 4) 1559]
-def lowRest (s : Nat) : List Gate :=
-  (List.range (lowsP s)).map (fun i => .ccx 1556 (a0P s + i) (b0P s + i)) ++ xsG ((List.range (lowsP s)).map (b0P s + ·)) ++
-  addG ((List.range (lowsP s)).map (b0P s + ·)) ((List.range (lowsP s - 1)).map (1559 + ·)) 1558 ++
-  xsG ((List.range (lowsP s)).map (b0P s + ·)) ++
-  [.pop (b0P s - 1) 1557 1558, .cx (a0P s - 1) 1557, .x 1557]
-theorem leaveLowStore_split (s : Nat) : leaveLowStore s = lowSign s ++ lowRest s := rfl
 
-def leaveHeadOps (s : Nat) : List Gate :=
-  leaveFix0 s (sbP s) ++ leaveFix1 s (sbP s) ++ leaveFix2 s (sbP s) ++ leaveFix3 s (sbP s) ++
-  leaveFix4 s (sbP s) ++ leaveFix5 s (sbP s) ++ leaveAdjust s ++ leaveBarrel s ++
-  leaveFix8 s (sbP s) ++ leaveJoin s ++ leaveFix10 s (sbP s) ++ leaveFix11 s (sbP s) ++
-  leaveFix12 s (sbP s) ++ lowSign s
-def leaveMidOps (s : Nat) : List Gate := lowRest s ++ leaveStoreMapped s ++ leaveLowClose s
 
-theorem leaveOps_split (s : Nat) : leaveOps s = leaveHeadOps s ++ leaveMidOps s ++ leaveClose s := by
-  simp only [leaveOps, leaveHeadOps, leaveMidOps, leaveLowStore_split, List.append_assoc]
 
 /-! Masks. `Zm m q`: bit `q` of `m` is set. -/
 
@@ -20241,26 +6728,7 @@ theorem zm_or (a b : Nat) (q : Nat) : Zm (a ||| b) q ↔ Zm a q ∨ Zm b q := by
   unfold Zm; rw [Nat.testBit_or, Bool.or_eq_true]
 theorem zm_sites (ws : List Wire) (q : Nat) : Zm (maskSites ws) q ↔ q ∈ ws := testBit_maskSites ws q
 
-/-- Far zeros before the barrel: unused selector scratch `1590 .. 1595`, `1598 .. e0-1` and the pool overflow `e0+10 ..`. -/
-def far1M (s : Nat) : Nat := interval 1590 6 ||| interval 1598 (e0P s - 1598) ||| interval (e0P s + 10) (wpP s - 1 - (e0P s - 1598))
-/-- Far zeros from the barrel on: `1590 .. 1595` and `1615 .. e0-1`. -/
-def far2M (s : Nat) : Nat := interval 1590 6 ||| interval 1615 (e0P s - 1615)
 
-theorem far1_iff (s : Nat) (q : Nat) :
-    Zm (far1M s) q ↔ (1590 ≤ q ∧ q < 1596) ∨ (1598 ≤ q ∧ q < e0P s) ∨ (e0P s + 10 ≤ q ∧ q < e0P s + 10 + (wpP s - 1 - (e0P s - 1598))) := by
-  unfold far1M; rw [zm_or, zm_or]; unfold Zm; rw [testBit_interval, testBit_interval, testBit_interval]
-  constructor
-  · rintro ((⟨a, b⟩|⟨a, b⟩)|⟨a, b⟩)
-    · left; constructor <;> ((try unfold Wire at *); omega)
-    · right; left; constructor <;> ((try unfold Wire at *); omega)
-    · right; right; constructor <;> ((try unfold Wire at *); omega)
-  · rintro (⟨a, b⟩|⟨a, b⟩|⟨a, b⟩)
-    · left; left; constructor <;> ((try unfold Wire at *); omega)
-    · left; right; constructor <;> ((try unfold Wire at *); omega)
-    · right; constructor <;> ((try unfold Wire at *); omega)
-theorem far2_iff (s : Nat) (q : Nat) : Zm (far2M s) q ↔ (1590 ≤ q ∧ q < 1596) ∨ (1615 ≤ q ∧ q < e0P s) := by
-  unfold far2M; rw [zm_or]; unfold Zm; rw [testBit_interval, testBit_interval]
-  constructor <;> rintro (⟨a, b⟩|⟨a, b⟩) <;> first | (left; constructor <;> ((try unfold Wire at *); omega)) | (right; constructor <;> ((try unfold Wire at *); omega))
 
 /-! Constant zero lists between the fixed segments (`checked` lists, identical at all blocks). -/
 
@@ -20312,39 +6780,6 @@ set_option linter.unnecessarySeqFocus false
 set_option linter.unreachableTactic false
 set_option linter.unusedTactic false
 
-theorem fix0_bit : ∀ j : Fin 26, 3 ≤ j.val → j.val ≤ 23 →
-    bitCheck (leaveFix0 (start j) (sbP (start j))) (maskSites cC ||| far1M (start j)) = some (maskSites cC ||| far1M (start j)) := by
-  decide +kernel
-theorem fix1_bit : ∀ j : Fin 26, 3 ≤ j.val → j.val ≤ 23 →
-    bitCheck (leaveFix1 (start j) (sbP (start j))) (maskSites cC ||| far1M (start j)) = some (maskSites cC ||| far1M (start j)) := by
-  decide +kernel
-theorem fix2_bit : ∀ j : Fin 26, 3 ≤ j.val → j.val ≤ 23 →
-    bitCheck (leaveFix2 (start j) (sbP (start j))) (maskSites cK ||| far1M (start j)) = some (maskSites cC ||| far1M (start j)) := by
-  decide +kernel
-theorem fix3_bit : ∀ j : Fin 26, 3 ≤ j.val → j.val ≤ 23 →
-    bitCheck (leaveFix3 (start j) (sbP (start j))) (maskSites cA ||| far1M (start j)) = some (maskSites cK ||| far1M (start j)) := by
-  decide +kernel
-theorem fix4_bit : ∀ j : Fin 26, 3 ≤ j.val → j.val ≤ 23 →
-    bitCheck (leaveFix4 (start j) (sbP (start j))) (maskSites cB ||| far1M (start j)) = some (maskSites cA ||| far1M (start j)) := by
-  decide +kernel
-theorem fix5_bit : ∀ j : Fin 26, 3 ≤ j.val → j.val ≤ 23 →
-    bitCheck (leaveFix5 (start j) (sbP (start j))) (far1M (start j)) = some (maskSites cB ||| far1M (start j)) := by
-  decide +kernel
-theorem fix8_bit : ∀ j : Fin 26, 3 ≤ j.val → j.val ≤ 23 →
-    bitCheck (leaveFix8 (start j) (sbP (start j))) (far2M (start j)) = some (far2M (start j)) := by
-  decide +kernel
-theorem fix10_bit : ∀ j : Fin 26, 3 ≤ j.val → j.val ≤ 23 →
-    bitCheck (leaveFix10 (start j) (sbP (start j))) (far2M (start j)) = some (far2M (start j)) := by
-  decide +kernel
-theorem fix11_bit : ∀ j : Fin 26, 3 ≤ j.val → j.val ≤ 23 →
-    bitCheck (leaveFix11 (start j) (sbP (start j))) (maskSites cB ||| far2M (start j)) = some (far2M (start j)) := by
-  decide +kernel
-theorem fix12_bit : ∀ j : Fin 26, 3 ≤ j.val → j.val ≤ 23 →
-    bitCheck (leaveFix12 (start j) (sbP (start j))) (maskSites cA ||| far2M (start j)) = some (maskSites cB ||| far2M (start j)) := by
-  decide +kernel
-theorem lowSign_bit : ∀ j : Fin 26, 3 ≤ j.val → j.val ≤ 23 →
-    bitCheck (lowSign (start j)) (maskSites cK ||| far2M (start j)) = some (maskSites cA ||| far2M (start j)) := by
-  decide +kernel
 
 end ECDSAAdd.Entrant.StairPacket.Partial
 
@@ -20364,151 +6799,21 @@ set_option linter.unnecessarySeqFocus false
 set_option linter.unreachableTactic false
 set_option linter.unusedTactic false
 
-/-- Linear facts about the rail of a window block (and the closed forms of its derived wires). -/
-theorem rail_win {s : Nat} (h1 : 90 ≤ s) (h2 : s ≤ 390) :
-    railP s ≤ 258 ∧ sbP s + 47 ≤ railP s ∧ railP s ≤ 2 * sbP s + 1 ∧ 61 ≤ sbP s ∧ sbP s ≤ 211 ∧
-    sbP (s+15) + 7 ≤ sbP s ∧ sbP s ≤ sbP (s+15) + 8 ∧ railP (s+15) ≤ railP s ∧
-    railP (s+15) ≤ 2 * sbP (s+15) + 1 ∧ sbP (s+15) + 50 ≤ railP (s+15) ∧
-    wpP s + sbP s + 16 = railP s ∧ wpP (s+15) + sbP (s+15) + 16 = railP (s+15) ∧
-    e0P s = 1574 + sbP s ∧ e0P (s+15) = 1574 + sbP (s+15) ∧ bTopP s = 785 + railP s ∧
-    bTopP (s+15) = 785 + railP (s+15) ∧ a0P s = s + sbP s + 32 ∧ b0P s = 787 + sbP s ∧
-    lowsP s = 18 + sbP (s+15) - sbP s ∧ 2 * sbP s + s ≤ 513 ∧ 512 ≤ 2 * sbP s + s := by
-  unfold wpP e0P bTopP a0P b0P lowsP railP sbP
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-    (try split_ifs) <;> omega
 
-/-- The bank wires `bankW s i`, `i < wp+15`: three disjoint runs. -/
-theorem bank_cases {s i : Nat} (h1 : 90 ≤ s) (h2 : s ≤ 390) (hi : i < wpP s + 15) :
-    (i < 3 ∧ (bankW s i : Nat) = e0P s + i) ∨ (3 ≤ i ∧ i < wpP s ∧ (bankW s i : Nat) = bTopP s + 1 + i - wpP s ∧
-      (bankW s i : Nat) ≤ 1043 ∧ 790 ≤ (bankW s i : Nat)) ∨
-    (wpP s ≤ i ∧ (bankW s i : Nat) = 1598 + i - wpP s ∧ (bankW s i : Nat) ≤ 1612) := by
-  have r := rail_win h1 h2
-  unfold bankW; unfold wpP bTopP e0P at *
-  split_ifs <;> ((try unfold Wire at *); omega)
 
-theorem bank_inj {s i k : Nat} (h1 : 90 ≤ s) (h2 : s ≤ 390) (hi : i < wpP s + 15) (hk : k < wpP s + 15)
-    (e : bankW s i = bankW s k) : i = k := by
-  have r := rail_win h1 h2
-  have a := bank_cases h1 h2 hi; have b := bank_cases h1 h2 hk
-  unfold wpP bTopP e0P at *
-  ((try unfold Wire at *); omega)
 
-theorem pool_cases {s i : Nat} (h1 : 90 ≤ s) (h2 : s ≤ 390) :
-    (1598 + i < e0P s ∧ (poolW s i : Nat) = 1598 + i) ∨ (e0P s ≤ 1598 + i ∧ (poolW s i : Nat) = 1608 + i) := by
-  unfold poolW; split_ifs <;> ((try unfold Wire at *); omega)
 
-theorem pool_nodup (s n : Nat) (h1 : 90 ≤ s) (h2 : s ≤ 390) : ((List.range n).map (poolW s)).Nodup := by
-  refine List.Nodup.map_on (fun x _ y _ e => ?_) List.nodup_range
-  have a := pool_cases (i := x) h1 h2; have b := pool_cases (i := y) h1 h2
-  ((try unfold Wire at *); omega)
 
-theorem storeW_cases (k : Nat) :
-    (1558 + k < 1598 ∧ (storeW k : Nat) = 1558 + k) ∨ (1598 ≤ 1558 + k ∧ (storeW k : Nat) = 1573 + k) := by
-  unfold storeW; split_ifs <;> ((try unfold Wire at *); omega)
 
 theorem tags_range : ∀ i, i < 16 → 1556 ≤ tagsP.getD i 0 ∧ tagsP.getD i 0 ≤ 1576 := by decide
 
 /-! Stage 1: the adjust (bank-wide sign fan-out and AND-chain add into the carry pool), on `far1M`. -/
 
-theorem adjust_ok {s : Nat} (h1 : 90 ≤ s) (h2 : s ≤ 390) :
-    Safe (leaveAdjust s) (Zm (far1M s)) (Zm (far1M s)) ∧ Proper (leaveAdjust s) := by
-  have r := rail_win h1 h2
-  have ys_far : ∀ y ∈ (List.range (wpP s)).map (bankW s), ¬ Zm (far1M s) y := by
-    intro y hy
-    obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hy
-    rw [List.mem_range] at hi
-    have b := bank_cases h1 h2 (i := i) (by ((try unfold Wire at *); omega))
-    rw [far1_iff]; unfold wpP bTopP e0P at *; ((try unfold Wire at *); omega)
-  have cs_in : ∀ c ∈ (List.range (wpP s - 1)).map (poolW s), Zm (far1M s) c := by
-    intro c hc
-    obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hc
-    rw [List.mem_range] at hi
-    have p := pool_cases (i := i) h1 h2
-    rw [far1_iff]; unfold wpP e0P at *; ((try unfold Wire at *); omega)
-  refine ⟨?_, ?_⟩
-  · unfold leaveAdjust adjustG
-    exact safe_append (safe_frame' (noMake_cxsG _ _) (allAT_cxsG _ _ trivial ys_far))
-      (safe_append (safe_addG _ _ _ _ cs_in (pool_nodup s _ h1 h2) ys_far)
-        (safe_frame' (noMake_cxsG _ _) (allAT_cxsG _ _ trivial ys_far)))
-  · unfold leaveAdjust
-    refine proper_adjustG _ _ _ _ (fun y hy => ?_) (fun hc => ?_) (pool_nodup s _ h1 h2)
-    · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hy
-      rw [List.mem_range] at hi
-      have b := bank_cases h1 h2 (i := i) (by ((try unfold Wire at *); omega))
-      refine ⟨fun hc => ?_, ?_, ?_⟩
-      · obtain ⟨k, hk, e⟩ := List.mem_map.mp hc
-        rw [List.mem_range] at hk
-        have p := pool_cases (i := k) h1 h2; unfold wpP bTopP e0P at *; ((try unfold Wire at *); omega)
-      · unfold wpP bTopP e0P at *; ((try unfold Wire at *); omega)
-      · unfold wpP bTopP e0P at *; ((try unfold Wire at *); omega)
-    · obtain ⟨k, _, e⟩ := List.mem_map.mp hc
-      have p := pool_cases (i := k) h1 h2; unfold e0P at *; ((try unfold Wire at *); omega)
 
 /-! Stage 2: barrel, join (frames on `far2M`). -/
 
-theorem bank_far2 {s i : Nat} (h1 : 90 ≤ s) (h2 : s ≤ 390) (hi : i < wpP s + 15) : ¬ Zm (far2M s) (bankW s i) := by
-  have r := rail_win h1 h2
-  have b := bank_cases h1 h2 hi
-  rw [far2_iff]; unfold wpP bTopP e0P at *; ((try unfold Wire at *); omega)
 
-theorem barrel_ok {s : Nat} (h1 : 90 ≤ s) (h2 : s ≤ 390) :
-    Safe (leaveBarrel s) (Zm (far2M s)) (Zm (far2M s)) ∧ Proper (leaveBarrel s) := by
-  have r := rail_win h1 h2
-  have c_far : ¬ Zm (far2M s) 1613 := by rw [far2_iff]; ((try unfold Wire at *); omega)
-  have st : ∀ (xs : List Wire) (d n : Nat), n + d ≤ wpP s + 15 →
-      AllAT (fun _ => True) (fun q => ¬ Zm (far2M s) q) (stageG 1613 (bankW s) xs d n) :=
-    fun xs d n hn => allAT_stageG _ _ _ _ _ ⟨trivial, c_far⟩ (fun _ _ => trivial)
-      (fun i hi => ⟨⟨trivial, bank_far2 h1 h2 (by ((try unfold Wire at *); omega))⟩, ⟨trivial, bank_far2 h1 h2 (by ((try unfold Wire at *); omega))⟩⟩)
-  have pr : ∀ (xs : List Wire) (d n : Nat), 0 < d → n + d ≤ wpP s + 15 → (∀ x ∈ xs, x ≠ 1613) →
-      Proper (stageG 1613 (bankW s) xs d n) := by
-    intro xs d n hd hn hx
-    refine proper_stageG _ _ _ _ _ hx (fun i hi => ⟨fun e => ?_, fun e => ?_⟩)
-    · have := bank_inj h1 h2 (i := i+d) (k := i) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)) e; ((try unfold Wire at *); omega)
-    · have b := bank_cases h1 h2 (i := i) (by ((try unfold Wire at *); omega)); unfold wpP bTopP e0P at *; ((try unfold Wire at *); omega)
-  refine ⟨?_, ?_⟩
-  · unfold leaveBarrel
-    exact safe_append (safe_append (safe_append (safe_frame' (noMake_stageG _ _ _ _ _) (st _ _ _ (by ((try unfold Wire at *); omega))))
-      (safe_frame' (noMake_stageG _ _ _ _ _) (st _ _ _ (by ((try unfold Wire at *); omega)))))
-      (safe_frame' (noMake_stageG _ _ _ _ _) (st _ _ _ (by ((try unfold Wire at *); omega)))))
-      (safe_frame' (noMake_stageG _ _ _ _ _) (st _ _ _ (by ((try unfold Wire at *); omega))))
-  · unfold leaveBarrel
-    refine proper_append (proper_append (proper_append ?_ ?_) ?_) ?_ <;>
-      exact pr _ _ _ (by decide) (by ((try unfold Wire at *); omega)) (by decide)
 
-theorem join_ok {s : Nat} (h1 : 90 ≤ s) (h2 : s ≤ 390) :
-    Safe (leaveJoin s) (Zm (far2M s)) (Zm (far2M s)) ∧ Proper (leaveJoin s) := by
-  have r := rail_win h1 h2
-  have a_far : ∀ i, i ≤ 18 → ¬ Zm (far2M s) (a0P s + i) := by
-    intro i hi; rw [far2_iff]; unfold a0P e0P; ((try unfold Wire at *); omega)
-  have rows : ∀ r ∈ columnsP s, ∃ i, i < 18 ∧ r.shadow = a0P s + i ∧ r.tube = bankW s i ∧
-      (∀ w, r.hot = some w → 1556 ≤ w ∧ w ≤ 1576) := by
-    intro r hr
-    obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hr
-    rw [List.mem_range] at hi
-    refine ⟨i, hi, rfl, rfl, fun w hw => ?_⟩
-    dsimp only at hw
-    split at hw
-    · cases hw; exact tags_range i (by ((try unfold Wire at *); omega))
-    · cases hw
-  refine ⟨?_, ?_⟩
-  · unfold leaveJoin
-    refine safe_append (safe_frame' (noMake_digitsG _ _ _ _ _ _) (allAT_digitsG _ _ _ _ trivial trivial _ _
-      (fun i _ hi => ⟨trivial, a_far i (by ((try unfold Wire at *); omega)), a_far (i+1) (by ((try unfold Wire at *); omega))⟩)))
-      (safe_frame' (noMake_wordG _ _) (allAT_wordG _ ⟨trivial, ?_⟩ _ (fun r hr => ?_)))
-    · rw [far2_iff]; ((try unfold Wire at *); omega)
-    · obtain ⟨i, hi, hs, ht, _⟩ := rows r hr
-      exact ⟨fun _ _ => trivial, ⟨trivial, hs ▸ a_far i (by ((try unfold Wire at *); omega))⟩, ⟨trivial, ht ▸ bank_far2 h1 h2 (by ((try unfold Wire at *); omega))⟩⟩
-  · unfold leaveJoin
-    refine proper_append (proper_digitsG _ _ _ _ _ _ (fun i _ hi => ?_)) (proper_wordG _ _ (fun r hr => ?_))
-    · have t := tags_range i (by ((try unfold Wire at *); omega))
-      ((try unfold Wire at *); omega)
-    · obtain ⟨i, hi, hs, ht, hh⟩ := rows r hr
-      have b := bank_cases h1 h2 (i := i) (by ((try unfold Wire at *); omega))
-      refine ⟨fun w hw => ?_, ?_, ?_, ?_⟩
-      · have := hh w hw; ((try unfold Wire at *); omega)
-      · rw [hs]; unfold a0P; ((try unfold Wire at *); omega)
-      · rw [ht]; unfold wpP bTopP e0P at *; ((try unfold Wire at *); omega)
-      · rw [hs, ht]; unfold a0P wpP bTopP e0P at *; ((try unfold Wire at *); omega)
 
 end ECDSAAdd.Entrant.StairPacket.Partial
 
@@ -20528,48 +6833,14 @@ set_option linter.unnecessarySeqFocus false
 set_option linter.unreachableTactic false
 set_option linter.unusedTactic false
 
-theorem far2_sub {s : Nat} (h1 : 90 ≤ s) (h2 : s ≤ 390) (q : Wire) (h : Zm (far2M s) q) : Zm (far1M s) q := by
-  rw [far2_iff] at h; rw [far1_iff]; ((try unfold Wire at *); omega)
 
-theorem start_win (j : Fin 26) (h0 : 3 ≤ j.val) (h1 : j.val ≤ 23) : 90 ≤ start j ∧ start j ≤ 390 := by
-  unfold start; ((try unfold Wire at *); omega)
 
 /-! The head: fixed segments by `bitCheck`, variable ones generic. -/
 
-theorem head_ok (j : Fin 26) (h0 : 3 ≤ j.val) (h1 : j.val ≤ 23) :
-    Safe (leaveHeadOps (start j)) (Zm (maskSites cC ||| far1M (start j))) (Zm (maskSites cK ||| far2M (start j))) ∧
-    Proper (leaveHeadOps (start j)) := by
-  obtain ⟨w1, w2⟩ := start_win j h0 h1
-  have f0 := safe_bit (fix0_bit j h0 h1); have f1 := safe_bit (fix1_bit j h0 h1)
-  have f2 := safe_bit (fix2_bit j h0 h1); have f3 := safe_bit (fix3_bit j h0 h1)
-  have f4 := safe_bit (fix4_bit j h0 h1); have f5 := safe_bit (fix5_bit j h0 h1)
-  have f8 := safe_bit (fix8_bit j h0 h1); have f10 := safe_bit (fix10_bit j h0 h1)
-  have f11 := safe_bit (fix11_bit j h0 h1); have f12 := safe_bit (fix12_bit j h0 h1)
-  have fl := safe_bit (lowSign_bit j h0 h1)
-  have ad := adjust_ok w1 w2; have ba := barrel_ok w1 w2; have jo := join_ok w1 w2
-  refine ⟨?_, ?_⟩
-  · unfold leaveHeadOps
-    exact safe_append (safe_append (safe_append (safe_append (safe_append (safe_append (safe_append (safe_append
-      (safe_append (safe_append (safe_append (safe_append (safe_append f0.1 f1.1) f2.1) f3.1) f4.1) f5.1) ad.1)
-      (safe_mono ba.1 (far2_sub w1 w2) (fun _ h => h))) f8.1) jo.1) f10.1) f11.1) f12.1) fl.1
-  · unfold leaveHeadOps
-    exact proper_append (proper_append (proper_append (proper_append (proper_append (proper_append (proper_append
-      (proper_append (proper_append (proper_append (proper_append (proper_append (proper_append f0.2 f1.2) f2.2) f3.2)
-      f4.2) f5.2) ad.2) ba.2) f8.2) jo.2) f10.2) f11.2) f12.2) fl.2
 
 /-! The mid part runs on `midZ`: the carries `1559..1597` and the scratch `1613 .. e0-1`. -/
 
-def midZ (s q : Nat) : Prop := (1559 ≤ q ∧ q ≤ 1597) ∨ (1613 ≤ q ∧ q < e0P s)
 
-theorem to_mid {s : Nat} (st : State) (hz : ZeroOn st (Zm (maskSites cK ||| far2M s)))
-    (hc : ∀ q ∈ coreW, st.basis q = false) : ZeroOn st (midZ s) := by
-  intro q hq
-  by_cases hk : q ∈ cK
-  · exact hz q ((zm_or _ _ _).mpr (Or.inl ((zm_sites _ _).mpr hk)))
-  by_cases hw : q ∈ coreW
-  · exact hc q hw
-  · apply hz q; apply (zm_or _ _ _).mpr; right; rw [far2_iff]
-    rw [mem_cK] at hk; rw [mem_coreW] at hw; unfold midZ at hq; ((try unfold Wire at *); omega)
 
 theorem safe_app (Z : Wire → Prop) {a b : List Gate} (ha : Safe a Z Z) (hb : Safe b Z Z) : Safe (a ++ b) Z Z :=
   safe_append ha hb
@@ -20578,40 +6849,6 @@ theorem safe_app (Z : Wire → Prop) {a b : List Gate} (ha : Safe a Z Z) (hb : S
 theorem safe_lit {Z : Wire → Prop} {gs : List Gate} (nm : NoMake gs) (ht : ∀ g ∈ gs, ¬ Z (target g)) : Safe gs Z Z :=
   safe_frame nm (fun g hg _ => ht g hg)
 
-theorem lowRest_ok {s : Nat} (h1 : 90 ≤ s) (h2 : s ≤ 390) :
-    Safe (lowRest s) (midZ s) (fun q => q = 1558 ∨ midZ s q) ∧ Proper (lowRest s) := by
-  have r := rail_win h1 h2
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, ew, _, ee, _, _, _, ea, eb, el, _, _⟩ := r
-  have hL : lowsP s ≤ 11 := by ((try unfold Wire at *); omega)
-  have bs_out : ∀ y ∈ (List.range (lowsP s)).map (b0P s + ·), ¬ midZ s y := by
-    intro y hy; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hy; rw [List.mem_range] at hi
-    unfold midZ; ((try unfold Wire at *); omega)
-  have cs_in : ∀ c ∈ (List.range (lowsP s - 1)).map (1559 + ·), midZ s c := by
-    intro c hc; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hc; rw [List.mem_range] at hi
-    unfold midZ; ((try unfold Wire at *); omega)
-  have cs_nd : ((List.range (lowsP s - 1)).map (1559 + ·)).Nodup :=
-    List.Nodup.map (fun a b e => by ((try unfold Wire at *); omega)) List.nodup_range
-  refine ⟨?_, ?_⟩
-  · unfold lowRest
-    have tail : Safe ([.pop (b0P s - 1) 1557 1558] ++ [.cx (a0P s - 1) 1557, .x 1557]) (midZ s)
-        (fun q => q = 1558 ∨ midZ s q) :=
-      safe_append safe_pop (safe_lit (fun g hg => by simp at hg; rcases hg with rfl|rfl <;> rfl)
-        (fun g hg => by simp at hg; rcases hg with rfl|rfl <;> simp only [target] <;> unfold midZ <;> ((try unfold Wire at *); omega)))
-    refine safe_append (safe_app (midZ s) (safe_app (midZ s) (safe_app (midZ s) ?_ ?_) ?_) ?_) tail
-    · exact safe_lit (noMake_map _ _ (fun _ _ => rfl)) (fun g hg => by
-        obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hg; rw [List.mem_range] at hi; simp only [target]; unfold midZ; ((try unfold Wire at *); omega))
-    · exact safe_frame' (noMake_xsG _) (allAT_xsG _ bs_out)
-    · exact safe_addG _ _ _ _ cs_in cs_nd bs_out
-    · exact safe_frame' (noMake_xsG _) (allAT_xsG _ bs_out)
-  · unfold lowRest
-    refine proper_append (proper_append (proper_append (proper_append ?_ (proper_xsG _)) ?_) (proper_xsG _)) ?_
-    · exact proper_map _ _ (fun i hi => by rw [List.mem_range] at hi; exact pr_ccx (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)))
-    · refine proper_addG _ _ _ (fun y hy => ?_) (fun hc => ?_) cs_nd
-      · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hy; rw [List.mem_range] at hi
-        refine ⟨fun hc => ?_, by ((try unfold Wire at *); omega)⟩
-        obtain ⟨k, hk, e⟩ := List.mem_map.mp hc; rw [List.mem_range] at hk; ((try unfold Wire at *); omega)
-      · obtain ⟨k, hk, e⟩ := List.mem_map.mp hc; ((try unfold Wire at *); omega)
-    · exact proper_cons (pr_pop (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))) (proper_cons (pr_cx (by ((try unfold Wire at *); omega))) (proper_cons rfl proper_nil))
 
 end ECDSAAdd.Entrant.StairPacket.Partial
 
@@ -20634,120 +6871,8 @@ set_option linter.unusedTactic false
 theorem safe_then {a b : List Gate} {Z : Wire → Prop} (M : Wire → Prop) (ha : Safe a Z M) (hb : Safe b M M) :
     Safe (a ++ b) Z M := safe_append ha hb
 
-theorem storeMapped_ok {s : Nat} (h1 : 90 ≤ s) (h2 : s ≤ 390) :
-    Safe (leaveStoreMapped s) (fun q => q = 1558 ∨ midZ s q) (midZ s) ∧ Proper (leaveStoreMapped s) := by
-  have r := rail_win h1 h2
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, ew, _, ee, _, et, _, ea, eb, el, _, _⟩ := r
-  have hL : 10 ≤ lowsP s ∧ lowsP s ≤ 11 := by ((try unfold Wire at *); omega)
-  have bank_out : ∀ i, lowsP s ≤ i → i < wpP s + 15 → ¬ midZ s (bankW s i) ∧ (bankW s i : Nat) ≠ 1558 ∧
-      (bankW s i : Nat) ≠ 1557 ∧ (bankW s i : Nat) ≠ 1556 ∧ ∀ k, (storeW k : Nat) ≠ bankW s i := by
-    intro i a b
-    have bc := bank_cases h1 h2 b
-    refine ⟨?_, ?_, ?_, ?_, fun k => ?_⟩
-    · unfold midZ; ((try unfold Wire at *); omega)
-    · ((try unfold Wire at *); omega)
-    · ((try unfold Wire at *); omega)
-    · ((try unfold Wire at *); omega)
-    · have sc := storeW_cases k; ((try unfold Wire at *); omega)
-  have hi_out : ∀ y ∈ (List.range (wpP s + 15 - lowsP s)).map (fun i => bankW s (lowsP s + i)), ¬ midZ s y := by
-    intro y hy; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hy; rw [List.mem_range] at hi
-    exact (bank_out _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))).1
-  have hir_out : ∀ y ∈ ((List.range (wpP s + 15 - lowsP s)).map (fun i => bankW s (lowsP s + i))).reverse, ¬ midZ s y :=
-    fun y hy => hi_out y (List.mem_reverse.mp hy)
-  have s2_out : ∀ y ∈ (List.range (lowsP s + 1)).map (b0P s - 1 + ·), ¬ midZ s y := by
-    intro y hy; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hy; rw [List.mem_range] at hi
-    unfold midZ; ((try unfold Wire at *); omega)
-  have s2r_out : ∀ y ∈ ((List.range (lowsP s + 1)).map (b0P s - 1 + ·)).reverse, ¬ midZ s y :=
-    fun y hy => s2_out y (List.mem_reverse.mp hy)
-  have st_in : ∀ k, 0 < k → k ≤ 0 + (wpP s + 15 - lowsP s + 1) → midZ s (storeW k) := by
-    intro k a b; have sc := storeW_cases k; unfold midZ; ((try unfold Wire at *); omega)
-  have st_inj : ∀ k k', 0 < k → k ≤ 0 + (wpP s + 15 - lowsP s + 1) → 0 < k' → k' ≤ 0 + (wpP s + 15 - lowsP s + 1) →
-      storeW k = storeW k' → k = k' := by
-    intro k k' _ _ _ _ e; have a := storeW_cases k; have b := storeW_cases k'; ((try unfold Wire at *); omega)
-  have c2_in : ∀ k, 0 < k → k ≤ 0 + (lowsP s + 1) → midZ s (1558 + k) := by
-    intro k a b; unfold midZ; ((try unfold Wire at *); omega)
-  have c2_inj : ∀ k k', 0 < k → k ≤ 0 + (lowsP s + 1) → 0 < k' → k' ≤ 0 + (lowsP s + 1) →
-      (1558 + k : Wire) = 1558 + k' → k = k' := by
-    intro k k' _ _ _ _ e; ((try unfold Wire at *); omega)
-  have top_out : ¬ midZ s (a0P s + lowsP s - 1) := by unfold midZ; ((try unfold Wire at *); omega)
-  refine ⟨?_, ?_⟩
-  · simp only [leaveStoreMapped]
-    have p1 : Safe ([.make (a0P s + lowsP s - 1 - 2) (a0P s + lowsP s - 1 - 1) 1558] ++
-        [.x 1558, .x (a0P s + lowsP s - 1)]) (fun q => q = 1558 ∨ midZ s q) (midZ s) :=
-      safe_append (safe_make (Or.inl rfl)) (safe_mono (Z := midZ s)
-        (safe_lit (fun g hg => by simp at hg; rcases hg with rfl|rfl <;> rfl)
-          (fun g hg => by simp at hg; rcases hg with rfl|rfl <;> simp only [target] <;> first | exact top_out | (unfold midZ; ((try unfold Wire at *); omega))))
-        (fun q hq => ⟨fun e => by subst e; unfold midZ at hq; ((try unfold Wire at *); omega), Or.inr hq⟩) (fun _ h => h))
-    have p2a : Safe [.x (a0P s + lowsP s - 1), .x 1558] (midZ s) (midZ s) :=
-      safe_lit (fun g hg => by simp at hg; rcases hg with rfl|rfl <;> rfl)
-        (fun g hg => by simp at hg; rcases hg with rfl|rfl <;> simp only [target] <;> first | exact top_out | (unfold midZ; ((try unfold Wire at *); omega)))
-    have p2b : Safe [.x 1558] (fun q => q ≠ 1558 ∧ (q = 1558 ∨ midZ s q)) (midZ s) :=
-      safe_mono (Z := midZ s) (safe_lit (fun g hg => by simp at hg; subst hg; rfl)
-          (fun g hg => by simp at hg; subst hg; simp only [target]; unfold midZ; ((try unfold Wire at *); omega)))
-        (fun q hq => ⟨fun e => by subst e; unfold midZ at hq; ((try unfold Wire at *); omega), Or.inr hq⟩) (fun _ h => h)
-    have p2 : Safe ([.x (a0P s + lowsP s - 1), .x 1558] ++ [.pop (a0P s + lowsP s - 1 - 2) (a0P s + lowsP s - 1 - 1) 1558] ++
-        [.make 1556 1557 1558] ++ [.x 1558]) (midZ s) (midZ s) :=
-      safe_append (safe_append (safe_append p2a safe_pop) (safe_make (Or.inl rfl))) p2b
-    have ch1 := safe_chainG storeW (fun i => if i = 0 then a0P s + lowsP s - 1 else bankW s (lowsP s + i - 1))
-      [.cx (storeW (wpP s + 15 - lowsP s + 1)) 1557, .x 1557] 0 (wpP s + 15 - lowsP s + 1) (midZ s) st_in st_inj
-      (safe_lit (fun g hg => by simp at hg; rcases hg with rfl|rfl <;> rfl)
-        (fun g hg => by simp at hg; rcases hg with rfl|rfl <;> simp only [target, chainZ] <;> intro h <;> unfold midZ at h <;> ((try unfold Wire at *); omega)))
-    have ch2 := safe_chainG (fun k => (1558 + k : Wire)) (fun k => b0P s - 1 + k) [.cx (1558 + (lowsP s + 1)) 1556, .x 1556]
-      0 (lowsP s + 1) (midZ s) c2_in c2_inj
-      (safe_lit (fun g hg => by simp at hg; rcases hg with rfl|rfl <;> rfl)
-        (fun g hg => by simp at hg; rcases hg with rfl|rfl <;> simp only [target, chainZ] <;> intro h <;> unfold midZ at h <;> ((try unfold Wire at *); omega)))
-    have x58 : Safe [GateMirror.Gate.x 1558] (midZ s) (midZ s) :=
-      safe_lit (fun g hg => by simp at hg; subst hg; rfl) (fun g hg => by simp at hg; subst hg; simp only [target]; unfold midZ; ((try unfold Wire at *); omega))
-    have q1 := safe_then (midZ s) p1 (safe_frame' (noMake_xsG _) (allAT_xsG _ hi_out))
-    have q2 := safe_then (midZ s) q1 ch1
-    have q3 := safe_then (midZ s) q2 (safe_frame' (noMake_xsG _) (allAT_xsG _ hir_out))
-    have q4 := safe_then (midZ s) q3 p2
-    have q5 := safe_then (midZ s) q4 (safe_frame' (noMake_xsG _) (allAT_xsG _ s2_out))
-    have q6 := safe_then (midZ s) q5 ch2
-    have q7 := safe_then (midZ s) q6 (safe_frame' (noMake_xsG _) (allAT_xsG _ s2r_out))
-    exact safe_then (midZ s) q7 x58
-  · simp only [leaveStoreMapped]
-    refine proper_append (proper_append (proper_append (proper_append (proper_append (proper_append (proper_append
-      (proper_append ?_ (proper_xsG _)) ?_) (proper_xsG _)) ?_) (proper_xsG _)) ?_) (proper_xsG _)) (proper_cons rfl proper_nil)
-    · exact proper_cons (pr_make (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))) (proper_cons rfl (proper_cons rfl proper_nil))
-    · refine proper_chainG _ _ _ (proper_cons (pr_cx ?_) (proper_cons rfl proper_nil)) _ _ (fun k _ hk => ⟨?_, ?_⟩)
-      · have sc := storeW_cases (wpP s + 15 - lowsP s + 1); ((try unfold Wire at *); omega)
-      · intro e; have := st_inj k (k+1) ; have a := storeW_cases k; have b := storeW_cases (k+1); ((try unfold Wire at *); omega)
-      · dsimp only
-        split
-        · have sc := storeW_cases (k+1); ((try unfold Wire at *); omega)
-        · exact Ne.symm ((bank_out (lowsP s + k - 1) (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))).2.2.2.2 (k+1))
-    · exact proper_cons rfl (proper_cons rfl (proper_cons (pr_pop (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)))
-        (proper_cons (pr_make (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))) (proper_cons rfl proper_nil))))
-    · exact proper_chainG _ _ _ (proper_cons (pr_cx (by ((try unfold Wire at *); omega))) (proper_cons rfl proper_nil)) _ _
-        (fun k _ hk => ⟨by ((try unfold Wire at *); omega), by ((try unfold Wire at *); omega)⟩)
 
-theorem lowClose_ok {s : Nat} (h1 : 90 ≤ s) (h2 : s ≤ 390) :
-    Safe (leaveLowClose s) (midZ s) (midZ s) ∧ Proper (leaveLowClose s) := by
-  have r := rail_win h1 h2
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, ew, _, ee, _, et, _, ea, eb, el, _, _⟩ := r
-  refine ⟨?_, ?_⟩
-  · simp only [leaveLowClose]
-    refine safe_app (midZ s) (safe_app (midZ s) (safe_frame' (noMake_xsG _) (allAT_xsG _ (fun y hy => ?_)))
-      (safe_lit (noMake_map _ _ (fun _ _ => rfl)) (fun g hg => ?_)))
-      (safe_lit (noMake_flatMap _ _ (fun _ _ => noMake_cswapG _ _ _)) (fun g hg => ?_))
-    · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hy; rw [List.mem_range] at hi; unfold midZ; ((try unfold Wire at *); omega)
-    · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hg; rw [List.mem_range] at hi; simp only [target]; unfold midZ; ((try unfold Wire at *); omega)
-    · obtain ⟨i, hi, hg⟩ := List.mem_flatMap.mp hg; rw [List.mem_range] at hi
-      simp only [cswapG, List.mem_cons, List.not_mem_nil, or_false] at hg
-      rcases hg with rfl|rfl|rfl <;> simp only [target] <;> unfold midZ <;> ((try unfold Wire at *); omega)
-  · simp only [leaveLowClose]
-    refine proper_append (proper_append (proper_xsG _) (proper_map _ _ (fun i hi => pr_cx ?_)))
-      (proper_flatMap _ _ (fun i hi => proper_cswapG ?_ ?_))
-    all_goals (rw [List.mem_range] at hi; ((try unfold Wire at *); omega))
 
-/-- History wires of the block in the `OB5.sig (s+14)` frame: raw below 1301, else moved above `e0+10`. -/
-theorem sig_hist {s c : Nat} (h1 : 90 ≤ s) (h2 : s ≤ 390) (hc1 : 1044 ≤ c) (hc2 : c ≤ 1058) :
-    ((OB5.sig (s+14) (s+c) : Nat) = s + c ∧ s + c ≤ 1300) ∨
-    ((OB5.sig (s+14) (s+c) : Nat) = 3113 - (s + c) ∧ e0P s + 10 ≤ 3113 - (s + c) ∧ 3113 - (s + c) ≤ 1812) := by
-  have r := rail_win h1 h2
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, ew, _, ee, _, et, _, ea, eb, el, _, _⟩ := r
-  unfold OB5.sig; split_ifs <;> ((try unfold Wire at *); omega)
 
 end ECDSAAdd.Entrant.StairPacket.Partial
 
@@ -20766,96 +6891,14 @@ set_option linter.unnecessarySeqFocus false
 set_option linter.unreachableTactic false
 set_option linter.unusedTactic false
 
-theorem moves_ne {s : Nat} (h1 : 90 ≤ s) (h2 : s ≤ 390) : ∀ p ∈ movesP s, p.1 ≠ p.2 := by
-  have r := rail_win h1 h2
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, ew, ew', ee, ee', et, et', ea, eb, el, _, _⟩ := r
-  intro p hp
-  rcases List.mem_append.mp hp with hp|hp
-  · obtain ⟨i, hi, e⟩ := List.mem_map.mp hp; rw [List.mem_range] at hi
-    have bc := bank_cases (i := lowsP s + i) h1 h2 (by ((try unfold Wire at *); omega))
-    rw [← e]; show (bankW s (lowsP s + i) : Nat) ≠ bTopP (s+15) + 4 + i - wpP (s+15)
-    ((try unfold Wire at *); omega)
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with e|e|e|e|e|e <;> rw [e] <;> show (_ : Nat) ≠ _ <;> ((try unfold Wire at *); omega)
 
-theorem close_ok {s : Nat} (h1 : 90 ≤ s) (h2 : s ≤ 390) :
-    Safe (leaveClose s) (fun q => q = 1556 ∨ midZ s q) (fun _ => False) ∧ Proper (leaveClose s) := by
-  have r := rail_win h1 h2
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, ew, ew', ee, ee', et, et', ea, eb, el, _, _⟩ := r
-  have e44 := sig_hist (c := 1044) h1 h2 (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))
-  have e45 := sig_hist (c := 1045) h1 h2 (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))
-  have e46 := sig_hist (c := 1046) h1 h2 (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))
-  have e47 := sig_hist (c := 1047) h1 h2 (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))
-  have e48 := sig_hist (c := 1048) h1 h2 (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))
-  refine ⟨?_, ?_⟩
-  · unfold leaveClose
-    refine safe_append (safe_eventsG _ _ _ _ ?_ ?_ ?_) (safe_drop (noMake_swapsG _))
-    · intro p hp
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl|rfl|rfl|rfl|rfl <;> dsimp only <;> unfold midZ <;> ((try unfold Wire at *); omega)
-    · show [1556, 1559, 1560, 1561, 1562].Nodup
-      decide
-    · unfold midZ; ((try unfold Wire at *); omega)
-  · unfold leaveClose
-    refine proper_append (proper_eventsG _ _ _ ?_ ?_ ?_ (by ((try unfold Wire at *); omega))) (proper_swapsG _ ?_)
-    · intro p hp
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl|rfl|rfl|rfl|rfl <;> dsimp only <;> ((try unfold Wire at *); omega)
-    · show ((e0P s + 7) :: [1556, 1559, 1560, 1561, 1562]).Nodup
-      refine List.nodup_cons.mpr ⟨?_, by decide⟩
-      simp only [List.mem_cons, List.not_mem_nil, or_false]; ((try unfold Wire at *); omega)
-    · intro p hp
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl|rfl|rfl|rfl|rfl <;> dsimp only <;> ((try unfold Wire at *); omega)
-    · exact moves_ne h1 h2
 
 /-! The generic Mirror. -/
 
-theorem leaveMidOps_eq (s : Nat) : leaveMidOps s = lowRest s ++ leaveStoreMapped s ++ leaveLowClose s := rfl
 
-attribute [local irreducible] leaveOps leaveHeadOps leaveMidOps leaveClose lowRest leaveStoreMapped leaveLowClose
+attribute [local irreducible]
   GateMirror.Ready
 
-theorem leave_ready (j : Fin 26) (h0 : 3 ≤ j.val) (h1 : j.val ≤ 23) (s : State)
-    (initial : ∀ q, 1556 ≤ q → q < e0P (start j) → s.basis q = false)
-    (extra : ∀ q, e0P (start j) + 10 ≤ q → q < e0P (start j) + 10 + (wpP (start j) - 1 - (e0P (start j) - 1598)) →
-      s.basis q = false)
-    (core : ∀ q ∈ coreW, (run (GateMirror.forward (leaveHeadOps (start j))) [] s).basis q = false)
-    (post : (run (GateMirror.forward (leaveHeadOps (start j) ++ leaveMidOps (start j))) [] s).basis 1556 = false) :
-    Ready s (leaveOps (start j)) ∧ (∀ g ∈ leaveOps (start j), proper g = true) := by
-  obtain ⟨w1, w2⟩ := start_win j h0 h1
-  have hd := head_ok j h0 h1
-  have lr := lowRest_ok w1 w2; have sm := storeMapped_ok w1 w2; have lc := lowClose_ok w1 w2
-  have cl := close_ok w1 w2
-  have z0 : ZeroOn s (Zm (maskSites cC ||| far1M (start j))) := by
-    intro q hq
-    rcases (zm_or _ _ _).mp hq with h|h
-    · rw [zm_sites, mem_cC] at h
-      obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, ee, _⟩ := rail_win w1 w2
-      exact initial q (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))
-    · rw [far1_iff] at h
-      rcases h with ⟨a, b⟩|⟨a, b⟩|⟨a, b⟩
-      · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, ee, _⟩ := rail_win w1 w2
-        exact initial q (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))
-      · exact initial q (by ((try unfold Wire at *); omega)) b
-      · exact extra q a b
-  obtain ⟨r1, z1⟩ := hd.1 s z0
-  have mid : Safe (leaveMidOps (start j)) (midZ (start j)) (midZ (start j)) := by
-    rw [leaveMidOps_eq]; exact safe_append (Z1 := midZ (start j)) (safe_append (Z1 := fun q => q = 1558 ∨ midZ (start j) q) lr.1 sm.1) lc.1
-  obtain ⟨r2, z2⟩ := mid _ (to_mid _ z1 core)
-  have z2' : ZeroOn (run (GateMirror.forward (leaveMidOps (start j))) []
-      (run (GateMirror.forward (leaveHeadOps (start j))) [] s)) (fun q => q = 1556 ∨ midZ (start j) q) := by
-    intro q hq
-    rcases hq with rfl|hq
-    · rw [← run_forward_append]; exact post
-    · exact z2 q hq
-  obtain ⟨r3, _⟩ := cl.1 _ z2'
-  refine ⟨?_, ?_⟩
-  · rw [leaveOps_split]
-    refine ready_append _ _ _ (ready_append _ _ _ r1 r2) ?_
-    rw [run_forward_append]; exact r3
-  · rw [leaveOps_split]
-    rw [leaveMidOps_eq]; exact proper_append (proper_append hd.2 (proper_append (proper_append lr.2 sm.2) lc.2)) cl.2
 
 end ECDSAAdd.Entrant.StairPacket.Partial
 
@@ -20872,121 +6915,18 @@ set_option linter.unusedTactic false
 
 /-! The move bridge: generic in the block tick `s ∈ [90, 390]`. -/
 
-/-- A control that never reads a join cell. -/
-def MoveA (s q : Nat) : Prop := ¬ (a0P s ≤ q ∧ q < a0P s + 16)
-/-- A target that is no join cell, no tag and not the crossing wire. -/
-def MoveT (s q : Nat) : Prop := MoveA s q ∧ (q < 1556 ∨ 1576 < q) ∧ q ≠ e0P s + 6
 
-theorem mem_moveRows {s : Nat} {r : MoveChain.Row} (hr : r ∈ moveRows s) :
-    ∃ i, i < 16 ∧ r = (tagsP.getD i 0, a0P s + i) := by
-  obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hr
-  exact ⟨i, List.mem_range.mp hi, rfl⟩
 
-theorem cell_lt {s : Nat} (w1 : 90 ≤ s) (w2 : s ≤ 390) : a0P s + 16 ≤ 500 ∧ 1641 ≤ e0P s + 6 := by
-  have r := rail_win w1 w2
-  obtain ⟨r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, ew, ew', ee, ee', et, et', ea, eb, el, r20, r21⟩ := r
-  omega
 
-theorem calm_of {s : Nat} (w1 : 90 ≤ s) (w2 : s ≤ 390) {r : MoveChain.Row} (hr : r ∈ moveRows s) (g : Gate)
-    (hg : (∀ q ∈ g.controls, MoveA s q) ∧ MoveT s (target g)) : calmGate (e0P s + 6) r g = true := by
-  obtain ⟨i, hi, rfl⟩ := mem_moveRows hr
-  have t := tags_range i hi
-  have cl := cell_lt w1 w2
-  obtain ⟨hc, ⟨ht0, ht1, ht2⟩⟩ := hg
-  unfold MoveA at hc ht0
-  cases g <;>
-  simp only [Gate.controls, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, false_implies,
-    implies_true, target] at hc ht0 ht1 ht2 <;>
-  simp only [calmGate, MoveChain.quiet, front, erase, plainGate, MoveChain.corrFree, target, Bool.true_or,
-    Bool.false_or, Bool.or_true, Bool.and_true, Bool.and_eq_true, decide_eq_true_eq] <;>
-  (repeat' constructor) <;> (try unfold Wire at *) <;> omega
 
 theorem fix5_tail (s h : Nat) : (leaveFix5 s h).drop 43 =
     [.cx 1589 1596,
      .cx 1569 1596, .cx 1570 1596, .cx 1571 1596, .cx 1572 1596, .cx 1573 1596, .cx 1574 1596, .cx 1575 1596,
      .cx 1560 1596, .make (h+1580) 1596 1597] := rfl
 
-/-- The segment between the mux and the digit pass never writes a tag or the crossing wire and never reads a cell. -/
-theorem moveB_away {s : Nat} (w1 : 90 ≤ s) (w2 : s ≤ 390) : AllAT (MoveA s) (MoveT s) (moveB s) := by
-  have r := rail_win w1 w2
-  obtain ⟨r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, ew, ew', ee, ee', et, et', ea, eb, el, r20, r21⟩ := r
-  have cl := cell_lt w1 w2
-  have far : ∀ q : Nat, 786 ≤ q → MoveA s q := by intro q h; unfold MoveA; omega
-  have farT : ∀ q : Nat, 786 ≤ q → (q < 1556 ∨ 1576 < q) → q ≠ e0P s + 6 → MoveT s q :=
-    fun q h a b => ⟨far q h, a, b⟩
-  have bank : ∀ i, i < wpP s + 15 → MoveA s (bankW s i) ∧ MoveT s (bankW s i) := by
-    intro i hi
-    rcases bank_cases w1 w2 hi with ⟨a, e⟩ | ⟨a, b, e, c, d⟩ | ⟨a, e, c⟩ <;>
-      (rw [e] at *; exact ⟨far _ (by omega), farT _ (by omega) (by omega) (by omega)⟩)
-  have tagsA : ∀ x ∈ [1562, 1564, 1566, 1568, 1570, 1572, 1574, 1560, 1563, 1567, 1571, 1575, 1565, 1573, 1569],
-      MoveA s x := by
-    intro x hx; simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-    apply far; rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide
-  have ctl : ∀ xs : List Wire, (∀ x ∈ xs, 1556 ≤ x) → ∀ x ∈ xs, MoveA s x := fun xs h x hx => far x (by
-    have := h x hx; unfold Wire at *; omega)
-  unfold moveB
-  refine allAT_append (allAT_append (allAT_append ?_ ?_) ?_) ?_
-  · rw [fix5_tail]
-    have c6 : MoveA s (sbP s + 1580) := far _ (by omega)
-    have t96 : MoveT s 1596 := farT _ (by omega) (by omega) (by omega)
-    have t97 : MoveT s 1597 := farT _ (by omega) (by omega) (by omega)
-    have a96 : MoveA s 1596 := far _ (by omega)
-    refine allAT_cons (ok_cx (far _ (by omega)) t96) ?_
-    refine allAT_cons (ok_cx (far _ (by omega)) t96) ?_
-    refine allAT_cons (ok_cx (far _ (by omega)) t96) ?_
-    refine allAT_cons (ok_cx (far _ (by omega)) t96) ?_
-    refine allAT_cons (ok_cx (far _ (by omega)) t96) ?_
-    refine allAT_cons (ok_cx (far _ (by omega)) t96) ?_
-    refine allAT_cons (ok_cx (far _ (by omega)) t96) ?_
-    refine allAT_cons (ok_cx (far _ (by omega)) t96) ?_
-    refine allAT_cons (ok_cx (far _ (by omega)) t96) ?_
-    exact allAT_cons (ok_make c6 a96 t97) allAT_nil
-  · unfold leaveAdjust
-    refine allAT_adjustG _ _ _ _ (fun y hy => ?_) (fun c hc => ?_) (far _ (by omega)) (far _ (by omega))
-    · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hy; rw [List.mem_range] at hi; exact bank i (by omega)
-    · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hc; rw [List.mem_range] at hi
-      have p := pool_cases (i := i) w1 w2
-      exact ⟨far _ (by unfold Wire at *; omega), farT _ (by unfold Wire at *; omega) (by unfold Wire at *; omega)
-        (by unfold Wire at *; omega)⟩
-  · unfold leaveBarrel
-    have c13 : MoveA s 1613 ∧ MoveT s 1613 := ⟨far _ (by omega), farT _ (by omega) (by omega) (by omega)⟩
-    have st : ∀ (xs : List Wire) (d n : Nat), n + d ≤ wpP s + 15 → (∀ x ∈ xs, 1556 ≤ x) →
-        AllAT (MoveA s) (MoveT s) (stageG 1613 (bankW s) xs d n) :=
-      fun xs d n hn hx => allAT_stageG _ _ _ _ _ c13 (ctl xs hx)
-        (fun i hi => ⟨bank i (by omega), bank (i+d) (by omega)⟩)
-    refine allAT_append ?_ (st _ _ _ (by omega) (by decide))
-    refine allAT_append ?_ (st _ _ _ (by omega) (by decide))
-    exact allAT_append (st _ _ _ (by omega) (by decide)) (st _ _ _ (by omega) (by decide))
-  · show AllAT (MoveA s) (MoveT s) [.x 1613, .cx 1597 1613]
-    exact allAT_cons (ok_x (farT _ (by omega) (by omega) (by omega)))
-      (allAT_cons (ok_cx (far _ (by omega)) (farT _ (by omega) (by omega) (by omega))) allAT_nil)
 
-theorem calmB {s : Nat} (w1 : 90 ≤ s) (w2 : s ≤ 390) :
-    (moveRows s).all (fun r => (moveB s).all (calmGate (e0P s + 6) r)) = true := by
-  have h := moveB_away w1 w2
-  rw [List.all_eq_true]; intro r hr
-  rw [List.all_eq_true]; intro g hg
-  exact calm_of w1 w2 hr g (h g hg)
 
-theorem stillB {s : Nat} (w1 : 90 ≤ s) (w2 : s ≤ 390) :
-    (moveRows s).all (fun r => (GateMirror.forward (moveB s)).all (MoveChain.quiet (e0P s + 6) r)) = true := by
-  have h := moveB_away w1 w2
-  rw [List.all_eq_true]; intro r hr
-  rw [List.all_eq_true]; intro i hi
-  obtain ⟨g, hg, rfl⟩ := List.mem_map.mp hi
-  exact (Bool.and_eq_true_iff.mp (calm_of w1 w2 hr g (h g hg))).1
 
-theorem apart_move {s : Nat} (w1 : 90 ≤ s) (w2 : s ≤ 390) : MoveChain.apart (e0P s + 6) (moveRows s) = true := by
-  have cl := cell_lt w1 w2
-  unfold MoveChain.apart
-  rw [List.all_eq_true]; intro r hr
-  obtain ⟨i, hi, rfl⟩ := mem_moveRows hr
-  have t := tags_range i hi
-  simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true]
-  refine ⟨by unfold Wire at *; omega, by unfold Wire at *; omega, by unfold Wire at *; omega, fun r' hr' => ?_⟩
-  obtain ⟨i', hi', rfl⟩ := mem_moveRows hr'
-  have t' := tags_range i' hi'
-  simp only [decide_eq_true_eq]; unfold Wire at *; omega
 
 theorem lone_of_nodup : ∀ rs : List MoveChain.Row, (rs.map Prod.snd).Nodup → MoveChain.lone rs = true
   | [] => fun _ => rfl
@@ -20995,10 +6935,6 @@ theorem lone_of_nodup : ∀ rs : List MoveChain.Row, (rs.map Prod.snd).Nodup →
     simp only [MoveChain.lone, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq]
     exact ⟨fun r' hr' e => h.1 r' hr' e, lone_of_nodup rs h.2⟩
 
-theorem lone_move (s : Nat) : MoveChain.lone (moveRows s) = true := by
-  apply lone_of_nodup
-  simp only [moveRows, List.map_map]
-  exact List.Nodup.map (fun a b e => by simpa using e) List.nodup_range
 
 theorem woven_of (c : Wire) : ∀ (rs : List MoveChain.Row) (ks : Program), rs.length = ks.length →
     (∀ k ∈ ks, ∀ r ∈ rs, MoveChain.quiet c r k = true) → MoveChain.woven c rs ks = true
@@ -21018,25 +6954,12 @@ theorem mem_keptG (hot bank : Nat → Wire) (d : Nat) : ∀ start n g, g ∈ kep
     rcases h with rfl | h
     · exact ⟨start, le_refl _, by omega, rfl⟩
     · obtain ⟨i, a, b, e⟩ := mem_keptG hot bank d (start+1) n g h
-      exact ⟨i, by omega, by omega, e⟩
+      exact ⟨i, by (clear * - a; omega), by omega, e⟩
 
 theorem keptG_length (hot bank : Nat → Wire) (d : Nat) : ∀ start n, (keptG hot bank d start n).length = n
   | _, 0 => rfl
   | start, n+1 => by simp [keptG, keptG_length hot bank d (start+1) n]
 
-theorem woven_move {s : Nat} (w1 : 90 ≤ s) (w2 : s ≤ 390) :
-    MoveChain.woven (e0P s + 6) (moveRows s) (GateMirror.forward (moveKept s)) = true := by
-  have cl := cell_lt w1 w2
-  apply woven_of
-  · simp [moveRows_length, GateMirror.forward, moveKept, keptG_length]
-  · intro k hk r hr
-    obtain ⟨g, hg, rfl⟩ := List.mem_map.mp hk
-    obtain ⟨i, _, hi, rfl⟩ := mem_keptG _ _ _ _ _ g hg
-    obtain ⟨i', hi', rfl⟩ := mem_moveRows hr
-    have t := tags_range i (by omega)
-    have t' := tags_range i' hi'
-    simp only [front, MoveChain.quiet, Bool.and_eq_true, decide_eq_true_eq]
-    refine ⟨?_, ?_, ?_, ?_⟩ <;> (try unfold Wire at *) <;> omega
 
 theorem kept_plain (hot bank : Nat → Wire) (d : Nat) : ∀ start n, (keptG hot bank d start n).all plainGate = true
   | _, 0 => rfl
@@ -21044,18 +6967,6 @@ theorem kept_plain (hot bank : Nat → Wire) (d : Nat) : ∀ start n, (keptG hot
     show (plainGate (.ccx (hot start) d (bank (start+1))) && (keptG hot bank d (start+1) n).all plainGate) = true
     rw [kept_plain hot bank d (start+1) n]; rfl
 
-/-- The move leave runs exactly like the reference leave whenever, in front of the mux, the crossing wire is clean
-and every hot tag selects the same cell. -/
-theorem leaveMove_same {s : Nat} (w1 : 90 ≤ s) (w2 : s ≤ 390) (v : State) (m : List Bool) (a0 : Wire)
-    (clean : (run (GateMirror.forward (moveA s)) m v).basis (e0P s + 6) = false)
-    (sel : ∀ r ∈ moveRows s, (run (GateMirror.forward (moveA s)) m v).basis r.1 = true → r.2 = a0) :
-    run (GateMirror.forward (leaveMoveOps s)) m v = run (GateMirror.forward (leaveOps s)) m v := by
-  rw [leaveMoveOps_shape, leaveOps_shape]
-  simp only [forward_app]
-  rw [rowGates_forward, mux_forward, dig_forward]
-  exact MoveChain.splice (e0P s + 6) (moveRows s) (GateMirror.forward (moveA s)) (GateMirror.forward (moveB s))
-    (GateMirror.forward (moveC s)) (GateMirror.forward (moveKept s)) v m a0 (apart_move w1 w2) (lone_move s)
-    (stillB w1 w2) (woven_move w1 w2) clean sel
 
 theorem rowGates_proper (c : Wire) : ∀ (rs : List MoveChain.Row), (∀ r ∈ rs, r.1 ≠ c ∧ r.2 ≠ c ∧ r.1 ≠ r.2) →
     ∀ g ∈ rowGates c rs, proper g = true
@@ -21069,23 +6980,11 @@ theorem rowGates_proper (c : Wire) : ∀ (rs : List MoveChain.Row), (∀ r ∈ r
     · simp only [proper, decide_eq_true_eq]; exact hr.2.1
     · exact rowGates_proper c rs (fun x hx => sep x (List.mem_cons_of_mem _ hx)) g hg
 
-theorem kept_proper {s : Nat} (w1 : 90 ≤ s) (w2 : s ≤ 390) : ∀ g ∈ moveKept s, proper g = true := by
-  have cl := cell_lt w1 w2
-  intro g hg
-  obtain ⟨i, _, hi, rfl⟩ := mem_keptG _ _ _ _ _ g hg
-  have t := tags_range i (by omega)
-  simp only [proper, decide_eq_true_eq]
-  constructor <;> (try unfold Wire at *) <;> omega
 
 /-! Footprint: every operand of the move leave is an operand of the reference leave. -/
 
 def muxG (c : Wire) (rs : List MoveChain.Row) : List Gate := rs.map (fun r => Gate.ccx r.1 r.2 c)
 
-theorem moveMux_eq (s : Nat) : moveMux s = muxG (e0P s + 6) (moveRows s) := by
-  have e : sbP s + 1580 = e0P s + 6 := by unfold e0P; omega
-  unfold moveMux
-  rw [← e]
-  rfl
 
 theorem allW_rowGates {P : Wire → Prop} (c : Wire) (rs : List MoveChain.Row) (h : AllW P (muxG c rs)) :
     AllW P (rowGates c rs) := by
@@ -21109,13 +7008,6 @@ theorem allW_keptG {P : Wire → Prop} (hot bank : Nat → Wire) (c d : Nat) : �
     have g2 : ∀ q ∈ (Gate.ccx (hot start) d (bank (start+1))).wires, P q := h'.1 _ (by simp [clearG])
     exact allW_cons g2 (allW_keptG hot bank c d (start+1) n h'.2)
 
-theorem allW_leaveMove {P : Wire → Prop} (s : Nat) (h : AllW P (leaveOps s)) : AllW P (leaveMoveOps s) := by
-  rw [leaveOps_shape] at h
-  rw [leaveMoveOps_shape]
-  simp only [allW_append_iff] at h ⊢
-  obtain ⟨hA, hM, hB, hD, hC⟩ := h
-  rw [moveMux_eq] at hM
-  exact ⟨hA, allW_rowGates _ _ hM, hB, allW_keptG _ _ _ _ _ _ hD, hC⟩
 
 end ECDSAAdd.Entrant.StairPacket.Partial
 end
@@ -21126,18 +7018,6 @@ open Arithmetic GateMirror Challenge
 set_option linter.unusedVariables false
 set_option maxHeartbeats 1000000
 
-theorem leaveMove_proper_of {s : Nat} (w1 : 90 ≤ s) (w2 : s ≤ 390) (p : ∀ g ∈ leaveOps s, proper g = true) :
-    ∀ g ∈ leaveMoveOps s, proper g = true := by
-  rw [leaveOps_shape] at p
-  rw [leaveMoveOps_shape]
-  intro g hg
-  simp only [List.mem_append] at hg p
-  rcases hg with h | h | h | h | h
-  · exact p g (Or.inl h)
-  · exact rowGates_proper _ _ (MoveChain.apart_sep _ _ (apart_move w1 w2)) g h
-  · exact p g (Or.inr (Or.inr (Or.inl h)))
-  · exact kept_proper w1 w2 g h
-  · exact p g (Or.inr (Or.inr (Or.inr (Or.inr h))))
 
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Partial.leaveMove_inverts
 end ECDSAAdd.Entrant.StairPacket.Partial
@@ -21179,149 +7059,8 @@ theorem allW_iff_flat {P : Wire → Prop} {gs : List Gate} : AllW P gs ↔ ∀ q
   · intro h q hq; obtain ⟨g, hg, hq⟩ := List.mem_flatMap.mp hq; exact h g hg q hq
   · intro h g hg q hq; exact h q (List.mem_flatMap.mpr ⟨g, hg, hq⟩)
 
-theorem sig_box {s c : Nat} (h1 : 90 ≤ s) (h2 : s ≤ 390) (hc1 : 1044 ≤ c) (hc2 : c ≤ 1058) :
-    leaveBox s (OB5.sig (s+14) (s+c)) := by
-  have e := sig_hist h1 h2 hc1 hc2
-  have r := rail_win h1 h2
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, ew, ew', ee, ee', et, et', ea, eb, el, _, _⟩ := r
-  unfold leaveBox; ((try unfold Wire at *); omega)
 
-theorem fixed_box : ∀ j : Fin 26, 3 ≤ j.val → j.val ≤ 23 →
-    segBox (start j) (leaveFix0 (start j) (sbP (start j)) ++ leaveFix1 (start j) (sbP (start j)) ++
-      leaveFix2 (start j) (sbP (start j)) ++ leaveFix3 (start j) (sbP (start j)) ++ leaveFix4 (start j) (sbP (start j)) ++
-      leaveFix5 (start j) (sbP (start j)) ++ leaveFix8 (start j) (sbP (start j)) ++ leaveFix10 (start j) (sbP (start j)) ++
-      leaveFix11 (start j) (sbP (start j)) ++ leaveFix12 (start j) (sbP (start j)) ++ lowSign (start j)) = true := by
-  decide +kernel
 
-theorem leaveOps_box (j : Fin 26) (h0 : 3 ≤ j.val) (h1 : j.val ≤ 23) :
-    AllW (leaveBox (start j)) (leaveOps (start j)) := by
-  obtain ⟨w1, w2⟩ := start_win j h0 h1
-  have fb := allW_of_segBox (fixed_box j h0 h1)
-  simp only [allW_append_iff] at fb
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨f0, f1⟩, f2⟩, f3⟩, f4⟩, f5⟩, f8⟩, f10⟩, f11⟩, f12⟩, fl⟩ := fb
-  generalize hs : start j = s at *
-  have r := rail_win w1 w2
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, ew, ew', ee, ee', et, et', ea, eb, el, _, _⟩ := r
-  have hL : 10 ≤ lowsP s ∧ lowsP s ≤ 11 := by ((try unfold Wire at *); omega)
-  have bank : ∀ i, i < wpP s + 15 → leaveBox s (bankW s i) := by
-    intro i hi; have bc := bank_cases w1 w2 hi; unfold leaveBox; ((try unfold Wire at *); omega)
-  have tags : ∀ i, i < 16 → leaveBox s (tagsP.getD i 0) := by
-    intro i hi; have t := tags_range i hi; unfold leaveBox; ((try unfold Wire at *); omega)
-  have aside : ∀ i, i ≤ 19 → leaveBox s (a0P s - 1 + i) := by intro i hi; unfold leaveBox; ((try unfold Wire at *); omega)
-  have bside : ∀ i, i ≤ 12 → leaveBox s (b0P s - 1 + i) := by intro i hi; unfold leaveBox; ((try unfold Wire at *); omega)
-  have scr : ∀ q, 1556 ≤ q → q ≤ 1812 → leaveBox s q := by intro q a b; unfold leaveBox; ((try unfold Wire at *); omega)
-  have ctl : ∀ (xs : List Wire), (∀ x ∈ xs, 1556 ≤ x ∧ x ≤ 1812) → ∀ x ∈ xs, leaveBox s x :=
-    fun xs h x hx => scr x (h x hx).1 (h x hx).2
-  have adj : AllW (leaveBox s) (leaveAdjust s) := by
-    unfold leaveAdjust
-    refine allW_adjustG _ _ _ _ (fun y hy => ?_) (fun c hc => ?_) (scr _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))) (scr _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)))
-    · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hy; rw [List.mem_range] at hi; exact bank i (by ((try unfold Wire at *); omega))
-    · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hc; rw [List.mem_range] at hi
-      have p := pool_cases (i := i) w1 w2; exact scr _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))
-  have bar : AllW (leaveBox s) (leaveBarrel s) := by
-    unfold leaveBarrel
-    have st : ∀ (xs : List Wire) (d n : Nat), n + d ≤ wpP s + 15 → (∀ x ∈ xs, 1556 ≤ x ∧ x ≤ 1812) →
-        AllW (leaveBox s) (stageG 1613 (bankW s) xs d n) :=
-      fun xs d n hn hx => allW_stageG _ _ _ _ _ (scr _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))) (ctl xs hx)
-        (fun i hi => ⟨bank i (by ((try unfold Wire at *); omega)), bank (i+d) (by ((try unfold Wire at *); omega))⟩)
-    refine allW_append ?_ (st _ _ _ (by ((try unfold Wire at *); omega)) (by decide))
-    refine allW_append ?_ (st _ _ _ (by ((try unfold Wire at *); omega)) (by decide))
-    exact allW_append (st _ _ _ (by ((try unfold Wire at *); omega)) (by decide)) (st _ _ _ (by ((try unfold Wire at *); omega)) (by decide))
-  have joi : AllW (leaveBox s) (leaveJoin s) := by
-    unfold leaveJoin
-    refine allW_append (allW_digitsG _ _ _ _ (scr _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))) (scr _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))) _ _
-      (fun i _ hi => ⟨tags i (by ((try unfold Wire at *); omega)), ?_, ?_⟩)) (allW_wordG _ (scr _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))) _ (fun r hr => ?_))
-    · have := aside (i+1) (by ((try unfold Wire at *); omega)); rwa [show a0P s - 1 + (i+1) = a0P s + i by ((try unfold Wire at *); omega)] at this
-    · have := aside (i+2) (by ((try unfold Wire at *); omega)); rwa [show a0P s - 1 + (i+2) = a0P s + (i+1) by ((try unfold Wire at *); omega)] at this
-    · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hr; rw [List.mem_range] at hi
-      refine ⟨fun w hw => ?_, ?_, bank i (by ((try unfold Wire at *); omega))⟩
-      · dsimp only at hw; split at hw
-        · cases hw; exact tags i (by ((try unfold Wire at *); omega))
-        · cases hw
-      · have := aside (i+1) (by ((try unfold Wire at *); omega)); dsimp only; rwa [show a0P s - 1 + (i+1) = a0P s + i by ((try unfold Wire at *); omega)] at this
-  have lr : AllW (leaveBox s) (lowRest s) := by
-    unfold lowRest
-    refine allW_append (allW_append (allW_append (allW_append ?_ (allW_xsG _ ?_)) (allW_addG _ _ _ ?_ ?_ ?_))
-      (allW_xsG _ ?_)) ?_
-    · refine allW_map _ _ (fun i hi q hq => ?_); rw [List.mem_range] at hi
-      simp only [Gate.wires, List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl|rfl|rfl <;> unfold leaveBox <;> ((try unfold Wire at *); omega)
-    all_goals try (intro y hy; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hy; rw [List.mem_range] at hi; unfold leaveBox; ((try unfold Wire at *); omega))
-    · unfold leaveBox; ((try unfold Wire at *); omega)
-    · rw [allW_iff_flat]
-      simp only [List.flatMap_cons, List.flatMap_nil, Gate.wires, List.cons_append, List.nil_append, List.append_nil,
-        List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-      split_ands <;> unfold leaveBox <;> ((try unfold Wire at *); omega)
-  have sm : AllW (leaveBox s) (leaveStoreMapped s) := by
-    simp only [leaveStoreMapped]
-    have lit : ∀ (gs : List Gate), (∀ q ∈ gs.flatMap Gate.wires, leaveBox s q) → AllW (leaveBox s) gs :=
-      fun gs h => allW_iff_flat.mpr h
-    have hi : ∀ y ∈ (List.range (wpP s + 15 - lowsP s)).map (fun i => bankW s (lowsP s + i)), leaveBox s y := by
-      intro y hy; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hy; rw [List.mem_range] at hi; exact bank _ (by ((try unfold Wire at *); omega))
-    have s2 : ∀ y ∈ (List.range (lowsP s + 1)).map (b0P s - 1 + ·), leaveBox s y := by
-      intro y hy; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hy; rw [List.mem_range] at hi; exact bside i (by ((try unfold Wire at *); omega))
-    refine allW_append (allW_append (allW_append (allW_append (allW_append (allW_append (allW_append (allW_append
-      ?_ (allW_xsG _ hi)) ?_) (allW_xsG _ (fun y h => hi y (List.mem_reverse.mp h)))) ?_) (allW_xsG _ s2)) ?_)
-      (allW_xsG _ (fun y h => s2 y (List.mem_reverse.mp h)))) ?_
-    · apply lit
-      simp only [List.flatMap_cons, List.flatMap_nil, Gate.wires, List.cons_append, List.nil_append, List.append_nil,
-        List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-      split_ands <;> unfold leaveBox <;> ((try unfold Wire at *); omega)
-    · refine allW_chainG _ _ _ ?_ _ _ (fun k _ hk => ?_) (fun k _ hk => ?_)
-      · apply lit
-        simp only [List.flatMap_cons, List.flatMap_nil, Gate.wires, List.cons_append, List.nil_append, List.append_nil,
-          List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-        have sc := storeW_cases (wpP s + 15 - lowsP s + 1)
-        split_ands <;> unfold leaveBox <;> ((try unfold Wire at *); omega)
-      · have sc := storeW_cases k; unfold leaveBox; ((try unfold Wire at *); omega)
-      · dsimp only; split
-        · unfold leaveBox; ((try unfold Wire at *); omega)
-        · exact bank _ (by ((try unfold Wire at *); omega))
-    · apply lit
-      simp only [List.flatMap_cons, List.flatMap_nil, Gate.wires, List.cons_append, List.nil_append, List.append_nil,
-        List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-      split_ands <;> unfold leaveBox <;> ((try unfold Wire at *); omega)
-    · refine allW_chainG _ _ _ ?_ _ _ (fun k _ hk => ?_) (fun k _ hk => ?_)
-      · apply lit
-        simp only [List.flatMap_cons, List.flatMap_nil, Gate.wires, List.cons_append, List.nil_append, List.append_nil,
-          List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-        split_ands <;> unfold leaveBox <;> ((try unfold Wire at *); omega)
-      · unfold leaveBox; ((try unfold Wire at *); omega)
-      · unfold leaveBox; ((try unfold Wire at *); omega)
-    · apply lit
-      simp only [List.flatMap_cons, List.flatMap_nil, Gate.wires, List.cons_append, List.nil_append, List.append_nil,
-        List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-      unfold leaveBox; ((try unfold Wire at *); omega)
-  have lc : AllW (leaveBox s) (leaveLowClose s) := by
-    simp only [leaveLowClose]
-    refine allW_append (allW_append (allW_xsG _ (fun y hy => ?_)) (allW_map _ _ (fun i hi q hq => ?_)))
-      (allW_flatMap _ _ (fun i hi => allW_cswapG _ _ _ ?_ ?_ ?_))
-    · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hy; rw [List.mem_range] at hi; unfold leaveBox; ((try unfold Wire at *); omega)
-    · rw [List.mem_range] at hi
-      simp only [Gate.wires, List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl|rfl <;> unfold leaveBox <;> ((try unfold Wire at *); omega)
-    all_goals (rw [List.mem_range] at hi; unfold leaveBox; ((try unfold Wire at *); omega))
-  have cl : AllW (leaveBox s) (leaveClose s) := by
-    unfold leaveClose
-    refine allW_append (allW_eventsG _ _ _ (scr _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))) (scr _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))) ?_) (allW_swapsG _ ?_)
-    · intro p hp
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl|rfl|rfl|rfl|rfl <;> dsimp only <;>
-        exact ⟨sig_box w1 w2 (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)), scr _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))⟩
-    · intro p hp
-      unfold movesP at hp
-      rcases List.mem_append.mp hp with hp|hp
-      · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hp; rw [List.mem_range] at hi
-        exact ⟨bank _ (by ((try unfold Wire at *); omega)), by unfold leaveBox; ((try unfold Wire at *); omega)⟩
-      · simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-        rcases hp with rfl|rfl|rfl|rfl|rfl|rfl <;> dsimp only <;> unfold leaveBox <;> ((try unfold Wire at *); omega)
-  rw [leaveOps_split]
-  refine allW_append (allW_append ?_ (allW_append (allW_append lr sm) lc)) cl
-  unfold leaveHeadOps
-  refine allW_append ?_ fl; refine allW_append ?_ f12; refine allW_append ?_ f11; refine allW_append ?_ f10
-  refine allW_append ?_ joi; refine allW_append ?_ f8; refine allW_append ?_ bar; refine allW_append ?_ adj
-  refine allW_append ?_ f5; refine allW_append ?_ f4; refine allW_append ?_ f3; refine allW_append ?_ f2
-  exact allW_append f0 f1
 
 end ECDSAAdd.Entrant.StairPacket.Partial
 
@@ -21410,8 +7149,6 @@ with `R = railP s` (also holds for every leave wire, blocks 90..390, and portals
 
 def footP (s q : Nat) : Prop :=
   (s+15 ≤ q ∧ q ≤ s+15+railP s) ∨ (786 ≤ q ∧ q ≤ 785+railP s) ∨ (s+1044 ≤ q ∧ q ≤ 1300) ∨ (1556 ≤ q ∧ q ≤ 1812)
-/-- Park and stock-form exit flags sit just above the B rail: `[786, 788+R] ∪ [1556, 1812]`. -/
-def parkFootP (e q : Nat) : Prop := (786 ≤ q ∧ q ≤ 788+railP e) ∨ (1556 ≤ q ∧ q ≤ 1812)
 
 /-- Footprints of the ops are footprints of both programs. -/
 theorem allW_programs {P : Wire → Prop} {ops : List Gate} (h : AllW P ops) :
@@ -21490,114 +7227,9 @@ theorem allW_latchG {P : Wire → Prop} (rev : Bool) (e : Option Wire) (out a : 
   · exact hds
   · intro x hx; exact hds x (List.mem_reverse.mp hx)
 
-theorem portal_foot (t : Nat) (h0 : 90 ≤ t) (h1 : t ≤ 405) : AllW (footP t) (portalOps t) := by
-  obtain ⟨f1, f2, f3, f4⟩ := rail_facts t h0 h1
-  have hw : wpP t = railP t - sbP t - 16 := rfl
-  have he : e0P t = 1574 + sbP t := rfl
-  have hb : bTopP t = 785 + railP t := rfl
-  have ha : a0P t = t + sbP t + 32 := rfl
-  have pA : ∀ i, i < wpP t → footP t (a0P t + i) := by intro i hi; unfold footP; omega
-  have pB : ∀ i, i < wpP t → footP t (802 + sbP t + i) := by intro i hi; unfold footP; omega
-  have pC : ∀ i, i ≤ 250 → footP t (1556 + i) := by intro i hi; unfold footP; omega
-  have pE : ∀ k, k ≤ 9 → footP t (e0P t + k) := by intro k hk; unfold footP; omega
-  have pG : footP t (t+15) := by unfold footP; omega
-  have pT : footP t (bTopP t) := by unfold footP; omega
-  have pAt : footP t (a0P t + wpP t - 1) := by unfold footP; omega
-  have mA : ∀ x ∈ (List.range (wpP t)).map (a0P t + ·), footP t x := by
-    intro x hx; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx; exact pA i (List.mem_range.mp hi)
-  have mB : ∀ x ∈ (List.range (wpP t)).map (802 + sbP t + ·), footP t x := by
-    intro x hx; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx; exact pB i (List.mem_range.mp hi)
-  have mA3 : ∀ x ∈ (List.range (wpP t - 3)).map (a0P t + 3 + ·), footP t x := by
-    intro x hx; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx; have := List.mem_range.mp hi
-    rw [show a0P t + 3 + i = a0P t + (3+i) by omega]; exact pA _ (by omega)
-  have mB3 : ∀ x ∈ (List.range (wpP t - 3)).map (802 + sbP t + 3 + ·), footP t x := by
-    intro x hx; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx; have := List.mem_range.mp hi
-    rw [show 802 + sbP t + 3 + i = 802 + sbP t + (3+i) by omega]; exact pB _ (by omega)
-  have zip : ∀ (l1 l2 : List Wire), (∀ x ∈ l1, footP t x) → (∀ x ∈ l2, footP t x) →
-      ∀ p ∈ l1.zip l2, footP t p.1 ∧ footP t p.2 := by
-    intro l1 l2 h1 h2 p hp; exact ⟨h1 _ (List.of_mem_zip hp).1, h2 _ (List.of_mem_zip hp).2⟩
-  have thr : ∀ p ∈ (List.range (wpP t - 2)).map (fun i => (a0P t + 2 + i, 1558 + i)), footP t p.1 ∧ footP t p.2 := by
-    intro p hp; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hp; have := List.mem_range.mp hi
-    exact ⟨by rw [show a0P t + 2 + i = a0P t + (2+i) by omega]; exact pA _ (by omega),
-      by rw [show 1558 + i = 1556 + (2+i) by omega]; exact pC _ (by omega)⟩
-  have ori : ∀ p ∈ (List.range (wpP t - 1)).map (fun i => (802 + sbP t + 1 + i, 1556 + i)),
-      footP t p.1 ∧ footP t p.2 := by
-    intro p hp; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hp; have := List.mem_range.mp hi
-    exact ⟨by rw [show 802 + sbP t + 1 + i = 802 + sbP t + (1+i) by omega]; exact pB _ (by omega), pC _ (by omega)⟩
-  have car : ∀ x ∈ (List.range (wpP t - 4)).map (1557 + ·), footP t x := by
-    intro x hx; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx; have := List.mem_range.mp hi
-    rw [show 1557 + i = 1556 + (1+i) by omega]; exact pC _ (by omega)
-  have p0 : footP t (a0P t) := by have := pA 0 (by omega); simpa using this
-  have p1 : footP t (a0P t + 1) := pA 1 (by omega)
-  have p2 : footP t (a0P t + 2) := pA 2 (by omega)
-  have q0 : footP t (802 + sbP t) := by have := pB 0 (by omega); simpa using this
-  have q1 : footP t (802 + sbP t + 1) := pB 1 (by omega)
-  have q2 : footP t (802 + sbP t + 2) := pB 2 (by omega)
-  have c56 : footP t 1556 := by have := pC 0 (by omega); simpa using this
-  have c57 : footP t 1557 := pC 1 (by omega)
-  have e3 : footP t (e0P t + 3) := pE 3 (by omega)
-  have e4 : footP t (e0P t + 4) := pE 4 (by omega)
-  have e5 : footP t (e0P t + 5) := pE 5 (by omega)
-  unfold portalOps
-  refine allW_append (allW_append (allW_append (allW_append (allW_append (allW_append (allW_append
-    (allW_append (allW_append (allW_append (allW_append (allW_append (allW_append ?_ ?_) ?_) ?_) ?_) ?_) ?_) ?_)
-    ?_) ?_) ?_) ?_) ?_) ?_
-  · intro g hg q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hg
-    rcases hg with rfl | rfl <;> simp only [Gate.wires, List.mem_cons, List.not_mem_nil, or_false] at hq <;>
-      rcases hq with rfl | rfl <;> assumption
-  · exact allW_exchangeG _ _ pG (zip _ _ mA mB)
-  · exact allW_cxsG _ _ e5 mB
-  · refine allW_cons ?_ allW_nil
-    intro q hq; simp only [Gate.wires, List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl <;> assumption
-  · exact allW_latchG _ _ _ _ _ (fun w h => by cases h) c56 c57 thr
-  · intro g hg q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hg
-    rcases hg with rfl | rfl | rfl <;> simp only [Gate.wires, List.mem_cons, List.not_mem_nil, or_false] at hq <;>
-      rcases hq with rfl | rfl | rfl <;> assumption
-  · exact allW_latchG _ _ _ _ _ (fun w h => by cases h; exact e3) e4 q0 ori
-  · intro g hg q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hg
-    rcases hg with rfl | rfl <;> simp only [Gate.wires, List.mem_cons, List.not_mem_nil, or_false] at hq <;>
-      rcases hq with rfl | rfl | rfl <;> assumption
-  · exact allW_addG _ _ _ mB3 car c56
-  · exact allW_map _ _ (fun p hp q hq => by
-      obtain ⟨h1, h2⟩ := zip _ _ mA3 mB3 p hp
-      simp only [Gate.wires, List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl | rfl <;> assumption)
-  · intro g hg q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hg
-    rcases hg with rfl | rfl <;> simp only [Gate.wires, List.mem_cons, List.not_mem_nil, or_false] at hq <;>
-      rcases hq with rfl | rfl | rfl <;> assumption
-  · exact allW_transferG _ (zip _ _ mA3 mB3)
-  · refine allW_cxsG _ _ e5 ?_
-    intro x hx; simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-    rcases hx with rfl | rfl | rfl <;> assumption
-  · refine allW_exchangeG _ _ pG ?_
-    intro p hp; simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl <;> exact ⟨by assumption, by assumption⟩
 
-theorem park_foot (e : Nat) (h0 : 90 ≤ e) (h1 : e ≤ 405) : AllW (parkFootP e) (parkOps e) := by
-  obtain ⟨f1, f2, f3, f4⟩ := rail_facts e h0 h1
-  have he : e0P e = 1574 + sbP e := rfl
-  have hb : bTopP e = 785 + railP e := rfl
-  apply allW_swapsG
-  intro p hp; simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl <;> constructor <;> unfold parkFootP <;> omega
 
-theorem enter_foot (s : Nat) (h0 : 90 ≤ s) (h1 : s ≤ 405) : AllW (footP s) (enterOps s) := by
-  obtain ⟨f1, f2, f3, f4⟩ := rail_facts s h0 h1
-  unfold enterOps enterFix AllW
-  simp only [List.forall_mem_cons, List.forall_mem_nil, Gate.wires, and_true, implies_true]
-  and_intros <;> first | (intro x hx; cases hx) | (unfold footP; omega)
-theorem enter_wires (j : Fin 26) (h0 : 3 ≤ j.val) (h1 : j.val ≤ 24) :
-    (∀ q ∈ wires (enterP j), footP (start j) q) ∧ (∀ q ∈ wires (enterInvP j), footP (start j) q) :=
-  allW_programs (enter_foot (start j) (by simp [start]; omega) (by simp [start]; omega))
 
-/-- Wires of the parametric programs (portal, park), for `Covered`. -/
-theorem portal_wires (t : Nat) (h0 : 90 ≤ t) (h1 : t ≤ 405) :
-    (∀ q ∈ wires (portalP t), footP t q) ∧ (∀ q ∈ wires (portalInvP t), footP t q) :=
-  allW_programs (portal_foot t h0 h1)
-theorem park_wires (e : Nat) (h0 : 90 ≤ e) (h1 : e ≤ 405) :
-    (∀ q ∈ wires (parkP e), parkFootP e q) ∧ (∀ q ∈ wires (parkInvP e), parkFootP e q) :=
-  allW_programs (park_foot e h0 h1)
 
 end ECDSAAdd.Entrant.StairPacket.Partial
 
@@ -21764,30 +7396,7 @@ theorem cellsRestore_footW (t f : Nat) (ht : t ≤ 512) : ∀ q ∈ cellsRestore
   simp only [List.forall_mem_cons, List.forall_mem_nil]
   exact ⟨(by unfold archFootW; omega), (cell_footW t f _ (by omega) (by omega) ht), (by unfold archFootW; omega), (cell_footW t f _ (by omega) (by omega) ht), (by unfold archFootW; omega), (by unfold archFootW; omega), (cell_footW t f _ (by omega) (by omega) ht), (by unfold archFootW; omega), (by unfold archFootW; omega), (cell_footW t f _ (by omega) (by omega) ht), (by unfold archFootW; omega), (cell_footW t f _ (by omega) (by omega) ht), (by unfold archFootW; omega), (by unfold archFootW; omega), (cell_footW t f _ (by omega) (by omega) ht), (by unfold archFootW; omega), fun _ h => by cases h⟩
 
-theorem scratch_footW (t f k : Nat) (ht : t < 512) (hk : k < 134) : archFootW t f (scratchS t k) := by
-  have := scratchS_cases t k ht hk; unfold archFootW; omega
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Partial.scratchX_footW
-theorem loadPortsWP_footW (t f p : Nat) (ht : t < 512) (hp : p < 155) :
-    archFootW t f ((loadPortsWP t f).getD p 0) := by
-  by_cases h1 : p < 20
-  · rw [loadPortsWP_cell t f p h1]
-    have hc : (cellsLoadP t).length = 20 := by simp [cellsLoadP]
-    rw [List.getD_eq_getElem _ _ (by omega)]
-    exact cellsLoad_footW t f _ (by omega) (List.getElem_mem _)
-  by_cases h2 : p < 23
-  · obtain ⟨i, rfl⟩ : ∃ i, p = 20 + i := ⟨p - 20, by omega⟩
-    rw [loadPortsWP_flag t f i (by omega)]; unfold archFootW; omega
-  · obtain ⟨k, rfl⟩ : ∃ k, p = 23 + k := ⟨p - 23, by omega⟩
-    rw [loadPortsWP_scratch t f k (by omega)]; exact scratch_footW t f k (by omega) (by omega)
-theorem restorePortsWP_footW (t f p : Nat) (ht : t < 512) (hp : p < 150) :
-    archFootW t f ((restorePortsWP t).getD p 0) := by
-  by_cases h1 : p < 16
-  · rw [restorePortsWP_cell t p h1]
-    have hc : (cellsRestoreP t).length = 16 := by simp [cellsRestoreP]
-    rw [List.getD_eq_getElem _ _ (by omega)]
-    exact cellsRestore_footW t f (by omega) _ (List.getElem_mem _)
-  · obtain ⟨k, rfl⟩ : ∃ k, p = 16 + k := ⟨p - 16, by omega⟩
-    rw [restorePortsWP_scratch t k (by omega)]; exact scratch_footW t f k (by omega) (by omega)
 theorem moves_footW (t f : Nat) (ht : t ≤ 512) :
     AllW (archFootW t f) (swapsG (moveLoadPairs t)) ∧ AllW (archFootW t f) (swapsG (moveRestorePairs t f)) := by
   constructor <;> apply allW_swapsG
@@ -21803,25 +7412,6 @@ theorem renamed_footW (P : Program) (ports : List Wire) (n t f : Nat) (hP : ∀ 
   obtain ⟨p, hp, rfl⟩ := mem_wires_rename _ hq
   exact hports p (hP p hp)
 
-/-- Window-form archives of block `j` (tick `t = start j + 15`, flags `e0(t)+6..8`). -/
-theorem archiveLoadP_wiresW (j : Fin 26) (d : Bool) (hj : j.val ≤ 23) :
-    ∀ q ∈ wires (archiveLoadP j d), archFootW (start j + 15) (e0P (start j + 15) + 6) q := by
-  have ht : start j + 15 < 512 := by simp [start]; omega
-  intro q hq
-  rw [archiveLoadP, wires_append, Finset.mem_union] at hq
-  rcases hq with hq | hq
-  · exact renamed_footW _ _ 155 _ _ (by cases d <;> first | exact load0_ports | exact load1_ports)
-      (fun p hp => loadPortsWP_footW _ _ p ht hp) q hq
-  · exact (allW_programs (moves_footW _ (e0P (start j + 15) + 6) (by omega)).1).1 q hq
-theorem archiveRestoreP_wiresW (j : Fin 26) (d : Bool) (hj : j.val ≤ 23) :
-    ∀ q ∈ wires (archiveRestoreP j d), archFootW (start j + 15) (e0P (start j + 15) + 6) q := by
-  have ht : start j + 15 < 512 := by simp [start]; omega
-  intro q hq
-  rw [archiveRestoreP, wires_append, Finset.mem_union] at hq
-  rcases hq with hq | hq
-  · exact renamed_footW _ _ 150 _ _ (by cases d <;> first | exact restore0_ports | exact restore1_ports)
-      (fun p hp => restorePortsWP_footW _ _ p ht hp) q hq
-  · exact (allW_programs (moves_footW _ (e0P (start j + 15) + 6) (by omega)).2).1 q hq
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Partial.loadPortsXP_footW
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Partial.restorePortsXP_footW
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.Partial.exitLoadP_wiresW
@@ -21895,26 +7485,11 @@ def nextF (P : Pieces α) (d : Bool) (i j : Fin 26) : List α :=
 def chainF (P : Pieces α) (d : Bool) : Fin 26 → List (Fin 26) → List α
   | _, [] => []
   | i, j :: js => nextF P d i j ++ chainF P d j js
-def lastStart : Fin 26 → List (Fin 26) → Nat
-  | j, [] => start j
-  | _, j :: js => lastStart j js
-def exitTick (j : Fin 26) (js : List (Fin 26)) : Nat := lastStart j js+15
-def exitF (P : Pieces α) (d : Bool) (e : Nat) : List α :=
-  [P.park e, P.portalInv e, P.tick e, P.pack d e (e-10), P.exitLoad e d]
-def forwardL (P : Pieces α) (d : Bool) (j : Fin 26) (js : List (Fin 26)) : List α :=
-  P.portal (start j) :: (firstF P d j ++ (chainF P d j js ++ exitF P d (exitTick j js)))
 
 def firstR (P : Pieces α) (d : Bool) (j : Fin 26) : List α :=
   [P.leaveInv j, P.unrouted j 1 14, P.unpack d (start j) (start j), P.unrouted j 0 1, P.enterInv j]
 def nextR (P : Pieces α) (d : Bool) (i j : Fin 26) : List α :=
   [P.leaveInv j, P.unrouted j 1 14, P.restore i d, P.unpack d (start j) (start j-10), P.unrouted j 0 1, P.enterInv j]
-def chainR (P : Pieces α) (d : Bool) : Fin 26 → List (Fin 26) → List α
-  | _, [] => []
-  | i, j :: js => chainR P d j js ++ nextR P d i j
-def exitR (P : Pieces α) (d : Bool) (e : Nat) : List α :=
-  [P.exitRestore e d, P.unpack d e (e-10), P.receiver e, P.portal e, P.parkInv e]
-def reverseL (P : Pieces α) (d : Bool) (j : Fin 26) (js : List (Fin 26)) : List α :=
-  exitR P d (exitTick j js) ++ (chainR P d j js ++ (firstR P d j ++ [P.portalInv (start j)]))
 
 end fold
 
@@ -21927,11 +7502,6 @@ variable {α β : Type} (f : α → β) (P : Pieces α) (d : Bool)
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.WindowFold.reverseL_map
 end maps
 
-/-- Programs of a window. -/
-def forwardW (P : Pieces Program) (d : Bool) (j : Fin 26) (js : List (Fin 26)) : Program :=
-  (forwardL P d j js).flatten
-def reverseW (P : Pieces Program) (d : Bool) (j : Fin 26) (js : List (Fin 26)) : Program :=
-  (reverseL P d j js).flatten
 
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.WindowFold.measure_flatten
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.WindowFold.measure_forward
@@ -21961,18 +7531,6 @@ def ofParts (enter enterInv leave leaveInv : Fin 26 → Program) (load restore :
 
 /-! Generic counts of the stock pieces. -/
 
-theorem routed_counts (j : Fin 26) (a n : Nat) (bound : a+n≤15) :
-    toffoliCount (StairPacket.routed j a n)=n*(2*(smallBits j+18)) ∧
-    measurementCount (StairPacket.routed j a n)=n*(smallBits j+18) ∧
-    toffoliCount (StairPacket.unrouted j a n)=n*(2*(smallBits j+18)) ∧
-    measurementCount (StairPacket.unrouted j a n)=n*(smallBits j+18) := by
-  obtain ⟨f,r⟩ := fixed_route j a n bound
-  have hs := IntegerPacket.metrics (shape j) a n bound
-  have mid : (shape j).mid+1=smallBits j+18 := rfl
-  rw [mid] at hs
-  rw [f,r,(renameProgram_counts _ _).1,(renameProgram_counts _ _).2,(renameProgram_counts _ _).1,
-    (renameProgram_counts _ _).2]
-  exact hs
 
 theorem pack_counts (d : Bool) (s t : Nat) (five : t≠5) (due : History5.packDue t=true) :
     toffoliCount (renameProgram (OB5.sig s) (Rolling1588.packAtTick d t))=9 ∧
@@ -22004,7 +7562,7 @@ open Arithmetic MappedCompressed StairArchiveGates Partial
 /-! build-w4b K3: dadon's literal pieces on the RECORD (window 225..255, exit 270) as a `Pieces` instance.
 par-d's own `lit` is the +210 tree's (block 9 = 210); the record has blocks 10..12 only. -/
 
-attribute [local irreducible] portal270Inv park270 leave225 leave240 leave255 archiveLoad240 archiveLoad270 archiveRestore240 StairPacket.routed StairPacket.unrouted Rolling1588.packAtTick Rolling1588.unpackAtTick
+attribute [local irreducible] archiveLoad240 archiveRestore240 StairPacket.routed StairPacket.unrouted Rolling1588.packAtTick Rolling1588.unpackAtTick
 end ECDSAAdd.Entrant.StairPacket.WindowFold
 
 end
@@ -22070,9 +7628,6 @@ def lastBlock : Fin 26 → List (Fin 26) → Fin 26
   | j, [] => j
   | _, j :: js => lastBlock j js
 
-theorem lastStart_eq : ∀ (j : Fin 26) (js : List (Fin 26)), lastStart j js = start (lastBlock j js)
-  | _, [] => rfl
-  | _, j :: js => lastStart_eq j js
 
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.WindowFold.consec_range
 variable {α : Type} {Q : α → Prop} {P : Pieces α} {d : Bool} {lo hi : Nat}
@@ -22306,8 +7861,8 @@ private theorem apart {w a h : Wire} (hn : [w,a,h].Nodup) : w≠a ∧ w≠h ∧ 
 
 private theorem Layout.tail {w sw hit p n} (L : Layout w sw hit p (n+1)) :
     Layout w sw hit (p+1) n :=
-  ⟨fun i a b => L.row i (by omega) (by omega),
-   fun i a b j c d => L.newHit i (by omega) (by omega) j c (by omega)⟩
+  ⟨fun i a b => L.row i (by (clear * - a; omega)) (by omega),
+   fun i a b j c d => L.newHit i (by (clear * - a; omega)) (by (clear * - b; omega)) j c (by (clear * - d; omega))⟩
 
 theorem put_run (w a h : Wire) (hn : [w,a,h].Nodup) (s : State) (m : List Bool)
     (hz : s.basis h=false) :
@@ -22350,10 +7905,10 @@ theorem undo_all {w sw hit p n} (L : Layout w sw hit p n) (s : State) (m f : Lis
     have hz := clean p (by omega) (by omega)
     rw [front,dropAll,run_append,run_take]
     rw [ih L.tail _ _ (fun j lo hi => by
-      have r := L.row j (by omega) (by omega)
+      have r := L.row j (by (clear * - lo; omega)) (by omega)
       have wh : w≠hit j := by simp_all [List.nodup_cons]
-      have dis := L.newHit p (by omega) (by omega) j (by omega) (by omega)
-      exact ((put_run _ _ _ row s f hz).2.2.2 _ (Ne.symm wh) dis.1).trans (clean _ (by omega) (by omega)))]
+      have dis := L.newHit p (by (clear * -; omega)) (by (clear * -; omega)) j (by omega) (by omega)
+      exact ((put_run _ _ _ row s f hz).2.2.2 _ (Ne.symm wh) dis.1).trans (clean _ (by (clear * - lo; omega)) (by omega)))]
     exact undo_hit _ _ _ row s _ f hz
 
 theorem put_frame {w sw hit p n} (L : Layout w sw hit p n) (s : State) (m : List Bool)
@@ -22367,12 +7922,12 @@ theorem put_frame {w sw hit p n} (L : Layout w sw hit p n) (s : State) (m : List
     rw [front]
     obtain ⟨hp,_,_,same⟩ := put_run _ _ _ (L.row p (by omega) (by omega)) s m (clean _ (by omega) (by omega))
     obtain ⟨tp,ts⟩ := ih L.tail _ (fun j lo hi => by
-      have nd := L.row j (by omega) (by omega)
+      have nd := L.row j (by (clear * - lo; omega)) (by omega)
       have nw : hit j≠w := Ne.symm (apart nd).2.1
-      exact (same _ nw (L.newHit p (by omega) (by omega) j (by omega) (by omega)).1).trans
-          (clean _ (by omega) (by omega)))
+      exact (same _ nw (L.newHit p (by (clear * -; omega)) (by (clear * -; omega)) j (by (clear * - lo; omega)) (by omega)).1).trans
+          (clean _ (by (clear * - lo; omega)) (by omega)))
     exact ⟨tp.trans hp,fun q qw outside =>
-      (ts q qw (fun i lo hi => outside i (by omega) (by omega))).trans
+      (ts q qw (fun i lo hi => outside i (by (clear * - lo; omega)) (by omega))).trans
       (same q qw (outside _ (by omega) (by omega)))⟩
 
 /-- t is the first exchange, or the end sentinel. Later swap bits are arbitrary.
@@ -22386,7 +7941,7 @@ theorem one_hot {w sw hit p n} (L : Layout w sw hit p n) (s : State) (m : List B
     out.basis w=decide (p+n ≤ t) ∧
       ∀ i : Nat, p ≤ i → i < p+n → out.basis (hit i)=decide (i=t) := by
   induction n generalizing p s with
-  | zero => exact ⟨by simpa using waiting,fun i lo hi => by omega⟩
+  | zero => exact ⟨by simpa using waiting,fun i lo hi => by (clear * - lo hi; omega)⟩
   | succ n ih =>
     dsimp only
     rw [front]
@@ -22396,29 +7951,29 @@ theorem one_hot {w sw hit p n} (L : Layout w sw hit p n) (s : State) (m : List B
     have hh : a.basis (hit p)=decide (p=t) ∧ a.basis w=decide (p+1 ≤ t) := by
       change _ = _ ∧ _ = _
       by_cases before : p ≤ t
-      · have bit := raw p (by omega) (by omega) before
+      · have bit := raw p (by (clear * -; omega)) (by (clear * -; omega)) before
         by_cases eq : p=t
         · subst p; simp only [decide_true] at bit; simpa [a,waiting,bit] using And.intro tag flag
         · simpa [a,waiting,before,eq,bit,show p+1 ≤ t by omega] using And.intro tag flag
-      · have eq : p≠t := by omega
+      · have eq : p≠t := by (clear * - before; omega)
         simpa [a,waiting,before,eq,show ¬p+1 ≤ t by omega] using And.intro tag flag
     have clean' (i : Nat) (lo : p+1 ≤ i) (hi : i < p+1+n) : a.basis (hit i)=false := by
-      have nd := L.row i (by omega) (by omega)
+      have nd := L.row i (by (clear * - lo; omega)) (by omega)
       have nw : hit i≠w := Ne.symm (apart nd).2.1
-      exact (same _ nw (L.newHit p (by omega) (by omega) i (by omega) (by omega)).1).trans
-        (clean i (by omega) (by omega))
+      exact (same _ nw (L.newHit p (by (clear * -; omega)) (by (clear * -; omega)) i (by (clear * - lo; omega)) (by omega)).1).trans
+        (clean i (by (clear * - lo; omega)) (by omega))
     obtain ⟨wEnd,hits⟩ := ih L.tail a hh.2 clean' (fun i lo hi small => by
-      have nd := L.row i (by omega) (by omega)
+      have nd := L.row i (by (clear * - lo; omega)) (by (clear * - hi; omega))
       have nw : sw i≠w := Ne.symm (apart nd).1
-      exact (same _ nw (L.newHit p (by omega) (by omega) i (by omega) (by omega)).2).trans
-        (raw i (by omega) (by omega) small))
+      exact (same _ nw (L.newHit p (by (clear * -; omega)) (by (clear * -; omega)) i (by (clear * - lo; omega)) (by (clear * - hi; omega))).2).trans
+        (raw i (by (clear * - lo; omega)) (by (clear * - hi; omega)) small))
     refine ⟨by simpa [Nat.add_assoc,Nat.add_comm 1] using wEnd,fun i lo hi => ?_⟩
     by_cases eq : i=p
     · subst i
       have nw : hit p≠w := Ne.symm (apart hr).2.1
       exact ((put_frame L.tail a m clean').2 _ nw (fun j lj uj =>
-        Ne.symm (L.newHit p (by omega) (by omega) j (by omega) (by omega)).1)).trans hh.1
-    exact hits i (by omega) (by omega)
+        Ne.symm (L.newHit p (by omega) (by omega) j (by (clear * - lj; omega)) (by omega)).1)).trans hh.1
+    exact hits i (by (clear * - lo eq; omega)) (by omega)
 
 theorem inactive {w sw hit p n} (L : Layout w sw hit p n) (s : State) (m : List Bool)
     (off : s.basis w=false) (clean : ∀ i : Nat, p ≤ i → i < p+n → s.basis (hit i)=false) :
@@ -22439,7 +7994,7 @@ theorem inactive {w sw hit p n} (L : Layout w sw hit p n) (s : State) (m : List 
       · subst q; simpa [off,clean p (by omega) (by omega)] using tag
       exact same q qw qh
     rw [eq]
-    exact ih L.tail (fun i lo hi => clean i (by omega) (by omega))
+    exact ih L.tail (fun i lo hi => clean i (by (clear * - lo; omega)) (by omega))
 
 end ECDSAAdd.Entrant.HighBankFirstHit
 
@@ -22637,7 +8192,7 @@ noncomputable def retireBasis (w : Wire) (hit : Nat → Wire) (n : Nat) (initial
 private theorem retire_hit {w sw hit n} (L : Layout w sw hit 0 n) (b : BasisState)
     (initial : Bool) (i : Nat) (hi : i<n) : retireBasis w hit n initial b (hit i)=false := by
   obtain ⟨_,wh,_⟩ : w≠sw i ∧ w≠hit i ∧ sw i≠hit i := by
-    simpa [and_assoc] using L.row i (by omega) (by omega)
+    simpa [and_assoc] using L.row i (by (clear * -; omega)) (by omega)
   simp [retireBasis,Ne.symm wh,show ∃ j<n, hit i=hit j from ⟨i,hi,rfl⟩]
 
 theorem retire_selected {w sw hit n} (L : Layout w sw hit 0 n) (post : State) (m : List Bool)
@@ -22655,7 +8210,7 @@ theorem retire_selected {w sw hit n} (L : Layout w sw hit 0 n) (post : State) (m
     obtain ⟨wa,_,_⟩ : w≠sw i ∧ w≠hit i ∧ sw i≠hit i := by simpa [and_assoc] using row
     have aw := Ne.symm wa
     have outside : ¬∃ j<n, sw i=hit j := fun ⟨j,hj,eq⟩ => source i (by omega) j hj eq
-    simpa [before,retireBasis,aw,outside] using raw i (by omega) it
+    simpa [before,retireBasis,aw,outside] using raw i (by (clear * - hi; omega)) it
   obtain ⟨flag,rec⟩ := one_hot L before [] t ready clean controls
   obtain ⟨ph,frame⟩ := put_frame L before [] clean
   have exactState : run (putAll w sw hit 0 n) [] before=post := by
@@ -22666,7 +8221,7 @@ theorem retire_selected {w sw hit n} (L : Layout w sw hit 0 n) (post : State) (m
     · subst q; simpa [waiting] using flag
     by_cases tag : ∃ i<n, q=hit i
     · obtain ⟨i,hi,eq⟩ := tag; subst q
-      exact (rec i (by omega) (by omega)).trans (tags i hi).symm
+      exact (rec i (by (clear * -; omega)) (by omega)).trans (tags i hi).symm
     have h := frame q qw (fun i _ hi eq => tag ⟨i,by omega,eq⟩)
     simpa [before,retireBasis,qw,tag] using h
   have undone := undo_all L before m [] clean
@@ -23114,8 +8669,6 @@ theorem measure_and (a b t:Wire) (s:State) (m:List Bool)
   simp only [run]
   cases m.headD false <;> simp [measureAndCorrect,correct,writeBit,aa,bb,h]
 
-def threshold (a b t out:Wire) (rest:List (Wire×Wire)) : Program :=
-  [.CCX a b t] ++ latch true none out t rest ++ [.measureX t [] [.CZ a b]]
 
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.PortalAnd.threshold_run
 end ECDSAAdd.Entrant.StairPacket.PortalAnd
@@ -23146,13 +8699,13 @@ theorem full (l:List Wire) (sign:Wire) (s:BasisState) (v:Int)
     simp only [Bool.xor_true,Bool.toNat_true,regValue_complement,List.length_append,List.length_singleton]
     rw [h] at val
     simp only [ite_true] at val
-    have neg:v<0:=by omega
+    have neg:v<0:=by (clear * - lim val; omega)
     cases v with
     | ofNat k => omega
     | negSucc k =>
       change _=(k+1)-1
       change -((k: Int)+1)=(regValue (l++[sign]) s:Int)-((2^(l.length+1):Nat):Int) at val
-      omega
+      (clear * - val; omega)
 
 theorem positive (l:List Wire) (sign:Wire) (s:BasisState) (v:Nat)
     (sv:signedRegValue (l++[sign]) s=v) : s sign=false ∧ regValue (l++[sign]) s=v := by
@@ -23215,13 +8768,13 @@ private theorem low_positive (bs : List Bool) (n : Nat) (bound : lead bs < bs.le
   | nil => simp [lead] at bound
   | cons b bs ih =>
     cases n with
-    | zero => omega
+    | zero => (clear * - within; omega)
     | succ n =>
       cases b with
       | true => simp [valueBits]
       | false =>
         simp only [lead,List.length_cons] at bound within
-        have := ih n (by omega) (by omega)
+        have := ih n (by (clear * - bound; omega)) (by omega)
         simp [valueBits]; omega
 
 /-- The branch taken by the suffix AND of the recorded parity bits. -/
@@ -23233,15 +8786,15 @@ theorem selector (bs : List Bool) (nonempty : bs.length>0) :
   · simp [negative,z]; have := value_lt bs; omega
   let n := lead bs+lead bs
   have le := lead_le bs
-  have nz : 0<lead bs := by omega
-  have early : lead bs<n := by dsimp [n]; omega
+  have nz : 0<lead bs := by (clear * - z; omega)
+  have early : lead bs<n := by dsimp [n]; (clear * - nz; omega)
   by_cases «over» : bs.length<n
   · have grow := Nat.pow_lt_pow_right (a:=2) (by decide : 1<2) «over»
     simp only [negative,decide_eq_true_eq.mpr nz,Bool.true_and]
     change (bs.drop n).all id=true ↔ _ < _+2^n
     rw [List.drop_eq_nil_of_le (Nat.le_of_lt «over»)]
     simp only [List.all_nil,true_iff]
-    omega
+    (clear * - grow; omega)
   have hn : n≤bs.length := by omega
   let lo := bs.take n
   let hi := bs.drop n
@@ -23262,7 +8815,7 @@ theorem selector (bs : List Bool) (nonempty : bs.length>0) :
     rw [←eq]; dsimp only [lo] at *; nlinarith
   · intro cmp
     by_contra! h
-    have bound : valueBits hi+2 ≤ 2^hi.length := by omega
+    have bound : valueBits hi+2 ≤ 2^hi.length := by (clear * - hcap h; omega)
     have m := Nat.mul_le_mul_left (2^n) bound
     nlinarith
 
@@ -23286,33 +8839,11 @@ theorem lead_wait (k B s : Nat) (ready : guard k s ≤ B) :
         by_cases z : s=0
         · subst s; rfl
         · simp [step,z,e]
-      have gm := guard_mono k (a:=s/2) (b:=s) (by omega)
+      have gm := guard_mono k (a:=s/2) (b:=s) (by (clear * - e; omega))
       have tail := ih (s/2) (by omega)
       simpa [letters,oddBits,letter,wait,e,st,lead] using congrArg Nat.succ tail
     · simp [letters,oddBits,letter,wait,e,show s<B by omega,lead]
 
-theorem corrected_digit (k B s V : Nat) (hk : 0<k) (ready : guard k s ≤ B)
-    (odd : B%2=1) (small : s<V) (low : 2*(2^k*V)≤B+s) (high : B+s<3*(2^k*V)) :
-    let z : SkywalkNat.State := ⟨s,B⟩
-    let out := step^[k] z
-    let bits := oddBits (letters k z)
-    let d := (out.u+out.v)/(2^(wait k s)*V)
-    d = if d=2 then 2 else if negative bits then 1 else 3 := by
-  dsimp only
-  have len (n : Nat) (z : SkywalkNat.State) : (oddBits (letters n z)).length=n := by
-    induction n generalizing z with
-    | zero => rfl
-    | succ n ih => simpa [oddBits,letters] using congrArg Nat.succ (ih (step z))
-  have rule := selector (oddBits (letters k ⟨s,B⟩)) (by rwa [len])
-  rw [len,mask_bits,lead_wait k B s ready] at rule
-  obtain ⟨_,cross⟩ := right_digit k B s V ready odd small low high
-  split
-  next h => exact h
-  next h =>
-    specialize cross h
-    split
-    next neg => simpa only [if_pos (rule.mp neg)] using cross
-    next pos => simpa only [if_neg (fun h => pos (rule.mpr h))] using cross
 
 
 theorem corrected_digit17 (k B s V : Nat) (hk : 0<k) (ready : guard k s ≤ B)
@@ -23357,11 +8888,7 @@ section
 namespace ECDSAAdd.Entrant.StairPacket.PortalAnd
 open Arithmetic
 
-def flags (a b low temp far long mag : Wire) (as bs : List (Wire×Wire)) : Program :=
-  threshold a b low temp as ++ [.CX temp far,.CX far temp] ++ latch false (some far) long mag bs
 
-def high (a b:Wire) (as:List (Wire×Wire)) (s:BasisState) :=
-  (s a && s b) || (as.map Prod.fst).any s
 
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.PortalAnd.flags_run
 end ECDSAAdd.Entrant.StairPacket.PortalAnd
@@ -23713,7 +9240,7 @@ theorem guard_limb (b k s : Nat) (hs : s < 2^b) : guard k s+s ≤ limb b k := by
     have f := guard_formula r s
     have e : limb b (r+1) = 2^r*(2*2^b) := by
       change 2^(b+(r+1)) = _
-      rw [show b+(r+1)=r+(b+1) by omega,pow_add,pow_succ]
+      rw [show b+(r+1)=r+(b+1) by (clear * -; omega),pow_add,pow_succ]
       ring
     rw [f, e]
     exact mul
@@ -23742,41 +9269,41 @@ theorem represented (b k : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2^
   have hh:2≤H:=h
   have remove : U*H=gap b k z+U := by
     change U*H=(H-1)*U+U
-    rw [show (H-1)*U+U=(H-1+1)*U by ring,show H-1+1=H by omega,Nat.mul_comm]
+    rw [show (H-1)*U+U=(H-1+1)*U by ring,show H-1+1=H by (clear * - hh; omega),Nat.mul_comm]
   have bound:2^b≤U:=by
     dsimp [U,limb]
     apply Nat.pow_le_pow_right (by decide)
-    omega
+    (clear * -; omega)
   have tight (s : Nat) (hs : s < 2^b) : guard k s+s ≤ U := guard_limb b k s hs
   have form:gap b k z=2^k*((H-1)*2^b) := by
     change (H-1)*2^(b+k)=_
-    rw [show b+k=k+b by omega,pow_add]
+    rw [show b+k=k+b by (clear * -; omega),pow_add]
     ring
-  have wide : 2^b ≤ (H-1)*2^b := Nat.le_mul_of_pos_left _ (by omega)
+  have wide : 2^b ≤ (H-1)*2^b := Nat.le_mul_of_pos_left _ (by (clear * - hh; omega))
   rw [reduced,if_pos h]
   split
   · rename_i big
     have hv:z.v<2^b:=by omega
     have t:=tight z.v hv
-    have gu:guard k z.v≤z.u-gap b k z:=by omega
+    have gu:guard k z.v≤z.u-gap b k z:=by (clear * - decomp remove bound form hv t; omega)
     have eq:z.u=(z.u-gap b k z)+2^k*((H-1)*2^b):=by omega
     constructor
     · conv_lhs => rw [show z=⟨(z.u-gap b k z)+2^k*((H-1)*2^b),z.v⟩
                            from by cases z; exact congrArg₂ SkywalkNat.State.mk eq rfl]
-      exact .left _ _ _ gu (by omega)
+      exact .left _ _ _ gu (by (clear * - wide hv; omega))
     · change U≤z.u-gap b k z+z.v ∧ z.u-gap b k z+z.v<2*U
-      omega
+      (clear * - hr decomp remove form eq; omega)
   · rename_i little
-    have u:z.u<2^b:=by omega
+    have u:z.u<2^b:=by (clear * - little; omega)
     have t:=tight z.u u
-    have gv:guard k z.u≤z.v-gap b k z:=by omega
-    have eq:z.v=(z.v-gap b k z)+2^k*((H-1)*2^b):=by omega
+    have gv:guard k z.u≤z.v-gap b k z:=by (clear * - decomp remove bound form little t; omega)
+    have eq:z.v=(z.v-gap b k z)+2^k*((H-1)*2^b):=by (clear * - decomp remove bound form little; omega)
     constructor
     · conv_lhs => rw [show z=⟨z.u,(z.v-gap b k z)+2^k*((H-1)*2^b)⟩
                            from by cases z; exact congrArg₂ SkywalkNat.State.mk rfl eq]
-      exact .right _ _ _ gv (by omega)
+      exact .right _ _ _ gv (by (clear * - wide little; omega))
     · change U≤z.u+(z.v-gap b k z) ∧ z.u+(z.v-gap b k z)<2*U
-      omega
+      (clear * - hr decomp remove form eq; omega)
 
 
 end ECDSAAdd.Entrant.StairPacket.Shadow
@@ -23892,46 +9419,7 @@ section
 namespace ECDSAAdd.Entrant.StairPacket.PartialPhysical
 open Arithmetic RecordedQuantum
 
-private theorem integer_ticks (L : SkywalkIntegerLayout) (hv : L.Valid) :
-    GatePhysical (skywalkIntegerTick L) ∧ GatePhysical (skywalkIntegerUntick L) := by
-  have enough : 1 ≤ L.half.length := by simp [SkywalkIntegerLayout.half]
-  have narrow := narrowTicks_physical L 1 hv (by decide) enough
-  simp only [narrowSkywalkTick, narrowSkywalkUntick, gatePhysical_append] at narrow
-  obtain ⟨⟨⟨⟨route, half⟩, _⟩, prev⟩, ⟨⟨⟨⟨_, _⟩, _⟩, cx⟩, sw⟩⟩ := narrow
-  have nd := L.record_nodup hv
-  have fresh := (List.nodup_cons.mp nd).1
-  have sx : L.ext ≠ L.history := by
-    intro e
-    apply fresh
-    rw [← e]
-    simp [SkywalkIntegerLayout.half]
-  have sy : L.bSign ≠ L.history := by
-    intro e
-    apply fresh
-    rw [← e]
-    simp [SkywalkIntegerLayout.b, SkywalkIntegerLayout.bh]
-  have toggle : GatePhysical (skywalkSignToggle L.ext L.bSign L.history) := by
-    simp [skywalkSignToggle, GatePhysical, PhysicalInstr, ProperGate, sx, sy]
-  have arithmetic := signedWords_physical L.history L.half L.b L.carry nd
-  simp only [skywalkIntegerTick, skywalkIntegerUntick, signedRecord, signedUnrecord,
-    gatePhysical_append]
-  exact ⟨⟨⟨⟨route, half⟩, ⟨⟨toggle, arithmetic.1⟩, toggle⟩⟩, prev⟩,
-    ⟨⟨⟨⟨prev, ⟨⟨toggle, arithmetic.2⟩, toggle⟩⟩, half⟩, cx⟩, sw⟩⟩
 
-theorem route (j : Fin 26) (a n : Nat) (h : a+n ≤ 15) :
-    GatePhysical (routed j a n) ∧ GatePhysical (unrouted j a n) := by
-  induction n generalizing a with
-  | zero => simp [routed, unrouted, GatePhysical]
-  | succ n ih =>
-    have ha : a < 15 := by omega
-    have valid := IntegerPacket.ok (shape j) ⟨a, ha⟩
-    have tick := integer_ticks (IntegerPacket.ports (shape j) a) valid
-    have range := (shape j).rangeEnd
-    change start j + 15 ≤ 510 at range
-    have inj := OB5.sig_injective (start j+a) (by omega)
-    have tail := ih (a+1) (by omega)
-    exact ⟨(gatePhysical_append _ _).2 ⟨gatePhysical_rename _ inj _ tick.1, tail.1⟩,
-      (gatePhysical_append _ _).2 ⟨tail.2, gatePhysical_rename _ inj _ tick.2⟩⟩
 
 end ECDSAAdd.Entrant.StairPacket.PartialPhysical
 
@@ -24286,7 +9774,7 @@ theorem hits_ready (p : Ports) (inv : Bool) (k : Mode) (sw : Nat → Wire)
     let out := run (putAll 1560 sw tags 0 15) m s
     out.phase=s.phase ∧ ∀q,out.basis q=(start p inv k q).read v := by
   have clean (i : Nat) (_ : 0 ≤ i) (hi : i<0+15) : s.basis (tags i)=false := by
-    rw [input]; simp [before,tags,show 1561+i≠1560 by omega,show 1561+i≤1575 by omega,Expr.read]
+    rw [input]; simp [before,tags,show 1561+i≠1560 by (rename_i om_r0; clear * - om_r0 hi; omega),show 1561+i≤1575 by omega,Expr.read]
   obtain ⟨ph,side⟩ := put_frame layout s m clean
   refine ⟨ph,?_⟩
   have wk : s.basis 1560=right k := by rw [input]; simp [before,Expr.read]
@@ -24298,10 +9786,10 @@ theorem hits_ready (p : Ports) (inv : Bool) (k : Mode) (sw : Nat → Wire)
     by_cases we:q=1560
     · subst q; simpa [start,Expr.read,hot,live,show (15 ≤ key k) = (key k=15) by apply propext; omega] using w
     by_cases z:1561≤q ∧ q≤1575
-    · have eq:tags (q-1561)=q:=by change 1561+(q-1561)=q; omega
-      have hh:=h (q-1561) (by omega) (by omega)
+    · have eq:tags (q-1561)=q:=by change 1561+(q-1561)=q; (clear * - z; omega)
+      have hh:=h (q-1561) (by (clear * -; omega)) (by omega)
       rw [eq] at hh
-      simp only [start,if_neg (show q≠1559 by omega),if_neg we,if_pos z,Expr.read,hot,live,Bool.true_and]; rw [hh]; exact Bool.eq_iff_iff.mpr (by simp only [decide_eq_true_eq]; exact eq_comm)
+      simp only [start,if_neg (show q≠1559 by (clear * - z; omega)),if_neg we,if_pos z,Expr.read,hot,live,Bool.true_and]; rw [hh]; exact Bool.eq_iff_iff.mpr (by simp only [decide_eq_true_eq]; exact eq_comm)
     · rw [side _ we (fun i _ hi e => z (by change q=1561+i at e; omega))]
       simpa [before,we,z] using input q
   · have off:right k=false:=Bool.eq_false_iff.mpr live
@@ -24310,7 +9798,7 @@ theorem hits_ready (p : Ports) (inv : Bool) (k : Mode) (sw : Nat → Wire)
     by_cases we:q=1560
     · subst q; simp [start,hot,off]
     by_cases z:1561≤q ∧ q≤1575
-    · simp [we,z,start,show q≠1559 by omega,hot,off]
+    · simp [we,z,start,show q≠1559 by (clear * - z; omega),hot,off]
     · simp [we,z]
 
 theorem hits_retired (k : Mode) (sw : Nat → Wire) (layout : Layout 1560 sw tags 0 15)
@@ -24642,25 +10130,25 @@ theorem orientation {k : Nat} {z t : SkywalkNat.State} (h : IntegerHigh.Rel (k+1
     have lb : s < B := (IntegerHigh.guard_step large).2
     have lim : 2*IntegerHigh.guard k s+s≤B := (IntegerHigh.guard_step large).1
     have wide : 2*D ≤ 2^(k+1)*D :=
-      Nat.mul_le_mul_right D (by rw [pow_succ]; have := Nat.two_pow_pos k; omega)
+      Nat.mul_le_mul_right D (by rw [pow_succ]; have := Nat.two_pow_pos k; (clear * - this; omega))
     generalize big : B+2^(k+1)*D = x
-    have guard : 3*s+2≤x := by omega
+    have guard : 3*s+2≤x := by (clear * - far lb wide big; omega)
     by_cases even : x%2=0
-    · simp [IntegerHigh.letter,SkywalkNat.step,show x≠0 by omega,even,show s<x by omega,
-        show s<x/2 by omega]
-    · simp [IntegerHigh.letter,SkywalkNat.step,show x≠0 by omega,even,show s<x by omega,
-        show ¬x<s by omega,show s≤x by omega,show s<(x-s)/2 by omega]
+    · simp [IntegerHigh.letter,SkywalkNat.step,show x≠0 by (clear * - guard even; linarith),even,show s<x by (clear * - lb big even; omega),
+        show s<x/2 by (clear * - far wide big even; omega)]
+    · simp [IntegerHigh.letter,SkywalkNat.step,show x≠0 by (clear * - guard; omega),even,show s<x by (clear * - lb big; omega),
+        show ¬x<s by omega,show s≤x by (clear * - lb big; omega),show s<(x-s)/2 by omega]
   | right B s D large far =>
     have lb : s < B := (IntegerHigh.guard_step large).2
     have lim : 2*IntegerHigh.guard k s+s≤B := (IntegerHigh.guard_step large).1
     have wide : 2*D ≤ 2^(k+1)*D :=
-      Nat.mul_le_mul_right D (by rw [pow_succ]; have := Nat.two_pow_pos k; omega)
+      Nat.mul_le_mul_right D (by rw [pow_succ]; have := Nat.two_pow_pos k; (clear * - this; omega))
     generalize big : B+2^(k+1)*D = x
     have guard : 3*s+2≤x := by omega
     by_cases zero : s=0
     · subst s; simp [IntegerHigh.letter,SkywalkNat.step]
     · by_cases even : s%2=0
-      · simp [IntegerHigh.letter,SkywalkNat.step,zero,even,show ¬x<s by omega,show ¬x<s/2 by omega]
+      · simp [IntegerHigh.letter,SkywalkNat.step,zero,even,show ¬x<s by (clear * - lb big even; omega),show ¬x<s/2 by (clear * - far lb wide big even; omega)]
       · simp [IntegerHigh.letter,SkywalkNat.step,zero,even,show ¬x<s by omega,show s<x by omega,
           show ¬x≤s by omega,show s<(x-s)/2 by omega]
 
@@ -24731,11 +10219,11 @@ theorem far_suffix (pre : Nat) {z t : SkywalkNat.State} (h : IntegerHigh.Rel (pr
     ∃ row<63145, ∀ q<23, (rawCol q).testBit row = rawBit (read xs) true u cross q := by
   let all := SkywalkTrace.trace (pre+10) (encode g sign z.u z.v)
   have len : (all.drop pre).length=10 := by
-    simp only [all, List.length_drop, SkywalkTrace.trace_length]; omega
+    simp only [all, List.length_drop, SkywalkTrace.trace_length]; (clear * -; omega)
   apply list_member _ len
   · simp
   · intro _ i hi
-    exact chain_bits _ _ (suffix pre all _ (signed h g sign pos odd)) i (by omega)
+    exact chain_bits _ _ (suffix pre all _ (signed h g sign pos odd)) i (by (clear * - len hi; omega))
 
 theorem near_suffix (pre : Nat) (z : SkywalkNat.State) (g sign : Bool) (pos : 0<z.v) (odd : z.v%2=1) :
     let all := SkywalkTrace.trace (pre+10) (encode g sign z.u z.v)
@@ -24743,7 +10231,7 @@ theorem near_suffix (pre : Nat) (z : SkywalkNat.State) (g sign : Bool) (pos : 0<
     ∃ row<63145, ∀ q<23, (rawCol q).testBit row = rawBit (read xs) false false false q := by
   let all := SkywalkTrace.trace (pre+10) (encode g sign z.u z.v)
   have len : (all.drop pre).length=10 := by
-    simp only [all, List.length_drop, SkywalkTrace.trace_length]; omega
+    simp only [all, List.length_drop, SkywalkTrace.trace_length]; (clear * -; omega)
   apply list_member _ len
   · intro _
     exact ⟨fun x hx => legal_signed (pre+10) z g sign pos odd x (List.mem_of_mem_drop hx), rfl, rfl⟩
@@ -24780,7 +10268,7 @@ section
 namespace ECDSAAdd.Entrant.StairPacket.LeaveSelector
 open Arithmetic RecordedQuantum IntegerHigh SkywalkNat
 
-def farMode (far u : Bool) (s : Nat) : Mode := ofFlags far u ⟨wait 15 s,by have h:=wait_le 15 s; omega⟩
+def farMode (far u : Bool) (s : Nat) : Mode := ofFlags far u ⟨wait 15 s,by have h:=wait_le 15 s; (clear * - h; omega)⟩
 
 theorem initialized (p : Ports) (inv : Bool) (far u : Wire) (s : State) (v : BasisState) (m : List Bool)
     (small : Nat) (fa : far≠1559) (fb : far≠1560)
@@ -24984,12 +10472,12 @@ theorem release_tags (far u : Nat) (inv : Bool) (k : Mode) (sw : Nat→Wire)
       ⟨s.phase,clearKey s.basis⟩ := by
   rw [run_append,run_take,hits_retired _ _ layout dis _ _ waiting hs exchange]
   let base := clearKey s.basis
-  have leftEq : s.basis 1559=(base far && base u) := by simpa [base,clearKey,show ¬far≤1575 by omega,show ¬u≤1575 by omega] using farLeft
-  have rightEq : right k=(base far && ! base u) := by simpa [base,clearKey,show ¬far≤1575 by omega,show ¬u≤1575 by omega] using farRight
+  have leftEq : s.basis 1559=(base far && base u) := by simpa [base,clearKey,show ¬far≤1575 by (clear * - f; omega),show ¬u≤1575 by (clear * - iU; omega)] using farLeft
+  have rightEq : right k=(base far && ! base u) := by simpa [base,clearKey,show ¬far≤1575 by (clear * - f; omega),show ¬u≤1575 by (clear * - iU; omega)] using farRight
   have noL : ¬∃j<15,1559=tags j := by rw [isTag]; decide
-  have fa : far≠(1559:Nat) := by omega
+  have fa : far≠(1559:Nat) := by (clear * - f; omega)
   have fb : far≠(1560:Nat) := by omega
-  have ua : u≠(1559:Nat) := by omega
+  have ua : u≠(1559:Nat) := by (clear * - iU; omega)
   by_cases on:right k=true
   · simp only [on,if_true]
     apply flag_retire far u inv _ base _ fa fb ua (by rfl) (by rfl)
@@ -25000,8 +10488,8 @@ theorem release_tags (far u : Nat) (inv : Bool) (k : Mode) (sw : Nat→Wire)
     · subst q; simp [retireBasis,flagUpdate,←rightEq,on]
     · simp only [retireBasis,if_neg w,flagUpdate,if_neg l,isTag,base,clearKey]
       by_cases h:1561≤q ∧ q≤1575
-      · simp [h,show 1559≤q ∧ q≤1575 by omega]
-      · simp [h,show ¬(1559≤q ∧ q≤1575) by omega]
+      · simp [h,show 1559≤q ∧ q≤1575 by (clear * - h; omega)]
+      · simp [h,show ¬(1559≤q ∧ q≤1575) by (clear * - l w h; omega)]
   · have off:right k=false:=Bool.eq_false_iff.mpr on
     simp only [off,Bool.false_eq_true,if_false]
     apply flag_retire far u inv s base _ fa fb ua (by rfl) (by rfl)
@@ -25013,8 +10501,8 @@ theorem release_tags (far u : Nat) (inv : Bool) (k : Mode) (sw : Nat→Wire)
     by_cases h:1561≤q ∧ q≤1575
     · obtain ⟨i,hi,e⟩:=(isTag q).2 h
       have z:=hs i hi; rw [←e] at z
-      simpa [flagUpdate,l,w,base,clearKey,show 1559≤q ∧ q≤1575 by omega,hot,off] using z
-    · simp [flagUpdate,l,w,base,clearKey,show ¬(1559≤q ∧ q≤1575) by omega]
+      simpa [flagUpdate,l,w,base,clearKey,show 1559≤q ∧ q≤1575 by (clear * - h e; omega),hot,off] using z
+    · simp [flagUpdate,l,w,base,clearKey,show ¬(1559≤q ∧ q≤1575) by (clear * - l w h; omega)]
 
 end ECDSAAdd.Entrant.StairPacket.LeaveSelector
 
@@ -25163,20 +10651,13 @@ flags `e0(t)+6..8` written by block `i`'s leave, codec scratch `scratchS t`) is 
 (cells, flags; checked by `decide` over the blocks) and the 134-wire scratch block `scratchS t` (generic).
 Window form for `i ≤ 20` (`t ≤ 390`). -/
 
-def rawHead (i : Fin 26) : List Wire := cellsLoadP (start i+15)++[e0P (start i+15)+6,e0P (start i+15)+6+1,e0P (start i+15)+6+2]
 def scratch (i : Fin 26) : List Wire := (List.range 134).map (scratchS (start i+15))
-def rawPortsList (i : Fin 26) : List Wire :=
-  loadPortsWP (start i+15) (e0P (start i+15)+6)++[scratchS (start i+15) 132,scratchS (start i+15) 133]
-def rawPorts (i : Fin 26) (q : Fin 157) : Wire := (rawPortsList i).getD q 0
 def codeTail (i : Fin 26) : List Wire :=
   [OB5.sig (start i+15) (start i+15+1036),OB5.sig (start i+15) (start i+15+1038),OB5.sig (start i+15) (start i+15+1041),
    OB5.sig (start i+15) (start i+15+1043),e0P (start i+15)+6,e0P (start i+15)+7,e0P (start i+15)+8]
 def codePortsList (i : Fin 26) : List Wire := restorePortsWP (start i+15)++codeTail i
 def codePorts (i : Fin 26) (q : Fin 157) : Wire := (codePortsList i).getD q 0
-def loadMap (i : Fin 26) (q : Wire) : Wire := (loadPortsWP (start i+15) (e0P (start i+15)+6)).getD q 0
-def restoreMap (i : Fin 26) (q : Wire) : Wire := (restorePortsWP (start i+15)).getD q 0
 def loadMoves (i : Fin 26) : List (Wire×Wire) := (moveLoadPairs (start i+15)).map Prod.swap
-def restoreMoves (i : Fin 26) : List (Wire×Wire) := (moveRestorePairs (start i+15) (e0P (start i+15)+6)).map Prod.swap
 def loadRouteList : List (Fin 157) := [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,17,16,18,19,20,21,22]
 def loadRoute (k : Fin 157) := loadRouteList.getD k 0
 def restoreRouteList : List (Fin 157) := [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,151,150,152,153,154,155,156,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149]
@@ -25187,221 +10668,23 @@ def Band (t q : Nat) : Prop :=
   (q<1301 ∧ (q+t<1302 ∨ 933<q ∨ t<369)) ∨ (1044+t<q ∧ q<1556) ∨ 2069≤q+t ∨ 1700≤q ∨ ∃c<10, q=e0P t+c
 instance (t q : Nat) : Decidable (Band t q) := by unfold Band; infer_instance
 
-theorem band_off (t : Nat) (ht : t<512) {q k : Nat} (hk : k<134) (h : Band t q) : scratchS t k≠q := by
-  have b:=scratchW_bounds t k
-  have l:=scratchW_le t k hk
-  have he:1574≤e0P t:=by unfold e0P; omega
-  rcases scratchS_cases t k ht hk with ⟨e1, lo, hi, nm⟩ | ⟨t369, lo, hi⟩
-  · rw [e1] at lo hi nm ⊢
-    rcases h with h|h|h|h|⟨c,hc,rfl⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · exact scratchW_ne_e0 t k c hc
-  · rcases h with h|h|h|h|⟨c,hc,rfl⟩ <;> omega
 theorem tick_lt (i : Fin 26) : start i+15<512 := by have:=i.isLt; simp only [start]; omega
 
-theorem rawLength (i : Fin 26) : (rawPortsList i).length=157 := by
-  simp only [rawPortsList,List.length_append,loadPortsWP_length,List.length_cons,List.length_nil]
-theorem codeLength (i : Fin 26) : (codePortsList i).length=157 := by
-  simp only [codePortsList,List.length_append,restorePortsWP_length,codeTail,List.length_cons,List.length_nil]
 theorem range_two (f : Nat → Nat) (n : Nat) : (List.range n).map f++[f n,f (n+1)]=(List.range (n+2)).map f := by
   rw [List.range_succ,List.range_succ,List.map_append,List.map_append]
   simp only [List.append_assoc,List.map_cons,List.map_nil,List.cons_append,List.nil_append]
-theorem raw_split (i : Fin 26) : rawPortsList i=rawHead i++scratch i := by
-  simp only [rawPortsList,rawHead,scratch,loadPortsWP,List.append_assoc]
-  rw [range_two]
 theorem code_split (i : Fin 26) : codePortsList i=cellsRestoreP (start i+15)++scratch i++codeTail i := by
   simp only [codePortsList,restorePortsWP,scratch]
-theorem raw_scratch (i : Fin 26) {k : Nat} (hk : k<134) : (rawPortsList i).getD (23+k) 0=scratchS (start i+15) k := by
-  rw [raw_split,List.getD_append_right _ _ _ _ (by simp [rawHead,cellsLoadP]),scratch]
-  have e:23+k-(rawHead i).length=k:=by simp [rawHead,cellsLoadP]
-  rw [e,List.getD_eq_getElem?_getD,List.getElem?_map,List.getElem?_range hk]
-  rfl
-theorem code_scratch (i : Fin 26) {k : Nat} (hk : k<134) : (codePortsList i).getD (16+k) 0=scratchS (start i+15) k := by
-  rw [codePortsList,List.getD_append _ _ _ _ (by rw [restorePortsWP_length]; omega),restorePortsWP_scratch _ _ hk]
-theorem rawIndex (i : Fin 26) {q : Wire} (h : q∈rawPortsList i) : ∃k:Fin 157, rawPorts i k=q := by
-  obtain ⟨n,hn,eq⟩:=List.getElem_of_mem h
-  refine ⟨⟨n,(rawLength i) ▸ hn⟩,?_⟩
-  rw [rawPorts,List.getD_eq_getElem?_getD,List.getElem?_eq_getElem hn,Option.getD_some]
-  exact eq
-theorem codeIndex (i : Fin 26) {q : Wire} (h : q∈codePortsList i) : ∃k:Fin 157, codePorts i k=q := by
-  obtain ⟨n,hn,eq⟩:=List.getElem_of_mem h
-  refine ⟨⟨n,(codeLength i) ▸ hn⟩,?_⟩
-  rw [codePorts,List.getD_eq_getElem?_getD,List.getElem?_eq_getElem hn,Option.getD_some]
-  exact eq
-theorem scratch_mem (i : Fin 26) {k : Nat} (hk : k<134) : scratchS (start i+15) k∈scratch i :=
-  List.mem_map.mpr ⟨k,List.mem_range.mpr hk,rfl⟩
-theorem scratch_nodup (i : Fin 26) : (scratch i).Nodup :=
-  List.Nodup.map_on (fun a ha b hb h=>scratchS_inj _ a b (tick_lt i) (List.mem_range.mp ha) (List.mem_range.mp hb) h)
-    List.nodup_range
 
-/-- Head facts, one `decide` over the window archives `i ≤ 18` (short lists only). -/
-theorem heads_all : ∀ i : Fin 26, i.val≤23 →
-    (rawHead i).Nodup ∧ (∀q∈rawHead i, Band (start i+15) q) ∧
-    (cellsRestoreP (start i+15)++codeTail i).Nodup ∧ (∀q∈cellsRestoreP (start i+15)++codeTail i, Band (start i+15) q) ∧
-    (∀q∈cellsRestoreP (start i+15)++codeTail i, q∈rawHead i) ∧
-    (∀p∈loadMoves i, p.1∈rawHead i ∧ p.2∈rawHead i ∧ p.1≠p.2) ∧
-    (∀p∈restoreMoves i, p.1≠p.2 ∧ (p.1∈cellsRestoreP (start i+15)++codeTail i ∨ ∃c<7, p.1=scratchS (start i+15) c) ∧
-      (p.2∈cellsRestoreP (start i+15)++codeTail i ∨ ∃c<7, p.2=scratchS (start i+15) c)) := by
-  decide +kernel
-theorem routes_head_all : ∀ i : Fin 26, i.val≤23 → ∀k:Fin 157,
-    ((k.val<16 ∨ 150≤k.val) → backMap (loadMoves i) (codePorts i k)=rawPorts i (loadRoute k)) ∧
-    (k.val<30 → backMap (restoreMoves i) (rawPorts i k)=codePorts i (restoreRoute k)) := by
-  decide +kernel
 theorem routes_mid : ∀k:Fin 157, (16≤k.val → k.val<150 → (loadRoute k).val=k.val+7) ∧
     (30≤k.val → (restoreRoute k).val+7=k.val) := by decide +kernel
 theorem load_sort : ∀ k, loadRoute k=k ∨ (16≤ k.val ∧ 16≤(loadRoute k).val) := by decide +kernel
 theorem restore_sort : ∀ k, restoreRoute k=k ∨ (23≤ k.val ∧ 23≤(restoreRoute k).val) := by decide +kernel
 
-theorem rawNodup (i : Fin 26) (hi : i.val≤23) : (rawPortsList i).Nodup := by
-  obtain ⟨hn,hb,-⟩:=heads_all i hi
-  rw [raw_split,List.nodup_append]
-  refine ⟨hn,scratch_nodup i,?_⟩
-  intro a ha b hb' eq
-  obtain ⟨k,hk,rfl⟩:=List.mem_map.mp hb'
-  exact band_off _ (tick_lt i) (List.mem_range.mp hk) (hb a ha) eq.symm
-theorem codeNodup (i : Fin 26) (hi : i.val≤23) : (codePortsList i).Nodup := by
-  obtain ⟨-,-,hn,hb,-⟩:=heads_all i hi
-  rw [code_split,List.nodup_append,List.nodup_append]
-  rw [List.nodup_append] at hn
-  refine ⟨⟨hn.1,scratch_nodup i,?_⟩,hn.2.1,?_⟩
-  · intro a ha b hb' eq
-    obtain ⟨k,hk,rfl⟩:=List.mem_map.mp hb'
-    exact band_off _ (tick_lt i) (List.mem_range.mp hk) (hb a (List.mem_append_left _ ha)) eq.symm
-  · intro a ha b hb' eq
-    rcases List.mem_append.mp ha with ha|ha
-    · exact hn.2.2 a ha b hb' eq
-    · obtain ⟨k,hk,rfl⟩:=List.mem_map.mp ha
-      exact band_off _ (tick_lt i) (List.mem_range.mp hk) (hb b (List.mem_append_right _ hb')) eq
-theorem load_unique (i : Fin 26) (hi : i.val≤23) : Function.Injective (rawPorts i) :=
-  injective_list (rawPortsList i) (rawLength i) (rawNodup i hi)
-theorem restore_unique (i : Fin 26) (hi : i.val≤23) : Function.Injective (codePorts i) :=
-  injective_list (codePortsList i) (codeLength i) (codeNodup i hi)
-theorem load_map (i : Fin 26) : ∀q:Fin 155, loadMap i q=rawPorts i ⟨q,by omega⟩ := by
-  intro q
-  simp only [loadMap,rawPorts,rawPortsList]
-  rw [List.getD_append _ _ _ _ (by rw [loadPortsWP_length]; exact q.isLt)]
-theorem restore_map (i : Fin 26) : ∀q:Fin 150, restoreMap i q=codePorts i ⟨q,by omega⟩ := by
-  intro q
-  simp only [restoreMap,codePorts,codePortsList]
-  rw [List.getD_append _ _ _ _ (by rw [restorePortsWP_length]; exact q.isLt)]
 
-theorem load_route (i : Fin 26) (hi : i.val≤23) : ∀k,backMap (loadMoves i) (codePorts i k)=rawPorts i (loadRoute k) := by
-  intro k
-  by_cases h:k.val<16 ∨ 150≤k.val
-  · exact (routes_head_all i hi k).1 h
-  · have m:=(routes_mid k).1 (by omega) (by omega)
-    have hc:codePorts i k=scratchS (start i+15) (k.val-16):=by
-      have e:=code_scratch i (k:=k.val-16) (by omega); rw [show 16+(k.val-16)=k.val by omega] at e; exact e
-    have hr:rawPorts i (loadRoute k)=scratchS (start i+15) (k.val-16):=by
-      have e:=raw_scratch i (k:=k.val-16) (by omega); rw [show 23+(k.val-16)=k.val+7 by omega,← m] at e; exact e
-    rw [hc,hr]
-    apply backMap_outside
-    intro p hp
-    obtain ⟨h1,h2,-⟩:=(heads_all i hi).2.2.2.2.2.1 p hp
-    have b:=(heads_all i hi).2.1
-    exact ⟨band_off _ (tick_lt i) (by omega) (b _ h1),band_off _ (tick_lt i) (by omega) (b _ h2)⟩
-theorem restore_route (i : Fin 26) (hi : i.val≤23) :
-    ∀k,backMap (restoreMoves i) (rawPorts i k)=codePorts i (restoreRoute k) := by
-  intro k
-  by_cases h:k.val<30
-  · exact (routes_head_all i hi k).2 h
-  · have m:=(routes_mid k).2 (by omega)
-    have hr:rawPorts i k=scratchS (start i+15) (k.val-23):=by
-      have e:=raw_scratch i (k:=k.val-23) (by omega); rw [show 23+(k.val-23)=k.val by omega] at e; exact e
-    have hc:codePorts i (restoreRoute k)=scratchS (start i+15) (k.val-23):=by
-      have e:=code_scratch i (k:=k.val-23) (by omega); rw [show 16+(k.val-23)=(restoreRoute k).val by omega] at e; exact e
-    rw [hr,hc]
-    apply backMap_outside
-    intro p hp
-    obtain ⟨-,h1,h2⟩:=(heads_all i hi).2.2.2.2.2.2 p hp
-    have b:=(heads_all i hi).2.2.2.1
-    have off (q : Wire) (hq : q∈cellsRestoreP (start i+15)++codeTail i ∨ ∃c<7, q=scratchS (start i+15) c) :
-        scratchS (start i+15) (k.val-23)≠q := by
-      rcases hq with hq|⟨c,hc,rfl⟩
-      · exact band_off _ (tick_lt i) (by omega) (b _ hq)
-      · intro eq; have:=scratchS_inj _ _ _ (tick_lt i) (by omega) (by omega) eq; omega
-    exact ⟨off _ h1,off _ h2⟩
 
-theorem load_scope (i : Fin 26) (hi : i.val≤23) : ∀p∈loadMoves i,(∃k,rawPorts i k=p.1) ∧ (∃k,rawPorts i k=p.2) := by
-  intro p hp
-  obtain ⟨h1,h2,-⟩:=(heads_all i hi).2.2.2.2.2.1 p hp
-  exact ⟨rawIndex i (raw_split i ▸ List.mem_append_left _ h1),rawIndex i (raw_split i ▸ List.mem_append_left _ h2)⟩
-theorem restore_scope (i : Fin 26) (hi : i.val≤23) : ∀p∈restoreMoves i,(∃k,codePorts i k=p.1) ∧ (∃k,codePorts i k=p.2) := by
-  intro p hp
-  obtain ⟨-,h1,h2⟩:=(heads_all i hi).2.2.2.2.2.2 p hp
-  have mem (q : Wire) (hq : q∈cellsRestoreP (start i+15)++codeTail i ∨ ∃c<7, q=scratchS (start i+15) c) :
-      q∈codePortsList i := by
-    rw [code_split]
-    rcases hq with hq|⟨c,hc,rfl⟩
-    · rcases List.mem_append.mp hq with hq|hq
-      · exact List.mem_append_left _ (List.mem_append_left _ hq)
-      · exact List.mem_append_right _ hq
-    · exact List.mem_append_left _ (List.mem_append_right _ (scratch_mem i (by omega)))
-  exact ⟨codeIndex i (mem _ h1),codeIndex i (mem _ h2)⟩
-theorem load_proper (i : Fin 26) (hi : i.val≤23) : ∀p∈loadMoves i,p.1≠p.2 :=
-  fun p hp=>((heads_all i hi).2.2.2.2.2.1 p hp).2.2
-theorem restore_proper (i : Fin 26) (hi : i.val≤23) : ∀p∈restoreMoves i,p.1≠p.2 :=
-  fun p hp=>((heads_all i hi).2.2.2.2.2.2 p hp).1
 
-theorem load_program (i : Fin 26) (d : Bool) : archiveLoadP i d=placed (loadMap i) (op true d)++moves (loadMoves i) := by
-  cases d <;> rfl
-theorem restore_program (i : Fin 26) (d : Bool) :
-    archiveRestoreP i d=placed (restoreMap i) (op false d)++moves (restoreMoves i) := by
-  cases d <;> rfl
 
-theorem load_run (i : Fin 26) (hi : i.val≤23) (d:Bool) (row:Nat) (hr:row<63145) (s:State) (m:List Bool)
-    (ready:Frame (rawPorts i) (startCols true d) row s) :
-    let t:=run (archiveLoadP i d) m s
-    t.phase=s.phase ∧ Frame (codePorts i) (endCols true d) row t ∧ ∀q,(∀k,rawPorts i k≠q) → t.basis q=s.basis q := by
-  rw [load_program]
-  apply packet true d (rawPorts i) (codePorts i) (loadMap i) (loadMoves i) loadRoute (load_unique i hi) _
-    (load_proper i hi) (load_route i hi) load_sort (load_scope i hi) row hr s m ready
-  intro q h
-  have lim:q<155:=by cases d <;> exact h
-  exact ⟨⟨q,by omega⟩,rfl,load_map i ⟨q,lim⟩⟩
-theorem restore_run (i : Fin 26) (hi : i.val≤23) (d:Bool) (row:Nat) (hr:row<63145) (s:State) (m:List Bool)
-    (ready:Frame (codePorts i) (startCols false d) row s) :
-    let t:=run (archiveRestoreP i d) m s
-    t.phase=s.phase ∧ Frame (rawPorts i) (endCols false d) row t ∧ ∀q,(∀k,codePorts i k≠q) → t.basis q=s.basis q := by
-  rw [restore_program]
-  apply packet false d (codePorts i) (rawPorts i) (restoreMap i) (restoreMoves i) restoreRoute (restore_unique i hi) _
-    (restore_proper i hi) (restore_route i hi) restore_sort (restore_scope i hi) row hr s m ready
-  intro q h
-  have lim:q<150:=by cases d <;> exact h
-  exact ⟨⟨q,by omega⟩,rfl,restore_map i ⟨q,lim⟩⟩
-theorem code_from_raw (i : Fin 26) (hi : i.val≤23) : ∀k,∃m,rawPorts i m=codePorts i k := by
-  intro k
-  have sub:=(heads_all i hi).2.2.2.2.1
-  have mem:codePorts i k∈codePortsList i:=by
-    rw [codePorts,List.getD_eq_getElem?_getD,List.getElem?_eq_getElem ((codeLength i).symm ▸ k.isLt),Option.getD_some]
-    exact List.getElem_mem _
-  apply rawIndex i
-  rw [raw_split]
-  rw [code_split] at mem
-  rcases List.mem_append.mp mem with mem|mem
-  · rcases List.mem_append.mp mem with mem|mem
-    · exact List.mem_append_left _ (sub _ (List.mem_append_left _ mem))
-    · exact List.mem_append_right _ mem
-  · exact List.mem_append_left _ (sub _ (List.mem_append_right _ mem))
-theorem roundtrip (i : Fin 26) (hi : i.val≤23) (d:Bool) (row:Nat) (hr:row<63145) (s:State) (m n:List Bool)
-    (ready:Frame (rawPorts i) raw row s) :
-    run (archiveRestoreP i d) n (run (archiveLoadP i d) m s)=s := by
-  have f:=load_run i hi d row hr s m ready
-  have b:=restore_run i hi d row hr _ n f.2.1
-  apply state_eq
-  · exact b.1.trans f.1
-  · intro q
-    by_cases h:∃k,rawPorts i k=q
-    · obtain ⟨k,rfl⟩:=h
-      exact (b.2.1 k).trans (ready k).symm
-    · have no:∀k,rawPorts i k≠q:=fun k eq=>h ⟨k,eq⟩
-      have noc:∀k,codePorts i k≠q:=by
-        intro k; obtain ⟨m,eq⟩:=code_from_raw i hi k
-        exact eq ▸ no m
-      exact (b.2.2 q noc).trans (f.2.2 q no)
 
 end ECDSAAdd.Entrant.StairPacket.ArchiveJ
 
@@ -25430,7 +10713,7 @@ theorem starting_frame (a:Ports) (s:State) (row:Nat) (data:Nat→Bool)
   by_cases low:i.val<23
   · rw [rawBits i low,←matchRow _ low]
     exact congrArg (fun x:Nat=>x.testBit row) (io true true i).1
-  · have big:23≤ i.val:=by omega
+  · have big:23≤ i.val:=by (clear * - low; omega)
     rw [scratch i big]
     rw [show get raw i=0 from (blank true true i big).1]
     simp
@@ -25477,11 +10760,10 @@ set_option maxRecDepth 20000
 set_option maxHeartbeats 4000000
 set_option linter.unusedSimpArgs false
 set_option linter.unusedTactic false
-attribute [local irreducible] enterP enterInvP leaveP leaveMoveP leaveMoveInvP archiveLoadP archiveRestoreP portalP portalInvP parkP parkInvP exitLoadP exitRestoreP StairPacket.routed StairPacket.unrouted Rolling1588.packAtTick Rolling1588.unpackAtTick
+attribute [local irreducible] StairPacket.routed StairPacket.unrouted Rolling1588.packAtTick Rolling1588.unpackAtTick
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.WindowParams.params
 /-- The window: blocks 0..24 (ticks 45..405), exit tick 420. -/
 def first : Fin 26 := ⟨0,by decide⟩
-def rest : List (Fin 26) := (List.finRange 26).filter (fun j => 2 ≤ j.val && j.val ≤ 21)
 
 /-! Closed forms. Every `Pieces Nat` below takes a closed form where par-b's (or the stock) count lemma applies and
 falls back to the measured piece itself elsewhere, so it equals `params.map c` for every argument, and a `decide` on a
@@ -25537,7 +10819,6 @@ set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
 set_option linter.unusedTactic false
 set_option linter.unreachableTactic false
-attribute [local irreducible] enterP enterInvP leaveP leaveMoveP leaveMoveInvP archiveLoadP archiveRestoreP portalP portalInvP parkP parkInvP exitLoadP exitRestoreP
 /-- K2's domain (kernel-checked phase-valid there): `[131,529] [786,1045] [1049,1300] [1556,1812]`. -/
 def domainW (q : Nat) : Bool :=
   (56 ≤ q && q ≤ 529) || (786 ≤ q && q ≤ 1045) || (1049 ≤ q && q ≤ 1300) || (1556 ≤ q && q ≤ 1812)
@@ -25571,7 +10852,7 @@ theorem pack_cells (d : Bool) (t : Nat) (ten : 10 ≤ t) (due : History5.packDue
     simp only [MeasuredCodec5.label,ha,dif_pos,History5.historyMap,History5.historyId]
     split
     · left; rfl
-    · right; congr 1; omega
+    · right; congr 1; (clear * -; omega)
   · rw [(Rolling1588.code_support d).2,Finset.mem_range] at ha
     refine ⟨t-5+a/2,by omega,by omega,?_⟩
     simp only [MeasuredCodec5.label,ha,dif_pos,History5.historyMap,History5.historyId]
@@ -25609,19 +10890,7 @@ attribute [local irreducible] ReducedWindowArchives.load0 ReducedWindowArchives.
 theorem appP {a b : Program} (ha : GatePhysical a) (hb : GatePhysical b) : GatePhysical (a++b) :=
   (gatePhysical_append _ _).2 ⟨ha,hb⟩
 
-/-- Every gate of the leave is proper (no control on its target): par-c1's segment lemmas, without the state
-hypotheses of `leave_ready`. -/
-theorem leave_proper (j : Fin 26) (h0 : 3 ≤ j.val) (h1 : j.val ≤ 23) : ∀ g ∈ leaveOps (start j), proper g = true := by
-  obtain ⟨w1,w2⟩ := start_win j h0 h1
-  rw [leaveOps_split, leaveMidOps_eq]
-  exact proper_append (proper_append (head_ok j h0 h1).2
-    (proper_append (proper_append (lowRest_ok w1 w2).2 (storeMapped_ok w1 w2).2) (lowClose_ok w1 w2).2)) (close_ok w1 w2).2
 
-/-- The move leave (`leaveMoveOps`): every gate is proper. -/
-theorem leaveMove_proper (j : Fin 26) (h0 : 3 ≤ j.val) (h1 : j.val ≤ 23) :
-    ∀ g ∈ leaveMoveOps (start j), proper g = true := by
-  obtain ⟨w1, w2⟩ := start_win j h0 h1
-  exact leaveMove_proper_of w1 w2 (leave_proper j h0 h1)
 
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.WindowPhysicalW.leaveMove_phys
 /-- Packs and unpacks at any due tick, in any `OB5.sig s` frame. -/
@@ -25629,7 +10898,7 @@ theorem pack_phys (d : Bool) (s t : Nat) (hs : s ≤ 511) (ten : 10 ≤ t) (hi :
     (due : History5.packDue t=true) :
     GatePhysical (renameProgram (OB5.sig s) (Rolling1588.packAtTick d t)) ∧
     GatePhysical (renameProgram (OB5.sig s) (Rolling1588.unpackAtTick d t)) := by
-  have inj := History5.historyMap_injective base base_pool_nodup (t-5) (by omega)
+  have inj := History5.historyMap_injective base base_pool_nodup (t-5) (by (clear * - ten hi; omega))
   have lab : ∀ a ∈ Finset.range 10, ∀ b ∈ Finset.range 10,
       MeasuredCodec5.label (History5.historyMap base (t-5)) a = MeasuredCodec5.label (History5.historyMap base (t-5)) b →
       a = b := by
@@ -25641,7 +10910,7 @@ theorem pack_phys (d : Bool) (s t : Nat) (hs : s ≤ 511) (ten : 10 ≤ t) (hi :
   have c := Rolling1588.code_physical d
   have sp := Rolling1588.code_support d
   constructor <;> apply gatePhysical_rename _ (OB5.sig_injective s hs) <;>
-    simp only [Rolling1588.packAtTick, Rolling1588.unpackAtTick, show t ≠ 5 by omega, due, if_false, if_true]
+    simp only [Rolling1588.packAtTick, Rolling1588.unpackAtTick, show t ≠ 5 by (clear * - ten hi; omega), due, if_false, if_true]
   · exact gatePhysical_rename_support _ _ (fun a ha b hb e => lab a (sp.1 ▸ ha) b (sp.1 ▸ hb) e) c.1
   · exact gatePhysical_rename_support _ _ (fun a ha b hb e => lab a (sp.2 ▸ ha) b (sp.2 ▸ hb) e) c.2
 
@@ -25660,8 +10929,8 @@ theorem codec_phys (ports : List Wire) (n : Nat) (P : Program) (nd : ports.Nodup
   intro a ha b hb e
   have la : (a:Nat) < n := sup a ha
   have lb : (b:Nat) < n := sup b hb
-  have ha' : a < ports.length := by simp only [Wire] at *; omega
-  have hb' : b < ports.length := by simp only [Wire] at *; omega
+  have ha' : a < ports.length := by simp only [Wire] at *; (clear * - len la; omega)
+  have hb' : b < ports.length := by simp only [Wire] at *; (clear * - len lb; omega)
   rw [List.getD_eq_getElem _ _ ha', List.getD_eq_getElem _ _ hb'] at e
   exact (List.Nodup.getElem_inj_iff nd).mp e
 
@@ -26284,7 +11553,7 @@ theorem counts_wordGM (a : Wire) : ∀ rs : List HighBankJoin.Column,
     have ht : Counts (toggleG a r.hot) 0 0 0 (if r.hot.isSome then 1 else 0) := by
       cases r.hot <;> exact ⟨rfl, rfl, rfl, rfl⟩
     have hl := List.countP_le_length (p := fun r : HighBankJoin.Column => r.low) (l := rs)
-    exact (ht.app (hp.app (ih.app ht))).congr (by omega) (by omega) (by simp only [List.length_cons]; omega) (by
+    exact (ht.app (hp.app (ih.app ht))).congr (by omega) (by (clear * -; omega)) (by simp only [List.length_cons]; omega) (by
       simp only [List.length_cons, List.countP_cons]
       cases r.low <;> cases r.hot.isSome <;> simp <;> omega)
 
@@ -26565,12 +11834,6 @@ open Arithmetic
 
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.PortalValues.third
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.PortalValues.wideThird
-theorem upper (a b c:Wire) (rest:List Wire) (s:BasisState) (U W:Nat)
-    (eq:regValue (a::b::c::rest) s=W/U) :
-    regValue rest s=W/(8*U) := by
-  have z:=shiftedValue (a::b::c::rest) 3 (by simp) s
-  rw [eq,Nat.div_div_eq_div_mul,Nat.mul_comm U] at z
-  exact z
 
 end ECDSAAdd.Entrant.StairPacket.PortalValues
 
@@ -26824,7 +12087,7 @@ theorem retain_flag (half bound mag : Nat) (far : Bool) (width : half ≤ bound)
   | true =>
     by_cases h : half ≤ mag
     · simp [h]
-    · have l : mag < bound := by omega
+    · have l : mag < bound := by (clear * - width h; omega)
       simp [h,Nat.mod_eq_of_lt l]
 
 /-- Converting a post-merge magnitude to a physical lower limb and sign bit
@@ -26840,7 +12103,7 @@ theorem lower_nonzero (half limb mag : Nat) (hp : 0 < half)  :
   change (_ || _) = decide (half ≤ r)
   by_cases h : r < 2*half
   · simp [Nat.div_eq_of_lt h,Nat.mod_eq_of_lt h]
-  · have pos : 0 < r/(2*half) := Nat.div_pos (by omega) (by omega)
+  · have pos : 0 < r/(2*half) := Nat.div_pos (by (clear * - h; omega)) (by (clear * - hp; omega))
     simp [pos,show half ≤ r by omega]
 
 def upperBorrow (half u v sign : Nat) : Nat :=
@@ -26859,7 +12122,7 @@ theorem upper_clear (half u v sign radix : Nat) (hp : 0<half)
     rw [hc, Nat.mod_add_mod]
     rfl
   · simp only [if_neg h] at hc ⊢
-    have lt : u-sign<2*half := by omega
+    have lt : u-sign<2*half := by (clear * - h; omega)
     simp [hc,upperBorrow,Nat.mod_eq_of_lt lt,h]
 
 /-- After copying the corrected positive rail, subtraction of the same single
@@ -26874,8 +12137,8 @@ theorem upper_restore (half u v sign radix : Nat) (hp : 0<half)
   have by1 : b≤1 := by dsimp [b,upperBorrow]; split <;> omega
   have yl : y<radix := Nat.mod_lt _ rp
   change ((y+b)%radix+radix-b)%radix=y
-  rw [show (y+b)%radix+radix-b=(y+b)%radix+(radix-b) by omega,
-    Nat.mod_add_mod,show y+b+(radix-b)=y+radix by omega,Nat.add_mod_right,
+  rw [show (y+b)%radix+radix-b=(y+b)%radix+(radix-b) by (clear * - rp by1 yl; omega),
+    Nat.mod_add_mod,show y+b+(radix-b)=y+radix by (clear * - by1 yl; omega),Nat.add_mod_right,
     Nat.mod_eq_of_lt yl]
 
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LeaveCompanion.near_bound
@@ -26939,179 +12202,7 @@ set_option exponentiation.threshold 8192
 def input : Cols := [0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, 0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc, 0xf0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0, 0xff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00, 0xffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000, 0xffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000, 0xffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000, 0xffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffff00000000000000000000000000000000, 0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000000000000000000000000000000000000000000000, 0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000, 0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000, 0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0]
 def output : Cols := [0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, 0x33333333cccccccc33333333cccccccc33333333cccccccc33333333cccccccc000000000000000000000000000000000000000000000000000000000000000033333333cccccccc33333333cccccccc33333333cccccccc33333333cccccccc0000000000000000000000000000000000000000000000000000000000000000cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc0000000000000000000000000000000000000000000000000000000000000000cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc0000000000000000000000000000000000000000000000000000000000000000cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc, 0xf0f0a5a5f0f0f0f00f0f5a5a0f0f0f0ff0f0a5a5f0f0f0f00f0f5a5a0f0f0f0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0f05a5af0f0f0f00f0fa5a50f0f0f0ff0f05a5af0f0f0f00f0fa5a50f0f0f0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0, 0xff41be00ff00ff00ff05fa00ff11eeff00be41ff00ff00ff00fa05ff00ee11000000000000000000000000000000000000000000000000000000000000000000ff827d00ff00ff00ffa05f00ff8877ff007d82ff00ff00ff005fa0ff0077880000000000000000000000000000000000000000000000000000000000000000ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff000000000000000000000000000000000000000000000000000000000000000000ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff000000000000000000000000000000000000000000000000000000000000000000ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00, 0xffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000, 0x33333333cccccccc33333333cccccccc33333333cccccccc33333333cccccccc000000000000000000000000000000000000000000000000000000000000000033333333cccccccc33333333cccccccc33333333cccccccc33333333ccccccccffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff000000000000000000000000000000000000000000000000000000000000000000000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff000000000000000000000000000000000000000000000000000000000000000000000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000, 0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0f0b4b4f0f0b4b40f0f4b4b0f0f4b4bf0f0b4b4f0f0b4b40f0f4b4b0f0f4b4bffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffb4b4f0f0b4b4f0f04b4b0f0f4b4b0f0fb4b4f0f0b4b4f0f04b4b0f0f4b4b0f0fffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000, 0xff40bf00ff01fe00ff04fb00ff45baff00bf40ff00fe01ff00fb04ff00ba45000000000000000000000000000000000000000000000000000000000000000045ba00ff04fb00ff01fe00ff40bf00ffba45ff00fb04ff00fe01ff00bf40ff00ffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffff00000000000000000000000000000000, 0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000000000000000000000000000000000000000000000, 0xff00be41ff00ff00ff00fa05ff00ee1100ff41be00ff00ff00ff05fa00ff11eeff00bf40ff00fe01ff00fb04ff00ba4500ff40bf00ff01fe00ff04fb00ff45ba00ff827d00ff00ff00ffa05f00ff8877ff007d82ff00ff00ff005fa0ff00778845ba00ff04fb00ff01fe00ff40bf00ffba45ff00fb04ff00fe01ff00bf40ff00ff00ff00ff00ff00ff00ff00ff00ff0000ff00ff00ff00ff00ff00ff00ff00ffff00ff00ff00ff00ff00ff00ff00ff0000ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ffff00ff00ff00ff00ff00ff00ff00ff0000ff00ff00ff00ff00ff00ff00ff00ffff00ff00ff00ff00ff00ff00ff00ff0000ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00000000000000000000000000000000ffffffffffffffffffffffffffffffffff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ffffffffffffffffffffffffffffffff00000000000000000000000000000000ff00ff00ff00ff00ff00ff00ff00ff0000ff00ff00ff00ff00ff00ff00ff00ffff00ff00ff00ff00ff00ff00ff00ff0000ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ffff00ff00ff00ff00ff00ff00ff00ff0000ff00ff00ff00ff00ff00ff00ff00ffff00ff00ff00ff00ff00ff00ff00ff00, 0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000, 0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000, 0xffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000, 0xffffffffffffffff0000000000000000ffffffffffffffff0000000000000000f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0ffffffffffffffff0000000000000000ffffffffffffffff0000000000000000f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000, 0xffffffffffffffffffffffffffffffff00000000000000000000000000000000ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ffffffffffffffffffffffffffffffff00000000000000000000000000000000ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffff00000000000000000000000000000000ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ffffffffffffffffffffffffffffffff00000000000000000000000000000000ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0]
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.EnterProof.mask
-def forward : Program := [.CX 0 4,
-.CCX 8 4 17,
-.CX 17 0,
-.CX 0 4,
-.CX 1 5,
-.CCX 8 5 1,
-.CX 1 5,
-.CX 2 6,
-.CCX 8 6 2,
-.CX 2 6,
-.CX 3 7,
-.CCX 8 7 3,
-.CX 3 7,
-.CX 9 4,
-.CX 9 5,
-.CX 9 6,
-.CX 9 7,
-.X 15,
-.CX 0 15,
-.CCX 4 15 16,
-.CCX 5 16 18,
-.CCX 6 18 19,
-.CX 19 7,
-.measureX 19 [] [.CZ 6 18],
-.CX 18 6,
-.measureX 18 [] [.CZ 5 16],
-.CX 16 5,
-.CX 1 18,
-.CCX 10 18 1,
-.CX 1 18,
-.CX 2 19,
-.CCX 10 19 2,
-.CX 2 19,
-.CX 3 20,
-.CCX 10 20 3,
-.CX 3 20,
-.CX 10 2,
-.CCX 11 18 5,
-.CX 10 19,
-.CCX 11 19 6,
-.CX 10 19,
-.CCX 11 20 7,
-.X 5,
-.X 6,
-.X 7,
-.CCX 5 16 21,
-.CCX 6 21 22,
-.CX 22 7,
-.measureX 22 [] [.CZ 6 21],
-.CX 21 6,
-.measureX 21 [] [.CZ 5 16],
-.CX 16 5,
-.X 5,
-.X 6,
-.X 7,
-.measureX 16 [] [.CZ 4 15],
-.CX 0 15,
-.X 15,
-.CX 9 4,
-.CX 9 5,
-.CX 9 6,
-.CX 9 7,
-.CX 0 4,
-.CX 17 0,
-.measureX 17 [] [.CZ 8 4],
-.CX 0 4,
-.CX 1 5,
-.CCX 8 5 1,
-.CX 1 5,
-.CX 2 6,
-.CCX 8 6 2,
-.CX 2 6,
-.CX 3 7,
-.CCX 8 7 3,
-.CX 3 7,
-.CX 3 9,
-.CX 7 9,
-.CX 18 12,
-.CX 12 18,
-.CX 18 12,
-.CX 19 13,
-.CX 13 19,
-.CX 19 13,
-.CX 20 14,
-.CX 14 20,
-.CX 20 14]
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.EnterProof.forward_checked
-def backward : Program := [.CX 20 14,
-.CX 14 20,
-.CX 20 14,
-.CX 19 13,
-.CX 13 19,
-.CX 19 13,
-.CX 18 12,
-.CX 12 18,
-.CX 18 12,
-.CX 7 9,
-.CX 3 9,
-.CX 3 7,
-.CCX 8 7 3,
-.CX 3 7,
-.CX 2 6,
-.CCX 8 6 2,
-.CX 2 6,
-.CX 1 5,
-.CCX 8 5 1,
-.CX 1 5,
-.CX 0 4,
-.CCX 8 4 17,
-.CX 17 0,
-.CX 0 4,
-.CX 9 7,
-.CX 9 6,
-.CX 9 5,
-.CX 9 4,
-.X 15,
-.CX 0 15,
-.CCX 4 15 16,
-.X 7,
-.X 6,
-.X 5,
-.CX 16 5,
-.CCX 5 16 21,
-.CX 21 6,
-.CCX 6 21 22,
-.CX 22 7,
-.measureX 22 [] [.CZ 6 21],
-.measureX 21 [] [.CZ 5 16],
-.X 7,
-.X 6,
-.X 5,
-.CCX 11 20 7,
-.CX 10 19,
-.CCX 11 19 6,
-.CX 10 19,
-.CCX 11 18 5,
-.CX 10 2,
-.CX 3 20,
-.CCX 10 20 3,
-.CX 3 20,
-.CX 2 19,
-.CCX 10 19 2,
-.CX 2 19,
-.CX 1 18,
-.CCX 10 18 1,
-.CX 1 18,
-.CX 16 5,
-.CCX 5 16 18,
-.CX 18 6,
-.CCX 6 18 19,
-.CX 19 7,
-.measureX 19 [] [.CZ 6 18],
-.measureX 18 [] [.CZ 5 16],
-.measureX 16 [] [.CZ 4 15],
-.CX 0 15,
-.X 15,
-.CX 9 7,
-.CX 9 6,
-.CX 9 5,
-.CX 9 4,
-.CX 3 7,
-.CCX 8 7 3,
-.CX 3 7,
-.CX 2 6,
-.CCX 8 6 2,
-.CX 2 6,
-.CX 1 5,
-.CCX 8 5 1,
-.CX 1 5,
-.CX 0 4,
-.CX 17 0,
-.measureX 17 [] [.CZ 8 4],
-.CX 0 4]
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.EnterProof.backward_checked
 def result (r : Nat) : Nat :=
   let ra:=r%16; let rb:=r/16%16; let g:=r.testBit 8; let neg:=r.testBit 9
@@ -27743,10 +12834,8 @@ set_option maxRecDepth 8192
 set_option maxHeartbeats 3000000
 set_option exponentiation.threshold 8192
 
-def step (inv:Bool) := if inv then backward else forward
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.EnterProof.source
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.EnterProof.destination
-def initial (inv:Bool) (r:Nat) := if inv then result r else r
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.EnterProof.finalValue
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.EnterProof.width_bound
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.EnterProof.lookup
@@ -27985,17 +13074,8 @@ section
 
 namespace ECDSAAdd.Entrant.StairPacket.EnterProof
 
-def nibble (W V:Nat):Nat:=(W/V)%16
 
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.EnterProof.digit
-theorem bit (W V:Nat) (pos:0<V): (nibble W V).testBit 0=true ↔ V≤W%(2*V) := by
-  rw [←Nat.mod_two_eq_one_iff_testBit_zero,Nat.mul_comm 2 V,Nat.mod_mul]
-  have rem:=Nat.mod_lt W pos
-  change (W/V%16)%2=1 ↔ _
-  by_cases b:W/V%2=1
-  · rw [b,Nat.mul_one];omega
-  · have z:W/V%2=0:=by omega
-    rw [z,Nat.mul_zero];omega
 
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.EnterProof.frac
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.EnterProof.digit_join
@@ -28022,7 +13102,6 @@ section
 
 namespace ECDSAAdd.Entrant.StairPacket.EnterProof
 
-def cutUnit (b k:Nat):Nat:=2^(b+k)
 
 end ECDSAAdd.Entrant.StairPacket.EnterProof
 
@@ -28033,11 +13112,6 @@ section
 namespace ECDSAAdd.Entrant.StairPacket.EnterProof
 
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.EnterProof.initialRow
-def shadowRow (b k:Nat) (z:SkywalkNat.State) (g sg:Bool) :=
-  let T:=Shadow.reduced b k z; let V:=cutUnit b k;let e:=PortalValues.negative sg z.u
-  encodedPair g e (nibble (T.u+T.v) V) (nibble (T.u-e.toNat) V)+256*g.toNat+
-    1024*(decide (Shadow.far b k z)).toNat+2048*(decide (Shadow.far b k z ∧ 2^b≤z.u)).toNat+
-    (if Shadow.far b k z then 4096*(Shadow.high b k z%8) else 0)
 
 end ECDSAAdd.Entrant.StairPacket.EnterProof
 
@@ -28086,11 +13160,6 @@ theorem takeValue (r:List Wire) (n:Nat) (bound:n≤r.length) (s:BasisState) :
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.EnterProof.slice_value
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.EnterProof.nibble_inverse
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.EnterProof.sign_digits
-structure Ports (A B:List Wire) (g n f u:Wire) (rs:List Wire) where
-  a : A.length=4
-  b : B.length=4
-  clear : List Wire
-  list : rs=A++B++[g,n,f,u]++clear
 
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.EnterProof.read_ports
 end ECDSAAdd.Entrant.StairPacket.EnterProof
@@ -28171,7 +13240,7 @@ theorem signed (rs:List Wire) (bit:Nat) (length:rs.length=bit+1) (s:BasisState) 
     unfold signedRegValue signedDecode
     simp only [length,Nat.add_sub_cancel,show ¬regValue rs s<2^bit by omega,ite_false,pow_succ,
       SkywalkRails.signed,su.1,ite_true]
-    omega
+    (clear * - lim su value; omega)
   · have no:PortalValues.negative sg u=false:=by simpa using neg
     simp only [no,Bool.xor_false,Bool.toNat_false,Nat.sub_zero] at value
     rw [ordinary rs bit length _ u small value]
@@ -28190,32 +13259,6 @@ namespace ECDSAAdd.Entrant.StairPacket.EnterProof
 open Arithmetic
 set_option maxRecDepth 12000
 
-theorem tags (b k:Nat) (z:SkywalkNat.State) (g s:Bool) :
-    let W:=shadowRow b k z g s
-    W.testBit 8=g ∧ W.testBit 9=false ∧ W.testBit 10=decide (Shadow.far b k z) ∧
-    W.testBit 11=decide (Shadow.far b k z ∧ 2^b≤z.u) ∧ W/4096=
-      (if Shadow.far b k z then Shadow.high b k z%8 else 0) := by
-  let T:=Shadow.reduced b k z;let V:=cutUnit b k;let e:=PortalValues.negative s z.u
-  let A:=nibble (T.u+T.v) V;let M:=nibble (T.u-e.toNat) V
-  have ar:A<16:=Nat.mod_lt _ (by decide)
-  have mr:M<16:=Nat.mod_lt _ (by decide)
-  have small:∀x:Fin 16,∀n:Bool,signedNibble n x<16:=by decide +kernel
-  have sn:signedNibble e M<16:=small ⟨_,mr⟩ e
-  let f:=decide (Shadow.far b k z);let u:=decide (Shadow.far b k z ∧ 2^b≤z.u)
-  let h:=(if Shadow.far b k z then Shadow.high b k z%8 else 0)
-  let W:=encodedPair g e A M+256*g.toNat+1024*f.toNat+2048*u.toNat+4096*h
-  have w:shadowRow b k z g s=W:=by
-    unfold shadowRow W h
-    by_cases absent:Shadow.far b k z <;> simp [absent,T,V,e,A,M,f,u]
-  have base:encodedPair g e A M<256:=by cases g <;> dsimp [encodedPair] <;> omega
-  dsimp only
-  rw [w]
-  change W.testBit 8=g ∧ W.testBit 9=false ∧ W.testBit 10=f ∧ W.testBit 11=u ∧ W/4096=h
-  simp only [Nat.testBit_eq_decide_div_mod_eq]
-  change decide (W/256%2=1)=g ∧ decide (W/512%2=1)=false ∧ decide (W/1024%2=1)=f ∧
-    decide (W/2048%2=1)=u ∧ W/4096=h
-  dsimp only [W]
-  cases g <;> cases f <;> cases u <;> simp only [Bool.toNat_true,Bool.toNat_false,decide_eq_true_eq,decide_eq_false_iff_not] <;> omega
 
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.EnterProof.actual_tags
 end ECDSAAdd.Entrant.StairPacket.EnterProof
@@ -28623,7 +13666,7 @@ theorem shadow_odd (b:Nat) (z:SkywalkNat.State) (small:min z.u z.v<2^b) (odd:z.v
     | left => exact id
     | right B s D _ =>
       change (B+32768*D)%2=1 → B%2=1
-      omega
+      (clear * -; omega)
   · simpa [Shadow.reduced,f] using odd
 
 theorem true_records (b:Nat) (z:SkywalkNat.State) (small:min z.u z.v<2^b) (odd:z.v%2=1) (G S:Bool) :
@@ -28632,7 +13675,7 @@ theorem true_records (b:Nat) (z:SkywalkNat.State) (small:min z.u z.v<2^b) (odd:z
   by_cases f:Shadow.far b 15 z
   · have h:=(Shadow.represented _ _ _ small f).1
     have o:=shadow_odd b z small odd
-    exact (IntegerHigh.trace_eq h G S G S (by omega) odd (by omega) o).symm
+    exact (IntegerHigh.trace_eq h G S G S (by (clear * - odd; omega)) odd (by (clear * - o; omega)) o).symm
   · simp [Shadow.reduced,f]
 
 end ECDSAAdd.Entrant.StairPacket
@@ -28921,7 +13964,7 @@ theorem archive_blank (d:Bool) (i:Fin 157) (h:16≤ i.val) : get (code d) i=0 :=
   by_cases low:i.val<23
   · have table:∀j:Fin 23,16≤ j.val → get (code d) j=0 := by cases d <;> decide +kernel
     exact table ⟨i,low⟩ h
-  · exact (blank true d i (by omega)).2
+  · exact (blank true d i (by (clear * - h low; omega))).2
 
 namespace ArchiveBoundary240
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.ArchiveBoundary240.nextIdx
@@ -28963,7 +14006,6 @@ open Arithmetic MappedCompressed IntegerPacket ArchivePortAction
 set_option maxHeartbeats 3000000
 set_option maxRecDepth 30000
 attribute [local irreducible] run unrouted
-def body (j:Fin 26) (admin:Program) := routed j 0 1 ++ (admin ++ routed j 1 14)
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.unbody
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.AdminResult
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.body_run
@@ -28977,7 +14019,6 @@ namespace NativePack255
 end NativePack255
 
 namespace NativePack270
-def program (d:Bool) := renameProgram (OB5.sig 270) (Rolling1588.packAtTick d 260)
 end NativePack270
 namespace NativePack270
 end NativePack270
@@ -29169,20 +14210,9 @@ theorem corrected (H w d : Nat) (c neg : Bool) (far : 2 ≤ H)
   all_goals first
     | omega
     | exact Nat.mod_eq_of_lt (by omega)
-    | rw [Nat.mod_eq_of_lt (by omega)] <;> omega
+    | rw [Nat.mod_eq_of_lt (by omega)] <;> (clear * - far; omega)
     | rw [show H+2^w-1 = H-1+2^w by omega,Nat.add_mod_right,Nat.mod_eq_of_lt (by omega)] ; omega
 
-/-- The restored word begins at bit E of the actual integer sum. -/
-theorem value (F S H w E t : Nat) (c neg : Bool)
-    (gap : F=S+2^t*(2^E*(H-2))) (far : 2 ≤ H)
-    (room : H-2+S/2^E/2^t < 2^w) (legal : neg=true → c=true)
-    (digit : S/2^E/2^t=c.toNat+2*(!neg).toNat) :
-    F/2^E = 2^t*adjusted H w c neg + S/2^E%2^t := by
-  have h := corrected H w _ c neg far room legal digit
-  rw [h,gap,show 2^t*(2^E*(H-2))=2^E*(2^t*(H-2)) by ring,
-      Nat.add_mul_div_left _ _ (by positivity),Nat.mul_add]
-  have decomposition := Nat.mod_add_div (S/2^E) (2^t)
-  omega
 
 end ECDSAAdd.Entrant.StairPacket.HighBankSum
 
@@ -29257,11 +14287,6 @@ theorem erase_run (sites:List Wire) (P:Program) (avoid:∀q∈sites,q∉wires P)
   · rw [run_preserves_outside _ m (eraseSites sites s) _ used]
     simp only [eraseSites,run_preserves_outside _ m s _ used]
 
-def zeroSites (j:Fin 26) :=
-  let p:=shape j
-  let L:=ports p 0
-  (L.a++L.b++[L.previous]++L.carry++((List.range' 0 15).flatMap fun r=>[(ports p r).ext,(ports p r).history])++
-    [(ports p 0).a0,(ports p 0).history]).map (windowNet j)
 
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.zero_congr
 set_option maxRecDepth 30000
@@ -29291,57 +14316,9 @@ namespace ECDSAAdd.Entrant.StairPacket.HighBankSum
 open IntegerHigh SkywalkNat
 
 def total (z : SkywalkNat.State) := z.u+z.v
-def cross (d : Nat) := decide (d≠2)
 
-theorem decode (d : Nat) (n : Bool) (h : d=if d=2 then 2 else if n then 1 else 3) :
-    d=(cross d).toNat + 2*(!(cross d && n)).toNat := by
-  by_cases e : d=2
-  · simp [e,cross]
-  · rw [if_neg e] at h
-    cases n <;> simp only [Bool.false_eq_true,ite_false,ite_true] at h <;> subst d <;> decide
 
-theorem right (k B s H w E : Nat) (hk : 0<k) (ready : guard k s ≤ B)
-    (odd : B%2=1) (small : s<2^E) (low : 2*(2^k*2^E)≤B+s) (high : B+s<3*(2^k*2^E))
-    (far : 2≤H) :
-    let z : SkywalkNat.State := ⟨s,B⟩
-    let S := total (step^[k] z)
-    let F := total (step^[k] ⟨s,B+2^k*(2^E*(H-2))⟩)
-    let t := wait k s
-    let d := S/2^E/2^t
-    let neg := cross d && negative (oddBits (letters k z))
-    H-2+d<2^w →
-      d=(cross d).toNat+2*(!neg).toNat ∧ F/2^E=2^t*HighBankAdjust.adjusted H w (cross d) neg+S/2^E%2^t := by
-  dsimp only
-  intro room
-  have q := corrected_digit k B s (2^E) hk ready odd small low high
-  dsimp only at q
-  rw [Nat.mul_comm (2^_) (2^E),←Nat.div_div_eq_div_mul] at q
-  have digit := decode _ _ q
-  exact ⟨digit,value _ _ _ _ _ _ _ _ (right_sum k B s _ ready) far room (fun hn => (Bool.and_eq_true_iff.mp hn).1) digit⟩
 
-theorem left (k B s H w E : Nat) (ready : guard k s ≤ B)
-    (odd : s%2=1) (small : s<2^E) (low : 2*(2^k*2^E)≤B+s) (high : B+s<3*(2^k*2^E))
-    (far : 2≤H) :
-    let S := total (step^[k] ⟨B,s⟩)
-    let F := total (step^[k] ⟨B+2^k*(2^E*(H-2)),s⟩)
-    let d := S/2^E
-    H-2+d<2^w →
-      d=(cross d).toNat+2 ∧ F/2^E=HighBankAdjust.adjusted H w (cross d) false := by
-  dsimp only
-  intro room
-  have h := left_digit k B s (2^E) ready odd small low high
-  dsimp only at h
-  have digit : total (step^[k] ⟨B,s⟩)/2^E=(cross (total (step^[k] ⟨B,s⟩)/2^E)).toNat+2 := by
-    rcases h with h|h <;> simp [total,h,cross]
-  have gap : total (step^[k] ⟨B+2^k*(2^E*(H-2)),s⟩) =
-      total (step^[k] ⟨B,s⟩)+2^E*(H-2) := by
-    rw [long_u k B s _ ready]
-    dsimp [total]
-    omega
-  have actual := value _ _ H w E 0 _ false (by simpa only [pow_zero,one_mul] using gap)
-    far (by simpa only [pow_zero,Nat.div_one] using room) (by simp)
-    (by simpa only [pow_zero,Nat.div_one,Bool.not_false,Bool.toNat_true,Nat.mul_one] using digit)
-  exact ⟨digit,by simpa only [pow_zero,one_mul,Nat.mod_one,Nat.add_zero] using actual⟩
 
 
 /-! Margin 17: the reduced far sum lies in [U,2U), the far digit in {0,1,2}; `d+1` obeys the old law. -/
@@ -29360,12 +14337,12 @@ theorem value17 (F S H w E t : Nat) (c neg : Bool)
     (room : H-1+S/2^E/2^t < 2^w) (legal : neg=true → c=true)
     (digit : S/2^E/2^t+1=c.toNat+2*(!neg).toNat) :
     F/2^E = 2^t*HighBankAdjust.adjusted H w c neg + S/2^E%2^t := by
-  have h := corrected H w _ c neg far (by omega) legal digit
-  have h' : HighBankAdjust.adjusted H w c neg = H-1+S/2^E/2^t := by omega
+  have h := corrected H w _ c neg far (by (clear * - far room digit; omega)) legal digit
+  have h' : HighBankAdjust.adjusted H w c neg = H-1+S/2^E/2^t := by (clear * - far digit h; omega)
   rw [h',gap,show 2^t*(2^E*(H-1))=2^E*(2^t*(H-1)) by ring,
       Nat.add_mul_div_left _ _ (by positivity),Nat.mul_add]
   have decomposition := Nat.mod_add_div (S/2^E) (2^t)
-  omega
+  (clear * - decomposition; omega)
 
 theorem right17 (k B s H w E : Nat) (hk : 0<k) (ready : guard k s ≤ B)
     (odd : B%2=1) (small : s<2^E) (low : 2^k*2^E≤B+s) (high : B+s<2*(2^k*2^E))
@@ -29404,7 +14381,7 @@ theorem left17 (k B s H w E : Nat) (ready : guard k s ≤ B)
       total (step^[k] ⟨B,s⟩)+2^E*(H-1) := by
     rw [long_u k B s _ ready]
     dsimp [total]
-    omega
+    (clear * -; omega)
   have actual := value17 _ _ H w E 0 _ false (by simpa only [pow_zero,one_mul] using gap)
     far (by simpa only [pow_zero,Nat.div_one] using room) (by simp)
     (by simpa only [pow_zero,Nat.div_one,Bool.not_false,Bool.toNat_true,Nat.mul_one] using digit)
@@ -29528,17 +14505,17 @@ theorem rail (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v<2^b) (far : S
   dsimp only
   have hr := (represented b 15 z small far).2.1
   have amount : gap b 15 z=2^15*(2^b*(high b 15 z-1)) := by rw [gap,scale];ring
-  have base : 2^b≤limb b 15 := Nat.pow_le_pow_right (by decide) (by omega)
+  have base : 2^b≤limb b 15 := Nat.pow_le_pow_right (by decide) (by (clear * -; omega))
   constructor
   · intro h
     have sh : z.v<2^b := by omega
     rw [reduced,if_pos far,if_pos h] at hr ⊢
     dsimp only at hr ⊢
-    exact ⟨rfl,by omega,(by have t:=guard_tight b z.v sh; omega)⟩
+    exact ⟨rfl,by omega,(by have t:=guard_tight b z.v sh; (clear * - hr t; omega))⟩
   · intro h
     rw [reduced,if_pos far,if_neg (Nat.not_le.mpr h)] at hr ⊢
     dsimp only at hr ⊢
-    exact ⟨rfl,by omega,(by have t:=guard_tight b z.u h; omega)⟩
+    exact ⟨rfl,by (clear * - hr amount base h; omega),(by have t:=guard_tight b z.u h; (clear * - hr t; omega))⟩
 
 
 open HighBankSum
@@ -29572,18 +14549,18 @@ theorem far_result (b w : Nat) (z : SkywalkNat.State) (small : min z.u z.v<2^b)
     have rodd : r.v%2=1 := eqV ▸ odd
     have dcap := left_digit17 15 r.u r.v V guarded rodd short bounds.1 bounds.2
     change total (step^[15] r)/V=1 ∨ total (step^[15] r)/V=2 at dcap
-    have room : H-1+total (step^[15] r)/V<2^w := by change H+1<2^w at enough;omega
+    have room : H-1+total (step^[15] r)/V<2^w := by change H+1<2^w at enough;(clear * - hH dcap enough; omega)
     have outcome:=HighBankSum.left17 15 r.u r.v H w b guarded rodd short bounds.1 bounds.2 hH room
     rw [←shape] at outcome
     simpa only [if_pos h,decide_eq_true h,Bool.not_true,Bool.false_and,Bool.and_false,Bool.not_false,Bool.toNat_true,Nat.mul_one,pow_zero,Nat.div_one,one_mul,Nat.mod_one,Nat.add_zero] using outcome
   · obtain ⟨eqU,eqV,guarded⟩:=sides.2 (Nat.lt_of_not_ge h)
     have shape : z=⟨r.u,r.v+2^15*D⟩:=SkywalkNat.State.ext eqU.symm eqV
-    have short : r.u<V := by dsimp [r];omega
-    have rodd : r.v%2=1 := by change z.v=r.v+32768*D at eqV;omega
+    have short : r.u<V := by dsimp [r];(clear * - h eqU; omega)
+    have rodd : r.v%2=1 := by change z.v=r.v+32768*D at eqV;(clear * - odd eqV; omega)
     have dcap := (right_digit17 15 r.v r.u V guarded rodd short (by simpa only [Nat.add_comm r.v r.u] using bounds.1) (by simpa only [Nat.add_comm r.v r.u] using bounds.2)).1
     change total (step^[15] r)/(2^(wait 15 r.u)*V)=0 ∨ total (step^[15] r)/(2^(wait 15 r.u)*V)=1 ∨ total (step^[15] r)/(2^(wait 15 r.u)*V)=2 at dcap
     rw [Nat.mul_comm (2^_) V,←Nat.div_div_eq_div_mul] at dcap
-    have room : H-1+total (step^[15] r)/V/2^(wait 15 r.u)<2^w := by change H+1<2^w at enough;omega
+    have room : H-1+total (step^[15] r)/V/2^(wait 15 r.u)<2^w := by change H+1<2^w at enough;(clear * - hH dcap enough; omega)
     have outcome:=HighBankSum.right17 15 r.v r.u H w b (by decide) guarded rodd short (by simpa only [Nat.add_comm r.v r.u] using bounds.1) (by simpa only [Nat.add_comm r.v r.u] using bounds.2) hH room
     rw [←shape] at outcome
     have waits : wait 15 z.u=wait 15 r.u := congrArg (wait 15) eqU.symm
@@ -29599,7 +14576,7 @@ theorem near_result (b : Nat) (z : SkywalkNat.State) (close : ¬ Shadow.far b 15
   have noninc := iter_sum_nonincrease 15 z
   apply (Nat.div_lt_iff_lt_mul (by positivity)).mpr
   dsimp only [total]
-  omega
+  (clear * - lim noninc; omega)
 
 end ECDSAAdd.Entrant.StairPacket.LeaveShadowRails
 
@@ -29803,13 +14780,13 @@ theorem firstExchangeIndex (xs : List (Bool×Bool)) (k : Nat) (bound : k≤xs.le
   | cons p ps ih =>
     cases k with
     | zero =>
-      have first:=read 0 (by simp) (by omega)
+      have first:=read 0 (by simp) (by (clear * -; omega))
       have on:p.2=true:=by simpa using first
       simp [on]
     | succ k =>
-      have first:p.2=false:=by simpa using read 0 (by simp) (by omega)
+      have first:p.2=false:=by simpa using read 0 (by simp) (by (clear * -; omega))
       have rest:=ih k (by simpa using bound) (fun i h early=>by
-        simpa only [List.getElem_cons_succ,Nat.succ.injEq] using read (i+1) (by simpa using h) (by omega))
+        simpa only [List.getElem_cons_succ,Nat.succ.injEq] using read (i+1) (by simpa using h) (by (clear * - early; omega)))
       simp [first,rest]
 
 
@@ -29822,7 +14799,7 @@ theorem pending (f u : Bool) (xs : List (Bool×Bool)) (w : Fin 16) (len : xs.len
   cases f with
   | false => simp [nearby,ofFlags,enabled]
   | true =>
-    have b : w.val≤xs.length := by rw [len];have h:=w.isLt;omega
+    have b : w.val≤xs.length := by rw [len];have h:=w.isLt;(clear * - h; omega)
     exact flags u xs (ok rfl) (by omega) w (fun off => firstExchangeIndex xs w.val b (read rfl off))
 
 end ECDSAAdd.Entrant.StairPacket.LeavePendingHistory
@@ -29854,16 +14831,16 @@ theorem above_history (i:Nat) (lim:i≤512) (d:Bool) (q:Nat)
 /-- window390: the released wires of the stock B rail at tick `i` are exactly `bTop(i)+1 .. 1043`. -/
 theorem released_mem (i q : Nat) (lo : 257 ≤ i) (hi : i ≤ 509) (ql : 1299 - i ≤ q) (qh : q ≤ 1043) :
     q ∈ (W.compactSkywalkSignPoolB base i).released := by
-  have hw : W.narrowSkywalkRouteWidth i = 513 - i := by unfold W.narrowSkywalkRouteWidth; omega
+  have hw : W.narrowSkywalkRouteWidth i = 513 - i := by unfold W.narrowSkywalkRouteWidth; (clear * - lo hi; omega)
   show q ∈ (wireBlock base 770 258).drop (W.narrowSkywalkRouteWidth i)
   rw [hw, W.wireBlock_drop]
   unfold wireBlock
-  exact List.mem_map.mpr ⟨q - 16, List.mem_range'_1.mpr ⟨by omega, by omega⟩, by show q - 16 + 16 = q; omega⟩
+  exact List.mem_map.mpr ⟨q - 16, List.mem_range'_1.mpr ⟨by omega, by omega⟩, by show q - 16 + 16 = q; (clear * - lo hi ql qh; omega)⟩
 /-- window390, generic `clear_dest`: every B-rail wire above the rail top is clean in the stock stage at tick `i`. -/
 theorem clear_above (i : Nat) (lo : 257 ≤ i) (hi : i ≤ 509) (d : Bool) (seed p : Nat) (raw : State)
     (stage : Rolling1588.Integer.Stage base d seed p i raw.basis) (q : Nat) (ql : 1299 - i ≤ q) (qh : q ≤ 1043) :
     raw.basis q = false :=
-  dormant i d seed p raw q stage (above_history i (by omega) d q (by omega) (by omega)) (released_mem i q lo hi ql qh)
+  dormant i d seed p raw q stage (above_history i (by (clear * - lo hi; omega)) d q (by (clear * - lo hi ql; omega)) (by (clear * - qh; omega))) (released_mem i q lo hi ql qh)
 
 end ECDSAAdd.Entrant.StairPacket.ParkEndpoint
 
@@ -29876,8 +14853,6 @@ open Arithmetic MappedCompressed Secp256k1
 set_option maxRecDepth 30000
 set_option maxHeartbeats 4000000
 def L:=W.compactSkywalkTickLayout base 270
-def P:=TickRanges.tick base 270
-def physP:=renameProgram (OB5.sig 270) P
 end ECDSAAdd.Entrant.StairPacket.EndTick
 
 end
@@ -30132,7 +15107,7 @@ theorem postOutside (p:Ports) (os:List Op) (k:Mode) (q:Nat)
   · have both := not_or.mp flags
     have h0:q≠1559:=by omega
     have h1:q≠1560:=by omega
-    have h2:¬(1561≤q ∧ q≤1575):=by omega
+    have h2:¬(1561≤q ∧ q≤1575):=by (clear * - free off flags both h0 h1; omega)
     have h3:¬(1576≤q ∧ q≤1597):=by omega
     simp [post,show q≠1597 by omega,simOutside _ _ _ (off both.1 both.2),start,h0,h1,h2,h3,both.1,both.2]
 
@@ -30146,8 +15121,8 @@ theorem retiredBasis (p:Ports) (k:Mode) (v:BasisState)
   by_cases lo : 1559≤q ∧ q≤1575
   · simp [cleared,clearKey,lo,show 1559≤q ∧ q≤1597 by omega]
   by_cases hi : 1576≤q ∧ q≤1597
-  · simp [cleared,clearKey,restored,start,hi,show 1559≤q ∧ q≤1597 by omega,
-      show q≠1559 by omega,show q≠1560 by omega,show ¬(1561≤q ∧ q≤1575) by omega,
+  · simp [cleared,clearKey,restored,start,hi,show 1559≤q ∧ q≤1597 by (clear * - hi; omega),
+      show q≠1559 by omega,show q≠1560 by omega,show ¬(1561≤q ∧ q≤1575) by (clear * - hi; omega),
       (Nat.lt_of_le_of_lt hi.2 far1).ne,(Nat.lt_of_le_of_lt hi.2 far2).ne,Expr.read]
   · by_cases flags:q=p.crossing ∨ q=p.near
     · simp [cleared,clearKey,lo,restored,flags,show ¬(1559≤q ∧ q≤1597) by omega,Expr.read]
@@ -30236,7 +15211,7 @@ theorem inputFit (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v<2^b) :
   apply (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos b)).mpr
   change (step^[15] r).u+(step^[15] r).v<_
   rw [scale,pow_succ] at upper
-  omega
+  (clear * - upper noninc; omega)
 
 end ECDSAAdd.Entrant.StairPacket.LeaveShadowRails
 
@@ -30255,7 +15230,7 @@ theorem orient (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2^b) (far
     decide (2^b≤z.u)=decide (z.v<z.u) := by
   have rail:=LeaveShadowRails.rail b z small far
   by_cases lhs : 2^b≤z.u
-  · have hv : z.v<2^b := by omega
+  · have hv : z.v<2^b := by (clear * - small rail lhs; omega)
     simp [lhs,show z.v<z.u by omega]
   · obtain ⟨u,v,guarded⟩:=rail.2 (by omega)
     have g : (Shadow.reduced b 15 z).u < guard 15 (Shadow.reduced b 15 z).u := guard_gt 14 _
@@ -30265,7 +15240,7 @@ theorem certifiedChain (b : Nat) (z : SkywalkNat.State) (g s : Bool)
     (small : min z.u z.v < 2^b) (odd : z.v%2=1) (far : Shadow.far b 15 z) :
     chain (decide (2^b≤z.u)) (SkywalkTrace.trace 15 (encode g s z.u z.v)) := by
   rw [orient b z small far]
-  exact signed (Shadow.represented b 15 z small far).1 g s (by omega) odd
+  exact signed (Shadow.represented b 15 z small far).1 g s (by (clear * - odd; omega)) odd
 
 theorem swapLetters {k : Nat} {z t : SkywalkNat.State} (h : Rel k z t)
     (g s : Bool) (odd : z.v%2=1) :
@@ -30391,14 +15366,14 @@ theorem step_flags (g s:Bool) (z:SkywalkNat.State) (odd:z.v%2=1) :
   change 0<(b:Int) at hv
   change (b:Int)%2=1 at vo
   by_cases ev:a%2=0
-  · have sh:=step_encode_even g s (a:Int) (b:Int) (by omega) hv vo (by omega)
+  · have sh:=step_encode_even g s (a:Int) (b:Int) (by (clear * - ev; linarith)) hv vo (by (clear * - ev; omega))
     simp only [SkywalkTrace.next,SkywalkTrace.code,sh,railsOf,Bool.xor_false]
     by_cases za:a=0
     · subst a;simp [encode,SkywalkNat.step,signed]
     · simp [encode,SkywalkNat.step,za,ev]
-  · have sh:=step_encode_odd g s (a:Int) (b:Int) (by omega) hv vo (by omega)
+  · have sh:=step_encode_odd g s (a:Int) (b:Int) (by (clear * -; omega)) hv vo (by (clear * - ev; omega))
     simp only [SkywalkTrace.next,SkywalkTrace.code,sh,railsOf]
-    have nz:a≠0:=by omega
+    have nz:a≠0:=by (clear * - ev; omega)
     cases s <;> by_cases ab:b≤a <;> by_cases eq:a=b <;>
       simp_all [SkywalkNat.step,encode,signed] <;> (try split_ifs) <;> (try omega)
     all_goals dsimp only
@@ -30477,7 +15452,7 @@ theorem old_cell {i q:Nat} (member:q∈oldSites i) :
   · right
     have h':=List.mem_singleton.mp h
     change q=1028+r+16 at h'
-    omega
+    (clear * - h'; omega)
 theorem old_bound (i:Nat) : oldStart i+oldCount i≤ i+15 := by
   unfold oldStart oldCount
   split_ifs <;> omega
@@ -30546,7 +15521,7 @@ open Arithmetic MappedCompressed IntegerPacket ArchivePortAction CodecBitSliceVe
 set_option maxRecDepth 30000
 set_option maxHeartbeats 4500000
 attribute [local irreducible] run
-def Kept (ps:Ports) (d:Bool) (row:Nat) (s:State) := ∀i:Fin 16,s.basis (ps ⟨i.val,by omega⟩)=(get (code d) i.val).testBit row
+def Kept (ps:Ports) (d:Bool) (row:Nat) (s:State) := ∀i:Fin 16,s.basis (ps ⟨i.val,by (clear * -; omega)⟩)=(get (code d) i.val).testBit row
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.body_keeps
 namespace NativePack240
 open ArchiveBoundary240
@@ -30913,10 +15888,10 @@ theorem evenGap (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2^b) (f 
     ring
   · have le : farKey b z ≤ 15 := by
       unfold farKey; split
-      · omega
+      · (clear * -; omega)
       · exact wait_le 15 z.u
-    obtain ⟨hu, hv⟩ := early (by omega)
-    obtain ⟨m, hm⟩ : ∃ m, farKey b z = m+1 := ⟨farKey b z - 1, by omega⟩
+    obtain ⟨hu, hv⟩ := early (by (clear * - k1 h le; omega))
+    obtain ⟨m, hm⟩ : ∃ m, farKey b z = m+1 := ⟨farKey b z - 1, by (clear * - k1 le; omega)⟩
     refine ⟨2^m*(high b 15 z-1), 0, ?_, by rw [hv]; simp⟩
     rw [hu, hm]
     ring
@@ -30929,7 +15904,7 @@ theorem key0Shape (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2^b) (
     F.u = r.u + 2^b*(high b 15 z-1) ∧ F.v = r.v := by
   obtain ⟨_, early⟩ := gapShape b z small f
   try dsimp only at early ⊢
-  have h := early (by omega)
+  have h := early (by (clear * - k0; omega))
   rw [k0, pow_zero, one_mul] at h
   exact h
 
@@ -30940,8 +15915,8 @@ theorem key0Latch (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2^b) (
   obtain ⟨hu, _⟩ := key0Shape b z small f k0
   try dsimp only at hu
   have hH : 2 ≤ high b 15 z := f
-  have big : 2^b ≤ 2^b*(high b 15 z-1) := Nat.le_mul_of_pos_right _ (by omega)
-  omega
+  have big : 2^b ≤ 2^b*(high b 15 z-1) := Nat.le_mul_of_pos_right _ (by (clear * - hH; omega))
+  (clear * - he hu big; omega)
 
 /-- Bit `b` of `x + 2^b * g` is bit `b` of `x`, flipped when `g` is odd. -/
 theorem bit_add (b x g : Nat) : (x + 2^b*g)/2^b % 2 = (x/2^b + g) % 2 := by
@@ -30958,10 +15933,10 @@ theorem key0Bits (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2^b) (f
   try dsimp only at hu hv ⊢
   constructor
   · rw [hu, show (step^[15] (reduced b 15 z)).u + 2^b*(high b 15 z-1) - e =
-      ((step^[15] (reduced b 15 z)).u - e) + 2^b*(high b 15 z-1) by omega]
+      ((step^[15] (reduced b 15 z)).u - e) + 2^b*(high b 15 z-1) by (clear * - he hu; omega)]
     exact bit_add _ _ _
   · rw [hu, hv, show (step^[15] (reduced b 15 z)).u + 2^b*(high b 15 z-1) + (step^[15] (reduced b 15 z)).v =
-      ((step^[15] (reduced b 15 z)).u + (step^[15] (reduced b 15 z)).v) + 2^b*(high b 15 z-1) by omega]
+      ((step^[15] (reduced b 15 z)).u + (step^[15] (reduced b 15 z)).v) + 2^b*(high b 15 z-1) by (clear * -; omega)]
     exact bit_add _ _ _
 
 /-- Reduced sum of a far block: one limb at the start, so at least 2^b after the 15 ticks. -/
@@ -30989,14 +15964,14 @@ theorem midKeyLong (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2^b) 
   have short : z.u < 2^b := by
     by_contra h
     have : farKey b z = 0 := by rw [farKey, if_pos (Nat.le_of_not_gt h)]
-    omega
+    (clear * - k1 k15 this; omega)
   have kw : farKey b z = wait 15 z.u := by rw [farKey, if_neg (Nat.not_le.mpr short)]
   have even : z.u % 2 = 0 := by
     by_contra odd
     have : wait 15 z.u = 0 := by
       show (if z.u % 2 = 0 then wait 14 (z.u/2) + 1 else 0) = 0
       rw [if_neg odd]
-    omega
+    (clear * - k1 k15 kw this; omega)
   have side := (rail b z small f).2 short
   obtain ⟨ru, fullV, valid⟩ := side
   have lo := (represented b 15 z small f).2.1
@@ -31007,7 +15982,7 @@ theorem midKeyLong (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2^b) 
   have stepR : step r0 = ⟨z.u/2, r0.v⟩ := by
     by_cases zero : z.u = 0
     · have : wait 15 z.u = 15 := by rw [zero]; decide
-      omega
+      (clear * - k1 k15 kw this; omega)
     · have e : r0 = ⟨z.u, r0.v⟩ := SkywalkNat.State.ext r0u rfl
       rw [e]; simp [step, zero, even]
   have stepZ : step z = ⟨z.u/2, z.v⟩ := by
@@ -31046,7 +16021,7 @@ theorem midKeyLong (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2^b) 
       _ = 1*(2^b*(high b 15 z-1)) := (Nat.one_mul _).symm
       _ ≤ 2^(farKey b z)*(2^b*(high b 15 z-1)) := Nat.mul_le_mul_right _ one
   change 2^b + 1 + z.u/2 ≤ (step^[15] (reduced b 15 z)).u + (step^[15] (reduced b 15 z)).v at sum14
-  omega
+  (clear * - short even hu hv mi gbig sum14; omega)
 
 /-- Replaces `afterThreshold`: the sign test always agrees; the latch agrees except in far blocks with farKey 0. -/
 theorem afterThreshold16 (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2^b) (e : Nat) (en : e ≤ 1) :
@@ -31059,18 +16034,18 @@ theorem afterThreshold16 (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v <
     try dsimp only at last early
     have le : farKey b z ≤ 15 := by
       unfold farKey; split
-      · omega
+      · (clear * -; omega)
       · exact wait_le 15 z.u
     by_cases h15 : farKey b z = 15
     · obtain ⟨hu, _⟩ := last h15
       rw [hu]
       exact ⟨Iff.rfl, fun _ => Iff.rfl⟩
-    · obtain ⟨hu, _⟩ := early (by omega)
+    · obtain ⟨hu, _⟩ := early (by (clear * - le h15; omega))
       by_cases h0 : farKey b z = 0
       · have pos := key0Positive b z small f h0
-        exact ⟨⟨fun _ => pos, fun _ => by omega⟩, fun n => absurd ⟨f, h0⟩ n⟩
-      · have long := midKeyLong b z small f (by omega) (by omega)
-        exact ⟨⟨fun _ => by omega, fun _ => by omega⟩, fun _ => ⟨fun _ => by omega, fun _ => by omega⟩⟩
+        exact ⟨⟨fun _ => pos, fun _ => by (clear * - hu pos; omega)⟩, fun n => absurd ⟨f, h0⟩ n⟩
+      · have long := midKeyLong b z small f (by (clear * - le h0; omega)) (by (clear * - le h15 h0; omega))
+        exact ⟨⟨fun _ => by omega, fun _ => by (rename_i om_r0; clear * - hu om_r0; omega)⟩, fun _ => ⟨fun _ => by (clear * - en long; omega), fun _ => by (clear * - en hu long; omega)⟩⟩
   · have same : reduced b 15 z = z := by simp [reduced, f]
     rw [same]
     exact ⟨Iff.rfl, fun _ => Iff.rfl⟩
@@ -31086,12 +16061,12 @@ theorem retained_of_gaps (V : Nat) (F r : SkywalkNat.State) (sg : Bool) (same : 
     by_cases p : 0 < r.u
     · have le : (PortalValues.negative sg r.u).toNat ≤ 1 := by
         cases PortalValues.negative sg r.u <;> decide
-      omega
+      (clear * - p le; omega)
     · simp [PortalValues.negative, p]
   refine ⟨by simp only [PortalValues.negative, same], ?_, ?_⟩
   · rw [hu, hv, show r.u + V*a + (r.v + V*c) = r.u + r.v + V*(a+c) by ring, Nat.add_mul_mod_self_left]
   · rw [hu, show r.u + V*a - (PortalValues.negative sg r.u).toNat =
-      (r.u - (PortalValues.negative sg r.u).toNat) + V*a by omega, Nat.add_mul_mod_self_left]
+      (r.u - (PortalValues.negative sg r.u).toNat) + V*a by (clear * - se; omega), Nat.add_mul_mod_self_left]
 
 /-- Replaces `retainedLow`: the sign and the low b bits of the total and of u - e are those of the reduced walk. -/
 theorem retainedLow16 (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2^b) (sg : Bool) :
@@ -31119,7 +16094,7 @@ theorem retainedLow17 (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2^
   by_cases f : far b 15 z
   · have k1 : 1 ≤ farKey b z := by
       by_contra h
-      exact plain ⟨f, by omega⟩
+      exact plain ⟨f, by (clear * - h; omega)⟩
     obtain ⟨a, c, ahu, chv⟩ := evenGap b z small f k1
     try dsimp only at ahu chv
     exact retained_of_gaps (2^(b+1)) _ _ sg same a c ahu chv
@@ -31160,7 +16135,7 @@ theorem key0ShortV (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2^b) 
   have hH : 2 ≤ high b 15 z := f
   have big : 2^b ≤ 2^b*(high b 15 z-1) := Nat.le_mul_of_pos_right _ (by omega)
   have mi := LeaveShadowRails.min_iter 15 z
-  omega
+  (clear * - small hu hv big mi; omega)
 
 /-- G2 (latch), erase side: when the reduced u rail of a farKey-0 far block ends below the cutoff, the reduced total is
 below 2^(b+1), so the rows the companion erase ANDs with the latch are all zero. -/
@@ -31168,7 +16143,7 @@ theorem key0EraseBound (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2
     (k0 : farKey b z = 0) (e : Nat) (en : e ≤ 1) (low : ¬ 2^b ≤ (step^[15] (reduced b 15 z)).u - e) :
     (step^[15] (reduced b 15 z)).u + (step^[15] (reduced b 15 z)).v < 2*2^b := by
   have sv := key0ShortV b z small f k0
-  omega
+  (clear * - en low sv; omega)
 
 /-- `LeaveCompanion.upper_clear` with a latch that may also be set by a side condition `K`, as long as `K` without
 the plain latch forces a total below one unit. -/
@@ -31214,7 +16189,7 @@ theorem inputTight16 (b : Nat) (z : SkywalkNat.State) (small : far b 15 z → mi
   have e16 : (2:Nat)^16 = 65536 := by norm_num
   rw [e15] at upper
   rw [e16]
-  omega
+  (clear * - upper noninc; omega)
 
 /-- One step's new `u` is at most half the old sum (copy of Stair44Stock's `step_u_half`, which sits downstream). -/
 theorem step_u_half' (z : SkywalkNat.State) : (step z).u ≤ (z.u + z.v)/2 := by
@@ -31230,7 +16205,7 @@ theorem inputRow14 (b : Nat) (z : SkywalkNat.State) (small : far b 15 z → min 
     by_cases f : far b 15 z
     · have upper := (represented b 15 z (small f) f).2.2
       rw [scale] at upper
-      omega
+      (clear * - upper; omega)
     · simp only [reduced, if_neg f]
       have upper := (Nat.div_lt_iff_lt_mul (by unfold limb; positivity)).mp (Nat.lt_of_not_ge f)
       rw [scale] at upper
@@ -31243,7 +16218,7 @@ theorem inputRow14 (b : Nat) (z : SkywalkNat.State) (small : far b 15 z → min 
   have h2 := step_sum_nonincrease c
   generalize step c = d at h1 h2 ⊢
   have h3 := step_u_half' d
-  refine ⟨by omega, fun hmin hlong => ?_⟩
+  refine ⟨by (clear * - hS hc0 h2 h3; omega), fun hmin hlong => ?_⟩
   unfold step at hmin hlong ⊢
   split_ifs at hmin hlong ⊢ <;> (try dsimp only at hmin hlong ⊢) <;> omega
 
@@ -31292,7 +16267,7 @@ theorem truth16 (b : Nat) (z : SkywalkNat.State) (small : min z.u z.v < 2^b) (sg
     cases PortalValues.negative sg (step^[15] (reduced b 15 z)).u <;> decide
   have eu : (PortalValues.negative sg (step^[15] (reduced b 15 z)).u).toNat ≤ (step^[15] (reduced b 15 z)).u := by
     by_cases p : 0 < (step^[15] (reduced b 15 z)).u
-    · omega
+    · (clear * - e1 p; omega)
     · have n0 : PortalValues.negative sg (step^[15] (reduced b 15 z)).u = false := by
         simp only [PortalValues.negative, decide_eq_false p, Bool.and_false]
       rw [n0]; exact Nat.zero_le _
@@ -31315,7 +16290,7 @@ theorem restored16 (b k : Nat) (z : SkywalkNat.State) (endSmall : min (step^[15]
     cases PortalValues.negative sg (step^[15] z).u <;> decide
   have eu : (PortalValues.negative sg (step^[15] z).u).toNat ≤ (step^[15] z).u := by
     by_cases p : 0 < (step^[15] z).u
-    · omega
+    · (clear * - le p; omega)
     · have n0 : PortalValues.negative sg (step^[15] z).u = false := by
         simp only [PortalValues.negative, decide_eq_false p, Bool.and_false]
       rw [n0]; exact Nat.zero_le _
@@ -31460,9 +16435,9 @@ theorem coherent_span (i n:Nat) (bound:i+n≤512) (a b:State) (same:Coherent i a
 theorem past_slot (i q:Nat) (lo:15≤ i) (member:q∈oldSites i) : Earlier (i+15) q:=by
   obtain ⟨r,_,lt,h|h⟩:=old_cell member
   · have w:=old_window lo
-    exact ⟨r,by omega,Or.inl h⟩
+    exact ⟨r,by (clear * - lt h w; omega),Or.inl h⟩
   · have w:=old_window lo
-    exact ⟨r,by omega,Or.inr (by change q=1028+r+16;omega)⟩
+    exact ⟨r,by (clear * - lt h w; omega),Or.inr (by change q=1028+r+16;(clear * - h; omega))⟩
 theorem after_coherent_gen (i:Nat) (lo:15≤ i) (hi:i+15≤512) (raw history ref:State)
     (same:Coherent i raw ref) :
     Coherent (i+15) (endRaw i raw history) (run (span i 15) [] ref) := by
@@ -31486,8 +16461,8 @@ theorem full_span (i n x p:Nat) (hi:i+n≤512) (hp0:0<p) (hx0:0<x) (odd:p%2=1) (
   | zero=>simpa [span,run] using invariant
   | succ n ih=>
     simp only [span,run_append,run_take]
-    have tick:=(W.compactSkywalkStageStep base base_pool_nodup x p i hp0 hx0 odd hp gap hx cop (by omega) s m invariant).2
-    simpa only [Nat.add_assoc,Nat.add_comm 1 n] using ih (i+1) (by omega) _ (m.drop _) tick
+    have tick:=(W.compactSkywalkStageStep base base_pool_nodup x p i hp0 hx0 odd hp gap hx cop (by (clear * - hi; omega)) s m invariant).2
+    simpa only [Nat.add_assoc,Nat.add_comm 1 n] using ih (i+1) (by (clear * - hi; omega)) _ (m.drop _) tick
 
 theorem advance_gen (i x p:Nat) (lo:15≤ i) (hi:i+15≤512) (hp0:0<p) (hx0:0<x) (odd:p%2=1) (hp:p<2^256)
     (gap:p+2^32≤2^256) (hx:x<p) (cop:x.Coprime p) (raw history:State) (dom:Domain i x p raw) :
@@ -31507,13 +16482,6 @@ namespace ECDSAAdd.Entrant.StairPacket
 open Arithmetic IntegerPacket
 set_option maxRecDepth 30000
 attribute [local irreducible] run
-theorem cells_congr (j:Fin 26) (s t:State) (C:∀r:Fin 15,
-    cell (shape j) r (mappedBasis j s.basis)=cell (shape j) r (mappedBasis j t.basis)) (i n:Nat) (bound:i+n≤15) :
-    readCells (shape j) i n (mappedBasis j s.basis)=readCells (shape j) i n (mappedBasis j t.basis) := by
-  induction n generalizing i with
-  | zero=>rfl
-  | succ n ih=>
-    simp only [readCells,C ⟨i,by omega⟩,ih (i+1) (by omega)]
 
 namespace Leave225Records
 open ArchiveBoundary240
@@ -31801,7 +16769,7 @@ theorem history_only (i:Nat) (hi:i≤512) (d:Bool) (q:Wire)
   rw [Rolling1588.Integer.prefix_support_eq] at mem
   obtain ⟨j,rfl,h|⟨low,high⟩⟩:=StackOB5Base.encodePrefix_mem i hi _ mem
   · exact ⟨j,h,Or.inl rfl⟩
-  · exact ⟨j-1028,by omega,Or.inr (congrArg base (by omega))⟩
+  · exact ⟨j-1028,by omega,Or.inr (congrArg base (by (clear * - low; omega)))⟩
 
 theorem initial (i x p:Nat) (hi:i≤512) (d:Bool) (s:State)
     (stage:Rolling1588.Integer.Stage base d x p i s.basis) : Domain i x p s:=by
@@ -32181,7 +17149,7 @@ set_option linter.unnecessarySeqFocus false
 set_option linter.unreachableTactic false
 set_option linter.unusedTactic false
 set_option maxHeartbeats 3000000
-attribute [local irreducible] run SkywalkNat.step leaveFix0 leaveFix1 leaveFix2 latch
+attribute [local irreducible] run SkywalkNat.step leaveFix1 latch
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LeaveJ.eraseActual_result
 end ECDSAAdd.Entrant.StairPacket.LeaveJ
 
@@ -32205,8 +17173,6 @@ set_option maxHeartbeats 3000000
 
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LeaveJ.entryOps
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LeaveJ.history
-/-- dadon's `Leave{s}Selector.ports`. -/
-def ports (j : Fin 26) : Ports := ⟨start j + 16, a0P (start j), e0P (start j) + 6, e0P (start j) + 7⟩
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LeaveJ.watched
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LeaveJ.fix1_forward
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LeaveJ.history_nodup
@@ -32231,7 +17197,7 @@ def ports (j : Fin 26) : Ports := ⟨start j + 16, a0P (start j), e0P (start j) 
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LeaveJ.watched_lo
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LeaveJ.watched_side
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LeaveJ.run_forward_append
-attribute [local irreducible] run SkywalkNat.step leaveFix0 leaveFix1 leaveFix2 latch
+attribute [local irreducible] run SkywalkNat.step leaveFix1 latch
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LeaveJ.flip_dest
 /-! EntryAction (dadon's `Leave{s}EntryAction`). -/
 
@@ -32263,45 +17229,13 @@ set_option linter.unusedTactic false
 set_option maxHeartbeats 4000000
 set_option maxRecDepth 20000
 
-/-- dadon's `Leave{s}Hit.swaps`: the block's history cells in the `OB5.sig (s+14)` frame. -/
-def swaps (j : Fin 26) (i : Nat) : Wire := OB5.sig (start j + 14) (start j + 1044 + i)
 
-theorem swaps_range (j : Fin 26) (h0 : 3 ≤ j.val) (h1 : j.val ≤ 23) (i : Nat) (hi : i < 15) :
-    (swaps j i : Nat) ≤ 1300 ∨ (e0P (start j) + 10 ≤ swaps j i ∧ (swaps j i : Nat) ≤ 1812) := by
-  obtain ⟨w1, w2⟩ := start_win j h0 h1
-  have e := sig_hist (c := 1044 + i) w1 w2 (by omega) (by omega)
-  unfold swaps; rw [show start j + 1044 + i = start j + (1044 + i) by omega]
-  unfold Wire at *; omega
 
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LeaveJ.swaps_inj
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LeaveJ.hit_sites
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LeaveJ.swaps_apart
 /-! The selector words. -/
 
-def farOps (j : Fin 26) : List Op := (1559 :: (List.range 5).map (1561 + ·)).map (fun a => .xor a (e0P (start j) + 7))
-def zeroOps : List Op := [.xor 1559 1576, .xor 1561 1576]
-def suffixOps (j : Fin 26) : List Op :=
-  [.save 1562 (start j + 18) 1577, .save 1577 (start j + 19) 1578, .xor 1563 1578,
-   .save 1578 (start j + 20) 1579, .save 1579 (start j + 21) 1580, .xor 1564 1580,
-   .save 1580 (start j + 22) 1581, .save 1581 (start j + 23) 1582, .xor 1565 1582,
-   .save 1582 (start j + 24) 1583, .save 1583 (start j + 25) 1584, .xor 1566 1584,
-   .save 1584 (start j + 26) 1585, .save 1585 (start j + 27) 1586, .xor 1567 1586,
-   .save 1586 (start j + 28) 1587, .save 1587 (start j + 29) 1588, .xor 1568 1588,
-   .save 1588 (start j + 30) 1589]
-def selectOps (j : Fin 26) : List Op := []
-def crossOps (j : Fin 26) : List Op :=
-  (List.range 16).map (fun i => .mix (tagsP.getD i 0) (a0P (start j) + i) (e0P (start j) + 6))
-def signOps : List Op :=
-  [.xor 1589 1596,
-   .xor 1569 1596, .xor 1570 1596, .xor 1571 1596, .xor 1572 1596, .xor 1573 1596, .xor 1574 1596, .xor 1575 1596,
-   .xor 1560 1596]
-def productOps (j : Fin 26) : List Op := [.save (e0P (start j) + 6) 1596 1597]
-/-- dadon's `Leave{s}Selector.prepare`. -/
-def prepare (j : Fin 26) : List Op :=
-  farOps j ++ zeroOps ++ suffixOps j ++ selectOps j ++ crossOps j ++ signOps ++ productOps j
-/-- dadon's `Leave{s}Selector.retire`. -/
-def retire (j : Fin 26) : List Op :=
-  (productOps j).reverse ++ signOps ++ (selectOps j).reverse ++ (suffixOps j).reverse ++ zeroOps
 
 end ECDSAAdd.Entrant.StairPacket.LeaveJ
 
@@ -32359,10 +17293,6 @@ set_option linter.unusedTactic false
 set_option linter.unreachableTactic false
 set_option maxHeartbeats 1000000
 
-/-- block 10's selector wires. -/
-def D (q : Nat) : Prop :=
-  (1559 ≤ q ∧ q ≤ 1597) ∨ (241 ≤ q ∧ q ≤ 255) ∨ (401 ≤ q ∧ q ≤ 416) ∨ q = 1724 ∨ q = 1725
-instance (q : Nat) : Decidable (D q) := by unfold D; infer_instance
 
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LeaveJ.SelRen.ren
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LeaveJ.SelRen.geo
@@ -32379,9 +17309,6 @@ instance (q : Nat) : Decidable (D q) := by unfold D; infer_instance
 
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LeaveJ.SelRen.farOps_ren
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LeaveJ.SelRen.zeroOps_ren
-/-- constant wires are fixed. -/
-def C (q : Nat) : Prop := 1559 ≤ q ∧ q ≤ 1597
-instance (q : Nat) : Decidable (C q) := by unfold C; infer_instance
 instance (P : Nat → Prop) [DecidablePred P] (o : SOp) : Decidable (OpIn P o) := by
   cases o <;> unfold OpIn <;> infer_instance
 
@@ -32710,7 +17637,7 @@ theorem fixed_span (lo i n:Nat) (hlo:lo ≤ i) (lim:i+n≤512) (a b:State) (m:Li
   | zero=>simpa [span,run] using same
   | succ n ih=>
     simp only [span,run_append,run_take]
-    exact ih (i+1) (by omega) (by omega) _ _ _ (fixed_step lo i hlo (by omega) same m)
+    exact ih (i+1) (by omega) (by (clear * - lim; omega)) _ _ _ (fixed_step lo i hlo (by (clear * - lim; omega)) same m)
 theorem trace_sites (i n x p:Nat) (lim:i+n≤512) (good:Bounds x p) (raw:State) (m:List Bool) (domain:Domain i x p raw)
     (r:Nat) (first:i≤r) (last:r < i+n) :
     let out:=run (span i n) m raw
@@ -32892,7 +17819,6 @@ open Arithmetic MappedCompressed Secp256k1 IntegerPacket ArchivePortAction Archi
 set_option maxRecDepth 25000
 set_option maxHeartbeats 3500000
 attribute [local irreducible] run
-def endSlice (d:Bool) := EndTick.physP ++ (program d ++ Partial.archiveLoad270 d)
 end ECDSAAdd.Entrant.StairPacket.NativePack270
 
 end
@@ -32931,12 +17857,12 @@ theorem places (j:Fin 26) : Geometry (StairPacket.start j) j:=by
   refine ⟨?_,?_,(back _).trans rfl,(back _).trans ?_⟩
   · rw [mem_sites lim,back]
     intro hit
-    obtain ⟨t,a,b,h|h⟩:=old_cell hit <;> change StairPacket.start j+r.val+16=_ at h <;> omega
+    obtain ⟨t,a,b,h|h⟩:=old_cell hit <;> change StairPacket.start j+r.val+16=_ at h <;> (clear * - lo lim w hr b h; omega)
   · rw [mem_sites lim,back]
     intro hit
     obtain ⟨t,a,b,h|h⟩:=old_cell hit <;> change StairPacket.start j+r.val+16+1028=_ at h <;> omega
   · change StairPacket.start j+r.val+16+1028=1028+(StairPacket.start j+r.val)+16
-    omega
+    (clear * -; omega)
 theorem reference_cells (i:Nat) (j:Fin 26) (x p:Nat) (lim:i+15≤512) (place:Geometry i j) (good:Bounds x p)
     (raw history:State) (r:Fin 15) (domain:Domain i x p raw):
     cell (shape j) r (mappedBasis j (origin i raw history).basis)=SkywalkTrace.code (canonical (i+r.val) x p):=by
@@ -32950,7 +17876,7 @@ theorem recorded_equal (i:Nat) (j:Fin 26) (x p:Nat) (lim:i+15≤512) (place:Geom
     (input:InputAt i (encode G S (unsigned i x p).u (unsigned i x p).v) raw)
     (trace:physicalCells j history=SkywalkTrace.trace 15 (encode G S (unsigned i x p).u (unsigned i x p).v)) (r:Fin 15) :
     cell (shape j) r (mappedBasis j history.basis)=cell (shape j) r (mappedBasis j (origin i raw history).basis):=by
-  have eq:=unique_input input (fixed_input _ _ _ (by omega) good raw domain)
+  have eq:=unique_input input (fixed_input _ _ _ (by (clear * - lim; omega)) good raw domain)
   rw [eq] at trace
   have seen:=congrArg (fun xs=>read xs r) trace
   change read (readCells (shape j) 0 15 (mappedBasis j history.basis)) r=read (SkywalkTrace.trace 15 (canonical i x p)) r at seen
@@ -32995,9 +17921,9 @@ theorem contained (k q:Nat) (lim:k<512) (used:q∈wires (W.compactSkywalkTick ba
   rcases cases' with prev|ext|hist|ha|hb|hc
   · exact Or.inr (Or.inr (Or.inr (Or.inl prev)))
   · apply Or.inl;change q=k+n+16 at ext;omega
-  · apply Or.inr <| Or.inr <| Or.inl ?_;change q=1028+k+16 at hist;omega
-  · apply Or.inl;have lim:=member_block k n q ha;omega
-  · apply Or.inr <| Or.inl ?_;have lim:=member_block 770 n q hb;omega
+  · apply Or.inr <| Or.inr <| Or.inl ?_;change q=1028+k+16 at hist;(clear * - hist; omega)
+  · apply Or.inl;have lim:=member_block k n q ha;(clear * - lim; omega)
+  · apply Or.inr <| Or.inl ?_;have lim:=member_block 770 n q hb;(clear * - lim; omega)
   · apply Or.inr <| Or.inr <| Or.inr <| Or.inr ?_;have lim:=member_block 1540 (n-1) q hc;omega
 theorem span_unchanged (i n q:Nat) (bound:i+n≤512) (clear:∀a<n,¬RawRead (i+a) q) (s:State) (m:List Bool) :
     (run (span i n) m s).basis q=s.basis q:=by
@@ -33005,9 +17931,9 @@ theorem span_unchanged (i n q:Nat) (bound:i+n≤512) (clear:∀a<n,¬RawRead (i+
   | zero=>simp [span,run]
   | succ n ih=>
     simp only [span,run_append,run_take]
-    have tail:∀a<n,¬RawRead (i+1+a) q:=by intro a h;simpa only [Nat.add_assoc,Nat.add_comm 1 a] using clear (a+1) (by omega)
+    have tail:∀a<n,¬RawRead (i+1+a) q:=by intro a h;simpa only [Nat.add_assoc,Nat.add_comm 1 a] using clear (a+1) (by (clear * - h; omega))
     rw [ih (i+1) (by omega) tail]
-    exact run_preserves_outside _ _ _ _ (fun used=>clear 0 (by omega) (by simpa only [Nat.add_zero] using contained i q (by omega) used))
+    exact run_preserves_outside _ _ _ _ (fun used=>clear 0 (by (clear * -; omega)) (by simpa only [Nat.add_zero] using contained i q (by omega) used))
 
 end ECDSAAdd.Entrant.StairPacket.WideReference
 
@@ -33021,7 +17947,6 @@ set_option maxRecDepth 30000
 set_option maxHeartbeats 4000000
 set_option exponentiation.threshold 1024
 attribute [local irreducible] run
-def lastWindow (d:Bool) := Partial.park270 ++ (Partial.portal270Inv ++ endSlice d)
 end ECDSAAdd.Entrant.StairPacket.NativePack270
 
 end
@@ -33329,7 +18254,7 @@ set_option maxRecDepth 18000
 set_option maxHeartbeats 2200000
 theorem outside_between {i q:Nat} (lo:i+16<q) (hi:q<1044) : ¬ Earlier i q:=by
   rintro ⟨t,ht,h|h⟩
-  · change q=t+16 at h;omega
+  · change q=t+16 at h;(clear * - lo ht h; omega)
   · change q=1028+t+16 at h;omega
 theorem outside_above {i q:Nat} (hi:1044+i≤q) : ¬ Earlier i q:=by
   rintro ⟨t,ht,h|h⟩
@@ -33339,8 +18264,8 @@ theorem outside_above {i q:Nat} (hi:1044+i≤q) : ¬ Earlier i q:=by
 archive scratch beyond the stock carry is hosted there (`Partial.scratchS`, loaders at 375 and 390). -/
 theorem released_clear {i x p:Nat} (lo:257 ≤ i) (hi:i ≤ 509) {s:State} (dom:Domain i x p s) (q:Nat)
     (ql:1299-i≤q) (qh:q≤1043) : s.basis q=false:=by
-  obtain ⟨ref,stage,link⟩:=leaves_reference i x p (by omega) true s dom
-  exact (link.2 _ (outside_between (by omega) (by omega))).trans
+  obtain ⟨ref,stage,link⟩:=leaves_reference i x p (by (clear * - lo hi; omega)) true s dom
+  exact (link.2 _ (outside_between (by omega) (by (clear * - qh; omega)))).trans
     (ParkEndpoint.clear_above i lo hi true x p ref stage q ql qh)
 theorem future_history {i j x p:Nat} (h:i≤j) (hj:j<512) {s:State} (dom:Domain i x p s) :
     s.basis (base (1028+j))=false:=by
@@ -33364,7 +18289,7 @@ theorem domain_carry {i x p:Nat} (hi:i≤512) {raw:State} (dom:Domain i x p raw)
   have fields:=(W.compactSkywalkStage_fields_iff base _ i hi base_pool_nodup _).mp stage
   apply (same.2 q (outside_above (by omega))).trans
   apply (regValue_zero _ _).mp fields.2.2.2.2.2.1
-  exact List.mem_map.mpr ⟨q-16,List.mem_range'_1.mpr (by omega),by change (q-16)+16=q;omega⟩
+  exact List.mem_map.mpr ⟨q-16,List.mem_range'_1.mpr (by omega),by change (q-16)+16=q;(clear * - low high; omega)⟩
 /-- Block `j`'s history ports, pulled back to the frame before the block, are clean: before tick 257 they are the
 stock history cells, from 257 on the placement sends them into the clean carry top `2069-t`. -/
 theorem pulled_history {i x p:Nat} (j:Fin 26) (hs:i=StairPacket.start j) {raw:State} (dom:Domain i x p raw) :
@@ -33383,8 +18308,8 @@ theorem pulled_history {i x p:Nat} (j:Fin 26) (hs:i=StairPacket.start j) {raw:St
   split_ifs
   · have old:=future_history (j:=StairPacket.start j+r.val) (Nat.le_add_right _ _) (by omega) dom
     change raw.basis (1028+(StairPacket.start j+r.val)+16)=false at old
-    rwa [show 1028+(StairPacket.start j+r.val)+16=1044+(StairPacket.start j+r.val) by omega] at old
-  · exact domain_carry (by omega) dom _ (by omega) (by omega)
+    rwa [show 1028+(StairPacket.start j+r.val)+16=1044+(StairPacket.start j+r.val) by (clear * -; omega)] at old
+  · exact domain_carry (by (clear * - hj st; omega)) dom _ (by omega) (by omega)
 end ECDSAAdd.Entrant.StairPacket.WideReference
 
 
@@ -33396,7 +18321,7 @@ namespace ECDSAAdd.Entrant.StairPacket.Partial
 open Arithmetic MappedCompressed IntegerPacket
 set_option maxRecDepth 16000
 set_option maxHeartbeats 2000000
-attribute [local irreducible] run unrouted renameProgram leave225 leave240 leave255 park270 portal270Inv archiveLoad240 archiveLoad270 archiveRestore240
+attribute [local irreducible] run unrouted renameProgram archiveLoad240 archiveRestore240
 end ECDSAAdd.Entrant.StairPacket.Partial
 
 end
@@ -33478,7 +18403,7 @@ def RowTruth (past:SkywalkNat.State) (g sg:Bool) (row:Nat) : Prop :=
 theorem row_truth (j:Fin 26) (ps:Ports) (chron:∀i:Fin 20,ps ⟨i,by omega⟩=nativeRawPort j i)
     (row:Nat) (past:SkywalkNat.State) (g sg:Bool) (before out:State)
     (rec:physicalCells j before=SkywalkTrace.trace 15 (encode g sg past.u past.v))
-    (bk:∀i:Fin 23,out.basis (ps ⟨i,by omega⟩)=before.basis (ps ⟨i,by omega⟩))
+    (bk:∀i:Fin 23,out.basis (ps ⟨i,by (clear * -; omega)⟩)=before.basis (ps ⟨i,by omega⟩))
     (frame:Frame ps raw row out):RowTruth past g sg row:=by
   intro q
   let i:Fin 157:=⟨q,by omega⟩
@@ -33598,7 +18523,7 @@ theorem incoming_free_A (i x p:Nat) (lim:i≤512) (raw:State) (domain:Domain i x
   · exact stage.2.1 q sign
   · let j:=q-274
     have hj:i≤j ∧ j<512:=by dsimp [j];omega
-    have eq:q=base (j+258):=by change q=j+258+16;dsimp [j];omega
+    have eq:q=base (j+258):=by change q=j+258+16;dsimp [j];(clear * - lim upper later; omega)
     rw [eq]
     exact ((W.compactSkywalkStage_fields_iff base _ i lim base_pool_nodup _).mp stage).2.2.2.2.1 j hj.1 hj.2 |>.1
 end ECDSAAdd.Entrant.StairPacket.WideReference
@@ -34006,7 +18931,7 @@ theorem full_carry (i n x p:Nat) (lim:i+n≤512) (good:Bounds x p) (raw:State) (
   have link:=fixed_span i i n (Nat.le_refl _) lim raw ref m match'
   apply (link.2 q outside).trans
   apply (regValue_zero _ _).mp fields.2.2.2.2.2.1
-  exact List.mem_map.mpr ⟨q-16,List.mem_range'_1.mpr (by omega),by change (q-16)+16=q;omega⟩
+  exact List.mem_map.mpr ⟨q-16,List.mem_range'_1.mpr (by (clear * - low high; omega)),by change (q-16)+16=q;(clear * - low high; omega)⟩
 theorem carry_origin {i upper x p:Nat} (limit:i+15≤512) (upper_ok:upper≤1812) (good:Bounds x p) (raw history:State)
     (domain:Domain i x p raw)
     (fixed:∀q:Nat,1556≤q → q≤upper → OB5.sig (i+14) q=q)
@@ -34016,7 +18941,7 @@ theorem carry_origin {i upper x p:Nat} (limit:i+15≤512) (upper_ok:upper≤1812
     have old:=(mem_sites (by omega) q).mp hit
     rw [fixed _ low high] at old
     have top:=old_bound i
-    obtain ⟨r,_,lt,h|h⟩:=old_cell old <;> omega
+    obtain ⟨r,_,lt,h|h⟩:=old_cell old <;> (clear * - limit upper_ok low high top lt h; linarith)
   rw [outside i raw history q clear,fixed _ low high]
   exact full_carry i 15 x p limit good raw domain [] q low (Nat.le_trans high upper_ok)
 end ECDSAAdd.Entrant.StairPacket.WideReference
@@ -34085,7 +19010,7 @@ theorem box_origin {s:Nat} (lo:1≤ s) (hi:s≤420) {q:Wire} (out:¬Box s q) (ra
     rw [OB5.sig_nat]
     unfold Box OB5.sigNat
     split_ifs <;> omega
-  rw [agree,span_unchanged s 15 _ (by omega) (box_away (by omega) (by omega) away)]
+  rw [agree,span_unchanged s 15 _ (by omega) (box_away (by omega) (by (clear * - lo hi; omega)) away)]
 /-- `box_origin` at block `j`. -/
 theorem box_origin_j (j:Fin 26) {q:Wire} (out:¬Box (StairPacket.start j) q) (raw history:State)
     (same:q∉sites (StairPacket.start j) → history.basis q=(pullState (OB5.sig (StairPacket.start j-1)) raw).basis q) :
@@ -34257,7 +19182,7 @@ set_option linter.unusedTactic false
 /-- The true walk's sum from the first tick on: `u+v ≤ 2^256+2^255` (dadon's `after_first`). -/
 theorem sum_early (x p t : Nat) (hx : x < 2^256) (hp : p < 2^256) (ht : 1 ≤ t) :
     (step^[t] (init x p)).u + (step^[t] (init x p)).v ≤ 2^256 + 2^255 := by
-  obtain ⟨k, rfl⟩ : ∃ k, t = k + 1 := ⟨t - 1, by omega⟩
+  obtain ⟨k, rfl⟩ : ∃ k, t = k + 1 := ⟨t - 1, by (clear * - ht; omega)⟩
   have h : (step^[k+1] (init x p)).u + (step^[k+1] (init x p)).v ≤ 2^256 + 2^256/2 :=
     LeaveBankEnvelope.after_first x p (2^256) hx.le hp.le k
   have e : (2:Nat)^256/2 = 2^255 := by norm_num
@@ -34348,7 +19273,7 @@ theorem band_origin_wide {i x p : Nat} (limit : i+15 ≤ 512) (good : Bounds x p
     rw [if_pos (by (try simp only [Wire]); omega)]
   have clear : q ∉ sites i := by
     intro hit
-    have old := (mem_sites (by omega) q).mp hit
+    have old := (mem_sites (by (clear * - limit; omega)) q).mp hit
     rw [map] at old
     have top := old_bound i
     obtain ⟨r, _, lt, h|h⟩ := old_cell old <;> omega
@@ -34372,7 +19297,7 @@ theorem poolB_released (t q : Nat) (hn : W.narrowSkywalkRouteWidth t ≤ 258)
     (lo : 786 + W.narrowSkywalkRouteWidth t ≤ q) (hi : q < 1044) :
     q ∈ (W.compactSkywalkSignPoolB base t).released := by
   have e := wireBlock_append base 770 (W.narrowSkywalkRouteWidth t) (258 - W.narrowSkywalkRouteWidth t)
-  rw [show W.narrowSkywalkRouteWidth t + (258 - W.narrowSkywalkRouteWidth t) = 258 by omega] at e
+  rw [show W.narrowSkywalkRouteWidth t + (258 - W.narrowSkywalkRouteWidth t) = 258 by (clear * - hn; omega)] at e
   show q ∈ (skywalkPoolB base).drop (W.narrowSkywalkRouteWidth t)
   unfold skywalkPoolB
   rw [← e, List.drop_left' (wireBlock_length _ _ _)]
@@ -34388,7 +19313,7 @@ theorem pool_origin {i x p : Nat} (limit : i+15 ≤ 512) (good : Bounds x p) (ra
     unfold OB5.sig; rw [if_neg (by (try simp only [Wire] at *); omega)]
   have clear : q ∉ sites i := by
     intro hit
-    have old := (mem_sites (by omega) q).mp hit
+    have old := (mem_sites (by (clear * - limit; omega)) q).mp hit
     rw [ident] at old
     have top := old_bound i
     obtain ⟨r, _, lt, h|h⟩ := old_cell old <;> ((try unfold Wire at *); omega)
@@ -34396,7 +19321,7 @@ theorem pool_origin {i x p : Nat} (limit : i+15 ≤ 512) (good : Bounds x p) (ra
   obtain ⟨reference, same, stage⟩ := dom
   have finish := full_span i 15 x p limit good.positive good.nonzero good.odd good.cap good.gap good.small
     good.coprime reference [] stage
-  have offHist : ¬ Earlier i q := outside_between (by omega) (by omega)
+  have offHist : ¬ Earlier i q := outside_between (by (clear * - hq1; omega)) (by omega)
   have link := fixed_span i i 15 (Nat.le_refl _) limit raw reference [] same
   apply (link.2 q offHist).trans
   rcases rel with a | b
@@ -34598,231 +19523,23 @@ set_option linter.unreachableTactic false
 set_option linter.unusedTactic false
 set_option maxHeartbeats 4000000
 
-/-- The leave's wires: the A rail `s+15 .. min (s + 30 + railP (s+14)) 529`, the B rail `786..785 + railP s`, the scratch `1556..min 1812 (2069-s)`, and the
-history cells `s+1044 .. s+1058` (in the `OB5.sig (s+14)` frame the moved cells land in the scratch range). -/
-def leaveBox2 (s q : Nat) : Prop :=
-  ((s+15 ≤ q ∧ q ≤ min (s + 30 + railP (s+14)) 529) ∨ (786 ≤ q ∧ q ≤ 785 + railP s) ∨ (1556 ≤ q ∧ q ≤ min 1812 (2069 - s)) ∨ (1044+s ≤ q ∧ q < 1059+s)) ∧
-  ¬ (s+31 ≤ q ∧ q < a0P s - 1) ∧ ¬ (786 ≤ q ∧ q < b0P s - 1) ∧ ¬ (a0P s + 18 ≤ q ∧ q ≤ 785) ∧ q ≠ s + 15 ∧
-  ¬ (1301 ≤ q ∧ q ≤ 1058 + s) ∧ ¬ (2070 ≤ q + s ∧ q ≤ 1812)
 /-! The box is five plain intervals. Each is proved once; everything below goes through them. -/
 
 theorem rail14 (s : Nat) : railP (s+15) ≤ railP (s+14) := by unfold railP; split_ifs <;> omega
 
-/-- The scratch: `1556 .. min 1812 (2069-s)`. -/
-theorem box2_S {s : Nat} (h1 : 90 ≤ s) (h2 : s ≤ 390) (q : Nat) (a : 1556 ≤ q) (b : q ≤ 1812) (c : q + s ≤ 2069) :
-    leaveBox2 s q := by
-  have r := rail_win h1 h2
-  unfold leaveBox2; omega
-/-- The A columns `a0-1 .. a0+17`. -/
-theorem box2_A {s : Nat} (h1 : 90 ≤ s) (h2 : s ≤ 390) (q : Nat) (a : a0P s ≤ q + 1) (b : q ≤ a0P s + 17) :
-    leaveBox2 s q := by
-  have r := rail_win h1 h2
-  have r14 := rail14 s
-  unfold leaveBox2; omega
-/-- The B rail from the low columns up: `b0-1 .. 785 + R`. -/
-theorem box2_B {s : Nat} (h1 : 90 ≤ s) (h2 : s ≤ 390) (q : Nat) (a : b0P s ≤ q + 1) (b : q ≤ 785 + railP s) :
-    leaveBox2 s q := by
-  have r := rail_win h1 h2
-  unfold leaveBox2; omega
-/-- The history letters `s+16 .. s+30`. -/
-theorem box2_H {s : Nat} (h1 : 90 ≤ s) (h2 : s ≤ 390) (q : Nat) (a : s + 16 ≤ q) (b : q ≤ s + 30) :
-    leaveBox2 s q := by
-  have r := rail_win h1 h2
-  have r14 := rail14 s
-  unfold leaveBox2; omega
-/-- The history cells that the frame does not move: `s+1044 .. s+1058`, at most 1300. -/
-theorem box2_C {s : Nat} (h1 : 90 ≤ s) (h2 : s ≤ 390) (q : Nat) (a : 1044 + s ≤ q) (b : q ≤ 1058 + s) (c : q ≤ 1300) :
-    leaveBox2 s q := by
-  have r := rail_win h1 h2
-  unfold leaveBox2; omega
 
-/-- Boolean test of the five intervals (scratch first: most wires of the fixed segments are there). -/
-def inBox2B (s q : Nat) : Bool :=
-  (Nat.ble 1556 q && (Nat.ble q 1812 && Nat.ble (q + s) 2069)) ||
-  ((Nat.ble (a0P s) (q + 1) && Nat.ble q (a0P s + 17)) ||
-  ((Nat.ble (b0P s) (q + 1) && Nat.ble q (785 + railP s)) ||
-  ((Nat.ble (s + 16) q && Nat.ble q (s + 30)) ||
-  (Nat.ble (1044 + s) q && (Nat.ble q (1058 + s) && Nat.ble q 1300)))))
 
-theorem inBox2B_sound {s : Nat} (h1 : 90 ≤ s) (h2 : s ≤ 390) (q : Nat) (h : inBox2B s q = true) : leaveBox2 s q := by
-  unfold inBox2B at h
-  simp only [Bool.or_eq_true, Bool.and_eq_true, Nat.ble_eq] at h
-  rcases h with h | h | h | h | h
-  · exact box2_S h1 h2 q h.1 h.2.1 h.2.2
-  · exact box2_A h1 h2 q h.1 h.2
-  · exact box2_B h1 h2 q h.1 h.2
-  · exact box2_H h1 h2 q h.1 h.2
-  · exact box2_C h1 h2 q h.1 h.2.1 h.2.2
 
-def segBox2 (s : Nat) (gs : List Gate) : Bool := gs.all (fun g => g.wires.all (inBox2B s))
-theorem allW_of_segBox2 {s : Nat} (h1 : 90 ≤ s) (h2 : s ≤ 390) {gs : List Gate} (h : segBox2 s gs = true) :
-    AllW (leaveBox2 s) gs := by
-  intro g hg q hq
-  unfold segBox2 at h; rw [List.all_eq_true] at h
-  have := h g hg; rw [List.all_eq_true] at this
-  exact inBox2B_sound h1 h2 q (this q hq)
 
 theorem allW_iff_flat2 {P : Wire → Prop} {gs : List Gate} : AllW P gs ↔ ∀ q ∈ gs.flatMap Gate.wires, P q := by
   constructor
   · intro h q hq; obtain ⟨g, hg, hq⟩ := List.mem_flatMap.mp hq; exact h g hg q hq
   · intro h g hg q hq; exact h q (List.mem_flatMap.mpr ⟨g, hg, hq⟩)
 
-theorem sig_box2 {s c : Nat} (h1 : 90 ≤ s) (h2 : s ≤ 390) (hc1 : 1044 ≤ c) (hc2 : c ≤ 1058) :
-    leaveBox2 s (OB5.sig (s+14) (s+c)) := by
-  have e := sig_hist h1 h2 hc1 hc2
-  have r := rail_win h1 h2
-  rcases e with ⟨e, le⟩ | ⟨e, lo, hi⟩
-  · rw [e]; exact box2_C h1 h2 _ (by omega) (by omega) le
-  · rw [e]; exact box2_S h1 h2 _ (by omega) hi (by omega)
 
-theorem fixed_box2 : ∀ j : Fin 26, 3 ≤ j.val → j.val ≤ 23 →
-    segBox2 (start j) (leaveFix0 (start j) (sbP (start j)) ++ leaveFix1 (start j) (sbP (start j)) ++
-      leaveFix2 (start j) (sbP (start j)) ++ leaveFix3 (start j) (sbP (start j)) ++ leaveFix4 (start j) (sbP (start j)) ++
-      leaveFix5 (start j) (sbP (start j)) ++ leaveFix8 (start j) (sbP (start j)) ++ leaveFix10 (start j) (sbP (start j)) ++
-      leaveFix11 (start j) (sbP (start j)) ++ leaveFix12 (start j) (sbP (start j)) ++ lowSign (start j)) = true := by
-  decide +kernel
 
 section Main
-attribute [local irreducible] leaveBox2
 
-theorem leaveOps_box2 (j : Fin 26) (h0 : 3 ≤ j.val) (h1 : j.val ≤ 23) :
-    AllW (leaveBox2 (start j)) (leaveOps (start j)) := by
-  obtain ⟨w1, w2⟩ := start_win j h0 h1
-  have fb := allW_of_segBox2 w1 w2 (fixed_box2 j h0 h1)
-  simp only [allW_append_iff] at fb
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨f0, f1⟩, f2⟩, f3⟩, f4⟩, f5⟩, f8⟩, f10⟩, f11⟩, f12⟩, fl⟩ := fb
-  generalize hs : start j = s at *
-  have r := rail_win w1 w2
-  have r14 := rail14 s
-  obtain ⟨r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, ew, ew', ee, ee', et, et', ea, eb, el, r20, r21⟩ := r
-  have hL : 10 ≤ lowsP s ∧ lowsP s ≤ 11 := by ((try unfold Wire at *); omega)
-  have boxS : ∀ q : Nat, 1556 ≤ q → q ≤ 1812 → q + s ≤ 2069 → leaveBox2 s q := fun q => box2_S w1 w2 q
-  have boxA : ∀ q : Nat, a0P s ≤ q + 1 → q ≤ a0P s + 17 → leaveBox2 s q := fun q => box2_A w1 w2 q
-  have boxB : ∀ q : Nat, b0P s ≤ q + 1 → q ≤ 785 + railP s → leaveBox2 s q := fun q => box2_B w1 w2 q
-  have boxH : ∀ q : Nat, s + 16 ≤ q → q ≤ s + 30 → leaveBox2 s q := fun q => box2_H w1 w2 q
-  have bank : ∀ i, i < wpP s + 15 → leaveBox2 s (bankW s i) := by
-    intro i hi
-    rcases bank_cases w1 w2 hi with ⟨a, e⟩ | ⟨a, b, e, c, d⟩ | ⟨a, e, c⟩
-    · rw [e]; apply boxS <;> omega
-    · rw [e]; apply boxB <;> omega
-    · rw [e]; apply boxS <;> omega
-  have tags : ∀ i, i < 16 → leaveBox2 s (tagsP.getD i 0) := by
-    intro i hi; have t := tags_range i hi; apply boxS <;> ((try unfold Wire at *); omega)
-  have aside : ∀ i, i ≤ 18 → leaveBox2 s (a0P s - 1 + i) := by intro i hi; apply boxA <;> omega
-  have bside : ∀ i, i ≤ 12 → leaveBox2 s (b0P s - 1 + i) := by intro i hi; apply boxB <;> omega
-  have scr : ∀ q, 1556 ≤ q → q ≤ e0P s + 20 → leaveBox2 s q := by intro q a b; apply boxS <;> ((try unfold Wire at *); omega)
-  have ctl : ∀ (xs : List Wire), (∀ x ∈ xs, 1556 ≤ x ∧ x ≤ 1614) → ∀ x ∈ xs, leaveBox2 s x :=
-    fun xs h x hx => scr x (h x hx).1 (by have := (h x hx).2; (try unfold Wire at *); omega)
-  have adj : AllW (leaveBox2 s) (leaveAdjust s) := by
-    unfold leaveAdjust
-    refine allW_adjustG _ _ _ _ (fun y hy => ?_) (fun c hc => ?_) (scr _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))) (scr _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)))
-    · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hy; rw [List.mem_range] at hi; exact bank i (by ((try unfold Wire at *); omega))
-    · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hc; rw [List.mem_range] at hi
-      have p := pool_cases (i := i) w1 w2; exact scr _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))
-  have bar : AllW (leaveBox2 s) (leaveBarrel s) := by
-    unfold leaveBarrel
-    have st : ∀ (xs : List Wire) (d n : Nat), n + d ≤ wpP s + 15 → (∀ x ∈ xs, 1556 ≤ x ∧ x ≤ 1614) →
-        AllW (leaveBox2 s) (stageG 1613 (bankW s) xs d n) :=
-      fun xs d n hn hx => allW_stageG _ _ _ _ _ (scr _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))) (ctl xs hx)
-        (fun i hi => ⟨bank i (by ((try unfold Wire at *); omega)), bank (i+d) (by ((try unfold Wire at *); omega))⟩)
-    refine allW_append ?_ (st _ _ _ (by ((try unfold Wire at *); omega)) (by decide))
-    refine allW_append ?_ (st _ _ _ (by ((try unfold Wire at *); omega)) (by decide))
-    exact allW_append (st _ _ _ (by ((try unfold Wire at *); omega)) (by decide)) (st _ _ _ (by ((try unfold Wire at *); omega)) (by decide))
-  have joi : AllW (leaveBox2 s) (leaveJoin s) := by
-    unfold leaveJoin
-    refine allW_append (allW_digitsG _ _ _ _ (scr _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))) (scr _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))) _ _
-      (fun i _ hi => ⟨tags i (by ((try unfold Wire at *); omega)), ?_, ?_⟩)) (allW_wordG _ (scr _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))) _ (fun r hr => ?_))
-    · have := aside (i+1) (by ((try unfold Wire at *); omega)); rwa [show a0P s - 1 + (i+1) = a0P s + i by ((try unfold Wire at *); omega)] at this
-    · have := aside (i+2) (by ((try unfold Wire at *); omega)); rwa [show a0P s - 1 + (i+2) = a0P s + (i+1) by ((try unfold Wire at *); omega)] at this
-    · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hr; rw [List.mem_range] at hi
-      refine ⟨fun w hw => ?_, ?_, bank i (by ((try unfold Wire at *); omega))⟩
-      · dsimp only at hw; split at hw
-        · cases hw; exact tags i (by ((try unfold Wire at *); omega))
-        · cases hw
-      · have := aside (i+1) (by ((try unfold Wire at *); omega)); dsimp only; rwa [show a0P s - 1 + (i+1) = a0P s + i by ((try unfold Wire at *); omega)] at this
-  have lr : AllW (leaveBox2 s) (lowRest s) := by
-    unfold lowRest
-    refine allW_append (allW_append (allW_append (allW_append ?_ (allW_xsG _ ?_)) (allW_addG _ _ _ ?_ ?_ ?_))
-      (allW_xsG _ ?_)) ?_
-    · refine allW_map _ _ (fun i hi q hq => ?_); rw [List.mem_range] at hi
-      simp only [Gate.wires, List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl|rfl|rfl <;> first | (apply boxS <;> ((try unfold Wire at *); omega)) | (apply boxA <;> ((try unfold Wire at *); omega)) | (apply boxB <;> ((try unfold Wire at *); omega)) | (apply boxH <;> ((try unfold Wire at *); omega))
-    all_goals try (intro y hy; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hy; rw [List.mem_range] at hi; first | (apply boxS <;> ((try unfold Wire at *); omega)) | (apply boxA <;> ((try unfold Wire at *); omega)) | (apply boxB <;> ((try unfold Wire at *); omega)) | (apply boxH <;> ((try unfold Wire at *); omega)))
-    · first | (apply boxS <;> ((try unfold Wire at *); omega)) | (apply boxA <;> ((try unfold Wire at *); omega)) | (apply boxB <;> ((try unfold Wire at *); omega)) | (apply boxH <;> ((try unfold Wire at *); omega))
-    · rw [allW_iff_flat2]
-      simp only [List.flatMap_cons, List.flatMap_nil, Gate.wires, List.cons_append, List.nil_append, List.append_nil,
-        List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-      split_ands <;> first | (apply boxS <;> ((try unfold Wire at *); omega)) | (apply boxA <;> ((try unfold Wire at *); omega)) | (apply boxB <;> ((try unfold Wire at *); omega)) | (apply boxH <;> ((try unfold Wire at *); omega))
-  have sm : AllW (leaveBox2 s) (leaveStoreMapped s) := by
-    simp only [leaveStoreMapped]
-    have lit : ∀ (gs : List Gate), (∀ q ∈ gs.flatMap Gate.wires, leaveBox2 s q) → AllW (leaveBox2 s) gs :=
-      fun gs h => allW_iff_flat2.mpr h
-    have hi : ∀ y ∈ (List.range (wpP s + 15 - lowsP s)).map (fun i => bankW s (lowsP s + i)), leaveBox2 s y := by
-      intro y hy; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hy; rw [List.mem_range] at hi; exact bank _ (by ((try unfold Wire at *); omega))
-    have s2 : ∀ y ∈ (List.range (lowsP s + 1)).map (b0P s - 1 + ·), leaveBox2 s y := by
-      intro y hy; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hy; rw [List.mem_range] at hi; exact bside i (by ((try unfold Wire at *); omega))
-    refine allW_append (allW_append (allW_append (allW_append (allW_append (allW_append (allW_append (allW_append
-      ?_ (allW_xsG _ hi)) ?_) (allW_xsG _ (fun y h => hi y (List.mem_reverse.mp h)))) ?_) (allW_xsG _ s2)) ?_)
-      (allW_xsG _ (fun y h => s2 y (List.mem_reverse.mp h)))) ?_
-    · apply lit
-      simp only [List.flatMap_cons, List.flatMap_nil, Gate.wires, List.cons_append, List.nil_append, List.append_nil,
-        List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-      split_ands <;> first | (apply boxS <;> ((try unfold Wire at *); omega)) | (apply boxA <;> ((try unfold Wire at *); omega)) | (apply boxB <;> ((try unfold Wire at *); omega)) | (apply boxH <;> ((try unfold Wire at *); omega))
-    · refine allW_chainG _ _ _ ?_ _ _ (fun k _ hk => ?_) (fun k _ hk => ?_)
-      · apply lit
-        simp only [List.flatMap_cons, List.flatMap_nil, Gate.wires, List.cons_append, List.nil_append, List.append_nil,
-          List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-        have sc := storeW_cases (wpP s + 15 - lowsP s + 1)
-        split_ands <;> first | (apply boxS <;> ((try unfold Wire at *); omega)) | (apply boxA <;> ((try unfold Wire at *); omega)) | (apply boxB <;> ((try unfold Wire at *); omega)) | (apply boxH <;> ((try unfold Wire at *); omega))
-      · have sc := storeW_cases k; first | (apply boxS <;> ((try unfold Wire at *); omega)) | (apply boxA <;> ((try unfold Wire at *); omega)) | (apply boxB <;> ((try unfold Wire at *); omega)) | (apply boxH <;> ((try unfold Wire at *); omega))
-      · dsimp only; split
-        · first | (apply boxS <;> ((try unfold Wire at *); omega)) | (apply boxA <;> ((try unfold Wire at *); omega)) | (apply boxB <;> ((try unfold Wire at *); omega)) | (apply boxH <;> ((try unfold Wire at *); omega))
-        · exact bank _ (by ((try unfold Wire at *); omega))
-    · apply lit
-      simp only [List.flatMap_cons, List.flatMap_nil, Gate.wires, List.cons_append, List.nil_append, List.append_nil,
-        List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-      split_ands <;> first | (apply boxS <;> ((try unfold Wire at *); omega)) | (apply boxA <;> ((try unfold Wire at *); omega)) | (apply boxB <;> ((try unfold Wire at *); omega)) | (apply boxH <;> ((try unfold Wire at *); omega))
-    · refine allW_chainG _ _ _ ?_ _ _ (fun k _ hk => ?_) (fun k _ hk => ?_)
-      · apply lit
-        simp only [List.flatMap_cons, List.flatMap_nil, Gate.wires, List.cons_append, List.nil_append, List.append_nil,
-          List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-        split_ands <;> first | (apply boxS <;> ((try unfold Wire at *); omega)) | (apply boxA <;> ((try unfold Wire at *); omega)) | (apply boxB <;> ((try unfold Wire at *); omega)) | (apply boxH <;> ((try unfold Wire at *); omega))
-      · first | (apply boxS <;> ((try unfold Wire at *); omega)) | (apply boxA <;> ((try unfold Wire at *); omega)) | (apply boxB <;> ((try unfold Wire at *); omega)) | (apply boxH <;> ((try unfold Wire at *); omega))
-      · first | (apply boxS <;> ((try unfold Wire at *); omega)) | (apply boxA <;> ((try unfold Wire at *); omega)) | (apply boxB <;> ((try unfold Wire at *); omega)) | (apply boxH <;> ((try unfold Wire at *); omega))
-    · apply lit
-      simp only [List.flatMap_cons, List.flatMap_nil, Gate.wires, List.cons_append, List.nil_append, List.append_nil,
-        List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-      split_ands <;> first | (apply boxS <;> ((try unfold Wire at *); omega)) | (apply boxA <;> ((try unfold Wire at *); omega)) | (apply boxB <;> ((try unfold Wire at *); omega)) | (apply boxH <;> ((try unfold Wire at *); omega))
-  have lc : AllW (leaveBox2 s) (leaveLowClose s) := by
-    simp only [leaveLowClose]
-    refine allW_append (allW_append (allW_xsG _ (fun y hy => ?_)) (allW_map _ _ (fun i hi q hq => ?_)))
-      (allW_flatMap _ _ (fun i hi => allW_cswapG _ _ _ ?_ ?_ ?_))
-    · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hy; rw [List.mem_range] at hi; first | (apply boxS <;> ((try unfold Wire at *); omega)) | (apply boxA <;> ((try unfold Wire at *); omega)) | (apply boxB <;> ((try unfold Wire at *); omega)) | (apply boxH <;> ((try unfold Wire at *); omega))
-    · rw [List.mem_range] at hi
-      simp only [Gate.wires, List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl|rfl <;> first | (apply boxS <;> ((try unfold Wire at *); omega)) | (apply boxA <;> ((try unfold Wire at *); omega)) | (apply boxB <;> ((try unfold Wire at *); omega)) | (apply boxH <;> ((try unfold Wire at *); omega))
-    all_goals (rw [List.mem_range] at hi; first | (apply boxS <;> ((try unfold Wire at *); omega)) | (apply boxA <;> ((try unfold Wire at *); omega)) | (apply boxB <;> ((try unfold Wire at *); omega)) | (apply boxH <;> ((try unfold Wire at *); omega)))
-  have cl : AllW (leaveBox2 s) (leaveClose s) := by
-    unfold leaveClose
-    refine allW_append (allW_eventsG _ _ _ (scr _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))) (scr _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))) ?_) (allW_swapsG _ ?_)
-    · intro p hp
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl|rfl|rfl|rfl|rfl <;> dsimp only <;>
-        exact ⟨sig_box2 w1 w2 (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)), scr _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))⟩
-    · intro p hp
-      unfold movesP at hp
-      rcases List.mem_append.mp hp with hp|hp
-      · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hp; rw [List.mem_range] at hi
-        exact ⟨bank _ (by ((try unfold Wire at *); omega)), by first | (apply boxS <;> ((try unfold Wire at *); omega)) | (apply boxA <;> ((try unfold Wire at *); omega)) | (apply boxB <;> ((try unfold Wire at *); omega)) | (apply boxH <;> ((try unfold Wire at *); omega))⟩
-      · simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-        rcases hp with rfl|rfl|rfl|rfl|rfl|rfl <;> dsimp only <;> refine ⟨?_, ?_⟩ <;> first | (apply boxS <;> ((try unfold Wire at *); omega)) | (apply boxA <;> ((try unfold Wire at *); omega)) | (apply boxB <;> ((try unfold Wire at *); omega)) | (apply boxH <;> ((try unfold Wire at *); omega))
-  rw [leaveOps_split]
-  refine allW_append (allW_append ?_ (allW_append (allW_append lr sm) lc)) cl
-  unfold leaveHeadOps
-  refine allW_append ?_ fl; refine allW_append ?_ f12; refine allW_append ?_ f11; refine allW_append ?_ f10
-  refine allW_append ?_ joi; refine allW_append ?_ f8; refine allW_append ?_ bar; refine allW_append ?_ adj
-  refine allW_append ?_ f5; refine allW_append ?_ f4; refine allW_append ?_ f3; refine allW_append ?_ f2
-  exact allW_append f0 f1
 
 end Main
 
@@ -35127,168 +19844,18 @@ set_option maxHeartbeats 4000000
 history cells land (`OB5.sig (s+14) (s+1044+i) ≥ 2055-s` once moved). -/
 def hfree (s q : Nat) : Prop := leaveBox s q ∧ (q < s+1044 ∨ (1300 < q ∧ q+s < 2055))
 
-theorem swap_not_free (s i : Nat) (w1 : 90 ≤ s) (w2 : s ≤ 390) (hi : i < 15) : ¬ hfree s (OB5.sig (s+14) (s+1044+i)) := by
-  unfold hfree OB5.sig; intro h; split at h <;> ((try unfold Wire at *); omega)
 
-theorem gadgets_free (s : Nat) (w1 : 90 ≤ s) (w2 : s ≤ 390) :
-    AllW (hfree s) (leaveAdjust s) ∧ AllW (hfree s) (leaveBarrel s) ∧ AllW (hfree s) (leaveJoin s) ∧
-    AllW (hfree s) (lowRest s) ∧ AllW (hfree s) (leaveStoreMapped s) ∧ AllW (hfree s) (leaveLowClose s) ∧
-    AllW (hfree s) (swapsG (movesP s)) := by
-  have e0b : e0P s + 20 + s < 2055 := by unfold e0P sbP; omega
-  have e1b : e0P (s+15) + 8 + s < 2055 := by unfold e0P sbP; omega
-  have r := rail_win w1 w2
-  have r14 : railP (s+15) ≤ railP (s+14) := by unfold railP; split_ifs <;> omega
-  obtain ⟨r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, ew, ew', ee, ee', et, et', ea, eb, el, r20, r21⟩ := r
-  have hL : 10 ≤ lowsP s ∧ lowsP s ≤ 11 := by ((try unfold Wire at *); omega)
-  have bank : ∀ i, i < wpP s + 15 → hfree s (bankW s i) := by
-    intro i hi; have bc := bank_cases w1 w2 hi; ((try unfold hfree); (try unfold leaveBox)); ((try unfold Wire at *); omega)
-  have tags : ∀ i, i < 16 → hfree s (tagsP.getD i 0) := by
-    intro i hi; have t := tags_range i hi; ((try unfold hfree); (try unfold leaveBox)); ((try unfold Wire at *); omega)
-  have aside : ∀ i, i ≤ 19 → hfree s (a0P s - 1 + i) := by intro i hi; ((try unfold hfree); (try unfold leaveBox)); ((try unfold Wire at *); omega)
-  have bside : ∀ i, i ≤ 12 → hfree s (b0P s - 1 + i) := by intro i hi; ((try unfold hfree); (try unfold leaveBox)); ((try unfold Wire at *); omega)
-  have scr : ∀ q, 1556 ≤ q → q ≤ e0P s + 20 → hfree s q := by intro q a b; ((try unfold hfree); (try unfold leaveBox)); ((try unfold Wire at *); omega)
-  have ehi : 1614 ≤ e0P s + 20 := by
-    have sb : 61 ≤ sbP s := by
-      simp only [sbP]
-      have hsub : 122 ≤ 513 - s := by omega
-      have : 61 * 2 ≤ 513 - s := by simpa using hsub
-      exact (Nat.le_div_iff_mul_le (by decide : 0 < 2)).mpr this
-    simp only [e0P]; omega
-  have ctl : ∀ (xs : List Wire), (∀ x ∈ xs, 1556 ≤ x ∧ x ≤ 1614) → ∀ x ∈ xs, hfree s x :=
-    fun xs h x hx => scr x (h x hx).1 (le_trans (h x hx).2 ehi)
-  have adj : AllW (hfree s) (leaveAdjust s) := by
-    unfold leaveAdjust
-    refine allW_adjustG _ _ _ _ (fun y hy => ?_) (fun c hc => ?_) (scr _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))) (scr _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega)))
-    · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hy; rw [List.mem_range] at hi; exact bank i (by ((try unfold Wire at *); omega))
-    · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hc; rw [List.mem_range] at hi
-      have p := pool_cases (i := i) w1 w2; exact scr _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))
-  have bar : AllW (hfree s) (leaveBarrel s) := by
-    unfold leaveBarrel
-    have st : ∀ (xs : List Wire) (d n : Nat), n + d ≤ wpP s + 15 → (∀ x ∈ xs, 1556 ≤ x ∧ x ≤ 1614) →
-        AllW (hfree s) (stageG 1613 (bankW s) xs d n) :=
-      fun xs d n hn hx => allW_stageG _ _ _ _ _ (scr _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))) (ctl xs hx)
-        (fun i hi => ⟨bank i (by ((try unfold Wire at *); omega)), bank (i+d) (by ((try unfold Wire at *); omega))⟩)
-    refine allW_append ?_ (st _ _ _ (by ((try unfold Wire at *); omega)) (by decide))
-    refine allW_append ?_ (st _ _ _ (by ((try unfold Wire at *); omega)) (by decide))
-    exact allW_append (st _ _ _ (by ((try unfold Wire at *); omega)) (by decide)) (st _ _ _ (by ((try unfold Wire at *); omega)) (by decide))
-  have joi : AllW (hfree s) (leaveJoin s) := by
-    unfold leaveJoin
-    refine allW_append (allW_digitsG _ _ _ _ (scr _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))) (scr _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))) _ _
-      (fun i _ hi => ⟨tags i (by ((try unfold Wire at *); omega)), ?_, ?_⟩)) (allW_wordG _ (scr _ (by ((try unfold Wire at *); omega)) (by ((try unfold Wire at *); omega))) _ (fun r hr => ?_))
-    · have := aside (i+1) (by ((try unfold Wire at *); omega)); rwa [show a0P s - 1 + (i+1) = a0P s + i by ((try unfold Wire at *); omega)] at this
-    · have := aside (i+2) (by ((try unfold Wire at *); omega)); rwa [show a0P s - 1 + (i+2) = a0P s + (i+1) by ((try unfold Wire at *); omega)] at this
-    · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hr; rw [List.mem_range] at hi
-      refine ⟨fun w hw => ?_, ?_, bank i (by ((try unfold Wire at *); omega))⟩
-      · dsimp only at hw; split at hw
-        · cases hw; exact tags i (by ((try unfold Wire at *); omega))
-        · cases hw
-      · have := aside (i+1) (by ((try unfold Wire at *); omega)); dsimp only; rwa [show a0P s - 1 + (i+1) = a0P s + i by ((try unfold Wire at *); omega)] at this
-  have lr : AllW (hfree s) (lowRest s) := by
-    unfold lowRest
-    refine allW_append (allW_append (allW_append (allW_append ?_ (allW_xsG _ ?_)) (allW_addG _ _ _ ?_ ?_ ?_))
-      (allW_xsG _ ?_)) ?_
-    · refine allW_map _ _ (fun i hi q hq => ?_); rw [List.mem_range] at hi
-      simp only [Gate.wires, List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl|rfl|rfl <;> ((try unfold hfree); (try unfold leaveBox)) <;> ((try unfold Wire at *); omega)
-    all_goals try (intro y hy; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hy; rw [List.mem_range] at hi; ((try unfold hfree); (try unfold leaveBox)); ((try unfold Wire at *); omega))
-    · ((try unfold hfree); (try unfold leaveBox)); ((try unfold Wire at *); omega)
-    · rw [allW_iff_flat]
-      simp only [List.flatMap_cons, List.flatMap_nil, Gate.wires, List.cons_append, List.nil_append, List.append_nil,
-        List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-      split_ands <;> ((try unfold hfree); (try unfold leaveBox)) <;> ((try unfold Wire at *); omega)
-  have sm : AllW (hfree s) (leaveStoreMapped s) := by
-    simp only [leaveStoreMapped]
-    have lit : ∀ (gs : List Gate), (∀ q ∈ gs.flatMap Gate.wires, hfree s q) → AllW (hfree s) gs :=
-      fun gs h => allW_iff_flat.mpr h
-    have hi : ∀ y ∈ (List.range (wpP s + 15 - lowsP s)).map (fun i => bankW s (lowsP s + i)), hfree s y := by
-      intro y hy; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hy; rw [List.mem_range] at hi; exact bank _ (by ((try unfold Wire at *); omega))
-    have s2 : ∀ y ∈ (List.range (lowsP s + 1)).map (b0P s - 1 + ·), hfree s y := by
-      intro y hy; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hy; rw [List.mem_range] at hi; exact bside i (by ((try unfold Wire at *); omega))
-    refine allW_append (allW_append (allW_append (allW_append (allW_append (allW_append (allW_append (allW_append
-      ?_ (allW_xsG _ hi)) ?_) (allW_xsG _ (fun y h => hi y (List.mem_reverse.mp h)))) ?_) (allW_xsG _ s2)) ?_)
-      (allW_xsG _ (fun y h => s2 y (List.mem_reverse.mp h)))) ?_
-    · apply lit
-      simp only [List.flatMap_cons, List.flatMap_nil, Gate.wires, List.cons_append, List.nil_append, List.append_nil,
-        List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-      split_ands <;> ((try unfold hfree); (try unfold leaveBox)) <;> ((try unfold Wire at *); omega)
-    · refine allW_chainG _ _ _ ?_ _ _ (fun k _ hk => ?_) (fun k _ hk => ?_)
-      · apply lit
-        simp only [List.flatMap_cons, List.flatMap_nil, Gate.wires, List.cons_append, List.nil_append, List.append_nil,
-          List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-        have sc := storeW_cases (wpP s + 15 - lowsP s + 1)
-        split_ands <;> ((try unfold hfree); (try unfold leaveBox)) <;> ((try unfold Wire at *); omega)
-      · have sc := storeW_cases k; ((try unfold hfree); (try unfold leaveBox)); ((try unfold Wire at *); omega)
-      · dsimp only; split
-        · ((try unfold hfree); (try unfold leaveBox)); ((try unfold Wire at *); omega)
-        · exact bank _ (by ((try unfold Wire at *); omega))
-    · apply lit
-      simp only [List.flatMap_cons, List.flatMap_nil, Gate.wires, List.cons_append, List.nil_append, List.append_nil,
-        List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-      split_ands <;> ((try unfold hfree); (try unfold leaveBox)) <;> ((try unfold Wire at *); omega)
-    · refine allW_chainG _ _ _ ?_ _ _ (fun k _ hk => ?_) (fun k _ hk => ?_)
-      · apply lit
-        simp only [List.flatMap_cons, List.flatMap_nil, Gate.wires, List.cons_append, List.nil_append, List.append_nil,
-          List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-        split_ands <;> ((try unfold hfree); (try unfold leaveBox)) <;> ((try unfold Wire at *); omega)
-      · ((try unfold hfree); (try unfold leaveBox)); ((try unfold Wire at *); omega)
-      · ((try unfold hfree); (try unfold leaveBox)); ((try unfold Wire at *); omega)
-    · apply lit
-      simp only [List.flatMap_cons, List.flatMap_nil, Gate.wires, List.cons_append, List.nil_append, List.append_nil,
-        List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-      ((try unfold hfree); (try unfold leaveBox)); ((try unfold Wire at *); omega)
-  have lc : AllW (hfree s) (leaveLowClose s) := by
-    simp only [leaveLowClose]
-    refine allW_append (allW_append (allW_xsG _ (fun y hy => ?_)) (allW_map _ _ (fun i hi q hq => ?_)))
-      (allW_flatMap _ _ (fun i hi => allW_cswapG _ _ _ ?_ ?_ ?_))
-    · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hy; rw [List.mem_range] at hi; ((try unfold hfree); (try unfold leaveBox)); ((try unfold Wire at *); omega)
-    · rw [List.mem_range] at hi
-      simp only [Gate.wires, List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl|rfl <;> ((try unfold hfree); (try unfold leaveBox)) <;> ((try unfold Wire at *); omega)
-    all_goals (rw [List.mem_range] at hi; ((try unfold hfree); (try unfold leaveBox)); ((try unfold Wire at *); omega))
-  have mv : AllW (hfree s) (swapsG (movesP s)) := by
-    refine allW_swapsG _ ?_
-    intro p hp
-    unfold movesP at hp
-    rcases List.mem_append.mp hp with hp|hp
-    · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hp; rw [List.mem_range] at hi
-      exact ⟨bank _ (by ((try unfold Wire at *); omega)), by ((try unfold hfree); (try unfold leaveBox)); ((try unfold Wire at *); omega)⟩
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl|rfl|rfl|rfl|rfl|rfl <;> dsimp only <;> ((try unfold hfree); (try unfold leaveBox)) <;> ((try unfold Wire at *); omega)
-  exact ⟨adj, bar, joi, lr, sm, lc, mv⟩
 
 /-- Targets of a gate list, as the instructions see them. -/
 theorem front_target_mem (g : Gate) : CodecBitSliceVerify.target (front g) ∈ g.wires := by
   cases g <;> simp [front,erase,Gate.wires,CodecBitSliceVerify.target]
 
-theorem notarget_of_free {s : Nat} {gs : List Gate} (h : AllW (hfree s) gs) (w1 : 90 ≤ s) (w2 : s ≤ 390) (i : Nat) (hi : i < 15) :
-    ∀ ins ∈ GateMirror.forward gs, CodecBitSliceVerify.target ins ≠ OB5.sig (s+14) (s+1044+i) := by
-  intro ins hins e
-  obtain ⟨g, hg, rfl⟩ := List.mem_map.mp hins
-  exact swap_not_free s i w1 w2 hi (e ▸ h g hg _ (front_target_mem g))
 
 /-- The fixed segments of the head never target a swap cell (their controls may read one: `leaveFix4`): every target
 is below the history band, or above 1300 and below the moved cells. -/
 def tgtOK (s q : Nat) : Bool := decide (q < s+1044) || (decide (1300 < q) && decide (q+s < 2055))
 def segT (s : Nat) (gs : List Gate) : Bool := gs.all (fun g => tgtOK s (CodecBitSliceVerify.target (front g)))
-theorem swap_not_ok (s i : Nat) (w1 : 90 ≤ s) (w2 : s ≤ 390) (hi : i < 15) : tgtOK s (OB5.sig (s+14) (s+1044+i)) = false := by
-  unfold tgtOK OB5.sig
-  simp only [Bool.or_eq_false_iff, Bool.and_eq_false_iff, decide_eq_false_iff_not]
-  split <;> ((try unfold Wire at *); omega)
-theorem fixed_targets : ∀ j : Fin 26, 3 ≤ j.val → j.val ≤ 23 →
-    segT (start j) (leaveFix0 (start j) (sbP (start j)) ++ leaveFix1 (start j) (sbP (start j)) ++
-      leaveFix2 (start j) (sbP (start j)) ++ leaveFix3 (start j) (sbP (start j)) ++ leaveFix4 (start j) (sbP (start j)) ++
-      leaveFix5 (start j) (sbP (start j)) ++ leaveFix8 (start j) (sbP (start j)) ++ leaveFix10 (start j) (sbP (start j)) ++
-      leaveFix11 (start j) (sbP (start j)) ++ leaveFix12 (start j) (sbP (start j)) ++ lowSign (start j)) = true := by
-  decide +kernel
 
-/-- The event chain of the close flips each of the first five swap cells twice and targets no other. -/
-theorem events_parity : ∀ j : Fin 26, 3 ≤ j.val → j.val ≤ 23 → ∀ i : Fin 15,
-    LeaveSelector.parityAt (OB5.sig (start j+14) (start j+1044+i.val))
-      (GateMirror.forward (eventsG (e0P (start j) + 7) (e0P (start j) + 4)
-        [(OB5.sig (start j+14) (start j+1044), 1556), (OB5.sig (start j+14) (start j+1045), 1559),
-         (OB5.sig (start j+14) (start j+1046), 1560), (OB5.sig (start j+14) (start j+1047), 1561),
-         (OB5.sig (start j+14) (start j+1048), 1562)])) = some false := by
-  decide +kernel
 
 end ECDSAAdd.Entrant.StairPacket.Partial
 end
@@ -35304,84 +19871,14 @@ set_option linter.unnecessarySeqFocus false
 set_option linter.unreachableTactic false
 set_option linter.unusedTactic false
 set_option maxHeartbeats 4000000
-attribute [local irreducible] run measurementCount leaveFix0 leaveFix1 leaveFix2 leaveFix3 leaveFix4 leaveFix5 leaveFix8
-  leaveFix10 leaveFix11 leaveFix12 lowSign leaveAdjust leaveBarrel leaveJoin lowRest leaveStoreMapped leaveLowClose
-  eventsG swapsG movesP
+attribute [local irreducible] run measurementCount leaveFix1 leaveFix3 leaveFix4 leaveFix5
+             leaveFix11 leaveFix12
+  eventsG swapsG
 
 theorem keep_append (P Q : Program) (q : Wire) (hP : ∀ m s, (run P m s).basis q = s.basis q)
     (hQ : ∀ m s, (run Q m s).basis q = s.basis q) (m : List Bool) (s : State) : (run (P ++ Q) m s).basis q = s.basis q := by
   rw [run_append, hQ, hP]
 
-/-- The leave keeps every swap cell. -/
-theorem swaps_kept (j : Fin 26) (h0 : 3 ≤ j.val) (h1 : j.val ≤ 23) (i : Nat) (hi : i < 15) (s : State) (m : List Bool) :
-    (run (leaveP j) m s).basis (OB5.sig (start j+14) (start j+1044+i)) = s.basis (OB5.sig (start j+14) (start j+1044+i)) := by
-  obtain ⟨w1, w2⟩ := start_win j h0 h1
-  obtain ⟨adj, bar, joi, lr, sm, lc, mv⟩ := gadgets_free (start j) w1 w2
-  have fx := fixed_targets j h0 h1
-  have ev := events_parity j h0 h1 ⟨i, hi⟩
-  generalize hq : OB5.sig (start j+14) (start j+1044+i) = q at *
-  have fixNo : ∀ g ∈ leaveFix0 (start j) (sbP (start j)) ++ leaveFix1 (start j) (sbP (start j)) ++
-      leaveFix2 (start j) (sbP (start j)) ++ leaveFix3 (start j) (sbP (start j)) ++ leaveFix4 (start j) (sbP (start j)) ++
-      leaveFix5 (start j) (sbP (start j)) ++ leaveFix8 (start j) (sbP (start j)) ++ leaveFix10 (start j) (sbP (start j)) ++
-      leaveFix11 (start j) (sbP (start j)) ++ leaveFix12 (start j) (sbP (start j)) ++ lowSign (start j),
-      CodecBitSliceVerify.target (front g) ≠ q := by
-    intro g hg e
-    have t := List.all_eq_true.mp fx g hg
-    rw [e, ←hq, swap_not_ok (start j) i w1 w2 hi] at t
-    exact Bool.false_ne_true t
-  have gad : ∀ {gs : List Gate}, AllW (hfree (start j)) gs → ∀ g ∈ gs, CodecBitSliceVerify.target (front g) ≠ q := by
-    intro gs h g hg e
-    exact notarget_of_free h w1 w2 i hi _ (List.mem_map.mpr ⟨g, hg, rfl⟩) (e.trans hq.symm)
-  -- head ++ mid: no target is q
-  have nt_app : ∀ {a b : List Gate}, (∀ g ∈ a, CodecBitSliceVerify.target (front g) ≠ q) →
-      (∀ g ∈ b, CodecBitSliceVerify.target (front g) ≠ q) → ∀ g ∈ a ++ b, CodecBitSliceVerify.target (front g) ≠ q := by
-    intro a b ha hb g hg
-    rcases List.mem_append.mp hg with h|h
-    · exact ha g h
-    · exact hb g h
-  have f0 : ∀ g ∈ leaveFix0 (start j) (sbP (start j)), CodecBitSliceVerify.target (front g) ≠ q := fun g h => fixNo g (by simp [h])
-  have f1 : ∀ g ∈ leaveFix1 (start j) (sbP (start j)), CodecBitSliceVerify.target (front g) ≠ q := fun g h => fixNo g (by simp [h])
-  have f2 : ∀ g ∈ leaveFix2 (start j) (sbP (start j)), CodecBitSliceVerify.target (front g) ≠ q := fun g h => fixNo g (by simp [h])
-  have f3 : ∀ g ∈ leaveFix3 (start j) (sbP (start j)), CodecBitSliceVerify.target (front g) ≠ q := fun g h => fixNo g (by simp [h])
-  have f4 : ∀ g ∈ leaveFix4 (start j) (sbP (start j)), CodecBitSliceVerify.target (front g) ≠ q := fun g h => fixNo g (by simp [h])
-  have f5 : ∀ g ∈ leaveFix5 (start j) (sbP (start j)), CodecBitSliceVerify.target (front g) ≠ q := fun g h => fixNo g (by simp [h])
-  have f8 : ∀ g ∈ leaveFix8 (start j) (sbP (start j)), CodecBitSliceVerify.target (front g) ≠ q := fun g h => fixNo g (by simp [h])
-  have f10 : ∀ g ∈ leaveFix10 (start j) (sbP (start j)), CodecBitSliceVerify.target (front g) ≠ q := fun g h => fixNo g (by simp [h])
-  have f11 : ∀ g ∈ leaveFix11 (start j) (sbP (start j)), CodecBitSliceVerify.target (front g) ≠ q := fun g h => fixNo g (by simp [h])
-  have f12 : ∀ g ∈ leaveFix12 (start j) (sbP (start j)), CodecBitSliceVerify.target (front g) ≠ q := fun g h => fixNo g (by simp [h])
-  have fl : ∀ g ∈ lowSign (start j), CodecBitSliceVerify.target (front g) ≠ q := fun g h => fixNo g (by simp [h])
-  have hm' : ∀ g ∈ leaveHeadOps (start j) ++ leaveMidOps (start j), CodecBitSliceVerify.target (front g) ≠ q := by
-    rw [leaveMidOps_eq]
-    refine nt_app ?_ (nt_app (nt_app (gad lr) (gad sm)) (gad lc))
-    unfold leaveHeadOps
-    refine nt_app ?_ fl; refine nt_app ?_ f12; refine nt_app ?_ f11; refine nt_app ?_ f10
-    refine nt_app ?_ (gad joi); refine nt_app ?_ f8; refine nt_app ?_ (gad bar); refine nt_app ?_ (gad adj)
-    refine nt_app ?_ f5; refine nt_app ?_ f4; refine nt_app ?_ f3; refine nt_app ?_ f2
-    exact nt_app f0 f1
-  have hm : ∀ ins ∈ GateMirror.forward (leaveHeadOps (start j) ++ leaveMidOps (start j)), CodecBitSliceVerify.target ins ≠ q := by
-    intro ins hins
-    obtain ⟨g, hg, rfl⟩ := List.mem_map.mp hins
-    exact hm' g hg
-  have mvNo : ∀ ins ∈ GateMirror.forward (swapsG (movesP (start j))), CodecBitSliceVerify.target ins ≠ q := by
-    intro ins hins
-    obtain ⟨g, hg, rfl⟩ := List.mem_map.mp hins
-    exact gad mv g hg
-  have A : ∀ m s, (run (GateMirror.forward (leaveHeadOps (start j) ++ leaveMidOps (start j))) m s).basis q = s.basis q :=
-    fun m s => preserve_readonly _ q hm s m
-  have E : ∀ m s, (run (GateMirror.forward (eventsG (e0P (start j) + 7) (e0P (start j) + 4)
-        [(OB5.sig (start j+14) (start j+1044), 1556), (OB5.sig (start j+14) (start j+1045), 1559),
-         (OB5.sig (start j+14) (start j+1046), 1560), (OB5.sig (start j+14) (start j+1047), 1561),
-         (OB5.sig (start j+14) (start j+1048), 1562)])) m s).basis q = s.basis q := by
-    intro m s; rw [LeaveSelector.polarity q _ false ev, Bool.xor_false]
-  have M : ∀ m s, (run (GateMirror.forward (swapsG (movesP (start j)))) m s).basis q = s.basis q :=
-    fun m s => preserve_readonly _ q mvNo s m
-  have split : leaveP j = GateMirror.forward (leaveHeadOps (start j) ++ leaveMidOps (start j)) ++
-      (GateMirror.forward (eventsG (e0P (start j) + 7) (e0P (start j) + 4)
-        [(OB5.sig (start j+14) (start j+1044), 1556), (OB5.sig (start j+14) (start j+1045), 1559),
-         (OB5.sig (start j+14) (start j+1046), 1560), (OB5.sig (start j+14) (start j+1047), 1561),
-         (OB5.sig (start j+14) (start j+1048), 1562)]) ++ GateMirror.forward (swapsG (movesP (start j)))) := by
-    rw [leaveP, leaveOps_split, leaveClose, fwAppend, fwAppend, fwAppend]
-  rw [split, keep_append _ _ q A (keep_append _ _ q E M)]
 
 end ECDSAAdd.Entrant.StairPacket.Partial
 end
@@ -35391,7 +19888,7 @@ namespace ECDSAAdd.Entrant.StairPacket.LeaveJ
 open Arithmetic Partial IntegerPacket
 set_option maxRecDepth 30000
 set_option maxHeartbeats 2500000
-attribute [local irreducible] leaveP run
+attribute [local irreducible] run
 namespace PreservedRecords
 -- assemble.py: dropped ECDSAAdd.Entrant.StairPacket.LeaveJ.PreservedRecords.result
 end PreservedRecords
@@ -36173,46 +20670,8 @@ set_option linter.unusedVariables false
 per-block families (par-c2): `Ready t` is the hand-off predicate at the start tick `t` of a block (or at the exit
 tick), the first form opens the window at `start j`, the last form closes it at `exitTick`. -/
 
-theorem checked_nil (A : State → Prop) : Checked [] [] A A := by
-  intro s m h
-  exact ⟨rfl,h,fun _ => rfl⟩
 
-theorem chain_checked (P : Pieces Program) (d : Bool) (Ready : Nat → State → Prop) :
-    ∀ (i : Fin 26) (js : List (Fin 26)), Consec i js →
-    (∀ i k : Fin 26, k ∈ js → k.val=i.val+1 →
-      Checked (nextF P d i k).flatten (nextR P d i k).flatten (Ready (start k)) (Ready (start k+15))) →
-      Checked (chainF P d i js).flatten (chainR P d i js).flatten (Ready (start i+15)) (Ready (lastStart i js+15))
-  | i, [], _, _ => by
-    simp only [chainF,chainR,List.flatten_nil,lastStart]
-    exact checked_nil _
-  | i, j :: js, ⟨next,rest⟩, step => by
-    have here : start i+15=start j := by simp only [StairPacket.start]; omega
-    have tail := chain_checked P d Ready j js rest
-      (fun a b hb hab => step a b (List.mem_cons.mpr (Or.inr hb)) hab)
-    simp only [chainF,chainR,List.flatten_append,lastStart]
-    rw [here]
-    exact composition (step i j (List.mem_cons.mpr (Or.inl rfl)) next) tail
 
-/-- The window from its three forms: first block (with the entry portal), the interior/last block chain, exit. -/
-theorem window_checked (P : Pieces Program) (d : Bool) (Ready : Nat → State → Prop) (Before Final : State → Prop)
-    (j : Fin 26) (js : List (Fin 26)) (consec : Consec j js)
-    (first : Checked (P.portal (start j) :: firstF P d j).flatten (firstR P d j ++ [P.portalInv (start j)]).flatten
-      Before (Ready (start j+15)))
-    (step : ∀ i k : Fin 26, k ∈ js → k.val=i.val+1 →
-      Checked (nextF P d i k).flatten (nextR P d i k).flatten (Ready (start k)) (Ready (start k+15)))
-    (last : Checked (exitF P d (exitTick j js)).flatten (exitR P d (exitTick j js)).flatten
-      (Ready (exitTick j js)) Final) :
-    Checked (forwardW P d j js) (reverseW P d j js) Before Final := by
-  have chain := chain_checked P d Ready j js consec step
-  have all := composition first (composition chain last)
-  have f : forwardW P d j js = (P.portal (start j) :: firstF P d j).flatten ++
-      ((chainF P d j js).flatten ++ (exitF P d (exitTick j js)).flatten) := by
-    simp only [forwardW,forwardL,List.flatten_cons,List.flatten_append,List.append_assoc]
-  have r : reverseW P d j js = ((exitR P d (exitTick j js)).flatten ++ (chainR P d j js).flatten) ++
-      (firstR P d j ++ [P.portalInv (start j)]).flatten := by
-    simp only [reverseW,reverseL,List.flatten_append,List.append_assoc]
-  rw [f,r]
-  exact all
 
 end ECDSAAdd.Entrant.StairPacket.WindowChain
 
@@ -36237,86 +20696,12 @@ every block whose archive was loaded before tick `t`. That is block `i` with `i+
 - `keepLast`: the exit pieces keep all keys.
 dadon's `selected225/240/255` and `final` are these steps at n = 3 and 4. -/
 
-/-- Block index of a block start tick. -/
-def blockOf (t : Nat) : Nat := (t-45)/15
-/-- Keys saved by tick `t`: blocks `j1 ≤ i` whose archive was loaded before `t`. -/
-def SavedAt (Key : Fin 26 → State → Prop) (j1 t : Nat) (s : State) : Prop :=
-  ∀ i : Fin 26, j1 ≤ i.val → i.val+2 ≤ blockOf t → Key i s
-def ReadyS (Ready : Nat → State → Prop) (Key : Fin 26 → State → Prop) (j1 t : Nat) (s : State) : Prop :=
-  Ready t s ∧ SavedAt Key j1 t s
 
-theorem blockOf_start (j : Fin 26) : blockOf (start j)=j.val := by simp only [blockOf,start]; omega
-theorem blockOf_next (j : Fin 26) : blockOf (start j+15)=j.val+1 := by simp only [blockOf,start]; omega
 
-/-- First block: no archive has been loaded yet. -/
-theorem first_strong {F R : Program} {Before : State → Prop} (Ready : Nat → State → Prop)
-    (Key : Fin 26 → State → Prop) (j : Fin 26) (first : Checked F R Before (Ready (start j+15))) :
-    Checked F R Before (ReadyS Ready Key j.val (start j+15)) := by
-  intro s m h
-  obtain ⟨ph,post,undo⟩:=first s m h
-  refine ⟨ph,⟨post,?_⟩,undo⟩
-  intro i h1 h2
-  rw [blockOf_next] at h2
-  omega
 
-/-- Block `k = i+1`: saves block `i`'s key and keeps the older ones, on top of its plain step. -/
-theorem step_strong (P : Pieces Program) (d : Bool) (Ready : Nat → State → Prop) (Key : Fin 26 → State → Prop)
-    (j1 : Nat) (i k : Fin 26) (hk : k.val=i.val+1)
-    (step : Checked (nextF P d i k).flatten (nextR P d i k).flatten (Ready (start k)) (Ready (start k+15)))
-    (receipt : ∀ s m, Ready (start k) s → Key i (run (nextF P d i k).flatten m s))
-    (keep : ∀ s m, Ready (start k) s → ∀ i' : Fin 26, j1 ≤ i'.val → i'.val< i.val → Key i' s →
-      Key i' (run (nextF P d i k).flatten m s)) :
-    Checked (nextF P d i k).flatten (nextR P d i k).flatten (ReadyS Ready Key j1 (start k))
-      (ReadyS Ready Key j1 (start k+15)) := by
-  intro s m h
-  obtain ⟨ph,post,undo⟩:=step s m h.1
-  refine ⟨ph,⟨post,?_⟩,undo⟩
-  intro i' h1 h2
-  rw [blockOf_next] at h2
-  by_cases e:i'.val=i.val
-  · have same:i'=i:=Fin.ext e
-    subst same
-    exact receipt s m h.1
-  · apply keep s m h.1 i' h1 (by omega)
-    apply h.2 i' h1
-    rw [blockOf_start]
-    omega
 
-/-- The exit: the keys stay through the exit pieces. -/
-theorem last_strong {F R : Program} {Final : State → Prop} (Ready : Nat → State → Prop)
-    (Key : Fin 26 → State → Prop) (j1 e : Nat) (last : Checked F R (Ready e) Final)
-    (keep : ∀ s m, Ready e s → ∀ i : Fin 26, j1 ≤ i.val → i.val+2 ≤ blockOf e → Key i s → Key i (run F m s)) :
-    Checked F R (ReadyS Ready Key j1 e) (fun s=>Final s ∧ SavedAt Key j1 e s) := by
-  intro s m h
-  obtain ⟨ph,post,undo⟩:=last s m h.1
-  exact ⟨ph,⟨post,fun i h1 h2=>keep s m h.1 i h1 h2 (h.2 i h1 h2)⟩,undo⟩
 
-/-- `StockStrongChain` for any window: the window keeps every block's key up to the exit. -/
-theorem window_strong (P : Pieces Program) (d : Bool) (Ready : Nat → State → Prop) (Key : Fin 26 → State → Prop)
-    (Before Final : State → Prop) (j : Fin 26) (js : List (Fin 26)) (consec : Consec j js)
-    (first : Checked (P.portal (start j) :: firstF P d j).flatten (firstR P d j ++ [P.portalInv (start j)]).flatten
-      Before (Ready (start j+15)))
-    (step : ∀ i k : Fin 26, k ∈ js → k.val=i.val+1 →
-      Checked (nextF P d i k).flatten (nextR P d i k).flatten (Ready (start k)) (Ready (start k+15)))
-    (receipt : ∀ i k : Fin 26, k ∈ js → k.val=i.val+1 → ∀ s m, Ready (start k) s →
-      Key i (run (nextF P d i k).flatten m s))
-    (keep : ∀ i k : Fin 26, k ∈ js → k.val=i.val+1 → ∀ s m, Ready (start k) s → ∀ i' : Fin 26, j.val ≤ i'.val →
-      i'.val< i.val → Key i' s → Key i' (run (nextF P d i k).flatten m s))
-    (last : Checked (exitF P d (exitTick j js)).flatten (exitR P d (exitTick j js)).flatten
-      (Ready (exitTick j js)) Final)
-    (keepLast : ∀ s m, Ready (exitTick j js) s → ∀ i : Fin 26, j.val ≤ i.val → i.val+2 ≤ blockOf (exitTick j js) →
-      Key i s → Key i (run (exitF P d (exitTick j js)).flatten m s)) :
-    Checked (forwardW P d j js) (reverseW P d j js) Before (fun s=>Final s ∧ SavedAt Key j.val (exitTick j js) s) :=
-  window_checked P d (ReadyS Ready Key j.val) Before _ j js consec
-    (first_strong Ready Key j first)
-    (fun i k hm hk=>step_strong P d Ready Key j.val i k hk (step i k hm hk) (receipt i k hm hk) (keep i k hm hk))
-    (last_strong Ready Key j.val _ last keepLast)
 
-theorem checked_mono {F R : Program} {A B C : State → Prop} (h : Checked F R A B) (imp : ∀ s, B s → C s) :
-    Checked F R A C := by
-  intro s m pre
-  obtain ⟨ph,post,undo⟩:=h s m pre
-  exact ⟨ph,imp _ post,undo⟩
 
 end ECDSAAdd.Entrant.StairPacket.WindowChain
 
@@ -39089,31 +23474,8 @@ section
 namespace ECDSAAdd.Entrant.StairPacket.ArchiveStockRows
 open Arithmetic IntegerPacket SkywalkRails WideReference StairArchiveRaw StairArchiveTrace CodecBitSliceVerify ArchivePortAction
 
-/-- par-d2: `Final` for the window of blocks `j1 .. jn`, whose exit tick is `start jn+15` (moved here from Main). -/
-structure FinalW (j1 jn : Fin 26) (exitPorts : Ports) (d:Bool) (x p:Nat) (out:State) : Prop where
-  saved : ∀ k : Fin 26, j1.val ≤ k.val → k.val < jn.val →
-    ∃row<63145,Chronology (start k) x p row ∧ Kept (ArchiveJ.codePorts k) d row out
-  last : ∃row<63145,Chronology (start jn) x p row ∧ Frame exitPorts (code d) row out
 
-/-- The code ports of bank `b` of the window `j1 .. jn` (`j1+b ≤ jn`). -/
-def bankPorts (j1 jn : Fin 26) (exitPorts : Ports) (b : Nat) : Ports :=
-  if h : j1.val+b < jn.val then ArchiveJ.codePorts ⟨j1.val+b,by omega⟩ else exitPorts
 
-/-- `StockArchiveBanks.keptAt`, generic: every bank's 16 code cells are kept with their block's chronology. -/
-theorem FinalW.bank {j1 jn : Fin 26} {exitPorts : Ports} {d:Bool} {x p:Nat} {out:State}
-    (res : FinalW j1 jn exitPorts d x p out) (b : Nat) (hb : j1.val+b ≤ jn.val) :
-    ∃row<63145,Chronology (start j1+15*b) x p row ∧ Kept (bankPorts j1 jn exitPorts b) d row out := by
-  unfold bankPorts
-  by_cases h:j1.val+b<jn.val
-  · rw [dif_pos h]
-    have e:start j1+15*b=start ⟨j1.val+b,by omega⟩:=by simp only [start]; omega
-    rw [e]
-    exact res.saved ⟨j1.val+b,by omega⟩ (Nat.le_add_right _ _) h
-  · rw [dif_neg h]
-    have e:start j1+15*b=start jn:=by simp only [start]; omega
-    obtain ⟨r,l,t,f⟩:=res.last
-    refine ⟨r,l,?_,fun j=>f ⟨j,by omega⟩⟩
-    rw [e]; exact t
 
 
 end ECDSAAdd.Entrant.StairPacket.ArchiveStockRows
@@ -40091,7 +24453,7 @@ theorem Cert.counts(K:List Wire)(p r:Program)(Kf:List Wire)(n:Nat)(h:Cert K p r 
   change toffoliCount (emit K i++r)+(removed K i+n)=toffoliCount ([i]++p) ∧
    measurementCount (emit K i++r)=measurementCount ([i]++p)
   simp only [toffoliCount_append,measurementCount_append]
-  exact ⟨by omega,by omega⟩
+  exact ⟨by omega,by (clear * - ih e; omega)⟩
  | maj K a b c d p r Kf n nd tail ih=>
   simp only [toffoliCount_append,measurementCount_append]
   exact ⟨by omega,by omega⟩
@@ -40780,9 +25142,9 @@ theorem fits_lengths (acc Z bank : List Wire) (cin : Wire) (w : Nat) (f : Measur
   refine ⟨?_,?_,?_⟩
   · generalize f.src.length=k at l ⊢
     generalize f.shift=j at l sl ⊢
-    omega
+    (clear * - l sl; omega)
   · generalize f.shift=j at l sl ⊢
-    omega
+    (clear * - sl; omega)
   · trivial
 
 theorem fits_nodup (acc Z bank : List Wire) (cin : Wire) (w : Nat) (f : MeasuredSquareFold)
@@ -40795,7 +25157,7 @@ theorem fits_nodup (acc Z bank : List Wire) (cin : Wire) (w : Nat) (f : Measured
   have b := (List.drop_sublist f.shift acc).count_le q
   have c := (List.take_sublist (w-f.shift-1) bank).count_le q
   simp only [tx,ty,tc,List.count_cons,List.count_append] at h a b c ⊢
-  omega
+  (clear * - a b c h; linarith)
 
 theorem op_wires (acc Z bank : List Wire) (cin : Wire) (w : Nat) (neg : Bool) (f : MeasuredSquareFold)
     (hacc : acc.length=w) (hf : Fits acc Z bank cin w f) :
@@ -40831,9 +25193,9 @@ theorem op_mod_triple (acc Z bank : List Wire) (cin : Wire) (w : Nat) (f : Measu
     rcases hq with hq|rfl
     · have b := List.count_pos_iff.mpr hq
       simp only [List.count_cons,List.count_append] at h b
-      split at h <;> omega
+      split at h <;> (clear * - a b h; omega)
     · simp only [List.count_cons,List.count_append,beq_self_eq_true,if_true] at h
-      omega
+      (clear * - a h; omega)
   have same (q : Wire) (hq : q∈f.src++Z++bank ∨ q=cin) : s.basis q=base q := hs.2 q (away q hq)
   let T := regValue f.src base
   let x := tx Z w f
@@ -40858,9 +25220,9 @@ theorem op_mod_triple (acc Z bank : List Wire) (cin : Wire) (w : Nat) (f : Measu
     apply List.nodup_iff_count_le_one.mpr; intro q
     have h := hnd q
     simp only [List.count_cons,List.count_append] at h
-    split at h <;> omega
-  have dis := List.disjoint_take_drop accNd (show f.shift≤f.shift by omega)
-  have shiftLe : f.shift≤acc.length := by have := hf.len; omega
+    split at h <;> (clear * - h; omega)
+  have dis := List.disjoint_take_drop accNd (show f.shift≤f.shift by (clear * -; omega))
+  have shiftLe : f.shift≤acc.length := by have := hf.len; (clear * - hacc this; omega)
   have split (t : BasisState) : regValue acc t=regValue (acc.take f.shift) t+2^f.shift*regValue y t := by
     have h := regValue_append (acc.take f.shift) (acc.drop f.shift) t
     rw [List.take_append_drop,List.length_take,Nat.min_eq_left shiftLe] at h
@@ -40947,7 +25309,7 @@ theorem fits_prefix (acc Z bank : List Wire) (cin : Wire) (w n : Nat)
     have h := List.nodup_iff_count_le_one.mp hf.nd q
     have take := (List.take_sublist n acc).count_le q
     simp only [List.count_cons,List.count_append] at h ⊢
-    omega
+    (clear * - take h; omega)
 
 /-- Run a short operation inside a full accumulator frame. The high bits
 stay zero; the original frame base may have arbitrary accumulator bits. -/
@@ -40968,14 +25330,14 @@ theorem op_mod_prefix_triple (acc Z bank : List Wire) (cin : Wire) (w n : Nat)
     rcases hq with hq|rfl
     · have b := List.count_pos_iff.mpr hq
       simp only [List.count_cons,List.count_append] at h b
-      split at h <;> omega
+      split at h <;> (clear * - a b h; omega)
     · simp only [List.count_cons,List.count_append,beq_self_eq_true,if_true] at h
-      omega
+      (clear * - a h; omega)
   have same (q : Wire) (hq : q∈f.src++Z++bank ∨ q=cin) : s.basis q=base q :=
     hs.2 q (away q hq)
   have source : regValue f.src s.basis=regValue f.src base :=
     regValue_congr _ _ _ (fun q hq => same q (Or.inl (by simp [hq])))
-  have pref := regValue_take_drop_of_lt acc n V s.basis (by omega) hs.1 hV
+  have pref := regValue_take_drop_of_lt acc n V s.basis (by (clear * - hacc hn; omega)) hs.1 hV
   have len : (acc.take n).length=n := by simp [List.length_take,hacc,Nat.min_eq_left hn]
   have small := op_mod_triple (acc.take n) Z bank cin n f len
     (fits_prefix acc Z bank cin w n f hn hf hlen hsh) s.basis
@@ -40991,8 +25353,8 @@ theorem op_mod_prefix_triple (acc Z bank : List Wire) (cin : Wire) (w n : Nat)
     intro q
     have h := hnd q
     simp only [List.count_cons,List.count_append] at h
-    split at h <;> omega
-  have dis := List.disjoint_take_drop ndacc (show n≤n by omega)
+    split at h <;> (clear * - h; omega)
+  have dis := List.disjoint_take_drop ndacc (show n≤n by (clear * -; omega))
   have high : regValue (acc.drop n)
       (run (op (acc.take n) Z bank cin n neg f) m s).basis=0 := by
     apply Eq.trans (regValue_congr _ _ _ ?_) pref.2
@@ -41070,11 +25432,11 @@ theorem pre_triple(acc Z bank:List Wire)(cin:Wire)(src:List Wire)
   0 (16*H) (Or.inl (by simp [Acc.earlyTerm,H,Nat.mul_comm]))
  have sub:=ReorderedAcc.op_mod_prefix_triple acc Z bank cin 163 140 (Acc.earlyTerm src true 6)
   hacc (by decide) hf6 (by simp only [Acc.earlyTerm];omega) (by norm_num [Acc.earlyTerm]) base hz hb hi true (16*H)
-  (by norm_num at hH ⊢;omega)
+  (by norm_num at hH ⊢;(clear * - hH; omega))
  change Triple _ _ (SquareFrame acc base (ReorderedAcc.valueMod (16*H) H 140 6 true)) at sub
  rw [sub_value H hH] at sub
  have add:=ReorderedAcc.op_mod_prefix_triple acc Z bank cin 163 140 (Acc.earlyTerm src false 10)
-  hacc (by decide) hf10 (by simp only [Acc.earlyTerm];omega) (by norm_num [Acc.earlyTerm]) base hz hb hi false ((2^140-48*H)%2^140)
+  hacc (by decide) hf10 (by simp only [Acc.earlyTerm];(clear * - hsrc; omega)) (by norm_num [Acc.earlyTerm]) base hz hb hi false ((2^140-48*H)%2^140)
   (Nat.mod_lt _ (by positivity))
  change Triple _ _ (SquareFrame acc base (ReorderedAcc.valueMod ((2^140-48*H)%2^140) H 140 10 false)) at add
  rw [add_value H hH] at add
@@ -41113,8 +25475,8 @@ theorem head_triple(acc Z bank:List Wire)(cin:Wire)(src:List Wire)
  have seed:=Acc.seed_triple acc Z bank cin 163 (Acc.earlyTerm src false 4) hacc hf4 base hz
   0 (16*H) (Or.inl (by simp [Acc.earlyTerm,H,Nat.mul_comm]))
  have sub:=ReorderedAcc.op_mod_prefix_triple acc Z bank cin 163 140 (Acc.earlyTerm src true 6)
-  hacc (by decide) hf6 (by simp only [Acc.earlyTerm];omega) (by norm_num [Acc.earlyTerm]) base hz hb hi true (16*H)
-  (by norm_num at hH ⊢;omega)
+  hacc (by decide) hf6 (by simp only [Acc.earlyTerm];(clear * - hsrc; omega)) (by norm_num [Acc.earlyTerm]) base hz hb hi true (16*H)
+  (by norm_num at hH ⊢;(clear * - hH; omega))
  change Triple _ _ (SquareFrame acc base (ReorderedAcc.valueMod (16*H) H 140 6 true)) at sub
  rw [sub_value H hH] at sub
  exact seed.seq sub
@@ -41149,7 +25511,7 @@ theorem add_value(H:Nat)(hH:H<2^130):
  rw [Nat.mod_eq_of_lt ht]
  simp only [ReorderedAcc.valueMod,Bool.false_eq_true,if_false]
  norm_num at hH ⊢
- omega
+ (clear * - hH; omega)
 
 
 
@@ -41319,7 +25681,7 @@ theorem cachedAdd_frame (k : Nat) (xs ys cs hs : List Wire) (cin : Wire)
  scatterState hs (((cs.drop 4).take k).map
    (run (carryPrefix (4+k) xs ys cs cin) [] s).basis)
    (run (mappedAdd (mappedRead xs false) ys cs cin) m s) := by
- have split := mappedAdd_split (4+k) xs ys cs cin (by omega) (by omega) (by omega)
+ have split := mappedAdd_split (4+k) xs ys cs cin (by omega) (by (clear * - hy; omega)) (by omega)
  have op : ∀h∈hs,h∉wires (carryPrefix (4+k) xs ys cs cin) := by
   intro h hh bad
   apply off h hh
@@ -41354,12 +25716,12 @@ theorem consumedAdd_frame (k : Nat) (xs ys cs hs : List Wire) (cin : Wire)
  run (consumedAdd k xs ys cs hs cin) m s =
  scatterState hs (List.replicate hs.length false)
    (run (mappedAdd (mappedRead xs false) ys cs cin) m s) := by
- have layout := layout_after 4 xs ys cs cin (by omega) (by omega) (by omega) hn
+ have layout := layout_after 4 xs ys cs cin (by (clear * - hx len; linarith)) (by (clear * - hy len; omega)) (by (clear * - hc len; omega)) hn
  have mv := moveMany_prefix k (xs.drop 4) (ys.drop 4) (cs.drop 4) hs
   (lastCarry 4 cs cin) (run (carryPrefix 4 xs ys cs cin) [] s) []
-  (by simp only [List.length_drop];omega) len layout nd fresh zero saved
- have split := mappedAdd_split (4+k) xs ys cs cin (by omega) (by omega) (by omega)
- rw [prefix_compose 4 k xs ys cs cin (by omega) (by omega) (by omega)] at split
+  (by simp only [List.length_drop];(clear * - hc len; omega)) len layout nd fresh zero saved
+ have split := mappedAdd_split (4+k) xs ys cs cin (by omega) (by (clear * - hy len; omega)) (by (clear * - hc len; omega))
+ rw [prefix_compose 4 k xs ys cs cin (by (clear * - hx len; omega)) (by (clear * - hy len; omega)) (by (clear * - hc len; omega))] at split
  simp only [consumedAdd,split,List.append_assoc,run_append,carryPrefix_measurements,
   (moveMany_counts ((cs.drop 4).take k) hs).2.1,List.take_zero,List.drop_zero]
  rw [mv,run_scatter _ hs _ _ _ off]
@@ -41374,7 +25736,7 @@ theorem cached_context_frame (pre post : Program) (k : Nat) (xs ys cs hs : List 
    (run (pre++carryPrefix (4+k) xs ys cs cin)
      (m.take (measurementCount (pre++carryPrefix (4+k) xs ys cs cin))) s).basis)
    (run (pre++mappedAdd (mappedRead xs false) ys cs cin++post) m s) := by
- have split := mappedAdd_split (4+k) xs ys cs cin (by omega) (by omega) (by omega)
+ have split := mappedAdd_split (4+k) xs ys cs cin (by (clear * - hx; omega)) (by (clear * - hy; omega)) (by (clear * - hc; omega))
  have eq : pre++mappedAdd (mappedRead xs false) ys cs cin++post =
    (pre++carryPrefix (4+k) xs ys cs cin)++(mappedSuffix (4+k) xs ys cs cin++post) := by
   rw [split]
@@ -41406,9 +25768,9 @@ theorem count_balance (k : Nat) (xs ys cs hs : List Wire) (cin : Wire)
    toffoliCount (mappedAdd (mappedRead xs false) ys cs cin) ∧
  measurementCount (consumedAdd k xs ys cs hs cin) =
    measurementCount (mappedAdd (mappedRead xs false) ys cs cin) := by
- have split := mappedAdd_split (4+k) xs ys cs cin (by omega) (by omega) (by omega)
- have tf := carryPrefix_T (4+k) xs ys cs cin (by omega) (by omega) (by omega)
- have t4 := carryPrefix_T 4 xs ys cs cin (by omega) (by omega) (by omega)
+ have split := mappedAdd_split (4+k) xs ys cs cin (by (clear * - hx; omega)) (by (clear * - hy; omega)) (by (clear * - hc; omega))
+ have tf := carryPrefix_T (4+k) xs ys cs cin (by omega) (by (clear * - hy; omega)) (by (clear * - hc; omega))
+ have t4 := carryPrefix_T 4 xs ys cs cin (by omega) (by (clear * - hy tf; omega)) (by (clear * - hc tf; linarith))
  have cp := copyMany_counts ((cs.drop 4).take k) hs
  have mv := moveMany_counts ((cs.drop 4).take k) hs
  simp only [cachedAdd,consumedAdd,split,toffoliCount_append,measurementCount_append,
@@ -41555,9 +25917,9 @@ theorem forward_known (j total : Nat) (xs ys cs : List Wire) (cin : Wire) (s : S
  (run (carryPrefix total xs ys cs cin) [] s).basis (cs.getD j 0)=bit (j+1) H C := by
  rw [prefix_earlier j total xs ys cs cin s hj hx hy hc hn]
  apply bool_nat_injective
- rw [prefix_value_reg j xs ys cs cin s [] (by omega) (by omega) (by omega) hn hz,
-  regValue_take_mod xs (j+1) (by omega) s.basis,
-  regValue_take_mod ys (j+1) (by omega) s.basis,source,target,hi,Bool.toNat_false,Nat.add_zero]
+ rw [prefix_value_reg j xs ys cs cin s [] (by (clear * - hj hx; omega)) (by (clear * - hj hy; omega)) (by (clear * - hj hc; omega)) hn hz,
+  regValue_take_mod xs (j+1) (by (clear * - hj hx; omega)) s.basis,
+  regValue_take_mod ys (j+1) (by (clear * - hj hy; omega)) s.basis,source,target,hi,Bool.toNat_false,Nat.add_zero]
  have hm : 0<2^(j+1) := by positivity
  rw [←carry_same_mod (2^(j+1)) H Y (H+Y) hm rfl,hsum,
   borrow_value _ _ _ hm (Nat.mod_lt _ hm) (Nat.mod_lt _ hm),bit_value]
@@ -41569,9 +25931,9 @@ theorem inverse_known (j total : Nat) (xs ys cs : List Wire) (cin : Wire) (s : S
  (run (subPreN total xs ys cs cin) [] s).basis (cs.getD j 0)=bit (j+1) H C := by
  rw [sub_earlier j total xs ys cs cin s hj hx hy hc hn]
  apply bool_nat_injective
- rw [subPre_value j xs ys cs cin (by omega) (by omega) (by omega) hn s hz hi,
-  regValue_take_mod xs (j+1) (by omega) s.basis,
-  regValue_take_mod ys (j+1) (by omega) s.basis,source,target]
+ rw [subPre_value j xs ys cs cin (by (clear * - hj hx; omega)) (by (clear * - hj hy; omega)) (by (clear * - hj hc; omega)) hn s hz hi,
+  regValue_take_mod xs (j+1) (by (clear * - hj hx; omega)) s.basis,
+  regValue_take_mod ys (j+1) (by (clear * - hj hy; omega)) s.basis,source,target]
  have hm : 0<2^(j+1) := by positivity
  rw [borrow_value _ _ _ hm (Nat.mod_lt _ hm) (Nat.mod_lt _ hm),bit_value]
 
@@ -41586,7 +25948,7 @@ theorem values_map (n k H C:Nat) (cs:List Wire) (f:Wire→Bool)
  · intro i _ h2
    have hi:i<k:=by simpa only[values,List.length_map,List.length_range]using h2
    have h:=known i hi
-   rw[List.getD_eq_getElem cs 0 (by omega)]at h
+   rw[List.getD_eq_getElem cs 0 (by (clear * - hc hi; omega))]at h
    simpa only[List.getElem_map,List.getElem_take,List.getElem_drop,values,List.getElem_range]using h
 
 theorem forward_values (n k H Y C:Nat) (xs ys cs:List Wire) (cin:Wire) (s:State)
@@ -41597,7 +25959,7 @@ theorem forward_values (n k H Y C:Nat) (xs ys cs:List Wire) (cin:Wire) (s:State)
  ((cs.drop n).take k).map (run (carryPrefix (n+k) xs ys cs cin) [] s).basis=values n k H C:=by
  apply values_map n k H C cs _ hc
  intro j hj
- exact forward_known (n+j) (n+k) xs ys cs cin s (by omega) hx hy hc hn hz hi H Y C source target (hsum j hj)
+ exact forward_known (n+j) (n+k) xs ys cs cin s (by (clear * - hj; omega)) hx hy hc hn hz hi H Y C source target (hsum j hj)
 
 theorem inverse_values (n k H C:Nat) (xs ys cs:List Wire) (cin:Wire) (s:State)
  (hx:n+k≤xs.length) (hy:n+k≤ys.length) (hc:n+k≤cs.length)
@@ -41606,7 +25968,7 @@ theorem inverse_values (n k H C:Nat) (xs ys cs:List Wire) (cin:Wire) (s:State)
  ((cs.drop n).take k).map (run (subPreN (n+k) xs ys cs cin) [] s).basis=values n k H C:=by
  apply values_map n k H C cs _ hc
  intro j hj
- exact inverse_known (n+j) (n+k) xs ys cs cin s (by omega) hx hy hc hn hz hi H C source target
+ exact inverse_known (n+j) (n+k) xs ys cs cin s (by (clear * - hj; omega)) hx hy hc hn hz hi H C source target
 
 
 
@@ -41659,11 +26021,11 @@ theorem tail_triple (acc Z bank : List Wire) (cin : Wire) (src : List Wire)
     rcases hq with hq|rfl
     · have b:=List.count_pos_iff.mpr hq
       simp only [List.count_cons,List.count_append,Acc.earlyTerm] at h b
-      split at h <;> omega
+      split at h <;> (clear * - a b h; omega)
     · simp only [List.count_cons,List.count_append,beq_self_eq_true,if_true,Acc.earlyTerm] at h
-      omega
+      (clear * - a h; omega)
   have same (q : Wire) (hq : q∈src++Z++bank ∨ q=cin) : s.basis q=base q := hs.2 q (away q hq)
-  have pref:=regValue_take_drop_of_lt acc 140 ((2^140-48*H)%2^140) s.basis (by omega) hs.1 (Nat.mod_lt _ (by positivity))
+  have pref:=regValue_take_drop_of_lt acc 140 ((2^140-48*H)%2^140) s.basis (by (clear * - hacc; omega)) hs.1 (Nat.mod_lt _ (by positivity))
   have sy : regValue ((acc.take 140).drop 6) s.basis=((2^140-48*H)%2^140)/64 := by
     rw [CuccaroStreamedSquareWideLayout.regValue_drop_div _ _ (by rw [len];decide),pref.1]
     rfl
@@ -41683,8 +26045,8 @@ theorem tail_triple (acc Z bank : List Wire) (cin : Wire) (src : List Wire)
     have h:=fit.bankLen
     simp only [f,Acc.earlyTerm] at h
     simp only [List.length_take]
-    omega
-  have e:=run_eq_add src Z ((acc.take 140).drop 6) (bank.take 133) cin (by omega) zl
+    (clear * - h; omega)
+  have e:=run_eq_add src Z ((acc.take 140).drop 6) (bank.take 133) cin (by (clear * - hsrc; omega)) zl
     (by simp [len,hsrc]) (by simp [bl,len]) nd' s m sz sb si H (by simpa only [hsrc] using hH) sh (by simpa only [hsrc] using sy)
   change run (tail acc Z bank cin src) m s=_ at e
   rw [e,←rawEq]
@@ -41722,17 +26084,17 @@ theorem build_triple(acc Z bank:List Wire)(cin:Wire)(src:List Wire)
  let H:=regValue src base
  have hH:H<2^130:=by simpa only [H,hsrc] using regValue_lt src base
  have hf32:=hf _ (C163NarrowAcc.terms_mem src).2.2.2
- have pre:=ReorderedCPre.pre_triple acc Z bank cin src hacc (by omega) hf base hz hb hi
+ have pre:=ReorderedCPre.pre_triple acc Z bank cin src hacc (by (clear * - hsrc; omega)) hf base hz hb hi
  have top : Triple (SquareFrame acc base (976*H))
      (Acc.op (acc.take 163) Z bank cin 163 false (Acc.earlyTerm src false 32))
      (SquareFrame acc base (4294968272*H)) := by
    have h := Acc.op_prefix_triple acc Z bank cin 163 163 (Acc.earlyTerm src false 32) hacc
-     (by norm_num [Acc.earlyTerm]) hf32 (by simp only [Acc.earlyTerm]; omega) base hz hb hi false (976*H)
-     (by norm_num at hH ⊢;omega) (by norm_num [Acc.earlyTerm] at hH ⊢;dsimp [H] at *;omega)
+     (by norm_num [Acc.earlyTerm]) hf32 (by simp only [Acc.earlyTerm]; (clear * - hsrc; omega)) base hz hb hi false (976*H)
+     (by norm_num at hH ⊢;(clear * - hH; omega)) (by norm_num [Acc.earlyTerm] at hH ⊢;dsimp [H] at *;(clear * - hH; omega))
    have value : Acc.step base false (976*H) (Acc.earlyTerm src false 32)=4294968272*H := by
      norm_num [Acc.step,Acc.earlyTerm]
      dsimp [H]
-     omega
+     (clear * -; omega)
    rw [value] at h
    exact h
  exact pre.seq top
@@ -41748,8 +26110,8 @@ theorem unbuild_triple(acc Z bank:List Wire)(cin:Wire)(src:List Wire)
  have tm:=C163NarrowAcc.terms_mem src
  have top:=C163Carry.unbuildPre_triple acc Z bank cin src hacc hsrc hf base hz hb hi
  have sub:=ReorderedAcc.op_mod_prefix_triple acc Z bank cin 163 140 (Acc.earlyTerm src false 10)
-  hacc (by decide) (hf _ tm.2.1) (by simp only [Acc.earlyTerm];omega) (by norm_num [Acc.earlyTerm]) base hz hb hi true (976*H)
-  (by norm_num at hH ⊢;omega)
+  hacc (by decide) (hf _ tm.2.1) (by simp only [Acc.earlyTerm];(clear * - hsrc; omega)) (by norm_num [Acc.earlyTerm]) base hz hb hi true (976*H)
+  (by norm_num at hH ⊢;(clear * - hH; omega))
  change Triple _ _ (SquareFrame acc base (ReorderedAcc.valueMod (976*H) H 140 10 true)) at sub
  rw [ReorderedCClear.sub_value H hH] at sub
  have tail:=ReorderedCTail.tail_triple acc Z bank cin src hacc hsrc (hf _ tm.2.2.1) base hz hb hi
@@ -41787,85 +26149,7 @@ theorem plain_split(acc Z bank:List Wire)(cin:Wire)(src:List Wire)(hsrc:src.leng
  simp [ReorderedCPlain.build,ReorderedCPre.pre,ReorderedCHead.head,Acc.op,
   Acc.tx,Acc.ty,Acc.tc,Acc.earlyTerm,hsrc,MixedLiteralAdderDevelop.read_add_eq,List.append_assoc]
 
-theorem build_frame (k:Nat)(acc Z bank:List Wire)(cin:Wire)(src hs:List Wire)
- (hacc:acc.length=163)(hsrc:src.length=130)
- (hf:∀f∈earlyHTerms src,Acc.Fits acc Z bank cin 163 f)
- (s:State)(m:List Bool)(hz:∀q∈Z,s.basis q=false)(hb:∀q∈bank,s.basis q=false)
- (hi:s.basis cin=false)(ha:regValue acc s.basis=0)
- (hk:k≤124)(ndhs:hs.Nodup)(fresh:∀h∈hs,h∉bank)
- (off:∀h∈hs,h∉wires (ReorderedCPlain.build acc Z bank cin src))
- (zero:∀h∈hs,s.basis h=false):
- run (build k acc Z bank cin src hs) m s=
- scatterState hs (ReorderedCacheBits.values 4 k (regValue src s.basis) (976*regValue src s.basis/1024))
-  (run (ReorderedCPlain.build acc Z bank cin src) m s):=by
- let H:=regValue src s.basis
- let head:=ReorderedCHead.head acc Z bank cin src
- let t:=run head (m.take (measurementCount head)) s
- have hH:H<2^130:=by simpa only [H,hsrc] using regValue_lt src s.basis
- have hf10:=hf _ (C163NarrowAcc.terms_mem src).2.1
- have preFrame:=ReorderedCHead.head_triple acc Z bank cin src hacc (by omega) hf s.basis hz hb hi s
-  (m.take (measurementCount head)) ⟨ha,fun _ _=>rfl⟩
- have away(q:Wire)(hq:q∈src++Z++bank ∨ q=cin):q∉acc:=by
-  intro bad
-  have h:=List.nodup_iff_count_le_one.mp hf10.nd q
-  have a:=List.count_pos_iff.mpr bad
-  rcases hq with hq|rfl
-  · have b:=List.count_pos_iff.mpr hq
-    simp only [List.count_cons,List.count_append,Acc.earlyTerm] at h b
-    split at h <;> omega
-  · simp only [List.count_cons,List.count_append,beq_self_eq_true,if_true,Acc.earlyTerm] at h
-    omega
- have same(q:Wire)(hq:q∈src++Z++bank ∨ q=cin):t.basis q=s.basis q:=preFrame.2.2 q (away q hq)
- have fit:=ReorderedAcc.fits_prefix acc Z bank cin 163 140 (Acc.earlyTerm src false 10)
-  (by decide) hf10 (by simp [Acc.earlyTerm,hsrc]) (by norm_num [Acc.earlyTerm])
- have nd:(cin::(src++(acc.take 140).drop 10++bank.take 129)).Nodup:=by
-  simpa [Acc.tx,Acc.ty,Acc.tc,Acc.earlyTerm,hsrc] using
-   ReorderedAcc.fits_nodup (acc.take 140) Z bank cin 140 (Acc.earlyTerm src false 10) fit
- have len:(acc.take 140).length=140:=by simp [hacc]
- have bl:(bank.take 129).length=129:=by
-  have h:=fit.bankLen
-  simp only [Acc.earlyTerm] at h
-  simp only [List.length_take]
-  omega
- have pref:=regValue_take_drop_of_lt acc 140 ((2^140-48*H)%2^140) t.basis
-  (by omega) preFrame.2.1 (Nat.mod_lt _ (by positivity))
- have sy:regValue ((acc.take 140).drop 10) t.basis=((2^140-48*H)%2^140)/1024:=by
-  rw [CuccaroStreamedSquareWideLayout.regValue_drop_div _ _ (by rw [len];decide),pref.1]
-  rfl
- have sh:regValue src t.basis=H:=regValue_congr _ _ _ (fun q hq=>same q (Or.inl (by simp [hq])))
- have sb:∀q∈bank.take 129,t.basis q=false:=by
-  intro q hq
-  exact (same q (Or.inl (by simp [List.mem_of_mem_take hq]))).trans (hb q (List.mem_of_mem_take hq))
- have si:t.basis cin=false:=(same cin (Or.inr rfl)).trans hi
- have vals:=ReorderedCacheBits.forward_values 4 k H (((2^140-48*H)%2^140)/1024) (976*H/1024)
-  src ((acc.take 140).drop 10) (bank.take 129) cin t
-  (by omega) (by simp only [List.length_drop,len];omega) (by rw [bl];omega)
-  nd sb si sh sy (fun j hj=>by
-   simpa only [show 130+10=140 by decide] using
-    ReorderedCacheArithmetic.high_add_low 130 (4+j+1) H (by omega) hH)
- have frame:=ReorderedGenericCache.cached_context_frame head (C163Carry.buildPost acc Z bank cin src)
-  k src ((acc.take 140).drop 10) (bank.take 129) hs cin
-  (by omega) (by simp only [List.length_drop,len];omega) (by rw [bl];omega) ndhs
-  (fun h hh bad=>fresh h hh (List.mem_of_mem_take bad))
-  (by simpa only [head,←plain_split acc Z bank cin src hsrc] using off) s m zero
- have valEq:(((bank.take 129).drop 4).take k).map
-  (run (head++carryPrefix (4+k) src ((acc.take 140).drop 10) (bank.take 129) cin)
-    (m.take (measurementCount (head++carryPrefix (4+k) src ((acc.take 140).drop 10) (bank.take 129) cin))) s).basis
-  =ReorderedCacheBits.values 4 k H (976*H/1024):=by
-  simpa only [run_append,measurementCount_append,carryPrefix_measurements,Nat.add_zero,
-   List.take_take,Nat.min_self,List.drop_take_self,t] using vals
- rw [valEq] at frame
- simpa only [build,head,←plain_split acc Z bank cin src hsrc,H] using frame
 
-theorem measurement_eq(k:Nat)(acc Z bank:List Wire)(cin:Wire)(src hs:List Wire)
- (hacc:acc.length=163)(hsrc:src.length=130)(hbank:129≤bank.length)(hk:k≤124):
- measurementCount (build k acc Z bank cin src hs)=measurementCount (ReorderedCPlain.build acc Z bank cin src):=by
- have len:(acc.take 140).length=140:=by simp [hacc]
- have bl:(bank.take 129).length=129:=by simp [Nat.min_eq_left hbank]
- have counts:=ReorderedGenericCache.count_balance k src ((acc.take 140).drop 10) (bank.take 129) hs cin
-  (by omega) (by simp only [List.length_drop,len];omega) (by rw [bl];omega)
- rw [plain_split acc Z bank cin src hsrc]
- simp only [build,measurementCount_append,counts.2.1]
 
 
 
@@ -41913,7 +26197,7 @@ theorem frame(k:Nat)(xs ys cs hs:List Wire)(cin:Wire)
   exact (carryPrefix_preserves 4 xs ys cs cin hn u [] h bankOff).trans
    (run_preserves_outside (notRegister ys) [] s h (offNot h hh))
  have ndc:cs.Nodup:=(List.nodup_append'.mp (List.nodup_cons.mp hn).2).2.1
- have dis:=List.disjoint_take_drop ndc (show 4≤4 by omega)
+ have dis:=List.disjoint_take_drop ndc (show 4≤4 by (clear * -; omega))
  have cys:∀q∈cs,q∉ys:=by
   intro q hq bad
   exact List.disjoint_left.mp (List.nodup_append'.mp (List.nodup_cons.mp hn).2).2.2
@@ -41928,15 +26212,15 @@ theorem frame(k:Nat)(xs ys cs hs:List Wire)(cin:Wire)
   change (run (notRegister ys) [] s).basis q=false
   rw [run_preserves_outside (notRegister ys) [] s q (by simpa only [notRegister_wires,List.mem_toFinset] using cys q b)]
   exact hz q b
- have vals:=ReorderedCacheBits.inverse_values 4 k H C xs ys cs cin s (by omega) (by omega) (by omega) hn hz hi source target
- have split:=prefix_compose 4 k xs ys cs cin (by omega) (by omega) (by omega)
+ have vals:=ReorderedCacheBits.inverse_values 4 k H C xs ys cs cin s (by (clear * - hx hxy hcs len; linarith)) (by (clear * - hx hxy hcs len; linarith)) (by omega) hn hz hi source target
+ have split:=prefix_compose 4 k xs ys cs cin (by (clear * - hx hxy hcs len; linarith)) (by (clear * - hx hxy hcs len; linarith)) (by (clear * - hx hxy hcs len; linarith))
  have valsAfter:((cs.drop 4).take k).map (run (prefixAfter 4 k xs ys cs cin) [] v).basis=
   ReorderedCacheBits.values 4 k H C:=by
   simpa only [subPreN,split,run_append,notM,carryPrefix_measurements,List.take_zero,List.drop_zero,u,v,prefixAfter] using vals
  have savedV:hs.map v.basis=((cs.drop 4).take k).map (run (prefixAfter 4 k xs ys cs cin) [] v).basis:=by
   have unchanged:hs.map v.basis=hs.map s.basis:=List.map_congr_left untouched
   exact unchanged.trans (saved.trans valsAfter.symm)
- have splitAdd:=mappedAdd_split (4+k) xs ys cs cin (by omega) (by omega) (by omega)
+ have splitAdd:=mappedAdd_split (4+k) xs ys cs cin (by (clear * - hx hxy hcs len; linarith)) (by (clear * - hx hxy hcs len; linarith)) (by (clear * - hx hxy hcs len; omega))
  have suffixOff:∀h∈hs,h∉wires (mappedSuffix (4+k) xs ys cs cin):=by
   intro h hh bad
   have all: h∉wires (mappedAdd (mappedRead xs false) ys cs cin):=by
@@ -42003,88 +26287,6 @@ theorem plain_split(acc Z bank:List Wire)(cin:Wire)(src:List Wire)(hsrc:src.leng
  simp [ReorderedCPlain.unbuild,ReorderedConsumedSub.plain,after,Acc.op,
   Acc.tx,Acc.ty,Acc.tc,Acc.earlyTerm,hsrc,MixedLiteralAdderDevelop.read_add_eq,subInPlace,List.append_assoc]
 
-theorem unbuild_frame(k:Nat)(acc Z bank:List Wire)(cin:Wire)(src hs:List Wire)
- (hacc:acc.length=163)(hsrc:src.length=130)
- (hf:∀f∈earlyHTerms src,Acc.Fits acc Z bank cin 163 f)
- (s:State)(m:List Bool)(hz:∀q∈Z,s.basis q=false)(hb:∀q∈bank,s.basis q=false)
- (hi:s.basis cin=false)(ha:regValue acc s.basis=4294968272*regValue src s.basis)
- (hk:k≤124)(ndhs:hs.Nodup)(lenhs:hs.length=k)
- (fresh:∀h∈hs,h∉cin::(src++acc++Z++bank))
- (off:∀h∈hs,h∉wires (ReorderedCPlain.unbuild acc Z bank cin src))
- (saved:hs.map s.basis=ReorderedCacheBits.values 4 k (regValue src s.basis) (976*regValue src s.basis/1024)):
- run (unbuild k acc Z bank cin src hs) m s=
- scatterState hs (List.replicate hs.length false) (run (ReorderedCPlain.unbuild acc Z bank cin src) m s):=by
- let H:=regValue src s.basis
- let pre:=C163Carry.unbuildPre acc Z bank cin src
- let t:=run pre (m.take (measurementCount pre)) s
- have hH:H<2^130:=by simpa only [H,hsrc] using regValue_lt src s.basis
- have hf10:=hf _ (C163NarrowAcc.terms_mem src).2.1
- have preFrame:=C163Carry.unbuildPre_triple acc Z bank cin src hacc hsrc hf s.basis hz hb hi s
-  (m.take (measurementCount pre)) ⟨ha,fun _ _=>rfl⟩
- have away(q:Wire)(hq:q∈src++Z++bank ∨ q=cin):q∉acc:=by
-  intro bad
-  have h:=List.nodup_iff_count_le_one.mp hf10.nd q
-  have a:=List.count_pos_iff.mpr bad
-  rcases hq with hq|rfl
-  · have b:=List.count_pos_iff.mpr hq
-    simp only [List.count_cons,List.count_append,Acc.earlyTerm] at h b
-    split at h <;> omega
-  · simp only [List.count_cons,List.count_append,beq_self_eq_true,if_true,Acc.earlyTerm] at h
-    omega
- have same(q:Wire)(hq:q∈src++Z++bank ∨ q=cin):t.basis q=s.basis q:=preFrame.2.2 q (away q hq)
- have fit:=ReorderedAcc.fits_prefix acc Z bank cin 163 140 (Acc.earlyTerm src false 10)
-  (by decide) hf10 (by simp [Acc.earlyTerm,hsrc]) (by norm_num [Acc.earlyTerm])
- have nd:(cin::(src++(acc.take 140).drop 10++bank.take 129)).Nodup:=by
-  simpa [Acc.tx,Acc.ty,Acc.tc,Acc.earlyTerm,hsrc] using
-   ReorderedAcc.fits_nodup (acc.take 140) Z bank cin 140 (Acc.earlyTerm src false 10) fit
- have alen:(acc.take 140).length=140:=by simp [hacc]
- have bl:(bank.take 129).length=129:=by
-  have h:=fit.bankLen
-  simp only [Acc.earlyTerm] at h
-  simp only [List.length_take]
-  omega
- have pref:=regValue_take_drop_of_lt acc 140 (976*H) t.basis
-  (by omega) preFrame.2.1 (by norm_num at hH ⊢;omega)
- have sy:regValue ((acc.take 140).drop 10) t.basis=976*H/1024:=by
-  rw [CuccaroStreamedSquareWideLayout.regValue_drop_div _ _ (by rw [alen];decide),pref.1]
-  rfl
- have sh:regValue src t.basis=H:=regValue_congr _ _ _ (fun q hq=>same q (Or.inl (by simp [hq])))
- have sb:∀q∈bank.take 129,t.basis q=false:=by
-  intro q hq
-  exact (same q (Or.inl (by simp [List.mem_of_mem_take hq]))).trans (hb q (List.mem_of_mem_take hq))
- have si:t.basis cin=false:=(same cin (Or.inr rfl)).trans hi
- have savedT:hs.map t.basis=ReorderedCacheBits.values 4 k H (976*H/1024):=by
-  rw [List.map_congr_left (fun h hh=>preFrame.2.2 h (by
-   intro bad
-   exact fresh h hh (by simp [bad])))]
-  exact saved
- have freshSmall:∀h∈hs,h∉cin::(src++(acc.take 140).drop 10++bank.take 129):=by
-  intro h hh bad
-  apply fresh h hh
-  simp only [List.mem_cons,List.mem_append] at bad ⊢
-  rcases bad with a|((a|a)|a)
-  · exact Or.inl a
-  · exact Or.inr (Or.inl (Or.inl (Or.inl a)))
-  · exact Or.inr (Or.inl (Or.inl (Or.inr (List.mem_of_mem_take (List.mem_of_mem_drop a)))))
-  · exact Or.inr (Or.inr (List.mem_of_mem_take a))
- have fr:=ReorderedConsumedSub.frame k src ((acc.take 140).drop 10) (bank.take 129) hs cin
-  (by omega) (by simp only [List.length_drop,alen];omega) (by rw [bl];omega)
-  (by simp [hsrc,alen]) (by simp [bl,alen]) nd ndhs lenhs freshSmall t
-  ((m.drop (measurementCount pre)).take (measurementCount
-    (ReorderedConsumedSub.plain src ((acc.take 140).drop 10) (bank.take 129) cin)))
-  sb si H (976*H/1024) sh sy savedT
- have count:=ReorderedConsumedSub.measurement_eq k src ((acc.take 140).drop 10) (bank.take 129) hs cin
-  (by omega) (by simp only [List.length_drop,alen];omega) (by rw [bl];omega)
- have offAfter:∀h∈hs,h∉wires (after acc Z bank cin src):=by
-  intro h hh bad
-  apply off h hh
-  rw [plain_split acc Z bank cin src hsrc,wires_append,wires_append]
-  exact Finset.mem_union_right _ bad
- have result:=ReorderedConsumedSub.replace_middle pre (after acc Z bank cin src)
-  (ReorderedConsumedSub.plain src ((acc.take 140).drop 10) (bank.take 129) cin)
-  (ReorderedConsumedSub.consumed k src ((acc.take 140).drop 10) (bank.take 129) hs cin)
-  hs (List.replicate hs.length false) s m count offAfter fr
- simpa only [unbuild,pre,←plain_split acc Z bank cin src hsrc] using result
 
 
 end ECDSAAdd.Entrant.ReorderedCUnbuild
@@ -42101,45 +26303,6 @@ set_option autoImplicit false
 set_option maxHeartbeats 10000000
 set_option maxRecDepth 100000
 
-theorem loop_eq(k:Nat)(acc Z bank:List Wire)(cin:Wire)(src hs:List Wire)(middle:Program)
- (hacc:acc.length=163)(hsrc:src.length=130)
- (hf:∀f∈earlyHTerms src,Acc.Fits acc Z bank cin 163 f)
- (s:State)(m:List Bool)(hz:∀q∈Z,s.basis q=false)(hb:∀q∈bank,s.basis q=false)
- (hi:s.basis cin=false)(ha:regValue acc s.basis=0)
- (hk:k≤124)(nd:hs.Nodup)(len:hs.length=k)
- (fresh:∀h∈hs,h∉cin::(src++acc++Z++bank))
- (offF:∀h∈hs,h∉wires (ReorderedCPlain.build acc Z bank cin src))
- (offI:∀h∈hs,h∉wires (ReorderedCPlain.unbuild acc Z bank cin src))
- (offM:∀h∈hs,h∉wires middle)(zero:∀h∈hs,s.basis h=false)
- (good:WReady acc Z bank cin src (regValue src s.basis)
-   (middleState (ReorderedCPlain.build acc Z bank cin src) middle s m)):
- run (ReorderedCBuild.build k acc Z bank cin src hs++middle++ReorderedCUnbuild.unbuild k acc Z bank cin src hs) m s=
- run (ReorderedCPlain.build acc Z bank cin src++middle++ReorderedCPlain.unbuild acc Z bank cin src) m s:=by
- let H:=regValue src s.basis
- let vs:=ReorderedCacheBits.values 4 k H (976*H/1024)
- let u:=middleState (ReorderedCPlain.build acc Z bank cin src) middle s m
- let t:=scatterState hs vs u
- have ready:WReady acc Z bank cin src H t:=WReady_scatter acc Z bank cin src H hs vs u fresh good
- have saved:hs.map t.basis=ReorderedCacheBits.values 4 k (regValue src t.basis) (976*regValue src t.basis/1024):=by
-  rw [ready.2.1]
-  exact scatter_saved_map hs vs u nd (by simp [vs,ReorderedCacheBits.values,len])
- have av:regValue acc t.basis=4294968272*regValue src t.basis:=by
-  rw [ready.2.1]
-  exact ready.1
- have forward:=ReorderedCBuild.build_frame k acc Z bank cin src hs hacc hsrc hf s
-  (m.take (measurementCount (ReorderedCPlain.build acc Z bank cin src))) hz hb hi ha hk nd
-  (fun h hh bad=>fresh h hh (by simp [bad])) offF zero
- have inverse:=ReorderedCUnbuild.unbuild_frame k acc Z bank cin src hs hacc hsrc hf t
-  (m.drop (measurementCount (ReorderedCPlain.build acc Z bank cin src)+measurementCount middle))
-  ready.2.2.1 ready.2.2.2.1 ready.2.2.2.2 av hk nd len fresh offI saved
- have hb129:129≤bank.length:=by
-  have h:=(hf _ (C163NarrowAcc.terms_mem src).2.1).bankLen
-  norm_num [Acc.earlyTerm] at h
-  omega
- have count:=ReorderedCBuild.measurement_eq k acc Z bank cin src hs hacc hsrc hb129 hk
- exact cached_pair_many_eq (ReorderedCPlain.build acc Z bank cin src) (ReorderedCBuild.build k acc Z bank cin src hs)
-  middle (ReorderedCPlain.unbuild acc Z bank cin src) (ReorderedCUnbuild.unbuild k acc Z bank cin src hs)
-  hs vs count offF offM offI nd s m zero forward inverse
 
 
 end ECDSAAdd.Entrant.ReorderedCLoop
@@ -42178,7 +26341,7 @@ theorem c_build_eq(acc Z bank:List Wire)(cin:Wire)(src:List Wire)
  run (ReorderedCPlain.build acc Z bank cin src) mp s=run (C163NarrowAcc.build8 acc Z bank cin src) mq s:=by
  exact program_eq acc s.basis 0 (4294968272*regValue src s.basis) _ _
   (ReorderedCPlain.build_triple acc Z bank cin src hacc hsrc hf s.basis hz hb hi)
-  (C163NarrowAcc.build8_triple acc Z bank cin src hacc (by omega) hf s.basis hz hb hi)
+  (C163NarrowAcc.build8_triple acc Z bank cin src hacc (by (clear * - hsrc; omega)) hf s.basis hz hb hi)
   s mp mq ⟨ha,fun _ _=>rfl⟩
 
 theorem c_unbuild_eq(acc Z bank:List Wire)(cin:Wire)(src:List Wire)
@@ -42271,13 +26434,7 @@ attribute [local irreducible] ECDSAAdd.run
 
 abbrev p:=C163Low4Middle.p
 def hosts:List Wire:=q::r::p::hs
-def loop:Program:=ReorderedCBuild.build 99 ga pad bank L.core.cin src hosts++bankChecked.out++
- ReorderedCUnbuild.unbuild 99 ga pad bank L.core.cin src hosts
 
-/-- replay relief (helper-field): `decide (q ∈ l)` as one bit test of a cached mask. -/
-private theorem fieldHHC_mem_mask (l : List Wire) (q : Wire) :
-    decide (q ∈ l) = (StairLoan.maskOf l).testBit q :=
-  (StairLoan.testBit_maskOf l q).symm
 
 /-- replay relief (helper-field): a list avoids `L`, checked against the mask of `L`. -/
 private theorem fieldHHC_forall_not_mem (A L : List Wire)
@@ -42287,13 +26444,6 @@ private theorem fieldHHC_forall_not_mem (A L : List Wire)
   rw [StairLoan.testBit_maskOf] at hb
   simp [hm] at hb
 
-/-- replay relief (helper-field): a list lies inside `L`, checked against the mask of `L`. -/
-private theorem fieldHHC_forall_mem (A L : List Wire)
-    (h : A.all (fun x => (StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∈ L := by
-  intro x hx
-  have hb := List.all_eq_true.mp h x hx
-  rw [StairLoan.testBit_maskOf] at hb
-  simpa using hb
 
 theorem host_geometry:hosts.Nodup ∧ hosts.length=99 ∧
  (∀h∈hosts,h∉L.core.cin::(src++ga++pad++bank)):=by
@@ -42315,10 +26465,6 @@ set_option maxHeartbeats 100000000
 set_option maxRecDepth 100000
 set_option linter.unusedSimpArgs false
 
-/-- replay relief (helper-field): `decide (q ∈ l)` as one bit test of a cached mask. -/
-private theorem fieldHOC_mem_mask (l : List Wire) (q : Wire) :
-    decide (q ∈ l) = (StairLoan.maskOf l).testBit q :=
-  (StairLoan.testBit_maskOf l q).symm
 
 /-- replay relief (helper-field): a list avoids `L`, checked against the mask of `L`. -/
 private theorem fieldHOC_forall_not_mem (A L : List Wire)
@@ -42328,13 +26474,6 @@ private theorem fieldHOC_forall_not_mem (A L : List Wire)
   rw [StairLoan.testBit_maskOf] at hb
   simp [hm] at hb
 
-/-- replay relief (helper-field): a list lies inside `L`, checked against the mask of `L`. -/
-private theorem fieldHOC_forall_mem (A L : List Wire)
-    (h : A.all (fun x => (StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∈ L := by
-  intro x hx
-  have hb := List.all_eq_true.mp h x hx
-  rw [StairLoan.testBit_maskOf] at hb
-  simpa using hb
 
 theorem off_plain:∀h∈hosts,h∉wires (ReorderedCPlain.build ga pad bank L.core.cin src) ∧
  h∉wires (ReorderedCPlain.unbuild ga pad bank L.core.cin src):=by
@@ -42460,74 +26599,6 @@ theorem off_middle:∀h∈hosts,h∉wires bankChecked.out:=by
 theorem transport(Q:BasisState→Prop)(s a b:State)(e:a=b)(hb:b.phase=s.phase ∧ Q b.basis):
  a.phase=s.phase ∧ Q a.basis:=e.symm ▸ hb
 
-theorem frame(base:BasisState)(hc:L.PairClean base)(hp:base p=false)(hd:base d=false)
- (O:Nat)(hO:O<SquareReduction.p):
- Triple (SquareFrame L.core.out base O) loop
-  (SquareFrame L.core.out base
-   (((if base g then C163Low4Facts.Klow-C163Fold.payload L base else C163Fold.payload L base)+
-    (SquareReduction.p-1-O))%SquareReduction.p)):=by
- intro s m hf
- have len:=lengths
- have fit:=fits
- have clean:=L.squareFrame_clean hn base s.basis O hf hc
- have hz:∀u∈pad,s.basis u=false:=fun u hu=>
-  (regValue_zero _ _).mp clean.pad u (List.mem_of_mem_drop (List.mem_of_mem_take hu))
- have hb:∀u∈bank,s.basis u=false:=fun u hu=>
-  (regValue_zero _ _).mp clean.pad u (List.mem_of_mem_take hu)
- have ha:regValue ga s.basis=0:=C163Low4Ghost.ghostAcc_zero L s.basis clean
- have qz:s.basis q=false:=(regValue_zero _ _).mp clean.work q (by decide)
- have rz:s.basis r=false:=(regValue_zero _ _).mp clean.work r (by decide)
- have pz:s.basis p=false:=(hf.2 p (by decide)).trans hp
- have dz:s.basis d=false:=(hf.2 d (by decide)).trans hd
- have zeroU:∀u∈hs,s.basis u=false:=by
-  intro u hu
-  rcases List.mem_append.mp hu with hu|hu
-  · rcases List.mem_append.mp hu with hu|hu
-    · exact (regValue_zero _ _).mp clean.work u (List.mem_of_mem_drop hu)
-    · have e:u=d:=by simpa only [List.mem_singleton] using hu
-      subst u
-      exact dz
-  · exact (regValue_zero _ _).mp clean.work u (List.mem_of_mem_take hu)
- have zero:∀u∈hosts,s.basis u=false:=by
-  intro u hu
-  simp only [hosts,List.mem_cons] at hu
-  rcases hu with rfl|rfl|rfl|hu
-  · exact qz
-  · exact rz
-  · exact pz
-  · exact zeroU u hu
- have offHs:∀u∈hs,u∉wires (ReorderedCPlain.build ga pad bank L.core.cin src):=by
-  intro u hu
-  exact (off_plain u (by simp only [hosts,List.mem_cons];exact Or.inr (Or.inr (Or.inr hu)))).1
- have goodOld:=fun record=>good base hc O hO s record hf
- have goodSpecial:WReady ga pad bank L.core.cin src (regValue src s.basis)
-  (middleState (ReorderedCPlain.build ga pad bank L.core.cin src) specialChecked.out s m):=by
-  rw [ReorderedRetape.c_middle_eq ga pad bank L.core.cin src specialChecked.out
-   len.1 len.2.2.2 fit s m hz hb clean.cin ha]
-  exact goodOld _
- have middleEq:=bank_cert.middle_eq hs specialChecked.out bankChecked.out
-  (ReorderedCPlain.build ga pad bank L.core.cin src) s m zeroU offHs
- have goodBank:WReady ga pad bank L.core.cin src (regValue src s.basis)
-  (middleState (ReorderedCPlain.build ga pad bank L.core.cin src) bankChecked.out s m):=by
-  rw [middleEq]
-  exact goodSpecial
- have cacheEq:=ReorderedCLoop.loop_eq 99 ga pad bank L.core.cin src hosts bankChecked.out
-  len.1 len.2.2.2 fit s m hz hb clean.cin ha (by decide) host_geometry.1 host_geometry.2.1
-  host_geometry.2.2 (fun u hu=>(off_plain u hu).1) (fun u hu=>(off_plain u hu).2) off_middle zero goodBank
- have middleReplace:=bank_cert.surround_eq hs specialChecked.out bankChecked.out
-  (ReorderedCPlain.build ga pad bank L.core.cin src) (ReorderedCPlain.unbuild ga pad bank L.core.cin src)
-  s m zeroU offHs
- have plainEq:=ReorderedRetape.c_loop_eq ga pad bank L.core.cin src specialChecked.out
-  len.1 len.2.2.2 fit s m hz hb clean.cin ha goodOld
- let record:=ReorderedRetape.tape (measurementCount (C163NarrowAcc.build8 ga pad bank L.core.cin src))
-  (measurementCount (ReorderedCPlain.build ga pad bank L.core.cin src)) m
- have oldFrame:=C163Low4Middle.frame base hc hp hd O hO s record hf
- rw [eq_plain base hc hp hd O hO s record hf] at oldFrame
- have finalEq:run loop m s=run (C163NarrowAcc.build8 ga pad bank L.core.cin src++specialChecked.out++
-  C163SourceAdd.unbuild ga pad bank L.core.cin src) record s:=cacheEq.trans (middleReplace.trans plainEq)
- exact transport (SquareFrame L.core.out base
-   (((if base g then C163Low4Facts.Klow-C163Fold.payload L base else C163Fold.payload L base)+
-    (SquareReduction.p-1-O))%SquareReduction.p)) s _ _ finalEq oldFrame
 
 
 end ECDSAAdd.Entrant.ReorderedCFixed
@@ -42734,9 +26805,9 @@ theorem cached(k:Nat)(xs ys cs hs:List Wire)(cin:Wire)
   rw [MixedLiteralAdderDevelop.read_add_eq]
   exact addInPlace_physical xs ys cs cin hn
  have high:=whole
- rw [mappedAdd_split (4+k) xs ys cs cin (by omega) (by omega) (by omega),gatePhysical_append] at high
+ rw [mappedAdd_split (4+k) xs ys cs cin (by (clear * - hx; omega)) (by (clear * - hy; omega)) (by (clear * - hc; omega)),gatePhysical_append] at high
  have low:=whole
- rw [mappedAdd_split 4 xs ys cs cin (by omega) (by omega) (by omega),gatePhysical_append] at low
+ rw [mappedAdd_split 4 xs ys cs cin (by omega) (by (clear * - hy; omega)) (by omega),gatePhysical_append] at low
  have fr:∀h∈hs,h∉(cs.drop 4).take k:=by
   intro h hh bad
   exact fresh h hh (List.mem_of_mem_drop (List.mem_of_mem_take bad))
@@ -42921,8 +26992,8 @@ theorem cached(k:Nat)(xs ys cs hs:List Wire)(cin:Wire)
  let S:=(cin::(xs++ys++cs)).toFinset
  have full:wires (mappedAdd (mappedRead xs false) ys cs cin)=S:=by
   rw [MixedLiteralAdderDevelop.read_add_eq,addInPlace_wires xs ys cs cin hxy hcs]
- have split:=mappedAdd_split (4+k) xs ys cs cin (by omega) (by omega) (by omega)
- have split4:=mappedAdd_split 4 xs ys cs cin (by omega) (by omega) (by omega)
+ have split:=mappedAdd_split (4+k) xs ys cs cin (by (clear * - hx hxy hcs; linarith)) (by omega) (by omega)
+ have split4:=mappedAdd_split 4 xs ys cs cin (by (clear * - hx hxy hcs; linarith)) (by (clear * - hx hxy hcs; linarith)) (by omega)
  have pre:wires (carryPrefix (4+k) xs ys cs cin)⊆S:=by
   intro q hq
   rw [←full,split,wires_append]
@@ -43073,16 +27144,16 @@ theorem cache(k:Nat)(xs ys cs hs:List Wire)(cin:Wire)
   Challenge.gateSlots (mappedAdd (mappedRead xs false) ys cs cin)+k ∧
  Challenge.gateSlots (ReorderedGenericCache.consumedAdd k xs ys cs hs cin)+4*k=
   Challenge.gateSlots (mappedAdd (mappedRead xs false) ys cs cin):=by
- have split:=mappedAdd_split (4+k) xs ys cs cin (by omega) (by omega) (by omega)
- have pn:=carryPrefix_slots (4+k) xs ys cs cin (by omega) (by omega) (by omega)
- have p4:=carryPrefix_slots 4 xs ys cs cin (by omega) (by omega) (by omega)
+ have split:=mappedAdd_split (4+k) xs ys cs cin (by (clear * - hx len; omega)) (by (clear * - hy len; omega)) (by (clear * - hc len; omega))
+ have pn:=carryPrefix_slots (4+k) xs ys cs cin (by omega) (by (clear * - hy len; omega)) (by (clear * - hc len; omega))
+ have p4:=carryPrefix_slots 4 xs ys cs cin (by (clear * - hx len; omega)) (by (clear * - hy len; omega)) (by (clear * - hc len; omega))
  have cp:=copyMany_slots ((cs.drop 4).take k) hs
  have mv:=(moveMany_counts ((cs.drop 4).take k) hs).2.2
- have banklen:((cs.drop 4).take k).length=k:=by simp only [List.length_take,List.length_drop];omega
+ have banklen:((cs.drop 4).take k).length=k:=by simp only [List.length_take,List.length_drop];(clear * - hc len; omega)
  rw [banklen,len,Nat.min_self] at cp mv
  simp only [ReorderedGenericCache.cachedAdd,ReorderedGenericCache.consumedAdd,split,
   Challenge.gateSlots_append,pn,p4,cp,mv]
- constructor <;> omega
+ constructor <;> (clear * -; omega)
 
 
 end ECDSAAdd.Entrant.ReorderedSlots
@@ -43117,12 +27188,12 @@ theorem pieces:
  change Challenge.gateSlots (mappedAdd (mappedRead src false) ((ga.take 140).drop 10) (bank.take 129) L.core.cin)≤1560 at old
  have cache:=ReorderedSlots.cache 99 src ((ga.take 140).drop 10) (bank.take 129) hosts L.core.cin
   (by decide) (by decide) (by decide) ReorderedCFixed.host_geometry.2.1
- have cacheBound:Challenge.gateSlots (ReorderedGenericCache.cachedAdd 99 src ((ga.take 140).drop 10) (bank.take 129) hosts L.core.cin)≤1919:=by omega
+ have cacheBound:Challenge.gateSlots (ReorderedGenericCache.cachedAdd 99 src ((ga.take 140).drop 10) (bank.take 129) hosts L.core.cin)≤1919:=by (clear * - old cache; omega)
  have consumeBound:Challenge.gateSlots (ReorderedConsumedSub.consumed 99 src ((ga.take 140).drop 10) (bank.take 129) hosts L.core.cin)≤2080:=by
   have n:=Baselines.notRegister_gateSlots ((ga.take 140).drop 10)
   change Challenge.gateSlots (notRegister ((ga.take 140).drop 10))=130 at n
   simp only [ReorderedConsumedSub.consumed,Challenge.gateSlots_append]
-  omega
+  (clear * - old cache n; linarith)
  have f32:=Acc.fits_prefix ga pad bank L.core.cin 163 163 (Acc.earlyTerm src false 32)
   (by decide) (fits _ (C163NarrowAcc.terms_mem src).2.2.2) (by decide)
  have preInv:=CodexNarrowTailResource.accSub_slots 108 (ga.take 163) pad bank L.core.cin 163 (Acc.earlyTerm src false 32)
@@ -43150,7 +27221,7 @@ theorem body_slots:Challenge.gateSlots ReorderedKnownC.body≤112000:=by
  simp only [hosts] at bounds
  simp only [ReorderedKnownC.body,ReorderedKnownC.rawBody,C163Low4Body.bodyProgram,ReorderedKnownC.loop,
   ReorderedKnownC.hosts,Challenge.gateSlots_append]
- omega
+ (clear * - special bank known middle preBound bounds padding; omega)
 
 
 end ECDSAAdd.Entrant.ReorderedCSlots
@@ -43191,7 +27262,7 @@ theorem old_pieces:
  have ut:=C163Carry.unbuildTriple_counts ga pad bank L.core.cin src q r p len.1 len.2.2.2 (by decide)
  have um:=C163Carry.unbuildMany_counts 96 ga pad bank L.core.cin src hs q r p len.1 len.2.2.2
   (by decide) (by decide) (by decide)
- omega
+ (clear * - b u bc bd bt bm uc ud ut um; omega)
 
 theorem balance:toffoliCount ReorderedKnownC.body+10=toffoliCount C163Low4Middle.body ∧
  measurementCount ReorderedKnownC.body=measurementCount C163Low4Middle.body:=by
@@ -43260,12 +27331,12 @@ theorem pre_triple(acc Z bank:List Wire)(cin:Wire)(src:List Wire)
  have seed:=Acc.seed_triple acc Z bank cin 161 (Acc.earlyTerm src false 4) hacc hf4 base hz
   0 (16*H) (Or.inl (by simp [Acc.earlyTerm,H,Nat.mul_comm]))
  have sub:=ReorderedAcc.op_mod_prefix_triple acc Z bank cin 161 138 (Acc.earlyTerm src true 6)
-  hacc (by decide) hf6 (by simp only [Acc.earlyTerm];omega) (by norm_num [Acc.earlyTerm]) base hz hb hi true (16*H)
-  (by norm_num at hH ⊢;omega)
+  hacc (by decide) hf6 (by simp only [Acc.earlyTerm];(clear * - hsrc; omega)) (by norm_num [Acc.earlyTerm]) base hz hb hi true (16*H)
+  (by norm_num at hH ⊢;(clear * - hH; omega))
  change Triple _ _ (SquareFrame acc base (ReorderedAcc.valueMod (16*H) H 138 6 true)) at sub
  rw [sub_value H hH] at sub
  have add:=ReorderedAcc.op_mod_prefix_triple acc Z bank cin 161 138 (Acc.earlyTerm src false 10)
-  hacc (by decide) hf10 (by simp only [Acc.earlyTerm];omega) (by norm_num [Acc.earlyTerm]) base hz hb hi false ((2^138-48*H)%2^138)
+  hacc (by decide) hf10 (by simp only [Acc.earlyTerm];(clear * - hsrc; omega)) (by norm_num [Acc.earlyTerm]) base hz hb hi false ((2^138-48*H)%2^138)
   (Nat.mod_lt _ (by positivity))
  change Triple _ _ (SquareFrame acc base (ReorderedAcc.valueMod ((2^138-48*H)%2^138) H 138 10 false)) at add
  rw [add_value H hH] at add
@@ -43304,8 +27375,8 @@ theorem head_triple(acc Z bank:List Wire)(cin:Wire)(src:List Wire)
  have seed:=Acc.seed_triple acc Z bank cin 161 (Acc.earlyTerm src false 4) hacc hf4 base hz
   0 (16*H) (Or.inl (by simp [Acc.earlyTerm,H,Nat.mul_comm]))
  have sub:=ReorderedAcc.op_mod_prefix_triple acc Z bank cin 161 138 (Acc.earlyTerm src true 6)
-  hacc (by decide) hf6 (by simp only [Acc.earlyTerm];omega) (by norm_num [Acc.earlyTerm]) base hz hb hi true (16*H)
-  (by norm_num at hH ⊢;omega)
+  hacc (by decide) hf6 (by simp only [Acc.earlyTerm];(clear * - hsrc; omega)) (by norm_num [Acc.earlyTerm]) base hz hb hi true (16*H)
+  (by norm_num at hH ⊢;(clear * - hH; omega))
  change Triple _ _ (SquareFrame acc base (ReorderedAcc.valueMod (16*H) H 138 6 true)) at sub
  rw [sub_value H hH] at sub
  exact seed.seq sub
@@ -43403,7 +27474,7 @@ theorem tail_triple (acc Z bank : List Wire) (cin : Wire) (src : List Wire)
   let H:=regValue src base
   have hH : H<2^128 := by have h:=regValue_lt src base;rw [hsrc] at h;exact h
   have old:=ReorderedAcc.op_mod_prefix_triple acc Z bank cin 161 138 f hacc (by decide) hf
-    (by simp only [f,Acc.earlyTerm];omega) (by norm_num [f,Acc.earlyTerm]) base hz hb hi false ((2^138-48*H)%2^138)
+    (by simp only [f,Acc.earlyTerm];(clear * - hsrc; omega)) (by norm_num [f,Acc.earlyTerm]) base hz hb hi false ((2^138-48*H)%2^138)
     (Nat.mod_lt _ (by positivity))
   change Triple _ _ (SquareFrame acc base (ReorderedAcc.valueMod ((2^138-48*H)%2^138) H 138 6 false)) at old
   rw [ReorderedAClear.add_value H hH] at old
@@ -43420,11 +27491,11 @@ theorem tail_triple (acc Z bank : List Wire) (cin : Wire) (src : List Wire)
     rcases hq with hq|rfl
     · have b:=List.count_pos_iff.mpr hq
       simp only [List.count_cons,List.count_append,Acc.earlyTerm] at h b
-      split at h <;> omega
+      split at h <;> (clear * - a b h; omega)
     · simp only [List.count_cons,List.count_append,beq_self_eq_true,if_true,Acc.earlyTerm] at h
-      omega
+      (clear * - a h; omega)
   have same (q : Wire) (hq : q∈src++Z++bank ∨ q=cin) : s.basis q=base q := hs.2 q (away q hq)
-  have pref:=regValue_take_drop_of_lt acc 138 ((2^138-48*H)%2^138) s.basis (by omega) hs.1 (Nat.mod_lt _ (by positivity))
+  have pref:=regValue_take_drop_of_lt acc 138 ((2^138-48*H)%2^138) s.basis (by (clear * - hacc; omega)) hs.1 (Nat.mod_lt _ (by positivity))
   have sy : regValue ((acc.take 138).drop 6) s.basis=((2^138-48*H)%2^138)/64 := by
     rw [CuccaroStreamedSquareWideLayout.regValue_drop_div _ _ (by rw [len];decide),pref.1]
     rfl
@@ -43444,8 +27515,8 @@ theorem tail_triple (acc Z bank : List Wire) (cin : Wire) (src : List Wire)
     have h:=fit.bankLen
     simp only [f,Acc.earlyTerm] at h
     simp only [List.length_take]
-    omega
-  have e:=run_eq_add src Z ((acc.take 138).drop 6) (bank.take 131) cin (by omega) zl
+    (clear * - h; omega)
+  have e:=run_eq_add src Z ((acc.take 138).drop 6) (bank.take 131) cin (by (clear * - hsrc; omega)) zl
     (by simp [len,hsrc]) (by simp [bl,len]) nd' s m sz sb si H (by simpa only [hsrc] using hH) sh (by simpa only [hsrc] using sy)
   change run (tail acc Z bank cin src) m s=_ at e
   rw [e,←rawEq]
@@ -43483,17 +27554,17 @@ theorem build_triple(acc Z bank:List Wire)(cin:Wire)(src:List Wire)
  let H:=regValue src base
  have hH:H<2^128:=by simpa only [H,hsrc] using regValue_lt src base
  have hf32:=hf _ (A161NarrowAcc.terms_mem src).2.2.2
- have pre:=ReorderedAPre.pre_triple acc Z bank cin src hacc (by omega) hf base hz hb hi
+ have pre:=ReorderedAPre.pre_triple acc Z bank cin src hacc (by (clear * - hsrc; omega)) hf base hz hb hi
  have top : Triple (SquareFrame acc base (976*H))
      (Acc.op (acc.take 161) Z bank cin 161 false (Acc.earlyTerm src false 32))
      (SquareFrame acc base (4294968272*H)) := by
    have h := Acc.op_prefix_triple acc Z bank cin 161 161 (Acc.earlyTerm src false 32) hacc
      (by norm_num [Acc.earlyTerm]) hf32 (by simp only [Acc.earlyTerm]; omega) base hz hb hi false (976*H)
-     (by norm_num at hH ⊢;omega) (by norm_num [Acc.earlyTerm] at hH ⊢;dsimp [H] at *;omega)
+     (by norm_num at hH ⊢;(clear * - hH; omega)) (by norm_num [Acc.earlyTerm] at hH ⊢;dsimp [H] at *;(clear * - hH; omega))
    have value : Acc.step base false (976*H) (Acc.earlyTerm src false 32)=4294968272*H := by
      norm_num [Acc.step,Acc.earlyTerm]
      dsimp [H]
-     omega
+     (clear * -; omega)
    rw [value] at h
    exact h
  exact pre.seq top
@@ -43509,8 +27580,8 @@ theorem unbuild_triple(acc Z bank:List Wire)(cin:Wire)(src:List Wire)
  have tm:=A161NarrowAcc.terms_mem src
  have top:=A161Carry.unbuildPre_triple acc Z bank cin src hacc hsrc hf base hz hb hi
  have sub:=ReorderedAcc.op_mod_prefix_triple acc Z bank cin 161 138 (Acc.earlyTerm src false 10)
-  hacc (by decide) (hf _ tm.2.1) (by simp only [Acc.earlyTerm];omega) (by norm_num [Acc.earlyTerm]) base hz hb hi true (976*H)
-  (by norm_num at hH ⊢;omega)
+  hacc (by decide) (hf _ tm.2.1) (by simp only [Acc.earlyTerm];(clear * - hsrc; omega)) (by norm_num [Acc.earlyTerm]) base hz hb hi true (976*H)
+  (by norm_num at hH ⊢;(clear * - hH; omega))
  change Triple _ _ (SquareFrame acc base (ReorderedAcc.valueMod (976*H) H 138 10 true)) at sub
  rw [ReorderedAClear.sub_value H hH] at sub
  have tail:=ReorderedATail.tail_triple acc Z bank cin src hacc hsrc (hf _ tm.2.2.1) base hz hb hi
@@ -43564,7 +27635,7 @@ theorem build_frame (k:Nat)(acc Z bank:List Wire)(cin:Wire)(src hs:List Wire)
  let t:=run head (m.take (measurementCount head)) s
  have hH:H<2^128:=by simpa only [H,hsrc] using regValue_lt src s.basis
  have hf10:=hf _ (A161NarrowAcc.terms_mem src).2.1
- have preFrame:=ReorderedAHead.head_triple acc Z bank cin src hacc (by omega) hf s.basis hz hb hi s
+ have preFrame:=ReorderedAHead.head_triple acc Z bank cin src hacc (by (clear * - hsrc; omega)) hf s.basis hz hb hi s
   (m.take (measurementCount head)) ⟨ha,fun _ _=>rfl⟩
  have away(q:Wire)(hq:q∈src++Z++bank ∨ q=cin):q∉acc:=by
   intro bad
@@ -43573,9 +27644,9 @@ theorem build_frame (k:Nat)(acc Z bank:List Wire)(cin:Wire)(src hs:List Wire)
   rcases hq with hq|rfl
   · have b:=List.count_pos_iff.mpr hq
     simp only [List.count_cons,List.count_append,Acc.earlyTerm] at h b
-    split at h <;> omega
+    split at h <;> (clear * - a b h; omega)
   · simp only [List.count_cons,List.count_append,beq_self_eq_true,if_true,Acc.earlyTerm] at h
-    omega
+    (clear * - a h; omega)
  have same(q:Wire)(hq:q∈src++Z++bank ∨ q=cin):t.basis q=s.basis q:=preFrame.2.2 q (away q hq)
  have fit:=ReorderedAcc.fits_prefix acc Z bank cin 161 138 (Acc.earlyTerm src false 10)
   (by decide) hf10 (by simp [Acc.earlyTerm,hsrc]) (by norm_num [Acc.earlyTerm])
@@ -43587,9 +27658,9 @@ theorem build_frame (k:Nat)(acc Z bank:List Wire)(cin:Wire)(src hs:List Wire)
   have h:=fit.bankLen
   simp only [Acc.earlyTerm] at h
   simp only [List.length_take]
-  omega
+  (clear * - h; omega)
  have pref:=regValue_take_drop_of_lt acc 138 ((2^138-48*H)%2^138) t.basis
-  (by omega) preFrame.2.1 (Nat.mod_lt _ (by positivity))
+  (by (clear * - hacc; omega)) preFrame.2.1 (Nat.mod_lt _ (by positivity))
  have sy:regValue ((acc.take 138).drop 10) t.basis=((2^138-48*H)%2^138)/1024:=by
   rw [CuccaroStreamedSquareWideLayout.regValue_drop_div _ _ (by rw [len];decide),pref.1]
   rfl
@@ -43600,13 +27671,13 @@ theorem build_frame (k:Nat)(acc Z bank:List Wire)(cin:Wire)(src hs:List Wire)
  have si:t.basis cin=false:=(same cin (Or.inr rfl)).trans hi
  have vals:=ReorderedCacheBits.forward_values 4 k H (((2^138-48*H)%2^138)/1024) (976*H/1024)
   src ((acc.take 138).drop 10) (bank.take 127) cin t
-  (by omega) (by simp only [List.length_drop,len];omega) (by rw [bl];omega)
+  (by (clear * - hsrc hk; omega)) (by simp only [List.length_drop,len];(clear * - hk; omega)) (by rw [bl];(clear * - hk; omega))
   nd sb si sh sy (fun j hj=>by
    simpa only [show 128+10=138 by decide] using
-    ReorderedCacheArithmetic.high_add_low 128 (4+j+1) H (by omega) hH)
+    ReorderedCacheArithmetic.high_add_low 128 (4+j+1) H (by (clear * - hk hj; omega)) hH)
  have frame:=ReorderedGenericCache.cached_context_frame head (A161Carry.buildPost acc Z bank cin src)
   k src ((acc.take 138).drop 10) (bank.take 127) hs cin
-  (by omega) (by simp only [List.length_drop,len];omega) (by rw [bl];omega) ndhs
+  (by (clear * - hsrc hk; omega)) (by simp only [List.length_drop,len];(clear * - hk; omega)) (by rw [bl];(clear * - hk; omega)) ndhs
   (fun h hh bad=>fresh h hh (List.mem_of_mem_take bad))
   (by simpa only [head,←plain_split acc Z bank cin src hsrc] using off) s m zero
  have valEq:(((bank.take 127).drop 4).take k).map
@@ -43624,7 +27695,7 @@ theorem measurement_eq(k:Nat)(acc Z bank:List Wire)(cin:Wire)(src hs:List Wire)
  have len:(acc.take 138).length=138:=by simp [hacc]
  have bl:(bank.take 127).length=127:=by simp [Nat.min_eq_left hbank]
  have counts:=ReorderedGenericCache.count_balance k src ((acc.take 138).drop 10) (bank.take 127) hs cin
-  (by omega) (by simp only [List.length_drop,len];omega) (by rw [bl];omega)
+  (by (clear * - hsrc hk; omega)) (by simp only [List.length_drop,len];(clear * - hk; omega)) (by rw [bl];(clear * - hk; omega))
  rw [plain_split acc Z bank cin src hsrc]
  simp only [build,measurementCount_append,counts.2.1]
 
@@ -43685,9 +27756,9 @@ theorem unbuild_frame(k:Nat)(acc Z bank:List Wire)(cin:Wire)(src hs:List Wire)
   rcases hq with hq|rfl
   · have b:=List.count_pos_iff.mpr hq
     simp only [List.count_cons,List.count_append,Acc.earlyTerm] at h b
-    split at h <;> omega
+    split at h <;> (clear * - a b h; omega)
   · simp only [List.count_cons,List.count_append,beq_self_eq_true,if_true,Acc.earlyTerm] at h
-    omega
+    (clear * - a h; omega)
  have same(q:Wire)(hq:q∈src++Z++bank ∨ q=cin):t.basis q=s.basis q:=preFrame.2.2 q (away q hq)
  have fit:=ReorderedAcc.fits_prefix acc Z bank cin 161 138 (Acc.earlyTerm src false 10)
   (by decide) hf10 (by simp [Acc.earlyTerm,hsrc]) (by norm_num [Acc.earlyTerm])
@@ -43699,9 +27770,9 @@ theorem unbuild_frame(k:Nat)(acc Z bank:List Wire)(cin:Wire)(src hs:List Wire)
   have h:=fit.bankLen
   simp only [Acc.earlyTerm] at h
   simp only [List.length_take]
-  omega
+  (clear * - h; omega)
  have pref:=regValue_take_drop_of_lt acc 138 (976*H) t.basis
-  (by omega) preFrame.2.1 (by norm_num at hH ⊢;omega)
+  (by (clear * - hacc; omega)) preFrame.2.1 (by norm_num at hH ⊢;(clear * - ha hH; linarith))
  have sy:regValue ((acc.take 138).drop 10) t.basis=976*H/1024:=by
   rw [CuccaroStreamedSquareWideLayout.regValue_drop_div _ _ (by rw [alen];decide),pref.1]
   rfl
@@ -43725,13 +27796,13 @@ theorem unbuild_frame(k:Nat)(acc Z bank:List Wire)(cin:Wire)(src hs:List Wire)
   · exact Or.inr (Or.inl (Or.inl (Or.inr (List.mem_of_mem_take (List.mem_of_mem_drop a)))))
   · exact Or.inr (Or.inr (List.mem_of_mem_take a))
  have fr:=ReorderedConsumedSub.frame k src ((acc.take 138).drop 10) (bank.take 127) hs cin
-  (by omega) (by simp only [List.length_drop,alen];omega) (by rw [bl];omega)
+  (by (clear * - hsrc hk lenhs; omega)) (by simp only [List.length_drop,alen];(clear * - hk lenhs; omega)) (by rw [bl];(clear * - hk lenhs; omega))
   (by simp [hsrc,alen]) (by simp [bl,alen]) nd ndhs lenhs freshSmall t
   ((m.drop (measurementCount pre)).take (measurementCount
     (ReorderedConsumedSub.plain src ((acc.take 138).drop 10) (bank.take 127) cin)))
   sb si H (976*H/1024) sh sy savedT
  have count:=ReorderedConsumedSub.measurement_eq k src ((acc.take 138).drop 10) (bank.take 127) hs cin
-  (by omega) (by simp only [List.length_drop,alen];omega) (by rw [bl];omega)
+  (by (clear * - hsrc hk lenhs; omega)) (by simp only [List.length_drop,alen];(clear * - hk lenhs; omega)) (by rw [bl];(clear * - hk lenhs; omega))
  have offAfter:∀h∈hs,h∉wires (after acc Z bank cin src):=by
   intro h hh bad
   apply off h hh
@@ -43758,45 +27829,6 @@ set_option autoImplicit false
 set_option maxHeartbeats 10000000
 set_option maxRecDepth 100000
 
-theorem loop_eq(k:Nat)(acc Z bank:List Wire)(cin:Wire)(src hs:List Wire)(middle:Program)
- (hacc:acc.length=161)(hsrc:src.length=128)
- (hf:∀f∈earlyHTerms src,Acc.Fits acc Z bank cin 161 f)
- (s:State)(m:List Bool)(hz:∀q∈Z,s.basis q=false)(hb:∀q∈bank,s.basis q=false)
- (hi:s.basis cin=false)(ha:regValue acc s.basis=0)
- (hk:k≤122)(nd:hs.Nodup)(len:hs.length=k)
- (fresh:∀h∈hs,h∉cin::(src++acc++Z++bank))
- (offF:∀h∈hs,h∉wires (ReorderedAPlain.build acc Z bank cin src))
- (offI:∀h∈hs,h∉wires (ReorderedAPlain.unbuild acc Z bank cin src))
- (offM:∀h∈hs,h∉wires middle)(zero:∀h∈hs,s.basis h=false)
- (good:WReady acc Z bank cin src (regValue src s.basis)
-   (middleState (ReorderedAPlain.build acc Z bank cin src) middle s m)):
- run (ReorderedABuild.build k acc Z bank cin src hs++middle++ReorderedAUnbuild.unbuild k acc Z bank cin src hs) m s=
- run (ReorderedAPlain.build acc Z bank cin src++middle++ReorderedAPlain.unbuild acc Z bank cin src) m s:=by
- let H:=regValue src s.basis
- let vs:=ReorderedCacheBits.values 4 k H (976*H/1024)
- let u:=middleState (ReorderedAPlain.build acc Z bank cin src) middle s m
- let t:=scatterState hs vs u
- have ready:WReady acc Z bank cin src H t:=WReady_scatter acc Z bank cin src H hs vs u fresh good
- have saved:hs.map t.basis=ReorderedCacheBits.values 4 k (regValue src t.basis) (976*regValue src t.basis/1024):=by
-  rw [ready.2.1]
-  exact scatter_saved_map hs vs u nd (by simp [vs,ReorderedCacheBits.values,len])
- have av:regValue acc t.basis=4294968272*regValue src t.basis:=by
-  rw [ready.2.1]
-  exact ready.1
- have forward:=ReorderedABuild.build_frame k acc Z bank cin src hs hacc hsrc hf s
-  (m.take (measurementCount (ReorderedAPlain.build acc Z bank cin src))) hz hb hi ha hk nd
-  (fun h hh bad=>fresh h hh (by simp [bad])) offF zero
- have inverse:=ReorderedAUnbuild.unbuild_frame k acc Z bank cin src hs hacc hsrc hf t
-  (m.drop (measurementCount (ReorderedAPlain.build acc Z bank cin src)+measurementCount middle))
-  ready.2.2.1 ready.2.2.2.1 ready.2.2.2.2 av hk nd len fresh offI saved
- have hb127:127≤bank.length:=by
-  have h:=(hf _ (A161NarrowAcc.terms_mem src).2.1).bankLen
-  norm_num [Acc.earlyTerm] at h
-  omega
- have count:=ReorderedABuild.measurement_eq k acc Z bank cin src hs hacc hsrc hb127 hk
- exact cached_pair_many_eq (ReorderedAPlain.build acc Z bank cin src) (ReorderedABuild.build k acc Z bank cin src hs)
-  middle (ReorderedAPlain.unbuild acc Z bank cin src) (ReorderedAUnbuild.unbuild k acc Z bank cin src hs)
-  hs vs count offF offM offI nd s m zero forward inverse
 
 
 end ECDSAAdd.Entrant.ReorderedALoop
@@ -43818,7 +27850,7 @@ theorem a_build_eq(acc Z bank:List Wire)(cin:Wire)(src:List Wire)
  run (ReorderedAPlain.build acc Z bank cin src) mp s=run (A161NarrowAcc.build8 acc Z bank cin src) mq s:=by
  exact program_eq acc s.basis 0 (4294968272*regValue src s.basis) _ _
   (ReorderedAPlain.build_triple acc Z bank cin src hacc hsrc hf s.basis hz hb hi)
-  (A161NarrowAcc.build8_triple acc Z bank cin src hacc (by omega) hf s.basis hz hb hi)
+  (A161NarrowAcc.build8_triple acc Z bank cin src hacc (by (clear * - hsrc; omega)) hf s.basis hz hb hi)
   s mp mq ⟨ha,fun _ _=>rfl⟩
 
 theorem a_unbuild_eq(acc Z bank:List Wire)(cin:Wire)(src:List Wire)
@@ -43916,13 +27948,7 @@ abbrev src:=hiReg L
 abbrev hw:=A161Low4FixedFold.hw
 abbrev hn:=A161Low4FixedFold.hn
 def hosts:List Wire:=q::r::p::hs
-def loop:Program:=ReorderedABuild.build 103 acc pad bank L.core.cin src hosts++A161Low4FixedFold.checked.out++
- ReorderedAUnbuild.unbuild 103 acc pad bank L.core.cin src hosts
 
-/-- replay relief (helper-field): `decide (q ∈ l)` as one bit test of a cached mask. -/
-private theorem fieldHHA_mem_mask (l : List Wire) (q : Wire) :
-    decide (q ∈ l) = (StairLoan.maskOf l).testBit q :=
-  (StairLoan.testBit_maskOf l q).symm
 
 /-- replay relief (helper-field): a list avoids `L`, checked against the mask of `L`. -/
 private theorem fieldHHA_forall_not_mem (A L : List Wire)
@@ -43932,13 +27958,6 @@ private theorem fieldHHA_forall_not_mem (A L : List Wire)
   rw [StairLoan.testBit_maskOf] at hb
   simp [hm] at hb
 
-/-- replay relief (helper-field): a list lies inside `L`, checked against the mask of `L`. -/
-private theorem fieldHHA_forall_mem (A L : List Wire)
-    (h : A.all (fun x => (StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∈ L := by
-  intro x hx
-  have hb := List.all_eq_true.mp h x hx
-  rw [StairLoan.testBit_maskOf] at hb
-  simpa using hb
 
 theorem host_geometry:hosts.Nodup ∧ hosts.length=103 ∧
  (∀h∈hosts,h∉L.core.cin::(src++acc++pad++bank)):=by
@@ -43990,10 +28009,6 @@ theorem lengths:acc.length=161 ∧ pad.length=31 ∧ bank.length=160 ∧ src.len
 theorem fits:∀f∈earlyHTerms src,Acc.Fits acc pad bank L.core.cin 161 f:=
  A161Low4GenericFold.smallFit L hw hn
 
-/-- replay relief (helper-field): `decide (q ∈ l)` as one bit test of a cached mask. -/
-private theorem fieldHOA_mem_mask (l : List Wire) (q : Wire) :
-    decide (q ∈ l) = (StairLoan.maskOf l).testBit q :=
-  (StairLoan.testBit_maskOf l q).symm
 
 /-- replay relief (helper-field): a list avoids `L`, checked against the mask of `L`. -/
 private theorem fieldHOA_forall_not_mem (A L : List Wire)
@@ -44003,13 +28018,6 @@ private theorem fieldHOA_forall_not_mem (A L : List Wire)
   rw [StairLoan.testBit_maskOf] at hb
   simp [hm] at hb
 
-/-- replay relief (helper-field): a list lies inside `L`, checked against the mask of `L`. -/
-private theorem fieldHOA_forall_mem (A L : List Wire)
-    (h : A.all (fun x => (StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∈ L := by
-  intro x hx
-  have hb := List.all_eq_true.mp h x hx
-  rw [StairLoan.testBit_maskOf] at hb
-  simpa using hb
 
 theorem off_plain:∀h∈hosts,h∉wires (ReorderedAPlain.build acc pad bank L.core.cin src) ∧
  h∉wires (ReorderedAPlain.unbuild acc pad bank L.core.cin src):=by
@@ -44157,53 +28165,6 @@ theorem off_middle:∀h∈hosts,h∉wires A161Low4FixedFold.checked.out:=by
  exact ⟨(fun bad=>orig q (by simp) (sub bad)),(fun bad=>orig r (by simp) (sub bad)),
   (fun bad=>orig p (by simp) (sub bad)),free⟩
 
-theorem frame(base:BasisState)(hc:L.PairClean base)(hsum:base q=false)(hV:base r=false)(hP:base p=false)
- (hd:base d=false)(O:Nat)(hO:O<SquareReduction.p):
- Triple (SquareFrame L.core.out base O) loop
-  (SquareFrame L.core.out base
-   (((if base g then A161Low4Facts.Klow-4294968272*regValue src base else 4294968272*regValue src base)+
-    (SquareReduction.p-1-O))%SquareReduction.p)):=by
- intro s m hf
- have clean:=L.squareFrame_clean hn base s.basis O hf hc
- have hzFull:∀u∈accZ L,s.basis u=false:=by
-  intro u hu
-  rcases accZ_mem L u hu with hu|hu
-  · exact (regValue_zero _ _).mp clean.pad u hu
-  · exact (regValue_zero _ _).mp clean.work u (List.mem_of_mem_drop hu)
- have hz:∀u∈pad,s.basis u=false:=fun u hu=>hzFull u ((FullPadDevelop.pad_sublist L).subset hu)
- have hb:∀u∈bank,s.basis u=false:=fun u hu=>(regValue_zero _ _).mp clean.pad u (List.mem_of_mem_take hu)
- have ha:regValue acc s.basis=0:=ghostAcc_zero L s.basis clean
- have qz:s.basis q=false:=(hf.2 q (by decide)).trans hsum
- have rz:s.basis r=false:=(hf.2 r (by decide)).trans hV
- have pz:s.basis p=false:=(hf.2 p (by decide)).trans hP
- have zeroU:∀u∈hs,s.basis u=false:=fun u hu=>
-  (hf.2 u (A161Low4FixedFold.hostClean base hc hd u hu).1).trans (A161Low4FixedFold.hostClean base hc hd u hu).2
- have zero:∀u∈hosts,s.basis u=false:=by
-  change ∀u∈q::r::p::hs,s.basis u=false
-  rw [List.forall_mem_cons,List.forall_mem_cons,List.forall_mem_cons]
-  exact ⟨qz,rz,pz,zeroU⟩
- have offHs:∀u∈hs,u∉wires (ReorderedAPlain.build acc pad bank L.core.cin src):=by
-  intro u hu
-  exact (off_plain u (by change u∈q::r::p::hs;simp only [List.mem_cons];exact Or.inr (Or.inr (Or.inr hu)))).1
- have goodOriginal:WReady acc pad bank L.core.cin src (regValue src s.basis)
-  (middleState (ReorderedAPlain.build acc pad bank L.core.cin src) (A161Low4Fold.aMiddle L g) s m):=by
-  rw [ReorderedARetape.a_middle_eq acc pad bank L.core.cin src (A161Low4Fold.aMiddle L g)
-   lengths.1 lengths.2.2.2 fits s m hz hb clean.cin ha]
-  exact good_old base hc O hO s _ hf
- have middleEq:=A161Low4FixedFold.cert100.middle_eq hs (A161Low4Fold.aMiddle L g) A161Low4FixedFold.checked.out
-  (ReorderedAPlain.build acc pad bank L.core.cin src) s m zeroU offHs
- have good:WReady acc pad bank L.core.cin src (regValue src s.basis)
-  (middleState (ReorderedAPlain.build acc pad bank L.core.cin src) A161Low4FixedFold.checked.out s m):=by
-  rw [middleEq]
-  exact goodOriginal
- have cached:=ReorderedALoop.loop_eq 103 acc pad bank L.core.cin src hosts A161Low4FixedFold.checked.out
-  lengths.1 lengths.2.2.2 fits s m hz hb clean.cin ha (by decide) host_geometry.1 host_geometry.2.1 host_geometry.2.2
-  (fun u hu=>(off_plain u hu).1) (fun u hu=>(off_plain u hu).2) off_middle zero good
- have middleReplace:=A161Low4FixedFold.cert100.surround_eq hs (A161Low4Fold.aMiddle L g) A161Low4FixedFold.checked.out
-  (ReorderedAPlain.build acc pad bank L.core.cin src) (ReorderedAPlain.unbuild acc pad bank L.core.cin src) s m zeroU offHs
- have eq:run loop m s=run (ReorderedAPlain.build acc pad bank L.core.cin src++A161Low4Fold.aMiddle L g++
-  ReorderedAPlain.unbuild acc pad bank L.core.cin src) m s:=cached.trans middleReplace
- exact transport _ s _ _ eq (plain_frame base hc O hO s m hf)
 
 
 
@@ -44471,12 +28432,12 @@ theorem pieces:
  change Challenge.gateSlots (mappedAdd (mappedRead src false) ((acc.take 138).drop 10) (bank.take 127) L.core.cin)≤1536 at old
  have cache:=ReorderedSlots.cache 103 src ((acc.take 138).drop 10) (bank.take 127) hosts L.core.cin
   (by decide) (by decide) (by decide) ReorderedAFixed.host_geometry.2.1
- have cacheBound:Challenge.gateSlots (ReorderedGenericCache.cachedAdd 103 src ((acc.take 138).drop 10) (bank.take 127) hosts L.core.cin)≤1919:=by omega
+ have cacheBound:Challenge.gateSlots (ReorderedGenericCache.cachedAdd 103 src ((acc.take 138).drop 10) (bank.take 127) hosts L.core.cin)≤1919:=by (clear * - old cache; omega)
  have consumeBound:Challenge.gateSlots (ReorderedConsumedSub.consumed 103 src ((acc.take 138).drop 10) (bank.take 127) hosts L.core.cin)≤2080:=by
   have n:=Baselines.notRegister_gateSlots ((acc.take 138).drop 10)
   change Challenge.gateSlots (notRegister ((acc.take 138).drop 10))=128 at n
   simp only [ReorderedConsumedSub.consumed,Challenge.gateSlots_append]
-  omega
+  (clear * - old cache n; linarith)
  have f32:=Acc.fits_prefix acc pad bank L.core.cin 161 161 (Acc.earlyTerm src false 32)
   (by decide) (fits _ (A161NarrowAcc.terms_mem src).2.2.2) (by decide)
  have preInv:=CodexNarrowTailResource.accSub_slots 106 (acc.take 161) pad bank L.core.cin 161 (Acc.earlyTerm src false 32)
@@ -44540,7 +28501,7 @@ theorem old_pieces:
  have ut:=A161Carry.unbuildTriple_counts acc pad bank L.core.cin src q r p len.1 len.2.2.2 (by decide)
  have um:=A161Carry.unbuildMany_counts 100 acc pad bank L.core.cin src hs q r p len.1 len.2.2.2
   (by decide) (by decide) (by decide)
- omega
+ (clear * - b u bc bd bt bm uc ud ut um; omega)
 
 theorem balance:toffoliCount ReorderedKnownA.body+10=toffoliCount A161Low4FixedFold.body ∧
  measurementCount ReorderedKnownA.body=measurementCount A161Low4FixedFold.body:=by
@@ -44585,7 +28546,7 @@ theorem constant(r:List Wire)(b:Bool):regValue r (fun _=>b)=b.toNat*(2^r.length-
   change (if b then 1 else 0)+2*regValue r (fun _=>b)=_
   rw [ih]
   have p:0<2^r.length:=by positivity
-  cases b <;> simp only [Bool.toNat_false,Bool.toNat_true,Bool.false_eq_true,if_false,if_true,Nat.zero_mul,Nat.one_mul] <;> omega
+  cases b <;> simp only [Bool.toNat_false,Bool.toNat_true,Bool.false_eq_true,if_false,if_true,Nat.zero_mul,Nat.one_mul] <;> (clear * - p; omega)
 
 theorem extend_frame(xs ys zs:List Wire)(q:Wire)(base:BasisState)(V:Nat)(b:Bool)
  (nd:(xs++ys++zs).Nodup)(l3:ys.length=3)(off:q∉ys)
@@ -44606,13 +28567,13 @@ theorem extend_frame(xs ys zs:List Wire)(q:Wire)(base:BasisState)(V:Nat)(b:Bool)
   ring
  have high:regValue ys s.basis+8*regValue zs s.basis=0:=by
   by_contra hn
-  have h:1≤regValue ys s.basis+8*regValue zs s.basis:=by omega
+  have h:1≤regValue ys s.basis+8*regValue zs s.basis:=by (clear * - hn; omega)
   have le:=Nat.mul_le_mul_left (2^xs.length) h
   simp only [Nat.mul_one] at le
   rw [frame.1] at split
-  omega
- have hy:∀u∈ys,s.basis u=false:=(regValue_zero _ _).mp (by omega)
- have hz:regValue zs s.basis=0:=by omega
+  (clear * - hV split le; omega)
+ have hy:∀u∈ys,s.basis u=false:=(regValue_zero _ _).mp (by (clear * - high; omega))
+ have hz:regValue zs s.basis=0:=by (clear * - high; omega)
  have low:regValue xs s.basis=V:=by rw [high,Nat.mul_zero,Nat.add_zero,frame.1] at split;exact split.symm
  have out:=narrow_fanout_correct q ys ndy off s m
  rw [out]
@@ -44633,7 +28594,7 @@ theorem extend_frame(xs ys zs:List Wire)(q:Wire)(base:BasisState)(V:Nat)(b:Bool)
     intro u hu
     simp only [if_neg (fun bad=>List.disjoint_left.mp disyz bad hu)]
    simp only [regValue_append,List.length_append,Nat.pow_add,xeq,yeq,zeq,Nat.mul_zero,Nat.add_zero]
-   cases b <;> simp <;> omega
+   cases b <;> simp <;> (clear * -; omega)
  · intro u hu
    have no:u∉ys:=fun h=>hu (List.mem_append_left _ (List.mem_append_right _ h))
    simp only [if_neg no]
@@ -44690,12 +28651,12 @@ theorem sign(H:Nat)(hH:H<2^128)(s:BasisState)(hv:regValue acc s=value H):
  · subst H
    norm_num [value]
  · have low:2^134≤value H:=by
-    have :48*H<2^134:=by norm_num at hH ⊢;omega
+    have :48*H<2^134:=by norm_num at hH ⊢;(clear * - hH; omega)
     unfold value
-    have lt:2^135-48*H<2^135:=by norm_num at hH ⊢;omega
+    have lt:2^135-48*H<2^135:=by norm_num at hH ⊢;(clear * - h this hH; omega)
     rw [Nat.mod_eq_of_lt lt]
     norm_num at hH ⊢
-    omega
+    (clear * - this hH; omega)
    have high:value H<2^135:=Nat.mod_lt _ (by positivity)
    have d:value H/2^134=1:=Nat.div_eq_of_lt_le (k:=1) (by simpa using low) (by norm_num at high ⊢;omega)
    simp only [d,h,ne_eq,not_false_eq_true,decide_true,Bool.toNat_true]
@@ -44710,7 +28671,7 @@ theorem value_extend(H:Nat)(hH:H<2^128):
    have b:2^138-48*H<2^138:=by norm_num at hH ⊢;omega
    rw [Nat.mod_eq_of_lt a,Nat.mod_eq_of_lt b]
    norm_num at hH ⊢
-   omega
+   (clear * - hH; omega)
 
 theorem frame(base:BasisState)(hz:∀q∈pad,base q=false)(hb:∀q∈bank,base q=false)(hi:base L.core.cin=false):
  Triple (SquareFrame acc base 0) head
@@ -44784,12 +28745,12 @@ theorem sign(H:Nat)(hH:H<2^130)(s:BasisState)(hv:regValue ga s=value H):
  · subst H
    norm_num [value]
  · have low:2^136≤value H:=by
-    have :48*H<2^136:=by norm_num at hH ⊢;omega
+    have :48*H<2^136:=by norm_num at hH ⊢;(clear * - hH; omega)
     unfold value
-    have lt:2^137-48*H<2^137:=by norm_num at hH ⊢;omega
+    have lt:2^137-48*H<2^137:=by norm_num at hH ⊢;(clear * - h this hH; omega)
     rw [Nat.mod_eq_of_lt lt]
     norm_num at hH ⊢
-    omega
+    (clear * - this hH; omega)
    have high:value H<2^137:=Nat.mod_lt _ (by positivity)
    have d:value H/2^136=1:=Nat.div_eq_of_lt_le (k:=1) (by simpa using low) (by norm_num at high ⊢;omega)
    simp only [d,h,ne_eq,not_false_eq_true,decide_true,Bool.toNat_true]
@@ -45117,7 +29078,7 @@ private theorem fieldHLA_op_true_slots (acc Z bank : List Wire) (cin : Wire) (w 
   have a := KnownTopAdd.addInPlace_slots_eq (Acc.tx Z w f) (Acc.ty acc f) (Acc.tc bank w f) cin L.1 L.2.1
   rw [L.2.2] at a
   simp only [Acc.op, if_true, subInPlace, Challenge.gateSlots_append, Baselines.notRegister_gateSlots, L.2.2]
-  omega
+  (clear * - a; omega)
 
 theorem slots:Challenge.gateSlots SignAHead.head+39=Challenge.gateSlots (ReorderedAHead.head acc pad bank L.core.cin src):=by
  have e:=extension_counts.2.2
@@ -45218,7 +29179,7 @@ theorem slots:Challenge.gateSlots SignCHead.head+39=Challenge.gateSlots (Reorder
  have sb:=fieldHLC_op_true_slots (ga.take 140) pad bank L.core.cin 140 (Acc.earlyTerm src true 6) (by decide) fb.toFitsLen
  have la:=fa.len
  simp only [SignCHead.head,SignCHead.small,ReorderedCHead.head,Challenge.gateSlots_append]
- omega
+ (clear * - e sa sb; omega)
 
 
 
@@ -45242,18 +29203,7 @@ theorem list_subset(A B:List Wire)(h:∀u∈A,u∈B):A.toFinset⊆B.toFinset:=by
  intro u hu
  exact List.mem_toFinset.mpr (h u (List.mem_toFinset.mp hu))
 
-/-- replay relief (helper-field): `decide (q ∈ l)` as one bit test of a cached mask. -/
-private theorem fieldHSA_mem_mask (l : List Wire) (q : Wire) :
-    decide (q ∈ l) = (StairLoan.maskOf l).testBit q :=
-  (StairLoan.testBit_maskOf l q).symm
 
-/-- replay relief (helper-field): a list avoids `L`, checked against the mask of `L`. -/
-private theorem fieldHSA_forall_not_mem (A L : List Wire)
-    (h : A.all (fun x => !(StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∉ L := by
-  intro x hx hm
-  have hb := List.all_eq_true.mp h x hx
-  rw [StairLoan.testBit_maskOf] at hb
-  simp [hm] at hb
 
 /-- replay relief (helper-field): a list lies inside `L`, checked against the mask of `L`. -/
 private theorem fieldHSA_forall_mem (A L : List Wire)
@@ -45302,18 +29252,7 @@ theorem list_subset(A B:List Wire)(h:∀u∈A,u∈B):A.toFinset⊆B.toFinset:=by
  intro u hu
  exact List.mem_toFinset.mpr (h u (List.mem_toFinset.mp hu))
 
-/-- replay relief (helper-field): `decide (q ∈ l)` as one bit test of a cached mask. -/
-private theorem fieldHSC_mem_mask (l : List Wire) (q : Wire) :
-    decide (q ∈ l) = (StairLoan.maskOf l).testBit q :=
-  (StairLoan.testBit_maskOf l q).symm
 
-/-- replay relief (helper-field): a list avoids `L`, checked against the mask of `L`. -/
-private theorem fieldHSC_forall_not_mem (A L : List Wire)
-    (h : A.all (fun x => !(StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∉ L := by
-  intro x hx hm
-  have hb := List.all_eq_true.mp h x hx
-  rw [StairLoan.testBit_maskOf] at hb
-  simp [hm] at hb
 
 /-- replay relief (helper-field): a list lies inside `L`, checked against the mask of `L`. -/
 private theorem fieldHSC_forall_mem (A L : List Wire)
@@ -45688,7 +29627,7 @@ set_option linter.unusedSimpArgs false
 theorem word_low(H i:Nat)(hi:i<3):
  (4294968272*H).testBit (i+4)=((5*(H%8))%8).testBit i:=by
  rw [Nat.testBit_add]
- have div:(4294968272*H)/2^4=268435517*H:=by norm_num;omega
+ have div:(4294968272*H)/2^4=268435517*H:=by norm_num;(clear * -; omega)
  rw [div]
  have low:((268435517*H)%8).testBit i=(268435517*H).testBit i:=by
   simpa [hi] using Nat.testBit_mod_two_pow (268435517*H) 3 i
@@ -45891,7 +29830,7 @@ theorem slots(w:Fin 9→Wire)(P:Program):
   ClearCopyBorrow.program,ClearXorBorrow.program,ClearXorBorrow.clearProgram,
   Challenge.gateSlots_append,Baselines.rename_gateSlots]
  simp [Challenge.gateSlots,Challenge.instructionSlots]
- omega
+ (clear * -; omega)
 
 theorem swap_support(q a:Wire)(P:Program)(D:Finset Wire)(hp:wires P⊆D)(hq:q∈D)(ha:a∈D):
  wires (renameProgram (Equiv.swap q a) P)⊆D:=by
@@ -46017,7 +29956,7 @@ theorem borrow_remainder_shape (N H : Nat) (hN : 0<N) (hH : H<16*N) :
    simp only [Nat.mul_zero,Nat.zero_div,Nat.sub_zero,Nat.zero_add,if_pos rfl]
    exact Nat.mod_eq_of_lt (by omega)
  · rw [if_neg hz]
-   have hc : 976*H/1024<H := by omega
+   have hc : 976*H/1024<H := by (clear * - hz; omega)
    have he : H+(16*N-1-976*H/1024)=16*N+(H-976*H/1024-1) := by omega
    rw [he,Nat.add_mod,Nat.mod_self,Nat.zero_add,Nat.mod_mod]
    apply Nat.mod_eq_of_lt
@@ -46155,9 +30094,9 @@ theorem local_word12 (s : State) (hc : s.basis 9=false ∧ s.basis 10=false ∧ 
    rw [show x=pack10 (s.basis 0) (s.basis 1) (s.basis 2) (s.basis 3) (s.basis 4)
     (s.basis 5) (s.basis 6) (s.basis 7) (s.basis 8) false from rfl,pack10_bits _ _ _ _ _ _ _ _ _ _ q lo]
    interval_cases q <;> simp [raw,hc.1]
- · have hi : q=10 ∨ q=11:=by omega
+ · have hi : q=10 ∨ q=11:=by (clear * - hq' lo; omega)
    rcases hi with rfl|rfl
-   · rw [hc.2.1];exact (Nat.testBit_eq_false_of_lt (by omega : x<2^10)).symm
+   · rw [hc.2.1];exact (Nat.testBit_eq_false_of_lt (by (clear * - hx; omega) : x<2^10)).symm
    · rw [hc.2.2];exact (Nat.testBit_eq_false_of_lt (by omega : x<2^11)).symm
 
 theorem input_values : ∀x:Fin 512,
@@ -46362,7 +30301,7 @@ theorem inner_frame(k:Nat)(xs ys cs hs:List Wire)(cin:Wire)
   exact (carryPrefix_preserves 4 xs ys cs cin hn u [] h bankOff).trans
    (run_preserves_outside (notRegister ys) [] s h (offNot h hh))
  have ndc:cs.Nodup:=(List.nodup_append'.mp (List.nodup_cons.mp hn).2).2.1
- have dis:=List.disjoint_take_drop ndc (show 4≤4 by omega)
+ have dis:=List.disjoint_take_drop ndc (show 4≤4 by (clear * -; omega))
  have cys:∀q∈cs,q∉ys:=by
   intro q hq bad
   exact List.disjoint_left.mp (List.nodup_append'.mp (List.nodup_cons.mp hn).2).2.2
@@ -46377,15 +30316,15 @@ theorem inner_frame(k:Nat)(xs ys cs hs:List Wire)(cin:Wire)
   change (run (notRegister ys) [] s).basis q=false
   rw [run_preserves_outside (notRegister ys) [] s q (by simpa only [notRegister_wires,List.mem_toFinset] using cys q b)]
   exact hz q b
- have vals:=ReorderedCacheBits.inverse_values 4 k H C xs ys cs cin s (by omega) (by omega) (by omega) hn hz hi source target
- have split:=prefix_compose 4 k xs ys cs cin (by omega) (by omega) (by omega)
+ have vals:=ReorderedCacheBits.inverse_values 4 k H C xs ys cs cin s (by (clear * - hx hxy hcs len; omega)) (by (clear * - hx hxy hcs len; omega)) (by (clear * - hx hxy hcs len; omega)) hn hz hi source target
+ have split:=prefix_compose 4 k xs ys cs cin (by (clear * - hx hxy hcs len; omega)) (by (clear * - hx hxy hcs len; omega)) (by (clear * - hx hxy hcs len; omega))
  have valsAfter:((cs.drop 4).take k).map (run (prefixAfter 4 k xs ys cs cin) [] v).basis=
   ReorderedCacheBits.values 4 k H C:=by
   simpa only [subPreN,split,run_append,notM,carryPrefix_measurements,List.take_zero,List.drop_zero,u,v,prefixAfter] using vals
  have savedV:hs.map v.basis=((cs.drop 4).take k).map (run (prefixAfter 4 k xs ys cs cin) [] v).basis:=by
   have unchanged:hs.map v.basis=hs.map s.basis:=List.map_congr_left untouched
   exact unchanged.trans (saved.trans valsAfter.symm)
- have splitAdd:=mappedAdd_split (4+k) xs ys cs cin (by omega) (by omega) (by omega)
+ have splitAdd:=mappedAdd_split (4+k) xs ys cs cin (by (clear * - hx hxy hcs len; omega)) (by (clear * - hx hxy hcs len; omega)) (by (clear * - hx hxy hcs len; omega))
  have suffixOff:∀h∈hs,h∉wires (mappedSuffix (4+k) xs ys cs cin):=by
   intro h hh bad
   have all: h∉wires (mappedAdd (mappedRead xs false) ys cs cin):=by
@@ -46417,14 +30356,14 @@ theorem inner_value(k:Nat)(xs ys cs hs:List Wire)(cin:Wire)
   intro q
   have h:=cnt q
   simp only [List.count_cons,List.count_append] at h
-  omega
+  (clear * - h; omega)
  have away:∀q∈cin::(xs++cs),q∉ys:=by
   intro q hq bad
   have a:=List.count_pos_iff.mpr hq
   have b:=List.count_pos_iff.mpr bad
   have h:=cnt q
   simp only [List.count_cons,List.count_append] at h a
-  omega
+  (clear * - b h a; omega)
  have off(q:Wire)(hq:q∈cin::(xs++cs)):q∉wires (notRegister ys):=by
   simpa only [notRegister_wires,List.mem_toFinset] using away q hq
  have zu:∀q∈cs,u.basis q=false:=by
@@ -46872,10 +30811,6 @@ def viewPerm:Wire→Wire:=fun q=>Equiv.swap 4757 100000 (Equiv.swap 4758 100001 
 def viewAcc:List Wire:=ga.map viewPerm
 def hosts : List Wire := ReorderedCFixed.hosts++spares
 
-/-- replay relief (helper-field): `decide (q ∈ l)` as one bit test of a cached mask. -/
-private theorem fieldHGC_mem_mask (l : List Wire) (q : Wire) :
-    decide (q ∈ l) = (StairLoan.maskOf l).testBit q :=
-  (StairLoan.testBit_maskOf l q).symm
 
 /-- replay relief (helper-field): a list avoids `L`, checked against the mask of `L`. -/
 private theorem fieldHGC_forall_not_mem (A L : List Wire)
@@ -46885,13 +30820,6 @@ private theorem fieldHGC_forall_not_mem (A L : List Wire)
   rw [StairLoan.testBit_maskOf] at hb
   simp [hm] at hb
 
-/-- replay relief (helper-field): a list lies inside `L`, checked against the mask of `L`. -/
-private theorem fieldHGC_forall_mem (A L : List Wire)
-    (h : A.all (fun x => (StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∈ L := by
-  intro x hx
-  have hb := List.all_eq_true.mp h x hx
-  rw [StairLoan.testBit_maskOf] at hb
-  simpa using hb
 
 theorem geometry : hosts.Nodup ∧ hosts.length=102 ∧ viewAcc.length=163 ∧
  (∀h∈hosts,h∉L.core.cin::(src++viewAcc++pad++bank)):=by
@@ -47340,10 +31268,6 @@ set_option maxHeartbeats 50000000
 set_option linter.unusedSimpArgs false
 attribute [local irreducible] ECDSAAdd.run ECDSAAdd.wires A161Low4FixedFold.checked C163Low4Middle.bankChecked
 
-/-- replay relief (helper-field): `decide (q ∈ l)` as one bit test of a cached mask. -/
-private theorem fieldHPR_mem_mask (l : List Wire) (q : Wire) :
-    decide (q ∈ l) = (StairLoan.maskOf l).testBit q :=
-  (StairLoan.testBit_maskOf l q).symm
 
 /-- replay relief (helper-field): a list avoids `L`, checked against the mask of `L`. -/
 private theorem fieldHPR_forall_not_mem (A L : List Wire)
@@ -47353,13 +31277,6 @@ private theorem fieldHPR_forall_not_mem (A L : List Wire)
   rw [StairLoan.testBit_maskOf] at hb
   simp [hm] at hb
 
-/-- replay relief (helper-field): a list lies inside `L`, checked against the mask of `L`. -/
-private theorem fieldHPR_forall_mem (A L : List Wire)
-    (h : A.all (fun x => (StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∈ L := by
-  intro x hx
-  have hb := List.all_eq_true.mp h x hx
-  rw [StairLoan.testBit_maskOf] at hb
-  simpa using hb
 
 theorem plain_ready(s:State)(m:List Bool)
  (hz:∀q∈pad,s.basis q=false)(hb:∀q∈bank,s.basis q=false)(hi:s.basis L.core.cin=false)(ha:regValue ga s.basis=0):
@@ -47737,7 +31654,7 @@ theorem pieces:
  simp only [ReorderedCBuild.build,ReorderedCHead.head,C163Carry.buildPost,
   ReorderedCUnbuild.unbuild,ReorderedCUnbuild.after,ReorderedConsumedSub.consumed,C163Carry.unbuildPre,
   toffoliCount_append,measurementCount_append]
- omega
+ (clear * - seed notC cache tail sub top preInv; omega)
 
 
 end ECDSAAdd.Entrant.Ghost3CCounts
@@ -47758,10 +31675,6 @@ set_option linter.unusedSimpArgs false
 attribute [local irreducible] ECDSAAdd.wires specialChecked bankChecked
 abbrev hosts:=Ghost3CacheC.hosts
 
-/-- replay relief (helper-field): `decide (q ∈ l)` as one bit test of a cached mask. -/
-private theorem fieldHBP_mem_mask (l : List Wire) (q : Wire) :
-    decide (q ∈ l) = (StairLoan.maskOf l).testBit q :=
-  (StairLoan.testBit_maskOf l q).symm
 
 /-- replay relief (helper-field): a list avoids `L`, checked against the mask of `L`. -/
 private theorem fieldHBP_forall_not_mem (A L : List Wire)
@@ -47771,13 +31684,6 @@ private theorem fieldHBP_forall_not_mem (A L : List Wire)
   rw [StairLoan.testBit_maskOf] at hb
   simp [hm] at hb
 
-/-- replay relief (helper-field): a list lies inside `L`, checked against the mask of `L`. -/
-private theorem fieldHBP_forall_mem (A L : List Wire)
-    (h : A.all (fun x => (StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∈ L := by
-  intro x hx
-  have hb := List.all_eq_true.mp h x hx
-  rw [StairLoan.testBit_maskOf] at hb
-  simpa using hb
 
 /-- replay relief (helper-field): mapped bits avoid `L`, checked against the mask of `L`. -/
 private theorem fieldHBP_mapped_not_mem (B : List Arithmetic.MappedBit) (L : List Wire)
@@ -47869,7 +31775,7 @@ theorem counts:toffoliCount Ghost3SignC.body+3=toffoliCount SignKnownC.body ∧
  simp only [ReorderedCCounts.hosts] at oc op
  simp only [Ghost3SignC.body,Ghost3SignC.rawBody,C163Low4Body.bodyProgram,Ghost3SignC.loop,Ghost3SignC.suffix,Ghost3SignC.hosts,Ghost3CacheC.middle,
   SignKnownC.body,SignKnownC.rawBody,SignKnownC.loop,SignKnownC.suffix,toffoliCount_append,measurementCount_append]
- exact ⟨by omega,by omega⟩
+ exact ⟨by linarith,by linarith⟩
 
 theorem slots:gateSlots Ghost3SignC.body+1=gateSlots SignKnownC.body:=by
  have nc:=ReorderedSlots.cache 102 src ((ga.take 140).drop 10) (bank.take 129) Ghost3CacheC.hosts L.core.cin
@@ -47881,7 +31787,7 @@ theorem slots:gateSlots Ghost3SignC.body+1=gateSlots SignKnownC.body:=by
   SignKnownC.body,SignKnownC.rawBody,SignKnownC.loop,SignKnownC.suffix,
   ReorderedCUnbuild.unbuild,ReorderedConsumedSub.consumed,gateSlots_append]
  change gateSlots GhostRelocatedKnown.C.program=gateSlots KnownCMidStaged.body+8 at mid
- omega
+ linarith
 
 end ECDSAAdd.Entrant.Ghost3CBalance
 
@@ -47949,18 +31855,7 @@ theorem list_support(A B:List Wire)(h:∀q∈A,q∈B):A.toFinset⊆B.toFinset:=b
  intro q hq
  exact List.mem_toFinset.mpr (h q (List.mem_toFinset.mp hq))
 
-/-- replay relief (helper-field): `decide (q ∈ l)` as one bit test of a cached mask. -/
-private theorem fieldHDI_mem_mask (l : List Wire) (q : Wire) :
-    decide (q ∈ l) = (StairLoan.maskOf l).testBit q :=
-  (StairLoan.testBit_maskOf l q).symm
 
-/-- replay relief (helper-field): a list avoids `L`, checked against the mask of `L`. -/
-private theorem fieldHDI_forall_not_mem (A L : List Wire)
-    (h : A.all (fun x => !(StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∉ L := by
-  intro x hx hm
-  have hb := List.all_eq_true.mp h x hx
-  rw [StairLoan.testBit_maskOf] at hb
-  simp [hm] at hb
 
 /-- replay relief (helper-field): a list lies inside `L`, checked against the mask of `L`. -/
 private theorem fieldHDI_forall_mem (A L : List Wire)
@@ -47973,18 +31868,7 @@ private theorem fieldHDI_forall_mem (A L : List Wire)
 theorem domain_in:domain⊆C163Middle.ambient.toFinset:=
  list_support (L.core.cin::(src++acc++pad++bank)) C163Middle.ambient (fieldHDI_forall_mem _ _ (by decide +kernel))
 
-/-- replay relief (helper-field): `decide (q ∈ l)` as one bit test of a cached mask. -/
-private theorem fieldHLS_mem_mask (l : List Wire) (q : Wire) :
-    decide (q ∈ l) = (StairLoan.maskOf l).testBit q :=
-  (StairLoan.testBit_maskOf l q).symm
 
-/-- replay relief (helper-field): a list avoids `L`, checked against the mask of `L`. -/
-private theorem fieldHLS_forall_not_mem (A L : List Wire)
-    (h : A.all (fun x => !(StairLoan.maskOf L).testBit x) = true) : ∀ x ∈ A, x ∉ L := by
-  intro x hx hm
-  have hb := List.all_eq_true.mp h x hx
-  rw [StairLoan.testBit_maskOf] at hb
-  simp [hm] at hb
 
 /-- replay relief (helper-field): a list lies inside `L`, checked against the mask of `L`. -/
 private theorem fieldHLS_forall_mem (A L : List Wire)
