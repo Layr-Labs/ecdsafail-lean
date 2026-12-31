@@ -4719,14 +4719,14 @@ theorem bodyE6_run_gen (admin rev : Program) (s : State) (m : List Bool) (z : Sk
     · exact (regValue_zero _ _).mpr (fun q hq => ha_car _ (List.mem_map.mpr ⟨q, hq, rfl⟩))
     · intro r hr hlim
       have hre := hL.2.2.2.2 r hr hlim
-      have hlt : r - 1 < 14 := by rw [shapeE6_length] at hlim; (clear * - hr hlim; omega)
+      have hlt : r - 1 < 14 := by rw [shapeE6_length] at hlim; omega
       have hmem_ext : windowNetE6 (IntegerPacket.ports shapeE6 r).ext ∈ watchCoreE6 := by
         refine List.mem_map.mpr ⟨(IntegerPacket.ports shapeE6 r).ext, ?_, rfl⟩
         simp only [List.mem_append, List.mem_map, List.mem_range'_1]
-        right; exact ⟨r, ⟨hr, by (clear * - hlt; omega)⟩, rfl⟩
+        right; exact ⟨r, ⟨hr, by omega⟩, rfl⟩
       exact ⟨(hkeep_pull _ hmem_ext).trans hre.1,
         by
-          have heq : 1 + (r - 1) = r := by (clear * - hr; omega)
+          have heq : 1 + (r - 1) = r := by omega
           simpa only [pullState, heq] using ha_hist ⟨r - 1, hlt⟩⟩
   have hrun1 : pullState windowNetE6 out =
       run (IntegerPacket.seq shapeE6 1 14) t2 (pullState windowNetE6 s2) := by
@@ -4879,64 +4879,12 @@ theorem barrelE6_result_L (_ : Fin 1) (mir : Bool) (slot : Fin 17) (v : Nat) (s 
 
 namespace KeptParityE6
 def portE6 (_ : Nat) (q : Nat) : Wire :=
-  if q = 0 then scrAE6 else if q - 1 < 8 then tagsP.getD (q - 1) 0 else a0E6 + (q - 9)
-def placedE6 (s : Nat) : List Gate := [.cx (portE6 s 0) (portE6 s 9),
-  .cx (portE6 s 10) (portE6 s 9), .ccx (portE6 s 2) (portE6 s 0) (portE6 s 10), .cx (portE6 s 10) (portE6 s 9),
-  .cx (portE6 s 11) (portE6 s 9), .ccx (portE6 s 3) (portE6 s 0) (portE6 s 11), .cx (portE6 s 11) (portE6 s 9),
-  .cx (portE6 s 12) (portE6 s 9), .ccx (portE6 s 4) (portE6 s 0) (portE6 s 12), .cx (portE6 s 12) (portE6 s 9),
-  .cx (portE6 s 13) (portE6 s 9), .ccx (portE6 s 5) (portE6 s 0) (portE6 s 13), .cx (portE6 s 13) (portE6 s 9),
-  .cx (portE6 s 14) (portE6 s 9), .ccx (portE6 s 6) (portE6 s 0) (portE6 s 14), .cx (portE6 s 14) (portE6 s 9),
-  .cx (portE6 s 15) (portE6 s 9), .ccx (portE6 s 7) (portE6 s 0) (portE6 s 15), .cx (portE6 s 15) (portE6 s 9),
-  .cx (portE6 s 16) (portE6 s 9), .ccx (portE6 s 8) (portE6 s 0) (portE6 s 16), .cx (portE6 s 16) (portE6 s 9)]
-theorem portE6_inj : ∀ a b : Fin 17, portE6 450 a.val = portE6 450 b.val → a = b := by decide
-set_option maxRecDepth 16000 in
-theorem placedE6_run_eq (_ : Fin 1) (s : State) (m : List Bool)
-    (h : KeptParity.relation (fun q => s.basis (portE6 450 q))) :
+  if q = 0 then scrAE6 else if q - 1 < 8 then tagsP.getD (q - 1) 0 else a0E6
+def placedE6 (_ : Nat) : List Gate :=
+  keptG (tagsP.getD · 0) (fun i => a0E6 - 1 + i) scrAE6 0 8
+theorem placedE6_run_eq (_ : Fin 1) (s : State) (m : List Bool) {P : Prop} (_ : P) :
     run (GateMirror.forward (placedE6 450)) m s =
-      run (GateMirror.forward (keptG (tagsP.getD · 0) (fun i => a0E6 - 1 + i) scrAE6 0 8)) m s := by
-  let f := portE6 450
-  let t : State := ⟨s.phase, fun q => s.basis (f q)⟩
-  have inj (a : Wire) (ha : a ∈ Finset.range 17) (b : Wire) (hb : b ∈ Finset.range 17)
-      (eq : f a = f b) : a = b :=
-    congrArg Fin.val (portE6_inj ⟨a, Finset.mem_range.mp ha⟩ ⟨b, Finset.mem_range.mp hb⟩ eq)
-  have hnf : GateMirror.forward (placedE6 450) = renameProgram f (GateMirror.forward KeptParity.replacement) := rfl
-  have hof : GateMirror.forward (keptG (tagsP.getD · 0) (fun i => a0E6 - 1 + i) scrAE6 0 8) =
-      renameProgram f (GateMirror.forward KeptParity.old) := rfl
-  have bNew : wires (GateMirror.forward KeptParity.replacement) ⊆ Finset.range 17 := by decide
-  have bOld : wires (GateMirror.forward KeptParity.old) ⊆ Finset.range 17 := by decide
-  have heq := KeptParity.same t m h
-  rw [hnf, hof]
-  have rp := run_rename_pool f (Finset.range 17) inj _ bNew m t s rfl (fun _ _ => rfl)
-  have rq := run_rename_pool f (Finset.range 17) inj _ bOld m t s rfl (fun _ _ => rfl)
-  apply State.extensionality
-  · rw [rp.1, rq.1, heq]
-  · funext w
-    by_cases hw : w ∈ (Finset.range 17).image f
-    · obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hw
-      rw [rp.2 a ha, rq.2 a ha, heq]
-    · rw [run_rename_pool_outside f (Finset.range 17) _ bNew m s w hw,
-          run_rename_pool_outside f (Finset.range 17) _ bOld m s w hw]
-theorem placedE6_counts :
-    toffoliCount (GateMirror.forward (placedE6 450)) + 1 =
-      toffoliCount (GateMirror.forward (keptG (tagsP.getD · 0) (fun i => a0E6 - 1 + i) scrAE6 0 8)) ∧
-    toffoliCount (GateMirror.inverse (placedE6 450)) + 1 =
-      toffoliCount (GateMirror.inverse (keptG (tagsP.getD · 0) (fun i => a0E6 - 1 + i) scrAE6 0 8)) ∧
-    measurementCount (GateMirror.forward (placedE6 450)) =
-      measurementCount (GateMirror.forward (keptG (tagsP.getD · 0) (fun i => a0E6 - 1 + i) scrAE6 0 8)) ∧
-    measurementCount (GateMirror.inverse (placedE6 450)) =
-      measurementCount (GateMirror.inverse (keptG (tagsP.getD · 0) (fun i => a0E6 - 1 + i) scrAE6 0 8)) ∧
-    Challenge.gateSlots (GateMirror.forward (placedE6 450)) =
-      Challenge.gateSlots (GateMirror.forward (keptG (tagsP.getD · 0) (fun i => a0E6 - 1 + i) scrAE6 0 8)) + 14 ∧
-    Challenge.gateSlots (GateMirror.inverse (placedE6 450)) =
-      Challenge.gateSlots (GateMirror.inverse (keptG (tagsP.getD · 0) (fun i => a0E6 - 1 + i) scrAE6 0 8)) + 14 := by
-  decide
-theorem placedE6_wires_sub :
-    wires (GateMirror.forward (placedE6 450)) ⊆
-      wires (GateMirror.forward (keptG (tagsP.getD · 0) (fun i => a0E6 - 1 + i) scrAE6 0 8)) ∧
-    wires (GateMirror.inverse (placedE6 450)) ⊆
-      wires (GateMirror.inverse (keptG (tagsP.getD · 0) (fun i => a0E6 - 1 + i) scrAE6 0 8)) := by
-  decide
-theorem placedE6_proper : (placedE6 450).all GateMirror.proper = true := by decide
+      run (GateMirror.forward (keptG (tagsP.getD · 0) (fun i => a0E6 - 1 + i) scrAE6 0 8)) m s := rfl
 end KeptParityE6
 
 /- ### Section 1: Trailing 15-Tick Leave Entry (`fix0P ++ leaveFix1 ++ fix2P`) -/
@@ -5022,8 +4970,8 @@ theorem poolE6_cases (j : Fin 1) (i : Nat) :
   by_cases h1 : i < 15
   · exact Or.inl ⟨h1, rfl⟩
   · by_cases h2 : i < 27
-    · exact Or.inr (Or.inl ⟨by (clear * - h1 h2; omega), h2, rfl⟩)
-    · exact Or.inr (Or.inr ⟨by omega, by (clear * - h2; omega), rfl⟩)
+    · exact Or.inr (Or.inl ⟨by omega, h2, rfl⟩)
+    · exact Or.inr (Or.inr ⟨by omega, by omega, rfl⟩)
 
 theorem scanE6_emitted : ∀ j : Fin 1,
     GateMirror.forward (Shadow7.fix0P (startE6 j) (sbE6 (startE6 j))) =
@@ -9187,7 +9135,7 @@ private theorem barrelE6_mid_rt (j : Fin 1) (s : State) (m : List Bool) (z : Sky
   · intro hk0; have hk : k = 0 := Fin.ext hk0; rw [hk]; exact ⟨rfl, rfl⟩
   · intro h8; exact LeaveJ7.Admission.kept8_signExpr (portsE6 j) k en.basis h8
   · change (run (GateMirror.forward (fix8PE6_L (startE6 j) ++ glueG3E6_L (startE6 j))) [] uA).basis (scrAE6_L (startE6 j)) = _
-    rw [forward_app, run_append, run_take, List.drop_nil, (glueG3_E6_run j _ []).2.2 (scrAE6_L (startE6 j)) (by (try unfold Wire); (clear * - hsb1 hsb2 hb0 _hsa_lo _hsa_hi; omega)),
+    rw [forward_app, run_append, run_take, List.drop_nil, (glueG3_E6_run j _ []).2.2 (scrAE6_L (startE6 j)) (by (try unfold Wire); omega),
       (run_fix8PE6_b2 j uA).1, huA_1613, huA_3, huA_96, huA_97, Bool.false_xor]
     rfl
   · intro i hi8
@@ -9199,7 +9147,7 @@ private theorem barrelE6_mid_rt (j : Fin 1) (s : State) (m : List Bool) (z : Sky
     change (run (GateMirror.forward (fix8PE6_L (startE6 j) ++ glueG3E6_L (startE6 j))) [] uA).basis (KeptParityE6.portE6 (startE6 j) (i + 1)) = _
     simp only [KeptParityE6.portE6, Nat.succ_ne_zero, Nat.add_sub_cancel, hi8', ↓reduceIte]
     rw [forward_app, run_append, run_take, List.drop_nil,
-      (glueG3_E6_run j _ []).2.2 _ (by unfold b0E6_L Wire at *; (clear * - hsb1 hsb2 tr; omega)),
+      (glueG3_E6_run j _ []).2.2 _ (by unfold b0E6_L Wire at *; omega),
       (run_fix8PE6_b2 j uA).2 _ (Nat.ne_of_gt (Nat.lt_of_lt_of_le (Nat.lt_of_le_of_lt _hsa_hi (by decide)) hlo))
         (Nat.ne_of_lt (Nat.lt_of_le_of_lt hhi (by omega : 1576 < e0E6_L (startE6 j) + 3)))]
     exact (hbf.frame _ (hout _ (Or.inl ⟨hlo, Nat.le_trans hhi (by decide)⟩))).trans (htag_uB_raw i (by omega))
@@ -10433,7 +10381,7 @@ theorem leaveE6R_pair (s : State) (z : SkywalkNat.State) (g0 s0 : Bool) (h : Inp
 end RoundtripE6R
 
 private theorem leaveE6R_scan_both :
-    (beforeE6R ++ afterPartE6R).foldl Shadow15E_450.scanGateE6 (true, 0, 0, 0, 0) = (true, 47, 121, 143, 889) := by
+    (beforeE6R ++ afterPartE6R).foldl Shadow15E_450.scanGateE6 (true, 0, 0, 0, 0) = (true, 48, 121, 143, 875) := by
   decide +kernel
 
 private theorem leaveE6R_gates_ok :
@@ -10446,10 +10394,10 @@ private theorem leaveE6R_gates_ok :
   exact h1
 
 private theorem leaveE6R_gate_counts :
-    beforeE6R.countP isCCX + afterPartE6R.countP isCCX = 47 ∧
+    beforeE6R.countP isCCX + afterPartE6R.countP isCCX = 48 ∧
     beforeE6R.countP isMake + afterPartE6R.countP isMake = 121 ∧
     beforeE6R.countP isPop + afterPartE6R.countP isPop = 143 ∧
-    beforeE6R.length + afterPartE6R.length = 889 := by
+    beforeE6R.length + afterPartE6R.length = 875 := by
   have h := leaveE6R_scan_both
   rw [Shadow15E_450.foldl_scanGateE6] at h
   simp only [Nat.zero_add, List.countP_append, List.length_append, Prod.mk.injEq] at h
@@ -10457,12 +10405,12 @@ private theorem leaveE6R_gate_counts :
 
 attribute [local irreducible] barrelE6 GateMirror.forward GateMirror.inverse toffoliCount measurementCount gateSlots in
 theorem leaveE6R_counts :
-    toffoliCount leaveE6R = 168 + barrelE6T false ∧
-    toffoliCount leaveInvE6R = 190 + barrelE6T true ∧
+    toffoliCount leaveE6R = 169 + barrelE6T false ∧
+    toffoliCount leaveInvE6R = 191 + barrelE6T true ∧
     measurementCount leaveE6R = 143 + barrelE6M false ∧
     measurementCount leaveInvE6R = 121 + barrelE6M true ∧
-    gateSlots leaveE6R = 1032 + barrelE6Slots false ∧
-    gateSlots leaveInvE6R = 1010 + barrelE6Slots true := by
+    gateSlots leaveE6R = 1018 + barrelE6Slots false ∧
+    gateSlots leaveInvE6R = 996 + barrelE6Slots true := by
   have hs := leaveE6R_gate_counts
   have cb : Counts beforeE6R (beforeE6R.countP isCCX) (beforeE6R.countP isMake) (beforeE6R.countP isPop)
       beforeE6R.length := ⟨rfl, rfl, rfl, rfl⟩
@@ -13888,7 +13836,7 @@ theorem routedE6_slots (a n : Nat) (_bound : a + n ≤ 15) :
     exact ⟨by omega, by omega⟩
 
 theorem blockE6F_counts :
-    toffoliCount blockE6F.flatten = 1450 ∧
+    toffoliCount blockE6F.flatten = 1451 ∧
     measurementCount blockE6F.flatten = 794 ∧
     Challenge.gateSlots blockE6F.flatten ≤ 140000 := by
   have he := enterE6_counts
@@ -13909,7 +13857,7 @@ theorem blockE6F_counts :
   omega
 
 theorem blockE6R_counts :
-    toffoliCount blockE6R.flatten = 1452 ∧
+    toffoliCount blockE6R.flatten = 1453 ∧
     measurementCount blockE6R.flatten = 782 ∧
     Challenge.gateSlots blockE6R.flatten ≤ 140000 := by
   have he := enterE6_counts
@@ -14586,10 +14534,10 @@ theorem coreL465_scope :
 attribute [local irreducible] W4_Q1518_Late450_Stack.dropCtlW enterE6 enterInvE6 routedE6 unroutedE6 unroutedE6High
   E6R.leaveE6R E6R.leaveInvE6R ParkEndpoint465.parkP465 ParkEndpoint465.parkInvP465 Shadow7.portalP Shadow7.portalInvP Portal465Flag.portalInvFast465 in
 theorem coreL465_counts :
-    toffoliCount coreL465F_walk.flatten = 1461 ∧
+    toffoliCount coreL465F_walk.flatten = 1462 ∧
     measurementCount coreL465F_walk.flatten = 770 ∧
     gateSlots coreL465F_walk.flatten ≤ 140000 ∧
-    toffoliCount coreL465R_walk.flatten = 1471 ∧
+    toffoliCount coreL465R_walk.flatten = 1472 ∧
     measurementCount coreL465R_walk.flatten = 806 ∧
     gateSlots coreL465R_walk.flatten ≤ 140000 := by
   have heF := dropE6F_counts_chk
@@ -18218,9 +18166,9 @@ private theorem counts_nat_cancelR {tCore tNew tCut tHead tExit mCore mNew mCut 
 
 private theorem walkF_counts_bridge (P1 P2 P3 A B C D : Program) (f : Wire → Wire)
     (hD : D = C ++ P3)
-    (hA : toffoliCount A = toffoliCount B + 1400 ∧ measurementCount A = measurementCount B + 734 ∧ Challenge.gateSlots A ≤ Challenge.gateSlots B + 180000)
+    (hA : toffoliCount A = toffoliCount B + 1401 ∧ measurementCount A = measurementCount B + 734 ∧ Challenge.gateSlots A ≤ Challenge.gateSlots B + 180000)
     (hC : toffoliCount C = 1617 ∧ measurementCount C = 822) :
-    toffoliCount (P1 ++ renameProgram f (P2 ++ A ++ P3)) + 217 =
+    toffoliCount (P1 ++ renameProgram f (P2 ++ A ++ P3)) + 216 =
       toffoliCount (P1 ++ renameProgram f (P2 ++ B ++ D)) ∧
     measurementCount (P1 ++ renameProgram f (P2 ++ A ++ P3)) + 88 =
       measurementCount (P1 ++ renameProgram f (P2 ++ B ++ D)) ∧
@@ -18235,9 +18183,9 @@ private theorem walkF_counts_bridge (P1 P2 P3 A B C D : Program) (f : Wire → W
 
 private theorem walkR_counts_bridge (P1 P2 P3 A B C D : Program) (f : Wire → Wire)
     (hD : D = P1 ++ C)
-    (hA : toffoliCount A = toffoliCount B + 1445 ∧ measurementCount A = measurementCount B + 741 ∧ Challenge.gateSlots A ≤ Challenge.gateSlots B + 180000)
+    (hA : toffoliCount A = toffoliCount B + 1446 ∧ measurementCount A = measurementCount B + 741 ∧ Challenge.gateSlots A ≤ Challenge.gateSlots B + 180000)
     (hC : toffoliCount C = 1623 ∧ measurementCount C = 801) :
-    toffoliCount (renameProgram f (P1 ++ A ++ P2) ++ P3) + 178 =
+    toffoliCount (renameProgram f (P1 ++ A ++ P2) ++ P3) + 177 =
       toffoliCount (renameProgram f (D ++ B ++ P2) ++ P3) ∧
     measurementCount (renameProgram f (P1 ++ A ++ P2) ++ P3) + 60 =
       measurementCount (renameProgram f (D ++ B ++ P2) ++ P3) ∧
@@ -18447,7 +18395,7 @@ attribute [local irreducible] toffoliCount measurementCount Challenge.gateSlots 
 private theorem hF_suf_ld
     (hExitF_S : toffoliCount W4_Q1518_Late450_Stack.exitNew450F_S.flatten + 2 = toffoliCount Shadow20.MergeCut_h31.exitNew450F_h31.flatten ∧
       measurementCount W4_Q1518_Late450_Stack.exitNew450F_S.flatten = measurementCount Shadow20.MergeCut_h31.exitNew450F_h31.flatten) :
-    toffoliCount forwardSuffix465_S.flatten = toffoliCount W4_Q1518_Late450_Stack.forwardSuffix450P_S.flatten + 1400 ∧
+    toffoliCount forwardSuffix465_S.flatten = toffoliCount W4_Q1518_Late450_Stack.forwardSuffix450P_S.flatten + 1401 ∧
     measurementCount forwardSuffix465_S.flatten = measurementCount W4_Q1518_Late450_Stack.forwardSuffix450P_S.flatten + 734 ∧
     Challenge.gateSlots forwardSuffix465_S.flatten ≤ Challenge.gateSlots W4_Q1518_Late450_Stack.forwardSuffix450P_S.flatten + 180000 := by
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hle5T, hle5M, hle5S, hli5T, hli5M, hli5S⟩ := Shadow10End_h31.e5R_counts
@@ -18455,7 +18403,7 @@ private theorem hF_suf_ld
   have hx := exit465_counts
   have h450F_c := h450F_c_ld
   have hF_suf : toffoliCount forwardSuffix465_S.flatten =
-        toffoliCount W4_Q1518_Late450_Stack.forwardSuffix450P_S.flatten + 1400 ∧
+        toffoliCount W4_Q1518_Late450_Stack.forwardSuffix450P_S.flatten + 1401 ∧
       measurementCount forwardSuffix465_S.flatten =
         measurementCount W4_Q1518_Late450_Stack.forwardSuffix450P_S.flatten + 734 ∧
       Challenge.gateSlots forwardSuffix465_S.flatten ≤
@@ -18505,7 +18453,7 @@ attribute [local irreducible] toffoliCount measurementCount Challenge.gateSlots 
 private theorem hR_pre_ld
     (hHeadR_S : toffoliCount W4_Q1518_Late450_Stack.headNew450R_S.flatten + 4 = toffoliCount Shadow20.MergeCut_h31.headNew450R_h31.flatten ∧
       measurementCount W4_Q1518_Late450_Stack.headNew450R_S.flatten = measurementCount Shadow20.MergeCut_h31.headNew450R_h31.flatten) :
-    toffoliCount reversePrefix465_S.flatten = toffoliCount W4_Q1518_Late450_Stack.reversePrefix450P_S.flatten + 1445 ∧
+    toffoliCount reversePrefix465_S.flatten = toffoliCount W4_Q1518_Late450_Stack.reversePrefix450P_S.flatten + 1446 ∧
     measurementCount reversePrefix465_S.flatten = measurementCount W4_Q1518_Late450_Stack.reversePrefix450P_S.flatten + 741 ∧
     Challenge.gateSlots reversePrefix465_S.flatten ≤ Challenge.gateSlots W4_Q1518_Late450_Stack.reversePrefix450P_S.flatten + 180000 := by
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hle5T, hle5M, hle5S, hli5T, hli5M, hli5S⟩ := Shadow10End_h31.e5R_counts
@@ -18513,7 +18461,7 @@ private theorem hR_pre_ld
   have hx := exit465_counts
   have h450R_c := h450R_c_ld
   have hR_pre : toffoliCount reversePrefix465_S.flatten =
-        toffoliCount W4_Q1518_Late450_Stack.reversePrefix450P_S.flatten + 1445 ∧
+        toffoliCount W4_Q1518_Late450_Stack.reversePrefix450P_S.flatten + 1446 ∧
       measurementCount reversePrefix465_S.flatten =
         measurementCount W4_Q1518_Late450_Stack.reversePrefix450P_S.flatten + 741 ∧
       Challenge.gateSlots reversePrefix465_S.flatten ≤
@@ -18563,11 +18511,11 @@ attribute [local irreducible] toffoliCount measurementCount Challenge.gateSlots 
 private theorem hF_mix_ld
     (hExitF_S : toffoliCount W4_Q1518_Late450_Stack.exitNew450F_S.flatten + 2 = toffoliCount Shadow20.MergeCut_h31.exitNew450F_h31.flatten ∧
       measurementCount W4_Q1518_Late450_Stack.exitNew450F_S.flatten = measurementCount Shadow20.MergeCut_h31.exitNew450F_h31.flatten) :
-    toffoliCount mixedFalse465Ext24F_S = toffoliCount W4_Q1518_Late450_Stack.mixedFalse450Ext24F_S + 1400 ∧
+    toffoliCount mixedFalse465Ext24F_S = toffoliCount W4_Q1518_Late450_Stack.mixedFalse450Ext24F_S + 1401 ∧
     measurementCount mixedFalse465Ext24F_S = measurementCount W4_Q1518_Late450_Stack.mixedFalse450Ext24F_S + 734 ∧
     Challenge.gateSlots mixedFalse465Ext24F_S ≤ Challenge.gateSlots W4_Q1518_Late450_Stack.mixedFalse450Ext24F_S + 180000 := by
   have hF_suf := hF_suf_ld hExitF_S
-  have hF_mix : toffoliCount mixedFalse465Ext24F_S = toffoliCount W4_Q1518_Late450_Stack.mixedFalse450Ext24F_S + 1400 ∧
+  have hF_mix : toffoliCount mixedFalse465Ext24F_S = toffoliCount W4_Q1518_Late450_Stack.mixedFalse450Ext24F_S + 1401 ∧
       measurementCount mixedFalse465Ext24F_S = measurementCount W4_Q1518_Late450_Stack.mixedFalse450Ext24F_S + 734 ∧
       Challenge.gateSlots mixedFalse465Ext24F_S ≤ Challenge.gateSlots W4_Q1518_Late450_Stack.mixedFalse450Ext24F_S + 180000 := by
     let headF := (W4_Q1518_Late450_Stack.interiorPrefixF_S false).flatten ++
@@ -18615,11 +18563,11 @@ attribute [local irreducible] toffoliCount measurementCount Challenge.gateSlots 
 private theorem hR_mix_ld
     (hHeadR_S : toffoliCount W4_Q1518_Late450_Stack.headNew450R_S.flatten + 4 = toffoliCount Shadow20.MergeCut_h31.headNew450R_h31.flatten ∧
       measurementCount W4_Q1518_Late450_Stack.headNew450R_S.flatten = measurementCount Shadow20.MergeCut_h31.headNew450R_h31.flatten) :
-    toffoliCount mixedFalse465Ext24R_S = toffoliCount W4_Q1518_Late450_Stack.mixedFalse450Ext24R_S + 1445 ∧
+    toffoliCount mixedFalse465Ext24R_S = toffoliCount W4_Q1518_Late450_Stack.mixedFalse450Ext24R_S + 1446 ∧
     measurementCount mixedFalse465Ext24R_S = measurementCount W4_Q1518_Late450_Stack.mixedFalse450Ext24R_S + 741 ∧
     Challenge.gateSlots mixedFalse465Ext24R_S ≤ Challenge.gateSlots W4_Q1518_Late450_Stack.mixedFalse450Ext24R_S + 180000 := by
   have hR_pre := hR_pre_ld hHeadR_S
-  have hR_mix : toffoliCount mixedFalse465Ext24R_S = toffoliCount W4_Q1518_Late450_Stack.mixedFalse450Ext24R_S + 1445 ∧
+  have hR_mix : toffoliCount mixedFalse465Ext24R_S = toffoliCount W4_Q1518_Late450_Stack.mixedFalse450Ext24R_S + 1446 ∧
       measurementCount mixedFalse465Ext24R_S = measurementCount W4_Q1518_Late450_Stack.mixedFalse450Ext24R_S + 741 ∧
       Challenge.gateSlots mixedFalse465Ext24R_S ≤ Challenge.gateSlots W4_Q1518_Late450_Stack.mixedFalse450Ext24R_S + 180000 := by
     let tailR := Shadow15End.TickCut15E.unrouted15EHigh Shadow20.MixedWindow425.e3 1 14 ++
@@ -18674,10 +18622,10 @@ theorem walkFalse465_S_counts_delta
       measurementCount W4_Q1518_Late450_Stack.exitNew450F_S.flatten = measurementCount Shadow20.MergeCut_h31.exitNew450F_h31.flatten)
     (hHeadR_S : toffoliCount W4_Q1518_Late450_Stack.headNew450R_S.flatten + 4 = toffoliCount Shadow20.MergeCut_h31.headNew450R_h31.flatten ∧
       measurementCount W4_Q1518_Late450_Stack.headNew450R_S.flatten = measurementCount Shadow20.MergeCut_h31.headNew450R_h31.flatten) :
-    toffoliCount (walkFalse465F_S 39) + 217 = toffoliCount (W4_Q1518_Late450_Stack.walkFalse450Ext24F_S 54) ∧
+    toffoliCount (walkFalse465F_S 39) + 216 = toffoliCount (W4_Q1518_Late450_Stack.walkFalse450Ext24F_S 54) ∧
     measurementCount (walkFalse465F_S 39) + 88 = measurementCount (W4_Q1518_Late450_Stack.walkFalse450Ext24F_S 54) ∧
     Challenge.gateSlots (walkFalse465F_S 39) ≤ Challenge.gateSlots (W4_Q1518_Late450_Stack.walkFalse450Ext24F_S 54) + 180000 ∧
-    toffoliCount (walkFalse465R_S 40) + 178 = toffoliCount (W4_Q1518_Late450_Stack.walkFalse450Ext24R_S 55) ∧
+    toffoliCount (walkFalse465R_S 40) + 177 = toffoliCount (W4_Q1518_Late450_Stack.walkFalse450Ext24R_S 55) ∧
     measurementCount (walkFalse465R_S 40) + 60 = measurementCount (W4_Q1518_Late450_Stack.walkFalse450Ext24R_S 55) ∧
     Challenge.gateSlots (walkFalse465R_S 40) ≤ Challenge.gateSlots (W4_Q1518_Late450_Stack.walkFalse450Ext24R_S 55) + 180000 := by
   have hF_mix := hF_mix_ld hExitF_S
@@ -19765,10 +19713,10 @@ theorem rawShadow450_to_orientedShadow450 (u v : Nat) (σ : Bool) (b : BasisStat
 /- ### Exact Static Proofs (`TailOK`, `GatePhysical`, Exact Count Deltas) for `cutRow450Div_base` & `cutRow450Mul_base` -/
 
 theorem cutRow450_counts_delta :
-    toffoliCount cutRow450Div_base + 9 = toffoliCount (cutRowHighDiv_PC 62 47 450 465 90 3) ∧
+    toffoliCount cutRow450Div_base + 8 = toffoliCount (cutRowHighDiv_PC 62 47 450 465 90 3) ∧
     measurementCount cutRow450Div_base = measurementCount (cutRowHighDiv_PC 62 47 450 465 90 3) + 148 ∧
     Challenge.gateSlots cutRow450Div_base ≤ Challenge.gateSlots (cutRowHighDiv_PC 62 47 450 465 90 3) + 320000 ∧
-    toffoliCount cutRow450Mul_base = toffoliCount (cutRowHighMul_PC 62 47 450 465 90 3) + 27 ∧
+    toffoliCount cutRow450Mul_base = toffoliCount (cutRowHighMul_PC 62 47 450 465 90 3) + 28 ∧
     measurementCount cutRow450Mul_base = measurementCount (cutRowHighMul_PC 62 47 450 465 90 3) + 177 ∧
     Challenge.gateSlots cutRow450Mul_base ≤ Challenge.gateSlots (cutRowHighMul_PC 62 47 450 465 90 3) + 320000 := by
   have hcl := coreL465_counts
