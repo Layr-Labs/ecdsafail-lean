@@ -75101,7 +75101,7 @@ theorem contractsDay5Early35 :
 def entryDay5Early35 : Challenge.Entry :=
   N1Cert1516.entryOfP1516 divide_D5_E35_SC465_FU19 multiply_D5_E35_SC465_FU19 square1516
 
-def boundsDay5Early35 : Challenge.Bounds := ⟨2017389, 1510179, 1516, 72000000⟩
+def boundsDay5Early35 : Challenge.Bounds := ⟨2017385, 1510175, 1516, 72000000⟩
 
 theorem certificateDay5Early35 : Challenge.Certificate entryDay5Early35 boundsDay5Early35 :=
   N1Cert1516.certificateP1516_of divide_D5_E35_SC465_FU19 multiply_D5_E35_SC465_FU19
