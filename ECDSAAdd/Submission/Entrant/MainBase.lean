@@ -97731,8 +97731,8 @@ theorem squareCFull_oddNC (k : Fp) : SqOddContract.SquareOddNC (squareCFull k) k
 
 attribute [local irreducible] coreO24_CFull routed0 in
 theorem squareCFull_counts (k : Fp) :
-    toffoliCount (squareCFull k) = 42537 ∧
-    measurementCount (squareCFull k) ≤ 42428 ∧
+    toffoliCount (squareCFull k) = 42543 ∧
+    measurementCount (squareCFull k) ≤ 42434 ∧
     Challenge.gateSlots (squareCFull k) ≤ 660000 := by
   obtain ⟨_, _, hT, hM, hS⟩ := coreO24_CFull_static (vOf k)
   obtain ⟨hrT, hrM, hrS⟩ := routed0_counts
@@ -97857,8 +97857,8 @@ theorem square1516_oddNC (k : Fp) : SqOddContract.SquareOddNC (square1516 k) k :
   OptSquareCFull.squareCFull_oddNC k
 
 theorem square1516_counts (k : Fp) :
-    toffoliCount (square1516 k) = 42537 ∧
-    measurementCount (square1516 k) ≤ 42428 ∧
+    toffoliCount (square1516 k) = 42543 ∧
+    measurementCount (square1516 k) ≤ 42434 ∧
     Challenge.gateSlots (square1516 k) ≤ 660000 :=
   OptSquareCFull.squareCFull_counts k
 
@@ -97919,7 +97919,7 @@ structure SquareP1516 (sqP : Fp → Program) (sT sM sS : Nat) : Prop where
   countS : ∀ k : Fp,
     Challenge.gateSlots (sqP k) ≤ Challenge.gateSlots (A161Generic.squareEntry StairSquareContract.L0 k) + sS
 
-theorem sq1516 : SquareP1516 square1516 5968 42428 660000 where
+theorem sq1516 : SquareP1516 square1516 5962 42434 660000 where
   odd_ok := square1516_oddNC
   phys := square1516_physical
   piece_ok := square1516_pieceOK
