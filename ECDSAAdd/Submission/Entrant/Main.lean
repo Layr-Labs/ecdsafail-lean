@@ -81178,7 +81178,7 @@ theorem contractsDay7_L1 :
 def entryDay7_L1 : Challenge.Entry :=
   N1Cert1516.entryOfP1516 divide_D7 multiply_D7 square1516
 
-def boundsDay7_L1 : Challenge.Bounds := ⟨2017235, 1510175, 1516, 72000000⟩
+def boundsDay7_L1 : Challenge.Bounds := ⟨2017233, 1510173, 1516, 72000000⟩
 
 theorem certificateDay7_L1 : Challenge.Certificate entryDay7_L1 boundsDay7_L1 :=
   N1Cert1516.certificateP1516_of divide_D7 multiply_D7
