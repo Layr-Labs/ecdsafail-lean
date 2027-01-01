@@ -4901,12 +4901,64 @@ theorem barrelE6_result_L (_ : Fin 1) (mir : Bool) (slot : Fin 17) (v : Nat) (s 
 
 namespace KeptParityE6
 def portE6 (_ : Nat) (q : Nat) : Wire :=
-  if q = 0 then scrAE6 else if q - 1 < 8 then tagsP.getD (q - 1) 0 else a0E6
-def placedE6 (_ : Nat) : List Gate :=
-  keptG (tagsP.getD · 0) (fun i => a0E6 - 1 + i) scrAE6 0 8
-theorem placedE6_run_eq (_ : Fin 1) (s : State) (m : List Bool) {P : Prop} (_ : P) :
+  if q = 0 then scrAE6 else if q - 1 < 8 then tagsP.getD (q - 1) 0 else a0E6 + (q - 9)
+def placedE6 (s : Nat) : List Gate := [.cx (portE6 s 0) (portE6 s 9),
+  .cx (portE6 s 10) (portE6 s 9), .ccx (portE6 s 2) (portE6 s 0) (portE6 s 10), .cx (portE6 s 10) (portE6 s 9),
+  .cx (portE6 s 11) (portE6 s 9), .ccx (portE6 s 3) (portE6 s 0) (portE6 s 11), .cx (portE6 s 11) (portE6 s 9),
+  .cx (portE6 s 12) (portE6 s 9), .ccx (portE6 s 4) (portE6 s 0) (portE6 s 12), .cx (portE6 s 12) (portE6 s 9),
+  .cx (portE6 s 13) (portE6 s 9), .ccx (portE6 s 5) (portE6 s 0) (portE6 s 13), .cx (portE6 s 13) (portE6 s 9),
+  .cx (portE6 s 14) (portE6 s 9), .ccx (portE6 s 6) (portE6 s 0) (portE6 s 14), .cx (portE6 s 14) (portE6 s 9),
+  .cx (portE6 s 15) (portE6 s 9), .ccx (portE6 s 7) (portE6 s 0) (portE6 s 15), .cx (portE6 s 15) (portE6 s 9),
+  .cx (portE6 s 16) (portE6 s 9), .ccx (portE6 s 8) (portE6 s 0) (portE6 s 16), .cx (portE6 s 16) (portE6 s 9)]
+theorem portE6_inj : ∀ a b : Fin 17, portE6 450 a.val = portE6 450 b.val → a = b := by decide
+set_option maxRecDepth 16000 in
+theorem placedE6_run_eq (_ : Fin 1) (s : State) (m : List Bool)
+    (h : KeptParity.relation (fun q => s.basis (portE6 450 q))) :
     run (GateMirror.forward (placedE6 450)) m s =
-      run (GateMirror.forward (keptG (tagsP.getD · 0) (fun i => a0E6 - 1 + i) scrAE6 0 8)) m s := rfl
+      run (GateMirror.forward (keptG (tagsP.getD · 0) (fun i => a0E6 - 1 + i) scrAE6 0 8)) m s := by
+  let f := portE6 450
+  let t : State := ⟨s.phase, fun q => s.basis (f q)⟩
+  have inj (a : Wire) (ha : a ∈ Finset.range 17) (b : Wire) (hb : b ∈ Finset.range 17)
+      (eq : f a = f b) : a = b :=
+    congrArg Fin.val (portE6_inj ⟨a, Finset.mem_range.mp ha⟩ ⟨b, Finset.mem_range.mp hb⟩ eq)
+  have hnf : GateMirror.forward (placedE6 450) = renameProgram f (GateMirror.forward KeptParity.replacement) := rfl
+  have hof : GateMirror.forward (keptG (tagsP.getD · 0) (fun i => a0E6 - 1 + i) scrAE6 0 8) =
+      renameProgram f (GateMirror.forward KeptParity.old) := rfl
+  have bNew : wires (GateMirror.forward KeptParity.replacement) ⊆ Finset.range 17 := by decide
+  have bOld : wires (GateMirror.forward KeptParity.old) ⊆ Finset.range 17 := by decide
+  have heq := KeptParity.same t m h
+  rw [hnf, hof]
+  have rp := run_rename_pool f (Finset.range 17) inj _ bNew m t s rfl (fun _ _ => rfl)
+  have rq := run_rename_pool f (Finset.range 17) inj _ bOld m t s rfl (fun _ _ => rfl)
+  apply State.extensionality
+  · rw [rp.1, rq.1, heq]
+  · funext w
+    by_cases hw : w ∈ (Finset.range 17).image f
+    · obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hw
+      rw [rp.2 a ha, rq.2 a ha, heq]
+    · rw [run_rename_pool_outside f (Finset.range 17) _ bNew m s w hw,
+          run_rename_pool_outside f (Finset.range 17) _ bOld m s w hw]
+theorem placedE6_counts :
+    toffoliCount (GateMirror.forward (placedE6 450)) + 1 =
+      toffoliCount (GateMirror.forward (keptG (tagsP.getD · 0) (fun i => a0E6 - 1 + i) scrAE6 0 8)) ∧
+    toffoliCount (GateMirror.inverse (placedE6 450)) + 1 =
+      toffoliCount (GateMirror.inverse (keptG (tagsP.getD · 0) (fun i => a0E6 - 1 + i) scrAE6 0 8)) ∧
+    measurementCount (GateMirror.forward (placedE6 450)) =
+      measurementCount (GateMirror.forward (keptG (tagsP.getD · 0) (fun i => a0E6 - 1 + i) scrAE6 0 8)) ∧
+    measurementCount (GateMirror.inverse (placedE6 450)) =
+      measurementCount (GateMirror.inverse (keptG (tagsP.getD · 0) (fun i => a0E6 - 1 + i) scrAE6 0 8)) ∧
+    Challenge.gateSlots (GateMirror.forward (placedE6 450)) =
+      Challenge.gateSlots (GateMirror.forward (keptG (tagsP.getD · 0) (fun i => a0E6 - 1 + i) scrAE6 0 8)) + 14 ∧
+    Challenge.gateSlots (GateMirror.inverse (placedE6 450)) =
+      Challenge.gateSlots (GateMirror.inverse (keptG (tagsP.getD · 0) (fun i => a0E6 - 1 + i) scrAE6 0 8)) + 14 := by
+  decide
+theorem placedE6_wires_sub :
+    wires (GateMirror.forward (placedE6 450)) ⊆
+      wires (GateMirror.forward (keptG (tagsP.getD · 0) (fun i => a0E6 - 1 + i) scrAE6 0 8)) ∧
+    wires (GateMirror.inverse (placedE6 450)) ⊆
+      wires (GateMirror.inverse (keptG (tagsP.getD · 0) (fun i => a0E6 - 1 + i) scrAE6 0 8)) := by
+  decide
+theorem placedE6_proper : (placedE6 450).all GateMirror.proper = true := by decide
 end KeptParityE6
 
 /- ### Section 1: Trailing 15-Tick Leave Entry (`fix0P ++ leaveFix1 ++ fix2P`) -/
@@ -9589,6 +9641,9 @@ def fix2E6R : List Gate :=
 
 def leaveFix3E6R : List Gate := [.cx 1602 1559, .cx 1601 1560, .cx 1559 1560]
 
+def leaveFix4E6R : List Gate :=
+  .make 1601 (OB5.sig (sE6 + 14) (sE6 + 1044)) 1561 :: (leaveFix4 sE6 hE6).drop 1
+
 def row0OldE6 : List Gate := rowGates (e0E6 + 6) (moveRowsE6.take 1)
 def row0NewE6 : List Gate :=
   [.make (tagsP.getD 0 0) (a0E6 - 1) (e0E6 + 6), .cx (e0E6 + 6) (a0E6 - 1)]
@@ -9604,7 +9659,7 @@ def leaveAdjustE6R : List Gate :=
 
 def beforeE6R : List Gate :=
   fix0E6R ++ leaveFix1 sE6 hE6 ++ fix2E6R ++ leaveFix3E6R ++
-  leaveFix4 sE6 hE6 ++ leaveFix5MoveE6R ++ leaveAdjustE6R
+  leaveFix4E6R ++ leaveFix5MoveE6R ++ leaveAdjustE6R
 
 def columnsE6R : List HighBankJoin.Column := columnsE6.take 16
 
@@ -9996,12 +10051,67 @@ theorem beforeE6R_valid_eq (s : State) (z : SkywalkNat.State) (g0 s0 : Bool) (h 
     rw [h.far, h.side]
     cases decide (Shadow.far (sbE6 (startE6 idx0)) 15 z) <;> cases decide (2 ^ sbE6 (startE6 idx0) ≤ z.u) <;> rfl
   obtain ⟨vFix3New, eqFix3New⟩ := fix3NewE6_valid_eq (run (GateMirror.forward preFix3) [] s) h59_pre3 hrel_pre3
-  obtain ⟨v3, eq3⟩ := DeadJoin.raw_swap_mid v2 vFix3New eqFix3New
+  obtain ⟨v3a, eq3a⟩ := DeadJoin.raw_swap_mid v2 vFix3New eqFix3New
+  -- Splice 3b: leaveFix4 sE6 hE6 [0] (.make 1560 sw0 1561 -> .make 1601 sw0 1561 via SideSw0)
+  let preSw0 : List Gate := preFix3 ++ leaveFix3E6R
+  let postSw0 : List Gate := (leaveFix4 sE6 hE6).drop 1 ++ leaveFix5MoveE6 ++ leaveAdjustE6
+  have hsp3b : preFix3 ++ (leaveFix3E6R ++ postFix3) =
+      preSw0 ++ ([.make 1560 (OB5.sig (sE6 + 14) (sE6 + 1044)) 1561] ++ postSw0) := by
+    have h4 : leaveFix4 sE6 hE6 = .make 1560 (OB5.sig (sE6 + 14) (sE6 + 1044)) 1561 :: (leaveFix4 sE6 hE6).drop 1 := by
+      (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+    simp only [preSw0, postSw0, postFix3]; conv_lhs => rw [h4]
+    simp only [List.append_assoc, List.cons_append, List.nil_append]
+  rw [hsp3b] at v3a
+  have hsw0_e6_s : s.basis 1602 = true → s.basis (OB5.sig (sE6 + 14) (sE6 + 1044)) = false := by
+    intro hs
+    change s.basis (e0E6_L (startE6 idx0) + 4) = true at hs
+    rw [h.side, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at hs
+    have rec0 := (recordedEventsE6 idx0 s z g0 s0 ⟨h.farSmall, h.endSmall⟩ h.odd h.record).1 0 (by decide)
+    change s.basis (OB5.sig (sE6 + 14) (sE6 + 1044)) = (SkywalkTrace.code (SkywalkRails.encode g0 s0 z.u z.v)).2 at rec0
+    exact rec0.trans (ECDSAAdd.Entrant.StairPacket.SideSw0.side_imp_not_sw0 _ 15 z g0 s0 h.odd h.farSmall hs.1 hs.2)
+  have hsw0_e6_chk :
+      ECDSAAdd.Entrant.StairPacket.SideSw0.popSetsZero 1559 preFix3 = true ∧
+      ECDSAAdd.Entrant.StairPacket.SideSw0.popSetsZero 1560 preFix3 = true ∧
+      ECDSAAdd.Entrant.StairPacket.SideSw0.popSetsZero 1561 preFix3 = true ∧
+      preFix3.all (fun g => decide (target g ≠ 1602 ∧ target g ≠ OB5.sig (sE6 + 14) (sE6 + 1044))) = true := by
+    (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+  let uPre3 := run (GateMirror.forward preFix3) [] s
+  have hu3_59 : uPre3.basis 1559 = false :=
+    ECDSAAdd.Entrant.StairPacket.SideSw0.basis_false_of_popSetsZero 1559 _ _ hsw0_e6_chk.1
+  have hu3_60 : uPre3.basis 1560 = false :=
+    ECDSAAdd.Entrant.StairPacket.SideSw0.basis_false_of_popSetsZero 1560 _ _ hsw0_e6_chk.2.1
+  have hu3_61 : uPre3.basis 1561 = false :=
+    ECDSAAdd.Entrant.StairPacket.SideSw0.basis_false_of_popSetsZero 1561 _ _ hsw0_e6_chk.2.2.1
+  have hu3_side : uPre3.basis 1602 = s.basis 1602 :=
+    DeadJoin.keeps_targets preFix3 1602 (fun g hg => (of_decide_eq_true (List.all_eq_true.mp hsw0_e6_chk.2.2.2 g hg)).1) s
+  have hu3_sw0 : uPre3.basis (OB5.sig (sE6 + 14) (sE6 + 1044)) = s.basis (OB5.sig (sE6 + 14) (sE6 + 1044)) :=
+    DeadJoin.keeps_targets preFix3 (OB5.sig (sE6 + 14) (sE6 + 1044)) (fun g hg => (of_decide_eq_true (List.all_eq_true.mp hsw0_e6_chk.2.2.2 g hg)).2) s
+  let uSw := run (GateMirror.forward preSw0) [] s
+  have huSw_eq : uSw = run [.CX 1602 1559, .CX 1601 1560, .CX 1559 1560] [] uPre3 := by
+    simp only [uSw, preSw0, uPre3, leaveFix3E6R, GateMirror.forward, List.map_append, List.map_cons,
+      List.map_nil, GateMirror.front, run_append, run_take, List.drop_nil]
+  have huSw_61 : uSw.basis 1561 = false := by
+    rw [huSw_eq]; simp [run, writeBit, hu3_61]
+  have huSw_60 : uSw.basis 1560 = (uSw.basis 1601 ^^ uSw.basis 1602) := by
+    rw [huSw_eq]; simp [run, writeBit, hu3_59, hu3_60]
+  have huSw_imp : uSw.basis 1602 = true → uSw.basis (OB5.sig (sE6 + 14) (sE6 + 1044)) = false := by
+    rw [huSw_eq]
+    simp [run, writeBit, show (1602 : Wire) ≠ 1559 by decide,
+      show (1602 : Wire) ≠ 1560 by decide,
+      show OB5.sig (sE6 + 14) (sE6 + 1044) ≠ 1559 by decide,
+      show OB5.sig (sE6 + 14) (sE6 + 1044) ≠ 1560 by decide, hu3_side, hu3_sw0]
+    exact hsw0_e6_s
+  obtain ⟨vSwNew, eqSwNew⟩ := ECDSAAdd.Entrant.StairPacket.SideSw0.make_sw0_raw_eq 1601 1602 (OB5.sig (sE6 + 14) (sE6 + 1044)) uSw
+    (by decide) (by decide) (by decide) huSw_61 huSw_60 huSw_imp
+  obtain ⟨v3, eq3b⟩ := DeadJoin.raw_swap_mid v3a vSwNew eqSwNew
   -- Splice 4: row0OldE6 -> row0NewE6
-  let preRow0 : List Gate := preFix3 ++ leaveFix3E6R ++ leaveFix4 sE6 hE6 ++ fix5PE6.take 27
+  let preRow0 : List Gate := preFix3 ++ leaveFix3E6R ++ leaveFix4E6R ++ fix5PE6.take 27
   let postRow0 : List Gate := rowGates (e0E6 + 6) (moveRowsE6.drop 1) ++ fix5PE6.drop 43 ++ leaveAdjustE6
-  have hsp4 : preFix3 ++ (leaveFix3E6R ++ postFix3) = preRow0 ++ (row0OldE6 ++ postRow0) := by
-    simp only [preRow0, postRow0, postFix3]; rw [leaveFix5MoveE6_split_row0]; simp only [List.append_assoc]
+  have hsp4 : preSw0 ++ ([.make 1601 (OB5.sig (sE6 + 14) (sE6 + 1044)) 1561] ++ postSw0) =
+      preRow0 ++ (row0OldE6 ++ postRow0) := by
+    simp only [preRow0, postRow0, preSw0, postSw0, leaveFix4E6R]
+    rw [leaveFix5MoveE6_split_row0]
+    simp only [List.append_assoc, List.cons_append, List.nil_append]
   rw [hsp4] at v3
   have hy6 : (run (GateMirror.forward preRow0) [] s).basis (e0E6 + 6) = false := by
     rw [DeadJoin.keeps_targets preRow0 (e0E6 + 6) (fun g hg =>
@@ -10023,7 +10133,7 @@ theorem beforeE6R_valid_eq (s : State) (z : SkywalkNat.State) (g0 s0 : Bool) (h 
   have huPre_eq_orig : uPre = run (GateMirror.forward (entryLeaveE6 450 ++ selPrefixE6 450 ++ [.cx (e0E6 + 6) (e0E6 + 3)])) [] s := by
     have heq4_all : run (GateMirror.forward (preAdj ++ leaveAdjustCoreE6)) [] s = run (GateMirror.forward beforeE6) [] s := by
       rw [show preAdj ++ leaveAdjustCoreE6 = preRow0 ++ (row0NewE6 ++ postRow0) by simp only [preAdj, postRow0, leaveAdjustE6, List.append_assoc]]
-      rw [eq4 [], ← hsp4, eq3 [], ← hsp3, eq2 [], ← hsp2, eq1 []]
+      rw [eq4 [], ← hsp4, eq3b [], ← hsp3b, eq3a [], ← hsp3, eq2 [], ← hsp2, eq1 []]
     -- Show preAdj = preAdj_old semantically directly from eq4..eq1 without leaveAdjustCoreE6!
     -- Easier: note eq4..eq1 replaced sublists strictly BEFORE leaveAdjustCoreE6!
     have hsp_orig : beforeE6 = (entryLeaveE6 450 ++ selPrefixE6 450 ++ [.cx (e0E6 + 6) (e0E6 + 3)]) ++ leaveAdjustCoreE6 := by
@@ -10166,7 +10276,7 @@ theorem beforeE6R_valid_eq (s : State) (z : SkywalkNat.State) (g0 s0 : Bool) (h 
     simp only [preAdj, preRow0, preFix3, beforeE6R, leaveFix5MoveE6R, leaveAdjustE6R, List.append_nil, List.append_assoc]
   rw [hfinal] at v5
   refine ⟨v5, fun m => ?_⟩
-  rw [← hfinal, eq5 m, ← hsp5, eq4 m, ← hsp4, eq3 m, ← hsp3, eq2 m, ← hsp2, eq1 m]
+  rw [← hfinal, eq5 m, ← hsp5, eq4 m, ← hsp4, eq3b m, ← hsp3b, eq3a m, ← hsp3, eq2 m, ← hsp2, eq1 m]
 
 theorem afterPartE6R_valid_eq (s : State) (z : SkywalkNat.State) (g0 s0 : Bool) (h : InputsE6 idx0 s z g0 s0) :
     let uB := run (GateMirror.forward beforeE6) [] s
@@ -10429,7 +10539,7 @@ theorem leaveE6R_pair (s : State) (z : SkywalkNat.State) (g0 s0 : Bool) (h : Inp
 end RoundtripE6R
 
 private theorem leaveE6R_scan_both :
-    (beforeE6R ++ afterPartE6R).foldl Shadow15E_450.scanGateE6 (true, 0, 0, 0, 0) = (true, 49, 125, 146, 893) := by
+    (beforeE6R ++ afterPartE6R).foldl Shadow15E_450.scanGateE6 (true, 0, 0, 0, 0) = (true, 48, 125, 146, 907) := by
   decide +kernel
 
 private theorem leaveE6R_gates_ok :
@@ -10442,10 +10552,10 @@ private theorem leaveE6R_gates_ok :
   exact h1
 
 private theorem leaveE6R_gate_counts :
-    beforeE6R.countP isCCX + afterPartE6R.countP isCCX = 49 ∧
+    beforeE6R.countP isCCX + afterPartE6R.countP isCCX = 48 ∧
     beforeE6R.countP isMake + afterPartE6R.countP isMake = 125 ∧
     beforeE6R.countP isPop + afterPartE6R.countP isPop = 146 ∧
-    beforeE6R.length + afterPartE6R.length = 893 := by
+    beforeE6R.length + afterPartE6R.length = 907 := by
   have h := leaveE6R_scan_both
   rw [Shadow15E_450.foldl_scanGateE6] at h
   simp only [Nat.zero_add, List.countP_append, List.length_append, Prod.mk.injEq] at h
@@ -10453,12 +10563,12 @@ private theorem leaveE6R_gate_counts :
 
 attribute [local irreducible] barrelE6 GateMirror.forward GateMirror.inverse toffoliCount measurementCount gateSlots in
 theorem leaveE6R_counts :
-    toffoliCount leaveE6R = 174 + barrelE6T false ∧
-    toffoliCount leaveInvE6R = 195 + barrelE6T true ∧
+    toffoliCount leaveE6R = 173 + barrelE6T false ∧
+    toffoliCount leaveInvE6R = 194 + barrelE6T true ∧
     measurementCount leaveE6R = 146 + barrelE6M false ∧
     measurementCount leaveInvE6R = 125 + barrelE6M true ∧
-    gateSlots leaveE6R = 1039 + barrelE6Slots false ∧
-    gateSlots leaveInvE6R = 1018 + barrelE6Slots true := by
+    gateSlots leaveE6R = 1053 + barrelE6Slots false ∧
+    gateSlots leaveInvE6R = 1032 + barrelE6Slots true := by
   have hs := leaveE6R_gate_counts
   have cb : Counts beforeE6R (beforeE6R.countP isCCX) (beforeE6R.countP isMake) (beforeE6R.countP isPop)
       beforeE6R.length := ⟨rfl, rfl, rfl, rfl⟩
@@ -17031,7 +17141,7 @@ theorem routedE6_slots (a n : Nat) (_bound : a + n ≤ 15) :
     exact ⟨by omega, by omega⟩
 
 theorem blockE6F_counts :
-    toffoliCount blockE6F.flatten = 1428 ∧
+    toffoliCount blockE6F.flatten = 1427 ∧
     measurementCount blockE6F.flatten = 785 ∧
     Challenge.gateSlots blockE6F.flatten ≤ 140000 := by
   have he := enterE6_counts
@@ -17052,7 +17162,7 @@ theorem blockE6F_counts :
   omega
 
 theorem blockE6R_counts :
-    toffoliCount blockE6R.flatten = 1429 ∧
+    toffoliCount blockE6R.flatten = 1428 ∧
     measurementCount blockE6R.flatten = 774 ∧
     Challenge.gateSlots blockE6R.flatten ≤ 140000 := by
   have he := enterE6_counts
@@ -17729,10 +17839,10 @@ theorem coreL465_scope :
 attribute [local irreducible] W4_Q1518_Late450_Stack.dropCtlW enterE6 enterInvE6 routedE6 unroutedE6 unroutedE6High
   E6R.leaveE6R E6R.leaveInvE6R ParkEndpoint465.parkP465 ParkEndpoint465.parkInvP465 Shadow7.portalP Shadow7.portalInvP Portal465Flag.portalInvFast465 in
 theorem coreL465_counts :
-    toffoliCount coreL465F_walk.flatten = 1439 ∧
+    toffoliCount coreL465F_walk.flatten = 1438 ∧
     measurementCount coreL465F_walk.flatten = 761 ∧
     gateSlots coreL465F_walk.flatten ≤ 140000 ∧
-    toffoliCount coreL465R_walk.flatten = 1448 ∧
+    toffoliCount coreL465R_walk.flatten = 1447 ∧
     measurementCount coreL465R_walk.flatten = 798 ∧
     gateSlots coreL465R_walk.flatten ≤ 140000 := by
   have heF := dropE6F_counts_chk
@@ -21458,9 +21568,9 @@ private theorem counts_nat_cancelR {tCore tNew tCut tHead tExit mCore mNew mCut 
 
 private theorem walkF_counts_bridge (P1 P2 P3 A B C D : Program) (f : Wire → Wire)
     (hD : D = C ++ P3)
-    (hA : toffoliCount A = toffoliCount B + 1375 ∧ measurementCount A = measurementCount B + 724 ∧ Challenge.gateSlots A ≤ Challenge.gateSlots B + 180000)
+    (hA : toffoliCount A = toffoliCount B + 1374 ∧ measurementCount A = measurementCount B + 724 ∧ Challenge.gateSlots A ≤ Challenge.gateSlots B + 180000)
     (hC : toffoliCount C = 1617 ∧ measurementCount C = 822) :
-    toffoliCount (P1 ++ renameProgram f (P2 ++ A ++ P3)) + 242 =
+    toffoliCount (P1 ++ renameProgram f (P2 ++ A ++ P3)) + 243 =
       toffoliCount (P1 ++ renameProgram f (P2 ++ B ++ D)) ∧
     measurementCount (P1 ++ renameProgram f (P2 ++ A ++ P3)) + 98 =
       measurementCount (P1 ++ renameProgram f (P2 ++ B ++ D)) ∧
@@ -21475,9 +21585,9 @@ private theorem walkF_counts_bridge (P1 P2 P3 A B C D : Program) (f : Wire → W
 
 private theorem walkR_counts_bridge (P1 P2 P3 A B C D : Program) (f : Wire → Wire)
     (hD : D = P1 ++ C)
-    (hA : toffoliCount A = toffoliCount B + 1420 ∧ measurementCount A = measurementCount B + 731 ∧ Challenge.gateSlots A ≤ Challenge.gateSlots B + 180000)
+    (hA : toffoliCount A = toffoliCount B + 1419 ∧ measurementCount A = measurementCount B + 731 ∧ Challenge.gateSlots A ≤ Challenge.gateSlots B + 180000)
     (hC : toffoliCount C = 1623 ∧ measurementCount C = 801) :
-    toffoliCount (renameProgram f (P1 ++ A ++ P2) ++ P3) + 203 =
+    toffoliCount (renameProgram f (P1 ++ A ++ P2) ++ P3) + 204 =
       toffoliCount (renameProgram f (D ++ B ++ P2) ++ P3) ∧
     measurementCount (renameProgram f (P1 ++ A ++ P2) ++ P3) + 70 =
       measurementCount (renameProgram f (D ++ B ++ P2) ++ P3) ∧
@@ -21742,7 +21852,7 @@ attribute [local irreducible] toffoliCount measurementCount Challenge.gateSlots 
 private theorem hF_suf_ld
     (hExitF_S : toffoliCount W4_Q1518_Late450_Stack.exitNew450F_S.flatten + 2 = toffoliCount Shadow20.MergeCut_h31.exitNew450F_h31.flatten ∧
       measurementCount W4_Q1518_Late450_Stack.exitNew450F_S.flatten = measurementCount Shadow20.MergeCut_h31.exitNew450F_h31.flatten) :
-    toffoliCount forwardSuffix465_S.flatten = toffoliCount W4_Q1518_Late450_Stack.forwardSuffix450P_S.flatten + 1375 ∧
+    toffoliCount forwardSuffix465_S.flatten = toffoliCount W4_Q1518_Late450_Stack.forwardSuffix450P_S.flatten + 1374 ∧
     measurementCount forwardSuffix465_S.flatten = measurementCount W4_Q1518_Late450_Stack.forwardSuffix450P_S.flatten + 724 ∧
     Challenge.gateSlots forwardSuffix465_S.flatten ≤ Challenge.gateSlots W4_Q1518_Late450_Stack.forwardSuffix450P_S.flatten + 180000 := by
   have hle5_all := E5To23.leaveE5R_23_counts
@@ -21757,7 +21867,7 @@ private theorem hF_suf_ld
   have hx := exit465_counts
   have h450F_c := h450F_c_ld
   have hF_suf : toffoliCount forwardSuffix465_S.flatten =
-        toffoliCount W4_Q1518_Late450_Stack.forwardSuffix450P_S.flatten + 1375 ∧
+        toffoliCount W4_Q1518_Late450_Stack.forwardSuffix450P_S.flatten + 1374 ∧
       measurementCount forwardSuffix465_S.flatten =
         measurementCount W4_Q1518_Late450_Stack.forwardSuffix450P_S.flatten + 724 ∧
       Challenge.gateSlots forwardSuffix465_S.flatten ≤
@@ -21807,7 +21917,7 @@ attribute [local irreducible] toffoliCount measurementCount Challenge.gateSlots 
 private theorem hR_pre_ld
     (hHeadR_S : toffoliCount W4_Q1518_Late450_Stack.headNew450R_S.flatten + 4 = toffoliCount Shadow20.MergeCut_h31.headNew450R_h31.flatten ∧
       measurementCount W4_Q1518_Late450_Stack.headNew450R_S.flatten = measurementCount Shadow20.MergeCut_h31.headNew450R_h31.flatten) :
-    toffoliCount reversePrefix465_S.flatten = toffoliCount W4_Q1518_Late450_Stack.reversePrefix450P_S.flatten + 1420 ∧
+    toffoliCount reversePrefix465_S.flatten = toffoliCount W4_Q1518_Late450_Stack.reversePrefix450P_S.flatten + 1419 ∧
     measurementCount reversePrefix465_S.flatten = measurementCount W4_Q1518_Late450_Stack.reversePrefix450P_S.flatten + 731 ∧
     Challenge.gateSlots reversePrefix465_S.flatten ≤ Challenge.gateSlots W4_Q1518_Late450_Stack.reversePrefix450P_S.flatten + 180000 := by
   have hle5_all := E5To23.leaveE5R_23_counts
@@ -21822,7 +21932,7 @@ private theorem hR_pre_ld
   have hx := exit465_counts
   have h450R_c := h450R_c_ld
   have hR_pre : toffoliCount reversePrefix465_S.flatten =
-        toffoliCount W4_Q1518_Late450_Stack.reversePrefix450P_S.flatten + 1420 ∧
+        toffoliCount W4_Q1518_Late450_Stack.reversePrefix450P_S.flatten + 1419 ∧
       measurementCount reversePrefix465_S.flatten =
         measurementCount W4_Q1518_Late450_Stack.reversePrefix450P_S.flatten + 731 ∧
       Challenge.gateSlots reversePrefix465_S.flatten ≤
@@ -21872,11 +21982,11 @@ attribute [local irreducible] toffoliCount measurementCount Challenge.gateSlots 
 private theorem hF_mix_ld
     (hExitF_S : toffoliCount W4_Q1518_Late450_Stack.exitNew450F_S.flatten + 2 = toffoliCount Shadow20.MergeCut_h31.exitNew450F_h31.flatten ∧
       measurementCount W4_Q1518_Late450_Stack.exitNew450F_S.flatten = measurementCount Shadow20.MergeCut_h31.exitNew450F_h31.flatten) :
-    toffoliCount mixedFalse465Ext24F_S = toffoliCount W4_Q1518_Late450_Stack.mixedFalse450Ext24F_S + 1375 ∧
+    toffoliCount mixedFalse465Ext24F_S = toffoliCount W4_Q1518_Late450_Stack.mixedFalse450Ext24F_S + 1374 ∧
     measurementCount mixedFalse465Ext24F_S = measurementCount W4_Q1518_Late450_Stack.mixedFalse450Ext24F_S + 724 ∧
     Challenge.gateSlots mixedFalse465Ext24F_S ≤ Challenge.gateSlots W4_Q1518_Late450_Stack.mixedFalse450Ext24F_S + 180000 := by
   have hF_suf := hF_suf_ld hExitF_S
-  have hF_mix : toffoliCount mixedFalse465Ext24F_S = toffoliCount W4_Q1518_Late450_Stack.mixedFalse450Ext24F_S + 1375 ∧
+  have hF_mix : toffoliCount mixedFalse465Ext24F_S = toffoliCount W4_Q1518_Late450_Stack.mixedFalse450Ext24F_S + 1374 ∧
       measurementCount mixedFalse465Ext24F_S = measurementCount W4_Q1518_Late450_Stack.mixedFalse450Ext24F_S + 724 ∧
       Challenge.gateSlots mixedFalse465Ext24F_S ≤ Challenge.gateSlots W4_Q1518_Late450_Stack.mixedFalse450Ext24F_S + 180000 := by
     let headF := (W4_Q1518_Late450_Stack.interiorPrefixF_S false).flatten ++
@@ -21924,11 +22034,11 @@ attribute [local irreducible] toffoliCount measurementCount Challenge.gateSlots 
 private theorem hR_mix_ld
     (hHeadR_S : toffoliCount W4_Q1518_Late450_Stack.headNew450R_S.flatten + 4 = toffoliCount Shadow20.MergeCut_h31.headNew450R_h31.flatten ∧
       measurementCount W4_Q1518_Late450_Stack.headNew450R_S.flatten = measurementCount Shadow20.MergeCut_h31.headNew450R_h31.flatten) :
-    toffoliCount mixedFalse465Ext24R_S = toffoliCount W4_Q1518_Late450_Stack.mixedFalse450Ext24R_S + 1420 ∧
+    toffoliCount mixedFalse465Ext24R_S = toffoliCount W4_Q1518_Late450_Stack.mixedFalse450Ext24R_S + 1419 ∧
     measurementCount mixedFalse465Ext24R_S = measurementCount W4_Q1518_Late450_Stack.mixedFalse450Ext24R_S + 731 ∧
     Challenge.gateSlots mixedFalse465Ext24R_S ≤ Challenge.gateSlots W4_Q1518_Late450_Stack.mixedFalse450Ext24R_S + 180000 := by
   have hR_pre := hR_pre_ld hHeadR_S
-  have hR_mix : toffoliCount mixedFalse465Ext24R_S = toffoliCount W4_Q1518_Late450_Stack.mixedFalse450Ext24R_S + 1420 ∧
+  have hR_mix : toffoliCount mixedFalse465Ext24R_S = toffoliCount W4_Q1518_Late450_Stack.mixedFalse450Ext24R_S + 1419 ∧
       measurementCount mixedFalse465Ext24R_S = measurementCount W4_Q1518_Late450_Stack.mixedFalse450Ext24R_S + 731 ∧
       Challenge.gateSlots mixedFalse465Ext24R_S ≤ Challenge.gateSlots W4_Q1518_Late450_Stack.mixedFalse450Ext24R_S + 180000 := by
     let tailR := Shadow15End.TickCut15E.unrouted15EHigh Shadow20.MixedWindow425.e3 1 14 ++
@@ -21983,10 +22093,10 @@ theorem walkFalse465_S_counts_delta
       measurementCount W4_Q1518_Late450_Stack.exitNew450F_S.flatten = measurementCount Shadow20.MergeCut_h31.exitNew450F_h31.flatten)
     (hHeadR_S : toffoliCount W4_Q1518_Late450_Stack.headNew450R_S.flatten + 4 = toffoliCount Shadow20.MergeCut_h31.headNew450R_h31.flatten ∧
       measurementCount W4_Q1518_Late450_Stack.headNew450R_S.flatten = measurementCount Shadow20.MergeCut_h31.headNew450R_h31.flatten) :
-    toffoliCount (walkFalse465F_S 39) + 242 = toffoliCount (W4_Q1518_Late450_Stack.walkFalse450Ext24F_S 54) ∧
+    toffoliCount (walkFalse465F_S 39) + 243 = toffoliCount (W4_Q1518_Late450_Stack.walkFalse450Ext24F_S 54) ∧
     measurementCount (walkFalse465F_S 39) + 98 = measurementCount (W4_Q1518_Late450_Stack.walkFalse450Ext24F_S 54) ∧
     Challenge.gateSlots (walkFalse465F_S 39) ≤ Challenge.gateSlots (W4_Q1518_Late450_Stack.walkFalse450Ext24F_S 54) + 180000 ∧
-    toffoliCount (walkFalse465R_S 40) + 203 = toffoliCount (W4_Q1518_Late450_Stack.walkFalse450Ext24R_S 55) ∧
+    toffoliCount (walkFalse465R_S 40) + 204 = toffoliCount (W4_Q1518_Late450_Stack.walkFalse450Ext24R_S 55) ∧
     measurementCount (walkFalse465R_S 40) + 70 = measurementCount (W4_Q1518_Late450_Stack.walkFalse450Ext24R_S 55) ∧
     Challenge.gateSlots (walkFalse465R_S 40) ≤ Challenge.gateSlots (W4_Q1518_Late450_Stack.walkFalse450Ext24R_S 55) + 180000 := by
   have hF_mix := hF_mix_ld hExitF_S
@@ -23107,10 +23217,10 @@ theorem rawShadow450_to_orientedShadow450 (u v : Nat) (σ : Bool) (b : BasisStat
 /- ### Exact Static Proofs (`TailOK`, `GatePhysical`, Exact Count Deltas) for `cutRow450Div_base` & `cutRow450Mul_base` -/
 
 theorem cutRow450_counts_delta :
-    toffoliCount cutRow450Div_base + 33 = toffoliCount (cutRowHighDiv_PC 62 47 450 465 90 3) ∧
+    toffoliCount cutRow450Div_base + 34 = toffoliCount (cutRowHighDiv_PC 62 47 450 465 90 3) ∧
     measurementCount cutRow450Div_base = measurementCount (cutRowHighDiv_PC 62 47 450 465 90 3) + 138 ∧
     Challenge.gateSlots cutRow450Div_base ≤ Challenge.gateSlots (cutRowHighDiv_PC 62 47 450 465 90 3) + 320000 ∧
-    toffoliCount cutRow450Mul_base = toffoliCount (cutRowHighMul_PC 62 47 450 465 90 3) + 3 ∧
+    toffoliCount cutRow450Mul_base = toffoliCount (cutRowHighMul_PC 62 47 450 465 90 3) + 2 ∧
     measurementCount cutRow450Mul_base = measurementCount (cutRowHighMul_PC 62 47 450 465 90 3) + 167 ∧
     Challenge.gateSlots cutRow450Mul_base ≤ Challenge.gateSlots (cutRowHighMul_PC 62 47 450 465 90 3) + 320000 := by
   have hcl := coreL465_counts
@@ -27616,6 +27726,9 @@ def newMid35 : List Gate :=
 def fix2_35R : List Gate := (fix2_35 s35 h35).take 19 ++ newMid35 ++ (fix2_35 s35 h35).drop 25
 def leaveFix3_35R : List Gate := [Gate.cx (h35 + 1573) 1559, Gate.cx (h35 + 1572) 1560, Gate.cx 1559 1560]
 
+def leaveFix4_35R : List Gate :=
+  Gate.make (h35 + 1572) (OB5.sig (s35 + 9) (s35 + 1044)) 1561 :: (leaveFix4_35 s35).drop 1
+
 def row0New35 : List Gate :=
   [Gate.make (tags35.getD 0 0) (a035 - 1) (e035 + 6), Gate.cx (e035 + 6) (a035 - 1)]
 
@@ -27624,7 +27737,7 @@ def leaveFix5Move35R : List Gate :=
 
 def before35R : List Gate :=
   fix0_35R ++ leaveFix1_35 s35 ++ fix2_35R ++ leaveFix3_35R ++
-  leaveFix4_35 s35 ++ leaveFix5Move35R ++ leaveAdjust35
+  leaveFix4_35R ++ leaveFix5Move35R ++ leaveAdjust35
 
 def columns35R : List HighBankJoin.Column := columns35.take 11
 
@@ -33306,14 +33419,67 @@ private theorem before35R_valid_eq (s : State) (z : SkywalkNat.State) (g0 s0 : B
     rw [h.far, h.side]
     cases decide (Shadow.far h35 10 z) <;> cases decide (2 ^ h35 ≤ z.u) <;> rfl
   obtain ⟨vFix3New, eqFix3New⟩ := fix3New35_valid_eq (run (GateMirror.forward preFix3) [] s) h59_pre3 hrel_pre3
-  obtain ⟨v3, eq3⟩ := DeadJoin.raw_swap_mid v2 vFix3New eqFix3New
+  obtain ⟨v3a, eq3a⟩ := DeadJoin.raw_swap_mid v2 vFix3New eqFix3New
+  -- Splice 3b: leaveFix4_35 s35 [0] (.make 1560 sw0 1561 -> .make 1805 sw0 1561 via SideSw0)
+  let preSw0 : List Gate := preFix3 ++ leaveFix3_35R
+  let postSw0 : List Gate := (leaveFix4_35 s35).drop 1 ++ leaveFix5Move35 ++ leaveAdjust35
+  have hsp3b : preFix3 ++ (leaveFix3_35R ++ postFix3) =
+      preSw0 ++ ([.make 1560 (OB5.sig (s35 + 9) (s35 + 1044)) 1561] ++ postSw0) := by
+    have h4 : leaveFix4_35 s35 = .make 1560 (OB5.sig (s35 + 9) (s35 + 1044)) 1561 :: (leaveFix4_35 s35).drop 1 := by
+      (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+    simp only [preSw0, postSw0, postFix3]; conv_lhs => rw [h4]
+    simp only [List.append_assoc, List.cons_append, List.nil_append]
+  rw [hsp3b] at v3a
+  have hsw0_35_s : s.basis 1806 = true → s.basis (OB5.sig (s35 + 9) (s35 + 1044)) = false := by
+    intro hs
+    rw [show (1806 : Wire) = e035 + 4 by decide, h.side, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at hs
+    have rec0 := (recordedEvents35 s z g0 s0 ⟨h.farSmall, h.endSmall⟩ h.odd h.record).1 0 (by decide)
+    change s.basis (OB5.sig (s35 + 9) (s35 + 1044)) = (SkywalkTrace.code (SkywalkRails.encode g0 s0 z.u z.v)).2 at rec0
+    exact rec0.trans (ECDSAAdd.Entrant.StairPacket.SideSw0.side_imp_not_sw0 _ 10 z g0 s0 h.odd h.farSmall hs.1 hs.2)
+  have hsw0_35_chk :
+      ECDSAAdd.Entrant.StairPacket.SideSw0.popSetsZero 1559 preFix3 = true ∧
+      ECDSAAdd.Entrant.StairPacket.SideSw0.popSetsZero 1560 preFix3 = true ∧
+      ECDSAAdd.Entrant.StairPacket.SideSw0.popSetsZero 1561 preFix3 = true ∧
+      preFix3.all (fun g => decide (target g ≠ 1806 ∧ target g ≠ OB5.sig (s35 + 9) (s35 + 1044))) = true := by
+    (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+  let uPre3 := run (GateMirror.forward preFix3) [] s
+  have hu3_59 : uPre3.basis 1559 = false :=
+    ECDSAAdd.Entrant.StairPacket.SideSw0.basis_false_of_popSetsZero 1559 _ _ hsw0_35_chk.1
+  have hu3_60 : uPre3.basis 1560 = false :=
+    ECDSAAdd.Entrant.StairPacket.SideSw0.basis_false_of_popSetsZero 1560 _ _ hsw0_35_chk.2.1
+  have hu3_61 : uPre3.basis 1561 = false :=
+    ECDSAAdd.Entrant.StairPacket.SideSw0.basis_false_of_popSetsZero 1561 _ _ hsw0_35_chk.2.2.1
+  have hu3_side : uPre3.basis 1806 = s.basis 1806 :=
+    DeadJoin.keeps_targets preFix3 1806 (fun g hg => (of_decide_eq_true (List.all_eq_true.mp hsw0_35_chk.2.2.2 g hg)).1) s
+  have hu3_sw0 : uPre3.basis (OB5.sig (s35 + 9) (s35 + 1044)) = s.basis (OB5.sig (s35 + 9) (s35 + 1044)) :=
+    DeadJoin.keeps_targets preFix3 (OB5.sig (s35 + 9) (s35 + 1044)) (fun g hg => (of_decide_eq_true (List.all_eq_true.mp hsw0_35_chk.2.2.2 g hg)).2) s
+  let uSw := run (GateMirror.forward preSw0) [] s
+  have huSw_eq : uSw = run [.CX 1806 1559, .CX 1805 1560, .CX 1559 1560] [] uPre3 := by
+    simp only [uSw, preSw0, uPre3, leaveFix3_35R, show h35 + 1573 = 1806 from rfl,
+      show h35 + 1572 = 1805 from rfl, GateMirror.forward, List.map_append, List.map_cons,
+      List.map_nil, GateMirror.front, run_append, run_take, List.drop_nil]
+  have huSw_61 : uSw.basis 1561 = false := by
+    rw [huSw_eq]; simp [run, writeBit, hu3_61]
+  have huSw_60 : uSw.basis 1560 = (uSw.basis 1805 ^^ uSw.basis 1806) := by
+    rw [huSw_eq]; simp [run, writeBit, hu3_59, hu3_60]
+  have huSw_imp : uSw.basis 1806 = true → uSw.basis (OB5.sig (s35 + 9) (s35 + 1044)) = false := by
+    rw [huSw_eq]
+    simp [run, writeBit, show (1806 : Wire) ≠ 1559 by decide,
+      show (1806 : Wire) ≠ 1560 by decide,
+      show OB5.sig (s35 + 9) (s35 + 1044) ≠ 1559 by decide,
+      show OB5.sig (s35 + 9) (s35 + 1044) ≠ 1560 by decide, hu3_side, hu3_sw0]
+    exact hsw0_35_s
+  obtain ⟨vSwNew, eqSwNew⟩ := ECDSAAdd.Entrant.StairPacket.SideSw0.make_sw0_raw_eq 1805 1806 (OB5.sig (s35 + 9) (s35 + 1044)) uSw
+    (by decide) (by decide) (by decide) huSw_61 huSw_60 huSw_imp
+  obtain ⟨v3, eq3b⟩ := DeadJoin.raw_swap_mid v3a vSwNew eqSwNew
   -- Splice 4: row0Old35 -> row0New35
-  let preRow0 : List Gate := preFix3 ++ leaveFix3_35R ++ leaveFix4_35 s35 ++ leaveFix5Pre35 s35 h35
+  let preRow0 : List Gate := preFix3 ++ leaveFix3_35R ++ leaveFix4_35R ++ leaveFix5Pre35 s35 h35
   let postRow0 : List Gate := rowGates (e035 + 6) (moveRows35.drop 1) ++ leaveFix5Post35 h35 ++ leaveAdjust35
-  have hsp4 : preFix3 ++ (leaveFix3_35R ++ postFix3) = preRow0 ++ (row0Old35 ++ postRow0) := by
-    simp only [preRow0, postRow0, postFix3]
+  have hsp4 : preSw0 ++ ([.make 1805 (OB5.sig (s35 + 9) (s35 + 1044)) 1561] ++ postSw0) =
+      preRow0 ++ (row0Old35 ++ postRow0) := by
+    simp only [preRow0, postRow0, preSw0, postSw0, leaveFix4_35R, show h35 + 1572 = 1805 from rfl]
     rw [leaveFix5Move35_split_row0]
-    simp only [List.append_assoc]
+    simp only [List.append_assoc, List.cons_append, List.nil_append]
   rw [hsp4] at v3
   have hy6 : (run (GateMirror.forward preRow0) [] s).basis (e035 + 6) = false := by
     rw [DeadJoin.keeps_targets preRow0 (e035 + 6) (fun g hg =>
@@ -33329,7 +33495,7 @@ private theorem before35R_valid_eq (s : State) (z : SkywalkNat.State) (g0 s0 : B
     simp only [preRow0, postRow0, preFix3, before35R, leaveFix5Move35R, List.append_assoc]
   rw [hfinal] at v4
   refine ⟨v4, fun m => ?_⟩
-  rw [← hfinal, eq4 m, ← hsp4, eq3 m, ← hsp3, newMid35_eq_lit, eq2 m, ← hsp2, eq1 m]
+  rw [← hfinal, eq4 m, ← hsp4, eq3b m, ← hsp3b, eq3a m, ← hsp3, newMid35_eq_lit, eq2 m, ← hsp2, eq1 m]
 
 private def col1135 : List Gate :=
   [.cx (a035 - 1 + 11) (bankW35 11), .cx (bankW35 11) (a035 - 1 + 11), .pop scrB35 (bankW35 11) (a035 - 1 + 11)]
@@ -51777,6 +51943,9 @@ def newMidE7 : List Gate :=
 def fix2_E7R : List Gate := fix2_E7.take 19 ++ newMidE7 ++ fix2_E7.drop 25
 def leaveFix3_E7R : List Gate := [Gate.cx (e0E7 + 4) 1559, Gate.cx (e0E7 + 3) 1560, Gate.cx 1559 1560]
 
+def leaveFix4_E7R : List Gate :=
+  Gate.make (e0E7 + 3) (OB5.sig (sE7 + 9) (sE7 + 1044)) 1561 :: leaveFix4_E7.drop 1
+
 def row0OldE7 : List Gate :=
   [.cx (a0E7 - 1) (e0E7 + 6), .ccx (tagsE7.getD 0 0) (e0E7 + 6) (a0E7 - 1), .cx (a0E7 - 1) (e0E7 + 6)]
 
@@ -51788,7 +51957,7 @@ def leaveFix5MoveE7R : List Gate :=
 
 def beforeE7R : List Gate :=
   fix0_E7R ++ leaveFix1_E7 ++ fix2_E7R ++ leaveFix3_E7R ++
-  leaveFix4_E7 ++ leaveFix5MoveE7R ++ leaveAdjustE7
+  leaveFix4_E7R ++ leaveFix5MoveE7R ++ leaveAdjustE7
 
 def columnsE7R : List HighBankJoin.Column := columnsE7.take 11
 
@@ -59461,14 +59630,67 @@ private theorem beforeE7R_valid_eq (s : State) (z : SkywalkNat.State) (g0 s0 : B
     rw [h.far, h.side]
     cases decide (Shadow.far hE7 10 z) <;> cases decide (2 ^ hE7 ≤ z.u) <;> rfl
   obtain ⟨vFix3New, eqFix3New⟩ := fix3NewE7_valid_eq (run (GateMirror.forward preFix3) [] s) h59_pre3 hrel_pre3
-  obtain ⟨v3, eq3⟩ := DeadJoin.raw_swap_mid v2 vFix3New eqFix3New
+  obtain ⟨v3a, eq3a⟩ := DeadJoin.raw_swap_mid v2 vFix3New eqFix3New
+  -- Splice 3b: leaveFix4_E7 [0] (.make 1560 sw0 1561 -> .make 837 sw0 1561 via SideSw0)
+  let preSw0 : List Gate := preFix3 ++ leaveFix3_E7R
+  let postSw0 : List Gate := leaveFix4_E7.drop 1 ++ leaveFix5MoveE7 ++ leaveAdjustE7
+  have hsp3b : preFix3 ++ (leaveFix3_E7R ++ postFix3) =
+      preSw0 ++ ([.make 1560 (OB5.sig (sE7 + 9) (sE7 + 1044)) 1561] ++ postSw0) := by
+    have h4 : leaveFix4_E7 = .make 1560 (OB5.sig (sE7 + 9) (sE7 + 1044)) 1561 :: leaveFix4_E7.drop 1 := by
+      (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+    simp only [preSw0, postSw0, postFix3]; conv_lhs => rw [h4]
+    simp only [List.append_assoc, List.cons_append, List.nil_append]
+  rw [hsp3b] at v3a
+  have hsw0_e7_s : s.basis 838 = true → s.basis (OB5.sig (sE7 + 9) (sE7 + 1044)) = false := by
+    intro hs
+    rw [show (838 : Wire) = e0E7 + 4 by decide, h.side, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at hs
+    have rec0 := (recordedEventsE7 s z g0 s0 ⟨h.farSmall, h.endSmall⟩ h.odd h.record).1 0 (by decide)
+    change s.basis (OB5.sig (sE7 + 9) (sE7 + 1044)) = (SkywalkTrace.code (SkywalkRails.encode g0 s0 z.u z.v)).2 at rec0
+    exact rec0.trans (ECDSAAdd.Entrant.StairPacket.SideSw0.side_imp_not_sw0 _ 10 z g0 s0 h.odd h.farSmall hs.1 hs.2)
+  have hsw0_e7_chk :
+      ECDSAAdd.Entrant.StairPacket.SideSw0.popSetsZero 1559 preFix3 = true ∧
+      ECDSAAdd.Entrant.StairPacket.SideSw0.popSetsZero 1560 preFix3 = true ∧
+      ECDSAAdd.Entrant.StairPacket.SideSw0.popSetsZero 1561 preFix3 = true ∧
+      preFix3.all (fun g => decide (target g ≠ 838 ∧ target g ≠ OB5.sig (sE7 + 9) (sE7 + 1044))) = true := by
+    (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+  let uPre3 := run (GateMirror.forward preFix3) [] s
+  have hu3_59 : uPre3.basis 1559 = false :=
+    ECDSAAdd.Entrant.StairPacket.SideSw0.basis_false_of_popSetsZero 1559 _ _ hsw0_e7_chk.1
+  have hu3_60 : uPre3.basis 1560 = false :=
+    ECDSAAdd.Entrant.StairPacket.SideSw0.basis_false_of_popSetsZero 1560 _ _ hsw0_e7_chk.2.1
+  have hu3_61 : uPre3.basis 1561 = false :=
+    ECDSAAdd.Entrant.StairPacket.SideSw0.basis_false_of_popSetsZero 1561 _ _ hsw0_e7_chk.2.2.1
+  have hu3_side : uPre3.basis 838 = s.basis 838 :=
+    DeadJoin.keeps_targets preFix3 838 (fun g hg => (of_decide_eq_true (List.all_eq_true.mp hsw0_e7_chk.2.2.2 g hg)).1) s
+  have hu3_sw0 : uPre3.basis (OB5.sig (sE7 + 9) (sE7 + 1044)) = s.basis (OB5.sig (sE7 + 9) (sE7 + 1044)) :=
+    DeadJoin.keeps_targets preFix3 (OB5.sig (sE7 + 9) (sE7 + 1044)) (fun g hg => (of_decide_eq_true (List.all_eq_true.mp hsw0_e7_chk.2.2.2 g hg)).2) s
+  let uSw := run (GateMirror.forward preSw0) [] s
+  have huSw_eq : uSw = run [.CX 838 1559, .CX 837 1560, .CX 1559 1560] [] uPre3 := by
+    simp only [uSw, preSw0, uPre3, leaveFix3_E7R, show e0E7 + 4 = 838 from rfl,
+      show e0E7 + 3 = 837 from rfl, GateMirror.forward, List.map_append, List.map_cons,
+      List.map_nil, GateMirror.front, run_append, run_take, List.drop_nil]
+  have huSw_61 : uSw.basis 1561 = false := by
+    rw [huSw_eq]; simp [run, writeBit, hu3_61]
+  have huSw_60 : uSw.basis 1560 = (uSw.basis 837 ^^ uSw.basis 838) := by
+    rw [huSw_eq]; simp [run, writeBit, hu3_59, hu3_60]
+  have huSw_imp : uSw.basis 838 = true → uSw.basis (OB5.sig (sE7 + 9) (sE7 + 1044)) = false := by
+    rw [huSw_eq]
+    simp [run, writeBit, show (838 : Wire) ≠ 1559 by decide,
+      show (838 : Wire) ≠ 1560 by decide,
+      show OB5.sig (sE7 + 9) (sE7 + 1044) ≠ 1559 by decide,
+      show OB5.sig (sE7 + 9) (sE7 + 1044) ≠ 1560 by decide, hu3_side, hu3_sw0]
+    exact hsw0_e7_s
+  obtain ⟨vSwNew, eqSwNew⟩ := ECDSAAdd.Entrant.StairPacket.SideSw0.make_sw0_raw_eq 837 838 (OB5.sig (sE7 + 9) (sE7 + 1044)) uSw
+    (by decide) (by decide) (by decide) huSw_61 huSw_60 huSw_imp
+  obtain ⟨v3, eq3b⟩ := DeadJoin.raw_swap_mid v3a vSwNew eqSwNew
   -- Splice 4: row0OldE7 -> row0NewE7
-  let preRow0 : List Gate := preFix3 ++ leaveFix3_E7R ++ leaveFix4_E7 ++ leaveFix5PreE7
+  let preRow0 : List Gate := preFix3 ++ leaveFix3_E7R ++ leaveFix4_E7R ++ leaveFix5PreE7
   let postRow0 : List Gate := rowGates (e0E7 + 6) (moveRowsE7.drop 1) ++ leaveFix5PostE7 ++ leaveAdjustE7
-  have hsp4 : preFix3 ++ (leaveFix3_E7R ++ postFix3) = preRow0 ++ (row0OldE7 ++ postRow0) := by
-    simp only [preRow0, postRow0, postFix3]
+  have hsp4 : preSw0 ++ ([.make 837 (OB5.sig (sE7 + 9) (sE7 + 1044)) 1561] ++ postSw0) =
+      preRow0 ++ (row0OldE7 ++ postRow0) := by
+    simp only [preRow0, postRow0, preSw0, postSw0, leaveFix4_E7R, show e0E7 + 3 = 837 from rfl]
     rw [leaveFix5MoveE7_split_row0]
-    simp only [List.append_assoc]
+    simp only [List.append_assoc, List.cons_append, List.nil_append]
   rw [hsp4] at v3
   have hy6 : (run (GateMirror.forward preRow0) [] s).basis (e0E7 + 6) = false := by
     rw [DeadJoin.keeps_targets preRow0 (e0E7 + 6) (fun g hg =>
@@ -59484,7 +59706,7 @@ private theorem beforeE7R_valid_eq (s : State) (z : SkywalkNat.State) (g0 s0 : B
     simp only [preRow0, postRow0, preFix3, beforeE7R, leaveFix5MoveE7R, List.append_assoc]
   rw [hfinal] at v4
   refine ⟨v4, fun m => ?_⟩
-  rw [← hfinal, eq4 m, ← hsp4, eq3 m, ← hsp3, newMidE7_eq_lit, eq2 m, ← hsp2, eq1 m]
+  rw [← hfinal, eq4 m, ← hsp4, eq3b m, ← hsp3b, eq3a m, ← hsp3, newMidE7_eq_lit, eq2 m, ← hsp2, eq1 m]
 
 private def col11E7 : List Gate :=
   [.cx (a0E7 - 1 + 11) (bankWE7 11), .cx (bankWE7 11) (a0E7 - 1 + 11), .pop scrBE7 (bankWE7 11) (a0E7 - 1 + 11)]
@@ -61187,17 +61409,17 @@ private theorem leaveE6_13_gates_ok :
 
 private theorem leaveE6R_13_gate_counts :
     beforeE6R.countP isCCX = 30 ∧ beforeE6R.countP isMake = 83 ∧ beforeE6R.countP isPop = 68 ∧ beforeE6R.length = 450 ∧
-    afterPartE6R_13.countP isCCX = 16 ∧ afterPartE6R_13.countP isMake = 36 ∧ afterPartE6R_13.countP isPop = 75 ∧ afterPartE6R_13.length = 425 := by
+    afterPartE6R_13.countP isCCX = 15 ∧ afterPartE6R_13.countP isMake = 36 ∧ afterPartE6R_13.countP isPop = 75 ∧ afterPartE6R_13.length = 439 := by
   (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
 
 attribute [local irreducible] barrelE6 GateMirror.forward GateMirror.inverse toffoliCount measurementCount Challenge.gateSlots in
 theorem leaveE6R_13_counts :
-    toffoliCount leaveE6R_13 = 165 + barrelE6T false ∧
-    toffoliCount leaveInvE6R_13 = 189 + barrelE6T true ∧
+    toffoliCount leaveE6R_13 = 164 + barrelE6T false ∧
+    toffoliCount leaveInvE6R_13 = 188 + barrelE6T true ∧
     measurementCount leaveE6R_13 = 143 + barrelE6M false ∧
     measurementCount leaveInvE6R_13 = 119 + barrelE6M true ∧
-    Challenge.gateSlots leaveE6R_13 = 1018 + barrelE6Slots false ∧
-    Challenge.gateSlots leaveInvE6R_13 = 994 + barrelE6Slots true := by
+    Challenge.gateSlots leaveE6R_13 = 1032 + barrelE6Slots false ∧
+    Challenge.gateSlots leaveInvE6R_13 = 1008 + barrelE6Slots true := by
   have hs := leaveE6R_13_gate_counts
   have cb : Counts beforeE6R (beforeE6R.countP isCCX) (beforeE6R.countP isMake) (beforeE6R.countP isPop) beforeE6R.length :=
     ⟨rfl, rfl, rfl, rfl⟩
