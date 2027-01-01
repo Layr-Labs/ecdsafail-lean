@@ -60,13 +60,13 @@ theorem body_frame_generic
   have hWlt : W<2^163 := by
     show 4294968272*b1<2^163
     norm_num at hb1lt ⊢
-    omega
+    (clear * - hb1lt; omega)
   have views := accA_views L hw base M hM hP
   have v1 : L.MeasuredFoldView base (negP L) := views (.inl (negP L)) (by simp [accAMix])
   have v2 : L.MeasuredFoldView base (rot128F L) := views (.inl (rot128F L)) (by simp [accAMix])
   have pay1 : measuredFoldPayload base (negP L)=P := by
     simp only [measuredFoldPayload,negP,pow_zero,Nat.mul_one]
-    rw [L.product_take_value hw base (M^2) hP 256 (by omega),Nat.mod_eq_of_lt hb]
+    rw [L.product_take_value hw base (M^2) hP 256 (by (clear * -; omega)),Nat.mod_eq_of_lt hb]
   have pay2 : measuredFoldPayload base (rot128F L)=(P/2^128)%2^128+2^128*(P%2^128) := by
     simp only [measuredFoldPayload,rot128F,pow_zero,Nat.mul_one]
     exact L.rotated128_value hw base (M^2) hP
@@ -82,7 +82,7 @@ theorem body_frame_generic
     (regValue_zero _ _).mpr (fun q hq => (regValue_zero _ _).mp hc.work q (accReg_work L q hq))
   have hb1 : regValue (hiReg L) base=b1 := by
     rw [hiReg,regValue_drop_div _ 128 (by simp [hw.core.product]),
-      L.product_take_value hw base (M^2) hP 256 (by omega),Nat.mod_eq_of_lt hb]
+      L.product_take_value hw base (M^2) hP 256 (by (clear * -; omega)),Nat.mod_eq_of_lt hb]
   have conv1 : ∀s,SquareFrame L.core.out base O2 s → BState L base O2 b0 0 s := by
     intro s hs
     refine ⟨hs.1,?_,?_,fun q h1 _ _ => hs.2 q h1⟩
@@ -105,18 +105,18 @@ theorem body_frame_generic
     rw [Nat.div_lt_iff_lt_mul (by positivity)]
     calc b1<2^128 := hb1lt
       _ = 2^32*2^96 := by norm_num
-  have hH : H < 2^96 := by show b0/2^32 < 2^96; omega
+  have hH : H < 2^96 := by show b0/2^32 < 2^96; (clear * - pay1 e0; omega)
   have hl' : l' < 2^32 := Nat.mod_lt _ (by positivity)
-  have hK : K ≤ 1 := by show (b0%2^32 + u)/2^32 ≤ 1; omega
+  have hK : K ≤ 1 := by show (b0%2^32 + u)/2^32 ≤ 1; (clear * - pay1 e0 hu32 hl'; omega)
   have hKif : (if l' < u then 1 else 0) = K := by
     show (if (b0%2^32 + u)%2^32 < u then 1 else 0) = (b0%2^32 + u)/2^32
     by_cases hc' : (b0%2^32 + u)%2^32 < u
-    · rw [if_pos hc']; omega
-    · rw [if_neg hc']; omega
+    · rw [if_pos hc']; (clear * - pay1 e0 hK hc'; omega)
+    · rw [if_neg hc']; (clear * - hP hb hb1lt pay1 e0 hb1 hl' hK hc'; omega)
   let kap:Bool:=decide (K=1)
   let baseK:=writeBit base L.core.sumCarry kap
   have kapNat:kap.toNat=K := by
-    have kk:K=0 ∨ K=1 := by omega
+    have kk:K=0 ∨ K=1 := by (clear * - hK hKif; omega)
     rcases kk with kk|kk <;> simp [kap,kk]
   have hcK:L.PairClean baseK := ParkCarryDevelop.base_clean L hn base hc kap
   have productOff:L.core.sumCarry∉L.core.product := by
@@ -146,8 +146,8 @@ theorem body_frame_generic
   have loanFact : ((2^32*H+l'+2^128*K)/2%2==1)=
       ((b1/2^96/2%2==1) ^^ (b1/2^96%2==1) ^^
         ((b1/2^96%2==1)&&((2^32*H+l'+2^128*K)%2==1))) := by
-    have low0:(2^32*H+l'+2^128*K)%2=(b0%2^32+u)%2:=by dsimp[l'];omega
-    have low1:(2^32*H+l'+2^128*K)/2%2=(b0%2^32+u)/2%2:=by dsimp[l'];omega
+    have low0:(2^32*H+l'+2^128*K)%2=(b0%2^32+u)%2:=by dsimp[l'];(clear * - pay1 e0 hKif kapNat; omega)
+    have low1:(2^32*H+l'+2^128*K)/2%2=(b0%2^32+u)/2%2:=by dsimp[l'];(clear * - pay1 e0 hl' hKif kapNat; omega)
     rw[low0,low1]
     exact known_second_loan (b0%2^32) u squareBit
   let originalM:=regValue L.core.high base
@@ -162,7 +162,7 @@ theorem body_frame_generic
   have source0:base (L.core.high.headD 0)=digit originalM 0:=by
     simpa only[digit,pow_zero,Nat.div_one]using head_parity L.core.high base
       (by simp[CuccaroStreamedSquareLayout.high,hw.core.y])
-  have modE2:(2^32*H+l'+2^128*K)%2=lowSum (base c) originalM u%2:=by omega
+  have modE2:(2^32*H+l'+2^128*K)%2=lowSum (base c) originalM u%2:=by (clear * - pay1 e0 hKif kapNat modE; omega)
   have loanFact0:=LowBitCarryNumbers.loan0_from_mod2 (base c) originalM u (2^32*H+l'+2^128*K)
     (by simpa only[lowSum]using modE2)
   rw[←source0]at loanFact0
@@ -174,9 +174,9 @@ theorem body_frame_generic
     simpa only [hb1] using wm
   have loop := loopSpec base hc hsum
     O2 (2^32*H+l'+2^128*K) O3 wmBase
-  have kc:=ParkCarryDevelop.park_step L hw hn base hsum O3 (2^32*H+l') 0 (by omega) kap
+  have kc:=ParkCarryDevelop.park_step L hw hn base hsum O3 (2^32*H+l') 0 (by (clear * - pay1 e0 hl' hKif kapNat modE; omega)) kap
   rw [kapNat] at kc
-  have w3 := eSubK_step L hw hn baseK hcK O3 (2^32*H + l') 0 b1 (by omega) hb1K
+  have w3 := eSubK_step L hw hn baseK hcK O3 (2^32*H + l') 0 b1 (by (clear * - pay1 e0 hl' hKif kapNat modE; omega)) hb1K
   have tw : Triple (BState L base O2 b0 0) (foldFor L loopProgram) (BState L baseK O3 E1 0) :=
     by simpa only [foldFor,List.append_assoc] using k1.seq (loop.seq (kc.seq w3))
   -- eFoldTq
@@ -188,8 +188,8 @@ theorem body_frame_generic
   have tf : Triple (BState L baseK O3 E1 0) (eFoldTq L c) (BState L baseK O4 E1 0) :=
     f1.seq (f2.seq f3)
   -- wRestoreT
-  have bk : (E1+b1)%2^130 = 2^32*H + l' := by show ((2^32*H + l' + 2^130 - b1) % 2^130 + b1) % 2^130 = _; omega
-  have r2 := eAddB_step L hw hn baseK hcK O4 E1 0 b1 hb1K (by rw [bk]; omega)
+  have bk : (E1+b1)%2^130 = 2^32*H + l' := by show ((2^32*H + l' + 2^130 - b1) % 2^130 + b1) % 2^130 = _; (clear * - hP hb pay1 e0 hb1 hH hl' hKif kapNat hb1K squareBit modE modE2; omega)
+  have r2 := eAddB_step L hw hn baseK hcK O4 E1 0 b1 hb1K (by rw [bk]; (clear * - pay1 e0 hH hl' hKif kapNat modE; linarith))
   rw [bk] at r2
   have bit32:(b0%2^32)/2%2=0 := by
     change ((M^2%2^128)%2^32)/2%2=0
@@ -202,7 +202,7 @@ theorem body_frame_generic
     exact Nat.mod_add_div _ _
   have r3:=ParkCarryDevelop.restore_step L hw hn baseK hcK O4 0 H l' (b0%2^32) hH hl'
     (Nat.mod_lt _ (by positivity)) bit32 total
-  have bb:2^32*H+b0%2^32=b0 := by dsimp [H];omega
+  have bb:2^32*H+b0%2^32=b0 := by dsimp [H];(clear * -; omega)
   rw [resetBase,bb] at r3
   have rp := padM_step L hw hn base hc O4 b0 0 744
   have tr : Triple (BState L baseK O4 E1 0) (ParkCarry10Develop.rebuild L) (BState L base O4 b0 0) :=
@@ -386,7 +386,7 @@ theorem selected_resources (K : CuccaroStreamedSquareWideLayout) (hw : K.Widths)
   split
   · rename_i hg;subst K;subst g
     have h:=actual_resources
-    exact ⟨by omega,h.2.1,by omega⟩
+    exact ⟨by (clear * - h; omega),h.2.1,by omega⟩
   · exact ⟨Nat.le_refl _,rfl,Nat.le_refl _⟩
 
 
@@ -497,12 +497,6 @@ theorem old_shape_of_lookup (p : Program) (i : Nat) (g : Instr)
 
 end SixCarryReplace
 namespace SixCarryReplacement
-theorem state_ext {s t : State} (hp : s.phase=t.phase) (hb : s.basis=t.basis) : s=t := by
- cases s
- cases t
- cases hp
- cases hb
- rfl
 
 end SixCarryReplacement
 namespace SixCarrySupport
@@ -700,7 +694,7 @@ theorem literal_anchor : (loop.take 11960).map strip=SixCarryPrefixData.program 
  have hB : List.length ((ECDSAAdd.Entrant.InverseCarryDevelop.buildPre ga (FullBTemp.pad L) (accBank L) L.core.cin (hiReg L)) ++ (ManyACarryDevelop.cachedSubMany 86 (ECDSAAdd.Entrant.Acc.tx (FullBTemp.pad L) 139 (ECDSAAdd.Entrant.Acc.earlyTerm (hiReg L) true 6)) (ECDSAAdd.Entrant.Acc.ty (List.take 139 ga) (ECDSAAdd.Entrant.Acc.earlyTerm (hiReg L) true 6)) (ECDSAAdd.Entrant.Acc.tc (accBank L) 139 (ECDSAAdd.Entrant.Acc.earlyTerm (hiReg L) true 6)) LowAccCarryDevelop.loans88 L.core.cin L.core.sumCarry (FullBTemp.hostR L) (FullBTemp.hostP L)) ++ (ECDSAAdd.Entrant.InverseCarryDevelop.buildPost ga (FullBTemp.pad L) (accBank L) L.core.cin (hiReg L))) = 4009 := by
   simp only [List.length_append, l1, l2, l3]
  have t1 : List.take 11960 ((ECDSAAdd.Entrant.InverseCarryDevelop.buildPre ga (FullBTemp.pad L) (accBank L) L.core.cin (hiReg L)) ++ (ManyACarryDevelop.cachedSubMany 86 (ECDSAAdd.Entrant.Acc.tx (FullBTemp.pad L) 139 (ECDSAAdd.Entrant.Acc.earlyTerm (hiReg L) true 6)) (ECDSAAdd.Entrant.Acc.ty (List.take 139 ga) (ECDSAAdd.Entrant.Acc.earlyTerm (hiReg L) true 6)) (ECDSAAdd.Entrant.Acc.tc (accBank L) 139 (ECDSAAdd.Entrant.Acc.earlyTerm (hiReg L) true 6)) LowAccCarryDevelop.loans88 L.core.cin L.core.sumCarry (FullBTemp.hostR L) (FullBTemp.hostP L)) ++ (ECDSAAdd.Entrant.InverseCarryDevelop.buildPost ga (FullBTemp.pad L) (accBank L) L.core.cin (hiReg L))) = (ECDSAAdd.Entrant.InverseCarryDevelop.buildPre ga (FullBTemp.pad L) (accBank L) L.core.cin (hiReg L)) ++ (ManyACarryDevelop.cachedSubMany 86 (ECDSAAdd.Entrant.Acc.tx (FullBTemp.pad L) 139 (ECDSAAdd.Entrant.Acc.earlyTerm (hiReg L) true 6)) (ECDSAAdd.Entrant.Acc.ty (List.take 139 ga) (ECDSAAdd.Entrant.Acc.earlyTerm (hiReg L) true 6)) (ECDSAAdd.Entrant.Acc.tc (accBank L) 139 (ECDSAAdd.Entrant.Acc.earlyTerm (hiReg L) true 6)) LowAccCarryDevelop.loans88 L.core.cin L.core.sumCarry (FullBTemp.hostR L) (FullBTemp.hostP L)) ++ (ECDSAAdd.Entrant.InverseCarryDevelop.buildPost ga (FullBTemp.pad L) (accBank L) L.core.cin (hiReg L)) :=
-  List.take_of_length_le (by rw [hB]; omega)
+  List.take_of_length_le (by rw [hB]; (clear * -; omega))
  have t2 : List.take 7951 (LowAccMiddleLiteral.output ++ LowAccCarryDevelop.afterLoop) = List.take 7951 LowAccMiddleLiteral.output :=
   List.take_append_of_le_length (by rw [hout]; omega)
  rw [hloop, List.take_append, hB, t1, show 11960 - 4009 = 7951 from rfl, t2]
@@ -947,7 +941,7 @@ theorem toffoli (p : Program) (i a b t : Nat) (r : Program)
  have one : toffoliCount [.CCX a b t]=1 := by simp only [toffoliCount]
  simp only [toffoliCount_append,one] at h
  simp only [patch,toffoliCount_append,hr]
- omega
+ (clear * - h; omega)
 
 theorem measurements (p : Program) (i a b t : Nat) (r : Program)
  (hg : p[i]?=some (.CCX a b t)) (hr : measurementCount r=0) :
@@ -965,7 +959,7 @@ theorem slots (p : Program) (i a b t : Nat) (r : Program) (n : Nat)
  have one : gateSlots [.CCX a b t]=1 := by unfold gateSlots; rfl
  simp only [SixCarryResource.slots_append,one] at h
  simp only [patch,SixCarryResource.slots_append,hr]
- omega
+ (clear * - h; omega)
 end ECDSAAdd.Entrant.SixCarryPatchResources
 
 end
@@ -19261,12 +19255,6 @@ noncomputable def slotI (i : Instr) : Nat :=
   Instr.casesOn (motive := fun _ => Nat) i (fun _ => 1) (fun _ _ => 1) (fun _ _ _ => 1)
     (fun _ c0 c1 => 1 + c0.length + c1.length)
 
-/-- One pass: every instruction physical, and the three counters consumed exactly. -/
-noncomputable def blockOkB (p : Program) : Nat → Nat → Nat → Bool :=
-  List.rec (motive := fun _ => Nat → Nat → Nat → Bool)
-    (fun t m g => Nat.beq t 0 && Nat.beq m 0 && Nat.beq g 0)
-    (fun i _ ih t m g => physB i && Nat.ble (toffI i) t && Nat.ble (measI i) m && Nat.ble (slotI i) g &&
-      ih (t - toffI i) (m - measI i) (g - slotI i)) p
 
 theorem physB_sound (i : Instr) (h : physB i = true) : PhysicalInstr (.gate i) := by
   cases i with
@@ -19288,56 +19276,13 @@ theorem meas_cons (i : Instr) (p : Program) : measurementCount (i :: p) = measI 
 theorem slots_cons (i : Instr) (p : Program) : gateSlots (i :: p) = slotI i + gateSlots p := by
   cases i <;> simp [gateSlots, slotI, instructionSlots]
 
-theorem blockOk_sound' (p : Program) : ∀ t m g, blockOkB p t m g = true →
-    GatePhysical p ∧ toffoliCount p = t ∧ measurementCount p = m ∧ gateSlots p = g := by
-  induction p with
-  | nil =>
-    intro t m g h
-    have h' : (Nat.beq t 0 && Nat.beq m 0 && Nat.beq g 0) = true := h
-    simp only [Bool.and_eq_true] at h'
-    obtain ⟨⟨h1, h2⟩, h3⟩ := h'
-    rw [Nat.eq_of_beq_eq_true h1, Nat.eq_of_beq_eq_true h2, Nat.eq_of_beq_eq_true h3]
-    exact ⟨fun _ hi => absurd hi List.not_mem_nil, rfl, rfl, rfl⟩
-  | cons i p ih =>
-    intro t m g h
-    have h' : (physB i && Nat.ble (toffI i) t && Nat.ble (measI i) m && Nat.ble (slotI i) g &&
-      blockOkB p (t - toffI i) (m - measI i) (g - slotI i)) = true := h
-    simp only [Bool.and_eq_true, Nat.ble_eq] at h'
-    obtain ⟨⟨⟨⟨hp, ht⟩, hm⟩, hg⟩, hr⟩ := h'
-    obtain ⟨r1, r2, r3, r4⟩ := ih _ _ _ hr
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · intro j hj
-      rcases List.mem_cons.mp hj with e | e
-      · subst e; exact physB_sound _ hp
-      · exact r1 j e
-    · rw [toff_cons, r2]; omega
-    · rw [meas_cons, r3]; omega
-    · rw [slots_cons, r4]; omega
 
-theorem blockOk_sound (p : Program) (t m g : Nat) (h : blockOkB p t m g = true) :
-    GatePhysical p ∧ toffoliCount p = t ∧ measurementCount p = m ∧ gateSlots p = g :=
-  blockOk_sound' p t m g h
 
 /-- `∀ i ∈ P, target i < n` (bit-slice column bound) from one recursor pass. -/
 noncomputable def targetI (i : Instr) : Nat :=
   Instr.casesOn (motive := fun _ => Nat) i (fun t => t) (fun _ t => t) (fun _ _ t => t) (fun t _ _ => t)
 
-noncomputable def targetsB (n : Nat) (P : Program) : Bool :=
-  List.rec (motive := fun _ => Bool) true (fun i _ ih => Nat.blt (targetI i) n && ih) P
 
-theorem targets_sound (n : Nat) (P : Program) (h : targetsB n P = true) :
-    ∀ i ∈ P, ECDSAAdd.Entrant.CodecBitSliceVerify.target i < n := by
-  induction P with
-  | nil => intro i hi; exact absurd hi List.not_mem_nil
-  | cons j P ih =>
-    have h' : (Nat.blt (targetI j) n && targetsB n P) = true := h
-    rw [Bool.and_eq_true] at h'
-    intro i hi
-    rcases List.mem_cons.mp hi with e | e
-    · subst e
-      have t : targetI i = ECDSAAdd.Entrant.CodecBitSliceVerify.target i := by cases i <;> rfl
-      rw [← t]; exact Nat.blt_eq.mp h'.1
-    · exact ih h'.2 i e
 
 -- assemble.py: dropped ECDSAAdd.Entrant.WSlimBlock.forall_append
 -- assemble.py: dropped ECDSAAdd.Entrant.WSlimBlock.countsB
@@ -19380,9 +19325,9 @@ theorem blockOkAll_sound' (c : Wire → Bool) (p : Program) : ∀ t m g,
       rcases List.mem_cons.mp hj with e | e
       · subst e; exact physB_sound _ hp
       · exact r1 j e
-    · rw [toff_cons, r2]; omega
-    · rw [meas_cons, r3]; omega
-    · rw [slots_cons, r4]; omega
+    · rw [toff_cons, r2]; (clear * - hg hm ht; omega)
+    · rw [meas_cons, r3]; (clear * - hg hm; omega)
+    · rw [slots_cons, r4]; (clear * - hg; omega)
     · intro j hj
       rcases List.mem_cons.mp hj with e | e
       · subst e; exact hs
@@ -19435,9 +19380,9 @@ theorem blockOkAllTargets_sound' (c : Wire → Bool) (n : Nat) (p : Program) : �
       rcases List.mem_cons.mp hj with e | e
       · subst e; exact physB_sound _ hp
       · exact r1 j e
-    · rw [toff_cons, r2]; omega
-    · rw [meas_cons, r3]; omega
-    · rw [slots_cons, r4]; omega
+    · rw [toff_cons, r2]; (clear * - hg hm ht; omega)
+    · rw [meas_cons, r3]; (clear * - hg hm; omega)
+    · rw [slots_cons, r4]; (clear * - hg; omega)
     · intro j hj
       rcases List.mem_cons.mp hj with e | e
       · subst e; exact hs
@@ -20453,7 +20398,7 @@ theorem park_ready (w : Nat → Wire) (d : Bool) (hn : (skywalkPoolWires w).Nodu
   obtain ⟨raw, hraw, bits⟩ := hs
   have hl : NewHistory5.RawLegal w 3 raw.basis := by
     intro j hj
-    exact W.stage_group_legal w hn x p 16 (5*j) hp0 hpo (by omega) (by decide) raw.basis hraw
+    exact W.stage_group_legal w hn x p 16 (5*j) hp0 hpo (by (clear * - hj; omega)) (by decide) raw.basis hraw
   have cut := Rolling1588.Integer.encodePrefix_index w d 3
   let port : Fin 10 := if k % 2 = 0 then 5 else 9
   have hp : port=5 ∨ port=9 := by unfold port; split <;> simp
@@ -20463,7 +20408,7 @@ theorem park_ready (w : Nat → Wire) (d : Bool) (hn : (skywalkPoolWires w).Nodu
     unfold Placement5.H History5.historyId port
     split_ifs <;> omega
   rw [congrFun bits _, cut, site]
-  exact Rolling1588.allEncode_hole w d hn 3 (k/2) (by decide) (by omega) raw [] hl port hp
+  exact Rolling1588.allEncode_hole w d hn 3 (k/2) (by decide) (by (clear * - hk; omega)) raw [] hl port hp
 
 private theorem encode_away (d : Bool) (i : Nat) (hi : i ∈ [500,501,502,503,504,1541,1542]) :
     base i ∉ wires (Rolling1588.allEncode base d 3) := by
@@ -20475,7 +20420,7 @@ private theorem encode_away (d : Bool) (i : Nat) (hi : i ∈ [500,501,502,503,50
   have bound := q.isLt
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
   unfold History5.historyId at eq
-  split_ifs at eq <;> omega
+  split_ifs at eq <;> (rename_i om_r0; clear * - hj bound hi om_r0 eq; omega)
 
 theorem early_ready (d : Bool) (x p : Nat) (s : State)
     (hs : Rolling1588.Integer.Stage base d x p 16 s.basis)
@@ -37448,7 +37393,7 @@ theorem top (b : BasisState) (E : Nat) (he : regValue (eReg L) b=E)
  · have c:b 4113=true := by cases h:b 4113 <;> simp_all
    have eq:E/2^128%2=E/2^129%2 := by
     norm_num at hb hr ⊢
-    omega
+    (clear * - he hb hr; omega)
    have both : (b 4371).toNat=(b 4372).toNat := hu.trans (eq.trans hv.symm)
    have same : b 4371=b 4372 := by
     cases hU:b 4371 <;> cases hV:b 4372 <;> simp [hU,hV] at both ⊢
@@ -40723,7 +40668,7 @@ theorem resources (cm : CM) :
  have t:=toffoli cm
  have m:=measurements cm
  have g:=slots cm
- exact ⟨by omega,m.trans old.2.1,by omega⟩
+ exact ⟨by omega,m.trans old.2.1,by (clear * - old g; linarith)⟩
 
 theorem support (cm : CM) : wires (bodyWith cm)⊆wires (LocalEFoldBody90.bodyWith cm) := by
  rw [new_shape,old_shape,wires_append,wires_append,wires_append,wires_append]
@@ -41353,7 +41298,7 @@ theorem toffoli : toffoliCount LocalSevenExtra.improved+7=toffoliCount LocalSeve
  have h5:=t5
  have h6:=t6
  have h7:=t7
- omega
+ linarith
 theorem measurements : measurementCount LocalSevenExtra.improved=measurementCount LocalSevenCore.core := by
  have h1:=m1
  have h2:=m2
@@ -41362,7 +41307,7 @@ theorem measurements : measurementCount LocalSevenExtra.improved=measurementCoun
  have h5:=m5
  have h6:=m6
  have h7:=m7
- omega
+ linarith
 theorem slots : gateSlots LocalSevenExtra.improved=gateSlots LocalSevenCore.core+13 := by
  have h1:=s1
  have h2:=s2
@@ -41371,7 +41316,7 @@ theorem slots : gateSlots LocalSevenExtra.improved=gateSlots LocalSevenCore.core
  have h5:=s5
  have h6:=s6
  have h7:=s7
- omega
+ linarith
 
 
 
@@ -41662,13 +41607,13 @@ theorem frame
   have hWlt : W<2^163 := by
     show 4294968272*b1<2^163
     norm_num at hb1lt ⊢
-    omega
+    (clear * - hb1lt; omega)
   have views := accA_views L hw base M hM hP
   have v1 : L.MeasuredFoldView base (negP L) := views (.inl (negP L)) (by simp [accAMix])
   have v2 : L.MeasuredFoldView base (rot128F L) := views (.inl (rot128F L)) (by simp [accAMix])
   have pay1 : measuredFoldPayload base (negP L)=P := by
     simp only [measuredFoldPayload,negP,pow_zero,Nat.mul_one]
-    rw [L.product_take_value hw base (M^2) hP 256 (by omega),Nat.mod_eq_of_lt hb]
+    rw [L.product_take_value hw base (M^2) hP 256 (by (clear * -; omega)),Nat.mod_eq_of_lt hb]
   have pay2 : measuredFoldPayload base (rot128F L)=(P/2^128)%2^128+2^128*(P%2^128) := by
     simp only [measuredFoldPayload,rot128F,pow_zero,Nat.mul_one]
     exact L.rotated128_value hw base (M^2) hP
@@ -41684,7 +41629,7 @@ theorem frame
     (regValue_zero _ _).mpr (fun q hq => (regValue_zero _ _).mp hc.work q (accReg_work L q hq))
   have hb1 : regValue (hiReg L) base=b1 := by
     rw [hiReg,regValue_drop_div _ 128 (by simp [hw.core.product]),
-      L.product_take_value hw base (M^2) hP 256 (by omega),Nat.mod_eq_of_lt hb]
+      L.product_take_value hw base (M^2) hP 256 (by (clear * -; omega)),Nat.mod_eq_of_lt hb]
   have conv1 : ∀s,SquareFrame L.core.out base O2 s → BState L base O2 b0 0 s := by
     intro s hs
     refine ⟨hs.1,?_,?_,fun q h1 _ _ => hs.2 q h1⟩
@@ -41707,18 +41652,18 @@ theorem frame
     rw [Nat.div_lt_iff_lt_mul (by positivity)]
     calc b1<2^128 := hb1lt
       _ = 2^32*2^96 := by norm_num
-  have hH : H < 2^96 := by show b0/2^32 < 2^96; omega
+  have hH : H < 2^96 := by show b0/2^32 < 2^96; (clear * - pay1 e0; omega)
   have hl' : l' < 2^32 := Nat.mod_lt _ (by positivity)
-  have hK : K ≤ 1 := by show (b0%2^32 + u)/2^32 ≤ 1; omega
+  have hK : K ≤ 1 := by show (b0%2^32 + u)/2^32 ≤ 1; (clear * - pay1 e0 hu32 hl'; omega)
   have hKif : (if l' < u then 1 else 0) = K := by
     show (if (b0%2^32 + u)%2^32 < u then 1 else 0) = (b0%2^32 + u)/2^32
     by_cases hc' : (b0%2^32 + u)%2^32 < u
-    · rw [if_pos hc']; omega
-    · rw [if_neg hc']; omega
+    · rw [if_pos hc']; (clear * - pay1 e0 hK hc'; omega)
+    · rw [if_neg hc']; (clear * - hP hb hb1lt pay1 e0 hb1 hl' hK hc'; omega)
   let kap:Bool:=decide (K=1)
   let baseK:=writeBit base L.core.sumCarry kap
   have kapNat:kap.toNat=K := by
-    have kk:K=0 ∨ K=1 := by omega
+    have kk:K=0 ∨ K=1 := by (clear * - hK hKif; omega)
     rcases kk with kk|kk <;> simp [kap,kk]
   have hcK:L.PairClean baseK := ParkCarryDevelop.base_clean L hn base hc kap
   have productOff:L.core.sumCarry∉L.core.product := by
@@ -41748,8 +41693,8 @@ theorem frame
   have loanFact : ((2^32*H+l'+2^128*K)/2%2==1)=
       ((b1/2^96/2%2==1) ^^ (b1/2^96%2==1) ^^
         ((b1/2^96%2==1)&&((2^32*H+l'+2^128*K)%2==1))) := by
-    have low0:(2^32*H+l'+2^128*K)%2=(b0%2^32+u)%2:=by dsimp[l'];omega
-    have low1:(2^32*H+l'+2^128*K)/2%2=(b0%2^32+u)/2%2:=by dsimp[l'];omega
+    have low0:(2^32*H+l'+2^128*K)%2=(b0%2^32+u)%2:=by dsimp[l'];(clear * - pay1 e0 hKif kapNat; omega)
+    have low1:(2^32*H+l'+2^128*K)/2%2=(b0%2^32+u)/2%2:=by dsimp[l'];(clear * - pay1 e0 hl' hKif kapNat; omega)
     rw[low0,low1]
     exact known_second_loan (b0%2^32) u squareBit
   let originalM:=regValue L.core.high base
@@ -41764,7 +41709,7 @@ theorem frame
   have source0:base (L.core.high.headD 0)=digit originalM 0:=by
     simpa only[digit,pow_zero,Nat.div_one]using head_parity L.core.high base
       (by simp[CuccaroStreamedSquareLayout.high,hw.core.y])
-  have modE2:(2^32*H+l'+2^128*K)%2=lowSum (base c) originalM u%2:=by omega
+  have modE2:(2^32*H+l'+2^128*K)%2=lowSum (base c) originalM u%2:=by (clear * - pay1 e0 hKif kapNat modE; omega)
   have loanFact0:=LowBitCarryNumbers.loan0_from_mod2 (base c) originalM u (2^32*H+l'+2^128*K)
     (by simpa only[lowSum]using modE2)
   rw[←source0]at loanFact0
@@ -41779,12 +41724,12 @@ theorem frame
     have h1:=hl'
     have h2:=hK
     norm_num only at h0 h1 h2 ⊢
-    omega
+    (clear * - hP hb pay1 e0 hb1 hK hKif kapNat hb1K squareBit modE; omega)
   have loop := loopSpec base hc hsum
     O2 (2^32*H+l'+2^128*K) O3 loopE wmBase
-  have kc:=ParkCarryDevelop.park_step L hw hn base hsum O3 (2^32*H+l') 0 (by omega) kap
+  have kc:=ParkCarryDevelop.park_step L hw hn base hsum O3 (2^32*H+l') 0 (by (clear * - pay1 e0 hl' hKif kapNat modE; omega)) kap
   rw [kapNat] at kc
-  have w3 := eSubK_step L hw hn baseK hcK O3 (2^32*H + l') 0 b1 (by omega) hb1K
+  have w3 := eSubK_step L hw hn baseK hcK O3 (2^32*H + l') 0 b1 (by (clear * - pay1 e0 hl' hKif kapNat modE; omega)) hb1K
   have tw : Triple (BState L base O2 b0 0) (foldFor L loopProgram) (BState L baseK O3 E1 0) :=
     by simpa only [foldFor,List.append_assoc] using k1.seq (loop.seq (kc.seq w3))
   -- eFoldTq
@@ -41799,7 +41744,7 @@ theorem frame
     have hH0:=hH
     have hl0:=hl'
     norm_num at hH0 hl0 ⊢
-    omega
+    (clear * - pay1 e0 hl' hKif kapNat modE; omega)
   have hEbound : E1<2^130 := Nat.mod_lt _ (by positivity)
   have hErange : E1<2^128 ∨ 2^130-2^128≤E1 :=
     LocalEFoldInputs.range (2^32*H+l') b1 hA hb1lt
@@ -41810,8 +41755,8 @@ theorem frame
   have tfNew : Triple (BState L baseK O3 E1 0) foldProgram (BState L baseK O4 E1 0) :=
     foldSpec baseK hcK O3 E1 hO3 hEbound hErange hEoff _ tf
   -- wRestoreT
-  have bk : (E1+b1)%2^130 = 2^32*H + l' := by show ((2^32*H + l' + 2^130 - b1) % 2^130 + b1) % 2^130 = _; omega
-  have r2 := eAddB_step L hw hn baseK hcK O4 E1 0 b1 hb1K (by rw [bk]; omega)
+  have bk : (E1+b1)%2^130 = 2^32*H + l' := by show ((2^32*H + l' + 2^130 - b1) % 2^130 + b1) % 2^130 = _; (clear * - hP hb pay1 e0 hb1 hH hl' hKif kapNat hb1K squareBit modE modE2 hEbound hErange; omega)
+  have r2 := eAddB_step L hw hn baseK hcK O4 E1 0 b1 hb1K (by rw [bk]; (clear * - pay1 e0 hKif kapNat modE hA; linarith))
   rw [bk] at r2
   have bit32:(b0%2^32)/2%2=0 := by
     change ((M^2%2^128)%2^32)/2%2=0
@@ -41824,7 +41769,7 @@ theorem frame
     exact Nat.mod_add_div _ _
   have r3:=ParkCarryDevelop.restore_step L hw hn baseK hcK O4 0 H l' (b0%2^32) hH hl'
     (Nat.mod_lt _ (by positivity)) bit32 total
-  have bb:2^32*H+b0%2^32=b0 := by dsimp [H];omega
+  have bb:2^32*H+b0%2^32=b0 := by dsimp [H];(clear * -; omega)
   rw [resetBase,bb] at r3
   have rp := padM_step L hw hn base hc O4 b0 0 744
   have tr : Triple (BState L baseK O4 E1 0) (ParkCarry10Develop.rebuild L) (BState L base O4 b0 0) :=
@@ -42280,7 +42225,7 @@ theorem selected_resources (K : CuccaroStreamedSquareWideLayout) (hw : K.Widths)
   split
   · rename_i hg;subst K;subst g
     have h:=actual_resources
-    exact ⟨by omega,h.2.1,by omega⟩
+    exact ⟨by (clear * - h; omega),h.2.1,by omega⟩
   · exact FullB88OptTemp.selected_resources K hw g
 
 theorem hostedSelectedBody_eq (L : CuccaroStreamedSquareWideLayout) (rho : Equiv.Perm Wire)
@@ -42422,36 +42367,36 @@ theorem build8_triple (acc Z bank : List Wire) (cin : Wire) (src : List Wire)
       (SquareFrame acc base (1040*H)) := by
     have h := Acc.op_prefix_triple acc Z bank cin 163 141 (Acc.earlyTerm src false 10) hacc
       (by norm_num [Acc.earlyTerm]) hf10 (by simp only [Acc.earlyTerm]; omega) base hz hb hi false (16*H)
-      (by norm_num at hH ⊢;omega) (by norm_num [Acc.earlyTerm] at hH ⊢;dsimp [H] at *;omega)
+      (by norm_num at hH ⊢;(clear * - hH; omega)) (by norm_num [Acc.earlyTerm] at hH ⊢;dsimp [H] at *;(clear * - hH; omega))
     have value : Acc.step base false (16*H) (Acc.earlyTerm src false 10)=1040*H := by
       norm_num [Acc.step,Acc.earlyTerm]
       dsimp [H]
-      omega
+      (clear * -; omega)
     rw [value] at h
     exact h
   have sub : Triple (SquareFrame acc base (1040*H))
       (CodexNarrowSub.accSub (acc.take 141) Z bank cin 141 (Acc.earlyTerm src true 6))
       (SquareFrame acc base (976*H)) := by
     have h := CodexNarrowSub.accSub_prefix_triple acc Z bank cin 163 141 (Acc.earlyTerm src true 6) hacc
-      (by norm_num [Acc.earlyTerm]) hf6 (by simp only [Acc.earlyTerm]; omega) (by norm_num [Acc.earlyTerm]) base hz hb hi (1040*H)
+      (by norm_num [Acc.earlyTerm]) hf6 (by simp only [Acc.earlyTerm]; (clear * - hsrc; omega)) (by norm_num [Acc.earlyTerm]) base hz hb hi (1040*H)
       (by norm_num at hH ⊢;omega) (by norm_num [Acc.earlyTerm];dsimp [H];omega)
       (by simpa only [Acc.earlyTerm] using (C163Range.build_sub6_range H hH).2.2)
     have value : Acc.step base true (1040*H) (Acc.earlyTerm src true 6)=976*H := by
       norm_num [Acc.step,Acc.earlyTerm]
       dsimp [H]
-      omega
+      (clear * - hH; omega)
     rw [value] at h
     exact h
   have top : Triple (SquareFrame acc base (976*H))
       (Acc.op (acc.take 163) Z bank cin 163 false (Acc.earlyTerm src false 32))
       (SquareFrame acc base (4294968272*H)) := by
     have h := Acc.op_prefix_triple acc Z bank cin 163 163 (Acc.earlyTerm src false 32) hacc
-      (by norm_num [Acc.earlyTerm]) hf32 (by simp only [Acc.earlyTerm]; omega) base hz hb hi false (976*H)
-      (by norm_num at hH ⊢;omega) (by norm_num [Acc.earlyTerm] at hH ⊢;dsimp [H] at *;omega)
+      (by norm_num [Acc.earlyTerm]) hf32 (by simp only [Acc.earlyTerm]; (clear * - hsrc; omega)) base hz hb hi false (976*H)
+      (by norm_num at hH ⊢;(clear * - hH; omega)) (by norm_num [Acc.earlyTerm] at hH ⊢;dsimp [H] at *;(clear * - hH; omega))
     have value : Acc.step base false (976*H) (Acc.earlyTerm src false 32)=4294968272*H := by
       norm_num [Acc.step,Acc.earlyTerm]
       dsimp [H]
-      omega
+      (clear * -; omega)
     rw [value] at h
     exact h
   exact ((seed.seq add).seq sub).seq top
@@ -42547,11 +42492,11 @@ theorem tail_triple (acc Z bank : List Wire) (cin : Wire) (src : List Wire)
   have hH : H<2^130 := by have h:=regValue_lt src base;rw [hsrc] at h;exact h
   have old:=Acc.op_prefix_triple acc Z bank cin 163 141 f hacc (by decide) hf
     (by simp [f,Acc.earlyTerm,hsrc]) base hz hb hi true (1040*H)
-    (by omega) (by simp only [f,Acc.earlyTerm];dsimp [H];omega)
+    (by (clear * - hH; omega)) (by simp only [f,Acc.earlyTerm];dsimp [H];(clear * - hH; omega))
   have value : Acc.step base true (1040*H) f=16*H := by
     norm_num [Acc.step,f,Acc.earlyTerm]
     dsimp [H]
-    omega
+    (clear * - hH; omega)
   rw [value] at old
   have fit:=Acc.fits_prefix acc Z bank cin 163 141 f (by decide) hf (by simp [f,Acc.earlyTerm,hsrc])
   have len : (acc.take 141).length=141 := by simp [hacc]
@@ -42566,11 +42511,11 @@ theorem tail_triple (acc Z bank : List Wire) (cin : Wire) (src : List Wire)
     rcases hq with hq|rfl
     · have b:=List.count_pos_iff.mpr hq
       simp only [List.count_cons,List.count_append,Acc.earlyTerm] at h b
-      split at h <;> omega
+      split at h <;> (clear * - a b h; omega)
     · simp only [List.count_cons,List.count_append,beq_self_eq_true,if_true,Acc.earlyTerm] at h
-      omega
+      (clear * - a h; omega)
   have same (q : Wire) (hq : q∈src++Z++bank ∨ q=cin) : s.basis q=base q := hs.2 q (away q hq)
-  have pref:=regValue_take_drop_of_lt acc 141 (1040*H) s.basis (by omega) hs.1 (by omega)
+  have pref:=regValue_take_drop_of_lt acc 141 (1040*H) s.basis (by omega) hs.1 (by (clear * - hH; omega))
   have sy : regValue ((acc.take 141).drop 10) s.basis=1040*H/1024 := by
     rw [CuccaroStreamedSquareWideLayout.regValue_drop_div _ _ (by rw [len];decide),pref.1]
     rfl
@@ -42590,7 +42535,7 @@ theorem tail_triple (acc Z bank : List Wire) (cin : Wire) (src : List Wire)
     have h:=fit.bankLen
     simp only [f,Acc.earlyTerm] at h
     simp only [List.length_take]
-    omega
+    (clear * - h; omega)
   have e:=run_eq_sub src Z ((acc.take 141).drop 10) (bank.take 130) cin hsrc zl
     (by simp [len]) bl nd' s m sz sb si H hH sh sy
   change run (tail acc Z bank cin src) m s=_ at e
@@ -42619,11 +42564,11 @@ theorem add_triple (acc Z bank : List Wire) (cin : Wire) (src : List Wire)
   have hH : H<2^130 := by have h:=regValue_lt src base;rw [hsrc] at h;exact h
   have old:=Acc.op_prefix_triple acc Z bank cin 163 141 f hacc (by decide) hf
     (by simp [f,Acc.earlyTerm,hsrc]) base hz hb hi false (976*H)
-    (by omega) (by simp only [f,Acc.earlyTerm];dsimp [H];omega)
+    (by (clear * - hH; omega)) (by simp only [f,Acc.earlyTerm];dsimp [H];(clear * - hH; omega))
   have value : Acc.step base false (976*H) f=1040*H := by
     norm_num [Acc.step,f,Acc.earlyTerm]
     dsimp [H]
-    omega
+    (clear * -; omega)
   rw [value] at old
   have fit:=Acc.fits_prefix acc Z bank cin 163 141 f (by decide) hf (by simp [f,Acc.earlyTerm,hsrc])
   have len : (acc.take 141).length=141 := by simp [hacc]
@@ -42638,11 +42583,11 @@ theorem add_triple (acc Z bank : List Wire) (cin : Wire) (src : List Wire)
     rcases hq with hq|rfl
     · have b:=List.count_pos_iff.mpr hq
       simp only [List.count_cons,List.count_append,Acc.earlyTerm] at h b
-      split at h <;> omega
+      split at h <;> (clear * - a b h; omega)
     · simp only [List.count_cons,List.count_append,beq_self_eq_true,if_true,Acc.earlyTerm] at h
-      omega
+      (clear * - a h; omega)
   have same (q : Wire) (hq : q∈src++Z++bank ∨ q=cin) : s.basis q=base q := hs.2 q (away q hq)
-  have pref:=regValue_take_drop_of_lt acc 141 (976*H) s.basis (by omega) hs.1 (by omega)
+  have pref:=regValue_take_drop_of_lt acc 141 (976*H) s.basis (by (clear * - hacc; omega)) hs.1 (by (clear * - hH; omega))
   have sy : regValue ((acc.take 141).drop 6) s.basis=976*H/64 := by
     rw [CuccaroStreamedSquareWideLayout.regValue_drop_div _ _ (by rw [len];decide),pref.1]
     rfl
@@ -42662,8 +42607,8 @@ theorem add_triple (acc Z bank : List Wire) (cin : Wire) (src : List Wire)
     have h:=fit.bankLen
     simp only [f,Acc.earlyTerm] at h
     simp only [List.length_take]
-    omega
-  have e:=run_eq_add src Z ((acc.take 141).drop 6) (bank.take 134) cin (by omega) zl
+    (clear * - h; omega)
+  have e:=run_eq_add src Z ((acc.take 141).drop 6) (bank.take 134) cin (by (clear * - hsrc; omega)) zl
     (by simp [len,hsrc]) (by simp [bl,len]) nd' s m sz sb si H sh sy
   change run (add acc Z bank cin src) m s=_ at e
   rw [e,←rawEq]
@@ -42699,15 +42644,15 @@ theorem unbuild_triple (acc Z bank : List Wire) (cin : Wire) (src : List Wire)
       (CodexKnownOnesTail.accSub 108 (acc.take 163) Z bank cin 163 (Acc.earlyTerm src false 32))
       (SquareFrame acc base (976*H)) := by
     have h := CodexKnownOnesTail.accSub_prefix_triple acc Z bank cin 163 163 108 (Acc.earlyTerm src false 32) hacc
-      (by norm_num [Acc.earlyTerm]) hf32 (by simp only [Acc.earlyTerm]; omega)
+      (by norm_num [Acc.earlyTerm]) hf32 (by simp only [Acc.earlyTerm]; (clear * - hsrc; omega))
       (by norm_num [Acc.earlyTerm]) base hz hb hi (4294968272*H)
-      (by norm_num at hH ⊢;omega) (by norm_num [Acc.earlyTerm];dsimp [H];omega)
+      (by norm_num at hH ⊢;(clear * - hH; omega)) (by norm_num [Acc.earlyTerm];dsimp [H];(clear * - hH; omega))
       (by simpa only [Acc.earlyTerm] using (C163Range.clear_sub32_range H hH).2.2)
     have value : Acc.step base true (4294968272*H) (Acc.earlyTerm src false 32)=976*H := by
       have e : regValue src base*2^32=4294967296*H := by dsimp only [H]; ring
       simp only [Acc.step,Acc.earlyTerm,if_true]
       rw [e]
-      omega
+      (clear * - hH; omega)
     rw [value] at h
     exact h
   have ad := add_triple acc Z bank cin src hacc hsrc hf6 base hz hb hi
@@ -42794,12 +42739,12 @@ theorem buildPre_triple (acc Z bank : List Wire) (cin : Wire) (src : List Wire)
       (Acc.op (acc.take 141) Z bank cin 141 false (Acc.earlyTerm src false 10))
       (SquareFrame acc base (1040*H)) := by
     have h := Acc.op_prefix_triple acc Z bank cin 163 141 (Acc.earlyTerm src false 10) hacc
-      (by norm_num [Acc.earlyTerm]) hf10 (by simp only [Acc.earlyTerm]; omega) base hz hb hi false (16*H)
-      (by norm_num at hH ⊢;omega) (by norm_num [Acc.earlyTerm] at hH ⊢;dsimp [H] at *;omega)
+      (by norm_num [Acc.earlyTerm]) hf10 (by simp only [Acc.earlyTerm]; (clear * - hsrc; omega)) base hz hb hi false (16*H)
+      (by norm_num at hH ⊢;(clear * - hH; omega)) (by norm_num [Acc.earlyTerm] at hH ⊢;dsimp [H] at *;(clear * - hH; omega))
     have value : Acc.step base false (16*H) (Acc.earlyTerm src false 10)=1040*H := by
       norm_num [Acc.step,Acc.earlyTerm]
       dsimp [H]
-      omega
+      (clear * -; omega)
     rw [value] at h
     exact h
   exact seed.seq add
@@ -42816,7 +42761,7 @@ theorem buildCached_frame (acc Z bank : List Wire) (cin : Wire) (src : List Wire
   let H:=regValue src s.basis
   let f:=Acc.earlyTerm src true 6
   let t:=run (buildPre acc Z bank cin src) (m.take (measurementCount (buildPre acc Z bank cin src))) s
-  have preFrame:=buildPre_triple acc Z bank cin src hacc (by omega) hf s.basis hz hb hi s
+  have preFrame:=buildPre_triple acc Z bank cin src hacc (by (clear * - hsrc; omega)) hf s.basis hz hb hi s
     (m.take (measurementCount (buildPre acc Z bank cin src))) ⟨ha,fun _ _=>rfl⟩
   have hH:H<2^130 := by simpa [H,hsrc] using regValue_lt src s.basis
   have hf6:=hf f (C163NarrowAcc.terms_mem src).2.2.1
@@ -42829,9 +42774,9 @@ theorem buildCached_frame (acc Z bank : List Wire) (cin : Wire) (src : List Wire
     rcases hw with hw|rfl
     · have b:=List.count_pos_iff.mpr hw
       simp only [List.count_cons,List.count_append] at h b
-      split at h <;> omega
+      split at h <;> (clear * - a b h; omega)
     · simp only [List.count_cons,List.count_append,beq_self_eq_true,if_true] at h
-      omega
+      (clear * - a h; omega)
   have same (w : Wire) (hw:w∈src++Z++bank ∨ w=cin) : t.basis w=s.basis w := preFrame.2.2 w (away w hw)
   have fit:=Acc.fits_prefix acc Z bank cin 163 141 f (by decide) hf6 (by simp [f,Acc.earlyTerm,hsrc])
   have len:(acc.take 141).length=141 := by simp [hacc]
@@ -42846,7 +42791,7 @@ theorem buildCached_frame (acc Z bank : List Wire) (cin : Wire) (src : List Wire
     change regValue (src++Z.take (141-6-src.length)) t.basis=H
     change regValue (Z.take (141-6-src.length)) t.basis=0 at zero
     rw [regValue_append,srcv,zero,Nat.mul_zero,Nat.add_zero]
-  have pref:=regValue_take_drop_of_lt acc 141 (1040*H) t.basis (by omega) preFrame.2.1 (by norm_num at hH ⊢;omega)
+  have pref:=regValue_take_drop_of_lt acc 141 (1040*H) t.basis (by (clear * - hacc; omega)) preFrame.2.1 (by norm_num at hH ⊢;(clear * - xv hH; omega))
   have yv:regValue (Acc.ty (acc.take 141) f) t.basis=1040*H/64 := by
     rw [Acc.ty,regValue_drop_div _ _ (by simp [f,Acc.earlyTerm,len]),pref.1]
     simp [f,Acc.earlyTerm]
@@ -42860,9 +42805,9 @@ theorem buildCached_frame (acc Z bank : List Wire) (cin : Wire) (src : List Wire
   have pieces:=off
   rw [build_split] at pieces
   simp only [wires_append,Finset.mem_union,not_or] at pieces
-  have count:=cachedSub_counts (Acc.tx Z 141 f) (Acc.ty (acc.take 141) f) (Acc.tc bank 141 f) cin q lens.1 lens.2.1 (by omega)
+  have count:=cachedSub_counts (Acc.tx Z 141 f) (Acc.ty (acc.take 141) f) (Acc.tc bank 141 f) cin q lens.1 lens.2.1 (by (clear * - lens window; omega))
   have changed:=cachedSub_known_frame (Acc.tx Z 141 f) (Acc.ty (acc.take 141) f) (Acc.tc bank 141 f) cin q
-    lens.1 lens.2.1 (by omega) nd t
+    lens.1 lens.2.1 (by (clear * - lens window; omega)) nd t
     ((m.drop (measurementCount (buildPre acc Z bank cin src))).take (measurementCount (CodexNarrowSub.accSub (acc.take 141) Z bank cin 141 f)))
     clean iv pieces.1.2 qt H xv yv
   have result:=modify_inside (buildPre acc Z bank cin src) (CodexNarrowSub.accSub (acc.take 141) Z bank cin 141 f)
@@ -42903,15 +42848,15 @@ theorem unbuildPre_triple (acc Z bank : List Wire) (cin : Wire) (src : List Wire
       (CodexKnownOnesTail.accSub 108 (acc.take 163) Z bank cin 163 (Acc.earlyTerm src false 32))
       (SquareFrame acc base (976*H)) := by
     have h := CodexKnownOnesTail.accSub_prefix_triple acc Z bank cin 163 163 108 (Acc.earlyTerm src false 32) hacc
-      (by norm_num [Acc.earlyTerm]) hf32 (by simp only [Acc.earlyTerm]; omega)
+      (by norm_num [Acc.earlyTerm]) hf32 (by simp only [Acc.earlyTerm]; (clear * - hsrc; omega))
       (by norm_num [Acc.earlyTerm]) base hz hb hi (4294968272*H)
-      (by norm_num at hH ⊢;omega) (by norm_num [Acc.earlyTerm];dsimp [H];omega)
+      (by norm_num at hH ⊢;(clear * - hH; omega)) (by norm_num [Acc.earlyTerm];dsimp [H];(clear * - hH; omega))
       (by simpa only [Acc.earlyTerm] using (C163Range.clear_sub32_range H hH).2.2)
     have value : Acc.step base true (4294968272*H) (Acc.earlyTerm src false 32)=976*H := by
       have e : regValue src base*2^32=4294967296*H := by dsimp only [H]; ring
       simp only [Acc.step,Acc.earlyTerm,if_true]
       rw [e]
-      omega
+      (clear * - hH; omega)
     rw [value] at h
     exact h
   exact top
@@ -42942,9 +42887,9 @@ theorem unbuildConsumed_frame (acc Z bank : List Wire) (cin : Wire) (src : List 
     rcases hw with hw|rfl
     · have b:=List.count_pos_iff.mpr hw
       simp only [List.count_cons,List.count_append] at h b
-      split at h <;> omega
+      split at h <;> (clear * - a b h; omega)
     · simp only [List.count_cons,List.count_append,beq_self_eq_true,if_true] at h
-      omega
+      (clear * - a h; omega)
   have same (w : Wire) (hw:w∈src++Z++bank ∨ w=cin) : t.basis w=s.basis w := preFrame.2.2 w (away w hw)
   have fit:=Acc.fits_prefix acc Z bank cin 163 141 f (by decide) hf6 (by simp [f,Acc.earlyTerm,hsrc])
   have nd0:=Acc.fits_nodup (acc.take 141) Z bank cin 141 f fit
@@ -42953,13 +42898,13 @@ theorem unbuildConsumed_frame (acc Z bank : List Wire) (cin : Wire) (src : List 
   have bankLen:134≤bank.length := by
     have h:=hf6.bankLen
     norm_num [f,Acc.earlyTerm] at h
-    omega
+    (clear * - h; omega)
   have zlen:5≤Z.length := by
     have h:=hf6.zpad
     norm_num [f,Acc.earlyTerm,hsrc] at h
-    omega
+    (clear * - h; omega)
   have sv:regValue src t.basis=H := regValue_congr _ _ _ (fun w hw=>same w (Or.inl (by simp [hw])))
-  have pref:=regValue_take_drop_of_lt acc 141 (976*H) t.basis (by omega) preFrame.2.1 (by norm_num at hH ⊢;omega)
+  have pref:=regValue_take_drop_of_lt acc 141 (976*H) t.basis (by (clear * - hacc; omega)) preFrame.2.1 (by norm_num at hH ⊢;(clear * - ha sv hH; linarith))
   have yv:regValue ((acc.take 141).drop 6) t.basis=976*H/64 := by
     rw [regValue_drop_div _ 6 (by simp [hacc]),pref.1]
     norm_num
@@ -42979,8 +42924,8 @@ theorem unbuildConsumed_frame (acc Z bank : List Wire) (cin : Wire) (src : List 
   simp only [wires_append,Finset.mem_union,not_or] at pieces
   have hy:((acc.take 141).drop 6).length=src.length+5 := by simp [hacc,hsrc]
   have hc:(bank.take 134).length+1=((acc.take 141).drop 6).length := by simp [hacc,Nat.min_eq_left bankLen]
-  have count:=consumedAdd_counts src Z ((acc.take 141).drop 6) (bank.take 134) cin q (by omega) hy (by simp [Nat.min_eq_left bankLen])
-  have changed:=consumedAdd_frame src Z ((acc.take 141).drop 6) (bank.take 134) cin q (by omega) zlen hy hc nd t
+  have count:=consumedAdd_counts src Z ((acc.take 141).drop 6) (bank.take 134) cin q (by (clear * - hsrc; omega)) hy (by simp [Nat.min_eq_left bankLen])
+  have changed:=consumedAdd_frame src Z ((acc.take 141).drop 6) (bank.take 134) cin q (by (clear * - hsrc; omega)) zlen hy hc nd t
     ((m.drop (measurementCount (unbuildPre acc Z bank cin src))).take (measurementCount (C163SourceAdd.add acc Z bank cin src)))
     zt clean iv H sv yv qbank pieces.1.2 qt
   have result:=modify_inside (unbuildPre acc Z bank cin src) (C163SourceAdd.add acc Z bank cin src)
@@ -43008,7 +42953,7 @@ theorem buildDual_frame (acc Z bank : List Wire) (cin : Wire) (src : List Wire) 
   let H:=regValue src s.basis
   let f:=Acc.earlyTerm src true 6
   let t:=run (buildPre acc Z bank cin src) (m.take (measurementCount (buildPre acc Z bank cin src))) s
-  have preFrame:=buildPre_triple acc Z bank cin src hacc (by omega) hf s.basis hz hb hi s
+  have preFrame:=buildPre_triple acc Z bank cin src hacc (by (clear * - hsrc; omega)) hf s.basis hz hb hi s
     (m.take (measurementCount (buildPre acc Z bank cin src))) ⟨ha,fun _ _=>rfl⟩
   have hH:H<2^130 := by simpa [H,hsrc] using regValue_lt src s.basis
   have hf6:=hf f (C163NarrowAcc.terms_mem src).2.2.1
@@ -43021,9 +42966,9 @@ theorem buildDual_frame (acc Z bank : List Wire) (cin : Wire) (src : List Wire) 
     rcases hw with hw|rfl
     · have b:=List.count_pos_iff.mpr hw
       simp only [List.count_cons,List.count_append] at h b
-      split at h <;> omega
+      split at h <;> (clear * - a b h; omega)
     · simp only [List.count_cons,List.count_append,beq_self_eq_true,if_true] at h
-      omega
+      (clear * - a h; omega)
   have same (w : Wire) (hw:w∈src++Z++bank ∨ w=cin) : t.basis w=s.basis w := preFrame.2.2 w (away w hw)
   have fit:=Acc.fits_prefix acc Z bank cin 163 141 f (by decide) hf6 (by simp [f,Acc.earlyTerm,hsrc])
   have len:(acc.take 141).length=141 := by simp [hacc]
@@ -43038,7 +42983,7 @@ theorem buildDual_frame (acc Z bank : List Wire) (cin : Wire) (src : List Wire) 
     change regValue (src++Z.take (141-6-src.length)) t.basis=H
     change regValue (Z.take (141-6-src.length)) t.basis=0 at zero
     rw [regValue_append,srcv,zero,Nat.mul_zero,Nat.add_zero]
-  have pref:=regValue_take_drop_of_lt acc 141 (1040*H) t.basis (by omega) preFrame.2.1 (by norm_num at hH ⊢;omega)
+  have pref:=regValue_take_drop_of_lt acc 141 (1040*H) t.basis (by (clear * - hacc; omega)) preFrame.2.1 (by norm_num at hH ⊢;omega)
   have yv:regValue (Acc.ty (acc.take 141) f) t.basis=1040*H/64 := by
     rw [Acc.ty,regValue_drop_div _ _ (by simp [f,Acc.earlyTerm,len]),pref.1]
     simp [f,Acc.earlyTerm]
@@ -43057,9 +43002,9 @@ theorem buildDual_frame (acc Z bank : List Wire) (cin : Wire) (src : List Wire) 
   have piecesR:=offR
   rw [build_split] at piecesR
   simp only [wires_append,Finset.mem_union,not_or] at piecesR
-  have count:=cachedSubDual_counts (Acc.tx Z 141 f) (Acc.ty (acc.take 141) f) (Acc.tc bank 141 f) cin q r lens.1 lens.2.1 (by omega)
+  have count:=cachedSubDual_counts (Acc.tx Z 141 f) (Acc.ty (acc.take 141) f) (Acc.tc bank 141 f) cin q r lens.1 lens.2.1 (by (clear * - lens window; omega))
   have changed:=cachedSubDual_known_frame (Acc.tx Z 141 f) (Acc.ty (acc.take 141) f) (Acc.tc bank 141 f) cin q r
-    lens.1 lens.2.1 (by omega) nd t
+    lens.1 lens.2.1 (by (clear * - lens window; omega)) nd t
     ((m.drop (measurementCount (buildPre acc Z bank cin src))).take
       (measurementCount (cachedSub (Acc.tx Z 141 f) (Acc.ty (acc.take 141) f) (Acc.tc bank 141 f) cin q)))
     clean iv pieces.1.2 piecesR.1.2 rq qt rt H xv yv
@@ -43101,9 +43046,9 @@ theorem unbuildDual_frame (acc Z bank : List Wire) (cin : Wire) (src : List Wire
     rcases hw with hw|rfl
     · have b:=List.count_pos_iff.mpr hw
       simp only [List.count_cons,List.count_append] at h b
-      split at h <;> omega
+      split at h <;> (clear * - a b h; omega)
     · simp only [List.count_cons,List.count_append,beq_self_eq_true,if_true] at h
-      omega
+      (clear * - a h; omega)
   have same (w : Wire) (hw:w∈src++Z++bank ∨ w=cin) : t.basis w=s.basis w := preFrame.2.2 w (away w hw)
   have fit:=Acc.fits_prefix acc Z bank cin 163 141 f (by decide) hf6 (by simp [f,Acc.earlyTerm,hsrc])
   have nd0:=Acc.fits_nodup (acc.take 141) Z bank cin 141 f fit
@@ -43112,13 +43057,13 @@ theorem unbuildDual_frame (acc Z bank : List Wire) (cin : Wire) (src : List Wire
   have bankLen:134≤bank.length := by
     have h:=hf6.bankLen
     norm_num [f,Acc.earlyTerm] at h
-    omega
+    (clear * - h; omega)
   have zlen:5≤Z.length := by
     have h:=hf6.zpad
     norm_num [f,Acc.earlyTerm,hsrc] at h
-    omega
+    (clear * - h; omega)
   have sv:regValue src t.basis=H := regValue_congr _ _ _ (fun w hw=>same w (Or.inl (by simp [hw])))
-  have pref:=regValue_take_drop_of_lt acc 141 (976*H) t.basis (by omega) preFrame.2.1 (by norm_num at hH ⊢;omega)
+  have pref:=regValue_take_drop_of_lt acc 141 (976*H) t.basis (by (clear * - hacc; omega)) preFrame.2.1 (by norm_num at hH ⊢;omega)
   have yv:regValue ((acc.take 141).drop 6) t.basis=976*H/64 := by
     rw [regValue_drop_div _ 6 (by simp [hacc]),pref.1]
     norm_num
@@ -43153,9 +43098,9 @@ theorem unbuildDual_frame (acc Z bank : List Wire) (cin : Wire) (src : List Wire
   rw [unbuild_split] at piecesR
   simp only [wires_append,Finset.mem_union,not_or] at piecesR
   have count:=consumedAddDual_counts src Z ((acc.take 141).drop 6) (bank.take 134) cin q r
-    (by omega) hy (by simp [Nat.min_eq_left bankLen])
+    (by (clear * - hsrc; omega)) hy (by simp [Nat.min_eq_left bankLen])
   have changed:=consumedAddDual_frame src Z ((acc.take 141).drop 6) (bank.take 134) cin q r
-    (by omega) zlen hy hc nd t
+    (by (clear * - hsrc; omega)) zlen hy hc nd t
     ((m.drop (measurementCount (unbuildPre acc Z bank cin src))).take
       (measurementCount (consumedAdd src Z ((acc.take 141).drop 6) (bank.take 134) cin q)))
     zt clean iv H sv yv freshQ rbank rq piecesR.1.2 qt rt
@@ -43185,7 +43130,7 @@ theorem buildTriple_frame (acc Z bank : List Wire) (cin : Wire) (src : List Wire
   let H:=regValue src s.basis
   let f:=Acc.earlyTerm src true 6
   let t:=run (buildPre acc Z bank cin src) (m.take (measurementCount (buildPre acc Z bank cin src))) s
-  have preFrame:=buildPre_triple acc Z bank cin src hacc (by omega) hf s.basis hz hb hi s
+  have preFrame:=buildPre_triple acc Z bank cin src hacc (by (clear * - hsrc; omega)) hf s.basis hz hb hi s
     (m.take (measurementCount (buildPre acc Z bank cin src))) ⟨ha,fun _ _=>rfl⟩
   have hH:H<2^130 := by simpa [H,hsrc] using regValue_lt src s.basis
   have hf6:=hf f (C163NarrowAcc.terms_mem src).2.2.1
@@ -43198,9 +43143,9 @@ theorem buildTriple_frame (acc Z bank : List Wire) (cin : Wire) (src : List Wire
     rcases hw with hw|rfl
     · have b:=List.count_pos_iff.mpr hw
       simp only [List.count_cons,List.count_append] at h b
-      split at h <;> omega
+      split at h <;> (clear * - a b h; omega)
     · simp only [List.count_cons,List.count_append,beq_self_eq_true,if_true] at h
-      omega
+      (clear * - a h; omega)
   have same (w : Wire) (hw:w∈src++Z++bank ∨ w=cin) : t.basis w=s.basis w := preFrame.2.2 w (away w hw)
   have fit:=Acc.fits_prefix acc Z bank cin 163 141 f (by decide) hf6 (by simp [f,Acc.earlyTerm,hsrc])
   have len:(acc.take 141).length=141 := by simp [hacc]
@@ -43215,7 +43160,7 @@ theorem buildTriple_frame (acc Z bank : List Wire) (cin : Wire) (src : List Wire
     change regValue (src++Z.take (141-6-src.length)) t.basis=H
     change regValue (Z.take (141-6-src.length)) t.basis=0 at zero
     rw [regValue_append,srcv,zero,Nat.mul_zero,Nat.add_zero]
-  have pref:=regValue_take_drop_of_lt acc 141 (1040*H) t.basis (by omega) preFrame.2.1 (by norm_num at hH ⊢;omega)
+  have pref:=regValue_take_drop_of_lt acc 141 (1040*H) t.basis (by (clear * - hacc; omega)) preFrame.2.1 (by norm_num at hH ⊢;omega)
   have yv:regValue (Acc.ty (acc.take 141) f) t.basis=1040*H/64 := by
     rw [Acc.ty,regValue_drop_div _ _ (by simp [f,Acc.earlyTerm,len]),pref.1]
     simp [f,Acc.earlyTerm]
@@ -43239,9 +43184,9 @@ theorem buildTriple_frame (acc Z bank : List Wire) (cin : Wire) (src : List Wire
   have piecesP:=offP
   rw[buildDual]at piecesP
   simp only[wires_append,Finset.mem_union,not_or]at piecesP
-  have count:=cachedSubTriple_counts (Acc.tx Z 141 f) (Acc.ty (acc.take 141) f) (Acc.tc bank 141 f) cin q r p lens.1 lens.2.1 (by omega)
+  have count:=cachedSubTriple_counts (Acc.tx Z 141 f) (Acc.ty (acc.take 141) f) (Acc.tc bank 141 f) cin q r p lens.1 lens.2.1 (by (clear * - lens window; omega))
   have changed:=cachedSubTriple_known_frame (Acc.tx Z 141 f) (Acc.ty (acc.take 141) f) (Acc.tc bank 141 f) cin q r p
-   lens.1 lens.2.1 (by omega) nd t
+   lens.1 lens.2.1 (by (clear * - lens window; omega)) nd t
    ((m.drop (measurementCount (buildPre acc Z bank cin src))).take
     (measurementCount (cachedSubDual (Acc.tx Z 141 f) (Acc.ty (acc.take 141) f) (Acc.tc bank 141 f) cin q r)))
    clean iv pieces.1.2 piecesR.1.2 rq piecesP.1.2 qt rt pt H xv yv
@@ -43284,9 +43229,9 @@ theorem unbuildTriple_frame (acc Z bank : List Wire) (cin : Wire) (src : List Wi
     rcases hw with hw|rfl
     · have b:=List.count_pos_iff.mpr hw
       simp only [List.count_cons,List.count_append] at h b
-      split at h <;> omega
+      split at h <;> (clear * - a b h; omega)
     · simp only [List.count_cons,List.count_append,beq_self_eq_true,if_true] at h
-      omega
+      (clear * - a h; omega)
   have same (w : Wire) (hw:w∈src++Z++bank ∨ w=cin) : t.basis w=s.basis w := preFrame.2.2 w (away w hw)
   have fit:=Acc.fits_prefix acc Z bank cin 163 141 f (by decide) hf6 (by simp [f,Acc.earlyTerm,hsrc])
   have nd0:=Acc.fits_nodup (acc.take 141) Z bank cin 141 f fit
@@ -43295,13 +43240,13 @@ theorem unbuildTriple_frame (acc Z bank : List Wire) (cin : Wire) (src : List Wi
   have bankLen:134≤bank.length := by
     have h:=hf6.bankLen
     norm_num [f,Acc.earlyTerm] at h
-    omega
+    (clear * - h; omega)
   have zlen:5≤Z.length := by
     have h:=hf6.zpad
     norm_num [f,Acc.earlyTerm,hsrc] at h
-    omega
+    (clear * - h; omega)
   have sv:regValue src t.basis=H := regValue_congr _ _ _ (fun w hw=>same w (Or.inl (by simp [hw])))
-  have pref:=regValue_take_drop_of_lt acc 141 (976*H) t.basis (by omega) preFrame.2.1 (by norm_num at hH ⊢;omega)
+  have pref:=regValue_take_drop_of_lt acc 141 (976*H) t.basis (by (clear * - hacc; omega)) preFrame.2.1 (by norm_num at hH ⊢;omega)
   have yv:regValue ((acc.take 141).drop 6) t.basis=976*H/64 := by
     rw [regValue_drop_div _ 6 (by simp [hacc]),pref.1]
     norm_num
@@ -43352,7 +43297,7 @@ theorem unbuildTriple_frame (acc Z bank : List Wire) (cin : Wire) (src : List Wi
   have count:=consumedAddTriple_counts src Z ((acc.take 141).drop 6) (bank.take 134) cin q r p
    (by omega) hy (by simp[Nat.min_eq_left bankLen])
   have changed:=consumedAddTriple_frame src Z ((acc.take 141).drop 6) (bank.take 134) cin q r p
-   (by omega) zlen hy hc nd t
+   (by (clear * - hsrc; omega)) zlen hy hc nd t
    ((m.drop (measurementCount (unbuildPre acc Z bank cin src))).take
     (measurementCount (consumedAddDual src Z ((acc.take 141).drop 6) (bank.take 134) cin q r)))
    zt clean iv H sv yv freshQ freshR' rq pbank pq pr piecesP.1.2 qt rt pt
@@ -43385,7 +43330,7 @@ theorem buildMany_frame (k:Nat) (acc Z bank : List Wire) (cin : Wire) (src hs : 
   let H:=regValue src s.basis
   let f:=Acc.earlyTerm src true 6
   let t:=run (buildPre acc Z bank cin src) (m.take (measurementCount (buildPre acc Z bank cin src))) s
-  have preFrame:=buildPre_triple acc Z bank cin src hacc (by omega) hf s.basis hz hb hi s
+  have preFrame:=buildPre_triple acc Z bank cin src hacc (by (clear * - hsrc; omega)) hf s.basis hz hb hi s
     (m.take (measurementCount (buildPre acc Z bank cin src))) ⟨ha,fun _ _=>rfl⟩
   have hH:H<2^130 := by simpa [H,hsrc] using regValue_lt src s.basis
   have hf6:=hf f (C163NarrowAcc.terms_mem src).2.2.1
@@ -43398,9 +43343,9 @@ theorem buildMany_frame (k:Nat) (acc Z bank : List Wire) (cin : Wire) (src hs : 
     rcases hw with hw|rfl
     · have b:=List.count_pos_iff.mpr hw
       simp only [List.count_cons,List.count_append] at h b
-      split at h <;> omega
+      split at h <;> (clear * - a b h; omega)
     · simp only [List.count_cons,List.count_append,beq_self_eq_true,if_true] at h
-      omega
+      (clear * - a h; omega)
   have same (w : Wire) (hw:w∈src++Z++bank ∨ w=cin) : t.basis w=s.basis w := preFrame.2.2 w (away w hw)
   have fit:=Acc.fits_prefix acc Z bank cin 163 141 f (by decide) hf6 (by simp [f,Acc.earlyTerm,hsrc])
   have len:(acc.take 141).length=141 := by simp [hacc]
@@ -43415,7 +43360,7 @@ theorem buildMany_frame (k:Nat) (acc Z bank : List Wire) (cin : Wire) (src hs : 
     change regValue (src++Z.take (141-6-src.length)) t.basis=H
     change regValue (Z.take (141-6-src.length)) t.basis=0 at zero
     rw [regValue_append,srcv,zero,Nat.mul_zero,Nat.add_zero]
-  have pref:=regValue_take_drop_of_lt acc 141 (1040*H) t.basis (by omega) preFrame.2.1 (by norm_num at hH ⊢;omega)
+  have pref:=regValue_take_drop_of_lt acc 141 (1040*H) t.basis (by (clear * - hacc; omega)) preFrame.2.1 (by norm_num at hH ⊢;(clear * - xv hH; omega))
   have yv:regValue (Acc.ty (acc.take 141) f) t.basis=1040*H/64 := by
     rw [Acc.ty,regValue_drop_div _ _ (by simp [f,Acc.earlyTerm,len]),pref.1]
     simp [f,Acc.earlyTerm]
@@ -43454,9 +43399,9 @@ theorem buildMany_frame (k:Nat) (acc Z bank : List Wire) (cin : Wire) (src hs : 
   have qc:q∉Acc.tc bank 141 f:=by intro bad;exact fresh (by simp[List.mem_of_mem_take bad])
   have rc:r∉Acc.tc bank 141 f:=by intro bad;exact freshR (by simp[List.mem_of_mem_take bad])
   have pc:p∉Acc.tc bank 141 f:=by intro bad;exact freshP (by simp[List.mem_of_mem_take bad])
-  have count:=cachedSubMany_counts k (Acc.tx Z 141 f) (Acc.ty (acc.take 141) f) (Acc.tc bank 141 f) hs cin q r p lens.1 lens.2.1 (by omega)
+  have count:=cachedSubMany_counts k (Acc.tx Z 141 f) (Acc.ty (acc.take 141) f) (Acc.tc bank 141 f) hs cin q r p lens.1 lens.2.1 (by (clear * - hk lens window; linarith))
   have changed:=cachedSubMany_known_frame k H (Acc.tx Z 141 f) (Acc.ty (acc.take 141) f) (Acc.tc bank 141 f) hs cin q r p
-   lens.1 lens.2.1 (by omega) nd t (m.drop (measurementCount (buildPre acc Z bank cin src)))
+   lens.1 lens.2.1 (by (clear * - hk lens window; omega)) nd t (m.drop (measurementCount (buildPre acc Z bank cin src)))
    clean iv pieces.1.2 piecesR.1.2 rq piecesP.1.2 qc rc pc qt rt pt xv yv ndhs freshcs
    (fun u h=>(piecesU u h).2.1) ut
   have result:=modify_many_inside (buildPre acc Z bank cin src)
@@ -43503,9 +43448,9 @@ theorem unbuildMany_frame (k:Nat) (acc Z bank : List Wire) (cin : Wire) (src hs 
     rcases hw with hw|rfl
     · have b:=List.count_pos_iff.mpr hw
       simp only [List.count_cons,List.count_append] at h b
-      split at h <;> omega
+      split at h <;> (clear * - a b h; omega)
     · simp only [List.count_cons,List.count_append,beq_self_eq_true,if_true] at h
-      omega
+      (clear * - a h; omega)
   have same (w : Wire) (hw:w∈src++Z++bank ∨ w=cin) : t.basis w=s.basis w := preFrame.2.2 w (away w hw)
   have fit:=Acc.fits_prefix acc Z bank cin 163 141 f (by decide) hf6 (by simp [f,Acc.earlyTerm,hsrc])
   have nd0:=Acc.fits_nodup (acc.take 141) Z bank cin 141 f fit
@@ -43514,13 +43459,13 @@ theorem unbuildMany_frame (k:Nat) (acc Z bank : List Wire) (cin : Wire) (src hs 
   have bankLen:134≤bank.length := by
     have h:=hf6.bankLen
     norm_num [f,Acc.earlyTerm] at h
-    omega
+    (clear * - h; omega)
   have zlen:5≤Z.length := by
     have h:=hf6.zpad
     norm_num [f,Acc.earlyTerm,hsrc] at h
-    omega
+    (clear * - h; omega)
   have sv:regValue src t.basis=H := regValue_congr _ _ _ (fun w hw=>same w (Or.inl (by simp [hw])))
-  have pref:=regValue_take_drop_of_lt acc 141 (976*H) t.basis (by omega) preFrame.2.1 (by norm_num at hH ⊢;omega)
+  have pref:=regValue_take_drop_of_lt acc 141 (976*H) t.basis (by (clear * - hacc; omega)) preFrame.2.1 (by norm_num at hH ⊢;(clear * - ha sv hH; omega))
   have yv:regValue ((acc.take 141).drop 6) t.basis=976*H/64 := by
     rw [regValue_drop_div _ 6 (by simp [hacc]),pref.1]
     norm_num
@@ -43586,7 +43531,7 @@ theorem unbuildMany_frame (k:Nat) (acc Z bank : List Wire) (cin : Wire) (src hs 
     scatterState [q,r,p] [false,false,false]
       (run (carryPrefix 7 (src++Z.take 5) ((acc.take 141).drop 6) (bank.take 134) cin) [] t):=by
     exact source_prefix_consumed_eq7 src Z ((acc.take 141).drop 6) (bank.take 134) cin q r p
-     (by omega) zlen hy hc nd t zt clean iv H sv yv freshQ freshR' rq
+     (by (clear * - hsrc; omega)) zlen hy hc nd t zt clean iv H sv yv freshQ freshR' rq
      (by intro h;exact freshP' (by simp[h])) pq pr qt rt pt
   have svx:regValue (src++Z.take 5) t.basis=H:=by
     rw[regValue_append,sv,(regValue_zero _ _).mpr (fun w hw=>zt w (List.mem_of_mem_take hw))]
@@ -43609,7 +43554,7 @@ theorem unbuildMany_frame (k:Nat) (acc Z bank : List Wire) (cin : Wire) (src hs 
     u∉wires (prefixAfter 7 k (src++Z.take 5) ((acc.take 141).drop 6) (bank.take 134) cin) ∧
     u∉wires (inversePostN k src Z ((acc.take 141).drop 6) (bank.take 134) cin):=by
     have free:=(piecesU u hu).2.1
-    rw[consumedAddTriple_splitN k src Z ((acc.take 141).drop 6) (bank.take 134) cin q r p (by omega) (by omega) (by omega)]at free
+    rw[consumedAddTriple_splitN k src Z ((acc.take 141).drop 6) (bank.take 134) cin q r p (by (clear * - hsrc hk hostlen; omega)) (by (clear * - hsrc hk hostlen hy; omega)) (by (clear * - hsrc hk hostlen hy hc; omega))]at free
     simpa only[wires_append,Finset.mem_union,not_or,and_assoc]using free
   have oldoff:∀w∈[q,r,p],w∉wires (prefixAfter 7 k (src++Z.take 5) ((acc.take 141).drop 6) (bank.take 134) cin):=by
     intro w hw
@@ -43630,9 +43575,9 @@ theorem unbuildMany_frame (k:Nat) (acc Z bank : List Wire) (cin : Wire) (src hs 
     intro u hu bad
     exact freshU u hu (by simp[List.mem_of_mem_take (List.mem_of_mem_drop (List.mem_of_mem_take bad))])
   have count:=consumedAddMany_counts k src Z ((acc.take 141).drop 6) (bank.take 134) hs cin q r p
-   (by omega) (by omega) (by omega) hostlen
+   (by (clear * - hsrc hk hostlen; omega)) (by (clear * - hsrc hk hostlen hy; omega)) (by (clear * - hsrc hk hostlen hy hc; omega)) hostlen
   have changed:=consumedAddMany_known_frame k H src Z ((acc.take 141).drop 6) (bank.take 134) hs cin q r p
-   (by omega) (by omega) (by omega) nd ndhs hostlen freebank
+   (by (clear * - hsrc hk hostlen count; linarith)) (by (clear * - hsrc hk hostlen hy count; linarith)) (by (clear * - hsrc hk hostlen hy hc count; linarith)) nd ndhs hostlen freebank
    (fun u hu=>(freepieces u hu).1) (fun u hu=>(freepieces u hu).2.2) oldoff oldfresh
    t (m.drop (measurementCount (unbuildPre acc Z bank cin src))) clean iv svx yv preEq savedUt
   have result:=modify_many_inside (unbuildPre acc Z bank cin src)
@@ -43675,9 +43620,9 @@ theorem buildCached_counts (acc Z bank : List Wire) (cin : Wire) (src : List Wir
   have len:=sub6_lengths acc Z bank src ha hs hz hb
   have count:=cachedSub_counts (Acc.tx Z 141 (Acc.earlyTerm src true 6))
     (Acc.ty (acc.take 141) (Acc.earlyTerm src true 6)) (Acc.tc bank 141 (Acc.earlyTerm src true 6)) cin q
-    (by omega) (by omega) (by omega)
+    (by (clear * - len; omega)) (by (clear * - len; omega)) (by (clear * - len; omega))
   simp only [buildCached,build_split,CodexNarrowSub.accSub,toffoliCount_append,measurementCount_append,Challenge.gateSlots_append]
-  exact ⟨by omega,by omega,by omega⟩
+  exact ⟨by (clear * - count; omega),by (clear * - count; omega),by (clear * - count; omega)⟩
 
 -- Width161 adaptation of MainPart04Base.lean :: unbuildConsumed_counts
 theorem unbuildConsumed_counts (acc Z bank : List Wire) (cin : Wire) (src : List Wire) (q : Wire)
@@ -43687,9 +43632,9 @@ theorem unbuildConsumed_counts (acc Z bank : List Wire) (cin : Wire) (src : List
     Challenge.gateSlots (unbuildConsumed acc Z bank cin src q)+4=Challenge.gateSlots (C163SourceAdd.unbuild acc Z bank cin src) := by
   have hy:((acc.take 141).drop 6).length=src.length+5 := by simp [ha,hs]
   have hc:5≤(bank.take 134).length := by simp [Nat.min_eq_left hb]
-  have count:=consumedAdd_counts src Z ((acc.take 141).drop 6) (bank.take 134) cin q (by omega) hy hc
+  have count:=consumedAdd_counts src Z ((acc.take 141).drop 6) (bank.take 134) cin q (by (clear * - hs; omega)) hy hc
   simp only [unbuildConsumed,unbuild_split,C163SourceAdd.add,toffoliCount_append,measurementCount_append,Challenge.gateSlots_append]
-  exact ⟨by omega,by omega,by omega⟩
+  exact ⟨by (clear * - count; omega),by (clear * - count; omega),by (clear * - count; omega)⟩
 
 -- Width161 adaptation of MainPart04Base.lean :: cached_wloop_eq
 theorem cached_wloop_eq (acc Z bank : List Wire) (cin : Wire) (src : List Wire) (q : Wire) (middle : Program)
@@ -43733,8 +43678,8 @@ theorem cached_wloop_eq (acc Z bank : List Wire) (cin : Wire) (src : List Wire) 
   have inv:=unbuildConsumed_frame acc Z bank cin src q hacc hsrc hf t
     (m.drop (measurementCount (C163NarrowAcc.build8 acc Z bank cin src)+measurementCount middle)) zt bt it av saved fresh offI
   have hf6:=hf _ (C163NarrowAcc.terms_mem src).2.2.1
-  have zl:5≤Z.length := by have h:=hf6.zpad;norm_num [Acc.earlyTerm,hsrc] at h;omega
-  have bl:134≤bank.length := by have h:=hf6.bankLen;norm_num [Acc.earlyTerm] at h;omega
+  have zl:5≤Z.length := by have h:=hf6.zpad;norm_num [Acc.earlyTerm,hsrc] at h;(clear * - h; omega)
+  have bl:134≤bank.length := by have h:=hf6.bankLen;norm_num [Acc.earlyTerm] at h;(clear * - h; omega)
   have count:=buildCached_counts acc Z bank cin src q hacc hsrc zl bl
   exact cached_pair_eq _ _ middle _ _ q (cacheBit H) count.2.1 offF offM offI s m zero fwd inv
 
@@ -43764,7 +43709,7 @@ theorem unbuildConsumed_support (acc Z bank : List Wire) (cin : Wire) (src : Lis
     wires (unbuildConsumed acc Z bank cin src q)⊆insert q (wires (C163SourceAdd.unbuild acc Z bank cin src)) := by
   have hy:((acc.take 141).drop 6).length=src.length+5 := by simp [ha,hs]
   have hc:5≤(bank.take 134).length := by simp [Nat.min_eq_left hb]
-  have sub:=consumedAdd_support src Z ((acc.take 141).drop 6) (bank.take 134) cin q (by omega) hy hc
+  have sub:=consumedAdd_support src Z ((acc.take 141).drop 6) (bank.take 134) cin q (by (clear * - hs; omega)) hy hc
   intro w hw
   by_cases eq:w=q
   · exact Finset.mem_insert.mpr (Or.inl eq)
@@ -43786,9 +43731,9 @@ theorem buildDual_counts (acc Z bank : List Wire) (cin : Wire) (src : List Wire)
   have len:=sub6_lengths acc Z bank src ha hs hz hb
   have count:=cachedSubDual_counts (Acc.tx Z 141 (Acc.earlyTerm src true 6))
     (Acc.ty (acc.take 141) (Acc.earlyTerm src true 6)) (Acc.tc bank 141 (Acc.earlyTerm src true 6)) cin q r
-    (by omega) (by omega) (by omega)
+    (by omega) (by omega) (by (clear * - len; omega))
   simp only [buildDual,buildCached,toffoliCount_append,measurementCount_append,Challenge.gateSlots_append]
-  exact ⟨by omega,by omega,by omega⟩
+  exact ⟨by (clear * - count; omega),by (clear * - count; omega),by (clear * - count; omega)⟩
 
 -- Width161 adaptation of MainPart04Base.lean :: unbuildDual_counts
 theorem unbuildDual_counts (acc Z bank : List Wire) (cin : Wire) (src : List Wire) (q r : Wire)
@@ -43798,9 +43743,9 @@ theorem unbuildDual_counts (acc Z bank : List Wire) (cin : Wire) (src : List Wir
     Challenge.gateSlots (unbuildDual acc Z bank cin src q r)+4=Challenge.gateSlots (unbuildConsumed acc Z bank cin src q) := by
   have hy:((acc.take 141).drop 6).length=src.length+5 := by simp [ha,hs]
   have hc:6≤(bank.take 134).length := by simp [Nat.min_eq_left hb]
-  have count:=consumedAddDual_counts src Z ((acc.take 141).drop 6) (bank.take 134) cin q r (by omega) hy hc
+  have count:=consumedAddDual_counts src Z ((acc.take 141).drop 6) (bank.take 134) cin q r (by (clear * - hs; omega)) hy hc
   simp only [unbuildDual,unbuildConsumed,toffoliCount_append,measurementCount_append,Challenge.gateSlots_append]
-  exact ⟨by omega,by omega,by omega⟩
+  exact ⟨by (clear * - count; omega),by (clear * - count; omega),by (clear * - count; omega)⟩
 
 -- Width161 adaptation of MainPart04Base.lean :: cached_wloop_dual_eq
 theorem cached_wloop_dual_eq (acc Z bank : List Wire) (cin : Wire) (src : List Wire) (q r : Wire) (middle : Program)
@@ -43819,8 +43764,8 @@ theorem cached_wloop_dual_eq (acc Z bank : List Wire) (cin : Wire) (src : List W
       run (C163NarrowAcc.build8 acc Z bank cin src++middle++C163SourceAdd.unbuild acc Z bank cin src) m s := by
   let H:=regValue src s.basis
   have hf6:=hf _ (C163NarrowAcc.terms_mem src).2.2.1
-  have zl:5≤Z.length := by have h:=hf6.zpad;norm_num [Acc.earlyTerm,hsrc] at h;omega
-  have bl:134≤bank.length := by have h:=hf6.bankLen;norm_num [Acc.earlyTerm] at h;omega
+  have zl:5≤Z.length := by have h:=hf6.zpad;norm_num [Acc.earlyTerm,hsrc] at h;(clear * - h; omega)
+  have bl:134≤bank.length := by have h:=hf6.bankLen;norm_num [Acc.earlyTerm] at h;(clear * - h; omega)
   have bc:=buildCached_counts acc Z bank cin src q hacc hsrc zl bl
   have dc:=buildDual_counts acc Z bank cin src q r hacc hsrc zl bl
   have offF1:r∉wires (buildCached acc Z bank cin src q) := by
@@ -43873,9 +43818,9 @@ theorem buildTriple_counts (acc Z bank:List Wire) (cin:Wire) (src:List Wire) (q 
  have len:=sub6_lengths acc Z bank src ha hs hz hb
  have count:=cachedSubTriple_counts (Acc.tx Z 141 (Acc.earlyTerm src true 6))
   (Acc.ty (acc.take 141) (Acc.earlyTerm src true 6)) (Acc.tc bank 141 (Acc.earlyTerm src true 6)) cin q r p
-  (by omega) (by omega) (by omega)
+  (by omega) (by omega) (by (clear * - len; omega))
  simp only[buildTriple,buildDual,toffoliCount_append,measurementCount_append,Challenge.gateSlots_append]
- exact ⟨by omega,by omega,by omega⟩
+ exact ⟨by (clear * - count; omega),by (clear * - count; omega),by (clear * - count; omega)⟩
 
 -- Width161 adaptation of ParkAMany.lean :: unbuildTriple_counts
 theorem unbuildTriple_counts (acc Z bank:List Wire) (cin:Wire) (src:List Wire) (q r p:Wire)
@@ -43885,9 +43830,9 @@ theorem unbuildTriple_counts (acc Z bank:List Wire) (cin:Wire) (src:List Wire) (
  Challenge.gateSlots (unbuildTriple acc Z bank cin src q r p)+4=Challenge.gateSlots (unbuildDual acc Z bank cin src q r):=by
  have hy:((acc.take 141).drop 6).length=src.length+5:=by simp[ha,hs]
  have hc:7≤(bank.take 134).length:=by simp[Nat.min_eq_left hb]
- have count:=consumedAddTriple_counts src Z ((acc.take 141).drop 6) (bank.take 134) cin q r p (by omega) hy hc
+ have count:=consumedAddTriple_counts src Z ((acc.take 141).drop 6) (bank.take 134) cin q r p (by (clear * - hs; omega)) hy hc
  simp only[unbuildTriple,unbuildDual,toffoliCount_append,measurementCount_append,Challenge.gateSlots_append]
- exact ⟨by omega,by omega,by omega⟩
+ exact ⟨by (clear * - count; omega),by (clear * - count; omega),by (clear * - count; omega)⟩
 
 -- Width161 adaptation of ParkAMany.lean :: cached_wloop_triple_eq
 theorem cached_wloop_triple_eq (acc Z bank:List Wire) (cin:Wire) (src:List Wire) (q r p:Wire) (middle:Program)
@@ -43908,8 +43853,8 @@ theorem cached_wloop_triple_eq (acc Z bank:List Wire) (cin:Wire) (src:List Wire)
  run (buildDual acc Z bank cin src q r++middle++unbuildDual acc Z bank cin src q r) m s:=by
  let H:=regValue src s.basis
  have hf6:=hf _ (C163NarrowAcc.terms_mem src).2.2.1
- have zl:5≤Z.length:=by have h:=hf6.zpad;norm_num[Acc.earlyTerm,hsrc]at h;omega
- have bl:134≤bank.length:=by have h:=hf6.bankLen;norm_num[Acc.earlyTerm]at h;omega
+ have zl:5≤Z.length:=by have h:=hf6.zpad;norm_num[Acc.earlyTerm,hsrc]at h;(clear * - h; omega)
+ have bl:134≤bank.length:=by have h:=hf6.bankLen;norm_num[Acc.earlyTerm]at h;(clear * - h; omega)
  have bc:=buildCached_counts acc Z bank cin src q hacc hsrc zl bl
  have dc:=buildDual_counts acc Z bank cin src q r hacc hsrc zl bl
  have tc:=buildTriple_counts acc Z bank cin src q r p hacc hsrc zl bl
@@ -43978,8 +43923,8 @@ theorem triple_middle_ready (acc Z bank:List Wire) (cin:Wire) (src:List Wire) (q
  t.basis q=cacheBit (regValue src s.basis) ∧ t.basis r=cacheBit6 (regValue src s.basis) ∧ t.basis p=cacheBit7 (regValue src s.basis):=by
  let H:=regValue src s.basis
  have hf6:=hf _ (C163NarrowAcc.terms_mem src).2.2.1
- have zl:5≤Z.length:=by have h:=hf6.zpad;norm_num[Acc.earlyTerm,hsrc]at h;omega
- have bl:134≤bank.length:=by have h:=hf6.bankLen;norm_num[Acc.earlyTerm]at h;omega
+ have zl:5≤Z.length:=by have h:=hf6.zpad;norm_num[Acc.earlyTerm,hsrc]at h;(clear * - h; omega)
+ have bl:134≤bank.length:=by have h:=hf6.bankLen;norm_num[Acc.earlyTerm]at h;(clear * - h; omega)
  have bc:=buildCached_counts acc Z bank cin src q hacc hsrc zl bl
  have dc:=buildDual_counts acc Z bank cin src q r hacc hsrc zl bl
  have tc:=buildTriple_counts acc Z bank cin src q r p hacc hsrc zl bl
@@ -44036,13 +43981,13 @@ theorem buildMany_counts (k:Nat) (acc Z bank:List Wire) (cin:Wire) (src hs:List 
  have len:=sub6_lengths acc Z bank src ha hl hz hb
  have count:=cachedSubMany_counts k (Acc.tx Z 141 (Acc.earlyTerm src true 6))
   (Acc.ty (acc.take 141) (Acc.earlyTerm src true 6)) (Acc.tc bank 141 (Acc.earlyTerm src true 6)) hs cin q r p
-  (by omega) (by omega) (by omega)
+  (by (clear * - len; omega)) (by (clear * - len; omega)) (by (clear * - hk hh len; omega))
  have banklen:(((Acc.tc bank 141 (Acc.earlyTerm src true 6)).drop 7).take k).length=k:=by
   simp only[List.length_take,List.length_drop,len.2.2]
-  omega
+  (clear * - hk hh; omega)
  rw[banklen,hh,Nat.min_self]at count
  simp only[buildMany,buildTriple,toffoliCount_append,measurementCount_append,Challenge.gateSlots_append]
- exact ⟨by omega,by omega,by omega⟩
+ exact ⟨by (clear * - count; omega),by (clear * - count; omega),by (clear * - hh count; linarith)⟩
 
 -- Width161 adaptation of ParkAMany.lean :: unbuildMany_counts
 theorem unbuildMany_counts (k:Nat) (acc Z bank:List Wire) (cin:Wire) (src hs:List Wire) (q r p:Wire)
@@ -44051,10 +43996,10 @@ theorem unbuildMany_counts (k:Nat) (acc Z bank:List Wire) (cin:Wire) (src hs:Lis
  measurementCount (unbuildMany k acc Z bank cin src hs q r p)=measurementCount (unbuildTriple acc Z bank cin src q r p) ∧
  Challenge.gateSlots (unbuildMany k acc Z bank cin src hs q r p)+4*k=Challenge.gateSlots (unbuildTriple acc Z bank cin src q r p):=by
  have count:=consumedAddMany_counts k src Z ((acc.take 141).drop 6) (bank.take 134) hs cin q r p
-  (by omega) (by simp only[List.length_drop,List.length_take];omega)
-  (by simp only[List.length_take];omega) hh
+  (by (clear * - hl hk hh; omega)) (by simp only[List.length_drop,List.length_take];(clear * - ha hk hh; omega))
+  (by simp only[List.length_take];(clear * - hb hk hh; omega)) hh
  simp only[unbuildMany,unbuildTriple,toffoliCount_append,measurementCount_append,Challenge.gateSlots_append]
- exact ⟨by omega,by omega,by omega⟩
+ exact ⟨by (clear * - hh count; omega),by (clear * - count; omega),by (clear * - hh count; linarith)⟩
 
 -- Width161 adaptation of ParkAMany.lean :: cached_wloop_many_eq
 theorem cached_wloop_many_eq (k:Nat) (acc Z bank:List Wire) (cin:Wire) (src hs:List Wire) (q r p:Wire) (middle:Program)
@@ -44080,8 +44025,8 @@ theorem cached_wloop_many_eq (k:Nat) (acc Z bank:List Wire) (cin:Wire) (src hs:L
  run (buildTriple acc Z bank cin src q r p++middle++unbuildTriple acc Z bank cin src q r p) m s:=by
  let H:=regValue src s.basis
  have hf6:=hf _ (C163NarrowAcc.terms_mem src).2.2.1
- have zl:5≤Z.length:=by have h:=hf6.zpad;norm_num[Acc.earlyTerm,hsrc]at h;omega
- have bl:134≤bank.length:=by have h:=hf6.bankLen;norm_num[Acc.earlyTerm]at h;omega
+ have zl:5≤Z.length:=by have h:=hf6.zpad;norm_num[Acc.earlyTerm,hsrc]at h;(clear * - h; omega)
+ have bl:134≤bank.length:=by have h:=hf6.bankLen;norm_num[Acc.earlyTerm]at h;(clear * - h; omega)
  have tc:=buildMany_counts k acc Z bank cin src hs q r p hacc hsrc zl bl hk hostlen
  let t3:=middleState (buildTriple acc Z bank cin src q r p) middle s m
  let tm:=scatterState hs (bankValues 7 k H) t3
@@ -44161,7 +44106,7 @@ theorem compiled_counts_set (k:Nat) (acc Z bank:List Wire) (cin:Wire) (src hs:Li
  have m:=cert.measurements hs middle newMiddle
  have slots:=cert.slots hs middle newMiddle
  simp only[toffoliCount_append,measurementCount_append,Challenge.gateSlots_append]
- exact ⟨by omega,by omega,by omega⟩
+ exact ⟨by (clear * - hostlen b i t; linarith),by (clear * - b i m; linarith),by (clear * - hostlen b i slots; linarith)⟩
 
 -- Width161 adaptation of FullLogic.lean :: triple_plain_eq
 theorem triple_plain_eq (acc Z bank:List Wire) (cin:Wire) (src:List Wire) (q r p:Wire) (middle:Program)
@@ -44370,9 +44315,9 @@ theorem build8_counts (acc Z bank : List Wire) (cin : Wire) (src : List Wire)
   have l139 : (acc.take 141).length=141 := by simp [List.length_take,hacc]
   have l161 : (acc.take 163).length=163 := by simp [List.length_take,hacc]
   have seed := Acc.seed_counts acc Z bank cin 163 (Acc.earlyTerm src false 4) hacc (hf _ tm.1)
-  have f10 := narrowLen Z bank 141 _ (hf _ tm.2.1) (by norm_num [Acc.earlyTerm]) (by simp only [Acc.earlyTerm]; omega)
-  have f6 := narrowLen Z bank 141 _ (hf _ tm.2.2.1) (by norm_num [Acc.earlyTerm]) (by simp only [Acc.earlyTerm]; omega)
-  have f32 := narrowLen Z bank 163 _ (hf _ tm.2.2.2) (by norm_num [Acc.earlyTerm]) (by simp only [Acc.earlyTerm]; omega)
+  have f10 := narrowLen Z bank 141 _ (hf _ tm.2.1) (by norm_num [Acc.earlyTerm]) (by simp only [Acc.earlyTerm]; (clear * - hsrc; omega))
+  have f6 := narrowLen Z bank 141 _ (hf _ tm.2.2.1) (by norm_num [Acc.earlyTerm]) (by simp only [Acc.earlyTerm]; (clear * - hsrc; omega))
+  have f32 := narrowLen Z bank 163 _ (hf _ tm.2.2.2) (by norm_num [Acc.earlyTerm]) (by simp only [Acc.earlyTerm]; (clear * - hsrc; omega))
   have a0 := Acc.op_counts (acc.take 141) Z bank cin 141 false _ l139 f10
   have a1 := Acc.op_counts (acc.take 141) Z bank cin 141 true _ l139 f10
   have b0 := Acc.op_counts (acc.take 141) Z bank cin 141 false _ l139 f6
@@ -44386,7 +44331,7 @@ theorem build8_counts (acc Z bank : List Wire) (cin : Wire) (src : List Wire)
   simp only [build8,unbuild8,pre8,toffoliCount_append,measurementCount_append,
     seed.1,seed.2,a0.1,a0.2,a1.1,a1.2,b0.1,b0.2,b1.1,b1.2,c0.1,c0.2,c1.1,c1.2]
   norm_num [Acc.earlyTerm] at bk ak ck ⊢
-  omega
+  (clear * - bk ak ck; omega)
 
 theorem build8_support (acc Z bank : List Wire) (cin : Wire) (src : List Wire)
     (hacc : acc.length=163) (hsrc : src.length≤130)
@@ -44396,29 +44341,29 @@ theorem build8_support (acc Z bank : List Wire) (cin : Wire) (src : List Wire)
   have tm := terms_mem src
   have seed := Acc.seed_support acc Z bank cin 163 (Acc.earlyTerm src false 4) hacc (hf _ tm.1)
   have a0 := Acc.op_prefix_support acc Z bank cin 163 141 (Acc.earlyTerm src false 10) hacc
-    (by norm_num [Acc.earlyTerm]) (hf _ tm.2.1) (by simp only [Acc.earlyTerm]; omega) false
+    (by norm_num [Acc.earlyTerm]) (hf _ tm.2.1) (by simp only [Acc.earlyTerm]; (clear * - hsrc; omega)) false
   have a1 := Acc.op_prefix_support acc Z bank cin 163 141 (Acc.earlyTerm src false 10) hacc
-    (by norm_num [Acc.earlyTerm]) (hf _ tm.2.1) (by simp only [Acc.earlyTerm]; omega) true
+    (by norm_num [Acc.earlyTerm]) (hf _ tm.2.1) (by simp only [Acc.earlyTerm]; (clear * - hsrc; omega)) true
   have b0 := Acc.op_prefix_support acc Z bank cin 163 141 (Acc.earlyTerm src true 6) hacc
-    (by norm_num [Acc.earlyTerm]) (hf _ tm.2.2.1) (by simp only [Acc.earlyTerm]; omega) false
+    (by norm_num [Acc.earlyTerm]) (hf _ tm.2.2.1) (by simp only [Acc.earlyTerm]; (clear * - hsrc; omega)) false
   have b1 := Acc.op_prefix_support acc Z bank cin 163 141 (Acc.earlyTerm src true 6) hacc
-    (by norm_num [Acc.earlyTerm]) (hf _ tm.2.2.1) (by simp only [Acc.earlyTerm]; omega) true
+    (by norm_num [Acc.earlyTerm]) (hf _ tm.2.2.1) (by simp only [Acc.earlyTerm]; (clear * - hsrc; omega)) true
   have c0 := Acc.op_prefix_support acc Z bank cin 163 163 (Acc.earlyTerm src false 32) hacc
-    (by norm_num [Acc.earlyTerm]) (hf _ tm.2.2.2) (by simp only [Acc.earlyTerm]; omega) false
+    (by norm_num [Acc.earlyTerm]) (hf _ tm.2.2.2) (by simp only [Acc.earlyTerm]; (clear * - hsrc; omega)) false
   have c1 := Acc.op_prefix_support acc Z bank cin 163 163 (Acc.earlyTerm src false 32) hacc
-    (by norm_num [Acc.earlyTerm]) (hf _ tm.2.2.2) (by simp only [Acc.earlyTerm]; omega) true
+    (by norm_num [Acc.earlyTerm]) (hf _ tm.2.2.2) (by simp only [Acc.earlyTerm]; (clear * - hsrc; omega)) true
   have fit6 := Acc.fits_prefix acc Z bank cin 163 141 (Acc.earlyTerm src true 6) (by norm_num [Acc.earlyTerm])
-    (hf _ tm.2.2.1) (by simp only [Acc.earlyTerm]; omega)
+    (hf _ tm.2.2.1) (by simp only [Acc.earlyTerm]; (clear * - hsrc; omega))
   have bk := CodexNarrowSub.accSub_support (acc.take 141) Z bank cin 141 (Acc.earlyTerm src true 6)
     (by simp [List.length_take,hacc]) fit6.toFitsLen (by norm_num [Acc.earlyTerm])
   have b1 := bk.trans b1
   have fit10 := Acc.fits_prefix acc Z bank cin 163 141 (Acc.earlyTerm src false 10) (by norm_num [Acc.earlyTerm])
-    (hf _ tm.2.1) (by simp only [Acc.earlyTerm]; omega)
+    (hf _ tm.2.1) (by simp only [Acc.earlyTerm]; (clear * - hsrc; omega))
   have new10 := CodexNarrowTailResource.accSub_support 124 (acc.take 141) Z bank cin 141 (Acc.earlyTerm src false 10)
     (by simp [List.length_take,hacc]) fit10.toFitsLen (by norm_num [Acc.earlyTerm])
   have a1 := new10.trans a1
   have fit32 := Acc.fits_prefix acc Z bank cin 163 163 (Acc.earlyTerm src false 32) (by norm_num [Acc.earlyTerm])
-    (hf _ tm.2.2.2) (by simp only [Acc.earlyTerm]; omega)
+    (hf _ tm.2.2.2) (by simp only [Acc.earlyTerm]; (clear * - hsrc; omega))
   have new32 := CodexNarrowTailResource.accSub_support 108 (acc.take 163) Z bank cin 163 (Acc.earlyTerm src false 32)
     (by simp [List.length_take,hacc]) fit32.toFitsLen (by norm_num [Acc.earlyTerm])
   have c1 := new32.trans c1
@@ -44438,28 +44383,28 @@ theorem build8_physical (acc Z bank : List Wire) (cin : Wire) (src : List Wire)
     exact copyRegister_physical none _ _
       ((List.nodup_cons.mp nd).2.sublist (List.sublist_append_left _ _)) (by simp)
   have a0 := Acc.op_prefix_physical acc Z bank cin 163 141 (Acc.earlyTerm src false 10)
-    (by norm_num [Acc.earlyTerm]) (hf _ tm.2.1) (by simp only [Acc.earlyTerm]; omega) false
+    (by norm_num [Acc.earlyTerm]) (hf _ tm.2.1) (by simp only [Acc.earlyTerm]; (clear * - hsrc; omega)) false
   have a1 := Acc.op_prefix_physical acc Z bank cin 163 141 (Acc.earlyTerm src false 10)
-    (by norm_num [Acc.earlyTerm]) (hf _ tm.2.1) (by simp only [Acc.earlyTerm]; omega) true
+    (by norm_num [Acc.earlyTerm]) (hf _ tm.2.1) (by simp only [Acc.earlyTerm]; (clear * - hsrc; omega)) true
   have b0 := Acc.op_prefix_physical acc Z bank cin 163 141 (Acc.earlyTerm src true 6)
-    (by norm_num [Acc.earlyTerm]) (hf _ tm.2.2.1) (by simp only [Acc.earlyTerm]; omega) false
+    (by norm_num [Acc.earlyTerm]) (hf _ tm.2.2.1) (by simp only [Acc.earlyTerm]; (clear * - hsrc; omega)) false
   have b1 := Acc.op_prefix_physical acc Z bank cin 163 141 (Acc.earlyTerm src true 6)
-    (by norm_num [Acc.earlyTerm]) (hf _ tm.2.2.1) (by simp only [Acc.earlyTerm]; omega) true
+    (by norm_num [Acc.earlyTerm]) (hf _ tm.2.2.1) (by simp only [Acc.earlyTerm]; (clear * - hsrc; omega)) true
   have c0 := Acc.op_prefix_physical acc Z bank cin 163 163 (Acc.earlyTerm src false 32)
-    (by norm_num [Acc.earlyTerm]) (hf _ tm.2.2.2) (by simp only [Acc.earlyTerm]; omega) false
+    (by norm_num [Acc.earlyTerm]) (hf _ tm.2.2.2) (by simp only [Acc.earlyTerm]; (clear * - hsrc; omega)) false
   have c1 := Acc.op_prefix_physical acc Z bank cin 163 163 (Acc.earlyTerm src false 32)
-    (by norm_num [Acc.earlyTerm]) (hf _ tm.2.2.2) (by simp only [Acc.earlyTerm]; omega) true
+    (by norm_num [Acc.earlyTerm]) (hf _ tm.2.2.2) (by simp only [Acc.earlyTerm]; (clear * - hsrc; omega)) true
   have fit6 := Acc.fits_prefix acc Z bank cin 163 141 (Acc.earlyTerm src true 6) (by norm_num [Acc.earlyTerm])
-    (hf _ tm.2.2.1) (by simp only [Acc.earlyTerm]; omega)
+    (hf _ tm.2.2.1) (by simp only [Acc.earlyTerm]; (clear * - hsrc; omega))
   have b1 := CodexNarrowSub.accSub_physical (acc.take 141) Z bank cin 141 (Acc.earlyTerm src true 6)
     (by simp [List.length_take,hacc]) fit6 (by norm_num [Acc.earlyTerm])
   have fit10 := Acc.fits_prefix acc Z bank cin 163 141 (Acc.earlyTerm src false 10) (by norm_num [Acc.earlyTerm])
-    (hf _ tm.2.1) (by simp only [Acc.earlyTerm]; omega)
+    (hf _ tm.2.1) (by simp only [Acc.earlyTerm]; (clear * - hsrc; omega))
   have new10 := CodexKnownOnesTail.accSub_physical 124 (acc.take 141) Z bank cin 141 (Acc.earlyTerm src false 10)
     (by simp [List.length_take,hacc]) fit10 (by norm_num [Acc.earlyTerm])
   have a1 := new10
   have fit32 := Acc.fits_prefix acc Z bank cin 163 163 (Acc.earlyTerm src false 32) (by norm_num [Acc.earlyTerm])
-    (hf _ tm.2.2.2) (by simp only [Acc.earlyTerm]; omega)
+    (hf _ tm.2.2.2) (by simp only [Acc.earlyTerm]; (clear * - hsrc; omega))
   have new32 := CodexKnownOnesTail.accSub_physical 108 (acc.take 163) Z bank cin 163 (Acc.earlyTerm src false 32)
     (by simp [List.length_take,hacc]) fit32 (by norm_num [Acc.earlyTerm])
   have c1 := new32
@@ -44621,8 +44566,8 @@ theorem add_resources (acc Z bank : List Wire) (cin : Wire) (src : List Wire)
     have h:=fit.bankLen
     simp only [Acc.earlyTerm] at h
     simp only [List.length_take]
-    omega
-  have h:=program_resources src Z ((acc.take 141).drop 6) (bank.take 134) cin (by omega) zl
+    (clear * - h; omega)
+  have h:=program_resources src Z ((acc.take 141).drop 6) (bank.take 134) cin (by (clear * - hsrc; omega)) zl
     (by simp [hacc,hsrc]) (by simp [hacc,bl])
   simpa [add,Acc.op,Acc.tx,Acc.ty,Acc.tc,Acc.earlyTerm,hsrc] using h
 
@@ -44637,11 +44582,11 @@ theorem add_physical (acc Z bank : List Wire) (cin : Wire) (src : List Wire)
     have h:=fit.bankLen
     simp only [Acc.earlyTerm] at h
     simp only [List.length_take]
-    omega
+    (clear * - h; omega)
   have nd:=Acc.fits_nodup (acc.take 141) Z bank cin 141 (Acc.earlyTerm src true 6) fit
   have nd' : (cin::((src++Z.take 5)++(acc.take 141).drop 6++bank.take 134)).Nodup := by
     simpa [Acc.tx,Acc.ty,Acc.tc,Acc.earlyTerm,hsrc] using nd
-  exact program_physical src Z ((acc.take 141).drop 6) (bank.take 134) cin (by omega) zl (by simp [hacc,hsrc]) (by simp [hacc,bl]) nd'
+  exact program_physical src Z ((acc.take 141).drop 6) (bank.take 134) cin (by (clear * - hsrc; omega)) zl (by simp [hacc,hsrc]) (by simp [hacc,bl]) nd'
 
 
 
@@ -44671,7 +44616,7 @@ theorem tail_resources (acc Z bank : List Wire) (cin : Wire) (src : List Wire)
     have h:=fit.bankLen
     simp only [Acc.earlyTerm] at h
     simp only [List.length_take]
-    omega
+    (clear * - h; omega)
   have h:=program_resources src Z ((acc.take 141).drop 10) (bank.take 130) cin hsrc zl
     (by simp [hacc]) bl
   simpa [tail,CodexKnownOnesTail.accSub,Acc.tx,Acc.ty,Acc.tc,Acc.earlyTerm,hsrc] using h
@@ -44683,18 +44628,18 @@ theorem unbuild_resources (acc Z bank : List Wire) (cin : Wire) (src : List Wire
     wires (unbuild acc Z bank cin src)⊆wires (C163KnownTail.unbuild8 acc Z bank cin src) ∧
     Challenge.gateSlots (unbuild acc Z bank cin src)≤Challenge.gateSlots (C163KnownTail.unbuild8 acc Z bank cin src) := by
   have t:=tail_resources acc Z bank cin src hacc hsrc (hf _ (C163KnownTail.terms_mem src).2.1)
-  have old:=(C163KnownTail.build8_counts acc Z bank cin src hacc (by omega) hf).2
+  have old:=(C163KnownTail.build8_counts acc Z bank cin src hacc (by (clear * - hsrc; omega)) hf).2
   have dt : toffoliCount (unbuild acc Z bank cin src)+123=toffoliCount (C163KnownTail.unbuild8 acc Z bank cin src) := by
     simp only [unbuild,C163KnownTail.unbuild8,toffoliCount_append]
-    omega
+    (clear * - t; omega)
   have dm : measurementCount (unbuild acc Z bank cin src)=measurementCount (C163KnownTail.unbuild8 acc Z bank cin src) := by
     simp only [unbuild,C163KnownTail.unbuild8,measurementCount_append]
-    omega
-  refine ⟨by omega,by omega,?_,?_⟩
+    (clear * - t; omega)
+  refine ⟨by (clear * - old dt; omega),by (clear * - old dm; omega),?_,?_⟩
   · simp only [unbuild,C163KnownTail.unbuild8,wires_append]
     exact Finset.union_subset_union (Finset.union_subset_union (Finset.Subset.refl _) t.2.2.1) (Finset.Subset.refl _)
   · simp only [unbuild,C163KnownTail.unbuild8,Challenge.gateSlots_append]
-    omega
+    (clear * - t; linarith)
 
 theorem tail_physical (acc Z bank : List Wire) (cin : Wire) (src : List Wire)
     (hacc : acc.length=163) (hsrc : src.length=130)
@@ -44707,7 +44652,7 @@ theorem tail_physical (acc Z bank : List Wire) (cin : Wire) (src : List Wire)
     have h:=fit.bankLen
     simp only [Acc.earlyTerm] at h
     simp only [List.length_take]
-    omega
+    (clear * - h; omega)
   have nd:=Acc.fits_nodup (acc.take 141) Z bank cin 141 (Acc.earlyTerm src false 10) fit
   have nd' : (cin::((src++Z.take 1)++(acc.take 141).drop 10++bank.take 130)).Nodup := by
     simpa [Acc.tx,Acc.ty,Acc.tc,Acc.earlyTerm,hsrc] using nd
@@ -44717,7 +44662,7 @@ theorem unbuild_physical (acc Z bank : List Wire) (cin : Wire) (src : List Wire)
     (hacc : acc.length=163) (hsrc : src.length=130)
     (hf : ∀f∈earlyHTerms src,Acc.Fits acc Z bank cin 163 f) :
     GatePhysical (unbuild acc Z bank cin src) := by
-  have old:=(C163KnownTail.build8_physical acc Z bank cin src hacc (by omega) hf).2
+  have old:=(C163KnownTail.build8_physical acc Z bank cin src hacc (by (clear * - hsrc; omega)) hf).2
   have new:=tail_physical acc Z bank cin src hacc hsrc (hf _ (C163KnownTail.terms_mem src).2.1)
   simp only [unbuild,C163KnownTail.unbuild8,gatePhysical_append] at old ⊢
   exact ⟨⟨⟨old.1.1.1,old.1.1.2⟩,new⟩,old.2⟩
@@ -44741,11 +44686,11 @@ theorem unbuild_resources (acc Z bank : List Wire) (cin : Wire) (src : List Wire
   have old:=C163SourceTail.unbuild_resources acc Z bank cin src hacc hsrc hf
   have dt : toffoliCount (unbuild acc Z bank cin src)+4=toffoliCount (C163SourceTail.unbuild acc Z bank cin src) := by
     simp only [unbuild,C163SourceTail.unbuild,toffoliCount_append]
-    omega
+    (clear * - a; omega)
   have dm : measurementCount (unbuild acc Z bank cin src)=measurementCount (C163SourceTail.unbuild acc Z bank cin src) := by
     simp only [unbuild,C163SourceTail.unbuild,measurementCount_append]
-    omega
-  refine ⟨by omega,by omega,?_,?_⟩
+    (clear * - a; omega)
+  refine ⟨by (clear * - old dt; omega),by (clear * - old dm; omega),?_,?_⟩
   · apply Finset.Subset.trans _ old.2.2.1
     simp only [unbuild,C163SourceTail.unbuild,wires_append]
     exact Finset.union_subset_union
@@ -44753,7 +44698,7 @@ theorem unbuild_resources (acc Z bank : List Wire) (cin : Wire) (src : List Wire
         (Finset.Subset.refl _)) (Finset.Subset.refl _)
   · have h : Challenge.gateSlots (unbuild acc Z bank cin src)≤Challenge.gateSlots (C163SourceTail.unbuild acc Z bank cin src) := by
       simp only [unbuild,C163SourceTail.unbuild,Challenge.gateSlots_append]
-      omega
+      (clear * - a; linarith)
     exact h.trans old.2.2.2
 
 theorem unbuild_physical (acc Z bank : List Wire) (cin : Wire) (src : List Wire)
@@ -44820,7 +44765,7 @@ theorem unbuildConsumed_physical (acc Z bank : List Wire) (cin : Wire) (src : Li
     intro h;apply off
     simp only [unbuild_split,C163SourceAdd.add,wires_append,Finset.mem_union]
     exact Or.inl (Or.inr h)
-  have sub:=consumedAdd_resources src Z ((acc.take 141).drop 6) (bank.take 134) cin q (by omega) hy hc qo pp.1.2
+  have sub:=consumedAdd_resources src Z ((acc.take 141).drop 6) (bank.take 134) cin q (by (clear * - hs; omega)) hy hc qo pp.1.2
   simp only [unbuildConsumed,gatePhysical_append]
   exact ⟨⟨pp.1.1,sub.2⟩,pp.2⟩
 
@@ -44830,7 +44775,7 @@ theorem wloop_original_off (acc Z bank : List Wire) (cin : Wire) (src : List Wir
     (fresh:q∉cin::(src++acc++Z++bank)) :
     q∉wires (C163NarrowAcc.build8 acc Z bank cin src) ∧
     q∉wires (C163SourceAdd.unbuild acc Z bank cin src) := by
-  have support:=C163KnownTail.build8_support acc Z bank cin src ha (by omega) hf
+  have support:=C163KnownTail.build8_support acc Z bank cin src ha (by (clear * - hs; omega)) hf
   rw [C163KnownTail.build8_eq] at support
   have inv:=C163SourceAdd.unbuild_resources acc Z bank cin src ha hs
     (fun f h=>(hf f h).toFitsLen)
@@ -44863,7 +44808,7 @@ theorem unbuildDual_support (acc Z bank : List Wire) (cin : Wire) (src : List Wi
     wires (unbuildDual acc Z bank cin src q r)⊆insert r (wires (unbuildConsumed acc Z bank cin src q)) := by
   have hy:((acc.take 141).drop 6).length=src.length+5 := by simp [ha,hs]
   have hc:6≤(bank.take 134).length := by simp [Nat.min_eq_left hb]
-  have sub:=consumedAddDual_support src Z ((acc.take 141).drop 6) (bank.take 134) cin q r (by omega) hy hc
+  have sub:=consumedAddDual_support src Z ((acc.take 141).drop 6) (bank.take 134) cin q r (by (clear * - hs; omega)) hy hc
   intro w hw
   by_cases eq:w=r
   · exact Finset.mem_insert.mpr (Or.inl eq)
@@ -44904,7 +44849,7 @@ theorem unbuildDual_physical (acc Z bank : List Wire) (cin : Wire) (src : List W
     intro h;apply off
     simp only [unbuildConsumed,wires_append,Finset.mem_union]
     exact Or.inl (Or.inr h)
-  have sub:=consumedAddDual_physical src Z ((acc.take 141).drop 6) (bank.take 134) cin q r (by omega) hy hc midOff physical.1.2
+  have sub:=consumedAddDual_physical src Z ((acc.take 141).drop 6) (bank.take 134) cin q r (by (clear * - hs; omega)) hy hc midOff physical.1.2
   simp only [unbuildDual,gatePhysical_append]
   exact ⟨⟨physical.1.1,sub⟩,physical.2⟩
 
@@ -44934,7 +44879,7 @@ theorem unbuildTriple_support (acc Z bank : List Wire) (cin : Wire) (src : List 
     wires (unbuildTriple acc Z bank cin src q r p)⊆insert p (wires (unbuildDual acc Z bank cin src q r)) := by
   have hy:((acc.take 141).drop 6).length=src.length+5 := by simp [ha,hs]
   have hc:7≤(bank.take 134).length := by simp [Nat.min_eq_left hb]
-  have sub:=consumedAddTriple_support src Z ((acc.take 141).drop 6) (bank.take 134) cin q r p (by omega) hy hc
+  have sub:=consumedAddTriple_support src Z ((acc.take 141).drop 6) (bank.take 134) cin q r p (by (clear * - hs; omega)) hy hc
   intro w hw
   by_cases eq:w=p
   · exact Finset.mem_insert.mpr (Or.inl eq)
@@ -44975,7 +44920,7 @@ theorem unbuildTriple_physical (acc Z bank : List Wire) (cin : Wire) (src : List
     intro h;apply off
     simp only [unbuildDual,wires_append,Finset.mem_union]
     exact Or.inl (Or.inr h)
-  have sub:=consumedAddTriple_physical src Z ((acc.take 141).drop 6) (bank.take 134) cin q r p (by omega) hy hc midOff physical.1.2
+  have sub:=consumedAddTriple_physical src Z ((acc.take 141).drop 6) (bank.take 134) cin q r p (by (clear * - hs; omega)) hy hc midOff physical.1.2
   simp only [unbuildTriple,gatePhysical_append]
   exact ⟨⟨physical.1.1,sub⟩,physical.2⟩
 
@@ -44986,8 +44931,8 @@ theorem fresh_off_triple (acc Z bank:List Wire) (cin:Wire) (src:List Wire) (q r 
  (fresh:u∉cin::(src++acc++Z++bank)) (uq:u≠q) (ur:u≠r) (up:u≠p):
  u∉wires (buildTriple acc Z bank cin src q r p) ∧ u∉wires (unbuildTriple acc Z bank cin src q r p):=by
  have hf6:=hf _ (C163NarrowAcc.terms_mem src).2.2.1
- have zl:5≤Z.length:=by have h:=hf6.zpad;norm_num[Acc.earlyTerm,hs]at h;omega
- have bl:134≤bank.length:=by have h:=hf6.bankLen;norm_num[Acc.earlyTerm]at h;omega
+ have zl:5≤Z.length:=by have h:=hf6.zpad;norm_num[Acc.earlyTerm,hs]at h;(clear * - h; omega)
+ have bl:134≤bank.length:=by have h:=hf6.bankLen;norm_num[Acc.earlyTerm]at h;(clear * - h; omega)
  have off:=wloop_original_off acc Z bank cin src u ha hs hf fresh
  have bc:=buildCached_support acc Z bank cin src q ha hs zl bl
  have uc:=unbuildConsumed_support acc Z bank cin src q ha hs bl
@@ -45032,7 +44977,7 @@ theorem buildMany_physical (k:Nat) (acc Z bank:List Wire) (cin:Wire) (src hs:Lis
  rw[buildTriple,gatePhysical_append,gatePhysical_append]at physical
  have sub:=cachedSubMany_gatePhysical k (Acc.tx Z 141 (Acc.earlyTerm src true 6))
   (Acc.ty (acc.take 141) (Acc.earlyTerm src true 6)) (Acc.tc bank 141 (Acc.earlyTerm src true 6)) hs cin q r p
-  (by omega) (by omega) (by omega) (fun u hu bad=>fresh u hu (List.mem_of_mem_take bad)) physical.1.2
+  (by (clear * - len; omega)) (by (clear * - len; omega)) (by (clear * - hk len; omega)) (fun u hu bad=>fresh u hu (List.mem_of_mem_take bad)) physical.1.2
  rw[buildMany,gatePhysical_append,gatePhysical_append]
  exact ⟨⟨physical.1.1,sub⟩,physical.2⟩
 
@@ -45043,7 +44988,7 @@ theorem unbuildMany_physical (k:Nat) (acc Z bank:List Wire) (cin:Wire) (src hs:L
  GatePhysical (unbuildMany k acc Z bank cin src hs q r p):=by
  rw[unbuildTriple,gatePhysical_append,gatePhysical_append]at physical
  have sub:=consumedAddMany_gatePhysical k src Z ((acc.take 141).drop 6) (bank.take 134) hs cin q r p
-  (by omega) (by simp only[List.length_drop,List.length_take];omega) (by simp only[List.length_take];omega)
+  (by (clear * - hl hk; omega)) (by simp only[List.length_drop,List.length_take];(clear * - ha hk; omega)) (by simp only[List.length_take];(clear * - hb hk; omega))
   (fun u hu bad=>fresh u hu (List.mem_of_mem_take bad)) physical.1.2
  rw[unbuildMany,gatePhysical_append,gatePhysical_append]
  exact ⟨⟨physical.1.1,sub⟩,physical.2⟩
@@ -45193,7 +45138,7 @@ theorem topIn_triple (L:CuccaroStreamedSquareWideLayout) (hw:L.Widths) (hn:L.wir
  have takeEq:(acc L).take (acc L).length=acc L:=List.take_length
  rw [ha] at takeEq
  have h:=Acc.op_prefix_triple (acc L) (pad L) (bank L) L.core.cin 163 163 (posTop L)
-  ha (by omega) (top_fits L hw hn) (by simp [posTop,hw.core.product])
+  ha (by (clear * -; omega)) (top_fits L hw hn) (by simp [posTop,hw.core.product])
   base hz hb hi false (4294968272*regValue (src L) base) (w_lt L hw base)
   (by simpa only [Bool.false_eq_true,if_false,posTop,payload,Nat.mul_comm] using payload_lt L hw base)
  simpa only [topIn,takeEq,Acc.step,Bool.false_eq_true,if_false,posTop,payload,Nat.mul_comm] using h
@@ -45207,9 +45152,9 @@ theorem topOut_triple (L:CuccaroStreamedSquareWideLayout) (hw:L.Widths) (hn:L.wi
  have takeEq:(acc L).take (acc L).length=acc L:=List.take_length
  rw [ha] at takeEq
  have h:=Acc.op_prefix_triple (acc L) (pad L) (bank L) L.core.cin 163 163 (posTop L)
-  ha (by omega) (top_fits L hw hn) (by simp [posTop,hw.core.product])
+  ha (by (clear * -; omega)) (top_fits L hw hn) (by simp [posTop,hw.core.product])
   base hz hb hi true (payload L base) (payload_lt L hw base)
-  (by simp only [if_true,posTop,payload,Nat.mul_comm];omega)
+  (by simp only [if_true,posTop,payload,Nat.mul_comm];(clear * -; omega))
  have value:Acc.step base true (payload L base) (posTop L)=4294968272*regValue (src L) base := by
   simp [Acc.step,posTop,payload,Nat.mul_comm]
  rw [value] at h
@@ -45257,11 +45202,8 @@ abbrev accReg := acc
 abbrev accZ := pad
 abbrev accBank := bank
 abbrev hiReg := src
-abbrev cFlipK := OwnDiagAll12Square.cFlipK
 abbrev wBuild := buildFull
 abbrev wUnbuild := clearFull
-def aMiddle (L:CuccaroStreamedSquareWideLayout) (g:Wire) : Program :=
- maskedConstant g (accReg L) cFlipK++(qprogTq L.measuredCore SquareReduction.p++maskedConstant g (accReg L) cFlipK)
 
 theorem acc_lengths (L:CuccaroStreamedSquareWideLayout) (hw:L.Widths) :
  (accReg L).length=163 ∧ (accZ L).length=33 ∧ (accBank L).length=160 ∧ (hiReg L).length=130 :=
@@ -45274,7 +45216,6 @@ theorem accReg_work (L:CuccaroStreamedSquareWideLayout) (q:Wire) (hq:q∈accReg 
  acc_work L q hq
 theorem accReg_in (L:CuccaroStreamedSquareWideLayout) (q:Wire) (hq:q∈accReg L) : q∈L.wires :=
  OwnDiagAll12Square.accReg_in L q hq
-abbrev flip_run := OwnDiagAll12Square.flip_run
 
 theorem accZ_mem (L:CuccaroStreamedSquareWideLayout) (q:Wire) (hq:q∈accZ L) :
  q∈L.foldPad ∨ q∈L.core.work.drop 196 :=
@@ -45338,9 +45279,9 @@ attribute [local irreducible] ECDSAAdd.wires
  (offIP:p∉wires (unbuildDual acc Z bank cin src q r)):
  GatePhysical (buildTriple acc Z bank cin src q r p) ∧ GatePhysical (unbuildTriple acc Z bank cin src q r p) := by
  have fit:=hf _ (C163NarrowAcc.terms_mem src).2.2.1
- have hz:5≤Z.length:=by have h:=fit.zpad;norm_num [Acc.earlyTerm,hs] at h;omega
- have hb:134≤bank.length:=by have h:=fit.bankLen;norm_num [Acc.earlyTerm] at h;omega
- have plainF:=(C163KnownTail.build8_physical acc Z bank cin src ha (by omega) hf).1
+ have hz:5≤Z.length:=by have h:=fit.zpad;norm_num [Acc.earlyTerm,hs] at h;(clear * - h; omega)
+ have hb:134≤bank.length:=by have h:=fit.bankLen;norm_num [Acc.earlyTerm] at h;(clear * - h; omega)
+ have plainF:=(C163KnownTail.build8_physical acc Z bank cin src ha (by (clear * - hs; omega)) hf).1
  rw [C163KnownTail.build8_eq] at plainF
  have plainI:=C163SourceAdd.unbuild_physical acc Z bank cin src ha hs hf
  have cachedF:=buildCached_physical acc Z bank cin src q ha hs hz hb offF plainF
@@ -45356,39 +45297,6 @@ attribute [local irreducible] ECDSAAdd.wires
  exact ⟨buildTriple_physical acc Z bank cin src q r p ha hs hz hb offFP dualF,
   unbuildTriple_physical acc Z bank cin src q r p ha hs hb offIP dualI⟩
 
- theorem support (acc Z bank:List Wire) (cin:Wire) (src:List Wire) (q r p:Wire)
- (ha:acc.length=163) (hs:src.length=130)
- (hf:∀f∈earlyHTerms src,Acc.Fits acc Z bank cin 163 f):
- wires (buildTriple acc Z bank cin src q r p) ⊆ (p::r::q::cin::(src++acc++Z++bank)).toFinset ∧
- wires (unbuildTriple acc Z bank cin src q r p) ⊆ (p::r::q::cin::(src++acc++Z++bank)).toFinset := by
- have fit:=hf _ (C163NarrowAcc.terms_mem src).2.2.1
- have hz:5≤Z.length:=by have h:=fit.zpad;norm_num [Acc.earlyTerm,hs] at h;omega
- have hb:134≤bank.length:=by have h:=fit.bankLen;norm_num [Acc.earlyTerm] at h;omega
- have plain:=C163KnownTail.build8_support acc Z bank cin src ha (by omega) hf
- rw [C163KnownTail.build8_eq] at plain
- have unbuild:=C163SourceAdd.unbuild_resources acc Z bank cin src ha hs (fun f h=>(hf f h).toFitsLen)
- constructor
- · intro w hw
-   rcases Finset.mem_insert.mp (buildTriple_support acc Z bank cin src q r p ha hs hz hb hw) with eq|hw
-   · simp [eq]
-   rcases Finset.mem_insert.mp (buildDual_support acc Z bank cin src q r ha hs hz hb hw) with eq|hw
-   · simp [eq]
-   rcases Finset.mem_insert.mp (buildCached_support acc Z bank cin src q ha hs hz hb hw) with eq|hw
-   · simp [eq]
-   have h:=List.mem_toFinset.mp (plain.1 hw)
-   simp only [List.mem_toFinset,List.mem_cons]
-   exact Or.inr (Or.inr (Or.inr (by simpa only [List.mem_cons] using h)))
- · intro w hw
-   rcases Finset.mem_insert.mp (unbuildTriple_support acc Z bank cin src q r p ha hs hb hw) with eq|hw
-   · simp [eq]
-   rcases Finset.mem_insert.mp (unbuildDual_support acc Z bank cin src q r ha hs hb hw) with eq|hw
-   · simp [eq]
-   rcases Finset.mem_insert.mp (unbuildConsumed_support acc Z bank cin src q ha hs hb hw) with eq|hw
-   · simp [eq]
-   have oldI := (C163KnownTail.build8_support acc Z bank cin src ha (by omega) hf).2
-   have h:=List.mem_toFinset.mp (oldI (unbuild.2.2.1 hw))
-   simp only [List.mem_toFinset,List.mem_cons]
-   exact Or.inr (Or.inr (Or.inr (by simpa only [List.mem_cons] using h)))
 
 
 end ECDSAAdd.Entrant.C163Carry
@@ -46200,7 +46108,7 @@ theorem mask_xor (n v : Nat) (hv : v<2^n) :
   show 2^n-1-v=2^n-(v+1) by omega,Nat.testBit_two_pow_sub_succ hv]
  by_cases h:i<n
  · simp [h]
- · have hi : n ≤ i := by omega
+ · have hi : n ≤ i := by (clear * - h; omega)
    have z:v.testBit i=false := Nat.testBit_lt_two_pow (lt_of_lt_of_le hv (Nat.pow_le_pow_right (by decide) hi))
    simp [h,z]
 
@@ -46213,7 +46121,7 @@ theorem shifted_mask_xor (v : Nat) (hv:v<2^159) :
   simpa only [Nat.mul_comm] using h.symm
  rw [flip,mask_xor 159 v hv]
  norm_num at hv ⊢
- omega
+ (clear * - hv; omega)
 
 
 
@@ -46228,7 +46136,7 @@ theorem mask_xor_multiple (v : Nat) (hv:v<2^163) (hz:v%16=0) :
  (2^163-16) ^^^ v=2^163-16-v := by
  have hvq : v/16<2^159 := by norm_num at hv ⊢; omega
  have h := shifted_mask_xor (v/16) hvq
- have e : 16*(v/16)=v := by omega
+ have e : 16*(v/16)=v := by (clear * - hz; omega)
  simpa only [e] using h
 
 end C163Low4Math
@@ -46287,8 +46195,8 @@ theorem ghostAcc_value (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths)
  (hz : ∀w∈ghosts L,b w=false) : regValue (ghostAcc L) b=regValue (reg L) b := by
  have len : (reg L).length=163 := by simp [reg,hw.core.work]
  have low : regValue ((reg L).take 4) b=0 := by
-  rw [regValue_take_mod _ 4 (by omega) b,hv]
-  omega
+  rw [regValue_take_mod _ 4 (by (clear * - len; omega)) b,hv]
+  (clear * -; omega)
  have old : regValue (reg L) b=16*regValue ((reg L).drop 4) b := by
   calc
    _=regValue (((reg L).take 4)++(reg L).drop 4) b := by rw [List.take_append_drop]
@@ -65655,11 +65563,11 @@ theorem a_middle_good (L : CuccaroStreamedSquareWideLayout) (hw:L.Widths) (hn:L.
   have hAK : A≤cFlipK := by
     unfold cFlipK C163Low4Facts.Klow
     norm_num at hA hAmod ⊢
-    omega
+    (clear * - hAmod hA; omega)
   let A' := if base g then cFlipK-A else A
   have hA' : A'<2^163 := by
     simp only [A']; split
-    · unfold cFlipK C163Low4Facts.Klow; omega
+    · unfold cFlipK C163Low4Facts.Klow; (clear * - hA hAmod; omega)
     · exact hA
   have hAmod':A'%16=0:=by
     dsimp only [A']
@@ -65738,7 +65646,7 @@ theorem a_middle_good (L : CuccaroStreamedSquareWideLayout) (hw:L.Widths) (hn:L.
     simp only [A']
     cases base g
     · simp
-    · simp only [if_true]; omega
+    · simp only [if_true]; (clear * - hAmod hAK hA0; omega)
   rw [back] at fl2
   let base2 : BasisState := fun q => if q∈L.core.out then v1.basis q else b0 q
   have b2off (q : Wire) (hq : q∉L.core.out) : base2 q=b0 q := by simp [base2,hq]
@@ -65825,11 +65733,11 @@ theorem plain_frame (L : CuccaroStreamedSquareWideLayout) (hw:L.Widths) (hn:L.wi
   have hAK : A≤cFlipK := by
     unfold cFlipK C163Low4Facts.Klow
     norm_num at hA hAmod ⊢
-    omega
+    (clear * - hAmod hA; omega)
   let A' := if base g then cFlipK-A else A
   have hA' : A'<2^163 := by
     simp only [A']; split
-    · unfold cFlipK C163Low4Facts.Klow; omega
+    · unfold cFlipK C163Low4Facts.Klow; (clear * - hA hAmod; omega)
     · exact hA
   have hAmod':A'%16=0:=by
     dsimp only [A']
@@ -65908,7 +65816,7 @@ theorem plain_frame (L : CuccaroStreamedSquareWideLayout) (hw:L.Widths) (hn:L.wi
     simp only [A']
     cases base g
     · simp
-    · simp only [if_true]; omega
+    · simp only [if_true]; (clear * - hAmod hAK hA0; omega)
   rw [back] at fl2
   let base2 : BasisState := fun q => if q∈L.core.out then v1.basis q else b0 q
   have b2off (q : Wire) (hq : q∉L.core.out) : base2 q=b0 q := by simp [base2,hq]
@@ -66043,9 +65951,9 @@ theorem middle_good (L:CuccaroStreamedSquareWideLayout) (hw:L.Widths) (hn:L.wire
   rcases hq with hq|rfl
   · have b:=List.count_pos_iff.mpr hq
     simp only [domain,List.count_cons,List.count_append] at hnd b
-    split at hnd <;> omega
+    split at hnd <;> (clear * - a b hnd; omega)
   · simp only [domain,List.count_cons,List.count_append,beq_self_eq_true,if_true] at hnd
-    omega
+    (clear * - a hnd; linarith)
  rw [state]
  refine ⟨?_,?_,?_,?_,?_⟩
  · exact result.2.1.trans (congrArg (fun H:Nat=>4294968272*H) good.2.1)
@@ -66094,7 +66002,7 @@ theorem ghost_middle_good (L:CuccaroStreamedSquareWideLayout) (hw:L.Widths) (hn:
  have val:regValue (C163Low4Ghost.reg L) u.basis=16*(268435517*regValue (src L) s.basis):=by
   change regValue (acc L) u.basis=_
   rw [h.1]
-  omega
+  (clear * -; omega)
  have eq:=C163Low4Ghost.ghostAcc_value L hw u.basis (268435517*regValue (src L) s.basis) val gz
  exact ⟨eq.trans h.1,h.2.1,h.2.2.1,h.2.2.2.1,h.2.2.2.2⟩
 
@@ -66254,8 +66162,8 @@ theorem eq_plain (base:BasisState) (hc:L.PairClean base) (hp:base p=false) (hd:b
  have offq:=off_base q fq
  have offr:=off_base r fr
  have offp:=off_base p fp
- have zlen:5≤pad.length:=by have pl:pad.length=33:=len.2.1;omega
- have blen:134≤bank.length:=by have bl:bank.length=160:=len.2.2.1;omega
+ have zlen:5≤pad.length:=by have pl:pad.length=33:=len.2.1;(clear * - len; omega)
+ have blen:134≤bank.length:=by have bl:bank.length=160:=len.2.2.1;(clear * - len; omega)
  have bc:=C163Carry.buildCached_support ga pad bank L.core.cin src q len.1 len.2.2.2 zlen blen
  have uc:=C163Carry.unbuildConsumed_support ga pad bank L.core.cin src q len.1 len.2.2.2 blen
  have bd:=C163Carry.buildDual_support ga pad bank L.core.cin src q r len.1 len.2.2.2 zlen blen
@@ -66379,7 +66287,7 @@ theorem body_output (L : CuccaroStreamedSquareWideLayout) (hw : L.Widths)
   have hO1 : O1<SquareReduction.p := mixValue_lt _ _ _ _ hO
   have hp1 : ((SquareReduction.p : Nat) : ZMod SquareReduction.p)=0 := ZMod.natCast_self _
   have e3 : ((SquareReduction.p-1-O1 : Nat) : ZMod SquareReduction.p)=-1-(O1 : ZMod SquareReduction.p) := by
-    rw [Nat.cast_sub (by omega),Nat.cast_sub (by omega),Nat.cast_one,hp1]; ring
+    rw [Nat.cast_sub (by (rename_i om_r0; clear * - hO outO om_r0; omega)),Nat.cast_sub (by (clear * - hO outO; omega)),Nat.cast_one,hp1]; ring
   have target : ((((if t.basis control then mask-A else A)+(SquareReduction.p-1-O1)) : Nat) : ZMod SquareReduction.p)=
       measuredOrientationCast false O+(-((M^2 : Nat) : ZMod SquareReduction.p)*2^128)+
         ((if t.basis control then mask else 0 : Nat) : ZMod SquareReduction.p) := by
@@ -66426,37 +66334,9 @@ theorem cap(base:BasisState)(M:Nat)(pv:regValue L.core.product base=M^2):
  have h:=C163Fold.payload_lt L hw base
  have z:=C163Low4Fold.payload_mod16 L base
  norm_num at h z ⊢
- omega
+ (clear * - z h; omega)
 
-theorem fold_frame(base:BasisState)(hv:AccView L base (accCItem L))(hc:L.PairClean base)
- (M:Nat)(pv:regValue L.core.product base=M^2)(hd:base d=false)(O:Nat)(hO:O<SquareReduction.p):
- Triple (SquareFrame L.core.out base O) loop
-  (SquareFrame L.core.out base
-   (((if base g then C163Low4Facts.Klow-Acc.accVal base 0 (accCItem L).spec else Acc.accVal base 0 (accCItem L).spec)+
-    (SquareReduction.p-1-O))%SquareReduction.p)):=by
- intro s m hf
- have f:=frame base hc (spare_zero L hw base M pv) hd O hO s m hf
- have e:=congrArg (fun A:Nat=>((if base g then C163Low4Facts.Klow-A else A)+(SquareReduction.p-1-O))%SquareReduction.p)
-  (C163Fold.payload_spec L base)
- exact ⟨f.1,Eq.mp (congrArg (fun n:Nat=>SquareFrame L.core.out base n (run loop m s).basis) e) f.2⟩
 
-theorem body_frame(base:BasisState)(M:Nat)(pv:regValue L.core.product base=M^2)
- (clean:L.PairClean base)(disabled:base g=false→M=0)(hd:base d=false)(O:Nat)(hO:O<SquareReduction.p):
- Triple (SquareFrame L.core.out base O) body
-  (SquareFrame L.core.out base (C163Low4Body.resCFK C163Low4Facts.Klow (base g) (M^2) O)):=by
- intro s m hf
- have away(q:Wire)(hq:q∈L.core.product):q∉L.core.out:=
-  fun ho=>List.disjoint_left.mp (L.product_out_disjoint hn) hq ho
- have prod:regValue L.core.product s.basis=M^2:=
-  (regValue_congr _ _ _ (fun q hq=>hf.2 q (away q hq))).trans pv
- have cs:=L.squareFrame_clean hn base s.basis O hf clean
- have gs:s.basis g=base g:=hf.2 g (by decide)
- have ds:s.basis d=false:=(hf.2 d (by decide)).trans hd
- have dm:s.basis g=false→M=0:=by rw [gs];exact disabled
- have out:=C163Low4Body.body_output L hw g (List.nodup_cons.mpr ⟨geometry.1,hn⟩)
-  d loop C163Low4Facts.Klow cap fold_frame M O hO s m prod dm cs hf.1 ds
- rw [gs] at out
- exact ⟨out.1,out.2.1,fun q hq=>(out.2.2 q hq).trans (hf.2 q hq)⟩
 
 end ECDSAAdd.Entrant.C163Low4Middle
 
@@ -66541,7 +66421,7 @@ theorem middle_slots : Challenge.gateSlots middle≤42000 := by
  have shift:(posTop L).shift=128:=rfl
  rw [shift] at lens
  dsimp only [L,acc,pad,bank] at ti tu lens
- omega
+ (clear * - ti tu lens mask mid al; omega)
 
 
 
@@ -66841,7 +66721,7 @@ theorem prefix_avoids (isA : Bool) : ∀ n, n ≤ 505 → ∀ q ∈ sites, q ∉
   | succ n ih =>
     simp only [History5.encodePrefix, wires_append, Finset.mem_union] at hw
     rcases hw with hw | hw
-    · exact ih (by omega) hw
+    · exact ih (by (clear * - hn; omega)) hw
     · cases due : History5.packDue n
       · simp [History5.packAfter, due, wires] at hw
       · simp only [History5.packAfter, due, if_true] at hw
@@ -66883,7 +66763,7 @@ theorem at_stage6 (isA : Bool) (x : Nat) (hx0 : 0<x) (hx : x<p) (a : State)
       rw [e1, Five506.encN_congr _ (Five506.pre506 G' S' u' v') _
         (fun q hq => (s5 q hq).symm.trans (b5 q hq))]
       exact legal_codes_spec (G',S',u',v') memr
-    exact rows_complete v (by omega) u (by omega) G S ⟨hsum, hvo, hg, good⟩
+    exact rows_complete v (by (clear * - hsum hvo; linarith)) u (by (clear * - hsum hv0 hvo; omega)) G S ⟨hsum, hvo, hg, good⟩
   exact on_site (G,S,u,v) mem a bits m n
 
 end ECDSAAdd.Entrant.Six505
@@ -66950,9 +66830,9 @@ theorem align5 (isA : Bool) (x : Nat) (v : State) (i : Nat) (hi : i ≤ 506)
     (h : Stage base isA x p i v.basis) : pullState (sig 505) v = pullState (sig 510) v := by
   have z6 := stage_zero_gen isA x i 506 hi (by omega) v.basis h
   have z7 := stage_zero_gen isA x i 507 (by omega) (by omega) v.basis h
-  have z8 := stage_zero_gen isA x i 508 (by omega) (by omega) v.basis h
+  have z8 := stage_zero_gen isA x i 508 (by omega) (by (clear * -; omega)) v.basis h
   have z9 := stage_zero_gen isA x i 509 (by omega) (by omega) v.basis h
-  have z10 := stage_zero_gen isA x i 510 (by omega) (by omega) v.basis h
+  have z10 := stage_zero_gen isA x i 510 (by omega) (by (clear * -; omega)) v.basis h
   exact (OB5.pull_step 506 (by omega) v z6.1 z6.2).trans
     ((OB5.pull_step 507 (by omega) v z7.1 z7.2).trans
       ((OB5.pull_step 508 (by omega) v z8.1 z8.2).trans
@@ -66968,8 +66848,8 @@ theorem pack_indep (isA : Bool) (x : Nat) (hx0 : 0<x) (hx : x<p) (a : State)
       run (packAfter base isA 505) q2 (run tick505 q1 a) := by
   obtain ⟨hp0,hpo,hp,cop⟩ := StackOB5.prime_facts x hx0 hx
   have gap : p+2^32 ≤ 2^256 := by norm_num [p]
-  have e1 := step_eq base isA base_pool_nodup x p 505 hp0 hx0 hpo hp gap hx cop (by omega) a (q1 ++ r2) [] stage
-  have e2 := step_eq base isA base_pool_nodup x p 505 hp0 hx0 hpo hp gap hx cop (by omega) a (q1 ++ q2) [] stage
+  have e1 := step_eq base isA base_pool_nodup x p 505 hp0 hx0 hpo hp gap hx cop (by (clear * -; omega)) a (q1 ++ r2) [] stage
+  have e2 := step_eq base isA base_pool_nodup x p 505 hp0 hx0 hpo hp gap hx cop (by (clear * -; omega)) a (q1 ++ q2) [] stage
   rw [explicit505, run_split _ _ _ _ (hq.trans tick_counts.2.symm)] at e1 e2
   exact e1.trans e2.symm
 
@@ -66983,17 +66863,17 @@ theorem core (isA : Bool) (x : Nat) (hx0 : 0<x) (hx : x<p) (a : State)
   let t := run tick505 q1 a
   have hb : Stage base isA x p 506 (run P q2 t).basis := by
     have next := (step_spec base isA base_pool_nodup StackOB5.historyAbove x p 505
-      hp0 hx0 hpo hp gap hx cop (by omega) a (q1 ++ q2) stage).2
+      hp0 hx0 hpo hp gap hx cop (by (clear * -; omega)) a (q1 ++ q2) stage).2
     rw [explicit505, run_split _ _ _ _ (hq.trans tick_counts.2.symm)] at next
     exact next
   have rhs : run Five506.merged5 r (run (packP isA) q2 (run tickP q1 (pullState (sig 505) a))) =
       pullState (sig 510) (run Five506.cand r (run P q2 t)) := by
-    rw [tickP, OB5.run_rename 505 (by omega), packP, OB5.run_rename 505 (by omega),
-      align5 isA x _ 506 (le_refl _) hb, Five506.merged5, OB5.run_rename 510 (by omega)]
+    rw [tickP, OB5.run_rename 505 (by omega), packP, OB5.run_rename 505 (by (clear * -; omega)),
+      align5 isA x _ 506 (le_refl _) hb, Five506.merged5, OB5.run_rename 510 (by (clear * -; omega))]
   have lhs : run (packP isA) r2 (run merged6 r1 (pullState (sig 505) a)) =
       pullState (sig 510) (run P r2 (run cand6 r1 a)) := by
-    rw [align5 isA x a 505 (by omega) stage, merged6, OB5.run_rename 510 (by omega), packP_eq,
-      OB5.run_rename 510 (by omega)]
+    rw [align5 isA x a 505 (by omega) stage, merged6, OB5.run_rename 510 (by (clear * -; omega)), packP_eq,
+      OB5.run_rename 510 (by (clear * -; omega))]
   rw [lhs, rhs, at_stage6 isA x hx0 hx a stage r1 (q1 ++ r), ref,
     run_split _ _ _ _ (hq.trans tick_counts.2.symm),
     ← run_disjoint_commute Five506.cand P (pack_cand_disjoint isA) r r2 t]
@@ -67016,11 +66896,11 @@ theorem regular_indep (isA : Bool) (x : Nat) (hx0 : 0<x) (hx : x<p) :
     rw [run_append (W.repairedTick base i ++ packAfter base isA i),
       run_append (W.repairedTick base i ++ packAfter base isA i)]
     generalize measurementCount (W.repairedTick base i ++ packAfter base isA i) = c
-    have e1 := step_eq base isA base_pool_nodup x p i hp0 hx0 hpo hp gap hx cop (by omega) s (m.take c) [] hs
-    have e2 := step_eq base isA base_pool_nodup x p i hp0 hx0 hpo hp gap hx cop (by omega) s (m'.take c) [] hs
+    have e1 := step_eq base isA base_pool_nodup x p i hp0 hx0 hpo hp gap hx cop (by (clear * - hi; omega)) s (m.take c) [] hs
+    have e2 := step_eq base isA base_pool_nodup x p i hp0 hx0 hpo hp gap hx cop (by (clear * - hi; omega)) s (m'.take c) [] hs
     rw [e1, ← e2]
-    exact ih (i+1) (by omega) _ _ _ ((step_spec base isA base_pool_nodup StackOB5.historyAbove x p i
-      hp0 hx0 hpo hp gap hx cop (by omega) s (m'.take c) hs).2)
+    exact ih (i+1) (by (clear * - hi; omega)) _ _ _ ((step_spec base isA base_pool_nodup StackOB5.historyAbove x p i
+      hp0 hx0 hpo hp gap hx cop (by (clear * - hi; omega)) s (m'.take c) hs).2)
 
 theorem merged6_count : measurementCount merged6 = 27 := by
   rw [merged6, (renameProgram_counts _ _).2]; exact cand_counts.2
@@ -67055,7 +66935,7 @@ theorem stackForward6_run_eq (isA : Bool) (x : Nat) (hx0 : 0<x) (hx : x<p)
     merged6_count, tickP_count, packP_count, merged5_count, hK, hm0]
   have init := stage_one base isA x p s first
   have st := ((regularForward_spec base isA base_pool_nodup StackOB5.historyAbove x p
-    1 504 hp0 hx0 hpo hp gap hx cop (by omega)) s [] init).2
+    1 504 hp0 hx0 hpo hp gap hx cop (by (clear * -; omega))) s [] init).2
   have start : pullState (sig (1-1)) s = s := by
     apply State.extensionality
     · rfl
@@ -67065,11 +66945,11 @@ theorem stackForward6_run_eq (isA : Bool) (x : Nat) (hx0 : 0<x) (hx : x<p)
   have hc : ∀ ml, run (Rolling1588TickGap.forward isA 1 504) ml s =
       pullState (sig 505) (run (regularForward base isA 1 504) [] s) := by
     intro ml
-    have pre := Rolling1588TickGap.forward_gen isA x hx0 hx 504 1 (le_refl _) (by omega) s ml init
+    have pre := Rolling1588TickGap.forward_gen isA x hx0 hx 504 1 (le_refl _) (by (clear * -; omega)) s ml init
     rw [start] at pre
-    rw [pre, regular_indep isA x hx0 hx 504 1 (by omega) s ml [] init]
-    have z5 := stage_zero_gen isA x 505 505 (le_refl _) (by omega) _ st
-    exact OB5.pull_step 505 (by omega) _ z5.1 z5.2
+    rw [pre, regular_indep isA x hx0 hx 504 1 (by (clear * -; omega)) s ml [] init]
+    have z5 := stage_zero_gen isA x 505 505 (le_refl _) (by (clear * -; omega)) _ st
+    exact OB5.pull_step 505 (by (clear * -; omega)) _ z5.1 z5.2
   rw [hc, hc]
   have hq : ((List.replicate 31 false ++ m.drop (K+31)).take 7).length = 7 := by simp
   rw [← core isA x hx0 hx _ st _ _ _ ((m.drop K).take 27) (((m.drop K).drop 27).take 4) hq]
