@@ -64793,7 +64793,7 @@ private theorem early35_small_counts_R :
     toffoliCount (Shadow20.MixedWindow.unpackW true 35 35) = 11 ∧ measurementCount (Shadow20.MixedWindow.unpackW true 35 35) = 2 ∧ Challenge.gateSlots (Shadow20.MixedWindow.unpackW true 35 35) ≤ 200 ∧
     toffoliCount (Shadow20.MixedWindow.unpackW false 35 35) = 11 ∧ measurementCount (Shadow20.MixedWindow.unpackW false 35 35) = 2 ∧ Challenge.gateSlots (Shadow20.MixedWindow.unpackW false 35 35) ≤ 200 ∧
     toffoliCount Walk35.enterInv35C = 4 ∧ measurementCount Walk35.enterInv35C = 3 ∧ Challenge.gateSlots Walk35.enterInv35C ≤ 100 ∧
-    toffoliCount Portal35Flag10.portalInvFastC35 = 42 ∧ measurementCount Portal35Flag10.portalInvFastC35 = 16 ∧ Challenge.gateSlots Portal35Flag10.portalInvFastC35 ≤ 600 := by
+    toffoliCount Portal35Flag10.portalInvFastC35 = 41 ∧ measurementCount Portal35Flag10.portalInvFastC35 = 16 ∧ Challenge.gateSlots Portal35Flag10.portalInvFastC35 ≤ 600 := by
   unfold Shadow20.MixedFredCut425.enterInv15C
   (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
 
@@ -64806,7 +64806,7 @@ theorem early35Block_Opt_counts (d : Bool) :
     toffoliCount (early35BlockF_Opt d).flatten = (if d then 12596 else 12595) ∧
     measurementCount (early35BlockF_Opt d).flatten = (if d then 6402 else 6401) ∧
     Challenge.gateSlots (early35BlockF_Opt d).flatten ≤ 145000 ∧
-    toffoliCount (early35BlockR_Opt d).flatten = 12563 ∧
+    toffoliCount (early35BlockR_Opt d).flatten = 12562 ∧
     measurementCount (early35BlockR_Opt d).flatten = 6387 ∧
     Challenge.gateSlots (early35BlockR_Opt d).flatten ≤ 145000 := by
   have hsmF := early35_small_counts_F
@@ -64974,7 +64974,7 @@ theorem early35PrefixF_Opt_counts (d : Bool) :
 attribute [local irreducible] early35BlockF_Opt early35BlockR_Opt early35PrefixF_Opt early35SuffixR_Opt
   CRTBarrel.leave CRTBarrel.unleave in
 theorem early35SuffixR_Opt_counts (d : Bool) :
-    toffoliCount (early35SuffixR_Opt d).flatten = 12348 ∧
+    toffoliCount (early35SuffixR_Opt d).flatten = 12347 ∧
     measurementCount (early35SuffixR_Opt d).flatten = 6251 ∧
     Challenge.gateSlots (early35SuffixR_Opt d).flatten ≤ 145000 := by
   have hb := early35Block_Opt_counts d
@@ -68654,7 +68654,7 @@ private theorem sum6S_d5 {a1 b1 c1 a2 b2 c2 x y z d1 d2 d3 d4 : Nat}
     (a1 + x + b1 + y + c1 + z) ≤ (a2 + x + b2 + y + c2 + z) + d4 := by omega
 
 private theorem combT_d5 {a b c d e c0 c1 : Nat}
-    (h0 : b + d ≤ e + c0) (h1 : a + 169 = b) (h2 : c + 170 = d) (h3 : c1 + 339 = c0) :
+    (h0 : b + d ≤ e + c0) (h1 : a + 170 = b) (h2 : c + 171 = d) (h3 : c1 + 341 = c0) :
     a + c ≤ e + c1 := by omega
 
 private theorem combM_d5 {a b c d e c0 c1 : Nat}
@@ -68668,7 +68668,7 @@ private theorem combS_d5 {a b c d e c0 c1 : Nat}
 theorem div_mul_counts_D5_E35_RawSC (k : Nat) :
     toffoliCount divide_D5_E35_RawSC + toffoliCount (multiply_D5_E35_RawSC k) ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19662 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19660 ∧
     measurementCount divide_D5_E35_RawSC + measurementCount (multiply_D5_E35_RawSC k) ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
         measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 23431 ∧
@@ -68693,7 +68693,7 @@ theorem div_mul_counts_D5_E35_RawSC (k : Nat) :
       (by rw [ren_tc_d5, ren_tc_d5, hstT.1, hpT.1])
       (by rw [ren_mc_d5, ren_mc_d5, hstT.2.1, hpT.2.1])
       (by rw [Baselines.rename_gateSlots, Baselines.rename_gateSlots]; exact Nat.le_trans hpT.2.2 (Nat.le_add_left _ _))
-  have hW2 : toffoliCount walkTrue380R_1516_E35 + 117 = toffoliCount walkTrue380R_1516 ∧
+  have hW2 : toffoliCount walkTrue380R_1516_E35 + 118 = toffoliCount walkTrue380R_1516 ∧
       measurementCount walkTrue380R_1516_E35 + 28 = measurementCount walkTrue380R_1516 ∧
       Challenge.gateSlots walkTrue380R_1516_E35 ≤ Challenge.gateSlots walkTrue380R_1516 + 145000 := by
     obtain ⟨a2, b2, ho2, hn2⟩ := hwSp.2.1; rw [ho2, hn2]
@@ -68709,7 +68709,7 @@ theorem div_mul_counts_D5_E35_RawSC (k : Nat) :
       (by rw [ren_tc_d5, ren_tc_d5, hstF.1, hpF.1])
       (by rw [ren_mc_d5, ren_mc_d5, hstF.2.1, hpF.2.1])
       (by rw [Baselines.rename_gateSlots, Baselines.rename_gateSlots]; exact Nat.le_trans hpF.2.2 (Nat.le_add_left _ _))
-  have hW4 : toffoliCount (walkFalse465R_1516_E35 40) + 117 = toffoliCount (walkFalse465R_1516 40) ∧
+  have hW4 : toffoliCount (walkFalse465R_1516_E35 40) + 118 = toffoliCount (walkFalse465R_1516 40) ∧
       measurementCount (walkFalse465R_1516_E35 40) + 28 = measurementCount (walkFalse465R_1516 40) ∧
       Challenge.gateSlots (walkFalse465R_1516_E35 40) ≤ Challenge.gateSlots (walkFalse465R_1516 40) + 145000 := by
     obtain ⟨a4, b4, ho4, hn4⟩ := hwSp.2.2.2 40; rw [ho4, hn4]
@@ -68770,7 +68770,7 @@ theorem div_mul_counts_D5_E35_RawSC (k : Nat) :
       (by rw [fr_mc_d5, ren_mc_d5, ren_mc_d5, fr_mc_d5, ren_mc_d5, ren_mc_d5]; exact hgF.2.1)
       (by rw [fr_gs_d5, Baselines.rename_gateSlots, Baselines.rename_gateSlots,
               fr_gs_d5, Baselines.rename_gateSlots, Baselines.rename_gateSlots]; exact hgF.2.2)
-  have hDiv : toffoliCount divide_D5_E35_RawSC + 169 = toffoliCount divide_M1a_1516_P2_RawSC ∧
+  have hDiv : toffoliCount divide_D5_E35_RawSC + 170 = toffoliCount divide_M1a_1516_P2_RawSC ∧
       measurementCount divide_D5_E35_RawSC = measurementCount divide_M1a_1516_P2_RawSC + 38 ∧
       Challenge.gateSlots divide_D5_E35_RawSC ≤ Challenge.gateSlots divide_M1a_1516_P2_RawSC + 297300 := by
     have hD_new : divide_D5_E35_RawSC = phasePlace walkTrue380F_1516_E35 ++ phasePlace firstPack380Tail_1516 ++
@@ -68785,7 +68785,7 @@ theorem div_mul_counts_D5_E35_RawSC (k : Nat) :
     simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append,
       pp_tc_d5, pp_mc_d5, pp_gs_d5, kp_tc_d5, kp_mc_d5, kp_gs_d5]
     exact ⟨sum6T_d5 hW1.1 hE1.1 hW4.1 rfl, sum6M_d5 hW1.2.1 hE1.2.1 hW4.2.1 rfl, sum6S_d5 hW1.2.2 hE1.2.2 hW4.2.2 rfl⟩
-  have hMul : toffoliCount (multiply_D5_E35_RawSC k) + 170 = toffoliCount (multiply_M1a_1516_P2_RawSC k) ∧
+  have hMul : toffoliCount (multiply_D5_E35_RawSC k) + 171 = toffoliCount (multiply_M1a_1516_P2_RawSC k) ∧
       measurementCount (multiply_D5_E35_RawSC k) = measurementCount (multiply_M1a_1516_P2_RawSC k) + 37 ∧
       Challenge.gateSlots (multiply_D5_E35_RawSC k) ≤ Challenge.gateSlots (multiply_M1a_1516_P2_RawSC k) + 297300 := by
     have hM_new : multiply_D5_E35_RawSC k = phasePlace (walkFalse465F_1516_E35 39) ++ phasePlace Stair44Outer.forwardEnd ++
@@ -75973,7 +75973,7 @@ private theorem fu19_combL_p2b {a b c e c0 : Nat} (h0 : b + c ≤ e + c0) (h1 : 
 theorem div_mul_counts_D5_E35_RawSC_FU19 (k : Nat) :
     toffoliCount divide_D5_E35_RawSC_FU19 + toffoliCount (multiply_D5_E35_RawSC k) ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19627 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19625 ∧
     measurementCount divide_D5_E35_RawSC_FU19 + measurementCount (multiply_D5_E35_RawSC k) ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
         measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 23431 ∧
@@ -76003,7 +76003,7 @@ theorem div_mul_counts_D5_E35_RawSC_FU19 (k : Nat) :
   exact ⟨fu19_combT_p2b hBase.1 hD.1 (by decide), fu19_combL_p2b hBase.2.1 hD.2.1, fu19_combL_p2b hBase.2.2 hD.2.2⟩
 
 theorem contractsRawSC_D5_E35_FU19 :
-    N1Cert1516.ContractsP1516 divide_D5_E35_RawSC_FU19 multiply_D5_E35_RawSC square1516 19627 23431 18742419 := by
+    N1Cert1516.ContractsP1516 divide_D5_E35_RawSC_FU19 multiply_D5_E35_RawSC square1516 19625 23431 18742419 := by
   have hSt := div_mul_D5_E35_RawSC_static_all
   have hSh := shapes_D5_E35_RawSC
   have hKm : ∀ k (hk : k < ECDSAAdd.p),
@@ -94918,7 +94918,7 @@ private theorem mulP2PktHooks_D7 (k : Nat) {s o : State}
 }
 
 theorem contractsDay7_L1 :
-    N1Cert1516.ContractsP1516 divide_D7 multiply_D7 ECDSAAdd.Entrant.W5_Square1516_20T.square1516_20T 17239 23431 18748117 := by
+    N1Cert1516.ContractsP1516 divide_D7 multiply_D7 ECDSAAdd.Entrant.W5_Square1516_20T.square1516_20T 17237 23431 18748117 := by
   have hBase := contractsRawSC_D5_E35_FU19.div_mul_counts
   have hDC := divide_D7_counts
   exact {
@@ -95173,13 +95173,13 @@ theorem multiply_W5_3T_ref (k : Nat) : RefPS (multiply_W5_3T k) (multiply_D7 k) 
   exact (RefPS.appL _ hW).appR _
 
 theorem contractsW5_Fast3T :
-    N1Cert1516.ContractsP1516 divide_W5_3T multiply_W5_3T square1516_20T 17236 23431 18748117 :=
+    N1Cert1516.ContractsP1516 divide_W5_3T multiply_W5_3T square1516_20T 17234 23431 18748117 :=
   W4_Q1516_UEC.contractsP1516_of_refPS (by decide) contractsDay7_L1 divide_W5_3T_ref multiply_W5_3T_ref
 
 def entryW5_Fast3T : Challenge.Entry :=
   N1Cert1516.entryOfP1516 divide_W5_3T multiply_W5_3T square1516_20T
 
-def boundsW5_Fast3T : Challenge.Bounds := ⟨2017103, 1510145, 1516, 72000000⟩
+def boundsW5_Fast3T : Challenge.Bounds := ⟨2017101, 1510145, 1516, 72000000⟩
 
 theorem certificateW5_Fast3T : Challenge.Certificate entryW5_Fast3T boundsW5_Fast3T :=
   N1Cert1516.certificateP1516_of divide_W5_3T multiply_W5_3T

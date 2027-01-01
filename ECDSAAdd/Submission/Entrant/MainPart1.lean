@@ -38757,7 +38757,7 @@ set_option linter.unusedSimpArgs false
 def lo35 : List ((Wire × Wire) × Wire) :=
   (List.range 12).map fun i => ((297 + i, 1032 + i), 1557 + i)
 
-def fast3Body35 : Program :=
+def fast3Body35F : Program :=
   [.X 295, .CCX 1030 295 1556, .X 295] ++
   [.X 1030, .CCX 1029 1030 1569, .X 1030] ++
   [.CCX 1806 296 1031, .CX 1556 1031] ++
@@ -38770,6 +38770,11 @@ def fast3Body35 : Program :=
   lowUnwindU 296 lo35 ++
   [.X 296, .X 1030, .measureX 1569 [] [.CZ 1029 1030], .X 1030,
    .X 295, .measureX 1556 [] [.CZ 1030 295], .X 295]
+
+/-- `fast3Body35F` minus its dead carry gate (body index 119 = `CCX 1567 308 1568`): wire 308 is the top
+bit of rail A, which is `false` whenever the fast inverse runs (`z.u + z.v < 2 ^ 257`), so that gate is
+the identity. `-1 T` per instance. -/
+def fast3Body35 : Program := fast3Body35F.eraseIdx 119
 
 def portalInvFast35 : Program :=
   store.reverse ++ fast3Body35 ++ scan.reverse
@@ -38905,7 +38910,7 @@ private theorem pif35_body_run (x v : State) (m : List Bool)
     (hb0F : v.basis 1030 = true → x.basis 1805 = true)
     (hval : (regValue bulkB v.basis + (v.basis 1030 && !v.basis 295).toNat) % 2 ^ bulkB.length =
       (if x.basis 1806 then regValue bulkA v.basis else 0)) :
-    run fast3Body35 m x = v := by
+    run fast3Body35F m x = v := by
   have hlo_nd : (1556 :: 1806 :: 296 :: loWires lo35).Nodup := by decide +kernel
   have hlo_nd_u : (296 :: loWires lo35).Nodup := (List.nodup_cons.mp (List.nodup_cons.mp hlo_nd).2).2
   have hx_eq : ∀ q, q ∈ ([1029, 1030, 295] ++ bulkA : List Wire) → x.basis q = v.basis q := by
@@ -39205,13 +39210,13 @@ private theorem pif35_body_run (x v : State) (m : List Bool)
   let pTail : Program :=
     [.X 296, .X 1030, .measureX 1569 [] [.CZ 1029 1030], .X 1030,
      .X 295, .measureX 1556 [] [.CZ 1030 295], .X 295]
-  have hsplit : fast3Body35 =
+  have hsplit : fast3Body35F =
       pPre ++ lowBuildRev 1556 1806 296 lo35 ++
       [.measureX 1806 [] ([.Z 1029, .Z 1556, .CZ 1029 1805, .CZ 1030 1568, .CZ 1568 1569, .Z 1031, .CZ 296 1031] ++
         lowCorrsL 296 lo35)] ++
       [.X 295, .X 1805, .measureX 1805 [] [.CZ 295 1568], .X 295] ++
       lowUnwindU 296 lo35 ++ pTail := by
-    simp only [fast3Body35, pPre, pTail, List.append_assoc, List.cons_append, List.nil_append]
+    simp only [fast3Body35F, pPre, pTail, List.append_assoc, List.cons_append, List.nil_append]
   rw [hsplit]
   simp only [run_append, run_take]
   have hmc_bld : measurementCount (lowBuildRev 1556 1806 296 lo35) = 0 := (lowBuildRev_counts _ _ _ _).2.1
@@ -39375,7 +39380,55 @@ private theorem pif35_body_run (x v : State) (m : List Bool)
                           exact hother q hnotB h1805 h1806
   exact htail _
 
-theorem release_fast35 (z : SkywalkNat.State) (small : Shadow7.SmallIfFar 233 10 z) (raw packed : State) (m : List Bool)
+
+theorem fast3Body35F_at119 :
+    fast3Body35F = fast3Body35F.take 119 ++ ([.CCX 1567 308 1568] ++ fast3Body35F.drop 120) := by
+  (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+
+theorem fast3Body35_eq : fast3Body35 = fast3Body35F.take 119 ++ fast3Body35F.drop 120 := by
+  (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+
+theorem pre119_no308 : (308 : Wire) ∉ wires (fast3Body35F.take 119) := by
+  (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
+
+private theorem pif35_ccx_dead (a b t : Wire) (m : List Bool) (s : State) (hb : s.basis b = false) :
+    run [.CCX a b t] m s = s := by
+  simp only [run, hb, Bool.and_false, Bool.xor_false, writeBit, Function.update_eq_self]
+
+/-- With rail A's top bit clear, the trimmed body runs exactly like the full one. -/
+theorem fast3Body35_run_F (x : State) (m : List Bool) (h : x.basis 308 = false) :
+    run fast3Body35 m x = run fast3Body35F m x := by
+  have h308 : (run (fast3Body35F.take 119) (m.take (measurementCount (fast3Body35F.take 119))) x).basis 308 = false := by
+    rw [run_preserves_outside _ _ _ 308 pre119_no308]; exact h
+  have e := pif35_ccx_dead 1567 308 1568 ((m.drop (measurementCount (fast3Body35F.take 119))).take 0) _ h308
+  rw [fast3Body35_eq]
+  conv_rhs => rw [fast3Body35F_at119]
+  simp only [run_append, measurementCount, List.drop_zero, e]
+
+theorem railA_top (b : BasisState) (h : regValue railA b < 2 ^ 14) : b 308 = false := by
+  have hs : railA = (List.range 14).map (294 + ·) ++ [308] := by decide
+  rw [hs, OptSquareCore.regValue_append] at h
+  have hl : ((List.range 14).map (294 + ·)).length = 14 := by decide
+  rw [hl] at h
+  cases hb : b 308
+  · rfl
+  · simp [regValue, hb] at h
+
+private theorem pif35_sum_div_lt (z : SkywalkNat.State) (hb : z.u + z.v < 2 ^ 257) : (z.u + z.v) / 2 ^ 243 < 2 ^ 14 := by
+  apply (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos 243)).mpr
+  calc z.u + z.v < 2 ^ 257 := hb
+    _ = 2 ^ 14 * 2 ^ 243 := by rw [← pow_add]
+
+/-- Stein iterates never exceed `p`, so `u + v < 2 ^ 257` at every tick. -/
+theorem bound35 (x p i : Nat) (good : WideReference.Bounds x p) :
+    (WideReference.unsigned i x p).u + (WideReference.unsigned i x p).v < 2 ^ 257 := by
+  have h := SkywalkNat.iter_upper i (SkywalkNat.init x p) p (le_of_lt good.small) le_rfl
+  have hc := good.cap
+  unfold WideReference.unsigned; simp only [SkywalkNat.init] at h ⊢
+  omega
+
+theorem release_fast35 (z : SkywalkNat.State) (small : Shadow7.SmallIfFar 233 10 z) (hb : z.u + z.v < 2 ^ 257)
+    (raw packed : State) (m : List Bool)
     (route sg : Bool)
     (record : SkywalkIntegerInput (W.compactSkywalkTickLayout base 35)
       (SkywalkRails.encode route sg z.u z.v).a (SkywalkRails.encode route sg z.u z.v).b route raw.basis)
@@ -39461,15 +39514,21 @@ theorem release_fast35 (z : SkywalkNat.State) (small : Shadow7.SmallIfFar 233 10
     vs
     (fun q hnb hq3 hq4 => (xe.2.1 q hnb).trans (keep q hq3 hq4))
     hF_dig hL_dig hb0F hval
-  rw [hmid, run_reverse_proper _ scan_proper]
+  have h308 : x.basis 308 = false := by
+    rw [xe.2.1 308 (by decide), keep 308 (by decide) (by decide)]
+    apply railA_top v.basis
+    have hlt := pif35_sum_div_lt z hb
+    rw [← left] at hlt
+    exact hlt
+  rw [fast3Body35_run_F x _ h308, hmid, run_reverse_proper _ scan_proper]
 
 theorem portal_return_fast35 (z : SkywalkNat.State) (small : Shadow7.SmallIfFar 233 10 z)
-    (raw : State) (m tape : List Bool) (route sg : Bool)
+    (hb : z.u + z.v < 2 ^ 257) (raw : State) (m tape : List Bool) (route sg : Bool)
     (record : SkywalkIntegerInput (W.compactSkywalkTickLayout base 35)
       (SkywalkRails.encode route sg z.u z.v).a (SkywalkRails.encode route sg z.u z.v).b route raw.basis) :
     run portalInvFast35 tape (run portalP35 m (pullState (OB5.sig 34) raw)) =
       pullState (OB5.sig 34) raw :=
-  release_fast35 z small raw (run portalP35 m (pullState (OB5.sig 34) raw)) tape route sg record
+  release_fast35 z small hb raw (run portalP35 m (pullState (OB5.sig 34) raw)) tape route sg record
     (physical_frame_local z small raw m route sg record)
 
 theorem portalInvFast35_wires_sub :
@@ -39495,15 +39554,15 @@ theorem split_portalInvFast35 :
   (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
 
 theorem portalInvFast35_counts :
-    toffoliCount portalInvFast35 = 44 ∧
+    toffoliCount portalInvFast35 = 43 ∧
     measurementCount portalInvFast35 = 16 ∧
-    Challenge.gateSlots portalInvFast35 = 307 := by
+    Challenge.gateSlots portalInvFast35 = 306 := by
   (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
 
 theorem portalInvFastC35_counts :
-    toffoliCount portalInvFastC35 = 42 ∧
+    toffoliCount portalInvFastC35 = 41 ∧
     measurementCount portalInvFastC35 = 16 ∧
-    Challenge.gateSlots portalInvFastC35 = 301 := by
+    Challenge.gateSlots portalInvFastC35 = 300 := by
   (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
 
 end PortalInvFast35_Sec
@@ -39881,7 +39940,7 @@ theorem early35_step_checked_coh (d : Bool) (x : Nat) (good : Bounds x p)
     unique_input input (fixed_input 35 x p (by decide) good raw dom)
   have hback_v : ∀ t, run (nextUnwind35 d ++ Portal35Flag10.portalInvFast35) t v = origin := fun t => by
     rw [run_append, win.2.2.2, ← hcut, ← horigin]
-    exact Portal35Flag10.portal_return_fast35 _ nums.farSmall raw m _ G S inputL
+    exact Portal35Flag10.portal_return_fast35 _ nums.farSmall (Portal35Flag10.bound35 _ _ _ good) raw m _ G S inputL
   rw [hout_eq]
   refine ⟨?_, ?_, ?_⟩
   · -- Phase preserved
