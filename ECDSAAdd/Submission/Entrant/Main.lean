@@ -63352,7 +63352,215 @@ theorem ref_zb_portalC35 : RefP zb_portalC35 portalC35 1 := by
     slots := hcut.slots_le
   }
 
-def opt_portalC35 : Program :=
+/-! ### Wave 10 Generic Top-Zero Portal Cut2 (`-2 T, -2 M` per portal, symbolic `simp`) -/
+
+private theorem state_eq_w10 {s1 s2 : State} (hp : s1.phase = s2.phase) (hb : s1.basis = s2.basis) : s1 = s2 := by
+  cases s1; cases s2; cases hp; cases hb; rfl
+
+private theorem cut_topA_4gate_w10 (p a t dst : Wire)
+    (hpa : p ≠ a) (hpt : p ≠ t) (hpd : p ≠ dst) (hat : a ≠ t) (had : a ≠ dst) (htd : t ≠ dst)
+    (s : State) (ha : s.basis a = true) (ht : s.basis t = false) :
+    run [.CX p dst, .X dst] [] s =
+      run [.CCX p a t, .CX t dst, .X dst, .measureX t [] [.CZ p a]] [false] s := by
+  apply state_eq_w10
+  · simp [run, measureAndCorrect, correct]
+  · funext q
+    simp only [run, measureAndCorrect, correct, writeBit, ha, ht, Bool.and_true, Bool.false_xor]
+    by_cases hq1 : q = t
+    · subst hq1; simp [Function.update, htd, ht]
+    · by_cases hq2 : q = dst
+      · subst hq2; simp [Function.update, htd.symm]
+      · simp [Function.update, hq1, hq2]
+
+private theorem cut_topB_4gate_w10 (b0 p t f0 f1 : Wire)
+    (hbp : b0 ≠ p) (hbt : b0 ≠ t) (hbf0 : b0 ≠ f0) (hbf1 : b0 ≠ f1)
+    (hpt : p ≠ t) (hpf0 : p ≠ f0) (hpf1 : p ≠ f1)
+    (htf0 : t ≠ f0) (htf1 : t ≠ f1) (hf01 : f0 ≠ f1)
+    (s : State) (himp : (s.basis b0 && s.basis p) = s.basis p) (ht : s.basis t = false) :
+    run [.CX f0 f1, .CCX f0 p f1] [] s =
+      run [.CCX b0 p t, .CX f0 f1, .CCX f0 t f1, .measureX t [] [.CZ b0 p]] [false] s := by
+  apply state_eq_w10
+  · simp [run, measureAndCorrect, correct]
+  · funext q
+    simp only [run, measureAndCorrect, correct, writeBit, himp, ht, Bool.false_xor]
+    by_cases hq1 : q = t
+    · subst hq1; simp [Function.update, htf1, ht]
+    · by_cases hq2 : q = f1
+      · subst hq2; simp [Function.update, htf1, htf1.symm, htf0.symm, hpf1, hf01]
+      · simp [Function.update, hq1, hq2]
+
+private theorem run_preserves_wire_w10 {P : Program} {w : Wire}
+    (hnw : ECDSAAdd.Entrant.Day7W3_P1.noWriteMask (ECDSAAdd.Entrant.Day7W3_P1.maskOfFold [w]) P = true) (m : List Bool) (s : State) :
+    (run P m s).basis w = s.basis w :=
+  ECDSAAdd.Entrant.Day7W3_P1.run_preserves_of_noWriteMask (m := ECDSAAdd.Entrant.Day7W3_P1.maskOfFold [w]) (Z := [w]) rfl hnw m s w (List.mem_singleton_self w)
+
+theorem portal_cut2_sim_core_w10
+    (P Q sc a1a a1b a2a a2b a3 : Program)
+    (wA wB wT wP1 wDst wP2 wC2 wB0 wF0 wF1 : Wire)
+    (mGate : Program)
+    (hDistinct :
+      wP1 ≠ wA ∧ wP1 ≠ wT ∧ wP1 ≠ wDst ∧ wA ≠ wT ∧ wA ≠ wDst ∧ wT ≠ wDst ∧
+      wB0 ≠ wP2 ∧ wB0 ≠ wT ∧ wB0 ≠ wF0 ∧ wB0 ≠ wF1 ∧
+      wP2 ≠ wT ∧ wP2 ≠ wF0 ∧ wP2 ≠ wF1 ∧
+      wT ≠ wF0 ∧ wT ≠ wF1 ∧ wF0 ≠ wF1 ∧
+      wT ≠ wA ∧ wB ≠ wA ∧ wT ≠ wP2 ∧ wT ≠ wB ∧ wB ≠ wDst ∧ wB ≠ wP2 ∧ wB0 ≠ wB)
+    (b1 b1' b2 b2' : Program)
+    (hb1 : b1 = [.CCX wP1 wA wT, .CX wT wDst, .X wDst, .measureX wT [] [.CZ wP1 wA]])
+    (hb1' : b1' = [.CX wP1 wDst, .X wDst])
+    (hb2 : b2 = [.CCX wB0 wP2 wT, .CX wF0 wF1, .CCX wF0 wT wF1, .measureX wT [] [.CZ wB0 wP2]])
+    (hb2' : b2' = [.CX wF0 wF1, .CCX wF0 wP2 wF1])
+    (hmGate : ∃ corrs, mGate = [.measureX wP2 [] corrs])
+    (hSpOrig : P = sc ++ a1a ++ [.X wA] ++ a1b ++ b1 ++ mGate ++ a2a ++ [.CX wB0 wB] ++ a2b ++ [.CCX wC2 wB wP2] ++ b2 ++ a3)
+    (hSpCut : Q = sc ++ a1a ++ [.X wA] ++ a1b ++ b1' ++ mGate ++ a2a ++ [.CX wB0 wB] ++ a2b ++ [.CCX wC2 wB wP2] ++ b2' ++ a3)
+    (hNW :
+      ECDSAAdd.Entrant.Day7W3_P1.noWriteMask (ECDSAAdd.Entrant.Day7W3_P1.maskOfFold [wA]) a1a = true ∧
+      ECDSAAdd.Entrant.Day7W3_P1.noWriteMask (ECDSAAdd.Entrant.Day7W3_P1.maskOfFold [wA]) a1b = true ∧
+      ECDSAAdd.Entrant.Day7W3_P1.noWriteMask (ECDSAAdd.Entrant.Day7W3_P1.maskOfFold [wT]) a1a = true ∧
+      ECDSAAdd.Entrant.Day7W3_P1.noWriteMask (ECDSAAdd.Entrant.Day7W3_P1.maskOfFold [wT]) a1b = true ∧
+      ECDSAAdd.Entrant.Day7W3_P1.noWriteMask (ECDSAAdd.Entrant.Day7W3_P1.maskOfFold [wB]) a1a = true ∧
+      ECDSAAdd.Entrant.Day7W3_P1.noWriteMask (ECDSAAdd.Entrant.Day7W3_P1.maskOfFold [wB]) a1b = true ∧
+      ECDSAAdd.Entrant.Day7W3_P1.noWriteMask (ECDSAAdd.Entrant.Day7W3_P1.maskOfFold [wB]) a2a = true ∧
+      ECDSAAdd.Entrant.Day7W3_P1.noWriteMask (ECDSAAdd.Entrant.Day7W3_P1.maskOfFold [wB]) a2b = true ∧
+      ECDSAAdd.Entrant.Day7W3_P1.noWriteMask (ECDSAAdd.Entrant.Day7W3_P1.maskOfFold [wB0]) a2b = true ∧
+      ECDSAAdd.Entrant.Day7W3_P1.noWriteMask (ECDSAAdd.Entrant.Day7W3_P1.maskOfFold [wP2]) a2a = true ∧
+      ECDSAAdd.Entrant.Day7W3_P1.noWriteMask (ECDSAAdd.Entrant.Day7W3_P1.maskOfFold [wP2]) a2b = true ∧
+      ECDSAAdd.Entrant.Day7W3_P1.noWriteMask (ECDSAAdd.Entrant.Day7W3_P1.maskOfFold [wT]) a2a = true ∧
+      ECDSAAdd.Entrant.Day7W3_P1.noWriteMask (ECDSAAdd.Entrant.Day7W3_P1.maskOfFold [wT]) a2b = true ∧
+      measurementCount sc = 0 ∧
+      measurementCount a1a = 0 ∧
+      measurementCount a1b = 0 ∧
+      measurementCount a2b = 0)
+    (s : State)
+    (hwA : (run sc [] s).basis wA = false)
+    (hwB : (run sc [] s).basis wB = false)
+    (hwT : (run sc [] s).basis wT = false)
+    (m : List Bool) :
+    ∃ m', run Q m s = run P m' s := by
+  rcases hmGate with ⟨corrs, rfl⟩
+  rcases hDistinct with ⟨hpa, hpt, hpd, hat, had, htd, hbp, hbt, hbf0, hbf1, hpt2, hpf0, hpf1, htf0, htf1, hf01, hta, hba, htp2, htb, hbd, hbp2, hb0b⟩
+  let preP : Program := sc ++ (a1a ++ ([.X wA] ++ a1b))
+  let midP : Program := [.measureX wP2 [] corrs] ++ (a2a ++ ([.CX wB0 wB] ++ (a2b ++ [.CCX wC2 wB wP2])))
+  let nMid : Nat := measurementCount midP
+  let mMid : List Bool := m.take nMid
+  let mSuf : List Bool := m.drop nMid
+  let mMidP : List Bool := mMid ++ List.replicate (nMid - mMid.length) false
+  have hmMidP_len : mMidP.length = nMid := by
+    have : mMid.length ≤ nMid := List.length_take_le ..
+    simp [mMidP]; omega
+  refine ⟨false :: (mMidP ++ (false :: mSuf)), ?_⟩
+  rw [hSpCut, hSpOrig]
+  have hL_sp : sc ++ a1a ++ [.X wA] ++ a1b ++ b1' ++ [.measureX wP2 [] corrs] ++ a2a ++ [.CX wB0 wB] ++ a2b ++ [.CCX wC2 wB wP2] ++ b2' ++ a3 =
+      preP ++ (b1' ++ (midP ++ (b2' ++ a3))) := by simp only [preP, midP, List.append_assoc]
+  have hR_sp : sc ++ a1a ++ [.X wA] ++ a1b ++ b1 ++ [.measureX wP2 [] corrs] ++ a2a ++ [.CX wB0 wB] ++ a2b ++ [.CCX wC2 wB wP2] ++ b2 ++ a3 =
+      preP ++ (b1 ++ (midP ++ (b2 ++ a3))) := by simp only [preP, midP, List.append_assoc]
+  rw [hL_sp, hR_sp]
+  have hmc0 : measurementCount preP = 0 := by
+    simp [preP, measurementCount_append, hNW.2.2.2.2.2.2.2.2.2.2.2.2.2.1,
+      hNW.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1, hNW.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1, measurementCount]
+  set s1 := run preP [] s
+  have hs1_wA : s1.basis wA = true := by
+    dsimp only [s1, preP]
+    rw [run_append sc, run_append a1a, run_append [.X wA]]
+    rw [run_preserves_wire_w10 hNW.2.1]
+    simp only [run, writeBit, Function.update_self]
+    rw [run_preserves_wire_w10 hNW.1]
+    simp only [List.take_nil, hwA, Bool.not_false]
+  have hs1_wT : s1.basis wT = false := by
+    dsimp only [s1, preP]
+    rw [run_append sc, run_append a1a, run_append [.X wA]]
+    rw [run_preserves_wire_w10 hNW.2.2.2.1]
+    simp only [run, writeBit, Function.update_of_ne hta]
+    rw [run_preserves_wire_w10 hNW.2.2.1]
+    simp only [List.take_nil, hwT]
+  have hs1_wB : s1.basis wB = false := by
+    dsimp only [s1, preP]
+    rw [run_append sc, run_append a1a, run_append [.X wA]]
+    rw [run_preserves_wire_w10 hNW.2.2.2.2.2.1]
+    simp only [run, writeBit, Function.update_of_ne hba]
+    rw [run_preserves_wire_w10 hNW.2.2.2.2.1]
+    simp only [List.take_nil, hwB]
+  rw [run_append preP, run_append preP, hmc0, List.take_zero, List.drop_zero, List.take_zero, List.drop_zero]
+  rw [run_append b1', run_append b1]
+  have hmb1' : measurementCount b1' = 0 := by rw [hb1']; rfl
+  have hmb1 : measurementCount b1 = 1 := by rw [hb1]; rfl
+  have hmb2' : measurementCount b2' = 0 := by rw [hb2']; rfl
+  have hmb2 : measurementCount b2 = 1 := by rw [hb2]; rfl
+  rw [hmb1', List.take_zero, List.drop_zero, hmb1]
+  simp only [List.take_succ_cons, List.take_zero, List.drop_succ_cons, List.drop_zero]
+  rw [run_append midP, run_append midP]
+  have ht1 : (mMidP ++ false :: mSuf).take nMid = mMidP := List.take_left' hmMidP_len
+  have hd1 : (mMidP ++ false :: mSuf).drop nMid = false :: mSuf := List.drop_left' hmMidP_len
+  change run (b2' ++ a3) mSuf (run midP mMid (run b1' [] s1)) =
+    run (b2 ++ a3) ((mMidP ++ false :: mSuf).drop nMid) (run midP ((mMidP ++ false :: mSuf).take nMid) (run b1 [false] s1))
+  rw [ht1, hd1, run_append b2', run_append b2, hmb2', hmb2]
+  simp only [List.take_zero, List.drop_zero, List.take_succ_cons, List.drop_succ_cons]
+  have hb1eq : run b1' [] s1 = run b1 [false] s1 := by
+    rw [hb1', hb1]; exact cut_topA_4gate_w10 wP1 wA wT wDst hpa hpt hpd hat had htd s1 hs1_wA hs1_wT
+  have hpad : run midP mMidP (run b1 [false] s1) = run midP mMid (run b1 [false] s1) := by
+    simp only [mMidP, ECDSAAdd.run_pad_false]
+  rw [hpad, ← hb1eq]
+  set s2 := run midP mMid (run b1' [] s1)
+  have hs1'_wT : (run b1' [] s1).basis wT = false := by
+    rw [hb1']; simp [run, writeBit, htd, hs1_wT]
+  have hs1'_wB : (run b1' [] s1).basis wB = false := by
+    rw [hb1']; simp [run, writeBit, hbd, hs1_wB]
+  have hs2_wT : s2.basis wT = false := by
+    dsimp only [s2, midP]
+    rw [run_append [.measureX wP2 [] corrs], run_append a2a, run_append [.CX wB0 wB], run_append a2b]
+    simp only [run, writeBit, Function.update_of_ne htp2]
+    rw [run_preserves_wire_w10 hNW.2.2.2.2.2.2.2.2.2.2.2.2.1]
+    simp only [run, writeBit, Function.update_of_ne htb]
+    rw [run_preserves_wire_w10 hNW.2.2.2.2.2.2.2.2.2.2.2.1]
+    cases mMid.take (measurementCount [.measureX wP2 [] corrs]) with
+    | nil => simp [run, measureAndCorrect, correct, writeBit, htp2, hs1'_wT]
+    | cons b bs =>
+      cases b
+      · simp [run, measureAndCorrect, correct, writeBit, htp2, hs1'_wT]
+      · simp [run, measureAndCorrect, writeBit, htp2, hs1'_wT]
+  have hs2_imp : (s2.basis wB0 && s2.basis wP2) = s2.basis wP2 := by
+    dsimp only [s2, midP]
+    rw [run_append [.measureX wP2 [] corrs], run_append a2a, run_append [.CX wB0 wB], run_append a2b]
+    set sM := run a2a ((mMid.drop (measurementCount [.measureX wP2 [] corrs])).take (measurementCount a2a))
+      (run [.measureX wP2 [] corrs] (mMid.take (measurementCount [.measureX wP2 [] corrs])) (run b1' [] s1))
+    have hsM_wB : sM.basis wB = false := by
+      dsimp only [sM]
+      rw [run_preserves_wire_w10 hNW.2.2.2.2.2.2.1]
+      cases mMid.take (measurementCount [.measureX wP2 [] corrs]) with
+      | nil => simp [run, measureAndCorrect, correct, writeBit, hbp2, hs1'_wB]
+      | cons b bs =>
+        cases b
+        · simp [run, measureAndCorrect, correct, writeBit, hbp2, hs1'_wB]
+        · simp [run, measureAndCorrect, writeBit, hbp2, hs1'_wB]
+    have hsM_wP2 : sM.basis wP2 = false := by
+      dsimp only [sM]
+      rw [run_preserves_wire_w10 hNW.2.2.2.2.2.2.2.2.2.1]
+      cases mMid.take (measurementCount [.measureX wP2 [] corrs]) with
+      | nil => simp [run, measureAndCorrect, correct, writeBit]
+      | cons b bs =>
+        cases b
+        · simp [run, measureAndCorrect, correct, writeBit]
+        · simp [run, measureAndCorrect, writeBit]
+    set sC := run [.CX wB0 wB] _ sM
+    have hsC_wB : sC.basis wB = sC.basis wB0 := by
+      dsimp only [sC]; simp [run, writeBit, hb0b, hsM_wB]
+    have hsC_wP2 : sC.basis wP2 = false := by
+      dsimp only [sC]; simp [run, writeBit, hbp2.symm, hsM_wP2]
+    set sA := run a2b _ sC
+    have hsA_wB : sA.basis wB = sA.basis wB0 := by
+      dsimp only [sA]
+      rw [run_preserves_wire_w10 hNW.2.2.2.2.2.2.2.1, run_preserves_wire_w10 hNW.2.2.2.2.2.2.2.2.1, hsC_wB]
+    have hsA_wP2 : sA.basis wP2 = false := by
+      dsimp only [sA]
+      rw [run_preserves_wire_w10 hNW.2.2.2.2.2.2.2.2.2.2.1, hsC_wP2]
+    simp only [run, writeBit, Function.update_of_ne hbp, Function.update_self,
+      hsA_wP2, Bool.false_xor, hsA_wB]
+    cases sA.basis wB0 <;> cases sA.basis wC2 <;> rfl
+  have hb2eq : run b2' [] s2 = run b2 [false] s2 := by
+    rw [hb2', hb2]
+    exact cut_topB_4gate_w10 wB0 wP2 wT wF0 wF1 hbp hbt hbf0 hbf1 hpt2 hpf0 hpf1 htf0 htf1 hf01 s2 hs2_imp hs2_wT
+  rw [hb2eq]
+
+def opt_portalC35_base : Program :=
   applyPortalSite zb_portalC35 91 233 120 [] [.CZ 1569 308]
     1029 1030 295 307 1042 308 1043 1568 1569 1805 1806 1556 1570
     [(296, 1031, 1557), (297, 1032, 1558), (298, 1033, 1559), (299, 1034, 1560),
@@ -63367,8 +63575,43 @@ theorem ok_portalC35 :
        (304, 1039, 1565), (305, 1040, 1566), (306, 1041, 1567)] = true := by
   (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
 
-theorem ref_portalC35 : RefP opt_portalC35 portalC35 12 :=
+theorem ref_portalC35 : RefP opt_portalC35_base portalC35 12 :=
   ((portal_refP_of_check ok_portalC35).trans ref_zb_portalC35).cast (by decide)
+
+def opt_portalC35 : Program :=
+  opt_portalC35_base.take 88 ++
+  [.CX 1569 1556, .X 1556] ++
+  (opt_portalC35_base.drop 92).take 60 ++
+  [.CX 1805 1806, .CCX 1805 1569 1806] ++
+  opt_portalC35_base.drop 156
+
+theorem opt_portalC35_cut2_sim (s : State)
+    (h308 : (run scan [] s).basis 308 = false)
+    (h1043 : (run scan [] s).basis 1043 = false)
+    (h1570 : (run scan [] s).basis 1570 = false)
+    (m : List Bool) :
+    ∃ m', run opt_portalC35 m s = run opt_portalC35_base m' s :=
+  portal_cut2_sim_core_w10
+    opt_portalC35_base opt_portalC35 scan
+    ((opt_portalC35_base.drop 62).take 13)
+    ((opt_portalC35_base.drop 76).take 12)
+    ((opt_portalC35_base.drop 93).take 45)
+    ((opt_portalC35_base.drop 139).take 12)
+    (opt_portalC35_base.drop 156)
+    308 1043 1570 1569 1556 1569 1568 1030 1805 1806
+    [.measureX 1569 [] [.CZ 1568 307]]
+    (by decide)
+    [.CCX 1569 308 1570, .CX 1570 1556, .X 1556, .measureX 1570 [] [.CZ 1569 308]]
+    [.CX 1569 1556, .X 1556]
+    [.CCX 1030 1569 1570, .CX 1805 1806, .CCX 1805 1570 1806, .measureX 1570 [] [.CZ 1030 1569]]
+    [.CX 1805 1806, .CCX 1805 1569 1806]
+    rfl rfl rfl rfl ⟨_, rfl⟩
+    (by (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel))
+    (by (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel))
+    (by (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel))
+    s h308 h1043 h1570 m
+
+
 
 
 end ECDSAAdd.Entrant.StairPacket.Portal35Flag10
@@ -63594,6 +63837,11 @@ def early35BlockR_Unopt (d : Bool) : List Program :=
    leaveInv35R, unrouted35High 1 9, unpackW d 35 35, unrouted35 0 1,
    enterInv35, Portal35Flag10.portalInvFast35]
 
+def early35BlockF_Opt_base (d : Bool) : List Program :=
+  [Portal35Flag10.opt_portalC35_base, enter35C, routed35 0 1, packW d 35 35, routed35 1 9,
+   leave35C_UEC, Shadow20.MergeCut.e15 j0, Shadow20.MergeCut.r15 j0,
+   Archive35.archiveLoad35 d, Shadow7.routed j0 1 14, CRTBarrel.leave j0]
+
 def early35BlockF_Opt (d : Bool) : List Program :=
   [Portal35Flag10.opt_portalC35, enter35C, routed35 0 1, packW d 35 35, routed35 1 9,
    leave35C_UEC, Shadow20.MergeCut.e15 j0, Shadow20.MergeCut.r15 j0,
@@ -63803,9 +64051,9 @@ private theorem cut_enterJ0_leave_R :
   simp only [List.flatten_cons, List.flatten_nil, List.append_nil] at hr
   rw [h1, h2] at hr; exact hr
 
-theorem early35BlockF_Opt_ref (d : Bool) :
-    UnifiedEraseChain.RefP (early35BlockF_Opt d).flatten (early35BlockF_Unopt d).flatten 30 := by
-  have h1 : UnifiedEraseChain.RefP (Portal35Flag10.opt_portalC35 ++ enter35C)
+theorem early35BlockF_Opt_base_ref (d : Bool) :
+    UnifiedEraseChain.RefP (early35BlockF_Opt_base d).flatten (early35BlockF_Unopt d).flatten 30 := by
+  have h1 : UnifiedEraseChain.RefP (Portal35Flag10.opt_portalC35_base ++ enter35C)
       (Portal35Flag10.portalP35 ++ enter35) 16 :=
     ((Portal35Flag10.ref_portalC35.appR enter35C).trans cut_portal_enter35_F).cast (by decide)
   have h2a : UnifiedEraseChain.RefP
@@ -63827,11 +64075,11 @@ theorem early35BlockF_Opt_ref (d : Bool) :
   have hmid := UnifiedEraseChain.RefP.refl (routed35 0 1 ++ packW d 35 35 ++ routed35 1 9)
   have htail := UnifiedEraseChain.RefP.refl (Archive35.archiveLoad35 d ++ Shadow7.routed j0 1 14 ++ CRTBarrel.leave j0)
   have hall := (((h1.app hmid).app h2).app htail).cast (by decide : 16 + 0 + 14 + 0 = 30)
-  have hf1 : (early35BlockF_Opt d).flatten =
-      ((Portal35Flag10.opt_portalC35 ++ enter35C) ++ (routed35 0 1 ++ packW d 35 35 ++ routed35 1 9)) ++
+  have hf1 : (early35BlockF_Opt_base d).flatten =
+      ((Portal35Flag10.opt_portalC35_base ++ enter35C) ++ (routed35 0 1 ++ packW d 35 35 ++ routed35 1 9)) ++
         (leave35C_UEC ++ (Shadow20.MergeCut.e15 j0 ++ Shadow20.MergeCut.r15 j0)) ++
         (Archive35.archiveLoad35 d ++ Shadow7.routed j0 1 14 ++ CRTBarrel.leave j0) := by
-    simp only [early35BlockF_Opt, List.flatten_cons, List.flatten_nil, List.append_nil, List.append_assoc]
+    simp only [early35BlockF_Opt_base, List.flatten_cons, List.flatten_nil, List.append_nil, List.append_assoc]
   have hf2 : (early35BlockF_Unopt d).flatten =
       ((Portal35Flag10.portalP35 ++ enter35) ++ (routed35 0 1 ++ packW d 35 35 ++ routed35 1 9)) ++
         ((leave35R ++ Shadow7.enterP j0) ++ Shadow7.routed j0 0 1) ++
@@ -63874,6 +64122,78 @@ theorem early35BlockR_Opt_ref (d : Bool) :
     simp only [early35BlockR_Unopt, List.flatten_cons, List.flatten_nil, List.append_nil, List.append_assoc]
   rw [hr1, hr2]; exact hall
 
+private theorem regValue_top_false_e35_w10 (xs : List Wire) (top : Wire) (st : BasisState)
+    (hlt : regValue (xs ++ [top]) st < 2 ^ xs.length) : st top = false := by
+  have h1 : ∀ ls : List Wire, regValue (ls ++ [top]) st = regValue ls st + 2 ^ ls.length * (st top).toNat := by
+    intro ls; induction ls with
+    | nil => cases h : st top <;> simp [regValue, h]
+    | cons a as ih =>
+      simp only [List.cons_append, regValue, List.foldr_cons, List.length_cons, Nat.pow_succ] at ih ⊢
+      rw [ih]
+      have hmul : 2 ^ as.length * 2 * (st top).toNat = 2 * (2 ^ as.length * (st top).toNat) := by
+        rw [Nat.mul_comm (2 ^ as.length) 2, Nat.mul_assoc]
+      cases st a <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> omega
+  rw [h1 xs] at hlt
+  cases h : st top
+  · rfl
+  · simp [h] at hlt
+
+theorem early35_scan_top_zero_w10 (d : Bool) (x : Nat) (good : Bounds x p)
+    (raw : State) (stage : Rolling1588.Integer.Stage base d x p 35 raw.basis) :
+    let v := run Portal35Flag10.scan [] (pullState (OB5.sig 34) raw)
+    v.basis 308 = false ∧ v.basis 1043 = false ∧ v.basis 1570 = false := by
+  intro v
+  obtain ⟨G, S, input⟩ := PortalValues.real_input d x p 35 good.positive good.nonzero good.odd good.cap good.gap
+    good.small good.coprime (by decide) raw stage
+  have clean := Portal35Flag10.clean_for raw (unsigned 35 x p) G S input
+  have fresh : (pullState (OB5.sig 34) raw).basis 1807 = false := by
+    apply (regValue_zero _ _).mp input.2.2.2.2.2 (OB5.sig 34 1807); decide +kernel
+  have first := PortalValues.scan_input _ _ _ _ _ _ _ _ Portal35Flag10.source Portal35Flag10.geom raw [] _ _ G S input fresh
+  rw [← Portal35Flag10.scan_shape,
+    show Portal35Flag10.pairs.map Prod.fst = Portal35Flag10.railA by decide +kernel,
+    show Portal35Flag10.pairs.map Prod.snd = Portal35Flag10.railB by decide +kernel] at first
+  obtain ⟨_, _, left, right⟩ := first
+  have hadj := (LeaveCut35.actualNumbers35 x p good).adjTight
+  change ((unsigned 35 x p).u + (unsigned 35 x p).v) / 2 ^ 243 + 1 < 2 ^ 14 at hadj
+  have hlt : ((unsigned 35 x p).u + (unsigned 35 x p).v) / 2 ^ 243 < 2 ^ 14 := by omega
+  refine ⟨?_, ?_, ?_⟩
+  · apply regValue_top_false_e35_w10 (Portal35Flag10.railA.take 14) 308 v.basis
+    have hsp : Portal35Flag10.railA = Portal35Flag10.railA.take 14 ++ [308] := by decide +kernel
+    rw [← hsp, left]
+    exact hlt
+  · apply regValue_top_false_e35_w10 (Portal35Flag10.railB.take 14) 1043 v.basis
+    have hsp : Portal35Flag10.railB = Portal35Flag10.railB.take 14 ++ [1043] := by decide +kernel
+    rw [← hsp, right]
+    change ((unsigned 35 x p).u - (PortalValues.negative S (unsigned 35 x p).u).toNat) / 2 ^ 243 < 2 ^ 14
+    exact lt_of_le_of_lt (Nat.div_le_div_right (by omega)) hlt
+  · have hmem : (1570 : Wire) ∈ Portal35Flag10.activeScratch := by decide +kernel
+    exact (run_preserves_outside _ [] (pullState (OB5.sig 34) raw) 1570 (Portal35Flag10.away_scan 1570 hmem)).trans (clean 1570 hmem)
+
+theorem early35BlockF_Opt_sim (d : Bool) (x : Nat) (good : Bounds x p)
+    (raw : State) (stage : Rolling1588.Integer.Stage base d x p 35 raw.basis)
+    (hpc : UnifiedEraseChain.PhaseConst (early35BlockF_Unopt d).flatten (pullState (OB5.sig 34) raw))
+    (m : List Bool) :
+    ∃ m', run (early35BlockF_Opt d).flatten m (pullState (OB5.sig 34) raw) =
+      run (early35BlockF_Unopt d).flatten m' (pullState (OB5.sig 34) raw) := by
+  let s0 := pullState (OB5.sig 34) raw
+  let tail := ([enter35C, routed35 0 1, packW d 35 35, routed35 1 9,
+    leave35C_UEC, Shadow20.MergeCut.e15 j0, Shadow20.MergeCut.r15 j0,
+    Archive35.archiveLoad35 d, Shadow7.routed j0 1 14, CRTBarrel.leave j0]).flatten
+  have hsp1 : (early35BlockF_Opt d).flatten = Portal35Flag10.opt_portalC35 ++ tail := by
+    simp only [early35BlockF_Opt, tail, List.flatten_cons, List.flatten_nil, List.append_nil]
+  have hsp2 : (early35BlockF_Opt_base d).flatten = Portal35Flag10.opt_portalC35_base ++ tail := by
+    simp only [early35BlockF_Opt_base, tail, List.flatten_cons, List.flatten_nil, List.append_nil]
+  have htop := early35_scan_top_zero_w10 d x good raw stage
+  obtain ⟨m1', hm1'⟩ := Portal35Flag10.opt_portalC35_cut2_sim s0 htop.1 htop.2.1 htop.2.2
+    (m.take (measurementCount Portal35Flag10.opt_portalC35))
+  have hbase_eq : run (early35BlockF_Opt d).flatten m s0 =
+      run (early35BlockF_Opt_base d).flatten
+        (WindowFieldJourney.joinTapes Portal35Flag10.opt_portalC35_base m1' (m.drop (measurementCount Portal35Flag10.opt_portalC35))) s0 := by
+    rw [hsp1, hsp2, run_append Portal35Flag10.opt_portalC35, hm1']
+    exact (WindowFieldJourney.joined Portal35Flag10.opt_portalC35_base tail m1' (m.drop (measurementCount Portal35Flag10.opt_portalC35)) s0).symm
+  rw [hbase_eq]
+  exact (early35BlockF_Opt_base_ref d).sim s0 hpc _
+
 attribute [local irreducible] routed35 unrouted35 unrouted35High Shadow7.routed Shadow7.unrouted
   TickCut.Hosted.unroutedHigh CRTBarrel.leave CRTBarrel.unleave
   Archive35.archiveLoad35 Archive35.archiveRestore35 leave35R leaveInv35R
@@ -63889,11 +64209,21 @@ theorem early35_j0_opt_checked (d : Bool) (x : Nat) (good : Bounds x p) :
   have hR_eq : (early35BlockR_Unopt d).flatten =
       j0Arch35R d ++ ([leaveInv35R, unrouted35High 1 9, unpackW d 35 35, unrouted35 0 1, enterInv35, Portal35Flag10.portalInvFast35]).flatten := by
     simp only [early35BlockR_Unopt, j0Arch35R, List.flatten_cons, List.flatten_nil, List.append_nil, List.append_assoc]
-  have hF_ref := early35BlockF_Opt_ref d
   have hR_ref := early35BlockR_Opt_ref d
-  rw [hF_eq] at hF_ref
   rw [hR_eq] at hR_ref
-  exact checked_of_refP hF_ref hR_ref (early35_j0_checked d x good)
+  intro s m ⟨raw, stage, hs⟩; subst hs
+  have hchk := early35_j0_checked d x good
+  have hpc : UnifiedEraseChain.PhaseConst (early35BlockF_Unopt d).flatten (pullState (OB5.sig 34) raw) := by
+    rw [hF_eq]; exact phaseConst_of_checked hchk ⟨raw, stage, rfl⟩
+  obtain ⟨mU, hmU⟩ := early35BlockF_Opt_sim d x good raw stage hpc m
+  rw [hmU, hF_eq]
+  have h1 := hchk (pullState (OB5.sig 34) raw) mU ⟨raw, stage, rfl⟩
+  refine ⟨h1.1, h1.2.1, fun t => ?_⟩
+  have hpcR : UnifiedEraseChain.PhaseConst (j0Arch35R d ++ ([leaveInv35R, unrouted35High 1 9, unpackW d 35 35, unrouted35 0 1, enterInv35, Portal35Flag10.portalInvFast35]).flatten)
+      (run (([Portal35Flag10.portalP35, enter35, routed35 0 1, packW d 35 35, routed35 1 9, leave35R]).flatten ++ j0Arch35F d) mU (pullState (OB5.sig 34) raw)) :=
+    fun t1 t2 => by rw [h1.2.2 t1, h1.2.2 t2]
+  obtain ⟨t', ht'⟩ := hR_ref.sim _ hpcR t
+  rw [ht', h1.2.2 t']
 
 theorem early35_j0_opt_checked_full (d : Bool) (x : Nat) (good : Bounds x p)
     (raw : State) (stage : Rolling1588.Integer.Stage base d x p 35 raw.basis) (m : List Bool) :
@@ -63915,7 +64245,7 @@ theorem early35_j0_opt_checked_full (d : Bool) (x : Nat) (good : Bounds x p)
     simp only [early35BlockR_Unopt, j0Arch35R, List.flatten_cons, List.flatten_nil, List.append_nil, List.append_assoc]
   have hpc : UnifiedEraseChain.PhaseConst (early35BlockF_Unopt d).flatten s0 := by
     rw [hF_eq]; exact phaseConst_of_checked (early35_j0_checked d x good) ⟨raw, stage, rfl⟩
-  obtain ⟨mU, hmU⟩ := (early35BlockF_Opt_ref d).sim s0 hpc m
+  obtain ⟨mU, hmU⟩ := early35BlockF_Opt_sim d x good raw stage hpc m
   let pre35F := ([Portal35Flag10.portalP35, enter35, routed35 0 1, packW d 35 35, routed35 1 9, leave35R]).flatten
   have ha_eq : a60 = run (j0Arch35F d) (mU.drop (measurementCount pre35F)) (run pre35F (mU.take (measurementCount pre35F)) s0) := by
     dsimp only [a60, pre35F]; rw [hmU, hF_eq, run_append]
@@ -66683,7 +67013,7 @@ theorem archive35_slots (d : Bool) :
     exact ⟨by omega, by omega⟩
 
 private theorem early35_small_counts_F :
-    toffoliCount Portal35Flag10.opt_portalC35 = 44 ∧ measurementCount Portal35Flag10.opt_portalC35 = 41 ∧ Challenge.gateSlots Portal35Flag10.opt_portalC35 ≤ 600 ∧
+    toffoliCount Portal35Flag10.opt_portalC35 = 42 ∧ measurementCount Portal35Flag10.opt_portalC35 = 39 ∧ Challenge.gateSlots Portal35Flag10.opt_portalC35 ≤ 600 ∧
     toffoliCount Walk35.enter35C = 4 ∧ measurementCount Walk35.enter35C = 2 ∧ Challenge.gateSlots Walk35.enter35C ≤ 100 ∧
     toffoliCount (Shadow20.MixedWindow.packW true 35 35) = 9 ∧ measurementCount (Shadow20.MixedWindow.packW true 35 35) = 4 ∧ Challenge.gateSlots (Shadow20.MixedWindow.packW true 35 35) ≤ 200 ∧
     toffoliCount (Shadow20.MixedWindow.packW false 35 35) = 9 ∧ measurementCount (Shadow20.MixedWindow.packW false 35 35) = 4 ∧ Challenge.gateSlots (Shadow20.MixedWindow.packW false 35 35) ≤ 200 ∧
@@ -66706,7 +67036,7 @@ private theorem early35_small_counts_R :
     toffoliCount (Shadow20.MixedWindow.unpackW true 35 35) = 11 ∧ measurementCount (Shadow20.MixedWindow.unpackW true 35 35) = 2 ∧ Challenge.gateSlots (Shadow20.MixedWindow.unpackW true 35 35) ≤ 200 ∧
     toffoliCount (Shadow20.MixedWindow.unpackW false 35 35) = 11 ∧ measurementCount (Shadow20.MixedWindow.unpackW false 35 35) = 2 ∧ Challenge.gateSlots (Shadow20.MixedWindow.unpackW false 35 35) ≤ 200 ∧
     toffoliCount Walk35.enterInv35C = 4 ∧ measurementCount Walk35.enterInv35C = 3 ∧ Challenge.gateSlots Walk35.enterInv35C ≤ 100 ∧
-    toffoliCount Portal35Flag10.portalInvFastC35 = 42 ∧ measurementCount Portal35Flag10.portalInvFastC35 = 16 ∧ Challenge.gateSlots Portal35Flag10.portalInvFastC35 ≤ 600 := by
+    toffoliCount Portal35Flag10.portalInvFastC35 = 40 ∧ measurementCount Portal35Flag10.portalInvFastC35 = 15 ∧ Challenge.gateSlots Portal35Flag10.portalInvFastC35 ≤ 600 := by
   unfold Shadow20.MixedFredCut425.enterInv15C
   (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
 
@@ -66718,11 +67048,11 @@ attribute [local irreducible] Portal35Flag10.opt_portalC35 Portal35Flag10.portal
   GateMirror.forward GateMirror.inverse
   toffoliCount measurementCount Challenge.gateSlots in
 theorem early35Block_Opt_counts (d : Bool) :
-    toffoliCount (early35BlockF_Opt d).flatten = (if d then 12596 else 12595) ∧
-    measurementCount (early35BlockF_Opt d).flatten = (if d then 6402 else 6401) ∧
+    toffoliCount (early35BlockF_Opt d).flatten = (if d then 12594 else 12593) ∧
+    measurementCount (early35BlockF_Opt d).flatten = (if d then 6400 else 6399) ∧
     Challenge.gateSlots (early35BlockF_Opt d).flatten ≤ 145000 ∧
-    toffoliCount (early35BlockR_Opt d).flatten = 12563 ∧
-    measurementCount (early35BlockR_Opt d).flatten = 6387 ∧
+    toffoliCount (early35BlockR_Opt d).flatten = 12561 ∧
+    measurementCount (early35BlockR_Opt d).flatten = 6386 ∧
     Challenge.gateSlots (early35BlockR_Opt d).flatten ≤ 145000 := by
   have hsmF := early35_small_counts_F
   have hsmR := early35_small_counts_R
@@ -66765,7 +67095,7 @@ theorem early35Block_Opt_counts (d : Bool) :
     cases d
     · exact ⟨hsmR.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1, hsmR.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1, hsmR.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1⟩
     · exact ⟨hsmR.2.2.2.2.2.2.2.2.2.2.2.2.1, hsmR.2.2.2.2.2.2.2.2.2.2.2.2.2.1, hsmR.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1⟩
-  have hft : toffoliCount (early35BlockF_Opt d).flatten = (if d then 12596 else 12595) := by
+  have hft : toffoliCount (early35BlockF_Opt d).flatten = (if d then 12594 else 12593) := by
     unfold early35BlockF_Opt leave35C_UEC
     simp only [List.flatten_cons, List.flatten_nil, List.append_nil, toffoliCount_append,
       hsmF.1, hsmF.2.2.2.1, hpk_d.1, hsmF.2.2.2.2.2.2.2.2.2.2.2.2.1,
@@ -66774,7 +67104,7 @@ theorem early35Block_Opt_counts (d : Bool) :
     have h1 := hpf_t; rw [hsmF.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1, hj0.1] at h1
     clear hsmF hsmR hbarF hbarR hbarN hr0 hr1 hsl0 hsl1 ht35 hj0 ha35 haS hcrt hcrt_nums hpf hpr hpf_t hpf_m hpf_s hpr_t hpr_m hpr_s hpk_d hupk_d
     cases d <;> simp only [Bool.false_eq_true, ↓reduceIte] at * <;> omega
-  have hfm : measurementCount (early35BlockF_Opt d).flatten = (if d then 6402 else 6401) := by
+  have hfm : measurementCount (early35BlockF_Opt d).flatten = (if d then 6400 else 6399) := by
     unfold early35BlockF_Opt leave35C_UEC
     simp only [List.flatten_cons, List.flatten_nil, List.append_nil, measurementCount_append,
       hsmF.2.1, hsmF.2.2.2.2.1, hpk_d.2.1, hsmF.2.2.2.2.2.2.2.2.2.2.2.2.2.1,
@@ -66797,7 +67127,7 @@ theorem early35Block_Opt_counts (d : Bool) :
     have a13 := hsl0.1; have a14 := hsl1.1
     clear hsmF hsmR hbarF hbarR hbarN hr0 hr1 hsl0 hsl1 ht35 hj0 ha35 haS hcrt hcrt_nums hpf hpr hpf_t hpf_m hpf_s hpr_t hpr_m hpr_s hpk_d hupk_d hft hfm
     omega
-  have hrt : toffoliCount (early35BlockR_Opt d).flatten = 12563 := by
+  have hrt : toffoliCount (early35BlockR_Opt d).flatten = 12561 := by
     unfold early35BlockR_Opt leaveInv35C_UEC
     simp only [List.flatten_cons, List.flatten_nil, List.append_nil, toffoliCount_append,
       hsmR.2.2.2.1, hsmR.2.2.2.2.2.2.1, hsmR.2.2.2.2.2.2.2.2.2.1,
@@ -66808,7 +67138,7 @@ theorem early35Block_Opt_counts (d : Bool) :
     have h2 := ht35.1; have h3 := hr1.2.2.1
     clear hsmF hsmR hbarF hbarR hbarN hr0 hr1 hsl0 hsl1 ht35 hj0 ha35 haS hpf hpr hpf_t hpf_m hpf_s hpr_t hpr_m hpr_s hpk_d hupk_d hft hfm hfs
     omega
-  have hrm : measurementCount (early35BlockR_Opt d).flatten = 6387 := by
+  have hrm : measurementCount (early35BlockR_Opt d).flatten = 6386 := by
     unfold early35BlockR_Opt leaveInv35C_UEC
     simp only [List.flatten_cons, List.flatten_nil, List.append_nil, measurementCount_append,
       hsmR.2.2.2.2.1, hsmR.2.2.2.2.2.2.2.1, hsmR.2.2.2.2.2.2.2.2.2.2.1,
@@ -66947,8 +67277,8 @@ theorem early35SuffixR_Opt_phys_wires (d : Bool) :
 attribute [local irreducible] early35BlockF_Opt early35BlockR_Opt early35PrefixF_Opt early35SuffixR_Opt
   CRTBarrel.leave CRTBarrel.unleave in
 theorem early35PrefixF_Opt_counts (d : Bool) :
-    toffoliCount (early35PrefixF_Opt d).flatten = (if d then 12387 else 12386) ∧
-    measurementCount (early35PrefixF_Opt d).flatten = (if d then 6260 else 6259) ∧
+    toffoliCount (early35PrefixF_Opt d).flatten = (if d then 12385 else 12384) ∧
+    measurementCount (early35PrefixF_Opt d).flatten = (if d then 6258 else 6257) ∧
     Challenge.gateSlots (early35PrefixF_Opt d).flatten ≤ 145000 := by
   have hb := early35Block_Opt_counts d
   have hcrt := CRTWindow.leave_metrics j0 (by decide) (by decide)
@@ -66965,8 +67295,8 @@ theorem early35PrefixF_Opt_counts (d : Bool) :
 attribute [local irreducible] early35BlockF_Opt early35BlockR_Opt early35PrefixF_Opt early35SuffixR_Opt
   CRTBarrel.leave CRTBarrel.unleave in
 theorem early35SuffixR_Opt_counts (d : Bool) :
-    toffoliCount (early35SuffixR_Opt d).flatten = 12348 ∧
-    measurementCount (early35SuffixR_Opt d).flatten = 6251 ∧
+    toffoliCount (early35SuffixR_Opt d).flatten = 12346 ∧
+    measurementCount (early35SuffixR_Opt d).flatten = 6250 ∧
     Challenge.gateSlots (early35SuffixR_Opt d).flatten ≤ 145000 := by
   have hb := early35Block_Opt_counts d
   have hcrt := CRTWindow.leave_metrics j0 (by decide) (by decide)
@@ -67895,7 +68225,7 @@ theorem early35_opens_bank7Rel (d : Bool) (x : Nat) (good : Bounds x p)
                   unfold early35BlockF_Unopt j0Arch35F
                   simp only [List.flatten_cons, List.flatten_nil, List.append_nil, List.append_assoc]
                 rw [hfe]; exact h1.1.trans h2.1.symm
-              obtain ⟨mU, hmU⟩ := (early35BlockF_Opt_ref d).sim s0 hpc mA
+              obtain ⟨mU, hmU⟩ := early35BlockF_Opt_sim d x good raw stage hpc mA
               change (run (early35BlockF_Opt d).flatten mA s0).basis q = _
               rw [hmU]
               have hspU : (early35BlockF_Unopt d).flatten =
@@ -70653,11 +70983,11 @@ private theorem sum6S_d5 {a1 b1 c1 a2 b2 c2 x y z d1 d2 d3 d4 : Nat}
     (a1 + x + b1 + y + c1 + z) ≤ (a2 + x + b2 + y + c2 + z) + d4 := by omega
 
 private theorem combT_d5 {a b c d e c0 c1 : Nat}
-    (h0 : b + d ≤ e + c0) (h1 : a + 169 = b) (h2 : c + 170 = d) (h3 : c1 + 339 = c0) :
+    (h0 : b + d ≤ e + c0) (h1 : a + 173 = b) (h2 : c + 174 = d) (h3 : c1 + 347 = c0) :
     a + c ≤ e + c1 := by omega
 
 private theorem combM_d5 {a b c d e c0 c1 : Nat}
-    (h0 : b + d ≤ e + c0) (h1 : a = b + 38) (h2 : c = d + 37) (h3 : c0 + 75 = c1) :
+    (h0 : b + d ≤ e + c0) (h1 : a = b + 35) (h2 : c = d + 34) (h3 : c0 + 69 = c1) :
     a + c ≤ e + c1 := by omega
 
 private theorem combS_d5 {a b c d e c0 c1 : Nat}
@@ -70667,10 +70997,10 @@ private theorem combS_d5 {a b c d e c0 c1 : Nat}
 theorem div_mul_counts_D5_E35_RawSC (k : Nat) :
     toffoliCount divide_D5_E35_RawSC + toffoliCount (multiply_D5_E35_RawSC k) ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19662 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19654 ∧
     measurementCount divide_D5_E35_RawSC + measurementCount (multiply_D5_E35_RawSC k) ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
-        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 23431 ∧
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 23425 ∧
     Challenge.gateSlots divide_D5_E35_RawSC + Challenge.gateSlots (multiply_D5_E35_RawSC k) ≤
       Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 18742419 := by
   have hwSp := walk_e35_splits
@@ -70684,32 +71014,32 @@ theorem div_mul_counts_D5_E35_RawSC (k : Nat) :
   have hgT := sten132_7_counts_vs_rawGroup true
   have hgF := sten132_7_counts_vs_rawGroup false
   simp only [↓reduceIte, Bool.false_eq_true, Bool.not_true, Bool.not_false] at hpT hpF hgT hgF
-  have hW1 : toffoliCount walkTrue380F_1516_E35 + 105 = toffoliCount walkTrue380F_1516 ∧
-      measurementCount walkTrue380F_1516_E35 + 15 = measurementCount walkTrue380F_1516 ∧
+  have hW1 : toffoliCount walkTrue380F_1516_E35 + 107 = toffoliCount walkTrue380F_1516 ∧
+      measurementCount walkTrue380F_1516_E35 + 17 = measurementCount walkTrue380F_1516 ∧
       Challenge.gateSlots walkTrue380F_1516_E35 ≤ Challenge.gateSlots walkTrue380F_1516 + 145000 := by
     obtain ⟨a1, b1, ho1, hn1⟩ := hwSp.1; rw [ho1, hn1]
     exact swap_counts_dec_d5
       (by rw [ren_tc_d5, ren_tc_d5, hstT.1, hpT.1])
       (by rw [ren_mc_d5, ren_mc_d5, hstT.2.1, hpT.2.1])
       (by rw [Baselines.rename_gateSlots, Baselines.rename_gateSlots]; exact Nat.le_trans hpT.2.2 (Nat.le_add_left _ _))
-  have hW2 : toffoliCount walkTrue380R_1516_E35 + 117 = toffoliCount walkTrue380R_1516 ∧
-      measurementCount walkTrue380R_1516_E35 + 28 = measurementCount walkTrue380R_1516 ∧
+  have hW2 : toffoliCount walkTrue380R_1516_E35 + 119 = toffoliCount walkTrue380R_1516 ∧
+      measurementCount walkTrue380R_1516_E35 + 29 = measurementCount walkTrue380R_1516 ∧
       Challenge.gateSlots walkTrue380R_1516_E35 ≤ Challenge.gateSlots walkTrue380R_1516 + 145000 := by
     obtain ⟨a2, b2, ho2, hn2⟩ := hwSp.2.1; rw [ho2, hn2]
     exact swap_counts_dec_d5
       (by rw [ren_tc_d5, ren_tc_d5, hstT.2.2.1, hsT.1])
       (by rw [ren_mc_d5, ren_mc_d5, hstT.2.2.2, hsT.2.1])
       (by rw [Baselines.rename_gateSlots, Baselines.rename_gateSlots]; exact Nat.le_trans hsT.2.2 (Nat.le_add_left _ _))
-  have hW3 : toffoliCount (walkFalse465F_1516_E35 39) + 106 = toffoliCount (walkFalse465F_1516 39) ∧
-      measurementCount (walkFalse465F_1516_E35 39) + 16 = measurementCount (walkFalse465F_1516 39) ∧
+  have hW3 : toffoliCount (walkFalse465F_1516_E35 39) + 108 = toffoliCount (walkFalse465F_1516 39) ∧
+      measurementCount (walkFalse465F_1516_E35 39) + 18 = measurementCount (walkFalse465F_1516 39) ∧
       Challenge.gateSlots (walkFalse465F_1516_E35 39) ≤ Challenge.gateSlots (walkFalse465F_1516 39) + 145000 := by
     obtain ⟨a3, b3, ho3, hn3⟩ := hwSp.2.2.1 39; rw [ho3, hn3]
     exact swap_counts_dec_d5
       (by rw [ren_tc_d5, ren_tc_d5, hstF.1, hpF.1])
       (by rw [ren_mc_d5, ren_mc_d5, hstF.2.1, hpF.2.1])
       (by rw [Baselines.rename_gateSlots, Baselines.rename_gateSlots]; exact Nat.le_trans hpF.2.2 (Nat.le_add_left _ _))
-  have hW4 : toffoliCount (walkFalse465R_1516_E35 40) + 117 = toffoliCount (walkFalse465R_1516 40) ∧
-      measurementCount (walkFalse465R_1516_E35 40) + 28 = measurementCount (walkFalse465R_1516 40) ∧
+  have hW4 : toffoliCount (walkFalse465R_1516_E35 40) + 119 = toffoliCount (walkFalse465R_1516 40) ∧
+      measurementCount (walkFalse465R_1516_E35 40) + 29 = measurementCount (walkFalse465R_1516 40) ∧
       Challenge.gateSlots (walkFalse465R_1516_E35 40) ≤ Challenge.gateSlots (walkFalse465R_1516 40) + 145000 := by
     obtain ⟨a4, b4, ho4, hn4⟩ := hwSp.2.2.2 40; rw [ho4, hn4]
     exact swap_counts_dec_d5
@@ -70769,8 +71099,8 @@ theorem div_mul_counts_D5_E35_RawSC (k : Nat) :
       (by rw [fr_mc_d5, ren_mc_d5, ren_mc_d5, fr_mc_d5, ren_mc_d5, ren_mc_d5]; exact hgF.2.1)
       (by rw [fr_gs_d5, Baselines.rename_gateSlots, Baselines.rename_gateSlots,
               fr_gs_d5, Baselines.rename_gateSlots, Baselines.rename_gateSlots]; exact hgF.2.2)
-  have hDiv : toffoliCount divide_D5_E35_RawSC + 169 = toffoliCount divide_M1a_1516_P2_RawSC ∧
-      measurementCount divide_D5_E35_RawSC = measurementCount divide_M1a_1516_P2_RawSC + 38 ∧
+  have hDiv : toffoliCount divide_D5_E35_RawSC + 173 = toffoliCount divide_M1a_1516_P2_RawSC ∧
+      measurementCount divide_D5_E35_RawSC = measurementCount divide_M1a_1516_P2_RawSC + 35 ∧
       Challenge.gateSlots divide_D5_E35_RawSC ≤ Challenge.gateSlots divide_M1a_1516_P2_RawSC + 297300 := by
     have hD_new : divide_D5_E35_RawSC = phasePlace walkTrue380F_1516_E35 ++ phasePlace firstPack380Tail_1516 ++
         kernelPlace entryFieldHosted_D5_E35_RawSC ++ phasePlace Stair44Outer.reverseEnd ++
@@ -70784,8 +71114,8 @@ theorem div_mul_counts_D5_E35_RawSC (k : Nat) :
     simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append,
       pp_tc_d5, pp_mc_d5, pp_gs_d5, kp_tc_d5, kp_mc_d5, kp_gs_d5]
     exact ⟨sum6T_d5 hW1.1 hE1.1 hW4.1 rfl, sum6M_d5 hW1.2.1 hE1.2.1 hW4.2.1 rfl, sum6S_d5 hW1.2.2 hE1.2.2 hW4.2.2 rfl⟩
-  have hMul : toffoliCount (multiply_D5_E35_RawSC k) + 170 = toffoliCount (multiply_M1a_1516_P2_RawSC k) ∧
-      measurementCount (multiply_D5_E35_RawSC k) = measurementCount (multiply_M1a_1516_P2_RawSC k) + 37 ∧
+  have hMul : toffoliCount (multiply_D5_E35_RawSC k) + 174 = toffoliCount (multiply_M1a_1516_P2_RawSC k) ∧
+      measurementCount (multiply_D5_E35_RawSC k) = measurementCount (multiply_M1a_1516_P2_RawSC k) + 34 ∧
       Challenge.gateSlots (multiply_D5_E35_RawSC k) ≤ Challenge.gateSlots (multiply_M1a_1516_P2_RawSC k) + 297300 := by
     have hM_new : multiply_D5_E35_RawSC k = phasePlace (walkFalse465F_1516_E35 39) ++ phasePlace Stair44Outer.forwardEnd ++
         kernelPlace exitFieldHosted_D5_E35_RawSC ++ phasePlace firstUnpack380Head_1516 ++
@@ -77995,10 +78325,10 @@ private theorem fu19_combL_p2b {a b c e c0 : Nat} (h0 : b + c ≤ e + c0) (h1 : 
 theorem div_mul_counts_D5_E35_RawSC_FU19 (k : Nat) :
     toffoliCount divide_D5_E35_RawSC_FU19 + toffoliCount (multiply_D5_E35_RawSC k) ≤
       toffoliCount StairPacket.WindowParityCaller.divideNC +
-        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19627 ∧
+        toffoliCount (StairPacket.WindowParityCaller.multiplyNC k) + 19619 ∧
     measurementCount divide_D5_E35_RawSC_FU19 + measurementCount (multiply_D5_E35_RawSC k) ≤
       measurementCount StairPacket.WindowParityCaller.divideNC +
-        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 23431 ∧
+        measurementCount (StairPacket.WindowParityCaller.multiplyNC k) + 23425 ∧
     Challenge.gateSlots divide_D5_E35_RawSC_FU19 + Challenge.gateSlots (multiply_D5_E35_RawSC k) ≤
       Challenge.gateSlots Stair44Outer.divide + Challenge.gateSlots (Stair44Outer.multiply k) + 18742419 := by
   have hBase := div_mul_counts_D5_E35_RawSC k
@@ -78025,7 +78355,7 @@ theorem div_mul_counts_D5_E35_RawSC_FU19 (k : Nat) :
   exact ⟨fu19_combT_p2b hBase.1 hD.1 (by decide), fu19_combL_p2b hBase.2.1 hD.2.1, fu19_combL_p2b hBase.2.2 hD.2.2⟩
 
 theorem contractsRawSC_D5_E35_FU19 :
-    N1Cert1516.ContractsP1516 divide_D5_E35_RawSC_FU19 multiply_D5_E35_RawSC square1516 19627 23431 18742419 := by
+    N1Cert1516.ContractsP1516 divide_D5_E35_RawSC_FU19 multiply_D5_E35_RawSC square1516 19619 23425 18742419 := by
   have hSt := div_mul_D5_E35_RawSC_static_all
   have hSh := shapes_D5_E35_RawSC
   have hKm : ∀ k (hk : k < ECDSAAdd.p),
@@ -99063,6 +99393,7 @@ theorem exit475_step_spec (x : Nat) (good : Bounds x p)
   let m1 := m.drop (measurementCount ParkEndpoint475.parkP475)
   let m2 := m1.drop (measurementCount Portal475Flag.portalInvFast475)
   have hrel := ParkEndpoint475.parked_release_fast (unsigned 475 x p) hsm475 raw s m m1 g sg hinp475 pre.cut hempty
+    (ECDSAAdd.Entrant.StairPacket.LeaveJ7.scaled_sum_strict x p 475 good (by decide))
   let st := ParkEndpoint475.stash s (pullState (OB5.sig 474) raw)
   have htr := EndTick475.observe_tick475 false x good.nonzero good.small raw ref s
     (fun w hw => hsame.2 w (fun e => WideReference.away (by decide) e (List.mem_toFinset.mp hw)))
@@ -102292,6 +102623,7 @@ private theorem exit475_direct (x : Nat) (good : Bounds x p) (rawF s : State) (g
   let m2 := m1.drop (measurementCount Portal475Flag.portalInvFast475)
   let m3 := m2.drop (measurementCount EndTick475.physP)
   have hrel := ParkEndpoint475.parked_release_fast (unsigned 475 x p) hsm475 rawF s m m1 g sg hinp475 pre.cut hempty
+    (ECDSAAdd.Entrant.StairPacket.LeaveJ7.scaled_sum_strict x p 475 good (by decide))
   let st := ParkEndpoint475.stash s (pullState (OB5.sig 474) rawF)
   have hpre475 : pullState (OB5.sig 474) rawF = pullState (OB5.sig 475) rawF :=
     OB5.pull_step 475 (by decide) rawF (WideReference.future_history (le_refl 475) (by decide) pre.domain)
@@ -104259,8 +104591,8 @@ attribute [local irreducible] toffoliCount measurementCount Challenge.gateSlots
   Portal475Flag.portalInvFast475 Shadow7.portalP EndTick475.physP EndTick475.physQ
   Shadow7.exitLoadP Shadow7.exitRestoreP in
 theorem walk475_new_blocks_counts :
-    (toffoliCount (blockE6F_13 ++ blockE7F ++ exitF475).flatten = 2353 ∧
-     measurementCount (blockE6F_13 ++ blockE7F ++ exitF475).flatten = 1321 ∧
+    (toffoliCount (blockE6F_13 ++ blockE7F ++ exitF475).flatten = 2351 ∧
+     measurementCount (blockE6F_13 ++ blockE7F ++ exitF475).flatten = 1320 ∧
      Challenge.gateSlots (blockE6F_13 ++ blockE7F ++ exitF475).flatten ≤ 220000) ∧
     (toffoliCount (exitR475 ++ blockE7R ++ blockE6R_13).flatten = 2380 ∧
      measurementCount (exitR475 ++ blockE7R ++ blockE6R_13).flatten = 1321 ∧
@@ -104354,8 +104686,8 @@ attribute [local irreducible] toffoliCount measurementCount Challenge.gateSlots 
   leaveExitF475_opt exitLeaveR475_opt leaveEdge67F_opt edge67LeaveR_opt
   forwardSuffix475_W6 forwardSuffix475_S forwardSuffix465_S reversePrefix475_S reversePrefix465_S in
 theorem walkFalse475_W6_counts_vs_465 :
-    (toffoliCount (walkFalse475F_W6 29) + 732 = toffoliCount (walkFalse465F_1516_E35 39) ∧
-     measurementCount (walkFalse475F_W6 29) ≤ measurementCount (walkFalse465F_1516_E35 39) + 2 ∧
+    (toffoliCount (walkFalse475F_W6 29) + 734 = toffoliCount (walkFalse465F_1516_E35 39) ∧
+     measurementCount (walkFalse475F_W6 29) ≤ measurementCount (walkFalse465F_1516_E35 39) + 1 ∧
      Challenge.gateSlots (walkFalse475F_W6 29) ≤ Challenge.gateSlots (walkFalse465F_1516_E35 39) + 220669) ∧
     (toffoliCount (walkFalse475R_W6 30) + 738 ≤ toffoliCount (walkFalse465R_1516_E35 40) ∧
      measurementCount (walkFalse475R_W6 30) + 8 ≤ measurementCount (walkFalse465R_1516_E35 40) ∧
@@ -104405,8 +104737,8 @@ theorem walkFalse475_W6_counts_vs_465 :
     simp only [toffoliCount_append, measurementCount_append, Challenge.gateSlots_append]
     exact ⟨by omega, by omega, by omega⟩
   have hF_S :
-      toffoliCount (walkFalse475F_E35_S 29) + 89 = toffoliCount (walkFalse465F_1516_E35 39) ∧
-      measurementCount (walkFalse475F_E35_S 29) = measurementCount (walkFalse465F_1516_E35 39) + 2 ∧
+      toffoliCount (walkFalse475F_E35_S 29) + 91 = toffoliCount (walkFalse465F_1516_E35 39) ∧
+      measurementCount (walkFalse475F_E35_S 29) = measurementCount (walkFalse465F_1516_E35 39) + 1 ∧
       Challenge.gateSlots (walkFalse475F_E35_S 29) ≤ Challenge.gateSlots (walkFalse465F_1516_E35 39) + 220000 := by
     let AF : Program :=
       renameProgram Stair44WalkMap.first (Rolling1588TickGap.forward false 1 15) ++
@@ -104491,8 +104823,8 @@ theorem walkFalse475_W6_counts_vs_465 :
     · simp only [Baselines.rename_gateSlots]; exact hb.slots
   have hf_t := hF_ref.tof; have hf_m := hF_ref.mle; have hf_s := hF_ref.slots
   have hr_t := hR_Mid_ref.tof; have hr_m := hR_Mid_ref.mle; have hr_s := hR_Mid_ref.slots
-  have hcombF : ∀ a b c : Nat, a + 643 = b → b + 89 = c → a + 732 = c := fun _ _ _ h1 h2 => by omega
-  have hcombF_m : ∀ a b c : Nat, a ≤ b → b = c + 2 → a ≤ c + 2 := fun _ _ _ h1 h2 => by omega
+  have hcombF : ∀ a b c : Nat, a + 643 = b → b + 91 = c → a + 734 = c := fun _ _ _ h1 h2 => by omega
+  have hcombF_m : ∀ a b c : Nat, a ≤ b → b = c + 1 → a ≤ c + 1 := fun _ _ _ h1 h2 => by omega
   have hcombF_s : ∀ a b c : Nat, a ≤ b + 669 → b ≤ c + 220000 → a ≤ c + 220669 := fun _ _ _ h1 h2 => by omega
   have hcombR_t : ∀ a b c d : Nat, a + 191 ≤ b → b + 453 = c → c + 94 = d → a + 738 ≤ d := fun _ _ _ _ h1 h2 h3 => by omega
   have hcombR_m : ∀ a b c d : Nat, a ≤ b → b ≤ c → c + 8 = d → a + 8 ≤ d := fun _ _ _ _ h1 h2 h3 => by omega
@@ -105595,8 +105927,8 @@ attribute [local irreducible] dropCtlW enterE7 enterInvE7 routedE7 unroutedE7 un
   leaveE7R leaveInvE7R ParkEndpoint475.parkP475 ParkEndpoint475.parkInvP475
   Shadow7.portalP Shadow7.portalInvP Portal475Flag.portalInvFast475 EndTick475.physP EndTick475.physQ in
 theorem coreL475_counts :
-    toffoliCount coreL475F_raw.flatten = 851 ∧
-    measurementCount coreL475F_raw.flatten = 451 ∧
+    toffoliCount coreL475F_raw.flatten = 849 ∧
+    measurementCount coreL475F_raw.flatten = 450 ∧
     gateSlots coreL475F_raw.flatten ≤ 100000 ∧
     toffoliCount coreL475R_raw.flatten = 855 ∧
     measurementCount coreL475R_raw.flatten = 477 ∧
@@ -106688,6 +107020,7 @@ theorem coreL475_walk_spec (x : Nat) (good : WideReference.Bounds x p)
     (eraseSites ParkEndpoint475.src out) m3
     (flagsE7 (unsigned 465 x p) false S).1 (flagsE7 (unsigned 465 x p) false S).2
     hcarried475 (hend_eq ▸ ep.1)
+    (ECDSAAdd.Entrant.StairPacket.LeaveJ7.scaled_sum_strict x p 475 good (by decide))
   have hor465 : StairBridgeDomain.orientRails (StairBridgeDomain.realRails x p 465) =
       SkywalkRails.encode false S (unsigned 465 x p).u (unsigned 465 x p).v :=
     StairBridgeDomain.orient_realRails x p 465 good.positive good.odd
@@ -111432,8 +111765,8 @@ attribute [local irreducible] unpack465BodyG0_28_Z pack465BodyG0_28_Z
   Rolling1588.bridge5 Rolling1588.bridge7 Rolling1588.bridge7inv Rolling1588.dp Rolling1588.ep
   W.ReverseCarry.compactReceiverTick PackCutTrip.E138 PackCutExit.D26 in
 theorem cutRow465_P2_counts_delta :
-    toffoliCount cutRow465Div_P2 = toffoliCount (cutRowHighDiv_P2 47 32 465 480 93 3) + 63 ∧
-    measurementCount cutRow465Div_P2 ≤ measurementCount (cutRowHighDiv_P2 47 32 465 480 93 3) + 184 ∧
+    toffoliCount cutRow465Div_P2 = toffoliCount (cutRowHighDiv_P2 47 32 465 480 93 3) + 61 ∧
+    measurementCount cutRow465Div_P2 ≤ measurementCount (cutRowHighDiv_P2 47 32 465 480 93 3) + 183 ∧
     Challenge.gateSlots cutRow465Div_P2 ≤ Challenge.gateSlots (cutRowHighDiv_P2 47 32 465 480 93 3) + 460000 ∧
     toffoliCount cutRow465Mul_P2 = toffoliCount (cutRowHighMul_P2 47 32 465 480 93 3) + 79 ∧
     measurementCount cutRow465Mul_P2 ≤ measurementCount (cutRowHighMul_P2 47 32 465 480 93 3) + 203 ∧
@@ -111705,8 +112038,8 @@ theorem cutRow465_P2_counts_delta :
         show 470 - (465 + 1) = 4 from rfl, show (465 : Nat) + 1 = 466 from rfl, hmv]
     simp only [List.append_assoc]
   have hD_raw_tm :
-      toffoliCount cutRow465Div_P2_raw = toffoliCount (cutRowHighDiv_P2 47 32 465 480 93 3) + 103 ∧
-      measurementCount cutRow465Div_P2_raw = measurementCount (cutRowHighDiv_P2 47 32 465 480 93 3) + 184 ∧
+      toffoliCount cutRow465Div_P2_raw = toffoliCount (cutRowHighDiv_P2 47 32 465 480 93 3) + 101 ∧
+      measurementCount cutRow465Div_P2_raw = measurementCount (cutRowHighDiv_P2 47 32 465 480 93 3) + 183 ∧
       Challenge.gateSlots cutRow465Div_P2_raw ≤ Challenge.gateSlots (cutRowHighDiv_P2 47 32 465 480 93 3) + 450000 := by
     have hotF := hot_tm false
     rw [Bool.not_false, if_neg Bool.false_ne_true, if_neg Bool.false_ne_true] at hotF
@@ -111725,15 +112058,15 @@ theorem cutRow465_P2_counts_delta :
       rw [hu465T, hclFT, haLT, hseT, hseOT, hsbT, hE138.1, huT, hotF.1, hrgF.1, ← hp93_div.1]
       exact (by intro tTail tNoDp t94 t95 t1 t2 t3 t4 h; omega :
         ∀ tTail tNoDp t94 t95 t1 t2 t3 t4, t1 + t2 + t3 + t4 = 911 →
-          150 + (851 + 36 + tTail) + 4 + (tNoDp + t94 + 7 + 104) + t95 + 5 =
-            131 + t1 + t2 + t3 + 3 + t4 + tTail + 4 + tNoDp + (t94 + t95) + 5 + 103)
+          150 + (849 + 36 + tTail) + 4 + (tNoDp + t94 + 7 + 104) + t95 + 5 =
+            131 + t1 + t2 + t3 + 3 + t4 + tTail + 4 + tNoDp + (t94 + t95) + 5 + 101)
         _ _ _ _ _ _ _ _ hstkFT
     · repeat first | rw [measurementCount_append] | rw [hrenM]
       rw [hu465M, hclFM, haLM, hseM, hseOM, hsbM, hE138.2, huM, hotF.2, hrgF.2.1, ← hp93_div.2]
       exact (by intro mTail mNoDp m94 m95 m1 m2 m3 m4 h; omega :
         ∀ mTail mNoDp m94 m95 m1 m2 m3 m4, m1 + m2 + m3 + m4 = 466 →
-          126 + (451 + 43 + mTail) + 5 + (mNoDp + m94 + 2 + 120) + m95 + 4 =
-            91 + m1 + m2 + m3 + 1 + m4 + mTail + 5 + mNoDp + (m94 + m95) + 4 + 184)
+          126 + (450 + 43 + mTail) + 5 + (mNoDp + m94 + 2 + 120) + m95 + 4 =
+            91 + m1 + m2 + m3 + 1 + m4 + mTail + 5 + mNoDp + (m94 + m95) + 4 + 183)
         _ _ _ _ _ _ _ _ hstkFM
     · repeat first | rw [Challenge.gateSlots_append] | rw [Baselines.rename_gateSlots]
       rw [hu465S, hrgF.2.2]
@@ -111785,8 +112118,8 @@ theorem cutRow465_P2_counts_delta :
   have hoptD_T := href.2.2.1.tof; have hoptD_M := href.2.2.1.mle; have hoptD_S := href.2.2.1.slots
   have hoptM_T := href.2.2.2.tof; have hoptM_M := href.2.2.2.mle; have hoptM_S := href.2.2.2.slots
   refine ⟨
-    (by intro a b c h1 h2; omega : ∀ a b c, a + 40 = b → b = c + 103 → a = c + 63) _ _ _ hoptD_T hD_raw_tm.1,
-    (by intro a b c h1 h2; omega : ∀ a b c, a ≤ b → b = c + 184 → a ≤ c + 184) _ _ _ hoptD_M hD_raw_tm.2.1,
+    (by intro a b c h1 h2; omega : ∀ a b c, a + 40 = b → b = c + 101 → a = c + 61) _ _ _ hoptD_T hD_raw_tm.1,
+    (by intro a b c h1 h2; omega : ∀ a b c, a ≤ b → b = c + 183 → a ≤ c + 183) _ _ _ hoptD_M hD_raw_tm.2.1,
     (by intro a b c h1 h2; omega : ∀ a b c, a ≤ b + 24 → b ≤ c + 450000 → a ≤ c + 460000) _ _ _ hoptD_S hD_raw_tm.2.2,
     (by intro a b c h1 h2; omega : ∀ a b c, a + 50 = b → b = c + 129 → a = c + 79) _ _ _ hoptM_T hM_raw_tm.1,
     (by intro a b c h1 h2; omega : ∀ a b c, a ≤ b → b = c + 203 → a ≤ c + 203) _ _ _ hoptM_M hM_raw_tm.2.1,
@@ -120212,8 +120545,8 @@ attribute [local irreducible]
   firstUnpack380Head_1516 walkTrue380R_D7 walkTrue380R_D7_Mid walkTrue380R_1516_E35
   cutRow465Div_P2 cutRow465Mul_P2 cutRowHighDiv_P2 cutRowHighMul_P2 in
 theorem divide_W6_D7_counts :
-    toffoliCount divide_W6_D7 + 1209 ≤ toffoliCount divide_D5_E35_RawSC_FU19 ∧
-    measurementCount divide_W6_D7 ≤ measurementCount divide_D5_E35_RawSC_FU19 + 176 ∧
+    toffoliCount divide_W6_D7 + 1211 ≤ toffoliCount divide_D5_E35_RawSC_FU19 ∧
+    measurementCount divide_W6_D7 ≤ measurementCount divide_D5_E35_RawSC_FU19 + 175 ∧
     Challenge.gateSlots divide_W6_D7 ≤ Challenge.gateSlots divide_D5_E35_RawSC_FU19 + 682866 := by
   have h1 := walkTrue380F_1516_E35_E2_ref
   have h2_sc := entryFieldHosted_D5_E35_SC465_FU19_ref
@@ -120245,12 +120578,12 @@ theorem divide_W6_D7_counts :
   have hsp_new : entryFieldHosted_W6 = (pre_ef ++ rowP1516 cutRow465Div_P2) ++ suf_ef := by
     unfold entryFieldHosted_W6 entryTailAfter75_W6
     dsimp only [pre_ef, suf_ef]; simp only [rowP1516_def, fieldRename_app_1516, Six505.rename_append, List.append_assoc]
-  have hEF : toffoliCount entryFieldHosted_W6 + 14 ≤ toffoliCount entryFieldHosted_D5_E35_RawSC_FU19 ∧
-      measurementCount entryFieldHosted_W6 ≤ measurementCount entryFieldHosted_D5_E35_RawSC_FU19 + 184 ∧
+  have hEF : toffoliCount entryFieldHosted_W6 + 16 ≤ toffoliCount entryFieldHosted_D5_E35_RawSC_FU19 ∧
+      measurementCount entryFieldHosted_W6 ≤ measurementCount entryFieldHosted_D5_E35_RawSC_FU19 + 183 ∧
       Challenge.gateSlots entryFieldHosted_W6 ≤ Challenge.gateSlots entryFieldHosted_D5_E35_RawSC_FU19 + 460063 := by
-    have hT1 : toffoliCount entryFieldHosted_W6 = toffoliCount entryFieldHosted_D5_E35_SC465_FU19 + 63 := by
+    have hT1 : toffoliCount entryFieldHosted_W6 = toffoliCount entryFieldHosted_D5_E35_SC465_FU19 + 61 := by
       rw [hsp_new, hsp_old]; simp only [toffoliCount_append, (hrow_c _).1]; have := h465.1; omega
-    have hM1 : measurementCount entryFieldHosted_W6 ≤ measurementCount entryFieldHosted_D5_E35_SC465_FU19 + 184 := by
+    have hM1 : measurementCount entryFieldHosted_W6 ≤ measurementCount entryFieldHosted_D5_E35_SC465_FU19 + 183 := by
       rw [hsp_new, hsp_old]; simp only [measurementCount_append, (hrow_c _).2.1]; have := h465.2.1; omega
     have hS1 : Challenge.gateSlots entryFieldHosted_W6 ≤ Challenge.gateSlots entryFieldHosted_D5_E35_SC465_FU19 + 460000 := by
       rw [hsp_new, hsp_old]; simp only [Challenge.gateSlots_append, (hrow_c _).2.2]; have := h465.2.2.1; omega
@@ -120350,8 +120683,8 @@ attribute [local irreducible]
   firstUnpack380Head_1516 walkTrue380R_D7 walkTrue380R_D7_Mid walkTrue380R_1516_E35
   cutRow465Mul_P2 cutRowHighMul_P2 exitX1516 in
 theorem multiply_W6_D7_counts (k : Nat) :
-    toffoliCount (multiply_W6_D7 k) + 1247 ≤ toffoliCount (multiply_D5_E35_RawSC k) ∧
-    measurementCount (multiply_W6_D7 k) ≤ measurementCount (multiply_D5_E35_RawSC k) + 205 ∧
+    toffoliCount (multiply_W6_D7 k) + 1249 ≤ toffoliCount (multiply_D5_E35_RawSC k) ∧
+    measurementCount (multiply_W6_D7 k) ≤ measurementCount (multiply_D5_E35_RawSC k) + 204 ∧
     Challenge.gateSlots (multiply_W6_D7 k) ≤ Challenge.gateSlots (multiply_D5_E35_RawSC k) + 682870 := by
   have hW475 := walkFalse475_W6_counts_vs_465.1
   have h465 := cutRow465_P2_counts_delta
@@ -120412,7 +120745,7 @@ theorem multiply_W6_D7_counts (k : Nat) :
   exact ⟨by omega, by omega, by omega⟩
 
 theorem contractsW6_D7 :
-    N1Cert1516.ContractsP1516 divide_W6_D7 multiply_W6_D7 square1516_20T 17171 23812 20108155 := by
+    N1Cert1516.ContractsP1516 divide_W6_D7 multiply_W6_D7 square1516_20T 17159 23804 20108155 := by
   have hBase := contractsRawSC_D5_E35_FU19.div_mul_counts
   have hDC := divide_W6_D7_counts
   exact {
@@ -120513,13 +120846,13 @@ theorem multiply_W6_3T_ref (k : Nat) : RefPS (multiply_W6 k) (multiply_W6_D7 k) 
   exact (RefPS.appL _ hW).appR _
 
 theorem contractsW6 :
-    N1Cert1516.ContractsP1516 divide_W6 multiply_W6 square1516_20T 17168 23812 20108155 :=
+    N1Cert1516.ContractsP1516 divide_W6 multiply_W6 square1516_20T 17156 23804 20108155 :=
   W4_Q1516_UEC.contractsP1516_of_refPS (by decide) contractsW6_D7 divide_W6_3T_ref multiply_W6_3T_ref
 
 def entryW6 : Challenge.Entry :=
   N1Cert1516.entryOfP1516 divide_W6 multiply_W6 square1516_20T
 
-def boundsW6 : Challenge.Bounds := ⟨2017033, 1510524, 1516, 72000000⟩
+def boundsW6 : Challenge.Bounds := ⟨2017021, 1510516, 1516, 72000000⟩
 
 theorem certificateW6 : Challenge.Certificate entryW6 boundsW6 :=
   N1Cert1516.certificateP1516_of divide_W6 multiply_W6

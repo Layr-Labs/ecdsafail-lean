@@ -38755,7 +38755,7 @@ set_option linter.unusedVariables false
 set_option linter.unusedSimpArgs false
 
 def lo35 : List ((Wire × Wire) × Wire) :=
-  (List.range 12).map fun i => ((297 + i, 1032 + i), 1557 + i)
+  (List.range 11).map fun i => ((297 + i, 1032 + i), 1557 + i)
 
 def fast3Body35 : Program :=
   [.X 295, .CCX 1030 295 1556, .X 295] ++
@@ -38764,9 +38764,9 @@ def fast3Body35 : Program :=
   [.X 296] ++
   lowBuildRev 1556 1806 296 lo35 ++
   [.measureX 1806 []
-    ([.Z 1029, .Z 1556, .CZ 1029 1805, .CZ 1030 1568, .CZ 1568 1569, .Z 1031, .CZ 296 1031] ++
+    ([.Z 1029, .Z 1556, .CZ 1029 1805, .CZ 1030 1567, .CZ 1567 1569, .Z 1031, .CZ 296 1031] ++
       lowCorrsL 296 lo35)] ++
-  [.X 295, .X 1805, .measureX 1805 [] [.CZ 295 1568], .X 295] ++
+  [.X 295, .X 1805, .measureX 1805 [] [.CZ 295 1567], .X 295] ++
   lowUnwindU 296 lo35 ++
   [.X 296, .X 1030, .measureX 1569 [] [.CZ 1029 1030], .X 1030,
    .X 295, .measureX 1556 [] [.CZ 1030 295], .X 295]
@@ -38886,12 +38886,20 @@ private theorem pif35_lowStateSpec_to_lowUInv {b0Val lVal : Bool} {st0 st : Basi
     exact ⟨hu.trans (by rw [ha0]),
       pif35_lowStateSpec_to_lowUInv (by rw [ha0]; exact hr) (fun w hw => ha w (List.mem_cons_of_mem a hw))⟩
 
-private theorem pif35_lo35_get : ∀ j : Fin 12, lo35[j.val]'(by change _ < 12; exact j.isLt) =
+private theorem pif35_lo35_get : ∀ j : Fin 11, lo35[j.val]'(by change _ < 11; exact j.isLt) =
     ((297 + j.val, 1032 + j.val), 1557 + j.val) := by decide +kernel
-private theorem pif35_bulkA_get : ∀ j : Fin 12, bulkA[j.val + 1]'(by change _ < 13; omega) = 297 + j.val := by
+private theorem pif35_bulkA_get : ∀ j : Fin 11, bulkA[j.val + 1]'(by change _ < 13; omega) = 297 + j.val := by
   decide +kernel
-private theorem pif35_bulkB_get : ∀ j : Fin 12, bulkB[j.val + 1]'(by change _ < 13; omega) = 1032 + j.val := by
+private theorem pif35_bulkB_get : ∀ j : Fin 11, bulkB[j.val + 1]'(by change _ < 13; omega) = 1032 + j.val := by
   decide +kernel
+private theorem pif35_regValue_top_false (lo : List Wire) (w : Wire) (st : BasisState)
+    (hlt : regValue (lo ++ [w]) st < 2 ^ lo.length) : st w = false := by
+  rw [regValue_append] at hlt
+  simp only [regValue, Nat.mul_zero, Nat.add_zero] at hlt
+  cases hb : st w
+  · rfl
+  · simp only [List.foldr_cons, List.foldr_nil, hb, ↓reduceIte, Nat.mul_zero, Nat.add_zero, Nat.mul_one] at hlt
+    omega
 private theorem pif35_bulkA_take1 : bulkA.take 1 = [296] := by decide
 
 private theorem pif35_body_run (x v : State) (m : List Bool)
@@ -38904,7 +38912,8 @@ private theorem pif35_body_run (x v : State) (m : List Bool)
     (hL : x.basis 1806 = (x.basis 1805 && (PortalAnd.digits 1029 orientationPairs).any v.basis))
     (hb0F : v.basis 1030 = true → x.basis 1805 = true)
     (hval : (regValue bulkB v.basis + (v.basis 1030 && !v.basis 295).toNat) % 2 ^ bulkB.length =
-      (if x.basis 1806 then regValue bulkA v.basis else 0)) :
+      (if x.basis 1806 then regValue bulkA v.basis else 0))
+    (h308_v : v.basis 308 = false) (h1043_v : v.basis 1043 = false) :
     run fast3Body35 m x = v := by
   have hlo_nd : (1556 :: 1806 :: 296 :: loWires lo35).Nodup := by decide +kernel
   have hlo_nd_u : (296 :: loWires lo35).Nodup := (List.nodup_cons.mp (List.nodup_cons.mp hlo_nd).2).2
@@ -39010,8 +39019,8 @@ private theorem pif35_body_run (x v : State) (m : List Bool)
   set sMid := run (lowBuildRev 1556 1806 296 lo35) [] sPre
   have hsMid_other : ∀ w, w ∉ lo35.map (fun p => p.1.2) → w ∉ lo35.map Prod.snd → sMid.basis w = sPre.basis w :=
     hbuild.2.2.2
-  have hsMid_1568 : sMid.basis 1568 = v13 := by
-    have hlu : lowLastU 296 lo35 = 1568 := by decide
+  have hsMid_1567 : sMid.basis 1567 = v13 := by
+    have hlu : lowLastU 296 lo35 = 1567 := by decide
     have h1 := hbuild.2.1
     rw [hlu, hsPre_296] at h1
     rw [h1, ← pif35_all_neg_eq_uChainEnd]
@@ -39024,7 +39033,7 @@ private theorem pif35_body_run (x v : State) (m : List Bool)
       simp only [sPre, writeBit, Function.update_of_ne h2.1.1.1.1, Function.update_of_ne h2.1.1.1.2,
         Function.update_of_ne h2.1.1.2, Function.update_of_ne h2.1.2]
       exact hx_eq w (List.mem_append_right _ (List.contains_iff_mem.mp h2.2))
-    have hmap : bulkA = 296 :: lo35.map (fun p => p.1.1) := by decide +kernel
+    have hmap : bulkA = 296 :: (lo35.map (fun p => p.1.1) ++ [308]) := by decide +kernel
     have hall_eq : ∀ (l : List Wire), (∀ w ∈ l, sPre.basis w = v.basis w) →
         l.all (fun w => !sPre.basis w) = l.all (fun w => !v.basis w) := by
       intro l hl
@@ -39033,60 +39042,60 @@ private theorem pif35_body_run (x v : State) (m : List Bool)
       | cons hd tl ih =>
         simp only [List.all_cons, hl hd (List.mem_cons_self ..), ih (fun w hw => hl w (List.mem_cons_of_mem hd hw))]
     change (!v.basis 296 && (lo35.map (fun p => p.1.1)).all (fun w => !sPre.basis w)) = bulkA.all (fun w => !v.basis w)
-    rw [hmap, List.all_cons, hall_eq _ ha_eq]
-  have hsMid_b : ∀ i (hi : i < 12), sMid.basis (1032 + i) = v.basis (1032 + i) := by
+    rw [hmap, List.all_cons, List.all_append, List.all_cons, List.all_nil, h308_v, Bool.not_false, Bool.and_true, Bool.and_true, hall_eq _ ha_eq]
+  have hsMid_b : ∀ i (hi : i < 11), sMid.basis (1032 + i) = v.basis (1032 + i) := by
     have hspec := hbuild.2.2.1
     rw [hsPre_c0, hsPre_L, hsPre_296] at hspec
-    have hgo : ∀ (k : Nat) (hk : k ≤ 12) (uVal : Bool),
-        uVal = (bulkA.take (13 - k)).all (fun w => !v.basis w) →
-        lowStateSpec c0v (x.basis 1806) uVal sPre.basis sMid.basis (lo35.drop (12 - k)) →
-        ∀ j, 12 - k ≤ j → j < 12 → sMid.basis (1032 + j) = v.basis (1032 + j) := by
+    have hgo : ∀ (k : Nat) (hk : k ≤ 11) (uVal : Bool),
+        uVal = (bulkA.take (12 - k)).all (fun w => !v.basis w) →
+        lowStateSpec c0v (x.basis 1806) uVal sPre.basis sMid.basis (lo35.drop (11 - k)) →
+        ∀ j, 11 - k ≤ j → j < 11 → sMid.basis (1032 + j) = v.basis (1032 + j) := by
       intro k
       induction k with
       | zero => intro _ _ _ _ j hj1 hj2; omega
       | succ k ih =>
         intro hk uVal huVal hsp j hj1 hj2
-        have hlt12 : 12 - (k + 1) < 12 := by omega
-        have hidx : 12 - (k + 1) < lo35.length := by change 12 - (k + 1) < 12; omega
-        have hdrop : lo35.drop (12 - (k + 1)) =
-            ((297 + (12 - (k + 1)), 1032 + (12 - (k + 1))), 1557 + (12 - (k + 1))) :: lo35.drop (12 - k) := by
+        have hlt11 : 11 - (k + 1) < 11 := by omega
+        have hidx : 11 - (k + 1) < lo35.length := by change 11 - (k + 1) < 11; omega
+        have hdrop : lo35.drop (11 - (k + 1)) =
+            ((297 + (11 - (k + 1)), 1032 + (11 - (k + 1))), 1557 + (11 - (k + 1))) :: lo35.drop (11 - k) := by
           rw [← List.cons_getElem_drop_succ (h := hidx)]
-          have h1 : 12 - (k + 1) + 1 = 12 - k := by omega
-          rw [h1, pif35_lo35_get ⟨12 - (k + 1), hlt12⟩]
+          have h1 : 11 - (k + 1) + 1 = 11 - k := by omega
+          rw [h1, pif35_lo35_get ⟨11 - (k + 1), hlt11⟩]
         rw [hdrop] at hsp
         rcases hsp with ⟨_, hb_eq, hrest⟩
-        have ha_sPre : sPre.basis (297 + (12 - (k + 1))) = v.basis (297 + (12 - (k + 1))) := by
-          have hne : 297 + (12 - (k + 1)) ≠ 296 ∧ 297 + (12 - (k + 1)) ≠ 1031 ∧
-              297 + (12 - (k + 1)) ≠ 1569 ∧ 297 + (12 - (k + 1)) ≠ 1556 := by omega
+        have ha_sPre : sPre.basis (297 + (11 - (k + 1))) = v.basis (297 + (11 - (k + 1))) := by
+          have hne : 297 + (11 - (k + 1)) ≠ 296 ∧ 297 + (11 - (k + 1)) ≠ 1031 ∧
+              297 + (11 - (k + 1)) ≠ 1569 ∧ 297 + (11 - (k + 1)) ≠ 1556 := by omega
           simp only [sPre, writeBit, Function.update_of_ne hne.1, Function.update_of_ne hne.2.1,
             Function.update_of_ne hne.2.2.1, Function.update_of_ne hne.2.2.2]
           exact hx_eq _ (List.mem_append_right _ (by
-            have hm : 297 + (12 - (k + 1)) = bulkA[(12 - (k + 1)) + 1]'(by change _ < 13; omega) :=
-              (pif35_bulkA_get ⟨12 - (k + 1), hlt12⟩).symm
+            have hm : 297 + (11 - (k + 1)) = bulkA[(11 - (k + 1)) + 1]'(by change _ < 13; omega) :=
+              (pif35_bulkA_get ⟨11 - (k + 1), hlt11⟩).symm
             rw [hm]; exact List.getElem_mem _))
-        by_cases hj : j = 12 - (k + 1)
+        by_cases hj : j = 11 - (k + 1)
         · subst hj
-          have hb_ref := hbits (12 - (k + 1) + 1) (by change _ < 13; omega)
-          have hgetA := pif35_bulkA_get ⟨12 - (k + 1), hlt12⟩
-          have hgetB := pif35_bulkB_get ⟨12 - (k + 1), hlt12⟩
-          have htake : 13 - (k + 1) = 12 - (k + 1) + 1 := by omega
+          have hb_ref := hbits (11 - (k + 1) + 1) (by change _ < 13; omega)
+          have hgetA := pif35_bulkA_get ⟨11 - (k + 1), hlt11⟩
+          have hgetB := pif35_bulkB_get ⟨11 - (k + 1), hlt11⟩
+          have htake : 12 - (k + 1) = 11 - (k + 1) + 1 := by omega
           rw [hgetA, hgetB] at hb_ref
           rw [hb_eq, ha_sPre, huVal, htake, hb_ref]
-        · have huNext : (uVal && !sPre.basis (297 + (12 - (k + 1)))) = (bulkA.take (13 - k)).all (fun w => !v.basis w) := by
+        · have huNext : (uVal && !sPre.basis (297 + (11 - (k + 1)))) = (bulkA.take (12 - k)).all (fun w => !v.basis w) := by
             rw [huVal, ha_sPre]
-            have h1 : 13 - k = (13 - (k + 1)) + 1 := by omega
+            have h1 : 12 - k = (12 - (k + 1)) + 1 := by omega
             rw [h1, List.take_add_one, List.all_append]
-            have h2 : bulkA[13 - (k + 1)]? = some (297 + (12 - (k + 1))) := by
-              have hidx2 : 13 - (k + 1) = (12 - (k + 1)) + 1 := by omega
+            have h2 : bulkA[12 - (k + 1)]? = some (297 + (11 - (k + 1))) := by
+              have hidx2 : 12 - (k + 1) = (11 - (k + 1)) + 1 := by omega
               rw [hidx2, List.getElem?_eq_getElem (by change _ < 13; omega)]
-              exact congrArg some (pif35_bulkA_get ⟨12 - (k + 1), hlt12⟩)
+              exact congrArg some (pif35_bulkA_get ⟨11 - (k + 1), hlt11⟩)
             rw [h2]; simp only [Option.toList_some, List.all_cons, List.all_nil, Bool.and_true]
           exact ih (by omega) _ huNext hrest j (by omega) hj2
     have hinit : (!v.basis 296) = (bulkA.take 1).all (fun w => !v.basis w) := by
       rw [pif35_bulkA_take1]; simp only [List.all_cons, List.all_nil, Bool.and_true]
-    have hdrop0 : lo35.drop (12 - 12) = lo35 := rfl
+    have hdrop0 : lo35.drop (11 - 11) = lo35 := rfl
     intro i hi
-    exact hgo 12 (le_refl 12) (!v.basis 296) hinit (hdrop0.symm ▸ hspec) i (Nat.zero_le i) hi
+    exact hgo 11 (le_refl 11) (!v.basis 296) hinit (hdrop0.symm ▸ hspec) i (Nat.zero_le i) hi
   have hnot_lo : ∀ w ∈ ([1029, 1030, 295, 296, 1031, 1556, 1569, 1805, 1806] : List Wire),
       w ∉ lo35.map (fun p => p.1.2) ∧ w ∉ lo35.map Prod.snd := by
     intro w hw
@@ -39123,7 +39132,7 @@ private theorem pif35_body_run (x v : State) (m : List Bool)
   have hsMid_1806 : sMid.basis 1806 = x.basis 1806 := by
     rw [hsMid_other 1806 (hnot_lo 1806 (by decide)).1 (hnot_lo 1806 (by decide)).2]
     simp [sPre, writeBit]
-  have hcorrL : corrParity ([.Z 1029, .Z 1556, .CZ 1029 1805, .CZ 1030 1568, .CZ 1568 1569, .Z 1031, .CZ 296 1031] ++
+  have hcorrL : corrParity ([.Z 1029, .Z 1556, .CZ 1029 1805, .CZ 1030 1567, .CZ 1567 1569, .Z 1031, .CZ 296 1031] ++
       lowCorrsL 296 lo35) (writeBit sMid.basis 1806 false) = x.basis 1806 := by
     rw [pif35_corrParity_append]
     have hlow_ev := lowCorrsL_eval 296 lo35 c0v (x.basis 1806) sPre.basis (writeBit sMid.basis 1806 false) hc0L
@@ -39142,8 +39151,8 @@ private theorem pif35_body_run (x v : State) (m : List Bool)
       have h296w : (writeBit sMid.basis 1806 false) 296 = sPre.basis 296 := by
         simp [writeBit, hsMid_296, hsPre_296]
       rw [h296w]
-      have hlu : lowLastU 296 lo35 = 1568 := by decide
-      rw [← hbuild.2.1, hlu, hsMid_1568]
+      have hlu : lowLastU 296 lo35 = 1567 := by decide
+      rw [← hbuild.2.1, hlu, hsMid_1567]
     rw [hlow_ev, huend_eq]
     have h296w : (writeBit sMid.basis 1806 false) 296 = !v.basis 296 := by simp [writeBit, hsMid_296]
     rw [h296w]
@@ -39151,11 +39160,11 @@ private theorem pif35_body_run (x v : State) (m : List Bool)
       Function.update_of_ne (by decide : (1556 : Wire) ≠ 1806),
       Function.update_of_ne (by decide : (1805 : Wire) ≠ 1806),
       Function.update_of_ne (by decide : (1030 : Wire) ≠ 1806),
-      Function.update_of_ne (by decide : (1568 : Wire) ≠ 1806),
+      Function.update_of_ne (by decide : (1567 : Wire) ≠ 1806),
       Function.update_of_ne (by decide : (1569 : Wire) ≠ 1806),
       Function.update_of_ne (by decide : (1031 : Wire) ≠ 1806),
       Function.update_of_ne (by decide : (296 : Wire) ≠ 1806),
-      hsMid_1029, hsMid_1556, hsMid_1805, hsMid_1030, hsMid_1568, hsMid_1569, hsMid_1031, hsMid_296,
+      hsMid_1029, hsMid_1556, hsMid_1805, hsMid_1030, hsMid_1567, hsMid_1569, hsMid_1031, hsMid_296,
       Bool.xor_false]
     have hzero_case : v.basis 1029 = false → v.basis 1030 = false → x.basis 1806 = true → v13 = false := by
       intro h1029 h1030 hL1
@@ -39207,9 +39216,9 @@ private theorem pif35_body_run (x v : State) (m : List Bool)
      .X 295, .measureX 1556 [] [.CZ 1030 295], .X 295]
   have hsplit : fast3Body35 =
       pPre ++ lowBuildRev 1556 1806 296 lo35 ++
-      [.measureX 1806 [] ([.Z 1029, .Z 1556, .CZ 1029 1805, .CZ 1030 1568, .CZ 1568 1569, .Z 1031, .CZ 296 1031] ++
+      [.measureX 1806 [] ([.Z 1029, .Z 1556, .CZ 1029 1805, .CZ 1030 1567, .CZ 1567 1569, .Z 1031, .CZ 296 1031] ++
         lowCorrsL 296 lo35)] ++
-      [.X 295, .X 1805, .measureX 1805 [] [.CZ 295 1568], .X 295] ++
+      [.X 295, .X 1805, .measureX 1805 [] [.CZ 295 1567], .X 295] ++
       lowUnwindU 296 lo35 ++ pTail := by
     simp only [fast3Body35, pPre, pTail, List.append_assoc, List.cons_append, List.nil_append]
   rw [hsplit]
@@ -39219,7 +39228,7 @@ private theorem pif35_body_run (x v : State) (m : List Bool)
       show ∀ mb, run (lowBuildRev 1556 1806 296 lo35) mb sPre = sMid from fun mb => by
         rw [← run_take, hmc_bld, List.take_zero]]
   set sAfterL : State := ⟨sMid.phase, writeBit sMid.basis 1806 false⟩
-  have hstepL : ∀ ml, run [.measureX 1806 [] ([.Z 1029, .Z 1556, .CZ 1029 1805, .CZ 1030 1568, .CZ 1568 1569, .Z 1031, .CZ 296 1031] ++
+  have hstepL : ∀ ml, run [.measureX 1806 [] ([.Z 1029, .Z 1556, .CZ 1029 1805, .CZ 1030 1567, .CZ 1567 1569, .Z 1031, .CZ 296 1031] ++
       lowCorrsL 296 lo35)] ml sMid = sAfterL := fun ml => by
     simp only [run, measureAndCorrect, correct_eq, sAfterL]
     cases ml.headD false
@@ -39227,26 +39236,26 @@ private theorem pif35_body_run (x v : State) (m : List Bool)
     · simp only [Bool.true_and, ↓reduceIte, hsMid_1806, hcorrL, Bool.xor_assoc, Bool.xor_self, Bool.xor_false]
   rw [hstepL]
   set sAfterF : State := ⟨sMid.phase, writeBit sAfterL.basis 1805 false⟩
-  have hstepF : ∀ mf, run [.X 295, .X 1805, .measureX 1805 [] [.CZ 295 1568], .X 295] mf sAfterL = sAfterF := fun mf => by
+  have hstepF : ∀ mf, run [.X 295, .X 1805, .measureX 1805 [] [.CZ 295 1567], .X 295] mf sAfterL = sAfterF := fun mf => by
     apply pif35_state_eq
     · simp only [run, measureAndCorrect, correct_eq, sAfterL, sAfterF, writeBit,
         Function.update_self, Function.update_of_ne (by decide : (1805 : Wire) ≠ 295),
         Function.update_of_ne (by decide : (1805 : Wire) ≠ 1806),
         Function.update_of_ne (by decide : (295 : Wire) ≠ 1805),
         Function.update_of_ne (by decide : (295 : Wire) ≠ 1806),
-        Function.update_of_ne (by decide : (1568 : Wire) ≠ 1805),
-        Function.update_of_ne (by decide : (1568 : Wire) ≠ 295),
-        Function.update_of_ne (by decide : (1568 : Wire) ≠ 1806),
-        hsMid_1805, hsMid_295, hsMid_1568, hF_eq]
+        Function.update_of_ne (by decide : (1567 : Wire) ≠ 1805),
+        Function.update_of_ne (by decide : (1567 : Wire) ≠ 295),
+        Function.update_of_ne (by decide : (1567 : Wire) ≠ 1806),
+        hsMid_1805, hsMid_295, hsMid_1567, hF_eq]
       cases mf.headD false
       · simp only [Bool.false_and, Bool.false_eq_true, ↓reduceIte, corrParity, Bool.xor_false]
       · simp only [Bool.true_and, ↓reduceIte, corrParity, writeBit,
           Function.update_self,
           Function.update_of_ne (by decide : (295 : Wire) ≠ 1805),
-          Function.update_of_ne (by decide : (1568 : Wire) ≠ 1805),
-          Function.update_of_ne (by decide : (1568 : Wire) ≠ 295),
-          Function.update_of_ne (by decide : (1568 : Wire) ≠ 1806),
-          hsMid_1568, Bool.not_not, Bool.xor_false, Bool.xor_assoc, Bool.xor_self]
+          Function.update_of_ne (by decide : (1567 : Wire) ≠ 1805),
+          Function.update_of_ne (by decide : (1567 : Wire) ≠ 295),
+          Function.update_of_ne (by decide : (1567 : Wire) ≠ 1806),
+          hsMid_1567, Bool.not_not, Bool.xor_false, Bool.xor_assoc, Bool.xor_self]
     · funext q
       simp only [run, measureAndCorrect, correct_eq, sAfterL, sAfterF, writeBit]
       by_cases h1 : q = 295
@@ -39355,24 +39364,27 @@ private theorem pif35_body_run (x v : State) (m : List Bool)
                       by_cases hb1031 : q = 1031
                       · subst hb1031; rw [hsMid_1031, hb1031_v]
                       · by_cases hblo : q ∈ lo35.map (fun p => p.1.2)
-                        · have hrange : 1032 ≤ (q : Nat) ∧ (q : Nat) < 1044 := by
-                            have hchk : (lo35.map (fun p => p.1.2)).all (fun u => decide (1032 ≤ (u : Nat) ∧ (u : Nat) < 1044)) = true := by
+                        · have hrange : 1032 ≤ (q : Nat) ∧ (q : Nat) < 1043 := by
+                            have hchk : (lo35.map (fun p => p.1.2)).all (fun u => decide (1032 ≤ (u : Nat) ∧ (u : Nat) < 1043)) = true := by
                               decide +kernel
                             exact of_decide_eq_true (List.all_eq_true.mp hchk q hblo)
                           rcases hrange with ⟨hq1, hq2⟩
                           have hqeq : q = 1032 + (q - 1032) := (Nat.add_sub_cancel' hq1).symm
-                          have hqlt : q - 1032 < 12 := Nat.sub_lt_left_of_lt_add hq1 hq2
+                          have hqlt : q - 1032 < 11 := Nat.sub_lt_left_of_lt_add hq1 hq2
                           rw [hqeq]; exact hsMid_b (q - 1032) hqlt
                         · rw [hsMid_other q hblo hu]
                           simp only [sPre, writeBit, Function.update_of_ne h296, Function.update_of_ne hb1031,
                             Function.update_of_ne h1569, Function.update_of_ne h1556]
-                          have hnotB : q ∉ bulkB := fun hmem => by
-                            have hsp : bulkB = 1031 :: lo35.map (fun p => p.1.2) := by decide +kernel
-                            rw [hsp, List.mem_cons] at hmem
-                            rcases hmem with rfl | hmem'
-                            · exact hb1031 rfl
-                            · exact hblo hmem'
-                          exact hother q hnotB h1805 h1806
+                          by_cases hb1043 : q = 1043
+                          · subst hb1043; exact (hb_zero 1043 (by decide)).trans h1043_v.symm
+                          · have hnotB : q ∉ bulkB := fun hmem => by
+                              have hsp : bulkB = 1031 :: (lo35.map (fun p => p.1.2) ++ [1043]) := by decide +kernel
+                              rw [hsp, List.mem_cons, List.mem_append, List.mem_singleton] at hmem
+                              rcases hmem with rfl | hmem' | rfl
+                              · exact hb1031 rfl
+                              · exact hblo hmem'
+                              · exact hb1043 rfl
+                            exact hother q hnotB h1805 h1806
   exact htail _
 
 theorem release_fast35 (z : SkywalkNat.State) (small : Shadow7.SmallIfFar 233 10 z) (raw packed : State) (m : List Bool)
@@ -39381,7 +39393,8 @@ theorem release_fast35 (z : SkywalkNat.State) (small : Shadow7.SmallIfFar 233 10
       (SkywalkRails.encode route sg z.u z.v).a (SkywalkRails.encode route sg z.u z.v).b route raw.basis)
     (cut : PackedCut loPairs hiPairs 50 1807 1805 1806 (PortalValues.negative sg z.u)
       (decide (2 * 2 ^ 243 ≤ z.u + z.v)) (decide (2 * 2 ^ 243 ≤ z.u + z.v ∧ 2 ^ 233 ≤ z.u))
-      (pullState (OB5.sig 34) raw) packed) :
+      (pullState (OB5.sig 34) raw) packed)
+    (hsum : z.u + z.v < 2 ^ 257) :
     run portalInvFast35 m packed = pullState (OB5.sig 34) raw := by
   let origin := pullState (OB5.sig 34) raw
   let v := run scan [] origin
@@ -39461,16 +39474,25 @@ theorem release_fast35 (z : SkywalkNat.State) (small : Shadow7.SmallIfFar 233 10
     vs
     (fun q hnb hq3 hq4 => (xe.2.1 q hnb).trans (keep q hq3 hq4))
     hF_dig hL_dig hb0F hval
+    (pif35_regValue_top_false (railA.take 14) 308 v.basis (by
+      have hsp : railA = railA.take 14 ++ [308] := by decide +kernel
+      rw [← hsp, left]; change (z.u + z.v) / 2 ^ 243 < 2 ^ 14
+      exact Nat.div_lt_of_lt_mul (by omega)))
+    (pif35_regValue_top_false (railB.take 14) 1043 v.basis (by
+      have hsp : railB = railB.take 14 ++ [1043] := by decide +kernel
+      rw [← hsp, right]; change (z.u - (PortalValues.negative sg z.u).toNat) / 2 ^ 243 < 2 ^ 14
+      exact Nat.div_lt_of_lt_mul (by omega)))
   rw [hmid, run_reverse_proper _ scan_proper]
 
 theorem portal_return_fast35 (z : SkywalkNat.State) (small : Shadow7.SmallIfFar 233 10 z)
     (raw : State) (m tape : List Bool) (route sg : Bool)
     (record : SkywalkIntegerInput (W.compactSkywalkTickLayout base 35)
-      (SkywalkRails.encode route sg z.u z.v).a (SkywalkRails.encode route sg z.u z.v).b route raw.basis) :
+      (SkywalkRails.encode route sg z.u z.v).a (SkywalkRails.encode route sg z.u z.v).b route raw.basis)
+    (hsum : z.u + z.v < 2 ^ 257) :
     run portalInvFast35 tape (run portalP35 m (pullState (OB5.sig 34) raw)) =
       pullState (OB5.sig 34) raw :=
   release_fast35 z small raw (run portalP35 m (pullState (OB5.sig 34) raw)) tape route sg record
-    (physical_frame_local z small raw m route sg record)
+    (physical_frame_local z small raw m route sg record) hsum
 
 theorem portalInvFast35_wires_sub :
     wires portalInvFast35 ⊆ wires portalInvP35 :=
@@ -39495,15 +39517,15 @@ theorem split_portalInvFast35 :
   (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
 
 theorem portalInvFast35_counts :
-    toffoliCount portalInvFast35 = 44 ∧
-    measurementCount portalInvFast35 = 16 ∧
-    Challenge.gateSlots portalInvFast35 = 307 := by
+    toffoliCount portalInvFast35 = 42 ∧
+    measurementCount portalInvFast35 = 15 ∧
+    Challenge.gateSlots portalInvFast35 = 292 := by
   (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
 
 theorem portalInvFastC35_counts :
-    toffoliCount portalInvFastC35 = 42 ∧
-    measurementCount portalInvFastC35 = 16 ∧
-    Challenge.gateSlots portalInvFastC35 = 301 := by
+    toffoliCount portalInvFastC35 = 40 ∧
+    measurementCount portalInvFastC35 = 15 ∧
+    Challenge.gateSlots portalInvFastC35 = 286 := by
   (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
 
 end PortalInvFast35_Sec
@@ -39881,7 +39903,19 @@ theorem early35_step_checked_coh (d : Bool) (x : Nat) (good : Bounds x p)
     unique_input input (fixed_input 35 x p (by decide) good raw dom)
   have hback_v : ∀ t, run (nextUnwind35 d ++ Portal35Flag10.portalInvFast35) t v = origin := fun t => by
     rw [run_append, win.2.2.2, ← hcut, ← horigin]
-    exact Portal35Flag10.portal_return_fast35 _ nums.farSmall raw m _ G S inputL
+    exact Portal35Flag10.portal_return_fast35 _ nums.farSmall raw m _ G S inputL (by
+      have h := nums.adjTight
+      change ((unsigned 35 x p).u + (unsigned 35 x p).v) / 2 ^ 243 + 1 < 2 ^ 14 at h
+      have hlt : ((unsigned 35 x p).u + (unsigned 35 x p).v) / 2 ^ 243 < 2 ^ 14 := by omega
+      have hmul : (unsigned 35 x p).u + (unsigned 35 x p).v < 2 ^ 14 * 2 ^ 243 :=
+        (Nat.div_lt_iff_lt_mul (by decide : 0 < 2 ^ 243)).mp hlt
+      have h257 : 2 ^ 257 = 2 ^ 256 + 2 ^ 256 := by rw [show (257 : Nat) = 256 + 1 by decide, pow_succ]; omega
+      have h256 : 2 ^ 14 * 2 ^ 243 = 2 ^ 256 + 2 ^ 256 := by
+        have h1 : 2 ^ 13 * 2 ^ 243 = 2 ^ 256 := by rw [← pow_add]
+        have h2 : 2 ^ 14 = 2 ^ 13 + 2 ^ 13 := by decide
+        rw [h2, Nat.add_mul, h1]
+      change (unsigned 35 x p).u + (unsigned 35 x p).v < 2 ^ 257
+      omega)
   rw [hout_eq]
   refine ⟨?_, ?_, ?_⟩
   · -- Phase preserved
@@ -52354,7 +52388,7 @@ set_option linter.unusedSimpArgs false
 open PIF465Local
 
 def lo475 : List ((Wire × Wire) × Wire) :=
-  (List.range 9).map fun i => ((520 + i, 815 + i), 1557 + i)
+  (List.range 8).map fun i => ((520 + i, 815 + i), 1557 + i)
 
 def fast3Body475 : Program :=
   [.X 518, .CCX 813 518 1556, .X 518] ++
@@ -52363,9 +52397,9 @@ def fast3Body475 : Program :=
   [.X 519] ++
   lowBuildRev 1556 1589 519 lo475 ++
   [.measureX 1589 []
-    ([.Z 812, .Z 1556, .CZ 812 1588, .CZ 813 1565, .CZ 1565 1566, .Z 814, .CZ 519 814] ++
+    ([.Z 812, .Z 1556, .CZ 812 1588, .CZ 813 1564, .CZ 1564 1566, .Z 814, .CZ 519 814] ++
       lowCorrsL 519 lo475)] ++
-  [.X 518, .X 1588, .measureX 1588 [] [.CZ 518 1565], .X 518] ++
+  [.X 518, .X 1588, .measureX 1588 [] [.CZ 518 1564], .X 518] ++
   lowUnwindU 519 lo475 ++
   [.X 519, .X 813, .measureX 1566 [] [.CZ 812 813], .X 813,
    .X 518, .measureX 1556 [] [.CZ 813 518], .X 518]
@@ -52482,13 +52516,29 @@ private theorem pif475_lowStateSpec_to_lowUInv {b0Val lVal : Bool} {st0 st : Bas
     exact ⟨hu.trans (by rw [ha0]),
       pif475_lowStateSpec_to_lowUInv (by rw [ha0]; exact hr) (fun w hw => ha w (List.mem_cons_of_mem a hw))⟩
 
-private theorem pif475_lo475_get : ∀ j : Fin 9, lo475[j.val]'(by change _ < 9; exact j.isLt) =
+private theorem pif475_lo475_get : ∀ j : Fin 8, lo475[j.val]'(by change _ < 8; exact j.isLt) =
     ((520 + j.val, 815 + j.val), 1557 + j.val) := by decide +kernel
-private theorem pif475_bulkA_get : ∀ j : Fin 9, bulkA[j.val + 1]'(by change _ < 10; omega) = 520 + j.val := by
+private theorem pif475_bulkA_get : ∀ j : Fin 8, bulkA[j.val + 1]'(by change _ < 10; omega) = 520 + j.val := by
   decide +kernel
-private theorem pif475_bulkB_get : ∀ j : Fin 9, bulkB[j.val + 1]'(by change _ < 10; omega) = 815 + j.val := by
+private theorem pif475_bulkB_get : ∀ j : Fin 8, bulkB[j.val + 1]'(by change _ < 10; omega) = 815 + j.val := by
   decide +kernel
 private theorem pif475_bulkA_take1 : bulkA.take 1 = [519] := by decide
+
+private theorem pif475_top_false (xs : List Wire) (top : Wire) (st : BasisState)
+    (hlt : regValue (xs ++ [top]) st < 2 ^ xs.length) : st top = false := by
+  have h1 : ∀ ls : List Wire, regValue (ls ++ [top]) st = regValue ls st + 2 ^ ls.length * (st top).toNat := by
+    intro ls; induction ls with
+    | nil => cases h : st top <;> simp [regValue, h]
+    | cons a as ih =>
+      simp only [List.cons_append, regValue, List.foldr_cons, List.length_cons, Nat.pow_succ] at ih ⊢
+      rw [ih]
+      have hmul : 2 ^ as.length * 2 * (st top).toNat = 2 * (2 ^ as.length * (st top).toNat) := by
+        rw [Nat.mul_comm (2 ^ as.length) 2, Nat.mul_assoc]
+      cases st a <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> omega
+  rw [h1 xs] at hlt
+  cases h : st top
+  · rfl
+  · simp [h] at hlt
 
 private theorem pif475_body_run (x v : State) (m : List Bool)
     (hph : x.phase = v.phase)
@@ -52500,7 +52550,9 @@ private theorem pif475_body_run (x v : State) (m : List Bool)
     (hL : x.basis 1589 = (x.basis 1588 && (PortalAnd.digits 812 orientationPairs).any v.basis))
     (hb0F : v.basis 813 = true → x.basis 1588 = true)
     (hval : (regValue bulkB v.basis + (v.basis 813 && !v.basis 518).toNat) % 2 ^ bulkB.length =
-      (if x.basis 1589 then regValue bulkA v.basis else 0)) :
+      (if x.basis 1589 then regValue bulkA v.basis else 0))
+    (hv528 : v.basis 528 = false)
+    (hv823 : v.basis 823 = false) :
     run fast3Body475 m x = v := by
   have hlo_nd : (1556 :: 1589 :: 519 :: loWires lo475).Nodup := by decide +kernel
   have hlo_nd_u : (519 :: loWires lo475).Nodup := (List.nodup_cons.mp (List.nodup_cons.mp hlo_nd).2).2
@@ -52606,8 +52658,8 @@ private theorem pif475_body_run (x v : State) (m : List Bool)
   set sMid := run (lowBuildRev 1556 1589 519 lo475) [] sPre
   have hsMid_other : ∀ w, w ∉ lo475.map (fun p => p.1.2) → w ∉ lo475.map Prod.snd → sMid.basis w = sPre.basis w :=
     hbuild.2.2.2
-  have hsMid_1565 : sMid.basis 1565 = v15 := by
-    have hlu : lowLastU 519 lo475 = 1565 := by decide
+  have hsMid_1564 : sMid.basis 1564 = v15 := by
+    have hlu : lowLastU 519 lo475 = 1564 := by decide
     have h1 := hbuild.2.1
     rw [hlu, hsPre_519] at h1
     rw [h1, ← pif475_all_neg_eq_uChainEnd]
@@ -52620,7 +52672,7 @@ private theorem pif475_body_run (x v : State) (m : List Bool)
       simp only [sPre, writeBit, Function.update_of_ne h2.1.1.1.1, Function.update_of_ne h2.1.1.1.2,
         Function.update_of_ne h2.1.1.2, Function.update_of_ne h2.1.2]
       exact hx_eq w (List.mem_append_right _ (List.contains_iff_mem.mp h2.2))
-    have hmap : bulkA = 519 :: lo475.map (fun p => p.1.1) := by decide +kernel
+    have hmap : bulkA = 519 :: lo475.map (fun p => p.1.1) ++ [528] := by decide +kernel
     have hall_eq : ∀ (l : List Wire), (∀ w ∈ l, sPre.basis w = v.basis w) →
         l.all (fun w => !sPre.basis w) = l.all (fun w => !v.basis w) := by
       intro l hl
@@ -52629,60 +52681,60 @@ private theorem pif475_body_run (x v : State) (m : List Bool)
       | cons hd tl ih =>
         simp only [List.all_cons, hl hd (List.mem_cons_self ..), ih (fun w hw => hl w (List.mem_cons_of_mem hd hw))]
     change (!v.basis 519 && (lo475.map (fun p => p.1.1)).all (fun w => !sPre.basis w)) = bulkA.all (fun w => !v.basis w)
-    rw [hmap, List.all_cons, hall_eq _ ha_eq]
-  have hsMid_b : ∀ i (hi : i < 9), sMid.basis (815 + i) = v.basis (815 + i) := by
+    rw [hmap, List.all_append, List.all_cons, List.all_cons, List.all_nil, hv528, Bool.not_false, Bool.and_true, Bool.and_true, hall_eq _ ha_eq]
+  have hsMid_b : ∀ i (hi : i < 8), sMid.basis (815 + i) = v.basis (815 + i) := by
     have hspec := hbuild.2.2.1
     rw [hsPre_c0, hsPre_L, hsPre_519] at hspec
-    have hgo : ∀ (k : Nat) (hk : k ≤ 9) (uVal : Bool),
-        uVal = (bulkA.take (10 - k)).all (fun w => !v.basis w) →
-        lowStateSpec c0v (x.basis 1589) uVal sPre.basis sMid.basis (lo475.drop (9 - k)) →
-        ∀ j, 9 - k ≤ j → j < 9 → sMid.basis (815 + j) = v.basis (815 + j) := by
+    have hgo : ∀ (k : Nat) (hk : k ≤ 8) (uVal : Bool),
+        uVal = (bulkA.take (9 - k)).all (fun w => !v.basis w) →
+        lowStateSpec c0v (x.basis 1589) uVal sPre.basis sMid.basis (lo475.drop (8 - k)) →
+        ∀ j, 8 - k ≤ j → j < 8 → sMid.basis (815 + j) = v.basis (815 + j) := by
       intro k
       induction k with
       | zero => intro _ _ _ _ j hj1 hj2; omega
       | succ k ih =>
         intro hk uVal huVal hsp j hj1 hj2
-        have hlt9 : 9 - (k + 1) < 9 := by omega
-        have hidx : 9 - (k + 1) < lo475.length := by change 9 - (k + 1) < 9; omega
-        have hdrop : lo475.drop (9 - (k + 1)) =
-            ((520 + (9 - (k + 1)), 815 + (9 - (k + 1))), 1557 + (9 - (k + 1))) :: lo475.drop (9 - k) := by
+        have hlt8 : 8 - (k + 1) < 8 := by omega
+        have hidx : 8 - (k + 1) < lo475.length := by change 8 - (k + 1) < 8; omega
+        have hdrop : lo475.drop (8 - (k + 1)) =
+            ((520 + (8 - (k + 1)), 815 + (8 - (k + 1))), 1557 + (8 - (k + 1))) :: lo475.drop (8 - k) := by
           rw [← List.cons_getElem_drop_succ (h := hidx)]
-          have h1 : 9 - (k + 1) + 1 = 9 - k := by omega
-          rw [h1, pif475_lo475_get ⟨9 - (k + 1), hlt9⟩]
+          have h1 : 8 - (k + 1) + 1 = 8 - k := by omega
+          rw [h1, pif475_lo475_get ⟨8 - (k + 1), hlt8⟩]
         rw [hdrop] at hsp
         rcases hsp with ⟨_, hb_eq, hrest⟩
-        have ha_sPre : sPre.basis (520 + (9 - (k + 1))) = v.basis (520 + (9 - (k + 1))) := by
-          have hne : 520 + (9 - (k + 1)) ≠ 519 ∧ 520 + (9 - (k + 1)) ≠ 814 ∧
-              520 + (9 - (k + 1)) ≠ 1566 ∧ 520 + (9 - (k + 1)) ≠ 1556 := by omega
+        have ha_sPre : sPre.basis (520 + (8 - (k + 1))) = v.basis (520 + (8 - (k + 1))) := by
+          have hne : 520 + (8 - (k + 1)) ≠ 519 ∧ 520 + (8 - (k + 1)) ≠ 814 ∧
+              520 + (8 - (k + 1)) ≠ 1566 ∧ 520 + (8 - (k + 1)) ≠ 1556 := by omega
           simp only [sPre, writeBit, Function.update_of_ne hne.1, Function.update_of_ne hne.2.1,
             Function.update_of_ne hne.2.2.1, Function.update_of_ne hne.2.2.2]
           exact hx_eq _ (List.mem_append_right _ (by
-            have hm : 520 + (9 - (k + 1)) = bulkA[(9 - (k + 1)) + 1]'(by change _ < 10; omega) :=
-              (pif475_bulkA_get ⟨9 - (k + 1), hlt9⟩).symm
+            have hm : 520 + (8 - (k + 1)) = bulkA[(8 - (k + 1)) + 1]'(by change _ < 10; omega) :=
+              (pif475_bulkA_get ⟨8 - (k + 1), hlt8⟩).symm
             rw [hm]; exact List.getElem_mem _))
-        by_cases hj : j = 9 - (k + 1)
+        by_cases hj : j = 8 - (k + 1)
         · subst hj
-          have hb_ref := hbits (9 - (k + 1) + 1) (by change _ < 10; omega)
-          have hgetA := pif475_bulkA_get ⟨9 - (k + 1), hlt9⟩
-          have hgetB := pif475_bulkB_get ⟨9 - (k + 1), hlt9⟩
-          have htake : 10 - (k + 1) = 9 - (k + 1) + 1 := by omega
+          have hb_ref := hbits (8 - (k + 1) + 1) (by change _ < 10; omega)
+          have hgetA := pif475_bulkA_get ⟨8 - (k + 1), hlt8⟩
+          have hgetB := pif475_bulkB_get ⟨8 - (k + 1), hlt8⟩
+          have htake : 9 - (k + 1) = 8 - (k + 1) + 1 := by omega
           rw [hgetA, hgetB] at hb_ref
           rw [hb_eq, ha_sPre, huVal, htake, hb_ref]
-        · have huNext : (uVal && !sPre.basis (520 + (9 - (k + 1)))) = (bulkA.take (10 - k)).all (fun w => !v.basis w) := by
+        · have huNext : (uVal && !sPre.basis (520 + (8 - (k + 1)))) = (bulkA.take (9 - k)).all (fun w => !v.basis w) := by
             rw [huVal, ha_sPre]
-            have h1 : 10 - k = (10 - (k + 1)) + 1 := by omega
+            have h1 : 9 - k = (9 - (k + 1)) + 1 := by omega
             rw [h1, List.take_add_one, List.all_append]
-            have h2 : bulkA[10 - (k + 1)]? = some (520 + (9 - (k + 1))) := by
-              have hidx2 : 10 - (k + 1) = (9 - (k + 1)) + 1 := by omega
+            have h2 : bulkA[9 - (k + 1)]? = some (520 + (8 - (k + 1))) := by
+              have hidx2 : 9 - (k + 1) = (8 - (k + 1)) + 1 := by omega
               rw [hidx2, List.getElem?_eq_getElem (by change _ < 10; omega)]
-              exact congrArg some (pif475_bulkA_get ⟨9 - (k + 1), hlt9⟩)
+              exact congrArg some (pif475_bulkA_get ⟨8 - (k + 1), hlt8⟩)
             rw [h2]; simp only [Option.toList_some, List.all_cons, List.all_nil, Bool.and_true]
           exact ih (by omega) _ huNext hrest j (by omega) hj2
     have hinit : (!v.basis 519) = (bulkA.take 1).all (fun w => !v.basis w) := by
       rw [pif475_bulkA_take1]; simp only [List.all_cons, List.all_nil, Bool.and_true]
-    have hdrop0 : lo475.drop (9 - 9) = lo475 := rfl
+    have hdrop0 : lo475.drop (8 - 8) = lo475 := rfl
     intro i hi
-    exact hgo 9 (le_refl 9) (!v.basis 519) hinit (hdrop0.symm ▸ hspec) i (Nat.zero_le i) hi
+    exact hgo 8 (le_refl 8) (!v.basis 519) hinit (hdrop0.symm ▸ hspec) i (Nat.zero_le i) hi
   have hnot_lo : ∀ w ∈ ([812, 813, 518, 519, 814, 1556, 1566, 1588, 1589] : List Wire),
       w ∉ lo475.map (fun p => p.1.2) ∧ w ∉ lo475.map Prod.snd := by
     intro w hw
@@ -52719,7 +52771,7 @@ private theorem pif475_body_run (x v : State) (m : List Bool)
   have hsMid_1589 : sMid.basis 1589 = x.basis 1589 := by
     rw [hsMid_other 1589 (hnot_lo 1589 (by decide)).1 (hnot_lo 1589 (by decide)).2]
     simp [sPre, writeBit]
-  have hcorrL : corrParity ([.Z 812, .Z 1556, .CZ 812 1588, .CZ 813 1565, .CZ 1565 1566, .Z 814, .CZ 519 814] ++
+  have hcorrL : corrParity ([.Z 812, .Z 1556, .CZ 812 1588, .CZ 813 1564, .CZ 1564 1566, .Z 814, .CZ 519 814] ++
       lowCorrsL 519 lo475) (writeBit sMid.basis 1589 false) = x.basis 1589 := by
     rw [pif475_corrParity_append]
     have hlow_ev := lowCorrsL_eval 519 lo475 c0v (x.basis 1589) sPre.basis (writeBit sMid.basis 1589 false) hc0L
@@ -52738,8 +52790,8 @@ private theorem pif475_body_run (x v : State) (m : List Bool)
       have h519w : (writeBit sMid.basis 1589 false) 519 = sPre.basis 519 := by
         simp [writeBit, hsMid_519, hsPre_519]
       rw [h519w]
-      have hlu : lowLastU 519 lo475 = 1565 := by decide
-      rw [← hbuild.2.1, hlu, hsMid_1565]
+      have hlu : lowLastU 519 lo475 = 1564 := by decide
+      rw [← hbuild.2.1, hlu, hsMid_1564]
     rw [hlow_ev, huend_eq]
     have h519w : (writeBit sMid.basis 1589 false) 519 = !v.basis 519 := by simp [writeBit, hsMid_519]
     rw [h519w]
@@ -52747,11 +52799,11 @@ private theorem pif475_body_run (x v : State) (m : List Bool)
       Function.update_of_ne (by decide : (1556 : Wire) ≠ 1589),
       Function.update_of_ne (by decide : (1588 : Wire) ≠ 1589),
       Function.update_of_ne (by decide : (813 : Wire) ≠ 1589),
-      Function.update_of_ne (by decide : (1565 : Wire) ≠ 1589),
+      Function.update_of_ne (by decide : (1564 : Wire) ≠ 1589),
       Function.update_of_ne (by decide : (1566 : Wire) ≠ 1589),
       Function.update_of_ne (by decide : (814 : Wire) ≠ 1589),
       Function.update_of_ne (by decide : (519 : Wire) ≠ 1589),
-      hsMid_812, hsMid_1556, hsMid_1588, hsMid_813, hsMid_1565, hsMid_1566, hsMid_814, hsMid_519,
+      hsMid_812, hsMid_1556, hsMid_1588, hsMid_813, hsMid_1564, hsMid_1566, hsMid_814, hsMid_519,
       Bool.xor_false]
     have hzero_case : v.basis 812 = false → v.basis 813 = false → x.basis 1589 = true → v15 = false := by
       intro h812 h813 hL1
@@ -52803,9 +52855,9 @@ private theorem pif475_body_run (x v : State) (m : List Bool)
      .X 518, .measureX 1556 [] [.CZ 813 518], .X 518]
   have hsplit : fast3Body475 =
       pPre ++ lowBuildRev 1556 1589 519 lo475 ++
-      [.measureX 1589 [] ([.Z 812, .Z 1556, .CZ 812 1588, .CZ 813 1565, .CZ 1565 1566, .Z 814, .CZ 519 814] ++
+      [.measureX 1589 [] ([.Z 812, .Z 1556, .CZ 812 1588, .CZ 813 1564, .CZ 1564 1566, .Z 814, .CZ 519 814] ++
         lowCorrsL 519 lo475)] ++
-      [.X 518, .X 1588, .measureX 1588 [] [.CZ 518 1565], .X 518] ++
+      [.X 518, .X 1588, .measureX 1588 [] [.CZ 518 1564], .X 518] ++
       lowUnwindU 519 lo475 ++ pTail := by
     simp only [fast3Body475, pPre, pTail, List.append_assoc, List.cons_append, List.nil_append]
   rw [hsplit]
@@ -52815,7 +52867,7 @@ private theorem pif475_body_run (x v : State) (m : List Bool)
       show ∀ mb, run (lowBuildRev 1556 1589 519 lo475) mb sPre = sMid from fun mb => by
         rw [← run_take, hmc_bld, List.take_zero]]
   set sAfterL : State := ⟨sMid.phase, writeBit sMid.basis 1589 false⟩
-  have hstepL : ∀ ml, run [.measureX 1589 [] ([.Z 812, .Z 1556, .CZ 812 1588, .CZ 813 1565, .CZ 1565 1566, .Z 814, .CZ 519 814] ++
+  have hstepL : ∀ ml, run [.measureX 1589 [] ([.Z 812, .Z 1556, .CZ 812 1588, .CZ 813 1564, .CZ 1564 1566, .Z 814, .CZ 519 814] ++
       lowCorrsL 519 lo475)] ml sMid = sAfterL := fun ml => by
     simp only [run, measureAndCorrect, correct_eq, sAfterL]
     cases ml.headD false
@@ -52823,26 +52875,26 @@ private theorem pif475_body_run (x v : State) (m : List Bool)
     · simp only [Bool.true_and, ↓reduceIte, hsMid_1589, hcorrL, Bool.xor_assoc, Bool.xor_self, Bool.xor_false]
   rw [hstepL]
   set sAfterF : State := ⟨sMid.phase, writeBit sAfterL.basis 1588 false⟩
-  have hstepF : ∀ mf, run [.X 518, .X 1588, .measureX 1588 [] [.CZ 518 1565], .X 518] mf sAfterL = sAfterF := fun mf => by
+  have hstepF : ∀ mf, run [.X 518, .X 1588, .measureX 1588 [] [.CZ 518 1564], .X 518] mf sAfterL = sAfterF := fun mf => by
     apply pif475_state_eq
     · simp only [run, measureAndCorrect, correct_eq, sAfterL, sAfterF, writeBit,
         Function.update_self, Function.update_of_ne (by decide : (1588 : Wire) ≠ 518),
         Function.update_of_ne (by decide : (1588 : Wire) ≠ 1589),
         Function.update_of_ne (by decide : (518 : Wire) ≠ 1588),
         Function.update_of_ne (by decide : (518 : Wire) ≠ 1589),
-        Function.update_of_ne (by decide : (1565 : Wire) ≠ 1588),
-        Function.update_of_ne (by decide : (1565 : Wire) ≠ 518),
-        Function.update_of_ne (by decide : (1565 : Wire) ≠ 1589),
-        hsMid_1588, hsMid_518, hsMid_1565, hF_eq]
+        Function.update_of_ne (by decide : (1564 : Wire) ≠ 1588),
+        Function.update_of_ne (by decide : (1564 : Wire) ≠ 518),
+        Function.update_of_ne (by decide : (1564 : Wire) ≠ 1589),
+        hsMid_1588, hsMid_518, hsMid_1564, hF_eq]
       cases mf.headD false
       · simp only [Bool.false_and, Bool.false_eq_true, ↓reduceIte, corrParity, Bool.xor_false]
       · simp only [Bool.true_and, ↓reduceIte, corrParity, writeBit,
           Function.update_self,
           Function.update_of_ne (by decide : (518 : Wire) ≠ 1588),
-          Function.update_of_ne (by decide : (1565 : Wire) ≠ 1588),
-          Function.update_of_ne (by decide : (1565 : Wire) ≠ 518),
-          Function.update_of_ne (by decide : (1565 : Wire) ≠ 1589),
-          hsMid_1565, Bool.not_not, Bool.xor_false, Bool.xor_assoc, Bool.xor_self]
+          Function.update_of_ne (by decide : (1564 : Wire) ≠ 1588),
+          Function.update_of_ne (by decide : (1564 : Wire) ≠ 518),
+          Function.update_of_ne (by decide : (1564 : Wire) ≠ 1589),
+          hsMid_1564, Bool.not_not, Bool.xor_false, Bool.xor_assoc, Bool.xor_self]
     · funext q
       simp only [run, measureAndCorrect, correct_eq, sAfterL, sAfterF, writeBit]
       by_cases h1 : q = 518
@@ -52951,24 +53003,31 @@ private theorem pif475_body_run (x v : State) (m : List Bool)
                       by_cases hb814 : q = 814
                       · subst hb814; rw [hsMid_814, hb814_v]
                       · by_cases hblo : q ∈ lo475.map (fun p => p.1.2)
-                        · have hrange : 815 ≤ (q : Nat) ∧ (q : Nat) < 824 := by
-                            have hchk : (lo475.map (fun p => p.1.2)).all (fun u => decide (815 ≤ (u : Nat) ∧ (u : Nat) < 824)) = true := by
+                        · have hrange : 815 ≤ (q : Nat) ∧ (q : Nat) < 823 := by
+                            have hchk : (lo475.map (fun p => p.1.2)).all (fun u => decide (815 ≤ (u : Nat) ∧ (u : Nat) < 823)) = true := by
                               decide +kernel
                             exact of_decide_eq_true (List.all_eq_true.mp hchk q hblo)
                           rcases hrange with ⟨hq1, hq2⟩
                           have hqeq : q = 815 + (q - 815) := (Nat.add_sub_cancel' hq1).symm
-                          have hqlt : q - 815 < 9 := Nat.sub_lt_left_of_lt_add hq1 hq2
+                          have hqlt : q - 815 < 8 := Nat.sub_lt_left_of_lt_add hq1 hq2
                           rw [hqeq]; exact hsMid_b (q - 815) hqlt
-                        · rw [hsMid_other q hblo hu]
-                          simp only [sPre, writeBit, Function.update_of_ne h519, Function.update_of_ne hb814,
-                            Function.update_of_ne h1566, Function.update_of_ne h1556]
-                          have hnotB : q ∉ bulkB := fun hmem => by
-                            have hsp : bulkB = 814 :: lo475.map (fun p => p.1.2) := by decide +kernel
-                            rw [hsp, List.mem_cons] at hmem
-                            rcases hmem with rfl | hmem'
-                            · exact hb814 rfl
-                            · exact hblo hmem'
-                          exact hother q hnotB h1588 h1589
+                        · by_cases hb823 : q = 823
+                          · subst hb823
+                            rw [hsMid_other 823 hblo hu]
+                            simp only [sPre, writeBit, Function.update_of_ne h519, Function.update_of_ne hb814,
+                              Function.update_of_ne h1566, Function.update_of_ne h1556]
+                            exact (hb_zero 823 (by decide)).trans hv823.symm
+                          · rw [hsMid_other q hblo hu]
+                            simp only [sPre, writeBit, Function.update_of_ne h519, Function.update_of_ne hb814,
+                              Function.update_of_ne h1566, Function.update_of_ne h1556]
+                            have hnotB : q ∉ bulkB := fun hmem => by
+                              have hsp : bulkB = 814 :: lo475.map (fun p => p.1.2) ++ [823] := by decide +kernel
+                              rw [hsp, List.mem_append, List.mem_cons, List.mem_singleton] at hmem
+                              rcases hmem with (rfl | hmem') | rfl
+                              · exact hb814 rfl
+                              · exact hblo hmem'
+                              · exact hb823 rfl
+                            exact hother q hnotB h1588 h1589
   exact htail _
 
 theorem release_fast (z : SkywalkNat.State) (small : Shadow7.SmallIfFar 11 15 z) (raw packed : State) (m : List Bool)
@@ -52977,7 +53036,8 @@ theorem release_fast (z : SkywalkNat.State) (small : Shadow7.SmallIfFar 11 15 z)
       (SkywalkRails.encode route sg z.u z.v).a (SkywalkRails.encode route sg z.u z.v).b route raw.basis)
     (cut : PackedCut loPairs hiPairs 490 1590 1588 1589 (PortalValues.negative sg z.u)
       (decide (2 * 2 ^ 26 ≤ z.u + z.v)) (decide (2 * 2 ^ 26 ≤ z.u + z.v ∧ 2 ^ 11 ≤ z.u))
-      (pullState (OB5.sig 474) raw) packed) :
+      (pullState (OB5.sig 474) raw) packed)
+    (hsum : z.u + z.v < 2 ^ 37) :
     run portalInvFast475 m packed = pullState (OB5.sig 474) raw := by
   let origin := pullState (OB5.sig 474) raw
   let v := run scan [] origin
@@ -53057,6 +53117,16 @@ theorem release_fast (z : SkywalkNat.State) (small : Shadow7.SmallIfFar 11 15 z)
     vs
     (fun q hnb hq3 hq4 => (xe.2.1 q hnb).trans (keep q hq3 hq4))
     hF_dig hL_dig hb0F hval
+    (pif475_top_false (railA.take 11) 528 v.basis (by
+      have hsp : railA = railA.take 11 ++ [528] := by decide +kernel
+      rw [← hsp, left]
+      change (z.u + z.v) / 2 ^ 26 < 2 ^ 11
+      exact Nat.div_lt_of_lt_mul (by omega)))
+    (pif475_top_false (railB.take 11) 823 v.basis (by
+      have hsp : railB = railB.take 11 ++ [823] := by decide +kernel
+      rw [← hsp, right]
+      change (z.u - (PortalValues.negative sg z.u).toNat) / 2 ^ 26 < 2 ^ 11
+      exact Nat.div_lt_of_lt_mul (by omega)))
   rw [hmid, run_reverse_proper _ scan_proper]
 
 theorem portalInvFast475_wires_sub :
@@ -53069,9 +53139,9 @@ theorem portalInvFast475_phys : GatePhysical portalInvFast475 :=
     (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel))
 
 theorem portalInvFast475_counts :
-    toffoliCount portalInvFast475 = 35 ∧
-    measurementCount portalInvFast475 = 13 ∧
-    Challenge.gateSlots portalInvFast475 = 244 := by
+    toffoliCount portalInvFast475 = 33 ∧
+    measurementCount portalInvFast475 = 12 ∧
+    Challenge.gateSlots portalInvFast475 = 229 := by
   (open ECDSAAdd.Entrant.WSlimV3 in decide +kernel)
 
 theorem portalInvFast475_cov : WindowCovered.CoveredW portalInvFast475 :=
@@ -53158,13 +53228,14 @@ theorem parked_release_fast (z : SkywalkNat.State) (small : Shadow7.SmallIfFar 1
     (cut : PackedCut loPairs hiPairs 490 1590 1588 1589 (PortalValues.negative sg z.u)
       (decide (2 * 2 ^ 26 ≤ z.u + z.v)) (decide (2 * 2 ^ 26 ≤ z.u + z.v ∧ 2 ^ 11 ≤ z.u))
       (pullState (OB5.sig 474) raw) (eraseSites src s))
-    (empty : ∀ q ∈ dst, s.basis q = false) :
+    (empty : ∀ q ∈ dst, s.basis q = false)
+    (hsum : z.u + z.v < 2 ^ 37) :
     let out := run portalInvFast475 n (run parkP475 m s)
     out = stash s (pullState (OB5.sig 474) raw) ∧
     ∀ a b, run parkInvP475 b (run (Shadow7.portalP 475) a out) = s := by
   have fw (a : List Bool) := cut.unique (physical_frame_local z small raw a route sg input)
   have endEq : run portalInvFast475 n (run parkP475 m s) = stash s (pullState (OB5.sig 474) raw) := by
-    rw [park _ _ empty, commutes _ avoidInv_fast, release_fast z small raw _ n route sg input cut]
+    rw [park _ _ empty, commutes _ avoidInv_fast, release_fast z small raw _ n route sg input cut hsum]
   refine ⟨endEq, ?_⟩
   intro a b
   rw [endEq, commutes _ avoid, ← fw, ← park s m empty, park_undo]
