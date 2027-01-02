@@ -14,6 +14,7 @@ import ECDSAAdd.Submission.Entrant.DeadCarry
 import ECDSAAdd.Framework.Cost
 import ECDSAAdd.Submission.Entrant.MainW3
 import ECDSAAdd.Submission.Entrant.MainT4
+import ECDSAAdd.Submission.Entrant.MBorrow16T
 import ECDSAAdd.Submission.Entrant.MainBase
 import ECDSAAdd.Submission.Entrant.MainPart1
 section W5_Base_Main
@@ -85723,7 +85724,7 @@ def midSym6 (V : Nat) : Program :=
   pIF_opt ++ ECDSAAdd.Entrant.W9_C3LSB.pMid5Of_cut V ++ pIR_opt
 
 def coreO24_K_Sym6 (V : Nat) : Program :=
-  Square1516K.coreO24_KWithMid V (midSym6 V)
+  ECDSAAdd.Entrant.MBorrow16T.coreO24_KWithMid_y0Opt V (midSym6 V)
 
 section MidSplitSec
 attribute [local irreducible] toom4LeavesMake toom4InterpFwdR0 toom4CascadeFwdC toom4FoldFwdOv
@@ -86161,16 +86162,16 @@ theorem coreO24_K_Sym6_spec (V : Nat) :
       regValue toom4Out (run (coreO24_K_Sym6 V) m s0).basis =
         p - 1 - ((X + p - (if Bc then ((2 * Mval + 1) * (2 * Mval + 1) + 2 ^ 193 * V + foldDelta) % p else 0)) % p) ∧
       ∀ q, q ∉ toom4Out → (run (coreO24_K_Sym6 V) m s0).basis q = s0.basis q :=
-  Square1516K.coreO24_KWithMid_spec V (midSym6 V) (midSym6_run_eq V)
+  ECDSAAdd.Entrant.MBorrow16T.coreO24_KWithMid_y0Opt_spec V (midSym6 V) (midSym6_run_eq V)
 
 theorem coreO24_K_Sym6_static (V : Nat) :
     (∀ w ∈ wires (coreO24_K_Sym6 V), w ∈ OptSquare.toom4U_1003) ∧
     GatePhysical (coreO24_K_Sym6 V) ∧
-    toffoliCount (coreO24_K_Sym6 V) = 41607 ∧
+    toffoliCount (coreO24_K_Sym6 V) = 41606 ∧
     measurementCount (coreO24_K_Sym6 V) ≤ 41512 ∧
     Challenge.gateSlots (coreO24_K_Sym6 V) ≤ 650000 := by
   obtain ⟨hT, hM, hS, hW, hGP⟩ := midSym6_static V
-  exact Square1516K.coreO24_KWithMid_static V (midSym6 V) 9 2 hT hM hS hW hGP
+  exact ECDSAAdd.Entrant.MBorrow16T.coreO24_KWithMid_y0Opt_static V (midSym6 V) 9 2 hT hM hS hW hGP
 
 end CoreKSym6Sec
 
@@ -86178,8 +86179,8 @@ def square1516K_Sym6 : Fp → Program :=
   Square1516K.square1516KOf coreO24_K_Sym6
 
 attribute [local irreducible] coreO24_K_Sym6 Square1516K.square1516KOf in
-theorem sq1516K_Sym6 : W4_Q1516_Outer.SquareP1516 square1516K_Sym6 6389 42025 665000 :=
-  Square1516K.sq1516K_of_core coreO24_K_Sym6 41607 41512 6389 42025
+theorem sq1516K_Sym6 : W4_Q1516_Outer.SquareP1516 square1516K_Sym6 6390 42025 665000 :=
+  Square1516K.sq1516K_of_core coreO24_K_Sym6 41606 41512 6390 42025
     (by decide) (by decide) coreO24_K_Sym6_spec coreO24_K_Sym6_static
 
 end ECDSAAdd.Entrant.Square1516K_Sym6
@@ -112420,7 +112421,7 @@ theorem contractsW8 :
 def entryW8 : Challenge.Entry :=
   N1Cert1516.entryOfP1516 divide_W8 multiply_W6 square1516K_Sym6
 
-def boundsW8 : Challenge.Bounds := ⟨2016488, 1510099, 1516, 72000000⟩
+def boundsW8 : Challenge.Bounds := ⟨2016487, 1510099, 1516, 72000000⟩
 
 theorem certificateW8 : Challenge.Certificate entryW8 boundsW8 :=
   N1Cert1516.certificateP1516_of divide_W8 multiply_W6
